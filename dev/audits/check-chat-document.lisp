@@ -203,7 +203,58 @@
     (check "空思考不占行、也不算进条数"
            (and (null (search "思考 ·" text))
                 (search "3 条消息" text))
-           text)))
+           text)
+    ;; 总账那一行必须带 :MESSAGE-FIRST：绘制层是拿「一行第一个盒（图标）的节点属性」
+    ;; 认消息的，少了它这一行就贴在用户气泡下沿（用户 2026-11-03 报「和蓝色框重叠」）。
+    (let* ((count (eikonal.document:document-node-count document))
+           (group-index (loop for index below count
+                              when (getf (eikonal.document:node-attributes
+                                          (eikonal.document:document-node-at document index))
+                                         :group)
+                                return index))
+           (icon (and group-index (plusp group-index)
+                      (eikonal.document:document-node-at document (1- group-index)))))
+      (check "总账那一行的图标带 :MESSAGE-FIRST（否则吃掉消息间距）"
+             (and icon
+                  (getf (eikonal.document:node-attributes icon) :message-first))
+             (format nil "group-index=~a icon-attrs=~a" group-index
+                     (and icon (eikonal.document:node-attributes icon)))))))
+
+;;; 空代码块（一对围栏、里面没内容）不该画成一张卡：只有语言标签和「复制」按钮。
+(let ((session (eikonal.chat:make-chat-session)))
+  (let ((empty (eikonal.chat:chat-append-message
+                session :assistant (format nil "```lisp~%```"))))
+    (check "空代码块不产生块（不画空卡）"
+           (null (eikonal.chat:chat-message-markdown-blocks empty))
+           (format nil "~s" (eikonal.chat:chat-message-markdown-blocks empty))))
+  (let ((real (eikonal.chat:chat-append-message
+               session :assistant
+               (format nil "看看：~%```lisp~%(defun g (y) y)~%```"))))
+    ;; 四反引号自套一层（演示嵌套代码时常用）：markdown 的代码块是**一行一块**，
+    ;; 但整段必须是同一块代码：语言为空（不是一粒反引号）、只有第一行带 :CODE-FIRST、
+    ;; 内层 ``` 当正文而不是提前收尾。以前这几条全错，画出来是两个空卡（用户 2026-11-03）。
+    (let* ((nested (eikonal.chat:chat-append-message
+                    session :assistant
+                    (format nil "````~%见 `chat-status.lisp:37` 那一行。~%→ TEXT (:CODE T)~%````")))
+           (blocks (eikonal.chat:chat-message-markdown-blocks nested)))
+      (check "四反引号：整段都是代码块、语言里没有反引号"
+             (and blocks
+                  (every (lambda (block) (eq (getf block :kind) :code)) blocks)
+                  (every (lambda (block)
+                           (let ((language (getf block :language)))
+                             (not (and language (find #\` language)))))
+                         blocks))
+             (format nil "~s" (mapcar (lambda (b) (list (getf b :kind) (getf b :language)))
+                                      blocks)))
+      (check "四反引号：只有第一行带 :CODE-FIRST"
+             (and (getf (first blocks) :code-first)
+                  (notany (lambda (block) (getf block :code-first)) (rest blocks)))
+             (format nil "~s" (mapcar (lambda (b) (getf b :code-first)) blocks))))
+    (check "有内容的代码块照旧保留"
+           (some (lambda (block) (eq (getf block :kind) :code))
+                 (eikonal.chat:chat-message-markdown-blocks real))
+           (format nil "~s" (mapcar (lambda (b) (getf b :kind))
+                                    (eikonal.chat:chat-message-markdown-blocks real))))))
 
 (check "空会话是零节点 document"
        (zerop (eikonal.document:document-node-count
@@ -463,7 +514,11 @@
                  (eikonal.document:document-plain-text
                   (eikonal.base:session-document session))))
   (setf (eikonal.editor.base::frame-chat-transcript-surface-active-p frame) t
-        (eikonal.editor.base::frame-chat-transcript-active frame) t)
+        (eikonal.editor.base::frame-chat-transcript-active frame) t
+        ;; CH1 之后命令表选择由 FOCUS-TARGET 决定：:transcript 焦点要求窗格存在。
+        ;; 测试 frame 是裸实例（没有 port），造一个窗格实例就够查命令表。
+        (eikonal.editor.base::frame-chat-transcript-surface-pane frame)
+        (make-instance 'eikonal.editor.base::chat-transcript-surface-pane))
   (check "主聊天 surface 激活时查 chat-surface-table"
          (eq (eikonal.esclados.frame:find-applicable-command-table frame)
              (eikonal.clim:find-command-table 'eikonal.editor.base::chat-surface-table)))

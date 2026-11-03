@@ -40,6 +40,7 @@
 | 文档 | 内容 | 状态 |
 | --- | --- | --- |
 | [command-layer.md](command-layer.md) | 用户命令 / 内部命令 / 公共函数、可见性与迁移 | current |
+| [api-stability.md](api-stability.md) | `eikonal.api` 的稳定 / 实验 / 内部三层、冻结规则与升级流程 | current |
 | [help-system.md](help-system.md) | `C-h` 帮助系统：人类侧自省面，也将是 agent 自省的第一消费者 | current |
 | [document-model.md](document-model.md) | document 节点/位置/注解/片段/事务与迁移 | current |
 | [document-contract.md](document-contract.md) | 目标 A：document 是唯一编辑契约；写路径、属性权威、后端契约与迁移阶段 | current |
@@ -66,7 +67,7 @@
 
 | 文档 | 内容 | 状态 |
 | --- | --- | --- |
-| [tasks/README.md](tasks/README.md) | 任务文件的建立/归档规则；当前一条待办：LM1 地基最后一公里 | current |
+| [tasks/README.md](tasks/README.md) | 任务文件的建立/归档规则；LM1、CH1 均已完成并归档 | current |
 
 ## 仓库级
 
@@ -82,7 +83,7 @@
 | [archive/README.md](archive/README.md) | 已完成计划的索引；旧计划文档打包在 [2026-11-archive-docs.tar.gz](archive/2026-11-archive-docs.tar.gz)，迁移任务另有独立包 | archive |
 | [history/README.md](history/README.md) | 逐日进度/验证日志与更早材料的索引；日志打包在 [2026-11-history-logs.tar.gz](history/2026-11-history-logs.tar.gz) | archive |
 | [reference/README.md](reference/README.md) | 增量解析论文等只读参考；源码打包在 [2026-11-reference-materials.tar.gz](reference/2026-11-reference-materials.tar.gz) | archive |
-| [releases/](releases) | 0.1.0 / 0.1.1 / 0.1.9 / 0.2.0 / 0.2.1 / 0.3.0 发布说明 | archive |
+| [releases/](releases) | 0.3.0 发布说明；0.1.0–0.2.1 已移入 [archive/releases/](archive/releases/) | archive |
 
 ## 约定
 

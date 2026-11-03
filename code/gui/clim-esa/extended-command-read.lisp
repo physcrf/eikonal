@@ -95,6 +95,10 @@ QUERY 同时按显示名和 Emacs 函数名做前缀匹配；结果按共享历�
 
 (defun extended-command-fallback-redraw (pane prompt text candidates command-table)
   "画回落的一行提示与第一条候选；绝不把迷你缓冲留空。"
+  ;; 提示记成**常驻**（`SHOW-MINIBUFFER-PROMPT`）：不记的话别的窗格一重画，
+  ;; `DISPLAY-MINIBUFFER` 只按 `MESSAGE-STRING` 重画，提示就被抹掉
+  ;; （用户 2026-11-03 报「M-x 点开就被刷走」）。
+  (ignore-errors (mini:show-minibuffer-prompt (format nil "~a~a" prompt text) :pane pane))
   (eikonal.clim:window-clear pane)
   (format pane "~a~a" prompt text)
   (let ((first (first candidates)))
@@ -307,6 +311,17 @@ QUERY 同时按显示名和 Emacs 函数名做前缀匹配；结果按共享历�
 ;;; 命令
 ;;; ---------------------------------------------------------------------------
 
+(defun hide-extended-command-overlay (frame)
+  "把 M-x 的候选浮层收掉（smex 在的时候才有）。"
+  (let ((hide (find-symbol "SMEX-OVERLAY-HIDE" "EIKONAL.SMEX")))
+    (when (and hide (fboundp hide))
+      (funcall hide frame))))
+
+
+(defvar *reading-extended-command* nil
+  "M-x 正在读命令名。聊天区流式刷新看到它就**让路** —— 否则提示一闪就被整段重画刷掉
+（用户 2026-11-03 报「按一下 M-x 立刻被刷走」）。")
+
 (eikonal.editor.base:define-internal-command (com-execute-extended-command
                               :name "Execute extended command (M-x)"
                               :command-table global-table) ()
@@ -318,25 +333,42 @@ QUERY 同时按显示名和 Emacs 函数名做前缀匹配；结果按共享历�
   (let* ((frame eikonal.clim:*application-frame*)
          (table frame:applicable-command-table)
          (pane (eikonal.clim:frame-standard-input frame))
-         (provider (extended-command-provider)))
-    (multiple-value-bind (command name)
-        (if provider
-            (funcall provider frame table pane)
-            (read-extended-command-fallback table pane))
-      (if (null command)
-          (mini:display-message "取消。")
-          (let ((name (or name (command-name command))))
-            ;; 先记历史再读参数：命令被选中就算一次使用（参数取消也保留，和 Emacs 的
-            ;; M-x 历史一致），下次排序/回落能把它排到前面。
-            (record-extended-command-invocation name)
-            (multiple-value-bind (arguments arguments-cancelled-p)
-                (read-command-arguments pane command)
-              (if arguments-cancelled-p
-                  (mini:display-message "取消。")
-                  (progn
-                    (eikonal.clim:execute-frame-command
-                     frame (cons command arguments))
-                    (mini:display-message "~a" name)))))))))
+         (provider (extended-command-provider))
+         (finished-p nil))
+    ;; 正常读完（包括取消）由后面的 DISPLAY-MESSAGE 覆盖常驻提示；如果这条命令被
+    ;; 抛出去打断（以前跨线程排来的 COM-CHAT-REFRESH 就会），提示得在这里擦掉，
+    ;; 否则「M-x」会永远钉在迷你缓冲上。
+    (unwind-protect
+         (multiple-value-bind (command name)
+             (let ((*reading-extended-command* t))
+               ;; CH1-E：M-x 作为模态浮层入栈；它不改焦点，关闭时回退到打开前的 KIND。
+               (open-overlay frame :extended-command :modal t)
+               ;; **无论如何都把 smex 的浮层收掉**：它是 rack 的额外孩子、贴在窗口
+               ;; 底部；读取中途出错或被打断时它不会自己消失，就留在输入框后面
+               ;; （用户 2026-11-03 报「命令候选框不消失」）。
+               (unwind-protect
+                    (if provider
+                        (funcall provider frame table pane)
+                        (read-extended-command-fallback table pane))
+                 (ignore-errors (hide-extended-command-overlay frame))
+                 (ignore-errors (close-overlay frame :extended-command))))
+           (if (null command)
+               (mini:display-message "取消。")
+               (let ((name (or name (command-name command))))
+                 ;; 先记历史再读参数：命令被选中就算一次使用（参数取消也保留，和 Emacs 的
+                 ;; M-x 历史一致），下次排序/回落能把它排到前面。
+                 (record-extended-command-invocation name)
+                 (multiple-value-bind (arguments arguments-cancelled-p)
+                     (read-command-arguments pane command)
+                   (if arguments-cancelled-p
+                       (mini:display-message "取消。")
+                       (progn
+                         (eikonal.clim:execute-frame-command
+                          frame (cons command arguments))
+                         (mini:display-message "~a" name))))))
+           (setf finished-p t))
+      (unless finished-p
+        (mini:clear-minibuffer-prompt)))))
 
 ;;; M-x 绑在**本树的** global-table（`base/global-command-table.lisp`，它继承
 ;;; `key:global-table`）。子表自己的按键先查，所以这条盖掉 ESA 那条走 ACCEPT 的

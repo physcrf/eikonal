@@ -51,6 +51,9 @@ DRAW-Y 已经是**窗格坐标**（`INSET - SCROLL`，见 DOCUMENT-SURFACE-DISPL
 ;;; 分组
 ;;; ---------------------------------------------------------------------------
 
+(defparameter +chat-presentation-max-line-height+ 200
+  "一行高过这个像素数就当成「量错了的怪行」，不参与气泡/代码卡/表格的分组。")
+
 (defun chat-presentation-group-lines (document layout key-function
                                       &key (continue-on-nil t))
   "按 KEY-FUNCTION (ATTRIBUTES) 的返回值把连续行分组。
@@ -72,8 +75,18 @@ DRAW-Y 已经是**窗格坐标**（`INSET - SCROLL`，见 DOCUMENT-SURFACE-DISPL
       (loop for line across (eikonal.typesetting:layout-lines layout)
             for attributes = (chat-presentation-line-attributes document line)
             for key = (and attributes (funcall key-function attributes))
+            ;; **超高行不进组**：正常一行 26~40px；实测出现过 651px / 1068px 的怪行
+            ;; （末尾那串换行被量成一行），它一进用户消息组，气泡就撑满整个界面
+            ;; （用户 2026-11-03 反复报）。真正的成因还在查，这里先把可见症状挡住。
             do (cond
+                 ((> (eikonal.typesetting:box-height line) +chat-presentation-max-line-height+)
+                  (unless continue-on-nil
+                    (flush)))
                  ((null key)
+                  ;; CONTINUE-ON-NIL 只表示「空行不打断这一组」——**不把这些行算进组里**。
+                  ;; 算进去的话，组尾就是最后一条空行：流式刚开始时消息末尾还挂着一串空
+                  ;; 行，用户气泡的矩形会被拉到视口底部，整个界面糊成一片蓝（用户 2026-11-03
+                  ;; 报「每次输入后蓝色气泡不停打换行、界面被蓝色填满」）。
                   (unless continue-on-nil
                     (flush)))
                  ((equal key current-key)

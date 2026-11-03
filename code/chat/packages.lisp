@@ -137,6 +137,8 @@
    #:chat-group-duration
    #:chat-group-summary-node
    #:chat-message-blank-p
+   #:chat-empty-code-block-p
+   #:chat-normalize-blocks
    ;; 折叠行上那句**总结语句**（见 SUMMARY.LISP）：本地模型现生成、按消息缓存、后台串行跑；
    ;; 语言中立的这一层只登记提供方 / 回调、排队与缓存，真正的模型调用由界面那侧登记。
    #:chat-message-summary

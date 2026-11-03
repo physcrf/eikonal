@@ -372,6 +372,15 @@ LEFT 是缓冲区名（*scratch*）或文件/文件夹路径，RIGHT 是主模�
    (chat-pane-lock :accessor frame-chat-pane-lock
                    :initform (eikonal.clim.sys:make-lock "eikonal chat panel")
                    :documentation "面板整段重画的那把锁；每窗口一把。")
+   ;; CH1-E：回合线程与 frame 线程共享的 UI 状态（刷新排队、焦点/浮层开关）用一把
+   ;; 专门的锁；CHAT-PANE-LOCK 护的是整段重画，粒度不同，别混用。
+   (chat-ui-lock :reader frame-chat-ui-lock
+                 :initform (eikonal.clim.sys:make-lock "eikonal chat ui")
+                 :documentation "护 CHAT-REFRESH-QUEUED 与浮层/焦点这类 UI 状态。")
+   ;; CH1-E：逻辑浮层栈，最上层在前。每项是 plist：
+   ;; (:KIND :PANE :MODAL :COMMAND-TABLE :FOCUS-KIND)，由 OVERLAY-LAYER.LISP 维护。
+   (chat-overlays :accessor frame-chat-overlays :initform '()
+                   :documentation "聊天区浮层栈（最上层在前）；见 OVERLAY-LAYER.LISP。")
    (chat-live-reasoning-seen :accessor frame-chat-live-reasoning-seen :initform nil
                              :documentation "上一拍看到的实时思考/回答正文，用来只在变了时重画。")
    ;; 主聊天 surface 的 document 与它所属的会话：刷新时原地同步节点，让未变的消息
@@ -379,16 +388,15 @@ LEFT 是缓冲区名（*scratch*）或文件/文件夹路径，RIGHT 是主模�
    (chat-transcript-document :accessor frame-chat-transcript-document :initform nil)
    (chat-transcript-document-session :accessor frame-chat-transcript-document-session
                                       :initform nil)
-   ;; 字现在打给谁：为真时 PRESENT-WINDOW 就是输入框那块窗格（见下面的
-   ;; FRAME:PRESENT-WINDOW）。于是插入、退格、移动全按平常那套走 —— 输入框是一个真缓冲区。
-   (chat-input-active :accessor frame-chat-input-active :initform nil)
-   ;; 字现在是不是交给**输出面板**（对话区）。它与 CHAT-INPUT-ACTIVE 是互斥的两个
-   ;; 焦点，但**不改变 PRESENT-WINDOW**：面板不是文本窗格，没有缓冲区，也不该让
-   ;; frame:present-buffer / 光标可见性这些老代码去猜。按键查哪张表、输入框的光标画
-   ;; 不画、面板上那根光标画在哪儿，都看这个开关（见 CHAT.LISP 的
-   ;; CHAT-TRANSCRIPT-FOCUS 与 CHAT-TRANSCRIPT-TABLE）。
-   (chat-transcript-active :accessor frame-chat-transcript-active :initform nil
-                           :documentation "焦点在输出面板上：按键走 chat-surface-table。")
+   ;; 字现在打给谁：:INPUT（输入框）/ :TRANSCRIPT（对话区）/ NIL（编辑器）。
+   ;;
+   ;; **只能有一个焦点**。以前这里存成 CHAT-INPUT-ACTIVE / CHAT-TRANSCRIPT-ACTIVE 两个
+   ;; 互斥布尔，但没有任何东西保证互斥：写的人要记得成对写，读的人要记得两个都看。
+   ;; 今天修输入框时已经撞到「两个都为 T」的中间态（状态行 ↑ 直接执行 COM-CHAT-SEND，
+   ;; 只立了 INPUT-ACTIVE）。现在改成一个槽，下面两个旧访问器由它派生；所有调用点
+   ;; 不用改，写入自动互斥。
+   (chat-focus :accessor frame-chat-focus :initform nil
+               :documentation "聊天焦点：:INPUT / :TRANSCRIPT / NIL（编辑器）。")
    ;; 当前这一轮补全（见 COMPLETION.LISP）。会话活着时按键查 completion-table，
    ;; 候选框由 VIEW 画在光标下面；NIL 表示没有会话。
    (completion-session :accessor frame-completion-session :initform nil
@@ -595,6 +603,43 @@ LEFT 是缓冲区名（*scratch*）或文件/文件夹路径，RIGHT 是主模�
                 (make-info-slot editor-info :editor))
               minibuffer)))
   (:top-level (top:top-level)))
+
+;;; ---------------------------------------------------------------------------
+;;; 聊天焦点：一个槽 + 两个兼容访问器
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 旧代码按两个互斥布尔读写（CHAT-INPUT-ACTIVE / CHAT-TRANSCRIPT-ACTIVE），调用点很多，
+;;; 改起来不划算。这里保留那两个名字，但都从 CHAT-FOCUS 派生，写入自动互斥：
+;;;
+;;;   (setf input-active t)        -> :INPUT
+;;;   (setf input-active nil)      -> 只在当前是 :INPUT 时回到 NIL
+;;;   (setf transcript-active t)   -> :TRANSCRIPT
+;;;   (setf transcript-active nil) -> 只在当前是 :TRANSCRIPT 时回到 NIL
+;;;
+;;; 这样 `(setf input t transcript nil)` 与 `(setf input nil transcript t)` 两种顺序都
+;;; 得到正确结果；也不会再出现两个都为 T 的中间态。
+
+(defun frame-chat-input-active (frame)
+  "焦点是不是在聊天输入框（兼容旧名字，真值看 FRAME-CHAT-FOCUS）。"
+  (eq (frame-chat-focus frame) :input))
+
+(defun (setf frame-chat-input-active) (value frame)
+  (cond (value
+         (setf (frame-chat-focus frame) :input))
+        ((eq (frame-chat-focus frame) :input)
+         (setf (frame-chat-focus frame) nil)))
+  value)
+
+(defun frame-chat-transcript-active (frame)
+  "焦点是不是在对话区（兼容旧名字，真值看 FRAME-CHAT-FOCUS）。"
+  (eq (frame-chat-focus frame) :transcript))
+
+(defun (setf frame-chat-transcript-active) (value frame)
+  (cond (value
+         (setf (frame-chat-focus frame) :transcript))
+        ((eq (frame-chat-focus frame) :transcript)
+         (setf (frame-chat-focus frame) nil)))
+  value)
 
 (defun make-chat-slot (column)
   "把聊天列（AI 状态栏 + 聊天面板那一竖列）装进一个可 0 宽裁剪的槽。"

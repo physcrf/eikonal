@@ -20,17 +20,23 @@
   "只留当前窗格。"
   (delete-other-windows-in-frame eikonal.clim:*application-frame*))
 
-(eikonal.editor.base:define-user-command (split-window :name "Split window" :command-table eikonal)
+(eikonal.editor.base:define-user-command (split-window :name "Split window" :command-table eikonal
+                                                          :safety :write :approval :never
+                                                          :undo-group nil :agent-callable :yes)
     ((direction 'keyword :default :horizontal :prompt "direction"))
   "用户入口：把当前窗格一分为二（C-M-3 并排 / C-M-2 上下）。"
   (com-split-window direction))
 
-(eikonal.editor.base:define-user-command (delete-window :name "Delete window" :command-table eikonal) ()
+(eikonal.editor.base:define-user-command (delete-window :name "Delete window" :command-table eikonal
+                                                          :safety :write :approval :never
+                                                          :undo-group nil :agent-callable :yes) ()
   "用户入口：关掉当前窗格（C-M-0）。"
   (com-delete-window))
 
 (eikonal.editor.base:define-user-command (delete-other-windows :name "Delete other windows"
-                                               :command-table eikonal) ()
+                                               :command-table eikonal
+                                               :safety :write :approval :never
+                                               :undo-group nil :agent-callable :yes) ()
   "用户入口：只留当前窗格（C-M-1）。"
   (com-delete-other-windows))
 

@@ -113,43 +113,169 @@
   (setf (command-visibility name) :internal)
   name)
 
+;;; ---------------------------------------------------------------------------
+;;; 命令元数据：安全级 / 审批 / 撤销组 / agent 可调用
+;;;
+;;; 平台（`platform.lisp`）以前有一张 14 条的 `*PLATFORM-COMMAND-POLICY*` 白名单：
+;;; 命令定义本身不知道自己的安全级，加一条可调用命令要改核心文件。现在元数据按
+;;; **命令符号**登记在这里，`DEFINE-USER-COMMAND` 的 `:safety` / `:approval` /
+;;; `:undo-group` / `:agent-callable` / `:condition` 选项就是它的语法糖。
+;;;
+;;; 缺省 fail-closed：**没有登记的命令不读取任何默认放行**——平台侧按
+;;; `:agent-callable :no`、`:approval :ask`、`:safety :write` 处理，并标
+;;; `:declared nil`。`REGISTER-COMMAND-METADATA` 也供直接用 CLIM `DEFINE-COMMAND`
+;;; 定义命令的包使用（见 documentation/command-layer.md §7）。
+;;; ---------------------------------------------------------------------------
+
+(defparameter +command-metadata-keys+
+  '(:safety :approval :undo-group :agent-callable :condition :condition-predicate)
+  "命令元数据的键；`DEFINE-USER-COMMAND` 从 name-and-options 里摘掉这些再交给 CLIM。")
+
+(defparameter +command-safety-values+ '(:read :write :destructive))
+(defparameter +command-approval-values+ '(:never :ask))
+(defparameter +command-callable-values+ '(:yes :no :conditional))
+
+(defvar *command-metadata* (make-hash-table :test #'eq)
+  "命令符号 → 元数据 plist（总是含全部键）。没有条目 = 没声明。")
+
+(defun command-metadata-key-p (key)
+  "KEY 是不是命令元数据键（而不是 CLIM 的 name-and-options）。"
+  (member key +command-metadata-keys+ :test #'eq))
+
+(defun command-metadata (name)
+  "命令 NAME 的元数据 plist；没声明给 NIL。
+
+  返回的 plist 含 `:safety` `:approval` `:undo-group` `:agent-callable`
+  `:condition` `:condition-predicate`，值已校验。"
+  (and (symbolp name) (gethash name *command-metadata*)))
+
+(defun command-declared-p (name)
+  "命令 NAME 有没有在命令层显式声明过元数据。"
+  (not (null (command-metadata name))))
+
+(defun register-command-metadata (name &key (safety :write) (approval :ask) undo-group
+                                         (agent-callable :no) condition
+                                         condition-predicate)
+  "登记命令 NAME 的安全级/审批/撤销组/agent 可调用性，返回 NAME。
+
+  这是平台策略的**唯一来源**：`PLATFORM-COMMAND-POLICY` 只读这里。缺省值就是
+  fail-closed 的那一组（:write / :ask / :no）；`:agent-callable :conditional` 必须
+  同时给出 `:CONDITION`（给人看的前置条件说明），`:CONDITION-PREDICATE` 可选，
+  缺省是「缓冲区必须已有文件」。
+
+  非法值在**加载期**就报错，而不是等到 agent 调用时才暴露。"
+  (check-type name symbol)
+  (unless (member safety +command-safety-values+ :test #'eq)
+    (error "命令 ~s 的 :safety 只能是 ~s，给了 ~s"
+           name +command-safety-values+ safety))
+  (unless (member approval +command-approval-values+ :test #'eq)
+    (error "命令 ~s 的 :approval 只能是 ~s，给了 ~s"
+           name +command-approval-values+ approval))
+  (unless (member agent-callable +command-callable-values+ :test #'eq)
+    (error "命令 ~s 的 :agent-callable 只能是 ~s，给了 ~s"
+           name +command-callable-values+ agent-callable))
+  (when (and (eq agent-callable :conditional) (not condition))
+    (error "命令 ~s 声明 :agent-callable :conditional，但没有 :condition 说明" name))
+  (when (and condition-predicate (not (or (symbolp condition-predicate)
+                                          (functionp condition-predicate))))
+    (error "命令 ~s 的 :condition-predicate 必须是符号或函数，给了 ~s"
+           name condition-predicate))
+  (setf (gethash name *command-metadata*)
+        (list :safety safety
+              :approval approval
+              :undo-group (and undo-group t)
+              :agent-callable agent-callable
+              :condition condition
+              :condition-predicate condition-predicate))
+  name)
+
+(defun unregister-command-metadata (name)
+  "忘掉命令 NAME 的元数据；返回它之前是否登记过。
+
+  只给测试/重载用：正常命令不应在运行期撤回自己的声明。"
+  (check-type name symbol)
+  (let ((present (nth-value 1 (gethash name *command-metadata*))))
+    (remhash name *command-metadata*)
+    present))
+
+(defun all-command-metadata ()
+  "所有声明过元数据的命令，按名字排序；每项 `(命令 . 元数据 plist)`。"
+  (sort (loop for name being the hash-keys of *command-metadata*
+                using (hash-value metadata)
+              collect (cons name metadata))
+        #'string-lessp :key (lambda (pair) (symbol-name (car pair)))))
+
+(defun split-command-declaration (name-and-options)
+  "拆开 `DEFINE-*-COMMAND` 的 NAME-AND-OPTIONS。
+
+  返回 `(values 命令名 CLIM-选项 元数据 plist)`：元数据键被摘掉，其余原样留给
+  `EIKONAL.CLIM:DEFINE-COMMAND`。"
+  (if (symbolp name-and-options)
+      (values name-and-options name-and-options nil)
+      (let ((name (first name-and-options))
+            (clim-options '())
+            (metadata '()))
+        (loop for (key value) on (rest name-and-options) by #'cddr
+              do (if (command-metadata-key-p key)
+                     (setf metadata (append metadata (list key value)))
+                     (setf clim-options (append clim-options (list key value)))))
+        (values name
+                (if clim-options (cons name clim-options) name)
+                metadata))))
+
+(defun %command-metadata-form (name metadata)
+  "元数据 plist → 展开期调用的 `REGISTER-COMMAND-METADATA` 形式（没有就 NIL）。"
+  (when metadata
+    `((register-command-metadata ',name ,@metadata))))
+
 (defmacro define-user-command (name-and-options params arg-descriptors &body body)
   "定义一个用户命令：无 COM- 前缀、M-x / 帮助 / 用户键绑定可见。
 
 NAME-AND-OPTIONS 与 CLIM 的 DEFINE-COMMAND 相同，但命令符号不能带 COM-。
+另外可以写命令元数据：`:safety` / `:approval` / `:undo-group` /
+`:agent-callable` / `:condition`（见 `REGISTER-COMMAND-METADATA`），它们不进 CLIM
+的命令定义，只进命令元数据表：
+
+  (define-user-command (comment-line :name \"Comment line\" :command-table global-table
+                                    :safety :write :approval :never :undo-group t
+                                    :agent-callable :yes)
+      () ...)
+
 实现逻辑应放在普通函数里；用户命令只负责交互参数和当前上下文。
 "
-  (let ((name (if (consp name-and-options)
-                  (first name-and-options)
-                  name-and-options)))
+  (multiple-value-bind (name clim-options metadata)
+      (split-command-declaration name-and-options)
     (when (com-command-name-p name)
       (error "用户命令 ~s 不能带 COM- 前缀；COM- 只留给内部命令。" name))
     `(progn
-       (eikonal.clim:define-command ,name-and-options ,params ,arg-descriptors ,@body)
+       (eikonal.clim:define-command ,clim-options ,params ,arg-descriptors ,@body)
        (register-command-source ',name (eikonal.base:definition-source))
-       (register-user-command ',name))))
+       (register-user-command ',name)
+       ,@(%command-metadata-form name metadata))))
 
 (defmacro define-internal-command (name-and-options params arg-descriptors &body body)
   "定义一个内部 CLIM 命令：不进用户入口，只由用户命令/内部代码调用。
 
-名字建议带 COM- 前缀；这里不强制，但命令层审计会提示。
+名字建议带 COM- 前缀；这里不强制，但命令层审计会提示。元数据选项同样可写
+（内部命令永远不可被 agent 调用，元数据只用于帮助/审计）。
 "
-  (let ((name (if (consp name-and-options)
-                  (first name-and-options)
-                  name-and-options)))
+  (multiple-value-bind (name clim-options metadata)
+      (split-command-declaration name-and-options)
     `(progn
-       (eikonal.clim:define-command ,name-and-options ,params ,arg-descriptors ,@body)
+       (eikonal.clim:define-command ,clim-options ,params ,arg-descriptors ,@body)
        (register-command-source ',name (eikonal.base:definition-source))
-       (register-internal-command ',name))))
+       (register-internal-command ',name)
+       ,@(%command-metadata-form name metadata))))
 
 (defmacro define-command (name-and-options params arg-descriptors &body body)
   "CLIM `DEFINE-COMMAND` 的包装：定义内部命令，并记下来源。
 
 NAME-AND-OPTIONS 与 CLIM 的写法相同（符号，或 `(符号 :NAME ... :COMMAND-TABLE ...)`）。
-这个宏默认产生 :INTERNAL 命令；用户入口应使用 `DEFINE-USER-COMMAND`。"
-  (let ((name (if (consp name-and-options)
-                  (first name-and-options)
-                  name-and-options)))
+这个宏默认产生 :INTERNAL 命令；用户入口应使用 `DEFINE-USER-COMMAND`。元数据选项
+同样可写（见 `DEFINE-USER-COMMAND`）。"
+  (multiple-value-bind (name clim-options metadata)
+      (split-command-declaration name-and-options)
     `(progn
-       (eikonal.clim:define-command ,name-and-options ,params ,arg-descriptors ,@body)
-       (register-command-source ',name (eikonal.base:definition-source)))))
+       (eikonal.clim:define-command ,clim-options ,params ,arg-descriptors ,@body)
+       (register-command-source ',name (eikonal.base:definition-source))
+       ,@(%command-metadata-form name metadata))))

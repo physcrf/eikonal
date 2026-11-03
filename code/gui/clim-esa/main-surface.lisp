@@ -411,7 +411,9 @@ T8b-2a：不再创建 text-pane、不再复制源码镜像缓冲区 —— line 
 
 (define-user-command (toggle-main-document-surface
                       :name "Toggle main document surface"
-                      :command-table global-table)
+                      :command-table global-table
+                      :safety :write :approval :never
+                      :undo-group nil :agent-callable :yes)
     ()
   "用户入口：主编辑区 surface / line view 切换（C-x C-v）。"
   (com-toggle-main-document-surface))

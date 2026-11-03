@@ -200,3 +200,23 @@ SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load check-help.lisp
 与回跳栈（空栈、push/pop 往返、缺 buffer/point 不压栈）。
 
 2026-10-25 现跑通过；项数以 `check-help.lisp` 的 `@@@` 汇总为准。
+
+## 10. 平台自省同源与 schema
+
+`PLATFORM-*`（`code/gui/clim-esa/platform.lisp`）把 `C-h` 的数据层整理成 plist 给
+agent 工具与审计用，不自己解析帮助文本：
+
+- `platform-command-plist` 的显示名/按键/来源/行号直接调 `help-data` 的
+  `help-command-display-name` / `help-command-bindings` / `help-command-source-line`，
+  `platform-where-is` 用同一组函数；
+- `platform-modes` / `platform-buffer-state` 直接读 `base` 的注册表与缓冲区访问器；
+- `platform-selection` / `platform-node-at-point` 读 session view state 与
+  `document-node-at`，坐标一律是 document position。
+
+每个结果都带 `:schema-version`（`+PLATFORM-SCHEMA-VERSION+`，增删字段时 +1）。
+`editor-document` 默认只给 `count/revision/modified/format`，整棵树必须显式
+`:full t`（审计断言默认不返回 `:node-list`）。
+
+`dev/audits/check-platform-same-source.lisp` 对**全部**用户命令、全部模式、3 种缓冲区、
+selection 与 node-at-point 做逐字段相等断言，并检查 schema 版本与「harness 渲染层
+没有从文本反解析」。

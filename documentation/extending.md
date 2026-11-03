@@ -43,6 +43,33 @@
 `eikonal.api:bind-user-key`，它拒绝内部命令。详见
 [command-layer.md](command-layer.md)。
 
+#### 让命令可被 agent 调用（可选）
+
+默认 fail-closed：没有在命令定义上声明元数据的命令，agent 只能看见、不能调用。
+要放开，在 `define-user-command` 的选项里写策略（唯一来源，不用改
+`platform.lisp`，也不用登记第二张表）：
+
+```lisp
+(eikonal.api:define-user-command
+    (my-format-buffer :name "Format buffer" :command-table my-table
+                      :safety :write :approval :never
+                      :undo-group t :agent-callable :yes)
+    ()
+  (my-format-buffer-function))
+```
+
+- `:safety` = `:read` / `:write` / `:destructive`，只决定暴露分级，不等于审批；
+- `:approval` = `:never` / `:ask`；`:ask` 每次执行都走 `tools/pre-execute` 审批；
+- `:undo-group` = `t` 表示命令的正文编辑进一个 document 事务、留下一条撤销记录；
+- `:agent-callable` = `:yes` / `:no` / `:conditional`；`:conditional` 还要写
+  `:condition`（给人看的前置条件说明），可选 `:condition-predicate`
+  （`(lambda (frame) ...)`，返回真才允许执行；缺省是「缓冲区必须已有文件」）。
+
+用普通 `eikonal.clim:define-command` 定义的命令，可以单独调用
+`eikonal.api:register-command-metadata` 登记同样的字段；非法值在加载期就报错。
+内部命令（`define-internal-command` / `define-command`）无论怎么声明都不会变成
+agent 可调用。改完跑 `dev/audits/check-command-contract.lisp`。
+
 ### 第二步：定义模式
 
 ```lisp

@@ -1,11 +1,11 @@
 # LM1：地基最后一公里
 
-> 状态：design；2026-11-03。范围：命令契约、自省同源、document 写路径边界、
+> 状态：done（2026-11-03，§7）；已归档。范围：命令契约、自省同源、document 写路径边界、
 > `eikonal.api` 稳定/实验分层。**不碰应用层功能**（GIF/WebP、剪贴板贴图、LSP、
 > 包 HTTP 归档等）。
 >
 > 这份任务书默认给**一个窗口**执行；四块可以拆给不同窗口，依赖关系见 §3。
-> 完成后在文末 §7 填结果；归档规则见 [README.md](README.md)。
+> 完成后在文末 §7 填结果；归档规则见 [../tasks/README.md](../tasks/README.md)。
 
 ## 0. 目标
 
@@ -257,7 +257,7 @@ LM1-A 命令契约 ──> LM1-B 自省同源 ──> LM1-D API 分层
 
 ```sh
 ./dev/check-all.sh --full          # 103+ 审计
-./dev/check-package-repos.sh       # 九包 + 跨仓
+./dev/check-package-repos.sh       # 九包 + 跨仓全绿（exit 0）
 ./dev/check-all.sh --workspace     # harness 伞（可单独安排）
 python3 tools/check-doc-facts.py
 python3 tools/check-file-size.py
@@ -290,4 +290,95 @@ python3 tools/check-file-size.py
 
 ## 7. 结果
 
-> 完成后填：改了哪些文件、跑过哪些命令、审计数字、遗留/阻塞。
+> 2026-11-03 完成。A/B/C/D 四块全部落地，`./dev/check-all.sh --full`（107 个
+> 核心审计）与 `./dev/check-package-repos.sh` 全绿。
+
+### 7.1 LM1-A 命令契约唯一源
+
+- 命令层新增元数据表：`code/gui/clim-esa/base/command-source.lisp` 的
+  `REGISTER-COMMAND-METADATA` / `COMMAND-METADATA` / `COMMAND-DECLARED-P`，
+  `DEFINE-USER-COMMAND`（及 `DEFINE-INTERNAL-COMMAND` / `DEFINE-COMMAND`）的
+  name-and-options 支持 `:safety` / `:approval` / `:undo-group` /
+  `:agent-callable` / `:condition` / `:condition-predicate`；非法值加载期报错。
+- 14 条白名单迁到命令定义（undo/redo/comment-line/uncomment-line/
+  toggle-read-only/set-mode/split-window/delete-window/delete-other-windows/
+  toggle-main-document-surface/save-buffer/revert-buffer/chat-interrupt/new-chat）。
+  `platform.lisp` 的 `*PLATFORM-COMMAND-POLICY*` 已删除；`platform-command-policy`
+  只读元数据，未声明命令 fail-closed 并标 `:declared nil`。
+- `platform-command-plist` 增加 `:declared`；`platform-call-command` 的拒绝理由
+  区分「声明为 :no」与「没声明」，`:conditional` 用元数据里的谓词判断。
+- 审计：新增 `check-command-contract`（142 项：表覆盖、fail-closed、非法声明、
+  现场定义命令不改核心即可调用、M-x 与 platform 都进 `execute-frame-command`、
+  撤销组与真实撤销条目一致）；`check-platform-query` / `check-platform-command`
+  补 `:declared` 断言。`check-all.sh` 登记。
+
+### 7.2 LM1-B 自省同源与 schema
+
+- `platform.lisp` 增加 `+PLATFORM-SCHEMA-VERSION+`（1），
+  `platform-commands/command/where-is/selection/node-at-point/document-summary/
+  buffer-state/modes` 全部带 `:schema-version`。
+- 新增 `check-platform-same-source`（60 项）：全部用户命令（>50）的显示名/按键/
+  来源/行/文档/可见性与 `help-data` 逐字段相等；全部模式与注册表相等；3 种缓冲区
+  与直读相等；selection/node-at-point 在真 frame 上相等；默认 `document-summary`
+  不返回全树；harness 渲染层无 `search`/`parse-integer`/`read-from-string`。
+- `documentation/help-system.md` 新增 §10（schema 与同源规则）。
+
+### 7.3 LM1-C document 写路径边界
+
+- `document-contract.md` 新增 §2.6 旁路表（引导填充 / transcript 派生 /
+  跨文档派生写 / 直接编辑兜底），§6 把软换行写成**永久边界**（一源码行 = 一个节点，
+  行粒度命令不得当 document 不变量）。
+- 新增 `check-document-bypass`（10 项）：跨文档写改正文但不记撤销、直接编辑自开
+  事务留一条撤销、400 字符一行仍一个节点、核心命令层 0 处
+  `note-document-object-edit`、transcript 显式关撤销、文档裁决与审计同步。
+- 公式：`formula-nodes.md` 新增 §3.12 裁决——K1d 已落地（object-edit 只剩预览/
+  测试/缺包对象），K1c-2b 第 2 步子式盒/命中已落地，断行按子式独立单元（L5）另立；
+  `status.md` 的旧「仍未做」已改。
+- `check-document-write-paths` / `check-undo` / `check-annotation-authority` /
+  `check-layout-authority` 全绿。
+
+### 7.4 LM1-D API 稳定/实验分层
+
+- 新增 `code/api/surface.lisp`：`+API-SURFACE-VERSION+`、`*API-SURFACE*`、
+  `API-STABILITY` / `API-STABLE-P` / `API-SYMBOLS`（后三个从 `eikonal.api` 导出）。
+  493 个导出全部归类：`:stable` 197 / `:experimental` 85 / `:internal` 211。
+- 稳定面 197 个符号全部有文档字符串（缺的 51 个在 surface.lisp 集中补齐；SBCL
+  对符号 SETF DOCUMENTATION 的限制已绕开：函数挂函数对象、类挂 class、
+  变量走 info 数据库）。
+- 新增 `check-api-surface`（13 项）：表↔导出多/少/重复都红、0 未分类、稳定面文档、
+  九个包与 `extending.md` 只引用稳定面、`api-stability.md` 存在、asd 加载 surface。
+- 文档：`documentation/api-stability.md`（三层、冻结规则、改法、与 API 版本的关系）；
+  `extending.md` 加「让命令可被 agent 调用」；`documentation/README.md` 与
+  `status.md` 补条目。
+
+### 7.5 验证
+
+```sh
+./dev/check-all.sh --full          # 107 个核心审计全绿
+./dev/check-package-repos.sh       # 九包 + 跨仓全绿（exit 0）
+python3 tools/check-doc-facts.py   # 通过
+python3 tools/check-file-size.py   # 通过（242 文件，8 条 allowlist）
+```
+
+新增审计 4 个、共 226 项断言（142 + 60 + 10 + 14），全部进 `check-all.sh --full`；
+审计总数 103 → 107。与 LM1 直接相关的审计（命令契约、同源、旁路、API 分层、
+`check-platform-query/command`、`check-command-layer`、`check-document-write-paths`、
+`check-undo`、`check-annotation-authority`、`check-layout-authority`、
+`check-package-api-boundary`、`check-package-runtime`）全绿。
+
+### 7.6 跨窗口口径差（已修）
+
+首次全量门禁里 `chat-document` 有 1 项失败：「主聊天 surface 激活时查
+chat-surface-table」。同一工作树里另一个窗口的 CH1 改动把命令表选择改成
+`FOCUS-TARGET`，`:transcript` 焦点要求聊天 surface 窗格存在；该审计的测试 frame 是
+裸实例，没有窗格，于是焦点落到 `:editor`。修法只在审计侧补一个窗格实例
+（`check-chat-document.lisp`，不动生产代码），复跑 53 项全绿。
+
+### 7.7 遗留 / 边界（全部有审计钉住）
+
+- 跨文档写仍是「派生写、不记撤销」：多文档事务不在本轮范围，已写进
+  `document-contract.md` §2.6 并加断言。
+- 软换行仍是 Cluffer 行粒度：裁决为永久边界，不实现 document position 级软换行。
+- 公式断行按子式独立单元（L5）单列，不在 LM1 范围。
+- `:experimental` / `:internal` 的收缩（真正删导出）另立任务；本轮只分类。
+- 未提交：本工作与窗口里已有的 CH1 改动在同一个工作树，未做 commit。

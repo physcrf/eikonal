@@ -126,7 +126,9 @@
   (com-describe-mode))
 
 
-(eikonal.editor.base:define-user-command (set-mode :name "Set mode" :command-table global-table)
+(eikonal.editor.base:define-user-command (set-mode :name "Set mode" :command-table global-table
+                                                :safety :write :approval :never
+                                                :undo-group nil :agent-callable :yes)
     ((mode 'mode :prompt "Mode"))
   "用户入口：把当前缓冲区换到 MODE。"
   (com-set-mode mode))

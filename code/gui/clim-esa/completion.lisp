@@ -115,9 +115,17 @@
   (let ((session (frame-completion-session frame)))
     (when session
       (setf (frame-completion-session frame) nil)
+      (let ((pane (completion-session-pane session)))
+        (when (and pane (eikonal.clim:pane-frame pane))
+          ;; CH1-E：补全作为正式浮层登记；关闭时从栈里摘掉。
+          (close-overlay (eikonal.clim:pane-frame pane) :completion)))
       (completion-session-repaint session))))
 
 (defun completion-session-show (session)
+  (let ((pane (completion-session-pane session)))
+    (when (and pane (eikonal.clim:pane-frame pane))
+      ;; CH1-E：补全浮层入栈（非模态；它不抢焦点，只叠在 PRESENT-PANE 上）。
+      (open-overlay (eikonal.clim:pane-frame pane) :completion :pane pane)))
   (let* ((items (base:completion-session-items session))
          (index (base:completion-session-index session))
          (item (and (>= index 0) (nth index items))))

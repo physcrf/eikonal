@@ -170,6 +170,35 @@
                :test #'string=))
 
 ;;; ---------------------------------------------------------------------------
+;;; 5. 思考期间：别的线程排来的命令不能把 M-x 打断
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 回合线程在模型吐字时不断 EXECUTE-FRAME-COMMAND 排 COM-CHAT-REFRESH。那条跨线程
+;;; 调用会把命令做成 EXECUTE-COMMAND-EVENT；事件在 M-x 的 READ-GESTURE 里被处理时，
+;;; 原来直接 THROW，把 M-x 整个抛掉 —— 用户看到提示钉在屏幕上、后面敲的字全没反应
+;;; （2026-11-03 报）。这里用同一形状复现：一边排队刷新，一边敲完 M-x。
+(setf (symbol-value 'eikonal.editor.base::*extended-command-history*) '())
+(let ((stop nil))
+  (eikonal.clim.sys:make-process
+   (lambda ()
+     (loop repeat 80 until stop
+           do (ignore-errors
+                (eikonal.clim:execute-frame-command
+                 *frame* '(eikonal.editor.base::com-chat-refresh)))
+              (sleep 0.02)))
+   :name "extended-command-stream-audit")
+  (start-mx)
+  (push-string "undo")
+  (press-return)
+  (sleep 0.3)
+  (setf stop t))
+(check "流式刷新排队期间 M-x 仍能读完并执行"
+       (member "undo" (eikonal.editor.base:extended-command-history)
+               :test #'string=))
+;; 出问题时别把 M-x 留在半截，后面的审计还要用这块 frame。
+(press-escape)
+
+;;; ---------------------------------------------------------------------------
 
 (format t "~&@@@ 检查 ~d 项，失败 ~d 项~%" *checks* *failures*)
 (format t "~&@@@ ~:[FALLBACK-FAILED~;FALLBACK-OK~]~%" (zerop *failures*))

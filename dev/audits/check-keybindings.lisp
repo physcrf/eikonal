@@ -247,13 +247,12 @@ MAP-OVER-COMMAND-TABLE-KEYSTROKES 只走**这张表自己的**按键，所以这
       (insert-command 'eikonal.editor.base::com-chat-input-insert))
   (flet ((unbound-command (gestures)
            ;; ALLOCATE-INSTANCE 不跑 initform；`command-for-unbound-gestures`
-           ;; 会读 `chat-transcript-active`，这里先把它置成 NIL（审计只测
-           ;; 手势分派，不测 frame 初始化）。
+           ;; 会读焦点对象，这里先把唯一的焦点槽置成 NIL（审计只测手势分派，
+           ;; 不测 frame 初始化）。CH1-A 之后不再有 CHAT-INPUT-ACTIVE /
+           ;; CHAT-TRANSCRIPT-ACTIVE 两个槽。
            (let ((frame (allocate-instance
                          (find-class 'eikonal.editor.base::eikonal))))
-             (setf (slot-value frame
-                               'eikonal.editor.base::chat-transcript-active)
-                   nil)
+             (setf (eikonal.editor.base::frame-chat-focus frame) nil)
              (eikonal.esclados.command-processor:command-for-unbound-gestures
               frame gestures)))
          (check (name got expected)

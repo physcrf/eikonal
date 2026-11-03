@@ -191,8 +191,8 @@ text-run node is inserted.
    (help-link-index :initform 0 :accessor document-editor-help-link-index)
    ;; 只读面板的内容构建器；有它时定时重建 session（聊天 document 用）。
    (refresh-builder :initform nil :accessor document-editor-refresh-builder))
-  (:command-table (document-editor :inherit-from (document-surface-table
-                                                      eikonal.clim:global-command-table)))
+  (:command-table (document-editor :inherit-from (text-editing-table
+                                                  eikonal.clim:global-command-table)))
   (:panes
    (editor
     (let ((pane (eikonal.clim:make-pane
@@ -436,13 +436,29 @@ buffer 建 `:buffer` session（源码真相），document 建 `:tree` session。
                           :command-table document-editor)
     ()
   (eikonal.clim:frame-exit (document-editor-current)))
+(defun %document-editor-session-and-pane (&key (focus t))
+  "焦点窗格、它的 session，以及编辑前的 buffer point 同步。
 
-(defun %document-editor-session-and-pane ()
+命令作用于**焦点 session**（主编辑区/输入框/帮助页），不再固定主窗格；buffer point
+在编辑前对齐到 surface 光标，否则 `%SESSION-INSERT` 会插到旧 point 上。"
   (let* ((frame (document-editor-current))
-         (pane (document-editor-pane frame)))
-    (values frame pane (and pane (document-surface-session pane)))))
+         (pane (cond ((typep frame 'document-editor)
+                      (document-editor-pane frame))
+                     ((and focus (typep frame 'eikonal))
+                      (or (ignore-errors (document-surface-current-pane))
+                          (document-editor-pane frame)))
+                     ((typep frame 'eikonal)
+                      (document-editor-pane frame))
+                     (t nil)))
+         (session (and pane (document-surface-session pane))))
+    (when (and pane session)
+      (ignore-errors (document-surface-sync-buffer-point pane)))
+    (values frame pane session)))
 
 (defun %document-editor-after-edit (pane)
+  ;; CH1-D：编辑之后 buffer point 跟着 view-state caret 走。以前只在编辑**前**同步，
+  ;; 撤销/重做这类不经过这里；现在每次编辑收尾都把两份表示对齐，审计逐操作比较。
+  (ignore-errors (document-surface-sync-buffer-point pane))
   (setf (document-surface-mark pane) nil)
   (document-surface-ensure-caret-visible pane)
   (document-surface-refresh pane))
@@ -544,16 +560,20 @@ buffer 建 `:buffer` session（源码真相），document 建 `:tree` session。
 
 (define-internal-command (com-document-editor-left
                           :name "Document caret left"
-                          :command-table document-editor)
+                          :command-table text-editing-table)
     ()
-  (let ((pane (document-editor-pane (document-editor-current))))
+  (multiple-value-bind (frame pane session)
+      (%document-editor-session-and-pane)
+    (declare (ignore frame session))
     (when pane (document-surface-move-caret pane :left))))
 
 (define-internal-command (com-document-editor-right
                           :name "Document caret right"
-                          :command-table document-editor)
+                          :command-table text-editing-table)
     ()
-  (let ((pane (document-editor-pane (document-editor-current))))
+  (multiple-value-bind (frame pane session)
+      (%document-editor-session-and-pane)
+    (declare (ignore frame session))
     (when pane (document-surface-move-caret pane :right))))
 
 (define-internal-command (com-document-editor-undo
@@ -564,6 +584,7 @@ buffer 建 `:buffer` session（源码真相），document 建 `:tree` session。
       (%document-editor-session-and-pane)
     (declare (ignore frame))
     (when (and pane session (base:session-undo session))
+      (ignore-errors (document-surface-sync-buffer-point pane))
       (document-surface-ensure-caret-visible pane)
       (document-surface-refresh pane))))
 
@@ -575,6 +596,7 @@ buffer 建 `:buffer` session（源码真相），document 建 `:tree` session。
       (%document-editor-session-and-pane)
     (declare (ignore frame))
     (when (and pane session (base:session-redo session))
+      (ignore-errors (document-surface-sync-buffer-point pane))
       (document-surface-ensure-caret-visible pane)
       (document-surface-refresh pane))))
 
@@ -586,7 +608,7 @@ buffer 建 `:buffer` session（源码真相），document 建 `:tree` session。
     ()
   "把 tree document 存回它的文件；其他 document 没有可保存的文件。"
   (multiple-value-bind (frame pane session)
-      (%document-editor-session-and-pane)
+      (%document-editor-session-and-pane :focus nil)
     (declare (ignore pane))
     (when session
       (let ((document (base:session-document session)))
@@ -627,7 +649,7 @@ C-x C-w 的公共部分：命令层只负责读路径，写盘与名字由这里
     ()
   "C-x C-w：问一个路径，把当前 surface 的 buffer document 存过去（另存为）。"
   (multiple-value-bind (frame pane session)
-      (%document-editor-session-and-pane)
+      (%document-editor-session-and-pane :focus nil)
     (declare (ignore pane))
     (if (null session)
         (mini:display-message "没有 document")
@@ -816,28 +838,6 @@ C-x C-w 的公共部分：命令层只负责读路径，写盘与名字由这里
                       (eikonal.document:make-document-position
                        index (+ offset (length text))))))
             (%document-editor-after-edit pane)))))))
-
-(bind-key 'document-editor '(#\Return) 'com-document-editor-newline)
-(bind-key 'document-editor '(#\Newline) 'com-document-editor-newline)
-(bind-key 'document-editor '(#\k :control) 'com-document-editor-kill-line)
-(bind-key 'document-editor '(#\w :control) 'com-document-editor-kill-region)
-(bind-key 'document-editor '(#\y :control) 'com-document-editor-yank)
-(bind-key 'document-editor '(#\d :control) 'com-document-editor-delete)
-(tbl:set-key 'com-document-editor-undo 'document-editor
-             '((#\x :control) (#\u :control)))
-
-(bind-key 'document-editor '(:left) 'com-document-editor-left)
-(bind-key 'document-editor '(:right) 'com-document-editor-right)
-(bind-key 'document-editor '(#\Backspace) 'com-document-editor-backspace)
-(bind-key 'document-editor '(:delete) 'com-document-editor-delete)
-(bind-key 'document-editor '(#\_ :control) 'com-document-editor-undo)
-(bind-key 'document-editor '(#\? :control) 'com-document-editor-redo)
-
-;; 可打印字符：在 DOCUMENT-EDITOR 表里覆盖只读表的 Space/Backspace/n/p 等。
-(loop for i from 32 to 126
-      for character = (code-char i)
-      do (bind-key 'document-editor `(,character)
-                   'com-document-editor-insert character))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 用户入口

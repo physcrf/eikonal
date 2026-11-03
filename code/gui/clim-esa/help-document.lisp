@@ -144,8 +144,9 @@ closed-line 的那一瞬，另一个读者可能看到一个半关的行。写�
 (defvar *help-layout-states* (make-hash-table :test #'eq)
   "帮助缓冲区 → 打开前的窗口布局与焦点。
 
-值是 (FRAME CHAT-VISIBLE EDITOR-VISIBLE CHAT-INPUT-ACTIVE TRANSCRIPT-ACTIVE)。
-帮助页占满整个窗口；关掉它时按这个恢复原来的聊天/编辑分栏和焦点。")
+值是 (FRAME CHAT-VISIBLE EDITOR-VISIBLE FOCUS FAST)。
+帮助页占满整个窗口；关掉它时按这个恢复原来的聊天/编辑分栏和焦点。FOCUS 是打开前的
+焦点种类（:EDITOR / :INPUT / :TRANSCRIPT），**不再存两个布尔** —— 焦点只有一个答案。")
 
 (defvar *pending-help-quit* nil
   "q 关帮助时暂存 (FRAME . HELP-BUFFER)，交给 timer 先还原布局再关缓冲区。
@@ -168,19 +169,20 @@ closed-line 的那一瞬，另一个读者可能看到一个半关的行。写�
             (list frame
                   (frame-chat-visible-p frame)
                   (frame-editor-visible-p frame)
-                  (frame-chat-input-active frame)
-                  (frame-chat-transcript-active frame)
+                  (focus-target-kind (focus-target frame))
                   fast)))
     (if fast
         (progn
           (place-help-full-window frame)
           ;; 焦点交给帮助页（编辑区），聊天输入框/面板都不要抢字。
-          (setf (frame-chat-input-active frame) nil
-                (frame-chat-transcript-active frame) nil))
+          (setf (focus-target frame) :editor))
         (progn
           ;; 藏聊天列会把编辑区放到全宽；编辑区本来藏着也一样显出来。
           (set-chat-visible frame nil)
-          (set-editor-visible frame t)))
+          (set-editor-visible frame t)
+          ;; 帮助页现在是唯一可交互的 surface：焦点也必须是它，否则
+          ;; CURRENT-DOCUMENT-SESSION / 光标还会指向背后的输入框。
+          (setf (focus-target frame) :editor)))
     ))
 
 (defun help-restore-focus (state)
@@ -191,19 +193,19 @@ closed-line 的那一瞬，另一个读者可能看到一个半关的行。写�
 CHAT-INPUT-FOCUS / CHAT-TRANSCRIPT-BUFFER-FOCUS 各来一次 REDISPLAY-FRAME-PANES，
 q 返回要重画三四遍，所以卡。"
   (destructuring-bind (frame chat-visible editor-visible
-                       &optional input-active transcript-active fast)
+                       &optional focus fast)
       state
     (declare (ignore chat-visible editor-visible fast))
     (when frame
-      (setf (frame-chat-input-active frame) input-active
-            (frame-chat-transcript-active frame) transcript-active))))
+      ;; FOCUS 是打开帮助前的焦点种类；旧数据里没有它时回落到编辑区。
+      (setf (focus-target frame) (or focus :editor)))))
 
 (defun help-apply-layout (state)
-  "把 (FRAME CHAT-VISIBLE EDITOR-VISIBLE INPUT-ACTIVE TRANSCRIPT-ACTIVE FAST) 应用回去。"
+  "把 (FRAME CHAT-VISIBLE EDITOR-VISIBLE FOCUS FAST) 应用回去。"
   (destructuring-bind (frame chat-visible editor-visible
-                       &optional input-active transcript-active fast)
+                       &optional focus fast)
       state
-    (declare (ignore input-active transcript-active))
+    (declare (ignore focus))
     (when frame
       (help-restore-focus state)
       (if fast
@@ -250,7 +252,7 @@ q 返回要重画三四遍，所以卡。"
       (when state
         (setf *pending-help-quit* nil)
         (remhash buffer *help-layout-states*)
-        (let ((fast (nth 5 state)))
+        (let ((fast (nth 4 state)))
           (help-apply-layout state)
           ;; 快速路径已经把帮助页藏在 0 宽编辑区里；普通路径仍关缓冲区。
           (unless fast
@@ -332,8 +334,7 @@ RECORD 为真时把上一个主题压进后退栈（并清空前进栈）；后�
     (if *help-document-view-p*
         ;; 显式的 document 视图仍开独立窗口；当前帧保持右侧编辑区。
         (progn
-          (setf (frame-chat-input-active frame) nil
-                (frame-chat-transcript-active frame) nil)
+          (setf (focus-target frame) :editor)
           (set-editor-visible frame t))
         ;; 默认：帮助页**替换整个窗口**（聊天列收起）。焦点先别清：HELP-ENTER-FULL-WINDOW
         ;; 要把它记进布局状态，q 之后才能回到原来那个输入框。

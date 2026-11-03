@@ -23,13 +23,64 @@
           (terpri out)))
       (terpri out))))
 
+(defun chat-empty-code-block-p (block)
+  "这个块是不是**空代码块**（围栏里有语言、没内容）。
+
+空围栏照样会被画成一张卡：左上角语言标签、右上角「复制」，正文一片空白 —— 脑子里
+写代码块时常常先敲一对围栏再填，中间那段就是空的（用户 2026-11-03 报「对话框里莫名
+有一个空的 lisp 代码框」）。"
+  (and (eq (getf block :kind) :code)
+       (let ((text (or (getf block :text) "")))
+         ;; 空 = 去掉空白、不可见字符（NBSP / 零宽空格 / BOM）和**围栏记号本身**之后
+         ;; 什么都不剩。后一条是关键：```` 这种四反引号（回复里自套一层围栏时常用）
+         ;; 被解析成代码块时，正文常常只剩围栏记号 —— 画出来就是一张空的卡：左上角没有
+         ;; 语言、右上角一个「复制」（用户 2026-11-03 报）。
+         ;; **不再把反引号当空白**：markdown 那边修好之前，四反引号会被解析成「语言 = 一粒
+         ;; 反引号」的错块，拿这条兜底；现在围栏按长度认，代码块里一行 ``` 是**正文**，
+         ;; 把它当空丢掉会把代码吃残（用户 2026-11-03 报「内容全被包进去了」）。
+         (every (lambda (ch)
+                  (or (member ch '(#\Space #\Tab #\Newline #\Return #\Page))
+                      (member (char-code ch) '(160 8203 65279))))
+                text))))
+
+(defun chat-normalize-blocks (blocks)
+  "把一串块收拾干净；返回新列表。
+
+反引号语言那种错块会**连着好几块**（` ```` `开口后每一行各成一块），所以一块降级之后，
+紧跟其后仍然解析成代码块的兄弟块也一起降级 —— 否则第一块成了段落，剩下的还画成一张
+没抬头的小卡（用户 2026-11-03 看到的第二张框）。"
+  (let ((demote nil)
+        (result '()))
+    (dolist (block blocks)
+      (cond
+        ((and (eq (getf block :kind) :code)
+              (find #\` (or (getf block :language) "")))
+         (setf demote t)
+         (push (chat-block-as-text block) result))
+        ((and demote (eq (getf block :kind) :code))
+         (push (chat-block-as-text block) result))
+        (t
+         (setf demote nil)
+         (push block result))))
+    (nreverse result)))
+
+(defun chat-block-as-text (block)
+  "把代码块当成普通段落：引用了文件行号的那种本来就该按正文画。"
+  (list :kind :text
+        :runs (list (list :text (or (getf block :text) "")))
+        :source (or (getf block :source) (getf block :text))))
+
 (defun chat-message-markdown-blocks (message)
-  "MESSAGE 解析好的 Markdown 块，第一次算、之后复用（渲染缓存，不落盘）。"
+  "MESSAGE 解析好的 Markdown 块，第一次算、之后复用（渲染缓存，不落盘）。
+
+空代码块直接丢掉：画出来是一张没内容的卡，只有语言标签和「复制」按钮。"
   (if (chat-message-markdown-cached-p message)
       (chat-message-markdown-cache message)
-      (let ((blocks (chat-markdown-blocks
-                     (string-right-trim '(#\Newline #\Return)
-                                        (chat-message-text message)))))
+      (let ((blocks (chat-normalize-blocks
+                     (remove-if #'chat-empty-code-block-p
+                                (chat-markdown-blocks
+                                 (string-right-trim '(#\Newline #\Return)
+                                                    (chat-message-text message)))))))
         (setf (chat-message-markdown-cached-p message) t
               (chat-message-markdown-cache message) blocks)
         blocks)))
@@ -174,8 +225,10 @@ HEADER 为 NIL 时不发这块消息的角色行/过程行 —— 工具调用�
                    (push node nodes)))
                (incf index))
              (progn
-               (dolist (node (chat-group-summary-node item index))
-                 (push (%stamp-group-node node index (first item)) nodes))
+               (loop for node in (chat-group-summary-node item index)
+                     for first-p = t then nil
+                     do (push (%stamp-group-node node index (first item) first-p)
+                              nodes))
                (incf index (length item)))))
         (t
          (unless (chat-message-blank-p item)
@@ -191,10 +244,14 @@ HEADER 为 NIL 时不发这块消息的角色行/过程行 —— 工具调用�
     (or (null text)
         (zerop (length (string-trim '(#\Space #\Tab #\Newline #\Return) text))))))
 
-(defun %stamp-group-node (node index message)
-  "给过程串那一行打上与「第一条消息」相同的归属（:GROUP 已经在文本 run 的属性里）。"
-  (%stamp-flat-node node index message
-                    (eq (eikonal.document:node-kind node) :text)))
+(defun %stamp-group-node (node index message first-p)
+  "给过程串那一行打上与「第一条消息」相同的归属（:GROUP 已经在文本 run 的属性里）。
+
+FIRST-P 必须给**这一行的第一个盒**（图标）盖上 `:MESSAGE-FIRST`：绘制层是拿「一行
+第一个盒的节点属性」认消息的，图标不带这个标记时总账那一行就被当成「同一条消息的后续
+行」，拿不到消息间距 —— 于是它贴在用户气泡下沿上，看上去像压在蓝框里
+（用户 2026-11-03 报）。"
+  (%stamp-flat-node node index message first-p))
 
 (defun tool-result-of (call result)
   "RESULT 是不是 CALL（一条工具调用）的结果：紧随其后、同一条工具。"

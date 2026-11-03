@@ -86,6 +86,15 @@
    #:command-source
    #:command-source-string
    #:all-command-sources
+   ;; Command metadata: safety / approval / undo group / agent-callable
+   ;; (see COMMAND-SOURCE.LISP).  The platform policy reads only this table.
+   #:register-command-metadata
+   #:unregister-command-metadata
+   #:command-metadata
+   #:command-declared-p
+   #:all-command-metadata
+   #:split-command-declaration
+   #:command-metadata-key-p
    ;; Switch mode: replace the view in every pane that shows the buffer (see MODE.LISP).
    #:set-buffer-mode
    #:command-table

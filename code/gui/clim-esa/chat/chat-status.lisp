@@ -513,3 +513,74 @@ FULL 为真时排**整段重放**那条（COM-CHAT-REFRESH-ALL）；缺省排能
     (incf (frame-chat-clock-token frame))
     (setf (frame-chat-clock-thread frame) nil))
   frame)
+
+;;; ---------------------------------------------------------------------------
+;;; 诊断：把对话区每一行的属性倒到文件里
+;;; ---------------------------------------------------------------------------
+
+(defun chat-dump-layout-file ()
+  "诊断输出放在哪：状态目录下的 `chat-layout-dump.txt'。"
+  (merge-pathnames "chat-layout-dump.txt" (eikonal.chat:chat-state-directory)))
+
+(defun chat-write-layout-dump (frame)
+  "把对话区版面的每一行（y / 消息 / 种类 / :CODE-BLOCK / 文本）倒进一个文件。
+
+排查「代码卡把整条消息都框住了」这类问题用：绘制层是拿「一行第一个盒的节点属性」认
+代码卡的，光看代码猜不出来，得看那一行到底是什么属性（用户 2026-11-03 要的）。"
+  (let* ((pane (and (typep frame 'eikonal) (frame-chat-transcript-surface-pane frame)))
+         (session (and pane (document-surface-session pane)))
+         (document (and session (eikonal.base:session-document session)))
+         (layout (and pane (document-surface-layout pane)))
+         (path (chat-dump-layout-file)))
+    (unless (and pane document layout)
+      (return-from chat-write-layout-dump nil))
+    (with-open-file (out path :direction :output :if-exists :supersede
+                              :if-does-not-exist :create
+                              :external-format :utf-8)
+      (let ((state (eikonal.base:session-view-state session)))
+        (format out "光标 ~a  mark ~a  选区 ~a~%"
+                (eikonal.base:view-state-caret state)
+                (document-surface-mark pane)
+                (eikonal.base:view-state-selection state)))
+      (format out "窗格宽 ~a，滚动 ~a，行数 ~a~%"
+              (document-surface-wrap-width pane)
+              (ignore-errors
+                (eikonal.base:view-state-scroll
+                 (eikonal.base:session-view-state session)))
+              (length (eikonal.typesetting:layout-lines layout)))
+      (loop for line across (eikonal.typesetting:layout-lines layout)
+            for attributes = (chat-presentation-line-attributes document line)
+            for node = (chat-presentation-line-node document line)
+            for text = (and node (eikonal.document:node-plain-text node))
+            do (format out "y=~8,2f h=~6,2f msg=~a kind=~a code=~a first=~a |~a|~%"
+                       (eikonal.typesetting:line-box-y line)
+                       (eikonal.typesetting:box-height line)
+                       (getf attributes :message)
+                       (getf attributes :kind)
+                       (getf attributes :code-block)
+                       (getf attributes :code-first)
+                       ;; 文本里的换行要**转义**：节点的 :TEXT 可能是多行（整段消息），
+                       ;; 直接写会把一行 dump 拆成好几行，读的人（和我）会把后面那些
+                       ;; 行当成独立的版面行 —— 之前就因此追了一个并不存在的
+                       ;; 「h=651 怪行」（用户 2026-11-03）。
+                       (if text
+                           (substitute #\Space #\Newline
+                                       (subseq text 0 (min 60 (length text))))
+                           "")))
+      (format out "~%代码卡分组 ~s~%"
+              (mapcar (lambda (group)
+                        (let ((lines (cdr group)))
+                          (list (eikonal.typesetting:line-box-y (first lines))
+                                (eikonal.typesetting:line-box-y (car (last lines))))))
+                      (chat-presentation-code-groups document layout))))
+    path))
+
+(eikonal.editor.base:define-user-command (chat-dump-layout
+                                          :name "Dump chat layout to a file"
+                                          :command-table eikonal.editor.base::global-table)
+    ()
+  "把对话区版面每一行的属性倒到文件里（诊断代码卡用）。"
+  (let ((path (chat-write-layout-dump eikonal.clim:*application-frame*)))
+    (if path
+        (eikonal.esclados.minibuffer:display-message "已写到 ~a" path)
+        (eikonal.esclados.minibuffer:display-message "当前没有对话区"))))

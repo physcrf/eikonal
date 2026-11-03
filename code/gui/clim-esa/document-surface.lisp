@@ -172,12 +172,20 @@ text-run 内偏移；OBJECT 是行内对象；BLOCK 的 ASCENT 是整块高度�
 (defun current-document-session ()
   "当前编辑上下文里的 document session；没有就 NIL。
 
-先看当前窗口是不是 document surface；不是（例如焦点在迷你缓冲/聊天输入框）时
-回落到 frame 的主 surface。扩展拿它取 view state，不直接碰 frame 内部槽。"
-  (let* ((window (ignore-errors (frame:current-window)))
+**先按焦点找**（`DOCUMENT-SURFACE-FOCUS-PANE`），再退回 `FRAME:CURRENT-WINDOW` 上那块
+surface。只按 CURRENT-WINDOW 找会漏掉对话区：焦点在对话区时 PRESENT-WINDOW 仍指向
+聊天输入框（对话区没有缓冲区），于是 C-_ / query-replace 这些全局命令会悄悄作用到
+输入框上，而不是屏幕上那根光标所在的对话区。扩展拿它取 view state，不直接碰 frame
+内部槽。"
+  (let* ((frame (and (boundp 'eikonal.clim:*application-frame*)
+                     eikonal.clim:*application-frame*))
+         (focus-pane (and (typep frame 'eikonal)
+                          (ignore-errors (document-surface-focus-pane frame))))
+         (window (ignore-errors (frame:current-window)))
          (view (and window (ignore-errors (eikonal.clim:stream-default-view window))))
-         (session (and view (base:view-document-session view))))
-    (or session
+         (window-session (and view (base:view-document-session view))))
+    (or (and focus-pane (document-surface-session focus-pane))
+        window-session
         (let ((pane (document-surface-current-pane)))
           (and pane (document-surface-session pane))))))
 

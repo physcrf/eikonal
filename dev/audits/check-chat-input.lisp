@@ -28,6 +28,54 @@
                   :key-name (intern (string-upcase (string char)) :keyword)
                   :key-character char)))
 
+
+(defun keystroke-command (table keystroke &optional (depth 0))
+  "在 TABLE（含继承链）里找 KEYSTROKE 绑的命令符号；没有给 NIL。"
+  (let ((tbl (eikonal.clim:find-command-table table))
+        (found nil))
+    (when (and tbl (< depth 8))
+      (eikonal.clim:map-over-command-table-keystrokes
+       (lambda (menu-name keystroke* item)
+         (declare (ignore menu-name))
+         (when (equal keystroke keystroke*)
+           (setf found (and (eq (eikonal.clim:command-menu-item-type item) :command)
+                            (first (eikonal.clim:command-menu-item-value item))))))
+       tbl)
+      (or found
+          (loop for parent in (ignore-errors
+                                (eikonal.clim:command-table-inherit-from tbl))
+                thereis (keystroke-command parent keystroke (1+ depth)))))))
+
+(defun input-flat-caret (pane)
+  "输入框光标在整篇纯文本里的偏移。"
+  (let* ((session (eikonal.editor.base:document-surface-session pane))
+         (document (and session (eikonal.base:session-document session)))
+         (caret (eikonal.editor.base:document-surface-caret pane)))
+    (and document caret
+         (eikonal.editor.base:document-surface-flat-position document caret))))
+
+
+(defun caret-matches-buffer-point-p (pane buffer)
+  "输入框的 view-state 光标与缓冲区 point 是否指向同一行列（CH1-D）。"
+  (let* ((session (eikonal.editor.base:document-surface-session pane))
+         (document (and session (eikonal.base:session-document session)))
+         (caret (and session (eikonal.editor.base:document-surface-caret pane)))
+         (point (ignore-errors (eikonal.text.editing:point buffer))))
+    (when (and document caret point)
+      (multiple-value-bind (line column)
+          (eikonal.editor.base::document-position-line-column document caret)
+        (and (= line (eikonal.cluffer:line-number point))
+             (= column (eikonal.cluffer:cursor-position point)))))))
+
+(defun set-input-caret (pane flat)
+  "把输入框光标放到整篇纯文本的 FLAT 偏移（同步 buffer point）。"
+  (let* ((session (eikonal.editor.base:document-surface-session pane))
+         (document (and session (eikonal.base:session-document session))))
+    (when document
+      (eikonal.editor.base:document-surface-set-caret
+       pane (eikonal.editor.base::chat-input-position-for-flat document flat))
+      (eikonal.editor.base::document-surface-sync-buffer-point pane))))
+
 (let* ((frame (eikonal.clim:make-application-frame 'eikonal.editor.base::eikonal))
        (session (eikonal.chat:make-chat-session)))
   (eikonal.chat:chat-append-message session :user "hello" :kind :text)
@@ -81,6 +129,7 @@
            (check "插字进了输入缓冲区"
                   (string= (eikonal.base:buffer-text buffer) "hi")
                   (eikonal.base:buffer-text buffer))
+           (check "插字后 buffer point 跟上光标" (caret-matches-buffer-point-p pane buffer))
            (check "插字后光标在末尾"
                   (let ((caret (eikonal.editor.base:document-surface-caret pane)))
                     (and (zerop (eikonal.document:document-position-index caret))
@@ -93,6 +142,7 @@
            (check "在中间插字"
                   (string= (eikonal.base:buffer-text buffer) "hXi"))
            (eikonal.editor.base::chat-input-backspace frame)
+           (check "退格后 buffer point 跟上光标" (caret-matches-buffer-point-p pane buffer))
            (check "退格删掉刚插的字"
                   (string= (eikonal.base:buffer-text buffer) "hi"))
            (eikonal.editor.base::chat-input-line-edge frame :start)
@@ -100,14 +150,17 @@
                   (zerop (eikonal.document:document-position-offset
                           (eikonal.editor.base:document-surface-caret pane))))
            (eikonal.editor.base::chat-input-delete-line-part frame)
+           (check "C-k 后 buffer point 跟上光标" (caret-matches-buffer-point-p pane buffer))
            (check "C-k 从光标删到行尾"
                   (string= (eikonal.base:buffer-text buffer) "")
                   (eikonal.base:buffer-text buffer))
            (eikonal.editor.base::chat-input-yank frame)
+           (check "C-y 后 buffer point 跟上光标" (caret-matches-buffer-point-p pane buffer))
            (check "C-y 把删掉的文字粘回来"
                   (string= (eikonal.base:buffer-text buffer) "hi")
                   (eikonal.base:buffer-text buffer))
            (eikonal.editor.base::chat-input-undo frame)
+           (check "C-_ 后 buffer point 跟上光标" (caret-matches-buffer-point-p pane buffer))
            (check "C-_ 撤销粘帖"
                   (string= (eikonal.base:buffer-text buffer) "")
                   (eikonal.base:buffer-text buffer))
@@ -176,7 +229,101 @@
                     (format nil "flat=~a len=~a caret=~s" flat (length plain) caret))
              (check "多行输入回填后光标不在第一行"
                     (> (eikonal.document:document-position-index caret) 0)
-                    (format nil "~s" caret)))))
+                    (format nil "~s" caret)))
+            ;; CH1-B：同一手势在输入框与编辑区解析到同一族命令（除明确覆盖项）。
+            (let ((shared-gestures
+                    (list (list '(#\d :control) "C-d")
+                          (list '(#\w :control) "C-w")
+                          (list '(#\d :meta) "M-d")
+                          (list '(#\Backspace :meta) "M-BS")
+                          (list '(:delete) "Delete")
+                          (list '(:home) "Home")
+                          (list '(:end) "End")
+                          (list '(#\a :control) "C-a")
+                          (list '(#\e :control) "C-e")
+                          (list '(#\k :control) "C-k")
+                          (list '(#\y :control) "C-y")
+                          (list '(#\_ :control) "C-_")))
+                  (shared-table 'eikonal.editor.base::text-editing-table)
+                  (input-table 'eikonal.editor.base::chat-input-table))
+              (dolist (entry shared-gestures)
+                (destructuring-bind (gesture label) entry
+                  (let ((input-command (keystroke-command input-table gesture))
+                        (editor-command (keystroke-command shared-table gesture)))
+                    (check (format nil "~a 在输入框与编辑区是同一族命令" label)
+                           (and input-command
+                                (eq input-command editor-command))
+                           (format nil "input=~s editor=~s"
+                                   input-command editor-command))))))
+            ;; CH1-B：共享命令真的改输入框 document，不改编辑区。
+            (let* ((main-pane (eikonal.editor.base::main-surface-current-pane frame))
+                   (main-text (lambda ()
+                                (let* ((session (and main-pane
+                                                     (eikonal.editor.base:document-surface-session
+                                                      main-pane)))
+                                       (document (and session
+                                                      (eikonal.base:session-document session))))
+                                  (and document
+                                       (eikonal.document:document-plain-text document)))))
+                   (main-before (funcall main-text)))
+              (eikonal.editor.base::chat-input-focus frame)
+              (eikonal.editor.base::chat-input-set-text buffer "one two three" frame)
+              (set-input-caret pane 0)
+              (eikonal.editor.base::com-document-editor-kill-word)
+              (check "M-d 改的是输入框 document（杀掉 one）"
+                     (and (string= (eikonal.base:buffer-text buffer) " two three")
+                          (equal (funcall main-text) main-before))
+                     (format nil "input=~s main-changed=~s"
+                             (eikonal.base:buffer-text buffer)
+                             (not (equal (funcall main-text) main-before))))
+              (eikonal.editor.base::chat-input-set-text buffer "one two three" frame)
+              (set-input-caret pane (length "one two three"))
+              (eikonal.editor.base::com-document-editor-erase-word)
+              (check "M-BS 改的是输入框 document（杀掉 three）"
+                     (string= (eikonal.base:buffer-text buffer) "one two ")
+                     (eikonal.base:buffer-text buffer))
+              (eikonal.editor.base::chat-input-set-text buffer "abcdef" frame)
+              (set-input-caret pane 0)
+              (eikonal.editor.base::com-document-editor-delete)
+              (check "C-d / Delete 改的是输入框 document（删掉 a）"
+                     (string= (eikonal.base:buffer-text buffer) "bcdef")
+                     (eikonal.base:buffer-text buffer))
+              (eikonal.editor.base::chat-input-set-text buffer "abcdef" frame)
+              (set-input-caret pane 0)
+              (setf (eikonal.editor.base::document-surface-mark pane)
+                    (eikonal.document:make-document-position 0 0))
+              (eikonal.editor.base::document-surface-set-caret
+               pane (eikonal.document:make-document-position 0 3))
+              (eikonal.editor.base::com-document-editor-kill-region)
+              (check "C-w 改的是输入框 document（杀掉选区 abc）"
+                     (string= (eikonal.base:buffer-text buffer) "def")
+                     (eikonal.base:buffer-text buffer))
+              (eikonal.editor.base::chat-input-set-text buffer (format nil "abc~%def") frame)
+              (set-input-caret pane 5)
+              (let ((input-session (eikonal.editor.base:document-surface-session pane))
+                    (scroll-before (eikonal.base:view-state-scroll
+                                    (eikonal.base:session-view-state
+                                     (eikonal.editor.base:document-surface-session pane)))))
+                (eikonal.editor.base::com-document-surface-line-start)
+                (check "Home 在输入框里动光标到行首（不滚 surface）"
+                       (and (= 4 (input-flat-caret pane))
+                            (= scroll-before
+                               (eikonal.base:view-state-scroll
+                                (eikonal.base:session-view-state input-session))))
+                       (format nil "flat=~s scroll ~s -> ~s"
+                               (input-flat-caret pane) scroll-before
+                               (eikonal.base:view-state-scroll
+                                (eikonal.base:session-view-state input-session))))
+                (eikonal.editor.base::com-document-surface-line-end)
+                (check "End 在输入框里动光标到行尾（不滚 surface）"
+                       (and (= 7 (input-flat-caret pane))
+                            (= scroll-before
+                               (eikonal.base:view-state-scroll
+                                (eikonal.base:session-view-state input-session))))
+                       (format nil "flat=~s" (input-flat-caret pane))))
+              (check "共享命令没有改编辑区正文"
+                     (equal (funcall main-text) main-before)
+                     (format nil "main=~s" (funcall main-text))))))
     (ignore-errors (eikonal.clim:frame-exit frame))
     (sleep 0.3)))
 

@@ -178,8 +178,12 @@
      base-style)))
 
 (defparameter +chat-heading-size-steps+
-  (mapcar (lambda (n) (round (* n *ui-scale*))) '(13 9 7 0 0 0))
-  "Markdown 标题相对正文字号的增量，按 H1…H6（照 dsh web 的 21/19/18/14）。")
+  (mapcar (lambda (n) (round (* n *ui-scale*))) '(13 4 2 0 0 0))
+  "Markdown 标题相对正文字号的增量，按 H1…H6。
+
+以前是 13/9/7（H2 比正文高出一大截），对话区里 `## 原因` 这种小标题看着像大标题 ——
+用户 2026-11-03 要求调小。现在只有 H1 还是大标题（1.5× 正文，dsh web 的比例、审计钉着），
+H2/H3 只比正文高 4/2 像素 —— `## 原因` 那种小标题不再抢戏。")
 
 (defun chat-heading-size (level)
   "H1…H6 的字号（像素）；LEVEL 不合法时按 H1。"

@@ -5,45 +5,27 @@
 (defmethod frame:present-window ((frame eikonal))
   "当前窗格：字现在打给谁就是谁。
 
-平时是第一块编辑窗格（ESCLADOS 的老行为）；**人把字交给聊天输入框之后**就是那块输入
-窗格（见 chat.lisp 的 CHAT-INPUT-FOCUS）—— 这一跳就是「直接输入」的全部机关：编辑器
-的命令都作用于当前窗格，于是插入、退格、移动、多行一条都不用为输入框另写。
+答案只有一处：`FOCUS-TARGET` 的 PRESENT-PANE（见 FOCUS-TARGET.LISP）。这里的规则
+浓缩成一句：聊天列收起来时给编辑区；输入框有焦点、编辑区收着、或编辑区被窗口挤成
+0 宽时给输入框；其余给编辑区。
 
 **为什么不用 CLIM 的键盘焦点**（set-keyboard-focus / sheet-with-keyboard-focus）：
 这棵树里按键事件是**整个 frame 共享**的一条队列，读它的是命令循环
 （`READ-GESTURE`，见 chat.lisp 文件头），事件根本到不了窗格的 HANDLE-EVENT。所以
-「谁收字」这件事只能由这里这个变量说了算。
-
-**编辑区藏起来时**（EDITOR-VISIBLE-P 为 NIL，开窗默认，见 WINDOWS.LISP 的 SET-EDITOR-VISIBLE）
-字没有别处可去：直接给聊天输入框 —— 否则会打进那块看不见的编辑区，屏幕上什么也不动。
-**编辑区被窗口宽度挤成 0 宽时同理**（EDITOR-AREA-VISIBLE-P 为 NIL）。
+「谁收字」这件事只能由 FOCUS-TARGET 说了算。
 
 **焦点在输出面板上不在这里体现**：面板没有缓冲区，PRESENT-WINDOW 仍指输入框/编辑区，
-面板自己的焦点是 FRAME-CHAT-TRANSCRIPT-ACTIVE（见上面的槽与 CHAT.LISP）。"
-  (cond ((not (frame-chat-visible-p frame))
-         (editor-window frame))
-        ((and (frame-chat-input-active frame) (frame-chat-input frame))
-         (frame-chat-input frame))
-        ((and (not (frame-editor-visible-p frame)) (frame-chat-input frame))
-         (frame-chat-input frame))
-        ;; **编辑区“想显示”但宽度是 0**（窗口比聊天列还窄）：不能把字送进看不见的
-        ;; 窗格。焦点先落回输入框；窗口拉宽后 EDITOR-AREA-VISIBLE-P 自然恢复，字又
-        ;; 回到编辑区（见 WINDOW-COLUMN-WIDTHS）。
-        ((and (frame-editor-visible-p frame)
-              (not (editor-area-visible-p frame))
-              (frame-chat-input frame))
-         (frame-chat-input frame))
-        (t (editor-window frame))))
+面板自己的焦点是 FOCUS-TARGET 的 :TRANSCRIPT（见 FOCUS-TARGET.LISP）。"
+  (or (focus-target-present-pane (focus-target frame))
+      (editor-window frame)))
 
 (defmethod document-surface-focus-pane ((frame eikonal))
-  "FRAME 里字现在打给谁的那块 surface：聊天对话区 > PRESENT-WINDOW（输入框/编辑区）。
+  "FRAME 里**字现在打给谁**的那块 surface：焦点对象的 PANE（对话区 > 输入框/编辑区）。
 
-和 DOCUMENT-SURFACE-CARET-SHOWN-P 用同一套焦点规则 —— 「光标画在哪儿」和「方向键移动
-谁」必须是同一个答案。对话区没有 surface（还没激活）时自然落到 PRESENT-WINDOW。"
-  (let ((window (ignore-errors (frame:present-window frame))))
-    (or (and (frame-chat-transcript-active frame)
-             (frame-chat-transcript-surface-pane frame))
-        (and (typep window 'document-surface-pane) window))))
+和 DOCUMENT-SURFACE-CARET-SHOWN-P 用同一个答案 —— 「光标画在哪儿」和「方向键移动谁」
+必须是同一件事。对话区还没激活时 PANE 自然落到 PRESENT-PANE。"
+  (let ((pane (focus-target-pane (focus-target frame))))
+    (and (typep pane 'document-surface-pane) pane)))
 
 (defmethod frame:windows ((frame eikonal))
   ;; T8d 之后没有语法 view 表：主窗格 + 分区出来的额外 surface 窗格就是全部。

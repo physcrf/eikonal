@@ -312,6 +312,24 @@ arrives, not disappear after *MINIMUM-MESSAGE-TIME* seconds.")
                    of the minibuffer as well as taking care of for how~@
                    long the message should be displayed."))
 
+(defun show-minibuffer-prompt (text &key (pane *minibuffer*))
+  "把 TEXT 记成**常驻**提示，并画进 PANE。
+
+读输入的那几条循环（M-x 的 smex 选择器、没有选择器时的回落）是直接往窗格里 `FORMAT`
+的，而 `DISPLAY-MINIBUFFER` 每帧只重画 `MESSAGE-STRING` —— 别处一重画，提示就没了
+（用户 2026-11-03 报「M-x 点开就被刷走」）。记进 `MESSAGE-STRING` 并标成 sticky，重画
+时就会被原样画回来；读完记得 `CLEAR-MINIBUFFER-PROMPT`。"
+  (when pane
+    (setf (message-string pane) text
+          (message-sticky-p pane) t))
+  text)
+
+(defun clear-minibuffer-prompt (&key (pane *minibuffer*))
+  "清掉 SHOW-MINIBUFFER-PROMPT 记下的常驻提示。"
+  (when pane
+    (setf (message-string pane) nil
+          (message-sticky-p pane) nil)))
+
 (defun display-message (format-string &rest format-args)
   (let ((text (apply #'format nil format-string format-args)))
     (when *minibuffer*

@@ -19,7 +19,7 @@
 | 文档（压缩包内） | 当时是什么 | 归档原因 | 现行替代 |
 | --- | --- | --- | --- |
 | `2026-10-plan-0.2.0.md` | 0.1.9 之后 0.2.0 的范围、波次与验收 | 0.2.0 已发布 | [../status.md](../status.md)、[../platform-roadmap.md](../platform-roadmap.md) |
-| `2026-10-T8-remove-legacy.md` | T8/M0 旧栈删除任务：清单、验收与踩坑 | T8 完成 | [../releases/0.2.0.md](../releases/0.2.0.md)、[../status.md](../status.md) §3.1 |
+| `2026-10-T8-remove-legacy.md` | T8/M0 旧栈删除任务：清单、验收与踩坑 | T8 完成 | [releases/0.2.0.md](releases/0.2.0.md)、[../status.md](../status.md) §3.1 |
 | `2026-10-post-T9-backlog.md` | document-first 之后的缺口队列与建议顺序 | 大部分被 0.2.0 收掉；剩余以 status §3 为准 | [../status.md](../status.md) §3 |
 | `2026-11-LF1-large-file-split.md` | 大文件拆分 LF1：8 个主目标、下一批 20 个文件、文件大小 ratchet | 全部完成，门禁绿 | [../status.md](../status.md)、[../architecture.md](../architecture.md) |
 | `2026-11-ED1-editor-edit.md` | `editor-write` → `editor-edit`：revision CAS、快照 ops、单事务/回滚、对象边界 | ED0–ED2 完成并合入 | [../status.md](../status.md)、[../tasks/README.md](../tasks/README.md) |
@@ -31,6 +31,20 @@
 | `missing-object-placeholder.md` | 缺包 `foreign-object` 与逐字保存 | P2.5 完成 | [../document-model.md](../document-model.md) |
 | `remaining-work.md` | 拆包后的任务队列、归属与估计 | 队列走完 | [../tasks/README.md](../tasks/README.md) |
 | `DM1-document-boundary-bugs.md` | document 空编辑、tree 空 run、零长 annotation、annotation 事务边界 | 已修复（结果 §9） | [../status.md](../status.md) |
+
+## 旧版本说明
+
+0.1.0 / 0.1.1 / 0.1.9 / 0.2.0 / 0.2.1 的发布说明已移到这里：
+[releases/](releases/)。当前版本以前的 0.3.0 说明仍在
+[../releases/0.3.0.md](../releases/0.3.0.md)。
+
+## 单独归档的 2026-11 任务
+
+| 文档 | 当时是什么 | 归档原因 | 现行替代 |
+| --- | --- | --- | --- |
+| [LM1-foundation-last-mile.md](LM1-foundation-last-mile.md) | 地基最后一公里：命令元数据唯一源、自省同源、document 写路径边界、API 稳定/实验分层 | 2026-11-03 完成（§7），已归档 | [../status.md](../status.md)、[../tasks/README.md](../tasks/README.md) |
+| [CH1-chat-ui-foundation.md](CH1-chat-ui-foundation.md) | 聊天输入框/焦点地基：focus-target、统一编辑命令、重绘契约、稳定 session、浮层层 | 2026-11-03 完成（A–E，§7），已归档 | [../status.md](../status.md)、[../tasks/README.md](../tasks/README.md) |
+| [chat-ui-audit.md](chat-ui-audit.md) | CH1 之前的聊天输入框框架性检查：五套模型、问题与证据 | CH1 已完成，问题已收敛；作为历史检查报告归档 | [CH1-chat-ui-foundation.md](CH1-chat-ui-foundation.md)、[../status.md](../status.md) |
 
 document-first 迁移的索引与压缩包仍单独保留：
 

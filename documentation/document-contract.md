@@ -48,6 +48,24 @@ view/cache 只能从 document 派生。Cluffer 可以继续做文本存储，但
 5. **raw 写要标记。** 新增的临时 raw 写用带 `RAW-WRITE` 的注释标出（中英文件都可，
    后面写原因）；审计会把没有白名单的写入口列为失败。
 
+### 2.6 旁路表（每条都有审计）
+
+`dev/audits/check-document-bypass.lisp` 把「不是用户正文写」但会改 document 的路径
+逐条钉住；`check-document-write-paths` 管 raw Cluffer 写的白名单与数量 ratchet。
+
+| 旁路 | 在哪 | 分类 | 审计断言 |
+| --- | --- | --- | --- |
+| `standard-buffer` 引导填充 | `code/base/standard-buffer.lisp` | 永久例外（没有 document/undo） | raw 写 1 处上限 + `RAW-WRITE` |
+| 聊天 transcript 重建 | `code/gui/clim-esa/chat/chat-commands.lisp` | 派生视图（`with-undo-suppressed`） | raw 写 ≤ 4 处 + 显式关撤销 |
+| 跨 document 写（命令事务开在 A、命令改 B） | `code/base/document-adapter.lisp` 的 `document-insert`/`-delete` | **永久边界**：改正文、不记撤销 | 改 B 的正文但 B 撤销条目为 0；A 的 revision 不动 |
+| 直接编辑（不在命令里） | adapter 的 `document-insert` 兜底 | 允许：自己开事务 | 留且只留一条撤销条目 |
+
+**跨文档写为什么不做**：document 事务是单文档的（`*document-transaction*` 一个全局，
+跨文档嵌套直接 `document-transaction-error`）。一条命令要原子改两个缓冲区就得引入
+多文档事务与跨缓冲区回滚，这是「明确不做」的项。命令因此只应写当前缓冲区；
+`document-insert/-delete` 在「另一个文档的事务开着」时按派生写处理（不记撤销），
+这是保留的、有断言的旁路，不是悄悄放过。
+
 ## 3. 属性权威
 
 - **内容属性**（bold/italic/code/link/`:PRESENTATION`）→ annotation；tree 的不可变
@@ -88,9 +106,13 @@ P4 收尾时删掉了 `code/base/undo.lisp`（旧撤销组、回放、第二套�
 - 不做 per-character node。
 - 不定义块内 node-index 与顶层 position 的映射；聊天折叠/选区继续使用 block-local
   坐标，等出现可编辑块再设计。
-- **软换行仍是 Cluffer 行粒度**：每个源码行投影成 line-break 节点，`typeset` 按硬换行
-  分段；Markdown 的软换行暂未做成语义节点。这是 P3 之后仍存在的已知限制，等排版需要
-  时再引入 soft-break。
+- **软换行是 Cluffer 行粒度（永久边界）**：每个源码行投影成 line-break 节点，
+  `typeset` 按硬换行分段；Markdown 的软换行不做成语义节点。裁决：**不实现** document
+  position 级软换行（那是另立任务的大工程），把「一行 = 一个节点」写成永久边界。
+  推论：`C-a`/`C-e`/`↑`/`↓`/isearch 这些按行工作的命令**不许**把「可视行」当成
+  document 不变量；要软换行请走 surface 的视觉行映射，不要往 document 里塞
+  soft-break 节点。审计：`dev/audits/check-document-bypass.lisp` 断言 400 字符的
+  一行仍是一个节点，并核对本节仍写着「永久边界」。
 - 不做 CRDT / 协同编辑。
 - 不做跨缓冲区原子编辑。
 

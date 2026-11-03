@@ -229,25 +229,67 @@
     limit))
 
 (defun chat-transcript-surface-refresh (frame)
-  "流式/新消息后重建主聊天 surface 的 session；旧窗格的刷新仍照常跑。"
+  "流式/新消息后刷新主聊天 surface 的 document；**session 不换**。
+
+document 由 `CHAT-SESSION-DOCUMENT-FOR-DISPLAY` 原地更新（未变的消息复用同一批节点，
+revision 只往前走），所以 session 也不用重建：光标 / 滚动 / 选区留在原 session 的 view
+state 里，不再每帧手工拷贝。只有 document 身份真的换了（第一次构建、缓存被丢弃）才新建
+session，并把旧状态搬过去 —— 这是回落路径，不是常态。
+
+CH1-D 之前这里每次 `MAKE-READ-ONLY-SESSION`，再比较「同步前的末尾」决定选区要不要带；
+文档原地增长时那个位置判断永远对不上，才需要 `:PREVIOUS-END` 补丁。"
   (when (and (typep frame 'eikonal)
              (frame-chat-transcript-surface-active-p frame))
-    (let* ((document (chat-transcript-surface-document frame))
+    ;; 同步**之前**的 document 末尾：流式追加时用它判断「选区是不是顶到了旧的末尾」。
+    ;; 这是 document 原地增长留下的唯一一处位置比较，不再是调用方传进来的
+    ;; :PREVIOUS-END 参数。
+    (let* ((previous-end
+             (ignore-errors
+               (let ((old-document (frame-chat-transcript-document frame)))
+                 (and old-document
+                      (eikonal.document:document-end-position old-document)))))
+           (document (chat-transcript-surface-document frame))
            (pane (frame-chat-transcript-surface-pane frame))
            (old (frame-chat-transcript-surface-session frame))
-           (session (and document (make-read-only-session document))))
+           (old-document (and old (eikonal.base:session-document old)))
+           (reuse (and document old (eq document old-document)))
+           (session (cond (reuse old)
+                          (document (make-read-only-session document))
+                          (t nil))))
       (when (and document pane)
-        ;; 重建 session 时把光标/滚动/选区一起带过去；旧实现只拷滚动，然后无条件把
-        ;; 光标推到篇末 —— 流式期间 0.25s 一次刷新，用户刚拖的选区会被反复清掉。
-        (when old
+        ;; 稳定 session 下选区不再每帧拷贝，但「顶到旧末尾」的选区仍要丢掉：流式时
+        ;; 消息一直往末尾长，这种选区每刷新一次就跟着长一截，最后整屏蓝底。
+        (when (and reuse previous-end)
+          (let* ((state (eikonal.base:session-view-state session))
+                 (selection (eikonal.base:view-state-selection state)))
+            (when (and selection
+                       (eikonal.document:position<=
+                        previous-end
+                        (eikonal.document:document-range-end selection)))
+              (setf (eikonal.base:view-state-selection state) nil))))
+        ;; 回落：document 身份变了，旧 view state 里的位置可能落在新文档之外，按位置
+        ;; clamp 之后带过去（不再是「同步前/后两个末尾」的补丁）。
+        (when (and old (not reuse))
           (let ((old-state (eikonal.base:session-view-state old))
-                (new-state (eikonal.base:session-view-state session)))
+                (new-state (eikonal.base:session-view-state session))
+                (count (eikonal.document:document-node-count document)))
             (setf (eikonal.base:view-state-scroll new-state)
                   (eikonal.base:view-state-scroll old-state)
                   (eikonal.base:view-state-caret new-state)
-                  (eikonal.base:view-state-caret old-state)
+                  (let ((caret (eikonal.base:view-state-caret old-state)))
+                    (if (and caret (plusp count))
+                        (eikonal.document:make-document-position
+                         (min (eikonal.document:document-position-index caret)
+                              (1- count))
+                         (eikonal.document:document-position-offset caret))
+                        caret))
                   (eikonal.base:view-state-selection new-state)
-                  (eikonal.base:view-state-selection old-state))))
+                  (let ((selection (eikonal.base:view-state-selection old-state)))
+                    (and selection
+                         (eikonal.document:position<=
+                          (eikonal.document:document-range-end selection)
+                          (eikonal.document:document-end-position document))
+                         selection)))))
         ;; 先把 pane/frame 指向新 session，跟底才滚的是新 session 的滚动量。
         (setf (document-surface-session pane) session
               (frame-chat-transcript-surface-session frame) session)

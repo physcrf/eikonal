@@ -46,25 +46,20 @@
   frame)
 
 (defun caret-shown-p (pane)
-  "PANE 上该不该画光标：**字打给谁就画在谁那儿**（谁收字由 PRESENT-WINDOW 说了算，
-见上面那条方法）。
+  "PANE 上该不该画光标：只有 FOCUS-TARGET 的 CARET-PANE 画一根。
 
 光标是「字会打到这里」的那个记号，而一个缓冲区的 point 属于缓冲区，凡是显示它的窗格
 都会照着它画一个。这对编辑区的分窗是对的（同一个缓冲区、同一个位置），对聊天输入框
-就不对了 —— 它是一块真文本窗格，自己的 point 会亮起第二个光标，而编辑区那个还在，
-两个光标同时亮着，看不出字到底会打到哪里（实测就是这样，用户也报了「两个窗口都有
-光标」）。所以只留当前窗格那一块：分区出来的其它窗格是**被动视图**（这棵树里
-PRESENT-WINDOW 认的是第一块，切标签也只换它），它们本来就不收字。
+就不对了 —— 它是一块真文本窗格，自己的 point 会亮起第二个光标，而编辑区那个还在。
+所以只留焦点对象指定的那一块：分区出来的其它窗格是**被动视图**。
 
-**焦点在输出面板上时，文本窗格一个光标也不画**：面板自己那根光标由 CHAT.LISP 画
-（见 CHAT-TRANSCRIPT-BUFFER-DRAW-CARET）。输入框/编辑区这时只是「上一次的焦点」，再亮一个
-块光标就等于说「字还会打到这里」，与面板上那根冲突。"
+**焦点在对话区时，输入框/编辑区一个光标也不画**：CARET-PANE 这时就是对话区那块
+surface；反过来，关掉对话区焦点，光标自然回到输入框/编辑区。"
   (let ((frame (eikonal.clim:pane-frame pane)))
     (or (not (typep frame 'eikonal))
         ;; surface 自己画光标（DOCUMENT-SURFACE-DISPLAY）；这里只要回答「这块窗格现在
         ;; 该不该有光标」，surface 与文本窗格同一套焦点规则。
-        (and (not (frame-chat-transcript-active frame))
-             (eq pane (frame:present-window frame))))))
+        (eq pane (focus-target-caret-pane (focus-target frame))))))
 
 (defun editor-window (frame)
   "编辑器那一块当前窗格。

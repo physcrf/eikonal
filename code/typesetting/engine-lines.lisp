@@ -160,14 +160,24 @@
      :height (+ ascent descent)
      :ascent ascent
      :descent descent
-     :node-first (if boxes (%box-node-index (first boxes)) 0)
+     ;; 没有盒时归给**第一个行尾空白盒**那个节点；归 0 会把这一行算到第一条消息上，
+     ;; 气泡跟着它一起长（见 %WHITESPACE-BOX-P 的注释）。
+     :node-first (cond (boxes (%box-node-index (first boxes)))
+                       (trailing (%box-node-index (first trailing)))
+                       (t 0))
      :node-last (if boxes (%box-node-index (car (last boxes))) 0))))
 
 (defun %whitespace-box-p (box)
+  "盒子里只有**空格/制表符**才算「行尾空白」。
+
+`#\Newline` 不算：换行是断行，不是尾巴上的空白。把它算进来时，一串「\n」会被当成
+行尾空白裁掉塞进 TRAILING，而这一行没有别的盒 —— 行高就按那一串换行的高度算，
+一行能长到几百像素（实测 651px），它还被算进第一条消息（`NODE-FIRST` 兜底 0），
+用户气泡于是撑满整个界面（用户 2026-11-03 报的「蓝色气泡不停打换行」）。"
   (and (text-box-p box)
        (plusp (length (text-box-string box)))
        (every (lambda (character)
-                (member character '(#\Space #\Tab #\Newline)))
+                (member character '(#\Space #\Tab)))
               (text-box-string box))))
 
 (defun %trim-trailing-whitespace (boxes)
@@ -191,6 +201,16 @@
                    (push (%line-box items trailing) lines)))
                (setf current '() current-width 0.0))
              (add (box)
+               ;; **纯换行的文本盒直接丢掉**：它没有可见字形，但量出来的高度是
+               ;; 「换行个数 × 行高」（实测一个只含 5 个换行的盒高 130px），这一行就成了
+               ;; 一根几百像素的空柱子，还会被算进它所属的消息（气泡于是撑开 —— 用户
+               ;; 2026-11-03 反复报）。换行本身由 LINE-BREAK 节点负责。
+               (when (and (text-box-p box)
+                          (plusp (length (text-box-string box)))
+                          (every (lambda (character)
+                                   (member character '(#\Newline #\Return)))
+                                 (text-box-string box)))
+                 (return-from add nil))
                (cond ;; 行首空白只在**换行之后**丢掉（那个空格属于上一行的行尾）；
                      ;; 段落的第一行要留着 —— 输入框里开头敲的空格得看得见、光标也得跟着走
                      ;; （用户 2026-11-02 报「最开始就输入空格光标不动」）。

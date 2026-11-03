@@ -55,11 +55,15 @@
        (values))
       (t (mini:display-message "没有可重做的改动")))))
 
-(eikonal.editor.base:define-user-command (undo :name "Undo" :command-table global-table) ()
+(eikonal.editor.base:define-user-command (undo :name "Undo" :command-table global-table
+                                            :safety :write :approval :never
+                                            :undo-group nil :agent-callable :yes) ()
   "用户入口：撤销当前缓冲区/行内对象的一步。"
   (com-undo))
 
-(eikonal.editor.base:define-user-command (redo :name "Redo" :command-table global-table) ()
+(eikonal.editor.base:define-user-command (redo :name "Redo" :command-table global-table
+                                            :safety :write :approval :never
+                                            :undo-group nil :agent-callable :yes) ()
   "用户入口：重做一步。"
   (com-redo))
 

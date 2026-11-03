@@ -391,6 +391,12 @@
              (check "surface 上的非 ASCII 字符路由到输入框插入命令"
                       (eq (first command)
                           'eikonal.editor.base::com-chat-input-insert)))
+             ;; CH1-B 之后 COM-DOCUMENT-EDITOR-INSERT 作用于**焦点 session**：
+             ;; 编辑区收着时 PRESENT-WINDOW 是输入框，字不会写进主 buffer。要验
+             ;; 主 surface 的写入，就把编辑区打开、焦点交给它。
+             (eikonal.editor.base::set-editor-visible frame t)
+             (sleep 0.3)
+             (setf (eikonal.editor.base::focus-target frame) :editor)
              (let ((eikonal.clim:*application-frame* frame))
                (eikonal.editor.base::com-document-editor-insert #\中))
              (check "非 ASCII 字符写回 buffer"
@@ -400,6 +406,9 @@
                (eikonal.editor.base::com-document-editor-undo))
              (check "非 ASCII 插入可撤销"
                     (string= (eikonal.base:buffer-text buffer) "helloX main"))
+             ;; 收回编辑区，后面的检查按「只聊天」布局继续。
+             (eikonal.editor.base::set-editor-visible frame nil)
+             (sleep 0.3)
              ;; 搜索：纯文本偏移 ↔ document 位置。
              (let* ((session (eikonal.editor.base::frame-main-surface-session frame))
                     (search-text

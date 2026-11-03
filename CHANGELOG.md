@@ -4,6 +4,361 @@
 > [历史进度日志](documentation/history/2026-11-history-logs.tar.gz)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-11-03 — LM1 地基最后一公里：命令契约、自省同源、写路径边界、API 分层
+
+- **命令契约**：`DEFINE-USER-COMMAND` 现在直接写 `:safety` / `:approval` /
+  `:undo-group` / `:agent-callable` / `:condition`，元数据按命令符号登记；
+  `PLATFORM.LISP` 的 14 条硬编码白名单表已删除，`PLATFORM-COMMAND-POLICY` 只读这份
+  元数据，未声明命令保持 fail-closed 并标 `:declared nil`。包作者不用改核心文件就能
+  让命令可被 agent 调用（[command-layer.md](documentation/command-layer.md) §6、
+  [extending.md](documentation/extending.md)）。
+- **自省同源**：平台查询结果的每个 plist 都带 `:schema-version`；
+  `platform-command(s)` / `platform-selection` / `platform-node-at-point` /
+  `platform-document-summary` 与 `help-data` / `base` 直读逐字段相等。
+- **写路径边界**：旁路表进
+  [document-contract.md](documentation/document-contract.md) §2.6；软换行写成永久边界
+  （一源码行 = 一个节点）；跨文档写保留为「派生写、不记撤销」并加审计；公式 K1d /
+  K1c-2b 第 2 步收口（[formula-nodes.md](documentation/formula-nodes.md) §3.12）。
+- **API 分层**：`eikonal.api` 的 493 个导出全部归到 `:stable` / `:experimental` /
+  `:internal`（[surface.lisp](code/api/surface.lisp)），稳定面 197 个符号都有文档；
+  九个包与 `extending.md` 只引用稳定面。冻结规则见
+  [api-stability.md](documentation/api-stability.md)。
+- 新增审计：`check-command-contract`（142 项）、`check-platform-same-source`（60 项）、
+  `check-document-bypass`（10 项）、`check-api-surface`（13 项），全部进
+  `check-all.sh --full`；`check-all.sh` = `CHECK-ALL-OK`。
+
+## 2026-11-03 — 输入框框架性检查：焦点先收敛成一个状态
+
+- 今天输入框的反复问题不是单点：它同时活在缓冲区 / document surface / 两个焦点布尔 /
+  独立命令表 / 像素级 composer 里。完整检查见
+  [chat-ui-audit.md](documentation/archive/chat-ui-audit.md)，执行计划拆在
+  [CH1-chat-ui-foundation.md](documentation/archive/CH1-chat-ui-foundation.md)。
+- 先收焦点：`FRAME-CHAT-INPUT-ACTIVE` / `FRAME-CHAT-TRANSCRIPT-ACTIVE` 原来两个布尔
+  各有 40 处读、10 处写，谁都可以留下「两个都为 T」；现在合并成
+  `FRAME-CHAT-FOCUS`（`:INPUT` / `:TRANSCRIPT` / `NIL`），两个旧名字改成派生访问器，
+  调用点一个字没改、写入自动互斥。
+- `CURRENT-DOCUMENT-SESSION` 先按焦点找窗格，再退回 `PRESENT-WINDOW`：焦点在对话区时
+  以前会拿到输入框的 session，`C-_` / query-replace 作用错地方。
+- `CHAT-INPUT-SEND` 发送后同时清掉对话区焦点（状态行 ↑ 直接执行 `COM-CHAT-SEND` 时
+  会留下两个焦点都为 T）。
+- 审计：`check-chat-surface` 51 → 54 项（两种焦点下 `CURRENT-DOCUMENT-SESSION` 跟着
+  谁、发送后输入框独占焦点）；`check-all.sh` = `CHECK-ALL-OK`。
+
+## 2026-11-03 — 蓝色填满：选区那条修反了，改成「同步前记末尾」
+
+- 蓝底有两个来源：①用户气泡组把尾部空行算进组，矩形拉到视口底；②一个顶到文档末尾的
+  选区在流式刷新时被带过去，消息越长、选区越大。①前一轮按「空行不进组」修好了
+  （`check-chat-presentation` 现在直接拿 `"问一句\n\n\n\n\n"` 验，蓝色只剩 2286 像素）。
+- ②之前那版**没生效**：`CHAT-SELECTION-TOUCHES-END-P` 是在
+  `CHAT-TRANSCRIPT-SURFACE-REFRESH` 里拿旧 session 的 document 判的，而 surface 的
+  document 是**原地增长**的 —— 走到判断时文档已经长过，旧选区永远落在新末尾之前，
+  于是总被保留。实测：选到 `0:0..2:0`，追加一条后再刷新，新 session 里仍是
+  `0:0..3:0`。
+- 改：`REFRESH-CHAT-TRANSCRIPT` 在同步文档**之前**从 `FRAME-CHAT-TRANSCRIPT-DOCUMENT`
+  记下 `PREVIOUS-END`，传给 `CHAT-TRANSCRIPT-SURFACE-REFRESH`；判断改成
+  `CHAT-SELECTION-TOUCHES-POSITION-P`。自己拖到末尾之前的选区照旧保留。
+- 审计：`check-chat-surface` 新增「顶到文档末尾的选区不随流式刷新保留」（走真实
+  `REFRESH-CHAT-TRANSCRIPT` 路径），51 项全绿；`check-all.sh` = `CHECK-ALL-OK`。
+
+## 2026-11-03 — 思考时按 M-x：读键不再被打断，浮层也真的画出来
+
+- 真因有三层，前一晚的「常驻提示」只治了显示：
+  1. 回合线程在模型吐字时不断 `EXECUTE-FRAME-COMMAND` 排 `COM-CHAT-REFRESH`。
+     跨线程那条路会把命令做成 `EXECUTE-COMMAND-EVENT`；事件正好在 M-x 的
+     `READ-GESTURE` 里被处理时，`THROW-OBJECT-PTYPE` 把 M-x **整个抛掉** —— 提示
+     （常驻）留在屏幕上，后面敲的字不再进读取器，看起来就是「挂在那里，输入被刷走」。
+     实测：M-x 打开后键入第一个字符，浮层就 `sheet-grafted-p => NIL`，查询停在
+     `"s"`，后续按键全部丢失。
+  2. `eikonal.clim` 的 `execute-frame-command` 新增 `COMMAND-DEPTH`：命令执行期间
+     跨线程排来的 `EXECUTE-COMMAND-EVENT` **不再 THROW**，改攒进
+     `FRAME-COMMAND-QUEUE`，等这一轮命令结束由命令循环接走。
+  3. smex 浮层在 rack 里被当普通排版客户，高度被压到 **1px**（`min-height`），
+     而且 `SMEX-TEXT-ATTRIBUTES` 在 `TEXT-STYLE` 为 NIL 时拼出奇数 plist
+     （`(:ink … :text-style)`），`RENDER-NODE` 报 `malformed property list`，于是
+     浮层一直是「有对象、画不出来」。
+- 改：CLIM 新增 `SHEET-OVERLAY-MIXIN`（浮层仍是 sheet 孩子，但不参与 box/rack 的
+  compose/allocate，大小位置由宿主自己给）；smex 浮层继承它，rack 不再压它、也不会
+  被撑得比窗口高；属性表改成按需 append，不再产生奇数 plist。
+- 另外：M-x 若仍被别的东西抛出，`UNWIND-PROTECT` 会擦掉常驻提示，不再永远钉住。
+- 实测（离屏真窗口）：思考中排队 80 条 `COM-CHAT-REFRESH`，M-x 浮层 `1120×226`
+  贴在窗口底部、`M-x save-b` 与候选实时更新，RET 执行 `save-buffer`、浮层收起、
+  版面恢复；`check-extended-command-fallback` 17 项、`check-smex-core` 35 项全绿。
+
+## 2026-11-03 — 流式开头那串空白不再注入
+
+- 用户 2026-11-03 报「气泡撑了一下不见了，但换行还在不停注入，然后才出现思考过程」。
+  流式开头常见先来几片**只有空白**的分片（模型还没吐正文），`NOTE-LIVE-ANSWER` /
+  `NOTE-LIVE-REASONING` 照单全收，于是一行行空白往下长。
+- 改：只含空白的分片直接忽略；接线时再 `STRING-LEFT-TRIM` 掉开头的换行，实时区不会
+  从一串空行起头。
+
+## 2026-11-03 — 气泡撑开：找到真的那两根「空柱子」
+
+- 转义后的 dump 终于能解析了，末尾两行：
+
+  ```
+  y=40454.87 h=182.45 msg=0 kind=TEXT | |     ← 文本其实是 7 个换行
+  y=40637.32 h=130.32 msg=0 kind=TEXT | |     ← 5 个换行
+  ```
+
+  高度正好是行高的整数倍 —— 一个**只含换行的文本盒**，量出来「换行个数 × 行高」。
+  这种盒没有可见字形，却撑起一根几百像素的空柱子，还被算进第 0 条消息（气泡撑开）。
+- 改：`%WRAP-BOXES` 的 `ADD` 直接丢掉「只含换行」的文本盒（换行由 LINE-BREAK 节点负责）。
+- 审计：typeset 19 / 11、document surface 91、chat surface 93 全绿。
+
+## 2026-11-03 — 对话区标题再收一档
+
+- 对话区的标题走的是 `TEXT-ATTRIBUTES-TEXT-STYLE` 的**比例**（`chat-render` 那套增量只
+  用于别的路径）。1.32/1.2/1.12 还看得出「又变大了」，改成 1.18/1.08/1.04 —— `## 原因`
+  只比正文大 8%。审计实测 19 vs 18（改之前 21 vs 18）。
+
+## 2026-11-03 — dump 里的换行要转义（追了一个不存在的高行）
+
+- 之前一路追的 `h=651 / h=1068 msg=0` 的「超高行」其实是**假线索**：dump 把节点的整段
+  文本直接写进去，而那段文本本身是多行的（我在回复里引用过 dump），于是 dump 里多出
+  几行长得像 `y=… h=651.60 msg=0 …` 的文本 —— 它们是**消息正文**，不是版面行。
+- `CHAT-WRITE-LAYOUT-DUMP` 现在把文本里的换行换成空格，一行 dump 就是一行。
+
+## 2026-11-03 — smex 浮层：注册表丢了也要能收掉
+
+- `C-g` 之后候选框还留在输入框后面：`SMEX-OVERLAY-HIDE` 只按注册表找浮层，而注册表
+  已经被清掉、sheet 却还挂在 rack 上时（上一次清理中途失败），它就找不到、也就收不掉。
+- 改：hide 找不到时**扫一遍 rack 的孩子**，按 `SMEX-OVERLAY-PANE` 类认出来再 disown。
+
+## 2026-11-03 — M-x 之后候选浮层一定收掉
+
+- smex 的候选框是 rack 的**额外孩子**，贴在窗口底部。它自己的 `unwind-protect` 会收，
+  但那条路一旦被绕过（读取中途出错、命令被打断），它就留在输入框后面不消失
+  （用户 2026-11-03 报「命令候选框现在在输入框后面」）。
+- `COM-EXECUTE-EXTENDED-COMMAND` 现在把读取整段包进 `UNWIND-PROTECT`，收尾无条件调
+  `SMEX-OVERLAY-HIDE`（用 `FIND-SYMBOL` 取，不新增依赖）。
+
+## 2026-11-03 — 气泡异常高时自动倒 dump
+
+- 用户 2026-11-03 反复报「气泡撑起来」，但撑着的时候 `M-x` 正好不可用，拿不到现场。
+- `CHAT-PRESENTATION-DRAW-USER-BUBBLES` 现在自己盯着：气泡高度超过 **320px** 就把
+  `CHAT-WRITE-LAYOUT-DUMP` 的结果写到 `~/.eikonal.d/chat-layout-dump.txt`（限流 5 秒
+  一次）。下次再撑起来，文件里就是那一刻的版面，不用人按任何键。
+
+## 2026-11-03 — 超高行不再进气泡分组
+
+- 实测同一份数据里出现 `h=651` / `h=1068` 的怪行（末尾那串换行被量成一行，且算在第 0
+  条消息上）。它一进用户消息组，气泡就撑满界面（用户 2026-11-03 反复报）。
+- 成因还在查（换行不再当行尾空白之后仍会冒出来），先加一道闸：
+  `+CHAT-PRESENTATION-MAX-LINE-HEIGHT+`（200px，正常行 26~40）以上的行**不参与**气泡 /
+  代码卡 / 表格的分组，气泡就不会跟着它长。
+- 消息间距同时从 16 提到 24（气泡不再和前后内容贴在一起）。
+
+## 2026-11-03 — 消息之间留白 16 → 24
+
+- 用户 2026-11-03 反馈「气泡和前后内容贴在一起」。`gaps :message` 从 16 提到 24，
+  加上气泡自己的上下 padding 才看得出「一条一条」。
+
+## 2026-11-03 — 蓝色气泡撑满界面：换行被当成「行尾空白」
+
+- dump 里抓到了元凶：最后一行 `y=35235.28 h=651.60 msg=0 kind=TEXT` —— 一行高 651
+  像素（正常 26），而且**算在第一条消息上**。
+- 两处：
+  1. `%WHITESPACE-BOX-P` 把 `#\Newline` 也算成「行尾空白」：一串换行被裁掉塞进
+     `TRAILING`，这一行没有别的盒，行高就按那串换行的高度算（25 行 ≈ 651px）；
+  2. `%LINE-BOX` 在没有盒时把 `NODE-FIRST` 兜底成 **0** —— 这一行于是归给第 0 条消息，
+     用户气泡把这一行的 651px 也算进去，整屏都是蓝的。
+- 改：换行不再当行尾空白（只有空格/制表符算）；没有盒时 `NODE-FIRST` 取第一个
+  TRAILING 盒的节点。
+- 审计：typeset 三条（19 / 11 / 7）、document surface 91、chat surface 51、
+  chat presentation 26 全绿。
+
+## 2026-11-03 — M-x 的提示改成「常驻」，谁也刷不掉
+
+- 真因不在聊天刷新：`M-x` 的提示是**直接 FORMAT 进迷你缓冲窗格**的，而
+  `DISPLAY-MINIBUFFER` 每帧只按 `MESSAGE-STRING` 重画 —— 别的窗格一重画（状态栏每秒
+  一跳就够），提示就没了，看起来就是「点开就被刷走」（用户 2026-11-03 报）。
+- 改：迷你缓冲包加 `SHOW-MINIBUFFER-PROMPT` / `CLEAR-MINIBUFFER-PROMPT` —— 提示写进
+  `MESSAGE-STRING` 并标成 sticky，重画时原样画回来；读完由随后的 `DISPLAY-MESSAGE`
+  覆盖（它会把 sticky 复位）。smex 的回落显示也走这条（用 `FIND-SYMBOL`，不新增编译期
+  依赖）。
+- 审计：`check-extended-command`、`check-extended-command-fallback`、`check-command-layer`
+  36 项全绿。
+
+## 2026-11-03 — M-x 读命令名期间彻底停掉对话区重画
+
+- 上一轮只让「按需刷新」让路，漏了**补拍**那条路：`chat-live-refresh-tick-event` 的
+  handler 直接调 `refresh-chat-transcript`，不查标记 —— 定时器 60ms 后一响，正好把 M-x
+  的提示刷掉（用户 2026-11-03 报「点开就被刷走」）。
+- 现在两道闸：`refresh-chat-transcript` 进门先看 `*READING-EXTENDED-COMMAND*`（读命令名
+  期间直接返回），补拍的 handler 也先看它（让下一条按需刷新接上）。
+
+## 2026-11-03 — 流式刷新间隔 120ms → 60ms，dump 里加选区
+
+- 120ms 一帧时内容「一次跳一大段」（用户 2026-11-03 报）。一次整段重排实测 20~30ms
+  （300 条消息），60ms 一帧（约 16 帧/秒）既不断流也不占满线程。
+- `M-x chat-dump-layout` 多写一行 `光标 / mark / 选区` —— 排查「蓝色填满」时，一眼能分清
+  那是**气泡组**还是**选区高亮**（两者同一个蓝色）。
+
+## 2026-11-03 — 思考时 M-x 的提示不再被刷走
+
+- 上一轮的限流只管住了「线程被占满」，但流式刷新仍在跑：`M-x` 的提示刚画出来，下一帧
+  整段重画就把它盖掉 —— 用户 2026-11-03 报「按一下 M-x 立刻被刷走」。
+- 改：`*READING-EXTENDED-COMMAND*` 在 M-x 读命令名期间为真，`CHAT-LIVE-REFRESH-DUE-P`
+  看到它就**让路**（不重画），但把一次性补拍排上 —— 读完立刻补一帧。
+- 另外：流式刷新时不再把「一直选到文档末尾」的选区带到新 session —— 那种选区每刷新一次
+  就跟着长一截，整屏都是蓝底（截图里 y=199..529 一整条全宽蓝带就是它）。
+
+## 2026-11-03 — 思考时按 M-x 不再「没反应」
+
+- 流式生成期间每个 chunk 都排一条 `COM-CHAT-REFRESH`，而一次刷新是**整段重排**（长会话
+  近千行、几十毫秒）。frame 线程被这些重排占满，按键（`M-x` 也一样）排不上队 ——
+  用户 2026-11-03 报「思考的时候无法 M-x」。
+- 改：`REFRESH-CHAT-TRANSCRIPT-LIVE` 限流到**每 120ms 一次**；落后的最后一次用一次性
+  `TIMER-EVENT` 补拍，保证最后一段也画出来。
+- 实测（400 条消息的会话，模拟 30 个 chunk）：总耗时 16ms（每次调用 0.5ms），改之前每次都
+  要整段重排。
+
+## 2026-11-03 — 表格的「复制」按钮挪进表格里
+
+- 表格的复制按钮原来画在表格**上沿外面 18px**（`y1 = 上沿 - padding - 18`），窄表格上
+  看着就像「跑到表格右上方去了」（用户 2026-11-03 报）。
+- 改：放进表格里面，并在表头那一行里**竖直居中**（`y1 = 行顶 + (行高 - 16) / 2`，按钮
+  高 16）。第一次只挪进框内、贴着上沿，用户 2026-11-03 说「稍微偏高」，这才居中。
+  水平仍然右对齐到表格右边（`x2` 与边框同源）。
+
+## 2026-11-03 — 对话区的小标题调小
+
+- `+CHAT-HEADING-SIZE-STEPS+` 从 `13/9/7` 改成 `13/4/2`：`## 原因` 这种 H2 只比正文高
+  4 像素，H3 高 2 像素（原来分别高 9px / 7px，一格比正文高出小半行，看着像大标题）。
+  H1 保持 1.5× 正文 —— 那是 dsh web 的比例，`check-chat-heading-font` 钉着。
+- 实测：正文 18 时 `(H1..H6) = (27 21 19 18 18 18)`，改之前是 `(27 24 23 18 18 18)`。
+- `code/gui/clim-esa/base/renderer.lisp` 里标题的**比例**也一起收小（1.6/1.45/1.3 →
+  1.32/1.2/1.12），那是给普通 Markdown 文档（非对话区）用的那条路。
+
+## 2026-11-03 — 发出去之后蓝色的气泡不再撑满整个界面
+
+- `CHAT-PRESENTATION-GROUP-LINES` 的 `CONTINUE-ON-NIL` 只该表示「空行不打断这一组」，
+  但它把**空行也算进了组里**。流式刚开始时消息末尾还挂着一串空行，用户气泡的矩形就被
+  拉到最后一条空行 —— 也就是视口底部，整个界面糊成一片蓝，要等思考内容到了才恢复
+  （用户 2026-11-03 报「每次输入之后蓝色气泡不停打换行、界面被蓝色填满」）。
+- 改：`CONTINUE-ON-NIL` 时空行**跳过、不进组**。组尾回到最后一条真有内容的行。
+- 实测：只有一条「问一句」的会话，用户消息组 = 1 行（16.0..16.0），改之前会拖到文末。
+- 审计：`check-chat-presentation` 新增「用户消息组只含它自己的行（不吃尾部空行）」。
+
+## 2026-11-03 — 「整条消息被框住」查清：那条消息的围栏没闭合
+
+- 用 `M-x chat-dump-layout` 拿到真机版面（899 行、52 个代码卡分组），再回到会话里查那条
+  消息（#2269）：围栏出现在**第 5、8、12、13、15、17 行** —— 3 个开口、2 个收尾，
+  **最后一个围栏没有闭合**，于是它一直吃到消息结尾，后面的标题和正文全成了代码。
+- 这是 CommonMark 的规定（未闭合的围栏延伸到文末），GitHub 也一样；编辑器行为正确。
+  要改的是**回复本身**：四反引号演示里我多写了一个 ```。
+- 顺带确认：当前构建里其它分组是对的 —— 例如 `(22925.9 23030.2)` 只覆盖 msg 2476 的
+  围栏那几行，紧随其后的 `所以…` 是 `code=NIL`。
+
+## 2026-11-03 — 诊断命令 `M-x chat-dump-layout`
+
+- 把对话区版面每一行（y / 高 / 消息 / 种类 / `:CODE-BLOCK` / `:CODE-FIRST` / 文本）连同
+  `代码卡分组` 写到 `~/.eikonal.d/chat-layout-dump.txt`，用来排查「代码卡到底框住了哪些行」。
+- 两个坑：命令要 `:command-table global-table`（否则不进 M-x）；**辅助函数不能和命令同名**
+  —— `define-user-command` 会把同名函数定义成 CLIM 命令（形参是 `&key frame`），
+  在命令体里再按位置传 frame 就是 `invalid number of arguments`。辅助函数叫
+  `CHAT-WRITE-LAYOUT-DUMP`。
+- 实测输出：`窗格宽 1096，滚动 0，行数 4` / `y=…code=T first=T |(defun f (x) x)|`。
+
+## 2026-11-03 — 「复制」按钮：命中区要在重画之前取
+
+- 点代码卡右上角的「复制」时，同一次点击也会把光标挪到落点、可能顺带滚动；而 handler
+  是**先整块重画、再问命中区**——重画按新滚动重算了区域，拿点击那一刻的 (X, Y) 去比就
+  落空，按钮看上去「没绑定」（用户 2026-11-03 报）。
+- 改：`CHAT-TRANSCRIPT-SURFACE-PANE` 的 button-press `:after` 里，命中区在**任何重画
+  之前**取好，之后只负责推 kill ring。
+- 实测：离屏渲染后命中区是 `(1068,98.1)-(1114,114.1) :COPY "(defun f (x) x)"`，
+  `CHAT-PRESENTATION-REGION-AT` 在该区域中心能命中。
+
+## 2026-11-03 — 代码卡不再盖住下一行
+
+- 版面在代码块**下面**不留空（`padding` 只加在上面），而卡片的下沿是
+  `末行底 + 8px` —— 于是框压住了下一行的上沿，看着像「下一句也被框进去了」
+  （用户 2026-11-03 报）。实测版面：代码块末行 y=90.4，下一行也从 90.4 开始。
+- 改：卡片下沿只多出 2px（`chat-presentation-paint` 的 `y2`）。上沿的抬头和留白不变。
+- 实测（离屏渲染，主题 = eikonal-chat-dsh）：4 行版面里代码卡分组只有
+  `(60.8 … 75.6)` 那两行，`开头这句。` 与 `结尾这句应该是正文。` 的 `code=NIL`，
+  不在卡里。
+
+## 2026-11-03 — 代码块里的 ``` 是正文，不再被当空丢掉
+
+- 上一轮那两处兜底（「正文只剩反引号就算空」「语言带反引号就降级」）是在 markdown 修好
+  **之前**加的。围栏现在按长度认了，代码块里单独一行 ``` 是**正文**，再拿「只剩反引号」
+  当空就会把内容吃残（用户 2026-11-03 报「内容全被包进去了」）。判空退回只认空白与
+  不可见字符（NBSP / 零宽空格 / BOM）。
+- 审计：`check-chat-document` 53 项全绿。
+
+## 2026-11-03 — 四反引号围栏：修在 markdown 里
+
+- 真因在 `eikonal.markdown` 的 `MARKDOWN-MD-FENCE-P`：它只吃掉**前三个**反引号，剩下的
+  当成 info 串 —— ` ```` ` 于是被解析成「语言 = 一粒反引号」；收尾判断又只看「以 ``` 开头」，
+  内层 ```lisp 直接把外层收掉了，一块代码被切成好几块、画出来是两个空卡（用户 2026-11-03 报）。
+- 改：围栏**整段数长度**（`RUN`），info 串从第 RUN 个字符之后取；新增
+  `MARKDOWN-MD-FENCE-CLOSE-P`，收尾要求同字符、长度不少于开口、后面只剩空白
+  （CommonMark 就是这么定的）。
+- 实测：` ```` +两行内容+ ```` ` → `((:CODE "") (:CODE NIL))`，语言为空、只有第一行带
+  `:CODE-FIRST`；` ```` 里套 ```lisp ``` 时内层围栏算正文，不再提前收尾。
+- 审计：`check-chat-document` 52 → 53 项（四反引号整段是代码块、语言里没有反引号、
+  只有第一行带 `:CODE-FIRST`）；markdown 包自己的 95 + 37 + 48 项照旧全绿。
+
+## 2026-11-03 — 四反引号围栏不再画成空卡
+
+- 根因找到了：回复里用 ` ```` `（四反引号）自套一层演示嵌套代码时，markdown 把它解析成
+  `:KIND :CODE :LANGUAGE "`"` —— **语言就是一粒反引号**，后面每一行还各成一块。画出来
+  是两张卡：左上角那粒反引号细得看不见、右上角一个「复制」（用户 2026-11-03 报）。
+- 改：`CHAT-NORMALIZE-BLOCKS` 把「语言里带反引号」的错块**连同紧跟其后的兄弟代码块**
+  一起降级成普通段落（`CHAT-BLOCK-AS-TEXT`）—— 这种本来就是正文，按正文画才对。
+- 实测：```` + 两行内容 + ```` → 块全部 `:TEXT`，节点是普通文字，不再有框。
+- 审计：`check-chat-document` 51 → 52 项 —— 四反引号围栏不画代码卡。
+
+## 2026-11-03 — 空代码卡：围栏记号也算空
+
+- 用户那两张空卡的来源是回复里用**四反引号**自套一层的围栏（` ```` `）：被解析成代码块
+  时正文常常只剩围栏记号，画出来就是一张空卡 —— 左上角没有语言、右上角一个「复制」。
+- `CHAT-EMPTY-CODE-BLOCK-P` 的判空再加一条：去掉空白、不可见字符和 **反引号本身**之后
+  什么都不剩，就算空（投影层丢掉这一块），绘制层再兜一次「一组里没有可见文字就不画卡」。
+
+## 2026-11-03 — 空代码卡：两头都堵上
+
+- 行内代码（`` `chat-status.lisp:37` ``）只带 `:code`，**不**带 `:code-block` —— 实测
+  节点属性是 `(:CODE T)`，代码卡那一组认的是 `:code-block`，所以行内引用本来就不该出框。
+  真正出框的是**围栏代码块**（`:CODE-BLOCK :CODE-FIRST :CODE-LANGUAGE "lisp"`）。
+- 所以空卡只可能来自「围栏里没内容」。两头各加一道：
+  1. 投影层 `CHAT-EMPTY-CODE-BLOCK-P` 的判空放宽到**不可见字符**（NBSP 160、零宽空格
+     8203、BOM 65279）—— 只有这种字符的围栏 `STRING-TRIM` 认不出来，照样画出空卡；
+  2. 绘制层 `CHAT-PRESENTATION-DRAW-CODE-CARDS` 再兜一次：一组里**没有一行有可见文字**
+     就不画卡（否则只剩语言标签和「复制」按钮）。
+- 审计：`check-chat-document` 51、`check-chat-presentation`、`check-chat-surface` 50 全绿。
+
+## 2026-11-03 — 上下移动跳过「落不了位」的行
+
+- 有的行**没有盒**（空代码卡、只剩装饰的行）：`LAYOUT-POSITION-AT` 对它给 NIL，
+  上一版把它当成「走到头了」，`%DOCUMENT-SURFACE-MOVE-DISPLAY-ROW` 原样返回 ——
+  光标就卡在那里下不去（用户 2026-11-03 报「卡在蓝色气泡那里无法继续往下」）。
+- 改：往上下**逐行找第一个能落位的行**，找到才停；一行都找不到才原地不动。
+- 审计：`check-document-surface` 91、`check-chat-surface` 50、`check-caret-repaint` 3、
+  `check-typeset-surface` 19 全绿。
+
+## 2026-11-03 — 空的代码块不再画成空卡
+
+- 一对围栏、里面什么都没有（` ```lisp `/` ``` `）照样会被画成一张卡：左上角语言标签、
+  右上角「复制」、正文一片空白。想代码时先敲一对围栏再填内容，中间那段就是空的
+  （用户 2026-11-03 报「对话框里莫名有一个空的 lisp 代码框」）。
+- 改：`CHAT-MESSAGE-MARKDOWN-BLOCKS` 直接丢掉**空代码块**（`CHAT-EMPTY-CODE-BLOCK-P`），
+  连它那一截留白也不再占。有内容的代码块照旧。
+- 审计：`check-chat-document` 49 → 51 项 —— 空代码块不产生块、有内容的照旧保留。
+
+## 2026-11-03 — 总账那一行不再压在用户气泡上
+
+- 绘制层是拿**一行第一个盒的节点属性**认消息的（`CHAT-PRESENTATION-LINE-ATTRIBUTES`）。
+  过程串总账行的第一个盒是**图标**（行内对象），而盖章时只给文字 run 盖了
+  `:MESSAGE-FIRST` —— 图标那颗没有，于是这一行被当成「同一条消息的后续行」，**拿不到
+  消息间距**，贴在用户气泡下沿上，看着就是压在蓝框里（用户 2026-11-03 报）。
+- 改：总账行按盒子顺序盖章，第一个盒（图标）带 `:MESSAGE-FIRST`。实测该行 y 从
+  42.1 挪到 46.1（4px 过程间距）。
+- 审计：`check-chat-document` 48 → 49 项 —— 总账那一行的图标带 `:MESSAGE-FIRST`。
+
 ## 2026-11-03 — 文档瘦身
 
 - 归档/历史/参考不再以散文件留在工作树：`archive/` 的旧计划、`history/` 的逐日
@@ -247,7 +602,7 @@
 
 - 核心与九个包（markdown/math/image/link/smex/eikon/pdf/ebib/latex）的 `:version`
   统一为 **0.2.1**；内置主题与 typesetting 同步。运行时 API 仍是 **11**。
-  发布说明见 [documentation/releases/0.2.1.md](documentation/releases/0.2.1.md)。
+  发布说明见 [documentation/archive/releases/0.2.1.md](documentation/archive/releases/0.2.1.md)。
 - 撤销：`undo-amalgamating-command-p` 认全三个打字命令（line view / document
   surface / 聊天输入框），连续打字重新合并成一个条目；会话撤销归属改记在
   `document-transaction-owner` 上，不再有每 session 的本地栈 —— 一条命令里多次
@@ -554,7 +909,7 @@
   `view/fundamental`、行缓存视图、文本窗格类、视图工厂全部删除（合计约 5000 行）；
 - K1：公式结构编辑走 document 事务，行内公式带子盒路径、作断点单元、增量重排；
 - A2：Info 索引段 + `q` 退出；I5：Markdown 本地图片对象化 + 异步解码；
-- 发布说明见 [documentation/releases/0.2.0.md](documentation/releases/0.2.0.md)。
+- 发布说明见 [documentation/archive/releases/0.2.0.md](documentation/archive/releases/0.2.0.md)。
 
 ## 2026-10-31 — I5 第 2 步：图片异步解码
 
@@ -997,7 +1352,7 @@
 
 - 核心（typesetting、主题清单）与九包（markdown/math/image/link/smex/eikon/pdf/ebib/
   latex）版本统一为 **0.1.9**；发布说明见
-  [documentation/releases/0.1.9.md](documentation/releases/0.1.9.md)。
+  [documentation/archive/releases/0.1.9.md](documentation/archive/releases/0.1.9.md)。
 - 门禁：`make release-check`（check → audit 82 → packages → workspace → archive）
   全部通过；dired、聊天 surface、图片页宽自适应、CJK 间距、最优断行/两端对齐
   等本轮能力一并进入该版本。
@@ -1195,7 +1550,7 @@
   默认 `mode=ALL loaded=9`、`EIKONAL_PACKAGES=0` 无包且核心语言中立、
   `AUTO_LOAD=none` 为 `mode=NONE loaded=0`。
 - 发布候选说明见
-  [documentation/releases/0.1.1.md](documentation/releases/0.1.1.md)；包版本与
+  [documentation/archive/releases/0.1.1.md](documentation/archive/releases/0.1.1.md)；包版本与
   `v0.1.1` 标签等最终确认后再打（核心无版本号）。
 - `eikonal.package` 新增 `package-lock.sexp`（默认
   `~/.eikonal.d/packages/package-lock.sexp`）：
@@ -1219,7 +1574,7 @@
 
 - 六包 `0.1.0` 发布：markdown / math / image / link / smex / eikon；核心 +
   可选 latex/ebib/pdf 同目录发现。发布说明见
-  [documentation/releases/0.1.0.md](documentation/releases/0.1.0.md)。
+  [documentation/archive/releases/0.1.0.md](documentation/archive/releases/0.1.0.md)。
 - 门禁：`make check`（21 项）、`make audit`（73 个 headless 审计）、
   `make workspace`、`make packages`（六包 + 三审计）、`build-package-archive.sh`
   （六包归档安装）全部通过。

@@ -31,10 +31,18 @@
   (check "platform-command 拒绝内部命令"
          (null (eikonal.api:platform-command "com-find-file"))))
 
-(check "白名单里的 undo 可调用"
+(check "声明过的 undo 可调用"
        (eq :yes (getf (eikonal.api:platform-command "undo") :agent-callable)))
-(check "白名单外的 find-file 不可调用"
+(check "声明过的 undo 标 :declared t"
+       (eq t (getf (eikonal.api:platform-command "undo") :declared)))
+(check "没声明的 find-file 不可调用"
        (eq :no (getf (eikonal.api:platform-command "find-file") :agent-callable)))
+(check "没声明的 find-file 标 :declared nil"
+       (null (getf (eikonal.api:platform-command "find-file") :declared)))
+;; LM1-A：策略只读命令元数据，不再有第二张白名单表。
+(check "platform 没有硬编码白名单表"
+       (null (ignore-errors
+               (symbol-value 'eikonal.editor.base::*platform-command-policy*))))
 (check "revert-buffer 要审批且是条件调用"
        (let ((row (eikonal.api:platform-command "revert-buffer")))
          (and (eq :ask (getf row :approval))

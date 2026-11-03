@@ -6,10 +6,20 @@
 ;;; 命令调用（E2）
 ;;; ---------------------------------------------------------------------------
 
-(defun platform-command-conditional-p (symbol frame)
-  "SYMBOL 的条件是否满足（目前只有「缓冲区必须已有文件」）。"
+(defun platform-buffer-has-file-p (frame)
+  "默认前置条件：当前页面缓冲区已经关联文件。"
   (let ((buffer (and frame (ignore-errors (editor-page-buffer frame)))))
     (and buffer (not (null (ignore-errors (buf:filepath buffer)))))))
+
+(defun platform-command-condition-satisfied-p (policy frame)
+  "POLICY 的前置条件是否满足。
+
+条件谓词来自命令元数据的 `:condition-predicate`（符号/函数，接收 FRAME）；
+没有写时用默认的 `PLATFORM-BUFFER-HAS-FILE-P`。"
+  (let ((predicate (getf policy :condition-predicate)))
+    (not (null (if predicate
+                   (funcall predicate frame)
+                   (platform-buffer-has-file-p frame))))))
 
 (defun platform-convert-command-args (symbol strings)
   "把 STRINGS 按 SYMBOL 的必填参数表转换成 Lisp 值。"
@@ -33,9 +43,12 @@
                                (string-downcase (symbol-name name)) condition)))))))
 
 (defun platform-call-command (name args &key frame)
-  "由 agent 调用一条白名单命令；ARGS 是字符串表。
+  "由 agent 调用一条命令；能否调用只看命令元数据（fail-closed）。
 
-走 M-x 同一条 `(execute-frame-command frame (cons command args))`；返回 plist。"
+走 M-x 同一条 `(execute-frame-command frame (cons command args))`；返回 plist。
+
+拒绝时（`:agent-callable` 不是 :yes/:conditional、内部命令、没声明、条件不满足）
+在**执行前**报错，绝不「先跑再说」。"
   (let* ((symbol (ignore-errors (help-find-symbol name :kind :function :frame frame))))
     (unless symbol
       (error "COMMAND_NOT_FOUND: 没有命令 ~s" name))
@@ -43,12 +56,16 @@
       (error "COMMAND_NOT_AGENT_CALLABLE: ~s 不是用户命令" name))
     (let ((policy (platform-command-policy symbol)))
       (unless (member (getf policy :callable) '(:yes :conditional))
-        (error "COMMAND_NOT_AGENT_CALLABLE: ~a 不在 agent 白名单里"
-               (string-downcase (symbol-name symbol))))
+        (error "COMMAND_NOT_AGENT_CALLABLE: ~a ~a"
+               (string-downcase (symbol-name symbol))
+               (if (getf policy :declared)
+                   "声明为不可由 agent 调用（:agent-callable :no）"
+                   "没有声明 :agent-callable（缺省 fail-closed）")))
       (when (and (eq (getf policy :callable) :conditional)
-                 (not (platform-command-conditional-p symbol frame)))
-        (error "COMMAND_ARGS_UNSUPPORTED: ~a 需要已有文件的缓冲区"
-               (string-downcase (symbol-name symbol))))
+                 (not (platform-command-condition-satisfied-p policy frame)))
+        (error "COMMAND_ARGS_UNSUPPORTED: ~a 不满足前置条件：~a"
+               (string-downcase (symbol-name symbol))
+               (or (getf policy :condition) "命令作者没有写明条件")))
       (let ((values (platform-convert-command-args symbol args)))
         (editor-call-command-in-frame frame symbol values)
         (list :command (string-downcase (symbol-name symbol))

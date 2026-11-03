@@ -18,5 +18,7 @@
                "eikonal.document"
                "eikonal.chat")
   :components ((:file "packages")
+               ;; LM1-D：稳定 / 实验 / 内部三层，以及 api-stability。
+               (:file "surface")
                ;; packages.lisp 只放 DEFPACKAGE；v12 的 frame 入口在 frame.lisp。
                (:file "frame")))

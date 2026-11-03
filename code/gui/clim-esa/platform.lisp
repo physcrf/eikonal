@@ -48,6 +48,16 @@
     (and session (ignore-errors (base:session-document session)))))
 
 ;;; ---------------------------------------------------------------------------
+;;; 查询 schema
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 每个平台查询结果都带 `:schema-version`：字段增删时升这个整数，消费方（agent 工具、
+;;; 审计）据此判断自己认不认识这份 plist，而不是靠「字段恰好都在」猜。
+
+(defparameter +platform-schema-version+ 1
+  "平台查询 plist 的字段版本；增删字段时 +1。")
+
+;;; ---------------------------------------------------------------------------
 ;;; 缓冲区
 ;;; ---------------------------------------------------------------------------
 
@@ -57,7 +67,8 @@
 不给 BUFFER 时用当前编辑区的缓冲区。"
   (let ((buffer (or buffer (ignore-errors (current-buffer)))))
     (when buffer
-      (list :name (ignore-errors (utils:name buffer))
+      (list :schema-version +platform-schema-version+
+            :name (ignore-errors (utils:name buffer))
             :path (let ((path (ignore-errors (buf:filepath buffer))))
                     (and path (namestring path)))
             :modified (not (null (ignore-errors (base:buffer-modified-p buffer))))
@@ -71,7 +82,8 @@
 (defun platform-modes ()
   "所有已注册的模式：名字、类、文档、命令表。"
   (mapcar (lambda (mode)
-            (list :name (or (ignore-errors (base:mode-name mode))
+            (list :schema-version +platform-schema-version+
+                  :name (or (ignore-errors (base:mode-name mode))
                             (ignore-errors (class-name (class-of mode))))
                   :class (ignore-errors (class-name (class-of mode)))
                   :doc (ignore-errors (documentation (base:mode-name mode) 'function))
@@ -79,42 +91,37 @@
           (ignore-errors (base:all-registered-modes))))
 
 ;;; ---------------------------------------------------------------------------
-;;; 命令策略（E2 白名单）
+;;; 命令策略：唯一来源是命令元数据
 ;;; ---------------------------------------------------------------------------
 ;;;
-;;; 默认 fail-closed：只有这里列出的命令能由 agent 调用；审批与撤销组也在这里。
-;;; 与 docs/platform-contract.md §5 的白名单一一对应。
-
-(defparameter *platform-command-policy*
-  '(("undo" :safety :write :approval :never :undo-group nil)
-    ("redo" :safety :write :approval :never :undo-group nil)
-    ("comment-line" :safety :write :approval :never :undo-group t)
-    ("uncomment-line" :safety :write :approval :never :undo-group t)
-    ("toggle-read-only" :safety :write :approval :never :undo-group nil)
-    ("set-mode" :safety :write :approval :never :undo-group nil)
-    ("split-window" :safety :write :approval :never :undo-group nil)
-    ("delete-window" :safety :write :approval :never :undo-group nil)
-    ("delete-other-windows" :safety :write :approval :never :undo-group nil)
-    ("toggle-main-document-surface" :safety :write :approval :never :undo-group nil)
-    ("save-buffer" :safety :write :approval :never :undo-group nil
-                   :conditional t :condition "缓冲区必须已有文件")
-    ("revert-buffer" :safety :destructive :approval :ask :undo-group t
-                     :conditional t :condition "缓冲区必须已有文件")
-    ("chat-interrupt" :safety :write :approval :never :undo-group nil)
-    ("new-chat" :safety :write :approval :never :undo-group nil))
-  "首批白名单：命令名 → 安全级/审批/撤销组。未列出的命令一律不可调用。")
+;;; 以前这里有一张 14 条的 `*PLATFORM-COMMAND-POLICY*` 业务表，加一条可调用命令要改
+;;; 核心文件。现在策略只读命令层登记表（`EIKONAL.EDITOR.BASE:COMMAND-METADATA`）：
+;;; 命令作者在 `DEFINE-USER-COMMAND` 上写 `:safety` / `:approval` / `:undo-group` /
+;;; `:agent-callable` / `:condition`，或用 `REGISTER-COMMAND-METADATA` 单独登记。
+;;;
+;;; 缺省 fail-closed：没登记 → `:agent-callable :no`、`:approval :ask`、
+;;; `:safety :write`，并标 `:declared nil`；内部命令即使误登记也永远不可调用。
 
 (defun platform-command-policy (symbol)
-  "SYMBOL 的策略 plist；没有登记就是 fail-closed 的缺省。"
-  (let* ((name (string-downcase (symbol-name symbol)))
-         (entry (assoc name *platform-command-policy* :test #'string=)))
-    (if entry
-        (list :callable (if (getf (cdr entry) :conditional) :conditional :yes)
-              :safety (getf (cdr entry) :safety :write)
-              :approval (getf (cdr entry) :approval :never)
-              :undo-group (getf (cdr entry) :undo-group)
-              :condition (getf (cdr entry) :condition))
-        (list :callable :no :safety :write :approval :ask :undo-group nil))))
+  "SYMBOL 的策略 plist：读命令元数据；没声明就是 fail-closed 的缺省。
+
+  返回值含 `:callable`（即 `:agent-callable`）、`:safety`、`:approval`、
+  `:undo-group`、`:condition`、`:condition-predicate` 与 `:declared`。"
+  (let ((metadata (and (symbolp symbol) (command-metadata symbol))))
+    (cond
+      ((null metadata)
+       (list :callable :no :safety :write :approval :ask :undo-group nil
+             :condition nil :condition-predicate nil :declared nil))
+      (t
+       (list :callable (if (user-command-p symbol)
+                           (getf metadata :agent-callable)
+                           :no)
+             :safety (getf metadata :safety)
+             :approval (getf metadata :approval)
+             :undo-group (getf metadata :undo-group)
+             :condition (getf metadata :condition)
+             :condition-predicate (getf metadata :condition-predicate)
+             :declared t)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 选区与节点
@@ -126,7 +133,8 @@
          (caret (and state (ignore-errors (base:view-state-caret state))))
          (selection (and state (ignore-errors (base:view-state-selection state))))
          (mark (and state (ignore-errors (base:view-state-mark state)))))
-    (list :buffer (let ((buffer (and frame (ignore-errors (editor-page-buffer frame)))))
+    (list :schema-version +platform-schema-version+
+          :buffer (let ((buffer (and frame (ignore-errors (editor-page-buffer frame)))))
                     (and buffer (ignore-errors (utils:name buffer))))
           :point (platform-position-pair caret)
           :selection (platform-range-pairs selection)
@@ -156,7 +164,8 @@ DOCUMENT-OBJECT-DETAILS（例如公式的 :formula-path）。核心不认识具�
                        (t (ignore-errors (eikonal.document:node-plain-text node))))))
       (when node
         (append
-         (list :index index
+         (list :schema-version +platform-schema-version+
+               :index index
                :offset offset
                :kind (ignore-errors (eikonal.document:node-kind node))
                :object-kind (and object
@@ -224,7 +233,8 @@ FULL 为真时附 :nodes（最多 LIMIT 个，每个只有 index/kind/type/text 
                                                      (eikonal.document:node-plain-text node))))))
                                 (and text (subseq text 0 (min (length text) 80)))))
                   nodes))))
-      (list :nodes count
+      (list :schema-version +platform-schema-version+
+            :nodes count
             :objects objects
             :kinds (loop for kind being the hash-keys of counts using (hash-value n)
                          collect (cons kind n))
@@ -246,22 +256,25 @@ FULL 为真时附 :nodes（最多 LIMIT 个，每个只有 index/kind/type/text 
           (ignore-errors (help-command-bindings symbol))))
 
 (defun platform-command-plist (symbol &key (frame nil))
-  "一条用户命令的数据：名字、显示名、按键、来源、文档、可见性。"
+  "一条用户命令的数据：名字、显示名、按键、来源、文档、可见性、策略。"
   (declare (ignore frame))
   (when (and symbol (fboundp symbol))
-    (list :name (string-downcase (symbol-name symbol))
-          :display (ignore-errors (help-command-display-name symbol))
-          :keys (platform-command-keys symbol)
-          :source (ignore-errors (command-source-string symbol))
-          :line (ignore-errors (help-command-source-line symbol))
-          :doc (ignore-errors (documentation symbol 'function))
-          :visibility (ignore-errors (command-visibility symbol))
-          :user-command-p (not (null (ignore-errors (user-command-p symbol))))
-          :safety (getf (platform-command-policy symbol) :safety)
-          :approval (getf (platform-command-policy symbol) :approval)
-          :undo-group (getf (platform-command-policy symbol) :undo-group)
-          :agent-callable (getf (platform-command-policy symbol) :callable)
-          :condition (getf (platform-command-policy symbol) :condition))))
+    (let ((policy (platform-command-policy symbol)))
+      (list :schema-version +platform-schema-version+
+            :name (string-downcase (symbol-name symbol))
+            :display (ignore-errors (help-command-display-name symbol))
+            :keys (platform-command-keys symbol)
+            :source (ignore-errors (command-source-string symbol))
+            :line (ignore-errors (help-command-source-line symbol))
+            :doc (ignore-errors (documentation symbol 'function))
+            :visibility (ignore-errors (command-visibility symbol))
+            :user-command-p (not (null (ignore-errors (user-command-p symbol))))
+            :safety (getf policy :safety)
+            :approval (getf policy :approval)
+            :undo-group (getf policy :undo-group)
+            :agent-callable (getf policy :callable)
+            :condition (getf policy :condition)
+            :declared (getf policy :declared)))))
 
 (defun platform-commands (&key filter)
   "全部用户命令的数据，按名字排序；FILTER 是名字/显示名的子串。"
@@ -314,7 +327,8 @@ FULL 为真时附 :nodes（最多 LIMIT 个，每个只有 index/kind/type/text 
             (dolist (key (platform-command-keys symbol))
               (when (string= wanted (platform-normalize-sequence key))
                 (return-from found
-                  (list :sequence (or key sequence)
+                  (list :schema-version +platform-schema-version+
+                        :sequence (or key sequence)
                         :command (string-downcase (symbol-name symbol))
                         :display (ignore-errors (help-command-display-name symbol))
                         :source (ignore-errors (command-source-string symbol))))))))

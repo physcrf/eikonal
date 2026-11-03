@@ -146,3 +146,33 @@ session，不要求 pane 已经存在。只在 frame run 之前调用：已经 g
       (document-surface-clear-mark pane)
       (document-surface-refresh pane))))
 
+;;; ---------------------------------------------------------------------------
+;;; 共享文本编辑层：buffer point 与 surface 光标的唯一同步点
+;;; ---------------------------------------------------------------------------
+;;;
+;;; buffer backend 的编辑（`%SESSION-INSERT` / `%SESSION-DELETE`）作用在**缓冲区的
+;;; point** 上，而 surface 的光标在 session 的 view state 里。两套表示在编辑前后必须
+;;; 对齐，否则插字会插到 point 所在的位置（常常是上一次编辑留下的旧位置），而屏幕上
+;;; 的光标在别处。CH1-D 会把光标收敛成一份；在那之前，所有共享编辑命令都先过这里。
+
+(defun document-surface-sync-buffer-point (pane)
+  "把 buffer backend 的 point 挪到 PANE 的 surface 光标处，返回 flat 偏移。
+
+只对 buffer backend 做；tree/builder document 没有缓冲区 point。找不到光标/文档时
+返回 NIL（调用方照常执行，session-edit 会自己报错）。"
+  (let* ((session (document-surface-session pane))
+         (document (and session (base:session-document session)))
+         (caret (and session (document-surface-caret pane))))
+    (when (and document caret)
+      (let ((flat (document-surface-flat-position document caret)))
+        (when (typep document 'eikonal.base:standard-buffer)
+          (let ((text (eikonal.document:document-plain-text document))
+                (line 0) (column 0))
+            (loop for index below (min flat (length text))
+                  do (if (char= (char text index) #\Newline)
+                         (progn (incf line) (setf column 0))
+                         (incf column)))
+            (ignore-errors
+              (eikonal.text.editing:move-cursor-to-line
+               (eikonal.text.editing:point document) line column))))
+        flat))))

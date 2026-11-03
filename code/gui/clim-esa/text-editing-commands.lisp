@@ -1,0 +1,74 @@
+;;; 共享文本编辑命令与键位：编辑区、聊天输入框、帮助页共用。
+;;;
+;;; 命令体在 DOCUMENT-EDITOR.LISP；这里只放「作用于焦点 session」的 M-d / M-BS 与
+;;; 整张 TEXT-EDITING-TABLE 的绑定。拆出来是因为 DOCUMENT-EDITOR.LISP 已顶到文件
+;;; 大小 ratchet；命令定义仍留在那边，避免循环依赖。
+(cl:in-package #:eikonal.editor.base)
+
+(defun %document-editor-word-range (pane session direction)
+  "光标到下一个/上一个词边的范围（DIRECTION 是 :FORWARD / :BACKWARD）。"
+  (let* ((document (base:session-document session))
+         (caret (document-surface-caret pane))
+         (text (eikonal.document:document-plain-text document))
+         (flat (document-surface-flat-position document caret))
+         (target (document-surface-word-offset text flat direction)))
+    (unless (= target flat)
+      (let ((other (document-surface-position-from-flat document target)))
+        (if (eq direction :forward)
+            (eikonal.document:make-document-range caret other)
+            (eikonal.document:make-document-range other caret))))))
+
+(define-internal-command (com-document-editor-kill-word
+                          :name "Kill word forward"
+                          :command-table text-editing-table)
+    ()
+  "M-d：杀掉光标后面的一个词。"
+  (multiple-value-bind (frame pane session)
+      (%document-editor-session-and-pane)
+    (declare (ignore frame))
+    (when (and pane session (document-surface-editable-p pane))
+      (let ((range (%document-editor-word-range pane session :forward)))
+        (when range (%document-editor-kill-range pane session range))))))
+
+(define-internal-command (com-document-editor-erase-word
+                          :name "Erase word backward"
+                          :command-table text-editing-table)
+    ()
+  "M-Backspace：杀掉光标前面的一个词。"
+  (multiple-value-bind (frame pane session)
+      (%document-editor-session-and-pane)
+    (declare (ignore frame))
+    (when (and pane session (document-surface-editable-p pane))
+      (let ((range (%document-editor-word-range pane session :backward)))
+        (when range (%document-editor-kill-range pane session range))))))
+
+;; 共享文本编辑键：编辑区与输入框都从 TEXT-EDITING-TABLE 继承。输入框只在
+;; CHAT-INPUT-TABLE 里覆盖 Return / Escape / 上/下历史（见 CHAT-COMMANDS）。
+(bind-key 'text-editing-table '(#\Return) 'com-document-editor-newline)
+(bind-key 'text-editing-table '(#\Newline) 'com-document-editor-newline)
+(bind-key 'text-editing-table '(#\k :control) 'com-document-editor-kill-line)
+(bind-key 'text-editing-table '(#\w :control) 'com-document-editor-kill-region)
+(bind-key 'text-editing-table '(#\y :control) 'com-document-editor-yank)
+(bind-key 'text-editing-table '(#\d :control) 'com-document-editor-delete)
+(bind-key 'text-editing-table '(#\d :meta) 'com-document-editor-kill-word)
+(bind-key 'text-editing-table '(#\Backspace :meta) 'com-document-editor-erase-word)
+(tbl:set-key 'com-document-editor-undo 'text-editing-table
+             '((#\x :control) (#\u :control)))
+
+(bind-key 'text-editing-table '(:left) 'com-document-editor-left)
+(bind-key 'text-editing-table '(:right) 'com-document-editor-right)
+(bind-key 'text-editing-table '(#\Backspace) 'com-document-editor-backspace)
+(bind-key 'text-editing-table '(:delete) 'com-document-editor-delete)
+(bind-key 'text-editing-table '(#\_ :control) 'com-document-editor-undo)
+(bind-key 'text-editing-table '(#\? :control) 'com-document-editor-redo)
+
+;; Home/End 在编辑区和输入框里都回到行首/行尾；surface 的滚动留给 C-v / M-v。
+(bind-key 'text-editing-table '(:home) 'com-document-surface-line-start)
+(bind-key 'text-editing-table '(:end) 'com-document-surface-line-end)
+
+;; 可打印字符：在 TEXT-EDITING-TABLE 里覆盖只读表的 Space/Backspace/n/p 等。
+(loop for i from 32 to 126
+      for character = (code-char i)
+      do (bind-key 'text-editing-table `(,character)
+                   'com-document-editor-insert character))
+

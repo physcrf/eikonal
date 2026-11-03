@@ -276,6 +276,16 @@ core 新增两个通用原语（`eikonal.editor.base`，经 `eikonal.api` 导出
 
 `check-layout-perf` 18 → 22 项：子盒数量、命中 `(0)`、命中 `(1)`、落在子盒外 NIL。
 
+### 3.12 K1d / K1c-2b 第 2 步：裁决（2026-11-03，LM1-C）
+
+- **K1d 已落地**（§3.8）：`document-object-edit` 只服务「没有 session 的预览/测试」
+  与缺包对象；核心命令层不再挂 object-edit 闭包，普通缓冲区里的公式结构编辑走节点
+  写路径。审计：`check-document-bypass` 断言 `code/gui/**` 里 0 处
+  `note-document-object-edit`。
+- **K1c-2b 第 2 步已落地**（§3.9–3.11）：子式盒带 `BOX-SOURCE`、版面接住子盒树、
+  子盒命中原语都在。剩下的「断行时把子式当独立单元（L5）」**单列**，不在 LM1 范围；
+  当前行为是公式在版面上仍按整盒断行。结论：收口，不再挂「未做」。
+
 ## 4. 风险与对策
 
 - **往返保真**：公式子树 → TeXmacs/Markdown 序列化必须逐字回写未改部分。对策：根节点

@@ -110,6 +110,7 @@
            (let ((eikonal.clim:*application-frame* frame))
              (eikonal.editor.base::chat-transcript-surface-refresh frame))
            (let* ((pane surface)
+                  (surface-session (eikonal.editor.base:document-surface-session pane))
                   (document (eikonal.editor.base::chat-transcript-surface-document frame))
                   (revision (eikonal.document:document-revision document))
                   (layout (eikonal.editor.base:document-surface-layout pane)))
@@ -123,6 +124,12 @@
                         frame))))
                (check "无变化刷新复用同一 document"
                       (eq document new-document))
+               ;; CH1-D：document 原地复用，session 也必须稳定（不再每帧 MAKE-READ-ONLY-SESSION）。
+               (check "无变化刷新不换 session"
+                      (eq surface-session
+                          (eikonal.editor.base::frame-chat-transcript-surface-session
+                           frame))
+                      (format nil "session=~s" (type-of surface-session)))
                (check "无变化刷新不增 revision"
                       (= revision (eikonal.document:document-revision new-document))
                       (format nil "~s -> ~s" revision
@@ -189,6 +196,27 @@
                         (eql (eikonal.chat:chat-flat-message-at-position document end)
                              (1- (length (eikonal.chat:chat-session-messages session)))))
                       "end")))
+           ;; 顶到文档末尾的选区不能跟着流式刷新走：消息一直往末尾长，那种选区每刷新
+           ;; 一次就长一截，最后整屏都是蓝底（用户 2026-11-03 报「蓝色填满」）。
+           (let* ((pane surface)
+                  (doc-session (eikonal.editor.base:document-surface-session pane))
+                  (state (eikonal.base:session-view-state doc-session))
+                  (document (eikonal.editor.base::chat-transcript-surface-document frame))
+                  (end (eikonal.document:document-end-position document))
+                  (start (eikonal.document:make-document-position 0 0)))
+             (setf (eikonal.base:view-state-caret state) start
+                   (eikonal.base:view-state-selection state)
+                   (eikonal.document:make-document-range start end))
+             (eikonal.chat:chat-append-message session :assistant "streaming grows")
+             (let ((eikonal.clim:*application-frame* frame))
+               ;; 走真实刷新路：它会在同步文档**之前**记下旧的末尾。
+               (eikonal.editor.base::refresh-chat-transcript frame))
+             (let* ((new-session (eikonal.editor.base:document-surface-session pane))
+                    (new-state (eikonal.base:session-view-state new-session))
+                    (new-selection (eikonal.base:view-state-selection new-state)))
+               (check "顶到文档末尾的选区不随流式刷新保留"
+                      (null new-selection)
+                      (format nil "selection=~s" new-selection))))
            (let ((before (eikonal.editor.base::chat-transcript-surface-document frame)))
              (eikonal.chat:chat-append-message session :assistant "second message")
              (let ((eikonal.clim:*application-frame* frame))
@@ -614,6 +642,246 @@
         (check "切回对话区：光标留在原处（不跳回末尾）"
                (eikonal.document:position= moved (funcall caret-of))
                (format nil "~a -> ~a" moved (funcall caret-of)))))
+    ;; 焦点一致性：CURRENT-DOCUMENT-SESSION 必须跟着焦点窗格，不能只看 PRESENT-WINDOW
+    ;; —— 焦点在对话区时 PRESENT-WINDOW 仍指向输入框（对话区没有缓冲区），旧实现于是
+    ;; 把 C-_ / query-replace 作用到输入框上。
+    (let* ((transcript (eikonal.editor.base::frame-chat-transcript-surface-pane frame))
+           (input (eikonal.editor.base::frame-chat-input frame)))
+      (let ((eikonal.clim:*application-frame* frame))
+        (setf (eikonal.editor.base::frame-chat-input-active frame) nil
+              (eikonal.editor.base::frame-chat-transcript-active frame) t)
+        (check "对话区焦点时 CURRENT-DOCUMENT-SESSION 跟着对话区"
+               (eq (eikonal.editor.base::current-document-session)
+                   (eikonal.editor.base::document-surface-session transcript)))
+        (eikonal.editor.base::chat-input-focus frame)
+        (check "输入框焦点时 CURRENT-DOCUMENT-SESSION 跟着输入框"
+               (eq (eikonal.editor.base::current-document-session)
+                   (eikonal.editor.base::document-surface-session input))))
+      ;; 状态行「↑」直接执行 COM-CHAT-SEND，这时焦点可能还在对话区。发送之后必须
+      ;; 只剩输入框焦点；两个标记同时为 T 会让命令表和光标都继续认对话区。
+      (setf (eikonal.editor.base::frame-chat-input-active frame) nil
+            (eikonal.editor.base::frame-chat-transcript-active frame) t)
+      (let ((buffer (eikonal.editor.base::frame-chat-input-buffer frame)))
+        (eikonal.editor.base::chat-input-set-text buffer "" frame)
+        (eikonal.editor.base::chat-input-send frame)
+        (check "从对话区发送后输入框独占焦点"
+               (and (eikonal.editor.base::frame-chat-input-active frame)
+                    (not (eikonal.editor.base::frame-chat-transcript-active frame)))
+               (format nil "input=~a transcript=~a"
+                       (eikonal.editor.base::frame-chat-input-active frame)
+                       (eikonal.editor.base::frame-chat-transcript-active frame)))))
+    ;; CH1-A：焦点对象四状态交叉一致（编辑器 / 输入框 / 对话区 / 帮助覆盖）。
+    ;; 每个状态都逐项打印：PRESENT-WINDOW、焦点窗格、命令表、CURRENT-DOCUMENT-SESSION、
+    ;; 光标窗格必须来自同一个 (FOCUS-TARGET FRAME)，而且除它之外没有第二根光标。
+    (let* ((transcript (eikonal.editor.base::frame-chat-transcript-surface-pane frame))
+           (input (eikonal.editor.base::frame-chat-input frame))
+           (editor (progn
+                     (unless (eikonal.editor.base::frame-editor-visible-p frame)
+                       (eikonal.editor.base::set-editor-visible frame t))
+                     (sleep 0.5)
+                     (eikonal.editor.base::editor-window frame)))
+           (old-focus (eikonal.editor.base::focus-target-kind
+                       (eikonal.editor.base::focus-target frame)))
+           (table-name (lambda (table)
+                         (and table
+                              (ignore-errors
+                                (eikonal.clim::command-table-name table)))))
+           (check-state
+             (lambda (label kind present caret)
+               (let* ((eikonal.clim:*application-frame* frame)
+                      (target (eikonal.editor.base::focus-target frame))
+                      (table (eikonal.editor.base::focus-target-command-table target))
+                      (pane (eikonal.editor.base::focus-target-pane target))
+                      (actual-table
+                        (eikonal.esclados.frame:find-applicable-command-table frame))
+                      (present-actual (eikonal.esclados.frame:present-window frame))
+                      (others (remove caret (remove nil (list transcript input editor)))))
+                 (check (format nil "~a：KIND = ~a" label kind)
+                        (eq (eikonal.editor.base::focus-target-kind target) kind)
+                        (format nil "kind=~s" (eikonal.editor.base::focus-target-kind target)))
+                 (check (format nil "~a：PRESENT-WINDOW 从焦点对象派生" label)
+                        (eq present-actual present)
+                        (format nil "present=~s expected=~s"
+                                (type-of present-actual) (type-of present)))
+                 (check (format nil "~a：焦点窗格唯一" label)
+                        (and (eq pane (eikonal.editor.base::document-surface-focus-pane frame))
+                             (eq caret (eikonal.editor.base::focus-target-caret-pane target)))
+                        (format nil "pane=~s caret=~s" (type-of pane) (type-of caret)))
+                 (check (format nil "~a：命令表只有焦点对象一个来源" label)
+                        (eq actual-table table)
+                        (format nil "actual=~s target=~s"
+                                (funcall table-name actual-table)
+                                (funcall table-name table)))
+                 (check (format nil "~a：CURRENT-DOCUMENT-SESSION 跟着焦点 session" label)
+                        (eq (eikonal.editor.base:current-document-session)
+                            (eikonal.editor.base::focus-target-session target))
+                        (format nil "session=~s"
+                                (type-of (eikonal.editor.base:current-document-session))))
+                 (check (format nil "~a：光标只画在 CARET-PANE（不双亮）" label)
+                        (and (eikonal.editor.base::caret-shown-p caret)
+                             (eikonal.editor.base::document-surface-caret-shown-p caret)
+                             (every (lambda (other)
+                                      (and (not (eikonal.editor.base::caret-shown-p other))
+                                           (not (eikonal.editor.base::document-surface-caret-shown-p
+                                                 other))))
+                                    others))
+                        (format nil "caret=~s others=~s" (type-of caret)
+                                (mapcar #'type-of others)))))))
+  (setf (eikonal.editor.base::focus-target frame) :editor)
+  (sleep 0.2)
+  (funcall check-state "编辑器" :editor editor editor)
+  (setf (eikonal.editor.base::focus-target frame) :input)
+  (sleep 0.2)
+  (funcall check-state "输入框" :input input input)
+  (setf (eikonal.editor.base::focus-target frame) :transcript)
+  (sleep 0.2)
+  (funcall check-state "对话区" :transcript editor transcript)
+  ;; 帮助覆盖：主 surface 换成 help-mode 的只读 session，焦点仍是编辑器，但命令表
+  ;; 必须叠上 help-table；关掉覆盖后焦点回到打开前的种类（保存/恢复的是 KIND，不是
+  ;; 两个布尔快照）。
+  (let* ((main (eikonal.editor.base::frame-main-surface-pane frame))
+         (old-session (eikonal.editor.base::document-surface-session main))
+         (help-buffer (eikonal.editor.base::ensure-help-buffer frame))
+         (help-session (eikonal.base:make-buffer-document-session
+                        help-buffer :mode (eikonal.base:buffer-mode help-buffer))))
+    (unwind-protect
+         (progn
+           (setf (eikonal.editor.base::document-surface-session main) help-session
+                 (eikonal.editor.base::frame-help-full-window-p frame) t)
+           (setf (eikonal.editor.base::focus-target frame) :editor)
+           (sleep 0.2)
+           (funcall check-state "帮助覆盖" :editor editor editor)
+           (let ((target (eikonal.editor.base::focus-target frame)))
+             (check "帮助是叠在焦点上的覆盖层（不改写 KIND）"
+                    (member :help (eikonal.editor.base::focus-target-overlays target))
+                    (format nil "overlays=~s"
+                            (eikonal.editor.base::focus-target-overlays target)))
+             (check "帮助覆盖层命令表是 help-table"
+                    (eq (funcall table-name
+                                 (eikonal.editor.base::focus-target-command-table target))
+                        'eikonal.editor.base::help-table)
+                    (format nil "table=~s"
+                            (funcall table-name
+                                     (eikonal.editor.base::focus-target-command-table
+                                      target))))))
+      (setf (eikonal.editor.base::document-surface-session main) old-session
+            (eikonal.editor.base::frame-help-full-window-p frame) nil)))
+    (eikonal.editor.base::help-restore-focus
+     (list frame t t :input nil))
+    (check "帮助关闭后按保存的 KIND 恢复焦点（输入框）"
+           (eq (eikonal.editor.base::focus-target-kind
+                (eikonal.editor.base::focus-target frame))
+               :input)
+           (format nil "kind=~s"
+                   (eikonal.editor.base::focus-target-kind
+                    (eikonal.editor.base::focus-target frame))))
+    (setf (eikonal.editor.base::focus-target frame) old-focus))
+    ;; CH1-E：逻辑浮层栈的 z-order / modal / 关闭焦点回退。
+    (eikonal.editor.base::close-all-overlays frame)
+    (eikonal.editor.base::chat-input-focus frame)
+    (let ((input (eikonal.editor.base::frame-chat-input frame)))
+      (eikonal.editor.base::open-overlay frame :completion :pane input)
+      (eikonal.editor.base::open-overlay frame :question :modal t)
+      (eikonal.editor.base::open-overlay frame :extended-command :modal t)
+      (check "浮层 z-order：后打开的在最上层"
+             (equal (eikonal.editor.base::overlay-z-order frame)
+                    '(:extended-command :question :completion))
+             (format nil "~s" (eikonal.editor.base::overlay-z-order frame)))
+      (check "FOCUS-TARGET 能看到全部浮层"
+             (equal (eikonal.editor.base::focus-target-overlays
+                     (eikonal.editor.base::focus-target frame))
+                    '(:extended-command :question :completion))
+             (format nil "~s"
+                     (eikonal.editor.base::focus-target-overlays
+                      (eikonal.editor.base::focus-target frame))))
+      ;; 模拟浮层期间焦点被改到对话区；关闭最上层模态浮层要回到打开前的输入框。
+      (setf (eikonal.editor.base::focus-target frame) :transcript)
+      (eikonal.editor.base::close-overlay frame :extended-command)
+      (check "关闭模态浮层：焦点回到打开前的 KIND"
+             (eq (eikonal.editor.base::focus-target-kind
+                  (eikonal.editor.base::focus-target frame))
+                 :input)
+             (format nil "kind=~s"
+                     (eikonal.editor.base::focus-target-kind
+                      (eikonal.editor.base::focus-target frame))))
+      (eikonal.editor.base::close-overlay frame :question)
+      (eikonal.editor.base::close-overlay frame :completion)
+      (check "浮层全部关闭后栈为空"
+             (null (eikonal.editor.base::overlay-z-order frame))
+             (format nil "~s" (eikonal.editor.base::overlay-z-order frame)))
+      (eikonal.editor.base::chat-input-focus frame))
+    ;; CH1-C：输入框的逐像素契约。局部重绘（打字/光标）与整块重画必须一致；
+    ;; 焦点来回（输入框 → 对话区 → 输入框）之后，输入框快照也必须回到原样 ——
+    ;; 边框/圆角现在由 composer 的 decoration pass 在子树之后画，不能再靠输入窗格补。
+    (eikonal.editor.base::chat-input-focus frame)
+    (sleep 0.3)
+    (let* ((pane (eikonal.editor.base::frame-chat-input frame))
+           (before (chat-surface-snapshot pane)))
+      (eikonal.editor.base::document-surface-refresh pane)
+      (sleep 0.3)
+      (let* ((fresh (chat-surface-snapshot pane))
+             (diffs (loop for a across before
+                          for b across fresh
+                          count (not (equalp a b)))))
+        (check "输入框局部重绘与整块重画逐像素一致"
+               (zerop diffs)
+               (format nil "不同的像素行 ~d（快照 ~d 行 / ~d 行）"
+                       diffs (length before) (length fresh))))
+      (eikonal.editor.base::chat-transcript-buffer-focus frame)
+      (sleep 0.3)
+      (eikonal.editor.base::chat-input-focus frame)
+      (sleep 0.3)
+      (let* ((after (chat-surface-snapshot pane))
+             (diffs (loop for a across before
+                          for b across after
+                          count (not (equalp a b)))))
+        (check "切焦点再切回：输入框逐像素不变"
+               (zerop diffs)
+               (format nil "不同的像素行 ~d" diffs))))
+    ;; CH1-D：流式追加 100 条消息，session / caret / selection / scroll 不丢、不跳、
+    ;; 不长大。document 原地增长时 refresh 复用 session；选区[0,5)不在旧末尾，必须保留。
+    (let* ((pane (eikonal.editor.base::frame-chat-transcript-surface-pane frame))
+           (chat (eikonal.editor.base::frame-chat-session frame))
+           (session-before (eikonal.editor.base:document-surface-session pane))
+           (state (eikonal.base:session-view-state session-before))
+           (caret (eikonal.document:make-document-position 0 0))
+           (selection (eikonal.document:make-document-range caret
+                                                            (eikonal.document:make-document-position 0 5))))
+      (setf (eikonal.editor.base::chat-transcript-surface-follow-p pane) nil)
+      (eikonal.editor.base:document-surface-set-caret pane caret)
+      (setf (eikonal.base:view-state-selection state) selection
+            (eikonal.base:view-state-scroll state) 100)
+      (dotimes (i 100)
+        (eikonal.chat:chat-append-message chat :assistant (format nil "stream line ~d" i))
+        (eikonal.editor.base::chat-transcript-surface-refresh frame))
+      (let* ((session-after (eikonal.editor.base:document-surface-session pane))
+             (state-after (eikonal.base:session-view-state session-after))
+             (document-after (eikonal.base:session-document session-after))
+             (text (eikonal.document:document-plain-text document-after)))
+        (check "100 条流式消息：session 不换"
+               (eq session-before session-after)
+               (format nil "before=~s after=~s"
+                       (type-of session-before) (type-of session-after)))
+        (check "100 条流式消息：caret 不丢"
+               (eikonal.document:position= caret
+                                           (eikonal.base:view-state-caret state-after))
+               (format nil "caret=~s" (eikonal.base:view-state-caret state-after)))
+        (check "100 条流式消息：选区不丢、不长大"
+               (let ((after (eikonal.base:view-state-selection state-after)))
+                 (and after
+                      (eikonal.document:position=
+                       (eikonal.document:document-range-start selection)
+                       (eikonal.document:document-range-start after))
+                      (eikonal.document:position=
+                       (eikonal.document:document-range-end selection)
+                       (eikonal.document:document-range-end after))))
+               (format nil "selection=~s" (eikonal.base:view-state-selection state-after)))
+        (check "100 条流式消息：scroll 不跳"
+               (= 100 (eikonal.base:view-state-scroll state-after))
+               (format nil "scroll=~s" (eikonal.base:view-state-scroll state-after)))
+        (check "100 条流式消息：最后一条进了 document"
+               (and text (search "stream line 99" text))
+               (format nil "text-length=~s" (and text (length text))))))
     (ignore-errors (eikonal.clim:frame-exit frame))
     (sleep 0.3)))
 

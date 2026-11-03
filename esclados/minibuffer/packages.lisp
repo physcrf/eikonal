@@ -5,6 +5,8 @@
   (:export
    #:minibuffer-pane
    #:*minibuffer*
+   #:show-minibuffer-prompt
+   #:clear-minibuffer-prompt
    #:display-message
    #:*message-sticky*
    #:with-minibuffer-stream))

@@ -120,17 +120,14 @@ point 之后那个字上）。"
         (eikonal.clim:note-text-input-position port pane x y width height)))))
 
 (defun document-surface-caret-shown-p (pane)
-  "PANE 上该不该画光标：与 GUI 的 CARET-SHOWN-P 同一套焦点规则。
+  "PANE 上该不该画光标：只剩 FOCUS-TARGET 一个答案（见 FOCUS-TARGET.LISP）。
 
 **surface 必须自己问**：显示函数以前无条件画光标，于是聊天对话区/输入框/编辑区会同时
-亮好几根（实测聊天面板左上角有一块孤零零的蓝方块）。聊天输出面板激活时，光标属于
-**对话区那块 surface**（旧分页视图里由 CHAT.LISP 画，迁移后没有别人替它画了）。"
+亮好几根（实测聊天面板左上角有一块孤零零的蓝方块）。聊天对话区激活时，光标属于
+**对话区那块 surface**；焦点在输入框/编辑区时，CARET-PANE 自然换成它们。"
   (let ((frame (ignore-errors (eikonal.clim:pane-frame pane))))
     (or (not (typep frame 'eikonal))
-        (cond
-          ((frame-chat-transcript-active frame)
-           (eq pane (frame-chat-transcript-surface-pane frame)))
-          (t (eq pane (frame:present-window frame)))))))
+        (eq pane (focus-target-caret-pane (focus-target frame))))))
 
 (defun document-surface-draw-caret (pane layout draw-y)
   "画光标；输入法正在输入时画 preedit，并告诉 port 候选框该贴在哪。

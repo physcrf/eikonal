@@ -481,20 +481,14 @@ not recorded (the transcript buffer is read-only, so there is nothing to undo).
        (mini:display-message "这一回合已经收尾，没打断成")))
     t))
 
-;;; 输入框自己那张命令表：它**继承 fundamental-table**，所以打字、退格、移动、C-k
-;;; 这些编辑键照旧有效（输入框是一个真缓冲区，那些命令本来就作用于当前窗格），
-;;; 这里只挑出两个键换掉 —— 回车改成「发出去」、Escape 改成「开/收编辑区」。
+;;; 输入框自己那张命令表：**继承共享文本编辑表 text-editing-table**（motion + insert +
+;;; delete + kill + undo），所以 C-d/C-w/M-d/M-BS/Delete/Home/End 与编辑区解析到同一族
+;;; 命令。这里只覆盖真正不同的键：Return 发送、Escape 开/收编辑区、上/下翻历史。
+;;;
+;;; 以前它继承 document-surface-table，另外每个键绑一个 `com-chat-input-*`；同一手势
+;;; 在两边是两套命令，C-d / C-w / M-d / M-BS / Delete 在输入框里干脆没有（CH1-B）。
 (eikonal.clim:define-command-table chat-input-table
-  ;; T8b-2c：输入框是 document surface，编辑命令是 CHAT-INPUT.LISP 里那套
-  ;; （只作用于输入框自己的 session）；再继承只读 surface 的查看/移动键兜底。
-  :inherit-from (document-surface-table global-table))
-
-;;; 可打印字符：输入框里自己插字（主编辑区的 document-editor 命令认的是 frame 的主
-;;; session，不能拿来打输入框）。
-(loop for i from 32 to 126
-      for character = (code-char i)
-      do (bind-key 'chat-input-table `(,character)
-                   'com-chat-input-insert character))
+  :inherit-from (text-editing-table))
 
 (eikonal.editor.base:define-command (com-chat-input-insert
                                      :name "Insert a character in the chat input"
@@ -552,15 +546,6 @@ not recorded (the transcript buffer is read-only, so there is nothing to undo).
     ()
   (chat-input-undo eikonal.clim:*application-frame*))
 
-(bind-key 'chat-input-table '(#\Backspace) 'com-chat-input-backspace)
-(bind-key 'chat-input-table '(:left) 'com-chat-input-left)
-(bind-key 'chat-input-table '(:right) 'com-chat-input-right)
-(bind-key 'chat-input-table '(#\a :control) 'com-chat-input-line-start)
-(bind-key 'chat-input-table '(#\e :control) 'com-chat-input-line-end)
-(bind-key 'chat-input-table '(#\k :control) 'com-chat-input-kill-line)
-(bind-key 'chat-input-table '(#\y :control) 'com-chat-input-yank)
-(bind-key 'chat-input-table '(#\_ :control) 'com-chat-input-undo)
-
 (eikonal.editor.base:define-command (com-chat-send :name "Send chat message"
                                             :command-table chat-input-table) ()
   (chat-input-send eikonal.clim:*application-frame*))
@@ -571,10 +556,9 @@ not recorded (the transcript buffer is read-only, so there is nothing to undo).
 编辑区收起，聊天面板回到整幅。"
   (chat-input-toggle-editor eikonal.clim:*application-frame*))
 
-;;; 上/下：翻历史。这张表继承 fundamental-table，而上下在 motion-table 里绑的是「按显示行
-;;; 移动」—— 在这里直接绑就**覆盖**了那一对，编辑区照旧按显示行移动（见
-;;; BASE/MOTION-TABLE.LISP，那里一个字不动）。手势是**键名** `(:up)` / `(:down)`：SDL2
-;;; 把箭头键报成没有字符的键名，写成字符手势永远匹配不上。
+;;; 上/下：翻历史。这张表继承 text-editing-table，而上下在 document-surface-table 里绑的
+;;; 是「按显示行移动」—— 在这里直接绑就**覆盖**了那一对，编辑区照旧按显示行移动。手势是
+;;; **键名** `(:up)` / `(:down)`：SDL2 把箭头键报成没有字符的键名。
 (eikonal.editor.base:define-command (com-chat-history-previous :name "Previous chat input history"
                                                         :command-table chat-input-table) ()
   (chat-input-history eikonal.clim:*application-frame* :previous))
@@ -618,8 +602,7 @@ not recorded (the transcript buffer is read-only, so there is nothing to undo).
              '((#\c :control) (#\e :control)))
 
 ;;; 输入框那个缓冲区的模式：它给的就是上面那张表，所以「按键查哪张表」这件事跟着
-;;; 当前窗格的 session/焦点走，GUI 那边不用为输入框判任何开关（见 GUI 的
-;;; FIND-APPLICABLE-COMMAND-TABLE 与 PRESENT-WINDOW）。
+;;; 当前窗格的 session/焦点走，GUI 那边不用为输入框判任何开关（见 FOCUS-TARGET）。
 (base:define-mode chat-input-mode
     (:description "Chat input"
      :command-table 'chat-input-table))
@@ -916,15 +899,11 @@ C-c C-w 因此复制整条消息，而不是光标所在的那一个 run。"
              nil)))
 
 (defun chat-input-focused-p (frame)
-  "字是不是已经打在聊天输入框里。
+  "字是不是已经打在聊天输入框里（只看 FOCUS-TARGET 的 KIND，见 FOCUS-TARGET.LISP）。
 
-**不能只看 `FRAME-CHAT-INPUT-ACTIVE`**：编辑区收着时 `FRAME:PRESENT-WINDOW` 本来就指向
-输入框（见 GUI.LISP 那条 `(not EDITOR-VISIBLE-P)` 分支），但那个开关还是 NIL。只看开关
-的话，收着编辑区按 M-上 会被当成「从编辑区出发」，又去聚焦一次输入框 —— 要按两下才上到
-对话区。"
-  (or (frame-chat-input-active frame)
-      (and (frame-chat-input frame)
-           (eq (frame:present-window frame) (frame-chat-input frame)))))
+编辑区收着时焦点 KIND 也是 :INPUT（输入框是唯一可见的收字窗格）；以前这里靠
+「PRESENT-WINDOW 是不是输入框」补一条，现在那两种情形已经在焦点对象里合成一个答案。"
+  (eq (focus-target-kind (focus-target frame)) :input))
 
 (defun window-focus-up (frame)
   "M-上：进聊天；已经在输入框就上到对话区。"
@@ -1162,12 +1141,16 @@ C-c C-w 因此复制整条消息，而不是光标所在的那一个 run。"
   (com-chat-transcript-buffer))
 
 (eikonal.editor.base:define-user-command (new-chat :name "Start a new chat"
-                                                    :command-table eikonal.editor.base::global-table) ()
+                                                    :command-table eikonal.editor.base::global-table
+                                                    :safety :write :approval :never
+                                                    :undo-group nil :agent-callable :yes) ()
   "用户入口：为当前标签页开一条新对话。"
   (com-new-chat))
 
 (eikonal.editor.base:define-user-command (chat-interrupt :name "Interrupt the running turn"
-                                                          :command-table eikonal.editor.base::global-table) ()
+                                                          :command-table eikonal.editor.base::global-table
+                                                          :safety :write :approval :never
+                                                          :undo-group nil :agent-callable :yes) ()
   "用户入口：打断当前会话正在跑的回合。"
   (com-chat-interrupt))
 

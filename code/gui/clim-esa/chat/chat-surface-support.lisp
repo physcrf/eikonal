@@ -61,9 +61,9 @@
     ;; 面板被 Escape 收起来时，先把聊天列放回来，否则焦点标记指向一块看不见的窗格。
     (unless (frame-chat-visible-p frame)
       (set-chat-visible frame t))
-    (setf (frame-chat-input-active frame) nil
-          (frame-chat-transcript-active frame) t)
-    (let ((pane (chat-surface-pane frame)))
+    (let ((old (focus-target-caret-pane (focus-target frame))))
+      (setf (focus-target frame) :transcript)
+      (let ((pane (chat-surface-pane frame)))
       (when pane
         ;; 焦点进来时把光标放到**看得见的地方**：跟底时就是最后一条消息的末尾。
         ;; 光标记在文档开头 (0,0)、而视图滚在底部时，方向键怎么按都在屏幕外，
@@ -80,9 +80,9 @@
                   (document-surface-set-caret
                    pane (eikonal.document:document-end-position document))))))
           (document-surface-ensure-caret-visible pane))
-        (eikonal.clim:redisplay-frame-panes frame :force-p t)
-        (eikonal.clim:redisplay-frame-pane frame pane :force-p t))
-      t)))
+        ;; 旧焦点窗格的光标灭掉、对话区亮起、模式行改过来（CH1-C：不整帧重放）。
+        (refresh-focus-panes frame old pane))
+      t))))
 
 (defun chat-transcript-scrolled-up-p (frame)
   "读者是不是翻在旧消息上（不在最新一条）。"
@@ -93,12 +93,21 @@
 ;;; 刷新
 ;;; ---------------------------------------------------------------------------
 
+(defun chat-minibuffer-reading-p ()
+  "minibuffer 那头是不是正在读输入（M-x 读命令名等）。"
+  (and (boundp '*reading-extended-command*) *reading-extended-command*))
+
 (defun refresh-chat-transcript (frame &key follow)
   "重画聊天 surface（并更新 `C-c C-t` 的纯文本镜像）。
 
 FOLLOW 为真时回到最新一条，并重新打开跟底。"
-  (setf (frame-chat-refresh-queued frame) nil)
+  ;; 读命令名期间**一律不重画对话区**：M-x 的提示就在那一块，重画会把它盖掉。
+  (when (chat-minibuffer-reading-p)
+    (return-from refresh-chat-transcript frame))
+  (eikonal.clim.sys:with-lock-held ((frame-chat-ui-lock frame))
+    (setf (frame-chat-refresh-queued frame) nil))
   (ignore-errors (maybe-enable-chat-transcript-surface frame))
+  ;; 表面 document 原地更新、session 不换（CH1-D），所以这里不用再抢在同步前记末尾。
   (ignore-errors (update-chat-transcript-buffer frame))
   (let ((pane (chat-surface-pane frame)))
     (when pane
@@ -113,9 +122,71 @@ FOLLOW 为真时回到最新一条，并重新打开跟底。"
   "兼容旧名字：重画聊天 surface（FOLLOW 同 `REFRESH-CHAT-TRANSCRIPT`）。"
   (refresh-chat-transcript frame :follow follow))
 
+(defparameter +chat-live-refresh-interval+ 0.06
+  "流式刷新最快多久一次（秒）。
+
+60ms（约 16 帧/秒）：一次整段重排实测 20~30ms（300 条消息的会话），再稀疏就会看到内容
+「一次跳一大段」（用户 2026-11-03 报）。")
+
+(defclass chat-live-refresh-tick-event (eikonal.clim:timer-event) ())
+
+(defvar *chat-live-refresh-times* (make-hash-table :test #'eq)
+  "FRAME -> (上次刷新时刻 . 是否已经排了补拍)。")
+
+(defun chat-live-refresh-due-p (frame now)
+  "现在允许整段重画吗；不允许就把补拍排上。"
+  (let* ((interval (* +chat-live-refresh-interval+
+                      internal-time-units-per-second))
+         (state (gethash frame *chat-live-refresh-times*)))
+    (cond
+      ;; M-x 正在读命令名：这一步**让路**（提示刚画出来就会被整段重画刷掉），但把补拍排上，
+      ;; 读完立刻补一帧。
+      ((and (boundp '*reading-extended-command*) *reading-extended-command*)
+       (unless (and state (cdr state))
+         (when state (setf (cdr state) t))
+         (ignore-errors
+           (eikonal.clim.extensions:schedule-event
+            (eikonal.clim:frame-top-level-sheet frame)
+            (make-instance 'chat-live-refresh-tick-event
+                           :sheet (eikonal.clim:frame-top-level-sheet frame))
+            +chat-live-refresh-interval+)))
+       nil)
+      ((or (null state) (>= (- now (car state)) interval))
+       (setf (gethash frame *chat-live-refresh-times*) (cons now nil))
+       t)
+      (t
+       ;; 落后的那一次用一次性定时器补上：不补的话最后一段永远画不出来。
+       (unless (cdr state)
+         (setf (cdr state) t)
+         (ignore-errors
+           (eikonal.clim.extensions:schedule-event
+            (eikonal.clim:frame-top-level-sheet frame)
+            (make-instance 'chat-live-refresh-tick-event
+                           :sheet (eikonal.clim:frame-top-level-sheet frame))
+            +chat-live-refresh-interval+)))
+       nil))))
+
+(defmethod eikonal.clim:handle-event ((sheet eikonal.clim:sheet)
+                                      (event chat-live-refresh-tick-event))
+  (declare (ignore event))
+  (let ((frame (ignore-errors (eikonal.clim:pane-frame sheet))))
+    (when (typep frame 'eikonal)
+      ;; M-x 正在读命令名：补拍也得等它读完 —— 否则这一帧正好把提示刷掉
+      ;; （用户 2026-11-03 报「点开就被刷走」）。
+      (when (and (boundp '*reading-extended-command*) *reading-extended-command*)
+        (return-from eikonal.clim:handle-event nil))
+      (remhash frame *chat-live-refresh-times*)
+      (ignore-errors (refresh-chat-transcript frame)))))
+
 (defun refresh-chat-transcript-live (frame)
-  "新内容到了：重画聊天 surface（跟底由调用方决定）。"
-  (refresh-chat-transcript frame))
+  "新内容到了：重画聊天 surface（跟底由调用方决定），**限流**到每 120ms 一次。
+
+流式生成时每个 chunk 都会排一条 `COM-CHAT-REFRESH`，而一次刷新是整段重排（长会话近千
+行、几十毫秒）。不限流的话 frame 线程被这些重排占满，按键（包括 `M-x`）排不上队 ——
+用户 2026-11-03 报「思考的时候无法 M-x」。落后的最后一次用一次性定时器补上，保证最后
+一段也画出来。"
+  (when (chat-live-refresh-due-p frame (get-internal-real-time))
+    (refresh-chat-transcript frame)))
 
 (defun append-chat-transcript-message (frame message)
   "刚追加了一条消息：刷新并回到最新一条。"
@@ -176,20 +247,22 @@ FOLLOW 为真时回到最新一条，并重新打开跟底。"
 
 只重画**输入框与对话区**这两块：`CHAT-INPUT-FOCUS` / `CHAT-INPUT-LEAVE` 用整帧重画是为了
 模式行跟着变，点一下对话区不需要。"
-  (let ((frame (eikonal.clim:pane-frame pane)))
+  ;; **先在重画之前取命中区**：点「复制」时这同一次点击也可能把光标挪走、顺带滚动，
+  ;; 重画之后命中区按新滚动重算，拿点击时的 (X, Y) 去比就落空了 —— 按钮看上去
+  ;; 「没绑定」（用户 2026-11-03 报）。坐标和命中区都必须是点击那一刻的。
+  (let ((pressed (eikonal.editor.base::chat-presentation-region-at
+                  pane (eikonal.clim:pointer-event-x event)
+                  (eikonal.clim:pointer-event-y event))))
+   (let ((frame (eikonal.clim:pane-frame pane)))
     (when (typep frame 'eikonal)
-      (setf (frame-chat-input-active frame) nil
-            (frame-chat-transcript-active frame) t)
+      (setf (focus-target frame) :transcript)
       (let ((input (frame-chat-input frame)))
         (when input
           (ignore-errors
            (eikonal.clim:redisplay-frame-pane frame input :force-p t))))
       (ignore-errors
        (eikonal.clim:redisplay-frame-pane frame pane :force-p t))))
-  (let* ((x (eikonal.clim:pointer-event-x event))
-         (y (eikonal.clim:pointer-event-y event))
-         (region (chat-presentation-region-at pane x y))
-         (text (getf region :copy)))
+  (let ((text (getf pressed :copy)))
     (when text
       (base:kill-ring-push text)
-      (mini:display-message "已复制 ~d 字。" (length text)))))
+      (mini:display-message "已复制 ~d 字。" (length text))))))

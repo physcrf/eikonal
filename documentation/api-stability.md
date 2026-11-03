@@ -1,11 +1,15 @@
-# eikonal.api 的稳定/实验边界
+# eikonal.api 的稳定 / 实验 / 内部三层
 
-> 2026-11-02：当前开发模型是**作者 = 唯一用户 = 唯一维护者**
-> （[architecture.md §1.4](architecture.md)）。本文的「稳定面 / 实验面」是出现
-> 第三方包作者之后的计划，**现在不执行**：`eikonal.api` 只对九个同级包负责，
-> 破坏性改动直接改调用点、不做弃用周期。下面的分析与清单保留，作为届时的输入。
+> 2026-11-03（LM1-D）：分层**已执行**，不再只是计划。权威表是
+> [code/api/surface.lisp](../code/api/surface.lisp)，审计是
+> [dev/audits/check-api-surface.lisp](../dev/audits/check-api-surface.lisp)。
+> 包作者入口仍是 [extending.md](extending.md)。
 >
-> 2026-11-01。`eikonal.api` 当前导出 439 个符号；对本地 9 个同级包 + 文档统计，
+> 2026-11-02：当前开发模型是**作者 = 唯一用户 = 唯一维护者**
+> （[architecture.md §1.4](architecture.md)）。分层是为第三方包作者准备的契约；
+> 没有第三方时它仍然有用：写包的人（未来的自己）不用猜哪些能依赖。
+>
+> 2026-11-01。`eikonal.api` 当时导出 439 个符号；对本地 9 个同级包 + 文档统计，
 > 约 155 个没有外部引用。没有按引用数盲删：其中很多是给插件的公共面。
 >
 > 2026-11-02（v12）。新增 15 个导出：12 个窗口/缓冲区原语
@@ -36,59 +40,70 @@
 > 包的生产代码/测试已经在用（pdf 的只读切换、link 的命令表继承、math/image 的
 > typeset 盒），v13 只是把入口补到契约上；九个包的清单同步要求 13。
 
+## 0. 一句话
+
+`eikonal.api` 的导出分三层：**:stable 冻结**、**:experimental 可改**、
+**:internal 不承诺**。分层表就是契约本身；包只能读稳定面。
+
 ## 1. 为什么不能“没用就删”
 
 `eikonal.api` 是**给插件用的稳定入口**，不是 core 的内部导出集合。一个符号在当前
 同级包里没有引用，可能只是还没有包用到它；删掉会让第三方包在升级时直接断掉。
+LM1-D 因此**只分类、不删符号**；收缩（真正删导出）另立任务。
 
-## 2. 两层定义
+## 2. 三层（表驱动）
 
-### 稳定面（stable）
+| 层 | 含义 | 兼容承诺 | 谁能用 |
+| --- | --- | --- | --- |
+| `:stable` | 九个包与 `extending.md` 已经在用的面，以及写包必需的核心原语 | **v13 起冻结**：不删、不改语义；只做加法（并升 API 版本） | 所有包 |
+| `:experimental` | typeset 盒协议、主题、平台 provider/自省细节、为未来插件留的面 | 可以改，改前在 CHANGELOG 说明 | 包要用必须在清单里显式声明 |
+| `:internal` | 仍从 `eikonal.api` 导出，但只是历史出口 | 不承诺；随时可能删/改 | 新代码不要依赖 |
 
-升级 API 版本才允许破坏性变化。原则：
+规则：
 
-- 包运行时：`register-package-lifecycle`、`runtime-api-version`、清单/版本/依赖；
-- 模式与文件类型：`define-mode`、`define-file-type`、`find-mode`、`:keys`；
-- 命令/按键：`define-command`、`bind-key`、`command-table`、`global-table`；
-- 缓冲区与 session：`standard-buffer`、`make-document-session`、`session-edit`、
-  `session-undo`、`session-redo`；
-- document 节点/位置/范围：`make-text-run`、`document-node-at`、
-  `document-position`、`document-range`、annotation 基础操作；
-- 主题与 face：`theme-face-ink`、`theme-face-text-style`、`define-theme`；
-- 平台查询（v10）：`platform-query`、`platform-command` 等；
-- 窗口与缓冲区（v12）：`editor-window`、`show-buffer`、`close-buffer`、
-  `save-buffer`、`split-window-in-frame`、`make-editor-frame`；
-  打开/切换/存盘/关闭窗格的公共路径。
-
-### 实验面（experimental）
-
-可以在 0.x 内调整签名/语义，包作者要用就得接受可能变。主要包括：
-
-- typesetting 盒/行内部：`text-box-*`、`line-box-*`、`layout-*`、`render-context-*`、
-  `block-box-*`；
-- 低层 document 细节：`document-operation-not-allowed-*`、
-  `document-transaction-*`、`document-fragment-*` 的部分访问器；
-- kill-ring origin 的逐字段访问器；
-- 仅供实现层接力的 `text-box-node-index` 等新加访问器。
-
-这些符号先留在 `eikonal.api`，但新包应优先用稳定面；需要时再在 0.3 引入
-`eikonal.api.experimental` 并保留一轮别名。
+1. `code/api/surface.lisp` 的 `*api-surface*` 必须与 `EIKONAL.API` 的实际导出
+   **一一对应**：多一个、少一个、重复归类都红。
+2. **0 个未分类**。新增导出必须同时进表（默认 `:internal` 也要写明），否则
+   `check-api-surface` 失败。
+3. **稳定面每个符号必须有文档字符串**。缺文档 = 没写清承诺，不能冻结。
+4. **九个同级包与 `extending.md` 只许引用 `:stable`**。审计扫源码里的
+   `api:name` / `eikonal.api:name`，引用 `:experimental` / `:internal` 直接红。
+5. 分层变化（重新归类、增删条目）要升 `+API-SURFACE-VERSION+`（surface.lisp）。
+6. `:condition` / `:agent-callable` 这类命令元数据**不在本表**：那是命令契约，
+   见 [command-layer.md](command-layer.md) §6。
 
 ## 3. 当前检查
 
-- `check-package-runtime`：遍历 `eikonal.api` 外部符号，要求每个都有函数/变量/类定义
-  （`GLOBAL-TABLE` / `FUNDAMENTAL-TABLE` 命令表指称除外）。
-- `check-package-runtime` 另查 math/image/markdown 三个内置包的 asd 依赖。
+- `check-api-surface`（LM1-D）：表↔导出多/少/重复、0 未分类、稳定面文档、
+  九个包与 `extending.md` 只引用 `:stable`、`api-stability.md` 与 asd 加载；
 - `check-package-api-boundary`（v13）：九个同级包的 `.lisp`/`.asd` 里
   `eikonal.base::` / `eikonal.editor.base::` **与单冒号形式**都必须为 0（唯一例外：
   `eikonal.base:document`——它是 base 文档类，与 `eikonal.api:document` 同名不同义），
-  asd 不许 `:depends-on` 这两个内部系统，v13 契约符号必须在 `eikonal.api` 外部且有定义；
-  测试目录同样算失败（不是 warning）。
-- 导出数量、无引用数量只作为**盘点数据**，不作为删除依据。
+  asd 不许 `:depends-on` 这两个内部系统；
+- `check-package-runtime`：遍历 `eikonal.api` 外部符号，要求每个都有函数/变量/类定义
+  （`GLOBAL-TABLE` / `FUNDAMENTAL-TABLE` 命令表指称除外）。
 
-## 4. 迁移建议
+## 4. 怎么改
 
-1. 先给实验面加显式文档表（本文件）；
-2. 0.3 引入 `eikonal.api.experimental`，把实验面重新导出到新包；
-3. 稳定面留在 `eikonal.api`，并逐项补 API 版本说明；
-4. 至少保留一个小版本的双导出，再删除旧入口。
+- **给包加一个入口**：先在 `code/api/packages.lisp` 的 `:import-from` / `:export`
+  加上符号，再在 `code/api/surface.lisp` 里归到 `:stable`（并在
+  `documentation/extending.md` 写用法），最后升 `+api-surface-version+`；只有在
+  包清单也要跟着升时才动 `code/package/manifest.lisp` 的 `+runtime-api-version+`。
+- **改实验协议**：直接改，符号留在 `:experimental`；CHANGELOG 写清楚。
+- **不确定**：先归 `:internal`。归错了不会破坏别人（只是不能依赖），比反过来安全。
+
+## 5. 当前数字
+
+以 `check-api-surface` 的输出为准（表是权威）：493 个导出，稳定面 197、
+实验面 85、内部面 211。本文不复制会漂移的清单；需要逐符号时：
+
+```lisp
+(eikonal.api:api-stability 'eikonal.api:buffer-mode)  ; => :STABLE
+(eikonal.api:api-symbols :experimental)               ; => (...)
+```
+
+## 6. 与包清单的关系
+
+九个包的 `eikonal-package.sexp` 声明 `:api-version`，由
+`+runtime-api-version+` 校验。分层表不替代 API 版本：**版本号说「能不能装」，
+分层说「装了以后能依赖哪些符号」**。升版本与重新分类是两件事，可以分开做。

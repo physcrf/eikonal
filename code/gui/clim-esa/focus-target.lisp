@@ -1,0 +1,217 @@
+;;; 焦点对象：聊天输入框 / 对话区 / 编辑器，只有一个答案。
+;;;
+;;; 以前「现在焦点在谁身上」由四处各自推导：PRESENT-WINDOW（GUI-FRAME）、
+;;; DOCUMENT-SURFACE-FOCUS-PANE（GUI-FRAME）、CARET-SHOWN-P（GUI-EVENTS /
+;;; DOCUMENT-SURFACE-PAINT）与 FIND-APPLICABLE-COMMAND-TABLE（GUI-COMMANDS）各写一遍
+;;; `cond`，帮助页还要再写一遍。任何一处漏改，光标、方向键、命令表就会各指一个窗格。
+;;;
+;;; 这个文件把那次推导收敛成 FOCUS-TARGET：KIND / PANE / SESSION / COMMAND-TABLE /
+;;; CARET-PANE / BUFFER 一次算清，其余访问器从它派生（见 GUI-FRAME / GUI-EVENTS /
+;;; GUI-COMMANDS）。帮助与补全是**覆盖层**：它们叠在焦点之上决定命令表，但不改写焦点
+;;; 本身；关掉覆盖层，焦点还是原来那个。
+(cl:in-package #:eikonal.editor.base)
+
+;; 这些函数在本文件之后加载（GUI-EVENTS / MAIN-SURFACE / BUFFER-SWITCH 等）。这里只声明
+;; 签名，运行时才调用；不声明的话编译期会报一堆「undefined function」。
+(declaim (ftype (function (t) t) editor-window)
+         (ftype (function (t) t) editor-area-visible-p)
+         (ftype (function (t) t) main-surface-current-pane)
+         (ftype (function (t) t) buffer-of-pane)
+         (ftype (function (t) t) document-editor-command-table-override))
+
+(defstruct (focus-target (:constructor %make-focus-target))
+  "一次焦点解析的结果，见文件头。
+
+KIND 是逻辑焦点：:EDITOR / :INPUT / :TRANSCRIPT。
+PANE 是焦点所在的那块 document surface（对话区没有缓冲区，但仍是 surface）。
+PRESENT-PANE 是「字会打到哪里」：T8d 的 PRESENT-WINDOW 从它派生；焦点在对话区时
+它仍指向输入框/编辑区（对话区只读，不收字）。
+SESSION / BUFFER 来自 PANE；COMMAND-TABLE 已经把帮助/补全覆盖层叠上去。
+CARET-PANE 是唯一该画光标的窗格（对话区焦点下就是对话区）。
+OVERLAYS 是当前叠在焦点上的覆盖层，最上层在前：:COMPLETION / :HELP。"
+  (frame nil :read-only t)
+  (kind :editor :read-only t)
+  (pane nil :read-only t)
+  (present-pane nil :read-only t)
+  (session nil :read-only t)
+  (command-table nil)
+  (caret-pane nil :read-only t)
+  (buffer nil :read-only t)
+  (overlays '()))
+
+(defun %focus-target-kind (frame)
+  "逻辑焦点。和旧 PRESENT-WINDOW 的 `cond` 同序，但只写这一次。
+
+对话区优先于输入框（两者同时为真时对话区赢）；聊天列收起来时焦点回编辑区 —— 输入框
+看不见，字不能打进一块看不见的窗格。编辑区「想显示」但宽度是 0 时（窗口比聊天列还窄）
+焦点落回输入框。"
+  (cond
+    ((not (frame-chat-visible-p frame)) :editor)
+    ((and (frame-chat-transcript-active frame)
+          (frame-chat-transcript-surface-pane frame))
+     :transcript)
+    ((and (frame-chat-input frame)
+          (or (frame-chat-input-active frame)
+              (not (frame-editor-visible-p frame))
+              (not (editor-area-visible-p frame))))
+     :input)
+    (t :editor)))
+
+(defun %focus-target-present-pane (frame)
+  "「字会打到哪里」：旧 FRAME:PRESENT-WINDOW 的答案，逐条照搬。
+
+它和 PANE 分开：焦点在对话区时光标在对话区，但字仍打到输入框/编辑区。"
+  (cond
+    ((not (frame-chat-visible-p frame))
+     (editor-window frame))
+    ((and (frame-chat-input frame)
+          (or (frame-chat-input-active frame)
+              (not (frame-editor-visible-p frame))
+              ;; 编辑区“想显示”但宽度是 0：不能把字送进看不见的窗格。
+              (not (editor-area-visible-p frame))))
+     (frame-chat-input frame))
+    (t (editor-window frame))))
+
+(defun %focus-target-table (name frame)
+  "按名字取命令表；还没建出来时回落到 frame 自己的表（启动早期那一轮）。"
+  (or (ignore-errors (eikonal.clim:find-command-table name))
+      (eikonal.clim:frame-command-table frame)))
+
+(defun %focus-target-help-table (frame fallback)
+  "帮助页占整窗时它自己的表：主 surface 的 session 模式表，没有就只读 surface 表。"
+  (let* ((pane (or (ignore-errors (main-surface-current-pane frame))
+                   (ignore-errors (editor-window frame))))
+         (session (and pane (document-surface-session pane)))
+         (mode (and session (base:session-mode session)))
+         (table (and mode
+                     (ignore-errors
+                       (eikonal.clim:find-command-table
+                        (base:mode-command-table mode))))))
+    (or table
+        (%focus-target-table 'document-surface-table frame)
+        fallback)))
+
+(defun %focus-target-editor-table (frame fallback)
+  "编辑区的表：命令表覆盖项 > session 模式表 > 可编辑/只读 surface 表。"
+  (let* ((pane (or (ignore-errors (main-surface-current-pane frame))
+                   (ignore-errors (editor-window frame))))
+         (session (and pane (document-surface-session pane)))
+         (mode (and session (base:session-mode session))))
+    (or (ignore-errors (document-editor-command-table-override frame))
+        (and mode
+             (ignore-errors
+               (eikonal.clim:find-command-table
+                (base:mode-command-table mode))))
+        (if (and pane (document-surface-editable-p pane))
+            (%focus-target-table 'main-document-surface-table frame)
+            (%focus-target-table 'document-surface-table frame))
+        fallback)))
+
+(defun %focus-target-overlays (frame target)
+  "当前叠在焦点上的覆盖层，最上层在前。
+
+CH1-E 之后先取逻辑浮层栈（OVERLAY-LAYER.LISP），再把仍然直接由标志表示的
+补全/帮助并进来；重复的 KIND 只保留栈里的位置。补全在帮助之上。"
+  (declare (ignore target))
+  (remove-duplicates
+   (append (mapcar (lambda (entry) (getf entry :kind))
+                   (frame-chat-overlays frame))
+           (when (frame-completion-session frame) '(:completion))
+           (when (frame-help-full-window-p frame) '(:help)))
+   :test #'eq))
+
+(defun %focus-target-command-table (frame target)
+  (let ((overlays (focus-target-overlays target))
+        (fallback (eikonal.clim:frame-command-table frame))
+        (completion (frame-completion-session frame))
+        (overlay-table
+          (loop for entry in (frame-chat-overlays frame)
+                for table = (getf entry :command-table)
+                when table return table)))
+    (cond
+      ;; 浮层自带命令表时它最优先（例如以后给补全/提问框挂专用表）。
+      (overlay-table overlay-table)
+      ;; 补全会话活着、而且就在 PRESENT-PANE 上：按键先归 completion-table。它继承
+      ;; fundamental-table，所以打字、退格照旧；RET/TAB/C-n/C-p/ESC 被会话命令盖掉。
+      ((and (member :completion overlays)
+            completion
+            (eq (focus-target-present-pane target)
+                (base:completion-session-pane completion)))
+       (%focus-target-table 'completion-table frame))
+      ((member :help overlays)
+       (%focus-target-help-table frame fallback))
+      ((eq (focus-target-kind target) :transcript)
+       (%focus-target-table 'chat-surface-table frame))
+      ((eq (focus-target-kind target) :input)
+       (%focus-target-table 'chat-input-table frame))
+      (t
+       (%focus-target-editor-table frame fallback)))))
+
+(defun focus-target (frame)
+  "FRAME 现在的焦点对象；非 EIKONAL frame 给 NIL。
+
+每次调用都重算（焦点、布局、覆盖层都可能在两次调用之间变），不缓存：缓存要靠一堆
+invalidate 调用，漏一处就回到「四个答案」。"
+  (when (typep frame 'eikonal)
+    (let* ((kind (%focus-target-kind frame))
+           (present (or (%focus-target-present-pane frame)
+                        (ignore-errors (editor-window frame))))
+           (transcript (frame-chat-transcript-surface-pane frame))
+           (pane (if (eq kind :transcript)
+                     transcript
+                     present))
+           (session (and pane (document-surface-session pane)))
+           (target (%make-focus-target
+                    :frame frame
+                    :kind kind
+                    :pane pane
+                    :present-pane present
+                    :session session
+                    :caret-pane (if (eq kind :transcript) transcript present)
+                    :buffer (cond ((eq kind :input) (frame-chat-input-buffer frame))
+                                  ((eq kind :editor)
+                                   (ignore-errors (buffer-of-pane present)))
+                                  (t nil)))))
+      (setf (focus-target-command-table target)
+            (%focus-target-command-table frame target)
+            (focus-target-overlays target)
+            (%focus-target-overlays frame target))
+      target)))
+
+(defun (setf focus-target) (kind frame)
+  "把焦点切到 KIND（:EDITOR / :INPUT / :TRANSCRIPT），返回 KIND。
+
+旧代码仍可写 FRAME-CHAT-INPUT-ACTIVE / FRAME-CHAT-TRANSCRIPT-ACTIVE；这两个访问器
+（见 GUI.LISP）也落到同一个 FRAME-CHAT-FOCUS 槽。"
+  (when (typep frame 'eikonal)
+    (setf (frame-chat-focus frame)
+          (case kind
+            ((:editor nil) nil)
+            (:input :input)
+            (:transcript :transcript)
+            (t (error "未知的焦点种类：~s" kind)))))
+  kind)
+
+;;; ---------------------------------------------------------------------------
+;;; 焦点切换的重绘：只画两块窗格 + 模式行
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 焦点切换以前走 `REDISPLAY-FRAME-PANES :FORCE-P T`：长会话里整帧重放要 4 秒，
+;;; 而真正变的只有「旧焦点窗格的光标灭掉 / 新焦点窗格的光标亮起」和模式行那两个
+;;; info 窗格。这里只重画这三处；布局本身（开/收编辑区）仍由 SET-EDITOR-VISIBLE /
+;;; SET-CHAT-VISIBLE 负责，它们有自己的整块重排。
+
+(defun refresh-focus-panes (frame old-pane new-pane)
+  "焦点从 OLD-PANE 换到 NEW-PANE 之后的局部重绘。"
+  (when (typep frame 'eikonal)
+    (dolist (pane (remove-duplicates
+                   (remove nil (list old-pane new-pane))
+                   :test #'eq))
+      (ignore-errors
+        (eikonal.clim:redisplay-frame-pane frame pane :force-p t)))
+    ;; 模式行/状态行：显示的是「当前缓冲区」，换焦点就该跟着变。
+    (dolist (pane (remove nil (list (frame-chat-info frame)
+                                    (frame-editor-info frame))))
+      (ignore-errors
+        (eikonal.clim:redisplay-frame-pane frame pane :force-p t))))
+  frame)

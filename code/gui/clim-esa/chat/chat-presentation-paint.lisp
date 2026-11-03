@@ -10,6 +10,17 @@
 ;;; 背景：用户气泡、代码卡、表格框
 ;;; ---------------------------------------------------------------------------
 
+(defvar *chat-presentation-last-auto-dump* 0
+  "上次自动倒 dump 的时刻（内部时间），用来限流：最多每 5 秒一份。")
+
+(defun chat-presentation-auto-dump (pane)
+  "气泡异常高时把版面 dump 到 `chat-layout-dump-auto.txt'（限流 5 秒一次）。"
+  (let ((now (get-internal-real-time)))
+    (when (> (- now *chat-presentation-last-auto-dump*)
+             (* 5 internal-time-units-per-second))
+      (setf *chat-presentation-last-auto-dump* now)
+      (ignore-errors (chat-write-layout-dump (eikonal.clim:pane-frame pane))))))
+
 (defun chat-presentation-draw-user-bubbles (pane document layout draw-y scroll pane-height)
   (let ((bubble (eikonal.chat:chat-presentation-value :user-bubble)))
     (when (and (listp bubble) (getf bubble :enabled))
@@ -29,6 +40,11 @@
                 (multiple-value-bind (x1 y1 x2 y2)
                     (chat-presentation-group-rect group draw-y pad-x pad-y pad-bottom)
                   (when x1
+                    ;; 气泡正常只有几十~一百多像素高。超过 320 就是出问题了（用户
+                    ;; 2026-11-03 反复报「撑满界面」）—— **自动倒一份 dump**，省得用户
+                    ;; 在忙的时候还要去按 M-x。
+                    (when (> (- y2 y1) 320)
+                      (chat-presentation-auto-dump pane))
                     (chat-presentation-draw-rounded
                      pane x1 y1 x2 y2 radius ink)))))))))))
 
@@ -55,7 +71,21 @@
                                (chat-presentation-visible-p
                                 line draw-y scroll pane-height))
                              lines)
-                       (plusp content-width))
+                       (plusp content-width)
+                       ;; **空的代码卡不画**：没有一行有可见文字时，卡片只剩语言标签和
+                       ;; 「复制」按钮，看着就是个莫名其妙的空框（用户 2026-11-03 报）。
+                       ;; 这是最后一道闸：投影那边已经丢空围栏了，画这一层再兜一次。
+                       (some (lambda (line)
+                               (let ((node (chat-presentation-line-node document line)))
+                                 (and node
+                                      (some (lambda (ch)
+                                              (not (or (member ch '(#\Space #\Tab
+                                                                    #\Newline #\Return
+                                                                    #\`))
+                                                       (member (char-code ch)
+                                                               '(160 8203 65279)))))
+                                            (eikonal.document:node-plain-text node)))))
+                             lines))
               (let* ((language (getf (chat-presentation-line-attributes
                                       document first)
                                      :code-language))
@@ -64,7 +94,9 @@
                      (x2 (+ +document-surface-inset+ content-width padding))
                      (y1 (- (chat-presentation-line-top first draw-y)
                             padding header-height))
-                     (y2 (+ (chat-presentation-line-bottom last draw-y) padding)))
+                     ;; 下沿只多出 2px：版面在代码块**下面**不留空，留满 padding 会让框
+                     ;; 盖住下一行的上沿，看着像「下一句也被框进去了」（用户 2026-11-03 报）。
+                     (y2 (+ (chat-presentation-line-bottom last draw-y) 2)))
                 (chat-presentation-draw-rounded
                  pane x1 y1 x2 y2 radius fill)
                 (when (plusp header-height)
@@ -282,9 +314,12 @@
                               maximize (eikonal.typesetting:box-width line)))
              (x1 (+ +document-surface-inset+ (- padding)))
              (x2 (+ +document-surface-inset+ max-width padding))
-             ;; 复制按钮放表格**上方**右侧：表格很窄，压在表头会盖住文字；下方又
-             ;; 会撞上紧跟的代码卡。
-             (y1 (- (chat-presentation-line-top first draw-y) padding 18))
+             ;; 复制按钮放表格**里面**，并且在表头那一行里**竖直居中**：以前浮在表格
+             ;; 上沿外面 18px（跑到表格外），改到框内之后又贴上沿（偏高）—— 用户
+             ;; 2026-11-03 两次都报了。按钮高 16（见 CHAT-PRESENTATION-COPY-BUTTON），
+             ;; 所以「居中」= 行高减 16 的一半。
+             (y1 (+ (chat-presentation-line-top first draw-y)
+                    (max 0 (round (- (eikonal.typesetting:box-height first) 16) 2))))
              (key (list :table (eikonal.typesetting:line-box-node-first first))))
         (chat-presentation-copy-button
          pane x1 y1 x2 y1 :table

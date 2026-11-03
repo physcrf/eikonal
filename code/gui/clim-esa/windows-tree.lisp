@@ -80,8 +80,7 @@
       (attach-chat-column frame)
       (detach-chat-column frame))
   (unless visible
-    (setf (frame-chat-input-active frame) nil
-          (frame-chat-transcript-active frame) nil)
+    (setf (focus-target frame) :editor)
     (unless (frame-editor-visible-p frame)
       (setf (frame-editor-visible-p frame) t)))
   (multiple-value-bind (width) (frame-window-dimensions frame)
@@ -115,8 +114,7 @@ CARET-SHOWN-P），于是字继续被面板吞掉。"
   (multiple-value-bind (width) (frame-window-dimensions frame)
     (sync-pane-widths frame width))
   (when visible
-    (setf (frame-chat-input-active frame) nil
-          (frame-chat-transcript-active frame) nil))
+    (setf (focus-target frame) :editor))
   (layout-after-change frame :refresh-panes refresh-panes)
   ;; 顶栏的显示内容也跟着编辑区开合变（展开时只留身份，见 AI-STATUS-BAR.LISP）；
   ;; 布局那一趟已经整帧重画过，这里再显式刷一下，免得增量重画把顶栏漏掉。

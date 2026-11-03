@@ -346,22 +346,23 @@ Shift 不算：Shift+A / 中文全角括号仍然是可以输入的字符。Cont
   (when (and (typep frame 'eikonal)
              (not (frame-chat-visible-p frame)))
     (set-chat-visible frame t))
-  (setf (frame-chat-input-active frame) t
-        (frame-chat-transcript-active frame) nil)
-  (chat-input-after-edit frame)
-  ;; 模式行显示的是当前缓冲区，换焦点它就该跟着变；它不是文本窗格，走整帧那一路最省事。
-  (eikonal.clim:redisplay-frame-panes frame :force-p t))
+  (let ((old (focus-target-caret-pane (focus-target frame))))
+    (setf (focus-target frame) :input)
+    ;; 只重画旧光标窗格、输入框与模式行；不再整帧重放（CH1-C）。
+    (chat-input-invalidate frame :mode :focus :old-caret-pane old)
+    (chat-input-after-edit frame)))
 
 (defun chat-input-leave (frame)
   "交回编辑器：字再打进编辑窗格那块缓冲区（点编辑区也一样）。
 
 输出面板的焦点也在这里一并摘掉 —— 点编辑区是「两边都不要」的那个动作。"
-  (let ((changed (or (frame-chat-input-active frame)
-                     (frame-chat-transcript-active frame))))
+  (let* ((old (focus-target-caret-pane (focus-target frame)))
+         (changed (or (frame-chat-input-active frame)
+                      (frame-chat-transcript-active frame))))
     (when changed
-      (setf (frame-chat-input-active frame) nil
-            (frame-chat-transcript-active frame) nil)
-      (eikonal.clim:redisplay-frame-panes frame :force-p t))))
+      (setf (focus-target frame) :editor)
+      ;; 旧焦点窗格的光标灭掉、编辑区亮起、模式行改回来 —— 三块，不是整帧。
+      (refresh-focus-panes frame old (focus-target-caret-pane (focus-target frame))))))
 
 (defun chat-input-toggle-editor (frame)
   "ESC 在输入框里的落点：编辑区收着就打开并交回字；已经展开就收起它。
@@ -375,27 +376,6 @@ M-方向键那些路仍按原来的「收着就提示 C-x e」处理，免得一
         (progn
           (set-editor-visible frame t)
           (chat-input-leave frame)))))
-
-(defun chat-input-refresh (frame)
-  "把输入框重画一次（光标与刚打的字要立刻看得见）。"
-  (chat-input-after-edit frame))
-
-(defun chat-input-refresh-full (frame)
-  "把输入框整块擦掉重画。
-
-发送成功之后用它：缓冲区刚被整段清空，增量重画只认变短的那几行，旧行尾的光标方块
-可能留在原处（用户 2026-10-25 报的「回车后留下一个光标，隔一会自动消失」）。先
-`WINDOW-CLEAR` 再让视图重放，旧光标和旧文字一起清掉。"
-  (let ((pane (frame-chat-input frame)))
-    (when (and pane (document-surface-session pane))
-      ;; 清空后整块重画：增量重画只认变短的行，旧行尾的光标方块可能留在原处。
-      ;;
-      ;; **必须走 DOCUMENT-SURFACE-REFRESH（REDISPLAY-FRAME-PANE），不能用
-      ;; DISPATCH-REPAINT**：后者在这棵树上只对镜像 sheet 生效，普通 pane 的显示函数
-      ;; 一次都不会被调用 —— 实测回车之后输入框零重画，发出去的那句话一直留在框里，
-      ;; 要鼠标点一下（点会走另一条重画路径）才消失（用户 2026-11-02 报）。
-      (document-surface-invalidate-layout pane)
-      (document-surface-refresh pane))))
 
 (defun chat-input-sync-session-caret (buffer end-p &optional frame)
   "输入框缓冲区被整段换过之后，把 surface 的光标摆到开头/末尾。
@@ -523,11 +503,10 @@ DIRECTION 是 `:previous`（上）或 `:next`（下）。光标落在新内容�
         ;; 刚发的这条立刻能翻到。
         (reset-chat-input-history frame))
       (when buffer
-        ;; **这里以前调 CHAT-INPUT-FOCUS**：它做的是 `REDISPLAY-FRAME-PANES :FORCE-P T`
-        ;; —— 整个 frame（含整段对话面板）又重放一遍，于是回车那一下前后两次整段重放
-        ;; （实测 2461 条消息时共 4.4 秒）。输入框本来就是焦点，回车只需要把清空后的
-        ;; 那一行更新一下（下面的 CHAT-INPUT-REFRESH），所以只把焦点标记立住、不整帧重画。
-        (setf (frame-chat-input-active frame) t))
+        ;; 不调 CHAT-INPUT-FOCUS（它整帧重放，长会话下回车要 4 秒）；只立焦点标记。
+        ;; **两个标记必须一起写**：状态行「↑」直接执行 COM-CHAT-SEND 时焦点可能还在
+        ;; 对话区，只立 INPUT-ACTIVE 会留下两个都为 T 的中间态，发完字仍打进对话区。
+        (setf (focus-target frame) :input))
       ;; 发出去了就整块擦一遍：清空后增量重画只认变短的行，旧行尾的光标可能留在原处。
       (if sent
           (chat-input-refresh-full frame)
@@ -694,11 +673,17 @@ EXECUTE-FRAME-COMMAND 会排队，由命令循环接走，见 QUESTIONS.LISP 里
   (declare (ignore message))
   ;; 窗口已经拆掉（frame-manager 为 NIL）就别再排队：否则回合线程收尾时会往
   ;; FRAME-CHAT-REFRESH-QUEUED 里给死窗口补一条，CHAT-FORGET-FRAME 刚摘完又长回来。
-  (when (and (eikonal.clim:frame-manager frame)
-             (not (frame-chat-refresh-queued frame)))
-    (setf (frame-chat-refresh-queued frame) t)
-    (ignore-errors
-     (eikonal.clim:execute-frame-command frame '(com-chat-refresh))))
+  (when (eikonal.clim:frame-manager frame)
+    ;; CH1-E：check-then-set 必须和 frame 线程清标记用同一把锁，否则高频刷新时
+    ;; 两边各自读到 NIL/T，要么丢一次刷新、要么排两条。
+    (let ((first
+            (eikonal.clim.sys:with-lock-held ((frame-chat-ui-lock frame))
+              (unless (frame-chat-refresh-queued frame)
+                (setf (frame-chat-refresh-queued frame) t)
+                t))))
+      (when first
+        (ignore-errors
+          (eikonal.clim:execute-frame-command frame '(com-chat-refresh))))))
   message)
 
 (defvar *chat-session-frames* (make-hash-table :test #'eq)
@@ -803,8 +788,9 @@ EXECUTE-FRAME-COMMAND 会排队，由命令循环接走，见 QUESTIONS.LISP 里
 ;;; 输入框的编辑命令（T8b-2c：输入框是 document surface）
 ;;; ---------------------------------------------------------------------------
 ;;;
-;;; 这些命令只作用于**输入框那块窗格的 session**，不走主编辑区的 document-editor
-;;; 命令（那些命令认的是 frame 的主 session）。键在 CHAT-COMMANDS 的 chat-input-table 里绑。
+;;; 这些函数仍保留给输入法提交（IME 走 `COM-CHAT-INPUT-INSERT`）与旧审计；**按键不再
+;;; 绑到它们** —— CH1-B 之后输入框与编辑区共享 text-editing-table，编辑命令作用于焦点
+;;; session（见 DOCUMENT-EDITOR 的 %DOCUMENT-EDITOR-SESSION-AND-PANE）。
 
 (defun chat-input-pane-session (frame)
   (let ((pane (frame-chat-input frame)))
@@ -830,26 +816,11 @@ EXECUTE-FRAME-COMMAND 会排队，由命令循环接走，见 QUESTIONS.LISP 里
         (chat-input-after-edit frame)))))
 
 (defun chat-input-sync-buffer-point (pane)
-  "把输入缓冲区的 point 挪到 surface 光标处（按整篇纯文本偏移换算行列）。
+  "兼容入口：共享层 `DOCUMENT-SURFACE-SYNC-BUFFER-POINT`（见 DOCUMENT-SURFACE-MOTION）。
 
-buffer 后端的编辑（`%SESSION-INSERT`）作用在**缓冲区的 point** 上；surface 的光标是
-session 的 view state，两边不自动同步。插入/删除前后各同步一次，打字才会接着上一个字。
-返回 point 的新 flats 偏移。"
-  (let* ((session (document-surface-session pane))
-         (document (and session (eikonal.base:session-document session)))
-         (buffer (and document (eikonal.base:session-document session))))
-    (when (and document buffer (typep buffer 'eikonal.base:standard-buffer))
-      (let ((flat (document-surface-flat-position document (document-surface-caret pane))))
-        (let ((text (eikonal.document:document-plain-text document))
-              (line 0) (column 0))
-          (loop for index below flat
-                do (if (char= (char text index) #\Newline)
-                       (progn (incf line) (setf column 0))
-                       (incf column)))
-          (ignore-errors
-            (eikonal.text.editing:move-cursor-to-line
-             (eikonal.text.editing:point buffer) line column)))
-        flat))))
+CH1-B 之后编辑命令不再分「输入框版本」和「编辑区版本」：两边都走共享文本编辑层，
+同步点也只有这一处。"
+  (document-surface-sync-buffer-point pane))
 
 (defun chat-input-position-for-flat (document flat)
   "FLAT 对应的 document 位置；**落在节点末尾也算这个节点**（插字就插在末尾）。
@@ -868,6 +839,8 @@ session 的 view state，两边不自动同步。插入/删除前后各同步一
   "编辑之后：光标跟着走、重画输入框。"
   (let ((pane (frame-chat-input frame)))
     (when (and pane (document-surface-session pane))
+      ;; 光标只有一个真值（view state）；buffer point 在每次编辑收尾对齐到它。
+      (ignore-errors (document-surface-sync-buffer-point pane))
       (ignore-errors (document-surface-ensure-caret-visible pane))
       (ignore-errors (eikonal.clim:redisplay-frame-pane frame pane :force-p t)))))
 

@@ -1,25 +1,28 @@
 # 当前状态
 
-> 状态：current；最后核对：2026-11-03（0.3.0 发布；聊天 document 外观、xref、API v13）。
+> 状态：current；最后核对：2026-11-03（0.3.1 发布；LM1 地基收口、CH1 焦点地基）。
 > **本文是状态的唯一事实源**：能力矩阵、已知缺口、验证结果只在这里维护。
 > 其他文档只写设计与做法，不复制状态表。
-> 代码基线：核心与九包均为 `v0.3.0`（tag 已推送）。核心里没有版本字段的子系统以该
-> tag 为准。
+> 代码基线：核心 `v0.3.1`（tag）；九个包仍为 `v0.3.0`（本版没有包侧改动，运行时
+> API 仍 13）。核心里没有版本字段的子系统以 tag 为准。
 
-## 0. 一句话（0.3.0）
+## 0. 一句话（0.3.1）
 
-**0.3.0 已发布**（2026-11-03）：聊天转录在 document 模型上恢复 Markdown 样式与 dsh
-外观（气泡/代码卡/表格/行内代码 chip）、CJK 表格对齐；xref 的 `M-.` / `M-?` / `M-,`；
-API v13 单冒号收口；AM1 动作空间档与 ED1 editor-edit。**发布 tag 的运行时 API 是 13**。
-上一版 0.2.1（API 11）的说明见
-[releases/0.2.1.md](releases/0.2.1.md)，本版见 [releases/0.3.0.md](releases/0.3.0.md)。
+**0.3.1 已发布**（2026-11-03）：LM1 地基最后一公里收口——命令元数据成为唯一来源
+（14 条命令定义处声明 `:safety/:approval/:undo-group/:agent-callable`）、平台自省
+全量同源并带 `:schema-version`、document 写路径旁路表与软换行永久边界、`eikonal.api`
+493 个导出的稳定/实验/内部三层（稳定 197）。同版合入 CH1 的焦点地基（`FRAME-CHAT-FOCUS`
+统一输入框/对话区焦点）。**运行时 API 仍 13**（只加了 3 个分层查询符号，九个包不改）。
+上一版 0.3.0 的说明见 [releases/0.3.0.md](releases/0.3.0.md)；本版变更见
+[CHANGELOG.md](../CHANGELOG.md)。
 
 **0.1.9 已发布**：document-first 迁移（T1–T9b）收尾，`typeset` 成为唯一编辑面；
 聊天 surface 默认开；dired P0–P2 + `C-x C-j`/`C-x C-f`；图片 P0–P5（含 APNG 播放）+ 页宽自适应；
 排版开关（最优断行、两端对齐、CJK/拉丁间距）以 opt-in 形式可用。
 
-- 版本：核心 + markdown/math/image/link/smex/eikon/pdf/ebib/latex 的清单/发布版本
-  均为 `0.3.0`（tag `v0.3.0`；部分系统没有 ASDF `:version`，以 tag 为准）。
+- 版本：核心（含内置主题与 `eikonal.typesetting`）为 `0.3.1`（tag `v0.3.1`）；
+  markdown/math/image/link/smex/eikon/pdf/ebib/latex 仍为 `0.3.0`（本版无包侧改动，
+  运行时 API 13）。
 - 门禁：`make release-check`（check → audit → packages → workspace → archive）
   发布时记录为全过；HEAD 的跨仓 API 断言已同步（2026-10-31），见 §4。
 - 迁移期文档（T1–T9b、总规划）已压缩归档：
@@ -112,7 +115,7 @@ document 事务。`./dev/check-all.sh --full` exit 0（`check-extended-command-f
 | Markdown 结构编辑 | ✅ | bold/italic/code、标题 set/promote/demote、列表/任务、引用、围栏、链接走 `session-edit`，只改源码 span；表格命令见下一行 |
 | Markdown 表格结构 | ✅ | 插/删行、插/删列、对齐循环；表头/分隔行/最后一列保护；一次命令一个事务、一次撤销；缩进/无首尾竖线/转义竖线；`check-markdown-table-structure` 117 项 |
 | 主编辑区切 surface（F） | ✅ | 有文件或普通命名的 txt/md 经 `show-buffer`/打开文件默认把主窗格换成 document-surface-pane（buffer backend），`.eik` 打开也在主窗格用 tree session；`C-x C-v` 切换、`Esc`/`C-c C-r` 回 line view（回退后 auto 关闭）。光标/选区/滚动迁移、编辑/保存/回 point、M-w/C-y kill ring、C-s/C-r surface 搜索已通；`.eik` 回 line view 显示只读源码缓冲区，再切回复用同一棵 tree document；IME 的 preedit/候选框定位、非 ASCII/IME 提交字符走 session、txt/md/eik surface 分窗（每窗独立 session/view state 与撤销归属）、回车/C-k/C-w/C-y/C-x u、C-M-0 关分窗、C-M-1 提升额外 surface、滚动回 line view 等 surface 编辑/窗口状态已接 |
-| 面板统一（G） | ✅ | 主题列表、帮助、包列表默认入口是 read-only document session；聊天 document 视图是可刷新只读 session；主聊天面板的 surface **从第一帧就是**（T8c-3③ 旧自绘窗格连同 2 个实现文件、旧类、frame 槽一起删了，约 2704 行；`check-chat-surface` 18 项） |
+| 面板统一（G） | ✅ | 主题列表、帮助、包列表默认入口是 read-only document session；聊天 document 视图是可刷新只读 session；主聊天面板的 surface **从第一帧就是**（T8c-3③ 旧自绘窗格连同 2 个实现文件、旧类、frame 槽一起删了，约 2704 行；`check-chat-surface` 现覆盖 93 项） |
 | 其他语言包 | ⛔ | 等 Markdown 模板稳定后按同一套加 |
 | IME 真键盘 | ✅ | 用户确认真实桌面 fcitx 可用；`check-ime` 覆盖 committed text/组合态管线 |
 | Info 阅读器 | ✅ | 最小阅读器（A2）：`C-h i`、菜单/索引跟随、`n`/`p`/`g`/`l`/`i`、`q`；不是完整 Info |
@@ -128,7 +131,7 @@ document 事务。`./dev/check-all.sh --full` exit 0（`check-extended-command-f
 - Phase A–F 已接通；Phase G 的面板统一也已完成，主题、帮助、包列表、聊天 document
   视图都是只读 document session。主聊天面板的 surface **从第一帧就是**（T8c-3③：
   旧自绘窗格连同 2 个实现文件、旧类、frame 槽一起删了，约 2704 行；
-  `check-chat-surface` 18 项）。聊天输入框与主窗格也已是 surface（T8b-2c/T8d），
+  `check-chat-surface` 现覆盖 93 项）。聊天输入框与主窗格也已是 surface（T8b-2c/T8d），
   `view/fundamental` 已无消费者；T8 收尾时把 `analyzer` / `view` / `view-name` /
   `application` 四个旧协议文件与 `base:views` 等休眠路径一并删除了。
 - 聊天 document 模式的折叠/选择/光标已统一成 `(消息下标 . 偏移)`：折叠行用偏移 -1，
@@ -149,8 +152,8 @@ document 事务。`./dev/check-all.sh --full` exit 0（`check-extended-command-f
   K1b-2a/2b（`with-formula-edit` 提交换节点、编辑状态按节点下标重新解析）、
   **K1b-2c（值式提交）**、K1c-1（断点单元 + 增量排版）、K1c-2a（对象自带行内盒）、
   K1c-2b 第 1 步（core 盒打包原语 + API 导出）。
-  `document-object-edit` 现在只剩「没有 session 的预览/测试」这一条回落；K1d 要把
-  它收成只服务于缺包对象，K1c-2b 第 2 步（公式子式出盒）仍未做。
+  `document-object-edit` 现在只剩「没有 session 的预览/测试」这一条回落（K1d 已
+  落地）；K1c-2b 第 2 步的子式盒/命中已落地，断行按子式独立单元（L5）另立。
 - 公式修改在 document surface 上走**节点写路径**（换节点的事务、document undo）；
   在普通缓冲区里公式仍是原子 item，结构编辑走 object-edit 回落。跨行/块级布局仍按
   Cluffer 行，这是“直接编辑”的下一层。
@@ -179,6 +182,9 @@ document 事务。`./dev/check-all.sh --full` exit 0（`check-extended-command-f
   `extended-command-history` / `run-hook-for-buffer`、v13 模式/钩子/surface/typeset
   协议原语）。
   核心不再导出 link、`math-formula-object`、`image-object` 与 `draw-document`；
+  **API 分层（LM1-D）**：493 个导出全部归到 `:stable`（197）/ `:experimental`（85）/
+  `:internal`（211），表在 [code/api/surface.lisp](../code/api/surface.lisp)，
+  规则见 [api-stability.md](api-stability.md)；九个包与 extending.md 只引用稳定面。
   九个包的清单与包内 `define-runtime-package` 统一要求 API 13。
   清单 API 版本：markdown/math/image/link/pdf/smex/eikon/latex/ebib 13。
   **包侧 `eikonal.base::` / `eikonal.editor.base::` 已收口为 0（[EC1（归档包）](archive/2026-11-archive-docs.tar.gz)，
@@ -218,7 +224,7 @@ document 事务。`./dev/check-all.sh --full` exit 0（`check-extended-command-f
 - IME 真键盘按用户确认真实桌面 fcitx 可用；合成事件与组合态管线由 `check-ime`
   覆盖。Xvfb 环境里 SDL2 没接上 fcitx，那只是该测试环境的限制，不再当作阻塞。
 - 审计脚本数量以 `ls dev/audits/check-*` 和 `check-all.sh` 的 `run_audit` 为准；
-  `--full` 跑 103 个（105 个 `.lisp` + 1 个 `.sh`），3 个跨仓审计由 `make packages`
+  `--full` 跑 107 个（109 个 `.lisp` + 1 个 `.sh`），3 个跨仓审计由 `make packages`
   调用；已迁包的审计在各自包仓。索引见 `dev/audits/README.md`。
 - 审计门禁：每个脚本 300s 超时（`EIKONAL_AUDIT_TIMEOUT` 可调）、状态目录指向临时
   目录、失败判据覆盖 `@@@ 失败` / `@@@ 出错` / `*-FAILED`；退出码失败自动重跑一次
@@ -240,14 +246,15 @@ document 事务。`./dev/check-all.sh --full` exit 0（`check-extended-command-f
 ## 4. 下一步（0.2.0 之后）
 
 0.2.0 已发布（2026-10-31）：旧栈删完（T8/M0），K1 公式节点写路径、A2 Info、I5 图片
-对象化 + 异步解码落地；发布说明见 [releases/0.2.0.md](releases/0.2.0.md)。0.2.0 的
+对象化 + 异步解码落地；发布说明见 [archive/releases/0.2.0.md](archive/releases/0.2.0.md)。0.2.0 的
 计划与任务已归档，打包在
 [archive/2026-11-archive-docs.tar.gz](archive/2026-11-archive-docs.tar.gz)。
 
 - **当前缺口**：以本文 §3 为准，不再单独维护缺口队列。
-- **地基最后一公里**：命令元数据唯一源、自省同源、document 写路径边界、
-  API 稳定/实验分层，任务书见
-  [tasks/LM1-foundation-last-mile.md](tasks/LM1-foundation-last-mile.md)。
+- **LM1 / CH1 已完成并归档**：地基最后一公里与聊天输入框/焦点地基分别见
+  [archive/LM1-foundation-last-mile.md](archive/LM1-foundation-last-mile.md)、
+  [archive/CH1-chat-ui-foundation.md](archive/CH1-chat-ui-foundation.md)；聊天检查见
+  [archive/chat-ui-audit.md](archive/chat-ui-audit.md)。
 - **平台阶段**：P0/P1 已并入 0.2.0 执行；后续阶段与判据见
   [platform-roadmap.md](platform-roadmap.md)。
 - **不排期**：LSP（A4）、严格乱序 undo（K3）、HTTP 归档/签名（P6）；

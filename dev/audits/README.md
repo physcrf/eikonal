@@ -1,4 +1,4 @@
-> 2026-11-03。共 108 个 `check-*.lisp` + 1 个 `check-*.sh`；`--full` 跑其中 103 个核心审计，
+> 2026-11-03。共 112 个 `check-*.lisp` + 1 个 `check-*.sh`；`--full` 跑其中 107 个核心审计，
 > `check-package-workspace`、`check-eikon-cross`、`check-auto-load` 由 `make packages`
 > 调用；`check-font-metrics` / `check-glyph-dump` 有断言，也在 `--full` 里。
 > 数字会随开发变化，权威列表用 `ls check-*`。
@@ -24,7 +24,7 @@ sbcl --non-interactive --load check-document-model.lisp
 新增审计时：文件头写清「回答什么问题、断言几项」，在下面表里加一行，必要时接进
 `check-all.sh --full`。
 
-## 审计索引（109 个脚本；`--full` 跑 103 个）
+## 审计索引（113 个脚本；`--full` 跑 107 个）
 
 | 审计 | 覆盖 |
 | --- | --- |
@@ -110,7 +110,11 @@ sbcl --non-interactive --load check-document-model.lisp
 | `check-package-runtime` | 运行时包清单/发现/API 版本/生命周期/钩子归属/状态落盘/命令清理/API 契约 |
 | `check-package-workspace` | 六包发现/递归依赖/卸载保护 |
 | `check-packages` | 版本/约束、目录归档/索引、依赖顺序、安装/加载/卸载/升级/删除、回滚、主题包 |
-| `check-platform-command` | 平台命令调用：白名单、拒绝、撤销组 |
+| `check-platform-command` | 平台命令调用：声明、拒绝、撤销组 |
+| `check-command-contract` | 命令契约：元数据唯一源、fail-closed、M-x/平台同一路径、撤销组 |
+| `check-platform-same-source` | 平台自省同源：全部命令/模式/缓冲区/selection/node、schema 版本 |
+| `check-document-bypass` | document 旁路：跨文档写、直接编辑、软换行边界、公式 K1d |
+| `check-api-surface` | eikonal.api 分层：表↔导出一一对应、稳定面文档、九包只读稳定面 |
 | `check-platform-edit` | 平台编辑：revision CAS、快照 ops、单事务/回滚、对象与 tree 边界、只读/上限、光标与存盘（离屏） |
 | `check-platform-page` | 产物观察：PDF 页 → PNG |
 | `check-platform-query` | 平台查询面：命令/模式/缓冲区/选区/节点/文档 |

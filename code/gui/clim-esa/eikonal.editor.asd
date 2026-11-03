@@ -47,6 +47,11 @@
                ;; 因为 ADOPT-FRAME 会调 APPLY-THEME-TO-FRAME。
                (:file "theme")
                (:file "gui")
+               ;; 焦点对象：PRESENT-WINDOW / 光标窗格 / 命令表都从它派生（见文件头）。
+               ;; 必须在 GUI 之后（要用 frame 槽），在 GUI-EVENTS/GUI-FRAME/GUI-COMMANDS 之前。
+               (:file "focus-target")
+               ;; 逻辑浮层栈（z-order / modal / 关闭焦点回退）：见 overlay-layer.lisp。
+               (:file "overlay-layer")
                (:file "gui-events")
                (:file "gui-frame")
                (:file "gui-commands")
@@ -55,9 +60,14 @@
                (:file "document-window")
                ;; dired 的文件系统层与 document 构造（不依赖 frame）。
                (:file "dired-ops")
+               ;; 共享文本编辑表（编辑区 + 聊天输入框都继承）；表先建，命令与键位在
+               ;; document-editor 之后加载（见 text-editing-commands.lisp）。
+               (:file "text-editing-table")
                ;; 可编辑的 document 窗口：节点布局 + 光标 + 文本 run 编辑（M-x
                ;; show-document-editor），见 document-editor.lisp。
                (:file "document-editor")
+               ;; 共享文本编辑命令/键位（M-d / M-BS 与整张 text-editing-table 的绑定）。
+               (:file "text-editing-commands")
                ;; dired 的界面层（依赖 open-document-session 与只读 session）。
                (:file "dired")
                (:file "dired-actions")
@@ -112,6 +122,8 @@
                ;; 缓冲区窗格的富文本视图：把对话排成带样式的行（Markdown、代码卡、
                ;; 当前页面正文、读一行、输入框、历史与发送，见 chat-input.lisp
                (:file "chat/chat-input")
+               ;; 输入框的失效接口（:line / :text / :focus），从 chat-input 拆出（ratchet）。
+               (:file "chat/chat-input-invalidate")
                ;; 底下那行状态（回合计时 / token 用量 / 回到底部），见 chat-status.lisp。
                ;; 放在 chat 之后：它用 chat 里的会话槽与 frame 访问器。
                (:file "chat/chat-status")

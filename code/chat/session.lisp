@@ -212,11 +212,19 @@ FINAL-P 不传就按 MAKE-CHAT-MESSAGE 的默认（助手 `:text` 算正式回�
   "把流式分片 DELTA 接到 SESSION 的实时思考后面，返回追加后的正文。
 
 DELTA 是空串 / 非串就什么都不做。累加在锁里做，界面那边读到的永远是完整的一片。"
-  (if (and session (stringp delta) (plusp (length delta)))
+  (if (and session (stringp delta) (plusp (length delta))
+           ;; 同 CHAT-SESSION-NOTE-LIVE-ANSWER：只有空白的分片不接，否则思考区先长出一串
+           ;; 空行，真正的思考内容要等它之后才浮出来。
+           (find-if-not (lambda (character)
+                          (member character '(#\Space #\Tab #\Newline #\Return)))
+                        delta))
       (progn
         (bt:with-lock-held (*chat-live-reasoning-lock*)
           (setf (%chat-session-live-reasoning session)
-                (concatenate 'string (%chat-session-live-reasoning session) delta)))
+                (string-left-trim '(#\Newline #\Return)
+                                  (concatenate 'string
+                                               (%chat-session-live-reasoning session)
+                                               delta))))
         (chat-session-note-activity session)
         (chat-session-live-reasoning session))
       (chat-session-live-reasoning session)))
@@ -252,11 +260,19 @@ DELTA 是空串 / 非串就什么都不做。累加在锁里做，界面那边�
   "把流式分片 DELTA 接到 SESSION 的实时回答后面，返回追加后的正文。
 
 DELTA 是空串 / 非串就什么都不做。累加在锁里做，界面那边读到的永远是完整的一片。"
-  (if (and session (stringp delta) (plusp (length delta)))
+  (if (and session (stringp delta) (plusp (length delta))
+           ;; **只有空白的分片不接**：流式开头常常先来一串换行/空格（模型还没吐正文），
+           ;; 接进去就是一行行空白往下长 —— 屏幕上看到的是「气泡里不停打换行」，思考内容
+           ;; 迟迟不出现（用户 2026-11-03 报）。
+           (find-if-not (lambda (character)
+                          (member character '(#\Space #\Tab #\Newline #\Return)))
+                        delta))
       (progn
         (bt:with-lock-held (*chat-live-answer-lock*)
           (setf (%chat-session-live-answer session)
-                (concatenate 'string (%chat-session-live-answer session) delta)))
+                (string-left-trim '(#\Newline #\Return)
+                                  (concatenate 'string (%chat-session-live-answer session)
+                                               delta))))
         (chat-session-note-activity session)
         (chat-session-live-answer session))
       (chat-session-live-answer session)))

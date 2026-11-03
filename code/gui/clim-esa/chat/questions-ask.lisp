@@ -28,6 +28,8 @@
   (let ((choice (%make-question-choice question (option-labels question)))
         (multi (getf question :multi-select)))
     (setf (pending-question-choice pending) choice)
+    ;; CH1-E：提问框是模态浮层；关闭时焦点回到打开前的 KIND。
+    (open-overlay frame :question :modal t)
     (flet ((show-hint ()
              ;; 迷你缓冲这一行写进度、用法与**当前高亮的那一项**：面板上的底色要是被
              ;; 主题/字体吃掉（或者人根本没往那儿看），这一行仍能告诉他选中了什么。
@@ -93,7 +95,8 @@
                         (show-hint)
                         (refresh-question-choice frame))))))))
         ;; 这一问答完（或取消）：把框收掉，面板下一次重画就只剩消息了。
-        (setf (pending-question-choice pending) nil)))))
+        (setf (pending-question-choice pending) nil)
+        (ignore-errors (close-overlay frame :question))))))
 
 (defun ask-one-question-in-panel (frame pane pending index count question)
   "问 QUESTION：有选项就摆选择框（READ-QUESTION-CHOICE），没有就回迷你缓冲读一行。

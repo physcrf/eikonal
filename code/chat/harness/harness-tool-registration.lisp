@@ -524,10 +524,10 @@ into this image never survives a restart."
                                   append (list (getf load :kind) (getf load :name))))))))
          (%editor-tool
           "editor-call-command"
-          (format nil "Run one whitelisted editor command by name (same path as M-x). ~
-Pass the single required argument as a string when the command needs one. ~
-Only the 15 commands listed in the platform contract are callable; others are ~
-refused.")
+          (format nil "Run one agent-callable editor command by name (same path as ~
+M-x). Pass the single required argument as a string when the command needs ~
+one. Only commands whose definition declares :agent-callable :yes/ ~
+:conditional can run; everything else is refused (fail-closed).")
           (list "name"
                 (list "type" "string" "required" t
                       "description" "User command name as used by M-x.")

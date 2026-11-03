@@ -47,7 +47,9 @@
                   :header-face chat-table-header
                   :border-face chat-table-border)
           :process (:icon t :row-gap 4 :title-summary t)
-          :gaps (:message 16 :process 4))))
+          ;; 消息之间的留白：16 太挤（用户 2026-11-03 反馈气泡和前后内容贴在一起）。
+          ;; 气泡自己上下还有 padding，加上这 24 才看得出「一条一条」。
+          :gaps (:message 24 :process 4))))
       (format *error-output*
               "~&!!! eikonal-chat-dsh：EIKONAL.CHAT 还没加载，聊天外观没有设置。~%")))
 

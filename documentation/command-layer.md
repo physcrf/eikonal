@@ -114,11 +114,53 @@
 - `DEFINE-USER-COMMAND` 拒绝 `COM-` 前缀；
 - 审计：`dev/audits/check-command-layer.lisp`。
 
-## 6. 还没做
+## 6. 命令元数据（安全级 / 审批 / 撤销组 / agent 可调用）
+
+命令的**执行策略**只有一份来源：命令层登记的元数据表。`DEFINE-USER-COMMAND`
+（以及 `DEFINE-INTERNAL-COMMAND` / `DEFINE-COMMAND`）的 name-and-options 里可以写：
+
+```lisp
+(define-user-command (comment-line :name "Comment line" :command-table global-table
+                                  :safety :write :approval :never
+                                  :undo-group t :agent-callable :yes)
+    (&key (buffer 'buffer :default (current-buffer)))
+  ...)
+```
+
+| 键 | 取值 | 缺省 |
+| --- | --- | --- |
+| `:safety` | `:read` / `:write` / `:destructive` | `:write` |
+| `:approval` | `:never` / `:ask` | `:ask` |
+| `:undo-group` | `t` / `nil` | `nil` |
+| `:agent-callable` | `:yes` / `:no` / `:conditional` | `:no` |
+| `:condition` | 字符串，`:conditional` 的前置条件说明 | `nil` |
+| `:condition-predicate` | `(lambda (frame) ...)` 或函数符号 | 「缓冲区必须已有文件」 |
+
+规则：
+
+- 这些键在宏展开时被摘掉，不传给 CLIM；其余 `:name` / `:command-table` 照旧。
+- **缺省 fail-closed**：没登记的命令 `platform-command-policy` 给
+  `:callable :no`、`:approval :ask`、`:safety :write`，并标 `:declared nil`。
+- 内部命令永远 `:callable :no`，即使误登记 `:agent-callable :yes`。
+- `platform-command-plist` / `platform-commands` / `platform-command` 直接读这份
+  元数据（`C-h` 的显示名/按键/来源仍走 `help-data`），`platform.lisp` 不再保留
+  业务白名单表。
+- 直接用 `eikonal.clim:define-command` 定义命令的包，用
+  `eikonal.api:register-command-metadata` 登记同样的字段；非法值加载期报错。
+- `PLATFORM-CALL-COMMAND` 执行前检查 `:agent-callable` 与 `:condition`，拒绝时
+  报 `COMMAND_NOT_AGENT_CALLABLE` / `COMMAND_ARGS_UNSUPPORTED`，不会「先跑再说」。
+
+包作者用法见 [extending.md](extending.md)；审计是
+`dev/audits/check-command-contract.lisp`（14 条声明、fail-closed、M-x 与平台同一条
+`execute-frame-command` 路径、撤销组）。
+
+## 7. 还没做
 
 - 核心 legacy 已清零；Markdown / image / rich-text / math 包的命令也已迁到用户层；
 - 其余第三方包仍要按同一约定（`define-user-command` / `define-internal-command`）迁移；
+- 只有 14 条命令声明了 agent 可调用的元数据；其余用户命令保持 fail-closed，
+  要放开就在命令定义处加声明（不是改核心表）；
 - `DEFINE-MODE :keys` 还没有强制用户命令校验；
-- `eikonal.api` 已导出 `define-user-command` / `bind-user-key` / `user-command-p`（API v5）；
-  包清单的 `:api-version` 由各包按自己的迁移进度声明；
+- `eikonal.api` 已导出 `define-user-command` / `bind-user-key` / `user-command-p` /
+  `register-command-metadata` / `command-metadata`；
 - `USER-COMMAND-P` 只是可见性/契约，不是 Lisp 访问控制；用户仍可以用 `::` 调内部符号。

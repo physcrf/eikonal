@@ -229,7 +229,10 @@ AI 工具或别的编辑器改了盘上的文件时，这里为真；保存前�
           (mini:display-message "已从磁盘重读：~a" (namestring path))))))
 
 (eikonal.editor.base:define-user-command (revert-buffer :name "Revert buffer from disk"
-                                                 :command-table global-table) ()
+                                                 :command-table global-table
+                                                 :safety :destructive :approval :ask
+                                                 :undo-group t :agent-callable :conditional
+                                                 :condition "缓冲区必须已有文件") ()
   "用户入口：按盘上那份重读当前缓冲区。"
   (com-revert-buffer))
 
@@ -432,7 +435,10 @@ MAKE-FILE-BUFFER，正文是真读进来的。"
 (register-internal-command 'com-save-buffer)
 
 (eikonal.editor.base:define-user-command (save-buffer :name "Save buffer"
-                                                       :command-table global-table)
+                                                       :command-table global-table
+                                                       :safety :write :approval :never
+                                                       :undo-group nil :agent-callable :conditional
+                                                       :condition "缓冲区必须已有文件")
     (&key (buffer 'buffer :default (current-buffer)))
   "用户入口：把当前缓冲区存回它的文件（C-x C-s）。"
   (com-save-buffer :buffer buffer))

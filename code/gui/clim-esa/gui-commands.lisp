@@ -151,85 +151,16 @@ FIND-PACKAGE 兜住 —— 否则启动第一下就崩（用户 2026-10-26 报
           (base:run-hook base:after-command-hook name frame))))))
 
 (defmethod frame:find-applicable-command-table ((frame eikonal))
-  ;; 按键查哪张表，由**当前窗格的 session/模式与焦点**决定（T8d 之后没有视图层）：
-  ;; 主编辑区按 session 的 mode command-table 查，聊天输入框那块 session 带
-  ;; CHAT-INPUT-MODE。于是「人待在聊天输入框里就查聊天那张表」不用在这里判 ——
-  ;; 当前窗格换到输入框时 PRESENT-WINDOW 自然换了答案（见 PRESENT-WINDOW）。
-  ;; 这条方法**每轮命令循环都会被调一次**（esclados 顶层把
-  ;; `(command-table frame:applicable-command-table)` 写在循环体里）。
+  ;; 按键查哪张表：**唯一答案是 FOCUS-TARGET 的 COMMAND-TABLE**（见 FOCUS-TARGET.LISP）。
+  ;; 以前这里是一条 7 分支的 `cond`，把帮助、补全、对话区、输入框、主 surface 各判一遍，
+  ;; 其中帮助的第二条分支还永远不可达；现在补全/帮助作为**覆盖层**叠在焦点对象上算一次，
+  ;; 其余分支由 (focus-target frame) 的 kind 决定。
   ;;
-  ;; **输出面板是例外**：它不接管 PRESENT-WINDOW（那里仍指向输入框/编辑区，
-  ;; frame:present-buffer 与光标可见性照旧），所以焦点在面板上时
-  ;; 直接查它自己的那张表。表在 CHAT.LISP 里定义（比本文件后加载），因此按名字找，
-  ;; 找不到就落回原来的答案 —— 启动早期那一轮不能因为表还没建就报错。
-  (let ((session (frame-completion-session frame)))
-    (cond
-      ;; 补全会话活着：按键先归 completion-table。它继承 fundamental-table，所以打字、
-      ;; 退格照旧；RET/TAB/C-n/C-p/ESC 被会话命令盖掉。
-      ((and session
-            (eq (frame:present-window frame)
-                (base:completion-session-pane session)))
-       (or (ignore-errors (eikonal.clim:find-command-table 'completion-table))
-           (eikonal.clim:frame-command-table frame)))
-      ;; 帮助占满窗口时，按键必须回到帮助页自己的表；surface 激活标记是常驻的
-      ;; （它表示主聊天面板用 surface，不表示焦点现在在聊天上）。
-      ((frame-help-full-window-p frame)
-       ;; 帮助页现在显示在主 surface 里（没有视图）：按 session 的模式取表 —— 这一条
-       ;; **必须返回非 NIL**，否则 cond 会在这一支返回 NIL，整张表没了（q 就完全没人处理）。
-       (let* ((pane (eikonal.editor.base::main-surface-current-pane frame))
-              (session (and pane (eikonal.editor.base:document-surface-session pane)))
-              (mode (and session (eikonal.base:session-mode session))))
-         (or (and mode (eikonal.base:mode-command-table mode))
-             (eikonal.clim:find-command-table
-              'eikonal.editor.base::document-surface-table))))
-      ;; 帮助整幅时**帮助页优先于聊天输入框**：q / RET / 链接绑在 help-mode 的表上，
-      ;; 焦点还记在输入框时（help 保留了原焦点）不能让输入框把 q 当普通输入吃掉。
-      ((and (frame-help-full-window-p frame)
-            (eikonal.editor.base::main-surface-current-pane frame)
-            (let* ((pane (eikonal.editor.base::main-surface-current-pane frame))
-                   (session (eikonal.editor.base:document-surface-session pane))
-                   (mode (and session (eikonal.base:session-mode session))))
-              (and mode (eikonal.base:mode-command-table mode))))
-       (let* ((pane (eikonal.editor.base::main-surface-current-pane frame))
-              (session (eikonal.editor.base:document-surface-session pane))
-              (mode (eikonal.base:session-mode session)))
-         (eikonal.base:mode-command-table mode)))
-      ((and (frame-chat-transcript-surface-active-p frame)
-            (frame-chat-transcript-active frame))
-       (or (ignore-errors
-            (eikonal.clim:find-command-table 'chat-surface-table))
-           (eikonal.clim:frame-command-table frame)))
-      ;; 字交给聊天输入框（T8b-2c：它是 document surface）：按键查输入框自己的表。
-      ((and (frame-chat-input frame)
-            (or (frame-chat-input-active frame)
-                (eq (frame:present-window frame) (frame-chat-input frame))))
-       (or (ignore-errors
-             (eikonal.clim:find-command-table 'chat-input-table))
-           (eikonal.clim:frame-command-table frame)))
-      ;; 主窗格已经是 document surface（T8b-2a）：按键表按**这块窗格的 session** 选，
-      ;; 不再去问它背后那块早已不在 scroller 里的 text-pane 的视图。
-      ((and (eikonal.editor.base::main-surface-current-pane frame)
-            (eikonal.editor.base:document-surface-session
-             (eikonal.editor.base::main-surface-current-pane frame)))
-       ;; surface 的 session 也有**模式**：帮助页要查 help-mode 那张表（q/链接/RET），
-       ;; 不能一律用可编辑表，否则 q 会被当成普通输入。
-       (or (ignore-errors
-             (eikonal.editor.base::document-editor-command-table-override frame))
-           (let* ((pane (eikonal.editor.base::main-surface-current-pane frame))
-                  (session (eikonal.editor.base:document-surface-session pane))
-                  (mode (and session (eikonal.base:session-mode session))))
-             (or (and mode (eikonal.base:mode-command-table mode))
-                 (if (eikonal.editor.base:document-surface-editable-p pane)
-                     (eikonal.clim:find-command-table
-                      'eikonal.editor.base::main-document-surface-table)
-                     (eikonal.clim:find-command-table
-                      'eikonal.editor.base::document-surface-table))))))
-      ((frame-chat-transcript-active frame)
-       ;; 焦点在输出面板上、但没有 surface（理论上不再发生）：用 frame 自己的表。
-       (eikonal.clim:frame-command-table frame))
-      (t
-       ;; 兜底：surface 没有 eikonal 视图，用 frame 自己的表。
-       (eikonal.clim:frame-command-table frame)))))
+  ;; 这条方法**每轮命令循环都会被调一次**（esclados 顶层把
+  ;; `(command-table frame:applicable-command-table)` 写在循环体里）；表在 CHAT 等文件里
+  ;; 按名字找，找不到回落 frame 自己的表 —— 启动早期那一轮不能因为表还没建就报错。
+  (or (focus-target-command-table (focus-target frame))
+      (eikonal.clim:frame-command-table frame)))
 
 ;;; 文本窗格四周那圈 1 像素黑框，是 CLIM 的 presentation 高亮，不是重画留下的。
 ;;;
