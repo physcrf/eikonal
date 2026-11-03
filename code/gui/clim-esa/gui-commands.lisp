@@ -69,6 +69,11 @@ FIND-PACKAGE 兜住 —— 否则启动第一下就崩（用户 2026-10-26 报
   (declare (ignore force-p))
   ;; T8d-3：主窗格与聊天输入框都是 document surface，显示由
   ;; DOCUMENT-SURFACE-DISPLAY 自己完成；这里不再有旧分析器要同步。
+  ;;
+  ;; 但浮层（M-x 候选框）不在布局里：REDISPLAY-FRAME-PANES 走 MAP-OVER-SHEETS，
+  ;; 浮层是 rack 的第一个孩子，先被重画，后面画上去的聊天输入框就把它盖住了 ——
+  ;; 用户看到的就是「候选框停在输入框后面」。所以整轮重画**结束后**再把浮层落一遍笔。
+  (redisplay-frame-overlays frame)
   frame)
 
 (defmethod eikonal.clim:redisplay-frame-pane :after ((frame eikonal) pane
