@@ -13,8 +13,8 @@
 全量同源并带 `:schema-version`、document 写路径旁路表与软换行永久边界、`eikonal.api`
 493 个导出的稳定/实验/内部三层（稳定 197）。同版合入 CH1 的焦点地基（`FRAME-CHAT-FOCUS`
 统一输入框/对话区焦点）。**运行时 API 仍 13**（只加了 3 个分层查询符号，九个包不改）。
-上一版 0.3.0 的说明见 [releases/0.3.0.md](releases/0.3.0.md)；本版变更见
-[CHANGELOG.md](../CHANGELOG.md)。
+本版说明见 [releases/0.3.1.md](releases/0.3.1.md)，变更摘要见
+[CHANGELOG.md](../CHANGELOG.md)；上一版 0.3.0 见 [releases/0.3.0.md](releases/0.3.0.md)。
 
 **0.1.9 已发布**：document-first 迁移（T1–T9b）收尾，`typeset` 成为唯一编辑面；
 聊天 surface 默认开；dired P0–P2 + `C-x C-j`/`C-x C-f`；图片 P0–P5（含 APNG 播放）+ 页宽自适应；
