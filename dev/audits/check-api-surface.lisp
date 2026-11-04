@@ -2,17 +2,24 @@
 ;;;
 ;;;   sbcl --non-interactive --load check-api-surface.lisp
 ;;;
-;;; 回答四个问题：
+;;; 回答六个问题：
 ;;;   1. 分层表与 `EIKONAL.API` 的实际导出**一一对应**（多/少/重复都红）；
 ;;;   2. 每个导出符号都有层级，0 个未分类；稳定面非空；
 ;;;   3. 稳定面的每个符号都有文档字符串（承诺要写清楚）；
 ;;;   4. 九个同级包与 `documentation/extending.md` 只引用 :STABLE；引用
-;;;      :EXPERIMENTAL / :INTERNAL 一律失败（要扩稳定面就改表 + 文档，不是偷偷用）。
+;;;      :EXPERIMENTAL / :INTERNAL 一律失败（要扩稳定面就改表 + 文档，不是偷偷用）；
+;;;   5. **稳定面签名冻结**：整个导出面的 (层级, 名字, 种类, 参数表) 摘要与
+;;;      `api-surface.sexp` 一致；`API_SURFACE_UPDATE=1` 重写基线（改稳定面必须
+;;;      连基线一起改，并在 CHANGELOG 里记一笔）；
+;;;   6. **只用稳定面的最小客户端**：define-mode / define-user-command /
+;;;      define-file-type / find-mode / find-mode-for-pathname / find-command-by-name /
+;;;      mode-lighter 能真的注册并查回来。
 (cl:in-package #:cl-user)
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 (load (merge-pathnames "audit-support.lisp" *load-truename*))
 
 (handler-bind ((warning #'muffle-warning))
+  (require :sb-introspect)
   (ql:quickload "eikonal.api" :silent t))
 
 (defparameter *workspace-root*
@@ -197,6 +204,150 @@
            (loop for line = (read-line in nil nil)
                  while line
                  thereis (search "\"surface\"" line)))))
+
+;;; ---------------------------------------------------------------------------
+;;; 5. 稳定面签名冻结（Q1-A1 升级候选第 5 条，2026-11-05）
+;;; ---------------------------------------------------------------------------
+
+(defparameter *surface-baseline*
+  (merge-pathnames "api-surface.sexp" *load-truename*))
+
+(defun surface-kind (symbol)
+  (cond ((macro-function symbol) :macro)
+        ((special-operator-p symbol) :special-operator)
+        ((fboundp symbol) :function)
+        ((find-class symbol nil) :class)
+        ((boundp symbol) :variable)
+        (t :other)))
+
+(defun surface-arglist (symbol)
+  "函数的 lambda list；拿不到给 NIL（不参与摘要的那一段）。"
+  (when (and (fboundp symbol) (not (macro-function symbol)))
+    (handler-case
+        (format nil "~s" (sb-introspect:function-lambda-list symbol))
+      (error () nil))))
+
+(defun surface-canonical-lines ()
+  (loop for (layer . symbols) in (table-groups)
+        append (loop for symbol in symbols
+                     collect (format nil "~(~a~)|~(~a~)|~(~a~)|~@[~a~]"
+                                     layer
+                                     (symbol-name symbol)
+                                     (surface-kind symbol)
+                                     (surface-arglist symbol)))))
+
+(defun fnv1a-64 (text)
+  "FNV-1a 64 位；不引 harness 的加密库，够用作「面变了没有」的指纹。"
+  (let ((hash #xCBF29CE484222325))
+    (loop for character across text
+          do (setf hash (logand (* hash #x100000001B3) #xFFFFFFFFFFFFFFFF))
+             (setf hash (logxor hash (char-code character)))
+             (setf hash (logand (* hash #x100000001B3) #xFFFFFFFFFFFFFFFF)))
+    (format nil "~16,'0x" hash)))
+
+(defun surface-digest ()
+  (let ((lines (sort (surface-canonical-lines) #'string<)))
+    (list :digest (fnv1a-64 (format nil "~{~a~%~}" lines))
+          :exports (length lines))))
+
+(defun read-surface-baseline ()
+  (when (probe-file *surface-baseline*)
+    (with-open-file (in *surface-baseline* :external-format :utf-8)
+      (let ((*read-eval* nil) (*package* (find-package '#:cl-user)))
+        (read in)))))
+
+(defun write-surface-baseline (digest exports)
+  (with-open-file (out *surface-baseline* :direction :output
+                                       :if-exists :supersede
+                                       :if-does-not-exist :create
+                                       :external-format :utf-8)
+    (format out ";;; eikonal.api 导出面的签名指纹（Q1-A1 候选 #5）。~%")
+    (format out ";;; 改稳定/实验/内部面之后跑：API_SURFACE_UPDATE=1 sbcl --load check-api-surface.lisp~%")
+    (format out ";;; 再把变更记进 CHANGELOG（这是 v13 冻结的唯一机械依据）。~%~%")
+    (let ((*print-pretty* t) (*print-case* :downcase))
+      (prin1 (list :version 1 :digest digest :exports exports
+                   :recorded (format nil "~d-~2,'0d-~2,'0d"
+                                     (nth-value 5 (get-decoded-time))
+                                     (nth-value 4 (get-decoded-time))
+                                     (nth-value 3 (get-decoded-time))))
+             out))
+    (terpri out)))
+
+(let ((current (surface-digest)))
+  (when (uiop:getenv "API_SURFACE_UPDATE")
+    (write-surface-baseline (getf current :digest) (getf current :exports))
+    (format t "~&@@@ 已重写 ~a（exports=~d digest=~a）~%"
+            *surface-baseline* (getf current :exports) (getf current :digest)))
+  (let ((baseline (read-surface-baseline)))
+    (check "api-surface.sexp 存在（导出面签名基线）"
+           (not (null baseline)))
+    (check "导出面签名与基线一致"
+           (and baseline
+                (string= (getf current :digest) (getf baseline :digest)))
+           (format nil "当前 ~a/~d，基线 ~a/~d；改了这一面就 API_SURFACE_UPDATE=1 重写并记 CHANGELOG"
+                   (getf current :digest) (getf current :exports)
+                   (getf baseline :digest) (getf baseline :exports)))
+    (check "导出面条目数与基线一致"
+           (and baseline (= (getf current :exports) (getf baseline :exports)))
+           (format nil "~d vs ~d" (getf current :exports) (getf baseline :exports)))
+    (check "基线版本号是 1"
+           (and baseline (eql 1 (getf baseline :version))))))
+
+(check "稳定面里的 document 原语是只读那几个（编辑面仍是 :INTERNAL）"
+       (let* ((groups (table-groups))
+              (layer-of (lambda (name)
+                          (let ((symbol (find-symbol name :eikonal.api)))
+                            (loop for (layer . symbols) in groups
+                                  when (member symbol symbols) return layer)))))
+         (and (eq :stable (funcall layer-of "DOCUMENT-END-POSITION"))
+              (eq :stable (funcall layer-of "MAKE-TEXT-RUN"))
+              (eq :internal (funcall layer-of "DOCUMENT-INSERT"))
+              (eq :internal (funcall layer-of "DOCUMENT-UNDO"))))
+       "document 编辑 API 还没进稳定面（第三方只能读；另立任务）")
+
+;;; ---------------------------------------------------------------------------
+;;; 6. 只用稳定面的最小客户端
+;;;
+;;; 这一段刻意只引用 `eikonal.api` 导出的符号：它同时是「稳定面够不够写一个包」的
+;;; 可执行证据（Q1-B7 的演练结论在这里变成门禁）。
+;;; ---------------------------------------------------------------------------
+
+(eikonal.api:define-mode eikonal.audit.api-probe-mode
+  (:description "API probe" :lighter "AP")
+  nil)
+
+(eikonal.api:define-file-type ("apiprobe") eikonal.audit.api-probe-mode)
+
+(eikonal.api:define-user-command (eikonal.audit.api-probe-command
+                                  :name "API probe command"
+                                  :command-table eikonal.api:global-table) ()
+  "审计用的稳定面命令。"
+  nil)
+
+(check "只依赖稳定面的模式注册能被查回来"
+       (let ((mode (eikonal.api:find-mode "eikonal.audit.api-probe-mode")))
+         (and mode
+              (string= "AP" (eikonal.api:mode-lighter mode)))))
+
+(check "只依赖稳定面的文件类型能被 find-mode-for-pathname 认出来"
+       (let ((mode (eikonal.api:find-mode-for-pathname #p"probe.apiprobe")))
+         (and mode
+              (string= "AP" (eikonal.api:mode-lighter mode)))))
+
+(check "只依赖稳定面能定义用户命令（命令符号已注册）"
+       (fboundp 'eikonal.audit.api-probe-command))
+
+(check "只依赖稳定面能在 M-x 表里按名字找回用户命令"
+       (eq (eikonal.api:find-command-by-name
+            "API probe command" 'eikonal.api:global-table)
+           'eikonal.audit.api-probe-command))
+
+(check "GLOBAL-TABLE 是稳定面导出的（B7 卡点 1 已不成立）"
+       (and (eq :external (nth-value 1 (find-symbol "GLOBAL-TABLE" :eikonal.api)))
+            (eq :stable (loop for (layer . symbols) in (table-groups)
+                              when (member (find-symbol "GLOBAL-TABLE" :eikonal.api)
+                                           symbols)
+                                return layer))))
 
 (unless (report-audit :label "API 分层检查")
   (sb-ext:exit :code 1))

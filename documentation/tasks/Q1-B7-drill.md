@@ -341,6 +341,10 @@ sbcl --non-interactive --eval '(load "dev/bootstrap.lisp")' \
 
 - 卡点 1（`extending.md` 示例引用 `eikonal.clim`/`eikonal.editor.base`）与卡点 3 的
   签名缺失：**文档问题**，已记进 Q1 §7.3 第 9 条，下一次文档核对一起改。
+  **另一半不成立**：`GLOBAL-TABLE` 是 `eikonal.api` 稳定面导出的（用表符号作指称），
+  `check-api-surface` 的「只用稳定面的最小客户端」现在真的用
+  `define-mode` / `define-file-type` / `define-user-command` + `find-mode` /
+  `find-mode-for-pathname` / `find-command-by-name` 跑通了。
 - 卡点 2（`define-minor-mode` / `register-document-format` 是 `:INTERNAL`）：要么把
   它们提到 `:EXPERIMENTAL`，要么把文档改成「包暂不可用」。属于 API 面决策，另立。
 - 卡点 4（省略 `:command-table` 的归属）：可在 `command-layer.md` 补一句；未做。
