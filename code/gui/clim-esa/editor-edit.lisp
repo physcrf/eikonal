@@ -1,10 +1,13 @@
-;;; EDITOR-EDIT 的 document 侧：revision CAS、快照 ops、单事务、对象/tree 边界。
+;;; The document side of EDITOR-EDIT: revision CAS, snapshot ops, a single
+;;; transaction, object/tree boundaries.
 ;;;
-;;; 从 editor-tools.lisp 拆出来（LF1 ratchet）：这里做 op 的解析、校验与"解析成具体范围"；
-;;; 应用到缓冲区/tree、事务与目标解析在 editor-edit-apply.lisp；frame 线程的交接与命令
-;;; 入口仍在 editor-tools.lisp。一次调用 = 一个 document 事务 = 一个撤销条目；对象
-;;; （公式/富文本/图片）与 tree 文档的边界在 APPLY 时检查：v1 只允许同一行纯字符段 /
-;;; 同一个文本节点。
+;;; Split out of editor-tools.lisp (LF1 ratchet): this file parses, validates
+;;; and "resolves to a concrete range" an op; applying it to the buffer/tree,
+;;; transactions and target resolution live in editor-edit-apply.lisp; the
+;;; frame-thread handoff and the command entry points stay in editor-tools.lisp.
+;;; One call = one document transaction = one undo entry; object (formula, rich
+;;; text, image) and tree document boundaries are checked at APPLY time: v1 only
+;;; allows a pure character run within one line / within one text node.
 (cl:in-package #:eikonal.editor.base)
 (cl:in-package #:eikonal.editor.base)
 (define-condition editor-edit-error (eikonal.base:eikonal.error)

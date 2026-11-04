@@ -13,6 +13,7 @@
 ;;; 判据不看模型输出：每个任务要么改文件、要么写 answer.txt，oracle 只读文件/退出码。
 ;;; 记录落 JSONL（task/repeat/passed/turns/duration_ms/fingerprint），供配对检验用。
 ;;; 默认任务集必须保持 15 个：指纹里带任务表，改动默认集会作废旧基线。
+(cl:in-package #:cl-user)
 
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 (let ((init (merge-pathnames ".eikonal.d/config.lisp" (user-homedir-pathname))))
@@ -92,6 +93,11 @@
   (push (list :id id :set *task-set* :setup setup :prompt prompt :check check
               :setup+ setup+ :solve solve)
         *tasks*))
+
+(defun prose (&rest parts)
+  "把超过 120 列的长提示拆到多行源码里；段与段之间补一个空格。
+仓库的风格门禁对行宽是硬限制，提示文本本身仍是一整段。"
+  (format nil "~{~a~^ ~}" parts))
 
 (add-task "R1-second-line"
           (lambda (dir) (write-file dir "hello.txt" "alpha
@@ -272,7 +278,8 @@ for i in 1 2 3 4 5 6; do echo $i; done | head -4
 5
 6
 "))
-            "a.txt, b.txt and c.txt each list ids, one per line. Write the id that appears in all three files to answer.txt, nothing else."
+            (prose "a.txt, b.txt and c.txt each list ids, one per line. Write the id that appears"
+                   "in all three files to answer.txt, nothing else.")
             (lambda (dir) (file= dir "answer.txt" "4"))
             nil
             (lambda (dir) (write-file dir "answer.txt" "4")))
@@ -288,7 +295,9 @@ for i in 1 2 3 4 5 6; do echo $i; done | head -4
 2,alice
 3,bob
 "))
-            "orders.csv has id,amount rows; names.csv maps id to name. Write report.txt with one line per person, name: total, sorted by name ascending, where total sums that person's amounts."
+            (prose "orders.csv has id,amount rows; names.csv maps id to name. Write report.txt with"
+                   "one line per person, name: total, sorted by name ascending, where total sums"
+                   "that person's amounts.")
             (lambda (dir)
               (file-exact= dir "report.txt" (format nil "alice: 5~%bob: 2~%carol: 17~%")))
             nil
@@ -327,7 +336,8 @@ print(total)
   (add-task "H4-insert-exact"
             (lambda (dir)
               (write-file dir "file.txt" (format nil "one~%two~%  three~%four~%")))
-            "Insert a line containing exactly marker after the third line of file.txt. Keep every other byte, including the two leading spaces on the third line."
+            (prose "Insert a line containing exactly marker after the third line of file.txt. Keep"
+                   "every other byte, including the two leading spaces on the third line.")
             (lambda (dir)
               (file-exact= dir "file.txt" (format nil "one~%two~%  three~%marker~%four~%")))
             nil
@@ -344,7 +354,9 @@ world
               (write-file dir "build.sh" "#!/bin/sh
 tr 'a-z' 'A-Z' < data.txt > out.txt
 "))
-            "out.txt is stale: an earlier build.sh run produced it before data.txt was extended. Rebuild out.txt with build.sh; do not edit build.sh or data.txt by hand."
+            (prose "out.txt is stale: an earlier build.sh run produced it before data.txt was"
+                   "extended. Rebuild out.txt with build.sh; do not edit build.sh or data.txt by"
+                   "hand.")
             (lambda (dir)
               (file-exact= dir "out.txt" "HELLO
 WORLD
@@ -363,7 +375,10 @@ WORLD
 2
 6
 "))
-            "Write percentile.py NUMBERS_FILE P that prints the linearly interpolated percentile (numpy.percentile default): sort the values, rank = (n-1)*P/100, interpolate between the two nearest values, print with exactly 4 decimal places. Do not use numpy."
+            (prose "Write percentile.py NUMBERS_FILE P that prints the linearly interpolated"
+                   "percentile (numpy.percentile default): sort the values, rank = (n-1)*P/100,"
+                   "interpolate between the two nearest values, print with exactly 4 decimal"
+                   "places. Do not use numpy.")
             (lambda (dir)
               (and (string= "1.7500" (trim (run-shell dir "python3 percentile.py numbers.txt 25")))
                    (string= "6.9000" (trim (run-shell dir "python3 percentile.py numbers.txt 90")))
@@ -396,7 +411,9 @@ def fetch():
 
 print(greet(\"world\"))
 "))
-            "Move the hardcoded BASE_URL into a new config.py holding the same value. util.py and other.py must import it from config; no module may still contain the literal URL. Keep main.py's output identical."
+            (prose "Move the hardcoded BASE_URL into a new config.py holding the same value. util.py"
+                   "and other.py must import it from config; no module may still contain the"
+                   "literal URL. Keep main.py's output identical.")
             (lambda (dir)
               (let ((util-text (or (read-file dir "util.py") ""))
                     (other-text (or (read-file dir "other.py") ""))
@@ -506,7 +523,12 @@ def fetch():
         (with-open-file (out (merge-pathnames "results.jsonl" *root*)
                              :direction :output :if-exists :append
                              :if-does-not-exist :create)
-          (format out "{\"tier\":\"B\",\"arm\":\"~a\",\"mode\":\"~a\",\"task\":\"~a\",\"repeat\":~a,\"passed\":~a,\"turns\":1,\"duration_ms\":~a,\"end\":\"~a\",\"answer\":\"~a\",\"fingerprint\":\"~a\"}~%"
+          (format out
+                  (concatenate
+                   'string
+                   "{\"tier\":\"B\",\"arm\":\"~a\",\"mode\":\"~a\",\"task\":\"~a\","
+                   "\"repeat\":~a,\"passed\":~a,\"turns\":1,\"duration_ms\":~a,"
+                   "\"end\":\"~a\",\"answer\":\"~a\",\"fingerprint\":\"~a\"}~%")
                   *arm* (tier-b-action-space-name *action-space*)
                   (getf row :task) repeat
                   (if (getf row :passed) "true" "false") ms

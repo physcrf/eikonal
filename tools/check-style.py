@@ -20,7 +20,7 @@ r"""eikonal 代码风格检查器（规范见 STYLE.md）。
     python3 tools/check-style.py --tracked       # 只查 git 跟踪的文件（门禁用）
     python3 tools/check-style.py --fix           # 自动修机械问题
 
-退出码：0 = 没有机械问题；1 = 有（可挂到提交钩子上 ✓）。
+退出码：0 = 机械类与结构类都是 0；1 = 至少有一处（结构类也算，2026-11-04 起）。
 """
 
 import argparse
@@ -438,7 +438,9 @@ def main():
     for kind in sorted(counts, key=lambda k: -counts[k]):
         tag = "机械" if kind in MECHANICAL else "结构"
         print(f"  [{tag}] {kind:22s} {counts[kind]:5d}")
-    return 1 if any(k in MECHANICAL for k in counts) else 0
+    # 结构类也计入退出码：只报数不失败的规则，等于没有规则（Q1-D1）。
+    # 存量已在 2026-11-04 清零；新写的结构问题应当当场挡住，而不是慢慢攒。
+    return 1 if counts else 0
 
 
 if __name__ == "__main__":

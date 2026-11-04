@@ -152,6 +152,8 @@ fi
 say "=== gate start $(date '+%Y-%m-%d %H:%M:%S')  args:${gate_args:-<none>} ==="
 
 say "=== 1/2 eikonal structure: document, editor, narrow chat backend ==="
+# 风格门禁：机械类与结构类都计入退出码（Q1-D1），存量已清零。
+python3 "$eikonal/tools/check-style.py" --tracked
 # LF1 文件大小 ratchet：allowlist 只减不增（tools/check-file-size.py）。
 python3 "$eikonal/tools/check-file-size.py"
 ( cd "$eikonal" && sbcl --non-interactive --load "$here/check-structure.lisp" )

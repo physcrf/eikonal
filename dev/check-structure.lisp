@@ -74,7 +74,8 @@
        (loaded-p "eikonal.rich-text"))
 (check "rich-text package exists"
        (not (null (find-package "EIKONAL.RICH-TEXT"))))
-;; 折叠机制是核心系统：随 editor 构建，不是可选运行时包。
+;; The fold mechanism is a core system: built with the editor, not an optional
+;; runtime package.
 (check "fold mechanism is part of the editor core"
        (loaded-p "eikonal.fold"))
 (check "fold package exists"
@@ -86,8 +87,9 @@
   (check (format nil "editor image does not load ~a" name)
          (not (loaded-p name))))
 
-;;; link 是可选包：核心不加载它，也不该有它的包。`eikonal.document:make-link`
-;;; 只是兼容入口，转发发生在 link 包加载之后。
+;;; link is an optional package: the core does not load it and must not have its
+;;; package. `eikonal.document:make-link` is only a compatibility entry point;
+;;; the forwarding happens once the link package is loaded.
 (check "link package is absent from the core image"
        (null (find-package "EIKONAL.LINK")))
 (check "eikon package is absent from the core image"

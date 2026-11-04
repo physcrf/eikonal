@@ -23,7 +23,8 @@ python3 tools/check-style.py --fix           # 自动修机械问题（只有机
 | 括号必须配平 | **整文件扫描** ✓ —— 逐行数括号会漏掉 `#|块注释|#`（可嵌套）、跨行字符串、`#\(` 这类字符字面量、`|#|` 这类多字母转义符号 ✗，从而误报（实测踩到过 ✓） |
 
 当前状态（主体全部 `.lisp`）：**机械类与结构类都是 0** ✓。
-（注意退出码只反映**机械类**：结构类只报数，不会让 `check-style.py` 失败 ✓ —— 所以别把 `exit 0` 当成结构类也干净 ✗。）
+（2026-11-04 起退出码**两类都算**：结构类也非零退出，并已接进 `dev/check-all.sh`
+ 第 1 步；存量清零见 §6。）
 （`--fix` 那一步顺带查出并修掉了当时一个探针脚本里**真实的**多余右括号 ✗ —— 那个脚本原本根本读不进去 ✓。）
 
 ## 2. 结构规则（新写/改动的文件必须满足 ✓）
@@ -97,7 +98,11 @@ eikonal/cluffer/ esclados/ text-editing/ stealth-mixin/ utilities/
 ## 6. 结构类欠账（主体已清零 ✓；下面是踩过的坑）
 
 主体（`python3 tools/check-style.py --quiet` ✓）：
-**机械类与结构类都是 0** ✓。
+**机械类与结构类都是 0** ✓，且两项都让退出码非零（2026-11-04，Q1-D1）。
+清账时最后一笔是 6 个文件 16 处：`dev/eval` 长行 11、注释中英混用 4
+（`code/base/decorations.lisp`、`code/document/simple-document.lisp`、
+`code/gui/clim-esa/editor-edit.lisp`、`dev/check-structure.lisp`）、
+`dev/eval/tier-b.lisp` 缺 `in-package` 1。
 
 vendored 的上游项目不在账上 ✗ —— 它们只在 `--scope=all` 里出现（仍有一批机械/
 结构问题，**以命令输出为准**，不在这里写死数字 ✓），批量去改等于把上游 diff 搅乱 ✗；

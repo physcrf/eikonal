@@ -50,19 +50,31 @@
 (defun trim (x) (and x (string-trim '(#\Space #\Tab #\Return #\Newline) x)))
 (defun answer= (dir expected) (let ((x (trim (read-file dir "answer.txt"))))
                                 (and x (string= x (trim expected)))))
+(defun prose (&rest parts)
+  "把超过 120 列的长提示拆到多行源码里；段与段之间补一个空格。"
+  (format nil "~{~a~^ ~}" parts))
 
 (defparameter *tasks*
-  (list (list :id "E1-display-name" :prompt "Answer with the M-x display name of the command find-file."
+  (list (list :id "E1-display-name"
+              :prompt "Answer with the M-x display name of the command find-file."
               :check (lambda (dir) (answer= dir "Find file")))
-        (list :id "E2-save-keys" :prompt "Answer with the key sequence that invokes save-buffer."
+        (list :id "E2-save-keys"
+              :prompt "Answer with the key sequence that invokes save-buffer."
               :check (lambda (dir) (answer= dir "C-x C-s")))
-        (list :id "E3-source-file" :prompt "Answer with the file name (basename only) that defines the function help-find-symbol."
+        (list :id "E3-source-file"
+              :prompt (prose "Answer with the file name (basename only) that defines the"
+                             "function help-find-symbol.")
               :check (lambda (dir) (answer= dir "help-data.lisp")))
-        (list :id "E4-callable" :prompt "Answer yes or no: can an agent call the command find-file through editor-call-command?"
+        (list :id "E4-callable"
+              :prompt (prose "Answer yes or no: can an agent call the command find-file"
+                             "through editor-call-command?")
               :check (lambda (dir) (answer= dir "no")))
-        (list :id "E5-approval" :prompt "Answer with the approval mode (never or ask) of the command revert-buffer."
+        (list :id "E5-approval"
+              :prompt (prose "Answer with the approval mode (never or ask) of the command"
+                             "revert-buffer.")
               :check (lambda (dir) (answer= dir "ask")))
-        (list :id "E6-whereis" :prompt "Answer with the command invoked by the key sequence C-x C-f."
+        (list :id "E6-whereis"
+              :prompt "Answer with the command invoked by the key sequence C-x C-f."
               :check (lambda (dir) (answer= dir "find-file")))))
 
 (defun fingerprint (config)
@@ -94,7 +106,12 @@
                       (multiple-value-bind (session end)
                           (eikonal.harness.boot.turn:run-turn
                            agent
-                           (format nil "~a Always write the final answer to answer.txt in the current directory; do not put the answer only in your reply.~%"
+                           (format nil
+                                   (concatenate
+                                    'string
+                                    "~a Always write the final answer to answer.txt in the"
+                                    " current directory; do not put the answer only in your"
+                                    " reply.~%")
                                    (getf task :prompt)))
                         (declare (ignore end session)))
                    (when dispose (ignore-errors (funcall dispose)))))
@@ -108,7 +125,12 @@
           (with-open-file (out (merge-pathnames "results.jsonl" *root*)
                                :direction :output :if-exists :append
                                :if-does-not-exist :create)
-            (format out "{\"tier\":\"B-editor\",\"arm\":\"~a\",\"mode\":\"~a\",\"task\":\"~a\",\"repeat\":~a,\"passed\":~a,\"timeout\":~a,\"duration_ms\":~a,\"fingerprint\":\"~a\"}~%"
+            (format out
+                    (concatenate
+                     'string
+                     "{\"tier\":\"B-editor\",\"arm\":\"~a\",\"mode\":\"~a\",\"task\":\"~a\","
+                     "\"repeat\":~a,\"passed\":~a,\"timeout\":~a,\"duration_ms\":~a,"
+                     "\"fingerprint\":\"~a\"}~%")
                     *arm* (eikonal.chat.harness::action-space-name *action-space*)
                     (getf task :id) repeat
                     (if (and passed (not timed-out-p)) "true" "false")

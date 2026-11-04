@@ -55,3 +55,6 @@ __pycache__/
 
 # 视觉复现截图的输出（dev/repro-shot）
 /dev/.repro/
+
+# 变异自检的临时 worktree（dev/mutation-check.sh 创建，不入库）
+/.mutation-worktree/

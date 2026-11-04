@@ -323,17 +323,17 @@ can be reused.  Returns DOCUMENT."
                    (document-insert document
                                     (make-document-position prefix 0)
                                     suffix)))))))
-    ;; **投影可以和用户缓冲区的事务并存**：聊天面板重画时，命令事务正开在输入框
-    ;; 缓冲区上，而这里改的是聊天投影 document。两个日志没有交错 —— 这一边开自己的
-    ;; 事务、提交完再回到外面那个，所以不触发「事务不能跨 document 嵌套」。不这么
-    ;; 做的话，回车发送时 append 用户那条要先刷新面板，事务检查直接报错，字留在
-    ;; 输入框里、屏幕上什么都没发生（用户 2026-11-01 报的就是这个）。
+    ;; **A projection may coexist with a user-buffer transaction**: the chat panel
+    ;; repaints while the command transaction is open on the input buffer; this
+    ;; code edits the chat projection document in its own transaction, commits
+    ;; it, so the cross-document nesting check never fires. Otherwise Enter
+    ;; would refresh first and error out (2026-11-01: text stuck, screen blank).
     (if (and *document-transaction*
              (not (eq (document-transaction-document *document-transaction*)
                       document)))
         (call-with-document-transaction-suspended #'sync document)
         (sync)))
-  ;; 这是投影的合成同步，不是用户编辑；别把每次流式刷新都塞进 undo 栈。
+  ;; Synthetic projection sync, not a user edit: keep it off the undo stack.
   (setf (%simple-undo-stack document) '()
         (%simple-redo-stack document) '())
   document)

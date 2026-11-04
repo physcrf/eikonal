@@ -26,9 +26,14 @@
   (merge-pathnames "../" (directory-namestring *load-truename*))
   "本 checkout 的根（bootstrap.lisp 在 dev/ 下面）。")
 (defparameter *workspace*
-  (uiop:pathname-parent-directory-pathname *checkout*)
+  (let ((override (uiop:getenv "EIKONAL_WORKSPACE")))
+    (if (and override (plusp (length override)))
+        (uiop:ensure-directory-pathname override)
+        (uiop:pathname-parent-directory-pathname *checkout*)))
   "与 checkout 并列的那个工作区（eikonal.clim / eikonal.harness 都在这里；SDL2 绑定在 eikonal.clim 的 sdl2/）。
-**从 *CHECKOUT* 推出来**，不再写死 /home/crf/...：换机器、换 checkout 位置不用改文件。")
+**从 *CHECKOUT* 推出来**，不再写死 /home/crf/...：换机器、换 checkout 位置不用改文件。
+EIKONAL_WORKSPACE 非空时用它：`dev/mutation-check.sh` 把 checkout 放进
+`git worktree` 副本后，源码树仍指回真正的工作区（副本里没有同级 checkout）。")
 (defparameter *fasl*
   (let ((override (uiop:getenv "EIKONAL_FASL_DIR")))
     (if (and override (plusp (length override)))
@@ -45,5 +50,9 @@
    :inherit-configuration))
 (asdf:initialize-source-registry
  `(:source-registry
+   ;; 先认「本 checkout」：worktree 副本里也有一份 eikonal.asd，若只注册
+   ;; `(:tree workspace)`，ASDF 可能选中主 checkout 的那份，变异就悄悄失效
+   ;; （审计跑的是没被改的源码，永远绿）。`(:directory ...)` 只扫这一层，先命中。
+   (:directory ,*checkout*)
    (:tree ,*workspace*)
    :inherit-configuration))
