@@ -23,6 +23,16 @@
 - **两条架构缝**：`documentation/soft-wrap.md`（断行机会在布局层）+ `*soft-wrap-p*` 开关
   + `check-soft-wrap` 30 项；`document-contract.md` §2.6.1 的写路径表与例外白名单，
   `check-document-write-paths` 增加运行时断言（五条写路径各一次事务）。
+- **真实会话回放**（A5）：`check-chat-replay` 用 20 段真实会话（本地 fixtures、不入库）
+  验 message-node 投影/折叠切项/光标反查，101 项。
+- **性能/内存预算**（A6）：`check-perf-budget` 四场景有基线与上限（10MB 文本 475ms/
+  +38MB、5k 消息投影 43ms/+20MB、首次排版 108ms/+54MB、增量 7ms），慢 20% 报警；
+  30 分钟 soak 在 `dev/bench/soak.sh`。
+- **第三方演练**（B7）：新 agent 只读 5 篇文档写出可加载的最小包（0 个核心源码文件），
+  5 个卡点 —— 其中 `extending.md` 的示例引用与 `:INTERNAL` 层级冲突是文档问题，
+  `package-install` 返回旧描述符是真 bug。
+- **修一个真 bug**：源码树注册曾把 `dist/archive/` 里的旧包一起扫进来（`eikonal.markdown`
+  被解析到 `dist/archive/markdown-0.1.0/`，聊天呈现审计因此红）；改成按目录精确注册。
 - **Tier B 加难**：H8/H9/H10（多文件修 bug、跨文件重命名、按规格生成报告），hard 集
   10 任务 × 3 次仍 30/30 —— 对 deepseek-flash 没有区分度，结论与下一步见
   EV1 任务文档。
