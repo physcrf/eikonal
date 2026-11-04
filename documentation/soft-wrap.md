@@ -75,8 +75,9 @@ view 的职责收窄成：
 1. **审计先行**：`dev/audits/check-soft-wrap.lisp`（≥ 20 项）锁住现状：一行一个节点、
    断在空格/CJK、`:none` 时视觉行数 = 源码行数、光标跨软断点往返、关掉之后与 line
    view 的行数逐行一致。
-2. **集中规则**：把引擎里的断行判断收进 `%break-opportunities`（纯函数，可单测），
-   行为不变；`check-soft-wrap` 加「同一段文本在集中前后断点集合相同」的对照断言。
+2. ~~集中规则~~（已落地，2026-11-05）：断行判断收进 `%break-opportunities`（纯函数），
+   贪心与最优都问它；贪心改成**只在断点上换行**（注解切开的词不再从中间断开）。
+   `check-soft-wrap` 30 → 37 项，变异种子 `greedy-wraps-ignoring-breakpoints`。
 3. **软断点表**（可选，按需）：只有出现「按视觉行上下移动要精确到软断点」的需求时
    才把表挂到 layout 上；现在 surface 的 motion 表已经能按 layout 行算，先不加。
 4. **性能回归**：`check-layout-perf` 里加一条「`*soft-wrap-p*` NIL 与 T 的排版耗时差
