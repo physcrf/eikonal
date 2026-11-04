@@ -70,8 +70,9 @@ document 事务。`./dev/check-all.sh --full` exit 0（`check-extended-command-f
 `./dev/check-all.sh` 与 `--only 'xref*'`、`--only 'platform-write'` 均 `CHECK-ALL-OK`。
 2026-11-04（Q1 第一批）：新增六个审计（`check-document-properties` /
 `check-edit-fuzz` / `check-soft-wrap` / `check-chat-replay` / `check-perf-budget` /
-`check-versions`），风格结构类与文档链接接进门禁，`dev/mutation-check.sh` 20 颗种子
-（报告 `dev/audits/mutation-report.md`）。
+`check-versions`），风格结构类与文档链接接进门禁；`dev/mutation-check.sh` 20 颗种子
+**20/20 变红**（报告 `dev/audits/mutation-report.md`）；`./dev/check-all.sh --full`
+（112 个审计）**CHECK-ALL-OK**。
 更早的验证记录（2026-11-01 及以前）见
 [history/2026-11-history-logs.tar.gz](history/2026-11-history-logs.tar.gz)；这里只保留最近一次。
 

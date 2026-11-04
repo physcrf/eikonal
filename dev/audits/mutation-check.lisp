@@ -140,6 +140,16 @@
               do (push (string-trim '(#\Space #\Tab) line) lines)))
     (subseq (nreverse lines) 0 (min 3 (length lines)))))
 
+(defun touch-forward (path &optional (seconds 2))
+  "把 PATH 的 mtime 推到将来几秒。
+
+为什么要这一步：ASDF 判断 fasl 是否新鲜用的是文件 mtime（秒级）。同一颗种子跑完、
+下一颗种子在**同一秒内**改写源码时，旧 fasl 看起来仍然「不旧」，审计就会跑没被改过
+的代码 —— 2026-11-04 全量跑出过一颗假绿（同一条种子单独跑是红的）。"
+  (uiop:run-program (list "touch" "-m" "-d" (format nil "+~d seconds" seconds)
+                          (namestring path))
+                    :ignore-error-status t))
+
 (defun run-seed (seed)
   "跑一颗种子，返回一个 plist 结果；无论如何都把文件还原。"
   (let* ((path (merge-pathnames (getf seed :file) *checkout*))
@@ -155,13 +165,15 @@
                                          :if-does-not-exist :create
                                          :external-format :utf-8)
                  (write-string (patch-text original seed) out))
+               (touch-forward path)
                (multiple-value-setq (output code) (run-audit (getf seed :audit))))
            (error (condition)
              (setf problem (princ-to-string condition))))
       (with-open-file (out path :direction :output :if-exists :supersede
                                 :if-does-not-exist :create
                                 :external-format :utf-8)
-        (write-string original out)))
+        (write-string original out))
+      (touch-forward path))
     (let* ((ms (round (* 1000 (- (get-internal-real-time) start))
                       internal-time-units-per-second))
            (status (cond (problem :error)

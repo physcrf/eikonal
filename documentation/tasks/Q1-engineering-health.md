@@ -211,8 +211,8 @@ sbcl --load dev/audits/check-document-properties.lisp    → 4 项，0 失败；
 SDL_VIDEODRIVER=offscreen sbcl --load check-edit-fuzz.lisp → 3 项，0 失败；30 000 事件 11.8s
 sbcl --load dev/audits/check-soft-wrap.lisp              → 30 项，0 失败
 sbcl --load dev/audits/check-document-write-paths.lisp   → 18 项，0 失败（含 5 条运行时）
-./dev/mutation-check.sh                                  → red=19/20；补断言后单颗重跑 RED
-                                                           （全量 20/20 见 mutation-report.md）
+./dev/mutation-check.sh                                  → red=20/20（报告 mutation-report.md）
+                                                           （首轮 19/20 暴露 kill-ring 漏断言，补后全红）
 ./dev/restore-drill.sh                                   → 222s；卡点 1（修复前：文档链接
                                                            依赖九个包，已改为全复制）
 python3 tools/check-doc-links.py                         → 40 个 md，0 处问题；--self-test 抓住坏链
