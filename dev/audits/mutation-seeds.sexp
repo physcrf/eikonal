@@ -98,11 +98,9 @@
 (:id "group-member-marker-dropped" :audit "chat-fold" :file "code/chat/message-node-session.lisp" :find
  "(extra (when group-member '(:group-member t)))" :replace "(extra nil)" :why
  "展开的过程串成员行丢掉 :GROUP-MEMBER：绘制层不会缩进、光标归属也会错（Q1-A1 候选 #7 的反例）")
-
- (:id "api-surface-duplicate-entry"
-  :audit "api-surface"
-  :file "code/api/surface.lisp"
-  :find "BOX-DEPTH BOX-HEIGHT BOX-WIDTH BOX-X"
-  :replace "BOX-DEPTH BOX-HEIGHT BOX-WIDTH BOX-X BOX-X"
-  :why "分层表里同一个符号出现两次：一一对应与签名摘要两条断言都必须红"))
+(:id "api-surface-duplicate-entry" :audit "api-surface" :file "code/api/surface.lisp" :find
+ "BOX-DEPTH BOX-HEIGHT BOX-WIDTH BOX-X" :replace "BOX-DEPTH BOX-HEIGHT BOX-WIDTH BOX-X BOX-X" :why
+ "分层表里同一个符号出现两次：一一对应与签名摘要两条断言都必须红")
+(:id "help-follow-does-not-navigate" :audit "help" :file "code/gui/clim-esa/help-buffer-commands.lisp" :find
+ "(help-show-topic target)" :replace "(values)" :why "跟随帮助链接不切主题：RET 看起来没反应（Q1-A1 候选 #6 的反例）")
 )

@@ -630,6 +630,59 @@
       (ignore-errors (eikonal.clim:frame-exit window))
       (setf eikonal.editor.base::*help-document-window* nil))))
 
+;;; ---------------------------------------------------------------------------
+;;; Q1-A1 升级候选第 6 条（2026-11-05）：RET 跟随链接 + 运行时 docstring 刷新
+;;;
+;;; 这里直接调命令函数（不在键盘路由上再赌一次）：RET 的实现在
+;;; COM-HELP-FOLLOW-LINK 里，核心是 HELP-LINK-AT-POINT + HELP-FOLLOW。
+;;; ---------------------------------------------------------------------------
+
+(let ((eikonal.clim:*application-frame* *frame*))
+  (eikonal.editor.base::help-show-topic (list :function 'eikonal.editor.base::find-file)))
+(wait-until (lambda () (equal (help-topic)
+                              '(:function eikonal.editor.base::find-file)))
+            :seconds 10)
+(let* ((before (help-topic))
+       (links (loop for decoration in (eikonal.base:buffer-decorations (help-buffer))
+                    for presentation = (getf (eikonal.base:decoration-attributes
+                                              decoration)
+                                             :presentation)
+                    when (typep presentation 'eikonal.editor.base::help-link)
+                      collect presentation))
+       (link (find-if (lambda (link)
+                        (let ((target (eikonal.editor.base::help-link-target link)))
+                          (and target (not (equal target before)))))
+                      links)))
+  (check "find-file 的帮助页里有指向别处的链接"
+         (not (null link))
+         (format nil "~d 个链接" (length links)))
+  (when link
+    (let ((target (let ((eikonal.clim:*application-frame* *frame*))
+                    (eikonal.editor.base::help-follow link))))
+      (check "跟随链接会切到目标主题"
+             (equal target (help-topic))
+             (format nil "~s" target)))))
+
+;; 运行时改 docstring，再打开同一个帮助主题：必须看到新内容（不许缓存旧串）。
+(let* ((symbol 'eikonal.editor.base::find-file)
+       (original (documentation symbol 'function))
+       (probe "AUDIT-PROBE-DOCSTRING-2026-11-05"))
+  (unwind-protect
+       (progn
+         (setf (documentation symbol 'function) probe)
+         (let ((eikonal.clim:*application-frame* *frame*))
+           (eikonal.editor.base::help-show-topic (list :function symbol)))
+         (wait-until (lambda ()
+                       (let ((text (help-text)))
+                         (and text (search probe text))))
+                     :seconds 10)
+         (check "运行时改 docstring 后 C-h f 立刻看到新内容"
+                (let ((text (help-text)))
+                  (and text (search probe text)))
+                (and (help-text)
+                     (subseq (help-text) 0 (min 80 (length (help-text)))))))
+    (setf (documentation symbol 'function) original)))
+
 (format t "~&@@@ 通过 ~a，失败数 = ~a~%@@@ DONE~%" (- *checks* *failures*) *failures*)
 (finish-output)
 (uiop:quit (if (zerop *failures*) 0 1))

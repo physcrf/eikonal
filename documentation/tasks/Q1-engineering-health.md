@@ -221,6 +221,7 @@ sbcl --load dev/audits/check-document-write-paths.lisp   → 18 项，0 失败�
                                                            依赖九个包，已改为全复制）
 python3 tools/check-doc-links.py                         → 40 个 md，0 处问题；--self-test 抓住坏链
 python3 tools/check-release-facts.py                     → 10 条通过（0.3.1）
+python3 tools/check-style.py --tracked 之外的 JSONL/seed  → 变异 27→28 颗，全红
 VISUAL_UPDATE=1 sbcl --load check-visual-baseline.lisp   → 30 张基线（5 场景 × 3 主题 × 2 字号）
 sbcl --load check-visual-baseline.lisp                   → 30 项一致；换掉一张基线 → 2.76% 差异 → 红
 dev/restore-drill.sh                                     → 231s（装 Quicklisp 20s + 编译 196s + 冒烟 14s），卡点 0
@@ -253,7 +254,7 @@ python3 tools/check-doc-facts.py                         → 通过（计数 113
    断点表（只在需要精确视觉行上下移动时）。第一切片只做了开关 + 审计。
 7. **C2 的例外只减不增**：白名单现在 5 处（standard-buffer 1 + chat 4），断言了上限；
    把 chat 那 4 处收进「派生写」的显式 API 是下一步。
-8. **A1 的 12 个升级候选**落了 9 个：
+8. **A1 的 12 个升级候选**落了 10 个：
    - `keybindings` 的 4 处「C-g 只打印不 check」→ 真计数（种子
      `abort-hook-registration-removed`）；
    - `document-write-paths` 的五条写路径运行时断言（C2 时落地）；
@@ -275,10 +276,11 @@ python3 tools/check-doc-facts.py                         → 通过（计数 113
      （rename 失败注入审计里本来就有）；
    - `api-surface`：导出面签名冻结（`api-surface.sexp` 的 FNV-1a 摘要，
      `API_SURFACE_UPDATE=1` 重写基线）+ 只用稳定面的最小客户端（模式/文件类型/命令
-     定义与查找全跑通；顺带证伪了 B7 卡点 1 的一半）。
-   其余 3 个（help、chat-surface、document-model 的随机序列）只在
-   `Q1-A1-audit-inventory.md` 里，未落（document-model 的随机序列已由 A3 的
-   `check-document-properties` 覆盖）。
+     定义与查找全跑通；顺带证伪了 B7 卡点 1 的一半）；
+   - `help`：帮助页里有指向别处的链接、`HELP-FOLLOW` 切换主题、运行时改 docstring
+     后重新打开同一主题立刻看到新内容（种子 `help-follow-does-not-navigate`）。
+   其余 2 个（chat-surface 的窄宽/resize/主题、document-model 的随机序列）未落；
+   document-model 的随机序列已由 A3 的 `check-document-properties` 覆盖。
 9. **B7 的 5 个卡点**：3 个是文档问题（`extending.md` §1 的示例引用 `eikonal.clim`/
    `eikonal.editor.base` 与「只依赖 api」矛盾；`define-minor-mode` /
    `register-document-format` 被文档点名但实测是 `:INTERNAL`；`find-command-by-name`
