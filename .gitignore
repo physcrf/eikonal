@@ -58,3 +58,6 @@ __pycache__/
 
 # 变异自检的临时 worktree（dev/mutation-check.sh 创建，不入库）
 /.mutation-worktree/
+
+# 变异自检的逐次运行结果（mutation-report.md 才是入库的报告）
+/dev/audits/mutation-results.jsonl
