@@ -230,8 +230,12 @@ python3 tools/check-doc-facts.py                         → 通过（计数 113
    30 分钟 soak 在 `dev/bench/soak.sh`（1 分钟冒烟：164k 事件、RSS 307MB 稳定）。
 3. **A7 像素基线**：3 主题 × 2 DPI 的 golden PNG。**没做**（跨机器不稳，需要同机生成；
    下一步先做「同机捕获 + 容差 diff」的脚手架）。
-4. **B7 第三方视角演练**：新 agent 只读 extending.md + API 文档写最小包、记录卡点。
-   **进行中**：演练窗口已派出，报告落 `documentation/tasks/Q1-B7-drill.md`。
+4. ~~B7 第三方视角演练~~：已做 —— 新 agent 只读 5 篇文档 + 2 份清单样例，**0 个核心
+   源码文件**，写出可 `asdf:load-system` 的最小包（17 项注册自检 + `package-install`
+   + `package-load` 全绿），5 个卡点，报告 `documentation/tasks/Q1-B7-drill.md`。
+   5 个卡点的回填见报告末尾：`extending.md` 的「只依赖 api」示例与
+   `define-minor-mode`/`register-document-format` 的层级冲突是**文档问题**，已记进
+   §7.3 第 9 条；`package-install` 返回旧描述符是**真 bug**，另立。
 5. **B1 容器实测**：本机没有 docker/podman，`bootstrap-container.sh` 只做了语法检查与
    「没有运行时」的明确报错；**没有真实容器数字**。B3 的 Lisp 层冷启动有真实数字（222s，
    见 `dev/.restore-drill.log`）。
@@ -241,3 +245,8 @@ python3 tools/check-doc-facts.py                         → 通过（计数 113
    把 chat 那 4 处收进「派生写」的显式 API 是下一步。
 8. **A1 的 12 个升级候选**一个都没落（本轮只产出清单）。优先 `keybindings` 的 4 处只
    打印不 check —— 那是「审计红了门禁还绿」的真问题。
+9. **B7 的 5 个卡点**：3 个是文档问题（`extending.md` §1 的示例引用 `eikonal.clim`/
+   `eikonal.editor.base` 与「只依赖 api」矛盾；`define-minor-mode` /
+   `register-document-format` 被文档点名但实测是 `:INTERNAL`；`find-command-by-name`
+   签名没写），2 个是 API/实现问题（`user-command-p` 在 `:INTERNAL`、
+   `package-install` 返回的 desc 仍指向归档源且 `:INSTALLED-P NIL`）。
