@@ -1,6 +1,6 @@
 # K1：公式节点写路径（设计与落地规划）
 
-> 状态：design；最后核对：2026-10-31。
+> 状态：design；最后核对：2026-11-04（§1「现在」、§2.3、§3.5 与测试条数按代码核对）。
 > 相关：[status.md](status.md) §3.1「直接编辑的下一层」、
 > [迁移期规划（归档）](archive/2026-10-document-migration.md) 的 K1/L5、
 > [迁移后缺口队列（归档包）](archive/2026-11-archive-docs.tar.gz)。
@@ -15,12 +15,12 @@
 - `eikonal.math:formula` 通过 `api:document-object-kind` 回答 `:math-formula`；
   kind 由 math 包加载时注册，文档里包在 `doc:inline-object` 节点里（一个节点、一个盒）。
 - 公式内容存在 `formula-expression`（数学树），排版成 TeX box 存在 `formula-box`。
-- 点入子式后的结构编辑（`eikonal.math/structure.lisp`）直接改公式对象：
-  `formula-note-object-edit` 用 `api:note-document-object-edit` 挂一对
-  revert/redo 闭包，撤销时**重新排版同一个对象**（`formula-restore-expression`），
-  节点身份不变。
-- 因此：文档位置只能指到「整个公式」；选区/光标进不了子式；公式永远是一个不可拆的
-  盒，不参与断行（L5 落空）；复制/粘贴、注解、链接都只能针对整条公式。
+- 有 document session 时，结构编辑走**值式提交 + 换节点**：`formula-commit-edit` 排
+  新对象、`session-edit :insert-object` 换掉旧节点，旧对象不改（见 §3.6b/§3.8）。
+  只有**没有 session** 的预览/测试路径才回落到 `formula-note-object-edit` 的
+  object-edit 闭包。
+- 因此：document 位置只能指到「整个公式」，选区/光标进不了子式；公式内部不可拆，但
+  整盒可以是一个**断点单元**（K1c-1，窄宽度下会断行）；子式参与断行（L5）仍未做。
 
 ## 2. 目标模型
 
@@ -37,6 +37,8 @@ document
 ```
 
 - 每个数学结构对应一个节点类，实现 `doc:node-children`（子式顺序即位置顺序）。
+  **实现现状**（§3.12 收口）：没有按结构拆类，只有 `math-node`（kind `:math`）与
+  `formula-node`（kind `:formula`）；上面的树是目标形状。
 - **根节点带原文**（TeXmacs 串或 Markdown `$...$` 源），作为序列化/降级依据；
   子节点不各自保存源码，避免同一内容两份真相。
 - 节点身份稳定：一次事务内未改动的子式保持 `eq`，这样 layout 的段落缓存与
@@ -56,8 +58,9 @@ document
   改为**节点替换事务**：用 `doc:document-replace` 把目标子式节点换成新子树。
 - 连续键入（`+`、数字、名字）仍可以先落成 `math-atom` 的文本节点编辑；一个命令内的
   多次键入合并成一次事务（沿用 T7 的事务/合并规则）。
-- 废弃 `formula-edit-state-undo/redo` 与 `formula-note-object-edit`；撤销统一走
-  document undo。公式对象只保留「排版结果 + 来源」的缓存角色。
+- `formula-edit-state-undo/redo` 与 `formula-note-object-edit` **只保留在无 session
+  的回落路径**（预览/测试）；有 session 时撤销统一走 document undo。公式对象只保留
+  「排版结果 + 来源」的缓存角色。
 
 ### 2.4 排版
 
@@ -149,8 +152,8 @@ document
 - 退出编辑时清掉下标（否则读公式会“复活”文档里的对象）；
 - `*formula-edit-document*` 动态覆盖：没有当前 session 的审计/批处理直接指定文档。
 
-测试：`check-formula-nodes` 37 项，新增 4 项（提交后解析到新对象、撤销后解析回旧对象、
-路径失效被清、重做后又解析到新对象）。
+测试：`check-formula-nodes` 39 项（以脚本输出为准），含提交后解析到新对象、撤销后解析
+回旧对象、路径失效被清、重做后又解析到新对象。
 
 仍然留下的一小步（K1b-2c）：编辑 BODY 还是“原地改对象”，提交时再把旧对象退回 BEFORE；
 真正值式编辑（只算新表达式、完全不碰对象）可以在 K1d 清理时做。
@@ -170,12 +173,10 @@ document
 不是 text-box，所以「行内公式作断点单元」在引擎里**本来就成立**，不需要新代码；段落缓存
 按节点身份失效，K1b 的「换节点」只重排受影响的那一段（3ms 数字就是证据）。
 
-**K1c-2（未做）**：真正的「公式子树出盒」需要一个 core 侧的盒提供者协议 ——
-现在 `typeset-node ((node inline-object))` 只走 `inline-object-metrics`（CLIM 度量），
-v6 的 `formula-typeset-box` 还没被引擎消费。做法是给 core 加一个
-`inline-object-typeset-box`（默认回落 `inline-object-metrics`），math 为 `formula`
-特化它；节点树里的每个子式再各自出盒是更后一步（要在 core 里能按
-`formula-node` 的 `node-children` 递归排）。等这两步都做完，公式才算真正参与断行
+**K1c-2 已落地**（2026-11-03，见 §3.6）：core 有 `inline-object-typeset-box`
+（默认回落 `inline-object-metrics`），math 为 `formula` 特化它并返回 `hbox`；子盒挂在
+`typeset-object-box` 上、按 `BOX-SOURCE` 命中。剩下的是子式参与断行（L5，另立），
+不是「出盒」本身。
 （L5）。
 
 ## 3.6 K1c-2a：对象自带行内盒的协议（2026-10-30）
@@ -242,8 +243,8 @@ TeX 盒（源码标注 `ANNOTATE-FORMULA-SOURCE-BOXES` 已把子式路径写在 
 上），宽/高/深按公式缩放换算；core 的 `BOX` 结构新增 `SOURCE` 槽（`BOX-SOURCE`
 访问器，经 `eikonal.api` 导出），**core 只透传，不解释**。
 
-- 测试（`check-formula-inline` 4 项）：路径顺序 `((0) (1))`、`BOX-SOURCE` 一致、
-  宽度为正、落在整盒宽度内；
+- 测试（`check-formula-inline` 6 项）：对象盒存在、宽度为正、`x^2` 带子盒、
+  `BOX-SOURCE` 命中、落在子盒内、分式比原子更高；
 - 下一步：`INLINE-OBJECT-TYPESET-BOX` 返回 `hbox`/`vbox` 子盒树，core 的绘制/命中
   按 `BOX-SOURCE` 递归（命中子式、断行时把子式当独立单元）。
 
@@ -274,7 +275,9 @@ core 新增两个通用原语（`eikonal.editor.base`，经 `eikonal.api` 导出
 最深命中优先）；这两个原语是给**新的**对象（图片热点、将来的 sub-box 消费者）用的
 通用几何，不必各自重算。
 
-`check-layout-perf` 18 → 22 项：子盒数量、命中 `(0)`、命中 `(1)`、落在子盒外 NIL。
+`check-layout-perf` 增加了子盒相关的断言（子盒数量、命中 `(0)`、命中 `(1)`、落在
+子盒外 NIL）；具体条数以 `report-audit` 输出为准（静态数是 13 个 `check` + 11 个
+`check-ms`）。
 
 ### 3.12 K1d / K1c-2b 第 2 步：裁决（2026-11-03，LM1-C）
 

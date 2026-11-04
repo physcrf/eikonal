@@ -1,8 +1,9 @@
 # 包系统（eikonal.package）
 
-> 状态：current；最后核对：2026-10-28。
-> 实现：`code/package/`（系统 `eikonal.package`），界面在
-> `code/gui/clim-esa/packages.lisp`。审计：`dev/audits/check-packages.lisp`、
+> 状态：current；最后核对：2026-11-04（命令名、界面文件与清单示例按代码核对）。
+> 实现：`code/package/`（系统 `eikonal.package`），界面在 `code/gui/clim-esa/` 的
+> `packages.lisp` / `packages-menu.lisp` / `packages-menu-commands.lisp` /
+> `packages-document.lisp` / `packages-commands.lisp`。审计：`dev/audits/check-packages.lisp`、
 > `dev/audits/check-package-lock.lisp`。
 > 主题见 [theme.md](theme.md)，运行时扩展见 [extending.md](extending.md)。
 
@@ -29,7 +30,7 @@
 - 启动时可配置地自动加载 `:none` / `:selected` / `:all`（`auto-load.sexp`）；
 - 运行时包和主题包都能装；主题包安装后 `load-theme` 立刻能看见；
 - `M-x list-packages` 打开可标记的包菜单，支持批量安装/删除/升级；
-- `M-x install-package` / `load-package` / `unload-package` / `delete-package` /
+- `M-x install-package` / `load-package` / `unload-package` / `delete-installed-package` /
   `upgrade-package` / `describe-package` 仍可按名字操作。
 
 ### 1.2 明确不做（当前阶段）
@@ -96,8 +97,8 @@ eikonal.package：版本、约束、依赖图、事务、安装目录、selected
 
 ```lisp
 (:name "markdown"
- :version "0.1.0"
- :api-version 6
+ :version "0.3.0"
+ :api-version 13
  :description "Markdown 主模式"
  :systems ("eikonal.markdown")
  :entry-system "eikonal.markdown"
@@ -124,7 +125,7 @@ eikonal.package：版本、约束、依赖图、事务、安装目录、selected
 
 ```lisp
 (:name "eikonal-dark"
- :version "0.1.0"
+ :version "0.3.1"
  :kind :theme
  :summary "eikonal 的深色主题"
  :themes ("eikonal-dark"))
@@ -367,7 +368,7 @@ demo-theme-1.0.0/
 | `M-x load-package` | 激活已安装/内置包（安装与加载分开） |
 | `M-x unload-package` | 摘运行时注册；有已加载的依赖者时拒绝（需 `:force`） |
 | `M-x install-recommended-packages` | 安装 markdown/math/image/link/smex/eikon 推荐集 |
-| `M-x delete-package` | 删除已安装包；有依赖者时拒绝 |
+| `M-x delete-installed-package` | 删除已安装包；有依赖者时拒绝 |
 | `M-x upgrade-package` | 升到归档最高版本 |
 | `M-x describe-package` | 版本、状态、依赖、系统、主题、目录 |
 | `M-x set-package-auto-load-mode` | 设置启动自动加载 :none / :selected / :all |

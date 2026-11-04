@@ -1,6 +1,6 @@
 # 命令层：用户命令、内部命令与公共函数
 
-> 状态：current；最后核对：2026-10-29。核心迁移完成（`DEFINE-COMMAND` 默认
+> 状态：current；最后核对：2026-11-04（逐条对命令与导出核对）。核心迁移完成（`DEFINE-COMMAND` 默认
 > `:internal`、核心 legacy 清零）；其余第三方包按同一约定迁移。
 > 相关实现：[command-source.lisp](../code/gui/clim-esa/base/command-source.lisp)、
 > [smex.lisp](../../eikonal.smex/smex.lisp)、[help.lisp](../code/gui/clim-esa/help.lisp)。
@@ -93,13 +93,13 @@
 | `save-buffer` | `com-save-buffer` | `C-x C-s`（普通函数改名为 `save-buffer-file`） |
 | `execute-extended-command` | `com-execute-extended-command` | `M-x` |
 | `chat-transcript-buffer` / `new-chat` / `chat-interrupt` … | `com-chat-*` | `C-c C-t` / `C-x n` / `C-c C-c` |
-| `comment-line` / `uncomment-line` / `indent-line` | `com-comment-line` … | `M-;` / `C-M-;` / `TAB` |
+| `comment-line` / `uncomment-line` | `com-comment-line` / `com-uncomment-line` | `M-;` / `C-M-;`（没有缩进命令，`TAB` 不绑缩进） |
 | `complete-at-point` / `help-follow-link-at` / `set-mode` | `com-complete-at-point` … | `C-M-i` / mouse / M-x |
 | `list-kill-ring` / `refresh-read-only` / `show-document-window` | `com-list-kill-ring` … | `C-c C-y` / M-x / `C-c v` |
 | `chat-copy-markdown` / `chat-transcript-follow` / `chat-write` … | `com-chat-*` | `C-c C-m` / `C-c C-f` / `C-M-r` … |
 | `markdown-preview` / `normalize-markdown-buffer` / `markdown-toggle-task-at-point` | `com-markdown-*` | 模式键 / M-x |
 | `edit-image-alt-at-point` / `edit-image-alt` / `reload-image` | `com-edit-image-*` … | `C-c C-i` / `C-c C-d` |
-| `edit-rich-text-attributes` / `edit-rich-text-at-point` | `com-edit-rich-text-*` | `C-c C-r` |
+| `edit-rich-text-at-point` | `com-edit-rich-text-at-point` | `C-c C-r`（`edit-rich-text-attributes` 没有键绑定） |
 | `formula-structure-*` / `edit-formula-*` | `com-formula-structure-*` … | `C-c C-e` 一族 / `C-c C-m` |
 
 这些命令的 M-x 名字、C-h 显示名、按键都已经指向用户命令；旧 `com-*` 仍在镜像里，
@@ -146,7 +146,7 @@
   元数据（`C-h` 的显示名/按键/来源仍走 `help-data`），`platform.lisp` 不再保留
   业务白名单表。
 - 直接用 `eikonal.clim:define-command` 定义命令的包，用
-  `eikonal.api:register-command-metadata` 登记同样的字段；非法值加载期报错。
+  `eikonal.editor.base:register-command-metadata` 登记同样的字段；非法值加载期报错。
 - `PLATFORM-CALL-COMMAND` 执行前检查 `:agent-callable` 与 `:condition`，拒绝时
   报 `COMMAND_NOT_AGENT_CALLABLE` / `COMMAND_ARGS_UNSUPPORTED`，不会「先跑再说」。
 
@@ -161,6 +161,6 @@
 - 只有 14 条命令声明了 agent 可调用的元数据；其余用户命令保持 fail-closed，
   要放开就在命令定义处加声明（不是改核心表）；
 - `DEFINE-MODE :keys` 还没有强制用户命令校验；
-- `eikonal.api` 已导出 `define-user-command` / `bind-user-key` / `user-command-p` /
-  `register-command-metadata` / `command-metadata`；
+- `eikonal.api` 已导出 `define-user-command` / `bind-user-key` / `user-command-p`；
+  `register-command-metadata` / `command-metadata` 仍在 `eikonal.editor.base`，没有进 api；
 - `USER-COMMAND-P` 只是可见性/契约，不是 Lisp 访问控制；用户仍可以用 `::` 调内部符号。

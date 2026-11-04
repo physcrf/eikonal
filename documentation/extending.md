@@ -1,6 +1,6 @@
 # 包与运行时扩展指南
 
-> 状态：current；最后核对：2026-10-29（一致性复核）。
+> 状态：current；最后核对：2026-11-04（API 版本、命令元数据、渲染器签名对齐代码）。
 
 > 2026-10-25。给「加一门语言 / 加一类对象 / 打一个包」的人看。
 > 状态与验证见 [status.md](status.md)，完整架构见 [architecture.md](architecture.md)。
@@ -60,13 +60,16 @@
 
 - `:safety` = `:read` / `:write` / `:destructive`，只决定暴露分级，不等于审批；
 - `:approval` = `:never` / `:ask`；`:ask` 每次执行都走 `tools/pre-execute` 审批；
-- `:undo-group` = `t` 表示命令的正文编辑进一个 document 事务、留下一条撤销记录；
+- `:undo-group` = `t` 是**声明**「这条命令会改正文」：document 事务由命令边界统一包
+  （`gui-commands.lisp` 的 `:around`，不看元数据），审计拿声明和实际是否留下撤销
+  条目做核对；
 - `:agent-callable` = `:yes` / `:no` / `:conditional`；`:conditional` 还要写
   `:condition`（给人看的前置条件说明），可选 `:condition-predicate`
   （`(lambda (frame) ...)`，返回真才允许执行；缺省是「缓冲区必须已有文件」）。
 
 用普通 `eikonal.clim:define-command` 定义的命令，可以单独调用
-`eikonal.api:register-command-metadata` 登记同样的字段；非法值在加载期就报错。
+`eikonal.editor.base:register-command-metadata` 登记同样的字段（它不在 `eikonal.api`）；
+非法值在加载期就报错。
 内部命令（`define-internal-command` / `define-command`）无论怎么声明都不会变成
 agent 可调用。改完跑 `dev/audits/check-command-contract.lisp`。
 
@@ -95,7 +98,8 @@ agent 可调用。改完跑 `dev/audits/check-command-contract.lisp`。
 | `:keys` | `((命令 手势表) ...)` 声明式绑键 |
 | `:priority` / `:lighter` | 组合顺序 / 模式行短名 |
 
-`define-minor-mode` 参数相同，但没有视图/分析器选项；另有 `:enable-hook` / `:disable-hook`。
+`define-minor-mode` 参数相同；视图/分析器选项已删除（传了报未知关键字）；另有
+`:enable-hook` / `:disable-hook`。
 `define-global-minor-mode` 对所有缓冲区生效。
 
 ### 第三步：关联文件类型
@@ -120,15 +124,16 @@ shebang → 后缀。目录配置支持 `:file-types` / `:file-names` / `:interp
   eikonal.my-lang.asd
   packages.lisp
   mode.lisp
-  view.lisp
 ```
+
+（不要在包里写 `view.lisp`：视图层 T8 已删除，编辑面由 document surface 承担。）
 
 清单（`eikonal-package.sexp`）是一个 plist：
 
 ```lisp
 (:name "my-lang"
- :version "0.1.0"
- :api-version 6
+ :version "0.3.0"
+ :api-version 13
  :description "My Language major mode"
  :systems ("eikonal.my-lang")
  :entry-system "eikonal.my-lang"
@@ -156,11 +161,13 @@ shebang → 后缀。目录配置支持 `:file-types` / `:file-names` / `:interp
 ## 2. 包与依赖边界
 
 - 新包优先只依赖 `eikonal.api`；CLIM 自己的公开绘图/文本样式 API 可以直接用。
-- `eikonal.api` 目前是 v4：v2 加了模式/视图/document/renderer/聊天投影，v3 加了
-  face 与自定义主题（`defface` / `deftheme` / `theme-face-*`），v4 加了 mode 的
-  document 能力/codec（`mode-document-capabilities`、`mode-parse-document`……）与
-  `document-session` / `session-edit`。清单里的 `:api-version` 大于当前值会被拒绝；
-  低版本包照旧加载。
+- `eikonal.api` 目前是 **v13**：v2 加模式/document/聊天投影，v3 加 face 与主题，
+  v4 加 mode 的 document 能力/codec 与 `document-session`/`session-edit`，
+  v5 把 link 移出核心并加缺包占位，v6 是 typeset 盒协议，v7 把 `VIEW` 改名，
+  **v8–v9 删掉旧渲染器与视图导出**，v10 加平台查询/命令调用/运行时写面，v11 加
+  kind 自注册与 inline resolver，v12 加窗口/缓冲区原语，v13 把模式/钩子/surface/
+  typeset 协议收进契约面。清单里的 `:api-version` 大于当前值会被拒绝；低版本包
+  照旧加载。
 - `eikonal.math` / `eikonal.image` / `eikonal.markdown` 这些包声明 `eikonal.api`，
   不引用 `eikonal.editor.base` / `eikonal.base` 内部符号。
 - `eikonal.rich-text` 是核心系统，随 `eikonal.editor` 加载；它直接依赖
@@ -202,10 +209,10 @@ document 的节点类型是开放的。core 内置 kind 只有纯文本、富文
 渲染器协议：
 
 ```lisp
-(defmethod eikonal.editor.base:node-metrics ((node my-node) context)
+(defmethod eikonal.editor.base:node-metrics ((node my-node) stream context)
   (values width height baseline))
 
-(defmethod eikonal.editor.base:render-node ((node my-node) stream context)
+(defmethod eikonal.editor.base:render-node ((node my-node) stream context x baseline)
   ...)
 ```
 
@@ -219,9 +226,10 @@ document 的节点类型是开放的。core 内置 kind 只有纯文本、富文
 - `register-package-lifecycle` 登记 `:initialize` / `:teardown` 函数；加载后跑初始化，
   卸载前跑清理。
 - `unload-package` 摘模式、文件类型、钩子与包登记的命令/按键，状态记 `:disabled`；
-  ASDF 代码仍在镜像里，设置持久化还没做。
+  ASDF 代码仍在镜像里。禁用状态落盘到 `~/.eikonal.d/runtime-packages.sexp`，启动读回。
 - 包间依赖在**安装层**由 `eikonal.package` 解析（`:requires` + 事务，依赖先装）；
-  运行时加载器本身不做依赖检查，`:requires` 仍会登记在清单里供诊断。
+  运行时加载器也按 `:requires` 递归加载（`load-package` 先递归依赖，再按 `:systems`
+  顺序 ASDF 加载）。
 
 ---
 

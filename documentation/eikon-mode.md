@@ -1,6 +1,8 @@
 # eikon 模式（`.eikon` 全量文档）规划
 
-> **状态：current（implemented 2026-10-27，P2.6）**。`eikonal.eikon` 是第六个包；
+> **状态：current（implemented 2026-10-27，P2.6）**；2026-11-04 复核清单版本、
+> file-types、写盘形式与 surface 键位。`eikonal.eikon` 是九个可安装包
+> 之一；
 > `.eikon` / `eikon-mode` / 页面 v3 / 嵌入文档引用已落地，旧 `.eik` 是只读 legacy。
 > 拆包历史见 [archive 压缩包](archive/2026-11-archive-docs.tar.gz)；当前任务见
 > [tasks/README.md](tasks/README.md)。
@@ -74,7 +76,7 @@ Lisp 页面；可以放富文本、公式、图片、链接、嵌入文档和块
   (eikonal.image:make-image ...)
   (eikonal.link:make-link ...)
   (eikonal.eikon:make-embedded-document :path "chapter.eikon")
-  (:block :kind :heading :children ("Title") :attributes (:level 1)))
+  (eikonal.base:make-block-page :heading (list "Title") :attributes (:level 1)))
 ```
 
 - 读：`read` + `eval` 页面 → 元素 → 节点；缺包构造落 `foreign-object`；
@@ -87,7 +89,7 @@ Lisp 页面；可以放富文本、公式、图片、链接、嵌入文档和块
 
 `embedded-document-object`：
 
-- 字段：`path`（相对/绝对）、可选 `page` 快照、`read-only-p`、`title`；
+- 字段：`path`（相对/绝对）、`read-only-p`、`title`（没有 page 快照槽）；
 - 第一版按**引用**：显示文件名/标题与只读预览，`C-c C-o` 在独立 surface 打开；
 - 打开时按 `.eikon` 规则解析；目标缺失/缺包 → 占位框 + 原因；
 - 保存只写引用（不内联整页）；`M-x eikon-import-document` 才把内容铺平插入；
@@ -127,11 +129,13 @@ Lisp 页面；可以放富文本、公式、图片、链接、嵌入文档和块
 | `C-c C-e` | 编辑当前对象（公式结构/图片属性/链接） |
 | `M-↑/M-↓` | 块/对象上下移动 |
 | `C-c C-t` | 表格：插入/切换单元格 |
-| `C-c C-r` | 只读源码 / 回到 surface |
+| `C-c C-r` | 回到 line view（只读源码；surface 表里绑的是 `return-main-surface`） |
 | `C-x C-s` | 保存 `.eikon` |
-| `C-x C-v` | 回 line view |
+| `C-x C-v` | 在 line view 与 surface 之间双向切换（`toggle-main-document-surface`） |
 
 键位在包里定义，核心 `global-table` 只保留通用编辑键；包加载/卸载时绑定/清理。
+注意 `C-c C-i` / `C-c C-d` 与 image 包的 `edit-image-alt-at-point` / `reload-image` 同绑在
+`global-table` 上：同时装两个包时后加载者覆盖前者（eikon 模式里以 eikon 的命令为准）。
 
 ### 4.3 块与行内标记
 
@@ -157,15 +161,15 @@ Lisp 页面；可以放富文本、公式、图片、链接、嵌入文档和块
 
 ```lisp
 (:name "eikon"
- :version "0.1.0"
- :api-version 5
+ :version "0.3.0"
+ :api-version 13
  :kind :runtime
  :summary "eikonal 全量文档模式（.eikon）"
  :systems ("eikonal.eikon")
  :entry-system "eikonal.eikon"
  :requires (("link" ">=0.1") ("math" ">=0.1") ("image" ">=0.1"))
  :provides (:modes ("eikon-mode")
-            :file-types ("eikon"))
+            :file-types ("eikon" "eik"))
  :commands (...))
 ```
 
@@ -192,7 +196,7 @@ Lisp 页面；可以放富文本、公式、图片、链接、嵌入文档和块
 
 ### 5.4 需要的核心扩展
 
-- `register-document-format` / `find-document-format`：
+- `register-document-format` / `document-format-for-path` / `document-format-for-type`：
   - 键是后缀；值是 reader/writer/opener 或 hook；
   - `open-path`、`read-path-into-buffer`、保存按后缀分派；
   - 无注册后缀仍走纯文本。

@@ -1,6 +1,6 @@
 # 架构与决策
 
-> 状态：current；最后核对：2026-11-02（新增 §1.4 开发模型）。
+> 状态：current；最后核对：2026-11-04（§4.4–4.5 对齐当前 API 版本、包数与加载器行为）。
 
 > 2026-11-02。§1.4 明确开发模型：作者 = 唯一用户 = 唯一维护者；本文所有「不为
 > 第三方 / 不追上游」的取舍都以它为前提。
@@ -304,17 +304,18 @@ kind 由对应包在加载时登记。
 
 ### 4.4 生命周期与 API 版本
 
-- `runtime-api-version` 当前为 **5**；清单 `:api-version` 大于它时拒绝加载。
+- `runtime-api-version` 当前为 **13**；清单 `:api-version` 大于它时拒绝加载。
 - `register-package-lifecycle` 登记 `:initialize` / `:teardown`；加载后跑初始化，卸载前清理。
 - `unload-package` 摘模式、文件类型、钩子，状态记 `:disabled`；ASDF 代码仍在镜像里。
 - 卸载会摘掉包登记的命令与按键（`retire-package` → `%remove-runtime-command`）；
-  设置持久化还没做。包间依赖已经能在**安装层**解析
-  （`eikonal.package` 的 `:requires` + 事务），但运行时加载器本身仍不做依赖检查。
+  禁用状态落盘到 `~/.eikonal.d/runtime-packages.sexp`（启动读回），安装/升级/删除后
+  `package-lock.sexp` 原子刷新。包间依赖在**安装层**解析（`:requires` + 事务），
+  运行时加载器也按 `:requires` 递归加载（依赖先于被依赖者）。
 
 ### 4.5 边界
 
 `eikonal.api` 是包唯一**应该**依赖的 eikonal 包；CLIM 自己的公开 API 仍可直接用。
-六个可安装包（markdown / math / image / link / smex / eikon）都声明
+九个可安装包（markdown / math / image / link / smex / eikon / pdf / ebib / latex）都声明
 `eikonal.api`，不再引用 `eikonal.editor.base` / `eikonal.base` 内部符号；rich-text
 已入核，直接依赖 editor.base/base/cluffer。公共 API 已导出 inline-object、
 decoration、document 模型与 renderer 协议。

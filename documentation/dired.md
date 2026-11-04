@@ -1,6 +1,6 @@
 # Dired（仿 Emacs 的目录编辑器）设计与实现规划
 
-> 状态：design（P0 前半已实现）；最后核对：2026-10-31。
+> 状态：current（P0–P2 已完成、P3 部分）；最后核对：2026-11-04。
 >
 > **2026-10-31 实现备注**：显示形态改为 **document surface**（只读 session），不再用
 > fundamental view——T8 正要删后者。**P0 已完成**：`dired-ops`（列举/排序/行格式/
@@ -10,8 +10,24 @@
 > **P2 完成**：标记（`m`/`u`/`U`/`t`/`d`）、`x` 批量删除（确认 + 错误汇总，只删
 > 文件/链接/空目录）、`D` 立即删、`C` 复制、`R` 改名/移动（多选目标须为目录）、
 > `+` 建目录。**P3 基本完成**：`C-x C-j`（dired-jump）、`C-x C-f` 打开目录进 dired（`open-path`
-转 `open-dired`，dired 未加载时退回旧锚点标签页）。剩余鼠标、逐行着色、wdired。下面的“普通文本缓冲区 + dired-view”段落按
-> fundamental view 写的，接线时以本备注为准。
+> 转 `open-dired`，dired 未加载时退回旧锚点标签页）。剩余鼠标、逐行着色、wdired。
+>
+> **2026-11-04 复核（本备注优先于下面正文）**：下面 §2–§5、§7、§9、§10 里仍按
+> 「Cluffer 文本缓冲区 + dired-view」写，那是 P0 前的设计基线，**没有照此实现**。
+> 实际形状：
+> - 文件是 `dired-ops.lisp` / `dired.lisp` / `dired-actions.lisp`（没有
+>   `dired-commands.lisp`），加载顺序也是这个次序。
+> - 数据结构是 `dired-document` struct（`header-lines` 3、`entries` 向量、`marks`
+>   哈希），显示是**只读 document session**，`dired-mode` 声明
+>   `'(:document.read-only :selection :copy)`；`dired-table` 继承
+>   `document-surface-table`。
+> - 标记不是「只改第 0 列」：`dired-set-mark-at-point` 改哈希后调 `dired-rebuild`
+>   重建整篇 document。
+> - 键表实际只有 `RET`/`^`/`g`/`q`/`n`/`p`/`s`/`S`/`(`/`.`/`m`/`u`/`U`/`t`/`d`/`x`/
+>   `D`/`C`/`R`/`+` 等；没有 `w`/`W`/`y`/`?`，没有 dired 专用的 `C-x C-q` 保护。
+> - 文件操作：删除只删文件/链接/空目录（不递归）；**复制目录未实现**（直接报错）；
+>   没有符号链接按链接复制、保留 mode、覆盖询问；错误只报第一条。
+> - `check-dired` 现在是 38 项，含离屏 frame 的打开/导航/排序/`open-path` 段。
 > 本文是 dired 的设计与落地规划：目标行为、数据模型、键位、文件操作、与现有系统的
 > 接缝、分阶段验收与已知限制。实现落地后，能力与缺口以 [status.md](status.md) 为准。
 > 相关文档：[mode-system.md](mode-system.md)（模式/视图/命令表）、
@@ -20,16 +36,17 @@
 
 ## 0. 一句话
 
-**dired 是一块只读的普通文本缓冲区**：一行一个目录条目，列 0 是标记字符，行号按
-`entries` 向量映射到条目；`dired-mode` 给这张表命令表与视图，`dired-ops` 负责真正的
-文件系统操作。它不新开包、不新开 ASDF 系统，放在 `eikonal.editor` 里。
+**dired 是一块只读 document**（tree 后端）：标题两行 + 一行一个目录条目，列 0 是标记
+字符，节点下标按 `entries` 向量映射到条目；`dired-mode` 声明 document 能力，
+`dired-ops` 负责文件系统操作与 document 构造，`dired-actions` 放命令与用户入口。
+它不新开包、不新开 ASDF 系统，放在 `eikonal.editor` 里。
 
 ## 1. 已确认的决策
 
 | 决策 | 结论 |
 | --- | --- |
-| 代码位置 | `eikonal.editor` 核心，新增 `dired-ops.lisp` / `dired.lisp` / `dired-commands.lisp`；不新开 `eikonal.dired` 包 |
-| 显示形态 | 普通 Cluffer 文本缓冲区 + `dired-mode` + 专用 `dired-view`；**不做** document surface |
+| 代码位置 | `eikonal.editor` 核心，`dired-ops.lisp` / `dired.lisp` / `dired-actions.lisp`；不新开 `eikonal.dired` 包 |
+| 显示形态 | 只读 document session + document surface（tree 后端）；不做专用 `dired-view`（T8 后视图层已删） |
 | `C-x C-f` 打开目录 | 改为进入 dired，替代原来的“目录锚点标签页”；AI 锚点语义由 dired 缓冲区的 `filepath` 保留 |
 | wdired | 不进第一版；`C-x C-q` 先拒绝并提示。P4 再做“在列表里改文件名” |
 | 删除 | 默认永久删除 + 确认；回收站以后做成可选变量，不默认依赖 `gio` |
@@ -37,7 +54,7 @@
 | 鼠标 | 第一版以键盘 `RET` 为主；鼠标点击/双击放 P3 |
 | 缓冲区命名 | `*Dired* ~/path/`，一个目录一块缓冲区 |
 
-## 2. 为什么是普通文本缓冲区
+## 2. 为什么是普通文本缓冲区（P0 前的设计基线，已被 document surface 取代）
 
 ### 2.1 与现有实现对齐
 

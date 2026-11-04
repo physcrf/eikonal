@@ -1,6 +1,7 @@
 # 图片支持（eikonal.image）设计与规划
 
-> 状态：design；最后核对：2026-11-02（APNG 已落地）。
+> 状态：design；最后核对：2026-11-04（P0–P5 后的可用性、缓存、审计名按代码核对；
+> §1.3/§1.4 保留为开工前快照并已标注）。
 > 本文是 `eikonal.image` 的规划稿：目标、边界、现状缺口、分阶段落地与验收。
 > 当前能力与已知缺口以 [status.md](status.md) 为准；本文描述“要变成什么样”。
 
@@ -38,14 +39,18 @@
 
 | 层 | 是否默认加载 | 作用 |
 | --- | --- | --- |
-| `eikonal.image` | 否（同级可选包，默认不加载） | 图片对象、命令、`.eikon` 形式 |
-| `eikonal.clim.bitmaps`（opticl） | 否（不在默认构建） | 位图解码（PNG/JPEG/…） |
+| `eikonal.image` | **是**：`run.sh` 默认 `EIKONAL_PACKAGES=1` / `AUTO_LOAD=all`，清单是 `:kind :runtime` | 图片对象、命令、`.eikon` 形式 |
+| `eikonal.clim.bitmaps`（opticl） | 否（不在默认构建），但**首次解码时自动 `asdf:load-system` 一次** | 位图解码（PNG/JPEG/…） |
 
-因此普通 `./run.sh` 下：带图的 `.eikon` 先报 `Package EIKONAL.IMAGE does not exist`；
-用 `M-x load-package image` 装上 image 包但没有 bitmaps，则任何格式都只显示占位框。
-**“框架已实现”不等于“默认能看”。**
+普通 `./run.sh` 下 image 包已经在；bitmaps 缺省不在镜像里，第一次画位图时按需加载，
+加载失败才降级成占位框（`eikonal.image/image.lisp` 的 `%ensure-bitmap-backend`）。
+**“框架已实现”与“默认能看”现在是同一件事，除非 bitmaps 装不上。**
 
-### 1.3 加载 bitmaps 后的实际格式
+### 1.3 加载 bitmaps 后的实际格式（2026-10-27 开工前快照，已过时）
+
+> **2026-11-04 复核**：这一节记录的是 P0 之前的扩展名分派与格式缺口；P0 之后改为
+> 显式 `:format` + 文件头 sniff（PNG/JPEG/GIF/TIFF/BMP/PNM），SVG 另有后端。
+> 当前能力见 status.md §2「图片缓存/格式」。下面保留当时的事实作为历史。
 
 eikonal 调 `make-pattern-from-bitmap-file` 时不带 `:format`，走的是 opticl 的**扩展名
 分派**，不是 CLIM 的 reader 表：
@@ -61,7 +66,12 @@ eikonal 调 `make-pattern-from-bitmap-file` 时不带 `:format`，走的是 opti
 | `.xpm` | ❌ | 同上；CLIM 的 XPM reader 用不到 |
 | SVG / WebP / BMP / AVIF / HEIC | ❌ | 没有 reader |
 
-### 1.4 已确认的问题
+### 1.4 已确认的问题（2026-10-27 快照，P0–P5 后多数已修）
+
+> **2026-11-04 复核**：1（默认加载）、2（显式 format + sniff）、3（16 位归一化）、
+> 4（共享缓存 + 字节预算）、5（`max-width`/auto-fit）、6（`insert-image`）、7（alt 进
+> 撤销）、8（SVG 后端）、9（聊天相对路径）都已落地；未做的是缩略图重采样、GIF/WebP
+> 动画、剪贴板贴图/拖放。下面保留开工时的清单。
 
 1. **默认不显示**：image 包与 bitmaps 都不在默认加载路径上（见 1.2）。
 2. **格式分派错位**：依赖扩展名 fallback，`.pnm`/`.xpm` 名存实亡；无后缀/改名的文件
@@ -105,8 +115,8 @@ eikonal 调 `make-pattern-from-bitmap-file` 时不带 `:format`，走的是 opti
    **mtime 是刷新语义的核心。**
 5. **优雅降级**：缺依赖/坏文件 → 占位框 + 原因 + alt；`reload-image` 可重试，不把错误
    抛进命令循环。
-6. **依赖策略**：`eikonal.image` 仍只依赖 `eikonal.api` + `eikonal.clim`；`opticl` 与
-   `rsvg-convert` 都是可选后端，不变成核心硬依赖。
+6. **依赖策略**：`eikonal.image` 依赖 `eikonal.api` + `eikonal.clim` + `bordeaux-threads`
+   （异步解码）；`opticl` 与 `rsvg-convert` 仍是可选后端，不变成核心硬依赖。
 
 ## 4. 分阶段
 
@@ -161,7 +171,8 @@ eikonal 调 `make-pattern-from-bitmap-file` 时不带 `:format`，走的是 opti
 
 ### P4 — 体验与性能
 
-- 大图异步解码/低分辨率缩略图：先占位，完成后 `dispatch-repaint`；`reload` 可取消。
+- 大图异步解码**已落地**（`image-object-start-async-decode`，后台线程解完请编辑器
+  重画）；剩下的只是低分辨率缩略图重采样。
 - 聊天 Markdown 图片按会话锚点解析相对路径；URL 仍只显示 alt（除非另做抓取）。
 - Markdown 编辑器里的 `![]()` 对象化：单独评估（涉及 `document-parse` 与源码 span 语义）。
 - 系统剪贴板贴图、拖放：平台层，后续。
@@ -213,7 +224,8 @@ tests/（eikonal.image）
 
 ## 6. 刷新与缓存语义
 
-- **缓存键**：`(kind, namestring, mtime, size, 目标宽高/DPI, crop)`；LRU + 字节预算。
+- **缓存键**：`(namestring, mtime, variant)`；位图 variant 为 NIL，SVG 用
+  `(:svg 目标宽度)`；LRU + 字节预算。
 - **位图**：按文件身份共享 pattern；`reload-image` 强制失效；默认不每帧 stat。
 - **SVG**：按目标尺寸档缓存；缩放变化重渲染。
 - **APNG**：按 `(namestring, mtime, size)` 共享已解码动画，LRU + 字节预算；
@@ -227,11 +239,10 @@ tests/（eikonal.image）
 
 PDF 是多页文档，不是图片格式；渲染/缓存/页语义归工作区的 `eikonal.pdf`。
 
-- 在 `eikonal.pdf` 里加轻量 `pdf-image` 引用对象（不是查看器的 `pdf-page`）：
-  `path / page / dpi 或 width / crop` + `%document / %pattern / %stamp`。
-- 懒打开；每次 metrics/draw 前 sync：`pdf-document-source-changed-p` 为真就重开文档、
-  丢 pattern、按页缓存键（已含 mtime/size）重渲染。
-- `make-load-form` 只存引用参数；`M-x pdf-insert-page` 把某页插入 `.eikon`。
+- **已落地**：`eikonal.pdf` 的 `pdf-image` 引用对象（`path / page / dpi` +
+  `%page-object / %error`），懒渲染、缺后端占位、`make-load-form` 只存引用。
+- 未做：`M-x pdf-insert-page` 这类插入命令（pdf 仓目前没有任何命令定义），
+  以及「源文件变了自动重开」的 sync——`pdf-document-source-changed-p` 不存在。
 - `.eikon` 里出现 `eikonal.pdf:make-pdf-image`，打开文档需要 pdf 包；建议把 `eikonal.pdf`
   变成内置/可安装包。
 - 若要求“没有 pdf 包也能打开 `.eikon`（只占位）”，改用 image 的 `:page/:dpi` + 渲染 hook；
@@ -242,19 +253,19 @@ PDF 是多页文档，不是图片格式；渲染/缓存/页语义归工作区�
 ## 8. 验收
 
 - `make check`（style + 结构 + 无窗构建）。
-- `check-image-object`：对象、`.eikon` round-trip、候选路径、字节来源、格式矩阵、降级。
-- `check-image-svg`：尺寸解析、缓存、坏 SVG、无工具；有 `rsvg-convert` 时做真实栅格化。
+- `check-image`：对象、`.eikon` round-trip、候选路径、字节来源、格式矩阵、降级。
+- `check-image-cache` / `check-image-async`：缓存键与预算、后台解码完成后重画。
 - `check-image-apng` / `check-image-render`：APNG 帧/像素/延时/循环/dispose/blend、
   坏文件降级、共享缓存、时钟/暂停/重播；离屏渲染两帧颜色变化。
 - 真窗口手验：各格式显示、`M-x insert-image`、改文件后 reload、SVG/缺工具占位。
-- 不回归：`check-chat`、`check-document-layout`、`check-document-surface`、`check-theme`
+- 不回归：`check-chat`、`check-document-surface`、`check-theme`
   （图片边框/主题相关项）。
 
 ## 9. 未决问题
 
 - 默认显示尺寸：原始像素 vs 页宽 fit；`*ui-scale*`/HiDPI 如何参与。
 - 缓存预算（例如 64MB）与淘汰策略；是否跨会话。
-- 异步解码的线程模型与取消。
+- 缩略图重采样与取消策略（异步解码本身已落地）。
 - 图片 file type 的 UX：只读查看器 vs 生成 `.eikon` 页。
 - SVG 栅格器：`rsvg-convert`（本机已有）vs `resvg`（单二进制）；Windows 降级。
 - PDF 引用方式：`pdf-image`（推荐）vs image hook（可移植性优先）。

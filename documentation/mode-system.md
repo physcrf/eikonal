@@ -1,6 +1,6 @@
 # 模式系统（mode）
 
-> 状态：current；最后核对：2026-10-25。
+> 状态：current；最后核对：2026-11-04（逐节对代码核对：视图层、缩进、自省接口）。
 
 > 2026-10-25。只讲模式系统：对象模型、定义形式、每缓冲区状态、组合、生命周期、自省。
 > 加语言的完整流程见 [extending.md](extending.md)；状态见 [status.md](status.md)。
@@ -50,9 +50,9 @@ priority 给确定的组合顺序。**
 | `:state-class` | nil | 每缓冲区状态类（`mode-state` 子类） |
 | `:comment-syntax` | nil | 行注释前缀，供 `M-;` 使用 |
 | `:keys` | nil | `((命令 手势表) ...)`，写进 `:command-table` |
-| `:slots` | nil | 模式级全局槽（暂未做） |
+| `:slots` | nil | 模式级全局槽：**未实现**，`:SLOTS` 不在 lambda list，传了报未知关键字 |
 
-`define-minor-mode` 参数相同，但没有视图/分析器选项（它们只是兼容字段）；另有 `:enable-hook` / `:disable-hook`。
+`define-minor-mode` 参数相同；视图/分析器选项已从 lambda list 删除（T8d-3），传了报未知关键字；另有 `:enable-hook` / `:disable-hook`。
 `define-global-minor-mode` 对所有缓冲区生效。命名约定（宏自动生成，不要手写）：
 
 - 类名：模式名本身；
@@ -68,8 +68,9 @@ priority 给确定的组合顺序。**
 ### 2.1 目标展开
 
 `define-mode` 先 `defclass`，再建实例、`register-mode`、安装 `:keys`，最后跑 body。
-`:keys` 没给 `:command-table` 时在宏展开期报错；`:state-class` 不是 `mode-state`
-子类、模式名与 `mode` / `minor-mode` 重名，都会在登记时警告。
+`:keys` 没给 `:command-table` 时在宏展开期报错。登记时只做一处检查：**同名模式来自
+另一个文件**时警告（`register-mode`，见 `code/base/mode.lisp`）；`:state-class` 的类型
+与重名没有额外校验。
 
 ## 3. 每缓冲区状态
 
@@ -78,7 +79,7 @@ priority 给确定的组合顺序。**
 - `mode-mixin` 有 `%mode-states`（`(模式 . 状态)` 的 alist）；`buffer-mode-state` 读写，
   非标准缓冲区返回 NIL。
 - 生命周期：`MODE-LEAVE` → 离开钩子 → 丢状态 → 换指针 → `MODE-ENTER` → 模式钩子 →
-  重建视图；minor 开关同顺序（关掉时状态留到钩子跑完）。
+  重建显示该缓冲区的 surface session；minor 开关同顺序（关掉时状态留到钩子跑完）。
 - 生命周期错误只报告（`*mode-error-reporter*`，默认 `WARN`），不打断模式切换。
 - 切模式时缓冲区自己的变量按模式继承链重算；不再由新老模式共享的变量保留旧值。
 
@@ -152,8 +153,7 @@ node），此时正文不变、没有撤销条目；mode 允许但这一阶段�
 
 **Markdown 结构编辑（Phase E）**：源码是 truth；解析出的块带 `:source-start` /
 `:source-end`，结构命令只替换当前块或选区的源码 span，再交给 `session-edit`。
-bold/italic/code、标题 set/promote/demote、列表/任务、引用、围栏与链接已接；表格
-表格已支持识别 + 单元格编辑（`C-c C-e`、上/下一个单元格），复杂表格结构不做。
+bold/italic/code、标题 set/promote/demote、列表/任务、引用、围栏与链接已接；表格已支持识别 + 单元格编辑（`C-c C-e`、上/下一个单元格），复杂表格结构不做。
 
 **主编辑区 ↔ document surface（Phase F）**：有文件或普通命名的 txt/md 经 `SHOW-BUFFER` / 打开文件时
 默认把主编辑区**当前窗格**换成 `document-surface-pane`（`:buffer` backend）；
@@ -194,16 +194,18 @@ T8 之后语法 view/analyzer 层删除：`MAKE-MODE-VIEW` / `MAKE-MODE-ANALYZER
 调用，`LINE-CACHE` 也已删除。`:view-class` / `:view-maker` / `:analyzer-class` 已从
 `define-mode` 的 lambda list 删除，再传会报未知关键字；编辑面由 document surface 承担。
 
-- 缩进由 `MODE-INDENT-LINE` 泛型决定（默认对齐上一条非空行）；`TAB` 绑到
-  `COM-INDENT-LINE`。
+- 缩进只剩扩展点：`MODE-INDENT-LINE` 泛型，核心不提供默认方法，`TAB` 也不绑缩进
+  命令（T7 删掉了 TAB 直写缩进；`com-indent-line` 不存在）。
 - 注释由 `:comment-syntax` 决定；`M-;` / `C-M-;` 走 `COM-COMMENT-LINE` /
   `COM-UNCOMMENT-LINE`。
 
 ## 6. 自省
 
-- `describe-mode` 打一行摘要：名字、parent、命令表、变量、按键数。
+- `describe-mode`（`C-h m`）走 `help-show-mode` 打开帮助 document 页：名字/种类/类/
+  parent/priority/lighter/state 类/注释前缀/钩子/命令表/来源/变量；一行摘要只在帮助
+  层不可用时兜底。
 - `mode-summary` / `mode-summary-string` 给帮助系统与 `M-x` 用。
-- `find-mode` / `registered-modes` / `mode-definition-order` 供审计与 `C-h m`。
+- `find-mode` / `all-registered-modes` / `mode-definition-order` 供审计与 `C-h m`。
 - 模式记录 `SOURCE-LOCATION`（定义来源文件/行）；帮助页能跳到源码。
 
 ## 7. 边界与未做

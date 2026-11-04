@@ -1,14 +1,16 @@
 # typesetting：文本排版内核
 
-> 状态：design；最后核对：2026-10-31。
-> 系统：`eikonal.typesetting`；公共 API 版本：6（T9a）。
+> 状态：current；最后核对：2026-11-04（T9b 块盒/分页已落地，签名与查询按代码核对）。
+> 系统：`eikonal.typesetting`；盒协议从 v6 起，v13 补了 surface/typeset 协议原语。
 > 设计来源：[迁移期规划（归档）](archive/2026-10-document-migration.md) §3；实现：
 > [`code/typesetting/`](../code/typesetting/)。
 
-内核只认识 `eikonal.document` 的节点协议，不依赖 CLIM、buffer、analyzer。GUI 通过
+内核只认识 `eikonal.document` 的节点协议，不依赖 CLIM 或 buffer。GUI 通过
 `clim-metrics` 提供度量，通过 `paint-box` 提供绘制。
 
 ## 1. 数据结构
+
+（下面只列主要槽；完整定义见 `code/typesetting/box.lisp`。）
 
 ```lisp
 box        width height depth
@@ -19,7 +21,7 @@ glue       width stretch shrink
 kern       width
 rule       width height depth
 line-box   boxes ascent descent y node-first node-last
-layout     lines flows index width height version paragraph-cache
+layout     lines flows index width height version paragraph-cache cache-key
 ```
 
 - `text-box-offsets` 是每个 item 的 x（相对盒左缘，长度 = 字符数 + 1）。
@@ -42,11 +44,12 @@ GUI 的 `clim-metrics` 按 `(text-style, char)` 缓存字符宽，按 stream 复
 
 ## 3. 引擎
 
-- `typeset-document document metrics &key width style-context`：返回 `layout`；
-  同 document/revision/宽度/metrics/style-context 命中缓存。
+- `typeset-document document metrics &key width style-context line-break justify
+  cjk-spacing from-node paragraph-style`：返回 `layout`；缓存键含 document/revision/
+  宽度/metrics/style-context、断行策略与注解指纹。
 - `typeset-paragraph nodes metrics width`：返回 `line-box` 列表。
 - `typeset-node node context`：行内对象/自定义块的扩展点；不要在里面递归回
-  `layout-document`（会形成第二条排版真值）。
+  `typeset-document` / `typeset-paragraph`（会形成第二条排版真值）。
 - `layout-invalidate` / `layout-cache-clear`。
 
 文本按词/CJK 断行；行内对象原子；块默认 vbox；行高取该行盒 ascent/descent 最大值。
@@ -59,6 +62,7 @@ layout-boxes-in        ; 二分到第一行，只取视口
 layout-caret           ; (values x y ascent descent)
 layout-position-at     ; (values node-index offset)
 layout-selection-rects ; 选区矩形
+layout-line-range-for-node ; 节点占的行区间
 ```
 
 查询不得调用度量接口；`paint-box` 也不得度量，只使用盒上已有几何。
@@ -74,8 +78,10 @@ layout-selection-rects ; 选区矩形
 
 `../eikonal.math` 的 `formula` 已实现 `inline-object-metrics` / `draw-inline-object`。
 GUI 的 `typeset-node` 方法把任意 `inline-object` 转成 `typeset-object-box`，公式与图片
-因此参与行内基线；`inline-object-metrics` 保持原接口。把 TeX 盒直接转成
-`hbox`/`vbox`/`rule` 的细粒度适配留给 T9b（分页/块盒）。
+因此参与行内基线；`inline-object-metrics` 保持原接口。TeX 盒直接转成
+`hbox`/`vbox`/`rule` 的细粒度适配已经落地（math 的 `inline-object-typeset-box` 直接
+回 hbox，核心有 `hbox-from-boxes` / `vbox-from-boxes`），子式盒与断行见
+[formula-nodes.md](formula-nodes.md) §3.9–3.11。
 
 ## 7. 不变量
 
@@ -111,7 +117,8 @@ block-box   ; include vbox
 ```
 
 quote/code/list 已有默认缩进/间距；code 用 `background :code` 标记，实际绘制由调用方决定。
-table 的 `columns` 目前为空向量，列宽策略留给后续。
+table 的 `columns` 由 `%table-column-widths` 按每列最宽内容填（`engine.lisp`），
+尚无列宽调整/合并。
 
 块节点默认排成 `block-box`，子行仍是 `line-box`。目前只读渲染，表格/引用/代码的
 具体间距和边线由后续任务特化；不接结构编辑。
