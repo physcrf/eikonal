@@ -107,6 +107,5 @@
  "(let* ((width (if *soft-wrap-p* width most-positive-fixnum))" :replace "(let* ((width 4000.0)" :why
  "排版忽略给定宽度：窄窗里一行会溢出画布（Q1-A1 候选 #12 的反例）")
 (:id "greedy-wraps-ignoring-breakpoints" :audit "soft-wrap" :file "code/typesetting/engine-lines.lisp" :find
- "                           (member index opportunities)" :replace "                           t" :why
- "贪心断行不看断点表：注解切开的词会从中间断开（C1 第二切片的反例）")
+ "((breakable-p index)" :replace "(t" :why "贪心断行不看断点：注解切开的词会从中间断开（C1 第二切片的反例）")
 )
