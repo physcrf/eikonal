@@ -165,5 +165,11 @@
   :file "code/gui/clim-esa/init-file.lisp"
   :find "(merge-pathnames +init-file-name+"
   :replace "(merge-pathnames \".eikonalrc\""
-  :why "初始化文件首选路径从 ~/.eikonal.d/config.lisp 退回首选的兜底位置"))
-
+  :why "初始化文件首选路径从 ~/.eikonal.d/config.lisp 退回首选的兜底位置")
+ (:id "abort-hook-registration-removed"
+  :audit "keybindings"
+  :file "code/gui/clim-esa/chat/chat-commands.lisp"
+  :find "(pushnew 'cancel-selection cmd:*abort-hooks*)"
+  :replace "(values)"
+  :why "C-g 取消选区的 abort 钩子没注册：这条断言以前只打印「失败」不计退出码（Q1-A1 的发现），补强后必须红"))
+)

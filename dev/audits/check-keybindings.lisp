@@ -197,11 +197,12 @@ MAP-OVER-COMMAND-TABLE-KEYSTROKES 只走**这张表自己的**按键，所以这
 
 ;;; C-g 在查命令表之前就被 *ABORT-GESTURES* 吃掉，所以「C-g 取消选区」挂的是 abort 钩子，
 ;;; 不是键绑定。盯住这个钩子还在。
-(format t "~&@@@ ~a C-g 取消选区挂在 abort 钩子上~%"
-        (if (member 'eikonal.editor.base::cancel-selection
-                    eikonal.esclados.command-processor:*abort-hooks*)
-            "通过"
-            "失败"))
+;; 以前这条只打印「失败」、不 `incf *failures*`：钩子被摘掉时审计输出里明明写着
+;; 失败，退出码却是 0（Q1-A1 盘点抓到的 4 处之一）。现在它真的计数。
+(let ((hooked-p (member 'eikonal.editor.base::cancel-selection
+                        eikonal.esclados.command-processor:*abort-hooks*)))
+  (unless hooked-p (incf *failures*))
+  (format t "~&@@@ ~:[失败~;通过~] C-g 取消选区挂在 abort 钩子上~%" hooked-p))
 
 ;;; 面板（chat-surface-table）继承 document-surface-table 的常用移动键。
 (let ((failures 0))
@@ -231,11 +232,12 @@ MAP-OVER-COMMAND-TABLE-KEYSTROKES 只走**这张表自己的**按键，所以这
 
 ;;; C-g 在查命令表之前就被 *ABORT-GESTURES* 吃掉，所以「C-g 取消选区」挂的是 abort 钩子，
 ;;; 不是键绑定。盯住这个钩子还在。
-(format t "~&@@@ ~a C-g 取消选区挂在 abort 钩子上~%"
-        (if (member 'eikonal.editor.base::cancel-selection
-                    eikonal.esclados.command-processor:*abort-hooks*)
-            "通过"
-            "失败"))
+;; 以前这条只打印「失败」、不 `incf *failures*`：钩子被摘掉时审计输出里明明写着
+;; 失败，退出码却是 0（Q1-A1 盘点抓到的 4 处之一）。现在它真的计数。
+(let ((hooked-p (member 'eikonal.editor.base::cancel-selection
+                        eikonal.esclados.command-processor:*abort-hooks*)))
+  (unless hooked-p (incf *failures*))
+  (format t "~&@@@ ~:[失败~;通过~] C-g 取消选区挂在 abort 钩子上~%" hooked-p))
 
 ;;; 没人绑过的字符走 COMMAND-FOR-UNBOUND-GESTURES（见 chat.lisp）。真键盘上**按住 Shift
 ;;; 打出来的字符是一条带字符的事件对象**（Shift 位还在；后端按当时修饰键态构造 textinput
@@ -317,11 +319,12 @@ MAP-OVER-COMMAND-TABLE-KEYSTROKES 只走**这张表自己的**按键，所以这
 
 ;;; C-g 在查命令表之前就被 *ABORT-GESTURES* 吃掉，所以「C-g 取消选区」挂的是 abort 钩子，
 ;;; 不是键绑定。盯住这个钩子还在。
-(format t "~&@@@ ~a C-g 取消选区挂在 abort 钩子上~%"
-        (if (member 'eikonal.editor.base::cancel-selection
-                    eikonal.esclados.command-processor:*abort-hooks*)
-            "通过"
-            "失败"))
+;; 以前这条只打印「失败」、不 `incf *failures*`：钩子被摘掉时审计输出里明明写着
+;; 失败，退出码却是 0（Q1-A1 盘点抓到的 4 处之一）。现在它真的计数。
+(let ((hooked-p (member 'eikonal.editor.base::cancel-selection
+                        eikonal.esclados.command-processor:*abort-hooks*)))
+  (unless hooked-p (incf *failures*))
+  (format t "~&@@@ ~:[失败~;通过~] C-g 取消选区挂在 abort 钩子上~%" hooked-p))
 
 ;;; 面板（chat-surface-table）继承 document-surface-table 的常用移动键。
 (let ((failures 0))
@@ -351,11 +354,12 @@ MAP-OVER-COMMAND-TABLE-KEYSTROKES 只走**这张表自己的**按键，所以这
 
 ;;; C-g 在查命令表之前就被 *ABORT-GESTURES* 吃掉，所以「C-g 取消选区」挂的是 abort 钩子，
 ;;; 不是键绑定。盯住这个钩子还在。
-(format t "~&@@@ ~a C-g 取消选区挂在 abort 钩子上~%"
-        (if (member 'eikonal.editor.base::cancel-selection
-                    eikonal.esclados.command-processor:*abort-hooks*)
-            "通过"
-            "失败"))
+;; 以前这条只打印「失败」、不 `incf *failures*`：钩子被摘掉时审计输出里明明写着
+;; 失败，退出码却是 0（Q1-A1 盘点抓到的 4 处之一）。现在它真的计数。
+(let ((hooked-p (member 'eikonal.editor.base::cancel-selection
+                        eikonal.esclados.command-processor:*abort-hooks*)))
+  (unless hooked-p (incf *failures*))
+  (format t "~&@@@ ~:[失败~;通过~] C-g 取消选区挂在 abort 钩子上~%" hooked-p))
 
 
 ;;; 键盘宏：C-x ( / C-x ) / C-x C-k。C-x e 已被「开关编辑区」占用，所以重放用
