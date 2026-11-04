@@ -41,6 +41,11 @@
   只读 session。
 - **显示模型只有一个**：消息是 `message-node`，会话投影成 `simple-document`
   （`CHAT-SESSION-DOCUMENT`）；`show-chat-document` 打开的独立窗口也读同一份 document。
+- **流式正文就地长**：模型正在生成的思考/回答各投影成一条带 `:LIVE` 的节点接在末尾
+  （`CHAT-SESSION-LIVE-REASONING` / `CHAT-SESSION-LIVE-ANSWER`，不写进会话、不落盘）；
+  那口钟**每 50ms** 核对一次实时槽长度，变了就排一次重画，重画本身按 60ms 限流
+  （`+CHAT-LIVE-REFRESH-INTERVAL+`，见 `REFRESH-LIVE-REASONING`）。一步落盘后实时节点
+  换成正式消息（带时间行），正文不重复。
 - **跟底**：`CHAT-TRANSCRIPT-SURFACE-FOLLOW-P`。发消息、追加新内容、状态行那个 `↓`
   都会把它重新置上；滚轮往上翻、光标挪出可视区才停。滚动量在 session 的 view-state 里。
 - **底边只画整行**：可见行按「页区下沿」筛，跨过下边距的行不画，整段内容再裁在页区

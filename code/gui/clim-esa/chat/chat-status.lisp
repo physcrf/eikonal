@@ -450,26 +450,26 @@ FULL 为真时排**整段重放**那条（COM-CHAT-REFRESH-ALL）；缺省排能
 (defparameter +chat-clock-interval+ 0.25
   "那一拍里「字」多久走一格（秒）。
 
-0.5 → 0.25：底下那行「跑了多久」只要跟得上眼睛，可**实时思考框**要更勤地看会话上那个
-槽（模型吐字比 0.5 秒密得多），0.25 是「看着实时」与「frame 线程别太忙」之间的折中。
-每一拍只重画一行状态；实时框只在槽真变了的那一拍请 frame 线程局部重画。
-
-那口钟本身醒得比这勤（见 +CHAT-WHALE-CLOCK-INTERVAL+）：多出来的那几拍只推鲸鱼，不刷字。")
+0.5 → 0.25：底下那行「跑了多久」只要跟得上眼睛，所以状态行与鲸鱼之外的东西不用每拍都碰。
+**实时正文不按这一拍走**：那口钟每醒一次就看一眼会话上的实时槽（见
++CHAT-WHALE-CLOCK-INTERVAL+），长度变了就排一次重画，真正画不画由
+REFRESH-LIVE-REASONING 的 60ms 限流裁定。状态行仍然每 0.25 秒刷一次。")
 
 (defparameter +chat-whale-clock-interval+ +chat-whale-frame-duration+
   "鲸鱼那一拍（秒）：与 +CHAT-WHALE-FRAME-DURATION+ 同一个数（20 fps，照 dsh web 的 APNG）。
 
-那口钟按这个间隔醒，每 5 拍（0.25 秒）才刷一次状态行与实时思考框；中间那几拍只删/画
-鲸鱼那一条输出记录，重放的是一块 26×26 的小矩形（见 ANIMATE-CHAT-STATUS-WHALE）。")
+那口钟按这个间隔醒：每一拍推一帧鲸鱼、看一眼实时槽；每 5 拍（0.25 秒）才刷一次状态行。
+鲸鱼那一帧只删/画一条输出记录，重放的是一块 26×26 的小矩形（见
+ANIMATE-CHAT-STATUS-WHALE）；实时槽只在长度变了的那一拍排重画。")
 
 (defun start-chat-clock (frame session)
   "回合跑着的时候，让底下那行状态自己走、鲸鱼逐帧游，并盯着实时思考框。
 
-模型想事儿时可能几十秒不吐一个字，没有这一拍那行时间就冻在开始那一刻；实时思考框也靠
-这一拍把会话上的槽搬上屏幕（每 +CHAT-CLOCK-INTERVAL+ 看一次，变了才请 frame 线程局部
-重画那一块，见 REFRESH-LIVE-REASONING）。中间那几拍（+CHAT-WHALE-CLOCK-INTERVAL+）只
-推进鲸鱼，画的是一小块图标。回合结束（状态不再是 :RUNNING）或窗口关掉就自己停，并补
-最后一拍 —— 用量与总时间到那时才定下来。
+模型想事儿时可能几十秒不吐一个字，没有这一拍那行时间就冻在开始那一刻；实时正文（思考
+与回答）也靠这一拍搬上屏幕：**每一拍**核对一次实时槽的长度，变了就排一次重画（每
++CHAT-WHALE-CLOCK-INTERVAL+ 一拍，见 REFRESH-LIVE-REASONING 的 60ms 限流）。状态行与
+用量仍按 +CHAT-CLOCK-INTERVAL+ 刷。回合结束（状态不再是 :RUNNING）或窗口关掉就自己停，
+并补最后一拍 —— 用量与总时间到那时才定下来。
 
 每次启动都递增 FRAME 的 CHAT-CLOCK-TOKEN；旧回合留下的线程看到代次变了就退出，
 不会在新回合状态又变成 :RUNNING 之后接着跑。"
@@ -487,15 +487,17 @@ FULL 为真时排**整段重放**那条（COM-CHAT-REFRESH-ALL）；缺省排能
                       (ignore-errors
                        (eikonal.clim:execute-frame-command
                         frame '(com-chat-animate-whale)))
+                      ;; 实时正文**每一拍都看**：流式分片只追加，长度变了就是有新字。
+                      ;; 重画本身由 REFRESH-LIVE-REASONING 按 +CHAT-LIVE-REFRESH-INTERVAL+
+                      ;; 限流，所以这里排得勤只会让字更连贯，不会把 frame 线程压满。
+                      (let ((live (list (length (eikonal.chat:chat-session-live-reasoning session))
+                                        (length (eikonal.chat:chat-session-live-answer session)))))
+                        (unless (equal live (frame-chat-live-reasoning-seen frame))
+                          (setf (frame-chat-live-reasoning-seen frame) live)
+                          (ignore-errors
+                           (eikonal.clim:execute-frame-command
+                            frame '(com-chat-refresh-live)))))
                       (when (zerop (mod tick status-every))
-                        ;; 实时行上的两样（思考 / 回答）一起看；哪一个变了都要重画那一行。
-                        (let ((live (list (eikonal.chat:chat-session-live-reasoning session)
-                                          (eikonal.chat:chat-session-live-answer session))))
-                          (unless (equal live (frame-chat-live-reasoning-seen frame))
-                            (setf (frame-chat-live-reasoning-seen frame) live)
-                            (ignore-errors
-                             (eikonal.clim:execute-frame-command
-                              frame '(com-chat-refresh-live)))))
                         (ignore-errors
                          (eikonal.clim:execute-frame-command
                           frame '(com-chat-refresh-status)))))

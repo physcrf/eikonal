@@ -194,8 +194,12 @@ FOLLOW 为真时回到最新一条，并重新打开跟底。"
   (refresh-chat-transcript frame :follow t))
 
 (defun refresh-live-reasoning (frame)
-  "实时思考/回答变了：重画聊天 surface。"
-  (refresh-chat-transcript frame))
+  "实时思考/回答变了：重画聊天 surface。
+
+走和普通流式刷新同一条限流（REFRESH-CHAT-TRANSCRIPT-LIVE）：那口钟每 50ms 就可能排
+一次，一次刷新却是整段重排，不限流 frame 线程会被实时正文占满（用户 2026-11-03 报
+「思考的时候无法 M-x」）。落后的最后一次由限流的补拍定时器补上。"
+  (refresh-chat-transcript-live frame))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 会话锚点（发送消息时用）
