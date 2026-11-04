@@ -252,8 +252,9 @@ document 事务。`./dev/check-all.sh --full` exit 0（`check-extended-command-f
 
 - **当前缺口**：以本文 §3 为准，不再单独维护缺口队列。
 - **P2 判据缺口**：Tier B core 集 15 任务 × 3 在 deepseek-flash 上 45/45 打满（天花板，
-  无区分度），「可测改善」无法判决。加难集（5 个多步任务）+ oracle 自检已落地，
-  待真模型标定：见 [tasks/EV1-eval-harder.md](tasks/EV1-eval-harder.md)。
+  无区分度），「可测改善」无法判决。加难集（7 个多步任务）+ oracle 自检已落地，首轮
+  7/7 仍饱和；下一步要真实失败案例或长程任务，见
+  [tasks/EV1-eval-harder.md](tasks/EV1-eval-harder.md) §1.5。
 - **LM1 / CH1 已完成并归档**：地基最后一公里与聊天输入框/焦点地基分别见
   [archive/LM1-foundation-last-mile.md](archive/LM1-foundation-last-mile.md)、
   [archive/CH1-chat-ui-foundation.md](archive/CH1-chat-ui-foundation.md)；聊天检查见
@@ -266,9 +267,9 @@ document 事务。`./dev/check-all.sh --full` exit 0（`check-extended-command-f
   kind 自注册 / `document-object-details` 升到 11，v12 是窗口/缓冲区原语（EC1，2026-11-02），
   v13 是模式/钩子/surface/typeset 协议原语（单冒号收口，2026-11-02）。
   跨仓 API 断言已改成「运行时 >= 包清单要求」，升版不再把包仓测试弄红。
-- **API 面**：HEAD 的 `eikonal.api` 导出 439 个符号；本地包 + 文档统计有 155 个没有
-  外部引用，其中不少是给插件的 document/typesetting 公共面。收缩前要先分稳定/实验
-  两层，不能按本地引用数直接删。
+- **API 面**：`eikonal.api` 导出 493 个符号，已按稳定/实验/内部三层归类
+  （197 / 85 / 211，见 [api-stability.md](api-stability.md)）；稳定面 v13 起冻结。
+  真正删导出（收缩）另立任务，不按本地引用数直接删。
 
 ## 5. 相关文档
 
