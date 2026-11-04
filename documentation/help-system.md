@@ -154,8 +154,9 @@ presentation 类型，所以类名 `help-link` 与 `DEFINE-PRESENTATION-TYPE HEL
 * 帮助链接是缓冲区装饰 + CLIM presentation，不是 Emacs 的 text properties；帮助缓冲区
   只读，所以链接坐标不会因为编辑漂移；
 * 源码行号依赖 SBCL `sb-introspect`；拿不到时只报文件名或「没有记录来源」，不假装知道。
-* **引用只扫当前 image 已加载系统的源文件**（ASDF 组件）：没装进来的包、`_reference/`、
-  `dist/` 都不在内；一次最多 400 条（`*help-xref-limit*`）。
+* **引用扫当前 image 已加载系统的源文件**（ASDF 组件）**加同级 checkout 的目录**
+  （九个可安装包 + `eikonal.clim` + `eikonal.harness`）：`_reference/`、`dist/`、
+  `_eikonal-fasl/` 和 `.git/` 不在内；一次最多 400 条（`*help-xref-limit*`）。
 
 ## 8. xref（M-. 跳定义）
 
@@ -170,11 +171,13 @@ presentation 类型，所以类名 `help-link` 与 `DEFINE-PRESENTATION-TYPE HEL
   落到第一个代码字节再数换行——中文注释的文件才不会跳到 177 行。
 * **跳转**：`M-.`（`xref-find-definition`）打开文件并把光标放到那一行；复用
   `help-open-source`，与帮助缓冲区里「定义于」链接是同一条路。
-* **引用（M-?）**：`help-xref-references` 扫**已加载系统的 ASDF 源文件 + 九个同级包**
-  （未加载的包也能查到；当前 862 + 144 个文件，约 230–630ms），按符号 token 匹配
+* **引用（M-?）**：`help-xref-references` 扫**已加载系统的 ASDF 源文件 + 同级 checkout**
+  （九个可安装包 + `eikonal.clim` + `eikonal.harness`，表在
+  `*help-xref-sibling-repos*`；未加载的包也能查到），按符号 token 匹配
   （大小写不敏感、判边界；`api:editor-window` 这种限定名也算，token 字符集不含冒号），
   结果渲染成 `:xref` 主题页；每行是 `文件:行` 链接（`:source`），RET 跳到
-  `help-open-source`。`eikonal.clim` / `eikonal.harness` 不在扫描范围内。
+  `help-open-source`。同级 checkout 当前约 2480 个 `.lisp`/`.asd`，扫描一次约 0.9s
+  （文件表逐层遍历，不建索引；`**` 展开更慢，见 `help-xref-package-files`）。
 * **回跳（M-,）**：`help-open-source` 在跳之前把（缓冲区 行 列）压进
   `*help-xref-position-stack*`（上限 64），所以 M-.、引用页 RET、帮助里的 `s` 都能
   原路返回；`xref-pop` 弹出并回位，空栈只 beep + 提示。

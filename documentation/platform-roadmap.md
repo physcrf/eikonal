@@ -120,9 +120,9 @@ L0 内核     document · mode · command · transaction/undo · surface
 ### P3 生态与稳定 API
 
 - xref：定义跳转 **M-.** 与引用跳转 **M-?** 都已可用（复用
-  `HELP-SYMBOL-SOURCE-INFO` / `HELP-OPEN-SOURCE`；引用扫已加载系统 + 九个同级包，
-  `check-xref` 钉住行号、引用与回跳栈）。`eikonal.clim` / `eikonal.harness` 的源码
-  还不在扫描范围内，LSP 级索引未做。
+  `HELP-SYMBOL-SOURCE-INFO` / `HELP-OPEN-SOURCE`；引用扫已加载系统 + 11 个同级
+  checkout——九个包 + `eikonal.clim` + `eikonal.harness`，`check-xref` 钉住行号、
+  引用与回跳栈）。LSP 级索引未做。
 - LSP、Info；`eikonal.api` 版本冻结；包作者文档与索引。
 - 判据：第三方包只读 `extending.md` 与 API 文档即可完成，不需要读核心源码。
 

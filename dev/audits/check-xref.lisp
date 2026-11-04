@@ -76,7 +76,7 @@
        (null (eikonal.editor.base::help-xref-references
               (make-symbol "NO-SUCH-XREF-SYMBOL-ZZZ"))))
 
-;;; 工作区级：九个包没加载时也能查到（含 `api:editor-window` 这种限定名）。
+;;; 工作区级：同级 checkout 没加载时也能查到（含 `api:editor-window` 这种限定名）。
 (let* ((symbol (find-symbol "EDITOR-WINDOW" "EIKONAL.EDITOR.BASE"))
        (hits (eikonal.editor.base::help-xref-references
               symbol :include-packages t)))
@@ -85,8 +85,29 @@
                  (and (search "eikonal.pdf" (namestring (first hit)))
                       (search "editor-window" (third hit))))
                hits))
-  (check "九个包的源文件表非空"
+  (check "同级 checkout 的源文件表非空"
          (plusp (length (eikonal.editor.base::help-xref-package-files)))))
+
+;;; CLIM 后端与 harness 不在编辑器的依赖闭包里，但同属这份代码库，M-? 要能查到。
+(let ((dirs (mapcar (lambda (dir) (car (last (pathname-directory dir))))
+                    (eikonal.editor.base::help-xref-package-directories))))
+  (check "同级 checkout 含 eikonal.clim 与 eikonal.harness"
+         (and (member "eikonal.clim" dirs :test #'string=)
+              (member "eikonal.harness" dirs :test #'string=))))
+
+(let ((hits (eikonal.editor.base::help-xref-references
+             (make-symbol "DISPATCH-REPAINT") :include-packages t)))
+  (check "clim 源码里查到 dispatch-repaint（只在该仓出现）"
+         (some (lambda (hit)
+                 (search "eikonal.clim" (namestring (first hit))))
+               hits)))
+
+(let ((hits (eikonal.editor.base::help-xref-references
+             (make-symbol "REGISTER-SCHEDULE-GUIDANCE") :include-packages t)))
+  (check "harness 源码里查到 register-schedule-guidance（只在该仓出现）"
+         (some (lambda (hit)
+                 (search "eikonal.harness" (namestring (first hit))))
+               hits)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 回跳栈（M-,）

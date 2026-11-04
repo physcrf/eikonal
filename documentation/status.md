@@ -47,7 +47,7 @@
 | 命令层 | 用户/内部命令可见性迁移完成；M-x 与帮助只列用户命令 | 命令元数据（safety-level/undo-group）、`call-command` 公共入口 |
 | 自省 | `C-h` 全套：describe-function/variable/symbol/key、where-is、apropos、describe-mode；数据层已抽成 `help-data` | agent 有 22 个工具（8 个查询 + `editor-page` + `editor-call-command`/`editor-undo`/`editor-redo` + 6 个 `lisp-*` 只读 + `lisp-compile`/`lisp-eval`/`lisp-load-system`/`lisp-build`，写默认关、`EIKONAL_AGENT_RUNTIME_WRITE=1` 才开；compile/eval/load-system 逐次审批，load-system 仅 `eikonal*`；构建走一次性子进程；另有既有的 `editor-buffers`/`editor-read`/`editor-write`，API v10）；命令调用限 14 条白名单，`revert-buffer` 需审批；对象编辑仍走命令，`editor-write` 只做纯文本兜底；宿主运行时读写都已接上，写默认关闭 |
 | 会话 | 每目录/文件一条 AI 会话；harness 为可选同进程后端 | agent 工具面、权限与审批、评测 |
-| 包与生态 | 清单/版本/依赖/安装、`eikonal.api` 版本、九个包 | xref / LSP；包文档与索引；API 冻结 |
+| 包与生态 | 清单/版本/依赖/安装、`eikonal.api` 版本、九个包 | LSP；包文档与索引；API 冻结 |
 | 应用 | typeset、chat、dired、eikon、image、link | 0.2.0 已收口；后续按 §3 缺口 |
 
 ## 1. 验证

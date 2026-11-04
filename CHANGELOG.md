@@ -4,6 +4,17 @@
 > [历史进度日志](documentation/history/2026-11-history-logs.tar.gz)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-11-04 — xref 覆盖 CLIM 与 harness；补 0.3.1 发布说明
+
+- **引用扫描（M-?）扩到 11 个同级 checkout**：在九个可安装包之外加 `eikonal.clim`
+  与 `eikonal.harness`（表在 `*help-xref-sibling-repos*`），跳过 `dist/`、`.git/`、
+  `_eikonal-fasl/`、`node_modules/`。文件表改成逐层遍历（`directory "**/*.lisp"`
+  在本机 2481 个文件上慢一倍多：0.93s → 0.52s），整次扫描约 0.95s。
+  `check-xref` 13 → 16 项（目录表 + 两仓各一个只在该仓出现的符号）。
+- **补 0.3.1 发布收尾**：`documentation/releases/0.3.1.md` 与 `v0.3.1` 注释 tag
+  此前缺失（status 已声明 0.3.1 发布，远端只有 `v0.3.0`）；status 的发布段现在指向
+  本版说明。
+
 ## 2026-11-03 — LM1 地基最后一公里：命令契约、自省同源、写路径边界、API 分层
 
 - **命令契约**：`DEFINE-USER-COMMAND` 现在直接写 `:safety` / `:approval` /
