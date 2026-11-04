@@ -251,6 +251,9 @@ document 事务。`./dev/check-all.sh --full` exit 0（`check-extended-command-f
 [archive/2026-11-archive-docs.tar.gz](archive/2026-11-archive-docs.tar.gz)。
 
 - **当前缺口**：以本文 §3 为准，不再单独维护缺口队列。
+- **P2 判据缺口**：Tier B core 集 15 任务 × 3 在 deepseek-flash 上 45/45 打满（天花板，
+  无区分度），「可测改善」无法判决。加难集（5 个多步任务）+ oracle 自检已落地，
+  待真模型标定：见 [tasks/EV1-eval-harder.md](tasks/EV1-eval-harder.md)。
 - **LM1 / CH1 已完成并归档**：地基最后一公里与聊天输入框/焦点地基分别见
   [archive/LM1-foundation-last-mile.md](archive/LM1-foundation-last-mile.md)、
   [archive/CH1-chat-ui-foundation.md](archive/CH1-chat-ui-foundation.md)；聊天检查见

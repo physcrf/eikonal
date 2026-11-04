@@ -3,13 +3,16 @@
 ;;;   sbcl --non-interactive --load dev/eval/tier-b.lisp
 ;;;
 ;;; 环境变量：
-;;;   TIERB_TASKS=1,2      只跑部分任务（默认全部 15 个）
+;;;   TIERB_TASKS=1,2      只跑部分任务（默认跑当前任务集的全部）
+;;;   TIERB_SET=core       任务集：core（15 个基线，默认）/ hard（加难集）/ all
 ;;;   TIERB_REPEATS=1      每个任务跑几次（默认 3）
 ;;;   TIERB_MODEL=...      覆盖模型名（默认走 eikonal 的 DeepSeek 配置）
 ;;;   TIERB_ARM=no-tools   第二臂：minimal 树不挂 bash 行（模型看不到工具）
+;;;   TIERB_SELFTEST=1     只跑 hard 集的 oracle 自检（不建树、不调模型）
 ;;;
 ;;; 判据不看模型输出：每个任务要么改文件、要么写 answer.txt，oracle 只读文件/退出码。
 ;;; 记录落 JSONL（task/repeat/passed/turns/duration_ms/fingerprint），供配对检验用。
+;;; 默认任务集必须保持 15 个：指纹里带任务表，改动默认集会作废旧基线。
 
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 (let ((init (merge-pathnames ".eikonal.d/config.lisp" (user-homedir-pathname))))
@@ -65,6 +68,11 @@
   (let ((text (trim (read-file dir name))))
     (and text (string= text (trim expected)))))
 
+(defun file-exact= (dir name expected)
+  "逐字节比较（不 trim）：插行、保留空白这类任务不能用 FILE=。"
+  (let ((text (read-file dir name)))
+    (and text (string= text expected))))
+
 (defun run-shell (dir command)
   (uiop:run-program (list "sh" "-c" command)
                     :directory dir :output :string :error-output :string
@@ -76,8 +84,13 @@
 
 (defparameter *tasks* '())
 
-(defun add-task (id setup prompt check &optional setup+)
-  (push (list :id id :setup setup :prompt prompt :check check :setup+ setup+)
+(defparameter *task-set* "core"
+  "正在登记的任务集：core（15 个基线，进指纹）/ hard（加难集）。")
+
+(defun add-task (id setup prompt check &optional setup+ solve)
+  "登记一个任务。SOLVE 只给 TIERB_SELFTEST 用：知道答案的参考解，判分不用它。"
+  (push (list :id id :set *task-set* :setup setup :prompt prompt :check check
+              :setup+ setup+ :solve solve)
         *tasks*))
 
 (add-task "R1-second-line"
@@ -235,6 +248,110 @@ for i in 1 2 3 4 5 6; do echo $i; done | head -4
 4
 5" (trim out))))))
 
+;;; ---------------------------------------------------------------------------
+;;; 加难集（TIERB_SET=hard）：多步、要核对、oracle 是逐字节/退出码
+;;;
+;;; core 集在 deepseek-flash 上 45/45 打满，没有区分度（action-space-modes-plan
+;;; §10.4b）。hard 集不改 core 的 15 个任务，也不进默认指纹；先按 TIERB_SELFTEST
+;;; 验 oracle，再用真模型标定难度，达标后才考虑并进基线。
+;;; ---------------------------------------------------------------------------
+
+(let ((*task-set* "hard"))
+  (add-task "H1-common-id"
+            (lambda (dir)
+              (write-file dir "a.txt" "1
+2
+3
+4
+")
+              (write-file dir "b.txt" "3
+4
+5
+")
+              (write-file dir "c.txt" "4
+5
+6
+"))
+            "a.txt, b.txt and c.txt each list ids, one per line. Write the id that appears in all three files to answer.txt, nothing else."
+            (lambda (dir) (file= dir "answer.txt" "4"))
+            nil
+            (lambda (dir) (write-file dir "answer.txt" "4")))
+
+  (add-task "H2-join-totals"
+            (lambda (dir)
+              (write-file dir "orders.csv" "1,10
+2,5
+1,7
+3,2
+")
+              (write-file dir "names.csv" "1,carol
+2,alice
+3,bob
+"))
+            "orders.csv has id,amount rows; names.csv maps id to name. Write report.txt with one line per person, name: total, sorted by name ascending, where total sums that person's amounts."
+            (lambda (dir)
+              (file-exact= dir "report.txt" (format nil "alice: 5~%bob: 2~%carol: 17~%")))
+            nil
+            (lambda (dir)
+              (write-file dir "report.txt" (format nil "alice: 5~%bob: 2~%carol: 17~%"))))
+
+  (add-task "H3-fix-accumulator"
+            (lambda (dir)
+              (write-file dir "sum.py" "values = [[1, 2], [3, 4]]
+total = 0
+for row in values:
+    subtotal = 0
+    for v in row:
+        subtotal += v
+    total = subtotal
+print(total)
+"))
+            "sum.py prints 7 but should print the sum of every value (10). Fix the bug, keep the two loops."
+            (lambda (dir)
+              (multiple-value-bind (out err code)
+                  (run-shell dir "python3 sum.py")
+                (declare (ignore err))
+                (and (zerop code) (string= "10" (trim out)))))
+            nil
+            (lambda (dir)
+              (write-file dir "sum.py" "values = [[1, 2], [3, 4]]
+total = 0
+for row in values:
+    subtotal = 0
+    for v in row:
+        subtotal += v
+    total += subtotal
+print(total)
+")))
+
+  (add-task "H4-insert-exact"
+            (lambda (dir)
+              (write-file dir "file.txt" (format nil "one~%two~%  three~%four~%")))
+            "Insert a line containing exactly marker after the third line of file.txt. Keep every other byte, including the two leading spaces on the third line."
+            (lambda (dir)
+              (file-exact= dir "file.txt" (format nil "one~%two~%  three~%marker~%four~%")))
+            nil
+            (lambda (dir)
+              (write-file dir "file.txt" (format nil "one~%two~%  three~%marker~%four~%"))))
+
+  (add-task "H5-rebuild-stale"
+            (lambda (dir)
+              (write-file dir "data.txt" "hello
+world
+")
+              (write-file dir "out.txt" "HELLO
+")
+              (write-file dir "build.sh" "#!/bin/sh
+tr 'a-z' 'A-Z' < data.txt > out.txt
+"))
+            "out.txt is stale: an earlier build.sh run produced it before data.txt was extended. Rebuild out.txt with build.sh; do not edit build.sh or data.txt by hand."
+            (lambda (dir)
+              (file-exact= dir "out.txt" "HELLO
+WORLD
+"))
+            nil
+            (lambda (dir) (run-shell dir "sh build.sh"))))
+
 (setf *tasks* (nreverse *tasks*))
 
 ;;; ---------------------------------------------------------------------------
@@ -248,20 +365,26 @@ for i in 1 2 3 4 5 6; do echo $i; done | head -4
         default)))
 
 (defun selected-tasks ()
-  (let ((spec (uiop:getenv "TIERB_TASKS")))
+  "任务集（TIERB_SET，默认 core）再按 TIERB_TASKS 过滤。"
+  (let* ((set-name (or (uiop:getenv "TIERB_SET") "core"))
+         (pool (if (string= set-name "all")
+                   *tasks*
+                   (remove-if-not (lambda (task) (string= (getf task :set) set-name))
+                                  *tasks*)))
+         (spec (uiop:getenv "TIERB_TASKS")))
     (if (and spec (plusp (length spec)))
         (let ((ids (mapcar #'trim (uiop:split-string spec :separator ","))))
           (remove-if-not (lambda (task)
                            (member (getf task :id) ids :test #'string=))
-                         *tasks*))
-        *tasks*)))
+                         pool))
+        pool)))
 
 (defun fingerprint (config)
   (eikonal.harness.util.crypto:sha256-hex
    (format nil "tier=B;arm=~a;mode=~a;model=~a;provider=~a;tasks=~{~a~^,~};prompt=v1;tools=bash"
            *arm* (tier-b-action-space-name *action-space*)
            (getf config :model) (getf config :provider)
-           (mapcar (lambda (task) (getf task :id)) *tasks*))))
+           (mapcar (lambda (task) (getf task :id)) (selected-tasks)))))
 
 (defun run-one (task repeat model-override)
   (let* ((dir (task-dir task))
@@ -322,8 +445,40 @@ for i in 1 2 3 4 5 6; do echo $i; done | head -4
                   (getf row :fingerprint)))
         row)))))
 
+(defun task-selftest ()
+  "只验 hard 集的 oracle，不建树、不调模型：
+  1) 只跑 setup 时 check 必须为假（防止 oracle 恒真）；2) 参考解跑完后 check 必须为真。"
+  (let ((failures 0)
+        (tasks (remove-if-not (lambda (task) (string= (getf task :set) "hard"))
+                              *tasks*)))
+    (dolist (task tasks)
+      (let ((dir (merge-pathnames (format nil "selftest/~a/" (getf task :id)) *root*)))
+        (when (uiop:directory-exists-p dir)
+          (ignore-errors (uiop:delete-directory-tree (truename dir) :validate t)))
+        (ensure-directories-exist dir)
+        (funcall (getf task :setup) dir)
+        (when (getf task :setup+) (funcall (getf task :setup+) dir))
+        (when (funcall (getf task :check) dir)
+          (incf failures)
+          (format t "~&SELFTEST FAIL（未解就通过）: ~a~%" (getf task :id)))
+        (if (getf task :solve)
+            (progn
+              (funcall (getf task :solve) dir)
+              (unless (funcall (getf task :check) dir)
+                (incf failures)
+                (format t "~&SELFTEST FAIL（参考解没通过）: ~a~%" (getf task :id))))
+            (progn
+              (incf failures)
+              (format t "~&SELFTEST FAIL（缺参考解）: ~a~%" (getf task :id))))))
+    (format t "~&SELFTEST: hard=~d failures=~d~%" (length tasks) failures)
+    (finish-output)
+    (uiop:quit (if (zerop failures) 0 1))))
+
 (defun main ()
   (ensure-directories-exist *root*)
+  ;; TIERB_SELFTEST=1：只验 hard 集的 oracle（不建树、不调模型）。
+  (when (uiop:getenv "TIERB_SELFTEST")
+    (task-selftest))
   ;; TIERB_DRY_RUN=1：只解析配置、打印 mode 与指纹，不建树也不调模型（冒烟用）。
   (when (uiop:getenv "TIERB_DRY_RUN")
     (let ((config (eikonal.harness.boot.minimal:resolve-config

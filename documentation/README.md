@@ -67,7 +67,7 @@
 
 | 文档 | 内容 | 状态 |
 | --- | --- | --- |
-| [tasks/README.md](tasks/README.md) | 任务文件的建立/归档规则；LM1、CH1 均已完成并归档 | current |
+| [tasks/README.md](tasks/README.md) | 任务文件的建立/归档规则；LM1、CH1 均已完成并归档，EV1（评测加难）进行中 | current |
 
 ## 仓库级
 
