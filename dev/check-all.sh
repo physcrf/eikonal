@@ -281,6 +281,11 @@ if [ "$full" = 1 ]; then
     run_audit main-surface env SDL_VIDEODRIVER=offscreen \
         sbcl --non-interactive --load check-main-surface.lisp
     run_audit document-transaction sbcl --non-interactive --load check-document-transaction.lisp
+    # Q1-A3/A4：属性测试与编辑 fuzz 进默认审计集（都是秒级；fuzz 约 12s）。
+    run_audit document-properties sbcl --non-interactive \
+        --load check-document-properties.lisp
+    run_audit edit-fuzz env SDL_VIDEODRIVER=offscreen \
+        sbcl --non-interactive --load check-edit-fuzz.lisp
     run_audit tree-annotations sbcl --non-interactive --load check-tree-annotations.lisp
     run_audit chat-document sbcl --non-interactive --load check-chat-document.lisp
     run_audit chat-surface env SDL_VIDEODRIVER=offscreen \

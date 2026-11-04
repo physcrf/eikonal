@@ -1,4 +1,4 @@
-> 2026-11-04。共 111 个 `check-*.lisp` + 1 个 `check-*.sh`；`--full` 跑其中 106 个核心审计，
+> 2026-11-04。共 113 个 `check-*.lisp` + 1 个 `check-*.sh`；`--full` 跑其中 108 个核心审计，
 > `check-package-workspace`、`check-eikon-cross`、`check-auto-load` 由 `make packages`
 > 调用；`check-font-metrics` / `check-glyph-dump` 有断言，也在 `--full` 里。
 > 数字会随开发变化，权威列表用 `ls check-*`。
@@ -24,7 +24,7 @@ sbcl --non-interactive --load check-document-model.lisp
 新增审计时：文件头写清「回答什么问题、断言几项」，在下面表里加一行，必要时接进
 `check-all.sh --full`。
 
-## 审计索引（112 个脚本；`--full` 跑 106 个）
+## 审计索引（114 个脚本；`--full` 跑 108 个）
 
 | 审计 | 覆盖 |
 | --- | --- |
@@ -71,6 +71,7 @@ sbcl --non-interactive --load check-document-model.lisp
 | `check-document-editor-window` | 可编辑 document 窗口 frame/display/光标/命令写回（离屏） |
 | `check-document-eik` | `.eik` 序列化、富文本/公式/图片往返 |
 | `check-document-model` | 节点/位置/范围/注解/片段、缓冲区投影与写路径 |
+| `check-edit-fuzz` | 离屏 surface 随机编辑 fuzz：10k 事件 × 3 seed 无未处理条件、存盘/重载逐字节一致（Q1-A4） |
 | `check-document-write-paths` | 目标 A 的写路径：raw Cluffer 写只出现在白名单（只减不增）、adapter 三个写方法、命令事务边界 |
 | `check-annotation-authority` | 目标 A / P2：decoration 是 annotation 的存储而非第二份真相；text-run 不重复存属性；clear 同时清两边 |
 | `check-layout-authority` | 目标 A / P3：typesetting 只依赖 document；编辑面/文档窗口走 typeset-document；无旧 layout-document 调用；line view 只读 |
@@ -78,6 +79,7 @@ sbcl --non-interactive --load check-document-model.lisp
 | `check-document-projection` | 按行缓存的 Cluffer 文档视图：节点身份、索引、坐标往返、注解缓存、message-node 缓存 |
 | `check-document-surface` | document surface：session 接线、editable/只读命令表、布局缓存、滚动、mark/选区/复制、对象命中、每窗 undo、按节点上下移动（离屏） |
 | `check-document-transaction` | 事务、回滚、document undo/redo |
+| `check-document-properties` | document 事务属性测试：1000 条随机 insert/delete/replace + undo/redo 序列验五条不变量（Q1-A3） |
 | `check-tree-annotations` | tree backend 在 run 内编辑时注解跟着走（与 buffer backend 对照） |
 | `check-document-window` | 只读 document 窗口、聊天 document 面板（只读 session/builder 刷新）、builder 源、滚动 |
 | `check-editor-tools` | 编辑器工具 ↔ dsh 工具桥（未保存缓冲区） |

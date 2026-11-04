@@ -423,6 +423,20 @@ bx")
                 (format nil "~s" (ring))))
     (eikonal.base:remove-hook 'eikonal.base:kill-ring-changed-hook function)))
 
+;;; 空片段不进环：C-k 在缓冲区末尾按一下（没有可 kill 的字符）不该把上一条 kill
+;;; 顶掉。1.5 节只验了「钩子报错不让 kill 失败」，没有盯住空片段这条路。
+(eikonal.base:kill-ring-reset)
+(let ((empty (eikonal.document:document-fragment
+              (eikonal.document:make-text-document ""))))
+  (eikonal.base:kill-ring-push "first")
+  (eikonal.base:kill-ring-push empty)
+  (check "空片段不进环（缓冲区末尾 C-k 不该顶掉上一条）"
+         (equal (ring) '("first"))
+         (format nil "~s" (ring)))
+  (check "空片段也不改环指针"
+         (equal (eikonal.base:kill-ring-current-text) "first")
+         (format nil "~s" (eikonal.base:kill-ring-current-text))))
+
 ;;; ---------------------------------------------------------------------------
 ;;; 10. 片段：公式、图片与富文本跨缓冲区
 ;;; ---------------------------------------------------------------------------
