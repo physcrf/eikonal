@@ -76,6 +76,14 @@
 (defparameter +chat-status-hint+ "Enter 发送 · C-c C-c 打断"
   "状态行还没有任何回合数据时显示的灰色操作提示（不是状态本身；见 DISPLAY-CHAT-STATUS）。")
 
+(defparameter +chat-status-whale-drop+
+  (round (* +chat-icon-box+ 0.28))
+  "状态行鲸鱼在「窗格垂直居中」之外再往下挪多少像素。
+
+状态行高 28px（1.0 缩放 40px）时文字墨迹落在窗格中下部，鲸鱼的墨迹（APNG/SVG 的上下
+留白）又比方框矮；按窗格中心画会高约 5–7px。0.28 是拿 18px/26px 两种缩放的帧缓冲量
+出来的（2026-11-04）。用户 2026-11-04 报「折叠行图标都略微靠上，包括鲸鱼尾巴」。")
+
 (defparameter +chat-status-icon-gap+ (round (* 10 *ui-scale*))
   "跑着时鲸鱼方框与「深度求索中」之间留多少像素。
 
@@ -270,9 +278,10 @@ APNG 是 60 帧、每帧 1/20 秒、3 秒一轮，所以帧号就是「过了几
         (setf (chat-status-whale-record pane)
               (chat-draw-status-whale-record
                pane (+ left run-indent)
-               (round (/ (- (eikonal.clim:bounding-rectangle-height pane)
-                             +chat-icon-box+)
-                         2))
+               (round (+ (/ (- (eikonal.clim:bounding-rectangle-height pane)
+                               +chat-icon-box+)
+                           2)
+                        +chat-status-whale-drop+))
                (chat-whale-frame-index session)))
         (setf (chat-status-whale-record pane) nil))
     (when text-x
@@ -462,6 +471,32 @@ REFRESH-LIVE-REASONING 的 60ms 限流裁定。状态行仍然每 0.25 秒刷一
 鲸鱼那一帧只删/画一条输出记录，重放的是一块 26×26 的小矩形（见
 ANIMATE-CHAT-STATUS-WHALE）；实时槽只在长度变了的那一拍排重画。")
 
+(defun queue-chat-live-refresh (frame)
+  "排一次实时正文重画；**已经有一次排队就不再排**。
+
+那口钟每 50ms 就可能看到实时槽变长；一次重画是整段重排（长会话几十毫秒）。每条都排
+`COM-CHAT-REFRESH-LIVE` 的话，frame 线程忙不过来时命令越积越多，实时内容反而迟迟上不了
+屏，等回合收尾、实时槽清空之后才轮到那些命令 —— 看上去就是「思考完才一起出来」
+（用户 2026-11-04 报）。和 NOTE-CHAT-MESSAGE-LIVE 共用 `FRAME-CHAT-REFRESH-QUEUED`
+这一个标记：一次重画就会把此刻该显示的都显示出来。"
+  (let ((first
+          (eikonal.clim.sys:with-lock-held ((frame-chat-ui-lock frame))
+            (unless (frame-chat-refresh-queued frame)
+              (setf (frame-chat-refresh-queued frame) t)
+              t))))
+    (when first
+      (ignore-errors
+       (eikonal.clim:execute-frame-command frame '(com-chat-refresh-live))))))
+
+(eikonal.chat:chat-register-live-updated-hook
+ (lambda (session kind)
+   ;; 实时分片一到就排重画，别等那口 50ms 的钟（它可能正被长会话的重排拖住）。
+   (declare (ignore kind))
+   (let ((frame (eikonal.clim.sys:with-lock-held (*chat-registry-lock*)
+                  (gethash session *chat-session-frames*))))
+     (when (and frame (typep frame 'eikonal))
+       (queue-chat-live-refresh frame)))))
+
 (defun start-chat-clock (frame session)
   "回合跑着的时候，让底下那行状态自己走、鲸鱼逐帧游，并盯着实时思考框。
 
@@ -494,9 +529,7 @@ ANIMATE-CHAT-STATUS-WHALE）；实时槽只在长度变了的那一拍排重画�
                                         (length (eikonal.chat:chat-session-live-answer session)))))
                         (unless (equal live (frame-chat-live-reasoning-seen frame))
                           (setf (frame-chat-live-reasoning-seen frame) live)
-                          (ignore-errors
-                           (eikonal.clim:execute-frame-command
-                            frame '(com-chat-refresh-live)))))
+                          (queue-chat-live-refresh frame)))
                       (when (zerop (mod tick status-every))
                         (ignore-errors
                          (eikonal.clim:execute-frame-command

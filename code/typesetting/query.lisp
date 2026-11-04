@@ -119,8 +119,8 @@ X 从行尾算起，逐盒往右加；落在某个空白盒里就按它的 offse
       (incf cursor-x (box-width box)))
     (values nil nil)))
 
-(defun layout-caret (layout position)
-  "节点位置 -> (values x y ascent descent)；找不到返回 NIL。
+(defun layout-caret (layout position &key prefer-next-line)
+  "节点位置 -> (values x y ascent descent boundary-p)；找不到返回 NIL。
 
 **节点下标可以等于节点数**（文档末尾；BUFFER-DOCUMENT-POSITION 就是这么表示行尾的）。
 这种位置、以及 LINE-BREAK 节点上的位置不在任何 text-box 里，按「前一行/最后一行的
@@ -131,11 +131,19 @@ X 从行尾算起，逐盒往右加；落在某个空白盒里就按它的 offse
 X 取盒自己的 `BOX-X`，**不**从 0 累加盒宽：聊天的用户消息整段右对齐（`%SHIFT-LINE-X`
 改的就是 BOX-X），累加出来的 x 是 0 —— 光标被画到行首那片空白里，方块还带着正文那个
 字，看上去就是「光标滑过气泡左边时闪出重复的输入内容」（用户 2026-11-03 报）。同一个
-x 也决定上下移动时的目标列，错位会连带把光标带到别的行首。"
+x 也决定上下移动时的目标列，错位会连带把光标带到别的行首。
+
+**软换行边界**：offset 正好是上一行行尾、又是下一行行首时，一个位置有两个画法。
+默认取上一行行尾（返回第 5 值 T 告诉调用方这是边界）；`PREFER-NEXT-LINE` 为真则改取
+下一行行首。surface 用这个让光标在两侧之间走，而不是直接跳过句号（用户 2026-11-04 报
+「在句尾按右键无反应，再按一次直接越过」）。"
   (let ((node-index (doc:document-position-index position))
         (offset (doc:document-position-offset position))
         (found-line nil)
-        (found-x nil))
+        (found-x nil)
+        (found-line-index nil)
+        (found-in-box-p nil)
+        (boundary-p nil))
     (let ((range (%line-range-for-node layout node-index)))
       (when range
         (loop for i from (car range) below (cdr range)
@@ -155,10 +163,14 @@ x 也决定上下移动时的目标列，错位会连带把光标带到别的行
                                             (box-width box))
                                            (t 0.0))))
                             (setf found-line line
-                                  found-x (+ (box-x box) dx)))))
+                                  found-x (+ (box-x box) dx)
+                                  found-line-index i
+                                  found-in-box-p t))))
                        ((zerop offset)
                         (setf found-line line
-                              found-x (box-x box)))))))))
+                              found-x (box-x box)
+                              found-line-index i
+                              found-in-box-p t))))))))
     ;; 兜底：LINE-BREAK 上的位置 / 文档末尾（下标 = 节点数）不在任何盒里。
     ;; 取**节点区间覆盖到它之前**的最后一行，光标放在那一行的行尾；二分，不全文扫。
     ;;
@@ -174,11 +186,28 @@ x 也决定上下移动时的目标列，错位会连带把光标带到别的行
                   found-x (if trailing-p
                               x
                               (+ (box-x line) (box-width line))))))))
+    ;; 边界：同一节点下一行的第一个盒正好从 OFFSET 开始。只查紧邻的下一行 —— 一个
+    ;; 位置最多同时属于两行，多查没有意义。
+    (when (and found-in-box-p found-line-index)
+      (let* ((lines (layout-lines layout))
+             (next-index (1+ found-line-index))
+             (next-line (and (< next-index (length lines))
+                             (aref lines next-index))))
+        (when next-line
+          (dolist (box (line-box-boxes next-line))
+            (when (and (text-box-p box)
+                       (= (%box-node-index box) node-index)
+                       (= (text-box-start box) offset))
+              (setf boundary-p t)
+              (when prefer-next-line
+                (setf found-line next-line
+                      found-x (box-x box))))))))
     (when found-line
       (values found-x
               (line-box-y found-line)
               (line-box-ascent found-line)
-              (line-box-descent found-line)))))
+              (line-box-descent found-line)
+              boundary-p))))
 
 (defun layout-position-at (layout x y)
   "像素 -> (values node-index offset)；对象框回答对象节点、偏移 0。

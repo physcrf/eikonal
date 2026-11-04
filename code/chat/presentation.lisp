@@ -14,11 +14,12 @@
 ;;;                 时间放角色行后面，还是画在消息右侧。
 ;;;   :user-bubble  (:enabled T :radius 20 :padding-x 14 :padding-y 5
 ;;;                  :max-width 0.82 :align :right :face chat-user)
-;;;   :code-card    (:enabled T :radius 8 :padding 8 :header T
+;;;   :code-card    (:enabled T :radius 8 :padding 8 :margin-x 8 :header T
 ;;;                  :face chat-code :header-face chat-code-header
 ;;;                  :border-face chat-code-border)
-;;;   :table        (:frame T :header T :padding 6
-;;;                  :header-face chat-table-header
+;;;   :table        (:frame T :header T :padding 6 :margin-x 8 :radius 6
+;;;                  :after 12 :header-face chat-table-header
+;;;                  :accent-face chat-table-accent
 ;;;                  :border-face chat-table-border)
 ;;;   :process      (:icon T :row-gap 4 :title-summary T)
 ;;;   :gaps         (:message 16 :process 4)
@@ -179,28 +180,90 @@ NIL 全都不要。未知角色按「要」处理。"
               do (setf last trimmed)))
     last))
 
+(defparameter +chat-tool-preview-keys+
+  '("command" "path" "file_path" "file" "pattern" "query" "url" "description")
+  "工具调用参数里适合当摘要的键，按优先级。")
+
+(defun chat-json-string-value (text key)
+  "从 TEXT 里取 `\"KEY\": \"...\"` 的字符串值；没有给 NIL。
+
+只认字符串值，不引 JSON 依赖：工具参数是模型写的 JSON，界面只需要 `command` / `path`
+这几个键的一小段预览，不值得为它把整个解析器拉进 CHAT 核心。"
+  (let* ((marker (format nil "\"~a\"" key))
+         (at (search marker text)))
+    (when at
+      (let ((colon (position #\: text :start (+ at (length marker)))))
+        (when colon
+          (let ((quote (position #\" text :start (1+ colon))))
+            (when quote
+              (with-output-to-string (out)
+                (loop for index from (1+ quote) below (length text)
+                      for character = (char text index)
+                      do (cond
+                           ((char= character #\\)
+                            (incf index)
+                            (when (< index (length text))
+                              (let ((escaped (char text index)))
+                                (case escaped
+                                  ((#\n #\r #\t) (write-char #\Space out))
+                                  (t (write-char escaped out))))))
+                           ((char= character #\") (return))
+                           (t (write-char character out))))))))))))
+
+(defun chat-tool-argument-preview (message)
+  "单条工具调用（结果还没回来）那一行的摘要：从参数里挑 `command` / `path` 等。
+
+以前这里对 `:tool-call` 一律不给摘要（怕把 JSON 摊开），结果工具正在跑的那几秒里
+折叠行只剩一个工具名，看上去是空的，等结果回来才「填满」（用户 2026-11-04 报
+「bash 后面是空的，隔一会之后之前填充满」）。"
+  (let ((text (chat-message-text message)))
+    (when (and text (plusp (length text)))
+      (loop for key in +chat-tool-preview-keys+
+            for value = (chat-json-string-value text key)
+            for trimmed = (and value
+                               (string-trim '(#\Space #\Tab #\Return #\Newline)
+                                            value))
+            when (and trimmed (plusp (length trimmed)))
+              return (substitute #\Space #\Newline trimmed)))))
+
+(defun chat-first-nonempty-line (text)
+  "TEXT 里第一条非空行（去掉两端空白）；没有给 NIL。"
+  (with-input-from-string (in (or text ""))
+    (loop for line = (read-line in nil nil)
+          while line
+          for trimmed = (string-trim '(#\Space #\Tab #\Return) line)
+          when (plusp (length trimmed)) return trimmed)))
+
 (defun chat-process-summary (message &key live)
-  "过程行标题后面那句短摘要；工具调用的 JSON 参数不适合，只给非 tool-call。
+  "过程行标题后面那句短摘要；工具调用的 JSON 参数不适合，只给非 tool-call —— 但**合并
+出来的工具行**（调用 + 结果，见 CHAT-MERGE-TOOL-CALL-AND-RESULT）例外：拿结果那一段
+的第一行当摘要。
 
 LIVE 为真（实时思考那一行）时取**最后一条非空行**：模型每来一段，摘要就跟着走到最新
 一句；取第一行的话，第一行写完以后这一行就再也不动了。
 
 非 LIVE 时摘要就是正文**第一行**：折叠起来的那条消息靠它告诉人「这一条讲的是什么」，
 所以不写「（已折叠）」，也不提前砍成固定长度 —— 由图形层按面板宽度截断并补省略号。"
-  (unless (eq (chat-message-kind message) :tool-call)
-    (let* ((text (string-trim '(#\Space #\Tab #\Return #\Newline)
-                              (or (chat-message-text message) "")))
-           (line (if live
-                     (chat-last-nonempty-line text)
-                     (subseq text 0 (min (length text)
-                                         (or (position #\Newline text)
-                                             (length text)))))))
-      (when (and line (plusp (length line)))
-        (cond (*process-summary-fitter*
-               (funcall *process-summary-fitter* message line))
-              ((> (length line) 48)
-               (concatenate 'string (subseq line 0 48) "…"))
-              (t line))))))
+  (let* ((text (string-trim '(#\Space #\Tab #\Return #\Newline)
+                            (or (chat-message-text message) "")))
+         (line (cond (live (chat-last-nonempty-line text))
+                     ((eq (chat-message-kind message) :tool-call)
+                      ;; 合并行拿结果那一段；还没合并的单条调用从参数里挑 command/path
+                      ;; 预览 —— 只留一个工具名的话，工具正在跑的那几秒整行是空的，
+                      ;; 等结果回来才「填满」（用户 2026-11-04 报）。
+                      (let ((result (chat-message-merged-result message)))
+                        (cond
+                          (result (or (chat-first-nonempty-line result) "（无输出）"))
+                          (t (chat-tool-argument-preview message)))))
+                     (t (subseq text 0 (min (length text)
+                                            (or (position #\Newline text)
+                                                (length text))))))))
+    (when (and line (plusp (length line)))
+      (cond (*process-summary-fitter*
+             (funcall *process-summary-fitter* message line))
+            ((> (length line) 48)
+             (concatenate 'string (subseq line 0 48) "…"))
+            (t line)))))
 
 (defun chat-process-header-nodes (message &key (summary t) (collapsed nil) live)
   "过程行的显示节点：图标 + 标题（+ 耗时）+ 摘要（正文第一行，淡色）。

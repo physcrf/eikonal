@@ -79,7 +79,17 @@ text-run 内偏移；OBJECT 是行内对象；BLOCK 的 ASCENT 是整块高度�
    (foreground-painter :initform nil :accessor document-surface-foreground-painter)
    ;; 段落样式（宽度/对齐/间距）；聊天用它把用户消息按主题的 82% 宽右对齐。
    (paragraph-style :initform nil :accessor document-surface-paragraph-style)
-   ;; 主题化外观的交互区（代码卡/表格的“复制”按钮）与当前悬停项；默认 NIL。
+   ;; **底边只画整行**：跨过窗格下沿的行不画。聊天转录用它 —— 压进下边距的半行被窗格
+   ;; 裁掉后只剩顶上几像素，看上去就是「末行下面一条残线」（用户 2026-10-26、2026-11-04
+   ;; 都报过，见 PAINT-TYPESET-LAYOUT 的 WHOLE-LINES）。编辑区不要这条：滚动时下沿露出
+   ;; 半行是正常的。
+   (whole-lines-p :initform nil :accessor document-surface-whole-lines-p)
+   ;; **软换行边界画在哪一侧**：一个 offset 同时是上一行行尾、下一行行首时，NIL 画在
+   ;; 上一行行尾（默认，打到行尾时光标留在刚写完的那一行），:NEXT 画在下一行行首。
+   ;; 方向键跨过断点时在两侧之间切换；否则同一个 offset 只有一种画法，光标会从行尾
+   ;; 直接跳到下一行末尾，「越过」行首那个字（用户 2026-11-04 报）。
+   (caret-affinity :initform nil :accessor document-surface-caret-affinity)
+   ;; 主题化外观的交互区（代码卡的“复制”按钮）与当前悬停项；默认 NIL。
    (action-regions :initform nil :accessor document-surface-action-regions)
    (hover-action :initform nil :accessor document-surface-hover-action)
    ;; 选区的锚点（Emacs 的 mark）；NIL 表示没有活动选区。

@@ -189,6 +189,20 @@
                     (setf (document-surface-mark pane) nil))
                   (document-surface-set-caret
                    pane (eikonal.document:make-document-position index offset))
+                  ;; 点在软换行边界上时按**点在哪一行**定侧：点下一行行首就画在下一行，
+                  ;; 别又跳回上一行行尾。
+                  (setf (document-surface-caret-affinity pane)
+                        (and (document-surface-caret-boundary-p pane)
+                             (let ((clicked (eikonal.typesetting:layout-line-at-y
+                                             layout content-y)))
+                               (and clicked
+                                    (/= (eikonal.typesetting:line-box-y clicked)
+                                        (nth-value
+                                         1 (eikonal.typesetting:layout-caret
+                                            layout
+                                            (eikonal.document:make-document-position
+                                             index offset))))
+                                    :next))))
                   (document-surface-refresh pane)
                   t))))))))
 
@@ -239,7 +253,7 @@
        (values (1+ index) 0))
       (t (values index offset)))))
 
-(defun %document-surface-move-display-row (pane direction)
+(defun %document-surface-move-display-row (pane direction affinity)
   "光标上下移一个**显示行**（软换行之后的视觉行），尽量保持横向位置。
 
 和编辑区那条 DISPLAY-ROW-NEIGHBOR（BASE/MOTION-TABLE.LISP）是同一套几何：先问版面光标
@@ -248,7 +262,10 @@
 
 以前这里按**节点**上下移：一条消息的正文是一串 run，按一下只挪几个字、常常还停在同一
 显示行上，看上去就是「方向键不管用」（用户 2026-11-02 报「光标在聊天框（输入框上面）
-时无法移动」）。目标行比当前行短时贴到它的行尾，不因为 x 越界就原地不动。"
+时无法移动」）。目标行比当前行短时贴到它的行尾，不因为 x 越界就原地不动。
+
+AFFINITY 是光标在软换行边界上的当前一侧；返回第三个值是新一侧。从上一行行尾往下走到
+下一行行首时 offset 不变、只换一侧 —— 不再「前进一个字符」跳过下一行开头的字。"
   (let* ((layout (document-surface-layout pane))
          (caret (document-surface-caret pane)))
     (when (and layout caret)
@@ -256,7 +273,8 @@
             (offset (eikonal.document:document-position-offset caret)))
         (multiple-value-bind (x y)
             (eikonal.typesetting:layout-caret
-             layout (eikonal.document:make-document-position index offset))
+             layout (eikonal.document:make-document-position index offset)
+             :prefer-next-line (eq affinity :next))
           (when y
             ;; **按「行」走，不按像素凑**：光标格的 ascent/descent 未必等于行高（折叠行里
             ;; 图标、标题、摘要的盒子高度各不相同），拿它去加会落在本行内部 —— 方向键就
@@ -276,7 +294,8 @@
                   ;; 会让光标卡在那里下不去（用户 2026-11-03 报「卡在蓝色气泡那里无法
                   ;; 继续往下」）。所以跳过这种行，继续找下一行。
                   (let ((here2 here)
-                        (found nil))
+                        (found nil)
+                        (found-affinity affinity))
                     (loop
                       (setf here2 (+ here2 (if (eq direction :up) -1 1)))
                       (when (or (minusp here2) (>= here2 count))
@@ -294,11 +313,35 @@
                         (multiple-value-bind (new-index new-offset)
                             (eikonal.typesetting:layout-position-at layout x target-y)
                           (when new-index
+                            ;; 落点正好是软换行边界时，看它画在目标行的哪一侧：目标行是
+                            ;; 下一行 → :NEXT（行首）；是上一行 → NIL（行尾）。
+                            (setf found-affinity
+                                  (multiple-value-bind
+                                        (cx cy ca cd boundary-p)
+                                      (eikonal.typesetting:layout-caret
+                                       layout
+                                       (eikonal.document:make-document-position
+                                        new-index new-offset))
+                                    (declare (ignore cx ca cd))
+                                    (and boundary-p
+                                         (/= cy (eikonal.typesetting:line-box-y line))
+                                         :next)))
+                            (when (and (= new-index index) (= new-offset offset)
+                                       (eq direction :down)
+                                       (null found-affinity))
+                              ;; 目标行不是这条边界的下一行、位置却又没变：旧兜底 ——
+                              ;; 往下再前进一个字符，别让方向键原地不动。
+                              (multiple-value-bind (ni no)
+                                  (%document-surface-move-right
+                                   (base:session-document
+                                    (document-surface-session pane))
+                                   new-index new-offset)
+                                (setf new-index ni new-offset no)))
                             (setf found (cons new-index new-offset))
                             (return)))))
                     (if found
-                        (values (car found) (cdr found))
-                        (values index offset)))))))))))
+                        (values (car found) (cdr found) found-affinity)
+                        (values index offset affinity)))))))))))
 
 (defun document-surface-caret-rect (pane)
   "光标块在窗格坐标里的矩形（四周留 2 像素余量）；算不出来给 NIL。
@@ -316,9 +359,11 @@ DOCUMENT-SURFACE-CARET-PIXELS，而不是直接拿 LAYOUT-CARET 的 X：后者�
          (state (and session (base:session-view-state session))))
     (when (and layout caret state)
       (let ((index (eikonal.document:document-position-index caret))
-            (offset (eikonal.document:document-position-offset caret)))
+            (offset (eikonal.document:document-position-offset caret))
+            (affinity (document-surface-caret-affinity pane)))
         (multiple-value-bind (x y ascent descent)
-            (document-surface-caret-pixels pane layout index offset)
+            (document-surface-caret-pixels pane layout index offset
+                                          (eq affinity :next))
           (when (and x y)
             (let* ((scroll (base:view-state-scroll state))
                    (draw-y (- +document-surface-inset+ scroll))
@@ -326,7 +371,8 @@ DOCUMENT-SURFACE-CARET-PIXELS，而不是直接拿 LAYOUT-CARET 的 X：后者�
                    ;; 宽度和 DRAW-CARET 用同一份：字符格宽优先（汉字两格），取不到才退回
                    ;; 一个空格宽；算小了会留下半块旧光标。
                    (width (or (multiple-value-bind (cell-width character style)
-                                  (document-surface-caret-cell layout index offset)
+                                  (document-surface-caret-cell layout index offset
+                                                               (eq affinity :next))
                                 (declare (ignore character style))
                                 (and cell-width (plusp cell-width) cell-width))
                               (ignore-errors
@@ -437,32 +483,67 @@ DOCUMENT-SURFACE-CARET-PIXELS，而不是直接拿 LAYOUT-CARET 的 X：后者�
   "按 DIRECTION（:LEFT / :RIGHT / :UP / :DOWN）移动光标；有 mark 时同步选区。
 
 上下走**显示行**（见 %DOCUMENT-SURFACE-MOVE-DISPLAY-ROW），左右走字符；没有版面的
-时候上下退回按节点移动。"
+时候上下退回按节点移动。
+
+软换行边界上左右各多一站：同一个 offset 先换到下一行行首（:NEXT 一侧），再按一次才
+跨过那个字 —— 否则从行尾按右会直接落到下一行末尾，中间的句号看不见（用户 2026-11-04
+报）。"
   (let* ((session (document-surface-session pane))
          (document (and session (base:session-document session)))
-         (caret (document-surface-caret pane)))
+         (caret (document-surface-caret pane))
+         (layout (document-surface-layout pane))
+         (affinity (document-surface-caret-affinity pane)))
     (when (and document caret)
       (let ((index (eikonal.document:document-position-index caret))
             (offset (eikonal.document:document-position-offset caret)))
-        (multiple-value-bind (new-index new-offset)
+        (multiple-value-bind (new-index new-offset new-affinity)
             ;; **不能写成 (or (…多值…) (ecase …))**：OR 只保留第一个值（其余变 NIL），
             ;; 于是 make-document-position 收到 NIL 偏移，整条命令直接报错、光标不动。
-            (if (member direction '(:up :down))
-                (multiple-value-bind (row-index row-offset)
-                    (%document-surface-move-display-row pane direction)
-                  (if row-index
-                      (values row-index row-offset)
-                      (ecase direction
-                        (:up (%document-surface-move-up document index offset))
-                        (:down (%document-surface-move-down document index offset)))))
-                (ecase direction
-                  (:left (%document-surface-move-left document index offset))
-                  (:right (%document-surface-move-right document index offset))))
+            (cond
+              ((member direction '(:up :down))
+               (multiple-value-bind (row-index row-offset row-affinity)
+                   (%document-surface-move-display-row pane direction affinity)
+                 (if row-index
+                     (values row-index row-offset row-affinity)
+                     (ecase direction
+                       (:up (multiple-value-bind (ni no)
+                                (%document-surface-move-up document index offset)
+                              (values ni no nil)))
+                       (:down (multiple-value-bind (ni no)
+                                  (%document-surface-move-down document index offset)
+                                (values ni no nil)))))))
+              ;; 边界上：右移先换到下一行行首（offset 不变），左移先换回上一行行尾。
+              ((and (document-surface-caret-boundary-p pane)
+                    (eq direction :right)
+                    (null affinity))
+               (values index offset :next))
+              ((and (document-surface-caret-boundary-p pane)
+                    (eq direction :left)
+                    (eq affinity :next))
+               (values index offset nil))
+              ((eq direction :left)
+               (multiple-value-bind (ni no)
+                   (%document-surface-move-left document index offset)
+                 ;; 左移落到边界上时画在下一行行首：从「。」后面按左，应该先回到
+                 ;; 「。」前面，而不是直接跳到上一行行尾（同一处的另一半）。
+                 (values ni no
+                         (and layout
+                              (nth-value 4
+                                         (eikonal.typesetting:layout-caret
+                                          layout
+                                          (eikonal.document:make-document-position
+                                           ni no)))
+                              :next))))
+              (t
+               (multiple-value-bind (ni no)
+                   (%document-surface-move-right document index offset)
+                 (values ni no nil))))
           (let* ((session-state (base:session-view-state session))
                  (old-rect (document-surface-caret-rect pane))
                  (old-scroll (base:view-state-scroll session-state)))
             (document-surface-set-caret
              pane (eikonal.document:make-document-position new-index new-offset))
+            (setf (document-surface-caret-affinity pane) new-affinity)
             (document-surface-ensure-caret-visible pane)
             ;; 滚动没变时只重画新旧两块光标（整块重画一次 5~16ms，按键就卡）；
             ;; 滚动变了（翻页跟着走）才整块重画。

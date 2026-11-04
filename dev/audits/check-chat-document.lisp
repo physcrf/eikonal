@@ -190,7 +190,7 @@
                   (search "long body text" expanded-text))
              (format nil "折叠文本 ~s" folded-text)))))
 
-;;; 相邻的过程消息并成**一项**：折叠时只画一行总账（次数 + 用时），空消息不占行。
+;;; 相邻的过程消息并成**一项**：折叠时只画一行总账（次数），空消息不占行。
 (let ((session (eikonal.chat:make-chat-session)))
   (eikonal.chat:chat-append-message session :assistant "   " :kind :reasoning)
   (eikonal.chat:chat-append-message session :assistant "先看看。" :kind :reasoning
@@ -205,8 +205,9 @@
                        do (princ (eikonal.document:node-plain-text
                                   (eikonal.document:document-node-at document index))
                                  out)))))
-    (check "相邻过程消息并成一行总账（带总用时）"
-           (and (search "次工具调用" text) (search "用时 4.0 秒" text))
+    (check "相邻过程消息并成一行总账（不带用时，用时归底部状态行）"
+           (and (search "次工具调用" text)
+                (null (search "用时" text)))
            text)
     (check "空思考不占行、也不算进条数"
            (and (null (search "思考 ·" text))
@@ -227,6 +228,80 @@
                   (getf (eikonal.document:node-attributes icon) :message-first))
              (format nil "group-index=~a icon-attrs=~a" group-index
                      (and icon (eikonal.document:node-attributes icon)))))))
+
+;;; 总账行**下面**那条正文：第一行带 `:AFTER-SUMMARY`，排版据此只留过程间距、不再空出
+;;; 一整行（用户 2026-11-04 报「已完成那一行和下面内容之间的空行去掉」）。这条标记只给
+;;; 紧跟总账的那一条，后面的消息照旧吃消息间距。
+(let* ((session (eikonal.chat:make-chat-session)))
+  (eikonal.chat:chat-append-message session :assistant "先看看。" :kind :reasoning
+                                    :duration 1.0)
+  (eikonal.chat:chat-append-message session :assistant "a.txt" :kind :tool-result
+                                    :tool-name "bash" :duration 2.0)
+  (eikonal.chat:chat-append-message session :assistant "改好了。")
+  (eikonal.chat:chat-append-message session :assistant "还有一句。")
+  (let* ((document (eikonal.chat:chat-session-document session :flat t))
+         (count (eikonal.document:document-node-count document))
+         (attributes (lambda (index)
+                       (and (< index count)
+                            (eikonal.document:node-attributes
+                             (eikonal.document:document-node-at document index)))))
+         (summary (loop for index below count
+                        when (getf (funcall attributes index) :group)
+                          return index))
+         ;; 总账行之后第一个「消息首行」就是下面那条正文的第一行。
+         (next-first (loop for index from (1+ (or summary 0)) below count
+                           when (getf (funcall attributes index) :message-first)
+                             return index)))
+    (check "总账行下面那条正文的第一行带 :AFTER-SUMMARY"
+           (and next-first
+                (getf (funcall attributes next-first) :after-summary))
+           (format nil "summary=~a next-first=~a attrs=~a"
+                   summary next-first (and next-first
+                                           (funcall attributes next-first))))
+    (check ":AFTER-SUMMARY 只给紧跟总账的那一条（后面的消息照旧）"
+           (loop for index from (1+ (or next-first 0)) below count
+                 never (getf (funcall attributes index) :after-summary)))))
+
+;;; 过程串**展开**之后：总账那一行不消失（它是折叠回去的把手），成员行缩进接在它下面
+;;; —— 整串是一个框包着那些折叠行（用户 2026-11-04 报「总账行展开之后无法再折叠」
+;;; 并要「总账行是一个总框包含其他折叠行」）。
+(let ((session (eikonal.chat:make-chat-session)))
+  (eikonal.chat:chat-append-message session :assistant "先看看。" :kind :reasoning
+                                    :duration 1.0)
+  (eikonal.chat:chat-append-message session :assistant "a.txt" :kind :tool-result
+                                    :tool-name "bash" :duration 2.0)
+  (let* ((messages (eikonal.chat:chat-session-messages session))
+         (first-message (first messages))
+         (eikonal.chat::*group-expanded-p*
+           (lambda (key) (eq key first-message))))
+    (let* ((document (eikonal.chat:chat-session-document session :flat t))
+           (count (eikonal.document:document-node-count document))
+           (attributes (lambda (index)
+                         (eikonal.document:node-attributes
+                          (eikonal.document:document-node-at document index))))
+           (text (with-output-to-string (out)
+                   (loop for index below count
+                         do (princ (eikonal.document:node-plain-text
+                                    (eikonal.document:document-node-at document index))
+                                   out))))
+           (header (loop for index below count
+                         when (getf (funcall attributes index) :group-header)
+                           return index))
+           (member (loop for index below count
+                         when (getf (funcall attributes index) :group-member)
+                           return index)))
+      (check "展开的过程串仍留着总账抬头（折叠回去的把手）"
+             (and (search "已完成" text) header)
+             (format nil "header=~a text=~s" header text))
+      (check "抬头的图标也带 :GROUP（Tab 在整行任何位置都收回整串）"
+             (and header
+                  (getf (funcall attributes header) :group)
+                  (getf (funcall attributes header) :message-first))
+             (format nil "attrs=~a" (and header (funcall attributes header))))
+      (check "成员行带 :GROUP-MEMBER（在抬头里面、缩进一档）"
+             (and member (getf (funcall attributes member) :group-member))
+             (format nil "member=~a attrs=~a"
+                     member (and member (funcall attributes member)))))))
 
 ;;; 空代码块（一对围栏、里面没内容）不该画成一张卡：只有语言标签和「复制」按钮。
 (let ((session (eikonal.chat:make-chat-session)))
@@ -566,7 +641,54 @@
                   (search "ok" text))))
     (check "跑着时只画一个工具行标题（没有 Tool-Result 那一行）"
            (not (search "Assistant (Tool-Result"
-                        (eikonal.document:document-plain-text document))))))
+                        (eikonal.document:document-plain-text document))))
+    ;; 合并行的摘要：调用参数是 JSON，不拿来当摘要；结果那一段才说明这一步干了什么。
+    ;; 以前合并行的 kind 仍是 :tool-call、摘要被一律压掉，跑着时这一行只剩一个工具名，
+    ;; 看上去是空的（用户 2026-11-04 报「只有思考折叠行显示了内容，其他都是空内容」）。
+    (let* ((messages (eikonal.chat:chat-session-messages session))
+           (merged (find :tool-call (eikonal.chat:chat-transcript-items messages
+                                                                        :running t)
+                         :key (lambda (item)
+                                (and (not (consp item))
+                                     (eikonal.chat:chat-message-kind item))))))
+      (check "合并工具行的折叠摘要取结果那一行（不是空的）"
+             (equal "ok" (eikonal.chat::chat-process-summary merged))
+             (format nil "~s" (and merged (eikonal.chat::chat-process-summary merged))))
+      (check "空参数的单条工具调用仍然不拿 JSON 当摘要"
+             (let ((call (nth 2 messages)))
+               (null (eikonal.chat::chat-process-summary call)))
+             (format nil "~s" (eikonal.chat::chat-process-summary (nth 2 messages))))
+      (check "单条工具调用（结果还没回）从参数里取 command 预览"
+             (equal "echo timing-ok"
+                    (eikonal.chat::chat-process-summary
+                     (eikonal.chat:make-chat-message
+                      :assistant "bash {\"command\":\"echo timing-ok\"}"
+                      :kind :tool-call :tool-name "bash")))
+             (format nil "~s"
+                     (eikonal.chat::chat-process-summary
+                      (eikonal.chat:make-chat-message
+                       :assistant "bash {\"command\":\"echo timing-ok\"}"
+                       :kind :tool-call :tool-name "bash")))))))
+
+;;; 结果为空（有些工具本来就什么都不回）：「合并行 + 空结果」也要有内容，别又只剩一个
+;;; 工具名 —— 用户 2026-11-04 看到的「除了思考之外的折叠行都是空白的」就是这个形状。
+(let* ((session (eikonal.chat:make-chat-session))
+       (_ (eikonal.chat:chat-append-message session :user "跑一下"))
+       (_ (eikonal.chat:chat-append-message session :assistant "bash {}" :kind :tool-call
+                                            :tool-name "bash"))
+       (_ (eikonal.chat:chat-append-message session :assistant "" :kind :tool-result
+                                            :tool-name "bash"))
+       (_ (setf (eikonal.chat:chat-session-state session) :running))
+       (merged (find :tool-call
+                     (eikonal.chat:chat-transcript-items
+                      (eikonal.chat:chat-session-messages session) :running t)
+                     :key (lambda (item)
+                            (and (not (consp item))
+                                 (eikonal.chat:chat-message-kind item))))))
+  (declare (ignore _))
+  (check "合并行 + 空结果：摘要写「（无输出）」而不是空"
+         (equal "（无输出）" (eikonal.chat::chat-process-summary merged))
+         (format nil "~s" (and merged (eikonal.chat::chat-process-summary merged)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 3. 块级排版：DRAW-DOCUMENT 能把消息节点画出来

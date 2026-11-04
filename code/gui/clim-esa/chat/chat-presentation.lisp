@@ -212,12 +212,31 @@ NODES 是一段（在摊平投影里就是一行）的节点；WIDTH 是可用�
            (bubble (eikonal.chat:chat-presentation-value :user-bubble))
            (style '()))
       ;; 消息首行：按消息类型留间距（dsh 的 12/4px）。
+      ;;
+      ;; **紧跟过程串总账行的那条正文（`:AFTER-SUMMARY`，见 chat 的摊平投影）用过程间距**：
+      ;; 总账行本身是一整行「已完成 · N 次工具调用 · …」，再留一整个消息间距，看上去就是
+      ;; 总账和正文之间夹了一行空白（用户 2026-11-04 报「已完成那一行和下面内容之间的空行
+      ;; 去掉」）。用户消息不吃这条：气泡前面留一档仍然对。
       (when first-p
-        (let ((gap (if (eq kind :text)
-                       (eikonal.chat:chat-presentation-gap :message 16)
-                       (eikonal.chat:chat-presentation-gap :process 4))))
+        (let ((gap (cond
+                     ((and (getf attributes :after-summary)
+                           (not (eq role :user)))
+                      (eikonal.chat:chat-presentation-gap :process 4))
+                     ((eq kind :text)
+                      (eikonal.chat:chat-presentation-gap :message 16))
+                     (t
+                      (eikonal.chat:chat-presentation-gap :process 4)))))
           (when (and gap (plusp gap))
             (setf (getf style :before) gap))))
+      ;; 过程串**展开**之后，成员行缩进一档：它们在总账那一行里面，整串仍是一个框
+      ;; （用户 2026-11-04 要「总账行是一个总框包含其他折叠行」）。缩进交给
+      ;; `typeset-document` 的 `:indent`：宽度让出来、行整体右移，光标/命中跟着走。
+      (when (getf attributes :group-member)
+        (let ((indent (or (getf (eikonal.chat:chat-presentation-value :process)
+                                :member-indent)
+                          16)))
+          (when (and indent (plusp indent))
+            (setf (getf style :indent) indent))))
       ;; 代码卡有抬头（有语言写语言，没语言写 code）时，第一行给抬头留出高度
       ;; （painter 在那个空隙里画语言），再留 8px 和上一块隔开。看 :CODE-BLOCK 而不是
       ;; :CODE-LANGUAGE：没语言标签的代码块同样有抬头。
@@ -225,12 +244,21 @@ NODES 是一段（在摊平投影里就是一行）的节点；WIDTH 是可用�
         (incf (getf style :before 0)
               (if (eikonal.chat:chat-presentation-feature :code-card)
                   30 0)))
-      ;; 表格第一行上方留出「复制」按钮的位置：按钮画在表格上方 18px 处，
-      ;; 只留 8px 的话它会压进上一块（实测压住代码卡最后一行）。有外框时留 30。
+      ;; 表格第一行上方留一档：表格和上一段之间要分得开。以前这里留 30px 是给
+      ;; 表格上方的「复制」按钮让位；按钮已经从表头去掉（用户 2026-11-05），不用再
+      ;; 空那么大一块。有外框 8px、纯文本档 4px。
       (when (getf attributes :table-header)
         (incf (getf style :before 0)
               (if (eikonal.chat:chat-presentation-feature :table :frame)
-                  30 8)))
+                  8 4)))
+      ;; 表格最后一行下面留一档：表格外框自己在下沿多画 PADDING 像素，下一段文字
+      ;; 紧贴着行盒起排就会压进框里（用户 2026-11-04 报「表格下面和文字挨上了」）。
+      ;; 留白是主题数据（` :table :after`），缺省 12 = 6px 外框 + 6px 空隙。
+      (when (getf attributes :table-last)
+        (let ((table (eikonal.chat:chat-presentation-value :table)))
+          (incf (getf style :after 0)
+                (or (and (listp table) (getf table :after))
+                    12))))
       ;; 用户消息：按 82% 宽折行，整条消息贴右；同一 :MESSAGE 的行是一组。
       ;;
       ;; 右对齐的**文字右沿**要让出气泡自己的 padding-x：气泡是在文字外面再补

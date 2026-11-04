@@ -44,6 +44,15 @@
   "当前方框下的线宽。"
   (* +chat-icon-box+ (/ +chat-icon-line+ 16)))
 
+(defun chat-icon-baseline-drop ()
+  "图标墨迹从方框顶端再往下挪多少像素。
+
+图标整个坐在基线上方（`INLINE-OBJECT-METRICS` 给 ASCENT = 方框、DESCENT = 0），方框顶
+就贴着行顶；同样字号下汉字的墨迹却更靠下 —— 实测 18px 时墨心低约 2px、26px 时约 3px，
+约方框高的 11%。不挪这一下，折叠行的图标看起来比标题高半个字（用户 2026-11-04 报
+「折叠行图标都略微靠上，包括鲸鱼尾巴」）。"
+  (round (* +chat-icon-box+ 0.11)))
+
 (defun chat-icon-glyph-text-style ()
   "图标里那个 `?` 用的文本样式：族与 face 照面板正文那档，字号压到方框里放得下。
 
@@ -209,7 +218,8 @@
         (draw (lambda (stream)
                 (chat-draw-category-icon stream
                                          (eikonal.chat:chat-icon-category object)
-                                         x (- y ascent)))))
+                                         x (+ (- y ascent)
+                                              (chat-icon-baseline-drop))))))
     (if ink
         (eikonal.clim:with-drawing-options (pane :ink ink) (funcall draw pane))
         (funcall draw pane))))

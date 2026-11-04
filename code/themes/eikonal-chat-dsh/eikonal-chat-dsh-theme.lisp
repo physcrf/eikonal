@@ -37,6 +37,7 @@
           :code-card (:enabled t
                       :radius 8
                       :padding 8
+                      :margin-x 8
                       :header t
                       :face chat-code
                       :header-face chat-code-header
@@ -44,9 +45,15 @@
           :table (:frame t
                   :header t
                   :padding 6
+                  :margin-x 8
+                  :radius 6
+                  :after 12
                   :header-face chat-table-header
+                  :accent-face chat-table-accent
                   :border-face chat-table-border)
-          :process (:icon t :row-gap 4 :title-summary t)
+          ;; 过程行：图标、行距；`:member-indent` 是展开的过程串里成员行的缩进
+          ;; （总账那一行是抬头，成员行缩进一档、在它里面）。
+          :process (:icon t :row-gap 4 :title-summary t :member-indent 16)
           ;; 消息之间的留白：16 太挤（用户 2026-11-03 反馈气泡和前后内容贴在一起）。
           ;; 气泡自己上下还有 padding，加上这 24 才看得出「一条一条」。
           :gaps (:message 24 :process 4))))

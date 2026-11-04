@@ -133,7 +133,7 @@
    #:chat-transcript-items
    #:chat-message-fold-key
    #:chat-process-group-summary
-   ;; 过程串：折叠时一行总账（次数 + 用时），展开才逐条列；空消息不占行。
+   ;; 过程串：折叠时一行总账（次数；用时归底部状态行），展开才逐条列；空消息不占行。
    #:*group-expanded-p*
    #:chat-group-duration
    #:chat-group-summary-node
@@ -155,6 +155,7 @@
    #:chat-session-live-reasoning
    #:chat-session-note-live-reasoning
    #:chat-session-clear-live-reasoning
+   #:chat-register-live-updated-hook
    ;; 模型此刻正在生成的回答正文（`:text-delta`；与思考对称，见 CHAT.LISP）。
    #:chat-session-live-answer
    #:chat-session-note-live-answer

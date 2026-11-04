@@ -199,6 +199,22 @@ FINAL-P 不传就按 MAKE-CHAT-MESSAGE 的默认（助手 `:text` 算正式回�
 (defvar *chat-live-reasoning-lock* (bt:make-lock "eikonal chat live reasoning")
   "护实时思考那一段读改写的一把锁（见上面那段注释）。")
 
+(defvar *chat-live-updated-hook* nil
+  "实时思考/回答的槽变了以后叫一下：(SESSION KIND)，KIND 是 :reasoning / :answer /
+:clear-reasoning / :clear-answer。界面用它**在分片到达时**就排重画，不再只靠那口
+50ms 的钟 —— 钟被长会话的重排拖住时，实时内容会一直不上屏（用户 2026-11-04 报「感觉
+是思考完成之后再输出来的」）。回调在写分片的线程上跑，只许做「排一条 frame 命令」这类
+线程安全的事。")
+
+(defun chat-register-live-updated-hook (hook)
+  "登记实时槽变化的回调（见 `*CHAT-LIVE-UPDATED-HOOK*`）；传 NIL 摘掉。"
+  (setf *chat-live-updated-hook* hook))
+
+(defun %chat-note-live-updated (session kind)
+  (when *chat-live-updated-hook*
+    (ignore-errors (funcall *chat-live-updated-hook* session kind)))
+  nil)
+
 (defun chat-session-live-reasoning (session)
   "SESSION 此刻正在生成的思考正文；没有就是空串（不是 NIL）。
 
@@ -226,14 +242,18 @@ DELTA 是空串 / 非串就什么都不做。累加在锁里做，界面那边�
                                                (%chat-session-live-reasoning session)
                                                delta))))
         (chat-session-note-activity session)
+        (%chat-note-live-updated session :reasoning)
         (chat-session-live-reasoning session))
       (chat-session-live-reasoning session)))
 
 (defun chat-session-clear-live-reasoning (session)
   "把 SESSION 的实时思考清空（那一步结束了、或者整个回合收尾了）。返回空串。"
   (if session
-      (bt:with-lock-held (*chat-live-reasoning-lock*)
-        (setf (%chat-session-live-reasoning session) ""))
+      (progn
+        (bt:with-lock-held (*chat-live-reasoning-lock*)
+          (setf (%chat-session-live-reasoning session) ""))
+        (%chat-note-live-updated session :clear-reasoning)
+        "")
       ""))
 
 ;;; ---------------------------------------------------------------------------
@@ -274,14 +294,18 @@ DELTA 是空串 / 非串就什么都不做。累加在锁里做，界面那边�
                                   (concatenate 'string (%chat-session-live-answer session)
                                                delta))))
         (chat-session-note-activity session)
+        (%chat-note-live-updated session :answer)
         (chat-session-live-answer session))
       (chat-session-live-answer session)))
 
 (defun chat-session-clear-live-answer (session)
   "把 SESSION 的实时回答清空（那一步落成消息、或者整个回合收尾了）。返回空串。"
   (if session
-      (bt:with-lock-held (*chat-live-answer-lock*)
-        (setf (%chat-session-live-answer session) ""))
+      (progn
+        (bt:with-lock-held (*chat-live-answer-lock*)
+          (setf (%chat-session-live-answer session) ""))
+        (%chat-note-live-updated session :clear-answer)
+        "")
       ""))
 
 

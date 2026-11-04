@@ -214,10 +214,12 @@
           nil))
 
 (defun scenario-bubble-summary ()
-  "用户说完、回复从过程串开始：总账那行不能落进气泡下沿的 padding 里。
+  "用户说完、回复从过程串开始，最后再落一段正文。
 
 修之前气泡只按「文字下沿」算，总账那行从文字下沿 +4px 起排，正好压在蓝框下沿上
-（用户 2026-11-04 报「已完成…用时 3014 秒和气泡有重合部分」）。"
+（用户 2026-11-04 报「已完成…用时 3014 秒和气泡有重合部分」）。收尾那段正文是看总账
+行**下面**的间距：它只该留过程间距，不留一整个消息间距（用户 2026-11-04 报「已完成那
+一行和下面内容之间的空行去掉」）。"
   (let ((session (session-with '(("user" "帮我看下这个文件。")))))
     (eikonal.chat:chat-append-message session :assistant "先读一下。" :kind :reasoning
                                       :duration 1.2)
@@ -225,6 +227,7 @@
                                       :tool-name "bash" :duration 0.4)
     (eikonal.chat:chat-append-message session :assistant "a.txt" :kind :tool-result
                                       :tool-name "bash" :duration 2.0)
+    (eikonal.chat:chat-append-message session :assistant "改好了。")
     (values (eikonal.chat:chat-session-document session :flat t) nil)))
 
 (defparameter *scenarios*

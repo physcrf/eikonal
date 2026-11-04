@@ -59,7 +59,8 @@ GUI 的 `clim-metrics` 按 `(text-style, char)` 缓存字符宽，按 stream 复
 ```lisp
 layout-line-at-y       ; 二分
 layout-boxes-in        ; 二分到第一行，只取视口
-layout-caret           ; (values x y ascent descent)
+layout-caret           ; (values x y ascent descent boundary-p)
+                       ; &key prefer-next-line：软换行边界改画下一行行首
 layout-position-at     ; (values node-index offset)
 layout-selection-rects ; 选区矩形
 layout-line-range-for-node ; 节点占的行区间

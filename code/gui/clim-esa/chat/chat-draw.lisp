@@ -51,13 +51,15 @@
 ;;;
 ;;; **一串过程内容里还能逐行展开**（用户 2026-10-13 要的，照 dsh web 的行级 DisclosureRow）：
 ;;; 两个正式回答之间的东西并成一个框（见 CHAT-TRANSCRIPT-ITEMS）—— 具体说是**助手两段
-;;; 正文之间**（正式回答与中间叙述都不折，都会把串截断，见 CHAT-MESSAGE-DEFAULT-FOLD-P），
+;;; 正文之间**（正式回答与中间叙述都不折，都会把截断串，见 CHAT-MESSAGE-DEFAULT-FOLD-P），
 ;;; 整串收着时只有一行总账；
-;;; 点开整串之后，里面**每一条**各是一个自己的折叠行（图标 + 标题 · 摘要），**作为整串框
-;;; 的兄弟接在它下面**、缩进 16 像素（套在里面会拿到局部坐标，点击撞不上 —— 见
-;;; CHAT-DRAW-FOLDED），点哪条翻哪条。串自己的状态与成员各自的状态分开两个 FOLD-STATE
-;;; （*CHAT-EXPANDED-GROUPS* / *CHAT-EXPANDED-MESSAGES*，见 CHAT-FOLD-STATE.LISP；机制在
-;;; 核心系统 EIKONAL.FOLD）。
+;;; 展开之后**总账那一行留着**（它是整串的抬头，也是折叠回去的把手），里面**每一条**各是
+;;; 一个自己的折叠行（图标 + 标题 · 摘要），缩进 16 px 接在抬头下面 —— 整串仍是一个框
+;;; 包着这些行，而不是把抬头换成它们（用户 2026-11-04 报「总账行展开之后无法再折叠」，
+;;; 要「总账行是一个总框包含其他折叠行」；投影见 CHAT-SESSION-FLAT-NODES 的
+;;; `:GROUP-HEADER` / `:GROUP-MEMBER`）。点哪条翻哪条。串自己的状态与成员各自的状态
+;;; 分开两个 FOLD-STATE（*CHAT-EXPANDED-GROUPS* / *CHAT-EXPANDED-MESSAGES*，见
+;;; CHAT-FOLD-STATE.LISP；机制在核心系统 EIKONAL.FOLD）。
 ;;;
 ;;; 那一行不跟耗时（2026-10-15 起照 DSH 默认：它的单行没有耗时，用时在回合那一级）；
 ;;; 原来那句「（点一下展开 / 收起）」用户嫌它没用，早去掉了，之后一直靠行尾那个箭头表示

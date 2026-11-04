@@ -44,8 +44,18 @@
                   index (min offset (length (eikonal.document:node-text node))))
                  (eikonal.document:make-document-position index 0)))))))))
 
-(defun document-surface-caret-pixels (pane layout node-index offset)
+(defun document-surface-caret-boundary-p (pane)
+  "光标是否正好落在**软换行边界**上（同一个 offset 既是上一行行尾、又是下一行行首）。"
+  (let ((layout (document-surface-layout pane))
+        (caret (document-surface-caret pane)))
+    (and layout caret
+         (nth-value 4 (eikonal.typesetting:layout-caret layout caret)))))
+
+(defun document-surface-caret-pixels (pane layout node-index offset
+                                      &optional prefer-next-line)
   "光标像素位置（typeset layout）。
+
+PREFER-NEXT-LINE 见 `LAYOUT-CARET`：软换行边界上把光标画到下一行行首。
 
 空文档没有行，LAYOUT-CARET 给 NIL；这里按窗格字体的 ascent/descent 造一个行高，
 否则空缓冲区里根本看不见光标（连点进去都不知道该往哪打字）。"
@@ -64,7 +74,8 @@
                     0)))
       (multiple-value-bind (x y ascent descent)
           (eikonal.typesetting:layout-caret
-           layout (eikonal.document:make-document-position node-index offset))
+           layout (eikonal.document:make-document-position node-index offset)
+           :prefer-next-line prefer-next-line)
         (values (and x (+ x +document-surface-inset+)) y ascent descent))))
 
 (defun %document-surface-ordered-range (first second)
@@ -105,11 +116,15 @@
            (eikonal.text.editing:point document) line column))))))
 
 (defun document-surface-set-caret (pane position)
-  "移动光标；有 mark 时把选区更新为 mark..POSITION，否则清掉选区。"
+  "移动光标；有 mark 时把选区更新为 mark..POSITION，否则清掉选区。
+
+从外面（点击、搜索、命令）设光标时把软换行边界的那一侧复位到默认（上一行行尾）；
+方向键自己跨边界时会在调用之后重新设 `DOCUMENT-SURFACE-CARET-AFFINITY'。"
   (let* ((session (document-surface-session pane))
          (state (and session (base:session-view-state session))))
     (when state
-      (setf (base:view-state-caret state) position)
+      (setf (document-surface-caret-affinity pane) nil
+            (base:view-state-caret state) position)
       (%document-surface-sync-buffer-point session position)
       (let ((mark (document-surface-mark pane)))
         (setf (base:view-state-selection state)

@@ -101,10 +101,16 @@ variable."
         (progv (list symbol) (list context) (funcall thunk))
         (funcall thunk))))
 
-(defun %stamp-flat-node (node index message first-p)
+(defun %stamp-flat-node (node index message first-p &key after-summary extra-attributes)
   "摊平投影里给节点打上它属于哪条消息，以及绘制层要用的数据提示。
 
-这些是**数据**不是样式：主题的 painter 据此分组（消息、代码卡、过程行）。"
+这些是**数据**不是样式：主题的 painter 据此分组（消息、代码卡、过程行）。
+EXTRA-ATTRIBUTES 原样接在后面（过程串抬头/成员行用，见 CHAT-SESSION-FLAT-NODES）。
+
+AFTER-SUMMARY 为真时，这一条消息的第一行再盖一个 `:AFTER-SUMMARY`：它前面紧挨着的
+是过程串收起来之后那行总账（见 CHAT-SESSION-FLAT-NODES），排版据此不留一整个消息间距
+—— 否则总账行和它下面的正文之间空出一整行（用户 2026-11-04 报「已完成那一行和下面
+内容之间的空行去掉」）。"
   (eikonal.document:node-with-attributes
    node
    (append (list :message index
@@ -113,6 +119,8 @@ variable."
                  :tool (chat-message-tool-name message)
                  :timestamp (chat-message-timestamp message))
            (when first-p (list :message-first t))
+           (when (and first-p after-summary) (list :after-summary t))
+           extra-attributes
            (eikonal.document:node-attributes node))))
 
 (defvar *flat-node-list-cache*
@@ -121,12 +129,18 @@ variable."
 
 摊平投影把每条消息的显示行复制一份打上 :MESSAGE；不缓存的话每次刷新都给整篇
 新节点，document 里的旧节点无法复用，版面缓存也全 miss。")
-(defun message-flat-nodes (message index &key (header t))
+(defun message-flat-nodes (message index &key (header t) after-summary group-member)
   "MESSAGE 在摊平投影里的顶层节点；内容/下标没变时复用上次那批节点对象。
 
 HEADER 为 NIL 时不发这块消息的角色行/过程行 —— 工具调用与它的结果合成一行时，结果的
-那一行不重复画（见 CHAT-SESSION-FLAT-NODES）。"
-  (let ((key (list index header
+那一行不重复画（见 CHAT-SESSION-FLAT-NODES）。
+
+GROUP-MEMBER 为真时这一条是**展开的过程串里面的成员行**：每个节点都盖 `:GROUP-MEMBER`，
+排版据此缩进一档（见 chat 的主题化外观）。
+
+AFTER-SUMMARY / GROUP-MEMBER 进缓存键：同一条消息紧跟在总账行后面、或者在展开的串里
+当成员，节点属性不同，不能共用一批节点对象。"
+  (let ((key (list index header after-summary group-member
                    (chat-message-role message)
                    (chat-message-kind message)
                    (message-node-expanded-p message)
@@ -139,9 +153,12 @@ HEADER 为 NIL 时不发这块消息的角色行/过程行 —— 工具调用�
     (if (and cached (equal key (car cached)))
         (cdr cached)
         (let* ((first-p t)
+               (extra (when group-member '(:group-member t)))
                (nodes (loop for node in (message-node-children message :header header)
                             collect (let ((node (%stamp-flat-node
-                                                node index message first-p)))
+                                                node index message first-p
+                                                :after-summary after-summary
+                                                :extra-attributes extra)))
                                       ;; 只有第一个**文字/对象**节点算消息开头；
                                       ;; 角色行/时间被主题关掉时开头是 LINE-BREAK，
                                       ;; 别把「消息首行」标在一个换行上。
@@ -174,25 +191,32 @@ HEADER 为 NIL 时不发这块消息的角色行/过程行 —— 工具调用�
          (when (and first last (> last first))
            (- last first)))))))
 
-(defun chat-group-summary-node (messages index)
-  "过程串折叠之后那一行：图标 + 一句总账（次数 + 用时）。
+(defun chat-group-summary-node (messages index &key open)
+  "过程串**折叠之后**那一行：图标 + 一句总账（次数）。
+
+用时**不写在这儿**：面板最下面那行状态已经有整个回合的总用时，这里再写一遍就是同一件
+事出现两次（用户 2026-11-04 要求去掉）。
+
+OPEN 为真时这一串是**展开**的：这一行不消失，留在成员行上面当抬头（也是折叠回去的
+把手，用户 2026-11-04 报「总账行展开之后无法再折叠」）。展开时末尾只留一个换行 —— 多
+出来的那条是折叠态用来和下面正文隔开的空行，抬头后面紧接成员行时不需要。
 
 返回节点列表；`%STAMP-FLAT-NODE` 会给它们打上 :MESSAGE / :GROUP，于是 Tab 能认出
 「光标在过程串上」并翻这一串（见 CHAT-SURFACE-TOGGLE-FOLD）。"
-  (let* ((duration (chat-group-duration messages))
-         ;; 空消息既不算条数也不进摘要（它们本来就不占行）。
+  (let* (;; 空消息既不算条数也不进摘要（它们本来就不占行）。
          (label (chat-process-group-summary
                  (remove-if #'chat-message-blank-p messages)))
-         (text (format nil " ~a~@[ · 用时 ~a 秒~]"
-                       label
-                       (and duration (chat-format-seconds duration)))))
-    (list (eikonal.document:make-inline-object (make-chat-icon :sparkle :ink *meta-ink*))
-          (eikonal.document:make-text-run
-           text
-           :attributes (append '(:group t :bold t)
-                               (when *meta-ink* (list :ink *meta-ink*))))
-          (eikonal.document:make-line-break)
-          (eikonal.document:make-line-break))))
+         (text (format nil " ~a" label)))
+    (append
+     (list (eikonal.document:make-inline-object
+            (make-chat-icon :sparkle :ink *meta-ink*))
+           (eikonal.document:make-text-run
+            text
+            :attributes (append '(:group t :bold t)
+                                (when *meta-ink* (list :ink *meta-ink*))))
+           (eikonal.document:make-line-break))
+     ;; 折叠态多留一条换行：它和下面的正文之间那段空白由排版的消息间距来给。
+     (unless open (list (eikonal.document:make-line-break))))))
 
 (defun chat-format-seconds (seconds)
   (if (< seconds 10)
@@ -212,34 +236,53 @@ HEADER 为 NIL 时不发这块消息的角色行/过程行 —— 工具调用�
     空消息占位 —— 不产节点，但保住后面消息的 `:MESSAGE` 下标。
 
 未变的消息复用 `MESSAGE-FLAT-NODES` 缓存里的节点对象，主 surface 才能在刷新时
-用 EQ 比对出「只变了尾部」，做增量替换。"
+用 EQ 比对出「只变了尾部」，做增量替换。
+
+紧跟在总账行（折叠起来的过程串）后面的那条消息，第一行带 `:AFTER-SUMMARY`（见
+`%STAMP-FLAT-NODE`）：排版据此用过程间距而不是一整个消息间距，总账行下面不再空一行。"
   (let ((nodes '())
         (index 0)
-        (running (eq (chat-session-state session) :running)))
+        (running (eq (chat-session-state session) :running))
+        ;; 上一项是收起来的过程串总账行 → 下一条消息的第一行不吃整个消息间距。
+        (after-summary nil))
     (dolist (item (chat-transcript-items (chat-session-messages session)
                                          :running running))
       (cond
-        ;; 相邻的思考/工具调用/工具结果并成**一项**：折叠时只画一行总账（次数 + 用时），
+        ;; 相邻的思考/工具调用/工具结果并成**一项**：折叠时只画一行总账（次数），
         ;; 展开才一条条列出来。以前一条一行，空思考与空 bash 也各占一行，过程一长就刷屏
         ;; （用户 2026-11-02 报「很多空的思考和 bash」）。
         ((consp item)
          (if (funcall *group-expanded-p* (first item))
-             (dolist (message item)
-               (unless (chat-message-blank-p message)
-                 (dolist (node (message-flat-nodes message index))
-                   (push node nodes)))
-               (incf index))
+             (progn
+               ;; **总账行留着**：它是这一串的抬头，也是折叠回去的把手。展开只是把成员行
+               ;; 接在它下面（`:GROUP-MEMBER`，缩进一档）—— 整串仍然是一个框包着那些
+               ;; 折叠行，而不是把抬头换成成员（用户 2026-11-04 要「总账行是一个总框包含
+               ;; 其他折叠行」，同时也是「展开之后无法再折叠」的根因）。
+               (loop for node in (chat-group-summary-node item index :open t)
+                     for first-p = t then nil
+                     do (push (%stamp-group-node node index (first item) first-p
+                                                 :open t)
+                              nodes))
+               (dolist (message item)
+                 (unless (chat-message-blank-p message)
+                   (dolist (node (message-flat-nodes message index :group-member t))
+                     (push node nodes)))
+                 (incf index))
+               (setf after-summary nil))
              (progn
                (loop for node in (chat-group-summary-node item index)
                      for first-p = t then nil
                      do (push (%stamp-group-node node index (first item) first-p)
                               nodes))
-               (incf index (length item)))))
+               (incf index (length item))
+               (setf after-summary t))))
         (t
          (unless (chat-message-blank-p item)
-           (dolist (node (message-flat-nodes item index))
+           (dolist (node (message-flat-nodes item index
+                                             :after-summary after-summary))
              (push node nodes)))
-         (incf index))))
+         (incf index)
+         (setf after-summary nil))))
     (nreverse nodes)))
 
 (defun chat-message-blank-p (message)
@@ -249,14 +292,20 @@ HEADER 为 NIL 时不发这块消息的角色行/过程行 —— 工具调用�
     (or (null text)
         (zerop (length (string-trim '(#\Space #\Tab #\Newline #\Return) text))))))
 
-(defun %stamp-group-node (node index message first-p)
+(defun %stamp-group-node (node index message first-p &key open)
   "给过程串那一行打上与「第一条消息」相同的归属（:GROUP 已经在文本 run 的属性里）。
 
 FIRST-P 必须给**这一行的第一个盒**（图标）盖上 `:MESSAGE-FIRST`：绘制层是拿「一行
 第一个盒的节点属性」认消息的，图标不带这个标记时总账那一行就被当成「同一条消息的后续
 行」，拿不到消息间距 —— 于是它贴在用户气泡下沿上，看上去像压在蓝框里
-（用户 2026-11-03 报）。"
-  (%stamp-flat-node node index message first-p))
+（用户 2026-11-03 报）。
+
+OPEN（这一串展开着）时再盖 `:GROUP-OPEN` 与 `:GROUP-HEADER`：抬头整行都算过程串的
+把手（Tab 收回整串，不管光标落在图标还是文字上），成员行的光标归属则要跳过它
+（见 CHAT-SURFACE-MESSAGE-RANGE）。"
+  (%stamp-flat-node node index message first-p
+                    :extra-attributes (when open
+                                        '(:group t :group-open t :group-header t))))
 
 (defun tool-result-of (call result)
   "RESULT 是不是 CALL（一条工具调用）的结果：紧随其后、同一条工具。"

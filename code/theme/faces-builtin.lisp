@@ -124,6 +124,12 @@
     (t (:foreground "#e0e0e0")))
   "聊天代码块的边框。")
 
+(defface chat-table-accent
+  '((((background light)) (:foreground "#b9c8e8"))
+    (((background dark))  (:foreground "#42557a"))
+    (t (:foreground "#b9c8e8")))
+  "聊天 Markdown 表格左侧的强调条。")
+
 (defface chat-table-header
   '((((background light)) (:background "#f2f2f2"))
     (((background dark))  (:background "#2d2d2d"))

@@ -58,6 +58,50 @@
          (= (ldb (byte 8 8) pixel) (round (* 255 g)))
          (= (ldb (byte 8 0) pixel) (round (* 255 b))))))
 
+(defun chat-surface-blue-p (pixel)
+  "PIXEL 是不是状态行那种蓝（鲸鱼与运行文字同色）。"
+  (let ((r (ldb (byte 8 16) pixel))
+        (g (ldb (byte 8 8) pixel))
+        (b (ldb (byte 8 0) pixel)))
+    (and (> b 150) (> b (+ r 40)) (> b (+ g 20)))))
+
+(defun chat-surface-blue-runs (snapshot)
+  "把 SNAPSHOT 里连续的蓝色列并成段：((x1 x2 top bottom) ...)。"
+  (let* ((height (length snapshot))
+         (width (length (aref snapshot 0)))
+         (runs '())
+         (current nil))
+    (dotimes (x width)
+      (let ((top nil)
+            (bottom nil))
+        (dotimes (y height)
+          (when (chat-surface-blue-p (aref (aref snapshot y) x))
+            (setf top (if top (min top y) y)
+                  bottom (if bottom (max bottom y) y))))
+        (if top
+            (if current
+                (setf (second current) x
+                      (third current) (min (third current) top)
+                      (fourth current) (max (fourth current) bottom))
+                (setf current (list x x top bottom)))
+            (when current
+              (push current runs)
+              (setf current nil)))))
+    (when current (push current runs))
+    (nreverse runs)))
+
+(defun chat-surface-texts (pane)
+  "PANE 版面里每一行的文字；块行展开到它的子行（实时思考就是这样一个块）。"
+  (let ((layout (and pane (eikonal.editor.base:document-surface-layout pane))))
+    (when layout
+      (loop for line across (eikonal.typesetting:layout-lines layout)
+            append (loop for box in (eikonal.typesetting:line-box-boxes line)
+                         if (typep box 'eikonal.typesetting::block-box)
+                           append (loop for child in (eikonal.typesetting::block-box-children box)
+                                        collect (eikonal.editor.base::chat-presentation-line-text
+                                                 child))
+                           collect (eikonal.editor.base::chat-presentation-line-text line))))))
+
 (defun push-key (frame key-name &optional key-character)
   "把一次按键送进 FRAME 的命令循环（合成事件走端口，和真键盘同一条路）。"
   (eikonal.clim:distribute-event
@@ -124,6 +168,53 @@
              (check "停回合计时递增代次"
                     (= (+ 2 before)
                        (eikonal.editor.base::frame-chat-clock-token frame))))
+           ;; 状态行鲸鱼：它按窗格垂直居中，而状态文字的墨迹落在线盒偏下，不补一档
+           ;; 鲸鱼就比字高约 3.5px（用户 2026-11-04 报「包括鲸鱼尾巴」）。
+           (let ((status-pane (eikonal.editor.base::frame-chat-status frame)))
+             (setf (eikonal.chat:chat-session-state session) :running
+                   (eikonal.chat::chat-session-turn-started-at session)
+                   (get-internal-real-time))
+             (eikonal.editor.base::refresh-chat-status frame)
+             (sleep 0.4)
+             (let* ((snapshot (chat-surface-snapshot status-pane))
+                    (runs (chat-surface-blue-runs snapshot))
+                    (icon (first runs))
+                    (text-runs (rest runs)))
+               (check "状态行鲸鱼与文字墨心对齐（差 ≤ 1px）"
+                      (and icon text-runs
+                           (<= (abs (- (/ (+ (third icon) (fourth icon)) 2)
+                                       (/ (+ (reduce #'min
+                                                     (mapcar #'third text-runs))
+                                             (reduce #'max
+                                                     (mapcar #'fourth text-runs)))
+                                          2)))
+                               1))
+                      (format nil "鲸鱼 ~s，文字 ~s" icon text-runs)))
+             (setf (eikonal.chat:chat-session-state session) :idle))
+           ;; 实时思考：那口钟看到会话上的槽变长就排一次重画。这里走真时钟，不直接
+           ;; 调 refresh，验证「模型还在想的时候屏幕上就有字」这条端到端的路。
+           (let ((pane (eikonal.editor.base::frame-chat-transcript-surface-pane frame)))
+             (setf (eikonal.chat:chat-session-state session) :running
+                   (eikonal.chat::chat-session-turn-started-at session)
+                   (get-internal-real-time))
+             (eikonal.chat:chat-session-note-live-reasoning session "第一行")
+             (eikonal.editor.base::start-chat-clock frame session)
+             (check "时钟把实时思考画上屏"
+                    (wait-until (lambda ()
+                                  (some (lambda (text) (search "第一行" text))
+                                        (chat-surface-texts pane)))
+                                :seconds 3)
+                    (format nil "~s" (chat-surface-texts pane)))
+             (eikonal.chat:chat-session-note-live-reasoning session (format nil "~%第二行"))
+             (check "时钟跟着实时思考的最后一行刷新"
+                    (wait-until (lambda ()
+                                  (some (lambda (text) (search "第二行" text))
+                                        (chat-surface-texts pane)))
+                                :seconds 3)
+                    (format nil "~s" (chat-surface-texts pane)))
+             (eikonal.editor.base::stop-chat-clock frame)
+             (eikonal.chat:chat-session-clear-live-reasoning session)
+             (setf (eikonal.chat:chat-session-state session) :idle))
            ;; 增量刷新：先让 surface 与缓存对齐，再做一次无变化刷新；document 与
            ;; layout 都应原样复用（未变消息的节点来自 FLAT-NODE-LIST-CACHE）。
            (let ((eikonal.clim:*application-frame* frame))

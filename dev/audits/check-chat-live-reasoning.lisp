@@ -60,6 +60,29 @@
   (check ":end 自己不清空（清空交给「整步落盘」那一处，见 EMIT-TURN-ROWS）"
          (string= "再看" (eikonal.chat:chat-session-live-reasoning session))))
 
+;;; 1b. 实时槽变化要叫回调：界面靠它**在分片到达时**就排重画，不再只等那口钟。
+(let ((seen '())
+      (session (eikonal.chat:make-chat-session)))
+  (eikonal.chat:chat-register-live-updated-hook
+   (lambda (s kind) (push (list s kind) seen)))
+  (eikonal.chat:chat-session-note-live-reasoning session "第一行")
+  (check "实时思考追加会叫回调"
+         (equal (list session :reasoning) (first seen))
+         (format nil "~s" seen))
+  (eikonal.chat:chat-session-note-live-answer session "回答")
+  (check "实时回答追加会叫回调"
+         (equal (list session :answer) (first seen))
+         (format nil "~s" seen))
+  (eikonal.chat:chat-session-clear-live-reasoning session)
+  (check "清空实时思考也会叫回调"
+         (equal (list session :clear-reasoning) (first seen))
+         (format nil "~s" seen))
+  (eikonal.chat:chat-register-live-updated-hook nil)
+  (eikonal.chat:chat-session-note-live-reasoning session "摘掉之后")
+  (check "摘掉回调之后不再叫"
+         (equal (list session :clear-reasoning) (first seen))
+         (format nil "~s" seen)))
+
 ;;; ---------------------------------------------------------------------------
 ;;; 2. TURN-TRANSCRIPT 的 :FINAL（有工具调用=中间叙述，没有=正式回答）
 ;;; ---------------------------------------------------------------------------

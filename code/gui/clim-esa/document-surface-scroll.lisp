@@ -47,7 +47,8 @@
           (document-surface-caret-pixels
            pane layout
            (eikonal.document:document-position-index caret)
-           (eikonal.document:document-position-offset caret))
+           (eikonal.document:document-position-offset caret)
+           (eq (document-surface-caret-affinity pane) :next))
         (declare (ignore x))
         (when y
           (let ((top (+ y +document-surface-inset+
@@ -71,7 +72,9 @@
              (scroll (base:view-state-scroll state))
              (draw-y (- +document-surface-inset+ scroll)))
         (multiple-value-bind (x y ascent descent)
-            (document-surface-caret-pixels pane layout index offset)
+            (document-surface-caret-pixels pane layout index offset
+                                          (eq (document-surface-caret-affinity pane)
+                                              :next))
           (declare (ignore x descent))
           (when (and y (plusp pane-height))
             (let ((top (+ y draw-y))

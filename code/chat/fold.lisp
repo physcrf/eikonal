@@ -301,7 +301,10 @@ CHAT-MESSAGE-DEFAULT-FOLD-P：跑着时一概不折。"
 调用正文后面，kind 仍是 `:tool-call`（标题走工具名，摘要不铺 JSON 参数），展开后命令和
 输出都在。
 
-工具名、时间戳取调用那一条；耗时是两段之和；结果报错就标在合并后的这条上。"
+工具名、时间戳取调用那一条；耗时是两段之和；结果报错就标在合并后的这条上。
+
+结果那一段同时记进 `CHAT-MESSAGE-MERGED-RESULT`：折叠行拿它当摘要（参数是 JSON，不
+适合），否则跑着时这一行只剩一个工具名，看上去是空的（用户 2026-11-04 报）。"
   (let ((call-duration (chat-message-duration call))
         (result-duration (chat-message-duration result)))
     (let ((merged
@@ -318,6 +321,7 @@ CHAT-MESSAGE-DEFAULT-FOLD-P：跑着时一概不折。"
                              (result-duration result-duration))
              :tool-name (chat-message-tool-name call)
              :timestamp (chat-message-timestamp call))))
+      (setf (chat-message-merged-result merged) (chat-message-text result))
       (setf (gethash merged *chat-merged-tool-messages*) call)
       merged)))
 

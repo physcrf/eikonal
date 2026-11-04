@@ -48,6 +48,12 @@ TIMESTAMP 是这条消息的发送时间（GET-UNIVERSAL-TIME 的读数，可读
   ;; 界面据此挑图标与标题，见 CHAT-MESSAGE-DISPLAY-CATEGORY）。别的种类是 NIL。旧会话
   ;; 里没有这一格，界面从正文开头认回来 —— 取用一律走 CHAT-MESSAGE-TOOL-NAME。
   (%tool-name nil :type (or null string))
+  ;; **跑着时合并出来的工具行**里，结果那一段的正文（调用正文之后的部分）。见
+  ;; FOLD.LISP 的 CHAT-MERGE-TOOL-CALL-AND-RESULT：调用与结果并成一条之后，正文是
+  ;; 「调用 + 换行 + 结果」，而折叠行的摘要不该拿调用参数（JSON）来说话 —— 结果那一段
+  ;; 才说得清这一步干了什么（用户 2026-11-04 报「只有思考折叠行显示了内容，其他都是
+  ;; 空内容」）。别的消息（含后端直接给的工具调用）是 NIL。
+  (merged-result nil :type (or null string))
   ;; **渲染缓存**（不落盘、不参与 round-trip）：Markdown 解析结果与折叠行那句本机摘要，
   ;; 第一次画时算，之后同一对象反复重放直接复用。正文是只读的，缓存不会失效；长会话
   ;; 每次收尾都要整段重放，省下的就是每个对象重复解析的那部分（见 MARKDOWN.LISP /

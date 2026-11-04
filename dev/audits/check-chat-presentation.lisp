@@ -3,7 +3,7 @@
 ;;; 验的是「主题数据 → 绘制」这条链路，不是具体像素级像素对齐：
 ;;;   * 用户消息按主题的 82% 宽右对齐，气泡/代码卡/表格框真的画进画布；
 ;;;   * 过程行带图标对象，标题/摘要不再是裸角色行；
-;;;   * 代码卡/表格的复制按钮有命中区；
+;;;   * 代码卡的复制按钮有命中区（表格的复制按钮已去掉）；
 ;;;   * 滚到底时气泡仍在、两块代码不并成一张卡、CJK 表格竖线对齐；
 ;;;   * document 模型（typeset）真的按 Markdown 属性量/画标题、粗体、等宽代码。
 ;;;   * 不加载主题时保持纯文本（不画这些）。
@@ -81,6 +81,24 @@ SCROLL 是版面坐标的视口顶部；`:BOTTOM` 表示滚到底。绘制原点
             (incf count)))))
     count))
 
+(defun ink-vertical-extent (pattern x0 x1)
+  "PATTERN 里 X0..X1 这几列所有非白墨点的 (values top bottom)；没有墨给 NIL。"
+  (let ((array (climi::pattern-array pattern))
+        (width (climi::pattern-width pattern))
+        (height (climi::pattern-height pattern))
+        (top nil)
+        (bottom nil))
+    (dotimes (y height)
+      (loop for x from (max 0 x0) below (min width x1)
+            do (let ((pixel (aref array y x)))
+                 (when (< (+ (ldb (byte 8 16) pixel)
+                             (ldb (byte 8 8) pixel)
+                             (ldb (byte 8 0) pixel))
+                          600)
+                   (setf top (if top (min top y) y)
+                         bottom (if bottom (max bottom y) y))))))
+    (values top bottom)))
+
 (defun line-role (document line)
   (let ((index (eikonal.typesetting:line-box-node-first line)))
     (and (< index (eikonal.document:document-node-count document))
@@ -115,6 +133,25 @@ SCROLL 是版面坐标的视口顶部；`:BOTTOM` 表示滚到底。绘制原点
            (let ((text (eikonal.document:node-text (second children))))
              (and (search "思考" text)
                   (null (search "Assistant" text))))))
+  ;; 行首图标与标题的墨心要对齐：图标按方框贴行顶画，汉字的墨迹落在线盒偏下，
+  ;; 不补这一档图标就比标题高半个字（用户 2026-11-04 报「折叠行图标都略微靠上」）。
+  (let* ((document (eikonal.document:make-simple-document
+                    :nodes (list (eikonal.document:make-inline-object
+                                  (eikonal.chat:make-chat-icon :think))
+                                 (eikonal.document:make-text-run
+                                  " 思考" :attributes '(:bold t)))))
+         (pattern (render-presentation document 240 80 :presentation nil)))
+    (multiple-value-bind (icon-top icon-bottom)
+        (ink-vertical-extent pattern 12 30)
+      (multiple-value-bind (text-top text-bottom)
+          (ink-vertical-extent pattern 30 120)
+        (check "折叠行图标与标题的墨心对齐（差 ≤ 1px）"
+               (and icon-top text-top
+                    (<= (abs (- (/ (+ icon-top icon-bottom) 2)
+                                (/ (+ text-top text-bottom) 2)))
+                        1))
+               (format nil "图标 ~a..~a，文字 ~a..~a"
+                       icon-top icon-bottom text-top text-bottom)))))
   (multiple-value-bind (pattern layout)
       (render-presentation document 760 760)
     (check "用户气泡底色出现"
@@ -123,9 +160,29 @@ SCROLL 是版面坐标的视口顶部；`:BOTTOM` 表示滚到底。绘制原点
     (check "代码卡标题底色出现"
            (> (count-color pattern 235 235 235) 1000)
            (format nil "~d" (count-color pattern 235 235 235)))
+    ;; 代码卡外沿不能贴面板边：正文在 inset=12，卡片在正文外再留 padding=8，只靠这一档
+    ;; 离边只剩 4px（用户 2026-11-04 报「代码框左右两边离边界也应该有一点距离」）。
+    (multiple-value-bind (card-x1 card-x2)
+        (eikonal.editor.base::chat-presentation-code-card-x-range
+         (eikonal.chat:chat-presentation-value :code-card) 736)
+      (check "代码卡左右离面板边至少 6px"
+             (and (>= card-x1 6)
+                  (<= card-x2 (- (+ 736 24) 6)))
+             (format nil "x ~s..~s（面板 760）" card-x1 card-x2)))
     (check "表格边框色出现"
            (plusp (count-color pattern 199 199 199))
            (format nil "~d" (count-color pattern 199 199 199)))
+    ;; 表格外框的左右沿：和代码卡一样，宽表不能贴面板边。用户 2026-11-04 要求
+    ;; 「表格设计 fancy 一点，左边也应该离边界有一点距离」。
+    (let ((table (eikonal.chat:chat-presentation-value :table)))
+      (multiple-value-bind (x1 x2)
+          (eikonal.editor.base::chat-presentation-table-x-range table 736 760)
+        (check "表格左右离面板边至少 6px"
+               (and (>= x1 6) (<= x2 (- 760 6)))
+               (format nil "x ~s..~s" x1 x2)))
+      (check "表格左侧强调条出现"
+             (plusp (count-color pattern 185 200 232))
+             (format nil "~d" (count-color pattern 185 200 232))))
     ;; 用户消息的行盒应该被推到右边（组内统一右对齐），不是从 x=0 起。
     (let ((user-line (find :user (coerce (eikonal.typesetting:layout-lines layout)
                                          'list)
@@ -257,6 +314,30 @@ SCROLL 是版面坐标的视口顶部；`:BOTTOM` 表示滚到底。绘制原点
                                                (mapcar (lambda (row) (nth bar row))
                                                        columns))))))
                (format nil "~s" columns))))))
+
+;; 表格下面要留一档：外框自己在下沿多画 PADDING（6px），正文紧贴着行盒起排就会
+;; 压进框里（用户 2026-11-04 报「表格下面和文字挨上了」）。
+(let* ((session (eikonal.chat:make-chat-session)))
+  (eikonal.chat:chat-append-message
+   session :assistant
+   (format nil "表格~%~%| 名称 | 数量 |~%| --- | --- |~%| foo | 12 |~%~%改好了。"))
+  (let* ((document (eikonal.chat:chat-session-document session :flat t)))
+    (multiple-value-bind (pattern layout)
+        (render-presentation document 700 600)
+      (declare (ignore pattern))
+      (let* ((lines (coerce (eikonal.typesetting:layout-lines layout) 'list))
+             (last-table
+               (car (last (remove-if-not
+                           (lambda (line) (line-attribute document line :table-row))
+                           lines))))
+             (after (second (member last-table lines :test #'eq)))
+             (gap (and after
+                       (- (eikonal.editor.base::chat-presentation-line-top after 0)
+                          (eikonal.editor.base::chat-presentation-line-bottom
+                           last-table 0)))))
+        (check "表格最后一行与下面文字之间留出空隙（≥ 6px）"
+               (and gap (>= gap 6))
+               (format nil "间距 ~s" gap))))))
 
 ;; 滚动到底时，用户气泡仍要画（可见性判断不能拿版面 SCROLL 去比窗格坐标）。
 (let* ((session (eikonal.chat:make-chat-session))
@@ -441,8 +522,71 @@ SCROLL 是版面坐标的视口顶部；`:BOTTOM` 表示滚到底。绘制原点
                        (and next
                             (eikonal.editor.base::chat-presentation-line-top next 0))))))))
 
+;; 过程串总账行下面那条正文：只留过程间距（4），不再空出一整行（消息间距 24）。
+;; 用户 2026-11-04 报「已完成那一行和下面内容之间的空行去掉」。
+(let* ((session (eikonal.chat:make-chat-session)))
+  (eikonal.chat:chat-append-message session :assistant "先看看。" :kind :reasoning
+                                    :duration 1.0)
+  (eikonal.chat:chat-append-message session :assistant "a.txt" :kind :tool-result
+                                    :tool-name "bash" :duration 2.0)
+  (eikonal.chat:chat-append-message session :assistant "改好了。")
+  (let* ((document (eikonal.chat:chat-session-document session :flat t)))
+    (eikonal.clim.extensions:with-output-to-drawing-stream
+        (stream :raster :pattern :width 760 :height 620)
+      (let* ((metrics (eikonal.editor.base:make-clim-metrics stream))
+             (layout (eikonal.typesetting:typeset-document
+                      document metrics :width 736
+                      :paragraph-style #'eikonal.editor.base::chat-paragraph-style))
+             (lines (coerce (eikonal.typesetting:layout-lines layout) 'list))
+             (summary (find-if (lambda (line) (search "已完成" (line-text line)))
+                               lines))
+             (next (and summary (nth (1+ (position summary lines)) lines)))
+             (gap (and next
+                       (- (eikonal.editor.base::chat-presentation-line-top next 0)
+                          (eikonal.editor.base::chat-presentation-line-bottom
+                           summary 0))))
+             (message-gap (eikonal.chat:chat-presentation-gap :message 16)))
+        (check "总账行下面不再空一行（正文紧跟，只留过程间距）"
+               (and gap (plusp gap) (< gap 8) (< gap message-gap))
+               (format nil "间距 ~s（消息间距 ~s）" gap message-gap))))))
+
+;; 展开的过程串：抬头在左沿，成员行缩进一档（它们是这个框里的行，不是新的顶层项）。
+;; 用户 2026-11-04 要「总账行是一个总框包含其他折叠行」。
+(let* ((session (eikonal.chat:make-chat-session)))
+  (eikonal.chat:chat-append-message session :assistant "先看看。" :kind :reasoning
+                                    :duration 1.0)
+  (eikonal.chat:chat-append-message session :assistant "a.txt" :kind :tool-result
+                                    :tool-name "bash" :duration 2.0)
+  (let* ((messages (eikonal.chat:chat-session-messages session))
+         (first-message (first messages))
+         (eikonal.chat::*group-expanded-p*
+           (lambda (key) (eq key first-message)))
+         (document (eikonal.chat:chat-session-document session :flat t)))
+    (eikonal.clim.extensions:with-output-to-drawing-stream
+        (stream :raster :pattern :width 760 :height 620)
+      (let* ((metrics (eikonal.editor.base:make-clim-metrics stream))
+             (layout (eikonal.typesetting:typeset-document
+                      document metrics :width 736
+                      :paragraph-style #'eikonal.editor.base::chat-paragraph-style))
+             (lines (coerce (eikonal.typesetting:layout-lines layout) 'list))
+             (header (find-if (lambda (line) (search "已完成" (line-text line)))
+                              lines))
+             (member (find-if (lambda (line) (search "bash" (line-text line)))
+                              lines))
+             (indent (or (getf (eikonal.chat:chat-presentation-value :process)
+                               :member-indent)
+                         16)))
+        (check "展开的过程串：成员行缩进在抬头里面"
+               (and header member
+                    (< (abs (eikonal.typesetting::line-box-x header)) 0.5)
+                    (>= (eikonal.typesetting::line-box-x member) (1- indent)))
+               (format nil "抬头 x=~s，成员 x=~s（缩进 ~s）"
+                       (and header (eikonal.typesetting::line-box-x header))
+                       (and member (eikonal.typesetting::line-box-x member))
+                       indent))))))
+
 ;;; ---------------------------------------------------------------------------
-;;; 2. 代码卡/表格的复制命中区
+;;; 2. 代码卡的复制命中区（表格右上角的复制按钮已经去掉）
 ;;; ---------------------------------------------------------------------------
 
 (let* ((session (presentation-session))
@@ -458,21 +602,12 @@ SCROLL 是版面坐标的视口顶部；`:BOTTOM` 表示滚到底。绘制原点
                          (first (eikonal.editor.base::chat-presentation-code-groups
                                  document layout))
                          12 0 760
-                         (eikonal.chat:chat-presentation-value :code-card)))
-           (table-region (eikonal.editor.base::chat-presentation-table-action-region
-                          stream document
-                          (first (eikonal.editor.base::chat-presentation-table-groups
-                                  document layout))
-                          12 0 760
-                          (eikonal.chat:chat-presentation-value :table))))
+                         (eikonal.chat:chat-presentation-value :code-card))))
       (check "代码卡有复制命中区"
              (and code-region (stringp (getf code-region :copy))
                   (plusp (length (getf code-region :copy)))))
       (check "代码卡复制内容含 defun"
-             (and code-region (search "defun" (getf code-region :copy))))
-      (check "表格有复制命中区"
-             (and table-region (stringp (getf table-region :copy))
-                  (plusp (length (getf table-region :copy))))))))
+             (and code-region (search "defun" (getf code-region :copy)))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 2b. 交互区的命中测试
@@ -510,6 +645,61 @@ SCROLL 是版面坐标的视口顶部；`:BOTTOM` 表示滚到底。绘制原点
     (check "纯文本没有代码卡标题底色"
            (< (count-color pattern 235 235 235) 500)
            (format nil "~d" (count-color pattern 235 235 235)))))
+
+;;; ---------------------------------------------------------------------------
+;;; 4. 底边只画整行：转录区下沿贴着状态行，跨过下沿的半行只留下顶上几像素，
+;;;    看上去就是「末行下面一条很细的残线」（用户 2026-10-26 报过一次，2026-11-04
+;;;    又见）。聊天转录窗格打开了 WHOLE-LINES，跨线的行整行不画。
+;;; ---------------------------------------------------------------------------
+
+(eikonal.theme:load-theme :eikonal-chat-dsh)
+
+(let* ((session (eikonal.chat:make-chat-session))
+       (_ (eikonal.chat:chat-append-message session :user "看看这个文件"))
+       (_ (eikonal.chat:chat-append-message session :assistant "好的，我看一下这一行。"))
+       (document (eikonal.chat:chat-session-document session :flat t)))
+  (declare (ignore _))
+  (check "聊天转录窗格打开了「底边只画整行」"
+         (eikonal.editor.base::document-surface-whole-lines-p
+          (make-instance 'eikonal.editor.base::chat-transcript-surface-pane)))
+  (flet ((render (whole)
+           "把 DOCUMENT 画进 500x160 的画布，裁在第二行顶下 3px；返回 (values 裁线 裁线以下墨点)。"
+           (let* ((pattern nil)
+                  (cut 0))
+             (setf pattern
+                   (eikonal.clim.extensions:with-output-to-drawing-stream
+                       (stream :raster :pattern :width 500 :height 160)
+                     (let* ((metrics (eikonal.editor.base:make-clim-metrics stream))
+                            (eikonal.editor.base::*document-surface-style-stream* stream)
+                            (layout (eikonal.typesetting:typeset-document
+                                     document metrics :width 460
+                                     :style-context
+                                     #'eikonal.editor.base::document-surface-style-context
+                                     :paragraph-style
+                                     #'eikonal.editor.base::chat-paragraph-style)))
+                       (setf cut (round (+ 4 (eikonal.typesetting:line-box-y
+                                              (aref (eikonal.typesetting:layout-lines layout) 1))
+                                           3)))
+                       (eikonal.editor.base:paint-typeset-layout
+                        layout stream :x 12 :y 4 :clip-y0 0 :clip-y1 cut
+                        :whole-lines whole))))
+             (let* ((arr (climi::pattern-array pattern))
+                    (width (climi::pattern-width pattern))
+                    (height (climi::pattern-height pattern))
+                    (count 0))
+               (loop for y from cut below height do
+                 (loop for x from 0 below width do
+                   (when (< (ldb (byte 8 16) (aref arr y x)) 160)
+                     (incf count))))
+               (values cut count)))))
+    (multiple-value-bind (cut plain-ink) (render nil)
+      (multiple-value-bind (cut2 whole-ink) (render t)
+        (check "不裁整行时下沿会留下半行的墨（残线的来源）"
+               (plusp plain-ink)
+               (format nil "裁线 ~d 以下 ~d 个墨点" cut plain-ink))
+        (check "底边只画整行：裁线以下一个墨点都没有"
+               (and (= cut cut2) (zerop whole-ink))
+               (format nil "裁线 ~d 以下 ~d 个墨点" cut2 whole-ink))))))
 
 (unless (report-audit :label "聊天主题化外观")
   (uiop:quit 1))

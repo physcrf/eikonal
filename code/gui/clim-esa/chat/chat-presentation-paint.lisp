@@ -48,6 +48,20 @@
                     (chat-presentation-draw-rounded
                      pane x1 y1 x2 y2 radius ink)))))))))))
 
+(defun chat-presentation-code-card-x-range (card content-width)
+  "代码卡左右沿：内容宽 CONTENT-WIDTH 时卡片画到哪。
+
+正文从 `+DOCUMENT-SURFACE-INSET+` 起排；卡片在正文外再留 PADDING。用户 2026-11-04 报
+「代码框左右两边离边界也应该有一点距离」：光靠 PADDING 让卡片离窗格边只剩 4px，看
+上去还是贴着。`MARGIN-X`（主题 `:code-card :margin-x`，缺省 8）给外沿兜底。"
+  (let* ((padding (or (getf card :padding) 8))
+         (margin (or (getf card :margin-x) 8))
+         (pane-width (+ content-width (* 2 +document-surface-inset+)))
+         (left (+ +document-surface-inset+ (- padding)))
+         (right (+ +document-surface-inset+ content-width padding)))
+    (values (max margin left)
+            (min (- pane-width margin) right))))
+
 (defun chat-presentation-draw-code-cards (pane document layout draw-y scroll pane-height)
   (let ((card (eikonal.chat:chat-presentation-value :code-card)))
     (when (and (listp card) (getf card :enabled))
@@ -90,8 +104,10 @@
                                       document first)
                                      :code-language))
                      (header-height (if (getf card :header t) 22 0))
-                     (x1 (+ +document-surface-inset+ (- padding)))
-                     (x2 (+ +document-surface-inset+ content-width padding))
+                     (x1 (nth-value 0 (chat-presentation-code-card-x-range
+                                       card content-width)))
+                     (x2 (nth-value 1 (chat-presentation-code-card-x-range
+                                       card content-width)))
                      (y1 (- (chat-presentation-line-top first draw-y)
                             padding header-height))
                      ;; 下沿只多出 2px：版面在代码块**下面**不留空，留满 padding 会让框
@@ -112,53 +128,92 @@
                     ;; 同样有头栏。以前只在有语言时画，没语言的卡片内容直接顶到
                     ;; 卡片上沿、复制按钮也压在第一行上。
                     (eikonal.clim:draw-text* pane (if language (string language) "code")
-                                             (+ x1 padding)
+                                             +document-surface-inset+
                                              (- (+ y1 header-height) 6))))
                 ;; 边框最后画：标题带和底色都不能盖掉它。
                 (eikonal.clim:draw-rectangle* pane x1 y1 x2 y2
                                                :filled nil :line-thickness 1
                                                :ink border)))))))))
 
+(defun chat-presentation-table-x-range (table max-width pane-width)
+  "表格外框的左右沿。
+
+正文从 `+DOCUMENT-SURFACE-INSET+` 起排；表格只靠 PADDING 往外伸，宽表离面板边就只剩
+6px，窄表也贴着左边。`MARGIN-X`（主题 `:table :margin-x`，缺省 8）给左右外沿兜底，
+和代码卡一致（用户 2026-11-04 要「表格左边也离边界有一点距离」）。"
+  (let* ((padding (or (getf table :padding) 6))
+         (margin (or (getf table :margin-x) 8))
+         (left (max margin (+ +document-surface-inset+ (- padding))))
+         (right (min (- pane-width margin)
+                     (+ +document-surface-inset+ max-width padding))))
+    (values left (max left right))))
+
 (defun chat-presentation-draw-table-frames (pane document layout draw-y scroll pane-height)
   (let ((table (eikonal.chat:chat-presentation-value :table)))
     (when (and (listp table) (getf table :frame))
       (let ((padding (or (getf table :padding) 6))
+            (radius (max 0 (or (getf table :radius) 6)))
             (border (chat-presentation-ink
                      (or (getf table :border-face) :chat-table-border) :foreground
                      (eikonal.clim:make-gray-color 0.78)))
             (header-ink (chat-presentation-ink
                          (or (getf table :header-face) :chat-table-header)
-                         :background (eikonal.clim:make-gray-color 0.95))))
-        (dolist (group (chat-presentation-table-groups document layout))
-          (let* ((lines (cdr group))
-                 (first (first lines))
-                 (last (car (last lines))))
-            (when (some (lambda (line)
-                          (chat-presentation-visible-p
-                           line draw-y scroll pane-height))
-                        lines)
-              (let* ((max-width (loop for line in lines
-                                      maximize (eikonal.typesetting:box-width line)))
-                     (x1 (+ +document-surface-inset+ (- padding)))
-                     (x2 (+ +document-surface-inset+ max-width padding))
-                     (y1 (- (chat-presentation-line-top first draw-y) padding))
-                     (y2 (+ (chat-presentation-line-bottom last draw-y) padding)))
-                (when (getf table :header)
-                  (dolist (line lines)
-                    (let ((attributes (chat-presentation-line-attributes document line)))
-                      (when (getf attributes :table-header)
-                        (eikonal.clim:draw-rectangle*
-                         pane x1 y1 x2 (+ (chat-presentation-line-bottom line draw-y)
-                                          padding)
-                         :filled t :ink header-ink)
-                        (eikonal.clim:draw-line*
-                         pane x1 (chat-presentation-line-bottom line draw-y)
-                         x2 (chat-presentation-line-bottom line draw-y)
-                         :line-thickness 1 :ink border)))))
-                ;; 外框最后画，表头底色不盖它。
-                (eikonal.clim:draw-rectangle* pane x1 y1 x2 y2
-                                               :filled nil :line-thickness 1
-                                               :ink border)))))))))
+                         :background (eikonal.clim:make-gray-color 0.95)))
+            (accent (chat-presentation-ink
+                     (or (getf table :accent-face) :chat-table-accent) :foreground
+                     (eikonal.clim:make-rgb-color 0.72 0.79 0.91)))
+            (content-width (or (document-surface-wrap-width pane) 0)))
+        (when (plusp content-width)
+          (dolist (group (chat-presentation-table-groups document layout))
+            (let* ((lines (cdr group))
+                   (first (first lines))
+                   (last (car (last lines))))
+              (when (some (lambda (line)
+                            (chat-presentation-visible-p
+                             line draw-y scroll pane-height))
+                          lines)
+                (let* ((max-width (loop for line in lines
+                                        maximize (eikonal.typesetting:box-width line)))
+                       (pane-width (+ content-width (* 2 +document-surface-inset+)))
+                       (x1 (nth-value 0 (chat-presentation-table-x-range
+                                         table max-width pane-width)))
+                       (x2 (nth-value 1 (chat-presentation-table-x-range
+                                         table max-width pane-width)))
+                       (y1 (- (chat-presentation-line-top first draw-y) padding))
+                       (y2 (+ (chat-presentation-line-bottom last draw-y) padding)))
+                  ;; 表头：上角跟着外框圆，底边保持平直（先画圆角带，再把下半截
+                  ;; 补成方角）。表头底色不再从圆角框里漏出两个小角。
+                  (when (getf table :header)
+                    (dolist (line lines)
+                      (let ((attributes (chat-presentation-line-attributes document line)))
+                        (when (getf attributes :table-header)
+                          (let ((bottom (chat-presentation-line-bottom line draw-y)))
+                            (when (plusp radius)
+                              (eikonal.clim.extensions:draw-rounded-rectangle*
+                               pane x1 y1 x2 bottom :radius radius
+                               :filled t :ink header-ink)
+                              (eikonal.clim:draw-rectangle*
+                               pane x1 (+ y1 radius) x2 bottom
+                               :filled t :ink header-ink))
+                            (when (zerop radius)
+                              (eikonal.clim:draw-rectangle*
+                               pane x1 y1 x2 bottom :filled t :ink header-ink))
+                            (eikonal.clim:draw-line*
+                             pane x1 bottom x2 bottom
+                             :line-thickness 1 :ink border))))))
+                  ;; 左边一条淡淡的高亮：表格不是一摞线，是一块「卡」。
+                  (when (and (plusp radius) (> (- y2 y1) (* 2 radius)))
+                    (eikonal.clim:draw-rectangle*
+                     pane (+ x1 1) (+ y1 radius) (+ x1 3) (- y2 radius)
+                     :filled t :ink accent))
+                  ;; 外框最后画：表头底色和强调条都不能盖掉它。
+                  (if (plusp radius)
+                      (eikonal.clim.extensions:draw-rounded-rectangle*
+                       pane x1 y1 x2 y2 :radius radius :filled nil
+                       :line-thickness 1 :ink border)
+                      (eikonal.clim:draw-rectangle*
+                       pane x1 y1 x2 y2 :filled nil :line-thickness 1
+                       :ink border)))))))))))
 
 (defun chat-presentation-paint-background (pane layout draw-y scroll pane-height)
   "document surface 的背景绘制钩子：按主题数据画画。"
@@ -223,7 +278,7 @@
                            (- y2 6)))))))))))))))
 
 (defun chat-presentation-paint-foreground (pane layout draw-y scroll pane-height)
-  "document surface 的前景绘制钩子：右侧时间、代码卡/表格的复制按钮。"
+  "document surface 的前景绘制钩子：右侧时间、代码卡的复制按钮。"
   (if eikonal.chat:*chat-presentation*
       (let ((document (ignore-errors
                        (and (document-surface-session pane)
@@ -236,7 +291,7 @@
 
 
 ;;; ---------------------------------------------------------------------------
-;;; 交互：代码卡 / 表格右上角的“复制”
+;;; 交互：代码卡右上角的“复制”（表格已去掉）
 ;;; ---------------------------------------------------------------------------
 
 (defun chat-presentation-line-text (line)
@@ -290,8 +345,10 @@
                (some (lambda (line)
                        (chat-presentation-visible-p line draw-y scroll pane-height))
                      lines))
-      (let* ((x1 (+ +document-surface-inset+ (- padding)))
-             (x2 (+ +document-surface-inset+ content-width padding))
+      (let* ((x1 (nth-value 0 (chat-presentation-code-card-x-range
+                               card content-width)))
+             (x2 (nth-value 1 (chat-presentation-code-card-x-range
+                               card content-width)))
              (y1 (- (chat-presentation-line-top first draw-y)
                     padding header-height))
              (key (list :code (eikonal.typesetting:line-box-node-first first))))
@@ -301,46 +358,17 @@
          key
          (equal (ignore-errors (document-surface-hover-action pane)) key))))))
 
-(defun chat-presentation-table-action-region (pane document group draw-y scroll pane-height table)
-  "一个表格组的“复制”命中区；不可见给 NIL。"
-  (let* ((lines (cdr group))
-         (first (first lines))
-         (last (car (last lines)))
-         (padding (or (getf table :padding) 6)))
-    (when (some (lambda (line)
-                  (chat-presentation-visible-p line draw-y scroll pane-height))
-                lines)
-      (let* ((max-width (loop for line in lines
-                              maximize (eikonal.typesetting:box-width line)))
-             (x1 (+ +document-surface-inset+ (- padding)))
-             (x2 (+ +document-surface-inset+ max-width padding))
-             ;; 复制按钮放表格**里面**，并且在表头那一行里**竖直居中**：以前浮在表格
-             ;; 上沿外面 18px（跑到表格外），改到框内之后又贴上沿（偏高）—— 用户
-             ;; 2026-11-03 两次都报了。按钮高 16（见 CHAT-PRESENTATION-COPY-BUTTON），
-             ;; 所以「居中」= 行高减 16 的一半。
-             (y1 (+ (chat-presentation-line-top first draw-y)
-                    (max 0 (round (- (eikonal.typesetting:box-height first) 16) 2))))
-             (key (list :table (eikonal.typesetting:line-box-node-first first))))
-        (chat-presentation-copy-button
-         pane x1 y1 x2 y1 :table
-         (chat-presentation-group-text group)
-         key
-         (equal (ignore-errors (document-surface-hover-action pane)) key))))))
-
 (defun chat-presentation-draw-actions (pane document layout draw-y scroll pane-height)
-  "给可见的代码卡/表格画“复制”按钮，并把命中区存回 PANE。"
+  "给可见的代码卡画“复制”按钮，并把命中区存回 PANE。
+
+表格右上角不再有复制按钮（用户 2026-11-05 要求去掉）：表格要复制的话直接选中文字，
+不再在表头里占一个按钮。"
   (let ((regions '())
-        (card (eikonal.chat:chat-presentation-value :code-card))
-        (table (eikonal.chat:chat-presentation-value :table)))
+        (card (eikonal.chat:chat-presentation-value :code-card)))
     (when (and (listp card) (getf card :enabled))
       (dolist (group (chat-presentation-code-groups document layout))
         (let ((region (chat-presentation-code-action-region
                        pane document group draw-y scroll pane-height card)))
-          (when region (push region regions)))))
-    (when (and (listp table) (getf table :frame))
-      (dolist (group (chat-presentation-table-groups document layout))
-        (let ((region (chat-presentation-table-action-region
-                       pane document group draw-y scroll pane-height table)))
           (when region (push region regions)))))
     (ignore-errors (setf (document-surface-action-regions pane) (nreverse regions)))))
 

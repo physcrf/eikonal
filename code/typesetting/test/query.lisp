@@ -69,3 +69,58 @@ x 是 0 —— 光标画在气泡左边的空白里（方块里还带着正文�
     ;; 点在盒上：第一个字符。
     (is (= 0 (nth-value 1 (layout-position-at
                            layout (+ (box-x box) 1) (line-box-y line)))))))
+
+(test indented-paragraph-starts-after-indent
+  "段首缩进（`:indent`）：行整体右移、可排宽度让出这一档。
+
+聊天用它把过程串展开后的成员行缩进在总账抬头下面（用户 2026-11-04 要「总账行是一个
+总框包含其他折叠行」）。缩进只动 X 与折行宽度，段前/段后留白和组逻辑不变。"
+  (let* ((document (eikonal.document:make-text-document "hello world"))
+         (style (lambda (nodes width)
+                  (declare (ignore nodes width))
+                  (list :indent 16 :group :probe)))
+         (layout (typeset-document document (make-fixed-metrics) :width 200
+                                   :paragraph-style style))
+         (line (aref (layout-lines layout) 0))
+         (boxes (line-box-boxes line)))
+    (is (= 16.0 (box-x (first boxes))))
+    ;; 固定度量 8px/字符：可用 200-16=184 时 "hello world"（11 字）仍是一行。
+    (is (= 1 (length (layout-lines layout))))
+    ;; 光标跟缩进走。
+    (multiple-value-bind (x y)
+        (layout-caret layout (eikonal.document:make-document-position 0 0))
+      (declare (ignore y))
+      (is (= 16.0 x)))
+    ;; 折行宽度让出缩进：12 个字（96px）在 90px 的可用宽度里要折，不缩进时不用折。
+    (let* ((narrow (typeset-document document (make-fixed-metrics) :width 95
+                                      :paragraph-style style))
+           (plain (typeset-document document (make-fixed-metrics) :width 95)))
+      (is (> (length (layout-lines narrow)) (length (layout-lines plain)))))))
+
+(test soft-wrap-boundary-has-two-caret-sides
+  "软换行边界：同一个 offset 在上一行行尾、下一行行首各有一个画法。
+
+`LAYOUT-CARET` 默认给上一行行尾并报告 boundary-p；`:prefer-next-line` 给下一行行首。
+Surface 靠这两个值让左右键在断点两侧各停一站（用户 2026-11-04 报「在句尾按右键无
+反应，再按一次直接越过」）。"
+  (let* ((document (eikonal.document:make-text-document "abcdefghij"))
+         (layout (typeset-document document (make-fixed-metrics) :width 24))
+         (lines (layout-lines layout))
+         (position (eikonal.document:make-document-position 0 3)))
+    (is (> (length lines) 1))
+    (multiple-value-bind (x y ascent descent boundary-p)
+        (layout-caret layout position)
+      (declare (ignore ascent descent))
+      (is (not (null boundary-p)))
+      (is (= 24.0 x))
+      (is (= (line-box-y (aref lines 0)) y)))
+    (multiple-value-bind (x y ascent descent boundary-p)
+        (layout-caret layout position :prefer-next-line t)
+      (declare (ignore ascent descent))
+      (is (not (null boundary-p)))
+      (is (= 0.0 x))
+      (is (= (line-box-y (aref lines 1)) y)))
+    ;; 不在断点的位置没有第二个画法。
+    (is (null (nth-value 4 (layout-caret
+                            layout
+                            (eikonal.document:make-document-position 0 2)))))))

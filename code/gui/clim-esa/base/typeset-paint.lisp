@@ -186,12 +186,17 @@ X 是从对象左缘起、Y 是从对象顶部起（与 `INLINE-OBJECT-CLICK` �
   nil)
 
 (defun paint-typeset-layout (layout stream &key (x 0) (y 0) clip-y0 clip-y1
-                                          object-sink)
+                                          object-sink whole-lines)
   "在 STREAM 的 (X, Y) 画 LAYOUT；每行按自己的 baseline。
 
 CLIP-Y0/CLIP-Y1 是 layout 坐标（line-box-y）的可见区间：给了就跳过区间外的行，
 只画视口里的盒。NIL 表示不裁（基准/快照用）。OBJECT-SINK 非空时，每画一个行内
-对象就用 (OBJECT X1 Y1 X2 Y2) 调一次，收集这一屏真正画到的对象。"
+对象就用 (OBJECT X1 Y1 X2 Y2) 调一次，收集这一屏真正画到的对象。
+
+WHOLE-LINES 为真时**跨过 CLIP-Y1 的行整行不画**：聊天转录的底边紧贴着状态行，压进
+下边距的半行会被窗格裁掉、只剩顶上几像素 —— 看上去就是「末行下面一条很细的残线」
+（用户 2026-10-26 报过一次，2026-11-04 又见）。下边距因此永远是白的。编辑区不要这条：
+滚动时下沿露出半行是正常的。"
   (let ((*inline-object-paint-sink* object-sink))
     (loop for line across (eikonal.typesetting:layout-lines layout)
         for line-y = (eikonal.typesetting:line-box-y line)
@@ -199,7 +204,10 @@ CLIP-Y0/CLIP-Y1 是 layout 坐标（line-box-y）的可见区间：给了就跳�
                            (eikonal.typesetting:line-box-ascent line)
                            (eikonal.typesetting:line-box-descent line))
         when (and (or (null clip-y0) (>= line-bottom clip-y0))
-                  (or (null clip-y1) (<= line-y clip-y1)))
+                  (or (null clip-y1)
+                      (if whole-lines
+                          (<= line-bottom clip-y1)
+                          (<= line-y clip-y1))))
           do (let ((baseline (+ y line-y
                                 (eikonal.typesetting:line-box-ascent line))))
                (let ((painter (make-typeset-painter :stream stream :x x :y y

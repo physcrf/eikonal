@@ -101,11 +101,13 @@
   "重画聊天 surface（并更新 `C-c C-t` 的纯文本镜像）。
 
 FOLLOW 为真时回到最新一条，并重新打开跟底。"
+  ;; 先清「已排队」标记，再决定画不画：读命令名期间跳过重画时也得把标记放下，
+  ;; 否则后面每一次流式刷新都以为还有一条在排队，再也不会排新的（实时框就此冻住）。
+  (eikonal.clim.sys:with-lock-held ((frame-chat-ui-lock frame))
+    (setf (frame-chat-refresh-queued frame) nil))
   ;; 读命令名期间**一律不重画对话区**：M-x 的提示就在那一块，重画会把它盖掉。
   (when (chat-minibuffer-reading-p)
     (return-from refresh-chat-transcript frame))
-  (eikonal.clim.sys:with-lock-held ((frame-chat-ui-lock frame))
-    (setf (frame-chat-refresh-queued frame) nil))
   (ignore-errors (maybe-enable-chat-transcript-surface frame))
   ;; 表面 document 原地更新、session 不换（CH1-D），所以这里不用再抢在同步前记末尾。
   (ignore-errors (update-chat-transcript-buffer frame))
@@ -226,7 +228,7 @@ FOLLOW 为真时回到最新一条，并重新打开跟底。"
 
 (defmethod eikonal.clim:handle-event :after
     ((pane chat-transcript-surface-pane) (event eikonal.clim:pointer-motion-event))
-  "指针移到代码卡/表格的“复制”按钮上时高亮它。"
+  "指针移到代码卡的“复制”按钮上时高亮它。"
   (let* ((x (eikonal.clim:pointer-event-x event))
          (y (eikonal.clim:pointer-event-y event))
          (region (chat-presentation-region-at pane x y))
@@ -241,7 +243,7 @@ FOLLOW 为真时回到最新一条，并重新打开跟底。"
 
 (defmethod eikonal.clim:handle-event :after
     ((pane chat-transcript-surface-pane) (event eikonal.clim:pointer-button-press-event))
-  "点对话区：焦点交给它，另把点到「复制」的代码卡/表格内容推进 kill ring。
+  "点对话区：焦点交给它，另把点到「复制」的代码卡内容推进 kill ring。
 
 **焦点必须在这里（`:after`）立**：`DOCUMENT-SURFACE-PANE` 那条 `:before`（CHAT-INPUT-LEAVE）
 比本方法先跑，会把两个焦点标记都摘掉；而 `DOCUMENT-SURFACE-CARET-SHOWN-P` 只在

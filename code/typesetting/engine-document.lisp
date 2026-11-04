@@ -157,7 +157,10 @@ BASE 是这段首节点在**整个 document** 里的下标。少了它，在上�
           (let* ((style (and paragraph-style
                              (funcall paragraph-style paragraph width)))
                  (group (getf style :group))
-                 (wrap-width (or (getf style :width) width))
+                 ;; 段首缩进：宽度让出 INDENT，行再整体右移。聊天用它把展开的过程串
+                 ;; 成员行缩进一档（它们在总账那一行里面）。
+                 (indent (or (getf style :indent) 0))
+                 (wrap-width (max 1 (- (or (getf style :width) width) indent)))
                  (before (or (getf style :before) 0)))
             ;; 组变了（或本来就不分组）先把上一组落下去。
             (when (or (null group)
@@ -214,9 +217,12 @@ BASE 是这段首节点在**整个 document** 里的下标。少了它，在上�
                   (let ((cloned (%clone-line
                                  line y
                                  (and justify (< (incf index) count) wrap-width))))
+                    (when (plusp indent)
+                      (%shift-line-x cloned indent))
                     (push cloned pending)
                     (incf y (line-box-height line))
-                    (setf max-width (max max-width (line-box-width line))))))
+                    (setf max-width (max max-width
+                                         (+ indent (line-box-width line)))))))
               ;; 不分组（普通 document）每段自己结束，避免把全篇当一组。
               (unless group
                 (flush)))))

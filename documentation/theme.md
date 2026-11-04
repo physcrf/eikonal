@@ -235,16 +235,19 @@ face 的 defface 默认规格
   :user-bubble (:enabled t :radius 20 :padding-x 14 :padding-y 5
                 :padding-bottom 18 :max-width 0.82 :align :right
                 :face chat-user)
-  :code-card (:enabled t :radius 8 :padding 8 :header t
+  :code-card (:enabled t :radius 8 :padding 8 :margin-x 8 :header t
               :face chat-code :header-face chat-code-header
               :border-face chat-code-border)
-  :table (:frame t :header t :padding 6
-          :header-face chat-table-header :border-face chat-table-border)
-  :process (:icon t :row-gap 4 :title-summary t)
+  :table (:frame t :header t :padding 6 :margin-x 8 :radius 6 :after 12
+          :header-face chat-table-header :accent-face chat-table-accent
+          :border-face chat-table-border)
+  :process (:icon t :row-gap 4 :title-summary t :member-indent 16)
   :gaps (:message 24 :process 4))
 ```
 
 颜色仍走 face（`chat-user` / `chat-code` / `chat-table-*` 等），主题只给几何与开关。
+表格的 `:radius` / `:margin-x` 控制外框圆角与左右留白，左侧强调条走 `chat-table-accent`；
+代码卡的 `:margin-x` 同理。
 用户消息的右对齐/限宽由 `typeset-document` 的 `:paragraph-style` 完成，光标/命中
 跟着排版走；不是画一层假背景。
 
@@ -252,6 +255,17 @@ face 的 defface 默认规格
 按 `:after` 把这段留白加进 Y —— 下一行从气泡外沿起排，不会压进气泡下沿（右下角的
 时间画在那里）。不这么做的话，`gaps` 只按文字下沿算，过程串总账那行就会和蓝框重合
 （用户 2026-11-04 报）。上沿的 `:padding-y` 由消息间距（`:gaps :message`）让开。
+
+总账行（收起来的过程串）**下面**那条正文只留 `:gaps :process`，不留整个 `:gaps
+:message`：总账行本身就是一整行字，再让开 24px 看上去就是中间夹了一行空白（用户
+2026-11-04 报「已完成那一行和下面内容之间的空行去掉」）。投影在紧跟总账的那条消息的
+第一行打 `:AFTER-SUMMARY`，`chat-paragraph-style` 据此取过程间距；用户消息不吃这条
+（气泡前面仍让开一档）。
+
+过程串**展开**之后总账行留着当抬头（也是折叠回去的把手），成员行接在它下面、按
+`:process :member-indent` 缩进（默认 16px）—— 整串仍是一个框包着那些折叠行。缩进走
+`typeset-document` 段落样式的 `:indent`：可排宽度让出这一档、行整体右移，光标/命中
+跟着走；成员行在投影里带 `:GROUP-MEMBER`，抬头带 `:GROUP-HEADER`。
 
 文件在 `code/themes/eikonal-chat-dsh/eikonal-chat-dsh-theme.lisp`，也能放到
 `~/.eikonal.d/themes/`。审计：`dev/audits/check-chat-presentation.lisp`。

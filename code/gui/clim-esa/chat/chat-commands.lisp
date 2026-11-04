@@ -765,7 +765,7 @@ C-c C-w 因此复制整条消息，而不是光标所在的那一个 run。"
                                     (eikonal.base:session-document new-session))))
             (when new-document
               (let ((range (chat-surface-message-range
-                            new-document target)))
+                            new-document target :skip-group-header t)))
                 (when range
                   (document-surface-set-caret
                    pane (eikonal.document:document-range-start range))

@@ -58,34 +58,50 @@
     (values (round (* height 0.10))
             (round (* height 0.05)))))
 
-(defun document-surface-caret-cell (layout node-index offset)
+(defun document-surface-caret-cell (layout node-index offset
+                                    &optional prefer-next-line)
   "光标所在格的 (values WIDTH CHARACTER STYLE)；行尾/对象上没有字符时给 NIL。
 
 WIDTH 是格宽（不是固定 2px），CHARACTER 是光标下那个要反白的字符，STYLE 是它的
 text style。OFFSET 正好落在两个盒的边界时取**右边**那个（Emacs 的方块光标画在
-point 之后那个字上）。"
+point 之后那个字上）——**但只在同一显示行内**：软换行处 offset 既是上一行的行尾、
+又是下一行的行首，取右边的盒就会把**下一行开头那个字**反白塞进行尾的方块里
+（用户 2026-11-04 报「光标在『看到』后面显示出下一行开头的句号」）。跨行的盒不取，
+回到 NIL，调用方退回一个空格宽的实心方块。
+
+PREFER-NEXT-LINE 为真时光标画在下一行行首（见 `LAYOUT-CARET`）；那一行上的盒照常
+收，方块反白的就是行首那个字 —— 此时它确实在光标下。"
   (let ((range (ignore-errors
                  (eikonal.typesetting:layout-line-range-for-node layout node-index))))
     (when range
-      (loop for line-index from (car range) below (cdr range)
-            for line = (aref (eikonal.typesetting:layout-lines layout) line-index)
-            do (loop for box in (eikonal.typesetting:line-box-boxes line)
-                     when (and (eikonal.typesetting:text-box-p box)
-                               (= (eikonal.typesetting:text-box-node-index box)
-                                  node-index)
-                               (<= (eikonal.typesetting:text-box-start box) offset)
-                               (< offset (eikonal.typesetting:text-box-end box)))
-                       do (let* ((start (eikonal.typesetting:text-box-start box))
-                                 (string (eikonal.typesetting:text-box-string box))
-                                 (relative (- offset start))
-                                 (offsets (eikonal.typesetting:text-box-offsets box))
-                                 (length (length string)))
-                            (when (< relative length)
-                              (return-from document-surface-caret-cell
-                                (values (- (aref offsets (1+ relative))
-                                           (aref offsets relative))
-                                        (char string relative)
-                                        (eikonal.typesetting:text-box-style box)))))))))
+      ;; 光标落在**哪一行**：LAYOUT-CARET 给的就是「这个位置画在哪一行」的答案（软换行
+      ;; 边界上默认选上一行的行尾）。只收这一行的盒。
+      (let ((caret-y (nth-value
+                      1 (eikonal.typesetting:layout-caret
+                         layout (eikonal.document:make-document-position
+                                 node-index offset)
+                         :prefer-next-line prefer-next-line))))
+        (loop for line-index from (car range) below (cdr range)
+              for line = (aref (eikonal.typesetting:layout-lines layout) line-index)
+              when (or (null caret-y)
+                       (= (eikonal.typesetting:line-box-y line) caret-y))
+                do (loop for box in (eikonal.typesetting:line-box-boxes line)
+                         when (and (eikonal.typesetting:text-box-p box)
+                                   (= (eikonal.typesetting:text-box-node-index box)
+                                      node-index)
+                                   (<= (eikonal.typesetting:text-box-start box) offset)
+                                   (< offset (eikonal.typesetting:text-box-end box)))
+                           do (let* ((start (eikonal.typesetting:text-box-start box))
+                                     (string (eikonal.typesetting:text-box-string box))
+                                     (relative (- offset start))
+                                     (offsets (eikonal.typesetting:text-box-offsets box))
+                                     (length (length string)))
+                                (when (< relative length)
+                                  (return-from document-surface-caret-cell
+                                    (values (- (aref offsets (1+ relative))
+                                               (aref offsets relative))
+                                            (char string relative)
+                                            (eikonal.typesetting:text-box-style box))))))))))
   nil)
 
 (defun %document-surface-draw-composition
@@ -138,9 +154,11 @@ point 之后那个字上）。"
   (let ((caret (document-surface-caret pane)))
     (when caret
       (let ((index (eikonal.document:document-position-index caret))
-            (offset (eikonal.document:document-position-offset caret)))
+            (offset (eikonal.document:document-position-offset caret))
+            (affinity (document-surface-caret-affinity pane)))
         (multiple-value-bind (x y ascent descent)
-            (document-surface-caret-pixels pane layout index offset)
+            (document-surface-caret-pixels pane layout index offset
+                                          (eq affinity :next))
           (when (and x y)
             (let* ((top (+ y draw-y))
                    (height (+ ascent descent))
@@ -153,7 +171,8 @@ point 之后那个字上）。"
                      pane x (+ top ascent) ascent descent
                      composition composition-caret)
                     (multiple-value-bind (cell-width character style)
-                        (document-surface-caret-cell layout index offset)
+                        (document-surface-caret-cell layout index offset
+                                                     (eq affinity :next))
                       (let ((width (or (and cell-width
                                             (plusp cell-width)
                                             cell-width)
@@ -242,6 +261,9 @@ point 之后那个字上）。"
              :y draw-y
              :clip-y0 clip-y0
              :clip-y1 clip-y1
+             ;; 聊天转录的底边紧贴状态行：跨过下沿的半行只画被裁剩的顶上几像素，看着
+             ;; 就是一条残线（见 PAINT-TYPESET-LAYOUT 的 WHOLE-LINES）。
+             :whole-lines (document-surface-whole-lines-p pane)
              :object-sink
              (lambda (object x1 y1 x2 y2)
                (when (animated-inline-object-p object)
@@ -339,7 +361,8 @@ point 之后那个字上）。"
 换的只是 session，不用换窗格、不碰 scroller。换完丢版面缓存（宽度/文档都变了），
 按需恢复光标与滚动，再重画。"
   (let ((state (and session (base:session-view-state session))))
-    (setf (document-surface-session pane) session)
+    (setf (document-surface-session pane) session
+          (document-surface-caret-affinity pane) nil)
     (document-surface-invalidate-layout pane)
     (when state
       (when caret (setf (base:view-state-caret state) caret))

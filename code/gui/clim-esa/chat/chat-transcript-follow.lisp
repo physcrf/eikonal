@@ -7,7 +7,11 @@
 ;;; ---------------------------------------------------------------------------
 
 (defclass chat-transcript-surface-pane (document-surface-pane)
-  ((follow-bottom-p :initform t :accessor chat-transcript-surface-follow-p))
+  ((follow-bottom-p :initform t :accessor chat-transcript-surface-follow-p)
+   ;; **底边只画整行**：转录区下面直接是状态行，压进下沿的半行会被窗格裁掉、只剩顶上
+   ;; 几像素 —— 看上去就是「末行下面一条很细的残线」（用户 2026-10-26 报过一次，
+   ;; 2026-11-04 又见）。见 PAINT-TYPESET-LAYOUT 的 WHOLE-LINES。
+   (whole-lines-p :initform t))
   (:documentation
    "主聊天面板里显示只读聊天 document 的 surface 窗格。
 
@@ -112,15 +116,20 @@
               (frame-chat-transcript-document-session frame) session)
         document))))
 
-(defun chat-surface-message-range (document message-index)
-  "摊平投影里 MESSAGE-INDEX 那条消息的节点范围 `[first, last+1)`；找不到 NIL。"
+(defun chat-surface-message-range (document message-index &key skip-group-header)
+  "摊平投影里 MESSAGE-INDEX 那条消息的节点范围 `[first, last+1)`；找不到 NIL。
+
+SKIP-GROUP-HEADER 为真时跳过打头的 `:GROUP-HEADER` 行（展开的过程串把总账抬头记在
+**第一条**成员消息名下，翻那一条成员时光标该落在它自己那一行上，不跳回抬头）。"
   (let ((first nil) (last nil))
     (dotimes (index (eikonal.document:document-node-count document))
-      (when (eql (eikonal.chat:chat-flat-node-message
-                  (eikonal.document:document-node-at document index))
-                 message-index)
-        (unless first (setf first index))
-        (setf last index)))
+      (let* ((node (eikonal.document:document-node-at document index))
+             (attributes (eikonal.document:node-attributes node)))
+        (when (and (eql (getf attributes :message) message-index)
+                   (not (and skip-group-header
+                             (getf attributes :group-header))))
+          (unless first (setf first index))
+          (setf last index))))
     (when first
       (eikonal.document:make-document-range
        (eikonal.document:make-document-position first 0)
