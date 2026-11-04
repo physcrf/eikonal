@@ -120,8 +120,25 @@ state (`CHAT-MESSAGE-EXPANDED-P`).")
 (defun message-node-expanded-p (message)
   (funcall *message-expanded-p* message))
 
+(defun message-node-reasoning-nodes (message)
+  "展开的思考正文：按行切开、**丢掉空行**，每行一个 TEXT-RUN + LINE-BREAK。
+
+思考是过程输出，模型用 `\n\n` 分段；实时块又跟着流式分片每 60ms 重画一次，段落空行
+会把整块不停往下撑。空行不带信息，展开的思考一律不铺。最后一行自带 LINE-BREAK，不再
+补一条 —— 否则末尾总挂着一个空行，用户看到的就是「不停换空行」。"
+  (let ((lines '()))
+    (with-input-from-string (in (or (chat-message-text message) ""))
+      (loop for line = (read-line in nil nil)
+            while line
+            for trimmed = (string-right-trim '(#\Space #\Tab #\Return) line)
+            unless (zerop (length (string-trim '(#\Space #\Tab #\Return) line)))
+              do (push trimmed lines)))
+    (loop for line in (nreverse lines)
+          append (list (eikonal.document:make-text-run line)
+                       (eikonal.document:make-line-break)))))
+
 (defun message-node-children (message &key live (header t))
-  "MESSAGE 的显示行：角色行、Markdown 各块（行内 run 化）、末尾空行。
+  "MESSAGE 的显示行：角色行、正文（思考按行铺、不铺空行；其余 Markdown 块）、末尾空行。
 
 LIVE 为真时角色行带 streaming 标记。没有 eikonal.markdown 时正文退回纯文本。
 
@@ -129,8 +146,9 @@ LIVE 为真时角色行带 streaming 标记。没有 eikonal.markdown 时正文�
 dsh 主题不要正文的角色行，也不要内联时间（时间画在右侧）。"
   (let* ((role (chat-message-role message))
          (kind (chat-message-kind message))
-         (collapsed (and (not live)
-                         (chat-message-default-fold-p message)
+         ;; 实时思考也走**同一套折叠状态**：默认收成一行，摘要每 60ms 跟着最新一行
+         ;; 刷新；点开才铺全文（见 CHAT-PROCESS-SUMMARY 的 :LIVE）。
+         (collapsed (and (chat-message-default-fold-p message)
                          (not (message-node-expanded-p message))))
          (header-p (chat-presentation-role-header-p role kind))
          (process-p (and (not (eq kind :text))
@@ -145,7 +163,7 @@ dsh 主题不要正文的角色行，也不要内联时间（时间画在右侧�
      (when (and header-p header)
        (if process-p
            (chat-process-header-nodes message :summary collapsed
-                                             :collapsed collapsed)
+                                             :collapsed collapsed :live live)
            ;; 没有主题（纯文本档）时没有过程图标与「思考」这种标题，摘要仍要接在角色行
            ;; 后面 —— 折叠起来的那条**必须**留下正文第一行，否则只剩一个
            ;; 「Assistant (Reasoning)」，什么也看不出来。
@@ -153,7 +171,7 @@ dsh 主题不要正文的角色行，也不要内联时间（时间画在右侧�
             (list (eikonal.document:make-text-run
                    (message-node-header-label message :live live)
                    :attributes '(:bold t)))
-            (let ((summary (and collapsed (chat-process-summary message))))
+            (let ((summary (and collapsed (chat-process-summary message :live live))))
               (when summary
                 (list (eikonal.document:make-text-run
                        (format nil " · ~a" summary)
@@ -163,15 +181,24 @@ dsh 主题不要正文的角色行，也不要内联时间（时间画在右侧�
               (format nil "  ~a" time)
               :attributes '(:time t))))
      (list (eikonal.document:make-line-break))
-     (if collapsed
-         ;; 折叠**不再另起一行写「…（已折叠，Tab 展开）」**：那一行占地方又不带信息。
-         ;; 摘要已经拼在标题后面（见 CHAT-PROCESS-HEADER-NODES：标题 · 正文第一行…），
-         ;; 折叠与否看图标和这一行就够（用户 2026-11-02 要求照 dsh web 的样子）。
-         (list (eikonal.document:make-line-break)
-               (eikonal.document:make-line-break))
-         (append (loop for block in (chat-message-markdown-blocks message)
-                       append (chat-markdown-block-nodes block))
-                 (list (eikonal.document:make-line-break)))))))
+     (cond
+       ((and (eq kind :reasoning) (not collapsed))
+        ;; 展开的思考（实时或跑完落盘）：按行铺开、丢空行；每行自带 LINE-BREAK
+        ;; （见 MESSAGE-NODE-REASONING-NODES），末尾不再补一条。
+        (message-node-reasoning-nodes message))
+       (collapsed
+        ;; 折叠**不再另起一行写「…（已折叠，Tab 展开）」**：那一行占地方又不带信息。
+        ;; 摘要已经拼在标题后面（见 CHAT-PROCESS-HEADER-NODES：标题 · 正文第一行…），
+        ;; 折叠与否看图标和这一行就够（用户 2026-11-02 要求照 dsh web 的样子）。
+        ;; 实时那一行只留一个换行：它是最新内容，下面再挂一个空行会被当成「又在换行」。
+        (if live
+            (list (eikonal.document:make-line-break))
+            (list (eikonal.document:make-line-break)
+                  (eikonal.document:make-line-break))))
+       (t
+        (append (loop for block in (chat-message-markdown-blocks message)
+                      append (chat-markdown-block-nodes block))
+                (list (eikonal.document:make-line-break))))))))
 
 (defvar *message-node-cache*
   (make-hash-table :test #'eq :weakness :key :synchronized t)
@@ -199,7 +226,10 @@ LIVE 为真表示这是会话里正在流式生成的回答（还没落成消息
 角色行末尾带 streaming 标记。同一消息在 live/折叠/正文都没变时复用上一棵节点树。"
   (let* ((key (%message-node-key message live))
          (cached (gethash message *message-node-cache*)))
-    (if (and cached (equal key (car cached)))
+    ;; 实时节点**不缓存**：它的正文每 60ms 就变，缓存键虽然带正文，但实时消息对象
+    ;; 每次都是新的，缓存本来就命中不了；还要防一个坑 —— 万一节点对象被复用，摘要会
+    ;; 停在旧的那一行（用户 2026-11-04 报「折叠行显示一行之后不动」）。
+    (if (and (not live) cached (equal key (car cached)))
         (cdr cached)
         (let ((node
                 (make-instance 'message-node
@@ -211,6 +241,7 @@ LIVE 为真表示这是会话里正在流式生成的回答（还没落成消息
                                                  :final-p (chat-message-final-p message)
                                                  :timestamp (chat-message-timestamp message)
                                                  :live live))))
-          (setf (gethash message *message-node-cache*) (cons key node))
+          (unless live
+            (setf (gethash message *message-node-cache*) (cons key node)))
           node))))
 

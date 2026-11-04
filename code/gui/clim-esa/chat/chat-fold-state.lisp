@@ -26,16 +26,23 @@
 点整串与点第一行就成了同一个开关。")
 
 (defun chat-message-expanded-p (message)
-  "这条消息现在是不是展开的。"
-  (eikonal.fold:fold-expanded-p *chat-expanded-messages* message))
+  "这条消息现在是不是展开的。
+
+合并出来的工具行按**原调用消息**记（见 EIKONAL.CHAT:CHAT-MESSAGE-FOLD-KEY）：它每次
+刷新都可能换一个对象，直接拿合并行当键，展开状态一次都留不住。"
+  (eikonal.fold:fold-expanded-p *chat-expanded-messages*
+                                (eikonal.chat:chat-message-fold-key message)))
 
 (defun set-chat-message-expanded (message expanded)
   "把这条消息设成展开 / 略缩，返回它现在是不是展开的。"
-  (setf (eikonal.fold:fold-expanded-p *chat-expanded-messages* message) expanded))
+  (setf (eikonal.fold:fold-expanded-p *chat-expanded-messages*
+                                      (eikonal.chat:chat-message-fold-key message))
+        expanded))
 
 (defun toggle-chat-message (message)
   "把这条消息在展开 / 略缩之间翻一下，返回翻完之后的状态。"
-  (eikonal.fold:toggle-fold *chat-expanded-messages* message))
+  (eikonal.fold:toggle-fold *chat-expanded-messages*
+                            (eikonal.chat:chat-message-fold-key message)))
 
 (defun chat-group-expanded-p (key)
   "这一串过程内容（KEY 是它的第一条消息）现在是不是展开的。"

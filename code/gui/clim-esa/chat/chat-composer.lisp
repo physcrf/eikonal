@@ -240,6 +240,17 @@ SPACING-PANE 默认把孩子的空间要求照抄上来，而孩子是 scroller 
                    (progn (decf y)
                           (incf d (+ (* 2 (- x y)) 1))))))))
 
+(defun chat-composer-corner-radius (outer-l outer-t outer-r outer-b)
+  "卡片四个角的半径（整数像素）：正常取 `+CHAT-COMPOSER-RADIUS+`，卡片太窄或太矮时
+按尺寸收缩，**永远不退回方角**。
+
+以前半径放不下就退回整条直边，于是同一个卡片上既有圆弧、又有方角。输入的尺寸由布局
+决定，窗口极小或缩放很大时确实可能小于两倍半径；这时缩半径仍然是一个圆角卡片。"
+  (max 1
+       (min +chat-composer-radius+
+            (floor (- outer-r outer-l) 2)
+            (floor (- outer-b outer-t) 2))))
+
 (defun chat-draw-composer-decoration (pane)
   "把 composer 的边框与阴影画在**子树之后**（装饰层）。
 
@@ -257,24 +268,27 @@ CH1-C：以前边框分两处补 —— composer 的 `HANDLE-REPAINT :AFTER` 画
     (when (and outer-l
                (>= (- outer-r outer-l) 2)
                (>= (- outer-b outer-t) 2))
-      (let ((radius +chat-composer-radius+))
-        ;; 四条直边：整像素矩形，不受抗锯齿影响。
-        (chat-fill-device-rect pane outer-l outer-t outer-r (1+ outer-t))
-        (chat-fill-device-rect pane outer-l (1- outer-b) outer-r outer-b)
-        (chat-fill-device-rect pane outer-l outer-t (1+ outer-l) outer-b)
-        (chat-fill-device-rect pane (1- outer-r) outer-t outer-r outer-b)
-        ;; 四个圆角：Bresenham 八分圆，1 像素八连通。
-        (when (and (>= (- outer-r outer-l) (* 2 radius))
-                   (>= (- outer-b outer-t) (* 2 radius)))
-          (chat-draw-composer-corner-ring
-           pane (+ outer-l radius) (+ outer-t radius) -1 -1 radius)
-          (chat-draw-composer-corner-ring
-           pane (- outer-r radius) (+ outer-t radius) 1 -1 radius)
-          (chat-draw-composer-corner-ring
-           pane (+ outer-l radius) (- outer-b radius) -1 1 radius)
-          (chat-draw-composer-corner-ring
-           pane (- outer-r radius) (- outer-b radius) 1 1 radius))
-        ;; 卡片底下三道很淡的横线（近似 elevation 阴影）。
+      (let* ((radius (chat-composer-corner-radius
+                      outer-l outer-t outer-r outer-b))
+             ;; 直边只画两个切点之间。画满整条会把圆角那一段也填成直角，外圈于是
+             ;; 看起来仍是一个方框，和里面补画的圆弧凑成「两个边框」（用户
+             ;; 2026-11-04 报「一个圆角、一个方角」）。
+             (edge-left (+ outer-l radius))
+             (edge-right (- outer-r radius))
+             (edge-top (+ outer-t radius))
+             (edge-bottom (- outer-b radius))
+             ;; 右边线占的是 `(1- OUTER-R)`（填充矩形半开区间），右弧圆心因此也要比
+             ;; 外沿再缩一像素。不缩的话弧的最右点落在 OUTER-R 上，比右边线多探出
+             ;; 一像素，右边两个圆角和竖边之间出现一个 1 像素的小台阶。
+             (cx-left (+ outer-l radius))
+             (cx-right (- outer-r 1 radius))
+             (cy-top (+ outer-t radius))
+             ;; 下边线同样占 `(1- OUTER-B)`，下弧圆心也要再缩一像素，否则弧会比下边线
+             ;; 多探出一行，底边两个圆角看起来往下坠了一像素。
+             (cy-bottom (- outer-b 1 radius)))
+        ;; 阴影先画：它落在卡片下沿之外，边框随后盖在上面。反过来的话，阴影的抗锯齿
+        ;; 会吃掉下边线的一截（左端从切点起、右端差一像素），两个下圆角看起来一边深
+        ;; 一边浅。
         (loop for step from 1 to 3
               for level in '(0.90 0.92 0.94)
               do (eikonal.clim:with-drawing-options
@@ -282,14 +296,28 @@ CH1-C：以前边框分两处补 —— composer 的 `HANDLE-REPAINT :AFTER` 画
                    (eikonal.clim:draw-line*
                     pane
                     (chat-sheet-x-at-device-x pane
-                                              (+ outer-l radius))
+                                              cx-left)
                     (chat-sheet-y-at-device-y pane
                                               (+ outer-b step -1))
                     (chat-sheet-x-at-device-x pane
-                                              (- outer-r radius))
+                                              edge-right)
                     (chat-sheet-y-at-device-y pane
                                               (+ outer-b step -1))
-                    :line-thickness 1)))))))
+                    :line-thickness 1)))
+        ;; 四条直边：整像素矩形，不受抗锯齿影响。
+        (chat-fill-device-rect pane edge-left outer-t edge-right (1+ outer-t))
+        (chat-fill-device-rect pane edge-left (1- outer-b) edge-right outer-b)
+        (chat-fill-device-rect pane outer-l edge-top (1+ outer-l) edge-bottom)
+        (chat-fill-device-rect pane (1- outer-r) edge-top outer-r edge-bottom)
+        ;; 四个圆角：Bresenham 八分圆，1 像素八连通。
+        (chat-draw-composer-corner-ring
+         pane cx-left cy-top -1 -1 radius)
+        (chat-draw-composer-corner-ring
+         pane cx-right cy-top 1 -1 radius)
+        (chat-draw-composer-corner-ring
+         pane cx-left cy-bottom -1 1 radius)
+        (chat-draw-composer-corner-ring
+         pane cx-right cy-bottom 1 1 radius)))))
 
 (defmethod eikonal.clim:repaint-sheet :after ((pane chat-composer-pane) region)
   "整棵子树画完之后补装饰（CH1-C 的 decoration pass）。

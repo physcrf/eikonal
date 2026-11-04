@@ -77,3 +77,25 @@
     (is (= 1 (length (layout-lines layout))))
     (is (typep (first (line-box-boxes line)) 'vbox))
     (is (= 40.0 (box-width (first (line-box-boxes line)))))))
+
+(test group-after-space
+  "`:AFTER` 是**组**后留白：同一 :GROUP 的段落之间不加，整组落下去之后才加。
+
+聊天的用户气泡靠它把 `padding-bottom` 交进版面：气泡下沿在文字下沿之外，下一段
+（过程串总账、回复正文）得从气泡外沿起排；逐段加会把一条多行消息的行距撑开。"
+  (let* ((document (eikonal.document:make-simple-document
+                    :nodes (list (eikonal.document:make-text-run "a")
+                                 (eikonal.document:make-line-break)
+                                 (eikonal.document:make-text-run "b")
+                                 (eikonal.document:make-line-break)
+                                 (eikonal.document:make-text-run "c"))))
+         (layout (typeset-document
+                  document (make-fixed-metrics) :width 100
+                  :paragraph-style (lambda (nodes width)
+                                     (declare (ignore nodes width))
+                                     (list :group :g :after 18))))
+         (lines (layout-lines layout)))
+    ;; 组内行距仍是行高（14）；18 只出现在最后一行的下面。
+    (is (= 14.0 (line-box-y (aref lines 1))))
+    (is (= 28.0 (line-box-y (aref lines 2))))
+    (is (= 60.0 (layout-height layout)))))

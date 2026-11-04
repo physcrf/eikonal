@@ -45,7 +45,10 @@
   （`CHAT-SESSION-LIVE-REASONING` / `CHAT-SESSION-LIVE-ANSWER`，不写进会话、不落盘）；
   那口钟**每 50ms** 核对一次实时槽长度，变了就排一次重画，重画本身按 60ms 限流
   （`+CHAT-LIVE-REFRESH-INTERVAL+`，见 `REFRESH-LIVE-REASONING`）。一步落盘后实时节点
-  换成正式消息（带时间行），正文不重复。
+  换成正式消息（带时间行），正文不重复。实时思考默认**收成一行**，摘要取最新一条非空
+  行、每个刷新跟着走；点开才按行铺开全文（不铺段落空行 —— 实时块每 60ms 长一次，空行会
+  把面板不停往下撑；正文一个字不截断）。跑着时同一工具的调用与结果并成一条（一个 bash，
+  不再是「bash」+「bash 结果」两行）。
 - **跟底**：`CHAT-TRANSCRIPT-SURFACE-FOLLOW-P`。发消息、追加新内容、状态行那个 `↓`
   都会把它重新置上；滚轮往上翻、光标挪出可视区才停。滚动量在 session 的 view-state 里。
 - **底边只画整行**：可见行按「页区下沿」筛，跨过下边距的行不画，整段内容再裁在页区
@@ -127,7 +130,8 @@
   `(load-theme 'eikonal-chat-dsh)` / `disable-theme` 可手动开关，
   `EIKONAL_CHAT_PRESENTATION=plain` 可保持纯文本。
 - 用户消息按主题的最大宽度右对齐，由 `typeset-document` 的 `:paragraph-style`
-  排版，光标/命中跟着走。
+  排版，光标/命中跟着走。气泡的下沿在文字下沿之外（`padding-bottom`，时间画在那里），
+  排版把这段留白记成这一组的 `:after`，下一行从气泡外沿起排（见 theme.md §5.5）。
 - 代码卡/表格右上角有“复制”按钮（hover 高亮，点击推进 kill ring）。
 
 值的完整形状与加载方式见 [theme.md §5.5](theme.md#55-聊天外观主题)。

@@ -168,24 +168,41 @@ NIL 全都不要。未知角色按「要」处理。"
 这一层不知道面板有多宽、也不该知道（`eikonal.chat` 不依赖 CLIM）。图形层把面板绑进来，
 按**像素**算出这一行还剩几个字，截在边界上（见 CHAT-FIT-PROCESS-SUMMARY）。")
 
-(defun chat-process-summary (message)
+(defun chat-last-nonempty-line (text)
+  "TEXT 里最后一条非空行（去掉行尾空白）；没有给 NIL。"
+  (let ((last nil))
+    (with-input-from-string (in (or text ""))
+      (loop for line = (read-line in nil nil)
+            while line
+            for trimmed = (string-right-trim '(#\Space #\Tab #\Return) line)
+            unless (zerop (length (string-trim '(#\Space #\Tab #\Return) line)))
+              do (setf last trimmed)))
+    last))
+
+(defun chat-process-summary (message &key live)
   "过程行标题后面那句短摘要；工具调用的 JSON 参数不适合，只给非 tool-call。
 
-摘要就是正文**第一行**：折叠起来的那条消息靠它告诉人「这一条讲的是什么」，所以不写
-「（已折叠）」，也不提前砍成固定长度 —— 由图形层按面板宽度截断并补省略号。"
+LIVE 为真（实时思考那一行）时取**最后一条非空行**：模型每来一段，摘要就跟着走到最新
+一句；取第一行的话，第一行写完以后这一行就再也不动了。
+
+非 LIVE 时摘要就是正文**第一行**：折叠起来的那条消息靠它告诉人「这一条讲的是什么」，
+所以不写「（已折叠）」，也不提前砍成固定长度 —— 由图形层按面板宽度截断并补省略号。"
   (unless (eq (chat-message-kind message) :tool-call)
     (let* ((text (string-trim '(#\Space #\Tab #\Return #\Newline)
                               (or (chat-message-text message) "")))
-           (line (subseq text 0 (min (length text)
-                                     (or (position #\Newline text) (length text))))))
-      (when (plusp (length line))
+           (line (if live
+                     (chat-last-nonempty-line text)
+                     (subseq text 0 (min (length text)
+                                         (or (position #\Newline text)
+                                             (length text)))))))
+      (when (and line (plusp (length line)))
         (cond (*process-summary-fitter*
                (funcall *process-summary-fitter* message line))
               ((> (length line) 48)
                (concatenate 'string (subseq line 0 48) "…"))
               (t line))))))
 
-(defun chat-process-header-nodes (message &key (summary t) (collapsed nil))
+(defun chat-process-header-nodes (message &key (summary t) (collapsed nil) live)
   "过程行的显示节点：图标 + 标题（+ 耗时）+ 摘要（正文第一行，淡色）。
 
 SUMMARY 为真才带摘要：折叠起来时才需要它替正文说话；展开后正文就在下面，再重复一遍
@@ -196,7 +213,7 @@ SUMMARY 为真才带摘要：折叠起来时才需要它替正文说话；展开
 摘要是「里面写了什么」，同色同粗会把两件事混成一句（用户 2026-11-02 要求照 dsh web：
 思考后面接正文第一行，边界处省略）。"
   (let* ((title (chat-process-title message))
-         (summary (and summary (chat-process-summary message)))
+         (summary (and summary (chat-process-summary message :live live)))
          (duration (chat-message-duration message)))
     (append
      (list (eikonal.document:make-inline-object

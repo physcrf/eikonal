@@ -21,9 +21,10 @@
 ;;; **回合跑着时也折，只是先不并串**（用户 2026-10-13 改的口径）：回合还在跑
 ;;; （`CHAT-SESSION-STATE` 是 `:RUNNING`）时，这一层把每条都看成**不可并串**（`running` 为
 ;;; 真直接 NIL）；界面据此不并串 —— 每条过程各自成一项、由 GUI 的 CHAT-DRAW-ITEM 各折成
-;;; **自己那一行**摘要，收尾那一下才并成最终那一条总账；跑着时另配 GUI 那侧固定一行的实时
-;;; 思考框（CHAT-DRAW-LIVE-REASONING）。这一层用 `:RUNNING` 关键字表达，界面把会话状态翻成
-;;; 它（见 GUI 的 DISPLAY-CHAT-TRANSCRIPT）。
+;;; **自己那一行**摘要，收尾那一下才并成最终那一条总账。例外是**同一工具的调用与结果**：
+;;; 跑着时也先配成一条（`CHAT-MERGE-TOOL-RESULTS`），否则面板上同一个 bash 会出现两行。
+;;; 这一层用 `:RUNNING` 关键字表达，界面把会话状态翻成它（见 GUI 的
+;;; DISPLAY-CHAT-TRANSCRIPT）。
 ;;;
 ;;; 展开状态不在这里：那是界面的东西（面板按项记，见 GUI 那侧）。这里只回答
 ;;; 「默认折不折」「那一行摘要写什么」「哪几条并成一项」。
@@ -274,6 +275,93 @@ CHAT-MESSAGE-DEFAULT-FOLD-P：跑着时一概不折。"
 ;;; （正式回答与中间叙述，见 CHAT-MESSAGE-DEFAULT-FOLD-P）不折，于是它自然把串截断成几段。
 ;;; 这一层只负责切项与写摘要，展开状态仍在界面按项记。
 
+
+(defvar *chat-merged-tool-messages* (make-hash-table :test #'eq :weakness :key
+                                                     :synchronized t)
+  "合并出来的工具行 → 调用那条原消息。折叠状态按原调用记：合并行每次刷新都可能换对象，
+直接拿它当键，展开状态会一次都留不住。")
+
+(defvar *chat-live-message-keys* (make-hash-table :test #'eq :weakness :key
+                                                   :synchronized t)
+  "实时消息对象 → 折叠状态键（`:LIVE-REASONING` / `:LIVE-ANSWER`）。实时块每次刷新
+都换一个消息对象，展开状态得挂在稳定的键上。")
+
+(defun chat-message-fold-key (message)
+  "这条消息的折叠状态该记在谁身上：合并工具行记回调用那条；实时块记到稳定关键字；
+其余就是自己。"
+  (or (gethash message *chat-merged-tool-messages*)
+      (gethash message *chat-live-message-keys*)
+      message))
+
+(defun chat-merge-tool-call-and-result (call result)
+  "把一次工具调用与它的结果并成一条**显示用**消息。
+
+回合跑着时 `CHAT-TRANSCRIPT-ITEMS` 不并串，以前调用与结果各占一行（面板上就是
+「bash」和「bash 结果」两行，用户 2026-11-04 报要合并成一个 bash）。这里把结果正文接在
+调用正文后面，kind 仍是 `:tool-call`（标题走工具名，摘要不铺 JSON 参数），展开后命令和
+输出都在。
+
+工具名、时间戳取调用那一条；耗时是两段之和；结果报错就标在合并后的这条上。"
+  (let ((call-duration (chat-message-duration call))
+        (result-duration (chat-message-duration result)))
+    (let ((merged
+            (make-chat-message
+             :assistant
+             (format nil "~a~%~a"
+                     (chat-message-text call)
+                     (chat-message-text result))
+             :kind :tool-call
+             :error-p (chat-message-error-p result)
+             :duration (cond ((and call-duration result-duration)
+                              (+ call-duration result-duration))
+                             (call-duration call-duration)
+                             (result-duration result-duration))
+             :tool-name (chat-message-tool-name call)
+             :timestamp (chat-message-timestamp call))))
+      (setf (gethash merged *chat-merged-tool-messages*) call)
+      merged)))
+
+(defun chat-merge-tool-results (messages)
+  "把 MESSAGES 里的工具调用与后面的同名结果配成一条（其余消息原样、顺序不动）。
+
+按**先进先出**配对：一轮里有多个工具调用时，先出现的调用配先出现的结果（harness 的
+结果行不带调用 id，只能按工具名与顺序认）。结果那条换成一条**空消息占位**：摊平投影
+按消息个数给 `:MESSAGE` 下标，删掉它后面的消息会整体前移；空消息不产节点、只占下标。
+合并后那条留在调用原来的位置。跑着时只对最后一回合调用（见 CHAT-TRANSCRIPT-ITEMS）。
+"
+  (let* ((items (coerce messages 'vector))
+         (count (length items))
+         (merged (make-hash-table))
+         (pending '()))
+    (loop for index from 0 below count
+          for message = (aref items index)
+          do (case (chat-message-kind message)
+               (:tool-call
+                (setf pending (append pending (list index))))
+               (:tool-result
+                (let* ((name (chat-message-tool-name message))
+                       (position (if name
+                                     (find name pending
+                                           :key (lambda (call-index)
+                                                  (chat-message-tool-name
+                                                   (aref items call-index)))
+                                           :test #'equal)
+                                     (first pending))))
+                  (when position
+                    (setf (gethash position merged)
+                          (chat-merge-tool-call-and-result
+                           (aref items position) message)
+                          ;; **结果那条留一个空消息占位**：摊平投影按消息个数给
+                          ;; `:MESSAGE` 下标（见 CHAT-SESSION-FLAT-NODES），删掉它
+                          ;; 后面的消息下标会整体前移，Tab / 复制就落到别人身上。
+                          ;; 空消息不产节点、只占一个下标。
+                          (gethash index merged)
+                          (make-chat-message :assistant "" :kind :tool-result
+                                             :tool-name (chat-message-tool-name message)))
+                    (setf pending (delete position pending)))))))
+    (loop for index from 0 below count
+          collect (gethash index merged (aref items index)))))
+
 (defun chat-transcript-items (messages &key running)
   "把 MESSAGES 切成面板要画的**项**，返回一个列表，元素有两种：
 
@@ -285,11 +373,12 @@ CHAT-MESSAGE-DEFAULT-FOLD-P：跑着时一概不折。"
 （含中间叙述）不折，于是它把串截断。
 
 RUNNING（回合跑着）为真时**最后一回合的那一段**不并串（照 DSH 默认：foldable 要求回合
-已收尾）—— 最后一条你的消息之后的过程消息各成一项，面板于是把**正在跑的这一回合**画成
-一列整段铺开的过程内容；收尾才回到上面的并串规则，把助手两段正文之间的那些行并成一条
-折叠块的摘要行。**更早那些回合照旧并串**：它们当初收尾时就已经并成总账了，重画时不该又
-被拆开 —— 拆开会把整段历史铺成几千行，一次重画从 0.3 秒涨到 2 秒以上（用户 2026-10-15
-报的「回车之后卡顿」就是这个）。一条你的消息都没有时按「整段都是本回合」处理。
+已收尾）—— 最后一条你的消息之后的过程消息各成一项；其中**同一工具的调用与结果配成一条**
+（见 CHAT-MERGE-TOOL-RESULTS：面板上只画一个 bash，不再是「bash」+「bash 结果」两行）。
+收尾才回到上面的并串规则，把助手两段正文之间的那些行并成一条折叠块的摘要行。
+**更早那些回合照旧并串**：它们当初收尾时就已经并成总账了，重画时不该又被拆开 —— 拆开
+会把整段历史铺成几千行，一次重画从 0.3 秒涨到 2 秒以上（用户 2026-10-15 报的「回车之后
+卡顿」就是这个）。一条你的消息都没有时按「整段都是本回合」处理。
 
 **分组本身交给 EIKONAL.FOLD:FOLD-GROUP-ADJACENT**：它只认「相邻 + 可折谓词」，不知道
 消息语义；CHAT-MESSAGE-FOLDABLE-P 已经把「跑着不折」算进去了，这里只是在跑着时把
@@ -307,11 +396,11 @@ RUNNING（回合跑着）为真时**最后一回合的那一段**不并串（照
                      (subseq messages 0 (1+ split))
                      :foldable-p #'chat-message-foldable-p)
                     (eikonal.fold:fold-group-adjacent
-                     (nthcdr (1+ split) messages)
+                     (chat-merge-tool-results (nthcdr (1+ split) messages))
                      :foldable-p (lambda (message)
                                    (chat-message-foldable-p message :running t))))
             (eikonal.fold:fold-group-adjacent
-             messages
+             (chat-merge-tool-results messages)
              :foldable-p (lambda (message)
                            (chat-message-foldable-p message :running t)))))))
 

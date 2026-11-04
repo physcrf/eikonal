@@ -127,7 +127,10 @@ BASE 是这段首节点在**整个 document** 里的下标。少了它，在上�
     (let ((pending '())
           (pending-group :none)
           (pending-align :left)
-          (pending-align-width width))
+          (pending-align-width width)
+          ;; 当前组的段后留白（同组最后一段的 :AFTER 说了算）。要等组真正落下去
+          ;; （下一组开始 / 篇末）才加进 Y：它属于**整组**，不是组里每一行。
+          (pending-after 0))
       (labels ((flush ()
                  ;; 同一 GROUP 的段落（聊天里是一条消息的所有行）一起右对齐：
                  ;; 每行左边缘对齐到「可用宽 - 这段最宽行」，不是逐行右对齐。
@@ -141,8 +144,15 @@ BASE 是这段首节点在**整个 document** 里的下标。少了它，在上�
                            (%shift-line-x line dx))))
                      (dolist (line group-lines)
                        (push line lines)))
+                   ;; 组后留白：文字外面还有一圈 padding 的组（聊天的用户气泡）得把
+                   ;; padding 交出来，下一组才不会从「文字下沿」起排、压在气泡下沿上
+                   ;; （用户 2026-11-04 报「已完成…用时…和气泡有重合部分」）。放在
+                   ;; FLUSH 里而不是每段之后：气泡只有一条消息的**最后一行**下面有
+                   ;; padding，逐段加会把一条多行消息的行距撑开。
+                   (incf y pending-after)
                    (setf pending '()
-                         pending-group :none))))
+                         pending-group :none
+                         pending-after 0))))
         (dolist (paragraph paragraphs)
           (let* ((style (and paragraph-style
                              (funcall paragraph-style paragraph width)))
@@ -196,7 +206,8 @@ BASE 是这段首节点在**整个 document** 里的下标。少了它，在上�
               (setf (gethash key new-cache) paragraph-lines)
               (setf pending-group group
                     pending-align (getf style :align :left)
-                    pending-align-width (or (getf style :align-width) width))
+                    pending-align-width (or (getf style :align-width) width)
+                    pending-after (or (getf style :after) 0))
               (let ((count (length paragraph-lines))
                     (index 0))
                 (dolist (line paragraph-lines)
@@ -208,7 +219,7 @@ BASE 是这段首节点在**整个 document** 里的下标。少了它，在上�
                     (setf max-width (max max-width (line-box-width line))))))
               ;; 不分组（普通 document）每段自己结束，避免把全篇当一组。
               (unless group
-                (flush))))
+                (flush)))))
       (flush))
     (let* ((line-vector (coerce (nreverse lines) 'vector))
            (index (make-array (length line-vector))))
@@ -220,7 +231,7 @@ BASE 是这段首节点在**整个 document** 里的下标。少了它，在上�
                    :index index
                    :width max-width
                    :height y
-                   :paragraph-cache new-cache))))))
+                   :paragraph-cache new-cache)))))
 
 (defun typeset-document (document metrics &key (width 800) style-context
                                                (line-break :greedy) justify
@@ -229,8 +240,13 @@ BASE 是这段首节点在**整个 document** 里的下标。少了它，在上�
 返回同一个 layout。LINE-BREAK 是 :GREEDY（默认）或 :OPTIMAL。
 
 PARAGRAPH-STYLE 是 `(lambda (nodes width) ...)`，返回这一段的
-`(:width :align :align-width :group :before)` 或 NIL；聊天用它把用户消息按主题的
-最大宽度右对齐、给消息之间留间距。不给就是原来的全局宽度/左对齐。"
+`(:width :align :align-width :group :before :after)` 或 NIL；聊天用它把用户消息按主题的
+最大宽度右对齐、给消息之间留间距。不给就是原来的全局宽度/左对齐。
+
+`:BEFORE` 是段前留白（像素）：在这段第一行之前。`:AFTER` 是**组**后留白：同一
+`:GROUP` 的最后一段说了算，等这一组整个落下去之后才加进 Y（没有 `:GROUP` 时就是段后）。
+它给「文字外面还有一圈 padding」的东西用 —— 聊天的用户气泡是典型：气泡下沿在文字下沿
+之外，下一段必须从气泡外沿起排，见 CHAT-PARAGRAPH-STYLE。"
   (declare (ignore from-node))
   (let* ((annotation-key (%annotation-key document))
          (key (list (doc:document-revision document) width metrics

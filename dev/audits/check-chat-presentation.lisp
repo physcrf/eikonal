@@ -360,6 +360,87 @@ SCROLL 是版面坐标的视口顶部；`:BOTTOM` 表示滚到底。绘制原点
                (< blue 6000)
                (format nil "蓝色 ~d 像素（视口 760×500）" blue))))))
 
+;;; 气泡的下沿在**文字下沿之外**（padding-bottom，右下角的时间画在里面）。下一行只按
+;;; 「文字下沿 + 消息间距」起排的话会落进这层 padding 里 —— 过程串总账那行和蓝框重合
+;;; （用户 2026-11-04 报「已完成…用时 3014 秒和气泡有重合部分」）。排版要把气泡也当成
+;;; 占高度的盒子：用户消息那组结束时交出 padding-bottom（chat-paragraph-style 的
+;;; `:after`，由 typeset-document 在**组**落下去时计入 Y）。
+(defun bubble-geometry (session)
+  "返回 (values 气泡矩形 (x1 y1 x2 y2) 用户消息的行 气泡后面那一行)。"
+  (let* ((document (eikonal.chat:chat-session-document session :flat t))
+         (result nil))
+    (eikonal.clim.extensions:with-output-to-drawing-stream
+        (stream :raster :pattern :width 760 :height 620)
+      (let* ((metrics (eikonal.editor.base:make-clim-metrics stream))
+             (layout (eikonal.typesetting:typeset-document
+                      document metrics :width 736
+                      :paragraph-style #'eikonal.editor.base::chat-paragraph-style))
+             (lines (coerce (eikonal.typesetting:layout-lines layout) 'list))
+             (groups (eikonal.editor.base::chat-presentation-message-groups
+                      document layout))
+             (user (find-if (lambda (group)
+                              (eq (eikonal.editor.base::chat-presentation-line-role
+                                   document (first (cdr group)))
+                                  :user))
+                            groups))
+             (bubble (eikonal.chat:chat-presentation-value :user-bubble)))
+        (multiple-value-bind (x1 y1 x2 y2)
+            (eikonal.editor.base::chat-presentation-group-rect
+             user 0
+             (or (getf bubble :padding-x) 14)
+             (or (getf bubble :padding-y) 5)
+             (or (getf bubble :padding-bottom) 18))
+          (setf result
+                (list (list x1 y1 x2 y2)
+                      (cdr user)
+                      (nth (1+ (position (car (last (cdr user))) lines)) lines))))))
+    (values-list result)))
+
+;; 用户发完一句、回复从过程串（思考 + 工具调用）开始：总账那行以前落在气泡下沿里。
+(let* ((session (eikonal.chat:make-chat-session)))
+  (eikonal.chat:chat-append-message session :user "帮我看下这个文件。")
+  (eikonal.chat:chat-append-message session :assistant "先读一下。" :kind :reasoning
+                                    :duration 1.2)
+  (eikonal.chat:chat-append-message session :assistant "{}" :kind :tool-call
+                                    :tool-name "bash" :duration 0.4)
+  (eikonal.chat:chat-append-message session :assistant "a.txt" :kind :tool-result
+                                    :tool-name "bash" :duration 2.0)
+  (multiple-value-bind (rect user-lines next) (bubble-geometry session)
+    (declare (ignore user-lines))
+    (destructuring-bind (x1 y1 x2 y2) rect
+      (declare (ignore x1 x2))
+      (check "气泡下面的下一行从气泡外沿起排（不压在 padding 里）"
+             (and next
+                  (>= (eikonal.editor.base::chat-presentation-line-top next 0) y2))
+             (format nil "气泡 [~,1f, ~,1f]，下一行 top ~,1f"
+                     y1 y2
+                     (and next (eikonal.editor.base::chat-presentation-line-top next 0)))))))
+
+;; 多行用户消息：padding 属于**整条消息**，不能把同一个气泡里的行距撑开
+;; （把 `:after` 逐段加就会这样：18px 落进每一行之间）。
+(let* ((session (eikonal.chat:make-chat-session)))
+  (eikonal.chat:chat-append-message session :user (format nil "第一行~%第二行~%第三行"))
+  (eikonal.chat:chat-append-message session :assistant "收到。")
+  (multiple-value-bind (rect user-lines next) (bubble-geometry session)
+    (destructuring-bind (x1 y1 x2 y2) rect
+      (declare (ignore x1 y1 x2))
+      (let* ((tops (mapcar (lambda (line)
+                             (eikonal.editor.base::chat-presentation-line-top line 0))
+                           user-lines))
+             (pitches (mapcar #'- (cdr tops) tops))
+             (heights (mapcar #'eikonal.typesetting:box-height
+                              (butlast user-lines))))
+        (check "多行用户消息：气泡里的行距跟着行高（padding 只加在整条消息之后）"
+               (and (= (length user-lines) 3)
+                    (every (lambda (pitch height) (< (abs (- pitch height)) 0.5))
+                           pitches heights)
+                    next
+                    (>= (eikonal.editor.base::chat-presentation-line-top next 0) y2))
+               (format nil "行距 ~s / 行高 ~s，气泡下沿 ~,1f，下一行 top ~,1f"
+                       pitches heights y2
+                       (and next
+                            (eikonal.editor.base::chat-presentation-line-top next 0))))))))
+
 ;;; ---------------------------------------------------------------------------
 ;;; 2. 代码卡/表格的复制命中区
 ;;; ---------------------------------------------------------------------------

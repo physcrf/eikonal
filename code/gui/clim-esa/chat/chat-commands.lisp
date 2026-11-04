@@ -721,6 +721,15 @@ C-c C-w 因此复制整条消息，而不是光标所在的那一个 run。"
                       (position (eikonal.chat:message-node-message node)
                                 (eikonal.chat:chat-session-messages chat-session)))
                      (t (chat-surface-message-at-caret pane)))))
+        ;; 实时思考是**不进会话**的块（没有 :MESSAGE 下标）：直接翻它自己，折叠键
+        ;; 固定到 :LIVE-REASONING，刷新后状态还在（见 CHAT-MESSAGE-FOLD-KEY）。
+        (when (and (typep node 'eikonal.chat:message-node)
+                   (getf attributes :live)
+                   (null target))
+          (toggle-chat-message (eikonal.chat:message-node-message node))
+          (chat-transcript-surface-refresh frame)
+          (eikonal.esclados.minibuffer:display-message "已切换消息折叠")
+          (return-from chat-surface-toggle-fold nil))
         ;; 光标在**过程串**那一行上：翻的是整串（键是串里第一条消息）。
         (when (and group-p target)
           (let ((key (nth target (eikonal.chat:chat-session-messages chat-session))))

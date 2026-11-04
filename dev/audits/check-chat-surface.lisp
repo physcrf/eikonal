@@ -39,6 +39,25 @@
                    (push row rows)))
         (coerce (nreverse rows) 'vector)))))
 
+(defun chat-surface-device-pixel (snapshot pane x y)
+  "SNAPSHOT 里设备坐标 (X, Y) 那个像素（0xRRGGBB）。"
+  (let* ((mirror (eikonal.clim:sheet-mirrored-ancestor pane))
+         (tr (eikonal.clim:sheet-delta-transformation pane mirror)))
+    (multiple-value-bind (x1 y1)
+        (eikonal.clim:bounding-rectangle*
+         (eikonal.clim:transform-region tr (eikonal.clim:sheet-region pane)))
+      (aref (aref snapshot (- y (floor y1)))
+            (- x (floor x1))))))
+
+(defun chat-composer-border-pixel-p (pixel)
+  "PIXEL 是不是输入框边框那种灰（照 `chat-composer-border-ink`）。"
+  (multiple-value-bind (r g b)
+      (eikonal.clim:color-rgb
+       (eikonal.editor.base::chat-composer-border-ink))
+    (and (= (ldb (byte 8 16) pixel) (round (* 255 r)))
+         (= (ldb (byte 8 8) pixel) (round (* 255 g)))
+         (= (ldb (byte 8 0) pixel) (round (* 255 b))))))
+
 (defun push-key (frame key-name &optional key-character)
   "把一次按键送进 FRAME 的命令循环（合成事件走端口，和真键盘同一条路）。"
   (eikonal.clim:distribute-event
@@ -838,6 +857,52 @@
         (check "切焦点再切回：输入框逐像素不变"
                (zerop diffs)
                (format nil "不同的像素行 ~d" diffs))))
+    ;; 圆角卡片只留圆角：直边必须停在两个切点之间。CH1-C 的 decoration pass 曾经把
+    ;; 四条直边画满整条，再补四个弧 —— 四个角于是同时有直角和圆角，用户 2026-11-04
+    ;; 报「一个圆角、一个方角」。这里直接看 composer 的像素：角点是白的，直边从切点起。
+    (let* ((input (eikonal.editor.base::frame-chat-input frame))
+           (composer (eikonal.clim:sheet-parent
+                      (eikonal.clim:sheet-parent
+                       (eikonal.clim:sheet-parent input))))
+           (snapshot (chat-surface-snapshot composer)))
+      (multiple-value-bind (outer-l outer-t outer-r outer-b)
+          (eikonal.editor.base::chat-composer-ring-device-rect composer)
+        (when outer-l
+          (let* ((radius (eikonal.editor.base::chat-composer-corner-radius
+                          outer-l outer-t outer-r outer-b))
+                 (border-p (lambda (x y)
+                             (chat-composer-border-pixel-p
+                              (chat-surface-device-pixel snapshot composer x y)))))
+            (check "输入框边框：角点不画方角"
+                   (not (funcall border-p outer-l outer-t))
+                   (format nil "角点 (~d,~d)" outer-l outer-t))
+            (check "输入框边框：上边从圆角切点起"
+                   (funcall border-p (+ outer-l radius) outer-t)
+                   (format nil "切点 (~d,~d) 半径 ~d"
+                           (+ outer-l radius) outer-t radius))
+            (check "输入框边框：左边从圆角切点起"
+                   (funcall border-p outer-l (+ outer-t radius))
+                   (format nil "切点 (~d,~d) 半径 ~d"
+                           outer-l (+ outer-t radius) radius))
+            ;; 右边线是 `(1- OUTER-R)`：填充矩形半开区间。右弧如果按 OUTER-R 定圆心，
+            ;; 最右点会比右边线多探一像素，右边两个圆角就在竖边上鼓出一个小台阶。
+            (check "输入框边框：右边线接上圆角切点"
+                   (funcall border-p (1- outer-r) (+ outer-t radius))
+                   (format nil "右边线 (~d,~d)" (1- outer-r) (+ outer-t radius)))
+            (check "输入框边框：右圆角不探出右边线"
+                   (not (funcall border-p outer-r (+ outer-t radius)))
+                   (format nil "右边线外一像素 (~d,~d)"
+                           outer-r (+ outer-t radius)))
+            ;; 下边线占 `(1- OUTER-B)`，下弧圆心同样缩了一像素；两端都要落在切点上，
+            ;; 弧也不能再往下探出一行，否则两个下圆角会看着往下坠。
+            (check "输入框边框：下边线两端接上圆角切点"
+                   (and (funcall border-p (+ outer-l radius) (1- outer-b))
+                        (funcall border-p (- outer-r 1 radius) (1- outer-b)))
+                   (format nil "下边线 y=~d" (1- outer-b)))
+            (check "输入框边框：下圆角不探出下边线"
+                   (not (funcall border-p (+ outer-l radius) outer-b))
+                   (format nil "下边线外一像素 (~d,~d)"
+                           (+ outer-l radius) outer-b))))))
     ;; CH1-D：流式追加 100 条消息，session / caret / selection / scroll 不丢、不跳、
     ;; 不长大。document 原地增长时 refresh 复用 session；选区[0,5)不在旧末尾，必须保留。
     (let* ((pane (eikonal.editor.base::frame-chat-transcript-surface-pane frame))

@@ -30,10 +30,12 @@
 问题显眼一点，正文是黑的。"
   (case (eikonal.chat:chat-message-kind message)
     (:error (chat-error-ink))
-    (:tool-result (if (eikonal.chat:chat-message-error-p message)
-                      (chat-error-ink)
-                      (chat-fold-ink)))
-    ((:reasoning :tool-call :interrupt) (chat-fold-ink))
+    ;; 合并后的工具行仍是 :TOOL-CALL（见 CHAT-MERGE-TOOL-CALL-AND-RESULT），
+    ;; 结果报错也要红。
+    ((:tool-call :tool-result) (if (eikonal.chat:chat-message-error-p message)
+                                   (chat-error-ink)
+                                   (chat-fold-ink)))
+    ((:reasoning :interrupt) (chat-fold-ink))
     (:question eikonal.clim:+blue+)
     (t eikonal.clim:+black+)))
 ;;; ---------------------------------------------------------------------------

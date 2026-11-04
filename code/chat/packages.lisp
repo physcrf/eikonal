@@ -131,6 +131,7 @@
    #:chat-message-foldable-p
    #:chat-message-process-p
    #:chat-transcript-items
+   #:chat-message-fold-key
    #:chat-process-group-summary
    ;; 过程串：折叠时一行总账（次数 + 用时），展开才逐条列；空消息不占行。
    #:*group-expanded-p*

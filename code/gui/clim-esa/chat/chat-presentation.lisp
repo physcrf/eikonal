@@ -202,7 +202,7 @@ DRAW-Y 已经是**窗格坐标**（`INSET - SCROLL`，见 DOCUMENT-SURFACE-DISPL
   "段落样式：聊天主题的用户消息右对齐/限宽，消息首行留间距。
 
 NODES 是一段（在摊平投影里就是一行）的节点；WIDTH 是可用宽度。返回
-`(:width :align :align-width :group :before)` 或 NIL。"
+`(:width :align :align-width :group :before :after)` 或 NIL。"
   (when (and eikonal.chat:*chat-presentation* nodes)
     (let* ((attributes (eikonal.document:node-attributes (first nodes)))
            (message (getf attributes :message))
@@ -242,11 +242,18 @@ NODES 是一段（在摊平投影里就是一行）的节点；WIDTH 是可用�
                  (getf bubble :enabled))
         (let* ((max-width (or (getf bubble :max-width) 0.82))
                (pad-x (or (getf bubble :padding-x) 14))
+               (pad-bottom (or (getf bubble :padding-bottom) 0))
                (align-width (max 1 (- width pad-x))))
           (setf (getf style :width) (* width max-width)
                 (getf style :align) :right
                 (getf style :align-width) align-width
-                (getf style :group) (cons :message message))))
+                (getf style :group) (cons :message message)
+                ;; 气泡在**文字下沿之外**还有一圈 padding（右下角的时间就画在那里）。
+                ;; 只按行盒量间距的话，下一段从「文字下沿 + 间距」起排，正好落在气泡
+                ;; 的下沿里 —— 过程串总账那行于是和蓝框重合（用户 2026-11-04 报
+                ;; 「已完成…用时…和气泡有重合部分」）。把 padding-bottom 记成段后留白，
+                ;; 版面才真的把气泡当成占高度的盒子，而不只是一行字。
+                (getf style :after) (max 0 pad-bottom))))
       (when style style))))
 
 ;;; ---------------------------------------------------------------------------

@@ -213,11 +213,26 @@
            :flat t)
           nil))
 
+(defun scenario-bubble-summary ()
+  "用户说完、回复从过程串开始：总账那行不能落进气泡下沿的 padding 里。
+
+修之前气泡只按「文字下沿」算，总账那行从文字下沿 +4px 起排，正好压在蓝框下沿上
+（用户 2026-11-04 报「已完成…用时 3014 秒和气泡有重合部分」）。"
+  (let ((session (session-with '(("user" "帮我看下这个文件。")))))
+    (eikonal.chat:chat-append-message session :assistant "先读一下。" :kind :reasoning
+                                      :duration 1.2)
+    (eikonal.chat:chat-append-message session :assistant "{}" :kind :tool-call
+                                      :tool-name "bash" :duration 0.4)
+    (eikonal.chat:chat-append-message session :assistant "a.txt" :kind :tool-result
+                                      :tool-name "bash" :duration 2.0)
+    (values (eikonal.chat:chat-session-document session :flat t) nil)))
+
 (defparameter *scenarios*
   '(("caret" . scenario-caret)
     ("live-block" . scenario-live-block)
     ("tail-blank" . scenario-tail-blank)
-    ("fence" . scenario-fence))
+    ("fence" . scenario-fence)
+    ("bubble-summary" . scenario-bubble-summary))
   "场景名 -> 函数；函数返回 (values document caret-mode)。")
 
 ;;; ---------------------------------------------------------------------------

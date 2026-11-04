@@ -22,8 +22,9 @@
 ;;;   7. **回合跑着时（:RUNNING）也折、只是先不并串**（用户 2026-10-13 改的口径）：
 ;;;      `CHAT-MESSAGE-DEFAULT-FOLD-P` 传 `:RUNNING` 时返回 NIL（不并串），可界面
 ;;;      `CHAT-DRAW-ITEM` 仍把每条过程各自折成一行；区别只在 `CHAT-TRANSCRIPT-ITEMS`
-;;;      不并串 —— 收尾（不带 `:RUNNING`）才并成最终那一条总账。画出来的样子在有窗探针
-;;;      （dev/repl/probe-chat-transcript-pane.lisp）里。
+;;;      不并串 —— 收尾（不带 `:RUNNING`）才并成最终那一条总账。**同一工具的调用与结果**
+;;;      跑着时也配成一条（用户 2026-11-04 要一个 bash，不要 bash + bash 结果）；画出来
+;;;      的样子在有窗探针（dev/repl/probe-chat-transcript-pane.lisp）里。
 ;;;
 ;;; 「画出来与点得中」那一半要真窗口，在 dev/repl/probe-chat-transcript-pane.lisp 里；思考框那套
 ;;; 单独在 dev/audits/check-chat-reasoning.lisp；实时分片那条 dsh 回路在
@@ -39,13 +40,16 @@
   (ql:quickload "eikonal.chat" :silent t))
 
 (load (merge-pathnames "audit-support.lisp" *load-truename*))
-(defun message (kind text &key (role :assistant) error-p final-p final-p-given-p)
+(defun message (kind text &key (role :assistant) error-p final-p final-p-given-p
+                              tool-name)
   "造一条消息。FINAL-P-GIVEN-P 为真才把 FINAL-P 显式传下去（否则用 MAKE-CHAT-MESSAGE
 自己的默认，好验默认是什么）。"
   (if final-p-given-p
       (eikonal.chat:make-chat-message role text :kind kind :error-p (and error-p t)
-                                            :final-p (and final-p t))
-      (eikonal.chat:make-chat-message role text :kind kind :error-p (and error-p t))))
+                                            :final-p (and final-p t)
+                                            :tool-name tool-name)
+      (eikonal.chat:make-chat-message role text :kind kind :error-p (and error-p t)
+                                            :tool-name tool-name)))
 
 (defun fold-p (kind text &key (role :assistant) error-p final-p final-p-given-p)
   "按默认规则问这条折不该折。"
@@ -301,7 +305,8 @@
 ;;; 用户 2026-10-13 改的口径（先是「跑着时不折、整段铺开」，再改成「还是要折，只是不折成
 ;;; 最终那一条；思考框留一行滚动」）：跑着时 CHAT-MESSAGE-DEFAULT-FOLD-P 传 :RUNNING 返回
 ;;; NIL，于是 CHAT-TRANSCRIPT-ITEMS **不并串**（各成一项）；界面 CHAT-DRAW-ITEM 对单项仍
-;;; 按默认规则折成一行，所以画面上是一列一行高的过程行。收尾（不带 :RUNNING）才并成一条
+;;; 按默认规则折成一行，所以画面上是一列一行高的过程行。工具调用与它的结果例外：跑着时
+;;; 也并成一条（CHAT-MERGE-TOOL-RESULTS）。收尾（不带 :RUNNING）才并成一条
 ;;; 总账。规则在语言中立这一层（界面把 CHAT-SESSION-STATE 是 :RUNNING 翻成 :RUNNING
 ;;; 关键字），画出来的样子在有窗探针里验（dev/repl/probe-chat-transcript-pane.lisp）。
 
@@ -316,13 +321,40 @@
        (and (not (eikonal.chat:chat-message-default-fold-p *answer1* :running t))
             (not (eikonal.chat:chat-message-default-fold-p *ask* :running t))))
 
-(check "跑着时不并串：要折的也每条各成一项、顺序不变"
-       (let ((items (eikonal.chat:chat-transcript-items
-                     (list *answer1* *reasoning1* *tool-call* *tool-result* *answer2*)
-                     :running t)))
-         (and (equal (list *answer1* *reasoning1* *tool-call* *tool-result* *answer2*)
-                     items)
-              (notany #'consp items))))
+(check "跑着时不并串，但同一工具的调用与结果并成一条（一个 bash，不是 bash + bash 结果）"
+       (let* ((items (eikonal.chat:chat-transcript-items
+                      (list *answer1* *reasoning1* *tool-call* *tool-result* *answer2*)
+                      :running t))
+              (visible (remove-if #'eikonal.chat:chat-message-blank-p items))
+              (pair (third visible)))
+         (and (= 4 (length visible))
+              (eq *answer1* (first visible))
+              (eq *reasoning1* (second visible))
+              (eq *answer2* (fourth visible))
+              (notany #'consp visible)
+              (eq (eikonal.chat:chat-message-kind pair) :tool-call)
+              (string= "bash {}
+ok" (eikonal.chat:chat-message-text pair))
+              (not (eq pair *tool-call*))
+              (not (eq pair *tool-result*))
+              ;; 展开状态记回原调用：合并行每次刷新都可能换对象。
+              (eq *tool-call* (eikonal.chat:chat-message-fold-key pair)))))
+
+(check "跑着时多个工具调用按先进先出配对（两个 bash 各配各的结果）"
+       (let* ((call-1 (message :tool-call "bash one" :tool-name "bash"))
+              (call-2 (message :tool-call "bash two" :tool-name "bash"))
+              (result-1 (message :tool-result "out one" :tool-name "bash"))
+              (result-2 (message :tool-result "out two" :tool-name "bash"))
+              (items (eikonal.chat:chat-transcript-items
+                      (list *ask* call-1 call-2 result-1 result-2)
+                      :running t))
+              (visible (remove-if #'eikonal.chat:chat-message-blank-p items)))
+         (and (= 3 (length visible))
+              (eq *ask* (first visible))
+              (string= "bash one
+out one" (eikonal.chat:chat-message-text (second visible)))
+              (string= "bash two
+out two" (eikonal.chat:chat-message-text (third visible))))))
 
 (check "跑着时不并串**只限最后一回合**：更早那些回合照旧并串（历史不再被铺成几千行）"
        ;; 用户 2026-10-15 报「回车之后卡顿」的根因之一：跑着时旧口径把**整段历史**都拆成

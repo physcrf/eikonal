@@ -7,10 +7,13 @@
 ;;; ---------------------------------------------------------------------------
 
 (defun live-message-node (text kind)
-  (make-message-node
-   (make-chat-message :assistant text :kind kind
-                      :final-p (eq kind :text))
-   :live t))
+  "实时思考/回答的块节点。折叠状态挂到稳定关键字上（见 CHAT-MESSAGE-FOLD-KEY）：
+实时消息对象每次刷新都换，拿它当键的话展开一次都留不住。"
+  (let ((message (make-chat-message :assistant text :kind kind
+                                    :final-p (eq kind :text))))
+    (setf (gethash message *chat-live-message-keys*)
+          (if (eq kind :reasoning) :live-reasoning :live-answer))
+    (make-message-node message :live t)))
 
 (defun chat-session-markdown (session)
   "Serialize SESSION's messages as Markdown (headers + each message's blocks)."
@@ -204,7 +207,9 @@ HEADER 为 NIL 时不发这块消息的角色行/过程行 —— 工具调用�
 
   * 折叠消息免费的：`MESSAGE-NODE-CHILDREN` 对着折叠的消息本来就只给一行摘要；
   * 代码块/表格仍是块节点，留在顶层（它们内部还是块粒度）；
-  * 实时思考/回答仍是块（`LIVE-MESSAGE-NODE`），以后再摊。
+  * 实时思考/回答仍是块（`LIVE-MESSAGE-NODE`），以后再摊；
+  * 回合跑着时同一工具的调用与结果并成一条（`CHAT-MERGE-TOOL-RESULTS`），结果那条换成
+    空消息占位 —— 不产节点，但保住后面消息的 `:MESSAGE` 下标。
 
 未变的消息复用 `MESSAGE-FLAT-NODES` 缓存里的节点对象，主 surface 才能在刷新时
 用 EQ 比对出「只变了尾部」，做增量替换。"

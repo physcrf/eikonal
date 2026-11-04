@@ -3,7 +3,7 @@
 ;;; 验的是：
 ;;;
 ;;;   * 一条消息是一个 message-node（block，:BLOCK-KIND :MESSAGE），保留角色/种类/final；
-;;;   * 子节点是「角色行 + 正文按行切开的 text-run + 空行」，节点纯文本仍是消息原文；
+;;;   * 子节点是「角色行 + 正文按行切开的 text-run + 空行」（思考不铺空行），节点纯文本仍是消息原文；
 ;;;   * 会话 -> simple-document：节点数 = 消息数，空会话是零节点；
 ;;;   * 每次调用都现取消息（builder 重画能看到新消息）；
 ;;;   * DRAW-DOCUMENT 的块级排版把消息节点画出来（有宽高、有墨迹）。
@@ -25,6 +25,14 @@
         when (and (eq (eikonal.document:node-kind child) :text)
                   (not (getf (eikonal.document:node-attributes child) :time)))
           collect (eikonal.document:node-text child)))
+
+(defun consecutive-line-breaks-p (node)
+  "NODE 的子节点里有没有连续两个 LINE-BREAK（也就是一行空行）。"
+  (loop for (a b) on (eikonal.document:node-children node)
+        when (and b
+                  (eq (eikonal.document:node-kind a) :line-break)
+                  (eq (eikonal.document:node-kind b) :line-break))
+          return t))
 
 (defun dark-p (pixel)
   (and (< (ldb (byte 8 16) pixel) 128)
@@ -464,6 +472,101 @@
          (= (eikonal.document:document-node-count
              (eikonal.chat:chat-session-document session))
             (eikonal.document:document-node-count before))))
+
+;;; 2c2. 实时思考不带空行：模型思考的段落之间常是 `\n\n`，实时块每 60ms 长一次，
+;;; 空行会把面板不停往下撑（用户 2026-11-04 报「思考的时候不停换空行」）。实时投影
+;;; 按行切开、丢掉空行，最后一行自带 LINE-BREAK，不再补末尾空行。
+(let* ((session (eikonal.chat:make-chat-session))
+       (_ (eikonal.chat:chat-append-message session :user "q")))
+  (declare (ignore _))
+  (eikonal.chat:chat-session-note-live-reasoning
+   session (format nil "第一段。~%~%第二段。~%~%"))
+  (let* ((document (let ((eikonal.chat::*message-expanded-p* (constantly t)))
+                     (eikonal.chat:chat-session-document session)))
+         (live (eikonal.document:document-node-at
+                document (1- (eikonal.document:document-node-count document)))))
+    (check "实时思考不出现空行（没有连续 LINE-BREAK）"
+           (not (consecutive-line-breaks-p live))
+           (format nil "~s" (node-texts live)))
+    (check "实时思考的两段都还在、各占一行"
+           (equal (node-texts live)
+                  (list "Assistant (Reasoning, streaming)"
+                        "第一段。" "第二段。"))
+           (format nil "~s" (node-texts live)))))
+
+;;; 2c2b. 实时思考默认收成一行，摘要跟着**最新一行**走：以前取第一行，第一行写完
+;;; 这一行就再也不动（用户 2026-11-04 报「折叠行显示一行之后不动」）。
+(let* ((session (eikonal.chat:make-chat-session))
+       (_ (eikonal.chat:chat-append-message session :user "q")))
+  (declare (ignore _))
+  (eikonal.chat:chat-session-note-live-reasoning session "第一行")
+  (let* ((document (let ((eikonal.chat::*message-expanded-p* (constantly nil)))
+                     (eikonal.chat:chat-session-document session)))
+         (live (eikonal.document:document-node-at
+                document (1- (eikonal.document:document-node-count document)))))
+    (check "实时思考默认收成一行，摘要写最后一行"
+           (member " · 第一行" (node-texts live) :test #'string=)
+           (format nil "~s" (node-texts live)))
+    (eikonal.chat:chat-session-note-live-reasoning
+     session (format nil "~%第二行"))
+    (let* ((document (let ((eikonal.chat::*message-expanded-p* (constantly nil)))
+                       (eikonal.chat:chat-session-document session)))
+           (live (eikonal.document:document-node-at
+                  document (1- (eikonal.document:document-node-count document)))))
+      (check "实时思考摘要跟着最新一行刷新（不再是第一行）"
+             (and (member " · 第二行" (node-texts live) :test #'string=)
+                  (not (member " · 第一行" (node-texts live) :test #'string=)))
+             (format nil "~s" (node-texts live))))))
+
+;;; 2c3. 跑完落盘的思考、展开时同样不铺空行（回合跑着时它默认就是展开的）。
+(let* ((session (eikonal.chat:make-chat-session))
+       (_ (eikonal.chat:chat-append-message
+           session :assistant (format nil "第一段。~%~%第二段。")
+           :kind :reasoning)))
+  (declare (ignore _))
+  (let* ((document (let ((eikonal.chat::*message-expanded-p* (constantly t)))
+                     (eikonal.chat:chat-session-document session)))
+         (node (eikonal.document:document-node-at document 0)))
+    (check "落盘的思考展开后也不出现空行"
+           (not (consecutive-line-breaks-p node))
+           (format nil "~s" (node-texts node)))
+    (check "落盘的思考两段都还在、各占一行"
+           (equal (node-texts node)
+                  (list "Assistant (Reasoning)" "第一段。" "第二段。"))
+           (format nil "~s" (node-texts node)))))
+
+
+;;; 2c4. 跑着时工具调用与结果合并成一条，但**消息下标不能前移**：摊平投影按消息个数
+;;; 给 `:MESSAGE`，合并掉结果那条要留空占位（见 CHAT-MERGE-TOOL-RESULTS）；否则 Tab /
+;;; 复制会落到后面那一条消息上。
+(let* ((session (eikonal.chat:make-chat-session))
+       (_ (eikonal.chat:chat-append-message session :user "q"))
+       (_ (eikonal.chat:chat-append-message session :assistant "想" :kind :reasoning))
+       (_ (eikonal.chat:chat-append-message session :assistant "bash {}"
+                                            :kind :tool-call :tool-name "bash"))
+       (_ (eikonal.chat:chat-append-message session :assistant "ok"
+                                            :kind :tool-result :tool-name "bash"))
+       (_ (eikonal.chat:chat-append-message session :assistant "answer")))
+  (declare (ignore _))
+  (setf (eikonal.chat:chat-session-state session) :running)
+  (let* ((document (eikonal.chat:chat-session-document session :flat t))
+         (indexes '()))
+    (dotimes (index (eikonal.document:document-node-count document))
+      (let ((message-index
+              (getf (eikonal.document:node-attributes
+                     (eikonal.document:document-node-at document index))
+                    :message)))
+        (when message-index (pushnew message-index indexes))))
+    (check "跑着时合并工具行后消息下标仍对齐（结果下标留空、答案仍是 4）"
+           (equal (sort (copy-list indexes) #'<) '(0 1 2 4))
+           (format nil "~s" (sort (copy-list indexes) #'<)))
+    (check "合并后的工具行正文同时有调用与结果"
+           (let ((text (eikonal.document:document-plain-text document)))
+             (and (search "bash {}" text)
+                  (search "ok" text))))
+    (check "跑着时只画一个工具行标题（没有 Tool-Result 那一行）"
+           (not (search "Assistant (Tool-Result"
+                        (eikonal.document:document-plain-text document))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 3. 块级排版：DRAW-DOCUMENT 能把消息节点画出来

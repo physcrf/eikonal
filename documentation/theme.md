@@ -241,12 +241,17 @@ face 的 defface 默认规格
   :table (:frame t :header t :padding 6
           :header-face chat-table-header :border-face chat-table-border)
   :process (:icon t :row-gap 4 :title-summary t)
-  :gaps (:message 16 :process 4))
+  :gaps (:message 24 :process 4))
 ```
 
 颜色仍走 face（`chat-user` / `chat-code` / `chat-table-*` 等），主题只给几何与开关。
 用户消息的右对齐/限宽由 `typeset-document` 的 `:paragraph-style` 完成，光标/命中
 跟着排版走；不是画一层假背景。
+
+气泡的 `:padding-bottom` **占版面高度**：用户消息那一组落下去时，`typeset-document`
+按 `:after` 把这段留白加进 Y —— 下一行从气泡外沿起排，不会压进气泡下沿（右下角的
+时间画在那里）。不这么做的话，`gaps` 只按文字下沿算，过程串总账那行就会和蓝框重合
+（用户 2026-11-04 报）。上沿的 `:padding-y` 由消息间距（`:gaps :message`）让开。
 
 文件在 `code/themes/eikonal-chat-dsh/eikonal-chat-dsh-theme.lisp`，也能放到
 `~/.eikonal.d/themes/`。审计：`dev/audits/check-chat-presentation.lisp`。
