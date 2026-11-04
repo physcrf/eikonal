@@ -116,7 +116,12 @@
       (eikonal.typesetting:box-node-index box)))
 
 (defun check-boxes-come-from-nodes ()
-  (let* ((document (eikonal.document:make-text-document "alpha beta"))
+  "两个不同的 text-run 各排一行：盒的节点下标必须各指各的。
+（一个 text-run 的文档测不出「下标全部写成同一个」这类错。）"
+  (let* ((document (eikonal.document:make-simple-document
+                    :nodes (list (eikonal.document:make-text-run "alpha")
+                                 (eikonal.document:make-line-break)
+                                 (eikonal.document:make-text-run "second"))))
          (boxes (text-boxes (typeset-document* document))))
     (check "每个文本盒的节点下标都指向 document 里真实的 TEXT-RUN"
            (every (lambda (box)
@@ -124,13 +129,17 @@
                       (and node (eq (eikonal.document:node-kind node) :text))))
                   boxes)
            (format nil "~s" (mapcar #'box-node boxes)))
-    (check "盒文本是那个节点文本的子串（布局从节点取字符）"
+    (check "盒文本是那个节点文本的子串（下标不会全体指向同一个节点）"
            (every (lambda (box)
                     (let ((node (node-at document (box-node box))))
                       (and node
                            (search (eikonal.typesetting:text-box-string box)
                                    (eikonal.document:node-text node)))))
-                  boxes))))
+                  boxes)
+           (format nil "~s" (mapcar (lambda (box)
+                                      (list (eikonal.typesetting:text-box-string box)
+                                            (box-node box)))
+                                    boxes)))))
 
 (defun check-swapped-nodes ()
   (let* ((before (typeset-document*
