@@ -350,7 +350,77 @@ tr 'a-z' 'A-Z' < data.txt > out.txt
 WORLD
 "))
             nil
-            (lambda (dir) (run-shell dir "sh build.sh"))))
+            (lambda (dir) (run-shell dir "sh build.sh")))
+
+  (add-task "H6-percentile-spec"
+            (lambda (dir)
+              (write-file dir "numbers.txt" "3
+1
+4
+1
+5
+9
+2
+6
+"))
+            "Write percentile.py NUMBERS_FILE P that prints the linearly interpolated percentile (numpy.percentile default): sort the values, rank = (n-1)*P/100, interpolate between the two nearest values, print with exactly 4 decimal places. Do not use numpy."
+            (lambda (dir)
+              (and (string= "1.7500" (trim (run-shell dir "python3 percentile.py numbers.txt 25")))
+                   (string= "6.9000" (trim (run-shell dir "python3 percentile.py numbers.txt 90")))
+                   (string= "1.0000" (trim (run-shell dir "python3 percentile.py numbers.txt 0")))))
+            nil
+            (lambda (dir)
+              (write-file dir "percentile.py" "import sys
+values = sorted(float(x) for x in open(sys.argv[1]) if x.strip())
+p = float(sys.argv[2])
+rank = (len(values) - 1) * p / 100.0
+low = int(rank)
+high = min(low + 1, len(values) - 1)
+value = values[low] + (values[high] - values[low]) * (rank - low)
+print(f\"{value:.4f}\")
+")))
+
+  (add-task "H7-config-refactor"
+            (lambda (dir)
+              (write-file dir "util.py" "BASE_URL = \"https://example.com/api\"
+
+def greet(name):
+    return \"hello \" + name
+")
+              (write-file dir "other.py" "import util
+
+def fetch():
+    return util.BASE_URL + \"/items\"
+")
+              (write-file dir "main.py" "from util import greet
+
+print(greet(\"world\"))
+"))
+            "Move the hardcoded BASE_URL into a new config.py holding the same value. util.py and other.py must import it from config; no module may still contain the literal URL. Keep main.py's output identical."
+            (lambda (dir)
+              (let ((util-text (or (read-file dir "util.py") ""))
+                    (other-text (or (read-file dir "other.py") ""))
+                    (config-text (or (read-file dir "config.py") "")))
+                (and (search "example.com/api" config-text)
+                     (not (search "example.com/api" util-text))
+                     (not (search "example.com/api" other-text))
+                     (search "hello world" (trim (run-shell dir "python3 main.py")))
+                     (string= "https://example.com/api/items"
+                              (trim (run-shell dir "python3 -c 'import other; print(other.fetch())'"))))))
+            nil
+            (lambda (dir)
+              (write-file dir "config.py" "BASE_URL = \"https://example.com/api\"
+")
+              (write-file dir "util.py" "from config import BASE_URL
+
+def greet(name):
+    return \"hello \" + name
+")
+              (write-file dir "other.py" "import config
+
+def fetch():
+    return config.BASE_URL + \"/items\"
+"))))
 
 (setf *tasks* (nreverse *tasks*))
 
