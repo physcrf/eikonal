@@ -8,7 +8,8 @@
 #
 # 为什么要 worktree：变异会改被跟踪的源码，主 checkout 里同时可能有别的窗口在
 # 跑门禁/编译。副本里改，主 checkout 不受影响，也保证每颗种子都从同一个 HEAD 出发。
-# 副本在 `.mutation-worktree/`（已 gitignore），编译缓存留着，第二次起不用全量重编。
+# 副本在工作区的 `.mutation-worktree/`（主 checkout 之外），编译缓存留着，第二次起
+# 不用全量重编。
 #
 # 注意：副本从 **HEAD** 建。改了源码还没提交时，跑的是上一个提交；先提交再跑，
 # 否则种子可能匹配不到 :find（脚本会明确报「种子漂了」，不会假装变红）。
@@ -19,7 +20,9 @@ set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 eikonal=$(cd "$here/.." && pwd)
 workspace=$(cd "$eikonal/.." && pwd)
-worktree="$eikonal/.mutation-worktree"
+# 副本放在**工作区**里、和主 checkout 平级：审计用 `../../..` 找同级包
+# （九个包、harness），嵌在 eikonal/ 里面会算错层级。
+worktree="$workspace/.mutation-worktree"
 seeds_file="$eikonal/dev/audits/mutation-seeds.sexp"
 results="$eikonal/dev/audits/mutation-results.jsonl"
 report="$eikonal/dev/audits/mutation-report.md"

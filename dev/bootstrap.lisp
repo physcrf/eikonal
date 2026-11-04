@@ -50,9 +50,11 @@ EIKONAL_WORKSPACE 非空时用它：`dev/mutation-check.sh` 把 checkout 放进
    :inherit-configuration))
 (asdf:initialize-source-registry
  `(:source-registry
-   ;; 先认「本 checkout」：worktree 副本里也有一份 eikonal.asd，若只注册
-   ;; `(:tree workspace)`，ASDF 可能选中主 checkout 的那份，变异就悄悄失效
-   ;; （审计跑的是没被改的源码，永远绿）。`(:directory ...)` 只扫这一层，先命中。
-   (:directory ,*checkout*)
+   ;; 先扫「本 checkout」的整棵树，再扫工作区：`git worktree` 副本里也有一份
+   ;; eikonal.*.asd，若只注册 `(:tree workspace)` 就分不清哪份是**被改过的**，
+   ;; 审计可能加载主 checkout 的源码 —— 变异于是永远绿（2026-11-04 实测：
+   ;; 20 颗种子里 17 颗「没变红」，其实是被改的文件根本没进编译）。
+   ;; 注意 :directory 只看本层，asd 都在 code/*/ 下，所以必须是 :tree。
+   (:tree ,*checkout*)
    (:tree ,*workspace*)
    :inherit-configuration))
