@@ -30,6 +30,9 @@
                ;; 事务：document 的每次编辑都是一个事务（见 TRANSACTION.LISP）。
                (:file "transaction")
                (:file "simple-document")
+               ;; 变更通知（NOTE-DOCUMENT-CHANGE）从 SIMPLE-DOCUMENT 拆出来：
+               ;; 读 %LISTENERS / DOCUMENT-REVISION，必须排在它之后、UNDO 之前。
+               (:file "notify")
                ;; document 级撤销/重做（见 UNDO.LISP）；排在 SIMPLE-DOCUMENT 之后：
                ;; 它用那里的编辑原语与 undo/redo 槽。
                (:file "undo")))
