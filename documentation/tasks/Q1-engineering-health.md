@@ -253,9 +253,15 @@ python3 tools/check-doc-facts.py                         → 通过（计数 113
    断点表（只在需要精确视觉行上下移动时）。第一切片只做了开关 + 审计。
 7. **C2 的例外只减不增**：白名单现在 5 处（standard-buffer 1 + chat 4），断言了上限；
    把 chat 那 4 处收进「派生写」的显式 API 是下一步。
-8. **A1 的 12 个升级候选**落了 1 个：`keybindings` 的 4 处「C-g 只打印不 check」已改成
-   真计数，并加了变异种子 `abort-hook-registration-removed`（摘掉 abort 钩子 → 审计
-   exit 1）。其余 11 个只在 `Q1-A1-audit-inventory.md` 里，未落。
+8. **A1 的 12 个升级候选**落了 3 个：
+   - `keybindings` 的 4 处「C-g 只打印不 check」→ 真计数（种子
+     `abort-hook-registration-removed`）；
+   - `document-write-paths` 的五条写路径运行时断言（C2 时落地）；
+   - `layout-authority` 的**行为级**断言：从 7 条 `file-contains-p` 扩到 17 项，验
+     「盒的节点下标指向真实 TEXT-RUN、换成两个 text-run 时下标各指各的、交换节点文本
+     盒顺序跟着换、改文档重建布局、行内对象盒记住下标」（种子
+     `layout-authority-box-loses-node`）。
+   其余 9 个只在 `Q1-A1-audit-inventory.md` 里，未落。
 9. **B7 的 5 个卡点**：3 个是文档问题（`extending.md` §1 的示例引用 `eikonal.clim`/
    `eikonal.editor.base` 与「只依赖 api」矛盾；`define-minor-mode` /
    `register-document-format` 被文档点名但实测是 `:INTERNAL`；`find-command-by-name`
