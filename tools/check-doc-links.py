@@ -37,12 +37,21 @@ NOT_A_PATH = re.compile(r"^[A-Z][A-Z_]+$")
 
 
 def tracked_markdown():
-    out = subprocess.check_output(["git", "-C", str(ROOT), "ls-files", "-z", "*.md"])
-    return [item for item in out.decode("utf-8").split("\0") if item]
+    """跟踪的 md；不是 git 树（包归档、解包出来的副本）时退化成按目录扫。"""
+    try:
+        out = subprocess.check_output(["git", "-C", str(ROOT), "ls-files", "-z", "*.md"],
+                                      stderr=subprocess.DEVNULL)
+        return [item for item in out.decode("utf-8").split("\0") if item]
+    except (OSError, subprocess.CalledProcessError):
+        return [str(path.relative_to(ROOT)) for path in ROOT.rglob("*.md")
+                if ".git" not in path.parts]
 
 
 def make_targets():
-    text = (ROOT / "Makefile").read_text(encoding="utf-8")
+    makefile = ROOT / "Makefile"
+    if not makefile.exists():
+        return set()
+    text = makefile.read_text(encoding="utf-8")
     targets = set()
     for line in text.splitlines():
         match = re.match(r"^([A-Za-z0-9_.-]+)\s*:", line)

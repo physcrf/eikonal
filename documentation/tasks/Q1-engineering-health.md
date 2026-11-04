@@ -1,8 +1,8 @@
 # Q1 — 工程健康度：让门禁能证伪、让项目能续上
 
 > 状态：**进行中**（P0 全部落地、P1 部分落地；2026-11-04 建立，同日开工）。
-> 本窗口完成了 A1–A6、B1–B6、C1 第一切片、C2 的写路径表与运行时断言、D1–D4；
-> A7、B7 与 C1 后续切片见 §7 的遗留。
+> 本窗口完成了 A1–A7、B1–B7、C1 第一切片、C2 的写路径表与运行时断言、D1–D4；
+> C1 后续切片与 A1 的升级候选见 §7 的遗留。
 > 来源：2026-11-04 的外部评审；本任务只接其中第 1/2/3/5 条：
 > 测试信息量、规模与连续性、两条架构缝、文档漂移。
 > 评审第 4 条（`.eikon` 可执行 + agent 写入的安全模型）与第 6 条（API 面收缩）
@@ -160,6 +160,9 @@ C2 不做跨缓冲区原子编辑（明确维持现状），只要求单缓冲�
   `.gitignore`），断言 message-node 投影/折叠切项/光标反查。
 - `dev/audits/check-perf-budget.lisp` + `dev/bench/budgets.sexp` + `dev/bench/soak.sh`
   （A6）：四个场景有基线与上限；30 分钟 soak 单独跑。
+- `dev/audits/check-visual-baseline.lisp` + `dev/snapshots/visual/`（A7）：
+  5 场景 × 3 主题 × 2 字号 = 30 张 golden PNG（同机生成），逐像素比、容差 0.1%；
+  改动会被抓（实测换掉一张基线 → 2.76% 像素不同 → 红）。
 
 **新工具与脚本**：
 
@@ -171,7 +174,8 @@ C2 不做跨缓冲区原子编辑（明确维持现状），只要求单缓冲�
 - `tools/check-release-facts.py` + `make release-facts`（D4）：十条发布事实
   （状态日期/tag/CHANGELOG/发布说明/版本一致/API 计数/包清单/链接/验证记录）。
 - `dev/Containerfile` + `dev/bootstrap-container.sh`（B1/B2）。
-- `dev/restore-drill.sh` + `documentation/restore-drill.md`（B3）。
+- `dev/restore-drill.sh` + `documentation/restore-drill.md`（B3）+ `dev/bootstrap.md`
+  （B2：实测表与未验证的容器项）。
 - `dev/versions.sexp`（B4）。
 
 **改动的既有文件**：
@@ -217,6 +221,9 @@ sbcl --load dev/audits/check-document-write-paths.lisp   → 18 项，0 失败�
                                                            依赖九个包，已改为全复制）
 python3 tools/check-doc-links.py                         → 40 个 md，0 处问题；--self-test 抓住坏链
 python3 tools/check-release-facts.py                     → 10 条通过（0.3.1）
+VISUAL_UPDATE=1 sbcl --load check-visual-baseline.lisp   → 30 张基线（5 场景 × 3 主题 × 2 字号）
+sbcl --load check-visual-baseline.lisp                   → 30 项一致；换掉一张基线 → 2.76% 差异 → 红
+dev/restore-drill.sh                                     → 222s（干净 HOME 冷启动），卡点 1（已修文）
 python3 tools/check-doc-facts.py                         → 通过（计数 113 lisp + 1 sh，门禁 109）
 ./dev/check-all.sh                                       → CHECK-ALL-OK
 ```
@@ -228,17 +235,20 @@ python3 tools/check-doc-facts.py                         → 通过（计数 113
 2. ~~A6 性能/内存预算~~：已做 —— `check-perf-budget` 四场景（10MB 文本 475ms/+38MB；
    5k 消息投影 43ms/+20MB；首次排版 108ms/+54MB；增量 7ms），超上限红、慢 20% 报警；
    30 分钟 soak 在 `dev/bench/soak.sh`（1 分钟冒烟：164k 事件、RSS 307MB 稳定）。
-3. **A7 像素基线**：3 主题 × 2 DPI 的 golden PNG。**没做**（跨机器不稳，需要同机生成；
-   下一步先做「同机捕获 + 容差 diff」的脚手架）。
+3. ~~A7 像素基线~~：已做 —— `check-visual-baseline`：5 个关键界面 × 3 主题（light/dark/
+   contrast）× 2 档字号（18/21，对应 0.7/1.0 UI scale）共 30 张 golden PNG（同机生成、
+   入库），逐像素比、单通道容差 8、差异上限 0.1%；`VISUAL_UPDATE=1` 重建；
+   `EIKONAL_VISUAL_STRICT=0` 时跨机器只报数。实测「换掉一张基线」→ 2.76% 差异 → 审计红。
 4. ~~B7 第三方视角演练~~：已做 —— 新 agent 只读 5 篇文档 + 2 份清单样例，**0 个核心
    源码文件**，写出可 `asdf:load-system` 的最小包（17 项注册自检 + `package-install`
    + `package-load` 全绿），5 个卡点，报告 `documentation/tasks/Q1-B7-drill.md`。
    5 个卡点的回填见报告末尾：`extending.md` 的「只依赖 api」示例与
    `define-minor-mode`/`register-document-format` 的层级冲突是**文档问题**，已记进
    §7.3 第 9 条；`package-install` 返回旧描述符是**真 bug**，另立。
-5. **B1 容器实测**：本机没有 docker/podman，`bootstrap-container.sh` 只做了语法检查与
-   「没有运行时」的明确报错；**没有真实容器数字**。B3 的 Lisp 层冷启动有真实数字（222s，
-   见 `dev/.restore-drill.log`）。
+5. **B1 容器实测**：本机没有 docker/podman 且没有 root（`sudo` 被 no-new-privileges
+   挡住，装不了），`bootstrap-container.sh` 只做了语法检查与「没有运行时」的明确报错；
+   **没有真实容器数字**。B3 的 Lisp 层冷启动有真实数字（222s，见
+   `dev/.restore-drill.log`），`dev/bootstrap.md` 记了实测项与未验证项。
 6. **C1 后续切片**：断点规则收进 `%break-opportunities`（纯函数 + 对照断言）、布局
    断点表（只在需要精确视觉行上下移动时）。第一切片只做了开关 + 审计。
 7. **C2 的例外只减不增**：白名单现在 5 处（standard-buffer 1 + chat 4），断言了上限；

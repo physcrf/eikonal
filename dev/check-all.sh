@@ -292,6 +292,9 @@ if [ "$full" = 1 ]; then
     run_audit chat-replay sbcl --non-interactive --load check-chat-replay.lisp
     # Q1-A6：性能/内存预算（超上限红；慢 20% 只报警）。
     run_audit perf-budget sbcl --non-interactive --load check-perf-budget.lisp
+    # Q1-A7：像素基线（同机生成的 golden PNG，容差 0.1%；跨机器只报数）。
+    run_audit visual-baseline env SDL_VIDEODRIVER=offscreen \
+        sbcl --non-interactive --load check-visual-baseline.lisp
     run_audit edit-fuzz env SDL_VIDEODRIVER=offscreen \
         sbcl --non-interactive --load check-edit-fuzz.lisp
     run_audit tree-annotations sbcl --non-interactive --load check-tree-annotations.lisp

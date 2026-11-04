@@ -1,4 +1,4 @@
-> 2026-11-04。共 116 个 `check-*.lisp` + 2 个 `check-*.sh`；`--full` 跑其中 112 个核心审计，
+> 2026-11-04。共 117 个 `check-*.lisp` + 2 个 `check-*.sh`；`--full` 跑其中 113 个核心审计，
 > `check-package-workspace`、`check-eikon-cross`、`check-auto-load` 由 `make packages`
 > 调用；`check-font-metrics` / `check-glyph-dump` 有断言，也在 `--full` 里。
 > 数字会随开发变化，权威列表用 `ls check-*`。
@@ -24,7 +24,7 @@ sbcl --non-interactive --load check-document-model.lisp
 新增审计时：文件头写清「回答什么问题、断言几项」，在下面表里加一行，必要时接进
 `check-all.sh --full`。
 
-## 审计索引（118 个脚本；`--full` 跑 112 个）
+## 审计索引（119 个脚本；`--full` 跑 113 个）
 
 | 审计 | 覆盖 |
 | --- | --- |
@@ -138,6 +138,7 @@ sbcl --non-interactive --load check-document-model.lisp
 | `check-typesetting-pages` | 分页/页边界/空页/超高块不拆；block-box kind |
 | `check-typesetting-parity` | typeset 与冻结 fixture 的文本对照：显式换行、节点覆盖、窄宽度折行（旧实现已删） |
 | `check-soft-wrap` | 软换行在排版层：一行一个节点、断行机会（空格/CJK）、`:none` 与 `*soft-wrap-p*` 回退、光标跨断点（Q1-C1） |
+| `check-visual-baseline` | 像素基线：5 场景 × 3 主题 × 2 字号 的 golden PNG，逐像素比（容差 0.1%）；`VISUAL_UPDATE=1` 重建（Q1-A7） |
 | `check-versions` | 工具链版本快照 vs 当前环境：只报告差异，缺基线才失败（Q1-B4） |
 | `check-undo` | 撤销/重做：document 事务分组、连续打字合并、装饰快照、redo 作废、按键 |
 | `check-window-position` | 窗口位置落盘：读写 round-trip、原子替换无 .tmp、坏文件读 NIL、无变化不写 |
