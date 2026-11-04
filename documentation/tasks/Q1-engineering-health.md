@@ -215,7 +215,7 @@ sbcl --load dev/audits/check-document-properties.lisp    → 4 项，0 失败；
 SDL_VIDEODRIVER=offscreen sbcl --load check-edit-fuzz.lisp → 3 项，0 失败；30 000 事件 11.8s
 sbcl --load dev/audits/check-soft-wrap.lisp              → 30 项，0 失败
 sbcl --load dev/audits/check-document-write-paths.lisp   → 18 项，0 失败（含 5 条运行时）
-./dev/mutation-check.sh                                  → red=20/20（报告 mutation-report.md）
+./dev/mutation-check.sh                                  → red=21/21（报告 mutation-report.md）
                                                            （首轮 19/20 暴露 kill-ring 漏断言，补后全红）
 ./dev/restore-drill.sh                                   → 222s；卡点 1（修复前：文档链接
                                                            依赖九个包，已改为全复制）
@@ -253,8 +253,9 @@ python3 tools/check-doc-facts.py                         → 通过（计数 113
    断点表（只在需要精确视觉行上下移动时）。第一切片只做了开关 + 审计。
 7. **C2 的例外只减不增**：白名单现在 5 处（standard-buffer 1 + chat 4），断言了上限；
    把 chat 那 4 处收进「派生写」的显式 API 是下一步。
-8. **A1 的 12 个升级候选**一个都没落（本轮只产出清单）。优先 `keybindings` 的 4 处只
-   打印不 check —— 那是「审计红了门禁还绿」的真问题。
+8. **A1 的 12 个升级候选**落了 1 个：`keybindings` 的 4 处「C-g 只打印不 check」已改成
+   真计数，并加了变异种子 `abort-hook-registration-removed`（摘掉 abort 钩子 → 审计
+   exit 1）。其余 11 个只在 `Q1-A1-audit-inventory.md` 里，未落。
 9. **B7 的 5 个卡点**：3 个是文档问题（`extending.md` §1 的示例引用 `eikonal.clim`/
    `eikonal.editor.base` 与「只依赖 api」矛盾；`define-minor-mode` /
    `register-document-format` 被文档点名但实测是 `:INTERNAL`；`find-command-by-name`
