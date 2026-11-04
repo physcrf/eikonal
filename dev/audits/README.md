@@ -75,7 +75,7 @@ sbcl --non-interactive --load check-document-model.lisp
 | `check-edit-fuzz` | 离屏 surface 随机编辑 fuzz：10k 事件 × 3 seed 无未处理条件、存盘/重载逐字节一致（Q1-A4） |
 | `check-document-write-paths` | 目标 A 的写路径：raw Cluffer 写只出现在白名单（只减不增）、adapter 三个写方法、命令事务边界 |
 | `check-annotation-authority` | 目标 A / P2：decoration 是 annotation 的存储而非第二份真相；text-run 不重复存属性；clear 同时清两边 |
-| `check-layout-authority` | 目标 A / P3：typesetting 只依赖 document；编辑面/文档窗口走 typeset-document；无旧 layout-document 调用；line view 只读 |
+| `check-layout-authority` | 目标 A / P3：静态（typesetting 只依赖 document、编辑面/文档窗口走 typeset-document、无旧 layout-document 调用、line view 只读）+ 行为（盒的节点下标指向真实 TEXT-RUN、换节点文本盒顺序跟着换、改文档重建布局、行内对象盒记住下标） |
 | `check-extension-neutrality` | core-only 镜像、kind 注册/卸载、details 默认实现、无 math 包时无 formula-path、core 源码无插件 FIND-PACKAGE、kind→能力由插件登记 |
 | `check-document-projection` | 按行缓存的 Cluffer 文档视图：节点身份、索引、坐标往返、注解缓存、message-node 缓存 |
 | `check-document-surface` | document surface：session 接线、editable/只读命令表、布局缓存、滚动、mark/选区/复制、对象命中、每窗 undo、按节点上下移动（离屏） |
