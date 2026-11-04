@@ -1,6 +1,7 @@
 # 任务与并行窗口
 
-> 状态：current；最后核对：2026-11-04（0.3.1 已发布；EV1 评测加难进行中）。
+> 状态：current；最后核对：2026-11-04（0.3.1 已发布；EV1 评测加难进行中；
+> Q1 工程健康度规划中）。
 > LM1 地基最后一公里与 CH1 聊天输入框/焦点地基均已完成并归档，见
 > [../archive/](../archive/README.md)；缺口以 [../status.md](../status.md) §3 为准，
 > 后续阶段见 [../platform-roadmap.md](../platform-roadmap.md)。
@@ -25,6 +26,7 @@
 | 任务 | 内容 | 状态 |
 | --- | --- | --- |
 | [EV1-eval-harder.md](EV1-eval-harder.md) | Tier B 评测集加难（P2 判据的最后一格）：hard 集与 oracle 自检已落地，待真模型标定 | 进行中 |
+| [Q1-engineering-health.md](Q1-engineering-health.md) | 工程健康度：测试信息量（变异自检/属性测试/fuzz）、冷启动与连续性、两条架构缝、文档漂移；安全与 API 明确不做 | 规划中 |
 
 新任务按 §0 建立，完成后按 §0.4 归档。
 

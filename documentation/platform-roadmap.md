@@ -1,7 +1,7 @@
 # 平台路线：从编辑器到平台
 
 > 状态：current；2026-10-30 新建；2026-10-31 更新 §4；2026-11-04 更新 P2 判据注记、
-> P3（xref 扩容）与 P4（self-dev 删除）。
+> P3/P4、§1/§2 现状核对与 §3 末的 Q1 横切线。
 > 上位目标：[architecture.md §1.0](architecture.md)「平台，而不是编辑器」。
 > 本文只写**平台分层、阶段与判据**；能力事实见 [status.md](status.md)，编辑面骨架见
 > [roadmap.md](roadmap.md)，0.2.0 计划已归档（
@@ -30,9 +30,9 @@ L0 内核     document · mode · command · transaction/undo · surface
 | 层 | 已有 | 缺口 |
 | --- | --- | --- |
 | L0 内核 | document 节点/事务、mode、command 可见性、typeset surface | 严格乱序 undo（K3） |
-| L1 服务 | `C-h` 全套（describe/where-is/apropos/mode）、每目录/文件会话、包运行时、主题；agent 侧已有 `editor-buffers` / `editor-read` / `editor-write`（经编辑器桥，写走命令 undo 组） | 自省的数据层仍绑在 help 渲染里，agent 与 UI 未同源；命令/选区/模式/document 结构无查询工具；命令元数据不全 |
-| L2 应用 | typeset、chat surface、dired、eikon、image、link、formula | 0.2.0 计划内各自收口 |
-| L3 生态 | 清单/版本/依赖/安装、API version、九包；xref 定义/引用跳转（M-. / M-?，含包源码） | xref 跨 checkout 索引、LSP、Info；包文档与索引；API 冻结 |
+| L1 服务 | `C-h` 全套、`help-data`、每目录/文件会话、包运行时、主题、20+ 个 agent 工具（写默认关） | 无（0.3.1 已收口）；写面默认关与 eval 审批见 P2 |
+| L2 应用 | typeset、chat surface、dired、eikon、image、link、formula | 0.2.0 已收口；剩余见 [status.md](status.md) §3 |
+| L3 生态 | 清单/版本/依赖/安装、API version、九包；xref 定义/引用跳转（M-. / M-?，含 11 个 checkout） | LSP、完整 Info；包文档与索引；API 冻结 |
 
 ## 2. 现状：平台的地基已经有一半
 
@@ -40,13 +40,12 @@ L0 内核     document · mode · command · transaction/undo · surface
   M-x 与帮助只列用户命令（见 [command-layer.md](command-layer.md)）。
 - **人类侧自省**：`C-h` 一族已经等价于 Emacs 的 `describe-function` / `describe-variable` /
   `describe-symbol` / `where-is` / `apropos-command` / `describe-mode`（见
-  [help-system.md](help-system.md)）。这意味着「平台认识自己」的**数据源已经存在**，
-  缺的是把它从「渲染 help buffer」抽成「可被 agent 调用的服务」。
-- **agent 侧已有三个工具**：`editor-buffers` / `editor-read` / `editor-write`
-  （`code/chat/harness/harness-editor-tools.lisp`、`harness-tool-registration.lisp`）。它们经聊天层的编辑器桥（`code/chat/editor-bridge.lisp`）
-  按会话找到 frame：读能看见未落盘的正文，写走 frame 线程与命令 undo 组，
-  对象缓冲区拒绝整段字符串替换。所以「agent 看不见编辑器」已经不成立；缺的是
-  **命令、选区、模式、document 结构**这几类查询，以及它们与 `C-h` 的同源。
+  [help-system.md](help-system.md)）。0.3.1 已把数据层抽成 `help-data`，agent 工具与
+  help 渲染同源；剩余缺口见 [status.md](status.md) §3。
+- **agent 侧已有 20+ 个工具**（0.3.1，清单见 [status.md](status.md) §0.1）：最初的
+  `editor-buffers` / `editor-read` / `editor-write` 仍在；查询、命令调用、undo/redo、
+  产物观察（`editor-page`）与只读运行时工具都已接入，写面默认关闭。命令、选区、模式、
+  document 结构查询与 `C-h` 已同源；剩余缺口见 [status.md](status.md) §3。
 - **会话**：每个目录/文件对象挂一条 AI 会话，聊天是语言中立的后端协议，harness 是
   可选同进程后端。
 - **文档**：document 是 Lisp 对象图，自省可以覆盖「文档结构」而不只是代码。
@@ -125,7 +124,7 @@ L0 内核     document · mode · command · transaction/undo · surface
   `HELP-SYMBOL-SOURCE-INFO` / `HELP-OPEN-SOURCE`；引用扫已加载系统 + 11 个同级
   checkout——九个包 + `eikonal.clim` + `eikonal.harness`，`check-xref` 钉住行号、
   引用与回跳栈）。LSP 级索引未做。
-- LSP、Info；`eikonal.api` 版本冻结；包作者文档与索引。
+- LSP、完整 Info（A2 最小阅读器已落地）；`eikonal.api` 版本冻结；包作者文档与索引。
 - 判据：第三方包只读 `extending.md` 与 API 文档即可完成，不需要读核心源码。
 
 ### P4 人机结对自修改（原「自举」）
@@ -143,6 +142,24 @@ L0 内核     document · mode · command · transaction/undo · surface
   当前判据；原来的 `dev/eval/self-edit` 已删除，需要时再按真实 bug 重建。
 - **明确不做**：完全自举、无人值守改核心、自改判据（`dev/audits` / `Makefile` /
   `dev/check-all.sh`）。
+
+### 横切：工程健康度（Q1，不新增阶段）
+
+P0–P4 是能力阶段；Q1 是横切线，只补「门禁能不能证伪、项目能不能续上」，不改平台
+分层。它与各阶段的关系：
+
+- **P4** 的「门禁覆盖受影响模块」以门禁能红为前提；Q1-A（变异自检、属性测试、fuzz）
+  是这条判据的地基。
+- **P3** 的「第三方只读文档就能写包」需要一个可重复的演练来实测；Q1-B 提供冷启动
+  脚本与卡点记录（B7 只测「新 agent 按文档写最小包」，不替代 P3 的判据）。
+- **L0**：[roadmap.md](roadmap.md) 不变量 3 的已知例外由 Q1-C2 收口。
+- **P2**：评测饱和归 [EV1](tasks/EV1-eval-harder.md)；Q1-A5 的真实会话回放可作为
+  EV1「真实失败案例」的素材来源，不在 Q1 内建评测任务。
+
+Q1 不排在 P2/P3 之前，也不阻塞它们；按窗口穿插，判据见
+[tasks/Q1-engineering-health.md](tasks/Q1-engineering-health.md)。改门禁
+（`dev/audits`、`dev/check-all.sh`）的提交必须与功能改动分开、由人审——P4 的
+「不自改判据」约束不因 Q1 放宽。
 
 ## 4. 与 0.2.0 的关系
 

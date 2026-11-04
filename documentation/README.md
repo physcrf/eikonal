@@ -67,8 +67,9 @@
 
 | 文档 | 内容 | 状态 |
 | --- | --- | --- |
-| [tasks/README.md](tasks/README.md) | 任务文件的建立/归档规则；LM1、CH1 均已完成并归档，EV1（评测加难）进行中 | current |
+| [tasks/README.md](tasks/README.md) | 任务文件的建立/归档规则；LM1、CH1 均已完成并归档，EV1（评测加难）与 Q1（工程健康度）进行中 | current |
 | [tasks/EV1-eval-harder.md](tasks/EV1-eval-harder.md) | Tier B 评测加难：hard 集、oracle 自检与首轮标定结果 | 进行中 |
+| [tasks/Q1-engineering-health.md](tasks/Q1-engineering-health.md) | 工程健康度：变异自检/属性测试/fuzz、冷启动、两条架构缝、文档漂移；安全与 API 不做 | 规划中 |
 
 ## 仓库级
 
