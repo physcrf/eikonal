@@ -39,7 +39,8 @@ view/cache 只能从 document 派生。Cluffer 可以继续做文本存储，但
 4. **白名单只减不增。** 目前允许两处 raw 写：
    - `code/base/standard-buffer.lisp`：`fill-buffer-from-stream` 的引导填充（只读载入，
      没有 undo/document）；
-   - `code/gui/clim-esa/chat/chat-commands.lisp`：派生只读 transcript 重建
+   - `code/base/derived-buffer.lisp`：派生只读 transcript 的整体重建原语
+     （`clear-buffer-text` / `truncate-buffer-at`；chat 侧不再直接写）
      （undo suppressed，不是用户正文；它是 chat 的 view cache，不是 document）。
 
    每一处的数量上限写在 `dev/audits/check-document-write-paths.lisp`；新增 raw 写必须
@@ -56,7 +57,7 @@ view/cache 只能从 document 派生。Cluffer 可以继续做文本存储，但
 | 旁路 | 在哪 | 分类 | 审计断言 |
 | --- | --- | --- | --- |
 | `standard-buffer` 引导填充 | `code/base/standard-buffer.lisp` | 永久例外（没有 document/undo） | raw 写 1 处上限 + `RAW-WRITE` |
-| 聊天 transcript 重建 | `code/gui/clim-esa/chat/chat-commands.lisp` | 派生视图（`with-undo-suppressed`） | raw 写 ≤ 4 处 + 显式关撤销 |
+| 派生缓冲区重建 | `code/base/derived-buffer.lisp` | 派生视图（`with-undo-suppressed`） | raw 写 ≤ 4 处 + 显式关撤销 |
 | 跨 document 写（命令事务开在 A、命令改 B） | `code/base/document-adapter.lisp` 的 `document-insert`/`-delete` | **永久边界**：改正文、不记撤销 | 改 B 的正文但 B 撤销条目为 0；A 的 revision 不动 |
 | 直接编辑（不在命令里） | adapter 的 `document-insert` 兜底 | 允许：自己开事务 | 留且只留一条撤销条目 |
 
@@ -85,7 +86,7 @@ raw 写」升级成「静态扫 + 运行时逐条数事务」。
 | 文件 | 上限 | 为什么 |
 | --- | --- | --- |
 | `code/base/standard-buffer.lisp` | 1 | `fill-buffer-from-stream` 引导填充：只读载入，没有 document/undo |
-| `code/gui/clim-esa/chat/chat-commands.lisp` | 4 | 派生 transcript 重建：撤销被显式关掉，不是用户正文 |
+| `code/base/derived-buffer.lisp` | 4 | 派生 transcript 重建：撤销被显式关掉，不是用户正文；C2 收成一处显式 API |
 
 **C3（公式多行替换）归入本表第 5 行**，不单列：它验证的是「同一操作走节点写路径与
 旧路径结果逐字节一致」（K1a–K1d 的对拍），而**写路径归属**就是第 5 行说的「命令级

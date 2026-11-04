@@ -353,6 +353,8 @@
    ;; (a page); objects in it are written through the standard MAKE-LOAD-FORM,
    ;; so extensions say how their objects are built back by adding a method.
    #:buffer-text
+   #:clear-buffer-text
+   #:truncate-buffer-at
    #:buffer-modified-p
    #:buffer-saved-document
    #:buffer-file-format

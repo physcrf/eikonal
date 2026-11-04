@@ -49,7 +49,7 @@
 
 (let* ((buffer (eikonal.base:make-empty-standard-buffer)))
   (eikonal.editor.base::replace-buffer-text buffer (make-text "X" 5))
-  (eikonal.editor.base::clear-buffer-text buffer)
+  (eikonal.base:clear-buffer-text buffer)
   (check "清空后仍有一行" (= (eikonal.cluffer:line-count buffer) 1))
   (check "清空后文本为空" (string= (eikonal.base:buffer-text buffer) ""))
   (check "清空后项数为 0" (zerop (eikonal.cluffer:item-count buffer))))

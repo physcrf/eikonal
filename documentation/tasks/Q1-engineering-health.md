@@ -256,8 +256,11 @@ python3 tools/check-doc-facts.py                         → 通过（计数 113
    预计算断点表会把 800 条长会话首次排版从 0.9s 拖到 2.1s，所以贪心按需问 O(1) 谓词。
    `check-soft-wrap` 30 → 37 项。第三切片（布局断点表）只在「按视觉行上下移动要精确到
    软断点」时才需要，暂不做。
-7. **C2 的例外只减不增**：白名单现在 5 处（standard-buffer 1 + chat 4），断言了上限；
-   把 chat 那 4 处收进「派生写」的显式 API 是下一步。
+7. ~~C2 的例外只减不增~~：**已收口（2026-11-05）** —— chat-commands.lisp 的 4 处 raw 写
+   收进 `code/base/derived-buffer.lisp` 的显式 API（`clear-buffer-text` /
+   `truncate-buffer-at`，随 `eikonal.base` 导出）。白名单总数仍是 5 处（只减不增），
+   但从「散落在 chat」变成「一处、有文档、可审计」；`check-document-write-paths`
+   18 → 20 项，新增「chat 里 0 处 raw 写」「派生原语只在 derived-buffer.lisp」。
 8. **A1 的 12 个升级候选**落了 11 个（其余 1 个由 A3 覆盖）：
    - `keybindings` 的 4 处「C-g 只打印不 check」→ 真计数（种子
      `abort-hook-registration-removed`）；

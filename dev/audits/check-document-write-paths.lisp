@@ -12,7 +12,12 @@
 ;;;      绕过了协议，静态扫描看不出来，这一组会红。
 ;;;
 ;;; 白名单不是「允许随便写」：新增一处必须同时改这里并写理由；P1/P4 只会把它减到 0
-;;; （standard-buffer 的引导填充是唯一永久例外）。
+;;; （standard-buffer 的引导填充、derived-buffer 的派生重建是两个明确的例外）。
+;;;
+;;; C2（2026-11-05）：原来散在 chat-commands.lisp 的 4 处 raw 写收进
+;;; `code/base/derived-buffer.lisp` 的显式 API（`clear-buffer-text` /
+;;; `truncate-buffer-at`），chat 侧一行 raw 写都不剩 —— 白名单总数不变（4），
+;;; 但从「散落」变成「一处、可审计、有文档」。
 (cl:in-package #:cl-user)
 
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
@@ -35,8 +40,8 @@
 (defparameter *allowlist*
   '(("code/base/standard-buffer.lisp" 1
      "fill-buffer-from-stream 引导填充：只读载入，没有 undo/document")
-    ("code/gui/clim-esa/chat/chat-commands.lisp" 4
-     "派生 transcript 重建：undo suppressed，不是用户正文；P1 复核"))
+    ("code/base/derived-buffer.lisp" 4
+     "派生 transcript 的整体重建原语（清行/拼行/截断）：undo suppressed，不是用户正文；C2 收进显式 API"))
   "文件、允许的 raw 写处数、理由。只减不增。")
 
 (defun strip-comment (line)
@@ -112,6 +117,17 @@
   (check "raw 写只出现在白名单文件"
          (null unexpected)
          (format nil "~{~a~^, ~}" (mapcar #'first unexpected)))
+
+  (check "chat-commands.lisp 里没有 raw 写（派生重建走 base 的显式 API）"
+         (zerop (scan-file (merge-pathnames
+                            "code/gui/clim-esa/chat/chat-commands.lisp" *root*)))
+         (format nil "~d 处"
+                 (scan-file (merge-pathnames
+                             "code/gui/clim-esa/chat/chat-commands.lisp" *root*))))
+  (check "派生重建原语只在 derived-buffer.lisp 里"
+         (let ((found-entry (find "code/base/derived-buffer.lisp" found
+                                  :key #'first :test #'string=)))
+           (and found-entry (= 4 (second found-entry)))))
 
   (dolist (entry *allowlist*)
     (destructuring-bind (name limit reason) entry

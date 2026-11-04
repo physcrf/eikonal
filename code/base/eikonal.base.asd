@@ -47,6 +47,9 @@
                ;; 缓冲区按 document 协议投影成节点序列（见 DOCUMENT-ADAPTER.LISP）。
                ;; 排在 STANDARD-BUFFER 之后：方法特化到那个类上。
                (:file "document-adapter")
+               ;; 派生缓冲区的整体重建原语（RAW-WRITE 的唯一允许处；见
+               ;; DERIVED-BUFFER.LISP）。排在 STANDARD-BUFFER 之后。
+               (:file "derived-buffer")
                ;; document session：surface 与 backend 之间的唯一一层（见
                ;; DOCUMENT-SESSION.LISP）。排在 MODE（要读能力）与
                ;; DOCUMENT-ADAPTER（buffer backend 的写路径）之后。

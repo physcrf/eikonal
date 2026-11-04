@@ -4,6 +4,15 @@
 > [历史进度日志](documentation/history/2026-11-history-logs.tar.gz)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-11-05 — 派生缓冲区的原生写收成一处（Q1-C2 收尾）
+
+- chat 的 4 处 Cluffer 原生写（清行 / 拼行 / 批量删）从 `chat-commands.lisp` 移到
+  `code/base/derived-buffer.lisp`，以 `eikonal.base:clear-buffer-text` /
+  `eikonal.base:truncate-buffer-at` 导出；chat 侧一行 raw 写都不剩。
+- 白名单总数不变（5 处：standard-buffer 1 + derived-buffer 4），但从「散落」变成
+  「一处、有文档、可审计」；`check-document-write-paths` 18 → 20 项，新增
+  「chat-commands.lisp 里 0 处 raw 写」「派生原语只在 derived-buffer.lisp」。
+
 ## 2026-11-05 — 第三方视角的 5 个卡点收口（Q1-B7 回填）
 
 - **`package-install` 返回已装描述符**（真 bug）：以前返回归档侧那份
