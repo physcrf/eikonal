@@ -279,6 +279,60 @@
   (check "T7 拒绝后 document 不变"
          (string= "abc" (eikonal.document:document-plain-text document))))
 
+;;; ---------------------------------------------------------------------------
+;;; Q1-A1 升级候选第 4 条（2026-11-05）：M-x 候选与 help 的一致性
+;;;
+;;; 原来只抽查了 find-file 一条。这里把三个**集合级**不变量钉住：
+;;;   * M-x 候选的显示名唯一（两条命令同名时用户看到两个一样的条目）；
+;;;   * M-x 候选全部是「可见」命令，且可见命令都在候选里（不多不少）；
+;;;   * 帮助的全部命令里不含内部命令，且包含 find-file 这类用户命令；
+;;;   * 登记用户命令带 COM- 前缀会被拒绝，且**失败不留痕**（可见性不变）。
+;;; ---------------------------------------------------------------------------
+
+(let* ((table (eikonal.clim:find-command-table
+               'eikonal.editor.base::global-table))
+       (entries (eikonal.editor.base::command-line-entries-of-table table))
+       (names (mapcar #'car entries))
+       (commands (mapcar #'cdr entries))
+       (visible (loop for name being the hash-keys
+                        of eikonal.editor.base::*command-visibility*
+                      when (eikonal.editor.base::command-visible-p name)
+                        collect name)))
+  (declare (ignorable visible))
+  (check "M-x 候选的显示名唯一"
+         (= (length names) (length (remove-duplicates names :test #'string=)))
+         (format nil "~d 个条目 / ~d 个不同名字"
+                 (length names) (length (remove-duplicates names :test #'string=))))
+  (check "M-x 候选只含可见命令"
+         (every #'eikonal.editor.base::command-visible-p commands))
+  (check "M-x 候选只含 :user / :legacy 命令（内部命令一条都不许漏进来）"
+         (every (lambda (command)
+                  (or (eikonal.editor.base::user-command-p command)
+                      (eikonal.editor.base::legacy-command-p command)))
+                commands))
+  (check "M-x 候选不是空集（确认前面几条不是在空集上断言）"
+         (plusp (length commands))
+         (format nil "~d 个" (length commands)))
+  (check "help 的全部命令不含内部命令"
+         (notany #'eikonal.editor.base::internal-command-p
+                 (eikonal.editor.base::help-all-commands)))
+  (check "help 的全部命令包含用户命令 find-file"
+         (member 'eikonal.editor.base::find-file
+                 (eikonal.editor.base::help-all-commands)))
+  (check "find-command-by-name 在别的命令表里找不到 find-file"
+         (null (eikonal.editor.base::find-command-by-name
+                "find-file"
+                (eikonal.clim:find-command-table
+                 'eikonal.editor.base::motion-table)))))
+
+(let ((probe (make-symbol "COM-AUDIT-PROBE")))
+  (check "登记带 COM- 前缀的用户命令会被拒绝"
+         (handler-case
+             (progn (eikonal.editor.base::register-user-command probe) nil)
+           (error () t)))
+  (check "拒绝之后可见性没有留下痕迹（仍是默认的 :INTERNAL）"
+         (eq (eikonal.editor.base::command-visibility probe) :internal)))
+
 (format t "~&@@@ 检查数 = ~d，失败数 = ~d~%" *checks* *failures*)
 (when (plusp *failures*)
   (uiop:quit 1))

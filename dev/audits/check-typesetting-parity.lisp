@@ -90,6 +90,79 @@
                           (eikonal.typesetting:vbox-children column))
                   '(0 0)))))
 
+;;; ---------------------------------------------------------------------------
+;;; Q1-A1 升级候选第 10 条（2026-11-05）：行内对象 / CJK 混排 / 宽度边界
+;;;
+;;; 原来的 fixture 只有纯拉丁文本，覆盖不到三类最容易被改坏的几何：
+;;;   * 行内对象盒的位置与 `box-node-index`（对象在行里占多宽、后面文字从哪开始）；
+;;;   * CJK 混排时的双宽与 CJK↔拉丁间距盒；
+;;;   * 断行宽度的**边界值**（刚好放得下 / 差 1px）。
+;;; ---------------------------------------------------------------------------
+
+(defclass audit-inline-object (eikonal.document:inline-object) ()
+  (:documentation "审计专用的行内对象：固定 8×8 的规则盒。"))
+
+(defmethod eikonal.typesetting:typeset-node ((node audit-inline-object) context)
+  (declare (ignore context))
+  (eikonal.typesetting:make-rule :width 8.0 :height 8.0 :depth 2.0))
+
+(let* ((object (make-instance 'audit-inline-object))
+       (document (eikonal.document:make-simple-document
+                  :nodes (list (eikonal.document:make-text-run "ab")
+                               object
+                               (eikonal.document:make-text-run "cd"))))
+       (layout (eikonal.typesetting:typeset-document
+                document (eikonal.typesetting:make-fixed-metrics) :width 400))
+       (boxes (eikonal.typesetting:line-box-boxes
+               (aref (eikonal.typesetting:layout-lines layout) 0))))
+  (check "行内对象在行里占 8px，后面的文字从 x=24 继续"
+         (and (= 3 (length boxes))
+              (= 16.0 (eikonal.typesetting:box-x (second boxes)))
+              (= 8.0 (eikonal.typesetting:box-width (second boxes)))
+              (= 24.0 (eikonal.typesetting:box-x (third boxes))))
+         (format nil "~s" (mapcar (lambda (box) (list (eikonal.typesetting:box-x box)
+                                                     (eikonal.typesetting:box-width box)))
+                                  boxes)))
+  (check "行内对象盒的节点下标是 1（不是 -1、也不是文字节点）"
+         (and (eql 1 (eikonal.typesetting:box-node-index (second boxes)))
+              (eql 0 (eikonal.typesetting:text-box-node-index (first boxes)))
+              (eql 2 (eikonal.typesetting:text-box-node-index (third boxes))))
+         (format nil "~s" (mapcar (lambda (box)
+                                    (if (eikonal.typesetting:text-box-p box)
+                                        (eikonal.typesetting:text-box-node-index box)
+                                        (eikonal.typesetting:box-node-index box)))
+                                  boxes)))
+  (check "行高取文字与对象的最大值（对象更矮，仍是 11/3）"
+         (let ((line (aref (eikonal.typesetting:layout-lines layout) 0)))
+           (and (= 11.0 (eikonal.typesetting:line-box-ascent line))
+                (= 3.0 (eikonal.typesetting:line-box-descent line))))))
+
+;; CJK↔拉丁之间插 4px 间距盒（:cjk-spacing t）。
+(let* ((document (eikonal.document:make-text-document "中a"))
+       (layout (eikonal.typesetting:typeset-document
+                document (eikonal.typesetting:make-fixed-metrics)
+                :width 1000 :cjk-spacing t))
+       (boxes (eikonal.typesetting:line-box-boxes
+               (aref (eikonal.typesetting:layout-lines layout) 0))))
+  (check "CJK 与拉丁之间插一个 4px 的间距盒"
+         (and (= 3 (length boxes))
+              (= 16.0 (eikonal.typesetting:box-x (second boxes)))
+              (= 4.0 (eikonal.typesetting:box-width (second boxes)))
+              (= 20.0 (eikonal.typesetting:box-x (third boxes))))
+         (format nil "~s" (mapcar (lambda (box) (list (eikonal.typesetting:box-x box)
+                                                     (eikonal.typesetting:box-width box)))
+                                  boxes))))
+
+;; 断行宽度边界：alpha(40) + 空格(8) + beta(32) = 80。
+(dolist (case '((79 . 2) (80 . 1) (81 . 1)))
+  (destructuring-bind (width . lines) case
+    (let* ((document (eikonal.document:make-text-document "alpha beta"))
+           (layout (eikonal.typesetting:typeset-document
+                    document (eikonal.typesetting:make-fixed-metrics) :width width)))
+      (check (format nil "宽度 ~d 时排 ~d 行（边界不会多断/少断）" width lines)
+             (= lines (length (eikonal.typesetting:layout-lines layout)))
+             (format nil "~d" (length (eikonal.typesetting:layout-lines layout)))))))
+
 (unless (report-audit :label "typeset 冻结 fixture") (uiop:quit 1))
 (format t "@@@ TYPESETTING-PARITY-OK~%")
 (finish-output)

@@ -178,4 +178,18 @@
   :file "code/typesetting/engine-lines.lisp"
   :find "                              node-index"
   :replace "                              0"
-  :why "文本盒的节点下标被写成 0：第二个 text-run 的盒会挂到第一个节点上，行为级断言必须红"))
+  :why "文本盒的节点下标被写成 0：第二个 text-run 的盒会挂到第一个节点上，行为级断言必须红")
+ (:id "inline-object-box-loses-node-index"
+  :audit "typesetting-parity"
+  :file "code/typesetting/engine-lines.lisp"
+  :find "(setf (box-node-index box) node-index)"
+  :replace "(setf (box-node-index box) -1)"
+  :why "行内对象盒不记节点下标：命中/选区与 fixture 里的对象盒断言都会红")
+
+ (:id "mx-lists-internal-commands"
+  :audit "command-layer"
+  :file "code/gui/clim-esa/extended-command.lisp"
+  :find "                  (command-visible-p command))"
+  :replace "                  t)"
+  :why "M-x 候选不过滤可见性：内部命令漏进用户入口，集合级断言必须红"))
+)
