@@ -103,4 +103,7 @@
  "分层表里同一个符号出现两次：一一对应与签名摘要两条断言都必须红")
 (:id "help-follow-does-not-navigate" :audit "help" :file "code/gui/clim-esa/help-buffer-commands.lisp" :find
  "(help-show-topic target)" :replace "(values)" :why "跟随帮助链接不切主题：RET 看起来没反应（Q1-A1 候选 #6 的反例）")
+(:id "typeset-ignores-width" :audit "chat-surface" :file "code/typesetting/engine-document.lisp" :find
+ "(let* ((width (if *soft-wrap-p* width most-positive-fixnum))" :replace "(let* ((width 4000.0)" :why
+ "排版忽略给定宽度：窄窗里一行会溢出画布（Q1-A1 候选 #12 的反例）")
 )

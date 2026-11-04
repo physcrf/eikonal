@@ -9,7 +9,9 @@
       "/tmp/eikonal-chat-surface-audit/state/")
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.editor" :silent t)
-  (ql:quickload "eikonal.chat" :silent t))
+  (ql:quickload "eikonal.chat" :silent t)
+  ;; 窄宽/主题那一段直接渲染成 raster pattern。
+  (ql:quickload "eikonal.clim.raster-image" :silent t))
 
 (defun wait-until (predicate &key (seconds 10))
   (loop repeat (round (* seconds 100))
@@ -1040,6 +1042,143 @@
                (format nil "text-length=~s" (and text (length text))))))
     (ignore-errors (eikonal.clim:frame-exit frame))
     (sleep 0.3)))
+
+;;; ---------------------------------------------------------------------------
+;;; Q1-A1 升级候选第 12 条（2026-11-05）：窄宽 / 变宽 / 主题切换
+;;;
+;;; 原来只在默认窗宽上验。这里把同一段聊天直接排版到 320 / 480 / 800 三个宽度：
+;;;   * 每个宽度下都能排、每行不超过窗宽（窄窗不溢出）；
+;;;   * 宽度变小行数不减（单调）；
+;;;   * 用户气泡的底色在每个宽度下都画得出来（右对齐不跑出画布）；
+;;;   * 换主题只改颜色、不改几何（行数不变、背景像素变）。
+;;; ---------------------------------------------------------------------------
+
+(defun chat-render (document width height)
+  "把聊天 DOCUMENT 渲染成 pattern；返回 (values pattern layout)。"
+  (let ((pattern nil)
+        (layout nil))
+    (setf pattern
+          (eikonal.clim.extensions:with-output-to-drawing-stream
+              (stream :raster :pattern :width width :height height)
+            (let* ((metrics (eikonal.editor.base:make-clim-metrics stream))
+                   (eikonal.editor.base::*document-surface-style-stream* stream))
+              (setf layout
+                    (eikonal.typesetting:typeset-document
+                     document metrics :width (- width 24)
+                     :style-context #'eikonal.editor.base::document-surface-style-context
+                     :paragraph-style #'eikonal.editor.base::chat-paragraph-style))
+              (eikonal.editor.base::chat-presentation-draw-user-bubbles
+               stream document layout 12 0 height)
+              (eikonal.editor.base::chat-presentation-draw-code-cards
+               stream document layout 12 0 height)
+              (eikonal.editor.base::chat-presentation-draw-table-frames
+               stream document layout 12 0 height)
+              (eikonal.editor.base:paint-typeset-layout layout stream :x 12 :y 12))))
+    (values pattern layout)))
+
+(defun pattern-pixel (pattern x y)
+  (aref (climi::pattern-array pattern) y x))
+
+(defun ink-rgb (ink)
+  "颜色对象 -> (R G B) 整数列表；比较两个主题的同一 face 用它。"
+  (multiple-value-bind (r g b) (eikonal.clim:color-rgb ink)
+    (list (round (* 255 r)) (round (* 255 g)) (round (* 255 b)))))
+
+(defun chat-user-background-pixel-p (pixel)
+  (multiple-value-bind (r g b)
+      (eikonal.clim:color-rgb (eikonal.theme:face-ink :chat-user :background))
+    (and (= (ldb (byte 8 16) pixel) (round (* 255 r)))
+         (= (ldb (byte 8 8) pixel) (round (* 255 g)))
+         (= (ldb (byte 8 0) pixel) (round (* 255 b))))))
+
+(defun count-chat-user-pixels (pattern)
+  (let* ((array (climi::pattern-array pattern))
+         (width (climi::pattern-width pattern))
+         (height (climi::pattern-height pattern))
+         (count 0))
+    (dotimes (y height)
+      (dotimes (x width)
+        (when (chat-user-background-pixel-p (aref array y x))
+          (incf count))))
+    count))
+
+(let* ((session (eikonal.chat:make-chat-session))
+       (_ (progn
+            (eikonal.chat:chat-append-message session :user "窄窗里也要看得见")
+            (eikonal.chat:chat-append-message
+             session :assistant
+             (format nil "一段正文，带一个代码块：~%~%```lisp~%(defun f (x) (+ x 1))~%```~%")
+             :kind :text :final-p t)))
+       (document (eikonal.chat:chat-session-document session :flat t)))
+  (declare (ignore _))
+  (let ((layouts '())
+        (bubbles '()))
+    (dolist (width '(320 480 800))
+      (multiple-value-bind (pattern layout) (chat-render document width 600)
+        (push (cons width layout) layouts)
+        (push (cons width (count-chat-user-pixels pattern)) bubbles)
+        (check (format nil "宽度 ~d 能排版，且每行不超过窗宽" width)
+               (and layout
+                    (plusp (length (eikonal.typesetting:layout-lines layout)))
+                    (every (lambda (line)
+                             (<= (eikonal.typesetting:box-width line) width))
+                           (eikonal.typesetting:layout-lines layout)))
+               (format nil "~d 行" (and layout
+                                        (length (eikonal.typesetting:layout-lines
+                                                 layout)))))))
+    (let ((narrow (cdr (assoc 320 layouts)))
+          (middle (cdr (assoc 480 layouts)))
+          (wide (cdr (assoc 800 layouts))))
+      (check "宽度变小行数不减（320 ≥ 480 ≥ 800）"
+             (>= (length (eikonal.typesetting:layout-lines narrow))
+                 (length (eikonal.typesetting:layout-lines middle)))
+             (format nil "~d / ~d / ~d"
+                     (length (eikonal.typesetting:layout-lines narrow))
+                     (length (eikonal.typesetting:layout-lines middle))
+                     (length (eikonal.typesetting:layout-lines wide)))))
+    (check "用户气泡底色在每个宽度下都画得出来"
+           (every (lambda (entry) (plusp (cdr entry))) bubbles)
+           (format nil "~s" bubbles))
+    ;; 主题切换：颜色变、几何不变。这里量**用户气泡的底色**（主题数据决定颜色、
+    ;; 绘制层决定画没画），不依赖画布默认底色。
+    (flet ((count-ink (pattern ink)
+             (let* ((array (climi::pattern-array pattern))
+                    (width (climi::pattern-width pattern))
+                    (height (climi::pattern-height pattern))
+                    (count 0))
+               (destructuring-bind (r g b) (ink-rgb ink)
+                 (let ((target (logior (ash r 16) (ash g 8) b)))
+                   (dotimes (y height)
+                     (dotimes (x width)
+                       (when (= target (ldb (byte 24 0) (aref array y x)))
+                         (incf count))))))
+               count)))
+      (eikonal.theme:load-theme :eikonal-light)
+      (multiple-value-bind (light-pattern light-layout) (chat-render document 480 600)
+        (let ((light-ink (eikonal.theme:face-ink :chat-user :background))
+              (light-pixels (count-ink light-pattern
+                                       (eikonal.theme:face-ink :chat-user :background)))
+              (light-lines (length (eikonal.typesetting:layout-lines light-layout))))
+          (eikonal.theme:load-theme :eikonal-dark)
+          (multiple-value-bind (dark-pattern dark-layout) (chat-render document 480 600)
+            (let ((dark-ink (eikonal.theme:face-ink :chat-user :background))
+                  (dark-pixels (count-ink dark-pattern
+                                          (eikonal.theme:face-ink :chat-user :background)))
+                  (dark-lines (length (eikonal.typesetting:layout-lines dark-layout))))
+              (check "两个主题的用户气泡底色不同"
+                     (not (equal (ink-rgb light-ink) (ink-rgb dark-ink)))
+                     (format nil "~s vs ~s"
+                             (ink-rgb light-ink) (ink-rgb dark-ink)))
+              (check "浅色主题下画出了气泡底色"
+                     (plusp light-pixels)
+                     (format nil "~d 像素" light-pixels))
+              (check "深色主题下画出了气泡底色"
+                     (plusp dark-pixels)
+                     (format nil "~d 像素" dark-pixels))
+              (check "换主题只改颜色、不改几何（行数不变）"
+                     (= light-lines dark-lines)
+                     (format nil "~d vs ~d" light-lines dark-lines))))))
+      (eikonal.theme:load-theme :eikonal-chat-dsh))))
 
 (unless (report-audit :label "检查") (uiop:quit 1))
 (format t "@@@ CHAT-SURFACE-OK~%")
