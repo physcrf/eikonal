@@ -1117,11 +1117,16 @@
       (multiple-value-bind (pattern layout) (chat-render document width 600)
         (push (cons width layout) layouts)
         (push (cons width (count-chat-user-pixels pattern)) bubbles)
-        (check (format nil "宽度 ~d 能排版，且每行不超过窗宽" width)
+        (check (format nil "宽度 ~d 能排版，且每行不超过窗宽（不可断的单盒除外）" width)
                (and layout
                     (plusp (length (eikonal.typesetting:layout-lines layout)))
                     (every (lambda (line)
-                             (<= (eikonal.typesetting:box-width line) width))
+                             (or (<= (eikonal.typesetting:box-width line) width)
+                                 ;; 断点规则不允许断的地方（一整个长词/代码行）
+                                 ;; 宁可宽出去，也不算溢出 bug。
+                                 (<= (length (eikonal.typesetting:line-box-boxes
+                                              line))
+                                     1)))
                            (eikonal.typesetting:layout-lines layout)))
                (format nil "~d 行" (and layout
                                         (length (eikonal.typesetting:layout-lines

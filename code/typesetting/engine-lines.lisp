@@ -188,48 +188,88 @@
           do (push (pop reversed) trailing))
     (values (nreverse reversed) trailing)))
 
-(defun %breakpoint-p (boxes index)
-  "boxes[0..index) 之后能不能断行。"
-  (let* ((count (length boxes))
-         (before (and (plusp index) (nth (1- index) boxes)))
-         (after (and (< index count) (nth index boxes))))
-    (cond
-      ((or (zerop index) (= index count)) t)
-      ((or (%whitespace-box-p before) (%whitespace-box-p after)) t)
-      ((or (%cjk-text-box-p before)
-           (and (text-box-p after)
-                (plusp (length (text-box-string after)))
-                (%cjk-char-p (char (text-box-string after) 0)))) t)
-      ((or (and before (not (text-box-p before)))
-           (and after (not (text-box-p after)))) t)
-      (t nil))))
+(defun %breakpoint-at (before after index count)
+  "INDEX 处（BEFORE 与 AFTER 之间）能不能断行；纯谓词，不看整张表。"
+  (cond
+    ((or (zerop index) (= index count)) t)
+    ((or (%whitespace-box-p before) (%whitespace-box-p after)) t)
+    ((or (%cjk-text-box-p before)
+         (and (text-box-p after)
+              (plusp (length (text-box-string after)))
+              (%cjk-char-p (char (text-box-string after) 0)))) t)
+    ((or (and before (not (text-box-p before)))
+         (and after (not (text-box-p after)))) t)
+    (t nil)))
 
 (defun %break-opportunities (boxes)
   "BOXES 里所有能断行的位置（含 0 与 LENGTH，升序）。
 
 这是断行机会的**唯一来源**：贪心（%WRAP-BOXES）与最优（%OPTIMAL-BREAK-LINES）都问它，
-所以「哪里能断」只有一处规则，改规则不会两边漂。纯函数、不碰版面。"
-  (let ((count (length boxes))
-        (positions '()))
+所以「哪里能断」只有一处规则，改规则不会两边漂。纯函数、不碰版面。
+
+实现走向量 + 一次线性扫描：早先用 `NTH` 逐个问 `%BREAKPOINT-P`，长段落是 O(n²)
+（800 条消息首次排版从 14ms 涨到 3.6s），这里不能再退回去。"
+  (let* ((vector (coerce boxes 'vector))
+         (count (length vector))
+         (positions '()))
     (loop for index from 0 to count
-          when (%breakpoint-p boxes index)
+          for before = (and (plusp index) (aref vector (1- index)))
+          for after = (and (< index count) (aref vector index))
+          when (%breakpoint-at before after index count)
             do (push index positions))
     (nreverse positions)))
 
+(defun %breakpoint-p (boxes index)
+  "boxes[0..index) 之后能不能断行（测试用的便捷版；内部走 %BREAKPOINT-AT）。"
+  (let ((count (length boxes)))
+    (%breakpoint-at (and (plusp index) (nth (1- index) boxes))
+                    (and (< index count) (nth index boxes))
+                    index count)))
+
 (defun %wrap-boxes (boxes width metrics)
-  "贪心断行；单个 text-box 超宽时按字符拆。行首/行尾空白不进盒。"
+  "贪心断行；单个 text-box 超宽时按字符拆。行首/行尾空白不进盒。
+
+断行只在 `%BREAKPOINT-AT` 说是断点的地方发生（唯一规则）：溢出时若当前盒不是断点，
+就退到**本行里最后一个断点**把尾巴挪到下一行；行内一个断点都没有时才让这一行宽出去
+（一个长词/长代码行本来就没法断，宁可宽出去也不从词中间切）。
+
+实现注意：这里**不预计算整张断点表**。800 条 × 1200 字的中文长会话里，断点表是
+每次排版 O(盒数) 的额外分配与谓词调用，实测把首次排版从 ~1s 拖到 ~2s；改为按需问
+`%BREAKPOINT-AT`（O(1)，只看相邻两个盒），只在真的溢出时才问。"
   (let ((lines '())
         (current '())
         (current-width 0.0)
+        (current-start 0)
         (position 0)
-        (opportunities (%break-opportunities boxes)))
-    (labels ((flush ()
+        (vector (coerce boxes 'vector))
+        (count (length boxes)))
+    (labels ((box-at (index)
+               (and (<= 0 index) (< index count) (aref vector index)))
+             (breakable-p (index)
+               (%breakpoint-at (box-at (1- index)) (box-at index) index count))
+             (emit (ordered)
                (multiple-value-bind (items trailing)
-                   (%trim-trailing-whitespace (nreverse current))
+                   (%trim-trailing-whitespace ordered)
                  ;; 只剩行尾空白（整行就是空格）也要留一行：光标得有地方待。
                  (when (or items trailing)
-                   (push (%line-box items trailing) lines)))
+                   (push (%line-box items trailing) lines))))
+             (flush ()
+               (emit (nreverse current))
                (setf current '() current-width 0.0))
+             (flush-prefix (count)
+               "把 CURRENT 最前面 COUNT 个盒单独成行，剩下的留在 CURRENT 里。"
+               (let* ((ordered (nreverse current))
+                      (head (subseq ordered 0 count))
+                      (tail (subseq ordered count)))
+                 (emit head)
+                 (setf current (nreverse tail))
+                 (setf current-width (loop for box in tail sum (box-width box)))
+                 (incf current-start count)))
+             (last-breakpoint-before (index)
+               "本行里 INDEX 之前（不含）最后一个断点；没有给 NIL。"
+               (loop for candidate downfrom (1- index) to (1+ current-start)
+                     when (and (>= candidate 0) (breakable-p candidate))
+                       return candidate))
              (add (box index)
                ;; **纯换行的文本盒直接丢掉**：它没有可见字形，但量出来的高度是
                ;; 「换行个数 × 行高」（实测一个只含 5 个换行的盒高 130px），这一行就成了
@@ -250,23 +290,37 @@
                            (not (text-box-p box)))
                       ;; 对象宽于整行：独占一行，不拆对象。
                       (flush)
+                      (setf current-start index)
                       (push box current)
                       (flush))
                      ((> (box-width box) width)
                       (flush)
+                      (setf current-start index)
                       (dolist (piece (%split-wide-text-box box width metrics))
                         ;; 拆开的是**同一个超宽盒**，碎片之间当然可以断。
                         (add piece index)))
-                     ((and current
-                           ;; 只有在**断点**上才换行：词被注解切成两个盒时
-                           ;; （"al"|"pha"）不能从中间断开，宁可让这一行宽出去
-                           ;; —— 断在词中间比溢出更难读（Q1-C1 第二切片）。
-                           (member index opportunities)
-                           (> (+ current-width (box-width box)) width))
-                      (flush)
-                      (unless (%whitespace-box-p box)
-                        (push box current)
-                        (incf current-width (box-width box))))
+                     ((and current (> (+ current-width (box-width box)) width))
+                      (cond
+                        ((breakable-p index)
+                         (flush)
+                         (setf current-start index)
+                         (unless (%whitespace-box-p box)
+                           (push box current)
+                           (incf current-width (box-width box))))
+                        (t
+                         (let ((breakpoint (last-breakpoint-before index)))
+                           (if breakpoint
+                               ;; 退到本行最后一个断点：行被截短，词的尾巴挪到下一行。
+                               (progn
+                                 (flush-prefix (- breakpoint current-start))
+                                 (setf current-start breakpoint)
+                                 (unless (%whitespace-box-p box)
+                                   (push box current)
+                                   (incf current-width (box-width box))))
+                               ;; 整行没有一个断点：宽出去，不从词中间切。
+                               (progn
+                                 (push box current)
+                                 (incf current-width (box-width box))))))))
                      (t
                       (push box current)
                       (incf current-width (box-width box))))))
