@@ -95,4 +95,23 @@
         (error \"listener failed\")
         (format *error-output*"
  :why "监听者错误重新抛出：编辑会「改成了却报错」，后面的监听者也收不到通知（Q1-A1 候选 #9 的反例）")
+
+ (:id "group-member-marker-dropped"
+  :audit "chat-fold"
+  :file "code/chat/message-node-session.lisp"
+  :find "(extra (when group-member '(:group-member t)))"
+  :replace "(extra nil)"
+  :why "展开的过程串成员行丢掉 :GROUP-MEMBER：绘制层不会缩进、光标归属也会错（Q1-A1 候选 #7 的反例）")
+
+ (:id "lock-temp-name-not-unique"
+  :audit "package-lock"
+  :file "code/package/lock.lisp"
+  :find "(format nil \".~a-~a-~a.tmp\"
+                             (pathname-name pathname)
+                             (get-universal-time)
+                             (random 1000000))"
+  :replace "(format nil \".~a-~a-~a.tmp\"
+                             (pathname-name pathname)
+                             0 0)"
+  :why "临时文件名不唯一：两个线程并发写同一把锁时共用一个临时文件，原子性没有兑现"))
 )

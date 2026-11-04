@@ -528,6 +528,72 @@ out two" (eikonal.chat:chat-message-text (third visible))))))
          (and (string= "" (eikonal.chat:chat-session-live-reasoning nil))
               (string= "" (eikonal.chat:chat-session-note-live-reasoning nil "x")))))
 
+;;; ---------------------------------------------------------------------------
+;;; Q1-A1 升级候选第 7 条（2026-11-05）：过程串在 document 投影里的属性
+;;;
+;;; `CHAT-TRANSCRIPT-ITEMS` 只说明「怎么分项」；绘制层认的是摊平投影上的
+;;; `:GROUP` / `:GROUP-MEMBER` / `:GROUP-OPEN` / `:GROUP-HEADER` / `:MESSAGE-FIRST` /
+;;; `:AFTER-SUMMARY`。这里把 6 条消息真的投影成 document，两种折叠状态各断言一遍。
+;;; ---------------------------------------------------------------------------
+
+(defun fold-attr (node key)
+  (getf (eikonal.document:node-attributes node) key))
+
+(defun flat-nodes-of (session)
+  (let ((document (eikonal.chat:chat-session-document session :flat t)))
+    (loop for index from 0 below (eikonal.document:document-node-count document)
+          collect (eikonal.document:document-node-at document index))))
+
+(let* ((session (eikonal.chat:make-chat-session))
+       (collapsed (progn
+                    (eikonal.chat:chat-append-message session :user "q")
+                    (eikonal.chat:chat-append-message session :assistant "think"
+                                                      :kind :reasoning :final-p nil)
+                    (eikonal.chat:chat-append-message session :assistant "call"
+                                                      :kind :tool-call :final-p nil
+                                                      :tool-name "bash")
+                    (eikonal.chat:chat-append-message session :assistant "out"
+                                                      :kind :tool-result :final-p nil
+                                                      :tool-name "bash")
+                    (eikonal.chat:chat-append-message session :assistant "answer"
+                                                      :kind :text :final-p t)
+                    (flat-nodes-of session)))
+       (expanded (let ((eikonal.chat:*group-expanded-p* (lambda (messages)
+                                                                                                                  t)))
+                   (flat-nodes-of session))))
+  (check "折叠：投影里没有 :GROUP-MEMBER（成员行不铺开）"
+         (null (find :group-member collapsed :key (lambda (node) (fold-attr node :group-member)))))
+  (check "折叠：过程串那一行带 :MESSAGE-FIRST，归属组里第一条消息（下标 1）"
+         (let ((node (find 1 collapsed :key (lambda (node) (fold-attr node :message)))))
+           (and node (fold-attr node :message-first))))
+  (check "折叠：紧跟总账的助手正文第一行带 :AFTER-SUMMARY"
+         (let ((node (find 4 collapsed :key (lambda (node) (fold-attr node :message)))))
+           (and node (fold-attr node :after-summary))))
+  (check "折叠与展开都保留正文：投影文本里能搜到 answer"
+         (let ((document (eikonal.chat:chat-session-document session :flat t)))
+           (search "answer" (eikonal.document:document-plain-text document))))
+  (check "展开：过程串成员行都带 :GROUP-MEMBER"
+         (let ((members (remove-if-not (lambda (node) (fold-attr node :group-member))
+                                       expanded)))
+           (and members
+                (every (lambda (node) (member (fold-attr node :message) '(1 2 3)))
+                       members))))
+  (check "展开：总账抬头带 :GROUP / :GROUP-OPEN / :GROUP-HEADER，成员行不带"
+         (let* ((headers (remove-if-not (lambda (node) (fold-attr node :group-header))
+                                        expanded))
+                (members (remove-if-not (lambda (node) (fold-attr node :group-member))
+                                        expanded)))
+           (and headers
+                (every (lambda (node)
+                         (and (fold-attr node :group)
+                              (fold-attr node :group-open)))
+                       headers)
+                (null (find-if (lambda (node) (fold-attr node :group-header))
+                               members)))))
+  (check "展开比折叠多节点（成员行真的铺开了）"
+         (> (length expanded) (length collapsed))
+         (format nil "~d > ~d" (length expanded) (length collapsed))))
+
 (format t "~&@@@ ===== 合计 ~d 项，失败 ~d =====~%" *checks* *failures*)
 (finish-output)
 (uiop:quit (if (zerop *failures*) 0 1))

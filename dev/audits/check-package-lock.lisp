@@ -9,7 +9,8 @@
 (load (merge-pathnames "audit-support.lisp" *load-truename*))
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.editor" :silent t)
-  (ql:quickload "eikonal.package" :silent t))
+  (ql:quickload "eikonal.package" :silent t)
+  (ql:quickload "bordeaux-threads" :silent t))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 测试数据与读取工具
@@ -376,6 +377,31 @@
                 (eq (eikonal.package:package-lock-report-status
                      (eikonal.package:package-verify-lock))
                     :ok))
+
+         ;; 14. 并发写：两个线程同时写不同的锁内容，最终文件必须是其中一份完整数据。
+         ;; 同目录临时文件 + rename 保证不会出现半截文件；20 轮里读到任何第三种内容
+         ;; 都算「原子性没有兑现」。
+         (let* ((path (merge-pathnames "concurrent-lock.sexp" installed))
+                (data-a '(:format 1 :generated "a" :packages (("a" "1" nil nil))))
+                (data-b '(:format 1 :generated "b" :packages (("b" "2" nil nil))))
+                (ok t))
+           (eikonal.package::%write-sexp-data-atomically path data-a)
+           (dotimes (round 20)
+             (declare (ignore round))
+             (mapc #'bt:join-thread
+                   (list (bt:make-thread
+                          (lambda ()
+                            (eikonal.package::%write-sexp-data-atomically path data-a)))
+                         (bt:make-thread
+                          (lambda ()
+                            (eikonal.package::%write-sexp-data-atomically path data-b)))))
+             (let ((value (eikonal.package::read-sexp-data
+                           path :package (find-package '#:cl-user))))
+               (unless (or (equal value data-a) (equal value data-b))
+                 (setf ok nil))))
+           (check "两个线程并发写锁：最终文件总是完整的一份（20 轮）" ok)
+           (check "并发写不遗留临时文件"
+                  (null (directory (merge-pathnames ".concurrent-lock-*.tmp" installed)))))
 
          ;; 13. M-x 入口存在。
          (check "M-x package-write-lock 命令存在"
