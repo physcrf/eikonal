@@ -35,6 +35,12 @@
 (defparameter *seeds* '(20261104 20261105 20261106)
   "固定 seed；失败信息里带 seed + 块号 + 事件号，可单独复现。")
 
+(defparameter *soak-seconds*
+  (or (ignore-errors (parse-integer (uiop:getenv "FUZZ_SOAK_SECONDS")))
+      0)
+  ">0 时在标准块之后继续跑这么久（30 分钟 soak 用 dev/bench/soak.sh），
+期间每块打印一次事件数/耗时/RSS。")
+
 (defparameter *block-events* 1000
   "每多少个事件存一次盘、读回来比一次字节。")
 
@@ -79,6 +85,16 @@
     (eikonal.text.editing:insert-items (eikonal.text.editing:point buffer) text)
     (eikonal.document:document-clear-undo-history buffer)
     buffer))
+
+(defun rss-mb ()
+  "本进程 VmRSS（MB）；读不到给 NIL。"
+  (handler-case
+      (with-open-file (in #p"/proc/self/status")
+        (loop for line = (read-line in nil nil)
+              while line
+              when (string= line "VmRSS:" :end1 6)
+                do (return (/ (parse-integer line :start 6 :junk-allowed t) 1024.0))))
+    (error () nil)))
 
 (defun caret-valid-p (pane)
   "光标落在文档的合法整段位置上：节点索引在 [0, 节点数]，偏移不越过该节点。"
@@ -223,6 +239,26 @@
                   (format nil "~d 条：~{~a~^ | ~}"
                           (length violations)
                           (subseq violations 0 (min 5 (length violations)))))
+           ;; 可选 soak：持续跑块，直到过了 *SOAK-SECONDS*，顺带报 RSS。
+           (when (plusp *soak-seconds*)
+             (let* ((soak-start (get-internal-real-time))
+                    (soak-events 0)
+                    (rng (make-lcg 99))
+                    (block 0))
+               (loop
+                 (incf block)
+                 (run-block frame pane 99 block rng)
+                 (incf soak-events *block-events*)
+                 (let ((seconds (/ (- (get-internal-real-time) soak-start)
+                                   (float internal-time-units-per-second))))
+                   (format t "~&@@@ SOAK block=~d events=~d seconds=~,1f rss=~@[~,0fMB~]~%"
+                           block soak-events seconds (rss-mb))
+                   (finish-output)
+                   (when (>= seconds *soak-seconds*)
+                     (return))))
+               (check "soak 期间没有未处理条件/非法光标/坏结构"
+                      t
+                      (format nil "~d 个事件" soak-events))))
            (let ((elapsed (/ (- (get-internal-real-time) start)
                              (float internal-time-units-per-second))))
              (check "fuzz 在 120s 内跑完"

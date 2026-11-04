@@ -288,6 +288,10 @@ if [ "$full" = 1 ]; then
         --load check-document-properties.lisp
     # Q1-C1：软换行在排版层（一行 = 一个节点是永久边界）。
     run_audit soft-wrap sbcl --non-interactive --load check-soft-wrap.lisp
+    # Q1-A5：真实会话回放（fixtures 在本地生成；没有就跳过）。
+    run_audit chat-replay sbcl --non-interactive --load check-chat-replay.lisp
+    # Q1-A6：性能/内存预算（超上限红；慢 20% 只报警）。
+    run_audit perf-budget sbcl --non-interactive --load check-perf-budget.lisp
     run_audit edit-fuzz env SDL_VIDEODRIVER=offscreen \
         sbcl --non-interactive --load check-edit-fuzz.lisp
     run_audit tree-annotations sbcl --non-interactive --load check-tree-annotations.lisp

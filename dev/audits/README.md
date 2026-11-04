@@ -1,4 +1,4 @@
-> 2026-11-04。共 114 个 `check-*.lisp` + 2 个 `check-*.sh`；`--full` 跑其中 110 个核心审计，
+> 2026-11-04。共 116 个 `check-*.lisp` + 2 个 `check-*.sh`；`--full` 跑其中 112 个核心审计，
 > `check-package-workspace`、`check-eikon-cross`、`check-auto-load` 由 `make packages`
 > 调用；`check-font-metrics` / `check-glyph-dump` 有断言，也在 `--full` 里。
 > 数字会随开发变化，权威列表用 `ls check-*`。
@@ -24,7 +24,7 @@ sbcl --non-interactive --load check-document-model.lisp
 新增审计时：文件头写清「回答什么问题、断言几项」，在下面表里加一行，必要时接进
 `check-all.sh --full`。
 
-## 审计索引（116 个脚本；`--full` 跑 110 个）
+## 审计索引（118 个脚本；`--full` 跑 112 个）
 
 | 审计 | 覆盖 |
 | --- | --- |
@@ -60,6 +60,7 @@ sbcl --non-interactive --load check-document-model.lisp
 | `check-chat-stream` | 流式追加 |
 | `check-chat-summary` | 会话摘要 |
 | `check-chat-presentation` | 聊天主题化外观：气泡/代码卡/表格/右对齐/代码卡复制命中区；滚动可见性、代码卡分组、CJK 表格、Markdown 样式 |
+| `check-chat-replay` | 真实会话回放：20 段本地 fixture 的 message-node 投影、折叠切项、光标反查（Q1-A5） |
 | `check-chat-surface` | 主聊天面板 surface 默认开、旧窗格替换、跟底 |
 | `check-chat-transcript-pane` | 聊天窗格的视图/光标/选区/折叠（无窗） |
 | `check-command-layer` | 用户/内部/legacy 可见性、M-x/C-h 过滤、用户键绑定 |
@@ -110,6 +111,7 @@ sbcl --non-interactive --load check-document-model.lisp
 | `check-package-document` | 包列表默认只读 document session：只读/命令表/内容/编辑拒绝（离屏） |
 | `check-package-lock` | 锁文件格式/round-trip/排序、原子写、版本/依赖/系统漂移、缺包、禁用包、安装/升级/删除自动刷新、启动只警告 |
 | `check-package-runtime` | 运行时包清单/发现/API 版本/生命周期/钩子归属/状态落盘/命令清理/API 契约 |
+| `check-perf-budget` | 性能/内存预算：10MB 文本、5000 条消息投影、首次排版、增量排版；超上限红、慢 20% 报警（Q1-A6） |
 | `check-package-workspace` | 六包发现/递归依赖/卸载保护 |
 | `check-packages` | 版本/约束、目录归档/索引、依赖顺序、安装/加载/卸载/升级/删除、回滚、主题包 |
 | `check-platform-command` | 平台命令调用：声明、拒绝、撤销组 |

@@ -48,13 +48,33 @@ EIKONAL_WORKSPACE 非空时用它：`dev/mutation-check.sh` 把 checkout 放进
    (,(merge-pathnames "**/*.*" *workspace*)
     ,(merge-pathnames "**/*.*" *fasl*))
    :inherit-configuration))
+(defun asd-directories (root &optional (ignored '("dist" ".git" "_eikonal-fasl"
+                                                  ".mutation-fasl" ".mutation-worktree")))
+  "ROOT 下所有直接含 *.asd 的目录（跳过 IGNORED 目录名）。
+为什么不用 `(:tree ROOT)`：checkout 里还有 `dist/archive/<包>-<版本>/`（本地打包
+产物），它和同级 checkout 有**同名系统**；整棵树扫下去会先命中旧归档 —— 2026-11-04
+实测：`eikonal.markdown` 被解析到 `dist/archive/markdown-0.1.0/`，聊天呈现审计因此
+找不到新函数。按目录精确注册，dist/ 就被排除在外了。"
+  (let ((result '()))
+    (labels ((walk (directory)
+               (dolist (sub (uiop:subdirectories directory))
+                 (let ((name (car (last (pathname-directory sub)))))
+                   (unless (member name ignored :test #'string-equal)
+                     (when (directory (merge-pathnames "*.asd" sub))
+                       (pushnew sub result :test #'equal))
+                     (walk sub))))))
+      (when (directory (merge-pathnames "*.asd" root))
+        (pushnew root result :test #'equal))
+      (walk root))
+    (nreverse result)))
+
 (asdf:initialize-source-registry
  `(:source-registry
-   ;; 先扫「本 checkout」的整棵树，再扫工作区：`git worktree` 副本里也有一份
-   ;; eikonal.*.asd，若只注册 `(:tree workspace)` 就分不清哪份是**被改过的**，
-   ;; 审计可能加载主 checkout 的源码 —— 变异于是永远绿（2026-11-04 实测：
-   ;; 20 颗种子里 17 颗「没变红」，其实是被改的文件根本没进编译）。
-   ;; 注意 :directory 只看本层，asd 都在 code/*/ 下，所以必须是 :tree。
-   (:tree ,*checkout*)
+   ;; 先精确注册「本 checkout」的 asd 目录，再扫工作区：`git worktree` 副本里也有一份
+   ;; eikonal.*.asd，若只注册 `(:tree workspace)` 就分不清哪份是**被改过的**，审计可能
+   ;; 加载主 checkout 的源码 —— 变异于是永远绿（2026-11-04 实测：20 颗种子里 17 颗
+   ;; 「没变红」，其实是被改的文件根本没进编译）。
+   ,@(mapcar (lambda (directory) `(:directory ,directory))
+             (asd-directories *checkout*))
    (:tree ,*workspace*)
    :inherit-configuration))

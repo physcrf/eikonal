@@ -68,3 +68,6 @@ __pycache__/
 
 # 变异自检（--here 模式）的隔离编译缓存
 /.mutation-fasl/
+
+# A5 聊天回放的本地 fixtures（真实会话可能含隐私，不入库）
+/dev/fixtures/
