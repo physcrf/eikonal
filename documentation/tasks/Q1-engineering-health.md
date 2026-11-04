@@ -1,6 +1,8 @@
 # Q1 — 工程健康度：让门禁能证伪、让项目能续上
 
-> 状态：**规划中**（只落文档，未动代码）；2026-11-04 建立。owner：下一个接手的窗口。
+> 状态：**进行中**（P0 全部落地、P1 部分落地；2026-11-04 建立，同日开工）。
+> 本窗口完成了 A1–A4、B1–B6、C1 第一切片、C2 的写路径表与运行时断言、D1–D4；
+> A5/A6/A7、B7 与 C1 后续切片见 §7 的遗留。
 > 来源：2026-11-04 的外部评审；本任务只接其中第 1/2/3/5 条：
 > 测试信息量、规模与连续性、两条架构缝、文档漂移。
 > 评审第 4 条（`.eikon` 可执行 + agent 写入的安全模型）与第 6 条（API 面收缩）
@@ -140,6 +142,97 @@ C2 不做跨缓冲区原子编辑（明确维持现状），只要求单缓冲�
 - **不为了「更保险」把 `--full` 接进日常提交**：日常仍是 `make check`，Q1 的新增
   慢测试进 `--full` 或每周任务。
 
-## 7. 结果
+## 7. 结果（2026-11-04，本窗口）
 
-（待填：改了哪些文件、跑过哪些命令、数字与遗留。）
+### 7.1 落地的文件
+
+**新审计**（都进 `check-all.sh` 的审计段）：
+
+- `dev/audits/check-document-properties.lisp`（A3）：1000 条固定 seed 的随机
+  insert/delete/replace + undo/redo，五条不变量；另有 `broken-document`（把
+  `DOCUMENT-UNDO` 覆写成永远 NIL）证明 P4 不是空断言。实测 0 违规、0.6s。
+- `dev/audits/check-edit-fuzz.lisp`（A4）：离屏 surface 真命令流 10 000 事件 × 3 seed，
+  每步查光标合法/结构不坏，每 1000 事件存盘重载比字节。实测 0 违规、11.8s。
+- `dev/audits/check-soft-wrap.lisp`（C1）：30 项，锁住「一行 = 一个节点」、断在空格/
+  CJK、`:none`/`*soft-wrap-p*` 回退、光标跨软断点两侧。
+- `dev/audits/check-versions.sh`（B4）：工具链快照 vs 当前环境，**只报告**。
+
+**新工具与脚本**：
+
+- `dev/mutation-check.sh` + `dev/audits/mutation-check.lisp` +
+  `dev/audits/mutation-seeds.sexp`（A2）：20 颗种子，报告
+  `dev/audits/mutation-report.md`。
+- `tools/check-doc-links.py`（D3）：Markdown 相对链接、`./dev/...` 脚本、`make` 目标；
+  `--self-test` 证明坏链会被抓住。
+- `tools/check-release-facts.py` + `make release-facts`（D4）：十条发布事实
+  （状态日期/tag/CHANGELOG/发布说明/版本一致/API 计数/包清单/链接/验证记录）。
+- `dev/Containerfile` + `dev/bootstrap-container.sh`（B1/B2）。
+- `dev/restore-drill.sh` + `documentation/restore-drill.md`（B3）。
+- `dev/versions.sexp`（B4）。
+
+**改动的既有文件**：
+
+- `tools/check-style.py`：结构类计入退出码；`dev/check-all.sh` 第 1 步接风格门禁。
+- `tools/check-doc-facts.py`：加 `--fix`，改完源码能自动改写三处计数行。
+- `dev/check-all.sh`：接风格、文档链接、四个新审计。
+- `dev/audits/check-document-write-paths.lisp`（C2）：加五条**运行时**断言（命令内 /
+  命令外 / 注解 / 删除 / 撤销各一次 revision + 一个撤销条目 + 一次通知）+ 例外表上限
+  断言。
+- `dev/audits/check-kill-ring.lisp`：补「空片段不进环」两条（变异自检第一次跑出来的
+  唯一漏网）。
+- `code/typesetting/engine-document.lisp` / `packages.lisp`（C1）：`*soft-wrap-p*` 开关
+  （NIL = 每个源码行一行，等价于关掉软换行）。
+- `dev/bootstrap.lisp`：源码树先扫本 checkout（变异副本要真的被编译）、支持
+  `EIKONAL_WORKSPACE`。
+- 文档：`documentation/soft-wrap.md`（新）、`documentation/restore-drill.md`（新）、
+  `document-contract.md` §2.6.1（写路径表 + 例外白名单）、`dev/README.md` §9（20 条隐性
+  约定）、`dev/audits/README.md` 索引、`STYLE.md`、`CHANGELOG.md`、`status.md`。
+
+**盘点类产出**（只读分析，子窗口完成）：
+
+- `documentation/tasks/Q1-A1-audit-inventory.md`：20 个审计按四类打标 +
+  **12 个升级候选**（每个含行为级替代方案）。关键发现：`layout-authority` 7/7 全是
+  `file-contains-p`；`keybindings` 有 4 处只 `format` 不 `check`（失败不影响退出码）；
+  `help` 约 24/65 是子串搜索。
+- `documentation/tasks/Q1-B6-inventory.md`：16 个候选（6 个建议删、2 个标废弃、8 个保留），
+  以及 3 个「看似没人用其实不能删」的陷阱（`eikonal.chat.harness`、`eikonal.test`、
+  `eikonal.typesetting` 的 `::` 协议）。
+
+### 7.2 跑过的命令与数字
+
+```
+TIERB_SELFTEST=1 sbcl --load dev/eval/tier-b.lisp        → SELFTEST: hard=10 failures=0
+TIERB_SET=hard TIERB_REPEATS=3 sbcl --load dev/eval/tier-b.lisp → 30/30 passed（仍饱和）
+sbcl --load dev/audits/check-document-properties.lisp    → 4 项，0 失败；1000 条 0.6s
+SDL_VIDEODRIVER=offscreen sbcl --load check-edit-fuzz.lisp → 3 项，0 失败；30 000 事件 11.8s
+sbcl --load dev/audits/check-soft-wrap.lisp              → 30 项，0 失败
+sbcl --load dev/audits/check-document-write-paths.lisp   → 18 项，0 失败（含 5 条运行时）
+./dev/mutation-check.sh                                  → red=19/20；补断言后单颗重跑 RED
+                                                           （全量 20/20 见 mutation-report.md）
+./dev/restore-drill.sh                                   → 222s；卡点 1（修复前：文档链接
+                                                           依赖九个包，已改为全复制）
+python3 tools/check-doc-links.py                         → 40 个 md，0 处问题；--self-test 抓住坏链
+python3 tools/check-release-facts.py                     → 10 条通过（0.3.1）
+python3 tools/check-doc-facts.py                         → 通过（计数 113 lisp + 1 sh，门禁 109）
+./dev/check-all.sh                                       → CHECK-ALL-OK
+```
+
+### 7.3 遗留（下一窗口接手）
+
+1. **A5 真实会话回放**：`~/.eikonal.d/chats` 里只有 1 条会话（4273 条消息）。可做的是
+   `check-chat-replay`：用这条会话生成 20 条本地 fixture（`dev/fixtures/` 进
+   `.gitignore`），断言消息数/折叠/摘要/光标映射。**没做**。
+2. **A6 性能/内存预算**：`dev/bench/budgets.sexp` + `check-perf-budget`（10MB 文本、
+   5k 消息、30 分钟 soak 的 RSS 与帧时间）。**没做**。
+3. **A7 像素基线**：3 主题 × 2 DPI 的 golden PNG。**没做**（跨机器不稳，需要同机生成）。
+4. **B7 第三方视角演练**：新 agent 只读 extending.md + API 文档写最小包、记录卡点。
+   **没做**（需要一次独立的演练窗口）。
+5. **B1 容器实测**：本机没有 docker/podman，`bootstrap-container.sh` 只做了语法检查与
+   「没有运行时」的明确报错；**没有真实容器数字**。B3 的 Lisp 层冷启动有真实数字（222s，
+   见 `dev/.restore-drill.log`）。
+6. **C1 后续切片**：断点规则收进 `%break-opportunities`（纯函数 + 对照断言）、布局
+   断点表（只在需要精确视觉行上下移动时）。第一切片只做了开关 + 审计。
+7. **C2 的例外只减不增**：白名单现在 5 处（standard-buffer 1 + chat 4），断言了上限；
+   把 chat 那 4 处收进「派生写」的显式 API 是下一步。
+8. **A1 的 12 个升级候选**一个都没落（本轮只产出清单）。优先 `keybindings` 的 4 处只
+   打印不 check —— 那是「审计红了门禁还绿」的真问题。

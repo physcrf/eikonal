@@ -50,7 +50,11 @@ done
 
 if [ "$mode" = here ]; then
     echo "=== 变异自检（本 checkout；会临时改源码再还原）==="
+    # 关键：编译产物必须隔离到 .mutation-fasl/。否则变异版本的 fasl 会留在主缓存里，
+    # 而「同一秒内还原」让 ASDF 认为它还是最新的 —— 之后主 checkout 的所有审计都在跑
+    # **被改过的**代码（2026-11-04 实测：revision 断言在别的审计里红了，清缓存才好）。
     cd "$eikonal" || exit 2
+    EIKONAL_FASL_DIR="$eikonal/.mutation-fasl/" \
     MUTATION_ONLY="$only" MUTATION_RESULTS="$results" MUTATION_REPORT="$report" \
         sbcl --non-interactive --load dev/audits/mutation-check.lisp
     exit $?

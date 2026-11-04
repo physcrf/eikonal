@@ -3,7 +3,7 @@
 
 SHELL := /bin/bash
 
-.PHONY: check audit audit-only gate-status test workspace packages typesetting-test style size clean archive release-check
+.PHONY: check audit audit-only gate-status test workspace packages typesetting-test style size clean archive release-check release-facts
 
 # Fast: style + eikonal dependency closure + build.
 check: style typesetting-test
@@ -50,8 +50,12 @@ test: audit
 archive:
 	./dev/build-package-archive.sh
 
+# 发布前的事实核对（Q1-D4）：版本/tag/CHANGELOG/发布说明/API/包清单/文档链接/验证记录。
+release-facts:
+	python3 tools/check-release-facts.py --verbose
+
 # Everything a release needs, in the order the docs quote them.
-release-check: check audit packages workspace archive
+release-check: release-facts check audit packages workspace archive
 
 clean:
 	rm -rf _eikonal-fasl/user-cache

@@ -66,6 +66,31 @@ view/cache 只能从 document 派生。Cluffer 可以继续做文本存储，但
 `document-insert/-delete` 在「另一个文档的事务开着」时按派生写处理（不记撤销），
 这是保留的、有断言的旁路，不是悄悄放过。
 
+### 2.6.1 写路径表（Q1-C2）
+
+**目标**：把「所有会改 document 的路径」列全，逐项标清楚是不是事务；审计从「静态扫
+raw 写」升级成「静态扫 + 运行时逐条数事务」。
+
+| # | 写路径 | 入口 | 是否事务 | 运行时断言 |
+| --- | --- | --- | --- | --- |
+| 1 | 命令内的编辑 | `session-edit` / `call-with-document-command-transaction` | 是（一条命令一个事务、一个撤销条目） | `check-document-write-paths`：revision +1、undo +1、通知 1 次 |
+| 2 | 命令外直接写 | adapter 的 `document-insert` / `-delete` / `-replace` | 是（`with-document-edit` 自己开） | 同上 |
+| 3 | 注解写入 | `document-add-annotation` / `document-clear-annotations` | 是 | 同上（`simple-document` 上 revision 也 +1） |
+| 4 | 跨 document 写 | adapter 在别的文档事务开着时 | **否**（派生写，永久边界，见上表） | `check-document-bypass`：改正文、撤销条目为 0、A 的 revision 不动 |
+| 5 | 公式多行替换 | `with-formula-edit` / 公式结构编辑的 text.editing 直驱 | 是（命令级事务记逆操作）；**不是** document 节点写路径 | `check-formula-nodes`（包仓库）+ K1d 的 object-edit 回落断言 |
+| 6 | 测试与探针直接改 buffer | `check-*` 里的 `fill-buffer-from-stream` 等 | 否（读入不算编辑） | 各审计自己清历史（`document-clear-undo-history`） |
+
+**例外白名单**（只减不增，`check-document-write-paths` 的 `*allowlist*` 是唯一来源）：
+
+| 文件 | 上限 | 为什么 |
+| --- | --- | --- |
+| `code/base/standard-buffer.lisp` | 1 | `fill-buffer-from-stream` 引导填充：只读载入，没有 document/undo |
+| `code/gui/clim-esa/chat/chat-commands.lisp` | 4 | 派生 transcript 重建：撤销被显式关掉，不是用户正文 |
+
+**C3（公式多行替换）归入本表第 5 行**，不单列：它验证的是「同一操作走节点写路径与
+旧路径结果逐字节一致」（K1a–K1d 的对拍），而**写路径归属**就是第 5 行说的「命令级
+事务、非 document 节点写路径」。真正要补的对照测试在公式包里，不在核心。
+
 ## 3. 属性权威
 
 - **内容属性**（bold/italic/code/link/`:PRESENTATION`）→ annotation；tree 的不可变

@@ -1,0 +1,62 @@
+# 干净容器里的 eikonal（Q1-B1）。
+#
+#   docker build -f dev/Containerfile -t eikonal-bootstrap .
+#   # 或者用 dev/bootstrap-container.sh（会自动 build、挂工作区、跑两步冒烟）
+#
+# 目标：从**空镜像**到「构建通过 + 离屏冒烟通过」≤ 30 分钟，全流程脚本化。
+# 这个镜像只装工具链，不拷源码：源码由 bootstrap-container.sh 挂进来（默认）或从
+# 远端 clone（`--clone`，才是真正的「空机器」）。
+FROM debian:bookworm-slim
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    LANG=C.UTF-8 \
+    LC_ALL=C.UTF-8 \
+    HOME=/root
+
+# 依赖分三类，缺任何一类都会在编译/启动时才炸：
+#   1. Lisp 工具链：sbcl（2.x）+ build-essential（cffi 偶尔要编译）+ pkg-config
+#   2. 窗口后端：libsdl2（eikonal.clim 的 SDL2 绑定直接 load libSDL2-2.0.so.0），
+#      freetype/fontconfig（clim-native-ttf 量字体）
+#   3. 字体：DejaVu（默认等宽/正文）+ Noto CJK（中文回退；没有它中文会变豆腐块）
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        sbcl \
+        build-essential \
+        git \
+        curl \
+        ca-certificates \
+        pkg-config \
+        libsdl2-2.0-0 \
+        libsdl2-dev \
+        libfreetype6 \
+        libfreetype6-dev \
+        libfontconfig1 \
+        fonts-dejavu-core \
+        fonts-noto-cjk \
+    && rm -rf /var/lib/apt/lists/*
+
+# Quicklisp：装到 /opt/quicklisp，并写进 ~/.sbclrc。
+# 依赖（alexandria/babel/cffi/cl-ppcre/cl-dejavu/clim-native-ttf/cordis…）由第一次
+# quickload 时从 dist 下载；镜像里不预下载，所以第一次构建慢、之后走缓存。
+# 注意：不要用 (ql:add-to-init-file)：它会问 "Press Enter to continue"，非交互
+# sbcl 直接 END-OF-FILE（restore-drill.sh 第一次就是这么失败的）。自己写 ~/.sbclrc。
+RUN curl -sSL https://beta.quicklisp.org/quicklisp.lisp -o /tmp/quicklisp.lisp \
+    && sbcl --non-interactive \
+            --load /tmp/quicklisp.lisp \
+            --eval '(quicklisp-quickstart:install :path "/opt/quicklisp/")' \
+    && rm -f /tmp/quicklisp.lisp \
+    && printf '%s\n' \
+         ';;; added by dev/Containerfile' \
+         '#-quicklisp' \
+         '(let ((quicklisp-init (merge-pathnames ".quicklisp/setup.lisp"' \
+         '                                       (user-homedir-pathname))))' \
+         '  (when (probe-file quicklisp-init)' \
+         '    (load quicklisp-init)))' \
+         > /root/.sbclrc
+
+# 工作区：三个 checkout 并列（eikonal / eikonal.clim / eikonal.harness）。
+WORKDIR /workspace
+
+# 离线检查用：不启动窗口的构建 + 一条离屏审计。
+# 真正的「开窗」需要宿主 X/Wayland，不在容器里验；`SDL_VIDEODRIVER=offscreen`
+# 足以证明 SDL2 后端能初始化、能画一帧。
+CMD ["bash", "-lc", "cd /workspace/eikonal && EIKONAL_RUN=0 ./run.sh"]

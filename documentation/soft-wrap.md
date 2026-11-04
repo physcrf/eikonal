@@ -1,0 +1,110 @@
+# 软换行：断行机会在布局层，不在 document（C1 设计）
+
+> 状态：设计 + 第一切片（feature flag + `check-soft-wrap` 审计）。2026-11-04。
+> 上位：[document-contract.md §6](document-contract.md)（「一行 = 一个节点」是**永久
+> 边界**）、[status.md §3.1](status.md)。
+> 任务：[tasks/Q1-engineering-health.md](tasks/Q1-engineering-health.md) Q1-C1。
+
+## 0. 一句话
+
+**document 里一个源码行就是一个节点**（不塞 soft-break 节点、不做 per-character node）；
+**「这一行在窗口里折成几行」由排版层算，view 只存宽度**。这样软换行怎么改都碰不到
+document 的存储、位置与事务，也不会让 `C-a`/`C-e`/`↑`/`↓`/isearch 这些按行工作的命令
+改变语义。
+
+## 1. 现状（2026-11-04 核对）
+
+| 层 | 现在怎么做的 | 出处 |
+| --- | --- | --- |
+| document | 每个源码行投影成一个 `line-break` 节点收尾；长行仍是一个 TEXT-RUN | `code/base/document-adapter.lisp`、`check-document-bypass`（400 字符一行仍一个节点） |
+| 排版 | `typeset-document` 按节点切段，段内按宽度断行（`:greedy` / `:optimal`），几何落在 `line-box` | `code/typesetting/engine-document.lisp`、`check-typesetting-parity` |
+| view | 每窗 `layout-line-break`（`:none` 是默认）与滚动/光标；宽度来自窗格 | `code/gui/clim-esa/document-surface.lisp` |
+| 命令 | 视觉行映射（上下移动、行首行尾）在 surface 的 motion 表里按 layout 行算 | `code/gui/clim-esa/base/motion-table.lisp` |
+
+结论：**断行机会已经在布局层了**；缺的是三件事 ——
+
+1. 一个明确的开关，让「不软换行」成为可回退路径（现在 `:none` 只是个枚举值，没有
+   审计保证它的语义）；
+2. 断行机会的**规则**没有单点定义（西文按空格、CJK 按字、标点禁则、连字符都散在
+   引擎里），改一条规则不知道会影响谁；
+3. 没有 `check-soft-wrap`：软换行的行为（断在哪、光标怎么跨断点、关掉之后与 line view
+   是否逐行一致）没有审计。
+
+## 2. 设计
+
+### 2.1 断点（break opportunity）由排版层产出
+
+`typeset` 在把一段节点排成视觉行时，产出两种东西：
+
+- `line-box`（跟现在一样：每个视觉行一个）；
+- 视觉行 ↔ 源码位置的**软断点表**：每个视觉行记 `(起始节点下标, run 内偏移)`，以及
+  这一行是从哪个断点开始的（`gap` / `space` / `cjk` / `hyphen`）。
+
+断点规则集中在一个函数 `%break-opportunities`（引擎内），按优先级：
+
+1. 显式 `line-break` 节点（硬换行，必断，且不产生软断点记录）；
+2. 空格/制表符之后（西文；空格留在前一行行尾，除非两端对齐把它拉宽）；
+3. CJK 字符之间（含 CJK 标点的禁则：`，。、）】` 不出现在行首，`（【` 不出现在行尾；
+   简化版先不实现禁则，用 `*cjk-line-break-strict-p*` 开关，默认 NIL，规则写进注释）；
+4. 连字符后（`-` 后允许断，默认 NIL，先不做，留接口）。
+
+**不做**：词内断行（hyphenation）、UAX #14 全表、双向文本重排。
+
+### 2.2 view 只存宽度
+
+view 的职责收窄成：
+
+- 存 `width`（窗格像素宽）、滚动、光标（document position）；
+- 需要「视觉行」时问 layout：`layout-row-of-position` / `layout-position-of-row`。
+- **不存**断点表：断点表是 layout 的产物，layout 缓存按 `(revision, width, metrics,
+  style, line-break, justify, cjk)` 失效（已经是这个 key）。
+
+### 2.3 开关与回退
+
+| 开关 | 默认 | 语义 |
+| --- | --- | --- |
+| `eikonal.typesetting:*soft-wrap-p*` | `T` | NIL = 每个源码行只排一个视觉行（超宽就裁切，等价于「不软换行」） |
+| `document-surface` 的 `layout-line-break` | `:none` | `:none` ⇒ 单行；`:greedy` / `:optimal` ⇒ 软换行 |
+| `C-x C-v`（line view） | 可用 | 直接回退到按 Cluffer 行的视图，与 surface 无关 |
+
+**回退顺序**：`layout-line-break :none` → `*soft-wrap-p* nil` → line view。
+三个都在，任何一个出问题都不用改 document。
+
+### 2.4 迁移步骤（每一步都能停）
+
+1. **审计先行**：`dev/audits/check-soft-wrap.lisp`（≥ 20 项）锁住现状：一行一个节点、
+   断在空格/CJK、`:none` 时视觉行数 = 源码行数、光标跨软断点往返、关掉之后与 line
+   view 的行数逐行一致。
+2. **集中规则**：把引擎里的断行判断收进 `%break-opportunities`（纯函数，可单测），
+   行为不变；`check-soft-wrap` 加「同一段文本在集中前后断点集合相同」的对照断言。
+3. **软断点表**（可选，按需）：只有出现「按视觉行上下移动要精确到软断点」的需求时
+   才把表挂到 layout 上；现在 surface 的 motion 表已经能按 layout 行算，先不加。
+4. **性能回归**：`check-layout-perf` 里加一条「`*soft-wrap-p*` NIL 与 T 的排版耗时差
+   ≤ 10%」（关掉软换行不该更慢）。
+
+第一切片 = 第 1 步（本文件 + 审计 + 开关文档），**不动存储、不动引擎行为**。
+
+## 3. 为什么不是「把软换行放进 document」
+
+document-contract.md §6 已经把「document position 级软换行」写成永久非目标，理由复述：
+
+- 位置语义会分裂：同一个 `(节点下标, 偏移)` 在 document 与视觉行里指两处；
+- 事务/撤销/注解的范围会依赖窗口宽度 —— 窗口一变，历史就不可复用；
+- 聊天折叠/选择用的是 block-local 坐标（`(消息下标 . 偏移)`），软断点进 document 会
+  让两套坐标互相污染。
+
+断行是**显示**问题，不是**内容**问题；把它放进 layout 才符合 document-first 的分层。
+
+## 4. 验收
+
+- `check-soft-wrap` ≥ 20 项，进 `--full`；
+- `:none` 与 `*soft-wrap-p* nil` 两条回退路径都有断言；
+- 关掉软换行后，surface 的视觉行数与 line view 逐行一致（同一份文本、同一宽度）；
+- 性能回归 ≤ 10%（`check-layout-perf` 记录）；
+- 不改 `document-*` 协议、不改位置语义、不动 `code/document/`。
+
+## 5. 不做什么
+
+- 不做 per-character node、不做 CRDT、不动 Cluffer 存储；
+- 不做完整 UAX #14、不做双向文本、不做词内断词（hyphenation）；
+- 不把软断点写进撤销历史或注解范围。

@@ -4,6 +4,29 @@
 > [历史进度日志](documentation/history/2026-11-history-logs.tar.gz)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-11-04 — 工程健康度第一批：门禁能证伪、恢复有脚本、结构类清零（Q1）
+
+- **变异自检**：`dev/mutation-check.sh` 在 `git worktree` 副本里注入 20 个已知 bug，跑
+  对应审计，要求变红；结果 20/20（报告 `dev/audits/mutation-report.md`）。第一次跑出
+  19/20，唯一没红的 `kill-ring` 是审计漏了「空片段不进环」，已补断言。
+- **属性测试**：`check-document-properties`（1000 条固定 seed 的 insert/delete/replace
+  + undo/redo 序列，五条不变量，0.6s）与 `check-edit-fuzz`（离屏 surface 上 10k 事件
+  × 3 seed，存盘/重载逐字节一致，约 12s）进默认审计集。
+- **文档门禁**：`check-style.py` 的结构类计入退出码并接进 `check-all.sh`；结构类存量
+  清零（6 文件 16 处）。新增 `tools/check-doc-links.py`（相对链接 + `./dev/...` 命令 +
+  `make` 目标）与 `tools/check-release-facts.py`（发布十条事实，`make release-facts`，
+  并进 `release-check`）；`check-doc-facts.py` 加 `--fix`。
+- **冷启动与恢复**：`dev/Containerfile`、`dev/bootstrap-container.sh`（干净容器，≤30
+  分钟判据）、`dev/restore-drill.sh`（干净 HOME 从零装 Quicklisp 到离屏冒烟）、
+  `documentation/restore-drill.md`、`dev/versions.sexp` + `check-versions`、`dev/README.md`
+  的 20 条隐性约定。
+- **两条架构缝**：`documentation/soft-wrap.md`（断行机会在布局层）+ `*soft-wrap-p*` 开关
+  + `check-soft-wrap` 30 项；`document-contract.md` §2.6.1 的写路径表与例外白名单，
+  `check-document-write-paths` 增加运行时断言（五条写路径各一次事务）。
+- **Tier B 加难**：H8/H9/H10（多文件修 bug、跨文件重命名、按规格生成报告），hard 集
+  10 任务 × 3 次仍 30/30 —— 对 deepseek-flash 没有区分度，结论与下一步见
+  EV1 任务文档。
+
 ## 2026-11-04 — 实时思考分片一到就排重画；工具行先显示命令预览
 
 - 用户报「看思考过程仍然不是实时显示内容。正确行为应该是一直刷新显示最新一行，完成之后

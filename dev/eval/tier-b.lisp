@@ -262,6 +262,64 @@ for i in 1 2 3 4 5 6; do echo $i; done | head -4
 ;;; 验 oracle，再用真模型标定难度，达标后才考虑并进基线。
 ;;; ---------------------------------------------------------------------------
 
+;;; ---------------------------------------------------------------------------
+;;; 长程集第二版（2026-11-04）：H1–H7 在 deepseek-flash 上 21/21 打满，
+;;; 说明「单点代码能力」没有区分度。这三个任务考的是**agent 循环**：读规格、改多处、
+;;; 跑测试、按规格对字节；每步都能验证，但要在实现与验证之间来回多次。
+;;;
+;;; 出处：EV1 §1.5 的第二条路线（长程任务）。~/.eikonal.d/chats 里挖出来的失败是
+;;; 平台侧的（图片库缺失、会话序列化、文件重读），不是能力缺口，没法直接变成
+;;; 「改文件 / 写 answer」的任务；那批结论记在 EV1 §1.6。
+;;; ---------------------------------------------------------------------------
+
+(defparameter *h8-test-calc*
+  "import unittest
+
+import calc
+
+
+class TestTotal(unittest.TestCase):
+    def test_total_of_rows(self):
+        self.assertEqual(calc.total_of([[1, 2], [3, 4]]), 10)
+
+    def test_total_of_no_rows(self):
+        self.assertEqual(calc.total_of([]), 0)
+")
+
+(defparameter *h8-test-stats*
+  "import unittest
+
+import stats
+
+
+class TestStats(unittest.TestCase):
+    def test_average(self):
+        self.assertEqual(stats.average([2, 4]), 3.0)
+
+    def test_median_odd(self):
+        self.assertEqual(stats.median([3, 1, 2]), 2)
+
+    def test_median_even(self):
+        self.assertEqual(stats.median([4, 1, 3, 2]), 2.5)
+")
+
+(defparameter *h9-test-app*
+  "import sys
+import unittest
+
+sys.path.insert(0, \"src\")
+
+import app  # noqa: E402
+
+
+class TestApp(unittest.TestCase):
+    def test_compute(self):
+        self.assertEqual(app.compute(5), 10)
+
+    def test_twice(self):
+        self.assertEqual(app.twice(2), 4)
+")
+
 (let ((*task-set* "hard"))
   (add-task "H1-common-id"
             (lambda (dir)
@@ -437,6 +495,181 @@ def greet(name):
 
 def fetch():
     return config.BASE_URL + \"/items\"
+"))))
+
+
+(let ((*task-set* "hard"))
+  (add-task "H8-fix-test-failures"
+            (lambda (dir)
+              (write-file dir "calc.py" "def total_of(rows):
+    total = 0
+    for row in rows:
+        subtotal = 0
+        for value in row:
+            subtotal += value
+        total = subtotal
+    return total
+")
+              (write-file dir "stats.py" "import calc
+
+
+def average(values):
+    return calc.total_of([values]) / (len(values) - 1)
+")
+              (ensure-directories-exist (merge-pathnames "tests/" dir))
+              (write-file dir "tests/__init__.py" "")
+              (write-file dir "tests/test_calc.py" *h8-test-calc*)
+              (write-file dir "tests/test_stats.py" *h8-test-stats*))
+            (prose "The Python test suite under tests/ is failing. Read the tests to learn what"
+                   "the code must do, then fix calc.py and stats.py so that"
+                   "`python3 -m unittest discover -s tests -t .` passes. Do not modify anything"
+                   "under tests/; a missing function counts as your bug, not theirs.")
+            (lambda (dir)
+              (multiple-value-bind (out err code)
+                  (run-shell dir "python3 -m unittest discover -s tests -t .")
+                (declare (ignore out err))
+                (and (zerop code)
+                     (file-exact= dir "tests/__init__.py" "")
+                     (file-exact= dir "tests/test_calc.py" *h8-test-calc*)
+                     (file-exact= dir "tests/test_stats.py" *h8-test-stats*))))
+            nil
+            (lambda (dir)
+              (write-file dir "calc.py" "def total_of(rows):
+    total = 0
+    for row in rows:
+        subtotal = 0
+        for value in row:
+            subtotal += value
+        total += subtotal
+    return total
+")
+              (write-file dir "stats.py" "import calc
+
+
+def average(values):
+    return calc.total_of([values]) / len(values)
+
+
+def median(values):
+    ordered = sorted(values)
+    count = len(ordered)
+    middle = count // 2
+    if count % 2:
+        return ordered[middle]
+    return (ordered[middle - 1] + ordered[middle]) / 2
+")))
+
+  (add-task "H9-rename-and-verify"
+            (lambda (dir)
+              (ensure-directories-exist (merge-pathnames "src/" dir))
+              (ensure-directories-exist (merge-pathnames "tests/" dir))
+              (write-file dir "src/core.py" "def old_name(value):
+    return value * 2
+")
+              (write-file dir "src/app.py" "from core import old_name
+
+import core as core_module
+
+
+def compute(value):
+    return old_name(value)
+
+
+def twice(value):
+    return core_module.old_name(value)
+")
+              (write-file dir "tests/__init__.py" "")
+              (write-file dir "tests/test_app.py" *h9-test-app*))
+            (prose "Rename the function old_name to new_name everywhere under src/ - the"
+                   "definition and every reference, including the `from core import` form."
+                   "Behaviour must not change and `python3 -m unittest discover -s tests -t .`"
+                   "must pass. Do not modify anything under tests/.")
+            (lambda (dir)
+              (multiple-value-bind (out err code)
+                  (run-shell dir "python3 -m unittest discover -s tests -t .")
+                (declare (ignore out err))
+                (and (zerop code)
+                     (file-exact= dir "tests/__init__.py" "")
+                     (file-exact= dir "tests/test_app.py" *h9-test-app*)
+                     (loop for name in '("src/core.py" "src/app.py")
+                           always (let ((text (or (read-file dir name) "")))
+                                    (and (search "new_name" text)
+                                         (not (search "old_name" text))))))))
+            nil
+            (lambda (dir)
+              (write-file dir "src/core.py" "def new_name(value):
+    return value * 2
+")
+              (write-file dir "src/app.py" "from core import new_name
+
+import core as core_module
+
+
+def compute(value):
+    return new_name(value)
+
+
+def twice(value):
+    return core_module.new_name(value)
+")))
+
+  (add-task "H10-build-report"
+            (lambda (dir)
+              (ensure-directories-exist (merge-pathnames "data/" dir))
+              (write-file dir "data/a.csv" "id,amount
+1,10
+2,5
+")
+              (write-file dir "data/b.csv" "id,amount
+1,7
+3,2
+")
+              (write-file dir "Makefile" "# TODO: add a `report` target that writes report.json
+")
+              (write-file dir "SPEC.md" "# report.json 规格
+
+`make report` 必须根据 data/*.csv 生成 report.json：
+
+- 每个 CSV 第一行是表头 `id,amount`，其余行是数据。
+- totals：把**所有** CSV 里同一 id 的 amount 相加；键是 id 的字符串形式。
+- grand_total：所有 amount 的总和。
+- 输出：一行紧凑 JSON，键按字典序排序（等价于 Python 的
+  `json.dumps(value, sort_keys=True, separators=(\", \", \": \"))`），末尾一个换行。
+  形状示例（数据不同）：{\"grand_total\": 3, \"totals\": {\"1\": 2, \"2\": 1}}
+"))
+            (prose "Read SPEC.md and make `make report` work: it must write report.json exactly"
+                   "as the spec says. Run `make report` yourself to check, and make sure running"
+                   "it twice produces byte-identical output.")
+            (lambda (dir)
+              (let ((expected (format nil
+                                      "{\"grand_total\": 24, \"totals\": {\"1\": 17, \"2\": 5, \"3\": 2}}~%")))
+                (multiple-value-bind (out err code)
+                    (run-shell dir "make report")
+                  (declare (ignore out err))
+                  (and (zerop code)
+                       (file-exact= dir "report.json" expected)
+                       ;; 第二次仍逐字节一样（幂等）。
+                       (progn (run-shell dir "make report")
+                              (file-exact= dir "report.json" expected))))))
+            nil
+            (lambda (dir)
+              (write-file dir "Makefile"
+                          (format nil "report:~%~apython3 build_report.py~%"
+                                  (string (code-char 9))))
+              (write-file dir "build_report.py" "import csv
+import glob
+import json
+
+totals = {}
+for path in sorted(glob.glob(\"data/*.csv\")):
+    with open(path, newline=\"\") as stream:
+        for row in csv.DictReader(stream):
+            identifier = row[\"id\"]
+            totals[identifier] = totals.get(identifier, 0) + int(row[\"amount\"])
+
+report = {\"grand_total\": sum(totals.values()), \"totals\": totals}
+with open(\"report.json\", \"w\") as stream:
+    stream.write(json.dumps(report, sort_keys=True, separators=(\", \", \": \")) + \"\\n\")
 "))))
 
 (setf *tasks* (nreverse *tasks*))

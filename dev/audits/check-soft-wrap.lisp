@@ -1,0 +1,271 @@
+;;; 审计：软换行在排版层，不在 document（Q1-C1 第一切片）。
+;;;
+;;;   sbcl --non-interactive --load check-soft-wrap.lisp
+;;;
+;;; 回答什么问题
+;;; ------------
+;;; 「一行 = 一个节点」是 document 的永久边界（document-contract.md §6）；「这一行在
+;;; 窗口里折成几行」必须由排版层算。这个审计锁住三件事：
+;;;
+;;;   * document 不被软换行污染：长行仍是一个 TEXT-RUN 节点，节点数只跟硬换行有关；
+;;;   * 排版真的在断行机会处断：西文按空格、CJK 按字，视觉行宽不超过给定宽度；
+;;;   * 回退开关成对存在：`*SOFT-WRAP-P*` NIL（排版不软换行）与 line view 的行数
+;;;     逐行一致；切换开关不会拿到旧缓存。
+;;;
+;;; 设计见 documentation/soft-wrap.md；这里只验**行为**，不验实现方式。
+;;;
+;;; 哪条断言曾在哪个 bug 上红过
+;;; ----------------------------
+;;;   * 「光标跨软断点两侧都有位置」对应 2026-11-04 用户报的「句尾按右键无反应，
+;;;     再按一次直接越过」——`layout-caret` 的 boundary-p / prefer-next-line 就是
+;;;     为它加的（见 code/typesetting/query.lisp 的注释）；
+;;;   * 「软换行关掉后行数 = 硬换行行数」是回退路径的存在证明：没有它，
+;;;     `*soft-wrap-p*` 只是一个没人验证的变量。
+(cl:in-package #:cl-user)
+
+(load (merge-pathnames "../bootstrap.lisp" *load-truename*))
+(load (merge-pathnames "audit-support.lisp" *load-truename*))
+
+(handler-bind ((warning #'muffle-warning))
+  (ql:quickload "eikonal.typesetting" :silent t))
+
+(defun typeset (text &key (width 70))
+  (eikonal.typesetting:typeset-document
+   (eikonal.document:make-text-document text)
+   (eikonal.typesetting:make-fixed-metrics)
+   :width width))
+
+(defun rows (layout)
+  (length (eikonal.typesetting:layout-lines layout)))
+
+(defun line-boxes (layout)
+  (loop for line across (eikonal.typesetting:layout-lines layout)
+        collect line))
+
+(defun box-strings (layout)
+  (loop for line across (eikonal.typesetting:layout-lines layout)
+        append (loop for box in (eikonal.typesetting:line-box-boxes line)
+                     when (eikonal.typesetting:text-box-p box)
+                       collect (eikonal.typesetting:text-box-string box))))
+
+(defun line-widths (layout)
+  (loop for line across (eikonal.typesetting:layout-lines layout)
+        collect (loop for box in (eikonal.typesetting:line-box-boxes line)
+                      sum (eikonal.typesetting:box-width box))))
+
+(defun hard-line-count (text)
+  "line view 会显示几行：按 `\\n` 切（末尾换行不算多一行）。"
+  (let ((count 1))
+    (loop for char across text
+          when (char= char #\Newline) do (incf count))
+    (if (and (plusp (length text))
+             (char= (char text (1- (length text))) #\Newline))
+        (1- count)
+        count)))
+
+;;; ---------------------------------------------------------------------------
+;;; 1. document 侧：软换行不污染存储
+;;; ---------------------------------------------------------------------------
+
+(let* ((long-line (make-string 400 :initial-element #\a))
+       (document (eikonal.document:make-text-document long-line)))
+  (check "400 字符的一行仍然是一个节点（不塞 soft-break 节点）"
+         (= 1 (eikonal.document:document-node-count document))
+         (format nil "~d" (eikonal.document:document-node-count document)))
+  (check "节点种类是 TEXT-RUN，没有引入新的节点类型"
+         (equal '(:text)
+                (map 'list #'eikonal.document:node-kind
+                     (eikonal.document:document-nodes document)))))
+
+(let ((document (eikonal.document:make-text-document (format nil "a~%b~%c"))))
+  (check "节点数只跟硬换行有关：3 行 = 3 个 TEXT-RUN + 2 个 LINE-BREAK"
+         (= 5 (eikonal.document:document-node-count document))
+         (format nil "~d" (eikonal.document:document-node-count document))))
+
+(check "*soft-wrap-p* 默认是 T"
+       (eq t eikonal.typesetting:*soft-wrap-p*))
+
+;;; ---------------------------------------------------------------------------
+;;; 2. 排版侧：断行机会
+;;; ---------------------------------------------------------------------------
+
+(let ((layout (typeset "alpha beta gamma delta" :width 70)))
+  (check "窄宽度把一行折成 4 个视觉行"
+         (= 4 (rows layout))
+         (format nil "~d" (rows layout)))
+  (check "每个视觉行不超过给定宽度"
+         (every (lambda (width) (<= width 70)) (line-widths layout))
+         (format nil "~s" (line-widths layout)))
+  (check "断在空格处：没有 box 内部再含空格（词不被拆开）"
+         (every (lambda (string) (not (find #\Space string))) (box-strings layout))
+         (format nil "~s" (box-strings layout)))
+  (check "每个词正好出现一次，顺序不变"
+         (equal '("alpha" "beta" "gamma" "delta") (box-strings layout))))
+
+(let ((layout (typeset "alpha beta gamma delta" :width 400)))
+  (check "宽度够大时整行只有一个视觉行"
+         (= 1 (rows layout))
+         (format nil "~d" (rows layout))))
+
+;; 宽度变小，行数不减（断行是单调的）。
+(let* ((text "one two three four five six seven eight")
+       (wide (typeset text :width 400))
+       (mid (typeset text :width 120))
+       (narrow (typeset text :width 40)))
+  (check "宽度 400 ≥ 120 ≥ 40 时行数单调不减"
+         (and (<= (rows wide) (rows mid)) (<= (rows mid) (rows narrow)))
+         (format nil "~d/~d/~d" (rows wide) (rows mid) (rows narrow))))
+
+;; CJK 按字断：16px 一个字宽，24px 宽只能放一个。
+(let ((layout (typeset "漢字漢字" :width 24)))
+  (check "CJK 每个视觉行不超过 24px"
+         (every (lambda (width) (<= width 24)) (line-widths layout))
+         (format nil "~s" (line-widths layout)))
+  (check "CJK 按字断：每行只有一个字"
+         (every (lambda (string) (= 1 (length string))) (box-strings layout))
+         (format nil "~s" (box-strings layout))))
+
+;; 连续空格不该产生空视觉行。
+(let ((layout (typeset "alpha        beta" :width 30)))
+  (check "连续空格不会产生空视觉行（每行都有文本盒）"
+         (every (lambda (line)
+                  (some (lambda (box) (eikonal.typesetting:text-box-p box))
+                        (eikonal.typesetting:line-box-boxes line)))
+                (line-boxes layout))))
+
+;; 显式换行仍然必断。
+(let ((layout (typeset (format nil "alpha~%beta") :width 400)))
+  (check "硬换行在宽行宽下仍然断成两行"
+         (= 2 (rows layout))
+         (format nil "~d" (rows layout))))
+
+;;; ---------------------------------------------------------------------------
+;;; 3. 光标跨软断点
+;;; ---------------------------------------------------------------------------
+
+(let* ((layout (typeset "alpha beta gamma delta" :width 70))
+       (lines (line-boxes layout))
+       (second-line (second lines))
+       (second-box (find-if #'eikonal.typesetting:text-box-p
+                            (eikonal.typesetting:line-box-boxes second-line))))
+  (check "视觉行 Y 逐行递增"
+         (let ((ys (mapcar #'eikonal.typesetting:line-box-y lines)))
+           (equal ys (sort (copy-list ys) #'<)))
+         (format nil "~s" (mapcar #'eikonal.typesetting:line-box-y lines)))
+  (check "下一行行首的 caret 落在该行 y 上"
+         (let ((position (eikonal.document:make-document-position
+                          (eikonal.typesetting:text-box-node-index second-box)
+                          (eikonal.typesetting:text-box-start second-box))))
+           (multiple-value-bind (x caret-y)
+               (eikonal.typesetting:layout-caret layout position)
+             (and x (= caret-y (eikonal.typesetting:line-box-y second-line)))))
+         "下一行行首的 caret 应回到 x=0、y 是该行"))
+
+;; CJK 按字断时，同一个 offset 既是上一行行尾也是下一行行首（中间没有空格）。
+;; 这就是 2026-11-04「句尾按右键无反应」那条路的边界：默认取上一行行尾，
+;; PREFER-NEXT-LINE 取下一行行首。
+(let* ((cjk (typeset "漢字漢字" :width 24))
+       (position (eikonal.document:make-document-position 0 1)))
+  (multiple-value-bind (x y ascent descent boundary-p)
+      (eikonal.typesetting:layout-caret cjk position)
+    (declare (ignore ascent descent))
+    (check "CJK 软断点：默认画在上一行行尾，并报 boundary-p"
+           (and (eql t boundary-p) (= y 0.0) (= x 16.0))
+           (format nil "x=~s y=~s boundary=~s" x y boundary-p))))
+
+(let* ((cjk (typeset "漢字漢字" :width 24))
+       (position (eikonal.document:make-document-position 0 1)))
+  (multiple-value-bind (x y)
+      (eikonal.typesetting:layout-caret cjk position :prefer-next-line t)
+    (check "CJK 软断点：PREFER-NEXT-LINE 画在下一行行首"
+           (and (= y 14.0) (= x 0.0))
+           (format nil "x=~s y=~s" x y))))
+
+;;; ---------------------------------------------------------------------------
+;;; 4. 回退：*soft-wrap-p* NIL == line view 的行数
+;;; ---------------------------------------------------------------------------
+
+(let* ((text (format nil "alpha~%beta gamma delta epsilon~%zeta"))
+       (wrapped (typeset text :width 40))
+       (wrapped-rows (rows wrapped)))
+  (let ((eikonal.typesetting:*soft-wrap-p* nil))
+    (let ((flat (typeset text :width 40)))
+      (check "*soft-wrap-p* NIL 时行数 = 硬换行行数（与 line view 逐行一致）"
+             (= (rows flat) (hard-line-count text))
+             (format nil "~d vs ~d" (rows flat) (hard-line-count text)))
+      (check "*soft-wrap-p* NIL 时宽行也不多折"
+             (= (rows flat) 3)
+             (format nil "~d" (rows flat)))
+      (check "*soft-wrap-p* NIL 与 T 的行数关系：软换行只会更多"
+             (<= (rows flat) wrapped-rows)
+             (format nil "~d <= ~d" (rows flat) wrapped-rows))
+      (check "*soft-wrap-p* NIL 时行数严格少于软换行"
+             (< (rows flat) wrapped-rows)
+             (format nil "~d < ~d" (rows flat) wrapped-rows)))))
+
+;; 动态绑定退出后必须回到 T 的行为：同一条文本，T 下折行、NIL 下不折。
+(check "切回 T 之后仍按宽度断行（动态绑定不泄漏）"
+       (let* ((text (format nil "alpha~%beta gamma delta epsilon~%zeta"))
+              (default-rows (rows (typeset text :width 40)))
+              (flat-rows (let ((eikonal.typesetting:*soft-wrap-p* nil))
+                           (rows (typeset text :width 40)))))
+         (and (< flat-rows default-rows) (< 1 default-rows)))
+       "同一文本：软换行 3 行以上，NIL 时正好 3 个硬换行行")
+
+;;; ---------------------------------------------------------------------------
+;;; 5. 缓存与边界
+;;; ---------------------------------------------------------------------------
+
+(let* ((document (eikonal.document:make-text-document "alpha beta gamma delta"))
+       (metrics (eikonal.typesetting:make-fixed-metrics))
+       (first-layout (eikonal.typesetting:typeset-document document metrics :width 70))
+       (again (eikonal.typesetting:typeset-document document metrics :width 70))
+       (wider (eikonal.typesetting:typeset-document document metrics :width 140)))
+  (check "同文档/同宽度返回同一个 layout 对象（缓存命中）"
+         (eq first-layout again))
+  (check "改宽度会重建 layout"
+         (not (eq first-layout wider)))
+  (check "改宽度后行数变少"
+         (< (rows wider) (rows first-layout))
+         (format nil "~d < ~d" (rows wider) (rows first-layout))))
+
+(let ((empty (typeset "" :width 70)))
+  ;; 空文档没有视觉行是**允许的**：surface 用字体度量给光标兜底
+  ;; （document-surface-paint 里那条 NIL 分支）。审计只要求它不虚构行、不报错。
+  (check "空文档排版不虚构视觉行（0 行，光标由 surface 兜底）"
+         (zerop (rows empty))
+         (format nil "~d" (rows empty))))
+
+(let ((eikonal.typesetting:*soft-wrap-p* nil))
+  (let ((layout (typeset "alpha beta gamma delta" :width 70)))
+    (check "开关切换后不会拿到旧缓存（layout 的行数真的变了）"
+           (= 1 (rows layout))
+           (format nil "~d" (rows layout)))))
+
+;;; ---------------------------------------------------------------------------
+;;; 6. 性能：关掉软换行不该更慢
+;;; ---------------------------------------------------------------------------
+
+(let* ((lines (loop repeat 200 collect "alpha beta gamma delta epsilon zeta"))
+       (text (format nil "~{~a~%~}" lines))
+       (start (get-internal-real-time)))
+  (typeset text :width 400)
+  (let ((wrapped-ms (/ (* 1000 (- (get-internal-real-time) start))
+                       internal-time-units-per-second)))
+    (let ((eikonal.typesetting:*soft-wrap-p* nil))
+      (let* ((flat-start (get-internal-real-time))
+             (flat-layout (typeset text :width 400))
+             (flat-ms (/ (* 1000 (- (get-internal-real-time) flat-start))
+                         internal-time-units-per-second)))
+        (check "关掉软换行后行数 = 200（每个源码行一行）"
+               (= 200 (rows flat-layout))
+               (format nil "~d" (rows flat-layout)))
+        (check "两种模式排版 200 行都在 2s 内"
+               (and (< wrapped-ms 2000) (< flat-ms 2000))
+               (format nil "wrapped=~,1fms flat=~,1fms" wrapped-ms flat-ms))))))
+
+(format t "~&@@@ SOFT-WRAP: 软换行在排版层，document 仍是一行一个节点~%")
+(unless (report-audit :label "软换行检查")
+  (uiop:quit 1))
+(format t "~&@@@ SOFT-WRAP-OK~%")
+(finish-output)

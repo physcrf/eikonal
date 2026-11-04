@@ -239,6 +239,16 @@ BASE 是这段首节点在**整个 document** 里的下标。少了它，在上�
                    :height y
                    :paragraph-cache new-cache)))))
 
+(defparameter *soft-wrap-p* t
+  "NIL 时排版**不软换行**：每个源码行只出一个视觉行（超宽就裁切）。
+
+这是**排版层**的开关，不是 document 的：document 仍是一行一个节点，位置/事务/注解
+都不受影响（见 documentation/soft-wrap.md）。回退顺序：surface 的
+`layout-line-break :none` → 本开关 NIL → `C-x C-v` 回 line view。
+
+实现上就是把有效宽度放大到无穷：断行逻辑本身不用分支，`layout-cache-key` 带的是
+有效宽度，所以切换开关必然重建 layout，不会拿到旧缓存。")
+
 (defun typeset-document (document metrics &key (width 800) style-context
                                                (line-break :greedy) justify
                                                cjk-spacing from-node paragraph-style)
@@ -254,7 +264,8 @@ PARAGRAPH-STYLE 是 `(lambda (nodes width) ...)`，返回这一段的
 它给「文字外面还有一圈 padding」的东西用 —— 聊天的用户气泡是典型：气泡下沿在文字下沿
 之外，下一段必须从气泡外沿起排，见 CHAT-PARAGRAPH-STYLE。"
   (declare (ignore from-node))
-  (let* ((annotation-key (%annotation-key document))
+  (let* ((width (if *soft-wrap-p* width most-positive-fixnum))
+         (annotation-key (%annotation-key document))
          (key (list (doc:document-revision document) width metrics
                     style-context annotation-key line-break justify cjk-spacing
                     paragraph-style))

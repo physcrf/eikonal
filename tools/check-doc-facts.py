@@ -7,7 +7,8 @@
   * 运行时 API 版本（+RUNTIME-API-VERSION+）；
   * 九个同级包的清单 :API-VERSION。
 
-不生成文档，也不改文档；不一致就非零退出，让门禁拦住。
+不一致就非零退出，让门禁拦住；`--fix` 只改写这三处**计数行**（审计数、门禁数、
+运行时 API、清单 API 版本、package-index 表格不动），改完再跑一遍确认收敛。
 """
 
 import re
@@ -215,7 +216,42 @@ def package_index():
             add(f"package-index：{name} 入口系统 {cells[5]!r}，清单 {expected['entry']!r}")
 
 
+def fix_counts(files):
+    """把审计计数行改写成当前实际值；返回是否改动过。"""
+    lisp = len(list(AUDITS.glob("check-*.lisp")))
+    shell = len(list(AUDITS.glob("check-*.sh")))
+    gate = len(re.findall(r"^\s+run_audit\s+\S+", read("dev/check-all.sh"), re.M))
+    changed = False
+    readme_path = ROOT / "dev" / "audits" / "README.md"
+    readme = readme_path.read_text(encoding="utf-8")
+    new_readme = re.sub(
+        r"共 \d+ 个 `check-\*\.lisp` \+ \d+ 个 `check-\*\.sh`；`--full` 跑其中 \d+ 个核心审计",
+        f"共 {lisp} 个 `check-*.lisp` + {shell} 个 `check-*.sh`；`--full` 跑其中 {gate} 个核心审计",
+        readme)
+    new_readme = re.sub(
+        r"## 审计索引（\d+ 个脚本；`--full` 跑 \d+ 个）",
+        f"## 审计索引（{lisp + shell} 个脚本；`--full` 跑 {gate} 个）",
+        new_readme)
+    if new_readme != readme:
+        readme_path.write_text(new_readme, encoding="utf-8")
+        changed = True
+    status_path = ROOT / "documentation" / "status.md"
+    status = status_path.read_text(encoding="utf-8")
+    new_status = re.sub(
+        r"`--full` 跑 \d+ 个（\d+ 个 `\.lisp` \+ \d+ 个 `\.sh`）",
+        f"`--full` 跑 {gate} 个（{lisp - 3} 个 `.lisp` + {shell} 个 `.sh`）",
+        status)
+    if new_status != status:
+        status_path.write_text(new_status, encoding="utf-8")
+        changed = True
+    if changed:
+        print("@@@ 已按源码改写文档计数（dev/audits/README.md、documentation/status.md）")
+    return changed
+
+
 def main():
+    if "--fix" in sys.argv:
+        fix_counts(None)
     audit_counts()
     current = runtime_api()
     package_api_versions(current)

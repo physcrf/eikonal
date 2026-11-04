@@ -2,17 +2,25 @@
 ;;;
 ;;;   sbcl --non-interactive --load check-document-write-paths.lisp
 ;;;
-;;; 验三件事：
+;;; 验四件事：
 ;;;   1. 只有 document-adapter 能直接写 Cluffer；其余 raw 写只出现在白名单文件，
 ;;;      且数量不超过上限（只减不增）；
 ;;;   2. adapter 实现 document-insert / -delete / -replace 三个写方法；
-;;;   3. 命令边界确实包了 document 事务（静态检查 execute-frame-command）。
+;;;   3. 命令边界确实包了 document 事务（静态检查 execute-frame-command）；
+;;;   4. **运行时**：五条写路径（命令内、命令外直接写、注解、删除、撤销）各自
+;;;      只产生一次 revision / 一次通知 / 一个撤销条目 —— 白名单里的 raw 写如果
+;;;      绕过了协议，静态扫描看不出来，这一组会红。
 ;;;
 ;;; 白名单不是「允许随便写」：新增一处必须同时改这里并写理由；P1/P4 只会把它减到 0
 ;;; （standard-buffer 的引导填充是唯一永久例外）。
 (cl:in-package #:cl-user)
 
+(load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 (load (merge-pathnames "audit-support.lisp" *load-truename*))
+
+(handler-bind ((warning #'muffle-warning))
+  ;; 运行时那一段要真的改 document，所以要能加载 editor（adapter 在 base 里）。
+  (ql:quickload "eikonal.editor" :silent t))
 
 (defparameter *root* (truename (merge-pathnames "../.." *load-truename*)))
 
@@ -139,6 +147,109 @@
            (not (file-contains-p undo-table "base:redo-once"))))
 
   (format t "~&@@@ 原始写入口：~d 个文件 / ~d 处（白名单）~%" (length found) total))
+
+;;; ---------------------------------------------------------------------------
+;;; 4. 运行时断言：五条写路径各一次事务
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 静态扫描只能证明「raw 写没出现在别的文件里」；它证明不了「白名单里那几处没有
+;;; 绕过协议」。这一段真的改一块 buffer document，逐条数 revision / 通知 / 撤销。
+
+(defun audit-document ()
+  "用 SIMPLE-DOCUMENT 数事务：它的 revision 恰好「一次事务 +1」。
+（buffer 投影的 revision 跟着 Cluffer 的 item 数走 —— 那是另一个语义，见下段。）"
+  (let ((document (eikonal.document:make-text-document "abc")))
+    (eikonal.document:document-clear-undo-history document)
+    document))
+
+(defun undo-depth-of (document)
+  (cond ((typep document 'eikonal.document::simple-document)
+         (length (eikonal.document::%simple-undo-stack document)))
+        (t (length (eikonal.base::buffer-document-undo-stack document)))))
+
+(defun state-of (document)
+  (list (eikonal.document:document-revision document)
+        (undo-depth-of document)))
+
+(defmacro with-counted-listener ((document) &body body)
+  "把 BODY 里发生的通知次数绑到 COUNT。"
+  (let ((count (gensym "COUNT")))
+    `(let* ((,count 0)
+            (function (lambda (ignored) (declare (ignore ignored)) (incf ,count))))
+       (eikonal.document:document-add-change-listener ,document function)
+       (unwind-protect (progn ,@body ,count)
+         (eikonal.document:document-remove-change-listener ,document function)))))
+
+(defun one-step-p (label document thunk)
+  "跑 THUNK，断言 revision +1、撤销栈 +1、通知恰好一次；答案为 (values 新状态)。"
+  (let* ((before (state-of document))
+         (notified (with-counted-listener (document) (funcall thunk)))
+         (after (state-of document)))
+    (check (format nil "~a：一次 revision、一个撤销条目、一次通知" label)
+           (and (= (first after) (1+ (first before)))
+                (= (second after) (1+ (second before)))
+                (= notified 1))
+           (format nil "rev ~s→~s undo ~s→~s notify=~d"
+                   (first before) (first after) (second before) (second after) notified))
+    after))
+
+(let ((document (audit-document)))
+  ;; 4a 命令内：命令边界的事务（call-with-document-command-transaction）
+  (one-step-p "命令内的编辑"
+              document
+              (lambda ()
+                (eikonal.document:call-with-document-command-transaction
+                 document
+                 (lambda ()
+                   (eikonal.document:document-insert
+                    document (eikonal.document:document-end-position document)
+                    (list (eikonal.document:make-text-run "d")))))))
+  ;; 4b 命令外直接写：document-insert 自己开事务
+  (one-step-p "命令外的直接写"
+              document
+              (lambda ()
+                (eikonal.document:document-insert
+                 document (eikonal.document:document-end-position document)
+                 (list (eikonal.document:make-text-run "e")))))
+  ;; 4c 注解写入
+  (one-step-p "写注解"
+              document
+              (lambda ()
+                (eikonal.document:document-add-annotation
+                 document
+                 (eikonal.document:make-annotation
+                  (eikonal.document:make-document-position 0 0)
+                  (eikonal.document:make-document-position 1 0)
+                  '(:face :bold)))))
+  ;; 4d 删除
+  (one-step-p "删除"
+              document
+              (lambda ()
+                (eikonal.document:document-delete
+                 document
+                 (eikonal.document:make-document-range
+                  (eikonal.document:make-document-position 0 0)
+                  (eikonal.document:make-document-position 1 0)))))
+  ;; 4e 撤销也恰好一次通知、且撤销栈回到上一步
+  (let* ((before (state-of document))
+         (notified (with-counted-listener (document)
+                     (eikonal.document:document-undo document)))
+         (after (state-of document)))
+    (check "撤销：一次 revision、撤销栈减一、一次通知"
+           (and (eikonal.document:document-redoable-p document)
+                (= (first after) (1+ (first before)))
+                (= (second after) (1- (second before)))
+                (= notified 1))
+           (format nil "rev ~s→~s undo ~s→~s notify=~d"
+                   (first before) (first after) (second before) (second after) notified))))
+
+;;; ---------------------------------------------------------------------------
+;;; 5. 例外表：只减不增
+;;; ---------------------------------------------------------------------------
+
+(check "例外表总上限 ≤ 5 处（只减不增）"
+       (<= (reduce #'+ *allowlist* :key #'second) 5)
+       (format nil "~d 处" (reduce #'+ *allowlist* :key #'second)))
 
 (unless (report-audit :label "document 写路径检查")
   (sb-ext:exit :code 1))

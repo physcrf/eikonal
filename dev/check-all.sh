@@ -158,6 +158,8 @@ python3 "$eikonal/tools/check-style.py" --tracked
 python3 "$eikonal/tools/check-file-size.py"
 ( cd "$eikonal" && sbcl --non-interactive --load "$here/check-structure.lisp" )
 python3 "$eikonal/tools/check-doc-facts.py"
+# 文档链接与 `./dev/...` / `make ...` 命令必须真的能落地（Q1-D3）。
+python3 "$eikonal/tools/check-doc-links.py"
 
 say "=== 2/2 editor build (no window) ==="
 ( cd "$eikonal" && EIKONAL_PACKAGES=0 EIKONAL_PACKAGE_AUTO_LOAD=none \
@@ -284,6 +286,8 @@ if [ "$full" = 1 ]; then
     # Q1-A3/A4：属性测试与编辑 fuzz 进默认审计集（都是秒级；fuzz 约 12s）。
     run_audit document-properties sbcl --non-interactive \
         --load check-document-properties.lisp
+    # Q1-C1：软换行在排版层（一行 = 一个节点是永久边界）。
+    run_audit soft-wrap sbcl --non-interactive --load check-soft-wrap.lisp
     run_audit edit-fuzz env SDL_VIDEODRIVER=offscreen \
         sbcl --non-interactive --load check-edit-fuzz.lisp
     run_audit tree-annotations sbcl --non-interactive --load check-tree-annotations.lisp
@@ -313,6 +317,8 @@ if [ "$full" = 1 ]; then
     run_audit platform-runtime sbcl --non-interactive --load check-platform-runtime.lisp
     run_audit platform-write sbcl --non-interactive --load check-platform-write.lisp
     run_audit runtime-recovery bash check-runtime-recovery.sh
+    # Q1-B4：工具链版本快照（只报告；差异不判红，缺基线才失败）。
+    run_audit versions bash check-versions.sh
     run_audit agent-eval env SDL_VIDEODRIVER=offscreen \
         sbcl --non-interactive --load check-agent-eval.lisp
     run_audit platform-self sbcl --non-interactive --load check-platform-self.lisp

@@ -273,6 +273,34 @@ PPM 是中间产物（一张 6MB），不入库；`snapshots/` 只留**文档真
 - 断言要能**真的失败**：加像素/度量断言时，先确认在旧行为下它会红（这一路上有三条
   断言因为「怎么写都过」被重写过）。
 
+### 9. 隐性约定（20 条，Q1-B5）
+
+这些以前只在作者脑子里，或者散在 `AGENTS.md` / `STYLE.md` / 各审计文件头里。一条一句
+「不做会怎样」；新窗口照这个做，能少撞一半的墙。
+
+| # | 约定 | 不做会怎样 |
+|---|---|---|
+| 1 | 新审计必须打 `@@@` 行，失败时非零退出 | `check-audit-contract` 直接红；更糟的是审计红了门禁还绿 |
+| 2 | 新审计文件头写「回答什么问题、哪条断言曾在哪个 bug 上红过」 | 半年后没人知道这个审计在防什么，删也不敢删 |
+| 3 | 跑门禁不要接 `\| tail`，后台跑 + `dev/gate-status.sh` 轮询 | 输出全被缓冲，15 分钟的门禁看起来像卡死 |
+| 4 | 同一工作区同一时间只跑一个门禁（flock） | 两个门禁互相盲等，谁也跑不完 |
+| 5 | 多窗口并行构建时各自设 `EIKONAL_FASL_DIR` | 抢同一个 `_eikonal-fasl/`，fasl 互相覆盖 |
+| 6 | 大文件只减不增：改完跑 `tools/check-file-size.py` | LF1 ratchet 失败；文件继续长，没人再敢拆 |
+| 7 | 一个文件里的注释语言要统一（`check-style.py` 结构类现在计入退出码） | 结构类欠账回潮，`--tracked` 一夜变红 |
+| 8 | 新增可安装包必须带 `eikonal-package.sexp` 和 `:api-version` | `check-doc-facts` / `package-index` 红，包也装不上 |
+| 9 | `eikonal.api` 的稳定面只增不删（v13 冻结） | 九个包与用户脚本断裂；要收缩得另立任务 |
+| 10 | 新导出的符号必须进 `code/api/surface.lisp` 的分层表 | `check-api-surface` 红，而且导出面会悄悄变宽 |
+| 11 | 审计里的随机要用固定 seed，不用 `*random-state*` 默认态 | flake 无法复现，最后只能 skip —— 等于没写 |
+| 12 | 时序/帧测试用 `wait-until` 轮询，不 sleep 固定时长 | 慢机器上偶发红，快机器上装死 |
+| 13 | 离屏审计在 `check-all.sh` 里写 `env SDL_VIDEODRIVER=offscreen` | 无 DISPLAY 的机器上整个审计红，跟被测代码无关 |
+| 14 | 写盘只走 `write-buffer-to-path`（临时文件 + rename） | 中途出错把旧文件截断（2026-10-31 真的写没过一个 208 字节的 `.eik`） |
+| 15 | 打开着的 document 事务里不许撤销 | `document-undo` 直接报错：撤销会破坏正在记录的历史 |
+| 16 | 在别的 document 事务开着时改派生文档，必须 `call-with-document-transaction-suspended` | 触发「事务不能跨 document 嵌套」，字留在输入框、屏幕没反应（2026-11-01） |
+| 17 | 文档里的数字（审计数、API 版本、包版本）由 `tools/check-doc-facts.py` 校验，改代码顺手跑它 | 门禁红；或者数字悄悄过期，读到的人按错的数做判断 |
+| 18 | 文档里的相对链接与 `./dev/...` / `make ...` 必须存在（`tools/check-doc-links.py`） | 新窗口照文档跑第一条命令就断在那里 |
+| 19 | 提交只 `git add` 自己改的文件，禁止 `git add -A` | 把别人的半成品一起提交，回滚时牵连一片 |
+| 20 | 修 bug 前先写一个能红的断言（审计断言或 `dev/audits/mutation-seeds.sexp` 的种子） | 回归没人拦，同一个坑踩第二次 |
+
 ---
 
 ## 二、怎么跑
@@ -296,8 +324,9 @@ done
 ## 三、audits/ — 审计清单
 
 每个脚本的文件头写明它回答的问题与断言数；全量列表就是 `ls audits/check-*.lisp`
-（112 个：111 个 `.lisp` + 1 个 `.sh`）。分组、是否进门禁、最近验证日期见
-[`audits/README.md`](audits/README.md)。`--full` 跑全部 106 个；
+（114 个：113 个 `.lisp` + 1 个 `.sh`）。分组、是否进门禁、最近验证日期见
+[`audits/README.md`](audits/README.md)。`--full` 跑全部 109 个；
+（数字由 `python3 tools/check-doc-facts.py` 校验，改完审计顺手跑它。）
 `audits/audit-support.lisp` 是共用的 `check` 与汇总，`audits/audit-tools.lisp` 负责
 命令表按键 dump。跑单个：`sbcl --non-interactive --load check-undo.lisp`。
 
