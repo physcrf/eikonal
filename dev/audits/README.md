@@ -79,7 +79,7 @@ sbcl --non-interactive --load check-document-model.lisp
 | `check-extension-neutrality` | core-only 镜像、kind 注册/卸载、details 默认实现、无 math 包时无 formula-path、core 源码无插件 FIND-PACKAGE、kind→能力由插件登记 |
 | `check-document-projection` | 按行缓存的 Cluffer 文档视图：节点身份、索引、坐标往返、注解缓存、message-node 缓存 |
 | `check-document-surface` | document surface：session 接线、editable/只读命令表、布局缓存、滚动、mark/选区/复制、对象命中、每窗 undo、按节点上下移动（离屏） |
-| `check-document-transaction` | 事务、回滚、document undo/redo |
+| `check-document-transaction` | 事务、回滚、document undo/redo；监听者契约（报错不失败、重入被拒并报告） |
 | `check-document-properties` | document 事务属性测试：1000 条随机 insert/delete/replace + undo/redo 序列验五条不变量（Q1-A3） |
 | `check-tree-annotations` | tree backend 在 run 内编辑时注解跟着走（与 buffer backend 对照） |
 | `check-document-window` | 只读 document 窗口、聊天 document 面板（只读 session/builder 刷新）、builder 源、滚动 |
