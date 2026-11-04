@@ -1,18 +1,20 @@
 # dev — 调试与审计用的外围工具
 
-把 Second Climacs（climacs-2）在本地 CLIM fork 上跑起来时用的审计脚本、探针、演示
-和常驻 REPL 的调试通道。它们**不是编辑器源码**（编辑器在 `../code/`），但和它一起
-版本控制，因为它们记录了「怎么验证」和「怎么踩坑」，是这套东西能继续改下去的前提。
+把 Second Climacs（climacs-2）在本地 CLIM fork 上跑起来时用的审计脚本、探针和演示。
+它们**不是编辑器源码**（编辑器在 `../code/`），但和它一起版本控制，因为它们记录了
+「怎么验证」和「怎么踩坑」，是这套东西能继续改下去的前提。
 
 ```
 audits/          自动审计：只加载、不开窗，结论打成 @@@ 行，配同名 .log
 tools/           一次性工具：生成符号表/度量、跑引擎自己的测试、把公式画成图
-repl/            常驻 SBCL REPL + 窗口：演示、多窗口/标签测试、诊断探针
 snapshots/       仓库根 README 引用的那张截图（panel-real.png）；其余抓图不入库
-self-dev/        人机结对自修改：一进程一回合 + 门禁 + 失败回滚（见 self-dev/README.md）
 eval/            评测：tier-b 自省问答
 README.md        这份文件：目录、**约定与坑**、怎么跑
 ```
+
+改完代码就重启：`./run.sh` 起一个新镜像。`dev/reload.sh` 与 `dev/self-dev/`
+（热加载通道、人机结对自修改循环）已于 2026-11-04 删除——作者实际更习惯每次重启，
+少一套常驻状态和一条要维护的旁路。
 
 审计和演示都自己做 ASDF 输出重定向（fasl 进本 checkout 的 `_eikonal-fasl/`），
 不会写 `~/.cache/common-lisp`。
@@ -289,35 +291,13 @@ for f in check-rich-text-framework check-rich-text \
 done
 ```
 
-### 改完不重启：热加载（dev/reload.sh）
-
-eikonal 是 Lisp 镜像，改完只有载入镜像才生效。除了重启应用，还可以用常驻镜像把
-改过的文件直接 `load` 进去：
-
-```sh
-./dev/reload.sh up                      # 后台起镜像 + 开一个 eikonal 窗口（首次会编译）
-./dev/reload.sh code/gui/clim-esa/chat/chat-presentation.lisp
-./dev/reload.sh --changed               # 按 git status 把改过的 .lisp 都 load 一遍
-./dev/reload.sh eval '(foo)'            # 直接送一个 form
-./dev/reload.sh status / down           # 在不在跑 / 退出
-```
-
-- 窗口跑在**自己的进程**里（CLIM 的 SDL2 后端要求「初始化 SDL2 的进程」和「跑事件
-  循环的进程」是同一个），REPL 主线程保持空闲，所以镜像忙起来窗口不会冻住。
-- `up --no-window` 只起镜像不开窗；`SDL_VIDEODRIVER=offscreen` 下也能开，不弹窗。
-- 发进 FIFO 之前会做**括号配平检查**：REPL 的 reader 在括号不配对时会一直等输入，
-  把后续 form 全吞进去，看上去就是「REPL 卡死」。
-- 状态放在 `dev/.reload/`（fifo 与日志），已在 `.gitignore` 里。
-
-
-
 ---
 
 ## 三、audits/ — 审计清单
 
 每个脚本的文件头写明它回答的问题与断言数；全量列表就是 `ls audits/check-*.lisp`
-（当前 83 个）。分组、是否进门禁、最近验证日期见
-[`audits/README.md`](audits/README.md)。`--full` 跑全部 80 个；
+（112 个：111 个 `.lisp` + 1 个 `.sh`）。分组、是否进门禁、最近验证日期见
+[`audits/README.md`](audits/README.md)。`--full` 跑全部 106 个；
 `audits/audit-support.lisp` 是共用的 `check` 与汇总，`audits/audit-tools.lisp` 负责
 命令表按键 dump。跑单个：`sbcl --non-interactive --load check-undo.lisp`。
 

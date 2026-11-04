@@ -315,7 +315,6 @@ if [ "$full" = 1 ]; then
     cp "$self_source" "$audit_state/platform-self.lisp.bak"
     run_audit self-hosting sbcl --non-interactive --load check-self-hosting.lisp
     cp "$audit_state/platform-self.lisp.bak" "$self_source"
-    run_audit self-dev sbcl --non-interactive --load check-self-dev.lisp
     run_audit approval-bridge sbcl --non-interactive --load check-approval-bridge.lisp
     run_audit modes sbcl --non-interactive --load check-modes.lisp
     run_audit text-mode sbcl --non-interactive --load check-text-mode.lisp

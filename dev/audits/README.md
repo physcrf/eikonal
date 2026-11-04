@@ -1,4 +1,4 @@
-> 2026-11-03。共 112 个 `check-*.lisp` + 1 个 `check-*.sh`；`--full` 跑其中 107 个核心审计，
+> 2026-11-04。共 111 个 `check-*.lisp` + 1 个 `check-*.sh`；`--full` 跑其中 106 个核心审计，
 > `check-package-workspace`、`check-eikon-cross`、`check-auto-load` 由 `make packages`
 > 调用；`check-font-metrics` / `check-glyph-dump` 有断言，也在 `--full` 里。
 > 数字会随开发变化，权威列表用 `ls check-*`。
@@ -24,7 +24,7 @@ sbcl --non-interactive --load check-document-model.lisp
 新增审计时：文件头写清「回答什么问题、断言几项」，在下面表里加一行，必要时接进
 `check-all.sh --full`。
 
-## 审计索引（113 个脚本；`--full` 跑 107 个）
+## 审计索引（112 个脚本；`--full` 跑 106 个）
 
 | 审计 | 覆盖 |
 | --- | --- |
@@ -124,7 +124,6 @@ sbcl --non-interactive --load check-document-model.lisp
 | `check-render-nodes` | `node-metrics` / `render-node` / surface 绘制（`draw-document` 已删） |
 | `check-runtime-registry` | 运行时注册表 |
 | `check-runtime-recovery.sh` | 破坏性演练：毒化一次性 image → 新进程恢复（E4a） |
-| `check-self-dev` | 人机结对自修改：一轮不自动提交、门禁失败留档并回滚、脏树与参数 |
 | `check-self-hosting` | E6 闭环：改动 → cold build → 装载 → 回归 → 还原 |
 | `check-session-undo` | session 撤销归属、一条命令多个编辑、连续打字合并、跨 session 保护 |
 | `check-text-mode` | `.txt`/`.text`/无后缀回落、纯文本能力与 codec、对象/块拒绝、打开-编辑-保存 round-trip、只读 |

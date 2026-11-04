@@ -59,19 +59,6 @@ dev/gate-status.sh              # 或在脚本里：flock -n .eikonal-gate.lock 
 - 单个审计的完整输出：`dev/audits/_failure-<name>.log`
 - 每次运行的完整日志：`dev/.gate.log`（追加，每次开头有 `=== gate start ... args:... ===`）
 
-## 改完想立刻看到效果：热加载，不要每次重启
-
-```sh
-./dev/reload.sh up                    # 常驻镜像 + 一个 eikonal 窗口
-./dev/reload.sh --changed             # 把 git status 里改过的 .lisp 都 load 进去
-./dev/reload.sh <file.lisp>           # 或者只 load 一个
-./dev/reload.sh down
-```
-
-- 窗口在自己的进程里跑，REPL 主线程空闲 —— 镜像忙/掉进调试器不会冻住窗口。
-- 发进去之前会做括号配平检查（不配对时 reader 会把后续 form 全吞掉，看起来像卡死）。
-- **只有 load 过的文件生效**：改了宏/包定义、或者改了 ASDF 依赖，还是要重启。
-
 ## 并发
 
 - 多个会话同时改这个仓库时，同一时间只让一个会话跑门禁；别人的门禁在跑时，

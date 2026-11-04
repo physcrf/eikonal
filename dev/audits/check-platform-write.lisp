@@ -86,7 +86,7 @@
       (error "找不到 eikonal 仓库根")))
 
 (defparameter *probe-path* (merge-pathnames "dev/audits/.tmp-load-file-probe.lisp" *self-root*))
-(defparameter *outside-path* (merge-pathnames "self-dev-load-file-probe.lisp"
+(defparameter *outside-path* (merge-pathnames "load-file-probe.lisp"
                                               (uiop:temporary-directory)))
 (defparameter *unsafe-path* (merge-pathnames "dev/audits/.tmp-load-file-unsafe.lisp" *self-root*))
 (defparameter *pkg-path* (merge-pathnames "dev/audits/.tmp-load-file-pkg.lisp" *self-root*))

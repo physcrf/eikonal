@@ -368,7 +368,7 @@ move 下一条
 窗口层（`dired-visit` 之后 view 是 `dired-view`、`view-wrap-lines-p` 为 nil、`RET`
 打开文件后当前缓冲区切换、`^` 回到父目录）**目前没有单独的离屏审计**：
 `check-dired.lisp` 只覆盖文件系统层与 document 构造，命令表/`RET` 绑定在里面。
-这几条要用真窗口验（`./dev/reload.sh up` 起一个镜像手工点），别去找并不存在的
+这几条要用真窗口验（`./run.sh` 起一个镜像手工点），别去找并不存在的
 `check-dired-window.lisp`。
 
 ### 10.3 门禁
