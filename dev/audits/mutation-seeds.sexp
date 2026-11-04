@@ -87,7 +87,7 @@
 (:id "mx-lists-internal-commands" :audit "command-layer" :file "code/gui/clim-esa/extended-command.lisp"
  :find "                  (command-visible-p command))" :replace "                  t)" :why
  "M-x 候选不过滤可见性：内部命令漏进用户入口，集合级断言必须红")
-(:id "listener-error-propagates" :audit "document-transaction" :file "code/document/simple-document.lisp"
+(:id "listener-error-propagates" :audit "document-transaction" :file "code/document/notify.lisp"
  :find "      (error (condition)
         (format *error-output*"
  :replace "      (error (condition)
