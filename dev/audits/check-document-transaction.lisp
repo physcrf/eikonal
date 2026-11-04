@@ -213,6 +213,57 @@
            (equal (plain document) "ab"))))
 
 ;;; ---------------------------------------------------------------------------
+;;; 监听者契约（Q1-A1 升级候选第 9 条，2026-11-05）
+;;;
+;;; 契约：**监听者不能把编辑弄失败**。事务已经提交、撤销条目已经落下；再往外抛只会
+;;; 让调用方以为「没改成」。监听者报错时报到 *ERROR-OUTPUT* 并继续通知下一个。
+;;; 重入同理：监听者里撤销/开事务会 signal，被同样忽略。
+;;; ---------------------------------------------------------------------------
+
+(let* ((document (eikonal.document:make-text-document "ab"))
+       (called '()))
+  (eikonal.document:document-add-change-listener
+   document (lambda (ignored) (declare (ignore ignored)) (error "listener boom")))
+  (eikonal.document:document-add-change-listener
+   document (lambda (ignored) (declare (ignore ignored)) (push :second called)))
+  (let ((output (with-output-to-string (stream)
+                  (let ((*error-output* stream))
+                    (eikonal.document:document-insert
+                     document (eikonal.document:document-end-position document)
+                     (list (eikonal.document:make-text-run "c")))))))
+    (check "监听者报错不会让编辑失败：正文改了"
+           (string= "abc" (plain document))
+           (plain document))
+    (check "监听者报错后 revision 仍前进到 1"
+           (= 1 (revision document))
+           (format nil "~d" (revision document)))
+    (check "监听者报错不影响后面的监听者"
+           (equal called '(:second)))
+    (check "监听者报错被报告到 *ERROR-OUTPUT*"
+           (search "listener boom" output)
+           output)
+    (check "监听者报错的编辑仍留下一个撤销条目"
+           (and (eikonal.document:document-undoable-p document)
+                (progn (eikonal.document:document-undo document)
+                       (string= "ab" (plain document)))))))
+
+(let* ((document (eikonal.document:make-text-document "ab")))
+  (eikonal.document:document-add-change-listener
+   document (lambda (ignored)
+              (declare (ignore ignored))
+              ;; 监听者重入：提交过程中撤销 → 事务还开着，必须被拒绝并被忽略。
+              (eikonal.document:document-undo document)))
+  (let ((output (with-output-to-string (stream)
+                  (let ((*error-output* stream))
+                    (eikonal.document:document-insert
+                     document (eikonal.document:document-end-position document)
+                     (list (eikonal.document:make-text-run "c")))))))
+    (check "监听者里重入撤销被拒绝，编辑本身不受影响"
+           (and (string= "abc" (plain document))
+                (search "事务" output))
+           output)))
+
+;;; ---------------------------------------------------------------------------
 ;;; 6. 替换与撤销
 ;;; ---------------------------------------------------------------------------
 

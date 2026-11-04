@@ -154,10 +154,23 @@ empty annotation list is a no-op: it records no revision and no undo step."
 
 (defun note-document-change (document)
   "Bump DOCUMENT's revision and tell its listeners.  Called once per edit, after
-the nodes and annotations are in place."
+the nodes and annotations are in place.
+
+A listener that signals does not fail the edit: the edit has already been applied
+and its undo entry recorded, so propagating would tell the caller "nothing
+changed" when it did.  The error is reported on *ERROR-OUTPUT* and the remaining
+listeners still run - otherwise one broken listener silently stops every later
+view from updating.  (Reentrancy has the same shape: a listener that tries to
+undo or open another transaction signals DOCUMENT-TRANSACTION-ERROR, which is
+reported and ignored the same way.)"
   (incf (document-revision document))
   (dolist (listener (copy-list (%listeners document)) document)
-    (funcall listener document)))
+    (handler-case (funcall listener document)
+      (error (condition)
+        (format *error-output*
+                "~&!!! document 变更监听者 ~s 报错（已忽略，编辑本身成功）：~a~%"
+                listener condition)
+        (finish-output *error-output*)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Editing

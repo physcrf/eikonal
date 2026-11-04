@@ -139,6 +139,10 @@ annotation 是「文档范围内的属性」，与 Emacs text properties 类似�
   那条事务，归属不变；一条命令里多次 `SESSION-EDIT` 仍然只产生一个条目。
   （旧实现是每 session 压一个本地栈；一条命令里多次编辑会把同一事务压多次，之后
   撤销会被永远对不上的旧条目卡住。）
+- **监听者契约**：变更监听者抛错**不会**让编辑失败（事务已提交、撤销条目已落下，
+  再往外抛只会让调用方以为「没改成」）；错误报到 `*ERROR-OUTPUT*`，其余监听者照常
+  收到通知。监听者里重入撤销/开事务会 signal `document-transaction-error`，同样被
+  忽略并报告。审计：`check-document-transaction` 的「监听者契约」一节。
 - 直接编辑与跨缓冲区编辑仍走 Cluffer 回落路径。
 
 ## 3. Kill ring

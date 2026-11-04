@@ -1,195 +1,98 @@
-;;; 变异自检的种子：每颗种子是一个「作者事先不知道」的 bug 的替身。
-;;;
-;;; 字段：
-;;;   :id       种子名（报告里用；`--seeds` 按它筛）
-;;;   :audit    应当变红的审计（dev/audits/check-<audit>.lisp）
-;;;   :file     相对 checkout 根的文件
-;;;   :find     原文里**恰好出现一次**的片段（种子漂了会明确报错，不会假装变红）
-;;;   :replace  替换后的片段
-;;;   :why      这条 bug 对应审计里的哪条断言 / 哪个真实缺陷
-;;;
-;;; 选种子的原则（Q1-A1/A2）：
-;;;   * 改的是**实现**，不是测试；
-;;;   * 每条都是行为级缺陷，不是「删一行让编译失败」；
-;;;   * :audit 是**现在就该抓住它**的那个审计 —— 抓不住说明断言不够，回 A1 补。
-;;;
-;;; 跑法：dev/mutation-check.sh（在 git worktree 副本里跑，主 checkout 不动）。
+;;; 变异自检的种子（数据文件，由 dev/audits/mutation-check.lisp 读）。
+;;; 字段：:id / :audit / :file / :find / :replace / :why。
 
-((:id "document-revision-not-bumped"
-  :audit "document-transaction"
-  :file "code/document/simple-document.lisp"
-  :find "(incf (document-revision document))"
-  :replace "(document-revision document)"
-  :why "编辑不推进 revision：document 审计的「自由编辑之后 revision 是 1」必须红")
-
- (:id "document-transaction-not-committed"
-  :audit "document-transaction"
-  :file "code/document/transaction.lisp"
-  :find "(multiple-value-prog1 (funcall function)
+(
+(:id "document-revision-not-bumped" :audit "document-transaction" :file "code/document/simple-document.lisp"
+ :find "(incf (document-revision document))" :replace "(document-revision document)" :why
+ "编辑不推进 revision：document 审计的「自由编辑之后 revision 是 1」必须红")
+(:id "document-transaction-not-committed" :audit "document-transaction" :file
+ "code/document/transaction.lisp" :find "(multiple-value-prog1 (funcall function)
                       (setf completed-p t)
                       (document-transaction-commit document transaction))"
-  :replace "(multiple-value-prog1 (funcall function)
+ :replace "(multiple-value-prog1 (funcall function)
                       (setf completed-p t)
                       (values))"
-  :why "事务正常返回却不提交：revision/监听者/撤销历史全不更新")
-
- (:id "document-transaction-not-rolled-back"
-  :audit "document-transaction"
-  :file "code/document/transaction.lisp"
-  :find "(unless completed-p
+ :why "事务正常返回却不提交：revision/监听者/撤销历史全不更新")
+(:id "document-transaction-not-rolled-back" :audit "document-transaction" :file
+ "code/document/transaction.lisp" :find "(unless completed-p
                    (document-transaction-rollback document transaction))"
-  :replace "(unless completed-p
+ :replace "(unless completed-p
                    (values))"
-  :why "抛错后不回滚：正文/注解/revision 都回不到原样，回滚那组断言必须红")
-
- (:id "fold-group-wraps-single-item"
-  :audit "fold"
-  :file "code/fold/group.lisp"
-  :find "(if (null (rest run))"
-  :replace "(if nil"
-  :why "单个可折项也被包成单元素列表：聊天/折叠模板的旧形状假设会跟着错")
-
- (:id "decoration-insert-at-start-does-not-shift"
-  :audit "decoration-editing"
-  :file "code/base/decorations-edit.lisp"
-  :find "(if (<= column start) (+ start count) start)"
-  :replace "(if (< column start) (+ start count) start)"
-  :why "在 span 起点插入时不右移：Emacs 文本属性语义破了（起点插入在 span 外）")
-
- (:id "completion-common-prefix-uses-mismatch"
-  :audit "buffer-switch"
-  :file "code/base/completion.lisp"
-  :find "(char= (char string i) (char first i))"
-  :replace "(char/= (char string i) (char first i))"
-  :why "公共前缀退化成「第一个不同字符的位置」，补全只剩空串")
-
- (:id "kill-ring-pushes-empty-fragment"
-  :audit "kill-ring"
-  :file "code/base/kill-ring.lisp"
-  :find "(unless (doc:fragment-empty-p fragment)"
-  :replace "(progn"
-  :why "空片段也进环：缓冲区末尾按一下 C-k 会把上一条 kill 顶掉")
-
- (:id "internal-commands-visible-in-mx"
-  :audit "command-layer"
-  :file "code/gui/clim-esa/base/command-source.lisp"
-  :find "(not (internal-command-p name)))"
-  :replace "(progn name t))"
-  :why "所有内部命令都进了用户入口：M-x/帮助/用户键绑定会被 COM- 命令淹没")
-
- (:id "raw-cluffer-write-outside-allowlist"
-  :audit "document-write-paths"
-  :file "code/base/file-io.lisp"
-  :find "(setf (buffer-saved-document buffer)"
-  :replace "(eikonal.cluffer:insert-item buffer 0 nil)
+ :why "抛错后不回滚：正文/注解/revision 都回不到原样，回滚那组断言必须红")
+(:id "fold-group-wraps-single-item" :audit "fold" :file "code/fold/group.lisp" :find "(if (null (rest run))"
+ :replace "(if nil" :why "单个可折项也被包成单元素列表：聊天/折叠模板的旧形状假设会跟着错")
+(:id "decoration-insert-at-start-does-not-shift" :audit "decoration-editing" :file
+ "code/base/decorations-edit.lisp" :find "(if (<= column start) (+ start count) start)" :replace
+ "(if (< column start) (+ start count) start)" :why "在 span 起点插入时不右移：Emacs 文本属性语义破了（起点插入在 span 外）")
+(:id "completion-common-prefix-uses-mismatch" :audit "buffer-switch" :file "code/base/completion.lisp" :find
+ "(char= (char string i) (char first i))" :replace "(char/= (char string i) (char first i))" :why
+ "公共前缀退化成「第一个不同字符的位置」，补全只剩空串")
+(:id "kill-ring-pushes-empty-fragment" :audit "kill-ring" :file "code/base/kill-ring.lisp" :find
+ "(unless (doc:fragment-empty-p fragment)" :replace "(progn" :why "空片段也进环：缓冲区末尾按一下 C-k 会把上一条 kill 顶掉")
+(:id "internal-commands-visible-in-mx" :audit "command-layer" :file
+ "code/gui/clim-esa/base/command-source.lisp" :find "(not (internal-command-p name)))" :replace
+ "(progn name t))" :why "所有内部命令都进了用户入口：M-x/帮助/用户键绑定会被 COM- 命令淹没")
+(:id "raw-cluffer-write-outside-allowlist" :audit "document-write-paths" :file "code/base/file-io.lisp" :find
+ "(setf (buffer-saved-document buffer)" :replace "(eikonal.cluffer:insert-item buffer 0 nil)
   (setf (buffer-saved-document buffer)"
-  :why "绕过 document 协议直接写 Cluffer：撤销/注解/监听者全部不更新")
-
- (:id "buffer-modified-p-always-true"
-  :audit "file-io"
-  :file "code/base/file-io.lisp"
-  :find "(not (equal (document-form (document-of-buffer buffer))
+ :why "绕过 document 协议直接写 Cluffer：撤销/注解/监听者全部不更新")
+(:id "buffer-modified-p-always-true" :audit "file-io" :file "code/base/file-io.lisp" :find
+ "(not (equal (document-form (document-of-buffer buffer))
               (buffer-saved-document buffer))))"
-  :replace "(not (null (document-form (document-of-buffer buffer)))))"
-  :why "「盘上就是现在这份」之后仍算有改动：每次保存都提示未保存")
-
- (:id "text-mode-loses-txt-suffix"
-  :audit "text-mode"
-  :file "code/base/text-mode.lisp"
-  :find "(define-file-type (\"txt\" \"text\") text-mode)"
-  :replace "(define-file-type (\"text\") text-mode)"
-  :why ".txt 不再自动选 text-mode：打开纯文本落到 fundamental，能力集不对")
-
- (:id "legacy-layout-call-returns"
-  :audit "layout-authority"
-  :file "code/typesetting/metrics.lisp"
-  :find "(cl:in-package #:eikonal.typesetting)"
-  :replace "(cl:in-package #:eikonal.typesetting)
+ :replace "(not (null (document-form (document-of-buffer buffer)))))" :why "「盘上就是现在这份」之后仍算有改动：每次保存都提示未保存")
+(:id "text-mode-loses-txt-suffix" :audit "text-mode" :file "code/base/text-mode.lisp" :find
+ "(define-file-type (\"txt\" \"text\") text-mode)" :replace "(define-file-type (\"text\") text-mode)" :why
+ ".txt 不再自动选 text-mode：打开纯文本落到 fundamental，能力集不对")
+(:id "legacy-layout-call-returns" :audit "layout-authority" :file "code/typesetting/metrics.lisp" :find
+ "(cl:in-package #:eikonal.typesetting)" :replace "(cl:in-package #:eikonal.typesetting)
 
 (defun mutation-probe (document) (layout-document document))"
-  :why "旧布局入口 LAYOUT-DOCUMENT 被重新调用：布局又从 Cluffer 行来，绕过 document")
-
- (:id "typesetting-char-width-drifts"
-  :audit "typesetting-parity"
-  :file "code/typesetting/metrics.lisp"
-  :find "(char-width 8.0 :type real)"
-  :replace "(char-width 9.0 :type real)"
-  :why "字符宽度漂了：冻结的几何 fixture（行数/每行 y/text-box 宽度）必须红")
-
- (:id "api-surface-version-zero"
-  :audit "api-surface"
-  :file "code/api/surface.lisp"
-  :find "(defparameter +api-surface-version+ 1"
-  :replace "(defparameter +api-surface-version+ 0"
-  :why "分层表版本不是正整数：分层变更无法记账，稳定面承诺失去锚点")
-
- (:id "default-capabilities-lose-selection"
-  :audit "document-capabilities"
-  :file "code/base/mode-document.lisp"
-  :find "  '(:text.edit :selection :copy)"
-  :replace "  '(:text.edit :copy)"
-  :why "默认能力少了 :SELECTION：fundamental 模式里选不了、复制不了")
-
- (:id "position-map-insertion-at-point-stays"
-  :audit "document-model"
-  :file "code/document/protocol-position.lisp"
-  :find "((< index insertion-index) position)"
-  :replace "((<= index insertion-index) position)"
-  :why "插入点的位置默认不前移（ADVANCE 语义丢了）：编辑后光标留在插入的节点前")
-
- (:id "projection-view-never-syncs"
-  :audit "document-projection"
-  :file "cluffer/document/view.lisp"
-  :find "(unless (and revision (eql revision (slot-value view 'revision)))"
-  :replace "(unless (null revision)"
-  :why "revision 变了也不同步：Cluffer 文档视图永远拿第一次的节点，编辑不可见")
-
- (:id "annotation-projects-zero-length"
-  :audit "annotation-authority"
-  :file "code/base/document-adapter.lisp"
-  :find "                                   (decoration-end-line decoration)
+ :why "旧布局入口 LAYOUT-DOCUMENT 被重新调用：布局又从 Cluffer 行来，绕过 document")
+(:id "typesetting-char-width-drifts" :audit "typesetting-parity" :file "code/typesetting/metrics.lisp" :find
+ "(char-width 8.0 :type real)" :replace "(char-width 9.0 :type real)" :why
+ "字符宽度漂了：冻结的几何 fixture（行数/每行 y/text-box 宽度）必须红")
+(:id "api-surface-version-zero" :audit "api-surface" :file "code/api/surface.lisp" :find
+ "(defparameter +api-surface-version+ 1" :replace "(defparameter +api-surface-version+ 0" :why
+ "分层表版本不是正整数：分层变更无法记账，稳定面承诺失去锚点")
+(:id "default-capabilities-lose-selection" :audit "document-capabilities" :file
+ "code/base/mode-document.lisp" :find "  '(:text.edit :selection :copy)" :replace "  '(:text.edit :copy)"
+ :why "默认能力少了 :SELECTION：fundamental 模式里选不了、复制不了")
+(:id "position-map-insertion-at-point-stays" :audit "document-model" :file
+ "code/document/protocol-position.lisp" :find "((< index insertion-index) position)" :replace
+ "((<= index insertion-index) position)" :why "插入点的位置默认不前移（ADVANCE 语义丢了）：编辑后光标留在插入的节点前")
+(:id "projection-view-never-syncs" :audit "document-projection" :file "cluffer/document/view.lisp" :find
+ "(unless (and revision (eql revision (slot-value view 'revision)))" :replace "(unless (null revision)" :why
+ "revision 变了也不同步：Cluffer 文档视图永远拿第一次的节点，编辑不可见")
+(:id "annotation-projects-zero-length" :audit "annotation-authority" :file "code/base/document-adapter.lisp"
+ :find "                                   (decoration-end-line decoration)
                                    (decoration-end-column decoration)"
-  :replace "                                   (decoration-start-line decoration)
+ :replace "                                   (decoration-start-line decoration)
                                    (decoration-start-column decoration)"
-  :why "注解终点用了起点：投影出来的 annotation 是零长度，样式整段丢失")
-
- (:id "hook-depth-order-reversed"
-  :audit "runtime-registry"
-  :file "code/base/hooks.lisp"
-  :find "(stable-sort (copy-list entries) #'< :key #'%entry-depth)"
-  :replace "(stable-sort (copy-list entries) #'> :key #'%entry-depth)"
-  :why "钩子按深度倒序跑：before/after 钩子的顺序整个反了")
-
- (:id "init-file-primary-path-wrong"
-  :audit "init-file"
-  :file "code/gui/clim-esa/init-file.lisp"
-  :find "(merge-pathnames +init-file-name+"
-  :replace "(merge-pathnames \".eikonalrc\""
-  :why "初始化文件首选路径从 ~/.eikonal.d/config.lisp 退回首选的兜底位置")
- (:id "abort-hook-registration-removed"
-  :audit "keybindings"
-  :file "code/gui/clim-esa/chat/chat-commands.lisp"
-  :find "(pushnew 'cancel-selection cmd:*abort-hooks*)"
-  :replace "(values)"
-  :why "C-g 取消选区的 abort 钩子没注册：这条断言以前只打印「失败」不计退出码（Q1-A1 的发现），补强后必须红")
-
- (:id "layout-authority-box-loses-node"
-  :audit "layout-authority"
-  :file "code/typesetting/engine-lines.lisp"
-  :find "                              node-index"
-  :replace "                              0"
-  :why "文本盒的节点下标被写成 0：第二个 text-run 的盒会挂到第一个节点上，行为级断言必须红")
- (:id "inline-object-box-loses-node-index"
-  :audit "typesetting-parity"
-  :file "code/typesetting/engine-lines.lisp"
-  :find "(setf (box-node-index box) node-index)"
-  :replace "(setf (box-node-index box) -1)"
-  :why "行内对象盒不记节点下标：命中/选区与 fixture 里的对象盒断言都会红")
-
- (:id "mx-lists-internal-commands"
-  :audit "command-layer"
-  :file "code/gui/clim-esa/extended-command.lisp"
-  :find "                  (command-visible-p command))"
-  :replace "                  t)"
-  :why "M-x 候选不过滤可见性：内部命令漏进用户入口，集合级断言必须红"))
+ :why "注解终点用了起点：投影出来的 annotation 是零长度，样式整段丢失")
+(:id "hook-depth-order-reversed" :audit "runtime-registry" :file "code/base/hooks.lisp" :find
+ "(stable-sort (copy-list entries) #'< :key #'%entry-depth)" :replace
+ "(stable-sort (copy-list entries) #'> :key #'%entry-depth)" :why "钩子按深度倒序跑：before/after 钩子的顺序整个反了")
+(:id "init-file-primary-path-wrong" :audit "init-file" :file "code/gui/clim-esa/init-file.lisp" :find
+ "(merge-pathnames +init-file-name+" :replace "(merge-pathnames \".eikonalrc\"" :why
+ "初始化文件首选路径从 ~/.eikonal.d/config.lisp 退回首选的兜底位置")
+(:id "abort-hook-registration-removed" :audit "keybindings" :file "code/gui/clim-esa/chat/chat-commands.lisp"
+ :find "(pushnew 'cancel-selection cmd:*abort-hooks*)" :replace "(values)" :why
+ "C-g 取消选区的 abort 钩子没注册：这条断言以前只打印「失败」不计退出码（Q1-A1 的发现），补强后必须红")
+(:id "layout-authority-box-loses-node" :audit "layout-authority" :file "code/typesetting/engine-lines.lisp"
+ :find "                              node-index" :replace "                              0" :why
+ "文本盒的节点下标被写成 0：第二个 text-run 的盒会挂到第一个节点上，行为级断言必须红")
+(:id "inline-object-box-loses-node-index" :audit "typesetting-parity" :file
+ "code/typesetting/engine-lines.lisp" :find "(setf (box-node-index box) node-index)" :replace
+ "(setf (box-node-index box) -1)" :why "行内对象盒不记节点下标：命中/选区与 fixture 里的对象盒断言都会红")
+(:id "mx-lists-internal-commands" :audit "command-layer" :file "code/gui/clim-esa/extended-command.lisp"
+ :find "                  (command-visible-p command))" :replace "                  t)" :why
+ "M-x 候选不过滤可见性：内部命令漏进用户入口，集合级断言必须红")
+(:id "listener-error-propagates" :audit "document-transaction" :file "code/document/simple-document.lisp"
+ :find "      (error (condition)
+        (format *error-output*"
+ :replace "      (error (condition)
+        (declare (ignore condition))
+        (error \"listener failed\")
+        (format *error-output*"
+ :why "监听者错误重新抛出：编辑会「改成了却报错」，后面的监听者也收不到通知（Q1-A1 候选 #9 的反例）")
 )
