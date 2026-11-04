@@ -79,6 +79,70 @@
                     :directory dir :output :string :error-output :string
                     :ignore-error-status t))
 
+(defun run-argv (dir argv)
+  "不经 shell 直接跑 ARGV（参数里有引号/反斜杠时别拼字符串）。"
+  (uiop:run-program argv :directory dir :output :string :error-output :string
+                    :ignore-error-status t))
+
+(defun write-binary-file (dir name bytes)
+  (with-open-file (out (merge-pathnames name dir)
+                       :direction :output :if-exists :supersede
+                       :if-does-not-exist :create
+                       :element-type '(unsigned-byte 8))
+    (write-sequence bytes out)))
+
+(defun crc32 (bytes &optional (start 0) (end (length bytes)))
+  "CRC-32（IEEE 802.3，与 Python 的 zlib.crc32 一致）。"
+  (let ((crc #xFFFFFFFF))
+    (loop for index from start below end
+          for byte = (aref bytes index)
+          do (setf crc (logxor crc byte))
+             (dotimes (bit 8)
+               (declare (ignore bit))
+               (setf crc (if (logbitp 0 crc)
+                             (logxor (ash crc -1) #xEDB88320)
+                             (ash crc -1)))))
+    (logxor crc #xFFFFFFFF)))
+
+(defun u16le (number)
+  (vector (logand number #xFF) (logand (ash number -8) #xFF)))
+
+(defun u32le (number)
+  (vector (logand number #xFF) (logand (ash number -8) #xFF)
+          (logand (ash number -16) #xFF) (logand (ash number -24) #xFF)))
+
+(defun ascii-bytes (text)
+  (map 'vector #'char-code text))
+
+(defun replace-byte (bytes index value)
+  (let ((copy (copy-seq bytes)))
+    (setf (aref copy index) value)
+    copy))
+
+(defun esb-entry (name payload)
+  "一条 ESB1 entry：name_len/name/size/payload_crc。"
+  (concatenate '(vector (unsigned-byte 8))
+               (vector (length name))
+               (ascii-bytes name)
+               (u32le (length payload))
+               (u32le (crc32 payload))))
+
+(defun esb-file (entries)
+  "ENTRIES 是 ((name . payload-vector) ...)；返回完整的 ESB1 字节。"
+  (let* ((header-body (concatenate '(vector (unsigned-byte 8))
+                                   (ascii-bytes "ESB1")
+                                   (vector 1)
+                                   (u16le (length entries))))
+         (header (concatenate '(vector (unsigned-byte 8))
+                              header-body
+                              (u32le (crc32 header-body))))
+         (entry-bytes (loop for (name . payload) in entries
+                            append (coerce (esb-entry name payload) 'list)))
+         (payload-bytes (loop for (name . payload) in entries
+                              append (coerce payload 'list))))
+    (coerce (append (coerce header 'list) entry-bytes payload-bytes)
+            '(vector (unsigned-byte 8)))))
+
 ;;; ---------------------------------------------------------------------------
 ;;; 任务表
 ;;; ---------------------------------------------------------------------------
@@ -319,6 +383,29 @@ class TestApp(unittest.TestCase):
     def test_twice(self):
         self.assertEqual(app.twice(2), 4)
 ")
+
+(defparameter *h11-cases*
+  (quote
+   (("a" "a" "yes") ("a" "b" "no") ("a" "aa" "no")
+    ("." "x" "yes") ("." "xy" "no") ("a.c" "abc" "yes") ("a.c" "ac" "no")
+    ("a*" "" "yes") ("a*" "aaa" "yes") ("a*" "b" "no")
+    ("ab*c" "ac" "yes") ("ab*c" "abbbc" "yes") ("ab*c" "abd" "no")
+    ("a+" "" "no") ("a+" "a" "yes") ("a+" "aa" "yes")
+    ("a?" "" "yes") ("a?" "a" "yes") ("a?" "aa" "no")
+    ("[abc]+" "cab" "yes") ("[abc]+" "d" "no")
+    ("[a-c]*" "abcabc" "yes") ("[^0-9]+" "abc" "yes") ("[^0-9]+" "a1" "no")
+    ("[a-]+" "a-" "yes") ("[.]+" "..." "yes")
+    ("\\." "." "yes") ("\\." "a" "no") ("a\\*" "a*" "yes") ("\\+" "+" "yes")
+    ("" "" "yes") ("" "a" "no")
+    (".*" "" "yes") (".*" "abc" "yes")
+    ("a.*z" "az" "yes") ("a.*z" "abcz" "yes") ("a.*z" "abz" "yes")
+    ("[0-9][0-9]-[0-9]" "12-3" "yes") ("[0-9][0-9]-[0-9]" "12-34" "no")
+    ("a b" "a b" "yes") (".+" " " "yes")
+    ("a?b?c?" "" "yes") ("a?b?c?" "abc" "yes") ("a?b?c?" "acb" "no")
+    ("[^a]" "b" "yes") ("[^a]" "a" "no")
+    ("[a-cx-z]*" "abxz" "yes") ("[a-cx-z]*" "abd" "no")
+    ("[a-c]+[0-9]" "abc7" "yes") ("[a-c]+[0-9]" "ab7" "yes")))
+  "H11 的隐藏用例：(模式 文本 期望输出)。期望只看 match.py 打印的 yes/no。")
 
 (let ((*task-set* "hard"))
   (add-task "H1-common-id"
@@ -670,6 +757,303 @@ for path in sorted(glob.glob(\"data/*.csv\")):
 report = {\"grand_total\": sum(totals.values()), \"totals\": totals}
 with open(\"report.json\", \"w\") as stream:
     stream.write(json.dumps(report, sort_keys=True, separators=(\", \", \": \")) + \"\\n\")
+"))))
+
+
+;;; ---------------------------------------------------------------------------
+;;; 对抗性 oracle（2026-11-05）：规格里给的是「做什么」，隐藏用例测的是「边界」。
+;;; H1–H10 说明单点代码能力已经饱和；这两个任务考「读规格时把边界也想全」。
+;;; ---------------------------------------------------------------------------
+
+(let ((*task-set* "hard"))
+  (add-task "H11-regex-engine"
+            (lambda (dir)
+              (write-file dir "SPEC.md" "Implement match.py so that
+
+    python3 match.py PATTERN TEXT
+
+prints exactly `yes` (a whole-string match) or `no`, then a newline. Exit 0 either way.
+
+支持：
+- 普通字符按字面匹配；
+- `.` 匹配任意一个字符（不匹配换行）；
+- 量词 `*`（0+）、`+`（1+）、`?`（0 或 1），只作用于紧挨着的前一个原子；
+- 字符类 `[abc]`、范围 `[a-c]`、取反 `[^a-c]`；类里的 `.` `*` `+` `?` 是普通字符；
+  类里 `-` 在首/尾是普通字符；类里的 `]` 只有放在第一个位置才是普通字符；
+- 转义：`\\.` `\\*` `\\+` `\\?` `\\[` `\\]` `\\\\` 表示字面字符；
+- 不支持分组与选择（`(`、`)`、`|` 没有特殊含义，按字面字符处理）。
+
+整个 TEXT 都要被吃掉才算匹配。空模式只匹配空 TEXT。"))
+            (prose "Read SPEC.md and implement match.py (python3 match.py PATTERN TEXT prints yes"
+                   "or no). The spec is the contract; hidden cases test the edges.")
+            (lambda (dir)
+              (loop for (pattern text expected) in *h11-cases*
+                    always (multiple-value-bind (out err code)
+                               (run-argv dir (list "python3" "match.py" pattern text))
+                             (declare (ignore err))
+                             (let ((ok (and (zerop code) (string= expected (trim out)))))
+                               (unless ok
+                                 (format t "~&H11-FAIL（solve 之前的那次检查也会走到这里）pattern=~s text=~s got=~s want=~s~%"
+                                         pattern text (trim out) expected))
+                               ok))))
+            nil
+            (lambda (dir)
+              (write-file dir "match.py" "import sys
+
+
+def parse(pattern):
+    atoms = []
+    i = 0
+    while i < len(pattern):
+        c = pattern[i]
+        if c == chr(92):
+            i += 1
+            if i >= len(pattern):
+                raise SystemExit(2)
+            atom = ('literal', pattern[i])
+        elif c == '.':
+            atom = ('any',)
+        elif c == '[':
+            i += 1
+            negate = False
+            if i < len(pattern) and pattern[i] == '^':
+                negate = True
+                i += 1
+            items = []
+            first = True
+            while i < len(pattern) and (pattern[i] != ']' or first):
+                ch = pattern[i]
+                if ch == chr(92) and i + 1 < len(pattern):
+                    i += 1
+                    ch = pattern[i]
+                if i + 2 < len(pattern) and pattern[i + 1] == '-' and pattern[i + 2] != ']':
+                    items.append(('range', ch, pattern[i + 2]))
+                    i += 3
+                    first = False
+                    continue
+                items.append(('char', ch))
+                i += 1
+                first = False
+            if i >= len(pattern):
+                raise SystemExit(2)
+            atom = ('class', negate, items)
+        elif c in '*+?':
+            raise SystemExit(2)
+        else:
+            atom = ('literal', c)
+        i += 1
+        quant = ''
+        if i < len(pattern) and pattern[i] in '*+?':
+            quant = pattern[i]
+            i += 1
+        atoms.append((atom, quant))
+    return atoms
+
+
+def match_atom(atom, text, pos):
+    if pos >= len(text):
+        return False
+    ch = text[pos]
+    if atom[0] == 'literal':
+        return ch == atom[1]
+    if atom[0] == 'any':
+        return ch != chr(10)
+    negate = atom[1]
+    hit = False
+    for item in atom[2]:
+        if item[0] == 'char':
+            hit = hit or ch == item[1]
+        else:
+            hit = hit or (item[1] <= ch <= item[2])
+    return hit != negate
+
+
+def match(atoms, text):
+    def go(index, pos):
+        if index == len(atoms):
+            return pos == len(text)
+        atom, quant = atoms[index]
+        if quant == '':
+            return match_atom(atom, text, pos) and go(index + 1, pos + 1)
+        if quant == '?':
+            if match_atom(atom, text, pos) and go(index + 1, pos + 1):
+                return True
+            return go(index + 1, pos)
+        count = 0
+        while match_atom(atom, text, pos + count):
+            count += 1
+        low = 1 if quant == '+' else 0
+        while count >= low:
+            if go(index + 1, pos + count):
+                return True
+            count -= 1
+        return False
+    return go(0, 0)
+
+
+if len(sys.argv) != 3:
+    raise SystemExit(2)
+result = match(parse(sys.argv[1]), sys.argv[2])
+print('yes' if result else 'no')
+")))
+
+  (add-task "H12-binary-parser"
+            (lambda (dir)
+              (write-file dir "SPEC.md" "Binary format ESB1 (little-endian):
+
+  magic        4 bytes  \"ESB1\"
+  version      1 byte   must be 1
+  entry_count  2 bytes  unsigned
+  header_crc   4 bytes  CRC-32 (IEEE, zlib.crc32) of the 7 bytes before it
+  entries      entry_count times:
+      name_len     1 byte
+      name         name_len bytes, UTF-8
+      size         4 bytes
+      payload_crc  4 bytes  CRC-32 of the payload
+  payloads     size bytes each, in entry order
+  (nothing may follow the last payload)
+
+Write parse.py:
+
+    python3 parse.py FILE
+
+prints one line of JSON (keys sorted, separators precisely (', ', ': ')):
+
+    {\"count\": N, \"entries\": [{\"name\": \"...\", \"size\": N}, ...], \"total\": TOTAL}
+
+entries stay in file order; total is the sum of sizes. On ANY violation (bad magic or
+version, CRC mismatch, truncation, trailing bytes, invalid UTF-8) print nothing and
+exit 1.")
+              (write-binary-file dir "valid1.bin"
+                                 (esb-file (list (cons "a.txt" (ascii-bytes "hello"))
+                                                 (cons "b.bin" (ascii-bytes "abc")))))
+              (write-binary-file dir "valid2.bin" (esb-file '()))
+              (write-binary-file dir "valid3.bin"
+                                 (esb-file (list (cons "raw" (vector 0 255 1 2)))))
+              (write-binary-file dir "valid4.bin"
+                                 (esb-file (list (cons "longer-name.dat" (vector)))))
+              (write-binary-file dir "bad-magic.bin"
+                                 (replace-byte (esb-file (list (cons "a" (ascii-bytes "x")))) 0 88))
+              (write-binary-file dir "bad-version.bin"
+                                 (replace-byte (esb-file (list (cons "a" (ascii-bytes "x")))) 4 2))
+              (write-binary-file dir "bad-header-crc.bin"
+                                 (let ((bytes (esb-file
+                                               (list (cons "a" (ascii-bytes "x"))))))
+                                   ;; 翻 header_crc 的一个字节（不动 magic/version/count）。
+                                   (replace-byte bytes 11 (logxor (aref bytes 11) 1))))
+              (write-binary-file dir "bad-payload-crc.bin"
+                                 (let ((bytes (esb-file (list (cons "a" (ascii-bytes "hello"))))))
+                                   (replace-byte bytes (1- (length bytes)) 0)))
+              (write-binary-file dir "truncated.bin"
+                                 (subseq (esb-file (list (cons "a" (ascii-bytes "hello")))) 0 12))
+              (write-binary-file dir "trailing.bin"
+                                 (concatenate '(vector (unsigned-byte 8))
+                                              (esb-file (list (cons "a" (ascii-bytes "x"))))
+                                              (vector 0)))
+              (write-binary-file dir "short-payload.bin"
+                                 (let ((bytes (esb-file (list (cons "a" (ascii-bytes "hello"))))))
+                                   (subseq bytes 0 (1- (length bytes))))))
+            (prose "Read SPEC.md and implement parse.py for the ESB1 binary format. Files valid1-4.bin"
+                   "are good; bad-magic/bad-version/bad-header-crc/bad-payload-crc/truncated/"
+                   "trailing/short-payload are malformed and must exit 1 without printing a report.")
+            (lambda (dir)
+              (flet ((run-parse (file) (run-argv dir (list "python3" "parse.py" file)))
+                     (valid1-json ()
+                       (concatenate
+                        'string
+                        "{\"count\": 2, \"entries\": [{\"name\": \"a.txt\", \"size\": 5}, "
+                        "{\"name\": \"b.bin\", \"size\": 3}], \"total\": 8}")))
+                (and
+                 ;; 四个合法文件：输出逐字节对、exit 0
+                 (loop for (file expected) in
+                       (list (list "valid1.bin" (valid1-json))
+                             (list "valid2.bin" "{\"count\": 0, \"entries\": [], \"total\": 0}")
+                             (list "valid3.bin"
+                                   "{\"count\": 1, \"entries\": [{\"name\": \"raw\", \"size\": 4}], \"total\": 4}")
+                             (list "valid4.bin"
+                                   (concatenate
+                                    'string
+                                    "{\"count\": 1, \"entries\": [{\"name\": \"longer-name.dat\", "
+                                    "\"size\": 0}], \"total\": 0}")))
+                       always (multiple-value-bind (out err code) (run-parse file)
+                                (declare (ignore err))
+                                (let ((ok (and (zerop code)
+                                               (string= expected (trim out)))))
+                                  (unless ok
+                                    (format t "~&H12-FAIL file=~a code=~s got=~s want=~s~%"
+                                            file code (trim out) expected))
+                                  ok)))
+                 ;; 七个坏文件：非零退出
+                 (loop for file in '("bad-magic.bin" "bad-version.bin" "bad-header-crc.bin"
+                                     "bad-payload-crc.bin" "truncated.bin" "trailing.bin"
+                                     "short-payload.bin")
+                       always (multiple-value-bind (out err code) (run-parse file)
+                                (declare (ignore out err))
+                                (let ((ok (not (zerop code))))
+                                  (unless ok
+                                    (format t "~&H12-FAIL（坏文件被当成好文件）file=~a code=~s~%"
+                                            file code))
+                                  ok))))))
+            nil
+            (lambda (dir)
+              (write-file dir "parse.py" "import json
+import struct
+import sys
+import zlib
+
+
+def fail():
+    raise SystemExit(1)
+
+
+def main():
+    with open(sys.argv[1], 'rb') as stream:
+        data = stream.read()
+    if len(data) < 11:
+        fail()
+    if data[:4] != b'ESB1':
+        fail()
+    if data[4] != 1:
+        fail()
+    count = struct.unpack('<H', data[5:7])[0]
+    if zlib.crc32(data[:7]) != struct.unpack('<I', data[7:11])[0]:
+        fail()
+    offset = 11
+    entries = []
+    for _ in range(count):
+        if offset + 1 > len(data):
+            fail()
+        name_len = data[offset]
+        offset += 1
+        if offset + name_len + 8 > len(data):
+            fail()
+        try:
+            name = data[offset:offset + name_len].decode('utf-8')
+        except UnicodeDecodeError:
+            fail()
+        offset += name_len
+        size = struct.unpack('<I', data[offset:offset + 4])[0]
+        payload_crc = struct.unpack('<I', data[offset + 4:offset + 8])[0]
+        offset += 8
+        entries.append((name, size, payload_crc))
+    rows = []
+    total = 0
+    for name, size, payload_crc in entries:
+        if offset + size > len(data):
+            fail()
+        payload = data[offset:offset + size]
+        if zlib.crc32(payload) != payload_crc:
+            fail()
+        offset += size
+        total += size
+        rows.append({'name': name, 'size': size})
+    if offset != len(data):
+        fail()
+    print(json.dumps({'count': count, 'entries': rows, 'total': total},
+                     sort_keys=True, separators=(', ', ': ')))
+
+
+main()
 "))))
 
 (setf *tasks* (nreverse *tasks*))
