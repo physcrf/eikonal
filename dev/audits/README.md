@@ -63,7 +63,7 @@ sbcl --non-interactive --load check-document-model.lisp
 | `check-chat-replay` | 真实会话回放：20 段本地 fixture 的 message-node 投影、折叠切项、光标反查（Q1-A5） |
 | `check-chat-surface` | 主聊天面板 surface 默认开、旧窗格替换、跟底 |
 | `check-chat-transcript-pane` | 聊天窗格的视图/光标/选区/折叠（无窗） |
-| `check-command-layer` | 用户/内部/legacy 可见性、M-x/C-h 过滤、用户键绑定 |
+| `check-command-layer` | 用户/内部/legacy 可见性、M-x/C-h 过滤、用户键绑定；集合级不变量（M-x 显示名唯一、只含 :user/:legacy、help 不含内部命令、COM- 前缀登记被拒且不留痕） |
 | `check-completion` | 补全 provider、浮层、异步源、撤销替换 |
 | `check-decoration-editing` | 装饰编辑/失效 |
 | `check-dired` | dired P0：目录列举/排序/链接/行格式/document 节点与条目映射 |
@@ -136,7 +136,7 @@ sbcl --non-interactive --load check-document-model.lisp
 | `check-typeset-surface` | surface 的 typeset 分支：开关、链接/文本命中、可编辑路径、滚动缓存、caret 与旧几何差、document-window |
 | `check-typesetting-blocks` | quote/code/list 的 block-box 缩进/间距/背景，table kind/columns |
 | `check-typesetting-pages` | 分页/页边界/空页/超高块不拆；block-box kind |
-| `check-typesetting-parity` | typeset 与冻结 fixture 的文本对照：显式换行、节点覆盖、窄宽度折行（旧实现已删） |
+| `check-typesetting-parity` | typeset 冻结 fixture：显式换行/窄宽度折行 + 行内对象盒几何、CJK↔拉丁间距、断行宽度边界 79/80/81 |
 | `check-soft-wrap` | 软换行在排版层：一行一个节点、断行机会（空格/CJK）、`:none` 与 `*soft-wrap-p*` 回退、光标跨断点（Q1-C1） |
 | `check-visual-baseline` | 像素基线：5 场景 × 3 主题 × 2 字号 的 golden PNG，逐像素比（容差 0.1%）；`VISUAL_UPDATE=1` 重建（Q1-A7） |
 | `check-versions` | 工具链版本快照 vs 当前环境：只报告差异，缺基线才失败（Q1-B4） |
