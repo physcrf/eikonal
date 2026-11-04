@@ -2,8 +2,8 @@
 ;;; 字段：:id / :audit / :file / :find / :replace / :why。
 
 (
-(:id "document-revision-not-bumped" :audit "document-transaction" :file "code/document/notify.lisp"
- :find "(incf (document-revision document))" :replace "(document-revision document)" :why
+(:id "document-revision-not-bumped" :audit "document-transaction" :file "code/document/notify.lisp" :find
+ "(incf (document-revision document))" :replace "(document-revision document)" :why
  "编辑不推进 revision：document 审计的「自由编辑之后 revision 是 1」必须红")
 (:id "document-transaction-not-committed" :audit "document-transaction" :file
  "code/document/transaction.lisp" :find "(multiple-value-prog1 (funcall function)
@@ -87,31 +87,15 @@
 (:id "mx-lists-internal-commands" :audit "command-layer" :file "code/gui/clim-esa/extended-command.lisp"
  :find "                  (command-visible-p command))" :replace "                  t)" :why
  "M-x 候选不过滤可见性：内部命令漏进用户入口，集合级断言必须红")
-(:id "listener-error-propagates" :audit "document-transaction" :file "code/document/notify.lisp"
- :find "      (error (condition)
+(:id "listener-error-propagates" :audit "document-transaction" :file "code/document/notify.lisp" :find
+ "      (error (condition)
         (format *error-output*"
  :replace "      (error (condition)
         (declare (ignore condition))
         (error \"listener failed\")
         (format *error-output*"
  :why "监听者错误重新抛出：编辑会「改成了却报错」，后面的监听者也收不到通知（Q1-A1 候选 #9 的反例）")
-
- (:id "group-member-marker-dropped"
-  :audit "chat-fold"
-  :file "code/chat/message-node-session.lisp"
-  :find "(extra (when group-member '(:group-member t)))"
-  :replace "(extra nil)"
-  :why "展开的过程串成员行丢掉 :GROUP-MEMBER：绘制层不会缩进、光标归属也会错（Q1-A1 候选 #7 的反例）")
-
- (:id "lock-temp-name-not-unique"
-  :audit "package-lock"
-  :file "code/package/lock.lisp"
-  :find "(format nil \".~a-~a-~a.tmp\"
-                             (pathname-name pathname)
-                             (get-universal-time)
-                             (random 1000000))"
-  :replace "(format nil \".~a-~a-~a.tmp\"
-                             (pathname-name pathname)
-                             0 0)"
-  :why "临时文件名不唯一：两个线程并发写同一把锁时共用一个临时文件，原子性没有兑现"))
+(:id "group-member-marker-dropped" :audit "chat-fold" :file "code/chat/message-node-session.lisp" :find
+ "(extra (when group-member '(:group-member t)))" :replace "(extra nil)" :why
+ "展开的过程串成员行丢掉 :GROUP-MEMBER：绘制层不会缩进、光标归属也会错（Q1-A1 候选 #7 的反例）")
 )

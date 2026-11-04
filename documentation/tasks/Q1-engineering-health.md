@@ -253,7 +253,7 @@ python3 tools/check-doc-facts.py                         → 通过（计数 113
    断点表（只在需要精确视觉行上下移动时）。第一切片只做了开关 + 审计。
 7. **C2 的例外只减不增**：白名单现在 5 处（standard-buffer 1 + chat 4），断言了上限；
    把 chat 那 4 处收进「派生写」的显式 API 是下一步。
-8. **A1 的 12 个升级候选**落了 6 个：
+8. **A1 的 12 个升级候选**落了 8 个：
    - `keybindings` 的 4 处「C-g 只打印不 check」→ 真计数（种子
      `abort-hook-registration-removed`）；
    - `document-write-paths` 的五条写路径运行时断言（C2 时落地）；
@@ -267,8 +267,13 @@ python3 tools/check-doc-facts.py                         → 通过（计数 113
      COM- 前缀登记被拒且不留痕（种子 `mx-lists-internal-commands`）；
    - `document-transaction`：监听者契约（报错不让编辑失败、其余监听者照常收到通知、
      重入撤销被拒绝并报告），顺带把核心行为改成这个契约（种子
-     `listener-error-propagates`）。
-   其余 6 个只在 `Q1-A1-audit-inventory.md` 里，未落。
+     `listener-error-propagates`）；
+   - `chat-fold`：6 条消息投影成 document，两种折叠状态断言 `:GROUP` /
+     `:GROUP-MEMBER` / `:GROUP-OPEN` / `:GROUP-HEADER` / `:MESSAGE-FIRST` /
+     `:AFTER-SUMMARY`（种子 `group-member-marker-dropped`）；
+   - `package-lock`：两个线程并发写锁 20 轮，最终文件总是完整一份、不留临时文件
+     （rename 失败注入审计里本来就有）。
+   其余 4 个只在 `Q1-A1-audit-inventory.md` 里，未落。
 9. **B7 的 5 个卡点**：3 个是文档问题（`extending.md` §1 的示例引用 `eikonal.clim`/
    `eikonal.editor.base` 与「只依赖 api」矛盾；`define-minor-mode` /
    `register-document-format` 被文档点名但实测是 `:INTERNAL`；`find-command-by-name`
