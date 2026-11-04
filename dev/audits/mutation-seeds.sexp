@@ -172,4 +172,11 @@
   :find "(pushnew 'cancel-selection cmd:*abort-hooks*)"
   :replace "(values)"
   :why "C-g 取消选区的 abort 钩子没注册：这条断言以前只打印「失败」不计退出码（Q1-A1 的发现），补强后必须红"))
+
+ (:id "layout-authority-box-loses-node"
+  :audit "layout-authority"
+  :file "code/typesetting/engine-lines.lisp"
+  :find "                              node-index"
+  :replace "                              0"
+  :why "文本盒的节点下标被写成 0：第二个 text-run 的盒会挂到第一个节点上，行为级断言必须红"))
 )
