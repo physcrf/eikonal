@@ -365,11 +365,17 @@ PACKAGES 是名字、描述符或它们的列表。已安装且满足约束的�
   (let* ((explicit descriptor)
          (transaction (package-compute-transaction (list descriptor)
                                                    :force force)))
-    (prog1 (%install-transaction transaction explicit)
-      (when select
-        (package-select (package-desc-name explicit)))
-      (package-initialize :force t)
-      (%refresh-package-lock))))
+    (%install-transaction transaction explicit)
+    (when select
+      (package-select (package-desc-name explicit)))
+    (package-initialize :force t)
+    (%refresh-package-lock)
+    ;; 重新扫描之后 *PACKAGE-ALIST* 里才是「已装」描述符（:INSTALLED-P T、
+    ;; :DIRECTORY 指向 packages/）；EXPLICIT 仍是归档侧那份，返回它会让调用方
+    ;; 以为没装上（Q1-B7 卡点 5：package-install 的返回值与 package-installed-p
+    ;; 互相矛盾）。
+    (or (gethash (package-desc-name explicit) *package-alist*)
+        explicit)))
 
 (defun package-install (package &key force)
   "安装 PACKAGE（名字或描述符），返回描述符。

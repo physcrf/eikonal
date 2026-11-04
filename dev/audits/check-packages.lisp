@@ -233,7 +233,17 @@
                 (descriptor (eikonal.package:package-install app-1)))
            (check "安装 app 返回 app 描述符"
                   (and (equal (eikonal.package:package-desc-name descriptor) "app")
-                       (equal (eikonal.package:package-desc-version descriptor) "1.0.0"))))
+                       (equal (eikonal.package:package-desc-version descriptor) "1.0.0")))
+           (check "安装返回的是**已装**描述符（不是归档侧那份）"
+                  (and (eikonal.package:package-desc-installed-p descriptor)
+                       (let ((directory
+                               (namestring
+                                (eikonal.package:package-desc-directory descriptor)))
+                             (root (namestring
+                                    (eikonal.package:package-directory))))
+                         (and (search root directory)
+                              (not (search "archive/" directory)))))
+                  (format nil "~s" (eikonal.package:package-desc-directory descriptor))))
          (check "依赖 base 也装上了"
                 (eikonal.package:package-installed-p "base" ">=2.0"))
          (check "selected 只记用户显式装的包，依赖不进"

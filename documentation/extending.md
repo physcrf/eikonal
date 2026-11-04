@@ -29,14 +29,23 @@
 
 以 Markdown 包为模板（`../eikonal.markdown/`）。
 
-### 第一步：定义命令表
+### 第一步：定义命令（命令表怎么来）
+
+最小包**先不要自建命令表**：`define-user-command` 省略 `:command-table` 时，命令只
+登记名字与函数，**不进任何表**（M-x 看不见）。要让它出现在 M-x / 帮助里，挂到稳定面
+导出的全局表：
 
 ```lisp
-(eikonal.clim:define-command-table my-mode-table
-  :inherit-from (eikonal.editor.base:fundamental-table))
+(eikonal.api:define-user-command
+    (my-format-buffer :name "Format buffer" :command-table eikonal.api:global-table) ()
+  (my-format-buffer-function))
 ```
 
-继承 fundamental 表，基本编辑键（移动、删除、kill ring）仍然有效；再往里加/覆盖命令。
+`eikonal.api:global-table` / `fundamental-table` 是**表指称**（符号，不是表对象）：
+`find-command-by-name` 之类的查询接受它们，不需要把表对象取出来，也不需要引用
+`eikonal.clim`。想让一个模式有自己的一整张表（继承 fundamental，基本编辑键照旧有效）
+是编辑器运行时的能力，`define-command-table` 目前**不在稳定面**——包作者等它进稳定面
+再用；在那之前，把命令挂到全局表即可。
 
 用户能通过 M-x 或按键调用的命令用 `eikonal.api:define-user-command`，名字不带
 `COM-`；内部实现用普通函数，不要直接把 `com-*` 当包 API。绑定用户键用
@@ -79,7 +88,7 @@ agent 可调用。改完跑 `dev/audits/check-command-contract.lisp`。
 (eikonal.api:define-mode my-mode
     (:description "My Language"
      :lighter "MY"
-     :command-table 'my-mode-table
+     :command-table eikonal.api:global-table
      :comment-syntax "// "
      :hook my-mode-hook
      :leave-hook 'my-mode-leave)
@@ -98,9 +107,26 @@ agent 可调用。改完跑 `dev/audits/check-command-contract.lisp`。
 | `:keys` | `((命令 手势表) ...)` 声明式绑键 |
 | `:priority` / `:lighter` | 组合顺序 / 模式行短名 |
 
-`define-minor-mode` 参数相同；视图/分析器选项已删除（传了报未知关键字）；另有
-`:enable-hook` / `:disable-hook`。
-`define-global-minor-mode` 对所有缓冲区生效。
+`define-minor-mode` 参数相同（**稳定面**）；视图/分析器选项已删除（传了报未知
+关键字）；另有 `:enable-hook` / `:disable-hook`。
+`define-global-minor-mode` 对所有缓冲区生效（**稳定面**）。
+
+### 自检查询（只用稳定面）
+
+写完注册，用这几条证明「真的注册上了」——都不需要引用 `eikonal.clim` /
+`eikonal.editor.base`：
+
+| 想确认 | 调用（稳定面） |
+| --- | --- |
+| 模式注册了吗 | `(eikonal.api:find-mode "my-mode")` |
+| 某个路径选中哪个模式 | `(eikonal.api:find-mode-for-pathname #p"a.my")` |
+| 模式行短名 | `(eikonal.api:mode-lighter mode)` |
+| 用户命令在 M-x 表里吗 | `(eikonal.api:find-command-by-name "Format buffer" 'eikonal.api:global-table)` |
+| 这个符号在稳定面吗 | `(eikonal.api:api-stability 'eikonal.api:find-mode)` |
+| 稳定面都有哪些符号 | `(eikonal.api:api-symbols :stable)`（`:experimental` / `:internal` 同形） |
+
+注意 `find-command-by-name` 是**两个参数**（名字 + 表指称）；只给名字会
+`invalid number of arguments`。命令表不传时用 `eikonal.api:global-table`。
 
 ### 第三步：关联文件类型
 

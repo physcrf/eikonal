@@ -333,6 +333,22 @@
   (check "拒绝之后可见性没有留下痕迹（仍是默认的 :INTERNAL）"
          (eq (eikonal.editor.base::command-visibility probe) :internal)))
 
+;;; ---------------------------------------------------------------------------
+;;; Q1-B7 卡点 4：省略 :command-table 的语义
+;;; ---------------------------------------------------------------------------
+
+(let ((probe (make-symbol "AUDIT-NO-TABLE-COMMAND")))
+  (eikonal.editor.base::register-user-command probe)
+  (check "登记但没挂表的用户命令：user-command-p 为真、但不在 M-x 候选里"
+         (and (eikonal.editor.base::user-command-p probe)
+              (not (member probe
+                           (mapcar #'cdr
+                                   (eikonal.editor.base::command-line-entries-of-table
+                                    (eikonal.clim:find-command-table
+                                     'eikonal.editor.base::global-table)))
+                           :test #'eq)))
+         "省略 :command-table 时只登记名字/函数（define-user-command 的 docstring 写死）"))
+
 (format t "~&@@@ 检查数 = ~d，失败数 = ~d~%" *checks* *failures*)
 (when (plusp *failures*)
   (uiop:quit 1))

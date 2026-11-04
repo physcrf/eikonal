@@ -340,7 +340,10 @@ sbcl --non-interactive --eval '(load "dev/bootstrap.lisp")' \
 ## 回填（作者按，2026-11-04）
 
 - 卡点 1（`extending.md` 示例引用 `eikonal.clim`/`eikonal.editor.base`）与卡点 3 的
-  签名缺失：**文档问题**，已记进 Q1 §7.3 第 9 条，下一次文档核对一起改。
+  签名缺失：**已修（2026-11-05）** —— §1 改成 `eikonal.api:global-table` 表指称写法，
+  并加了「只用稳定面的自检查询」小表（含 `find-command-by-name` 两参数签名）；
+  `check-api-surface` 加了「§1 代码块不许出现 clim/editor.base」与「自检表在不在」
+  两条断言。
   **另一半不成立**：`GLOBAL-TABLE` 是 `eikonal.api` 稳定面导出的（用表符号作指称），
   `check-api-surface` 的「只用稳定面的最小客户端」现在真的用
   `define-mode` / `define-file-type` / `define-user-command` + `find-mode` /

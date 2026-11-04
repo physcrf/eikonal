@@ -185,6 +185,44 @@
          (null offenders)
          (format nil "~s" offenders)))
 
+(check "define-minor-mode / define-global-minor-mode / user-command-p 在稳定面"
+       (every (lambda (name)
+                (eq :stable (eikonal.api:api-stability
+                             (find-symbol name :eikonal.api))))
+              '("DEFINE-MINOR-MODE" "DEFINE-GLOBAL-MINOR-MODE" "USER-COMMAND-P"))
+       "B7 卡点 2/3：文档推荐的入口必须是稳定面；否则包作者照文档写就违反依赖边界")
+
+;;; §1 的代码块只许用 eikonal.api（B7 卡点 1 的反例：示例里的
+;;; eikonal.clim:define-command-table / eikonal.editor.base:fundamental-table）。
+(let ((in-section nil)
+      (in-fence nil)
+      (offenders '()))
+  (with-open-file (in (merge-pathnames "documentation/extending.md" *checkout-root*)
+                      :external-format :utf-8)
+    (loop for line = (read-line in nil nil)
+          while line
+          do (cond
+               ((search "## 1." line) (setf in-section t in-fence nil))
+               ((and in-section (search "## 2." line)) (setf in-section nil))
+               (in-section
+                (cond ((search "```" line) (setf in-fence (not in-fence)))
+                      (in-fence
+                       (when (or (search "eikonal.clim:" line)
+                                 (search "eikonal.editor.base:" line)
+                                 (search "eikonal.base:" line))
+                         (push line offenders))))))))
+  (check "§1 的代码块只引用 eikonal.api（不出现 clim/editor.base 单冒号）"
+         (null offenders)
+         (format nil "~s" offenders)))
+
+(check "§1 有「只用稳定面」的自检查询表，且给出 find-command-by-name 两参数用法"
+       (with-open-file (in (merge-pathnames "documentation/extending.md" *checkout-root*)
+                           :external-format :utf-8)
+         (loop for line = (read-line in nil nil)
+               while line
+               thereis (and (search "find-command-by-name" line)
+                            (search "eikonal.api:global-table" line)))))
+
 ;;; ---------------------------------------------------------------------------
 ;;; 4. 文档与门禁
 ;;; ---------------------------------------------------------------------------

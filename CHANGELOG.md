@@ -4,6 +4,26 @@
 > [历史进度日志](documentation/history/2026-11-history-logs.tar.gz)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-11-05 — 第三方视角的 5 个卡点收口（Q1-B7 回填）
+
+- **`package-install` 返回已装描述符**（真 bug）：以前返回归档侧那份
+  （`:INSTALLED-P NIL`、`:DIRECTORY` 指 `archive/`），与 `package-installed-p`
+  自相矛盾；现在返回重扫后的那份（`packages/<名字>-<版本>/`）。`check-packages`
+  加了断言（Q1-B7 卡点 5）。
+- **稳定面补三个包作者天天用的入口**：`define-minor-mode`、
+  `define-global-minor-mode`、`user-command-p` 从 `:INTERNAL` 升到 `:STABLE`
+  （`documentation/extending.md` 推荐它们，却不符合「包只引用稳定面」规则）。
+  `api-surface.sexp` 基线随 `API_SURFACE_UPDATE=1` 重写。
+- **`extending.md` §1 改成稳定面写法**：不再出现 `eikonal.clim:define-command-table`
+  / `eikonal.editor.base:fundamental-table` 单冒号示例；命令挂 `eikonal.api:global-table`
+  （表指称），并新增「只用稳定面的自检查询」小表（`find-mode` /
+  `find-mode-for-pathname` / `find-command-by-name` 两参数 / `api-stability` /
+  `api-symbols`）。`define-user-command` 的 docstring 写死「省略 `:command-table`
+  只登记名字/函数，不进表」（B7 卡点 1/2/3/4）。
+- **门禁**：`check-api-surface` 13 → 27 项（稳定面入口、§1 代码块不许出现
+  clim/editor.base、自检表在不在）；`check-command-layer` 45 → 46 项
+  （省略 `:command-table` 的命令不进 M-x）。
+
 ## 2026-11-04 — 工程健康度第一批：门禁能证伪、恢复有脚本、结构类清零（Q1）
 
 - **变异自检**：`dev/mutation-check.sh` 在 `git worktree` 副本里注入 20 个已知 bug，跑

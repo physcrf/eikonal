@@ -242,6 +242,12 @@ NAME-AND-OPTIONS 与 CLIM 的 DEFINE-COMMAND 相同，但命令符号不能带 C
       () ...)
 
 实现逻辑应放在普通函数里；用户命令只负责交互参数和当前上下文。
+
+省略 `:command-table` 时命令**只登记名字与函数**（M-x 看不见），不会进全局表：
+要在 M-x 出现必须显式挂表，稳定面的挂法是
+`(define-user-command (foo :name "Foo" :command-table eikonal.api:global-table) ...)`。
+（以前这里靠默认值决定归属，包作者无从确认；现在语义写死，`check-command-layer`
+有断言。Q1-B7 卡点 4。）
 "
   (multiple-value-bind (name clim-options metadata)
       (split-command-declaration name-and-options)
