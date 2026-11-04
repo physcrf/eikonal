@@ -2,7 +2,7 @@
 ;;; 字段：:id / :audit / :file / :find / :replace / :why。
 
 (
-(:id "document-revision-not-bumped" :audit "document-transaction" :file "code/document/simple-document.lisp"
+(:id "document-revision-not-bumped" :audit "document-transaction" :file "code/document/notify.lisp"
  :find "(incf (document-revision document))" :replace "(document-revision document)" :why
  "编辑不推进 revision：document 审计的「自由编辑之后 revision 是 1」必须红")
 (:id "document-transaction-not-committed" :audit "document-transaction" :file
