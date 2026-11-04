@@ -1,8 +1,9 @@
 # 插件扩展协议：core 不认插件
 
-> 状态：design（阶段 0 的 details/平台合并、阶段 1 的 kind 自注册、阶段 2 的
-> face 归位、阶段 3 的 PDF platform provider、阶段 4 的 resolver/context、阶段 5 的
-> legacy constructor 表已落地，API v11）；最后核对：2026-11-01。
+> 状态：current（协议已落地，API v11）：阶段 0 的 details/平台合并、阶段 1 的 kind
+> 自注册、阶段 2 的 face 归位、阶段 3 的 PDF platform provider、阶段 4 的
+> resolver/context、阶段 5 的 legacy constructor 表都已完成；本文保留设计动机与边界。
+> 最后核对：2026-11-04（状态从 design 改为 current，内容未改）。
 > 相关：[architecture.md](architecture.md)、[document-model.md](document-model.md)、
 > [extending.md](extending.md)、[package-system.md](package-system.md)、
 > [theme.md](theme.md)、[rich-text.md](rich-text.md)。

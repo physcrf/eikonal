@@ -1,6 +1,7 @@
 # 平台路线：从编辑器到平台
 
-> 状态：current；2026-10-30 新建；2026-10-31 文档归档时更新 §4。
+> 状态：current；2026-10-30 新建；2026-10-31 更新 §4；2026-11-04 更新 P2 判据注记、
+> P3（xref 扩容）与 P4（self-dev 删除）。
 > 上位目标：[architecture.md §1.0](architecture.md)「平台，而不是编辑器」。
 > 本文只写**平台分层、阶段与判据**；能力事实见 [status.md](status.md)，编辑面骨架见
 > [roadmap.md](roadmap.md)，0.2.0 计划已归档（
@@ -108,8 +109,9 @@ L0 内核     document · mode · command · transaction/undo · surface
   崩溃/挂死处理，attached 还无法强杀；等宿主这条被评测证明有用、且有真实需求再另立提案。
 - 边界修正：**进程隔离不是安全边界**。宿主 image 就是用户自己的 image，真正约束 agent 的是
   动作空间、审批、undo 与文件围栏；eval 的 deadline 是协作式的，不是硬超时。
-- 判据：评测集上 pass/回合数有可测改善；注入测试（恶意 form、死循环、巨输出、破坏性命令）
-  全部被拦或受限；任何一次 `eval` 事故都能靠重启恢复。
+- 判据：评测集上 pass/回合数有可测改善（**当前未达成**：core 集 45/45、加难集 7/7 都
+  饱和，见 [tasks/EV1-eval-harder.md](tasks/EV1-eval-harder.md)）；注入测试（恶意 form、
+  死循环、巨输出、破坏性命令）全部被拦或受限；任何一次 `eval` 事故都能靠重启恢复。
 - 细节见 harness 仓 `docs/platform-introspection-plan.md`（v2）；本文只定边界。
 - **动作空间四档已实现**（AM1，2026-11-02）：`EIKONAL_CHAT_MODE` 选档（默认
   `:editor-act`），按 agent 作用域 deny 裁剪；结果与遗留见 harness 仓

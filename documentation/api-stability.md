@@ -1,6 +1,6 @@
 # eikonal.api 的稳定 / 实验 / 内部三层
 
-> 2026-11-03（LM1-D）：分层**已执行**，不再只是计划。权威表是
+> 状态：current；最后核对：2026-11-03（LM1-D）。分层**已执行**，不再只是计划。权威表是
 > [code/api/surface.lisp](../code/api/surface.lisp)，审计是
 > [dev/audits/check-api-surface.lisp](../dev/audits/check-api-surface.lisp)。
 > 包作者入口仍是 [extending.md](extending.md)。

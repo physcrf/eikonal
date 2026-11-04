@@ -1,6 +1,7 @@
 # 当前状态
 
-> 状态：current；最后核对：2026-11-03（0.3.1 发布；LM1 地基收口、CH1 焦点地基）。
+> 状态：current；最后核对：2026-11-04（0.3.1；LM1/CH1 收口、xref 扩到 11 个 checkout、
+> 聊天流式刷新、评测加难）。
 > **本文是状态的唯一事实源**：能力矩阵、已知缺口、验证结果只在这里维护。
 > 其他文档只写设计与做法，不复制状态表。
 > 代码基线：核心 `v0.3.1`（tag）；九个包仍为 `v0.3.0`（本版没有包侧改动，运行时
@@ -64,6 +65,9 @@ make workspace                          # 另跑 harness 全量伞（186 核心 
 P0–P4 收口，Cluffer undo 引擎与 `code/base/undo.lisp` 已删，`check-undo` 改为
 document 事务。`./dev/check-all.sh --full` exit 0（`check-extended-command-fallback`
 首次抖动、重跑通过）。
+2026-11-04：xref 扩到 11 个同级 checkout（`check-xref` 16 项）、聊天流式正文改成
+50ms 核对 / 60ms 限流（`check-chat-surface` 93 项、`check-chat-document` 53 项）；
+`./dev/check-all.sh` 与 `--only 'xref*'`、`--only 'platform-write'` 均 `CHECK-ALL-OK`。
 更早的验证记录（2026-11-01 及以前）见
 [history/2026-11-history-logs.tar.gz](history/2026-11-history-logs.tar.gz)；这里只保留最近一次。
 
@@ -171,6 +175,9 @@ document 事务。`./dev/check-all.sh --full` exit 0（`check-extended-command-f
 - 收尾追加、滚动已增量；实时尾巴只重排变化的消息。
 - 刷新会保留光标/选区/滚动；篇末 `(count,0)` 映射到最后一条消息；落盘失败会显示到
   迷你缓冲（`*chat-store-error-hook*`），不再只进 `*WARNING*`。
+- 流式正文（思考/回答）以带 `:LIVE` 的节点就地增长：那口钟每 50ms 核对一次实时槽，
+  重画按 60ms 限流（`+CHAT-LIVE-REFRESH-INTERVAL+`，见 `REFRESH-LIVE-REASONING`）；
+  一步落盘后换成正式消息，正文不重复。
 
 ### 3.3 包与运行时
 
@@ -242,6 +249,8 @@ document 事务。`./dev/check-all.sh --full` exit 0（`check-extended-command-f
   断言未放宽。
 - 不接 GitHub Actions；门禁只在本地/自建环境跑：`make check` / `make audit` /
   `make workspace`。
+- 开发期工具 `dev/reload.sh`（热加载镜像）与 `dev/self-dev/`（人机结对循环）已于
+  2026-11-04 删除：作者按「改完重启」走，不再维护常驻镜像与旁路状态。
 
 ## 4. 下一步（0.2.0 之后）
 

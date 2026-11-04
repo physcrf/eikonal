@@ -1,6 +1,6 @@
 # 富文本框架（decorations / segment / 行内对象）
 
-> 状态：current；最后核对：2026-10-29（一致性复核）。
+> 状态：current；最后核对：2026-11-04（显示层已从旧 view 迁到 document surface + typeset）。
 
 > 2026-10-25。本文只讲**框架**：一行之内多种样式、嵌入任意对象所需的接口。
 > 某种标记语言的解析、某一种公式的排版、某一类图片的加载都属于扩展，不属于框架。
@@ -51,28 +51,32 @@ Cluffer buffer        一行 = item 的向量（item 可以是字符，也可以
 - API：`add-decoration`、`clear-decorations`、`line-decoration-list`、
   `decoration-attributes-at`、`decoration-covers-p`，以及插入/删除/切行/并行的平移函数。
 
-### 2.2 显示：segment / row / line-layout
+### 2.2 显示：annotation → typeset 盒 / 行
 
-`code/gui/clim-esa/view/fundamental/view.lisp`
+`code/base/document-adapter.lisp`、`code/gui/clim-esa/base/renderer.lisp`、
+`code/typesetting/engine-*.lisp`、`code/gui/clim-esa/base/typeset-paint.lisp`
 
-- 一行按 decoration 端点与对象边界切成 segment；`:text` segment 记连续同属性 item 的
-  累积 x，`:object` segment 恰好一个 item。
-- 超过窗格宽时按词折行（词比整行宽再按字符断），一行 -> 多个 row；光标、命中测试按
-  row 定位。
-- 每行缓存自己的宽高；上面某行变高/变矮，下面各行的行顶失效并重算。
-- 绘制顺序：底色 → 文字/对象；光标是独立输出记录。
+- buffer 里的 decoration 经 `document-annotations` 投影成 **annotation**：端点从
+  （行, 列）换成 document position，区间随编辑移动；同一位置仍是**新的覆盖旧的**。
+- `eikonal.typesetting` 把节点序列排成盒/行（`typeset-node` / `typeset-document`），
+  文本属性在 `text-attributes-text-style` / `text-attributes-ink` 里解析成最终样式；
+  整体内容样式由 `content-text-style` / `content-ink` 统一解释。
+- 折行由 `%wrap-boxes` 贪心断行（单个盒超宽再按字符拆）；行高按盒的 ascent/descent
+  累加，同一段落共享一次排版缓存（`%paragraph-key`）。
+- 绘制走 `paint-typeset-layout`：底色/文字/行内对象按盒画，`render-text` /
+  `render-inline-object` 各管一半；`:presentation` 交给 `present-text-span`。
+- 光标、滚动、鼠标命中由 document surface 的 layout/hit-test 提供（见 §2.3）。
 
-### 2.3 几何协议
+### 2.3 几何
 
-`code/gui/clim-esa/base/eikonal.clim.view.lisp`
+`code/gui/clim-esa/document-surface-layout.lisp`、`document-surface-hit-test.lisp`
 
-- `view-line-top` / `view-line-height` / `view-line-width` / `view-layout-height` /
-  `view-layout-width`
-- `view-line-at-y` / `view-column-x` / `view-column-at-x`
-- `view-position-at-pixel` / `view-position-pixels`
-- `view-wrap-width` / `invalidate-layout`
-
-光标、滚动、鼠标命中都走这组函数；扩展不需要自己算坐标。
+- 版面单位是 `line-box`（y / width / height / ascent / descent），一屏的行表由
+  `layout-lines` 给出；`document-surface-wrap-width` 决定折行宽度。
+- 光标、滚动量、鼠标命中都在 document position 与像素之间换算；上下移动走**显示行**
+  （`%document-surface-move-display-row`），不是源码行。
+- 没有独立的 view 几何协议层：排版、绘制、命中都在 document surface 这一层，
+  `eikonal.typesetting` 只出盒与行，不认识窗口。
 
 ## 3. 扩展点
 
@@ -82,8 +86,8 @@ Cluffer buffer        一行 = item 的向量（item 可以是字符，也可以
 | 让一段文字可点/可 describe | decoration 加 `:presentation`，或用 `present-text-span` |
 | 行内嵌一个对象 | 对象实现 `inline-object-p`、`inline-object-metrics`、`draw-inline-object` |
 | 整个节点/块自绘 | `node-metrics` / `render-node`（document 视图） |
-| 改变行文本样式 | 模式给 `VIEW-TEXT-STYLE` 或 `TEXT-STYLE-FUNCTION` |
-| 改行高/折行 | 覆盖几何协议或 `view-wrap-width` |
+| 改内容样式 | `content-text-style` / `content-ink`（§2.2） |
+| 改折行宽度 | `document-surface-wrap-width`；断行规则在 `%wrap-boxes` |
 
 对象只需要报三样：宽度、ascent、descent，然后把自己画出来：
 

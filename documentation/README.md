@@ -1,6 +1,6 @@
 # eikonal 文档索引
 
-> 2026-11-03。**先看定位，再看状态，最后按角色选文档。**
+> 2026-11-04。**先看定位，再看状态，最后按角色选文档。**
 > 定位：eikonal 是**类 Emacs 的平台**，不是「带 AI 的编辑器」（[architecture.md §1.0](architecture.md)）。
 > 开发模型：**作者 = 唯一用户 = 唯一维护者**（[architecture.md §1.4](architecture.md)）。
 > 阶段与判据：[platform-roadmap.md](platform-roadmap.md)。
@@ -9,7 +9,7 @@
 >
 > 主索引只列**当前有效**的文档；完成或过时的计划统一在
 > [archive/](archive/README.md)，更早的历史材料在 [history/](history/README.md)。
-> 0.2.0 发布后，T8 任务、0.2.0 规划与迁移后缺口队列已归档（2026-10-31）。
+> 0.2.0 与 0.3.x 的已完计划（T8、0.2.0 规划、迁移后缺口队列、LF1/ED1/EC1）统一在归档。
 
 ## 我该读哪篇
 
@@ -41,7 +41,7 @@
 | --- | --- | --- |
 | [command-layer.md](command-layer.md) | 用户命令 / 内部命令 / 公共函数、可见性与迁移 | current |
 | [api-stability.md](api-stability.md) | `eikonal.api` 的稳定 / 实验 / 内部三层、冻结规则与升级流程 | current |
-| [help-system.md](help-system.md) | `C-h` 帮助系统：人类侧自省面，也将是 agent 自省的第一消费者 | current |
+| [help-system.md](help-system.md) | `C-h` 帮助系统：人类侧自省面；agent 的 platform 查询与它同源（LM1） | current |
 | [document-model.md](document-model.md) | document 节点/位置/注解/片段/事务与迁移 | current |
 | [document-contract.md](document-contract.md) | 目标 A：document 是唯一编辑契约；写路径、属性权威、后端契约与迁移阶段 | current |
 | [mode-system.md](mode-system.md) | 模式对象模型、定义形式、组合规则 | current |
@@ -49,7 +49,7 @@
 | [theme.md](theme.md) | face 规格、主题文件、叠加/停用与绘制接线 | current |
 | [package-system.md](package-system.md) | 归档、版本约束、依赖事务、安装/升级/删除 | current |
 | [extending.md](extending.md) | 加语言 / 加对象 / 包清单与运行时、主题、打包 | current |
-| [extension-protocol.md](extension-protocol.md) | 插件扩展协议：core 只认协议、插件自注册；全插件迁移规划 | design |
+| [extension-protocol.md](extension-protocol.md) | 插件扩展协议：core 只认协议、插件自注册；设计动机与边界 | current |
 
 ## 应用层
 
@@ -68,6 +68,7 @@
 | 文档 | 内容 | 状态 |
 | --- | --- | --- |
 | [tasks/README.md](tasks/README.md) | 任务文件的建立/归档规则；LM1、CH1 均已完成并归档，EV1（评测加难）进行中 | current |
+| [tasks/EV1-eval-harder.md](tasks/EV1-eval-harder.md) | Tier B 评测加难：hard 集、oracle 自检与首轮标定结果 | 进行中 |
 
 ## 仓库级
 
@@ -83,7 +84,7 @@
 | [archive/README.md](archive/README.md) | 已完成计划的索引；旧计划文档打包在 [2026-11-archive-docs.tar.gz](archive/2026-11-archive-docs.tar.gz)，迁移任务另有独立包 | archive |
 | [history/README.md](history/README.md) | 逐日进度/验证日志与更早材料的索引；日志打包在 [2026-11-history-logs.tar.gz](history/2026-11-history-logs.tar.gz) | archive |
 | [reference/README.md](reference/README.md) | 增量解析论文等只读参考；源码打包在 [2026-11-reference-materials.tar.gz](reference/2026-11-reference-materials.tar.gz) | archive |
-| [releases/](releases) | 0.3.0 发布说明；0.1.0–0.2.1 已移入 [archive/releases/](archive/releases/) | archive |
+| [releases/](releases) | 0.3.1 / 0.3.0 发布说明；0.1.0–0.2.1 已移入 [archive/releases/](archive/releases/) | archive |
 
 ## 约定
 
