@@ -4,6 +4,17 @@
 > [历史进度日志](documentation/history/2026-11-history-logs.tar.gz)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-11-05 — 验收规则调整：容器实测移出 Q1 总验收
+
+- 本机没有容器运行时（docker/podman/nerdctl 都没装）、用户名字空间被内核拒绝
+  （`unshare -r` → `/proc/self/uid_map: Operation not permitted`）、`sudo` 被
+  no-new-privileges 挡住，rootless 容器同样不可行 —— 真实容器数字无法在本机取得。
+- 按用户决定：`dev/bootstrap-container.sh` 的「空镜像 ≤ 30 分钟开窗」**从总验收移除**，
+  脚本与 `dev/Containerfile` 保留为可选路径（换到有运行时的机器按 `dev/bootstrap.md`
+  跑一次即可）。B3 的 Lisp 层冷启动是实测项（231s、卡点 0）。
+- 同步改：Q1 §2 的 G2 / B1 行、§3 的注、§4 总验收、§7.3 第 5 条，
+  `dev/bootstrap.md` 的判据措辞、`documentation/restore-drill.md` 的分工说明。
+
 ## 2026-11-05 — 派生缓冲区的原生写收成一处（Q1-C2 收尾）
 
 - chat 的 4 处 Cluffer 原生写（清行 / 拼行 / 批量删）从 `chat-commands.lisp` 移到
