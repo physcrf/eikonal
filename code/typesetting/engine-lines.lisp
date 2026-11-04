@@ -188,11 +188,41 @@
           do (push (pop reversed) trailing))
     (values (nreverse reversed) trailing)))
 
+(defun %breakpoint-p (boxes index)
+  "boxes[0..index) 之后能不能断行。"
+  (let* ((count (length boxes))
+         (before (and (plusp index) (nth (1- index) boxes)))
+         (after (and (< index count) (nth index boxes))))
+    (cond
+      ((or (zerop index) (= index count)) t)
+      ((or (%whitespace-box-p before) (%whitespace-box-p after)) t)
+      ((or (%cjk-text-box-p before)
+           (and (text-box-p after)
+                (plusp (length (text-box-string after)))
+                (%cjk-char-p (char (text-box-string after) 0)))) t)
+      ((or (and before (not (text-box-p before)))
+           (and after (not (text-box-p after)))) t)
+      (t nil))))
+
+(defun %break-opportunities (boxes)
+  "BOXES 里所有能断行的位置（含 0 与 LENGTH，升序）。
+
+这是断行机会的**唯一来源**：贪心（%WRAP-BOXES）与最优（%OPTIMAL-BREAK-LINES）都问它，
+所以「哪里能断」只有一处规则，改规则不会两边漂。纯函数、不碰版面。"
+  (let ((count (length boxes))
+        (positions '()))
+    (loop for index from 0 to count
+          when (%breakpoint-p boxes index)
+            do (push index positions))
+    (nreverse positions)))
+
 (defun %wrap-boxes (boxes width metrics)
   "贪心断行；单个 text-box 超宽时按字符拆。行首/行尾空白不进盒。"
   (let ((lines '())
         (current '())
-        (current-width 0.0))
+        (current-width 0.0)
+        (position 0)
+        (opportunities (%break-opportunities boxes)))
     (labels ((flush ()
                (multiple-value-bind (items trailing)
                    (%trim-trailing-whitespace (nreverse current))
@@ -200,7 +230,7 @@
                  (when (or items trailing)
                    (push (%line-box items trailing) lines)))
                (setf current '() current-width 0.0))
-             (add (box)
+             (add (box index)
                ;; **纯换行的文本盒直接丢掉**：它没有可见字形，但量出来的高度是
                ;; 「换行个数 × 行高」（实测一个只含 5 个换行的盒高 130px），这一行就成了
                ;; 一根几百像素的空柱子，还会被算进它所属的消息（气泡于是撑开 —— 用户
@@ -225,8 +255,14 @@
                      ((> (box-width box) width)
                       (flush)
                       (dolist (piece (%split-wide-text-box box width metrics))
-                        (add piece)))
-                     ((and current (> (+ current-width (box-width box)) width))
+                        ;; 拆开的是**同一个超宽盒**，碎片之间当然可以断。
+                        (add piece index)))
+                     ((and current
+                           ;; 只有在**断点**上才换行：词被注解切成两个盒时
+                           ;; （"al"|"pha"）不能从中间断开，宁可让这一行宽出去
+                           ;; —— 断在词中间比溢出更难读（Q1-C1 第二切片）。
+                           (member index opportunities)
+                           (> (+ current-width (box-width box)) width))
                       (flush)
                       (unless (%whitespace-box-p box)
                         (push box current)
@@ -234,7 +270,9 @@
                      (t
                       (push box current)
                       (incf current-width (box-width box))))))
-      (dolist (box boxes) (add box))
+      (dolist (box boxes)
+        (add box position)
+        (incf position))
       (flush))
     (nreverse lines)))
 
@@ -243,22 +281,6 @@
        (plusp (length (text-box-string box)))
        (%cjk-char-p (char (text-box-string box)
                           (1- (length (text-box-string box)))))))
-
-(defun %breakpoint-p (boxes index)
-  "boxes[0..index) 之后能不能断行。"
-  (let* ((count (length boxes))
-         (before (and (plusp index) (nth (1- index) boxes)))
-         (after (and (< index count) (nth index boxes))))
-    (cond
-      ((or (zerop index) (= index count)) t)
-      ((or (%whitespace-box-p before) (%whitespace-box-p after)) t)
-      ((or (%cjk-text-box-p before)
-           (and (text-box-p after)
-                (plusp (length (text-box-string after)))
-                (%cjk-char-p (char (text-box-string after) 0)))) t)
-      ((or (and before (not (text-box-p before)))
-           (and after (not (text-box-p after)))) t)
-      (t nil))))
 
 (defun %trimmed-slack (boxes start end width)
   "从 START 到 END 的行：去掉首尾空白后的内容宽与余量。"
@@ -278,9 +300,7 @@
 只处理左对齐（ragging）的坏度；两端对齐/连字符以后再说。盒数或断点太多时
 退回贪心（%WRAP-BOXES），避免 O(n²) 的 DP 拖慢长段落。"
   (let* ((count (length boxes))
-         (breakpoints (loop for index from 0 to count
-                            when (%breakpoint-p boxes index)
-                              collect index))
+         (breakpoints (%break-opportunities boxes))
          (positions (coerce breakpoints 'vector))
          (node-count (length positions)))
     (if (or (> node-count 1500)

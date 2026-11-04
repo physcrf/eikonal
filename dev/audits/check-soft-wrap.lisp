@@ -264,6 +264,76 @@
                (and (< wrapped-ms 2000) (< flat-ms 2000))
                (format nil "wrapped=~,1fms flat=~,1fms" wrapped-ms flat-ms))))))
 
+;;; ---------------------------------------------------------------------------
+;;; C1 第二切片：断行机会只有一处规则（%BREAK-OPPORTUNITIES），贪心/最优都问它。
+;;; ---------------------------------------------------------------------------
+
+(defun probe-box (text width)
+  (eikonal.typesetting:make-text-box :string text :width width :height 11 :depth 3))
+
+(defun line-starts (lines)
+  "每一行第一个盒在整个盒序列里的下标（含被裁到行尾空白里的盒）。"
+  (let ((position 0)
+        (starts '()))
+    (dolist (line lines (nreverse starts))
+      (push position starts)
+      (incf position (+ (length (eikonal.typesetting:line-box-boxes line))
+                        (length (eikonal.typesetting:line-box-trailing line)))))))
+
+(let* ((boxes (list (probe-box "al" 16) (probe-box "pha" 24)
+                    (probe-box " " 8) (probe-box "beta" 32)))
+       (opportunities (eikonal.typesetting::%break-opportunities boxes)))
+  (check "断点函数：0/空格两侧/末尾在，拉丁词中间不在"
+         (equal '(0 2 3 4) opportunities)
+         (format nil "~s" opportunities))
+  (let ((lines (eikonal.typesetting::%wrap-boxes
+                boxes 32 (eikonal.typesetting:make-fixed-metrics))))
+    (check "贪心只在断点处换行（注解切开的词不断开）"
+           (and (> (length lines) 1)
+                (every (lambda (start) (member start opportunities))
+                       (line-starts lines)))
+           (format nil "starts=~s opps=~s" (line-starts lines) opportunities))
+    (check "超宽时宁可让这一行宽出去，也不从词中间断"
+           (let ((first-line (first lines)))
+             (equal '("al" "pha")
+                    (mapcar #'eikonal.typesetting:text-box-string
+                            (eikonal.typesetting:line-box-boxes first-line))))
+           (format nil "~s"
+                   (mapcar (lambda (line)
+                             (mapcar #'eikonal.typesetting:text-box-string
+                                     (eikonal.typesetting:line-box-boxes line)))
+                           lines)))))
+
+(check "断点规则：CJK 与拉丁之间可断"
+       (eikonal.typesetting::%breakpoint-p
+        (list (probe-box "中" 16) (probe-box "a" 8)) 1))
+
+(check "断点规则：两个相邻拉丁文本盒之间不可断"
+       (not (eikonal.typesetting::%breakpoint-p
+             (list (probe-box "ab" 16) (probe-box "cd" 16)) 1)))
+
+(check "断点规则：行内对象两侧可断"
+       (let ((boxes (list (probe-box "ab" 16)
+                          (eikonal.typesetting:make-rule :width 8 :height 8 :depth 2)
+                          (probe-box "cd" 16))))
+         (and (eikonal.typesetting::%breakpoint-p boxes 1)
+              (eikonal.typesetting::%breakpoint-p boxes 2))))
+
+(check "最优断行也用同一份断点表（两边不会漂）"
+       (let* ((boxes (list (probe-box "alpha" 40) (probe-box " " 8)
+                           (probe-box "beta" 32) (probe-box " " 8)
+                           (probe-box "gamma" 40)))
+              (opportunities (eikonal.typesetting::%break-opportunities boxes))
+              (greedy (eikonal.typesetting::%wrap-boxes
+                       boxes 70 (eikonal.typesetting:make-fixed-metrics)))
+              (optimal (eikonal.typesetting::%optimal-break-lines
+                        boxes 70 (eikonal.typesetting:make-fixed-metrics))))
+         (and (every (lambda (start) (member start opportunities))
+                     (line-starts greedy))
+              (every (lambda (start) (member start opportunities))
+                     (line-starts optimal))
+              (<= (length optimal) (length greedy)))))
+
 (format t "~&@@@ SOFT-WRAP: 软换行在排版层，document 仍是一行一个节点~%")
 (unless (report-audit :label "软换行检查")
   (uiop:quit 1))
