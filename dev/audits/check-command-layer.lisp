@@ -235,7 +235,7 @@
     "delete-items-at-position"))
 
 (defparameter *t7-write-whitelist*
-  '(("code/gui/clim-esa/chat/chat-commands.lisp" . "T8 旧聊天窗格删除")
+  '(("code/base/derived-buffer.lisp" . "派生缓冲区整体重建：C2 收成一处显式 API")
     ("code/base/document-edits.lisp" . "原始编辑记录：四个原语上的 :around")
     ("code/base/document-adapter.lisp" . "buffer 后端实现")))
 
