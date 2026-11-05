@@ -21,9 +21,10 @@
 (defun document-surface-position-from-flat (document offset)
   "字符偏移 OFFSET 对应的 document 位置（越界给末尾）。
 
-整篇末尾落成**最后一个文本节点的末尾**，不是 `DOCUMENT-END-POSITION`
-（`(node-count . 0)`）：后者过 `DOCUMENT-SURFACE-CARET` 的夹取会折回 `(0 . 0)`，
-单节点文档（文本输入）的 C-e 就跑回行首了。"
+整篇末尾用协议的唯一写法 `DOCUMENT-END-POSITION`（`(node-count . 0)`）。
+`DOCUMENT-SURFACE-CARET` 会把它折成能画的位置（末节点是文字就是那个文字节点的
+末尾，否则保留 `(count,0)`），所以单节点文档（文本输入）的 C-e 不会跑回行首；
+不需要在这里先写一个非规范的 `(最后一个文本节点, length)`。"
   (let* ((count (eikonal.document:document-node-count document))
          (flat offset)
          (index 0)
@@ -38,12 +39,7 @@
                    (progn (decf flat length)
                           (incf index)))))
     (or result
-        (let ((last (and (plusp count)
-                         (eikonal.document:document-node-at document (1- count)))))
-          (if (and last (eq (eikonal.document:node-kind last) :text))
-              (eikonal.document:make-document-position
-               (1- count) (length (eikonal.document:node-text last)))
-              (eikonal.document:document-end-position document))))))
+        (eikonal.document:document-end-position document))))
 
 (defun %document-surface-word-char-p (character)
   (and character (or (alphanumericp character) (char= character #\_))))

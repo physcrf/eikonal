@@ -57,8 +57,8 @@ BUFFER（STANDARD-BUFFER）直接走 adapter 的 DOCUMENT-POSITION-BUFFER-LOCATI
 RETURN-BUFFER-FROM-DOCUMENT-SURFACE）。"
   (flet ((canonical (candidate)
            ;; 协议规定 text run 的 offset < length，末尾缝隙写成下一个节点 offset 0。
-           ;; surface 的 DOCUMENT-SURFACE-POSITION-FROM-FLAT 为了避开 caret 的夹取，
-           ;; 仍用 (最后一个文本节点, length) 表示整篇末尾；交给 adapter 前先折一次。
+           ;; surface 的 CHAT-INPUT-POSITION-FOR-FLAT（以及旧的调用点）仍可能用
+           ;; (最后一个文本节点, length) 表示末尾；交给 adapter 前先折一次。
            (let* ((index (eikonal.document:document-position-index candidate))
                   (offset (eikonal.document:document-position-offset candidate))
                   (node (and (< index

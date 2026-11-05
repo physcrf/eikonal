@@ -913,14 +913,15 @@ delta epsilon"))
                        (eql eikonal.editor.base::*font-size*
                             (eikonal.clim:text-style-size style)))
                   (format nil "~s" style)))
-         (check "整篇末尾映射到最后一个文本节点的末尾"
+         (check "整篇末尾映射到 DOCUMENT-END-POSITION"
                 (multiple-value-bind (index offset)
                     (let ((position
                             (eikonal.editor.base:document-surface-position-from-flat
                              document 3)))
                       (values (eikonal.document:document-position-index position)
                               (eikonal.document:document-position-offset position)))
-                  (and (zerop index) (= offset 3))))
+                  (and (= index (eikonal.document:document-node-count document))
+                       (zerop offset))))
          (eikonal.editor.base:document-surface-set-caret pane (p 0 3))
          (check "光标停在末尾时不被夹回开头"
                 (multiple-value-bind (index offset)
