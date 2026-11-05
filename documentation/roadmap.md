@@ -1,6 +1,6 @@
 # document-first 目标骨架与不变量（编辑面）
 
-> 状态：current；最后核对：2026-10-30（补平台定位）。
+> 状态：current；最后核对：2026-11-05（统一模型方向与 UD1）。
 >
 > 定位：本文是平台的**编辑面骨架**（L0/L2）；平台分层与阶段见
 > [platform-roadmap.md](platform-roadmap.md)，总纲见 [architecture.md §1.0](architecture.md)。
@@ -11,15 +11,18 @@
 > 任务与并行窗口见 [tasks/README.md](tasks/README.md)，旧版在 git 历史里。
 >
 > 相关：[architecture.md](architecture.md)、[document-model.md](document-model.md)、
-> [mode-system.md](mode-system.md)、[rich-text.md](rich-text.md)。
+> [mode-system.md](mode-system.md)、[rich-text.md](rich-text.md)；
+> 统一模型与可编辑块的阶段见 [UD1](tasks/UD1-unified-document.md)。
 
 ## 0. 一句话
 
 **Document 是编辑面，mode 是能力层，buffer/Cluffer 只是存储后端。**
 
 - 面板（主编辑区、帮助、聊天、包列表、document 窗口）都显示一个 document；
-- mode 决定这个 document 允许哪些节点、哪些编辑操作、如何解析/序列化、用哪个 surface；
-- `.txt` / `.md` / `.eikon` 不是三套架构，而是同一个 document surface 上的三档能力；
+- mode 决定这个 document 允许哪些节点、哪些编辑操作、如何解析/序列化、用哪个
+  surface，但不决定 document 类；
+- `.txt` / `.md` / `.eikon` 不是三套架构，而是同一套 document 模型上的三种 mode/codec
+  （能力档只决定允许的操作与序列化）；
 - 主编辑区也走 document surface；Cluffer 退到 txt/md 的文本叶子与行级变更源，
   对外只有 document position（见 [迁移期规划（归档）](archive/2026-10-document-migration.md) §3.9）。
 
@@ -43,14 +46,14 @@
 └───────────────┬───────────────────────────┬─────────────────┘
                 │                           │
 ┌───────────────▼───────────────┐ ┌─────────▼─────────────────┐
-│ Buffer backend（.txt / .md）   │ │ Tree backend（.eikon）    │
+│ Buffer backend（当前 .txt/.md）│ │ Tree backend（.eikon）    │
 │ Cluffer 文本 + document 视图   │ │ simple-document / blocks  │
-│ 源码是 truth；document 是投影  │ │ document 是 truth          │
+│ 过渡；目标同一套模型（UD1）     │ │ document 是 truth          │
 └───────────────────────────────┘ └───────────────────────────┘
                             │
 ┌───────────────────────────▼─────────────────────────────────┐
 │ Mode capability                                              │
-│  允许的节点 + 允许的操作 + parser/serializer + surface class  │
+│  允许的节点 + 允许的操作 + codec + surface/view               │
 └─────────────────────────────────────────────────────────────┘
 ```
 
@@ -70,19 +73,21 @@
 
 | 场景 | 内容真相 | document 的角色 | 保存 |
 | --- | --- | --- | --- |
-| `.txt` | buffer 文本 | text-run + line-break 投影 | 纯文本 |
-| `.md` | buffer 源码 | 源码 + annotation 投影；结构命令改源码 span | Markdown 源码，未改区域逐字保留 |
-| `.eikon` | document tree | 节点/块/对象的真实序列 | `.eikon` 页面（v3） |
-| `.eik`（legacy） | document tree | 只读打开；不写回 | 不保存 |
+| `.txt` | 退化 document（text-run + line-break） | 纯文本 codec | 纯文本 |
+| `.md` | 同一套 document 模型（目标；当前 buffer + blocks 过渡） | Markdown codec；未编辑节点带 raw span，结构命令只改被碰的 span | Markdown 源码，未改区域逐字保留 |
+| `.eikon` | 同一套 document 模型（各自一棵树） | 页面 codec；节点/块/对象 | `.eikon` 页面（v3） |
+| `.eik`（legacy） | 同一套 document 模型（只读） | 只读打开；不写回 | 不保存 |
 | 只读面板 | builder / 会话 document | 直接 document | 不保存 |
 
-**Markdown 为什么选"源码真相"**：`.md` 的 round-trip 要求高，表格、HTML、引用式链接等
-不可能全部无损树化。结构命令改源码 span（插入/包裹标记），未编辑区域保持原样；
-document 投影负责显示和光标。等 Markdown 有完整源码映射后，再评估升级为
-source-preserving tree。
+**Markdown 为什么是"无损 codec"而不是"源码真相"**：`.md` 的 round-trip 要求高，
+表格、HTML、引用式链接等不可能全部结构化。模型仍是同一套 document 模型；Markdown
+codec 为每个块/单元格保留 source span 和 raw，未编辑节点逐字输出，编辑只补丁被碰的
+span，不认识的语法落 `:raw`。这不是把 buffer 文本当第二份真相，也不是另一套文档模型。
+当前实现仍是 buffer + blocks 双真相，收口见 [UD1](tasks/UD1-unified-document.md)。
 
-**`.eikon` 为什么选"document tree 真相"**：`.eikon` 是 eikonal 自己的页面格式，本来就
-允许对象、块和注解；打开时构造 document，保存时序列化。`.eik` 是只读 legacy。
+**`.eikon` 与 `.md` 是同一套模型的两种 codec**：`.eikon` 是 eikonal 自己的页面格式，
+本来就允许对象、块和注解；打开时构造 document，保存时序列化。它和 `.md` 的差异是
+mode/codec，不是节点模型。`.eik` 是只读 legacy。
 
 ## 4. Mode 能力模型
 

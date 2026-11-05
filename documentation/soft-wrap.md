@@ -117,8 +117,8 @@ document-contract.md §6 已经把「document position 级软换行」写成永�
 
 - 位置语义会分裂：同一个 `(节点下标, 偏移)` 在 document 与视觉行里指两处；
 - 事务/撤销/注解的范围会依赖窗口宽度 —— 窗口一变，历史就不可复用；
-- 聊天折叠/选择用的是 block-local 坐标（`(消息下标 . 偏移)`），软断点进 document 会
-  让两套坐标互相污染。
+- 聊天折叠/选择当前用 block-local 坐标；[UD1](tasks/UD1-unified-document.md) 会把块内位置收成 document 路径
+  （块级结构，不是软换行）。无论哪种，软断点进 document 都会让坐标与窗口宽度绑定。
 
 断行是**显示**问题，不是**内容**问题；把它放进 layout 才符合 document-first 的分层。
 

@@ -216,7 +216,42 @@
                     (format nil "~s" (chat-surface-texts pane)))
              (eikonal.editor.base::stop-chat-clock frame)
              (eikonal.chat:chat-session-clear-live-reasoning session)
-             (setf (eikonal.chat:chat-session-state session) :idle))
+             (setf (eikonal.chat:chat-session-state session) :idle)
+             ;; 焦点在聊天面板时流式刷新已降到 250ms，最后一片可能还挂着一个补拍
+             ;; 定时器。等它落地再往下测，别让它在后面的像素比较里突然重排。
+             (sleep 0.35))
+           ;; 流式刷新给光标让路：输入框刚被编辑/移过光标时降到 250ms；手停 0.4 秒
+           ;; 就恢复 60ms。补拍记下刷新时刻，不能画完紧接着又被下一片分片排一整段。
+           (let ((old-activity
+                   (eikonal.editor.base::frame-chat-input-activity-at frame)))
+             (setf (eikonal.editor.base::frame-chat-focus frame) :input
+                   (eikonal.editor.base::frame-chat-input-activity-at frame) 0)
+             (check "输入框空闲：流式刷新仍按 60ms"
+                    (= 0.06 (eikonal.editor.base::chat-live-refresh-interval frame)))
+             (setf (eikonal.editor.base::frame-chat-input-activity-at frame)
+                   (get-internal-real-time))
+             (check "输入框刚移光标/打字：流式刷新让路 250ms"
+                    (= 0.25 (eikonal.editor.base::chat-live-refresh-interval frame)))
+             (setf (eikonal.editor.base::frame-chat-focus frame) :transcript)
+             (check "刚在输入框动过、焦点在对话区：也让路 250ms"
+                    (= 0.25 (eikonal.editor.base::chat-live-refresh-interval frame)))
+             (setf (eikonal.editor.base::frame-chat-input-activity-at frame) 0
+                   (eikonal.editor.base::frame-chat-focus frame) nil)
+             (check "手停下来：恢复 60ms"
+                    (= 0.06 (eikonal.editor.base::chat-live-refresh-interval frame)))
+             (setf (eikonal.editor.base::frame-chat-input-activity-at frame)
+                   old-activity))
+           (remhash frame eikonal.editor.base::*chat-live-refresh-times*)
+           (let ((before (get-internal-real-time)))
+             (let ((eikonal.clim:*application-frame* frame))
+               (eikonal.editor.base::chat-live-refresh-tick frame))
+             ;; 只查节流状态，不再调 DUE-P：那会排一个 250ms 的补拍定时器，
+             ;; 在后面的像素比较里突然触发一次整段重排，把审计弄成偶发红。
+             (let ((state (gethash frame
+                                   eikonal.editor.base::*chat-live-refresh-times*)))
+               (check "补拍记下刷新时刻：下一片不会背靠背再整段重排"
+                      (and state (>= (car state) before))
+                      (format nil "state=~s before=~s" state before))))
            ;; 增量刷新：先让 surface 与缓存对齐，再做一次无变化刷新；document 与
            ;; layout 都应原样复用（未变消息的节点来自 FLAT-NODE-LIST-CACHE）。
            (let ((eikonal.clim:*application-frame* frame))

@@ -172,6 +172,18 @@ core 只保留三个内置 kind：
   （[mode-document.lisp](../code/base/mode-document.lisp#L71-L83)）。如果某个 kind 需要专门能力
   （例如 `:inline.math`），给注册表加可选 `:capability`，core 只查表，不写名字。
 
+### 4.2a 文档块 kind（2026-11-05 方向）
+
+块和行内对象一样是 document 的开放词汇，但共同 kind 由 core 侧的共享系统定义，
+不是各语言包自己造一套：
+
+- 共同 kind：`:heading` / `:list` / `:list-item` / `:quote` / `:code` /
+  `:table` / `:table-row` / `:table-cell` / `:rule` / `:raw`。
+- 语言包负责把语法映射到这些 kind，并实现自己的 codec 方法；不另起节点类族。
+- `.md` / `.eikon` 目标是同一套 document 模型，格式差异在 codec；块内位置用路径
+  （[UD1](tasks/UD1-unified-document.md)）。
+- 当前 `block` 节点协议已有，但 Markdown/聊天仍走扁平表示；迁移阶段见 [UD1](tasks/UD1-unified-document.md)。
+
 ### 4.3 行内对象渲染
 
 这部分**不需要新协议**，现有泛型已经足够：

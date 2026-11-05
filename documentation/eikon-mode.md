@@ -19,7 +19,11 @@
 Lisp 页面；可以放富文本、公式、图片、链接、嵌入文档和块。模式、格式与命令由普通包
 `eikonal.eikon` 提供，核心只保留 document/session/page codec 框架与文件格式注册表。
 
-## 1. 现状
+> 2026-11-05：`.eikon` 不是另一套 document 模型。它和 `.md` 目标是**同一套 document
+> 模型**（各自一棵树），页面格式只是 codec；差异在 mode / capabilities / view。当前 `.md` 仍走
+> buffer + blocks，统一计划与阶段见 [UD1](tasks/UD1-unified-document.md)。
+
+## 1. 现状（P2.6 迁移前基线）
 
 - P2.6 前 `.eik` 的 tree backend 在 `code/base/eik-document.lisp`（已搬走）：
   `eik-document`（`simple-document` 子类）、页面元素 ↔ 节点 codec、原子保存、
@@ -58,6 +62,7 @@ Lisp 页面；可以放富文本、公式、图片、链接、嵌入文档和块
 ### 3.1 内容真相
 
 - `eikon-document` 持有节点序列、注解、路径、只读标志、落盘页面快照；
+- 节点/块使用与 `.md` 目标同一套 document 协议，不是 eikon 私有的树；
 - 文本是 `text-run`，换行 `line-break`，对象 `inline-object`，块 `block`；
 - 节点属性仍是不解释的数据；样式由 rich-text 绘制；
 - 撤销/事务走 document session；Cluffer 不参与 `.eikon` 正文。

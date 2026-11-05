@@ -338,6 +338,31 @@ arrives, not disappear after *MINIMUM-MESSAGE-TIME* seconds.")
     (with-minibuffer-stream (minibuffer)
       (write-string text minibuffer))))
 
+(defun clear-transient-message (&key (pane *minibuffer*))
+  "清掉 PANE 上一条**非常驻**消息；返回真的清了没有。
+
+命令写的提示应该活到下一个按键为止。以前只靠 HANDLE-REPAINT 里的
+*MINIMUM-MESSAGE-TIME* 超时，而命令循环的增量重画不走 HANDLE-REPAINT ——
+提示会一直留到下一次 DISPLAY-MESSAGE（用户 2026-11-05 报「显示是很久之前的提示」）。
+前缀回显和 M-x 提示是 sticky，归 CLEAR-PENDING-GESTURE-ECHO / CLEAR-MINIBUFFER-PROMPT
+管，这里不碰。"
+  (when (and pane
+             (message-string pane)
+             (not (message-sticky-p pane)))
+    (if (eq pane *minibuffer*)
+        ;; 走 DISPLAY-MESSAGE：它会 WINDOW-CLEAR 再写空串，旧像素一起擦掉。
+        (progn
+          (display-message "")
+          (setf (message-string pane) nil
+                (message-sticky-p pane) nil))
+        (progn
+          (setf (message-string pane) nil
+                (message pane) nil
+                (message-sticky-p pane) nil
+                (message-time pane) 0)
+          (eikonal.clim:window-clear pane)))
+    t))
+
 (setf (documentation 'display-message 'function)
       (format nil "Display a message in the minibuffer.~@
                    ~@

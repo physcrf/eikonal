@@ -1,7 +1,7 @@
 # 任务与并行窗口
 
-> 状态：current；最后核对：2026-11-04（0.3.1 已发布；EV1 三次重复跑完、仍饱和；
-> Q1 工程健康度 P0 落地、P1 部分落地）。
+> 状态：current；最后核对：2026-11-05（0.3.1 已发布；EV1 三次重复跑完、仍饱和；
+> Q1 工程健康度收口；新增 UD1 统一 document 规划）。
 > LM1 地基最后一公里与 CH1 聊天输入框/焦点地基均已完成并归档，见
 > [../archive/](../archive/README.md)；缺口以 [../status.md](../status.md) §3 为准，
 > 后续阶段见 [../platform-roadmap.md](../platform-roadmap.md)。
@@ -27,6 +27,7 @@
 | --- | --- | --- |
 | [EV1-eval-harder.md](EV1-eval-harder.md) | Tier B 评测集加难（P2 判据的最后一格）：hard 12 任务 × 3 = 36/36 仍饱和；五次换题型（含弱模型与对抗性 oracle）都没区分度，结论与替代方案见 §1.8 | 工作项完成（判据未满足，已收口） |
 | [Q1-engineering-health.md](Q1-engineering-health.md) | 工程健康度：变异自检、属性测试/fuzz、冷启动与恢复、两条架构缝、文档漂移。A1–A7、B1–B7、C1/C2、D1–D4 全部落地；只剩效果判据要等两个版本回看 | 工作项完成（2026-11-05） |
+| [UD1-unified-document.md](UD1-unified-document.md) | 统一 document 与可编辑块：`.md`/`.eikon` 同一套模型、路径位置、源保真 codec；分 6 个 Stage，可中途按切片停 | design（文档已对齐，代码未开工） |
 | [Q1-A1-audit-inventory.md](Q1-A1-audit-inventory.md) | Q1-A1 产出：20 个审计盘点 + 12 个升级候选（不单独归档，等 Q1 收口） | 产出 |
 | [Q1-B6-inventory.md](Q1-B6-inventory.md) | Q1-B6 产出：16 个无消费者/低消费者候选与删除风险（不单独归档） | 产出 |
 | [Q1-B7-drill.md](Q1-B7-drill.md) | Q1-B7 产出：按只读文档写最小包的冷启动演练与卡点（不替代 P3 判据） | 产出 |

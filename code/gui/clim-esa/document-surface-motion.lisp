@@ -283,6 +283,11 @@ surface 上一条消息是一个 block 节点；聊天面板因此可以「复�
 (bind-key 'document-surface-table '(:escape) 'com-document-surface-quit)
 (bind-key 'document-surface-table '(#\n) 'com-document-surface-scroll-down)
 (bind-key 'document-surface-table '(#\p) 'com-document-surface-scroll-up)
+;; 翻页键有两个名字：CLIM II 的 :NEXT / :PRIOR，和 SDL2 后端实际交出来的
+;; :PAGE-DOWN / :PAGE-UP（见 EIKONAL.CLIM/BACKENDS/SDL2/TEXT-INPUT.LISP）。只绑前者时
+;; 真按 PageUp / PageDown 会掉到 UNBOUND-GESTURE-SEQUENCE；两个都绑，换后端也不丢键。
+(bind-key 'document-surface-table '(:page-down) 'com-document-surface-page-down)
+(bind-key 'document-surface-table '(:page-up) 'com-document-surface-page-up)
 (bind-key 'document-surface-table '(:next) 'com-document-surface-page-down)
 (bind-key 'document-surface-table '(:prior) 'com-document-surface-page-up)
 (bind-key 'document-surface-table '(#\v :control) 'com-document-surface-page-down)

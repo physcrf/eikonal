@@ -62,13 +62,26 @@
           buffer)))))
 
 (defun help-goto-position (line column)
-  "把帮助缓冲区的光标挪到 (LINE, COLUMN) 并重画。"
+  "把帮助缓冲区的光标挪到 (LINE, COLUMN) 并重画。
+
+帮助页显示在 document surface 上时，可见光标是 session view state 里那一个；只挪
+CLUFFER 的 point（以前的写法）屏幕上的光标不会动。DOCUMENT-SURFACE-SET-CARET 会顺带
+把 point 同步过去，`HELP-LINK-AT-POINT` 仍然读得到同一处。"
   (let ((buffer (current-buffer)))
     (when (typep buffer 'help-buffer)
-      (let ((point (edit:point buffer)))
-        (edit:move-cursor-to-line point line column)
-        (refresh-current-pane)
-        t))))
+      (let* ((pane (document-surface-current-pane))
+             (session (and pane (document-surface-session pane))))
+        (if (and pane session
+                 (eq (eikonal.base:session-document session) buffer))
+            (let ((position (eikonal.base:buffer-document-position
+                             buffer line column)))
+              (document-surface-set-caret pane position)
+              (document-surface-ensure-caret-visible pane)
+              (document-surface-refresh pane))
+            (progn
+              (edit:move-cursor-to-line (edit:point buffer) line column)
+              (refresh-current-pane))))
+      t)))
 
 (defun help-position< (line-a column-a line-b column-b)
   (or (< line-a line-b)
@@ -478,6 +491,10 @@
 (bind-key 'help-document-table '(#\r) 'com-help-document-forward)
 
 (tbl:set-key 'com-help-quit 'help-table '((#\q)))
+;; ESC 也退出帮助页。真键盘上 SDL2 报的是键名 :ESCAPE（编辑键不发 text-input）；(#\Escape)
+;; 留给合成按键/审计。两条都绑，才和 q 一样从哪条路进来都能关。
+(bind-key 'help-table '(:escape) 'com-help-quit)
+(bind-key 'help-table '(#\Escape) 'com-help-quit)
 ;;; C-c C-h 不再默认打开独立的帮助 document 窗口：帮助本身已经切到当前页的只读
 ;;; *Help* 缓冲区。要那个视图只能显式 M-x show help as document。
 (tbl:set-key 'com-help-follow-link 'help-table '((#\Return)))

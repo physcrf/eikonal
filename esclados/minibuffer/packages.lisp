@@ -7,6 +7,7 @@
    #:*minibuffer*
    #:show-minibuffer-prompt
    #:clear-minibuffer-prompt
+   #:clear-transient-message
    #:display-message
    #:*message-sticky*
    #:with-minibuffer-stream))

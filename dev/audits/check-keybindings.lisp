@@ -195,6 +195,82 @@ MAP-OVER-COMMAND-TABLE-KEYSTROKES 只走**这张表自己的**按键，所以这
   (incf *failures* failures)
   (format t "~&@@@ 失败数 = ~d~%" failures))
 
+;;; PageUp/PageDown：真键盘事件是键名 :PAGE-UP / :PAGE-DOWN、没有字符（SDL2 的编辑键
+;;; 不发 text-input）。命令表以前只绑了 CLIM II 的 :PRIOR / :NEXT，所以真按翻页键会掉到
+;;; UNBOUND-GESTURE-SEQUENCE。这里用真事件的形状查纯文本 motion-table、document
+;;; surface、主编辑区的三层继承，以及独立 document 窗口。
+(let ((failures 0))
+  (labels ((find-item-inherited (event table depth)
+             ;; FIND-KEYSTROKE-ITEM 只看这张表自己；命令分派会走 :INHERIT-FROM，所以
+             ;; 这里照做，否则「主编辑区」这种三层继承的表永远查不到。
+             (let ((tbl (eikonal.clim:find-command-table table :errorp nil)))
+               (when (and tbl (< depth 8))
+                 (or (ignore-errors
+                       (eikonal.clim:find-keystroke-item event tbl :errorp nil))
+                     (loop for parent in (ignore-errors
+                                           (eikonal.clim:command-table-inherit-from
+                                            tbl))
+                           thereis (find-item-inherited event parent
+                                                        (1+ depth))))))))
+    (flet ((check-page (table name key-name expected)
+             (let* ((event (make-instance 'eikonal.clim:key-press-event
+                                          :sheet nil :x 0 :y 0
+                                          :key-name key-name :key-character nil
+                                          :modifier-state 0))
+                    (item (find-item-inherited event table 0))
+                    (got (and item
+                              (eq (eikonal.clim:command-menu-item-type item)
+                                  :command)
+                              (first (eikonal.clim:command-menu-item-value
+                                      item)))))
+               (if (eq got expected)
+                   (format t "~&@@@ 通过 ~a~%" name)
+                   (progn
+                     (incf failures)
+                     (format t "~&@@@ 失败 ~a：得到 ~s，期望 ~s~%"
+                             name got expected))))))
+      (check-page 'eikonal.editor.base::motion-table
+                  "纯文本 PageDown" :page-down
+                  'eikonal.editor.base::com-scroll-page-down)
+      (check-page 'eikonal.editor.base::motion-table
+                  "纯文本 PageUp" :page-up
+                  'eikonal.editor.base::com-scroll-page-up)
+      (check-page 'eikonal.editor.base::document-surface-table
+                  "document surface PageDown" :page-down
+                  'eikonal.editor.base::com-document-surface-page-down)
+      (check-page 'eikonal.editor.base::document-surface-table
+                  "document surface PageUp" :page-up
+                  'eikonal.editor.base::com-document-surface-page-up)
+      (check-page 'eikonal.editor.base::document-surface-table
+                  "document surface 的 CLIM 名 :NEXT 仍在" :next
+                  'eikonal.editor.base::com-document-surface-page-down)
+      (check-page 'eikonal.editor.base::document-surface-table
+                  "document surface 的 CLIM 名 :PRIOR 仍在" :prior
+                  'eikonal.editor.base::com-document-surface-page-up)
+      (check-page 'eikonal.editor.base::text-editing-table
+                  "text-editing-table 继承 PageDown" :page-down
+                  'eikonal.editor.base::com-document-surface-page-down)
+      (check-page 'eikonal.editor.base::document-editor
+                  "主编辑区 PageDown" :page-down
+                  'eikonal.editor.base::com-document-surface-page-down)
+      (check-page 'eikonal.editor.base::document-editor
+                  "主编辑区 PageUp" :page-up
+                  'eikonal.editor.base::com-document-surface-page-up)
+      (check-page 'eikonal.editor.base::main-document-surface-table
+                  "主编辑面 PageDown（三层继承）" :page-down
+                  'eikonal.editor.base::com-document-surface-page-down)
+      (check-page 'eikonal.editor.base::main-document-surface-table
+                  "主编辑面 PageUp（三层继承）" :page-up
+                  'eikonal.editor.base::com-document-surface-page-up)
+      (check-page 'eikonal.editor.base::document-window
+                  "document 窗口 PageDown" :page-down
+                  'eikonal.editor.base::com-document-window-scroll-page-down)
+      (check-page 'eikonal.editor.base::document-window
+                  "document 窗口 PageUp" :page-up
+                  'eikonal.editor.base::com-document-window-scroll-page-up)))
+  (incf *failures* failures)
+  (format t "~&@@@ 失败数 = ~d~%" failures))
+
 ;;; C-g 在查命令表之前就被 *ABORT-GESTURES* 吃掉，所以「C-g 取消选区」挂的是 abort 钩子，
 ;;; 不是键绑定。盯住这个钩子还在。
 ;; 以前这条只打印「失败」、不 `incf *failures*`：钩子被摘掉时审计输出里明明写着

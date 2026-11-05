@@ -220,6 +220,12 @@ shebang → 后缀。目录配置支持 `:file-types` / `:file-names` / `:interp
 
 document 的节点类型是开放的。core 内置 kind 只有纯文本、富文本、缺包占位；公式、
 链接、图片是插件注册的对象 kind。
+
+> 2026-11-05 方向：块 kind 的共同词汇（heading/list/quote/code/table/table-row/
+> table-cell/raw）由 core 侧共享系统定义；插件只把语法映射到这些 kind，不另起节点
+> 类族。`.md` / `.eikon` 目标是同一套 document 模型，差异在 codec；块内位置目标是路径
+> （见 [UD1](tasks/UD1-unified-document.md)）。
+
 要加新对象：
 
 1. 子类化 `eikonal.document:node` 或 `inline-object`（行内） / `block`（块级）；

@@ -3,6 +3,15 @@
 给在这个仓库里干活的 agent 的约定。人类向的排查手册在 `dev/README.md`，
 这里只写「会浪费时间的坑」和对应的正确姿势。
 
+## 0. 设计口径（改模型/文档前先对齐）
+
+- `.md` / `.eikon` 是**同一套 document 模型**的两种 mode/codec，不是两套模型；
+  块是一等节点、格式只是序列化、块内位置目标是路径。
+- 不要把 buffer 文本、`markdown-document` 的 `blocks`、聊天摊平属性写成第二份内容
+  真相；Markdown 的源码保真是 codec 的 raw span（目标态）。
+- 详见 `documentation/document-model.md` §1.1、`documentation/architecture.md` §2.2、
+  `documentation/tasks/UD1-unified-document.md`。
+
 ## 门禁（dev/check-all.sh）
 
 ### 1. 永远不要把门禁接进 `| tail`

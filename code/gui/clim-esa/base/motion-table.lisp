@@ -21,6 +21,29 @@
   (com-scroll-down ( 10) (#\v :control))
   (com-scroll-up   (-10) (#\v :meta)))
 
+;;; 翻页。和 C-v / M-v 一样只滚视口，但一次走一屏：视口首尾行号之差减一，留一行
+;;; 重叠，和 Emacs 的 scroll-up / scroll-down 手感一致。PLAIN-TEXT 面板（帮助、补全）
+;;; 走这张表；document surface 有自己的像素翻页命令，见 DOCUMENT-SURFACE-MOTION。
+(defun viewport-page-line-count (pane)
+  "PANE 一屏能滚多少行：视口首尾行号之差减一（留一行重叠），至少一行。"
+  (multiple-value-bind (left-column top-line right-column bottom-line)
+      (viewport-area pane)
+    (declare (ignore left-column right-column))
+    (max 1 (1- (- bottom-line top-line)))))
+
+(eikonal.editor.base:define-command (com-scroll-page :command-table motion-table)
+    ((direction 'direction))
+  (let ((pane (frame:current-window)))
+    (scroll pane
+            (* (ecase direction (:forward 1) (:backward -1))
+               (viewport-page-line-count pane))
+            0)))
+(define-command-specializations (motion-table com-scroll-page)
+  (com-scroll-page-down (:direction :forward)  (:page-down))
+  (com-scroll-page-up   (:direction :backward) (:page-up)))
+(bind-key 'motion-table '(:next) 'com-scroll-page-down)
+(bind-key 'motion-table '(:prior) 'com-scroll-page-up)
+
 ;;; Basic movement
 
 (define-motion-command com-move (&key (unit 'unit) (direction 'direction))

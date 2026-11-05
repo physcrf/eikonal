@@ -130,6 +130,11 @@ node），此时正文不变、没有撤销条目；mode 允许但这一阶段�
 公共 API 因这批符号升到 v4；`markdown-mode` 通过 `eikonal.api` 声明能力并接上
 `:markdown` codec。
 
+> 2026-11-05 方向：mode 不是文档模型。`markdown-mode` / `eikon-mode` 目标是同一套
+> document 模型，差异只在 capabilities / commands / view / codec；Markdown 的源码
+> 保真收进 codec 的 raw span，不再把 buffer 文本当 truth。见
+> [UD1](tasks/UD1-unified-document.md)。
+
 **surface 基座（Phase B）**：`document-surface-pane` 只接收 `document-session`，
 不再直接接缓冲区。版面按 document revision / 宽度 / 注解数缓存，滚动只改绘制原点；
 `view-state-mark` 与 `view-state-selection` 给出 mark/选区，选区复制走
@@ -144,16 +149,19 @@ node），此时正文不变、没有撤销条目；mode 允许但这一阶段�
 （或把它切到 text-mode）时进入模式会把它设成只读并给显式诊断；存盘前钩子再拒绝一次，
 不会把对象静默写成字符串。要编辑对象请切到 `eikon-mode`。
 
-**`eikon-mode`（Phase D/E）**：`.eikon` 以 document tree 为内容真相，surface 用
-`:tree` backend；`.eik` 由同一模式只读打开（legacy）。`mode-parse-document` 把页面
-元素变成节点（字符串 / `:line` / 行内对象 / `:block`），`mode-serialize-document`
-反过来写回页面。只读 header 进 session 的 `:READ-ONLY` 门，不靠 mode 能力猜测。
-能力包含 `:text.edit`、`:inline.object` / `:object.edit`、五种块与
-`:selection` / `:copy`。详见 [eikon-mode.md](eikon-mode.md)。
+**`eikon-mode`（Phase D/E）**：`.eikon` 和 `.md` 目标是同一套 document 模型，
+页面只是它的 codec；surface 用 `:tree` backend，当前 `.md` 仍走 buffer 过渡。
+`.eik` 由同一模式只读打开（legacy）。`mode-parse-document` 把页面元素变成节点
+（字符串 / `:line` / 行内对象 / `:block`），`mode-serialize-document` 反过来写回页面。
+只读 header 进 session 的 `:READ-ONLY` 门，不靠 mode 能力猜测。能力包含
+`:text.edit`、`:inline.object` / `:object.edit`、五种块与 `:selection` / `:copy`。
+详见 [eikon-mode.md](eikon-mode.md)。
 
-**Markdown 结构编辑（Phase E）**：源码是 truth；解析出的块带 `:source-start` /
+**Markdown（Phase E，过渡实现）**：当前解析出的块带 `:source-start` /
 `:source-end`，结构命令只替换当前块或选区的源码 span，再交给 `session-edit`。
 bold/italic/code、标题 set/promote/demote、列表/任务、引用、围栏与链接已接；表格已支持识别 + 单元格编辑（`C-c C-e`、上/下一个单元格），复杂表格结构不做。
+目标态是同一套 document 模型的 codec：块是节点、源码保真靠 raw span、块内位置是路径
+（[UD1](tasks/UD1-unified-document.md)）；当前 buffer + blocks 只是过渡。
 
 **主编辑区 ↔ document surface（Phase F）**：有文件或普通命名的 txt/md 经 `SHOW-BUFFER` / 打开文件时
 默认把主编辑区**当前窗格**换成 `document-surface-pane`（`:buffer` backend）；
@@ -161,7 +169,7 @@ bold/italic/code、标题 set/promote/demote、列表/任务、引用、围栏�
 直到用户再切回 surface）。切换时 point/mark/滚动迁进 session 的 view state，编辑与
 `C-x C-s` 走 session/save-buffer-file，回 line view 时把光标写回 point；surface
 命令表里 `M-w` 复制选区、`C-y` 把 kill ring 纯文本插回，`C-s` / `C-r` 在
-document 纯文本上搜索并把命中变成选区。打开 `.eik` 时也在主窗格装 tree session
+document 纯文本上搜索并把命中变成选区。打开 legacy `.eik` 时也在主窗格装 tree session
 （对象不经过 Cluffer），C-x C-s 原子写回；回 line view 时把最新页面序列化成只读
 源码缓冲区显示，再 `C-x C-v` 复用同一棵 tree document。输入法的 preedit 与候选框
 定位已接 surface（`NOTE-TEXT-INPUT-POSITION`）；txt/md/eik surface 都可再分窗：新窗格用同一 document 的新 session（复制当前

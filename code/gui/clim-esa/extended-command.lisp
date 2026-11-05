@@ -97,8 +97,10 @@ CLIM 的命令符号按惯例带 `com-` 前缀（`COM-SAVE-BUFFER`），菜单 /
     (:escape . "ESC") (:tab . "TAB") (:backspace . "BS") (:delete . "DEL")
     (:rubout . "DEL") (:space . "SPC")
     (:left . "<left>") (:right . "<right>") (:up . "<up>") (:down . "<down>")
-    (:home . "<home>") (:end . "<end>") (:prior . "<prior>") (:next . "<next>")
-    (:page-up . "<prior>") (:page-down . "<next>")
+    (:home . "<home>") (:end . "<end>")
+    ;; :PRIOR / :NEXT 是 CLIM II 的写法，:PAGE-UP / :PAGE-DOWN 是 SDL2 后端的写法。
+    (:prior . "<page-up>") (:next . "<page-down>")
+    (:page-up . "<page-up>") (:page-down . "<page-down>")
     (:insert . "<insert>") (:menu . "<menu>") (:help . "<help>"))
   "单独一个键名在 M-x 里的写法。")
 

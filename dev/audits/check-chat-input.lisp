@@ -86,6 +86,9 @@
   (wait-until (lambda ()
                 (member (ignore-errors (eikonal.clim:frame-state frame))
                         '(:enabled :shrunk))))
+  ;; 启动的首帧重画还在跑：立刻 SET-CHAT-VISIBLE / 聚焦会和它抢，实测偶发
+  ;; “Sheet ... is not grafted”（frame 线程在 ungraft 的 pane 上重画）。等它落定。
+  (sleep 0.5)
   (unwind-protect
        (let ((eikonal.clim:*application-frame* frame))
          ;; ENABLE-FRAME 的状态先变 :ENABLED，:after 钩子随后才跑；等会话挂上。

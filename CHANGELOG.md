@@ -4,6 +4,16 @@
 > [历史进度日志](documentation/history/2026-11-history-logs.tar.gz)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-11-05 — 文档口径：`.md` / `.eikon` 是同一棵 document 树
+
+- 统一 architecture / document-model / document-contract / roadmap / status /
+  mode-system / eikon-mode / typesetting / chat / formula / extension 的表述：
+  **块是一等节点、格式是 codec、mode 只决定能力/视图**；Markdown 的“源码保真”
+  改称 codec 的 raw span，不再说 buffer 是第二份 truth。
+- 新增 [UD1 规划](documentation/tasks/UD1-unified-document.md)：路径位置、源保真树、
+  可编辑代码块/表格；代码未开工，`status.md` 的能力矩阵改为 🟡。
+- **无运行时行为变化**；只动文档。
+
 ## 2026-11-05 — 聊天面板启动接回会话；长历史排版不再越界
 
 - **启动无会话**：`buffer-switch` / `ai-status-bar` / `autosave` 各写了一个
@@ -43,6 +53,66 @@
 - **门禁**：`check-main-surface` §9 覆盖快照格式/读回/恢复/策略边界/保存后删除/
   `EIKONAL_AUTOSAVE=0`；定时事件必须是 CLIM 的 `TIMER-EVENT`（普通 `EVENT` 带不了
   `:sheet`，会被 `ignore-errors` 静默吞掉）。
+
+## 2026-11-05 — 迷你缓冲的普通消息随下一个按键消失
+
+- 用户报「minibuffer 显示的内容应该随着下一个按键更新或消失，现在显示是很久之前的
+  提示」。根因：普通消息只靠 `HANDLE-REPAINT` 里的 `*MINIMUM-MESSAGE-TIME*` 超时清除，
+  而命令循环的增量重画不走 `HANDLE-REPAINT`，消息会一直留到下一次
+  `DISPLAY-MESSAGE`。
+- `PROCESS-GESTURES-OR-COMMAND` 每收到一个新按键，先清掉上一条**非常驻**消息
+  （`CLEAR-TRANSIENT-MESSAGE`），再处理这个键；命令随后写的新消息照常显示。前缀回显
+  和 M-x 提示是 sticky，仍由各自的路径管理，不会被这一步误清。
+- `CLEAR-TRANSIENT-MESSAGE` 走 `WINDOW-CLEAR`/空消息，旧像素一起擦掉，不会只把
+  `MESSAGE-STRING` 置空、字还留在屏幕上。
+- **门禁**：`check-help` 增加 2 项（普通消息先显示、下一个按键后消失）；帮助审计
+  73 → 75 项。
+
+## 2026-11-05 — 帮助页：ESC 退出，方向键移动屏幕上的光标
+
+- 用户报「帮助页面用 ESC 也能退出，另外光标应该也可以移动」。
+- `help-table` 原来继承 `fundamental-table`：方向键走的是 CLUFFER 的 point，而 T8d 之后
+  帮助页显示在 document surface 上，屏幕上的光标在 session 的 view state 里 —— point
+  动了，光标不动。现在继承 `document-surface-table`，方向键/翻页/Home/End/C-a/C-e
+  都走 `COM-DOCUMENT-SURFACE-*`；帮助仍是只读，插入/删除键本来也用不上。
+- 帮助页 `ESC` 绑到 `com-help-quit`（真键盘 `:ESCAPE` 与合成 `#\Escape` 都绑），
+  覆盖 surface 继承来的「退出 surface」；`q` 照旧。
+- `HELP-GOTO-POSITION`（TAB/S-TAB 选链接）改成移动 surface 光标并同步 CLUFFER point，
+  不再只挪看不见的 point。
+- **门禁**：`check-help` 增加 3 项 —— ESC 直接绑定、真键盘 ↓ 移动 view-state 光标、
+  真键盘 ESC 退出整窗帮助并恢复布局；帮助审计 70 → 73 项。
+
+## 2026-11-05 — 思考时聊天框光标不再卡顿（流式刷新让路 + 补拍去重）
+
+- 用户报「在思考过程中，光标在聊天框移动卡顿」。根因是流式正文每 60ms 一次**整段
+  重排**（20~30ms）和方向键/打字抢 frame 线程；更糟的是补拍定时器画完会
+  `REMHASH` 掉节流状态，下一片分片立刻又排一整段，实际是背靠背两次重排。
+- 输入框刚被编辑/移过光标后的 0.4 秒内，流式刷新从 60ms 降到 250ms
+  （`+CHAT-LIVE-REFRESH-INPUT-BUSY-INTERVAL+` /
+  `+CHAT-LIVE-REFRESH-INPUT-BUSY-WINDOW+`），光标先走；手停下来就恢复 60ms，
+  实时思考不会长期变成 4 帧/秒。实时正文仍然每 50ms 被那口钟核对。
+- 补拍改走 `CHAT-LIVE-REFRESH-TICK`：先记下刷新时刻再画，不再和下一片分片背靠背
+  各排一次。
+- **门禁**：`check-chat-surface` 增加 5 项 —— 输入框空闲/刚活动、对话区刚活动/手停
+  四种刷新间隔，以及补拍后 60ms 内不会再次整段重排（`check-chat-live-reasoning` 不
+  加载编辑器，策略函数留在 surface 审计里验）。
+
+## 2026-11-05 — PageUp / PageDown 真正绑上（真键盘不再报 unbound）
+
+- **根因**：SDL2 后端把翻页键报成 `:PAGE-UP` / `:PAGE-DOWN`（见
+  `eikonal.clim/backends/sdl2/text-input.lisp`），而命令表只绑了 CLIM II 的
+  `:PRIOR` / `:NEXT`，所以真按 PageUp / PageDown 会掉到
+  `UNBOUND-GESTURE-SEQUENCE`。两个名字现在都绑：document surface（主编辑区经
+  `document-editor` / `text-editing-table` 继承）、独立 document 窗口，以及纯文本
+  面板的 `motion-table`。
+- 纯文本面板的翻页按视口行数算（首尾行号之差减一，留一行重叠），不再借用 C-v
+  的固定 10 行；document surface 仍走自己的像素翻页命令。
+- 按键显示把两种名字都写成 `<page-up>` / `<page-down>`，`C-h` 里同一把键只列一次
+  （`help-keys.lisp`），M-x 候选列也显示 `<page-up>` / `<page-down>`。
+- **门禁**：`check-keybindings` 增加 13 项，用真键盘事件形状（键名、无字符）查
+  `motion-table`、`document-surface-table`、`text-editing-table`、`document-editor`、
+  `main-document-surface-table` 与 `document-window` 的 `:PAGE-UP` / `:PAGE-DOWN`，
+  并保留 `:PRIOR` / `:NEXT` 的回归检查。
 
 ## 2026-11-05 — 验收规则调整：容器实测移出 Q1 总验收
 

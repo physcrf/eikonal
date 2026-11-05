@@ -15,7 +15,7 @@
 | eikon | eikonal.eikon | 0.3.0 | 13 | eikonal.eikon | eikonal.eikon | eikon-mode | eikon, eik | `.eikon` 页面、`eikon-mode`、嵌入文档引用与 legacy `.eik` 只读 |
 | pdf | eikonal.pdf | 0.3.0 | 13 | eikonal.pdf | eikonal.pdf | pdf-mode | – | 只读 PDF 页面查看器（`editor-page` 产物观察） |
 | ebib | eikonal.ebib | 0.3.0 | 13 | eikonal.ebib + eikonal.ebib.ui | eikonal.ebib.ui | ebib-mode, ebib-entry-mode, bibtex-mode | bib | BibTeX/BibLaTeX 数据库管理（核心 + UI 两个系统） |
-| latex | eikonal.latex | 0.3.0 | 13 | eikonal.latex | eikonal.latex | latex-mode | tex, ltx, latex | LaTeX ↔ `.eik` 无损往返、physics.sty、`.bbl` 生成 |
+| latex | eikonal.latex | 0.3.0 | 13 | eikonal.latex | eikonal.latex | latex-mode | tex, ltx, latex | LaTeX ↔ `.eikon` 无损往返、physics.sty、`.bbl` 生成 |
 
 ## 怎么读
 

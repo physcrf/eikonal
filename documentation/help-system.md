@@ -33,8 +33,11 @@
 | help-mode `q` / `RET` / `TAB` / `S-TAB` / `l` / `r` / `s` | 同名行为 | `s` = 打开当前主题源码 |
 
 `C-h` 没有另造前缀表：`TBL:SET-KEY` 对多手势序列会自动建 CLIM 子表（和 `C-x` 一族一样）。
-帮助缓冲区自己有一张 `help-table`（继承 `fundamental-table`），所以编辑区的移动键照旧，
-`q` / `RET` / `TAB` / `l` / `r` / `s` 只在帮助缓冲区里盖掉原来的插入键。
+帮助缓冲区自己有一张 `help-table`（继承 `document-surface-table`）：帮助页显示在主编辑区的
+document surface 上，方向键/翻页走 `COM-DOCUMENT-SURFACE-*`，移动的是屏幕上那根光标
+（继承 `fundamental-table` 时移动的是 CLUFFER point，屏幕上不动）。`q` / `ESC` / `RET` /
+`TAB` / `l` / `r` / `s` 只在帮助缓冲区里盖掉 surface 的默认键。帮助是只读的，插入/删除键
+本来也用不上。
 
 **前缀键会在迷你缓冲回显 `C-h-` / `C-c-`**：命令循环在内层等下一个键时也会立刻重画
 迷你缓冲（`COMMAND-PROCESSING` 的 `ECHO-PENDING-GESTURES`），下一条命令执行/前缀结束时

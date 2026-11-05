@@ -30,7 +30,12 @@
 ;;; ---------------------------------------------------------------------------
 
 (eikonal.clim:define-command-table help-table
-  :inherit-from (fundamental-table))
+  ;; 帮助页显示在主编辑区的 document surface 上（T8d）：光标在 session 的 view state
+  ;; 里，不在 CLUFFER 的 point 上。继承 DOCUMENT-SURFACE-TABLE，方向键/翻页才是移动
+  ;; **屏幕上那根光标**的 COM-DOCUMENT-SURFACE-*；继承 fundamental-table 时方向键走
+  ;; buffer 的 CLUFFER point，屏幕上的光标不动（用户 2026-11-05 报「光标应该也可以
+  ;; 移动」）。帮助是只读的，插入/删除键本来也用不上。
+  :inherit-from (document-surface-table))
 
 (base:define-mode help-mode
     (:description "Help"

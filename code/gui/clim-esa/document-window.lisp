@@ -400,6 +400,10 @@ FRAME 自己跑在自己的进程里（和主窗口一样），所以源缓冲�
 (bind-key 'document-window '(#\p) 'com-document-window-scroll-up)
 (bind-key 'document-window '(:down) 'com-document-window-scroll-down)
 (bind-key 'document-window '(:up) 'com-document-window-scroll-up)
+;; 同 document-surface-table：SDL2 报 :PAGE-DOWN / :PAGE-UP，CLIM II 报 :NEXT / :PRIOR，
+;; 两个名字都绑，真键盘和标准写法都能翻页。
+(bind-key 'document-window '(:page-down) 'com-document-window-scroll-page-down)
+(bind-key 'document-window '(:page-up) 'com-document-window-scroll-page-up)
 (bind-key 'document-window '(:next) 'com-document-window-scroll-page-down)
 (bind-key 'document-window '(:prior) 'com-document-window-scroll-page-up)
 (bind-key 'document-window '(#\g) 'com-document-window-refresh)

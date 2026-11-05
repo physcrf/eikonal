@@ -130,6 +130,40 @@ FOLLOW 为真时回到最新一条，并重新打开跟底。"
 60ms（约 16 帧/秒）：一次整段重排实测 20~30ms（300 条消息的会话），再稀疏就会看到内容
 「一次跳一大段」（用户 2026-11-03 报）。")
 
+(defparameter +chat-live-refresh-input-busy-interval+ 0.25
+  "聊天输入框刚被动过时的流式刷新间隔（秒）。
+
+人正在打字或移光标，整段重排会和这些命令抢 frame 线程 —— 每动一格光标都排在一条
+20~30ms 的重排后面，看上去就是「思考过程中光标移动卡顿」（用户 2026-11-05 报）。
+这段时间降到 4 帧/秒，光标先走。")
+
+(defparameter +chat-live-refresh-input-busy-window+ 0.4
+  "输入框最后一次编辑/移光标后，流式刷新让路多久（秒）。
+
+只让这一小段：手停下来 0.4 秒就恢复 60ms 的高频刷新，实时思考不会长期变成 4 帧/秒，
+也不必等焦点离开输入框。")
+
+(defun chat-input-busy-p (frame)
+  "FRAME 的输入框是不是刚被编辑/移过光标（见 `CHAT-INPUT-AFTER-EDIT`）。"
+  (let ((at (ignore-errors (frame-chat-input-activity-at frame))))
+    (and at
+         (plusp at)
+         (< (- (get-internal-real-time) at)
+            (* +chat-live-refresh-input-busy-window+
+               internal-time-units-per-second)))))
+
+(defun chat-live-refresh-interval-for-focus (kind busy-p)
+  "按焦点 KIND 与输入框是否刚活动，选流式刷新间隔（秒）。纯函数，审计直接查策略。"
+  (if (and busy-p (member kind '(:input :transcript)))
+      +chat-live-refresh-input-busy-interval+
+      +chat-live-refresh-interval+))
+
+(defun chat-live-refresh-interval (frame)
+  "FRAME 现在该用的流式刷新间隔（秒），见 `CHAT-LIVE-REFRESH-INTERVAL-FOR-FOCUS`。"
+  (chat-live-refresh-interval-for-focus
+   (ignore-errors (focus-target-kind (focus-target frame)))
+   (chat-input-busy-p frame)))
+
 (defclass chat-live-refresh-tick-event (eikonal.clim:timer-event) ())
 
 (defvar *chat-live-refresh-times* (make-hash-table :test #'eq)
@@ -137,8 +171,8 @@ FOLLOW 为真时回到最新一条，并重新打开跟底。"
 
 (defun chat-live-refresh-due-p (frame now)
   "现在允许整段重画吗；不允许就把补拍排上。"
-  (let* ((interval (* +chat-live-refresh-interval+
-                      internal-time-units-per-second))
+  (let* ((seconds (chat-live-refresh-interval frame))
+         (interval (* seconds internal-time-units-per-second))
          (state (gethash frame *chat-live-refresh-times*)))
     (cond
       ;; M-x 正在读命令名：这一步**让路**（提示刚画出来就会被整段重画刷掉），但把补拍排上，
@@ -151,7 +185,7 @@ FOLLOW 为真时回到最新一条，并重新打开跟底。"
             (eikonal.clim:frame-top-level-sheet frame)
             (make-instance 'chat-live-refresh-tick-event
                            :sheet (eikonal.clim:frame-top-level-sheet frame))
-            +chat-live-refresh-interval+)))
+            seconds)))
        nil)
       ((or (null state) (>= (- now (car state)) interval))
        (setf (gethash frame *chat-live-refresh-times*) (cons now nil))
@@ -165,8 +199,18 @@ FOLLOW 为真时回到最新一条，并重新打开跟底。"
             (eikonal.clim:frame-top-level-sheet frame)
             (make-instance 'chat-live-refresh-tick-event
                            :sheet (eikonal.clim:frame-top-level-sheet frame))
-            +chat-live-refresh-interval+)))
+            seconds)))
        nil))))
+
+(defun chat-live-refresh-tick (frame)
+  "补拍那一帧：记下刷新时刻，再整段重画。
+
+**必须先记时刻**：以前这里 REMHASH 掉节流状态，画完之后下一片流式分片看到「没有
+上一次刷新」，立刻又排一整段 —— 于是补拍和分片刷新背靠背各画一次，frame 线程实际
+干了两倍的活，方向键更排不上队。"
+  (setf (gethash frame *chat-live-refresh-times*)
+        (cons (get-internal-real-time) nil))
+  (refresh-chat-transcript frame))
 
 (defmethod eikonal.clim:handle-event ((sheet eikonal.clim:sheet)
                                       (event chat-live-refresh-tick-event))
@@ -177,11 +221,11 @@ FOLLOW 为真时回到最新一条，并重新打开跟底。"
       ;; （用户 2026-11-03 报「点开就被刷走」）。
       (when (and (boundp '*reading-extended-command*) *reading-extended-command*)
         (return-from eikonal.clim:handle-event nil))
-      (remhash frame *chat-live-refresh-times*)
-      (ignore-errors (refresh-chat-transcript frame)))))
+      (ignore-errors (chat-live-refresh-tick frame)))))
 
 (defun refresh-chat-transcript-live (frame)
-  "新内容到了：重画聊天 surface（跟底由调用方决定），**限流**到每 120ms 一次。
+  "新内容到了：重画聊天 surface（跟底由调用方决定），**限流**到
+`CHAT-LIVE-REFRESH-INTERVAL` 一次（聊天面板拿着焦点时更慢）。
 
 流式生成时每个 chunk 都会排一条 `COM-CHAT-REFRESH`，而一次刷新是整段重排（长会话近千
 行、几十毫秒）。不限流的话 frame 线程被这些重排占满，按键（包括 `M-x`）排不上队 ——

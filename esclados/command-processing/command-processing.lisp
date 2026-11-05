@@ -575,6 +575,12 @@ C-h / C-c 的回显要等到命令执行完才出现（用户 2026-10-25 报的�
     (mini:display-message "")
     (redisplay-minibuffer)))
 
+(defun clear-stale-minibuffer-message ()
+  "新键来了：擦掉上一条**非常驻**消息，让下一个按键把它换掉或让它消失。
+
+前缀回显与 M-x 提示是 sticky，跳过；前缀回显由 CLEAR-PENDING-GESTURE-ECHO 擦。"
+  (ignore-errors (mini:clear-transient-message)))
+
 (defmethod process-gestures-or-command
     ((command-processor command-processor))
   ;; Build up a list of gestures and repeatedly pass them to
@@ -585,8 +591,9 @@ C-h / C-c 的回显要等到命令执行完才出现（用户 2026-10-25 报的�
   ;; complex state retaining mechanism (such as continuations).
   (loop (let ((*current-gesture*
                 (read-gesture :command-processor command-processor)))
-          ;; 新键来了：先擦上一次的前缀回显，再判断它还是不是前缀。命令自己的消息
-          ;; 在 PROCESS-GESTURE 里才写，所以不会被这一擦吃掉。
+          ;; 新键来了：先擦上一条普通消息，再擦上一次的前缀回显，然后判断它还是不是
+          ;; 前缀。命令自己的新消息在 PROCESS-GESTURE 里才写，所以不会被这一擦吃掉。
+          (clear-stale-minibuffer-message)
           (clear-pending-gesture-echo)
           (let ((more (process-gesture command-processor *current-gesture*)))
             (when more

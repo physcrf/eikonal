@@ -383,6 +383,8 @@ LEFT 是缓冲区名（*scratch*）或文件/文件夹路径，RIGHT 是主模�
                    :documentation "聊天区浮层栈（最上层在前）；见 OVERLAY-LAYER.LISP。")
    (chat-live-reasoning-seen :accessor frame-chat-live-reasoning-seen :initform nil
                              :documentation "上一拍看到的实时思考/回答正文，用来只在变了时重画。")
+   (chat-input-activity-at :accessor frame-chat-input-activity-at :initform 0
+                           :documentation "聊天输入框最后一次编辑/移光标/聚焦的时刻（内部时间单位）。流式刷新据此在打字时临时让路。")
    ;; 主聊天 surface 的 document 与它所属的会话：刷新时原地同步节点，让未变的消息
    ;; 复用同一批节点对象（版面段落缓存因此能命中）。
    (chat-transcript-document :accessor frame-chat-transcript-document :initform nil)

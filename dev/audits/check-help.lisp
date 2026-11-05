@@ -35,6 +35,14 @@
                   :x 0 :y 0 :modifier-state modifier-state
                   :key-name (intern (string-upcase (string char)) :keyword)
                   :key-character char)))
+(defun push-key-name (name &optional (modifier-state 0))
+  "送一个只有键名的按键（方向键等：SDL2 不发字符）。"
+  (eikonal.clim:distribute-event
+   (eikonal.clim:find-port)
+   (make-instance 'eikonal.clim:key-press-event
+                  :sheet (eikonal.clim:frame-top-level-sheet *frame*)
+                  :x 0 :y 0 :modifier-state modifier-state
+                  :key-name name :key-character nil)))
 (defun push-control (char)
   (push-key char eikonal.clim.internals::+control-key+))
 (defun push-string (string)
@@ -85,6 +93,23 @@
 (check "帮助页里 C-c h 不再打开独立 document 窗口"
        (null (binding-command 'eikonal.editor.base::help-table
                               '((#\c :control) (#\h :control)))))
+;; 帮助页的 ESC 必须覆盖 document-surface-table 继承来的「退出 surface」：真键盘是
+;; 键名 :ESCAPE、没有字符；用真事件形状直接查 help-table 自己的绑定。
+(let* ((event (make-instance 'eikonal.clim:key-press-event
+                             :sheet nil :x 0 :y 0
+                             :key-name :escape :key-character nil
+                             :modifier-state 0))
+       (table (eikonal.clim:find-command-table
+               'eikonal.editor.base::help-table))
+       (item (ignore-errors
+               (eikonal.clim:find-keystroke-item event table :errorp nil))))
+  (check "帮助页 ESC 直接绑到 Quit help（不被继承的 surface quit 抢走）"
+         (and item
+              (eq (eikonal.clim:command-menu-item-type item) :command)
+              (eq (first (eikonal.clim:command-menu-item-value item))
+                  'eikonal.editor.base::com-help-quit))
+         (format nil "~s" (and item
+                               (eikonal.clim:command-menu-item-value item)))))
 (check "C-c v 在 global-table 绑到 Show document window"
        (eq (binding-command 'eikonal.editor.base::global-table
                             '((#\c :control) (#\v :control)))
@@ -342,6 +367,46 @@
                 (or (/= line before-line) (/= column before-column)))
            (format nil "~s:~s" line column))))
 
+;;; 帮助页在 document surface 上：方向键要移动**屏幕上的 surface 光标**（view state），
+;;; 不是只挪 CLUFFER point。以前 help-table 继承 fundamental-table，↓ 走的是 buffer
+;;; 移动命令，屏幕上的光标不动（用户 2026-11-05 报「光标应该也可以移动」）。
+(let* ((pane (eikonal.editor.base::editor-window *frame*))
+       (session (and pane (eikonal.editor.base:document-surface-session pane)))
+       (state (and session (eikonal.base:session-view-state session)))
+       (before (and state (eikonal.base:view-state-caret state))))
+  (push-key-name :down)
+  (sleep 0.3)
+  (let ((after (and state (eikonal.base:view-state-caret state))))
+    (check "帮助页 ↓ 移动 document surface 光标"
+           (and before after
+                (not (eikonal.document:position= before after)))
+           (format nil "~a -> ~a" before after))))
+
+;;; 普通消息只活到下一个按键：以前命令循环的增量重画不走 HANDLE-REPAINT，
+;;; *MINIMUM-MESSAGE-TIME* 超时永远不触发，旧提示会留很久（用户 2026-11-05 报）。
+;;; 审计线程不在 top-level 的 *MINIBUFFER* 动态绑定里，显式绑一下才走真 DISPLAY-MESSAGE。
+(let ((mb (eikonal.clim:frame-standard-input *frame*)))
+  (let ((eikonal.esclados.minibuffer:*minibuffer* mb))
+    (eikonal.esclados.minibuffer:display-message "AUDIT-STALE-MESSAGE"))
+  (check "普通消息先显示出来"
+         (and mb
+              (string= "AUDIT-STALE-MESSAGE"
+                       (eikonal.esclados.minibuffer::message-string mb)))
+         (format nil "message=~s"
+                 (and mb (eikonal.esclados.minibuffer::message-string mb)))))
+(push-key-name :down)
+(check "下一个按键之后普通消息消失"
+       (wait-until
+        (lambda ()
+          (let ((mb (eikonal.clim:frame-standard-input *frame*)))
+            (and mb
+                 (let ((text (eikonal.esclados.minibuffer::message-string mb)))
+                   (or (null text) (zerop (length text)))))))
+        :seconds 3)
+       (let ((mb (eikonal.clim:frame-standard-input *frame*)))
+         (format nil "message=~s"
+                 (and mb (eikonal.esclados.minibuffer::message-string mb)))))
+
 ;;; ---------------------------------------------------------------------------
 ;;; 3. C-h k：读 C-x C-f
 ;;; ---------------------------------------------------------------------------
@@ -576,6 +641,33 @@
                (eikonal.editor.base::frame-chat-visible-p *frame*)
                (eikonal.editor.base::frame-editor-visible-p *frame*)
                (eikonal.editor.base::frame-chat-input-active *frame*)))
+
+;;; ---------------------------------------------------------------------------
+;;; 5b. ESC 也关掉帮助页（和 q 同一条 COM-HELP-QUIT，不是只查绑定）
+;;; ---------------------------------------------------------------------------
+
+(let ((eikonal.clim:*application-frame* *frame*))
+  (eikonal.editor.base::help-show-topic
+   (list :function 'eikonal.editor.base::find-file)))
+(wait-until (lambda ()
+              (equal (help-topic)
+                     '(:function eikonal.editor.base::find-file)))
+            :seconds 10)
+(check "ESC 之前帮助页又打开了" (not (null (help-buffer))))
+(check "ESC 之前按键查的是 help-table"
+       (eq (eikonal.clim:find-command-table 'eikonal.editor.base::help-table)
+           (eikonal.esclados.frame:find-applicable-command-table *frame*))
+       (format nil "~s" (eikonal.esclados.frame:find-applicable-command-table *frame*)))
+(push-key-name :escape)
+(wait-until (lambda ()
+              (not (eikonal.editor.base::frame-help-full-window-p *frame*)))
+            :seconds 10)
+(sleep 0.3)
+;; 快速路径只把帮助页藏回 0 宽编辑区（缓冲区留着下次复用），所以判据是「不再占整窗、
+;; 聊天列回来了」，不是「缓冲区对象没了」——后者只有普通路径才成立。
+(check "ESC 退出整窗帮助，布局也回来了"
+       (and (not (eikonal.editor.base::frame-help-full-window-p *frame*))
+            (eikonal.editor.base::frame-chat-visible-p *frame*)))
 
 ;;; 显式的 document 视图仍然保留；默认（*HELP-DOCUMENT-VIEW-P* = NIL）走当前页。
 (let ((eikonal.editor.base::*help-document-view-p* t))

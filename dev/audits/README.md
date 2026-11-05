@@ -70,7 +70,7 @@ sbcl --non-interactive --load check-document-model.lisp
 | `check-document-capabilities` | mode 的 document 能力/codec、session-edit 的事务与拒绝边界（Phase A） |
 | `check-document-editor` | 可编辑 document 视图的文本编辑原语：插入/退格/Delete/跨节点/undo |
 | `check-document-editor-window` | 可编辑 document 窗口 frame/display/光标/命令写回（离屏） |
-| `check-document-eik` | `.eik` 序列化、富文本/公式/图片往返 |
+| `check-document-eik` | `.eikon` / legacy `.eik` 序列化、富文本/公式/图片往返 |
 | `check-document-model` | 节点/位置/范围/注解/片段、缓冲区投影与写路径 |
 | `check-edit-fuzz` | 离屏 surface 随机编辑 fuzz：10k 事件 × 3 seed 无未处理条件、存盘/重载逐字节一致（Q1-A4） |
 | `check-document-write-paths` | 目标 A 的写路径：raw Cluffer 写只出现在白名单（只减不增）、adapter 三个写方法、命令事务边界 |

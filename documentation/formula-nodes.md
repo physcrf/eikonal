@@ -1,9 +1,14 @@
 # K1：公式节点写路径（设计与落地规划）
 
-> 状态：design；最后核对：2026-11-04（§1「现在」、§2.3、§3.5 与测试条数按代码核对）。
+> 状态：design；最后核对：2026-11-05（§1「现在」、§2.3、§3.5 与测试条数按代码核对；补 UD1 路径位置口径）。
 > 相关：[status.md](status.md) §3.1「直接编辑的下一层」、
 > [迁移期规划（归档）](archive/2026-10-document-migration.md) 的 K1/L5、
 > [迁移后缺口队列（归档包）](archive/2026-11-archive-docs.tar.gz)。
+
+> 2026-11-05：UD1 把「路径位置」定为 document 的目标位置语义；K1 的子式位置与 UD1
+> 共用 `path + offset`，公式是块内位置的最小用例。顺序上 UD1 Stage 1 先落协议，
+> K1 再把 `formula-edit-state-path` 收进 document 位置。见
+> [UD1](tasks/UD1-unified-document.md)。
 
 ## 0. 一句话
 
@@ -46,8 +51,8 @@ document
 
 ### 2.2 位置与光标
 
-- 公式内部的位置用 document 位置（节点下标 + 字符偏移）表达，不再用
-  `formula-edit-state-path`。
+- 公式内部的位置用 document 位置（路径 + 字符偏移）表达，不再用
+  `formula-edit-state-path`；路径语义与块/单元格共用（UD1）。
 - 光标可视化：`document-surface` 的 caret 由「盒 + 偏移」算，公式子式的盒由
   math typesetting 的 TeX box 提供，因此光标能落在分子/分母/上下标里。
 - 选区、复制：`document-fragment` 天然能带公式子树（节点 + 注解）。

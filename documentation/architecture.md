@@ -46,7 +46,8 @@ Lisp 对象图（Emacs 是文本）、agent 是原生居民（每个目录/文�
 
 - **编辑**：打字与光标、命令与键绑定、多窗口 / 分区 / 切缓冲区。
 - **内置对象**：文本、富文本、图片、公式、链接；能逐字编辑，也能作为整体指认。
-- **两种外部表示**：纯文本（UTF-8）与文档页面（`.eikon` 默认；`.eik` 只读 legacy）。
+- **多种序列化**：纯文本（UTF-8）、Markdown、文档页面（`.eikon` 默认；`.eik` 只读
+  legacy）都是同一套 document 模型的 codec；格式不决定节点模型。
 - **聊天**：每个目录/文件对象挂一条 AI 会话；聊天是语言中立的后端协议，
   harness 是可选的同进程后端。
 - **语言支持**：内置只有 plain text；Markdown 与以后的语言都走包。
@@ -71,9 +72,11 @@ Lisp 对象图（Emacs 是文本）、agent 是原生居民（每个目录/文�
    math / image / link / smex / eikon）都声明 `eikonal.api`；rich-text 已入核
    （`code/rich-text/`），直接依赖 editor.base/base/cluffer。
 3. **Document 是唯一编辑契约与语义真相**：所有内容修改走 document 事务；正文、对象、
-   注解的语义都在 document 里，view 不持有第二份正文，只持有光标/选区/滚动/折叠这些
-   view state。文本后端（Cluffer）是私有存储，不是第二套语义；写路径与目标 A 的
-   契约见 [document-contract.md](document-contract.md)。
+   块、注解的语义都在 document 里，view 不持有第二份正文，只持有光标/选区/滚动/折叠
+   这些 view state。格式是 codec，mode 只决定能力/命令/视图；块是一等节点，块内位置
+   的目标是路径（见 [UD1](tasks/UD1-unified-document.md)）。文本后端（Cluffer）是
+   私有存储，不是第二套语义；写路径与目标 A 的契约见
+   [document-contract.md](document-contract.md)。
 4. **对象是上下文，界面是投影**：目录/文件是对象，标签页、聊天、模式行都是它的展示；
    聊天模型与 GUI 分离。
 
@@ -164,6 +167,21 @@ Lisp 对象图（Emacs 是文本）、agent 是原生居民（每个目录/文�
 | 排版 | `eikonal.typesetting` | 文本盒模型、度量、断行、索引、查询（不依赖 CLIM） |
 | 数学排版 | `eikonal.math.typesetting` | TeX 盒树、sp 定点几何、SVG 输出（math 私有） |
 
+### 2.2 Document / mode / codec / view
+
+同一个 document 模型有四种角色，不要混：
+
+| 角色 | 回答什么 | 不做什么 |
+| --- | --- | --- |
+| **document** | 内容的节点树（文本/对象/块/注解） | 不存光标、滚动、折叠、焦点 |
+| **mode** | 能做什么：capabilities、命令、键位 | 不决定 document 类，不拥有第二份正文 |
+| **codec** | 怎么读写：Markdown / `.eikon` 页面 / 纯文本 | 不定义模型，不把格式差异带进节点 |
+| **view** | 怎么显示：源码视图 / 渲染视图、框、单元格、padding | 不生成补白文本节点，不写 document |
+
+`.md` / `.eikon` 的差异是 mode + codec，不是节点模型；聊天/编辑区/帮助/包列表都是
+同一套模型的 view。当前实现只统一了顶层协议，块级与格式间的收口见
+[UD1](tasks/UD1-unified-document.md)。
+
 ## 3. 核心设计
 
 ### 3.1 缓冲区、document 与 surface
@@ -220,9 +238,11 @@ kind 由对应包在加载时登记。
 
 ### 3.5 文件表示
 
-两种外部表示，由后缀分派：
+同一套 document 模型的多种序列化，由后缀/mode 分派：
 
-- **纯文本**（UTF-8）：写出去就是正文本身。
+- **纯文本**（UTF-8）：退化 document（text-run + line-break），写出去就是正文本身。
+- **Markdown**：`markdown-mode` 的 codec；当前实现是 buffer + blocks，目标是把源码
+  保真收进 codec 的 raw span（见 [UD1](tasks/UD1-unified-document.md)）。
 - **文档页面**：`.eikon`（v3，默认）与 legacy `.eik`（只读）。一个页面写成**可运行的
   Lisp 形式**，载入即执行：
 
@@ -356,6 +376,7 @@ ASDF，也不接管编译：
 | 决策 | 理由 |
 | --- | --- |
 | document 是唯一内容真相，GUI 是投影 | 对象、注解、顺序只有一份；面板只做 view + 命令 |
+| 格式是 codec，mode 是能力 | `.md` / `.eikon` 解析到同一套模型；不再为格式造第二套模型 |
 | kill ring 存 document-fragment | 连续节点 + 注解才是「复制一段文档」；纯文本只是投影 |
 | 先用适配器迁移 Cluffer/decorations | 不一次性重写编辑命令；每阶段保持审计通过 |
 | 包用目录 + 清单 + ASDF | 清单可枚举/可审计，加载仍走成熟的 ASDF |

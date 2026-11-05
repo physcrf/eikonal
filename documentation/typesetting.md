@@ -122,4 +122,5 @@ table 的 `columns` 由 `%table-column-widths` 按每列最宽内容填（`engin
 尚无列宽调整/合并。
 
 块节点默认排成 `block-box`，子行仍是 `line-box`。目前只读渲染，表格/引用/代码的
-具体间距和边线由后续任务特化；不接结构编辑。
+具体间距和边线由后续任务特化；不接结构编辑。目标态（[UD1](tasks/UD1-unified-document.md) Stage 1/3）：`block-box`
+带 document 路径，表格排 cell box，框/单元格可命中并支持可编辑块；路径位置先落地。

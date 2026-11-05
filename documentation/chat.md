@@ -44,11 +44,13 @@
 - **流式正文就地长**：模型正在生成的思考/回答各投影成一条带 `:LIVE` 的节点接在末尾
   （`CHAT-SESSION-LIVE-REASONING` / `CHAT-SESSION-LIVE-ANSWER`，不写进会话、不落盘）；
   那口钟**每 50ms** 核对一次实时槽长度，变了就排一次重画，重画本身按 60ms 限流
-  （`+CHAT-LIVE-REFRESH-INTERVAL+`，见 `REFRESH-LIVE-REASONING`）。一步落盘后实时节点
-  换成正式消息（带时间行），正文不重复。实时思考默认**收成一行**，摘要取最新一条非空
-  行、每个刷新跟着走；点开才按行铺开全文（不铺段落空行 —— 实时块每 60ms 长一次，空行会
-  把面板不停往下撑；正文一个字不截断）。跑着时同一工具的调用与结果并成一条（一个 bash，
-  不再是「bash」+「bash 结果」两行）。
+  （`+CHAT-LIVE-REFRESH-INTERVAL+`，见 `REFRESH-LIVE-REASONING`）；输入框刚被编辑/
+  移过光标后的 0.4 秒内降到 250ms，先让光标与打字走
+  （`+CHAT-LIVE-REFRESH-INPUT-BUSY-INTERVAL+` / `+CHAT-LIVE-REFRESH-INPUT-BUSY-WINDOW+`），
+  手停下来立刻恢复 60ms。一步落盘后实时节点换成正式消息（带时间行），正文不重复。
+  实时思考默认**收成一行**，摘要取最新一条非空行、每个刷新跟着走；点开才按行铺开全文
+  （不铺段落空行 —— 实时块每 60ms 长一次，空行会把面板不停往下撑；正文一个字不截断）。
+  跑着时同一工具的调用与结果并成一条（一个 bash，不再是「bash」+「bash 结果」两行）。
 - **跟底**：`CHAT-TRANSCRIPT-SURFACE-FOLLOW-P`。发消息、追加新内容、状态行那个 `↓`
   都会把它重新置上；滚轮往上翻、光标挪出可视区才停。滚动量在 session 的 view-state 里。
 - **底边只画整行**：可见行按「页区下沿」筛，跨过下边距的行不画，整段内容再裁在页区
@@ -56,6 +58,10 @@
   2026-10-26 报的「末行下面一条很细的残线」；2026-11-04 又在转录区下沿见到一次 ——
   这条由 `CHAT-TRANSCRIPT-SURFACE-PANE` 的 `WHOLE-LINES-P` 打开，绘制侧是
   `PAINT-TYPESET-LAYOUT` 的 `WHOLE-LINES`，编辑区不开）。
+> 2026-11-05 方向：代码卡/表格的块结构来自 document 的 block 节点；当前聊天为了
+> 性能把消息摊平成行、再按 `:code-block` / `:table-row` 属性反推块，这是过渡实现。
+> 迁移见 [UD1](tasks/UD1-unified-document.md) Stage 3；目标是不再用补白文本节点表示表格。
+
 - 显示层复用上一版富文本/折叠排版：正式回答铺开；思考/工具调用/工具结果折成
   「图标 + 标题 · 摘要」一行；Markdown 标题/加粗/斜体/行内代码/链接/列表/引用/
   分隔线/代码卡/表格；用户消息右侧淡蓝气泡 + `HH:MM`；报错红、折叠灰。

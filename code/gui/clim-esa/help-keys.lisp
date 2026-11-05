@@ -19,8 +19,11 @@
     (:escape . "ESC") (:tab . "TAB") (:backspace . "BS") (:delete . "DEL")
     (:rubout . "DEL") (:space . "SPC")
     (:left . "<left>") (:right . "<right>") (:up . "<up>") (:down . "<down>")
-    (:home . "<home>") (:end . "<end>") (:prior . "<prior>") (:next . "<next>")
-    (:page-up . "<prior>") (:page-down . "<next>")
+    (:home . "<home>") (:end . "<end>")
+    ;; CLIM II 叫 :PRIOR / :NEXT，SDL2 后端叫 :PAGE-UP / :PAGE-DOWN；同一把键的两种
+    ;; 写法，显示成用户看得懂的那个名字。
+    (:prior . "<page-up>") (:next . "<page-down>")
+    (:page-up . "<page-up>") (:page-down . "<page-down>")
     (:insert . "<insert>") (:menu . "<menu>") (:help . "<help>"))
   "键名到 Emacs 风格的写法；没列到的键名退化成 `<name>`。")
 
@@ -97,17 +100,21 @@
 
 (defun help-out-command-keys (out symbol)
   "给命令 SYMBOL 写一行按键；每条键都可以点进 describe-key。"
-  (let ((bindings (ignore-errors (help-command-bindings symbol))))
+  (let ((bindings (ignore-errors (help-command-bindings symbol)))
+        (seen '()))
     (cond (bindings
            (help-out-text out "  按键：")
-           (loop for binding in bindings
-                 for firstp = t then nil
-                 do (unless firstp (help-out-text out "、"))
-                    (help-out-link out
-                                   (help-sequence-string
-                                    (help-binding-sequence binding))
-                                   (list :key (help-binding-table binding)
-                                         (help-binding-sequence binding))))
+           (dolist (binding bindings)
+             ;; :PRIOR 和 :PAGE-UP 是同一把键的两个名字，显示串相同；只列一次，
+             ;; 否则「按键：<page-up>、<page-up>」。
+             (let ((string (help-sequence-string
+                            (help-binding-sequence binding))))
+               (unless (member string seen :test #'string=)
+                 (when seen (help-out-text out "、"))
+                 (push string seen)
+                 (help-out-link out string
+                                (list :key (help-binding-table binding)
+                                      (help-binding-sequence binding))))))
            (help-out-line out ""))
           ((help-command-symbol-p symbol)
            (help-out-field out "按键" "（没有绑定；可以用 M-x）"))
