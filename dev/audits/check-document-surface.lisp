@@ -1070,7 +1070,19 @@ delta epsilon"))
                                 mismatches)))))
     (check "位置映射：所有 (行, 列) 往返不变"
            (null mismatches)
-           (format nil "~s" (reverse mismatches)))))
+           (format nil "~s" (reverse mismatches))))
+  ;; surface 的整篇末尾用「最后一个文本节点 + length」表示（见
+  ;; DOCUMENT-SURFACE-POSITION-FROM-FLAT）；交给 adapter 前要折成协议写法，不能报
+  ;; 非边界位置。
+  (check "位置映射：文本节点末尾的非规范写法折成行尾"
+         (equal (multiple-value-list
+                 (eikonal.editor.base::document-position-line-column
+                  buffer (eikonal.document:make-document-position 4 4)))
+                '(2 4))
+         (format nil "~s"
+                 (multiple-value-list
+                  (eikonal.editor.base::document-position-line-column
+                   buffer (eikonal.document:make-document-position 4 4))))))
 
 (report-audit :label "document surface 检查")
 (if (zerop *failures*)

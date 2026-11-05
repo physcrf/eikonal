@@ -47,30 +47,46 @@ PANE 缺省取主编辑区当前窗格。
     (values caret selection (or scroll 0))))
 
 (defun document-position-line-column (document position)
-  "BUFFER document 的 POSITION → (values line column)。
+  "DOCUMENT 的 POSITION → (values line column)。
 
-document 的节点是每行一个 text run + line-break；只对 buffer backend 有意义。
+BUFFER（STANDARD-BUFFER）直接走 adapter 的 DOCUMENT-POSITION-BUFFER-LOCATION，
+和 surface / `.eik` 的换算是同一个定义；其他 document 按节点序列算，作为回退。
 
-位置是**缝隙**：LINE-BREAK 上的位置是这一行的**行尾**，不是下一行的行首。这与
-`DOCUMENT-POSITION-BUFFER-LOCATION` 和 surface 的 hard-line 语义是同一个定义；返回
+位置是**缝隙**：LINE-BREAK 上的位置是这一行的**行尾**，不是下一行的行首。返回
 下一行行首会让「C-e 停在行尾再回 line view」把 point 写到错行（见
-`RETURN-BUFFER-FROM-DOCUMENT-SURFACE`）。"
-  (let ((index (eikonal.document:document-position-index position))
-        (offset (eikonal.document:document-position-offset position))
-        (line 0)
-        (column 0))
-    (loop for i below index
-          for node = (eikonal.document:document-node-at document i)
-          do (case (eikonal.document:node-kind node)
-               (:text (incf column (length (eikonal.document:node-text node))))
-               (:line-break (incf line) (setf column 0))))
-    (let ((node (and (< index (eikonal.document:document-node-count document))
-                     (eikonal.document:document-node-at document index))))
-      (case (and node (eikonal.document:node-kind node))
-        ;; 文本节点里 offset 是列；在 LINE-BREAK / 对象上，缝隙就在当前行当前列，
-        ;; 不跨行。
-        (:text (setf column (+ column offset)))))
-    (values line column)))
+RETURN-BUFFER-FROM-DOCUMENT-SURFACE）。"
+  (flet ((canonical (candidate)
+           ;; 协议规定 text run 的 offset < length，末尾缝隙写成下一个节点 offset 0。
+           ;; surface 的 DOCUMENT-SURFACE-POSITION-FROM-FLAT 为了避开 caret 的夹取，
+           ;; 仍用 (最后一个文本节点, length) 表示整篇末尾；交给 adapter 前先折一次。
+           (let* ((index (eikonal.document:document-position-index candidate))
+                  (offset (eikonal.document:document-position-offset candidate))
+                  (node (and (< index
+                                (eikonal.document:document-node-count document))
+                             (eikonal.document:document-node-at document index))))
+             (if (and node
+                      (eq (eikonal.document:node-kind node) :text)
+                      (= offset (length (eikonal.document:node-text node))))
+                 (eikonal.document:make-document-position (1+ index) 0)
+                 candidate))))
+    (if (typep document 'base:standard-buffer)
+        (base:document-position-buffer-location document (canonical position))
+        (let ((index (eikonal.document:document-position-index position))
+              (offset (eikonal.document:document-position-offset position))
+              (line 0)
+              (column 0))
+          (loop for i below index
+                for node = (eikonal.document:document-node-at document i)
+                do (case (eikonal.document:node-kind node)
+                     (:text (incf column (length (eikonal.document:node-text node))))
+                     (:line-break (incf line) (setf column 0))))
+          (let ((node (and (< index (eikonal.document:document-node-count document))
+                           (eikonal.document:document-node-at document index))))
+            (case (and node (eikonal.document:node-kind node))
+              ;; 文本节点里 offset 是列；在 LINE-BREAK / 对象上，缝隙就在当前行
+              ;; 当前列，不跨行。
+              (:text (setf column (+ column offset)))))
+          (values line column)))))
 
 (defun apply-view-state-to-session (session caret selection scroll)
   (let ((state (base:session-view-state session)))
