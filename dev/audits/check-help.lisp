@@ -103,13 +103,16 @@
                'eikonal.editor.base::help-table))
        (item (ignore-errors
                (eikonal.clim:find-keystroke-item event table :errorp nil))))
-  (check "帮助页 ESC 直接绑到 Quit help（不被继承的 surface quit 抢走）"
+  (check "帮助页 q / ESC 都直接绑到 Quit help（不被继承的 surface quit 抢走）"
          (and item
               (eq (eikonal.clim:command-menu-item-type item) :command)
               (eq (first (eikonal.clim:command-menu-item-value item))
+                  'eikonal.editor.base::com-help-quit)
+              (eq (binding-command 'eikonal.editor.base::help-table '((#\q)))
                   'eikonal.editor.base::com-help-quit))
-         (format nil "~s" (and item
-                               (eikonal.clim:command-menu-item-value item)))))
+         (format nil "esc=~s q=~s"
+                 (and item (eikonal.clim:command-menu-item-value item))
+                 (binding-command 'eikonal.editor.base::help-table '((#\q))))))
 (check "C-c v 在 global-table 绑到 Show document window"
        (eq (binding-command 'eikonal.editor.base::global-table
                             '((#\c :control) (#\v :control)))
@@ -161,6 +164,44 @@
             (eq (binding-command 'eikonal.editor.base::global-table
                                  '((#\h :control) (#\?)))
                 'eikonal.editor.base::help-for-help)))
+
+(let* ((out (eikonal.editor.base::help-render-topic '(:help)))
+       (targets (loop for chunk
+                        in (reverse (eikonal.editor.base::help-output-chunks out))
+                      when (eq (first chunk) :link)
+                        collect (third chunk))))
+  ;; 帮助总览里「C-h C-h / C-h ?」两行原来也是链接，目标就是当前页；点了不换页，
+  ;; 看起来像坏链接。现在它们只是说明文字。
+  (check "帮助总览不把本页自身做成链接"
+         (not (find '(:help) targets :test #'equal))
+         (format nil "~s" targets))
+  (check "帮助总览的每个链接目标都能渲染出内容"
+         (every (lambda (target)
+                  (handler-case
+                      (let ((text
+                              (with-output-to-string (stream)
+                                (dolist (chunk
+                                          (reverse
+                                           (eikonal.editor.base::help-output-chunks
+                                            (eikonal.editor.base::help-render-topic
+                                             target))))
+                                  (format stream "~a" (second chunk))))))
+                        (and (plusp (length text))
+                             (not (search "没有找到" text))
+                             (not (search "未知主题" text))))
+                    (error () nil)))
+                targets)
+         (format nil "~s" targets)))
+
+(check "帮助页头部同时提示 q / ESC 退出"
+       (let ((text (with-output-to-string (stream)
+                     (dolist (chunk
+                               (reverse
+                                (eikonal.editor.base::help-output-chunks
+                                 (eikonal.editor.base::help-render-topic '(:help)))))
+                       (format stream "~a" (second chunk))))))
+         (and (search "q / ESC 退出" text)
+              (not (search "ESC 后退" text)))))
 
 ;;; 用户可见的命令名不能带内部 COM- 前缀。命令符号本身保留前缀，M-x / C-h 的显示、
 ;;; 链接和补全都用 HELP-COMMAND-USER-NAME（:NAME 或去掉 COM- 的函数名）。
@@ -660,14 +701,133 @@
        (format nil "~s" (eikonal.esclados.frame:find-applicable-command-table *frame*)))
 (push-key-name :escape)
 (wait-until (lambda ()
-              (not (eikonal.editor.base::frame-help-full-window-p *frame*)))
+              (and (not (eikonal.editor.base::frame-help-full-window-p *frame*))
+                   (null (help-buffer))))
             :seconds 10)
 (sleep 0.3)
-;; 快速路径只把帮助页藏回 0 宽编辑区（缓冲区留着下次复用），所以判据是「不再占整窗、
-;; 聊天列回来了」，不是「缓冲区对象没了」——后者只有普通路径才成立。
-(check "ESC 退出整窗帮助，布局也回来了"
-       (and (not (eikonal.editor.base::frame-help-full-window-p *frame*))
-            (eikonal.editor.base::frame-chat-visible-p *frame*)))
+;; q / ESC 都是 Emacs C-x k 语义：帮助页真的关掉，不只是藏进 0 宽编辑区。
+(check "ESC 彻底关闭帮助页（缓冲区也不在 FRAME:BUFFERS 里）"
+       (and (null (help-buffer))
+            (not (eikonal.editor.base::frame-help-full-window-p *frame*))
+            (eikonal.editor.base::frame-chat-visible-p *frame*))
+       (format nil "help=~s full=~s chat=~s"
+               (help-buffer)
+               (eikonal.editor.base::frame-help-full-window-p *frame*)
+               (eikonal.editor.base::frame-chat-visible-p *frame*)))
+(check "ESC 之后窗格换成一块活缓冲区（不是停留在已摘掉的帮助页）"
+       (let* ((pane (eikonal.editor.base::editor-window *frame*))
+              (session (and pane
+                            (eikonal.editor.base::document-surface-session pane)))
+              (document (and session
+                             (eikonal.base:session-document session))))
+         (and document
+              (eq document (eikonal.editor.base::buffer-of-pane pane))
+              (member document (eikonal.editor.base::frame-buffer-order *frame*)
+                      :test #'eq)))
+       (format nil "document=~s buffers=~s"
+               (let* ((pane (eikonal.editor.base::editor-window *frame*))
+                      (session (and pane
+                                    (eikonal.editor.base::document-surface-session pane))))
+                 (and session (eikonal.base:session-document session)))
+               (eikonal.editor.base::frame-buffer-order *frame*)))
+
+;;; ---------------------------------------------------------------------------
+;;; 6. 页面逻辑：沿链接换页不重跑布局；q/ESC 都直接退出并回到打开前的缓冲区
+;;; ---------------------------------------------------------------------------
+
+(let ((eikonal.clim:*application-frame* *frame*))
+  ;; 前面的检查可能还留着帮助页；先 q 掉，回到普通编辑页。
+  (when (help-buffer)
+    (push-key #\q)
+    (wait-until (lambda () (null (help-buffer))) :seconds 10))
+  (sleep 0.4))
+
+(let* ((old (eikonal.editor.base::make-new-buffer *frame* "*help-return-old*"))
+       (new (eikonal.editor.base::make-new-buffer *frame* "*help-return-new*")))
+  (eikonal.editor.base::insert-characters
+   old (eikonal.text.editing:point old) "OLD-PAGE")
+  (eikonal.editor.base::insert-characters
+   new (eikonal.text.editing:point new) "PAGE-BEFORE-HELP")
+  (let ((eikonal.clim:*application-frame* *frame*))
+    ;; 审计里编辑区可能正收着；先换 session 不重画，再把编辑区放出来，避免在
+    ;; 未 graft 的窗格上强制 redisplay。
+    (eikonal.editor.base::show-buffer old *frame* nil :refresh nil)
+    (eikonal.editor.base::show-buffer new *frame* nil :refresh nil)
+    (eikonal.editor.base::set-editor-visible *frame* t))
+  (sleep 0.5)
+  (check "页面测试前当前页是 *help-return-new*"
+         (eq (eikonal.editor.base::buffer-of-pane
+              (eikonal.editor.base::editor-window *frame*))
+             new))
+  (let ((eikonal.clim:*application-frame* *frame*))
+    (eikonal.editor.base::help-show-topic '(:help)))
+  (wait-until (lambda () (equal (help-topic) '(:help))) :seconds 10)
+  (sleep 0.3)
+  (check "帮助布局状态记住打开前的缓冲区"
+         (let ((state (gethash (help-buffer)
+                               eikonal.editor.base::*help-layout-states*)))
+           (eq (eikonal.editor.base::help-layout-return-buffer state) new))
+         (format nil "state=~s"
+                 (gethash (help-buffer)
+                          eikonal.editor.base::*help-layout-states*)))
+  ;; Shift+方向键：帮助页继承 document-surface-table，应该直接能扩选区。
+  (let* ((pane (eikonal.editor.base::editor-window *frame*))
+         (shift eikonal.clim.internals::+shift-key+))
+    (push-key-name :right shift)
+    (sleep 0.3)
+    (let ((selection (eikonal.editor.base::document-surface-selection pane)))
+      (check "帮助页 Shift+→ 开始扩选"
+             (and selection
+                  (not (eikonal.document:range-empty-p selection)))
+             (format nil "selection=~s" selection)))
+    (push-key-name :left shift)
+    (sleep 0.3)
+    (let ((selection (eikonal.editor.base::document-surface-selection pane)))
+      (check "帮助页 Shift+← 收回到空选区"
+             (or (null selection)
+                 (eikonal.document:range-empty-p selection))
+             (format nil "selection=~s" selection)))
+    ;; 再选一段，随后换页；换页不应该把上一页的选区坐标带过去。
+    (push-key-name :right shift)
+    (sleep 0.3))
+  (let ((chat-before (eikonal.editor.base::frame-chat-visible-p *frame*))
+        (full-before (eikonal.editor.base::frame-help-full-window-p *frame*)))
+    (let ((eikonal.clim:*application-frame* *frame*))
+      (eikonal.editor.base::help-show-topic
+       (list :function 'eikonal.editor.base::find-file)))
+    (wait-until (lambda ()
+                  (equal (help-topic)
+                         '(:function eikonal.editor.base::find-file)))
+                :seconds 10)
+    (sleep 0.3)
+    (check "沿链接换页不再重跑整窗布局"
+           (and (eq chat-before
+                    (eikonal.editor.base::frame-chat-visible-p *frame*))
+                (eq full-before
+                    (eikonal.editor.base::frame-help-full-window-p *frame*)))
+           (format nil "chat ~s -> ~s, full ~s -> ~s"
+                   chat-before
+                   (eikonal.editor.base::frame-chat-visible-p *frame*)
+                   full-before
+                   (eikonal.editor.base::frame-help-full-window-p *frame*))))
+    (let ((selection (eikonal.editor.base::document-surface-selection
+                      (eikonal.editor.base::editor-window *frame*))))
+      (check "帮助换页清掉上一页的选区"
+             (or (null selection)
+                 (eikonal.document:range-empty-p selection))
+             (format nil "selection=~s" selection)))
+  (push-key-name :escape)
+  (wait-until (lambda () (null (help-buffer))) :seconds 10)
+  (sleep 0.5)
+  (check "即使有后退历史，ESC 也直接关闭帮助并回到打开前那一页"
+         (and (null (help-buffer))
+              (eq (eikonal.editor.base::buffer-of-pane
+                   (eikonal.editor.base::editor-window *frame*))
+                  new))
+         (format nil "current=~s expected=~s"
+                 (eikonal.editor.base::buffer-of-pane
+                  (eikonal.editor.base::editor-window *frame*))
+                 new)))
 
 ;;; 显式的 document 视图仍然保留；默认（*HELP-DOCUMENT-VIEW-P* = NIL）走当前页。
 (let ((eikonal.editor.base::*help-document-view-p* t))

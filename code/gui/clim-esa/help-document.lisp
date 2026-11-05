@@ -137,16 +137,58 @@ closed-line 的那一瞬，另一个读者可能看到一个半关的行。写�
                                      :ink (eikonal.rich-text:content-face-ink
                                            :link eikonal.clim:+blue+))))
         (edit:move-cursor-to-line cursor 0 0)
+        ;; 帮助页换主题时也清掉 surface 上的 mark/选区：否则上一页用 Shift+方向键
+        ;; 选中的范围会按旧坐标留到新页上。
+        (let* ((pane (ignore-errors (document-surface-current-pane)))
+               (session (and pane (document-surface-session pane))))
+          (when (and session
+                     (eq (eikonal.base:session-document session) buffer))
+            (document-surface-clear-mark pane)))
         (eikonal.document:document-clear-undo-history buffer)
         ;; 帮助缓冲区不是文件：造完就当作「没有改动」，标签和状态行不再标它。
         (base:note-buffer-saved buffer)
         buffer))))
 (defvar *help-layout-states* (make-hash-table :test #'eq)
-  "帮助缓冲区 → 打开前的窗口布局与焦点。
+  "帮助缓冲区 → 打开前的窗口布局、焦点与返回缓冲区。
 
-值是 (FRAME CHAT-VISIBLE EDITOR-VISIBLE FOCUS FAST)。
+值是 (FRAME CHAT-VISIBLE EDITOR-VISIBLE FOCUS FAST RETURN-BUFFER)。
 帮助页占满整个窗口；关掉它时按这个恢复原来的聊天/编辑分栏和焦点。FOCUS 是打开前的
-焦点种类（:EDITOR / :INPUT / :TRANSCRIPT），**不再存两个布尔** —— 焦点只有一个答案。")
+焦点种类（:EDITOR / :INPUT / :TRANSCRIPT），**不再存两个布尔** —— 焦点只有一个答案。
+RETURN-BUFFER 是打开帮助前编辑区显示的那块缓冲区：q / ESC 关帮助时回到它，而不是
+随便挑 `FRAME:BUFFERS` 的第一块（那块常常是空 *scratch*，用户就会看到「空白页」）。")
+
+(defun help-layout-return-buffer (state)
+  "布局状态里记录的返回缓冲区；旧状态（没有第六项）给 NIL。"
+  (nth 5 state))
+
+(defun help-live-return-buffer (frame state)
+  "关帮助时该回到哪块缓冲区：优先用打开前那块，失效时退到任一非帮助缓冲区。
+
+**必须回答一块能显示的缓冲区**：如果帮助是当前唯一一块（开窗时编辑区的空 *scratch*
+还没登记进 FRAME:BUFFERS），就造一块新的 —— 否则 `CLOSE-BUFFER` 会把帮助从缓冲区
+表里摘掉却拒绝关闭，窗格停在已经脱离 frame 的旧文档上。"
+  (let ((recorded (help-layout-return-buffer state)))
+    (or (and (typep recorded 'base:buffer)
+             (not (typep recorded 'help-buffer))
+             (member recorded (frame:buffers frame) :test #'eq)
+             recorded)
+        (find-if (lambda (buffer)
+                   (and (not (typep buffer 'help-buffer))
+                        (not (eq buffer (frame-chat-input-buffer frame)))))
+                 (frame:buffers frame))
+        (make-new-buffer frame))))
+
+(defun help-close-buffer (buffer frame &optional state)
+  "关掉帮助 BUFFER，并把显示它的窗格换回 STATE 记录的原缓冲区。"
+  (let ((return (help-live-return-buffer frame state)))
+    (when return
+      ;; 新建的兜底 *scratch* 还不在 FRAME:BUFFERS 里；不登记的话 CLOSE-BUFFER
+      ;; 会认为没有替换目标。
+      (note-buffer-shown return frame))
+    (ignore-errors
+      (close-buffer buffer frame
+                    :refresh-replacement nil
+                    :replacement return))))
 
 (defvar *pending-help-quit* nil
   "q 关帮助时暂存 (FRAME . HELP-BUFFER)，交给 timer 先还原布局再关缓冲区。
@@ -161,16 +203,23 @@ closed-line 的那一瞬，另一个读者可能看到一个半关的行。写�
 **从「只聊天」打开时走快速路径**：不拆聊天列的窗格树，只把它的 sheet 几何压成 0 宽，
 编辑区铺满。SET-CHAT-VISIBLE 的拆/接树 + SYNC-PANE-WIDTHS 要 500ms 左右；q 返回时
 这些都可以省掉，聊天列的子窗格保持原宽，直接恢复几何再重画一页即可。"
-  (let ((fast (and (frame-chat-visible-p frame)
-                   (not (frame-editor-visible-p frame))
-                   (not (frame-help-full-window-p frame)))))
+  (let* ((editor (editor-window frame))
+         (return-buffer (and editor (buffer-of-pane editor)))
+         (fast (and (frame-chat-visible-p frame)
+                    (not (frame-editor-visible-p frame))
+                    (not (frame-help-full-window-p frame)))))
     (unless (gethash buffer *help-layout-states*)
+      ;; 返回缓冲区也登记进 FRAME:BUFFERS：开窗时编辑区那块空 *scratch* 还没登记，
+      ;; 不登记的话关帮助时 `CLOSE-BUFFER` 找不到替换目标，只能拒绝关闭或留下空窗格。
+      (when (and return-buffer (not (eq return-buffer buffer)))
+        (note-buffer-shown return-buffer frame))
       (setf (gethash buffer *help-layout-states*)
             (list frame
                   (frame-chat-visible-p frame)
                   (frame-editor-visible-p frame)
                   (focus-target-kind (focus-target frame))
-                  fast)))
+                  fast
+                  return-buffer)))
     (if fast
         (progn
           (place-help-full-window frame)
@@ -193,9 +242,9 @@ closed-line 的那一瞬，另一个读者可能看到一个半关的行。写�
 CHAT-INPUT-FOCUS / CHAT-TRANSCRIPT-BUFFER-FOCUS 各来一次 REDISPLAY-FRAME-PANES，
 q 返回要重画三四遍，所以卡。"
   (destructuring-bind (frame chat-visible editor-visible
-                       &optional focus fast)
+                       &optional focus fast return-buffer)
       state
-    (declare (ignore chat-visible editor-visible fast))
+    (declare (ignore chat-visible editor-visible fast return-buffer))
     (when frame
       ;; FOCUS 是打开帮助前的焦点种类；旧数据里没有它时回落到编辑区。
       (setf (focus-target frame) (or focus :editor)))))
@@ -203,9 +252,9 @@ q 返回要重画三四遍，所以卡。"
 (defun help-apply-layout (state)
   "把 (FRAME CHAT-VISIBLE EDITOR-VISIBLE FOCUS FAST) 应用回去。"
   (destructuring-bind (frame chat-visible editor-visible
-                       &optional focus fast)
+                       &optional focus fast return-buffer)
       state
-    (declare (ignore focus))
+    (declare (ignore focus return-buffer))
     (when frame
       (help-restore-focus state)
       (if fast
@@ -231,6 +280,22 @@ q 返回要重画三四遍，所以卡。"
                   (ignore-errors (set-chat-visible frame chat-visible))))))
       (help-restore-focus state))))
 
+(defun help-leave-layout-for-source (frame)
+  "帮助里的源码链接要离开帮助页时，先还原布局，并保证编辑区真的看得见。
+
+如果不还原，0.05 秒后的观察器会把帮助布局收回去：从「只聊天」打开帮助时编辑区本来
+是收着的，源码就会开在一块隐藏的窗格里，用户点「定义于」看起来什么都没发生。"
+  (let* ((help (find-help-buffer frame))
+         (state (and help (gethash help *help-layout-states*))))
+    (when state
+      (remhash help *help-layout-states*)
+      (help-apply-layout state)
+      ;; 源码是编辑区的一页，不是聊天页：即使打开帮助前编辑区收着，也要把它放出来。
+      (unless (frame-editor-visible-p frame)
+        (ignore-errors (set-editor-visible frame t)))
+      (setf (focus-target frame) :editor)
+      t)))
+
 (defclass help-layout-watch-event (eikonal.clim:timer-event) ())
 
 (defun schedule-help-layout-watch (frame)
@@ -252,13 +317,15 @@ q 返回要重画三四遍，所以卡。"
       (when state
         (setf *pending-help-quit* nil)
         (remhash buffer *help-layout-states*)
-        (let ((fast (nth 4 state)))
-          (help-apply-layout state)
-          ;; 快速路径已经把帮助页藏在 0 宽编辑区里；普通路径仍关缓冲区。
-          (unless fast
-            (ignore-errors (close-buffer buffer frame
-                                         :refresh-replacement nil)))
-          (help-restore-focus state))
+        (help-apply-layout state)
+        ;; 布局先还原，再**真的关掉**帮助缓冲区（Emacs C-x k 语义）。以前快速路径只把
+        ;; 帮助页藏在 0 宽编辑区里，缓冲区还在 FRAME:BUFFERS 里：C-x b 仍能看到
+        ;; *Help*，下次 C-h 又复用它 —— 用户 2026-11-05 报「按 q/ESC 应该彻底关闭」。
+        ;; 先还原再关，画面不会先露出编辑器；CLOSE-BUFFER 的 :REFRESH-REPLACEMENT NIL
+        ;; 保证这块已经看不见的窗格换缓冲区时不再重画。替换目标是打开帮助前那块，
+        ;; 不是 FRAME:BUFFERS 的第一块（否则会掉到一块空 *scratch*）。
+        (help-close-buffer buffer frame state)
+        (help-restore-focus state)
         (return-from help-watch-layouts nil))))
   (let ((open-frame nil)
         (entries '()))
@@ -317,12 +384,23 @@ to a key inside the help page any more.")
       (help-show-document-window buffer)
       (show-buffer buffer)))
 
+(defun help-full-window-on-buffer-p (frame buffer)
+  "FRAME 的帮助整窗布局是不是已经落在 BUFFER 上。
+
+以布局状态为准，不只看 `FRAME-HELP-FULL-WINDOW-P`：从「聊天 + 编辑区」打开帮助时
+走的是 SET-CHAT-VISIBLE / SET-EDITOR-VISIBLE 那条路，它不置这个快速路径专用标志。"
+  (and (gethash buffer *help-layout-states*)
+       (let ((editor (editor-window frame)))
+         (and editor (eq (buffer-of-pane editor) buffer)))))
+
 (defun help-show-topic (topic &key (record t)
                                   (frame eikonal.clim:*application-frame*))
   "把 TOPIC 渲染进帮助缓冲区并显示出来。
 
 RECORD 为真时把上一个主题压进后退栈（并清空前进栈）；后退/前进自己传 NIL。"
-  (let ((buffer (ensure-help-buffer frame)))
+  (let* ((buffer (ensure-help-buffer frame))
+         (already-full (and (not *help-document-view-p*)
+                            (help-full-window-on-buffer-p frame buffer))))
     (when record
       (let ((current (help-current-topic buffer)))
         (unless (equal current topic)
@@ -336,14 +414,18 @@ RECORD 为真时把上一个主题压进后退栈（并清空前进栈）；后�
         (progn
           (setf (focus-target frame) :editor)
           (set-editor-visible frame t))
-        ;; 默认：帮助页**替换整个窗口**（聊天列收起）。焦点先别清：HELP-ENTER-FULL-WINDOW
-        ;; 要把它记进布局状态，q 之后才能回到原来那个输入框。
-        (help-enter-full-window frame buffer))
+        ;; 默认：帮助页**替换整个窗口**（聊天列收起）。只有**第一次**打开才动布局：
+        ;; 沿链接换页时再跑 SET-CHAT-VISIBLE / SET-EDITOR-VISIBLE 会把快速路径的
+        ;; 「聊天列几何压成 0」改成真正的拆树，旧布局状态还在，返回时对不上。
+        (unless already-full
+          (help-enter-full-window frame buffer)))
     (help-present-buffer buffer)
     ;; 观察定时器**要等展示完成之后再挂**：enter-full 里挂的话，50ms 后它会和
     ;; SHOW-BUFFER 换 session 撞上，那一刻帮助缓冲区还没登记进 FRAME:BUFFERS，
     ;; 于是它判定「帮助已关」并把整幅布局还原掉（T8d 的 full 被重置就是这么来的）。
-    (schedule-help-layout-watch frame)
+    ;; 已经在帮助页里换主题时不重复挂：原来的观察器还在跑。
+    (unless already-full
+      (schedule-help-layout-watch frame))
     buffer))
 
 (defmacro with-help-errors ((&key (label "帮助出错")) &body body)

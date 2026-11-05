@@ -69,7 +69,15 @@ arrives, not disappear after *MINIMUM-MESSAGE-TIME* seconds.")
   ;; painted once and then wiped by the next repaint.
   (let ((text (message-string eikonal.clim:pane)))
     (when (and text (plusp (length text)))
-      (eikonal.clim:draw-text* eikonal.clim:pane text 6 30)))
+      ;; 垂直居中，不写死基线：minibuffer 的高度随字号（1.8×FONT-SIZE，实测 32px）变，
+      ;; 写死 30 会把「C-x-」压到偏下（用户 2026-11-05 报「C-x 位置稍微偏低」）。
+      (eikonal.clim:draw-text*
+       eikonal.clim:pane text 6
+       (floor (or (ignore-errors
+                    (eikonal.clim:bounding-rectangle-height eikonal.clim:pane))
+                  0)
+              2)
+       :align-y :center)))
   (finish-output eikonal.clim:pane))
 
 (defmethod eikonal.clim:stream-accept :around

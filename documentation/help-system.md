@@ -1,6 +1,6 @@
 # 帮助系统（仿 Emacs 的 C-h）：设计
 
-> 状态：current；最后核对：2026-11-04（引用扫描扩到 11 个同级 checkout）。
+> 状态：current；最后核对：2026-11-05（引用扫描扩到 11 个同级 checkout）。
 
 > 2026-10-30。这套 `C-h` 命令同时是平台的**人类侧自省面**：平台规划要求它的数据层先于
 > agent 工具存在，并作为同一服务的第一个消费者（见
@@ -30,7 +30,10 @@
 | `C-h a` `apropos-command` | 用户命令 | CL-PPCRE 正则 |
 | `C-h l` `view-lossage` | 用户命令 | 命令循环收到的键 |
 | `C-h C-h` / `C-h ?` | `help-for-help` | 帮助总览 |
-| help-mode `q` / `RET` / `TAB` / `S-TAB` / `l` / `r` / `s` | 同名行为 | `s` = 打开当前主题源码 |
+| help-mode `q` / `ESC` / `RET` / `TAB` / `S-TAB` / `l` / `r` / `s` | 同名行为 | `q` / `ESC` 都关闭帮助；`l` / `r` 后退/前进；`s` = 打开当前主题源码 |
+
+帮助页的 `Shift+方向键` 从当前光标扩选区（与编辑区、聊天面板共用
+`COM-DOCUMENT-SURFACE-EXTEND-SELECTION`）；换主题时清掉上一页的 mark/选区。
 
 `C-h` 没有另造前缀表：`TBL:SET-KEY` 对多手势序列会自动建 CLIM 子表（和 `C-x` 一族一样）。
 帮助缓冲区自己有一张 `help-table`（继承 `document-surface-table`）：帮助页显示在主编辑区的
@@ -54,19 +57,28 @@ document surface 上，方向键/翻页走 `COM-DOCUMENT-SURFACE-*`，移动的�
 `make-help-buffer` 造一块空缓冲区，设成 `help-mode`，并打开 `base:read-only-mode`。
 **2026-10-25 起帮助默认在当前页打开，不再弹新窗口**：`*HELP-DOCUMENT-VIEW-P*` 初值是
 NIL（`help.lisp`），`HELP-SHOW-TOPIC` 直接 `SHOW-BUFFER` 切到只读的 `*Help*` 页
-（`q` 切走它，回到上一页）；`C-h` 的命令、链接与 `l` / `r` 历史都在这一页里工作。
+（`q` / `ESC` 关闭它并回到打开前的页面）；`C-h` 的命令、链接与 `l` / `r` 历史都在这一页里工作。
 独立的 document 窗口只在显式 `M-x show help as document` 时打开，帮助页里不再绑
 `C-c C-h`。审计/测试可以绑定 `*HELP-DOCUMENT-VIEW-P*` 为 T 来验 document 路径。
 `HELP-SHOW-TOPIC` 在默认（非 document）路径下让帮助页**替换整个窗口**：收起聊天列，
-编辑区占满；同时记下打开前的聊天/编辑布局。帮助页不再显示时（`q` 切走、或切到别的
-缓冲区），一个 0.05 秒的 timer 观察者把原布局还原。`q` 不在命令体内直接关缓冲区：
-那样 `CLOSE-BUFFER` 会先把 `*scratch*` 换到右侧编辑区，看起来先回编辑面板、再回聊天
-面板。timer 先还原布局（聊天列回来、编辑区收起），所以画面从帮助页直接回到打开
-帮助前的窗口，连输入框焦点也一起还原。从「只聊天」打开时还走一条快速路径：聊天列
-不拆窗格树，只把 sheet 几何压成 0 宽；q 时只恢复几何并重画一页聊天（实测 20 条消息
-约 90ms），不再跑 SET-CHAT-VISIBLE 的拆/接树与 SYNC-PANE-WIDTHS（那要 500ms 以上）。布局恢复不在
-`q` 命令体内直接做：命令执行中的重排会通过命令循环非局部退出，timer 在命令之间跑
-才安全。
+编辑区占满；同时记下打开前的聊天/编辑布局和**打开前编辑区里的那块缓冲区**。帮助页不再
+显示时（`q` / `ESC` 关闭、或切到别的缓冲区），一个 0.05 秒的 timer 观察者把原布局还原。
+`q` / `ESC` 不在命令体内直接关缓冲区：那样 `CLOSE-BUFFER` 会先把 `*scratch*` 换到右侧
+编辑区，看起来先回编辑面板、再回聊天面板。timer 先还原布局（聊天列回来、编辑区收起），
+再 `CLOSE-BUFFER` **真的摘掉帮助缓冲区**（Emacs `C-x k` 语义，`C-x b` 里不会再看到
+`*Help*`），替换目标是打开帮助前那一页，而不是 `FRAME:BUFFERS` 的第一块（否则会掉到
+一块空 `*scratch*`，看起来就是「空白页」）。`q` / `ESC` 都直接关闭帮助；要看上一页
+按 `l`（或 `C-c C-b`），不要靠 ESC。
+从「只聊天」打开时还走一条快速路径：聊天列不拆窗格树，只把 sheet 几何压成 0 宽；
+q 时恢复几何并重画一页聊天（实测 20 条消息约 90ms），不再跑 `SET-CHAT-VISIBLE` 的
+拆/接树与 `SYNC-PANE-WIDTHS`（那要 500ms 以上）。布局恢复不在 `q` 命令体内直接做：
+命令执行中的重排会通过命令循环非局部退出，timer 在命令之间跑才安全。
+**布局只在第一次打开帮助时动**：沿链接换主题只重写正文，不再重复
+`SET-CHAT-VISIBLE` / `SET-EDITOR-VISIBLE`；否则快速路径的几何状态会被拆树覆盖，
+关帮助时对不上原布局。
+源码链接（`定义于` / `s`）要先离开帮助布局：还原原布局后**保证编辑区可见**，再打开
+源码；不这样做，观察器会把从「只聊天」打开的编辑区重新收起，源码开在隐藏窗格里，
+用户看起来像链接无效。
 `HELP-RENDER-OUTPUT` 拿 `BASE:*ALLOW-READ-ONLY-EDIT*` 清空、重写正文，再沿 `HELP-SPAN`
 补上装饰：
 
@@ -98,7 +110,8 @@ NIL（`help.lisp`），`HELP-SHOW-TOPIC` 直接 `SHOW-BUFFER` 切到只读的 `*
 
 链接对象 `help-link` 只装一个目标。`inline-object-presentation-type` 对结构体默认按类名找
 presentation 类型，所以类名 `help-link` 与 `DEFINE-PRESENTATION-TYPE HELP-LINK` 对上即可；
-`help-link->com-help-follow-link-at` 把它接到鼠标左键。
+`help-link->com-help-follow-link-at` 把它接到鼠标左键。帮助总览里「`C-h C-h` / `C-h ?`」
+两行描述的是当前页本身，因此只写普通文字，不挂成点了不换页的链接。
 
 `HELP-FOLLOW` 是唯一的跟随入口：`:source` 打开文件并落行，其余交给 `HELP-SHOW-TOPIC`。
 `HELP-SHOW-TOPIC` 在 `RECORD` 为真时把当前主题压后退栈并清空前进栈；后退/前进自己传
@@ -194,7 +207,10 @@ presentation 类型，所以类名 `help-link` 与 `DEFINE-PRESENTATION-TYPE HEL
 * 命令表：`C-h f/v/o/k/c/w/b/m/a/l` 与 `C-h C-h` / `C-h ?` 的绑定；
 * 真按键：`C-h f` 打开 `*Help*`、只读、help-mode、正文、CLIM 链接装饰、`TAB` 落点，
   `C-h k` 读 `C-x C-f`，`C-h b`/`C-h m`/`C-h a`/`C-h ?`，`C-h v`/`C-h o`/`C-h w`/
-  `C-h l`/`C-h c`，`l`/`r` 历史，`q` 关闭。
+  `C-h l`/`C-h c`，`l`/`r` 历史，`q` 关闭；
+* 页面逻辑：沿链接换页不重跑整窗布局；`q` / `ESC` 都关闭帮助（即使有后退历史）；
+  关闭时回到打开帮助前的缓冲区（不是第一块）；总览页的自身引用不是链接；
+  `Shift+方向键` 扩选/收选区，换页清掉旧选区。
 
 ```sh
 SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load check-help.lisp

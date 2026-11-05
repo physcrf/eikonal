@@ -472,10 +472,11 @@ M-方向键那些路仍按原来的「收着就提示 C-x e」处理，免得一
   text)
 
 (defun chat-input-history (frame direction)
-  "输入框里按上/下：问翻历史那层该显示什么，**变了才**动输入框。
+  "输入框里按 C-上/C-下：问翻历史那层该显示什么，**变了才**动输入框。
 
-DIRECTION 是 `:previous`（上）或 `:next`（下）。光标落在新内容的末尾（bash 就是这样）。
-翻之前那一行若有改动，改动由那一层记在工作副本上 —— 会话里真正的用户消息一个字不动。"
+DIRECTION 是 `:previous`（C-上）或 `:next`（C-下）。光标落在新内容的末尾（bash 就是这样）。
+翻之前那一行若有改动，改动由那一层记在工作副本上 —— 会话里真正的用户消息一个字不动。
+上下方向键不在这里：它们是输入框里的多行光标移动（见 CHAT-INPUT-TABLE）。"
   (let ((buffer (and frame (frame-chat-input-buffer frame))))
     (when buffer
       (let* ((session (and frame (frame-chat-session frame)))

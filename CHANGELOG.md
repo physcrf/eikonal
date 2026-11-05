@@ -4,14 +4,81 @@
 > [历史进度日志](documentation/history/2026-11-history-logs.tar.gz)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
-## 2026-11-05 — 文档口径：`.md` / `.eikon` 是同一棵 document 树
+## 2026-11-05 — 鼠标拖动选区
+
+- 用户报「鼠标不能选区」。根因：`DOCUMENT-SURFACE-PANE` 只有 `pointer-button-press-event`
+  （点一下落光标），没有 motion / release 处理；Shift+点击能拉选区，但按住左键拖动不会。
+- 新增拖选状态（按下锚点 + 像素起点）：`pointer-motion-event` 超过 2px 才把 mark 立在
+  按下位置并扩到当前鼠标位置，`pointer-button-release-event` 清掉拖动锚点但保留选区。
+  普通点击（手抖 1px 内）不会留下看不见的 mark，下一次方向键不会意外扩选。
+- `DOCUMENT-SURFACE-DRAG-TO` 与点击的文本分支共用像素命中、软换行定侧；不碰链接/对象，
+  只负责选区。编辑区、帮助页、聊天面板和输入框（都基于 document surface）一起生效。
+- **门禁**：`check-document-surface` 增加 2 项（鼠标拖动拉出 1..4 的选区、松开后拖动
+  锚点清掉）；document surface 审计 106 → 108 项。
+
+## 2026-11-05 — 编辑键：C-Backspace 删词，Shift+Backspace 删整行
+
+- `C-Backspace` 与 `M-Backspace` 现在都走 `com-document-editor-erase-word`：删光标前的
+  一个词。
+- `Shift-C-Backspace` / `Shift-M-Backspace` 走新的
+  `com-document-editor-kill-whole-line`：删光标所在的**整条源码行**（含行尾换行；最后
+  一行没有换行就只删正文），删下来的行进 kill ring。软换行不另算行，避免只删掉一折。
+- 绑定在共享的 `text-editing-table`，编辑区与聊天输入框同时生效；帮助页只读，不会改
+  正文。
+- **门禁**：`check-chat-input` 增加 6 项（C-BS/M-BS 都删词、两种 Shift 组合都删整行、
+  中间行连换行删、kill ring、最后一行删正文且 kill ring 不含上一行换行），检查数 57。
+
+## 2026-11-05 — 聊天输入框：上下键先走光标，历史改 C-上/C-下
+
+- 用户报「粘贴多行内容到输入框后，上下方向键没有反应」。根因：`chat-input-table`
+  把 `↑/↓` 直接绑成了翻历史；历史为空/没变化时命令什么也不做，多行正文里的光标因此
+  动不了。
+- `↑/↓` 改回共享的 `COM-DOCUMENT-SURFACE-UP/DOWN`，输入框里的多行/软换行都按显示行
+  移动；翻历史改绑 `C-上` / `C-下`，且只在 `chat-input-table` 里覆盖 —— 编辑区
+  的 `C-上`/`C-下` 仍是按段移动。
+- 顺手修了竖移落到短行行尾时的**一像素偏左**：`%DOCUMENT-SURFACE-MOVE-DISPLAY-ROW`
+  把目标 x 夹到 `行宽 - 1`，从长行末按 ↑ 会停到短行倒数第二个字；现在夹到行宽，
+  多行输入里上下移动保持原列。
+- **门禁**：`check-chat-input` 增加 5 项（`↑/↓` 绑光标、历史绑 `C-上/C-下`、编辑区
+  `C-上/C-下` 仍是按段移动、多行 ↑/↓ 往返），检查数 51。
+
+## 2026-11-05 — 帮助页页面逻辑：q/ESC 都退出；关帮助回到打开前那一页
+
+- 用户报「C-h C-h 之后有链接无效；点链接到新页面再按 ESC 会到空白页」。根因有三处：
+  总览把「本页」也挂成链接（点了不换页）；沿链接换主题又跑了一遍整窗布局；关帮助时
+  `CLOSE-BUFFER` 挑 `FRAME:BUFFERS` 的第一块做替换，常常是一块空 `*scratch*`。
+- **ESC 语义**：`q` / `ESC` 都是**直接关闭**帮助页，即使沿链接翻过几页；后退/前进仍走
+  `l` / `r`。空白页的根因在下面「关闭返回原页」，不靠改 ESC 成后退来绕。
+- **关闭返回原页**：布局状态额外记录打开帮助前编辑区那块缓冲区；关帮助时用它替换，
+  不再随便取第一块。开窗时编辑区的空 `*scratch*` 也登记进 `FRAME:BUFFERS`，所以从
+  「只聊天」打开帮助再关闭，也不会出现「帮助已从表里摘掉、窗格却还显示它」的半关闭态。
+- **只布局一次**：沿链接换主题只重写正文；不再重复 `SET-CHAT-VISIBLE` /
+  `SET-EDITOR-VISIBLE`（从「聊天 + 编辑区」打开时，第二次会把快速路径的几何状态改成
+  拆树，返回时对不上）。
+- **链接**：总览里 `C-h C-h` / `C-h ?` 两行是当前页，改成普通文字；源码链接先离开
+  帮助布局并保证编辑区可见，源码不会开在收起的窗格里（看起来像链接无效）。帮助页
+  头部和「帮助缓冲区里」那组键也同步写明 `ESC`：头部是 `q / ESC 退出`，总览里另列
+  一行 `ESC 关掉这块帮助（同 q）`。
+- **Shift+方向键**：`document-surface-table` 新增共享的
+  `COM-DOCUMENT-SURFACE-EXTEND-SELECTION`；第一次按补选区锚点，之后左右/上下扩选，
+  反向收回到空选区。编辑区、帮助页、聊天面板都继承这张表。帮助换主题时清掉上一页的
+  mark/选区，旧坐标不会带到新页。
+- `CLOSE-BUFFER` 先确认有替换目标再摘历史/缓冲区表：最后一块关不掉时不再把自己从表里
+  摘掉；新增 `:REPLACEMENT` 指定替换缓冲区。
+- **门禁**：`check-help` 增加 11 项（总览无自链接、所有总览目标可渲染、头部同时提示
+  q/ESC、q/ESC 都绑定 Quit help、ESC 后窗格是活缓冲区、布局状态记返回缓冲区、换页不
+  重跑布局、有历史 ESC 也直接关闭、换页清旧选区、Shift+→ 扩选、Shift+← 收回）；
+  帮助审计 75 → 86 项。
+
+## 2026-11-05 — 文档口径（目标）：`.md` / `.eikon` 是同一棵 document 树
 
 - 统一 architecture / document-model / document-contract / roadmap / status /
   mode-system / eikon-mode / typesetting / chat / formula / extension 的表述：
   **块是一等节点、格式是 codec、mode 只决定能力/视图**；Markdown 的“源码保真”
   改称 codec 的 raw span，不再说 buffer 是第二份 truth。
 - 新增 [UD1 规划](documentation/tasks/UD1-unified-document.md)：路径位置、源保真树、
-  可编辑代码块/表格；代码未开工，`status.md` 的能力矩阵改为 🟡。
+  可编辑代码块/表格；代码未开工，`status.md` 的能力矩阵改为 🟡。当前 `.md` 仍是
+  buffer + blocks，不能把上面的目标口径当成现状。
 - **无运行时行为变化**；只动文档。
 
 ## 2026-11-05 — 聊天面板启动接回会话；长历史排版不再越界
@@ -65,6 +132,9 @@
   和 M-x 提示是 sticky，仍由各自的路径管理，不会被这一步误清。
 - `CLEAR-TRANSIENT-MESSAGE` 走 `WINDOW-CLEAR`/空消息，旧像素一起擦掉，不会只把
   `MESSAGE-STRING` 置空、字还留在屏幕上。
+- `DISPLAY-MINIBUFFER` 的文字位置不再写死 `y=30`：按窗格高度一半画、`ALIGN-Y :CENTER`。
+  前一版在 32px 高的迷你缓冲里把 `C-x-` 压到偏下（用户 2026-11-05 报「C-x 位置稍微
+  偏低」）；离屏像素实测墨迹中心 16.5，窗格中心 16。
 - **门禁**：`check-help` 增加 2 项（普通消息先显示、下一个按键后消失）；帮助审计
   73 → 75 项。
 
@@ -76,11 +146,16 @@
   动了，光标不动。现在继承 `document-surface-table`，方向键/翻页/Home/End/C-a/C-e
   都走 `COM-DOCUMENT-SURFACE-*`；帮助仍是只读，插入/删除键本来也用不上。
 - 帮助页 `ESC` 绑到 `com-help-quit`（真键盘 `:ESCAPE` 与合成 `#\Escape` 都绑），
-  覆盖 surface 继承来的「退出 surface」；`q` 照旧。
+  覆盖 surface 继承来的「退出 surface」；`q` 照旧。页面逻辑修正后仍是 q/ESC 都直接
+  关闭（见本页最上面的条目）。
+- `q` / `ESC` 都按 Emacs `C-x k` 的语义**真正关掉**帮助
+  缓冲区：timer 先还原布局，再 `CLOSE-BUFFER`，`*Help*` 从 `FRAME:BUFFERS` / `C-x b`
+  里消失；不再只把帮助页藏在 0 宽编辑区里（用户 2026-11-05 补充要求「页面彻底关闭」）。
 - `HELP-GOTO-POSITION`（TAB/S-TAB 选链接）改成移动 surface 光标并同步 CLUFFER point，
   不再只挪看不见的 point。
 - **门禁**：`check-help` 增加 3 项 —— ESC 直接绑定、真键盘 ↓ 移动 view-state 光标、
-  真键盘 ESC 退出整窗帮助并恢复布局；帮助审计 70 → 73 项。
+  真键盘 ESC 彻底关闭帮助页（缓冲区也不在 `FRAME:BUFFERS` 里）并恢复布局；
+  帮助审计 70 → 73 项。
 
 ## 2026-11-05 — 思考时聊天框光标不再卡顿（流式刷新让路 + 补拍去重）
 

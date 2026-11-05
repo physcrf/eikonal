@@ -94,6 +94,11 @@ text-run 内偏移；OBJECT 是行内对象；BLOCK 的 ASCENT 是整块高度�
    (hover-action :initform nil :accessor document-surface-hover-action)
    ;; 选区的锚点（Emacs 的 mark）；NIL 表示没有活动选区。
    (mark :initform nil :accessor document-surface-mark)
+   ;; 鼠标拖选：按下时的锚点与像素起点。motion 超过几个像素才真正拉 mark，
+   ;; 否则普通点击（手抖 1px）会留下一个看不见的 mark，下一按方向键就意外扩选。
+   (drag-anchor :initform nil :accessor document-surface-drag-anchor)
+   (drag-origin-x :initform nil :accessor document-surface-drag-origin-x)
+   (drag-origin-y :initform nil :accessor document-surface-drag-origin-y)
    ;; 这一屏真正画到的动画行内对象：(OBJECT X1 Y1 X2 Y2 TOKEN)。
    (animation-objects :initform nil :accessor document-surface-animation-objects)
    (animation-pending-p :initform nil :accessor document-surface-animation-pending-p)

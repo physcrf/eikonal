@@ -4,7 +4,7 @@
 ;;; 在两边解析到不同命令（C-d / C-w / M-d / M-BS / Delete 在输入框里干脆没有）。
 ;;; 键绑在这张表上（见 TEXT-EDITING-COMMANDS.LISP），命令作用于**焦点 session**
 ;;; （`%document-editor-session-and-pane` 先问 `DOCUMENT-SURFACE-CURRENT-PANE`），
-;;; 两个面只是继承它、只覆盖真正不同的键（输入框的 Return / Escape / 上/下历史）。
+;;; 两个面只是继承它、只覆盖真正不同的键（输入框的 Return / Escape / C-上/C-下 历史）。
 (cl:in-package #:eikonal.editor.base)
 
 (eikonal.clim:define-command-table text-editing-table

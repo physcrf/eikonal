@@ -22,12 +22,59 @@
       (document-surface-scroll pane delta))
     t))
 
+(defparameter +document-surface-drag-threshold+ 2
+  "鼠标拖动超过这么多像素才开始拉选区。
+
+普通点击时手会抖 1px；没有阈值就会留下一个看不见的 mark，下一按方向键就意外扩选。
+")
+
 (defmethod eikonal.clim:handle-event
     ((pane document-surface-pane)
      (event eikonal.clim:pointer-button-press-event))
-  (let ((shift (logtest (eikonal.clim:event-modifier-state event)
-                        eikonal.clim.internals::+shift-key+)))
-    (document-surface-click pane
-                            (eikonal.clim:pointer-event-x event)
-                            (eikonal.clim:pointer-event-y event)
-                            :shift shift)))
+  (let* ((button (ignore-errors (eikonal.clim:pointer-event-button event)))
+         (shift (logtest (eikonal.clim:event-modifier-state event)
+                         eikonal.clim.internals::+shift-key+)))
+    (when (or (null button)
+              (= button eikonal.clim:+pointer-left-button+))
+      (document-surface-click pane
+                              (eikonal.clim:pointer-event-x event)
+                              (eikonal.clim:pointer-event-y event)
+                              :shift shift)
+      ;; 按下时记锚点；真正的 mark 等 motion 超过阈值才立，普通点击不留下选区。
+      (setf (document-surface-drag-anchor pane)
+            (or (document-surface-mark pane)
+                (document-surface-caret pane))
+            (document-surface-drag-origin-x pane)
+            (eikonal.clim:pointer-event-x event)
+            (document-surface-drag-origin-y pane)
+            (eikonal.clim:pointer-event-y event)))
+    t))
+
+(defmethod eikonal.clim:handle-event
+    ((pane document-surface-pane)
+     (event eikonal.clim:pointer-motion-event))
+  "按住左键拖动：从按下时的锚点拉出选区。"
+  (when (document-surface-drag-anchor pane)
+    (let ((x (eikonal.clim:pointer-event-x event))
+          (y (eikonal.clim:pointer-event-y event))
+          (origin-x (document-surface-drag-origin-x pane))
+          (origin-y (document-surface-drag-origin-y pane)))
+      (when (and origin-x origin-y
+                 (or (>= (abs (- x origin-x))
+                         +document-surface-drag-threshold+)
+                     (>= (abs (- y origin-y))
+                         +document-surface-drag-threshold+)))
+        (unless (document-surface-mark pane)
+          (setf (document-surface-mark pane)
+                (document-surface-drag-anchor pane)))
+        (document-surface-drag-to pane x y))))
+  t)
+
+(defmethod eikonal.clim:handle-event
+    ((pane document-surface-pane)
+     (event eikonal.clim:pointer-button-release-event))
+  (declare (ignore event))
+  (setf (document-surface-drag-anchor pane) nil
+        (document-surface-drag-origin-x pane) nil
+        (document-surface-drag-origin-y pane) nil)
+  t)

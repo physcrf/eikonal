@@ -334,6 +334,88 @@
                                (eikonal.base:view-state-scroll
                                 (eikonal.base:session-view-state input-session))))
                        (format nil "flat=~s" (input-flat-caret pane))))
+              ;; 粘贴多行后上下键必须还是光标移动；历史不能继续抢 :UP / :DOWN。
+              (check "输入框 ↑/↓ 绑到光标移动"
+                     (and (eq (keystroke-command 'eikonal.editor.base::chat-input-table '(:up))
+                              'eikonal.editor.base::com-document-surface-up)
+                          (eq (keystroke-command 'eikonal.editor.base::chat-input-table '(:down))
+                              'eikonal.editor.base::com-document-surface-down))
+                     (format nil "up=~s down=~s"
+                             (keystroke-command 'eikonal.editor.base::chat-input-table '(:up))
+                             (keystroke-command 'eikonal.editor.base::chat-input-table '(:down))))
+              (check "输入框历史改绑到 C-上/C-下"
+                     (and (eq (keystroke-command 'eikonal.editor.base::chat-input-table
+                                                 '(:up :control))
+                              'eikonal.editor.base::com-chat-history-previous)
+                          (eq (keystroke-command 'eikonal.editor.base::chat-input-table
+                                                 '(:down :control))
+                              'eikonal.editor.base::com-chat-history-next))
+                     (format nil "C-up=~s C-down=~s"
+                             (keystroke-command 'eikonal.editor.base::chat-input-table
+                                                '(:up :control))
+                             (keystroke-command 'eikonal.editor.base::chat-input-table
+                                                '(:down :control))))
+              (check "编辑区 C-上/C-下 仍按段移动（输入框的覆盖不外溢）"
+                     (and (eq (keystroke-command
+                               'eikonal.editor.base::document-surface-table
+                               '(:up :control))
+                              'eikonal.editor.base::com-document-surface-backward-paragraph)
+                          (eq (keystroke-command
+                               'eikonal.editor.base::document-surface-table
+                               '(:down :control))
+                              'eikonal.editor.base::com-document-surface-forward-paragraph)))
+              (check "C-Backspace 与 M-Backspace 都删前一个词"
+                     (and (eq (keystroke-command
+                               'eikonal.editor.base::text-editing-table
+                               '(#\Backspace :control))
+                              'eikonal.editor.base::com-document-editor-erase-word)
+                          (eq (keystroke-command
+                               'eikonal.editor.base::text-editing-table
+                               '(#\Backspace :meta))
+                              'eikonal.editor.base::com-document-editor-erase-word)))
+              (check "Shift-C-Backspace / Shift-M-Backspace 都删整行"
+                     (and (eq (keystroke-command
+                               'eikonal.editor.base::text-editing-table
+                               '(#\Backspace :control :shift))
+                              'eikonal.editor.base::com-document-editor-kill-whole-line)
+                          (eq (keystroke-command
+                               'eikonal.editor.base::text-editing-table
+                               '(#\Backspace :meta :shift))
+                              'eikonal.editor.base::com-document-editor-kill-whole-line)))
+              (eikonal.editor.base::chat-input-set-text
+               buffer (format nil "one two~%three four~%five") frame)
+              (set-input-caret pane 12)
+              (eikonal.editor.base::com-document-editor-kill-whole-line)
+              (check "删整行：中间行连换行一起删掉"
+                     (string= (eikonal.base:buffer-text buffer)
+                              (format nil "one two~%five"))
+                     (eikonal.base:buffer-text buffer))
+              (check "删整行：被删的那行进了 kill ring"
+                     (string= (eikonal.base:kill-ring-current-text)
+                              (format nil "three four~%"))
+                     (eikonal.base:kill-ring-current-text))
+              (eikonal.editor.base::chat-input-set-text buffer (format nil "one~%two") frame)
+              (set-input-caret pane 5)
+              (eikonal.editor.base::com-document-editor-kill-whole-line)
+              (check "删整行：最后一行只删正文，保留上一行换行"
+                     (string= (eikonal.base:buffer-text buffer)
+                              (format nil "one~%"))
+                     (format nil "~s len=~d"
+                             (eikonal.base:buffer-text buffer)
+                             (length (eikonal.base:buffer-text buffer))))
+              (check "删整行：最后一行 kill ring 不含上一行换行"
+                     (string= (eikonal.base:kill-ring-current-text) "two")
+                     (eikonal.base:kill-ring-current-text))
+              (eikonal.editor.base::chat-input-set-text buffer (format nil "abc~%def") frame)
+              (set-input-caret pane 7)
+              (eikonal.editor.base::com-document-surface-up)
+              (check "输入框多行 ↑ 从末行移到上一行"
+                     (= 3 (input-flat-caret pane))
+                     (format nil "flat=~s" (input-flat-caret pane)))
+              (eikonal.editor.base::com-document-surface-down)
+              (check "输入框多行 ↓ 从上一行移回末行"
+                     (= 7 (input-flat-caret pane))
+                     (format nil "flat=~s" (input-flat-caret pane)))
               (check "共享命令没有改编辑区正文"
                      (equal (funcall main-text) main-before)
                      (format nil "main=~s" (funcall main-text))))))

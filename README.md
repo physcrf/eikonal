@@ -4,7 +4,7 @@ eikonal 是一个用 Common Lisp 写的、类 Emacs 的编辑器，跑在本地�
 [eikonal.clim](https://github.com/physcrf/eikonal.clim)（CLIM fork）上，渲染后端是 SDL2。
 
 核心设计：**document 是连续的 Lisp 节点序列**（文本、富文本、图片、公式、链接、块），
-GUI 只是它的投影；`.md` / `.eikon` 是同一套 document 模型的 mode/codec，文件格式只是序列化；
+GUI 只是它的投影；设计目标上，`.md` / `.eikon` 是同一套 document 模型的 mode/codec，文件格式只是序列化；
 语言支持以包的形式接入；每个目录/文件对象挂一条 AI 会话。长期定位是
 **类 Emacs 的平台**，编辑只是第一个应用。定位、取舍与开发模型见
 [architecture.md](documentation/architecture.md) §1.0 / §1.4。

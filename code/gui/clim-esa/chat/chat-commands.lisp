@@ -421,7 +421,8 @@ not recorded (the transcript buffer is read-only, so there is nothing to undo).
 
 ;;; 输入框自己那张命令表：**继承共享文本编辑表 text-editing-table**（motion + insert +
 ;;; delete + kill + undo），所以 C-d/C-w/M-d/M-BS/Delete/Home/End 与编辑区解析到同一族
-;;; 命令。这里只覆盖真正不同的键：Return 发送、Escape 开/收编辑区、上/下翻历史。
+;;; 命令。这里只覆盖真正不同的键：Return 发送、Escape 开/收编辑区、C-上/C-下 翻历史
+;;; （上下方向键留给多行输入里的光标移动）。
 ;;;
 ;;; 以前它继承 document-surface-table，另外每个键绑一个 `com-chat-input-*`；同一手势
 ;;; 在两边是两套命令，C-d / C-w / M-d / M-BS / Delete 在输入框里干脆没有（CH1-B）。
@@ -494,9 +495,9 @@ not recorded (the transcript buffer is read-only, so there is nothing to undo).
 编辑区收起，聊天面板回到整幅。"
   (chat-input-toggle-editor eikonal.clim:*application-frame*))
 
-;;; 上/下：翻历史。这张表继承 text-editing-table，而上下在 document-surface-table 里绑的
-;;; 是「按显示行移动」—— 在这里直接绑就**覆盖**了那一对，编辑区照旧按显示行移动。手势是
-;;; **键名** `(:up)` / `(:down)`：SDL2 把箭头键报成没有字符的键名。
+;;; 上/下：走共享的「按显示行移动」。输入框是多行文本框，粘贴/换行之后上下必须还是
+;;; 编辑器光标；历史换到 C-上 / C-下，只在输入框表里覆盖。
+;;; 手势是**键名** `(:up)` / `(:down)`：SDL2 把箭头键报成没有字符的键名。
 (eikonal.editor.base:define-command (com-chat-history-previous :name "Previous chat input history"
                                                         :command-table chat-input-table) ()
   (chat-input-history eikonal.clim:*application-frame* :previous))
@@ -512,8 +513,12 @@ not recorded (the transcript buffer is read-only, so there is nothing to undo).
 ;;; 按 Escape 就报 `ESCAPE is not bound`（用户 2026-10-23 报的）。
 (bind-key 'chat-input-table '(:escape) 'com-chat-toggle-editor)
 (bind-key 'chat-input-table '(#\Escape) 'com-chat-toggle-editor)
-(bind-key 'chat-input-table '(:up) 'com-chat-history-previous)
-(bind-key 'chat-input-table '(:down) 'com-chat-history-next)
+;; 多行输入里上下键先服务光标（粘贴长文后要能上下走）；历史换到 C-上 / C-下
+;; （只在输入框这张表里覆盖；编辑区的 C-上/下仍是按段移动）。
+(bind-key 'chat-input-table '(:up) 'com-document-surface-up)
+(bind-key 'chat-input-table '(:down) 'com-document-surface-down)
+(bind-key 'chat-input-table '(:up :control) 'com-chat-history-previous)
+(bind-key 'chat-input-table '(:down :control) 'com-chat-history-next)
 
 (eikonal.editor.base:define-internal-command (com-chat-copy-markdown
                                 :name "Copy chat as Markdown"
@@ -934,6 +939,7 @@ C-c C-w 因此复制整条消息，而不是光标所在的那一个 run。"
                  com-document-surface-down
                  com-document-surface-left
                  com-document-surface-right
+                 com-document-surface-extend-selection
                  com-document-surface-line-start
                  com-document-surface-line-end
                  com-document-surface-forward-word

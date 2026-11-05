@@ -300,6 +300,16 @@ surface 上一条消息是一个 block 节点；聊天面板因此可以「复�
 (bind-key 'document-surface-table '(:down) 'com-document-surface-down)
 (bind-key 'document-surface-table '(:left) 'com-document-surface-left)
 (bind-key 'document-surface-table '(:right) 'com-document-surface-right)
+;; Shift+方向键 = 从头开始（或接着）扩选区。命令只收一个位置参数（:LEFT / :RIGHT /
+;; :UP / :DOWN）；这样编辑区、帮助页和聊天面板（都继承 document-surface-table）一起得到。
+(bind-key 'document-surface-table '(:left :shift)
+          'com-document-surface-extend-selection :left)
+(bind-key 'document-surface-table '(:right :shift)
+          'com-document-surface-extend-selection :right)
+(bind-key 'document-surface-table '(:up :shift)
+          'com-document-surface-extend-selection :up)
+(bind-key 'document-surface-table '(:down :shift)
+          'com-document-surface-extend-selection :down)
 (define-internal-command (com-document-surface-line-start
                           :name "Move to line start"
                           :command-table document-surface-table)

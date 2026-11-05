@@ -47,7 +47,8 @@ Lisp 对象图（Emacs 是文本）、agent 是原生居民（每个目录/文�
 - **编辑**：打字与光标、命令与键绑定、多窗口 / 分区 / 切缓冲区。
 - **内置对象**：文本、富文本、图片、公式、链接；能逐字编辑，也能作为整体指认。
 - **多种序列化**：纯文本（UTF-8）、Markdown、文档页面（`.eikon` 默认；`.eik` 只读
-  legacy）都是同一套 document 模型的 codec；格式不决定节点模型。
+  legacy）在目标上都是同一套 document 模型的 codec；当前 `.md` 仍走 buffer + blocks。
+  格式不决定节点模型。
 - **聊天**：每个目录/文件对象挂一条 AI 会话；聊天是语言中立的后端协议，
   harness 是可选的同进程后端。
 - **语言支持**：内置只有 plain text；Markdown 与以后的语言都走包。
@@ -238,7 +239,7 @@ kind 由对应包在加载时登记。
 
 ### 3.5 文件表示
 
-同一套 document 模型的多种序列化，由后缀/mode 分派：
+在目标上，同一套 document 模型的多种序列化由后缀/mode 分派：
 
 - **纯文本**（UTF-8）：退化 document（text-run + line-break），写出去就是正文本身。
 - **Markdown**：`markdown-mode` 的 codec；当前实现是 buffer + blocks，目标是把源码
@@ -376,7 +377,7 @@ ASDF，也不接管编译：
 | 决策 | 理由 |
 | --- | --- |
 | document 是唯一内容真相，GUI 是投影 | 对象、注解、顺序只有一份；面板只做 view + 命令 |
-| 格式是 codec，mode 是能力 | `.md` / `.eikon` 解析到同一套模型；不再为格式造第二套模型 |
+| 格式是 codec，mode 是能力 | 在目标上，`.md` / `.eikon` 解析到同一套模型；不再为格式造第二套模型 |
 | kill ring 存 document-fragment | 连续节点 + 注解才是「复制一段文档」；纯文本只是投影 |
 | 先用适配器迁移 Cluffer/decorations | 不一次性重写编辑命令；每阶段保持审计通过 |
 | 包用目录 + 清单 + ASDF | 清单可枚举/可审计，加载仍走成熟的 ASDF |

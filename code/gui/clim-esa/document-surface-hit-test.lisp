@@ -206,6 +206,41 @@
                   (document-surface-refresh pane)
                   t))))))))
 
+(defun document-surface-drag-to (pane x y)
+  "鼠标拖动到 (X, Y)：保持按下时的 mark，把光标移过去扩选。
+
+和 `DOCUMENT-SURFACE-CLICK` 的文本分支走同一套像素命中与软换行定侧；区别是不碰对象/
+链接、也不清 mark —— 拖动只负责选区。
+"
+  (let* ((session (document-surface-session pane))
+         (document (and session (base:session-document session)))
+         (layout (and session (document-surface-layout pane)))
+         (state (and session (base:session-view-state session))))
+    (when (and document layout state (document-surface-drag-anchor pane))
+      (let* ((scroll (base:view-state-scroll state))
+             (content-y (- y (- +document-surface-inset+ scroll))))
+        (multiple-value-bind (index offset)
+            (document-surface-position-at-pixel-near pane layout x content-y)
+          (when index
+            (setf (document-surface-mark pane)
+                  (document-surface-drag-anchor pane))
+            (document-surface-set-caret
+             pane (eikonal.document:make-document-position index offset))
+            (setf (document-surface-caret-affinity pane)
+                  (and (document-surface-caret-boundary-p pane)
+                       (let ((dragged (eikonal.typesetting:layout-line-at-y
+                                       layout content-y)))
+                         (and dragged
+                              (/= (eikonal.typesetting:line-box-y dragged)
+                                  (nth-value
+                                   1 (eikonal.typesetting:layout-caret
+                                      layout
+                                      (eikonal.document:make-document-position
+                                       index offset))))
+                              :next))))
+            (document-surface-refresh pane)
+            t))))))
+
 ;;; ---------------------------------------------------------------------------
 ;;; 光标移动
 ;;; ---------------------------------------------------------------------------
@@ -308,8 +343,8 @@ AFFINITY 是光标在软换行边界上的当前一侧；返回第三个值是�
                              (line-x (eikonal.typesetting:box-x line))
                              (x (max line-x
                                      (min x (+ line-x
-                                               (max 0 (1- (eikonal.typesetting:box-width
-                                                           line))))))))
+                                               (max 0 (eikonal.typesetting:box-width
+                                                       line)))))))
                         (multiple-value-bind (new-index new-offset)
                             (eikonal.typesetting:layout-position-at layout x target-y)
                           (when new-index

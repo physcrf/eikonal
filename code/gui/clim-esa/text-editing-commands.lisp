@@ -43,7 +43,7 @@
         (when range (%document-editor-kill-range pane session range))))))
 
 ;; 共享文本编辑键：编辑区与输入框都从 TEXT-EDITING-TABLE 继承。输入框只在
-;; CHAT-INPUT-TABLE 里覆盖 Return / Escape / 上/下历史（见 CHAT-COMMANDS）。
+;; CHAT-INPUT-TABLE 里覆盖 Return / Escape / C-上/C-下 历史（见 CHAT-COMMANDS）。
 (bind-key 'text-editing-table '(#\Return) 'com-document-editor-newline)
 (bind-key 'text-editing-table '(#\Newline) 'com-document-editor-newline)
 (bind-key 'text-editing-table '(#\k :control) 'com-document-editor-kill-line)
@@ -52,6 +52,12 @@
 (bind-key 'text-editing-table '(#\d :control) 'com-document-editor-delete)
 (bind-key 'text-editing-table '(#\d :meta) 'com-document-editor-kill-word)
 (bind-key 'text-editing-table '(#\Backspace :meta) 'com-document-editor-erase-word)
+;; C-Backspace 与 M-Backspace 一样删前一个词；两种 Shift 组合都删整条源码行。
+(bind-key 'text-editing-table '(#\Backspace :control) 'com-document-editor-erase-word)
+(bind-key 'text-editing-table '(#\Backspace :control :shift)
+          'com-document-editor-kill-whole-line)
+(bind-key 'text-editing-table '(#\Backspace :meta :shift)
+          'com-document-editor-kill-whole-line)
 (tbl:set-key 'com-document-editor-undo 'text-editing-table
              '((#\x :control) (#\u :control)))
 

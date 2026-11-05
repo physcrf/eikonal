@@ -221,50 +221,60 @@ FRAME-BUFFER-ORDER 决定 `frame:buffers` 的顺序。"
     pane))
 
 (defun close-buffer (buffer &optional (frame eikonal.clim:*application-frame*)
-                              &key (refresh-replacement t))
-  "关掉 BUFFER；关的是当前那个就切到剩下的第一个。
+                              &key (refresh-replacement t) replacement)
+  "关掉 BUFFER；显示它的窗格换到 REPLACEMENT，否则切到剩下的第一个。
+
+REPLACEMENT 指定替换缓冲区（帮助页关掉时用它回到打开帮助前那一页）；只有它仍在
+FRAME 的缓冲区表里才采用，否则退回剩下的第一个。
 
 缓冲区表来自 FRAME-BUFFER-ORDER（T8d 之后没有视图层）。每个正在显示 BUFFER 的
-document surface 窗格都换成剩下的第一个缓冲区；不换的话窗格会停在一块已经被摘掉的
+document surface 窗格都换成替换缓冲区；不换的话窗格会停在一块已经被摘掉的
 缓冲区上，既切不到也编辑不到。
 
 **聊天输入框那块不算「可切换缓冲区」**：它在 FRAME:BUFFERS 里被滤掉，也不能当替换
 目标；判「是不是最后一个可切换缓冲区」时把它算作 remaining，最后一个真缓冲区就会被
-关掉（实测：关完之后缓冲区表空了）。"
+关掉（实测：关完之后缓冲区表空了）。
+
+**先确认有替换目标再摘缓冲区**：以前先 REMOVE 历史/顺序再检查 remaining，最后一块
+关不掉时已经把自己从 FRAME:BUFFERS 摘掉了，窗格却还显示它 —— 后续 FIND-HELP-BUFFER
+找不到、重画就成空白页。现在检查失败时什么都不改。"
   (when (eq buffer (frame-chat-input-buffer frame))
     (mini:display-message "那块是聊天输入框，不是普通缓冲区。")
     (return-from close-buffer nil))
-  ;; 关掉的那块从「最近用过」里也摘掉：历史里留着已经不在的缓冲区只是让 OTHER-BUFFER
-  ;; 多绕一次弯（它本来也会跳过不在的），但早摘早干净。
-  (setf (frame-buffer-history frame)
-        (remove buffer (frame-buffer-history frame) :test #'eq)
-        ;; T8d：显示过的缓冲区表也要摘掉——否则帮助页关掉后
-        ;; FIND-HELP-BUFFER 仍能找到它，帮助布局的观察器就不肯还原。
-        (frame-buffer-order frame)
-        (remove buffer (frame-buffer-order frame) :test #'eq))
-  ;; T8d-3：缓冲区表来自 FRAME-BUFFER-ORDER（视图层已删除）。
   (let* ((input-buffer (frame-chat-input-buffer frame))
          (remaining-buffers
            (remove-if (lambda (b) (or (eq b buffer) (eq b input-buffer)))
-                      (frame:buffers frame))))
-    (unless remaining-buffers
+                      (frame:buffers frame)))
+         (replacement-buffer
+           (or (and (typep replacement 'base:buffer)
+                    (not (eq replacement buffer))
+                    (member replacement remaining-buffers :test #'eq)
+                    replacement)
+               (first remaining-buffers))))
+    (unless replacement-buffer
       (mini:display-message "最后一个缓冲区不能关：先 New buffer 开一个。")
       (return-from close-buffer))
-    (let ((replacement (first remaining-buffers)))
-      ;; 显示着被关缓冲区的窗格，各自换成剩下的第一个缓冲区。
-      (dolist (pane (frame:windows frame))
-        (when (and (typep pane 'document-surface-pane)
-                   (not (eq pane (frame-chat-input frame)))
-                   (eq (buffer-of-pane pane) buffer))
-          (show-buffer replacement frame pane
-                       :refresh refresh-replacement)))
-      ;; 缓冲区真的摘掉了才跑关闭钩子：扩展在这里释放挂在它上面的观察者/缓存。
-      ;; 钩子报错只报消息 —— 已经关掉的缓冲区不能因此半途复活。
-      (handler-case
-          (base:run-hook-for-buffer base:buffer-closed-hook buffer
-                                    (ignore-errors (buffer-file buffer)))
-        (error (condition)
-          (mini:display-message "关闭钩子出错：~a" condition))))))
+    ;; 有替换目标才把被关的缓冲区从「最近用过」和缓冲区顺序里摘掉。
+    (setf (frame-buffer-history frame)
+          (remove buffer (frame-buffer-history frame) :test #'eq)
+          ;; T8d：显示过的缓冲区表也要摘掉——否则帮助页关掉后
+          ;; FIND-HELP-BUFFER 仍能找到它，帮助布局的观察器就不肯还原。
+          (frame-buffer-order frame)
+          (remove buffer (frame-buffer-order frame) :test #'eq))
+    ;; 显示着被关缓冲区的窗格，各自换成替换缓冲区。
+    (dolist (pane (frame:windows frame))
+      (when (and (typep pane 'document-surface-pane)
+                 (not (eq pane (frame-chat-input frame)))
+                 (eq (buffer-of-pane pane) buffer))
+        (show-buffer replacement-buffer frame pane
+                     :refresh refresh-replacement)))
+    ;; 缓冲区真的摘掉了才跑关闭钩子：扩展在这里释放挂在它上面的观察者/缓存。
+    ;; 钩子报错只报消息 —— 已经关掉的缓冲区不能因此半途复活。
+    (handler-case
+        (base:run-hook-for-buffer base:buffer-closed-hook buffer
+                                  (ignore-errors (buffer-file buffer)))
+      (error (condition)
+        (mini:display-message "关闭钩子出错：~a" condition)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 命令

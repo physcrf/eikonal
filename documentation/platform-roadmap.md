@@ -1,7 +1,7 @@
 # 平台路线：从编辑器到平台
 
 > 状态：current；2026-10-30 新建；2026-10-31 更新 §4；2026-11-04 更新 P2 判据注记、
-> P3/P4、§1/§2 现状核对与 §3 末的 Q1 横切线。
+> P3/P4、§1/§2 现状核对与 §3 末的 Q1 横切线；2026-11-05 补 UD1 横切线。
 > 上位目标：[architecture.md §1.0](architecture.md)「平台，而不是编辑器」。
 > 本文只写**平台分层、阶段与判据**；能力事实见 [status.md](status.md)，编辑面骨架见
 > [roadmap.md](roadmap.md)，0.2.0 计划已归档（
@@ -29,7 +29,7 @@ L0 内核     document · mode · command · transaction/undo · surface
 
 | 层 | 已有 | 缺口 |
 | --- | --- | --- |
-| L0 内核 | document 节点/事务、mode、command 可见性、typeset surface | 严格乱序 undo（K3） |
+| L0 内核 | document 节点/事务、mode、command 可见性、typeset surface | 严格乱序 undo（K3）；内容模型统一（UD1：块/路径/源保真） |
 | L1 服务 | `C-h` 全套、`help-data`、每目录/文件会话、包运行时、主题、20+ 个 agent 工具（写默认关） | 无（0.3.1 已收口）；写面默认关与 eval 审批见 P2 |
 | L2 应用 | typeset、chat surface、dired、eikon、image、link、formula | 0.2.0 已收口；剩余见 [status.md](status.md) §3 |
 | L3 生态 | 清单/版本/依赖/安装、API version、九包；xref 定义/引用跳转（M-. / M-?，含 11 个 checkout） | LSP、完整 Info；包文档与索引；API 冻结 |
@@ -49,6 +49,8 @@ L0 内核     document · mode · command · transaction/undo · surface
 - **会话**：每个目录/文件对象挂一条 AI 会话，聊天是语言中立的后端协议，harness 是
   可选同进程后端。
 - **文档**：document 是 Lisp 对象图，自省可以覆盖「文档结构」而不只是代码。
+  现状是**顶层协议统一、内容模型未统一**：`.md` 仍是 buffer + blocks、聊天仍摊平；
+  里程碑见 [roadmap.md §3.0](roadmap.md)，执行见 [UD1](tasks/UD1-unified-document.md)。
 
 所以平台化不是从零建，而是**把已有的 UI 侧与 agent 侧能力并进同一套服务、命令化、权限化**。
 
@@ -163,6 +165,16 @@ Q1 不排在 P2/P3 之前，也不阻塞它们；按窗口穿插，判据见
 [tasks/Q1-engineering-health.md](tasks/Q1-engineering-health.md)。改门禁
 （`dev/audits`、`dev/check-all.sh`）的提交必须与功能改动分开、由人审——P4 的
 「不自改判据」约束不因 Q1 放宽。
+
+### 横切：统一 document 模型（UD1，不新增阶段）
+
+> 状态：design（文档已对齐，代码未开工）；细节与阶段见
+> [tasks/UD1-unified-document.md](tasks/UD1-unified-document.md)。
+
+L0 的内容模型收口：`.md` / `.eikon` 同一棵 document 树、块是一等节点、位置是路径、
+Markdown 源保真 codec。当前只统一了顶层协议（节点/事务/surface）；Stage 1 起是
+`document-position` 大改，不阻塞 P2/P3；但不要和
+[WB1](tasks/WB1-word-boundary.md) 的 Stage 2 在同一窗口改同一批位置代码。
 
 ## 4. 与 0.2.0 的关系
 

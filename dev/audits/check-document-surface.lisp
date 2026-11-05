@@ -503,7 +503,43 @@ repaint，两条线程会互等 CLIM 的 Mirror Lock（完整序列里偶发）�
                        (= (eikonal.document:document-position-offset
                            (eikonal.document:document-range-start selection)) 1)
                        (= (eikonal.document:document-position-offset
-                           (eikonal.document:document-range-end selection)) 4)))))
+                           (eikonal.document:document-range-end selection)) 4))))
+         ;; 鼠标拖选：按下 → 拖动 → 松开。事件走真正的 handle-event，不直接调点击函数。
+         (multiple-value-bind (x1 y1 ascent1)
+             (eikonal.editor.base::document-surface-caret-pixels pane layout 0 1)
+           (multiple-value-bind (x4 y4 ascent4)
+               (eikonal.editor.base::document-surface-caret-pixels pane layout 0 4)
+             (eikonal.clim:handle-event
+              pane
+              (make-instance 'eikonal.clim:pointer-button-press-event
+                             :sheet pane :button 1
+                             :pointer (eikonal.clim:port-pointer
+                                       (eikonal.clim:port frame))
+                             :x x1 :y (surface-click-y pane (+ y1 (/ ascent1 2)))))
+             (eikonal.clim:handle-event
+              pane
+              (make-instance 'eikonal.clim:pointer-motion-event
+                             :sheet pane
+                             :pointer (eikonal.clim:port-pointer
+                                       (eikonal.clim:port frame))
+                             :x x4 :y (surface-click-y pane (+ y4 (/ ascent4 2)))))
+             (eikonal.clim:handle-event
+              pane
+              (make-instance 'eikonal.clim:pointer-button-release-event
+                             :sheet pane :button 1
+                             :pointer (eikonal.clim:port-pointer
+                                       (eikonal.clim:port frame))
+                             :x x4 :y (surface-click-y pane (+ y4 (/ ascent4 2)))))
+             (let ((selection (eikonal.editor.base:document-surface-selection pane)))
+               (check "鼠标拖动拉出选区"
+                      (and selection
+                           (= (eikonal.document:document-position-offset
+                               (eikonal.document:document-range-start selection)) 1)
+                           (= (eikonal.document:document-position-offset
+                               (eikonal.document:document-range-end selection)) 4))
+                      (format nil "selection=~s" selection))
+               (check "松开鼠标后拖选锚点清掉"
+                      (null (eikonal.editor.base::document-surface-drag-anchor pane)))))))
     (close-frame frame)
     (sleep 0.3)))
 

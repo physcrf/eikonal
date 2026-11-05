@@ -1,4 +1,4 @@
-;;; 审计：聊天输入框的历史（code/chat/history.lisp）—— 按上下键像 bash 那样翻。
+;;; 审计：聊天输入框的历史（code/chat/history.lisp）—— C-上/C-下 翻，上下键留给光标。
 ;;;
 ;;;   sbcl --non-interactive --load check-chat-history.lisp
 ;;;
@@ -6,8 +6,8 @@
 ;;; 边界语义 —— 从 draft 起翻、最旧那条停住、过了最新那条恢复 draft、翻之前改过的那行写
 ;;; 回工作副本而**会话里真正的用户消息一个字不动**、空历史什么都不做。
 ;;;
-;;; 真窗口里按上下键那一段（命令表绑的键、输入框缓冲区真的被替换、光标落在末尾）在
-;;; dev/repl/probe-chat-transcript-pane.lisp，无窗审计碰不到。
+;;; 真窗口里按 C-上/C-下 那一段（命令表绑的键、输入框缓冲区真的被替换、光标落在末尾）在
+;;; check-chat-input.lisp；这一份无窗审计只碰数据层的翻历史语义。
 ;;;
 ;;; **全程把 EIKONAL_STATE_DIR 指到临时目录**：这一份会真的登记会话，绝不往用户真实的
 ;;; ~/.eikonal.d/（本机是个坚果云同步目录）里写进审计造出来的假会话。

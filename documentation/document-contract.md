@@ -5,7 +5,8 @@
 > [status.md](status.md)，模型细节见 [document-model.md](document-model.md)。
 
 > 2026-11-05：块内位置不再是永久非目标。目标模型是路径位置（块/单元格可寻址），
-> `.md` / `.eikon` 解析到同一套 document 模型（各自一棵树），格式只是 codec。设计与迁移见
+> 目标模型是 `.md` / `.eikon` 解析到同一套 document 模型（各自一棵树），格式只是
+> codec；当前 `.md` 仍是 buffer + blocks。设计与迁移见
 > [UD1](tasks/UD1-unified-document.md)；当前聊天仍用 block-local 坐标，块内 path
 > 位置在 UD1 Stage 1–4 落地。
 

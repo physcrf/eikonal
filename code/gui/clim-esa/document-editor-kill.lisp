@@ -5,6 +5,37 @@
 ;;; 命令依赖 DOCUMENT-EDITOR 里的 %DOCUMENT-EDITOR-KILL-RANGE，所以加载顺序放在它之后。
 (cl:in-package #:eikonal.editor.base)
 
+(defun document-editor-source-line-range (pane session)
+  "光标所在的**源码行**范围（连同行尾换行）；最后一行没有换行就只到行尾。
+
+`Shift-C-Backspace` / `Shift-M-Backspace` 用它删整行。这里不按视觉折行算：折行是排版层
+的事，删掉一折只会在软断点处接上一截，不是「删掉这一行」。
+"
+  (let* ((document (base:session-document session))
+         (caret (document-surface-caret pane))
+         (text (eikonal.document:document-plain-text document))
+         (flat (min (document-surface-flat-position document caret)
+                    (length text)))
+         (start (document-surface-line-start-offset text flat))
+         (line-end (document-surface-line-end-offset text flat))
+         (end (if (< line-end (length text)) (1+ line-end) line-end)))
+    (when (< start end)
+      (eikonal.document:make-document-range
+       (document-surface-position-from-flat document start)
+       (document-surface-position-from-flat document end)))))
+
+(define-internal-command (com-document-editor-kill-whole-line
+                          :name "Kill whole source line"
+                          :command-table document-editor)
+    ()
+  "Shift-C-Backspace / Shift-M-Backspace：杀掉光标所在的整条源码行（含行尾换行）。"
+  (multiple-value-bind (frame pane session)
+      (%document-editor-session-and-pane)
+    (declare (ignore frame))
+    (when (and pane session (document-surface-editable-p pane))
+      (let ((range (document-editor-source-line-range pane session)))
+        (when range (%document-editor-kill-range pane session range))))))
+
 (define-internal-command (com-document-editor-kill-line
                           :name "Kill document line"
                           :command-table document-editor)

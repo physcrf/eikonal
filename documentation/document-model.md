@@ -43,7 +43,7 @@
    `register-document-object-kind` 登记。`document-object-kind` 是共同词汇，
    具体类由扩展提供。块 kind 同理，但共同块词汇（heading/list/quote/code/table/…）
    由 core 侧共享系统定义，语言包只扩展、不另起节点类族（[UD1](tasks/UD1-unified-document.md)）。
-5. **格式是同一套 document 模型的序列化**。`.eikon` 页面（v3；旧 `.eik` 只读 legacy）、
+5. **格式是同一套 document 模型的序列化**（目标态；当前实现见 §6）。`.eikon` 页面（v3；旧 `.eik` 只读 legacy）、
    Markdown、纯文本都是 codec；纯文本是只有 text-run / line-break 的退化 document，
    Markdown 不是另一套文档模型。Markdown 的源码保真由 codec 的 raw span 承担，
    不是把 buffer 文本当第二份真相。
@@ -228,6 +228,8 @@ code/rich-text/                                     富文本核心
 - 块内位置目前是块内序号；目标是收成 document 路径（`path + offset`），
   见 [UD1](tasks/UD1-unified-document.md) Stage 1；
 - 聊天面板的折叠/选择还有一部分建在旧视图坐标上；
+- Markdown 的 `markdown-document` 仍把 `blocks` / `source` 作为序列化权威，nodes 是
+  扁平投影；这是当前的双真相，收口见 UD1 Stage 2；
 - Markdown 仍按行级 decoration 缓存（它是从文本派生的 view cache，不是第二份真相）；
   软换行仍是 Cluffer 行粒度。
 

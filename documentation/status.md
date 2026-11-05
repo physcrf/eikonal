@@ -1,7 +1,8 @@
 # 当前状态
 
 > 状态：current；最后核对：2026-11-05（Q1 工程健康度收口：变异 30/30、`--full` 113 个
-> 审计；0.3.1 之后 66 个提交未发版；新增 [UD1](tasks/UD1-unified-document.md) 统一模型规划）。
+> 审计；0.3.1 之后 66 个提交未发版；新增 [UD1](tasks/UD1-unified-document.md) 统一模型、
+> [WB1](tasks/WB1-word-boundary.md) 词边界规划）。
 > **本文是状态的唯一事实源**：能力矩阵、已知缺口、验证结果只在这里维护。
 > 其他文档只写设计与做法，不复制状态表。
 > 代码基线：核心 `v0.3.1`（tag）；九个包仍为 `v0.3.0`（本版没有包侧改动，运行时
@@ -141,6 +142,11 @@ CHECK-ALL-OK**；新增恢复演练、容器脚本与 `tools/check-doc-links.py`
 ## 3. 已知缺口
 
 ### 3.1 document / 编辑区
+
+- **词边界（WB1，2026-11-05 规划）**：C-左/右 在 document surface 与 line view 各用一套
+  判定（`alphanumericp` vs ASCII 标点），中文会整句跳，`M-d`/`M-BS` 也可能对不上。
+  目标是 `next-word-boundary` + 两个位置适配器 + 一套命令；默认 Unicode，中文分词
+  可选。见 [WB1](tasks/WB1-word-boundary.md)。
 
 - **块级统一（UD1，2026-11-05 规划）**：块节点已存在，但 Markdown 仍是
   buffer + blocks + annotation 双真相、聊天仍把 block 摊平后按属性反推、

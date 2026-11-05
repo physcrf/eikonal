@@ -44,8 +44,13 @@
 (defun help-open-source (path &optional line)
   "在编辑区打开 PATH，光标落在 LINE（1 起）；返回缓冲区或 NIL。
 
-  跳之前把当前位置记进回跳栈（M-, 用），所以 M-.、引用页的 RET、帮助里的 `s`
-  都能原路返回。"
+   跳之前把当前位置记进回跳栈（M-, 用），所以 M-.、引用页的 RET、帮助里的 `s`
+   都能原路返回。源码链接还可能来自占满整窗的帮助页：先还原布局并保证编辑区可见，
+   否则源码会开在收起的编辑区里（用户看到的像是链接无效）。"
+  (when path
+    (let ((frame eikonal.clim:*application-frame*))
+      (when (typep (current-buffer) 'help-buffer)
+        (ignore-errors (help-leave-layout-for-source frame)))))
   (when path
     (let ((current (ignore-errors (current-buffer))))
       (when current
@@ -283,7 +288,7 @@ CLUFFER 的 point（以前的写法）屏幕上的光标不会动。DOCUMENT-SUR
                 (progn
                   (setf *pending-help-quit* (cons frame buffer))
                   (schedule-help-layout-watch frame))
-                (close-buffer buffer)))
+                (help-close-buffer buffer frame)))
           (mini:display-message "当前不是帮助缓冲区。")))))
 
 ;;; ---------------------------------------------------------------------------
@@ -491,8 +496,8 @@ CLUFFER 的 point（以前的写法）屏幕上的光标不会动。DOCUMENT-SUR
 (bind-key 'help-document-table '(#\r) 'com-help-document-forward)
 
 (tbl:set-key 'com-help-quit 'help-table '((#\q)))
-;; ESC 也退出帮助页。真键盘上 SDL2 报的是键名 :ESCAPE（编辑键不发 text-input）；(#\Escape)
-;; 留给合成按键/审计。两条都绑，才和 q 一样从哪条路进来都能关。
+;; ESC 与 q 都是退出帮助页。真键盘上 SDL2 报的是键名 :ESCAPE（编辑键不发
+;; text-input）；(#\Escape) 留给合成按键/审计。两条都绑。
 (bind-key 'help-table '(:escape) 'com-help-quit)
 (bind-key 'help-table '(#\Escape) 'com-help-quit)
 ;;; C-c C-h 不再默认打开独立的帮助 document 窗口：帮助本身已经切到当前页的只读

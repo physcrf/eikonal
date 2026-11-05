@@ -128,6 +128,20 @@ session，不要求 pane 已经存在。只在 frame run 之前调用：已经 g
   (let ((pane (document-surface-current-pane)))
     (when pane (document-surface-move-caret pane :right))))
 
+(define-internal-command (com-document-surface-extend-selection
+                          :name "Extend document selection"
+                          :command-table document-surface-table)
+    ((direction 'keyword :prompt "direction"))
+  "Shift+方向键：没有选区锚点时先把锚点放在光标处，再按 DIRECTION 移动光标。
+
+选区本身由 `DOCUMENT-SURFACE-SET-CARET` 从 mark..光标推出，所以这里只做两件事：
+补锚点、走已有的移动命令（它同时负责软换行边界与只重画选区/光标）。"
+  (let ((pane (document-surface-current-pane)))
+    (when pane
+      (unless (document-surface-mark pane)
+        (document-surface-set-mark pane))
+      (document-surface-move-caret pane direction))))
+
 (define-internal-command (com-document-surface-set-mark
                           :name "Set document selection mark"
                           :command-table document-surface-table)
