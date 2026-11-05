@@ -134,6 +134,39 @@
     (sleep 0.5)))
 
 ;;; ---------------------------------------------------------------------------
+;;; 1b. 行尾（LINE-BREAK 上的位置）回 line view
+;;; ---------------------------------------------------------------------------
+
+(let* ((buffer (text-mode-buffer (format nil "one~%two~%")))
+       (frame nil))
+  (unwind-protect
+       (progn
+         (setf frame (eikonal.editor.base::open-buffer-in-document-surface buffer))
+         (let* ((pane (progn
+                        (wait-until (lambda ()
+                                      (let ((pane (surface-pane frame)))
+                                        (and pane
+                                             (eikonal.editor.base:document-surface-session
+                                              pane)))))
+                        (surface-pane frame))))
+           ;; 行尾就是 LINE-BREAK 上的位置（C-e 停下的地方）。
+           (eikonal.editor.base:document-surface-set-caret
+            pane (eikonal.base:buffer-document-position buffer 0 3))
+           (eikonal.editor.base::return-buffer-from-document-surface frame)
+           (setf frame nil)
+           (check "行尾回 line view 不跳到下一行"
+                  (= (eikonal.cluffer:line-number
+                      (eikonal.text.editing:point buffer))
+                     0))
+           (check "行尾回 line view 的列是本行行尾"
+                  (= (eikonal.cluffer:cursor-position
+                      (eikonal.text.editing:point buffer))
+                     3))))
+    (when frame
+      (ignore-errors (eikonal.clim:frame-exit frame)))
+    (sleep 0.3)))
+
+;;; ---------------------------------------------------------------------------
 ;;; 2. 选区迁移
 ;;; ---------------------------------------------------------------------------
 
