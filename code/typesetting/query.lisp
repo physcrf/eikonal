@@ -209,6 +209,57 @@ x 也决定上下移动时的目标列，错位会连带把光标带到别的行
               (line-box-descent found-line)
               boundary-p))))
 
+(defun layout-line-edge-at (layout position edge &key prefer-next-line)
+  "POSITION 所在**视觉行**的行首/行尾，返回 (values node-index offset)。
+
+EDGE 是 :START 或 :END。软换行只在排版层：这里只回答「这一视觉行的两端对应哪个
+document 位置」，不动 document 的位置语义。
+
+行首取这一行第一个盒的起点；行尾取最后一个**文字盒**的 END（行尾被裁掉的空白不算，
+光标停在最后一个可见字符之后）。整行只有行内对象时，行尾取对象之后的位置。
+LINE-BREAK 节点上的位置由 LAYOUT-CARET 折到前一行行尾（见它的注释），所以行尾落在
+硬换行上时仍然给出「最后一个可见字符之后」。
+"
+  (multiple-value-bind (x y)
+      (layout-caret layout position :prefer-next-line prefer-next-line)
+    (declare (ignore x))
+    (let ((line (and y (layout-line-at-y layout y))))
+      (when line
+        (let ((boxes (line-box-boxes line)))
+          (ecase edge
+            (:start
+             (cond ((null boxes) (values (line-box-node-first line) 0))
+                   ((text-box-p (first boxes))
+                    (values (text-box-node-index (first boxes))
+                            (text-box-start (first boxes))))
+                   (t (values (%box-node-index (first boxes)) 0))))
+            (:end
+             (cond ((null boxes) (values (line-box-node-first line) 0))
+                   ((text-box-p (car (last boxes)))
+                    (values (text-box-node-index (car (last boxes)))
+                            (text-box-end (car (last boxes)))))
+                   (t (values (1+ (%box-node-index (car (last boxes)))) 0))))))))))
+
+(defun layout-line-next-row-start (layout position &key prefer-next-line)
+  "POSITION 所在视觉行的**下一折**行首，返回 (values node-index offset)；没有下一折给 NIL。
+
+给 C-k 用：光标停在一折的行尾时，下一折的行首与它之间只隔着被裁掉的软换行空白；
+删掉这一段就是「把这一折与下一折接上」，与 Emacs 在行尾 C-k 删换行等价。
+"
+  (multiple-value-bind (x y)
+      (layout-caret layout position :prefer-next-line prefer-next-line)
+    (declare (ignore x))
+    (let* ((line (and y (layout-line-at-y layout y)))
+           (index (and line (%line-index-at-y layout y)))
+           (lines (layout-lines layout)))
+      (when (and index (< (1+ index) (length lines)))
+        (let* ((next (aref lines (1+ index)))
+               (box (first (line-box-boxes next))))
+          (cond ((null box) (values (line-box-node-first next) 0))
+                ((text-box-p box)
+                 (values (text-box-node-index box) (text-box-start box)))
+                (t (values (%box-node-index box) 0))))))))
+
 (defun layout-position-at (layout x y)
   "像素 -> (values node-index offset)；对象框回答对象节点、偏移 0。
 

@@ -1,6 +1,6 @@
 # 软换行：断行机会在布局层，不在 document（C1 设计）
 
-> 状态：设计 + 第一切片（feature flag + `check-soft-wrap` 审计）。2026-11-04。
+> 状态：设计 + 第一/第二切片 + 视觉行命令（C-a / C-e / C-k）。2026-11-05。
 > 上位：[document-contract.md §6](document-contract.md)（「一行 = 一个节点」是**永久
 > 边界**）、[status.md §3.1](status.md)。
 > 任务：[tasks/Q1-engineering-health.md](tasks/Q1-engineering-health.md) Q1-C1。
@@ -19,9 +19,10 @@ document 的存储、位置与事务，也不会让 `C-a`/`C-e`/`↑`/`↓`/isea
 | document | 每个源码行投影成一个 `line-break` 节点收尾；长行仍是一个 TEXT-RUN | `code/base/document-adapter.lisp`、`check-document-bypass`（400 字符一行仍一个节点） |
 | 排版 | `typeset-document` 按节点切段，段内按宽度断行（`:greedy` / `:optimal`），几何落在 `line-box` | `code/typesetting/engine-document.lisp`、`check-typesetting-parity` |
 | view | 每窗 `layout-line-break`（`:none` 是默认）与滚动/光标；宽度来自窗格 | `code/gui/clim-esa/document-surface.lisp` |
-| 命令 | 视觉行映射（上下移动、行首行尾）在 surface 的 motion 表里按 layout 行算 | `code/gui/clim-esa/base/motion-table.lisp` |
+| 命令 | 视觉行映射（上下移动、行首行尾、C-k 杀一折）在 surface 里按 layout 行算 | `code/gui/clim-esa/document-surface-motion.lisp`、`document-surface-hit-test.lisp`、`document-editor-kill.lisp` |
 
-结论：**断行机会已经在布局层了**；缺的是三件事 ——
+结论：**断行机会已经在布局层了**；曾经缺的三件事（开关、规则单点、审计）与
+「按视觉行工作的命令」现在都补上了：
 
 1. 一个明确的开关，让「不软换行」成为可回退路径（现在 `:none` 只是个枚举值，没有
    审计保证它的语义）；
@@ -29,6 +30,8 @@ document 的存储、位置与事务，也不会让 `C-a`/`C-e`/`↑`/`↓`/isea
    引擎里），改一条规则不知道会影响谁；
 3. 没有 `check-soft-wrap`：软换行的行为（断在哪、光标怎么跨断点、关掉之后与 line view
    是否逐行一致）没有审计。
+
+（2026-11-05 补：`check-soft-wrap` 43 项；C-a/C-e/C-k 已改成按视觉行工作，见 §2.5。）
 
 ## 2. 设计
 
@@ -82,12 +85,27 @@ view 的职责收窄成：
    实现上贪心**不预计算断点表**：800 条 × 1200 字的长会话里预计算会把首次排版从
    ~0.9s 拖到 ~2.1s，改为溢出时按需问 O(1) 的 `%breakpoint-at`。
    `check-soft-wrap` 30 → 37 项，变异种子 `greedy-wraps-ignoring-breakpoints`。
-3. **软断点表**（可选，按需）：只有出现「按视觉行上下移动要精确到软断点」的需求时
-   才把表挂到 layout 上；现在 surface 的 motion 表已经能按 layout 行算，先不加。
+3. **视觉行命令**（已落地，2026-11-05）：`C-a` / `C-e` / `C-k` 都问 layout 的
+   `LAYOUT-LINE-EDGE-AT`（见 §2.5），没有另建软断点表 —— 断点表是「按需查询」而不是
+   缓存，宽度一变换行就重算，不会和 layout 缓存打架。
 4. **性能回归**：`check-layout-perf` 里加一条「`*soft-wrap-p*` NIL 与 T 的排版耗时差
    ≤ 10%」（关掉软换行不该更慢）。
 
 第一切片 = 第 1 步（本文件 + 审计 + 开关文档），**不动存储、不动引擎行为**。
+
+### 2.5 视觉行命令（C-a / C-e / C-k）
+
+- `LAYOUT-LINE-EDGE-AT`（`code/typesetting/query.lisp`）回答「这个 document 位置所在的
+  视觉行，行首/行尾各是哪个 document 位置」：行首取这一折第一个盒的起点，行尾取最后
+  一个文字盒的 end（行尾被裁掉的空白不算）。
+- `C-a` / `C-e` 在 surface 上先问它；没有版面（或版面里找不到光标）才退回按源码行算。
+  行首还会把 `DOCUMENT-SURFACE-CARET-AFFINITY` 记成 `:NEXT`：CJK 断行两侧共用一个
+  document 位置时，光标画在这一折的行首而不是上一行行尾。
+- `C-k` 从光标杀到这一折行尾；光标已经在行尾时，杀的是软换行空白（把下一折接上来），
+  最后一折才回到源码行语义（连换行一起杀）。命令从 `document-editor.lisp` 拆到
+  `document-editor-kill.lisp`（LF1 ratchet）。
+- **位置语义不变**：这些命令只是「把视觉行映射成两个 document 位置」，document 仍是一行
+  一个节点，撤销/注解/选区拿到的还是原来的位置。
 
 ## 3. 为什么不是「把软换行放进 document」
 
@@ -102,7 +120,7 @@ document-contract.md §6 已经把「document position 级软换行」写成永�
 
 ## 4. 验收
 
-- `check-soft-wrap` ≥ 20 项，进 `--full`；
+- `check-soft-wrap` ≥ 20 项（现有 43 项），进 `--full`；
 - `:none` 与 `*soft-wrap-p* nil` 两条回退路径都有断言；
 - 关掉软换行后，surface 的视觉行数与 line view 逐行一致（同一份文本、同一宽度）；
 - 性能回归 ≤ 10%（`check-layout-perf` 记录）；

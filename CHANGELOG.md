@@ -242,6 +242,21 @@
 - 审计：`check-chat-document` 62 → 64（标记只加在紧跟总账的那一条上）、
   `check-chat-presentation` 35 → 36（总账行与下一行的间距 < 8，且小于消息间距）。
 
+## 2026-11-05 — 软换行：C-a / C-e / C-k 跟着**视觉行**走
+
+- 用户的抱怨是「长段落折行之后，C-a 跳到整段开头、C-e 跳到整段末尾、C-k 一口吞掉整段」：
+  排版层早就会折行，↑/↓ 也早按折行移动，但行首/行尾与 kill 这三条还按 Cluffer 源码行算。
+- `typesetting` 新增 `LAYOUT-LINE-EDGE-AT`（视觉行首/行尾 → document 位置）与
+  `LAYOUT-LINE-NEXT-ROW-START`；`C-a`/`C-e` 问它，没有版面才退回源码行。行首把
+  `DOCUMENT-SURFACE-CARET-AFFINITY` 记成 `:NEXT`，CJK 软断点两侧共用一个位置时光标画在
+  这一折的行首。
+- `C-k` 从光标杀到这一折行尾；光标已在行尾时删软换行空白（把下一折接上来），最后一折才
+  连换行一起杀。命令从 `document-editor.lisp` 拆到 `document-editor-kill.lisp`（LF1 ratchet）。
+- **document 不变**：仍是一行一个节点，位置/撤销/注解语义不变；只是 surface 把「视觉行」
+  映射成两个 document 位置。
+- 审计：`check-soft-wrap` 37 → 43（行首/行尾/下一折、关掉软换行后的回落）；
+  `check-document-surface` 92 → 96（surface 上 C-a/C-e 停在第二折、C-k 只杀一折）。
+
 ## 2026-11-04 — 实时思考收成一行，摘要跟着最新一行走
 
 - 用户报「折叠行在思考的时候应该实时刷新一行的信息，目前是显示一行之后不动，同时好像

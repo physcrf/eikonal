@@ -149,9 +149,10 @@ CHECK-ALL-OK**；新增恢复演练、容器脚本与 `tools/check-doc-links.py`
 - 聊天 document 模式的折叠/选择/光标已统一成 `(消息下标 . 偏移)`：折叠行用偏移 -1，
   不再用半整数屏幕行；旧分页视图与聊天里的 `C-c C-d` 回退已删除。
 - 编辑器 Markdown 的 decoration 已通过 document adapter 投影成 annotation，视图走
-  `typeset-document`；只剩**软换行**仍是 Cluffer 行粒度（见 document-contract.md §6、
-  [soft-wrap.md](soft-wrap.md)）。Q1-C1 第二切片已把断行机会收成唯一规则、贪心只在本行
-  最后一个断点处换行，但模型层没有软换行位置。
+  `typeset-document`。**软换行仍在排版层、不在 document**（一行一个节点是永久边界，
+  见 document-contract.md §6、[soft-wrap.md](soft-wrap.md)）：Q1-C1 把断行机会收成唯一
+  规则，2026-11-05 起 surface 的 `C-a` / `C-e` / `C-k` 也按**视觉行**工作（↑/↓ 早已如此），
+  document 位置语义不变。
 - 主聊天 surface 的 viewport/尺寸/跟底问题随旧窗格删除而消失（不再是「两块窗格
   抢 viewport」）；`check-chat-surface`/`check-window-switch` 覆盖。
 - Markdown 表格结构只做插/删行、插/删列与对齐循环；不做列宽调整、单元格合并/跨行。

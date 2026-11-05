@@ -683,6 +683,64 @@ delta epsilon"))
     (sleep 0.3)))
 
 ;;; ---------------------------------------------------------------------------
+;;; 软换行：C-a / C-e 走**视觉行**（不是源码行）
+;;; ---------------------------------------------------------------------------
+
+(let* ((long-line (format nil "~{~a~^ ~}" (loop repeat 60 collect "alpha")))
+       (buffer (make-buffer long-line))
+       (session (eikonal.base:make-buffer-document-session
+                 buffer :mode audit-surface-mode))
+       (frame (eikonal.editor.base:open-document-session session)))
+  (unwind-protect
+       (let* ((pane (wait-for-surface frame))
+              (eikonal.clim:*application-frame* frame)
+              (layout (eikonal.editor.base:document-surface-layout pane))
+              (lines (eikonal.typesetting:layout-lines layout))
+              (row (and (> (length lines) 1) (aref lines 1)))
+              (box (and row (first (eikonal.typesetting:line-box-boxes row))))
+              (start (and box (eikonal.typesetting:text-box-start box))))
+         (check "长行在 surface 上折成多行（前提）"
+                (and row start (plusp start))
+                (format nil "lines=~d start=~a" (length lines) start))
+         (when (and row start)
+           (eikonal.editor.base:document-surface-set-caret pane (p 0 (1+ start)))
+           (eikonal.editor.base:document-surface-line-edge pane :start)
+           (let ((offset (eikonal.document:document-position-offset
+                          (eikonal.editor.base:document-surface-caret pane))))
+             (check "C-a 停在第二折的行首（不是整段开头）"
+                    (= offset start) (format nil "~d vs ~d" offset start))
+             (check "C-a 之后记住「软断点下一侧」"
+                    (eq (eikonal.editor.base::document-surface-caret-affinity pane) :next)))
+           (eikonal.editor.base:document-surface-set-caret pane (p 0 (1+ start)))
+           (eikonal.editor.base:document-surface-line-edge pane :end)
+           (let ((offset (eikonal.document:document-position-offset
+                          (eikonal.editor.base:document-surface-caret pane))))
+             (check "C-e 停在第二折的行尾（不是整段末尾）"
+                    (and (< offset (length long-line))
+                         (> offset start))
+                    (format nil "~d / ~d" offset (length long-line))))
+           ;; C-k：从第二折中间杀到这一折行尾，段落后半段还在。
+           (eikonal.editor.base:document-surface-set-caret pane (p 0 (1+ start)))
+           (multiple-value-bind (end-index end-offset)
+               (eikonal.typesetting:layout-line-edge-at
+                (eikonal.editor.base:document-surface-layout pane)
+                (p 0 (1+ start)) :end)
+             (eikonal.editor.base::com-document-editor-kill-line)
+             (let ((expected (concatenate
+                              'string
+                              (subseq long-line 0 (1+ start))
+                              (subseq long-line end-offset))))
+               (check "C-k 只杀这一折剩下的部分（不吞掉整段）"
+                      (and (eikonal.document:document-position-index
+                            (eikonal.document:make-document-position end-index end-offset))
+                           (string= (eikonal.base:buffer-text buffer) expected))
+                      (format nil "len=~d expect=~d"
+                              (length (eikonal.base:buffer-text buffer))
+                              (length expected)))))))
+    (close-frame frame)
+    (sleep 0.3)))
+
+;;; ---------------------------------------------------------------------------
 ;;; 同一块 surface 换 session（行视图 / 主编辑区 / 聊天面板共用一块窗格的底座）
 ;;; ---------------------------------------------------------------------------
 

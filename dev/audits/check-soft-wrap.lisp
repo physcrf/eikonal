@@ -334,6 +334,60 @@
                      (line-starts optimal))
               (<= (length optimal) (length greedy)))))
 
+;;; ---------------------------------------------------------------------------
+;;; 视觉行的行首/行尾（C-a / C-e 问的就是它）：LAYOUT-LINE-EDGE-AT
+;;; ---------------------------------------------------------------------------
+
+(let* ((text (format nil "~{~a~^ ~}"
+                     (loop repeat 40 collect "alpha")))
+       (document (eikonal.document:make-text-document text))
+       (layout (eikonal.typesetting:typeset-document
+                document (eikonal.typesetting:make-fixed-metrics) :width 70))
+       (lines (eikonal.typesetting:layout-lines layout))
+       (row (and (> (length lines) 2) (aref lines 1)))
+       (box (and row (first (eikonal.typesetting:line-box-boxes row))))
+       (start (and box (eikonal.typesetting:text-box-start box))))
+  (check "长行折成多行（前提）" (> (length lines) 2)
+         (format nil "~d" (length lines)))
+  (check "C-a：第二折的行首是这个盒的起点，不是整段开头"
+         (and start (plusp start)
+              (multiple-value-bind (index offset)
+                  (eikonal.typesetting:layout-line-edge-at
+                   layout (eikonal.document:make-document-position 0 (1+ start)) :start)
+                (and (zerop index) (= offset start))))
+         (format nil "start=~a" start))
+  (check "C-e：第二折的行尾是最后一个文字盒的 end，不是整段末尾"
+         (and start
+              (multiple-value-bind (index offset)
+                  (eikonal.typesetting:layout-line-edge-at
+                   layout (eikonal.document:make-document-position 0 (1+ start)) :end)
+                (let ((last (car (last (eikonal.typesetting:line-box-boxes row)))))
+                  (and (zerop index)
+                       (= offset (eikonal.typesetting:text-box-end last))
+                       (< offset (length text))))))
+         (format nil "~a" (length text)))
+  (check "C-a：首折行首是 0"
+         (multiple-value-bind (index offset)
+             (eikonal.typesetting:layout-line-edge-at
+              layout (eikonal.document:make-document-position 0 1) :start)
+           (and (zerop index) (zerop offset))))
+  (check "C-e：末折行尾是文本末尾"
+         (multiple-value-bind (index offset)
+             (eikonal.typesetting:layout-line-edge-at
+              layout (eikonal.document:make-document-position 0 (length text)) :end)
+           (and (zerop index) (= offset (length text)))))
+  (check "关掉软换行后行首/行尾就是整行"
+         (let ((eikonal.typesetting:*soft-wrap-p* nil))
+           (let* ((flat (eikonal.typesetting:typeset-document
+                         document (eikonal.typesetting:make-fixed-metrics) :width 70))
+                  (middle (eikonal.document:make-document-position 0 (floor (length text) 2))))
+             (multiple-value-bind (i0 o0)
+                 (eikonal.typesetting:layout-line-edge-at flat middle :start)
+               (multiple-value-bind (i1 o1)
+                   (eikonal.typesetting:layout-line-edge-at flat middle :end)
+                 (and (zerop i0) (zerop o0)
+                      (zerop i1) (= o1 (length text)))))))))
+
 (format t "~&@@@ SOFT-WRAP: 软换行在排版层，document 仍是一行一个节点~%")
 (unless (report-audit :label "软换行检查")
   (uiop:quit 1))

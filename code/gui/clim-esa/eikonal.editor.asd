@@ -66,6 +66,8 @@
                ;; 可编辑的 document 窗口：节点布局 + 光标 + 文本 run 编辑（M-x
                ;; show-document-editor），见 document-editor.lisp。
                (:file "document-editor")
+               ;; C-k 按视觉行杀（从 document-editor 拆出，见文件头）。
+               (:file "document-editor-kill")
                ;; 共享文本编辑命令/键位（M-d / M-BS 与整张 text-editing-table 的绑定）。
                (:file "text-editing-commands")
                ;; dired 的界面层（依赖 open-document-session 与只读 session）。

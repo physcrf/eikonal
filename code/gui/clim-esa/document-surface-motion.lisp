@@ -128,15 +128,44 @@
               (document-surface-flat-position document caret)))))
 
 (defun document-surface-line-edge (pane edge)
-  "C-a / C-e：行首（:START）/ 行尾（:END）。"
-  (multiple-value-bind (document text offset) (document-surface-motion-context pane)
-    (when document
-      (document-surface-apply-motion
-       pane (document-surface-position-from-flat
-             document
-             (if (eq edge :start)
-                 (document-surface-line-start-offset text offset)
-                 (document-surface-line-end-offset text offset)))))))
+  "C-a / C-e：**视觉行**的行首（:START）/ 行尾（:END）。
+
+软换行只发生在排版层，所以这里问 layout：光标所在的视觉行两端各对应哪个 document
+位置（`LAYOUT-LINE-EDGE-AT`），再把光标放到那里。源码很长、窗口折成几行时，C-a 停在
+这一折的行首、C-e 停在行尾，而不是跳到整段的头尾。
+
+行首还要把 `DOCUMENT-SURFACE-CARET-AFFINITY` 记成 :NEXT：软断点两侧共用一个位置
+（CJK 断行）时，光标才画在这一行的行首而不是上一行行尾。
+
+没有版面、或版面里找不到光标（布局刚失效）时退回按源码行（`#\Newline`）算 —— 与旧行为
+一致，line view 不受影响。"
+  (labels ((by-text ()
+             (multiple-value-bind (document text offset)
+                 (document-surface-motion-context pane)
+               (when document
+                 (document-surface-apply-motion
+                  pane (document-surface-position-from-flat
+                        document
+                        (if (eq edge :start)
+                            (document-surface-line-start-offset text offset)
+                            (document-surface-line-end-offset text offset))))))))
+    (let ((layout (ignore-errors (document-surface-layout pane)))
+          (caret (document-surface-caret pane)))
+      (if (and layout caret)
+          (multiple-value-bind (index offset)
+              (eikonal.typesetting:layout-line-edge-at
+               layout caret edge
+               :prefer-next-line (eq (document-surface-caret-affinity pane) :next))
+            (if index
+                (progn
+                  (document-surface-set-caret
+                   pane (eikonal.document:make-document-position index offset))
+                  (setf (document-surface-caret-affinity pane)
+                        (if (eq edge :start) :next nil))
+                  (document-surface-ensure-caret-visible pane)
+                  (document-surface-refresh pane))
+                (by-text)))
+          (by-text)))))
 
 (defun document-surface-move-by-word (pane direction)
   "C-左 / C-右：按词移动。"

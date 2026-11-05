@@ -741,62 +741,6 @@ C-x C-w 的公共部分：命令层只负责读路径，写盘与名字由这里
     (%document-editor-after-edit pane)
     fragment))
 
-(define-internal-command (com-document-editor-kill-line
-                          :name "Kill document line"
-                          :command-table document-editor)
-    ()
-  (multiple-value-bind (frame pane session)
-      (%document-editor-session-and-pane)
-    (declare (ignore frame))
-    (when (and pane session (document-surface-editable-p pane))
-      (let* ((document (base:session-document session))
-             (caret (document-surface-caret pane))
-             (index (eikonal.document:document-position-index caret))
-             (offset (eikonal.document:document-position-offset caret))
-             (count (eikonal.document:document-node-count document))
-             (node (and (< index count)
-                        (eikonal.document:document-node-at document index)))
-             (next (and (< (1+ index) count)
-                        (eikonal.document:document-node-at document (1+ index))))
-             ;; 光标落在行首的 line-break 上时，杀的是下一行文本。
-             (line-index (cond ((and node
-                                     (eq (eikonal.document:node-kind node)
-                                         :text))
-                                index)
-                               ((and node
-                                     (eq (eikonal.document:node-kind node)
-                                         :line-break)
-                                     next
-                                     (eq (eikonal.document:node-kind next)
-                                         :text))
-                                (1+ index))
-                               (t nil)))
-             (line-node (and line-index
-                             (eikonal.document:document-node-at
-                              document line-index))))
-        (cond
-          ;; 整行文本：从光标杀到文本节点之后的 gap（不是节点内 len，那个位置
-          ;; 在 fragment 协议里不是合法 boundary）。
-          ((and line-node
-                (eq (eikonal.document:node-kind line-node) :text)
-                (or (/= line-index index) (< offset (length (eikonal.document:node-text line-node)))))
-           (%document-editor-kill-range
-            pane session
-            (eikonal.document:make-document-range
-             (if (= line-index index)
-                 caret
-                 ;; 光标在行首 line-break 上：连换行一起杀，Emacs 的 C-k 行为。
-                 (eikonal.document:make-document-position index 0))
-             (eikonal.document:make-document-position (1+ line-index) 0))))
-          ;; 空行：杀掉那个 line-break。
-          ((and node
-                (eq (eikonal.document:node-kind node) :line-break))
-           (%document-editor-kill-range
-            pane session
-            (eikonal.document:make-document-range
-             (eikonal.document:make-document-position index 0)
-             (eikonal.document:make-document-position (1+ index) 0)))))))))
-
 (define-internal-command (com-document-editor-kill-region
                           :name "Kill document region"
                           :command-table document-editor)
