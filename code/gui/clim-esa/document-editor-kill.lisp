@@ -88,10 +88,16 @@
                    (let ((next (and next-index
                                     (eikonal.document:make-document-position
                                      next-index next-offset))))
-                     (if (and next (eikonal.document:position< caret next))
-                         (%document-editor-kill-range
-                          pane session
-                          (eikonal.document:make-document-range caret next))
-                         (kill-source-line)))))
+                     (cond
+                       ;; 中间还隔着软换行空白：删掉它，把下一折接上来。
+                       ((and next (eikonal.document:position< caret next))
+                        (%document-editor-kill-range
+                         pane session
+                         (eikonal.document:make-document-range caret next)))
+                       ;; CJK 断行两侧共用一个位置、中间没有空白：这一折已经没有可杀的，
+                       ;; 不做「整段吞掉」那种惊悚操作。
+                       (next nil)
+                       ;; 最后一折：回到源码行语义，连换行一起杀。
+                       (t (kill-source-line))))))
                 (t (kill-source-line))))))))))
 

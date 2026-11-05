@@ -250,12 +250,14 @@
   `LAYOUT-LINE-NEXT-ROW-START`；`C-a`/`C-e` 问它，没有版面才退回源码行。行首把
   `DOCUMENT-SURFACE-CARET-AFFINITY` 记成 `:NEXT`，CJK 软断点两侧共用一个位置时光标画在
   这一折的行首。
-- `C-k` 从光标杀到这一折行尾；光标已在行尾时删软换行空白（把下一折接上来），最后一折才
-  连换行一起杀。命令从 `document-editor.lisp` 拆到 `document-editor-kill.lisp`（LF1 ratchet）。
+- `C-k` 从光标杀到这一折行尾；光标已在行尾时：有软换行空白就删掉它（把下一折接上来），
+  CJK 断行没有空白可删就什么都不做，最后一折才连换行一起杀。命令从
+  `document-editor.lisp` 拆到 `document-editor-kill.lisp`（LF1 ratchet）。
 - **document 不变**：仍是一行一个节点，位置/撤销/注解语义不变；只是 surface 把「视觉行」
   映射成两个 document 位置。
 - 审计：`check-soft-wrap` 37 → 43（行首/行尾/下一折、关掉软换行后的回落）；
-  `check-document-surface` 92 → 96（surface 上 C-a/C-e 停在第二折、C-k 只杀一折）。
+  `check-document-surface` 92 → 100（surface 上 C-a/C-e 停在第二折、C-k 只杀一折、
+  行尾删空白与 CJK 断点不误删）。
 
 ## 2026-11-04 — 实时思考收成一行，摘要跟着最新一行走
 

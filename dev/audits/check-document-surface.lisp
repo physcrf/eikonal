@@ -741,6 +741,65 @@ delta epsilon"))
     (sleep 0.3)))
 
 ;;; ---------------------------------------------------------------------------
+;;; 软换行：C-k 在一折的行尾（有空白 → 删空白；CJK 无空白 → 什么都不做）
+;;; ---------------------------------------------------------------------------
+
+(let* ((text (format nil "~{~a~^ ~}" (loop repeat 60 collect "alpha")))
+       (buffer (make-buffer text))
+       (session (eikonal.base:make-buffer-document-session
+                 buffer :mode audit-surface-mode))
+       (frame (eikonal.editor.base:open-document-session session)))
+  (unwind-protect
+       (let* ((pane (wait-for-surface frame))
+              (eikonal.clim:*application-frame* frame)
+              (layout (eikonal.editor.base:document-surface-layout pane))
+              (lines (eikonal.typesetting:layout-lines layout))
+              (row (and (> (length lines) 1) (aref lines 0)))
+              (end (and row
+                        (multiple-value-bind (i o)
+                            (eikonal.typesetting:layout-line-edge-at
+                             layout (p 0 1) :end)
+                          (and i o)))))
+         (check "ASCII 长行折行（前提）" (and end (< end (length text)))
+                (format nil "end=~a len=~a" end (length text)))
+         (when end
+           (eikonal.editor.base:document-surface-set-caret pane (p 0 end))
+           (eikonal.editor.base::com-document-editor-kill-line)
+           (check "C-k 在行尾删掉软换行空白（只少一个空格）"
+                  (= (length (eikonal.base:buffer-text buffer)) (1- (length text)))
+                  (format nil "len=~d" (length (eikonal.base:buffer-text buffer))))))
+    (close-frame frame)
+    (sleep 0.3)))
+
+(let* ((text (make-string 80 :initial-element #\中))
+       (buffer (make-buffer text))
+       (session (eikonal.base:make-buffer-document-session
+                 buffer :mode audit-surface-mode))
+       (frame (eikonal.editor.base:open-document-session session)))
+  (unwind-protect
+       (let* ((pane (wait-for-surface frame))
+              (eikonal.clim:*application-frame* frame)
+              (layout (eikonal.editor.base:document-surface-layout pane))
+              (end (multiple-value-bind (i o)
+                       (eikonal.typesetting:layout-line-edge-at layout (p 0 1) :end)
+                     (and i o))))
+         (check "CJK 长行折行且断点处没有空白（前提）"
+                (and end (< end (length text))
+                     (multiple-value-bind (ni no)
+                         (eikonal.typesetting:layout-line-next-row-start
+                          layout (p 0 end))
+                       (and ni (= no end))))
+                (format nil "end=~a" end))
+         (when end
+           (eikonal.editor.base:document-surface-set-caret pane (p 0 end))
+           (eikonal.editor.base::com-document-editor-kill-line)
+           (check "CJK 断点行尾 C-k 什么都不删（不吞掉后半段）"
+                  (string= (eikonal.base:buffer-text buffer) text)
+                  (format nil "len=~d" (length (eikonal.base:buffer-text buffer))))))
+    (close-frame frame)
+    (sleep 0.3)))
+
+;;; ---------------------------------------------------------------------------
 ;;; 同一块 surface 换 session（行视图 / 主编辑区 / 聊天面板共用一块窗格的底座）
 ;;; ---------------------------------------------------------------------------
 
