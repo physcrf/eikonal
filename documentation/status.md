@@ -76,6 +76,10 @@ document 事务。`./dev/check-all.sh --full` exit 0（`check-extended-command-f
 2026-11-05（Q1 收口）：变异种子加到 **30/30 全红**，`--full` **113 个审计
 CHECK-ALL-OK**；新增恢复演练、容器脚本与 `tools/check-doc-links.py`，细节见
 [tasks/Q1-engineering-health.md](tasks/Q1-engineering-health.md)。
+2026-11-05（Q1 之后）：位置语义收口（`LINE-BREAK` 行尾、行/列换算走 adapter、末尾
+`DOCUMENT-END-POSITION`）与自动保存（[autosave.md](autosave.md)）；
+`check-document-surface` 106 项、`check-main-surface` 93 项、`check-chat-input` 45 项；
+`./dev/check-all.sh` **CHECK-ALL-OK**。
 更早的验证记录（2026-11-01 及以前）见
 [history/2026-11-history-logs.tar.gz](history/2026-11-history-logs.tar.gz)；这里只保留最近一次。
 
@@ -92,6 +96,7 @@ CHECK-ALL-OK**；新增恢复演练、容器脚本与 `tools/check-doc-links.py`
 | 撤销 / 重做 | ✅ | 按命令分组，装饰进历史 |
 | kill ring / 系统剪贴板 | ✅ | 全局环存 `document-fragment`（节点 + 注解 + 来源）；公式/图片/富文本跨缓冲区；`C-c C-y` 查看来源；系统剪贴板仍只走纯文本（`C-M-y` 可从系统剪贴板粘回） |
 | 文件读写 / `.eikon` | ✅ | 纯文本 + 可运行页面；后缀 → 格式由注册表分派，核心不硬编码 |
+| 自动保存 / 崩溃恢复 | ✅ | 30 秒快照到 `~/.cache/eikonal/autosave/`（`EIKONAL_AUTOSAVE_DIR` 可换，`EIKONAL_AUTOSAVE=0` 关）；只拍 `:text` 文件缓冲区；`M-x recover-autosave`；见 [autosave.md](autosave.md) |
 | 字面量增量搜索 | ✅ | `C-s` / `C-r`，缓冲区与聊天历史 |
 | query-replace / 正则 | ✅ | 字面量 `M-r`、正则 `M-q`（y/n/!/q，分组 `\1`） |
 | 补全 | ✅ | provider / 浮层 / 异步源；LSP 客户端未接 |

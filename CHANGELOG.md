@@ -4,6 +4,31 @@
 > [历史进度日志](documentation/history/2026-11-history-logs.tar.gz)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-11-05 — 位置语义收口：行尾/末尾各只有一处定义
+
+- `DOCUMENT-POSITION-LINE-COLUMN` 原来把 `LINE-BREAK` 上的位置算成下一行行首，
+  与 adapter / surface 的“本行行尾”定义相反；C-e 停在行尾再从 surface 回 line
+  view 会把 point 写到下一行。现在 buffer 直接走 adapter 的
+  `DOCUMENT-POSITION-BUFFER-LOCATION`，非规范的 `(文本节点, length)` 末尾写法在入口
+  折一次。
+- 整篇末尾改用 `DOCUMENT-END-POSITION`（`(node-count . 0)`），不再产出第二套写法；
+  `DOCUMENT-SURFACE-CARET` 仍负责把它折成能画的位置，C-e/单节点输入行为不变。
+- **门禁**：`check-document-surface` 106 项（行尾、行/列往返、非规范末尾折叠）、
+  `check-main-surface` 93 项（行尾回 line view 的集成回归）；旧实现下实测红。
+
+## 2026-11-05 — 自动保存：改过的纯文本文件缓冲区定期快照
+
+- `EIKONAL_RUN=1` 时每 30 秒把改过的 `:text` 文件缓冲区原子写到
+  `$XDG_CACHE_HOME/eikonal/autosave/`（默认 `~/.cache/eikonal/autosave/`；
+  `EIKONAL_AUTOSAVE_DIR` 可覆盖，`EIKONAL_AUTOSAVE=0` 关），目录 0700、文件 0600；
+  不写 `~/.eikonal.d/`，避免把草稿带进同步盘。
+- `M-x recover-autosave` 把快照装成 `<名字> [autosave]` 缓冲区，文件路径仍指原文件，
+  保存才写回；原文件保存成功后 `after-save-hook` 删快照。`.eik` 页面与无文件草稿
+  明确不拍。见 [documentation/autosave.md](documentation/autosave.md)。
+- **门禁**：`check-main-surface` §9 覆盖快照格式/读回/恢复/策略边界/保存后删除/
+  `EIKONAL_AUTOSAVE=0`；定时事件必须是 CLIM 的 `TIMER-EVENT`（普通 `EVENT` 带不了
+  `:sheet`，会被 `ignore-errors` 静默吞掉）。
+
 ## 2026-11-05 — 验收规则调整：容器实测移出 Q1 总验收
 
 - 本机没有容器运行时（docker/podman/nerdctl 都没装）、用户名字空间被内核拒绝
