@@ -779,6 +779,60 @@
 ;; T8d-3：视图工厂已删除；纯文本缓冲区仍能进 surface（line view 是它的只读 session）。
 
 ;;; ---------------------------------------------------------------------------
+;;; 9. 自动保存：快照文件格式、读回、恢复缓冲区
+;;; ---------------------------------------------------------------------------
+
+(check "自动保存的定时事件是 CLIM 的 timer-event（不是普通 event，才能带 :sheet）"
+       (subtypep 'eikonal.editor.base::autosave-tick-event
+                 'eikonal.clim:timer-event))
+
+(let* ((root (merge-pathnames "eikonal-autosave-audit/"
+                              (uiop:temporary-directory)))
+       (old-state (uiop:getenv "EIKONAL_STATE_DIR")))
+  (unwind-protect
+       (progn
+         (ignore-errors
+          (uiop:delete-directory-tree root :validate t :if-does-not-exist :ignore))
+         (setf (uiop:getenv "EIKONAL_STATE_DIR") (namestring root))
+         (let* ((path (merge-pathnames "note.txt" root))
+                (buffer (text-mode-buffer (format nil "hello~%world")))
+                (snapshot nil))
+           (setf (eikonal.esclados.buffer:filepath buffer) path
+                 (eikonal.base:buffer-file-format buffer) :text
+                 snapshot (eikonal.editor.base::autosave-write-buffer buffer path))
+           (check "自动保存写出了快照文件"
+                  (and snapshot (probe-file snapshot))
+                  (format nil "~s" snapshot))
+           (let ((entry (first (eikonal.editor.base::autosave-entries))))
+             (check "快照能读回原路径"
+                    (equal (getf entry :path) (namestring path))
+                    (format nil "~s" (getf entry :path)))
+             (check "快照能读回原文"
+                    (equal (getf entry :text) (format nil "hello~%world"))
+                    (format nil "~s" (getf entry :text)))
+             (let ((recovered (eikonal.editor.base::autosave-entry-buffer entry nil)))
+               (check "恢复的缓冲区名字带 [autosave]"
+                      (string= (eikonal.esclados.utils:name recovered)
+                               "note.txt [autosave]")
+                      (format nil "~s" (eikonal.esclados.utils:name recovered)))
+               (check "恢复的正文是快照内容"
+                      (string= (eikonal.base:buffer-text recovered)
+                               (format nil "hello~%world"))
+                      (format nil "~s" (eikonal.base:buffer-text recovered)))
+               (check "恢复的缓冲区指向原文件"
+                      (equal (eikonal.editor.base:buffer-file recovered) path)
+                      (format nil "~s" (eikonal.editor.base:buffer-file recovered)))
+               (check "恢复的缓冲区算修改过"
+                      (eikonal.base:buffer-modified-p recovered))))
+           (eikonal.editor.base::autosave-forget-saved-buffer buffer path)
+           (check "原文件保存后快照被删掉"
+                  (not (probe-file snapshot))
+                  (format nil "~s" snapshot))))
+    (setf (uiop:getenv "EIKONAL_STATE_DIR") (or old-state ""))
+    (ignore-errors
+     (uiop:delete-directory-tree root :validate t :if-does-not-exist :ignore))))
+
+;;; ---------------------------------------------------------------------------
 ;;; 汇总
 ;;; ---------------------------------------------------------------------------
 
