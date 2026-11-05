@@ -1,7 +1,7 @@
 # 当前状态
 
-> 状态：current；最后核对：2026-11-04（0.3.1；LM1/CH1 收口、xref 扩到 11 个 checkout、
-> 聊天流式刷新、评测加难）。
+> 状态：current；最后核对：2026-11-05（Q1 工程健康度收口：变异 30/30、`--full` 113 个
+> 审计；0.3.1 之后 66 个提交未发版）。
 > **本文是状态的唯一事实源**：能力矩阵、已知缺口、验证结果只在这里维护。
 > 其他文档只写设计与做法，不复制状态表。
 > 代码基线：核心 `v0.3.1`（tag）；九个包仍为 `v0.3.0`（本版没有包侧改动，运行时
@@ -73,6 +73,9 @@ document 事务。`./dev/check-all.sh --full` exit 0（`check-extended-command-f
 `check-versions`），风格结构类与文档链接接进门禁；`dev/mutation-check.sh` 20 颗种子
 **20/20 变红**（报告 `dev/audits/mutation-report.md`）；`./dev/check-all.sh --full`
 （112 个审计）**CHECK-ALL-OK**。
+2026-11-05（Q1 收口）：变异种子加到 **30/30 全红**，`--full` **113 个审计
+CHECK-ALL-OK**；新增恢复演练、容器脚本与 `tools/check-doc-links.py`，细节见
+[tasks/Q1-engineering-health.md](tasks/Q1-engineering-health.md)。
 更早的验证记录（2026-11-01 及以前）见
 [history/2026-11-history-logs.tar.gz](history/2026-11-history-logs.tar.gz)；这里只保留最近一次。
 
@@ -140,13 +143,15 @@ document 事务。`./dev/check-all.sh --full` exit 0（`check-extended-command-f
 - Phase A–F 已接通；Phase G 的面板统一也已完成，主题、帮助、包列表、聊天 document
   视图都是只读 document session。主聊天面板的 surface **从第一帧就是**（T8c-3③：
   旧自绘窗格连同 2 个实现文件、旧类、frame 槽一起删了，约 2704 行；
-  `check-chat-surface` 现覆盖 93 项）。聊天输入框与主窗格也已是 surface（T8b-2c/T8d），
+  `check-chat-surface` 现覆盖 100+ 项，以脚本输出为准）。聊天输入框与主窗格也已是 surface（T8b-2c/T8d），
   `view/fundamental` 已无消费者；T8 收尾时把 `analyzer` / `view` / `view-name` /
   `application` 四个旧协议文件与 `base:views` 等休眠路径一并删除了。
 - 聊天 document 模式的折叠/选择/光标已统一成 `(消息下标 . 偏移)`：折叠行用偏移 -1，
   不再用半整数屏幕行；旧分页视图与聊天里的 `C-c C-d` 回退已删除。
 - 编辑器 Markdown 的 decoration 已通过 document adapter 投影成 annotation，视图走
-  `typeset-document`；只剩**软换行**仍是 Cluffer 行粒度（见 document-contract.md §6）。
+  `typeset-document`；只剩**软换行**仍是 Cluffer 行粒度（见 document-contract.md §6、
+  [soft-wrap.md](soft-wrap.md)）。Q1-C1 第二切片已把断行机会收成唯一规则、贪心只在本行
+  最后一个断点处换行，但模型层没有软换行位置。
 - 主聊天 surface 的 viewport/尺寸/跟底问题随旧窗格删除而消失（不再是「两块窗格
   抢 viewport」）；`check-chat-surface`/`check-window-switch` 覆盖。
 - Markdown 表格结构只做插/删行、插/删列与对齐循环；不做列宽调整、单元格合并/跨行。
@@ -155,7 +160,8 @@ document 事务。`./dev/check-all.sh --full` exit 0（`check-extended-command-f
 - 表达式结构变换、transpose、`extract-as-function` 与编辑器工具的**多行**局部替换仍直接驱动
   text.editing/Cluffer；它们由命令级事务记录逆操作，撤销覆盖，但不是 document 写路径。
 - 直接编辑（不在命令里）与跨缓冲区编辑仍可写 Cluffer；它们没有第二套 undo，但还没有
-  统一成 document 事务；跨缓冲区原子编辑明确不做。
+  统一成 document 事务；跨缓冲区原子编辑明确不做。Q1-C2 已把派生缓冲区的原生写收成
+  `code/base/derived-buffer.lisp` 的显式 API，普通缓冲区编辑仍走原路。
 - 公式节点写路径的设计见 [formula-nodes.md](formula-nodes.md)（K1a–K1d）。已落地：
   K1a（只读 `formula-node` 树、文本位置 ↔ 子式路径）、K1b-1（节点替换原语）、
   K1b-2a/2b（`with-formula-edit` 提交换节点、编辑状态按节点下标重新解析）、
@@ -265,10 +271,13 @@ document 事务。`./dev/check-all.sh --full` exit 0（`check-extended-command-f
 [archive/2026-11-archive-docs.tar.gz](archive/2026-11-archive-docs.tar.gz)。
 
 - **当前缺口**：以本文 §3 为准，不再单独维护缺口队列。
-- **P2 判据缺口**：Tier B core 集 15 任务 × 3 在 deepseek-flash 上 45/45 打满（天花板，
-  无区分度），「可测改善」无法判决。加难集（7 个多步任务）+ oracle 自检已落地，首轮
-  7/7 仍饱和；下一步要真实失败案例或长程任务，见
-  [tasks/EV1-eval-harder.md](tasks/EV1-eval-harder.md) §1.5。
+- **P2 判据缺口**：Tier B core 45/45、加难集 12 任务 × 3 = **36/36** 都饱和；换过五
+  种题型（含弱模型与对抗性 oracle）仍无区分度，「可测改善」判不出来。EV1 已按
+  「工作项完成、判据未满足」收口，结论与替代方案见
+  [tasks/EV1-eval-harder.md](tasks/EV1-eval-harder.md) §1.8。
+- **Q1 工程健康度**：工作项全部完成（2026-11-05）：变异 30/30、`--full` 113 个审计全绿、
+  两条架构缝各有第一切片、恢复演练与容器脚本落地；容器实测移出总验收，只剩「效果
+  判据」要等两个版本回看。见 [tasks/Q1-engineering-health.md](tasks/Q1-engineering-health.md)。
 - **LM1 / CH1 已完成并归档**：地基最后一公里与聊天输入框/焦点地基分别见
   [archive/LM1-foundation-last-mile.md](archive/LM1-foundation-last-mile.md)、
   [archive/CH1-chat-ui-foundation.md](archive/CH1-chat-ui-foundation.md)；聊天检查见

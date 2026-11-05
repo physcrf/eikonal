@@ -145,6 +145,9 @@ L0 内核     document · mode · command · transaction/undo · surface
 
 ### 横切：工程健康度（Q1，不新增阶段）
 
+> 状态：**工作项完成（2026-11-05）**，只剩「效果判据」要等两个版本回看；细节见
+> [tasks/Q1-engineering-health.md](tasks/Q1-engineering-health.md)。
+
 P0–P4 是能力阶段；Q1 是横切线，只补「门禁能不能证伪、项目能不能续上」，不改平台
 分层。它与各阶段的关系：
 

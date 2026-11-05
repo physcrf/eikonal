@@ -26,9 +26,10 @@
 | 任务 | 内容 | 状态 |
 | --- | --- | --- |
 | [EV1-eval-harder.md](EV1-eval-harder.md) | Tier B 评测集加难（P2 判据的最后一格）：hard 12 任务 × 3 = 36/36 仍饱和；五次换题型（含弱模型与对抗性 oracle）都没区分度，结论与替代方案见 §1.8 | 工作项完成（判据未满足，已收口） |
-| [Q1-engineering-health.md](Q1-engineering-health.md) | 工程健康度：变异自检、属性测试/fuzz、冷启动与恢复、两条架构缝、文档漂移。P0 全部落地，P1 部分；遗留见 §7.3 | 进行中 |
+| [Q1-engineering-health.md](Q1-engineering-health.md) | 工程健康度：变异自检、属性测试/fuzz、冷启动与恢复、两条架构缝、文档漂移。A1–A7、B1–B7、C1/C2、D1–D4 全部落地；只剩效果判据要等两个版本回看 | 工作项完成（2026-11-05） |
 | [Q1-A1-audit-inventory.md](Q1-A1-audit-inventory.md) | Q1-A1 产出：20 个审计盘点 + 12 个升级候选（不单独归档，等 Q1 收口） | 产出 |
 | [Q1-B6-inventory.md](Q1-B6-inventory.md) | Q1-B6 产出：16 个无消费者/低消费者候选与删除风险（不单独归档） | 产出 |
+| [Q1-B7-drill.md](Q1-B7-drill.md) | Q1-B7 产出：按只读文档写最小包的冷启动演练与卡点（不替代 P3 判据） | 产出 |
 
 新任务按 §0 建立，完成后按 §0.4 归档。
 

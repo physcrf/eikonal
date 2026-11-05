@@ -55,26 +55,28 @@
 
 | 文档 | 内容 | 状态 |
 | --- | --- | --- |
-| [typesetting.md](typesetting.md) | 文本排版内核：盒、metrics、查询、增量、扩展点（API v6） | design |
+| [typesetting.md](typesetting.md) | 文本排版内核：盒、metrics、查询、增量、分页/块盒、扩展点 | current |
 | [chat.md](chat.md) | 聊天模型、窗格、后端、按键 | current |
-| [dired.md](dired.md) | dired 目录编辑器：数据模型、键位、文件操作与阶段 | design |
+| [dired.md](dired.md) | dired 目录编辑器：数据模型、键位、文件操作与阶段 | current |
 | [eikon-mode.md](eikon-mode.md) | `.eikon` 全量文档模式、格式 v3、嵌入文档 | current |
 | [image.md](image.md) | 图片对象、位图/SVG 后端、缓存/尺寸/插入与 PDF 边界 | design |
-| [link-system.md](link-system.md) | 链接对象/文本链接、打开入口、点击/跟随、编辑与主题 | design |
+| [link-system.md](link-system.md) | 链接对象/文本链接、打开入口、点击/跟随、编辑与主题 | current |
+| [soft-wrap.md](soft-wrap.md) | 软换行：断行机会、贪心规则、与 Cluffer 行粒度的边界 | design |
 | [formula-nodes.md](formula-nodes.md) | K1 公式节点写路径：设计与落地规划 | design |
 
 ## 任务与验证
 
 | 文档 | 内容 | 状态 |
 | --- | --- | --- |
-| [tasks/README.md](tasks/README.md) | 任务文件的建立/归档规则；LM1、CH1 均已完成并归档，EV1（评测加难）与 Q1（工程健康度）进行中 | current |
-| [tasks/EV1-eval-harder.md](tasks/EV1-eval-harder.md) | Tier B 评测加难：hard 集、oracle 自检与首轮标定结果 | 进行中 |
-| [tasks/Q1-engineering-health.md](tasks/Q1-engineering-health.md) | 工程健康度：变异自检/属性测试/fuzz、冷启动、两条架构缝、文档漂移；安全与 API 不做 | 规划中 |
+| [tasks/README.md](tasks/README.md) | 任务文件的建立/归档规则；LM1、CH1 已归档，EV1 与 Q1 均已收口 | current |
+| [tasks/EV1-eval-harder.md](tasks/EV1-eval-harder.md) | Tier B 评测加难：12 任务 × 3 = 36/36 仍饱和，判据未满足 | 已收口 |
+| [tasks/Q1-engineering-health.md](tasks/Q1-engineering-health.md) | 工程健康度：变异自检/属性测试/fuzz、冷启动、两条架构缝、文档漂移；安全与 API 不做 | 完成（2026-11-05） |
 
 ## 仓库级
 
 | 文档 | 内容 | 状态 |
 | --- | --- | --- |
+| [restore-drill.md](restore-drill.md) | 干净机器恢复演练：依赖、构建、门禁与卡点 | current |
 | [../CHANGELOG.md](../CHANGELOG.md) | 里程碑与用户可见变化 | current |
 | [../COMPATIBILITY.md](../COMPATIBILITY.md) | 三仓版本与门禁 scope | current |
 
