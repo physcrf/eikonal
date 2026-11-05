@@ -273,7 +273,11 @@ AUTOSAVE-FORGET-SAVED-BUFFER 删。"
             (autosave-now frame)
             (autosave-schedule frame)))))))
 
-(defmethod eikonal.clim:enable-frame :after ((frame eikonal))
+(defun autosave-enable (frame)
+  "FRAME 启用：登记、提示待恢复的条数、排第一拍。
+
+由 BUFFER-SWITCH 的 ENABLE-FRAME 钩子统一调用：同一个特殊化上只能有一个
+`:after` 方法，各模块各写一个会互相覆盖（这正是聊天面板启动时为 NIL 的原因）。"
   (when (autosave-active-p)
     (let ((state (or (gethash frame *autosave-frames*) '())))
       (setf (getf state :active) t)

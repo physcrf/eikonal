@@ -377,5 +377,5 @@ ICON 给 `:READ-ONLY' / `:WORKSPACE-WRITE' / `:DANGER-FULL-ACCESS' 时画 dsh we
       (refresh-ai-status-bar frame)
       (schedule-ai-status-tick frame))))
 
-(defmethod eikonal.clim:enable-frame :after ((frame eikonal))
-  (schedule-ai-status-tick frame))
+;; 由 BUFFER-SWITCH 的 ENABLE-FRAME :after 统一调用：同一个特殊化上只能有一个
+;; `:after` 方法，各模块各写一个会互相覆盖。

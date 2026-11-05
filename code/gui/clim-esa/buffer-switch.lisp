@@ -14,13 +14,21 @@
 ;;; 切缓冲区时右侧聊天面板要跟着换成这个缓冲区的会话（REFRESH-CHAT-PANEL，定义在
 ;;; CHAT.LISP —— 那个文件在本文件之后加载）。提前把名字告诉编译器，免得编到 SHOW-BUFFER
 ;;; 时报「这个函数没定义」。
-(declaim (ftype (function (t) t) refresh-chat-panel))
+(declaim (ftype (function (t) t) refresh-chat-panel schedule-ai-status-tick
+                autosave-enable))
 
-;;; frame 真正启用后把聊天面板接到当前标签页的会话上（CHAT.LISP 在本文件之后加载，
-;;; 所以文件头有 REFRESH-CHAT-PANEL 的 ftype 声明）。没有这一步，启动时
-;;; FRAME-CHAT-SESSION 是 NIL：聊天 info 只剩占位提示，顶栏也没有身份/模型。
+;;; frame 真正启用后：接聊天面板、排 AI 状态栏的下一拍、启动自动保存。
+;;;
+;;; **只能有一个 `:after` 方法**：CLOS 里 qualifier + specializer 相同的 `defmethod`
+;;; 是**替换**，不是追加。以前 buffer-switch / ai-status-bar / autosave 各写了一个
+;;; `(:after ((frame eikonal)))`，最后加载的（autosave）把前两个覆盖掉，启动时
+;;; FRAME-CHAT-SESSION 一直是 NIL —— 聊天面板没有会话，自然没有历史、也发不出去。
+;;; 三个动作现在收在这一个方法里（CHAT/STATUS 的函数在本文件之后加载，所以文件头有
+;;; ftype 声明）。
 (defmethod eikonal.clim:enable-frame :after ((frame eikonal))
-  (refresh-chat-panel frame))
+  (refresh-chat-panel frame)
+  (ignore-errors (schedule-ai-status-tick frame))
+  (ignore-errors (autosave-enable frame)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 切、开、关

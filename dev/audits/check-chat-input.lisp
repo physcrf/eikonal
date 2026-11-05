@@ -88,6 +88,16 @@
                         '(:enabled :shrunk))))
   (unwind-protect
        (let ((eikonal.clim:*application-frame* frame))
+         ;; ENABLE-FRAME 的状态先变 :ENABLED，:after 钩子随后才跑；等会话挂上。
+         (wait-until (lambda ()
+                       (ignore-errors
+                        (eikonal.editor.base::frame-chat-session frame))))
+         ;; 回归：ENABLE-FRAME 的 :after 钩子必须把聊天面板接上会话。CLOS 里
+         ;; qualifier + specializer 相同的 DEFMETHOD 是替换不是追加，三个模块各写
+         ;; 一个 `(:after ((frame eikonal)))` 时最后加载的会把前两个覆盖掉 ——
+         ;; 现象就是启动后面板没有会话：没有历史、也发不出去。
+         (check "frame 启用后聊天面板已自动接上会话"
+                (not (null (eikonal.editor.base::frame-chat-session frame))))
          (eikonal.editor.base::set-chat-visible frame t)
          (setf (eikonal.editor.base::frame-chat-session frame) session)
          (eikonal.editor.base::chat-input-focus frame)

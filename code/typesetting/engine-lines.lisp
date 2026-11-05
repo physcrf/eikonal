@@ -226,6 +226,14 @@
                     (and (< index count) (nth index boxes))
                     index count)))
 
+(defun %newline-only-text-box-p (box)
+  "BOX 是只含换行符的文本盒（它没有可见字形，但高度按换行数算）。"
+  (and (text-box-p box)
+       (plusp (length (text-box-string box)))
+       (every (lambda (character)
+                (member character '(#\Newline #\Return)))
+              (text-box-string box))))
+
 (defun %wrap-boxes (boxes width metrics)
   "贪心断行；单个 text-box 超宽时按字符拆。行首/行尾空白不进盒。
 
@@ -236,13 +244,17 @@
 实现注意：这里**不预计算整张断点表**。800 条 × 1200 字的中文长会话里，断点表是
 每次排版 O(盒数) 的额外分配与谓词调用，实测把首次排版从 ~1s 拖到 ~2s；改为按需问
 `%BREAKPOINT-AT`（O(1)，只看相邻两个盒），只在真的溢出时才问。"
-  (let ((lines '())
-        (current '())
-        (current-width 0.0)
-        (current-start 0)
-        (position 0)
-        (vector (coerce boxes 'vector))
-        (count (length boxes)))
+  ;; 纯换行的文本盒先摘掉：它们没有可见字形，但高度按换行数算（一个 5 换行的盒
+  ;; 高 130px），而且会让 CURRENT-START 与实际盒数对不上（2026-11-05 实测
+  ;; LIST-SUBSEQ 0 45 越界）。在进循环前摘掉，下标与盒数才一致。
+  (let* ((boxes (remove-if #'%newline-only-text-box-p boxes))
+         (lines '())
+         (current '())
+         (current-width 0.0)
+         (current-start 0)
+         (position 0)
+         (vector (coerce boxes 'vector))
+         (count (length boxes)))
     (labels ((box-at (index)
                (and (<= 0 index) (< index count) (aref vector index)))
              (breakable-p (index)
@@ -259,6 +271,9 @@
              (flush-prefix (count)
                "把 CURRENT 最前面 COUNT 个盒单独成行，剩下的留在 CURRENT 里。"
                (let* ((ordered (nreverse current))
+                      ;; 盒子被摘掉后 INDEX 与 CURRENT 的实际长度可能对不上；宁可
+                      ;; 把这一行都 flush 掉，也不能让 SUBSEQ 越界把整段排版打崩。
+                      (count (min count (length ordered)))
                       (head (subseq ordered 0 count))
                       (tail (subseq ordered count)))
                  (emit head)
@@ -271,20 +286,19 @@
                      when (and (>= candidate 0) (breakable-p candidate))
                        return candidate))
              (add (box index)
-               ;; **纯换行的文本盒直接丢掉**：它没有可见字形，但量出来的高度是
-               ;; 「换行个数 × 行高」（实测一个只含 5 个换行的盒高 130px），这一行就成了
-               ;; 一根几百像素的空柱子，还会被算进它所属的消息（气泡于是撑开 —— 用户
-               ;; 2026-11-03 反复报）。换行本身由 LINE-BREAK 节点负责。
-               (when (and (text-box-p box)
-                          (plusp (length (text-box-string box)))
-                          (every (lambda (character)
-                                   (member character '(#\Newline #\Return)))
-                                 (text-box-string box)))
+               ;; 纯换行的文本盒：输入已经在外面摘掉了；这里只防按字符拆出来的碎片
+               ;; 恰好全是换行。丢掉它，同时把行首指针往前挪，别让 CURRENT-START
+               ;; 停在已经不在 CURRENT 里的下标上。
+               (when (%newline-only-text-box-p box)
+                 (when (null current)
+                   (setf current-start (1+ index)))
                  (return-from add nil))
                (cond ;; 行首空白只在**换行之后**丢掉（那个空格属于上一行的行尾）；
                      ;; 段落的第一行要留着 —— 输入框里开头敲的空格得看得见、光标也得跟着走
                      ;; （用户 2026-11-02 报「最开始就输入空格光标不动」）。
                      ((and (null current) (%whitespace-box-p box) lines)
+                      ;; 行首空白丢掉；当前行是空的，起点跟着往前走。
+                      (setf current-start (1+ index))
                       nil)
                      ((and (> (box-width box) width)
                            (not (text-box-p box)))

@@ -4,6 +4,21 @@
 > [历史进度日志](documentation/history/2026-11-history-logs.tar.gz)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-11-05 — 聊天面板启动接回会话；长历史排版不再越界
+
+- **启动无会话**：`buffer-switch` / `ai-status-bar` / `autosave` 各写了一个
+  `(defmethod enable-frame :after ((frame eikonal)) ...)`；CLOS 里 qualifier +
+  specializer 相同的 `defmethod` 是**替换**不是追加，最后加载的 autosave 把前两个
+  覆盖掉，`REFRESH-CHAT-PANEL` 没跑，`FRAME-CHAT-SESSION` 一直是 NIL —— 聊天面板
+  没有历史，输入也发不出去。三个动作收进 `buffer-switch` 的一个 `:after` 方法。
+- **长历史排版越界**：`%WRAP-BOXES` 在 `ADD` 里丢掉纯换行文本盒时不推进
+  `CURRENT-START`，后面退到最后一个断点时 `(SUBSEQ ORDERED 0 COUNT)` 会越界
+  （实测 0/45 对 43 个盒）；加载旧会话时整段排版报
+  `BOUNDING-INDICES-BAD-ERROR`，面板就空着。现在进循环前先摘掉这些盒，
+  `FLUSH-PREFIX` 再夹一次上界。
+- **门禁**：`check-chat-input` 增加「frame 启用后聊天面板已自动接上会话」；
+  用真实 chats 状态启动实测 5187 条消息可加载、输入框可输入。
+
 ## 2026-11-05 — 位置语义收口：行尾/末尾各只有一处定义
 
 - `DOCUMENT-POSITION-LINE-COLUMN` 原来把 `LINE-BREAK` 上的位置算成下一行行首，
