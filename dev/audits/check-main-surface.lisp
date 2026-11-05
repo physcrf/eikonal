@@ -824,6 +824,25 @@
                       (format nil "~s" (eikonal.editor.base:buffer-file recovered)))
                (check "恢复的缓冲区算修改过"
                       (eikonal.base:buffer-modified-p recovered))))
+           ;; 策略：只拍「改过的 :text 文件缓冲区」。
+           (let ((clean (text-mode-buffer "clean")))
+             (setf (eikonal.esclados.buffer:filepath clean)
+                   (merge-pathnames "clean.txt" root)
+                   (eikonal.base:buffer-file-format clean) :text)
+             (eikonal.base:note-buffer-saved clean)
+             (check "未修改的文件缓冲区不自动保存"
+                    (null (eikonal.editor.base::autosave-buffer clean))))
+           (let ((page (text-mode-buffer "page")))
+             (setf (eikonal.esclados.buffer:filepath page)
+                   (merge-pathnames "page.eik" root)
+                   (eikonal.base:buffer-file-format page) :document)
+             (check ".eik 页面不自动保存"
+                    (null (eikonal.editor.base::autosave-buffer page))))
+           (check "没有文件的缓冲区不自动保存"
+                  (null (eikonal.editor.base::autosave-buffer
+                         (text-mode-buffer "scratch"))))
+           (check "策略检查没有多写快照"
+                  (= 1 (length (eikonal.editor.base::autosave-files))))
            (eikonal.editor.base::autosave-forget-saved-buffer buffer path)
            (check "原文件保存后快照被删掉"
                   (not (probe-file snapshot))
