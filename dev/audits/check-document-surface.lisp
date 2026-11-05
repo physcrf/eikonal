@@ -1027,6 +1027,51 @@ delta epsilon"))
     (close-frame frame)
     (sleep 0.3)))
 
+;;; ---------------------------------------------------------------------------
+;;; 位置 → (行, 列)：LINE-BREAK 上的位置是本行行尾
+;;;
+;;; surface、adapter（DOCUMENT-POSITION-BUFFER-LOCATION）和 DOCUMENT-POSITION-
+;;; LINE-COLUMN 必须是同一个定义。这里锁住「行尾仍是本行」：返回下一行行首会让
+;;; C-e 停在行尾再回默认编辑区时把 point 写到错行。
+;;; ---------------------------------------------------------------------------
+
+(let ((buffer (make-buffer (format nil "abc~%de~%fghi"))))
+  (flet ((line-column (line column)
+           (multiple-value-list
+            (eikonal.editor.base::document-position-line-column
+             buffer
+             (eikonal.base:buffer-document-position buffer line column)))))
+    (check "位置映射：行首回到行首"
+           (equal (line-column 0 0) '(0 0))
+           (format nil "~s" (line-column 0 0)))
+    (check "位置映射：行尾在 LINE-BREAK 上仍是本行行尾"
+           (equal (line-column 0 3) '(0 3))
+           (format nil "~s" (line-column 0 3)))
+    (check "位置映射：下一行行首是另一个位置"
+           (equal (line-column 1 0) '(1 0))
+           (format nil "~s" (line-column 1 0)))
+    (check "位置映射：末行行尾"
+           (equal (line-column 1 2) '(1 2))
+           (format nil "~s" (line-column 1 2))))
+  ;; 小范围属性测试：每个 (行, 列) 经 position 再回来必须不变。行尾（列 = 行长）
+  ;; 正是 LINE-BREAK 上的位置，旧实现会在这里整体右移一行。
+  (let ((mismatches '()))
+    (loop for line below 3
+          for text in '("abc" "de" "fghi")
+          do (loop for column from 0 to (length text)
+                   do (multiple-value-bind (got-line got-column)
+                          (eikonal.editor.base::document-position-line-column
+                           buffer
+                           (eikonal.base:buffer-document-position
+                            buffer line column))
+                        (unless (and (= got-line line)
+                                     (= got-column column))
+                          (push (list line column got-line got-column)
+                                mismatches)))))
+    (check "位置映射：所有 (行, 列) 往返不变"
+           (null mismatches)
+           (format nil "~s" (reverse mismatches)))))
+
 (report-audit :label "document surface 检查")
 (if (zerop *failures*)
     (progn (format t "~&@@@ DOCUMENT-SURFACE-OK~%") (uiop:quit 0))

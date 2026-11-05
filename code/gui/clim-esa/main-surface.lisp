@@ -50,7 +50,11 @@ PANE 缺省取主编辑区当前窗格。
   "BUFFER document 的 POSITION → (values line column)。
 
 document 的节点是每行一个 text run + line-break；只对 buffer backend 有意义。
-"
+
+位置是**缝隙**：LINE-BREAK 上的位置是这一行的**行尾**，不是下一行的行首。这与
+`DOCUMENT-POSITION-BUFFER-LOCATION` 和 surface 的 hard-line 语义是同一个定义；返回
+下一行行首会让「C-e 停在行尾再回 line view」把 point 写到错行（见
+`RETURN-BUFFER-FROM-DOCUMENT-SURFACE`）。"
   (let ((index (eikonal.document:document-position-index position))
         (offset (eikonal.document:document-position-offset position))
         (line 0)
@@ -60,12 +64,12 @@ document 的节点是每行一个 text run + line-break；只对 buffer backend 
           do (case (eikonal.document:node-kind node)
                (:text (incf column (length (eikonal.document:node-text node))))
                (:line-break (incf line) (setf column 0))))
-    ;; 光标在文本节点里：offset 是列；在 line-break/对象上就是行首。
     (let ((node (and (< index (eikonal.document:document-node-count document))
                      (eikonal.document:document-node-at document index))))
       (case (and node (eikonal.document:node-kind node))
-        (:text (setf column (+ column offset)))
-        (:line-break (incf line) (setf column 0))))
+        ;; 文本节点里 offset 是列；在 LINE-BREAK / 对象上，缝隙就在当前行当前列，
+        ;; 不跨行。
+        (:text (setf column (+ column offset)))))
     (values line column)))
 
 (defun apply-view-state-to-session (session caret selection scroll)
