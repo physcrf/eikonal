@@ -149,9 +149,22 @@
                         (if (eq edge :start)
                             (document-surface-line-start-offset text offset)
                             (document-surface-line-end-offset text offset))))))))
-    (let ((layout (ignore-errors (document-surface-layout pane)))
-          (caret (document-surface-caret pane)))
-      (if (and layout caret)
+    (let* ((layout (ignore-errors (document-surface-layout pane)))
+           (caret (document-surface-caret pane))
+           (session (document-surface-session pane))
+           (document (and session (base:session-document session)))
+           (node (and document caret
+                      (< (eikonal.document:document-position-index caret)
+                         (eikonal.document:document-node-count document))
+                      (eikonal.document:document-node-at
+                       document
+                       (eikonal.document:document-position-index caret))))
+           ;; 光标落在 LINE-BREAK 节点上时，文档语义是「上一行的行尾」；旧的按源码行
+           ;; 逻辑已经把这一情形定成行为基准（见 CHECK-DOCUMENT-EDITOR-WINDOW 的
+           ;; C-k 用例），视觉行映射不要覆盖它。
+           (hard-line-p (and node
+                             (eq (eikonal.document:node-kind node) :line-break))))
+      (if (and layout caret (not hard-line-p))
           (multiple-value-bind (index offset)
               (eikonal.typesetting:layout-line-edge-at
                layout caret edge

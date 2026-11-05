@@ -107,6 +107,9 @@ view 的职责收窄成：
   `document-editor-kill.lisp`（LF1 ratchet）。
 - **位置语义不变**：这些命令只是「把视觉行映射成两个 document 位置」，document 仍是一行
   一个节点，撤销/注解/选区拿到的还是原来的位置。
+- **光标在 `line-break` 节点上时仍走源码行语义**：这种位置就是「上一行行尾」，C-a/C-e/C-k
+  的旧基准（`check-document-editor-window` 的 C-k 用例）按它定，视觉行映射只处理文本里的
+  光标，不覆盖这个边角。
 
 ## 3. 为什么不是「把软换行放进 document」
 

@@ -65,10 +65,18 @@
                    (eikonal.document:make-document-range
                     (eikonal.document:make-document-position index 0)
                     (eikonal.document:make-document-position (1+ index) 0))))))))
-        (let ((caret (document-surface-caret pane))
-              (layout (ignore-errors (document-surface-layout pane))))
+        (let* ((document (base:session-document session))
+               (caret (document-surface-caret pane))
+               (layout (ignore-errors (document-surface-layout pane)))
+               (index (eikonal.document:document-position-index caret))
+               (node (and (< index (eikonal.document:document-node-count document))
+                          (eikonal.document:document-node-at document index)))
+               ;; 光标在 LINE-BREAK 上：源码行的老语义（杀掉下一行）已经是基准，
+               ;; 视觉行分支只处理文本里的光标。
+               (hard-line-p (and node
+                                 (eq (eikonal.document:node-kind node) :line-break))))
           (multiple-value-bind (end-index end-offset)
-              (when layout
+              (when (and layout (not hard-line-p))
                 (eikonal.typesetting:layout-line-edge-at layout caret :end))
             (let ((visual-end (and end-index
                                    (eikonal.document:make-document-position
