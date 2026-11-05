@@ -206,8 +206,8 @@ CHECK-ALL-OK**；新增恢复演练、容器脚本与 `tools/check-doc-links.py`
   `extended-command-history` / `run-hook-for-buffer`、v13 模式/钩子/surface/typeset
   协议原语）。
   核心不再导出 link、`math-formula-object`、`image-object` 与 `draw-document`；
-  **API 分层（LM1-D）**：493 个导出全部归到 `:stable`（197）/ `:experimental`（85）/
-  `:internal`（211），表在 [code/api/surface.lisp](../code/api/surface.lisp)，
+  **API 分层（LM1-D）**：493 个导出全部归到 `:stable`（200）/ `:experimental`（85）/
+  `:internal`（208），表在 [code/api/surface.lisp](../code/api/surface.lisp)，
   规则见 [api-stability.md](api-stability.md)；九个包与 extending.md 只引用稳定面。
   九个包的清单与包内 `define-runtime-package` 统一要求 API 13。
   清单 API 版本：markdown/math/image/link/pdf/smex/eikon/latex/ebib 13。
@@ -297,7 +297,7 @@ CHECK-ALL-OK**；新增恢复演练、容器脚本与 `tools/check-doc-links.py`
   v13 是模式/钩子/surface/typeset 协议原语（单冒号收口，2026-11-02）。
   跨仓 API 断言已改成「运行时 >= 包清单要求」，升版不再把包仓测试弄红。
 - **API 面**：`eikonal.api` 导出 493 个符号，已按稳定/实验/内部三层归类
-  （197 / 85 / 211，见 [api-stability.md](api-stability.md)）；稳定面 v13 起冻结。
+  （200 / 85 / 208，见 [api-stability.md](api-stability.md)）；稳定面 v13 起冻结。
   真正删导出（收缩）另立任务，不按本地引用数直接删。
 
 ## 5. 相关文档

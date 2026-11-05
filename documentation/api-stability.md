@@ -94,8 +94,9 @@ LM1-D 因此**只分类、不删符号**；收缩（真正删导出）另立任�
 
 ## 5. 当前数字
 
-以 `check-api-surface` 的输出为准（表是权威）：493 个导出，稳定面 197、
-实验面 85、内部面 211。本文不复制会漂移的清单；需要逐符号时：
+以 `check-api-surface` 的输出为准（表是权威）：493 个导出，稳定面 200、
+实验面 85、内部面 208（2026-11-05 把 `define-minor-mode`、
+`define-global-minor-mode`、`user-command-p` 从内部面升到稳定面）。本文不复制会漂移的清单；需要逐符号时：
 
 ```lisp
 (eikonal.api:api-stability 'eikonal.api:buffer-mode)  ; => :STABLE
