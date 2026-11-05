@@ -219,8 +219,14 @@
 
 ;;; APNG 直接复用 eikonal.image：60 帧、28×28、按状态墨色染色。
 (let* ((ink (eikonal.rich-text:content-face-ink :link eikonal.clim:+blue+))
-       (animation (eikonal.editor.base::chat-whale-animation ink)))
-  (check "鲸鱼直接用 image 的 APNG" (not (null animation)))
+       (animation (eikonal.editor.base::chat-whale-animation ink))
+       ;; 位图解码（opticl）是可选后端：没装时按设计退回 CHAT-WHALE-FRAMES 的向量帧，
+       ;; 不装它的机器上这个审计不该红。
+       (bitmap-backend-p (and (find-package "OPTICL") t)))
+  (check "鲸鱼：有 OPTICL 时解码出 APNG，没装时按设计退回向量帧"
+         (if bitmap-backend-p (not (null animation)) (null animation))
+         (format nil "opticl=~a animation=~a"
+                 (not (null bitmap-backend-p)) (not (null animation))))
   (when animation
     (let* ((frames (funcall (find-symbol "IMAGE-ANIMATION-FRAMES"
                                          "EIKONAL.IMAGE")
