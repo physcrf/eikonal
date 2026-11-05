@@ -788,12 +788,12 @@
 
 (let* ((root (merge-pathnames "eikonal-autosave-audit/"
                               (uiop:temporary-directory)))
-       (old-state (uiop:getenv "EIKONAL_STATE_DIR")))
+       (old-autosave (uiop:getenv "EIKONAL_AUTOSAVE_DIR")))
   (unwind-protect
        (progn
          (ignore-errors
           (uiop:delete-directory-tree root :validate t :if-does-not-exist :ignore))
-         (setf (uiop:getenv "EIKONAL_STATE_DIR") (namestring root))
+         (setf (uiop:getenv "EIKONAL_AUTOSAVE_DIR") (namestring root))
          (let* ((path (merge-pathnames "note.txt" root))
                 (buffer (text-mode-buffer (format nil "hello~%world")))
                 (snapshot nil))
@@ -847,7 +847,7 @@
            (check "原文件保存后快照被删掉"
                   (not (probe-file snapshot))
                   (format nil "~s" snapshot))))
-    (setf (uiop:getenv "EIKONAL_STATE_DIR") (or old-state ""))
+    (setf (uiop:getenv "EIKONAL_AUTOSAVE_DIR") (or old-autosave ""))
     (ignore-errors
      (uiop:delete-directory-tree root :validate t :if-does-not-exist :ignore))))
 

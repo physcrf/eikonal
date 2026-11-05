@@ -1,4 +1,7 @@
-;;; 自动保存：把改过的纯文本文件缓冲区定期写到状态目录，崩溃后可恢复。
+;;; 自动保存：把改过的纯文本文件缓冲区定期写到缓存目录，崩溃后可恢复。
+;;;
+;;; 默认 `$XDG_CACHE_HOME/eikonal/autosave/`（`~/.cache/eikonal/autosave/`），
+;;; 可用 `EIKONAL_AUTOSAVE_DIR` 覆盖；刻意不写 `~/.eikonal.d/`——那里常是同步盘。
 ;;;
 ;;; 只做 :TEXT 文件（对象页面 .eik 的 codec 不在这里复制一套）；无文件、只读、未修改
 ;;; 的缓冲区跳过。文件格式是三行头 + 原文：
@@ -47,11 +50,27 @@
   (or *autosave-enabled*
       (equal "1" (uiop:getenv "EIKONAL_RUN"))))
 
+(defun autosave-root-directory ()
+  "自动保存放哪儿：`EIKONAL_AUTOSAVE_DIR` 优先，否则 `$XDG_CACHE_HOME/eikonal/`，
+再否则 `~/.cache/eikonal/`。
+
+**不放 `~/.eikonal.d/`**：那里常被软链到同步盘（本机就是 Nutstore），每 30 秒
+改一个草稿会把云同步也带着跑；草稿是缓存，不是要长期保存的状态。"
+  (or (let ((env (uiop:getenv "EIKONAL_AUTOSAVE_DIR")))
+        (and env (plusp (length env))
+             (uiop:ensure-directory-pathname env)))
+      (let ((cache (uiop:getenv "XDG_CACHE_HOME")))
+        (merge-pathnames
+         "eikonal/"
+         (if (and cache (plusp (length cache)))
+             (uiop:ensure-directory-pathname cache)
+             (merge-pathnames ".cache/" (user-homedir-pathname)))))))
+
 (defun autosave-directory ()
-  "状态目录下的 autosave/；返回值带尾斜杠。"
+  "自动保存目录（`<root>/autosave/`）；返回值带尾斜杠。"
   (merge-pathnames
    (make-pathname :directory (list :relative +autosave-directory-name+))
-   (editor-state-directory)))
+   (autosave-root-directory)))
 
 (defun autosave-path-hash (string)
   "32 位 FNV-1a：跨进程稳定，不能换成 SXHASH（换 image 就可能对不上旧快照）。"
@@ -90,6 +109,7 @@
     (when (> (length text) +autosave-max-characters+)
       (error "缓冲区太大（~d 字符），不自动保存。" (length text)))
     (ensure-directories-exist file)
+    (ignore-errors (sb-posix:chmod (namestring (autosave-directory)) #o700))
     (base::call-with-atomic-output-file
      file
      (lambda (out)
@@ -99,6 +119,7 @@
                +autosave-time-prefix+ (get-universal-time))
        (write-string text out))
      :external-format :utf-8)
+    (ignore-errors (sb-posix:chmod (namestring file) #o600))
     (setf (gethash (namestring path) *autosave-revisions*)
           (base:buffer-document-revision buffer))
     file))
