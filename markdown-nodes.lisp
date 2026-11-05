@@ -207,19 +207,26 @@ document 节点时丢了）。"
                                                   (markdown-cell-text
                                                    (nth index row))))))
             (aligns (getf block :aligns)))
-       (append
-        (markdown-line-nodes
-         (markdown-stamp-nodes
-          (markdown-table-row-nodes header :bold t
-                                    :aligns aligns :widths widths)
-          '(:table-row t :table-header t)))
-        (loop for cells in rows
-              append (markdown-line-nodes
-                      (markdown-stamp-nodes
-                       (markdown-table-row-nodes cells
-                                                 :aligns aligns
-                                                 :widths widths)
-                       '(:table-row t)))))))
+       ;; 最后一行要打 `:table-last`：聊天排版据此在表格下沿留一档（外框自己有
+       ;; PADDING，不留白下一段文字会压进框里）。只有表头时表头就是最后一行。
+       (let ((last-row (car (last rows))))
+         (append
+          (markdown-line-nodes
+           (markdown-stamp-nodes
+            (markdown-table-row-nodes header :bold t
+                                      :aligns aligns :widths widths)
+            (if (null rows)
+                '(:table-row t :table-header t :table-last t)
+                '(:table-row t :table-header t))))
+          (loop for cells in rows
+                append (markdown-line-nodes
+                        (markdown-stamp-nodes
+                         (markdown-table-row-nodes cells
+                                                   :aligns aligns
+                                                   :widths widths)
+                         (if (eq cells last-row)
+                             '(:table-row t :table-last t)
+                             '(:table-row t)))))))))
     (t
      (markdown-line-nodes (markdown-run-nodes (getf block :runs))))))
 
