@@ -786,6 +786,17 @@
        (subtypep 'eikonal.editor.base::autosave-tick-event
                  'eikonal.clim:timer-event))
 
+(let ((old (uiop:getenv "EIKONAL_AUTOSAVE"))
+      (old-enabled eikonal.editor.base::*autosave-enabled*))
+  (unwind-protect
+       (progn
+         (setf eikonal.editor.base::*autosave-enabled* t)
+         (setf (uiop:getenv "EIKONAL_AUTOSAVE") "0")
+         (check "EIKONAL_AUTOSAVE=0 无条件关掉自动保存"
+                (not (eikonal.editor.base::autosave-active-p))))
+    (setf eikonal.editor.base::*autosave-enabled* old-enabled)
+    (setf (uiop:getenv "EIKONAL_AUTOSAVE") (or old ""))))
+
 (let* ((root (merge-pathnames "eikonal-autosave-audit/"
                               (uiop:temporary-directory)))
        (old-autosave (uiop:getenv "EIKONAL_AUTOSAVE_DIR")))

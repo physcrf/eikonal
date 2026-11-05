@@ -127,7 +127,8 @@ make release-check                 # 发布前全部检查
 [status.md](documentation/status.md)、
 [extending.md](documentation/extending.md)、
 [document-model.md](documentation/document-model.md)、
-[chat.md](documentation/chat.md)、[CHANGELOG.md](CHANGELOG.md)。
+[chat.md](documentation/chat.md)、
+[autosave.md](documentation/autosave.md)、[CHANGELOG.md](CHANGELOG.md)。
 历史资料在 [documentation/history/](documentation/history/README.md) 与
 [documentation/archive/](documentation/archive/README.md)。
 

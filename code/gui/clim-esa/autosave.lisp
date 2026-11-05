@@ -47,8 +47,10 @@
   "每个路径只报一次写失败，免得每 30 秒刷一条迷你缓冲。")
 
 (defun autosave-active-p ()
-  (or *autosave-enabled*
-      (equal "1" (uiop:getenv "EIKONAL_RUN"))))
+  "默认只在开窗（EIKONAL_RUN=1）时启用；EIKONAL_AUTOSAVE=0 无条件关掉。"
+  (and (not (equal "0" (uiop:getenv "EIKONAL_AUTOSAVE")))
+       (or *autosave-enabled*
+           (equal "1" (uiop:getenv "EIKONAL_RUN")))))
 
 (defun autosave-root-directory ()
   "自动保存放哪儿：`EIKONAL_AUTOSAVE_DIR` 优先，否则 `$XDG_CACHE_HOME/eikonal/`，

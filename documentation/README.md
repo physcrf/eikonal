@@ -62,6 +62,7 @@
 | [image.md](image.md) | 图片对象、位图/SVG 后端、缓存/尺寸/插入与 PDF 边界 | design |
 | [link-system.md](link-system.md) | 链接对象/文本链接、打开入口、点击/跟随、编辑与主题 | current |
 | [soft-wrap.md](soft-wrap.md) | 软换行：断行机会、贪心规则、与 Cluffer 行粒度的边界 | design |
+| [autosave.md](autosave.md) | 自动保存与崩溃恢复：范围、快照格式、恢复命令、边界 | current |
 | [formula-nodes.md](formula-nodes.md) | K1 公式节点写路径：设计与落地规划 | design |
 
 ## 任务与验证
