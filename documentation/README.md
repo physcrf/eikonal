@@ -7,9 +7,9 @@
 > 状态、缺口、验证结果只在 [status.md](status.md) 维护；变更摘要只在
 > [../CHANGELOG.md](../CHANGELOG.md) 维护。
 >
-> 统一模型口径（目标）：`.md` / `.eikon` 是同一套 document 模型的 mode/codec，块是一等
-> 节点、格式只是序列化；当前只统一顶层协议，`.md` 仍是 buffer + blocks。见
-> [document-model.md §1.1](document-model.md)、[roadmap.md §3.0](roadmap.md)、[UD1](tasks/UD1-unified-document.md)。
+> 统一模型口径（已落地，UD1 Stage 0–5）：`.md` / `.eikon` 是同一套 document 模型的
+> mode/codec，块是一等节点、格式只是序列化。见
+> [document-model.md §1.1](document-model.md)、[roadmap.md §3.0](roadmap.md)、[UD1](archive/2026-11-UD1-unified-document.md)。
 >
 > 主索引只列**当前有效**的文档；完成或过时的计划统一在
 > [archive/](archive/README.md)，更早的历史材料在 [history/](history/README.md)。
@@ -21,7 +21,7 @@
 | --- | --- | --- |
 | 用户 / 想跑起来 | [../README.md](../README.md) | [status.md](status.md) |
 | 想写模式或包 | [extending.md](extending.md) | [mode-system.md](mode-system.md)、[package-system.md](package-system.md)、[package-index.md](package-index.md) |
-| 想改平台核心 | [architecture.md](architecture.md) | [platform-roadmap.md](platform-roadmap.md)、[roadmap.md](roadmap.md)、[document-model.md](document-model.md) |
+| 想改平台核心 | [architecture.md](architecture.md) | [platform-roadmap.md](platform-roadmap.md)、[roadmap.md](roadmap.md)、[refoundation-roadmap.md](refoundation-roadmap.md)、[document-model.md](document-model.md) |
 | 想接 agent / 自省 | [platform-roadmap.md](platform-roadmap.md)（P1–P2） | [help-system.md](help-system.md)、[command-layer.md](command-layer.md) |
 | 想换主题 / 装包 | [theme.md](theme.md) | [package-system.md](package-system.md)、[extending.md](extending.md) |
 | 想改聊天 | [chat.md](chat.md) | [architecture.md](architecture.md) |
@@ -36,7 +36,8 @@
 | --- | --- | --- |
 | [architecture.md](architecture.md) | 定位（§1.0）、开发模型（§1.4）、分层、核心对象、包与运行时、关键决策 | current |
 | [platform-roadmap.md](platform-roadmap.md) | 平台分层（L0–L3）、P0–P4 阶段、判据与 0.2.0 之后的位置 | current |
-| [roadmap.md](roadmap.md) | document-first 编辑面骨架、不变量、数据真相（md/eikon 同一套模型，目标）与 mode 能力模型 | current |
+| [roadmap.md](roadmap.md) | document-first 编辑面骨架、不变量、数据真相（md/eikon 同一套模型，已落地）与 mode 能力模型 | current |
+| [refoundation-roadmap.md](refoundation-roadmap.md) | 再奠基：eikonal 语义主干（内容/控制/验证）+ harness Lisp 化；切断、判据、删除清单与跨仓边界 | design |
 | [status.md](status.md) | 能力矩阵、已知缺口、验证结果、平台层视角 | current |
 
 ## 平台地基
@@ -46,8 +47,8 @@
 | [command-layer.md](command-layer.md) | 用户命令 / 内部命令 / 公共函数、可见性与迁移 | current |
 | [api-stability.md](api-stability.md) | `eikonal.api` 的稳定 / 实验 / 内部三层、冻结规则与升级流程 | current |
 | [help-system.md](help-system.md) | `C-h` 帮助系统：人类侧自省面；agent 的 platform 查询与它同源（LM1） | current |
-| [document-model.md](document-model.md) | document 节点/位置/注解/片段/事务；块是一等节点、`.md`/`.eikon` 同一套模型、格式是 codec（目标，UD1） | current |
-| [document-contract.md](document-contract.md) | 目标 A：document 是唯一编辑契约；写路径、属性权威、后端契约、块内路径位置（UD1） | current |
+| [document-model.md](document-model.md) | document 节点/位置/注解/片段/事务；块是一等节点、`.md`/`.eikon` 同一套模型、格式是 codec（UD1 已落地） | current |
+| [document-contract.md](document-contract.md) | 目标 A：document 是唯一编辑契约；写路径、属性权威、后端契约、块内路径位置（UD1 已落地） | current |
 | [mode-system.md](mode-system.md) | 模式对象模型、定义形式、组合规则 | current |
 | [rich-text.md](rich-text.md) | decorations / segment / 行内对象框架 | current |
 | [theme.md](theme.md) | face 规格、主题文件、叠加/停用与绘制接线 | current |
@@ -71,29 +72,28 @@
 
 ## 任务与验证
 
-任务状态、窗口规则与推荐顺序见 [tasks/README.md](tasks/README.md)；这里只列入口。
+任务状态与窗口规则见 [tasks/README.md](tasks/README.md)；这里只列入口。
 
 ### 当前任务（待开工/进行中）
 
-| 文档 | 内容 | 状态 |
-| --- | --- | --- |
-| [tasks/UD1-unified-document.md](tasks/UD1-unified-document.md) | 统一 document 与可编辑块：md/eikon 同一套模型、路径位置、源码保真；可编辑代码块/表格 | design（文档已对齐，代码未开工） |
-| [tasks/WB1-word-boundary.md](tasks/WB1-word-boundary.md) | 词边界统一：C-左/右、M-d/M-BS/M-@ 共用一套边界；默认 Unicode，中文分词可选 | design（规划，未开工） |
+当前没有待开工任务；已完成任务已归档，见下表。新工作按 [status.md](status.md) §3 缺口排队。
 
-### 已收口（保留引用）
+### 已归档（只读引用）
 
 | 文档 | 内容 | 状态 |
 | --- | --- | --- |
-| [tasks/EV1-eval-harder.md](tasks/EV1-eval-harder.md) | Tier B 评测加难：12 任务 × 3 = 36/36 仍饱和，判据未满足 | 已收口 |
-| [tasks/Q1-engineering-health.md](tasks/Q1-engineering-health.md) | 工程健康度：变异自检/属性测试/fuzz、冷启动、两条架构缝、文档漂移；安全与 API 不做 | 完成（2026-11-05） |
+| [2026-11-UD1-unified-document.md](archive/2026-11-UD1-unified-document.md) | 统一 document 与可编辑块：md/eikon 同一套模型、路径位置、源码保真；可编辑代码块/表格 | 已完成（2026-11-05） |
+| [2026-11-WB1-word-boundary.md](archive/2026-11-WB1-word-boundary.md) | 词边界统一：C-左/右、M-d/M-BS/M-@ 共用一套边界；默认 Unicode，中文分词可选 | 已完成（core，2026-11-05） |
+| [2026-11-EV1-eval-harder.md](archive/2026-11-EV1-eval-harder.md) | Tier B 评测加难：12 任务 × 3 = 36/36 仍饱和，判据未满足 | 已收口 |
+| [2026-11-Q1-engineering-health.md](archive/2026-11-Q1-engineering-health.md) | 工程健康度：变异自检/属性测试/fuzz、冷启动、两条架构缝、文档漂移；安全与 API 不做 | 完成（2026-11-05） |
 
 ### 产出（只读引用）
 
 | 文档 | 内容 | 状态 |
 | --- | --- | --- |
-| [tasks/Q1-A1-audit-inventory.md](tasks/Q1-A1-audit-inventory.md) | Q1-A1 产出：20 个审计盘点 + 12 个升级候选 | 只读 |
-| [tasks/Q1-B6-inventory.md](tasks/Q1-B6-inventory.md) | Q1-B6 产出：16 个删除/保留候选与风险 | 只读 |
-| [tasks/Q1-B7-drill.md](tasks/Q1-B7-drill.md) | Q1-B7 产出：只读文档写最小包的演练与卡点 | 只读 |
+| [2026-11-Q1-A1-audit-inventory.md](archive/2026-11-Q1-A1-audit-inventory.md) | Q1-A1 产出：20 个审计盘点 + 12 个升级候选 | 只读 |
+| [2026-11-Q1-B6-inventory.md](archive/2026-11-Q1-B6-inventory.md) | Q1-B6 产出：16 个删除/保留候选与风险 | 只读 |
+| [2026-11-Q1-B7-drill.md](archive/2026-11-Q1-B7-drill.md) | Q1-B7 产出：只读文档写最小包的演练与卡点 | 只读 |
 
 ## 仓库级
 

@@ -314,7 +314,16 @@ X 与盒的 `BOX-X` 比，不按盒宽从 0 累加：右对齐的行（聊天用
        (values (box-x box) (+ (box-x box) (box-width box)))))))
 
 (defun layout-selection-rects (layout range)
-  "选区的矩形列表 (x y width height)；跨行按行拆，行内按盒/字符边界截。"
+  "选区的矩形列表 (x y width height)；跨行按行拆，行内按盒/字符边界截。
+
+带块版面（树文档/eikon 页）走 `%PATH-SELECTION-RECTS`：扁平下标只指到顶层块，
+块里的选区画不出来（UD1 4.1 前置）。扁平版面仍走原来的按行算法。
+"
+  (when (layout-has-block-boxes-p layout)
+    (return-from layout-selection-rects
+      (%path-selection-rects layout
+                             (doc:document-range-start range)
+                             (doc:document-range-end range))))
   (let* ((start (doc:document-range-start range))
          (end (doc:document-range-end range))
          (start-index (doc:document-position-index start))

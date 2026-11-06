@@ -4,6 +4,9 @@
 ;;; 内容，光标在页面上有位置；命令层（不是直接调编辑原语）能把字符写回
 ;;; 缓冲区并撤销。像素级布局在 check-typeset-surface / check-render-nodes 里验。
 ;;;
+;;; WB1：真实窗口里的词位移（C-左/右、C-S-左/右、M-@、M-d/M-BS）也在这里验 ——
+;;; 数据层边界矩阵在 check-word-motion，这里只验命令真的作用在屏幕上那根光标上。
+;;;
 ;;;   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load check-document-editor-window.lisp
 (cl:in-package #:cl-user)
 
@@ -133,6 +136,79 @@
                 (not (string= (eikonal.base:buffer-text buffer)
                               (format nil "a~%bc")))
                 (format nil "~s" (eikonal.base:buffer-text buffer))))
+    (close-frame frame)
+    (sleep 0.5)))
+
+;;; WB1 Stage 2：真实窗口里 C-左/右、C-S-右、M-@、M-d、M-BS 走同一条词边界。
+;;; 中文按字停（不再整句跳），移动与删词用同一个 `DOCUMENT-WORD-RANGE`。
+(let* ((buffer (make-buffer "今天天气很好，我们出去走走。"))
+       (frame (eikonal.editor.base:open-document-editor buffer)))
+  (unwind-protect
+       (progn
+         (wait-until (lambda ()
+                       (let ((pane (eikonal.editor.base::document-editor-pane frame)))
+                         (and pane
+                              (eikonal.clim:frame-panes frame)
+                              (plusp
+                               (eikonal.editor.base::document-editor-pane-content-height
+                                pane)))))
+                     :seconds 15)
+         (let ((pane (eikonal.editor.base::document-editor-pane frame)))
+           (labels ((document ()
+                      (eikonal.base:session-document
+                       (eikonal.editor.base::document-editor-session frame)))
+                    (flat ()
+                      (eikonal.editor.base::document-surface-flat-position
+                       (document) (eikonal.editor.base::document-surface-caret pane)))
+                    (goto-flat (offset)
+                      (eikonal.editor.base:document-surface-set-caret
+                       pane (eikonal.editor.base::document-surface-position-from-flat
+                             (document) offset)))
+                    (run (thunk)
+                      (let ((eikonal.clim:*application-frame* frame))
+                        (funcall thunk)))
+                    (selection-flats ()
+                      (let ((range (eikonal.editor.base::document-surface-selection pane)))
+                        (when (and range
+                                   (not (eikonal.document:range-empty-p range)))
+                          (list
+                           (eikonal.editor.base::document-surface-flat-position
+                            (document) (eikonal.document:document-range-start range))
+                           (eikonal.editor.base::document-surface-flat-position
+                            (document) (eikonal.document:document-range-end range)))))))
+             (goto-flat 0)
+             (run (lambda () (eikonal.editor.base::com-motion-word-forward)))
+             (check "窗口 C-右 在中文里只走一个字" (eql (flat) 1)
+                    (format nil "flat=~s" (flat)))
+             (goto-flat 5)
+             (run (lambda () (eikonal.editor.base::com-motion-word-backward)))
+             (check "窗口 C-左 在中文里只退一个字" (eql (flat) 4)
+                    (format nil "flat=~s" (flat)))
+             (goto-flat 1)
+             (run (lambda () (eikonal.editor.base::com-motion-mark-word)))
+             (check "窗口 M-@ 的选区就是 C-右 的那一步"
+                    (equal (selection-flats) (list 1 2))
+                    (format nil "selection=~s" (selection-flats)))
+             (eikonal.editor.base:document-surface-clear-mark pane)
+             (goto-flat 1)
+             (run (lambda () (eikonal.editor.base::com-motion-word-extend :forward)))
+             (run (lambda () (eikonal.editor.base::com-motion-word-extend :forward)))
+             (check "窗口 C-S-右 按词扩选（两次 = 两个汉字）"
+                    (equal (selection-flats) (list 1 3))
+                    (format nil "selection=~s" (selection-flats)))
+             (eikonal.editor.base:document-surface-clear-mark pane)
+             (goto-flat 0)
+             (run (lambda () (eikonal.editor.base::com-document-editor-kill-word)))
+             (check "窗口 M-d 只删一个字"
+                    (string= (eikonal.base:buffer-text buffer)
+                             "天天气很好，我们出去走走。")
+                    (format nil "~s" (eikonal.base:buffer-text buffer)))
+             (goto-flat 1)
+             (run (lambda () (eikonal.editor.base::com-document-editor-erase-word)))
+             (check "窗口 M-BS 只删一个字"
+                    (string= (eikonal.base:buffer-text buffer)
+                             "天气很好，我们出去走走。")
+                    (format nil "~s" (eikonal.base:buffer-text buffer))))))
     (close-frame frame)
     (sleep 0.5)))
 

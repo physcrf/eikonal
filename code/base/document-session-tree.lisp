@@ -154,8 +154,262 @@ offset < 长度）与 position< 比较出错，所以写回前统一折一次。
                              (doc:annotation-attributes mapped))))))
   document)
 
+;;; ---------------------------------------------------------------------------
+;;; 块内（嵌套路径）编辑：改 run → 重建块 → 替换顶层节点
+;;;
+;;; 块节点不可变，改里面的 run 就得克隆整条祖先链。目前只支持**同一个 run 内**的
+;;; 插入/删除/替换；跨 run、跨单元格的编辑报错（Stage 4.3 的选区跨格编辑以后再接）。
+;;; ---------------------------------------------------------------------------
+
+(defun %nested-position-p (position)
+  (> (length (doc:document-position-path position)) 1))
+
+(defun %without-plist-key (plist key)
+  "去掉 PLIST 里的 KEY 和它的值（`remove` 只删键会留下值，拼出畸形 plist）。"
+  (loop for (name value) on plist by #'cddr
+        unless (eq name key)
+          append (list name value)))
+
+(defun %replace-descendant (node relative-path new-node)
+  "克隆 NODE，把 RELATIVE-PATH 所指的子孙换成 NEW-NODE。"
+  (if (zerop (length relative-path))
+      new-node
+      (let* ((index (aref relative-path 0))
+             (children (copy-list (doc:node-children node)))
+             (child (nth index children)))
+        (unless child
+          (error "块里没有第 ~s 个子节点。" index))
+        (setf (nth index children)
+              (%replace-descendant child (subseq relative-path 1) new-node))
+        (doc:make-block (doc:node-block-kind node) children
+                        :attributes (doc:node-attributes node)))))
+
+(defun %replace-top-node (document index new-node)
+  "用 NEW-NODE 替换顶层第 INDEX 个节点（块编辑只在顶层换块）。"
+  (let ((total (length (doc:document-nodes document))))
+    (doc:document-replace
+     document
+     (doc:make-document-range
+      (doc:make-document-position index 0)
+      (doc:make-document-position (min (1+ index) total) 0))
+     (list new-node))))
+
+(defun %nodes-text (nodes)
+  "块内**同一个 run** 的编辑只支持文本节点：拼出文本；遇到非 text 报错。"
+  (with-output-to-string (out)
+    (dolist (node nodes)
+      (unless (eq (doc:node-kind node) :text)
+        (error "同一个 run 内的编辑只支持文字，收到 ~s 节点。" (doc:node-kind node)))
+      (write-string (doc:node-text node) out))))
+
+(defun %clean-block-children (children)
+  "丢掉空 text-run（空 run 没有内容，留着会让光标多走一格）；line-break 保留。"
+  (remove-if (lambda (node)
+               (and (eq (doc:node-kind node) :text)
+                    (zerop (length (doc:node-text node)))))
+             children))
+
+(defun %tree-block-edit-run (document block start end nodes)
+  "同一个 run 内替换：prefix + NODES + suffix，重建 run 与整条祖先链。"
+  (let* ((path (doc:document-position-path start))
+         (text (doc:node-text (doc:document-node-at-path document path)))
+         (new-text (concatenate 'string
+                                (subseq text 0 (doc:document-position-offset start))
+                                (%nodes-text nodes)
+                                (subseq text (doc:document-position-offset end))))
+         (new-run (%text-run-with-attributes new-text
+                                            (doc:document-node-at-path document path)))
+         (block-index (aref path 0))
+         (new-block (%replace-descendant block (subseq path 1) new-run))
+         ;; 表格块要标 `:EDITED`：序列化只重建标过的表格（未编辑表格不做源码归一化）。
+         (new-block (if (eq (doc:node-block-kind new-block) :table)
+                        (doc:make-block
+                         :table (doc:node-children new-block)
+                         :attributes (list* :edited t
+                                            (%without-plist-key
+                                             (doc:node-attributes new-block)
+                                             :edited)))
+                        new-block)))
+    (%replace-top-node document block-index new-block)
+    (doc:make-document-position-path
+     path (+ (doc:document-position-offset start) (length (%nodes-text nodes))))))
+
+(defun %tree-block-edit-span (document block start end nodes)
+  "代码块里**跨行**的编辑（Backspace 并行、Enter 拆行）：把块当平面子节点表切。
+
+只支持 `:CODE` 块（子节点是 text / line-break 的扁平表）；表格的跨格编辑等选区跨格
+（Stage 4.3）再接。"
+  (let* ((start-path (doc:document-position-path start))
+         (end-path (doc:document-position-path end))
+         (block-index (aref start-path 0))
+         (s (aref start-path 1))
+         (e (aref end-path 1))
+         (children (doc:node-children block)))
+    (unless (eq (doc:node-block-kind block) :code)
+      (error "跨 run 编辑目前只支持代码块（~s）。" (doc:node-block-kind block)))
+    (unless (and (< (length start-path) 3) (< (length end-path) 3))
+      (error "代码块没有更深的子节点：~s → ~s。" start-path end-path))
+    (unless (<= s e)
+      (error "范围方向反了：~s → ~s。" start-path end-path))
+    (let* ((start-node (nth s children))
+           (end-node (nth e children)))
+      (unless (and start-node end-node
+                   (eq (doc:node-kind start-node) :text)
+                   (eq (doc:node-kind end-node) :text))
+        (error "跨行编辑的端点必须落在文字上：~s → ~s。" start-path end-path))
+      (let* ((prefix (subseq (doc:node-text start-node) 0
+                             (doc:document-position-offset start)))
+             (suffix (subseq (doc:node-text end-node)
+                             (doc:document-position-offset end)))
+             (inserted (mapcar (lambda (node)
+                                 (case (doc:node-kind node)
+                                   (:text (doc:make-text-run (doc:node-text node)))
+                                   (:line-break (doc:make-line-break))
+                                   (t (error "块内编辑不支持 ~s 节点。"
+                                             (doc:node-kind node)))))
+                               nodes))
+             (new-children
+               (%clean-block-children
+                (append (subseq children 0 s)
+                        (list (%text-run-with-attributes prefix start-node))
+                        inserted
+                        (list (%text-run-with-attributes suffix end-node))
+                        (subseq children (1+ e)))))
+             (new-block (doc:make-block :code new-children
+                                        :attributes (doc:node-attributes block)))
+             (last-insert (car (last inserted)))
+             (caret-index (if inserted
+                              (min (+ s 1 (length inserted))
+                                   (max 0 (1- (length new-children))))
+                              (min s (max 0 (1- (length new-children))))))
+             (caret-offset (cond ((null inserted) (length prefix))
+                                 ((eq (doc:node-kind last-insert) :text)
+                                  (length (doc:node-text last-insert)))
+                                 (t 0))))
+        (%replace-top-node document block-index new-block)
+        (doc:make-document-position-path
+         (vector block-index caret-index) caret-offset)))))
+
+(defun %cell-run-text (cell)
+  "单元格里的文字（取所有 text 子节点的拼接）。"
+  (with-output-to-string (out)
+    (dolist (child (doc:node-children cell))
+      (when (eq (doc:node-kind child) :text)
+        (write-string (doc:node-text child) out)))))
+
+(defun %table-cell-with-text (cell text)
+  (let ((first-text (find-if (lambda (child) (eq (doc:node-kind child) :text))
+                             (doc:node-children cell))))
+    (doc:make-block
+     :table-cell
+     (list (doc:make-text-run
+            text
+            :attributes (and first-text (doc:node-attributes first-text))))
+     :attributes (doc:node-attributes cell))))
+
+(defun %table-edit-cell (cell row-index column start-row start-column
+                         end-row end-column start-offset end-offset inserted)
+  "选中范围内这一格的文字；范围外原样回答 CELL。"
+  (let ((text (%cell-run-text cell)))
+    (cond
+      ((and (= row-index start-row) (= column start-column)
+            (= row-index end-row) (= column end-column))
+       (%table-cell-with-text
+        cell (concatenate 'string (subseq text 0 start-offset)
+                          inserted (subseq text end-offset))))
+      ((and (= row-index start-row) (= column start-column))
+       (%table-cell-with-text
+        cell (concatenate 'string (subseq text 0 start-offset) inserted)))
+      ((and (= row-index end-row) (= column end-column))
+       (%table-cell-with-text cell (subseq text end-offset)))
+      ((or (> row-index start-row)
+           (and (= row-index start-row) (> column start-column)))
+       (if (or (< row-index end-row)
+               (and (= row-index end-row) (< column end-column)))
+           (%table-cell-with-text cell "")
+           cell))
+      (t cell))))
+
+(defun %tree-table-edit-span (document block block-index start end nodes)
+  "表格块里跨单元格的替换：保留表格结构，把选中范围的文字清掉/换掉。
+
+起点格保留 offset 之前的文字，终点格保留 offset 之后的文字，中间格清空；插入的
+NODES 只接文字，接在起点格后面。
+"
+  (let* ((start-path (doc:document-position-path start))
+         (end-path (doc:document-position-path end))
+         (start-row (aref start-path 1))
+         (start-column (aref start-path 2))
+         (end-row (aref end-path 1))
+         (end-column (aref end-path 2))
+         (start-offset (doc:document-position-offset start))
+         (end-offset (doc:document-position-offset end))
+         (inserted (with-output-to-string (out)
+                     (dolist (node nodes)
+                       (unless (eq (doc:node-kind node) :text)
+                         (error "表格里只支持插入文字，收到 ~s。"
+                                (doc:node-kind node)))
+                       (write-string (doc:node-text node) out))))
+         (rows (remove-if-not
+                (lambda (child)
+                  (and (eq (doc:node-kind child) :block)
+                       (eq (doc:node-block-kind child) :table-row)))
+                (doc:node-children block))))
+    (unless (<= start-row end-row)
+      (error "范围方向反了：~s → ~s。" start-path end-path))
+    (let* ((new-rows
+             (loop for row in rows
+                   for row-index from 0
+                   for cells = (remove-if-not
+                                (lambda (child)
+                                  (and (eq (doc:node-kind child) :block)
+                                       (eq (doc:node-block-kind child) :table-cell)))
+                                (doc:node-children row))
+                   collect (doc:make-block
+                            :table-row
+                            (loop for cell in cells
+                                  for column from 0
+                                  collect (%table-edit-cell
+                                           cell row-index column
+                                           start-row start-column
+                                           end-row end-column
+                                           start-offset end-offset inserted))
+                            :attributes (doc:node-attributes row))))
+           (new-block
+             (doc:make-block
+              :table new-rows
+              :attributes (list* :edited t
+                                 (%without-plist-key
+                                  (doc:node-attributes block) :edited)))))
+      (%replace-top-node document block-index new-block)
+      (doc:make-document-position-path
+       start-path (+ start-offset (length inserted))))))
+
+(defun %tree-block-edit (document start end nodes)
+  "块内编辑：同一个 run 内替换，或代码块里跨行替换/插入。"
+  (let* ((start-path (doc:document-position-path start))
+         (end-path (doc:document-position-path end))
+         (block-index (aref start-path 0))
+         (block (doc:document-node-at document block-index)))
+    (unless (= block-index (aref end-path 0))
+      (error "跨块编辑未支持：~s → ~s。" start-path end-path))
+    (cond
+      ((and (equalp start-path end-path)
+            (every (lambda (node) (eq (doc:node-kind node) :text)) nodes))
+       (%tree-block-edit-run document block start end nodes))
+      ((and (eq (doc:node-block-kind block) :table)
+            (>= (length start-path) 4)
+            (>= (length end-path) 4))
+       (%tree-table-edit-span document block block-index start end nodes))
+      (t
+       (%tree-block-edit-span document block start end nodes)))))
+
 (defun %tree-document-insert (document position nodes)
   "在 POSITION 插入 NODES，返回插入后的位置；POSITION 可以在 run 内部。"
+  (when (%nested-position-p position)
+    (let ((position (%canonical-document-position document position)))
+      (return-from %tree-document-insert
+        (%tree-block-edit document position position nodes))))
   (let* ((position (%canonical-document-position document position))
          (index (doc:document-position-index position))
          (offset (doc:document-position-offset position)))
@@ -180,6 +434,14 @@ offset < 长度）与 position< 比较出错，所以写回前统一折一次。
 
 (defun %tree-document-delete (document range)
   "删除 RANGE 覆盖的节点与 run 片段，返回删除发生的位置。"
+  (when (or (%nested-position-p (doc:document-range-start range))
+            (%nested-position-p (doc:document-range-end range)))
+    (let* ((range (%canonical-document-range document range)))
+      (return-from %tree-document-delete
+        (%tree-block-edit document
+                          (doc:document-range-start range)
+                          (doc:document-range-end range)
+                          nil))))
   (let* ((range (%canonical-document-range document range))
          (start (doc:document-range-start range))
          (end (doc:document-range-end range))
@@ -258,6 +520,14 @@ offset < 长度）与 position< 比较出错，所以写回前统一折一次。
 
 (defun %tree-document-replace (document range nodes)
   "用 NODES 替换 RANGE；先删后插，两步在同一个外层事务里。"
+  (when (or (%nested-position-p (doc:document-range-start range))
+            (%nested-position-p (doc:document-range-end range)))
+    (let* ((range (%canonical-document-range document range)))
+      (return-from %tree-document-replace
+        (%tree-block-edit document
+                          (doc:document-range-start range)
+                          (doc:document-range-end range)
+                          nodes))))
   (let ((position (%tree-document-delete document range)))
     (if (null nodes)
         position

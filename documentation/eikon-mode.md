@@ -1,6 +1,6 @@
 # eikon 模式（`.eikon` 全量文档）规划
 
-> **状态：current（implemented 2026-10-27，P2.6）**；2026-11-04 复核清单版本、
+> **状态：current（implemented 2026-10-27，P2.6）**；2026-11-06 对齐 UD1 树文档；2026-11-04 复核清单版本、
 > file-types、写盘形式与 surface 键位。`eikonal.eikon` 是九个可安装包
 > 之一；
 > `.eikon` / `eikon-mode` / 页面 v3 / 嵌入文档引用已落地，旧 `.eik` 是只读 legacy。
@@ -19,9 +19,9 @@
 Lisp 页面；可以放富文本、公式、图片、链接、嵌入文档和块。模式、格式与命令由普通包
 `eikonal.eikon` 提供，核心只保留 document/session/page codec 框架与文件格式注册表。
 
-> 2026-11-05：`.eikon` 不是另一套 document 模型。它和 `.md` 目标是**同一套 document
-> 模型**（各自一棵树），页面格式只是 codec；差异在 mode / capabilities / view。当前 `.md` 仍走
-> buffer + blocks，统一计划与阶段见 [UD1](tasks/UD1-unified-document.md)。
+> 2026-11-05（2026-11-06 对齐）：`.eikon` 不是另一套 document 模型。它和 `.md` 是**同一套
+> document 模型**（各自一棵树），页面格式只是 codec；差异在 mode / capabilities / view。
+> `.md` 也已默认树文档（UD1 Stage 4），见 [UD1](archive/2026-11-UD1-unified-document.md)。
 
 ## 1. 现状（P2.6 迁移前基线）
 

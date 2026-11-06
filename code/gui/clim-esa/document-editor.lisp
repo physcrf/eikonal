@@ -514,19 +514,35 @@ buffer 建 `:buffer` session（源码真相），document 建 `:tree` session。
             (progn
               (document-surface-invalidate-layout pane)
               (document-surface-refresh pane))
-            (let* ((document (base:session-document session))
-                   (position (document-surface-caret pane))
-                   (index (eikonal.document:document-position-index position))
-                   (offset (eikonal.document:document-position-offset position)))
-              (multiple-value-bind (previous-index previous-offset)
-                  (%document-surface-move-left document index offset)
-                (unless (and (= previous-index index) (= previous-offset offset))
-                  (base:session-edit
-                   session :delete-text
-                   :range (eikonal.document:make-document-range
-                           (%document-editor-position previous-index previous-offset)
-                           position))
-                  (%document-editor-after-edit pane)))))))))
+            (let ((position (document-surface-caret pane)))
+              (if (> (length (eikonal.document:document-position-path position)) 1)
+                  ;; 块内光标：邻居要按路径算（光标移动自己就懂路径），不能拿顶层
+                  ;; index 去算扁平邻居，否则会拼出跨块区间。
+                  (progn
+                    (document-surface-move-caret pane :left)
+                    (let ((previous (document-surface-caret pane)))
+                      (if (eikonal.document:position< previous position)
+                          (progn
+                            (base:session-edit
+                             session :delete-text
+                             :range (eikonal.document:make-document-range
+                                     previous position))
+                            (%document-editor-after-edit pane))
+                          (document-surface-move-caret pane :right))))
+                  (let* ((document (base:session-document session))
+                         (index (eikonal.document:document-position-index position))
+                         (offset (eikonal.document:document-position-offset position)))
+                    (multiple-value-bind (previous-index previous-offset)
+                        (%document-surface-move-left document index offset)
+                      (unless (and (= previous-index index)
+                                   (= previous-offset offset))
+                        (base:session-edit
+                         session :delete-text
+                         :range (eikonal.document:make-document-range
+                                 (%document-editor-position previous-index
+                                                            previous-offset)
+                                 position))
+                        (%document-editor-after-edit pane)))))))))))
 
 (define-internal-command (com-document-editor-delete
                           :name "Delete in document"
@@ -544,19 +560,32 @@ buffer 建 `:buffer` session（源码真相），document 建 `:tree` session。
             (progn
               (document-surface-invalidate-layout pane)
               (document-surface-refresh pane))
-            (let* ((document (base:session-document session))
-                   (position (document-surface-caret pane))
-                   (index (eikonal.document:document-position-index position))
-                   (offset (eikonal.document:document-position-offset position)))
-              (multiple-value-bind (next-index next-offset)
-                  (%document-surface-move-right document index offset)
-                (unless (and (= next-index index) (= next-offset offset))
-                  (base:session-edit
-                   session :delete-text
-                   :range (eikonal.document:make-document-range
-                           position
-                           (%document-editor-position next-index next-offset)))
-                  (%document-editor-after-edit pane)))))))))
+            (let ((position (document-surface-caret pane)))
+              (if (> (length (eikonal.document:document-position-path position)) 1)
+                  (progn
+                    (document-surface-move-caret pane :right)
+                    (let ((next (document-surface-caret pane)))
+                      (if (eikonal.document:position< position next)
+                          (progn
+                            (base:session-edit
+                             session :delete-text
+                             :range (eikonal.document:make-document-range
+                                     position next))
+                            (%document-editor-after-edit pane))
+                          (document-surface-move-caret pane :left))))
+                  (let* ((document (base:session-document session))
+                         (index (eikonal.document:document-position-index position))
+                         (offset (eikonal.document:document-position-offset position)))
+                    (multiple-value-bind (next-index next-offset)
+                        (%document-surface-move-right document index offset)
+                      (unless (and (= next-index index) (= next-offset offset))
+                        (base:session-edit
+                         session :delete-text
+                         :range (eikonal.document:make-document-range
+                                 position
+                                 (%document-editor-position next-index
+                                                            next-offset)))
+                        (%document-editor-after-edit pane)))))))))))
 
 (define-internal-command (com-document-editor-left
                           :name "Document caret left"
@@ -634,14 +663,19 @@ buffer 建 `:buffer` session（源码真相），document 建 `:tree` session。
              '((#\x :control) (#\s :control)))
 
 (defun document-surface-write-file (session path)
-  "把 SESSION 的 buffer document 另存到 PATH；不是 buffer document 给 NIL。
+  "把 SESSION 的 document 另存到 PATH；不支持的类型给 NIL。
 
-C-x C-w 的公共部分：命令层只负责读路径，写盘与名字由这里管（tree document 走
-`TREE-DOCUMENT-SAVE`，没有另存为）。"
+C-x C-w 的公共部分：命令层只负责读路径，写盘与名字由这里管。tree document 走
+`TREE-DOCUMENT-SAVE`（按后缀选格式），buffer 走 `WRITE-BUFFER-TO-PATH`。"
   (let ((document (and session (base:session-document session))))
-    (when (typep document 'base:buffer)
-      (write-buffer-to-path document path)
-      path)))
+    (cond
+      ((typep document 'base:buffer)
+       (write-buffer-to-path document path)
+       path)
+      ((typep document 'base:tree-document)
+       (base:tree-document-save document path)
+       path)
+      (t nil))))
 
 (define-internal-command (com-document-editor-write-file
                           :name "Write document to a file"

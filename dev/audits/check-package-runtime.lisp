@@ -339,10 +339,9 @@
                       (search "loaded" line)))
                lines)))
 
-;; markdown 的两个 hook 是在 **ASDF 加载阶段**挂的（mode.lisp 顶层 add-hook）。
-;; 清单只声明 markdown-mode-hook；before-save-hook 是全局 hook，由包自己的 lifecycle
-;; teardown 精确摘除。这里验加载时确实挂上了、卸载时确实摘掉了 —— 旧实现「加载之后才
-;; 快照」，会把它们当成用户函数留下来。
+;; markdown 的 hook 是在 **ASDF 加载阶段**挂的（mode.lisp 顶层 add-hook）。
+;; UD1 Stage 2.4 起它只挂 markdown-mode-hook；before-save-hook 的写回钩子已删除
+;; （保存写的就是缓冲区正文），这里同时验它没有被重新挂上。
 (flet ((hook-has-p (hook name)
          ;; ADD-HOOK 收到的是 #'FUNCTION（函数对象），不是符号；拿 SYMBOL-FUNCTION
          ;; 那个对象去比。
@@ -350,11 +349,13 @@
            (and function
                 (member function (eikonal.base:hook-functions hook)
                         :test #'eq)))))
-  (check "markdown 加载时挂了 mode / before-save 两个 hook"
+  (check "markdown 加载时挂了 mode hook，但没有 before-save 写回钩子"
          (and (hook-has-p 'eikonal.markdown::markdown-mode-hook
                           'eikonal.markdown::markdown-mode-enter)
-              (hook-has-p 'eikonal.base::before-save-hook
-                          'eikonal.markdown::markdown-before-save))
+              (not (member-if (lambda (function)
+                                (search "MARKDOWN" (format nil "~a" function)))
+                              (eikonal.base:hook-functions
+                               'eikonal.base::before-save-hook))))
          (format nil "~s / ~s"
                  (eikonal.base:hook-functions 'eikonal.markdown::markdown-mode-hook)
                  (eikonal.base:hook-functions 'eikonal.base::before-save-hook))))
@@ -370,10 +371,8 @@
                 (member function (eikonal.base:hook-functions hook)
                         :test #'eq)))))
   (check "卸载摘掉 load 时挂的 hook"
-         (and (not (hook-has-p 'eikonal.markdown::markdown-mode-hook
-                               'eikonal.markdown::markdown-mode-enter))
-              (not (hook-has-p 'eikonal.base::before-save-hook
-                               'eikonal.markdown::markdown-before-save)))
+         (not (hook-has-p 'eikonal.markdown::markdown-mode-hook
+                          'eikonal.markdown::markdown-mode-enter))
          (format nil "~s / ~s"
                  (eikonal.base:hook-functions 'eikonal.markdown::markdown-mode-hook)
                  (eikonal.base:hook-functions 'eikonal.base::before-save-hook))))

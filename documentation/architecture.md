@@ -1,6 +1,6 @@
 # 架构与决策
 
-> 状态：current；最后核对：2026-11-04（§4.4–4.5 对齐当前 API 版本、包数与加载器行为）。
+> 状态：current；最后核对：2026-11-06（UD1 收口对齐；§4.4–4.5 API 版本、包数与加载器行为）。
 
 > 2026-11-02。§1.4 明确开发模型：作者 = 唯一用户 = 唯一维护者；本文所有「不为
 > 第三方 / 不追上游」的取舍都以它为前提。
@@ -47,7 +47,7 @@ Lisp 对象图（Emacs 是文本）、agent 是原生居民（每个目录/文�
 - **编辑**：打字与光标、命令与键绑定、多窗口 / 分区 / 切缓冲区。
 - **内置对象**：文本、富文本、图片、公式、链接；能逐字编辑，也能作为整体指认。
 - **多种序列化**：纯文本（UTF-8）、Markdown、文档页面（`.eikon` 默认；`.eik` 只读
-  legacy）在目标上都是同一套 document 模型的 codec；当前 `.md` 仍走 buffer + blocks。
+  legacy）都是同一套 document 模型的 codec；UD1 起 `.md` 也走树文档 + 源保真。
   格式不决定节点模型。
 - **聊天**：每个目录/文件对象挂一条 AI 会话；聊天是语言中立的后端协议，
   harness 是可选的同进程后端。
@@ -75,7 +75,7 @@ Lisp 对象图（Emacs 是文本）、agent 是原生居民（每个目录/文�
 3. **Document 是唯一编辑契约与语义真相**：所有内容修改走 document 事务；正文、对象、
    块、注解的语义都在 document 里，view 不持有第二份正文，只持有光标/选区/滚动/折叠
    这些 view state。格式是 codec，mode 只决定能力/命令/视图；块是一等节点，块内位置
-   的目标是路径（见 [UD1](tasks/UD1-unified-document.md)）。文本后端（Cluffer）是
+   是路径（见 [UD1](archive/2026-11-UD1-unified-document.md)）。文本后端（Cluffer）是
    私有存储，不是第二套语义；写路径与目标 A 的契约见
    [document-contract.md](document-contract.md)。
 4. **对象是上下文，界面是投影**：目录/文件是对象，标签页、聊天、模式行都是它的展示；
@@ -180,16 +180,17 @@ Lisp 对象图（Emacs 是文本）、agent 是原生居民（每个目录/文�
 | **view** | 怎么显示：源码视图 / 渲染视图、框、单元格、padding | 不生成补白文本节点，不写 document |
 
 `.md` / `.eikon` 的差异是 mode + codec，不是节点模型；聊天/编辑区/帮助/包列表都是
-同一套模型的 view。当前实现只统一了顶层协议，块级与格式间的收口见
-[UD1](tasks/UD1-unified-document.md)。
+同一套模型的 view。块级与格式间已由 UD1 收口（2026-11-05），见
+[UD1](archive/2026-11-UD1-unified-document.md)。
 
 ## 3. 核心设计
 
 ### 3.1 缓冲区、document 与 surface
 
 - 缓冲区用 **Cluffer** 的行/项协议；一个 item 可以是字符，也可以是任意 Lisp 对象。
-- 编辑面是 **document**：`code/base/document-adapter.lisp` 把缓冲区投影成节点序列，
-  `eikonal.typesetting` 排盒，`document-surface-pane` 负责绘制、光标、选区与命中。
+- 编辑面是 **document**：`.txt` 由 `code/base/document-adapter.lisp` 把缓冲区投影成
+  节点序列，`.md` / `.eikon` 直接用树 document；`eikonal.typesetting` 排盒，
+  `document-surface-pane` 负责绘制、光标、选区与命中。
 - T8 之后没有独立的语法 view/analyzer 层；`:view-class` / `:view-maker` /
   `:analyzer-class` 已从模式定义中删除，编辑面由 document surface 承担。
 - 布局按 typeset 的盒/行/块，不再按 Cluffer 行；line view 是可读源码的回退，
@@ -230,7 +231,8 @@ kind 由对应包在加载时登记。
 
 - **decorations**：挂在缓冲区外的属性区间（行/列），新覆盖旧；框架认识
   `:text-style` / `:ink` / `:background-ink` / `:presentation`，其余原样携带。
-- **undo/redo**：按命令分组，记录 Cluffer 原始编辑的逆操作；装饰与 document 事务也进历史。
+- **undo/redo**：按命令分组，记录 document 事务的逆操作；装饰与对象编辑也进历史
+  （Cluffer 的旧 undo 引擎与 `code/base/undo.lisp` 已删）。
 - **kill ring**：全局一份，条目是 `document-fragment`（节点 + 注解 + 来源）；
   纯文本只是它的投影，系统剪贴板仍只走纯文本。
 - **补全**：`COMPLETION-FUNCTIONS` 提供 `(buffer point) -> spec`；base 不认识 UI，
@@ -242,8 +244,8 @@ kind 由对应包在加载时登记。
 在目标上，同一套 document 模型的多种序列化由后缀/mode 分派：
 
 - **纯文本**（UTF-8）：退化 document（text-run + line-break），写出去就是正文本身。
-- **Markdown**：`markdown-mode` 的 codec；当前实现是 buffer + blocks，目标是把源码
-  保真收进 codec 的 raw span（见 [UD1](tasks/UD1-unified-document.md)）。
+- **Markdown**：`markdown-mode` 的 codec；树文档 + raw span，未编辑区域逐字节保留
+  （[UD1](archive/2026-11-UD1-unified-document.md)）。
 - **文档页面**：`.eikon`（v3，默认）与 legacy `.eik`（只读）。一个页面写成**可运行的
   Lisp 形式**，载入即执行：
 

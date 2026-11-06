@@ -3,7 +3,7 @@
 > 状态：current（协议已落地，API v11）：阶段 0 的 details/平台合并、阶段 1 的 kind
 > 自注册、阶段 2 的 face 归位、阶段 3 的 PDF platform provider、阶段 4 的
 > resolver/context、阶段 5 的 legacy constructor 表都已完成；本文保留设计动机与边界。
-> 最后核对：2026-11-04（状态从 design 改为 current，内容未改）。
+> 最后核对：2026-11-06（UD1 块表示对齐；状态从 design 改为 current，内容未改）。
 > 相关：[architecture.md](architecture.md)、[document-model.md](document-model.md)、
 > [extending.md](extending.md)、[package-system.md](package-system.md)、
 > [theme.md](theme.md)、[rich-text.md](rich-text.md)。
@@ -180,9 +180,10 @@ core 只保留三个内置 kind：
 - 共同 kind：`:heading` / `:list` / `:list-item` / `:quote` / `:code` /
   `:table` / `:table-row` / `:table-cell` / `:rule` / `:raw`。
 - 语言包负责把语法映射到这些 kind，并实现自己的 codec 方法；不另起节点类族。
-- `.md` / `.eikon` 目标是同一套 document 模型，格式差异在 codec；块内位置用路径
-  （[UD1](tasks/UD1-unified-document.md)）。
-- 当前 `block` 节点协议已有，但 Markdown/聊天仍走扁平表示；迁移阶段见 [UD1](tasks/UD1-unified-document.md)。
+- `.md` / `.eikon` 是同一套 document 模型，格式差异在 codec；块内位置用路径
+  （[UD1](archive/2026-11-UD1-unified-document.md)）。
+- `block` 节点协议与 Markdown/聊天的块表示已统一（UD1 Stage 0–5）；见
+  [UD1](archive/2026-11-UD1-unified-document.md)。
 
 ### 4.3 行内对象渲染
 

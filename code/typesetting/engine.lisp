@@ -30,13 +30,19 @@
   (declare (ignore node context))
   (error "typeset-node 没有为这个行内对象提供盒。"))
 
-(defun %block-style (kind)
-  "块的基本排版参数：quote/code/list；未知的块不额外留白。"
-  (case kind
-    (:quote (values 12.0 4.0 4.0 nil))
-    (:code (values 8.0 4.0 4.0 :code))
-    (:list (values 12.0 2.0 2.0 nil))
-    (t (values 0.0 0.0 0.0 nil))))
+(defun %block-style (kind &key compact)
+  "块的基本排版参数：quote/code/list；未知的块不额外留白。
+
+COMPACT 为真时不留缩进/段距（只保留背景标记）：聊天用它把代码块排成和旧的摊平
+投影一样的位置（块节点上线后视觉基线不能整体位移，见 UD1 3.3）。
+"
+  (if compact
+      (values 0.0 0.0 0.0 (and (eq kind :code) :code))
+      (case kind
+        (:quote (values 12.0 4.0 4.0 nil))
+        (:code (values 8.0 4.0 4.0 :code))
+        (:list (values 12.0 2.0 2.0 nil))
+        (t (values 0.0 0.0 0.0 nil)))))
 
 (defun %split-table-row (text)
   "表格行优先按 | 切，其次按 Tab；去掉首尾空白。"
@@ -66,8 +72,170 @@
                        (vector-push-extend cell-width widths))))))
     (coerce widths 'vector)))
 
+(defvar *typeset-path* #()
+  "排版时当前块在 document 里的路径；嵌套块按层追加（UD1 3.1）。")
+
+(defun child-path (parent index)
+  "PARENT 路径后追加一层子节点下标。"
+  (concatenate 'vector parent (vector index)))
+
+(defparameter +table-cell-padding+ 6.0
+  "表格单元格左右/上下内边距（像素）。")
+
+(defun %table-rows (node)
+  (remove-if-not (lambda (child)
+                   (and (eq (doc:node-kind child) :block)
+                        (eq (doc:node-block-kind child) :table-row)))
+                 (doc:node-children node)))
+
+(defun %row-cells (row)
+  (remove-if-not (lambda (child)
+                   (and (eq (doc:node-kind child) :block)
+                        (eq (doc:node-block-kind child) :table-cell)))
+                 (doc:node-children row)))
+
+(defun %table-columns (rows context)
+  "每列的内容宽：所有行里该列最宽单元格的文本宽。"
+  (let ((widths (make-array 0 :adjustable t :fill-pointer 0))
+        (metrics (typeset-context-metrics context)))
+    (dolist (row rows)
+      (loop for cell in (%row-cells row)
+            for column from 0
+            for text = (doc:node-plain-text cell)
+            for width = (max 0.0 (nth-value 0 (measure-run metrics nil text)))
+            do (if (< column (length widths))
+                   (setf (aref widths column) (max (aref widths column) width))
+                   (vector-push-extend width widths))))
+    (coerce widths 'vector)))
+
+(defvar *table-row-index* 0
+  "排版表格单元格时的行下标（动态绑定，只给路径用）。")
+(defvar *table-column-index* 0
+  "排版表格单元格时的列下标（动态绑定，只给路径用）。")
+
+(defun %cell-line-boxes (cell context width)
+  "单元格里的一行一盒；按 :ALIGN 在 WIDTH 内对齐。"
+  (let* ((align (getf (doc:node-attributes cell) :align :left))
+         (inner (max 1.0 (- width (* 2 +table-cell-padding+))))
+         (lines (typeset-paragraph
+                 (doc:node-children cell)
+                 (typeset-context-metrics context)
+                 inner
+                 :base-path (child-path (child-path *typeset-path*
+                                                    *table-row-index*)
+                                        *table-column-index*)
+                 :style-context (typeset-context-style-context context)
+                 :boundaries (typeset-context-boundaries context)
+                 :line-break (typeset-context-line-break context)))
+         (y +table-cell-padding+))
+    (dolist (line lines)
+      (let* ((natural (line-box-width line))
+             (slack (max 0.0 (- inner natural)))
+             (dx (case align
+                   (:right (+ +table-cell-padding+ slack))
+                   (:center (+ +table-cell-padding+ (/ slack 2)))
+                   (t +table-cell-padding+))))
+        (setf (line-box-y line) y)
+        (dolist (box (line-box-boxes line))
+          (incf (box-x box) dx))
+        (incf (box-x line) dx)
+        (incf y (+ (line-box-height line) 2.0))))
+    lines))
+
+(defun %typeset-table-block (node context)
+  "树里的 `:TABLE` 块：行 → 单元格盒，列宽按内容量、按 :ALIGN 对齐。
+
+每个盒带 `PATH`（`#(表 行 单元格 …)`），命中/光标可以按路径回到 document。"
+  (let* ((rows (%table-rows node))
+         (columns (%table-columns rows context))
+         (column-count (length columns))
+         ;; 列**盒**宽 = 内容宽 + 两侧内边距；`COLUMNS` 仍报内容宽（调用方按内容量）。
+         (column-box-widths (map '(vector real)
+                                 (lambda (width)
+                                   (+ width (* 2 +table-cell-padding+)))
+                                 columns))
+         (column-offsets (make-array column-count))
+         (x 0.0)
+         (row-boxes '())
+         (y 0.0)
+         (total-width 0.0))
+    (loop for column below column-count
+          do (setf (aref column-offsets column) x)
+             (incf x (aref column-box-widths column))
+             (setf total-width x))
+    (loop for row in rows
+          for row-index from 0
+          do (let* ((cells (%row-cells row))
+                    (cell-boxes '())
+                    (cell-height 0.0))
+               (loop for cell in cells
+                     for column from 0
+                     for width = (if (< column column-count)
+                                     (aref column-box-widths column)
+                                     0.0)
+                     for lines = (let ((*table-row-index* row-index)
+                                       (*table-column-index* column))
+                                   (%cell-line-boxes cell context width))
+                     for height = (if lines
+                                      (+ (reduce #'+ lines
+                                                 :key (lambda (line)
+                                                        (+ (line-box-height line) 2.0)))
+                                         +table-cell-padding+)
+                                      (* 2 +table-cell-padding+))
+                     do (let ((cell-box (make-block-box
+                                         :children lines
+                                         :width width
+                                         :height height
+                                         :depth 0.0
+                                         :x (if (< column column-count)
+                                                (aref column-offsets column)
+                                                0.0)
+                                         :y 0.0
+                                         :block-kind :table-cell
+                                         :path (child-path (child-path *typeset-path*
+                                                                       row-index)
+                                                           column))))
+                          (push cell-box cell-boxes)
+                          (setf cell-height (max cell-height height))))
+               (let ((row-box (make-block-box
+                               :children (nreverse cell-boxes)
+                               :width total-width
+                               :height cell-height
+                               :depth 0.0
+                               :x 0.0
+                               :y y
+                               :block-kind :table-row
+                               :path (child-path *typeset-path* row-index))))
+                 (push row-box row-boxes)
+                 (incf y cell-height))))
+    (make-block-box :children (nreverse row-boxes)
+                    :width total-width
+                    :height y
+                    :depth 0.0
+                    :block-kind :table
+                    :columns columns
+                    :path *typeset-path*)))
+
+(defun %block-child-paragraph (child context base)
+  "把一个**嵌套块**排成一行盒：调 TYPESET-NODE 递归，包装成 line-box。"
+  (let ((box (typeset-node child context)))
+    (make-line-box
+     :boxes (list box)
+     :node-first base
+     :node-last base
+     :width (box-width box)
+     :height (+ (box-height box) (box-depth box))
+     :ascent (box-height box)
+     :descent (box-depth box))))
+
 (defmethod typeset-node ((node doc:block) context)
-  "默认块：把子节点按段落排成 block-box；quote/code/list 带缩进与间距。"
+  "默认块：把子节点按段落排成 block-box；quote/code/list 带缩进与间距。
+
+`:TABLE` 且子节点是 `:TABLE-ROW` 块时走单元格排版；嵌套块按 `*TYPESET-PATH*`
+逐层追加路径。"
+  (when (eq (doc:node-block-kind node) :table)
+    (let ((rows (%table-rows node)))
+      (when rows (return-from typeset-node (%typeset-table-block node context)))))
   (let* ((children (doc:node-children node))
          (paragraphs (%paragraphs children))
          (child-indices (make-hash-table :test #'eq))
@@ -78,19 +246,26 @@
           for index from 0
           do (setf (gethash child child-indices) index))
     (multiple-value-bind (indent before after background)
-        (%block-style (doc:node-block-kind node))
+        (%block-style (doc:node-block-kind node)
+                      :compact (getf (doc:node-attributes node) :compact))
       (incf y (+ before indent))
       (dolist (paragraph paragraphs)
-        (let* ((paragraph-lines
-                 (typeset-paragraph
-                  paragraph
-                  (typeset-context-metrics context)
-                  (typeset-context-width context)
-                  :style-context (typeset-context-style-context context)
-                  :boundaries (typeset-context-boundaries context)
-                  :line-break (typeset-context-line-break context)
-                  :justify (typeset-context-justify context)
-                  :base-index (gethash (first paragraph) child-indices 0)))
+        (let* ((base (gethash (first paragraph) child-indices 0))
+               (paragraph-lines
+                 (if (and (= (length paragraph) 1)
+                          (eq (doc:node-kind (first paragraph)) :block))
+                     (let ((*typeset-path* (child-path *typeset-path* base)))
+                       (list (%block-child-paragraph (first paragraph) context base)))
+                     (typeset-paragraph
+                      paragraph
+                      (typeset-context-metrics context)
+                      (typeset-context-width context)
+                      :style-context (typeset-context-style-context context)
+                      :boundaries (typeset-context-boundaries context)
+                      :line-break (typeset-context-line-break context)
+                      :justify (typeset-context-justify context)
+                      :base-index base
+                      :base-path *typeset-path*)))
                (count (length paragraph-lines))
                (index 0))
           (dolist (line paragraph-lines)
@@ -105,6 +280,8 @@
       (make-block-box :children (nreverse lines)
                       :width (+ width indent indent)
                       :height y :depth 0.0
+                      :path *typeset-path*
+                      :language (getf (doc:node-attributes node) :language)
                       :block-kind (doc:node-block-kind node)
                       :padding 0 :indent indent
                       :spacing-before before :spacing-after after

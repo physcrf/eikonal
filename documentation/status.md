@@ -1,8 +1,10 @@
 # 当前状态
 
-> 状态：current；最后核对：2026-11-05（Q1 工程健康度收口：变异 30/30、`--full` 113 个
-> 审计；0.3.1 之后 66 个提交未发版；新增 [UD1](tasks/UD1-unified-document.md) 统一模型、
-> [WB1](tasks/WB1-word-boundary.md) 词边界规划）。
+> 状态：current；最后核对：2026-11-06（0.3.1 之后未发版；
+> [UD1](archive/2026-11-UD1-unified-document.md) **Stage 0–5 完成**：路径位置、Markdown 源保真树、
+> 块/单元格渲染、可编辑代码块/表格、旧路清理；[WB1](archive/2026-11-WB1-word-boundary.md)
+> **完成（core）**：词边界统一 + Stage 3 provider + Stage 4 的 mode provider 与
+> `:subword`；分词器包外置。门禁结果以 `dev/.gate.log` 为准）。
 > **本文是状态的唯一事实源**：能力矩阵、已知缺口、验证结果只在这里维护。
 > 其他文档只写设计与做法，不复制状态表。
 > 代码基线：核心 `v0.3.1`（tag）；九个包仍为 `v0.3.0`（本版没有包侧改动，运行时
@@ -46,9 +48,9 @@
 
 | 层 | 已有 | 缺口（→ [platform-roadmap.md](platform-roadmap.md)） |
 | --- | --- | --- |
-| 命令层 | 用户/内部命令可见性迁移完成；M-x 与帮助只列用户命令 | 命令元数据（safety-level/undo-group）、`call-command` 公共入口 |
-| 自省 | `C-h` 全套：describe-function/variable/symbol/key、where-is、apropos、describe-mode；数据层已抽成 `help-data` | agent 有 22 个工具（8 个查询 + `editor-page` + `editor-call-command`/`editor-undo`/`editor-redo` + 6 个 `lisp-*` 只读 + `lisp-compile`/`lisp-eval`/`lisp-load-system`/`lisp-build`，写默认关、`EIKONAL_AGENT_RUNTIME_WRITE=1` 才开；compile/eval/load-system 逐次审批，load-system 仅 `eikonal*`；构建走一次性子进程；另有既有的 `editor-buffers`/`editor-read`/`editor-write`，API v10）；命令调用限 14 条白名单，`revert-buffer` 需审批；对象编辑仍走命令，`editor-write` 只做纯文本兜底；宿主运行时读写都已接上，写默认关闭 |
-| 会话 | 每目录/文件一条 AI 会话；harness 为可选同进程后端 | agent 工具面、权限与审批、评测 |
+| 命令层 | 用户/内部命令可见性迁移完成；命令元数据（`:safety` / `:undo-group` / `:approval` / `:agent-callable`）与 `call-command` 公共入口随 0.3.1 收口；M-x 与帮助只列用户命令 | 无（0.3.1 已收口）；白名单扩容按需 |
+| 自省 | `C-h` 全套 + `help-data`；agent 侧 22 个工具与 help 同源（8 个查询 + `editor-page` + 命令调用/undo/redo + 6 个 `lisp-*` 只读 + compile/eval/load-system/build），API v10 | 写面默认关、逐次审批（P2）；宿主运行时写按需开；命令调用限 14 条白名单 |
+| 会话 | 每目录/文件一条 AI 会话；harness 为可选同进程后端 | 权限与审批收口、评测（P2；EV1 判据未满足） |
 | 包与生态 | 清单/版本/依赖/安装、`eikonal.api` 版本、九个包 | LSP；包文档与索引；API 冻结 |
 | 应用 | typeset、chat、dired、eikon、image、link | 0.2.0 已收口；后续按 §3 缺口 |
 
@@ -76,11 +78,15 @@ document 事务。`./dev/check-all.sh --full` exit 0（`check-extended-command-f
 （112 个审计）**CHECK-ALL-OK**。
 2026-11-05（Q1 收口）：变异种子加到 **30/30 全红**，`--full` **113 个审计
 CHECK-ALL-OK**；新增恢复演练、容器脚本与 `tools/check-doc-links.py`，细节见
-[tasks/Q1-engineering-health.md](tasks/Q1-engineering-health.md)。
+[Q1](archive/2026-11-Q1-engineering-health.md)。
 2026-11-05（Q1 之后）：位置语义收口（`LINE-BREAK` 行尾、行/列换算走 adapter、末尾
 `DOCUMENT-END-POSITION`）与自动保存（[autosave.md](autosave.md)）；
 `check-document-surface` 106 项、`check-main-surface` 93 项、`check-chat-input` 45 项；
 `./dev/check-all.sh` **CHECK-ALL-OK**。
+2026-11-06（UD1/WB1 收口）：13 个相关审计全绿（`=== CHECK-ALL-OK ===`，命令见
+`dev/.gate.log` 的 gate start 行）：`word-motion` 101、`document-unification` 37、
+`block-edit-fuzz` 109、`tree-editing` 29、`document-paths` 44、`markdown-surface` 22、
+`document-write-paths` 20。全量 `--full` 仍以 `dev/.gate.log` 为准。
 更早的验证记录（2026-11-01 及以前）见
 [history/2026-11-history-logs.tar.gz](history/2026-11-history-logs.tar.gz)；这里只保留最近一次。
 
@@ -95,6 +101,11 @@ CHECK-ALL-OK**；新增恢复演练、容器脚本与 `tools/check-doc-links.py`
 | major / minor / global minor 模式 | ✅ | 命令表 / 变量 / 钩子 / 自动选模式 |
 | 命令层 | ✅ | 用户命令 / 内部命令可见性已接入；find-file、undo/redo、C-h 一族、包/主题、isearch/query-replace、文件/窗口开关、kill-ring/document 入口、聊天用户动作、save-buffer/M-x/注释/补全入口已迁移，核心 legacy 已清零，DEFINE-COMMAND 默认 internal；Markdown/image/rich-text/math 包均已迁移 |
 | 撤销 / 重做 | ✅ | 按命令分组，装饰进历史 |
+| 词边界（WB1 MVP + Stage 3） | ✅ | `next-word-boundary`：中文按字、中文标点是边界，英文/代码不回归，组合字符/emoji 不拆簇；C-左/右、C-S-左/右、`M-@`、`M-d`/`M-BS` 共用同一边界。Stage 3：`:code`（整标识符）、`:path`（按段）、`:cell`（散文）provider，Markdown 围栏内自动切 `:code`（`mode-word-boundary-kind`）；`check-word-motion` 94 项。**Stage 4 核心机制已做**：`mode-word-boundary-provider`
+  （mode 注册分词器；失败/NIL/越界回落默认；代码/路径 kind 不经分词器）；分词器本身
+  留在独立包。**可选 `:subword` 已做**：`mode-word-boundary-subword-p`（默认 NIL），
+  `:CODE` 里按 camelCase 拆（`fooBar`、`HTTPServer` 缩写边界），命令与 C-左/右 共用；
+  `check-word-motion` 101 项 |
 | kill ring / 系统剪贴板 | ✅ | 全局环存 `document-fragment`（节点 + 注解 + 来源）；公式/图片/富文本跨缓冲区；`C-c C-y` 查看来源；系统剪贴板仍只走纯文本（`C-M-y` 可从系统剪贴板粘回） |
 | 文件读写 / `.eikon` | ✅ | 纯文本 + 可运行页面；后缀 → 格式由注册表分派，核心不硬编码 |
 | 自动保存 / 崩溃恢复 | ✅ | 30 秒快照到 `~/.cache/eikonal/autosave/`（`EIKONAL_AUTOSAVE_DIR` 可换，`EIKONAL_AUTOSAVE=0` 关）；只拍 `:text` 文件缓冲区；`M-x recover-autosave`；见 [autosave.md](autosave.md) |
@@ -114,9 +125,9 @@ CHECK-ALL-OK**；新增恢复演练、容器脚本与 `tools/check-doc-links.py`
 | 公式直接编辑 | 🟡 | 点入子式后直接敲字符/退格；`a+b`、`x^2`、`a/b`、`(a+b)` 成结构，普通名字成文本；结构命令与真实盒光标可用 |
 | 公式撤销 | ✅ | `document-undo`/`redo` 优先（连续键入合并）；公式自己的栈只作事务外的回落 |
 | 公式编辑事务 | 🟡 | 公式修改作为 `document-object-edit` 进命令的 document 事务；节点本身仍是原子 item |
-| 统一 document 模型 | 🟡 | **顶层**协议 ✅：Phase 0–5、缓冲区后端、kill-ring fragment、注解与 `.eikon` 页面（legacy `.eik`）、renderer/Document 窗口、事务/撤销、聊天/帮助 document view。**块级/格式间**仍未统一：Markdown 是 buffer + blocks、聊天摊平后按属性反推块、位置进不了块；目标与阶段见 [UD1](tasks/UD1-unified-document.md)（2026-11-05 规划） |
+| 统一 document 模型 | ✅ | 顶层与块级都已收口（[UD1](archive/2026-11-UD1-unified-document.md) Stage 0–5，2026-11-05）：`document-position` = 路径 + 偏移，块/单元格可寻址；`.md` 默认树文档 + raw span 最小重写（未编辑区域逐字节保留）；聊天代码/表格是 block 节点，不再按属性反推；块/单元格可编辑、可撤销。残余：树文档 IME 未单测、`visual-baseline` 有 12 张随另一窗口的 chip 改动待重建 |
 | document 节点布局 | ✅ | `eikonal.typesetting` + `document-surface-pane`：盒/行/块、光标、选区、滚动、布局缓存、对象命中；样式按 annotation span 生效；txt/md/eik 默认主编辑区走 surface，line view 可一键回退 |
-| mode document 能力 / session | ✅ | Phase A–F 已接入：能力/操作白名单、`session-edit`、`document-surface-pane`、`text-mode`、`eikon-mode`/tree backend、Markdown 结构命令、主编辑区 surface；line view 保留 fallback |
+| mode document 能力 / session | ✅ | Phase A–F 已接入：能力/操作白名单、`session-edit`、`document-surface-pane`、`text-mode`、`eikon-mode`/tree backend、Markdown 树 session 命令、主编辑区 surface；line view 保留 fallback |
 | `eikon-mode` / `.eikon` | ✅ | `eikonal.eikon` 包提供 `.eikon` v3 页面（v1/v2 照读）与 `eikon-mode`；与 `.md` 目标同一套 document 模型（各自一棵树；页面是 codec），公式/图片/链接/嵌入文档对象往返，块 v2/v3、只读 header、主窗格 tree surface、line view 回退、`.eik` 只读 legacy |
 | 嵌入文档引用 | ✅ | 按 path/title 保存，只读预览，`C-c C-o` 打开；`M-x eikon-import-document` 铺平 |
 | `text-mode` / `.txt` | ✅ | `.txt` / `.text` / 无后缀回落到 text-mode；能力只有 text.edit/selection/copy，codec 是纯文本；对象/块拒绝且不改正文；含对象的缓冲区进入时只读并显式诊断、存盘拒绝 |
@@ -128,11 +139,11 @@ CHECK-ALL-OK**；新增恢复演练、容器脚本与 `tools/check-doc-links.py`
 | 包加载/卸载 | ✅ | 加载先递归 `:requires`（eikon → link/math/image、latex → ebib）；卸载有已加载依赖者时拒绝，需 `:force`；推荐包集 + `M-x install-recommended-packages` |
 | 包运行时 API 边界 | ✅ | 九个可安装包（markdown / math / image / link / smex / eikon / pdf / ebib / latex）都以 `eikonal.api` 为入口，另按需依赖 CLIM / rich-text / 彼此的公开系统；rich-text 已入核，直接依赖 editor.base/base/cluffer |
 | 包运行时 Phase 2 | ✅ | 钩子归属、禁用状态持久化、命令/键绑定清理（按清单命令） |
-| Markdown 包 | ✅ | 行级 decoration → document annotation 投影，视图按 run 绘制；声明 v4 document 能力与 `:markdown` codec；布局仍按 Cluffer 行（UD1 目标是同一套 document 模型 + raw span codec） |
+| Markdown 包 | ✅ | 树文档 + 源保真 codec（UD1）：块节点带 raw span，未编辑区域逐字节保留、编辑只重写被碰块；声明 v4 document 能力与 `:markdown` / `:markdown-tree` codec；块/表格按 block box 排版 |
 | Markdown 表格边界 | ✅ | 转义竖线、空单元格、首尾竖线、对齐、序列化转义、结构编辑区间；`check-markdown-table-edges` 48 项 |
-| Markdown 结构编辑 | ✅ | bold/italic/code、标题 set/promote/demote、列表/任务、引用、围栏、链接走 `session-edit`，只改源码 span；表格命令见下一行 |
-| Markdown 表格结构 | ✅ | 插/删行、插/删列、对齐循环；表头/分隔行/最后一列保护；一次命令一个事务、一次撤销；缩进/无首尾竖线/转义竖线；`check-markdown-table-structure` 117 项 |
-| 主编辑区切 surface（F） | ✅ | 有文件或普通命名的 txt/md 经 `show-buffer`/打开文件默认把主窗格换成 document-surface-pane（buffer backend），`.eikon` 打开也在主窗格用 tree session（legacy `.eik` 同）；`C-x C-v` 切换、`Esc`/`C-c C-r` 回 line view（回退后 auto 关闭）。光标/选区/滚动迁移、编辑/保存/回 point、M-w/C-y kill ring、C-s/C-r surface 搜索已通；`.eikon` 回 line view 显示只读源码缓冲区，再切回复用同一棵 tree document；IME 的 preedit/候选框定位、非 ASCII/IME 提交字符走 session、txt/md/eikon surface 分窗（每窗独立 session/view state 与撤销归属）、回车/C-k/C-w/C-y/C-x u、C-M-0 关分窗、C-M-1 提升额外 surface、滚动回 line view 等 surface 编辑/窗口状态已接 |
+| Markdown 结构编辑 | ✅ | 树 session 直接改节点：任务框 `C-c C-t`、插入块 `C-c C-h/e/q/l`、复制代码块 `C-c C-b`、表格命令见下一行；旧 span 结构命令（bold/italic/标题/列表/引用/围栏/链接）已于 Stage 5 删除 |
+| Markdown 表格结构 | ✅ | 插/删行（`C-c C-i` / `C-c C-k`）、插/删列（`C-c C-j` / `C-c C-m`）、对齐循环（`C-c C-a`）、Tab / Shift-Tab 换格；表头/分隔行/最后一列保护；一次命令一个事务、一次撤销；`check-markdown-rewrite` / `check-markdown-surface` 覆盖 |
+| 主编辑区切 surface（F） | ✅ | 有文件或普通命名的 txt/md 经 `show-buffer`/打开文件默认把主窗格换成 document-surface-pane（txt 走 buffer backend、`.md` 走 tree backend），`.eikon` 打开也在主窗格用 tree session（legacy `.eik` 同）；`C-x C-v` 切换、`Esc`/`C-c C-r` 回 line view（回退后 auto 关闭）。光标/选区/滚动迁移、编辑/保存/回 point、M-w/C-y kill ring、C-s/C-r surface 搜索已通；`.eikon` 回 line view 显示只读源码缓冲区，再切回复用同一棵 tree document；IME 的 preedit/候选框定位、非 ASCII/IME 提交字符走 session、txt/md/eikon surface 分窗（每窗独立 session/view state 与撤销归属）、回车/C-k/C-w/C-y/C-x u、C-M-0 关分窗、C-M-1 提升额外 surface、滚动回 line view 等 surface 编辑/窗口状态已接 |
 | 面板统一（G） | ✅ | 主题列表、帮助、包列表默认入口是 read-only document session；聊天 document 视图是可刷新只读 session；主聊天面板的 surface **从第一帧就是**（T8c-3③ 旧自绘窗格连同 2 个实现文件、旧类、frame 槽一起删了，约 2704 行；`check-chat-surface` 现覆盖 93 项） |
 | 其他语言包 | ⛔ | 等 Markdown 模板稳定后按同一套加 |
 | IME 真键盘 | ✅ | 用户确认真实桌面 fcitx 可用；`check-ime` 覆盖 committed text/组合态管线 |
@@ -143,16 +154,28 @@ CHECK-ALL-OK**；新增恢复演练、容器脚本与 `tools/check-doc-links.py`
 
 ### 3.1 document / 编辑区
 
-- **词边界（WB1，2026-11-05 规划）**：C-左/右 在 document surface 与 line view 各用一套
-  判定（`alphanumericp` vs ASCII 标点），中文会整句跳，`M-d`/`M-BS` 也可能对不上。
-  目标是 `next-word-boundary` + 两个位置适配器 + 一套命令；默认 Unicode，中文分词
-  可选。见 [WB1](tasks/WB1-word-boundary.md)。
+- **词边界（WB1，已完成 core，2026-11-05）**：`next-word-boundary` 统一 C-左/右、
+  C-S-左/右、`M-@`、`M-d`/`M-BS`；默认 Unicode provider（中文按字、中文标点是边界，
+  组合字符/emoji 不拆簇），document/buffer 两个适配器。Stage 3 的 `:code` / `:path` /
+  `:cell` provider 与 Markdown 围栏切 `:code` 已落地；Stage 4 的 mode provider 与
+  `:subword` 已落地，具体语言分词器包按文档口径留在独立包。**剩余**：20k 行单次
+  C-右的性能预算未做（见 [WB1](archive/2026-11-WB1-word-boundary.md) §10.4）。
 
-- **块级统一（UD1，2026-11-05 规划）**：块节点已存在，但 Markdown 仍是
-  buffer + blocks + annotation 双真相、聊天仍把 block 摊平后按属性反推、
-  `document-position` 进不了块。目标是 `.md` / `.eikon` 同一套 document 模型、
-  路径位置、块/单元格可编辑、源码保真 codec；分 6 个 Stage，见
-  [UD1](tasks/UD1-unified-document.md)。
+- **统一 document 模型（UD1，已完成，2026-11-05）**：Stage 0–5 全部落地。
+  - 位置：`document-position` = 路径 + 偏移（扁平构造只作兼容），layout 盒、caret、
+    hit-test、选区、注解、undo 都走路径（`check-document-paths` 44 项）。
+  - Markdown：`:MARKDOWN-TREE` 默认，`markdown-document` 只剩渲染投影；块/单元格
+    带 raw span，未编辑文档逐字节往返（CRLF/BOM 原样），编辑只重写被碰块
+    （`check-document-unification` 37/37）。
+  - 渲染：`block-box` / cell box 带路径，`paint-block-frame` 统一代码卡/引用/表格；
+    聊天代码与表格是 block 节点，不再摊平后按属性反推。
+  - 编辑：`.md` 默认树文档，代码块/表格单元格可直接编辑；任务框、表格结构、Tab 换格、
+    复制代码块、插入块、另存都走 session 事务；`check-block-edit-fuzz` 109 项覆盖随机
+    编辑、逐字节撤销与重做。
+  - 清理：旧摊平表格、聊天属性反推、`EIKONAL_MARKDOWN_TREE` 开关、markdown 旧 span
+    结构命令（`structure.lisp`）已删；`base-index` 复核为 typesetting 参数保留。
+  - 残余：树文档 IME 未单独测；`visual-baseline` 有 12 张 heading/emphasis 随另一窗口的
+    行内 chip 改动待重建。细节与判据见 [UD1](archive/2026-11-UD1-unified-document.md) §10。
 
 - **主编辑区**的 txt/md/eik 默认走 `document-surface-pane`；line view 保留为
   `C-x C-v` / `Esc` / `C-c C-r` 的 fallback。剩余细节是少数全局命令的 surface 版本、
@@ -263,7 +286,7 @@ CHECK-ALL-OK**；新增恢复演练、容器脚本与 `tools/check-doc-links.py`
 - IME 真键盘按用户确认真实桌面 fcitx 可用；合成事件与组合态管线由 `check-ime`
   覆盖。Xvfb 环境里 SDL2 没接上 fcitx，那只是该测试环境的限制，不再当作阻塞。
 - 审计脚本数量以 `ls dev/audits/check-*` 和 `check-all.sh` 的 `run_audit` 为准；
-  `--full` 跑 113 个（114 个 `.lisp` + 2 个 `.sh`），3 个跨仓审计由 `make packages`
+  `--full` 跑 124 个（125 个 `.lisp` + 2 个 `.sh`），3 个跨仓审计由 `make packages`
   调用；已迁包的审计在各自包仓。索引见 `dev/audits/README.md`。
 - 审计门禁：每个脚本 300s 超时（`EIKONAL_AUDIT_TIMEOUT` 可调）、状态目录指向临时
   目录、失败判据覆盖 `@@@ 失败` / `@@@ 出错` / `*-FAILED`；退出码失败自动重跑一次
@@ -291,14 +314,15 @@ CHECK-ALL-OK**；新增恢复演练、容器脚本与 `tools/check-doc-links.py`
 计划与任务已归档，打包在
 [archive/2026-11-archive-docs.tar.gz](archive/2026-11-archive-docs.tar.gz)。
 
-- **当前缺口**：以本文 §3 为准，不再单独维护缺口队列。
+- **当前缺口**：以本文 §3 为准，不再单独维护缺口队列。UD1（统一 document）与
+  WB1（词边界，core）已于 2026-11-05 收口，见 [tasks/README.md](tasks/README.md) §2。
 - **P2 判据缺口**：Tier B core 45/45、加难集 12 任务 × 3 = **36/36** 都饱和；换过五
   种题型（含弱模型与对抗性 oracle）仍无区分度，「可测改善」判不出来。EV1 已按
   「工作项完成、判据未满足」收口，结论与替代方案见
-  [tasks/EV1-eval-harder.md](tasks/EV1-eval-harder.md) §1.8。
+  [EV1](archive/2026-11-EV1-eval-harder.md) §1.8。
 - **Q1 工程健康度**：工作项全部完成（2026-11-05）：变异 30/30、`--full` 113 个审计全绿、
   两条架构缝各有第一切片、恢复演练与容器脚本落地；容器实测移出总验收，只剩「效果
-  判据」要等两个版本回看。见 [tasks/Q1-engineering-health.md](tasks/Q1-engineering-health.md)。
+  判据」要等两个版本回看。见 [Q1](archive/2026-11-Q1-engineering-health.md)。
 - **LM1 / CH1 已完成并归档**：地基最后一公里与聊天输入框/焦点地基分别见
   [archive/LM1-foundation-last-mile.md](archive/LM1-foundation-last-mile.md)、
   [archive/CH1-chat-ui-foundation.md](archive/CH1-chat-ui-foundation.md)；聊天检查见

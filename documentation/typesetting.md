@@ -1,6 +1,6 @@
 # typesetting：文本排版内核
 
-> 状态：current；最后核对：2026-11-04（T9b 块盒/分页已落地，签名与查询按代码核对）。
+> 状态：current；最后核对：2026-11-06（UD1 块盒/路径对齐；T9b 块盒/分页已落地，签名与查询按代码核对）。
 > 系统：`eikonal.typesetting`；盒协议从 v6 起，v13 补了 surface/typeset 协议原语。
 > 设计来源：[迁移期规划（归档）](archive/2026-10-document-migration.md) §3；实现：
 > [`code/typesetting/`](../code/typesetting/)。
@@ -121,6 +121,6 @@ quote/code/list 已有默认缩进/间距；code 用 `background :code` 标记�
 table 的 `columns` 由 `%table-column-widths` 按每列最宽内容填（`engine.lisp`），
 尚无列宽调整/合并。
 
-块节点默认排成 `block-box`，子行仍是 `line-box`。目前只读渲染，表格/引用/代码的
-具体间距和边线由后续任务特化；不接结构编辑。目标态（[UD1](tasks/UD1-unified-document.md) Stage 1/3）：`block-box`
-带 document 路径，表格排 cell box，框/单元格可命中并支持可编辑块；路径位置先落地。
+块节点默认排成 `block-box`，子行仍是 `line-box`。只读渲染由 `paint-block-frame` 画
+代码卡/引用/表格；[UD1](archive/2026-11-UD1-unified-document.md) Stage 1/3 已落地：`block-box` 带
+document 路径，表格排 cell box，框/单元格可命中；可编辑块走 document surface。

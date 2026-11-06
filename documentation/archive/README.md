@@ -1,12 +1,14 @@
 # 归档文档（archive）
 
-> 2026-11-03。归档文档**只读**：保留当时的计划、判断与验收，不再随代码更新。
+> 2026-11-03（2026-11-06 补 UD1/WB1/EV1/Q1 批次）。归档文档**只读**：保留当时的计划、判断与验收，不再随代码更新。
 > 需要当前状态时看 [../status.md](../status.md)、[../architecture.md](../architecture.md)；
 > 要领任务看 [../tasks/README.md](../tasks/README.md)。
 >
 > 2026-11 起，本目录除本索引与 document-first 迁移的索引/压缩包外，其余旧计划统一
 > 打包在 [2026-11-archive-docs.tar.gz](2026-11-archive-docs.tar.gz)（解包后文件名不变，
 > 含 T8/0.2.0/post-T9、LF1/ED1/EC1、包迁移/富文本/smex 与 `tasks/DM1`）。
+> **2026-11-06**：`tasks/` 里已收口的 UD1 / WB1 / EV1 / Q1 与 Q1 的三份产出移入本目录，
+> 文件名加 `2026-11-` 前缀；现行文档已同步改链。
 
 ## 为什么归档
 
@@ -46,6 +48,13 @@
 | [LM1-foundation-last-mile.md](LM1-foundation-last-mile.md) | 地基最后一公里：命令元数据唯一源、自省同源、document 写路径边界、API 稳定/实验分层 | 2026-11-03 完成（§7），已归档 | [../status.md](../status.md)、[../tasks/README.md](../tasks/README.md) |
 | [CH1-chat-ui-foundation.md](CH1-chat-ui-foundation.md) | 聊天输入框/焦点地基：focus-target、统一编辑命令、重绘契约、稳定 session、浮层层 | 2026-11-03 完成（A–E，§7），已归档 | [../status.md](../status.md)、[../tasks/README.md](../tasks/README.md) |
 | [chat-ui-audit.md](chat-ui-audit.md) | CH1 之前的聊天输入框框架性检查：五套模型、问题与证据 | CH1 已完成，问题已收敛；作为历史检查报告归档 | [CH1-chat-ui-foundation.md](CH1-chat-ui-foundation.md)、[../status.md](../status.md) |
+| [2026-11-UD1-unified-document.md](2026-11-UD1-unified-document.md) | 统一 document 与可编辑块：路径位置、Markdown 源保真树、块/单元格渲染与编辑、旧路清理 | Stage 0–5 完成（2026-11-05），交付见 §10 | [../status.md](../status.md)、[../roadmap.md](../roadmap.md) |
+| [2026-11-WB1-word-boundary.md](2026-11-WB1-word-boundary.md) | 词边界统一：`next-word-boundary`、buffer/document 适配器、Stage 3/4 的 core 机制 | 完成（core，2026-11-05）；分词器包外置 | [../status.md](../status.md) §3.1 |
+| [2026-11-EV1-eval-harder.md](2026-11-EV1-eval-harder.md) | Tier B 评测加难：12 任务 × 3 = 36/36 仍饱和 | 已收口，判据未满足 | [../status.md](../status.md) §4、[../platform-roadmap.md](../platform-roadmap.md) P2 |
+| [2026-11-Q1-engineering-health.md](2026-11-Q1-engineering-health.md) | 工程健康度：变异自检、属性测试/fuzz、冷启动、两条架构缝、文档漂移 | 完成（2026-11-05） | [../status.md](../status.md) §4 |
+| [2026-11-Q1-A1-audit-inventory.md](2026-11-Q1-A1-audit-inventory.md) | Q1-A1 产出：20 个审计盘点 + 12 个升级候选 | Q1 产出，只读 | [2026-11-Q1-engineering-health.md](2026-11-Q1-engineering-health.md) |
+| [2026-11-Q1-B6-inventory.md](2026-11-Q1-B6-inventory.md) | Q1-B6 产出：16 个删除/保留候选与风险 | Q1 产出，只读 | [2026-11-Q1-engineering-health.md](2026-11-Q1-engineering-health.md) |
+| [2026-11-Q1-B7-drill.md](2026-11-Q1-B7-drill.md) | Q1-B7 产出：只读文档写最小包的冷启动演练与卡点 | Q1 产出，只读 | [2026-11-Q1-engineering-health.md](2026-11-Q1-engineering-health.md) |
 
 document-first 迁移的索引与压缩包仍单独保留：
 
@@ -56,5 +65,5 @@ document-first 迁移的索引与压缩包仍单独保留：
 ## 使用约定
 
 - 不要在归档文档里改内容；要修正事实，请改当前文档，并在提交信息里说明。
-- 需要引用归档里的结论时，先解包 tarball；文档名与归档时一致。
+- 需要引用 tarball 里的结论时，先解包（文档名与归档时一致）；本目录的 `.md` 直接可读。
 - 新归档文件名加 `YYYY-MM-` 前缀，并在上表补一行；较大的批次直接追加到 tarball。

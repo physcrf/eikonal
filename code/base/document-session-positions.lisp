@@ -31,7 +31,20 @@ surface 的点击先经过这里，再决定交给 `INLINE-OBJECT-CLICK` 还是�
 ;;; ---------------------------------------------------------------------------
 
 (defun %canonical-document-position (document position)
-  "把 POSITION 折成规范的 document 位置；越界或非法位置报 boundary error。"
+  "把 POSITION 折成规范的 document 位置；越界或非法位置报 boundary error。
+
+块内位置（路径多于一层）只做校验、不折行尾：块里的 `offset == run 长度` 是合法光标
+（在那一行末尾打字），不能按扁平规则挪到下一个节点（UD1 4.1）。
+"
+  (let ((path (doc:document-position-path position)))
+    (when (> (length path) 1)
+      (return-from %canonical-document-position
+        (handler-case
+            (doc:document-position-from-path
+             document path (doc:document-position-offset position))
+          (doc:document-boundary-error ()
+            (error 'doc:document-boundary-error
+                   :document document :position position))))))
   (let* ((index (doc:document-position-index position))
          (offset (doc:document-position-offset position))
          (count (doc:document-node-count document)))
@@ -114,14 +127,29 @@ RANGE 已经规范化过，所以「end 在某个节点之前」就是 end offse
          (last-included (if (plusp (doc:document-position-offset end))
                             last
                             (1- last))))
-    (loop for index from first to last-included
-          when (and (>= index 0) (< index count))
-            do (let ((node (doc:document-node-at document index)))
-                 (unless (member (doc:node-kind node) '(:text :line-break)
-                                 :test #'eq)
-                   (error 'document-operation-not-allowed
-                          :mode (session-mode session)
-                          :operation operation
-                          :node node
-                          :capability (document-node-capability node)))))))
+    (if (> (length (doc:document-position-path start)) 1)
+        ;; 块内位置：按路径取到的是 run 本身，别拿顶层下标去取到块（那会误判成
+        ;; “不允许编辑块”）。
+        (let ((node (doc:document-node-at-path
+                     document (doc:document-position-path start))))
+          (unless (member (doc:node-kind node) '(:text :line-break) :test #'eq)
+            (error 'document-operation-not-allowed
+                   :mode (session-mode session)
+                   :operation operation
+                   :node node
+                   :capability (document-node-capability node))))
+        (loop for index from first to last-included
+              when (and (>= index 0) (< index count))
+                do (let ((node (doc:document-node-at document index)))
+                     ;; 整块删除（选区跨过代码块/表格）是允许的，只要模式对**那个节点**
+                     ;; 允许这个操作；文本以外的节点才需要额外能力检查。
+                     (unless (member (doc:node-kind node) '(:text :line-break)
+                                     :test #'eq)
+                       (unless (mode-allows-operation-p
+                                (session-mode session) operation :node node)
+                         (error 'document-operation-not-allowed
+                                :mode (session-mode session)
+                                :operation operation
+                                :node node
+                                :capability (document-node-capability node)))))))))
 

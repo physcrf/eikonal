@@ -4,6 +4,484 @@
 > [历史进度日志](documentation/history/2026-11-history-logs.tar.gz)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-11-05 — 删旧 span 结构命令（UD1 Stage 5 收口）
+
+- 删除 `eikonal.markdown/structure.lisp`（74 个定义：旧缓冲区的粗体/斜体/标题/列表/
+  引用/围栏/链接/表格结构命令）与两个结构测试；`.md` 已默认走树文档，这些命令不再可达。
+- 包清单 `eikonal-package.sexp` 命令表同步：只留 preview / normalize / view-rendered /
+  toggle-task；描述改成「源保真树、块内编辑与渲染」。
+- `check-markdown-table-edges` 改用解析层 `markdown-table-cell-ranges-in-line`。
+- `base-index` 复核后保留（typesetting 起点下标参数）。
+- markdown 包测试 5 个文件全绿。
+
+## 2026-11-05 — 树文档另存（UD1 Stage 4.4/5）
+
+- `document-surface-write-file` 支持树文档：`C-x C-w` 调 `tree-document-save`，按目标
+  后缀选格式，原文件不动（以前只有 buffer 能另存）。
+- `check-markdown-file` 7 → **9 项**：树文档另存写到新路径、原文件不动。
+- 任务文档 4.6 标 🟡 并列出 Stage 5 剩余项（旧 span 结构命令、`base-index`）。
+
+## 2026-11-05 — 新插入块里的编辑也能保存（UD1 Stage 4.4）
+
+- 插入记录的文本不再固定：序列化时找到带 `:INSERTED-AT` 标记的块，比较当前子节点
+  文本和建块时的 `:PLAIN` 指纹，改过就用 `TREE-BLOCK-STANDALONE-MARKDOWN` 重新生成
+  插入文本（代码块补回围栏、保留语言），未改则用原骨架文本。
+- `check-markdown-surface` 21 → **22 项**：插入代码块、在里面打字，序列化里有
+  ```` ```
+hi ````；连续撤销后字节回原文。
+
+## 2026-11-05 — 文档中间插入新块（UD1 Stage 4.4 结构命令）
+
+- `markdown-tree-insert-block`：在指定顶层下标前插入骨架块（标题/代码/引用/列表），
+  源码文本记在 `INSERTIONS` 里，序列化时按位置插进原文（和重写/删除区间一起合并）。
+- 插入节点带 `:INSERTED-AT` 标记，`markdown-tree-live-insertions` 只保留还有节点带着
+  标记的记录：撤销删掉节点后，插入自动失效；重做会重新生效。
+- “序列化前的空表短路”也把插入/删除算进去（只有插入时不能再直接回原文）。
+- 树 session 命令 `C-c C-h/e/q/l` 在光标行后插入标题/代码/引用/列表（事务、可撤销）。
+- `check-markdown-rewrite` 37 → **39 项**；`check-markdown-surface` 18 → **21 项**。
+- 限制：新插入块里的后续编辑暂时不写回（节点没有源码区间）。
+
+## 2026-11-05 — 删掉旧摊平表格路径（UD1 Stage 3.6 收口）
+
+- `markdown-nodes.lisp` 删除摊平表格渲染：`markdown-table-row-nodes`、
+  `markdown-cell-text`、`markdown-stamp-nodes` 与 `markdown-block-nodes` 的 `:table`
+  分支（聊天/预览都用树里的 :TABLE 块）。
+- `check-chat-markdown` 的表格断言改成树断言（行/单元格块 + 文本）；
+  `check-chat-document` 断言表格是消息块里的 :TABLE 块。
+- markdown 包 7 个测试文件、`check-chat-markdown` 56、`check-chat-document` 75 全绿。
+
+## 2026-11-05 — 聊天表格改成块节点（UD1 Stage 3.3 收口）
+
+- `chat-markdown-block-nodes` 对 `:table` 也走树（行/单元格块），单元格文字带
+  `:block-kind`/`:block-id`/`:table-header`，聊天分组仍能按块 id 找到表格。
+- 表格外框/表头底色交给通用块框：`*paint-block-frames*` 可以是 kind 列表，
+  surface 新增 `document-surface-block-frame-kinds`；聊天只放行 `:table`，代码卡仍自己画。
+- `table-*` 6 张像素基线按块表格重建（圆角外框 + 表头底色 + 列对齐；不再画列间竖线）。
+- 审计：`check-chat-presentation` 47、`check-chat-surface` 117、`check-markdown-preview` 12
+  全绿；`visual-baseline` 的 table 场景重新对齐（heading/emphasis 12 张仍是别窗口 chip）。
+
+## 2026-11-05 — 复制代码块命令（UD1 Stage 4.2 收口）
+
+- 新文件 `code/gui/clim-esa/document-block-actions.lisp`：`C-c C-b`
+  （`com-document-editor-copy-code-block`）把光标所在代码块整块文字放进 kill ring
+  （含行间换行），不在代码块里不动环。
+- 与格式无关，只认 :BLOCK + block-kind :CODE；放在 DOCUMENT-EDITOR 之后加载。
+- `check-markdown-surface` 16 → **18 项**：复制整块文字、非代码块不动 kill ring。
+
+## 2026-11-05 — Tab / Shift-Tab 换格（UD1 Stage 4.3 收口）
+
+- 新文件 `code/gui/clim-esa/document-surface-table-navigation.lisp`：Tab 走下一个单元格
+  （行尾换下一行行首），Shift-Tab 回上一个；只认 document 的 :table-row/:table-cell
+  块节点，与具体格式无关。绑在 document-editor 命令表。
+- 命令在 `DOCUMENT-EDITOR` 命令表与 frame 类定义之后加载（asd 顺序），否则表还没建。
+- `check-markdown-surface` 13 → **16 项**：Tab 同行走格、行尾换行、Shift-Tab 回上一行。
+
+## 2026-11-05 — 树 session 的表格结构命令（UD1 Stage 4.3 UI）
+
+- `.md` 树 session 里新增五条 document-editor 命令：`C-c C-i` 插行、`C-c C-k` 删行、
+  `C-c C-j` 插列、`C-c C-m` 删列、`C-c C-a` 循环对齐；光标在哪个单元格就作用于哪张表。
+- 每条命令在事务里执行、事务记在当前 session 名下（撤销可撤），完成后把光标放回表格
+  块起点并刷新 surface。
+- `check-markdown-surface` 8 → **13 项**：插行后三行、删行后两行、插列后三列、删列后
+  两列、循环对齐写成 `:---:`。
+
+## 2026-11-05 — 树 session 的任务复选框命令（UD1 Stage 4.2/4.3 UI）
+
+- `.md` 现在是树文档，缓冲区的 `markdown-toggle-task` 不可达；新增
+  `com-markdown-tree-toggle-task` 绑在 document-editor 的 `C-c C-t`，按光标所在
+  列表项切 `[ ]`/`[x]`，事务记在当前 session 名下（撤销可撤）。
+- `tree-block-rebuilt-raw` 的列表项区分任务与普通 bullet：任务项未勾选时写 `[ ] `，
+  不再把 `[ ]` 弄丢。
+- `check-markdown-surface` 6 → **8 项**：树 session 里勾选任务、撤销后逐字节回原文。
+
+## 2026-11-05 — 树文档的命令层适配路径光标（UD1 Stage 4.4 收口）
+
+- `document-surface-move-caret` 对块内位置（路径多于一层）改走新的
+  `%document-surface-move-path-position`：按路径找左右邻居，到块边界回顶层相邻节点。
+- Backspace/Delete 命令对块内光标用光标移动求邻居（不再拿顶层 index 拼扁平区间），
+  修掉「代码块里按 Backspace 报跨块编辑」。
+- 新审计 `check-markdown-surface` **6 项**：surface 可编辑、段落打字只改一行、Enter
+  拆行、代码块打字、块内 Backspace、命令层撤销后逐字节回原文。
+
+## 2026-11-05 — `.md` 默认以可编辑树文档打开（UD1 Stage 4.4）
+
+- 登记 `markdown-tree` 文档格式（`md` / `markdown`）：reader 读源文本成树，writer /
+  serializer 走 `markdown-tree-serialize`（未编辑逐字节回原文、编辑只重写被碰到的
+  行/块），save 走 `tree-document-save` 原子落盘。
+- 新审计 `check-markdown-file` **7 项**：`.md`/`.markdown` 有格式、载入成树、未编辑
+  逐字节回原文、编辑后保存只改一处、保存后再载入一致、撤销后保存逐字节回原文。
+- 限制：buffer 专属命令（表格结构、任务复选框、`C-c C-p` 预览）在树 session 里还
+  没有对应命令；结构命令键绑定未接。
+
+## 2026-11-05 — 跨单元格删除/替换（UD1 Stage 4.3）
+
+- tree backend 的块内编辑新增表格分支：范围跨多个单元格时保留表格结构，起点格留
+  offset 之前文字、终点格留 offset 之后文字、中间格清空（插入只接文字），只重写该表。
+- 抽出 `%table-edit-cell` 做单格计算，`%tree-table-edit-span` 用行循环重建，读起来
+  比嵌套 cond 清楚（最初版本把行属性当成了子节点）。
+- `check-tree-editing` 27 → **29 项**：跨格删除后结构保留、只清选中文字；撤销逐字节
+  回原文。
+
+## 2026-11-05 — 随机回归加表格结构编辑（UD1 Stage 4.5）
+
+- `check-block-edit-fuzz` 的随机操作增加**表格结构**：插/删行、插/删列、改对齐；命令
+  在事务里执行并把事务记在当前 session 名下，`session-undo` 才撤得动。
+- 修掉 `%rebuild-table-block` 里剩下的 `(remove :edited attrs)`（只删键留值，拼出
+  `(:EDITED T T …)` 畸形 plist，fuzz 第二轮抓到）。
+
+## 2026-11-05 — 行结构转换的数据层（UD1 Stage 4.4）
+
+- 新增 `markdown-tree-convert-line-to-block`：把段落行（行尾断点）或块换成
+  标题/引用/列表项，保留原源码区间，序列化只重建这一行（`# `/`> `/`- ` 标记）。
+- 新增 `markdown-tree-convert-block-to-paragraph`：结构块换回普通段落行，去掉标记；
+  标题的 `:bold`/`:heading-level` 内联属性一并清掉（否则会变成 `**加粗**`）。
+- `check-markdown-rewrite` 34 → **37 项**：段落转二级标题、标题转段落、列表转引用。
+- 键绑定/插入新块（文档中间插块需要源码区间插入机制）还没接。
+
+## 2026-11-05 — 随机回归扩到跨行删除与 CRLF（UD1 Stage 4.5）
+
+- `check-block-edit-fuzz` 91 → **109 项**：文档集加一个 CRLF 文件；新增一种随机操作
+  「跨行删除」（从两个顶层 run 各取位置删中间内容），覆盖 deleted-spans 区间合并、
+  软换行/整块删除与 CRLF 换行风格保持；三种性质照旧（重解析纯文本一致、撤销逐字节回
+  原文、重做回到编辑后字节）。
+
+## 2026-11-05 — 缩进代码块可编辑保存（UD1 Stage 4.4）
+
+- `tree-code-rebuilt-raw` 对缩进代码块每行补四格缩进（空行不写尾随空格）；不再拒绝
+  缩进代码块的编辑保存。
+- `check-markdown-rewrite` 32 → **34 项**（缩进代码块编辑后仍保留缩进）；`check-tree-editing`
+  25 → **27 项**（session 打字 + 撤销逐字节回原文）。
+- Stage 5 清理：删掉未使用的 `markdown-tree-document-edited-p`（函数与导出）。
+
+## 2026-11-05 — 跨行/跨块删除能最小重写（UD1 Stage 4.4）
+
+- `markdown-tree-document` 新增 `deleted-spans`：`document-delete`/`-replace` 的
+  `:around` 方法把被删节点的源码区间记下来（区间末端取后一个带源码区间的节点起点，
+  连中间换行一起删）；序列化时和行/块重写区间**合并成一次替换**（`markdown-coalesce-edits`）。
+- 撤销后记录不会误用：序列化前检查「是否还有当前节点的源码区间覆盖它」，覆盖说明内容
+  已恢复，丢弃该记录；重做会重新记录。
+- `%ensure-text-range` 不再拒绝整块删除：非文本节点按**节点能力**放行（markdown 有
+  `:block.code` / `:block.table` 等），于是选区删穿代码块也能保存。
+- `check-tree-editing` 18 → **25 项**：软换行 Backspace 并行（含撤销/重做）、段落间空行
+  并段、从段落删穿代码块的撤销逐字节回原文。
+
+## 2026-11-05 — 表格插列/删列/设对齐（UD1 Stage 4.3 数据层）
+
+- 新增 `markdown-tree-insert-table-column`、`markdown-tree-delete-table-column`、
+  `markdown-tree-set-table-align`：只换单元格节点并标 `:EDITED`；列数或对齐变化时
+  另标 `:aligns-edited`，序列化重写分隔行（`---` / `:---:` / `---:`）。
+- 同步逻辑把 `:aligns-edited` 也算作「改过」——纯文本没变但分隔行必须重写。
+- 重建的分隔行/单元格用规范间距（`| a | b |`）；未改的表格仍保留原分隔行字节。
+- `check-markdown-rewrite` 29 → **32 项**：插列、删列、设右对齐都逐字节只改表格块。
+
+## 2026-11-05 — 树编辑随机回归（UD1 Stage 4.5）
+
+- 新审计 `check-block-edit-fuzz` **91 项**：5 个文档、每次 3 个随机编辑（行内插入/
+  删除/替换、段落与代码块拆行）后，序列化重解析的纯文本必须一致；撤销全部后序列化
+  逐字节回原文；重做全部回到编辑后的字节。它抓到并修掉两个真 bug：
+  - `%ensure-text-range` 用顶层下标取节点，嵌套路径的块内编辑会被误判成「编辑块」
+    而被 capability 拒绝（改成按路径取 run）；
+  - markdown-mode 能力集合缺 `:block.edit`，块内编辑本来会被拒（补上）。
+- 随机回归里标题/引用/列表的拆行仍然跳过（语义未接）。
+
+## 2026-11-05 — 文档末尾可以追加新行（UD1 Stage 4.4 前置）
+
+- 末尾没有源码区间的行不再报错：同步把它登记成 `:append`，序列化时按文档原有换行
+  风格（LF/CRLF）接在原文后面；末尾没有换行时先补一个。
+- 只追加一行换行时不会多出两个空行（append 文本自带换行就不再补尾换行）。
+- `check-tree-editing` 15 → **18 项**：末尾追加文字、追加后撤销回原文、末尾按 Enter
+  只多一个空行。
+
+## 2026-11-05 — 段落 Enter 拆行也走最小重写（UD1 Stage 4.4 前置）
+
+- 同步逻辑不再把「没有 attrs 的换行」当行结束：那是编辑时新插入的（Enter 拆行），
+  留在当前行组里，由行尾带 `:RAW`/区间的断点整体比较、整段重写。
+- 文档末尾新加的行没有源码区间，序列化时**报错拒绝**而不是写丢。
+- `check-tree-editing` 11 → **15 项**：段落 Enter 拆行（`hello world` → `hello\n world`）、
+  拆行撤销回原文、行末打字只重写这一行、打字撤销回原文。
+
+## 2026-11-05 — 段落/标题/引用/列表的编辑也能最小重写（UD1 Stage 4.2/4.3）
+
+- 树节点建块时记 `:PLAIN` 纯文本指纹；序列化时只有「当前子节点文本 ≠ 指纹」的块/行
+  才重建源码。于是节点编辑（含段落行、标题、引用、列表项）保存只改被碰的 span，
+  未编辑文档仍逐字节回原文。
+- 新增行内/块级 Markdown 重建：`tree-inline-markdown`（粗体/斜体/删除线/行内代码/链接，
+  标题里不再重复加粗）与 `tree-block-rebuilt-raw`（标题/引用/列表项/代码/表格/HTML）。
+- 不能重建的块（缩进代码、数学块、未知语法）被编辑时**报错拒绝保存**，不静默丢编辑。
+- `check-markdown-rewrite` 23 → **29 项**：段落行、标题、引用、列表项编辑各只重写自己的
+  行/块。
+
+## 2026-11-05 — 代码块内跨行编辑（UD1 Stage 4.1）
+
+- tree backend 的块内编辑不再只支持「同一个 run」：同一代码块里**跨行**的删除/插入
+  走平面子节点表切分（prefix + 插入节点 + suffix），于是 Backspace 能并行、Enter 能
+  拆行；`%tree-block-edit` 按路径是否相同、节点是否纯文字选路径。
+- `%tree-block-edit-run` 里表格编辑重新标 `:EDITED`（重构时漏了，表格编辑会静默不保存）。
+- `check-tree-editing` 7 → **11 项**：跨行删除把两行并起来、撤销回两行、Enter 拆行、
+  拆行后光标在下一行行首。
+
+## 2026-11-05 — Markdown 只读渲染视图（UD1 Stage 4.4 第一片）
+
+- 新增 `M-x view-markdown-rendered` / `C-c C-v`（`com-markdown-view-rendered`）：把当前
+  缓冲区解析成树，开一个 `:tree` backend 的**只读** document surface session ——
+  渲染代码卡/表格框，光标/选区/命中走 path，编辑仍回缓冲区（可编辑树 session 未接）。
+- 新审计 `check-markdown-rendered` **10 项**：只读 tree session、document 是树、有代码块、
+  编辑被拒绝、命令已登记、块框画出非白像素、代码卡底色、表格单元格 path 光标与像素反查。
+
+## 2026-11-05 — 树文档块内编辑走真实 session（UD1 Stage 4.1/4.2/4.3 会话层）
+
+- `%canonical-document-position` 对**嵌套路径**只校验、不折行尾：块里 `offset == run
+  长度` 是合法光标（要在行末打字），不能按扁平规则挪到下一节点。
+- tree backend 的 insert/delete/replace 在同一个 run 内编辑时改走块内路径：克隆整条
+  祖先链、把顶层块换回 document（表格标 `:EDITED`），返回同路径的新光标；跨 run/
+  跨单元格编辑明确报错。
+- 节点派生的重写单独存一张表、每次序列化重算：显式 `markdown-tree-rewrite-block` 不受
+  影响，撤销把节点换回原样后旧编辑不会残留。
+- 新审计 `check-tree-editing` **7 项**：代码行打字只改该行、光标位置、撤销回原文；
+  表格单元格打字只改该表、撤销回原文；越界偏移被拒绝且 document 不变。
+
+## 2026-11-05 — 表格块编辑落成最小重写（UD1 Stage 4.3 数据层）
+
+- 新增 `markdown-tree-set-table-cell` / `markdown-tree-insert-table-row` /
+  `markdown-tree-delete-table-row`：只换块里的节点并标 `:EDITED`，不直接拼源码。
+- `tree-table-current-raw` 按单元格文本重建表格块源码；**分隔行原样保留**（否则
+  `---` 会被重建成 `:---`，最小重写反而改字节），未编辑的表格不重写（G1 不变）。
+- `check-markdown-rewrite` 17 → **23 项**：改单元格、插行、删行都逐字节只改该表格块，
+  重解析能看到新内容，删表头行被拒绝。UI 命令/Tab 换格/对齐/事务撤销未做。
+
+## 2026-11-05 — 代码块编辑落成最小重写（UD1 Stage 4.2 数据层）
+
+- `markdown-tree-serialize` 序列化前调用 `markdown-tree-sync-edited-blocks`：把
+  「子节点文本与块 `:raw` 不同」的代码块登记成最小重写（`markdown-tree-rewrite-block`），
+  未编辑的块不登记、整篇仍逐字节回原文。于是树上的块编辑（整块替换后子节点变了）
+  保存时只替换该块的源码区间。
+- `check-markdown-rewrite` 14 → **17 项**：编辑一个代码行后序列化逐字节只改那一行、
+  重新解析能看到新内容、块仍可定位。UI/session 层（可编辑树 surface、输入命令、
+  语言标签/复制 action）未做。
+
+## 2026-11-05 — 只读窗口的代码卡语言抬头（UD1 Stage 3.6）
+
+- `block-box` 新增 `:language`（排版时从块节点 `:language` 带下来）；
+  `paint-block-frame` 的代码卡在有语言时画一条抬头带 + 小写语言名。只影响用通用块框的
+  只读窗口（预览），聊天自己画卡片、通用块框在聊天 surface 上关掉。
+- 审计：`check-block-frame` 7 → **9 项**（块盒带语言、抬头带与正文底色不同）；
+  `check-chat-presentation` 44 → **47 项**（代码卡复制内容含整块两行，以及此前两组
+  块身份检查）；聊天审计渲染器显式关通用块框，与真窗同口径。
+
+## 2026-11-05 — 块内位置的光标与点击走路径（UD1 Stage 1.5 第三片）
+
+- `document-surface-caret-pixels` 对路径多于一层的位置改用 `layout-path-caret`（块里的
+  单元格/代码行），扁平文档仍走 `layout-caret`；`document-surface-caret` 归一化时保留
+  块内路径（不再按顶层下标折算）。
+- `document-surface-caret-cell` 对块内位置按路径找文字盒，给出格宽/字符/样式，光标方块
+  不再只能退回空格宽。
+- `document-surface-position-at-pixel-position`：带块版面点击/拖动走 `layout-path-at` +
+  `document-position-from-path`，扁平版面仍走 `layout-position-at` 那一套（含软换行定侧）。
+- `layout-selection-rects` 在带块版面上改走 `%path-selection-rects`：按文字盒的
+  `path`/偏移与 document 位置比较，跨单元格拆成多个矩形；扁平版面仍按行算。
+- 新审计 `check-block-caret` **10 项**（块版面识别、光标像素与 `layout-path-caret`
+  一致、像素反查回同一路径、扁平文档不误判/结果不变、块内跨单元格选区拆多个矩形、
+  矩形坐标为正、扁平选区单矩形）。
+
+## 2026-11-05 — 只读窗口里块内链接可命中（UD1 Stage 3.5 第二片）
+
+- `%typeset-box-at` 不再只扫顶层行的盒：用 `map-box-tree`（与绘制同源）递归取
+  **最内层**文字/对象盒，块节点（代码卡/表格单元格/引用）里的链接、公式也能命中。
+- 链接查找按文字盒的 `:path`（块内位置）走 `document-node-at-path`；扁平文档仍按
+  `node-index` 回落。
+- `check-markdown-preview` 10 → **12 项**（引用块链接、表格单元格链接都能点中）。
+
+## 2026-11-05 — 可选 :subword（WB1 Stage 3 余项）
+
+- 新增 `mode-word-boundary-subword-p`（默认 NIL）：mode 说开才在 `:CODE` 标识符里按
+  camelCase 拆——小写/数字→大写（`fooBar`）、大写缩写→大写+小写（`HTTPServer` 在
+  `HTTP|Server` 处）；下划线不拆，散文/路径/单元格不受影响。
+- `motion-context` 加 `:subword` 槽；`word-boundary-offset` 加 `:subword`；surface 的
+  按词移动与 M-d/M-BS/M-@ 的 range 都从 mode 取同一个意见（移动与删词仍同源）。
+- `check-word-motion` 94 → **101 项**（前进/后退、缩写边界、默认关、散文不变、
+  下划线不拆、mode 选项）。
+
+## 2026-11-05 — 可选分词 provider（WB1 Stage 4 核心机制）
+
+- 新增 `mode-word-boundary-provider` 泛型：mode 返回 `(LAMBDA (TEXT OFFSET DIRECTION)
+  → 新偏移 / NIL)` 的分词器；`next-word-boundary` 对 `:prose`/`:cell` 先问它，NIL、
+  抛错、越界或没挪动都回落默认 Unicode 规则（不阻断编辑）。代码/路径 kind 不经过
+  自然语言分词器。
+- core 不带词典：中文/日文/泰文分词器按 WB1 §3.8 留在独立包，加载时实现这个方法即可。
+- `check-word-motion` 88 → **94 项**（假分词器按词前进/后退、没注册逐字、provider 给
+  NIL 回落、provider 抛错回落、代码 kind 不走分词器）。
+
+## 2026-11-05 — 聊天代码块改树（UD1 Stage 3.3 第一片）
+
+- 聊天代码块升级成**块节点**（message > code 块）：`chat-markdown-block-nodes` 对
+  `:code` / `:indented-code` 调 `markdown-block-tree-nodes`，块带
+  `:block-id` / `:block-kind` / `:code-language`，聊天属性（`:message` / `:role` …）
+  由 `node-with-attributes` 合并（注意它在 `block` 上是**替换**属性表，源码里显式
+  `append` 保留块自己的键）。
+- 块标 `:COMPACT`：`%block-style` 对紧凑块不留缩进/段距（只留背景标记）。聊天里代码
+  块因此和旧摊平投影位置一致 —— `visual-baseline` 的 `code-*` 六个场景逐像素 0.00%
+  （第一版没标 `:COMPACT`，块内边距把行高撑开，code 基线整体位移 3–12%，回退重做）。
+- 新增 `*paint-block-frames*` 动态开关：聊天窗格有背景绘制器（自己画卡片/表格框），
+  `document-surface-display` 在那里把它绑成 NIL，避免通用块框与聊天框画两层；视觉基线
+  渲染器（聊天场景）同口径。`chat-presentation-box-text` 递归进块盒取文字（复制按钮）。
+- `check-chat-document` 71 → **75 项**（代码块是块节点/块身份+语言+`:COMPACT`/文字在
+  块里/仍带 `:MESSAGE`），`check-typesetting-blocks` 30 → **32 项**（紧凑块零缩进/段距 +
+  非紧凑对照）。表格仍走摊平投影。
+
+## 2026-11-05 — 解析器块事实与单块转树（UD1 Stage 3.4 收尾 / 3.3 前置）
+
+- 解析器块 plist 改用 `:block-first` / `:block-last` / `:block-start`（同围栏每行共享
+  块起点），`:code-first` 彻底退出；`check-chat-document` 的白名单检查同步。
+- 新增 `markdown-block-tree-nodes`：单个块 plist → 树节点（代码块单行也走
+  `tree-code-node`，不再掉进普通段落分支），块里的文字 run 带 `:block-id` /
+  `:block-kind` / `:block-first` / `:block-last`。markdown 树测试 53 → **57 项**。
+- 这是 Stage 3.3「聊天投影改树」的前置；聊天仍走摊平投影。
+
+## 2026-11-05 — 块身份属性（UD1 Stage 3.4）
+
+- `markdown-blocks` 给同一围栏的每行算一个共享 `:block-start`（首行源码起点）；节点转换
+  把 `:block-id` / `:block-kind` / `:block-first` / `:block-last` 标到文字 run 上。表格
+  行去掉 `:table-row` / `:table-last`，代码行去掉 `:code-first`（解析器 plist 的
+  `:code-first` 只用于算 `:block-start`）——文档属性表只剩内容事实。
+- 聊天代码卡/表格分组改按 `:block-id`：两块**内容相同**的相邻代码各成一张卡，不再按
+  「连续且都是代码行」合并；`check-chat-presentation` 44 → **46 项**（相邻相同代码/表格
+  各成一组）。
+- 聊天/预览的间距仍按 `:block-first` / `:block-last` 留白（同一份内容事实）。
+
+## 2026-11-05 — Markdown 预览改树（UD1 Stage 3.5 第一片）
+
+- `markdown-preview-document` 现在返回**树**（`document-parse … :markdown`），不再返回
+  摊平渲染投影。预览窗口是只读、只滚动、没有光标的 document 窗口，所以不需要位置映射；
+  代码卡、表格框、表头底色直接由 `paint-block-frame` 画，表格按行/单元格盒排。
+- 行内样式仍由 `markdown-run-nodes` 解析（标题加粗、行内代码、链接/图片 resolver 不变），
+  正文里不再有围栏/表格标记；树序列化回原文逐字节相同。
+- 新审计 `check-markdown-preview` **10 项**（树类型/块种类/块盒/表格行单元/代码卡底色/
+  表头底色/源码保真），接进 `--full`。编辑区（document-surface）仍画摊平投影。
+
+## 2026-11-05 — 按路径查询版面（UD1 Stage 1.5 第二片）
+
+- 新增 `code/typesetting/query-paths.lisp`：`map-box-tree` 按与绘制同源的规则递归盒树
+  （行加自己的 Y、块/单元格按 `BOX-X`/`BLOCK-BOX-Y` 叠放），在此之上给出
+  `layout-path-at`（像素 → 路径 + 偏移；只落在块内边距上时给块路径、偏移 0）与
+  `layout-path-caret`（路径位置 → 光标像素 + 行 ascent/descent）。
+- `check-typesetting-blocks` 25 → **30 项**：单元格文字的像素反查、两个单元格光标列
+  不同、块内边距命中块路径。surface 的光标/命中/选区仍走扁平 `NODE-INDEX` —— 接线与
+  3.5「编辑器只读显示代码/表格框」一起做。
+
+## 2026-11-05 — 盒带路径（UD1 Stage 1.5 第一片）
+
+- `text-box` / `line-box` 新增 `:path`：顶层 text-run 是 `#(i)`，块里的文字逐层追加
+  （引用里 `#(0 0)`、表格单元格 `#(0 行 列 子)`）；`typeset-paragraph` 新增
+  `:base-path`，`%boxes-for-nodes` 用它给每个文字盒算路径，行盒取第一个文字盒的路径。
+- `check-typesetting-blocks` 19 → **25 项**（顶层/引用/两个单元格的文字盒与行盒路径）。
+  光标/命中/选区仍按扁平 `NODE-INDEX` —— 切路径要连位置与选区测试一起改，单独窗口。
+- **API 基线**：`typeset-paragraph` 新增关键字 `:base-path`（导出面里的签名变化），
+  `api-surface.sexp` 随之更新（digest `2DE7C98ECD9A2C69`）。
+
+## 2026-11-05 — 通用块框绘制（UD1 Stage 3.2）
+
+- 新增 `paint-block-frame` 泛型与 `block-presentation.lisp`：代码卡（`chat-code` 底 +
+  `chat-code-border` 边框）、引用条（左侧强调）、表格外框/表头底色/左侧强调条；
+  frame 画在子盒下面，正文仍由 `paint-box` 递归。
+- `paint-box` 的 vbox/hbox/block-box 现在按子盒自己的 X/Y 偏移画；`paint-typeset-layout`
+  的 painter Y 带上行 Y —— 修掉「第二行起的块会被画回版面顶部」（块框审计抓到的）。
+- 新增 `check-block-frame` 7 项离屏像素审计（代码底/外白、引用条、表格强调条/表头底色、
+  表格文字在表格带内）；接进 `--full`。聊天继续用自己那份绘制，视觉不变。
+
+## 2026-11-05 — 块的盒路径与表格单元格盒（UD1 Stage 3.1）
+
+- `block-box` 新增 `:path`（文档里的路径：顶层 `#(i)`、嵌套 `#(i j …)`）与 `:y`
+  （块内叠放；行盒仍用自己的 `LINE-BOX-Y`）。`BOX` 本身不加 `y`，避免和 `LINE-BOX`
+  的同名槽冲突。
+- 树里的 `:TABLE` 块（`:TABLE-ROW` → `:TABLE-CELL`）现在排出真正的单元格盒：列宽按
+  内容量、单元格内折行、按 `:ALIGN` 左/中/右对齐、行盒纵向叠放；每个行/单元格盒带
+  `#(表 行 列)` 路径。嵌套块（如 quote 里的 code）按 `*TYPESET-PATH*` 逐层追加。
+- `check-typesetting-blocks` 7 → **19 项**；typeset/render/chat 相关子集 13/13 绿。
+
+## 2026-11-05 — 词边界 provider 按内容类型（WB1 Stage 3）
+
+- `next-word-boundary` 现在按 `motion-context` 的 `kind` 选 provider：`:prose`（默认
+  Unicode 规则）、`:code`（整个标识符一个词，含 `- _ $ ! ? * % + = &`）、`:path`
+  （`/ \ . :` 分段）、`:cell`（散文）。散文口径完全不变。
+- kind 从哪来：mode 先用 `mode-word-boundary-kind` 给意见（Markdown 模式按行扫描围栏，
+  内容行给 `:code`，开/闭行仍按散文），否则按光标所在顶层节点类型兜底（代码块 →
+  `:code`，表格 → `:cell`）。C-左/右 与 M-d/M-BS 取同一个 kind。
+- **门禁**：`check-word-motion` 75 → 88 项（代码/路径/节点兜底/mode 优先）；
+  markdown 包测试 97 项含围栏 kind。
+
+## 2026-11-05 — document 位置改成「路径 + 偏移」（UD1 Stage 1 前四步）
+
+- `document-position` 现在由**路径**（子节点下标链）+ 偏移组成：顶层仍是 `#(index)`，
+  扁平构造 `make-document-position` 不变，旧调用点行为不变（`check-document-model`
+  222 项、`check-document-properties`、`check-document-transaction` 58 项全绿）。
+- 新增 `make-document-position-path`、`document-position-path`、`document-position-depth`、
+  `document-node-at-path`、`document-position-from-path`；`position<` 按路径字典序
+  （祖先在子孙之前）。插入/删除映射按「编辑所在层」调整路径，祖先被删时折叠。
+- 新增 `check-document-paths`（35 项）：构造/排序/路径节点/按层映射 + 1000 组随机
+  编辑的单调性属性；已接进 `check-all.sh --full`。
+- `dev/tools/make-markdown-fixtures.lisp` + `dev/fixtures/markdown/`：9 个 G1 fixture
+  （表格/围栏/行内/HTML/引用式链接/CRLF/BOM/嵌套列表/混合），审计读清单做逐字节往返。
+- **Markdown 未编辑文档逐字节往返**：`:markdown` 序列化在没有任何块被标记 `:edited`
+  时直接返回原始源码，不再丢尾换行、不再把 CRLF 归一、不再吃 BOM；编辑过的块仍走
+  `:prefer-source` 的块序列化。G1 的 14 项往返检查全绿。
+- `document-position-from-path` 允许路径最后一段等于子节点数（末尾间隙，与
+  `DOCUMENT-END-POSITION` 同义），删除区间的终点才能用路径写出来。
+- Markdown 块现在保证带源码区间：`eikonal.markdown/tests/check-markdown-spans.lisp`
+  174 项验证 `:source-start`/`:source-end` 有序、对齐行边界、切片等于块 raw、覆盖所有
+  正文行，CRLF/BOM 的文件字节不混进块文本、偏移也不被它们带偏。
+- 新增 `:MARKDOWN-TREE` codec（`eikonal.markdown/tree.lisp`）：同一份解析结果投影成
+  `block` 节点树 —— 标题/引用/列表项（含任务）/分隔线/代码块/表格（table→row→cell）/
+  未知语法 `:raw`；普通段落按 D1 仍摊平。结构块带 `:RAW` + 源码区间与 kind 属性；
+  `tests/check-markdown-tree.lisp` 53 项。编辑器默认仍走 `:MARKDOWN`。
+- 树的**最小重写**：`markdown-tree-rewrite-block` 只记「块路径 → 新 raw」，序列化按区间
+  替换被改块 —— 前后字节、尾换行、BOM 原样保留；CRLF 文档里新 raw 的换行换成本文档
+  行尾，不出现裸 LF；`tests/check-markdown-rewrite.lisp` 14 项。顺带修了 BOM 分类：
+  第一行的 BOM 不再被当成正文（挡掉标题识别），块的 raw/区间从它后面算，未编辑往返
+  仍逐字节相同。
+- **默认 `:MARKDOWN` codec 切到源保真树**（UD1 Stage 2.4–2.6）：`document-parse` 返回
+  block 节点树；`markdown-document` 降级为**渲染投影**（没有 `blocks`/`source` 槽、
+  不参与序列化），预览改用它；解析块只作缓冲区缓存（`markdown-buffer-blocks`，结构
+  命令靠它定位 span）；「保存前把块序列化写回缓冲区」的钩子删除 —— 保存写的就是缓冲区
+  正文。`check-document-unification` 从红转 **37/37 绿**并接进 `--full`。
+- **API 基线**：`document-position-index` 从 struct 访问器改成同名函数（签名不变），
+  `api-surface.sexp` 的摘要随之更新；同时把工作区里另一窗口已经写进 CHANGELOG 的
+  `render-text` 关键字参数一起冻结进基线。
+
+## 2026-11-05 — 软换行边界上下方向键回位
+
+- f079f4f 把「目标行更短时把 X 夹进最后一个字」改成了「夹到行右沿」，于是软换行只剩
+  一个句号时，从上一行行尾按 ↓ 会落到句号**之后**（`check-typeset-surface` 3 项红）。
+  但输入框多行 ↑/↓ 又依赖「列正好等于行尾时保留」。
+- 现在分两种：X 落在行内（≤ 右沿）保留原列；X 越过右沿（上一行更长）才夹到最后一个
+  字上。`check-typeset-surface` 31/31 与 `check-chat-input` 57/57 同时绿。
+
+## 2026-11-05 — 词边界统一（WB1 MVP）
+
+- 中文里 C-左/右 不再一次跳一整句：新增 `next-word-boundary` 协议与默认 Unicode
+  provider（汉字每字一个单元、中文标点是边界；拉丁/数字/下划线、假名、谚文按 run；
+  组合字符与 emoji 不拆半个 grapheme）。英文/代码行为不变。
+- C-左/右、C-S-左/右、`M-@`、`M-d`/`M-BS` 现在共用同一套边界，移动与删词不会各算
+  一套：新增 `com-motion-word-forward/backward`、`com-motion-word-extend`、
+  `com-motion-mark-word`，编辑区、聊天输入框、聊天面板、帮助、包列表、主 surface
+  解析到同一命令。
+- 旧的两套词判定删掉：`%document-surface-word-char-p` 与
+  `com-document-surface-forward/backward-word` 不再存在；`edit:word` 只留给 M-x 与
+  库内部路径。
+- **门禁**：新增 `check-word-motion` 75 项（`--full` 113 → 114）；
+  `check-document-editor-window` 增加 5 项（16 → 21）。任务文档见
+  [WB1](documentation/archive/2026-11-WB1-word-boundary.md)。
+
+## 2026-11-05 — 行内代码 chip 降高、改圆角
+
+- 用户报 `origin/master` 的灰色底框略高，和上一行的灰框贴在一起。根因：chip 的
+  `background-ink` 直接铺满文本盒的 ascent/descent（等宽字体的墨高正好顶满行高），
+  直边矩形上下没有缝。
+- `RENDER-TEXT` 支持 `:BACKGROUND-RADIUS` / `:BACKGROUND-INSET`；typeset 的行内代码
+  （有 `:CODE`、没有 `:CODE-BLOCK`）按盒高算 chip：上下各内缩 3px、四角圆角
+  `max(3, 盒高/6)`，灰底不再和上一行相接。
+- `dev/repro-shot` 新增 `inline-code` 视觉场景；离屏实测 chip 高 21px、相邻行之间留
+  5px，左上/左下角有圆角缺口。
+
 ## 2026-11-05 — 鼠标拖动选区
 
 - 用户报「鼠标不能选区」。根因：`DOCUMENT-SURFACE-PANE` 只有 `pointer-button-press-event`
@@ -76,7 +554,7 @@
   mode-system / eikon-mode / typesetting / chat / formula / extension 的表述：
   **块是一等节点、格式是 codec、mode 只决定能力/视图**；Markdown 的“源码保真”
   改称 codec 的 raw span，不再说 buffer 是第二份 truth。
-- 新增 [UD1 规划](documentation/tasks/UD1-unified-document.md)：路径位置、源保真树、
+- 新增 [UD1 规划](documentation/archive/2026-11-UD1-unified-document.md)：路径位置、源保真树、
   可编辑代码块/表格；代码未开工，`status.md` 的能力矩阵改为 🟡。当前 `.md` 仍是
   buffer + blocks，不能把上面的目标口径当成现状。
 - **无运行时行为变化**；只动文档。

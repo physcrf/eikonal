@@ -1,6 +1,6 @@
 # document-first 目标骨架与不变量（编辑面）
 
-> 状态：current；最后核对：2026-11-05（统一模型方向与 UD1；补 §3.0 现状/里程碑）。
+> 状态：current；最后核对：2026-11-06（UD1 Stage 0–5 完成；统一模型已落地）。
 >
 > 定位：本文是平台的**编辑面骨架**（L0/L2）；平台分层与阶段见
 > [platform-roadmap.md](platform-roadmap.md)，总纲见 [architecture.md §1.0](architecture.md)。
@@ -12,7 +12,7 @@
 >
 > 相关：[architecture.md](architecture.md)、[document-model.md](document-model.md)、
 > [mode-system.md](mode-system.md)、[rich-text.md](rich-text.md)；
-> 统一模型与可编辑块的阶段见 [UD1](tasks/UD1-unified-document.md)。
+> 统一模型与可编辑块的阶段见 [UD1](archive/2026-11-UD1-unified-document.md)。
 
 ## 0. 一句话
 
@@ -22,9 +22,10 @@
 - mode 决定这个 document 允许哪些节点、哪些编辑操作、如何解析/序列化、用哪个
   surface，但不决定 document 类；
 - `.txt` / `.md` / `.eikon` 不是三套架构，而是同一套 document 模型上的三种 mode/codec
-  （目标；当前 `.md` 仍是 buffer + blocks，见 §3.0）；
-- 主编辑区也走 document surface；Cluffer 退到 txt/md 的文本叶子与行级变更源，
-  对外只有 document position（见 [迁移期规划（归档）](archive/2026-10-document-migration.md) §3.9）。
+  （已落地，见 §3.0）；
+- 主编辑区也走 document surface；Cluffer 退到 `.txt` 的文本叶子与行级变更源
+  （`.md` 的 line view 仍是只读源码回退），对外只有 document position
+  （见 [迁移期规划（归档）](archive/2026-10-document-migration.md) §3.9）。
 
 ## 1. 目标骨架
 
@@ -46,9 +47,9 @@
 └───────────────┬───────────────────────────┬─────────────────┘
                 │                           │
 ┌───────────────▼───────────────┐ ┌─────────▼─────────────────┐
-│ Buffer backend（当前 .txt/.md）│ │ Tree backend（.eikon）    │
-│ Cluffer 文本 + document 视图   │ │ simple-document / blocks  │
-│ 过渡；目标同一套模型（UD1）     │ │ document 是 truth          │
+│ Buffer backend（.txt）        │ │ Tree backend（.md/.eikon）│
+│ Cluffer 文本 + document 视图   │ │ document 是 truth          │
+│ 私有存储，不是第二套语义        │ │ 块/单元格按路径寻址（UD1）  │
 └───────────────────────────────┘ └───────────────────────────┘
                             │
 ┌───────────────────────────▼─────────────────────────────────┐
@@ -67,47 +68,44 @@
    来充当安全/一致性边界。
 
 > 不变量 3 的已知例外（命令外的直接编辑、跨缓冲区编辑）见 [status.md](status.md) §3.1；
-> 收口计划见 [Q1-C2](tasks/Q1-engineering-health.md)，不把例外写进契约。
+> 收口计划见 [Q1-C2](archive/2026-11-Q1-engineering-health.md)，不把例外写进契约。
 
 ## 3. 数据真相的分配
 
-### 3.0 统一的现状与里程碑（2026-11-05）
+### 3.0 统一现状（2026-11-06）
 
-**现状：顶层协议统一，内容模型未统一。**
+**顶层协议与内容模型都已统一（UD1 Stage 0–5，2026-11-05 收口）。**
 
-- ✅ 已统一：节点协议（`text-run` / `line-break` / `inline-object` / `block`）、
-  annotation/fragment、transaction/undo、document session/surface；`.txt` / `.md` /
-  `.eikon` 都走 document surface。
-- ❌ 未统一：
-  - `.md` 的 `markdown-document` 仍同时持有 `blocks` + `source` 和扁平 nodes，序列化读
-    `blocks`；不是节点树真相；
-  - `.eikon` 是 `tree-document`，节点树是 truth；
-  - 聊天把 message block 摊平成行，painter 再按 `:code-block` / `:table-row` 反推块；
-  - `document-position` 只能进 text-run，块/单元格不可寻址；
-  - Markdown 没有源保真树，表格仍靠补白文本节点渲染。
-- 判据：[status.md](status.md) 能力矩阵是 **🟡**（顶层 ✅，块级/格式间未统一），不是 ✅。
+- ✅ 节点协议（`text-run` / `line-break` / `inline-object` / `block`）、annotation/fragment、
+  transaction/undo、document session/surface；
+- ✅ 位置 = 路径 + 偏移，块/单元格可寻址；layout 盒、caret、hit-test、选区、注解、
+  undo 都走同一套路径（`check-document-paths`）；
+- ✅ `.md` 默认树文档：块节点带 raw span，未编辑区域逐字节保留，编辑只重写被碰块；
+  `markdown-document` 只剩渲染投影，不再是第二份真相；
+- ✅ 聊天代码/表格是 block 节点，不再摊平后按 `:code-block` / `:table-row` 反推；
+- ✅ 块/单元格渲染统一（block box + cell box + `paint-block-frame`），代码块/表格可编辑。
 
-**目标（[UD1](tasks/UD1-unified-document.md)）**：同一套 document 模型；块是一等节点；
-位置是路径；`.md` / `.eikon` 是同一棵树的两种 codec；源码保真靠 raw span；视图不造
-内容。Stage 0 文档已对齐，代码尚未开工；约 20–30 窗口，可按切片中途交付。
+判据：[status.md](status.md) 能力矩阵「统一 document 模型」为 ✅。残余是树文档 IME
+回归、真实窗口视觉基线，以及 UD1 之外的 K3 乱序 undo；见
+[UD1](archive/2026-11-UD1-unified-document.md) §10。
 
 | 里程碑 | 内容 | 出口 |
 | --- | --- | --- |
 | M0 | 顶层节点/事务/表面协议 | ✅ 已达成 |
-| M1 | 路径位置协议（合成块可寻址） | UD1 Stage 1 |
-| M2 | Markdown 源保真树 + codec | UD1 Stage 2 |
-| M3 | 块/单元格渲染统一 | UD1 Stage 3 |
-| M4 | 可编辑代码块/表格 | UD1 Stage 4 |
-| M5 | 删除双真相与旧路径 | UD1 Stage 5 |
+| M1 | 路径位置协议（合成块可寻址） | ✅ UD1 Stage 1 |
+| M2 | Markdown 源保真树 + codec | ✅ UD1 Stage 2 |
+| M3 | 块/单元格渲染统一 | ✅ UD1 Stage 3 |
+| M4 | 可编辑代码块/表格 | ✅ UD1 Stage 4 |
+| M5 | 删除双真相与旧路径 | ✅ UD1 Stage 5 |
 
 ### 3.1 数据真相表
 
-下表是**目标态**；当前实现的差异见 §3.0。
+下表是**当前态**（UD1 收口后；历史差异见 §3.0）。
 
 | 场景 | 内容真相 | document 的角色 | 保存 |
 | --- | --- | --- | --- |
 | `.txt` | 退化 document（text-run + line-break） | 纯文本 codec | 纯文本 |
-| `.md` | 同一套 document 模型（目标；当前 buffer + blocks 过渡） | Markdown codec；未编辑节点带 raw span，结构命令只改被碰的 span | Markdown 源码，未改区域逐字保留 |
+| `.md` | 同一套 document 模型（树文档） | Markdown codec；未编辑节点带 raw span，编辑只改被碰的 span | Markdown 源码，未改区域逐字保留 |
 | `.eikon` | 同一套 document 模型（各自一棵树） | 页面 codec；节点/块/对象 | `.eikon` 页面（v3） |
 | `.eik`（legacy） | 同一套 document 模型（只读） | 只读打开；不写回 | 不保存 |
 | 只读面板 | builder / 会话 document | 直接 document | 不保存 |
@@ -116,9 +114,10 @@
 表格、HTML、引用式链接等不可能全部结构化。目标模型仍是同一套 document 模型；Markdown
 codec 为每个块/单元格保留 source span 和 raw，未编辑节点逐字输出，编辑只补丁被碰的
 span，不认识的语法落 `:raw`。这不是把 buffer 文本当第二份真相，也不是另一套文档模型。
-当前实现仍是 buffer + blocks 双真相，收口见 [UD1](tasks/UD1-unified-document.md)。
+UD1 Stage 2 起 buffer + blocks 双真相已删除；当前实现就是树文档 + raw span codec
+（[UD1](archive/2026-11-UD1-unified-document.md)）。
 
-**目标：`.eikon` 与 `.md` 是同一套模型的两种 codec**：`.eikon` 是 eikonal 自己的页面格式，
+**已落地：`.eikon` 与 `.md` 是同一套模型的两种 codec**：`.eikon` 是 eikonal 自己的页面格式，
 本来就允许对象、块和注解；打开时构造 document，保存时序列化。它和 `.md` 的差异是
 mode/codec，不是节点模型。`.eik` 是只读 legacy。
 
@@ -153,7 +152,7 @@ mode 的能力是**允许集合**，不是 UI 提示：`session-edit` 在执行�
 | mode | 文件 | 能力 | codec | surface | backend |
 | --- | --- | --- | --- | --- | --- |
 | `text-mode` | `.txt` | `:text.edit`，最多 `:selection` / `:copy` | plain text ↔ text/line-break | document surface | buffer |
-| `markdown-mode` | `.md` | `:text.edit` + `:text.markup` + `:inline.link` + `:inline.image` + `:block.heading/list/quote/code/table` | Markdown source span（未改区域逐字保留） | document surface；annotation 提供样式 | buffer |
+| `markdown-mode` | `.md` | `:text.edit` + `:text.markup` + `:inline.link` + `:inline.image` + `:block.heading/list/quote/code/table` + `:block.edit` | Markdown source span（未改区域逐字保留） | document surface；块框 + annotation | tree |
 | `eikon-mode` | `.eikon` | 全部，包括 `:inline.object` / `:object.edit` / `:block.edit` | `.eikon` v3（块 + 对象） | document surface；对象可命中 | tree |
 | 只读 document | 帮助/包列表/聊天/主题 | `:document.read-only` + `:selection` + `:copy` + 链接打开 | 不写 | document surface | builder/document |
 
@@ -199,4 +198,5 @@ surface 类。
 - 节点/位置/注解/事务协议：[document-model.md](document-model.md)
 - mode 对象模型与组合规则：[mode-system.md](mode-system.md)
 - 分层与关键决策：[architecture.md](architecture.md)
+- 跨仓再奠基（内容/控制/验证 + harness Lisp 化）：[refoundation-roadmap.md](refoundation-roadmap.md)
 - 能力现状与缺口：[status.md](status.md)

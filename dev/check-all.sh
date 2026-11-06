@@ -270,6 +270,8 @@ if [ "$full" = 1 ]; then
     run_audit foreign-objects sbcl --non-interactive --load check-foreign-objects.lisp
     run_audit link-open sbcl --non-interactive --load check-link-open.lisp
     run_audit render-nodes sbcl --non-interactive --load check-render-nodes.lisp
+    # UD1 Stage 3.2：块的外框/底色（代码卡/引用条/表格框）画在子盒下面。
+    run_audit block-frame sbcl --non-interactive --load check-block-frame.lisp
     run_audit caret-repaint sbcl --non-interactive \
         --load check-caret-repaint.lisp
     run_audit document-window env SDL_VIDEODRIVER=offscreen \
@@ -286,6 +288,9 @@ if [ "$full" = 1 ]; then
     # Q1-A3/A4：属性测试与编辑 fuzz 进默认审计集（都是秒级；fuzz 约 12s）。
     run_audit document-properties sbcl --non-interactive \
         --load check-document-properties.lisp
+    # UD1 Stage 1：位置 = 路径 + 偏移（node-at-path、按层映射、属性测试）。
+    run_audit document-paths sbcl --non-interactive \
+        --load check-document-paths.lisp
     # Q1-C1：软换行在排版层（一行 = 一个节点是永久边界）。
     run_audit soft-wrap sbcl --non-interactive --load check-soft-wrap.lisp
     # Q1-A5：真实会话回放（fixtures 在本地生成；没有就跳过）。
@@ -389,7 +394,27 @@ if [ "$full" = 1 ]; then
     run_audit keybindings sbcl --non-interactive --load check-keybindings.lisp
     run_audit command-layer sbcl --non-interactive --load check-command-layer.lisp
     run_audit kill-ring sbcl --non-interactive --load check-kill-ring.lisp
+    # WB1：词边界一个协议（C-左/右、C-S-左/右、M-@、M-d/M-BS 共用一套边界）。
+    run_audit word-motion sbcl --non-interactive --load check-word-motion.lisp
     run_audit chat-markdown sbcl --non-interactive --load check-chat-markdown.lisp
+    # UD1 Stage 2：md / .eikon 统一模型（块节点、无第二份内容、G1 raw 往返）。
+    # 会加载 eikonal.markdown 与 eikonal.eikon 两个同级包（与 chat-markdown 一样）。
+    run_audit document-unification sbcl --non-interactive \
+        --load check-document-unification.lisp
+    # UD1 Stage 3.5：Markdown 预览改树（块框/表格框由 PAINT-BLOCK-FRAME 画）。
+    run_audit markdown-preview sbcl --non-interactive --load check-markdown-preview.lisp
+    # UD1 1.5 第三片：块内位置的光标/命中走路径（扁平文档不变）。
+    run_audit block-caret sbcl --non-interactive --load check-block-caret.lisp
+    # UD1 Stage 4.1：树文档块内编辑（session-edit 走嵌套路径、撤销、只改一块）。
+    run_audit tree-editing sbcl --non-interactive --load check-tree-editing.lisp
+    # UD1 Stage 4.5：随机编辑 + 序列化/重解析/撤销/重做的回归。
+    run_audit block-edit-fuzz sbcl --non-interactive --load check-block-edit-fuzz.lisp
+    # UD1 Stage 4.4：`.md` 作为可编辑树文档的载入/保存链路。
+    run_audit markdown-file sbcl --non-interactive --load check-markdown-file.lisp
+    # UD1 Stage 4.4 收口：树文档在 surface 上的命令层（打字/换行/块内 Backspace/撤销）。
+    run_audit markdown-surface sbcl --non-interactive --load check-markdown-surface.lisp
+    # UD1 Stage 4.4：Markdown 只读渲染视图（树 session + 块框 + path 光标/命中）。
+    run_audit markdown-rendered sbcl --non-interactive --load check-markdown-rendered.lisp
     run_audit chat-send env SDL_VIDEODRIVER=offscreen \
         sbcl --non-interactive --load check-chat-send.lisp
     run_audit extended-command-fallback env SDL_VIDEODRIVER=offscreen \

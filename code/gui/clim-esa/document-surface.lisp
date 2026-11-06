@@ -77,6 +77,9 @@ text-run 内偏移；OBJECT 是行内对象；BLOCK 的 ASCENT 是整块高度�
    ;; 前景（右侧时间/图标）。默认 NIL = 不画，surface 仍是通用文档窗格。
    (background-painter :initform nil :accessor document-surface-background-painter)
    (foreground-painter :initform nil :accessor document-surface-foreground-painter)
+   ;; 有背景绘制器时，通用块框默认关（窗格自己画卡片/表格框）；这里可以只放行
+   ;; 某些 kind，聊天用它把表格框交给通用绘制器（表格是块节点了）。
+   (block-frame-kinds :initform nil :accessor document-surface-block-frame-kinds)
    ;; 段落样式（宽度/对齐/间距）；聊天用它把用户消息按主题的 82% 宽右对齐。
    (paragraph-style :initform nil :accessor document-surface-paragraph-style)
    ;; **底边只画整行**：跨过窗格下沿的行不画。聊天转录用它 —— 压进下边距的半行被窗格

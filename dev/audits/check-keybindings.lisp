@@ -69,10 +69,12 @@ MAP-OVER-COMMAND-TABLE-KEYSTROKES 只走**这张表自己的**按键，所以这
     (check-arrow "方向键 :down 绑到 com-next-display-line"
                  '(:down) 'eikonal.editor.base::com-next-display-line)
     ;; 全局常用键（用户 2026-10-22）：C-左右逐词、C-上下逐段；C-a / C-e 行首行尾。
+    ;; WB1：C-左/右 走统一的 com-motion-word-*（surface 与缓冲区同一套词边界），
+    ;; 不再直接指向 EDIT:WORD 的词单元。
     (check-arrow "C-左 逐词" '(:left :control)
-                 'eikonal.editor.base::com-backward-word)
+                 'eikonal.editor.base::com-motion-word-backward)
     (check-arrow "C-右 逐词" '(:right :control)
-                 'eikonal.editor.base::com-forward-word)
+                 'eikonal.editor.base::com-motion-word-forward)
     (check-arrow "C-上 逐段" '(:up :control)
                  'eikonal.editor.base::com-backward-paragraph)
     (check-arrow "C-下 逐段" '(:down :control)
@@ -295,9 +297,9 @@ MAP-OVER-COMMAND-TABLE-KEYSTROKES 只走**这张表自己的**按键，所以这
     (check-chat "面板 C-e 行尾" '(#\e :control)
                 'eikonal.editor.base::com-document-surface-line-end)
     (check-chat "面板 C-左 逐词" '(:left :control)
-                'eikonal.editor.base::com-document-surface-backward-word)
+                'eikonal.editor.base::com-motion-word-backward)
     (check-chat "面板 C-右 逐词" '(:right :control)
-                'eikonal.editor.base::com-document-surface-forward-word)
+                'eikonal.editor.base::com-motion-word-forward)
     (check-chat "面板 C-上 逐段" '(:up :control)
                 'eikonal.editor.base::com-document-surface-backward-paragraph)
     (check-chat "面板 C-下 逐段" '(:down :control)
@@ -417,9 +419,9 @@ MAP-OVER-COMMAND-TABLE-KEYSTROKES 只走**这张表自己的**按键，所以这
     (check-chat "面板 C-e 行尾" '(#\e :control)
                 'eikonal.editor.base::com-document-surface-line-end)
     (check-chat "面板 C-左 逐词" '(:left :control)
-                'eikonal.editor.base::com-document-surface-backward-word)
+                'eikonal.editor.base::com-motion-word-backward)
     (check-chat "面板 C-右 逐词" '(:right :control)
-                'eikonal.editor.base::com-document-surface-forward-word)
+                'eikonal.editor.base::com-motion-word-forward)
     (check-chat "面板 C-上 逐段" '(:up :control)
                 'eikonal.editor.base::com-document-surface-backward-paragraph)
     (check-chat "面板 C-下 逐段" '(:down :control)

@@ -65,13 +65,28 @@
           (write-string (or (getf run :text) "") out)))))
 
 (defun chat-markdown-block-nodes (block)
-  "Convert one Markdown block to document nodes; plain text without the package."
-  (let ((convert (markdown-provider "MARKDOWN-BLOCK-NODES")))
-    (if convert
-        (funcall convert block)
-        (list (eikonal.document:make-text-run
-               (%plain-block-text block)
-               :attributes '(:code t))))))
+  "把一个 Markdown 块转成 document 节点。
+
+块级代码升级成**块节点**（UD1 3.3：message > code 块），并标 `:COMPACT`：聊天里
+代码块不留缩进/段距（只留背景标记），排出来和旧摊平投影位置一致 —— 视觉基线的
+`code-*` 场景必须逐像素不变（第一版没标，块内边距把行高撑开，六个场景整体位移）。
+没有 eikonal.markdown 时退回纯文本。
+"
+  (let ((tree (markdown-provider "MARKDOWN-BLOCK-TREE-NODES"))
+        (convert (markdown-provider "MARKDOWN-BLOCK-NODES")))
+    (cond
+      ((and tree (member (getf block :kind) '(:code :indented-code :table)))
+       (mapcar (lambda (node)
+                 ;; NODE-WITH-ATTRIBUTES 是**替换**属性表（不是合并）：块自己的
+                 ;; :block-id/:block-kind/:code-language 必须带上，否则聊天分组/语言
+                 ;; 标签全丢。
+                 (eikonal.document:node-with-attributes
+                  node (append '(:compact t) (eikonal.document:node-attributes node))))
+               (funcall tree block)))
+      (convert (funcall convert block))
+      (t (list (eikonal.document:make-text-run
+                (%plain-block-text block)
+                :attributes '(:code t)))))))
 
 (defun chat-markdown-serialize-blocks (blocks &key (prefer-source t))
   "Serialize BLOCKS with eikonal.markdown; plain text without the package."

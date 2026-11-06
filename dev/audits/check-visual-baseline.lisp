@@ -98,7 +98,11 @@
                                       :ink (or (eikonal.theme:face-ink
                                                 :default :background)
                                                eikonal.clim:+white+))
-                (eikonal.editor.base:paint-typeset-layout layout stream :x 16 :y 16)))))
+                ;; 这些场景都是**聊天** document（见 SCENE-DOCUMENT）：代码卡由聊天
+                ;; 自己画；表格框交给通用块框（表格是块节点）。
+                (let ((eikonal.typesetting:*paint-block-frames* '(:table)))
+                  (eikonal.editor.base:paint-typeset-layout
+                   layout stream :x 16 :y 16))))))
     pattern))
 
 ;;; ---------------------------------------------------------------------------
@@ -170,6 +174,13 @@
 ;;; 主流程
 ;;; ---------------------------------------------------------------------------
 
+(defun update-scene-p (update scene)
+  "VISUAL_UPDATE 为 `1` 时全部重建；也可以写逗号分隔的场景名（如 `table`）。"
+  (or (equal update "1")
+      (member (string scene)
+              (uiop:split-string update :separator '(#\,))
+              :test #'string-equal)))
+
 (defun main ()
   (let ((update (uiop:getenv "VISUAL_UPDATE"))
         (strict (not (equal (uiop:getenv "EIKONAL_VISUAL_STRICT") "0")))
@@ -186,7 +197,7 @@
                    (path (merge-pathnames name *baseline-dir*)))
               (multiple-value-bind (bytes width height) (pattern-rgb pattern)
                 (cond
-                  (update
+                  ((and update (update-scene-p update (car scene)))
                    (let ((ppm (merge-pathnames "visual-current.ppm"
                                                (uiop:temporary-directory))))
                      (write-ppm bytes width height ppm)

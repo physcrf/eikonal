@@ -1,14 +1,13 @@
 # Document 契约（目标 A）
 
-> 状态：current；2026-11-02（2026-11-05 补块内位置方向）。**目标 A**：document 是唯一编辑契约与语义真相；
+> 状态：current；2026-11-06（UD1 块内位置已落地）。**目标 A**：document 是唯一编辑契约与语义真相；
 > 文本后端（Cluffer）是私有存储，不是第二套语义。迁移阶段见 §5，能力状态见
 > [status.md](status.md)，模型细节见 [document-model.md](document-model.md)。
 
-> 2026-11-05：块内位置不再是永久非目标。目标模型是路径位置（块/单元格可寻址），
-> 目标模型是 `.md` / `.eikon` 解析到同一套 document 模型（各自一棵树），格式只是
-> codec；当前 `.md` 仍是 buffer + blocks。设计与迁移见
-> [UD1](tasks/UD1-unified-document.md)；当前聊天仍用 block-local 坐标，块内 path
-> 位置在 UD1 Stage 1–4 落地。
+> 2026-11-05（2026-11-06 对齐）：块内位置不再是永久非目标。`.md` / `.eikon` 解析到
+> 同一套 document 模型（各自一棵树），格式只是 codec，位置是路径（块/单元格可寻址）。
+> [UD1](archive/2026-11-UD1-unified-document.md) Stage 0–5 已落地：`.md` 树文档、块内路径、
+> 可编辑块；聊天只读，折叠/选择仍用 `(消息下标 . 偏移)`。
 
 ## 0. 一句话
 
@@ -132,12 +131,12 @@ P4 收尾时删掉了 `code/base/undo.lisp`（旧撤销组、回放、第二套�
 `code/base/document-edits.lisp` 的四个原语记录；`standard-buffer` 只留
 `fill-buffer-from-stream` 的引导填充。
 
-### 5.1 块内位置（UD1 目标，2026-11-05）
+### 5.1 块内位置（UD1，已落地 2026-11-05）
 
-块内 node-index 与顶层 position 的映射不再是非目标：目标是路径
-`(child-index … . offset)`，表格单元格/代码行可寻址。迁移期聊天仍可用 block-local
-坐标，但不能成为新代码的公开语义。设计与阶段见
-[UD1](tasks/UD1-unified-document.md)。
+块内 node-index 与顶层 position 的映射不再是永久非目标：位置是路径
+`(child-index … . offset)`，表格单元格/代码行可寻址。聊天只读，折叠/选择用
+`(消息下标 . 偏移)`，不构成新的块内位置语义。见
+[UD1](archive/2026-11-UD1-unified-document.md)。
 
 ## 6. 非目标
 

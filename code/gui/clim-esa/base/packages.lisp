@@ -45,6 +45,11 @@
    #:delete-table
    ;; 纯文本命令表（GLOBAL-COMMAND-TABLE.LISP）：帮助/补全/聊天输入框/line view 都用。
    #:fundamental-table
+   ;; Word-boundary kind (WB1 Stage 3): a mode may answer :CODE/:PATH/... per offset.
+   #:mode-word-boundary-kind
+   #:mode-word-boundary-provider
+   #:mode-word-boundary-subword-p
+   #:document-word-boundary-kind
    ;; 行缓存（LINE-CACHE.LISP）：原来独立的 EIKONAL.SYNTAX.FUNDAMENTAL 系统。
    #:line-entry
    #:line-contents

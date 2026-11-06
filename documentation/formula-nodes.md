@@ -1,14 +1,13 @@
 # K1：公式节点写路径（设计与落地规划）
 
-> 状态：design；最后核对：2026-11-05（§1「现在」、§2.3、§3.5 与测试条数按代码核对；补 UD1 路径位置口径）。
+> 状态：design；最后核对：2026-11-06（UD1 路径位置已落地；§1「现在」、§2.3、§3.5 与测试条数按代码核对）。
 > 相关：[status.md](status.md) §3.1「直接编辑的下一层」、
 > [迁移期规划（归档）](archive/2026-10-document-migration.md) 的 K1/L5、
 > [迁移后缺口队列（归档包）](archive/2026-11-archive-docs.tar.gz)。
 
-> 2026-11-05：UD1 把「路径位置」定为 document 的目标位置语义；K1 的子式位置与 UD1
-> 共用 `path + offset`，公式是块内位置的最小用例。顺序上 UD1 Stage 1 先落协议，
-> K1 再把 `formula-edit-state-path` 收进 document 位置。见
-> [UD1](tasks/UD1-unified-document.md)。
+> 2026-11-05（2026-11-06 对齐）：UD1 已把「路径位置」落成 document 的位置语义；K1 的
+> 子式位置与 UD1 共用 `path + offset`，公式是块内位置的最小用例。K1 的
+> `formula-edit-state-path` 接同一套路径；见 [UD1](archive/2026-11-UD1-unified-document.md)。
 
 ## 0. 一句话
 

@@ -6,17 +6,18 @@
 (cl:in-package #:eikonal.editor.base)
 
 (defun %document-editor-word-range (pane session direction)
-  "光标到下一个/上一个词边的范围（DIRECTION 是 :FORWARD / :BACKWARD）。"
+  "光标到下一个/上一个词边的范围（DIRECTION 是 :FORWARD / :BACKWARD）。
+
+范围来自 `DOCUMENT-WORD-RANGE` —— 和 C-左/右 同一条边界、同一个 kind，
+移动与删词不会各算一套。"
   (let* ((document (base:session-document session))
          (caret (document-surface-caret pane))
          (text (eikonal.document:document-plain-text document))
          (flat (document-surface-flat-position document caret))
-         (target (document-surface-word-offset text flat direction)))
-    (unless (= target flat)
-      (let ((other (document-surface-position-from-flat document target)))
-        (if (eq direction :forward)
-            (eikonal.document:make-document-range caret other)
-            (eikonal.document:make-document-range other caret))))))
+         (mode (base:session-mode session))
+         (kind (document-word-boundary-kind mode document caret text flat))
+         (subword (and (eq kind :code) (mode-word-boundary-subword-p mode))))
+    (document-word-range document caret direction :kind kind :subword subword)))
 
 (define-internal-command (com-document-editor-kill-word
                           :name "Kill word forward"

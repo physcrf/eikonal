@@ -247,7 +247,8 @@ face 的 defface 默认规格
 
 颜色仍走 face（`chat-user` / `chat-code` / `chat-table-*` 等），主题只给几何与开关。
 表格的 `:radius` / `:margin-x` 控制外框圆角与左右留白，左侧强调条走 `chat-table-accent`；
-代码卡的 `:margin-x` 同理。
+代码卡的 `:margin-x` 同理。行内代码 chip 的灰底由 `markdown-code-inline` face 给色，
+高度/圆角在 typeset 里按文本盒高算（上下内缩 3px，圆角 `max(3, 盒高/6)`），不另开主题键。
 用户消息的右对齐/限宽由 `typeset-document` 的 `:paragraph-style` 完成，光标/命中
 跟着排版走；不是画一层假背景。
 

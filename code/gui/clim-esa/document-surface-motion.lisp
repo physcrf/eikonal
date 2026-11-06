@@ -41,9 +41,6 @@
     (or result
         (eikonal.document:document-end-position document))))
 
-(defun %document-surface-word-char-p (character)
-  (and character (or (alphanumericp character) (char= character #\_))))
-
 (defun document-surface-line-start-offset (text offset)
   "行首：上一换行之后。"
   (let ((newline (position #\Newline text :end (min offset (length text)) :from-end t)))
@@ -54,36 +51,14 @@
   (or (position #\Newline text :start (min offset (length text)))
       (length text)))
 
-(defun document-surface-word-offset (text offset direction)
-  "按词移动的字符偏移（DIRECTION 是 :FORWARD / :BACKWARD）。"
-  (let ((length (length text)))
-    (ecase direction
-      (:forward
-       (let ((index (min offset length)))
-         ;; 在词里先走到词尾；不在词里先跳过非词字符。
-         (when (and (< index length) (%document-surface-word-char-p (char text index)))
-           (loop while (and (< index length)
-                            (%document-surface-word-char-p (char text index)))
-                 do (incf index))
-           (return-from document-surface-word-offset index))
-         (loop while (and (< index length)
-                          (not (%document-surface-word-char-p (char text index))))
-               do (incf index))
-         (loop while (and (< index length)
-                          (%document-surface-word-char-p (char text index)))
-               do (incf index))
-         index))
-      (:backward
-       (let ((index (min offset length)))
-         (when (and (plusp index)
-                    (not (%document-surface-word-char-p (char text (1- index)))))
-           (loop while (and (plusp index)
-                            (not (%document-surface-word-char-p (char text (1- index)))))
-                 do (decf index)))
-         (loop while (and (plusp index)
-                          (%document-surface-word-char-p (char text (1- index))))
-               do (decf index))
-         index)))))
+(defun document-surface-word-offset (text offset direction &key (kind :prose) subword)
+  "按词移动的字符偏移（DIRECTION 是 :FORWARD / :BACKWARD）。
+
+判定已经收进 `NEXT-WORD-BOUNDARY` 的 provider（BASE/WORD-BOUNDARY.LISP）：
+surface、聊天输入框、帮助、line view 都是 document surface，共用这一条边界；
+KIND 选 :PROSE / :CODE / :PATH / :CELL（WB1 Stage 3）。
+"
+  (word-boundary-offset text offset direction :kind kind :subword subword))
 
 (defun document-surface-paragraph-offset (text offset direction)
   "按段移动的字符偏移：段 = 空行隔开；DIRECTION 是 :FORWARD / :BACKWARD。"
@@ -177,12 +152,23 @@
           (by-text)))))
 
 (defun document-surface-move-by-word (pane direction)
-  "C-左 / C-右：按词移动。"
+  "C-左 / C-右：按词移动。
+
+KIND 由 mode 的意见（Markdown 围栏内是 :CODE）和光标所在节点类型决定，
+见 `DOCUMENT-WORD-BOUNDARY-KIND`。"
   (multiple-value-bind (document text offset) (document-surface-motion-context pane)
     (when document
-      (document-surface-apply-motion
-       pane (document-surface-position-from-flat
-             document (document-surface-word-offset text offset direction))))))
+      (let* ((session (document-surface-session pane))
+             (mode (and session (base:session-mode session)))
+             (kind (document-word-boundary-kind
+                    mode document (document-surface-caret pane) text offset))
+             ;; WB1 可选 :subword：只对 :CODE 标识符生效，mode 说要才开。
+             (subword (and (eq kind :code)
+                           (mode-word-boundary-subword-p mode))))
+        (document-surface-apply-motion
+         pane (document-surface-position-from-flat
+               document (document-surface-word-offset
+                         text offset direction :kind kind :subword subword)))))))
 
 (defun document-surface-move-by-paragraph (pane direction)
   "C-上 / C-下：按段移动。"
@@ -324,20 +310,6 @@ surface 上一条消息是一个 block 节点；聊天面板因此可以「复�
   (let ((pane (document-surface-current-pane)))
     (when pane (document-surface-line-edge pane :end))))
 
-(define-internal-command (com-document-surface-forward-word
-                          :name "Move forward by word"
-                          :command-table document-surface-table)
-    ()
-  (let ((pane (document-surface-current-pane)))
-    (when pane (document-surface-move-by-word pane :forward))))
-
-(define-internal-command (com-document-surface-backward-word
-                          :name "Move backward by word"
-                          :command-table document-surface-table)
-    ()
-  (let ((pane (document-surface-current-pane)))
-    (when pane (document-surface-move-by-word pane :backward))))
-
 (define-internal-command (com-document-surface-forward-paragraph
                           :name "Move forward by paragraph"
                           :command-table document-surface-table)
@@ -354,8 +326,8 @@ surface 上一条消息是一个 block 节点；聊天面板因此可以「复�
 
 (bind-key 'document-surface-table '(#\a :control) 'com-document-surface-line-start)
 (bind-key 'document-surface-table '(#\e :control) 'com-document-surface-line-end)
-(bind-key 'document-surface-table '(:left :control) 'com-document-surface-backward-word)
-(bind-key 'document-surface-table '(:right :control) 'com-document-surface-forward-word)
+;; C-左/右 与 M-@ 的词边界命令在 WORD-MOTION.LISP 里定义：surface 与纯文本缓冲区
+;; 共用同一个 `NEXT-WORD-BOUNDARY`，旧的两套词判定已经删掉（WB1 Stage 2/5）。
 (bind-key 'document-surface-table '(:up :control) 'com-document-surface-backward-paragraph)
 (bind-key 'document-surface-table '(:down :control) 'com-document-surface-forward-paragraph)
 
@@ -369,3 +341,58 @@ surface 上一条消息是一个 block 节点；聊天面板因此可以「复�
           'com-document-surface-copy-selection-or-node)
 (bind-key 'document-surface-table '(#\g :control)
           'com-document-surface-clear-mark)
+
+(defun %document-surface-move-path-position (document caret direction)
+  "块内光标（路径多于一层）的左/右邻居；到块边界就回到顶层相邻节点。
+
+回答一个 document position。扁平位置（路径一层）不归这里管。
+"
+  (let* ((path (eikonal.document:document-position-path caret))
+         (offset (eikonal.document:document-position-offset caret))
+         (last-index (1- (length path)))
+         (prefix (subseq path 0 last-index))
+         (child-index (aref path last-index))
+         (top (aref path 0)))
+    (flet ((child-count (node)
+             (if node (length (eikonal.document:node-children node)) 0)))
+      (case direction
+        (:left
+         (cond
+           ((plusp offset)
+            (eikonal.document:make-document-position-path path (1- offset)))
+           ((plusp child-index)
+            (let* ((sibling-path (concatenate 'vector prefix
+                                              (vector (1- child-index))))
+                   (node (eikonal.document:document-node-at-path
+                          document sibling-path)))
+              (cond
+                ((null node)
+                 (eikonal.document:make-document-position top 0))
+                ((eq (eikonal.document:node-kind node) :text)
+                 (eikonal.document:make-document-position-path
+                  sibling-path (length (eikonal.document:node-text node))))
+                (t (eikonal.document:make-document-position-path
+                    sibling-path 0)))))
+           ((plusp top)
+            (let* ((previous (eikonal.document:document-node-at
+                              document (1- top)))
+                   (length (if (and previous
+                                    (eq (eikonal.document:node-kind previous)
+                                        :text))
+                               (length (eikonal.document:node-text previous))
+                               0)))
+              (eikonal.document:make-document-position (1- top) length)))
+           (t caret)))
+        (:right
+         (let ((node (eikonal.document:document-node-at-path document path)))
+           (cond
+             ((and node (eq (eikonal.document:node-kind node) :text)
+                   (< offset (length (eikonal.document:node-text node))))
+              (eikonal.document:make-document-position-path path (1+ offset)))
+             ((< (1+ child-index)
+                 (child-count (eikonal.document:document-node-at-path
+                               document prefix)))
+              (eikonal.document:make-document-position-path
+               (concatenate 'vector prefix (vector (1+ child-index))) 0))
+             (t (eikonal.document:make-document-position (1+ top) 0)))))
+        (t caret)))))

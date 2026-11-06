@@ -86,7 +86,13 @@
    #:document-position
    #:document-position-index
    #:document-position-offset
+   ;; UD1 Stage 1: a position is a path (child-index chain) plus an offset.
+   #:document-position-path
+   #:document-position-depth
    #:make-document-position
+   #:make-document-position-path
+   #:document-node-at-path
+   #:document-position-from-path
    #:position=
    #:position<
    #:position<=

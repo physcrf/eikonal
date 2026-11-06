@@ -1,7 +1,8 @@
 # 平台路线：从编辑器到平台
 
 > 状态：current；2026-10-30 新建；2026-10-31 更新 §4；2026-11-04 更新 P2 判据注记、
-> P3/P4、§1/§2 现状核对与 §3 末的 Q1 横切线；2026-11-05 补 UD1 横切线。
+> P3/P4、§1/§2 现状核对与 §3 末的 Q1 横切线；2026-11-05 补 UD1 横切线；
+> 2026-11-06 UD1 收口、§1/§2 现状对齐。
 > 上位目标：[architecture.md §1.0](architecture.md)「平台，而不是编辑器」。
 > 本文只写**平台分层、阶段与判据**；能力事实见 [status.md](status.md)，编辑面骨架见
 > [roadmap.md](roadmap.md)，0.2.0 计划已归档（
@@ -29,7 +30,7 @@ L0 内核     document · mode · command · transaction/undo · surface
 
 | 层 | 已有 | 缺口 |
 | --- | --- | --- |
-| L0 内核 | document 节点/事务、mode、command 可见性、typeset surface | 严格乱序 undo（K3）；内容模型统一（UD1：块/路径/源保真） |
+| L0 内核 | document 节点/事务、mode、command 可见性、typeset surface | 严格乱序 undo（K3）；UD1 已收口（块/路径/源保真，2026-11-05） |
 | L1 服务 | `C-h` 全套、`help-data`、每目录/文件会话、包运行时、主题、20+ 个 agent 工具（写默认关） | 无（0.3.1 已收口）；写面默认关与 eval 审批见 P2 |
 | L2 应用 | typeset、chat surface、dired、eikon、image、link、formula | 0.2.0 已收口；剩余见 [status.md](status.md) §3 |
 | L3 生态 | 清单/版本/依赖/安装、API version、九包；xref 定义/引用跳转（M-. / M-?，含 11 个 checkout） | LSP、完整 Info；包文档与索引；API 冻结 |
@@ -49,14 +50,17 @@ L0 内核     document · mode · command · transaction/undo · surface
 - **会话**：每个目录/文件对象挂一条 AI 会话，聊天是语言中立的后端协议，harness 是
   可选同进程后端。
 - **文档**：document 是 Lisp 对象图，自省可以覆盖「文档结构」而不只是代码。
-  现状是**顶层协议统一、内容模型未统一**：`.md` 仍是 buffer + blocks、聊天仍摊平；
-  里程碑见 [roadmap.md §3.0](roadmap.md)，执行见 [UD1](tasks/UD1-unified-document.md)。
+  内容模型已统一（UD1，2026-11-05）：`.md` 树文档 + 源保真、聊天 block 节点、
+  块/单元格按路径寻址；里程碑见 [roadmap.md §3.0](roadmap.md)，
+  交付见 [UD1](archive/2026-11-UD1-unified-document.md) §10。
 
 所以平台化不是从零建，而是**把已有的 UI 侧与 agent 侧能力并进同一套服务、命令化、权限化**。
 
 ## 3. 阶段
 
 ### P0 命令层收口（与 0.2.0 并行）
+
+> 状态：**完成（0.3.1，2026-11-03）**。
 
 - 目标：每个平台能力先有命令，再有工具；命令有足够元数据被 describe。
 - 事项：
@@ -74,6 +78,8 @@ L0 内核     document · mode · command · transaction/undo · surface
   会读迷你缓冲的交互命令标记为不可 agent 调用。
 
 ### P1 自省服务化（与 0.2.0 并行）
+
+> 状态：**完成（0.3.1，2026-11-03）**。
 
 - 目标：help 的**数据层**与**渲染层**分开，agent 与 UI 共用同一份数据。
 - 事项：
@@ -102,6 +108,8 @@ L0 内核     document · mode · command · transaction/undo · surface
 
 ### P2 agent 接入（0.2.0 之后）
 
+> 状态：**进行中**；动作空间四档与 `editor-edit` 已落地，评测判据未满足。
+
 - 顺序修正为：命令调用（`call-command` + undo）→ 宿主 image 只读运行时 → 受限写
   （compile 白名单、eval 双闸）。
 - 先做命令再做大运行时：命令那条路复用 M-x 的 `(cons command args)`，自动拿到 undo 组；
@@ -111,7 +119,7 @@ L0 内核     document · mode · command · transaction/undo · surface
 - 边界修正：**进程隔离不是安全边界**。宿主 image 就是用户自己的 image，真正约束 agent 的是
   动作空间、审批、undo 与文件围栏；eval 的 deadline 是协作式的，不是硬超时。
 - 判据：评测集上 pass/回合数有可测改善（**当前未达成**：core 集 45/45、加难集 7/7 都
-  饱和，见 [tasks/EV1-eval-harder.md](tasks/EV1-eval-harder.md)）；注入测试（恶意 form、
+  饱和，见 [EV1](archive/2026-11-EV1-eval-harder.md)）；注入测试（恶意 form、
   死循环、巨输出、破坏性命令）全部被拦或受限；任何一次 `eval` 事故都能靠重启恢复。
 - 细节见 harness 仓 `docs/platform-introspection-plan.md`（v2）；本文只定边界。
 - **动作空间四档已实现**（AM1，2026-11-02）：`EIKONAL_CHAT_MODE` 选档（默认
@@ -121,6 +129,8 @@ L0 内核     document · mode · command · transaction/undo · surface
   校验 + 目标缓冲区事务；见 [ED1（归档包）](archive/2026-11-archive-docs.tar.gz)。
 
 ### P3 生态与稳定 API
+
+> 状态：**部分完成**；xref 已可用，LSP / 完整 Info / API 冻结未做。
 
 - xref：定义跳转 **M-.** 与引用跳转 **M-?** 都已可用（复用
   `HELP-SYMBOL-SOURCE-INFO` / `HELP-OPEN-SOURCE`；引用扫已加载系统 + 11 个同级
@@ -148,7 +158,7 @@ L0 内核     document · mode · command · transaction/undo · surface
 ### 横切：工程健康度（Q1，不新增阶段）
 
 > 状态：**工作项完成（2026-11-05）**，只剩「效果判据」要等两个版本回看；细节见
-> [tasks/Q1-engineering-health.md](tasks/Q1-engineering-health.md)。
+> [Q1](archive/2026-11-Q1-engineering-health.md)。
 
 P0–P4 是能力阶段；Q1 是横切线，只补「门禁能不能证伪、项目能不能续上」，不改平台
 分层。它与各阶段的关系：
@@ -158,23 +168,33 @@ P0–P4 是能力阶段；Q1 是横切线，只补「门禁能不能证伪、项
 - **P3** 的「第三方只读文档就能写包」需要一个可重复的演练来实测；Q1-B 提供冷启动
   脚本与卡点记录（B7 只测「新 agent 按文档写最小包」，不替代 P3 的判据）。
 - **L0**：[roadmap.md](roadmap.md) 不变量 3 的已知例外由 Q1-C2 收口。
-- **P2**：评测饱和归 [EV1](tasks/EV1-eval-harder.md)；Q1-A5 的真实会话回放可作为
+- **P2**：评测饱和归 [EV1](archive/2026-11-EV1-eval-harder.md)；Q1-A5 的真实会话回放可作为
   EV1「真实失败案例」的素材来源，不在 Q1 内建评测任务。
 
 Q1 不排在 P2/P3 之前，也不阻塞它们；按窗口穿插，判据见
-[tasks/Q1-engineering-health.md](tasks/Q1-engineering-health.md)。改门禁
+[Q1](archive/2026-11-Q1-engineering-health.md)。改门禁
 （`dev/audits`、`dev/check-all.sh`）的提交必须与功能改动分开、由人审——P4 的
 「不自改判据」约束不因 Q1 放宽。
 
 ### 横切：统一 document 模型（UD1，不新增阶段）
 
-> 状态：design（文档已对齐，代码未开工）；细节与阶段见
-> [tasks/UD1-unified-document.md](tasks/UD1-unified-document.md)。
+> 状态：**completed（2026-11-05）**；交付与数字见
+> [UD1](archive/2026-11-UD1-unified-document.md) §10。
 
-L0 的内容模型收口：`.md` / `.eikon` 同一棵 document 树、块是一等节点、位置是路径、
-Markdown 源保真 codec。当前只统一了顶层协议（节点/事务/surface）；Stage 1 起是
-`document-position` 大改，不阻塞 P2/P3；但不要和
-[WB1](tasks/WB1-word-boundary.md) 的 Stage 2 在同一窗口改同一批位置代码。
+L0 的内容模型已收口：`.md` / `.eikon` 同一棵 document 树、块是一等节点、位置是路径、
+Markdown 源保真 codec。`document-position` 的路径化（Stage 1）与 `.md` 树文档
+（Stage 2–4）都已落地；收口期间的窗口约束（不要和 WB1 的 Stage 2 同窗口改位置代码）
+已随 [WB1](archive/2026-11-WB1-word-boundary.md) 完成而失效。
+
+### 横切：再奠基（跨仓，不新增阶段）
+
+> 状态：design；见 [refoundation-roadmap.md](refoundation-roadmap.md)。
+
+eikonal 的三条语义主干（内容 / 控制 / 验证）与 harness 的 Lisp 化放在同一条时间轴上：
+Cut 0–5 定义 eikonal 的切断与删除，harness 的四个 `plist → 对象` 切换与四桶分类定义
+移植代码的去向，两者在 capability / outcome 词汇上对齐。本文不改 P0–P4；Cut 1 的
+1a/1b/1c 已由 UD1 完成（2026-11-05），1d（line view 只读）与其余 Cut 未开工；
+Cut 3 是 Q1 的下一增量。
 
 ## 4. 与 0.2.0 的关系
 

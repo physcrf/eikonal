@@ -230,12 +230,23 @@
     (eikonal.chat:chat-append-message session :assistant "改好了。")
     (values (eikonal.chat:chat-session-document session :flat t) nil)))
 
+(defun scenario-inline-code ()
+  "连续几行都有行内代码：chip 不能顶满行高、和上一行的灰底贴在一起，四角要圆。"
+  (values (eikonal.chat:chat-session-document
+           (session-with
+            (list (list "user" "现在在哪个分支？")
+                  (list "assistant"
+                        (format nil "当前在 `origin/master`，本地 `master` 已同步。~%上一行也有 `f079f4f`，灰色 chip 不要贴在一起。"))))
+           :flat t)
+          nil))
+
 (defparameter *scenarios*
   '(("caret" . scenario-caret)
     ("live-block" . scenario-live-block)
     ("tail-blank" . scenario-tail-blank)
     ("fence" . scenario-fence)
-    ("bubble-summary" . scenario-bubble-summary))
+    ("bubble-summary" . scenario-bubble-summary)
+    ("inline-code" . scenario-inline-code))
   "场景名 -> 函数；函数返回 (values document caret-mode)。")
 
 ;;; ---------------------------------------------------------------------------

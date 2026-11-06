@@ -1,6 +1,6 @@
 # 模式系统（mode）
 
-> 状态：current；最后核对：2026-11-04（逐节对代码核对：视图层、缩进、自省接口）。
+> 状态：current；最后核对：2026-11-06（UD1 树文档/块编辑对齐；逐节对代码核对：视图层、缩进、自省接口）。
 
 > 2026-10-25。只讲模式系统：对象模型、定义形式、每缓冲区状态、组合、生命周期、自省。
 > 加语言的完整流程见 [extending.md](extending.md)；状态见 [status.md](status.md)。
@@ -130,10 +130,10 @@ node），此时正文不变、没有撤销条目；mode 允许但这一阶段�
 公共 API 因这批符号升到 v4；`markdown-mode` 通过 `eikonal.api` 声明能力并接上
 `:markdown` codec。
 
-> 2026-11-05 方向：mode 不是文档模型。`markdown-mode` / `eikon-mode` 目标是同一套
+> 2026-11-05 方向（已落地）：mode 不是文档模型。`markdown-mode` / `eikon-mode` 是同一套
 > document 模型，差异只在 capabilities / commands / view / codec；Markdown 的源码
-> 保真收进 codec 的 raw span，不再把 buffer 文本当 truth。见
-> [UD1](tasks/UD1-unified-document.md)。
+> 保真在 codec 的 raw span，buffer 文本不是 truth。见
+> [UD1](archive/2026-11-UD1-unified-document.md)。
 
 **surface 基座（Phase B）**：`document-surface-pane` 只接收 `document-session`，
 不再直接接缓冲区。版面按 document revision / 宽度 / 注解数缓存，滚动只改绘制原点；
@@ -149,22 +149,22 @@ node），此时正文不变、没有撤销条目；mode 允许但这一阶段�
 （或把它切到 text-mode）时进入模式会把它设成只读并给显式诊断；存盘前钩子再拒绝一次，
 不会把对象静默写成字符串。要编辑对象请切到 `eikon-mode`。
 
-**`eikon-mode`（Phase D/E）**：`.eikon` 和 `.md` 目标是同一套 document 模型，
-页面只是它的 codec；surface 用 `:tree` backend，当前 `.md` 仍走 buffer 过渡。
+**`eikon-mode`（Phase D/E）**：`.eikon` 和 `.md` 是同一套 document 模型，
+页面只是它的 codec；surface 用 `:tree` backend，`.md` 也已默认树文档（UD1 Stage 4）。
 `.eik` 由同一模式只读打开（legacy）。`mode-parse-document` 把页面元素变成节点
 （字符串 / `:line` / 行内对象 / `:block`），`mode-serialize-document` 反过来写回页面。
 只读 header 进 session 的 `:READ-ONLY` 门，不靠 mode 能力猜测。能力包含
 `:text.edit`、`:inline.object` / `:object.edit`、五种块与 `:selection` / `:copy`。
 详见 [eikon-mode.md](eikon-mode.md)。
 
-**Markdown（Phase E，过渡实现）**：当前解析出的块带 `:source-start` /
-`:source-end`，结构命令只替换当前块或选区的源码 span，再交给 `session-edit`。
-bold/italic/code、标题 set/promote/demote、列表/任务、引用、围栏与链接已接；表格已支持识别 + 单元格编辑（`C-c C-e`、上/下一个单元格），复杂表格结构不做。
-目标态是同一套 document 模型的 codec：块是节点、源码保真靠 raw span、块内位置是路径
-（[UD1](tasks/UD1-unified-document.md)）；当前 buffer + blocks 只是过渡。
+**Markdown（Phase E，树文档）**：`.md` 默认以树文档打开：块是节点、源码保真靠 raw
+span，编辑只重写被碰的块，保存走 `session-edit` 事务。任务框 `C-c C-t`、表格结构
+`C-c C-i/k/j/m/a`、Tab 换格、复制代码块 `C-c C-b`、插入块 `C-c C-h/e/q/l` 都按 session
+记事务；旧 span 结构命令（bold/italic/标题/列表/引用/围栏/链接）已删。目标是同一套
+document 模型的 codec（[UD1](archive/2026-11-UD1-unified-document.md)，已落地）。
 
 **主编辑区 ↔ document surface（Phase F）**：有文件或普通命名的 txt/md 经 `SHOW-BUFFER` / 打开文件时
-默认把主编辑区**当前窗格**换成 `document-surface-pane`（`:buffer` backend）；
+默认把主编辑区**当前窗格**换成 `document-surface-pane`（txt 用 `:buffer`、`.md` 用 `:tree` backend）；
 `C-x C-v` 手动切换，`Esc` / `C-c C-r` 回 line view（回退会把 frame 的 auto 关闭，
 直到用户再切回 surface）。切换时 point/mark/滚动迁进 session 的 view state，编辑与
 `C-x C-s` 走 session/save-buffer-file，回 line view 时把光标写回 point；surface

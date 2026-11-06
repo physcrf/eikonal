@@ -45,6 +45,8 @@
                ;; 按 document 节点量版面：文本框/对象框/块框与像素 ↔ 节点位置。
                (:file "typeset-metrics")
                (:file "typeset-paint")
+               ;; 块的外框/底色（UD1 Stage 3.2）：要晚于 TYPESET-PAINTER 的定义。
+               (:file "block-presentation")
                (:file "esa-buffer")
                (:file "ui-scale")
                (:file "with-current-cursor")
@@ -55,6 +57,9 @@
                (:file "insert-table")
                (:file "delete-table")
                (:file "delete-table-kill")
+               ;; 词边界协议与默认 provider（WB1）：C-左/右、M-d/M-BS、M-@ 共用。
+               ;; 要在 MOTION-TABLE 之前 —— 命令表里的词位移命令只做位置适配，判定在这里。
+               (:file "word-boundary")
                (:file "motion-table")
                (:file "global-command-table")
                ;; 撤销/重做命令与按键；要在 GLOBAL-COMMAND-TABLE 之后（命令进的就是

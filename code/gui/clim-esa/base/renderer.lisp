@@ -123,21 +123,36 @@ text-run for :ink and link colors.")
 
 (defun render-text (stream text x baseline
                     &key text-style ink background-ink presentation
-                      width ascent descent strikethrough)
+                      width ascent descent strikethrough
+                      background-radius background-inset)
   "在 STREAM 上画 TEXT：左缘 X、基线 BASELINE，先填底色再写字，最后按需记一条
 presentation。回答 (values 宽 ascent descent)。
 
 WIDTH / ASCENT / DESCENT 可给调用方已经量好的值（编辑区的 segment 与 DRAW-DOCUMENT
-都有），省掉每帧重量一次；不给就现场量。"
+都有），省掉每帧重量一次；不给就现场量。
+
+BACKGROUND-RADIUS / BACKGROUND-INSET 只给行内代码 chip 用：chip 比整行文字矮一点、
+四角圆一点，否则等宽字体的 ascent/descent 顶满行高，两行代码的灰底会贴在一起。"
   (multiple-value-bind (width ascent descent)
       (if (and width ascent descent)
           (values width ascent descent)
           (text-render-metrics text stream text-style))
     (when background-ink
-      (eikonal.clim:draw-rectangle* stream
-                                    x (- baseline ascent)
-                                    (+ x width) (+ baseline descent)
-                                    :filled t :ink background-ink))
+      (let* ((top (+ (- baseline ascent) (or background-inset 0)))
+             (bottom (- (+ baseline descent) (or background-inset 0)))
+             (radius (and background-radius
+                          (plusp background-radius)
+                          background-radius
+                          (<= (* 2 background-radius) (- bottom top))
+                          (<= (* 2 background-radius) width)
+                          background-radius)))
+        (if radius
+            (eikonal.clim.extensions:draw-rounded-rectangle*
+             stream x top (+ x width) bottom
+             :radius radius :filled t :ink background-ink)
+            (eikonal.clim:draw-rectangle* stream
+                                          x top (+ x width) bottom
+                                          :filled t :ink background-ink))))
     (eikonal.clim:with-drawing-options (stream :text-style (or text-style
                                                                (eikonal.clim:medium-text-style stream)))
       (if ink

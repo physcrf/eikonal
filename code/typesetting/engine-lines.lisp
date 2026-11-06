@@ -73,21 +73,24 @@
             (add box))))
     (nreverse result)))
 
-(defun %boxes-for-nodes (nodes context &key (base-index 0))
+(defun %boxes-for-nodes (nodes context &key (base-index 0) (base-path #()))
+  "把一段节点排成盒。BASE-PATH 是这段节点的父路径：文字盒的路径 = 它 + 节点下标。"
   (let ((boxes '()))
     (loop for node in nodes
           for node-index from base-index
           do (case (doc:node-kind node)
                (:text
-                (dolist (box (%text-boxes
-                              node
-                              (typeset-context-metrics context)
-                              context
-                              node-index
-                              (and (typeset-context-boundaries context)
-                                   (gethash node-index
-                                            (typeset-context-boundaries context)))))
-                  (push box boxes)))
+                (let ((path (concatenate 'vector base-path (vector node-index))))
+                  (dolist (box (%text-boxes
+                                node
+                                (typeset-context-metrics context)
+                                context
+                                node-index
+                                (and (typeset-context-boundaries context)
+                                     (gethash node-index
+                                              (typeset-context-boundaries context)))))
+                    (setf (text-box-path box) path)
+                    (push box boxes))))
                (:inline-object
                 (let ((box (typeset-node node context)))
                   ;; 对象盒也记住节点下标：命中/选区不再按对象身份反查（同一对象可挂多个节点）。
@@ -156,6 +159,12 @@
     (make-line-box
      :boxes boxes
      :trailing trailing
+     ;; 行路径取这一行第一个有路径的盒（块里的文字盒带完整路径）。
+     :path (or (loop for box in (append boxes trailing)
+                     for path = (and (typep box 'text-box) (text-box-path box))
+                     when (and path (plusp (length path)))
+                       return path)
+               #())
      :width width
      :height (+ ascent descent)
      :ascent ascent

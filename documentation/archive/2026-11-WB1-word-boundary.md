@@ -1,10 +1,19 @@
 # WB1 — 词边界统一（C-左/右、M-d/M-BS）
 
-> 状态：**design（规划，未开工）**；2026-11-05 建立。
+> 状态：**completed（core；2026-11-05）**——MVP + Stage 0–3、Stage 4 的 core 机制与
+> `:subword` 都已落地；具体语言的分词器包（中/日/泰词典）**按文档口径留在独立包**，
+> 不在本仓承诺范围。
+> 已落地：Stage 0–2 + 5（默认 Unicode provider、document/buffer 两个适配器、
+> C-左/右、C-S-左/右、`M-@`、`M-d`/`M-BS` 统一走 `next-word-boundary`）；
+> Stage 3（`:code` / `:path` / `:cell` provider + Markdown 围栏内切 `:code`）；
+> Stage 4 的 core 机制（`mode-word-boundary-provider`：mode 注册分词器，失败/NIL/
+> 越界回落默认，代码/路径 kind 不经过分词器；可选 `:subword`，mode 选项默认关）。
+> 分词器本身（中文词典/日文/泰文）按文档口径留在独立包，core 不依赖。
+> 结果见 §10。
 > 触发：中文文本里 C-左/右 一次跳一整句；surface 与 line view 的“词”还不一样。
 > 上位：[architecture.md](../architecture.md) §1.3、[document-model.md](../document-model.md)、
 > [mode-system.md](../mode-system.md)、[status.md](../status.md) §3。
-> 与 [UD1](UD1-unified-document.md) 的关系：**独立**。UD1 管 document 模型（块/路径/源保真），
+> 与 [UD1](2026-11-UD1-unified-document.md) 的关系：**独立**。UD1 管 document 模型（块/路径/源保真），
 > WB1 管“文本里的词边界”；两者都碰 `document-position` 转换，但不共享实现。
 > 结论先行：**需要统一，但统一的是“边界策略 + 命令入口”，不是把 buffer 和 document
 > 的位置算术硬合成一个函数，也不是引入完整语言分析模块。**
@@ -15,7 +24,7 @@
 （buffer / document）、一套命令**；C-左/右、Shift 扩选、M-d/M-BS/M-@ 全部走它。
 默认用 Unicode/脚本规则；中文/日文/泰文分词作为可选 provider，不塞进 core。
 
-## 1. 为什么现在不对
+## 1. 为什么当时不对（2026-11-05 的设计依据）
 
 ### 1.1 两套策略，多个调用点
 
@@ -34,6 +43,11 @@ SBCL 实测：`(alphanumericp #\中)` → `T`，`(alphanumericp #\，)` → `NIL
 - `M-d` / `M-BS` 与 C-左/右 可能各按一套边界；移动和删词对不上。
 - 以后加代码标识符、路径、camelCase、中文分词，每套规则都要写两遍、测两遍。
 - “词边界”是内容语义，不是视图细节；放在 view 文件里本身就放错了层。
+
+> 2026-11-05 核对（T8d 之后）：主编辑区的 line view 已经是**同一块 document surface**
+> 上的只读 session，`text-pane` 类已删除；所以表中「line view / text-editing」这一行
+> 只剩纯文本缓冲区的兜底路径，用户可见的编辑区/输入框/聊天面板/帮助/包列表全部走
+> document surface。MVP 的做法是给缓冲区也留一个适配器，但不把它当第二套用户路径。
 
 ### 1.3 用户看到的问题
 
@@ -67,7 +81,8 @@ SBCL 实测：`(alphanumericp #\中)` → `T`，`(alphanumericp #\，)` → `NIL
 | **G5 可选分词** | 注册 provider 后按词；卸载后回落；不改变未注册时的行为 | provider 注册/撤销用例 |
 | **G6 性能** | 20k 行文档单次按键不产生可测卡顿（与现有 O(n) 扫描同级） | 微基准或复用 `check-layout-perf` 的预算 |
 
-判据按阶段达成：G1/G2/G4 在 Stage 2 末，G3 在 Stage 3，G5 在 Stage 4，G6 随 Stage 2 起持续。
+判据按阶段达成：G1/G2/G4 在 Stage 2 末，G3 在 Stage 3，G5 的 core 部分在 Stage 4
+（分词器包外置），G6 未做。
 
 ### 2.3 非目标
 
@@ -189,6 +204,10 @@ document 适配器：document text + flat offset -> next-word-boundary
 ### 3.8 可选分词（Stage 4）
 
 - 接口仍是一个 `next-word-boundary` provider；中文/日文/泰文包在加载时注册。
+  ✅ core 侧机制已落地：`mode-word-boundary-provider` 泛型；`next-word-boundary` 先问
+  mode 的 provider（只对 `:prose`/`:cell`），NIL/抛错/越界/没挪动都回落默认规则；
+  `check-word-motion` 88 → 94 项（假分词器按词走、没注册逐字、NIL 回落、抛错回落、
+  代码 kind 不经分词器）。
 - 中文建议词典最大匹配（CC-CEDICT 类）或统计分词；日文 TinySegmenter 类；泰文词典。
 - 分词失败/数据缺失必须回落默认，不阻断编辑。
 - 许可证、数据大小、启动/内存成本在独立包里评估；core 不依赖。
@@ -220,6 +239,10 @@ document 适配器：document text + flat offset -> next-word-boundary
 按切片：**MVP = Stage 0–2 + 5 ≈ 4–6 窗口；完整 = +Stage 3 ≈ 6–9；含分词 = +Stage 4
 ≈ 9–14**。Stage 4 可独立推迟，不影响 Stage 0–3 交付。
 
+> 2026-11-05 落地情况：**Stage 0–3 与 5 已完成**；Stage 4 的 core 机制
+> （`mode-word-boundary-provider` + `:subword`）已完成，具体语言分词器包外置。
+> Stage 0 的审计 `dev/audits/check-word-motion.lisp` 已接进 `check-all.sh --full`。
+
 ### 4.1 Stage 0 — 契约与失败审计（1 窗口）
 
 - 写 `dev/audits/check-word-motion.lisp`：当前实现下断言
@@ -245,16 +268,26 @@ document 适配器：document text + flat offset -> next-word-boundary
 
 ### 4.4 Stage 3 — mode/kind provider（1–2 窗口）
 
-- 代码 provider：整标识符；`foo-bar` 在 Lisp 里是否算一个词，先按语言配置。
-- 路径 provider；表格 cell provider；Markdown 围栏内切 code。
-- 可选 `:subword`（camelCase）作为 mode 选项，不改变默认。
-- 出口：G3；默认 prose 行为不回退。
+- 代码 provider ✅：整标识符（字母/数字 + `- _ $ ! ? * % + = &`）；`foo-bar` 算一个词。
+- 路径 provider ✅：`/ \ . :` 是分隔，其余（含 `-`）算段内。
+- 表格 cell provider ✅：`:cell` 用散文规则；**跨格 no-op 要等 layout 路径（Stage 3/4）**。
+- Markdown 围栏内切 code ✅：mode 实现 `mode-word-boundary-kind`，按行扫描围栏，
+  内容行给 `:code`，开/闭行仍按散文。
+- 可选 `:subword`（camelCase）✅：`mode-word-boundary-subword-p` 泛型，mode 说要才开；
+  `:CODE` run 里按「小写/数字→大写」「大写缩写→大写+小写」拆（`fooBar`、`HTTPServer`），
+  下划线不拆；只影响 `:CODE`，默认关、散文/路径/单元格不变。命令（M-d/M-BS/M-@）与
+  C-左/右 共用同一个意见。
+- 出口：G3 达成（prose 行为不回退：同一文本在 `:prose` 下与原口径一致）；
+  `check-word-motion` 88 项（+13 kind 用例），markdown 包 97 项含围栏 kind。
 
 ### 4.5 Stage 4 — 可选分词（2–3 窗口，可推迟）
 
-- provider 注册/撤销 API；示例中文包（词典或统计，按许可证/体积评估）。
-- 没有包时回落默认；包加载失败不阻断编辑。
-- 出口：G5；单独发版也可。
+- **core 机制已落地**：`mode-word-boundary-provider`（mode 注册分词器；失败/NIL/越界
+  回落默认，代码/路径 kind 不经过分词器）与 `mode-word-boundary-subword-p`（`:subword`，
+  默认关）。
+- **外置**：示例中文分词包（词典或统计，按许可证/体积评估）不在本仓；没有包时行为
+  不变，包加载失败不阻断编辑。运行时注册/撤销 API 留给分词器包立项时定。
+- 出口：G5 的 core 部分已达成；示例包单独发版。
 
 ### 4.6 Stage 5 — 清理（1 窗口）
 
@@ -338,4 +371,140 @@ document 适配器：document text + flat offset -> next-word-boundary
 
 ## 10. 结果
 
-（完成后填：改了哪些文件、跑过哪些命令、边界矩阵数字、遗留/阻塞。）
+> 2026-11-05。MVP（Stage 0–2 + 5）、Stage 3 与 Stage 4 的 core 机制已落地；
+> 具体语言分词器包外置。
+
+### 10.1 改了哪些文件
+
+- 新增 `code/gui/clim-esa/base/word-boundary.lisp`：`motion-context` + `next-word-boundary`
+  协议 + 默认 provider（只依赖 SBCL 的 `SB-UNICODE`，无外部依赖）。中文按字、中文标点
+  是边界；拉丁/数字/下划线、假名、谚文按 run；组合记号/变体选择符/ZWJ 序列按 grapheme
+  簇；`alphanumericp` 的旧口径只在非 SBCL 回落。
+- 新增 `code/gui/clim-esa/word-motion.lisp`：两个位置适配器 ——
+  `document-word-range`（document）与 `%buffer-word-target`（纯文本缓冲区）——以及
+  统一命令 `com-motion-word-forward` / `com-motion-word-backward`（C-左/右）、
+  `com-motion-word-extend`（C-S-左/右）、`com-motion-mark-word`（M-@）。
+  同一命令同时绑在 `document-surface-table` 与 `motion-table`。
+- `document-surface-motion.lisp`：`document-surface-word-offset` 改成 provider 的薄包装；
+  删 `%document-surface-word-char-p`、`com-document-surface-forward/backward-word`
+  与 C-左/右 的旧绑定。
+- `base/motion-table.lisp`：C-左/右 不再指向 `com-forward-word`/`com-backward-word`
+  （`edit:word` 那条路保留给 M-x 与库内部，见 §3.7）。
+- `text-editing-commands.lisp`：`%document-editor-word-range` 改调 `document-word-range`，
+  M-d / M-BS 与 C-左/右 同源。
+- `chat/chat-commands.lisp`：命令抑制表改用新命令名。
+- `dev/audits/check-word-motion.lisp`（新，75 项）：默认 provider 的边界矩阵、协议纯函数、
+  document/buffer 适配器、各 surface 命令表的同一命令解析。
+- `dev/audits/check-document-editor-window.lisp`：+5 项真实窗口断言（16 → 21）。
+- `dev/audits/check-keybindings.lisp`：C-左/右 的期待值改为新命令。
+- Stage 3/4：`mode-word-boundary-kind` / `mode-word-boundary-provider` /
+  `mode-word-boundary-subword-p` 泛型（mode 声明 kind 与分词器），Markdown 围栏内切
+  `:code`；`check-word-motion` 75 → 101 项。
+- 文档：本文件、`tasks/README.md`、`status.md`、`documentation/README.md`、`CHANGELOG.md`。
+
+### 10.2 边界矩阵（默认 provider，实际断言值）
+
+| 文本 | C-右 边界序列 | C-左 边界序列 |
+| --- | --- | --- |
+| `今天天气很好，我们出去走走。` | `1 2 3 4 5 6 8 9 10 11 12 13 14` | `12 11 10 9 8 7 5 4 3 2 1 0` |
+| `hello world` | `5 11`（与旧行为一致） | `6 0` |
+| `用 eikonal 编辑中文` | `1 9 11 12 13 14` | `13 12 11 10 2 0` |
+| `hello, world!` | `5 12 13` | `7 0` |
+| `foo-bar` / `fooBar` | `3 7` / `6` | `4 0` / `0` |
+
+组合字符（`e` + U+0301）、单体 emoji、ZWJ 家庭 emoji 都整簇走，中间没有边界。
+
+### 10.3 跑过的命令
+
+```sh
+sbcl --non-interactive --load dev/audits/check-word-motion.lisp
+#   → 检查数 = 75，失败数 = 0；@@@ ===== 词边界检查数 = 75，失败 = 0 =====
+
+SDL_VIDEODRIVER=offscreen sbcl --non-interactive   --load dev/audits/check-document-editor-window.lisp
+#   → 检查数 = 21，失败数 = 0（新增 5 项走真实 document-editor frame）
+
+./dev/check-all.sh --only 'word-motion,keybindings,document-editor,\
+document-editor-window,main-surface,chat-input,help,chat-surface,kill-ring,\
+command-layer,document-surface,soft-wrap,isearch,chat-markdown,audit-contract,\
+undo,session-undo'
+#   → 17 个审计全绿，最后一行 === CHECK-ALL-OK ===
+```
+
+### 10.4 判据与遗留
+
+| 判据 | 状态 |
+| --- | --- |
+| G1 一致性 | ✅ 所有 surface 命令表（编辑区/输入框/聊天/帮助/包列表/主 surface）解析到同一命令 |
+| G2 中文不整句 | ✅ 中文按字，中文标点是边界 |
+| G3 英文/代码不回归 | ✅ `hello world`、`foo-bar`、`fooBar` 与旧口径一致；代码/路径/单元格 provider 已落地（Stage 3） |
+| G4 删词一致 | ✅ M-d / M-BS / M-@ 与 C-左/右 用同一个 `document-word-range`；窗口审计端到端 |
+| G5 可选分词 | 🟡 core 机制完成：`mode-word-boundary-provider` + `:subword`；具体语言分词器包外置，不在本仓判据 |
+| G6 性能 | 未做 20k 行微基准；provider 与原实现同为「从光标扫到下一个边界」，命令边界不整篇重排 |
+
+遗留/下一步：
+
+- ~~Stage 3~~：2026-11-05 已完成（code/path/cell provider + Markdown 围栏；
+  `mode-word-boundary-kind` 是 mode 给意见的入口）。
+- Stage 4：core 机制已做（`mode-word-boundary-provider` + `:subword`）；示例中文分词包
+  与运行时注册/撤销 API 外置，不装包时行为不变。
+- G6：把 `check-layout-perf` 的预算复用到 20k 行文档的单次 C-右，防止 provider 的
+  字符类查表把按键拖慢。
+
+### 10.5 门禁
+
+`./dev/check-all.sh --only 'word-motion,keybindings,document-editor,
+document-editor-window,main-surface,chat-input,help,chat-surface,kill-ring,
+command-layer,document-surface,soft-wrap,isearch,chat-markdown,audit-contract,
+undo,session-undo'` → **`=== CHECK-ALL-OK ===`**（17/17，2026-11-05 18:13）。
+
+随后 `--full` 跑出三个与 WB1 无关的失败，已逐个定位（详见 §10.6）：`typeset-surface`
+是 f079f4f 的软换行列夹取回归（已修，31/31）；`visual-baseline` 与 `api-surface`
+是当时工作区里未提交的行内代码 chip 改动（12 张像素基线 + `render-text` 参数表），
+不属于本任务。
+
+修完夹取后重跑相关子集：
+
+```sh
+./dev/check-all.sh --only 'typeset-surface,chat-input,document-surface,main-surface,\
+chat-surface,document-editor-window,word-motion,keybindings'
+#   → === CHECK-ALL-OK ===（8/8，18:24）
+#   typeset-surface 31/31、chat-input 57/57、document-surface 108/108、
+#   main-surface 93/93、chat-surface 117/117、document-editor-window 21/21、
+#   word-motion 75/75、keybindings 失败 0
+```
+
+| 审计 | 结果 |
+| --- | --- |
+| `word-motion`（新） | 75/75 |
+| `document-editor-window` | 21/21（+5） |
+| `document-editor` | 16/16 |
+| `document-surface` | 108/108 |
+| `main-surface` | 93/93 |
+| `chat-input` | 57/57 |
+| `chat-surface` | 117/117 |
+| `help` | 86/86 |
+| `keybindings` | 失败 0 |
+| `command-layer` | 46/46 |
+| `kill-ring` | 78/78 |
+| `soft-wrap` | 43/43 |
+| `isearch` | 21/21 |
+| `undo` / `session-undo` | 47/47 / 14/14 |
+| `chat-markdown` | 56/56 |
+| `audit-contract` | 4/4 |
+
+### 10.6 `--full` 的另外三个失败（不是 WB1）
+
+2026-11-05 18:13 的 `--full`（114 个审计）最后一行是
+`=== AUDIT-FAILURES: typeset-surface(exit) visual-baseline(exit) api-surface(exit) ===`；
+修完夹取后重跑（18:27 起），只剩
+`=== AUDIT-FAILURES: visual-baseline(exit) api-surface(exit) ===`（112/114 绿）。
+逐个定位：
+
+| 审计 | 原因 | 处理 |
+| --- | --- | --- |
+| `typeset-surface` 31→28 | f079f4f 把「目标行更短时把 X 夹进最后一个字」改成夹到行右沿；软换行只剩「。」时 ↓ 落到句号之后 | **已修**：X 在行内保留、越过右沿才夹进最后一个字；`typeset-surface` 31/31 与 `chat-input` 57/57 同时绿 |
+| `visual-baseline` 12 张 | 工作区里未提交的行内代码 chip 改动（圆角/内缩）改了 heading/emphasis 样例里行内代码的像素 | 归 chip 改动那个窗口：重生成基线并写 CHANGELOG 后再跑 |
+| `api-surface` | 同一批未提交改动给 `render-text` 加了 `:background-radius` / `:background-inset`，导出面签名变了（493 不变） | **已处理**：UD1 Stage 1 也改了 `document-position-index` 的定义（访问器→同名函数，签名不变），2026-11-05 一起用 `API_SURFACE_UPDATE=1` 重写了 `api-surface.sexp`（digest `CE3A9D6F4B18CEF6`），CHANGELOG 已记 |
+
+结论：WB1 自身没有回归；`--full` 现在只剩 `visual-baseline` 一条要等 chip 那批未提交
+改动收口（重生成 12 张基线即可；在干净 HEAD 上是绿的，已用临时 worktree 对照验证）。

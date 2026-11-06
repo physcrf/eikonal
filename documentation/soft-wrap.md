@@ -3,7 +3,7 @@
 > 状态：设计 + 第一/第二切片 + 视觉行命令（C-a / C-e / C-k）。2026-11-05。
 > 上位：[document-contract.md §6](document-contract.md)（「一行 = 一个节点」是**永久
 > 边界**）、[status.md §3.1](status.md)。
-> 任务：[tasks/Q1-engineering-health.md](tasks/Q1-engineering-health.md) Q1-C1。
+> 任务：[Q1](archive/2026-11-Q1-engineering-health.md) Q1-C1。
 
 ## 0. 一句话
 
@@ -117,8 +117,9 @@ document-contract.md §6 已经把「document position 级软换行」写成永�
 
 - 位置语义会分裂：同一个 `(节点下标, 偏移)` 在 document 与视觉行里指两处；
 - 事务/撤销/注解的范围会依赖窗口宽度 —— 窗口一变，历史就不可复用；
-- 聊天折叠/选择当前用 block-local 坐标；[UD1](tasks/UD1-unified-document.md) 会把块内位置收成 document 路径
-  （块级结构，不是软换行）。无论哪种，软断点进 document 都会让坐标与窗口宽度绑定。
+- 聊天折叠/选择用 `(消息下标 . 偏移)`；块内位置已收成 document 路径
+  （[UD1](archive/2026-11-UD1-unified-document.md)，块级结构，不是软换行）。无论哪种，软断点进
+  document 都会让坐标与窗口宽度绑定。
 
 断行是**显示**问题，不是**内容**问题；把它放进 layout 才符合 document-first 的分层。
 

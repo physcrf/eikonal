@@ -1,6 +1,6 @@
 # 文档模型（Document Model）
 
-> 状态：current；最后核对：2026-11-05（统一模型方向与 UD1）。
+> 状态：current；最后核对：2026-11-06（统一模型已落地，UD1）。
 
 > 2026-11-02：目标 A（document 是唯一编辑契约，Cluffer 是私有存储）的写路径、
 > 属性权威与迁移阶段见 [document-contract.md](document-contract.md)；本文继续描述
@@ -8,8 +8,8 @@
 >
 > 2026-11-05：统一模型的口径收紧——`.md` / `.eikon` / 聊天 / 编辑区是同一套 document
 > 模型的实例与投影；格式是 codec，mode 只决定能力/命令/视图。块是一等节点、位置目标是路径、
-> Markdown 的源码保真是 codec 的 raw span。当前实现仍只统一了顶层，收口见
-> [UD1](tasks/UD1-unified-document.md)。
+> Markdown 的源码保真是 codec 的 raw span。UD1 Stage 0–5 已收口（2026-11-05），见
+> [UD1](archive/2026-11-UD1-unified-document.md)。
 >
 > 2026-10-25。**Phase 0–5 已实现**；编辑区布局仍按 Cluffer 行，是过渡。
 > 本文是目标模型 + 当前落地的说明；能力状态见 [status.md](status.md)，
@@ -42,16 +42,16 @@
    `:rich-text` / `:foreign`；公式、链接、图片等 kind 由对应包加载时调用
    `register-document-object-kind` 登记。`document-object-kind` 是共同词汇，
    具体类由扩展提供。块 kind 同理，但共同块词汇（heading/list/quote/code/table/…）
-   由 core 侧共享系统定义，语言包只扩展、不另起节点类族（[UD1](tasks/UD1-unified-document.md)）。
-5. **格式是同一套 document 模型的序列化**（目标态；当前实现见 §6）。`.eikon` 页面（v3；旧 `.eik` 只读 legacy）、
+   由 core 侧共享系统定义，语言包只扩展、不另起节点类族（[UD1](archive/2026-11-UD1-unified-document.md)）。
+5. **格式是同一套 document 模型的序列化**（已落地，见 §6）。`.eikon` 页面（v3；旧 `.eik` 只读 legacy）、
    Markdown、纯文本都是 codec；纯文本是只有 text-run / line-break 的退化 document，
    Markdown 不是另一套文档模型。Markdown 的源码保真由 codec 的 raw span 承担，
    不是把 buffer 文本当第二份真相。
-6. **迁移期允许适配。** Cluffer 缓冲区与 decorations 先适配成 document 协议，
-   不要求一次性删除；写路径与属性权威的收口规则见
+6. **迁移期允许适配（历史）。** Cluffer 缓冲区与 decorations 在迁移期先适配成
+   document 协议，不要求一次性删除；写路径与属性权威的收口规则见
    [document-contract.md](document-contract.md)。
 
-### 1.1 统一模型（目标态，2026-11-05）
+### 1.1 统一模型（已落地，2026-11-05）
 
 `.md` / `.eikon` / 聊天 / 编辑区不是四套文档模型，而是同一套 document 节点模型的
 不同实例与投影（「同一棵树」指模型与结构相同；每个文件/面板各自有一棵）：
@@ -62,12 +62,12 @@
   codec，不决定 document 类。
 - **格式**：`.md` / `.eikon` 是同一套模型的两种序列化。Markdown 的源码保真是 codec 的
   raw span 机制，不是第二份内容真相。
-- **位置**：目标是路径位置（`path + offset`），块内可寻址；当前扁平
-  `(index . offset)` 是过渡。
+- **位置**：路径位置（`path + offset`），块内可寻址；扁平 `(index . offset)`
+  只作构造兼容。
 - **视图**：框/单元格/padding 是几何；视图不生成补白文本节点。
 
-当前实现只统一了顶层协议；块级/格式间/视图间的收口见
-[UD1](tasks/UD1-unified-document.md)，能力状态以 [status.md](status.md) 为准。
+块级/格式间/视图间已由 [UD1](archive/2026-11-UD1-unified-document.md) 收口（2026-11-05），
+能力状态以 [status.md](status.md) 为准。
 
 ## 2. 模型
 
@@ -87,7 +87,7 @@
 | `text-run` | 一段字符；属性（`:bold` / `:italic` / `:code` / `:strikethrough` / `:text-style` / `:ink` / `:background-ink`）挂在节点 attrs 上 |
 | `line-break` | 换行 |
 | `inline-object` | 一个行内对象（公式、图片、链接等），内部由 `node-object` 持有 |
-| `block` | 块级内容（标题、列表、引用、代码块、表格/行/单元格……），有 `block-kind`、children、attrs；块是一等节点（目标态；聊天/Markdown 仍在迁移，见 [UD1](tasks/UD1-unified-document.md)） |
+| `block` | 块级内容（标题、列表、引用、代码块、表格/行/单元格……），有 `block-kind`、children、attrs；块是一等节点（聊天/Markdown 已迁到块节点，见 [UD1](archive/2026-11-UD1-unified-document.md)） |
 
 节点协议：`node-kind` / `node-children` / `node-text` / `node-object` /
 `node-attributes` / `node-with-attributes` / `node-equal` / `node-plain-text`。
@@ -121,8 +121,8 @@ Markdown 等语法包也不直接依赖对象插件：它把 `$...$` / 图片 / 
   定位没有歧义。
 - 区间是半开 `[start, end)`；`document-range` + `make-document-range`。
 - 编辑后位置/区间的平移由 `map-position-after-insertion` 等函数处理。
-- **目标态（UD1 Stage 1）**：位置是**路径 + offset**，路径从根到容器逐层取 child
-  index，块内（表格单元格、代码行）可寻址。当前 `(index . offset)` 是扁平过渡；
+- **已实现（UD1 Stage 1）**：位置是**路径 + offset**，路径从根到容器逐层取 child
+  index，块内（表格单元格、代码行）可寻址。扁平 `(index . offset)` 只作构造兼容；
   长度 1 的路径保持兼容。
 
 ### 2.5 Fragment
@@ -223,15 +223,14 @@ code/rich-text/                                     富文本核心
 | 4 | transaction + document undo | ✅ 2026-10-25 |
 | 5 | 聊天 message-node + API v2 + 帮助/聊天 document view | ✅ 2026-10-25 |
 
-仍然剩（目标 A 的阶段与出口见 [document-contract.md](document-contract.md) §5）：
+收口情况（目标 A 的阶段与出口见 [document-contract.md](document-contract.md) §5）：
 
-- 块内位置目前是块内序号；目标是收成 document 路径（`path + offset`），
-  见 [UD1](tasks/UD1-unified-document.md) Stage 1；
-- 聊天面板的折叠/选择还有一部分建在旧视图坐标上；
-- Markdown 的 `markdown-document` 仍把 `blocks` / `source` 作为序列化权威，nodes 是
-  扁平投影；这是当前的双真相，收口见 UD1 Stage 2；
-- Markdown 仍按行级 decoration 缓存（它是从文本派生的 view cache，不是第二份真相）；
-  软换行仍是 Cluffer 行粒度。
+- 块内位置已收成 document 路径（`path + offset`），见 [UD1](archive/2026-11-UD1-unified-document.md) Stage 1；
+- 聊天面板的折叠/选择已统一成 `(消息下标 . 偏移)`，不再用半整数屏幕行；
+- Markdown 的 `blocks` / `source` 权威已删（UD1 Stage 2）：`markdown-document` 只剩
+  渲染投影，序列化走树 + raw span；
+- Markdown 的行级 decoration 仍是派生 view cache，不是第二份真相；软换行仍是 Cluffer
+  行粒度（永久边界）。
 
 ## 7. 风险与不做
 
@@ -239,7 +238,7 @@ code/rich-text/                                     富文本核心
 2. **Cluffer 的线模型**：跨行块结构需要 block node；不要把表格硬塞进行。
 3. **两套真相**：annotation 与节点属性只能有一个权威；buffer 后端的 decorations 是
    annotation 的存储实现，不是第二份内容属性（见 document-contract.md §3）。
-4. **undo 语义**：document 事务与 Cluffer 原始编辑要选一个主路径，不能双重记录。
+4. **undo 语义**：document 事务是唯一主路径（Cluffer 旧 undo 已删），不能双重记录。
 5. **GUI 状态膨胀**：折叠、光标、滚动、焦点明确排除在 document 外。
 6. **不做**：per-character 节点、把存储换成通用树（目标 B）、沙箱；结构块仍是一等
    节点（UD1），两者不冲突。

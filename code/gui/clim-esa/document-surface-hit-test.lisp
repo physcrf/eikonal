@@ -7,15 +7,43 @@
 ;;; ---------------------------------------------------------------------------
 
 (defun %typeset-box-at (layout x y)
-  "LAYOUT 坐标下的盒 (values box line)；没有 NIL。"
-  (let ((line (eikonal.typesetting:layout-line-at-y layout y)))
-    (when line
-      (dolist (box (eikonal.typesetting:line-box-boxes line))
-        (when (and (<= (eikonal.typesetting:box-x box) x)
-                   (< x (+ (eikonal.typesetting:box-x box)
-                           (eikonal.typesetting:box-width box))))
-          (return-from %typeset-box-at (values box line)))))
-    nil))
+  "LAYOUT 坐标下**最内层**的文字/对象盒 (values box line)；没有 NIL。
+
+老写法只扫顶层行的盒：块节点（代码卡/表格单元格/引用）上线后，行里只有 block-box，
+块里的链接/公式永远点不到。这里沿盒树递归（`MAP-BOX-TREE` 与绘制同源），取命中的
+最深文字/对象盒 —— 块里的链接也能命中（UD1 3.5）。
+"
+  (let ((best nil)
+        (best-line nil)
+        (best-depth -1))
+    (eikonal.typesetting:map-box-tree
+     layout
+     (lambda (box bx by line)
+       (when (or (eikonal.typesetting:text-box-p box)
+                 (typep box 'typeset-object-box))
+         (multiple-value-bind (left top right bottom) (%box-absolute-rect box bx by)
+           (when (and (<= left x right) (<= top y bottom)
+                      (> (box-depth-of box) best-depth))
+             (setf best box
+                   best-line line
+                   best-depth (box-depth-of box)))))))
+    (values best best-line)))
+
+(defun %box-absolute-rect (box x y)
+  "盒的绝对矩形（LEFT TOP RIGHT BOTTOM）。"
+  (values (+ x (eikonal.typesetting:box-x box))
+          y
+          (+ x (eikonal.typesetting:box-x box) (eikonal.typesetting:box-width box))
+          (+ y (eikonal.typesetting:box-height box) (eikonal.typesetting:box-depth box))))
+
+(defun box-depth-of (box)
+  "用来在重叠的盒里挑「最内层」：文字/对象 > 行 > 块。"
+  (typecase box
+    (eikonal.typesetting:text-box 3)
+    (typeset-object-box 3)
+    (eikonal.typesetting:line-box 2)
+    (eikonal.typesetting:block-box 1)
+    (t 0)))
 
 (defun %typeset-link-at (document layout x y)
   (multiple-value-bind (box line) (%typeset-box-at layout x y)
@@ -23,15 +51,41 @@
     (when box
       (cond
         ((eikonal.typesetting:text-box-p box)
-         (let* ((index (eikonal.typesetting:text-box-node-index box))
-                (node (and (< index (eikonal.document:document-node-count document))
-                           (eikonal.document:document-node-at document index))))
+         (let* ((path (eikonal.typesetting:text-box-path box))
+                (node (if (and path (> (length path) 1))
+                          (eikonal.document:document-node-at-path document path)
+                          (let ((index (eikonal.typesetting:text-box-node-index box)))
+                            (and (< index (eikonal.document:document-node-count document))
+                                 (eikonal.document:document-node-at document index))))))
            (and node (getf (eikonal.document:node-attributes node) :link))))
         ((typep box 'typeset-object-box)
          (let ((object (typeset-object-box-object box)))
            (and (eq (eikonal.document:document-object-kind object) :link)
                 (eikonal.document:document-object-link-target object))))
         (t nil)))))
+
+(defun document-layout-has-blocks-p (layout)
+  "LAYOUT 的顶层行里有没有块盒（树文档/带块的 eikon 页）。
+
+有块时位置必须走路径（`LAYOUT-PATH-AT` / `LAYOUT-PATH-CARET`）：扁平下标只指到
+顶层块，块里的单元格/代码行拿不到（UD1 1.5 第三片）。"
+  (loop for line across (eikonal.typesetting:layout-lines layout)
+        thereis (some (lambda (box)
+                        (typep box 'eikonal.typesetting:block-box))
+                      (eikonal.typesetting:line-box-boxes line))))
+
+(defun document-surface-position-at-pixel-position (document layout x y)
+  "像素 → document 位置；块文档走路径，扁平文档走扁平下标。没有命中给 NIL。"
+  (let ((x (- x +document-surface-inset+)))
+    (if (document-layout-has-blocks-p layout)
+        (multiple-value-bind (path offset)
+            (eikonal.typesetting:layout-path-at layout x y)
+          (when path
+            (eikonal.document:document-position-from-path document path offset)))
+        (multiple-value-bind (index offset)
+            (eikonal.typesetting:layout-position-at layout x y)
+          (when index
+            (eikonal.document:make-document-position index offset))))))
 
 (defun document-surface-position-at-pixel (pane layout x y)
   (declare (ignore pane))
@@ -179,6 +233,18 @@
                             (- content-y (document-layout-box-y box))))))))
                 (document-surface-refresh pane)
                 t)
+              (progn
+                (when (document-layout-has-blocks-p layout)
+                (let ((position (document-surface-position-at-pixel-position
+                                 document layout x content-y)))
+                  (when position
+                    (unless shift
+                      (setf (document-surface-mark pane) nil))
+                    (document-surface-set-caret pane position)
+                    ;; 块内位置没有「软换行边界定侧」这一说（那是扁平折行的事）。
+                    (setf (document-surface-caret-affinity pane) nil)
+                    (document-surface-refresh pane)
+                    (return-from document-surface-click t))))
               (multiple-value-bind (index offset)
                   (document-surface-position-at-pixel-near pane layout x content-y)
                 (when index
@@ -204,13 +270,13 @@
                                              index offset))))
                                     :next))))
                   (document-surface-refresh pane)
-                  t))))))))
+                  t)))))))))
 
 (defun document-surface-drag-to (pane x y)
   "鼠标拖动到 (X, Y)：保持按下时的 mark，把光标移过去扩选。
 
-和 `DOCUMENT-SURFACE-CLICK` 的文本分支走同一套像素命中与软换行定侧；区别是不碰对象/
-链接、也不清 mark —— 拖动只负责选区。
+块文档走路径位置（`DOCUMENT-SURFACE-POSITION-AT-PIXEL-POSITION`）；扁平文档仍用
+原来的像素命中 + 软换行定侧。拖动只负责选区，不碰对象/链接。
 "
   (let* ((session (document-surface-session pane))
          (document (and session (base:session-document session)))
@@ -219,27 +285,37 @@
     (when (and document layout state (document-surface-drag-anchor pane))
       (let* ((scroll (base:view-state-scroll state))
              (content-y (- y (- +document-surface-inset+ scroll))))
-        (multiple-value-bind (index offset)
-            (document-surface-position-at-pixel-near pane layout x content-y)
-          (when index
-            (setf (document-surface-mark pane)
-                  (document-surface-drag-anchor pane))
-            (document-surface-set-caret
-             pane (eikonal.document:make-document-position index offset))
-            (setf (document-surface-caret-affinity pane)
-                  (and (document-surface-caret-boundary-p pane)
-                       (let ((dragged (eikonal.typesetting:layout-line-at-y
-                                       layout content-y)))
-                         (and dragged
-                              (/= (eikonal.typesetting:line-box-y dragged)
-                                  (nth-value
-                                   1 (eikonal.typesetting:layout-caret
-                                      layout
-                                      (eikonal.document:make-document-position
-                                       index offset))))
-                              :next))))
-            (document-surface-refresh pane)
-            t))))))
+        (if (document-layout-has-blocks-p layout)
+            (let ((position (document-surface-position-at-pixel-position
+                             document layout x content-y)))
+              (when position
+                (setf (document-surface-mark pane)
+                      (document-surface-drag-anchor pane))
+                (document-surface-set-caret pane position)
+                (setf (document-surface-caret-affinity pane) nil)
+                (document-surface-refresh pane)
+                t))
+            (multiple-value-bind (index offset)
+                (document-surface-position-at-pixel-near pane layout x content-y)
+              (when index
+                (setf (document-surface-mark pane)
+                      (document-surface-drag-anchor pane))
+                (document-surface-set-caret
+                 pane (eikonal.document:make-document-position index offset))
+                (setf (document-surface-caret-affinity pane)
+                      (and (document-surface-caret-boundary-p pane)
+                           (let ((dragged (eikonal.typesetting:layout-line-at-y
+                                           layout content-y)))
+                             (and dragged
+                                  (/= (eikonal.typesetting:line-box-y dragged)
+                                      (nth-value
+                                       1 (eikonal.typesetting:layout-caret
+                                          layout
+                                          (eikonal.document:make-document-position
+                                           index offset))))
+                                  :next))))
+                (document-surface-refresh pane)
+                t)))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 光标移动
@@ -340,11 +416,21 @@ AFFINITY 是光标在软换行边界上的当前一侧；返回第三个值是�
                                           (/ (eikonal.typesetting:box-height line) 2)))
                              ;; 目标列的夹取也按盒的**实际左右沿**：右对齐的行整行在右边，
                              ;; 按 0..行宽夹会把光标甩到它的行首（用户气泡那一行尤其明显）。
+                             ;;
+                             ;; 两种「贴边」要分开（2026-11-05 修 f079f4f 的回归）：
+                             ;;   * x 还在行内、正好等于右沿：保留 —— 上一行第 3 列落到
+                             ;;     「abc」行尾就是 offset 3（CHECK-CHAT-INPUT 的多行 ↑/↓）；
+                             ;;   * x 越过右沿（上一行更长）：夹到最后一个字**上**而不是
+                             ;;     最后一个字**后** —— 软换行只剩「。」时，从上一行行尾按
+                             ;;     下要落到句号前（offset 不变、只换一侧），见
+                             ;;     CHECK-TYPESET-SURFACE 的软换行边界用例。
                              (line-x (eikonal.typesetting:box-x line))
+                             (line-width (max 0 (eikonal.typesetting:box-width line)))
+                             (line-right (+ line-x line-width))
                              (x (max line-x
-                                     (min x (+ line-x
-                                               (max 0 (eikonal.typesetting:box-width
-                                                       line)))))))
+                                     (if (> x line-right)
+                                         (1- line-right)
+                                         (min x line-right)))))
                         (multiple-value-bind (new-index new-offset)
                             (eikonal.typesetting:layout-position-at layout x target-y)
                           (when new-index
@@ -531,6 +617,30 @@ DOCUMENT-SURFACE-CARET-PIXELS，而不是直接拿 LAYOUT-CARET 的 X：后者�
     (when (and document caret)
       (let ((index (eikonal.document:document-position-index caret))
             (offset (eikonal.document:document-position-offset caret)))
+        (when (and (> (length (eikonal.document:document-position-path caret)) 1)
+                   (member direction '(:left :right)))
+          (let ((new-position (%document-surface-move-path-position
+                               document caret direction)))
+            (unless (equalp new-position caret)
+              (let ((old-rect (document-surface-caret-rect pane))
+                    (old-scroll (base:view-state-scroll
+                                 (base:session-view-state session))))
+                (document-surface-set-caret pane new-position)
+                (setf (document-surface-caret-affinity pane) nil)
+                (document-surface-ensure-caret-visible pane)
+                (if (and old-rect
+                         (null (document-surface-mark pane))
+                         (= old-scroll
+                            (base:view-state-scroll
+                             (base:session-view-state session))))
+                    (document-surface-repaint-rect
+                     pane old-rect (document-surface-caret-rect pane))
+                    (document-surface-refresh pane)))))
+          (return-from document-surface-move-caret
+            (values (eikonal.document:document-position-index
+                     (document-surface-caret pane))
+                    (eikonal.document:document-position-offset
+                     (document-surface-caret pane)))))
         (multiple-value-bind (new-index new-offset new-affinity)
             ;; **不能写成 (or (…多值…) (ecase …))**：OR 只保留第一个值（其余变 NIL），
             ;; 于是 make-document-position 收到 NIL 偏移，整条命令直接报错、光标不动。

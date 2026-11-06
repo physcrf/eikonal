@@ -122,11 +122,15 @@ DIRECTION is :forward (down) or :backward (up)."
   (com-next-display-line     (:direction :forward)  (:down))
   (com-previous-display-line (:direction :backward) (:up)))
 
-;;; Global convenience keys (user 2026-10-22): C-left/right by word, C-up/down by
-;;; paragraph; C-a / C-e are bound above (line start/end). fundamental-table
-;;; inherits motion-table, so these work in plain text and every mode.
-(bind-key 'motion-table '(:left :control) 'com-backward-word)
-(bind-key 'motion-table '(:right :control) 'com-forward-word)
+;;; Global convenience keys (user 2026-10-22): C-up/down by paragraph; C-a / C-e are
+;;; bound above (line start/end). fundamental-table inherits motion-table, so these
+;;; work in plain text and every mode.
+;;;
+;;; C-left/right word motion is bound in WORD-MOTION.LISP: there the **same**
+;;; COM-MOTION-WORD-* command serves document surfaces and plain buffers (both use
+;;; `NEXT-WORD-BOUNDARY`, see WB1), instead of pointing motion-table at the
+;;; EDIT:WORD unit.  `com-forward-word` / `com-backward-word` stay for M-x and
+;;; library-internal paths.
 (bind-key 'motion-table '(:up :control) 'com-backward-paragraph)
 (bind-key 'motion-table '(:down :control) 'com-forward-paragraph)
 

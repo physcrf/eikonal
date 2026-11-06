@@ -942,8 +942,10 @@ C-c C-w 因此复制整条消息，而不是光标所在的那一个 run。"
                  com-document-surface-extend-selection
                  com-document-surface-line-start
                  com-document-surface-line-end
-                 com-document-surface-forward-word
-                 com-document-surface-backward-word
+                 com-motion-word-forward
+                 com-motion-word-backward
+                 com-motion-word-extend
+                 com-motion-mark-word
                  com-document-surface-forward-paragraph
                  com-document-surface-backward-paragraph
                  com-document-surface-scroll-up

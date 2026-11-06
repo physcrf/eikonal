@@ -167,7 +167,11 @@ SKIP-GROUP-HEADER 为真时跳过打头的 `:GROUP-HEADER` 行（展开的过程
               (document-surface-foreground-painter pane)
               #'chat-presentation-paint-foreground
               (document-surface-paragraph-style pane)
-              #'chat-paragraph-style)
+              #'chat-paragraph-style
+              ;; 表格已改成块节点（UD1 3.3）：表格外框/表头底色交给通用块框绘制，
+              ;; 代码卡仍由聊天自己画。
+              (document-surface-block-frame-kinds pane)
+              '(:table))
         (setf (frame-chat-transcript-surface-pane frame) pane)
         pane)))
 

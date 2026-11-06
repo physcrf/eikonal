@@ -1,4 +1,4 @@
-> 2026-11-04。共 117 个 `check-*.lisp` + 2 个 `check-*.sh`；`--full` 跑其中 113 个核心审计，
+> 2026-11-04。共 128 个 `check-*.lisp` + 2 个 `check-*.sh`；`--full` 跑其中 124 个核心审计，
 > `check-package-workspace`、`check-eikon-cross`、`check-auto-load` 由 `make packages`
 > 调用；`check-font-metrics` / `check-glyph-dump` 有断言，也在 `--full` 里。
 > 数字会随开发变化，权威列表用 `ls check-*`。
@@ -24,7 +24,7 @@ sbcl --non-interactive --load check-document-model.lisp
 新增审计时：文件头写清「回答什么问题、断言几项」，在下面表里加一行，必要时接进
 `check-all.sh --full`。
 
-## 审计索引（119 个脚本；`--full` 跑 113 个）
+## 审计索引（130 个脚本；`--full` 跑 124 个）
 
 | 审计 | 覆盖 |
 | --- | --- |
@@ -66,6 +66,7 @@ sbcl --non-interactive --load check-document-model.lisp
 | `check-command-layer` | 用户/内部/legacy 可见性、M-x/C-h 过滤、用户键绑定；集合级不变量（M-x 显示名唯一、只含 :user/:legacy、help 不含内部命令、COM- 前缀登记被拒且不留痕） |
 | `check-completion` | 补全 provider、浮层、异步源、撤销替换 |
 | `check-decoration-editing` | 装饰编辑/失效 |
+| `check-document-paths` | 路径位置（UD1 Stage 1）：扁平/路径构造一一对应、路径字典序全序、`document-node-at-path`、按层插入/删除映射、1000 组随机编辑的单调性属性 |
 | `check-dired` | dired P0：目录列举/排序/链接/行格式/document 节点与条目映射 |
 | `check-document-capabilities` | mode 的 document 能力/codec、session-edit 的事务与拒绝边界（Phase A） |
 | `check-document-editor` | 可编辑 document 视图的文本编辑原语：插入/退格/Delete/跨节点/undo |
@@ -99,6 +100,8 @@ sbcl --non-interactive --load check-document-model.lisp
 | `check-isearch` | `C-s`/`C-r` 真命令循环（离屏） |
 | `check-keybindings` | 全局/模式按键、方向键、键盘宏与剪贴板入口 |
 | `check-kill-ring` | 全局 fragment 环、来源、跨缓冲区粘贴 |
+| `check-word-motion` | 词边界（WB1）：默认 Unicode provider（中文按字、英文/代码不回归、标点/组合字符/emoji 不拆簇）、document 适配器、C-左/右 与 M-d/M-BS/M-@ 同一 range、各 surface 命令表接线 |
+| `check-document-unification` | UD1 统一 document（Stage 2 验收）：md 与 `.eikon` 同一套协议、Markdown 无 `blocks`/`source` 第二份内容、表格/围栏/引用/标题是 `:block`、G1 逐字节往返（含 fixture 清单）、路径位置进块。会加载 markdown+eikon 两个同级包 |
 | `check-layout-incremental` | 120 行改最后一行只重排该段、滚动不重排、视口 `boxes-in`、layout 对象身份 |
 | `check-layout-perf` | typeset 性能门禁：20k 行首次/缓存/改一行、caret/视口查询、5000 注解、聊天、公式 |
 | `check-link-open` | open-link 分派、默认复制、钩子只收字符串、坏 scheme、link-object target |
@@ -126,6 +129,14 @@ sbcl --non-interactive --load check-document-model.lisp
 | `check-platform-self` | 自举构建：一次性子进程 cold build |
 | `check-platform-write` | 宿主运行时受限写（compile/eval/load-system） |
 | `check-render-nodes` | `node-metrics` / `render-node` / surface 绘制（`draw-document` 已删） |
+| `check-block-frame` | 块的外框/底色（UD1 Stage 3.2）：代码卡、引用条、表格框/表头底色、嵌套块按 X/Y 偏移绘制（离屏像素） |
+| `check-markdown-preview` | Markdown 预览渲染树（UD1 Stage 3.5）：预览给树、块盒/表格行单元、代码卡与表头底色（离屏像素）、树序列化回原文 |
+| `check-block-caret` | 块内位置的 surface 换算（UD1 1.5 第三片）：块版面识别、光标像素与 `layout-path-caret` 一致、像素反查回同一路径、扁平文档不误判 |
+| `check-tree-editing` | 树文档块内编辑（UD1 4.1）：`session-edit` 在嵌套路径上插入/替换、代码行与表格单元格只改该块、撤销回原文、越界拒绝且 document 不变 |
+| `check-markdown-surface` | `.md` 树文档的命令层（UD1 4.4 收口）：surface 可编辑、段落打字只改一行、Enter 拆行、代码块打字与块内 Backspace（命令层按路径算邻居）、撤销后逐字节回原文（6 项） |
+| `check-markdown-file` | `.md` 文件格式（UD1 4.4）：载入成树、未编辑逐字节回原文、编辑后保存只改一处、撤销后保存逐字节回原文、`.markdown` 同格式（7 项） |
+| `check-block-edit-fuzz` | 树文档编辑随机回归（UD1 4.5）：随机行内插入/删除/替换/拆行后，序列化重解析纯文本一致、撤销逐字节回原文、重做回到编辑后字节（91 项） |
+| `check-markdown-rendered` | Markdown 只读渲染视图（UD1 4.4）：树 session 只读、块框绘制、表格单元格 path 光标与像素反查、编辑被拒绝、命令已登记 |
 | `check-runtime-registry` | 运行时注册表 |
 | `check-runtime-recovery.sh` | 破坏性演练：毒化一次性 image → 新进程恢复（E4a） |
 | `check-self-hosting` | E6 闭环：改动 → cold build → 装载 → 回归 → 还原 |

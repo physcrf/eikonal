@@ -6,11 +6,11 @@
 ## 0. 设计口径（改模型/文档前先对齐）
 
 - `.md` / `.eikon` 是**同一套 document 模型**的两种 mode/codec，不是两套模型；
-  块是一等节点、格式只是序列化、块内位置目标是路径。
+  块是一等节点、格式只是序列化、块内位置是路径。
 - 不要把 buffer 文本、`markdown-document` 的 `blocks`、聊天摊平属性写成第二份内容
-  真相；Markdown 的源码保真是 codec 的 raw span（目标态）。
+  真相；Markdown 的源码保真是 codec 的 raw span（UD1 已落地）。
 - 详见 `documentation/document-model.md` §1.1、`documentation/architecture.md` §2.2、
-  `documentation/tasks/UD1-unified-document.md`。
+  `documentation/archive/2026-11-UD1-unified-document.md`。
 
 ## 门禁（dev/check-all.sh）
 

@@ -31,6 +31,10 @@ CONTEXT 是样式 plist（:text-style/:ink/:background-ink/:strikethrough/:prese
   (ink nil)
   (offsets #() :type vector)
   (node-index 0 :type integer)
+  ;; 文字盒的**路径**（`#(顶层 子 …)`）：顶层 text-run 是 `#(i)`，块里的 text-run
+  ;; 逐层追加。`NODE-INDEX` 仍是顶层/块内局部下标（旧调用点），路径给块内位置用
+  ;; （UD1 Stage 1.5）。
+  (path #() :type simple-vector)
   (start 0 :type integer)
   (end 0 :type integer))
 
@@ -41,8 +45,16 @@ CONTEXT 是样式 plist（:text-style/:ink/:background-ink/:strikethrough/:prese
   (children '() :type list))
 
 (defstruct (block-box (:include vbox))
-  "块盒：子行 + block-kind；padding 先留 0，表格/引用/代码由调用方特化。"
+  "块盒：子行 + block-kind；padding 先留 0，表格/引用/代码由调用方特化。
+
+PATH 是块在 document 里的路径（`#(i j …)`；顶层是 `#(i)`）。嵌套块的排版/命中/
+光标都靠它，而不是块内的局部下标（UD1 Stage 1.5 / 3.1）。"
+  (path #() :type simple-vector)
+  ;; 块在自己父块里的纵向位置（行盒有 LINE-BOX-Y；行/单元格盒用它叠放，UD1 3.1）。
+  (y 0.0 :type real)
   (block-kind nil)
+  ;; 代码块的语言标签（`PAINT-BLOCK-FRAME` 画在卡片抬头里）；别的块不用。
+  (language nil)
   (padding 0 :type real)
   (indent 0 :type real)
   (spacing-before 0 :type real)
@@ -63,6 +75,9 @@ CONTEXT 是样式 plist（:text-style/:ink/:background-ink/:strikethrough/:prese
 
 (defstruct (line-box (:include box))
   (boxes '() :type list)
+  ;; 这一行第一个文字盒的路径；行里没有文字盒时给 #()。块内的行也靠它回到 document
+  ;; （UD1 Stage 1.5）。
+  (path #() :type simple-vector)
   (ascent 0 :type real)
   (descent 0 :type real)
   (y 0 :type real)

@@ -42,6 +42,9 @@
                (:file "document-surface-hit-test")
                (:file "document-surface-commands")
                (:file "document-surface-motion")
+               ;; 词位移命令入口（WB1 Stage 2）：C-左/右、C-S-左/右、M-@ 与 M-d/M-BS 共用
+               ;; `NEXT-WORD-BOUNDARY`；判定在 BASE/WORD-BOUNDARY.LISP。
+               (:file "word-motion")
                (:file "document-surface-pointer")
                ;; 主题 → 窗格的胶水：换底色、丢旧布局、重画。要早于 GUI.LISP，
                ;; 因为 ADOPT-FRAME 会调 APPLY-THEME-TO-FRAME。
@@ -66,6 +69,9 @@
                ;; 可编辑的 document 窗口：节点布局 + 光标 + 文本 run 编辑（M-x
                ;; show-document-editor），见 document-editor.lisp。
                (:file "document-editor")
+               ;; Tab/Shift-Tab 换格：要在 DOCUMENT-EDITOR 之后（命令表与 session 取用都在那）。
+               (:file "document-surface-table-navigation")
+               (:file "document-block-actions")
                ;; C-k 按视觉行杀（从 document-editor 拆出，见文件头）。
                (:file "document-editor-kill")
                ;; 共享文本编辑命令/键位（M-d / M-BS 与整张 text-editing-table 的绑定）。

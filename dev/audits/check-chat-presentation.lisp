@@ -59,7 +59,10 @@ SCROLL 是版面坐标的视口顶部；`:BOTTOM` 表示滚到底。绘制原点
                    stream document layout draw-y scroll height)
                   (eikonal.editor.base::chat-presentation-draw-table-frames
                    stream document layout draw-y scroll height))
-                (eikonal.editor.base:paint-typeset-layout layout stream :x 12 :y draw-y)
+                ;; 代码卡仍由聊天自己画；表格框交给通用块框（表格是块节点）。
+                (let ((eikonal.typesetting:*paint-block-frames* '(:table)))
+                  (eikonal.editor.base:paint-typeset-layout
+                   layout stream :x 12 :y draw-y))
                 (when presentation
                   (eikonal.editor.base::chat-presentation-draw-times
                    stream document layout draw-y scroll height)
@@ -260,10 +263,25 @@ SCROLL 是版面坐标的视口顶部；`:BOTTOM` 表示滚到底。绘制原点
                              (find-if #'eikonal.typesetting:text-box-p
                                       (eikonal.typesetting:line-box-boxes body)))))
            (code-box (and code
-                          (find-if (lambda (box)
-                                     (and (eikonal.typesetting:text-box-p box)
-                                          (search "defun" (eikonal.typesetting:text-box-string box))))
-                                   (eikonal.typesetting:line-box-boxes code)))))
+                          ;; 代码块是块节点（UD1 3.3）：文字盒在块盒的子行里，递归找。
+                          (labels ((find-text (box)
+                                     (typecase box
+                                       (eikonal.typesetting:text-box
+                                        (and (search "defun"
+                                                     (eikonal.typesetting:text-box-string box))
+                                             box))
+                                       (eikonal.typesetting:line-box
+                                        (some #'find-text
+                                              (eikonal.typesetting:line-box-boxes box)))
+                                       (eikonal.typesetting:vbox
+                                        (some #'find-text
+                                              (eikonal.typesetting:vbox-children box)))
+                                       (eikonal.typesetting:hbox
+                                        (some #'find-text
+                                              (eikonal.typesetting:hbox-children box)))
+                                       (t nil))))
+                            (some #'find-text
+                                  (eikonal.typesetting:line-box-boxes code))))))
       (check "Markdown 标题真的比正文大（typeset 带了 style-context）"
              (and heading-style body-style
                   (> (eikonal.clim:text-style-size heading-style)
@@ -296,7 +314,7 @@ SCROLL 是版面坐标的视口顶部；`:BOTTOM` 表示滚到底。绘制原点
       ;; 表格的竖线按显示列宽应落在同一列（汉字算 2 列）。最后一列的补白会被
       ;; 排版裁掉，所以看每条竖线**之前的列数**，不看整行总宽。
       (let* ((table-lines (remove-if-not
-                           (lambda (line) (line-attribute document line :table-row))
+                           (lambda (line) (eq :table (line-attribute document line :block-kind)))
                            lines))
              (bar-columns
                (lambda (text)
@@ -315,6 +333,56 @@ SCROLL 是版面坐标的视口顶部；`:BOTTOM` 表示滚到底。绘制原点
                                                        columns))))))
                (format nil "~s" columns))))))
 
+;; 代码卡复制文本：块节点上线后文字在块盒子行里，复制内容必须包含整块（含多行）。
+(let* ((session (eikonal.chat:make-chat-session)))
+  (eikonal.chat:chat-append-message
+   session :assistant
+   (format nil "```lisp~%(one)~%(two)~%```"))
+  (let* ((document (eikonal.chat:chat-session-document session :flat t)))
+    (multiple-value-bind (pattern layout)
+        (render-presentation document 700 400)
+      (declare (ignore pattern))
+      (let* ((group (first (eikonal.editor.base::chat-presentation-code-groups
+                            document layout)))
+             (text (and group
+                        (eikonal.editor.base::chat-presentation-group-text group))))
+        (check "代码卡复制内容含整块两行"
+               (and text (search "(one)" text) (search "(two)" text))
+               (format nil "~s" text))))))
+
+;; 块身份分组：两块**内容相同**的相邻代码必须各成一张卡（按 :BLOCK-ID 分组，
+;; 不是按「连续且都是代码行」并成一张）。
+(let* ((session (eikonal.chat:make-chat-session)))
+  (eikonal.chat:chat-append-message
+   session :assistant
+   (format nil "```lisp~%(+ 1 2)~%```~%```lisp~%(+ 1 2)~%```"))
+  (let* ((document (eikonal.chat:chat-session-document session :flat t)))
+    (multiple-value-bind (pattern layout)
+        (render-presentation document 700 400)
+      (declare (ignore pattern))
+      (check "两块内容相同的代码各成一组（按块身份，不按连续性）"
+             (= 2 (length (eikonal.editor.base::chat-presentation-code-groups
+                           document layout)))
+             (format nil "~d 组"
+                     (length (eikonal.editor.base::chat-presentation-code-groups
+                              document layout)))))))
+
+;; 两张相邻表格同理：各成一组。
+(let* ((session (eikonal.chat:make-chat-session)))
+  (eikonal.chat:chat-append-message
+   session :assistant
+   (format nil "| a |~%| --- |~%| 1 |~%~%| a |~%| --- |~%| 1 |"))
+  (let* ((document (eikonal.chat:chat-session-document session :flat t)))
+    (multiple-value-bind (pattern layout)
+        (render-presentation document 700 400)
+      (declare (ignore pattern))
+      (check "两张相邻表格各成一组（按块身份）"
+             (= 2 (length (eikonal.editor.base::chat-presentation-table-groups
+                           document layout)))
+             (format nil "~d 组"
+                     (length (eikonal.editor.base::chat-presentation-table-groups
+                              document layout)))))))
+
 ;; 表格下面要留一档：外框自己在下沿多画 PADDING（6px），正文紧贴着行盒起排就会
 ;; 压进框里（用户 2026-11-04 报「表格下面和文字挨上了」）。
 (let* ((session (eikonal.chat:make-chat-session)))
@@ -328,7 +396,7 @@ SCROLL 是版面坐标的视口顶部；`:BOTTOM` 表示滚到底。绘制原点
       (let* ((lines (coerce (eikonal.typesetting:layout-lines layout) 'list))
              (last-table
                (car (last (remove-if-not
-                           (lambda (line) (line-attribute document line :table-row))
+                           (lambda (line) (eq :table (line-attribute document line :block-kind)))
                            lines))))
              (after (second (member last-table lines :test #'eq)))
              (gap (and after

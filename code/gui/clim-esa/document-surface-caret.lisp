@@ -24,6 +24,10 @@
                          count))
              (offset (max 0 (eikonal.document:document-position-offset caret))))
         (cond
+          ;; 块内位置：路径多于一层，扁平下标只是块在顶层的位置 —— 不能按
+          ;; 「取顶层节点再折行尾」那套改写（UD1 1.5 第三片）。
+          ((> (length (eikonal.document:document-position-path caret)) 1)
+           caret)
           ((zerop count)
            (eikonal.document:make-document-position 0 0))
           ;; 文档末尾（下标 = 节点数）：末节点是文字就折成「那个文字节点的末尾」，
@@ -52,7 +56,7 @@
          (nth-value 4 (eikonal.typesetting:layout-caret layout caret)))))
 
 (defun document-surface-caret-pixels (pane layout node-index offset
-                                      &optional prefer-next-line)
+                                      &optional prefer-next-line position)
   "光标像素位置（typeset layout）。
 
 PREFER-NEXT-LINE 见 `LAYOUT-CARET`：软换行边界上把光标画到下一行行首。
@@ -72,11 +76,26 @@ PREFER-NEXT-LINE 见 `LAYOUT-CARET`：软换行边界上把光标画到下一行
                          (ignore-errors
                            (eikonal.clim:text-style-descent style pane)))
                     0)))
-      (multiple-value-bind (x y ascent descent)
-          (eikonal.typesetting:layout-caret
-           layout (eikonal.document:make-document-position node-index offset)
-           :prefer-next-line prefer-next-line)
-        (values (and x (+ x +document-surface-inset+)) y ascent descent))))
+      (let* ((position (or position
+                           (let ((caret (and pane (document-surface-caret pane))))
+                             (and caret
+                                  (= node-index
+                                     (eikonal.document:document-position-index caret))
+                                  (= offset
+                                     (eikonal.document:document-position-offset caret))
+                                  caret))))
+             (path (and position (eikonal.document:document-position-path position)))
+             (nested (and path (> (length path) 1) path)))
+        (if nested
+            (multiple-value-bind (x y ascent descent)
+                (eikonal.typesetting:layout-path-caret
+                 layout nested offset :prefer-next-line prefer-next-line)
+              (values (and x (+ x +document-surface-inset+)) y ascent descent))
+            (multiple-value-bind (x y ascent descent)
+                (eikonal.typesetting:layout-caret
+                 layout (eikonal.document:make-document-position node-index offset)
+                 :prefer-next-line prefer-next-line)
+              (values (and x (+ x +document-surface-inset+)) y ascent descent))))))
 
 (defun %document-surface-ordered-range (first second)
   (if (eikonal.document:position<= first second)

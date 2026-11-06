@@ -1,0 +1,305 @@
+# 再奠基路线：语义主干与 harness 的 Lisp 化
+
+> 状态：design；2026-11-05 建立。本文只写**目标、切断、判据与顺序**，不复制能力表。
+> 能力事实仍归 [status.md](status.md)，平台阶段仍归 [platform-roadmap.md](platform-roadmap.md)，
+> 编辑面骨架仍归 [roadmap.md](roadmap.md)。本文是跨仓（`eikonal` + `eikonal.harness`）
+> 的再奠基线：不改 P0–P4，不替代 UD1，也不新增任务文件。
+>
+> 数字是 2026-11-05 对当前 checkout 的静态统计，只用于说明量级；权威值以脚本输出为准。
+> **2026-11-06 更新**：UD1 Stage 0–5 已收口，内容/位置两条主干与 Cut 1 的 1a/1b/1c
+> 已完成；§1 的盘点保留建立时的形状，Cut 表按 2026-11-06 标注完成度。
+
+## 0. 一句话
+
+**eikonal 把内容、控制、验证三条语义主干收到各一套；harness 在同一条时间轴上从
+“移植 dsh 的插件”转向“用 Lisp 写插件”。两者共享 capability / outcome 词汇，不共享
+实现。**
+
+## 1. 为什么现在做
+
+> 下表是 2026-11-05 建立时的盘点；内容/位置两行已由 UD1 收口（2026-11-05），
+> 保留来说明再奠基的动机。
+
+现在的形状不是“某个模块写得不好”，而是四套表示、四条入口、两套验证同时在跑：
+
+| 层 | 现状 | 后果 |
+| --- | --- | --- |
+| 内容 | buffer + blocks + tree + 聊天摊平 | 每加一个消费方就多一套表示；UD1 只能先统一顶层 |
+| 位置 | line/column、index/offset、message index、path | 转换函数散在 adapter/布局/聊天里，bug 落在“差一个偏移” |
+| 命令 | CLIM command、`platform-call-command`、`editor-edit`、直接函数 | undo 组、审批、agent 可见性各走各的 |
+| 状态 | 约 374 个 `defvar/defparameter`、259 个特殊变量名 | 测试只能靠子进程隔离；多会话/并行困难 |
+| 验证 | 一百多个审计各自起进程，15–25 分钟 | 失败靠 `@@@` 文本解析，agent 拿不到结构 |
+| 恢复 | `handler-case` 131 处、`restart-case` 0 处（`code/`） | 失败只能重试或重启 image |
+
+harness 是另一条线：已有约 327k 行 Lisp（生产约 182k），但架构仍是 Cordis /
+Schemastery 的 TypeScript 形状——约 814 个 condition、644 处生产 `handler-case`、
+2 处 `restart-case`，插件定义仍以 plist 为中心。它现在能跑，是因为移植得忠实；下一步
+要让它“更 Lisp”，靠的不是再加宏，而是换内部数据模型和插件界面。
+
+Q1 已经把“验证”补了一半；本文接的是剩下的一半：**内容、控制、恢复**，以及 harness
+的插件 SDK。
+
+## 2. 七条宪法
+
+1. **一棵树**：document 是唯一内容模型；buffer/Cluffer 不是第二套语义。
+2. **一个位置代数**：`path + offset`；line/column 只出现在文本存储与 UI 边界。
+3. **一条写路径**：所有编辑进事务，没有旁路。
+4. **一条命令路径**：键盘、脚本、agent 都走 `execute-command`；CLIM 只是 UI adapter。
+5. **一个结果协议**：成功给值，失败给 `condition + restarts`，不抛字符串。
+6. **一个 API 清单**：`eikonal.api` 从 manifest 生成，不手维护。
+7. **一套验证模型**：contract → audit → mutation seed；门禁输出是数据。
+
+工程宪法：**每次切断必须删掉旧路径**，不允许“新旧并存、以后再删”。
+
+## 3. Part A：eikonal 的语义主干
+
+### 3.1 要删的东西
+
+| 删除对象 | 现状 | 替换 |
+| --- | --- | --- |
+| `document-adapter.lisp` 的投影层 | 约 575 行；255 处 Cluffer 引用 / 34 个文件 | 树直接拥有 text-run；Cluffer 退到叶子存储 |
+| `markdown-document` 的 `blocks` + `source` | `eikonal.markdown/markdown-nodes.lisp`，两份真相 | 节点树 + raw span codec |
+| 聊天摊平 + painter 反推块 | `message-node-session.lisp` + `chat-presentation.lisp` | block 节点直接投影 |
+| 可编辑 line view 回退 | `C-x C-v` / `Esc` / `C-c C-r` 的旧路径 | 只读源码视图；编辑只走 tree surface |
+| `platform-call-command` 的 frame 伪造 | 4 处入口 | 一个 `execute-command` |
+| 手写 `eikonal.api` 导出表 | 约 1079 行、493 个导出 | 从 `api-manifest.sexp` 生成 |
+| 每个审计一个进程 | 一百多个进程，15–25 分钟 | 分组 runner / fork 实验 + 结构化报告 |
+
+不是“这些代码不好”，而是它们各自代表一套旧语义。留着它们，新语义永远只能算“另一种选择”。
+
+### 3.2 Cut 0–5
+
+| Cut | 目标 | 关键动作 | 出口判据 | 删除预算 | 窗口 |
+| --- | --- | --- | --- | --- | --- |
+| **0** | 测绘与冻结 | 写路径、位置转换、命令入口、注册表、API 清单各一张表；每个核心文件归属到 cut | 每张表有数字和 owner；删除清单确定 | 0 | 1–2 |
+| **1** | 一棵树 | 1a path position ✅；1b tree-only Markdown + raw span ✅；1c 聊天 block ✅；1d line view 只读（未做） | UD1 G1 往返逐字节、G2 无双真相 ✅；路径属性测试 ✅；聊天不再反推块 ✅ | ≥ 2000 行（1a–1c 已交付） | 12–18 |
+| **2** | 一条命令路径 | `command-outcome` + `execute-command` 包住现有命令；5 条 restart；CLIM adapter 接同一执行器 | 键盘/agent/脚本同一条路径；5 条失败可恢复；`check-restarts` | 删 frame 伪造与重复包装 | 8–12 |
+| **3** | 一套验证/API | contract map；`--changed`；`gate-report.sexp`；`defaudit`/分组 runner；生成 API | scoped gate < 5 分钟；核心不变量 100% 有审计；API 0 手维护 | 删手写 export/文本解析 | 6–10 |
+| **4** | 会话模型（可选但推荐） | 聊天 = 追加事件日志 + document 投影；流式追加、周期提交 | replay/undo/search/export 同一模型；延迟不回退 | 删摊平与反推 | 8–12 |
+| **5** | 收尾 | 删死代码、性能预算、文档、发布 | 指标全绿 | 继续删 | 3–5 |
+
+总计约 38–59 个窗口。最小集是 **Cut 0 + 1a/1b + Cut 2 的 outcome 部分 + Cut 3a**，约 20–25 个窗口。
+
+### 3.3 Cut 1 的顺序
+
+1. **1a 位置协议**：`document-position` 从 `(index . offset)` 变成 `(path . offset)`；先合成块测试，不碰 Markdown。属性测试：插入/删除/undo 后位置映射的五条不变量。
+2. **1b Markdown 树**：parser 为每个 block 产出 `source-span` + `raw`；未编辑节点直接输出 raw；删除 `markdown-document` 的 `blocks` + `source`。判据是 parse→serialize 逐字节相同，编辑一个单元格只改该单元格字节。
+3. **1c 聊天 block**：message-node 直接产 block，painter 不再按 `:table-row` / `:code-block` 反推；折叠/选择/光标仍用路径。
+4. **1d line view 只读**：tree surface 覆盖 IME、分窗、搜索、kill ring 后，把 line view 降级为只读诊断；编辑只留一条路径。
+
+**不要在同一窗口同时动 position、Markdown parser 和 layout**。1a 和 1b 分开，1b 和 1c 可以并行（文件所有权不同）。
+
+### 3.4 Cut 2 只做“结果协议”，不做命令对象重写
+
+354 条命令全部对象化是浪费。保留 CLIM 的 `define-command`，在它外面加一层：
+
+```lisp
+(execute-command command args) → command-outcome
+command-outcome = (:ok value) | (:cancelled) | (:failed condition restarts)
+```
+
+- 现有命令体不变，返回值包成 outcome；
+- 失败时 `handler-bind` 收集 `restart-case` 的恢复项，映射成迷你缓冲选项和 agent 的 `:recoveries`；
+- 只对 5 条路径加 restart：保存冲突、只读、坏页面、包加载失败、autosave 恢复；
+- CLIM 命令循环、`platform-call-command`、测试入口都改调 `execute-command`，删掉 frame 伪造。
+
+这一步拿到 80% 的“Lisp 条件系统”收益，不用重写 354 条命令。
+
+### 3.5 Cut 3 把门禁变成数据
+
+Cut 3 分三小步：**3a 门禁数据**（contract map / `--changed` / `gate-report.sexp`）、
+**3b 审计 runner**（`defaudit` / 分组或 fork）、**3c API 生成**（`api-manifest.sexp`）。
+
+- `dev/audits/manifest.sexp`：先只映射 10 条承重不变量，不追求上百个审计全覆盖；
+- `--changed`：`git diff` → 系统 → 审计；映射不确定就回落到 `--full`；
+- `gate-report.sexp`：每个审计的 `:name/:exit/:duration/:checks/:failures`；
+- `defaudit`：新审计用宏写，旧审计保留 shell 入口，逐步迁移；
+- **fork 实验**：加载一次，`sb-posix:fork` 每个审计一个子进程，拿 copy-on-write 隔离。如果 CLIM/线程 fork 不安全，就退回“按子系统分组，一组一个进程”。
+
+### 3.6 Cut 4 会话
+
+聊天是 AI-first 编辑器的主动面，现在却有自己的 message/turn/store/stream 模型。目标是：
+
+```text
+事件日志（user/assistant-delta/tool-call/approval/document-edit）
+        ↓ 投影
+conversation document（message/block 节点）
+        ↓
+chat pane（只读/可编辑 view）
+```
+
+流式追加写事件，按 50–60ms 合并成 document 事务；撤销、搜索、导出、回放都走同一套。
+
+## 4. Part B：harness 的 Lisp 化
+
+### 4.1 四个“从 plist 到对象”的切换
+
+**工具**：`define-tool` 从函数变宏，生成 `tool` / `args` 类、`execute-tool` 方法、从 slot
+生成的 JSON Schema 投影。
+
+```lisp
+(define-tool web-fetch
+  (:plugin web :safety :read :approval :never)
+  ((url string :required t)
+   (max-bytes (integer 1 10000000) :default 1000000))
+  (let ((body (http-get url :max-bytes max-bytes)))
+    (make-instance 'fetch-value :url url :body body)))
+```
+
+**事件**：`define-event` 生成事件类、`encode-event` / `decode-event`、`handle-event` 泛型。
+session log 内部是对象，回放按类分派；未知事件仍可落 raw plist 做前向兼容。
+
+**消息**：`user-message` / `assistant-message` / `tool-result-message` 做成类，
+`encode-message` / `decode-message` 是泛型；provider 只负责自己的 JSON。
+
+**配置**：`defconfig` 生成配置类、默认值、`validate-config`；内部读 Lisp 形式，JSON 只在
+host/UI 边界做 codec。
+
+### 4.2 插件生命周期：Cordis → ASDF + scope
+
+保留 `context` / `service` 这两个概念——它们本来就是 CLOS 对象。删掉的是 **fiber /
+epoch / proxy / 事件循环模拟**：
+
+- `plugin` 类 + `activate` / `deactivate` 泛型；
+- `with-plugin-scope` 收集 disposer，逆序跑；
+- `:requires` 拓扑排序，缺依赖在 activate 前报错；
+- `defplugin` / `defservice` 语法不变，展开目标换成 `plugin` 类 + scope；
+- 热重载只对叶子插件；核心插件仍然“改完重启”。
+
+ASDF 是天然的插件加载器：插件就是一个 system，`asdf:load-system` + `activate`；
+卸载不靠 ASDF，靠 scope 的 disposer + `remove-method`。
+
+### 4.3 已移植代码的四桶
+
+| 类别 | 典型模块 | 处理 |
+| --- | --- | --- |
+| **Keep** | `llm/*`、`fs/*`、`sandbox/*`、`mcp/*`、`lsp/*`、`ptc-runtime/*`、`sdk/*` 的 wire 层 | 能力实现，保留；只在边界加 codec |
+| **Wrap** | `cordis`、`core/tools`、`core/session`、`core/agent-loop`、`boot` | 保留公共 API，内部逐步换 Lisp 协议 |
+| **Rewrite** | `define-tool`、`define-plugin`、`define-event`、`defconfig`、condition/restart | 插件 SDK，必须 Lisp 原生 |
+| **Retire** | 未使用的 `experimental/*`、`host/apps/acp` 桩、Cordis fiber/epoch/proxy、Schemastery 内部 schema 对象、手写 condition 样板 | 先冻结，替代品通过测试后删 |
+
+分类标准：**eikonal 的聊天主链路是否依赖它**、**它是不是叶子能力**、**它是不是 TS 形状的基础设施**。
+
+### 4.4 迁移切片
+
+| 切片 | 内容 | 出口 |
+| --- | --- | --- |
+| 1. tools | `define-tool` 宏 + `tool`/`args` 类 + `execute-tool` + schema 投影；先迁 `bash` / `read_file` / `web_fetch` | 工具套件仍绿；工具体不再读 plist |
+| 2. events | 5 个核心事件类 + `handle-event` + JSON codec；迁 agent loop 的 listener | 会话回放逐字节一致 |
+| 3. messages | 消息类 + provider 编解码；先迁 DeepSeek | 流式事件类型化 |
+| 4. agent-loop | turn/step/tool-call 类 + 泛型；事件 waterfall 降为薄适配层 | 回合状态可 `describe` |
+| 5. plugins | `defplugin`/`defservice` 展开到新 scope；Cordis 降为兼容层 | 新插件 30–50 行 |
+| 6. config/errors | `defconfig`；`define-harness-error` + 5 条 restart | 内部无 schema 对象；`restart-case` ≥ 5 |
+
+每个切片保留 **wire 兼容层**：`tool-runtime-execute` 仍返回 plist，session 仍写 JSONL。
+805 个测试文件因此可以继续跑，内部逐步换对象。
+
+### 4.5 测试三层
+
+- **wire 测试**：断言 JSON/plist 字节，必须 100% 保留；这是上游兼容的 oracle。
+- **behavior 测试**：断言内部行为，跟着新协议重写；保留断言意图，不保留 plist 形状。
+- **legacy 测试**：跑旧 API 经过兼容层；最后一个消费者迁走就删。
+- 再加一个 **protocol conformance** suite，给插件作者用。
+
+## 5. Part C：跨仓边界
+
+### 5.1 capability manifest
+
+平台契约已经写好，但它仍是“文档 + 两处实现”。做一份 `capabilities.sexp`：
+
+```lisp
+(:capability :editor-edit
+ :kind :tool
+ :safety :write
+ :approval :never
+ :undo-group t
+ :agent-callable :yes
+ :result (:status (:ok :failed :cancelled) :code :message :recoveries))
+```
+
+eikonal 的 `check-command-contract` 和 harness 的工具注册都对着它断言；加一个跨仓审计
+`check-capability-parity`，同一个能力在两边名字、参数、safety、approval 必须一致。
+错误码也进同一份 manifest。
+
+### 5.2 outcome / recovery
+
+harness 的 tool result 与 eikonal 的 command outcome 用同一个形状：
+
+```text
+(:status :ok | :failed | :cancelled
+ :value ...
+ :code "…"
+ :message "…"
+ :recoveries ((:name :retry :label "…") …)
+ :undo-group t/nil)
+```
+
+判断标准：**需要跨 turn 存活的用 policy（`llm-retry`），需要人/agent 当场选的用 restart。**
+不要把 durable retry 改成 restart。
+
+### 5.3 代码边界
+
+- 两个仓库不合并：harness 是 MIT，eikonal 主体 BSD、还收了 LGPL 的 text-editing/print-items；运行时假设也不同。
+- 建一个很小的 `eikonal.agent-protocol` 系统，只放 capability / outcome / error-code 的 schema 与 codec。
+- eikonal 继续用自己的 document/command 模型，harness 继续用自己的 session/tool 模型；**共享词汇，不共享实现。**
+
+## 6. 顺序与依赖
+
+| 阶段 | eikonal | harness | 出口 |
+| --- | --- | --- | --- |
+| 0 | Cut 0 测绘 + Cut 3a 门禁 | baseline + inventory + 四桶 | 两张表；`--changed` 可用 |
+| 1 | Cut 1a/1b | tools slice | 路径位置 + 工具类型化 |
+| 2 | Cut 1c/1d + Cut 2 | events/messages slice | 无双真相 + outcome/restart |
+| 3 | Cut 3b/3c | plugins slice | scoped gate + 插件 SDK |
+| 4 | Cut 4/5 | config/errors + 测试迁移 | 会话模型 + 删除 TS 壳 |
+
+规则：
+
+- 最多两个窗口并行，文件所有权必须写进各自的任务/窗口说明；
+- `document-position` 同一时间只能有一个窗口改；
+- 每个 Cut/切片一个 tag；期间冻结新功能，只做迁移和删除；
+- eikonal 的 chat 审计在每次 harness 切片后必须全绿。
+
+## 7. 判据
+
+**eikonal**：1 个内容真相、1 个位置代数、1 条写路径、1 个命令执行器、1 个 outcome
+协议、1 个 API 来源、1 套验证模型；scoped gate < 5 分钟，full < 15 分钟；变异 ≥ 90%。
+
+**harness**：wire 测试 100%；内部跨模块 plist → 0；新插件 30–50 行；删除的 TS 形状代码
+≥ 新增协议代码；生产 `restart-case` ≥ 5。
+
+**跨仓**：`check-capability-parity` 全绿；同一个能力在 eikonal 与 harness 的
+name/args/safety/approval 一致；错误码同源。
+
+## 8. 不做什么
+
+- 不重写 CLIM / SDL2 / typeset；它们是资产。
+- 不做全量 context 化：先拿 registry reset + thread-local transaction 的 80% 收益。
+- 不做 354 条命令的对象化重写：先加 outcome 协议。
+- 不做 lisp-mode / REPL / LSP：人不写代码，这些不是根基。
+- 不做 MOP 全面改造；`define-tool` / `define-event` 生成类时按需用一点。
+- 不做 image dump。
+- 不合并 eikonal 与 harness 仓库。
+- harness 不重写全部 979 个文件；不自建通用 DI；不丢 LLM 边界的 JSON Schema；
+  不用 plist 做内部模型；不假装核心插件可热卸载。
+- 不做无人值守改核心、自改门禁。
+
+## 9. 与现有文档的关系
+
+- **平台阶段**：[platform-roadmap.md](platform-roadmap.md) 的 P0–P4 不变；本文是横切再奠基线。
+- **编辑面**：[roadmap.md](roadmap.md) 的不变量不变；Cut 1 的 1a/1b/1c 已由
+  [UD1](archive/2026-11-UD1-unified-document.md) 完成（2026-11-05），只剩 1d（line view 只读）。
+- **任务**：[UD1](archive/2026-11-UD1-unified-document.md)、[WB1](archive/2026-11-WB1-word-boundary.md) 均已
+  收口；本文不替代它们，只定顺序与判据。
+- **状态**：[status.md](status.md) 仍是唯一事实源；本文不复制能力表。
+- **验证基线**：[Q1](archive/2026-11-Q1-engineering-health.md) 已完成；Cut 3 是它的下一增量。
+- **harness 边界**：[platform-contract.md](../../eikonal.harness/docs/platform-contract.md) 是词汇表；
+  [RESTARTS-AND-TYPED-BOUNDARIES.md](../../eikonal.harness/RESTARTS-AND-TYPED-BOUNDARIES.md) 是条件/类型化的先例；
+  [upstream-drift-checklist.md](../../eikonal.harness/docs/upstream-drift-checklist.md) 冻结为历史。
+
+## 10. 第一两周
+
+1. eikonal Cut 0 + Cut 3a（`--changed` + `gate-report.sexp`）。
+2. harness baseline + inventory + 四桶分类。
+3. 写目标协议（position / outcome / capability）作为短文档 + 三个会红的测试。
+4. harness 选一个工具（`web_fetch`）做 tools slice；eikonal 开 Cut 1a 的 feature flag。

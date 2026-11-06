@@ -1,6 +1,6 @@
 # 包与运行时扩展指南
 
-> 状态：current；最后核对：2026-11-04（API 版本、命令元数据、渲染器签名对齐代码）。
+> 状态：current；最后核对：2026-11-06（UD1 块/路径口径对齐；API 版本、命令元数据、渲染器签名对齐代码）。
 
 > 2026-10-25。给「加一门语言 / 加一类对象 / 打一个包」的人看。
 > 状态与验证见 [status.md](status.md)，完整架构见 [architecture.md](architecture.md)。
@@ -223,8 +223,8 @@ document 的节点类型是开放的。core 内置 kind 只有纯文本、富文
 
 > 2026-11-05 方向：块 kind 的共同词汇（heading/list/quote/code/table/table-row/
 > table-cell/raw）由 core 侧共享系统定义；插件只把语法映射到这些 kind，不另起节点
-> 类族。`.md` / `.eikon` 目标是同一套 document 模型，差异在 codec；块内位置目标是路径
-> （见 [UD1](tasks/UD1-unified-document.md)）。
+> 类族。`.md` / `.eikon` 是同一套 document 模型，差异在 codec；块内位置是路径
+> （见 [UD1](archive/2026-11-UD1-unified-document.md)）。
 
 要加新对象：
 

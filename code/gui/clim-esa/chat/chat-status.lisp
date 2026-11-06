@@ -593,7 +593,7 @@ ANIMATE-CHAT-STATUS-WHALE）；实时槽只在长度变了的那一拍排重画�
                        (getf attributes :message)
                        (getf attributes :kind)
                        (getf attributes :code-block)
-                       (getf attributes :code-first)
+                       (getf attributes :block-first)
                        ;; 文本里的换行要**转义**：节点的 :TEXT 可能是多行（整段消息），
                        ;; 直接写会把一行 dump 拆成好几行，读的人（和我）会把后面那些
                        ;; 行当成独立的版面行 —— 之前就因此追了一个并不存在的

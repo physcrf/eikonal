@@ -110,6 +110,12 @@ X 是从对象左缘起、Y 是从对象顶部起（与 `INLINE-OBJECT-CLICK` �
   (y 0)
   (baseline 0))
 
+(defun box-offset-y (box)
+  "盒在父盒里的纵向偏移：块盒有自己的 Y，其余盒靠行/父盒摆放（0）。"
+  (if (typep box 'eikonal.typesetting:block-box)
+      (eikonal.typesetting:block-box-y box)
+      0.0))
+
 (defmethod eikonal.typesetting:paint-box
     ((painter typeset-painter) (box eikonal.typesetting:text-box))
   (let* ((stream (typeset-painter-stream painter))
@@ -119,13 +125,25 @@ X 是从对象左缘起、Y 是从对象顶部起（与 `INLINE-OBJECT-CLICK` �
                   (getf context :ink)))
          (x (+ (typeset-painter-x painter)
                (eikonal.typesetting:box-x box)))
-         (baseline (typeset-painter-baseline painter)))
+         (baseline (typeset-painter-baseline painter))
+         ;; 行内代码 chip：灰底比整行文字矮一点、四角圆一点；块级代码有自己的卡，
+         ;; 不再套 chip。
+         (inline-code (and (getf context :code)
+                           (not (getf context :code-block))))
+         (chip-height (and inline-code
+                           (eikonal.typesetting:box-height box)))
+         (chip-radius (and chip-height
+                           (max 3 (round chip-height 6))))
+         (chip-inset (and chip-height
+                          (max 3 (round chip-height 14)))))
     (render-text stream
                  (eikonal.typesetting:text-box-string box)
                  x baseline
                  :text-style style
                  :ink ink
                  :background-ink (getf context :background-ink)
+                 :background-radius chip-radius
+                 :background-inset chip-inset
                  :presentation (getf context :presentation)
                  :strikethrough (getf context :strikethrough)
                  :width (eikonal.typesetting:box-width box)
@@ -154,30 +172,80 @@ X 是从对象左缘起、Y 是从对象顶部起（与 `INLINE-OBJECT-CLICK` �
 
 (defmethod eikonal.typesetting:paint-box
     ((painter typeset-painter) (box eikonal.typesetting:line-box))
-  "块里的行：按行自己的 y/ascent 设基线，再画行内盒。"
+  "块里的行：按行自己的 y/ascent 设基线，再画行内盒。
+
+子盒（尤其是嵌套的 block-box）要拿到**这一行的 y**：块的正文行是相对块排的，
+块的 y 又从行来 —— 少了这一步，嵌套块会画回版面顶部。
+"
   (let* ((stream (typeset-painter-stream painter))
+         (line-y (eikonal.typesetting:line-box-y box))
          (baseline (+ (typeset-painter-y painter)
-                      (eikonal.typesetting:line-box-y box)
+                      line-y
                       (eikonal.typesetting:line-box-ascent box))))
     (dolist (child (eikonal.typesetting:line-box-boxes box))
       (eikonal.typesetting:paint-box
        (make-typeset-painter :stream stream
                              :x (typeset-painter-x painter)
-                             :y (typeset-painter-y painter)
+                             :y (+ (typeset-painter-y painter) line-y)
                              :baseline baseline)
        child)))
   box)
 
 (defmethod eikonal.typesetting:paint-box
     ((painter typeset-painter) (box eikonal.typesetting:hbox))
-  (dolist (child (eikonal.typesetting:hbox-children box))
-    (eikonal.typesetting:paint-box painter child))
+  "水平盒：子盒按自己的 X 偏移画。"
+  (let ((stream (typeset-painter-stream painter))
+        (x (typeset-painter-x painter))
+        (y (typeset-painter-y painter)))
+    (dolist (child (eikonal.typesetting:hbox-children box))
+      (eikonal.typesetting:paint-box
+       (make-typeset-painter :stream stream
+                             :x (+ x (eikonal.typesetting:box-x child))
+                             :y y
+                             :baseline (typeset-painter-baseline painter))
+       child)))
   box)
 
 (defmethod eikonal.typesetting:paint-box
     ((painter typeset-painter) (box eikonal.typesetting:vbox))
-  (dolist (child (eikonal.typesetting:vbox-children box))
-    (eikonal.typesetting:paint-box painter child))
+  "垂直盒：子盒按自己的 X/Y 偏移画（行盒自己管 y，别的盒用 BOX-Y）。"
+  (let ((stream (typeset-painter-stream painter))
+        (x (typeset-painter-x painter))
+        (y (typeset-painter-y painter)))
+    (dolist (child (eikonal.typesetting:vbox-children box))
+      (let ((offset-y (if (typep child 'eikonal.typesetting:line-box)
+                          0
+                          (box-offset-y child))))
+        (eikonal.typesetting:paint-box
+         (make-typeset-painter :stream stream
+                               :x (+ x (eikonal.typesetting:box-x child))
+                               :y (+ y offset-y)
+                               :baseline (typeset-painter-baseline painter))
+         child))))
+  box)
+
+(defmethod eikonal.typesetting:paint-box
+    ((painter typeset-painter) (box eikonal.typesetting:block-box))
+  "块：先画外框/底色（`PAINT-BLOCK-FRAME`），再按偏移画子盒。
+
+`*PAINT-BLOCK-FRAMES*` 为 NIL 时只画子盒（聊天有自己那层卡片/表格框）。
+"
+  (when (eikonal.typesetting:block-frame-paint-enabled-p
+         (eikonal.typesetting:block-box-kind box))
+    (eikonal.typesetting:paint-block-frame painter box))
+  (let ((stream (typeset-painter-stream painter))
+        (x (typeset-painter-x painter))
+        (y (typeset-painter-y painter)))
+    (dolist (child (eikonal.typesetting:vbox-children box))
+      (let ((offset-y (if (typep child 'eikonal.typesetting:line-box)
+                          0
+                          (box-offset-y child))))
+        (eikonal.typesetting:paint-box
+         (make-typeset-painter :stream stream
+                               :x (+ x (eikonal.typesetting:box-x child))
+                               :y (+ y offset-y)
+                               :baseline (typeset-painter-baseline painter))
+         child))))
   box)
 
 (defmethod eikonal.typesetting:paint-box
@@ -210,8 +278,13 @@ WHOLE-LINES 为真时**跨过 CLIP-Y1 的行整行不画**：聊天转录的底�
                           (<= line-y clip-y1))))
           do (let ((baseline (+ y line-y
                                 (eikonal.typesetting:line-box-ascent line))))
-               (let ((painter (make-typeset-painter :stream stream :x x :y y
-                                                    :baseline baseline)))
+               ;; **Painter 的 Y 要带上这一行的 Y**：文本盒用 BASELINE，但块盒
+               ;; （代码卡/表格/引用）按 box 的绝对 Y 画；不带行 Y 的话第二行起
+               ;; 所有块都会画回版面顶部（UD1 3.2 的块框审计抓到）。
+               (let ((painter (make-typeset-painter
+                               :stream stream :x x
+                               :y (+ y line-y)
+                               :baseline baseline)))
                  (dolist (box (eikonal.typesetting:line-box-boxes line))
                    (eikonal.typesetting:paint-box painter box))))))
   layout)

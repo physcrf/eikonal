@@ -330,9 +330,9 @@
              (format nil "~s" (mapcar (lambda (b) (list (getf b :kind) (getf b :language)))
                                       blocks)))
       (check "四反引号：只有第一行带 :CODE-FIRST"
-             (and (getf (first blocks) :code-first)
-                  (notany (lambda (block) (getf block :code-first)) (rest blocks)))
-             (format nil "~s" (mapcar (lambda (b) (getf b :code-first)) blocks))))
+             (and (getf (first blocks) :block-first)
+                  (notany (lambda (block) (getf block :block-first)) (rest blocks)))
+             (format nil "~s" (mapcar (lambda (b) (getf b :block-first)) blocks))))
     (check "有内容的代码块照旧保留"
            (some (lambda (block) (eq (getf block :kind) :code))
                  (eikonal.chat:chat-message-markdown-blocks real))
@@ -452,14 +452,23 @@
        (_ (eikonal.chat:chat-append-message
            session :assistant
            (format nil "| a | b |~%| --- | --- |~%| 1 | 2 |")))
-       (node (eikonal.document:document-node-at
-              (eikonal.chat:chat-session-document session) 0))
-       (text (apply #'concatenate 'string (node-texts node))))
+       (document (eikonal.chat:chat-session-document session))
+       (table (labels ((walk (node)
+                         (when (eq (eikonal.document:node-kind node) :block)
+                           (if (eq (eikonal.document:node-block-kind node) :table)
+                               node
+                               (some #'walk
+                                     (eikonal.document:node-children node))))))
+                (some #'walk (eikonal.document:document-nodes document))))
+       (text (and table (eikonal.document:node-plain-text table))))
   (declare (ignore _))
-  (check "表格行在 document 里带分隔条"
-         (and (search "a │ b" text)
-              (search "1 │ 2" text))
-         text))
+  (check "表格在 document 里是块节点（行/单元格在块里）"
+         (and table
+              (search "a" text)
+              (search "b" text)
+              (search "1" text)
+              (search "2" text))
+         (format nil "~s" text)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 2c5. 过程消息默认折叠；展开钩子由面板绑定
@@ -751,6 +760,37 @@
          (null (eikonal.editor.base:find-command-by-name
                 "toggle-chat-transcript-surface"
                 'eikonal.editor.base:global-table))))
+
+;;; ---------------------------------------------------------------------------
+;;; 3. 代码块是块节点（UD1 Stage 3.3：message > code 块，聊天里 :COMPACT 排版）
+;;; ---------------------------------------------------------------------------
+
+(let* ((session (eikonal.chat:make-chat-session))
+       (_ (eikonal.chat:chat-append-message
+           session :assistant
+           (format nil "看代码~%~%```lisp~%(defun f ())~%```")))
+       (document (eikonal.chat:chat-session-document session :flat t))
+       (nodes (coerce (eikonal.document:document-nodes document) 'list))
+       (code (find-if (lambda (node)
+                        (and (eq (eikonal.document:node-kind node) :block)
+                             (eq (eikonal.document:node-block-kind node) :code)))
+                      nodes)))
+  (check "聊天代码块是块节点（不是摊平的文字行）"
+         (not (null code))
+         (format nil "kinds=~s"
+                 (mapcar #'eikonal.document:node-kind nodes)))
+  (check "代码块带块身份、语言与 :COMPACT"
+         (let ((attributes (and code (eikonal.document:node-attributes code))))
+           (and (getf attributes :block-id)
+                (eq :code (getf attributes :block-kind))
+                (string= "lisp" (getf attributes :code-language))
+                (getf attributes :compact)))
+         (format nil "~s" (and code (eikonal.document:node-attributes code))))
+  (check "代码块的文字在块里（含 defun）"
+         (and code (search "defun" (eikonal.document:node-plain-text code))))
+  (check "代码块在摊平投影里仍属于该消息（带 :MESSAGE）"
+         (let ((attributes (and code (eikonal.document:node-attributes code))))
+           (and attributes (integerp (getf attributes :message))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 汇总

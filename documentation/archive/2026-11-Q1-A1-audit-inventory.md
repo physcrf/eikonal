@@ -1,7 +1,7 @@
 # Q1-A1 审计盘点：20 个代表性 `check-*.lisp`
 
 > 2026-11-04。只读盘点：没改代码、没跑门禁、没跑变异脚本、没做 git 操作。
-> 对应 [Q1-engineering-health.md](Q1-engineering-health.md) §2 Q1-A1，产出 §7 所需清单。
+> 对应 [Q1-engineering-health.md](2026-11-Q1-engineering-health.md) §2 Q1-A1，产出 §7 所需清单。
 > 文中审计路径均相对 `dev/audits/`；行号以当前工作树源码为准。
 
 ## 这份清单怎么用

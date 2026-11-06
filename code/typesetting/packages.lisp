@@ -9,19 +9,19 @@
    #:box #:box-p #:make-box #:box-x #:box-width #:box-height #:box-depth #:box-source
    #:box-node-index
    #:text-box #:text-box-p #:make-text-box #:text-box-string #:text-box-style
-   #:text-box-ink #:text-box-context #:text-box-offsets #:text-box-node-index
+   #:text-box-ink #:text-box-context #:text-box-offsets #:text-box-node-index #:text-box-path
    #:text-box-start #:text-box-end
    #:hbox #:hbox-p #:make-hbox #:hbox-children
    #:vbox-from-boxes #:hbox-from-boxes
    #:vbox #:vbox-p #:make-vbox #:vbox-children
    #:block-box #:block-box-p #:make-block-box #:block-box-kind #:block-box-padding
    #:block-box-indent #:block-box-spacing-before #:block-box-spacing-after
-   #:block-box-background #:block-box-columns
+   #:block-box-background #:block-box-columns #:block-box-path #:block-box-y #:block-box-language
    #:glue #:glue-p #:make-glue #:glue-width #:glue-stretch #:glue-shrink
    #:kern #:kern-p #:make-kern #:kern-width
    #:rule #:rule-p #:make-rule #:rule-width #:rule-height #:rule-depth
    #:line-box #:line-box-p #:make-line-box #:line-box-boxes #:line-box-ascent
-   #:line-box-descent #:line-box-y #:line-box-node-first #:line-box-node-last
+   #:line-box-descent #:line-box-y #:line-box-node-first #:line-box-node-last #:line-box-path
    #:line-box-trailing
    #:layout #:layout-p #:make-layout #:layout-lines
    #:paginate #:page #:page-p #:page-index #:page-start-line #:page-end-line
@@ -41,5 +41,8 @@
    #:layout-line-at-y #:layout-line-edge-at #:layout-line-next-row-start
    #:layout-line-range-for-node #:layout-boxes-in #:layout-caret
    #:layout-position-at #:layout-selection-rects
+   ;; UD1 1.5：按路径查询版面（块/单元格里的像素 ↔ 路径位置）。
+   #:layout-path-at #:layout-path-caret #:map-box-tree
    ;; 绘制
-   #:paint-box))
+   #:paint-box #:paint-block-frame #:*paint-block-frames*
+   #:block-frame-paint-enabled-p))

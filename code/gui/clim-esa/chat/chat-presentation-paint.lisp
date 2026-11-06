@@ -62,6 +62,23 @@
     (values (max margin left)
             (min (- pane-width margin) right))))
 
+(defun chat-presentation-code-ink-bounds (line draw-y)
+  "代码块**内容**的上下沿：去掉块盒的段距与缩进。
+
+代码块现在是块节点（UD1 3.3）：整块是版面里的一行，行高含块自己的
+`SPACING-BEFORE/AFTER` 与 `INDENT`。卡片要贴着代码文字，不能把块留白也算进去，
+否则卡片比原来高出一圈（视觉基线的 code 场景会整块变样）。
+"
+  (let ((top (chat-presentation-line-top line draw-y))
+        (bottom (chat-presentation-line-bottom line draw-y)))
+    (dolist (box (eikonal.typesetting:line-box-boxes line))
+      (when (eikonal.typesetting:block-box-p box)
+        (incf top (+ (eikonal.typesetting:block-box-spacing-before box)
+                     (eikonal.typesetting:block-box-indent box)))
+        (decf bottom (+ (eikonal.typesetting:block-box-spacing-after box)
+                        (eikonal.typesetting:block-box-indent box)))))
+    (values top bottom)))
+
 (defun chat-presentation-draw-code-cards (pane document layout draw-y scroll pane-height)
   (let ((card (eikonal.chat:chat-presentation-value :code-card)))
     (when (and (listp card) (getf card :enabled))
@@ -108,11 +125,14 @@
                                        card content-width)))
                      (x2 (nth-value 1 (chat-presentation-code-card-x-range
                                        card content-width)))
-                     (y1 (- (chat-presentation-line-top first draw-y)
+                     (y1 (- (nth-value 0 (chat-presentation-code-ink-bounds
+                                          first draw-y))
                             padding header-height))
                      ;; 下沿只多出 2px：版面在代码块**下面**不留空，留满 padding 会让框
                      ;; 盖住下一行的上沿，看着像「下一句也被框进去了」（用户 2026-11-03 报）。
-                     (y2 (+ (chat-presentation-line-bottom last draw-y) 2)))
+                     (y2 (+ (nth-value 1 (chat-presentation-code-ink-bounds
+                                          last draw-y))
+                            2)))
                 (chat-presentation-draw-rounded
                  pane x1 y1 x2 y2 radius fill)
                 (when (plusp header-height)
@@ -149,6 +169,7 @@
     (values left (max left right))))
 
 (defun chat-presentation-draw-table-frames (pane document layout draw-y scroll pane-height)
+  "已废弃：表格是块节点后由通用块框画（见 DOCUMENT-SURFACE-BLOCK-FRAME-KINDS）。"
   (let ((table (eikonal.chat:chat-presentation-value :table)))
     (when (and (listp table) (getf table :frame))
       (let ((padding (or (getf table :padding) 6))
@@ -225,8 +246,6 @@
         (chat-presentation-draw-user-bubbles
          pane document layout draw-y scroll pane-height)
         (chat-presentation-draw-code-cards
-         pane document layout draw-y scroll pane-height)
-        (chat-presentation-draw-table-frames
          pane document layout draw-y scroll pane-height)))))
 
 ;;; ---------------------------------------------------------------------------
@@ -294,12 +313,38 @@
 ;;; 交互：代码卡右上角的“复制”（表格已去掉）
 ;;; ---------------------------------------------------------------------------
 
+(defun chat-presentation-box-text (box)
+  "盒（含块里嵌套的行/单元格）里的纯文本；块内行之间补换行。
+
+聊天里代码块现在是**块节点**（UD1 3.3），文字在块盒的子行里，不再平铺在顶层行里；
+复制按钮的文本必须递归取，否则代码卡能点但复制到空串。
+"
+  (typecase box
+    (eikonal.typesetting:text-box
+     (eikonal.typesetting:text-box-string box))
+    (eikonal.typesetting:line-box
+     (with-output-to-string (out)
+       (dolist (child (eikonal.typesetting:line-box-boxes box))
+         (write-string (chat-presentation-box-text child) out))))
+    (eikonal.typesetting:block-box
+     (with-output-to-string (out)
+       (loop for child in (eikonal.typesetting:vbox-children box)
+             for first = t then nil
+             do (unless first (terpri out))
+                (write-string (chat-presentation-box-text child) out))))
+    (eikonal.typesetting:vbox
+     (with-output-to-string (out)
+       (dolist (child (eikonal.typesetting:vbox-children box))
+         (write-string (chat-presentation-box-text child) out))))
+    (eikonal.typesetting:hbox
+     (with-output-to-string (out)
+       (dolist (child (eikonal.typesetting:hbox-children box))
+         (write-string (chat-presentation-box-text child) out))))
+    (t "")))
+
 (defun chat-presentation-line-text (line)
-  "一行里所有文字盒的文本（对象盒跳过）。"
-  (with-output-to-string (out)
-    (dolist (box (eikonal.typesetting:line-box-boxes line))
-      (when (eikonal.typesetting:text-box-p box)
-        (write-string (eikonal.typesetting:text-box-string box) out)))))
+  "一行里的文本（递归进块盒；对象盒跳过）。"
+  (chat-presentation-box-text line))
 
 (defun chat-presentation-group-text (group)
   "一组行的纯文本：逐行拼接，换行分隔。"
@@ -349,7 +394,7 @@
                                card content-width)))
              (x2 (nth-value 1 (chat-presentation-code-card-x-range
                                card content-width)))
-             (y1 (- (chat-presentation-line-top first draw-y)
+             (y1 (- (nth-value 0 (chat-presentation-code-ink-bounds first draw-y))
                     padding header-height))
              (key (list :code (eikonal.typesetting:line-box-node-first first))))
         (chat-presentation-copy-button

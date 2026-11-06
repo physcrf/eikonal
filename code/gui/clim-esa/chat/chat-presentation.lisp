@@ -133,13 +133,19 @@ DRAW-Y 已经是**窗格坐标**（`INSET - SCROLL`，见 DOCUMENT-SURFACE-DISPL
 以 `行内代码` 开头」的正文也当成代码卡的一行，卡片于是从一块代码一直盖到很远的
 另一行，正文全被灰底罩住。块级/行内由 markdown 的节点转换标开。"
   (chat-presentation-groups
-   document layout :code (lambda (attributes) (and (getf attributes :code-block) t))
+   document layout :code (lambda (attributes)
+           (and (getf attributes :code-block)
+                ;; 按**块身份**分组：同一块的相邻行才成一组，两块内容一样的代码也
+                ;; 不会被并成一张卡（`:BLOCK-ID` 是内容事实，见 markdown 节点转换）。
+                (getf attributes :block-id)))
    :continue-on-nil nil))
 
 (defun chat-presentation-table-groups (document layout)
   "连续的表格行各成一组；不连续就断开。"
   (chat-presentation-groups
-   document layout :table (lambda (attributes) (and (getf attributes :table-row) t))
+   document layout :table (lambda (attributes)
+            (and (eq :table (getf attributes :block-kind))
+                 (getf attributes :block-id)))
    :continue-on-nil nil))
 
 ;;; ---------------------------------------------------------------------------
@@ -240,7 +246,7 @@ NODES 是一段（在摊平投影里就是一行）的节点；WIDTH 是可用�
       ;; 代码卡有抬头（有语言写语言，没语言写 code）时，第一行给抬头留出高度
       ;; （painter 在那个空隙里画语言），再留 8px 和上一块隔开。看 :CODE-BLOCK 而不是
       ;; :CODE-LANGUAGE：没语言标签的代码块同样有抬头。
-      (when (getf attributes :code-first)
+      (when (getf attributes :block-first)
         (incf (getf style :before 0)
               (if (eikonal.chat:chat-presentation-feature :code-card)
                   30 0)))
@@ -254,7 +260,7 @@ NODES 是一段（在摊平投影里就是一行）的节点；WIDTH 是可用�
       ;; 表格最后一行下面留一档：表格外框自己在下沿多画 PADDING 像素，下一段文字
       ;; 紧贴着行盒起排就会压进框里（用户 2026-11-04 报「表格下面和文字挨上了」）。
       ;; 留白是主题数据（` :table :after`），缺省 12 = 6px 外框 + 6px 空隙。
-      (when (getf attributes :table-last)
+      (when (getf attributes :block-last)
         (let ((table (eikonal.chat:chat-presentation-value :table)))
           (incf (getf style :after 0)
                 (or (and (listp table) (getf table :after))

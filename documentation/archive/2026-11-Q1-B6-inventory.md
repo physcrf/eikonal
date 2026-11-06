@@ -238,7 +238,7 @@ git ls-files eikonal
 - 本表不评价 `dev/audits/` 里 100+ 个审计的质量；只回答「有没有人调用/加载」。
 - 审计总数在文档里已经漂移：`dev/README.md:327` 写「114 个」，
   `dev/audits/README.md:1` 写「113 个 `check-*.lisp` + 2 个 `.sh`、`--full` 109 个」，
-  而 `documentation/tasks/Q1-engineering-health.md:19` 写「111 个、--full 106 个」。B6 的结论不依赖这个数字；
+  而 `documentation/archive/2026-11-Q1-engineering-health.md:19` 写「111 个、--full 106 个」。B6 的结论不依赖这个数字；
   这正是 Q1-D2（数字自动生成）要收的口子。
 - `dev/audits/README.md:106-107` 列了两个 animation 审计，但门禁不跑它们；
   这是「文档说有、实际没有」的一类漂移，建议在 Q1-A1/A2 里一并处理。

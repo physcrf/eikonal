@@ -38,6 +38,67 @@ Both bounds are node indices; the whole sequence when both are NIL.")
       (loop for index from (or start 0) below (or end count)
             collect (document-node-at document index)))))
 
+(defgeneric document-node-at-path (document path)
+  (:documentation
+   "The node PATH addresses (a child-index chain), or NIL when PATH runs off the
+tree.  `#(2)` names the same node as `(DOCUMENT-NODE-AT DOCUMENT 2)`, while
+`#(2 0 1 0)` walks block -> row -> cell -> text-run.  An invalid path (index out
+of range, or going deeper through a leaf) answers NIL instead of signalling:
+callers usually ask whether a path still exists, e.g. after deletions.")
+  (:method ((document t) path)
+    (let ((node nil)
+          (length (length path)))
+      (dotimes (depth length node)
+        (let ((index (aref path depth)))
+          (setf node
+                (if (zerop depth)
+                    (and (< index (document-node-count document))
+                         (document-node-at document index))
+                    (let ((children (and node (node-children node))))
+                      (and children
+                           (< index (length children))
+                           (nth index children)))))
+          (unless node (return nil)))))))
+
+(defun document-position-from-path (document path &optional (offset 0))
+  "The path position at PATH relative to DOCUMENT.
+
+Signals DOCUMENT-BOUNDARY-ERROR when the path or the offset is out of range:
+an offset past the text-run's text is invalid, and a non-text node only accepts
+offset 0.
+
+The **last** component may equal the child count at that level.  That is the gap
+after the last child -- the same gap `DOCUMENT-END-POSITION` names with
+`#(node-count)` -- and it only accepts offset 0.  Deletion ranges need it: the
+end of a deleted run of siblings is a position, not a node."
+  (let* ((copy (copy-seq (coerce path 'simple-vector)))
+         (depth (length copy))
+         (position (make-document-position-path copy offset))
+         (node nil)
+         (child-count (document-node-count document)))
+    (dotimes (level depth)
+      (let ((index (aref copy level))
+            (last-level-p (= level (1- depth))))
+        (cond
+          ((and last-level-p (= index child-count))
+           (unless (zerop offset)
+             (error 'document-boundary-error :document document :position position))
+           (return-from document-position-from-path position))
+          ((>= index child-count)
+           (error 'document-boundary-error :document document :position position))
+          (t
+           (setf node (if (zerop level)
+                          (document-node-at document index)
+                          (nth index (node-children node))))
+           (setf child-count (length (node-children node)))))))
+    (let ((text (node-text node)))
+      (if text
+          (unless (<= offset (length text))
+            (error 'document-boundary-error :document document :position position))
+          (unless (zerop offset)
+            (error 'document-boundary-error :document document :position position))))
+    position))
+
 (defgeneric document-character-count (document)
   (:documentation
    "How many characters DOCUMENT's plain-text projection has.  Inline objects

@@ -4,6 +4,7 @@
 
 (defun typeset-paragraph (nodes metrics width &key style-context annotations
                                                    boundaries (base-index 0)
+                                                   (base-path #())
                                                    (line-break :greedy)
                                                    justify cjk-spacing)
   "把一段节点排成 line-box 列表。BASE-INDEX 是这段首节点在整个 document 里的下标。
@@ -16,7 +17,8 @@ LINE-BREAK 是 :GREEDY（默认）或 :OPTIMAL；后者用 %OPTIMAL-BREAK-LINES�
                                         :line-break line-break
                                         :justify justify
                                         :cjk-spacing cjk-spacing))
-         (boxes (%boxes-for-nodes nodes context :base-index base-index)))
+(boxes (%boxes-for-nodes nodes context :base-index base-index
+                                         :base-path base-path)))
     (if (eq line-break :optimal)
         (%optimal-break-lines boxes width metrics)
         (%wrap-boxes boxes width metrics))))
@@ -64,6 +66,7 @@ BASE 是这段首节点在**整个 document** 里的下标。少了它，在上�
                    (incf gap)))))
     (make-line-box
    :boxes (line-box-boxes line)
+   :path (line-box-path line)
    ;; 行尾那串被裁掉的空白也要带过来：光标落在里面时要靠它算 x（见 LAYOUT-CARET）。
    :trailing (line-box-trailing line)
    :width (line-box-width line)
@@ -183,6 +186,7 @@ BASE 是这段首节点在**整个 document** 里的下标。少了它，在上�
                                              :line-break line-break
                                              :justify justify
                                              :cjk-spacing cjk-spacing))
+                                    (*typeset-path* (vector base))
                                     (box (typeset-node (first paragraph) context)))
                                (list (make-line-box
                                       :boxes (list box)
