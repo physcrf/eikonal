@@ -354,7 +354,9 @@ name/args/safety/approval 一致；错误码同源。
      skill-badge、command-feedback 三个插件已迁移）；V3 基础（scope 逆序/异常释放）
      已完成；V2 的 `:config`/`:provide`、命名检查与 `activate-plugin-class`
      ASDF 入口已落；V4 完成：**54 个 lifecycle plugin 类 / 53 个 plugin system**（V0 清单从 53 个 system 修正而来；`tool-subagent-control` 的 control 与 list-agents 两个类同属一个 system）；
-     V3 基础 scope 保持，完整 context-effect 替代按计划关闭（非必需）
+     V3 基础 scope 保持，完整 context-effect 替代按计划关闭（非必需）；
+     阶段守卫 `check-lispification-stage.py`（0 函数式 defplugin + 54 类 +
+     消息树无 getf message + 两个棘轮）已可重跑
    - 切片 6 已开工（计划见
      [`config-errors-slice-plan.md`](../../eikonal.harness/docs/config-errors-slice-plan.md)）：
      C0 错误审计（`check-error-codes.py`，缺 code 0、裸字符串 2 处刻意例外）、
