@@ -1,7 +1,8 @@
 # W3 — Cut 2：一条命令路径与结果协议
 
-> 状态：in-progress（2026-11-06 开工；**slice 1：COMMAND-OUTCOME + EXECUTE-COMMAND** 已落地，
-> 5 条 restart 与工具侧 `:recoveries` 未做）。
+> 状态：in-progress（2026-11-06 开工；**slice 1：COMMAND-OUTCOME + EXECUTE-COMMAND**
+> 与 **slice 2a：恢复选择器 + :recovery 重调 + 只读/保存冲突 2 条 restart** 已落地；
+> 坏页面 / 包加载失败 / autosave 三条 restart 未做）。
 > 上位：[refoundation-roadmap.md](../refoundation-roadmap.md) §3.4、Cut 2；
 > [roadmap.md](../roadmap.md) 不变量 3；
 > 缺口：[status.md](../status.md) §3.1。
@@ -36,10 +37,26 @@ agent 都从同一个 `EXECUTE-FRAME-COMMAND` 边界过，成功给值、取消�
 - 新审计 `dev/audits/check-command-outcome.lisp`（13 项）：成功值、失败码/message、
   restart 进 `:recoveries`、frame 最近结果、platform 成功/失败/拒绝。
 
-### slice 2（未做）
+### slice 2a（已落地，2026-11-06）
 
-- 5 条 restart：保存冲突、只读、坏页面、包加载失败、autosave 恢复；`check-restarts`。
-- 工具结果透出 `:recoveries`（`editor-call-command` 的失败分支）。
+- 恢复选择器：`*COMMAND-RESTART-CHOOSER*`（NIL / `:prompt` / 函数）；人机交互时
+  迷你缓冲列出 `:recoveries`，选中就 `INVOKE-RESTART`，命令从失败点继续。
+  真实窗口在 `run.lisp` 里设成 `:prompt`；审计默认 NIL，不会挂。
+- agent 侧：`EXECUTE-COMMAND` / `PLATFORM-CALL-COMMAND` 加 `:recovery` 参数——先拿
+  `:recoveries`，再带同一个名字重调，失败点上就调那个 restart（`editor-call-command`
+  工具也加了 `recovery` 参数）。
+- restart 1（只读）：`ensure-document-operation` 的只读拒绝挂 `:allow-once`；
+  mode 能力拒绝**不**挂恢复项（那是边界，不是状态）。
+- restart 2（保存冲突）：`save-buffer-file` 的盘上更新检查改成
+  `FILE-SAVE-CONFLICT` + `:overwrite` / `:save-as` / `:cancel`，不再在命令体里自己
+  读 yes/no。
+- 新审计 `check-restarts`（10 项）：`:recoveries`、`:recovery` 重调、只读恢复、保存冲突
+  不写盘 / 恢复后写盘。
+
+### slice 2b（未做）
+
+- 剩下 3 条 restart：坏页面（`.eikon` 解析失败 → 只读源码）、包加载失败、autosave
+  恢复（快照缺失/损坏 → `:discard`）。
 - 删 `editor-call-command-in-frame` 的 frame 交接包装，让 `EXECUTE-COMMAND` 直接可调用。
 
 ## 3. 出口判据
@@ -57,5 +74,10 @@ agent 都从同一个 `EXECUTE-FRAME-COMMAND` 边界过，成功给值、取消�
 - 审计：`check-command-outcome` 13 项；`command-contract` 142、`platform-command` 10、
   `editor-tools` 31、`undo` 47、`document-editor-window` 21 全绿。
 - 门禁：`./dev/check-all.sh --full` **CHECK-ALL-OK**，125 个审计，13m33s。
-- 遗留：`%COMMAND-RECOVERIES` 只收关键字命名的 restart（本项目的约定）；slice 2 的
-  5 条 restart 还没建立，所以现在是 0 条业务恢复项，只有 restart 词汇本身有测试。
+- slice 2a：`check-restarts` 10 项（合成 restart 的 `:recovery` 重调、只读
+  `:allow-once`、保存冲突 `:overwrite`/`:cancel`）；`run.lisp` 把真实窗口的选择器
+  设成 `:prompt`。
+- 数字：`check-command-outcome` 13、`check-restarts` 10、`command-contract` 142、
+  `platform-command` 10、`file-io` 全绿；全量 `--full` 126 个审计 **CHECK-ALL-OK**。
+- 遗留：坏页面 / 包加载失败 / autosave 三条 restart（slice 2b）；`%COMMAND-RECOVERIES`
+  只收关键字命名的 restart（本项目的约定）。

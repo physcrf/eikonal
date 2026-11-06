@@ -308,4 +308,7 @@
    #:command-failed-outcome
    #:make-command-outcome
    #:record-command-failure
-   #:execute-command))
+   #:execute-command
+   #:*command-interactive-p*
+   #:*command-restart-chooser*
+   #:*command-outcome*))

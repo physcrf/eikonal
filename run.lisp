@@ -167,6 +167,9 @@
          (finish-output *error-output*))
         (uiop:quit 3)))
 
+;; Cut 2：真实窗口里失败点上的 restart 由迷你缓冲问一句（审计默认 NIL，不弹）。
+(setf eikonal.editor.base:*command-restart-chooser* :prompt)
+
 (handler-case (eikonal.editor.base:eikonal)
   (error (c)
     (ignore-errors

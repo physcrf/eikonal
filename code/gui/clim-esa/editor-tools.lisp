@@ -19,9 +19,10 @@
   (error nil))
 
 (defstruct (pending-editor-command
-             (:constructor %make-pending-editor-command (command args)))
+             (:constructor %make-pending-editor-command (command args recovery)))
   command
   args
+  recovery
   (lock (eikonal.clim.sys:make-lock "eikonal editor command") :read-only t)
   (done-p nil)
   (result nil)
@@ -293,7 +294,8 @@ document 事务、after-command-hook 都是同一条路径。"
                   (execute-command
                    frame
                    (pending-editor-command-command pending)
-                   :args (pending-editor-command-args pending))))
+                   :args (pending-editor-command-args pending)
+                   :recovery (pending-editor-command-recovery pending))))
         (error (condition)
           (eikonal.clim.sys:with-lock-held ((pending-editor-command-lock pending))
             (setf (pending-editor-command-error pending) condition))))
@@ -313,7 +315,7 @@ document 事务、after-command-hook 都是同一条路径。"
       (when error (error error))
       (pending-editor-command-result pending))))
 
-(defun editor-call-command-in-frame (frame command args)
+(defun editor-call-command-in-frame (frame command args &key recovery)
   "Ask FRAME's thread to run COMMAND with ARGS; answer its value.
 
 Only one command at a time: a pending buffer edit or another command is refused
@@ -323,7 +325,7 @@ rather than queued (same reasoning as EDITOR-EDIT-IN-FRAME)."
   (when (or (frame-editor-edit frame) (frame-editor-command frame))
     (editor-edit-fail "PLATFORM_BUSY"
                       "编辑器正忙（另一条修改或命令还没完成），稍后再试。"))
-  (let ((pending (%make-pending-editor-command command args)))
+  (let ((pending (%make-pending-editor-command command args recovery)))
     (setf (frame-editor-command frame) pending)
     (unwind-protect
          (progn

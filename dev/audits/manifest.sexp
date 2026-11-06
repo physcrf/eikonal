@@ -61,6 +61,13 @@
            "code/gui/clim-esa/editor-tools.lisp"
            "code/gui/clim-esa/platform-command.lisp")
    )
+  (:name restarts
+   :reason "Cut 2 slice 2：失败点 restart 与 :recovery 重调"
+   :paths (
+           "code/gui/clim-esa/command-outcome.lisp"
+           "code/base/document-session.lisp"
+           "code/gui/clim-esa/files.lisp")
+   )
   (:name api-surface
    :reason "LM1-D：eikonal.api 三层导出表"
    :paths (

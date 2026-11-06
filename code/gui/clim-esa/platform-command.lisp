@@ -42,7 +42,7 @@
                         (error "COMMAND_ARGS_UNSUPPORTED: ~a: ~a"
                                (string-downcase (symbol-name name)) condition)))))))
 
-(defun platform-call-command (name args &key frame)
+(defun platform-call-command (name args &key frame recovery)
   "由 agent 调用一条命令；能否调用只看命令元数据（fail-closed）。
 
 走 M-x 同一条 `(execute-frame-command frame (cons command args))`；返回 plist。
@@ -67,7 +67,8 @@
                (string-downcase (symbol-name symbol))
                (or (getf policy :condition) "命令作者没有写明条件")))
       (let* ((values (platform-convert-command-args symbol args))
-             (outcome (editor-call-command-in-frame frame symbol values)))
+             (outcome (editor-call-command-in-frame frame symbol values
+                                                   :recovery recovery)))
         ;; 成功的调用继续给原来的 plist（多了 :status/:value，旧读者不受影响）；
         ;; 命令体失败给 COMMAND-FAILED，条件带着完整 outcome（:code/:recoveries）。
         (if (command-outcome-ok-p outcome)
@@ -183,7 +184,8 @@ not a package."
                                  :root (platform-page-root frame)))
     (:call-command (platform-call-command (getf args :name)
                                           (getf args :args)
-                                          :frame frame))
+                                          :frame frame
+                                          :recovery (getf args :recovery)))
     (otherwise
      (case op
        ((:runtime-available :lisp-describe :lisp-arglist :lisp-callers

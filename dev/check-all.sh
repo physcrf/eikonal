@@ -436,6 +436,9 @@ if [ "$full" = 1 ]; then
     # Cut 2：一条命令路径 + outcome 协议（成功值 / 条件 / 错误码 / restarts）。
     run_audit command-outcome env SDL_VIDEODRIVER=offscreen \
         sbcl --non-interactive --load check-command-outcome.lisp
+    # Cut 2 slice 2：失败点上的 restart 与 :recovery 重调。
+    run_audit restarts env SDL_VIDEODRIVER=offscreen \
+        sbcl --non-interactive --load check-restarts.lisp
     # LM1-B：platform-* 与 help-data/base 逐字段同源（全部命令/模式/缓冲区/选区/节点）。
     run_audit platform-same-source env SDL_VIDEODRIVER=offscreen \
         sbcl --non-interactive --load check-platform-same-source.lisp

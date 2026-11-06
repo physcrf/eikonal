@@ -533,15 +533,23 @@ one. Only commands whose definition declares :agent-callable :yes/ ~
                       "description" "User command name as used by M-x.")
                 "argument"
                 (list "type" "string"
-                      "description" "Optional single required argument."))
+                      "description" "Optional single required argument.")
+                "recovery"
+                (list "type" "string"
+                      "description" (format nil "Optional restart name from a previous ~
+failed call (e.g. overwrite, save-as, allow-once): the same command is re-run ~
+and that restart is invoked at the failure point.")))
           (lambda (args exec)
-            (let ((argument (%editor-arg args "argument")))
+            (let ((argument (%editor-arg args "argument"))
+                  (recovery (%editor-arg args "recovery")))
               (let ((row (%platform-query
                           :call-command
                           (list :name (%editor-arg args "name")
                                 :args (if (plusp (length argument))
                                           (list argument)
-                                          '()))
+                                          '())
+                                :recovery (and (plusp (length recovery))
+                                               recovery))
                           exec)))
                 (list "text"
                       (format nil "已执行 ~a。~@[~%这个命令进入撤销组：可 editor-undo。~]"

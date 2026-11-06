@@ -127,7 +127,8 @@ FIND-PACKAGE 兜住 —— 否则启动第一下就崩（用户 2026-10-26 报
            (let ((value
                    (handler-case
                        (handler-bind ((error (lambda (condition)
-                                               (record-command-failure outcome condition))))
+                                               (record-command-failure outcome condition)
+                                               (maybe-recover-command outcome))))
                          (let ((command-value nil))
                            ;; 命令里的 document 编辑并进一个事务（一次通知、一个 document
                            ;; 撤销条目）；出错不回滚，交给 Cluffer 的 undo（与旧行为一致）。

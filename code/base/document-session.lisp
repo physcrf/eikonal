@@ -189,11 +189,18 @@ CAPABILITY 是 `:DOCUMENT.READ-ONLY`，其余是操作或节点真正需要的�
     (unless (or (document-operation-read-only-p operation)
                 (and (not (session-read-only-p session))
                      (mode-document-editable-p mode)))
-      (error 'document-operation-not-allowed
-             :mode mode
-             :operation operation
-             :node node
-             :capability :document.read-only))
+      ;; 只读是「这一层不让写」，不是 mode 的能力边界：给一个显式的恢复项
+      ;; `:allow-once`，人/agent 决定这次是否按可编辑处理。mode 能力检查（下面那条）
+      ;; 没有恢复项 —— 那是边界，不是状态。
+      (restart-case
+          (error 'document-operation-not-allowed
+                 :mode mode
+                 :operation operation
+                 :node node
+                 :capability :document.read-only)
+        (:allow-once ()
+          :report "这一次按可编辑处理（绕过只读状态）"
+          nil)))
     (unless (mode-allows-operation-p mode operation :node node)
       (error 'document-operation-not-allowed
              :mode mode

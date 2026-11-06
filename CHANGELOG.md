@@ -4,6 +4,19 @@
 > [历史进度日志](documentation/history/2026-11-history-logs.tar.gz)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-11-06 — W3 切片 2a：恢复选择器与两条 restart（Cut 2）
+
+- 失败点上的 restart 现在真的可恢复：人机交互时迷你缓冲列出 `:recoveries`，
+  选中就 `invoke-restart`，命令从失败点继续；agent 先拿 `:recoveries`，再带
+  `:recovery` 重调同一个命令（`editor-call-command` 工具也加了 `recovery` 参数）。
+- 只读：`document-operation-not-allowed` 的只读拒绝挂 `:allow-once`；mode 能力
+  拒绝仍无恢复项（那是能力边界）。
+- 保存冲突：盘上文件更新时不再在命令体里读 yes/no，改 `FILE-SAVE-CONFLICT` +
+  `:overwrite` / `:save-as` / `:cancel`。
+- 新审计 `check-restarts`（10 项）；`--full` 126 个审计。
+- API：`platform-call-command` 增加可选 `:recovery`（向后兼容），`api-surface.sexp`
+  基线已重写（导出面签名 63E05DA24A9B1495 / 493）。
+
 ## 2026-11-06 — W3 切片 1：命令结果协议（Cut 2）
 
 - 命令边界产出 `COMMAND-OUTCOME`：`:status` / `:value` / `:code` / `:message` /

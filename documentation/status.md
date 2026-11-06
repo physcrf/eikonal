@@ -101,6 +101,10 @@ CHECK-ALL-OK**；新增恢复演练、容器脚本与 `tools/check-doc-links.py`
 与键盘共用同一条 `execute-frame-command`；`platform-call-command` 失败抛
 `COMMAND-FAILED`（条件带 outcome）；esclados 的 `:around` 透传命令返回值。
 `check-command-outcome` 13 项；`--full` 125 个审计 **CHECK-ALL-OK**（13m33s）。
+2026-11-06（W3 slice 2a）：恢复选择器（迷你缓冲列 `:recoveries`、选中即
+`invoke-restart`）与 `:recovery` 重调；只读 `:allow-once` 与保存冲突
+`:overwrite`/`:save-as`/`:cancel` 两条 restart 落地；`check-restarts` 10 项；
+`--full` 126 个审计 **CHECK-ALL-OK**（见 `dev/.gate.log`）。
 更早的验证记录（2026-11-01 及以前）见
 [history/2026-11-history-logs.tar.gz](history/2026-11-history-logs.tar.gz)；这里只保留最近一次。
 
@@ -302,7 +306,7 @@ CHECK-ALL-OK**；新增恢复演练、容器脚本与 `tools/check-doc-links.py`
 - IME 真键盘按用户确认真实桌面 fcitx 可用；合成事件与组合态管线由 `check-ime`
   覆盖。Xvfb 环境里 SDL2 没接上 fcitx，那只是该测试环境的限制，不再当作阻塞。
 - 审计脚本数量以 `ls dev/audits/check-*` 和 `check-all.sh` 的 `run_audit` 为准；
-  `--full` 跑 125 个（126 个 `.lisp` + 2 个 `.sh`），3 个跨仓审计由 `make packages`
+  `--full` 跑 126 个（127 个 `.lisp` + 2 个 `.sh`），3 个跨仓审计由 `make packages`
   调用；已迁包的审计在各自包仓。索引见 `dev/audits/README.md`。
 - 审计门禁：每个脚本 300s 超时（`EIKONAL_AUDIT_TIMEOUT` 可调）、状态目录指向临时
   目录、失败判据覆盖 `@@@ 失败` / `@@@ 出错` / `*-FAILED`；退出码失败自动重跑一次

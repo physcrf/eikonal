@@ -41,7 +41,7 @@ W0（路线收口：P2 判据、L3 前提、本队列）已于 2026-11-06 随文
 | --- | --- | --- | --- | --- |
 | W1 | Cut 3a 第一片：`gate-report.sexp` + 10 条 `manifest.sexp` + `--changed` | completed（2026-11-06） | 只改文档的 diff 跑 0 个审计且 <30s；改 `code/document/` 命中 3–5 条；`--full` 行为不变 | `dev/check-all.sh`、`dev/audits/manifest.sexp`、`dev/gate-report.sexp`、`dev/audits/check-audit-contract.lisp` |
 | W2 | Cut 1d：树 surface 出口（line view 只读） | completed（2026-11-06） | 树文档 IME 提交只改被碰 span；搜索偏移 ↔ 路径位置往返；line view 只读丢弃提交；相关审计全绿 | `dev/audits/check-document-surface.lisp`、`code/gui/clim-esa/isearch.lisp`、`code/gui/clim-esa/document-surface-motion.lisp`、`dev/audits/check-main-surface.lisp` |
-| W3 | Cut 2：`execute-command` + `command-outcome` + 5 条 restart | in-progress（slice 1，2026-11-06） | 键盘/agent/脚本走同一条路径；5 条失败可恢复；新增 `check-restarts` | `code/gui/clim-esa/command-outcome.lisp`、`gui-commands.lisp`、`editor-tools.lisp`、`platform-command.lisp`、`dev/audits/` |
+| W3 | Cut 2：`execute-command` + `command-outcome` + 5 条 restart | in-progress（slice 1–2a，2026-11-06） | 键盘/agent/脚本走同一条路径；5 条失败可恢复；新增 `check-restarts` | `code/gui/clim-esa/command-outcome.lisp`、`gui-commands.lisp`、`editor-tools.lisp`、`platform-command.lisp`、`dev/audits/` |
 
 W1 结果（2026-11-06）：只改文档的 `--changed` 10s / 0 审计；改 `code/document/` 命中
 4 条、26s；真实工作区（`dev/` 有未映射改动）打印未映射文件后回落 `--full`，
@@ -70,6 +70,13 @@ W3 结果（slice 1，2026-11-06）：命令边界产出 `COMMAND-OUTCOME`
 不再被 esclados 的 `:around` 吞掉。新审计 `check-command-outcome` 13 项；`--full`
 125 个审计 **CHECK-ALL-OK**（13m33s）。剩余：5 条 restart（保存冲突/
 只读/坏页面/包加载失败/autosave 恢复）、工具结果透出 `:recoveries`、删帧交接包装。
+
+W3 结果（slice 2a，2026-11-06）：恢复选择器（`*COMMAND-RESTART-CHOOSER*`）与
+`:recovery` 重调落地——人机交互时迷你缓冲列出 `:recoveries` 并 `invoke-restart`，
+agent 先拿 `:recoveries` 再带名字重调。两条真实 restart：只读 `:allow-once`、
+保存冲突 `:overwrite`/`:save-as`/`:cancel`。`check-restarts` 10 项；`--full`
+126 个审计 **CHECK-ALL-OK**（见 `dev/.gate.log`）。剩余（slice 2b）：坏页面 /
+包加载失败 / autosave 三条 restart、删帧交接包装。
 
 W1 先做的理由：它只动 `dev/`，失败不伤编辑器，且把全量的 15–25 分钟压成秒级，
 是 W2/W3 的公共成本项。W2 已按“当周摩擦”先开（树文档 IME/搜索是期末真实风险）；W3 已开工，slice 1

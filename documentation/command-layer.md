@@ -175,7 +175,13 @@
   字符串，`PLATFORM-CALL-COMMAND` 抛 `COMMAND-FAILED`，条件里带完整 outcome；
 - `:recoveries` 只收**关键字命名**的 restart（本项目的约定），CLIM 自己的
   `ABORT` / `CONTINUE` 不算业务恢复项；
-- 审计：`dev/audits/check-command-outcome.lisp`（13 项）。
+- 恢复：人机交互时 `*COMMAND-RESTART-CHOOSER*` 在迷你缓冲里列恢复项、选中即
+  `invoke-restart`（真实窗口在 `run.lisp` 设成 `:prompt`）；agent 用
+  `PLATFORM-CALL-COMMAND … :recovery NAME` 重调，失败点上调同一个 restart；
+- 已挂 restart：只读 `:allow-once`、保存冲突 `:overwrite` / `:save-as` / `:cancel`；
+  坏页面 / 包加载失败 / autosave 三条待做；
+- 审计：`dev/audits/check-command-outcome.lisp`（13 项）、
+  `dev/audits/check-restarts.lisp`（10 项）。
 
 ## 7. 还没做
 

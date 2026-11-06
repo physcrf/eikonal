@@ -30,9 +30,12 @@
   ((outcome :initarg :outcome :reader command-failed-outcome))
   (:report (lambda (condition stream)
              (let ((outcome (command-failed-outcome condition)))
-               (format stream "~a: ~a"
+               (format stream "~a: ~a~@[（恢复项：~{~a~^, ~}；用 recovery 参数重调）~]"
                        (or (command-outcome-code outcome) "COMMAND_FAILED")
-                       (or (command-outcome-message outcome) condition))))))
+                       (or (command-outcome-message outcome) condition)
+                       (loop for entry in (command-outcome-recoveries outcome)
+                             collect (string-downcase
+                                      (symbol-name (getf entry :name)))))))))
 
 (defvar *command-outcome* nil
   "当前命令的结果对象：`EXECUTE-COMMAND` 绑定，命令边界（:AROUND）往里填。
@@ -99,6 +102,59 @@ CLIM 自己的 ABORT / CONTINUE 之类不是业务恢复项。"
         when (keywordp name)
           collect (list :name name :label (princ-to-string restart))))
 
+(defvar *command-interactive-p* t
+  "当前命令有没有人坐在键盘前。`EXECUTE-COMMAND`（agent/脚本）绑成 NIL：
+失败时只回结果对象，不弹恢复选项。")
+
+(defvar *command-restart-chooser* nil
+  "失败点上由谁选 restart。NIL = 不选（结果保持 :failed）；:prompt = 迷你缓冲问一句；
+函数 = 接收 OUTCOME，回答 restart 名字（关键字）或 NIL。")
+
+(defun prompt-command-restart (outcome)
+  "迷你缓冲里列出 :recoveries，读一行名字；回车取消。"
+  (let* ((frame eikonal.clim:*application-frame*)
+         (recoveries (command-outcome-recoveries outcome))
+         (names (loop for entry in recoveries
+                      collect (string-downcase
+                               (symbol-name (getf entry :name)))))
+         (prompt (format nil "命令失败：~a~%恢复：~{~a~^ / ~}（直接回车取消） "
+                         (or (command-outcome-message outcome) "未知错误")
+                         names)))
+    (when (and frame (typep frame 'eikonal))
+      (let ((answer (ignore-errors
+                     (read-minibuffer-line
+                      (eikonal.clim:frame-standard-input frame) prompt))))
+        (when (and answer (plusp (length answer)))
+          (let ((wanted (string-downcase (string-trim '(#\Space #\Tab) answer))))
+            (loop for entry in recoveries
+                  for name = (getf entry :name)
+                  when (string= wanted (string-downcase (symbol-name name)))
+                    do (return name))))))))
+
+(defun maybe-recover-command (outcome)
+  "失败点上尝试让 chooser 选一个 restart 并调用它。
+
+只在人机交互（`*COMMAND-INTERACTIVE-P*`）且确实有恢复项时问；调用 restart 会让
+命令从失败点继续跑，所以结果对象先按成功重置 —— 若再次失败，边界会重新记一次。
+"
+  (when (and (eq (command-outcome-status outcome) :failed)
+             (command-outcome-recoveries outcome)
+             *command-interactive-p*
+             *command-restart-chooser*)
+    (let* ((condition (command-outcome-condition outcome))
+           (choice (if (eq *command-restart-chooser* :prompt)
+                       (prompt-command-restart outcome)
+                       (funcall *command-restart-chooser* outcome))))
+      (when choice
+        (let ((restart (find-restart choice condition)))
+          (when restart
+            (setf (command-outcome-status outcome) :ok
+                  (command-outcome-code outcome) nil
+                  (command-outcome-message outcome) nil
+                  (command-outcome-recoveries outcome) nil)
+            (invoke-restart restart)
+            choice))))))
+
 (defun record-command-failure (outcome condition)
   "把 CONDITION 填进 OUTCOME；可在 handler-bind 里调用（restart 还活着）。"
   (setf (command-outcome-status outcome)
@@ -111,15 +167,29 @@ CLIM 自己的 ABORT / CONTINUE 之类不是业务恢复项。"
         (command-outcome-recoveries outcome) (%command-recoveries condition))
   outcome)
 
-(defun execute-command (frame command &key args)
+(defun execute-command (frame command &key args recovery)
   "跑 COMMAND（符号）与 ARGS，返回 COMMAND-OUTCOME。
+
+RECOVERY 是失败时要调用的 restart 名字（关键字/字符串）：agent 先拿到
+`:recoveries`，再带同一个名字重调一次，失败点上就会调这个 restart 继续执行。
 
 和键盘 / M-x 走**同一个** `EXECUTE-FRAME-COMMAND` 边界（撤销分组、document 事务、
 after-command-hook 都在那里），区别只是这里带一个结果对象回来：命令体失败不往外
 抛，由调用方按 `:status` 决定（agent 拿 `:code` / `:recoveries`，人看迷你缓冲）。"
   (let ((outcome (make-command-outcome :command command :args args)))
     (let ((*command-outcome* outcome)
-          (*command-outcome-command* command))
+          (*command-outcome-command* command)
+          ;; agent / 脚本没有人在键盘前：失败只回结果对象，不弹恢复选项；带了
+          ;; RECOVERY 就等价于「替我选这个 restart」。
+          (*command-interactive-p* (not (null recovery)))
+          (*command-restart-chooser*
+            (when recovery
+              (let ((choice (if (keywordp recovery)
+                                recovery
+                                (intern (string-upcase recovery) :keyword))))
+                (lambda (outcome)
+                  (declare (ignore outcome))
+                  choice)))))
       (handler-case
           (setf (command-outcome-value outcome)
                 (eikonal.clim:execute-frame-command frame (cons command args)))

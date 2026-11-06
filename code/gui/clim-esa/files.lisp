@@ -148,6 +148,12 @@ BASE:CALL-WITH-ATOMIC-OUTPUT-FILE（0600 的文件存完仍是 0600，别把秘�
                 given
                 (merge-pathnames given (uiop:getcwd)))))))))
 
+(define-condition file-save-conflict (eikonal.base:eikonal.error)
+  ((path :initarg :path :reader file-save-conflict-path))
+  (:report (lambda (condition stream)
+             (format stream "磁盘上的 ~a 比缓冲区里的版本新；保存会覆盖它。"
+                     (file-save-conflict-path condition)))))
+
 (defun buffer-external-change-p (buffer)
   "BUFFER 的文件在盘上是不是比它读入/存出时更新。
 
@@ -179,13 +185,21 @@ AI 工具或别的编辑器改了盘上的文件时，这里为真；保存前�
     (if path
         (progn
           (when (buffer-external-change-p buffer)
-            ;; 盘上的版本更新了：AI 的 edit/write、另一个编辑器、git 都可能。默认不覆盖，
-            ;; 用户明确输入 yes 才存。C-x C-r 可以把盘上那份读回来。
-            (let ((answer (read-minibuffer-line
-                           (eikonal.clim:frame-standard-input frame)
-                           "磁盘上的文件已更新；仍要覆盖？(yes/no) ")))
-              (unless (and answer (string-equal (string-trim '(#\Space #\Tab) answer)
-                                                "yes"))
+            ;; 盘上的版本更新了：AI 的 edit/write、另一个编辑器、git 都可能。
+            ;; 不在命令体里自己问 yes/no：失败点建立 restart，由命令边界的恢复选择器
+            ;; （人）或 :recovery（agent 重调）来选，结果都进同一个 COMMAND-OUTCOME。
+            (restart-case
+                (error 'file-save-conflict :path path)
+              (:overwrite ()
+                :report "覆盖磁盘上的版本"
+                (write-buffer-to-path buffer path)
+                (mini:display-message "已覆盖：~a" (namestring path))
+                (return-from save-buffer-file path))
+              (:save-as ()
+                :report "另存到别的路径"
+                (return-from save-buffer-file (save-buffer-as buffer frame)))
+              (:cancel ()
+                :report "取消保存，保留磁盘版本"
                 (mini:display-message "没有覆盖；C-x C-r 可重读磁盘版本")
                 (return-from save-buffer-file nil))))
           (write-buffer-to-path buffer path)
