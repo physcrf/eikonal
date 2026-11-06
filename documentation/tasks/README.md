@@ -58,6 +58,8 @@ W1 先做的理由：它只动 `dev/`，失败不伤编辑器，且把全量的 
 
 - 一次只开一个改 `document-position` 的窗口（UD1 Stage 1 已归档，约束留给后续路径改动）。
 - 每个窗口只改自己拥有的文件，只 `git add` 自己改的文件，禁止 `git add -A`。
+- agent 门禁绿后直接提交，不等人看 diff；验收靠人试用窗口（见
+  [../platform-roadmap.md](../platform-roadmap.md) §P4）。
 - 完成的任务移进 [../archive/](../archive/README.md)，更新归档索引，再从
   [../README.md](../README.md) 的「已归档」表里删掉。
 

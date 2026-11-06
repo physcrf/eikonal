@@ -12,6 +12,17 @@
 - 详见 `documentation/document-model.md` §1.1、`documentation/architecture.md` §2.2、
   `documentation/archive/2026-11-UD1-unified-document.md`。
 
+## 提交与验收（2026-11-06 起）
+
+- 门禁绿了就直接 `git commit`，**不等人看 diff**；人用真实窗口验收。
+- 提交信息写复核证据：跑了哪些 scope、数字、已知红（例如 `visual-baseline` 的
+  12 张待重建）。
+- 改门禁（`dev/audits`、`dev/check-all.sh`、`Makefile`）的提交与功能改动分开，
+  并写明理由；不要为了让当前改动变绿而放宽断言。
+- 提交后工作树要能起：至少 `./dev/check-all.sh` 绿；动到主路径时确认
+  `EIKONAL_RUN=0 ./run.sh` 能构建。
+- 不接受就继续改或 `git revert`，不靠「先留着等评审」。
+
 ## 门禁（dev/check-all.sh）
 
 ### 1. 永远不要把门禁接进 `| tail`
@@ -53,6 +64,7 @@ dev/gate-status.sh              # 或在脚本里：flock -n .eikonal-gate.lock 
 
 | 改动 | 命令 | 量级 |
 |---|---|---|
+| 按改动选审计 | `./dev/check-all.sh --changed` | 0–几条，秒级到几分钟 |
 | 日常小改 | `./dev/check-all.sh` | 结构 + 构建，几分钟 |
 | 只跑相关审计 | `./dev/check-all.sh --only 'chat-*,layout-*'` | 每个审计 20–40 秒 |
 | 合并 / 发版前 | `./dev/check-all.sh --full` | 全部审计（上百个），15–25 分钟 |
@@ -67,6 +79,8 @@ dev/gate-status.sh              # 或在脚本里：flock -n .eikonal-gate.lock 
 - 有失败：`=== AUDIT-FAILURES: <名字列表> ===`
 - 单个审计的完整输出：`dev/audits/_failure-<name>.log`
 - 每次运行的完整日志：`dev/.gate.log`（追加，每次开头有 `=== gate start ... args:... ===`）
+- 结构化结果：`dev/gate-report.sexp`（每次运行原子重写，含每个审计的
+  `duration/checks/failures`；gitignore）
 
 ## 并发
 
