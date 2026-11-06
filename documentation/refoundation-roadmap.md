@@ -330,6 +330,20 @@ name/args/safety/approval 一致；错误码同源。
    `lisp-ification-inventory.md` + `tools/lisp-ification-buckets.sexp` + 检查脚本；
    30 个 PENDING 已复核清零，RETIRE 冻结预算与 `:depends-on` 检查已生效。
 3. 写目标协议（position / outcome / capability）作为短文档 + 三个会红的测试。
+   短文档已落：[`plist-boundary.md`](../../eikonal.harness/docs/plist-boundary.md)、
+   [`condition-outcome.md`](../../eikonal.harness/docs/condition-outcome.md)、
+   [`plugin-lifecycle-concurrency.md`](../../eikonal.harness/docs/plugin-lifecycle-concurrency.md)；
+   会红的测试只落了 harness 侧的一部分，仍是未收口的第 3 项。
 4. harness 选一个工具（`web_fetch`）做 tools slice（协议与顺序见
    [`tools-slice-plan.md`](../../eikonal.harness/docs/tools-slice-plan.md)）；eikonal 开 Cut 1a 的
-   feature flag。
+   feature flag。**进展（2026-11-07）**：
+   - 切片 1 tools：M0 宏 + M1 `web_fetch` + M2 `read` + M3 `bash`；
+     Stage B1 内部对象化（view / scheduler / fused signal / cancellation），
+     `core/tools` 258 → 233 getf；B2–B4 依赖插件 waterfall 协议（切片 5）
+   - 切片 2 events：E0–E3 信封层收口（5 类 + codec + append/decode + agent 入口）
+   - 切片 3 messages：M0 协议、M1 DeepSeek 入口、M2a accessor、M2c stream chunk、
+     M2b 对象构造器与 send/request/event/seed 边界全部就绪；默认 `create-*`
+     翻转等专窗测试迁移
+   - 切片 4 agent-loop：P0 phase、P1 turn/step、P2 tool-call、P3 message/tool payload
+   - 切片 5 未开工；切片 6 的计划见
+     [`config-errors-slice-plan.md`](../../eikonal.harness/docs/config-errors-slice-plan.md)
