@@ -365,4 +365,6 @@ name/args/safety/approval 一致；错误码同源。
      C2 十一个真实消费者（bash-local、agent-default-model、permission-presets、
      subagent、agent-loop、llm-deepseek、web-search-deepseek、standard-driver、
      minimal、minimal-driver、turn）、
-     C3 `tool-outcome` 投影并接到 `tools/outcome` 派发；棘轮已按实际值收紧
+     C3 `tool-outcome` 投影并接到 `tools/outcome` 派发；棘轮已按实际值收紧；
+     跨仓输入侧：`docs/capabilities.sexp`（21 个工具）+ 导出/校验脚本已落，
+     `check-capability-manifest.py` 接入阶段守卫
