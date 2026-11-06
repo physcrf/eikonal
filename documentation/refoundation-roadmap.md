@@ -119,8 +119,9 @@ Cut 3 分三小步：**3a 门禁数据**（contract map / `--changed` / `gate-re
 **3a 第一片已落地（2026-11-06）**：`dev/audits/manifest.sexp` 映射 10 条承重审计
 （其余显式列 `:unmapped`），`dev/check-all.sh --changed` 按 `git diff` 选审计、
 未映射回落 `--full`，每次门禁写 `dev/gate-report.sexp`（`name/exit/duration/checks/
-failures`）；`check-audit-contract` 保证 manifest 覆盖每个门禁审计。3b（分组 runner）
-与 3c（生成 API）未开工。
+failures`）；`check-audit-contract` 保证 manifest 覆盖每个门禁审计。实测：只改文档
+10s / 0 审计，`code/document/` 4 条 26s，回落全量 124 个 9m38s（2026-11-06，热缓存）。
+3b（分组 runner）与 3c（生成 API）未开工。
 
 ### 3.6 Cut 4 会话
 

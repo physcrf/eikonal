@@ -89,7 +89,7 @@ CHECK-ALL-OK**；新增恢复演练、容器脚本与 `tools/check-doc-links.py`
 `document-write-paths` 20。全量 `--full` 仍以 `dev/.gate.log` 为准。
 2026-11-06（W1，Cut 3a 第一片）：`--changed` 选择器落地；只改文档 10s / 0 审计，
 `code/document/` 4 条 26s；回落 `--full` 的 124 个审计 10m09s 跑完，唯一失败是
-`visual-baseline` 的 12 张 heading/emphasis 待重建（同日已重建，见下条）。
+`visual-baseline` 的 12 张 heading/emphasis（当时待重建；同日已重建，见下条）。
 2026-11-06（视觉基线重建）：`VISUAL_UPDATE=1` 重建 30 张里的 12 张 heading/emphasis。
 逐像素对比旧/新：差异只落在行内代码 chip 的矩形内（灰底仍在，只是内缩/圆角；墨色
 像素数不变），其余 18 张逐字节相同。`check-visual-baseline` 31 项全过；同一轮的

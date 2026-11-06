@@ -4,6 +4,17 @@
 > [历史进度日志](documentation/history/2026-11-history-logs.tar.gz)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-11-06 — 统一 document 收口（UD1）、词边界（WB1）、门禁按改动选审计
+
+- UD1 Stage 0–5 收口：`document-position` = 路径 + 偏移；`.md` 默认树文档 + raw span
+  最小重写（未编辑区域逐字节保留）；聊天代码/表格是 block 节点；代码块与表格单元格
+  可编辑、可撤销。细节与数字见 [status.md](documentation/status.md) §1/§2。
+- WB1 核心收口：`next-word-boundary` 统一 C-左/右、C-S-左/右、`M-@`、`M-d`/`M-BS`；
+  `:code` / `:path` / `:cell` provider、mode provider 与 `:subword`。
+- 行内代码 chip 的 12 张像素基线按圆角/内缩重建，`--full` 回到全绿。
+- 门禁：`dev/check-all.sh --changed`（`manifest.sexp` 选审计、未映射回落 `--full`）
+  与 `dev/gate-report.sexp`；审计契约要求 manifest 覆盖每个门禁审计。
+
 ## 2026-11-05 — 删旧 span 结构命令（UD1 Stage 5 收口）
 
 - 删除 `eikonal.markdown/structure.lisp`（74 个定义：旧缓冲区的粗体/斜体/标题/列表/

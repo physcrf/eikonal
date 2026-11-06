@@ -15,8 +15,8 @@
 ## 提交与验收（2026-11-06 起）
 
 - 门禁绿了就直接 `git commit`，**不等人看 diff**；人用真实窗口验收。
-- 提交信息写复核证据：跑了哪些 scope、数字、已知红（例如 `visual-baseline` 的
-  12 张待重建）。
+- 提交信息写复核证据：跑了哪些 scope、数字、已知红（如果有；例如跨机器像素基线
+  只报数）。
 - 改门禁（`dev/audits`、`dev/check-all.sh`、`Makefile`）的提交与功能改动分开，
   并写明理由；不要为了让当前改动变绿而放宽断言。
 - 提交后工作树要能起：至少 `./dev/check-all.sh` 绿；动到主路径时确认
@@ -67,7 +67,7 @@ dev/gate-status.sh              # 或在脚本里：flock -n .eikonal-gate.lock 
 | 按改动选审计 | `./dev/check-all.sh --changed` | 0–几条，秒级到几分钟 |
 | 日常小改 | `./dev/check-all.sh` | 结构 + 构建，几分钟 |
 | 只跑相关审计 | `./dev/check-all.sh --only 'chat-*,layout-*'` | 每个审计 20–40 秒 |
-| 合并 / 发版前 | `./dev/check-all.sh --full` | 全部审计（上百个），15–25 分钟 |
+| 合并 / 发版前 | `./dev/check-all.sh --full` | 全部审计（124 个），约 10 分钟（冷编译更久） |
 | 跨仓集成 | `./dev/check-all.sh --workspace` | 更久，另加载 harness 全量伞 |
 
 `./dev/check-all.sh --list` 列出所有审计名，`--list --only 'chat-*'` 预览筛选

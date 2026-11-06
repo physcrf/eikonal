@@ -1,6 +1,6 @@
 # eikonal 文档索引
 
-> 2026-11-05。**先看定位，再看状态，最后按角色选文档。**
+> 2026-11-06。**先看定位，再看状态，最后按角色选文档。**
 > 定位：eikonal 是**类 Emacs 的平台**，不是「带 AI 的编辑器」（[architecture.md §1.0](architecture.md)）。
 > 开发模型：**作者 = 唯一用户 = 唯一维护者**（[architecture.md §1.4](architecture.md)）。
 > 阶段与判据：[platform-roadmap.md](platform-roadmap.md)。
@@ -37,7 +37,7 @@
 | [architecture.md](architecture.md) | 定位（§1.0）、开发模型（§1.4）、分层、核心对象、包与运行时、关键决策 | current |
 | [platform-roadmap.md](platform-roadmap.md) | 平台分层（L0–L3）、P0–P4 阶段、判据与 0.2.0 之后的位置 | current |
 | [roadmap.md](roadmap.md) | document-first 编辑面骨架、不变量、数据真相（md/eikon 同一套模型，已落地）与 mode 能力模型 | current |
-| [refoundation-roadmap.md](refoundation-roadmap.md) | 再奠基：eikonal 语义主干（内容/控制/验证）+ harness Lisp 化；切断、判据、删除清单与跨仓边界 | design |
+| [refoundation-roadmap.md](refoundation-roadmap.md) | 再奠基：eikonal 语义主干（内容/控制/验证）+ harness Lisp 化；切断、判据、删除清单与跨仓边界 | design（3a 已落地） |
 | [status.md](status.md) | 能力矩阵、已知缺口、验证结果、平台层视角 | current |
 
 ## 平台地基
@@ -76,7 +76,9 @@
 
 ### 当前任务（待开工/进行中）
 
-当前没有待开工任务；已完成任务已归档，见下表。新工作按 [status.md](status.md) §3 缺口排队。
+队列在 [tasks/README.md](tasks/README.md) §1：W1（Cut 3a 第一片）已完成；W2（line
+view 只读）与 W3（命令 outcome/restart）待开工。新工作按 [status.md](status.md) §3
+缺口排队，已完成任务见下表。
 
 ### 已归档（只读引用）
 

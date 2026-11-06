@@ -41,6 +41,9 @@ make workspace                  # 另跑 harness 全量伞（跨仓集成）
 
 小改动不必跑全量：`./dev/check-all.sh --only 'chat-*,layout-*'` 只跑匹配的审计
 （自动带 `--full`），`./dev/check-all.sh --list` 先列出审计名。
+`./dev/check-all.sh --changed` 用 `dev/audits/manifest.sexp` 按 `git diff` 选审计；
+没映射的改动会打印文件并回落 `--full`。每次门禁把逐审计的
+`name/exit/duration/checks/failures` 写进 `dev/gate-report.sexp`（gitignore）。
 
 **跑门禁不要接 `| tail`**：那会把输出全缓冲，跑到一半什么都看不到。门禁自己会
 把整条输出追加进 `dev/.gate.log`，进度用 `./dev/gate-status.sh` 看（锁、i/N 进度、

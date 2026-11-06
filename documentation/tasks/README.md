@@ -1,7 +1,7 @@
 # 任务与并行窗口
 
 > 状态：current；最后核对：2026-11-06（0.3.1 已发布；EV1 / Q1 / UD1 / WB1 均已归档；
-> W0 路线收口完成（P2 判据、L3 前提、本队列），W1–W3 待开工，见 §1）。
+> W0/W1 完成（路线收口、Cut 3a 第一片），W2/W3 待开工，见 §1）。
 > LM1 地基最后一公里与 CH1 聊天输入框/焦点地基均已完成并归档，见
 > [../archive/](../archive/README.md)；缺口以 [../status.md](../status.md) §3 为准，
 > 后续阶段见 [../platform-roadmap.md](../platform-roadmap.md)。
@@ -46,8 +46,9 @@ W0（路线收口：P2 判据、L3 前提、本队列）已于 2026-11-06 随文
 W1 结果（2026-11-06）：只改文档的 `--changed` 10s / 0 审计；改 `code/document/` 命中
 4 条、26s；真实工作区（`dev/` 有未映射改动）打印未映射文件后回落 `--full`，
 124 个审计 10m09s 跑完，唯一失败是已知的 `visual-baseline` 12 张 heading/emphasis
-待重建（UD1 残余，见 [../status.md](../status.md) §3.1），与 W1 无关。每次运行的
-`name/status/exit/duration/checks/failures` 落在 `dev/gate-report.sexp`（gitignore）。
+（当天已重建，现 `--full` 全绿；见 [../status.md](../status.md) §1），与 W1 无关。
+每次运行的 `name/status/exit/duration/checks/failures` 落在
+`dev/gate-report.sexp`（gitignore）。
 剩余：选择器自身没有专门审计；`manifest.sexp` 与门禁脚本的改动仍回落 `--full`。
 
 W1 先做的理由：它只动 `dev/`，失败不伤编辑器，且把全量的 15–25 分钟压成秒级，

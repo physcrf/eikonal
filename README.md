@@ -116,7 +116,9 @@ make packages                      # 同级包仓库逐个测试 + 自动加载
 make release-check                 # 发布前全部检查
 ```
 
-等价脚本入口是 `./dev/check-all.sh` / `--full` / `--workspace`；ASDF 用户可以
+等价脚本入口是 `./dev/check-all.sh` / `--full` / `--workspace`；按改动选审计用
+`--changed`（`git diff` → `dev/audits/manifest.sexp`，未映射回落 `--full`）。
+ASDF 用户可以
 `(asdf:test-system "eikonal.editor")`。当前结果见 [status.md](documentation/status.md)，
 审计清单见 [dev/audits/README.md](dev/audits/README.md);结论以脚本的 `@@@` 行为准。
 
