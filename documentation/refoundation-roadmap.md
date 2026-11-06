@@ -342,9 +342,9 @@ name/args/safety/approval 一致；错误码同源。
      B2 result 管线入口对象化、B3 execution 读取路径对象化；
      `core/tools` 258 → 171 getf（预算 171/134），B4 入口/决策与插件 waterfall 留到切片 5
    - 切片 2 events：E0–E3 信封层收口（5 类 + codec + append/decode + agent 入口）
-   - 切片 3 messages：M0 协议、M1 DeepSeek 入口、M2a accessor、M2c stream chunk、
-     M2b 对象构造器与 send/request/event/seed 边界全部就绪；默认 `create-*`
-     翻转等专窗测试迁移
+   - 切片 3 messages：**完成**——M0 协议、M1 DeepSeek 入口、M2a accessor、
+     M2b 五个 `create-*` 构造器对象化、M2c stream chunk；`(getf message …)`
+     在 llm/agent-loop/agent 生产代码为 0
    - 切片 4 agent-loop：P0 phase、P1 turn/step、P2 tool-call、P3 message/tool payload
    - 切片 5 未开工；切片 6 已开工（计划见
      [`config-errors-slice-plan.md`](../../eikonal.harness/docs/config-errors-slice-plan.md)）：
