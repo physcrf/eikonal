@@ -1,8 +1,9 @@
 # W3 — Cut 2：一条命令路径与结果协议
 
 > 状态：completed（2026-11-06；slice 1/2a/2b 全部落地：outcome 协议、恢复选择器、
-> `:recovery` 重调、5 条 restart。只剩「删 frame 交接包装」与真实窗口的交互式
-> 选择器验收）。
+> `:recovery` 重调、5 条 restart。真实窗口的交互式选择器验收由人做。
+> 「删 frame 交接包装」经 2026-11-07 复核不可随本 Cut 做，已拆到
+> [W4-command-handoff.md](W4-command-handoff.md)）。
 > 上位：[refoundation-roadmap.md](../refoundation-roadmap.md) §3.4、Cut 2；
 > [roadmap.md](../roadmap.md) 不变量 3；
 > 缺口：[status.md](../status.md) §3.1。
@@ -85,5 +86,11 @@ agent 都从同一个 `EXECUTE-FRAME-COMMAND` 边界过，成功给值、取消�
   `platform-command` 10、`file-io` 全绿；全量 `--full` 126 个审计 **CHECK-ALL-OK**（13m37s）。
 - slice 2b：`check-restarts` 17 项（含坏页面 `:open-source`、包加载 `:skip`、损坏快照
   `:discard`）；全量 `--full` 126 个审计 **CHECK-ALL-OK**。
-- 遗留：删 `editor-call-command-in-frame` 的 frame 交接包装；真实窗口里交互式选择器
-  的验收由人做；`%COMMAND-RECOVERIES` 只收关键字命名的 restart（本项目的约定）。
+- 遗留：真实窗口里交互式选择器的验收由人做；`%COMMAND-RECOVERIES` 只收关键字
+  命名的 restart（本项目的约定）。
+- 2026-11-07 复核「删 `editor-call-command-in-frame` 的 frame 交接包装」：**暂不做**。
+  `editor-call-on-frame` 里的 `eikonal.clim::frame-process` 是未定义符号（真源在
+  `eikonal.clim.internals`），所以交接一直走直接调用；修正 accessor 后命令确实回到
+  frame 线程，但 `check-restarts` 连续跑时触发 CLIM minibuffer 的
+  `ADD-OUTPUT-RECORD` 断言（两次复现）。证据、出口与文件所有权见
+  [W4-command-handoff.md](W4-command-handoff.md)。
