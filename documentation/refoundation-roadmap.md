@@ -353,22 +353,7 @@ name/args/safety/approval 一致；错误码同源。
      V1 协议试点完成（`plugin` 基类 + `activate`/`deactivate`；logger-console、
      skill-badge、command-feedback 三个插件已迁移）；V3 基础（scope 逆序/异常释放）
      已完成；V2 的 `:config`/`:provide`、命名检查与 `activate-plugin-class`
-     ASDF 入口已落；V4 批量迁移进行中（9 / 53 plugin：logger-console、
-     skill-badge、command-feedback、llm-retry、timeout-policy、
-     session-checkpoint-policy、fs-observation-policy、skill-filesystem、
-     web-fetch-http、session-log-deepseek、web-search-exa、
-     web-search-perplexity、web-search-deepseek、spill-policy、
-     storage-json、session-title-first-prompt-llm、compaction-image-offload、
-     command-compact、command-goal、experimental-auto-review、persona、
-     agent-instructions、tool-skill、tool-todo、tool-present、tool-jobs、
-     tool-web、tool-fs、tool-bash、tool-str-replace-editor、tool-ask-user、
-     tool-fs-search、subagent-acp、goal-round-driver、tool-goal、
-     tool-bash-persistent、tool-working-directory、tool-subagent-control、
-     tool-subagent-list-agents、terminal-bash、tool-worktree、tool-terminal、
-     tool-subagent、subagent-codex、subagent-fork-in-process、
-     subagent-spawn-in-process、tool-presentation、tool-workflow、
-     llm-deepseek、agent-preset-plugin、shell-env、native-tool-executor、
-     ptc-tool-executor、repeat-tool-reminder）——V4 完成，54/54；
+     ASDF 入口已落；V4 完成：**54 个 lifecycle plugin 类 / 53 个 plugin system**（V0 清单从 53 个 system 修正而来；`tool-subagent-control` 的 control 与 list-agents 两个类同属一个 system）；
      V3 基础 scope 保持，完整 context-effect 替代按计划关闭（非必需）
    - 切片 6 已开工（计划见
      [`config-errors-slice-plan.md`](../../eikonal.harness/docs/config-errors-slice-plan.md)）：
