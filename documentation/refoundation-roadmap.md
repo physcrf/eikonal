@@ -8,6 +8,12 @@
 > 数字是 2026-11-05 对当前 checkout 的静态统计，只用于说明量级；权威值以脚本输出为准。
 > **2026-11-06 更新**：UD1 Stage 0–5 已收口，内容/位置两条主干与 Cut 1 的 1a/1b/1c
 > 已完成；§1 的盘点保留建立时的形状，Cut 表按 2026-11-06 标注完成度。
+> **2026-11-06 补**：Part B 的四份执行文档已落到 `eikonal.harness/docs/`——四桶清单与基线
+> [`lisp-ification-inventory.md`](../../eikonal.harness/docs/lisp-ification-inventory.md)、
+> plist 边界 [`plist-boundary.md`](../../eikonal.harness/docs/plist-boundary.md)、
+> condition/outcome [`condition-outcome.md`](../../eikonal.harness/docs/condition-outcome.md)、
+> 插件与并发 [`plugin-lifecycle-concurrency.md`](../../eikonal.harness/docs/plugin-lifecycle-concurrency.md)。
+> 本文仍是设计与顺序的唯一真源，它们只补「怎么判定」。
 
 ## 0. 一句话
 
@@ -165,7 +171,9 @@ host/UI 边界做 codec。
 ### 4.2 插件生命周期：Cordis → ASDF + scope
 
 保留 `context` / `service` 这两个概念——它们本来就是 CLOS 对象。删掉的是 **fiber /
-epoch / proxy / 事件循环模拟**：
+epoch / proxy / 事件循环模拟**。删掉之后的替代（线程归属、scope 的 disposer 逆序、协作式
+取消）见 harness 仓
+[`plugin-lifecycle-concurrency.md`](../../eikonal.harness/docs/plugin-lifecycle-concurrency.md)：
 
 - `plugin` 类 + `activate` / `deactivate` 泛型；
 - `with-plugin-scope` 收集 disposer，逆序跑；
@@ -178,6 +186,11 @@ ASDF 是天然的插件加载器：插件就是一个 system，`asdf:load-system
 
 ### 4.3 已移植代码的四桶
 
+> 已落地：210 个系统分成 KEEP 65 / WRAP 103 / RETIRE 42；30 个待核已复核清零（2026-11-06，
+> 0 个装挂），RETIRE 冻结预算与依赖检查已进脚本。真源是
+> `eikonal.harness/tools/lisp-ification-buckets.sexp`，由
+> [`lisp-ification-inventory.md`](../../eikonal.harness/docs/lisp-ification-inventory.md) 解释。
+
 | 类别 | 典型模块 | 处理 |
 | --- | --- | --- |
 | **Keep** | `llm/*`、`fs/*`、`sandbox/*`、`mcp/*`、`lsp/*`、`ptc-runtime/*`、`sdk/*` 的 wire 层 | 能力实现，保留；只在边界加 codec |
@@ -188,6 +201,10 @@ ASDF 是天然的插件加载器：插件就是一个 system，`asdf:load-system
 分类标准：**eikonal 的聊天主链路是否依赖它**、**它是不是叶子能力**、**它是不是 TS 形状的基础设施**。
 
 ### 4.4 迁移切片
+
+> 每个切片的数值出口（`getf` / plist 字面量的棘轮）见
+> [`plist-boundary.md`](../../eikonal.harness/docs/plist-boundary.md)；切片 1 的协议、文件所有权与
+> 迁移顺序见 [`tools-slice-plan.md`](../../eikonal.harness/docs/tools-slice-plan.md)。
 
 | 切片 | 内容 | 出口 |
 | --- | --- | --- |
@@ -230,7 +247,9 @@ eikonal 的 `check-command-contract` 和 harness 的工具注册都对着它断�
 
 ### 5.2 outcome / recovery
 
-harness 的 tool result 与 eikonal 的 command outcome 用同一个形状：
+harness 的 tool result 与 eikonal 的 command outcome 用同一个形状（condition → code、
+> restart → recovery 的投影表见 harness 仓
+> [`condition-outcome.md`](../../eikonal.harness/docs/condition-outcome.md)）：
 
 ```text
 (:status :ok | :failed | :cancelled
@@ -307,6 +326,10 @@ name/args/safety/approval 一致；错误码同源。
 ## 10. 第一两周
 
 1. eikonal Cut 0 + Cut 3a（`--changed` + `gate-report.sexp`）。
-2. harness baseline + inventory + 四桶分类。
+2. harness baseline + inventory + 四桶分类。**已完成（2026-11-06）**：
+   `lisp-ification-inventory.md` + `tools/lisp-ification-buckets.sexp` + 检查脚本；
+   30 个 PENDING 已复核清零，RETIRE 冻结预算与 `:depends-on` 检查已生效。
 3. 写目标协议（position / outcome / capability）作为短文档 + 三个会红的测试。
-4. harness 选一个工具（`web_fetch`）做 tools slice；eikonal 开 Cut 1a 的 feature flag。
+4. harness 选一个工具（`web_fetch`）做 tools slice（协议与顺序见
+   [`tools-slice-plan.md`](../../eikonal.harness/docs/tools-slice-plan.md)）；eikonal 开 Cut 1a 的
+   feature flag。
