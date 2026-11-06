@@ -362,7 +362,8 @@ name/args/safety/approval 一致；错误码同源。
      command-compact、command-goal、experimental-auto-review、persona、
      agent-instructions、tool-skill、tool-todo、tool-present、tool-jobs、
      tool-web、tool-fs、tool-bash、tool-str-replace-editor、tool-ask-user、
-     tool-fs-search、subagent-acp、goal-round-driver、tool-goal）
+     tool-fs-search、subagent-acp、goal-round-driver、tool-goal、
+     tool-bash-persistent）
    - 切片 6 已开工（计划见
      [`config-errors-slice-plan.md`](../../eikonal.harness/docs/config-errors-slice-plan.md)）：
      C0 错误审计（`check-error-codes.py`，缺 code 0、裸字符串 2 处刻意例外）、
