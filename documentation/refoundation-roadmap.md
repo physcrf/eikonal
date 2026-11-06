@@ -356,7 +356,7 @@ name/args/safety/approval 一致；错误码同源。
      ASDF 入口已落；V4 批量迁移进行中（9 / 53 plugin：logger-console、
      skill-badge、command-feedback、llm-retry、timeout-policy、
      session-checkpoint-policy、fs-observation-policy、skill-filesystem、
-     web-fetch-http）
+     web-fetch-http、session-log-deepseek）
    - 切片 6 已开工（计划见
      [`config-errors-slice-plan.md`](../../eikonal.harness/docs/config-errors-slice-plan.md)）：
      C0 错误审计（`check-error-codes.py`，缺 code 0、裸字符串 2 处刻意例外）、
