@@ -366,7 +366,8 @@ name/args/safety/approval 一致；错误码同源。
      tool-bash-persistent、tool-working-directory、tool-subagent-control、
      tool-subagent-list-agents、terminal-bash、tool-worktree、tool-terminal、
      tool-subagent、subagent-codex、subagent-fork-in-process、
-     subagent-spawn-in-process、tool-presentation、tool-workflow）
+     subagent-spawn-in-process、tool-presentation、tool-workflow、
+     llm-deepseek）
    - 切片 6 已开工（计划见
      [`config-errors-slice-plan.md`](../../eikonal.harness/docs/config-errors-slice-plan.md)）：
      C0 错误审计（`check-error-codes.py`，缺 code 0、裸字符串 2 处刻意例外）、
