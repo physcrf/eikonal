@@ -7,9 +7,13 @@
 #   dev/check-all.sh --workspace  also checks the sibling harness umbrellas
 #   dev/check-all.sh --only chat-*,layout-*   run only the audits matching the
 #                                 globs (implies --full; repeatable with commas)
+#   dev/check-all.sh --changed[=BASE]
+#                                 git diff → dev/audits/manifest.sexp → 审计集；
+#                                 未映射的文件回落 --full（宁慢勿漏）
 #   dev/check-all.sh --list       print the audit names and exit (no lock, no run)
 #
-# Output: every run appends to dev/.gate.log (EIKONAL_GATE_LOG overrides).
+# Output: every run appends to dev/.gate.log (EIKONAL_GATE_LOG overrides) and
+# writes dev/gate-report.sexp（每个审计的 name/exit/duration/checks/failures）。
 # NEVER pipe the gate into `tail`: that buffers everything, so a 15+ minute run
 # looks frozen with no progress at all.  Start it in the background and poll
 # `dev/gate-status.sh` or `tail -n 20 dev/.gate.log` instead.
@@ -38,9 +42,46 @@ workspace=$(cd "$eikonal/.." && pwd)
 harness="$workspace/eikonal.harness"
 gate_script="$here/check-all.sh"
 gate_log="${EIKONAL_GATE_LOG:-$eikonal/dev/.gate.log}"
+report_path="$eikonal/dev/gate-report.sexp"
+report_entries=()
+report_scope="structure"
+report_written=0
+audit_total=0
+audit_state=""
 
 # 每行前面带时间：卡住时能一眼看出停在哪一步。
 say() { printf '%s %s\n' "$(date +%H:%M:%S)" "$*"; }
+
+# 门禁结果落成数据（Cut 3a）：每个审计一行 sexp，失败也写，原子替换。
+write_gate_report() {
+    local exit_code=$1 tmp="$report_path.tmp" entry
+    [ "$report_written" = 1 ] && return 0
+    report_written=1
+    {
+        printf ';; 由 dev/check-all.sh 生成；不要手改。\n'
+        printf '(:format 1\n'
+        printf ' :started "%s"\n' "$report_started"
+        printf ' :finished "%s"\n' "$(date '+%Y-%m-%dT%H:%M:%S%:z')"
+        printf ' :args "%s"\n' "${gate_args//\"/\\\"}"
+        printf ' :scope :%s\n' "$report_scope"
+        printf ' :exit %s\n' "$exit_code"
+        printf ' :selected %s\n' "$audit_total"
+        printf ' :total %s\n' "${#audit_names[@]}"
+        printf ' :audits\n ('
+        for entry in "${report_entries[@]}"; do
+            printf '\n  %s' "$entry"
+        done
+        printf '\n  )\n )\n'
+    } > "$tmp" 2>/dev/null || return 0
+    mv "$tmp" "$report_path" 2>/dev/null || true
+}
+
+cleanup() {
+    local code=$?
+    write_gate_report "$code"
+    [ -n "$audit_state" ] && rm -rf "$audit_state"
+    return "$code"
+}
 
 usage() { awk 'NR>1 && /^#/ {sub(/^# ?/,""); print; next} NR>1 {exit}' "$gate_script"; }
 
@@ -56,10 +97,17 @@ full=0
 workspace_check=0
 list_audits=0
 audit_only_raw=""
+changed_given=0
+changed_base=""
 while [ $# -gt 0 ]; do
     case "$1" in
         --full) full=1 ;;
         --workspace) workspace_check=1 ;;
+        --changed) changed_given=1 ;;
+        --changed=*)
+            changed_given=1
+            changed_base="${1#--changed=}"
+            ;;
         --only)
             if [ $# -lt 2 ]; then
                 echo "--only 需要一个 glob 参数，例如 --only 'chat-*'" >&2
@@ -81,13 +129,19 @@ done
 
 # --only 用逗号分隔的 glob：--only 'chat-*,layout-*'
 audit_only=()
+audit_only_active=0
 if [ -n "$audit_only_raw" ]; then
     IFS=',' read -r -a audit_only <<< "$audit_only_raw"
+    audit_only_active=1
 fi
 
 audit_matches() {
     local name=$1 pat
-    [ ${#audit_only[@]} -eq 0 ] && return 0
+    if [ ${#audit_only[@]} -eq 0 ]; then
+        # 空的选择集有两种意思：没给过滤器（全跑），或 --changed 选中了 0 个。
+        [ "$audit_only_active" = 1 ] && return 1
+        return 0
+    fi
     for pat in "${audit_only[@]}"; do
         # shellcheck disable=SC2254
         case "$name" in $pat) return 0 ;; esac
@@ -95,11 +149,14 @@ audit_matches() {
     return 1
 }
 
-audit_selected=()
-for _audit_name in "${audit_names[@]}"; do
-    if audit_matches "$_audit_name"; then audit_selected+=("$_audit_name"); fi
-done
-audit_total=${#audit_selected[@]}
+recompute_selection() {
+    audit_selected=()
+    for _audit_name in "${audit_names[@]}"; do
+        if audit_matches "$_audit_name"; then audit_selected+=("$_audit_name"); fi
+    done
+    audit_total=${#audit_selected[@]}
+}
+recompute_selection
 
 if [ "$list_audits" = 1 ]; then
     if [ "$audit_total" -eq 0 ]; then
@@ -116,10 +173,53 @@ if [ -n "$audit_only_raw" ]; then
         echo "--only 没有匹配到任何审计：$audit_only_raw" >&2
         exit 2
     fi
+    report_scope="only"
     if [ "$full" != 1 ]; then
         say "=== 指定了 --only，自动启用 --full（审计只在 --full 下跑） ==="
         full=1
     fi
+fi
+
+# --changed：由 manifest 选审计；未映射就回落 --full。
+# EIKONAL_CHANGED_PATHS_FILE 只给测试用：跳过 git，直接读改动列表。
+if [ "$changed_given" = 1 ] && [ "$full" != 1 ]; then
+    full=1
+    report_scope="changed"
+    changed_args=(--base "${changed_base:-HEAD}")
+    [ -n "${EIKONAL_CHANGED_PATHS_FILE:-}" ] && changed_args=(--paths-file "$EIKONAL_CHANGED_PATHS_FILE" "${changed_args[@]}")
+    changed_err=$(mktemp "${TMPDIR:-/tmp}/eikonal-changed.XXXXXX")
+    changed_code=0
+    changed_names=$(python3 "$here/changed-audits.py" "${changed_args[@]}" 2>"$changed_err") \
+        || changed_code=$?
+    if [ "$changed_code" = 0 ]; then
+        audit_only=()
+        while IFS= read -r _line; do
+            [ -n "$_line" ] && audit_only+=("$_line")
+        done <<< "$changed_names"
+        audit_only_active=1
+        recompute_selection
+        if [ "$audit_total" -eq 0 ]; then
+            say "=== --changed：没有审计需要跑（只改了文档） ==="
+        else
+            say "=== --changed：选中 $audit_total 个审计 ==="
+        fi
+    elif [ "$changed_code" = 3 ]; then
+        cat "$changed_err" >&2
+        say "=== --changed 回落 --full ==="
+        report_scope="full"
+        audit_only=()
+        audit_only_active=0
+        recompute_selection
+    else
+        cat "$changed_err" >&2
+        rm -f "$changed_err"
+        exit 2
+    fi
+    rm -f "$changed_err"
+fi
+
+if [ "$full" = 1 ] && [ "$report_scope" = "structure" ]; then
+    report_scope="full"
 fi
 
 # 整条 gate 的输出同时落进 dev/.gate.log：跑到一半也能 tail 出进度。
@@ -149,7 +249,9 @@ if [ "${EIKONAL_GATE_LOCK_HELD:-0}" != 1 ] && command -v flock >/dev/null 2>&1; 
     export EIKONAL_GATE_LOCK_HELD=1
 fi
 
+report_started=$(date '+%Y-%m-%dT%H:%M:%S%:z')
 say "=== gate start $(date '+%Y-%m-%d %H:%M:%S')  args:${gate_args:-<none>} ==="
+trap cleanup EXIT
 
 say "=== 1/2 eikonal structure: document, editor, narrow chat backend ==="
 # 风格门禁：机械类与结构类都计入退出码（Q1-D1），存量已清零。
@@ -181,27 +283,29 @@ if [ "$full" = 1 ]; then
     # 每个审计都有超时；状态目录指到临时目录，避免窗口位置/聊天落盘写进真实
     # ~/.eikonal.d。审计一律串行：它们共用 _eikonal-fasl，并行跑会互相踩。
     audit_state=$(mktemp -d "${TMPDIR:-/tmp}/eikonal-audit-state.XXXXXX")
-    trap 'rm -rf "$audit_state"' EXIT
     audit_index=0
     run_audit() {
         local name=$1
         shift
-        # --only 没选中的审计直接跳过；不占下标，进度数字保持连续。
+        # --only / --changed 没选中的审计直接跳过；不占下标，进度数字保持连续。
         if ! audit_matches "$name"; then
             return 0
         fi
         audit_index=$((audit_index + 1))
         say "=== audit: $name ($audit_index/$audit_total) ==="
-        local out code attempts=0
+        local out code attempts=0 started_at ended_at duration
+        local checks failures status=:ok
         local retries="${EIKONAL_AUDIT_RETRIES:-1}"
         # SDL2/CLIM 的离屏 teardown 偶尔在全部断言通过后 abort（这是 C 侧的
         # double-free，不是断言失败）。退出码失败重跑一次；断言失败不重跑。
         while :; do
             attempts=$((attempts + 1))
+            started_at=$(date +%s%N)
             # 审计可能非零退出；用 `|| code=$?` 接住，否则 set -e 会在打印输出前中止。
             out=$( cd "$eikonal/dev/audits" && \
                    EIKONAL_STATE_DIR="$audit_state/" \
                    timeout "${EIKONAL_AUDIT_TIMEOUT:-300}" "$@" 2>&1 ) && code=0 || code=$?
+            ended_at=$(date +%s%N)
             # 没有 @@@ 行时 grep 返回 1；不要让 pipefail 把整条门禁提前打断。
             printf '%s\n' "$out" | grep -E '@@@' | tail -n 5 || true
             [ "$code" -eq 0 ] && break
@@ -212,7 +316,15 @@ if [ "$full" = 1 ]; then
                 break
             fi
         done
+        # 门禁报告的数字是尽力而为：解析不到就写 NIL，不参与判定。
+        checks=$(printf '%s\n' "$out" \
+            | grep -oE '检查数 = [0-9]+|检查 [0-9]+ 项|检查 [0-9]+ ' \
+            | tail -n 1 | grep -oE '[0-9]+' || true)
+        failures=$(printf '%s\n' "$out" \
+            | grep -oE '失败数 = [0-9]+' | tail -n 1 | grep -oE '[0-9]+' || true)
+        duration=$(( (${ended_at:-$started_at} - started_at) / 1000000 ))
         if [ "$code" -ne 0 ]; then
+            status=:failed
             # 非零退出但可能没有 @@@ 失败行：把失败行与输出末尾留下，别只报一个 (exit)。
             printf '%s\n' "$out" | grep -E '@@@ 失败|@@@ 出错' | tail -n 10 >&2 || true
             echo "--- $name failed (exit $code); last 30 lines ---" >&2
@@ -223,11 +335,13 @@ if [ "$full" = 1 ]; then
             audit_failures="$audit_failures $name(exit)"
         elif printf '%s\n' "$out" | grep -qE \
                 '@@@ 失败 |@@@ 出错|失败数 = [1-9]|@@@ FAILED|@@@ [A-Z][A-Z-]*-FAIL'; then
+            status=:failed
             printf '%s\n' "$out" | grep -E \
                 '@@@ 失败 |@@@ 出错|失败数 = [1-9]|@@@ FAILED|@@@ [A-Z][A-Z-]*-FAIL' \
                 | tail -n 10 >&2
             audit_failures="$audit_failures $name"
         fi
+        report_entries+=("(:name \"$name\" :status $status :exit $code :duration-ms $duration :checks ${checks:-nil} :failures ${failures:-0})")
     }
 
     run_audit audit-contract sbcl --non-interactive --load check-audit-contract.lisp

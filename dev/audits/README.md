@@ -20,9 +20,22 @@ sbcl --non-interactive --load check-document-model.lisp
 ../../dev/check-all.sh --full       # 跑核心审计（除 3 个跨仓审计）
 ```
 
+按改动选审计（Cut 3a，映射表在 [`manifest.sexp`](manifest.sexp)）：
+
+```sh
+../../dev/check-all.sh --changed            # git diff（含未跟踪文件）→ 审计集
+../../dev/check-all.sh --changed=v0.3.1     # 与某个 tag/commit 比
+```
+
+目前只映射了 10 条承重审计；改动没有命中任何映射时，脚本会打印未映射的文件并
+回落 `--full`（宁慢勿漏）。每次门禁（含非 `--full`）都会把每个审计的
+`name/exit/duration/checks/failures` 写进 `dev/gate-report.sexp`，失败也写，
+原子替换；该文件是 gitignore 的本地产物。
+
 `audit-support.lisp` 提供共用的 `check` 与汇总；`audit-tools.lisp` 负责命令表按键 dump。
-新增审计时：文件头写清「回答什么问题、断言几项」，在下面表里加一行，必要时接进
-`check-all.sh --full`。
+新增审计时：文件头写清「回答什么问题、断言几项」，在下面表里加一行，接进
+`check-all.sh`，并在 `manifest.sexp` 的 `:audits` 或 `:unmapped` 里登记
+（漏登记会被 `check-audit-contract` 拦下）。
 
 ## 审计索引（130 个脚本；`--full` 跑 124 个）
 
@@ -31,7 +44,7 @@ sbcl --non-interactive --load check-document-model.lisp
 | `check-agent-eval` | Tier A 评测：脚本驱动的平台任务（无模型、确定性） |
 | `check-action-space` | 动作空间四档：可见集 = 契约 §2、隐藏即 UNKNOWN_TOOL、逐 agent 限制、restrict 失败回滚创建、会话事件 last-wins、晚注册 fail-open |
 | `check-approval-bridge` | 审批桥：approval/request 的问答形状、允许/拒绝/取消映射、无界面时 fail closed |
-| `check-audit-contract` | 每个审计脚本必须有失败退出路径（静态契约） |
+| `check-audit-contract` | 每个审计脚本必须有失败退出路径（静态契约）；每个门禁审计必须在 `manifest.sexp` 里登记 |
 | `check-auto-load` | 启动自动加载 none/selected/all 与禁用状态 |
 | `check-body-font` | 正文/字体度量 |
 | `check-buffer-switch` | 缓冲区切换/前缀命令表 |

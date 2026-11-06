@@ -87,6 +87,9 @@ CHECK-ALL-OK**；新增恢复演练、容器脚本与 `tools/check-doc-links.py`
 `dev/.gate.log` 的 gate start 行）：`word-motion` 101、`document-unification` 37、
 `block-edit-fuzz` 109、`tree-editing` 29、`document-paths` 44、`markdown-surface` 22、
 `document-write-paths` 20。全量 `--full` 仍以 `dev/.gate.log` 为准。
+2026-11-06（W1，Cut 3a 第一片）：`--changed` 选择器落地；只改文档 10s / 0 审计，
+`code/document/` 4 条 26s；回落 `--full` 的 124 个审计 10m09s 跑完，唯一失败是
+`visual-baseline` 的 12 张 heading/emphasis 待重建（见 §3.1）。
 更早的验证记录（2026-11-01 及以前）见
 [history/2026-11-history-logs.tar.gz](history/2026-11-history-logs.tar.gz)；这里只保留最近一次。
 
@@ -292,6 +295,11 @@ CHECK-ALL-OK**；新增恢复演练、容器脚本与 `tools/check-doc-links.py`
   目录、失败判据覆盖 `@@@ 失败` / `@@@ 出错` / `*-FAILED`；退出码失败自动重跑一次
   （`EIKONAL_AUDIT_RETRIES`，断言失败不重跑）；`check-font-metrics` /
   `check-glyph-dump` 已有断言并在 `--full` 里，数量会变，以输出为准。
+- **按改动选审计（Cut 3a 第一片，2026-11-06）**：`dev/check-all.sh --changed` 用
+  `dev/audits/manifest.sexp` 把 `git diff`（含未跟踪文件）映到 10 条承重审计；
+  没有命中的改动打印原因并回落 `--full`。每次门禁把
+  `name/exit/duration/checks/failures` 写进 `dev/gate-report.sexp`（本地产物，
+  不入库）；`check-audit-contract` 保证 manifest 覆盖每个门禁审计。
 - 离屏 GUI 审计的 teardown 竞态：菜单子菜单 / 菜单按钮在 ungraft 后不再重画，
   `repaint-sheet` 要求 PORT 还在，并在检查与绘制之间按 "is not grafted" 放弃本次重画；
   SDL2 的 `*user-events*` 哈希加锁（eikonal.clim `b610e55`、`e539f11`、`59303d9`）。
@@ -316,10 +324,11 @@ CHECK-ALL-OK**；新增恢复演练、容器脚本与 `tools/check-doc-links.py`
 
 - **当前缺口**：以本文 §3 为准，不再单独维护缺口队列。UD1（统一 document）与
   WB1（词边界，core）已于 2026-11-05 收口，见 [tasks/README.md](tasks/README.md) §2。
-- **P2 判据缺口**：Tier B core 45/45、加难集 12 任务 × 3 = **36/36** 都饱和；换过五
-  种题型（含弱模型与对抗性 oracle）仍无区分度，「可测改善」判不出来。EV1 已按
-  「工作项完成、判据未满足」收口，结论与替代方案见
-  [EV1](archive/2026-11-EV1-eval-harder.md) §1.8。
+- **P2 判据（2026-11-06 换口径）**：Tier B core 45/45、加难集 12 任务 × 3 = **36/36**
+  都饱和，五次换题型仍无区分度，pass@1 不可用（[EV1](archive/2026-11-EV1-eval-harder.md)
+  §1.8）。判据已改为四个非通过率指标（回合数 / 墙钟 / 工具错误率 / 人工干预次数），
+  并预登记证伪后备，见 [platform-roadmap.md](platform-roadmap.md) §P2；下一步是基线
+  测量，不是继续加题。
 - **Q1 工程健康度**：工作项全部完成（2026-11-05）：变异 30/30、`--full` 113 个审计全绿、
   两条架构缝各有第一切片、恢复演练与容器脚本落地；容器实测移出总验收，只剩「效果
   判据」要等两个版本回看。见 [Q1](archive/2026-11-Q1-engineering-health.md)。

@@ -36,11 +36,15 @@ eikonal 的长期目标不是「带 AI 的编辑器」，而是**类 Emacs 的�
 
 与 Emacs 相比，像的地方是「可编程、可自省、可自举」；不同的是 document 是结构化的
 Lisp 对象图（Emacs 是文本）、agent 是原生居民（每个目录/文件一条会话）、自省同时覆盖
-文档与运行时。能力边界仍见 1.2；平台阶段见 [platform-roadmap.md](platform-roadmap.md)，
-编辑面骨架见 [roadmap.md](roadmap.md)，平台阶段见
+文档与运行时。能力边界仍见 1.2；编辑面骨架见 [roadmap.md](roadmap.md)，平台阶段见
 [platform-roadmap.md](platform-roadmap.md)（0.2.0 计划已归档：
 [archive 压缩包](archive/2026-11-archive-docs.tar.gz)）；agent 侧的自省规划见 eikonal.harness 的
 `docs/platform-introspection-plan.md`。
+
+**平台野心的验收前提（2026-11-06）**：L3 生态（第三方包、API 冻结、公开文档）需要
+第二个用户或第二个维护者才可观测；在 §1.4 的单人假设改变之前，L3 按「个人可扩展性」
+验收，[platform-roadmap.md](platform-roadmap.md) 的 P3 不作为阻塞阶段，其判据里的
+「第三方只读文档写包」只作演练目标。出现第二个用户时先改 §1.4，再谈对外承诺。
 
 ### 1.1 要做的
 

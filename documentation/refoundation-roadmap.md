@@ -116,6 +116,12 @@ Cut 3 分三小步：**3a 门禁数据**（contract map / `--changed` / `gate-re
 - `defaudit`：新审计用宏写，旧审计保留 shell 入口，逐步迁移；
 - **fork 实验**：加载一次，`sb-posix:fork` 每个审计一个子进程，拿 copy-on-write 隔离。如果 CLIM/线程 fork 不安全，就退回“按子系统分组，一组一个进程”。
 
+**3a 第一片已落地（2026-11-06）**：`dev/audits/manifest.sexp` 映射 10 条承重审计
+（其余显式列 `:unmapped`），`dev/check-all.sh --changed` 按 `git diff` 选审计、
+未映射回落 `--full`，每次门禁写 `dev/gate-report.sexp`（`name/exit/duration/checks/
+failures`）；`check-audit-contract` 保证 manifest 覆盖每个门禁审计。3b（分组 runner）
+与 3c（生成 API）未开工。
+
 ### 3.6 Cut 4 会话
 
 聊天是 AI-first 编辑器的主动面，现在却有自己的 message/turn/store/stream 模型。目标是：

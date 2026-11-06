@@ -71,3 +71,7 @@ __pycache__/
 
 # A5 聊天回放的本地 fixtures（真实会话可能含隐私，不入库）
 /dev/fixtures/
+
+# 门禁的结构化结果（Cut 3a：dev/gate-report.sexp，每次运行原子重写，不入库）
+/dev/gate-report.sexp
+/dev/gate-report.sexp.tmp
