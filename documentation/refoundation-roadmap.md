@@ -345,5 +345,8 @@ name/args/safety/approval 一致；错误码同源。
      M2b 对象构造器与 send/request/event/seed 边界全部就绪；默认 `create-*`
      翻转等专窗测试迁移
    - 切片 4 agent-loop：P0 phase、P1 turn/step、P2 tool-call、P3 message/tool payload
-   - 切片 5 未开工；切片 6 的计划见
-     [`config-errors-slice-plan.md`](../../eikonal.harness/docs/config-errors-slice-plan.md)
+   - 切片 5 未开工；切片 6 已开工（计划见
+     [`config-errors-slice-plan.md`](../../eikonal.harness/docs/config-errors-slice-plan.md)）：
+     C0 错误审计（`check-error-codes.py`，缺 code 0、裸字符串 2 处刻意例外）、
+     C1 读取侧（settings 43 → 1 getf）与构造侧试点（`provider-config` /
+     `settings-options` 对象）、C3 `tool-outcome` 投影并接到 `tools/outcome` 派发
