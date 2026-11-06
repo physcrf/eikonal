@@ -66,10 +66,12 @@ arrow key even when those panes are hidden.
 
 (defmethod eikonal.clim:execute-frame-command :around ((frame frame-mixin) command)
   (flet ((run ()
-           (call-next-method)
-           (when (and (eq frame eikonal.clim:*application-frame*)
-                      (not (command-inhibits-frame-redisplay-p frame command)))
-             (eikonal.clim:redisplay-frame-panes frame))))
+           ;; 命令的返回值必须透传（Cut 2 的 COMMAND-OUTCOME 靠它拿成功值）；
+           ;; 重画是命令边界的副作用，不能把值吞掉。
+           (multiple-value-prog1 (call-next-method)
+             (when (and (eq frame eikonal.clim:*application-frame*)
+                        (not (command-inhibits-frame-redisplay-p frame command)))
+               (eikonal.clim:redisplay-frame-panes frame)))))
     ;; 诊断开关：EIKONAL_PROFILE_KEYS=1 时把每条命令的耗时打到 stderr。
     ;; 「某处很卡」这类报告只靠猜没用 —— 让现场自己报数（读键之后的重画、刷新、
     ;; present 都在命令边界内，所以这一条数就是一次按键的真实成本）。

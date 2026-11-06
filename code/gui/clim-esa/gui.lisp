@@ -470,6 +470,9 @@ LEFT 是缓冲区名（*scratch*）或文件/文件夹路径，RIGHT 是主模�
    ;; 模型调用一条编辑器命令（E2）的那个待办；与 EDITOR-EDIT 同一交接方式。
    (editor-command :accessor frame-editor-command :initform nil
                    :documentation "PENDING-EDITOR-COMMAND，或 NIL。")
+   ;; Cut 2：最近一条命令的结果（COMMAND-OUTCOME）。键盘/脚本没有外部结果对象时
+   ;; 由命令边界写这里；agent 走 EXECUTE-COMMAND 时读返回值，不依赖这个槽。
+   (last-command-outcome :accessor frame-last-command-outcome :initform nil)
    ;; 编辑器桥的只读查询（列缓冲区 / 读正文 / 当前缓冲区）在 frame 线程上跑；
    ;; 回合线程填它、排队、等 done（见 EDITOR-TOOLS.LISP）。
    (editor-read :accessor frame-editor-read :initform nil

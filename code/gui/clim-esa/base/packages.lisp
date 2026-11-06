@@ -288,4 +288,24 @@
    #:document-editor-move-left
    #:document-editor-move-right
    #:document-editor-session
-   #:open-document-editor))
+   #:open-document-editor
+   ;; Cut 2: command outcome protocol (one command path + outcome/restart vocabulary).
+   #:command-outcome
+   #:command-outcome-status
+   #:command-outcome-command
+   #:command-outcome-args
+   #:command-outcome-value
+   #:command-outcome-condition
+   #:command-outcome-code
+   #:command-outcome-message
+   #:command-outcome-recoveries
+   #:command-outcome-undo-group
+   #:command-outcome-plist
+   #:command-outcome-ok-p
+   #:command-outcome-failed-p
+   #:command-outcome-cancelled-p
+   #:command-failed
+   #:command-failed-outcome
+   #:make-command-outcome
+   #:record-command-failure
+   #:execute-command))

@@ -288,10 +288,12 @@ document 事务、after-command-hook 都是同一条路径。"
       (handler-case
           (eikonal.clim.sys:with-lock-held ((pending-editor-command-lock pending))
             (setf (pending-editor-command-result pending)
-                  (eikonal.clim:execute-frame-command
+                  ;; Cut 2：命令体失败不往外抛，结果对象带回 :failed / :code /
+                  ;; :recoveries；调用方（PLATFORM-CALL-COMMAND）再决定怎么报。
+                  (execute-command
                    frame
-                   (cons (pending-editor-command-command pending)
-                         (pending-editor-command-args pending)))))
+                   (pending-editor-command-command pending)
+                   :args (pending-editor-command-args pending))))
         (error (condition)
           (eikonal.clim.sys:with-lock-held ((pending-editor-command-lock pending))
             (setf (pending-editor-command-error pending) condition))))

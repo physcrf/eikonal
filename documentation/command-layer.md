@@ -154,6 +154,29 @@
 `dev/audits/check-command-contract.lisp`（14 条声明、fail-closed、M-x 与平台同一条
 `execute-frame-command` 路径、撤销组）。
 
+### 6.1 命令结果（Cut 2）
+
+命令边界（`gui-commands.lisp` 的 `execute-frame-command :around`）现在同时产出
+`COMMAND-OUTCOME`：撤销分组、document 事务、`after-command-hook` 仍在同一处，
+结果是多出来的一份数据，不是第二条执行路径。
+
+```lisp
+;; 成功
+(:status :ok :command "comment-line" :args ... :value ...
+ :code nil :message nil :recoveries nil :undo-group t)
+;; 失败
+(:status :failed :command "…" :code "COMMAND_FAILED"
+ :message "…" :recoveries ((:name :retry :label "…")))
+```
+
+- 键盘 / M-x / 脚本没有外部结果对象，最近一条结果落在 frame 的
+  `FRAME-LAST-COMMAND-OUTCOME`（帧交接命令不覆盖它）；
+- agent 走 `EXECUTE-COMMAND`，拿到同一个 `COMMAND-OUTCOME` 对象；命令体失败不抛
+  字符串，`PLATFORM-CALL-COMMAND` 抛 `COMMAND-FAILED`，条件里带完整 outcome；
+- `:recoveries` 只收**关键字命名**的 restart（本项目的约定），CLIM 自己的
+  `ABORT` / `CONTINUE` 不算业务恢复项；
+- 审计：`dev/audits/check-command-outcome.lisp`（13 项）。
+
 ## 7. 还没做
 
 - 核心 legacy 已清零；Markdown / image / rich-text / math 包的命令也已迁到用户层；

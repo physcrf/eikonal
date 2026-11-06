@@ -66,11 +66,17 @@
         (error "COMMAND_ARGS_UNSUPPORTED: ~a 不满足前置条件：~a"
                (string-downcase (symbol-name symbol))
                (or (getf policy :condition) "命令作者没有写明条件")))
-      (let ((values (platform-convert-command-args symbol args)))
-        (editor-call-command-in-frame frame symbol values)
-        (list :command (string-downcase (symbol-name symbol))
-              :args values
-              :undo-group (getf policy :undo-group))))))
+      (let* ((values (platform-convert-command-args symbol args))
+             (outcome (editor-call-command-in-frame frame symbol values)))
+        ;; 成功的调用继续给原来的 plist（多了 :status/:value，旧读者不受影响）；
+        ;; 命令体失败给 COMMAND-FAILED，条件带着完整 outcome（:code/:recoveries）。
+        (if (command-outcome-ok-p outcome)
+            (list :status :ok
+                  :command (string-downcase (symbol-name symbol))
+                  :args values
+                  :undo-group (getf policy :undo-group)
+                  :value (command-outcome-value outcome))
+            (error 'command-failed :outcome outcome))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 产物：插件提供的平台工具

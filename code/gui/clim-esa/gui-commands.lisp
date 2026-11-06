@@ -102,68 +102,91 @@ FIND-PACKAGE 兜住 —— 否则启动第一下就崩（用户 2026-10-26 报
   ;; 与 documentation/document-contract.md）：命令期间记，结束时封口。连续打字的普通
   ;; 字符不封口 —— 于是打一个词再 C-_ 撤的是整个词。命令报错也要封口
   ;; （UNWIND-PROTECT）：报错前已经改掉的那部分照样得是一条能撤销的历史。
-  (let ((base:*undo-recording*      t)
-        ;; 模式生命周期（MODE-ENTER/LEAVE、状态创建）出错时报到迷你缓冲，别只落在
-        ;; stderr —— 见 BASE:*MODE-ERROR-REPORTER*。
-        (base:*mode-error-reporter*
-          (lambda (control &rest arguments)
-            (apply #'mini:display-message control arguments))))
-    (unless (undo-amalgamating-command-p command)
-      ;; 打字攒着那一组要在命令**执行之前**封口：不然这条命令自己的编辑会先并进
-      ;; 「上一段打字」，再在末尾连它一起封成一组 —— 实测「打 ab、回车、再打 cd」，
-      ;; 第二次 C-_ 会把 ab 也撤掉。
-      (let ((buffer (ignore-errors (current-buffer))))
-        (when buffer (base:seal-undo-group buffer))))
-    (unwind-protect
-         (handler-case
-             (progn
-               ;; 命令里的 document 编辑并进一个事务（一次通知、一个 document 撤销
-               ;; 条目）；出错不回滚，交给 Cluffer 的 undo（与旧行为一致）。
-               (labels ((run-command () (call-next-method)))
-                 (let ((buffer (ignore-errors (current-buffer))))
-                   (cond
-                     ((null buffer) (run-command))
-                     ;; 撤销/重做自己重放编辑，不能再包事务（否则反向编辑会被记进
-                     ;; 新事务）。COM-EDITOR-APPLY-EDIT 同理：它自己按**目标文档**
-                     ;; 开 `:commit-on-error nil` 的事务（非当前缓冲区也有撤销条目，
-                     ;; 失败整批回滚）；外面再套当前缓冲区的事务就错了。
-                     ;; COM-EDITOR-BRIDGE-READ 是帧交接的通用入口：读不写文档，而
-                     ;; 它跑的 thunk 里可能调 COM-EDITOR-APPLY-EDIT（编辑也会自己开
-                     ;; 事务），所以同样不能预先套当前缓冲区的事务。
-                     ((member (first command)
-                              '(undo redo com-undo com-redo
-                                com-editor-apply-edit com-editor-bridge-read)
-                              :test #'eq)
-                      (run-command))
-                     (t
-                      (let ((base:*document-command-context-p* t))
-                        (eikonal.document:call-with-document-command-transaction
-                         buffer #'run-command
-                         :amalgamate (undo-amalgamating-command-p command)
-                         :commit-on-error t))))))
-               ;; 这里大概是错的：可能所有窗口都该照顾到，不只是当前那个。
-               ;; CURRENT-WINDOW 在布局早期、或者窗格树正在重排时可能是 NIL（同文件别处也为它
-               ;; 设过防），而 MOVE-VIEWPORT-TO-CURSOR 对 NIL 没有方法 —— 那个错误不在下面
-               ;; handler-case 捕获的类型里，会逃出命令循环把窗口冻住。
-               (let ((pane (frame:current-window)))
-                 (when pane (move-viewport-to-cursor pane))))
-           ((or eikonal.cluffer:cluffer-error
-                eikonal.text.editing:editing-condition
-                base:eikonal.error)
-                (condition)
-             (mini:display-message "~a" condition)))
-      ;; 每条命令之后给扩展一个观察点；钩子出错不能把命令循环带崩。
-      (let ((name (first command)))
-        ;; kill ring 的「连续 kill 才接上」靠这一条：命令执行时读到的
-        ;; *LAST-COMMAND* 还是上一条，执行完才换成这一条（见 KILL-RING.LISP）。
-        (setf base:*last-command* name)
-        ;; C-M-w（APPEND-NEXT-KILL）只对紧接着的**下一条**命令有效；那条命令不是
-        ;; kill 就把旗子放掉。COM-APPEND-NEXT-KILL 自己刚立起旗子，不能在这里清。
-        (unless (or (eikonal.editor.base::kill-command-p name)
-                    (eq name 'eikonal.editor.base::com-append-next-kill))
-          (setf base:*kill-ring-append-next* nil))
-        (ignore-errors
-          (base:run-hook base:after-command-hook name frame))))))
+  ;;
+  ;; 同一条边界也产出 COMMAND-OUTCOME（Cut 2）：键盘/脚本没有外部绑定就存进 frame
+  ;; 槽，`EXECUTE-COMMAND` 绑了 `*COMMAND-OUTCOME*` 就往它里面填。撤销分组、事务、
+  ;; after-command-hook 因此仍然只有一套。
+  (let* ((external (and (eq *command-outcome-command* (first command))
+                        *command-outcome*))
+         (outcome (or external
+                      (make-command-outcome
+                       :command (first command) :args (rest command)))))
+    (let ((base:*undo-recording*      t)
+          ;; 模式生命周期（MODE-ENTER/LEAVE、状态创建）出错时报到迷你缓冲，别只落在
+          ;; stderr —— 见 BASE:*MODE-ERROR-REPORTER*。
+          (base:*mode-error-reporter*
+            (lambda (control &rest arguments)
+              (apply #'mini:display-message control arguments))))
+      (unless (undo-amalgamating-command-p command)
+        ;; 打字攒着那一组要在命令**执行之前**封口：不然这条命令自己的编辑会先并进
+        ;; 「上一段打字」，再在末尾连它一起封成一组 —— 实测「打 ab、回车、再打 cd」，
+        ;; 第二次 C-_ 会把 ab 也撤掉。
+        (let ((buffer (ignore-errors (current-buffer))))
+          (when buffer (base:seal-undo-group buffer))))
+      (unwind-protect
+           (let ((value
+                   (handler-case
+                       (handler-bind ((error (lambda (condition)
+                                               (record-command-failure outcome condition))))
+                         (let ((command-value nil))
+                           ;; 命令里的 document 编辑并进一个事务（一次通知、一个 document
+                           ;; 撤销条目）；出错不回滚，交给 Cluffer 的 undo（与旧行为一致）。
+                           (labels ((run-command ()
+                                      (setf command-value (call-next-method))))
+                             (let ((buffer (ignore-errors (current-buffer))))
+                               (cond
+                                 ((null buffer) (run-command))
+                                 ;; 撤销/重做自己重放编辑，不能再包事务（否则反向编辑会被记进
+                                 ;; 新事务）。COM-EDITOR-APPLY-EDIT 同理：它自己按**目标文档**
+                                 ;; 开 `:commit-on-error nil` 的事务（非当前缓冲区也有撤销条目，
+                                 ;; 失败整批回滚）；外面再套当前缓冲区的事务就错了。
+                                 ;; COM-EDITOR-BRIDGE-READ 是帧交接的通用入口：读不写文档，而
+                                 ;; 它跑的 thunk 里可能调 COM-EDITOR-APPLY-EDIT（编辑也会自己开
+                                 ;; 事务），所以同样不能预先套当前缓冲区的事务。
+                                 ((member (first command)
+                                          '(undo redo com-undo com-redo
+                                            com-editor-apply-edit com-editor-bridge-read)
+                                          :test #'eq)
+                                  (run-command))
+                                 (t
+                                  (let ((base:*document-command-context-p* t))
+                                    (eikonal.document:call-with-document-command-transaction
+                                     buffer #'run-command
+                                     :amalgamate (undo-amalgamating-command-p command)
+                                     :commit-on-error t))))))
+                           ;; 这里大概是错的：可能所有窗口都该照顾到，不只是当前那个。
+                           ;; CURRENT-WINDOW 在布局早期、或者窗格树正在重排时可能是 NIL（同文件别处也为它
+                           ;; 设过防），而 MOVE-VIEWPORT-TO-CURSOR 对 NIL 没有方法 —— 那个错误不在下面
+                           ;; handler-case 捕获的类型里，会逃出命令循环把窗口冻住。
+                           (let ((pane (frame:current-window)))
+                             (when pane (move-viewport-to-cursor pane)))
+                           command-value))
+                     ((or eikonal.cluffer:cluffer-error
+                            eikonal.text.editing:editing-condition
+                            base:eikonal.error)
+                            (condition)
+                       (mini:display-message "~a" condition)))))
+             (when (eq (command-outcome-status outcome) :ok)
+               (setf (command-outcome-value outcome) value))
+             value)
+        ;; 每条命令之后给扩展一个观察点；钩子出错不能把命令循环带崩。
+        (let ((name (first command)))
+          ;; kill ring 的「连续 kill 才接上」靠这一条：命令执行时读到的
+          ;; *LAST-COMMAND* 还是上一条，执行完才换成这一条（见 KILL-RING.LISP）。
+          (setf base:*last-command* name)
+          ;; C-M-w（APPEND-NEXT-KILL）只对紧接着的**下一条**命令有效；那条命令不是
+          ;; kill 就把旗子放掉。COM-APPEND-NEXT-KILL 自己刚立起旗子，不能在这里清。
+          (unless (or (eikonal.editor.base::kill-command-p name)
+                      (eq name 'eikonal.editor.base::com-append-next-kill))
+            (setf base:*kill-ring-append-next* nil))
+          (ignore-errors
+            (base:run-hook base:after-command-hook name frame)))
+        ;; 键盘/脚本没有外部结果对象：把这条命令的结果留在 frame 上，供自省/审计读。
+        ;; 帧交接命令（agent 的 COM-EDITOR-CALL-COMMAND 等）跳过，别把里面那条盖掉。
+        (unless (or external
+                    (member (first command) +command-handoff-command-names+
+                            :test #'eq))
+          (setf (frame-last-command-outcome frame) outcome))))))
 
 (defmethod frame:find-applicable-command-table ((frame eikonal))
   ;; 按键查哪张表：**唯一答案是 FOCUS-TARGET 的 COMMAND-TABLE**（见 FOCUS-TARGET.LISP）。

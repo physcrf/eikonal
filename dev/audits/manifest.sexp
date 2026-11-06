@@ -53,6 +53,14 @@
            "code/gui/clim-esa/command-visibility-finalize.lisp"
            "code/gui/clim-esa/extended-command*.lisp")
    )
+  (:name command-outcome
+   :reason "Cut 2：一条命令路径 + outcome/restart 协议"
+   :paths (
+           "code/gui/clim-esa/command-outcome.lisp"
+           "code/gui/clim-esa/gui-commands.lisp"
+           "code/gui/clim-esa/editor-tools.lisp"
+           "code/gui/clim-esa/platform-command.lisp")
+   )
   (:name api-surface
    :reason "LM1-D：eikonal.api 三层导出表"
    :paths (

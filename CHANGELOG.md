@@ -4,6 +4,16 @@
 > [历史进度日志](documentation/history/2026-11-history-logs.tar.gz)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-11-06 — W3 切片 1：命令结果协议（Cut 2）
+
+- 命令边界产出 `COMMAND-OUTCOME`：`:status` / `:value` / `:code` / `:message` /
+  `:recoveries` / `:undo-group`；键盘、M-x/脚本、agent 走同一条
+  `execute-frame-command`，结果是多出来的一份数据。
+- `platform-call-command` 成功返回 `:status`/`:value`（旧字段不变），命令体失败改抛
+  `COMMAND-FAILED`，条件里带完整 outcome；拒绝类错误保持 fail-closed 原样。
+- esclados 的命令 `:around` 不再吞命令返回值（`multiple-value-prog1`）。
+- 新审计 `check-command-outcome`（13 项）；`--full` 125 个审计。
+
 ## 2026-11-06 — W2：树 surface 出口（IME / 搜索）
 
 - 树文档 IME 补测：组合串只画不进 document；提交字符走 tree session，段落/代码块/

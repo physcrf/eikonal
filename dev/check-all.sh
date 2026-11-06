@@ -433,6 +433,9 @@ if [ "$full" = 1 ]; then
     # LM1-A：命令元数据是唯一来源（14 条声明、fail-closed、同一条执行路径、撤销组）。
     run_audit command-contract env SDL_VIDEODRIVER=offscreen \
         sbcl --non-interactive --load check-command-contract.lisp
+    # Cut 2：一条命令路径 + outcome 协议（成功值 / 条件 / 错误码 / restarts）。
+    run_audit command-outcome env SDL_VIDEODRIVER=offscreen \
+        sbcl --non-interactive --load check-command-outcome.lisp
     # LM1-B：platform-* 与 help-data/base 逐字段同源（全部命令/模式/缓冲区/选区/节点）。
     run_audit platform-same-source env SDL_VIDEODRIVER=offscreen \
         sbcl --non-interactive --load check-platform-same-source.lisp

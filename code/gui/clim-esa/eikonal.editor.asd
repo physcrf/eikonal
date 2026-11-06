@@ -50,6 +50,8 @@
                ;; 因为 ADOPT-FRAME 会调 APPLY-THEME-TO-FRAME。
                (:file "theme")
                (:file "gui")
+               ;; Cut 2：命令结果协议（一条命令路径 + outcome/restart 词汇）。
+               (:file "command-outcome")
                ;; 焦点对象：PRESENT-WINDOW / 光标窗格 / 命令表都从它派生（见文件头）。
                ;; 必须在 GUI 之后（要用 frame 槽），在 GUI-EVENTS/GUI-FRAME/GUI-COMMANDS 之前。
                (:file "focus-target")
