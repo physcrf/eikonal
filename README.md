@@ -16,7 +16,8 @@ markdown 包，聊天侧的 Markdown 解析/序列化也已迁入本仓。
 | `packages.lisp` | 定义 `eikonal.markdown` 包与导出 |
 | `faces.lisp` | Markdown face 默认值（加载时 `defface`） |
 | `markdown.lisp` | Markdown 块/行内解析与序列化 |
-| `markdown-nodes.lisp` | 块 → document 节点、`markdown-document`、`:markdown` codec |
+| `markdown-nodes.lisp` | 块 → **渲染投影**节点（`markdown-document`，无内容存储、不可反向序列化） |
+| `tree.lisp` | UD1 Stage 2：`:markdown` / `:markdown-tree` codec —— block 节点树（源保真、最小重写） |
 | `view.lisp` | 行分类与行 text style |
 | `mode.lisp` | `markdown-mode`、文件类型、document 能力、预览/规范化/任务命令 |
 | `structure.lisp` | 结构编辑命令（粗体/斜体/代码/标题/列表/引用/围栏/链接/表格结构与对齐） |

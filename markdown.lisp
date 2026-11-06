@@ -624,10 +624,16 @@ CommonMark：四个反引号开的块只能被**不少于四个**反引号收尾
 围栏代码块里的行不解析，原样放进若干 :CODE 块（:LANGUAGE 只在首行给）；闭合围栏那一行
 自己不进结果。表格（表头行 + 对齐分隔行）先认成一块 :TABLE，后面的数据行并进去，直到列数
 不匹配或行里没有 `|` 为止。除此之外逐行成块，空行给 :BLANK（保留段间距）。"
-  (let ((blocks '())
-        (lines (markdown-md-split-lines (or text "")))
-        (count 0)
-        (i 0))
+  (let* ((blocks '())
+         (lines (markdown-md-split-lines (or text "")))
+         (count 0)
+         (i 0))
+    ;; UTF-8 BOM 是文件前缀，不是正文：分类前摘掉第一行开头的那一个字符，块的 raw
+    ;; 与区间就从它后面算起（未编辑序列化仍回整段源码，BOM 不丢）。
+    (when (and lines
+               (plusp (length (first lines)))
+               (char= (code-char #xFEFF) (char (first lines) 0)))
+      (setf (first lines) (subseq (first lines) 1)))
     (setf count (length lines))
     (loop while (< i count) do
       (if (and (markdown-md-math-fence-p (nth i lines))
@@ -736,12 +742,16 @@ CommonMark：四个反引号开的块只能被**不少于四个**反引号收尾
                                          :text (nth i lines)
                                          :source (nth i lines)
                                          :language language
-                                         :code-first first)
+                                         :block-first first)
                                    blocks)
                              ;; info 串只认首个正文行（闭合行/后续行不给）
                              (setf language nil
                                    first nil)
-                             (incf i)))))))))))))
+                             (incf i))))
+                ;; 围栏闭合：此时 BLOCKS 的头就是最后一条内容行，补 :BLOCK-LAST
+                ;; （「这一行是块的末行」是内容事实，不是画法提示）。
+                (when (and blocks (eq (getf (first blocks) :kind) :code))
+                  (setf (getf (first blocks) :block-last) t)))))))))))
     (let ((annotated '())
           (offset 0))
       ;; 给每块记源文本的绝对区间，供编辑时定位「改到了哪一块」。
@@ -754,8 +764,26 @@ CommonMark：四个反引号开的块只能被**不少于四个**反引号收尾
                (end (+ start (length source))))
           (push (list* :source-start start :source-end end block) annotated)
           (setf offset end)))
-      (let* ((annotated (nreverse annotated))
-             (definitions
+      ;; 同一围栏的每行是独立的 :CODE 块；给它们一个**共享的块起点**，转换层据此
+      ;; 标 `:block-id`（聊天按块身份分组，不再靠 :code-first/:table-last 反推）。
+      (let ((ordered (nreverse annotated))
+            (code-start nil))
+        ;; 注意用 NCONC 而不是 `(setf (getf block …))`：BLOCK 是 DOLIST 的局部
+        ;; 变量，setf 只改局部绑定，改不到 ordered 里共享的那条 plist。
+        (labels ((put (block key value)
+                   (nconc block (list key value))))
+          (dolist (block ordered)
+            (case (getf block :kind)
+              (:code
+               (if (getf block :block-first)
+                   (progn
+                     (setf code-start (getf block :source-start))
+                     (put block :block-start code-start))
+                   (put block :block-start code-start)))
+              (:indented-code
+               (put block :block-start (getf block :source-start))))))
+        (let* ((annotated ordered)
+               (definitions
                (loop for block in annotated
                      when (eq (getf block :kind) :link-definition)
                        collect (cons (getf block :id) (getf block :url)))))
@@ -775,7 +803,7 @@ CommonMark：四个反引号开的块只能被**不少于四个**反引号收尾
                                        runs)
                                block)
                         block)))
-                annotated)))))
+                  annotated))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 反向：块/run -> Markdown（round-trip 的写入端）

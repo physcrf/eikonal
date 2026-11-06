@@ -88,6 +88,20 @@
               (format nil "example.~a" extension))
              (eikonal.api:find-mode "markdown-mode"))))
 
+;;; WB1 Stage 3：围栏内的词边界 kind（mode 给意见，core 决定怎么切词）。
+
+(let* ((text (format nil "before~%```~%(code)~%```~%after~%"))
+       (mode (eikonal.api:find-mode "markdown-mode"))
+       (kind-at (lambda (offset)
+                  (eikonal.editor.base:mode-word-boundary-kind mode nil text offset))))
+  (check "围栏外的位置 kind 没意见（交给节点类型）"
+         (null (funcall kind-at 0)))
+  (check "围栏内容行是 :CODE"
+         (eq :code (funcall kind-at 12)))
+  (check "围栏开/闭行本身不是 :CODE"
+         (and (null (funcall kind-at 7))
+              (null (funcall kind-at 19)))))
+
 (defun kind-of (text)
   (eikonal.markdown:markdown-line-kind text))
 
@@ -148,11 +162,10 @@
   (eikonal.text.editing:insert-items
    (eikonal.text.editing:point buffer) " tail")
   (eikonal.api:run-hook-for-buffer eikonal.api:before-save-hook buffer buffer nil)
-  (check "保存前钩子刷新 Markdown 缓存"
-         (string= (eikonal.api:buffer-local-value buffer :markdown-source)
-                  "__bold__ tail")
-         (format nil "~s" (eikonal.api:buffer-local-value
-                           buffer :markdown-source))))
+  ;; UD1 Stage 2.4：块不是内容真相，保存前不再把块序列化写回缓冲区。
+  (check "保存钩子不改缓冲区正文"
+         (string= (eikonal.api:buffer-text buffer) "__bold__ tail")
+         (format nil "~s" (eikonal.api:buffer-text buffer))))
 
 (let ((buffer (eikonal.api:make-empty-standard-buffer)))
   (eikonal.text.editing:insert-items
@@ -191,34 +204,24 @@
    (eikonal.text.editing:point buffer) (format nil "__bold__~%plain"))
   (eikonal.api:set-buffer-mode
    buffer (eikonal.api:find-mode "markdown-mode") nil)
-  (eikonal.document:document-insert
-   buffer
-   (eikonal.document:make-document-position 0 2)
-   (list (eikonal.document:make-text-run "x")))
-  (let* ((document (eikonal.api:buffer-local-value buffer :markdown-document))
-         (blocks (eikonal.markdown:markdown-document-blocks document)))
-    (check "编辑到的块自动标 :EDITED"
-           (and (getf (first blocks) :edited)
-                (not (getf (second blocks) :edited)))
-           (format nil "listener=~s blocks=~s source=~s"
-                   (eikonal.api:buffer-local-value buffer :markdown-change-listener)
-                   (mapcar (lambda (block)
-                             (list (getf block :source)
-                                   (getf block :source-start)
-                                   (getf block :source-end)
-                                   (getf block :edited)))
-                           blocks)
-                   (eikonal.api:buffer-local-value buffer :markdown-source)))
-    (check "编辑块保留原标记，未编辑块原样"
-           (string= (eikonal.document:document-serialize document :markdown)
-                    (format nil "__xbold__~%plain"))
-           (eikonal.document:document-serialize document :markdown))
-    (eikonal.api:run-hook-for-buffer eikonal.api:before-save-hook
-                                       buffer buffer nil)
-    (check "保存钩子把源文本写回缓冲区"
-           (string= (eikonal.api:buffer-text buffer)
-                    (format nil "__xbold__~%plain"))
-           (eikonal.api:buffer-text buffer))))
+  (let ((before (eikonal.markdown::markdown-buffer-blocks buffer)))
+    (eikonal.document:document-insert
+     buffer
+     (eikonal.document:make-document-position 0 2)
+     (list (eikonal.document:make-text-run "x")))
+    (let ((after (eikonal.markdown::markdown-buffer-blocks buffer)))
+      (check "正文变化后解析块缓存失效并重解析"
+             (and (= 2 (length before))
+                  (= 2 (length after))
+                  (string= "__xbold__" (getf (first after) :source))
+                  (string= "plain" (getf (second after) :source)))
+             (format nil "blocks=~s"
+                     (mapcar (lambda (block) (getf block :source)) after)))))
+  ;; 保存写的就是缓冲区正文：不再有「块序列化写回」。
+  (eikonal.api:run-hook-for-buffer eikonal.api:before-save-hook buffer buffer nil)
+  (check "保存钩子不改缓冲区正文"
+         (string= (eikonal.api:buffer-text buffer) (format nil "__xbold__~%plain"))
+         (eikonal.api:buffer-text buffer)))
 
 (let ((buffer (eikonal.api:make-empty-standard-buffer)))
   (eikonal.text.editing:insert-items

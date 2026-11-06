@@ -16,10 +16,23 @@
    #:markdown-serialize-blocks
    #:markdown-block-nodes
    #:markdown-document
-   #:markdown-document-blocks
-   #:markdown-document-source
-   #:markdown-document-mark-block-edited
    #:make-markdown-document
-   #:mark-markdown-block-edited
+   ;; UD1 Stage 2.2/2.3：源保真树与按块最小重写。
+   #:markdown-tree-rewrite-block
+   #:markdown-block-tree-nodes
+   #:markdown-tree-set-table-cell
+   #:markdown-tree-insert-table-row
+   #:markdown-tree-delete-table-row
+   #:markdown-tree-insert-table-column
+   #:markdown-tree-delete-table-column
+   #:markdown-tree-set-table-align
+   #:markdown-tree-convert-line-to-block
+   #:markdown-tree-insert-block
+   #:markdown-tree-toggle-task
+   #:markdown-tree-convert-block-to-paragraph
+   #:markdown-tree-load
+   #:markdown-tree-write
+   #:register-markdown-tree-format
+   #:unregister-markdown-tree-format
    #:*inline-resolver-context*
    #:current-inline-resolver-context))

@@ -21,7 +21,7 @@
   (eikonal.markdown::markdown-md-table-cells line))
 
 (defun ranges (line)
-  (eikonal.markdown::markdown-table-cell-ranges line))
+  (eikonal.markdown::markdown-table-cell-ranges-in-line line))
 
 (defun make-buffer (text)
   (let ((buffer (eikonal.api:make-empty-standard-buffer)))
@@ -146,41 +146,6 @@
        (let* ((line (format nil "|~ca~c| b |" #\Tab #\Tab))
               (range (first (ranges line))))
          (string= "a" (subseq line (first range) (second range)))))
-
-;;; ---------------------------------------------------------------------------
-;;; 6. 结构编辑：无首尾竖线、首/尾/空格
-;;; ---------------------------------------------------------------------------
-
-(let* ((source (format nil "a | b~%--- | ---~%1 | 2~%"))
-       (buffer (make-markdown-buffer source)))
-  (move-to buffer 2 0)
-  (multiple-value-bind (block line index start end)
-      (eikonal.markdown::markdown-table-cell-at-point buffer)
-    (declare (ignore block))
-    (check "无首尾竖线时第一格可定位"
-           (and (= line 2) (= index 0) (= start 16) (= end 17))
-           (format nil "line=~a index=~a start=~a end=~a"
-                   line index start end)))
-  (eikonal.markdown::markdown-set-table-cell buffer 2 0 "9")
-  (check "无首尾竖线时改第一格只动内容"
-         (string= (text-of buffer) (format nil "a | b~%--- | ---~%9 | 2~%")))
-  (eikonal.markdown::markdown-set-table-cell buffer 2 1 "")
-  (check "清空最后一格"
-         (string= (text-of buffer) (format nil "a | b~%--- | ---~%9 | ~%"))))
-
-(let* ((source (format nil "| a | b |~%| --- | --- |~%| 1 | 2 |~%"))
-       (buffer (make-markdown-buffer source)))
-  (move-to buffer 2 6)
-  (eikonal.markdown::markdown-table-move-cell buffer 1)
-  (check "最后一个单元格 next 回绕到第一个"
-         (= 2 (eikonal.cluffer:cursor-position (eikonal.api:point buffer))))
-  (eikonal.markdown::markdown-table-move-cell buffer -1)
-  (check "第一个单元格 previous 回绕到最后一个"
-         (= 6 (eikonal.cluffer:cursor-position (eikonal.api:point buffer))))
-  (check "非法单元格索引报错"
-         (handler-case
-             (progn (eikonal.markdown::markdown-set-table-cell buffer 2 9 "x") nil)
-           (error () t))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 7. 解析：列数不齐的行截断表格

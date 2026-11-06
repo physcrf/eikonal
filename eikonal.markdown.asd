@@ -11,7 +11,10 @@
                (:file "faces")
                (:file "markdown")
                (:file "markdown-nodes")
+               ;; UD1 Stage 2.2：同一份解析结果的 block 节点投影（:MARKDOWN-TREE codec）。
+               (:file "tree")
                (:file "view")
                (:file "mode")
-               ;; 结构编辑：源码 span 是 truth，命令走 session-edit（见 structure.lisp）。
-               (:file "structure")))
+               ;; 旧 span 结构编辑（structure.lisp）已删：`.md` 走树文档，结构命令
+               ;; 在 tree.lisp / mode.lisp（UD1 Stage 5）。
+               ))

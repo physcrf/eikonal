@@ -5,24 +5,46 @@
   :inherit-from (fundamental-table))
 
 (defun markdown-buffer-document (buffer)
-  "Return BUFFER's cached Markdown document, reparsing when the text changed."
+  "BUFFER 的**渲染投影**缓存（块摊平成行内节点），正文变了就重解析。
+
+内容真相是 `:MARKDOWN` codec 解析出的树；这个投影只给预览和按行绘制的消费方。
+"
   (let* ((source (buffer-text buffer))
          (cached-source (buffer-local-value buffer :markdown-source))
          (cached-document (buffer-local-value buffer :markdown-document)))
     (if (and cached-document (string= source cached-source))
         cached-document
-        (let ((document (document-parse source :markdown)))
+        (let ((document (make-markdown-document source)))
           (setf (buffer-local-value buffer :markdown-source) source
                 (buffer-local-value buffer :markdown-document) document)
           document))))
+
+(defun markdown-buffer-blocks (buffer)
+  "BUFFER 的解析块缓存（块 plist，含 :SOURCE-START/:SOURCE-END）。
+
+UD1 Stage 2.4：blocks 只是解析缓存，不是内容真相；结构命令靠它定位 span，序列化
+永远走树（`:MARKDOWN` codec）的 raw/span，不读这里。
+"
+  (let* ((source (buffer-text buffer))
+         (cached-source (buffer-local-value buffer :markdown-blocks-source))
+         (cached (buffer-local-value buffer :markdown-blocks)))
+    (if (and cached (string= source cached-source))
+        cached
+        (let ((blocks (markdown-blocks source)))
+          (setf (buffer-local-value buffer :markdown-blocks-source) source
+                (buffer-local-value buffer :markdown-blocks) blocks)
+          blocks))))
 
 (define-hook markdown-mode-hook
   :documentation "Markdown 模式进入时刷新 document 缓存。")
 
 (defun markdown-mode-enter (buffer)
   (setf (buffer-local-value buffer :markdown-source) nil
-        (buffer-local-value buffer :markdown-document) nil)
+        (buffer-local-value buffer :markdown-document) nil
+        (buffer-local-value buffer :markdown-blocks-source) nil
+        (buffer-local-value buffer :markdown-blocks) nil)
   (markdown-buffer-document buffer)
+  (markdown-buffer-blocks buffer)
   (markdown-refresh-decorations buffer)
   (setf (buffer-local-value buffer :markdown-change-listener)
         (document-add-change-listener buffer #'markdown-on-change)))
@@ -40,6 +62,44 @@
   nil)
 
 (define-file-type ("md" "markdown" "mdown" "mkd") markdown-mode)
+
+;;; ---------------------------------------------------------------------------
+;;; WB1 Stage 3：围栏代码块里的词边界按标识符走
+;;; ---------------------------------------------------------------------------
+;;;
+;;; mode 只给「这个位置是什么 kind」的意见，怎么切词由 core 的 `NEXT-WORD-BOUNDARY`
+;;; 决定。围栏行本身（开/闭）仍按散文 —— 那是语法，不是内容。
+
+(defun markdown-fence-line-p (line)
+  "行首（去空白后）是 ``` 或 ~~~：围栏的开/闭行。"
+  (let ((trimmed (string-trim '(#\Space #\Tab #\Return) line)))
+    (and (>= (length trimmed) 3)
+         (or (every (lambda (character) (char= character #\`))
+                    (subseq trimmed 0 3))
+             (every (lambda (character) (char= character #\~))
+                    (subseq trimmed 0 3))))))
+
+(defun markdown-fence-code-offset-p (text offset)
+  "OFFSET 落在围栏代码块**内容行**里给 T；开/闭行与正文给 NIL。"
+  (let ((length (length text))
+        (start 0)
+        (inside nil)
+        (target (min (max offset 0) (length text))))
+    (loop while (< start length)
+          for line-end = (or (position #\Newline text :start start) length)
+          for line = (subseq text start line-end)
+          do (cond ((markdown-fence-line-p line)
+                    (setf inside (not inside)))
+                   ((and inside (<= start target) (< target line-end))
+                    (return-from markdown-fence-code-offset-p t)))
+             (setf start (1+ line-end)))
+    nil))
+
+(defmethod eikonal.editor.base:mode-word-boundary-kind
+    ((mode markdown-mode) document text offset)
+  "Markdown：围栏代码块里是 :CODE，其余交给 core 按节点类型兜底。"
+  (declare (ignore mode document))
+  (and (markdown-fence-code-offset-p text offset) :code))
 
 ;;; ---------------------------------------------------------------------------
 ;;; document 能力与 codec（roadmap §3.2）
@@ -60,6 +120,7 @@
     :block.quote
     :block.code
     :block.table
+    :block.edit
     :selection
     :copy))
 
@@ -69,20 +130,22 @@
 
 (defmethod mode-serialize-document ((mode markdown-mode) document &key path)
   (declare (ignore mode path))
-  ;; 源码是真相：缓冲区本身就是当前源码，直接交回正文；只有解析出来的
-  ;; MARKDOWN-DOCUMENT 才按块序列化。缓冲区走 tree 化的 document 会在保存时丢掉
-  ;; 没进 blocks 的改动，所以这里必须区分。
-  (if (typep document 'buffer)
-      (buffer-text document)
-      (document-serialize document :markdown)))
+  ;; 缓冲区正文就是当前源码；解析出来的树（`:MARKDOWN` codec）按 raw/span 序列化
+  ;; （未编辑逐字节、编辑最小重写）。渲染投影没有内容存储，不参与序列化。
+  (cond ((typep document 'buffer) (buffer-text document))
+        ((typep document 'markdown-tree-document)
+         (document-serialize document :markdown))
+        ((typep document 'markdown-document)
+         (error "渲染投影不能反向序列化；请用文档树或缓冲区正文。"))
+        (t (document-serialize document :markdown))))
 
 ;;; 保存前的规范化入口：解析 Markdown，按规范标记重新生成纯文本，再通过 document
 ;;; replace 写回缓冲区。未编辑区域本来就有 :SOURCE，所以默认序列化其实逐字不变；
 ;;; 这个命令显式走 :MARKDOWN-CANONICAL，用来整理手写标记（例如 __x__ -> **x**）。
 (defun markdown-normalize-buffer (buffer)
   (let* ((source (buffer-text buffer))
-         (document (markdown-buffer-document buffer))
-         (normalized (document-serialize document :markdown-canonical))
+         (normalized (markdown-serialize-blocks (markdown-buffer-blocks buffer)
+                                                :prefer-source nil))
          (nodes (document-nodes (make-text-document normalized))))
     (unless (string= source normalized)
       (let ((session (make-buffer-document-session buffer :mode markdown-mode)))
@@ -104,21 +167,8 @@
           (markdown-normalize-buffer buffer)
           (eikonal.api:display-message "Markdown 已规范化")))))
 
-(defun markdown-before-save (buffer path)
-  "Serialize edited Markdown blocks back to source before writing BUFFER to PATH."
-  (declare (ignore path))
-  (when (buffer-local-value buffer :markdown-document)
-    (let* ((document (markdown-buffer-document buffer))
-           (serialized (document-serialize document :markdown))
-           (text (buffer-text buffer)))
-      (unless (string= text serialized)
-        (document-replace
-         buffer
-         (make-document-range (make-document-position 0 0)
-                              (document-end-position buffer))
-         (document-nodes (make-text-document serialized)))))))
-
-(add-hook 'before-save-hook #'markdown-before-save)
+;; UD1 Stage 2.4：不再有「保存前把块序列化写回缓冲区」的钩子 —— 缓冲区正文就是用户
+;; 保存的东西；`:MARKDOWN` 树的 raw/span 只在程序化解析/重写时用。
 
 ;;; 行内 Markdown：把强调/代码/链接落成 decoration（编辑器里就能看到粗体/斜体/代码/蓝链）。
 (defun markdown-split-lines (text)
@@ -225,43 +275,40 @@ without reparsing or refreshing their decorations."
                             (char new (- new-length 1 count))))
           finally (return count))))
 
+(defun markdown-invalidate-caches (buffer)
+  "正文变了：丢掉渲染投影与解析块缓存（下次按需重解析）。
+
+编辑期间不做「把改过的块标 :EDITED」——块不再是内容真相，保存写的就是缓冲区正文。
+"
+  (setf (buffer-local-value buffer :markdown-source) nil
+        (buffer-local-value buffer :markdown-document) nil
+        (buffer-local-value buffer :markdown-blocks-source) nil
+        (buffer-local-value buffer :markdown-blocks) nil)
+  buffer)
+
 (defun markdown-refresh-document-after-change (buffer)
-  "Reparse BUFFER and mark blocks touched by the edit as :EDITED."
-  (let* ((old (or (buffer-local-value buffer :markdown-source) ""))
-         (new (buffer-text buffer)))
+  (let ((old (or (buffer-local-value buffer :markdown-source) ""))
+        (new (buffer-text buffer)))
     (unless (string= old new)
-      (let* ((document (document-parse new :markdown))
-             (prefix (markdown-common-prefix-length old new))
-             (suffix (markdown-common-suffix-length old new prefix))
-             (start prefix)
-             (end (- (length new) suffix))
-             (blocks (markdown-document-blocks document)))
-        (setf (markdown-document-blocks document)
-              (mapcar (lambda (block)
-                        (let ((block-start (or (getf block :source-start) 0))
-                              (block-end (or (getf block :source-end) 0)))
-                          (if (if (= start end)
-                                  (and (<= block-start start)
-                                       (< start block-end))
-                                  (and (< block-start end)
-                                       (> block-end start)))
-                              (mark-markdown-block-edited block)
-                              block)))
-                      blocks)
-              (buffer-local-value buffer :markdown-source) new
-              (buffer-local-value buffer :markdown-document) document)))))
+      (markdown-invalidate-caches buffer))))
 
 (defun markdown-on-change (buffer)
   (markdown-refresh-document-after-change buffer)
   (markdown-refresh-decorations buffer))
 
 (defun markdown-preview-document (buffer)
+  "预览用的 document：**树**（块/表格/代码是真结构），不是摊平投影。
+
+预览窗口只读、只滚动、没有光标，所以不需要位置映射；用树之后代码卡/表格框由
+`PAINT-BLOCK-FRAME` 画（UD1 Stage 3.5）。行内样式仍由 `MARKDOWN-RUN-NODES` 解析
+（标题加粗、行内代码、链接/图片 resolver 不变）。
+"
   (let* ((file (buffer-file buffer))
          (*default-pathname-defaults*
            (if file
                (make-pathname :name nil :type nil :defaults file)
                *default-pathname-defaults*)))
-    (document-parse (buffer-text buffer) :markdown)))
+    (eikonal.document:document-parse (buffer-text buffer) :markdown)))
 
 (eikonal.api:define-internal-command (com-markdown-preview
                  :name "Preview Markdown"
@@ -280,6 +327,28 @@ without reparsing or refreshing their decorations."
            :title "*Markdown Preview*")
           (eikonal.api:display-message "Markdown 预览已打开")))))
 
+(eikonal.api:define-internal-command (com-markdown-view-rendered
+                 :name "View Markdown rendered"
+                 :command-table markdown-table) ()
+  "把当前缓冲区解析成树，在**只读** document surface 里打开（渲染块、光标可走）。
+
+和 `markdown-preview` 的区别：预览是只滚动、没有光标的 document 窗口；这里是真正的
+document surface session（树 document + path 光标/选区），只是 `:read-only t`。编辑仍回
+缓冲区（Stage 4 的可编辑树 surface 还没接，见 UD1 4.1/4.4）。
+"
+  (let ((buffer (current-buffer)))
+    (if (null buffer)
+        (eikonal.api:display-message "当前没有缓冲区")
+        (let* ((document (eikonal.document:document-parse (buffer-text buffer) :markdown))
+               (session (eikonal.base:make-document-session
+                         document :mode markdown-mode :backend :tree
+                         :read-only t)))
+          (eikonal.editor.base:open-document-session
+           session :title "*Markdown (rendered)*")
+          (eikonal.api:display-message "Markdown 渲染视图已打开（只读）")))))
+
+(bind-key 'markdown-table '((#\c :control) (#\v :control))
+          'markdown-view-rendered)
 (bind-key 'markdown-table '((#\c :control) (#\p :control))
           'markdown-preview)
 (bind-key 'markdown-table '((#\c :control) (#\n :control))
@@ -321,6 +390,260 @@ without reparsing or refreshing their decorations."
 
 
 ;;; 用户入口：M-x/键绑定只暴露无 COM- 的名字。
+;;; ---------------------------------------------------------------------------
+;;; ---------------------------------------------------------------------------
+;;; 树 session 里插入新块（Stage 4.4 结构命令）
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 光标所在行/块之后插入一个骨架块（标题/代码/引用/列表），源码文本记在
+;;; `MARKDOWN-TREE-INSERT-BLOCK` 的插入表里；撤销删掉节点后插入记录自动失效。
+
+(defun %markdown-tree-insert-index (document caret)
+  "光标所在行之后的插入下标：段落行取行尾断点之后，块取块的下一项。"
+  (let* ((nodes (eikonal.document:document-nodes document))
+         (top (aref (eikonal.document:document-position-path caret) 0))
+         (node (nth top nodes)))
+    (if (and node (eq (eikonal.document:node-kind node) :block))
+        top
+        (let ((break-index
+                (loop for index from top below (length nodes)
+                      when (getf (eikonal.document:node-attributes
+                                  (nth index nodes))
+                                 :source-start)
+                        return index)))
+          (or break-index (1- (length nodes)))))))
+
+(defun %markdown-tree-insert-block-command (kind &key (level 2))
+  (let* ((frame (eikonal.editor.base::document-editor-current))
+         (session (and frame (eikonal.editor.base:document-editor-session frame))))
+    (if (null session)
+        (eikonal.api:display-message "当前窗口不是 document 编辑窗口")
+        (let ((document (eikonal.base:session-document session)))
+          (if (not (typep document 'markdown-tree-document))
+              (eikonal.api:display-message "当前文档不是 Markdown 树文档")
+              (handler-case
+                  (let* ((caret (eikonal.base:view-state-caret
+                                 (eikonal.base:session-view-state session)))
+                         (index (%markdown-tree-insert-index document caret)))
+                    (eikonal.document:with-document-transaction (document)
+                      (let ((transaction
+                              (eikonal.document:current-document-transaction
+                               document)))
+                        (when (and transaction
+                                   (null (eikonal.document:document-transaction-owner
+                                          transaction)))
+                          (setf (eikonal.document:document-transaction-owner
+                                 transaction)
+                                session)))
+                      (markdown-tree-insert-block document index kind
+                                                  :level level :after t)
+                      (setf (eikonal.base:view-state-caret
+                             (eikonal.base:session-view-state session))
+                            (eikonal.document:make-document-position
+                             (min (1+ index)
+                                  (1- (length (eikonal.document:document-nodes
+                                               document))))
+                             0)))
+                    (let ((pane (eikonal.editor.base:document-surface-pane-of-frame
+                                 frame)))
+                      (when pane
+                        (eikonal.editor.base:document-surface-refresh pane)))
+                    (eikonal.api:display-message "已插入新块"))
+                (error (condition)
+                  (eikonal.api:display-message "~a" condition))))))))
+
+(eikonal.api:define-internal-command (com-markdown-tree-insert-heading
+                 :name "Insert heading block") ()
+  (eikonal.markdown::%markdown-tree-insert-block-command :heading :level 2))
+
+(eikonal.api:define-internal-command (com-markdown-tree-insert-code-block
+                 :name "Insert code block") ()
+  (eikonal.markdown::%markdown-tree-insert-block-command :code))
+
+(eikonal.api:define-internal-command (com-markdown-tree-insert-quote
+                 :name "Insert quote block") ()
+  (eikonal.markdown::%markdown-tree-insert-block-command :quote))
+
+(eikonal.api:define-internal-command (com-markdown-tree-insert-list-item
+                 :name "Insert list item") ()
+  (eikonal.markdown::%markdown-tree-insert-block-command :list-item))
+
+(ignore-errors
+  (dolist (binding
+           (list (cons 'com-markdown-tree-insert-heading
+                       '((#\c :control) (#\h :control)))
+                 (cons 'com-markdown-tree-insert-code-block
+                       '((#\c :control) (#\e :control)))
+                 (cons 'com-markdown-tree-insert-quote
+                       '((#\c :control) (#\q :control)))
+                 (cons 'com-markdown-tree-insert-list-item
+                       '((#\c :control) (#\l :control)))))
+    (eikonal.esclados.command-table-manipulation:set-key
+     (car binding)
+     (find-symbol "DOCUMENT-EDITOR" :eikonal.editor.base)
+     (cdr binding))))
+
+;;; 树 session 里的表格结构命令（Stage 4.3 UI）
+;;; ---------------------------------------------------------------------------
+;;;
+;;; `.md` 是树文档，缓冲区那套表格结构命令不可达；这里按光标所在单元格给
+;;; document-editor 补五条命令（插/删行、插/删列、循环对齐）。每条都在事务里跑，
+;;; 事务记在当前 session 名下（撤销可撤），改完把光标放回表格块起点。
+
+(defun %markdown-tree-table-context (session)
+  "从光标路径取 (values DOCUMENT TABLE-INDEX ROW COLUMN)；不在表格里给 NIL。"
+  (let* ((document (eikonal.base:session-document session))
+         (caret (eikonal.base:view-state-caret
+                 (eikonal.base:session-view-state session)))
+         (path (eikonal.document:document-position-path caret)))
+    (when (and (typep document 'markdown-tree-document)
+               (>= (length path) 3))
+      (let ((table (eikonal.document:document-node-at
+                    document (aref path 0))))
+        (when (and table
+                   (eq (eikonal.document:node-kind table) :block)
+                   (eq (eikonal.document:node-block-kind table) :table))
+          (values document (aref path 0) (aref path 1) (aref path 2)))))))
+
+(defun %markdown-tree-table-command (operation &key (row-delta 0) (column-delta 0))
+  "统一的表格结构命令入口；OPERATION 见 ECASE。"
+  (let* ((frame (eikonal.editor.base::document-editor-current))
+         (session (and frame (eikonal.editor.base:document-editor-session frame))))
+    (multiple-value-bind (document table-index row column)
+        (and session (%markdown-tree-table-context session))
+      (if (null document)
+          (eikonal.api:display-message "光标不在 Markdown 表格里")
+          (handler-case
+              (progn
+                (eikonal.document:with-document-transaction (document)
+                  (let ((transaction
+                          (eikonal.document:current-document-transaction document)))
+                    (when (and transaction
+                               (null (eikonal.document:document-transaction-owner
+                                      transaction)))
+                      (setf (eikonal.document:document-transaction-owner transaction)
+                            session)))
+                  (ecase operation
+                    (:insert-row
+                     (markdown-tree-insert-table-row
+                      document table-index (+ row row-delta) nil))
+                    (:delete-row
+                     (markdown-tree-delete-table-row
+                      document table-index (+ row row-delta)))
+                    (:insert-column
+                     (markdown-tree-insert-table-column
+                      document table-index (+ column column-delta) nil))
+                    (:delete-column
+                     (markdown-tree-delete-table-column document table-index column))
+                    (:cycle-align
+                     (let* ((table (eikonal.document:document-node-at
+                                    document table-index))
+                            (aligns (or (getf (eikonal.document:node-attributes
+                                               table)
+                                              :aligns)
+                                        '()))
+                            (next (case (nth column aligns)
+                                    (:left :center)
+                                    (:center :right)
+                                    (t :left))))
+                       (markdown-tree-set-table-align
+                        document table-index column next))))
+                  (setf (eikonal.base:view-state-caret
+                         (eikonal.base:session-view-state session))
+                        (eikonal.document:make-document-position-path
+                         (vector table-index) 0)))
+                (let ((pane (eikonal.editor.base:document-surface-pane-of-frame
+                             frame)))
+                  (when pane
+                    (eikonal.editor.base:document-surface-refresh pane))))
+            (error (condition)
+              (eikonal.api:display-message "~a" condition)))))))
+
+(eikonal.api:define-internal-command (com-markdown-tree-insert-row
+                 :name "Insert table row after") ()
+  (eikonal.markdown::%markdown-tree-table-command :insert-row :row-delta 1))
+
+(eikonal.api:define-internal-command (com-markdown-tree-delete-row
+                 :name "Delete table row") ()
+  (eikonal.markdown::%markdown-tree-table-command :delete-row :row-delta 0))
+
+(eikonal.api:define-internal-command (com-markdown-tree-insert-column
+                 :name "Insert table column after") ()
+  (eikonal.markdown::%markdown-tree-table-command :insert-column :column-delta 1))
+
+(eikonal.api:define-internal-command (com-markdown-tree-delete-column
+                 :name "Delete table column") ()
+  (eikonal.markdown::%markdown-tree-table-command :delete-column))
+
+(eikonal.api:define-internal-command (com-markdown-tree-cycle-align
+                 :name "Cycle table column alignment") ()
+  (eikonal.markdown::%markdown-tree-table-command :cycle-align))
+
+(ignore-errors
+  (dolist (binding
+           (list (cons 'com-markdown-tree-insert-row
+                       '((#\c :control) (#\i :control)))
+                 (cons 'com-markdown-tree-delete-row
+                       '((#\c :control) (#\k :control)))
+                 (cons 'com-markdown-tree-insert-column
+                       '((#\c :control) (#\j :control)))
+                 (cons 'com-markdown-tree-delete-column
+                       '((#\c :control) (#\m :control)))
+                 (cons 'com-markdown-tree-cycle-align
+                       '((#\c :control) (#\a :control)))))
+    (eikonal.esclados.command-table-manipulation:set-key
+     (car binding)
+     (find-symbol "DOCUMENT-EDITOR" :eikonal.editor.base)
+     (cdr binding))))
+
+;;; 树 session 里的任务复选框：`.md` 现在是树文档，缓冲区的
+;;; `markdown-toggle-task` 不在 document-editor 的命令表里，这里补一条。
+(eikonal.api:define-internal-command (com-markdown-tree-toggle-task
+                 :name "Toggle Markdown task in tree") ()
+  "切换光标所在任务列表项的复选框（只对树文档有效）。"
+  (let* ((frame (eikonal.editor.base::document-editor-current))
+         (session (and frame (eikonal.editor.base:document-editor-session frame)))
+         (document (and session (eikonal.base:session-document session))))
+    (cond
+      ((null session)
+       (eikonal.api:display-message "当前窗口不是 document 编辑窗口"))
+      ((not (typep document 'markdown-tree-document))
+       (eikonal.api:display-message "当前文档不是 Markdown 树文档"))
+      (t
+       (let* ((caret (eikonal.base:view-state-caret
+                      (eikonal.base:session-view-state session)))
+              (path (eikonal.document:document-position-path caret))
+              (index (aref path 0)))
+         (handler-case
+             (progn
+               (eikonal.document:with-document-transaction (document)
+                 ;; 结构命令也要记在当前 session 名下，C-/ 才撤得动。
+                 (let ((transaction
+                         (eikonal.document:current-document-transaction document)))
+                   (when (and transaction
+                              (null (eikonal.document:document-transaction-owner
+                                     transaction)))
+                     (setf (eikonal.document:document-transaction-owner transaction)
+                           session)))
+                 (markdown-tree-toggle-task document index))
+               (let ((pane (eikonal.editor.base:document-surface-pane-of-frame frame)))
+                 (when pane
+                   (eikonal.editor.base:document-surface-refresh pane)))
+               (eikonal.api:display-message "任务状态已切换"))
+           (error (condition)
+             (eikonal.api:display-message "~a" condition))))))))
+
+(ignore-errors
+  (eikonal.esclados.command-table-manipulation:set-key
+   'com-markdown-tree-toggle-task
+   (find-symbol "DOCUMENT-EDITOR" :eikonal.editor.base)
+   '((#\c :control) (#\t :control))))
+
+(eikonal.api:define-user-command (markdown-view-rendered
+                                  :name "View Markdown rendered"
+                                  :command-table markdown-table) ()
+  "用户入口：在只读 document surface 里渲染当前 Markdown 缓冲区。"
+  (com-markdown-view-rendered))
 (eikonal.api:define-user-command (markdown-preview :name "Preview Markdown"
                                                    :command-table markdown-table) ()
   "用户入口：在只读 document 窗口预览 Markdown。"
@@ -338,18 +661,63 @@ without reparsing or refreshing their decorations."
   (com-markdown-toggle-task))
 
 ;;; ---------------------------------------------------------------------------
-;;; 生命周期：撤掉加载时挂的两个 hook
+;;; 文件格式：`.md` 以树文档打开（UD1 Stage 4.4）
 ;;; ---------------------------------------------------------------------------
 ;;;
-;;; 两个 hook 都是在**文件加载阶段**挂的（见本文件开头与 before-save-hook 那段），
-;;; 所以包退役时必须自己摘掉：MARKDOWN-MODE-HOOK 由清单的 :hooks + 加载前快照负责，
-;;; 而 BEFORE-SAVE-HOOK 是全局 hook、不归这个包独占 —— 用通用 retire 会误删别的包/用户
-;;; 后加的函数，这里精确地只删这两个。
+;;; 读出源文本、解析成树；保存走 `MARKDOWN-TREE-SERIALIZE`（未编辑逐字节回原文、
+;;; 编辑只重写被碰到的行/块）。`.md` 从此是**可编辑树 session**：光标走 path、块内
+;;; 打字/拆行/跨块删除都由 tree backend 处理，保存直接落盘。
+;;;
+;;; 缓冲区的 Markdown 命令（表格结构、任务复选框、C-c C-p 预览）仍只在 buffer
+;;; session 里；document-editor 的键表由框架选，不冲突。
+
+(defparameter *markdown-tree-format* nil
+  "`.md` 的树文档格式对象（REGISTER-MARKDOWN-TREE-FORMAT 登记）。")
+
+(defun markdown-tree-load (path)
+  "读 PATH 的源文本并解析成树文档；BOM/CRLF 原样保留在 SOURCE 里。"
+  (let ((text (uiop:read-file-string path :external-format :utf-8)))
+    (make-markdown-tree-document text)))
+
+(defun markdown-tree-write (document stream)
+  (write-string (markdown-tree-serialize document) stream))
+
+(defun markdown-tree-form (document)
+  (markdown-tree-serialize document))
+
+(defun register-markdown-tree-format ()
+  "把 `.md` / `.markdown` 登记成树文档格式（可编辑、最小重写保存）。"
+  (setf *markdown-tree-format*
+        (eikonal.base:register-document-format
+         "markdown-tree"
+         :types '("md" "markdown")
+         :mode 'markdown-mode
+         :reader #'markdown-tree-load
+         :writer #'markdown-tree-write
+         :serializer #'markdown-tree-serialize
+         :form-function #'markdown-tree-form
+         :legacy nil
+         :suggested-extension "md"
+         :description "Markdown 源保真树（可编辑）")))
+
+(defun unregister-markdown-tree-format ()
+  (when *markdown-tree-format*
+    (eikonal.base:unregister-document-format '("md" "markdown"))
+    (setf *markdown-tree-format* nil)))
+
+(register-markdown-tree-format)
+
+;;; ---------------------------------------------------------------------------
+;;; 生命周期：撤掉加载时挂的 hook
+;;; ---------------------------------------------------------------------------
+;;;
+;;; MARKDOWN-MODE-HOOK 是在文件加载阶段挂的，包退役时必须自己摘掉（清单的 :hooks +
+;;; 加载前快照也会兜一层）。UD1 Stage 2.4 之后不再有 before-save-hook 写回：缓冲区
+;;; 正文就是保存的内容，块只在程序化解析/重写时用。
 (eikonal.api:register-package-lifecycle
  "markdown"
  :teardown (lambda (descriptor)
              (declare (ignore descriptor))
              (ignore-errors (eikonal.api:remove-hook 'markdown-mode-hook
                                                      #'markdown-mode-enter))
-             (ignore-errors (eikonal.api:remove-hook 'before-save-hook
-                                                     #'markdown-before-save))))
+             (ignore-errors (unregister-markdown-tree-format))))
