@@ -346,7 +346,12 @@ name/args/safety/approval 一致；错误码同源。
      M2b 五个 `create-*` 构造器对象化、M2c stream chunk；`(getf message …)`
      在 llm/agent-loop/agent 生产代码为 0
    - 切片 4 agent-loop：P0 phase、P1 turn/step、P2 tool-call、P3 message/tool payload
-   - 切片 5 未开工；切片 6 已开工（计划见
+   - 切片 5：**V0 清单完成**——212 个主 system 分为 53 plugin / 57 service /
+     100 library / 2 umbrella；产物 `eikonal.harness/docs/plugins-inventory.md` +
+     `tools/plugins-inventory.sexp`，计划见
+     [`plugins-slice-plan.md`](../../eikonal.harness/docs/plugins-slice-plan.md)；
+     V1 协议未开工
+   - 切片 6 已开工（计划见
      [`config-errors-slice-plan.md`](../../eikonal.harness/docs/config-errors-slice-plan.md)）：
      C0 错误审计（`check-error-codes.py`，缺 code 0、裸字符串 2 处刻意例外）、
      C1 读取侧（settings 43 → 1 getf）与构造侧（`provider-config` /
