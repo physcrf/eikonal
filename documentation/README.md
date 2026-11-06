@@ -76,9 +76,9 @@
 
 ### 当前任务（待开工/进行中）
 
-队列在 [tasks/README.md](tasks/README.md) §1：W1（Cut 3a 第一片）已完成；W2（line
-view 只读）与 W3（命令 outcome/restart）待开工。新工作按 [status.md](status.md) §3
-缺口排队，已完成任务见下表。
+队列在 [tasks/README.md](tasks/README.md) §1：W1（Cut 3a 第一片）与 W2（树 surface
+出口：树文档 IME/搜索、line view 只读）已完成；W3（命令 outcome/restart）待开工。
+新工作按 [status.md](status.md) §3 缺口排队，已完成任务见下表。
 
 ### 已归档（只读引用）
 

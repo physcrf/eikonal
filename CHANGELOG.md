@@ -4,6 +4,15 @@
 > [历史进度日志](documentation/history/2026-11-history-logs.tar.gz)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-11-06 — W2：树 surface 出口（IME / 搜索）
+
+- 树文档 IME 补测：组合串只画不进 document；提交字符走 tree session，段落/代码块/
+  表格单元格只重写被碰 span，撤销逐字节回原文；line view（同一棵树的只读 session）
+  丢弃提交。
+- 树文档搜索修好：`document-surface-position-from-flat` 改按路径递归走块，
+  `document-surface-flat-position` 按路径累加同块前面的兄弟；`C-s` 在代码块/表格里
+  的命中不再落到别的顶层节点。`check-document-surface` 108 → 125 项。
+
 ## 2026-11-06 — 窗口位置收进 config.lisp
 
 - 窗口位置不再单占状态目录的 `window-position.lisp`，改为 `~/.eikonal.d/config.lisp`

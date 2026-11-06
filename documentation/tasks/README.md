@@ -1,7 +1,7 @@
 # 任务与并行窗口
 
 > 状态：current；最后核对：2026-11-06（0.3.1 已发布；EV1 / Q1 / UD1 / WB1 均已归档；
-> W0/W1 完成（路线收口、Cut 3a 第一片），W2/W3 待开工，见 §1）。
+> W0/W1/W2 完成（路线收口、Cut 3a 第一片、树 surface 出口），W3 待开工，见 §1）。
 > LM1 地基最后一公里与 CH1 聊天输入框/焦点地基均已完成并归档，见
 > [../archive/](../archive/README.md)；缺口以 [../status.md](../status.md) §3 为准，
 > 后续阶段见 [../platform-roadmap.md](../platform-roadmap.md)。
@@ -40,7 +40,7 @@ W0（路线收口：P2 判据、L3 前提、本队列）已于 2026-11-06 随文
 | 序号 | 窗口 | 状态 | 出口判据 | 文件所有权 |
 | --- | --- | --- | --- | --- |
 | W1 | Cut 3a 第一片：`gate-report.sexp` + 10 条 `manifest.sexp` + `--changed` | completed（2026-11-06） | 只改文档的 diff 跑 0 个审计且 <30s；改 `code/document/` 命中 3–5 条；`--full` 行为不变 | `dev/check-all.sh`、`dev/audits/manifest.sexp`、`dev/gate-report.sexp`、`dev/audits/check-audit-contract.lisp` |
-| W2 | Cut 1d：line view 降为只读 | design | 编辑只走 tree surface；IME/分窗/搜索/回 line view 回归全绿 | `code/gui/clim-esa/document-editor.lisp`、相关 surface 命令与审计 |
+| W2 | Cut 1d：树 surface 出口（line view 只读） | completed（2026-11-06） | 树文档 IME 提交只改被碰 span；搜索偏移 ↔ 路径位置往返；line view 只读丢弃提交；相关审计全绿 | `dev/audits/check-document-surface.lisp`、`code/gui/clim-esa/isearch.lisp`、`code/gui/clim-esa/document-surface-motion.lisp`、`dev/audits/check-main-surface.lisp` |
 | W3 | Cut 2：`execute-command` + `command-outcome` + 5 条 restart | design | 键盘/agent/脚本走同一条路径；5 条失败可恢复；新增 `check-restarts` | `code/gui/clim-esa/platform.lisp`、`code/api/`、`dev/audits/` |
 
 W1 结果（2026-11-06）：只改文档的 `--changed` 10s / 0 审计；改 `code/document/` 命中
@@ -51,9 +51,22 @@ W1 结果（2026-11-06）：只改文档的 `--changed` 10s / 0 审计；改 `co
 `dev/gate-report.sexp`（gitignore）。
 剩余：选择器自身没有专门审计；`manifest.sexp` 与门禁脚本的改动仍回落 `--full`。
 
+W2 结果（2026-11-06）：1d 的结构部分（line view = 同一块 surface 换只读 session）在
+T8b-2a 已落地，这一窗补的是出口判据。`check-document-surface` 108 → **125 项**：树文档
+IME（preedit 不进 document、提交走 tree session、段落/代码块/表格只重写被碰 span、
+撤销逐字节回原文、line view 丢弃提交）与搜索（偏移 ↔ 路径往返、块内命中）各一组。
+代码侧把 `ISEARCH-DOCUMENT-POSITION` 并进 `DOCUMENT-SURFACE-POSITION-FROM-FLAT`
+（按路径递归走块；`ISEARCH.LISP` 也因此回到 813 行 ratchet 以内），
+`DOCUMENT-SURFACE-FLAT-POSITION` 改为按路径累加同块前面的兄弟；
+`main-surface` 93 项、`word-motion` 101 项、`tree-editing` 29 项、`block-edit-fuzz` 109 项、
+`markdown-surface` 22 项、`document-paths` 44 项全绿；全量 `--full` 124 个审计
+**CHECK-ALL-OK**（12m32s）。遗留：真实窗口的 IME 手工回归仍
+在人这边（离屏审计只覆盖合成事件）。
+
 W1 先做的理由：它只动 `dev/`，失败不伤编辑器，且把全量的 15–25 分钟压成秒级，
-是 W2/W3 的公共成本项。W2/W3 二选一按当周摩擦定；P3（LSP/API 冻结）在第二个用户
-出现前不开（见 [../architecture.md](../architecture.md) §1.0 的验收前提）。
+是 W2/W3 的公共成本项。W2 已按“当周摩擦”先开（树文档 IME/搜索是期末真实风险）；
+W3 是下一个窗口。P3（LSP/API 冻结）在第二个用户出现前不开（见
+[../architecture.md](../architecture.md) §1.0 的验收前提）。
 
 ### 1.1 窗口规则
 

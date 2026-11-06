@@ -85,9 +85,9 @@
 - ✅ 聊天代码/表格是 block 节点，不再摊平后按 `:code-block` / `:table-row` 反推；
 - ✅ 块/单元格渲染统一（block box + cell box + `paint-block-frame`），代码块/表格可编辑。
 
-判据：[status.md](status.md) 能力矩阵「统一 document 模型」为 ✅。残余是树文档 IME
-回归、真实窗口的视觉基线，以及 UD1 之外的 K3 乱序 undo（离屏 30 张像素基线已随
-chip 改动重建）；见
+判据：[status.md](status.md) 能力矩阵「统一 document 模型」为 ✅。残余是真实窗口的
+视觉基线，以及 UD1 之外的 K3 乱序 undo（树文档 IME/搜索已由 W2 补测，2026-11-06；
+离屏 30 张像素基线已随 chip 改动重建）；见
 [UD1](archive/2026-11-UD1-unified-document.md) §10。
 
 | 里程碑 | 内容 | 出口 |

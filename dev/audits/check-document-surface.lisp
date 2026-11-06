@@ -13,7 +13,9 @@
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 (load (merge-pathnames "audit-support.lisp" *load-truename*))
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "eikonal.editor" :silent t))
+  (ql:quickload "eikonal.editor" :silent t)
+  ;; 树文档 IME 那一节要一棵真的 `.md` 树（块/代码块/表格），所以带 markdown 包。
+  (ql:quickload "eikonal.markdown" :silent t))
 
 ;; T8：surface 只剩 typeset 路径，本审计不再关开关。
 
@@ -675,6 +677,173 @@ repaint，两条线程会互等 CLIM 的 Mirror Lock（完整序列里偶发）�
 ;;; ---------------------------------------------------------------------------
 ;;; 汇总
 ;;; ---------------------------------------------------------------------------
+
+;;; ---------------------------------------------------------------------------
+;;; IME 在树文档上：preedit 只画；提交字符走 tree session，只重写被碰的 span
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 扁平 surface 的 IME 只管「组合串能读到、能画」；`.md` 树文档还有两件事要证：
+;;; 组合态不能进 document（preedit 不是内容），提交的字符必须按路径写进块/单元格，
+;;; 且序列化只改被碰的那一块。line view 是同一棵树的只读 session，提交要被丢掉。
+
+(defparameter *tree-ime-source*
+  (format nil "# 标题~%~%正文 abc~%~%```lisp~%(a)~%```~%~%| 甲 | 乙 |~%|---|---|~%| 一 | 二 |~%"))
+
+(let* ((session (eikonal.base:make-document-session
+                 (eikonal.document:document-parse *tree-ime-source* :markdown)
+                 :mode (eikonal.api:find-mode "markdown-mode")
+                 :backend :tree))
+       (document (eikonal.base:session-document session))
+       (frame (eikonal.editor.base:open-document-session session)))
+  (unwind-protect
+       (let* ((pane (wait-for-surface frame))
+              (port (eikonal.clim:port pane))
+              (eikonal.clim:*application-frame* frame))
+         (labels ((path-p (path &optional (offset 0))
+                    (eikonal.document:make-document-position-path path offset))
+                  (serialize ()
+                    (eikonal.document:document-serialize document :markdown))
+                  (node-index (predicate)
+                    (position-if predicate (eikonal.document:document-nodes document)))
+                  (undo-to-source ()
+                    (loop repeat 4
+                          until (string= *tree-ime-source* (serialize))
+                          do (eikonal.editor.base::com-document-editor-undo)))
+                  ;; IME 的 committed text 在真实管线里先被翻成逐字 key-press；这里
+                  ;; 拿同一份翻译结果喂给命令层，等价于「输入法一次提交一串字」。
+                  (commit (string)
+                    (dolist (event (eikonal.clim.sdl2::translate-text-input
+                                    pane string 0 0 0))
+                      (eikonal.editor.base::com-document-editor-insert
+                       (eikonal.clim:keyboard-event-character event)))))
+           ;; 段落里：组合态只画，不进 document。
+           (let ((paragraph (node-index
+                             (lambda (node)
+                               (and (eq (eikonal.document:node-kind node) :text)
+                                    (string= "正文 abc"
+                                             (eikonal.document:node-text node)))))))
+             (eikonal.editor.base:document-surface-set-caret
+              pane (path-p (vector paragraph) 3))
+             (let ((before (serialize)))
+               (when port
+                 (eikonal.clim:note-text-editing port pane "ni" 2)
+                 (multiple-value-bind (text caret)
+                     (eikonal.clim:text-editing-state port pane)
+                   (check "树文档：IME 组合串进入 surface 状态"
+                          (and (string= text "ni") (= caret 2))))
+                 (check "树文档：组合态不写进 document"
+                        (string= before (serialize)))
+                 (eikonal.clim:redisplay-frame-pane frame pane :force-p t)
+                 (check "树文档：IME preedit 能画（display 不报错）" t)
+                 (eikonal.clim:note-text-editing port pane "" 0)))
+             (commit "你好")
+             (check "树文档：IME 提交的字符走 tree session"
+                    (search "正文 你好abc" (serialize))
+                    (format nil "~s" (serialize)))
+             (check "树文档：提交只重写被碰的段落"
+                    (string= (format nil
+                                     "# 标题~%~%正文 你好abc~%~%```lisp~%(a)~%```~%~%| 甲 | 乙 |~%|---|---|~%| 一 | 二 |~%")
+                             (serialize))
+                    (format nil "~s" (serialize)))
+             (undo-to-source)
+             (check "树文档：IME 提交可撤销回原文"
+                    (string= *tree-ime-source* (serialize))
+                    (format nil "~s" (serialize))))
+           ;; 代码块里提交：只改该块的文本。
+           (let ((code (node-index
+                        (lambda (node)
+                          (and (eq (eikonal.document:node-kind node) :block)
+                               (eq (eikonal.document:node-block-kind node) :code))))))
+             (eikonal.editor.base:document-surface-set-caret
+              pane (path-p (vector code 0) 1))
+             (commit "中")
+             (let ((out (serialize)))
+               (check "树文档代码块：IME 提交只改该块"
+                      (and (search "(中a)" out)
+                           (search "正文 abc" out)
+                           (search "| 甲 | 乙 |" out))
+                      (format nil "~s" out)))
+             (undo-to-source)
+             (check "树文档代码块：撤销后逐字节回原文"
+                    (string= *tree-ime-source* (serialize))
+                    (format nil "~s" (serialize))))
+           ;; 表格单元格里提交：只改该格，表头不动。
+           (let ((table (node-index
+                         (lambda (node)
+                           (and (eq (eikonal.document:node-kind node) :block)
+                                (eq (eikonal.document:node-block-kind node) :table))))))
+             (eikonal.editor.base:document-surface-set-caret
+              pane (path-p (vector table 1 0 0) 1))
+             (commit "新")
+             (let ((out (serialize)))
+               (check "树文档表格：IME 提交只改该单元格"
+                      (and (search "一新" out)
+                           (search "| 甲 | 乙 |" out)
+                           (search "正文 abc" out))
+                      (format nil "~s" out)))
+             (undo-to-source)
+             (check "树文档表格：撤销后逐字节回原文"
+                    (string= *tree-ime-source* (serialize))
+                    (format nil "~s" (serialize))))
+           ;; line view：同一棵树的只读 session，提交被丢弃。
+           (let* ((read-only (eikonal.editor.base::make-read-only-session document))
+                  (before (serialize)))
+             (eikonal.editor.base:document-surface-set-session pane read-only)
+             (check "树文档 line view：只读 session 不认作可编辑"
+                    (not (eikonal.editor.base:document-surface-editable-p pane)))
+             (commit "X")
+             (check "树文档 line view：提交被丢弃、正文不变"
+                    (string= before (serialize))
+                    (format nil "~s" (serialize))))))
+    (close-frame frame)
+    (sleep 0.3)))
+
+;;; ---------------------------------------------------------------------------
+;;; 树文档搜索：纯文本偏移 → 路径位置（块内命中不能糊成顶层下标）
+;;; ---------------------------------------------------------------------------
+
+(let* ((source (format nil
+                       "# H~%~%body~%~%```lisp~%(a)~%```~%~%| 甲 | 乙 |~%|---|---|~%| 一 | 二 |~%"))
+       (document (eikonal.document:document-parse source :markdown))
+       (plain (eikonal.document:document-plain-text document))
+       (position-of (lambda (needle)
+                      (let ((offset (search needle plain)))
+                        (and offset
+                             (eikonal.editor.base::document-surface-position-from-flat
+                              document offset))))))
+  (flet ((node-of (position)
+           (eikonal.document:document-node-at-path
+            document (eikonal.document:document-position-path position))))
+    (let ((paragraph (funcall position-of "body"))
+          (code (funcall position-of "(a)"))
+          (cell (funcall position-of "二")))
+      (check "树文档搜索：段落命中回到自己的文本节点"
+             (and paragraph
+                  (string= "body" (eikonal.document:node-text
+                                   (node-of paragraph))))
+             (format nil "~s" paragraph))
+      (check "树文档搜索：代码块命中落进块内路径"
+             (and code
+                  (> (length (eikonal.document:document-position-path code)) 1))
+             (format nil "~s" (and code
+                                   (eikonal.document:document-position-path code))))
+      (check "树文档搜索：代码块命中的节点就是块里的文字"
+             (and code (string= "(a)" (eikonal.document:node-text
+                                       (node-of code)))))
+      (check "树文档搜索：表格命中落到单元格的文字"
+             (and cell (string= "二" (eikonal.document:node-text
+                                      (node-of cell)))))
+      (check "树文档搜索：偏移 ↔ 路径往返一致"
+             (every (lambda (offset)
+                      (= offset
+                         (eikonal.editor.base:document-surface-flat-position
+                          document
+                          (eikonal.editor.base::document-surface-position-from-flat
+                           document offset))))
+                    (list (search "body" plain)
+                          (search "(a)" plain)
+                          (search "二" plain)
+                          (length plain)))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 行 / 词 / 段移动（C-a、C-e、C-左/右、C-上/下）：只读 surface 与聊天面板共用

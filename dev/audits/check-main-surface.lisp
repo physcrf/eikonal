@@ -454,7 +454,7 @@
                       (format nil "~s" offset))
                (when offset
                  (let ((position
-                         (eikonal.editor.base::isearch-document-position
+                         (eikonal.editor.base::document-surface-position-from-flat
                           (eikonal.base:session-document session) offset)))
                    (check "surface 搜索偏移映射回 document 位置"
                           (and (= (eikonal.document:document-position-index

@@ -216,30 +216,6 @@
 ;;; document surface
 ;;; ---------------------------------------------------------------------------
 
-(defun isearch-document-position (document offset)
-  "DOCUMENT 的纯文本偏移 OFFSET → document 位置（文本节点内保留列）。"
-  (let ((index 0)
-        (consumed 0))
-    (dolist (node (eikonal.document:document-nodes document))
-      (let ((kind (eikonal.document:node-kind node)))
-        (case kind
-          (:text
-           (let ((length (length (eikonal.document:node-text node))))
-             (when (<= offset (+ consumed length))
-               (return-from isearch-document-position
-                 (eikonal.document:make-document-position
-                  index (- offset consumed))))
-             (incf consumed length)))
-          (:line-break
-           (when (= offset consumed)
-             (return-from isearch-document-position
-               (eikonal.document:make-document-position index 0)))
-           (incf consumed 1))
-          (otherwise
-           (incf consumed (length (eikonal.document:node-plain-text node))))))
-      (incf index))
-    (eikonal.document:make-document-position (max 0 (1- index)) 0)))
-
 (defun isearch-document-surface (frame direction)
   "在 FRAME 当前 document surface 里做增量搜索；命中用选区显示。"
   (let* ((pane (isearch-pane frame))
@@ -253,16 +229,13 @@
                             (base:session-view-state session)))
            (original-selection (base:view-state-selection
                                 (base:session-view-state session)))
-           (origin (isearch-text-offset
-                    text
-                    (eikonal.document:document-position-index original-caret)
-                    (eikonal.document:document-position-offset original-caret)))
+           (origin (document-surface-flat-position document original-caret))
            (query "")
            (last-match nil))
       (labels ((show (offset)
                  (setf last-match offset)
-                 (let* ((start (isearch-document-position document offset))
-                        (end (isearch-document-position
+                 (let* ((start (document-surface-position-from-flat document offset))
+                        (end (document-surface-position-from-flat
                               document (+ offset (length query)))))
                    (document-surface-set-caret pane start)
                    (document-surface-set-selection

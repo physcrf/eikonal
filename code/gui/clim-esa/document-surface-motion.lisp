@@ -11,35 +11,77 @@
 ;;; 扫描，只在按键时发生。
 
 (defun document-surface-flat-position (document position)
-  "POSITION（节点下标 + 偏移）在整篇纯文本里的字符偏移。"
-  (loop for index below (eikonal.document:document-position-index position)
-        sum (length (eikonal.document:node-plain-text
-                     (eikonal.document:document-node-at document index)))
-          into offset
-        finally (return (+ offset (eikonal.document:document-position-offset position)))))
+  "POSITION（路径 + 偏移）在整篇纯文本里的字符偏移。
+
+按路径累加：块内位置要把同块里排在前面的兄弟也算进去。只拿 `(根下标, 偏移)` 算的话，
+表格第二行第一格会被当成块起点，词移动/isearch 的起点都会偏。
+"
+  (let* ((path (eikonal.document:document-position-path position))
+         (flat 0)
+         (node nil))
+    (dotimes (level (length path))
+      (let ((index (aref path level)))
+        (if (zerop level)
+            (loop for i below (min index
+                                   (eikonal.document:document-node-count document))
+                  do (incf flat
+                           (length (eikonal.document:node-plain-text
+                                    (eikonal.document:document-node-at document i)))))
+            (let ((children (eikonal.document:node-children node)))
+              (loop for i below (min index (length children))
+                    do (incf flat
+                             (length (eikonal.document:node-plain-text
+                                      (nth i children)))))))
+        (setf node (if (zerop level)
+                       (and (< index (eikonal.document:document-node-count document))
+                            (eikonal.document:document-node-at document index))
+                       (nth index (eikonal.document:node-children node))))))
+    (+ flat (eikonal.document:document-position-offset position))))
 
 (defun document-surface-position-from-flat (document offset)
   "字符偏移 OFFSET 对应的 document 位置（越界给末尾）。
+
+按**路径**走：`.md` 树文档的代码块/表格是 block 节点，偏移落在块里要回答
+`#(块 行 格 文本)`。只折成 `(块下标, 块内偏移)` 的话，搜索/词移动拿到的是块起点，
+`LAYOUT-PATH-CARET` 也画不到格子里。
 
 整篇末尾用协议的唯一写法 `DOCUMENT-END-POSITION`（`(node-count . 0)`）。
 `DOCUMENT-SURFACE-CARET` 会把它折成能画的位置（末节点是文字就是那个文字节点的
 末尾，否则保留 `(count,0)`），所以单节点文档（文本输入）的 C-e 不会跑回行首；
 不需要在这里先写一个非规范的 `(最后一个文本节点, length)`。"
-  (let* ((count (eikonal.document:document-node-count document))
-         (flat offset)
-         (index 0)
-         (result nil))
-    (loop while (< index count)
-          do (let* ((node (eikonal.document:document-node-at document index))
-                    (length (length (eikonal.document:node-plain-text node))))
-               (if (< flat length)
-                   (progn (setf result (eikonal.document:make-document-position
-                                        index flat)
-                                index count))
-                   (progn (decf flat length)
-                          (incf index)))))
-    (or result
-        (eikonal.document:document-end-position document))))
+  (let ((remaining (max 0 offset)))
+    (labels ((advance (node path)
+               "把 REMAINING 放进 NODE；放不下就只消耗 NODE 的纯文本长度。"
+               (case (eikonal.document:node-kind node)
+                 (:text
+                  (let ((length (length (eikonal.document:node-text node))))
+                    (if (< remaining length)
+                        (eikonal.document:make-document-position-path path remaining)
+                        (progn (decf remaining length) nil))))
+                 (:line-break
+                  (if (zerop remaining)
+                      (eikonal.document:make-document-position-path path 0)
+                      (progn (decf remaining) nil)))
+                 (:block
+                  ;; 块的纯文本 = 子节点纯文本拼接（协议默认方法），所以子节点一定能把
+                  ;; 这一段长度走完。
+                  (loop for child in (eikonal.document:node-children node)
+                        for i from 0
+                        for position = (advance child
+                                                (concatenate 'vector path (vector i)))
+                        when position
+                          do (return position)))
+                 (t
+                  (let ((length (length (eikonal.document:node-plain-text node))))
+                    (if (zerop remaining)
+                        (eikonal.document:make-document-position-path path 0)
+                        (progn (decf remaining length) nil)))))))
+      (loop for index below (eikonal.document:document-node-count document)
+            for position = (advance (eikonal.document:document-node-at document index)
+                                    (vector index))
+            when position
+              do (return position)
+            finally (return (eikonal.document:document-end-position document))))))
 
 (defun document-surface-line-start-offset (text offset)
   "行首：上一换行之后。"

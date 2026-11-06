@@ -94,6 +94,9 @@ CHECK-ALL-OK**；新增恢复演练、容器脚本与 `tools/check-doc-links.py`
 逐像素对比旧/新：差异只落在行内代码 chip 的矩形内（灰底仍在，只是内缩/圆角；墨色
 像素数不变），其余 18 张逐字节相同。`check-visual-baseline` 31 项全过；同一轮的
 `--full` 124 个审计 **CHECK-ALL-OK**（9m38s）。
+2026-11-06（W2，Cut 1d 出口）：树文档 IME/搜索补测与修复；`check-document-surface`
+108 → **125 项**；`main-surface` 93、`word-motion` 101、`tree-editing` 29、
+`block-edit-fuzz` 109、`markdown-surface` 22、`document-paths` 44 全绿；全量 `--full` 124 个审计 **CHECK-ALL-OK**（12m32s）。
 更早的验证记录（2026-11-01 及以前）见
 [history/2026-11-history-logs.tar.gz](history/2026-11-history-logs.tar.gz)；这里只保留最近一次。
 
@@ -132,7 +135,7 @@ CHECK-ALL-OK**；新增恢复演练、容器脚本与 `tools/check-doc-links.py`
 | 公式直接编辑 | 🟡 | 点入子式后直接敲字符/退格；`a+b`、`x^2`、`a/b`、`(a+b)` 成结构，普通名字成文本；结构命令与真实盒光标可用 |
 | 公式撤销 | ✅ | `document-undo`/`redo` 优先（连续键入合并）；公式自己的栈只作事务外的回落 |
 | 公式编辑事务 | 🟡 | 公式修改作为 `document-object-edit` 进命令的 document 事务；节点本身仍是原子 item |
-| 统一 document 模型 | ✅ | 顶层与块级都已收口（[UD1](archive/2026-11-UD1-unified-document.md) Stage 0–5，2026-11-05）：`document-position` = 路径 + 偏移，块/单元格可寻址；`.md` 默认树文档 + raw span 最小重写（未编辑区域逐字节保留）；聊天代码/表格是 block 节点，不再按属性反推；块/单元格可编辑、可撤销。残余：树文档 IME 未单测（`visual-baseline` 的 12 张已随 chip 改动重建，2026-11-06） |
+| 统一 document 模型 | ✅ | 顶层与块级都已收口（[UD1](archive/2026-11-UD1-unified-document.md) Stage 0–5，2026-11-05）：`document-position` = 路径 + 偏移，块/单元格可寻址；`.md` 默认树文档 + raw span 最小重写（未编辑区域逐字节保留）；聊天代码/表格是 block 节点，不再按属性反推；块/单元格可编辑、可撤销。残余：真实窗口的视觉基线（`visual-baseline` 的 12 张已随 chip 改动重建，2026-11-06） |
 | document 节点布局 | ✅ | `eikonal.typesetting` + `document-surface-pane`：盒/行/块、光标、选区、滚动、布局缓存、对象命中；样式按 annotation span 生效；txt/md/eik 默认主编辑区走 surface，line view 可一键回退 |
 | mode document 能力 / session | ✅ | Phase A–F 已接入：能力/操作白名单、`session-edit`、`document-surface-pane`、`text-mode`、`eikon-mode`/tree backend、Markdown 树 session 命令、主编辑区 surface；line view 保留 fallback |
 | `eikon-mode` / `.eikon` | ✅ | `eikonal.eikon` 包提供 `.eikon` v3 页面（v1/v2 照读）与 `eikon-mode`；与 `.md` 目标同一套 document 模型（各自一棵树；页面是 codec），公式/图片/链接/嵌入文档对象往返，块 v2/v3、只读 header、主窗格 tree surface、line view 回退、`.eik` 只读 legacy |
@@ -181,7 +184,8 @@ CHECK-ALL-OK**；新增恢复演练、容器脚本与 `tools/check-doc-links.py`
     编辑、逐字节撤销与重做。
   - 清理：旧摊平表格、聊天属性反推、`EIKONAL_MARKDOWN_TREE` 开关、markdown 旧 span
     结构命令（`structure.lisp`）已删；`base-index` 复核为 typesetting 参数保留。
-  - 残余：树文档 IME 未单独测。`visual-baseline` 的 12 张 heading/emphasis 已按行内
+  - 残余：树文档 IME 与搜索（块内命中）已有单测（W2，2026-11-06：
+    `check-document-surface` 108→125 项）。`visual-baseline` 的 12 张 heading/emphasis 已按行内
     chip 改动重建（2026-11-06，见 §1）。细节与判据见
     [UD1](archive/2026-11-UD1-unified-document.md) §10。
 
