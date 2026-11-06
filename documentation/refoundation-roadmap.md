@@ -366,5 +366,6 @@ name/args/safety/approval 一致；错误码同源。
      subagent、agent-loop、llm-deepseek、web-search-deepseek、standard-driver、
      minimal、minimal-driver、turn）、
      C3 `tool-outcome` 投影并接到 `tools/outcome` 派发；棘轮已按实际值收紧；
-     跨仓输入侧：`docs/capabilities.sexp`（21 个工具）+ 导出/校验脚本已落，
-     `check-capability-manifest.py` 接入阶段守卫
+     跨仓输入侧：`docs/capabilities.sexp`（21 个工具，含
+     safety `:read/:write/:execute/:network` 与 approval `:deployment`）+
+     导出/校验脚本已落，`check-capability-manifest.py` 接入阶段守卫
