@@ -348,5 +348,8 @@ name/args/safety/approval 一致；错误码同源。
    - 切片 5 未开工；切片 6 已开工（计划见
      [`config-errors-slice-plan.md`](../../eikonal.harness/docs/config-errors-slice-plan.md)）：
      C0 错误审计（`check-error-codes.py`，缺 code 0、裸字符串 2 处刻意例外）、
-     C1 读取侧（settings 43 → 1 getf）与构造侧试点（`provider-config` /
-     `settings-options` 对象）、C3 `tool-outcome` 投影并接到 `tools/outcome` 派发
+     C1 读取侧（settings 43 → 1 getf）与构造侧（`provider-config` /
+     `settings-options` / `settings-hooks` / `resolved-config` 对象）、
+     C2 七个真实消费者（bash-local、agent-default-model、permission-presets、
+     subagent、agent-loop、llm-deepseek、web-search-deepseek）、
+     C3 `tool-outcome` 投影并接到 `tools/outcome` 派发；棘轮已按实际值收紧
