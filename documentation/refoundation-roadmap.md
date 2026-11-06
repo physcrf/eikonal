@@ -353,9 +353,9 @@ name/args/safety/approval 一致；错误码同源。
      V1 协议试点完成（`plugin` 基类 + `activate`/`deactivate`；logger-console、
      skill-badge、command-feedback 三个插件已迁移）；V3 基础（scope 逆序/异常释放）
      已完成；V2 的 `:config`/`:provide`、命名检查与 `activate-plugin-class`
-     ASDF 入口已落；V4 批量迁移进行中（6 / 53 plugin：logger-console、
+     ASDF 入口已落；V4 批量迁移进行中（7 / 53 plugin：logger-console、
      skill-badge、command-feedback、llm-retry、timeout-policy、
-     session-checkpoint-policy）
+     session-checkpoint-policy、fs-observation-policy）
    - 切片 6 已开工（计划见
      [`config-errors-slice-plan.md`](../../eikonal.harness/docs/config-errors-slice-plan.md)）：
      C0 错误审计（`check-error-codes.py`，缺 code 0、裸字符串 2 处刻意例外）、
