@@ -352,7 +352,8 @@ name/args/safety/approval 一致；错误码同源。
      [`plugins-slice-plan.md`](../../eikonal.harness/docs/plugins-slice-plan.md)；
      V1 协议试点完成（`plugin` 基类 + `activate`/`deactivate`；logger-console、
      skill-badge、command-feedback 三个插件已迁移）；V3 基础（scope 逆序/异常释放）
-     已完成；V2 的 `:config`/`:provide` 元数据已接，ASDF 映射与 V4 批量迁移待做
+     已完成；V2 的 `:config`/`:provide` 元数据与命名检查（每 plugin 唯一 system）
+     已落，ASDF activate 入口与 V4 批量迁移待做
    - 切片 6 已开工（计划见
      [`config-errors-slice-plan.md`](../../eikonal.harness/docs/config-errors-slice-plan.md)）：
      C0 错误审计（`check-error-codes.py`，缺 code 0、裸字符串 2 处刻意例外）、
