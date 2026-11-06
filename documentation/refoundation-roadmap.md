@@ -350,7 +350,7 @@ name/args/safety/approval 一致；错误码同源。
      100 library / 2 umbrella；产物 `eikonal.harness/docs/plugins-inventory.md` +
      `tools/plugins-inventory.sexp`，计划见
      [`plugins-slice-plan.md`](../../eikonal.harness/docs/plugins-slice-plan.md)；
-     V1 协议未开工
+     V1 协议试点完成（`plugin` 基类 + `activate`/`deactivate`，logger-console 已迁移）
    - 切片 6 已开工（计划见
      [`config-errors-slice-plan.md`](../../eikonal.harness/docs/config-errors-slice-plan.md)）：
      C0 错误审计（`check-error-codes.py`，缺 code 0、裸字符串 2 处刻意例外）、
