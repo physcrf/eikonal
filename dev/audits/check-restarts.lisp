@@ -2,16 +2,19 @@
 ;;;
 ;;;   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load check-restarts.lisp
 ;;;
-;;; 锁住四件事：
+;;; 锁住五件事：
 ;;;   1. 失败点建立的 restart 会进 COMMAND-OUTCOME 的 :recoveries；
 ;;;   2. agent 带 :recovery 重调时，restart 在失败点上被调用、命令继续跑完；
 ;;;   3. 只读的 :ALLOW-ONCE 真的让这次编辑生效；
-;;;   4. 保存冲突的 :OVERWRITE 真的写盘（:CANCEL 不写）。
+;;;   4. 保存冲突的 :OVERWRITE 真的写盘（:CANCEL 不写）；
+;;;   5. 坏页面 / 包加载失败 / 损坏快照各有逃生口（:OPEN-SOURCE / :SKIP / :DISCARD）。
 (cl:in-package #:cl-user)
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.editor" :silent t)
-  (ql:quickload "eikonal.api" :silent t))
+  (ql:quickload "eikonal.api" :silent t)
+  (ql:quickload "eikonal.eikon" :silent t)
+  (ql:quickload "eikonal.package" :silent t))
 
 (load (merge-pathnames "audit-support.lisp" *load-truename*))
 
@@ -65,6 +68,41 @@
      :safety :write :approval :never :agent-callable :yes) ()
   "审计用：存一块有盘上冲突的缓冲区。"
   (eikonal.editor.base:save-buffer-file *audit-save-buffer*))
+
+(defparameter *audit-bad-path* nil)
+
+(eikonal.editor.base:define-user-command
+    (audit-open-bad-page
+     :name "Audit open bad page"
+     :command-table eikonal.editor.base::global-table
+     :safety :read :approval :never :agent-callable :yes) ()
+  "审计用：打开一个解析会失败的页面。"
+  (let* ((object (eikonal.editor.base::open-path *audit-bad-path*))
+         (buffer (and object
+                      (eikonal.editor.base::find-buffer-for-object object))))
+    (list object (and buffer (eikonal.base:buffer-text buffer)))))
+
+(eikonal.editor.base:define-user-command
+    (audit-autosave-entries
+     :name "Audit autosave entries"
+     :command-table eikonal.editor.base::global-table
+     :safety :read :approval :never :agent-callable :yes) ()
+  "审计用：读一遍自动保存目录（损坏的快照会挂 :discard）。"
+  (length (eikonal.editor.base::autosave-entries)))
+
+(eikonal.package:define-runtime-package "audit-restart-package"
+    :description "Audit package that cannot load"
+    :version "1.0"
+    :api-version 1
+    :systems ("eikonal.no.such.restart.system"))
+
+(eikonal.editor.base:define-user-command
+    (audit-load-bad-package
+     :name "Audit load bad package"
+     :command-table eikonal.editor.base::global-table
+     :safety :read :approval :never :agent-callable :yes) ()
+  "审计用：加载一个 ASDF 系统不存在的包（失败点挂 :skip）。"
+  (eikonal.package:load-package "audit-restart-package"))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 1. 合成 restart：:recoveries 与 :recovery 重调
@@ -171,6 +209,91 @@
                                     (read-sequence text in)
                                     text)))))))
     (ignore-errors (delete-file path))))
+
+;;; ---------------------------------------------------------------------------
+;;; 4. 坏页面：:OPEN-SOURCE
+;;; ---------------------------------------------------------------------------
+
+(let ((path (merge-pathnames "eikonal-restart-bad-page.eikon"
+                             (uiop:temporary-directory))))
+  (unwind-protect
+       (progn
+         (with-open-file (out path :direction :output :if-exists :supersede
+                                  :external-format :utf-8)
+           (write-string "(this is not (a valid page" out))
+         (setf *audit-bad-path* (namestring path))
+         (let ((outcome (eikonal.editor.base::editor-call-command-in-frame
+                         *frame* 'audit-open-bad-page '())))
+           (check "坏页面：:recoveries 有 :open-source"
+                  (and (eq :failed (eikonal.editor.base:command-outcome-status outcome))
+                       (member :open-source (recovery-names outcome)))
+                  (format nil "~s" (eikonal.editor.base:command-outcome-recoveries
+                                    outcome))))
+         (let ((row (call "audit-open-bad-page" '() :recovery :open-source)))
+           (check "带 :open-source 重调：以纯文本打开源码"
+                  (and (eq :ok (getf row :status))
+                       (let ((value (getf row :value)))
+                         (and (consp value)
+                              (search "not (a valid page" (second value)))))
+                  (format nil "~s" (getf row :value)))))
+    (ignore-errors (delete-file path))))
+
+;;; ---------------------------------------------------------------------------
+;;; 5. 包加载失败：:SKIP
+;;; ---------------------------------------------------------------------------
+
+(let ((outcome (eikonal.editor.base::editor-call-command-in-frame
+                *frame* 'audit-load-bad-package '())))
+  (check "包加载失败：:recoveries 有 :skip"
+         (and (eq :failed (eikonal.editor.base:command-outcome-status outcome))
+              (member :skip (recovery-names outcome)))
+         (format nil "~s" (eikonal.editor.base:command-outcome-recoveries outcome))))
+
+(let* ((row (call "audit-load-bad-package" '() :recovery :skip))
+       (descriptor (getf row :value)))
+  (check "带 :skip 重调：包标成失败、启动继续"
+         (and (eq :ok (getf row :status))
+              (typep descriptor 'eikonal.package:package-desc)
+              (eq :failed (eikonal.package:package-desc-status descriptor))
+              (equal "skipped by restart"
+                     (eikonal.package:package-desc-error descriptor)))
+         (format nil "~s" row)))
+
+;;; ---------------------------------------------------------------------------
+;;; 6. 自动保存：损坏的快照 :DISCARD
+;;; ---------------------------------------------------------------------------
+
+(let* ((root (merge-pathnames "eikonal-restart-autosave/"
+                              (uiop:temporary-directory)))
+       (old (uiop:getenv "EIKONAL_AUTOSAVE_DIR")))
+  (unwind-protect
+       (progn
+         (ignore-errors
+          (uiop:delete-directory-tree root :validate t :if-does-not-exist :ignore))
+         (setf (uiop:getenv "EIKONAL_AUTOSAVE_DIR") (namestring root))
+         (ensure-directories-exist (merge-pathnames "autosave/" root))
+         (let ((file (merge-pathnames "autosave/corrupt.autosave" root)))
+           (with-open-file (out file :direction :output :if-exists :supersede
+                                    :external-format :utf-8)
+             (write-string "garbage" out))
+           (let ((outcome (eikonal.editor.base::editor-call-command-in-frame
+                           *frame* 'audit-autosave-entries '())))
+             (check "损坏快照：:recoveries 有 :discard"
+                    (and (eq :failed (eikonal.editor.base:command-outcome-status outcome))
+                         (member :discard (recovery-names outcome)))
+                    (format nil "~s" (eikonal.editor.base:command-outcome-recoveries
+                                      outcome)))
+             (check "损坏快照：未恢复时不删"
+                    (probe-file file)))
+           (let ((row (call "audit-autosave-entries" '() :recovery :discard)))
+             (check "带 :discard 重调：删掉损坏快照并读完"
+                    (and (eq :ok (getf row :status))
+                         (eql 0 (getf row :value))
+                         (null (directory (merge-pathnames "autosave/*.autosave"
+                                                           root))))
+                    (format nil "~s" row)))))
+    (setf (uiop:getenv "EIKONAL_AUTOSAVE_DIR") (or old ""))
+    (ignore-errors (uiop:delete-directory-tree root :validate t :if-does-not-exist :ignore))))
 
 (unless (report-audit :label "命令恢复项")
   (uiop:quit 1))

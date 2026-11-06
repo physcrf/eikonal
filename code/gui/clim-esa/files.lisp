@@ -351,6 +351,33 @@ MAKE-FILE-BUFFER，正文是真读进来的。"
             (mini:display-message "打开：~a（document surface）" (namestring path)))
           object))))
 
+(defun open-raw-source (path)
+  "坏页面的逃生口：把 PATH 当纯文本只读打开。
+
+`.eikon`/`.md` 解析失败时不该只剩「打不开」一条路：源码还在盘上，先让人看见它。
+只在原始缓冲区里显示，保存仍然走原文件（只读，避免把页面写坏）。
+"
+  (let* ((object (base:make-object path :kind :file))
+         (buffer (or (find-buffer-for-object object)
+                     (let ((buffer (base:make-empty-standard-buffer)))
+                       (setf (utils:name buffer)
+                             (unique-buffer-name nil (base:object-name object))
+                             (buf:filepath buffer) (base:object-path object)
+                             (base:buffer-file-format buffer) :text)
+                       (with-open-file (in path :direction :input
+                                                :external-format :utf-8)
+                         (base:fill-buffer-from-stream
+                          (eikonal.text.editing:point buffer) in))
+                       (setf (base:buffer-read-only-p buffer) t
+                             (buf:file-saved-p buffer) t
+                             (buf:file-write-time buffer) (file-write-date path))
+                       buffer))))
+    (when buffer
+      (show-buffer buffer)
+      (mini:display-message "以纯文本只读打开 ~a（页面解析失败）"
+                            (file-namestring path)))
+    object))
+
 (defun open-path (input)
   "按用户敲的路径 INPUT 打开一条路径：目录进 dired（dired 未加载时退回目录锚点
 标签页）、文件把正文读进来。
@@ -374,12 +401,15 @@ MAKE-FILE-BUFFER，正文是真读进来的。"
     ;; 不造 Cluffer 标签页。核心不知道具体后缀；`.eikon` 由 eikon 包注册。
     (when (and (not (base:directory-pathname-p path))
                (base:tree-document-format-p path))
-      (return-from open-path
-        (handler-case
-            (open-tree-main-surface path)
-          (error (condition)
-            (mini:display-message "打不开 ~a：~a" (namestring path) condition)
-            nil))))
+      ;; 解析失败时失败点上挂着 :open-source（见 OPEN-TREE-MAIN-SURFACE）；有恢复项就
+      ;; 交给命令边界/选择器，没有才在这里报一句 —— handler-case 会先展开栈，restart
+      ;; 那时候已经没了。
+      (handler-bind ((error (lambda (condition)
+                              (unless (find-restart :open-source condition)
+                                (mini:display-message "打不开 ~a：~a"
+                                                      (namestring path) condition)
+                                (return-from open-path nil)))))
+        (return-from open-path (open-tree-main-surface path))))
     ;; 目录进 dired（设计见 documentation/dired.md）：dired 未加载时保留旧的目录
     ;; 锚点标签页路径。
     (when (base:directory-pathname-p path)

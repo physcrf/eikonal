@@ -163,8 +163,13 @@
 AUTOSAVE-FORGET-SAVED-BUFFER 删。"
   (let ((entries '()))
     (dolist (file (autosave-files) (nreverse entries))
-      (let ((entry (handler-case (autosave-read-file file)
-                     (error () nil))))
+      ;; 损坏的快照不该让整条恢复命令失败：失败点上给 `:discard`（删掉这一份），
+      ;; 人/agent 选它之后循环继续读下一份。没有恢复项时错误照常往上走。
+      (let ((entry (restart-case (autosave-read-file file)
+                     (:discard ()
+                       :report "删除损坏的自动保存"
+                       (ignore-errors (delete-file file))
+                       nil))))
         (when entry
           (push entry entries))))))
 
@@ -282,7 +287,8 @@ AUTOSAVE-FORGET-SAVED-BUFFER 删。"
     (let ((state (or (gethash frame *autosave-frames*) '())))
       (setf (getf state :active) t)
       (setf (gethash frame *autosave-frames*) state))
-    (let ((entries (autosave-entries)))
+    ;; 启动时只是数一下；损坏的快照等 M-X RECOVER-AUTOSAVE 再处理（那里有 :discard）。
+    (let ((entries (ignore-errors (autosave-entries))))
       (when entries
         (ignore-errors
          (mini:display-message "~d 个自动保存；M-x recover-autosave 恢复"

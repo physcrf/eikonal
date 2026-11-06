@@ -1,8 +1,8 @@
 # W3 — Cut 2：一条命令路径与结果协议
 
-> 状态：in-progress（2026-11-06 开工；**slice 1：COMMAND-OUTCOME + EXECUTE-COMMAND**
-> 与 **slice 2a：恢复选择器 + :recovery 重调 + 只读/保存冲突 2 条 restart** 已落地；
-> 坏页面 / 包加载失败 / autosave 三条 restart 未做）。
+> 状态：completed（2026-11-06；slice 1/2a/2b 全部落地：outcome 协议、恢复选择器、
+> `:recovery` 重调、5 条 restart。只剩「删 frame 交接包装」与真实窗口的交互式
+> 选择器验收）。
 > 上位：[refoundation-roadmap.md](../refoundation-roadmap.md) §3.4、Cut 2；
 > [roadmap.md](../roadmap.md) 不变量 3；
 > 缺口：[status.md](../status.md) §3.1。
@@ -53,11 +53,15 @@ agent 都从同一个 `EXECUTE-FRAME-COMMAND` 边界过，成功给值、取消�
 - 新审计 `check-restarts`（10 项）：`:recoveries`、`:recovery` 重调、只读恢复、保存冲突
   不写盘 / 恢复后写盘。
 
-### slice 2b（未做）
+### slice 2b（已落地，2026-11-06）
 
-- 剩下 3 条 restart：坏页面（`.eikon` 解析失败 → 只读源码）、包加载失败、autosave
-  恢复（快照缺失/损坏 → `:discard`）。
-- 删 `editor-call-command-in-frame` 的 frame 交接包装，让 `EXECUTE-COMMAND` 直接可调用。
+- restart 3（坏页面）：`open-tree-main-surface` 的解析失败挂 `:open-source`，以纯文本
+  只读打开源码（`open-raw-source`）；`open-path` 只在**没有**恢复项时才报错退出。
+- restart 4（包加载失败）：`load-package` 的 ASDF 加载失败挂 `:skip`，包标
+  `:failed` + "skipped by restart"，启动继续。
+- restart 5（autosave）：`autosave-entries` 读损坏快照时挂 `:discard`，删掉这一份
+  再继续读；启动时的计数用 `ignore-errors`，不会因为坏快照打断开窗。
+- 剩：删 `editor-call-command-in-frame` 的 frame 交接包装（refactor，不阻塞本出口）。
 
 ## 3. 出口判据
 
@@ -78,6 +82,8 @@ agent 都从同一个 `EXECUTE-FRAME-COMMAND` 边界过，成功给值、取消�
   `:allow-once`、保存冲突 `:overwrite`/`:cancel`）；`run.lisp` 把真实窗口的选择器
   设成 `:prompt`。
 - 数字：`check-command-outcome` 13、`check-restarts` 10、`command-contract` 142、
-  `platform-command` 10、`file-io` 全绿；全量 `--full` 126 个审计 **CHECK-ALL-OK**。
-- 遗留：坏页面 / 包加载失败 / autosave 三条 restart（slice 2b）；`%COMMAND-RECOVERIES`
-  只收关键字命名的 restart（本项目的约定）。
+  `platform-command` 10、`file-io` 全绿；全量 `--full` 126 个审计 **CHECK-ALL-OK**（13m37s）。
+- slice 2b：`check-restarts` 17 项（含坏页面 `:open-source`、包加载 `:skip`、损坏快照
+  `:discard`）；全量 `--full` 126 个审计 **CHECK-ALL-OK**。
+- 遗留：删 `editor-call-command-in-frame` 的 frame 交接包装；真实窗口里交互式选择器
+  的验收由人做；`%COMMAND-RECOVERIES` 只收关键字命名的 restart（本项目的约定）。

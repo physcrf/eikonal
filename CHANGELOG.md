@@ -4,6 +4,14 @@
 > [历史进度日志](documentation/history/2026-11-history-logs.tar.gz)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-11-06 — W3 切片 2b：Cut 2 收口（5 条 restart）
+
+- 坏页面：`.eikon`/tree 文档解析失败挂 `:open-source`，以纯文本只读打开源码；
+  `open-path` 只在没有恢复项时退出。
+- 包加载：ASDF 加载失败挂 `:skip`，包标 `:failed`、启动继续。
+- 自动保存：损坏快照挂 `:discard`，删掉这一份继续读；启动计数不再被坏快照打断。
+- `check-restarts` 扩到 17 项（5 条 restart 全部有恢复测试）；`--full` 126 个审计，13m37s。
+
 ## 2026-11-06 — W3 切片 2a：恢复选择器与两条 restart（Cut 2）
 
 - 失败点上的 restart 现在真的可恢复：人机交互时迷你缓冲列出 `:recoveries`，

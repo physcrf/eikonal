@@ -7,6 +7,9 @@
 ;;; point。line view 是同一块 surface 的只读 session（Esc / C-x C-v），是逃生口。
 (cl:in-package #:eikonal.editor.base)
 
+;; FILES.LISP（后加载）里的坏页面逃生口；主 surface 只负责在失败点调用它。
+(declaim (ftype (function (t) t) open-raw-source))
+
 (defun document-main-mode-p (mode)
   "MODE 是否能在主编辑区用 document surface 编辑（源码 buffer 是 truth）。"
   (and mode
@@ -338,7 +341,11 @@ T8d 之后主窗格从开窗起就是 surface，所以多数情况下这里只�
              (eq (ignore-errors (eikonal.clim:frame-state frame)) :enabled)
              ;; T8d：主编区从开窗起就是 document surface；tree 文档直接装进它。
              (typep (editor-window frame) 'document-surface-pane))
-        (let* ((document (base:tree-document-load path))
+        (let* ((document (restart-case (base:tree-document-load path)
+                           (:open-source ()
+                             :report "以纯文本只读打开源码"
+                             (return-from open-tree-main-surface
+                               (open-raw-source path)))))
                (session (base:make-document-session
                          document
                          :mode (and format

@@ -194,7 +194,11 @@ after-command-hook 都在那里），区别只是这里带一个结果对象回�
           (setf (command-outcome-value outcome)
                 (eikonal.clim:execute-frame-command frame (cons command args)))
         (eikonal.clim:abort-gesture (condition)
-          (record-command-failure outcome condition))
+          (unless (eq (command-outcome-status outcome) :failed)
+            (record-command-failure outcome condition)))
         (error (condition)
-          (record-command-failure outcome condition))))
+          ;; 命令边界（HANDLER-BIND）已经记过就别再记：它是在 restart 还活着时记的，
+          ;; 这里栈已经展开，再记会把 :recoveries 抹成 NIL。
+          (unless (eq (command-outcome-status outcome) :failed)
+            (record-command-failure outcome condition)))))
     outcome))

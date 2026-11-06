@@ -105,6 +105,9 @@ CHECK-ALL-OK**；新增恢复演练、容器脚本与 `tools/check-doc-links.py`
 `invoke-restart`）与 `:recovery` 重调；只读 `:allow-once` 与保存冲突
 `:overwrite`/`:save-as`/`:cancel` 两条 restart 落地；`check-restarts` 10 项；
 `--full` 126 个审计 **CHECK-ALL-OK**（见 `dev/.gate.log`）。
+2026-11-06（W3 slice 2b，Cut 2 收口）：5 条 restart 齐了——坏页面 `:open-source`
+（纯文本只读打开源码）、包加载 `:skip`（标失败、启动继续）、损坏快照 `:discard`；
+`check-restarts` 17 项；`--full` 126 个审计 **CHECK-ALL-OK**（13m37s）。
 更早的验证记录（2026-11-01 及以前）见
 [history/2026-11-history-logs.tar.gz](history/2026-11-history-logs.tar.gz)；这里只保留最近一次。
 

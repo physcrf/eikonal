@@ -72,38 +72,50 @@
                                 (package-desc-systems descriptor)))))
         (setf (package-desc-status descriptor) :loading
               (package-desc-error descriptor) nil)
-        (handler-case
-            (progn
-              ;; **快照要在 ASDF 加载之前取**：包在文件加载时（documented norm，见
-              ;; extension-protocol.md §4.8）就往 hook 上挂函数。加载之后再快照，这些
-              ;; 函数会被当成「用户预先挂的基线」，RETIRE-PACKAGE 永远不会摘掉它们
-              ;; （markdown 的 markdown-mode-hook / before-save-hook 就是这样漏的）。
-              ;; 已有快照（重复 load / force 重载）时保留第一次的基线，别把上一轮装进去
-              ;; 的函数算成用户函数。
-              (let ((current (find-runtime-package
-                              (package-desc-name descriptor))))
-                (when (and current
-                           (null (package-desc-hook-snapshots current)))
-                  (setf (package-desc-hook-snapshots current)
-                        (%snapshot-hooks current))))
-              (dolist (system (package-desc-systems descriptor))
-                (asdf:load-system system :force reload-p))
-              (let ((loaded (find-runtime-package
-                             (package-desc-name descriptor))))
-                (setf (package-desc-status loaded) :loading)
-                (runtime-initialize loaded)
-                (setf (package-desc-status loaded) :loaded
-                      (package-desc-loaded-p loaded) t
-                      (package-desc-error loaded) nil)
-                (return-from load-package loaded)))
-          (error (condition)
+        ;; 加载失败时失败点上挂 `:skip`：人/agent 可以跳过这个包继续启动，
+        ;; 而不是整个启动被一个坏包挡住。
+        (restart-case
+            (handler-case
+                (progn
+                  ;; **快照要在 ASDF 加载之前取**：包在文件加载时（documented norm，见
+                  ;; extension-protocol.md §4.8）就往 hook 上挂函数。加载之后再快照，这些
+                  ;; 函数会被当成「用户预先挂的基线」，RETIRE-PACKAGE 永远不会摘掉它们
+                  ;; （markdown 的 markdown-mode-hook / before-save-hook 就是这样漏的）。
+                  ;; 已有快照（重复 load / force 重载）时保留第一次的基线，别把上一轮装进去
+                  ;; 的函数算成用户函数。
+                  (let ((current (find-runtime-package
+                                  (package-desc-name descriptor))))
+                    (when (and current
+                               (null (package-desc-hook-snapshots current)))
+                      (setf (package-desc-hook-snapshots current)
+                            (%snapshot-hooks current))))
+                  (dolist (system (package-desc-systems descriptor))
+                    (asdf:load-system system :force reload-p))
+                  (let ((loaded (find-runtime-package
+                                 (package-desc-name descriptor))))
+                    (setf (package-desc-status loaded) :loading)
+                    (runtime-initialize loaded)
+                    (setf (package-desc-status loaded) :loaded
+                          (package-desc-loaded-p loaded) t
+                          (package-desc-error loaded) nil)
+                    (return-from load-package loaded)))
+              (error (condition)
+                (let ((failed (find-runtime-package
+                               (package-desc-name descriptor))))
+                  (when failed
+                    (setf (package-desc-status failed) :failed
+                          (package-desc-error failed) (princ-to-string condition)
+                          (package-desc-loaded-p failed) nil)))
+                (error condition)))
+          (:skip ()
+            :report "跳过这个包，继续启动"
             (let ((failed (find-runtime-package
                            (package-desc-name descriptor))))
               (when failed
                 (setf (package-desc-status failed) :failed
-                      (package-desc-error failed) (princ-to-string condition)
-                      (package-desc-loaded-p failed) nil)))
-            (error condition)))))
+                      (package-desc-error failed) "skipped by restart"
+                      (package-desc-loaded-p failed) nil))
+              failed)))))
     descriptor))
 
 (defun load-runtime-packages (names &key force)
