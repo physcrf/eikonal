@@ -368,4 +368,6 @@ name/args/safety/approval 一致；错误码同源。
      C3 `tool-outcome` 投影并接到 `tools/outcome` 派发；棘轮已按实际值收紧；
      跨仓输入侧：`docs/capabilities.sexp`（21 个工具，含
      safety `:read/:write/:execute/:network` 与 approval `:deployment`）+
-     导出/校验脚本已落，`check-capability-manifest.py` 接入阶段守卫
+     导出/校验脚本已落，`check-capability-manifest.py` 接入阶段守卫；
+     eikonal 侧导出 14 条 agent-callable 命令，`check-capability-parity.py`
+     比较同名能力的 safety/approval（当前 overlap 0，显式报告）
