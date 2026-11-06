@@ -165,7 +165,7 @@ sbcl --non-interactive --load check-document-model.lisp
 | `check-visual-baseline` | 像素基线：5 场景 × 3 主题 × 2 字号 的 golden PNG，逐像素比（容差 0.1%）；`VISUAL_UPDATE=1` 重建（Q1-A7） |
 | `check-versions` | 工具链版本快照 vs 当前环境：只报告差异，缺基线才失败（Q1-B4） |
 | `check-undo` | 撤销/重做：document 事务分组、连续打字合并、装饰快照、redo 作废、按键 |
-| `check-window-position` | 窗口位置落盘：读写 round-trip、原子替换无 .tmp、坏文件读 NIL、无变化不写 |
+| `check-window-position` | 窗口位置写进 config.lisp：读回 X/Y、只改那一行（用户内容保留）、原子替换无 .tmp、坏行读 NIL、无变化不写、老文件迁移后删除 |
 | `check-window-switch` | 聊天面板/编辑区切换：焦点、命令表、光标、几何、整窗帮助（离屏真按键） |
 | `check-xref` | M-. 定义位置与 M-? 引用：行号落在真正的顶层形式（按行内容断言）、引用页可跳转 |
 

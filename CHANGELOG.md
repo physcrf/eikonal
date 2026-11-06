@@ -4,6 +4,16 @@
 > [历史进度日志](documentation/history/2026-11-history-logs.tar.gz)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-11-06 — 窗口位置收进 config.lisp
+
+- 窗口位置不再单占状态目录的 `window-position.lisp`，改为 `~/.eikonal.d/config.lisp`
+  里一行 `;;; eikonal-window-position: (:x … :y …)`。读/写都只认这一行，文件其余内容
+  逐字不动；只在退出时写一次（config 是用户手写文件，不在拖动时反复重写）。
+- 老版本 `window-position.lisp` 仍会读入，成功写进 config.lisp 后删除；升级后第一次
+  启动仍回到原位置。
+- `check-window-position` 改为在临时 config.lisp 上验：用户内容保留、重复行归一、
+  权限位不丢、坏行读 NIL、无变化不写、老文件迁移后删除（19 项）。
+
 ## 2026-11-06 — 统一 document 收口（UD1）、词边界（WB1）、门禁按改动选审计
 
 - UD1 Stage 0–5 收口：`document-position` = 路径 + 偏移；`.md` 默认树文档 + raw span

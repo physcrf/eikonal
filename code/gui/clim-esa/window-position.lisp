@@ -1,8 +1,24 @@
 ;;; 窗口在屏幕上的位置：记住上次的位置，下次启动把窗口开回原处。
 ;;;
 ;;; 用户 2026-10-16 要求：「以后启动的时候，面板放现在这个位置」。面板（整幅窗口）被搬到
-;;; 哪儿是个**本机状态**，跟聊天记录一样留在状态目录里，不写死进代码 —— 换显示器、换
-;;; 分辨率都是用户自己再搬一次的事。
+;;; 哪儿是个**本机状态**；2026-11-06 用户又要求把它收进 `~/.eikonal.d/config.lisp`，
+;;; 不再单占一个 `window-position.lisp`。
+;;;
+;;; 落盘形状是 config.lisp 里的一行注释：
+;;;
+;;;   ;;; eikonal-window-position: (:x 236 :y 133)
+;;;
+;;; 以 `+WINDOW-POSITION-MARKER+` 开头的行就是唯一真相：读的时候扫这一行，写的时候只替换
+;;; 这一行，别的内容逐字不动。写成注释而不是可执行形式，是因为 config.lisp 是用户手写的
+;;; Lisp（也可能正开在编辑器里）：编辑器回写时不该参与求值，也不该冒写坏用户代码的险；
+;;; 注释行即使被改坏，最坏也只是读回 NIL、照旧交给窗口管理器摆。
+;;;
+;;; **只在退出时写一次**：config.lisp 不是高频状态文件，拖动窗口时每秒重写一份用户配置
+;;; 既吵又危险（同步目录里更明显）。进程被强杀时最多丢这一次的位移。
+;;;
+;;; 老版本把位置放在状态目录的 window-position.lisp（`EIKONAL_STATE_DIR` 或
+;;; `~/.eikonal.d/`）。那份还在就继续读，升级后第一次启动仍回到原处；成功写进
+;;; config.lisp 之后把它删掉。
 ;;;
 ;;; **恢复**分两道，原因是本机实测：只走 CLIM 的 frame 几何（`:LEFT` / `:TOP` →
 ;;; `ADOPT-FRAME-PANES` 里的 `MOVE-AND-RESIZE-SHEET`）时，窗口在**显示之前**就被摆到目标，
@@ -16,13 +32,10 @@
 ;;; **记录**走 SDL2 后端的 `WINDOW-CONFIGURATION-EVENT`：窗口每被搬动一次，后端就拿
 ;;; `SDL_GetWindowPosition` 查一遍、把这个事件发给顶层 sheet，事件的 native region 就是
 ;;; 新的窗口矩形。挂一个 `:AFTER` 方法把左上角记下来即可；如果还有一笔「启动时要摆回的
-;;; 位置」，也在这时摆一次（见 RESTORE-WINDOW-POSITION-AT-STARTUP）。拖动时事件很密
-;;; （每个像素一条），落盘按秒节流；退出时 `FLUSH-WINDOW-POSITION` 兜底写一次。
+;;; 位置」，也在这时摆一次（见 RESTORE-WINDOW-POSITION-AT-STARTUP）。
 ;;;
-;;; 落盘形状是 Lisp 可读的 plist `(:X X :Y Y)`：跟 chats.lisp 一个路子（`PRIN1` /
-;;; `READ`，不维护解析器），并且同样**原子替换**（临时文件 + rename）——状态目录在本机
-;;; 是坚果云同步目录，不能让同步客户端看到半截文件。写不进去只 warning，绝不挡开窗或
-;;; 退出；读不回来就当没存过，照旧交给窗口管理器摆。
+;;; 写仍然**原子替换**（临时文件 + rename）：状态目录在本机是坚果云同步目录，不能让同步
+;;; 客户端看到半截文件。写不进去只 warning，绝不挡开窗或退出；读不回来就当没存过。
 ;;;
 ;;; **没验到的**：显示器布局变了之后那个坐标可能落在屏幕外。现在只把存下的位置原样交给
 ;;; 窗口位置那一层，没有拿当前屏幕尺寸去夹（拿屏幕尺寸要在 frame 建好之前问 port，这一版
@@ -30,23 +43,23 @@
 
 (cl:in-package #:eikonal.editor.base)
 
-(defparameter +window-position-file-name+ "window-position.lisp"
-  "状态目录里那个文件的文件名。")
+;;; ---------------------------------------------------------------------------
+;;; config.lisp 里那一行
+;;; ---------------------------------------------------------------------------
 
-;;; 状态目录复用聊天落盘那一份（EIKONAL_STATE_DIR 非空就用它，否则 ~/.eikonal.d/）：两台
-;;; 机器上它是同一处「本机状态」，再写一遍环境变量解析会漂。
+(defparameter +window-position-marker+ ";;; eikonal-window-position:"
+  "config.lisp 里窗口位置那一行的前缀；行尾跟着 `(:X X :Y Y)` 的 plist。")
+
+(defvar *window-position-file* nil
+  "窗口位置写进哪份用户初始化文件；EIKONAL 读完初始化文件后设成实际读的那一份。
+
+NIL 时回落到 `INIT-FILE-PATHNAME`（`~/.eikonal.d/config.lisp`）。")
+
+(defparameter +legacy-window-position-file-name+ "window-position.lisp"
+  "老版本的落盘文件名；只为升级时读一次、迁移完删掉，见文件头。")
 
 (defvar *window-position* nil
   "最近一次从窗口事件听来的位置 `(X Y)`；还没听到任何窗口事件时是 NIL。")
-
-(defvar *window-position-written* nil
-  "最近一次落盘的位置；与 *WINDOW-POSITION* 相同就不用再写。")
-
-(defvar *window-position-last-write* nil
-  "上次落盘的时刻（GET-INTERNAL-REAL-TIME），用来给拖动节流。")
-
-(defparameter +window-position-throttle-seconds+ 1
-  "拖动窗口时两次落盘之间至少隔这么多秒；超过的位移靠退出时那次兜底落盘补。")
 
 (defvar *window-position-target* nil
   "启动时要摆回的位置 `(X Y)`；摆到了（或被窗口管理器夹住、放弃）就清成 NIL。")
@@ -55,88 +68,164 @@
   "已经为 *WINDOW-POSITION-TARGET* 搬过几次；防着窗口管理器不认账时来回搬。")
 
 (defun window-position-pathname ()
-  "窗口位置落盘文件：状态目录下的 window-position.lisp。"
-  (merge-pathnames +window-position-file-name+ (eikonal.chat:chat-state-directory)))
+  "窗口位置写在哪份用户初始化文件里：实际读的那份，没读过就是首选路径。"
+  (or *window-position-file* (init-file-pathname)))
 
-(defun read-window-position ()
-  "读回上次记住的窗口位置 `(X Y)`。
+(defun legacy-window-position-pathname ()
+  "老版本的落盘文件：状态目录下的 window-position.lisp。"
+  (merge-pathnames +legacy-window-position-file-name+
+                   (eikonal.chat:chat-state-directory)))
 
-文件不在、读不动、或者内容不是两个整数都给 NIL（读不动时 warning 一声）—— 这一次就
-照旧交给窗口管理器摆，下次搬完还会再存。"
+(defun window-position-line (position)
+  "POSITION（`(X Y)`）在 config.lisp 里的那一行。"
+  (format nil "~a (:x ~d :y ~d)"
+          +window-position-marker+ (first position) (second position)))
+
+(defun window-position-line-p (line)
+  "LINE 是不是窗口位置那一行（只认行首的标记）。"
+  (let ((marker +window-position-marker+))
+    (and (<= (length marker) (length line))
+         (string= marker line :end2 (length marker)))))
+
+(defun parse-window-position-form (form)
+  "从 `(:X X :Y Y)` 里取 `(X Y)`；不是两个整数就给 NIL。"
+  (when (listp form)
+    (let ((x (getf form :x))
+          (y (getf form :y)))
+      (when (and (integerp x) (integerp y))
+        (list x y)))))
+
+(defun parse-window-position-line (line)
+  "从 config.lisp 的窗口位置行里读出 `(X Y)`；那行坏了给 NIL。
+
+只 READ 标记后面那一个 form（`*READ-EVAL*` 关掉），不碰文件里其余内容。"
+  (when (window-position-line-p line)
+    (handler-case
+        (parse-window-position-form
+         (let ((*read-eval* nil)
+               (*package* (find-package :keyword)))
+           (read-from-string line nil nil :start (length +window-position-marker+))))
+      (error () nil))))
+
+(defun read-config-window-position ()
+  "扫当前初始化文件里的窗口位置行；没有、读不动、那行坏了都给 NIL。"
   (let ((path (window-position-pathname)))
     (when (probe-file path)
       (handler-case
           (with-open-file (in path :direction :input :external-format :utf-8)
-            (let ((form (with-standard-io-syntax
-                          (let ((*read-eval* nil))
-                            (read in nil nil)))))
-              (let ((x (getf form :x))
-                    (y (getf form :y)))
-                (when (and (integerp x) (integerp y))
-                  (list x y)))))
+            (loop for line = (read-line in nil nil)
+                  while line
+                  for position = (parse-window-position-line line)
+                  when position return position))
+        (error (condition)
+          (warn "读 ~a 里的窗口位置出错，这次照旧摆窗口：~a" path condition)
+          nil)))))
+
+(defun read-legacy-window-position ()
+  "读老版本的 window-position.lisp（`(:X X :Y Y)`）；没有/坏了给 NIL。"
+  (let ((path (legacy-window-position-pathname)))
+    (when (probe-file path)
+      (handler-case
+          (with-open-file (in path :direction :input :external-format :utf-8)
+            (parse-window-position-form
+             (let ((*read-eval* nil)
+                   (*package* (find-package :keyword)))
+               (read in nil nil))))
         (error (condition)
           (warn "窗口位置读不回来，这次照旧摆窗口：~a" condition)
           nil)))))
+
+(defun read-window-position ()
+  "读回上次记住的窗口位置 `(X Y)`。
+
+先看 config.lisp，再看老版本的 window-position.lisp（升级迁移用）。都没有、读不动、
+内容不对都给 NIL —— 这一次就照旧交给窗口管理器摆，下次搬完还会再存。"
+  (or (read-config-window-position)
+      (read-legacy-window-position)))
+
+(defun replace-window-position-line (text line)
+  "把 TEXT 里第一条窗口位置行换成 LINE，返回新文本和「有没有变」。
+
+TEXT 的其余字节原样保留（包括末尾有没有换行）；旧版本留下的重复行只留一条；没有就
+在末尾补一行。"
+  (let* ((lines (uiop:split-string text :separator '(#\Newline)))
+         (seen-p nil)
+         (out '()))
+    (dolist (old lines)
+      (if (window-position-line-p old)
+          (unless seen-p
+            (push line out)
+            (setf seen-p t))
+          (push old out)))
+    (unless seen-p
+      ;; TEXT 以换行结尾时 SPLIT-STRING 会多给一个空串：插在它前面，别多出一行空白；
+      ;; 空文件则自己补一个换行，新建出来的 config.lisp 也以换行结尾。
+      (cond ((null out)
+             (push line out)
+             (push "" out))
+            ((string= (first out) "")
+             (setf out (list* "" line (rest out))))
+            (t
+             (push line out))))
+    (let ((new (format nil "~{~a~^~%~}" (nreverse out))))
+      (values new (not (string= new text))))))
+
+(defun delete-legacy-window-position-file ()
+  "迁移完成：删掉老版本的 window-position.lisp；删不掉只当没这回事。"
+  (let ((path (legacy-window-position-pathname)))
+    (when (probe-file path)
+      (ignore-errors (delete-file path)))))
 
 (defun restore-window-position-at-startup (position)
   "记下启动时要摆回的窗口位置（`(X Y)` 或 NIL），等窗口显示出来再摆（见文件头）。
 
 返回 POSITION，方便调用方把它当一条普通配置读。"
   (setf *window-position-target* position
-        *window-position-target-tries* 0)
+        *window-position-target-tries* 0
+        ;; 窗口一直没动时，退出那一次也要有机会把老文件迁进 config.lisp。
+        *window-position* position)
   position)
 
 (defun write-window-position (position)
-  "把 POSITION（`(X Y)`）原子地写进状态目录，返回写没写。
+  "把 POSITION（`(X Y)`）写进初始化文件的窗口位置行，返回文件有没有真的改动。
 
-先写同目录的临时文件再 rename 覆盖（见文件头）；失败时把临时文件删掉，别留在状态目录里
-被同步上去，并 warning 一声。"
-  (let* ((path (window-position-pathname))
-         (temporary (merge-pathnames
-                     (format nil ".window-position-~d-~d.tmp"
-                             (get-universal-time) (random 1000000))
-                     (uiop:pathname-directory-pathname path))))
-    (ensure-directories-exist path)
+只替换那一行，别的内容逐字保留；原子替换交给 BASE:CALL-WITH-ATOMIC-OUTPUT-FILE
+（同目录临时文件 + rename，保留权限位、跟随符号链接，见 base/file-io-write.lisp）。
+写成功后顺手删掉老版本的 window-position.lisp；写不进去只 warning 一声。"
+  (let ((path (window-position-pathname))
+        (line (window-position-line position)))
     (handler-case
-        (progn
-          (with-open-file (out temporary :direction :output :if-exists :supersede
-                                          :if-does-not-exist :create
-                                          :external-format :utf-8)
-            (with-standard-io-syntax
-              (prin1 (list :x (first position) :y (second position)) out))
-            (terpri out))
-          (uiop:rename-file-overwriting-target temporary path)
-          t)
+        (let ((old (if (probe-file path)
+                       (uiop:read-file-string path :external-format :utf-8)
+                       "")))
+          (multiple-value-bind (new changed-p)
+              (replace-window-position-line old line)
+            (when changed-p
+              (base:call-with-atomic-output-file
+               path
+               (lambda (out) (write-string new out))))
+            (delete-legacy-window-position-file)
+            changed-p))
       (error (condition)
-        (ignore-errors (delete-file temporary))
         (warn "窗口位置记不下来（下次开机回到旧位置）：~a" condition)
         nil))))
 
 (defun save-window-position ()
-  "把当前知道的窗口位置落盘；位置没变就不写。返回写没写。"
-  (when (and *window-position*
-             (not (equal *window-position* *window-position-written*))
-             (write-window-position *window-position*))
-    (setf *window-position-written* *window-position*
-          *window-position-last-write* (get-internal-real-time))
-    t))
+  "把当前知道的窗口位置写进 config.lisp；文件里已经是这个值就不动。返回写没写。"
+  (when *window-position*
+    (write-window-position *window-position*)))
 
 (defun flush-window-position ()
-  "退出前把还没落盘的位置写掉：拖动时按秒节流，最后那一下可能还没写（见 GUI.LISP 的
-EIKONAL）。"
+  "退出前把窗口位置写进 config.lisp（见 GUI.LISP 的 EIKONAL）。"
   (save-window-position))
 
 (defun note-window-position (x y)
-  "SDL 报告窗口左上角搬到了 (X, Y)：记住，必要时立刻落盘。
+  "SDL 报告窗口左上角搬到了 (X, Y)：记住，退出时再落盘。
 
-拖动时每个像素一条事件，落盘按 `+WINDOW-POSITION-THROTTLE-SECONDS+` 节流；位置真的变了
-才动文件（缩放窗口也会发这个事件，但左上角没变）。"
+拖动时每个像素一条事件，但 config.lisp 是用户手写的文件，不在拖动过程中反复重写
+（见文件头）。位置真的变了才记（缩放窗口也会发这个事件，但左上角没变）。"
   (unless (equal (list x y) *window-position*)
-    (setf *window-position* (list x y))
-    (when (or (null *window-position-last-write*)
-              (>= (- (get-internal-real-time) *window-position-last-write*)
-                  (* +window-position-throttle-seconds+ internal-time-units-per-second)))
-      (save-window-position))))
+    (setf *window-position* (list x y))))
 
 (defmethod eikonal.clim:handle-event :after
     ((sheet t) (event eikonal.clim:window-configuration-event))

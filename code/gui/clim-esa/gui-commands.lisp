@@ -19,8 +19,10 @@ FIND-PACKAGE 兜住 —— 否则启动第一下就崩（用户 2026-10-26 报
 
 (defun eikonal (&key new-process (process-name "Eikonal"))
   ;; 用户初始化文件（~/.eikonal.d/config.lisp，像 .emacs）：在造 frame 之前读，配置才来得及生效。
-  ;; 里面可以设凭据、改键表等；出错只报告不挡启动（见 init-file.lisp）。
-  (load-init-file)
+  ;; 里面可以设凭据、改键表等；出错只报告不挡启动（见 init-file.lisp）。窗口位置也写在这份
+  ;; 文件里（见 window-position.lisp）：记下实际读了哪一份，退出时只改那一份里的位置行。
+  (let ((init-file (load-init-file)))
+    (setf *window-position-file* (or init-file (init-file-pathname))))
   ;; 初始化文件可以自己 (load-theme ...)；EIKONAL_THEME 是启动时的环境入口，放在
   ;; init-file 之后读，环境变量因此能盖过配置文件里的默认主题。
   (load-configured-theme)
