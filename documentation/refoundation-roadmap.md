@@ -338,8 +338,9 @@ name/args/safety/approval 一致；错误码同源。
    [`tools-slice-plan.md`](../../eikonal.harness/docs/tools-slice-plan.md)）；eikonal 开 Cut 1a 的
    feature flag。**进展（2026-11-07）**：
    - 切片 1 tools：M0 宏 + M1 `web_fetch` + M2 `read` + M3 `bash`；
-     Stage B1 内部对象化（view / scheduler / fused signal / cancellation），
-     `core/tools` 258 → 233 getf；B2–B4 依赖插件 waterfall 协议（切片 5）
+     Stage B1 内部对象化（view / scheduler / fused signal / cancellation）、
+     B2 result 管线入口对象化、B3 execution 读取路径对象化；
+     `core/tools` 258 → 171 getf（预算 171/134），B4 入口/决策与插件 waterfall 留到切片 5
    - 切片 2 events：E0–E3 信封层收口（5 类 + codec + append/decode + agent 入口）
    - 切片 3 messages：M0 协议、M1 DeepSeek 入口、M2a accessor、M2c stream chunk、
      M2b 对象构造器与 send/request/event/seed 边界全部就绪；默认 `create-*`
