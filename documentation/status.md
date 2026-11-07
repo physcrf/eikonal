@@ -59,7 +59,7 @@
 ```sh
 make check                              # style + typesetting 测试 + 闭包：结构 + 构建
 make audit                              # 另跑全部 headless 审计（数量以输出为准）
-make workspace                          # 另跑 harness 全量伞（186 核心 + 22 宿主）
+make workspace                          # 另跑 harness 全量伞（162 核心 + 6 宿主）
 (asdf:test-system "eikonal.editor")     # 等价于 make audit
 ```
 

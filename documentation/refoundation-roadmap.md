@@ -206,10 +206,10 @@ ASDF 是天然的插件加载器：插件就是一个 system，`asdf:load-system
 
 | 类别 | 典型模块 | 处理 |
 | --- | --- | --- |
-| **Keep** | `llm/*`、`fs/*`、`sandbox/*`、`mcp/*`、`lsp/*`、`ptc-runtime/*`、`sdk/*` 的 wire 层 | 能力实现，保留；只在边界加 codec |
+| **Keep** | `llm/*`、`fs/*`、`sandbox/*`、`mcp/*`、`ptc-runtime/*`、`sdk/*` 的 wire 层 | 能力实现，保留；只在边界加 codec |
 | **Wrap** | `cordis`、`core/tools`、`core/session`、`core/agent-loop`、`boot` | 保留公共 API，内部逐步换 Lisp 协议 |
 | **Rewrite** | `define-tool`、`define-plugin`、`define-event`、`defconfig`、condition/restart | 插件 SDK，必须 Lisp 原生 |
-| **Retire** | 未使用的 `experimental/*`、`host/apps/acp` 桩、Cordis fiber/epoch/proxy、Schemastery 内部 schema 对象、手写 condition 样板 | 先冻结，替代品通过测试后删 |
+| **Retire** | 未使用的 `experimental/*`、`host/apps/acp` 桩、Cordis fiber/epoch/proxy、Schemastery 内部 schema 对象、手写 condition 样板（RETIRE 已于 2026-11-07 清零，见 §4.3） | 先冻结，替代品通过测试后删 |
 
 分类标准：**eikonal 的聊天主链路是否依赖它**、**它是不是叶子能力**、**它是不是 TS 形状的基础设施**。
 
@@ -378,7 +378,7 @@ name/args/safety/approval 一致；错误码同源。
      `settings-options` / `settings-hooks` / `resolved-config` 对象）、
      C2 十一个真实消费者（bash-local、agent-default-model、permission-presets、
      subagent、agent-loop、llm-deepseek、web-search-deepseek、standard-driver、
-     minimal、minimal-driver、turn）、
+     minimal、minimal-driver（后删除）、turn）、
      C3 `tool-outcome` 投影并接到 `tools/outcome` 派发；棘轮已按实际值收紧；
      C1.5 `define-harness-error` 宏与注册表已落，goal（9 类）/ tool-jobs（1 类）
      试点迁移，goal 套件加一条遍历子类的运行时断言；
