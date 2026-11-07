@@ -327,9 +327,12 @@ ASDF 是天然的插件加载器：插件就是一个 system，`asdf:load-system
   `user/message`、`system/assistant/tool-result` 与 `tool/call` 也迁到
   `user-message-event-message` / `message-event-*` / `tool-call-event-*`。
   所有 typed accessor 都带 `cons` 回退：未 decode 的 wire plist 仍能读，
-  调用点因此可以逐个迁移。生产计数 50 → 23；剩余 23 处是 snapshot/offload
-  边界、raw fallback 自身，以及尚未立类的其它事件类型。回放逐字节一致仍由
-  `core/session` 的 decode→encode 测试钉住（套件 1335 checks）。
+  调用点因此可以逐个迁移。生产计数 50 → **4**，剩下 4 处全是 snapshot /
+  image-offload 边界。另给 10 个次级事件类型立了类与 accessor
+  （`session/title`、`working-directory/change`、`sandbox/mode`、`todo/write`、
+  `request/header`、`approval/policy`、`agent/inbox/spliced`、
+  `agent-preset/selected`、`delivery-accepted`、`subagent/model-selection-policy`）。
+  回放逐字节一致仍由 `core/session` 的 decode→encode 测试钉住（套件 1365 checks）。
 - **生产 restart**：registry 的 recovery policy 现在是真正的 `handler-bind`
   挂在 `tool-call-failed` 上（`core/tools/src/index.lisp`），`web_fetch` 的
   `:retryable` 经它走 `retry-tool-call`。`check-restarts.py` 新增一条：至少
