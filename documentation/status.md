@@ -113,6 +113,12 @@ CHECK-ALL-OK**；新增恢复演练、容器脚本与 `tools/check-doc-links.py`
 document 审计走一个镜像（`dev/audits/groups.sexp` 的 `document-core`），其余单跑；
 **CHECK-ALL-OK**，1m32s，`dev/gate-report.sexp` 里逐审计有 `checks/failures`。
 `--full` 的默认行为不变（分组是 opt-in）。
+2026-11-07（P2 三项）：**上游**冻结为 `dsh-0.2.2-alpha.2-351`，Lisp 树是唯一真源
+（harness `docs/upstream-strategy.md`）；**包 API** 实测 168 包 6,025 个导出、生产
+跨包内部引用 1 处（属性键）、测试 126 处进棘轮，不做 `-internal` 拆分
+（`docs/package-api.md` + `check-package-internals.py` 已进阶段守卫）；
+**并发**契约成文（`docs/concurrency-contract.md`），chat 侧 8×50 压测与落盘脏标记
+加锁落地。
 2026-11-07（Cut 5 指标）：harness `./run-tests.sh` **167/167**（`TESTS-SUMMARY
 selected=167 passed=167 failed=0`）。第一次跑选了 167 个但含第三方 `serapeum/tests`：
 `.scratch-home/.quicklisp` 是整棵 quicklisp 树的 symlink，`**/*.asd` 扫描把发行版

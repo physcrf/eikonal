@@ -378,8 +378,12 @@ ASDF 是天然的插件加载器：插件就是一个 system，`asdf:load-system
   决策、保留项与「该不该跟」的判据见 harness
   [`docs/upstream-strategy.md`](../../eikonal.harness/docs/upstream-strategy.md)；
   drift checklist 标记为冻结历史。
-- **包 API 收口**：168 个包导出 6,025 个符号，测试直接驱动内部名字。至少把
-  `-internal` 包 / 导出分层，让「稳定面」可被下游引用。
+- **包 API 收口**：**已测量并定规则（2026-11-07）**——168 包 6,025 个导出里，
+  生产跨包内部引用只有 **1 处**（有意的属性键）；测试 126 处走棘轮（只降不升）。
+  据此不做 `-internal` 包拆分。规则与数字见 harness
+  [`docs/package-api.md`](../../eikonal.harness/docs/package-api.md)；守卫
+  `tools/check-package-internals.py` 已进阶段守卫，`cordis` 的
+  `events-dispatch` 顺势导出（9 个调用点改单冒号）。
 - **并发契约**：**已写（2026-11-07）**——harness
   [`docs/concurrency-contract.md`](../../eikonal.harness/docs/concurrency-contract.md)
   定「单写者 / 唯一同步表 / 叶子锁 / 快照读」与不支持项；eikonal 的
