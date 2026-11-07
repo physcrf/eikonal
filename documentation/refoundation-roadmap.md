@@ -306,8 +306,9 @@ ASDF 是天然的插件加载器：插件就是一个 system，`asdf:load-system
 
 **P1：三块真正的 Lisp 化（下一段的主工作）**
 
-1. **typed event data**。信封已 typed，`(getf (event-data event) …)` 仍有 213 处
-   （[`lispification-status.md`](../../eikonal.harness/docs/lispification-status.md) §4.2）。
+1. **typed event data**。信封已 typed，`(getf (event-data event) …)` 仍有
+   213 处（2026-11-07 实测：生产 50 处、含测试 211 处；
+   [`lispification-status.md`](../../eikonal.harness/docs/lispification-status.md) §4.2）。
    按事件类型生成类 + `encode-event` / `decode-event` 表，未知类型保留 raw plist
    做前向兼容。这是剩余工作里性价比最高的一块。
 2. **让 restart 有生产用户**。全仓 5 条 restart（`core/tools/src/recovery.lisp`），
@@ -318,6 +319,25 @@ ASDF 是天然的插件加载器：插件就是一个 system，`asdf:load-system
    注释也算；`%defconfig-option` 的注释自己承认是为了躲开计数，约 500 处
    `json-object-field` 是同一查找换名。改成「导出的函数签名不得出现裸 plist
    （`*-from-wire` / `*-to-wire` 除外）」，或至少排除注释并计入边界访问器。
+
+**P1 进展（2026-11-07）**
+
+- **typed event data**：5 个核心事件（`turn/start`、`turn/end`、`step/start`、
+  `step/end`、`session/end-seed`）的生产 `(getf (event-data …))` 已归零；
+  `user/message`、`system/assistant/tool-result` 与 `tool/call` 也迁到
+  `user-message-event-message` / `message-event-*` / `tool-call-event-*`。
+  所有 typed accessor 都带 `cons` 回退：未 decode 的 wire plist 仍能读，
+  调用点因此可以逐个迁移。生产计数 50 → 23；剩余 23 处是 snapshot/offload
+  边界、raw fallback 自身，以及尚未立类的其它事件类型。回放逐字节一致仍由
+  `core/session` 的 decode→encode 测试钉住（套件 1335 checks）。
+- **生产 restart**：registry 的 recovery policy 现在是真正的 `handler-bind`
+  挂在 `tool-call-failed` 上（`core/tools/src/index.lisp`），`web_fetch` 的
+  `:retryable` 经它走 `retry-tool-call`。`check-restarts.py` 新增一条：至少
+  一个生产 `handler-bind` 挂 `tool-call-failed` / `tool-approval-refused`；
+  当前 1 处。eikonal 侧的审批重问（`retry-approval`）仍未接，留在 P1 剩余。
+- **语义边界**：`check-plist-boundary.py` 现在先剥注释/字符串再计数，并把
+  `json-object-field` 作为第三条棘轮计入预算；`plist-boundary.budget` 已按新
+  口径重设。完整的「导出函数签名不得出现裸 plist」检查仍未做，是 P1 剩余。
 
 **P2：战略性，等 P1 之后**
 
