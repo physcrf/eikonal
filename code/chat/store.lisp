@@ -344,6 +344,10 @@ single-file snapshot without paying for it on every turn.
                 *chat-store-dirty-p* nil))
         (or wrote-session wrote-legacy)))))
 
+(defvar *chat-store-dirty-lock* (bt:make-lock "eikonal chat store dirty")
+  "护脏标记与脏会话表：CHAT-APPEND 可能从后端/看门狗/frame 多个线程调进来，
+  两个 SETF 不能裸奔。")
+
 (defun chat-store-note-change (&optional session)
   "会话变了一下（追加了消息等）：标脏，必要时立刻保存。
 
@@ -357,9 +361,10 @@ SHUTDOWN-CHAT 那几处兜底写掉。
 `*CHAT-STORE-HOLD-SAVES*` 为真时**连节流那次也不写**：调用方马上会自己存（见那个变量的
 注释）。脏标记照旧标上，不会丢。"
   (unless *chat-store-loading-p*
-    (setf *chat-store-dirty-p* t)
-    (when session
-      (setf (gethash session *chat-store-dirty-sessions*) t))
+    (bt:with-lock-held (*chat-store-dirty-lock*)
+      (setf *chat-store-dirty-p* t)
+      (when session
+        (setf (gethash session *chat-store-dirty-sessions*) t)))
     (when (and (not *chat-store-hold-saves*)
                (or (null *chat-store-last-save*)
                    (>= (chat-seconds-since *chat-store-last-save*)

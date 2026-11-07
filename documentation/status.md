@@ -261,7 +261,9 @@ document 审计走一个镜像（`dev/audits/groups.sexp` 的 `document-core`）
   `:message` 事件链的投影（`code/chat/event-log.lisp`），序号连续；整链替换（落盘
   恢复、探针清空）时从新链重建。流式分片（`:reasoning-delta` / `:answer-delta` /
   两个 `-end`）也进日志，实时正文改为投影缓存，旧的 `%LIVE-*` 槽与锁已删。
-  工具调用 / 审批事件仍是后续切片。`check-chat-log` 21 项。
+  工具调用 / 审批事件仍是后续切片。`check-chat-log` 24 项，含 8 线程 × 50 条
+  并发压测（消息一条不丢、日志序号 1..400 连续）；落盘的脏标记/脏会话表也加了
+  自己的锁。
 - 长会话首帧（typeset surface）：800 条消息 document+首次排版约 14ms（CLIM 度量，
   见 `check-layout-perf`），绘制只走视口（20k 行整篇 1110ms → 视口 2ms）。
   旧自绘窗格已删除，不再有 fallback 路径。

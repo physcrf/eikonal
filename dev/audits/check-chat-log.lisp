@@ -106,6 +106,37 @@
            (equal (texts (eikonal.chat::chat-log-project (session-log restored)))
                   '("问题" "回答" "系统提示")))))
 
+;;; 并发：8 个线程各追加 50 条。写锁必须同时守住消息链与事件日志。
+(let ((session (make-audit-session))
+      (threads '())
+      (old-hold eikonal.chat::*chat-store-hold-saves*))
+  (setf eikonal.chat::*chat-store-hold-saves* t)
+  (unwind-protect
+       (progn
+         (dotimes (i 8)
+           (let ((id i))
+             (push (bt:make-thread
+                    (lambda ()
+                      (dotimes (j 50)
+                        (eikonal.chat:chat-append-message
+                         session :user (format nil "~d-~d" id j))))
+                    :name (format nil "audit-append-~d" id))
+                   threads)))
+         (mapc #'bt:join-thread threads))
+    (setf eikonal.chat::*chat-store-hold-saves* old-hold))
+  (let* ((messages (eikonal.chat:chat-session-messages session))
+         (events (eikonal.chat::chat-log-events (session-log session)))
+         (seqs (mapcar #'eikonal.chat::chat-event-seq events))
+         (projected (eikonal.chat::chat-log-project (session-log session))))
+    (check "8 线程 × 50 条：消息一条不丢"
+           (= 400 (length messages))
+           (format nil "~d" (length messages)))
+    (check "8 线程 × 50 条：日志 400 条、序号 1..400 连续"
+           (equal seqs (loop for i from 1 to 400 collect i))
+           (format nil "~d 条" (length seqs)))
+    (check "并发后投影与消息链一致"
+           (equal (texts projected) (texts messages)))))
+
 (unless (report-audit :label "聊天事件日志检查")
   (sb-ext:exit :code 1))
 (format t "~&@@@ CHAT-LOG-OK~%")
