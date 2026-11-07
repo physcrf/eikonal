@@ -34,8 +34,13 @@ RUN-TURN-STREAMING 交回，这里按同一顺序补。
       (multiple-value-bind (after streamed streamed-messages)
           (handler-case
               (if on-message
-                  (run-turn-streaming agent session prompt since on-message)
-                  (values (eikonal.harness.boot.turn:run-turn agent prompt) nil nil))
+                  (call-with-approval-retry
+                   (lambda ()
+                     (run-turn-streaming agent session prompt since on-message)))
+                  (call-with-approval-retry
+                   (lambda ()
+                     (values (eikonal.harness.boot.turn:run-turn agent prompt)
+                             nil nil))))
             (error (condition)
               ;; 回合线程里抛错时也要收口两件事：已经产生的事件里的用量（下一次启动/
               ;; 面板要显示），和「请求过打断」那张表里的记号（不收的话下一回合会被

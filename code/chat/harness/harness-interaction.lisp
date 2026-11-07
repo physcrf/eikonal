@@ -148,6 +148,26 @@ EIKONAL_UI_ERROR，免得那个错误以别的形状逃出去（模型看不到�
                                          signal))))))
           (error () (funcall next request))))))
 
+(defun call-with-approval-retry (thunk)
+  "Call THUNK, retrying an approval once when the channel was transiently unavailable.
+
+Only `:UNAVAILABLE' is retried: it means the request never reached a human (no
+answerer, or the UI raised), while `:REJECTED' and `:CANCELLED' are a person's
+answer and must stand.  The retry rides the harness's RETRY-APPROVAL restart, so
+the second question is the one the user sees, not a new tool call.  A turn that
+asks for several approvals retries each one at most once."
+  (let ((retried nil))
+    (handler-bind
+        ((eikonal.harness.core.tools:tool-approval-refused
+           (lambda (condition)
+             (when (and (not retried)
+                        (eq (eikonal.harness.core.tools:tool-approval-refused-outcome
+                             condition)
+                            :unavailable))
+               (setf retried t)
+               (eikonal.harness.core.tools:retry-approval)))))
+      (funcall thunk))))
+
 (defun register-approval-answerer (backend ctx)
   "在树的上下文 CTX 上挂 approval answerer，返回它的 disposer（挂不上就给 NIL）。"
   (let ((event (find-symbol "APPROVAL/REQUEST" +approval-package+)))
