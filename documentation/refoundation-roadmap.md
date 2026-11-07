@@ -380,8 +380,11 @@ ASDF 是天然的插件加载器：插件就是一个 system，`asdf:load-system
   drift checklist 标记为冻结历史。
 - **包 API 收口**：168 个包导出 6,025 个符号，测试直接驱动内部名字。至少把
   `-internal` 包 / 导出分层，让「稳定面」可被下游引用。
-- **并发契约**：同步回合 + eikonal 的 0.3s 轮询、两把锁、回收线程；`log.md` §4.4
-  自己承认容器哈希表无锁。补「每服务单写者 + 锁序」的契约与一个并发压力测试。
+- **并发契约**：**已写（2026-11-07）**——harness
+  [`docs/concurrency-contract.md`](../../eikonal.harness/docs/concurrency-contract.md)
+  定「单写者 / 唯一同步表 / 叶子锁 / 快照读」与不支持项；eikonal 的
+  `check-chat-log` 有 8 线程 × 50 条并发压测（消息不丢、日志序号连续），
+  落盘脏标记也补了锁。harness 侧注册表压力测试与「持锁不回调」的静态检查列为后续。
 
 **顺序与判据**
 

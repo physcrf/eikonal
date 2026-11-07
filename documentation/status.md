@@ -113,6 +113,11 @@ CHECK-ALL-OK**；新增恢复演练、容器脚本与 `tools/check-doc-links.py`
 document 审计走一个镜像（`dev/audits/groups.sexp` 的 `document-core`），其余单跑；
 **CHECK-ALL-OK**，1m32s，`dev/gate-report.sexp` 里逐审计有 `checks/failures`。
 `--full` 的默认行为不变（分组是 opt-in）。
+2026-11-07（Cut 5 指标）：harness `./run-tests.sh` **167/167**（`TESTS-SUMMARY
+selected=167 passed=167 failed=0`）。第一次跑选了 167 个但含第三方 `serapeum/tests`：
+`.scratch-home/.quicklisp` 是整棵 quicklisp 树的 symlink，`**/*.asd` 扫描把发行版
+也扫了进来。改成 stub `setup.lisp` + 枚举跳过点目录后，选中的正好是本仓 167 个
+`/tests` system。
 2026-11-07（Cut 4 收口 + 全量回归）：`--full` 127 个审计里 125 个绿；两个红是
 跨仓漂移——harness 的 `view` 已返回 `tool-view` 结构，`action-space` / `agent-eval`
 还在 `(getf … :visible)`。改用 `tool-view-visible` 后
