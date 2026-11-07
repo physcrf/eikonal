@@ -354,7 +354,9 @@ name/args/safety/approval 一致；错误码同源。
    - 切片 1 tools：M0 宏 + M1 `web_fetch` + M2 `read` + M3 `bash`；
      Stage B1 内部对象化（view / scheduler / fused signal / cancellation）、
      B2 result 管线入口对象化、B3 execution 读取路径对象化；
-     `core/tools` 258 → 171 getf（预算 171/134），B4 入口/决策与插件 waterfall 留到切片 5
+     `core/tools` 258 → 171 getf（预算 171/134）；B2 的入口/出口段已收口，
+     B4 审计结论是入口/决策/插件 waterfall 均属允许边界，不再换 struct
+     （见 `registry-objectification-plan.md` §4.2）
    - 切片 2 events：E0–E3 信封层收口（5 类 + codec + append/decode + agent 入口）
    - 切片 3 messages：**完成**——M0 协议、M1 DeepSeek 入口、M2a accessor、
      M2b 五个 `create-*` 构造器对象化、M2c stream chunk；`(getf message …)`
