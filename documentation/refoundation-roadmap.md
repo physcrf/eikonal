@@ -169,9 +169,10 @@ session log 内部是对象，回放按类分派；未知事件仍可落 raw pli
 host/UI 边界做 codec。**2026-11-07 已部分落地**：`settings` 的 `defconfig` 从槽表生成
 类 / 谓词 / 构造器（`:key`、`:default`），`bash-local-config`、`selection-config`、
 `agent-loop-settings`、`subagent-config` 四个跨模块视图，以及 settings 内部的
-`settings-hooks`、`provider-config` 已迁移；`bash-local` 试点从同一槽表生成
-`+config-schema+`（`:type` / `:schema-default` / `:min` / `:max` / `:step`），
-`validate-config` 仍在 schemastery 的文档/校验边界执行。
+`settings-hooks`、`provider-config` 已迁移；`bash-local` 与 `agent-loop` 试点从同一槽表生成
+`+config-schema+`（`:type` / `:schema-default` / `:min` / `:max` / `:step`，
+或 `:schema` 表达式处理 array-of-object），`validate-config` 仍在 schemastery 的
+文档/校验边界执行。
 
 ### 4.2 插件生命周期：Cordis → ASDF + scope
 
