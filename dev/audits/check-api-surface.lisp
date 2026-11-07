@@ -88,6 +88,41 @@
           (length exported)))
 
 ;;; ---------------------------------------------------------------------------
+;;; 1b. manifest ↔ 导出（Cut 3c：导出表从 manifest 生成，不再手维护）
+;;; ---------------------------------------------------------------------------
+
+(defparameter *api-manifest*
+  (merge-pathnames "code/api/api-manifest.sexp" *checkout-root*))
+
+(defun read-api-manifest ()
+  (when (probe-file *api-manifest*)
+    (with-open-file (in *api-manifest* :external-format :utf-8)
+      (let ((*read-eval* nil) (*package* (find-package '#:cl-user)))
+        (read in)))))
+
+(let* ((manifest (read-api-manifest))
+       (declared (and manifest
+                      (mapcar (lambda (symbol)
+                                (string-upcase (symbol-name symbol)))
+                              (getf manifest :exports))))
+       (exported (mapcar #'symbol-name (exported-symbols)))
+       (missing (and declared (set-difference declared exported :test #'string=)))
+       (extra (and declared (set-difference exported declared :test #'string=)))
+       (listed (loop for group in (table-groups) append (rest group))))
+  (check "api-manifest.sexp 存在且格式为 1"
+         (and manifest (eql 1 (getf manifest :format)))
+         (format nil "~a" *api-manifest*))
+  (check "api-manifest 与 eikonal.api 导出一一对应"
+         (and declared (null missing) (null extra))
+         (format nil "manifest ~d，导出 ~d；缺 ~s，多 ~s"
+                 (length declared) (length exported)
+                 (subseq (or missing '()) 0 (min 5 (length missing)))
+                 (subseq (or extra '()) 0 (min 5 (length extra)))))
+  (check "api-manifest 与分层表项数一致"
+         (and declared (= (length declared) (length listed)))
+         (format nil "manifest ~d，表 ~d" (length declared) (length listed))))
+
+;;; ---------------------------------------------------------------------------
 ;;; 2. 稳定面必须有文档字符串
 ;;; ---------------------------------------------------------------------------
 

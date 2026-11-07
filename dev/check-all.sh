@@ -262,6 +262,8 @@ python3 "$eikonal/tools/check-file-size.py"
 python3 "$eikonal/tools/check-doc-facts.py"
 # 文档链接与 `./dev/...` / `make ...` 命令必须真的能落地（Q1-D3）。
 python3 "$eikonal/tools/check-doc-links.py"
+# Cut 3c：eikonal.api 的导出表由 api-manifest.sexp 生成（纯文本检查，秒级）。
+python3 "$eikonal/tools/api-manifest.py" --check
 
 say "=== 2/2 editor build (no window) ==="
 ( cd "$eikonal" && EIKONAL_PACKAGES=0 EIKONAL_PACKAGE_AUTO_LOAD=none \

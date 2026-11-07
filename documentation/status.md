@@ -273,6 +273,9 @@ CHECK-ALL-OK**；新增恢复演练、容器脚本与 `tools/check-doc-links.py`
   **API 分层（LM1-D）**：493 个导出全部归到 `:stable`（200）/ `:experimental`（85）/
   `:internal`（208），表在 [code/api/surface.lisp](../code/api/surface.lisp)，
   规则见 [api-stability.md](api-stability.md)；九个包与 extending.md 只引用稳定面。
+  **导出表已生成（Cut 3c，2026-11-07）**：`code/api/api-manifest.sexp` 是唯一手写来源，
+  `packages.lisp` 的 `:export` 由 `tools/api-manifest.py --write` 生成；
+  `--check` 进结构门禁，`check-api-surface` 在加载镜像里再对 manifest ↔ 导出 ↔ 分层表。
   九个包的清单与包内 `define-runtime-package` 统一要求 API 13。
   清单 API 版本：markdown/math/image/link/pdf/smex/eikon/latex/ebib 13。
   **包侧 `eikonal.base::` / `eikonal.editor.base::` 已收口为 0（[EC1（归档包）](archive/2026-11-archive-docs.tar.gz)，

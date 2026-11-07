@@ -63,6 +63,10 @@ LM1-D 因此**只分类、不删符号**；收缩（真正删导出）另立任�
 
 1. `code/api/surface.lisp` 的 `*api-surface*` 必须与 `EIKONAL.API` 的实际导出
    **一一对应**：多一个、少一个、重复归类都红。
+1b. 导出表本身不再是手写的：`code/api/api-manifest.sexp` 是唯一手写来源，
+   `packages.lisp` 的 `:export` 由 `tools/api-manifest.py --write` 生成；
+   `--check` 进结构门禁，`check-api-surface` 在加载镜像里再对一次
+   manifest ↔ 导出 ↔ 分层表。
 2. **0 个未分类**。新增导出必须同时进表（默认 `:internal` 也要写明），否则
    `check-api-surface` 失败。
 3. **稳定面每个符号必须有文档字符串**。缺文档 = 没写清承诺，不能冻结。
@@ -75,7 +79,10 @@ LM1-D 因此**只分类、不删符号**；收缩（真正删导出）另立任�
 ## 3. 当前检查
 
 - `check-api-surface`（LM1-D）：表↔导出多/少/重复、0 未分类、稳定面文档、
-  九个包与 `extending.md` 只引用 `:stable`、`api-stability.md` 与 asd 加载；
+  九个包与 `extending.md` 只引用 `:stable`、`api-stability.md` 与 asd 加载、
+  `api-manifest.sexp` ↔ 导出 ↔ 分层表（Cut 3c）；
+- `tools/api-manifest.py --check`（结构门禁，秒级）：manifest 与 `packages.lisp`
+  的 `:export` 子句、`surface.lisp` 的分层表逐符号一致；
 - `check-package-api-boundary`（v13）：九个同级包的 `.lisp`/`.asd` 里
   `eikonal.base::` / `eikonal.editor.base::` **与单冒号形式**都必须为 0（唯一例外：
   `eikonal.base:document`——它是 base 文档类，与 `eikonal.api:document` 同名不同义），
@@ -85,10 +92,13 @@ LM1-D 因此**只分类、不删符号**；收缩（真正删导出）另立任�
 
 ## 4. 怎么改
 
-- **给包加一个入口**：先在 `code/api/packages.lisp` 的 `:import-from` / `:export`
-  加上符号，再在 `code/api/surface.lisp` 里归到 `:stable`（并在
+- **给包加一个入口**：先在 `code/api/packages.lisp` 的 `:import-from` 加来源，
+  把符号加进 `code/api/api-manifest.sexp` 并跑
+  `python3 tools/api-manifest.py --write` 重写 `:export`；再在
+  `code/api/surface.lisp` 里归到 `:stable`（并在
   `documentation/extending.md` 写用法），最后升 `+api-surface-version+`；只有在
   包清单也要跟着升时才动 `code/package/manifest.lisp` 的 `+runtime-api-version+`。
+  漏了 manifest 那一步，结构门禁会直接红。
 - **改实验协议**：直接改，符号留在 `:experimental`；CHANGELOG 写清楚。
 - **不确定**：先归 `:internal`。归错了不会破坏别人（只是不能依赖），比反过来安全。
 

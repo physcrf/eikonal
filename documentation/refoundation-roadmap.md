@@ -71,7 +71,7 @@ Q1 已经把“验证”补了一半；本文接的是剩下的一半：**内容
 | 聊天摊平 + painter 反推块 | `message-node-session.lisp` + `chat-presentation.lisp` | block 节点直接投影 |
 | 可编辑 line view 回退 | `C-x C-v` / `Esc` / `C-c C-r` 的旧路径 | 只读源码视图；编辑只走 tree surface |
 | `platform-call-command` 的 frame 伪造 | 4 处入口 | 一个 `execute-command` |
-| 手写 `eikonal.api` 导出表 | 约 1079 行、493 个导出 | 从 `api-manifest.sexp` 生成 |
+| 手写 `eikonal.api` 导出表 | 已生成（2026-11-07）：`code/api/api-manifest.sexp`（493 个）→ `packages.lisp` 的 `:export` | 从 `api-manifest.sexp` 生成 |
 | 每个审计一个进程 | 一百多个进程，15–25 分钟 | 分组 runner / fork 实验 + 结构化报告 |
 
 不是“这些代码不好”，而是它们各自代表一套旧语义。留着它们，新语义永远只能算“另一种选择”。
@@ -83,7 +83,7 @@ Q1 已经把“验证”补了一半；本文接的是剩下的一半：**内容
 | **0** | 测绘与冻结 | 写路径、位置转换、命令入口、注册表、API 清单各一张表；每个核心文件归属到 cut | 每张表有数字和 owner；删除清单确定 | 0 | 1–2 |
 | **1** | 一棵树 | 1a path position ✅；1b tree-only Markdown + raw span ✅；1c 聊天 block ✅；1d line view 只读 ✅（2026-11-06 W2） | UD1 G1 往返逐字节、G2 无双真相 ✅；路径属性测试 ✅；聊天不再反推块 ✅ | ≥ 2000 行（1a–1c 已交付） | 12–18 |
 | **2** | 一条命令路径（已收口，W3） | `command-outcome` + `execute-command` 包住现有命令；5 条 restart；CLIM adapter 接同一执行器 | 键盘/agent/脚本同一条路径；5 条失败可恢复；`check-restarts` | 删 frame 伪造与重复包装 | 8–12 |
-| **3** | 一套验证/API | 3a ✅（2026-11-06）；3b/3c 未开工：contract map；`--changed`；`gate-report.sexp`；`defaudit`/分组 runner；生成 API | scoped gate < 5 分钟；核心不变量 100% 有审计；API 0 手维护 | 删手写 export/文本解析 | 6–10 |
+| **3** | 一套验证/API | 3a ✅（2026-11-06）；3c ✅（2026-11-07）；3b 未开工：`defaudit`/分组 runner | scoped gate < 5 分钟；核心不变量 100% 有审计；API 0 手维护 | 删手写 export/文本解析 | 6–10 |
 | **4** | 会话模型（未开工，可选但推荐） | 聊天 = 追加事件日志 + document 投影；流式追加、周期提交 | replay/undo/search/export 同一模型；延迟不回退 | 删摊平与反推 | 8–12 |
 | **5** | 收尾（未开工） | 删死代码、性能预算、文档、发布 | 指标全绿 | 继续删 | 3–5 |
 
@@ -130,7 +130,9 @@ Cut 3 分三小步：**3a 门禁数据**（contract map / `--changed` / `gate-re
 未映射回落 `--full`，每次门禁写 `dev/gate-report.sexp`（`name/exit/duration/checks/
 failures`）；`check-audit-contract` 保证 manifest 覆盖每个门禁审计。实测：只改文档
 10s / 0 审计，`code/document/` 4 条 26s，回落全量 124 个 9m38s（2026-11-06，热缓存）。
-3b（分组 runner）与 3c（生成 API）未开工。
+3c（生成 API）已落地（2026-11-07）：`code/api/api-manifest.sexp` 成为导出面的唯一手写来源，
+`tools/api-manifest.py --write` 重写 `packages.lisp` 的 `:export`，结构门禁跑 `--check`，
+`check-api-surface` 在加载镜像里再对一次 manifest ↔ 导出 ↔ 分层表（30 项）。3b（分组 runner）未开工。
 
 ### 3.6 Cut 4 会话
 
@@ -458,7 +460,7 @@ name/args/safety/approval 一致；错误码同源。
 
 - **平台阶段**：[platform-roadmap.md](platform-roadmap.md) 的 P0–P4 不变；本文是横切再奠基线。
 - **编辑面**：[roadmap.md](roadmap.md) 的不变量不变；Cut 1 的 1a/1b/1c 已由
-  [UD1](archive/2026-11-UD1-unified-document.md) 完成（2026-11-05），1d（line view 只读）已完成（2026-11-06 W2）；其余 Cut 3b/3c、4、5 未开工。
+  [UD1](archive/2026-11-UD1-unified-document.md) 完成（2026-11-05），1d（line view 只读）已完成（2026-11-06 W2）；其余 Cut 3b、4、5 未开工（3c 已于 2026-11-07 落地）。
 - **任务**：[UD1](archive/2026-11-UD1-unified-document.md)、[WB1](archive/2026-11-WB1-word-boundary.md) 均已
   收口；本文不替代它们，只定顺序与判据。
 - **状态**：[status.md](status.md) 仍是唯一事实源；本文不复制能力表。
