@@ -347,7 +347,12 @@ ASDF 是天然的插件加载器：插件就是一个 system，`asdf:load-system
   检查 harness 与 eikonal 两仓的生产 handler。
 - **语义边界**：`check-plist-boundary.py` 现在先剥注释/字符串再计数，并把
   `json-object-field` 作为第三条棘轮计入预算；`plist-boundary.budget` 已按新
-  口径重设。完整的「导出函数签名不得出现裸 plist」检查仍未做，是 P1 剩余。
+  口径重设。**导出签名检查已落地（2026-11-07）**：
+  [`tools/check-exported-signatures.py`](../../eikonal.harness/tools/check-exported-signatures.py)
+  自带小型读取器，按 `in-package` 跟踪包，扫 **2742 个导出 defun/defmacro**；
+  裸 `plist` 参数只允许出现在具名 wire 编解码器里，其余进
+  `exported-signatures.allow`（当前 3 条，只降不升，stale 也红），已并入阶段守卫。
+  P1 三项至此全部收口。
 
 **P2：战略性，等 P1 之后**
 
