@@ -19,6 +19,8 @@
    ;; **尾指针 + 条数**：只存表头的话，每次 CHAT-APPEND 都要 NCONC 走一遍整条链
    ;; （O(n)），长会话里每条消息都付一次；条数也省掉界面反复 LENGTH。两者都由
    ;; (SETF %CHAT-MESSAGE-LIST) 的 :AFTER 方法和 CHAT-APPEND 维护，读的地方不必自己算。
+   ;; 追加事件日志（Cut 4）：消息链是它的投影，见 EVENT-LOG.LISP。
+   (%event-log :initform (make-chat-event-log) :accessor chat-session-event-log)
    (%messages :initform '() :accessor %chat-message-list)
    (%message-tail :initform nil :accessor %chat-message-tail)
    (%message-count :initform 0 :accessor %chat-message-count)
@@ -87,7 +89,10 @@ CHAT-SESSION-FOR-ANCHOR）：挂在同一个目录下的标签页因此共享同
   (declare (ignore messages))
   (let ((list (%chat-message-list session)))
     (setf (%chat-message-tail session) (last list)
-          (%chat-message-count session) (length list)))
+          (%chat-message-count session) (length list))
+    ;; 整链被替换（落盘恢复、探针清空）时，日志从这个新链重建：消息链始终是
+    ;; CHAT-LOG-PROJECT 的结果，不是与日志并行的第二份真相。
+    (chat-log-reset-from-messages (chat-session-event-log session) list))
   (%chat-message-list session))
 
 (defmethod print-object ((session chat-session) stream)
@@ -159,7 +164,10 @@ CHAT-STORE-SAVE 会反过来问 CHAT-SESSION-MESSAGES，锁不可重入，持锁
           (progn
             (setf (cdr (%chat-message-tail session)) cell)
             (setf (%chat-message-tail session) cell)
-            (incf (%chat-message-count session)))
+            (incf (%chat-message-count session))
+            ;; 追加事件（Cut 4）。第一条不走这里：SETF 的 :AFTER 方法会按新链重建
+            ;; 日志，避免同一个事件被记两次。
+            (chat-log-append (chat-session-event-log session) :message message))
           ;; 第一条：走 (SETF %CHAT-MESSAGE-LIST) 的 :AFTER 方法，由它把 TAIL / COUNT
           ;; 一起立起来。这里**不能再 INCF**，否则第一条会被数两次（审计抓到过 3 vs 2）。
           (setf (%chat-message-list session) cell))))

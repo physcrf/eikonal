@@ -19,6 +19,8 @@
   :components ((:file "packages")
                (:file "chat")
                (:file "message")
+               ;; 追加事件日志（Cut 4）：SESSION 的 %EVENT-LOG 与投影都靠它。
+               (:file "event-log")
                (:file "session")
                (:file "session-registry")
                (:file "backend")
