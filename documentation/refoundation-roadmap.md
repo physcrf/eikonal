@@ -78,11 +78,11 @@ Q1 已经把“验证”补了一半；本文接的是剩下的一半：**内容
 | Cut | 目标 | 关键动作 | 出口判据 | 删除预算 | 窗口 |
 | --- | --- | --- | --- | --- | --- |
 | **0** | 测绘与冻结 | 写路径、位置转换、命令入口、注册表、API 清单各一张表；每个核心文件归属到 cut | 每张表有数字和 owner；删除清单确定 | 0 | 1–2 |
-| **1** | 一棵树 | 1a path position ✅；1b tree-only Markdown + raw span ✅；1c 聊天 block ✅；1d line view 只读（未做） | UD1 G1 往返逐字节、G2 无双真相 ✅；路径属性测试 ✅；聊天不再反推块 ✅ | ≥ 2000 行（1a–1c 已交付） | 12–18 |
-| **2** | 一条命令路径 | `command-outcome` + `execute-command` 包住现有命令；5 条 restart；CLIM adapter 接同一执行器 | 键盘/agent/脚本同一条路径；5 条失败可恢复；`check-restarts` | 删 frame 伪造与重复包装 | 8–12 |
-| **3** | 一套验证/API | contract map；`--changed`；`gate-report.sexp`；`defaudit`/分组 runner；生成 API | scoped gate < 5 分钟；核心不变量 100% 有审计；API 0 手维护 | 删手写 export/文本解析 | 6–10 |
-| **4** | 会话模型（可选但推荐） | 聊天 = 追加事件日志 + document 投影；流式追加、周期提交 | replay/undo/search/export 同一模型；延迟不回退 | 删摊平与反推 | 8–12 |
-| **5** | 收尾 | 删死代码、性能预算、文档、发布 | 指标全绿 | 继续删 | 3–5 |
+| **1** | 一棵树 | 1a path position ✅；1b tree-only Markdown + raw span ✅；1c 聊天 block ✅；1d line view 只读 ✅（2026-11-06 W2） | UD1 G1 往返逐字节、G2 无双真相 ✅；路径属性测试 ✅；聊天不再反推块 ✅ | ≥ 2000 行（1a–1c 已交付） | 12–18 |
+| **2** | 一条命令路径（已收口，W3） | `command-outcome` + `execute-command` 包住现有命令；5 条 restart；CLIM adapter 接同一执行器 | 键盘/agent/脚本同一条路径；5 条失败可恢复；`check-restarts` | 删 frame 伪造与重复包装 | 8–12 |
+| **3** | 一套验证/API | 3a ✅（2026-11-06）；3b/3c 未开工：contract map；`--changed`；`gate-report.sexp`；`defaudit`/分组 runner；生成 API | scoped gate < 5 分钟；核心不变量 100% 有审计；API 0 手维护 | 删手写 export/文本解析 | 6–10 |
+| **4** | 会话模型（未开工，可选但推荐） | 聊天 = 追加事件日志 + document 投影；流式追加、周期提交 | replay/undo/search/export 同一模型；延迟不回退 | 删摊平与反推 | 8–12 |
+| **5** | 收尾（未开工） | 删死代码、性能预算、文档、发布 | 指标全绿 | 继续删 | 3–5 |
 
 总计约 38–59 个窗口。最小集是 **Cut 0 + 1a/1b + Cut 2 的 outcome 部分 + Cut 3a**，约 20–25 个窗口。
 
@@ -168,7 +168,7 @@ session log 内部是对象，回放按类分派；未知事件仍可落 raw pli
 **配置**：`defconfig` 生成配置类、默认值、`validate-config`；内部读 Lisp 形式，JSON 只在
 host/UI 边界做 codec。**2026-11-07 已部分落地**：`settings` 的 `defconfig` 从槽表生成
 类 / 谓词 / 构造器（`:key`、`:default`），`bash-local-config`、`selection-config`、
-`agent-loop-settings`、`subagent-config` 四个跨模块视图，以及 settings 内部的
+`agent-loop-settings`、`subagent-config`、`terminal-bash-config` 五个跨模块视图，以及 settings 内部的
 `settings-hooks`、`provider-config` 已迁移；`bash-local`、`agent-loop`、`agent-default-model`、`terminal-bash`、settings
 内部的 `provider-config` 与 `subagent-config` 已从同一槽表生成 `+config-schema+`
 （`:type` / `:schema-default` / `:min` / `:max` / `:step` / `:required`，
@@ -328,7 +328,7 @@ name/args/safety/approval 一致；错误码同源。
 
 - **平台阶段**：[platform-roadmap.md](platform-roadmap.md) 的 P0–P4 不变；本文是横切再奠基线。
 - **编辑面**：[roadmap.md](roadmap.md) 的不变量不变；Cut 1 的 1a/1b/1c 已由
-  [UD1](archive/2026-11-UD1-unified-document.md) 完成（2026-11-05），只剩 1d（line view 只读）。
+  [UD1](archive/2026-11-UD1-unified-document.md) 完成（2026-11-05），1d（line view 只读）已完成（2026-11-06 W2）；其余 Cut 3b/3c、4、5 未开工。
 - **任务**：[UD1](archive/2026-11-UD1-unified-document.md)、[WB1](archive/2026-11-WB1-word-boundary.md) 均已
   收口；本文不替代它们，只定顺序与判据。
 - **状态**：[status.md](status.md) 仍是唯一事实源；本文不复制能力表。
@@ -360,8 +360,8 @@ name/args/safety/approval 一致；错误码同源。
      M2b 五个 `create-*` 构造器对象化、M2c stream chunk；`(getf message …)`
      在 llm/agent-loop/agent 生产代码为 0
    - 切片 4 agent-loop：P0 phase、P1 turn/step、P2 tool-call、P3 message/tool payload
-   - 切片 5：**V0 清单完成**——212 个主 system 分为 53 plugin / 57 service /
-     100 library / 2 umbrella；产物 `eikonal.harness/docs/plugins-inventory.md` +
+   - 切片 5：**V0 清单完成**——V0 时点 212 个主 system 分为 53 plugin / 57 service /
+     100 library / 2 umbrella（此后 RETIRE 清零，当前 168 个生产系统）；产物 `eikonal.harness/docs/plugins-inventory.md` +
      `tools/plugins-inventory.sexp`，计划见
      [`plugins-slice-plan.md`](../../eikonal.harness/docs/plugins-slice-plan.md)；
      V1 协议试点完成（`plugin` 基类 + `activate`/`deactivate`；logger-console、

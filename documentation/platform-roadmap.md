@@ -3,7 +3,7 @@
 > 状态：current；2026-10-30 新建；2026-10-31 更新 §4；2026-11-04 更新 P2 判据注记、
 > P3/P4、§1/§2 现状核对与 §3 末的 Q1 横切线；2026-11-05 补 UD1 横切线；
 > 2026-11-06 UD1 收口、§1/§2 现状对齐；同日 P2 判据换口径（EV1 §1.8）并加 §3.0
-> 判据写法。
+> 判据写法；2026-11-07 对齐 Cut 1d/Cut 2 的完成状态（status.md 为准）。
 > 上位目标：[architecture.md §1.0](architecture.md)「平台，而不是编辑器」。
 > 本文只写**平台分层、阶段与判据**；能力事实见 [status.md](status.md)，编辑面骨架见
 > [roadmap.md](roadmap.md)，0.2.0 计划已归档（
@@ -221,7 +221,7 @@ Markdown 源保真 codec。`document-position` 的路径化（Stage 1）与 `.md
 eikonal 的三条语义主干（内容 / 控制 / 验证）与 harness 的 Lisp 化放在同一条时间轴上：
 Cut 0–5 定义 eikonal 的切断与删除，harness 的四个 `plist → 对象` 切换与四桶分类定义
 移植代码的去向，两者在 capability / outcome 词汇上对齐。本文不改 P0–P4；Cut 1 的
-1a/1b/1c 已由 UD1 完成（2026-11-05），1d（line view 只读）与其余 Cut 未开工；
+1a/1b/1c 已由 UD1 完成（2026-11-05），1d（line view 只读）已于 2026-11-06 W2 完成，Cut 2 已收口；Cut 3b/3c、4、5 未开工；
 Cut 3 是 Q1 的下一增量，其 3a 第一片（`manifest.sexp` + `gate-report.sexp` +
 `--changed`）已于 2026-11-06 落地。
 

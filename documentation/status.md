@@ -1,6 +1,6 @@
 # 当前状态
 
-> 状态：current；最后核对：2026-11-06（0.3.1 之后未发版；
+> 状态：current；最后核对：2026-11-07（0.3.1 之后未发版；
 > [UD1](archive/2026-11-UD1-unified-document.md) **Stage 0–5 完成**：路径位置、Markdown 源保真树、
 > 块/单元格渲染、可编辑代码块/表格、旧路清理；[WB1](archive/2026-11-WB1-word-boundary.md)
 > **完成（core）**：词边界统一 + Stage 3 provider + Stage 4 的 mode provider 与
@@ -108,6 +108,9 @@ CHECK-ALL-OK**；新增恢复演练、容器脚本与 `tools/check-doc-links.py`
 2026-11-06（W3 slice 2b，Cut 2 收口）：5 条 restart 齐了——坏页面 `:open-source`
 （纯文本只读打开源码）、包加载 `:skip`（标失败、启动继续）、损坏快照 `:discard`；
 `check-restarts` 17 项；`--full` 126 个审计 **CHECK-ALL-OK**（13m37s）。
+2026-11-07（跨仓收口）：harness 的 RETIRE 清零（168 生产系统 = 162 核心 + 6 宿主）；
+`dev/check-workspace` 移除已删除的 subagent 测试系统后 8 项全过；本仓代码未改，
+只同步了审计名单与文档计数。
 更早的验证记录（2026-11-01 及以前）见
 [history/2026-11-history-logs.tar.gz](history/2026-11-history-logs.tar.gz)；这里只保留最近一次。
 
