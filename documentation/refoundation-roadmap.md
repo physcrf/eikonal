@@ -214,7 +214,7 @@ ASDF 是天然的插件加载器：插件就是一个 system，`asdf:load-system
 | 3. messages | 消息类 + provider 编解码；先迁 DeepSeek | 流式事件类型化 |
 | 4. agent-loop | turn/step/tool-call 类 + 泛型；事件 waterfall 降为薄适配层 | 回合状态可 `describe` |
 | 5. plugins | `defplugin`/`defservice` 展开到新 scope；Cordis 降为兼容层 | 新插件 30–50 行 |
-| 6. config/errors | `defconfig`；`define-harness-error` + 5 条 restart | 内部无 schema 对象；`restart-case` ≥ 5 |
+| 6. config/errors | `defconfig`；`define-harness-error` + 5 条 restart | 内部无 schema 对象；restart 条目 ≥ 5（按 clause 计） |
 
 每个切片保留 **wire 兼容层**：`tool-runtime-execute` 仍返回 plist，session 仍写 JSONL。
 805 个测试文件因此可以继续跑，内部逐步换对象。
@@ -293,7 +293,8 @@ harness 的 tool result 与 eikonal 的 command outcome 用同一个形状（con
 协议、1 个 API 来源、1 套验证模型；scoped gate < 5 分钟，full < 15 分钟；变异 ≥ 90%。
 
 **harness**：wire 测试 100%；内部跨模块 plist → 0；新插件 30–50 行；删除的 TS 形状代码
-≥ 新增协议代码；生产 `restart-case` ≥ 5。
+≥ 新增协议代码；生产 restart 条目 ≥ 5（按 clause 计：5 条分布在 2 个
+`restart-case` 里，由 `check-restarts.py` 对照 `condition-outcome.md` §5 锁定）。
 
 **跨仓**：`check-capability-parity` 全绿；同一个能力在 eikonal 与 harness 的
 name/args/safety/approval 一致；错误码同源。
@@ -371,6 +372,8 @@ name/args/safety/approval 一致；错误码同源。
      试点迁移，goal 套件加一条遍历子类的运行时断言；
      切片 3 余账：goal 的 projection/fold 改走 `message-source` accessor
      （typed message 落地后原 `getf` 会炸），goal 233 checks 0/0；
+     restart 口径定为按 clause 计（5 条 / 2 个 `restart-case`），
+     `check-restarts.py` 已进阶段守卫；
      跨仓输入侧：`docs/capabilities.sexp`（21 个工具，含
      safety `:read/:write/:execute/:network` 与 approval `:deployment`）+
      导出/校验脚本已落，`check-capability-manifest.py` 接入阶段守卫；
