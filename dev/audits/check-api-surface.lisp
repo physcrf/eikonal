@@ -1,4 +1,4 @@
-;;; API 分层审计（LM1-D）：eikonal.api 的稳定 / 实验 / 内部三层。
+;;; API 分层审计（LM1-D）：eikonal.api 的共享 / 实验 / 内部三层。
 ;;;
 ;;;   sbcl --non-interactive --load check-api-surface.lisp
 ;;;
@@ -6,8 +6,9 @@
 ;;;   1. 分层表与 `EIKONAL.API` 的实际导出**一一对应**（多/少/重复都红）；
 ;;;   2. 每个导出符号都有层级，0 个未分类；稳定面非空；
 ;;;   3. 稳定面的每个符号都有文档字符串（承诺要写清楚）；
-;;;   4. 九个同级包与 `documentation/extending.md` 只引用 :STABLE；引用
-;;;      :EXPERIMENTAL / :INTERNAL 一律失败（要扩稳定面就改表 + 文档，不是偷偷用）；
+;;;   4. 九个同级包只引用 :STABLE 或单包私有的 :INTERNAL；两个包共用一个
+;;;      :INTERNAL 即失败（要么升 :STABLE，要么拆开）。`documentation/extending.md`
+;;;      仍只许引用 :STABLE；引用 :EXPERIMENTAL 一律失败；
 ;;;   5. **稳定面签名冻结**：整个导出面的 (层级, 名字, 种类, 参数表) 摘要与
 ;;;      `api-surface.sexp` 一致；`API_SURFACE_UPDATE=1` 重写基线（改稳定面必须
 ;;;      连基线一起改，并在 CHANGELOG 里记一笔）；
@@ -73,8 +74,10 @@
          (format nil "导出 ~d，表 ~d" (length exported) (length listed)))
   (check "每个导出符号都有层级（0 未分类）"
          (every (lambda (symbol) (eikonal.api:api-stability symbol)) exported))
-  (check "稳定面非空（> 100）"
-         (> (length (eikonal.api:api-symbols :stable)) 100)
+  ;; 个人工作室口径：stable 只留共享/文档面（2026-11-07 从 200 收到 92）；
+  ;; 阈值只防「整层被搬空」，不是目标值。
+  (check "稳定面非空（>= 50）"
+         (>= (length (eikonal.api:api-symbols :stable)) 50)
          (format nil "~d" (length (eikonal.api:api-symbols :stable))))
   (check "内部面非空（把历史导出收在一层）"
          (plusp (length (eikonal.api:api-symbols :internal))))
@@ -188,7 +191,7 @@
              (append (directory (merge-pathnames "**/*.lisp" directory))
                      (directory (merge-pathnames "**/*.asd" directory)))))
 
-(let ((offenders '())
+(let ((use (make-hash-table :test #'equal))
       (scanned 0))
   (dolist (name *package-directories*)
     (let ((directory (uiop:ensure-directory-pathname (merge-pathnames name *workspace-root*))))
@@ -198,16 +201,35 @@
           (dolist (reference (remove-duplicates (api-references file)
                                                 :test #'string=))
             (let ((symbol (find-symbol reference (find-package :eikonal.api))))
-              (when (and symbol
-                         (not (eq :stable (eikonal.api:api-stability symbol))))
-                (push (list (enough-namestring file *workspace-root*)
-                            reference
-                            (eikonal.api:api-stability symbol))
-                      offenders))))))))
+              (when symbol
+                (pushnew name (gethash reference use) :test #'string=))))))))
   (check "扫描到九个包" (= scanned 9) (format nil "~d" scanned))
-  (check "九个包只引用 :STABLE 符号"
-         (null offenders)
-         (format nil "~d 处：~s" (length offenders) (subseq offenders 0 (min 8 (length offenders))))))
+  ;; 个人工作室口径（2026-11-07）：stable 只承诺共享面（>=2 包或 extending.md）。
+  ;; 单包私有的 :internal 允许该包使用；一旦第二个包也用它，就必须升 stable。
+  (let ((offenders '())
+        (shared-internal '()))
+    (maphash
+     (lambda (reference packages)
+       (let ((symbol (find-symbol reference (find-package :eikonal.api))))
+         (when symbol
+           (let ((layer (eikonal.api:api-stability symbol))
+                 (package-names (sort (copy-list packages) #'string<)))
+             (cond
+               ((eq layer :stable))
+               ((eq layer :internal)
+                (when (> (length package-names) 1)
+                  (push (list reference package-names) shared-internal)))
+               (t
+                (push (list reference layer package-names) offenders)))))))
+     use)
+    (check "九个包只引用 :STABLE 或单包私有的 :INTERNAL"
+           (null offenders)
+           (format nil "~d 处：~s" (length offenders)
+                   (subseq offenders 0 (min 8 (length offenders)))))
+    (check "没有两个包共用一个 :INTERNAL 符号"
+           (null shared-internal)
+           (format nil "~d 个：~s" (length shared-internal)
+                   (subseq shared-internal 0 (min 8 (length shared-internal)))))))
 
 (let* ((file (merge-pathnames "documentation/extending.md" *checkout-root*))
        (offenders '()))
@@ -336,7 +358,7 @@
                                        :external-format :utf-8)
     (format out ";;; eikonal.api 导出面的签名指纹（Q1-A1 候选 #5）。~%")
     (format out ";;; 改稳定/实验/内部面之后跑：API_SURFACE_UPDATE=1 sbcl --load check-api-surface.lisp~%")
-    (format out ";;; 再把变更记进 CHANGELOG（这是 v13 冻结的唯一机械依据）。~%~%")
+    (format out ";;; 再把变更记进 CHANGELOG（这是共享面冻结的唯一机械依据）。~%~%")
     (let ((*print-pretty* t) (*print-case* :downcase))
       (prin1 (list :version 1 :digest digest :exports exports
                    :recorded (format nil "~d-~2,'0d-~2,'0d"
@@ -376,7 +398,7 @@
               (eq :stable (funcall layer-of "MAKE-TEXT-RUN"))
               (eq :internal (funcall layer-of "DOCUMENT-INSERT"))
               (eq :internal (funcall layer-of "DOCUMENT-UNDO"))))
-       "document 编辑 API 还没进稳定面（第三方只能读；另立任务）")
+       "document 编辑 API 还没进稳定面（个人包只能读；另立任务）")
 
 ;;; ---------------------------------------------------------------------------
 ;;; 6. 只用稳定面的最小客户端

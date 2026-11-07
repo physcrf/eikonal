@@ -134,7 +134,7 @@ sbcl --non-interactive --load check-document-model.lisp
 | `check-command-contract` | 命令契约：元数据唯一源、fail-closed、M-x/平台同一路径、撤销组 |
 | `check-platform-same-source` | 平台自省同源：全部命令/模式/缓冲区/selection/node、schema 版本 |
 | `check-document-bypass` | document 旁路：跨文档写、直接编辑、软换行边界、公式 K1d |
-| `check-api-surface` | eikonal.api 分层：表↔导出一一对应、稳定面文档、九包只读稳定面 |
+| `check-api-surface` | eikonal.api 分层：表↔导出一一对应、共享面文档、九包只读 stable 或单包私有 internal、两包不得共用一个 internal |
 | `check-platform-edit` | 平台编辑：revision CAS、快照 ops、单事务/回滚、对象与 tree 边界、只读/上限、光标与存盘（离屏） |
 | `check-platform-page` | 产物观察：PDF 页 → PNG |
 | `check-platform-query` | 平台查询面：命令/模式/缓冲区/选区/节点/文档 |

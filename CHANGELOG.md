@@ -4,6 +4,19 @@
 > [历史进度日志](documentation/history/2026-11-history-logs.tar.gz)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-11-07 — 定位改为个人工作室；eikonal.api 共享面从 200 收到 92
+
+- 定位：[architecture.md](documentation/architecture.md) §1.0/§1.4 明确 eikonal 是
+  作者的个人工作室，不是对外平台；撤回「平台 / L3 / 第三方生态」目标。README、
+  status、documentation 索引同步；[platform-roadmap.md](documentation/platform-roadmap.md)
+  降级为工作台排序参考，P3 的第三方生态 / API 冻结取消。
+- API：`:stable` 重新定义为「被两个以上同级包共用，或 `extending.md` 写到的面」；
+  200 → 92，108 个单包私有符号降为 `:internal`（仍导出，不承诺）。导出总数仍 493，
+  运行时 API 仍 13，九个包不改。
+- 审计：`check-api-surface` 允许九个包引用单包私有的 `:internal`，新增「没有两个包
+  共用一个 `:internal` 符号」；`extending.md` 仍只引用 `:stable`。签名基线重写
+  （493 / A4ACB1077128F465），`+api-surface-version+` 升到 2。
+
 ## 2026-11-06 — W3 切片 2b：Cut 2 收口（5 条 restart）
 
 - 坏页面：`.eikon`/tree 文档解析失败挂 `:open-source`，以纯文本只读打开源码；

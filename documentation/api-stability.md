@@ -1,86 +1,64 @@
-# eikonal.api 的稳定 / 实验 / 内部三层
+# eikonal.api 的共享 / 实验 / 内部三层
 
-> 状态：current；最后核对：2026-11-03（LM1-D）。分层**已执行**，不再只是计划。权威表是
-> [code/api/surface.lisp](../code/api/surface.lisp)，审计是
+> 状态：current；最后核对：2026-11-07（个人工作室口径收缩）。
+> 权威表是 [code/api/surface.lisp](../code/api/surface.lisp)，审计是
 > [dev/audits/check-api-surface.lisp](../dev/audits/check-api-surface.lisp)。
 > 包作者入口仍是 [extending.md](extending.md)。
 >
-> 2026-11-02：当前开发模型是**作者 = 唯一用户 = 唯一维护者**
-> （[architecture.md §1.4](architecture.md)）。分层是为第三方包作者准备的契约；
-> 没有第三方时它仍然有用：写包的人（未来的自己）不用猜哪些能依赖。
->
-> 2026-11-01。`eikonal.api` 当时导出 439 个符号；对本地 9 个同级包 + 文档统计，
-> 约 155 个没有外部引用。没有按引用数盲删：其中很多是给插件的公共面。
->
-> 2026-11-02（v12）。新增 15 个导出：12 个窗口/缓冲区原语
-> （`editor-window`、`show-buffer`、`close-buffer`、`save-buffer`、
-> `unique-buffer-name`、`split-window-in-frame`、`frame-editor-visible-p`、
-> `set-editor-visible`、`frame-main-surface-pane`、
-> `frame-main-surface-extra-panes`、`return-main-document-surface`、
-> `open-main-document-surface`），加 `make-editor-frame`、
-> `extended-command-history`、`run-hook-for-buffer`。**这一组归稳定面**：
-> pdf 包的生产代码就靠它开/切/存/关窗格，九个包的测试也真实用到，不是实验
-> 接口；包对它的需求早已存在，v12 只是把入口补到契约上。
->
-> C 类符号仍然不导出（实现细节，不是契约）：frame 类名 `eikonal`、`com-*`
-> 命令符号、`*extended-command-history*`、原始槽访问器 `decorations`、
-> `tree-document-session-read-only-p`。包要用就走替代入口：`make-editor-frame`
-> 造 frame、命令名执行 `com-*`、`extended-command-history` 读历史副本、
-> `document-read-only-p` / `tree-document-read-only-p` 判只读、
-> `buffer-decorations` 读装饰。
->
-> 2026-11-02（v13）。新增 23 个导出，把包侧剩下的单冒号引用收进契约面：
-> 模式/钩子（`find-mode`、`find-mode-for-pathname`、`find-hook`、`buffer-mode`、
-> `buffer-read-only-p`、`enable-minor-mode`、`read-only-mode`、`mode-lighter`、
-> `buffer-closed-hook`、`add-hook`、`document-file-p`、`file-format-for-path`）与
-> surface/typeset 协议（`set-buffer-mode`、`document-surface-pane` /
-> `-session` / `-table`、`make-clim-metrics`、`paint-typeset-layout`、
-> `typeset-object-box`、`typeset-object-box-children`、`present-inline-object`、
-> `animated-inline-object-p` / `-frame-token` / `-next-delay`）。**这一组归稳定面**：
-> 包的生产代码/测试已经在用（pdf 的只读切换、link 的命令表继承、math/image 的
-> typeset 盒），v13 只是把入口补到契约上；九个包的清单同步要求 13。
+> 2026-11-07：定位改为**个人工作室**（[architecture.md §1.0](architecture.md) /
+> §1.4）。分层不再是对第三方的兼容承诺，而是「未来的自己」的共享面记录：
+> `:stable` = 被两个以上同级包共用、或 `extending.md` 写到的面；单包私有管道在
+> `:internal`，仍导出但不承诺。导出总数不变，收缩的是承诺。
 
 ## 0. 一句话
 
-`eikonal.api` 的导出分三层：**:stable 冻结**、**:experimental 可改**、
-**:internal 不承诺**。分层表就是契约本身；包只能读稳定面。
+`eikonal.api` 的导出分三层：**:stable 共享面**、**:experimental 未来协议**、
+**:internal 单包私有/历史出口**。分层表就是记录本身；包只引用 `eikonal.api`，
+其中 `extending.md` 只引用 `:stable`。
 
-## 1. 为什么不能“没用就删”
+## 1. 为什么只搬家、不删符号
 
-`eikonal.api` 是**给插件用的稳定入口**，不是 core 的内部导出集合。一个符号在当前
-同级包里没有引用，可能只是还没有包用到它；删掉会让第三方包在升级时直接断掉。
-LM1-D 因此**只分类、不删符号**；收缩（真正删导出）另立任务。
+`eikonal.api` 仍是九个同级包唯一应该依赖的 eikonal 包；删导出会让它们直接断。
+所以 2026-11-07 的收缩**只改分层，不改导出数**：493 个符号一个没少，stable 从
+200 收到 92，108 个单包私有符号降到 `internal`。想真正删导出，另立任务，按
+`check-package-api-boundary` 的扫描结果逐个确认。
 
 ## 2. 三层（表驱动）
 
 | 层 | 含义 | 兼容承诺 | 谁能用 |
 | --- | --- | --- | --- |
-| `:stable` | 九个包与 `extending.md` 已经在用的面，以及写包必需的核心原语 | **v13 起冻结**：不删、不改语义；只做加法（并升 API 版本） | 所有包 |
-| `:experimental` | typeset 盒协议、主题、平台 provider/自省细节、为未来插件留的面 | 可以改，改前在 CHANGELOG 说明 | 包要用必须在清单里显式声明 |
-| `:internal` | 仍从 `eikonal.api` 导出，但只是历史出口 | 不承诺；随时可能删/改 | 新代码不要依赖 |
+| `:stable` | 被两个以上同级包共用，或 `extending.md` 写到的面 | **冻结**：不删、不改语义；只做加法（并升 `+api-surface-version+`） | 所有包；文档示例 |
+| `:experimental` | typeset 盒协议、主题、平台 provider/自省细节等未来协议 | 可以改，改前在 CHANGELOG 说明 | 包要用必须在清单里显式声明；当前九个包没有引用 |
+| `:internal` | 单包私有管道与历史出口 | 不承诺；随时可能改/删 | 只有当前唯一使用者可以引用 |
 
 规则：
 
 1. `code/api/surface.lisp` 的 `*api-surface*` 必须与 `EIKONAL.API` 的实际导出
    **一一对应**：多一个、少一个、重复归类都红。
-1b. 导出表本身不再是手写的：`code/api/api-manifest.sexp` 是唯一手写来源，
+1b. 导出表本身不是手写的：`code/api/api-manifest.sexp` 是唯一手写来源，
    `packages.lisp` 的 `:export` 由 `tools/api-manifest.py --write` 生成；
    `--check` 进结构门禁，`check-api-surface` 在加载镜像里再对一次
    manifest ↔ 导出 ↔ 分层表。
 2. **0 个未分类**。新增导出必须同时进表（默认 `:internal` 也要写明），否则
    `check-api-surface` 失败。
-3. **稳定面每个符号必须有文档字符串**。缺文档 = 没写清承诺，不能冻结。
-4. **九个同级包与 `extending.md` 只许引用 `:stable`**。审计扫源码里的
-   `api:name` / `eikonal.api:name`，引用 `:experimental` / `:internal` 直接红。
-5. 分层变化（重新归类、增删条目）要升 `+API-SURFACE-VERSION+`（surface.lisp）。
+3. **共享面每个符号必须有文档字符串**。缺文档 = 没写清承诺，不能进 `:stable`。
+4. **九个同级包**可以引用 `:stable`，或只被自己引用的 `:internal`；**两个包共用
+   同一个 `:internal` 即失败**（要么升 `:stable`，要么拆开）。引用 `:experimental`
+   一律失败。`extending.md` 仍只许引用 `:stable`。
+5. 分层变化（重新归类、增删条目）要升 `+API-SURFACE-VERSION+`（surface.lisp）；
+   导出面的签名基线由 `API_SURFACE_UPDATE=1` 重写。
 6. `:condition` / `:agent-callable` 这类命令元数据**不在本表**：那是命令契约，
    见 [command-layer.md](command-layer.md) §6。
+7. **命令的可用性由命令层保证**（M-x / 键位 / `define-user-command`），不由本表保证。
+   一个命令的 API 包装即使是 `:internal`，命令本身仍可按名字调用；分层只记录
+   Lisp 符号的依赖承诺。
 
 ## 3. 当前检查
 
-- `check-api-surface`（LM1-D）：表↔导出多/少/重复、0 未分类、稳定面文档、
-  九个包与 `extending.md` 只引用 `:stable`、`api-stability.md` 与 asd 加载、
-  `api-manifest.sexp` ↔ 导出 ↔ 分层表（Cut 3c）；
+- `check-api-surface`：表↔导出多/少/重复、0 未分类、共享面文档、九个包只引用
+  `:stable` 或单包私有的 `:internal`、没有两包共用一个 `:internal`、
+  `extending.md` 只引用 `:stable`、`api-stability.md` 与 asd 加载、
+  `api-manifest.sexp` ↔ 导出 ↔ 分层表；
 - `tools/api-manifest.py --check`（结构门禁，秒级）：manifest 与 `packages.lisp`
   的 `:export` 子句、`surface.lisp` 的分层表逐符号一致；
 - `check-package-api-boundary`（v13）：九个同级包的 `.lisp`/`.asd` 里
@@ -95,18 +73,20 @@ LM1-D 因此**只分类、不删符号**；收缩（真正删导出）另立任�
 - **给包加一个入口**：先在 `code/api/packages.lisp` 的 `:import-from` 加来源，
   把符号加进 `code/api/api-manifest.sexp` 并跑
   `python3 tools/api-manifest.py --write` 重写 `:export`；再在
-  `code/api/surface.lisp` 里归到 `:stable`（并在
-  `documentation/extending.md` 写用法），最后升 `+api-surface-version+`；只有在
-  包清单也要跟着升时才动 `code/package/manifest.lisp` 的 `+runtime-api-version+`。
+  `code/api/surface.lisp` 里按新规则归类（共享面进 `:stable`，单包私有进
+  `:internal`），需要的话在 `documentation/extending.md` 写用法；最后升
+  `+api-surface-version+`、跑 `API_SURFACE_UPDATE=1` 重写签名基线。
   漏了 manifest 那一步，结构门禁会直接红。
 - **改实验协议**：直接改，符号留在 `:experimental`；CHANGELOG 写清楚。
 - **不确定**：先归 `:internal`。归错了不会破坏别人（只是不能依赖），比反过来安全。
 
 ## 5. 当前数字
 
-以 `check-api-surface` 的输出为准（表是权威）：493 个导出，稳定面 200、
-实验面 85、内部面 208（2026-11-05 把 `define-minor-mode`、
-`define-global-minor-mode`、`user-command-p` 从内部面升到稳定面）。本文不复制会漂移的清单；需要逐符号时：
+以 `check-api-surface` 的输出为准（表是权威）：**493 个导出，共享面 92、
+实验面 85、内部面 316**（2026-11-07 收缩；上一版是 200 / 85 / 208）。
+签名基线：`dev/audits/api-surface.sexp`（493 / `A4ACB1077128F465`）。
+
+需要逐符号时：
 
 ```lisp
 (eikonal.api:api-stability 'eikonal.api:buffer-mode)  ; => :STABLE
@@ -117,4 +97,14 @@ LM1-D 因此**只分类、不删符号**；收缩（真正删导出）另立任�
 
 九个包的 `eikonal-package.sexp` 声明 `:api-version`，由
 `+runtime-api-version+` 校验。分层表不替代 API 版本：**版本号说「能不能装」，
-分层说「装了以后能依赖哪些符号」**。升版本与重新分类是两件事，可以分开做。
+分层说「装了以后哪些符号可以依赖」**。升版本与重新分类是两件事，可以分开做。
+2026-11-07 的收缩只动分层，所以运行时 API 仍是 13，九个包不改。
+
+## 7. 为什么现在收缩
+
+旧口径（LM1-D）是「九个包 + `extending.md` 已在用 = stable」，于是 stable 涨到
+200；其中 111 个只被一个包引用。个人工作室口径下，108 个不需要对外承诺：
+作者改一个包时可以直接改调用点（2 个 `extending.md` 写到的符号与
+`DOCUMENT-END-POSITION` 保留 stable）。现在的规则把「共享」与「单包私有」分开，
+并用「两包共用一个 `:internal` 就红」保证第二个使用者出现时必须升级，而不是
+静默共享一个不承诺的符号。
