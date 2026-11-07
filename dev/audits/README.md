@@ -1,4 +1,4 @@
-> 2026-11-04。共 131 个 `check-*.lisp` + 2 个 `check-*.sh`；`--full` 跑其中 127 个核心审计，
+> 2026-11-07。共 131 个 `check-*.lisp` + 2 个 `check-*.sh`；`--full` 跑其中 127 个核心审计，
 > `check-package-workspace`、`check-eikon-cross`、`check-auto-load` 由 `make packages`
 > 调用；`check-font-metrics` / `check-glyph-dump` 有断言，也在 `--full` 里。
 > 数字会随开发变化，权威列表用 `ls check-*`。

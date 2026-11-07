@@ -1,6 +1,7 @@
 # 再奠基路线：语义主干与 harness 的 Lisp 化
 
-> 状态：design；2026-11-05 建立。本文只写**目标、切断、判据与顺序**，不复制能力表。
+> 状态：current；2026-11-05 建立，2026-11-07 收口（Cut 0–4、3b/3c、P0/P1/P2）。
+> 本文只写**目标、切断、判据与顺序**，不复制能力表。
 > 能力事实仍归 [status.md](status.md)，平台阶段仍归 [platform-roadmap.md](platform-roadmap.md)，
 > 编辑面骨架仍归 [roadmap.md](roadmap.md)。本文是跨仓（`eikonal` + `eikonal.harness`）
 > 的再奠基线：不改 P0–P4，不替代 UD1，也不新增任务文件。
@@ -451,8 +452,8 @@ harness 的 tool result 与 eikonal 的 command outcome 用同一个形状（con
 | 0 | Cut 0 测绘 + Cut 3a 门禁 | baseline + inventory + 四桶 | 两张表；`--changed` 可用 |
 | 1 | Cut 1a/1b | tools slice | 路径位置 + 工具类型化 |
 | 2 | Cut 1c/1d + Cut 2 | events/messages slice | 无双真相 + outcome/restart |
-| 3 | Cut 3b/3c | plugins slice | scoped gate + 插件 SDK |
-| 4 | Cut 4/5 | config/errors + 测试迁移 | 会话模型 + 删除 TS 壳 |
+| 3 | Cut 3b/3c ✅ | plugins slice ✅ | scoped gate + 插件 SDK |
+| 4 | Cut 4 ✅ / Cut 5 指标 ✅ | config/errors ✅ + 测试迁移 ✅ | 会话模型 + 删除 TS 壳 |
 
 规则：
 

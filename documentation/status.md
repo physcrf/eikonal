@@ -271,11 +271,12 @@ selected=167 passed=167 failed=0`）。第一次跑选了 167 个但含第三方
 
 ### 3.2 聊天
 
-- **事件日志投影（Cut 4 第一片，2026-11-07）**：会话的消息是 `CHAT-APPEND` 写入的
+- **事件日志投影（Cut 4，2026-11-07 收口）**：会话的消息是 `CHAT-APPEND` 写入的
   `:message` 事件链的投影（`code/chat/event-log.lisp`），序号连续；整链替换（落盘
   恢复、探针清空）时从新链重建。流式分片（`:reasoning-delta` / `:answer-delta` /
   两个 `-end`）也进日志，实时正文改为投影缓存，旧的 `%LIVE-*` 槽与锁已删。
-  工具调用 / 审批事件仍是后续切片。`check-chat-log` 24 项，含 8 线程 × 50 条
+  工具结果 / 审批卡片本来就以 `:message` 事件进同一日志，`document-edit` 归 document
+  事务层。`check-chat-log` 24 项，含 8 线程 × 50 条
   并发压测（消息一条不丢、日志序号 1..400 连续）；落盘的脏标记/脏会话表也加了
   自己的锁。
 - 长会话首帧（typeset surface）：800 条消息 document+首次排版约 14ms（CLIM 度量，
