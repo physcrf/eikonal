@@ -169,8 +169,8 @@ session log 内部是对象，回放按类分派；未知事件仍可落 raw pli
 host/UI 边界做 codec。**2026-11-07 已部分落地**：`settings` 的 `defconfig` 从槽表生成
 类 / 谓词 / 构造器（`:key`、`:default`），`bash-local-config`、`selection-config`、
 `agent-loop-settings`、`subagent-config` 四个跨模块视图，以及 settings 内部的
-`settings-hooks`、`provider-config` 已迁移；`bash-local`、`agent-loop`、`agent-default-model`、settings 内部的
-`provider-config` 与 `subagent-config` 已从同一槽表生成 `+config-schema+`
+`settings-hooks`、`provider-config` 已迁移；`bash-local`、`agent-loop`、`agent-default-model`、`terminal-bash`、settings
+内部的 `provider-config` 与 `subagent-config` 已从同一槽表生成 `+config-schema+`
 （`:type` / `:schema-default` / `:min` / `:max` / `:step` / `:required`，
 `:schema` 表达式处理 array-of-object，`:schema :none` 排除视图专用槽），
 `validate-config` 仍在 schemastery 的文档/校验边界执行。
