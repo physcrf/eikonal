@@ -7,6 +7,8 @@
 #   dev/check-all.sh --workspace  also checks the sibling harness umbrellas
 #   dev/check-all.sh --only chat-*,layout-*   run only the audits matching the
 #                                 globs (implies --full; repeatable with commas)
+#   dev/check-all.sh --grouped    run the curated groups in dev/audits/groups.sexp
+#                                 in one image each (Cut 3b; implies --full)
 #   dev/check-all.sh --changed[=BASE]
 #                                 git diff → dev/audits/manifest.sexp → 审计集；
 #                                 未映射的文件回落 --full（宁慢勿漏）
@@ -48,6 +50,8 @@ report_scope="structure"
 report_written=0
 audit_total=0
 audit_state=""
+# --grouped：哪些审计已经由分组 runner 跑过（成员 → 1）。
+declare -A grouped_ran=()
 
 # 每行前面带时间：卡住时能一眼看出停在哪一步。
 say() { printf '%s %s\n' "$(date +%H:%M:%S)" "$*"; }
@@ -95,6 +99,7 @@ done < <(grep -oE '^[[:space:]]*run_audit [a-z0-9-]+' "$gate_script" \
 
 full=0
 workspace_check=0
+grouped_mode=0
 list_audits=0
 audit_only_raw=""
 changed_given=0
@@ -103,6 +108,7 @@ while [ $# -gt 0 ]; do
     case "$1" in
         --full) full=1 ;;
         --workspace) workspace_check=1 ;;
+        --grouped) grouped_mode=1 ;;
         --changed) changed_given=1 ;;
         --changed=*)
             changed_given=1
@@ -178,6 +184,11 @@ if [ -n "$audit_only_raw" ]; then
         say "=== 指定了 --only，自动启用 --full（审计只在 --full 下跑） ==="
         full=1
     fi
+fi
+
+if [ "$grouped_mode" = 1 ] && [ "$full" != 1 ]; then
+    say "=== 指定了 --grouped，自动启用 --full（审计只在 --full 下跑） ==="
+    full=1
 fi
 
 # --changed：由 manifest 选审计；未映射就回落 --full。
@@ -289,6 +300,10 @@ if [ "$full" = 1 ]; then
     run_audit() {
         local name=$1
         shift
+        # --grouped 已经跑过的组成员不再单跑。
+        if [ "${grouped_ran[$name]:-0}" = 1 ]; then
+            return 0
+        fi
         # --only / --changed 没选中的审计直接跳过；不占下标，进度数字保持连续。
         if ! audit_matches "$name"; then
             return 0
@@ -345,6 +360,72 @@ if [ "$full" = 1 ]; then
         fi
         report_entries+=("(:name \"$name\" :status $status :exit $code :duration-ms $duration :checks ${checks:-nil} :failures ${failures:-0})")
     }
+
+    # Cut 3b：分组 runner。成员由 dev/audits/groups.sexp 人工策展；只有整组
+    # 成员都被选中（--only/--changed 语义）时才跑组，否则留给单跑。
+    run_group() {
+        local group=$1 files names name out code attempts=0 started_at ended_at
+        local checks failures ms status audit_name entry_status found
+        files=$(python3 "$here/grouped-audits.py" --files "$group") || return 0
+        names=$(python3 "$here/grouped-audits.py" --names "$group") || return 0
+        for name in $names; do
+            audit_matches "$name" || return 0
+        done
+        say "=== group: $group（$(printf '%s\n' $names | wc -l) 个审计，一个镜像） ==="
+        while :; do
+            attempts=$((attempts + 1))
+            started_at=$(date +%s%N)
+            local group_log="$eikonal/dev/audits/_group-$group.log"
+            ( cd "$here/audits" && \
+              EIKONAL_GROUP_FILES="$files" \
+              EIKONAL_STATE_DIR="$audit_state/" \
+              timeout "${EIKONAL_GROUP_TIMEOUT:-600}" \
+              sbcl --non-interactive --load ../grouped-audits.lisp ) > "$group_log" 2>&1 && code=0 || code=$?
+            ended_at=$(date +%s%N)
+            out=$(cat "$group_log")
+            printf '%s\n' "$out" | grep -E '@@@ GROUP-(RESULT|SUMMARY)' | tail -n 20 || true
+            [ "$code" -eq 0 ] && break
+            if [ "$attempts" -le "${EIKONAL_AUDIT_RETRIES:-1}" ]; then
+                echo "--- group $group exit $code；重跑（$attempts/${EIKONAL_AUDIT_RETRIES:-1}）---" >&2
+                sleep 1
+            else
+                break
+            fi
+        done
+        found=""
+        while read -r name status checks failures ms; do
+            [ -z "$name" ] && continue
+            audit_name=$(basename "$name" .lisp)
+            audit_name=${audit_name#check-}
+            found="$found $audit_name"
+            grouped_ran[$audit_name]=1
+            audit_index=$((audit_index + 1))
+            entry_status=:ok
+            if [ "$status" != 0 ]; then
+                entry_status=:failed
+                audit_failures="$audit_failures $audit_name"
+            fi
+            report_entries+=("(:name \"$audit_name\" :status $entry_status :exit $status :duration-ms ${ms:-nil} :checks ${checks:-nil} :failures ${failures:-0})")
+        done <<< "$(printf '%s\n' "$out" | sed -n 's/^@@@ GROUP-RESULT //p')"
+        # 组进程崩了、某个成员没留下结果：按失败记，不能静默漏审计。
+        for name in $names; do
+            case " $found " in *" $name "*) continue ;; esac
+            grouped_ran[$name]=1
+            audit_index=$((audit_index + 1))
+            audit_failures="$audit_failures $name(group-crash)"
+            report_entries+=("(:name \"$name\" :status :failed :exit ${code:-1} :duration-ms nil :checks nil :failures nil)")
+        done
+        if [ "$code" -ne 0 ]; then
+            printf '%s\n' "$out" > "$eikonal/dev/audits/_failure-group-$group.log"
+            echo "--- group $group full output: dev/audits/_failure-group-$group.log" >&2
+        fi
+    }
+
+    if [ "$grouped_mode" = 1 ]; then
+        while IFS= read -r _group; do
+            run_group "$_group"
+        done < <(python3 "$here/grouped-audits.py" --list)
+    fi
 
     run_audit audit-contract sbcl --non-interactive --load check-audit-contract.lisp
     run_audit fold sbcl --non-interactive --load check-fold.lisp

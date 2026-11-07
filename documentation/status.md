@@ -108,6 +108,11 @@ CHECK-ALL-OK**；新增恢复演练、容器脚本与 `tools/check-doc-links.py`
 2026-11-06（W3 slice 2b，Cut 2 收口）：5 条 restart 齐了——坏页面 `:open-source`
 （纯文本只读打开源码）、包加载 `:skip`（标失败、启动继续）、损坏快照 `:discard`；
 `check-restarts` 17 项；`--full` 126 个审计 **CHECK-ALL-OK**（13m37s）。
+2026-11-07（Cut 3b 分组 runner）：`./dev/check-all.sh --grouped --only
+'document-*,annotation-*,layout-*,tree-*,block-edit-fuzz'` 选中 22 个审计，16 个
+document 审计走一个镜像（`dev/audits/groups.sexp` 的 `document-core`），其余单跑；
+**CHECK-ALL-OK**，1m32s，`dev/gate-report.sexp` 里逐审计有 `checks/failures`。
+`--full` 的默认行为不变（分组是 opt-in）。
 2026-11-07（跨仓收口）：harness 的 RETIRE 清零（168 生产系统 = 162 核心 + 6 宿主）；
 `dev/check-workspace` 移除已删除的 subagent 测试系统后 8 项全过；本仓代码未改，
 只同步了审计名单与文档计数。

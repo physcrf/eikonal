@@ -322,6 +322,25 @@ for f in check-rich-text-framework check-rich-text \
 done
 ```
 
+### 分组审计（Cut 3b，`--grouped`）
+
+```sh
+./dev/check-all.sh --grouped                       # 全量，能进组的进组
+./dev/check-all.sh --grouped --only 'document-*'   # 只跑选中集合
+```
+
+`dev/grouped-audits.lisp` 在一个镜像里顺序 load 组内审计，省掉每个审计一次的
+SBCL 启动与 quickload；`dev/audits/groups.sexp` 是**人工策展**的成员表
+（`dev/grouped-audits.py` 供 shell 读取）。2026-11-07 实测：16 个 document
+审计组跑 33s，单独跑约 60–70s，731 checks、0 失败。
+
+进组条件：只依赖同一个基座系统、不断言「某系统没有加载」、不需要窗口或特殊
+环境变量。带窗口（SDL/CLIM）的审计不进组——一次 teardown 崩溃会带走整组。
+组内审计的 `sb-ext:exit` / `uiop:quit` 在 runner 里被换成组内 throw；某个成员
+失败只结束它自己。组进程崩掉时，没有留下 `@@@ GROUP-RESULT` 的成员按失败记，
+不会静默漏审计。新增组：在 `groups.sexp` 加 `:name` / `:audits`，先手工跑一遍
+确认逐项数字与单独跑一致。
+
 ---
 
 ## 三、audits/ — 审计清单
