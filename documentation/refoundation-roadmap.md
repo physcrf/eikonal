@@ -193,10 +193,12 @@ ASDF 是天然的插件加载器：插件就是一个 system，`asdf:load-system
 
 ### 4.3 已移植代码的四桶
 
-> 已落地：205 个系统分成 KEEP 65 / WRAP 103 / RETIRE 37（2026-11-07 删除上游已移除的
-> `web-search-exa` / `web-search-perplexity` 两系统，以及 3 个未接线系统
-> `session-log-export` / `tool-workspace-dependencies` / `harness-dev-context`）；
-> 30 个待核已复核清零（2026-11-06，0 个装挂），RETIRE 冻结预算与依赖检查已进脚本。真源是
+> 已落地：198 个系统分成 KEEP 65 / WRAP 103 / RETIRE 30（2026-11-07 删除上游已移除的
+> `web-search-exa` / `web-search-perplexity` 两系统、3 个未接线系统
+> `session-log-export` / `tool-workspace-dependencies` / `harness-dev-context`，
+> 以及插件市场 / 配置编辑器 7 系统）；30 个待核已复核清零（2026-11-06，0 个装挂），
+> RETIRE 冻结预算与依赖检查已进脚本，删除候选清单见
+> [`retire-candidates.md`](../../eikonal.harness/docs/retire-candidates.md)。真源是
 > `eikonal.harness/tools/lisp-ification-buckets.sexp`，由
 > [`lisp-ification-inventory.md`](../../eikonal.harness/docs/lisp-ification-inventory.md) 解释。
 
