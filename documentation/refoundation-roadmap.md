@@ -193,11 +193,10 @@ ASDF 是天然的插件加载器：插件就是一个 system，`asdf:load-system
 
 ### 4.3 已移植代码的四桶
 
-> 已落地：190 个系统分成 KEEP 65 / WRAP 103 / RETIRE 22（2026-11-07 删除上游已移除的
-> `web-search-exa` / `web-search-perplexity` 两系统、3 个未接线系统
-> `session-log-export` / `tool-workspace-dependencies` / `harness-dev-context`、
-> 插件市场 / 配置编辑器 7 系统、外部客户端 6 系统，以及 `skill-badge` /
-> `llm-deepseek-account`）；30 个待核已复核清零（2026-11-06，0 个装挂），
+> 已落地：173 个系统分成 KEEP 65 / WRAP 103 / RETIRE 5（2026-11-07 删除上游已移除的
+> `web-search-exa` / `web-search-perplexity`、3 个未接线系统、插件市场 7 系统、
+> 外部客户端 6 系统、`skill-badge` / `llm-deepseek-account`，以及 experimental
+> 整组 17 系统）；30 个待核已复核清零（2026-11-06，0 个装挂），
 > RETIRE 冻结预算与依赖检查已进脚本，删除候选清单见
 > [`retire-candidates.md`](../../eikonal.harness/docs/retire-candidates.md)。真源是
 > `eikonal.harness/tools/lisp-ification-buckets.sexp`，由
@@ -366,9 +365,9 @@ name/args/safety/approval 一致；错误码同源。
      V1 协议试点完成（`plugin` 基类 + `activate`/`deactivate`；logger-console、
      skill-badge、command-feedback 三个插件已迁移）；V3 基础（scope 逆序/异常释放）
      已完成；V2 的 `:config`/`:provide`、命名检查与 `activate-plugin-class`
-     ASDF 入口已落；V4 完成：**51 个 lifecycle plugin 类 / 50 个 plugin system**（V0 清单从 53 个 system 修正而来；`tool-subagent-control` 的 control 与 list-agents 两个类同属一个 system；2026-11-07 删除 exa/perplexity 后由 54/53 减为 52/51，删除 skill-badge 后减为 51/50）；
+     ASDF 入口已落；V4 完成：**50 个 lifecycle plugin 类 / 49 个 plugin system**（V0 清单从 53 个 system 修正而来；`tool-subagent-control` 的 control 与 list-agents 两个类同属一个 system；2026-11-07 删除 exa/perplexity 后由 54/53 减为 52/51，删除 skill-badge 后减为 51/50，删除 experimental 整组后减为 50/49）；
      V3 基础 scope 保持，完整 context-effect 替代按计划关闭（非必需）；
-     阶段守卫 `check-lispification-stage.py`（0 函数式 defplugin + 52 类 +
+     阶段守卫 `check-lispification-stage.py`（0 函数式 defplugin + 50 类 +
      消息树无 getf message + 两个棘轮 + 错误 code / restart / config 边界审计）已可重跑
    - 切片 6 已收口（2026-11-07，计划见
      [`config-errors-slice-plan.md`](../../eikonal.harness/docs/config-errors-slice-plan.md)）：
