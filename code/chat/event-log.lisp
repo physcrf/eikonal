@@ -8,14 +8,17 @@
 ;;;           ↓
 ;;;   chat pane
 ;;;
-;;; 这一片只把**消息**这一种事件搬进日志：`CHAT-APPEND` 先追加一条 `:message`
-;;; 事件，再让消息链作为它的投影继续存在。消息链仍是界面读的那份，但它是
-;;; `CHAT-LOG-PROJECT` 的结果，不是第二份真相 —— 整链被替换（落盘恢复、探针清空）
+;;; 现在搬进来的：**消息**与**流式分片**。
+;;;
+;;;   :message          `CHAT-APPEND` 的产物；消息链是 `CHAT-LOG-PROJECT` 的结果。
+;;;   :reasoning-delta  思考分片；投影缓存 `LIVE-REASONING` 增量累加。
+;;;   :answer-delta     回答分片；投影缓存 `LIVE-ANSWER` 增量累加。
+;;;   :reasoning-end / :answer-end  清空对应的实时缓存。
+;;;
+;;; 消息链与实时正文都是**投影**，不是第二份真相：整链被替换（落盘恢复、探针清空）
 ;;; 时由 `(SETF %CHAT-MESSAGE-LIST)` 的 :AFTER 方法从新链重建日志。
 ;;;
-;;; 还没搬的：流式 reasoning/text 分片、工具调用、审批、document-edit。它们仍走
-;;; 现有的槽/消息路径，等下一片；到时 `CHAT-LOG-PROJECT` 负责把相邻分片合并成
-;;; 一条助手消息。
+;;; 还没搬的：工具调用、审批、document-edit。它们仍走现有的消息/槽路径，等下一片。
 (cl:in-package #:eikonal.chat)
 
 (defstruct (chat-event (:constructor %make-chat-event (seq type payload)))
@@ -28,9 +31,25 @@ TYPE 是关键字（当前只有 `:MESSAGE`；未知类型允许存在，投影�
   (payload nil :read-only t))
 
 (defstruct (chat-event-log (:constructor %make-chat-event-log))
-  "一条会话的追加日志：可调向量 + 下一个序号。只在会话的写锁里改。"
+  "一条会话的追加日志：可调向量 + 下一个序号 + 实时正文的投影。
+
+`LIVE-REASONING` / `LIVE-ANSWER` 是**投影缓存**，不是第二份真相：它们由
+`:reasoning-delta` / `:answer-delta` 与 `:…-end` 事件增量维护，`CHAT-LOG-RESET-FROM-MESSAGES`
+会一并清空。读实时正文因此不用重放整条日志。"
   (vector (make-array 16 :adjustable t :fill-pointer 0))
-  (next-seq 1 :type fixnum))
+  (next-seq 1 :type fixnum)
+  (live-reasoning "" :type string)
+  (live-answer "" :type string))
+
+(defun %chat-live-concat (current delta)
+  "把 DELTA 接到 CURRENT 后面；只有空白的分片不接（保留 2026-11-03 的修法）。"
+  (if (and (stringp delta) (plusp (length delta))
+           (find-if-not (lambda (character)
+                          (member character '(#\Space #\Tab #\Newline #\Return)))
+                        delta))
+      (string-left-trim '(#\Newline #\Return)
+                        (concatenate 'string current delta))
+      current))
 
 (defun make-chat-event-log ()
   (%make-chat-event-log))
@@ -40,7 +59,24 @@ TYPE 是关键字（当前只有 `:MESSAGE`；未知类型允许存在，投影�
   (let ((event (%make-chat-event (chat-event-log-next-seq log) type payload)))
     (vector-push-extend event (chat-event-log-vector log))
     (incf (chat-event-log-next-seq log))
+    (case type
+      (:reasoning-delta
+       (setf (chat-event-log-live-reasoning log)
+             (%chat-live-concat (chat-event-log-live-reasoning log) payload)))
+      (:answer-delta
+       (setf (chat-event-log-live-answer log)
+             (%chat-live-concat (chat-event-log-live-answer log) payload)))
+      (:reasoning-end (setf (chat-event-log-live-reasoning log) ""))
+      (:answer-end (setf (chat-event-log-live-answer log) "")))
     event))
+
+(defun chat-log-live-reasoning (log)
+  "LOG 投影出来的实时思考正文；没有就是空串。"
+  (chat-event-log-live-reasoning log))
+
+(defun chat-log-live-answer (log)
+  "LOG 投影出来的实时回答正文；没有就是空串。"
+  (chat-event-log-live-answer log))
 
 (defun chat-log-events (log)
   "LOG 里的事件，从最早到最新（副本，调用方可以随便遍历）。"
@@ -67,6 +103,8 @@ TYPE 是关键字（当前只有 `:MESSAGE`；未知类型允许存在，投影�
   (let ((vector (chat-event-log-vector log)))
     (setf (fill-pointer vector) 0)
     (setf (chat-event-log-next-seq log) 1)
+    (setf (chat-event-log-live-reasoning log) "")
+    (setf (chat-event-log-live-answer log) "")
     (dolist (message messages)
       (chat-log-append log :message message))
     log))

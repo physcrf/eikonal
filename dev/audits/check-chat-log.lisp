@@ -63,6 +63,31 @@
            (= 5 (eikonal.chat::chat-event-seq
                  (eikonal.chat::chat-log-append (session-log session) :approval :ok))))))
 
+;;; 流式分片：delta 进日志，实时正文是投影缓存（Cut 4 第二片）。
+(let ((session (make-audit-session)))
+  (eikonal.chat:chat-session-note-live-reasoning session "先想")
+  (eikonal.chat:chat-session-note-live-reasoning session "一下")
+  (check "思考分片累加成实时正文"
+         (string= "先想一下" (eikonal.chat:chat-session-live-reasoning session)))
+  (check "思考分片各记一条事件"
+         (= 2 (eikonal.chat::chat-log-length (session-log session))))
+  (eikonal.chat:chat-session-clear-live-reasoning session)
+  (check "清空后实时思考为空"
+         (string= "" (eikonal.chat:chat-session-live-reasoning session)))
+  (check "清空事件也进日志"
+         (= 3 (eikonal.chat::chat-log-length (session-log session))))
+  (eikonal.chat:chat-session-note-live-answer session "答")
+  (eikonal.chat:chat-session-note-live-answer session "案")
+  (check "回答分片累加成实时正文"
+         (string= "答案" (eikonal.chat:chat-session-live-answer session)))
+  (eikonal.chat:chat-session-note-live-answer session (coerce (list #\Space #\Newline #\Tab) 'string))
+  (check "只有空白的分片不接"
+         (string= "答案" (eikonal.chat:chat-session-live-answer session)))
+  (check "空白分片不产生事件"
+         (= 5 (eikonal.chat::chat-log-length (session-log session))))
+  (check "消息链不受 delta 事件影响"
+         (null (eikonal.chat:chat-session-messages session))))
+
 ;;; 落盘往返：`CHAT-SESSION-PLIST` → `CHAT-SESSION-FROM-PLIST`。
 (let* ((original (make-audit-session))
        (_ (progn (eikonal.chat:chat-append-message original :user "问题")

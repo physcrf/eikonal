@@ -143,8 +143,10 @@ failures`）；`check-audit-contract` 保证 manifest 覆盖每个门禁审计�
 > **第一片（2026-11-07）**：`code/chat/event-log.lisp` 把消息搬进追加日志
 > （`CHAT-APPEND` → `:message` 事件，序号连续）；消息链成为 `CHAT-LOG-PROJECT`
 > 的结果，整链替换（落盘恢复、探针清空）时从新链重建，不是第二份真相。
-> 审计 `check-chat-log` 13 项（含 plist 往返）。流式 delta / 工具调用 / 审批 /
-> document-edit 仍走原路径，是后续切片。
+> **第二片（同日）**：流式分片也进日志——`:reasoning-delta` / `:answer-delta` /
+> `:reasoning-end` / `:answer-end`，实时正文改为日志的投影缓存，两个 `%LIVE-*`
+> 槽与两把锁删掉；审计 `check-chat-log` 21 项。工具调用 / 审批 / document-edit
+> 仍走原路径，是后续切片。
 
 聊天是 AI-first 编辑器的主动面，现在却有自己的 message/turn/store/stream 模型。目标是：
 

@@ -60,15 +60,9 @@
    ;; 「打断中……」（见 GUI 的 CHAT-STATUS-TEXT）。**不是「真的被打断了」** —— 那件事
    ;; 只有回合收尾时的记录与那条打断说明说得准（见 DSH 后端的 TURN-END-REASON）。
    (%interrupt-requested-p :initform nil :accessor chat-session-interrupt-requested-p)
-   ;; 模型**此刻正在生成**的思考正文（还没落成一条消息）。后端边收流式分片边追加（见
-   ;; CHAT-SESSION-NOTE-LIVE-REASONING）；界面在面板末尾画一个固定高度的实时框（见 GUI
-   ;; 的 CHAT-DRAW-LIVE-REASONING），那一步一结束就清空、换成正式那条「思考」消息。
-   ;; 它是**短暂状态**，不进消息表、不落盘。
-   (%live-reasoning :initform "" :accessor %chat-session-live-reasoning)
-   ;; 模型**此刻正在生成**的回答正文（还没落成一条消息）。与上面那条同一个机制，
-   ;; 只是分片类型是 `:text-delta`（见 DSH 后端的 NOTE-LIVE-REASONING-FRAME）；那一步
-   ;; 落成正式消息、或整个回合收尾时清空。同样是**短暂状态**，不进消息表、不落盘。
-   (%live-answer :initform "" :accessor %chat-session-live-answer)
+   ;; 模型此刻正在生成的思考/回答不再各占一个槽：它们是事件日志里
+   ;; `:reasoning-delta` / `:answer-delta` 的投影缓存（见 EVENT-LOG.LISP 与
+   ;; CHAT-SESSION-LIVE-REASONING）。短暂状态，不进消息表、不落盘。
    ;; 这一回合的**活动计数**：每收到一片实时 reasoning/text 分片就加一。看门狗的进度
    ;; 不能只看「已经落成消息」的条数 —— 长回答/长思考在流式过程中没有新消息，会被
    ;; 300 秒的阈值误报；这个计数让每一片流式数据都算进展（见 WATCHDOG.LISP）。
@@ -192,30 +186,25 @@ FINAL-P 不传就按 MAKE-CHAT-MESSAGE 的默认（助手 `:text` 算正式回�
                                            :timestamp timestamp))))
 
 ;;; ---------------------------------------------------------------------------
-;;; 模型此刻正在生成的思考（实时那一份，见 CHAT-SESSION 的 %LIVE-REASONING）
+;;; 模型此刻正在生成的思考/回答（实时那一份，Cut 4：日志投影）
 ;;; ---------------------------------------------------------------------------
 ;;;
-;;; 后端从模型的流式分片里拿 `:reasoning-delta`，每来一片就往这里追加一句。界面不去
-;;; 猜「现在有没有在想」——它只读这个槽：非空就画那个实时框，空就什么都没有。真正那条
-;;; 「思考」消息要等这一步跑完才有（模型侧先把整步的 message 定下来），所以实时框与
-;;; 正式那条在时间上前后接续、不重叠。
+;;; 后端从流式分片里拿 `:reasoning-delta` / `:text-delta`，每来一片就往事件日志
+;;; （EVENT-LOG.LISP）追加一条 delta 事件；实时正文是
+;;; `CHAT-LOG-LIVE-REASONING` / `CHAT-LOG-LIVE-ANSWER` 的投影缓存，由日志增量维护。
+;;; 界面仍然只读 `CHAT-SESSION-LIVE-*`：非空就画实时框。
 ;;;
-;;; **一把锁只护「读改写」**：写是累加（读旧串、拼新串、写回），读是界面那一侧。两边都
-;;; 走 CHAT-SESSION-LIVE-REASONING，就不会读到「拼到一半」的串。串本身每片都是新建的
-;;; （不原地改），所以就算某次读没赶上锁，最坏也只是读到上一片，不会看到半个字符。
-
-(defvar *chat-live-reasoning-lock* (bt:make-lock "eikonal chat live reasoning")
-  "护实时思考那一段读改写的一把锁（见上面那段注释）。")
+;;; 锁用会话的消息锁：delta 与消息追加是同一条日志上的顺序写，一把锁就够；读侧在
+;;; UI 线程（约 60ms 一次），写侧在后端线程。**只有空白的分片不接**，否则流式开头
+;;; 先来的一串换行会让实时框一直长空白（用户 2026-11-03 报）。
 
 (defvar *chat-live-updated-hook* nil
-  "实时思考/回答的槽变了以后叫一下：(SESSION KIND)，KIND 是 :reasoning / :answer /
+  "实时思考/回答的投影变了以后叫一下：(SESSION KIND)，KIND 是 :reasoning / :answer /
 :clear-reasoning / :clear-answer。界面用它**在分片到达时**就排重画，不再只靠那口
-50ms 的钟 —— 钟被长会话的重排拖住时，实时内容会一直不上屏（用户 2026-11-04 报「感觉
-是思考完成之后再输出来的」）。回调在写分片的线程上跑，只许做「排一条 frame 命令」这类
-线程安全的事。")
+50ms 的钟；回调在写分片的线程上跑，只许做「排一条 frame 命令」这类线程安全的事。")
 
 (defun chat-register-live-updated-hook (hook)
-  "登记实时槽变化的回调（见 `*CHAT-LIVE-UPDATED-HOOK*`）；传 NIL 摘掉。"
+  "登记实时投影变化的回调（见 `*CHAT-LIVE-UPDATED-HOOK*`）；传 NIL 摘掉。"
   (setf *chat-live-updated-hook* hook))
 
 (defun %chat-note-live-updated (session kind)
@@ -223,99 +212,68 @@ FINAL-P 不传就按 MAKE-CHAT-MESSAGE 的默认（助手 `:text` 算正式回�
     (ignore-errors (funcall *chat-live-updated-hook* session kind)))
   nil)
 
-(defun chat-session-live-reasoning (session)
-  "SESSION 此刻正在生成的思考正文；没有就是空串（不是 NIL）。
+(defun %chat-visible-delta-p (delta)
+  (and (stringp delta)
+       (plusp (length delta))
+       (find-if-not (lambda (character)
+                      (member character '(#\Space #\Tab #\Newline #\Return)))
+                    delta)))
 
-界面据此决定画不画那个实时框。返回的是**当时**那一份串：下一次追加会造一条新串。"
+(defun chat-session-live-reasoning (session)
+  "SESSION 此刻正在生成的思考正文；没有就是空串（不是 NIL）。"
   (if session
-      (bt:with-lock-held (*chat-live-reasoning-lock*)
-        (%chat-session-live-reasoning session))
+      (bt:with-lock-held ((chat-session-message-lock session))
+        (chat-log-live-reasoning (chat-session-event-log session)))
       ""))
 
 (defun chat-session-note-live-reasoning (session delta)
-  "把流式分片 DELTA 接到 SESSION 的实时思考后面，返回追加后的正文。
-
-DELTA 是空串 / 非串就什么都不做。累加在锁里做，界面那边读到的永远是完整的一片。"
-  (if (and session (stringp delta) (plusp (length delta))
-           ;; 同 CHAT-SESSION-NOTE-LIVE-ANSWER：只有空白的分片不接，否则思考区先长出一串
-           ;; 空行，真正的思考内容要等它之后才浮出来。
-           (find-if-not (lambda (character)
-                          (member character '(#\Space #\Tab #\Newline #\Return)))
-                        delta))
+  "把流式分片 DELTA 记进日志，返回追加后的实时思考正文。"
+  (if (and session (%chat-visible-delta-p delta))
       (progn
-        (bt:with-lock-held (*chat-live-reasoning-lock*)
-          (setf (%chat-session-live-reasoning session)
-                (string-left-trim '(#\Newline #\Return)
-                                  (concatenate 'string
-                                               (%chat-session-live-reasoning session)
-                                               delta))))
+        (bt:with-lock-held ((chat-session-message-lock session))
+          (chat-log-append (chat-session-event-log session) :reasoning-delta delta))
         (chat-session-note-activity session)
         (%chat-note-live-updated session :reasoning)
         (chat-session-live-reasoning session))
       (chat-session-live-reasoning session)))
 
 (defun chat-session-clear-live-reasoning (session)
-  "把 SESSION 的实时思考清空（那一步结束了、或者整个回合收尾了）。返回空串。"
+  "清空实时思考（那一步结束/回合收尾）：追加一条 `:reasoning-end` 事件。"
   (if session
       (progn
-        (bt:with-lock-held (*chat-live-reasoning-lock*)
-          (setf (%chat-session-live-reasoning session) ""))
+        (bt:with-lock-held ((chat-session-message-lock session))
+          (chat-log-append (chat-session-event-log session) :reasoning-end nil))
         (%chat-note-live-updated session :clear-reasoning)
         "")
       ""))
 
-;;; ---------------------------------------------------------------------------
-;;; 模型此刻正在生成的回答（实时那一份，见 CHAT-SESSION 的 %LIVE-ANSWER）
-;;; ---------------------------------------------------------------------------
-;;;
-;;; 与上面那条对称：`agent/assistant-stream` 的 `:text-delta` 分片接到这里。界面在
-;;; 实时行那一块把最后几行画出来；那一步落成正式消息、或回合收尾时清空，正式那条
-;;; 回答随后由记录翻成消息。
-;;;
-;;; 锁与上面那条分开：思考与回答是两个槽，各写各的，读的时候也各读各的。
-
-(defvar *chat-live-answer-lock* (bt:make-lock "eikonal chat live answer")
-  "护实时回答那一段读改写的一把锁（见上面那段注释）。")
-
 (defun chat-session-live-answer (session)
   "SESSION 此刻正在生成的回答正文；没有就是空串（不是 NIL）。"
   (if session
-      (bt:with-lock-held (*chat-live-answer-lock*)
-        (%chat-session-live-answer session))
+      (bt:with-lock-held ((chat-session-message-lock session))
+        (chat-log-live-answer (chat-session-event-log session)))
       ""))
 
 (defun chat-session-note-live-answer (session delta)
-  "把流式分片 DELTA 接到 SESSION 的实时回答后面，返回追加后的正文。
-
-DELTA 是空串 / 非串就什么都不做。累加在锁里做，界面那边读到的永远是完整的一片。"
-  (if (and session (stringp delta) (plusp (length delta))
-           ;; **只有空白的分片不接**：流式开头常常先来一串换行/空格（模型还没吐正文），
-           ;; 接进去就是一行行空白往下长 —— 屏幕上看到的是「气泡里不停打换行」，思考内容
-           ;; 迟迟不出现（用户 2026-11-03 报）。
-           (find-if-not (lambda (character)
-                          (member character '(#\Space #\Tab #\Newline #\Return)))
-                        delta))
+  "把流式分片 DELTA 记进日志，返回追加后的实时回答正文。"
+  (if (and session (%chat-visible-delta-p delta))
       (progn
-        (bt:with-lock-held (*chat-live-answer-lock*)
-          (setf (%chat-session-live-answer session)
-                (string-left-trim '(#\Newline #\Return)
-                                  (concatenate 'string (%chat-session-live-answer session)
-                                               delta))))
+        (bt:with-lock-held ((chat-session-message-lock session))
+          (chat-log-append (chat-session-event-log session) :answer-delta delta))
         (chat-session-note-activity session)
         (%chat-note-live-updated session :answer)
         (chat-session-live-answer session))
       (chat-session-live-answer session)))
 
 (defun chat-session-clear-live-answer (session)
-  "把 SESSION 的实时回答清空（那一步落成消息、或者整个回合收尾了）。返回空串。"
+  "清空实时回答（那一步落成消息/回合收尾）：追加一条 `:answer-end` 事件。"
   (if session
       (progn
-        (bt:with-lock-held (*chat-live-answer-lock*)
-          (setf (%chat-session-live-answer session) ""))
+        (bt:with-lock-held ((chat-session-message-lock session))
+          (chat-log-append (chat-session-event-log session) :answer-end nil))
         (%chat-note-live-updated session :clear-answer)
         "")
       ""))
-
 
 ;;; ---------------------------------------------------------------------------
 ;;; 回合活动计数（给停滞看门狗用）
