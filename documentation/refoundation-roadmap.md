@@ -362,8 +362,8 @@ name/args/safety/approval 一致；错误码同源。
      ASDF 入口已落；V4 完成：**52 个 lifecycle plugin 类 / 51 个 plugin system**（V0 清单从 53 个 system 修正而来；`tool-subagent-control` 的 control 与 list-agents 两个类同属一个 system；2026-11-07 删除 exa/perplexity 后由 54/53 减为 52/51）；
      V3 基础 scope 保持，完整 context-effect 替代按计划关闭（非必需）；
      阶段守卫 `check-lispification-stage.py`（0 函数式 defplugin + 52 类 +
-     消息树无 getf message + 两个棘轮 + 错误 code 审计）已可重跑
-   - 切片 6 已开工（计划见
+     消息树无 getf message + 两个棘轮 + 错误 code / restart / config 边界审计）已可重跑
+   - 切片 6 已收口（2026-11-07，计划见
      [`config-errors-slice-plan.md`](../../eikonal.harness/docs/config-errors-slice-plan.md)）：
      C0 错误审计（`check-error-codes.py`，缺 code 0、裸字符串 2 处刻意例外）、
      C1 读取侧（settings 43 → 1 getf）与构造侧（`provider-config` /
@@ -384,4 +384,9 @@ name/args/safety/approval 一致；错误码同源。
      safety `:read/:write/:execute/:network` 与 approval `:deployment`）+
      导出/校验脚本已落，`check-capability-manifest.py` 接入阶段守卫；
      eikonal 侧导出 14 条 agent-callable 命令，`check-capability-parity.py`
-     比较同名能力的 safety/approval（当前 overlap 0，显式报告）
+     比较同名能力的 safety/approval（当前 overlap 0，显式报告）。
+     **出口**：`check-error-codes` / `check-restarts` / `check-plist-boundary` /
+     `check-config-boundary` 四个守卫全绿；settings 247、schemastery 209、
+     core.tools 2183 checks 0 失败。不在本片内：由配置类反向生成 schemastery
+     schema（`defconfig` 目前只生成视图/构造器），`driver-config` /
+     `minimal-config` 仍是 defstruct。
