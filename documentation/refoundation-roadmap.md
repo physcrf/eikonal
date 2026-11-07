@@ -357,7 +357,7 @@ name/args/safety/approval 一致；错误码同源。
      ASDF 入口已落；V4 完成：**52 个 lifecycle plugin 类 / 51 个 plugin system**（V0 清单从 53 个 system 修正而来；`tool-subagent-control` 的 control 与 list-agents 两个类同属一个 system；2026-11-07 删除 exa/perplexity 后由 54/53 减为 52/51）；
      V3 基础 scope 保持，完整 context-effect 替代按计划关闭（非必需）；
      阶段守卫 `check-lispification-stage.py`（0 函数式 defplugin + 52 类 +
-     消息树无 getf message + 两个棘轮）已可重跑
+     消息树无 getf message + 两个棘轮 + 错误 code 审计）已可重跑
    - 切片 6 已开工（计划见
      [`config-errors-slice-plan.md`](../../eikonal.harness/docs/config-errors-slice-plan.md)）：
      C0 错误审计（`check-error-codes.py`，缺 code 0、裸字符串 2 处刻意例外）、
@@ -367,6 +367,10 @@ name/args/safety/approval 一致；错误码同源。
      subagent、agent-loop、llm-deepseek、web-search-deepseek、standard-driver、
      minimal、minimal-driver、turn）、
      C3 `tool-outcome` 投影并接到 `tools/outcome` 派发；棘轮已按实际值收紧；
+     C1.5 `define-harness-error` 宏与注册表已落，goal（9 类）/ tool-jobs（1 类）
+     试点迁移，goal 套件加一条遍历子类的运行时断言；
+     切片 3 余账：goal 的 projection/fold 改走 `message-source` accessor
+     （typed message 落地后原 `getf` 会炸），goal 233 checks 0/0；
      跨仓输入侧：`docs/capabilities.sexp`（21 个工具，含
      safety `:read/:write/:execute/:network` 与 approval `:deployment`）+
      导出/校验脚本已落，`check-capability-manifest.py` 接入阶段守卫；
