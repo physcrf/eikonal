@@ -186,7 +186,8 @@ ASDF 是天然的插件加载器：插件就是一个 system，`asdf:load-system
 
 ### 4.3 已移植代码的四桶
 
-> 已落地：210 个系统分成 KEEP 65 / WRAP 103 / RETIRE 42；30 个待核已复核清零（2026-11-06，
+> 已落地：208 个系统分成 KEEP 65 / WRAP 103 / RETIRE 40（2026-11-07 删除上游已移除的
+> `web-search-exa` / `web-search-perplexity` 两系统）；30 个待核已复核清零（2026-11-06，
 > 0 个装挂），RETIRE 冻结预算与依赖检查已进脚本。真源是
 > `eikonal.harness/tools/lisp-ification-buckets.sexp`，由
 > [`lisp-ification-inventory.md`](../../eikonal.harness/docs/lisp-ification-inventory.md) 解释。
@@ -353,9 +354,9 @@ name/args/safety/approval 一致；错误码同源。
      V1 协议试点完成（`plugin` 基类 + `activate`/`deactivate`；logger-console、
      skill-badge、command-feedback 三个插件已迁移）；V3 基础（scope 逆序/异常释放）
      已完成；V2 的 `:config`/`:provide`、命名检查与 `activate-plugin-class`
-     ASDF 入口已落；V4 完成：**54 个 lifecycle plugin 类 / 53 个 plugin system**（V0 清单从 53 个 system 修正而来；`tool-subagent-control` 的 control 与 list-agents 两个类同属一个 system）；
+     ASDF 入口已落；V4 完成：**52 个 lifecycle plugin 类 / 51 个 plugin system**（V0 清单从 53 个 system 修正而来；`tool-subagent-control` 的 control 与 list-agents 两个类同属一个 system；2026-11-07 删除 exa/perplexity 后由 54/53 减为 52/51）；
      V3 基础 scope 保持，完整 context-effect 替代按计划关闭（非必需）；
-     阶段守卫 `check-lispification-stage.py`（0 函数式 defplugin + 54 类 +
+     阶段守卫 `check-lispification-stage.py`（0 函数式 defplugin + 52 类 +
      消息树无 getf message + 两个棘轮）已可重跑
    - 切片 6 已开工（计划见
      [`config-errors-slice-plan.md`](../../eikonal.harness/docs/config-errors-slice-plan.md)）：
