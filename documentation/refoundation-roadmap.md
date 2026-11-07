@@ -145,8 +145,8 @@ failures`）；`check-audit-contract` 保证 manifest 覆盖每个门禁审计�
 > 的结果，整链替换（落盘恢复、探针清空）时从新链重建，不是第二份真相。
 > **第二片（同日）**：流式分片也进日志——`:reasoning-delta` / `:answer-delta` /
 > `:reasoning-end` / `:answer-end`，实时正文改为日志的投影缓存，两个 `%LIVE-*`
-> 槽与两把锁删掉；审计 `check-chat-log` 21 项。工具调用 / 审批 / document-edit
-> 仍走原路径，是后续切片。
+> 槽与两把锁删掉；审计 `check-chat-log` 24 项（含 8 线程 × 50 条并发压测）。
+> 工具调用 / 审批 / document-edit 仍走原路径，是后续切片。
 >
 > **收口判断（2026-11-07）**：聊天层里工具结果、审批卡片本来就以 `:message` 事件
 > 进入会话（`chat-message` 的 `:kind` 区分），所以日志已经覆盖它们；`document-edit`
@@ -373,9 +373,11 @@ ASDF 是天然的插件加载器：插件就是一个 system，`asdf:load-system
 
 **P2：战略性，等 P1 之后**
 
-- **上游策略**：当前跟踪 `dsh-0.2.2-alpha.2-351`，靠 64KB 的人工 drift checklist。
-  二选一：冻结上游、Lisp 树成为唯一真源；或保留同步，但补差分测试（同一批 fixture
-  跑上游与移植，比较 wire 输出）。人工清单不可持续。
+- **上游策略**：**已决定冻结（2026-11-07）**——Lisp 树是唯一真源，
+  `dsh-0.2.2-alpha.2-351` 是分叉点；不再逐版同步，wire 兼容仍由测试钉住。
+  决策、保留项与「该不该跟」的判据见 harness
+  [`docs/upstream-strategy.md`](../../eikonal.harness/docs/upstream-strategy.md)；
+  drift checklist 标记为冻结历史。
 - **包 API 收口**：168 个包导出 6,025 个符号，测试直接驱动内部名字。至少把
   `-internal` 包 / 导出分层，让「稳定面」可被下游引用。
 - **并发契约**：同步回合 + eikonal 的 0.3s 轮询、两把锁、回收线程；`log.md` §4.4
