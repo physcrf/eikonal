@@ -3,6 +3,8 @@
 > 状态：current；最后核对：2026-11-06（UD1 块/路径口径对齐；API 版本、命令元数据、渲染器签名对齐代码）。
 
 > 2026-10-25。给「加一门语言 / 加一类对象 / 打一个包」的人看。
+> 2026-11-07：读者是作者本人和未来的自己；个人工作室口径下，包是个人分发单位，
+> 不是对外生态。API 只引用 `:stable`（见 [api-stability.md](api-stability.md)）。
 > 状态与验证见 [status.md](status.md)，完整架构见 [architecture.md](architecture.md)。
 
 ## 0. 三种扩展方式

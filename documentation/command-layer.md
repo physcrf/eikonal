@@ -1,7 +1,7 @@
 # 命令层：用户命令、内部命令与公共函数
 
 > 状态：current；最后核对：2026-11-04（逐条对命令与导出核对）。核心迁移完成（`DEFINE-COMMAND` 默认
-> `:internal`、核心 legacy 清零）；其余第三方包按同一约定迁移。
+> `:internal`、核心 legacy 清零）；其余包按同一约定迁移。
 > 相关实现：[command-source.lisp](../code/gui/clim-esa/base/command-source.lisp)、
 > [smex.lisp](../../eikonal.smex/smex.lisp)、[help.lisp](../code/gui/clim-esa/help.lisp)。
 
@@ -186,7 +186,7 @@
 ## 7. 还没做
 
 - 核心 legacy 已清零；Markdown / image / rich-text / math 包的命令也已迁到用户层；
-- 其余第三方包仍要按同一约定（`define-user-command` / `define-internal-command`）迁移；
+- 其余包仍要按同一约定（`define-user-command` / `define-internal-command`）迁移；
 - 只有 14 条命令声明了 agent 可调用的元数据；其余用户命令保持 fail-closed，
   要放开就在命令定义处加声明（不是改核心表）；
 - `DEFINE-MODE :keys` 还没有强制用户命令校验；

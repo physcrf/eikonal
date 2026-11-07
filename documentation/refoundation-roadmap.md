@@ -2,7 +2,7 @@
 
 > 状态：current；2026-11-05 建立，2026-11-07 收口（Cut 0–4、3b/3c、P0/P1/P2）。
 > 本文只写**目标、切断、判据与顺序**，不复制能力表。
-> 能力事实仍归 [status.md](status.md)，平台阶段仍归 [platform-roadmap.md](platform-roadmap.md)，
+> 能力事实仍归 [status.md](status.md)，工作台阶段仍归 [platform-roadmap.md](platform-roadmap.md)（已降级），
 > 编辑面骨架仍归 [roadmap.md](roadmap.md)。本文是跨仓（`eikonal` + `eikonal.harness`）
 > 的再奠基线：不改 P0–P4，不替代 UD1，也不新增任务文件。
 >
@@ -490,7 +490,7 @@ name/args/safety/approval 一致；错误码同源。
 
 ## 9. 与现有文档的关系
 
-- **平台阶段**：[platform-roadmap.md](platform-roadmap.md) 的 P0–P4 不变；本文是横切再奠基线。
+- **工作台阶段**：[platform-roadmap.md](platform-roadmap.md) 的 P0–P4 保留作个人排序；P3 对外目标已取消，本文是横切再奠基线。
 - **编辑面**：[roadmap.md](roadmap.md) 的不变量不变；Cut 1 的 1a/1b/1c 已由
   [UD1](archive/2026-11-UD1-unified-document.md) 完成（2026-11-05），1d（line view 只读）已完成（2026-11-06 W2）；Cut 5 的指标已全绿（2026-11-07：`--full` 127/127、harness 167/167），发布另定。
 - **任务**：[UD1](archive/2026-11-UD1-unified-document.md)、[WB1](archive/2026-11-WB1-word-boundary.md) 均已

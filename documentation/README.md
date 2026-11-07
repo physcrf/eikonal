@@ -1,9 +1,10 @@
 # eikonal 文档索引
 
-> 2026-11-06。**先看定位，再看状态，最后按角色选文档。**
-> 定位：eikonal 是**类 Emacs 的平台**，不是「带 AI 的编辑器」（[architecture.md §1.0](architecture.md)）。
+> 2026-11-07。**先看定位，再看状态，最后按角色选文档。**
+> 定位：eikonal 是**个人工作室**：作者 = 唯一用户 = 唯一维护者，不是对外平台
+> （[architecture.md §1.0](architecture.md) / §1.4）。
 > 开发模型：**作者 = 唯一用户 = 唯一维护者**（[architecture.md §1.4](architecture.md)）。
-> 阶段与判据：[platform-roadmap.md](platform-roadmap.md)。
+> 历史阶段参考：[platform-roadmap.md](platform-roadmap.md)（2026-11-07 降级为个人排序）。
 > 状态、缺口、验证结果只在 [status.md](status.md) 维护；变更摘要只在
 > [../CHANGELOG.md](../CHANGELOG.md) 维护。
 >
@@ -21,8 +22,8 @@
 | --- | --- | --- |
 | 用户 / 想跑起来 | [../README.md](../README.md) | [status.md](status.md) |
 | 想写模式或包 | [extending.md](extending.md) | [mode-system.md](mode-system.md)、[package-system.md](package-system.md)、[package-index.md](package-index.md) |
-| 想改平台核心 | [architecture.md](architecture.md) | [platform-roadmap.md](platform-roadmap.md)、[roadmap.md](roadmap.md)、[refoundation-roadmap.md](refoundation-roadmap.md)、[document-model.md](document-model.md) |
-| 想接 agent / 自省 | [platform-roadmap.md](platform-roadmap.md)（P1–P2） | [help-system.md](help-system.md)、[command-layer.md](command-layer.md) |
+| 想改工作台核心 | [architecture.md](architecture.md) | [platform-roadmap.md](platform-roadmap.md)、[roadmap.md](roadmap.md)、[refoundation-roadmap.md](refoundation-roadmap.md)、[document-model.md](document-model.md) |
+| 想接 agent / 自省 | [platform-roadmap.md](platform-roadmap.md)（P1–P2，历史参考） | [help-system.md](help-system.md)、[command-layer.md](command-layer.md) |
 | 想换主题 / 装包 | [theme.md](theme.md) | [package-system.md](package-system.md)、[extending.md](extending.md) |
 | 想改聊天 | [chat.md](chat.md) | [architecture.md](architecture.md) |
 | 想接任务 / 开窗口干活 | [tasks/README.md](tasks/README.md) | [status.md](status.md) §3、[platform-roadmap.md](platform-roadmap.md) |
@@ -35,17 +36,17 @@
 | 文档 | 内容 | 状态 |
 | --- | --- | --- |
 | [architecture.md](architecture.md) | 定位（§1.0）、开发模型（§1.4）、分层、核心对象、包与运行时、关键决策 | current |
-| [platform-roadmap.md](platform-roadmap.md) | 平台分层（L0–L3）、P0–P4 阶段、判据与 0.2.0 之后的位置 | current |
+| [platform-roadmap.md](platform-roadmap.md) | 工作台分层（L0–L3）、P0–P4 阶段与判据；原平台路线，2026-11-07 降级，P3 对外目标取消 | reframed |
 | [roadmap.md](roadmap.md) | document-first 编辑面骨架、不变量、数据真相（md/eikon 同一套模型，已落地）与 mode 能力模型 | current |
 | [refoundation-roadmap.md](refoundation-roadmap.md) | 再奠基：eikonal 语义主干（内容/控制/验证）+ harness Lisp 化；切断、判据、删除清单与跨仓边界 | design（3a 已落地） |
-| [status.md](status.md) | 能力矩阵、已知缺口、验证结果、平台层视角 | current |
+| [status.md](status.md) | 能力矩阵、已知缺口、验证结果、工作台视角 | current |
 
-## 平台地基
+## 工作台地基
 
 | 文档 | 内容 | 状态 |
 | --- | --- | --- |
 | [command-layer.md](command-layer.md) | 用户命令 / 内部命令 / 公共函数、可见性与迁移 | current |
-| [api-stability.md](api-stability.md) | `eikonal.api` 的稳定 / 实验 / 内部三层、冻结规则与升级流程 | current |
+| [api-stability.md](api-stability.md) | `eikonal.api` 的共享 / 实验 / 内部三层、收缩规则与升级流程 | current |
 | [help-system.md](help-system.md) | `C-h` 帮助系统：人类侧自省面；agent 的 platform 查询与它同源（LM1） | current |
 | [document-model.md](document-model.md) | document 节点/位置/注解/片段/事务；块是一等节点、`.md`/`.eikon` 同一套模型、格式是 codec（UD1 已落地） | current |
 | [document-contract.md](document-contract.md) | 目标 A：document 是唯一编辑契约；写路径、属性权威、后端契约、块内路径位置（UD1 已落地） | current |
@@ -120,5 +121,5 @@ accessor 与 minibuffer 重绘断言）为 design，未开工。新工作按
 - 每篇文档头写一行状态：`current` / `design` / `archive`，以及最后核对日期。
 - 「N 项审计 / N 个文件」不写死；写「以 `<命令>` 输出为准」。
 - 状态、变更、教程各只有一个事实源：`status.md`、`CHANGELOG.md`、`extending.md`。
-- 平台层的事实仍归 `status.md`；`platform-roadmap.md` 只写阶段与判据，不复制能力表。
+- 工作台层的事实仍归 `status.md`；`platform-roadmap.md` 只写阶段与判据，不复制能力表。
 - 归档/历史文档只读，不再按当前代码改写；主索引不列它们，只在上面两张表里给入口。

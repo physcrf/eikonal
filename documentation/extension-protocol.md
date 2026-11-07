@@ -75,7 +75,7 @@ core 里仍然有具体插件的知识，不只是 math：
 ### 1.2 后果
 
 - 新增一种对象（例如图表、化学式、视频）必须改 core 的 kind 列表、marker 类、
-  导出、主题和可能的 platform 分支；第三方包无法只靠 `eikonal.api` 完成。
+  导出、主题和可能的 platform 分支；包无法只靠 `eikonal.api` 完成。
 - “内置五类”这个不变量把扩展点写死；实际上 link 已经迁出，文档与代码已经漂移
   （[document-model.md](document-model.md) §2.3、[architecture.md](architecture.md) §3.2）。
 - 卸载/重复加载/测试隔离困难：kind、face、resolver 分散在 core 和插件两边。

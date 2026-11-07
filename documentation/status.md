@@ -9,13 +9,17 @@
 > 其他文档只写设计与做法，不复制状态表。
 > 代码基线：核心 `v0.3.1`（tag）；九个包仍为 `v0.3.0`（本版没有包侧改动，运行时
 > API 仍 13）。核心里没有版本字段的子系统以 tag 为准。
+>
+> 2026-11-07：定位改为**个人工作室**（[architecture.md §1.0](architecture.md) /
+> §1.4）；`eikonal.api` 的 `:stable` 从 200 收到 92（见 §3.3）。
 
 ## 0. 一句话（0.3.1）
 
 **0.3.1 已发布**（2026-11-03）：LM1 地基最后一公里收口——命令元数据成为唯一来源
-（14 条命令定义处声明 `:safety/:approval/:undo-group/:agent-callable`）、平台自省
+（14 条命令定义处声明 `:safety/:approval/:undo-group/:agent-callable`）、运行时自省
 全量同源并带 `:schema-version`、document 写路径旁路表与软换行永久边界、`eikonal.api`
-493 个导出的稳定/实验/内部三层（稳定 197）。同版合入 CH1 的焦点地基（`FRAME-CHAT-FOCUS`
+493 个导出的稳定/实验/内部三层（稳定 197；2026-11-07 HEAD 已按个人工作室口径收到
+92，见 §3.3）。同版合入 CH1 的焦点地基（`FRAME-CHAT-FOCUS`
 统一输入框/对话区焦点）。**运行时 API 仍 13**（只加了 3 个分层查询符号，九个包不改）。
 本版说明见 [releases/0.3.1.md](releases/0.3.1.md)，变更摘要见
 [CHANGELOG.md](../CHANGELOG.md)；上一版 0.3.0 见 [releases/0.3.0.md](releases/0.3.0.md)。
@@ -41,17 +45,18 @@
 [archive/2026-11-archive-docs.tar.gz](archive/2026-11-archive-docs.tar.gz) 与
 [releases/](releases)。
 
-### 0.1 平台层视角（摘要）
+### 0.1 工作台视角（摘要）
 
-按 [architecture.md §1.0](architecture.md) 的平台定位，当前能力按层看是这样；**只是摘要，
-能力事实仍以 §2 为准**：
+按 [architecture.md §1.0](architecture.md) 的个人工作室定位，当前能力按层看是这样；
+**只是摘要，能力事实仍以 §2 为准**。表中没有「生态/第三方」一档：出现第二个用户之前
+不做这些，也不作为验收口径。
 
-| 层 | 已有 | 缺口（→ [platform-roadmap.md](platform-roadmap.md)） |
+| 层 | 已有 | 缺口（个人工作流；[platform-roadmap.md](platform-roadmap.md) 已降级为排序参考） |
 | --- | --- | --- |
 | 命令层 | 用户/内部命令可见性迁移完成；命令元数据（`:safety` / `:undo-group` / `:approval` / `:agent-callable`）与 `call-command` 公共入口随 0.3.1 收口；M-x 与帮助只列用户命令 | 无（0.3.1 已收口）；白名单扩容按需 |
 | 自省 | `C-h` 全套 + `help-data`；agent 侧 22 个工具与 help 同源（8 个查询 + `editor-page` + 命令调用/undo/redo + 6 个 `lisp-*` 只读 + compile/eval/load-system/build），API v10 | 写面默认关、逐次审批（P2）；宿主运行时写按需开；命令调用限 14 条白名单 |
 | 会话 | 每目录/文件一条 AI 会话；harness 为可选同进程后端 | 权限与审批收口、评测（P2；EV1 判据未满足） |
-| 包与生态 | 清单/版本/依赖/安装、`eikonal.api` 版本、九个包 | LSP；包文档与索引；API 冻结 |
+| 包与扩展 | 清单/版本/依赖/安装、`eikonal.api` 分层、九个包 | LSP；个人包文档与索引 |
 | 应用 | typeset、chat、dired、eikon、image、link | 0.2.0 已收口；后续按 §3 缺口 |
 
 ## 1. 验证
@@ -116,6 +121,10 @@ document 审计走一个镜像（`dev/audits/groups.sexp` 的 `document-core`）
 2026-11-07（Cut 5 指标收口）：`./dev/check-all.sh --full` **127/127 CHECK-ALL-OK**
 （22:18，含上一条修掉的两个跨仓漂移审计与 chat 并发压测）；harness
 `./run-tests.sh` **167/167**。发布（版本号/tag/CHANGELOG）另行决定。
+2026-11-07（个人工作室口径）：定位文档与 `eikonal.api` 共享面收缩（`stable`
+200 → 92，`internal` 316，导出仍 493）；`check-api-surface` 31 项全过；
+`./dev/check-all.sh --full` **127/127 CHECK-ALL-OK**（23:38，14m02s）。
+九个包与运行时 API 13 未改。
 2026-11-07（P2 三项）：**上游**冻结为 `dsh-0.2.2-alpha.2-351`，Lisp 树是唯一真源
 （harness `docs/upstream-strategy.md`）；**包 API** 实测 168 包 6,025 个导出、生产
 跨包内部引用 1 处（属性键）、测试 126 处进棘轮，不做 `-internal` 拆分
@@ -297,14 +306,18 @@ selected=167 passed=167 failed=0`）。第一次跑选了 167 个但含第三方
 - `eikonal.api` 是插件入口，运行时 API **v13**（v2 document/渲染器、v3 face/主题、
   v4 mode document 能力/session、v5 link 移出/缺包占位/包私有状态/M-x 窄面、
   v6 typeset 盒协议、v7 `VIEW` 改名、v8–v9 删旧渲染器与视图导出、
-  v10 平台查询/命令调用/运行时写面、v11 kind 自注册 / `document-object-details` /
+  v10 运行时查询/命令调用/运行时写面、v11 kind 自注册 / `document-object-details` /
   platform provider / inline resolver、v12 窗口/缓冲区原语 / `make-editor-frame` /
   `extended-command-history` / `run-hook-for-buffer`、v13 模式/钩子/surface/typeset
   协议原语）。
   核心不再导出 link、`math-formula-object`、`image-object` 与 `draw-document`；
-  **API 分层（LM1-D）**：493 个导出全部归到 `:stable`（200）/ `:experimental`（85）/
-  `:internal`（208），表在 [code/api/surface.lisp](../code/api/surface.lisp)，
-  规则见 [api-stability.md](api-stability.md)；九个包与 extending.md 只引用稳定面。
+  **API 分层（LM1-D，2026-11-07 个人工作室口径收缩）**：493 个导出全部归到
+  `:stable`（92）/ `:experimental`（85）/ `:internal`（316），表在
+  [code/api/surface.lisp](../code/api/surface.lisp)，规则见
+  [api-stability.md](api-stability.md)。stable 只覆盖被两个以上包共用、或
+  `extending.md` 写到的面；108 个单包私有符号从 stable 降到 internal（仍导出，
+  不承诺）。九个包可以引用 stable 或只被自己引用的 internal；两个包共用一个
+  internal 即审计失败，必须升 stable。extending.md 仍只引用 stable。
   **导出表已生成（Cut 3c，2026-11-07）**：`code/api/api-manifest.sexp` 是唯一手写来源，
   `packages.lisp` 的 `:export` 由 `tools/api-manifest.py --write` 生成；
   `--check` 进结构门禁，`check-api-surface` 在加载镜像里再对 manifest ↔ 导出 ↔ 分层表。
@@ -394,22 +407,23 @@ selected=167 passed=167 failed=0`）。第一次跑选了 167 个但含第三方
   [archive/LM1-foundation-last-mile.md](archive/LM1-foundation-last-mile.md)、
   [archive/CH1-chat-ui-foundation.md](archive/CH1-chat-ui-foundation.md)；聊天检查见
   [archive/chat-ui-audit.md](archive/chat-ui-audit.md)。
-- **平台阶段**：P0/P1 已并入 0.2.0 执行；后续阶段与判据见
-  [platform-roadmap.md](platform-roadmap.md)。
+- **工作台阶段（原平台路线，2026-11-07 降级）**：P0/P1 已并入 0.2.0；P3 的第三方
+  生态 / API 冻结取消，P2/P4 只按个人工作流推进；判据仍在
+  [platform-roadmap.md](platform-roadmap.md)，但不再是对外平台目标。
 - **不排期**：LSP（A4）、严格乱序 undo（K3）、HTTP 归档/签名（P6）；
   需要时单独立项。严格任意乱序 undo 不混进常规发布。
-- **发布基线**：tag `v0.2.0` 处运行时 API 9；HEAD 的平台自省 E0–E6 已升到 10，
+- **发布基线**：tag `v0.2.0` 处运行时 API 9；HEAD 的运行时自省 E0–E6 已升到 10，
   kind 自注册 / `document-object-details` 升到 11，v12 是窗口/缓冲区原语（EC1，2026-11-02），
   v13 是模式/钩子/surface/typeset 协议原语（单冒号收口，2026-11-02）。
   跨仓 API 断言已改成「运行时 >= 包清单要求」，升版不再把包仓测试弄红。
-- **API 面**：`eikonal.api` 导出 493 个符号，已按稳定/实验/内部三层归类
-  （200 / 85 / 208，见 [api-stability.md](api-stability.md)）；稳定面 v13 起冻结。
-  真正删导出（收缩）另立任务，不按本地引用数直接删。
+- **API 面**：`eikonal.api` 导出 493 个符号，已按共享/实验/内部三层归类
+  （92 / 85 / 316，见 [api-stability.md](api-stability.md)）；stable 只覆盖共享/文档
+  面，单包私有面不承诺。导出数仍是 493：收缩的是承诺，不是符号数。
 
 ## 5. 相关文档
 
 - 架构与决策：[architecture.md](architecture.md)
-- 平台阶段与判据：[platform-roadmap.md](platform-roadmap.md)
+- 工作台阶段与判据（原平台路线）：[platform-roadmap.md](platform-roadmap.md)
 - document 目标模型：[document-model.md](document-model.md)
 - 扩展指南：[extending.md](extending.md)
 - 主题与 face：[theme.md](theme.md)
