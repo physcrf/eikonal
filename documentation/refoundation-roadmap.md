@@ -200,7 +200,9 @@ ASDF 是天然的插件加载器：插件就是一个 system，`asdf:load-system
 > （2026-11-06，0 个装挂），RETIRE 冻结预算与依赖检查已进脚本，删除记录见
 > [`retire-candidates.md`](../../eikonal.harness/docs/retire-candidates.md)。真源是
 > `eikonal.harness/tools/lisp-ification-buckets.sexp`，由
-> [`lisp-ification-inventory.md`](../../eikonal.harness/docs/lisp-ification-inventory.md) 解释。
+> [`lisp-ification-inventory.md`](../../eikonal.harness/docs/lisp-ification-inventory.md) 解释；
+> 六片与删除批次完成后的指标与剩余热点见
+> [`lispification-status.md`](../../eikonal.harness/docs/lispification-status.md)。
 
 | 类别 | 典型模块 | 处理 |
 | --- | --- | --- |
