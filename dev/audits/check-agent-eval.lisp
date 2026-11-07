@@ -219,8 +219,8 @@
   "AGENT 作用域里可见的平台工具名（不含 harness 自带的 bash/read/write）。"
   (remove-if-not (lambda (name) (member name *all-platform-tools* :test #'equal))
                  (mapcar #'car
-                         (getf (eikonal.harness.core.tools::view registry agent)
-                               :visible))))
+                         (eikonal.harness.core.tools::tool-view-visible
+                          (eikonal.harness.core.tools::view registry agent)))))
 
 (defun eval-mode-call (registry agent name)
   "以 AGENT 的身份调用 NAME，返回结果文本。"

@@ -113,6 +113,11 @@ CHECK-ALL-OK**；新增恢复演练、容器脚本与 `tools/check-doc-links.py`
 document 审计走一个镜像（`dev/audits/groups.sexp` 的 `document-core`），其余单跑；
 **CHECK-ALL-OK**，1m32s，`dev/gate-report.sexp` 里逐审计有 `checks/failures`。
 `--full` 的默认行为不变（分组是 opt-in）。
+2026-11-07（Cut 4 收口 + 全量回归）：`--full` 127 个审计里 125 个绿；两个红是
+跨仓漂移——harness 的 `view` 已返回 `tool-view` 结构，`action-space` / `agent-eval`
+还在 `(getf … :visible)`。改用 `tool-view-visible` 后
+`--only 'action-space,agent-eval'` **CHECK-ALL-OK**（action-space 195 项、agent-eval
+20 个任务全过）。同一轮的 `--only 'chat-*'` 28 个审计也全绿。
 2026-11-07（跨仓收口）：harness 的 RETIRE 清零（168 生产系统 = 162 核心 + 6 宿主）；
 `dev/check-workspace` 移除已删除的 subagent 测试系统后 8 项全过；本仓代码未改，
 只同步了审计名单与文档计数。

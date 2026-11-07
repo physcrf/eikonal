@@ -84,7 +84,7 @@ Q1 已经把“验证”补了一半；本文接的是剩下的一半：**内容
 | **1** | 一棵树 | 1a path position ✅；1b tree-only Markdown + raw span ✅；1c 聊天 block ✅；1d line view 只读 ✅（2026-11-06 W2） | UD1 G1 往返逐字节、G2 无双真相 ✅；路径属性测试 ✅；聊天不再反推块 ✅ | ≥ 2000 行（1a–1c 已交付） | 12–18 |
 | **2** | 一条命令路径（已收口，W3） | `command-outcome` + `execute-command` 包住现有命令；5 条 restart；CLIM adapter 接同一执行器 | 键盘/agent/脚本同一条路径；5 条失败可恢复；`check-restarts` | 删 frame 伪造与重复包装 | 8–12 |
 | **3** | 一套验证/API | 3a ✅（2026-11-06）；3b ✅ / 3c ✅（2026-11-07） | scoped gate < 5 分钟；核心不变量 100% 有审计；API 0 手维护 | 删手写 export/文本解析 | 6–10 |
-| **4** | 会话模型（第一片 ✅ 2026-11-07） | 聊天 = 追加事件日志 + document 投影；流式追加、周期提交 | replay/undo/search/export 同一模型；延迟不回退 | 删摊平与反推 | 8–12 |
+| **4** | 会话模型（✅ 2026-11-07） | 聊天 = 追加事件日志 + document 投影；流式追加、周期提交 | replay/undo/search/export 同一模型；延迟不回退 | 删摊平与反推 | 8–12 |
 | **5** | 收尾（未开工） | 删死代码、性能预算、文档、发布 | 指标全绿 | 继续删 | 3–5 |
 
 总计约 38–59 个窗口。最小集是 **Cut 0 + 1a/1b + Cut 2 的 outcome 部分 + Cut 3a**，约 20–25 个窗口。
@@ -147,6 +147,11 @@ failures`）；`check-audit-contract` 保证 manifest 覆盖每个门禁审计�
 > `:reasoning-end` / `:answer-end`，实时正文改为日志的投影缓存，两个 `%LIVE-*`
 > 槽与两把锁删掉；审计 `check-chat-log` 21 项。工具调用 / 审批 / document-edit
 > 仍走原路径，是后续切片。
+>
+> **收口判断（2026-11-07）**：聊天层里工具结果、审批卡片本来就以 `:message` 事件
+> 进入会话（`chat-message` 的 `:kind` 区分），所以日志已经覆盖它们；`document-edit`
+> 不是聊天事件，归 document 事务层。消息链、实时正文、落盘恢复都从同一条日志投影，
+> replay/search/export 读的是同一份投影 —— 本 Cut 的「同一模型」判据成立。
 
 聊天是 AI-first 编辑器的主动面，现在却有自己的 message/turn/store/stream 模型。目标是：
 

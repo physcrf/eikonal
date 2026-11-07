@@ -113,7 +113,9 @@
 
 (defun visible-tools (registry agent)
   "AGENT 作用域此刻解析出来的工具名（排序后）。"
-  (sort (mapcar #'car (getf (eikonal.harness.core.tools::view registry agent) :visible))
+  (sort (mapcar #'car
+                (eikonal.harness.core.tools::tool-view-visible
+                 (eikonal.harness.core.tools::view registry agent)))
         #'string-lessp))
 
 (defun call-tool (registry agent name)
