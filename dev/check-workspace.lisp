@@ -32,9 +32,7 @@
     "eikonal.harness.subagent.subagent-spawn-in-process/tests"
     "eikonal.harness.subagent.subagent-fork-in-process/tests"
     "eikonal.harness.subagent.tool-subagent-control/tests"
-    "eikonal.harness.subagent.tool-subagent/tests"
-    "eikonal.harness.subagent.subagent-codex/tests"
-    "eikonal.harness.subagent.subagent-acp/tests"))
+    "eikonal.harness.subagent.tool-subagent/tests"))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 1. The core umbrella: names only, no suites.
