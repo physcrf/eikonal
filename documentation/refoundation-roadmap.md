@@ -14,6 +14,9 @@
 > condition/outcome [`condition-outcome.md`](../../eikonal.harness/docs/condition-outcome.md)、
 > 插件与并发 [`plugin-lifecycle-concurrency.md`](../../eikonal.harness/docs/plugin-lifecycle-concurrency.md)。
 > 本文仍是设计与顺序的唯一真源，它们只补「怎么判定」。
+> **2026-11-07 补**：六片收口后的评估与剩余顺序见 §4.6——P0 是读者安全 / 警告门禁 /
+> 死代码 / 聚合测试，P1 才是「Lisp 化」剩余的三块（事件数据对象化、生产 restart、
+> 语义化边界度量）。
 
 ## 0. 一句话
 
@@ -218,6 +221,7 @@ ASDF 是天然的插件加载器：插件就是一个 system，`asdf:load-system
 > 每个切片的数值出口（`getf` / plist 字面量的棘轮）见
 > [`plist-boundary.md`](../../eikonal.harness/docs/plist-boundary.md)；切片 1 的协议、文件所有权与
 > 迁移顺序见 [`tools-slice-plan.md`](../../eikonal.harness/docs/tools-slice-plan.md)。
+> 六片均已收口（2026-11-07）；下表保留为切片定义，收尾评估与剩余顺序见 §4.6。
 
 | 切片 | 内容 | 出口 |
 | --- | --- | --- |
@@ -237,6 +241,103 @@ ASDF 是天然的插件加载器：插件就是一个 system，`asdf:load-system
 - **behavior 测试**：断言内部行为，跟着新协议重写；保留断言意图，不保留 plist 形状。
 - **legacy 测试**：跑旧 API 经过兼容层；最后一个消费者迁走就删。
 - 再加一个 **protocol conformance** suite，给插件作者用。
+
+### 4.6 收尾评估：移植完成，Lisp 化还差三块（2026-11-07）
+
+> 六片与删除批次收口后的评估。结论：**作为移植是 A-，作为 Lisp 代码是 B**。
+> 完成的是「TS 语义的 CL 实现」，不是「用 Lisp 重新设计 harness」。P0 是下一次
+> 上游升级前必须付的账；P1 才是「Lisp 化」剩余的三块。证据与指标仍以
+> [`lispification-status.md`](../../eikonal.harness/docs/lispification-status.md) 为准。
+
+**已经可以结账的**（不再列为工作项）：
+
+- 168 个生产系统 / 16.6 万行；主伞可加载；eikonal `check-chat-harness` 65/65
+  （含标准树、委派、workflow、打断、实时流）。
+- tools / messages / config 的对象化、错误 code、48 个 lifecycle 类、8 个守卫、
+  711 个测试文件 / 约 1.78 万 check 都是真的；`settings` 265/265。
+- 每个文件头的 “Differences from the original” 是这套代码最有价值的资产，
+  继续保留。
+
+**P0：读者安全与门禁（1–2 天，先做）**
+
+| # | 问题 | 证据 | 出口 |
+| --- | --- | --- | --- |
+| P0-1 | docstring 被未转义的 `"` 截断，后半段变成代码 | `core/agent/src/dispatch.lisp:141` 的 `assemble-context-for` 在 `("first turn",` 处闭合，`(documentation …)` 只剩 359 字符；`experimental/auto-review/src/classification.lisp:67` 同型。SBCL 把死代码删了才没炸 | docstring 禁止裸 `"`（用 `\"` 或 `~s`）；加 lint；5 处修好（实际扫描） |
+| P0-2 | 编译警告不是门禁 | 全伞加载 12 个 WARNING（含第三方库）；项目代码至少 3 处：`%optional-service` 未定义（`experimental/tool-terminal/src/tools.lisp:397`）、`+empty-object+` 未绑定（`experimental/auto-review/src/assembly.lisp:29`）、`+default-max-instruction-bytes+` 先用后定义（`mcp/mcp-client/src/config.lisp:67`） | CI 里项目代码 `warning` → `error`；第三方警告按包白名单；或 warning 数量棘轮只降不升 |
+| P0-3 | 死文件与重复定义 | `experimental/auto-review/src/review.lisp`、`schedule/tool-schedule/src/validate.lisp` 不在任何 `.asd`；前者复制了 7 个与 `classification` / `decision` 同名的函数 | 删除；`tools/` 加一条「`src/*.lisp` 必须被某个 `.asd` 引用」的检查 |
+| P0-4 | 没有全量测试入口 | 334 个 `test-op`、1.78 万 check，但主伞刻意不含测试，仓库无脚本/CI 跑全量；「完成」只由 8 个静态守卫 + quickload 证明 | `run-tests.sh` 遍历所有 `/tests` system；非零退出即红 |
+
+**P0 落地（2026-11-07）**
+
+四项都已做成可复跑的脚本，不再靠一次性检查：
+
+- **P0-1**：实际是 **5 处**，不是 3 处。除 `dispatch.lisp` 与
+  `classification.lisp` 外，`schedule/schedule/src/cron.lisp` 的
+  `parse-cron-expression`、`experimental/tool-session-query/src/input.lisp` 的
+  `parse-iso-timestamp`、`jobs/jobs-local/src/index.lisp` 的 `next-job-id` 也在
+  docstring 里写了裸 `"`（形态相同：`"…"`、`("-", "")`）。`review.lisp` 里那份
+  复制品随死文件一起删除。新增 [`tools/check-docstrings.py`](../../eikonal.harness/tools/check-docstrings.py)：
+  不按正则数引号，而是找「函数体最后一个 form 之前出现字符串字面量或裸符号」——
+  截断后漏进代码的正是这些；已接入阶段守卫。
+- **P0-2**：修掉 `%optional-service`（tool-terminal 补本地定义并显式依赖
+  `cordis`）、`+empty-object+`（auto-review 从 `util.json` 导入）、
+  `+default-max-instruction-bytes+`（移到先加载的 `config.lisp`）。新增
+  [`tools/check-warnings.lisp`](../../eikonal.harness/tools/check-warnings.lisp)
+  + `check-warnings.sh`：从空缓存构建两把伞，按 `*compile-file-truename*`
+  归因；项目 `WARNING` 为 0 才通过，第三方按目录白名单忽略。项目
+  `style-warning` 不单独判死，而是由
+  [`tools/warning-budget.sexp`](../../eikonal.harness/tools/warning-budget.sexp)
+  做只降不升的棘轮（本次清缓存基线 27）。清缓存实测：project=0、third-party=20。
+- **P0-3**：`check-asd-coverage.py` 发现的不止两个：除 `review.lisp`、
+  `tool-schedule/src/validate.lisp` 外，同目录的 `schema.lisp`、`tools.lisp`
+  也早已被 `wire`/`runtime`/`host-tools` 取代、不再是任何 `.asd` 的 component。
+  四个文件共 716 行删除；新检查要求每个 `src/*.lisp` 都是某个 `.asd` 的
+  `(:file ...)`，已接入阶段守卫。
+- **P0-4**：新增 [`run-tests.sh`](../../eikonal.harness/run-tests.sh) +
+  [`tools/run-tests.lisp`](../../eikonal.harness/tools/run-tests.lisp)。枚举本
+  checkout 下全部 167 个 `/tests` system，逐个 `asdf:test-system`；一个失败
+  不阻塞其余，最后打印 `TESTS-SUMMARY` 并以非零退出。支持按名字过滤与
+  `--list`。实测 **167/167**；`fs-sandbox` 需要可写 `HOME`，本沙箱用
+  `HOME=$PWD/.scratch-home` 跑（脚本头部有说明）。`tools/bootstrap.lisp` 把
+  编译产物收进 checkout，CI 不再写 `~/.cache/common-lisp`。
+
+复跑顺序：`python3 tools/check-lispification-stage.py`（10 个静态守卫）→
+`./check-warnings.sh`（空缓存全伞构建）→ `./run-tests.sh`（全量套件）。
+
+**P1：三块真正的 Lisp 化（下一段的主工作）**
+
+1. **typed event data**。信封已 typed，`(getf (event-data event) …)` 仍有 213 处
+   （[`lispification-status.md`](../../eikonal.harness/docs/lispification-status.md) §4.2）。
+   按事件类型生成类 + `encode-event` / `decode-event` 表，未知类型保留 raw plist
+   做前向兼容。这是剩余工作里性价比最高的一块。
+2. **让 restart 有生产用户**。全仓 5 条 restart（`core/tools/src/recovery.lisp`），
+   生产代码 `handler-bind` 为 0，只有测试安装 handler。至少让 `web_fetch` 的
+   `:retryable` 与 eikonal 的审批重问走 `handler-bind` + `invoke-restart`；
+   否则这套接缝永远不会被验证。
+3. **把 plist 棘轮换成语义边界**。`check-plist-boundary.py` 数的是正则 `\(getf `，
+   注释也算；`%defconfig-option` 的注释自己承认是为了躲开计数，约 500 处
+   `json-object-field` 是同一查找换名。改成「导出的函数签名不得出现裸 plist
+   （`*-from-wire` / `*-to-wire` 除外）」，或至少排除注释并计入边界访问器。
+
+**P2：战略性，等 P1 之后**
+
+- **上游策略**：当前跟踪 `dsh-0.2.2-alpha.2-351`，靠 64KB 的人工 drift checklist。
+  二选一：冻结上游、Lisp 树成为唯一真源；或保留同步，但补差分测试（同一批 fixture
+  跑上游与移植，比较 wire 输出）。人工清单不可持续。
+- **包 API 收口**：168 个包导出 6,025 个符号，测试直接驱动内部名字。至少把
+  `-internal` 包 / 导出分层，让「稳定面」可被下游引用。
+- **并发契约**：同步回合 + eikonal 的 0.3s 轮询、两把锁、回收线程；`log.md` §4.4
+  自己承认容器哈希表无锁。补「每服务单写者 + 锁序」的契约与一个并发压力测试。
+
+**顺序与判据**
+
+| 阶段 | 内容 | 出口 |
+| --- | --- | --- |
+| P0（1–2 天） | 上述 4 项 | 项目代码 0 warning；`run-tests.sh` 全绿；死文件清零 |
+| P1 | 事件数据对象化 | 5 个核心事件的 `(getf (event-data …))` 为 0；回放逐字节一致 |
+| P1 | 生产 restart | 至少 1 条 restart 有生产 handler，且 eikonal 审计覆盖 |
+| P1 | 语义边界 | 新检查只降不升；`json-object-field` 计入 |
+| P2 | 上游 / 包 / 并发 | 各自单独立项，不阻塞 P0 / P1 |
 
 ## 5. Part C：跨仓边界
 
@@ -306,7 +407,8 @@ harness 的 tool result 与 eikonal 的 command outcome 用同一个形状（con
 
 **harness**：wire 测试 100%；内部跨模块 plist → 0；新插件 30–50 行；删除的 TS 形状代码
 ≥ 新增协议代码；生产 restart 条目 ≥ 5（按 clause 计：5 条分布在 2 个
-`restart-case` 里，由 `check-restarts.py` 对照 `condition-outcome.md` §5 锁定）。
+`restart-case` 里，由 `check-restarts.py` 对照 `condition-outcome.md` §5 锁定），
+且至少一条被生产 `handler-bind` 使用（2026-11-07 评估：当前为 0，见 §4.6）。
 
 **跨仓**：`check-capability-parity` 全绿；同一个能力在 eikonal 与 harness 的
 name/args/safety/approval 一致；错误码同源。
