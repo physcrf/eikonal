@@ -531,7 +531,9 @@
                 #:animated-inline-object-frame-token
                 #:animated-inline-object-next-delay)
   (:export
-   ;; 模式与文件类型
+   ;; Generated from code/api/api-manifest.sexp by tools/api-manifest.py --write.
+   ;; Do not edit this block by hand; edit the manifest and regenerate.
+   ;; Stability layers and docstrings live in code/api/surface.lisp.
    #:define-mode
    #:define-minor-mode
    #:define-global-minor-mode
@@ -539,11 +541,6 @@
    #:unregister-file-type
    #:define-file-association
    #:define-interpreter-mode
-
-   ;; mode 的 document 能力与 codec（v4）：模式声明允许的节点/操作，命令层只调
-   ;; SESSION-EDIT，不认具体 mode 类。
-   ;; 通用 tree document 与文件格式注册表（v5）：包注册自己的后缀/模式，
-   ;; 核心不硬编码 `.eikon`、`.eik` 或 eikon 类。
    #:document-format
    #:document-format-name
    #:document-format-types
@@ -602,9 +599,6 @@
    #:+document-capability-keywords+
    #:+default-document-capabilities+
    #:+document-operation-capabilities+
-
-   ;; document session（v4）：document + mode + backend + view state；所有编辑
-   ;; 走同一个事务路径。
    #:document-session
    #:make-document-session
    #:make-buffer-document-session
@@ -637,8 +631,6 @@
    #:document-operation-unsupported
    #:document-operation-unsupported-mode
    #:document-operation-unsupported-operation
-
-   ;; 命令、按键与读输入
    #:define-command
    #:define-user-command
    #:define-internal-command
@@ -652,8 +644,6 @@
    #:global-table
    #:read-minibuffer-line
    #:display-message
-
-   ;; M-x 选择器与命令元数据（v5）：smex 用这一面接管 M-x；卸载后核心回落。
    #:command-line-entries-of-table
    #:command-line-names-of-table
    #:command-name
@@ -665,8 +655,6 @@
    #:unregister-extended-command-provider
    #:extended-command-overlay-parent
    #:editor-state-directory
-
-   ;; 平台查询（v10）：与 C-h 同源的 plist 出口。
    #:platform-query
    #:platform-commands
    #:platform-command
@@ -711,13 +699,8 @@
    #:open-link
    #:open-link-externally
    #:open-link-at-position
-
-   ;; 视图（T8d-3：语法视图层已删；只剩 base 模型上的通用访问器）
    #:fundamental-table
    #:buffer
-
-   ;; 窗口 / 缓冲区原语（v12）：pdf 生产代码就靠这一组开/切/存/关窗格；
-   ;; 需求已经真实存在，归稳定面（见 documentation/api-stability.md）。
    #:editor-window
    #:show-buffer
    #:close-buffer
@@ -730,12 +713,8 @@
    #:frame-main-surface-extra-panes
    #:return-main-document-surface
    #:open-main-document-surface
-   ;; v12：包造 frame 的入口（薄封装；不暴露 frame 类名）。
    #:make-editor-frame
-   ;; v12：M-x 历史副本。
    #:extended-command-history
-
-   ;; 对象与装饰
    #:add-decoration
    #:clear-decorations
    #:insert-document
@@ -743,8 +722,6 @@
    #:buffer-local-value
    #:make-empty-standard-buffer
    #:standard-buffer
-   ;; 装饰 / 注解访问器与 document 对象辅助（v2）：对象插件用它读写 span、
-   ;; 把对象写进 .eik，不必引用 EIKONAL.BASE。
    #:decoration-attributes
    #:decoration-start-line
    #:decoration-end-line
@@ -758,15 +735,11 @@
    #:document-decoration-presentation-p
    #:document-decoration-object
    #:insert-nodes-at-cursor
-
-   ;; 行内对象与光标（v2）：对象插件实现 inline-object 协议所需的最小面。
    #:inline-object-p
    #:inline-object-metrics
-   ;; 自带行内盒（公式的 TeX 盒）：TYPESET 优先用它。
    #:inline-object-typeset-box
    #:inline-object-sub-boxes
    #:inline-object-sub-box-source-at
-   ;; typeset v6：盒协议与客户端入口。
    #:typeset-node
    #:typeset-document
    #:typeset-context
@@ -842,19 +815,12 @@
    #:site
    #:mark-active-p
    #:deactivate-mark
-
-   ;; 钩子
    #:define-hook
    #:add-hook
    #:run-hook-for-buffer
    #:before-save-hook
    #:after-save-hook
    #:remove-hook
-
-   ;; document 模型（v2）：节点/文档/位置与范围/注解/片段/事务/document 级撤销。
-   ;; 插件可以组装一个 document、按节点边界编辑，再用下面的渲染器协议画出来。
-   ;; BLOCK 节点类没有重新导出（名字会与 CL:BLOCK 撞）；要 block 节点就用
-   ;; MAKE-NODE-FROM-ELEMENT，或者直接依赖 EIKONAL.DOCUMENT。
    #:node
    #:node-kind
    #:node-children
@@ -872,8 +838,6 @@
    #:inline-object
    #:make-inline-object
    #:rich-text-object
-   ;; v5：link 不再从核心 API 导出（改由 eikonal.link）；这里只有缺包占位与
-   ;; 对象种类登记。
    #:foreign-object
    #:make-foreign-object
    #:foreign-object-name
@@ -971,24 +935,16 @@
    #:make-simple-document
    #:make-text-document
    #:document-from-elements
-
-   ;; 只读 document 窗口（v2）
    #:open-document-window
-
-   ;; 聊天消息的 document 投影（v2）
    #:message-node
    #:message-node-message
    #:make-message-node
    #:chat-session-document
-
-   ;; 缓冲区 <-> document 的桥（v2）
    #:buffer-fragment
    #:insert-fragment
    #:buffer-document-position
    #:document-position-buffer-location
    #:buffer-document-range
-
-   ;; kill 的来源（v2，增补）：片段的来源缓冲区/模式/位置，以及跳回它的界面钩子。
    #:kill-ring-origin
    #:kill-ring-origin-p
    #:make-kill-ring-origin
@@ -1006,9 +962,6 @@
    #:kill-ring-current-origin
    #:kill-ring-current-origins
    #:open-kill-ring-origin
-
-   ;; 节点渲染器（v2）：给节点类加 NODE-METRICS / RENDER-NODE 方法，或者用
-   ;; DRAW-DOCUMENT 整篇画。
    #:render-context
    #:make-render-context
    #:render-context-text-style
@@ -1021,8 +974,6 @@
    #:render-inline-object
    #:node-metrics
    #:render-node
-
-   ;; face 与主题（v3）：对象/模式/装饰可以写 :FACE 名字，主题切换时自动换色。
    #:defface
    #:deftheme
    #:custom-theme-set-faces
@@ -1044,16 +995,12 @@
    #:find-theme
    #:theme-enabled-p
    #:custom-enabled-themes
-
-   ;; 包自身
    #:define-runtime-package
    #:runtime-api-version
    #:register-package-lifecycle
    #:list-runtime-packages
    #:load-package
    #:unload-package
-
-   ;; v13：模式 / 钩子 / surface / typeset 协议原语。
    #:find-mode
    #:find-mode-for-pathname
    #:find-hook
@@ -1076,4 +1023,8 @@
    #:present-inline-object
    #:animated-inline-object-p
    #:animated-inline-object-frame-token
-   #:animated-inline-object-next-delay))
+   #:animated-inline-object-next-delay
+   #:api-stability
+   #:api-stable-p
+   #:api-symbols
+   ))

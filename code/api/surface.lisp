@@ -223,10 +223,7 @@
     (copy-list (rest group))))
 
 ;;; 分层查询本身也从 EIKONAL.API 导出：工具与审计要问「这个符号稳不稳」。
-;;; 导出放在这里（不在 packages.lisp 的导出表里），避免那张表为了三个元 API
-;;; 再长三行——`CHECK-API-SURFACE` 仍然要求表与实际导出一一对应。
-(export '(api-stability api-stable-p api-symbols) :eikonal.api)
-
+;;; 导出由 `code/api/api-manifest.sexp` 生成（Cut 3c），tested by `--check`。
 ;;; ---------------------------------------------------------------------------
 ;;; 稳定面的文档字符串
 ;;; ---------------------------------------------------------------------------
