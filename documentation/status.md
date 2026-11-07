@@ -113,6 +113,9 @@ CHECK-ALL-OK**；新增恢复演练、容器脚本与 `tools/check-doc-links.py`
 document 审计走一个镜像（`dev/audits/groups.sexp` 的 `document-core`），其余单跑；
 **CHECK-ALL-OK**，1m32s，`dev/gate-report.sexp` 里逐审计有 `checks/failures`。
 `--full` 的默认行为不变（分组是 opt-in）。
+2026-11-07（Cut 5 指标收口）：`./dev/check-all.sh --full` **127/127 CHECK-ALL-OK**
+（22:18，含上一条修掉的两个跨仓漂移审计与 chat 并发压测）；harness
+`./run-tests.sh` **167/167**。发布（版本号/tag/CHANGELOG）另行决定。
 2026-11-07（P2 三项）：**上游**冻结为 `dsh-0.2.2-alpha.2-351`，Lisp 树是唯一真源
 （harness `docs/upstream-strategy.md`）；**包 API** 实测 168 包 6,025 个导出、生产
 跨包内部引用 1 处（属性键）、测试 126 处进棘轮，不做 `-internal` 拆分

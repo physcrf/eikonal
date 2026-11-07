@@ -85,7 +85,7 @@ Q1 已经把“验证”补了一半；本文接的是剩下的一半：**内容
 | **2** | 一条命令路径（已收口，W3） | `command-outcome` + `execute-command` 包住现有命令；5 条 restart；CLIM adapter 接同一执行器 | 键盘/agent/脚本同一条路径；5 条失败可恢复；`check-restarts` | 删 frame 伪造与重复包装 | 8–12 |
 | **3** | 一套验证/API | 3a ✅（2026-11-06）；3b ✅ / 3c ✅（2026-11-07） | scoped gate < 5 分钟；核心不变量 100% 有审计；API 0 手维护 | 删手写 export/文本解析 | 6–10 |
 | **4** | 会话模型（✅ 2026-11-07） | 聊天 = 追加事件日志 + document 投影；流式追加、周期提交 | replay/undo/search/export 同一模型；延迟不回退 | 删摊平与反推 | 8–12 |
-| **5** | 收尾（未开工） | 删死代码、性能预算、文档、发布 | 指标全绿 | 继续删 | 3–5 |
+| **5** | 收尾（指标全绿 2026-11-07；发布待定） | 删死代码、性能预算、文档、发布 | 指标全绿 | 继续删 | 3–5 |
 
 总计约 38–59 个窗口。最小集是 **Cut 0 + 1a/1b + Cut 2 的 outcome 部分 + Cut 3a**，约 20–25 个窗口。
 
@@ -491,7 +491,7 @@ name/args/safety/approval 一致；错误码同源。
 
 - **平台阶段**：[platform-roadmap.md](platform-roadmap.md) 的 P0–P4 不变；本文是横切再奠基线。
 - **编辑面**：[roadmap.md](roadmap.md) 的不变量不变；Cut 1 的 1a/1b/1c 已由
-  [UD1](archive/2026-11-UD1-unified-document.md) 完成（2026-11-05），1d（line view 只读）已完成（2026-11-06 W2）；其余 Cut 5 未开工（Cut 4 已于 2026-11-07 开出第一片：消息 = 追加事件日志的投影）。
+  [UD1](archive/2026-11-UD1-unified-document.md) 完成（2026-11-05），1d（line view 只读）已完成（2026-11-06 W2）；Cut 5 的指标已全绿（2026-11-07：`--full` 127/127、harness 167/167），发布另定。
 - **任务**：[UD1](archive/2026-11-UD1-unified-document.md)、[WB1](archive/2026-11-WB1-word-boundary.md) 均已
   收口；本文不替代它们，只定顺序与判据。
 - **状态**：[status.md](status.md) 仍是唯一事实源；本文不复制能力表。
