@@ -389,4 +389,7 @@ name/args/safety/approval 一致；错误码同源。
      `check-config-boundary` 四个守卫全绿；settings 247、schemastery 209、
      core.tools 2183 checks 0 失败。不在本片内：由配置类反向生成 schemastery
      schema（`defconfig` 目前只生成视图/构造器），`driver-config` /
-     `minimal-config` 仍是 defstruct。
+     `minimal-config` 仍是 defstruct。收口后继续：`fs/tool-fs-search` 的两个
+     裸 `error` 族迁到 `define-harness-error`（`INVALID_ARGS`、
+     `TOOL_FS_SEARCH_CONFIG_ERROR`），typed-message 守卫扩到 `boot/turn` 与
+     `guard/repeat-tool-reminder` 两棵树。
