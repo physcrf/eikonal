@@ -501,6 +501,8 @@ if [ "$full" = 1 ]; then
         sbcl --non-interactive --load check-edit-fuzz.lisp
     run_audit tree-annotations sbcl --non-interactive --load check-tree-annotations.lisp
     run_audit chat-document sbcl --non-interactive --load check-chat-document.lisp
+    # Cut 4 第一片：会话消息是追加事件日志的投影（EVENT-LOG.LISP）。
+    run_audit chat-log sbcl --non-interactive --load check-chat-log.lisp
     run_audit chat-surface env SDL_VIDEODRIVER=offscreen \
         sbcl --non-interactive --load check-chat-surface.lisp
     run_audit chat-presentation sbcl --non-interactive \

@@ -252,6 +252,10 @@ document 审计走一个镜像（`dev/audits/groups.sexp` 的 `document-core`）
 
 ### 3.2 聊天
 
+- **事件日志投影（Cut 4 第一片，2026-11-07）**：会话的消息是 `CHAT-APPEND` 写入的
+  `:message` 事件链的投影（`code/chat/event-log.lisp`），序号连续；整链替换（落盘
+  恢复、探针清空）时从新链重建。流式 delta / 工具调用 / 审批事件仍是后续切片。
+  `check-chat-log` 13 项。
 - 长会话首帧（typeset surface）：800 条消息 document+首次排版约 14ms（CLIM 度量，
   见 `check-layout-perf`），绘制只走视口（20k 行整篇 1110ms → 视口 2ms）。
   旧自绘窗格已删除，不再有 fallback 路径。
@@ -320,7 +324,7 @@ document 审计走一个镜像（`dev/audits/groups.sexp` 的 `document-core`）
 - IME 真键盘按用户确认真实桌面 fcitx 可用；合成事件与组合态管线由 `check-ime`
   覆盖。Xvfb 环境里 SDL2 没接上 fcitx，那只是该测试环境的限制，不再当作阻塞。
 - 审计脚本数量以 `ls dev/audits/check-*` 和 `check-all.sh` 的 `run_audit` 为准；
-  `--full` 跑 126 个（127 个 `.lisp` + 2 个 `.sh`），3 个跨仓审计由 `make packages`
+  `--full` 跑 127 个（128 个 `.lisp` + 2 个 `.sh`），3 个跨仓审计由 `make packages`
   调用；已迁包的审计在各自包仓。索引见 `dev/audits/README.md`。
 - 审计门禁：每个脚本 300s 超时（`EIKONAL_AUDIT_TIMEOUT` 可调）、状态目录指向临时
   目录、失败判据覆盖 `@@@ 失败` / `@@@ 出错` / `*-FAILED`；退出码失败自动重跑一次

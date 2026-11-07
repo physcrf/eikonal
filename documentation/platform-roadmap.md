@@ -221,7 +221,7 @@ Markdown 源保真 codec。`document-position` 的路径化（Stage 1）与 `.md
 eikonal 的三条语义主干（内容 / 控制 / 验证）与 harness 的 Lisp 化放在同一条时间轴上：
 Cut 0–5 定义 eikonal 的切断与删除，harness 的四个 `plist → 对象` 切换与四桶分类定义
 移植代码的去向，两者在 capability / outcome 词汇上对齐。本文不改 P0–P4；Cut 1 的
-1a/1b/1c 已由 UD1 完成（2026-11-05），1d（line view 只读）已于 2026-11-06 W2 完成，Cut 2 已收口；Cut 4、5 未开工（3b/3c 已于 2026-11-07 落地）；
+1a/1b/1c 已由 UD1 完成（2026-11-05），1d（line view 只读）已于 2026-11-06 W2 完成，Cut 2 已收口；Cut 5 未开工（Cut 4 第一片与 3b/3c 已于 2026-11-07 落地）；
 Cut 3 是 Q1 的下一增量，其 3a 第一片（`manifest.sexp` + `gate-report.sexp` +
 `--changed`）已于 2026-11-06 落地。
 

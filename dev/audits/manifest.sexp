@@ -126,7 +126,7 @@
   typeset-surface layout-incremental layout-perf dired document-capabilities document-eik foreign-objects link-open
   render-nodes block-frame caret-repaint document-window window-position document-editor document-editor-window document-surface
   main-surface document-transaction document-properties document-paths soft-wrap chat-replay perf-budget visual-baseline
-  edit-fuzz tree-annotations chat-document chat-presentation chat-harness editor-tools platform-query action-space
+  edit-fuzz tree-annotations chat-document chat-log chat-presentation chat-harness editor-tools platform-query action-space
   platform-page ai-status-bar platform-command platform-edit platform-runtime platform-write runtime-recovery versions
   agent-eval platform-self self-hosting approval-bridge modes text-mode session-undo file-io
   completion init-file chat-render-cache chat-fold chat-history chat chat-empty-reply chat-interrupt

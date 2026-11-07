@@ -84,7 +84,7 @@ Q1 已经把“验证”补了一半；本文接的是剩下的一半：**内容
 | **1** | 一棵树 | 1a path position ✅；1b tree-only Markdown + raw span ✅；1c 聊天 block ✅；1d line view 只读 ✅（2026-11-06 W2） | UD1 G1 往返逐字节、G2 无双真相 ✅；路径属性测试 ✅；聊天不再反推块 ✅ | ≥ 2000 行（1a–1c 已交付） | 12–18 |
 | **2** | 一条命令路径（已收口，W3） | `command-outcome` + `execute-command` 包住现有命令；5 条 restart；CLIM adapter 接同一执行器 | 键盘/agent/脚本同一条路径；5 条失败可恢复；`check-restarts` | 删 frame 伪造与重复包装 | 8–12 |
 | **3** | 一套验证/API | 3a ✅（2026-11-06）；3b ✅ / 3c ✅（2026-11-07） | scoped gate < 5 分钟；核心不变量 100% 有审计；API 0 手维护 | 删手写 export/文本解析 | 6–10 |
-| **4** | 会话模型（未开工，可选但推荐） | 聊天 = 追加事件日志 + document 投影；流式追加、周期提交 | replay/undo/search/export 同一模型；延迟不回退 | 删摊平与反推 | 8–12 |
+| **4** | 会话模型（第一片 ✅ 2026-11-07） | 聊天 = 追加事件日志 + document 投影；流式追加、周期提交 | replay/undo/search/export 同一模型；延迟不回退 | 删摊平与反推 | 8–12 |
 | **5** | 收尾（未开工） | 删死代码、性能预算、文档、发布 | 指标全绿 | 继续删 | 3–5 |
 
 总计约 38–59 个窗口。最小集是 **Cut 0 + 1a/1b + Cut 2 的 outcome 部分 + Cut 3a**，约 20–25 个窗口。
@@ -139,6 +139,12 @@ failures`）；`check-audit-contract` 保证 manifest 覆盖每个门禁审计�
 实测 16 个 document 审计 33s（单跑 60–70s），门禁 22 个选中审计 1m32s 全绿。
 
 ### 3.6 Cut 4 会话
+
+> **第一片（2026-11-07）**：`code/chat/event-log.lisp` 把消息搬进追加日志
+> （`CHAT-APPEND` → `:message` 事件，序号连续）；消息链成为 `CHAT-LOG-PROJECT`
+> 的结果，整链替换（落盘恢复、探针清空）时从新链重建，不是第二份真相。
+> 审计 `check-chat-log` 13 项（含 plist 往返）。流式 delta / 工具调用 / 审批 /
+> document-edit 仍走原路径，是后续切片。
 
 聊天是 AI-first 编辑器的主动面，现在却有自己的 message/turn/store/stream 模型。目标是：
 
@@ -469,7 +475,7 @@ name/args/safety/approval 一致；错误码同源。
 
 - **平台阶段**：[platform-roadmap.md](platform-roadmap.md) 的 P0–P4 不变；本文是横切再奠基线。
 - **编辑面**：[roadmap.md](roadmap.md) 的不变量不变；Cut 1 的 1a/1b/1c 已由
-  [UD1](archive/2026-11-UD1-unified-document.md) 完成（2026-11-05），1d（line view 只读）已完成（2026-11-06 W2）；其余 Cut 4、5 未开工（3b/3c 已于 2026-11-07 落地）。
+  [UD1](archive/2026-11-UD1-unified-document.md) 完成（2026-11-05），1d（line view 只读）已完成（2026-11-06 W2）；其余 Cut 5 未开工（Cut 4 已于 2026-11-07 开出第一片：消息 = 追加事件日志的投影）。
 - **任务**：[UD1](archive/2026-11-UD1-unified-document.md)、[WB1](archive/2026-11-WB1-word-boundary.md) 均已
   收口；本文不替代它们，只定顺序与判据。
 - **状态**：[status.md](status.md) 仍是唯一事实源；本文不复制能力表。
