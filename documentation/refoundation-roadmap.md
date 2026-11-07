@@ -168,8 +168,9 @@ session log 内部是对象，回放按类分派；未知事件仍可落 raw pli
 **配置**：`defconfig` 生成配置类、默认值、`validate-config`；内部读 Lisp 形式，JSON 只在
 host/UI 边界做 codec。**2026-11-07 已部分落地**：`settings` 的 `defconfig` 从槽表生成
 类 / 谓词 / 构造器（`:key`、`:default`），`bash-local-config`、`selection-config`、
-`agent-loop-settings`、`subagent-config` 四个视图已迁移；`validate-config` 仍在
-schemastery 的文档/校验边界执行。
+`agent-loop-settings`、`subagent-config` 四个跨模块视图，以及 settings 内部的
+`settings-hooks`、`provider-config` 已迁移；`validate-config` 仍在 schemastery 的
+文档/校验边界执行。
 
 ### 4.2 插件生命周期：Cordis → ASDF + scope
 
@@ -376,9 +377,9 @@ name/args/safety/approval 一致；错误码同源。
      切片 3 余账：goal 的 projection/fold 改走 `message-source` accessor
      （typed message 落地后原 `getf` 会炸），goal 233 checks 0/0；
      restart 口径定为按 clause 计（5 条 / 2 个 `restart-case`），
-     `check-restarts.py` 已进阶段守卫；C1.6 `defconfig` 已落地并迁移 4 个配置视图
-     （bash-local / selection / agent-loop / subagent），4 套件 100 / 12 / 2451 /
-     1087 checks 全绿；
+     `check-restarts.py` 已进阶段守卫；C1.6 `defconfig` 已落地并迁移 6 个配置视图
+     （bash-local / selection / agent-loop / subagent + settings-hooks /
+     provider-config），4 套件 100 / 12 / 2451 / 1087 checks 全绿；
      跨仓输入侧：`docs/capabilities.sexp`（21 个工具，含
      safety `:read/:write/:execute/:network` 与 approval `:deployment`）+
      导出/校验脚本已落，`check-capability-manifest.py` 接入阶段守卫；
