@@ -333,11 +333,16 @@ ASDF 是天然的插件加载器：插件就是一个 system，`asdf:load-system
   `request/header`、`approval/policy`、`agent/inbox/spliced`、
   `agent-preset/selected`、`delivery-accepted`、`subagent/model-selection-policy`）。
   回放逐字节一致仍由 `core/session` 的 decode→encode 测试钉住（套件 1365 checks）。
+  `tools/check-event-data.py` 把「生产不得新增 `(getf (event-data …))`」做成守卫，
+  只允许三个边界文件共 4 处，已接入阶段守卫。
 - **生产 restart**：registry 的 recovery policy 现在是真正的 `handler-bind`
   挂在 `tool-call-failed` 上（`core/tools/src/index.lisp`），`web_fetch` 的
   `:retryable` 经它走 `retry-tool-call`。`check-restarts.py` 新增一条：至少
   一个生产 `handler-bind` 挂 `tool-call-failed` / `tool-approval-refused`；
-  当前 1 处。eikonal 侧的审批重问（`retry-approval`）仍未接，留在 P1 剩余。
+  当前 harness 1 处。eikonal 侧也接了：`harness-interaction.lisp` 的
+  `call-with-approval-retry` 在 `tool-approval-refused` 为 `:unavailable` 时调用
+  `retry-approval`（`:rejected`/`:cancelled` 不重问）；`check-restarts.py` 同时
+  检查 harness 与 eikonal 两仓的生产 handler。
 - **语义边界**：`check-plist-boundary.py` 现在先剥注释/字符串再计数，并把
   `json-object-field` 作为第三条棘轮计入预算；`plist-boundary.budget` 已按新
   口径重设。完整的「导出函数签名不得出现裸 plist」检查仍未做，是 P1 剩余。
