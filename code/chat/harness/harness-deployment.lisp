@@ -85,7 +85,7 @@ disposer**（standard 档才有，见上一节）、**eikonal 界面上下文的
 (defun persisted-profile-p (profile)
   "这一档的树挂没挂会话持久化。
 
-minimal 档**不挂** `session-persistence-jsonl`（见 harness 的 minimal-driver/src/tree.lisp：
+minimal 档**不挂** `session-persistence-jsonl`（见 harness 的 boot/minimal/src/tree.lisp：
 `sessions` 是它明确跳过的行之一），所以那一档没有可续的会话日志；standard 档挂了。"
   (eq profile :standard))
 

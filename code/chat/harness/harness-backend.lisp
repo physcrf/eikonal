@@ -21,12 +21,10 @@
 ;;; 两档共用同一套回合机制，是因为 standard 树挂的服务是 minimal 树的超集：`CREATE-AGENT`
 ;;; 只是在 ctx 里取 `agent-loop` 服务（standard 树挂的正是它）。差别只在挂哪棵树。
 ;;;
-;;; **同进程直连，不走它的 socket。** 进程宿主（`eikonal.harness.boot.minimal-driver`）
-;;; 的 START 会绑一个 TCP 监听，那是给进程外的宿主用的；这里不需要，于是走
+;;; **同进程直连。** 本仓已不保留进程外宿主（socket 驱动），这里直接走
 ;;; `eikonal.harness.boot.minimal` 的 RESOLVE-CONFIG/BOOT-TREE 与
 ;;; `eikonal.harness.boot.turn` 的 CREATE-AGENT/RUN-TURN/TURN-TRANSCRIPT —— 都是导出的
-;;; 公开面，不是内部符号。standard 档的 RESOLVE-CONFIG/BOOT-TREE 同样导出（它本来就没
-;;; 有 socket）。
+;;; 公开面，不是内部符号。standard 档的 RESOLVE-CONFIG/BOOT-TREE 同样导出。
 ;;;
 ;;; 一个工作目录一棵树，一次对话一个 agent：树按工作目录共享（装树要读配置、写临时
 ;;; 文件、起若干服务，不该每个聊天框各装一棵）；agent 不共享，每个锚点目录因此各有各

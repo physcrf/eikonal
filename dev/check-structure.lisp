@@ -7,8 +7,8 @@
 ;;;
 ;;;   1. eikonal.editor builds from the local checkouts;
 ;;;   2. eikonal.chat.harness loads the harness systems it names, not the
-;;;      whole 186-system eikonal.harness umbrella;
-;;;   3. the editor image has no process host (socket/terminal) and no
+;;;      whole eikonal.harness umbrella;
+;;;   3. the editor image loads neither harness umbrella and has no
 ;;;      language/package runtime;
 ;;;   4. the document protocol still projects an empty buffer.
 ;;;
@@ -57,8 +57,6 @@
 
 (check "turn API is loaded" (loaded-p "eikonal.harness.boot.turn"))
 (check "minimal profile tree is loaded" (loaded-p "eikonal.harness.boot.minimal"))
-(check "editor image does not load the process host"
-       (not (loaded-p "eikonal.harness.boot.minimal-driver")))
 (check "editor image does not load the harness core umbrella"
        (not (loaded-p "eikonal.harness")))
 (check "editor image does not load the harness host umbrella"

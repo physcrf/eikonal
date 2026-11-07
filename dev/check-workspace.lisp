@@ -3,13 +3,12 @@
 ;;;   sbcl --non-interactive --load dev/check-workspace.lisp
 ;;;
 ;;; Run by `dev/check-all.sh --workspace`, not by the default gate.  It loads
-;;; the whole generated eikonal.harness umbrella (186 headless systems) and the
-;;; host umbrella (22 process-side systems), then checks the split the editor
-;;; relies on:
+;;; the generated eikonal.harness and host umbrellas, then checks the split the
+;;; editor relies on:
 ;;;
 ;;;   * the core umbrella names no `/tests` system and loads no suite;
-;;;   * the host umbrella loads the process driver, while the editor image
-;;;     checked by dev/check-structure.lisp does not.
+;;;   * the host umbrella loads a host-layer system, while the editor image
+;;;     checked by dev/check-structure.lisp loads neither umbrella.
 ;;;
 ;;; A failure here is a workspace/harness failure, not an eikonal regression.
 ;;; That distinction is the point of keeping this file separate.
@@ -59,8 +58,8 @@
 
 (handler-bind ((warning #'muffle-warning))
   (asdf:load-system "eikonal.harness.host"))
-(check "host umbrella loads the process host"
-       (loaded-p "eikonal.harness.boot.minimal-driver"))
+(check "host umbrella loads a host-layer system"
+       (loaded-p "eikonal.harness.host.open-in-app"))
 
 (format t "~&@@@ 检查 ~d 项，失败 ~d 项~%" *checks* *failures*)
 (if (zerop *failures*)
