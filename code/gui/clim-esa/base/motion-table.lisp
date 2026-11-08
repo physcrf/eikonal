@@ -109,8 +109,8 @@ DIRECTION is :forward (down) or :backward (up)."
       (let ((cursor (edit:point site)))
         (multiple-value-bind (line column)
             (display-row-neighbor view
-                                  (eikonal.cluffer:line-number cursor)
-                                  (eikonal.cluffer:cursor-position cursor)
+                                  (edit:cursor-line-number cursor)
+                                  (edit:cursor-column cursor)
                                   direction)
           (edit:move-cursor-to-line cursor line column)
           ;; The move did not go through PERFORM (see the helper above), so the

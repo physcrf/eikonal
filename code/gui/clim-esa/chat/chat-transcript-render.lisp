@@ -138,8 +138,8 @@ the first screen of a long transcript.
 (defun chat-transcript-message-at-point (buffer)
   "The message interval at BUFFER's point, or NIL."
   (let* ((point (eikonal.text.editing:point buffer))
-         (line (eikonal.cluffer:line-number point))
-         (column (eikonal.cluffer:cursor-position point)))
+         (line (edit:cursor-line-number point))
+         (column (edit:cursor-column point)))
     (chat-message-at-position buffer line column)))
 
 (define-internal-command (com-chat-transcript-describe-message

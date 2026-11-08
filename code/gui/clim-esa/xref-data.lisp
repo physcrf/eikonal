@@ -144,8 +144,8 @@
 (defun help-xref-push-position (buffer point)
   "把 BUFFER 的 POINT 位置记进回跳栈；BUFFER/POINT 缺一个就什么都不做。"
   (when (and buffer point)
-    (let ((line (ignore-errors (eikonal.cluffer:line-number point)))
-          (column (ignore-errors (eikonal.cluffer:cursor-position point))))
+    (let ((line (ignore-errors (edit:cursor-line-number point)))
+          (column (ignore-errors (edit:cursor-column point))))
       (when (and line column)
         (push (list buffer line column) *help-xref-position-stack*)
         (when (> (length *help-xref-position-stack*) 64)

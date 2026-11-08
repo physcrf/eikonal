@@ -24,8 +24,8 @@
       (when point
         (let ((span (help-link-at-position
                      buffer
-                     (eikonal.cluffer:line-number point)
-                     (eikonal.cluffer:cursor-position point))))
+                     (edit:cursor-line-number point)
+                     (edit:cursor-column point))))
           (and span (help-span-link span)))))))
 
 (defun help-follow (link)
@@ -131,8 +131,8 @@ CLUFFER 的 point（以前的写法）屏幕上的光标不会动。DOCUMENT-SUR
       (cond ((null spans)
              (mini:display-message "这块帮助没有链接。"))
             (t
-             (let* ((line (eikonal.cluffer:line-number point))
-                    (column (eikonal.cluffer:cursor-position point))
+             (let* ((line (edit:cursor-line-number point))
+                    (column (edit:cursor-column point))
                     (next (or (find-if (lambda (span)
                                          (help-position<
                                           line column
@@ -153,8 +153,8 @@ CLUFFER 的 point（以前的写法）屏幕上的光标不会动。DOCUMENT-SUR
       (cond ((null spans)
              (mini:display-message "这块帮助没有链接。"))
             (t
-             (let* ((line (eikonal.cluffer:line-number point))
-                    (column (eikonal.cluffer:cursor-position point))
+             (let* ((line (edit:cursor-line-number point))
+                    (column (edit:cursor-column point))
                     (previous (or (car (last (remove-if-not
                                               (lambda (span)
                                                 (help-position<

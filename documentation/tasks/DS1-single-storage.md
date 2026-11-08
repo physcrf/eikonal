@@ -118,9 +118,14 @@ caret     := atomic | editable（profile + 按 kind 覆盖）
 - ⬜ 给 document cursor 实现 `text-editing` 的 `site` / `point` / `mark` /
   `insert-items` / `move-cursor-to-line`；`buffer-mixins` 的 `(c:buffer (point …))`
   改成 document 断言。**这是 P2 的主体，也是第一片之后最大的未知**。
-- ⬜ 其余应用层：`code/gui` 还有 97 处（delete-table 31、help-document 12、
-  word-motion 11 等）、`rich-text` 10、`text-editing` 34；`buf:` 26 处
-  （files/platform 的文件元数据）。
+- ✅ **第二片（2026-11-09）**：访问器扩到 `cursor-buffer` /
+  `cursor-at-end-of-buffer-p` / `buffer-line-width` / `buffer-line-items`；
+  `with-current-cursor`、word-motion、help-document、help-buffer-commands、help、
+  xref-data、insert/motion-table、main-surface、chat-commands/transcript-render、
+  editor-tools/edit/edit-apply、base/document 全部改走访问器。
+  `code/gui` 113 → **31**（只剩 delete-table），活代码 `cluffer:` 239 → **141**。
+- ⬜ 其余：delete-table 31（要 item/光标级原语，和 document cursor 一起做）、
+  `text-editing` 34、`rich-text` 10；`buf:` 26 处（files/platform 的文件元数据）。
 - **出口**：应用层直接 `cluffer:` 引用 = 0（adapter/backend 除外）；
   补全、搜索、文件、平台检查全绿。
 
@@ -453,8 +458,19 @@ file-format）、没有命令/模式集成；这些正是 P2/P3 的工作量所�
 
 **数字 / 遗留**
 
-- 活代码 `cluffer:` 239 → 207（`code/base` 的 16 处清零；`code/gui` 113 → 97）。
-- 还剩：document cursor（P2 主体）、`code/gui` 97、`text-editing` 34、
+- 活代码 `cluffer:` 239 → **141**（`code/base` 的 16 处清零；`code/gui` 113 → 31，
+  只剩 delete-table；`text-editing` 34、`rich-text` 10 未动）。
+- 第二片新增的访问器：`cursor-buffer`、`cursor-at-end-of-buffer-p`、
+  `buffer-line-width`、`buffer-line-items`；迁移了 15 个 GUI 文件（含
+  `with-current-cursor`、word-motion、help/help-document、chat-commands、
+  editor-tools/edit/edit-apply、base/document）。
+- 还剩：document cursor（P2 主体）、delete-table 31、`text-editing` 34、
   `rich-text` 10、`buf:` 26。
-- `edit:point` 仍是 cluffer cursor；访问器只覆盖「读行/列/行文本」，跨行移动仍走
-  `edit:move-cursor-to-line`。
+- `edit:point` 仍是 cluffer cursor；访问器覆盖「读行/列/行文本/行 item」，
+  跨行移动仍走 `edit:move-cursor-to-line`。
+
+**第二片的验证**
+
+- `./dev/check-all.sh --only 'word-motion,help,main-surface,editor-tools,chat-*,document-*,completion,isearch'`
+  → **50/50，`=== CHECK-ALL-OK ===`**（document-surface 125、document-unification 56 等全绿）。
+- `check-style` / `check-file-size` / `check-doc-facts` 绿。

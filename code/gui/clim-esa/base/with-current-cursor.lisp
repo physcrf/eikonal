@@ -31,23 +31,23 @@ eikonal 视图（surface 的 default-view 是 textual-view，会报 no applicabl
       (let ((document (document-surface-document (current-surface-window))))
         (and (typep document 'base:standard-buffer) document))
       (let ((cursor (current-cursor)))
-        (and cursor (eikonal.cluffer:buffer cursor)))))
+        (and cursor (edit:cursor-buffer cursor)))))
 
 (defun current-line-number (&optional (buffer (current-buffer)))
   "Cursor's 0-based line in BUFFER."
-  (and buffer (eikonal.cluffer:line-number (edit:point buffer))))
+  (and buffer (edit:cursor-line-number (edit:point buffer))))
 
 (defun current-column (&optional (buffer (current-buffer)))
   "Cursor's 0-based column in BUFFER."
-  (and buffer (eikonal.cluffer:cursor-position (edit:point buffer))))
+  (and buffer (edit:cursor-column (edit:point buffer))))
 
 (defun cursor-line-number (cursor)
   "CURSOR 的 0 起行号；mark 也可以用。"
-  (and cursor (eikonal.cluffer:line-number cursor)))
+  (and cursor (edit:cursor-line-number cursor)))
 
 (defun cursor-column (cursor)
   "CURSOR 的 0 起列号；mark 也可以用。"
-  (and cursor (eikonal.cluffer:cursor-position cursor)))
+  (and cursor (edit:cursor-column cursor)))
 
 (defun buffer-line-string (buffer line-number)
   "Text of LINE-NUMBER in BUFFER, or NIL when the line holds non-character objects."

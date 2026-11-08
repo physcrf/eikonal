@@ -16,10 +16,9 @@
         (editor-edit-fail "OBJECT_IN_RANGE"
                           "对象缓冲区的范围不能跨行（~a:~a → ~a:~a）。"
                           start-line start-column end-line end-column))
-      (let* ((cluffer (eikonal.cluffer:buffer (edit:point buffer)))
-             (line (handler-case (eikonal.cluffer:find-line cluffer start-line)
-                     (error () nil)))
-             (items (and line (eikonal.cluffer:items line))))
+      (let* ((text (edit:cursor-buffer (edit:point buffer)))
+             (items (and (< start-line (edit:buffer-line-count text))
+                         (edit:buffer-line-items text start-line))))
         (unless (and items (<= 0 start-column end-column (length items)))
           (editor-edit-fail "INVALID_RANGE" "对象缓冲区的范围越界。"))
         (loop for column from start-column below end-column

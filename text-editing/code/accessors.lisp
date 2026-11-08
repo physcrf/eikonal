@@ -18,6 +18,12 @@
   (:documentation
    "CURSOR 在行内的列（0 起，按 item 计：行内对象一列）。"))
 
+(defgeneric cursor-buffer (cursor)
+  (:documentation "CURSOR 所属的缓冲区（后端对象）；应用层只用它问行数/行文本。"))
+
+(defgeneric cursor-at-end-of-buffer-p (cursor)
+  (:documentation "CURSOR 是否在缓冲区末尾（最后一个 item 之后）。"))
+
 (defgeneric (setf cursor-column) (column cursor)
   (:documentation
    "把 CURSOR 移到本行的 COLUMN；列超出本行时贴到行尾。调用方要保证 CURSOR
@@ -28,6 +34,12 @@
 
 (defmethod cursor-column ((cursor c:cursor))
   (c:cursor-position cursor))
+
+(defmethod cursor-buffer ((cursor c:cursor))
+  (c:buffer cursor))
+
+(defmethod cursor-at-end-of-buffer-p ((cursor c:cursor))
+  (c:end-of-buffer-p cursor))
 
 (defmethod (setf cursor-column) (column (cursor c:cursor))
   (setf (c:cursor-position cursor) column))
@@ -47,6 +59,20 @@
 
 (defmethod buffer-line-count ((buffer c:buffer))
   (c:line-count buffer))
+
+(defgeneric buffer-line-items (buffer line-number)
+  (:documentation
+   "LINE-NUMBER 的 item 向量：字符原样，行内对象一个 item。调用方需要按列看对象时用。"))
+
+(defgeneric buffer-line-width (buffer line-number)
+  (:documentation
+   "LINE-NUMBER 的列数（item 数：字符一个，行内对象一个）。"))
+
+(defmethod buffer-line-items ((buffer c:buffer) line-number)
+  (c:items (c:find-line buffer line-number)))
+
+(defmethod buffer-line-width ((buffer c:buffer) line-number)
+  (c:item-count (c:find-line buffer line-number)))
 
 (defmethod buffer-line-string ((buffer c:buffer) line-number)
   (let ((items (c:items (c:find-line buffer line-number))))

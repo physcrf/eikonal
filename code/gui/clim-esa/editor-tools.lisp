@@ -171,10 +171,9 @@ span, is refused (NIL) rather than rewriting the document and losing item identi
   (when (and (plusp (length old))
              (not (find #\Newline old))
              (not (find #\Return old)))
-    (let ((text (eikonal.cluffer:buffer (edit:point buffer))))
-      (loop for line-number from 0 below (eikonal.cluffer:line-count text)
-            for line = (eikonal.cluffer:find-line text line-number)
-            do (let* ((items (eikonal.cluffer:items line))
+    (let ((text buffer))
+      (loop for line-number from 0 below (edit:buffer-line-count text)
+            do (let* ((items (edit:buffer-line-items text line-number))
                       (line-text (with-output-to-string (stream)
                                    (loop for item across items
                                          do (format stream "~a" item))))

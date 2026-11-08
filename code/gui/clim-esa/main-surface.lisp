@@ -26,8 +26,8 @@ PANE 缺省取主编辑区当前窗格。
                    (ignore-errors
                      (editor-window eikonal.clim:*application-frame*))))
          (point (eikonal.text.editing:point buffer))
-         (line (eikonal.cluffer:line-number point))
-         (column (eikonal.cluffer:cursor-position point))
+         (line (edit:cursor-line-number point))
+         (column (edit:cursor-column point))
          (caret (eikonal.base:buffer-document-position buffer line column))
          (selection nil)
          (scroll (and pane
@@ -41,8 +41,8 @@ PANE 缺省取主编辑区当前窗格。
         (let ((mark-position
                 (eikonal.base:buffer-document-position
                  buffer
-                 (eikonal.cluffer:line-number mark)
-                 (eikonal.cluffer:cursor-position mark))))
+                 (edit:cursor-line-number mark)
+                 (edit:cursor-column mark))))
           (setf selection
                 (if (eikonal.document:position<= mark-position caret)
                     (eikonal.document:make-document-range mark-position caret)

@@ -29,23 +29,17 @@ C-左/右、M-d/M-BS、M-@ 都从这里取范围，所以「移动」和「删�
 
 (defun %buffer-point-offset (buffer)
   "BUFFER 的 point 在整篇纯文本里的字符偏移（与 `BUFFER-TEXT` 的换行口径一致）。"
-  (let* ((point (edit:point buffer))
-         (text (eikonal.cluffer:buffer point)))
-    (loop for line below (eikonal.cluffer:line-number point)
-          sum (1+ (eikonal.cluffer:item-count
-                   (eikonal.cluffer:find-line text line)))
-            into offset
-          finally (return (+ offset (eikonal.cluffer:cursor-position point))))))
+  (let ((point (edit:point buffer)))
+    (loop for line below (edit:cursor-line-number point)
+          sum (1+ (edit:buffer-line-width buffer line)) into offset
+          finally (return (+ offset (edit:cursor-column point))))))
 
 (defun %buffer-offset-position (buffer offset)
   "字符偏移 OFFSET 对应的 (values 行号 列号)；越界给末尾。"
-  (let* ((point (edit:point buffer))
-         (text (eikonal.cluffer:buffer point))
-         (count (eikonal.cluffer:line-count text))
-         (rest (max 0 offset)))
+  (let ((count (edit:buffer-line-count buffer))
+        (rest (max 0 offset)))
     (loop for line below count
-          for length = (eikonal.cluffer:item-count
-                        (eikonal.cluffer:find-line text line))
+          for length = (edit:buffer-line-width buffer line)
           do (if (<= rest length)
                  (return (values line rest))
                  (decf rest (1+ length)))
@@ -75,8 +69,8 @@ C-左/右、M-d/M-BS、M-@ 都从这里取范围，所以「移动」和「删�
       (let ((mark (or (edit:mark site)
                       (setf (edit:mark site) (edit:clone-cursor point)))))
         (edit:move-cursor-to-line mark
-                                  (eikonal.cluffer:line-number point)
-                                  (eikonal.cluffer:cursor-position point))
+                                  (edit:cursor-line-number point)
+                                  (edit:cursor-column point))
         (setf (edit:mark-active-p site) t)
         (%buffer-move-by-word :forward)))))
 

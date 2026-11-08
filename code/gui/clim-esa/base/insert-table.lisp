@@ -11,8 +11,8 @@
 统一处理；点显式移到返回的规范化位置（行尾是下一节点/文档末尾）。
 "
   (let* ((cursor (edit:point buffer))
-         (line (eikonal.cluffer:line-number cursor))
-         (column (eikonal.cluffer:cursor-position cursor))
+         (line (edit:cursor-line-number cursor))
+         (column (edit:cursor-column cursor))
          (after (eikonal.document:document-insert
                  buffer
                  (base:buffer-document-position buffer line column)

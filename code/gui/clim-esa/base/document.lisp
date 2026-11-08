@@ -143,9 +143,10 @@ plus a decoration, so its own extension looks it up from the decoration instead.
 "
   (when buffer
     (let* ((point (eikonal.text.editing:point buffer))
-           (line (eikonal.cluffer:line point))
-           (position (eikonal.cluffer:cursor-position point))
-           (items (eikonal.cluffer:items line)))
+           (position (eikonal.text.editing:cursor-column point))
+           (items (eikonal.text.editing:buffer-line-items
+                   (eikonal.text.editing:cursor-buffer point)
+                   (eikonal.text.editing:cursor-line-number point))))
       (let ((before (and (plusp position) (aref items (1- position))))
             (after (and (< position (length items)) (aref items position))))
         ;; Cursor immediately before an object: the object is the item at point.

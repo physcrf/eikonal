@@ -158,9 +158,9 @@ message, so finished messages do not keep the session alive.
 (defun %transcript-point-location (buffer)
   "Return (VALUES LINE COLUMN AT-END-P) for BUFFER's point."
   (let ((point (edit:point buffer)))
-    (values (eikonal.cluffer:line-number point)
-            (eikonal.cluffer:cursor-position point)
-            (eikonal.cluffer:end-of-buffer-p point))))
+    (values (edit:cursor-line-number point)
+            (edit:cursor-column point)
+            (edit:cursor-at-end-of-buffer-p point))))
 
 (defun %restore-transcript-point (buffer line column)
   "Put BUFFER's point back at LINE/COLUMN, clamping to the line end."
@@ -180,7 +180,7 @@ only a point already at the end follows the new tail.
   (multiple-value-bind (line column at-end-p)
       (%transcript-point-location buffer)
     (let ((point (edit:point buffer)))
-      (edit:move-cursor-to-line point (1- (eikonal.cluffer:line-count buffer)) :end)
+      (edit:move-cursor-to-line point (1- (edit:buffer-line-count buffer)) :end)
       (base:with-undo-suppressed
         (insert-document buffer (list text) :cursor (edit:point buffer)))
       (unless at-end-p

@@ -174,8 +174,9 @@ TARGET 是一个「主题」plist，例如 `(:function com-find-file)`、`(:mode
   (let* ((buffer (current-buffer))
          (point (and buffer (ignore-errors (edit:point buffer)))))
     (when point
-      (let* ((items (eikonal.cluffer:items (eikonal.cluffer:line point)))
-             (column (eikonal.cluffer:cursor-position point))
+      (let* ((items (edit:buffer-line-items (edit:cursor-buffer point)
+                                            (edit:cursor-line-number point)))
+             (column (edit:cursor-column point))
              (symbol-char-p
                (lambda (char)
                  (and (characterp char)

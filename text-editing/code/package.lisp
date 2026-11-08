@@ -74,8 +74,12 @@
    ;; DS1 P2：后端中立的行/列/行文本访问器；应用层不直接引用 CLUFFER。
    #:cursor-line-number
    #:cursor-column
+   #:cursor-buffer
+   #:cursor-at-end-of-buffer-p
    #:buffer-line-count
    #:buffer-line-string
+   #:buffer-line-items
+   #:buffer-line-width
    #:buffer-error-p
 
    #:call-with-attached-cursor

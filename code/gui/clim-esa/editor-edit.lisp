@@ -223,11 +223,10 @@ line and resets the column.
   (when (or (find #\Newline old) (find #\Return old))
     (editor-edit-fail "OBJECT_IN_RANGE"
                       "replace_text 的 old 跨行；对象缓冲区只允许同一行的纯字符段。"))
-  (let* ((cluffer (eikonal.cluffer:buffer (edit:point buffer)))
+  (let* ((text buffer)
          (seen 0))
-    (loop for line-number from 0 below (eikonal.cluffer:line-count cluffer)
-          do (let* ((line (eikonal.cluffer:find-line cluffer line-number))
-                    (items (eikonal.cluffer:items line))
+    (loop for line-number from 0 below (edit:buffer-line-count text)
+          do (let* ((items (edit:buffer-line-items text line-number))
                     (line-text (with-output-to-string (stream)
                                  (loop for item across items
                                        do (format stream "~a" item))))

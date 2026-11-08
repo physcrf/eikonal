@@ -83,40 +83,40 @@ closed-line 的那一瞬，另一个读者可能看到一个半关的行。写�
               (:text
                (insert-characters buffer cursor (second chunk)))
               (:title
-               (let ((start-line (eikonal.cluffer:line-number cursor))
-                     (start-column (eikonal.cluffer:cursor-position cursor))
+               (let ((start-line (edit:cursor-line-number cursor))
+                     (start-column (edit:cursor-column cursor))
                      (text (second chunk)))
                  (insert-characters buffer cursor text)
                  (base:add-decoration
                   buffer start-line start-column
-                  (eikonal.cluffer:line-number cursor)
-                  (eikonal.cluffer:cursor-position cursor)
+                  (edit:cursor-line-number cursor)
+                  (edit:cursor-column cursor)
                   (list :text-style
                         (eikonal.rich-text:content-face-text-style :help-title)
                         :ink
                         (eikonal.rich-text:content-face-ink
                          :help-title nil)))))
               (:error
-               (let ((start-line (eikonal.cluffer:line-number cursor))
-                     (start-column (eikonal.cluffer:cursor-position cursor))
+               (let ((start-line (edit:cursor-line-number cursor))
+                     (start-column (edit:cursor-column cursor))
                      (text (second chunk)))
                  (insert-characters buffer cursor text)
                  (base:add-decoration
                   buffer start-line start-column
-                  (eikonal.cluffer:line-number cursor)
-                  (eikonal.cluffer:cursor-position cursor)
+                  (edit:cursor-line-number cursor)
+                  (edit:cursor-column cursor)
                   (list :ink (eikonal.rich-text:content-face-ink
                               :error eikonal.clim:+red+)))))
               (:link
-               (let ((start-line (eikonal.cluffer:line-number cursor))
-                     (start-column (eikonal.cluffer:cursor-position cursor))
+               (let ((start-line (edit:cursor-line-number cursor))
+                     (start-column (edit:cursor-column cursor))
                      (label (second chunk))
                      (target (third chunk)))
                  (insert-characters buffer cursor label)
                  (push (make-help-span
                         start-line start-column
-                        (eikonal.cluffer:line-number cursor)
-                        (eikonal.cluffer:cursor-position cursor)
+                        (edit:cursor-line-number cursor)
+                        (edit:cursor-column cursor)
                         (make-help-link target))
                        spans))))))
         (setf (help-link-spans buffer)
