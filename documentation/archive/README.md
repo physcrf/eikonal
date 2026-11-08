@@ -9,6 +9,8 @@
 > 含 T8/0.2.0/post-T9、LF1/ED1/EC1、包迁移/富文本/smex 与 `tasks/DM1`）。
 > **2026-11-06**：`tasks/` 里已收口的 UD1 / WB1 / EV1 / Q1 与 Q1 的三份产出移入本目录，
 > 文件名加 `2026-11-` 前缀；现行文档已同步改链。
+> **2026-11-08**：W1–W4 与 LP1 移入本目录，文件名加 `2026-11-` 前缀；
+> `tasks/` 队列只剩 DS1（design）。
 
 ## 为什么归档
 
@@ -55,6 +57,11 @@
 | [2026-11-Q1-A1-audit-inventory.md](2026-11-Q1-A1-audit-inventory.md) | Q1-A1 产出：20 个审计盘点 + 12 个升级候选 | Q1 产出，只读 | [2026-11-Q1-engineering-health.md](2026-11-Q1-engineering-health.md) |
 | [2026-11-Q1-B6-inventory.md](2026-11-Q1-B6-inventory.md) | Q1-B6 产出：16 个删除/保留候选与风险 | Q1 产出，只读 | [2026-11-Q1-engineering-health.md](2026-11-Q1-engineering-health.md) |
 | [2026-11-Q1-B7-drill.md](2026-11-Q1-B7-drill.md) | Q1-B7 产出：只读文档写最小包的冷启动演练与卡点 | Q1 产出，只读 | [2026-11-Q1-engineering-health.md](2026-11-Q1-engineering-health.md) |
+| [2026-11-W1-cut3a-gate-report.md](2026-11-W1-cut3a-gate-report.md) | Cut 3a 第一片：`gate-report.sexp`、`manifest.sexp`、`--changed` | 完成（2026-11-06），2026-11-08 归档 | [../dev/README.md](../dev/README.md)、[../status.md](../status.md) |
+| [2026-11-W2-cut1d-tree-surface.md](2026-11-W2-cut1d-tree-surface.md) | Cut 1d：树 surface 的 IME / 搜索回归 | 完成（2026-11-06），2026-11-08 归档 | [../status.md](../status.md) §3.1 |
+| [2026-11-W3-cut2-command-outcome.md](2026-11-W3-cut2-command-outcome.md) | Cut 2：`command-outcome`、恢复选择器、5 条 restart | 完成（2026-11-06，tag `cut-2`），2026-11-08 归档 | [../status.md](../status.md) §3.1、[../command-layer.md](../command-layer.md) |
+| [2026-11-W4-command-handoff.md](2026-11-W4-command-handoff.md) | 命令交接：frame accessor 与 minibuffer 重绘断言 | 完成（2026-11-08），同日归档 | [../status.md](../status.md) |
+| [2026-11-LP1-deep-lispification.md](2026-11-LP1-deep-lispification.md) | harness 深层 Lisp 化：object-first、restart、event-message、拆 god files | 完成（2026-11-08），同日归档 | [../../../eikonal.harness/docs/lispification-status.md](../../../eikonal.harness/docs/lispification-status.md) §9 |
 
 document-first 迁移的索引与压缩包仍单独保留：
 

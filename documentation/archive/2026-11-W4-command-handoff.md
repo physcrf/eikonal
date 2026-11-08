@@ -1,8 +1,8 @@
 # W4 — 命令交接：帧线程 handoff 的 accessor 与重绘断言
 
-> 状态：completed（2026-11-08 收口）。由 W3 的「删 frame 交接包装」复核暴露。
+> 状态：completed（2026-11-08 收口；同日归档）。由 W3 的「删 frame 交接包装」复核暴露。
 > 上位：[refoundation-roadmap.md](../refoundation-roadmap.md) §3.4、Cut 2；
-> 前序：[W3-cut2-command-outcome.md](W3-cut2-command-outcome.md) §4。
+> 前序：[2026-11-W3-cut2-command-outcome.md](2026-11-W3-cut2-command-outcome.md) §4。
 
 ## 0. 一句话
 
@@ -95,6 +95,5 @@ direct 分支——门禁全绿，但交接从未发生（也在生产启动窗�
   加载 `eikonal.chat.harness` 时 `core/tools/src/execution-pipeline.lisp` 正好被
   harness 窗口的拆文件重构移走（瞬时态）；10:00 单跑 **1/1 绿**（33 checks），
   eikonal 自身审计 126 项全绿。`--workspace` 未跑（harness 窗口在改）。
-- `documentation/tasks/README.md` 的 W4 行已在本窗口改为 completed；W4 文件按任务
-  规则等下一批归档时移入 archive。
+- `documentation/tasks/README.md` 的 W4 行已在本窗口改为 completed；W4 文件已于 2026-11-08 归档。
 

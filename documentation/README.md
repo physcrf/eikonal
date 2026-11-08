@@ -77,17 +77,13 @@
 
 ### 当前任务（待开工/进行中）
 
-队列在 [tasks/README.md](tasks/README.md) §1：W1（Cut 3a 第一片）、W2（Cut 1d
-树 surface 出口）、W3（Cut 2 命令 outcome/restart）均已完成；W4（命令交接的
-accessor 与 minibuffer 重绘断言）已完成（2026-11-08）；LP1（harness 深层 Lisp 化：
-去双表示、restart 策略接口、协议、值类型、拆 god files）已完成（2026-11-08，
-object-first 收口；值类型明确不做），见
-[tasks/LP1-deep-lispification.md](tasks/LP1-deep-lispification.md) 与
-[harness 收口](../../eikonal.harness/docs/lispification-status.md) §9。DS1（单一存储：
-去掉 cluffer，document 成为唯一存储）为 design（2026-11-08），见
+队列只有 [tasks/README.md](tasks/README.md) §1 的 DS1（单一存储：去掉 cluffer，
+document 成为唯一存储）——design（2026-11-08），见
 [tasks/DS1-single-storage.md](tasks/DS1-single-storage.md)；它重开
-`document-contract.md` §6 的非目标，P0 先做决策修订。新工作按
-[status.md](status.md) §3 缺口排队，已完成任务见下表。
+[document-contract.md](document-contract.md) §6 的非目标，P0 先做决策修订。
+
+W1–W4、LP1 与更早的 UD1/WB1/EV1/Q1 均已完成并归档，完整索引见
+[archive/README.md](archive/README.md)。新工作按 [status.md](status.md) §3 缺口排队。
 
 ### 已归档（只读引用）
 
@@ -97,6 +93,11 @@ object-first 收口；值类型明确不做），见
 | [2026-11-WB1-word-boundary.md](archive/2026-11-WB1-word-boundary.md) | 词边界统一：C-左/右、M-d/M-BS/M-@ 共用一套边界；默认 Unicode，中文分词可选 | 已完成（core，2026-11-05） |
 | [2026-11-EV1-eval-harder.md](archive/2026-11-EV1-eval-harder.md) | Tier B 评测加难：12 任务 × 3 = 36/36 仍饱和，判据未满足 | 已收口 |
 | [2026-11-Q1-engineering-health.md](archive/2026-11-Q1-engineering-health.md) | 工程健康度：变异自检/属性测试/fuzz、冷启动、两条架构缝、文档漂移；安全与 API 不做 | 完成（2026-11-05） |
+| [2026-11-W1-cut3a-gate-report.md](archive/2026-11-W1-cut3a-gate-report.md) | Cut 3a 第一片：`gate-report.sexp`、`manifest.sexp`、`--changed` | 完成（2026-11-06） |
+| [2026-11-W2-cut1d-tree-surface.md](archive/2026-11-W2-cut1d-tree-surface.md) | Cut 1d：树 surface 的 IME / 搜索回归 | 完成（2026-11-06） |
+| [2026-11-W3-cut2-command-outcome.md](archive/2026-11-W3-cut2-command-outcome.md) | Cut 2：`command-outcome`、恢复选择器、5 条 restart | 完成（2026-11-06，tag `cut-2`） |
+| [2026-11-W4-command-handoff.md](archive/2026-11-W4-command-handoff.md) | 命令交接：frame accessor 与 minibuffer 重绘断言 | 完成（2026-11-08） |
+| [2026-11-LP1-deep-lispification.md](archive/2026-11-LP1-deep-lispification.md) | harness 深层 Lisp 化：object-first、restart、event-message、拆 god files | 完成（2026-11-08） |
 
 ### 产出（只读引用）
 

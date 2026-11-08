@@ -1,6 +1,6 @@
 # W2 — Cut 1d：树 surface 的 IME / 搜索回归
 
-> 状态：in-progress（2026-11-06 开工）；出口判据见 §3，结果见 §4。
+> 状态：completed（2026-11-06）；2026-11-08 归档。出口判据见 §3，结果见 §4。
 > 上位：[refoundation-roadmap.md](../refoundation-roadmap.md) Cut 1d、
 > [roadmap.md](../roadmap.md) 不变量 3；
 > 缺口：[status.md](../status.md) §3.1（树文档 IME 未单独测；主编辑区残余）。
@@ -66,4 +66,4 @@ Cut 1 的 1a/1b/1c 已随 UD1 收口；1d 的**结构**部分（line view = 同�
 
 ## 5. 归档
 
-完成后按 [README.md](README.md) §0 移进 `../archive/` 并更新索引。
+已归档（2026-11-08）：本文件在 `documentation/archive/`，索引见 [README.md](README.md)。
