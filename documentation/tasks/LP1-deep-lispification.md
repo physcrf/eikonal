@@ -140,7 +140,7 @@ constructed、一条消息是原始 plist 还是对象。
 | --- | --- | --- |
 | codec 外事件 plist 直读 | 扩 `tools/check-event-data.py` | 3 个文件（5 处）→ 0（`cons` 保留为 seam） |
 | 裸字符串 error | 新 `tools/check-plain-errors.py` | 209 → <50 |
-| 生产 restart | `tools/check-restarts.py` | 2 → ≥10，handler-bind ≥3 |
+| 生产 restart | `tools/check-restarts.py` | 2 → 6 → ≥10，handler-bind 1 → ≥3 |
 | plist 预算 | `tools/check-plist-boundary.py` | `session/` 1,786、`llm/` 843；各再降 50%，只允许 codec 文件 |
 | 移植头注 | 新 `tools/check-port-headers.py` | 581/813（72%）→ <50% |
 | 文件行数 | 新 `tools/check-file-size.py` | 3 个 >1000 行 → 全部 ≤800 |
@@ -203,4 +203,17 @@ constructed、一条消息是原始 plist 还是对象。
 - 守卫：`check-event-data.py` 新增第二组模式（envelope 直读）与具名位置
   （seam / codec / `schedule/schedule`），当前 **192 在具名位置，0 在外**。
 - 下一步：slice 2（restart 策略接口）或 slice 3 的 listener 协议。
+
+### 2026-11-08 — slice 2 第一处（插件激活）
+
+- 改了：`cordis/src/{package,registry}.lisp`（导出 `skip-plugin`；`activate-plugin-class`
+  外层 `restart-case`；失败/跳过走同一套清理：撤回 service + dispose scope）、
+  `cordis/tests/lifecycle.lisp`（两条：默认仍抛错但已清理；`handler-bind` 调
+  `skip-plugin` 返回 NIL）、`docs/condition-outcome.md`（§5 增
+  `skip-plugin → :skip`，§1/§7 计数 6 条 / 3 个 restart-case）。
+- 跑了：`./run-tests.sh cordis/tests` **455 checks 全绿**；
+  `check-restarts.py` 显示 6 条 / 3 个 / 文档 6 条；`check-lispification-stage`、
+  `check-capability-parity` 全绿。
+- 语义：默认不变（不调 restart 就照旧抛错），但失败路径现在**原子**——不会再留下
+  半激活插件和已注册的 service。
 
