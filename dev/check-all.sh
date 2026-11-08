@@ -438,6 +438,9 @@ if [ "$full" = 1 ]; then
     # DS1 P1：cluffer buffer 与 text-document 的同一组操作逐项比较。
     run_audit document-conformance sbcl --non-interactive \
         --load check-document-conformance.lisp
+    # DS1 P2：document cursor 与 cluffer cursor 的同一组 text.editing 操作对拍。
+    run_audit document-cursor sbcl --non-interactive \
+        --load check-document-cursor.lisp
     run_audit document-write-paths sbcl --non-interactive \
         --load check-document-write-paths.lisp
     # LM1-C：保留的旁路（跨文档派生写/直接编辑/软换行/公式 object-edit）逐条断言。

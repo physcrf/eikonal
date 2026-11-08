@@ -21,6 +21,15 @@
            "code/base/document-session-tree.lisp"
            "code/gui/clim-esa/document-editor.lisp")
    )
+  (:name document-cursor
+   :reason "DS1 P2：document cursor 与 cluffer cursor 的 text.editing 操作一致"
+   :paths (
+           "code/base/document-cursor.lisp"
+           "code/base/document-cursor-edit.lisp"
+           "text-editing/code/accessors.lisp"
+           "text-editing/code/site.lisp"
+           "code/document/")
+   )
   (:name document-conformance
    :reason "DS1 P1：cluffer buffer 与 text-document 的同一组操作逐项一致"
    :paths (
