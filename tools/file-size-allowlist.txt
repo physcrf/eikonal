@@ -15,6 +15,6 @@ code/document/simple-document.lisp 339 26
 code/gui/clim-esa/base/inline-object.lisp 305 31
 # 过程串折叠（2026-11-02）在 chat-surface-toggle-fold 里加了整串分支；下一批拆这个函数。
 code/gui/clim-esa/chat/chat-commands.lisp 1185 30
-code/gui/clim-esa/chat/chat-input.lisp 1004 42
-code/gui/clim-esa/document-editor.lisp 863 57
+code/gui/clim-esa/chat/chat-input.lisp 965 39
+code/gui/clim-esa/document-editor.lisp 798 54
 code/gui/clim-esa/isearch.lisp 813 31
