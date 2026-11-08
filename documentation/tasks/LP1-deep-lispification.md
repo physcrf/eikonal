@@ -228,6 +228,17 @@ constructed、一条消息是原始 plist 还是对象。
   checks**；stage / package-internals / exported-signatures / docstrings /
   restarts 全绿。
 
+### 2026-11-08 — schemastery 可观测 + meta 读取收口
+
+- `schemastery` 的 `schema` 增加 `print-object`（type string）与
+  `describe-object`（type / required / loose / default / badges）——配置错误里
+  用户看到的 schema 名，REPL 里也能看到。
+- 新增 `meta-entry` 统一 meta plist 的 member 读取（`(VALUES VALUE PRESENT-P)`），
+  `meta-default` 改为委托它；describe 因此**没有**新增 `getf`，plist 预算保持
+  schemastery 44。
+- 证据：`schemastery` **212 checks**；全量 **166/167**（唯一红是 fs-sandbox 的
+  只读 HOME 环境项，与基线一致）；stage / plist-boundary / docstrings 全绿。
+
 ### 2026-11-08 — slice 2 第一处（插件激活）
 
 - 改了：`cordis/src/{package,registry}.lisp`（导出 `skip-plugin`；`activate-plugin-class`
