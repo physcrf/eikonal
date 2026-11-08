@@ -76,11 +76,15 @@
    #:cursor-column
    #:cursor-buffer
    #:cursor-at-end-of-buffer-p
+   #:cursor-before-p
+   #:cursor-same-p
    #:buffer-line-count
    #:buffer-line-string
    #:buffer-line-items
+   #:buffer-line-item-at
    #:buffer-line-width
    #:buffer-error-p
+   #:buffer-boundary-error-p
 
    #:call-with-attached-cursor
    #:with-attached-cursor

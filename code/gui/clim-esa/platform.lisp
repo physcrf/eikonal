@@ -69,7 +69,7 @@
     (when buffer
       (list :schema-version +platform-schema-version+
             :name (ignore-errors (utils:name buffer))
-            :path (let ((path (ignore-errors (buf:filepath buffer))))
+            :path (let ((path (ignore-errors (buffer-filepath buffer))))
                     (and path (namestring path)))
             :modified (not (null (ignore-errors (base:buffer-modified-p buffer))))
             :format (ignore-errors (base:buffer-file-format buffer))

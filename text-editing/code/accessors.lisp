@@ -24,6 +24,12 @@
 (defgeneric cursor-at-end-of-buffer-p (cursor)
   (:documentation "CURSOR 是否在缓冲区末尾（最后一个 item 之后）。"))
 
+(defgeneric cursor-before-p (first second)
+  (:documentation "FIRST 是否严格在 SECOND 之前（文档顺序）。"))
+
+(defgeneric cursor-same-p (first second)
+  (:documentation "两个 cursor 是否指向同一个间隙。"))
+
 (defgeneric (setf cursor-column) (column cursor)
   (:documentation
    "把 CURSOR 移到本行的 COLUMN；列超出本行时贴到行尾。调用方要保证 CURSOR
@@ -40,6 +46,12 @@
 
 (defmethod cursor-at-end-of-buffer-p ((cursor c:cursor))
   (c:end-of-buffer-p cursor))
+
+(defmethod cursor-before-p ((first c:cursor) (second c:cursor))
+  (c:cursor< first second))
+
+(defmethod cursor-same-p ((first c:cursor) (second c:cursor))
+  (c:cursor= first second))
 
 (defmethod (setf cursor-column) (column (cursor c:cursor))
   (setf (c:cursor-position cursor) column))
@@ -60,6 +72,9 @@
 (defmethod buffer-line-count ((buffer c:buffer))
   (c:line-count buffer))
 
+(defgeneric buffer-line-item-at (buffer line-number column)
+  (:documentation "LINE-NUMBER 第 COLUMN 列的 item（字符或行内对象）。"))
+
 (defgeneric buffer-line-items (buffer line-number)
   (:documentation
    "LINE-NUMBER 的 item 向量：字符原样，行内对象一个 item。调用方需要按列看对象时用。"))
@@ -67,6 +82,9 @@
 (defgeneric buffer-line-width (buffer line-number)
   (:documentation
    "LINE-NUMBER 的列数（item 数：字符一个，行内对象一个）。"))
+
+(defmethod buffer-line-item-at ((buffer c:buffer) line-number column)
+  (c:item-at-position (c:find-line buffer line-number) column))
 
 (defmethod buffer-line-items ((buffer c:buffer) line-number)
   (c:items (c:find-line buffer line-number)))
@@ -94,5 +112,23 @@
     nil))
 
 (defmethod buffer-error-p ((condition c:cluffer-error))
+  (declare (ignore condition))
+  t)
+
+(defgeneric buffer-boundary-error-p (condition)
+  (:documentation
+   "CONDITION 是不是「移动越过了缓冲区/行的边界」这一类预期失败。
+
+删除命令用它决定「没有可删的」而不是把错误抛给命令循环；后端换成
+text-document 时只改这个方法。")
+  (:method ((condition t))
+    (declare (ignore condition))
+    nil))
+
+(defmethod buffer-boundary-error-p ((condition c:end-of-buffer))
+  (declare (ignore condition))
+  t)
+
+(defmethod buffer-boundary-error-p ((condition c:beginning-of-buffer))
   (declare (ignore condition))
   t)

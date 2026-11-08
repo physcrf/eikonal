@@ -124,8 +124,14 @@ caret     := atomic | editable（profile + 按 kind 覆盖）
   xref-data、insert/motion-table、main-surface、chat-commands/transcript-render、
   editor-tools/edit/edit-apply、base/document 全部改走访问器。
   `code/gui` 113 → **31**（只剩 delete-table），活代码 `cluffer:` 239 → **141**。
-- ⬜ 其余：delete-table 31（要 item/光标级原语，和 document cursor 一起做）、
-  `text-editing` 34、`rich-text` 10；`buf:` 26 处（files/platform 的文件元数据）。
+- ✅ **第三片（2026-11-09）**：delete-table（31）、rich-text（10）迁到访问器；
+  新增 `cursor-before-p` / `cursor-same-p` / `buffer-line-item-at` /
+  `buffer-boundary-error-p`；文件元数据（`buf:` 26 处）收进
+  `buffer-filepath` / `buffer-file-write-time` / `buffer-file-saved-p` 访问器。
+  **应用层直接 `cluffer:` / `buf:` = 0**（`buf:` 只剩 esa-buffer 的实现）。
+- ⬜ `text-editing` 引擎仍有 34 处 `cluffer:`，且 `edit:point` 返回的仍是 cluffer
+  cursor（读位置已中立，移动/插入/*perform* 还没有）——**document cursor 是 P2
+  唯一剩下的主体**。
 - **出口**：应用层直接 `cluffer:` 引用 = 0（adapter/backend 除外）；
   补全、搜索、文件、平台检查全绿。
 
@@ -458,19 +464,25 @@ file-format）、没有命令/模式集成；这些正是 P2/P3 的工作量所�
 
 **数字 / 遗留**
 
-- 活代码 `cluffer:` 239 → **141**（`code/base` 的 16 处清零；`code/gui` 113 → 31，
-  只剩 delete-table；`text-editing` 34、`rich-text` 10 未动）。
-- 第二片新增的访问器：`cursor-buffer`、`cursor-at-end-of-buffer-p`、
-  `buffer-line-width`、`buffer-line-items`；迁移了 15 个 GUI 文件（含
-  `with-current-cursor`、word-motion、help/help-document、chat-commands、
-  editor-tools/edit/edit-apply、base/document）。
-- 还剩：document cursor（P2 主体）、delete-table 31、`text-editing` 34、
-  `rich-text` 10、`buf:` 26。
-- `edit:point` 仍是 cluffer cursor；访问器覆盖「读行/列/行文本/行 item」，
-  跨行移动仍走 `edit:move-cursor-to-line`。
+- 活代码 `cluffer:` 239 → **100**：`code/gui` 113 → 0、`code/base` 应用侧 16 → 0、
+  `rich-text` 10 → 0；只剩 `text-editing` 34（引擎）与 `code/base` 后端 66（P3）。
+- `buf:` 26 → 9，且 9 处全在 `esa-buffer.lisp` 的实现里（mixin + 访问器方法）；
+  files/platform/autosave/dired 的调用点已全部改用 `buffer-filepath` 等。
+- 第三片新增的访问器：`cursor-before-p`、`cursor-same-p`、`buffer-line-item-at`、
+  `buffer-boundary-error-p`，以及文件元数据三组（含 setf）。
+- 还剩：**document cursor**（P2 主体；`edit:point` 仍是 cluffer cursor，
+  移动/插入/*perform* 仍依赖它）、`text-editing` 引擎 34。
+- 访问器覆盖「读行/列/行文本/行 item/光标比较/文件元数据」，跨行移动仍走
+  `edit:move-cursor-to-line`。
 
 **第二片的验证**
 
 - `./dev/check-all.sh --only 'word-motion,help,main-surface,editor-tools,chat-*,document-*,completion,isearch'`
   → **50/50，`=== CHECK-ALL-OK ===`**（document-surface 125、document-unification 56 等全绿）。
+- `check-style` / `check-file-size` / `check-doc-facts` 绿。
+
+**第三片的验证**
+
+- `./dev/check-all.sh --only 'file-io,platform-*,dired,kill-ring,runtime-recovery,buffer-switch,init-file'`
+  → **14/14，`=== CHECK-ALL-OK ===`**（kill-ring 78 项等全绿）。
 - `check-style` / `check-file-size` / `check-doc-facts` 绿。

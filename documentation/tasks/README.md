@@ -2,8 +2,8 @@
 
 > 状态：current；最后核对：2026-11-09（0.3.1 已发布；EV1 / Q1 / UD1 / WB1 与 W1–W4、
 > LP1 均已归档，见 [../archive/](../archive/README.md)；当前队列只有 DS1（单一存储，
-> 目标 D）为 in-progress：P0 + P1 已完成（G0/G1 通过），P2 已落地两片中立访问器
-> （cluffer 引用 239 → 141），下一步 P2 主体（document cursor），见 §1）。
+> 目标 D）为 in-progress：P0 + P1 已完成（G0/G1 通过），P2 已落地三片中立访问器
+> （应用层 cluffer/buf 清零，整体 239 → 100），下一步 P2 主体（document cursor），见 §1）。
 > LM1 地基最后一公里与 CH1 聊天输入框/焦点地基均已完成并归档，见
 > [../archive/](../archive/README.md)；缺口以 [../status.md](../status.md) §3 为准，
 > 后续阶段见 [../platform-roadmap.md](../platform-roadmap.md)。
@@ -42,7 +42,7 @@ W0（路线收口：P2 判据、本队列）已于 2026-11-06 随文档更新完
 
 | 序号 | 窗口 | 状态 | 出口判据 | 文件所有权 |
 | --- | --- | --- | --- | --- |
-| DS1 | 单一存储（目标 D）：去掉 cluffer，document 成为唯一存储；行级节点 + 一条光标/事务/布局路径 | **in-progress**（P0 + P1 完成 2026-11-09；P2 访问器两片已落地） | 见 [DS1-single-storage.md](DS1-single-storage.md) §11：G0 ✅ 决策修订 → G1 ✅ conformance+基准 → G2 全量审计绿 → G3 删 cluffer；100k 行 ≤1.5× 基线（基线 §5、P1 实测 §5.1） | 见任务文件 §10；P0 只动 documentation/ 与 dev/bench/（已完成） |
+| DS1 | 单一存储（目标 D）：去掉 cluffer，document 成为唯一存储；行级节点 + 一条光标/事务/布局路径 | **in-progress**（P0 + P1 完成 2026-11-09；P2 应用层已清零，剩 document cursor） | 见 [DS1-single-storage.md](DS1-single-storage.md) §11：G0 ✅ 决策修订 → G1 ✅ conformance+基准 → G2 全量审计绿 → G3 删 cluffer；100k 行 ≤1.5× 基线（基线 §5、P1 实测 §5.1） | 见任务文件 §10；P0 只动 documentation/ 与 dev/bench/（已完成） |
 
 W1–W4 与 LP1 的完整结果、遗留与先后理由见各自归档文件
 （[../archive/README.md](../archive/README.md)）；P3（LSP / 第三方生态 / API 冻结）

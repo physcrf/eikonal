@@ -227,10 +227,11 @@ selected=167 passed=167 failed=0`）。第一次跑选了 167 个但含第三方
   cluffer 基线。P2 第一片（2026-11-09）：后端中立访问器
   （`cursor-line-number` / `cursor-column` / `buffer-line-count` /
   `buffer-line-string` / `buffer-error-p` / `cursor-buffer` /
-  `buffer-line-width` / `buffer-line-items`）落地，base completion 系列、
-  gui completion/isearch/gui-commands 与 15 个 GUI 文件改走访问器，直接
-  `cluffer:` 引用 239 → 141（`code/gui` 113 → 31，只剩 delete-table）；
-  下一步是 P2 主体 document cursor。P0 量到的两个硬点仍在：100k 行 isearch
+  `buffer-line-width` / `buffer-line-items` / `cursor-before-p` 等）落地，
+  base completion 系列、全部 GUI 文件与 rich-text 改走访问器；文件元数据也收进
+  `buffer-filepath` 等。应用层直接 `cluffer:` / `buf:` = 0，整体 239 → 100
+  （只剩 text-editing 引擎 34 与 base 后端 66）；下一步是 P2 主体 document cursor
+  （`edit:point` 仍是 cluffer cursor）。P0 量到的两个硬点仍在：100k 行 isearch
   3.26s 且默认 1GB 堆耗尽——那是 P2/P3 的硬点。G2 之前不删 cluffer，
   G3 之后才删。
 

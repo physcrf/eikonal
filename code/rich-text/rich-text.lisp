@@ -38,12 +38,12 @@ line break splits lines and moves the decorations already on those lines; a
 multi-line run then gets one decoration per line (a decoration is a single-line
 span by construction).  The same :PRESENTATION object is put on every segment,
 so saving writes the run back as several adjacent runs instead of losing it."
-  (let ((start-line (eikonal.cluffer:line-number cursor))
-        (start-column (eikonal.cluffer:cursor-position cursor))
+  (let ((start-line (api:cursor-line-number cursor))
+        (start-column (api:cursor-column cursor))
         (text (rich-text-text object)))
     (api:insert-characters buffer cursor text)
-    (let ((end-line (eikonal.cluffer:line-number cursor))
-          (end-column (eikonal.cluffer:cursor-position cursor)))
+    (let ((end-line (api:cursor-line-number cursor))
+          (end-column (api:cursor-column cursor)))
       (flet ((decorate (line start end)
                (when (< start end)
                  (api:add-decoration buffer line start line end
@@ -54,12 +54,10 @@ so saving writes the run back as several adjacent runs instead of losing it."
            (decorate start-line start-column end-column))
           (t
            (decorate start-line start-column
-                     (eikonal.cluffer:item-count
-                      (eikonal.cluffer:find-line buffer start-line)))
+                     (api:buffer-line-width buffer start-line))
            (loop for line from (1+ start-line) below end-line
                  do (decorate line 0
-                              (eikonal.cluffer:item-count
-                               (eikonal.cluffer:find-line buffer line))))
+                              (api:buffer-line-width buffer line)))
            (decorate end-line 0 end-column)))))
     :object))
 
@@ -233,8 +231,8 @@ enough.
 "
   (when buffer
     (let* ((point (api:point buffer))
-           (line (eikonal.cluffer:line-number point))
-           (column (eikonal.cluffer:cursor-position point)))
+           (line (api:cursor-line-number point))
+           (column (api:cursor-column point)))
       (loop for decoration in (api:line-decoration-list buffer line)
             for object = (getf (api:decoration-attributes decoration) :presentation)
             when (and (typep object 'rich-text)

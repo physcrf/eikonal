@@ -83,8 +83,8 @@ BUFFER 得是空的：这是「打开一个文件」，不是「往现在这块�
   (base:note-buffer-saved buffer)
   ;; 读入也是一次「与盘同步」：记下写盘时间，之后 SAVE-BUFFER 才比得出「盘上又变了」；
   ;; 不记的话外部改动检查永远看到 NIL，静默覆盖照旧。
-  (setf (buf:file-write-time buffer) (file-write-date path)
-        (buf:file-saved-p buffer) t
+  (setf (buffer-file-write-time buffer) (file-write-date path)
+        (buffer-file-saved-p buffer) t
         (base:buffer-file-format buffer) (path-file-format path))
   (base:run-hook-for-buffer base:after-read-hook buffer buffer path)
   buffer)
@@ -114,9 +114,9 @@ BASE:CALL-WITH-ATOMIC-OUTPUT-FILE（0600 的文件存完仍是 0600，别把秘�
     (base:run-hook-for-buffer base:before-save-hook buffer buffer path)
     (base:call-with-atomic-output-file
      path (lambda (out) (%write-buffer-to-stream buffer path out)))
-    (setf (buf:filepath buffer) path
-          (buf:file-write-time buffer) (file-write-date path)
-          (buf:file-saved-p buffer) t
+    (setf (buffer-filepath buffer) path
+          (buffer-file-write-time buffer) (file-write-date path)
+          (buffer-file-saved-p buffer) t
           (base:buffer-file-format buffer) (path-file-format path))
     (base:note-buffer-saved buffer)
     (base:run-hook-for-buffer base:after-save-hook buffer buffer path)
@@ -126,7 +126,7 @@ BASE:CALL-WITH-ATOMIC-OUTPUT-FILE（0600 的文件存完仍是 0600，别把秘�
   "BUFFER 已经落盘的那个**文件**路径；没落过盘、或者落的是个目录就给 NIL。
 
 目录那条不算：目录标签页是锚点（正文只有一行路径），它不是「一块文件的内容」。"
-  (let ((path (ignore-errors (buf:filepath buffer))))
+  (let ((path (ignore-errors (buffer-filepath buffer))))
     (and path (not (base:directory-pathname-p path)) path)))
 
 ;;; ---------------------------------------------------------------------------
@@ -161,7 +161,7 @@ BASE:CALL-WITH-ATOMIC-OUTPUT-FILE（0600 的文件存完仍是 0600，别把秘�
 AI 工具或别的编辑器改了盘上的文件时，这里为真；保存前问一声，别静默覆盖。
 "
   (let ((path (buffer-file buffer))
-        (known (ignore-errors (buf:file-write-time buffer))))
+        (known (ignore-errors (buffer-file-write-time buffer))))
     (and path known
          (let ((disk (ignore-errors (file-write-date path))))
            (and disk (> disk known))))))
@@ -177,7 +177,7 @@ AI 工具或别的编辑器改了盘上的文件时，这里为真；保存前�
   ;; 目录标签页是 AI 的锚点，正文只有一行路径：BUFFER-FILE 对它给 NIL，于是原来会掉进
   ;; 「另存为」——把那一行路径写进一个新文件，还顺手把标签页的 filepath 改成它，锚点跟
   ;; 着变了。C-x C-s 该说清楚这里没有内容可存。
-  (let ((filepath (ignore-errors (buf:filepath buffer))))
+  (let ((filepath (ignore-errors (buffer-filepath buffer))))
     (when (and filepath (base:directory-pathname-p filepath))
       (mini:display-message "这是一个目录标签页（AI 的锚点），没有内容可存。")
       (return-from save-buffer-file nil)))
@@ -259,7 +259,7 @@ AI 工具或别的编辑器改了盘上的文件时，这里为真；保存前�
   "FRAME 里已经打开着 OBJECT 的那个标签页；没有就 NIL。"
   (let ((path (namestring (base:object-path object))))
     (find-if (lambda (buffer)
-               (let ((filepath (ignore-errors (buf:filepath buffer))))
+               (let ((filepath (ignore-errors (buffer-filepath buffer))))
                  (and filepath (equal (namestring filepath) path))))
              (frame:buffers frame))))
 
@@ -271,7 +271,7 @@ filepath 记着那条目录，正文只有一行路径。
 MAKE-FILE-BUFFER，正文是真读进来的。"
   (let ((buffer (base:make-empty-standard-buffer)))
     (setf (utils:name buffer) (unique-buffer-name frame (base:object-name object)))
-    (setf (buf:filepath buffer) (base:object-path object))
+    (setf (buffer-filepath buffer) (base:object-path object))
     (with-input-from-string (stream (format nil "~a~%" (namestring (base:object-path object))))
       (base:fill-buffer-from-stream (edit:point buffer) stream))
     ;; 正文是这里造出来的（不是从盘上读的），所以对这块缓冲区来说「盘上那份」就是它。
@@ -289,7 +289,7 @@ MAKE-FILE-BUFFER，正文是真读进来的。"
 精确文件名、shebang、后缀，四选一；没有关联就保持没有模式（fundamental 行为）。"
   (let ((buffer (base:make-empty-standard-buffer)))
     (setf (utils:name buffer) (unique-buffer-name frame (base:object-name object)))
-    (setf (buf:filepath buffer) (base:object-path object))
+    (setf (buffer-filepath buffer) (base:object-path object))
     (read-path-into-buffer buffer (base:object-path object))
     (let ((mode (base:find-mode-for-pathname (base:object-path object))))
       (when mode
@@ -361,15 +361,15 @@ MAKE-FILE-BUFFER，正文是真读进来的。"
                      (let ((buffer (base:make-empty-standard-buffer)))
                        (setf (utils:name buffer)
                              (unique-buffer-name nil (base:object-name object))
-                             (buf:filepath buffer) (base:object-path object)
+                             (buffer-filepath buffer) (base:object-path object)
                              (base:buffer-file-format buffer) :text)
                        (with-open-file (in path :direction :input
                                                 :external-format :utf-8)
                          (base:fill-buffer-from-stream
                           (eikonal.text.editing:point buffer) in))
                        (setf (base:buffer-read-only-p buffer) t
-                             (buf:file-saved-p buffer) t
-                             (buf:file-write-time buffer) (file-write-date path))
+                             (buffer-file-saved-p buffer) t
+                             (buffer-file-write-time buffer) (file-write-date path))
                        buffer))))
     (when buffer
       (show-buffer buffer)

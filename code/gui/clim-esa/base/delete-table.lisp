@@ -28,10 +28,14 @@
   会报同样的错。"
   (handler-case
       (progn (edit:move cursor unit direction) cursor)
-    (eikonal.cluffer:end-of-buffer () nil)
-    (eikonal.cluffer:beginning-of-buffer () nil)
     (edit.exp:no-expression-after-cursor-error () nil)
-    (edit.exp:no-expression-before-cursor-error () nil)))
+    (edit.exp:no-expression-before-cursor-error () nil)
+    ;; 缓冲区边界（现在是 Cluffer 的 end/beginning-of-buffer，后端换成
+    ;; text-document 时只改 BUFFER-BOUNDARY-ERROR-P 的方法）。
+    (error (condition)
+      (if (edit:buffer-boundary-error-p condition)
+          nil
+          (error condition)))))
 
 (defun deletion-endpoints (buffer unit direction)
   "一次 delete 从哪到哪（两个 cursor），没有可删的就给 NIL。
@@ -47,7 +51,7 @@
             (edit:mark site)
             (edit:mark-active-p site))
        (let ((mark (edit:mark site)))
-         (if (eikonal.cluffer:cursor< mark point)
+         (if (edit:cursor-before-p mark point)
              (values mark point)
              (values point mark))))
       ((typep unit 'edit:region-or)
@@ -57,23 +61,23 @@
       (t
        (let ((end (move-endpoint-or-nil (edit:clone-cursor point)
                                         unit direction)))
-         (when (and end (eikonal.cluffer:cursor= end point))
+         (when (and end (edit:cursor-same-p end point))
            ;; SEMI-LINE 在行尾/行首删的是换行，MOVE 不跨它；挪一个 ITEM 就是同一个
            ;; JOIN。挪不动（缓冲区边界）就当作没有可删的。
            (setf end (move-endpoint-or-nil end edit:item direction)))
          (cond ((null end) (values nil nil))
-               ((eikonal.cluffer:cursor= end point) (values nil nil))
+               ((edit:cursor-same-p end point) (values nil nil))
                ((eq direction :backward) (values end point))
                (t (values point end))))))))
 
 (defun deletion-range (buffer unit direction)
   "一次 delete 会去掉的 (起行 起列 止行 止列)；没有可删的就给 NIL。"
   (multiple-value-bind (start end) (deletion-endpoints buffer unit direction)
-    (when (and start end (not (eikonal.cluffer:cursor= start end)))
-      (list (eikonal.cluffer:line-number start)
-            (eikonal.cluffer:cursor-position start)
-            (eikonal.cluffer:line-number end)
-            (eikonal.cluffer:cursor-position end)))))
+    (when (and start end (not (edit:cursor-same-p start end)))
+      (list (edit:cursor-line-number start)
+            (edit:cursor-column start)
+            (edit:cursor-line-number end)
+            (edit:cursor-column end)))))
 
 (defun kill-ring-origin-for-buffer (buffer range)
   "RANGE（(起行 起列 止行 止列)）在 BUFFER 里的来源记录。
@@ -84,7 +88,7 @@
     (base:make-kill-ring-origin
      :buffer buffer
      :name (ignore-errors (utils:name buffer))
-     :path (ignore-errors (buf:filepath buffer))
+     :path (ignore-errors (buffer-filepath buffer))
      :mode (let ((mode (base:buffer-mode buffer)))
              (if mode (base:mode-name mode) "fundamental"))
      :start (ignore-errors
@@ -203,13 +207,13 @@
 (defun delete-trailing-whitespace-document (buffer)
   "Remove spaces/tabs at the end of every line through DOCUMENT-DELETE."
   (let ((buffer buffer))
-    (loop for line-number from (1- (eikonal.cluffer:line-count buffer)) downto 0
-          do (let* ((line (eikonal.cluffer:find-line buffer line-number))
-                    (length (eikonal.cluffer:item-count line))
+    (loop for line-number from (1- (edit:buffer-line-count buffer)) downto 0
+          do (let* ((length (edit:buffer-line-width buffer line-number))
                     (start length))
                (loop while (and (plusp start)
                                 (whitespace-item-p
-                                 (eikonal.cluffer:item-at-position line (1- start))))
+                                 (edit:buffer-line-item-at
+                                  buffer line-number (1- start))))
                      do (decf start))
                (when (< start length)
                  (eikonal.document:document-delete
@@ -221,19 +225,18 @@
 (defun fixup-whitespace-document (buffer)
   "Collapse the whitespace around point to one space (unless at line start)."
   (let* ((point (edit:point buffer))
-         (line-number (eikonal.cluffer:line-number point))
-         (column (eikonal.cluffer:cursor-position point))
-         (line (eikonal.cluffer:find-line buffer line-number))
-         (length (eikonal.cluffer:item-count line))
+         (line-number (edit:cursor-line-number point))
+         (column (edit:cursor-column point))
+         (length (edit:buffer-line-width buffer line-number))
          (left column)
          (right column))
     (loop while (and (plusp left)
                      (whitespace-item-p
-                      (eikonal.cluffer:item-at-position line (1- left))))
+                      (edit:buffer-line-item-at buffer line-number (1- left))))
           do (decf left))
     (loop while (and (< right length)
                      (whitespace-item-p
-                      (eikonal.cluffer:item-at-position line right)))
+                      (edit:buffer-line-item-at buffer line-number right)))
           do (incf right))
     (when (< left right)
       (eikonal.document:document-delete
@@ -253,16 +256,15 @@
 (defun delete-indentation-document (buffer)
   "Join the current line to the previous one, collapsing the join whitespace."
   (let* ((point (edit:point buffer))
-         (line-number (eikonal.cluffer:line-number point))
-         (column (eikonal.cluffer:cursor-position point)))
+         (line-number (edit:cursor-line-number point))
+         (column (edit:cursor-column point)))
     (if (zerop line-number)
         ;; First line: only leading whitespace can go.
-        (let* ((line (eikonal.cluffer:find-line buffer 0))
-               (length (eikonal.cluffer:item-count line))
+        (let* ((length (edit:buffer-line-width buffer 0))
                (right 0))
           (loop while (and (< right length)
                            (whitespace-item-p
-                            (eikonal.cluffer:item-at-position line right)))
+                            (edit:buffer-line-item-at buffer 0 right)))
                 do (incf right))
           (when (plusp right)
             (eikonal.document:document-delete
@@ -272,19 +274,18 @@
               (base:buffer-document-position buffer 0 right))))
           (edit:move-cursor-to-line point 0 0))
         (let* ((previous-number (1- line-number))
-               (previous (eikonal.cluffer:find-line buffer previous-number))
-               (previous-length (eikonal.cluffer:item-count previous))
-               (current (eikonal.cluffer:find-line buffer line-number))
-               (current-length (eikonal.cluffer:item-count current))
+               (previous-length (edit:buffer-line-width buffer previous-number))
+               (current-length (edit:buffer-line-width buffer line-number))
                (left previous-length)
                (right 0))
           (loop while (and (plusp left)
                            (whitespace-item-p
-                            (eikonal.cluffer:item-at-position previous (1- left))))
+                            (edit:buffer-line-item-at
+                             buffer previous-number (1- left))))
                 do (decf left))
           (loop while (and (< right current-length)
                            (whitespace-item-p
-                            (eikonal.cluffer:item-at-position current right)))
+                            (edit:buffer-line-item-at buffer line-number right)))
                 do (incf right))
           (eikonal.document:document-delete
            buffer

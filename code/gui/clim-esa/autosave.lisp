@@ -224,7 +224,7 @@ AUTOSAVE-FORGET-SAVED-BUFFER 删。"
            frame
            (format nil "~a [autosave]"
                    (or (file-namestring path) "buffer")))
-          (buf:filepath buffer) path
+          (buffer-filepath buffer) path
           (base:buffer-file-format buffer) :text)
     (eikonal.text.editing:insert-items
      (eikonal.text.editing:point buffer) (getf entry :text))

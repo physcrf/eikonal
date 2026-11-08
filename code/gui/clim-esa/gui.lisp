@@ -72,7 +72,7 @@
 对象；没有 filepath 的临时缓冲区给 NIL。
 
 聊天面板按这个对象决定挂哪条对话（见 chat.lisp），模式行也拿它的名字显示当前对象。"
-  (let ((path (and buffer (ignore-errors (buf:filepath buffer)))))
+  (let ((path (and buffer (ignore-errors (buffer-filepath buffer)))))
     (when path
       (if (base:directory-pathname-p path)
           (base:make-object path :kind :directory)
@@ -90,7 +90,7 @@
 
 (defun buffer-info-label (buffer)
   "编辑 info 左边写什么：有 filepath 就写文件/文件夹路径；临时缓冲区（*scratch*）写名字。"
-  (let ((path (and buffer (ignore-errors (buf:filepath buffer)))))
+  (let ((path (and buffer (ignore-errors (buffer-filepath buffer)))))
     (if path
         (display-directory-name path)
         (utils:name buffer))))

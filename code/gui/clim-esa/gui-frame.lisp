@@ -56,7 +56,7 @@
 :REVISION is DOCUMENT-REVISION: every content edit bumps it, so the agent can
 pass it back as EDITOR-EDIT's expect_revision instead of re-reading the text.
 "
-  (let ((path (ignore-errors (buf:filepath buffer))))
+  (let ((path (ignore-errors (buffer-filepath buffer))))
     (list :name (ignore-errors (utils:name buffer))
           :path (and path (namestring path))
           :modified (ignore-errors (base:buffer-modified-p buffer))
@@ -74,7 +74,7 @@ pass it back as EDITOR-EDIT's expect_revision instead of re-reading the text.
         (find (namestring (uiop:ensure-pathname designator))
               buffers
               :key (lambda (buffer)
-                     (let ((path (ignore-errors (buf:filepath buffer))))
+                     (let ((path (ignore-errors (buffer-filepath buffer))))
                        (and path (namestring path))))
               :test #'equal))))
 

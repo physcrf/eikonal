@@ -9,7 +9,7 @@
 (defun platform-buffer-has-file-p (frame)
   "默认前置条件：当前页面缓冲区已经关联文件。"
   (let ((buffer (and frame (ignore-errors (editor-page-buffer frame)))))
-    (and buffer (not (null (ignore-errors (buf:filepath buffer)))))))
+    (and buffer (not (null (ignore-errors (buffer-filepath buffer)))))))
 
 (defun platform-command-condition-satisfied-p (policy frame)
   "POLICY 的前置条件是否满足。
@@ -121,7 +121,7 @@ just registers the same NAME again; unregister on package teardown."
 而聊天工具传的是任意路径。未保存缓冲区（新建/scratch）以前正好是 NIL，等于模型可以渲染
 任意可读 PDF；退回 cwd 至少把范围收在启动目录（默认是工作区根）里。"
   (let* ((buffer (and frame (ignore-errors (editor-page-buffer frame))))
-         (path (and buffer (ignore-errors (buf:filepath buffer)))))
+         (path (and buffer (ignore-errors (buffer-filepath buffer)))))
     (or (and path (ignore-errors (uiop:pathname-directory-pathname path)))
         (ignore-errors (uiop:getcwd)))))
 

@@ -38,7 +38,10 @@
                 #:document-value-form)
 
   (:import-from #:eikonal.text.editing
-                #:point)
+                #:point
+                #:cursor-line-number
+                #:cursor-column
+                #:buffer-line-width)
 
   (:import-from #:eikonal.document
                 #:rich-text-object)
@@ -71,6 +74,9 @@
    #:document-decoration-object
    #:document-value-form
    #:point
+   #:cursor-line-number
+   #:cursor-column
+   #:buffer-line-width
    #:rich-text-object))
 
 (cl:defpackage #:eikonal.rich-text

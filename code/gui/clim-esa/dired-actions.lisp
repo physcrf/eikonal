@@ -237,7 +237,7 @@
                (parent (uiop:pathname-parent-directory-pathname directory)))
           (open-dired parent :caret-on (dired-name-of-directory directory)))
         (let* ((buffer (current-buffer))
-               (path (and buffer (ignore-errors (buf:filepath buffer)))))
+               (path (and buffer (ignore-errors (buffer-filepath buffer)))))
           (multiple-value-bind (directory caret-on) (dired-jump-target path)
             (cond
               ((null directory)
