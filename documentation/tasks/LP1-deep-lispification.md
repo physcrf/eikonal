@@ -337,6 +337,16 @@ constructed、一条消息是原始 plist 还是对象。
 - 证据：全量 **166/167**（唯一红是 fs-sandbox 的只读 HOME 环境项）；`core.session`
   **1380 checks** 全绿。
 
+### 2026-11-08 — object-first 收口：默认返回对象
+
+- `session-events` / `session-at` 默认 `:decode t`；要 wire 显式 `:decode nil`。
+  新增 default test 钉住新默认；`fold-surface` / `session-projection` 继续显式
+  nil（S7）。
+- 读数棘轮完成使命并退役：删除 `tools/check-session-readers.py` 与 budget，
+  阶段守卫移除该项。
+- 证据：`core.session` **1386 checks**；全量 **166/167**（唯一红为 fs-sandbox 的
+  只读 HOME 环境项）。
+
 ### 2026-11-08 — slice 2 第一处（插件激活）
 
 - 改了：`cordis/src/{package,registry}.lisp`（导出 `skip-plugin`；`activate-plugin-class`
