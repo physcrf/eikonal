@@ -315,6 +315,18 @@ constructed、一条消息是原始 plist 还是对象。
 - 证据：`context` / `skill` / `goal` / `compaction` **14 套件全绿**；
   `check-lispification-stage` 全绿。
 
+### 2026-11-08 — object-first batch 2：production reader 全部显式
+
+- 26 处 production 调用点显式化（session-title / session-projection /
+  session-log-deepseek / core/session / core/agent-loop / boot/turn / jobs /
+  token-meter / compaction-tool-pairing / subagent / auto-review）。
+- 发现并记录 **S7**：`fold-surface` 与 `session-projection` 的 `:apply` 是 wire
+  层（前者按 key 存在性校验 `surface-op`），喂 typed event 会报
+  `surface-marker-missing`；这些消费者显式 `:decode nil`，迁移另开。
+- 数字：production **26 → 0**，tests 仍 270。
+- 证据：19 套件（agent-loop/compaction/boot/jobs/subagent/auto-review）与 8 个
+  session 套件全绿；stage 守卫全绿。
+
 ### 2026-11-08 — slice 2 第一处（插件激活）
 
 - 改了：`cordis/src/{package,registry}.lisp`（导出 `skip-plugin`；`activate-plugin-class`
