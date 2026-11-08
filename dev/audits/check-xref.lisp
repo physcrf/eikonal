@@ -30,9 +30,10 @@
          (let ((text (line-text path line)))
            (and text (search expected text))))))
 
-(check "buffer-text 的定义行是 (defun buffer-text"
+(check "buffer-text 的定义行是 (defgeneric buffer-text"
+       ;; P3 起 buffer-text 是 generic：Cluffer 方法与 document 方法各一份。
        (definition-line-has (find-symbol "BUFFER-TEXT" "EIKONAL.BASE")
-                            "(defun buffer-text"))
+                            "(defgeneric buffer-text"))
 (check "help-open-source 的定义行是 (defun help-open-source"
        (definition-line-has (find-symbol "HELP-OPEN-SOURCE" "EIKONAL.EDITOR.BASE")
                             "(defun help-open-source"))

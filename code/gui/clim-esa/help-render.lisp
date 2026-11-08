@@ -203,6 +203,27 @@ CL 的文档字符串通常是「第一行顶格、后面几行缩进两格」�
   #-sbcl
   nil)
 
+(defun help-definition-line-by-search (path symbol)
+  "PATH 里 SYMBOL 的定义行：按 `(defgeneric name` / `(defun name` / `(defmethod name`
+找第一处。
+
+SBCL 对 generic function 的 DEFINITION-SOURCE 只给文件、不给 CHARACTER-OFFSET，
+`HELP-DEFINITION-LINE-AT-OFFSET` 于是拿不到行号；xref 要跳定义，退一步按名字找。
+"
+  (when (and path symbol)
+    (let ((name (string-downcase (symbol-name symbol))))
+      (handler-case
+          (with-open-file (in path :external-format :utf-8)
+            (loop for text = (read-line in nil nil)
+                  for number from 1
+                  while text
+                  when (and (search name (string-downcase text))
+                            (or (search "(defgeneric " (string-downcase text))
+                                (search "(defun " (string-downcase text))
+                                (search "(defmethod " (string-downcase text))))
+                    return number))
+        (error () nil)))))
+
 (defun help-source-info (thing)
   "THING 的来源：返回 (VALUES 路径 字符偏移 行号)；没有就给 NIL。
 
@@ -242,7 +263,14 @@ HELP-COMMAND-SOURCE-LINE）；其余函数走函数对象、类/模式走类对�
                        (cond ((fboundp symbol) (symbol-function symbol))
                              ((find-class symbol nil))
                              (t nil))))))
-         (when thing (help-source-info thing)))))))
+         (when thing
+           (multiple-value-bind (path offset line)
+               (help-source-info thing)
+             ;; generic function 有文件没偏移：按名字退回找定义行。
+             (if (and path (null line))
+                 (values path offset
+                         (help-definition-line-by-search path symbol))
+                 (values path offset line)))))))))
 
 (defun help-out-source (out symbol &key (kind :any))
   "给 SYMBOL 写一行「定义于」；有来源就把它做成可点的链接。"

@@ -539,7 +539,9 @@ file-format）、没有命令/模式集成；这些正是 P2/P3 的工作量所�
 **跑过哪些命令**
 
 - `check-text-buffer.lisp` → 44 项，0 失败，`=== TEXT-BUFFER-OK ===`。
-- 门禁：`./dev/check-all.sh --only 'file-io,document-*,tree-*,block-edit-fuzz,markdown-*,kill-ring,isearch,completion,editor-tools,chat-*'`。
+- 门禁：`./dev/check-all.sh --only 'file-io,document-*,tree-*,block-edit-fuzz,markdown-*,kill-ring,isearch,completion,editor-tools,chat-*'`；
+  全量 `./dev/check-all.sh --full` → **130/130，`=== CHECK-ALL-OK ===`**
+  （2026-11-09 02:29）。
 
 - 文件 I/O：`check-file-io.lisp` 增加 text-buffer 段（8 项：读盘正文、file-format、
   modified、编辑、写回 filepath、再读回），全部通过。
