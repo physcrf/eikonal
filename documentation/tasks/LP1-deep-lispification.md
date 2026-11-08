@@ -1,6 +1,7 @@
 # LP1 — harness 深层 Lisp 化：从边界对象到协议与 restart
 
-> 状态：design（2026-11-08 建立，未开工）。
+> 状态：completed（2026-11-08）。收口结论与「明确不做」见
+> [`../../../eikonal.harness/docs/lispification-status.md`](../../../eikonal.harness/docs/lispification-status.md) §9。
 > 上位：[refoundation-roadmap.md](../refoundation-roadmap.md) §4、§7、§8；
 > 现状：[`../../../eikonal.harness/docs/lispification-status.md`](../../../eikonal.harness/docs/lispification-status.md)；
 > 边界规则：[`../../../eikonal.harness/docs/plist-boundary.md`](../../../eikonal.harness/docs/plist-boundary.md)；
@@ -80,7 +81,7 @@ constructed、一条消息是原始 plist 还是对象。
 出口：`(x cons)` 方法 = 0；`tool-result-from-plist` 只在 codec 目录；生产
 `:result-form :typed` ≥ 3 个调用点；`core/session`、`core/tools` 套件全绿。
 
-### slice 2 — condition/restart 变成策略接口（3–5 天，最有感）
+### slice 2 — condition/restart 变成策略接口（部分完成）
 
 现状是「条件分类表」：739 个 `define-condition`、545 个 `handler-case`，但恢复只有
 工具审批一处。本片给失败点加选择：
@@ -99,7 +100,7 @@ constructed、一条消息是原始 plist 还是对象。
 出口：生产 `restart-case` ≥ 10；至少 3 个被 `handler-bind` 使用（`refoundation-roadmap`
 §7 原本就有这条，现在是 0）；裸 `(error "` < 50；`check-restarts.py` 覆盖新词汇。
 
-### slice 3 — 协议取代回调表（1–2 周，分水岭）
+### slice 3 — 协议取代回调表（部分完成：event-message）
 
 回应 `RESTARTS-AND-TYPED-BOUNDARIES.md` §4 拒绝 CLOS method combination 的理由：
 **方法没有生命周期，但 listener 对象有**。
@@ -115,7 +116,7 @@ constructed、一条消息是原始 plist 还是对象。
 出口：三张回调表（event / tool / plugin）改为协议 + 注册表；`cordis` 内不再出现
 `reflect`/`epoch` 命名；并发套件与 `boot` 两档全绿。
 
-### slice 4 — 值类型（1 周，可缓）
+### slice 4 — 值类型（不做，理由见 status §9.1）
 
 跨模块签名大量裸 `string`：`session-id`、`call-id`、`path`、`timestamp` 能串用。
 
