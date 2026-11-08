@@ -224,8 +224,13 @@ selected=167 passed=167 failed=0`）。第一次跑选了 167 个但含第三方
   [DS1](tasks/DS1-single-storage.md) §5/§6.1）。P1 已完成：`text-document`
   backend（行级存储 + 行索引 + interior 文本编辑）与 413 项 conformance 全绿，
   G1 通过；100k 行基准（打开 24ms、插入 10.6ms、RSS 500MB、启动 2.9s）优于
-  cluffer 基线。P0 量到的两个硬点仍在：100k 行 isearch 3.26s 且默认 1GB 堆耗尽
-  ——那是 **P2** 的工作。G2 之前不删 cluffer，G3 之后才删。
+  cluffer 基线。P2 第一片（2026-11-09）：后端中立访问器
+  （`cursor-line-number` / `cursor-column` / `buffer-line-count` /
+  `buffer-line-string` / `buffer-error-p`）落地，base completion 系列、
+  gui completion/isearch、gui-commands 的直接 `cluffer:` 引用清零（239 → 207）；
+  下一步是 P2 主体 document cursor。P0 量到的两个硬点仍在：100k 行 isearch
+  3.26s 且默认 1GB 堆耗尽——那是 P2/P3 的硬点。G2 之前不删 cluffer，
+  G3 之后才删。
 
 - **词边界（WB1，已完成 core，2026-11-05）**：`next-word-boundary` 统一 C-左/右、
   C-S-左/右、`M-@`、`M-d`/`M-BS`；默认 Unicode provider（中文按字、中文标点是边界，

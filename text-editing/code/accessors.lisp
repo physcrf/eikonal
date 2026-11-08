@@ -1,0 +1,72 @@
+;;; 后端中立的访问器（DS1 P2）：应用层问「光标在第几行/列」「这一行是什么」，
+;;; 不再直接引用 CLUFFER。
+;;;
+;;; 现在只有一个实现（CLUFFER cursor/buffer）；TEXT-DOCUMENT 的 document cursor
+;;; 接进来时加方法即可，调用点不用改。条件也一样：BUFFER-ERROR-P 把后端自己的
+;;; 错误类型收成一个是/否判断，命令层不必写 (or cluffer-error ...)。
+(cl:in-package #:eikonal.text.editing)
+
+;;; ---------------------------------------------------------------------------
+;;; 光标的位置
+;;; ---------------------------------------------------------------------------
+
+(defgeneric cursor-line-number (cursor)
+  (:documentation
+   "CURSOR 所在行号（0 起）。这是应用层唯一该用的「第几行」来源。"))
+
+(defgeneric cursor-column (cursor)
+  (:documentation
+   "CURSOR 在行内的列（0 起，按 item 计：行内对象一列）。"))
+
+(defgeneric (setf cursor-column) (column cursor)
+  (:documentation
+   "把 CURSOR 移到本行的 COLUMN；列超出本行时贴到行尾。调用方要保证 CURSOR
+已经在本行（跨行移动用 MOVE-CURSOR-TO-LINE）。"))
+
+(defmethod cursor-line-number ((cursor c:cursor))
+  (c:line-number cursor))
+
+(defmethod cursor-column ((cursor c:cursor))
+  (c:cursor-position cursor))
+
+(defmethod (setf cursor-column) (column (cursor c:cursor))
+  (setf (c:cursor-position cursor) column))
+
+;;; ---------------------------------------------------------------------------
+;;; 缓冲区按行读
+;;; ---------------------------------------------------------------------------
+
+(defgeneric buffer-line-count (buffer)
+  (:documentation "BUFFER 的行数（空缓冲区是 1 行，与 Cluffer 的行模型一致）。"))
+
+(defgeneric buffer-line-string (buffer line-number)
+  (:documentation
+   "LINE-NUMBER 的正文；行内有非字符 item（行内公式/图片）时给 NIL。
+
+补全/搜索的候选是字符串，这种行直接不参与，不去猜对象的打印形式。"))
+
+(defmethod buffer-line-count ((buffer c:buffer))
+  (c:line-count buffer))
+
+(defmethod buffer-line-string ((buffer c:buffer) line-number)
+  (let ((items (c:items (c:find-line buffer line-number))))
+    (when (every #'characterp items)
+      (coerce items 'string))))
+
+;;; ---------------------------------------------------------------------------
+;;; 后端错误
+;;; ---------------------------------------------------------------------------
+
+(defgeneric buffer-error-p (condition)
+  (:documentation
+   "CONDITION 是不是 buffer 后端自己的错误（不是编辑协议的语义错误）。
+
+命令循环的兜底用它：Cluffer 的错误类型是后端细节，应用层不该写
+`(or cluffer-error ...)`；换成 TEXT-DOCUMENT 时只改这个方法。")
+  (:method ((condition t))
+    (declare (ignore condition))
+    nil))
+
+(defmethod buffer-error-p ((condition c:cluffer-error))
+  (declare (ignore condition))
+  t)

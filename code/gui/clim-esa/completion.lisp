@@ -25,16 +25,16 @@
   "SESSION 是否还能接着用：同一个缓冲区、同一行、光标在已插入文本末尾、文本没被动过。"
   (and session
        (eq buffer (base:completion-session-buffer session))
-       (= (eikonal.cluffer:line-number point)
+       (= (edit:cursor-line-number point)
           (base:completion-session-line session))
-       (= (eikonal.cluffer:cursor-position point)
+       (= (edit:cursor-column point)
           (+ (base:completion-session-start-column session)
              (length (base:completion-session-prefix session))))
        (let ((text (base:completion-region-string
                     buffer
                     (base:completion-session-line session)
                     (base:completion-session-start-column session)
-                    (eikonal.cluffer:cursor-position point))))
+                    (edit:cursor-column point))))
          (and text (string= text (base:completion-session-prefix session))))))
 
 (defun completion-message (control &rest arguments)
@@ -74,7 +74,7 @@
     (base:make-completion-spec
      :start (base:make-completion-position line start)
      :end   (base:make-completion-position
-             line (eikonal.cluffer:cursor-position point))
+             line (edit:cursor-column point))
      :collection (base:completion-session-items session)
      :kind :completion-session)))
 
@@ -257,8 +257,8 @@
          (line (base:completion-session-line session))
          (start (base:completion-session-start-column session)))
     (when (and point
-               (= (eikonal.cluffer:line-number point) line)
-               (>= (eikonal.cluffer:cursor-position point) start))
+               (= (edit:cursor-line-number point) line)
+               (>= (edit:cursor-column point) start))
       (multiple-value-bind (spec prefix)
           (base:completion-at-point buffer point)
         (cond
@@ -439,8 +439,8 @@
   (when (and (base:minor-mode-active-p buffer completion-mode)
              (not (base:buffer-read-only-p buffer))
              (null (frame-completion-session frame)))
-    (let ((line (eikonal.cluffer:line-number point))
-          (column (eikonal.cluffer:cursor-position point)))
+    (let ((line (edit:cursor-line-number point))
+          (column (edit:cursor-column point)))
       (when (plusp column)
         (let ((typed (base:completion-region-string
                       buffer line (1- column) column)))
@@ -524,13 +524,13 @@
                (start (base:completion-session-start-column session)))
           (cond
             ((or (null point)
-                 (/= (eikonal.cluffer:line-number point) line)
-                 (< (eikonal.cluffer:cursor-position point) start))
+                 (/= (edit:cursor-line-number point) line)
+                 (< (edit:cursor-column point) start))
              (completion-end-session frame))
             (t
              (let ((text (base:completion-region-string
                           buffer line start
-                          (eikonal.cluffer:cursor-position point))))
+                          (edit:cursor-column point))))
                (cond ((null text) (completion-end-session frame))
                      ;; 文本变了：这次命令是打字或删除，重新问源。
                      ((not (string= text (base:completion-session-prefix session)))

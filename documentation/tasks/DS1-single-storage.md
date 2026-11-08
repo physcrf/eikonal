@@ -107,14 +107,20 @@ caret     := atomic | editable（profile + 按 kind 覆盖）
 
 ### P2 — text-editing / 光标 / 命令（2–3 周）
 
-### P2 — text-editing / 光标 / 命令（2–3 周）
+### P2 — text-editing / 光标 / 命令（2–3 周）in-progress（第一片 2026-11-09）
 
-- 给 document cursor 实现 `text-editing` 的 `site` / `point` / `mark` /
+- ✅ **第一片（2026-11-09）**：后端中立访问器
+  `text-editing/code/accessors.lisp`（`cursor-line-number` / `cursor-column` /
+  `buffer-line-count` / `buffer-line-string` / `buffer-error-p`），把
+  `base/completion*`、`gui/completion`、`gui/isearch`、`gui-commands` 的直接
+  `cluffer:` 引用清到 0（32 处；`cluffer:` 总活代码 239 → 207）。`edit:point`
+  本身仍是 cluffer cursor，这部分没动。
+- ⬜ 给 document cursor 实现 `text-editing` 的 `site` / `point` / `mark` /
   `insert-items` / `move-cursor-to-line`；`buffer-mixins` 的 `(c:buffer (point …))`
-  改成 document 断言。
-- `completion` / `isearch` / `platform` / `gui-commands` / `files`：
-  不再直接读 `cluffer:line-number` / `cursor-position` / `buf:filepath`，
-  改用 document position / buffer accessor。
+  改成 document 断言。**这是 P2 的主体，也是第一片之后最大的未知**。
+- ⬜ 其余应用层：`code/gui` 还有 97 处（delete-table 31、help-document 12、
+  word-motion 11 等）、`rich-text` 10、`text-editing` 34；`buf:` 26 处
+  （files/platform 的文件元数据）。
 - **出口**：应用层直接 `cluffer:` 引用 = 0（adapter/backend 除外）；
   补全、搜索、文件、平台检查全绿。
 
@@ -422,3 +428,33 @@ file-format）、没有命令/模式集成；这些正是 P2/P3 的工作量所�
   路径、buffer 语义（read-only/modified/file-format）、p95 与连续输入留到 P3。
 - 行索引不按 revision 缓存，靠编辑路径显式维护；新增写路径必须记得失效（文件头
   与 `%line-starts` 的 docstring 已写明）。
+
+### P2（进行中，2026-11-09 第一片）
+
+**改了哪些文件**
+
+- `text-editing/code/accessors.lisp`（新）+ `eikonal.text.editing.asd` +
+  `package.lisp`：后端中立访问器。现在只有 cluffer 方法；text-document 的
+  document cursor 接进来时加方法即可，调用点不用改。
+- `code/base/completion.lisp`、`code/base/completion-sources.lisp`、
+  `code/gui/clim-esa/completion.lisp`、`code/gui/clim-esa/isearch.lisp`：
+  `cluffer:line-number` / `cursor-position` / `line-count` / `find-line+items`
+  → `edit:` 访问器（0 处直接引用）。
+- `code/gui/clim-esa/gui-commands.lisp`：命令循环兜底从
+  `(or cluffer-error editing-condition eikonal.error)` 改成
+  `error` 捕获 + `edit:buffer-error-p` / `typep` 判断；行为不变，应用层不再写
+  Cluffer 条件类型。
+
+**跑过哪些命令**
+
+- `./dev/check-all.sh --only 'completion,isearch,document-*'` → 18/18，
+  `=== CHECK-ALL-OK ===`（completion 16:49:00、isearch 16:49:02 全绿）。
+- `check-style` / `check-file-size` / `check-doc-facts` 绿。
+
+**数字 / 遗留**
+
+- 活代码 `cluffer:` 239 → 207（`code/base` 的 16 处清零；`code/gui` 113 → 97）。
+- 还剩：document cursor（P2 主体）、`code/gui` 97、`text-editing` 34、
+  `rich-text` 10、`buf:` 26。
+- `edit:point` 仍是 cluffer cursor；访问器只覆盖「读行/列/行文本」，跨行移动仍走
+  `edit:move-cursor-to-line`。

@@ -79,7 +79,8 @@
 
 队列只有 [tasks/README.md](tasks/README.md) §1 的 DS1（单一存储：去掉 cluffer，
 document 成为唯一存储）——**in-progress**（2026-11-09：P0 决策/基线/盘点 + P1
-text-document backend 与 conformance 完成，G0/G1 通过，下一步 P2），见
+text-document backend 与 conformance 完成，G0/G1 通过；P2 第一片（后端中立访问器 +
+completion/isearch 迁移）已落地，下一步 P2 主体），见
 [tasks/DS1-single-storage.md](tasks/DS1-single-storage.md)；它重开的
 [document-contract.md](document-contract.md) §6 已按 G0 修订（§6.1）。
 

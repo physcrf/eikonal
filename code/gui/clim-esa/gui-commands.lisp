@@ -162,11 +162,17 @@ FIND-PACKAGE 兜住 —— 否则启动第一下就崩（用户 2026-10-26 报
                            (let ((pane (frame:current-window)))
                              (when pane (move-viewport-to-cursor pane)))
                            command-value))
-                     ((or eikonal.cluffer:cluffer-error
-                            eikonal.text.editing:editing-condition
-                            base:eikonal.error)
-                            (condition)
-                       (mini:display-message "~a" condition)))))
+                     (error (condition)
+                       ;; 后端自己的错误（现在是 Cluffer，P3 之后是
+                       ;; text-document）和编辑协议/编辑器错误都报给迷你缓冲；
+                       ;; 别的错误继续往上抛。应用层不写 (or cluffer-error ...)：
+                       ;; 后端错误由 EDIT:BUFFER-ERROR-P 判断。
+                       (if (or (edit:buffer-error-p condition)
+                               (typep condition
+                                      'eikonal.text.editing:editing-condition)
+                               (typep condition 'base:eikonal.error))
+                           (mini:display-message "~a" condition)
+                           (error condition))))))
              (when (eq (command-outcome-status outcome) :ok)
                (setf (command-outcome-value outcome) value))
              value)

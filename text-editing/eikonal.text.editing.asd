@@ -25,6 +25,8 @@
                               (:file "direction")
                               (:file "line-utilities")
                               (:file "cursor-utilities")
+                              ;; DS1 P2：应用层用的后端中立访问器。
+                              (:file "accessors")
 
                               (:file "predicates")
                               (:file "unit")

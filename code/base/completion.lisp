@@ -133,9 +133,9 @@ major/minor mode 用 `:VARIABLES` 给默认值，用户可以用
          (completion-position-p end)
          (= (completion-position-line start)
             (completion-position-line end)
-            (eikonal.cluffer:line-number point))
+            (edit:cursor-line-number point))
          (<= (completion-position-column start)
-             (eikonal.cluffer:cursor-position point)
+             (edit:cursor-column point)
              (completion-position-column end)))))
 
 (defun completion-at-point (buffer &optional (point (edit:point buffer)))
@@ -144,8 +144,8 @@ major/minor mode 用 `:VARIABLES` 给默认值，用户可以用
 按 `COMPLETION-FUNCTIONS` 的顺序问，**第一个返回合法 spec 的赢**（Emacs 的 CAPF 也是
 这个语义）。返回 NIL 表示这个源在光标处不适用，继续问下一个；非法 spec 直接跳过，
 不让一个坏扩展把补全整个弄挂。"
-  (let ((line-number (eikonal.cluffer:line-number point))
-        (column      (eikonal.cluffer:cursor-position point)))
+  (let ((line-number (edit:cursor-line-number point))
+        (column      (edit:cursor-column point)))
     (dolist (function (completion-functions buffer))
       (let ((spec (funcall function buffer point)))
         (when (and spec (%completion-spec-valid-p spec point))
@@ -166,11 +166,9 @@ major/minor mode 用 `:VARIABLES` 给默认值，用户可以用
 (defun completion-line-string (buffer line-number)
   "LINE-NUMBER 的正文；行里有非字符对象（内联公式、图片）时给 NIL。
 
-补全的候选是字符串，所以这种行直接不参与，不去猜对象的打印形式。"
-  (let* ((line (eikonal.cluffer:find-line buffer line-number))
-         (items (eikonal.cluffer:items line)))
-    (when (every #'characterp items)
-      (coerce items 'string))))
+补全的候选是字符串，所以这种行直接不参与，不去猜对象的打印形式。行文本的读取
+走 TEXT-EDITING 的后端中立访问器（DS1 P2），应用层不认识 Cluffer。"
+  (edit:buffer-line-string buffer line-number))
 
 (defun completion-region-string (buffer line-number start-column end-column)
   "BUFFER 第 LINE-NUMBER 行 [START-COLUMN, END-COLUMN) 的字符串。

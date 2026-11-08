@@ -131,8 +131,8 @@
       (return-from isearch-buffer nil))
     (let* ((point (edit:point buffer))
            (text (base:buffer-text buffer))
-           (original-line (eikonal.cluffer:line-number point))
-           (original-column (eikonal.cluffer:cursor-position point))
+           (original-line (edit:cursor-line-number point))
+           (original-column (edit:cursor-column point))
            (origin (isearch-text-offset text original-line original-column))
            (query "")
            (last-match nil))
@@ -529,8 +529,8 @@ surface 上是字符级位置：消息起点由节点下标换算成整篇纯文
 
 (defun buffer-text-offset (buffer)
   "BUFFER 光标处的绝对字符偏移。"
-  (let ((line-number (eikonal.cluffer:line-number (edit:point buffer)))
-        (column (eikonal.cluffer:cursor-position (edit:point buffer))))
+  (let ((line-number (edit:cursor-line-number (edit:point buffer)))
+        (column (edit:cursor-column (edit:point buffer))))
     (loop for number below line-number
           sum (1+ (length (or (base:completion-line-string buffer number) "")))
           into offset

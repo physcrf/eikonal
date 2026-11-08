@@ -33,8 +33,8 @@
      (list (eikonal.document:make-text-run new-text)))
     ;; 光标在区间里（调用者保证 point 在 start..end 之间）；替换后落在新文本末尾。
     (let ((point (edit:point buffer)))
-      (when (= (eikonal.cluffer:line-number point) line-number)
-        (setf (eikonal.cluffer:cursor-position point)
+      (when (= (edit:cursor-line-number point) line-number)
+        (setf (edit:cursor-column point)
               (+ start-column (length new-text)))))
     (+ start-column (length new-text))))
 
@@ -75,8 +75,8 @@
 
 Emacs 的 dabbrev 也是从光标附近往外找：这里先扫当前行，再扫上下各
 `+COMPLETION-WORD-LINE-WINDOW+` 行。候选去重、排序由 `COMPLETION-CANDIDATES` 做。"
-  (let* ((line-number (eikonal.cluffer:line-number point))
-         (column      (eikonal.cluffer:cursor-position point))
+  (let* ((line-number (edit:cursor-line-number point))
+         (column      (edit:cursor-column point))
          (string      (completion-line-string buffer line-number)))
     (when (and string (<= column (length string)))
       (let ((start column)
@@ -92,7 +92,7 @@ Emacs 的 dabbrev 也是从光标附近往外找：这里先扫当前行，再�
         (let ((prefix (subseq string start column)))
           (when (plusp (length prefix))
             (let ((candidates '())
-                  (line-count (eikonal.cluffer:line-count buffer)))
+                  (line-count (edit:buffer-line-count buffer)))
               (flet ((collect (word)
                        ;; 不在这里按前缀过滤：匹配风格（前缀/子串/fuzzy）是
                        ;; COMPLETION-CANDIDATES 的事。只把「跟当前词一模一样」的候选去掉。
@@ -134,8 +134,8 @@ Emacs 的 dabbrev 也是从光标附近往外找：这里先扫当前行，再�
 
 (defun completion-path-token (buffer point)
   "光标前那段路径 token 的（起点列，token 字符串），没有就 NIL。"
-  (let* ((line-number (eikonal.cluffer:line-number point))
-         (column (eikonal.cluffer:cursor-position point))
+  (let* ((line-number (edit:cursor-line-number point))
+         (column (edit:cursor-column point))
          (string (completion-line-string buffer line-number)))
     (when (and string (<= column (length string)))
       (let ((start column))
@@ -176,10 +176,10 @@ Emacs 的 dabbrev 也是从光标附近往外找：这里先扫当前行，再�
                         candidates))
                 (make-completion-spec
                  :start (make-completion-position
-                         (eikonal.cluffer:line-number point) start)
+                         (edit:cursor-line-number point) start)
                  :end (make-completion-position
-                       (eikonal.cluffer:line-number point)
-                       (eikonal.cluffer:cursor-position point))
+                       (edit:cursor-line-number point)
+                       (edit:cursor-column point))
                  :collection candidates
                  :kind :path)))))))))
 
