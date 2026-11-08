@@ -441,6 +441,8 @@ if [ "$full" = 1 ]; then
     # DS1 P2：document cursor 与 cluffer cursor 的同一组 text.editing 操作对拍。
     run_audit document-cursor sbcl --non-interactive \
         --load check-document-cursor.lisp
+    # DS1 P3：text-document 作存储时 buffer 层的语义（建/填/写/session/只读）。
+    run_audit text-buffer sbcl --non-interactive --load check-text-buffer.lisp
     run_audit document-write-paths sbcl --non-interactive \
         --load check-document-write-paths.lisp
     # LM1-C：保留的旁路（跨文档派生写/直接编辑/软换行/公式 object-edit）逐条断言。

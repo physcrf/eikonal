@@ -1,4 +1,4 @@
-> 2026-11-09。共 133 个 `check-*.lisp` + 2 个 `check-*.sh`；`--full` 跑其中 129 个核心审计，
+> 2026-11-09。共 134 个 `check-*.lisp` + 2 个 `check-*.sh`；`--full` 跑其中 130 个核心审计，
 > `check-package-workspace`、`check-eikon-cross`、`check-auto-load` 由 `make packages`
 > 调用；`check-font-metrics` / `check-glyph-dump` 有断言，也在 `--full` 里。
 > 数字会随开发变化，权威列表用 `ls check-*`。
@@ -37,7 +37,7 @@ sbcl --non-interactive --load check-document-model.lisp
 `check-all.sh`，并在 `manifest.sexp` 的 `:audits` 或 `:unmapped` 里登记
 （漏登记会被 `check-audit-contract` 拦下）。
 
-## 审计索引（135 个脚本；`--full` 跑 129 个）
+## 审计索引（136 个脚本；`--full` 跑 130 个）
 
 | 审计 | 覆盖 |
 | --- | --- |
@@ -88,6 +88,7 @@ sbcl --non-interactive --load check-document-model.lisp
 | `check-document-model` | 节点/位置/范围/注解/片段、缓冲区投影与写路径 |
 | `check-document-conformance` | DS1 P1：cluffer buffer 与 text-document 跑同一组文件/编辑/位置/事务/注解用例，逐项比较（含 100k 行抽样） |
 | `check-document-cursor` | DS1 P2：cluffer site 与 text-document site 的插入/删除/移动/clone/mark/边界对拍，含 1000 次确定性随机编辑 |
+| `check-text-buffer` | DS1 P3：text-document 作存储的 buffer：建/填/写、modified、session 编辑/undo/redo、只读、元数据、对象报错、100k 行 |
 | `check-edit-fuzz` | 离屏 surface 随机编辑 fuzz：10k 事件 × 3 seed 无未处理条件、存盘/重载逐字节一致（Q1-A4） |
 | `check-document-write-paths` | 目标 A 的写路径：raw Cluffer 写只出现在白名单（只减不增）、adapter 三个写方法、命令事务边界 |
 | `check-annotation-authority` | 目标 A / P2：decoration 是 annotation 的存储而非第二份真相；text-run 不重复存属性；clear 同时清两边 |

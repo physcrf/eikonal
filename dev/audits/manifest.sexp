@@ -21,6 +21,15 @@
            "code/base/document-session-tree.lisp"
            "code/gui/clim-esa/document-editor.lisp")
    )
+  (:name text-buffer
+   :reason "DS1 P3：text-document 作存储时 buffer 层的建/填/写/session/只读"
+   :paths (
+           "code/base/text-buffer.lisp"
+           "code/base/text-document.lisp"
+           "code/base/text-document-edit.lisp"
+           "code/base/file-io.lisp"
+           "code/base/file-io-write.lisp")
+   )
   (:name document-cursor
    :reason "DS1 P2：document cursor 与 cluffer cursor 的 text.editing 操作一致"
    :paths (
