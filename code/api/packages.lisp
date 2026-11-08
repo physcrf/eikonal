@@ -519,6 +519,10 @@
   ;; v13：surface / typeset 协议原语（与 v12 的窗口/缓冲区原语同一类：包真的在用）。
   (:import-from #:eikonal.editor.base
                 #:set-buffer-mode
+                ;; WB1：mode 给词边界提供 kind（markdown 的围栏代码块用）。
+                #:mode-word-boundary-kind
+                ;; 只读 document session 的独立窗口（markdown 渲染视图用）。
+                #:open-document-session
                 #:document-surface-pane
                 #:document-surface-session
                 #:document-surface-table
@@ -1009,6 +1013,8 @@
    #:enable-minor-mode
    #:read-only-mode
    #:mode-lighter
+   #:mode-word-boundary-kind
+   #:open-document-session
    #:buffer-closed-hook
    #:document-file-p
    #:file-format-for-path

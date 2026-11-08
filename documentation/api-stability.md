@@ -13,14 +13,17 @@
 ## 0. 一句话
 
 `eikonal.api` 的导出分三层：**:stable 共享面**、**:experimental 未来协议**、
-**:internal 单包私有/历史出口**。分层表就是记录本身；包以 `eikonal.api` 为入口（`eikonal.markdown` 仍直接引用 `eikonal.document` 与
-`eikonal.editor.base`，待收口，见 [status.md](status.md) §3.3），其中 `extending.md` 只引用 `:stable`。
+**:internal 单包私有/历史出口**。分层表就是记录本身；包以 `eikonal.api` 为入口，document 节点协议可直接依赖
+`eikonal.document`；其中 `extending.md` 只引用 `:stable`。
 
 ## 1. 为什么只搬家、不删符号
 
-`eikonal.api` 仍是九个同级包唯一应该依赖的 eikonal 包；删导出会让它们直接断。
-所以 2026-11-07 的收缩**只改分层，不改导出数**：493 个符号一个没少，stable 从
-200 收到 92，108 个单包私有符号降到 `internal`。想真正删导出，另立任务，按
+`eikonal.api` 仍是九个同级包的主入口（document 协议可以直接依赖
+`eikonal.document`）；删 api 导出会让它们直接断。
+所以 2026-11-07 的收缩**只改分层，不改导出数**：当时 493 个符号一个没少，stable
+从 200 收到 92，108 个单包私有符号降到 `internal`。之后补了
+`mode-word-boundary-kind`（markdown 模式方法）与 `open-document-session`
+（markdown 渲染窗口）到 `internal`，现在是 495。想真正删导出，另立任务，按
 `check-package-api-boundary` 的扫描结果逐个确认。
 
 ## 2. 三层（表驱动）
@@ -82,9 +85,9 @@
 
 ## 5. 当前数字
 
-以 `check-api-surface` 的输出为准（表是权威）：**493 个导出，共享面 92、
-实验面 85、内部面 316**（2026-11-07 收缩；上一版是 200 / 85 / 208）。
-签名基线：`dev/audits/api-surface.sexp`（493 / `A4ACB1077128F465`）。
+以 `check-api-surface` 的输出为准（表是权威）：**495 个导出，共享面 92、
+实验面 85、内部面 318**（2026-11-07 收缩；上一版是 200 / 85 / 208）。
+签名基线：`dev/audits/api-surface.sexp`（495 / `6BE0A3129FF9AE80`）。
 
 需要逐符号时：
 

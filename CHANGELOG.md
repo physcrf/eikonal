@@ -17,6 +17,17 @@
   共用一个 `:internal` 符号」；`extending.md` 仍只引用 `:stable`。签名基线重写
   （493 / A4ACB1077128F465），`+api-surface-version+` 升到 2。
 
+## 2026-11-08 — markdown 边界收口：eikonal.base / editor.base 引用清零
+
+- `eikonal.markdown` 的 `eikonal.base:` / `eikonal.editor.base:` 引用全部改用
+  `eikonal.api:`；`mode-word-boundary-kind` 与 `open-document-session` 补进
+  `eikonal.api` 的 `:internal`（都是 markdown 单包私有）。导出 495 / stable 92 /
+  experimental 85 / internal 318，`+api-surface-version+` 4，签名基线
+  `6BE0A3129FF9AE80`。
+- markdown 测试不再覆盖 `asdf` source registry，直接复用 `dev/bootstrap.lisp` 的
+  精确注册，避免 `.mutation-worktree` / `dist/` 遮蔽当前 checkout。
+- `check-package-api-boundary` 97/97 通过；`make packages` 全绿。
+
 ## 2026-11-06 — W3 切片 2b：Cut 2 收口（5 条 restart）
 
 - 坏页面：`.eikon`/tree 文档解析失败挂 `:open-source`，以纯文本只读打开源码；

@@ -187,8 +187,9 @@ shebang → 后缀。目录配置支持 `:file-types` / `:file-names` / `:interp
 
 ## 2. 包与依赖边界
 
-- 新包只依赖 `eikonal.api`；不要直接依赖 `eikonal.document` / `eikonal.editor.base` /
-  `eikonal.base` 的内部符号。CLIM 自己的公开绘图/文本样式 API 可以直接用。
+- 新包依赖 `eikonal.api`；document 节点协议可直接依赖 `eikonal.document`；
+  不要直接依赖 `eikonal.editor.base` / `eikonal.base` 的内部符号。CLIM 自己的公开
+  绘图/文本样式 API 可以直接用。
 - `eikonal.api` 目前是 **v13**：v2 加模式/document/聊天投影，v3 加 face 与主题，
   v4 加 mode 的 document 能力/codec 与 `document-session`/`session-edit`，
   v5 把 link 移出核心并加缺包占位，v6 是 typeset 盒协议，v7 把 `VIEW` 改名，
@@ -196,10 +197,9 @@ shebang → 后缀。目录配置支持 `:file-types` / `:file-names` / `:interp
   kind 自注册与 inline resolver，v12 加窗口/缓冲区原语，v13 把模式/钩子/surface/
   typeset 协议收进契约面。清单里的 `:api-version` 大于当前值会被拒绝；低版本包
   照旧加载。
-- `eikonal.math` / `eikonal.image` 声明 `eikonal.api`，不引用 `eikonal.editor.base` /
-  `eikonal.base` / `eikonal.document` 内部符号；`eikonal.markdown` 也声明 `eikonal.api`，
-  但仍有 `eikonal.document` 与 `eikonal.editor.base` 直接引用待收口（见
-  [status.md](status.md) §3.3）。
+- `eikonal.math` / `eikonal.image` / `eikonal.markdown` 都声明 `eikonal.api`；
+  `eikonal.base` / `eikonal.editor.base` 内部引用为 0。document 节点协议直接使用
+  `eikonal.document`（协议层，不是内部边界）。
 - `eikonal.rich-text` 是核心系统，随 `eikonal.editor` 加载；它直接依赖
   `eikonal.editor.base` / `eikonal.base` / Cluffer，不是可安装包。
 - `eikonal.fold` 也是核心系统（`code/fold/`）：只依赖 CL，提供 `fold-state` 与

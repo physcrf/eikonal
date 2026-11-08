@@ -484,6 +484,8 @@
   enable-minor-mode
   read-only-mode
   mode-lighter
+  mode-word-boundary-kind
+  open-document-session
   buffer-closed-hook
   document-file-p
   file-format-for-path

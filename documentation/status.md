@@ -122,12 +122,15 @@ document 审计走一个镜像（`dev/audits/groups.sexp` 的 `document-core`）
 （22:18，含上一条修掉的两个跨仓漂移审计与 chat 并发压测）；harness
 `./run-tests.sh` **167/167**。发布（版本号/tag/CHANGELOG）另行决定。
 2026-11-07（个人工作室口径）：定位文档与 `eikonal.api` 共享面收缩（`stable`
-200 → 92，`internal` 316，导出仍 493）；`check-api-surface` 31 项全过；
+200 → 92，`internal` 316，导出 493）；`check-api-surface` 31 项全过；
 `./dev/check-all.sh --full` **127/127 CHECK-ALL-OK**（23:38，14m02s）。
 九个包与运行时 API 13 未改。
 2026-11-07（文档对齐）：定位、API 分层与包边界口径统一；`make check`
-**CHECK-ALL-OK**（07:59）。`make packages` 仍红在 `eikonal.markdown` 的 5 项边界检查
-（见 §3.3），不是本次文档改动引入。
+**CHECK-ALL-OK**（07:59）。
+2026-11-08（markdown 边界收口）：`eikonal.markdown` 改用 `eikonal.api:`，补
+`mode-word-boundary-kind` / `open-document-session` 到 `:internal`；导出 495 /
+internal 318；`check-package-api-boundary` **97/97** 通过；`make packages`
+**EXIT 0**（08:17）；`make check` **CHECK-ALL-OK**（08:18）。
 2026-11-07（P2 三项）：**上游**冻结为 `dsh-0.2.2-alpha.2-351`，Lisp 树是唯一真源
 （harness `docs/upstream-strategy.md`）；**包 API** 实测 168 包 6,025 个导出、生产
 跨包内部引用 1 处（属性键）、测试 126 处进棘轮，不做 `-internal` 拆分
@@ -314,29 +317,29 @@ selected=167 passed=167 failed=0`）。第一次跑选了 167 个但含第三方
   `extended-command-history` / `run-hook-for-buffer`、v13 模式/钩子/surface/typeset
   协议原语）。
   核心不再导出 link、`math-formula-object`、`image-object` 与 `draw-document`；
-  **API 分层（LM1-D，2026-11-07 个人工作室口径收缩）**：493 个导出全部归到
-  `:stable`（92）/ `:experimental`（85）/ `:internal`（316），表在
+  **API 分层（LM1-D，2026-11-07 个人工作室口径收缩）**：495 个导出全部归到
+  `:stable`（92）/ `:experimental`（85）/ `:internal`（318），表在
   [code/api/surface.lisp](../code/api/surface.lisp)，规则见
   [api-stability.md](api-stability.md)。共享面（`:stable`）只覆盖被两个以上包共用、`extending.md` 写到的面，
   以及零引用的定义/自省入口（`define-minor-mode` / `define-global-minor-mode` /
   `user-command-p` / `api-stable-p`）；108 个单包私有符号从 stable 降到 internal（仍导出，
   不承诺）。九个包可以引用 stable 或只被自己引用的 internal；两个包共用一个
   internal 即审计失败，必须升 stable。extending.md 仍只引用 stable。
+  2026-11-08 另补 `mode-word-boundary-kind`（markdown 围栏词边界方法）与
+  `open-document-session`（markdown 渲染窗口）到 `:internal`，导出从 493 增到 495。
   **导出表已生成（Cut 3c，2026-11-07）**：`code/api/api-manifest.sexp` 是唯一手写来源，
   `packages.lisp` 的 `:export` 由 `tools/api-manifest.py --write` 生成；
   `--check` 进结构门禁，`check-api-surface` 在加载镜像里再对 manifest ↔ 导出 ↔ 分层表。
   九个包的清单与包内 `define-runtime-package` 统一要求 API 13。
   清单 API 版本：markdown/math/image/link/pdf/smex/eikon/latex/ebib 13。
-  包侧边界现状与已知红见下一条；v13 的单冒号收口（276 处 → 1）仍是历史基线，
+  包侧边界现状见下一条；v13 的单冒号收口（276 处 → 1）仍是历史基线，
   link/eikon/ebib/latex 的 asd 不再依赖 `eikonal.base`。
-- **包 API 边界（2026-11-07 复核）**：`check-package-api-boundary` 97 项里 5 项红，
-  全部在 `eikonal.markdown`：3 处 `document-editor-current` 双冒号 + 29 处单冒号
-  （`mode-word-boundary-kind`、surface/session 入口等；tests 目录 3 处、3 个文件）。
-  另有约 237 处生产 + 118 处测试直接引用 `eikonal.document`（门禁不扫这个系统，
-  所以不计入 5 项，但同样是待收口债务）。`make packages` 因此红。收口方向：
-  把 surface/session 入口补进 `eikonal.api`（单包私有可归 `:internal`），markdown
-  改用 `eikonal.api:`；`document-editor-current` 换成公开的 current-session 访问器。
-  另立任务。
+- **包 API 边界（2026-11-08 复核）**：`check-package-api-boundary` **97/97** 通过；
+  九个包的 `eikonal.base::` / `eikonal.editor.base::` 与单冒号引用为 0。
+  `eikonal.markdown` 的 surface/session 入口已改用 `eikonal.api:`，
+  `mode-word-boundary-kind` / `open-document-session` 归单包私有 `:internal`。
+  markdown 等包仍直接使用 `eikonal.document`（document 协议层）；这是公开协议
+  依赖，不是 `eikonal.base` / `editor.base` 的内部边界。`make packages` 全绿。
 - `eikonal.rich-text` 已是核心系统（`code/rich-text/`），由 `eikonal.editor` 依赖
   加载；document 内容样式由它统一解释（`content-text-style` / `content-ink`），
   不再是可安装包。
@@ -424,9 +427,10 @@ selected=167 passed=167 failed=0`）。第一次跑选了 167 个但含第三方
   kind 自注册 / `document-object-details` 升到 11，v12 是窗口/缓冲区原语（EC1，2026-11-02），
   v13 是模式/钩子/surface/typeset 协议原语（单冒号收口，2026-11-02）。
   跨仓 API 断言已改成「运行时 >= 包清单要求」，升版不再把包仓测试弄红。
-- **API 面**：`eikonal.api` 导出 493 个符号，已按共享/实验/内部三层归类
-  （92 / 85 / 316，见 [api-stability.md](api-stability.md)）；共享面（`:stable`）只覆盖共享/文档
-  面，单包私有面不承诺。导出数仍是 493：收缩的是承诺，不是符号数。
+- **API 面**：`eikonal.api` 导出 495 个符号，已按共享/实验/内部三层归类
+  （92 / 85 / 318，见 [api-stability.md](api-stability.md)）；共享面（`:stable`）只覆盖共享/文档
+  面，单包私有面不承诺；新增的 2 个是 markdown 的 `mode-word-boundary-kind` 与
+  `open-document-session`（都是 `:internal`）。
 
 ## 5. 相关文档
 

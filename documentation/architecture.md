@@ -73,8 +73,9 @@ agent 侧的自省规划见 eikonal.harness 的 `docs/platform-introspection-pla
 ### 1.3 四条不变量
 
 1. **核心语言中立**：`eikonal.editor` 不依赖任何语言分析器或语言包。
-2. **公共 API 是包契约**：新包只依赖 `eikonal.api`，不碰 `eikonal.editor.base::`
-   这类内部符号；清单里的 `:API-VERSION` 对不上就拒绝加载。可安装包（markdown /
+2. **公共 API 是包契约**：新包依赖 `eikonal.api`，document 节点协议可直接依赖
+   `eikonal.document`；不碰 `eikonal.editor.base::` / `eikonal.base::` 这类内部符号；
+   清单里的 `:API-VERSION` 对不上就拒绝加载。可安装包（markdown /
    math / image / link / smex / eikon）都声明 `eikonal.api`；rich-text 已入核
    （`code/rich-text/`），直接依赖 editor.base/base/cluffer。
 3. **Document 是唯一编辑契约与语义真相**：所有内容修改走 document 事务；正文、对象、
@@ -345,17 +346,16 @@ kind 由对应包在加载时登记。
 
 ### 4.5 边界
 
-包的公开入口是 `eikonal.api`；CLIM 自己的公开 API 仍可直接用；`eikonal.base` /
-`eikonal.editor.base` / `eikonal.document` 都是核心系统，包不应直接依赖它们的内部
-符号（document 模型的公开面已从 `eikonal.api` 导出）。九个可安装包（markdown /
-math / image / link / smex / eikon / pdf / ebib / latex）都声明 `eikonal.api`；
-rich-text 已入核，直接依赖 editor.base/base/cluffer。公共 API 已导出 inline-object、
-decoration、document 模型与 renderer 协议。
+包的公开入口是 `eikonal.api`；document 节点协议可以直接依赖 `eikonal.document`
+（它是 document 协议层，不是 `eikonal.base` / `editor.base` 内部系统）。CLIM 自己的
+公开 API 仍可直接用；`eikonal.base` / `eikonal.editor.base` 是内部系统，包不许引用。
+九个可安装包（markdown / math / image / link / smex / eikon / pdf / ebib / latex）
+都声明 `eikonal.api`；rich-text 已入核，直接依赖 editor.base/base/cluffer。公共 API
+已导出 inline-object、decoration、document 模型与 renderer 协议。
 
-**边界现状（2026-11-07）**：八个包的 `eikonal.base::` / `eikonal.editor.base::` 与
-单冒号引用为 0；`eikonal.markdown` 仍有内部引用与 `eikonal.document` 直接依赖，
-`check-package-api-boundary` 5 项红。明细与收口方向见 [status.md](status.md) §3.3；
-这是已知债务，不在文档里假装是 0。
+**边界现状（2026-11-08）**：九个包的 `eikonal.base::` / `eikonal.editor.base::` 与
+单冒号引用为 0；`check-package-api-boundary` **97/97** 通过，`make packages` 全绿。
+markdown 等包直接使用 `eikonal.document` 是 document 协议依赖，不算内部边界。
 
 **分层按个人工作室口径（2026-11-07 收缩）**：`:stable` 只覆盖被两个以上包共用、
 或 `documentation/extending.md` 写到的面（当前数字见 [status.md](status.md) §3.3）；单包私有的管道符号在

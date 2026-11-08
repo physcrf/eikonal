@@ -32,11 +32,11 @@ checkout。
 `sbcl --load tests/*.lisp`，再接跨仓审计。0.3.x 的运行时 API 13（0.2.1 处是 11，0.2.0 处是 9）；**九个包的清单统一要求 13**（v12 之前
 math/image/link/markdown/pdf 是 11，smex/eikon 5，latex/ebib 3）。v12 加的是
 窗口/缓冲区原语与 `make-editor-frame` / `extended-command-history`；v13 把包侧剩下的
-单冒号引用收进契约面（模式/钩子/surface/typeset 协议）。截至 2026-11-07，
-`eikonal.base::` / `eikonal.editor.base::` 与单冒号引用在八个包为 0；`eikonal.markdown`
-仍有边界债（明细见 [status.md](documentation/status.md) §3.3），asd 已不再依赖
-`eikonal.base`。`make packages` 当前会红在 `eikonal.markdown` 的 5 项边界检查
-（不是 API 版本问题）。
+单冒号引用收进契约面（模式/钩子/surface/typeset 协议）。截至 2026-11-08，
+九个包的 `eikonal.base::` / `eikonal.editor.base::` 与单冒号引用为 0；
+`check-package-api-boundary` **97/97** 通过，`make packages` 全绿。markdown 等包
+直接使用 `eikonal.document` 是 document 协议依赖，不算内部边界；asd 不再依赖
+`eikonal.base`。
 
 ## 门禁 scope
 

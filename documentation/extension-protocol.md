@@ -700,7 +700,7 @@ find-platform-provider
 ### A. 新插件检查表
 
 ```text
-[ ] ASDF 只依赖 eikonal.api（+ 必要的 CLIM/基础系统）
+[ ] ASDF 依赖 eikonal.api（document 协议可显式依赖 eikonal.document；+ 必要 CLIM/基础系统）
 [ ] 文档对象：定义类、document-object-kind、document-object-plain-text
 [ ] 注册 kind：api:register-document-object-kind
 [ ] 行内对象：inline-object-p / metrics 或 typeset-box / draw / presentation

@@ -72,7 +72,7 @@ Q1 已经把“验证”补了一半；本文接的是剩下的一半：**内容
 | 聊天摊平 + painter 反推块 | `message-node-session.lisp` + `chat-presentation.lisp` | block 节点直接投影 |
 | 可编辑 line view 回退 | `C-x C-v` / `Esc` / `C-c C-r` 的旧路径 | 只读源码视图；编辑只走 tree surface |
 | `platform-call-command` 的 frame 伪造 | 4 处入口 | 一个 `execute-command` |
-| 手写 `eikonal.api` 导出表 | 已生成（2026-11-07）：`code/api/api-manifest.sexp`（493 个）→ `packages.lisp` 的 `:export` | 从 `api-manifest.sexp` 生成 |
+| 手写 `eikonal.api` 导出表 | 已生成（2026-11-07）：`code/api/api-manifest.sexp`（495 个）→ `packages.lisp` 的 `:export` | 从 `api-manifest.sexp` 生成 |
 | 每个审计一个进程 | 一百多个进程，15–25 分钟 | 分组 runner / fork 实验 + 结构化报告 |
 
 不是“这些代码不好”，而是它们各自代表一套旧语义。留着它们，新语义永远只能算“另一种选择”。
