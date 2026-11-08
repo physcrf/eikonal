@@ -240,10 +240,12 @@ selected=167 passed=167 failed=0`）。第一次跑选了 167 个但含第三方
 
 - **P3 第一片（DS1，2026-11-09）**：`text-buffer`（正文存 text-document 的 buffer）
   落地，`buffer-text`/`write-buffer-to-stream` 改成 document 可实现的 generic；
-  session-edit/undo/redo、只读、改动标记、document 形式、100k 行写回都通过 42 项
+  session-edit/undo/redo、只读、改动标记、document 形式、100k 行写回都通过 44 项
   审计；text-buffer 还带懒建 site（`edit:point`/mark/insert-items/move-cursor-to-line
-  可用），`with-current-cursor` 已接受 `base:buffer`。standard-buffer/derived-buffer
-  仍是 Cluffer，界面切换与 raw 写白名单清理是 P3 的下一步。P0 量到的两个硬点仍在：100k 行 isearch
+  可用）。消费者里「buffer backend」的 `standard-buffer` 判断改成 `base:buffer`
+  （with-current-cursor / platform / document-surface / main-surface / editor-tools /
+  caret），并新增 `document-position-line-column` generic。standard-buffer/
+  derived-buffer 仍是 Cluffer，界面切换与 raw 写白名单清理是 P3 的下一步。P0 量到的两个硬点仍在：100k 行 isearch
   3.26s 且默认 1GB 堆耗尽——那是 P2/P3 的硬点。G2 之前不删 cluffer，
   G3 之后才删。
 

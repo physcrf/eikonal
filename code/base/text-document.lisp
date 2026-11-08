@@ -251,3 +251,34 @@ line with the same index as the end)."
               do (write-string (doc:node-plain-text
                                 (doc:document-node-at document index))
                                out))))))
+
+;;; ---------------------------------------------------------------------------
+;;; 应用层共用的 «position -> (行, 列)»
+;;; ---------------------------------------------------------------------------
+
+(defgeneric document-position-line-column (document position)
+  (:documentation
+   "POSITION 在 DOCUMENT 里的 (values 行 列)；buffer backend 与 document backend
+共用同一个入口。应用层不要自己写 (if (typep … 'standard-buffer) …) 的两条路。"))
+
+(defmethod document-position-line-column ((buffer standard-buffer) position)
+  (document-position-buffer-location buffer position))
+
+(defmethod document-position-line-column ((document doc:document) position)
+  "Tree/builder document 的退化投影：按 text-run 的字符数与 line-break 数行。
+
+块节点按它的纯文本计入行内列；块内位置请用 DOCUMENT-POSITION-PATH 的调用方
+自己解释（这里只给界面层「大致在第几行」用，和 main-surface 原来的回落一致）。"
+  (let ((index (doc:document-position-index position))
+        (offset (doc:document-position-offset position))
+        (line 0)
+        (column 0))
+    (loop for position-index below index
+          for node = (doc:document-node-at document position-index)
+          do (case (doc:node-kind node)
+               (:line-break (incf line) (setf column 0))
+               (t (incf column (length (doc:node-plain-text node))))))
+    (values line (+ column offset))))
+
+(defmethod document-position-line-column ((document text-document) position)
+  (text-document-line-column document position))

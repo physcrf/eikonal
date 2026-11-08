@@ -153,6 +153,37 @@
          (not (eikonal.text.editing:cursor-attached-p point)) ""))
 
 ;;; ---------------------------------------------------------------------------
+;;; 1c. 应用层共用的 position -> (行,列)
+;;; ---------------------------------------------------------------------------
+
+(let* ((text (format nil "a~%bb~%"))
+       (buffer (eikonal.base:make-text-buffer-from-string text))
+       (cluffer (make-cluffer-buffer text))
+       (document (eikonal.document:make-text-document text)))
+  (check "document-position-line-column：text-buffer 与 cluffer 一致"
+         (loop for line below 3
+               always (loop for column below 3
+                            always (multiple-value-bind (tl tc)
+                                       (eikonal.base:document-position-line-column
+                                        buffer
+                                        (eikonal.base:text-document-position
+                                         buffer line column))
+                                     (multiple-value-bind (cl cc)
+                                         (eikonal.base:document-position-line-column
+                                          cluffer
+                                          (eikonal.base:buffer-document-position
+                                           cluffer line column))
+                                       (and (= tl cl) (= tc cc))))))
+         "")
+  (check "document-position-line-column：tree document 也走同一个入口"
+         (multiple-value-bind (line column)
+             (eikonal.base:document-position-line-column
+              document
+              (eikonal.document:make-document-position 2 1))
+           (and (= line 1) (= column 1)))
+         ""))
+
+;;; ---------------------------------------------------------------------------
 ;;; 2. 改动标记
 ;;; ---------------------------------------------------------------------------
 

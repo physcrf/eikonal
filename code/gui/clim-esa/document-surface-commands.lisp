@@ -179,7 +179,7 @@ session，不要求 pane 已经存在。只在 frame run 之前调用：已经 g
          (caret (and session (document-surface-caret pane))))
     (when (and document caret)
       (let ((flat (document-surface-flat-position document caret)))
-        (when (typep document 'eikonal.base:standard-buffer)
+        (when (typep document 'eikonal.base:buffer)
           (let ((text (eikonal.document:document-plain-text document))
                 (line 0) (column 0))
             (loop for index below (min flat (length text))

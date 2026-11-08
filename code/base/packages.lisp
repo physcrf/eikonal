@@ -34,6 +34,7 @@
    #:text-document-line-text
    #:text-document-position
    #:text-document-line-column
+   #:document-position-line-column
    ;; DS1 P3：正文存 document 的 buffer（见 TEXT-BUFFER.LISP）。
    #:text-buffer
    #:make-empty-text-buffer

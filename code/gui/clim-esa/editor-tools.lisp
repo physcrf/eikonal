@@ -426,6 +426,6 @@ to stale text.
      frame
      (lambda ()
        (let ((target (editor-edit-target designator frame)))
-         (if (typep target 'base:standard-buffer)
+         (if (typep target 'base:buffer)
              (base:buffer-text target)
              ""))))))

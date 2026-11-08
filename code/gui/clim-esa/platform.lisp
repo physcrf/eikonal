@@ -200,7 +200,7 @@ BUFFER 用页面形式跟落盘那份比（`BUFFER-MODIFIED-P`）；tree documen
 以前这里只调 `BUFFER-MODIFIED-P`：它只接受 buffer，tree document 进来会报错，又被
 `IGNORE-ERRORS` 吞成 NIL —— `editor-document` 工具于是对 `.eikon` 页面永远报「未保存
 NIL」，哪怕刚改过。"
-  (cond ((typep document 'base:standard-buffer)
+  (cond ((typep document 'base:buffer)
          (not (null (ignore-errors (base:buffer-modified-p document)))))
         ((typep document 'base:tree-document)
          (not (null (ignore-errors (base:tree-document-modified-p document)))))

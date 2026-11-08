@@ -121,7 +121,7 @@ PREFER-NEXT-LINE 见 `LAYOUT-CARET`：软换行边界上把光标画到下一行
 `CURSOR-POSITION` 都还在 cluffer 的 point 上，两边不同步就会出现「搜索跳过去了但
 行号/光标没动」。"
   (let ((document (and session (eikonal.base:session-document session))))
-    (when (typep document 'base:standard-buffer)
+    (when (typep document 'base:buffer)
       (let* ((flat (document-surface-flat-position document position))
              (text (eikonal.document:document-plain-text document))
              (line 0)
