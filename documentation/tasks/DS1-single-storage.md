@@ -486,3 +486,37 @@ file-format）、没有命令/模式集成；这些正是 P2/P3 的工作量所�
 - `./dev/check-all.sh --only 'file-io,platform-*,dired,kill-ring,runtime-recovery,buffer-switch,init-file'`
   → **14/14，`=== CHECK-ALL-OK ===`**（kill-ring 78 项等全绿）。
 - `check-style` / `check-file-size` / `check-doc-facts` 绿。
+
+## 13. P2 主体设计：document cursor（2026-11-09，待实现）
+
+**依赖方向。** `eikonal.base` 依赖 `eikonal.text.editing`，反向不行；所以
+`document-cursor` 类与它针对 `text-document` 的方法放 **base**，text-editing 只加
+「造点/解绑」这类 generic 和 cluffer 方法：
+
+- text-editing 新增：`make-buffer-point (buffer &key line column)`、`detach-cursor`
+  （或复用现有 `detach`）、`cursor-attached-p`；cluffer 方法保持现状。
+- base 新增：`document-cursor`（slots：document、position）+ 上述 generic 的
+  text-document 方法 + `cursor-line-number`/`cursor-column`/`clone-cursor`/
+  `insert-items`/`delete-item-forward/backward`/`move-cursor-to-line`/`move`
+  （item/line 两个单位）/`detach` 方法。
+
+**text-editing 里要改的接缝**（就这几处，不要碰别的）：
+
+- `site.lisp` 的 `shared-initialize`：`:buffer` 分支改为
+  `(make-buffer-point buffer)`，`(assert (c:cursor-attached-p point))` 改为
+  `cursor-attached-p`；
+- `buffer-mixins.lisp` 的 `site-mixin` 初始化：同上；
+- `preferred-column` 的 setf/after：`c:cursor-position` → `cursor-column`；
+- `site` 的 `print-items`/`detach`：走访问器。
+
+**验收（下一轮新增 `dev/audits/check-document-cursor.lisp`）**
+
+- 同一组操作跑 cluffer cursor 与 document-cursor：`move-cursor-to-line`、
+  `insert-items`（字符串/列表）、`delete-item-forward/backward`、`clone-cursor`、
+  mark/选区、行首/行尾、跨行移动。
+- 每次操作后比较纯文本、`(行,列)`、undo 深度；1000 次随机编辑后文档文本与
+  buffer backend 一致。
+- 先只接 `text-document`，不改 `standard-buffer`（那是 P3）。
+
+**不做**：word/sentence/paragraph 单位的 document 实现先靠 `move` 的 item/line
+方法顶住；复杂单位等 cursor 落地后再逐个补，不一次重写 text-editing。
