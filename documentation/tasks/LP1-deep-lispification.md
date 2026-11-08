@@ -1,0 +1,149 @@
+# LP1 — harness 深层 Lisp 化：从边界对象到协议与 restart
+
+> 状态：design（2026-11-08 建立，未开工）。
+> 上位：[refoundation-roadmap.md](../refoundation-roadmap.md) §4、§7、§8；
+> 现状：[`../../../eikonal.harness/docs/lispification-status.md`](../../../eikonal.harness/docs/lispification-status.md)；
+> 边界规则：[`../../../eikonal.harness/docs/plist-boundary.md`](../../../eikonal.harness/docs/plist-boundary.md)；
+> 条件先例：[`../../../eikonal.harness/RESTARTS-AND-TYPED-BOUNDARIES.md`](../../../eikonal.harness/RESTARTS-AND-TYPED-BOUNDARIES.md)。
+> 跨仓：本任务只改 `../eikonal.harness/`；登记在这里是因为队列只有这一处（与 AM1 的
+> 登记方式相同）。eikonal 侧不跟着改。
+
+## 0. 一句话
+
+边界已经对象化，下一步把**行为**搬进对象与协议、把**失败**搬进 restart：一个概念一种
+表示、失败点可干预、扩展点走泛型函数——而不是加更多宏或 MOP。
+
+## 1. 开工前的核对（2026-11-08 实测）
+
+| 事实 | 数字 / 依据 |
+| --- | --- |
+| 仍是移植 | 813 个生产 `.lisp` 里 **581** 个头注写 `Port of …`（72%；388 个写 `Differences from the original`） |
+| 仍在 WRAP 桶 | 103 系统 / **120,408 行**（73%），`check-lisp-ification-buckets.py --loc` |
+| plist 残留 | `getf` **6,845**（status 口径；集中在 `session-format-*`、`session-title`、`persistence`、`llm` service，抽样确认是 wire） |
+| 双表示 | `(event cons)` 回退方法 **7** 个；`tool-runtime-execute` 的 `:result-form :typed` **只有测试一个调用点** |
+| 条件系统没吃满 | 生产 `restart-case` **2** 处（5 条）、`handler-bind` **4** 处、`signal` **77** 处（多数没有 handler，只是可选通知）；裸 `(error "…")` **209** 处 |
+| 可调试性薄 | `print-object` 24 个文件、`describe-object` **9** 处 |
+| 文件形态 | `core/tools/src/index.lisp` **2,882** 行；`llm/llm/src/service.lisp` 1,233 行；`core/agent-loop/src/index.lisp` 1,038 行 |
+| 门禁现状 | 12 个 Lisp 化守卫全绿；全量 **167** 套件 / **26,097** checks（本机沙箱 HOME 只读时 166/167，唯一红是 fs-sandbox 的 `MKDIR: Read-only file system`；按 `run-tests.sh` 头注给可写 HOME 后该套件 46/46 绿） |
+
+结论：现有迁移把「四个 wire 出口」做对了；本任务不再动出口，只动出口**内部**。
+
+## 2. 切片
+
+顺序即优先级。每片单独一个窗口、单独一个 tag；片内先写会红的守卫/测试，再改代码。
+
+### slice 1 — 去双表示（1–2 天）
+
+- `core/session/src/event.lisp`：删 `(defmethod <reader> ((event cons)) …)` 回退；
+  `decode-event` 成为唯一入口。先把生产 `(getf (event-data …))` 从 4 清到 0。
+- `llm/llm/src/message.lisp`：`create-*-message` 直接返回对象；`encode-message` 只留在
+  provider adapter（`llm-deepseek` 的两个 serialize 文件）。
+- `core/tools/src/index.lisp`：`tool-runtime-execute` 默认 `:typed`；plist 只给
+  `tools/result` 观察者与 `tool-result-to-plist` 出口。删 `tool-result` 的 `source`
+  槽退场条件写进代码注释（R4 的例外只应存在到本片结束）。
+
+出口：`(x cons)` 方法 = 0；`tool-result-from-plist` 只在 codec 目录；生产
+`:result-form :typed` ≥ 3 个调用点；`core/session`、`core/tools` 套件全绿。
+
+### slice 2 — condition/restart 变成策略接口（3–5 天，最有感）
+
+现状是「条件分类表」：739 个 `define-condition`、545 个 `handler-case`，但恢复只有
+工具审批一处。本片给失败点加选择：
+
+| 失败点 | restart |
+| --- | --- |
+| provider 请求 | `retry-request` / `use-fallback-provider` / `abort-turn` |
+| 会话日志损坏 | `skip-bad-line` / `truncate-log` / `abort-load` |
+| 插件激活失败 | `disable-plugin` / `retry-activation` / `abort-boot` |
+| 配置非法 | `use-default` / `edit-and-retry` |
+| 工具失败 | 已有 `retry/continue/abort-tool-call`，推广到所有 tool |
+
+同时把 209 处裸 `(error "…")` 收敛成具名 condition（`define-harness-error` 已有，
+`core/tools/src/errors.lisp` 是样板）。
+
+出口：生产 `restart-case` ≥ 10；至少 3 个被 `handler-bind` 使用（`refoundation-roadmap`
+§7 原本就有这条，现在是 0）；裸 `(error "` < 50；`check-restarts.py` 覆盖新词汇。
+
+### slice 3 — 协议取代回调表（1–2 周，分水岭）
+
+回应 `RESTARTS-AND-TYPED-BOUNDARIES.md` §4 拒绝 CLOS method combination 的理由：
+**方法没有生命周期，但 listener 对象有**。
+
+- 事件瀑布：定义 `listener` 类（带 owner/scope），注册表持有对象；
+  `defmethod handle-event ((event turn-start-event) (listener x))`；卸载是
+  `unregister-listener`，不是 `fmakunbound`。
+- 工具阶段：`:prepare`/`:dispatch`/`:finalize` 从 plist stage 变成 `tool-stage` 上的
+  泛型方法（`outcome.lisp` 已有对象，差的是分派）。
+- cordis：`reflect` / `fiber` / `epoch` 是 TS 概念名，收成 `service-registry` +
+  `plugin-scope`；`plugin-scope` 的 LIFO disposer 已经是现成 Lisp 实现。**不**做热卸载。
+
+出口：三张回调表（event / tool / plugin）改为协议 + 注册表；`cordis` 内不再出现
+`reflect`/`epoch` 命名；并发套件与 `boot` 两档全绿。
+
+### slice 4 — 值类型（1 周，可缓）
+
+跨模块签名大量裸 `string`：`session-id`、`call-id`、`path`、`timestamp` 能串用。
+
+- `defstruct` 做 `session-id` / `call-id` / `timestamp`（`:constructor` 校验、
+  `print-object`、`equalp`）。
+- 路径边界用 `path` 对象，`fs-local` 内部保留字符串做 lexical containment（它的
+  `~` 展开与 `..` 物理拼写规则依赖字符串，别动）。
+
+出口：`check-exported-signatures.py` 加一条「不导出裸 string 的 ID」；ID 误传在加载期
+报错；`fs-local` 的 ASCII/边界套件不变。
+
+### slice 5 — 拆 god files（最后，低收益高冲突）
+
+`core/tools/src/index.lisp`（2,882）→ registry / execution / approval / batch；
+`llm/llm/src/service.lisp`（1,233）→ 拆 service；`core/agent-loop/src/index.lisp`（1,038）。
+
+出口：单文件 ≤ 800 行；`index.lisp` 无 `defmethod`，只做 re-export。
+
+## 3. 出口判据（汇总，全部可跑）
+
+| 判据 | 命令 | 现在 → 目标 |
+| --- | --- | --- |
+| `cons` 回退方法 | 扩 `tools/check-event-data.py` | 7 → 0 |
+| 裸字符串 error | 新 `tools/check-plain-errors.py` | 209 → <50 |
+| 生产 restart | `tools/check-restarts.py` | 2 → ≥10，handler-bind ≥3 |
+| plist 预算 | `tools/check-plist-boundary.py` | `session/` 1,786、`llm/` 843；各再降 50%，只允许 codec 文件 |
+| 移植头注 | 新 `tools/check-port-headers.py` | 581/813（72%）→ <50% |
+| 文件行数 | 新 `tools/check-file-size.py` | 3 个 >1000 行 → 全部 ≤800 |
+| 不回归 | `./run-tests.sh` | 167/167 |
+| 守卫 | `tools/check-lispification-stage.py` | 全绿 |
+
+数字在开工当天用脚本重测并写进本文件，避免拿旧基线做假目标。
+
+## 4. 文件所有权
+
+- slice 1：`core/session/src/event.lisp`、`llm/llm/src/message.lisp`、
+  `core/tools/src/{index,result}.lisp`、`tools/check-event-data.py`。
+- slice 2：`core/tools/src/recovery.lisp`、`llm/llm-retry/`、
+  `session/session-persistence-jsonl/`、`boot/{app-boot,standard-driver}/`、
+  `tools/check-restarts.py`。
+- slice 3：`core/session/src/`（listener）、`cordis/src/{reflect,fiber,context}.lisp`、
+  `docs/`（协议说明）。
+- slice 4：`util/`、`fs/fs-local/src/`、`core/session/src/envelope.lisp`。
+- slice 5：`core/tools/src/`、`llm/llm/src/`、`core/agent-loop/src/`。
+
+跨片共享文件（`core/tools/src/index.lisp`）一次只开一个窗口。
+
+## 5. 不做什么
+
+- 不做 MOP 全面改造、不做 reader macro、不做 image dump（roadmap §8 已定）。
+- 不为了对象化而取消四个 wire 出口，也不加第五个出口。
+- 不把 `defmacro` 数量当 KPI：19 个宏是对的，越多越难 `macroexpand`。
+- 不假装核心插件可热卸载；`update-instance-for-redefined-class` 的活重定义等真实需求。
+- 不碰 eikonal 的 CLIM/GUI 面。
+
+## 6. 防烂尾
+
+- 每片一个棘轮 + 一个**删除判据**（上表），只许降不许升。
+- 双表示带 deadline：代码注释写 `;;; MIGRATION-UNTIL: 2026-12-31`，守卫扫描过期项。
+- 每季度公布一次：`Port of` 占比、WRAP 行数、restart 数。不降就承认「移植终态」，
+  把 WRAP 桶改名，不让"逐步"永远挂着。
+
+## 7. 结果
+
+（待填。每片完成后写：改了哪些文件、跑过哪些命令、数字、遗留。拿不准的写进「阻塞」，
+不要动共享文件。）

@@ -79,7 +79,9 @@
 
 队列在 [tasks/README.md](tasks/README.md) §1：W1（Cut 3a 第一片）、W2（Cut 1d
 树 surface 出口）、W3（Cut 2 命令 outcome/restart）均已完成；W4（命令交接的
-accessor 与 minibuffer 重绘断言）为 design，未开工。新工作按
+accessor 与 minibuffer 重绘断言）为 design，未开工；LP1（harness 深层 Lisp 化：
+去双表示、restart 策略接口、协议、值类型、拆 god files）为 design（2026-11-08），
+见 [tasks/LP1-deep-lispification.md](tasks/LP1-deep-lispification.md)。新工作按
 [status.md](status.md) §3 缺口排队，已完成任务见下表。
 
 ### 已归档（只读引用）

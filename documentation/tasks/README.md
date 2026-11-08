@@ -1,8 +1,9 @@
 # 任务与并行窗口
 
-> 状态：current；最后核对：2026-11-07（0.3.1 已发布；EV1 / Q1 / UD1 / WB1 均已归档；
+> 状态：current；最后核对：2026-11-08（0.3.1 已发布；EV1 / Q1 / UD1 / WB1 均已归档；
 > W0/W1/W2/W3 完成（路线收口、Cut 3a 第一片、树 surface 出口、Cut 2 命令结果），
-> W4（命令交接的 accessor / 重绘断言）为 design，见 §1）。
+> W4（命令交接的 accessor / 重绘断言）为 design；LP1（harness 深层 Lisp 化）为
+> design，2026-11-08 新建，见 §1）。
 > LM1 地基最后一公里与 CH1 聊天输入框/焦点地基均已完成并归档，见
 > [../archive/](../archive/README.md)；缺口以 [../status.md](../status.md) §3 为准，
 > 后续阶段见 [../platform-roadmap.md](../platform-roadmap.md)。
@@ -45,6 +46,7 @@ W0（路线收口：P2 判据、本队列）已于 2026-11-06 随文档更新完
 | W2 | Cut 1d：树 surface 出口（line view 只读） | completed（2026-11-06） | 树文档 IME 提交只改被碰 span；搜索偏移 ↔ 路径位置往返；line view 只读丢弃提交；相关审计全绿 | `dev/audits/check-document-surface.lisp`、`code/gui/clim-esa/isearch.lisp`、`code/gui/clim-esa/document-surface-motion.lisp`、`dev/audits/check-main-surface.lisp` |
 | W3 | Cut 2：`execute-command` + `command-outcome` + 5 条 restart | completed（2026-11-06；tag `cut-2`） | 键盘/agent/脚本走同一条路径；5 条失败可恢复；新增 `check-restarts` | `code/gui/clim-esa/command-outcome.lisp`、`gui-commands.lisp`、`editor-tools.lisp`、`platform-command.lisp`、`dev/audits/` |
 | W4 | 命令交接：`editor-call-on-frame` 的 frame accessor 与 minibuffer 重绘断言 | design（2026-11-07） | 真实 frame 上 reads/edits/commands 的交即可观测；`restarts` 连跑 ≥5 次稳定；之后才删 `COM-EDITOR-CALL-COMMAND` | `code/gui/clim-esa/editor-tools.lisp`、`gui-commands.lisp`、`dev/audits/check-command-contract.lisp`、`check-restarts.lisp` |
+| LP1 | harness 深层 Lisp 化：去双表示、restart 策略接口、协议取代回调表、值类型、拆 god files | design（2026-11-08） | 见 [LP1-deep-lispification.md](LP1-deep-lispification.md) §3：`cons` 回退 7→0、裸 `(error "` 209→<50、生产 restart 2→≥10、`Port of` 581/813→<50%、167 套件不回归 | 见任务文件 §4；只改 `../eikonal.harness/`，不碰 eikonal 的 CLIM/GUI |
 
 W1 结果（2026-11-06）：只改文档的 `--changed` 10s / 0 审计；改 `code/document/` 命中
 4 条、26s；真实工作区（`dev/` 有未映射改动）打印未映射文件后回落 `--full`，
