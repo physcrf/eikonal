@@ -83,7 +83,10 @@ accessor 与 minibuffer 重绘断言）已完成（2026-11-08）；LP1（harness
 去双表示、restart 策略接口、协议、值类型、拆 god files）已完成（2026-11-08，
 object-first 收口；值类型明确不做），见
 [tasks/LP1-deep-lispification.md](tasks/LP1-deep-lispification.md) 与
-[harness 收口](../../eikonal.harness/docs/lispification-status.md) §9。新工作按
+[harness 收口](../../eikonal.harness/docs/lispification-status.md) §9。DS1（单一存储：
+去掉 cluffer，document 成为唯一存储）为 design（2026-11-08），见
+[tasks/DS1-single-storage.md](tasks/DS1-single-storage.md)；它重开
+`document-contract.md` §6 的非目标，P0 先做决策修订。新工作按
 [status.md](status.md) §3 缺口排队，已完成任务见下表。
 
 ### 已归档（只读引用）

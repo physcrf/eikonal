@@ -140,6 +140,10 @@ P4 收尾时删掉了 `code/base/undo.lisp`（旧撤销组、回放、第二套�
 
 ## 6. 非目标
 
+> 2026-11-08：DS1 任务（[tasks/DS1-single-storage.md](tasks/DS1-single-storage.md)）
+> 正在评估重开本条（目标 D：去掉 cluffer，document 成为唯一存储）。在 G0 决策修订
+> 合并前，本条仍然有效；DS1 开工前必须先改这份契约。
+
 - 不把存储换成节点（目标 B）；Cluffer 保留。
 - 不做 per-character node。
 - **软换行是 Cluffer 行粒度（永久边界）**：每个源码行投影成 line-break 节点，
