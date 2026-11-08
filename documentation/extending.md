@@ -34,8 +34,8 @@
 ### 第一步：定义命令（命令表怎么来）
 
 最小包**先不要自建命令表**：`define-user-command` 省略 `:command-table` 时，命令只
-登记名字与函数，**不进任何表**（M-x 看不见）。要让它出现在 M-x / 帮助里，挂到稳定面
-导出的全局表：
+登记名字与函数，**不进任何表**（M-x 看不见）。要让它出现在 M-x / 帮助里，挂到共享面
+（`:stable`）导出的全局表：
 
 ```lisp
 (eikonal.api:define-user-command
@@ -46,8 +46,7 @@
 `eikonal.api:global-table` / `fundamental-table` 是**表指称**（符号，不是表对象）：
 `find-command-by-name` 之类的查询接受它们，不需要把表对象取出来，也不需要引用
 `eikonal.clim`。想让一个模式有自己的一整张表（继承 fundamental，基本编辑键照旧有效）
-是编辑器运行时的能力，`define-command-table` 目前**不在稳定面**——包作者等它进稳定面
-再用；在那之前，把命令挂到全局表即可。
+是编辑器运行时的能力，`define-command-table` 目前**不在共享面**——要用就先把命令挂到全局表。
 
 用户能通过 M-x 或按键调用的命令用 `eikonal.api:define-user-command`，名字不带
 `COM-`；内部实现用普通函数，不要直接把 `com-*` 当包 API。绑定用户键用
@@ -109,23 +108,23 @@ agent 可调用。改完跑 `dev/audits/check-command-contract.lisp`。
 | `:keys` | `((命令 手势表) ...)` 声明式绑键 |
 | `:priority` / `:lighter` | 组合顺序 / 模式行短名 |
 
-`define-minor-mode` 参数相同（**稳定面**）；视图/分析器选项已删除（传了报未知
+`define-minor-mode` 参数相同（**共享面**）；视图/分析器选项已删除（传了报未知
 关键字）；另有 `:enable-hook` / `:disable-hook`。
-`define-global-minor-mode` 对所有缓冲区生效（**稳定面**）。
+`define-global-minor-mode` 对所有缓冲区生效（**共享面**）。
 
-### 自检查询（只用稳定面）
+### 自检查询（只用共享面）
 
 写完注册，用这几条证明「真的注册上了」——都不需要引用 `eikonal.clim` /
 `eikonal.editor.base`：
 
-| 想确认 | 调用（稳定面） |
+| 想确认 | 调用（共享面） |
 | --- | --- |
 | 模式注册了吗 | `(eikonal.api:find-mode "my-mode")` |
 | 某个路径选中哪个模式 | `(eikonal.api:find-mode-for-pathname #p"a.my")` |
 | 模式行短名 | `(eikonal.api:mode-lighter mode)` |
 | 用户命令在 M-x 表里吗 | `(eikonal.api:find-command-by-name "Format buffer" 'eikonal.api:global-table)` |
-| 这个符号在稳定面吗 | `(eikonal.api:api-stability 'eikonal.api:find-mode)` |
-| 稳定面都有哪些符号 | `(eikonal.api:api-symbols :stable)`（`:experimental` / `:internal` 同形） |
+| 这个符号在共享面吗 | `(eikonal.api:api-stability 'eikonal.api:find-mode)` |
+| 共享面都有哪些符号 | `(eikonal.api:api-symbols :stable)`（`:experimental` / `:internal` 同形） |
 
 注意 `find-command-by-name` 是**两个参数**（名字 + 表指称）；只给名字会
 `invalid number of arguments`。命令表不传时用 `eikonal.api:global-table`。
@@ -188,16 +187,19 @@ shebang → 后缀。目录配置支持 `:file-types` / `:file-names` / `:interp
 
 ## 2. 包与依赖边界
 
-- 新包优先只依赖 `eikonal.api`；CLIM 自己的公开绘图/文本样式 API 可以直接用。
+- 新包只依赖 `eikonal.api`；不要直接依赖 `eikonal.document` / `eikonal.editor.base` /
+  `eikonal.base` 的内部符号。CLIM 自己的公开绘图/文本样式 API 可以直接用。
 - `eikonal.api` 目前是 **v13**：v2 加模式/document/聊天投影，v3 加 face 与主题，
   v4 加 mode 的 document 能力/codec 与 `document-session`/`session-edit`，
   v5 把 link 移出核心并加缺包占位，v6 是 typeset 盒协议，v7 把 `VIEW` 改名，
-  **v8–v9 删掉旧渲染器与视图导出**，v10 加平台查询/命令调用/运行时写面，v11 加
+  **v8–v9 删掉旧渲染器与视图导出**，v10 加运行时查询/命令调用/运行时写面，v11 加
   kind 自注册与 inline resolver，v12 加窗口/缓冲区原语，v13 把模式/钩子/surface/
   typeset 协议收进契约面。清单里的 `:api-version` 大于当前值会被拒绝；低版本包
   照旧加载。
-- `eikonal.math` / `eikonal.image` / `eikonal.markdown` 这些包声明 `eikonal.api`，
-  不引用 `eikonal.editor.base` / `eikonal.base` 内部符号。
+- `eikonal.math` / `eikonal.image` 声明 `eikonal.api`，不引用 `eikonal.editor.base` /
+  `eikonal.base` / `eikonal.document` 内部符号；`eikonal.markdown` 也声明 `eikonal.api`，
+  但仍有 `eikonal.document` 与 `eikonal.editor.base` 直接引用待收口（见
+  [status.md](status.md) §3.3）。
 - `eikonal.rich-text` 是核心系统，随 `eikonal.editor` 加载；它直接依赖
   `eikonal.editor.base` / `eikonal.base` / Cluffer，不是可安装包。
 - `eikonal.fold` 也是核心系统（`code/fold/`）：只依赖 CL，提供 `fold-state` 与
@@ -215,7 +217,7 @@ shebang → 后缀。目录配置支持 `:file-types` / `:file-names` / `:interp
 
 ## 3. 加一类对象（节点）
 
-> 目标形态是「core 只认协议、插件自注册」：kind / face / resolver / 平台工具都由
+> 目标形态是「core 只认协议、插件自注册」：kind / face / resolver / 运行时工具都由
 > 插件加载时登记。core 目前只内置 `:plain-text` / `:rich-text` / `:foreign`；
 > 公式、图片、链接的 kind 已由各自包注册。完整协议见
 > [extension-protocol.md](extension-protocol.md)。
@@ -237,7 +239,7 @@ document 的节点类型是开放的。core 内置 kind 只有纯文本、富文
 4. 在 `eikonal.editor.base` 上给 `node-metrics` / `render-node` 加方法；块级排版用
    `eikonal.typesetting:typeset-node` 返回一个 `box`；
 5. 如果对象要写进 `.eikon` 页面，实现 `make-load-form`；如果要进 Markdown，
-   用 `register-inline-resolver` 注册行内 resolver；如果需要平台内省字段，实现
+   用 `register-inline-resolver` 注册行内 resolver；如果需要运行时内省字段，实现
    `document-object-details`。
 
 渲染器协议：

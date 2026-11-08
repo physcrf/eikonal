@@ -291,7 +291,7 @@ PPM 是中间产物（一张 6MB），不入库；`snapshots/` 只留**文档真
 | 6 | 大文件只减不增：改完跑 `tools/check-file-size.py` | LF1 ratchet 失败；文件继续长，没人再敢拆 |
 | 7 | 一个文件里的注释语言要统一（`check-style.py` 结构类现在计入退出码） | 结构类欠账回潮，`--tracked` 一夜变红 |
 | 8 | 新增可安装包必须带 `eikonal-package.sexp` 和 `:api-version` | `check-doc-facts` / `package-index` 红，包也装不上 |
-| 9 | `eikonal.api` 的稳定面只增不删（v13 冻结） | 九个包与用户脚本断裂；要收缩得另立任务 |
+| 9 | `eikonal.api` 的共享面只增不删；单包私有面在 `internal`，不承诺 | 两个包共用一个 internal 时审计会红；真删导出先确认没有第二个使用者 |
 | 10 | 新导出的符号必须进 `code/api/surface.lisp` 的分层表 | `check-api-surface` 红，而且导出面会悄悄变宽 |
 | 11 | 审计里的随机要用固定 seed，不用 `*random-state*` 默认态 | flake 无法复现，最后只能 skip —— 等于没写 |
 | 12 | 时序/帧测试用 `wait-until` 轮询，不 sleep 固定时长 | 慢机器上偶发红，快机器上装死 |

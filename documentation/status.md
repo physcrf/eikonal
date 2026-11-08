@@ -18,7 +18,7 @@
 **0.3.1 已发布**（2026-11-03）：LM1 地基最后一公里收口——命令元数据成为唯一来源
 （14 条命令定义处声明 `:safety/:approval/:undo-group/:agent-callable`）、运行时自省
 全量同源并带 `:schema-version`、document 写路径旁路表与软换行永久边界、`eikonal.api`
-493 个导出的稳定/实验/内部三层（稳定 197；2026-11-07 HEAD 已按个人工作室口径收到
+493 个导出的共享/实验/内部三层（当时称稳定 197；2026-11-07 HEAD 已按个人工作室口径收到
 92，见 §3.3）。同版合入 CH1 的焦点地基（`FRAME-CHAT-FOCUS`
 统一输入框/对话区焦点）。**运行时 API 仍 13**（只加了 3 个分层查询符号，九个包不改）。
 本版说明见 [releases/0.3.1.md](releases/0.3.1.md)，变更摘要见
@@ -125,6 +125,9 @@ document 审计走一个镜像（`dev/audits/groups.sexp` 的 `document-core`）
 200 → 92，`internal` 316，导出仍 493）；`check-api-surface` 31 项全过；
 `./dev/check-all.sh --full` **127/127 CHECK-ALL-OK**（23:38，14m02s）。
 九个包与运行时 API 13 未改。
+2026-11-07（文档对齐）：定位、API 分层与包边界口径统一；`make check`
+**CHECK-ALL-OK**（07:59）。`make packages` 仍红在 `eikonal.markdown` 的 5 项边界检查
+（见 §3.3），不是本次文档改动引入。
 2026-11-07（P2 三项）：**上游**冻结为 `dsh-0.2.2-alpha.2-351`，Lisp 树是唯一真源
 （harness `docs/upstream-strategy.md`）；**包 API** 实测 168 包 6,025 个导出、生产
 跨包内部引用 1 处（属性键）、测试 126 处进棘轮，不做 `-internal` 拆分
@@ -314,8 +317,9 @@ selected=167 passed=167 failed=0`）。第一次跑选了 167 个但含第三方
   **API 分层（LM1-D，2026-11-07 个人工作室口径收缩）**：493 个导出全部归到
   `:stable`（92）/ `:experimental`（85）/ `:internal`（316），表在
   [code/api/surface.lisp](../code/api/surface.lisp)，规则见
-  [api-stability.md](api-stability.md)。stable 只覆盖被两个以上包共用、或
-  `extending.md` 写到的面；108 个单包私有符号从 stable 降到 internal（仍导出，
+  [api-stability.md](api-stability.md)。共享面（`:stable`）只覆盖被两个以上包共用、`extending.md` 写到的面，
+  以及零引用的定义/自省入口（`define-minor-mode` / `define-global-minor-mode` /
+  `user-command-p` / `api-stable-p`）；108 个单包私有符号从 stable 降到 internal（仍导出，
   不承诺）。九个包可以引用 stable 或只被自己引用的 internal；两个包共用一个
   internal 即审计失败，必须升 stable。extending.md 仍只引用 stable。
   **导出表已生成（Cut 3c，2026-11-07）**：`code/api/api-manifest.sexp` 是唯一手写来源，
@@ -323,12 +327,16 @@ selected=167 passed=167 failed=0`）。第一次跑选了 167 个但含第三方
   `--check` 进结构门禁，`check-api-surface` 在加载镜像里再对 manifest ↔ 导出 ↔ 分层表。
   九个包的清单与包内 `define-runtime-package` 统一要求 API 13。
   清单 API 版本：markdown/math/image/link/pdf/smex/eikon/latex/ebib 13。
-  **包侧 `eikonal.base::` / `eikonal.editor.base::` 已收口为 0（[EC1（归档包）](archive/2026-11-archive-docs.tar.gz)，
-  37 处 → 0）；v13 把单冒号引用收口（276 处 → 1，只剩 `eikonal.base:document` 的
-  同名碰撞：它是 base 文档类，`eikonal.api:document` 是 `eikonal.document` 的类；
-  模式/钩子/surface/typeset 协议补进
-  api）；link/eikon/ebib/latex 的 asd 也不再依赖 `eikonal.base`；
-  门禁是 `dev/audits/check-package-api-boundary.lisp`（两种冒号都扫，测试目录同样算失败）。**
+  包侧边界现状与已知红见下一条；v13 的单冒号收口（276 处 → 1）仍是历史基线，
+  link/eikon/ebib/latex 的 asd 不再依赖 `eikonal.base`。
+- **包 API 边界（2026-11-07 复核）**：`check-package-api-boundary` 97 项里 5 项红，
+  全部在 `eikonal.markdown`：3 处 `document-editor-current` 双冒号 + 29 处单冒号
+  （`mode-word-boundary-kind`、surface/session 入口等；tests 目录 3 处、3 个文件）。
+  另有约 237 处生产 + 118 处测试直接引用 `eikonal.document`（门禁不扫这个系统，
+  所以不计入 5 项，但同样是待收口债务）。`make packages` 因此红。收口方向：
+  把 surface/session 入口补进 `eikonal.api`（单包私有可归 `:internal`），markdown
+  改用 `eikonal.api:`；`document-editor-current` 换成公开的 current-session 访问器。
+  另立任务。
 - `eikonal.rich-text` 已是核心系统（`code/rich-text/`），由 `eikonal.editor` 依赖
   加载；document 内容样式由它统一解释（`content-text-style` / `content-ink`），
   不再是可安装包。
@@ -417,7 +425,7 @@ selected=167 passed=167 failed=0`）。第一次跑选了 167 个但含第三方
   v13 是模式/钩子/surface/typeset 协议原语（单冒号收口，2026-11-02）。
   跨仓 API 断言已改成「运行时 >= 包清单要求」，升版不再把包仓测试弄红。
 - **API 面**：`eikonal.api` 导出 493 个符号，已按共享/实验/内部三层归类
-  （92 / 85 / 316，见 [api-stability.md](api-stability.md)）；stable 只覆盖共享/文档
+  （92 / 85 / 316，见 [api-stability.md](api-stability.md)）；共享面（`:stable`）只覆盖共享/文档
   面，单包私有面不承诺。导出数仍是 493：收缩的是承诺，不是符号数。
 
 ## 5. 相关文档

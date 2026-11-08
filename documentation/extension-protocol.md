@@ -1,9 +1,13 @@
 # 插件扩展协议：core 不认插件
 
-> 状态：current（协议已落地，API v11）：阶段 0 的 details/平台合并、阶段 1 的 kind
+> 状态：current（协议已落地，API v11）：阶段 0 的 details/运行时合并、阶段 1 的 kind
 > 自注册、阶段 2 的 face 归位、阶段 3 的 PDF platform provider、阶段 4 的
 > resolver/context、阶段 5 的 legacy constructor 表都已完成；本文保留设计动机与边界。
 > 最后核对：2026-11-06（UD1 块表示对齐；状态从 design 改为 current，内容未改）。
+> 术语：本文的「运行时工具 / 运行时 provider」在代码里仍叫 `platform-*`
+> （如 `register-platform-provider`），是运行时内省接口的历史命名；不是项目定位里的
+> 「平台」。2026-11-07 起项目定位是个人工作室（[architecture.md §1.0](architecture.md)）。
+>
 > 相关：[architecture.md](architecture.md)、[document-model.md](document-model.md)、
 > [extending.md](extending.md)、[package-system.md](package-system.md)、
 > [theme.md](theme.md)、[rich-text.md](rich-text.md)。
@@ -17,7 +21,7 @@
 **core 只定义协议和注册表；插件加载时自注册；应用层决定默认加载哪些插件。**
 
 渲染靠 CLOS 分派，分类靠 kind 注册，颜色靠插件 `defface`，解析靠 resolver 注册，
-平台工具靠 provider 注册，文件缺包靠通用占位/解析。core 不需要知道“math 这个包”。
+运行时工具靠 provider 注册，文件缺包靠通用占位/解析。core 不需要知道“math 这个包”。
 
 > 术语：`eikonal.rich-text`、`eikonal.theme` 和 `eikonal.fold` 都是 **core ASDF 系统**，
 > 没有 `eikonal-package.sexp`，不是可安装包；随树发布的**内置包**目前只有
@@ -54,7 +58,7 @@ core 里仍然有具体插件的知识，不只是 math：
 | [objects.lisp](../code/document/objects.lisp#L148-L152) | `document-object-kind` 的 math/image 方法 | 分派 |
 | [objects.lisp](../code/document/objects.lisp#L195-L215) | `make-link` 兼容转发到 `eikonal.link` | 兼容 |
 | [platform.lisp](../code/gui/clim-esa/platform.lisp#L153-L161) | `(find-package :eikonal.math)` 取 formula-path | 内省 |
-| [platform.lisp](../code/gui/clim-esa/platform.lisp#L371-L393) | 直接找 `PDF` 包符号渲染页面 | 平台工具 |
+| [platform.lisp](../code/gui/clim-esa/platform.lisp#L371-L393) | 直接找 `PDF` 包符号渲染页面 | 运行时工具 |
 | [typeset-paint.lisp](../code/gui/clim-esa/base/typeset-paint.lisp#L15-L22) | 绑定 `EIKONAL.IMAGE:*AUTO-FIT-WIDTH*` | 布局 |
 | [message-node.lisp](../code/chat/message-node.lisp#L39-L43) | chat 持有 `*markdown-math-resolver*` / `*markdown-image-resolver*` | 解析 |
 | [message-node.lisp](../code/chat/message-node.lisp#L62-L68) | chat 按包名找 `EIKONAL.LINK` / `EIKONAL.MARKDOWN` | 解析 |
@@ -89,7 +93,7 @@ core 里仍然有具体插件的知识，不只是 math：
 
 1. 新增一种文档对象，只改插件：定义类 + 实现行内对象泛型 + 注册 kind + 声明 face。
 2. 新增一个 Markdown 行内语法解析器，只改插件 + markdown：注册 resolver。
-3. 新增一个平台工具（例如 PDF 页渲染），只改插件：注册 provider。
+3. 新增一个运行时工具（例如 PDF 页渲染），只改插件：注册 provider。
 4. core 在没有**任何**可选包时能构建、启动、渲染纯文本/富文本/缺包占位。
 5. 所有插件使用同一套注册/生命周期清单，加载顺序可交换（在声明依赖内）。
 6. 应用层（`eikonal.eikon` / `run.sh`）继续默认加载 math/image/link，保持开箱即用。
@@ -130,7 +134,7 @@ core 里仍然有具体插件的知识，不只是 math：
 | Markdown 行内解析 | resolver 注册表 + 调用点 | resolver 函数 | `register-inline-resolver` |
 | face | `defface` / `theme-face-*` | 自己的默认 face | `defface`（加载时） |
 | 内省 | `document-object-details` 泛型 | 自己的摘要字段 | CLOS 方法 |
-| 平台工具 | provider 注册表 | 自己的工具函数 | `register-platform-provider` |
+| 运行时工具 | provider 注册表 | 自己的工具函数 | `register-platform-provider` |
 | 模式/文件类型/命令 | 已有 `define-*` 注册表 | 自己的声明 | 已有 API |
 
 ### 4.2 文档对象 kind
@@ -300,7 +304,7 @@ core 侧：
   face 已存在；插件 `defface` 之后查询才生效。要严格到“core 不出现插件 face 名”，
   可以把主题项移到插件自己的 `deftheme` 贡献里，但不是第一阶段必须。
 
-### 4.6 内省与平台工具
+### 4.6 内省与运行时工具
 
 **内省**：core 加一个泛型，插件返回自己的摘要字段：
 
@@ -326,7 +330,7 @@ platform 合并结果：
 math 实现 `:formula-path`，删除 `platform-formula-path` 和
 `(find-package :eikonal.math)`（[platform.lisp](../code/gui/clim-esa/platform.lisp#L153-L161)）。
 
-**平台工具**：core 保留一个 provider 注册表，PDF 自己注册：
+**运行时工具**：core 保留一个 provider 注册表，PDF 自己注册：
 
 ```lisp
 (api:register-platform-provider :pdf-page
@@ -383,7 +387,7 @@ provider”；不再 `(find-package "PDF")`。`platform-render-page` 这个 API 
 | 插件 | 文档对象 | 现在是否符合 | 主要缺口 |
 | --- | --- | --- | --- |
 | `eikonal.markdown` | 无（text-run / 属性） | 部分 | face 与解析器都已归插件；`*INLINE-RESOLVER-CONTEXT*` 仍由 chat 按名字 `progv` 绑定（4.5 的上下文协议）；load 时挂的 `before-save-hook` 由包自己的 lifecycle teardown 精确摘除 |
-| `eikonal.math` | `formula` / `:math-formula` | 是 | kind / 类 / face / resolver / teardown 都在插件；平台内省通过 `FORMULA` 上的 `document-object-details` 命中（只写在 `FORMULA-NODE` 上时文档里永远拿不到） |
+| `eikonal.math` | `formula` / `:math-formula` | 是 | kind / 类 / face / resolver / teardown 都在插件；运行时内省通过 `FORMULA` 上的 `document-object-details` 命中（只写在 `FORMULA-NODE` 上时文档里永远拿不到） |
 | `eikonal.image` | `image-object` / `:image` | 部分 | kind / 类 / resolver / teardown 在插件；`*AUTO-FIT-WIDTH*` 仍由 core 的 `call-with-image-auto-fit` 绑定（4.7 的宽度协议尚未做） |
 | `eikonal.link` | `link-object` / `:link` | 是（kind 层） | `link` face 作为通用 UI 色刻意留在 core；file-io 的旧构造名兼容表仍在（阶段 5 部分） |
 | `eikonal.pdf` | `pdf-image` / `:pdf-image`；`:pdf-page` provider | 是 | provider 自注册、teardown 撤 kind/provider；core 保留 page/dpi 前置校验，root 在未保存缓冲区回退到 cwd（不再 fail-open） |
@@ -441,7 +445,7 @@ eikon 的 kind 撤登记、`document-node-capability` 里硬编码的 `:link` / 
 
 每个阶段独立可合并、可回滚；先做协议，再迁插件，最后删兼容层。
 
-### 阶段 0：立协议与审计基线（details/平台合并与首条审计已落地；其余骨架待做）
+### 阶段 0：立协议与审计基线（details/运行时合并与首条审计已落地；其余骨架待做）
 
 **改动**
 
@@ -498,7 +502,7 @@ eikon 的 kind 撤登记、`document-node-capability` 里硬编码的 `:link` / 
   `link` face 始终由 core 提供。
 - 主题切换后插件颜色仍生效。
 
-### 阶段 3：内省与平台 provider（P1/P2；已落地）
+### 阶段 3：内省与运行时 provider（P1/P2；已落地）
 
 **改动**
 
@@ -511,7 +515,7 @@ eikon 的 kind 撤登记、`document-node-capability` 里硬编码的 `:link` / 
 
 **验收**
 
-- core-only 调 `platform-render-page`：明确“没有 :pdf-page 平台工具”，不加载 PDF 包。
+- core-only 调 `platform-render-page`：明确“没有 :pdf-page 运行时工具”，不加载 PDF 包。
 - 加载 pdf 后：现有 `check-platform-page` 全过。
 - math 加载后：`platform-node-at` 仍带 `:formula-path`；math 未加载时没有该字段，
   也不报错。
@@ -703,7 +707,7 @@ find-platform-provider
 [ ] face：api:defface，加载时注册；需要主题值就给默认规格
 [ ] Markdown：api:register-inline-resolver（如有行内语法）
 [ ] 内省：api:document-object-details（如有额外字段）
-[ ] 平台工具：api:register-platform-provider（如需）
+[ ] 运行时工具：api:register-platform-provider（如需）
 [ ] 生命周期：api:register-package-lifecycle :teardown 撤 kind/resolver/provider
 [ ] 清单 :provides 声明 kind/face/resolver/provider（可选）
 [ ] 测试：core-only、单独加载、卸载后、加载顺序
@@ -744,7 +748,7 @@ find-platform-provider
 (api:register-inline-resolver :my-syntax #'my-markdown-resolver)
 ```
 
-如果需要平台工具：
+如果需要运行时工具：
 
 ```lisp
 (api:register-platform-provider :my-tool
@@ -759,7 +763,7 @@ find-platform-provider
   [pdf-image](../../eikonal.pdf/pdf-image.lisp)。
 - 渲染协议：[inline-object.lisp](../code/gui/clim-esa/base/inline-object.lisp)、
   [typeset-paint.lisp](../code/gui/clim-esa/base/typeset-paint.lisp)。
-- 内省/平台：[platform.lisp](../code/gui/clim-esa/platform.lisp)。
+- 内省/运行时：[platform.lisp](../code/gui/clim-esa/platform.lisp)。
 - 主题：[faces.lisp](../code/theme/faces.lisp)、[theme.md](theme.md)。
 - 解析：[markdown-nodes.lisp](../../eikonal.markdown/markdown-nodes.lisp)、
   [message-node.lisp](../code/chat/message-node.lisp)。

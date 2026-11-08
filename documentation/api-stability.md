@@ -7,14 +7,14 @@
 >
 > 2026-11-07：定位改为**个人工作室**（[architecture.md §1.0](architecture.md) /
 > §1.4）。分层不再是对第三方的兼容承诺，而是「未来的自己」的共享面记录：
-> `:stable` = 被两个以上同级包共用、或 `extending.md` 写到的面；单包私有管道在
-> `:internal`，仍导出但不承诺。导出总数不变，收缩的是承诺。
+> `:stable` = 被两个以上同级包共用、`extending.md` 写到，或是零引用的定义/自省入口；
+> 单包私有管道在 `:internal`，仍导出但不承诺。导出总数不变，收缩的是承诺。
 
 ## 0. 一句话
 
 `eikonal.api` 的导出分三层：**:stable 共享面**、**:experimental 未来协议**、
-**:internal 单包私有/历史出口**。分层表就是记录本身；包只引用 `eikonal.api`，
-其中 `extending.md` 只引用 `:stable`。
+**:internal 单包私有/历史出口**。分层表就是记录本身；包以 `eikonal.api` 为入口（`eikonal.markdown` 仍直接引用 `eikonal.document` 与
+`eikonal.editor.base`，待收口，见 [status.md](status.md) §3.3），其中 `extending.md` 只引用 `:stable`。
 
 ## 1. 为什么只搬家、不删符号
 
@@ -27,8 +27,8 @@
 
 | 层 | 含义 | 兼容承诺 | 谁能用 |
 | --- | --- | --- | --- |
-| `:stable` | 被两个以上同级包共用，或 `extending.md` 写到的面 | **冻结**：不删、不改语义；只做加法（并升 `+api-surface-version+`） | 所有包；文档示例 |
-| `:experimental` | typeset 盒协议、主题、平台 provider/自省细节等未来协议 | 可以改，改前在 CHANGELOG 说明 | 包要用必须在清单里显式声明；当前九个包没有引用 |
+| `:stable` | 被两个以上同级包共用、`extending.md` 写到，或是零引用的定义/自省入口 | **冻结**：不删、不改语义；只做加法（并升 `+api-surface-version+`） | 所有包；文档示例 |
+| `:experimental` | typeset 盒协议、主题、运行时 provider/自省细节等未来协议 | 可以改，改前在 CHANGELOG 说明 | 包要用必须在清单里显式声明；当前九个包没有引用 |
 | `:internal` | 单包私有管道与历史出口 | 不承诺；随时可能改/删 | 只有当前唯一使用者可以引用 |
 
 规则：

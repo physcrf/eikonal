@@ -151,7 +151,7 @@
   报 `COMMAND_NOT_AGENT_CALLABLE` / `COMMAND_ARGS_UNSUPPORTED`，不会「先跑再说」。
 
 包作者用法见 [extending.md](extending.md)；审计是
-`dev/audits/check-command-contract.lisp`（14 条声明、fail-closed、M-x 与平台同一条
+`dev/audits/check-command-contract.lisp`（14 条声明、fail-closed、M-x 与运行时同一条
 `execute-frame-command` 路径、撤销组）。
 
 ### 6.1 命令结果（Cut 2）

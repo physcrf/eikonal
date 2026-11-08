@@ -2,7 +2,7 @@
 
 > 状态：current；最后核对：2026-11-05（引用扫描扩到 11 个同级 checkout）。
 
-> 2026-10-30。这套 `C-h` 命令同时是平台的**人类侧自省面**：平台规划要求它的数据层先于
+> 2026-10-30。这套 `C-h` 命令同时是运行时的**人类侧自省面**：自省规划要求它的数据层先于
 > agent 工具存在，并作为同一服务的第一个消费者（见
 > [platform-roadmap.md](platform-roadmap.md) P1）。
 >
@@ -223,7 +223,7 @@ SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load check-help.lisp
 
 2026-10-25 现跑通过；项数以 `check-help.lisp` 的 `@@@` 汇总为准。
 
-## 10. 平台自省同源与 schema
+## 10. 运行时自省同源与 schema
 
 `PLATFORM-*`（`code/gui/clim-esa/platform.lisp`）把 `C-h` 的数据层整理成 plist 给
 agent 工具与审计用，不自己解析帮助文本：

@@ -101,7 +101,7 @@ eikonal 调 `make-pattern-from-bitmap-file` 时不带 `:format`，走的是 opti
 - GIF/WebP 动画（APNG 已支持；GIF 仍只取第一帧）；
 - ICC/CMYK 色彩管理、EXIF orientation（后续可单列）；
 - 远程 URL 抓取（默认不做，安全/缓存策略另议）；
-- 系统剪贴板贴图、拖放（需要平台层，后续）。
+- 系统剪贴板贴图、拖放（需要系统层，后续）。
 
 ## 3. 设计不变量
 
@@ -175,7 +175,7 @@ eikonal 调 `make-pattern-from-bitmap-file` 时不带 `:format`，走的是 opti
   重画）；剩下的只是低分辨率缩略图重采样。
 - 聊天 Markdown 图片按会话锚点解析相对路径；URL 仍只显示 alt（除非另做抓取）。
 - Markdown 编辑器里的 `![]()` 对象化：单独评估（涉及 `document-parse` 与源码 span 语义）。
-- 系统剪贴板贴图、拖放：平台层，后续。
+- 系统剪贴板贴图、拖放：系统层，后续。
 
 **验收**：大图首次显示不卡 UI；聊天本地图能显示；其余按需。
 

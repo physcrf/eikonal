@@ -10,7 +10,7 @@
   作者的个人工作室，不是对外平台；撤回「平台 / L3 / 第三方生态」目标。README、
   status、documentation 索引同步；[platform-roadmap.md](documentation/platform-roadmap.md)
   降级为工作台排序参考，P3 的第三方生态 / API 冻结取消。
-- API：`:stable` 重新定义为「被两个以上同级包共用，或 `extending.md` 写到的面」；
+- API：`:stable` 重新定义为「被两个以上同级包共用、`extending.md` 写到，或零引用的定义/自省入口」；
   200 → 92，108 个单包私有符号降为 `:internal`（仍导出，不承诺）。导出总数仍 493，
   运行时 API 仍 13，九个包不改。
 - 审计：`check-api-surface` 允许九个包引用单包私有的 `:internal`，新增「没有两个包

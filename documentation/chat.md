@@ -189,7 +189,7 @@
 - 凭据：进程环境 > `~/.dsh/.credentials.json` > `<cwd>/.env` > `~/.dsh/.env`；
   `~/.eikonal.d/config.lisp` 可以 `(setf (uiop:getenv "DEEPSEEK_API_KEY") "…")`。
 - `EIKONAL_CHAT_MODE=editor-read|editor-act|runtime-read|runtime-dev`：动作空间档，装树
-  时按档裁**平台工具面**（默认 `editor-act`；空/未设也是它；非法值报错）。
+  时按档裁**运行时工具面**（代码里仍叫 platform 工具）（默认 `editor-act`；空/未设也是它；非法值报错）。
   - `editor-read` 11 个只读编辑器工具；`editor-act` 15 个（+ edit/call-command/undo/redo）；
     `runtime-read` 18 个（11 + 7 个只读 `lisp-*`，**没有** `editor-edit`）；
     `runtime-dev` 27 个（显式开启；`lisp-eval` / `lisp-load-*` / `lisp-compile` 仍逐次审批）。

@@ -41,7 +41,7 @@ sbcl --non-interactive --load check-document-model.lisp
 
 | 审计 | 覆盖 |
 | --- | --- |
-| `check-agent-eval` | Tier A 评测：脚本驱动的平台任务（无模型、确定性） |
+| `check-agent-eval` | Tier A 评测：脚本驱动的运行时任务（无模型、确定性） |
 | `check-action-space` | 动作空间四档：可见集 = 契约 §2、隐藏即 UNKNOWN_TOOL、逐 agent 限制、restrict 失败回滚创建、会话事件 last-wins、晚注册 fail-open |
 | `check-approval-bridge` | 审批桥：approval/request 的问答形状、允许/拒绝/取消映射、无界面时 fail closed |
 | `check-audit-contract` | 每个审计脚本必须有失败退出路径（静态契约）；每个门禁审计必须在 `manifest.sexp` 里登记 |
@@ -130,14 +130,14 @@ sbcl --non-interactive --load check-document-model.lisp
 | `check-perf-budget` | 性能/内存预算：10MB 文本、5000 条消息投影、首次排版、增量排版；超上限红、慢 20% 报警（Q1-A6） |
 | `check-package-workspace` | 六包发现/递归依赖/卸载保护 |
 | `check-packages` | 版本/约束、目录归档/索引、依赖顺序、安装/加载/卸载/升级/删除、回滚、主题包 |
-| `check-platform-command` | 平台命令调用：声明、拒绝、撤销组 |
-| `check-command-contract` | 命令契约：元数据唯一源、fail-closed、M-x/平台同一路径、撤销组 |
-| `check-platform-same-source` | 平台自省同源：全部命令/模式/缓冲区/selection/node、schema 版本 |
+| `check-platform-command` | 运行时命令调用：声明、拒绝、撤销组 |
+| `check-command-contract` | 命令契约：元数据唯一源、fail-closed、M-x/运行时同一路径、撤销组 |
+| `check-platform-same-source` | 运行时自省同源：全部命令/模式/缓冲区/selection/node、schema 版本 |
 | `check-document-bypass` | document 旁路：跨文档写、直接编辑、软换行边界、公式 K1d |
 | `check-api-surface` | eikonal.api 分层：表↔导出一一对应、共享面文档、九包只读 stable 或单包私有 internal、两包不得共用一个 internal |
-| `check-platform-edit` | 平台编辑：revision CAS、快照 ops、单事务/回滚、对象与 tree 边界、只读/上限、光标与存盘（离屏） |
+| `check-platform-edit` | 运行时编辑：revision CAS、快照 ops、单事务/回滚、对象与 tree 边界、只读/上限、光标与存盘（离屏） |
 | `check-platform-page` | 产物观察：PDF 页 → PNG |
-| `check-platform-query` | 平台查询面：命令/模式/缓冲区/选区/节点/文档 |
+| `check-platform-query` | 运行时查询面：命令/模式/缓冲区/选区/节点/文档 |
 | `check-platform-runtime` | 宿主运行时只读查询 |
 | `check-platform-self` | 自举构建：一次性子进程 cold build |
 | `check-platform-write` | 宿主运行时受限写（compile/eval/load-system） |

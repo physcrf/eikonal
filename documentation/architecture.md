@@ -320,7 +320,7 @@ kind 由对应包在加载时登记。
 | **runtime** | 包被激活后注册进镜像的模式、命令、钩子 | load / unload |
 
 语言包与 `eikonal/` 同级 checkout（`../eikonal.<name>/`），默认不加载；
-第三方包放 `~/.eikonal.d/packages/<name>-<version>/`。
+非同级 checkout 的包放 `~/.eikonal.d/packages/<name>-<version>/`。
 
 ### 4.3 发现与加载
 
@@ -345,11 +345,17 @@ kind 由对应包在加载时登记。
 
 ### 4.5 边界
 
-`eikonal.api` 是包唯一**应该**依赖的 eikonal 包；CLIM 自己的公开 API 仍可直接用。
-九个可安装包（markdown / math / image / link / smex / eikon / pdf / ebib / latex）都声明
-`eikonal.api`，不再引用 `eikonal.editor.base` / `eikonal.base` 内部符号；rich-text
-已入核，直接依赖 editor.base/base/cluffer。公共 API 已导出 inline-object、
+包的公开入口是 `eikonal.api`；CLIM 自己的公开 API 仍可直接用；`eikonal.base` /
+`eikonal.editor.base` / `eikonal.document` 都是核心系统，包不应直接依赖它们的内部
+符号（document 模型的公开面已从 `eikonal.api` 导出）。九个可安装包（markdown /
+math / image / link / smex / eikon / pdf / ebib / latex）都声明 `eikonal.api`；
+rich-text 已入核，直接依赖 editor.base/base/cluffer。公共 API 已导出 inline-object、
 decoration、document 模型与 renderer 协议。
+
+**边界现状（2026-11-07）**：八个包的 `eikonal.base::` / `eikonal.editor.base::` 与
+单冒号引用为 0；`eikonal.markdown` 仍有内部引用与 `eikonal.document` 直接依赖，
+`check-package-api-boundary` 5 项红。明细与收口方向见 [status.md](status.md) §3.3；
+这是已知债务，不在文档里假装是 0。
 
 **分层按个人工作室口径（2026-11-07 收缩）**：`:stable` 只覆盖被两个以上包共用、
 或 `documentation/extending.md` 写到的面（当前数字见 [status.md](status.md) §3.3）；单包私有的管道符号在

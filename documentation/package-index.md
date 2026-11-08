@@ -23,8 +23,9 @@
 - **API**：包要求的最小运行时 API（清单 `:api-version`）。运行时 API 当前是 13
   （[status.md](status.md) §3.3）。比运行时大的清单会被拒绝加载。
 - **系统 / 入口系统**：`ebib` 是两个系统（核心 + UI），入口是 UI；其余包一个系统。
-- 九个包都只读 `eikonal.api`：v13 起单冒号引用也清零，`.asd` 不再依赖
-  `eikonal.base` / `eikonal.editor.base`；门禁是 `check-package-api-boundary`。
+- 九个包都以 `eikonal.api` 为入口；八个包的单冒号引用已清零，`eikonal.markdown`
+  仍有边界债（明细见 [status.md](status.md) §3.3）。`.asd` 不再依赖
+  `eikonal.base` / `eikonal.editor.base`。
 
 ## 门禁与安装
 

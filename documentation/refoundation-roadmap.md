@@ -405,7 +405,7 @@ ASDF 是天然的插件加载器：插件就是一个 system，`asdf:load-system
 
 ### 5.1 capability manifest
 
-平台契约已经写好，但它仍是“文档 + 两处实现”。做一份 `capabilities.sexp`：
+运行时契约已经写好，但它仍是“文档 + 两处实现”。做一份 `capabilities.sexp`：
 
 ```lisp
 (:capability :editor-edit
