@@ -63,7 +63,7 @@ constructed、一条消息是原始 plist 还是对象。
 - 测试：`core/session/tests/event.lisp` 两条、`llm/llm/tests/typed-message.lisp`
   一条；断言打印**不泄漏 content**。
 
-### slice 1 — 去双入口（1a 已决定 + 1b 迁移，2–4 天）
+### slice 1 — 去双入口（已完成：1a 决定 + 1b 迁移）
 
 - **1a 已完成**：决定见 `eikonal.harness/docs/session-event-boundary.md`——
   wire 存储、typed reader、`cons` 是唯一 seam。
@@ -203,6 +203,19 @@ constructed、一条消息是原始 plist 还是对象。
 - 守卫：`check-event-data.py` 新增第二组模式（envelope 直读）与具名位置
   （seam / codec / `schedule/schedule`），当前 **192 在具名位置，0 在外**。
 - 下一步：slice 2（restart 策略接口）或 slice 3 的 listener 协议。
+
+### 2026-11-08 — slice 1 收口 + slice 3 起步（event-message）
+
+- slice 1：`check-event-data.py` 的 envelope 规则显示 **0 处在具名位置之外**，
+  time-context 已迁；按修订后的判据（codec/seam 外无直读）视为完成。
+- slice 3 起步：`core/session` 新增 `event-message` 泛型——`user-message-event`、
+  `message-envelope-event`、未知类型（NIL）、raw wire plist 各一个方法；
+  调用方不用先知道类名。
+- 迁了 5 处：`core/session/src/repair.lisp`、`subagent/assistant-output`、
+  `compaction/tool-pairing`、`context/agent-instructions`（2 处）。
+- 证据：`core.session` **1380 checks**；`subagent`/`compaction`/
+  `agent-instructions` 共 11 套件全绿；stage / event-data / exported-signatures /
+  package-internals / docstrings 全绿。
 
 ### 2026-11-08 — slice 2 第一处（插件激活）
 
