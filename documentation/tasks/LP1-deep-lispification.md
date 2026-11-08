@@ -249,6 +249,17 @@ constructed、一条消息是原始 plist 还是对象。
   `check-warnings.sh --reuse` **WARNINGS-OK project=0**；asd / plist / docstrings /
   stage / package-internals / exported-signatures 全绿。
 
+### 2026-11-08 — slice 5 第二步：scheduler 拆出 index.lisp
+
+- `core/tools/src/index.lisp` **2,346 → 2,102 行**；新增
+  `core/tools/src/scheduler.lisp`（257 行：`dispatch-scheduled-execution` …
+  `tool-runtime-execute`）。
+- INDEX 不引用这一块，BATCH 和 RUN-CODE 引用；加载顺序
+  `index → scheduler → dispatch-pool/batch/run-code`，**不需要**前向声明。
+- 证据：`core.tools` **2183 checks**、native/PTC executor 6/8；
+  `check-warnings.sh --reuse` **WARNINGS-OK project=0**；asd / plist / docstrings /
+  stage 全绿。
+
 ### 2026-11-08 — slice 2 第一处（插件激活）
 
 - 改了：`cordis/src/{package,registry}.lisp`（导出 `skip-plugin`；`activate-plugin-class`
