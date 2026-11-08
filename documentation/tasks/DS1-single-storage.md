@@ -152,6 +152,10 @@ caret     := atomic | editable（profile + 按 kind 覆盖）
   （`:buffer` backend）、`session-edit`、`session-undo/redo`、只读拒绝、改动标记、
   `document-of-buffer`/`document-form` 都已可用。
   `dev/audits/check-text-buffer.lisp` 32 项全绿（含 100k 行写回逐字节一致）。
+- ✅ **文件 I/O**：`fill-buffer-from-stream` 加 document-cursor 方法（读盘 → 光标处
+  一次插入）；`read-path-into-buffer` / `write-buffer-to-path` 在 text-buffer 上
+  跑通（正文、filepath、file-format、modified、写回、再读回）。
+  `check-file-io` 增加 text-buffer 一段（8 项）。
 - ⬜ **还没切换**：`standard-buffer` / `derived-buffer` 仍是 Cluffer；
   界面层的 `(typep … 'standard-buffer)`、`edit:point`、raw 写白名单、
   transcript 重建都还没动。下一步：按审计结果把 standard-buffer 的消费者改成
@@ -537,8 +541,13 @@ file-format）、没有命令/模式集成；这些正是 P2/P3 的工作量所�
 - `check-text-buffer.lisp` → 44 项，0 失败，`=== TEXT-BUFFER-OK ===`。
 - 门禁：`./dev/check-all.sh --only 'file-io,document-*,tree-*,block-edit-fuzz,markdown-*,kill-ring,isearch,completion,editor-tools,chat-*'`。
 
+- 文件 I/O：`check-file-io.lisp` 增加 text-buffer 段（8 项：读盘正文、file-format、
+  modified、编辑、写回 filepath、再读回），全部通过。
+
 **踩到的坑**
 
+- 读盘设置的是 write-time/saved/format，**不设 filepath**（那是 make-file-buffer 的
+  事）；审计里别在 read 后断言 filepath。
 - `text-document-edit.lisp` 里的 `%nodes-text` 与 `document-session-tree.lisp` 的
   同名函数冲突（同一包、后加载的覆盖前者），只有传入真正 `line-break` 节点时才
   炸出来；已改名 `%text-document-nodes-text`。这类同包私有函数重名应在新增时

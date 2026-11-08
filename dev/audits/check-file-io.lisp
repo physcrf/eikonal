@@ -205,6 +205,41 @@
            (string= "plain.txt" (eikonal.esclados.utils:name tab))
            (format nil "~s" (eikonal.esclados.utils:name tab)))))
 
+;;; ---------------------------------------------------------------------------
+;;; 6b. TEXT-BUFFER 走同一套文件入口（DS1 P3）
+;;; ---------------------------------------------------------------------------
+
+(let* ((path (merge-pathnames "text-buffer.txt" *dir*))
+       (text (format nil "第一行~%第二行~%"))
+       (buffer (eikonal.base:make-text-buffer-from-string "")))
+  (write-file-string text path)
+  (eikonal.editor.base::read-path-into-buffer buffer path)
+  (check "text-buffer：读盘后正文一致"
+         (string= (eikonal.base:buffer-text buffer) text)
+         (format nil "got=~s" (eikonal.base:buffer-text buffer)))
+  (check "text-buffer：读盘后不算有改动"
+         (not (eikonal.base:buffer-modified-p buffer)) "")
+  (check "text-buffer：file-format 是 :text"
+         (eq (eikonal.base:buffer-file-format buffer) :text) "")
+  (eikonal.text.editing:insert-items (eikonal.text.editing:point buffer) "改")
+  (check "text-buffer：编辑后有改动"
+         (eikonal.base:buffer-modified-p buffer) "")
+  (eikonal.editor.base::write-buffer-to-path buffer path)
+  (check "text-buffer：写盘后 filepath 记着路径"
+         (equal (namestring path)
+                (namestring (eikonal.editor.base::buffer-filepath buffer)))
+         "")
+  (check "text-buffer：写盘后不算有改动"
+         (not (eikonal.base:buffer-modified-p buffer)) "")
+  (check "text-buffer：盘上正文是编辑后的"
+         (string= (file-string path) (eikonal.base:buffer-text buffer)) "")
+  (let ((again (eikonal.base:make-text-buffer-from-string "")))
+    (eikonal.editor.base::read-path-into-buffer again path)
+    (check "text-buffer：再读回来与写出去的一致"
+           (string= (eikonal.base:buffer-text buffer)
+                    (eikonal.base:buffer-text again))
+           "")))
+
 (let* ((path (merge-pathnames "doc.eik" *dir*))
        (buffer (make-buffer (format nil "文档的正文~%第二行~%"))))
   (eikonal.editor.base::write-buffer-to-path buffer path)

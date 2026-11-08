@@ -61,6 +61,23 @@
   (%document-cursor-insert cursor (%items-text (subseq items start end))))
 
 ;;; ---------------------------------------------------------------------------
+;;; 文件载入
+;;; ---------------------------------------------------------------------------
+
+(defmethod fill-buffer-from-stream ((cursor document-cursor) stream)
+  "把 STREAM 的剩余字符插到 CURSOR 处（file I/O 的载入路径）。
+
+file-io 只是「读盘 → 往光标处填」；对 text-buffer，光标是 document cursor，
+这里读完整块再插一次，比逐字符走 text.editing 少一堆事务。"
+  (let ((text (with-output-to-string (out)
+                (let ((chunk (make-string 8192)))
+                  (loop for count = (read-sequence chunk stream)
+                        while (plusp count)
+                        do (write-string chunk out :end count))))))
+    (%document-cursor-insert cursor text)
+    cursor))
+
+;;; ---------------------------------------------------------------------------
 ;;; 删除
 ;;; ---------------------------------------------------------------------------
 

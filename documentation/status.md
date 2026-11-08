@@ -244,8 +244,11 @@ selected=167 passed=167 failed=0`）。第一次跑选了 167 个但含第三方
   审计；text-buffer 还带懒建 site（`edit:point`/mark/insert-items/move-cursor-to-line
   可用）。消费者里「buffer backend」的 `standard-buffer` 判断改成 `base:buffer`
   （with-current-cursor / platform / document-surface / main-surface / editor-tools /
-  caret），并新增 `document-position-line-column` generic。standard-buffer/
-  derived-buffer 仍是 Cluffer，界面切换与 raw 写白名单清理是 P3 的下一步。P0 量到的两个硬点仍在：100k 行 isearch
+  caret），并新增 `document-position-line-column` generic。文件 I/O 也已跑通：
+  `fill-buffer-from-stream` 有 document-cursor 方法，`read-path-into-buffer` /
+  `write-buffer-to-path` 在 text-buffer 上做完整往返（check-file-io 新增一段）。
+  standard-buffer/derived-buffer 仍是 Cluffer，界面切换与 raw 写白名单清理是 P3 的
+  下一步。P0 量到的两个硬点仍在：100k 行 isearch
   3.26s 且默认 1GB 堆耗尽——那是 P2/P3 的硬点。G2 之前不删 cluffer，
   G3 之后才删。
 
