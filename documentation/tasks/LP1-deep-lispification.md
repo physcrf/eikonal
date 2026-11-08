@@ -42,6 +42,11 @@
 （以及 `session-events` 的默认值），**1b 再删回退**。不先做 1a 就删 `cons`，
 等于把 18 个 `session-events` + 19 个 `session-at` 调用点连同测试一起炸掉。
 
+**1a 已收口（2026-11-08）**：选 wire 存储 + typed reader，`cons` 方法保留为唯一
+seam；决定与规则见
+[`../../../eikonal.harness/docs/session-event-boundary.md`](../../../eikonal.harness/docs/session-event-boundary.md)。
+因此 slice 1 的出口不再是 `cons` 7→0，而是「codec 外没有事件 plist 直读」。
+
 ## 2. 切片
 
 顺序即优先级。每片单独一个窗口、单独一个 tag；片内先写会红的守卫/测试，再改代码。
@@ -58,15 +63,14 @@ constructed、一条消息是原始 plist 还是对象。
 - 测试：`core/session/tests/event.lisp` 两条、`llm/llm/tests/typed-message.lisp`
   一条；断言打印**不泄漏 content**。
 
-### slice 1 — 去双表示（1a 决定 + 1b 执行，2–4 天）
+### slice 1 — 去双入口（1a 已决定 + 1b 迁移，2–4 天）
 
-- **1a 先决**：写一页决定（`docs/`）：会话日志是 wire-first（保留 plist 默认，
-  `cons` 方法继续当 reader 适配器）还是 object-first（`session-events` 默认
-  `:decode t`，wire 只在 store codec）。选定后按决定迁移 18 个 `session-events`
-  + 19 个 `session-at` 调用点，再进 1b。
-- **1b 删回退**：`core/session/src/event.lisp` 删
-  `(defmethod <reader> ((event cons)) …)` 回退，`decode-event` 成为唯一入口；
-  生产 `(getf (event-data …))` 从 4 清到 0。
+- **1a 已完成**：决定见 `eikonal.harness/docs/session-event-boundary.md`——
+  wire 存储、typed reader、`cons` 是唯一 seam。
+- **1b 迁移**：把 codec/seam 之外的 `(getf <event> …)` 全部改走 accessor。
+  2026-11-08 已迁 `context/time-context/src/fold.lisp`（projection 不再重拼
+  plist）；剩 `schedule/schedule/src/fold.lisp`、`core/session/src/repair.lisp`、
+  `session/session-log-deepseek`。
 - `llm/llm/src/message.lisp`：`create-*-message` 直接返回对象；`encode-message` 只留在
   provider adapter（`llm-deepseek` 的两个 serialize 文件）。
 - `core/tools/src/index.lisp`：`tool-runtime-execute` 默认 `:typed`；plist 只给
@@ -134,7 +138,7 @@ constructed、一条消息是原始 plist 还是对象。
 
 | 判据 | 命令 | 现在 → 目标 |
 | --- | --- | --- |
-| `cons` 回退方法 | 扩 `tools/check-event-data.py` | 7 → 0 |
+| codec 外事件 plist 直读 | 扩 `tools/check-event-data.py` | 3 个文件（5 处）→ 0（`cons` 保留为 seam） |
 | 裸字符串 error | 新 `tools/check-plain-errors.py` | 209 → <50 |
 | 生产 restart | `tools/check-restarts.py` | 2 → ≥10，handler-bind ≥3 |
 | plist 预算 | `tools/check-plist-boundary.py` | `session/` 1,786、`llm/` 843；各再降 50%，只允许 codec 文件 |
@@ -184,6 +188,16 @@ constructed、一条消息是原始 plist 还是对象。
   `./run-tests.sh core/session llm.llm` 4 套件全绿（含消息打印测试）；
   `tools/check-lispification-stage.py`、`tools/check-event-data.py` 全绿。
 - 数字：事件的 `print-object` / `describe-object` 从 0 → 有；打印不泄漏 content。
-- 阻塞：slice 1 的 `cons` 回退是承重结构（见 §1.1），要先做 1a 的决定。
-- 下一步：slice 1a 决定文档 + 按决定迁移 `session-events` / `session-at` 调用点。
+
+### 2026-11-08 — slice 1a（表示决定）+ 1b 第一处
+
+- 决定：`eikonal.harness/docs/session-event-boundary.md`——wire 存储 + typed
+  reader；`cons` 是唯一 seam，不再以 7→0 为出口。
+- 改了：`context/time-context/src/fold.lisp`（`apply-time-context` 走
+  `event-type`/`event-time`/`event-data`；projection 直接传事件，不再重拼 plist）、
+  `context/time-context/tests/suite.lisp`（decoded-event 一条）。
+- 跑了：`./run-tests.sh time-context` **69 checks 全绿**；
+  `check-lispification-stage`、`check-event-data`、`check-docstrings` 全绿。
+- 下一步：迁 `schedule/fold.lisp`、`repair.lisp`、`session-log-deepseek`，
+  然后把这 3 处加进 `check-event-data.py` 的预算，锁死 0。
 
