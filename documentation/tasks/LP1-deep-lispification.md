@@ -302,6 +302,19 @@ constructed、一条消息是原始 plist 还是对象。
   与 signal 不进打印）。
 - 证据：`core.tools` **2186 checks**；stage / docstrings 全绿。
 
+### 2026-11-08 — object-first 迁移启动（session reader 棘轮）
+
+- `session-at` 增加 `&key decode`，与 `session-events` 对齐；新增
+  `tools/check-session-readers.py` + `tools/session-readers.budget`，统计没写
+  `:decode` 的调用点，并接进阶段守卫。
+- 首批 10 处显式化：`context/agent-instructions`（3）、`skill`（1）、
+  `goal/tool-goal`（1）取对象；`compaction-basic`（3）、`compaction-tool-result-pruner`
+  （1）、`compaction-image-offload`（1）显式要 wire。
+- 数字：production **36 → 26**，tests 270（未动）。计划是把两边都降到 0，再把
+  `session-events` / `session-at` 的默认翻成对象——这样翻转不改变任何调用点行为。
+- 证据：`context` / `skill` / `goal` / `compaction` **14 套件全绿**；
+  `check-lispification-stage` 全绿。
+
 ### 2026-11-08 — slice 2 第一处（插件激活）
 
 - 改了：`cordis/src/{package,registry}.lisp`（导出 `skip-plugin`；`activate-plugin-class`
