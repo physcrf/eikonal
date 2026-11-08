@@ -343,10 +343,13 @@
                    agent :editor-act :open))
            (second (eikonal.chat.harness::record-action-space-selection
                     agent :runtime-read :reopen))
+           ;; 读 wire 视图：SECOND 是 SESSION-APPEND 返回的 logged plist，测试认的是
+           ;; last-wins 的那一条本身；默认 reader decode 成对象后 EQ 不再成立。
            (selected (remove-if-not (lambda (event)
                                       (eq :action-space/selected
                                           (eikonal.harness.core.session:event-type event)))
-                                    (eikonal.harness.core.session:session-events session))))
+                                    (eikonal.harness.core.session:session-events
+                                     session 0 nil :decode nil))))
       (check "事件写进会话日志且类型正确"
              (eq :action-space/selected
                  (eikonal.harness.core.session:event-type first)))
