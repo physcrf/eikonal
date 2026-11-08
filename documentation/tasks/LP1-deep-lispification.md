@@ -281,6 +281,20 @@ constructed、一条消息是原始 plist 还是对象。
   `check-warnings.sh --reuse` **WARNINGS-OK project=0**；asd / plist / docstrings /
   stage 全绿。
 
+### 2026-11-08 — slice 5 第五步：result-plumbing 拆出，index ≤ 800
+
+- `core/tools/src/index.lisp` **832 → 732 行**（本轮从 1,631 起，共三刀）；
+  新增 `core/tools/src/result-plumbing.lisp`（108 行：`%error-result`、
+  `tool-aborted-result`、fused signal 等）。
+- 加载顺序 `index → result-plumbing → registry → execution-pipeline → scheduler
+  → dispatch-pool/batch/run-code`。
+- **slice 5 对 core/tools 的「单文件 ≤800」目标达成**；仍 >1000 行的文件是
+  `session-format-v0-to-v1/payload-validation.lisp`（1,492）与
+  `fs-local/fsio.lisp`（1,450），属 codec/系统调用面，另立窗口。
+- 证据：`core.tools` **2183 checks**、native/PTC executor 6/8；
+  `check-warnings.sh --reuse` **WARNINGS-OK project=0**；asd / docstrings /
+  stage 全绿。
+
 ### 2026-11-08 — slice 2 第一处（插件激活）
 
 - 改了：`cordis/src/{package,registry}.lisp`（导出 `skip-plugin`；`activate-plugin-class`
