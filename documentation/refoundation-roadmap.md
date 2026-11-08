@@ -268,6 +268,10 @@ ASDF 是天然的插件加载器：插件就是一个 system，`asdf:load-system
 > 完成的是「TS 语义的 CL 实现」，不是「用 Lisp 重新设计 harness」。P0 是下一次
 > 上游升级前必须付的账；P1 才是「Lisp 化」剩余的三块。证据与指标仍以
 > [`lispification-status.md`](../../eikonal.harness/docs/lispification-status.md) 为准。
+> **2026-11-08 收口**：事件数据对象化、生产 restart、语义边界三块已落地，
+> object-first 读者也已默认返回对象；剩下的选择（值类型、schemastery 重写、
+> 另两个大文件）明确不做，见该文 §9 与
+> [`tasks/LP1-deep-lispification.md`](tasks/LP1-deep-lispification.md)。
 
 **已经可以结账的**（不再列为工作项）：
 
