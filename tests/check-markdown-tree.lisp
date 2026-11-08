@@ -19,8 +19,6 @@
 (defparameter *workspace*
   (uiop:pathname-parent-directory-pathname *repo-directory*))
 
-(asdf:initialize-source-registry
- `(:source-registry (:tree ,*workspace*) :inherit-configuration))
 (asdf:load-asd (merge-pathnames "eikonal.markdown.asd" *repo-directory*))
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.markdown" :silent t))
@@ -85,7 +83,7 @@
 
 (let ((document (parse-tree (cdr (assoc "标题" *fixtures* :test #'string=)))))
   (check "解析结果是 tree-document"
-         (typep document 'eikonal.base:tree-document)
+         (typep document 'eikonal.api:tree-document)
          (format nil "~s" (type-of document))))
 
 (let* ((text (cdr (assoc "标题" *fixtures* :test #'string=)))

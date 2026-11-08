@@ -95,7 +95,7 @@ UD1 Stage 2.4：blocks 只是解析缓存，不是内容真相；结构命令靠
              (setf start (1+ line-end)))
     nil))
 
-(defmethod eikonal.editor.base:mode-word-boundary-kind
+(defmethod eikonal.api:mode-word-boundary-kind
     ((mode markdown-mode) document text offset)
   "Markdown：围栏代码块里是 :CODE，其余交给 core 按节点类型兜底。"
   (declare (ignore mode document))
@@ -340,10 +340,10 @@ document surface session（树 document + path 光标/选区），只是 `:read-
     (if (null buffer)
         (eikonal.api:display-message "当前没有缓冲区")
         (let* ((document (eikonal.document:document-parse (buffer-text buffer) :markdown))
-               (session (eikonal.base:make-document-session
+               (session (eikonal.api:make-document-session
                          document :mode markdown-mode :backend :tree
                          :read-only t)))
-          (eikonal.editor.base:open-document-session
+          (eikonal.api:open-document-session
            session :title "*Markdown (rendered)*")
           (eikonal.api:display-message "Markdown 渲染视图已打开（只读）")))))
 
@@ -414,16 +414,15 @@ document surface session（树 document + path 光标/选区），只是 `:read-
           (or break-index (1- (length nodes)))))))
 
 (defun %markdown-tree-insert-block-command (kind &key (level 2))
-  (let* ((frame (eikonal.editor.base::document-editor-current))
-         (session (and frame (eikonal.editor.base:document-editor-session frame))))
+  (let ((session (eikonal.api:current-document-session)))
     (if (null session)
         (eikonal.api:display-message "当前窗口不是 document 编辑窗口")
-        (let ((document (eikonal.base:session-document session)))
+        (let ((document (eikonal.api:session-document session)))
           (if (not (typep document 'markdown-tree-document))
               (eikonal.api:display-message "当前文档不是 Markdown 树文档")
               (handler-case
-                  (let* ((caret (eikonal.base:view-state-caret
-                                 (eikonal.base:session-view-state session)))
+                  (let* ((caret (eikonal.api:view-state-caret
+                                 (eikonal.api:session-view-state session)))
                          (index (%markdown-tree-insert-index document caret)))
                     (eikonal.document:with-document-transaction (document)
                       (let ((transaction
@@ -437,17 +436,14 @@ document surface session（树 document + path 光标/选区），只是 `:read-
                                 session)))
                       (markdown-tree-insert-block document index kind
                                                   :level level :after t)
-                      (setf (eikonal.base:view-state-caret
-                             (eikonal.base:session-view-state session))
+                      (setf (eikonal.api:view-state-caret
+                             (eikonal.api:session-view-state session))
                             (eikonal.document:make-document-position
                              (min (1+ index)
                                   (1- (length (eikonal.document:document-nodes
                                                document))))
                              0)))
-                    (let ((pane (eikonal.editor.base:document-surface-pane-of-frame
-                                 frame)))
-                      (when pane
-                        (eikonal.editor.base:document-surface-refresh pane)))
+                    (eikonal.api:refresh-current-pane)
                     (eikonal.api:display-message "已插入新块"))
                 (error (condition)
                   (eikonal.api:display-message "~a" condition))))))))
@@ -492,9 +488,9 @@ document surface session（树 document + path 光标/选区），只是 `:read-
 
 (defun %markdown-tree-table-context (session)
   "从光标路径取 (values DOCUMENT TABLE-INDEX ROW COLUMN)；不在表格里给 NIL。"
-  (let* ((document (eikonal.base:session-document session))
-         (caret (eikonal.base:view-state-caret
-                 (eikonal.base:session-view-state session)))
+  (let* ((document (eikonal.api:session-document session))
+         (caret (eikonal.api:view-state-caret
+                 (eikonal.api:session-view-state session)))
          (path (eikonal.document:document-position-path caret)))
     (when (and (typep document 'markdown-tree-document)
                (>= (length path) 3))
@@ -507,8 +503,7 @@ document surface session（树 document + path 光标/选区），只是 `:read-
 
 (defun %markdown-tree-table-command (operation &key (row-delta 0) (column-delta 0))
   "统一的表格结构命令入口；OPERATION 见 ECASE。"
-  (let* ((frame (eikonal.editor.base::document-editor-current))
-         (session (and frame (eikonal.editor.base:document-editor-session frame))))
+  (let ((session (eikonal.api:current-document-session)))
     (multiple-value-bind (document table-index row column)
         (and session (%markdown-tree-table-context session))
       (if (null document)
@@ -548,14 +543,11 @@ document surface session（树 document + path 光标/选区），只是 `:read-
                                     (t :left))))
                        (markdown-tree-set-table-align
                         document table-index column next))))
-                  (setf (eikonal.base:view-state-caret
-                         (eikonal.base:session-view-state session))
+                  (setf (eikonal.api:view-state-caret
+                         (eikonal.api:session-view-state session))
                         (eikonal.document:make-document-position-path
                          (vector table-index) 0)))
-                (let ((pane (eikonal.editor.base:document-surface-pane-of-frame
-                             frame)))
-                  (when pane
-                    (eikonal.editor.base:document-surface-refresh pane))))
+                (eikonal.api:refresh-current-pane))
             (error (condition)
               (eikonal.api:display-message "~a" condition)))))))
 
@@ -601,17 +593,16 @@ document surface session（树 document + path 光标/选区），只是 `:read-
 (eikonal.api:define-internal-command (com-markdown-tree-toggle-task
                  :name "Toggle Markdown task in tree") ()
   "切换光标所在任务列表项的复选框（只对树文档有效）。"
-  (let* ((frame (eikonal.editor.base::document-editor-current))
-         (session (and frame (eikonal.editor.base:document-editor-session frame)))
-         (document (and session (eikonal.base:session-document session))))
+  (let* ((session (eikonal.api:current-document-session))
+         (document (and session (eikonal.api:session-document session))))
     (cond
       ((null session)
        (eikonal.api:display-message "当前窗口不是 document 编辑窗口"))
       ((not (typep document 'markdown-tree-document))
        (eikonal.api:display-message "当前文档不是 Markdown 树文档"))
       (t
-       (let* ((caret (eikonal.base:view-state-caret
-                      (eikonal.base:session-view-state session)))
+       (let* ((caret (eikonal.api:view-state-caret
+                      (eikonal.api:session-view-state session)))
               (path (eikonal.document:document-position-path caret))
               (index (aref path 0)))
          (handler-case
@@ -626,9 +617,7 @@ document surface session（树 document + path 光标/选区），只是 `:read-
                      (setf (eikonal.document:document-transaction-owner transaction)
                            session)))
                  (markdown-tree-toggle-task document index))
-               (let ((pane (eikonal.editor.base:document-surface-pane-of-frame frame)))
-                 (when pane
-                   (eikonal.editor.base:document-surface-refresh pane)))
+               (eikonal.api:refresh-current-pane)
                (eikonal.api:display-message "任务状态已切换"))
            (error (condition)
              (eikonal.api:display-message "~a" condition))))))))
@@ -688,7 +677,7 @@ document surface session（树 document + path 光标/选区），只是 `:read-
 (defun register-markdown-tree-format ()
   "把 `.md` / `.markdown` 登记成树文档格式（可编辑、最小重写保存）。"
   (setf *markdown-tree-format*
-        (eikonal.base:register-document-format
+        (eikonal.api:register-document-format
          "markdown-tree"
          :types '("md" "markdown")
          :mode 'markdown-mode
@@ -702,7 +691,7 @@ document surface session（树 document + path 光标/选区），只是 `:read-
 
 (defun unregister-markdown-tree-format ()
   (when *markdown-tree-format*
-    (eikonal.base:unregister-document-format '("md" "markdown"))
+    (eikonal.api:unregister-document-format '("md" "markdown"))
     (setf *markdown-tree-format* nil)))
 
 (register-markdown-tree-format)

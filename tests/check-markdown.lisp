@@ -17,15 +17,9 @@
 (defparameter *eikonal-directory*
   (merge-pathnames "eikonal/" *workspace*))
 
-;; markdown 用本仓显式 load-asd；image/math 也来自同级 checkout，显式注册，
-;; 避免源码树搜索的同名系统顺序不确定。
-(asdf:initialize-source-registry
- `(:source-registry
-   (:tree ,*workspace*)
-   :inherit-configuration))
-
-;; 先注册本仓 .asd，确保 "eikonal.markdown" 指向这份 checkout，而不是旧
-;; eikonal/code/builtin-packages/markdown。
+;; markdown 用本仓显式 load-asd；bootstrap 已把本仓与同级 checkout 精确注册，
+;; 这里不再覆盖 source registry —— (:tree workspace) 会先扫到 .mutation-worktree /
+;; dist/ 里的旧 eikonal，2026-11-07 实测会让 markdown 测试读到旧符号。
 (asdf:load-asd (merge-pathnames "eikonal.markdown.asd" *repo-directory*))
 
 (handler-bind ((warning #'muffle-warning))
@@ -93,7 +87,7 @@
 (let* ((text (format nil "before~%```~%(code)~%```~%after~%"))
        (mode (eikonal.api:find-mode "markdown-mode"))
        (kind-at (lambda (offset)
-                  (eikonal.editor.base:mode-word-boundary-kind mode nil text offset))))
+                  (eikonal.api:mode-word-boundary-kind mode nil text offset))))
   (check "围栏外的位置 kind 没意见（交给节点类型）"
          (null (funcall kind-at 0)))
   (check "围栏内容行是 :CODE"

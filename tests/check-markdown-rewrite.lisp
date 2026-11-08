@@ -19,8 +19,6 @@
 (defparameter *workspace*
   (uiop:pathname-parent-directory-pathname *repo-directory*))
 
-(asdf:initialize-source-registry
- `(:source-registry (:tree ,*workspace*) :inherit-configuration))
 (asdf:load-asd (merge-pathnames "eikonal.markdown.asd" *repo-directory*))
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.markdown" :silent t))
@@ -305,16 +303,19 @@
   "把第一个等于 OLD-TEXT 的文字 run 换成 NEW-TEXT（保留属性）；回答是否换了。"
   (let ((path (find-text-path document old-text)))
     (when path
-      (let ((node (eikonal.document:document-node-at-path document path)))
-        (eikonal.base::%tree-document-replace
-         document
-         (eikonal.document:make-document-range
-          (eikonal.document:make-document-position-path path 0)
-          (eikonal.document:make-document-position-path path
-                                                         (length old-text)))
-         (list (eikonal.document:make-text-run
-                new-text
-                :attributes (eikonal.document:node-attributes node))))
+      (let* ((node (eikonal.document:document-node-at-path document path))
+             (range (eikonal.document:make-document-range
+                     (eikonal.document:make-document-position-path path 0)
+                     (eikonal.document:make-document-position-path path
+                                                                    (length old-text))))
+             (session (eikonal.api:make-document-session
+                       document :mode eikonal.markdown:markdown-mode
+                       :backend :tree)))
+        (eikonal.api:session-edit
+         session :replace-text :range range
+         :nodes (list (eikonal.document:make-text-run
+                       new-text
+                       :attributes (eikonal.document:node-attributes node))))
         t))))
 
 (let* ((text (format nil "para **bold** end~%"))

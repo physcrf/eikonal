@@ -20,10 +20,6 @@
 (defparameter *workspace*
   (uiop:pathname-parent-directory-pathname *repo-directory*))
 
-(asdf:initialize-source-registry
- `(:source-registry
-   (:tree ,*workspace*)
-   :inherit-configuration))
 (asdf:load-asd (merge-pathnames "eikonal.markdown.asd" *repo-directory*))
 
 (handler-bind ((warning #'muffle-warning))
