@@ -217,6 +217,17 @@ constructed、一条消息是原始 plist 还是对象。
   `agent-instructions` 共 11 套件全绿；stage / event-data / exported-signatures /
   package-internals / docstrings 全绿。
 
+### 2026-11-08 — event-message 全量替换 + plugin-scope 可观测
+
+- 余下 10 处 `user-message-event-message` / `message-event-message` 调用改走
+  `event-message`：auto-review（3）、skill（1）、goal（3）、agent-loop（1）、
+  以及各自的包导入。
+- `cordis` 的 `plugin-scope` 增加 `print-object` / `describe-object`（仍持有的
+  disposer 数），scope 泄漏在 REPL 里可见。
+- 证据：`agent-loop`/`skill`/`goal`/`auto-review` **10 套件全绿**；`cordis` **458
+  checks**；stage / package-internals / exported-signatures / docstrings /
+  restarts 全绿。
+
 ### 2026-11-08 — slice 2 第一处（插件激活）
 
 - 改了：`cordis/src/{package,registry}.lisp`（导出 `skip-plugin`；`activate-plugin-class`
