@@ -73,7 +73,7 @@
     (check "汉字按字符补（不会砍出半个字符）" (and (string= result "文档") changed-p)
            (format nil "~s ~s" result changed-p))))
 
-;; 已经就在最长公共前缀上：补不动（候选自己也在被比的一侧，见 LONGEST-COMMON-PREFIX 注释）。
+;; 已经就在最长公共前缀上：补不动（候选自己也在被比的一侧，见 COMPLETION-COMMON-PREFIX 注释）。
 (multiple-value-bind (result changed-p)
     (eikonal.editor.base::complete-string "alp" '("alpha" "alpine"))
   (check "已经是最长公共前缀：只说没补动"
@@ -81,13 +81,13 @@
          (format nil "~s ~s" result changed-p)))
 
 (check "最长公共前缀：没有公共字符给空串"
-       (string= (eikonal.editor.base::longest-common-prefix '("abc" "def")) ""))
+       (string= (eikonal.base:completion-common-prefix '("abc" "def")) ""))
 (check "最长公共前缀：只剩一个候选时就是它自己"
-       (string= (eikonal.editor.base::longest-common-prefix '("solo")) "solo"))
+       (string= (eikonal.base:completion-common-prefix '("solo")) "solo"))
 (check "最长公共前缀：空表给空串"
-       (string= (eikonal.editor.base::longest-common-prefix '()) ""))
+       (string= (eikonal.base:completion-common-prefix '()) ""))
 (check "最长公共前缀：候选里有空串时给空串"
-       (string= (eikonal.editor.base::longest-common-prefix '("" "abc")) ""))
+       (string= (eikonal.base:completion-common-prefix '("" "abc")) ""))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 2. 名字 → 缓冲区

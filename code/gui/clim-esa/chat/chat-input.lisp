@@ -91,24 +91,6 @@ DOCUMENT-FORM —— 否则公式在模型眼里只是 `#<FORMULA …>` 这段�
 ;;; 读一行、发出去
 ;;; ---------------------------------------------------------------------------
 
-(defun longest-common-prefix (strings)
-  "STRINGS 的最长公共前缀（空表给空串）。
-
-按**字符**比，不按字节：候选里有汉字时按 `STRING=` 一段段砍会砍出半个字符。"
-  (if (null strings)
-      ""
-      (let ((first (reduce (lambda (a b) (if (< (length a) (length b)) a b)) strings)))
-        (subseq first 0
-                ;; 比的是 STRINGS 全体，不是 (REST STRINGS)：FIRST 是从里面挑出来的那一个，
-                ;; 它自己也在其中 —— 拿 `(rest strings)` 当被比的一侧，当 FIRST 恰好就是
-                ;; 第二个元素时（两个候选等长时 REDUCE 返回后一个）会变成「自己跟自己比」，
-                ;; 于是永远相等、前缀算成整个字符串（实测："abc"/"def" 得到 "def"）。
-                ;; 自己跟自己比一次没有代价，也改不了结果。
-                (loop for i from 0 below (length first)
-                      while (every (lambda (string) (char= (char string i) (char first i)))
-                                   strings)
-                      finally (return i))))))
-
 (defun complete-string (input completions)
   "把 INPUT 按 COMPLETIONS 补全，返回（补好的字符串，补动了吗）两个值。
 

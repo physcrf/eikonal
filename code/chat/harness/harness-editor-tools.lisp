@@ -30,32 +30,6 @@
   (let ((agent (getf exec :agent)))
     (and agent (eikonal.harness.core.agent:agent-session agent))))
 
-(defun %editor-buffers-text (&optional filter session)
-  "One line per open buffer; FILTER, when non-empty, keeps name/path substrings."
-  (if (not (chat:editor-bridge-active-p))
-      "当前窗口没有提供编辑器桥。"
-      (let ((buffers (chat:editor-buffers session)))
-        (setf buffers
-              (if (and filter (plusp (length filter)))
-                  (remove-if-not
-                   (lambda (buffer)
-                     (search filter
-                             (format nil "~a ~a"
-                                     (getf buffer :name)
-                                     (or (getf buffer :path) ""))
-                             :test #'char-equal))
-                   buffers)
-                  buffers))
-        (if (null buffers)
-            "没有匹配的缓冲区。"
-            (with-output-to-string (out)
-              (dolist (buffer buffers)
-                (format out "~a~@[  (~a)~]~:[~;  [未保存]~]~:[~;  [当前]~]~%"
-                        (getf buffer :name)
-                        (getf buffer :path)
-                        (getf buffer :modified)
-                        (getf buffer :current))))))))
-
 (defun %editor-read-text (designator &optional session)
   (if (not (chat:editor-bridge-active-p))
       (error "当前窗口没有提供编辑器桥，读不到未保存的缓冲区。")

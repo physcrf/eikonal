@@ -150,31 +150,12 @@ text-run node is inserted.
                  (values index offset)))))
         (t (values index offset))))))
 
+;; 与 document surface 共用同一套移动规则：兼容原语只做委托，不再各留一份实现。
 (defun document-editor-move-left (source index offset)
-  (let* ((nodes (eikonal.document:document-nodes source))
-         (node (nth index nodes)))
-    (cond
-      ((and node (eq (eikonal.document:node-kind node) :text) (plusp offset))
-       (values index (1- offset)))
-      ((plusp index)
-       (let ((previous (nth (1- index) nodes)))
-         (values (1- index)
-                 (if (and previous
-                          (eq (eikonal.document:node-kind previous) :text))
-                     (length (eikonal.document:node-text previous))
-                     0))))
-      (t (values index offset)))))
+  (%document-surface-move-left source index offset))
 
 (defun document-editor-move-right (source index offset)
-  (let* ((nodes (eikonal.document:document-nodes source))
-         (node (nth index nodes)))
-    (cond
-      ((and node (eq (eikonal.document:node-kind node) :text)
-            (< offset (length (eikonal.document:node-text node))))
-       (values index (1+ offset)))
-      ((< (1+ index) (length nodes))
-       (values (1+ index) 0))
-      (t (values index offset)))))
+  (%document-surface-move-right source index offset))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Frame
@@ -738,33 +719,9 @@ C-x C-w 的公共部分：命令层只负责读路径，写盘与名字由这里
           index (min offset (length (eikonal.document:node-text node)))))
         (t (eikonal.document:make-document-position index 0))))))
 
-(defun %document-editor-normalize-position (document position)
-  "把光标位置折成 fragment/删除合法的节点边界（文本尾 = 下一节点 0）。"
-  (let ((index (eikonal.document:document-position-index position))
-        (offset (eikonal.document:document-position-offset position)))
-    (let ((node (and (< index (eikonal.document:document-node-count document))
-                     (eikonal.document:document-node-at document index))))
-      (cond
-        ((and node (eq (eikonal.document:node-kind node) :text))
-         (if (>= offset (length (eikonal.document:node-text node)))
-             (eikonal.document:make-document-position (1+ index) 0)
-             (eikonal.document:make-document-position index offset)))
-        ((and node (plusp offset))
-         (eikonal.document:make-document-position index 0))
-        (t position)))))
-
-(defun %document-editor-normalize-range (document range)
-  (let* ((start (%document-editor-normalize-position
-                 document (eikonal.document:document-range-start range)))
-         (end (%document-editor-normalize-position
-               document (eikonal.document:document-range-end range))))
-    (if (eikonal.document:position<= start end)
-        (eikonal.document:make-document-range start end)
-        (eikonal.document:make-document-range end start))))
-
 (defun %document-editor-kill-range (pane session range)
   (let* ((document (base:session-document session))
-         (range (%document-editor-normalize-range document range))
+         (range (%document-surface-normalize-range document range))
          (start (eikonal.document:document-range-start range))
          (caret-after (%document-editor-caret-after-delete document start))
          (fragment (eikonal.document:document-fragment document range)))
