@@ -327,6 +327,16 @@ constructed、一条消息是原始 plist 还是对象。
 - 证据：19 套件（agent-loop/compaction/boot/jobs/subagent/auto-review）与 8 个
   session 套件全绿；stage 守卫全绿。
 
+### 2026-11-08 — object-first：tests 也全部显式
+
+- 79 个测试文件、270 处补 `:decode nil`；`SESSION-EVENTS` 有两个 optional，
+  省略 `from`/`to` 时补 `0 nil`，否则 `:decode` 会被当成 `from`（第一遍就是这么
+  炸出 36 个 `expected REAL` 的）。
+- `tools/session-readers.budget`：production **0** / tests **0**。两边调用点都表态，
+  默认值可以无行为变化地翻转。
+- 证据：全量 **166/167**（唯一红是 fs-sandbox 的只读 HOME 环境项）；`core.session`
+  **1380 checks** 全绿。
+
 ### 2026-11-08 — slice 2 第一处（插件激活）
 
 - 改了：`cordis/src/{package,registry}.lisp`（导出 `skip-plugin`；`activate-plugin-class`
