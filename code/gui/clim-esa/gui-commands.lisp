@@ -183,7 +183,7 @@ FIND-PACKAGE 兜住 —— 否则启动第一下就崩（用户 2026-10-26 报
           (ignore-errors
             (base:run-hook base:after-command-hook name frame)))
         ;; 键盘/脚本没有外部结果对象：把这条命令的结果留在 frame 上，供自省/审计读。
-        ;; 帧交接命令（agent 的 COM-EDITOR-CALL-COMMAND 等）跳过，别把里面那条盖掉。
+        ;; 帧交接命令（agent 的 COM-EDITOR-BRIDGE-READ）跳过，别把里面那条盖掉。
         (unless (or external
                     (member (first command) +command-handoff-command-names+
                             :test #'eq))

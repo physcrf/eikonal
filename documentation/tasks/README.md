@@ -2,7 +2,7 @@
 
 > 状态：current；最后核对：2026-11-08（0.3.1 已发布；EV1 / Q1 / UD1 / WB1 均已归档；
 > W0/W1/W2/W3 完成（路线收口、Cut 3a 第一片、树 surface 出口、Cut 2 命令结果），
-> W4（命令交接的 accessor / 重绘断言）为 design；LP1（harness 深层 Lisp 化）为
+> W4（命令交接的 accessor / 重绘断言）已完成（2026-11-08）；LP1（harness 深层 Lisp 化）为
 > in-progress，2026-11-08 slice 0（可观测性）完成，见 §1）。
 > LM1 地基最后一公里与 CH1 聊天输入框/焦点地基均已完成并归档，见
 > [../archive/](../archive/README.md)；缺口以 [../status.md](../status.md) §3 为准，
@@ -45,7 +45,7 @@ W0（路线收口：P2 判据、本队列）已于 2026-11-06 随文档更新完
 | W1 | Cut 3a 第一片：`gate-report.sexp` + 10 条 `manifest.sexp` + `--changed` | completed（2026-11-06） | 只改文档的 diff 跑 0 个审计且 <30s；改 `code/document/` 命中 3–5 条；`--full` 行为不变 | `dev/check-all.sh`、`dev/audits/manifest.sexp`、`dev/gate-report.sexp`、`dev/audits/check-audit-contract.lisp` |
 | W2 | Cut 1d：树 surface 出口（line view 只读） | completed（2026-11-06） | 树文档 IME 提交只改被碰 span；搜索偏移 ↔ 路径位置往返；line view 只读丢弃提交；相关审计全绿 | `dev/audits/check-document-surface.lisp`、`code/gui/clim-esa/isearch.lisp`、`code/gui/clim-esa/document-surface-motion.lisp`、`dev/audits/check-main-surface.lisp` |
 | W3 | Cut 2：`execute-command` + `command-outcome` + 5 条 restart | completed（2026-11-06；tag `cut-2`） | 键盘/agent/脚本走同一条路径；5 条失败可恢复；新增 `check-restarts` | `code/gui/clim-esa/command-outcome.lisp`、`gui-commands.lisp`、`editor-tools.lisp`、`platform-command.lisp`、`dev/audits/` |
-| W4 | 命令交接：`editor-call-on-frame` 的 frame accessor 与 minibuffer 重绘断言 | design（2026-11-07） | 真实 frame 上 reads/edits/commands 的交即可观测；`restarts` 连跑 ≥5 次稳定；之后才删 `COM-EDITOR-CALL-COMMAND` | `code/gui/clim-esa/editor-tools.lisp`、`gui-commands.lisp`、`dev/audits/check-command-contract.lisp`、`check-restarts.lisp` |
+| W4 | 命令交接：`editor-call-on-frame` 的 frame accessor 与 minibuffer 重绘断言 | completed（2026-11-08） | 真实 frame 上 reads/edits/commands 的交可观测（`check-command-contract` 147 项）；`restarts` 连跑 5/5；`COM-EDITOR-CALL-COMMAND` 与 `pending-editor-command` 已删 | `code/gui/clim-esa/editor-tools.lisp`、`gui-commands.lisp`、`dev/audits/check-command-contract.lisp`、`check-restarts.lisp` |
 | LP1 | harness 深层 Lisp 化：去双表示、restart 策略接口、协议取代回调表、值类型、拆 god files | in-progress（2026-11-08；slice 0/1 完成，2 第一处，3 进行中） | 见 [LP1-deep-lispification.md](LP1-deep-lispification.md) §3：codec 外事件 plist 直读 0、裸 `(error "` 209→<50、生产 restart 6→≥10、`Port of` 581/813→<50%、167 套件不回归 | 见任务文件 §4；只改 `../eikonal.harness/`，不碰 eikonal 的 CLIM/GUI |
 
 W1 结果（2026-11-06）：只改文档的 `--changed` 10s / 0 审计；改 `code/document/` 命中
@@ -93,6 +93,15 @@ W4 缘起（2026-11-07）：复核「删 frame 交接包装」时发现 `editor-
 所以 reads/edits/commands 的交接一直走直接调用；改正 accessor 后命令确实回到 frame
 线程，但 `check-restarts` 连续跑会触发 CLIM minibuffer 的 `ADD-OUTPUT-RECORD`
 断言（两次复现），故本 Cut 不删包装，登记为 W4。
+
+W4 结果（2026-11-08）：accessor 改对后还发现第二层——`frame-state :enabled` 早于
+process 槽绑定，审计只看 state 就会在 NIL process 窗口里直接调用（门禁绿、交接没发生）。
+现在 `%FRAME-PROCESS-OR-WAIT` 等 process 出现，审计也等它；命令/读/编辑统一骑
+`COM-EDITOR-BRIDGE-READ`，`COM-EDITOR-CALL-COMMAND`、`PENDING-EDITOR-COMMAND` 与
+frame 槽已删。`check-command-contract` 147 项、`check-restarts` 连跑 5/5、三审计连跑
+3/3 全绿；2026-11-07 的 minibuffer 断言本轮未复现。全量 `--full` 126/127，唯一红是
+harness 窗口拆文件时的瞬时缺文件，10:00 单跑已绿；真实窗口验收见
+[W4-command-handoff.md](W4-command-handoff.md) §5 的遗留。
 
 W1 先做的理由：它只动 `dev/`，失败不伤编辑器，且把全量的 15–25 分钟压成秒级，
 是 W2/W3 的公共成本项。W2 已按“当周摩擦”先开（树文档 IME/搜索是期末真实风险）；

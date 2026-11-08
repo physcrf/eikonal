@@ -40,8 +40,8 @@
 (defvar *command-outcome* nil
   "当前命令的结果对象：`EXECUTE-COMMAND` 绑定，命令边界（:AROUND）往里填。
 
-动态绑定而不是 frame 槽：agent 的调用套在 `COM-EDITOR-CALL-COMMAND` 里，
-嵌套命令各有各的结果，frame 槽会被外层覆盖。")
+动态绑定而不是 frame 槽：agent 的命令交接借 `COM-EDITOR-BRIDGE-READ` 在 frame
+线程上跑，嵌套命令各有各的结果，frame 槽会被外层覆盖。")
 
 (defvar *command-outcome-command* nil
   "`*COMMAND-OUTCOME*` 对应的命令名。
@@ -50,10 +50,10 @@
 命令名对得上时才认这笔绑定，否则给嵌套命令单开一个结果对象。")
 
 (defparameter +command-handoff-command-names+
-  '(com-editor-call-command com-editor-bridge-read)
-  "帧交接命令：它们的结果对象就是「被交接的那条命令」，不要再覆盖 frame 的最近结果。
+  '(com-editor-bridge-read)
+  "帧交接命令：它的结果对象就是「被交接的那条命令」，不要再覆盖 frame 的最近结果。
 
-它们本身也是命令（要借命令循环在 frame 线程上跑），但用户/agent 关心的是里面那条。")
+它本身也是命令（要借命令循环在 frame 线程上跑），但用户/agent 关心的是里面那条。")
 
 (defun make-command-outcome (&key (status :ok) command args undo-group value)
   (make-instance 'command-outcome

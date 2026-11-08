@@ -467,9 +467,8 @@ LEFT 是缓冲区名（*scratch*）或文件/文件夹路径，RIGHT 是主模�
    ;; 回合线程填它、用 EXECUTE-FRAME-COMMAND 请 frame 线程改，然后等 done。
    (editor-edit :accessor frame-editor-edit :initform nil
                 :documentation "PENDING-EDITOR-EDIT，或 NIL。")
-   ;; 模型调用一条编辑器命令（E2）的那个待办；与 EDITOR-EDIT 同一交接方式。
-   (editor-command :accessor frame-editor-command :initform nil
-                   :documentation "PENDING-EDITOR-COMMAND，或 NIL。")
+   ;; 模型调用一条编辑器命令（E2）也走 EDITOR-READ 的帧入口（命令/读/编辑同一条交接），
+   ;; 不再有独立的 PENDING-EDITOR-COMMAND 槽。
    ;; Cut 2：最近一条命令的结果（COMMAND-OUTCOME）。键盘/脚本没有外部结果对象时
    ;; 由命令边界写这里；agent 走 EXECUTE-COMMAND 时读返回值，不依赖这个槽。
    (last-command-outcome :accessor frame-last-command-outcome :initform nil)

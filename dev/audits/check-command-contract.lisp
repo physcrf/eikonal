@@ -125,6 +125,8 @@
 ;;; ---------------------------------------------------------------------------
 
 (defvar *audit-probe-ran* nil)
+(defvar *audit-probe-thread* nil
+  "探针命令实际执行的线程；W4 用它证明命令落在 frame 线程上。")
 (defvar *executed-commands* '()
   "当前审计里经过 `EXECUTE-FRAME-COMMAND` 的命令符号（最近的在前）。")
 
@@ -149,10 +151,32 @@
 
 (wait-until (lambda () (and *frame*
                             (eq (ignore-errors (eikonal.clim:frame-state *frame*))
-                                :enabled))))
+                                :enabled)
+                            (eikonal.clim.internals::frame-process *frame*))))
 
 (check "离屏 frame 起来了"
        (and *frame* (eq (eikonal.clim:frame-state *frame*) :enabled)))
+
+;;; W4：读交接必须真的换线程。审计线程调 EDITOR-CALL-ON-FRAME，thunk 里的
+;;; CURRENT-PROCESS 必须是 frame 的 process；否则「reads 留在 frame 线程」只是注释。
+(let* ((frame-thread (eikonal.clim.internals::frame-process *frame*))
+       (caller-thread (eikonal.clim.sys:current-process))
+       (ran-on nil)
+       (value (eikonal.editor.base::editor-call-on-frame
+               *frame*
+               (lambda ()
+                 (setf ran-on (eikonal.clim.sys:current-process))
+                 :handoff-ok))))
+  (check "frame 有独立线程（交接才可观测）"
+         (and frame-thread (not (eq frame-thread caller-thread)))
+         (format nil "frame=~s caller=~s" frame-thread caller-thread))
+  (check "editor-call-on-frame：thunk 在 frame 线程上执行"
+         (eq ran-on frame-thread)
+         (format nil "ran-on=~s frame=~s" ran-on frame-thread))
+  (check "editor-call-on-frame：调用线程没有执行 thunk"
+         (not (eq ran-on caller-thread)))
+  (check "editor-call-on-frame：返回值原样取回"
+         (eq :handoff-ok value)))
 
 (defun call (name args)
   (eikonal.api:platform-call-command name args :frame *frame*))
@@ -171,7 +195,8 @@
      :command-table eikonal.editor.base::global-table
      :safety :write :approval :never :undo-group nil :agent-callable :yes) ()
   "审计用：声明 :agent-callable :yes 后无需改 platform.lisp 即可被调用。"
-  (setf *audit-probe-ran* t))
+  (setf *audit-probe-ran* t
+        *audit-probe-thread* (eikonal.clim.sys:current-process)))
 
 (eikonal.editor.base:define-user-command
     (audit-command-contract-undeclared
@@ -212,8 +237,13 @@
               (string= "audit-command-contract-probe" (getf row :command))))
   (check "platform 调用经过 execute-frame-command"
          (member 'cl-user::audit-command-contract-probe *executed-commands*))
-  (check "platform 调用经过命令交接（com-editor-call-command）"
-         (member 'eikonal.editor.base::com-editor-call-command *executed-commands*)))
+  (check "platform 命令在 frame 线程上执行"
+         (eq *audit-probe-thread*
+             (eikonal.clim.internals::frame-process *frame*))
+         (format nil "ran-on=~s frame=~s" *audit-probe-thread*
+                 (eikonal.clim.internals::frame-process *frame*)))
+  (check "platform 调用经过帧交接（com-editor-bridge-read）"
+         (member 'eikonal.editor.base::com-editor-bridge-read *executed-commands*)))
 
 (setf *audit-probe-ran* nil)
 (check "没有声明的命令仍被拒绝（COMMAND_NOT_AGENT_CALLABLE）"

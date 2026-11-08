@@ -38,7 +38,8 @@
 
 (wait-until (lambda () (and *frame*
                             (eq (ignore-errors (eikonal.clim:frame-state *frame*))
-                                :enabled))))
+                                :enabled)
+                            (eikonal.clim.internals::frame-process *frame*))))
 
 (defun call (name args &key recovery)
   (eikonal.api:platform-call-command name args :frame *frame* :recovery recovery))

@@ -267,9 +267,9 @@
              (format t "~&@@@ EDIT-FUZZ: events=~d seeds=~d elapsed=~,1fs~%"
                      (* *events* (length *seeds*)) (length *seeds*) elapsed)))
       (ignore-errors (eikonal.clim:frame-exit frame))
-      ;; frame 的进程对象是 CLIM frames 包里的访问器，不是所有 port 都导出；
-      ;; 拿不到就只做 frame-exit，不为一个清理细节把审计弄红。
-      (let ((process (and pane (ignore-errors (eikonal.clim::frame-process frame)))))
+      ;; 等 frame 线程真正退出：AUDIT 连续开/关 frame 时，上一帧还在 teardown
+      ;; 就开下一帧会互等 CLIM 的 Mirror Lock。
+      (let ((process (and pane (eikonal.clim.internals::frame-process frame))))
         (when process
           (loop repeat 200
                 while (bordeaux-threads:thread-alive-p process)

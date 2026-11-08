@@ -28,7 +28,7 @@
 
 (defun close-frame (frame)
   (ignore-errors (eikonal.clim:frame-exit frame))
-  (let ((process (ignore-errors (eikonal.clim::frame-process frame))))
+  (let ((process (eikonal.clim.internals::frame-process frame)))
     (when process
       (loop repeat 200
             while (bordeaux-threads:thread-alive-p process)

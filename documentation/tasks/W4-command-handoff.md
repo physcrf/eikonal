@@ -1,6 +1,6 @@
 # W4 — 命令交接：帧线程 handoff 的 accessor 与重绘断言
 
-> 状态：design（2026-11-07 建立，未开工）。由 W3 的「删 frame 交接包装」复核暴露。
+> 状态：completed（2026-11-08 收口）。由 W3 的「删 frame 交接包装」复核暴露。
 > 上位：[refoundation-roadmap.md](../refoundation-roadmap.md) §3.4、Cut 2；
 > 前序：[W3-cut2-command-outcome.md](W3-cut2-command-outcome.md) §4。
 
@@ -53,3 +53,48 @@ frame 线程，但连续的 `check-restarts` 会触发 CLIM minibuffer 的 updat
 - 不为过审计放宽 `ADD-OUTPUT-RECORD` 的断言。
 - 不在本窗口重写 CLIM 的 updating-output；先查是不是 eikonal 的
   `mini:display-message` 在命令中途重入了 redisplay。
+
+## 5. 结果（2026-11-08）
+
+**第二层根因**：`ENABLE-FRAME` 先把 `frame-state` 置成 `:enabled`，
+`RUN-FRAME-TOP-LEVEL` 之后才绑定 process 槽；审计的 `wait-until` 只看
+`:enabled`，于是在 NIL process 的窗口里把 `editor-call-on-frame` 走成
+direct 分支——门禁全绿，但交接从未发生（也在生产启动窗口里留了同一个竞态）。
+修法：`%frame-process-or-wait` 在 `:enabled` 后最多等 2 秒让 process 出现；
+审计的等待条件同时要求 process 非 NIL。
+
+**代码**
+
+- `editor-tools.lisp`：`editor-call-on-frame` 改用
+  `eikonal.clim.internals::frame-process` 与 `eikonal.clim.sys:current-process`；
+  新增 `%frame-process-or-wait`；`editor-call-command-in-frame` 改骑
+  `COM-EDITOR-BRIDGE-READ`（`:seconds 15`），命令/读/编辑共用同一个帧入口与
+  忙判据。
+- 删除：`COM-EDITOR-CALL-COMMAND` 命令、`PENDING-EDITOR-COMMAND` 结构、
+  `FRAME-EDITOR-COMMAND` 槽（`gui.lisp`）、`WAIT-FOR-EDITOR-COMMAND`；
+  `command-outcome.lisp` 的交接命令名单只剩 `com-editor-bridge-read`。
+- 四个审计的 `close-frame`（document-surface / markdown-surface / edit-fuzz /
+  image-animation-surface）改用同一 accessor，teardown 才真正等 frame 线程。
+
+**证据**
+
+- `check-command-contract` 142 → **147 项**，新增 5 项断言：frame 有独立线程、
+  thunk 在 frame 线程执行、调用线程没有执行 thunk、返回值取回、命令在 frame
+  线程执行且经过 `com-editor-bridge-read`。
+- `check-restarts` 17 项 **连跑 5/5 绿**（每次独立进程，无
+  `ADD-OUTPUT-RECORD` 断言）；`command-contract,command-outcome,restarts`
+  三审计连跑 **3/3 CHECK-ALL-OK**。
+- 2026-11-07 记录的 minibuffer updating-output 断言在本轮 8 次运行中没有复现；
+  agent 路径失败本来就不弹迷你缓冲。若真实窗口再遇，按 §4 的约束查
+  `mini:display-message` 的命令中途重绘，不要放宽断言。
+
+**遗留**
+
+- 真实窗口的 reads/edits/commands 人工验收（本窗口只做离屏 frame）。
+- 全量 `--full`（2026-11-08 09:44–09:58）**126/127**：唯一红是 `chat-empty-reply`
+  加载 `eikonal.chat.harness` 时 `core/tools/src/execution-pipeline.lisp` 正好被
+  harness 窗口的拆文件重构移走（瞬时态）；10:00 单跑 **1/1 绿**（33 checks），
+  eikonal 自身审计 126 项全绿。`--workspace` 未跑（harness 窗口在改）。
+- `documentation/tasks/README.md` 的 W4 行已在本窗口改为 completed；W4 文件按任务
+  规则等下一批归档时移入 archive。
+

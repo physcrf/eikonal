@@ -18,16 +18,6 @@
   (result nil)
   (error nil))
 
-(defstruct (pending-editor-command
-             (:constructor %make-pending-editor-command (command args recovery)))
-  command
-  args
-  recovery
-  (lock (eikonal.clim.sys:make-lock "eikonal editor command") :read-only t)
-  (done-p nil)
-  (result nil)
-  (error nil))
-
 (defstruct (pending-editor-read
              (:constructor %make-pending-editor-read (thunk)))
   thunk
@@ -276,64 +266,6 @@ every primitive edit.
       (eikonal.clim.sys:with-lock-held ((pending-editor-edit-lock pending))
         (setf (pending-editor-edit-done-p pending) t)))))
 
-(eikonal.editor.base:define-internal-command (com-editor-call-command
-                                   :name "Call an editor command"
-                                   :command-table global-table) ()
-  "把 FRAME 上挂着的那次命令调用执行掉（frame 线程）。
-
-走的是 M-x 同一条 `(execute-frame-command frame (cons command args))`：撤销组、
-document 事务、after-command-hook 都是同一条路径。"
-  (let* ((frame eikonal.clim:*application-frame*)
-         (pending (and (typep frame 'eikonal) (frame-editor-command frame))))
-    (when pending
-      (handler-case
-          (eikonal.clim.sys:with-lock-held ((pending-editor-command-lock pending))
-            (setf (pending-editor-command-result pending)
-                  ;; Cut 2：命令体失败不往外抛，结果对象带回 :failed / :code /
-                  ;; :recoveries；调用方（PLATFORM-CALL-COMMAND）再决定怎么报。
-                  (execute-command
-                   frame
-                   (pending-editor-command-command pending)
-                   :args (pending-editor-command-args pending)
-                   :recovery (pending-editor-command-recovery pending))))
-        (error (condition)
-          (eikonal.clim.sys:with-lock-held ((pending-editor-command-lock pending))
-            (setf (pending-editor-command-error pending) condition))))
-      (eikonal.clim.sys:with-lock-held ((pending-editor-command-lock pending))
-        (setf (pending-editor-command-done-p pending) t)))))
-
-(defun wait-for-editor-command (pending)
-  "Wait up to fifteen seconds for PENDING; answer its result or signal its error."
-  (loop repeat 300
-        until (eikonal.clim.sys:with-lock-held ((pending-editor-command-lock pending))
-                (pending-editor-command-done-p pending))
-        do (sleep 0.05))
-  (eikonal.clim.sys:with-lock-held ((pending-editor-command-lock pending))
-    (unless (pending-editor-command-done-p pending)
-      (error "编辑器在十五秒内没有完成这条命令。"))
-    (let ((error (pending-editor-command-error pending)))
-      (when error (error error))
-      (pending-editor-command-result pending))))
-
-(defun editor-call-command-in-frame (frame command args &key recovery)
-  "Ask FRAME's thread to run COMMAND with ARGS; answer its value.
-
-Only one command at a time: a pending buffer edit or another command is refused
-rather than queued (same reasoning as EDITOR-EDIT-IN-FRAME)."
-  (unless (and frame (eq (ignore-errors (eikonal.clim:frame-state frame)) :enabled))
-    (editor-edit-fail "NO_FRAME" "没有可用的编辑器窗口。"))
-  (when (or (frame-editor-edit frame) (frame-editor-command frame))
-    (editor-edit-fail "PLATFORM_BUSY"
-                      "编辑器正忙（另一条修改或命令还没完成），稍后再试。"))
-  (let ((pending (%make-pending-editor-command command args recovery)))
-    (setf (frame-editor-command frame) pending)
-    (unwind-protect
-         (progn
-           (ignore-errors
-            (eikonal.clim:execute-frame-command frame '(com-editor-call-command)))
-           (wait-for-editor-command pending))
-      (setf (frame-editor-command frame) nil))))
-
 (defun wait-for-editor-edit (pending)
   "Wait up to ten seconds for PENDING; answer its result or signal its error."
   (loop repeat 200
@@ -347,43 +279,56 @@ rather than queued (same reasoning as EDITOR-EDIT-IN-FRAME)."
       (when error (error error))
       (pending-editor-edit-result pending))))
 
-(defun wait-for-editor-read (pending)
-  "Wait up to five seconds for PENDING; answer its result or signal its error."
-  (loop repeat 100
+(defun wait-for-editor-read (pending &key (seconds 5))
+  "Wait up to SECONDS for PENDING; answer its result or signal its error."
+  (loop repeat (round (* seconds 20))
         until (eikonal.clim.sys:with-lock-held ((pending-editor-read-lock pending))
                 (pending-editor-read-done-p pending))
         do (sleep 0.05))
   (eikonal.clim.sys:with-lock-held ((pending-editor-read-lock pending))
     (unless (pending-editor-read-done-p pending)
-      (error "编辑器在五秒内没有完成这次读取。"))
+      (error "编辑器在 ~a 秒内没有完成这次读取。" seconds))
     (let ((error (pending-editor-read-error pending)))
       (when error (error error))
       (pending-editor-read-result pending))))
 
-(defun editor-call-on-frame (frame thunk)
+(defun %frame-process-or-wait (frame &key (seconds 2))
+  "FRAME's process, waiting briefly for the top-level loop to install it.
+
+ENABLE-FRAME sets `frame-state' to :enabled before RUN-FRAME-TOP-LEVEL binds
+the process slot; a caller that reads the slot in that window would otherwise
+mistake a live frame for one without a thread and run THUNK on its own thread.
+"
+  (or (eikonal.clim.internals::frame-process frame)
+      (loop repeat (round (* seconds 20))
+            for process = (eikonal.clim.internals::frame-process frame)
+            when process return process
+            do (sleep 0.05))))
+
+(defun editor-call-on-frame (frame thunk &key (seconds 5))
   "Run THUNK on FRAME's thread and return its value.
 
 The chat backend calls the editor bridge from the turn/tool thread; `frame:buffers`
 and Cluffer reads must stay on the frame thread.  When already on that thread (or
 before the frame has a process) call THUNK directly; otherwise hand it to the
-command loop and wait.
+command loop and wait up to SECONDS.
 "
   (unless (and frame (eq (ignore-errors (eikonal.clim:frame-state frame)) :enabled))
     (error "没有可用的编辑器窗口。"))
-  (let ((process (ignore-errors (eikonal.clim::frame-process frame))))
+  (let ((process (%frame-process-or-wait frame)))
     (if (or (null process)
-            (eq process (bordeaux-threads:current-thread)))
+            (eq process (eikonal.clim.sys:current-process)))
         (funcall thunk)
         (progn
           (when (frame-editor-read frame)
-            (error "另一条编辑器读取还没完成，稍后再试。"))
+            (error "编辑器正忙（另一条读取/命令还没完成），稍后再试。"))
           (let ((pending (%make-pending-editor-read thunk)))
             (setf (frame-editor-read frame) pending)
             (unwind-protect
                  (progn
                    (eikonal.clim:execute-frame-command
                     frame '(com-editor-bridge-read))
-                   (wait-for-editor-read pending))
+                   (wait-for-editor-read pending :seconds seconds))
               (setf (frame-editor-read frame) nil)))))))
 
 (eikonal.editor.base:define-internal-command (com-editor-bridge-read
@@ -401,6 +346,24 @@ command loop and wait.
             (setf (pending-editor-read-error pending) condition))))
       (eikonal.clim.sys:with-lock-held ((pending-editor-read-lock pending))
         (setf (pending-editor-read-done-p pending) t)))))
+
+(defun editor-call-command-in-frame (frame command args &key recovery)
+  "Ask FRAME's thread to run COMMAND with ARGS; answer its COMMAND-OUTCOME.
+
+Only one edit or read at a time: a pending buffer edit is refused rather than
+queued (same reasoning as EDITOR-EDIT-IN-FRAME).  The handoff rides
+COM-EDITOR-BRIDGE-READ, the same frame-entry command as reads and edits, so
+commands and reads share one queue and one busy check."
+  (unless (and frame (eq (ignore-errors (eikonal.clim:frame-state frame)) :enabled))
+    (editor-edit-fail "NO_FRAME" "没有可用的编辑器窗口。"))
+  (when (frame-editor-edit frame)
+    (editor-edit-fail "PLATFORM_BUSY"
+                      "编辑器正忙（另一条修改还没完成），稍后再试。"))
+  (editor-call-on-frame
+   frame
+   (lambda ()
+     (execute-command frame command :args args :recovery recovery))
+   :seconds 15))
 
 (defun editor-edit-in-frame (designator expect-revision ops
                              &optional (frame eikonal.clim:*application-frame*))
