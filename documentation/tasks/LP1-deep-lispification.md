@@ -28,14 +28,45 @@
 
 结论：现有迁移把「四个 wire 出口」做对了；本任务不再动出口，只动出口**内部**。
 
+### 1.1 2026-11-08 复核：slice 1 有个前置决定
+
+开工前核对了双表示的载体，发现 `cons` 回退不是遗留，而是**现在的承重结构**：
+
+- `session-events` 默认返回 wire plist（docstring 明说「durable backend 和
+  pre-slice-2 readers 需要」），`session-at` 同样；
+- `session-append` 冻结并写入的是 plist，`session/event` feed 发出的也是 plist；
+- 生产里的 `(turn-start-event-turn event)` 等调用直接吃这些 plist，靠 `cons`
+  方法读，不是测试专用。
+
+所以 slice 1 拆成两半：**1a 先决定会话日志是 wire-first 还是 object-first**
+（以及 `session-events` 的默认值），**1b 再删回退**。不先做 1a 就删 `cons`，
+等于把 18 个 `session-events` + 19 个 `session-at` 调用点连同测试一起炸掉。
+
 ## 2. 切片
 
 顺序即优先级。每片单独一个窗口、单独一个 tag；片内先写会红的守卫/测试，再改代码。
 
-### slice 1 — 去双表示（1–2 天）
+### slice 0 — 可观测性（2026-11-08 完成）
 
-- `core/session/src/event.lisp`：删 `(defmethod <reader> ((event cons)) …)` 回退；
-  `decode-event` 成为唯一入口。先把生产 `(getf (event-data …))` 从 4 清到 0。
+在动数据表示之前，先让对象在 REPL 里说人话——否则分不清一个事件是 decoded 还是
+constructed、一条消息是原始 plist 还是对象。
+
+- `core/session/src/event.lisp`：`print-object`（type / seq / time / decoded-or-
+  constructed）与 `describe-object`（envelope + data 形状 + message 摘要）。
+- `llm/llm/src/typed-message.lisp`：`print-object`（role / id / block 数 / call-id /
+  error）与 `describe-object`（source、tool-call-id、wire 来源）。
+- 测试：`core/session/tests/event.lisp` 两条、`llm/llm/tests/typed-message.lisp`
+  一条；断言打印**不泄漏 content**。
+
+### slice 1 — 去双表示（1a 决定 + 1b 执行，2–4 天）
+
+- **1a 先决**：写一页决定（`docs/`）：会话日志是 wire-first（保留 plist 默认，
+  `cons` 方法继续当 reader 适配器）还是 object-first（`session-events` 默认
+  `:decode t`，wire 只在 store codec）。选定后按决定迁移 18 个 `session-events`
+  + 19 个 `session-at` 调用点，再进 1b。
+- **1b 删回退**：`core/session/src/event.lisp` 删
+  `(defmethod <reader> ((event cons)) …)` 回退，`decode-event` 成为唯一入口；
+  生产 `(getf (event-data …))` 从 4 清到 0。
 - `llm/llm/src/message.lisp`：`create-*-message` 直接返回对象；`encode-message` 只留在
   provider adapter（`llm-deepseek` 的两个 serialize 文件）。
 - `core/tools/src/index.lisp`：`tool-runtime-execute` 默认 `:typed`；plist 只给
@@ -145,5 +176,14 @@
 
 ## 7. 结果
 
-（待填。每片完成后写：改了哪些文件、跑过哪些命令、数字、遗留。拿不准的写进「阻塞」，
-不要动共享文件。）
+### 2026-11-08 — slice 0（可观测性）
+
+- 改了：`core/session/src/event.lisp`、`core/session/tests/event.lisp`、
+  `llm/llm/src/typed-message.lisp`、`llm/llm/tests/typed-message.lisp`（+115 行）。
+- 跑了：`./run-tests.sh core.session` **1375 checks 全绿**（含两条新测试）；
+  `./run-tests.sh core/session llm.llm` 4 套件全绿（含消息打印测试）；
+  `tools/check-lispification-stage.py`、`tools/check-event-data.py` 全绿。
+- 数字：事件的 `print-object` / `describe-object` 从 0 → 有；打印不泄漏 content。
+- 阻塞：slice 1 的 `cons` 回退是承重结构（见 §1.1），要先做 1a 的决定。
+- 下一步：slice 1a 决定文档 + 按决定迁移 `session-events` / `session-at` 调用点。
+
