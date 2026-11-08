@@ -270,6 +270,17 @@ constructed、一条消息是原始 plist 还是对象。
 - 证据：`core.tools` **2183 checks**、native/PTC executor 6/8；
   `check-warnings.sh --reuse` **WARNINGS-OK project=0**；asd / docstrings / stage 绿。
 
+### 2026-11-08 — slice 5 第四步：registry 拆出 index.lisp
+
+- `core/tools/src/index.lisp` **1,631 → 832 行**；新增
+  `core/tools/src/registry.lisp`（812 行：`tool-runtime` 服务、per-scope view、
+  registration、schema projections）。
+- 加载顺序 `index → registry → execution-pipeline → scheduler → batch/run-code`；
+  registry 的 view 构造调 `shape-dispatch-log`，前向声明仍在 index。
+- 证据：`core.tools` **2183 checks**、native/PTC executor 6/8；
+  `check-warnings.sh --reuse` **WARNINGS-OK project=0**；asd / plist / docstrings /
+  stage 全绿。
+
 ### 2026-11-08 — slice 2 第一处（插件激活）
 
 - 改了：`cordis/src/{package,registry}.lisp`（导出 `skip-plugin`；`activate-plugin-class`
