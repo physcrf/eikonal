@@ -236,7 +236,13 @@ selected=167 passed=167 failed=0`）。第一次跑选了 167 个但含第三方
   随机编辑）；P2 出口判据达成（应用层 cluffer/buf = 0，completion/isearch/
   kill-ring/word-motion/file-io/platform-* 全绿）。text-editing 引擎仍有 493 处
   `c:` 昵称与 word/单位/`perform` 的 document 方法，和 standard-buffer 切换一起
-  在 P3 处理。P0 量到的两个硬点仍在：100k 行 isearch
+  在 P3 处理。
+
+- **P3 第一片（DS1，2026-11-09）**：`text-buffer`（正文存 text-document 的 buffer）
+  落地，`buffer-text`/`write-buffer-to-stream` 改成 document 可实现的 generic；
+  session-edit/undo/redo、只读、改动标记、document 形式、100k 行写回都通过 32 项
+  审计。standard-buffer/derived-buffer 仍是 Cluffer，界面切换与 raw 写白名单清理
+  是 P3 的下一步。P0 量到的两个硬点仍在：100k 行 isearch
   3.26s 且默认 1GB 堆耗尽——那是 P2/P3 的硬点。G2 之前不删 cluffer，
   G3 之后才删。
 

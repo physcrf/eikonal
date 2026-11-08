@@ -1,0 +1,57 @@
+;;; TEXT-BUFFER：正文存在 TEXT-DOCUMENT 里的缓冲区（DS1 P3 的第一步）。
+;;;
+;;; 它不是 standard-buffer（那个类目前还继承 Cluffer 的行存储）；它是 P3 要切过去的
+;;; 目标形态：document 是唯一存储，buffer 只带会话需要的元数据（只读、改动标记、
+;;; 文件格式、懒布局、properties）与模式。
+;;;
+;;; 继承关系：
+;;;
+;;;   TEXT-DOCUMENT  节点、位置、事务、撤销、通知、注解（document 协议）
+;;;   BUFFER         只读/改动/文件格式/lazy-layout/properties（base 的元数据）
+;;;   MODE-MIXIN     每缓冲区模式（会话要它）
+;;;
+;;; 本步只保证 headless 可用：建缓冲区、填/写文本、session-edit、undo/redo、
+;;; 只读拒绝、改动标记、文档形式。**没有**接进界面（GUI 仍用 standard-buffer）；
+;;; 切换在 P3 后续完成，届时按审计结果补 buffer/光标层的缺口。
+(cl:in-package #:eikonal.base)
+
+(defclass text-buffer (text-document buffer mode-mixin)
+  ()
+  (:documentation
+   "A buffer whose storage is a TEXT-DOCUMENT (DS1 target D)."))
+
+(defun make-empty-text-buffer (&key mode)
+  (let ((buffer (make-instance 'text-buffer :nodes '())))
+    (setf (buffer-mode buffer) mode)
+    buffer))
+
+(defun make-text-buffer-from-string (text &key mode)
+  "A TEXT-BUFFER holding TEXT (one text run per non-empty line)."
+  (let ((buffer (make-instance 'text-buffer :nodes (%text-nodes text))))
+    (setf (buffer-mode buffer) mode)
+    buffer))
+
+(defun fill-text-buffer-from-stream (buffer stream)
+  "Replace BUFFER's contents with the characters of STREAM.
+
+This is the P3 replacement for FILL-BUFFER-FROM-STREAM: the whole document is
+replaced in one transaction, then the undo history is cleared (loading a file is
+not an edit the user should undo)."
+  (let ((text (with-output-to-string (out)
+                (let ((chunk (make-string 8192)))
+                  (loop for count = (read-sequence chunk stream)
+                        while (plusp count)
+                        do (write-string chunk out :end count))))))
+    (let ((count (doc:document-node-count buffer)))
+      (doc:with-document-transaction (buffer)
+        (doc:document-replace
+         buffer
+         (doc:make-document-range (doc:make-document-position 0 0)
+                                  (doc:make-document-position count 0))
+         (%text-nodes text))))
+    (doc:document-clear-undo-history buffer)
+    buffer))
+
+(defun text-buffer-from-stream (stream &key mode)
+  "A TEXT-BUFFER with the contents of STREAM."
+  (fill-text-buffer-from-stream (make-empty-text-buffer :mode mode) stream))

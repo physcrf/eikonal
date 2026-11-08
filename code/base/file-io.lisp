@@ -134,11 +134,15 @@ UTF-8 纯文本，没登记的后缀也按纯文本。扩展可以 `REGISTER-FIL
 ;;; 缓冲区：正文、改动
 ;;; ---------------------------------------------------------------------------
 
-(defun buffer-text (buffer)
-  "BUFFER 的全部正文，一个字符串。行与行之间补上换行 —— cluffer 的一行不含换行符。
+(defgeneric buffer-text (buffer)
+  (:documentation
+   "BUFFER 的全部正文，一个字符串。行与行之间补上换行 —— cluffer 的一行不含换行符。
 
-行内的对象（公式、富文本）在这里是它们 PRINT 出来的样子（`#<FORMULA …>`），只是给人
-看的近似；要原样保住它们，存成 .eik（见 DOCUMENT-OF-BUFFER）。"
+行内的对象（公式、富文本）在 Cluffer 路径里是它们 PRINT 出来的样子
+（`#<FORMULA …>`），只是给人看的近似；document 路径给的是退化纯文本
+（对象不参与）。要原样保住它们，存成 .eik（见 DOCUMENT-OF-BUFFER）。"))
+
+(defmethod buffer-text ((buffer buffer))
   (let ((text (eikonal.cluffer:buffer (edit:point buffer))))
     (with-output-to-string (s)
       (loop for index from 0 below (eikonal.cluffer:line-count text)
@@ -146,6 +150,10 @@ UTF-8 纯文本，没登记的后缀也按纯文本。扩展可以 `REGISTER-FIL
             do (when (plusp index) (write-char #\Newline s))
                (loop for item across (eikonal.cluffer:items line)
                      do (format s "~a" item))))))
+
+(defmethod buffer-text ((document doc:document))
+  "document 是存储时的正文：纯文本路径直接取退化 document 的纯文本。"
+  (doc:document-plain-text document))
 
 ;; 下面两个在文件后半段才定义（页面那两节）：先告诉编译器一声，免得它以为没这函数。
 (declaim (ftype (function (t) t) document-of-buffer document-form))

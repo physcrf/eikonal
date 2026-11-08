@@ -60,6 +60,9 @@
                (:file "document-cursor")
                ;; document cursor 的插入/删除原语（排在 cursor 类之后）。
                (:file "document-cursor-edit")
+               ;; DS1 P3 第一步：正文存在 document 里的 buffer（见 TEXT-BUFFER.LISP）。
+               ;; 不接界面；P3 后续把 standard-buffer 切过来。
+               (:file "text-buffer")
                ;; 派生缓冲区的整体重建原语（RAW-WRITE 的唯一允许处；见
                ;; DERIVED-BUFFER.LISP）。排在 STANDARD-BUFFER 之后。
                (:file "derived-buffer")

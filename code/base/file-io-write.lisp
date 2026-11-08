@@ -28,11 +28,14 @@
     (write (document-form (document-of-buffer buffer)) :stream stream)
     (terpri stream)))
 
-(defun write-buffer-to-stream (buffer stream)
-  "把 BUFFER 的正文按**纯文本**写进 STREAM：一行行字符。
+(defgeneric write-buffer-to-stream (buffer stream)
+  (:documentation
+   "把 BUFFER 的正文按**纯文本**写进 STREAM：一行行字符。
 
 行里有不是字符的对象（公式、富文本、图片）就报错 —— 纯文本装不下它们，那种缓冲区该
-存成 .eik（后缀决定，见 DOCUMENT-FILE-P）。"
+存成 .eik（后缀决定，见 DOCUMENT-FILE-P）。"))
+
+(defmethod write-buffer-to-stream ((buffer buffer) stream)
   (let ((text (eikonal.cluffer:buffer (edit:point buffer))))
     (loop for index from 0 below (eikonal.cluffer:line-count text)
           for line = (eikonal.cluffer:find-line text index)
@@ -42,6 +45,16 @@
                         (error "缓冲区里有不是字符的对象（~s），纯文本写不出来。存成 .eik 吧。"
                                item))
                       (write-char item stream)))))
+
+(defmethod write-buffer-to-stream ((document doc:document) stream)
+  "document 是存储时的纯文本写出；遇到非 text/line-break 节点按同一规则报错。"
+  (loop for index below (doc:document-node-count document)
+        for node = (doc:document-node-at document index)
+        do (case (doc:node-kind node)
+             (:text (write-string (doc:node-text node) stream))
+             (:line-break (write-char #\Newline stream))
+             (t (error "缓冲区里有不是字符的对象（~s），纯文本写不出来。存成 .eik 吧。"
+                       node)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 原子写文件

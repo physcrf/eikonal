@@ -26,7 +26,7 @@
   (every (lambda (node) (member (doc:node-kind node) '(:text :line-break)))
          nodes))
 
-(defun %nodes-text (nodes)
+(defun %text-document-nodes-text (nodes)
   "INSERT 节点序列的纯文本（text-run 原文，line-break 一个换行）。"
   (with-output-to-string (out)
     (dolist (node nodes)
@@ -190,7 +190,7 @@ MAPPER 是 (lambda (line column advance) ...)，start 端点传 ADVANCE T、end 
 ;;; ---------------------------------------------------------------------------
 
 (defun %insert-text (document position nodes)
-  (let ((text (%nodes-text nodes)))
+  (let ((text (%text-document-nodes-text nodes)))
     (if (zerop (length text))
         position
         (multiple-value-bind (line column)
@@ -274,7 +274,7 @@ MAPPER 是 (lambda (line column advance) ...)，start 端点传 ADVANCE T、end 
     ((doc:position= (doc:document-range-start range)
                     (doc:document-range-end range))
      (%insert-text document (doc:document-range-start range) nodes))
-    ((zerop (length (%nodes-text nodes)))
+    ((zerop (length (%text-document-nodes-text nodes)))
      (%delete-text document range))
     (t
      ;; 与 buffer adapter 的 replace 同序：先删、再在删除起点插；注解映射同序。

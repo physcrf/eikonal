@@ -141,14 +141,23 @@ caret     := atomic | editable（profile + 按 kind 覆盖）
   `edit:perform` 的 document 方法——它们要等 standard-buffer 换成 text-document
   时一起做；`edit:point` 在 standard-buffer 上仍返回 cluffer cursor。
 
-### P3 — 切换标准 buffer / 文件 I/O / 布局（2–3 周）
+### P3 — 切换标准 buffer / 文件 I/O / 布局（2–3 周）in-progress（第一片 2026-11-09）
 
-- `standard-buffer` / `derived-buffer` 改为 text-document：
-  - `fill-buffer-from-stream` 建 document；
-  - transcript 重建走 document 事务（撤销抑制），删除两处 raw 写白名单；
-  - read-only / modified / file-format / lazy-layout / properties 迁到 document/session。
-- 切换后跑全量 127 审计 + conformance + 基准。
-- **出口**：127 审计全绿；buffer/tree 两 backend conformance 一致；
+- ✅ **第一片（2026-11-09）**：`code/base/text-buffer.lisp`——正文存在
+  `text-document` 里的 buffer（`text-document` + `buffer` 元数据 + `mode-mixin`），
+  `make-empty-text-buffer` / `make-text-buffer-from-string` /
+  `fill-text-buffer-from-stream` / `text-buffer-from-stream`；
+  `buffer-text` / `write-buffer-to-stream` 改成 generic：Cluffer 走原实现，
+  document 走纯文本/节点写出（对象节点按原规则报错）。`make-buffer-document-session`
+  （`:buffer` backend）、`session-edit`、`session-undo/redo`、只读拒绝、改动标记、
+  `document-of-buffer`/`document-form` 都已可用。
+  `dev/audits/check-text-buffer.lisp` 32 项全绿（含 100k 行写回逐字节一致）。
+- ⬜ **还没切换**：`standard-buffer` / `derived-buffer` 仍是 Cluffer；
+  界面层的 `(typep … 'standard-buffer)`、`edit:point`、raw 写白名单、
+  transcript 重建都还没动。下一步：按审计结果把 standard-buffer 的消费者改成
+  `buffer`/document 协议，再切 `make-empty-standard-buffer` 的默认实现。
+- ⬜ 切换后跑全量 129 审计 + conformance + 基准。
+- **出口**：全量审计全绿；buffer/tree 两 backend conformance 一致；
   性能门槛通过（或按 §5 的 fallback 设计处理）。
 
 ### P4 — 删库（1 周）
@@ -509,6 +518,30 @@ file-format）、没有命令/模式集成；这些正是 P2/P3 的工作量所�
 - `./dev/check-all.sh --only 'file-io,platform-*,dired,kill-ring,runtime-recovery,buffer-switch,init-file'`
   → **14/14，`=== CHECK-ALL-OK ===`**（kill-ring 78 项等全绿）。
 - `check-style` / `check-file-size` / `check-doc-facts` 绿。
+
+### P3（进行中，2026-11-09 第一片）
+
+**改了哪些文件**
+
+- `code/base/text-buffer.lisp`（新）：`text-buffer` 类与建/填函数。
+- `code/base/file-io.lisp`、`file-io-write.lisp`：`buffer-text` /
+  `write-buffer-to-stream` 改 generic；Cluffer 方法保持原行为，document 方法按节点
+  写纯文本（非 text/line-break 报错）。
+- `code/base/eikonal.base.asd`、`packages.lisp`：接进系统与导出。
+- `dev/audits/check-text-buffer.lisp`：32 项（建/填/写、改动标记、session 编辑/
+  undo/redo、只读、元数据、对象报错、100k 行）。
+
+**跑过哪些命令**
+
+- `check-text-buffer.lisp` → 32 项，0 失败，`=== TEXT-BUFFER-OK ===`。
+- 门禁：`./dev/check-all.sh --only 'file-io,document-*,tree-*,block-edit-fuzz,markdown-*,kill-ring,isearch,completion,editor-tools,chat-*'`。
+
+**踩到的坑**
+
+- `text-document-edit.lisp` 里的 `%nodes-text` 与 `document-session-tree.lisp` 的
+  同名函数冲突（同一包、后加载的覆盖前者），只有传入真正 `line-break` 节点时才
+  炸出来；已改名 `%text-document-nodes-text`。这类同包私有函数重名应在新增时
+  先 grep。
 
 ## 13. P2 主体：document cursor（2026-11-09，垂直切片已落地）
 

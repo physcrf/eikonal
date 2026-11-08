@@ -34,6 +34,12 @@
    #:text-document-line-text
    #:text-document-position
    #:text-document-line-column
+   ;; DS1 P3：正文存 document 的 buffer（见 TEXT-BUFFER.LISP）。
+   #:text-buffer
+   #:make-empty-text-buffer
+   #:make-text-buffer-from-string
+   #:text-buffer-from-stream
+   #:fill-text-buffer-from-stream
    ;; Decorations: attributes attached to a span of the buffer (see
    ;; DECORATIONS.LISP).  The layout asks a buffer for them, extensions add
    ;; them.
