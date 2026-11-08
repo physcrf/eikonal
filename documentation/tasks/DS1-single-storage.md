@@ -1,12 +1,13 @@
 # DS1 — 单一存储（目标 D）：去掉 cluffer，document 成为唯一存储
 
-> 状态：design（2026-11-08 建立，未开工）。
-> 上位：[document-contract.md](../document-contract.md)（目标 A / §6 非目标）、
+> 状态：in-progress（2026-11-09；P0 完成，G0 已合并）。下一步 P1
+>（`text-document` backend + conformance），见 §4。
+> 上位：[document-contract.md](../document-contract.md)（目标 A / §6 非目标、§6.1 G0 决策）、
 > [document-model.md](../document-model.md)；
 > 相关：[document-contract.md](../document-contract.md) §2 写路径、
 > [status.md](../status.md) §3 缺口。
-> **注意**：本任务提出**重开** `document-contract.md` §6 的「不把存储换成节点（目标 B）」；
-> 开工前必须先做 P0 的决策修订，否则与现行契约冲突。
+> **注意**：本任务重开了 `document-contract.md` §6 的「不把存储换成节点（目标 B）」；
+> P0 的决策修订（G0）已于 2026-11-09 合并，见契约 §6.1 与本文 §12。
 
 ## 0. 一句话
 
@@ -33,17 +34,20 @@
 也就是说：目标 A 的**写路径**成立，但“cluffer 统一对象序列 + 光标进任意容器”从未存在。
 DS1 是把这个前提摆正后的一次重新选择：**与其保留双 backend，不如让 document 成为唯一存储。**
 
-## 2. 现状（2026-11-08 实测）
+## 2. 现状（2026-11-09 P0 复核）
 
 | 项 | 数字 / 事实 |
 |---|---|
-| `cluffer/` | **3,476 行**；`eikonal.cluffer:` 约 200 处 |
-| `text-editing/` | **6,742 行**；`edit:point` 66 处、`move-cursor-to-line` 33 处 |
+| `cluffer/` | **3,476 行**；活代码 `eikonal.cluffer:` **239 处**（`code/` 205 + `text-editing/` 34）；加 `dev/audits/` 68、`dist/archive/` 23，共 330 行 |
+| `text-editing/` | **6,742 行**；`edit:point` **66 处**、`move-cursor-to-line` **58 行 / 46 个调用点**（不含定义；设计稿的 33 是开工前估数） |
 | `code/base/document-adapter.lisp` | 575 行；buffer→document 投影；block 拒绝 |
 | `stealth-mixin/` | 76 行，MOP hack：把 `buf:buffer-mixin` 混进 `base:buffer` |
+| `buf:` | **26 处**，全部是文件元数据（`filepath` / `file-write-time` / `file-saved-p`），不是文本存储 |
 | raw 写白名单 | `standard-buffer` 引导填充 1 处、`derived-buffer` 4 处；由 `check-document-write-paths` 钉住 |
 | 门禁 | 127 个审计；`check-document-write-paths`、`check-document-bypass`、`check-buffer-switch` 等 |
 | 双 backend | buffer（cluffer）与 tree（`simple-document`），共用 document 协议 |
+
+盘点命令与完整调用点：`dev/bench/ds1-inventory.sh [--full]`（汇总见 §6.1）。
 
 ## 3. 目标架构
 
@@ -76,15 +80,17 @@ caret     := atomic | editable（profile + 按 kind 覆盖）
 
 ## 4. 阶段
 
-### P0 — 决策修订 + 基线（2–3 天）
+### P0 — 决策修订 + 基线（2–3 天）✅ 2026-11-09
 
-- 写 `documentation/document-contract.md` 的修订（或 `archive/2026-11-DS1-decision.md`）：
-  说明 §6 非目标为什么不再成立、D 的收益/代价、回滚条件。
-- 基线基准（脚本放 `dev/bench/`，只报告不判定）：
-  - 1k / 10k / 100k 行：打开、滚到末尾、中间插入、删除区间、搜索、撤销；
-  - 内存与启动时间。
-- 盘点：`cluffer:` / `buf:` / `edit:point` 全部调用点，按阶段归组。
-- **出口**：决策修订合并；基线数字写入本文件 §5；盘点表进本文件 §6。
+- ✅ 契约修订（G0）：[document-contract.md](../document-contract.md) §6 / §6.1——§6
+  非目标为什么不再成立、D 的收益/代价、回滚条件。
+- ✅ 基线基准（`dev/bench/ds1-baseline.lisp` + `.sh`，只报告不判定）：
+  1k / 10k / 100k 行的打开、滚到末尾、中间插入、删除区间、搜索、撤销、内存与启动；
+  数字写入本文件 §5。
+- ✅ 盘点（`dev/bench/ds1-inventory.sh [--full]`）：`cluffer:` / `buf:` / `edit:point`
+  全部调用点，按 P2 / P3 / P4 归组；表进本文件 §6.1。
+- **出口（已达成）**：决策修订合并；基线数字写入 §5；盘点表进 §6.1；门禁绿。
+  证据与遗留见 §12。
 
 ### P1 — `text-document` backend + conformance（2–3 周）
 
@@ -128,13 +134,36 @@ caret     := atomic | editable（profile + 按 kind 覆盖）
 
 ## 5. 性能门槛（P0 定基线，P1/P3 判定）
 
-| 场景 | 基线 | D 的门槛 |
-|---|---|---|
-| 1k 行：打开 / 滚动 / 编辑 / 搜索 / 撤销 | cluffer 实测 | ≤ 1.2× 基线 |
-| 10k 行：同上 | cluffer 实测 | ≤ 1.2×（p95） |
-| 100k 行：打开、滚到末尾、中间插入、搜索 | cluffer 实测 | ≤ 1.5×（p95） |
-| 内存（100k 行） | cluffer 实测 | ≤ 1.5× |
-| 启动（加载 100k 行） | cluffer 实测 | ≤ 1.2× |
+**cluffer 基线（2026-11-09，SBCL 2.6.0，`--dynamic-space-size 4096`，
+`dev/bench/ds1-baseline.sh`；单位 ms）：**
+
+| 场景（1k / 10k / 100k 行） | 1k | 10k | 100k |
+|---|---:|---:|---:|
+| 打开（读文件 + 填 buffer） | 61.0 | 391.0 | **3,740.2** |
+| 首次排版 `typeset-document` | 18.0 | 154.0 | **1,414.1** |
+| 滚到末尾（末行 caret + 末屏 boxes，缓存命中） | 0.002 | 0.002 | 0.002 |
+| 中间插入一个字符（`document-insert`） | 0.15 | 1.21 | **14.8** |
+| 删除中间 50 行（`document-delete`） | 3.85 | 4.55 | **14.5** |
+| 搜索（单次命中末行，整篇扫描） | 53.0 | 342.0 | **3,264.2** |
+| 撤销 50 行删除（`document-undo`） | 1.15 | 1.55 | 1.50 |
+| 内存：全 GC 后 RSS（MB） | 100.2 | 144.1 | **585.5** |
+| 启动：load + open + layout | 1,889 | 2,353 | **6,977** |
+
+读法：`open` 是 char-by-char 填 cluffer（3.7s/100k 是当前最大单点）；`layout` 与
+`search` 是超线性；`startup` 含 quickload（约 1.8s，各档相同）。100k 行 isearch 在
+SBCL 默认 1GB 动态空间里**堆耗尽**，所以 runner 固定 4GB；内存看 `rss-after-gc`
+（VmHWM 受 GC 触发点影响，换堆会变，P1/P3 必须同脚本同堆比较）。内存大约是
+5 KB/行，**大头还没拆**（layout/view cache vs 节点/存储）；P1 先拆账，再谈 1.5×。
+完整原始记录：`dev/bench/ds1-baseline.sexp`。
+
+**D 的门槛（相对上表）：**
+
+| 条件 | 门槛 |
+|---|---|
+| 1k / 10k 行：打开、滚动、编辑、搜索、撤销 | ≤ 1.2× 基线 |
+| 100k 行：打开、滚到末尾、中间插入、搜索 | ≤ 1.5×（p95） |
+| 内存（100k 行，全 GC 后） | ≤ 1.5× |
+| 启动（加载 100k 行） | ≤ 1.2× |
 
 不过关时的 fallback（仍是 D，不退回 cluffer）：
 
@@ -144,7 +173,75 @@ caret     := atomic | editable（profile + 按 kind 覆盖）
 
 **不要**用 per-character node 换性能。
 
-## 6. Conformance 矩阵（P1 起）
+### 5.1 参考：现有 tree document（不是 D 的 backend）
+
+同一脚本对 `make-text-document`（行级 text-run + line-break，向量存储）跑同样场景；
+它证明「行级节点」本身不是性能瓶颈，也暴露 D 要补的缺口：
+
+| 场景（1k / 10k / 100k 行） | 1k | 10k | 100k |
+|---|---:|---:|---:|
+| 打开 | 3.0 | 5.0 | 22.0 |
+| 首次排版 | 11.0 | 81.0 | 1,103.1 |
+| 中间插入 | 0.01 | 0.10 | 0.88 |
+| 删除 50 行 | 0.02 | 0.10 | 0.52 |
+| 撤销 50 行删除 | 0.01 | 0.08 | 0.39 |
+| 内存：全 GC 后 RSS（MB） | 99.1 | 136.0 | 499.7 |
+| 启动：load + open + layout | 1,832 | 1,904 | 2,951 |
+
+注意：它**没有** isearch/搜索实现（P2 才接）、没有 buffer 语义（read-only/modified/
+file-format）、没有命令/模式集成；这些正是 P2/P3 的工作量所在。插入/删除是整向量
+复制（O(n)），100k 行 0.5–0.9ms 可接受，但 P1 要核对 `p95` 与连续输入。
+
+## 6. 盘点与 Conformance 矩阵
+
+### 6.1 调用点盘点（P0，2026-11-09）
+
+命令：`dev/bench/ds1-inventory.sh`（`--full` 打印每一处 `file:line`）。口径：`*.lisp`
+/ `*.asd` 里**出现该前缀的行数**。
+
+| 组 | 位置 | `cluffer:` | `buf:` | `edit:point` | `move-cursor-to-line` |
+|---|---|---:|---:|---:|---:|
+| P2 应用层 | `code/gui/`（19 个文件） | 113 | 26 | 57 | 35 |
+| P2 应用层 | `text-editing/`（5 个文件） | 34 | 0 | 0 | 20 |
+| P2 应用层 | `code/rich-text/` | 10 | 0 | 0 | 0 |
+| P2 应用层 | `code/base/completion*`（2 个文件） | 16 | 0 | 2 | 0 |
+| P3 后端/IO | `code/base/` 8 个文件 | 66 | 0 | 7 | 3 |
+| 门禁/测试 | `dev/audits/` | 68 | 0 | 0 | 27 |
+| 旧发布归档 | `dist/archive/` | 23 | 0 | 0 | 6 |
+
+单文件最多的：
+
+| `cluffer:` | 数量 | 归属 |
+|---|---:|---|
+| `code/gui/clim-esa/base/delete-table.lisp` | 31 | P2 |
+| `code/base/document-adapter.lisp` | 23 | P3（P4 缩小/删除） |
+| `code/base/derived-buffer.lisp` | 17 | P3 |
+| `text-editing/code/expression/utilities.lisp` | 13 | P2 |
+| `code/base/document-edits.lisp` | 13 | P3（原语记录） |
+| `code/gui/clim-esa/help-document.lisp` | 12 | P2 |
+| `code/gui/clim-esa/word-motion.lisp` | 11 | P2 |
+| `code/gui/clim-esa/completion.lisp` | 11 | P2 |
+| `code/base/completion-sources.lisp` | 10 | P2 |
+| `code/rich-text/rich-text.lisp` | 10 | P2 |
+
+| `buf:` | 数量 | 说明 |
+|---|---:|---|
+| `code/gui/clim-esa/files.lisp` | 14 | 文件元数据 |
+| `platform-command.lisp` / `gui.lisp` / `gui-frame.lisp` / `base/esa-buffer.lisp` | 各 2 | 文件元数据 / stealth mixin 挂载点 |
+| `platform.lisp` / `dired-actions.lisp` / `base/delete-table.lisp` | 各 1 | 文件元数据 |
+
+归组结论：
+
+- **P2 要清零**：`code/gui/` 113 + `text-editing/` 34 + `rich-text/` 10 +
+  `base/completion*` 16 = **173 处**（adapter/backend 除外）。其中 `buf:` 26 处是
+  文件元数据，并入 P3 的 buffer 语义迁移，不是文本存储。
+- **P3 迁移 66 处**：adapter 23、derived-buffer 17、document-edits 13、fragment-buffer 4、
+  file-io 4、file-io-write 4、standard-buffer 1。
+- **P4 删除**：`cluffer/` 3,476 行 + `stealth-mixin/` 76 行 + adapter（P4 缩小到
+  没有 buffer backend 后删除）；同步改 68 处审计引用。
+- **`dist/archive/` 23 处不动**：旧发布归档，不是活代码。
+
+### 6.2 Conformance 矩阵（P1 起）
 
 同一组用例，cluffer backend 与 text-document 各跑一遍，结果必须一致：
 
@@ -200,7 +297,7 @@ caret     := atomic | editable（profile + 按 kind 覆盖）
 
 ## 11. 决策门槛
 
-1. **G0**：§6 非目标修订合并；
+1. **G0** ✅ 2026-11-09：§6 非目标修订合并（[document-contract.md](../document-contract.md) §6.1）；
 2. **G1**：conformance 双 backend 一致 + 基准达标（或 fallback 方案被接受）；
 3. **G2**：新 backend 上 127 审计全绿；
 4. **G3**：G2 之后才允许删 cluffer。
@@ -208,4 +305,45 @@ caret     := atomic | editable（profile + 按 kind 覆盖）
 
 ## 12. 结果
 
-（待填。每阶段写：改了哪些文件、跑过哪些命令、基准数字、遗留。）
+### P0（2026-11-09）
+
+**改了哪些文件**
+
+- `documentation/document-contract.md`：标题/§1/§2/§4/§5 的目标 A→D 说明；§6 重写
+  （撤销「不把存储换成节点」，保留 per-character / 软换行 / CRDT / 跨缓冲区非目标）；
+  新增 §6.1 G0 决策（为什么、收益、代价、回滚条件）。
+- `documentation/tasks/DS1-single-storage.md`：状态 design→in-progress；§2 数字按
+  实测复核；§4 P0 标完成；§5 填 cluffer 基线 + tree document 参考；§6.1 盘点表；
+  §11 G0 标完成；本节。
+- `documentation/tasks/README.md`、`documentation/README.md`、`documentation/status.md`、
+  `documentation/document-model.md`：DS1 状态、缺口与「下一步 P1」；文档索引改目标 D。
+- `dev/bench/ds1-baseline.lisp` + `dev/bench/ds1-baseline.sh`：1k/10k/100k 的
+  buffer（cluffer）与 tree document 同场景基准；只报告不判定；结果写
+  `dev/bench/ds1-baseline.sexp`。
+- `dev/bench/ds1-inventory.sh`：`cluffer:` / `buf:` / `edit:point` /
+  `move-cursor-to-line` 的可复现盘点。
+
+**跑过哪些命令**
+
+- `dev/bench/ds1-inventory.sh`（汇总见 §6.1）
+- `dev/bench/ds1-baseline.sh "1000 10000 100000" "buffer document"`（~1 分钟；
+  `=== DS1-BASELINE-OK ===`）
+- 门禁：`./dev/check-all.sh --changed`——实际跑满 127 个审计，
+  `=== CHECK-ALL-OK ===`（2026-11-09 00:22）。
+
+**基准数字（摘要；全表与读法见 §5）**
+
+- cluffer：100k 行打开 3,740 ms、首次排版 1,414 ms、中间插入 14.8 ms、删 50 行
+  14.5 ms、搜索 3,264 ms、撤销 1.5 ms；全 GC 后 RSS 586 MB；启动（load+open+layout）
+  6,977 ms。
+- 默认 1GB 堆上 100k 行 isearch **堆耗尽**（P0 新发现）；runner 固定 4GB。
+- tree document 参考：100k 行打开 22 ms、排版 1,103 ms、插入 0.88 ms、删 50 行
+  0.52 ms、RSS 500 MB——行级节点本身不慢，缺的是搜索/buffer 语义/命令集成。
+
+**遗留 / 下一步**
+
+- P1：新增 `text-document` backend（行级存储 + line-start 索引 + revision/通知）+
+  conformance 套件；P1 要接进本文件的 §6.2 矩阵，并用同一 `ds1-baseline.sh` 复测
+  100k（同 4GB 堆）。
+- 基准脚本只在 Linux（读 `/proc/self/status`）上报内存；非 Linux 只报时间，不红。
+- `dist/archive/` 的 23 处 `cluffer:` 不动；P4 删库时同步清 `dev/audits/` 的 68 处。

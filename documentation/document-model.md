@@ -229,8 +229,8 @@ code/rich-text/                                     富文本核心
 - 聊天面板的折叠/选择已统一成 `(消息下标 . 偏移)`，不再用半整数屏幕行；
 - Markdown 的 `blocks` / `source` 权威已删（UD1 Stage 2）：`markdown-document` 只剩
   渲染投影，序列化走树 + raw span；
-- Markdown 的行级 decoration 仍是派生 view cache，不是第二份真相；软换行仍是 Cluffer
-  行粒度（永久边界）。
+- Markdown 的行级 decoration 仍是派生 view cache，不是第二份真相；软换行仍是行粒度
+  （永久边界；DS1 之后不再绑定 Cluffer）。
 
 ## 7. 风险与不做
 
@@ -240,8 +240,9 @@ code/rich-text/                                     富文本核心
    annotation 的存储实现，不是第二份内容属性（见 document-contract.md §3）。
 4. **undo 语义**：document 事务是唯一主路径（Cluffer 旧 undo 已删），不能双重记录。
 5. **GUI 状态膨胀**：折叠、光标、滚动、焦点明确排除在 document 外。
-6. **不做**：per-character 节点、把存储换成通用树（目标 B）、沙箱；结构块仍是一等
-   节点（UD1），两者不冲突。
+6. **不做**：per-character 节点、沙箱；把存储换成通用树（目标 B）已由 DS1 的 G0
+   重新立项为目标 D（[document-contract.md](document-contract.md) §6.1），实施仍受
+   DS1 的 G1–G3 门槛；结构块仍是一等节点（UD1），两者不冲突。
 
 ## 8. 相关文档
 

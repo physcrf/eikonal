@@ -1,8 +1,11 @@
-# Document 契约（目标 A）
+# Document 契约（目标 A → D）
 
-> 状态：current；2026-11-06（UD1 块内位置已落地）。**目标 A**：document 是唯一编辑契约与语义真相；
-> 文本后端（Cluffer）是私有存储，不是第二套语义。迁移阶段见 §5，能力状态见
-> [status.md](status.md)，模型细节见 [document-model.md](document-model.md)。
+> 状态：current；2026-11-06（UD1 块内位置已落地）。
+> **目标 A**：document 是唯一编辑契约与语义真相；文本后端（Cluffer）是私有存储，
+> 不是第二套语义。**2026-11-09（DS1 P0，G0）：存储也换成 document 节点（目标 D）**，
+> 见 §6.1；G2 之前实现仍是目标 A。迁移阶段见 §5（目标 A，已完成）与
+> [tasks/DS1-single-storage.md](tasks/DS1-single-storage.md)（目标 D，P0–P4）；
+> 能力状态见 [status.md](status.md)，模型细节见 [document-model.md](document-model.md)。
 
 > 2026-11-05（2026-11-06 对齐）：块内位置不再是永久非目标。`.md` / `.eikon` 解析到
 > 同一套 document 模型（各自一棵树），格式只是 codec，位置是路径（块/单元格可寻址）。
@@ -12,8 +15,8 @@
 ## 0. 一句话
 
 所有内容修改都经过 document 事务；所有内容属性只有一份权威（annotation）；
-view/cache 只能从 document 派生。Cluffer 可以继续做文本存储，但任何写都必须经过
-`code/base/document-adapter.lisp`。
+view/cache 只能从 document 派生。过渡期内 Cluffer 仍是文本存储，但任何写都必须经过
+`code/base/document-adapter.lisp`；DS1 P4（G3 之后）删除 Cluffer。
 
 ## 1.「唯一真相」的准确含义
 
@@ -22,8 +25,8 @@ view/cache 只能从 document 派生。Cluffer 可以继续做文本存储，但
 | 层 | 拥有 | 不拥有 |
 | --- | --- | --- |
 | document | 节点、位置、区间、注解、片段、事务、撤销 | 光标/滚动/折叠；文本存储实现 |
-| buffer backend | Cluffer 文本存储、节点投影、位置换算 | 第二套属性/撤销语义 |
-| tree backend | 节点即存储 | view state |
+| buffer backend | Cluffer 文本存储、节点投影、位置换算（**过渡期实现**，DS1 P4 删除） | 第二套属性/撤销语义 |
+| tree backend | 节点即存储（DS1 后成为唯一存储） | view state |
 | view | 布局、命中、绘制、光标、选区、折叠 | 正文、内容属性 |
 
 判定 A 是否达成，用三个测试：
@@ -107,7 +110,7 @@ raw 写」升级成「静态扫 + 运行时逐条数事务」。
 
 ## 4. 后端契约
 
-buffer backend 必须实现：
+buffer backend（**过渡期**：DS1 P4 删除）必须实现：
 
 - 读：`document-nodes`、`document-position`、`document-node-at`、annotation 查询；
 - 写：`document-insert` / `document-delete` / `document-replace`，只接受节点边界；
@@ -115,9 +118,15 @@ buffer backend 必须实现：
 - 位置：`(line,column) ↔ document-position` 双向换算。
 
 tree backend 必须实现同一组读/写/事务。两个后端共用 `check-document-model` 与
-`check-document-write-paths` 的断言；新增后端必须接进 conformance。
+`check-document-write-paths` 的断言；新增后端必须接进 conformance。DS1 P1 起，
+conformance 套件是「buffer backend 与 text-document backend 跑同一组用例、逐项比较」
+的唯一入口（见 [tasks/DS1-single-storage.md](tasks/DS1-single-storage.md) §6）。
 
 ## 5. 迁移阶段
+
+> 本节是**目标 A** 的迁移阶段（2026-11-02 完成）。DS1 的 P0–P4 是另一组阶段
+> （存储换节点），见 [tasks/DS1-single-storage.md](tasks/DS1-single-storage.md) §4；
+> 两处的 P 编号不要混用。
 
 | 阶段 | 工作 | 状态 | 出口 |
 | --- | --- | --- | --- |
@@ -140,21 +149,64 @@ P4 收尾时删掉了 `code/base/undo.lisp`（旧撤销组、回放、第二套�
 
 ## 6. 非目标
 
-> 2026-11-08：DS1 任务（[tasks/DS1-single-storage.md](tasks/DS1-single-storage.md)）
-> 正在评估重开本条（目标 D：去掉 cluffer，document 成为唯一存储）。在 G0 决策修订
-> 合并前，本条仍然有效；DS1 开工前必须先改这份契约。
+> 2026-11-09（DS1 P0，G0）：**撤销「不把存储换成节点（目标 B）」**。本契约选择
+> **目标 D**：document 节点树做唯一存储，Cluffer 在 DS1 G3 之后删除；决策、收益/代价
+> 与回滚条件见 §6.1。实施计划与门槛见
+> [tasks/DS1-single-storage.md](tasks/DS1-single-storage.md)。
 
-- 不把存储换成节点（目标 B）；Cluffer 保留。
-- 不做 per-character node。
-- **软换行是 Cluffer 行粒度（永久边界）**：每个源码行投影成 line-break 节点，
+仍然成立的非目标（永久边界）：
+
+- 不做 per-character node。纯文本是**行级**节点（一行一个字符串或
+  `text-run` + `line-break`），不是一字一节点；[DS1](tasks/DS1-single-storage.md) §5
+  的 fallback 也不允许往这个方向换性能。
+- **软换行是行粒度（永久边界）**：每个源码行投影成 line-break 节点，
   `typeset` 按硬换行分段；Markdown 的软换行不做成语义节点。裁决：**不实现** document
   position 级软换行（那是另立任务的大工程），把「一行 = 一个节点」写成永久边界。
-  推论：`C-a`/`C-e`/`↑`/`↓`/isearch 这些按行工作的命令**不许**把「可视行」当成
+  推论：`C-a`/`C-e`/`↑`/`↓`/isearch` 这些按行工作的命令**不许**把「可视行」当成
   document 不变量；要软换行请走 surface 的视觉行映射，不要往 document 里塞
   soft-break 节点。审计：`dev/audits/check-document-bypass.lisp` 断言 400 字符的
   一行仍是一个节点，并核对本节仍写着「永久边界」。
 - 不做 CRDT / 协同编辑。
 - 不做跨缓冲区原子编辑。
+- 不做「没有 conformance、没有基准」的大爆炸切换：G1 之前不开 G2，G2 之前不删
+  Cluffer（见 §6.1 与 DS1 §11）。
+
+已撤销的非目标：
+
+- ~~不把存储换成节点（目标 B）；Cluffer 保留。~~ → 目标 D：document 为唯一存储。
+
+### 6.1 G0 决策：目标 D（2026-11-09）
+
+**为什么 §6 原来那条不再成立。** 目标 A（2026-11-02）的隐含前提是「cluffer 能装下
+所有 Lisp 对象，复杂对象有自己的子编辑面，光标能轻松进入」。实现不是这样：
+cluffer 只装扁平 item（字符、换行、`inline-object`）；表格/列表/代码块是
+`simple-document` 的 block 树；`document-adapter` 只接受 text / line-break /
+inline-object，block 直接拒绝；光标进表格走 document 的 path 位置，不是 cluffer
+item。也就是说「cluffer 统一对象序列 + 光标进任意容器」从未存在，双 backend 实际是
+两套坐标：`(line,column)` 与 `(path . offset)`。保留 Cluffer 的代价是 3,476 行存储
++ 76 行 stealth mixin + adapter 的 block 拒绝 + 两处 raw 写白名单 +
+completion/isearch/platform 的长期特判（P0 盘点见 DS1 §6.1，2026-11-09 实测活代码
+仍有 239 处 `cluffer:`、26 处 `buf:`、66 处 `edit:point`）。
+
+**目标 D 的收益。** 一个存储（节点树；纯文本是只有 `text-run` / `line-break` 的退化
+document）、一个位置 `(path . offset)`、一个光标（document cursor）、一个事务/撤销
+（一次命令只多一条根撤销）、一个布局入口（`typeset-document`）、一个通知源
+（document revision）；嵌套容器天然支持，不再有「buffer 装不下表格」；删除
+cluffer、stealth-mixin、adapter 的 block 拒绝与两处 raw 写白名单。
+
+**代价与风险。** `text-editing` 的 point/site 适配要重写（6,742 行；`edit:point`
+66 处、`move-cursor-to-line` 58 行）；按行命令（C-a/C-e/↑/↓/isearch）要改用 document
+位置 + 视觉行映射，软换行边界不能破；buffer 语义（read-only / modified /
+file-format / 懒布局 / properties / 文件名元数据）要逐项迁移；Markdown 源码保真仍由
+codec raw span 承担，不能指望换存储顺手解决；100k 行的大文本性能与内存要过
+DS1 §5 的门槛。P0 已量到：cluffer 100k 行打开 3.74s、isearch 3.26s 且默认 1GB 堆
+直接耗尽——这两项是 D 必须改善或至少不劣化的硬点。
+
+**回滚条件。** G1 要求 conformance 双 backend 一致且基准达标（或 DS1 §5 的 fallback
+方案被接受）。若 G1 失败、且 fallback（`text-line` 一行一个字符串 / rope /
+懒索引分块）也失败，则**回到目标 A**：保留 Cluffer，记录失败场景与数字，不硬推；
+P0 的 conformance 套件与基准脚本保留，作为下一次决策的证据。G2 之前不删 Cluffer，
+所以回滚只需回退代码，不需要回退数据。
 
 ## 7. 相关
 

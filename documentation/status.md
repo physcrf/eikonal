@@ -218,6 +218,14 @@ selected=167 passed=167 failed=0`）。第一次跑选了 167 个但含第三方
 
 ### 3.1 document / 编辑区
 
+- **单一存储（DS1，进行中 2026-11-09）**：目标 D 已由 G0 决策立项
+  （[document-contract.md](document-contract.md) §6.1）：去掉 cluffer，document
+  节点树做唯一存储。P0 已完成：cluffer 基线（1k/10k/100k 行的打开/排版/插入/删除/
+  搜索/撤销、内存与启动，见 [DS1](tasks/DS1-single-storage.md) §5）、调用点盘点
+  （§6.1）、决策修订。P0 量到两个硬点：100k 行打开 3.74s、isearch 3.26s 且默认
+  1GB 堆直接耗尽。P1 起新增 `text-document` backend 与 conformance；G2 之前不删
+  cluffer，G3 之后才删。
+
 - **词边界（WB1，已完成 core，2026-11-05）**：`next-word-boundary` 统一 C-左/右、
   C-S-左/右、`M-@`、`M-d`/`M-BS`；默认 Unicode provider（中文按字、中文标点是边界，
   组合字符/emoji 不拆簇），document/buffer 两个适配器。Stage 3 的 `:code` / `:path` /

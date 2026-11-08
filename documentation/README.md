@@ -49,7 +49,7 @@
 | [api-stability.md](api-stability.md) | `eikonal.api` 的共享 / 实验 / 内部三层、收缩规则与升级流程 | current |
 | [help-system.md](help-system.md) | `C-h` 帮助系统：人类侧自省面；agent 的 platform 查询与它同源（LM1） | current |
 | [document-model.md](document-model.md) | document 节点/位置/注解/片段/事务；块是一等节点、`.md`/`.eikon` 同一套模型、格式是 codec（UD1 已落地） | current |
-| [document-contract.md](document-contract.md) | 目标 A：document 是唯一编辑契约；写路径、属性权威、后端契约、块内路径位置（UD1 已落地） | current |
+| [document-contract.md](document-contract.md) | 目标 A → D（DS1 G0）：document 是唯一编辑契约，存储也换成节点；写路径、属性权威、后端契约、块内路径位置（UD1 已落地） | current |
 | [mode-system.md](mode-system.md) | 模式对象模型、定义形式、组合规则 | current |
 | [rich-text.md](rich-text.md) | decorations / segment / 行内对象框架 | current |
 | [theme.md](theme.md) | face 规格、主题文件、叠加/停用与绘制接线 | current |
@@ -78,9 +78,9 @@
 ### 当前任务（待开工/进行中）
 
 队列只有 [tasks/README.md](tasks/README.md) §1 的 DS1（单一存储：去掉 cluffer，
-document 成为唯一存储）——design（2026-11-08），见
-[tasks/DS1-single-storage.md](tasks/DS1-single-storage.md)；它重开
-[document-contract.md](document-contract.md) §6 的非目标，P0 先做决策修订。
+document 成为唯一存储）——**in-progress**（2026-11-09：P0 决策修订/基线/盘点完成，
+G0 已合并，下一步 P1），见 [tasks/DS1-single-storage.md](tasks/DS1-single-storage.md)；
+它重开的 [document-contract.md](document-contract.md) §6 已按 G0 修订（§6.1）。
 
 W1–W4、LP1 与更早的 UD1/WB1/EV1/Q1 均已完成并归档，完整索引见
 [archive/README.md](archive/README.md)。新工作按 [status.md](status.md) §3 缺口排队。
