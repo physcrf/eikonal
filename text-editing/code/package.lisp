@@ -77,6 +77,9 @@
    #:cursor-buffer
    #:cursor-at-end-of-buffer-p
    #:cursor-before-p
+   #:make-buffer-point
+   #:cursor-attached-p
+   #:detach-cursor
    #:cursor-same-p
    #:buffer-line-count
    #:buffer-line-string

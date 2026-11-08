@@ -54,6 +54,12 @@
                ;; 光标位置的文本编辑（插入/删除/替换 + 注解平移）：排在
                ;; TEXT-DOCUMENT 之后，用它的行索引与位置换算。
                (:file "text-document-edit")
+               ;; DS1 P2 主体：TEXT-DOCUMENT 的 text-editing cursor（见
+               ;; DOCUMENT-CURSOR.LISP）。排在 TEXT-DOCUMENT 之后：用它的行索引与
+               ;; 位置换算；generic 来自 eikonal.text.editing，base 只加方法。
+               (:file "document-cursor")
+               ;; document cursor 的插入/删除原语（排在 cursor 类之后）。
+               (:file "document-cursor-edit")
                ;; 派生缓冲区的整体重建原语（RAW-WRITE 的唯一允许处；见
                ;; DERIVED-BUFFER.LISP）。排在 STANDARD-BUFFER 之后。
                (:file "derived-buffer")

@@ -1,0 +1,160 @@
+;;; DOCUMENT-CURSOR：text-editing 在 text-document 上的 cursor（DS1 P2 主体）。
+;;;
+;;; 依赖方向：eikonal.base 依赖 eikonal.text.editing，反向不行；所以 cursor 类与
+;;; 它的方法住在 base，text-editing 只提供 generic（MAKE-BUFFER-POINT /
+;;; CURSOR-ATTACHED-P / DETACH-CURSOR / CURSOR-LINE-NUMBER / …）和 cluffer 方法。
+;;; SITE 的初始化从这里拿 point，不再 MAKE-INSTANCE 具体 cursor 类。
+;;;
+;;; 位置模型与 text-document 一致：一个 document position；行/列由 text-document 的
+;;; 行索引派生。插入/删除直接走 document 协议（text-document 已支持 text-run 内部
+;;; 的位置），一次操作一个事务、一条撤销。
+;;;
+;;; 本文件只做**行内/行间**的原语：插入字符串、向前/向后删一个 item、移到行/列、
+;;; clone、mark 所需的 cursor。word/sentence/paragraph 单位仍由 text-editing 的
+;;; unit 协议在 item/line 原语之上跑（P2 之后逐个补 document 方法）。
+(cl:in-package #:eikonal.base)
+
+(define-condition document-cursor-boundary-error (edit:editing-condition error)
+  ((direction :initarg :direction :reader document-cursor-error-direction))
+  (:report (lambda (condition stream)
+             (format stream "document cursor 已经在缓冲区~a边界（~a）。"
+                     (if (eq (document-cursor-error-direction condition) :forward)
+                         "末尾"
+                         "开头")
+                     (document-cursor-error-direction condition))))
+  (:documentation
+   "光标在文档开头/末尾还继续移动或删除。应用层用
+EDIT:BUFFER-BOUNDARY-ERROR-P 判断它，与 Cluffer 的 end/beginning-of-buffer 同义。"))
+
+(define-condition document-cursor-range-error (edit:editing-condition error)
+  ((line :initarg :line :reader document-cursor-error-line)
+   (column :initarg :column :reader document-cursor-error-column))
+  (:report (lambda (condition stream)
+             (format stream "document cursor 目标 (~a, ~a) 超出文档范围。"
+                     (document-cursor-error-line condition)
+                     (document-cursor-error-column condition))))
+  (:documentation
+   "MOVE-CURSOR-TO-LINE 给了不存在的行/列。与 Cluffer 的 end-of-line 同义：
+调用方应当先 clamp；越界是程序错误。"))
+
+(defclass document-cursor ()
+  ((document :initarg :document :reader document-cursor-document)
+   (%position :initarg :position :accessor document-cursor-position))
+  (:documentation
+   "A cursor into a TEXT-DOCUMENT: one document position, no line objects."))
+
+(defmethod print-object ((cursor document-cursor) stream)
+  (print-unreadable-object (cursor stream :type t)
+    (if (document-cursor-position cursor)
+        (format stream "~d:~d"
+                (edit:cursor-line-number cursor)
+                (edit:cursor-column cursor))
+        (format stream "detached"))))
+
+(defun make-document-cursor (document position)
+  (make-instance 'document-cursor :document document :position position))
+
+;;; ---------------------------------------------------------------------------
+;;; text-editing 的 generic：造点 / 挂载 / 位置
+;;; ---------------------------------------------------------------------------
+
+(defmethod edit:make-buffer-point ((document text-document)
+                                   &key (line 0) (column 0))
+  (make-document-cursor document (text-document-position document line column)))
+
+(defmethod edit:cursor-attached-p ((cursor document-cursor))
+  (not (null (document-cursor-position cursor))))
+
+(defmethod edit:detach-cursor ((cursor document-cursor))
+  (setf (document-cursor-position cursor) nil)
+  cursor)
+
+(defmethod edit:detach ((cursor document-cursor))
+  (edit:detach-cursor cursor))
+
+(defmethod edit:cursor-buffer ((cursor document-cursor))
+  (document-cursor-document cursor))
+
+(defmethod edit:cursor-line-number ((cursor document-cursor))
+  (nth-value 0 (text-document-line-column (document-cursor-document cursor)
+                                          (document-cursor-position cursor))))
+
+(defmethod edit:cursor-column ((cursor document-cursor))
+  (nth-value 1 (text-document-line-column (document-cursor-document cursor)
+                                          (document-cursor-position cursor))))
+
+(defmethod (setf edit:cursor-column) (column (cursor document-cursor))
+  (let ((document (document-cursor-document cursor)))
+    (setf (document-cursor-position cursor)
+          (text-document-position document
+                                  (edit:cursor-line-number cursor)
+                                  column))
+    column))
+
+(defmethod edit:cursor-before-p ((first document-cursor) (second document-cursor))
+  (doc:position< (document-cursor-position first)
+                 (document-cursor-position second)))
+
+(defmethod edit:cursor-same-p ((first document-cursor) (second document-cursor))
+  (doc:position= (document-cursor-position first)
+                 (document-cursor-position second)))
+
+;;; text-document 也实现 buffer 访问器，这样应用层/审计对两个后端一视同仁。
+
+(defmethod edit:buffer-line-count ((document text-document))
+  (text-document-line-count document))
+
+(defmethod edit:buffer-line-string ((document text-document) line-number)
+  (text-document-line-text document line-number))
+
+(defmethod edit:buffer-line-width ((document text-document) line-number)
+  (%line-item-count document line-number))
+
+(defmethod edit:buffer-line-items ((document text-document) line-number)
+  ;; text-document 目前只有文本节点；将来装行内对象时这里按节点拆 item。
+  (coerce (text-document-line-text document line-number) 'vector))
+
+(defmethod edit:buffer-line-item-at ((document text-document) line-number column)
+  (char (text-document-line-text document line-number) column))
+
+(defmethod edit:buffer-boundary-error-p ((condition document-cursor-boundary-error))
+  (declare (ignore condition))
+  t)
+
+;;; ---------------------------------------------------------------------------
+;;; 移动
+;;; ---------------------------------------------------------------------------
+
+(defmethod edit:move-cursor-to-line ((cursor document-cursor) (line integer)
+                                     &optional (position 0))
+  (let* ((document (document-cursor-document cursor))
+         (line-count (text-document-line-count document)))
+    (unless (<= 0 line (1- line-count))
+      (error 'document-cursor-range-error :line line :column position))
+    (let ((column (case position
+                    (:start 0)
+                    (:end (edit:buffer-line-width document line))
+                    (t position))))
+      (unless (<= 0 column (edit:buffer-line-width document line))
+        (error 'document-cursor-range-error :line line :column column))
+      (setf (document-cursor-position cursor)
+            (text-document-position document line column)))
+    (document-cursor-position cursor)))
+
+(defmethod edit:move-cursor-to-line ((cursor document-cursor) (line (eql :first))
+                                     &optional (position 0))
+  (edit:move-cursor-to-line cursor 0 position))
+
+(defmethod edit:move-cursor-to-line ((cursor document-cursor) (line (eql :last))
+                                     &optional (position 0))
+  (edit:move-cursor-to-line
+   cursor (1- (edit:buffer-line-count (document-cursor-document cursor))) position))
+
+(defmethod edit:clone-cursor ((cursor document-cursor)
+                              &rest initargs
+                              &key (class (class-of cursor))
+                              &allow-other-keys)
+  (declare (ignore initargs))
+  (make-instance class
+                 :document (document-cursor-document cursor)
+                 :position (document-cursor-position cursor)))

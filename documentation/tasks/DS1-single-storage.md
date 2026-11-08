@@ -129,9 +129,16 @@ caret     := atomic | editable（profile + 按 kind 覆盖）
   `buffer-boundary-error-p`；文件元数据（`buf:` 26 处）收进
   `buffer-filepath` / `buffer-file-write-time` / `buffer-file-saved-p` 访问器。
   **应用层直接 `cluffer:` / `buf:` = 0**（`buf:` 只剩 esa-buffer 的实现）。
-- ⬜ `text-editing` 引擎仍有 34 处 `cluffer:`，且 `edit:point` 返回的仍是 cluffer
-  cursor（读位置已中立，移动/插入/*perform* 还没有）——**document cursor 是 P2
-  唯一剩下的主体**。
+- ✅ **第四片（2026-11-09）：document cursor 垂直切片**。text-editing 加
+  `make-buffer-point` / `cursor-attached-p` / `detach-cursor`（generic + cluffer
+  方法），`site` 初始化不再 `MAKE-INSTANCE` 具体 cursor 类；base 加
+  `document-cursor` + `document-cursor-edit`，实现 insert-item(s)/insert-newline /
+  delete-item-forward/backward / move-cursor-to-line / clone / mark / cursor 比较 /
+  文末判断。`dev/audits/check-document-cursor.lisp` 131 项（含 1000 次确定性随机
+  编辑）与 cluffer cursor 逐项对拍全绿。
+- ⬜ `text-editing` 的 `c:` 昵称引用仍有 **493 处**（`cluffer:` 前缀 34 处只是其中
+  一部分）；`word`/`sentence`/`paragraph` 单位与 `edit:perform` 还没有 document
+  方法。P4 删 cluffer 时随引擎一起清。
 - **出口**：应用层直接 `cluffer:` 引用 = 0（adapter/backend 除外）；
   补全、搜索、文件、平台检查全绿。
 
@@ -464,8 +471,10 @@ file-format）、没有命令/模式集成；这些正是 P2/P3 的工作量所�
 
 **数字 / 遗留**
 
-- 活代码 `cluffer:` 239 → **100**：`code/gui` 113 → 0、`code/base` 应用侧 16 → 0、
-  `rich-text` 10 → 0；只剩 `text-editing` 34（引擎）与 `code/base` 后端 66（P3）。
+- 活代码 `cluffer:` 前缀 239 → **100**：`code/gui` 113 → 0、`code/base` 应用侧
+  16 → 0、`rich-text` 10 → 0；只剩 `text-editing` 34 与 `code/base` 后端 66（P3）。
+  **口径注意**：text-editing 内部大量用 `c:` 本地昵称，另有 **493 处**，不计入
+  `cluffer:` 前缀这一列；它是编辑引擎，P4 随 cluffer 一起清。
 - `buf:` 26 → 9，且 9 处全在 `esa-buffer.lisp` 的实现里（mixin + 访问器方法）；
   files/platform/autosave/dired 的调用点已全部改用 `buffer-filepath` 等。
 - 第三片新增的访问器：`cursor-before-p`、`cursor-same-p`、`buffer-line-item-at`、
@@ -481,13 +490,27 @@ file-format）、没有命令/模式集成；这些正是 P2/P3 的工作量所�
   → **50/50，`=== CHECK-ALL-OK ===`**（document-surface 125、document-unification 56 等全绿）。
 - `check-style` / `check-file-size` / `check-doc-facts` 绿。
 
+**第四片（document cursor）**
+
+- 新增 `code/base/document-cursor.lisp`（cursor 类/条件/位置换算/移动/clone，
+  25 defs）+ `document-cursor-edit.lisp`（插入/删除/边界，11 defs），按 file-size
+  ratchet 拆开。
+- text-editing：`make-buffer-point` / `cursor-attached-p` / `detach-cursor`，
+  `site.lisp` 的初始化、detach、preferred-column、print-items 全部改走 generic /
+  访问器（site.lisp 已无 cluffer 引用）。
+- `dev/audits/check-document-cursor.lisp`：cluffer site 与 text-document site 对拍，
+  131 项，含 1000 次确定性随机编辑（插入/前后删除/移动）；文本、光标 (行,列)、
+  文末判断、边界失败、clone/mark 全一致。
+- 踩到的坑：删除把两行合并后，原来保存的「行尾缺口」节点位置会指到新行的行尾
+  （列偏大）；cursor 必须在删除后按 (行, 列) 重算，不能复用旧 position。
+
 **第三片的验证**
 
 - `./dev/check-all.sh --only 'file-io,platform-*,dired,kill-ring,runtime-recovery,buffer-switch,init-file'`
   → **14/14，`=== CHECK-ALL-OK ===`**（kill-ring 78 项等全绿）。
 - `check-style` / `check-file-size` / `check-doc-facts` 绿。
 
-## 13. P2 主体设计：document cursor（2026-11-09，待实现）
+## 13. P2 主体：document cursor（2026-11-09，垂直切片已落地）
 
 **依赖方向。** `eikonal.base` 依赖 `eikonal.text.editing`，反向不行；所以
 `document-cursor` 类与它针对 `text-document` 的方法放 **base**，text-editing 只加
@@ -509,14 +532,12 @@ file-format）、没有命令/模式集成；这些正是 P2/P3 的工作量所�
 - `preferred-column` 的 setf/after：`c:cursor-position` → `cursor-column`；
 - `site` 的 `print-items`/`detach`：走访问器。
 
-**验收（下一轮新增 `dev/audits/check-document-cursor.lisp`）**
+**验收（已落地）**：`dev/audits/check-document-cursor.lisp` 131 项全绿——
+`move-cursor-to-line`、`insert-items`（字符串/列表/单字符/换行）、
+`delete-item-forward/backward`、clone、mark、行首/行尾、跨行拆合，逐项比较纯文本 /
+`(行,列)` / 文末判断 / 边界失败；1000 次确定性随机编辑后文本逐字节一致。
+先只接 `text-document`，没有改 `standard-buffer`（那是 P3）。
 
-- 同一组操作跑 cluffer cursor 与 document-cursor：`move-cursor-to-line`、
-  `insert-items`（字符串/列表）、`delete-item-forward/backward`、`clone-cursor`、
-  mark/选区、行首/行尾、跨行移动。
-- 每次操作后比较纯文本、`(行,列)`、undo 深度；1000 次随机编辑后文档文本与
-  buffer backend 一致。
-- 先只接 `text-document`，不改 `standard-buffer`（那是 P3）。
-
-**不做**：word/sentence/paragraph 单位的 document 实现先靠 `move` 的 item/line
-方法顶住；复杂单位等 cursor 落地后再逐个补，不一次重写 text-editing。
+**还没做**：`word` / `sentence` / `paragraph` 单位与 `edit:perform` 的 document
+方法；`edit:point` 在 `standard-buffer` 上仍返回 cluffer cursor。P3 把
+standard-buffer 换成 text-document 时再补这些单位，不一次重写 text-editing。

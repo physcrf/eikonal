@@ -14,9 +14,10 @@
                       :accessor preferred-column
                       :initform nil)))
 
-(defmethod (setf point) :after ((new-value c:cursor)
+(defmethod (setf point) :after ((new-value t)
                                 (object    preferred-column-tracking-mixin))
-  (setf (preferred-column object) (c:cursor-position new-value)))
+  (when (cursor-attached-p new-value)
+    (setf (preferred-column object) (cursor-column new-value))))
 
 (defmethod perform :after ((target    preferred-column-tracking-mixin)
                            (operation t)
@@ -25,7 +26,7 @@
                (destructuring-bind (unit &rest rest) operation-arguments
                  (declare (ignore rest))
                  (typep unit 'line)))
-    (setf (preferred-column target) (c:cursor-position (point target)))))
+    (setf (preferred-column target) (cursor-column (point target)))))
 
 ;;; Mixin class `operation-history-mixin'
 
@@ -93,26 +94,22 @@
           (error "The ~A and ~A initargs are mutually exclusive"
                  buffer point))
          (buffer
-          (let ((initial-line (c:find-line buffer 0))
-                (point        (make-instance 'eikonal.cluffer.standard-line:right-sticky-cursor)))
-            (c:attach-cursor point initial-line 0)
-            (setf (point instance) point)))
+          (setf (point instance) (make-buffer-point buffer)))
          (point
-          (assert (c:cursor-attached-p point))
+          (assert (cursor-attached-p point))
           (setf (point instance) point))))
 
 (defmethod pi:print-items append ((object site))
   (let ((point (point object)))
-    (when (c:cursor-attached-p point)
-      `((:point-line-number
-         "~D" ,(eikonal.cluffer.standard-buffer::maybe-safe-line-number point))
+    (when (cursor-attached-p point)
+      `((:point-line-number "~D" ,(cursor-line-number point))
         ((:point-column-number (:after :point-line-number))
-         ":~D" ,(c:cursor-position point))))))
+         ":~D" ,(cursor-column point))))))
 
 (defmethod detach ((object site))
-  (c:detach-cursor (point object))
+  (detach-cursor (point object))
   (a:when-let ((mark (mark object)))
-    (c:detach-cursor mark)))
+    (detach-cursor mark)))
 
 (defmethod perform :around ((target site) (operation t) &rest args)
   (declare (ignore args))

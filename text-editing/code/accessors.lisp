@@ -57,6 +57,35 @@
   (setf (c:cursor-position cursor) column))
 
 ;;; ---------------------------------------------------------------------------
+;;; 造点 / 解绑
+;;; ---------------------------------------------------------------------------
+
+(defgeneric make-buffer-point (buffer &key line column)
+  (:documentation
+   "BUFFER 的一个新 cursor，停在 LINE/COLUMN（默认 0,0）。
+
+后端自己的 cursor 类由这个方法决定：Cluffer 用 right-sticky-cursor，
+TEXT-DOCUMENT 用 base 里的 document-cursor。SITE 的初始化不再直接
+MAKE-INSTANCE 具体 cursor 类。"))
+
+(defgeneric cursor-attached-p (cursor)
+  (:documentation "CURSOR 是否还挂在一个 buffer/位置 上。"))
+
+(defgeneric detach-cursor (cursor)
+  (:documentation "把 CURSOR 从 buffer/位置 上解绑；重复解绑是 no-op。"))
+
+(defmethod make-buffer-point ((buffer c:buffer) &key (line 0) (column 0))
+  (let ((cursor (make-instance 'eikonal.cluffer.standard-line:right-sticky-cursor)))
+    (c:attach-cursor cursor (c:find-line buffer line) column)
+    cursor))
+
+(defmethod cursor-attached-p ((cursor c:cursor))
+  (c:cursor-attached-p cursor))
+
+(defmethod detach-cursor ((cursor c:cursor))
+  (c:detach-cursor cursor))
+
+;;; ---------------------------------------------------------------------------
 ;;; 缓冲区按行读
 ;;; ---------------------------------------------------------------------------
 

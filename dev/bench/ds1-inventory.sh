@@ -57,6 +57,8 @@ done
 printf '\ncluffer/ 行数：      %s\n' "$(find cluffer -name '*.lisp' | xargs wc -l | tail -1 | awk '{print $1}')"
 printf 'stealth-mixin/ 行数： %s\n' "$(find stealth-mixin -name '*.lisp' | xargs wc -l | tail -1 | awk '{print $1}')"
 printf 'text-editing/ 行数：  %s\n' "$(find text-editing -name '*.lisp' | xargs wc -l | tail -1 | awk '{print $1}')"
+printf 'text-editing 的 c: 昵称引用： %s 处（上表只数 cluffer: 前缀；引擎，P4 随 cluffer 清）\n' \
+    "$(grep -rho '\bc:[a-z][a-z0-9-]*' --include='*.lisp' text-editing | wc -l)"
 
 echo
 echo "== cluffer: 最多的文件（P2/P3 活代码，不含 cluffer/ 与 dist/）"
