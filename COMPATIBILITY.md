@@ -33,8 +33,9 @@ checkout。
 math/image/link/markdown/pdf 是 11，smex/eikon 5，latex/ebib 3）。v12 加的是
 窗口/缓冲区原语与 `make-editor-frame` / `extended-command-history`；v13 把包侧剩下的
 单冒号引用收进契约面（模式/钩子/surface/typeset 协议）。截至 2026-11-08，
-九个包的 `eikonal.base::` / `eikonal.editor.base::` 与单冒号引用为 0；
-`check-package-api-boundary` **97/97** 通过，`make packages` 全绿。markdown 等包
+九个包的 `eikonal.base::` / `eikonal.editor.base::` 双冒号为 0；单冒号只余 2 处
+放行的 `eikonal.base:document`（同名例外）。`check-package-api-boundary`
+**97/97** 通过，`make packages` 全绿。markdown 等包
 直接使用 `eikonal.document` 是 document 协议依赖，不算内部边界；asd 不再依赖
 `eikonal.base`。
 

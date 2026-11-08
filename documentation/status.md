@@ -335,7 +335,8 @@ selected=167 passed=167 failed=0`）。第一次跑选了 167 个但含第三方
   包侧边界现状见下一条；v13 的单冒号收口（276 处 → 1）仍是历史基线，
   link/eikon/ebib/latex 的 asd 不再依赖 `eikonal.base`。
 - **包 API 边界（2026-11-08 复核）**：`check-package-api-boundary` **97/97** 通过；
-  九个包的 `eikonal.base::` / `eikonal.editor.base::` 与单冒号引用为 0。
+  九个包的 `eikonal.base::` / `eikonal.editor.base::` 双冒号为 0；单冒号只余 2 处
+  放行的 `eikonal.base:document`（同名例外）。
   `eikonal.markdown` 的 surface/session 入口已改用 `eikonal.api:`，
   `mode-word-boundary-kind` / `open-document-session` 归单包私有 `:internal`。
   markdown 等包仍直接使用 `eikonal.document`（document 协议层）；这是公开协议

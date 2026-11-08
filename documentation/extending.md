@@ -198,7 +198,8 @@ shebang → 后缀。目录配置支持 `:file-types` / `:file-names` / `:interp
   typeset 协议收进契约面。清单里的 `:api-version` 大于当前值会被拒绝；低版本包
   照旧加载。
 - `eikonal.math` / `eikonal.image` / `eikonal.markdown` 都声明 `eikonal.api`；
-  `eikonal.base` / `eikonal.editor.base` 内部引用为 0。document 节点协议直接使用
+  `eikonal.base` / `eikonal.editor.base` 双冒号为 0；单冒号只余 `eikonal.base:document`
+  的同名例外。document 节点协议直接使用
   `eikonal.document`（协议层，不是内部边界）。
 - `eikonal.rich-text` 是核心系统，随 `eikonal.editor` 加载；它直接依赖
   `eikonal.editor.base` / `eikonal.base` / Cluffer，不是可安装包。

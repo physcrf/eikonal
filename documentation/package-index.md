@@ -23,8 +23,9 @@
 - **API**：包要求的最小运行时 API（清单 `:api-version`）。运行时 API 当前是 13
   （[status.md](status.md) §3.3）。比运行时大的清单会被拒绝加载。
 - **系统 / 入口系统**：`ebib` 是两个系统（核心 + UI），入口是 UI；其余包一个系统。
-- 九个包都以 `eikonal.api` 为入口；`eikonal.base::` / `eikonal.editor.base::` 与
-  单冒号引用为 0，`check-package-api-boundary` 97/97 通过。document 节点协议直接
+- 九个包都以 `eikonal.api` 为入口；`eikonal.base::` / `eikonal.editor.base::`
+  双冒号为 0，单冒号只余 2 处放行的 `eikonal.base:document`（同名例外）；
+  `check-package-api-boundary` 97/97 通过。document 节点协议直接
   使用 `eikonal.document`（协议层，不算内部边界）；`.asd` 不再依赖
   `eikonal.base` / `eikonal.editor.base`。
 
