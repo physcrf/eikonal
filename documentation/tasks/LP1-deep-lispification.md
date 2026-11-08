@@ -198,6 +198,9 @@ constructed、一条消息是原始 plist 还是对象。
   `context/time-context/tests/suite.lisp`（decoded-event 一条）。
 - 跑了：`./run-tests.sh time-context` **69 checks 全绿**；
   `check-lispification-stage`、`check-event-data`、`check-docstrings` 全绿。
-- 下一步：迁 `schedule/fold.lisp`、`repair.lisp`、`session-log-deepseek`，
-  然后把这 3 处加进 `check-event-data.py` 的预算，锁死 0。
+- 复核：`schedule/schedule` 是叶子（加 `core.session` 依赖会反向），保持 wire 契约；
+  `repair.lisp` 是 seam 内部，`session-log-deepseek` 是 codec。codec/seam 之外已为 0。
+- 守卫：`check-event-data.py` 新增第二组模式（envelope 直读）与具名位置
+  （seam / codec / `schedule/schedule`），当前 **192 在具名位置，0 在外**。
+- 下一步：slice 2（restart 策略接口）或 slice 3 的 listener 协议。
 
