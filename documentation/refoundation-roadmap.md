@@ -378,8 +378,9 @@ ASDF 是天然的插件加载器：插件就是一个 system，`asdf:load-system
 
 **P2：战略性，等 P1 之后**
 
-- **上游策略**：**已决定冻结（2026-11-07）**——Lisp 树是唯一真源，
-  `dsh-0.2.2-alpha.2-351` 是分叉点；不再逐版同步，wire 兼容仍由测试钉住。
+- **上游策略**：**冻结逐行移植，按 eikonal 模型重写更新（2026-11-08 修订）**——
+  Lisp 树是唯一真源，`dsh-0.2.2-alpha.2-351` 是最后一个被逐行移植的版本；上游
+  更新只提取语义、按本仓模型重写，wire 兼容仍由测试钉住。
   决策、保留项与「该不该跟」的判据见 harness
   [`docs/upstream-strategy.md`](../../eikonal.harness/docs/upstream-strategy.md)；
   drift checklist 标记为冻结历史。
