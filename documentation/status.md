@@ -1,6 +1,6 @@
 # 当前状态
 
-> 状态：current；最后核对：2026-11-07（0.3.1 之后未发版；
+> 状态：current；最后核对：2026-11-08（0.3.1 之后未发版；
 > [UD1](archive/2026-11-UD1-unified-document.md) **Stage 0–5 完成**：路径位置、Markdown 源保真树、
 > 块/单元格渲染、可编辑代码块/表格、旧路清理；[WB1](archive/2026-11-WB1-word-boundary.md)
 > **完成（core）**：词边界统一 + Stage 3 provider + Stage 4 的 mode provider 与
@@ -10,16 +10,17 @@
 > 代码基线：核心 `v0.3.1`（tag）；九个包仍为 `v0.3.0`（本版没有包侧改动，运行时
 > API 仍 13）。核心里没有版本字段的子系统以 tag 为准。
 >
-> 2026-11-07：定位改为**个人工作室**（[architecture.md §1.0](architecture.md) /
-> §1.4）；`eikonal.api` 的 `:stable` 从 200 收到 92（见 §3.3）。
+> 2026-11-08：定位改为**个人工作室**（[architecture.md §1.0](architecture.md) /
+> §1.4）；`eikonal.api` 的 `:stable` 从 200 收到 92，导出 495 / internal 318；
+> markdown 的 `eikonal.base` / `editor.base` 引用清零（见 §3.3）。
 
 ## 0. 一句话（0.3.1）
 
 **0.3.1 已发布**（2026-11-03）：LM1 地基最后一公里收口——命令元数据成为唯一来源
 （14 条命令定义处声明 `:safety/:approval/:undo-group/:agent-callable`）、运行时自省
 全量同源并带 `:schema-version`、document 写路径旁路表与软换行永久边界、`eikonal.api`
-493 个导出的共享/实验/内部三层（当时称稳定 197；2026-11-07 HEAD 已按个人工作室口径收到
-92，见 §3.3）。同版合入 CH1 的焦点地基（`FRAME-CHAT-FOCUS`
+493 个导出的共享/实验/内部三层（当时称稳定 197；2026-11-08 HEAD 现为 495 个，
+stable 92 / internal 318，见 §3.3）。同版合入 CH1 的焦点地基（`FRAME-CHAT-FOCUS`
 统一输入框/对话区焦点）。**运行时 API 仍 13**（只加了 3 个分层查询符号，九个包不改）。
 本版说明见 [releases/0.3.1.md](releases/0.3.1.md)，变更摘要见
 [CHANGELOG.md](../CHANGELOG.md)；上一版 0.3.0 见 [releases/0.3.0.md](releases/0.3.0.md)。
