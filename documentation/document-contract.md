@@ -113,7 +113,11 @@ raw 写」升级成「静态扫 + 运行时逐条数事务」。
 buffer backend（**过渡期**：DS1 P4 删除）必须实现：
 
 - 读：`document-nodes`、`document-position`、`document-node-at`、annotation 查询；
-- 写：`document-insert` / `document-delete` / `document-replace`，只接受节点边界；
+- 写：`document-insert` / `document-delete` / `document-replace`。**位置可以落在
+  text-run 内部**（光标就在那里）：buffer adapter 和 DS1 的 `text-document` 自己把
+  行内位置翻译成行编辑；`SIMPLE-DOCUMENT` 这类纯投影只接受整节点边界
+  （`document-boundary-error`）。这条是 P1 conformance 校正的：契约原来写成「只接受
+  节点边界」，与 buffer 一直以来的行为不符；
 - 事务：`current-document-transaction`、`document-note-edit`、undo/redo；
 - 位置：`(line,column) ↔ document-position` 双向换算。
 

@@ -1,6 +1,9 @@
-;;; DS1（单一存储）P0 基线基准：同一组操作跑 cluffer buffer 与 tree document。
+;;; DS1（单一存储）基线基准：同一组操作跑 cluffer buffer、tree document 与
+;;; text-document（P1 新增的「document 自己拥有正文」backend）。
 ;;;
 ;;;   dev/bench/ds1-baseline.sh                     # 1k / 10k / 100k，两个后端
+;;;   DS1_BENCH_OUT=dev/bench/ds1-baseline-p1.sexp \
+;;;     dev/bench/ds1-baseline.sh "1000 10000 100000" "text-document"
 ;;;   DS1_BENCH_SIZE=10000 sbcl --dynamic-space-size 4096 \
 ;;;        --non-interactive --load dev/bench/ds1-baseline.lisp
 ;;;
@@ -174,12 +177,18 @@
        (eikonal.text.editing:point buffer) in))
     buffer))
 
+(defun read-file-text (path)
+  (with-open-file (in path :external-format :utf-8)
+    (let ((string (make-string (file-length in))))
+      (subseq string 0 (read-sequence string in)))))
+
 (defun open-document (path)
   "tree 路径：读成字符串，建行级 simple-document（text-run + line-break）。"
-  (let ((text (with-open-file (in path :external-format :utf-8)
-                (let ((string (make-string (file-length in))))
-                  (subseq string 0 (read-sequence string in))))))
-    (eikonal.document:make-text-document text)))
+  (eikonal.document:make-text-document (read-file-text path)))
+
+(defun open-text-document (path)
+  "DS1 P1 路径：document 自己拥有正文（行级节点 + line-start 索引）。"
+  (eikonal.base:make-text-document-from-string (read-file-text path)))
 
 (defun position-of (backend document line)
   (ecase backend
@@ -187,7 +196,9 @@
     ;; tree document：一行两个节点（text-run + line-break，最后一行没有换行也至少一个）。
     (:document (eikonal.document:make-document-position (min (* 2 line)
                                                              (1- (eikonal.document:document-node-count document)))
-                                                       0))))
+                                                       0))
+    ;; text-document 自己知道 (行,列)；走它的行索引。
+    (:text-document (eikonal.base:text-document-position document line 0))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 一次完整运行
@@ -209,7 +220,8 @@
           (measure (lambda ()
                      (ecase backend
                        (:buffer (open-buffer path))
-                       (:document (open-document path)))))
+                       (:document (open-document path))
+                       (:text-document (open-text-document path)))))
         (setf document value)
         (record "open" ms))
       (let ((rss-open (status-mb "VmRSS:")))
@@ -283,7 +295,7 @@
                            (eikonal.text.editing:point document) query :forward)))
              (declare (ignore ignored))
              (record "search" ms))))
-        (:document
+        ((:document :text-document)
          (push (cons "search" nil) metrics)))
       (let ((rss-peak (status-mb "VmHWM:")))
         (when rss-peak

@@ -25,6 +25,15 @@
    #:buffer-document-range
    #:buffer-fragment
    #:insert-nodes-at-cursor
+   ;; DS1 P1：document 自己拥有纯文本的 backend（见 TEXT-DOCUMENT.LISP）。
+   #:text-document
+   #:make-text-document-from-string
+   #:make-text-document-from-stream
+   #:write-text-document-to-stream
+   #:text-document-line-count
+   #:text-document-line-text
+   #:text-document-position
+   #:text-document-line-column
    ;; Decorations: attributes attached to a span of the buffer (see
    ;; DECORATIONS.LISP).  The layout asks a buffer for them, extensions add
    ;; them.

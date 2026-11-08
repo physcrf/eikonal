@@ -78,9 +78,10 @@
 ### 当前任务（待开工/进行中）
 
 队列只有 [tasks/README.md](tasks/README.md) §1 的 DS1（单一存储：去掉 cluffer，
-document 成为唯一存储）——**in-progress**（2026-11-09：P0 决策修订/基线/盘点完成，
-G0 已合并，下一步 P1），见 [tasks/DS1-single-storage.md](tasks/DS1-single-storage.md)；
-它重开的 [document-contract.md](document-contract.md) §6 已按 G0 修订（§6.1）。
+document 成为唯一存储）——**in-progress**（2026-11-09：P0 决策/基线/盘点 + P1
+text-document backend 与 conformance 完成，G0/G1 通过，下一步 P2），见
+[tasks/DS1-single-storage.md](tasks/DS1-single-storage.md)；它重开的
+[document-contract.md](document-contract.md) §6 已按 G0 修订（§6.1）。
 
 W1–W4、LP1 与更早的 UD1/WB1/EV1/Q1 均已完成并归档，完整索引见
 [archive/README.md](archive/README.md)。新工作按 [status.md](status.md) §3 缺口排队。

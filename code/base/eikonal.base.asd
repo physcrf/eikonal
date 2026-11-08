@@ -47,6 +47,13 @@
                ;; 缓冲区按 document 协议投影成节点序列（见 DOCUMENT-ADAPTER.LISP）。
                ;; 排在 STANDARD-BUFFER 之后：方法特化到那个类上。
                (:file "document-adapter")
+               ;; DS1 P1 的行级 text 后端：document 自己拥有正文（见
+               ;; TEXT-DOCUMENT.LISP）。与 DOCUMENT-ADAPTER 并列，不依赖 buffer；
+               ;; 行索引与 (行,列) 换算在它自己身上。
+               (:file "text-document")
+               ;; 光标位置的文本编辑（插入/删除/替换 + 注解平移）：排在
+               ;; TEXT-DOCUMENT 之后，用它的行索引与位置换算。
+               (:file "text-document-edit")
                ;; 派生缓冲区的整体重建原语（RAW-WRITE 的唯一允许处；见
                ;; DERIVED-BUFFER.LISP）。排在 STANDARD-BUFFER 之后。
                (:file "derived-buffer")

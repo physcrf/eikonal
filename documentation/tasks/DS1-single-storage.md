@@ -1,7 +1,7 @@
 # DS1 — 单一存储（目标 D）：去掉 cluffer，document 成为唯一存储
 
-> 状态：in-progress（2026-11-09；P0 完成，G0 已合并）。下一步 P1
->（`text-document` backend + conformance），见 §4。
+> 状态：in-progress（2026-11-09；P0 + P1 完成，G1 通过）。下一步 P2
+>（text-editing / 光标 / 命令），见 §4。
 > 上位：[document-contract.md](../document-contract.md)（目标 A / §6 非目标、§6.1 G0 决策）、
 > [document-model.md](../document-model.md)；
 > 相关：[document-contract.md](../document-contract.md) §2 写路径、
@@ -92,15 +92,20 @@ caret     := atomic | editable（profile + 按 kind 覆盖）
 - **出口（已达成）**：决策修订合并；基线数字写入 §5；盘点表进 §6.1；门禁绿。
   证据与遗留见 §12。
 
-### P1 — `text-document` backend + conformance（2–3 周）
+### P1 — `text-document` backend + conformance（2–3 周）✅ 2026-11-09
 
-- 新增 `code/base/text-document.lisp`（或独立系统）：
-  - 从字符串构建行级 document；序列化回文本；
-  - 实现 document 协议：读、写、事务、位置、注解；
-  - revision/通知；line-start 索引。
-- 写 **conformance 套件**：同一组操作分别跑 cluffer backend 与 text-document，
-  逐项比较（见 §6）。
-- **出口**：conformance 两边全绿；基准达到或记录差距（见 §5）。
+- ✅ `code/base/text-document.lisp` + `text-document-edit.lisp`（按文件大小 ratchet 拆成
+  两层：存储/行索引/位置换算；光标编辑/注解平移）：
+  - 从字符串/流构建行级 document；序列化回文本；
+  - 实现 document 协议：读、写、事务、位置、注解（interior 插入/删除/替换按行编辑，
+    位置可落在 text-run 内部）；
+  - revision/通知沿用 SIMPLE-DOCUMENT；line-start 索引增量维护（编辑后不重扫全篇）。
+- ✅ conformance 套件：`dev/audits/check-document-conformance.lisp`，413 项，两个
+  backend 逐项比较（节点/纯文本/行/位置/编辑/undo/redo/注解 + 100k 抽样）。
+- **出口（已达成）**：conformance 全绿；基准优于 cluffer 基线（§5.1），无 fallback。
+  证据与遗留见 §12。
+
+### P2 — text-editing / 光标 / 命令（2–3 周）
 
 ### P2 — text-editing / 光标 / 命令（2–3 周）
 
@@ -173,7 +178,31 @@ SBCL 默认 1GB 动态空间里**堆耗尽**，所以 runner 固定 4GB；内存
 
 **不要**用 per-character node 换性能。
 
-### 5.1 参考：现有 tree document（不是 D 的 backend）
+### 5.1 P1 的 text-document（D 的 backend）
+
+`code/base/text-document.lisp` + `text-document-edit.lisp`，同一脚本、同一 4GB 堆：
+
+| 场景（1k / 10k / 100k 行） | 1k | 10k | 100k | 100k / cluffer |
+|---|---:|---:|---:|---:|
+| 打开 | 3.0 | 4.0 | 24.0 | 0.006× |
+| 首次排版 | 11.0 | 81.0 | 1,105.1 | 0.78× |
+| 滚到末尾 | 0.002 | 0.002 | 0.001 | 同量级 |
+| 中间插入一个字符 | 0.12 | 0.98 | 10.6 | 0.72× |
+| 删除中间 50 行 | 0.13 | 1.06 | 10.2 | 0.70× |
+| 撤销 50 行删除 | 0.02 | 0.17 | 1.8 | 1.2×（绝对值 1.5→1.8ms） |
+| 内存：全 GC 后 RSS（MB） | 100.1 | 135.4 | 499.7 | 0.85× |
+| 启动：load + open + layout | 1,842 | 1,888 | 2,939 | 0.42× |
+
+结论（G1）：所有可比场景都在 §5 门槛内；打开/插入/删除/内存/启动都优于 cluffer。
+两处要记住的口径：
+
+- 插入/删除走「改行 → 换节点 → 增量更新行索引」，100k 行一次约 10ms；其中整段
+  50 行删除仍是一次事务、一条撤销。
+- `search` 仍 n/a：isearch 接线是 P2 的工作（P0 基线里 100k 行 isearch 3.3s 且默认
+  1GB 堆耗尽，是 P2 必须重新面对的硬点）。
+- 基准是单次/自适应用例的均值，不是 p95；p95 与连续输入在 P3 的门槛里补。
+
+### 5.2 参考：现有 tree document（不是 D 的 backend）
 
 同一脚本对 `make-text-document`（行级 text-run + line-break，向量存储）跑同样场景；
 它证明「行级节点」本身不是性能瓶颈，也暴露 D 要补的缺口：
@@ -243,6 +272,10 @@ file-format）、没有命令/模式集成；这些正是 P2/P3 的工作量所�
 
 ### 6.2 Conformance 矩阵（P1 起）
 
+**套件已落地**：`dev/audits/check-document-conformance.lisp`（413 项，2026-11-09
+两个 backend 全绿；100k 行只比节点数/纯文本/抽样位置）。覆盖下面「文件/编辑/光标/
+选区/事务/注解」几组；isearch/补全（P2）、嵌套块（P3）、只读/文件格式（P3）尚未接。
+
 同一组用例，cluffer backend 与 text-document 各跑一遍，结果必须一致：
 
 | 组 | 用例 |
@@ -298,7 +331,8 @@ file-format）、没有命令/模式集成；这些正是 P2/P3 的工作量所�
 ## 11. 决策门槛
 
 1. **G0** ✅ 2026-11-09：§6 非目标修订合并（[document-contract.md](../document-contract.md) §6.1）；
-2. **G1**：conformance 双 backend 一致 + 基准达标（或 fallback 方案被接受）；
+2. **G1** ✅ 2026-11-09：conformance 双 backend 一致（413 项，0 失败）+ 基准全部
+   在门槛内（[§5.1](#51-p1-的-text-documentd-的-backend)），未启用 fallback；
 3. **G2**：新 backend 上 127 审计全绿；
 4. **G3**：G2 之后才允许删 cluffer。
 5. G1 失败且 fallback 也失败 → 回到目标 A，记录原因；不硬推。
@@ -347,3 +381,44 @@ file-format）、没有命令/模式集成；这些正是 P2/P3 的工作量所�
   100k（同 4GB 堆）。
 - 基准脚本只在 Linux（读 `/proc/self/status`）上报内存；非 Linux 只报时间，不红。
 - `dist/archive/` 的 23 处 `cluffer:` 不动；P4 删库时同步清 `dev/audits/` 的 68 处。
+
+### P1（2026-11-09）
+
+**改了哪些文件**
+
+- `code/base/text-document.lisp`（存储/行索引/`(行,列) ↔ position`/序列化）+
+  `code/base/text-document-edit.lisp`（interior 插入/删除/替换 + 注解平移）；按
+  `check-file-size` 的 25 defs 上限拆成两层。
+- `code/base/eikonal.base.asd`、`code/base/packages.lisp`：接进系统与导出。
+- `dev/audits/check-document-conformance.lisp`：413 项双 backend conformance
+  （门禁注册见下一提交；`--only 'document-conformance'` 可单跑）。
+- `dev/bench/ds1-baseline.lisp`：新增 `text-document` backend；数据
+  `dev/bench/ds1-baseline-p1.sexp`。
+- `documentation/document-contract.md` §4：写原语的位置粒度按 P1 实测校正
+  （buffer/text backend 接受 text-run 内部位置；SIMPLE-DOCUMENT 只接受节点边界）。
+
+**跑过哪些命令**
+
+- `sbcl --non-interactive --load check-document-conformance.lisp` →
+  `413 项，失败 0`，`=== CONFORMANCE-OK ===`。
+- `DS1_BENCH_OUT=dev/bench/ds1-baseline-p1.sexp dev/bench/ds1-baseline.sh
+  "1000 10000 100000" "text-document"` → `=== DS1-BASELINE-OK ===`。
+- 门禁：`./dev/check-all.sh --only 'document-*'`（结构 + 构建 + document 审计）。
+
+**基准数字（摘要；全表见 §5.1）**
+
+- 100k 行：打开 24 ms、排版 1,105 ms、中间插入 10.6 ms、删 50 行 10.2 ms、撤销
+  1.8 ms、全 GC 后 RSS 500 MB、启动 2,939 ms——全部在 §5 门槛内，打开/插入/删除/
+  内存/启动都优于 cluffer。
+- 1k/10k 的插入也快于 cluffer（0.12/0.98 ms vs 0.15/1.21 ms）。
+- conformance 覆盖：文件形状（空/单行/无尾换行/空行/CRLF）、行首/行尾/行中/拆行/
+  合行/跨行删除/替换、位置双向换算、一次编辑一条撤销、undo/redo、注解 span 平移。
+
+**遗留 / 下一步**
+
+- P2：isearch/补全/命令层不再直接读 `cluffer:`；100k 行 isearch 的 1GB 堆耗尽与
+  3.3s 是 P2 的硬点。
+- text-document 目前拒绝含行内对象的行的文本编辑（`DS1 P3`）；对象/块节点的写
+  路径、buffer 语义（read-only/modified/file-format）、p95 与连续输入留到 P3。
+- 行索引不按 revision 缓存，靠编辑路径显式维护；新增写路径必须记得失效（文件头
+  与 `%line-starts` 的 docstring 已写明）。
