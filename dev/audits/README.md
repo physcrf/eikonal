@@ -88,7 +88,7 @@ sbcl --non-interactive --load check-document-model.lisp
 | `check-document-model` | 节点/位置/范围/注解/片段、缓冲区投影与写路径 |
 | `check-document-conformance` | DS1 P1：cluffer buffer 与 text-document 跑同一组文件/编辑/位置/事务/注解用例，逐项比较（含 100k 行抽样） |
 | `check-document-cursor` | DS1 P2：cluffer site 与 text-document site 的插入/删除/移动/clone/mark/边界对拍，含 1000 次确定性随机编辑 |
-| `check-text-buffer` | DS1 P3：text-document 作存储的 buffer：建/填/写、modified、session 编辑/undo/redo、只读、元数据、对象报错、100k 行 |
+| `check-text-buffer` | DS1 P3：text-document 作存储的 buffer：建/填/写、modified、session 编辑/undo/redo、只读、元数据、对象报错、text.editing point/mark、100k 行 |
 | `check-edit-fuzz` | 离屏 surface 随机编辑 fuzz：10k 事件 × 3 seed 无未处理条件、存盘/重载逐字节一致（Q1-A4） |
 | `check-document-write-paths` | 目标 A 的写路径：raw Cluffer 写只出现在白名单（只减不增）、adapter 三个写方法、命令事务边界 |
 | `check-annotation-authority` | 目标 A / P2：decoration 是 annotation 的存储而非第二份真相；text-run 不重复存属性；clear 同时清两边 |

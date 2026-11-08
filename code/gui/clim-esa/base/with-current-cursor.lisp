@@ -23,13 +23,13 @@ eikonal 视图（surface 的 default-view 是 textual-view，会报 no applicabl
     (when window
       (let* ((session (document-surface-session window))
              (document (and session (eikonal.base:session-document session))))
-        (and (typep document 'base:standard-buffer)
+        (and (typep document 'base:buffer)
              (eikonal.text.editing:point document))))))
 
 (defun current-buffer ()
   (if (current-surface-window)
       (let ((document (document-surface-document (current-surface-window))))
-        (and (typep document 'base:standard-buffer) document))
+        (and (typep document 'base:buffer) document))
       (let ((cursor (current-cursor)))
         (and cursor (edit:cursor-buffer cursor)))))
 

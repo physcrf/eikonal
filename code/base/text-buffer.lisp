@@ -15,10 +15,33 @@
 ;;; 切换在 P3 后续完成，届时按审计结果补 buffer/光标层的缺口。
 (cl:in-package #:eikonal.base)
 
-(defclass text-buffer (text-document buffer mode-mixin)
-  ()
+(defclass text-buffer (text-document
+                       buffer
+                       mode-mixin)
+  ((%site :initform nil :accessor %text-buffer-site))
   (:documentation
-   "A buffer whose storage is a TEXT-DOCUMENT (DS1 target D)."))
+   "A buffer whose storage is a TEXT-DOCUMENT (DS1 target D).
+
+EDIT:POINT / MARK / INSERT-ITEMS / MOVE-CURSOR-TO-LINE 直接可用；point 是
+DOCUMENT-CURSOR（见 DOCUMENT-CURSOR.LISP）。site 懒建：TEXT-DOCUMENT 的
+`initialize-instance :after` 要把 :nodes 变成向量，site 太早建会在节点还是 list 时
+去算行索引（实测 TYPE-ERROR）。decorations 不在这里：document 的 annotations 才是
+正文属性，view cache 走 document 协议。"))
+
+(defun text-buffer-site (buffer)
+  "BUFFER 的 SITE；第一次访问时建（此时 document 已初始化完）。"
+  (or (%text-buffer-site buffer)
+      (setf (%text-buffer-site buffer)
+            (make-instance 'edit:site :buffer buffer))))
+
+(defmethod edit:site ((buffer text-buffer))
+  (text-buffer-site buffer))
+
+(defmethod edit:point ((buffer text-buffer))
+  (edit:point (text-buffer-site buffer)))
+
+(defmethod edit:mark ((buffer text-buffer))
+  (edit:mark (text-buffer-site buffer)))
 
 (defun make-empty-text-buffer (&key mode)
   (let ((buffer (make-instance 'text-buffer :nodes '())))

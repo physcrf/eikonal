@@ -528,12 +528,13 @@ file-format）、没有命令/模式集成；这些正是 P2/P3 的工作量所�
   `write-buffer-to-stream` 改 generic；Cluffer 方法保持原行为，document 方法按节点
   写纯文本（非 text/line-break 报错）。
 - `code/base/eikonal.base.asd`、`packages.lisp`：接进系统与导出。
-- `dev/audits/check-text-buffer.lisp`：32 项（建/填/写、改动标记、session 编辑/
-  undo/redo、只读、元数据、对象报错、100k 行）。
+- `dev/audits/check-text-buffer.lisp`：42 项（建/填/写、改动标记、session 编辑/
+  undo/redo、只读、元数据、对象报错、text.editing point/insert/delete/mark、
+  100k 行）。
 
 **跑过哪些命令**
 
-- `check-text-buffer.lisp` → 32 项，0 失败，`=== TEXT-BUFFER-OK ===`。
+- `check-text-buffer.lisp` → 42 项，0 失败，`=== TEXT-BUFFER-OK ===`。
 - 门禁：`./dev/check-all.sh --only 'file-io,document-*,tree-*,block-edit-fuzz,markdown-*,kill-ring,isearch,completion,editor-tools,chat-*'`。
 
 **踩到的坑**

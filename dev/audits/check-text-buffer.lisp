@@ -101,6 +101,58 @@
            "")))
 
 ;;; ---------------------------------------------------------------------------
+;;; 1b. text.editing 协议（point / insert / move / delete / mark）
+;;; ---------------------------------------------------------------------------
+
+(let* ((text (format nil "abc~%def~%"))
+       (buffer (eikonal.base:make-text-buffer-from-string text))
+       (point (eikonal.text.editing:point buffer)))
+  (check "point 初始在 0:0"
+         (and (zerop (eikonal.text.editing:cursor-line-number point))
+              (zerop (eikonal.text.editing:cursor-column point)))
+         "")
+  (eikonal.text.editing:insert-items point "XY")
+  (check "INSERT-ITEMS 走 document 事务"
+         (string= (eikonal.base:buffer-text buffer)
+                  (format nil "XYabc~%def~%"))
+         (format nil "got=~s" (eikonal.base:buffer-text buffer)))
+  (eikonal.text.editing:move-cursor-to-line point 1 1)
+  (eikonal.text.editing:insert-item point #\Q)
+  (check "MOVE-CURSOR-TO-LINE + INSERT-ITEM"
+         (string= (eikonal.base:buffer-text buffer)
+                  (format nil "XYabc~%dQef~%"))
+         "")
+  (eikonal.text.editing:delete-item-backward point)
+  (check "DELETE-ITEM-BACKWARD"
+         (string= (eikonal.base:buffer-text buffer)
+                  (format nil "XYabc~%def~%"))
+         "")
+  (check "一次 text.editing 编辑一条撤销"
+         (eikonal.document:document-undo buffer) "")
+  (check "undo 撤销的是最近一次删除（Q 回来）"
+         (string= (eikonal.base:buffer-text buffer)
+                  (format nil "XYabc~%dQef~%"))
+         "")
+  (let* ((site (eikonal.text.editing:site buffer))
+         (mark (eikonal.text.editing:clone-cursor point)))
+    (setf (eikonal.text.editing:mark site) mark)
+    (setf (eikonal.text.editing:mark-active-p site) t)
+    (eikonal.text.editing:move-cursor-to-line mark 0 1)
+    (check "mark 可独立移动，point 不动"
+           (and (= 0 (eikonal.text.editing:cursor-line-number mark))
+                (= 1 (eikonal.text.editing:cursor-column mark))
+                (= 1 (eikonal.text.editing:cursor-line-number point))
+                (= 1 (eikonal.text.editing:cursor-column point)))
+           "")
+    (check "mark 在 point 之前"
+           (eikonal.text.editing:cursor-before-p mark point) "")
+    (check "mark-active-p"
+           (eikonal.text.editing:mark-active-p site) ""))
+  (eikonal.text.editing:detach point)
+  (check "detach 后未挂载"
+         (not (eikonal.text.editing:cursor-attached-p point)) ""))
+
+;;; ---------------------------------------------------------------------------
 ;;; 2. 改动标记
 ;;; ---------------------------------------------------------------------------
 
