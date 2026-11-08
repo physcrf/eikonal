@@ -27,7 +27,7 @@
 ;;; Site protocol
 
 (defmethod (setf site) :before ((new-value t) (buffer site-mixin))
-  (assert (eq (c:buffer (point new-value)) buffer)))
+  (assert (eq (cursor-buffer (point new-value)) buffer)))
 
 (defmethod site-count ((buffer site-mixin))
   1)
@@ -61,9 +61,9 @@
 
 (defmethod add-site ((site site) (buffer multiple-site-mixin))
   ;; TODO define specialized condition types
-  (assert (eq (c:buffer (point site)) buffer))
+  (assert (eq (cursor-buffer (point site)) buffer))
   (a:when-let ((mark (mark site)))
-    (assert (eq (c:buffer mark) buffer)))
+    (assert (eq (cursor-buffer mark) buffer)))
   (assert (not (member site (sites buffer))))
   (push site (%other-sites buffer))
   site)
@@ -77,9 +77,12 @@
   site)
 
 (flet ((make-site (site buffer line position)
-         (let* ((point     (point site))
-                (new-point (clone-cursor point :attach nil)))
-           (attach-cursor new-point line :buffer buffer :position position)
+         ;; 后端中立：clone 出 point，再用 MOVE-CURSOR-TO-LINE 放到
+         ;; (LINE, POSITION)。不要 ATTACH-CURSOR —— 那个 helper 只认 Cluffer 的
+         ;; line 对象；document cursor 的“同一位置的新 cursor”就是 clone。
+         (let* ((point (point site))
+                (new-point (clone-cursor point)))
+           (move-cursor-to-line new-point line position)
            (let* ((insertion-stack     (insertion-stack site))
                   (new-insertion-stack (clone insertion-stack))
                   (new-site            (make-instance
@@ -98,8 +101,8 @@
                                  (direction t))
     (let* ((site     (or (first (other-sites buffer)) (site buffer)))
            (point    (point site))
-           (line     (c:line point))
-           (position (c:cursor-position point)))
+           (line     (cursor-line-number point))
+           (position (cursor-column point)))
       (multiple-value-bind (new-site new-point)
           (make-site site buffer line position)
         (a:unwind-protect-case ()

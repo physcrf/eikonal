@@ -233,7 +233,10 @@ selected=167 passed=167 failed=0`）。第一次跑选了 167 个但含第三方
   （只剩 text-editing 引擎 34 与 base 后端 66）；下一步是 P2 主体 document cursor
   （`edit:point` 仍是 cluffer cursor）。P2 第四片：document cursor 垂直切片落地
   （`document-cursor` + `document-cursor-edit`，131 项与 cluffer 对拍含 1000 次
-  随机编辑）；text-editing 引擎仍有 493 处 `c:` 昵称引用，P4 随 cluffer 清。P0 量到的两个硬点仍在：100k 行 isearch
+  随机编辑）；P2 出口判据达成（应用层 cluffer/buf = 0，completion/isearch/
+  kill-ring/word-motion/file-io/platform-* 全绿）。text-editing 引擎仍有 493 处
+  `c:` 昵称与 word/单位/`perform` 的 document 方法，和 standard-buffer 切换一起
+  在 P3 处理。P0 量到的两个硬点仍在：100k 行 isearch
   3.26s 且默认 1GB 堆耗尽——那是 P2/P3 的硬点。G2 之前不删 cluffer，
   G3 之后才删。
 

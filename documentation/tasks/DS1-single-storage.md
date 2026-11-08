@@ -105,9 +105,7 @@ caret     := atomic | editable（profile + 按 kind 覆盖）
 - **出口（已达成）**：conformance 全绿；基准优于 cluffer 基线（§5.1），无 fallback。
   证据与遗留见 §12。
 
-### P2 — text-editing / 光标 / 命令（2–3 周）
-
-### P2 — text-editing / 光标 / 命令（2–3 周）in-progress（第一片 2026-11-09）
+### P2 — text-editing / 光标 / 命令（2–3 周）✅ 2026-11-09（四片；单位/perform 归 P3）
 
 - ✅ **第一片（2026-11-09）**：后端中立访问器
   `text-editing/code/accessors.lisp`（`cursor-line-number` / `cursor-column` /
@@ -115,9 +113,6 @@ caret     := atomic | editable（profile + 按 kind 覆盖）
   `base/completion*`、`gui/completion`、`gui/isearch`、`gui-commands` 的直接
   `cluffer:` 引用清到 0（32 处；`cluffer:` 总活代码 239 → 207）。`edit:point`
   本身仍是 cluffer cursor，这部分没动。
-- ⬜ 给 document cursor 实现 `text-editing` 的 `site` / `point` / `mark` /
-  `insert-items` / `move-cursor-to-line`；`buffer-mixins` 的 `(c:buffer (point …))`
-  改成 document 断言。**这是 P2 的主体，也是第一片之后最大的未知**。
 - ✅ **第二片（2026-11-09）**：访问器扩到 `cursor-buffer` /
   `cursor-at-end-of-buffer-p` / `buffer-line-width` / `buffer-line-items`；
   `with-current-cursor`、word-motion、help-document、help-buffer-commands、help、
@@ -136,11 +131,15 @@ caret     := atomic | editable（profile + 按 kind 覆盖）
   delete-item-forward/backward / move-cursor-to-line / clone / mark / cursor 比较 /
   文末判断。`dev/audits/check-document-cursor.lisp` 131 项（含 1000 次确定性随机
   编辑）与 cluffer cursor 逐项对拍全绿。
-- ⬜ `text-editing` 的 `c:` 昵称引用仍有 **493 处**（`cluffer:` 前缀 34 处只是其中
-  一部分）；`word`/`sentence`/`paragraph` 单位与 `edit:perform` 还没有 document
-  方法。P4 删 cluffer 时随引擎一起清。
-- **出口**：应用层直接 `cluffer:` 引用 = 0（adapter/backend 除外）；
-  补全、搜索、文件、平台检查全绿。
+- ✅ **收尾（2026-11-09）**：`buffer-mixins` 的 `(c:buffer (point …))` 断言改成
+  `cursor-buffer`；`push-site-relative` 的 line/position 改访问器；`make-site`
+  改成 clone + `move-cursor-to-line`（不再用只认 cluffer line 的 `attach-cursor`）。
+  buffer-mixins 已无 cluffer 引用。
+- **出口（已达成）**：应用层直接 `cluffer:` / `buf:` = 0；completion 56、isearch 21、
+  kill-ring 78、word-motion 101、file-io / platform-* 全绿。**留给 P3**：
+  `text-editing` 的 `c:` 昵称（493 处）与 `word`/`sentence`/`paragraph` 单位、
+  `edit:perform` 的 document 方法——它们要等 standard-buffer 换成 text-document
+  时一起做；`edit:point` 在 standard-buffer 上仍返回 cluffer cursor。
 
 ### P3 — 切换标准 buffer / 文件 I/O / 布局（2–3 周）
 
@@ -479,8 +478,9 @@ file-format）、没有命令/模式集成；这些正是 P2/P3 的工作量所�
   files/platform/autosave/dired 的调用点已全部改用 `buffer-filepath` 等。
 - 第三片新增的访问器：`cursor-before-p`、`cursor-same-p`、`buffer-line-item-at`、
   `buffer-boundary-error-p`，以及文件元数据三组（含 setf）。
-- 还剩：**document cursor**（P2 主体；`edit:point` 仍是 cluffer cursor，
-  移动/插入/*perform* 仍依赖它）、`text-editing` 引擎 34。
+- P2 收尾（2026-11-09）：document cursor 垂直切片 + buffer-mixins 中立化；P2 出口
+  判据达成。剩给 P3：`text-editing` 的 `c:` 昵称（493 处）、word/单位/perform 的
+  document 方法、`edit:point` 的 backend 化——都与 standard-buffer 切换一起做。
 - 访问器覆盖「读行/列/行文本/行 item/光标比较/文件元数据」，跨行移动仍走
   `edit:move-cursor-to-line`。
 
