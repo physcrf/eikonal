@@ -295,6 +295,13 @@ constructed、一条消息是原始 plist 还是对象。
   `check-warnings.sh --reuse` **WARNINGS-OK project=0**；asd / docstrings /
   stage 全绿。
 
+### 2026-11-08 — execution 可观测
+
+- `core/tools/src/execution.lisp` 增加 `print-object` / `describe-object`
+  （name / call-id / agent / parent / token / conclude-turn / signal；arguments
+  与 signal 不进打印）。
+- 证据：`core.tools` **2186 checks**；stage / docstrings 全绿。
+
 ### 2026-11-08 — slice 2 第一处（插件激活）
 
 - 改了：`cordis/src/{package,registry}.lisp`（导出 `skip-plugin`；`activate-plugin-class`
