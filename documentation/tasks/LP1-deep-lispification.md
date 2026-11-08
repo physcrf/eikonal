@@ -260,6 +260,16 @@ constructed、一条消息是原始 plist 还是对象。
   `check-warnings.sh --reuse` **WARNINGS-OK project=0**；asd / plist / docstrings /
   stage 全绿。
 
+### 2026-11-08 — slice 5 第三步：execution-pipeline 拆出 index.lisp
+
+- `core/tools/src/index.lisp` **2,102 → 1,631 行**；新增
+  `core/tools/src/execution-pipeline.lisp`（486 行：`shape-dispatch-log` …
+  `dispatch-tool-body`）。
+- INDEX 的 view 构造引用 `shape-dispatch-log`，加 `declaim ftype`；加载顺序
+  `index → execution-pipeline → scheduler → dispatch-pool/batch/run-code`。
+- 证据：`core.tools` **2183 checks**、native/PTC executor 6/8；
+  `check-warnings.sh --reuse` **WARNINGS-OK project=0**；asd / docstrings / stage 绿。
+
 ### 2026-11-08 — slice 2 第一处（插件激活）
 
 - 改了：`cordis/src/{package,registry}.lisp`（导出 `skip-plugin`；`activate-plugin-class`
