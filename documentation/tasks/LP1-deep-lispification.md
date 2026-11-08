@@ -239,6 +239,16 @@ constructed、一条消息是原始 plist 还是对象。
 - 证据：`schemastery` **212 checks**；全量 **166/167**（唯一红是 fs-sandbox 的
   只读 HOME 环境项，与基线一致）；stage / plist-boundary / docstrings 全绿。
 
+### 2026-11-08 — slice 5 第一步：run_code 拆出 index.lisp
+
+- `core/tools/src/index.lisp` **2,882 → 2,346 行**；新增
+  `core/tools/src/run-code.lisp`（556 行，对应上游 `ptc.ts`）。
+- 上游 index/ptc 互相 import；本移植在 index 侧用 `(declaim (ftype function
+  create-run-code-tool))` 做前向声明，run-code 在 index 之后加载，循环只值一条声明。
+- 证据：`core.tools` **2183 checks**、native/PTC executor 各 6/8 checks；
+  `check-warnings.sh --reuse` **WARNINGS-OK project=0**；asd / plist / docstrings /
+  stage / package-internals / exported-signatures 全绿。
+
 ### 2026-11-08 — slice 2 第一处（插件激活）
 
 - 改了：`cordis/src/{package,registry}.lisp`（导出 `skip-plugin`；`activate-plugin-class`
