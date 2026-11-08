@@ -220,11 +220,12 @@ selected=167 passed=167 failed=0`）。第一次跑选了 167 个但含第三方
 
 - **单一存储（DS1，进行中 2026-11-09）**：目标 D 已由 G0 决策立项
   （[document-contract.md](document-contract.md) §6.1）：去掉 cluffer，document
-  节点树做唯一存储。P0 已完成：cluffer 基线（1k/10k/100k 行的打开/排版/插入/删除/
-  搜索/撤销、内存与启动，见 [DS1](tasks/DS1-single-storage.md) §5）、调用点盘点
-  （§6.1）、决策修订。P0 量到两个硬点：100k 行打开 3.74s、isearch 3.26s 且默认
-  1GB 堆直接耗尽。P1 起新增 `text-document` backend 与 conformance；G2 之前不删
-  cluffer，G3 之后才删。
+  节点树做唯一存储。P0 已完成：cluffer 基线、调用点盘点、决策修订（见
+  [DS1](tasks/DS1-single-storage.md) §5/§6.1）。P1 已完成：`text-document`
+  backend（行级存储 + 行索引 + interior 文本编辑）与 413 项 conformance 全绿，
+  G1 通过；100k 行基准（打开 24ms、插入 10.6ms、RSS 500MB、启动 2.9s）优于
+  cluffer 基线。P0 量到的两个硬点仍在：100k 行 isearch 3.26s 且默认 1GB 堆耗尽
+  ——那是 **P2** 的工作。G2 之前不删 cluffer，G3 之后才删。
 
 - **词边界（WB1，已完成 core，2026-11-05）**：`next-word-boundary` 统一 C-左/右、
   C-S-左/右、`M-@`、`M-d`/`M-BS`；默认 Unicode provider（中文按字、中文标点是边界，
@@ -381,7 +382,7 @@ selected=167 passed=167 failed=0`）。第一次跑选了 167 个但含第三方
 - IME 真键盘按用户确认真实桌面 fcitx 可用；合成事件与组合态管线由 `check-ime`
   覆盖。Xvfb 环境里 SDL2 没接上 fcitx，那只是该测试环境的限制，不再当作阻塞。
 - 审计脚本数量以 `ls dev/audits/check-*` 和 `check-all.sh` 的 `run_audit` 为准；
-  `--full` 跑 127 个（128 个 `.lisp` + 2 个 `.sh`），3 个跨仓审计由 `make packages`
+  `--full` 跑 128 个（129 个 `.lisp` + 2 个 `.sh`），3 个跨仓审计由 `make packages`
   调用；已迁包的审计在各自包仓。索引见 `dev/audits/README.md`。
 - 审计门禁：每个脚本 300s 超时（`EIKONAL_AUDIT_TIMEOUT` 可调）、状态目录指向临时
   目录、失败判据覆盖 `@@@ 失败` / `@@@ 出错` / `*-FAILED`；退出码失败自动重跑一次

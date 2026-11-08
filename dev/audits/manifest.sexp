@@ -6,7 +6,7 @@
 ;; `:paths` 语法：以 / 结尾 = 目录前缀；含 * 或 ? = glob；否则精确路径。
 ;; 没有任何审计路径命中的代码改动会让 `--changed` 回落 `--full`（宁慢勿漏）。
 (:format 1
- :updated "2026-11-06"
+ :updated "2026-11-09"
  :audits
  (
   (:name document-write-paths
@@ -20,6 +20,15 @@
            "code/base/document-session-positions.lisp"
            "code/base/document-session-tree.lisp"
            "code/gui/clim-esa/document-editor.lisp")
+   )
+  (:name document-conformance
+   :reason "DS1 P1：cluffer buffer 与 text-document 的同一组操作逐项一致"
+   :paths (
+           "code/base/text-document.lisp"
+           "code/base/text-document-edit.lisp"
+           "code/base/document-adapter.lisp"
+           "code/document/"
+           "dev/bench/ds1-baseline.lisp")
    )
   (:name document-unification
    :reason "UD1：.md/.eikon 同一棵树、raw span 往返"

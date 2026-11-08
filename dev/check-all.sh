@@ -435,6 +435,9 @@ if [ "$full" = 1 ]; then
     run_audit markdown-images env SDL_VIDEODRIVER=offscreen \
         sbcl --non-interactive --load check-markdown-images.lisp
     run_audit document-model sbcl --non-interactive --load check-document-model.lisp
+    # DS1 P1：cluffer buffer 与 text-document 的同一组操作逐项比较。
+    run_audit document-conformance sbcl --non-interactive \
+        --load check-document-conformance.lisp
     run_audit document-write-paths sbcl --non-interactive \
         --load check-document-write-paths.lisp
     # LM1-C：保留的旁路（跨文档派生写/直接编辑/软换行/公式 object-edit）逐条断言。
