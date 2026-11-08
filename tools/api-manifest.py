@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate and check `eikonal.api`'s export table (Cut 3c).
 
-`code/api/api-manifest.sexp` is the declarative source for the 493 symbols the
+`code/api/api-manifest.sexp` is the declarative source for the symbols the
 package exports.  `code/api/packages.lisp` carries the generated `:export`
 clause; `code/api/surface.lisp` carries the stability layers and docstrings.
 
