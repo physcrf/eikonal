@@ -26,10 +26,9 @@
             (help-out-missing-note name "函数"))
           (help-show-topic (list :function symbol)))))))
 
-(define-user-command (describe-function :name "Describe function"
+(define-user-command (describe-function :from com-describe-function :name "Describe function"
                  :command-table global-table) ()
-  "用户入口：描述一个函数或命令（C-h f）。"
-  (com-describe-function))
+  "用户入口：描述一个函数或命令（C-h f）。")
 
 (defun help-out-missing-note (name kind)
   "找不到时给一句迷你缓冲提示，而不是把帮助缓冲区切成空白。"
@@ -178,43 +177,39 @@
         (help-show-topic (list :apropos pattern :symbols))))))
 
 ;;; 用户入口：无 COM- 前缀；内部 COM-* 只做实现。
-(define-user-command (help-for-help :name "Help for help" :command-table global-table) ()
-  "用户入口：帮助总览（C-h ? / C-h C-h）。"
-  (com-help-for-help))
+(define-user-command (help-for-help :from com-help-for-help :name "Help for help" :command-table global-table) ()
+  "用户入口：帮助总览（C-h ? / C-h C-h）。")
 
-(define-user-command (describe-variable :name "Describe variable" :command-table global-table) ()
-  "用户入口：描述一个变量（C-h v）。"
-  (com-describe-variable))
+(define-user-command (describe-variable :from com-describe-variable
+                                       :name "Describe variable"
+                                       :command-table global-table) ()
+  "用户入口：描述一个变量（C-h v）。")
 
-(define-user-command (describe-symbol :name "Describe symbol" :command-table global-table) ()
-  "用户入口：描述一个符号（C-h o）。"
-  (com-describe-symbol))
+(define-user-command (describe-symbol :from com-describe-symbol :name "Describe symbol" :command-table global-table) ()
+  "用户入口：描述一个符号（C-h o）。")
 
-(define-user-command (describe-key :name "Describe key" :command-table global-table) ()
-  "用户入口：描述一个按键绑定（C-h k）。"
-  (com-describe-key))
+(define-user-command (describe-key :from com-describe-key :name "Describe key" :command-table global-table) ()
+  "用户入口：描述一个按键绑定（C-h k）。")
 
-(define-user-command (describe-key-briefly :name "Describe key briefly" :command-table global-table) ()
-  "用户入口：只在迷你缓冲报告按键绑定（C-h c）。"
-  (com-describe-key-briefly))
+(define-user-command (describe-key-briefly :from com-describe-key-briefly
+                                           :name "Describe key briefly"
+                                           :command-table global-table) ()
+  "用户入口：只在迷你缓冲报告按键绑定（C-h c）。")
 
-(define-user-command (where-is :name "Where is command" :command-table global-table) ()
-  "用户入口：查一条命令绑在哪些键上（C-h w）。"
-  (com-where-is))
+(define-user-command (where-is :from com-where-is :name "Where is command" :command-table global-table) ()
+  "用户入口：查一条命令绑在哪些键上（C-h w）。")
 
-(define-user-command (describe-bindings :name "Describe bindings" :command-table global-table) ()
-  "用户入口：列出当前缓冲区的按键（C-h b）。"
-  (com-describe-bindings))
+(define-user-command (describe-bindings :from com-describe-bindings
+                                        :name "Describe bindings"
+                                        :command-table global-table) ()
+  "用户入口：列出当前缓冲区的按键（C-h b）。")
 
-(define-user-command (view-lossage :name "View lossage" :command-table global-table) ()
-  "用户入口：查看最近的按键（C-h l）。"
-  (com-view-lossage))
+(define-user-command (view-lossage :from com-view-lossage :name "View lossage" :command-table global-table) ()
+  "用户入口：查看最近的按键（C-h l）。")
 
-(define-user-command (apropos-command :name "Apropos commands" :command-table global-table) ()
-  "用户入口：按正则/子串找命令（C-h a）。"
-  (com-apropos-command))
+(define-user-command (apropos-command :from com-apropos-command :name "Apropos commands" :command-table global-table) ()
+  "用户入口：按正则/子串找命令（C-h a）。")
 
-(define-user-command (apropos-symbols :name "Apropos" :command-table global-table) ()
-  "用户入口：按正则/子串找所有符号。"
-  (com-apropos))
+(define-user-command (apropos-symbols :from com-apropos :name "Apropos" :command-table global-table) ()
+  "用户入口：按正则/子串找所有符号。")
 

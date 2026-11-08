@@ -805,11 +805,10 @@ C-c C-w 因此复制整条消息，而不是光标所在的那一个 run。"
           (set-chat-visible frame nil)
           (chat-input-focus frame)))))
 
-(eikonal.editor.base:define-user-command (toggle-chat-panel
+(eikonal.editor.base:define-user-command (toggle-chat-panel :from com-toggle-chat-panel
                                               :name "Toggle the chat panel (Escape)"
                                               :command-table eikonal.editor.base::global-table) ()
-  "用户入口：显示/隐藏聊天列（Escape）。"
-  (com-toggle-chat-panel))
+  "用户入口：显示/隐藏聊天列（Escape）。")
 
 (bind-key 'eikonal.editor.base:fundamental-table
           '(:escape) 'toggle-chat-panel)
@@ -1028,17 +1027,15 @@ C-c C-w 因此复制整条消息，而不是光标所在的那一个 run。"
 
 
 ;;; 聊天用户入口：旧 COM-* 只做实现，M-x 里只出现无前缀名字。
-(eikonal.editor.base:define-user-command (chat-copy-markdown
+(eikonal.editor.base:define-user-command (chat-copy-markdown :from com-chat-copy-markdown
                                             :name "Copy chat as Markdown"
                                             :command-table eikonal.editor.base::global-table) ()
-  "用户入口：把当前会话按 Markdown 复制到 kill ring。"
-  (com-chat-copy-markdown))
+  "用户入口：把当前会话按 Markdown 复制到 kill ring。")
 
-(eikonal.editor.base:define-user-command (chat-transcript-follow
+(eikonal.editor.base:define-user-command (chat-transcript-follow :from com-chat-transcript-follow
                                             :name "Follow the chat in *chat-transcript*"
                                             :command-table eikonal.editor.base::global-table) ()
-  "用户入口：开关对话缓冲区的跟随。"
-  (com-chat-transcript-follow))
+  "用户入口：开关对话缓冲区的跟随。")
 
 (eikonal.editor.base:define-user-command (chat-transcript-buffer-scroll-up
                                             :name "Scroll the chat panel up"
@@ -1058,56 +1055,48 @@ C-c C-w 因此复制整条消息，而不是光标所在的那一个 run。"
   "用户入口：聊天面板跳回最新一页。"
   (chat-scroll-transcript-to-bottom eikonal.clim:*application-frame*))
 
-(eikonal.editor.base:define-user-command (chat-write :name "Write a chat message"
+(eikonal.editor.base:define-user-command (chat-write :from com-chat-write :name "Write a chat message"
                                                       :command-table eikonal.editor.base::global-table) ()
-  "用户入口：把字交给聊天输入框。"
-  (com-chat-write))
+  "用户入口：把字交给聊天输入框。")
 
-(eikonal.editor.base:define-user-command (chat-scroll-to-bottom
+(eikonal.editor.base:define-user-command (chat-scroll-to-bottom :from com-chat-scroll-to-bottom
                                             :name "Scroll the chat panel to the bottom"
                                             :command-table eikonal.editor.base::global-table) ()
-  "用户入口：把对话面板滚回最新一条。"
-  (com-chat-scroll-to-bottom))
+  "用户入口：把对话面板滚回最新一条。")
 
-(eikonal.editor.base:define-user-command (chat-toggle-folded
+(eikonal.editor.base:define-user-command (chat-toggle-folded :from com-chat-toggle-folded
                                             :name "Fold or unfold long messages"
                                             :command-table eikonal.editor.base::global-table) ()
-  "用户入口：全部展开/收起长消息与过程串。"
-  (com-chat-toggle-folded))
+  "用户入口：全部展开/收起长消息与过程串。")
 
-(eikonal.editor.base:define-user-command (chat-focus-transcript
+(eikonal.editor.base:define-user-command (chat-focus-transcript :from com-chat-focus-transcript
                                             :name "Focus the chat output"
                                             :command-table eikonal.editor.base::global-table) ()
-  "用户入口：把焦点交给聊天输出面板。"
-  (com-chat-focus-transcript))
+  "用户入口：把焦点交给聊天输出面板。")
 
-(eikonal.editor.base:define-user-command (focus-chat-input
+(eikonal.editor.base:define-user-command (focus-chat-input :from com-focus-chat-input
                                             :name "Focus the chat input"
                                             :command-table eikonal.editor.base::global-table) ()
-  "用户入口：把焦点交给聊天输入框。"
-  (com-focus-chat-input))
+  "用户入口：把焦点交给聊天输入框。")
 
 
 ;;; 聊天剩余用户入口。
-(eikonal.editor.base:define-user-command (chat-transcript-buffer
+(eikonal.editor.base:define-user-command (chat-transcript-buffer :from com-chat-transcript-buffer
                                             :name "Open the chat transcript in a buffer"
                                             :command-table eikonal.editor.base::global-table) ()
-  "用户入口：把当前会话的纯文本副本放进普通缓冲区。"
-  (com-chat-transcript-buffer))
+  "用户入口：把当前会话的纯文本副本放进普通缓冲区。")
 
-(eikonal.editor.base:define-user-command (new-chat :name "Start a new chat"
+(eikonal.editor.base:define-user-command (new-chat :from com-new-chat :name "Start a new chat"
                                                     :command-table eikonal.editor.base::global-table
                                                     :safety :write :approval :never
                                                     :undo-group nil :agent-callable :yes) ()
-  "用户入口：为当前标签页开一条新对话。"
-  (com-new-chat))
+  "用户入口：为当前标签页开一条新对话。")
 
-(eikonal.editor.base:define-user-command (chat-interrupt :name "Interrupt the running turn"
+(eikonal.editor.base:define-user-command (chat-interrupt :from com-chat-interrupt :name "Interrupt the running turn"
                                                           :command-table eikonal.editor.base::global-table
                                                           :safety :write :approval :never
                                                           :undo-group nil :agent-callable :yes) ()
-  "用户入口：打断当前会话正在跑的回合。"
-  (com-chat-interrupt))
+  "用户入口：打断当前会话正在跑的回合。")
 
 (eikonal.editor.base:define-user-command (describe-chat-message
                                             :name "Describe chat message"
@@ -1116,8 +1105,7 @@ C-c C-w 因此复制整条消息，而不是光标所在的那一个 run。"
   "用户入口：报告一条聊天消息的摘要。"
   (com-describe-chat-message message))
 
-(eikonal.editor.base:define-user-command (show-chat-document
+(eikonal.editor.base:define-user-command (show-chat-document :from com-show-chat-document
                                             :name "Show chat document"
                                             :command-table eikonal.editor.base::global-table) ()
-  "用户入口：把当前会话显示成 document 窗口。"
-  (com-show-chat-document))
+  "用户入口：把当前会话显示成 document 窗口。")

@@ -790,9 +790,8 @@ C-x C-w 的公共部分：命令层只负责读路径，写盘与名字由这里
           (mini:display-message "Document editor 已打开：~a" (utils:name buffer)))
         (mini:display-message "当前没有缓冲区"))))
 
-(define-user-command (show-document-editor
+(define-user-command (show-document-editor :from com-show-document-editor
                       :name "Show document editor"
                       :command-table global-table)
     ()
-  "用户入口：把当前缓冲区按可编辑 document 视图打开。"
-  (com-show-document-editor))
+  "用户入口：把当前缓冲区按可编辑 document 视图打开。")

@@ -146,12 +146,11 @@ MODE 必须是 document-editable（txt/md 等）；返回 frame。已经开着�
     (when frame
       (mini:display-message "已在 document surface 中打开"))))
 
-(define-user-command (open-buffer-document-surface
+(define-user-command (open-buffer-document-surface :from com-open-buffer-document-surface
                       :name "Open buffer in document surface"
                       :command-table global-table)
     ()
-  "用户入口：把当前缓冲区开在 document surface 里。"
-  (com-open-buffer-document-surface))
+  "用户入口：把当前缓冲区开在 document surface 里。")
 
 (bind-key 'global-table
           '((#\x :control) (#\d :control))
@@ -163,11 +162,11 @@ MODE 必须是 document-editable（txt/md 等）；返回 frame。已经开着�
     ()
   (return-buffer-from-document-surface (document-editor-current)))
 
-(define-user-command (return-buffer-to-line-view
+(define-user-command (return-buffer-to-line-view :from com-return-buffer-from-document-surface
                       :name "Return buffer to line view"
                       :command-table document-editor)
     ()
-  (com-return-buffer-from-document-surface))
+  "用户入口：把当前缓冲区从 document surface 切回 line view。")
 
 (bind-key 'document-editor '((#\c :control) (#\r :control))
           'return-buffer-to-line-view)
@@ -436,14 +435,13 @@ T8b-2a：不再创建 text-pane、不再复制源码镜像缓冲区 —— line 
         (return-main-document-surface frame)
         (open-main-document-surface frame))))
 
-(define-user-command (toggle-main-document-surface
+(define-user-command (toggle-main-document-surface :from com-toggle-main-document-surface
                       :name "Toggle main document surface"
                       :command-table global-table
                       :safety :write :approval :never
                       :undo-group nil :agent-callable :yes)
     ()
-  "用户入口：主编辑区 surface / line view 切换（C-x C-v）。"
-  (com-toggle-main-document-surface))
+  "用户入口：主编辑区 surface / line view 切换（C-x C-v）。")
 
 (define-internal-command (com-return-main-surface
                           :name "Return to line view"
@@ -451,10 +449,9 @@ T8b-2a：不再创建 text-pane、不再复制源码镜像缓冲区 —— line 
     ()
   (return-main-document-surface eikonal.clim:*application-frame*))
 
-(define-user-command (return-main-surface
+(define-user-command (return-main-surface :from com-return-main-surface
                       :name "Return to line view"
                       :command-table main-document-surface-table)
     ()
-  "用户入口：从主编辑区的 document surface 回到 line view。"
-  (com-return-main-surface))
+  "用户入口：从主编辑区的 document surface 回到 line view。")
 

@@ -163,8 +163,7 @@ the first screen of a long transcript.
                                 preview)))))
 
 
-(define-user-command (chat-transcript-describe-message
+(define-user-command (chat-transcript-describe-message :from com-chat-transcript-describe-message
                       :name "Describe the chat message at point"
                       :command-table eikonal.editor.base::global-table) ()
-  "用户入口：报告 *chat-transcript* 光标处那条消息的摘要。"
-  (com-chat-transcript-describe-message))
+  "用户入口：报告 *chat-transcript* 光标处那条消息的摘要。")

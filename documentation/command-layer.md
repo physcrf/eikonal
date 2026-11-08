@@ -48,10 +48,22 @@
   (com-find-file))
 ```
 
+纯转发的用户命令可以写 `:from`，省略 body：
+
+```lisp
+(define-user-command (describe-function :name "Describe function"
+                     :command-table global-table
+                     :from com-describe-function) ()
+  "用户入口：描述一个函数或命令（C-h f）。")
+```
+
+`:from` 只支持无参数命令；宏展开成对内部命令的调用，第三个位置仍是 docstring。
+
 规则：
 
 - 命令符号不能带 `COM-`；宏在展开期就会拒绝；
-- 用户命令只负责读当前上下文/交互参数，实现放在普通函数里；
+- 用户命令只负责读当前上下文/交互参数，实现放在普通函数里；纯转发用 `:from`，
+  不要重抄一遍 `(com-...)` body；
 - `:name` 是 M-x 菜单/帮助显示名；M-x 的函数名是符号名（`find-file`）；
 - 新用户键绑定用 `BIND-USER-KEY`，它会拒绝 `:internal`/`:legacy` 命令；
 - 用户命令名不能撞 Common Lisp 已有符号（`apropos`、`delete-package` 已经撞过：

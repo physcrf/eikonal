@@ -431,10 +431,9 @@ FRAME 自己跑在自己的进程里（和主窗口一样），所以源缓冲�
     (error (condition)
       (mini:display-message "打开 document 窗口失败：~a" condition))))
 
-(define-user-command (show-document-window :name "Show document window"
+(define-user-command (show-document-window :from com-show-document-window :name "Show document window"
                                            :command-table global-table) ()
-  "用户入口：把当前缓冲区按 document 视图开到一个独立窗口。"
-  (com-show-document-window))
+  "用户入口：把当前缓冲区按 document 视图开到一个独立窗口。")
 
 (tbl:set-key 'show-document-window 'global-table
              '((#\c :control) (#\v :control)))

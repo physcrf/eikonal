@@ -349,6 +349,21 @@
                            :test #'eq)))
          "省略 :command-table 时只登记名字/函数（define-user-command 的 docstring 写死）"))
 
+;;; ---------------------------------------------------------------------------
+;;; :from：纯转发的用户命令
+;;; ---------------------------------------------------------------------------
+
+(check ":from 展开成对内部命令的调用，且不把 :from 传给 CLIM"
+       (let ((text (princ-to-string
+                    (macroexpand-1
+                     '(eikonal.editor.base:define-user-command
+                          (audit-from :name "Audit from" :command-table global-table
+                                      :from com-audit-from)
+                          ()
+                        "审计用：纯转发。")))))
+         (and (search "COM-AUDIT-FROM" text)
+              (not (search ":FROM" text)))))
+
 (format t "~&@@@ 检查数 = ~d，失败数 = ~d~%" *checks* *failures*)
 (when (plusp *failures*)
   (uiop:quit 1))

@@ -27,18 +27,19 @@
   "用户入口：把当前窗格一分为二（C-M-3 并排 / C-M-2 上下）。"
   (com-split-window direction))
 
-(eikonal.editor.base:define-user-command (delete-window :name "Delete window" :command-table eikonal
+(eikonal.editor.base:define-user-command (delete-window :from com-delete-window
+                                                          :name "Delete window"
+                                                          :command-table eikonal
                                                           :safety :write :approval :never
                                                           :undo-group nil :agent-callable :yes) ()
-  "用户入口：关掉当前窗格（C-M-0）。"
-  (com-delete-window))
+  "用户入口：关掉当前窗格（C-M-0）。")
 
-(eikonal.editor.base:define-user-command (delete-other-windows :name "Delete other windows"
+(eikonal.editor.base:define-user-command (delete-other-windows :from com-delete-other-windows
+                                               :name "Delete other windows"
                                                :command-table eikonal
                                                :safety :write :approval :never
                                                :undo-group nil :agent-callable :yes) ()
-  "用户入口：只留当前窗格（C-M-1）。"
-  (com-delete-other-windows))
+  "用户入口：只留当前窗格（C-M-1）。")
 
 ;;; C-M-2 上下分、C-M-3 左右分、C-M-0 关掉、C-M-1 只留一个（数字键那套是字号，
 ;;; 这里是 Meta 组合，不冲突）。
@@ -64,9 +65,8 @@
            ((editor-area-visible-p frame) "编辑区：开")
            (t "编辑区：放不下——先拉宽窗口")))))
 
-(eikonal.editor.base:define-user-command (toggle-editor :name "Toggle the editor area"
+(eikonal.editor.base:define-user-command (toggle-editor :from com-toggle-editor :name "Toggle the editor area"
                                                :command-table eikonal.editor.base::global-table) ()
-  "用户入口：开/关右侧编辑区（C-x e）。"
-  (com-toggle-editor))
+  "用户入口：开/关右侧编辑区（C-x e）。")
 
 (tbl:set-key 'toggle-editor 'global-table '((#\x :control) (#\e)))

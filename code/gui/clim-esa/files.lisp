@@ -242,13 +242,12 @@ AI 工具或别的编辑器改了盘上的文件时，这里为真；保存前�
           (read-path-into-buffer buffer path)
           (mini:display-message "已从磁盘重读：~a" (namestring path))))))
 
-(eikonal.editor.base:define-user-command (revert-buffer :name "Revert buffer from disk"
+(eikonal.editor.base:define-user-command (revert-buffer :from com-revert-buffer :name "Revert buffer from disk"
                                                  :command-table global-table
                                                  :safety :destructive :approval :ask
                                                  :undo-group t :agent-callable :conditional
                                                  :condition "缓冲区必须已有文件") ()
-  "用户入口：按盘上那份重读当前缓冲区。"
-  (com-revert-buffer))
+  "用户入口：按盘上那份重读当前缓冲区。")
 
 (tbl:set-key 'revert-buffer 'global-table '((#\x :control) (#\r :control)))
 
@@ -448,9 +447,10 @@ MAKE-FILE-BUFFER，正文是真读进来的。"
         (open-path (namestring path))
         (mini:display-message "没有输入路径，取消"))))
 
-(eikonal.editor.base:define-user-command (open-object :name "Open object" :command-table global-table) ()
-  "用户入口：问一条路径（目录或文件）打开成标签页（C-M-o）。"
-  (com-open-object))
+(eikonal.editor.base:define-user-command (open-object :from com-open-object
+                                                      :name "Open object"
+                                                      :command-table global-table) ()
+  "用户入口：问一条路径（目录或文件）打开成标签页（C-M-o）。")
 
 (eikonal.editor.base:define-internal-command (com-find-file :name "Find file" :command-table global-table) ()
   "问一条路径，把文件读进来（C-x C-f）。目录也收 —— 进 dired。"
@@ -460,13 +460,12 @@ MAKE-FILE-BUFFER，正文是真读进来的。"
         (open-path (namestring path))
         (mini:display-message "没有输入路径，取消"))))
 
-(eikonal.editor.base:define-user-command (find-file :name "Find file"
+(eikonal.editor.base:define-user-command (find-file :from com-find-file :name "Find file"
                                                        :command-table global-table) ()
   "用户入口：问一条路径并打开文件（C-x C-f）。
 
 真正的交互仍在内部实现里；用户层只固定公开名字、M-x 名字和键绑定。
-"
-  (com-find-file))
+")
 
 (define-buffer-command (com-save-buffer global-table :name "Save buffer") ()
   "把当前缓冲区存回它的文件；还没有文件（或那是个目录标签页）就问一个路径，当成另存。
@@ -522,8 +521,7 @@ MAKE-FILE-BUFFER，正文是真读进来的。"
                                 (base:buffer-read-only-p buffer)))
         (mini:display-message "没有当前缓冲区。"))))
 
-(define-user-command (refresh-read-only
+(define-user-command (refresh-read-only :from com-refresh-read-only
                       :name "Re-check read-only from the file's permissions"
                       :command-table global-table) ()
-  "用户入口：文件权限变化后重新应用只读状态。"
-  (com-refresh-read-only))
+  "用户入口：文件权限变化后重新应用只读状态。")

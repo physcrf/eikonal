@@ -112,18 +112,15 @@
 
 
 ;;; 用户入口：旧 COM-* 只做实现，M-x 里只出现无前缀名字。
-(define-user-command (list-themes :name "List themes" :command-table global-table) ()
-  "用户入口：列出查找路径里的主题。"
-  (com-list-themes))
+(define-user-command (list-themes :name "List themes" :command-table global-table
+                   :from com-list-themes) ()
+  "用户入口：列出查找路径里的主题。")
 
-(define-user-command (load-theme :name "Load theme" :command-table global-table) ()
-  "用户入口：按名字加载并启用一个主题。"
-  (com-load-theme))
+(define-user-command (load-theme :from com-load-theme :name "Load theme" :command-table global-table) ()
+  "用户入口：按名字加载并启用一个主题。")
 
-(define-user-command (disable-theme :name "Disable theme" :command-table global-table) ()
-  "用户入口：停用一个已启用的主题。"
-  (com-disable-theme))
+(define-user-command (disable-theme :from com-disable-theme :name "Disable theme" :command-table global-table) ()
+  "用户入口：停用一个已启用的主题。")
 
-(define-user-command (describe-theme :name "Describe theme" :command-table global-table) ()
-  "用户入口：显示一个主题的状态、文件和 face 数量。"
-  (com-describe-theme))
+(define-user-command (describe-theme :from com-describe-theme :name "Describe theme" :command-table global-table) ()
+  "用户入口：显示一个主题的状态、文件和 face 数量。")

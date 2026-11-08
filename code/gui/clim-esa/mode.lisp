@@ -119,11 +119,10 @@
             (mini:display-message "描述模式失败：~a" condition)))
         (mini:display-message "~a" (base:mode-summary-string buffer)))))
 
-(eikonal.editor.base:define-user-command (describe-mode
+(eikonal.editor.base:define-user-command (describe-mode :from com-describe-mode
                                           :name "Describe mode"
                                           :command-table eikonal.editor.base::global-table) ()
-  "用户入口：描述当前缓冲区的模式（C-h m）。"
-  (com-describe-mode))
+  "用户入口：描述当前缓冲区的模式（C-h m）。")
 
 
 (eikonal.editor.base:define-user-command (set-mode :name "Set mode" :command-table global-table

@@ -506,17 +506,15 @@ surface 上是字符级位置：消息起点由节点下标换算成整篇纯文
   "C-r：反向字面量增量搜索；聊天输入框为空时搜索对话历史。"
   (isearch-start eikonal.clim:*application-frame* :backward))
 
-(eikonal.editor.base:define-user-command (isearch-forward
+(eikonal.editor.base:define-user-command (isearch-forward :from com-isearch-forward
                                             :name "Incremental search forward"
                                             :command-table eikonal.editor.base::global-table) ()
-  "用户入口：字面量增量搜索（C-s）。"
-  (com-isearch-forward))
+  "用户入口：字面量增量搜索（C-s）。")
 
-(eikonal.editor.base:define-user-command (isearch-backward
+(eikonal.editor.base:define-user-command (isearch-backward :from com-isearch-backward
                                             :name "Incremental search backward"
                                             :command-table eikonal.editor.base::global-table) ()
-  "用户入口：反向字面量增量搜索（C-r）。"
-  (com-isearch-backward))
+  "用户入口：反向字面量增量搜索（C-r）。")
 
 (bind-key 'global-table '(#\s :control) 'isearch-forward)
 (bind-key 'global-table '(#\r :control) 'isearch-backward)
@@ -681,17 +679,15 @@ returns :YES, :NO, :ALL or :QUIT.  Returns the number of replacements."
                   (ignore-errors (document-surface-refresh eikonal.clim:*application-frame*)))
                 (mini:display-message "替换了 ~d 处" count)))))))))
 
-(eikonal.editor.base:define-user-command (query-replace
+(eikonal.editor.base:define-user-command (query-replace :from com-query-replace
                                             :name "Query replace"
                                             :command-table eikonal.editor.base::global-table) ()
-  "用户入口：字面量查询替换（M-r）。"
-  (com-query-replace))
+  "用户入口：字面量查询替换（M-r）。")
 
-(eikonal.editor.base:define-user-command (query-replace-regexp
+(eikonal.editor.base:define-user-command (query-replace-regexp :from com-query-replace-regexp
                                             :name "Query replace regexp"
                                             :command-table eikonal.editor.base::global-table) ()
-  "用户入口：正则查询替换（M-q）。"
-  (com-query-replace-regexp))
+  "用户入口：正则查询替换（M-q）。")
 
 (tbl:set-key 'query-replace 'global-table '((#\r :meta)))
 

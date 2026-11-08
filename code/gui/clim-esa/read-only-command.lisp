@@ -14,11 +14,10 @@
                                 (base:buffer-read-only-p buffer)))
         (mini:display-message "没有当前缓冲区。"))))
 
-(define-user-command (toggle-read-only :name "Toggle read-only"
+(define-user-command (toggle-read-only :from com-toggle-read-only :name "Toggle read-only"
                  :command-table global-table
                  :safety :write :approval :never :undo-group nil
                  :agent-callable :yes) ()
-  "用户入口：在当前缓冲区上开/关只读。"
-  (com-toggle-read-only))
+  "用户入口：在当前缓冲区上开/关只读。")
 
 (tbl:set-key 'toggle-read-only 'global-table '((#\x :control) (#\q :control)))

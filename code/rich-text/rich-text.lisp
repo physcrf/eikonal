@@ -279,11 +279,10 @@ enough.
   "用户入口：编辑一个富文本 run 的属性。"
   (com-edit-rich-text-attributes object))
 
-(api:define-user-command (edit-rich-text-at-point
+(api:define-user-command (edit-rich-text-at-point :from com-edit-rich-text-at-point
                           :name "Edit the rich-text run at point"
                           :command-table api:global-table) ()
-  "用户入口：编辑光标处富文本 run 的属性。"
-  (com-edit-rich-text-at-point))
+  "用户入口：编辑光标处富文本 run 的属性。")
 
 ;;; ---------------------------------------------------------------------------
 ;;; Content styles: the document renderer asks these two generics; attributes are interpreted here.

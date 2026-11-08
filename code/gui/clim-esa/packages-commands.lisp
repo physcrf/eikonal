@@ -8,11 +8,10 @@
   "M-x：把包列表开成只读 document session。"
   (package-menu-show-document eikonal.clim:*application-frame*))
 
-(define-user-command (package-menu-document
+(define-user-command (package-menu-document :from com-package-menu-document
                       :name "Show package menu as document"
                       :command-table global-table) ()
-  "用户入口：只读 document 形式的包列表。"
-  (com-package-menu-document))
+  "用户入口：只读 document 形式的包列表。")
 
 (define-internal-command (com-set-package-auto-load-mode
                  :name "Set package auto-load mode"
@@ -64,14 +63,12 @@
 
 
 ;;; 用户入口：包管理全局命令。包菜单的标记键仍是内部命令（key-only）。
-(define-user-command (list-packages :name "List packages" :command-table global-table) ()
-  "用户入口：列出归档与已安装的包。"
-  (com-list-packages))
+(define-user-command (list-packages :from com-list-packages :name "List packages" :command-table global-table) ()
+  "用户入口：列出归档与已安装的包。")
 
-(define-user-command (refresh-package-contents :name "Refresh package contents"
+(define-user-command (refresh-package-contents :from com-refresh-package-contents :name "Refresh package contents"
                                                 :command-table global-table) ()
-  "用户入口：重新扫描包归档。"
-  (com-refresh-package-contents))
+  "用户入口：重新扫描包归档。")
 
 (define-internal-command (com-install-recommended-packages
                  :name "Install recommended packages"
@@ -83,47 +80,41 @@
     (error (condition)
       (mini:display-message "安装推荐包失败：~a" condition))))
 
-(define-user-command (install-recommended-packages
+(define-user-command (install-recommended-packages :from com-install-recommended-packages
                       :name "Install recommended packages"
                       :command-table global-table) ()
-  "用户入口：安装推荐包集。"
-  (com-install-recommended-packages))
+  "用户入口：安装推荐包集。")
 
-(define-user-command (install-package :name "Install package" :command-table global-table) ()
-  "用户入口：按名字安装包。"
-  (com-install-package))
+(define-user-command (install-package :from com-install-package :name "Install package" :command-table global-table) ()
+  "用户入口：按名字安装包。")
 
-(define-user-command (load-package :name "Load package" :command-table global-table) ()
-  "用户入口：按名字加载包。"
-  (com-load-package))
+(define-user-command (load-package :from com-load-package :name "Load package" :command-table global-table) ()
+  "用户入口：按名字加载包。")
 
-(define-user-command (unload-package :name "Unload package" :command-table global-table) ()
-  "用户入口：卸载包的运行时注册。"
-  (com-unload-package))
+(define-user-command (unload-package :from com-unload-package :name "Unload package" :command-table global-table) ()
+  "用户入口：卸载包的运行时注册。")
 
-(define-user-command (delete-installed-package :name "Delete package" :command-table global-table) ()
-  "用户入口：删除一个已安装包。"
-  (com-delete-package))
+(define-user-command (delete-installed-package :from com-delete-package
+                                               :name "Delete package"
+                                               :command-table global-table) ()
+  "用户入口：删除一个已安装包。")
 
-(define-user-command (upgrade-package :name "Upgrade package" :command-table global-table) ()
-  "用户入口：升级已安装包。"
-  (com-upgrade-package))
+(define-user-command (upgrade-package :from com-upgrade-package :name "Upgrade package" :command-table global-table) ()
+  "用户入口：升级已安装包。")
 
-(define-user-command (describe-package :name "Describe package" :command-table global-table) ()
-  "用户入口：显示包的描述。"
-  (com-describe-package))
+(define-user-command (describe-package :from com-describe-package
+                                       :name "Describe package"
+                                       :command-table global-table) ()
+  "用户入口：显示包的描述。")
 
-(define-user-command (set-package-auto-load-mode :name "Set package auto-load mode"
+(define-user-command (set-package-auto-load-mode :from com-set-package-auto-load-mode :name "Set package auto-load mode"
                                                   :command-table global-table) ()
-  "用户入口：设置启动自动加载模式。"
-  (com-set-package-auto-load-mode))
+  "用户入口：设置启动自动加载模式。")
 
-(define-user-command (package-write-lock :name "Write package lock"
+(define-user-command (package-write-lock :from com-package-write-lock :name "Write package lock"
                                          :command-table global-table) ()
-  "用户入口：把当前已安装包写成 package-lock.sexp。"
-  (com-package-write-lock))
+  "用户入口：把当前已安装包写成 package-lock.sexp。")
 
-(define-user-command (package-verify-lock :name "Verify package lock"
+(define-user-command (package-verify-lock :from com-package-verify-lock :name "Verify package lock"
                                           :command-table global-table) ()
-  "用户入口：核对锁文件与已安装包。"
-  (com-package-verify-lock))
+  "用户入口：核对锁文件与已安装包。")

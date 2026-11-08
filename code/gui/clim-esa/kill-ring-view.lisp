@@ -188,9 +188,8 @@ kill 当时的行/列并重画。"
   (show-kill-ring-window)
   (mini:display-message "Kill ring：~d 条" (base:kill-ring-length)))
 
-(eikonal.editor.base:define-user-command (list-kill-ring :name "List kill ring"
+(eikonal.editor.base:define-user-command (list-kill-ring :from com-list-kill-ring :name "List kill ring"
                                                    :command-table eikonal.editor.base::global-table) ()
-  "用户入口：打开 kill-ring 查看器（C-c C-y）。"
-  (com-list-kill-ring))
+  "用户入口：打开 kill-ring 查看器（C-c C-y）。")
 
 (tbl:set-key 'list-kill-ring 'global-table '((#\c :control) (#\y :control)))

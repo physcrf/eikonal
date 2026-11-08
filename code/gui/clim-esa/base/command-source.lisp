@@ -208,20 +208,26 @@
 (defun split-command-declaration (name-and-options)
   "拆开 `DEFINE-*-COMMAND` 的 NAME-AND-OPTIONS。
 
-  返回 `(values 命令名 CLIM-选项 元数据 plist)`：元数据键被摘掉，其余原样留给
-  `EIKONAL.CLIM:DEFINE-COMMAND`。"
+  返回 `(values 命令名 CLIM-选项 元数据 plist 委托目标)`：元数据键与 `:from`
+  被摘掉，其余原样留给 `EIKONAL.CLIM:DEFINE-COMMAND`。"
   (if (symbolp name-and-options)
-      (values name-and-options name-and-options nil)
+      (values name-and-options name-and-options nil nil)
       (let ((name (first name-and-options))
             (clim-options '())
-            (metadata '()))
+            (metadata '())
+            (delegate nil))
         (loop for (key value) on (rest name-and-options) by #'cddr
-              do (if (command-metadata-key-p key)
-                     (setf metadata (append metadata (list key value)))
-                     (setf clim-options (append clim-options (list key value)))))
+              do (cond
+                   ((command-metadata-key-p key)
+                    (setf metadata (append metadata (list key value))))
+                   ((eq key :from)
+                    (setf delegate value))
+                   (t
+                    (setf clim-options (append clim-options (list key value))))))
         (values name
                 (if clim-options (cons name clim-options) name)
-                metadata))))
+                metadata
+                delegate))))
 
 (defun %command-metadata-form (name metadata)
   "元数据 plist → 展开期调用的 `REGISTER-COMMAND-METADATA` 形式（没有就 NIL）。"
@@ -243,18 +249,42 @@ NAME-AND-OPTIONS 与 CLIM 的 DEFINE-COMMAND 相同，但命令符号不能带 C
 
 实现逻辑应放在普通函数里；用户命令只负责交互参数和当前上下文。
 
+纯转发的用户命令可以写 `:from 内部命令`，省略 body，宏展开成对内部命令的调用：
+
+  (define-user-command (describe-function :name \"Describe function\"
+                       :command-table global-table
+                       :from com-describe-function) ()
+    \"用户入口：描述一个函数或命令（C-h f）。\")
+
+`:from` 只支持无参数命令；第三个位置仍是 docstring（没有就写 NIL）。
+
 省略 `:command-table` 时命令**只登记名字与函数**（M-x 看不见），不会进全局表：
 要在 M-x 出现必须显式挂表，稳定面的挂法是
 `(define-user-command (foo :name "Foo" :command-table eikonal.api:global-table) ...)`。
 （以前这里靠默认值决定归属，包作者无从确认；现在语义写死，`check-command-layer`
 有断言。Q1-B7 卡点 4。）
 "
-  (multiple-value-bind (name clim-options metadata)
+  (multiple-value-bind (name clim-options metadata delegate)
       (split-command-declaration name-and-options)
     (when (com-command-name-p name)
       (error "用户命令 ~s 不能带 COM- 前缀；COM- 只留给内部命令。" name))
+    (when delegate
+      (unless (symbolp delegate)
+        (error "用户命令 ~s 的 :from 必须是符号，给了 ~s" name delegate))
+      (when (eq delegate name)
+        (error "用户命令 ~s 的 :from 不能指向自己" name))
+      (unless (null params)
+        (error "用户命令 ~s 用了 :from，但带参数 ~s；:from 只支持无参数转发。"
+               name params))
+      (when body
+        (error "用户命令 ~s 用了 :from，就不能再写 body：~s" name body))
+      (unless (or (null arg-descriptors) (stringp arg-descriptors))
+        (error "用户命令 ~s 用了 :from，第三个位置只能是 docstring，给了 ~s"
+               name arg-descriptors)))
     `(progn
-       (eikonal.clim:define-command ,clim-options ,params ,arg-descriptors ,@body)
+       (eikonal.clim:define-command ,clim-options ,params ,arg-descriptors
+         ,@body
+         ,@(when delegate `((,delegate))))
        (register-command-source ',name (eikonal.base:definition-source))
        (register-user-command ',name)
        ,@(%command-metadata-form name metadata))))
@@ -265,8 +295,10 @@ NAME-AND-OPTIONS 与 CLIM 的 DEFINE-COMMAND 相同，但命令符号不能带 C
 名字建议带 COM- 前缀；这里不强制，但命令层审计会提示。元数据选项同样可写
 （内部命令永远不可被 agent 调用，元数据只用于帮助/审计）。
 "
-  (multiple-value-bind (name clim-options metadata)
+  (multiple-value-bind (name clim-options metadata delegate)
       (split-command-declaration name-and-options)
+    (when delegate
+      (error "~s 不支持 :from；只有 DEFINE-USER-COMMAND 可以转发。" name))
     `(progn
        (eikonal.clim:define-command ,clim-options ,params ,arg-descriptors ,@body)
        (register-command-source ',name (eikonal.base:definition-source))
@@ -279,8 +311,10 @@ NAME-AND-OPTIONS 与 CLIM 的 DEFINE-COMMAND 相同，但命令符号不能带 C
 NAME-AND-OPTIONS 与 CLIM 的写法相同（符号，或 `(符号 :NAME ... :COMMAND-TABLE ...)`）。
 这个宏默认产生 :INTERNAL 命令；用户入口应使用 `DEFINE-USER-COMMAND`。元数据选项
 同样可写（见 `DEFINE-USER-COMMAND`）。"
-  (multiple-value-bind (name clim-options metadata)
+  (multiple-value-bind (name clim-options metadata delegate)
       (split-command-declaration name-and-options)
+    (when delegate
+      (error "~s 不支持 :from；只有 DEFINE-USER-COMMAND 可以转发。" name))
     `(progn
        (eikonal.clim:define-command ,clim-options ,params ,arg-descriptors ,@body)
        (register-command-source ',name (eikonal.base:definition-source))

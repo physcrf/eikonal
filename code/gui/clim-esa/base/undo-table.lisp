@@ -55,17 +55,15 @@
        (values))
       (t (mini:display-message "没有可重做的改动")))))
 
-(eikonal.editor.base:define-user-command (undo :name "Undo" :command-table global-table
+(eikonal.editor.base:define-user-command (undo :from com-undo :name "Undo" :command-table global-table
                                             :safety :write :approval :never
                                             :undo-group nil :agent-callable :yes) ()
-  "用户入口：撤销当前缓冲区/行内对象的一步。"
-  (com-undo))
+  "用户入口：撤销当前缓冲区/行内对象的一步。")
 
-(eikonal.editor.base:define-user-command (redo :name "Redo" :command-table global-table
+(eikonal.editor.base:define-user-command (redo :from com-redo :name "Redo" :command-table global-table
                                             :safety :write :approval :never
                                             :undo-group nil :agent-callable :yes) ()
-  "用户入口：重做一步。"
-  (com-redo))
+  "用户入口：重做一步。")
 
 ;;; 几条 Emacs 的撤销键都绑上。C-x u 是 Emacs 的 advertised-undo，写在多键那条路上
 ;;; （FILES.LISP 的 C-x C-f 就是这么绑的）。
