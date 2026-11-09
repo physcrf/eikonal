@@ -307,34 +307,6 @@
           (record "undo" undo-ms)
           (format t "~&@@@ DS1-BENCH-SAMPLE backend=~(~a~) size=~d metric=delete-range n=~d~%"
                   backend size iterations)))
-      ;; 搜索：单次命中、命中在末行。tree document 目前没有 isearch（P2 才接）。
-      (ecase backend
-        (:buffer
-         (let ((query (format nil "line ~d with" (1- size))))
-           (multiple-value-bind (ms ignored)
-               (measure (lambda ()
-                          (eikonal.text.editing.search:search
-                           (eikonal.text.editing:point document) query :forward)))
-             (declare (ignore ignored))
-             (record "search" ms))))
-        ((:document :text-document)
-         (push (cons "search" nil) metrics))
-        ;; text-buffer 的 cursor 是 document cursor；isearch 引擎仍是 Cluffer 游标
-        ;; （P3 剩余项），这里如实记 nil，不拿整篇字符串搜索冒充。
-        (:text-buffer
-         (push (cons "search" nil) metrics)))
-      ;; 用户实际用的搜索：GUI isearch 在 buffer-text 上扫描，再换算回位置。
-      ;; （EDIT.SEARCH:SEARCH 是另一套 Cluffer 引擎，只有基准/旧测试在用。）
-      (let ((text (eikonal.base:buffer-text document))
-            (query (format nil "line ~d with" (1- size))))
-        (multiple-value-bind (ms offset)
-            (measure (lambda () (isearch-scan text query 0)))
-          (record "search-ui" ms)
-          (when offset
-            (multiple-value-bind (line column)
-                (text-offset-line-column text offset)
-              (declare (ignore column))
-              (position-of backend document line)))))
       (let ((rss-peak (status-mb "VmHWM:")))
         (when rss-peak
           (push (cons "rss-peak" rss-peak) metrics)

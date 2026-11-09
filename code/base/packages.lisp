@@ -7,7 +7,6 @@
 
   (:local-nicknames
    (#:edit        #:eikonal.text.editing)
-   (#:edit.search #:eikonal.text.editing.search)
    ;; The document protocol (see DOCUMENT-ADAPTER.LISP and
    ;; documentation/document-model.md).  A short nickname keeps the adapter's
    ;; method definitions readable without exporting protocol symbols from here.

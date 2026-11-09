@@ -205,6 +205,11 @@ caret     := atomic | editable（profile + 按 kind 覆盖）
   **1 个文件 1 处**（只剩 standard-buffer 的引导填充）。
 - 新增门禁 `storage-boundary`（131）：GUI 零 `cluffer:`；`code/base` 只允许
   6 个后端文件；`text-editing` 的 `c:` 引用 ≤486，P4 每清一块往下调。
+- ✅ **删 legacy `EDIT.SEARCH`（2026-11-09）**：GUI 的 isearch 本来就在
+  `BUFFER-TEXT` 上扫描，这套 Cluffer 游标的增量搜索引擎没有用户；整块删除
+  （`text-editing/code/search` 与 test/search、`search-state-mixin` 从
+  standard-buffer 的组合里去掉、两个 `edit.search` nickname、bench 的旧
+  `search` 指标）。`text-editing` 的 `c:` 引用 **486 → 442**，审计上限同步下调。
 - ✅ **单位移动（2026-11-09）**：document cursor 补 `item` / `line` / `semi-line`
   的 `move`（新文件 `document-cursor-move.lisp`），GUI 用 WB1 的词边界补
   `word` 的 `move`；delete-table 的位置换算全部改中立后，**C-k / M-d / M-BS

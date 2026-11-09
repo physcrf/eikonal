@@ -47,15 +47,6 @@
                               (:file "commenting")
                               (:file "delimiter-pairs")))
 
-                (:module     "search"
-                 :pathname   "code/search"
-                 :depends-on ("code")
-                 :serial     t
-                 :components ((:file "package")
-                              (:file "conditions")
-                              (:file "state")
-                              (:file "buffer-mixin")
-                              (:file "operations")))
 
                 (:module      "expression"
                  :pathname    "code/expression"
@@ -94,15 +85,7 @@
                               (:file "changing-case")
                               (:file "transposing")
                               (:file "filling")
-                              (:file "delimiter-pairs")))
-
-                (:module     "search"
-                 :pathname   "test/search"
-                 :depends-on ("test") ; for test utilities
-                 :serial     t
-                 :components ((:file "package")
-                              (:file "utilities")
-                              (:file "operations"))))
+                              (:file "delimiter-pairs"))))
 
   :perform     (test-op (operation component)
                  (uiop:symbol-call '#:eikonal.text.editing.test '#:run-tests)))

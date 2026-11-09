@@ -8,7 +8,6 @@
 
   (:local-nicknames
    (#:edit               #:eikonal.text.editing)
-   (#:edit.search        #:eikonal.text.editing.search)
    (#:edit.exp           #:eikonal.text.editing.expression)
    (#:info               #:eikonal.esclados.info-pane)
    (#:key                #:eikonal.esclados.standard-key-bindings)

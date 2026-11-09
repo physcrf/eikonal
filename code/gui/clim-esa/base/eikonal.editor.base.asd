@@ -8,7 +8,7 @@
                ;; 直接引用的包必须在 :depends-on 里写全，不能指望别人传递过来 ——
                ;; 换个加载顺序就会断（INFO.PANE 那次就是这么炸的）。下面三个是
                ;; 从实际引用里对出来的：TEXT.EDITING（PACKAGES.LISP 的
-               ;; edit/edit.search/edit.exp 三个 nickname 与 DOCUMENT.LISP 的引用）
+               ;; edit/edit.exp 两个 nickname 与 DOCUMENT.LISP 的引用）
                ;; 和 CLUFFER 以前靠 EIKONAL.BASE 传递，ALEXANDRIA 靠 CLIM 传递。
                "alexandria"
                "eikonal.cluffer"

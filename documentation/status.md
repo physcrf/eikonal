@@ -257,7 +257,8 @@ selected=167 passed=167 failed=0`）。第一次跑选了 167 个但含第三方
   扫描（54ms，三个后端相同），旧 `EDIT.SEARCH` 引擎 GUI 不用、仍只服务 Cluffer。
   剩余：`:DOCUMENT` legacy 路径与对象节点（text-document 的行宽/插入），之后进 P4
   删 cluffer。P4 已开始：derived-buffer 改为 document 事务，raw 写白名单只剩
-  standard-buffer 的引导填充（1 个文件 1 处）；`storage-boundary` 门禁钉住剩余边界。
+  standard-buffer 的引导填充（1 个文件 1 处）；legacy `EDIT.SEARCH` 引擎已删
+  （text-editing 的 c: 486→442）；`storage-boundary` 门禁钉住剩余边界。
   document cursor 已补 item/line/semi-line/word/sentence/paragraph/buffer 的 move，
   C-k/M-d/M-BS/M-e/C-down/删段在 text-buffer 上可用。
 
