@@ -252,8 +252,9 @@ selected=167 passed=167 failed=0`）。第一次跑选了 167 个但含第三方
   autosave 恢复、聊天输入/help/transcript 都已切到 text-buffer（Markdown/对象
   仍留 Cluffer；help-buffer 与包菜单已切到 text-buffer）。text.editing 的 item 移动/注释原语也
   已对 document cursor 实现，打开文件/恢复快照会挂起命令的跨文档事务。
-  P3 基准：100k 行 text-buffer 打开 27ms、排版 1,136ms、启动 3,305ms（cluffer
-  6,977ms）、全 GC RSS 502MB，均在 §5 门槛内；isearch 搜索仍缺 doc cursor 支持。standard-buffer 的 raw 写白名单清理是
+  P3 基准：100k 行 text-buffer 打开 27ms、排版 1,417ms、启动 3,288ms（cluffer
+  7,171ms）、全 GC RSS 500MB，均在 §5 门槛内。GUI isearch 是 buffer-text
+  扫描（54ms，三个后端相同），旧 `EDIT.SEARCH` 引擎 GUI 不用、仍只服务 Cluffer。standard-buffer 的 raw 写白名单清理是
   P3 的下一步。P0 量到的两个硬点仍在：100k 行 isearch
   3.26s 且默认 1GB 堆耗尽——那是 P2/P3 的硬点。G2 之前不删 cluffer，
   G3 之后才删。

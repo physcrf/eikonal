@@ -183,6 +183,21 @@
     (let ((string (make-string (file-length in))))
       (subseq string 0 (read-sequence string in)))))
 
+(defun isearch-scan (text query start)
+  "GUI isearch 的扫描（与 isearch.lisp 的 ISEARCH-SEARCH-FORWARD 同算法）。"
+  (or (search query text :start2 start :test #'char-equal)
+      (and (plusp start) (search query text :end2 start :test #'char-equal))))
+
+(defun text-offset-line-column (text offset)
+  (let ((line 0)
+        (column 0))
+    (loop for index below (min offset (length text))
+          for char = (char text index)
+          do (if (char= char #\Newline)
+                 (progn (incf line) (setf column 0))
+                 (incf column)))
+    (values line column)))
+
 (defun open-document (path)
   "tree 路径：读成字符串，建行级 simple-document（text-run + line-break）。"
   (eikonal.document:make-text-document (read-file-text path)))
@@ -308,6 +323,18 @@
         ;; （P3 剩余项），这里如实记 nil，不拿整篇字符串搜索冒充。
         (:text-buffer
          (push (cons "search" nil) metrics)))
+      ;; 用户实际用的搜索：GUI isearch 在 buffer-text 上扫描，再换算回位置。
+      ;; （EDIT.SEARCH:SEARCH 是另一套 Cluffer 引擎，只有基准/旧测试在用。）
+      (let ((text (eikonal.base:buffer-text document))
+            (query (format nil "line ~d with" (1- size))))
+        (multiple-value-bind (ms offset)
+            (measure (lambda () (isearch-scan text query 0)))
+          (record "search-ui" ms)
+          (when offset
+            (multiple-value-bind (line column)
+                (text-offset-line-column text offset)
+              (declare (ignore column))
+              (position-of backend document line)))))
       (let ((rss-peak (status-mb "VmHWM:")))
         (when rss-peak
           (push (cons "rss-peak" rss-peak) metrics)
