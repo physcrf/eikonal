@@ -142,8 +142,8 @@ EDIT:BUFFER-BOUNDARY-ERROR-P 判断它，与 Cluffer 的 end/beginning-of-buffer
                (:inline-object
                 (if (zerop remaining)
                     (return (doc:node-object node))
-                    (decf remaining)))))
-    nil))
+                    (decf remaining))))
+          finally (return nil))))
 
 (defmethod edit:buffer-boundary-error-p ((condition document-cursor-boundary-error))
   (declare (ignore condition))
