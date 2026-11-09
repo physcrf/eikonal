@@ -92,9 +92,9 @@
      :mode (let ((mode (base:buffer-mode buffer)))
              (if mode (base:mode-name mode) "fundamental"))
      :start (ignore-errors
-             (base:buffer-document-position buffer start-line start-column))
+             (base:document-line-column-position buffer start-line start-column))
      :end (ignore-errors
-           (base:buffer-document-position buffer end-line end-column))
+           (base:document-line-column-position buffer end-line end-column))
      :start-line start-line
      :start-column start-column
      :end-line end-line
@@ -123,10 +123,10 @@
             (eikonal.document:document-delete
              buffer
              (eikonal.document:make-document-range
-              (base:buffer-document-position buffer start-line start-column)
-              (base:buffer-document-position buffer end-line end-column)))))
+              (base:document-line-column-position buffer start-line start-column)
+              (base:document-line-column-position buffer end-line end-column)))))
       (multiple-value-bind (line column)
-          (base:document-position-buffer-location buffer after)
+          (base:document-position-line-column buffer after)
         (edit:move-cursor-to-line (edit:point buffer) line column)))))
 
 (defparameter +kill-commands+
@@ -219,8 +219,8 @@
                  (eikonal.document:document-delete
                   buffer
                   (eikonal.document:make-document-range
-                   (base:buffer-document-position buffer line-number start)
-                   (base:buffer-document-position buffer line-number length))))))))
+                   (base:document-line-column-position buffer line-number start)
+                   (base:document-line-column-position buffer line-number length))))))))
 
 (defun fixup-whitespace-document (buffer)
   "Collapse the whitespace around point to one space (unless at line start)."
@@ -242,13 +242,13 @@
       (eikonal.document:document-delete
        buffer
        (eikonal.document:make-document-range
-        (base:buffer-document-position buffer line-number left)
-        (base:buffer-document-position buffer line-number right))))
+        (base:document-line-column-position buffer line-number left)
+        (base:document-line-column-position buffer line-number right))))
     (if (plusp left)
         (progn
           (eikonal.document:document-insert
            buffer
-           (base:buffer-document-position buffer line-number left)
+           (base:document-line-column-position buffer line-number left)
            (list (eikonal.document:make-text-run " ")))
           (edit:move-cursor-to-line point line-number left))
         (edit:move-cursor-to-line point line-number 0))))
@@ -271,7 +271,7 @@
              buffer
              (eikonal.document:make-document-range
               (eikonal.document:make-document-position 0 0)
-              (base:buffer-document-position buffer 0 right))))
+              (base:document-line-column-position buffer 0 right))))
           (edit:move-cursor-to-line point 0 0))
         (let* ((previous-number (1- line-number))
                (previous-length (edit:buffer-line-width buffer previous-number))
@@ -290,13 +290,13 @@
           (eikonal.document:document-delete
            buffer
            (eikonal.document:make-document-range
-            (base:buffer-document-position buffer previous-number left)
-            (base:buffer-document-position buffer line-number right)))
+            (base:document-line-column-position buffer previous-number left)
+            (base:document-line-column-position buffer line-number right)))
           ;; 合并后如果两侧都还有内容，补一个空格；点在空格前。
           (when (and (plusp left) (< right current-length))
             (eikonal.document:document-insert
              buffer
-             (base:buffer-document-position buffer previous-number left)
+             (base:document-line-column-position buffer previous-number left)
              (list (eikonal.document:make-text-run " "))))
           (edit:move-cursor-to-line point previous-number left)))))
 

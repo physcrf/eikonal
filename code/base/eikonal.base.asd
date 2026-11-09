@@ -62,6 +62,7 @@
                (:file "document-cursor")
                ;; document cursor 的插入/删除原语（排在 cursor 类之后）。
                (:file "document-cursor-edit")
+               (:file "document-cursor-move")
                ;; DS1 P3 第一步：正文存在 document 里的 buffer（见 TEXT-BUFFER.LISP）。
                ;; 不接界面；P3 后续把 standard-buffer 切过来。
                (:file "text-buffer")

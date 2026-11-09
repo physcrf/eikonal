@@ -97,6 +97,29 @@ C-左/右、M-d/M-BS、M-@ 都从这里取范围，所以「移动」和「删�
         (document-surface-move-by-word pane direction)
         (%buffer-move-by-word direction))))
 
+;;; 删词（M-d / M-BS）要的是「按词移动」的区间端点。text.editing 的 WORD 单位
+;;; 只对 Cluffer cursor 有方法；这里用同一套 WB1 边界给 document cursor 补上，
+;;; 与 C-左/右 不可能各算一套。
+(defmethod edit:move ((cursor eikonal.base::document-cursor)
+                     (unit edit:word)
+                     (direction (eql :forward)))
+  (let* ((buffer (edit:cursor-buffer cursor))
+         (target (word-boundary-offset (eikonal.base:buffer-text buffer)
+                                       (%buffer-point-offset buffer)
+                                       :forward)))
+    (multiple-value-bind (line column) (%buffer-offset-position buffer target)
+      (edit:move-cursor-to-line cursor line column))))
+
+(defmethod edit:move ((cursor eikonal.base::document-cursor)
+                     (unit edit:word)
+                     (direction (eql :backward)))
+  (let* ((buffer (edit:cursor-buffer cursor))
+         (target (word-boundary-offset (eikonal.base:buffer-text buffer)
+                                       (%buffer-point-offset buffer)
+                                       :backward)))
+    (multiple-value-bind (line column) (%buffer-offset-position buffer target)
+      (edit:move-cursor-to-line cursor line column))))
+
 (define-command-specializations (document-surface-table com-motion-word)
   (com-motion-word-forward (:direction :forward))
   (com-motion-word-backward (:direction :backward)))

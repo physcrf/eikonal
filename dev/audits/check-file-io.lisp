@@ -234,6 +234,34 @@
          (string= (eikonal.base:buffer-text buffer) "ABC def")
          (format nil "~s" (eikonal.base:buffer-text buffer))))
 
+;;; C-k / M-d 在 text-buffer 上的区间端点（line / word 单位）。
+(let ((buffer (eikonal.base:make-text-buffer-from-string
+               (format nil "one two~%three~%"))))
+  (let ((range (eikonal.editor.base::deletion-range
+                buffer eikonal.text.editing:semi-line :forward)))
+    (eikonal.editor.base::delete-document-range buffer range)
+    (check "text-buffer 的 C-k 删到行尾"
+           (string= (eikonal.base:buffer-text buffer) (format nil "~%three~%"))
+           (format nil "~s" (eikonal.base:buffer-text buffer)))))
+
+(let ((buffer (eikonal.base:make-text-buffer-from-string "one two")))
+  (let ((range (eikonal.editor.base::deletion-range
+                buffer eikonal.text.editing:word :forward)))
+    (eikonal.editor.base::delete-document-range buffer range)
+    (check "text-buffer 的 M-d 删掉一个词"
+           (string= (eikonal.base:buffer-text buffer) " two")
+           (format nil "~s" (eikonal.base:buffer-text buffer)))))
+
+(let ((buffer (eikonal.base:make-text-buffer-from-string "one two")))
+  (eikonal.text.editing:move-cursor-to-line
+   (eikonal.text.editing:point buffer) 0 7)
+  (let ((range (eikonal.editor.base::deletion-range
+                buffer eikonal.text.editing:word :backward)))
+    (eikonal.editor.base::delete-document-range buffer range)
+    (check "text-buffer 的 M-BS 删掉前一个词"
+           (string= (eikonal.base:buffer-text buffer) "one ")
+           (format nil "~s" (eikonal.base:buffer-text buffer)))))
+
 ;;; 命令边界在**当前缓冲区**上开着事务时，读盘到**另一块**新缓冲区不能撞跨文档
 ;;; 守卫（DS1 P3：打开文件也是命令）。CALL-WITH-BUFFER-READ-EDITS 负责挂起外层事务。
 (let* ((path (merge-pathnames "nested-read.txt" *dir*))

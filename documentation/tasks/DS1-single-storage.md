@@ -205,6 +205,11 @@ caret     := atomic | editable（profile + 按 kind 覆盖）
   **1 个文件 1 处**（只剩 standard-buffer 的引导填充）。
 - 新增门禁 `storage-boundary`（131）：GUI 零 `cluffer:`；`code/base` 只允许
   6 个后端文件；`text-editing` 的 `c:` 引用 ≤486，P4 每清一块往下调。
+- ✅ **单位移动（2026-11-09）**：document cursor 补 `item` / `line` / `semi-line`
+  的 `move`（新文件 `document-cursor-move.lisp`），GUI 用 WB1 的词边界补
+  `word` 的 `move`；delete-table 的位置换算全部改中立后，**C-k / M-d / M-BS
+  在 text-buffer 上可用**。句/段单位还没接（GUI 的 M-e/M-a 走的是别处），
+  `change-case-document` 目前没有命令入口。
 
 ### P4 — 删库（1 周）
 
