@@ -139,8 +139,11 @@ something was undone, NIL when the history is empty.")
                   (setf (%simple-undo-stack document)
                         (subseq (%simple-undo-stack document) 0
                                 +document-undo-limit+)))))))
-      ;; 即使不记撤销，revision/通知也要走：只读镜像、派生刷新照样要重排。
-      (note-document-change document)))
+      ;; 内容编辑才前进 revision；只改 annotation 只通知，不算内容改版。
+      (if (or (document-transaction-edits transaction)
+              (document-annotation-change-bumps-revision-p document))
+          (note-document-change document)
+          (notify-document-listeners document))))
   document)
 
 (defmethod document-transaction-rollback ((document simple-document)

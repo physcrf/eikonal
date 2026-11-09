@@ -33,8 +33,14 @@
 (defmethod doc:document-annotations ((buffer text-buffer))
   (%text-buffer-annotations buffer))
 
+(defmethod doc:document-annotation-change-bumps-revision-p ((buffer text-buffer))
+  "decorations 是视图属性：改它只通知，不前进内容 revision。"
+  (declare (ignore buffer))
+  nil)
+
 (defmethod doc:document-add-annotation ((buffer text-buffer) annotation)
   "annotation 写进来就是一条 decoration（text-buffer 的属性真相在 decorations）。"
+  (doc::check-annotation-span buffer annotation)
   (multiple-value-bind (start-line start-column)
       (document-position-line-column buffer (doc:annotation-start annotation))
     (multiple-value-bind (end-line end-column)

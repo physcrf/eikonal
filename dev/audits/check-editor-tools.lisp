@@ -228,9 +228,9 @@ three"))
   (eikonal.editor.base:erase-buffer-document buffer)
   (check "erase-buffer-document 清空并回到开头"
          (and (string= (eikonal.base:buffer-text buffer) "")
-              (zerop (eikonal.cluffer:line-number
+              (zerop (eikonal.text.editing:cursor-line-number
                       (eikonal.text.editing:point buffer)))
-              (zerop (eikonal.cluffer:cursor-position
+              (zerop (eikonal.text.editing:cursor-column
                       (eikonal.text.editing:point buffer))))
          (format nil "~s" (eikonal.base:buffer-text buffer))))
 
@@ -253,9 +253,9 @@ three"))
   (eikonal.editor.base::delete-indentation-document buffer)
   (check "delete-indentation-document 合行并补一个空格"
          (and (string= (eikonal.base:buffer-text buffer) "foo bar")
-              (= (eikonal.cluffer:line-number
+              (= (eikonal.text.editing:cursor-line-number
                   (eikonal.text.editing:point buffer)) 0)
-              (= (eikonal.cluffer:cursor-position
+              (= (eikonal.text.editing:cursor-column
                   (eikonal.text.editing:point buffer)) 3))
          (format nil "~s @ ~s" (eikonal.base:buffer-text buffer)
                  (eikonal.text.editing:point buffer))))
@@ -274,7 +274,7 @@ three"))
   (eikonal.editor.base::fixup-whitespace-document buffer)
   (check "fixup-whitespace-document 把一段空白收成一个空格"
          (and (string= (eikonal.base:buffer-text buffer) "a b")
-              (= (eikonal.cluffer:cursor-position
+              (= (eikonal.text.editing:cursor-column
                   (eikonal.text.editing:point buffer)) 1))
          (format nil "~s @ ~s" (eikonal.base:buffer-text buffer)
                  (eikonal.text.editing:point buffer))))
@@ -285,7 +285,7 @@ three"))
   (eikonal.editor.base::fixup-whitespace-document buffer)
   (check "fixup-whitespace-document 在行首只删空白"
          (and (string= (eikonal.base:buffer-text buffer) "abc")
-              (zerop (eikonal.cluffer:cursor-position
+              (zerop (eikonal.text.editing:cursor-column
                       (eikonal.text.editing:point buffer))))
          (format nil "~s" (eikonal.base:buffer-text buffer))))
 
@@ -312,8 +312,7 @@ three"))
   (eikonal.editor.base::apply-editor-text-edit buffer "ell" "ipp")
   (check "对象缓冲区只替换字符段、对象身份不变"
          (and (string= (subseq (eikonal.base:buffer-text buffer) 0 5) "hippo")
-              (eq (eikonal.cluffer:item-at-position
-                   (eikonal.cluffer:find-line buffer 0) 5)
+              (eq (eikonal.text.editing:buffer-line-item-at buffer 0 5)
                   object))
          (format nil "~s" (eikonal.base:buffer-text buffer))))
 

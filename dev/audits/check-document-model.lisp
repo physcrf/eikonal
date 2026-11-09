@@ -67,9 +67,11 @@
     (eikonal.document:document-immutable-error () t)))
 
 (defun make-buffer (&optional (text ""))
-  (let ((buffer (eikonal.base:make-empty-standard-buffer)))
-    (with-input-from-string (stream text)
-      (eikonal.base:fill-buffer-from-stream (eikonal.text.editing:point buffer) stream))
+  (let* ((buffer (eikonal.base:make-text-buffer-from-string text))
+         (point (eikonal.text.editing:point buffer)))
+    (eikonal.text.editing:move-cursor-to-line
+     point (1- (eikonal.text.editing:buffer-line-count buffer)) :end)
+    (eikonal.document:document-clear-undo-history buffer)
     buffer))
 
 (defun move-point (buffer line column)
@@ -486,7 +488,7 @@
 
 (let ((buffer (make-buffer "abc")))
   (move-point buffer 0 1)
-  (eikonal.cluffer:insert-item (eikonal.text.editing:point buffer) 42)
+  (eikonal.text.editing:insert-item (eikonal.text.editing:point buffer) 42)
   ;; 现在是 #\a 42 #\b #\c：对象占一个 item，投影成一个节点。
   (check "行内对象在节点序列里是一个 :INLINE-OBJECT"
          (equal (kinds-of buffer) '(:text :inline-object :text)))
@@ -498,21 +500,21 @@
          (string= (plain-of buffer) "abc"))
   (check "(行,列) → 位置：列 1 落在对象节点起点"
          (eikonal.document:position=
-          (eikonal.base:buffer-document-position buffer 0 1) (pos 1 0)))
+          (eikonal.base:document-line-column-position buffer 0 1) (pos 1 0)))
   (check "(行,列) → 位置：列 2 落在对象之后的 run 起点"
          (eikonal.document:position=
-          (eikonal.base:buffer-document-position buffer 0 2) (pos 2 0)))
+          (eikonal.base:document-line-column-position buffer 0 2) (pos 2 0)))
   (check "(行,列) → 位置：列 3 落在 run 内偏移 1"
          (eikonal.document:position=
-          (eikonal.base:buffer-document-position buffer 0 3) (pos 2 1)))
+          (eikonal.base:document-line-column-position buffer 0 3) (pos 2 1)))
   (check "(行,列) → 位置：行尾是对象之后的断行位置"
          (eikonal.document:position=
-          (eikonal.base:buffer-document-position buffer 0 4) (pos 3 0)))
+          (eikonal.base:document-line-column-position buffer 0 4) (pos 3 0)))
   (let ((roundtrip-ok t))
     (loop for column from 0 to 4
           do (multiple-value-bind (line back)
-                 (eikonal.base:document-position-buffer-location
-                  buffer (eikonal.base:buffer-document-position buffer 0 column))
+                 (eikonal.base:document-position-line-column
+                  buffer (eikonal.base:document-line-column-position buffer 0 column))
                (unless (and (= line 0) (= back column))
                  (setf roundtrip-ok nil))))
     (check "位置 → (行,列) 与 (行,列) → 位置互逆" roundtrip-ok))
@@ -577,7 +579,7 @@
 (let ((buffer (make-buffer "ab")))
   (let ((point (eikonal.text.editing:point buffer)))
     (eikonal.text.editing:move-cursor-to-line point 0 2)
-    (eikonal.cluffer:insert-item point #\c))
+    (eikonal.text.editing:insert-item point #\c))
   (check "旧编辑路径改完，节点投影立刻看到新正文"
          (string= (plain-of buffer) "abc")))
 
@@ -925,7 +927,7 @@
          (string= (plain-of buffer) "abc")
          (plain-of buffer))
   (check "命令上下文：只产生一条 document 撤销条目"
-         (= (length (eikonal.base::buffer-document-undo-stack buffer)) 1))
+         (= (length (eikonal.document::%simple-undo-stack buffer)) 1))
   (check "命令上下文：document 历史有这条命令"
          (eikonal.document:document-undoable-p buffer))
   (check "命令上下文：document undo 撤掉整条命令"
@@ -1273,8 +1275,8 @@
     (eikonal.document:document-add-annotation
      buffer
      (eikonal.document:make-annotation
-      (eikonal.base:buffer-document-position buffer 0 0)
-      (eikonal.base:buffer-document-position buffer 0 2)
+      (eikonal.base:document-line-column-position buffer 0 0)
+      (eikonal.base:document-line-column-position buffer 0 2)
       '(:ink :red)))
     (check "缓冲区直接 add annotation 通知一次" (= calls 1))
     (check "缓冲区直接 add annotation 进撤销历史"

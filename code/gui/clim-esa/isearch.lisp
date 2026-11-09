@@ -553,8 +553,8 @@ surface 上是字符级位置：消息起点由节点下标换算成整篇纯文
       (eikonal.document:document-replace
        buffer
        (eikonal.document:make-document-range
-        (base:buffer-document-position buffer start-line start-column)
-        (base:buffer-document-position buffer end-line end-column))
+        (base:document-line-column-position buffer start-line start-column)
+        (base:document-line-column-position buffer end-line end-column))
        (eikonal.document:document-nodes
         (eikonal.document:make-text-document replacement))))))
 

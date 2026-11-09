@@ -210,6 +210,14 @@ caret     := atomic | editable（profile + 按 kind 覆盖）
   fragment 的注解按插入点换算成 decorations。**C-y 在 text-buffer 上可用**；
   带 inline object 的 fragment 仍只支持 Cluffer 目标（P4 对象路径）。
   `check-text-buffer` 67 项。
+- ✅ **默认翻到 text-buffer（2026-11-09）**：`make-empty-standard-buffer` 现在
+  返回 text-buffer，Cluffer 构造改名 `make-cluffer-buffer`（内部，仅对照/过渡用）。
+  删掉纯对照审计：document-conformance / document-cursor / document-projection /
+  document-write-paths（门禁 131 → 127）。其余审计全部迁到 text-buffer 或显式
+  Cluffer 目标（platform-edit 暂用显式构造，等 editor-edit 支持跨节点 op）。
+  配套补的 document 能力：对象可在任意列插入（insert-item/insert-fragment）、
+  `perform` 落到 site、region 的 compute-region-arguments/map-items、text-buffer
+  的只读检查、annotation 变更不前进内容 revision。
 - ✅ **审计迁移第二批（2026-11-09）**：main-surface / text-mode / modes 改用
   text-buffer；配套 text.editing 中立化：`call-with-cloned-cursor` 变 generic
   （document cursor 克隆自身位置）、document cursor 补 `items` 与
@@ -224,7 +232,7 @@ caret     := atomic | editable（profile + 按 kind 覆盖）
   增加 `amalgamate-p`，`call-with-document-command-transaction` 记下它；
   simple-document 的提交在连续 typing 时把新编辑并进上一条（与 adapter 同义）。
   `check-undo` / `check-session-undo` 改用 text-buffer 且全绿（47 / 14 项）。
-  默认 `make-empty-standard-buffer` 仍是 Cluffer——先把审计逐批迁走，最后再翻默认。
+  默认已翻（见下一条）。
 - ✅ **对象统一（2026-11-09）**：`text-document` 的混合节点编辑落地——
   含 `:inline-object` 的行插入/删除不再整行重建成纯文本，而是按列重建节点
   （对象保留/按区间删除）；`insert-nodes-at-cursor` 支持对象节点（节点边界）；

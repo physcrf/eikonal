@@ -4,6 +4,12 @@
 ;;;; allowlist 上限）。这里只放「怎么通知」这条策略；节点/事务/撤销还在原文件。
 (cl:in-package #:eikonal.document)
 
+(defgeneric document-annotation-change-bumps-revision-p (document)
+  (:documentation
+   "只改 annotation 时是否前进 content revision；text-buffer 的 decorations 是
+视图属性，不算内容改版。")
+  (:method ((document t)) t))
+
 (defun note-document-change (document)
   "Bump DOCUMENT's revision and tell its listeners.  Called once per edit, after
 the nodes and annotations are in place.
@@ -16,6 +22,10 @@ view from updating.  (Reentrancy has the same shape: a listener that tries to
 undo or open another transaction signals DOCUMENT-TRANSACTION-ERROR, which is
 reported and ignored the same way.)"
   (incf (document-revision document))
+  (notify-document-listeners document))
+
+(defun notify-document-listeners (document)
+  "Tell DOCUMENT's listeners without touching REVISION (annotation-only changes)."
   (dolist (listener (copy-list (%listeners document)) document)
     (handler-case (funcall listener document)
       (error (condition)

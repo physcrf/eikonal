@@ -30,8 +30,7 @@
 
 (defun line-text (buffer &optional (line-number 0))
   "BUFFER 第 LINE-NUMBER 行的正文；行里有非字符对象时原样返回那个 vector。"
-  (let ((items (eikonal.cluffer:items
-                (eikonal.cluffer:find-line buffer line-number))))
+  (let ((items (eikonal.text.editing:buffer-line-items buffer line-number)))
     (if (every #'characterp items)
         (coerce items 'string)
         items)))
@@ -41,7 +40,7 @@
   (let* ((buffer (eikonal.base:make-empty-standard-buffer))
          (point (eikonal.text.editing:point buffer)))
     (eikonal.text.editing:insert-items point text)
-    (setf (eikonal.cluffer:cursor-position point) point-column)
+    (setf (eikonal.text.editing:cursor-column point) point-column)
     (values buffer point)))
 
 ;;; ---------------------------------------------------------------------------
@@ -295,7 +294,7 @@
               (buffer (eikonal.base:make-empty-standard-buffer))
               (point (eikonal.text.editing:point buffer)))
          (eikonal.text.editing:insert-items point text)
-         (setf (eikonal.cluffer:cursor-position point) (length text))
+         (setf (eikonal.text.editing:cursor-column point) (length text))
          (multiple-value-bind (spec prefix)
              (eikonal.base:completion-at-point buffer point)
            (check "路径源：有斜杠时出手"
@@ -318,7 +317,7 @@
                 (buffer (eikonal.base:make-empty-standard-buffer))
                 (point (eikonal.text.editing:point buffer)))
            (eikonal.text.editing:insert-items point text)
-           (setf (eikonal.cluffer:cursor-position point) (length text))
+           (setf (eikonal.text.editing:cursor-column point) (length text))
            (multiple-value-bind (spec prefix)
                (eikonal.base:completion-at-point buffer point)
              (declare (ignore prefix))
@@ -331,7 +330,7 @@
          (let ((buffer (eikonal.base:make-empty-standard-buffer))
                (point (eikonal.text.editing:point buffer)))
            (eikonal.text.editing:insert-items point "al")
-           (setf (eikonal.cluffer:cursor-position point) 2)
+           (setf (eikonal.text.editing:cursor-column point) 2)
            (check "路径源：没有斜杠给 NIL"
                   (null (eikonal.base:completion-file-paths buffer point)))))
     (ignore-errors (uiop:delete-directory-tree directory :validate t))))
@@ -351,7 +350,7 @@
     (check "替换：整词替换，不留下旧后缀"
            (string= (line-text buffer) "alpha beta"))
     (check "替换：光标在新文本末尾"
-           (eql 5 (eikonal.cluffer:cursor-position
+           (eql 5 (eikonal.text.editing:cursor-column
                    (eikonal.text.editing:point buffer))))))
 
 (multiple-value-bind (buffer point)

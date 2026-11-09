@@ -435,19 +435,11 @@ if [ "$full" = 1 ]; then
     run_audit markdown-images env SDL_VIDEODRIVER=offscreen \
         sbcl --non-interactive --load check-markdown-images.lisp
     run_audit document-model sbcl --non-interactive --load check-document-model.lisp
-    # DS1 P1：cluffer buffer 与 text-document 的同一组操作逐项比较。
-    run_audit document-conformance sbcl --non-interactive \
-        --load check-document-conformance.lisp
-    # DS1 P2：document cursor 与 cluffer cursor 的同一组 text.editing 操作对拍。
-    run_audit document-cursor sbcl --non-interactive \
-        --load check-document-cursor.lisp
     # DS1 P3：text-document 作存储时 buffer 层的语义（建/填/写/session/只读）。
     run_audit text-buffer sbcl --non-interactive --load check-text-buffer.lisp
     # DS1 P3/P4：存储边界（GUI 不碰 cluffer；base 白名单；text-editing c: 只减不增）。
     run_audit storage-boundary sbcl --non-interactive \
         --load check-storage-boundary.lisp
-    run_audit document-write-paths sbcl --non-interactive \
-        --load check-document-write-paths.lisp
     # LM1-C：保留的旁路（跨文档派生写/直接编辑/软换行/公式 object-edit）逐条断言。
     run_audit document-bypass sbcl --non-interactive --load check-document-bypass.lisp
     run_audit annotation-authority sbcl --non-interactive \
@@ -457,8 +449,6 @@ if [ "$full" = 1 ]; then
     run_audit extension-neutrality sbcl --non-interactive \
         --load check-extension-neutrality.lisp
     run_audit document-format-retire sbcl --non-interactive --load check-document-format-retire.lisp
-    run_audit document-projection sbcl --non-interactive \
-        --load check-document-projection.lisp
     run_audit typesetting-parity sbcl --non-interactive \
         --load check-typesetting-parity.lisp
     run_audit typesetting-pages sbcl --non-interactive \

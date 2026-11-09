@@ -10,16 +10,10 @@
 走 DOCUMENT-INSERT（节点 -> Cluffer item）：装饰平移、只读检查、undo 包装都由那一层
 统一处理；点显式移到返回的规范化位置（行尾是下一节点/文档末尾）。
 "
-  (let* ((cursor (edit:point buffer))
-         (line (edit:cursor-line-number cursor))
-         (column (edit:cursor-column cursor))
-         (after (eikonal.document:document-insert
-                 buffer
-                 (base:document-line-column-position buffer line column)
-                 (list node))))
-    (multiple-value-bind (after-line after-column)
-        (base:document-position-line-column buffer after)
-      (edit:move-cursor-to-line cursor after-line after-column))))
+  (let ((cursor (edit:point buffer)))
+    (base:insert-nodes-at-cursor buffer cursor (list node))
+    (edit:move-cursor-to-line
+     cursor (edit:cursor-line-number cursor) (edit:cursor-column cursor))))
 
 (eikonal.editor.base:define-command (com-insert-item :name          t
                                       :command-table ascii-insert-table)

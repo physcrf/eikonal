@@ -256,7 +256,8 @@ selected=167 passed=167 failed=0`）。第一次跑选了 167 个但含第三方
   7,171ms）、全 GC RSS 500MB，均在 §5 门槛内。GUI isearch 是 buffer-text
   扫描（54ms，三个后端相同），旧 `EDIT.SEARCH` 引擎 GUI 不用、仍只服务 Cluffer。
   剩余：`:DOCUMENT` legacy 路径与对象节点（text-document 的行宽/插入），之后进 P4
-  删 cluffer。P4 已开始：derived-buffer 改为 document 事务，raw 写白名单只剩
+  删 cluffer。P4 已开始：默认 `make-empty-standard-buffer` 已返回 text-buffer（Cluffer 只由
+  过渡构造/对照审计显式使用），derived-buffer 改为 document 事务，raw 写白名单只剩
   standard-buffer 的引导填充（1 个文件 1 处）；legacy `EDIT.SEARCH` 引擎与死掉的 expression/case
   命令已删（text-editing 的 c: 486→431）；对象节点已能进 text-document（混合行
   编辑、对象 fragment、.eik 文件缓冲区），GUI 不再创建 standard-buffer；document 事务已支持 command 级合并撤销，
@@ -420,7 +421,7 @@ selected=167 passed=167 failed=0`）。第一次跑选了 167 个但含第三方
 - IME 真键盘按用户确认真实桌面 fcitx 可用；合成事件与组合态管线由 `check-ime`
   覆盖。Xvfb 环境里 SDL2 没接上 fcitx，那只是该测试环境的限制，不再当作阻塞。
 - 审计脚本数量以 `ls dev/audits/check-*` 和 `check-all.sh` 的 `run_audit` 为准；
-  `--full` 跑 131 个（132 个 `.lisp` + 2 个 `.sh`），3 个跨仓审计由 `make packages`
+  `--full` 跑 127 个（128 个 `.lisp` + 2 个 `.sh`），3 个跨仓审计由 `make packages`
   调用；已迁包的审计在各自包仓。索引见 `dev/audits/README.md`。
 - 审计门禁：每个脚本 300s 超时（`EIKONAL_AUDIT_TIMEOUT` 可调）、状态目录指向临时
   目录、失败判据覆盖 `@@@ 失败` / `@@@ 出错` / `*-FAILED`；退出码失败自动重跑一次

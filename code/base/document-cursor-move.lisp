@@ -12,6 +12,34 @@
 
 ;;; --- 单位移动：line / semi-line / item（delete/kill/case 的区间端点）-------------
 
+(defmethod edit:map-items
+    (function (cursor document-cursor) (unit document-cursor)
+     (direction (eql :forward)))
+  (let ((clone (edit:clone-cursor cursor)))
+    (loop until (edit:cursor-same-p clone unit)
+          do (funcall function (if (edit:cursor-end-of-line-p clone)
+                  #\Newline
+                  (edit:cursor-item-after clone)))
+             (edit:move-item-forward clone))))
+
+(defmethod edit:map-items
+    (function (cursor document-cursor) (unit document-cursor)
+     (direction (eql :backward)))
+  (let ((clone (edit:clone-cursor cursor)))
+    (loop until (edit:cursor-same-p clone unit)
+          do (funcall function (if (edit:cursor-beginning-of-line-p clone)
+                  #\Newline
+                  (edit:cursor-item-before clone)))
+             (edit:move-item-backward clone))))
+
+(defmethod edit::compute-region-arguments
+    ((target document-cursor) (operation t) (unit document-cursor))
+  "region 单位：按 document 顺序把两端排成 (start, end)。"
+  (declare (ignore operation))
+  (if (edit:cursor-before-p unit target)
+      (values unit target)
+      (values target unit)))
+
 (defmethod edit:items ((cursor document-cursor) (unit t) (direction t))
   "document cursor 的 item 序列（整篇）；对象算一个 item，行间是 #\Newline。"
   (declare (ignore direction))

@@ -28,8 +28,8 @@
     (eikonal.document:document-replace
      buffer
      (eikonal.document:make-document-range
-      (buffer-document-position buffer line-number start-column)
-      (buffer-document-position buffer line-number end-column))
+      (document-line-column-position buffer line-number start-column)
+      (document-line-column-position buffer line-number end-column))
      (list (eikonal.document:make-text-run new-text)))
     ;; 光标在区间里（调用者保证 point 在 start..end 之间）；替换后落在新文本末尾。
     (let ((point (edit:point buffer)))

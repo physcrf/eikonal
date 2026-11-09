@@ -79,6 +79,11 @@ read-only buffer.")
     (error "缓冲区是只读的：~a" buffer))
   buffer)
 
+(defmethod edit:perform ((target buffer) (operation t) &rest arguments)
+  "document 存储的 buffer：perform 落到它的 site（text-buffer 的 point/mark）。
+Cluffer 的 standard-buffer 有更具体的 c:buffer 方法，不走这里。"
+  (apply #'edit:perform (edit:site target) operation arguments))
+
 (defmethod edit:perform :around ((target buffer) (operation t) &rest arguments)
   "Refuse mutating operations on a read-only buffer, but allow `copy'."
   (unless (or (eq operation 'edit:copy)

@@ -38,18 +38,32 @@
     (setf (document-cursor-position cursor) new)
     cursor))
 
-(defun %items-text (items)
-  "insert-items 的 ITEMS → 字符串；只支持字符。"
-  (with-output-to-string (out)
-    (map nil (lambda (item)
-               (unless (characterp item)
-                 (error "DOCUMENT-CURSOR 暂时只能插入字符，收到 ~s（DS1 P3 再接对象）。"
-                        item))
-               (write-char item out))
-         items)))
+(defun %document-cursor-insert-items (cursor items)
+  "按 ITEMS 顺序插入：字符并成 text-run，非字符对象变成 inline-object 节点。"
+  (let ((text (make-string-output-stream)))
+    (flet ((flush ()
+             (let ((string (get-output-stream-string text)))
+               (when (plusp (length string))
+                 (%document-cursor-insert cursor string)))))
+      (dolist (item items)
+        (if (characterp item)
+            (write-char item text)
+            (progn
+              (flush)
+              (let* ((buffer (document-cursor-document cursor))
+                     (line (edit:cursor-line-number cursor))
+                     (column (edit:cursor-column cursor))
+                     (new (%insert-object-at-position
+                           buffer line column
+                           (doc:make-inline-object item))))
+                (setf (document-cursor-position cursor) new)))))
+      (flush)))
+  cursor)
 
 (defmethod edit:insert-item ((cursor document-cursor) (item t))
-  (%document-cursor-insert cursor (string item)))
+  (if (characterp item)
+      (%document-cursor-insert cursor (string item))
+      (%document-cursor-insert-items cursor (list item))))
 
 (defmethod edit:insert-newline ((cursor document-cursor))
   (%document-cursor-insert cursor (string #\Newline)))
@@ -60,11 +74,11 @@
 
 (defmethod edit:insert-items ((cursor document-cursor) (items list)
                               &key (start 0) end)
-  (%document-cursor-insert cursor (%items-text (subseq items start end))))
+  (%document-cursor-insert-items cursor (subseq items start end)))
 
 (defmethod edit:insert-items ((cursor document-cursor) (items vector)
                               &key (start 0) end)
-  (%document-cursor-insert cursor (%items-text (subseq items start end))))
+  (%document-cursor-insert-items cursor (subseq items start end)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 命令层入口：insert-nodes-at-cursor
@@ -73,8 +87,8 @@
 (defun %document-cursor-insert-nodes (buffer cursor nodes)
   "在 CURSOR 处插入 NODES（text-run / line-break / inline-object），返回
 \(values position line column)。
-纯文本走行内插入（任意列）；带对象的序列要求 CURSOR 在节点边界（offset 0），
-直接走 SIMPLE-DOCUMENT 的整节点原语，对象节点原样进 document。"
+纯文本走行内插入（任意列）；带对象的序列逐个节点插：文本/换行走行内插入，
+对象按列切开 text-run 后作为 inline-object 节点。"
   (if (%text-nodes-p nodes)
       (let ((text (%text-document-nodes-text nodes)))
         (if (zerop (length text))
@@ -87,14 +101,24 @@
               (multiple-value-bind (line column)
                   (text-document-line-column buffer new)
                 (values new line column)))))
-      (let ((position (document-cursor-position cursor)))
-        (unless (zerop (doc:document-position-offset position))
-          (error 'document-cursor-boundary-error :direction :forward))
-        (let ((new (doc:document-insert buffer position nodes)))
-          (setf (document-cursor-position cursor) new)
-          (multiple-value-bind (line column)
-              (text-document-line-column buffer new)
-            (values new line column))))))
+      ;; 带对象的序列：逐个节点插，文本走行内插入、对象按列切开 text-run。
+      (progn
+        (dolist (node nodes)
+          (case (doc:node-kind node)
+            (:text (%document-cursor-insert cursor (doc:node-text node)))
+            (:line-break (%document-cursor-insert cursor (string #\Newline)))
+            (:inline-object
+             (setf (document-cursor-position cursor)
+                   (%insert-object-at-position
+                    buffer
+                    (edit:cursor-line-number cursor)
+                    (edit:cursor-column cursor)
+                    node)))
+            (t (error "DOCUMENT-CURSOR 不知道怎么插入 ~s 节点。"
+                      (doc:node-kind node)))))
+        (multiple-value-bind (line column)
+            (text-document-line-column buffer (document-cursor-position cursor))
+          (values (document-cursor-position cursor) line column)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; text.editing 原语（行/项谓词与移动）

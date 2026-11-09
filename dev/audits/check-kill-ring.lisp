@@ -443,13 +443,11 @@ bx")
 
 (defun insert-object-at (buffer line column object)
   (put-point buffer line column)
-  (eikonal.cluffer:insert-item (eikonal.text.editing:point buffer) object)
+  (eikonal.text.editing:insert-item (eikonal.text.editing:point buffer) object)
   buffer)
 
 (defun line-items (buffer line)
-  (coerce (eikonal.cluffer:items
-           (eikonal.cluffer:find-line buffer line))
-          'list))
+  (coerce (eikonal.text.editing:buffer-line-items buffer line) 'list))
 
 (eikonal.base:kill-ring-reset)
 (let ((source (make-buffer "abcdef")))
@@ -635,8 +633,8 @@ bx")
      (lambda ()
        (eikonal.text.editing:insert-item (eikonal.text.editing:point buffer) char))))
   (check "五次编辑、上限 3：只留 3 组"
-         (= (length (eikonal.base::buffer-document-undo-stack buffer)) 3)
-         (format nil "~s" (length (eikonal.base::buffer-document-undo-stack buffer))))
+         (= (length (eikonal.document::%simple-undo-stack buffer)) 3)
+         (format nil "~s" (length (eikonal.document::%simple-undo-stack buffer))))
   (check "撤三次回到 ab" (and (eikonal.document:document-undo buffer)
                               (eikonal.document:document-undo buffer)
                               (eikonal.document:document-undo buffer)

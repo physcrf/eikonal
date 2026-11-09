@@ -296,9 +296,12 @@ MAPPER 是 (lambda (line column advance) ...)，start 端点传 ADVANCE T、end 
     ;; 纯文本节点：任意位置（含 text-run 内部）都能插。
     ((and nodes (%text-nodes-p nodes))
      (%insert-text document position nodes))
-    ;; 空插入是 no-op；带对象的插入仍走整节点路径（P3 前只接受节点边界）。
+    ;; 带对象的插入：借一个临时 document cursor，按列切开 text-run 后插节点，
+    ;; 任意位置都支持（不再要求节点边界）。
     (t
-     (call-next-method))))
+     (let ((cursor (make-document-cursor document position)))
+       (%document-cursor-insert-nodes document cursor nodes)
+       (document-cursor-position cursor)))))
 
 (defmethod doc:document-delete ((document text-document) range)
   (unless *text-document-node-edit*

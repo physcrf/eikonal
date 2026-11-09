@@ -216,4 +216,4 @@ P0 的 conformance 套件与基准脚本保留，作为下一次决策的证据�
 
 - 模型：[document-model.md](document-model.md)
 - 状态：[status.md](status.md)
-- 审计：[check-document-write-paths.lisp](../dev/audits/check-document-write-paths.lisp)
+- 审计：[check-storage-boundary.lisp](../dev/audits/check-storage-boundary.lisp)（raw 写/Cluffer 边界）

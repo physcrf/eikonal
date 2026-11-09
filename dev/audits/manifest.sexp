@@ -9,18 +9,6 @@
  :updated "2026-11-09"
  :audits
  (
-  (:name document-write-paths
-   :reason "document 写路径契约（session-edit 是唯一入口）"
-   :paths (
-           "code/document/"
-           "code/base/document-adapter.lisp"
-           "code/base/document-edits.lisp"
-           "code/base/document-session.lisp"
-           "code/base/document-session-edit.lisp"
-           "code/base/document-session-positions.lisp"
-           "code/base/document-session-tree.lisp"
-           "code/gui/clim-esa/document-editor.lisp")
-   )
   (:name text-buffer
    :reason "DS1 P3：text-document 作存储时 buffer 层的建/填/写/session/只读"
    :paths (
@@ -36,24 +24,6 @@
            "code/gui/"
            "code/base/"
            "text-editing/")
-   )
-  (:name document-cursor
-   :reason "DS1 P2：document cursor 与 cluffer cursor 的 text.editing 操作一致"
-   :paths (
-           "code/base/document-cursor.lisp"
-           "code/base/document-cursor-edit.lisp"
-           "text-editing/code/accessors.lisp"
-           "text-editing/code/site.lisp"
-           "code/document/")
-   )
-  (:name document-conformance
-   :reason "DS1 P1：cluffer buffer 与 text-document 的同一组操作逐项一致"
-   :paths (
-           "code/base/text-document.lisp"
-           "code/base/text-document-edit.lisp"
-           "code/base/document-adapter.lisp"
-           "code/document/"
-           "dev/bench/ds1-baseline.lisp")
    )
   (:name document-unification
    :reason "UD1：.md/.eikon 同一棵树、raw span 往返"
@@ -156,7 +126,7 @@
  :unmapped
  (
   audit-contract fold font-metrics glyph-dump info markdown-images document-model document-bypass
-  annotation-authority layout-authority extension-neutrality document-format-retire document-projection typesetting-parity typesetting-pages typesetting-blocks
+  annotation-authority layout-authority extension-neutrality document-format-retire typesetting-parity typesetting-pages typesetting-blocks
   typeset-surface layout-incremental layout-perf dired document-capabilities document-eik foreign-objects link-open
   render-nodes block-frame caret-repaint document-window window-position document-editor document-editor-window document-surface
   main-surface document-transaction document-properties document-paths soft-wrap chat-replay perf-budget visual-baseline

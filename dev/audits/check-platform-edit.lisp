@@ -58,16 +58,18 @@
 
 (defun frame-undo-count (buffer)
   (on-frame (lambda ()
-              (length (eikonal.base::buffer-document-undo-stack buffer)))))
+              (if (typep buffer 'eikonal.document:document)
+                  (length (eikonal.document::%simple-undo-stack buffer))
+                  (length (eikonal.base::buffer-document-undo-stack buffer))))))
 
 (defun frame-position (buffer line column)
-  (on-frame (lambda () (eikonal.base:buffer-document-position buffer line column))))
+  (on-frame (lambda () (eikonal.base:document-line-column-position buffer line column))))
 
 (defun make-buffer (name text)
   "Make a named text-mode buffer and show it once (frame:buffers resolves it by name)."
   (on-frame
    (lambda ()
-     (let ((buffer (eikonal.base:make-empty-standard-buffer)))
+     (let ((buffer (eikonal.base::make-cluffer-buffer)))
        (eikonal.editor.base:insert-document buffer (list text))
        (setf (eikonal.esclados.utils:name buffer) name
              (eikonal.base:buffer-mode buffer)
@@ -184,8 +186,7 @@
            (on-frame
             (lambda ()
               (eq object
-                  (eikonal.cluffer:item-at-position
-                   (eikonal.cluffer:find-line buffer 0) 3)))))))
+                  (eikonal.text.editing:buffer-line-item-at buffer 0 3)))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 4. 一次调用恰好一个撤销条目；撤销后等于调用前
@@ -237,8 +238,7 @@
                 (eq object
                     (on-frame
                      (lambda ()
-                       (eikonal.cluffer:item-at-position
-                        (eikonal.cluffer:find-line buffer 0) 2))))))))
+                       (eikonal.text.editing:buffer-line-item-at buffer 0 2))))))))
 
 (let* ((document (eikonal.document:make-text-document (format nil "one~%two")))
        (before (eikonal.document:document-revision document)))
@@ -378,13 +378,13 @@
      (let* ((session (eikonal.editor.base::platform-current-session *frame*))
             (state (eikonal.base:session-view-state session)))
        (setf (eikonal.base:view-state-caret state)
-             (eikonal.base:buffer-document-position buffer 0 1)
+             (eikonal.base:document-line-column-position buffer 0 1)
              (eikonal.base:view-state-selection state)
              (eikonal.document:make-document-range
-              (eikonal.base:buffer-document-position buffer 0 0)
-              (eikonal.base:buffer-document-position buffer 0 2))
+              (eikonal.base:document-line-column-position buffer 0 0)
+              (eikonal.base:document-line-column-position buffer 0 2))
              (eikonal.base:view-state-mark state)
-             (eikonal.base:buffer-document-position buffer 0 0)))))
+             (eikonal.base:document-line-column-position buffer 0 0)))))
   (edit "edit-caret" before
         (list (list :op :replace
                     :start (frame-position buffer 2 0)

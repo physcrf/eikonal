@@ -37,7 +37,7 @@
 (defun line-column-position (document line column)
   (etypecase document
     (eikonal.base:standard-buffer
-     (eikonal.base:buffer-document-position document line column))
+     (eikonal.base:document-line-column-position document line column))
     (eikonal.base:text-document
      (eikonal.base:text-document-position document line column))))
 
@@ -68,7 +68,7 @@
          (string= (written-text buffer) text) "")
   (check "行数一致"
          (= (eikonal.base:text-document-line-count buffer)
-            (eikonal.cluffer:line-count cluffer))
+            (eikonal.base:text-document-line-count cluffer))
          "")
   (check "文档形式与 Cluffer backend 一致"
          (equal (eikonal.base:document-form (eikonal.base:document-of-buffer buffer))
@@ -171,7 +171,7 @@
                                      (multiple-value-bind (cl cc)
                                          (eikonal.base:document-position-line-column
                                           cluffer
-                                          (eikonal.base:buffer-document-position
+                                          (eikonal.base:document-line-column-position
                                            cluffer line column))
                                        (and (= tl cl) (= tc cc))))))
          "")

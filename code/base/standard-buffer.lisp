@@ -19,8 +19,8 @@
 ;;;
 ;;; Function MAKE-EMPTY-STANDARD-BUFFER.
 
-(defun make-empty-standard-buffer ()
-  "空 Cluffer 缓冲区（P4 过渡期：生产/GUI 已不用；测试仍可直接构造）。"
+(defun make-cluffer-buffer ()
+  "显式构造 Cluffer standard-buffer（P4 对照/过渡用；GUI 不再调用）。"
   (let* ((line (make-instance 'eikonal.cluffer.standard-line::closed-line :first-line-p t :last-line-p t))
          (buffer (make-instance 'standard-buffer :initial-line line)))
     buffer))

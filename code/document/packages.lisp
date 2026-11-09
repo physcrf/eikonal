@@ -168,6 +168,7 @@
    #:call-with-document-transaction-suspended
    #:current-document-transaction
    #:document-note-edit
+   #:document-annotation-change-bumps-revision-p
    #:document-change-state
    ;; Document-level undo/redo (see UNDO.LISP).
    #:document-undo

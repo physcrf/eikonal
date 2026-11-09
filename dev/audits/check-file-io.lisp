@@ -153,7 +153,7 @@
 ;;; ---------------------------------------------------------------------------
 
 (let ((buffer (make-buffer "abc")))
-  (eikonal.cluffer:insert-item (eikonal.text.editing:point buffer) :不是字符)
+  (eikonal.text.editing:insert-item (eikonal.text.editing:point buffer) :不是字符)
   (signals-error "纯文本遇到不是字符的对象就报错"
                  (with-output-to-string (stream)
                    (eikonal.base:write-buffer-to-stream buffer stream))

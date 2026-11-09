@@ -59,9 +59,7 @@
     buffer))
 
 (defun items-of (buffer line)
-  (coerce (eikonal.cluffer:items
-           (eikonal.cluffer:find-line buffer line))
-          'list))
+  (coerce (eikonal.text.editing:buffer-line-items buffer line) 'list))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 1. 纯文本是退化的 document

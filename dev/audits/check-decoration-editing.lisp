@@ -141,18 +141,16 @@
                                       end-line end-column '(:ink :red))
   buffer)
 
-;;; 9. 真的切开一行（eikonal.cluffer:split-line）后迁移 span
+;;; 9. 真的切开一行（document 插入换行）后 span 跟着走
 (let* ((buffer (decorate (make-buffer) 2 5))
        (cursor (eikonal.text.editing:point buffer)))
-  (setf (eikonal.cluffer:cursor-position cursor) 3)
-  (eikonal.cluffer:split-line cursor)
-  (eikonal.base:adjust-decorations-for-line-split buffer 0 3)
+  (setf (eikonal.text.editing:cursor-column cursor) 3)
+  (eikonal.text.editing:insert-newline cursor)
   (check "行在 span 中间切开 -> span 跨到新行"
          (equal (span* buffer) '(0 2 1 2))
          (format nil "~s（缓存区 = ~s）" (span* buffer)
-                 (loop for i from 0 below (eikonal.cluffer:line-count buffer)
-                       collect (coerce (eikonal.cluffer:items
-                                        (eikonal.cluffer:find-line buffer i)) 'string)))))
+                 (loop for i from 0 below (eikonal.text.editing:buffer-line-count buffer)
+                       collect (eikonal.text.editing:buffer-line-string buffer i)))))
 
 ;;; 10. 切点在 span 之前：整个 span 移到下一行
 (let ((buffer (decorate (make-buffer) 4 6)))
@@ -244,10 +242,10 @@
          (equal (span* buffer) '(0 1 0 4))
          (format nil "~s" (span* buffer)))
   (check "打字走 document-insert：点在插入之后"
-         (eql (eikonal.cluffer:cursor-position
+         (eql (eikonal.text.editing:cursor-column
                (eikonal.text.editing:point buffer))
               3)
-         (format nil "~s" (eikonal.cluffer:cursor-position
+         (format nil "~s" (eikonal.text.editing:cursor-column
                            (eikonal.text.editing:point buffer)))))
 
 (let ((buffer (make-buffer "abcd")))
@@ -256,13 +254,13 @@
   (eikonal.editor.base::insert-node-at-point
    buffer (eikonal.document:make-line-break))
   (check "回车走 document-insert：拆成两行"
-         (and (= (eikonal.cluffer:line-count buffer) 2)
+         (and (= (eikonal.text.editing:buffer-line-count buffer) 2)
               (string= (eikonal.base:buffer-text buffer) (format nil "ab~%cd")))
          (format nil "~s" (eikonal.base:buffer-text buffer)))
   (check "回车之后点在新行行首"
-         (and (= (eikonal.cluffer:line-number
+         (and (= (eikonal.text.editing:cursor-line-number
                   (eikonal.text.editing:point buffer)) 1)
-              (zerop (eikonal.cluffer:cursor-position
+              (zerop (eikonal.text.editing:cursor-column
                       (eikonal.text.editing:point buffer))))
          (format nil "~s" (eikonal.text.editing:point buffer))))
 

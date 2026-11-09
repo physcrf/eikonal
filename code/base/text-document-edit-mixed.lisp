@@ -120,6 +120,41 @@
         (push new out)))
     (%coalesce-text-runs (nreverse out))))
 
+(defun %insert-object-into-nodes (nodes column node)
+  "把对象 NODE 插到 NODES 的 COLUMN 处；text-run 在列上切开，对象顺序保留。"
+  (let ((out '())
+        (col 0)
+        (done nil))
+    (dolist (existing nodes)
+      (let ((width (%node-column-width existing)))
+        (cond
+          (done (push existing out))
+          ((and (eq (doc:node-kind existing) :text)
+                (< col column)
+                (< column (+ col width)))
+           (let ((text (doc:node-text existing))
+                 (offset (- column col)))
+             (push (doc:make-text-run (subseq text 0 offset)) out)
+             (push node out)
+             (push (doc:make-text-run (subseq text offset)) out))
+           (setf done t))
+          ((<= column col)
+           (push node out)
+           (push existing out)
+           (setf done t))
+          (t (push existing out)))
+        (incf col width)))
+    (unless done
+      (push node out))
+    (%coalesce-text-runs (nreverse out))))
+
+(defun %insert-object-at-position (document line column node)
+  "在 (LINE, COLUMN) 插入对象节点；返回对象之后的 document position。"
+  (%replace-line-content
+   document line line
+   (%insert-object-into-nodes (%line-content-nodes document line) column node))
+  (text-document-position document line (1+ column)))
+
 (defun %line-range-has-objects-p (document start-line end-line)
   (loop for line from start-line to end-line
         thereis (some (lambda (node)

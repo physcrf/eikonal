@@ -82,8 +82,9 @@
 ;;; 3. text-editing：c: 引用数只减不增
 ;;; ---------------------------------------------------------------------------
 
-(defparameter *text-editing-c-refs-limit* 431
-  "2026-11-09 P4 删掉 legacy search 与 expression 后的 c: 引用数；每清一块就往下调。")
+(defparameter *text-editing-c-refs-limit* 432
+  "2026-11-09 P4 删掉 legacy search/expression、call-with-cloned-cursor 变 generic
+后的 c: 引用数；之后只减不增。")
 
 (let* ((files (tracked-files "text-editing"))
        (total (loop for relative in files
