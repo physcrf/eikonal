@@ -182,6 +182,11 @@ caret     := atomic | editable（profile + 按 kind 覆盖）
   恢复 autosave 会写**另一块**新缓冲区，原来撞 `document-transaction-error`。
   `call-with-buffer-read-edits` 在目标不同时挂起外层事务，restarts 的
   `:open-source` 恢复路径恢复全绿。
+- ✅ **help / package menu 切到 text-buffer（2026-11-09）**：`help-buffer` 改为
+  `base:text-buffer` 子类，渲染仍走 document 层；包菜单缓冲区同样改 text-buffer。
+  帮助渲染在**另一块**缓冲区上写正文，命令事务下需要挂起（复用
+  `call-with-buffer-read-edits`）。位置换算改用 `document-line-column-position`。
+  `check-help` 86 项、`check-package-document` 8 项、`check-packages` 54 项全绿。
 - ⬜ **还没切换**：`standard-buffer` / `derived-buffer` 仍是 Cluffer；
   界面层的 `(typep … 'standard-buffer)`、`edit:point`、raw 写白名单、
   transcript 重建都还没动。下一步：按审计结果把 standard-buffer 的消费者改成
@@ -580,8 +585,11 @@ file-format）、没有命令/模式集成；这些正是 P2/P3 的工作量所�
 - text.editing：`item-after-cursor*`/`move-item-*`/`back-to-indentation` 原来直接
   `c:`；改成中立访问器后 document cursor 也有行/项语义，`comment`/`uncomment`
   因此可用（`check-text-buffer` 62 项含注释与跨行移动）。
-- 命令事务：跨文档守卫是对的，**打开文件**要挂起外层事务（目标缓冲区不是当前
-  文档）；否则恢复/打开命令会静默失败成 NIL。
+- 命令事务：跨文档守卫是对的，**打开文件/渲染帮助**要挂起外层事务（目标缓冲区不是
+  当前文档）；否则恢复/打开/帮助命令会静默失败成 NIL。
+- 帮助/包菜单里的 `buffer-document-position` 是 adapter 专属；换成
+  `document-line-column-position` 后，text-buffer 的链接跳转/当前包名才走得通。
+  审计助手同样不能直接 `cluffer:line-number` / `cursor-position`。
 - scratch/聊天：`make-new-buffer` 换成 text-buffer 后，聊天输入框/help/transcript
   跟着迁移；`insert-nodes-at-cursor` 原来直接读 cluffer 行号，加 document-cursor
   分派后 INSERT-CHARACTERS 可用；审计里 `caret-matches-buffer-point-p` 之类

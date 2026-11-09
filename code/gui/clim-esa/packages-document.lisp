@@ -28,7 +28,7 @@
     (when (and buffer session pane)
       (let ((caret (document-surface-caret pane)))
         (multiple-value-bind (line column)
-            (eikonal.base:document-position-buffer-location buffer caret)
+            (eikonal.base:document-position-line-column buffer caret)
           (declare (ignore column))
           (let ((index (1- line))
                 (names (package-menu-names buffer)))

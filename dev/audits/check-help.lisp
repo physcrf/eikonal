@@ -395,13 +395,13 @@
 ;;; TAB 应该把光标停在一个链接上
 (let* ((buffer (help-buffer))
        (point (eikonal.text.editing:point buffer))
-       (before-line (eikonal.cluffer:line-number point))
-       (before-column (eikonal.cluffer:cursor-position point)))
+       (before-line (eikonal.text.editing:cursor-line-number point))
+       (before-column (eikonal.text.editing:cursor-column point)))
   (push-key #\Tab)
   (sleep 0.3)
   (let* ((point (eikonal.text.editing:point buffer))
-         (line (eikonal.cluffer:line-number point))
-         (column (eikonal.cluffer:cursor-position point))
+         (line (eikonal.text.editing:cursor-line-number point))
+         (column (eikonal.text.editing:cursor-column point))
          (span (eikonal.editor.base::help-link-at-position buffer line column)))
     (check "TAB 把光标挪到链接上"
            (and span

@@ -16,18 +16,16 @@
 ;;; 帮助缓冲区：状态、渲染、导航
 ;;; ---------------------------------------------------------------------------
 
-(defclass help-buffer (base:standard-buffer)
+(defclass help-buffer (base:text-buffer)
   ((%help-current-topic :initform nil :accessor help-current-topic)
    (%help-back-stack :initform '() :accessor help-back-stack)
    (%help-forward-stack :initform '() :accessor help-forward-stack)
    (%help-link-spans :initform '() :accessor help-link-spans)))
 
 (defun make-help-buffer (frame)
-  "造一块新的帮助缓冲区（只读、help-mode）。"
-  (let ((line (make-instance 'eikonal.cluffer.standard-line::closed-line
-                             :first-line-p t :last-line-p t))
-        (buffer nil))
-    (setf buffer (make-instance 'help-buffer :initial-line line))
+  "造一块新的帮助缓冲区（只读、help-mode）。正文存 text-document。"
+  (let ((buffer (base:make-text-buffer-from-string "")))
+    (change-class buffer 'help-buffer)
     (setf (utils:name buffer) (unique-buffer-name frame "*Help*"))
     (set-buffer-mode buffer help-mode nil)
     (base:enable-minor-mode buffer base:read-only-mode)
@@ -73,6 +71,11 @@ closed-line 的那一瞬，另一个读者可能看到一个半关的行。写�
 并清空旧历史 —— 帮助内容不是用户编辑，不该让 C-_ 撤出一堆用户没做过的改动作。返回 BUFFER。"
   (eikonal.clim.sys:with-lock-held (*help-buffer-lock*)
     (base:with-undo-suppressed
+      ;; 帮助页是**另一块**缓冲区：命令边界在当前缓冲区上开着事务时，渲染帮助
+      ;; 不能撞跨文档守卫（同打开文件，见 CALL-WITH-BUFFER-READ-EDITS）。
+      (call-with-buffer-read-edits
+       buffer
+       (lambda ()
       (let ((cursor (edit:point buffer))
             (spans '()))
         (let ((base:*allow-read-only-edit* t))
@@ -147,7 +150,7 @@ closed-line 的那一瞬，另一个读者可能看到一个半关的行。写�
         (eikonal.document:document-clear-undo-history buffer)
         ;; 帮助缓冲区不是文件：造完就当作「没有改动」，标签和状态行不再标它。
         (base:note-buffer-saved buffer)
-        buffer))))
+        buffer))))))
 (defvar *help-layout-states* (make-hash-table :test #'eq)
   "帮助缓冲区 → 打开前的窗口布局、焦点与返回缓冲区。
 
