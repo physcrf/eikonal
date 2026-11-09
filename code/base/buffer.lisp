@@ -29,33 +29,14 @@
    (%filepath :initform nil :accessor buffer-filepath)
    (%file-write-time :initform nil :accessor buffer-file-write-time)
    (%file-saved-p :initform nil :accessor buffer-file-saved-p)
+   ;; Bumped when a controlled writer (the chat transcript mirror) replaces the
+   ;; whole contents; analyzers compare it to know their cache is stale.
+   (%change-generation :initform 0 :accessor buffer-change-generation)
    ;; A read-only buffer still records and shows text; it refuses the editing
    ;; entry points (typing, delete commands, undo/redo).  Direct cluffer calls
    ;; from extensions bypass this by design: the flag is the UI contract, not a
    ;; capability the buffer can enforce against its own implementation.
    (%read-only-p :initform nil :accessor buffer-read-only-p)
-   ;; Bumped when a controlled writer (the chat transcript mirror) replaces the
-   ;; whole contents with direct cluffer edits, which do not go through the
-   ;; per-line timestamps SCAVENGE normally watches.  An analyzer that sees a
-   ;; generation different from its own throws its cache away and rebuilds.
-   (%change-generation :initform 0 :accessor buffer-change-generation)
-   ;; Every content edit (the four cluffer primitives wrapped by DOCUMENT-EDITS.LISP)
-   ;; bumps this.  Unlike %CHANGE-GENERATION it moves on ordinary typing too, so a view
-   ;; or cache can tell "did the text change?" without scanning lines.  The
-   ;; document adapter reports it as DOCUMENT-REVISION.
-   (%document-revision :initform 0 :accessor buffer-document-revision)
-   ;; Document protocol change listeners (DOCUMENT-ADD-CHANGE-LISTENER): called
-   ;; once per edit, or once per explicit WITH-DOCUMENT-TRANSACTION.
-   (%document-listeners :initform '() :accessor buffer-document-listeners)
-   ;; Committed document transactions, newest first.  Every command runs inside a
-   ;; command transaction (see GUI's EXECUTE-FRAME-COMMAND), so this is what C-_
-   ;; walks.  There is no second Cluffer history (target A, see
-   ;; documentation/document-contract.md).  Consecutive typing merges into one entry.
-   (%document-undo-stack :initform '() :accessor buffer-document-undo-stack)
-   (%document-redo-stack :initform '() :accessor buffer-document-redo-stack)
-   ;; True while the top document undo entry is still collecting consecutive typing
-   ;; commands.
-   (%document-undo-open-p :initform nil :accessor buffer-document-undo-open-p)
    ;; Display hint: the buffer holds a long, uniformly laid-out transcript.  The
    ;; view may skip measuring every line up front and only measure what it draws
    ;; (see UPDATE-VIEW in VIEW/FUNDAMENTAL/VIEW.LISP).

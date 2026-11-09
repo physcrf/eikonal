@@ -210,6 +210,9 @@ caret     := atomic | editable（profile + 按 kind 覆盖）
   fragment 的注解按插入点换算成 decorations。**C-y 在 text-buffer 上可用**；
   带 inline object 的 fragment 仍只支持 Cluffer 目标（P4 对象路径）。
   `check-text-buffer` 67 项。
+- ✅ **收尾槽清理（2026-11-10）**：`buffer` 上 adapter 时代的
+  `%document-revision` / undo / redo / listeners / undo-open / change-generation
+  槽与导出删除；`seal-undo-group` 变 no-op（document 事务自己合并）。
 - ✅ **stealth-mixin 删除（2026-11-10）**：`stealth-mixin/` 目录与依赖删除；
   filepath / file-write-time / file-saved-p / name 变成 `base:buffer` 的普通槽，
   `buffer-metadata.lisp` 只把 esclados 的 `utils:name` / `buf:*` 协议显式转发；

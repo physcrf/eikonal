@@ -51,8 +51,8 @@
           (length (eikonal.document::%simple-redo-stack document))))
 
 (defun buffer-history-depth (buffer)
-  (values (length (eikonal.base::buffer-document-undo-stack buffer))
-          (length (eikonal.base::buffer-document-redo-stack buffer))))
+  (values (length (eikonal.document::%simple-undo-stack buffer))
+          (length (eikonal.document::%simple-redo-stack buffer))))
 
 (defun boundary-error-p (thunk)
   "THUNK 是否报了 DOCUMENT-BOUNDARY-ERROR。"

@@ -12,10 +12,9 @@
      ,@body))
 
 (defun seal-undo-group (buffer)
-  "关掉 BUFFER 的合并窗口：下一条命令不再并进上一段连续打字。"
-  (when (typep buffer 'buffer)
-    (setf (buffer-document-undo-open-p buffer) nil))
-  buffer)
+  "Document 事务自己按命令合并撤销；旧 buffer 合并窗口已删，保留入口的空实现。"
+  (declare (ignore buffer))
+  nil)
 
 (defun insert-nodes-at-cursor (buffer cursor nodes &key (record t))
   "Insert NODES at CURSOR, answer (values position line column).

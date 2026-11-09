@@ -369,14 +369,13 @@
    #:truncate-buffer-at
    #:buffer-modified-p
    #:buffer-saved-document
+   #:buffer-change-generation
    #:buffer-name
    #:buffer-filepath
    #:buffer-file-write-time
    #:buffer-file-saved-p
    #:buffer-file-format
    #:buffer-read-only-p
-   #:buffer-change-generation
-   #:buffer-document-revision
    #:buffer-local-value
    #:buffer-lazy-layout-p
    #:note-whole-buffer-change

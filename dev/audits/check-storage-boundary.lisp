@@ -47,9 +47,12 @@
   (check "GUI 代码不再直接引用 cluffer:" (null offenders)
          (format nil "~s" offenders)))
 
-;;; 文件元数据已经是 base:buffer 的槽，GUI 不再需要 `buf:`。
-(let ((offenders (files-with "buf:" (tracked-files "code/gui"))))
-  (check "GUI 不再引用 buf:" (null offenders)
+;;; 文件元数据已经是 base:buffer 的槽；`buf:` 只在 buffer-metadata 里做协议转发。
+(let ((offenders (set-difference
+                  (files-with "buf:" (tracked-files "code/gui"))
+                  '("code/gui/clim-esa/base/buffer-metadata.lisp")
+                  :test #'string=)))
+  (check "GUI 的 buf: 只在 buffer-metadata 协议转发" (null offenders)
          (format nil "~s" offenders)))
 
 ;;; ---------------------------------------------------------------------------
