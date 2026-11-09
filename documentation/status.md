@@ -258,8 +258,8 @@ selected=167 passed=167 failed=0`）。第一次跑选了 167 个但含第三方
   剩余：`:DOCUMENT` legacy 路径与对象节点（text-document 的行宽/插入），之后进 P4
   删 cluffer。P4 已开始：derived-buffer 改为 document 事务，raw 写白名单只剩
   standard-buffer 的引导填充（1 个文件 1 处）；`storage-boundary` 门禁钉住剩余边界。
-  document cursor 已补 item/line/semi-line/word 的 move，C-k/M-d/M-BS 在 text-buffer
-  上可用；句/段单位仍缺。
+  document cursor 已补 item/line/semi-line/word/sentence/paragraph/buffer 的 move，
+  C-k/M-d/M-BS/M-e/C-down/删段在 text-buffer 上可用。
 
 - **词边界（WB1，已完成 core，2026-11-05）**：`next-word-boundary` 统一 C-左/右、
   C-S-左/右、`M-@`、`M-d`/`M-BS`；默认 Unicode provider（中文按字、中文标点是边界，

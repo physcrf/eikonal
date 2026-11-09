@@ -208,8 +208,12 @@ caret     := atomic | editable（profile + 按 kind 覆盖）
 - ✅ **单位移动（2026-11-09）**：document cursor 补 `item` / `line` / `semi-line`
   的 `move`（新文件 `document-cursor-move.lisp`），GUI 用 WB1 的词边界补
   `word` 的 `move`；delete-table 的位置换算全部改中立后，**C-k / M-d / M-BS
-  在 text-buffer 上可用**。句/段单位还没接（GUI 的 M-e/M-a 走的是别处），
-  `change-case-document` 目前没有命令入口。
+  在 text-buffer 上可用**。
+- ✅ **句/段/整缓冲区单位（2026-11-09）**：`document-unit-motion.lisp` 用整篇
+  纯文本扫描补 `sentence` / `paragraph` / `buffer` / `semi-buffer` 的 `move`
+  （段落空行分界；句子 `. ! ?` 含中文标点、跳过收尾引号）。M-e/M-a、C-up/C-down、
+  删句/删段/整缓冲区删除在 text-buffer 上可用。`change-case-document` 仍没有
+  命令入口。
 
 ### P4 — 删库（1 周）
 

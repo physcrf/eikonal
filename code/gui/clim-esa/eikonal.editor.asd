@@ -45,6 +45,9 @@
                ;; 词位移命令入口（WB1 Stage 2）：C-左/右、C-S-左/右、M-@ 与 M-d/M-BS 共用
                ;; `NEXT-WORD-BOUNDARY`；判定在 BASE/WORD-BOUNDARY.LISP。
                (:file "word-motion")
+               ;; 句/段/整缓冲区单位的 document cursor 移动（M-e/M-a、C-up/C-down、
+               ;; 删句/删段）；扫描整篇纯文本，复用 WORD-MOTION 的偏移换算。
+               (:file "document-unit-motion")
                (:file "document-surface-pointer")
                ;; 主题 → 窗格的胶水：换底色、丢旧布局、重画。要早于 GUI.LISP，
                ;; 因为 ADOPT-FRAME 会调 APPLY-THEME-TO-FRAME。

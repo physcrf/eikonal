@@ -262,6 +262,33 @@
            (string= (eikonal.base:buffer-text buffer) "one ")
            (format nil "~s" (eikonal.base:buffer-text buffer)))))
 
+;;; M-e / C-down 的句、段单位（text-buffer）。
+(let ((buffer (eikonal.base:make-text-buffer-from-string "One. Two.")))
+  (let ((range (eikonal.editor.base::deletion-range
+                buffer eikonal.text.editing:sentence :forward)))
+    (eikonal.editor.base::delete-document-range buffer range)
+    (check "text-buffer 的 M-e 删掉一句"
+           (string= (eikonal.base:buffer-text buffer) " Two.")
+           (format nil "~s" (eikonal.base:buffer-text buffer)))))
+
+(let ((buffer (eikonal.base:make-text-buffer-from-string
+               (format nil "para one~%~%para two~%~%"))))
+  (let ((range (eikonal.editor.base::deletion-range
+                buffer eikonal.text.editing:paragraph :forward)))
+    (eikonal.editor.base::delete-document-range buffer range)
+    (check "text-buffer 的 C-down 删掉一段"
+           (string= (eikonal.base:buffer-text buffer)
+                    (format nil "~%~%para two~%~%"))
+           (format nil "~s" (eikonal.base:buffer-text buffer)))))
+
+(let ((buffer (eikonal.base:make-text-buffer-from-string "all of it")))
+  (let ((range (eikonal.editor.base::deletion-range
+                buffer eikonal.text.editing:buffer :forward)))
+    (eikonal.editor.base::delete-document-range buffer range)
+    (check "text-buffer 的整缓冲区单位删空"
+           (string= (eikonal.base:buffer-text buffer) "")
+           (format nil "~s" (eikonal.base:buffer-text buffer)))))
+
 ;;; 命令边界在**当前缓冲区**上开着事务时，读盘到**另一块**新缓冲区不能撞跨文档
 ;;; 守卫（DS1 P3：打开文件也是命令）。CALL-WITH-BUFFER-READ-EDITS 负责挂起外层事务。
 (let* ((path (merge-pathnames "nested-read.txt" *dir*))
