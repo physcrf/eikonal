@@ -210,11 +210,14 @@ caret     := atomic | editable（profile + 按 kind 覆盖）
   fragment 的注解按插入点换算成 decorations。**C-y 在 text-buffer 上可用**；
   带 inline object 的 fragment 仍只支持 Cluffer 目标（P4 对象路径）。
   `check-text-buffer` 67 项。
+- ✅ **editor-edit 跨节点 op（2026-11-09）**：text-document 的 op 允许跨节点
+  （文档层一次 replace，区间里只允许 text/line-break），只读检查对
+  `base:buffer` 生效；platform-edit 审计迁到 text-buffer 并全绿。
 - ✅ **默认翻到 text-buffer（2026-11-09）**：`make-empty-standard-buffer` 现在
   返回 text-buffer，Cluffer 构造改名 `make-cluffer-buffer`（内部，仅对照/过渡用）。
   删掉纯对照审计：document-conformance / document-cursor / document-projection /
-  document-write-paths（门禁 131 → 127）。其余审计全部迁到 text-buffer 或显式
-  Cluffer 目标（platform-edit 暂用显式构造，等 editor-edit 支持跨节点 op）。
+  document-write-paths（门禁 131 → 127）。其余审计全部迁到 text-buffer；
+  editor-edit 补跨节点 op 后，platform-edit 也用 text-buffer。
   配套补的 document 能力：对象可在任意列插入（insert-item/insert-fragment）、
   `perform` 落到 site、region 的 compute-region-arguments/map-items、text-buffer
   的只读检查、annotation 变更不前进内容 revision。

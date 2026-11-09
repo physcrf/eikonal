@@ -72,6 +72,30 @@
          (count (eikonal.document:document-node-count document)))
     (when (eikonal.document:position< end start)
       (editor-edit-fail "INVALID_RANGE" "start 在 end 之后。"))
+    ;; text-document stores line/object nodes, so one op may span several nodes
+    ;; (the document layer replaces the range at once); only object nodes inside
+    ;; the range are rejected.  Endpoints must be inside text nodes or on boundaries.
+    (when (typep document 'eikonal.base:text-document)
+      (let ((start-node (and (< start-index count)
+                             (handler-case (eikonal.document:document-node-at document start-index)
+                               (error () nil))))
+            (end-node (and (< end-index count)
+                           (handler-case (eikonal.document:document-node-at document end-index)
+                             (error () nil)))))
+        (when (and start-node (plusp (eikonal.document:document-position-offset start))
+                   (not (eq (eikonal.document:node-kind start-node) :text)))
+          (editor-edit-fail "OBJECT_IN_RANGE" "start 落在非文本节点上。"))
+        (when (and end-node (plusp (eikonal.document:document-position-offset end))
+                   (not (eq (eikonal.document:node-kind end-node) :text)))
+          (editor-edit-fail "OBJECT_IN_RANGE" "end 落在非文本节点上。"))
+        (loop for index from start-index below end-index
+              for node = (eikonal.document:document-node-at document index)
+              do (unless (member (eikonal.document:node-kind node) '(:text :line-break))
+                   (editor-edit-fail
+                    "OBJECT_IN_RANGE"
+                    "编辑区间里有 ~a 节点；对象缓冲区只允许纯字符段。"
+                    (eikonal.document:node-kind node))))
+        (return-from %check-tree-op-range t)))
     (cond
       ((eikonal.document:position= start end)
        (unless (or (= start-index count)
@@ -122,24 +146,43 @@
                      (list (eikonal.document:make-text-run suffix)))))))))
 
 (defun %tree-replace-op (document op)
+  "Replace OP's range with its nodes; text-document allows cross-node ranges.
+
+PREFIX/SUFFIX come from the text nodes at the range ends; object nodes are never
+split (validation already rejects them)."
   (let* ((start (editor-edit-op-start op))
          (end (editor-edit-op-end op))
          (index (eikonal.document:document-position-index start))
          (from (eikonal.document:document-position-offset start))
+         (end-index (eikonal.document:document-position-index end))
          (to (eikonal.document:document-position-offset end))
-         (node (eikonal.document:document-node-at document index))
-         (text (eikonal.document:node-text node))
-         (prefix (subseq text 0 from))
-         (suffix (subseq text to)))
+         (count (eikonal.document:document-node-count document))
+         (start-node (and (< index count)
+                          (eikonal.document:document-node-at document index)))
+         (end-node (and (< end-index count)
+                        (eikonal.document:document-node-at document end-index)))
+         (prefix (when (and start-node
+                            (eq (eikonal.document:node-kind start-node) :text)
+                            (plusp from))
+                   (eikonal.document:node-text start-node)))
+         (suffix (when (and end-node
+                            (eq (eikonal.document:node-kind end-node) :text)
+                            (plusp to))
+                   (eikonal.document:node-text end-node)))
+         (range-start index)
+         (range-end (if (and suffix (< end-index count))
+                        (1+ end-index)
+                        end-index)))
     (eikonal.document:document-replace
      document
-     (eikonal.document:make-document-range (eikonal.document:make-document-position index 0)
-                              (eikonal.document:make-document-position (1+ index) 0))
-     (append (when (plusp (length prefix))
-               (list (eikonal.document:make-text-run prefix)))
+     (eikonal.document:make-document-range
+      (eikonal.document:make-document-position range-start 0)
+      (eikonal.document:make-document-position range-end 0))
+     (append (when (plusp (length (or prefix "")))
+               (list (eikonal.document:make-text-run (subseq prefix 0 from))))
              (editor-edit-op-nodes op)
-             (when (plusp (length suffix))
-               (list (eikonal.document:make-text-run suffix)))))))
+             (when (plusp (length (or suffix "")))
+               (list (eikonal.document:make-text-run (subseq suffix to))))))))
 
 (defun %apply-tree-editor-op (document op)
   (%check-tree-op-range document op)
@@ -205,7 +248,7 @@ insertion point before the inserted text (the agent must not grab the cursor).
 
 (defun %editor-document-name (document)
   (cond
-    ((typep document 'base:standard-buffer)
+    ((typep document 'base:buffer)
      (or (ignore-errors (utils:name document)) "未命名缓冲区"))
     ((typep document 'base:tree-document)
      (let ((path (ignore-errors (base:tree-document-path document))))
@@ -213,7 +256,7 @@ insertion point before the inserted text (the agent must not grab the cursor).
     (t "文档")))
 
 (defun %ensure-editor-edit-writable (document session)
-  (when (and (typep document 'base:standard-buffer)
+  (when (and (typep document 'base:buffer)
              (base:buffer-read-only-p document))
     (editor-edit-fail "READ_ONLY_BUFFER" "~a 是只读缓冲区。"
                       (%editor-document-name document)))

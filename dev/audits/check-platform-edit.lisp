@@ -69,7 +69,7 @@
   "Make a named text-mode buffer and show it once (frame:buffers resolves it by name)."
   (on-frame
    (lambda ()
-     (let ((buffer (eikonal.base::make-cluffer-buffer)))
+     (let ((buffer (eikonal.base:make-empty-standard-buffer)))
        (eikonal.editor.base:insert-document buffer (list text))
        (setf (eikonal.esclados.utils:name buffer) name
              (eikonal.base:buffer-mode buffer)
