@@ -265,6 +265,44 @@
          (null (eikonal.document:document-annotations buffer)) ""))
 
 ;;; ---------------------------------------------------------------------------
+;;; 1e. 文本编辑原语（行注释 / item 移动）
+;;; ---------------------------------------------------------------------------
+
+(let ((buffer (eikonal.base:make-text-buffer-from-string "  abc")))
+  (eikonal.text.editing:comment (eikonal.text.editing:point buffer)
+                                eikonal.text.editing:line :forward
+                                :comment-syntax ";; ")
+  (check "comment 在行首缩进后插注释前缀"
+         (string= (eikonal.base:buffer-text buffer) "  ;; abc")
+         (format nil "~s" (eikonal.base:buffer-text buffer)))
+  (eikonal.text.editing:uncomment (eikonal.text.editing:point buffer)
+                                  eikonal.text.editing:line :forward
+                                  :comment-syntax ";; ")
+  (check "uncomment 去掉注释前缀"
+         (string= (eikonal.base:buffer-text buffer) "  abc")
+         (format nil "~s" (eikonal.base:buffer-text buffer))))
+
+(let* ((buffer (eikonal.base:make-text-buffer-from-string (format nil "ab~%cd")))
+       (cursor (eikonal.text.editing:point buffer)))
+  (eikonal.text.editing:move-item-forward cursor)
+  (check "move-item-forward 在行内前进一步"
+         (= 1 (eikonal.text.editing:cursor-column cursor)))
+  (eikonal.text.editing:move-item-forward cursor)
+  (check "move-item-forward 行尾停在本行末列"
+         (and (= 2 (eikonal.text.editing:cursor-column cursor))
+              (= 0 (eikonal.text.editing:cursor-line-number cursor))))
+  (eikonal.text.editing:move-item-forward cursor)
+  (check "move-item-forward 跨到下一行行首"
+         (and (= 0 (eikonal.text.editing:cursor-column cursor))
+              (= 1 (eikonal.text.editing:cursor-line-number cursor)))
+         (format nil "~d:~d" (eikonal.text.editing:cursor-line-number cursor)
+                 (eikonal.text.editing:cursor-column cursor)))
+  (eikonal.text.editing:move-item-backward cursor)
+  (check "move-item-backward 回到上一行行尾"
+         (and (= 2 (eikonal.text.editing:cursor-column cursor))
+              (= 0 (eikonal.text.editing:cursor-line-number cursor)))))
+
+;;; ---------------------------------------------------------------------------
 ;;; 2. 改动标记
 ;;; ---------------------------------------------------------------------------
 

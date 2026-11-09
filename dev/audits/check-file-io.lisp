@@ -208,6 +208,19 @@
            (typep tab 'eikonal.base:text-buffer)
            (format nil "~s" (type-of tab)))))
 
+;;; 命令边界在**当前缓冲区**上开着事务时，读盘到**另一块**新缓冲区不能撞跨文档
+;;; 守卫（DS1 P3：打开文件也是命令）。CALL-WITH-BUFFER-READ-EDITS 负责挂起外层事务。
+(let* ((path (merge-pathnames "nested-read.txt" *dir*))
+       (text (format nil "nested~%read~%"))
+       (outer (eikonal.base:make-text-buffer-from-string "")))
+  (write-file-string text path)
+  (eikonal.document:with-document-transaction (outer)
+    (let ((inner (eikonal.base:make-text-buffer-from-string "")))
+      (eikonal.editor.base::read-path-into-buffer inner path)
+      (check "外层事务开着时，读盘到另一块缓冲区不撞跨文档守卫"
+             (string= (eikonal.base:buffer-text inner) text)
+             (format nil "~s" (eikonal.base:buffer-text inner))))))
+
 ;;; ---------------------------------------------------------------------------
 ;;; 6b. TEXT-BUFFER 走同一套文件入口（DS1 P3）
 ;;; ---------------------------------------------------------------------------

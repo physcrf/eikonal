@@ -56,12 +56,11 @@
 ;;; Specialized operations
 
 (defun back-to-indentation (cursor)
-  (c:beginning-of-line cursor)
-  (apply-at-cursor-until
-   (lambda (cursor item)
-     (declare (ignore item))
-     (c:forward-item cursor))
-   cursor #'c:end-of-line-p #'not-whitespace-p #'c:item-after-cursor))
+  (move-cursor-to-line cursor (cursor-line-number cursor) 0)
+  (loop while (and (not (cursor-end-of-line-p cursor))
+                   (not (not-whitespace-p (cursor-item-after cursor))))
+        do (cursor-forward-item cursor))
+  cursor)
 
 ;;; Site
 

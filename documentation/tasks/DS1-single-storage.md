@@ -173,6 +173,15 @@ caret     := atomic | editable（profile + 按 kind 覆盖）
   `clear-buffer-text` / `truncate-buffer-at` 加 document 分支。
   `check-transcript-buffer` 21 项、`check-chat-input` 57 项、`check-isearch`
   21 项全绿。
+- ✅ **text.editing 原语（2026-11-09）**：document cursor 实现行/项谓词与移动
+  （`cursor-beginning-of-line-p` / `-end-of-line-p` / `-item-after/-before` /
+  `-forward-item/-backward-item`），`move-item-forward/backward`、
+  `back-to-indentation`、`comment`/`uncomment` 不再直接调 Cluffer；
+  `.txt`/scratch 上 comment-line 可用（platform-command / command-contract 绿）。
+- ✅ **命令事务跨文档修复（2026-11-09）**：命令边界在当前缓冲区开事务；打开文件、
+  恢复 autosave 会写**另一块**新缓冲区，原来撞 `document-transaction-error`。
+  `call-with-buffer-read-edits` 在目标不同时挂起外层事务，restarts 的
+  `:open-source` 恢复路径恢复全绿。
 - ⬜ **还没切换**：`standard-buffer` / `derived-buffer` 仍是 Cluffer；
   界面层的 `(typep … 'standard-buffer)`、`edit:point`、raw 写白名单、
   transcript 重建都还没动。下一步：按审计结果把 standard-buffer 的消费者改成
@@ -568,6 +577,11 @@ file-format）、没有命令/模式集成；这些正是 P2/P3 的工作量所�
 
 **踩到的坑**
 
+- text.editing：`item-after-cursor*`/`move-item-*`/`back-to-indentation` 原来直接
+  `c:`；改成中立访问器后 document cursor 也有行/项语义，`comment`/`uncomment`
+  因此可用（`check-text-buffer` 62 项含注释与跨行移动）。
+- 命令事务：跨文档守卫是对的，**打开文件**要挂起外层事务（目标缓冲区不是当前
+  文档）；否则恢复/打开命令会静默失败成 NIL。
 - scratch/聊天：`make-new-buffer` 换成 text-buffer 后，聊天输入框/help/transcript
   跟着迁移；`insert-nodes-at-cursor` 原来直接读 cluffer 行号，加 document-cursor
   分派后 INSERT-CHARACTERS 可用；审计里 `caret-matches-buffer-point-p` 之类

@@ -227,8 +227,11 @@ AUTOSAVE-FORGET-SAVED-BUFFER 删。"
                    (or (file-namestring path) "buffer")))
           (buffer-filepath buffer) path
           (base:buffer-file-format buffer) :text)
-    (eikonal.text.editing:insert-items
-     (eikonal.text.editing:point buffer) (getf entry :text))
+    (eikonal.editor.base::call-with-buffer-read-edits
+     buffer
+     (lambda ()
+       (eikonal.text.editing:insert-items
+        (eikonal.text.editing:point buffer) (getf entry :text))))
     buffer))
 
 (eikonal.editor.base:define-user-command (recover-autosave

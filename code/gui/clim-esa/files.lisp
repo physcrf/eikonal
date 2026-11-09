@@ -55,6 +55,21 @@ adds the filesystem-level refusal.
       (setf (base:buffer-read-only-p buffer) t))
     buffer))
 
+(defun call-with-buffer-read-edits (buffer function)
+  "在 BUFFER 上跑一次「读盘写正文」，必要时挂起当前命令的事务。
+
+命令边界会在**当前缓冲区**上开一个事务；打开文件/恢复快照是在**另一块**新缓冲区上
+写正文。document 层禁止一个事务跨文档（撤销分组会乱），所以先把外层事务挂起，
+写完自己的事务再恢复。同一块缓冲区（重读当前文件）仍留在外层事务里。
+"
+  (let ((transaction (eikonal.document:current-document-transaction)))
+    (if (and transaction
+             (not (eq (eikonal.document:document-transaction-document transaction)
+                      buffer)))
+        (eikonal.document:call-with-document-transaction-suspended
+         function buffer)
+        (funcall function))))
+
 (defun read-path-into-buffer (buffer path)
   "把 PATH 的正文读进 BUFFER（.eik 走文档、其余按 UTF-8 纯文本），读完就算「盘上那份」。
 
@@ -70,13 +85,17 @@ BUFFER 得是空的：这是「打开一个文件」，不是「往现在这块�
   (base:run-hook-for-buffer base:before-read-hook buffer buffer path)
   (eikonal.document:document-clear-undo-history buffer)
   (let ((cursor (edit:point buffer)))
-    (if (eq (path-file-format path) :document)
-        (let ((document (base:load-document path)))
-          (insert-document buffer (base:document-elements document) :cursor cursor)
-          (setf (base:buffer-read-only-p buffer)
-                (base:document-read-only-p document)))
-        (with-open-file (in path :direction :input :external-format :utf-8)
-          (base:fill-buffer-from-stream cursor in))))
+    (call-with-buffer-read-edits
+     buffer
+     (lambda ()
+       (if (eq (path-file-format path) :document)
+           (let ((document (base:load-document path)))
+             (insert-document buffer (base:document-elements document)
+                              :cursor cursor)
+             (setf (base:buffer-read-only-p buffer)
+                   (base:document-read-only-p document)))
+           (with-open-file (in path :direction :input :external-format :utf-8)
+             (base:fill-buffer-from-stream cursor in))))))
   ;; 文件系统层面的只读（chmod -w）直接反映到缓冲区；.eik 头里的标志已在上面的分支设过。
   (unless (file-writable-p path)
     (setf (base:buffer-read-only-p buffer) t))
@@ -272,8 +291,12 @@ MAKE-FILE-BUFFER，正文是真读进来的。"
   (let ((buffer (base:make-text-buffer-from-string "")))
     (setf (utils:name buffer) (unique-buffer-name frame (base:object-name object)))
     (setf (buffer-filepath buffer) (base:object-path object))
-    (with-input-from-string (stream (format nil "~a~%" (namestring (base:object-path object))))
-      (base:fill-buffer-from-stream (edit:point buffer) stream))
+    (call-with-buffer-read-edits
+     buffer
+     (lambda ()
+       (with-input-from-string
+           (stream (format nil "~a~%" (namestring (base:object-path object))))
+         (base:fill-buffer-from-stream (edit:point buffer) stream))))
     ;; 正文是这里造出来的（不是从盘上读的），所以对这块缓冲区来说「盘上那份」就是它。
     (base:note-buffer-saved buffer)
     buffer))
@@ -370,10 +393,13 @@ MAKE-FILE-BUFFER，正文是真读进来的。"
                              (unique-buffer-name nil (base:object-name object))
                              (buffer-filepath buffer) (base:object-path object)
                              (base:buffer-file-format buffer) :text)
-                       (with-open-file (in path :direction :input
-                                                :external-format :utf-8)
-                         (base:fill-buffer-from-stream
-                          (eikonal.text.editing:point buffer) in))
+                       (call-with-buffer-read-edits
+                        buffer
+                        (lambda ()
+                          (with-open-file (in path :direction :input
+                                                   :external-format :utf-8)
+                            (base:fill-buffer-from-stream
+                             (eikonal.text.editing:point buffer) in))))
                        (setf (base:buffer-read-only-p buffer) t
                              (buffer-file-saved-p buffer) t
                              (buffer-file-write-time buffer) (file-write-date path))

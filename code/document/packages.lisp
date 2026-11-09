@@ -165,6 +165,7 @@
    #:*document-command-amalgamate-p*
    #:with-document-edit
    #:call-with-document-transaction
+   #:call-with-document-transaction-suspended
    #:current-document-transaction
    #:document-note-edit
    #:document-change-state

@@ -79,6 +79,70 @@
             (values new line column))))))
 
 ;;; ---------------------------------------------------------------------------
+;;; text.editing 原语（行/项谓词与移动）
+;;; ---------------------------------------------------------------------------
+
+(defmethod edit:cursor-beginning-of-line-p ((cursor document-cursor))
+  (zerop (edit:cursor-column cursor)))
+
+(defmethod edit:cursor-end-of-line-p ((cursor document-cursor))
+  (>= (edit:cursor-column cursor)
+      (edit:buffer-line-width (edit:cursor-buffer cursor)
+                              (edit:cursor-line-number cursor))))
+
+(defmethod edit:cursor-beginning-of-buffer-p ((cursor document-cursor))
+  (and (zerop (edit:cursor-line-number cursor))
+       (zerop (edit:cursor-column cursor))))
+
+(defmethod edit:cursor-item-after ((cursor document-cursor))
+  (let* ((buffer (edit:cursor-buffer cursor))
+         (line (edit:cursor-line-number cursor))
+         (column (edit:cursor-column cursor))
+         (text (edit:buffer-line-string buffer line)))
+    (if (< column (length text)) (char text column) #\Newline)))
+
+(defmethod edit:cursor-item-before ((cursor document-cursor))
+  (let* ((buffer (edit:cursor-buffer cursor))
+         (line (edit:cursor-line-number cursor))
+         (column (edit:cursor-column cursor))
+         (text (edit:buffer-line-string buffer line)))
+    (if (plusp column) (char text (1- column)) #\Newline)))
+
+(defmethod edit:cursor-forward-item ((cursor document-cursor))
+  (let ((buffer (edit:cursor-buffer cursor)))
+    (setf (document-cursor-position cursor)
+          (text-document-position buffer
+                                  (edit:cursor-line-number cursor)
+                                  (1+ (edit:cursor-column cursor)))))
+  cursor)
+
+(defmethod edit:cursor-backward-item ((cursor document-cursor))
+  (let ((buffer (edit:cursor-buffer cursor)))
+    (when (plusp (edit:cursor-column cursor))
+      (setf (document-cursor-position cursor)
+            (text-document-position buffer
+                                    (edit:cursor-line-number cursor)
+                                    (1- (edit:cursor-column cursor))))))
+  cursor)
+
+(defmethod edit:comment ((cursor document-cursor) (unit edit:line) (direction t)
+                        &key (comment-syntax ";; "))
+  (declare (ignore direction))
+  (let ((clone (edit:clone-cursor cursor)))
+    (edit:back-to-indentation clone)
+    (edit:insert-items clone comment-syntax)))
+
+(defmethod edit:uncomment ((cursor document-cursor) (unit edit:line) (direction t)
+                          &key (comment-syntax ";; "))
+  (declare (ignore direction))
+  (let ((clone (edit:clone-cursor cursor)))
+    (edit:back-to-indentation clone)
+    (loop for character across comment-syntax
+          for item = (edit:cursor-item-after clone)
+          while (and (characterp item) (char= character item))
+          do (edit:delete-item-forward clone))))
+
+;;; ---------------------------------------------------------------------------
 ;;; 文件载入
 ;;; ---------------------------------------------------------------------------
 

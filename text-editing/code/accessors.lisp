@@ -56,6 +56,52 @@
 (defmethod (setf cursor-column) (column (cursor c:cursor))
   (setf (c:cursor-position cursor) column))
 
+;;; 行/项谓词与移动：光是 line-number/column 不够，文本编辑的原语（注释、词移动）
+;;; 还要问「是否行首/行尾」「光标前后是哪个 item」。CLUFFER 与 DOCUMENT-CURSOR
+;;; 各给一份，调用方只用这些名字。
+
+(defgeneric cursor-beginning-of-line-p (cursor)
+  (:documentation "CURSOR 是否在本行行首。"))
+
+(defgeneric cursor-end-of-line-p (cursor)
+  (:documentation "CURSOR 是否在本行行尾（行内 item 之后）。"))
+
+(defgeneric cursor-beginning-of-buffer-p (cursor)
+  (:documentation "CURSOR 是否在缓冲区开头。"))
+
+(defgeneric cursor-item-after (cursor)
+  (:documentation "CURSOR 之后的 item；行尾给 #\Newline。"))
+
+(defgeneric cursor-item-before (cursor)
+  (:documentation "CURSOR 之前的 item；行首给 #\Newline。"))
+
+(defgeneric cursor-forward-item (cursor)
+  (:documentation "把 CURSOR 前进一个 item（不出本行）；返回 CURSOR。"))
+
+(defgeneric cursor-backward-item (cursor)
+  (:documentation "把 CURSOR 后退一个 item（不出本行）；返回 CURSOR。"))
+
+(defmethod cursor-beginning-of-line-p ((cursor c:cursor))
+  (c:beginning-of-line-p cursor))
+
+(defmethod cursor-end-of-line-p ((cursor c:cursor))
+  (c:end-of-line-p cursor))
+
+(defmethod cursor-beginning-of-buffer-p ((cursor c:cursor))
+  (c:beginning-of-buffer-p cursor))
+
+(defmethod cursor-item-after ((cursor c:cursor))
+  (c:item-after-cursor cursor))
+
+(defmethod cursor-item-before ((cursor c:cursor))
+  (c:item-before-cursor cursor))
+
+(defmethod cursor-forward-item ((cursor c:cursor))
+  (c:forward-item cursor))
+
+(defmethod cursor-backward-item ((cursor c:cursor))
+  (c:backward-item cursor))
+
 ;;; ---------------------------------------------------------------------------
 ;;; 造点 / 解绑
 ;;; ---------------------------------------------------------------------------

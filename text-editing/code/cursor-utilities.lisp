@@ -10,34 +10,34 @@
 
 ;;; CURSOR is an attached cursor
 (defun item-after-cursor* (cursor)
-  (if (c:end-of-line-p cursor)
+  (if (cursor-end-of-line-p cursor)
       #\Newline
-      (c:item-after-cursor cursor)))
+      (cursor-item-after cursor)))
 
 (defun item-before-cursor* (cursor)
-  (if (c:beginning-of-line-p cursor)
+  (if (cursor-beginning-of-line-p cursor)
       #\Newline
-      (c:item-before-cursor cursor)))
+      (cursor-item-before cursor)))
 
 (opposite-pair item-after-cursor* item-before-cursor*)
 
 ;;; Primitive cursor movement
 
 (defun move-item-forward (cursor)
-  (cond ((c:end-of-buffer-p cursor)
+  (cond ((cursor-at-end-of-buffer-p cursor)
          (error 'c:end-of-buffer))
-        ((c:end-of-line-p cursor)
-         (move-cursor-to-line cursor (1+ (c:line-number cursor))))
+        ((cursor-end-of-line-p cursor)
+         (move-cursor-to-line cursor (1+ (cursor-line-number cursor))))
         (t
-         (c:forward-item cursor))))
+         (cursor-forward-item cursor))))
 
 (defun move-item-backward (cursor)
-  (cond ((c:beginning-of-buffer-p cursor)
+  (cond ((cursor-beginning-of-buffer-p cursor)
          (error 'c:beginning-of-buffer))
-        ((c:beginning-of-line-p cursor)
-         (move-cursor-to-line cursor (1- (c:line-number cursor)) :end))
+        ((cursor-beginning-of-line-p cursor)
+         (move-cursor-to-line cursor (1- (cursor-line-number cursor)) :end))
         (t
-         (c:backward-item cursor))))
+         (cursor-backward-item cursor))))
 
 (opposite-pair move-item-forward move-item-backward)
 
