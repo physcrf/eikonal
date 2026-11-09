@@ -30,7 +30,7 @@
   (funcall predicate))
 
 (defun make-buffer (&optional (text ""))
-  (let ((buffer (eikonal.base:make-empty-standard-buffer)))
+  (let ((buffer (eikonal.base:make-text-buffer-from-string "")))
     (eikonal.text.editing:insert-items (eikonal.text.editing:point buffer) text)
     buffer))
 
@@ -1246,7 +1246,7 @@ delta epsilon"))
            (multiple-value-list
             (eikonal.editor.base::document-position-line-column
              buffer
-             (eikonal.base:buffer-document-position buffer line column)))))
+             (eikonal.base:document-line-column-position buffer line column)))))
     (check "位置映射：行首回到行首"
            (equal (line-column 0 0) '(0 0))
            (format nil "~s" (line-column 0 0)))
@@ -1268,7 +1268,7 @@ delta epsilon"))
                    do (multiple-value-bind (got-line got-column)
                           (eikonal.editor.base::document-position-line-column
                            buffer
-                           (eikonal.base:buffer-document-position
+                           (eikonal.base:document-line-column-position
                             buffer line column))
                         (unless (and (= got-line line)
                                      (= got-column column))

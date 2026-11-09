@@ -34,10 +34,9 @@
  :link "audit" :capability :inline.link)
 
 (defun make-buffer (&optional (text ""))
-  (let ((buffer (eikonal.base:make-empty-standard-buffer)))
-    (with-input-from-string (stream text)
-      (eikonal.base:fill-buffer-from-stream
-       (eikonal.text.editing:point buffer) stream))
+  (let ((buffer (eikonal.base:make-text-buffer-from-string text)))
+    ;; 初始化正文不是用户编辑：清掉建缓冲区时产生的撤销条目。
+    (eikonal.document:document-clear-undo-history buffer)
     buffer))
 
 (defun text-of (buffer)

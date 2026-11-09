@@ -19,14 +19,14 @@
   (ql:quickload "eikonal.base" :silent t))
 
 (defun make-buffer (&optional (text "abc\ndef"))
-  (let ((buffer (eikonal.base:make-empty-standard-buffer)))
+  (let ((buffer (eikonal.base:make-text-buffer-from-string "")))
     (with-input-from-string (stream text)
       (eikonal.base:fill-buffer-from-stream
        (eikonal.text.editing:point buffer) stream))
     buffer))
 
 (defun pos (buffer line column)
-  (eikonal.base:buffer-document-position buffer line column))
+  (eikonal.base:document-line-column-position buffer line column))
 
 ;;; ---------------------------------------------------------------------------
 ;;; buffer：decoration 是 annotation 的存储

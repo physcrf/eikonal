@@ -195,13 +195,17 @@
 
 (eval-task "A11 对象缓冲区拒绝跨对象的替换"
            (lambda ()
-             (let ((buffer (eikonal.base:make-empty-standard-buffer))
+             (let ((buffer (eikonal.base:make-text-buffer-from-string "he"))
                    (object (list :object)))
-               (eikonal.text.editing:insert-items
-                (eikonal.text.editing:point buffer) (list #\h #\e object))
+               (eikonal.document:document-insert
+                buffer (eikonal.document:document-end-position buffer)
+                (list (eikonal.document:make-inline-object object)))
+               (eikonal.document:document-insert
+                buffer (eikonal.document:document-end-position buffer)
+                (list (eikonal.document:make-text-run "llo")))
                (handler-case
                    (progn (eikonal.editor.base::apply-editor-text-edit
-                           buffer (format nil "e~a" object) "X")
+                           buffer "hello" "HELLO")
                           nil)
                  (error () t)))))
 

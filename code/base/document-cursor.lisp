@@ -111,11 +111,39 @@ EDIT:BUFFER-BOUNDARY-ERROR-P 判断它，与 Cluffer 的 end/beginning-of-buffer
   (%line-item-count document line-number))
 
 (defmethod edit:buffer-line-items ((document text-document) line-number)
-  ;; text-document 目前只有文本节点；将来装行内对象时这里按节点拆 item。
-  (coerce (text-document-line-text document line-number) 'vector))
+  "一行的 item 向量：字符一个 item，行内对象本身一个 item。"
+  (let* ((starts (%line-starts document))
+         (start (%line-start starts line-number))
+         (end (%line-end-index starts line-number))
+         (items '()))
+    (loop for index from start below end
+          for node = (doc:document-node-at document index)
+          do (case (doc:node-kind node)
+               (:text
+                (loop for character across (doc:node-text node)
+                      do (push character items)))
+               (:inline-object
+                (push (doc:node-object node) items))))
+    (coerce (nreverse items) 'vector)))
 
 (defmethod edit:buffer-line-item-at ((document text-document) line-number column)
-  (char (text-document-line-text document line-number) column))
+  (let* ((starts (%line-starts document))
+         (start (%line-start starts line-number))
+         (end (%line-end-index starts line-number))
+         (remaining column))
+    (loop for index from start below end
+          for node = (doc:document-node-at document index)
+          do (case (doc:node-kind node)
+               (:text
+                (let ((text (doc:node-text node)))
+                  (if (< remaining (length text))
+                      (return (char text remaining))
+                      (decf remaining (length text)))))
+               (:inline-object
+                (if (zerop remaining)
+                    (return (doc:node-object node))
+                    (decf remaining)))))
+    nil))
 
 (defmethod edit:buffer-boundary-error-p ((condition document-cursor-boundary-error))
   (declare (ignore condition))

@@ -289,16 +289,18 @@
 ;;; `WITH-DOCUMENT-TRANSACTION` 边界（见 GUI-COMMANDS.LISP 的 :around），但这里不
 ;;; 依赖 frame 的焦点/事务交接，数字是确定的。
 (defun make-audit-buffer ()
-  (let ((buffer (eikonal.base:make-empty-standard-buffer)))
-    (eikonal.text.editing:insert-items (eikonal.text.editing:point buffer) "abc")
+  (let ((buffer (eikonal.base:make-text-buffer-from-string "abc")))
+    (eikonal.document:document-clear-undo-history buffer)
     (eikonal.base:note-buffer-saved buffer)
     buffer))
 
 (defun buffer-undo-count (buffer)
-  (length (eikonal.base::buffer-document-undo-stack buffer)))
+  (if (typep buffer 'eikonal.document:document)
+      (length (eikonal.document::%simple-undo-stack buffer))
+      (length (eikonal.base::buffer-document-undo-stack buffer))))
 
 (let* ((buffer (make-audit-buffer))
-       (revision0 (eikonal.base:buffer-document-revision buffer))
+       (revision0 (eikonal.document:document-revision buffer))
        (undo0 (buffer-undo-count buffer)))
   (eikonal.document:with-document-transaction (buffer)
     (eikonal.editor.base::com-comment-line :buffer buffer))
@@ -306,7 +308,7 @@
          (= (1+ undo0) (buffer-undo-count buffer))
          (format nil "撤销条目 ~a → ~a" undo0 (buffer-undo-count buffer)))
   (check "comment-line 真的改了 document revision"
-         (> (eikonal.base:buffer-document-revision buffer) revision0)))
+         (> (eikonal.document:document-revision buffer) revision0)))
 
 ;;; `TOGGLE-READ-ONLY` 没有 buffer 参数（它只改当前缓冲区），所以在 frame 线程上量：
 ;;; 只读开关本身不碰正文，前后撤销条目与 revision 都必须不动。
@@ -319,10 +321,10 @@
      :safety :write :approval :never :undo-group nil :agent-callable :yes) ()
   "审计用：量 toggle-read-only 对当前缓冲区的 revision/撤销条目影响。"
   (let* ((buffer (eikonal.editor.base::current-buffer))
-         (revision0 (and buffer (eikonal.base:buffer-document-revision buffer)))
+         (revision0 (and buffer (eikonal.document:document-revision buffer)))
          (undo0 (and buffer (buffer-undo-count buffer))))
     (eikonal.editor.base::com-toggle-read-only)
-    (let ((revision1 (and buffer (eikonal.base:buffer-document-revision buffer)))
+    (let ((revision1 (and buffer (eikonal.document:document-revision buffer)))
           (undo1 (and buffer (buffer-undo-count buffer))))
       (eikonal.editor.base::com-toggle-read-only)
       (setf *toggle-probe-result*

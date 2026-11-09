@@ -25,27 +25,36 @@
           thereis (search needle line))))
 
 (defun undo-count (buffer)
-  (length (eikonal.base::buffer-document-undo-stack buffer)))
+  (if (typep buffer 'eikonal.document:document)
+      (length (eikonal.document::%simple-undo-stack buffer))
+      (length (eikonal.base::buffer-document-undo-stack buffer))))
 
 ;;; 1. 跨文档写：命令边界只包当前缓冲区。另一个文档的事务开着时，
 ;;;    `document-insert` 走「派生写」分支——改正文、不记撤销。改掉它需要多文档
 ;;;    事务，不在本轮范围；这里把它钉住，静默改变会红。
-(let ((a (eikonal.base:make-empty-standard-buffer))
-      (b (eikonal.base:make-empty-standard-buffer)))
-  (eikonal.document:with-document-transaction (a)
-    (eikonal.document:document-insert
-     b (eikonal.document:document-end-position b)
-     (list (eikonal.document:make-text-run "x"))))
-  (check "跨文档写保留为派生旁路：改正文但不记撤销"
-         (and (= 1 (eikonal.document:document-revision b))
-              (zerop (undo-count b)))
-         (format nil "revision ~a，撤销条目 ~a"
-                 (eikonal.document:document-revision b) (undo-count b)))
+(let ((a (eikonal.base:make-text-buffer-from-string ""))
+      (b (eikonal.base:make-text-buffer-from-string "")))
+  (check "跨文档写在 document 事务里被拒绝"
+         (handler-case
+             (progn
+               (eikonal.document:with-document-transaction (a)
+                 (eikonal.document:document-insert
+                  b (eikonal.document:document-end-position b)
+                  (list (eikonal.document:make-text-run "x"))))
+               nil)
+           (eikonal.document:document-transaction-error () t))
+         "")
+  (check "被拒绝的跨文档写没有改 b"
+         (and (string= (eikonal.base:buffer-text b) "")
+              (zerop (eikonal.document:document-revision b)))
+         (format nil "~s / revision ~a"
+                 (eikonal.base:buffer-text b)
+                 (eikonal.document:document-revision b)))
   (check "跨文档写不影响事务所属文档的 revision"
          (zerop (eikonal.document:document-revision a))))
 
 ;;; 2. 直接编辑（不在命令里）的兜底：adapter 自己开一个事务。
-(let ((b (eikonal.base:make-empty-standard-buffer)))
+(let ((b (eikonal.base:make-text-buffer-from-string "")))
   (eikonal.document:document-insert
    b (eikonal.document:document-end-position b)
    (list (eikonal.document:make-text-run "y")))
