@@ -287,13 +287,20 @@ MAKE-FILE-BUFFER，正文是真读进来的。"
 
 读完按文件类型选 major mode（见 BASE:FIND-MODE-FOR-PATHNAME）：显式 `-*- mode:`、
 精确文件名、shebang、后缀，四选一；没有关联就保持没有模式（fundamental 行为）。"
-  (let ((buffer (base:make-empty-standard-buffer)))
+  (let* ((path (base:object-path object))
+         (mode (base:find-mode-for-pathname path))
+         ;; DS1 P3：纯文本文件（text-mode + :TEXT 格式）用 document 存储。
+         ;; Markdown/对象缓冲区仍留在 Cluffer（装饰/对象路径还没迁完）。
+         (text-buffer-p (and (typep mode 'base:text-mode)
+                             (eq (path-file-format path) :text)))
+         (buffer (if text-buffer-p
+                     (base:make-text-buffer-from-string "")
+                     (base:make-empty-standard-buffer))))
     (setf (utils:name buffer) (unique-buffer-name frame (base:object-name object)))
-    (setf (buffer-filepath buffer) (base:object-path object))
-    (read-path-into-buffer buffer (base:object-path object))
-    (let ((mode (base:find-mode-for-pathname (base:object-path object))))
-      (when mode
-        (set-buffer-mode buffer mode frame)))
+    (setf (buffer-filepath buffer) path)
+    (read-path-into-buffer buffer path)
+    (when mode
+      (set-buffer-mode buffer mode frame))
     buffer))
 
 (defvar *tree-document-frames* '()

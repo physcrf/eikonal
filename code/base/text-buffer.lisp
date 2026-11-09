@@ -16,8 +16,12 @@
 (cl:in-package #:eikonal.base)
 
 (defclass text-buffer (text-document
+                       ;; MODE-MIXIN 必须在 BUFFER 前面：BUFFER 上有一组
+                       ;; `buffer-mode` 等默认方法返回 NIL，排在后面会盖掉
+                       ;; mode-mixin 的 slot accessor（实测 setf 之后读回 NIL）。
+                       mode-mixin
                        buffer
-                       mode-mixin)
+                       decorated-buffer-mixin)
   ((%site :initform nil :accessor %text-buffer-site))
   (:documentation
    "A buffer whose storage is a TEXT-DOCUMENT (DS1 target D).

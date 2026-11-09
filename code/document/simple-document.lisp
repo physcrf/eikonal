@@ -168,9 +168,13 @@ then answer its node index."
 
 (defun map-document-annotations (document function)
   "Rebuild DOCUMENT's annotation list through FUNCTION, dropping the NILs.
-The list keeps its newest-first order."
-  (setf (document-annotations document)
-        (loop for annotation in (document-annotations document)
+The list keeps its newest-first order.
+
+**直接读写 %ANNOTATIONS 槽**，不走 DOCUMENT-ANNOTATIONS 访问器：访问器在子类上可以是
+投影（TEXT-BUFFER 的 decorations → annotations），而这里是在一次节点替换的中间调用的，
+投影依赖的节点/行索引此刻可能已经过期。投影语义只属于读侧。"
+  (setf (slot-value document '%annotations)
+        (loop for annotation in (slot-value document '%annotations)
               for mapped = (funcall function annotation)
               when mapped
                 collect mapped)))

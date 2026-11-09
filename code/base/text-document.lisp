@@ -282,3 +282,14 @@ line with the same index as the end)."
 
 (defmethod document-position-line-column ((document text-document) position)
   (text-document-line-column document position))
+
+(defgeneric document-line-column-position (document line column)
+  (:documentation
+   "DOCUMENT 里 (LINE, COLUMN) 的 document position；与
+DOCUMENT-POSITION-LINE-COLUMN 互为逆。列超出本行时贴到行尾。"))
+
+(defmethod document-line-column-position ((buffer standard-buffer) line column)
+  (buffer-document-position buffer line column))
+
+(defmethod document-line-column-position ((document text-document) line column)
+  (text-document-position document line column))

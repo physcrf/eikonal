@@ -156,6 +156,15 @@ caret     := atomic | editable（profile + 按 kind 覆盖）
   一次插入）；`read-path-into-buffer` / `write-buffer-to-path` 在 text-buffer 上
   跑通（正文、filepath、file-format、modified、写回、再读回）。
   `check-file-io` 增加 text-buffer 一段（8 项）。
+- ✅ **decorations ↔ annotations 统一（2026-11-09）**：text-buffer 的
+  decorations 是 truth，`document-annotations` 是投影（与 adapter 同向）；
+  `add-decoration`/`clear`/`replace` 原样可用，编辑时装饰与注解走同一组
+  line/column 映射（`text-document-decoration-hooks` + `text-buffer-decorations`）。
+  `document-add-annotation` 写回 decoration，事务快照/撤销恢复 decorations。
+- ✅ **.txt 文件 buffer 切换（2026-11-09）**：`make-file-buffer` 对
+  text-mode + `:TEXT` 格式建 `text-buffer`（Markdown/对象仍留 Cluffer）。
+  `check-text-mode` 57 项、`check-main-surface` 93 项、`check-file-io` 60 项全绿；
+  `.txt` 在离屏窗口里走 document surface 已验证。
 - ⬜ **还没切换**：`standard-buffer` / `derived-buffer` 仍是 Cluffer；
   界面层的 `(typep … 'standard-buffer)`、`edit:point`、raw 写白名单、
   transcript 重建都还没动。下一步：按审计结果把 standard-buffer 的消费者改成
@@ -548,6 +557,17 @@ file-format）、没有命令/模式集成；这些正是 P2/P3 的工作量所�
 
 **踩到的坑**
 
+- 装饰：text-buffer 按 decorations=truth 实现，`document-annotations` 投影；
+  `check-text-buffer` 扩到 56 项（add/clear、编辑平移、拆行、undo 恢复、
+  annotation 写回）。
+- `simple-document` 的 `map-document-annotations` 原来走 `document-annotations`
+  访问器；text-buffer 把它改成投影后，节点替换**中途**调用会拿过期行索引
+  （实测 boundary error、缓冲区被清空）。内部映射改用 `%ANNOTATIONS` 槽。
+- `text-buffer` 的 superclass 顺序：`mode-mixin` 必须在 `buffer` 前面，否则
+  `buffer` 上 `buffer-mode` 等返回 NIL 的默认方法会盖掉 slot accessor（setf 后
+  读回 NIL，`.txt` 打开不设模式）。
+- `main-surface` 的 view-state 快照直接用 `buffer-document-position`（adapter
+  专属）；改走 `document-line-column-position`，text-buffer 也能用。
 - 读盘设置的是 write-time/saved/format，**不设 filepath**（那是 make-file-buffer 的
   事）；审计里别在 read 后断言 filepath。
 - `text-document-edit.lisp` 里的 `%nodes-text` 与 `document-session-tree.lisp` 的

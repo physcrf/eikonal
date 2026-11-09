@@ -197,6 +197,7 @@ MAPPER 是 (lambda (line column advance) ...)，start 端点传 ADVANCE T、end 
             (text-document-line-column document position)
           (%check-text-lines document line line)
           (let* ((locations (%annotation-locations document))
+                 (decorations (capture-buffer-decorations document))
                  (old-text (text-document-line-text document line))
                  (combined (concatenate 'string
                                         (subseq old-text 0 column) text
@@ -204,11 +205,11 @@ MAPPER 是 (lambda (line column advance) ...)，start 端点传 ADVANCE T、end 
                  (new-lines (%split-lines combined))
                  (newlines (count #\Newline text)))
             (%replace-line-range document line line new-lines)
-            (%map-annotations
-             document locations
-             (lambda (l c advance)
-               (map-position-after-string-insertion
-                l c line column text :advance advance)))
+            (let ((mapper (lambda (l c advance)
+                            (map-position-after-string-insertion
+                             l c line column text :advance advance))))
+              (%map-annotations document locations mapper)
+              (map-buffer-decorations document decorations mapper))
             (let ((end-column
                     (if (zerop newlines)
                         (+ column (length text))
@@ -229,6 +230,7 @@ MAPPER 是 (lambda (line column advance) ...)，start 端点传 ADVANCE T、end 
             (let* ((locations (%annotation-locations document))
                    (first-text (text-document-line-text document start-line))
                    (last-text (text-document-line-text document end-line))
+                   (decorations (capture-buffer-decorations document))
                    (combined (concatenate 'string
                                           (subseq first-text 0 (min start-column
                                                                     (length first-text)))
@@ -236,12 +238,12 @@ MAPPER 是 (lambda (line column advance) ...)，start 端点传 ADVANCE T、end 
                                                                  (length last-text))))))
               (%replace-line-range document start-line end-line
                                    (%split-lines combined))
-              (%map-annotations
-               document locations
-               (lambda (l c advance)
-                 (declare (ignore advance))
-                 (map-position-after-region-deletion
-                  l c start-line start-column end-line end-column)))
+              (let ((mapper (lambda (l c advance)
+                              (declare (ignore advance))
+                              (map-position-after-region-deletion
+                               l c start-line start-column end-line end-column))))
+                (%map-annotations document locations mapper)
+                (map-buffer-decorations document decorations mapper))
               (text-document-position document start-line start-column)))))))
 
 ;;; ---------------------------------------------------------------------------

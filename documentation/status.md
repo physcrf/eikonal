@@ -247,8 +247,10 @@ selected=167 passed=167 failed=0`）。第一次跑选了 167 个但含第三方
   caret），并新增 `document-position-line-column` generic。文件 I/O 也已跑通：
   `fill-buffer-from-stream` 有 document-cursor 方法，`read-path-into-buffer` /
   `write-buffer-to-path` 在 text-buffer 上做完整往返（check-file-io 新增一段）。
-  standard-buffer/derived-buffer 仍是 Cluffer，界面切换与 raw 写白名单清理是 P3 的
-  下一步。P0 量到的两个硬点仍在：100k 行 isearch
+  decorations/annotations 也统一了（decorations 当 truth、document-annotations
+  投影；编辑后同一组 line/column 映射），`.txt` 文件缓冲区已切到 text-buffer
+  （Markdown/对象仍留 Cluffer）。standard-buffer/derived-buffer 仍是 Cluffer，
+  raw 写白名单清理是 P3 的下一步。P0 量到的两个硬点仍在：100k 行 isearch
   3.26s 且默认 1GB 堆耗尽——那是 P2/P3 的硬点。G2 之前不删 cluffer，
   G3 之后才删。
 

@@ -184,6 +184,87 @@
          ""))
 
 ;;; ---------------------------------------------------------------------------
+;;; 1d. decorations ↔ annotations（decorations 是 truth）
+;;; ---------------------------------------------------------------------------
+
+(let* ((text (format nil "abcdef~%ghi~%"))
+       (buffer (eikonal.base:make-text-buffer-from-string text))
+       (point (eikonal.text.editing:point buffer)))
+  (eikonal.base:add-decoration buffer 0 1 0 4 '(:ink :red))
+  (flet ((deco-span ()
+           (let ((decoration (first (eikonal.base:buffer-decorations buffer))))
+             (when decoration
+               (list (eikonal.base:decoration-start-line decoration)
+                     (eikonal.base:decoration-start-column decoration)
+                     (eikonal.base:decoration-end-line decoration)
+                     (eikonal.base:decoration-end-column decoration))))))
+    (check "add-decoration 后 buffer-decorations 有一条"
+           (equal (deco-span) '(0 1 0 4))
+           (format nil "~s" (deco-span)))
+    (check "decorations 投影成 annotations"
+           (let ((annotation (first (eikonal.document:document-annotations buffer))))
+             (and annotation
+                  (eikonal.document:position=
+                   (eikonal.document:annotation-start annotation)
+                   (eikonal.base:text-document-position buffer 0 1))
+                  (eikonal.document:position=
+                   (eikonal.document:annotation-end annotation)
+                   (eikonal.base:text-document-position buffer 0 4))))
+           "")
+    (let ((seen (nth-value 1 (eikonal.base:consume-decoration-change buffer))))
+      (check "consume-decoration-change 记录版本"
+             (and seen (numberp seen)) "")
+      (check "没有新变化时 consume 给 NIL"
+             (null (eikonal.base:consume-decoration-change buffer seen)) ""))
+    (eikonal.text.editing:insert-items point "X")
+    (check "span 起点插入后 decoration 后移（新字在 span 外）"
+           (equal (deco-span) '(0 2 0 5))
+           (format nil "~s" (deco-span)))
+    (check "编辑后 annotations 跟着 decoration 走"
+           (eikonal.document:position=
+            (eikonal.document:annotation-start
+             (first (eikonal.document:document-annotations buffer)))
+            (eikonal.base:text-document-position buffer 0 2))
+           "")
+    (eikonal.text.editing:move-cursor-to-line point 0 3)
+    (eikonal.text.editing:delete-item-backward point)
+    (check "删除后 decoration 收缩"
+           (equal (deco-span) '(0 2 0 4))
+           (format nil "~s" (deco-span)))
+    (eikonal.document:document-undo buffer)
+    (check "undo 恢复 decoration"
+           (equal (deco-span) '(0 2 0 5))
+           (format nil "~s" (deco-span)))
+    (eikonal.document:document-undo buffer)
+    (check "undo 两次回到初始 span"
+           (equal (deco-span) '(0 1 0 4))
+           (format nil "~s" (deco-span)))
+    ;; 跨行 span 在拆行后跟着走
+    (eikonal.text.editing:move-cursor-to-line point 0 3)
+    (eikonal.text.editing:insert-newline point)
+    (check "拆行后行内 decoration 的终点跟到拆出的下一行"
+           (equal (deco-span) '(0 1 1 1))
+           (format nil "~s" (deco-span)))))
+
+(let* ((buffer (eikonal.base:make-text-buffer-from-string "abcdef")))
+  (eikonal.document:document-add-annotation
+   buffer
+   (eikonal.document:make-annotation
+    (eikonal.base:text-document-position buffer 0 0)
+    (eikonal.base:text-document-position buffer 0 2)
+    '(:background-ink :blue)))
+  (check "document-add-annotation 落到 decorations"
+         (equal (list (eikonal.base:decoration-start-column
+                       (first (eikonal.base:buffer-decorations buffer)))
+                      (eikonal.base:decoration-attributes
+                       (first (eikonal.base:buffer-decorations buffer))))
+                '(0 (:background-ink :blue)))
+         "")
+  (eikonal.base:clear-decorations buffer)
+  (check "clear-decorations 后 annotations 为空"
+         (null (eikonal.document:document-annotations buffer)) ""))
+
+;;; ---------------------------------------------------------------------------
 ;;; 2. 改动标记
 ;;; ---------------------------------------------------------------------------
 

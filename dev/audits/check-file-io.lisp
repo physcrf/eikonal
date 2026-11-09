@@ -203,7 +203,10 @@
                    (eikonal.base:buffer-text tab)))
     (check "打开文件造的标签页名字是文件名"
            (string= "plain.txt" (eikonal.esclados.utils:name tab))
-           (format nil "~s" (eikonal.esclados.utils:name tab)))))
+           (format nil "~s" (eikonal.esclados.utils:name tab)))
+    (check "纯文本标签页用 document 存储（text-buffer）"
+           (typep tab 'eikonal.base:text-buffer)
+           (format nil "~s" (type-of tab)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 6b. TEXT-BUFFER 走同一套文件入口（DS1 P3）

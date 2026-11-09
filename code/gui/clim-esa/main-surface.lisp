@@ -28,7 +28,7 @@ PANE 缺省取主编辑区当前窗格。
          (point (eikonal.text.editing:point buffer))
          (line (edit:cursor-line-number point))
          (column (edit:cursor-column point))
-         (caret (eikonal.base:buffer-document-position buffer line column))
+         (caret (eikonal.base:document-line-column-position buffer line column))
          (selection nil)
          (scroll (and pane
                       (ignore-errors
@@ -39,7 +39,7 @@ PANE 缺省取主编辑区当前窗格。
                       (eikonal.text.editing:mark site))))
       (when mark
         (let ((mark-position
-                (eikonal.base:buffer-document-position
+                (eikonal.base:document-line-column-position
                  buffer
                  (edit:cursor-line-number mark)
                  (edit:cursor-column mark))))

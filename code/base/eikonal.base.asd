@@ -51,6 +51,8 @@
                ;; TEXT-DOCUMENT.LISP）。与 DOCUMENT-ADAPTER 并列，不依赖 buffer；
                ;; 行索引与 (行,列) 换算在它自己身上。
                (:file "text-document")
+               ;; 文本编辑前后的装饰平移挂点（默认 no-op；text-buffer 给方法）。
+               (:file "text-document-decoration-hooks")
                ;; 光标位置的文本编辑（插入/删除/替换 + 注解平移）：排在
                ;; TEXT-DOCUMENT 之后，用它的行索引与位置换算。
                (:file "text-document-edit")
@@ -63,6 +65,8 @@
                ;; DS1 P3 第一步：正文存在 document 里的 buffer（见 TEXT-BUFFER.LISP）。
                ;; 不接界面；P3 后续把 standard-buffer 切过来。
                (:file "text-buffer")
+               ;; decorations 当 truth、annotations 当投影；编辑后装饰随事务平移。
+               (:file "text-buffer-decorations")
                ;; 派生缓冲区的整体重建原语（RAW-WRITE 的唯一允许处；见
                ;; DERIVED-BUFFER.LISP）。排在 STANDARD-BUFFER 之后。
                (:file "derived-buffer")
