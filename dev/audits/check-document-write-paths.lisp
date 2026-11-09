@@ -16,8 +16,8 @@
 ;;;
 ;;; C2（2026-11-05）：原来散在 chat-commands.lisp 的 4 处 raw 写收进
 ;;; `code/base/derived-buffer.lisp` 的显式 API（`clear-buffer-text` /
-;;; `truncate-buffer-at`），chat 侧一行 raw 写都不剩 —— 白名单总数不变（4），
-;;; 但从「散落」变成「一处、可审计、有文档」。
+;;; `truncate-buffer-at`），chat 侧一行 raw 写都不剩。P4：derived-buffer 已改为
+;;; document 事务，白名单只剩 standard-buffer 的引导填充。
 (cl:in-package #:cl-user)
 
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
@@ -39,9 +39,7 @@
 
 (defparameter *allowlist*
   '(("code/base/standard-buffer.lisp" 1
-     "fill-buffer-from-stream 引导填充：只读载入，没有 undo/document")
-    ("code/base/derived-buffer.lisp" 4
-     "派生 transcript 的整体重建原语（清行/拼行/截断）：undo suppressed，不是用户正文；C2 收进显式 API"))
+     "fill-buffer-from-stream 引导填充：只读载入，没有 undo/document"))
   "文件、允许的 raw 写处数、理由。只减不增。")
 
 (defun strip-comment (line)
@@ -124,10 +122,11 @@
          (format nil "~d 处"
                  (scan-file (merge-pathnames
                              "code/gui/clim-esa/chat/chat-commands.lisp" *root*))))
-  (check "派生重建原语只在 derived-buffer.lisp 里"
-         (let ((found-entry (find "code/base/derived-buffer.lisp" found
-                                  :key #'first :test #'string=)))
-           (and found-entry (= 4 (second found-entry)))))
+  (check "derived-buffer.lisp 里没有 raw 写（派生重建走 document 事务）"
+         (null (find "code/base/derived-buffer.lisp" found
+                     :key #'first :test #'string=))
+         (format nil "~s" (find "code/base/derived-buffer.lisp" found
+                                :key #'first :test #'string=)))
 
   (dolist (entry *allowlist*)
     (destructuring-bind (name limit reason) entry

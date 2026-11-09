@@ -62,7 +62,6 @@
 (defparameter *base-cluffer-files*
   '("code/base/document-adapter.lisp"
     "code/base/document-edits.lisp"
-    "code/base/derived-buffer.lisp"
     "code/base/fragment-buffer.lisp"
     "code/base/file-io.lisp"
     "code/base/file-io-write.lisp"

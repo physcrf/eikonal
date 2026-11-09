@@ -15,45 +15,6 @@
     (dotimes (i count)
       (format out "~a line ~d~%" marker i))))
 
-(let* ((buffer (eikonal.base:make-empty-standard-buffer))
-       (a (make-text "A" 4))
-       (b (make-text "B" 7)))
-  (eikonal.editor.base::replace-buffer-text buffer a :record-undo-p nil)
-  (check "第一次替换：文本正确" (string= (eikonal.base:buffer-text buffer) a))
-  (check "第一次替换：4 行文本 + 末尾空行" (= (eikonal.cluffer:line-count buffer) 5)
-         (format nil "~d" (eikonal.cluffer:line-count buffer)))
-  (let ((generation (eikonal.base:buffer-change-generation buffer)))
-    (eikonal.editor.base::replace-buffer-text buffer b :record-undo-p nil)
-    (check "第二次替换：文本正确" (string= (eikonal.base:buffer-text buffer) b))
-    (check "第二次替换：7 行文本 + 末尾空行" (= (eikonal.cluffer:line-count buffer) 8))
-    (check "第二次替换：generation 前进"
-           (> (eikonal.base:buffer-change-generation buffer) generation)))
-  (check "替换后 point 在末尾"
-         (eikonal.cluffer:end-of-buffer-p (eikonal.text.editing:point buffer)))
-  ;; T8d-2：行缓存渲染器已删除，这一段改成直接验缓冲区本身的行数与内容。
-  (check "缓冲区行数与文本一致"
-         (= (eikonal.cluffer:line-count buffer) 8))
-  (check "第一行内容正确"
-         (string= (coerce (eikonal.cluffer:items
-                           (eikonal.cluffer:find-line buffer 0))
-                          'string)
-                  "B line 0")))
-
-(let* ((buffer (eikonal.base:make-empty-standard-buffer))
-       (text "one\ntwo\nthree\n"))
-  (eikonal.editor.base::replace-buffer-text buffer text)
-  (eikonal.editor.base::replace-buffer-tail buffer 4 "TWO\nthree\n")
-  (check "尾部替换：文本正确"
-         (string= (eikonal.base:buffer-text buffer) "one\nTWO\nthree\n")
-         (format nil "~s" (eikonal.base:buffer-text buffer))))
-
-(let* ((buffer (eikonal.base:make-empty-standard-buffer)))
-  (eikonal.editor.base::replace-buffer-text buffer (make-text "X" 5))
-  (eikonal.base:clear-buffer-text buffer)
-  (check "清空后仍有一行" (= (eikonal.cluffer:line-count buffer) 1))
-  (check "清空后文本为空" (string= (eikonal.base:buffer-text buffer) ""))
-  (check "清空后项数为 0" (zerop (eikonal.cluffer:item-count buffer))))
-
 ;;; ---------------------------------------------------------------------------
 ;;; document 存储的 transcript 缓冲区（DS1 P3：make-new-buffer 现在是 text-buffer）
 ;;; ---------------------------------------------------------------------------
@@ -73,11 +34,20 @@
           (eikonal.text.editing:point buffer)))
   (check "text-buffer 派生刷新不记撤销"
          (null (eikonal.document:document-undoable-p buffer)))
-  (eikonal.editor.base::replace-buffer-text buffer b :record-undo-p nil)
-  (check "text-buffer 第二次替换：文本正确"
-         (string= (eikonal.base:buffer-text buffer) b))
-  (check "text-buffer 第二次替换：行数正确"
-         (= (eikonal.base:text-document-line-count buffer) 8))
+  (let ((generation (eikonal.base:buffer-change-generation buffer)))
+    (eikonal.editor.base::replace-buffer-text buffer b :record-undo-p nil)
+    (check "text-buffer 第二次替换：文本正确"
+           (string= (eikonal.base:buffer-text buffer) b))
+    (check "text-buffer 第二次替换：行数正确"
+           (= (eikonal.base:text-document-line-count buffer) 8))
+    (check "text-buffer 第二次替换：generation 前进"
+           (> (eikonal.base:buffer-change-generation buffer) generation))
+    (check "text-buffer 第一行内容正确"
+           (string= (eikonal.text.editing:buffer-line-string buffer 0) "B line 0")
+           (format nil "~s" (eikonal.text.editing:buffer-line-string buffer 0)))
+    (check "text-buffer 替换后 point 在末尾"
+           (eikonal.text.editing:cursor-at-end-of-buffer-p
+            (eikonal.text.editing:point buffer))))
   (eikonal.base:clear-buffer-text buffer)
   (check "text-buffer 清空后仍有一行"
          (= (eikonal.base:text-document-line-count buffer) 1))

@@ -197,6 +197,15 @@ caret     := atomic | editable（profile + 按 kind 覆盖）
 - **出口**：全量审计全绿；buffer/tree 两 backend conformance 一致；
   性能门槛通过（或按 §5 的 fallback 设计处理）。
 
+### P4 — 删库（1 周）in-progress
+
+- ✅ **derived-buffer 去 Cluffer（2026-11-09）**：`clear-buffer-text` /
+  `truncate-buffer-at` 只接受 document 存储（text-buffer），一次 replace/delete；
+  transcript 审计改为全程 text-buffer。raw 写白名单从 2 个文件 5 处降到
+  **1 个文件 1 处**（只剩 standard-buffer 的引导填充）。
+- 新增门禁 `storage-boundary`（131）：GUI 零 `cluffer:`；`code/base` 只允许
+  6 个后端文件；`text-editing` 的 `c:` 引用 ≤486，P4 每清一块往下调。
+
 ### P4 — 删库（1 周）
 
 - 删除 `cluffer/` 系统与全部 `eikonal.cluffer:` 引用；
