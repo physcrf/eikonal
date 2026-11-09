@@ -51,6 +51,8 @@
                ;; TEXT-DOCUMENT.LISP）。与 DOCUMENT-ADAPTER 并列，不依赖 buffer；
                ;; 行索引与 (行,列) 换算在它自己身上。
                (:file "text-document")
+               ;; 含行内对象的行：节点级重建的插入/删除（对象不丢）。
+               (:file "text-document-edit-mixed")
                ;; 文本编辑前后的装饰平移挂点（默认 no-op；text-buffer 给方法）。
                (:file "text-document-decoration-hooks")
                ;; 光标位置的文本编辑（插入/删除/替换 + 注解平移）：排在

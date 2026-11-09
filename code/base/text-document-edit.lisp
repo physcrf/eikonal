@@ -195,27 +195,40 @@ MAPPER 是 (lambda (line column advance) ...)，start 端点传 ADVANCE T、end 
         position
         (multiple-value-bind (line column)
             (text-document-line-column document position)
-          (%check-text-lines document line line)
-          (let* ((locations (%annotation-locations document))
-                 (decorations (capture-buffer-decorations document))
-                 (old-text (text-document-line-text document line))
-                 (combined (concatenate 'string
-                                        (subseq old-text 0 column) text
-                                        (subseq old-text column)))
-                 (new-lines (%split-lines combined))
-                 (newlines (count #\Newline text)))
-            (%replace-line-range document line line new-lines)
-            (let ((mapper (lambda (l c advance)
-                            (map-position-after-string-insertion
-                             l c line column text :advance advance))))
-              (%map-annotations document locations mapper)
-              (map-buffer-decorations document decorations mapper))
-            (let ((end-column
-                    (if (zerop newlines)
-                        (+ column (length text))
-                        (let ((last (position #\Newline text :from-end t)))
-                          (- (length text) (1+ last))))))
-              (text-document-position document (+ line newlines) end-column)))))))
+          (if (%line-range-has-objects-p document line line)
+              ;; 含行内对象：走节点级重建，对象不丢。
+              (let ((locations (%annotation-locations document))
+                    (decorations (capture-buffer-decorations document)))
+                (let ((after (%insert-text-mixed document line column text)))
+                  (let ((mapper (lambda (l c advance)
+                                  (map-position-after-string-insertion
+                                   l c line column text :advance advance))))
+                    (%map-annotations document locations mapper)
+                    (map-buffer-decorations document decorations mapper))
+                  after))
+              (progn
+                (%check-text-lines document line line)
+                (let* ((locations (%annotation-locations document))
+                       (decorations (capture-buffer-decorations document))
+                       (old-text (text-document-line-text document line))
+                       (combined (concatenate 'string
+                                              (subseq old-text 0 column) text
+                                              (subseq old-text column)))
+                       (new-lines (%split-lines combined))
+                       (newlines (count #\Newline text)))
+                  (%replace-line-range document line line new-lines)
+                  (let ((mapper (lambda (l c advance)
+                                  (map-position-after-string-insertion
+                                   l c line column text :advance advance))))
+                    (%map-annotations document locations mapper)
+                    (map-buffer-decorations document decorations mapper))
+                  (let ((end-column
+                          (if (zerop newlines)
+                              (+ column (length text))
+                              (let ((last (position #\Newline text :from-end t)))
+                                (- (length text) (1+ last))))))
+                    (text-document-position document (+ line newlines)
+                                            end-column)))))))))
 
 (defun %delete-text (document range)
   (let ((start (doc:document-range-start range))
@@ -226,25 +239,43 @@ MAPPER 是 (lambda (line column advance) ...)，start 端点传 ADVANCE T、end 
             (text-document-line-column document start)
           (multiple-value-bind (end-line end-column)
               (text-document-line-column document end)
-            (%check-text-lines document start-line end-line)
-            (let* ((locations (%annotation-locations document))
-                   (first-text (text-document-line-text document start-line))
-                   (last-text (text-document-line-text document end-line))
-                   (decorations (capture-buffer-decorations document))
-                   (combined (concatenate 'string
-                                          (subseq first-text 0 (min start-column
-                                                                    (length first-text)))
-                                          (subseq last-text (min end-column
-                                                                 (length last-text))))))
-              (%replace-line-range document start-line end-line
-                                   (%split-lines combined))
-              (let ((mapper (lambda (l c advance)
-                              (declare (ignore advance))
-                              (map-position-after-region-deletion
-                               l c start-line start-column end-line end-column))))
-                (%map-annotations document locations mapper)
-                (map-buffer-decorations document decorations mapper))
-              (text-document-position document start-line start-column)))))))
+            (if (%line-range-has-objects-p document start-line end-line)
+                ;; 区间里有对象：节点级重建，对象按列判断删/留。
+                (let ((locations (%annotation-locations document))
+                      (decorations (capture-buffer-decorations document)))
+                  (let ((after (%delete-text-mixed document start-line start-column
+                                                   end-line end-column)))
+                    (let ((mapper (lambda (l c advance)
+                                    (declare (ignore advance))
+                                    (map-position-after-region-deletion
+                                     l c start-line start-column
+                                     end-line end-column))))
+                      (%map-annotations document locations mapper)
+                      (map-buffer-decorations document decorations mapper))
+                    after))
+                (progn
+                  (%check-text-lines document start-line end-line)
+                  (let* ((locations (%annotation-locations document))
+                         (first-text (text-document-line-text document start-line))
+                         (last-text (text-document-line-text document end-line))
+                         (decorations (capture-buffer-decorations document))
+                         (combined
+                           (concatenate 'string
+                                        (subseq first-text 0 (min start-column
+                                                                  (length first-text)))
+                                        (subseq last-text (min end-column
+                                                               (length last-text))))))
+                    (%replace-line-range document start-line end-line
+                                         (%split-lines combined))
+                    (let ((mapper (lambda (l c advance)
+                                    (declare (ignore advance))
+                                    (map-position-after-region-deletion
+                                     l c start-line start-column
+                                     end-line end-column))))
+                      (%map-annotations document locations mapper)
+                      (map-buffer-decorations document decorations mapper))
+                    (text-document-position document start-line
+                                            start-column)))))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 协议方法：文本节点走文本路径，其余保持整节点原语

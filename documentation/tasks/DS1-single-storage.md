@@ -210,6 +210,13 @@ caret     := atomic | editable（profile + 按 kind 覆盖）
   fragment 的注解按插入点换算成 decorations。**C-y 在 text-buffer 上可用**；
   带 inline object 的 fragment 仍只支持 Cluffer 目标（P4 对象路径）。
   `check-text-buffer` 67 项。
+- ✅ **对象统一（2026-11-09）**：`text-document` 的混合节点编辑落地——
+  含 `:inline-object` 的行插入/删除不再整行重建成纯文本，而是按列重建节点
+  （对象保留/按区间删除）；`insert-nodes-at-cursor` 支持对象节点（节点边界）；
+  带对象的 fragment 能插进 text-buffer。`make-file-buffer` 对 `:DOCUMENT` 也建
+  text-buffer，页面元素经 `insert-document` 写成节点、保存走
+  `document-of-buffer` 的 document 投影。**GUI 不再创建 standard-buffer**。
+  `check-text-buffer` 73 项，file-io/document-eik 全绿。
 - ✅ **删死命令（2026-11-09）**：`text-editing/code/expression` 整块删除
   （没有分析器，C-M-f/b/e/a、C-M-k/BS、C-M-Space、C-M-h 只会报错）；配套
   motion-table/delete-table 的 command specialization、`edit.exp` nickname 一并删。

@@ -98,11 +98,9 @@
 ;;; 4. 生产 GUI 不再创建 standard-buffer（除了 legacy :DOCUMENT 入口）
 ;;; ---------------------------------------------------------------------------
 
-(let ((offenders (remove "code/gui/clim-esa/files.lisp"
-                         (files-with "make-empty-standard-buffer"
-                                     (tracked-files "code/gui"))
-                         :test #'string=)))
-  (check "GUI 创建 standard-buffer 只在 make-file-buffer 的 legacy 入口"
+(let ((offenders (files-with "make-empty-standard-buffer"
+                             (tracked-files "code/gui"))))
+  (check "GUI 不再创建 standard-buffer"
          (null offenders)
          (format nil "~s" offenders)))
 

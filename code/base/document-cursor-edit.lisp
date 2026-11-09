@@ -65,14 +65,26 @@
 ;;; ---------------------------------------------------------------------------
 
 (defun %document-cursor-insert-nodes (buffer cursor nodes)
-  "在 CURSOR 处插入 NODES（text-run / line-break），返回 (values position line column)。"
-  (let ((text (%text-document-nodes-text nodes)))
-    (if (zerop (length text))
-        (multiple-value-bind (line column)
-            (text-document-line-column buffer (document-cursor-position cursor))
-          (values (document-cursor-position cursor) line column))
-        (let ((new (doc:document-insert buffer (document-cursor-position cursor)
-                                        (list (doc:make-text-run text)))))
+  "在 CURSOR 处插入 NODES（text-run / line-break / inline-object），返回
+\(values position line column)。
+纯文本走行内插入（任意列）；带对象的序列要求 CURSOR 在节点边界（offset 0），
+直接走 SIMPLE-DOCUMENT 的整节点原语，对象节点原样进 document。"
+  (if (%text-nodes-p nodes)
+      (let ((text (%text-document-nodes-text nodes)))
+        (if (zerop (length text))
+            (multiple-value-bind (line column)
+                (text-document-line-column buffer (document-cursor-position cursor))
+              (values (document-cursor-position cursor) line column))
+            (let ((new (doc:document-insert buffer (document-cursor-position cursor)
+                                            (list (doc:make-text-run text)))))
+              (setf (document-cursor-position cursor) new)
+              (multiple-value-bind (line column)
+                  (text-document-line-column buffer new)
+                (values new line column)))))
+      (let ((position (document-cursor-position cursor)))
+        (unless (zerop (doc:document-position-offset position))
+          (error 'document-cursor-boundary-error :direction :forward))
+        (let ((new (doc:document-insert buffer position nodes)))
           (setf (document-cursor-position cursor) new)
           (multiple-value-bind (line column)
               (text-document-line-column buffer new)

@@ -338,6 +338,75 @@
              (format nil "~s" (eikonal.base:buffer-decorations target))))))
 
 ;;; ---------------------------------------------------------------------------
+;;; 1f. 行内对象：混合节点编辑 / 对象 fragment
+;;; ---------------------------------------------------------------------------
+
+(defun mixed-doc ()
+  (let ((document (eikonal.base:make-text-document-from-string "")))
+    (eikonal.document:document-insert
+     document (eikonal.document:make-document-position 0 0)
+     (list (eikonal.document:make-text-run "ab")
+           (eikonal.document:make-inline-object 42)
+           (eikonal.document:make-text-run "cd")))
+    document))
+
+(let ((document (mixed-doc)))
+  (eikonal.document:document-insert
+   document (eikonal.base:text-document-position document 0 3)
+   (list (eikonal.document:make-text-run "X")))
+  (check "对象之后插入文本，对象节点还在"
+         (equal (mapcar #'eikonal.document:node-kind
+                        (eikonal.document:document-nodes document))
+                '(:text :inline-object :text))
+         (format nil "~s" (eikonal.document:document-nodes document)))
+  (check "对象之后插入文本，正文是 abXcd"
+         (string= (eikonal.base:text-document-line-text document 0) "abXcd")
+         (format nil "~s" (eikonal.base:text-document-line-text document 0))))
+
+(let ((document (mixed-doc)))
+  (eikonal.document:document-delete
+   document
+   (eikonal.document:make-document-range
+    (eikonal.base:text-document-position document 0 1)
+    (eikonal.base:text-document-position document 0 4)))
+  (check "删除区间跨过对象：对象被删、两侧文本合并"
+         (and (string= (eikonal.base:text-document-line-text document 0) "ad")
+              (equal (mapcar #'eikonal.document:node-kind
+                             (eikonal.document:document-nodes document))
+                     '(:text)))
+         (format nil "~s / ~s"
+                 (eikonal.base:text-document-line-text document 0)
+                 (eikonal.document:document-nodes document))))
+
+(let ((document (mixed-doc)))
+  (eikonal.document:document-insert
+   document (eikonal.base:text-document-position document 0 4)
+   (list (eikonal.document:make-line-break)))
+  (check "混合行里插入换行：对象留在第一行"
+         (and (= 2 (eikonal.base:text-document-line-count document))
+              (string= (eikonal.base:text-document-line-text document 0) "abc")
+              (string= (eikonal.base:text-document-line-text document 1) "d")
+              (some (lambda (node)
+                      (eq (eikonal.document:node-kind node) :inline-object))
+                    (eikonal.document:document-nodes document)))
+         (format nil "~s / ~s"
+                 (eikonal.base:text-document-line-text document 0)
+                 (eikonal.base:text-document-line-text document 1))))
+
+(let* ((source (mixed-doc))
+       (fragment (eikonal.base:buffer-fragment source 0 0 0 4))
+       (target (eikonal.base:make-text-buffer-from-string "XY")))
+  (eikonal.base:insert-fragment target fragment)
+  (check "带对象的 fragment 插进 text-buffer：对象节点还在"
+         (some (lambda (node)
+                 (eq (eikonal.document:node-kind node) :inline-object))
+               (eikonal.document:document-nodes target))
+         (format nil "~s" (eikonal.document:document-nodes target)))
+  (check "带对象 fragment 的正文"
+         (string= (eikonal.base:buffer-text target) "abcXY")
+         (format nil "~s" (eikonal.base:buffer-text target))))
+
+;;; ---------------------------------------------------------------------------
 ;;; 2. 改动标记
 ;;; ---------------------------------------------------------------------------
 
