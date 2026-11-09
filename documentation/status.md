@@ -248,16 +248,15 @@ selected=167 passed=167 failed=0`）。第一次跑选了 167 个但含第三方
   `fill-buffer-from-stream` 有 document-cursor 方法，`read-path-into-buffer` /
   `write-buffer-to-path` 在 text-buffer 上做完整往返（check-file-io 新增一段）。
   decorations/annotations 也统一了（decorations 当 truth、document-annotations
-  投影；编辑后同一组 line/column 映射），`.txt` 文件缓冲区、scratch、初始窗格、
-  autosave 恢复、聊天输入/help/transcript 都已切到 text-buffer（Markdown/对象
-  仍留 Cluffer；help-buffer 与包菜单已切到 text-buffer）。text.editing 的 item 移动/注释原语也
-  已对 document cursor 实现，打开文件/恢复快照会挂起命令的跨文档事务。
+  投影；编辑后同一组 line/column 映射）。**所有 `:TEXT` 文件**（含未知后缀/无模式）、
+  scratch、初始窗格、autosave 恢复、聊天输入/help/transcript、包菜单都已切到
+  text-buffer；Markdown/.eik 由 tree document 路径打开。text.editing 的 item 移动/
+  注释原语已对 document cursor 实现，打开文件/恢复快照/帮助渲染会挂起命令的跨文档事务。
   P3 基准：100k 行 text-buffer 打开 27ms、排版 1,417ms、启动 3,288ms（cluffer
   7,171ms）、全 GC RSS 500MB，均在 §5 门槛内。GUI isearch 是 buffer-text
-  扫描（54ms，三个后端相同），旧 `EDIT.SEARCH` 引擎 GUI 不用、仍只服务 Cluffer。standard-buffer 的 raw 写白名单清理是
-  P3 的下一步。P0 量到的两个硬点仍在：100k 行 isearch
-  3.26s 且默认 1GB 堆耗尽——那是 P2/P3 的硬点。G2 之前不删 cluffer，
-  G3 之后才删。
+  扫描（54ms，三个后端相同），旧 `EDIT.SEARCH` 引擎 GUI 不用、仍只服务 Cluffer。
+  剩余：`:DOCUMENT` legacy 路径与对象节点（text-document 的行宽/插入），之后进 P4
+  删 cluffer。
 
 - **词边界（WB1，已完成 core，2026-11-05）**：`next-word-boundary` 统一 C-左/右、
   C-S-左/右、`M-@`、`M-d`/`M-BS`；默认 Unicode provider（中文按字、中文标点是边界，

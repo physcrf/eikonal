@@ -208,6 +208,19 @@
            (typep tab 'eikonal.base:text-buffer)
            (format nil "~s" (type-of tab)))))
 
+;;; 无模式、无后缀的文件（未知后缀也一样）：:TEXT 一律用 text-buffer。
+(let* ((path (merge-pathnames "notes-no-mode" *dir*))
+       (text (format nil "plain~%notes~%")))
+  (write-file-string text path)
+  (let* ((object (eikonal.base:make-object path :kind :file))
+         (buffer (eikonal.editor.base::make-file-buffer object nil)))
+    (check "无后缀/无模式文本文件也用 text-buffer"
+           (typep buffer 'eikonal.base:text-buffer)
+           (format nil "~s" (type-of buffer)))
+    (check "无后缀文件的正文读对了"
+           (string= (eikonal.base:buffer-text buffer) text)
+           (format nil "~s" (eikonal.base:buffer-text buffer)))))
+
 ;;; 命令边界在**当前缓冲区**上开着事务时，读盘到**另一块**新缓冲区不能撞跨文档
 ;;; 守卫（DS1 P3：打开文件也是命令）。CALL-WITH-BUFFER-READ-EDITS 负责挂起外层事务。
 (let* ((path (merge-pathnames "nested-read.txt" *dir*))

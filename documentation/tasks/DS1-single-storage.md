@@ -163,6 +163,8 @@ caret     := atomic | editable（profile + 按 kind 覆盖）
   `document-add-annotation` 写回 decoration，事务快照/撤销恢复 decorations。
 - ✅ **.txt 文件 buffer 切换（2026-11-09）**：`make-file-buffer` 对
   text-mode + `:TEXT` 格式建 `text-buffer`（Markdown/对象仍留 Cluffer）。
+  后续收敛为**所有 `:TEXT` 文件**（含未知后缀/无模式）都用 text-buffer；
+  Markdown/.eik 由 tree document 路径打开，不在 `make-file-buffer` 里。
   `check-text-mode` 57 项、`check-main-surface` 93 项、`check-file-io` 60 项全绿；
   `.txt` 在离屏窗口里走 document surface 已验证。
 - ✅ **scratch / 聊天 / transcript 切到 text-buffer（2026-11-09）**：

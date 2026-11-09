@@ -312,10 +312,10 @@ MAKE-FILE-BUFFER，正文是真读进来的。"
 精确文件名、shebang、后缀，四选一；没有关联就保持没有模式（fundamental 行为）。"
   (let* ((path (base:object-path object))
          (mode (base:find-mode-for-pathname path))
-         ;; DS1 P3：纯文本文件（text-mode + :TEXT 格式）用 document 存储。
-         ;; Markdown/对象缓冲区仍留在 Cluffer（装饰/对象路径还没迁完）。
-         (text-buffer-p (and (typep mode 'base:text-mode)
-                             (eq (path-file-format path) :text)))
+         ;; DS1 P3：所有 :TEXT 文件都用 document 存储（.txt 之外的未知后缀
+         ;; 没有模式，同样是纯文本）。:DOCUMENT（legacy .eik）与对象页面仍留
+         ;; Cluffer，等对象节点接进 text-document 再切。
+         (text-buffer-p (eq (path-file-format path) :text))
          (buffer (if text-buffer-p
                      (base:make-text-buffer-from-string "")
                      (base:make-empty-standard-buffer))))
