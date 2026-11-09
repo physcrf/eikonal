@@ -65,12 +65,7 @@
   (com-forward-sentence             (:unit edit:sentence                :direction :forward)  (#\e :meta))
   (com-backward-sentence            (:unit edit:sentence                :direction :backward) (#\a :meta))
   (com-forward-paragraph            (:unit edit:paragraph               :direction :forward))
-  (com-backward-paragraph           (:unit edit:paragraph               :direction :backward))
-  ;; Expressions
-  (com-forward-expression           (:unit edit.exp:expression          :direction :forward)  (#\f :control :meta))
-  (com-backward-expression          (:unit edit.exp:expression          :direction :backward) (#\b :control :meta))
-  (com-forward-toplevel-expression  (:unit edit.exp:toplevel-expression :direction :forward)  (#\e :control :meta))
-  (com-backward-toplevel-expression (:unit edit.exp:toplevel-expression :direction :backward) (#\a :control :meta)))
+  (com-backward-paragraph           (:unit edit:paragraph               :direction :backward)))
 
 ;;; The arrow keys.  SDL2 reports them as the key names :LEFT and :RIGHT with no
 ;;; character (they produce no text input event), so a gesture written as the
@@ -161,10 +156,7 @@ DIRECTION is :forward (down) or :backward (up)."
   ;; Prose units
   (com-mark-word                (:unit edit:word                    :direction :forward) (#\@ :meta))
   (com-mark-sentence            (:unit edit:sentence                :direction :forward))
-  (com-mark-paragraph           (:unit edit:paragraph               :direction :forward) (#\h :meta))
-  ;; Expression
-  (com-mark-expression          (:unit edit.exp:expression          :direction :forward) (#\Space :meta :control))
-  (com-mark-toplevel-expression (:unit edit.exp:toplevel-expression :direction :forward) (#\h :meta :control)))
+  (com-mark-paragraph           (:unit edit:paragraph               :direction :forward) (#\h :meta)))
 
 ;;; Cursor commands TODO: different table
 

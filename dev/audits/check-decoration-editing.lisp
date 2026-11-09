@@ -266,47 +266,6 @@
                       (eikonal.text.editing:point buffer))))
          (format nil "~s" (eikonal.text.editing:point buffer))))
 
-;;; --- 大小写变换也走 document-replace ---
-
-(let ((buffer (decorate (make-buffer "hello world") 0 5)))
-  (eikonal.text.editing:move-cursor-to-line
-   (eikonal.text.editing:point buffer) 0 0)
-  (eikonal.editor.base::change-case-document
-   buffer eikonal.text.editing:word :forward :up)
-  (check "upcase word 走 document-replace：正文"
-         (string= (eikonal.base:buffer-text buffer) "HELLO world")
-         (eikonal.base:buffer-text buffer))
-  (check "upcase word 之后 span 不动"
-         (equal (span* buffer) '(0 0 0 5))
-         (format nil "~s" (span* buffer)))
-  (check "upcase word 之后点在词尾"
-         (= (eikonal.cluffer:cursor-position
-             (eikonal.text.editing:point buffer))
-            5)
-         (format nil "~s" (eikonal.cluffer:cursor-position
-                           (eikonal.text.editing:point buffer)))))
-
-(let ((buffer (make-buffer (format nil "hello there~%second line"))))
-  (eikonal.text.editing:move-cursor-to-line
-   (eikonal.text.editing:point buffer) 0 0)
-  (eikonal.editor.base::change-case-document
-   buffer eikonal.text.editing:paragraph :forward :capital)
-  (check "capitalize paragraph 跨行走 document-replace"
-         (string= (eikonal.base:buffer-text buffer)
-                  (format nil "Hello There~%Second Line"))
-         (format nil "~s" (eikonal.base:buffer-text buffer))))
-
-(let ((buffer (make-buffer "hello world")))
-  (eikonal.text.editing:move-cursor-to-line
-   (eikonal.text.editing:point buffer) 0 5)
-  (eikonal.editor.base::change-case-document
-   buffer eikonal.text.editing:word :backward :up)
-  (check "backward upcase 之后点在词首"
-         (and (string= (eikonal.base:buffer-text buffer) "HELLO world")
-              (zerop (eikonal.cluffer:cursor-position
-                      (eikonal.text.editing:point buffer))))
-         (format nil "~s" (eikonal.base:buffer-text buffer))))
-
 (format t "~&@@@ 失败数 = ~a~%@@@ DONE~%" *failures*)
 (finish-output)
 ;; 有失败就非零退出：CHECK-ALL 只看退出码。

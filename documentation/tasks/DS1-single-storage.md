@@ -210,6 +210,11 @@ caret     := atomic | editable（profile + 按 kind 覆盖）
   fragment 的注解按插入点换算成 decorations。**C-y 在 text-buffer 上可用**；
   带 inline object 的 fragment 仍只支持 Cluffer 目标（P4 对象路径）。
   `check-text-buffer` 67 项。
+- ✅ **删死命令（2026-11-09）**：`text-editing/code/expression` 整块删除
+  （没有分析器，C-M-f/b/e/a、C-M-k/BS、C-M-Space、C-M-h 只会报错）；配套
+  motion-table/delete-table 的 command specialization、`edit.exp` nickname 一并删。
+  `change-case-document` 及其 `case-edit.lisp`（命令表已删、只有审计在调）也删除。
+  `text-editing` 的 `c:` 引用 **442 → 431**。
 - ✅ **删 legacy `EDIT.SEARCH`（2026-11-09）**：GUI 的 isearch 本来就在
   `BUFFER-TEXT` 上扫描，这套 Cluffer 游标的增量搜索引擎没有用户；整块删除
   （`text-editing/code/search` 与 test/search、`search-state-mixin` 从

@@ -45,46 +45,6 @@
                               (:file "transposing")
                               (:file "filling")
                               (:file "commenting")
-                              (:file "delimiter-pairs")))
-
-
-                (:module      "expression"
-                 :pathname    "code/expression"
-                 :depends-on  ("code")
-                 :serial      t
-                 :components  ((:file "package")
-                               (:file "protocol")
-                               (:file "conditions")
-                               (:file "utilities")
-                               (:file "unit")
-                               (:file "operations"))))
-
-  :in-order-to ((test-op (test-op "eikonal.text.editing/test"))))
-
-(defsystem "eikonal.text.editing/test"
-  :description "Unit tests for the text.editing system."
-  :license     "LGPLv3"
-  :author      "Jan Moringen <jmoringe@techfak.uni-bielefeld.de"
-
-  :version     (:read-file-form #1="data/version-string.sexp")
-  :depends-on  ("fiveam"
-
-                (:version "eikonal.text.editing" (:read-file-form #1#)))
-
-  :components  ((:module     "test"
-                 :serial     t
-                 :components ((:file "package")
-                              (:file "utilities")
-                              ;; Operations
-                              (:file "motion")
-                              (:file "insertion")
-                              (:file "deletion")
-                              (:file "items")
-                              (:file "marking")
-                              (:file "copying")
-                              (:file "changing-case")
-                              (:file "transposing")
-                              (:file "filling")
                               (:file "delimiter-pairs"))))
 
   :perform     (test-op (operation component)

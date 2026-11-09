@@ -28,8 +28,6 @@
   会报同样的错。"
   (handler-case
       (progn (edit:move cursor unit direction) cursor)
-    (edit.exp:no-expression-after-cursor-error () nil)
-    (edit.exp:no-expression-before-cursor-error () nil)
     ;; 缓冲区边界（现在是 Cluffer 的 end/beginning-of-buffer，后端换成
     ;; text-document 时只改 BUFFER-BOUNDARY-ERROR-P 的方法）。
     (error (condition)
@@ -134,8 +132,7 @@
     com-kill-line
     com-delete-word com-erase-word
     com-delete-sentence com-erase-sentence
-    com-delete-paragraph com-erase-paragraph
-    com-delete-expression-forward com-delete-expression-backward)
+    com-delete-paragraph com-erase-paragraph)
   "删下来的正文要进 kill ring 的命令。
 
   连续两条这样的命令接到环顶同一条上（Emacs 的 C-k C-k）。其余删除（C-d、Backspace、
@@ -196,11 +193,7 @@
   (com-delete-sentence  (:unit edit:sentence       :direction :forward  :kill t))
   (com-erase-sentence   (:unit edit:sentence       :direction :backward :kill t))
   (com-delete-paragraph (:unit edit:paragraph      :direction :forward  :kill t))
-  (com-erase-paragraph  (:unit edit:paragraph      :direction :backward :kill t))
-  ;; 表达式
-  (com-delete-expression-forward  (:unit edit.exp:expression :direction :forward  :kill t)  (#\k :control :meta))
-  (com-delete-expression-backward (:unit edit.exp:expression :direction :backward :kill t)
-                                  (#\Backspace :control :meta)))
+  (com-erase-paragraph  (:unit edit:paragraph      :direction :backward :kill t)))
 
 (defun whitespace-item-p (item)
   (member item '(#\Space #\Tab) :test #'eql))
