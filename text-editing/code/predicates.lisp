@@ -37,41 +37,41 @@
 (defun beginning-of-sentence-p (cursor)
   ;; Look for at least one whitespace item before CURSOR preceded by
   ;; beginning-of-buffer or sentence punctuation.
-  (or (c:beginning-of-buffer-p cursor)
+  (or (cursor-beginning-of-buffer-p cursor)
       (and ;; For performance: quick check for whitespace before
            ;; cloning CURSOR.
            (whitespacep (item-before-cursor* cursor))
            (with-cloned-cursor (cursor cursor)
              (move-item-backward cursor)
-             (loop :while (and (not (c:beginning-of-buffer-p cursor))
+             (loop :while (and (not (cursor-beginning-of-buffer-p cursor))
                                (whitespacep (item-before-cursor* cursor)))
                    :do (move-item-backward cursor)
                    :finally (return
-                              (or (c:beginning-of-buffer-p cursor)
+                              (or (cursor-beginning-of-buffer-p cursor)
                                   (sentence-punctuation-p
                                    (item-before-cursor* cursor)))))))))
 
 (defun end-of-sentence-p (cursor)
   ;; Look for sentence punctuation followed by end-of-buffer or at
   ;; least one whitespace.
-  (or (c:end-of-buffer-p cursor)
+  (or (cursor-at-end-of-buffer-p cursor)
       (and (whitespacep (item-after-cursor* cursor))
-           (not (c:beginning-of-buffer-p cursor))
+           (not (cursor-beginning-of-buffer-p cursor))
            (with-cloned-cursor (cursor cursor)
              (move-item-backward cursor)
              (sentence-punctuation-p (item-after-cursor* cursor))))))
 
 (defun beginning-of-paragraph-p (cursor)
-  (or (c:beginning-of-buffer-p cursor)
-      (and (c:beginning-of-line-p cursor)
+  (or (cursor-beginning-of-buffer-p cursor)
+      (and (cursor-beginning-of-line-p cursor)
            (with-cloned-cursor (cursor cursor)
              (move-item-backward cursor)
-             (c:beginning-of-line-p cursor)))))
+             (cursor-beginning-of-line-p cursor)))))
 
 (defun end-of-paragraph-p (cursor)
-  (or (c:end-of-buffer-p cursor)
-      (and (c:beginning-of-line-p cursor)
-           (not (c:beginning-of-buffer-p cursor))
+  (or (cursor-at-end-of-buffer-p cursor)
+      (and (cursor-beginning-of-line-p cursor)
+           (not (cursor-beginning-of-buffer-p cursor))
            (with-cloned-cursor (cursor cursor)
              (move-item-backward cursor)
-             (c:beginning-of-line-p cursor)))))
+             (cursor-beginning-of-line-p cursor)))))

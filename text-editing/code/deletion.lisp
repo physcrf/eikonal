@@ -9,7 +9,7 @@
 ;;; `delete' methods for units and directions
 
 (macrolet ((define (direction deleter)
-             `(defmethod delete ((cursor    c:cursor)
+             `(defmethod delete ((cursor    t)
                                  (unit      t)
                                  (direction (eql ,direction)))
                 (flet ((delete-one (cursor item)
@@ -20,28 +20,28 @@
   (define :forward  delete-item-forward)
   (define :backward delete-item-backward))
 
-(defmethod delete ((cursor    c:cursor)
+(defmethod delete ((cursor    t)
                    (unit      semi-line)
                    (direction (eql :forward)))
   ;; At the end of the line. join the line of CURSOR and the next
   ;; line.
-  (if (c:end-of-line-p cursor)
+  (if (cursor-end-of-line-p cursor)
       (delete-item-forward cursor)
       (call-next-method)))
 
-(defmethod delete ((cursor    c:cursor)
+(defmethod delete ((cursor    t)
                    (unit      semi-line)
                    (direction (eql :backward)))
   ;; At the beginning of the line, join the previous line and the line
   ;; of CURSOR.
-  (if (c:beginning-of-line-p cursor)
+  (if (cursor-beginning-of-line-p cursor)
       (delete-item-backward cursor)
       (call-next-method)))
 
 ;;; Some of the prose units have complicated predicates that wouldn't
 ;;; work if predicate calls were interleaved with deleting items.
 (macrolet ((define (direction deleter)
-             `(defmethod delete ((cursor    c:cursor)
+             `(defmethod delete ((cursor    t)
                                  (unit      prose-unit)
                                  (direction (eql ,direction)))
                 (with-cloned-cursor (end-cursor cursor)
@@ -56,40 +56,40 @@
   (apply-at-cursor-until
    (lambda (cursor item)
      (declare (ignore item))
-     (c:delete-item cursor))
-   cursor #'c:end-of-line-p #'not-whitespace-p #'c:item-after-cursor))
+     (delete-item-forward cursor))
+   cursor #'cursor-end-of-line-p #'not-whitespace-p #'cursor-item-after))
 
 (defun delete-whitespace-backward (cursor)
   (apply-at-cursor-until
    (lambda (cursor item)
      (declare (ignore item))
-     (c:erase-item cursor))
-   cursor #'c:beginning-of-line-p #'not-whitespace-p #'c:item-before-cursor))
+     (delete-item-backward cursor))
+   cursor #'cursor-beginning-of-line-p #'not-whitespace-p #'cursor-item-before))
 
-(defmethod delete-indentation ((cursor c:cursor))
+(defmethod delete-indentation ((cursor t))
   ;; Join current and previous lines.
-  (c:beginning-of-line cursor)
-  (unless (c:beginning-of-buffer-p cursor)
-    (c:join-line (previous-line cursor)))
+  (move-cursor-to-line cursor (cursor-line-number cursor) 0)
+  (unless (cursor-beginning-of-buffer-p cursor)
+    (delete-item-backward cursor))
   ;; Replace all whitespace on the joined line before and after the
   ;; cursor with a single space.
   (delete-whitespace-backward cursor)
   (delete-whitespace-forward cursor)
-  (unless (or (c:beginning-of-line-p cursor) (c:end-of-line-p cursor))
-    (c:insert-item cursor #\Space)
-    (c:backward-item cursor)))
+  (unless (or (cursor-beginning-of-line-p cursor) (cursor-end-of-line-p cursor))
+    (insert-item cursor #\Space)
+    (cursor-backward-item cursor)))
 
-(defmethod delete-trailing-whitespace ((cursor c:cursor))
+(defmethod delete-trailing-whitespace ((cursor t))
   (with-cloned-cursor (cursor cursor)
-    (c:end-of-line cursor)
+    (move-cursor-to-line cursor (cursor-line-number cursor) :end)
     (loop :do (delete-whitespace-backward cursor)
-              (if (c:end-of-buffer-p cursor)
+              (if (cursor-at-end-of-buffer-p cursor)
                   (loop-finish)
-                  (move-line-forward cursor :end)))))
+                  (move-cursor-to-line cursor (1+ (cursor-line-number cursor)) :end)))))
 
-(defmethod fixup-whitespace ((cursor c:cursor))
+(defmethod fixup-whitespace ((cursor t))
   (delete-whitespace-backward cursor)
   (delete-whitespace-forward cursor)
-  (unless (c:beginning-of-line-p cursor)
-    (c:insert-item cursor #\Space)
-    (c:backward-item cursor)))
+  (unless (cursor-beginning-of-line-p cursor)
+    (insert-item cursor #\Space)
+    (cursor-backward-item cursor)))

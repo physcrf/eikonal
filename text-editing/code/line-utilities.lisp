@@ -1,27 +1,14 @@
 ;;;; line-utilities.lisp --- Utilities for finding lines.
 ;;;;
-;;;; Copyright (C) 2023, 2024 Jan Moringen
+;;;; Copyright (C) 2023, 2024 Jan Moringen <jmoringe@techfak.uni-bielefeld.de>
 ;;;;
-;;;; Author: Jan Moringen <jmoringe@techfak.uni-bielefeld.de>
+;;;; The Cluffer line protocol is gone; document cursors answer line numbers
+;;;; directly (CURSOR-LINE-NUMBER).  The generics stay for callers in motion.lisp.
 
 (cl:in-package #:eikonal.text.editing)
 
 (defgeneric next-line (thing)
-  (:method ((thing c:line))
-    (let* ((buffer      (c:buffer thing))
-           (line-number (c:line-number thing)))
-      (unless (= line-number (1- (c:line-count buffer)))
-        (c:find-line buffer (1+ line-number)))))
-
-  (:method ((thing c:cursor))
-    (next-line (c:line thing))))
+  (:documentation "The line after THING, or NIL at the last line."))
 
 (defgeneric previous-line (thing)
-  (:method ((thing c:line))
-    (let* ((buffer      (c:buffer thing))
-           (line-number (c:line-number thing)))
-      (unless (zerop line-number)
-        (c:find-line buffer (1- line-number)))))
-
-  (:method ((thing c:cursor))
-    (previous-line (c:line thing))))
+  (:documentation "The line before THING, or NIL at the first line."))

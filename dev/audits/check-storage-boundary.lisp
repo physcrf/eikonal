@@ -77,7 +77,7 @@
 ;;; 3. text-editing：c: 引用数只减不增
 ;;; ---------------------------------------------------------------------------
 
-(defparameter *text-editing-c-refs-limit* 365
+(defparameter *text-editing-c-refs-limit* 296
   "2026-11-09 P4 删掉 legacy search/expression、call-with-cloned-cursor 变 generic
 后的 c: 引用数；之后只减不增。")
 

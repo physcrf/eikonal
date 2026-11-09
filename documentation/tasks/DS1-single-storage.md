@@ -211,8 +211,10 @@ caret     := atomic | editable（profile + 按 kind 覆盖）
   带 inline object 的 fragment 仍只支持 Cluffer 目标（P4 对象路径）。
   `check-text-buffer` 67 项。
 - ✅ **text-editing 开始去 Cluffer（2026-11-10）**：accessors 的 22 个
-  c:cursor 方法、cursor-utilities 的 3 个删除（document cursor 方法早已在 base）；
-  `text-editing` 的 `c:` 引用 **432 → 365**，storage-boundary 上限同步降。
+  c:cursor 方法、cursor-utilities 的 3 个删除；predicates / line-utilities /
+  direction / types / delimiter-pairs / deletion 改为中立访问器，delete 方法
+  特化到 document cursor。`text-editing` 的 `c:` 引用 **432 → 296**，
+  storage-boundary 上限同步降。
 - ✅ **删除 standard-buffer / adapter（2026-11-10）**：`standard-buffer`、
   `document-adapter`、`document-edits` 三个文件删除；`code/base` 的 `cluffer:`
   引用降为 **0**；`buffer-fragment` / `insert-nodes-at-cursor` 移到

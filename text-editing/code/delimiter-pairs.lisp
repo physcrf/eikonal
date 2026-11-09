@@ -31,14 +31,14 @@
 ;;; Operations
 
 (defun insert-opening-and-closing-delimiter (cursor opening closing)
-  (c:insert-item cursor opening)
-  (c:insert-item cursor closing)
-  (when (and (not (c:end-of-buffer-p cursor))
-             (not (c:end-of-line-p cursor))
-             (not (whitespacep (c:item-after-cursor cursor))))
-    (c:insert-item cursor #\Space)
-    (c:backward-item cursor))
-  (c:backward-item cursor))
+  (insert-item cursor opening)
+  (insert-item cursor closing)
+  (when (and (not (cursor-at-end-of-buffer-p cursor))
+             (not (cursor-end-of-line-p cursor))
+             (not (whitespacep (cursor-item-after cursor))))
+    (insert-item cursor #\Space)
+    (cursor-backward-item cursor))
+  (cursor-backward-item cursor))
 
 (defmethod insert-delimiter-pair
     ((cursor t) (opening t) &key (closing (closing-delimiter-or-lose opening)))
@@ -61,7 +61,7 @@
              (declare (ignore item))
              (move-item-forward cursor))
            scan
-           #'c:end-of-buffer-p (complement #'whitespacep) #'item-after-cursor*)
+           #'cursor-at-end-of-buffer-p (complement #'whitespacep) #'item-after-cursor*)
           (setf maybe-closing (item-after-cursor* scan))
           (when (eql maybe-closing closing)
             (ecase whitespace
@@ -95,7 +95,7 @@
                                (:forward  name)
                                (:backward (find-opposite name))))))
                `(defmethod delete-delimiter-pair-or-item
-                    ((cursor c:cursor) (direction (eql ,direction))
+                    ((cursor t) (direction (eql ,direction))
                      &key (if-not-empty nil))
                   ;; The initial `item-after-cursor*' may signal `end-of-buffer'
                   ;; which is good.
@@ -111,7 +111,7 @@
                            ;; Just delete single item after (before) CURSOR.
                            (,(dir delete-item-forward) cursor))
                           ;; (↑) immediately surrounded by delimiters
-                          ((and (not (,(dir c:beginning-of-buffer-p) cursor))
+                          ((and (not (,(dir cursor-beginning-of-buffer-p) cursor))
                                 (eql (,(dir item-before-cursor*) cursor) direct))
                            ;; Delete delimiters before and after CURSOR.
                            (,(dir delete-item-forward) cursor)
@@ -120,7 +120,7 @@
                           ((when (not (null opposite))
                              (with-cloned-cursor (probe cursor)
                                (,(dir move-item-forward) probe)
-                               (and (not (,(dir c:end-of-buffer-p) probe))
+                               (and (not (,(dir cursor-at-end-of-buffer-p) probe))
                                     (eql (,(dir item-after-cursor*) probe)
                                          opposite))))
                            ;; Delete opening and closing delimiters after

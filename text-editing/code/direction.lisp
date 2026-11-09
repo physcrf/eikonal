@@ -37,5 +37,5 @@
 
 ;;; Annotations for Cluffer functions
 
-(opposite-pair c:end-of-buffer-p c:beginning-of-buffer-p)
-(opposite-pair c:end-of-line-p   c:beginning-of-line-p)
+(opposite-pair cursor-at-end-of-buffer-p cursor-beginning-of-buffer-p)
+(opposite-pair cursor-end-of-line-p cursor-beginning-of-line-p)

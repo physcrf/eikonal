@@ -7,7 +7,7 @@
 (cl:in-package #:eikonal.text.editing)
 
 (deftype line-designator ()
-  '(or (integer 0) c:line (member :first :last)))
+  '(or (integer 0) (member :first :last)))
 
 (deftype position-designator ()
   '(or (integer 0) (member :start :end)))
