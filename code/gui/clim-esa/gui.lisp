@@ -503,7 +503,7 @@ LEFT 是缓冲区名（*scratch*）或文件/文件夹路径，RIGHT 是主模�
     ;; T8d：主窗格**从创建起就是 document surface**（空 scratch 缓冲区、可编辑
     ;; session），不再有「text-pane + fundamental 视图」这一层。gutter 由 surface
     ;; 自己的页边距代替；滚动仍交给 scroller。
-    (let* ((buffer (base::make-empty-standard-buffer))
+    (let* ((buffer (base:make-text-buffer-from-string ""))
            (pane (eikonal.clim:make-pane 'document-surface-pane
                                          :name 'stuff
                                          :display-function 'document-surface-display

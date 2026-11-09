@@ -170,6 +170,7 @@
    #:document-change-state
    ;; Document-level undo/redo (see UNDO.LISP).
    #:document-undo
+   #:*document-undo-recording*
    #:document-redo
    #:document-undoable-p
    #:document-top-undo-transaction

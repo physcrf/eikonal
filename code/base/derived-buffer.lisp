@@ -31,7 +31,21 @@ The old REPLACE-BUFFER-TEXT deleted one item at a time; for a long transcript
 that is one EDIT:PERFORM per character (740k characters ≈ 3 seconds).  Clearing
 a line is a single gap move, and the joins below concatenate empty lines, so the
 whole clear is proportional to the number of LINES, not characters.
+
+document 存储的 buffer（text-buffer）一次 replace 清空，不做逐行 gap move。
 "
+  (when (typep buffer 'doc:document)
+    (let ((count (doc:document-node-count buffer)))
+      (when (plusp count)
+        (doc:with-document-transaction (buffer)
+          (doc:document-replace
+           buffer
+           (doc:make-document-range
+            (doc:make-document-position 0 0)
+            (doc:make-document-position count 0))
+           '()))))
+    (doc:document-clear-annotations buffer)
+    (return-from clear-buffer-text buffer))
   (let ((line-count (eikonal.cluffer:line-count buffer)))
     (dotimes (index line-count)
       (%clear-line-items (eikonal.cluffer:find-line buffer index)))
@@ -51,6 +65,15 @@ The current line is cut with one bulk gap move; the following lines are cleared
 and joined away as empty lines (see CLEAR-BUFFER-TEXT).  Leaves the point on
 LINE/COLUMN when it was after the cut.
 "
+  (when (typep buffer 'doc:document)
+    (let* ((line (min line (1- (text-document-line-count buffer))))
+           (start (document-line-column-position buffer line column))
+           (end (doc:make-document-position (doc:document-node-count buffer) 0)))
+      (when (doc:position< start end)
+        (doc:with-document-transaction (buffer)
+          (doc:document-delete buffer (doc:make-document-range start end))))
+      (doc:document-clear-annotations buffer)
+      (return-from truncate-buffer-at buffer)))
   (let* ((line-object (eikonal.cluffer:find-line buffer line))
          (old (eikonal.cluffer:item-count line-object)))
     (when (< column old)

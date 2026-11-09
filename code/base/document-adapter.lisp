@@ -260,13 +260,13 @@ characters has no gap inside it."
 
 (defun insert-nodes-at-cursor (buffer cursor nodes &key (record t))
   "Insert NODES at CURSOR's position, move decorations, answer the position after.
-
-The node -> item conversion, read-only check and decoration arithmetic are the
-same as DOCUMENT-INSERT; this entry point exists for callers that already have a
-cursor (the `.eik`/object insertion path and INSERT-CHARACTERS) instead of a
-document position.  CURSOR ends up after the inserted nodes.
+Same conversion/read-only/decoration arithmetic as DOCUMENT-INSERT; TEXT-BUFFER's
+DOCUMENT-CURSOR takes the document protocol.
 "
   (check-buffer-writable buffer)
+  (if (typep cursor 'document-cursor)
+      (return-from insert-nodes-at-cursor
+        (%document-cursor-insert-nodes buffer cursor nodes)))
   (let* ((nodes (%normalize-buffer-document-nodes nodes))
          (items (%node-sequence-items nodes))
          (shape (%node-sequence-shape-text nodes))

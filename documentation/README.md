@@ -80,7 +80,7 @@
 队列只有 [tasks/README.md](tasks/README.md) §1 的 DS1（单一存储：去掉 cluffer，
 document 成为唯一存储）——**in-progress**（2026-11-09：P0 决策/基线/盘点 + P1
 text-document backend 与 conformance 完成，G0/G1 通过；P2 已完成（后端中立访问器 + document cursor + buffer-mixins
-中立化；应用层 cluffer/buf 清零），P3 已有 text-buffer、装饰统一与 .txt 文件切换，下一步 standard-buffer/derived-buffer），见
+中立化；应用层 cluffer/buf 清零），P3 已有 text-buffer、装饰统一与 .txt/scratch/聊天切换，下一步包菜单与 P4），见
 [tasks/DS1-single-storage.md](tasks/DS1-single-storage.md)；它重开的
 [document-contract.md](document-contract.md) §6 已按 G0 修订（§6.1）。
 

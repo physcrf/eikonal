@@ -165,6 +165,14 @@ caret     := atomic | editable（profile + 按 kind 覆盖）
   text-mode + `:TEXT` 格式建 `text-buffer`（Markdown/对象仍留 Cluffer）。
   `check-text-mode` 57 项、`check-main-surface` 93 项、`check-file-io` 60 项全绿；
   `.txt` 在离屏窗口里走 document surface 已验证。
+- ✅ **scratch / 聊天 / transcript 切到 text-buffer（2026-11-09）**：
+  `make-new-buffer`、初始主窗格、autosave 恢复、目录锚点、坏页面源码都用
+  text-buffer；聊天输入框、help、transcript 因此也走 document 存储。
+  `insert-nodes-at-cursor` 加 document-cursor 分派；`with-undo-suppressed` 同时
+  关掉 document 撤销（新增 `doc:*document-undo-recording*`）；
+  `clear-buffer-text` / `truncate-buffer-at` 加 document 分支。
+  `check-transcript-buffer` 21 项、`check-chat-input` 57 项、`check-isearch`
+  21 项全绿。
 - ⬜ **还没切换**：`standard-buffer` / `derived-buffer` 仍是 Cluffer；
   界面层的 `(typep … 'standard-buffer)`、`edit:point`、raw 写白名单、
   transcript 重建都还没动。下一步：按审计结果把 standard-buffer 的消费者改成
@@ -560,6 +568,13 @@ file-format）、没有命令/模式集成；这些正是 P2/P3 的工作量所�
 
 **踩到的坑**
 
+- scratch/聊天：`make-new-buffer` 换成 text-buffer 后，聊天输入框/help/transcript
+  跟着迁移；`insert-nodes-at-cursor` 原来直接读 cluffer 行号，加 document-cursor
+  分派后 INSERT-CHARACTERS 可用；审计里 `caret-matches-buffer-point-p` 之类
+  也要用 `edit:cursor-line-number`/`cursor-column`，不能直接 `cluffer:`。
+- 派生刷新：`with-undo-suppressed` 原来只关 Cluffer 原始写；document 事务提交
+  改看 `doc:*document-undo-recording*`（revision/通知照常），transcript 重建
+  才不会往撤销栈里塞条目。
 - 装饰：text-buffer 按 decorations=truth 实现，`document-annotations` 投影；
   `check-text-buffer` 扩到 56 项（add/clear、编辑平移、拆行、undo 恢复、
   annotation 写回）。

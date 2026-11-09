@@ -54,6 +54,44 @@
   (check "清空后文本为空" (string= (eikonal.base:buffer-text buffer) ""))
   (check "清空后项数为 0" (zerop (eikonal.cluffer:item-count buffer))))
 
+;;; ---------------------------------------------------------------------------
+;;; document 存储的 transcript 缓冲区（DS1 P3：make-new-buffer 现在是 text-buffer）
+;;; ---------------------------------------------------------------------------
+
+(let* ((buffer (eikonal.base:make-text-buffer-from-string ""))
+       (a (make-text "A" 4))
+       (b (make-text "B" 7)))
+  (eikonal.editor.base::replace-buffer-text buffer a :record-undo-p nil)
+  (check "text-buffer 替换：文本正确"
+         (string= (eikonal.base:buffer-text buffer) a)
+         (format nil "~s" (eikonal.base:buffer-text buffer)))
+  (check "text-buffer 替换：行数正确"
+         (= (eikonal.base:text-document-line-count buffer) 5)
+         (format nil "~d" (eikonal.base:text-document-line-count buffer)))
+  (check "text-buffer 替换：point 在末尾"
+         (eikonal.text.editing:cursor-at-end-of-buffer-p
+          (eikonal.text.editing:point buffer)))
+  (check "text-buffer 派生刷新不记撤销"
+         (null (eikonal.document:document-undoable-p buffer)))
+  (eikonal.editor.base::replace-buffer-text buffer b :record-undo-p nil)
+  (check "text-buffer 第二次替换：文本正确"
+         (string= (eikonal.base:buffer-text buffer) b))
+  (check "text-buffer 第二次替换：行数正确"
+         (= (eikonal.base:text-document-line-count buffer) 8))
+  (eikonal.base:clear-buffer-text buffer)
+  (check "text-buffer 清空后仍有一行"
+         (= (eikonal.base:text-document-line-count buffer) 1))
+  (check "text-buffer 清空后文本为空"
+         (string= (eikonal.base:buffer-text buffer) "")))
+
+(let* ((buffer (eikonal.base:make-text-buffer-from-string ""))
+       (text "one\ntwo\nthree\n"))
+  (eikonal.editor.base::replace-buffer-text buffer text)
+  (eikonal.editor.base::replace-buffer-tail buffer 4 "TWO\nthree\n")
+  (check "text-buffer 尾部替换：文本正确"
+         (string= (eikonal.base:buffer-text buffer) "one\nTWO\nthree\n")
+         (format nil "~s" (eikonal.base:buffer-text buffer))))
+
 (format t "~&@@@ ~d 项，失败 ~d 项~%" *checks* *failures*)
 (format t "~&@@@ ~:[FAILED~;OK~]~%" (zerop *failures*))
 (finish-output)

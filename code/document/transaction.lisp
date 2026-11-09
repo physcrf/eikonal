@@ -133,6 +133,9 @@ as one command."))
 (defvar *document-transaction* nil
   "The innermost open transaction, or NIL.")
 
+(defvar *document-undo-recording* t
+  "NIL 时提交事务不压撤销栈（派生刷新/只读镜像用）。revision 与通知照常。")
+
 (defun current-document-transaction (&optional document)
   "The open transaction of DOCUMENT (or of whatever is open when DOCUMENT is NIL)."
   (when *document-transaction*

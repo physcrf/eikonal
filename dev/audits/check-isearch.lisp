@@ -74,7 +74,7 @@
         (and message (nth message (eikonal.chat:chat-session-messages session)))))))
 
 (defun input-column ()
-  (eikonal.cluffer:cursor-position
+  (eikonal.text.editing:cursor-column
    (eikonal.text.editing:point (eikonal.editor.base::frame-chat-input-buffer *frame*))))
 
 (defun set-input (text)

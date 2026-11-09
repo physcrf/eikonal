@@ -61,6 +61,24 @@
   (%document-cursor-insert cursor (%items-text (subseq items start end))))
 
 ;;; ---------------------------------------------------------------------------
+;;; 命令层入口：insert-nodes-at-cursor
+;;; ---------------------------------------------------------------------------
+
+(defun %document-cursor-insert-nodes (buffer cursor nodes)
+  "在 CURSOR 处插入 NODES（text-run / line-break），返回 (values position line column)。"
+  (let ((text (%text-document-nodes-text nodes)))
+    (if (zerop (length text))
+        (multiple-value-bind (line column)
+            (text-document-line-column buffer (document-cursor-position cursor))
+          (values (document-cursor-position cursor) line column))
+        (let ((new (doc:document-insert buffer (document-cursor-position cursor)
+                                        (list (doc:make-text-run text)))))
+          (setf (document-cursor-position cursor) new)
+          (multiple-value-bind (line column)
+              (text-document-line-column buffer new)
+            (values new line column))))))
+
+;;; ---------------------------------------------------------------------------
 ;;; 文件载入
 ;;; ---------------------------------------------------------------------------
 

@@ -218,7 +218,8 @@ AUTOSAVE-FORGET-SAVED-BUFFER 删。"
 名字加 [autosave] 后缀，避免和原缓冲区重名；保存才写回原文件，恢复本身不动盘。
 "
   (let* ((path (pathname (getf entry :path)))
-         (buffer (base:make-empty-standard-buffer)))
+         ;; 快照只拍 :text 文件缓冲区；恢复也建 document 存储。
+         (buffer (base:make-text-buffer-from-string "")))
     (setf (eikonal.esclados.utils:name buffer)
           (unique-buffer-name
            frame

@@ -120,11 +120,13 @@ something was undone, NIL when the history is empty.")
           (not (equal (document-change-state document)
                       (document-transaction-annotations-before transaction)))))
     (when (or (document-transaction-edits transaction) annotations-changed)
-      (push transaction (%simple-undo-stack document))
-      (setf (%simple-redo-stack document) '())
-      (when (> (length (%simple-undo-stack document)) +document-undo-limit+)
-        (setf (%simple-undo-stack document)
-              (subseq (%simple-undo-stack document) 0 +document-undo-limit+)))
+      (when *document-undo-recording*
+        (push transaction (%simple-undo-stack document))
+        (setf (%simple-redo-stack document) '())
+        (when (> (length (%simple-undo-stack document)) +document-undo-limit+)
+          (setf (%simple-undo-stack document)
+                (subseq (%simple-undo-stack document) 0 +document-undo-limit+))))
+      ;; 即使不记撤销，revision/通知也要走：只读镜像、派生刷新照样要重排。
       (note-document-change document)))
   document)
 

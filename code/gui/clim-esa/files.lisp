@@ -269,7 +269,7 @@ filepath 记着那条目录，正文只有一行路径。
 
 它只是个锚点 —— 不读什么、不列目录、不保存（目录没有「一份内容」）。文件标签页走
 MAKE-FILE-BUFFER，正文是真读进来的。"
-  (let ((buffer (base:make-empty-standard-buffer)))
+  (let ((buffer (base:make-text-buffer-from-string "")))
     (setf (utils:name buffer) (unique-buffer-name frame (base:object-name object)))
     (setf (buffer-filepath buffer) (base:object-path object))
     (with-input-from-string (stream (format nil "~a~%" (namestring (base:object-path object))))
@@ -365,7 +365,7 @@ MAKE-FILE-BUFFER，正文是真读进来的。"
 "
   (let* ((object (base:make-object path :kind :file))
          (buffer (or (find-buffer-for-object object)
-                     (let ((buffer (base:make-empty-standard-buffer)))
+                     (let ((buffer (base:make-text-buffer-from-string "")))
                        (setf (utils:name buffer)
                              (unique-buffer-name nil (base:object-name object))
                              (buffer-filepath buffer) (base:object-path object)

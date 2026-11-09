@@ -89,7 +89,8 @@ FRAME 为 NIL（比如还没建好）时就当没有占用，直接用 BASE-NAME
 (defun make-new-buffer (&optional (frame eikonal.clim:*application-frame*)
                         (base-name "*scratch*"))
   "新建一个空缓冲区，名字在 FRAME 里不重复（见 UNIQUE-BUFFER-NAME）。"
-  (let ((buffer (base::make-empty-standard-buffer)))
+  ;; DS1 P3：新 scratch 缓冲区用 document 存储（与 .txt 同一条路径）。
+  (let ((buffer (base:make-text-buffer-from-string "")))
     (setf (eikonal.esclados.utils:name buffer) (unique-buffer-name frame base-name))
     buffer))
 

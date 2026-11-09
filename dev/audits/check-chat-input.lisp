@@ -64,8 +64,8 @@
     (when (and document caret point)
       (multiple-value-bind (line column)
           (eikonal.editor.base::document-position-line-column document caret)
-        (and (= line (eikonal.cluffer:line-number point))
-             (= column (eikonal.cluffer:cursor-position point)))))))
+        (and (= line (eikonal.text.editing:cursor-line-number point))
+             (= column (eikonal.text.editing:cursor-column point)))))))
 
 (defun set-input-caret (pane flat)
   "把输入框光标放到整篇纯文本的 FLAT 偏移（同步 buffer point）。"

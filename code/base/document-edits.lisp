@@ -30,7 +30,8 @@ command's document transaction instead of Cluffer's history.")
 
 派生刷新、只读镜像重画这类**不是用户编辑**的改动用它包住，避免一次 C-_ 撤出
 一堆用户没做过的编辑。"
-  `(let ((*undo-recording* nil))
+  `(let ((*undo-recording* nil)
+         (doc:*document-undo-recording* nil))
      ,@body))
 
 ;;; ---------------------------------------------------------------------------
