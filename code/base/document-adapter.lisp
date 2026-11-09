@@ -217,9 +217,9 @@ range, and the plain-text projection.  ORIGIN, when given, is attached as the
 fragment's provenance (a KILL-RING-ORIGIN; see KILL-RING.LISP)."
   (let ((fragment
           (doc:document-fragment
-           buffer
-           (buffer-document-range buffer start-line start-column
-                                   end-line end-column))))
+           buffer (doc:make-document-range
+            (document-line-column-position buffer start-line start-column)
+            (document-line-column-position buffer end-line end-column)))))
     (if origin
         (doc:fragment-with-origins fragment (list origin))
         fragment)))

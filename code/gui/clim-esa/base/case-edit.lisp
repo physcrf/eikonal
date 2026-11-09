@@ -55,8 +55,8 @@
                 (eikonal.document:document-replace
                  buffer
                  (eikonal.document:make-document-range
-                  (base:buffer-document-position buffer start-line start-column)
-                  (base:buffer-document-position buffer end-line end-column))
+                  (base:document-line-column-position buffer start-line start-column)
+                  (base:document-line-column-position buffer end-line end-column))
                  nodes))
               (when decorations
                 (setf (base:buffer-decorations buffer) decorations)))

@@ -302,6 +302,17 @@
          (and (= 2 (eikonal.text.editing:cursor-column cursor))
               (= 0 (eikonal.text.editing:cursor-line-number cursor)))))
 
+(let* ((buffer (eikonal.base:make-text-buffer-from-string "abcdef"))
+       (fragment (eikonal.base:buffer-fragment buffer 0 2 0 4)))
+  (check "text-buffer 的 buffer-fragment 取到正文"
+         (string= (eikonal.document:document-fragment-plain-text fragment) "cd")
+         (format nil "~s" (eikonal.document:document-fragment-plain-text fragment)))
+  (check "fragment 里是 text-run 节点"
+         (equal (mapcar #'eikonal.document:node-kind
+                        (eikonal.document:document-fragment-nodes fragment))
+                '(:text))
+         (format nil "~s" (eikonal.document:document-fragment-nodes fragment))))
+
 ;;; ---------------------------------------------------------------------------
 ;;; 2. 改动标记
 ;;; ---------------------------------------------------------------------------
