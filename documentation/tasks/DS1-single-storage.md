@@ -554,6 +554,9 @@ file-format）、没有命令/模式集成；这些正是 P2/P3 的工作量所�
 
 - 文件 I/O：`check-file-io.lisp` 增加 text-buffer 段（8 项：读盘正文、file-format、
   modified、编辑、写回 filepath、再读回），全部通过。
+- 装饰/`.txt` 切换后跑全量：`./dev/check-all.sh --full` → **130/130，
+  `=== CHECK-ALL-OK ===`**（2026-11-09 08:40），`.txt` 在离屏窗口里走 document
+  surface 由 `check-main-surface` 93 项覆盖。
 
 **踩到的坑**
 
