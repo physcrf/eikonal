@@ -443,6 +443,9 @@ if [ "$full" = 1 ]; then
         --load check-document-cursor.lisp
     # DS1 P3：text-document 作存储时 buffer 层的语义（建/填/写/session/只读）。
     run_audit text-buffer sbcl --non-interactive --load check-text-buffer.lisp
+    # DS1 P3/P4：存储边界（GUI 不碰 cluffer；base 白名单；text-editing c: 只减不增）。
+    run_audit storage-boundary sbcl --non-interactive \
+        --load check-storage-boundary.lisp
     run_audit document-write-paths sbcl --non-interactive \
         --load check-document-write-paths.lisp
     # LM1-C：保留的旁路（跨文档派生写/直接编辑/软换行/公式 object-edit）逐条断言。

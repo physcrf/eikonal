@@ -30,6 +30,13 @@
            "code/base/file-io.lisp"
            "code/base/file-io-write.lisp")
    )
+  (:name storage-boundary
+   :reason "DS1 P3/P4：Cluffer 只能缩，不能扩散（GUI 零引用、base 白名单）"
+   :paths (
+           "code/gui/"
+           "code/base/"
+           "text-editing/")
+   )
   (:name document-cursor
    :reason "DS1 P2：document cursor 与 cluffer cursor 的 text.editing 操作一致"
    :paths (
