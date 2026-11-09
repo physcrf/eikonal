@@ -369,6 +369,10 @@
    #:truncate-buffer-at
    #:buffer-modified-p
    #:buffer-saved-document
+   #:buffer-name
+   #:buffer-filepath
+   #:buffer-file-write-time
+   #:buffer-file-saved-p
    #:buffer-file-format
    #:buffer-read-only-p
    #:buffer-change-generation

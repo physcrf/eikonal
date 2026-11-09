@@ -6,6 +6,11 @@
   (:use
    #:common-lisp)
 
+  (:import-from #:eikonal.base
+                #:buffer-filepath
+                #:buffer-file-write-time
+                #:buffer-file-saved-p)
+
   (:local-nicknames
    (#:edit               #:eikonal.text.editing)
    (#:info               #:eikonal.esclados.info-pane)

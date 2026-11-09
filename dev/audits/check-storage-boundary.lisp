@@ -47,12 +47,9 @@
   (check "GUI 代码不再直接引用 cluffer:" (null offenders)
          (format nil "~s" offenders)))
 
-;;; `buf:` 只允许在文件元数据的 stealth mixin 上（filepath/saved/write-time）。
-(let ((offenders (set-difference
-                  (files-with "buf:" (tracked-files "code/gui"))
-                  '("code/gui/clim-esa/base/esa-buffer.lisp")
-                  :test #'string=)))
-  (check "GUI 的 buf: 引用只在文件元数据 mixin" (null offenders)
+;;; 文件元数据已经是 base:buffer 的槽，GUI 不再需要 `buf:`。
+(let ((offenders (files-with "buf:" (tracked-files "code/gui"))))
+  (check "GUI 不再引用 buf:" (null offenders)
          (format nil "~s" offenders)))
 
 ;;; ---------------------------------------------------------------------------

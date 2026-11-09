@@ -315,8 +315,7 @@ BUILDER 给了的话，每次重画都调用它来取源（插件列表用它：
 FRAME 自己跑在自己的进程里（和主窗口一样），所以源缓冲区还能在编辑区里被编辑；
 窗口按 `g` 重画时读到的是那时候的内容。"
   (let* ((title (or title
-                    (and (typep source 'utils:name-mixin)
-                         (utils:name source))
+                    (ignore-errors (utils:name source))
                     "Document"))
          (reused (and source (null builder) (live-document-window source))))
     (when reused

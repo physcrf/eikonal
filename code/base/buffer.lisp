@@ -23,6 +23,12 @@
    ;; consumer can tell a plain-text buffer from an object-bearing one without
    ;; re-reading the path.
    (%file-format :initform nil :accessor buffer-file-format)
+   ;; File metadata (was mixed in from esclados' buf:buffer-mixin through the
+   ;; stealth-mixin MOP hack; now plain slots on every buffer).
+   (%name :initform "*scratch*" :accessor buffer-name)
+   (%filepath :initform nil :accessor buffer-filepath)
+   (%file-write-time :initform nil :accessor buffer-file-write-time)
+   (%file-saved-p :initform nil :accessor buffer-file-saved-p)
    ;; A read-only buffer still records and shows text; it refuses the editing
    ;; entry points (typing, delete commands, undo/redo).  Direct cluffer calls
    ;; from extensions bypass this by design: the flag is the UI contract, not a

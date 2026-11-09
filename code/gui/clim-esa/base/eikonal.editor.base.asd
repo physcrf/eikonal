@@ -12,7 +12,6 @@
                ;; 和 CLUFFER 以前靠 EIKONAL.BASE 传递，ALEXANDRIA 靠 CLIM 传递。
                "alexandria"
                "eikonal.text.editing"
-               "eikonal.stealth-mixin"
                "eikonal.esclados.standard-key-bindings"
                "eikonal.esclados.command-table-manipulation"
                ;; PACKAGES.LISP 里的 #:cmd nickname 指的就是它（没人绑的按键交给谁，
@@ -30,6 +29,8 @@
                "eikonal.esclados.utilities")
   :serial t
   :components ((:file "packages")
+               ;; 文件/显示元数据：base:buffer 的槽 + esclados 协议转发。
+               (:file "buffer-metadata")
                ;; 命令来源：包在 CLIM 的 DEFINE-COMMAND 外面，记定义文件（见 §4）。
                (:file "command-source")
                ;; 缺字（汉字、全角标点）由系统里的 Noto Sans CJK SC 黑体补：
@@ -46,7 +47,6 @@
                (:file "typeset-paint")
                ;; 块的外框/底色（UD1 Stage 3.2）：要晚于 TYPESET-PAINTER 的定义。
                (:file "block-presentation")
-               (:file "esa-buffer")
                (:file "ui-scale")
                (:file "with-current-cursor")
                (:file "cursor-visibility")

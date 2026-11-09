@@ -261,7 +261,7 @@ pane 在 frame adopt 之前可能还没生成，这时从 frame 的 session 读�
 ;;; ---------------------------------------------------------------------------
 
 (defun document-editor-title (document fallback)
-  (or (and (typep document 'utils:name-mixin) (utils:name document))
+  (or (ignore-errors (utils:name document))
       fallback))
 
 ;;; ---------------------------------------------------------------------------
