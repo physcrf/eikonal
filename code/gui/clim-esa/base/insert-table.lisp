@@ -15,10 +15,10 @@
          (column (edit:cursor-column cursor))
          (after (eikonal.document:document-insert
                  buffer
-                 (base:buffer-document-position buffer line column)
+                 (base:document-line-column-position buffer line column)
                  (list node))))
     (multiple-value-bind (after-line after-column)
-        (base:document-position-buffer-location buffer after)
+        (base:document-position-line-column buffer after)
       (edit:move-cursor-to-line cursor after-line after-column))))
 
 (eikonal.editor.base:define-command (com-insert-item :name          t

@@ -221,6 +221,19 @@
            (string= (eikonal.base:buffer-text buffer) text)
            (format nil "~s" (eikonal.base:buffer-text buffer)))))
 
+;;; text-buffer 也要走「大小写替换」与「发给 AI 的正文」这两条命令/聊天路径。
+(let ((buffer (eikonal.base:make-text-buffer-from-string "abc def")))
+  (check "text-buffer 的 buffer-ai-text 给原文"
+         (string= (eikonal.editor.base::buffer-ai-text buffer) "abc def")
+         (format nil "~s" (eikonal.editor.base::buffer-ai-text buffer)))
+  (check "text-buffer 上 apply-editor-text-edit 能替换"
+         (string= (eikonal.editor.base::apply-editor-text-edit buffer "abc" "ABC")
+                  "ABC def")
+         (format nil "~s" (eikonal.base:buffer-text buffer)))
+  (check "text-buffer 替换后正文正确"
+         (string= (eikonal.base:buffer-text buffer) "ABC def")
+         (format nil "~s" (eikonal.base:buffer-text buffer))))
+
 ;;; 命令边界在**当前缓冲区**上开着事务时，读盘到**另一块**新缓冲区不能撞跨文档
 ;;; 守卫（DS1 P3：打开文件也是命令）。CALL-WITH-BUFFER-READ-EDITS 负责挂起外层事务。
 (let* ((path (merge-pathnames "nested-read.txt" *dir*))

@@ -48,14 +48,14 @@
     (and window (buffer-of-pane window))))
 
 (defun buffer-object-bearing-p (buffer)
-  "BUFFER 里有没有不是字符/换行的文档元素（公式、富文本、图片）。
+  "BUFFER 里有没有公式/富文本/图片这类非纯文本元素。
+只决定随回合发给模型用原文还是 DOCUMENT-FORM。"
 
-只用来决定随回合发给模型的正文用哪种写法：纯文本照旧发原文，带对象的发
-DOCUMENT-FORM —— 否则公式在模型眼里只是 `#<FORMULA …>` 这段打印形式。
-"
-  (some (lambda (element)
-          (not (or (stringp element) (eq element :line))))
-        (base:document-of-buffer buffer)))
+  (if (typep buffer 'eikonal.document:document)
+      (base:text-document-has-objects-p buffer)
+      (some (lambda (element)
+              (not (or (stringp element) (eq element :line))))
+            (base:document-of-buffer buffer))))
 
 (defun buffer-ai-text (buffer)
   "把 BUFFER 的正文写成模型能理解的一段文本。

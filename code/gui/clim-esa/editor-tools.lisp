@@ -120,11 +120,12 @@ attributes.  Answers the new range's end position; point ends after it."
     (let ((after (eikonal.document:document-replace
                   buffer
                   (eikonal.document:make-document-range
-                   (base:buffer-document-position buffer line column)
-                   (base:buffer-document-position buffer end-line end-column))
+                   (base:document-line-column-position buffer line column)
+                   (base:document-line-column-position
+                    buffer end-line end-column))
                   nodes)))
       (multiple-value-bind (after-line after-column)
-          (base:document-position-buffer-location buffer after)
+          (base:document-position-line-column buffer after)
         (edit:move-cursor-to-line (edit:point buffer) after-line after-column))
       after)))
 

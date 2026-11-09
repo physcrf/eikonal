@@ -613,8 +613,12 @@ GUI 不使用它；该引擎仍没有 document-cursor 方法，留到 P4 清理�
   因此可用（`check-text-buffer` 62 项含注释与跨行移动）。
 - 命令事务：跨文档守卫是对的，**打开文件/渲染帮助**要挂起外层事务（目标缓冲区不是
   当前文档）；否则恢复/打开/帮助命令会静默失败成 NIL。
-- 帮助/包菜单里的 `buffer-document-position` 是 adapter 专属；换成
-  `document-line-column-position` 后，text-buffer 的链接跳转/当前包名才走得通。
+- 帮助/包菜单/大小写替换/`insert-node-at-point` 里的 `buffer-document-position` 是
+  adapter 专属；换成 `document-line-column-position` 后，text-buffer 的链接跳转、
+  当前包名、大小写替换才走得通。
+- 聊天上下文 `buffer-object-bearing-p` 对 text-buffer 直接 `(some … document)` 会拿
+  document 对象当列表遍历；改用 `text-document-has-objects-p` / 节点遍历，
+  `buffer-ai-text` 才能给纯文本原文。
   审计助手同样不能直接 `cluffer:line-number` / `cursor-position`。
 - scratch/聊天：`make-new-buffer` 换成 text-buffer 后，聊天输入框/help/transcript
   跟着迁移；`insert-nodes-at-cursor` 原来直接读 cluffer 行号，加 document-cursor
