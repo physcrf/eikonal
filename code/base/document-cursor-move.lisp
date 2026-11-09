@@ -5,6 +5,11 @@
 ;;; 词/句/段单位还没接（GUI 的 M-f/C-右 走 WB1 的 word-motion，不经过这里）。
 (cl:in-package #:eikonal.base)
 
+(defmethod edit:buffer-boundary-error-p ((condition document-cursor-boundary-error))
+  "document cursor 的边界错误与 Cluffer 的 end/beginning-of-buffer 同义。"
+  (declare (ignore condition))
+  t)
+
 ;;; --- 单位移动：line / semi-line / item（delete/kill/case 的区间端点）-------------
 
 (defmethod edit:move ((cursor document-cursor)
@@ -23,7 +28,7 @@
   (let* ((buffer (edit:cursor-buffer cursor))
          (next (1+ (edit:cursor-line-number cursor))))
     (when (>= next (edit:buffer-line-count buffer))
-      (error 'eikonal.cluffer:end-of-buffer))
+      (error 'document-cursor-boundary-error :direction :forward))
     (edit:move-cursor-to-line
      cursor next
      (min (edit:cursor-column cursor)
@@ -34,7 +39,7 @@
                      (direction (eql :backward)))
   (let ((line (1- (edit:cursor-line-number cursor))))
     (when (minusp line)
-      (error 'eikonal.cluffer:beginning-of-buffer))
+      (error 'document-cursor-boundary-error :direction :backward))
     (edit:move-cursor-to-line
      cursor line
      (min (edit:cursor-column cursor)

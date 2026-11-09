@@ -167,7 +167,7 @@ three"))
        (let* ((session (eikonal.chat:make-chat-session
                         :anchor (uiop:ensure-directory-pathname "/tmp/audit-chat/")))
               (message (eikonal.chat:chat-append-message session :user "hello"))
-              (buffer (eikonal.base:make-empty-standard-buffer))
+              (buffer (eikonal.base:make-text-buffer-from-string ""))
               (intervals (eikonal.editor.base::render-chat-transcript buffer session)))
          (check "聊天记录渲染成只读缓冲区"
                 (and (eikonal.base:buffer-read-only-p buffer)
