@@ -11,9 +11,7 @@
 
   :version     (:read-file-form "data/version-string.sexp")
   :depends-on  ("alexandria"
-                "eikonal.utilities.print-items"
-
-                "eikonal.cluffer")
+                "eikonal.utilities.print-items")
 
   :components  ((:module     "code"
                  :serial     t
@@ -46,6 +44,4 @@
                               (:file "filling")
                               (:file "commenting")
                               (:file "delimiter-pairs"))))
-
-  :perform     (test-op (operation component)
-                 (uiop:symbol-call '#:eikonal.text.editing.test '#:run-tests)))
+)

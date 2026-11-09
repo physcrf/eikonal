@@ -1,14 +1,14 @@
-;;;; cursor-utilities.lisp --- Cursor-related utilities used in the text.editing system.
+;;;; cursor-utilities.lisp --- Cursor-related utilities used by text.editing.
 ;;;;
-;;;; Copyright (C) 2023, 2024 Jan Moringen
+;;;; Copyright (C) 2023, 2024 Jan Moringen <jmoringe@techfak.uni-bielefeld.de>
 ;;;;
-;;;; Author: Jan Moringen <jmoringe@techfak.uni-bielefeld.de>
+;;;; Backend-neutral: cursor movement and mapping use the CURSOR-* accessors
+;;;; (see accessors.lisp); document cursors provide the implementation.
 
 (cl:in-package #:eikonal.text.editing)
 
 ;;; Item utilities
 
-;;; CURSOR is an attached cursor
 (defun item-after-cursor* (cursor)
   (if (cursor-end-of-line-p cursor)
       #\Newline
@@ -25,7 +25,7 @@
 
 (defun move-item-forward (cursor)
   (cond ((cursor-at-end-of-buffer-p cursor)
-         (error 'c:end-of-buffer))
+         (error 'buffer-boundary-error :direction :forward))
         ((cursor-end-of-line-p cursor)
          (move-cursor-to-line cursor (1+ (cursor-line-number cursor))))
         (t
@@ -33,92 +33,44 @@
 
 (defun move-item-backward (cursor)
   (cond ((cursor-beginning-of-buffer-p cursor)
-         (error 'c:beginning-of-buffer))
+         (error 'buffer-boundary-error :direction :backward))
         ((cursor-beginning-of-line-p cursor)
          (move-cursor-to-line cursor (1- (cursor-line-number cursor)) :end))
         (t
          (cursor-backward-item cursor))))
 
 (opposite-pair move-item-forward move-item-backward)
-
-;;; Primitive deletion
-
 (opposite-pair delete-item-forward delete-item-backward)
 
-;;; Cursor attach helpers
-
-(declaim (inline coerce-to-line coerce-to-position))
-(defun coerce-to-line (line-designator &key buffer cursor)
-  (check-type line-designator line-designator)
-  (flet ((buffer ()
-           (or buffer (c:buffer cursor))))
-    (typecase line-designator
-      ((eql :first)
-       (c:find-line (buffer) 0))
-      ((eql :last)
-       (let ((buffer (buffer)))
-         (c:find-line buffer (1- (c:line-count buffer)))))
-      (integer
-       (c:find-line (buffer) line-designator))
-      (t
-       line-designator))))
-
-(defun coerce-to-position (position-designator line)
-  (check-type position-designator position-designator)
-  (case position-designator
-    (:start 0)
-    (:end   (c:item-count line))
-    (t      position-designator)))
+;;; Lines and positions
 
 (defgeneric move-cursor-to-line (cursor line &optional position)
-  (:method ((cursor c:cursor) (new-line c:line) &optional (position 0))
-    (let ((current-line       (when (c:cursor-attached-p cursor)
-                                (c:line cursor)))
-          (effective-position (coerce-to-position position new-line)))
-      ;; Signal the error before CURSOR gets detached from its current
-      ;; line.
-      (unless (<= 0 effective-position (eikonal.cluffer:item-count new-line))
-        (error 'eikonal.cluffer:end-of-line))
-      (cond ((null current-line)
-             (c:attach-cursor cursor new-line effective-position))
-            ((not (eq current-line new-line))
-             (c:detach-cursor cursor)
-             (c:attach-cursor cursor new-line effective-position))
-            ((/= (c:cursor-position cursor) effective-position)
-             (setf (c:cursor-position cursor) effective-position))))
-    new-line)
-
-  (:method ((cursor c:cursor) (new-line t) &optional (position 0))
-    (let* ((buffer   (c:buffer cursor))
-           (new-line (coerce-to-line new-line :buffer buffer :cursor cursor)))
-      (move-cursor-to-line cursor new-line position))))
-
-;;; Place for cursor "location"
+  (:documentation
+   "Move CURSOR to LINE (a line number or :first/:last) and POSITION
+\(an integer, :start or :end).  Document cursors implement this on
+their (line, column) address."))
 
 (defun cursor-location (cursor)
-  (values (c:line cursor) (c:cursor-position cursor)))
+  (values (cursor-line-number cursor) (cursor-column cursor)))
 
-(defsetf cursor-location (cursor) (new-line new-position)
-  `(move-cursor-to-line ,cursor ,new-line ,new-position))
+(defsetf cursor-location (cursor) (line position)
+  `(move-cursor-to-line ,cursor ,line ,position))
 
-;;; Temporary cursor
+;;; Attaching / temporary cursors
 
 (defun attach-cursor (cursor line &key buffer (position 0))
+  (declare (ignore buffer))
   (check-type line line-designator)
   (check-type position position-designator)
-  (let* ((effective-line     (coerce-to-line line :buffer buffer))
-         (effective-position (coerce-to-position position effective-line)))
-    (c:attach-cursor cursor effective-line effective-position)
-    cursor))
+  (move-cursor-to-line cursor line position)
+  cursor)
 
 (defun call-with-attached-cursor (continuation cursor buffer line position)
   (attach-cursor cursor line :buffer buffer :position position)
-  (unwind-protect
-       (funcall continuation cursor)
-    (c:detach-cursor cursor)))
+  (funcall continuation cursor))
 
-(defmacro with-attached-cursor ((cursor-var buffer
-                                 &rest args &key line position)
+(defmacro with-attached-cursor ((cursor-var buffer &rest args
+                                 &key line position)
                                 &body body)
   (declare (ignore line position))
   `(call-with-attached-cursor
@@ -126,37 +78,40 @@
     ,buffer ,@args))
 
 (defun call-with-temporary-cursor (continuation buffer
-                                   &key (cursor-class 'eikonal.cluffer.standard-line:right-sticky-cursor)
-                                        (line         0)
-                                        (position     0))
-  (let ((cursor (make-instance cursor-class)))
-    (call-with-attached-cursor continuation cursor buffer line position)))
+                                   &key (line 0) (position 0) cursor-class)
+  (declare (ignore cursor-class))
+  (funcall continuation (make-buffer-point buffer :line line :column position)))
 
-(defmacro with-temporary-cursor ((cursor-var buffer
-                                  &rest args &key cursor-class line position)
+(defmacro with-temporary-cursor ((cursor-var buffer &rest args
+                                  &key cursor-class line position)
                                  &body body)
   (declare (ignore cursor-class line position))
   (check-type cursor-var symbol)
-  `(call-with-temporary-cursor (lambda (,cursor-var) ,@body) ,buffer ,@args))
+  `(call-with-temporary-cursor
+    (lambda (,cursor-var) ,@body)
+    ,buffer ,@args))
+
+;;; Cloning
 
 (defgeneric call-with-cloned-cursor
-    (continuation cursor
-     &key buffer cursor-class line position)
+    (continuation cursor &key buffer cursor-class line position)
   (:documentation
-   "Call CONTINUATION with a clone of CURSOR; CLUFFER cursors are re-attached at
-the same line/position, document cursors carry their own position."))
+   "Call CONTINUATION with a clone of CURSOR.  Document cursors carry their own
+position; the CLUFFER keyword arguments are accepted and ignored."))
 
-(defmacro with-cloned-cursor ((cursor-var cursor
-                               &rest args &key cursor-class line position)
+(defmacro with-cloned-cursor ((cursor-var cursor &rest args
+                               &key cursor-class line position)
                               &body body)
   (declare (ignore cursor-class line position))
   (check-type cursor-var symbol)
-  `(call-with-cloned-cursor (lambda (,cursor-var) ,@body) ,cursor ,@args))
+  `(call-with-cloned-cursor
+    (lambda (,cursor-var) ,@body)
+    ,cursor ,@args))
 
 ;;; Mapping and ranges
 
 (defun map-to-cursor! (function start-cursor end-cursor)
-  (loop :until (c:cursor= start-cursor end-cursor)
+  (loop :until (cursor-same-p start-cursor end-cursor)
         :do (funcall function start-cursor)))
 
 (defun map-to-cursor (function start-cursor end-cursor)
@@ -198,5 +153,4 @@ the same line/position, document cursors carry their own position."))
   (map-to-cursor! #'delete-item-backward start-cursor end-cursor))
 
 (defun delete-range (start-cursor end-cursor)
-  ;; TODO determine direction
   (map-to-cursor #'delete-item-forward start-cursor end-cursor))

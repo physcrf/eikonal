@@ -131,267 +131,21 @@ The beginning and end of the buffer also delimit paragraphs."))
 
 ;;; Applies to all units
 
-(defmethod apply-from-cursor :before ((continuation t)
-                                      (cursor       c:cursor)
-                                      (unit         t)
-                                      (direction    (eql :forward)))
-  (when (and (not (typep unit '(or line-unit buffer-unit c:cursor)))
-             (c:end-of-buffer-p cursor))
-    (error 'c:end-of-buffer)))
-
-(defmethod apply-from-cursor :before ((continuation t)
-                                      (cursor       c:cursor)
-                                      (unit         t)
-                                      (direction    (eql :backward)))
-  (when (and (not (typep unit '(or line-unit buffer-unit c:cursor)))
-             (c:beginning-of-buffer-p cursor))
-    (error 'c:beginning-of-buffer)))
-
 ;;; Region
-
-(defmethod apply-from-cursor ((continuation t)
-                              (cursor       c:cursor)
-                              (unit         c:cursor)
-                              (direction    (eql :forward)))
-  (let ((from-cursor cursor)
-        (to-cursor   unit))
-    (apply-at-cursor-until continuation from-cursor
-                           (lambda (cursor)
-                             (or (c:cursor= cursor to-cursor)
-                                 (c:end-of-buffer-p cursor)))
-                           nil #'item-after-cursor*)))
-
-(defmethod apply-from-cursor ((continuation t)
-                              (cursor       c:cursor)
-                              (unit         c:cursor)
-                              (direction    (eql :backward)))
-  (let ((from-cursor cursor)
-        (to-cursor   unit))
-    (apply-at-cursor-until continuation from-cursor
-                           (lambda (cursor)
-                             (or (c:cursor= cursor to-cursor)
-                                 (c:beginning-of-buffer-p cursor)))
-                           nil #'item-before-cursor*)))
 
 ;;; Item
 
-(defmethod apply-from-cursor ((continuation t)
-                              (cursor       c:cursor)
-                              (unit         item)
-                              (direction    (eql :forward)))
-  (let ((item (item-after-cursor* cursor)))
-    (funcall continuation cursor item)))
-
-(defmethod apply-from-cursor ((continuation t)
-                              (cursor       c:cursor)
-                              (unit         item)
-                              (direction    (eql :backward)))
-  (let ((item (item-before-cursor* cursor)))
-    (funcall continuation cursor item)))
-
 ;;; Line
-
-(defmethod apply-from-cursor ((continuation t)
-                              (cursor       c:cursor)
-                              (unit         semi-line)
-                              (direction    (eql :forward)))
-  (flet ((donep (cursor)
-           (or (c:end-of-buffer-p cursor)
-               (c:end-of-line-p cursor))))
-    (declare (dynamic-extent #'donep))
-    (apply-at-cursor-until
-     continuation cursor #'donep nil #'item-after-cursor*)))
-
-(defmethod apply-from-cursor ((continuation t)
-                              (cursor       c:cursor)
-                              (unit         semi-line)
-                              (direction    (eql :backward)))
-  (flet ((donep (cursor)
-           (or (c:beginning-of-buffer-p cursor)
-               (c:beginning-of-line-p cursor))))
-    (declare (dynamic-extent #'donep))
-    (apply-at-cursor-until
-     continuation cursor #'donep nil #'item-before-cursor*)))
-
-(defmethod apply-from-cursor ((continuation t)
-                              (cursor       c:cursor)
-                              (unit         line-boundary)
-                              (direction    (eql :forward)))
-  (c:end-of-line cursor))
-
-(defmethod apply-from-cursor ((continuation t)
-                              (cursor       c:cursor)
-                              (unit         line-boundary)
-                              (direction    (eql :backward)))
-  (c:beginning-of-line cursor))
-
-(defmethod apply-from-cursor ((continuation t)
-                              (cursor       c:cursor)
-                              (unit         line)
-                              (direction    (eql :forward)))
-  ;; What this does in most cases is moving the to the start/end of
-  ;; the line then process all items contained in the line towards and
-  ;; up to the opposite end of the line.
-  (apply-from-cursor continuation cursor line-boundary :backward)
-  (let ((end-of-line-seen-p nil))
-    (flet ((donep (cursor)
-             (or end-of-line-seen-p
-                 (c:end-of-buffer-p cursor)
-                 (when (c:end-of-line-p cursor)
-                   (setf end-of-line-seen-p t)
-                   nil))))
-      (declare (dynamic-extent #'donep))
-      (apply-at-cursor-until
-       continuation cursor #'donep nil #'item-after-cursor*))))
-
-(defmethod apply-from-cursor ((continuation t)
-                              (cursor       c:cursor)
-                              (unit         line)
-                              (direction    (eql :backward)))
-  ;; What this does in most cases is moving the to the start/end of
-  ;; the line then process all items contained in the line towards and
-  ;; up to the opposite end of the line.
-  (apply-from-cursor continuation cursor line-boundary :forward)
-  (let ((beginning-of-line-seen-p nil))
-    (flet ((donep (cursor)
-             (or beginning-of-line-seen-p
-                 (c:beginning-of-buffer-p cursor)
-                 (when (c:beginning-of-line-p cursor)
-                   (setf beginning-of-line-seen-p t)
-                   nil))))
-      (declare (dynamic-extent #'donep))
-      (apply-at-cursor-until
-       continuation cursor #'donep nil #'item-before-cursor*))))
 
 ;;; Prose units
 
 ;;; Word
 
-(defmethod apply-from-cursor ((continuation t)
-                              (cursor       c:cursor)
-                              (unit         word)
-                              (direction    (eql :forward)))
-  ;; Skip to word without applying effects.
-  (apply-at-cursor-until
-   (lambda (cursor item)
-     (declare (ignore item))
-     (move-item-forward cursor))
-   cursor #'c:end-of-buffer-p #'word-constituent-p #'item-after-cursor*)
-  ;; Operate on word.
-  (apply-at-cursor-until
-   continuation cursor
-   #'c:end-of-buffer-p
-   (complement #'word-constituent-p) #'item-after-cursor*))
-
-(defmethod apply-from-cursor ((continuation t)
-                              (cursor       c:cursor)
-                              (unit         word)
-                              (direction    (eql :backward)))
-  ;; Skip to word without applying effects.
-  (apply-at-cursor-until
-   (lambda (cursor item)
-     (declare (ignore item))
-     (move-item-backward cursor))
-   cursor #'c:beginning-of-buffer-p #'word-constituent-p #'item-before-cursor*)
-  ;; Operate on word.
-  (apply-at-cursor-until
-   continuation cursor
-   #'c:beginning-of-buffer-p
-   (complement #'word-constituent-p) #'item-before-cursor*))
-
 ;;; Sentence
-
-(defmethod apply-from-cursor ((continuation t)
-                              (cursor       c:cursor)
-                              (unit         sentence)
-                              (direction    (eql :forward)))
-  (loop :while (end-of-sentence-p cursor)
-        :do (move-item-forward cursor))
-  (apply-at-cursor-until
-   continuation cursor #'end-of-sentence-p nil #'item-after-cursor*))
-
-(defmethod apply-from-cursor ((continuation t)
-                              (cursor       c:cursor)
-                              (unit         sentence)
-                              (direction    (eql :backward)))
-  (loop :while (beginning-of-sentence-p cursor)
-        :do (move-item-backward cursor))
-  (apply-at-cursor-until
-   continuation cursor #'beginning-of-sentence-p nil #'item-before-cursor*))
 
 ;;; Paragraph
 
-(defmethod apply-from-cursor ((continuation t)
-                              (cursor       c:cursor)
-                              (unit         paragraph)
-                              (direction    (eql :forward)))
-  (let ((force-one? nil))
-    (if (beginning-of-paragraph-p cursor)
-        ;; If point is between paragraphs, that is at the beginning of
-        ;; one paragraph and at the end of some other, process at
-        ;; least one item.
-        (setf force-one? (end-of-paragraph-p cursor))
-        ;; If point is at the end of a paragraph but not at the
-        ;; beginning of some other paragraph, move forward until no
-        ;; longer at the end of a paragraph.
-        (loop :while (end-of-paragraph-p cursor)
-              :do (move-item-forward cursor)))
-    (apply-at-cursor-until
-     continuation cursor (lambda (cursor)
-                           (if force-one?
-                               (setf force-one? nil)
-                               (end-of-paragraph-p cursor)))
-     nil #'item-after-cursor*)))
-
-(defmethod apply-from-cursor ((continuation t)
-                              (cursor       c:cursor)
-                              (unit         paragraph)
-                              (direction    (eql :backward)))
-  (loop :while (beginning-of-paragraph-p cursor)
-        :do (move-item-backward cursor))
-  (apply-at-cursor-until
-   continuation cursor #'beginning-of-paragraph-p nil #'item-before-cursor*))
-
 ;;; Buffer
-
-(defmethod apply-from-cursor ((continuation t)
-                              (cursor       c:cursor)
-                              (unit         semi-buffer)
-                              (direction    (eql :forward)))
-  (apply-at-cursor-until
-   continuation cursor #'c:end-of-buffer-p nil #'item-after-cursor*))
-
-(defmethod apply-from-cursor ((continuation t)
-                              (cursor       c:cursor)
-                              (unit         semi-buffer)
-                              (direction    (eql :backward)))
-  (apply-at-cursor-until
-   continuation cursor #'c:beginning-of-buffer-p nil #'item-before-cursor*))
-
-(defmethod apply-from-cursor ((continuation t)
-                              (cursor       c:cursor)
-                              (unit         buffer-boundary)
-                              (direction    (eql :forward)))
-  (unless (c:end-of-buffer-p cursor) ; TODO already checked?
-    (move-cursor-to-line cursor :last :end)))
-
-(defmethod apply-from-cursor ((continuation t)
-                              (cursor       c:cursor)
-                              (unit         buffer-boundary)
-                              (direction    (eql :backward)))
-  (unless (c:beginning-of-buffer-p cursor) ; TODO already checked?
-    (move-cursor-to-line cursor :first)))
-
-(defmethod apply-from-cursor ((continuation t)
-                              (cursor       c:cursor)
-                              (unit         buffer)
-                              (direction    t))
-  ;; What this does in most cases is moving the to the start/end of
-  ;; the buffer then process all items contained in the buffer towards
-  ;; and up to the opposite end of the buffer.
-  (let ((opposite (opposite-direction direction)))
-    (apply-from-cursor continuation cursor buffer-boundary opposite)
-    (apply-from-cursor continuation cursor semi-buffer direction)))
 
 ;;; Item transformers
 
@@ -403,8 +157,8 @@ The beginning and end of the buffer also delimit paragraphs."))
              (funcall transform item)
              (move-item-forward cursor))
             (t
-             (c:delete-item cursor)
-             (c:insert-item cursor (funcall transform item)))))))
+             (delete-item-forward cursor)
+             (insert-item cursor (funcall transform item)))))))
 
 (defmethod item-transformer ((transform t) (direction (eql :backward)))
   (let ((transform (a:ensure-function transform)))
@@ -413,6 +167,6 @@ The beginning and end of the buffer also delimit paragraphs."))
              ;; No buffer change but transformer may change state.
              (funcall transform item))
             (t
-             (c:erase-item cursor)
-             (c:insert-item cursor (funcall transform item))))
+             (delete-item-backward cursor)
+             (insert-item cursor (funcall transform item))))
       (move-item-backward cursor))))

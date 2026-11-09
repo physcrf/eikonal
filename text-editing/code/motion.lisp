@@ -9,49 +9,31 @@
 ;;; Movement primitives
 
 (flet ((move-maybe-keeping-position (cursor new-line preferred-position)
-         (let* ((preferred-position (when preferred-position
-                                      (coerce-to-position
-                                       preferred-position new-line)))
-                (effective-position (min (or preferred-position
-                                             (c:cursor-position cursor))
-                                         (c:item-count new-line))))
-           (move-cursor-to-line cursor new-line effective-position))))
+         (let* ((line-number (if (integerp new-line)
+                                 new-line
+                                 (cursor-line-number new-line)))
+                (width       (buffer-line-width (cursor-buffer cursor) line-number))
+                (preferred   (when preferred-position
+                               (case preferred-position
+                                 (:start 0)
+                                 (:end width)
+                                 (t (min preferred-position width)))))
+                (effective (min (or preferred (cursor-column cursor)) width)))
+           (move-cursor-to-line cursor line-number effective))))
 
   (defun move-line-forward (cursor &optional preferred-position)
     (check-type preferred-position (or null position-designator))
     (let ((next-line (next-line cursor)))
       (when (null next-line)
-        (error 'c:end-of-buffer))
+        (error 'buffer-boundary-error :direction :forward))
       (move-maybe-keeping-position cursor next-line preferred-position)))
 
   (defun move-line-backward (cursor &optional preferred-position)
     (check-type preferred-position (or null position-designator))
     (let ((previous-line (previous-line cursor)))
       (when (null previous-line)
-        (error 'c:beginning-of-buffer))
+        (error 'buffer-boundary-error :direction :backward))
       (move-maybe-keeping-position cursor previous-line preferred-position))))
-
-;;; `move' methods
-
-(macrolet ((define (direction mover)
-             `(defmethod move ((cursor    c:cursor)
-                               (unit      t)
-                               (direction (eql ,direction)))
-                (flet ((move-one (cursor item)
-                         (declare (ignore item))
-                         (,mover cursor)))
-                  (declare (dynamic-extent #'move-one))
-                  (apply-from-cursor #'move-one cursor unit direction)))))
-  (define :forward  move-item-forward)
-  (define :backward move-item-backward))
-
-(macrolet ((define (direction mover)
-             `(defmethod move ((cursor    c:cursor)
-                               (unit      line)
-                               (direction (eql ,direction)))
-                (,mover cursor))))
-  (define :forward  move-line-forward)
-  (define :backward move-line-backward))
 
 ;;; Specialized operations
 

@@ -46,51 +46,91 @@
 ;;;
 ;;; A cursor that feeds deleted items into an insertion item.
 
-(defclass recording-cursor (c:cursor)
-  ((%target :initarg  :target
-            :reader   target
-            :documentation
-            "The target cursor.")
-   (%entry  :initarg  :entry
-            :reader   entry
-            :documentation
-            "The insertion stack entry into which recorded items are stored.")))
+(defclass recording-cursor ()
+  ((%target :initarg :target
+            :reader target
+            :documentation "The wrapped cursor.")
+   (%entry :initarg :entry
+           :reader entry
+           :documentation
+           "The insertion stack entry into which recorded items are stored.")))
 
 (defmethod clone-cursor ((cursor recording-cursor) &rest args &key)
-  (apply #'clone-cursor (target cursor) args))
+  (make-instance 'recording-cursor
+                 :target (apply #'clone-cursor (target cursor) args)
+                 :entry  (entry cursor)))
 
 (defmethod clone-initargs append ((cursor recording-cursor))
   (list :target (target cursor) :entry (entry cursor)))
 
-;;; Forward cursor protocol methods to target cursor.
-(macrolet ((define (method-name)
-             `(defmethod ,method-name ((cursor recording-cursor))
-                (,method-name (target cursor)))))
-  (define c:buffer)
-  (define c:cursor-attached-p)
-  (define c:detach-cursor)
-  (define c:line)
-  (define c:cursor-position)
-  (define c:join-line)
-  (define delete-item-forward)
-  (define delete-item-backward))
+;;; Forward the neutral cursor accessors to the target cursor.
 
-(defmethod c:attach-cursor ((cursor recording-cursor) (line t)
-                            &optional (position nil positionp))
-  (apply #'c:attach-cursor (target cursor) line (when positionp (list position))))
+(defmethod cursor-buffer ((cursor recording-cursor))
+  (cursor-buffer (target cursor)))
 
-(defmethod (setf c:cursor-position) ((new-value t) (cursor recording-cursor))
-  (setf (c:cursor-position (target cursor)) new-value))
+(defmethod cursor-line-number ((cursor recording-cursor))
+  (cursor-line-number (target cursor)))
 
-(defmethod delete-item-forward :before ((cursor recording-cursor))
+(defmethod cursor-column ((cursor recording-cursor))
+  (cursor-column (target cursor)))
+
+(defmethod cursor-at-end-of-buffer-p ((cursor recording-cursor))
+  (cursor-at-end-of-buffer-p (target cursor)))
+
+(defmethod cursor-beginning-of-buffer-p ((cursor recording-cursor))
+  (cursor-beginning-of-buffer-p (target cursor)))
+
+(defmethod cursor-end-of-line-p ((cursor recording-cursor))
+  (cursor-end-of-line-p (target cursor)))
+
+(defmethod cursor-beginning-of-line-p ((cursor recording-cursor))
+  (cursor-beginning-of-line-p (target cursor)))
+
+(defmethod cursor-item-after ((cursor recording-cursor))
+  (cursor-item-after (target cursor)))
+
+(defmethod cursor-item-before ((cursor recording-cursor))
+  (cursor-item-before (target cursor)))
+
+(defmethod cursor-forward-item ((cursor recording-cursor))
+  (cursor-forward-item (target cursor))
+  cursor)
+
+(defmethod cursor-backward-item ((cursor recording-cursor))
+  (cursor-backward-item (target cursor))
+  cursor)
+
+(defmethod move-cursor-to-line ((cursor recording-cursor) line &optional position)
+  (move-cursor-to-line (target cursor) line position)
+  cursor)
+
+(defmethod cursor-same-p ((first recording-cursor) second)
+  (cursor-same-p (target first) second))
+
+(defmethod cursor-same-p (first (second recording-cursor))
+  (cursor-same-p first (target second)))
+
+(defmethod cursor-before-p ((first recording-cursor) second)
+  (cursor-before-p (target first) second))
+
+(defmethod cursor-before-p (first (second recording-cursor))
+  (cursor-before-p first (target second)))
+
+;;; Record the deleted item, then delete in the target cursor.
+
+(defmethod delete-item-forward ((cursor recording-cursor))
   (let ((target (target cursor)))
-    (unless (c:end-of-buffer-p target)
-      (push (item-after-cursor* target) (forward (entry cursor))))))
+    (unless (cursor-at-end-of-buffer-p target)
+      (push (item-after-cursor* target) (forward (entry cursor))))
+    (delete-item-forward target)
+    cursor))
 
-(defmethod delete-item-backward :before ((cursor recording-cursor))
+(defmethod delete-item-backward ((cursor recording-cursor))
   (let ((target (target cursor)))
-    (unless (c:beginning-of-buffer-p target)
-      (push (item-before-cursor* target) (backward (entry cursor))))))
+    (unless (cursor-beginning-of-buffer-p target)
+      (push (item-before-cursor* target) (backward (entry cursor))))
+    (delete-item-backward target)
+    cursor))
 
 ;;; Bind `*site*' to the site for which an operation is currently
 ;;; being invoked.
@@ -101,7 +141,7 @@
   (let ((*site* target))
     (call-next-method)))
 
-(defmethod delete :around ((cursor c:cursor) (unit t) (direction t))
+(defmethod delete :around ((cursor t) (unit t) (direction t))
   (let ((site *site*))
     (if (or (null site) (typep cursor 'recording-cursor))
         ;; No associated site or CURSOR already is a

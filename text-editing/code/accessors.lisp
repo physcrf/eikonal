@@ -116,10 +116,6 @@ MAKE-INSTANCE 具体 cursor 类。"))
     (declare (ignore condition))
     nil))
 
-(defmethod buffer-error-p ((condition c:cluffer-error))
-  (declare (ignore condition))
-  t)
-
 (defgeneric buffer-boundary-error-p (condition)
   (:documentation
    "CONDITION 是不是「移动越过了缓冲区/行的边界」这一类预期失败。
@@ -130,10 +126,6 @@ text-document 时只改这个方法。")
     (declare (ignore condition))
     nil))
 
-(defmethod buffer-boundary-error-p ((condition c:end-of-buffer))
-  (declare (ignore condition))
-  t)
-
-(defmethod buffer-boundary-error-p ((condition c:beginning-of-buffer))
+(defmethod buffer-boundary-error-p ((condition buffer-boundary-error))
   (declare (ignore condition))
   t)

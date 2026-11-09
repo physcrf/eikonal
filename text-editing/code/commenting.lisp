@@ -10,7 +10,7 @@
 
 ;; 光标特化写成 C:CURSOR 而不是 T：下面还有一条 (C:CURSOR, T) 的块注释方法，CLOS 先比
 ;; 第一个参数，写 T 的话它永远被块注释那条盖住（实测 "hello" 被注释成 "# hello #"）。
-(defmethod comment ((cursor c:cursor) (unit line) (direction t)
+(defmethod comment ((cursor t) (unit line) (direction t)
                     &key (comment-syntax ";; "))
   (with-cloned-cursor (cursor cursor)
     (back-to-indentation cursor)
@@ -29,7 +29,7 @@
 
 ;;; Other units
 
-(defmethod comment ((cursor c:cursor) (unit t) (direction t)
+(defmethod comment ((cursor t) (unit t) (direction t)
                     &key (comment-syntax "#|"))
   (let ((open   comment-syntax)
         (close  (reverse comment-syntax))

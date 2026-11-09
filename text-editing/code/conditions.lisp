@@ -98,6 +98,13 @@
 
 ;;; Delimiter conditions
 
+(define-condition buffer-boundary-error (editing-condition)
+  ((%direction :initarg :direction :reader buffer-boundary-error-direction))
+  (:report
+   (lambda (condition stream)
+     (format stream "~@<Cursor is at the ~a boundary of the buffer.~@:>"
+             (buffer-boundary-error-direction condition)))))
+
 (define-condition delimiter-condition (editing-condition)
   ((%delimiter :initarg :delimiter
                :reader  delimiter))

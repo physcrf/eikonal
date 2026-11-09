@@ -6,11 +6,11 @@
 
 (cl:in-package #:eikonal.text.editing)
 
-(defmethod transpose ((cursor c:cursor) (unit t) (direction t))
+(defmethod transpose ((cursor t) (unit t) (direction t))
   (let* ((middle   cursor)
-         (buffer   (c:buffer middle))
-         (line     (c:line middle))
-         (position (c:cursor-position middle))
+         (buffer   (cursor-buffer middle))
+         (line     (cursor-line-number middle))
+         (position (cursor-column middle))
          (first    '())
          (second   '()))
     (with-temporary-cursor (start buffer :line line :position position)

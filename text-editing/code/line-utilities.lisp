@@ -8,7 +8,16 @@
 (cl:in-package #:eikonal.text.editing)
 
 (defgeneric next-line (thing)
-  (:documentation "The line after THING, or NIL at the last line."))
+  (:documentation "The line after THING, or NIL at the last line.")
+  (:method ((cursor t))
+    (let* ((buffer (cursor-buffer cursor))
+           (line   (1+ (cursor-line-number cursor))))
+      (when (< line (buffer-line-count buffer))
+        line))))
 
 (defgeneric previous-line (thing)
-  (:documentation "The line before THING, or NIL at the first line."))
+  (:documentation "The line before THING, or NIL at the first line.")
+  (:method ((cursor t))
+    (let ((line (1- (cursor-line-number cursor))))
+      (when (>= line 0)
+        line))))

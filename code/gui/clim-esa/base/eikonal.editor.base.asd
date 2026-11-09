@@ -11,7 +11,6 @@
                ;; edit 这一个 nickname 与 DOCUMENT.LISP 的引用）
                ;; 和 CLUFFER 以前靠 EIKONAL.BASE 传递，ALEXANDRIA 靠 CLIM 传递。
                "alexandria"
-               "eikonal.cluffer"
                "eikonal.text.editing"
                "eikonal.stealth-mixin"
                "eikonal.esclados.standard-key-bindings"

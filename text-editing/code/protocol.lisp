@@ -18,23 +18,10 @@
 
 (defgeneric delete-item-backward (cursor))
 
-(defgeneric clone-cursor (cursor &rest initargs &key class &allow-other-keys)
-  (:method ((cursor c:cursor) &rest initargs &key (class (class-of cursor)))
-    (let ((initargs (append (a:remove-from-plist initargs :class :attach)
-                            (clone-initargs cursor))))
-      (apply #'make-instance class initargs)))
-  (:method :around ((cursor c:cursor) &key (attach t) line position)
-    (let ((new-cursor (call-next-method)))
-      (when attach
-        (let ((line     (or line     (c:line cursor)))
-              (position (or position (c:cursor-position cursor))))
-          (c:attach-cursor new-cursor line position)))
-      new-cursor)))
+(defgeneric clone-cursor (cursor &rest initargs &key class &allow-other-keys))
 
 (defgeneric clone-initargs (cursor)
-  (:method-combination append)
-  (:method append ((cursor c:cursor))
-    '()))
+  (:method-combination append))
 
 ;;; Unit protocol
 
@@ -268,12 +255,6 @@ to return one result for each site or bundle conditions for multiple
 sites in a single condition."))
 
 ;;; Default behavior
-
-(defmethod perform ((target c:buffer) (operation t) &rest operation-arguments)
-  (apply #'perform (site target) operation operation-arguments))
-
-(defmethod perform ((target c:cursor) (operation t) &rest operation-arguments)
-  (apply operation target operation-arguments))
 
 (defmacro operates-on-site (operation)
   `(defmethod perform ((target site) (operation (eql ',operation))

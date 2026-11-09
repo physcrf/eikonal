@@ -229,17 +229,12 @@
     "edit:perform buffer 'edit:delete"
     "edit:perform buffer 'edit:change-case"
     "edit:perform buffer 'edit:transpose"
-    "edit:perform buffer 'edit.exp:"
-    "eikonal.cluffer:join-line"
-    "eikonal.cluffer:delete-items-at-position"
     "delete-items-at-position"))
 
 (defparameter *t7-write-whitelist*
   '(("code/base/derived-buffer.lisp" . "派生缓冲区整体重建：C2 收成一处显式 API")
-    ("code/base/document-edits.lisp" . "原始编辑记录：四个原语上的 :around")
-    ("code/base/document-adapter.lisp" . "buffer 后端实现")
-    ;; P3：text-document 的 text.editing 方法定义（insert-items/delete-item-*）。
-    ;; 它写的是 document 协议，不直接写 Cluffer；扫描器看到方法名就命中，故显式登记。
+    ;; text-document 的 text.editing 方法定义（insert-items/delete-item-*）。
+    ;; 它写的是 document 协议；扫描器看到方法名就命中，故显式登记。
     ("code/base/document-cursor-edit.lisp" . "text-document 后端实现")))
 
 (defun t7-whitelisted-p (path)

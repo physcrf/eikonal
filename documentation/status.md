@@ -257,8 +257,9 @@ selected=167 passed=167 failed=0`）。第一次跑选了 167 个但含第三方
   扫描（54ms，三个后端相同），旧 `EDIT.SEARCH` 引擎 GUI 不用、仍只服务 Cluffer。
   剩余：`:DOCUMENT` legacy 路径与对象节点（text-document 的行宽/插入），之后进 P4
   删 cluffer。P4 已开始：默认 `make-empty-standard-buffer` 已返回 text-buffer，
-  `standard-buffer` / `document-adapter` / `document-edits` 已删除；`code/base`
-  的 `cluffer:` 引用为 0，只剩 text-editing 的 c: 方法与 cluffer 包本身；legacy `EDIT.SEARCH` 引擎与死掉的 expression/case
+  `standard-buffer` / `document-adapter` / `document-edits` 已删除，`cluffer/`
+  与 `eikonal.cluffer*` 系统也已删除；text-editing 的 `c:` 引用归零（全部
+  改用 document cursor 的中立访问器）；legacy `EDIT.SEARCH` 引擎与死掉的 expression/case
   命令已删（text-editing 的 c: 486→431）；对象节点已能进 text-document（混合行
   编辑、对象 fragment、.eik 文件缓冲区），GUI 不再创建 standard-buffer；document 事务已支持 command 级合并撤销，
   undo/session-undo 审计已迁到 text-buffer；`storage-boundary` 门禁钉住剩余边界。

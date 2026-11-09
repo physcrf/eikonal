@@ -22,7 +22,7 @@
 (defmethod set-mark ((site site))
   (let* ((point    (point site))
          (old-mark (mark site))
-         (new-mark (clone-cursor point :class 'eikonal.cluffer.standard-line:left-sticky-cursor)))
+         (new-mark (clone-cursor point)))
     (when old-mark (push old-mark (mark-stack site)))
     (setf (mark-active-p site) t
           (mark          site) new-mark))) ; return new mark
@@ -39,14 +39,12 @@
 
 (defmethod pop-mark ((site site))
   (let* ((old-mark (mark-or-error site))
-         (line     (c:line old-mark))
-         (position (c:cursor-position old-mark))
+         (line     (cursor-line-number old-mark))
+         (position (cursor-column old-mark))
          (new-mark (if (null (mark-stack site))
                        (error 'mark-stack-empty-error :site site)
                        (pop (mark-stack site))))
          (point    (point site)))
-    (when old-mark
-      (c:detach-cursor old-mark))
     (setf (mark          site) new-mark
           (mark-active-p site) nil)
     (move-cursor-to-line point line position)
@@ -69,7 +67,7 @@
                  (mark          site) mark
                  (mark-active-p site) t))
           ((not (mark-active-p site))
-           (move-cursor-to-line mark (c:line point) (c:cursor-position point))
+           (move-cursor-to-line mark (cursor-line-number point) (cursor-column point))
            (setf (mark-active-p site) t)))
     (let ((mover  (ecase direction
                     (:forward  #'move-item-forward)
@@ -86,10 +84,10 @@
          ;; like that, move POINT to the first such location.
          (when firstp
            (when (ecase direction
-                   (:forward  (c:cursor< cursor point))
-                   (:backward (c:cursor< point cursor)))
+                   (:forward  (cursor-before-p cursor point))
+                   (:backward (cursor-before-p point cursor)))
              (move-cursor-to-line
-              point (c:line cursor) (c:cursor-position cursor)))
+              point (cursor-line-number cursor) (cursor-column cursor)))
            (setf firstp nil))
          (funcall mover cursor))
        mark unit direction))))
@@ -101,12 +99,6 @@
 ;;; depends on the mark cursor.
 
 (defgeneric compute-region-arguments (target operation unit)
-  (:method ((target c:cursor) (operation t) (unit c:cursor))
-    (let ((point target)
-          (mark  unit))
-      (if (c:cursor< mark point)
-          (values mark point)
-          (values point mark))))
   (:method ((target site) (operation t) (unit t))
     (values (point target) unit))
   (:method ((target site) (operation t) (unit region))

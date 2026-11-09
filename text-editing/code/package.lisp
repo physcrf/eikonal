@@ -15,7 +15,7 @@
    (#:a  #:alexandria)
    (#:pi #:eikonal.utilities.print-items)
 
-   (#:c  #:eikonal.cluffer))
+)
 
   ;; Types
   (:export

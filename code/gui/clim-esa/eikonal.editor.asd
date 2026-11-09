@@ -12,7 +12,6 @@
                ;; 等包，由伞系统带进来）、CLUFFER、TEXT.EDITING，以及 BUFFER-SWITCH.LISP
                ;; 里切缓冲区用到的 ESA 的 frame 与 utilities。
                "eikonal.clim"
-               "eikonal.cluffer"
                ;; 折叠机制是核心系统（纯 CL）：聊天面板的展开状态、分组都建立在它上面。
                ;; 它不依赖 chat/document/CLIM，方向只有 editor/chat → fold。
                "eikonal.fold"

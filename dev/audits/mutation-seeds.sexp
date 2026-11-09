@@ -32,10 +32,6 @@
 (:id "internal-commands-visible-in-mx" :audit "command-layer" :file
  "code/gui/clim-esa/base/command-source.lisp" :find "(not (internal-command-p name)))" :replace
  "(progn name t))" :why "所有内部命令都进了用户入口：M-x/帮助/用户键绑定会被 COM- 命令淹没")
-(:id "raw-cluffer-write-outside-allowlist" :audit "document-write-paths" :file "code/base/file-io.lisp" :find
- "(setf (buffer-saved-document buffer)" :replace "(eikonal.cluffer:insert-item buffer 0 nil)
-  (setf (buffer-saved-document buffer)"
- :why "绕过 document 协议直接写 Cluffer：撤销/注解/监听者全部不更新")
 (:id "buffer-modified-p-always-true" :audit "file-io" :file "code/base/file-io.lisp" :find
  "(not (equal (document-form (document-of-buffer buffer))
               (buffer-saved-document buffer))))"
@@ -60,9 +56,6 @@
 (:id "position-map-insertion-at-point-stays" :audit "document-model" :file
  "code/document/protocol-position.lisp" :find "((< index insertion-index) position)" :replace
  "((<= index insertion-index) position)" :why "插入点的位置默认不前移（ADVANCE 语义丢了）：编辑后光标留在插入的节点前")
-(:id "projection-view-never-syncs" :audit "document-projection" :file "cluffer/document/view.lisp" :find
- "(unless (and revision (eql revision (slot-value view 'revision)))" :replace "(unless (null revision)" :why
- "revision 变了也不同步：Cluffer 文档视图永远拿第一次的节点，编辑不可见")
 (:id "annotation-projects-zero-length" :audit "annotation-authority" :file "code/base/document-adapter.lisp"
  :find "                                   (decoration-end-line decoration)
                                    (decoration-end-column decoration)"

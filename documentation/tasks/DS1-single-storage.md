@@ -210,6 +210,11 @@ caret     := atomic | editable（profile + 按 kind 覆盖）
   fragment 的注解按插入点换算成 decorations。**C-y 在 text-buffer 上可用**；
   带 inline object 的 fragment 仍只支持 Cluffer 目标（P4 对象路径）。
   `check-text-buffer` 67 项。
+- ✅ **Cluffer 删除（2026-11-10）**：`cluffer/` 整个目录、`eikonal.cluffer*`
+  系统依赖、`text-editing` 的 Cluffer 后端与测试全部删除；text-editing 的
+  `c:` 引用 **0**（storage-boundary 上限归零）；`text-editing` 现在只用
+  cursor-* / buffer-line-* 中立访问器，document cursor 提供实现。剩下
+  `stealth-mixin`（文件元数据混入）等下一刀。
 - ✅ **text-editing 开始去 Cluffer（2026-11-10）**：accessors 的 22 个
   c:cursor 方法、cursor-utilities 的 3 个删除；predicates / line-utilities /
   direction / types / delimiter-pairs / deletion 改为中立访问器，delete 方法
