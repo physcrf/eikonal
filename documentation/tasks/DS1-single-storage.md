@@ -205,6 +205,11 @@ caret     := atomic | editable（profile + 按 kind 覆盖）
   **1 个文件 1 处**（只剩 standard-buffer 的引导填充）。
 - 新增门禁 `storage-boundary`（131）：GUI 零 `cluffer:`；`code/base` 只允许
   6 个后端文件；`text-editing` 的 `c:` 引用 ≤486，P4 每清一块往下调。
+- ✅ **yank / insert-fragment 走 document（2026-11-09）**：`insert-fragment`
+  用 `edit:cursor-*` 取位置，节点经 `insert-nodes-at-cursor` 进 document；
+  fragment 的注解按插入点换算成 decorations。**C-y 在 text-buffer 上可用**；
+  带 inline object 的 fragment 仍只支持 Cluffer 目标（P4 对象路径）。
+  `check-text-buffer` 67 项。
 - ✅ **删 legacy `EDIT.SEARCH`（2026-11-09）**：GUI 的 isearch 本来就在
   `BUFFER-TEXT` 上扫描，这套 Cluffer 游标的增量搜索引擎没有用户；整块删除
   （`text-editing/code/search` 与 test/search、`search-state-mixin` 从

@@ -62,7 +62,6 @@
 (defparameter *base-cluffer-files*
   '("code/base/document-adapter.lisp"
     "code/base/document-edits.lisp"
-    "code/base/fragment-buffer.lisp"
     "code/base/file-io.lisp"
     "code/base/file-io-write.lisp"
     ;; P4 要删的类定义本身（mixin 里有 cluffer 的 buffer/line 父类）。

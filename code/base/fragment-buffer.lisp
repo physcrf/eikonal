@@ -100,8 +100,8 @@ edit; the fragment's annotations become decorations over the inserted range.
 Fragment annotations are newest first; they are added oldest first so the newest
 still wins in LINE-DECORATION-LIST."
   (let* ((point (edit:point buffer))
-         (line (eikonal.cluffer:line-number point))
-         (column (eikonal.cluffer:cursor-position point)))
+         (line (edit:cursor-line-number point))
+         (column (edit:cursor-column point)))
     (insert-nodes-at-cursor buffer point
                             (doc:document-fragment-nodes fragment))
     (dolist (annotation (reverse (doc:document-fragment-annotations fragment)))
@@ -116,5 +116,5 @@ still wins in LINE-DECORATION-LIST."
             (add-decoration buffer start-line start-column end-line end-column
                             (fragment-annotation-attributes fragment annotation))))))
     (values (list line column)
-            (list (eikonal.cluffer:line-number point)
-                  (eikonal.cluffer:cursor-position point)))))
+            (list (edit:cursor-line-number point)
+                  (edit:cursor-column point)))))

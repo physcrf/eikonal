@@ -313,6 +313,30 @@
                 '(:text))
          (format nil "~s" (eikonal.document:document-fragment-nodes fragment))))
 
+(let* ((source (eikonal.base:make-text-buffer-from-string "hello"))
+       (target (eikonal.base:make-text-buffer-from-string "abc")))
+  (eikonal.base:add-decoration source 0 0 0 2 (list :ink :red :tag :frag))
+  (let* ((fragment (eikonal.base:buffer-fragment source 0 0 0 5))
+         (point (eikonal.text.editing:point target)))
+    (eikonal.text.editing:move-cursor-to-line point 0 1)
+    (multiple-value-bind (start end)
+        (eikonal.base:insert-fragment target fragment)
+      (check "text-buffer 的 yank 把正文插到 point"
+             (string= (eikonal.base:buffer-text target) "ahellobc")
+             (format nil "~s" (eikonal.base:buffer-text target)))
+      (check "yank 返回插入区间"
+             (equal (list start end) '((0 1) (0 6)))
+             (format nil "~s" (list start end)))
+      (check "yank 把 fragment 的注解变成 decoration"
+             (let ((decoration (first (eikonal.base:buffer-decorations target))))
+               (and decoration
+                    (equal (list (eikonal.base:decoration-start-line decoration)
+                                 (eikonal.base:decoration-start-column decoration)
+                                 (eikonal.base:decoration-end-line decoration)
+                                 (eikonal.base:decoration-end-column decoration))
+                           '(0 1 0 3))))
+             (format nil "~s" (eikonal.base:buffer-decorations target))))))
+
 ;;; ---------------------------------------------------------------------------
 ;;; 2. 改动标记
 ;;; ---------------------------------------------------------------------------

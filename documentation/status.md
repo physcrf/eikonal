@@ -260,7 +260,8 @@ selected=167 passed=167 failed=0`）。第一次跑选了 167 个但含第三方
   standard-buffer 的引导填充（1 个文件 1 处）；legacy `EDIT.SEARCH` 引擎已删
   （text-editing 的 c: 486→442）；`storage-boundary` 门禁钉住剩余边界。
   document cursor 已补 item/line/semi-line/word/sentence/paragraph/buffer 的 move，
-  C-k/M-d/M-BS/M-e/C-down/删段在 text-buffer 上可用。
+  C-k/M-d/M-BS/M-e/C-down/删段在 text-buffer 上可用；C-y（insert-fragment）也走
+  document，带对象的 fragment 仍只支持 Cluffer 目标。
 
 - **词边界（WB1，已完成 core，2026-11-05）**：`next-word-boundary` 统一 C-左/右、
   C-S-左/右、`M-@`、`M-d`/`M-BS`；默认 Unicode provider（中文按字、中文标点是边界，
