@@ -21,6 +21,12 @@
 ;;; 插入
 ;;; ---------------------------------------------------------------------------
 
+(defmethod edit:call-with-cloned-cursor
+    (continuation (cursor document-cursor)
+     &key buffer cursor-class line position)
+  (declare (ignore buffer cursor-class line position))
+  (funcall continuation (edit:clone-cursor cursor)))
+
 (defun %document-cursor-insert (cursor text)
   "在 CURSOR 处插入 TEXT（可含换行）；返回 CURSOR。"
   (unless (plusp (length text))

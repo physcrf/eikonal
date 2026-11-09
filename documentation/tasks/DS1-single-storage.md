@@ -210,6 +210,11 @@ caret     := atomic | editable（profile + 按 kind 覆盖）
   fragment 的注解按插入点换算成 decorations。**C-y 在 text-buffer 上可用**；
   带 inline object 的 fragment 仍只支持 Cluffer 目标（P4 对象路径）。
   `check-text-buffer` 67 项。
+- ✅ **审计迁移第二批（2026-11-09）**：main-surface / text-mode / modes 改用
+  text-buffer；配套 text.editing 中立化：`call-with-cloned-cursor` 变 generic
+  （document cursor 克隆自身位置）、document cursor 补 `items` 与
+  `buffer-boundary` / `line-boundary` 的 move；text-document 的写方法检查
+  `buffer-read-only-p`（session 先建好也能拒绝只读写）。
 - ✅ **审计迁移第一批（2026-11-09）**：undo / session-undo / document-surface /
   annotation-authority / document-capabilities / document-bypass /
   command-contract / agent-eval 改用 text-buffer 并全绿；`buffer-line-items` /

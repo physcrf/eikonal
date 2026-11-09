@@ -73,7 +73,7 @@
 ;;; 2. 组合顺序：PRIORITY 优先，与开启顺序无关
 ;;; ---------------------------------------------------------------------------
 
-(defvar *buffer* (eikonal.base:make-empty-standard-buffer))
+(defvar *buffer* (eikonal.base:make-text-buffer-from-string ""))
 
 (eikonal.editor.base:set-buffer-mode *buffer* audit-child nil)
 ;; 故意先开低优先级、后开高优先级：排序不该跟着开启顺序走
@@ -119,7 +119,7 @@
 
 (check "没有模式时摘要说 fundamental"
        (equal (eikonal.base:mode-summary-string
-               (eikonal.base:make-empty-standard-buffer))
+               (eikonal.base:make-text-buffer-from-string ""))
               "无模式（fundamental 行为）"))
 
 (check "DESCRIBE-MODE 命令已定义"
@@ -178,7 +178,7 @@
 (defmethod eikonal.base:mode-leave ((mode audit-state-minor) buffer state)
   (setf (audit-state-left state) buffer))
 
-(let* ((buffer (eikonal.base:make-empty-standard-buffer))
+(let* ((buffer (eikonal.base:make-text-buffer-from-string ""))
        (mode audit-state-mode))
   (eikonal.editor.base:set-buffer-mode buffer mode nil)
   (let ((state (eikonal.base:buffer-mode-state buffer mode)))
@@ -200,7 +200,7 @@
   (eikonal.editor.base:set-buffer-mode buffer nil nil)
   (check "清成 NIL 后没有模式" (null (eikonal.base:buffer-mode buffer))))
 
-(let ((buffer (eikonal.base:make-empty-standard-buffer)))
+(let ((buffer (eikonal.base:make-text-buffer-from-string "")))
   (eikonal.base:enable-minor-mode buffer audit-state-minor)
   (let ((state (eikonal.base:buffer-mode-state buffer audit-state-minor)))
     (check "minor 进入后也有状态" (typep state 'audit-state))
@@ -209,7 +209,7 @@
            (null (eikonal.base:buffer-mode-state buffer audit-state-minor)))
     (check "minor 的 MODE-LEAVE 跑过" (eq (audit-state-left state) buffer))))
 
-(let ((buffer (eikonal.base:make-empty-standard-buffer)))
+(let ((buffer (eikonal.base:make-text-buffer-from-string "")))
   (eikonal.editor.base:set-buffer-mode buffer audit-major nil)
   (check "没有 STATE-CLASS 时状态是 NIL"
          (null (eikonal.base:buffer-mode-state buffer audit-major))))
@@ -224,7 +224,7 @@
   (declare (ignore buffer state))
   (error "故意的状态错误"))
 
-(let ((buffer (eikonal.base:make-empty-standard-buffer))
+(let ((buffer (eikonal.base:make-text-buffer-from-string ""))
       (reported nil))
   (let ((eikonal.base:*mode-error-reporter*
           (lambda (control &rest args)
@@ -294,7 +294,7 @@
                                         eikonal.text.editing:buffer :forward)
             'string)))
 
-(let ((buffer (eikonal.base:make-empty-standard-buffer)))
+(let ((buffer (eikonal.base:make-text-buffer-from-string "")))
   (eikonal.editor.base:set-buffer-mode buffer audit-comment-mode nil)
   (eikonal.text.editing:insert-items (eikonal.text.editing:point buffer) "hello")
   (check "注释前缀来自模式"
@@ -312,7 +312,7 @@
 
 (check "没有声明时默认 ;;"
        (equal (eikonal.base:buffer-comment-syntax
-               (eikonal.base:make-empty-standard-buffer))
+               (eikonal.base:make-text-buffer-from-string ""))
               ";; "))
 
 (check "M-; 绑到用户命令 COMMENT-LINE"

@@ -12,6 +12,19 @@
 
 ;;; --- 单位移动：line / semi-line / item（delete/kill/case 的区间端点）-------------
 
+(defmethod edit:items ((cursor document-cursor) (unit t) (direction t))
+  "document cursor 的 item 序列（整篇）；对象算一个 item，行间是 #\Newline。"
+  (declare (ignore direction))
+  (let* ((buffer (edit:cursor-buffer cursor))
+         (line-count (edit:buffer-line-count buffer))
+         (items '()))
+    (dotimes (line line-count)
+      (loop for item across (edit:buffer-line-items buffer line)
+            do (push item items))
+      (when (< line (1- line-count))
+        (push #\Newline items)))
+    (coerce (nreverse items) 'vector)))
+
 (defmethod edit:move ((cursor document-cursor)
                      (unit edit:item)
                      (direction (eql :forward)))
@@ -44,6 +57,25 @@
      cursor line
      (min (edit:cursor-column cursor)
           (edit:buffer-line-width (edit:cursor-buffer cursor) line)))))
+
+(defmethod edit:move ((cursor document-cursor)
+                     (unit edit:line-boundary) (direction t))
+  (let* ((buffer (edit:cursor-buffer cursor))
+         (line (edit:cursor-line-number cursor)))
+    (edit:move-cursor-to-line
+     cursor line
+     (if (eq direction :forward)
+         (edit:buffer-line-width buffer line)
+         0))))
+
+(defmethod edit:move ((cursor document-cursor)
+                     (unit edit:buffer-boundary) (direction t))
+  (let ((buffer (edit:cursor-buffer cursor)))
+    (if (eq direction :forward)
+        (edit:move-cursor-to-line
+         cursor (1- (edit:buffer-line-count buffer))
+         (edit:buffer-line-width buffer (1- (edit:buffer-line-count buffer))))
+        (edit:move-cursor-to-line cursor 0 0))))
 
 (defmethod edit:move ((cursor document-cursor)
                      (unit edit:semi-line)

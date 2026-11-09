@@ -15,9 +15,7 @@
   (ql:quickload "eikonal.eikon" :silent t))
 
 (defun make-buffer (&optional (text ""))
-  (let ((buffer (eikonal.base:make-empty-standard-buffer)))
-    (eikonal.text.editing:insert-items
-     (eikonal.text.editing:point buffer) text)
+  (let ((buffer (eikonal.base:make-text-buffer-from-string text)))
     (eikonal.document:document-clear-undo-history buffer)
     buffer))
 
@@ -122,11 +120,11 @@
            (eikonal.editor.base::return-buffer-from-document-surface frame)
            (setf frame nil)
            (check "回 line view 后 point 行同步"
-                  (= (eikonal.cluffer:line-number
+                  (= (eikonal.text.editing:cursor-line-number
                       (eikonal.text.editing:point buffer))
                      1))
            (check "回 line view 后 point 列同步"
-                  (= (eikonal.cluffer:cursor-position
+                  (= (eikonal.text.editing:cursor-column
                       (eikonal.text.editing:point buffer))
                      3))))
     (when frame
@@ -151,15 +149,15 @@
                         (surface-pane frame))))
            ;; 行尾就是 LINE-BREAK 上的位置（C-e 停下的地方）。
            (eikonal.editor.base:document-surface-set-caret
-            pane (eikonal.base:buffer-document-position buffer 0 3))
+            pane (eikonal.base:document-line-column-position buffer 0 3))
            (eikonal.editor.base::return-buffer-from-document-surface frame)
            (setf frame nil)
            (check "行尾回 line view 不跳到下一行"
-                  (= (eikonal.cluffer:line-number
+                  (= (eikonal.text.editing:cursor-line-number
                       (eikonal.text.editing:point buffer))
                      0))
            (check "行尾回 line view 的列是本行行尾"
-                  (= (eikonal.cluffer:cursor-position
+                  (= (eikonal.text.editing:cursor-column
                       (eikonal.text.editing:point buffer))
                      3))))
     (when frame

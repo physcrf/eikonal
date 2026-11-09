@@ -155,11 +155,19 @@
   (check-type cursor-var symbol)
   `(call-with-temporary-cursor (lambda (,cursor-var) ,@body) ,buffer ,@args))
 
-(defun call-with-cloned-cursor (continuation cursor
-                                &key (buffer       (c:buffer cursor))
-                                     (cursor-class nil cursor-class-supplied?)
-                                     (line         (c:line cursor))
-                                     (position     (c:cursor-position cursor)))
+(defgeneric call-with-cloned-cursor
+    (continuation cursor
+     &key buffer cursor-class line position)
+  (:documentation
+   "Call CONTINUATION with a clone of CURSOR; CLUFFER cursors are re-attached at
+the same line/position, document cursors carry their own position."))
+
+(defmethod call-with-cloned-cursor
+    (continuation (cursor c:cursor)
+     &key (buffer       (c:buffer cursor))
+          (cursor-class nil cursor-class-supplied?)
+          (line         (c:line cursor))
+          (position     (c:cursor-position cursor)))
   (let ((clone (apply #'clone-cursor cursor :attach nil
                       (if cursor-class-supplied?
                           (list :class cursor-class)

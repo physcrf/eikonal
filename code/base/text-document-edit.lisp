@@ -22,6 +22,11 @@
   `(let ((*text-document-node-edit* t))
      ,@body))
 
+(defun %check-text-document-writable (document)
+  "text-buffer 的只读标记在 document 写路径上也要生效（session 可能先建好）。"
+  (when (typep document 'buffer)
+    (check-buffer-writable document)))
+
 (defun %text-nodes-p (nodes)
   (every (lambda (node) (member (doc:node-kind node) '(:text :line-break)))
          nodes))
@@ -282,6 +287,8 @@ MAPPER 是 (lambda (line column advance) ...)，start 端点传 ADVANCE T、end 
 ;;; ---------------------------------------------------------------------------
 
 (defmethod doc:document-insert ((document text-document) position nodes)
+  (unless *text-document-node-edit*
+    (%check-text-document-writable document))
   (cond
     ;; 内部整行替换：直接落到 SIMPLE-DOCUMENT 的整节点原语。
     (*text-document-node-edit*
@@ -294,11 +301,15 @@ MAPPER 是 (lambda (line column advance) ...)，start 端点传 ADVANCE T、end 
      (call-next-method))))
 
 (defmethod doc:document-delete ((document text-document) range)
+  (unless *text-document-node-edit*
+    (%check-text-document-writable document))
   (if *text-document-node-edit*
       (call-next-method)
       (%delete-text document range)))
 
 (defmethod doc:document-replace ((document text-document) range nodes)
+  (unless *text-document-node-edit*
+    (%check-text-document-writable document))
   (cond
     (*text-document-node-edit*
      (call-next-method))

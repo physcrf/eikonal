@@ -26,17 +26,16 @@
 (ensure-directories-exist *dir*)
 
 (defun make-buffer (&optional (text ""))
-  (let ((buffer (eikonal.base:make-empty-standard-buffer)))
-    (eikonal.text.editing:insert-items
-     (eikonal.text.editing:point buffer) text)
-    buffer))
+  (eikonal.base:make-text-buffer-from-string text))
 
 (defun make-object-buffer (object)
-  (let ((buffer (eikonal.base:make-empty-standard-buffer)))
-    (let ((cursor (eikonal.text.editing:point buffer)))
-      (eikonal.cluffer:insert-item cursor #\a)
-      (eikonal.cluffer:insert-item cursor object)
-      (eikonal.cluffer:insert-item cursor #\b))
+  (let ((buffer (eikonal.base:make-text-buffer-from-string "a")))
+    (eikonal.document:document-insert
+     buffer (eikonal.document:document-end-position buffer)
+     (list (eikonal.document:make-inline-object object)))
+    (eikonal.document:document-insert
+     buffer (eikonal.document:document-end-position buffer)
+     (list (eikonal.document:make-text-run "b")))
     buffer))
 
 (defun p (index &optional (offset 0))
@@ -239,7 +238,7 @@
       (eikonal.editor.base::write-buffer-to-path buffer path)
       (check "保存 .txt 后不算有改动"
              (not (eikonal.base:buffer-modified-p buffer)))
-      (let ((again (eikonal.base:make-empty-standard-buffer)))
+      (let ((again (eikonal.base:make-text-buffer-from-string "")))
         (eikonal.editor.base::read-path-into-buffer again path)
         (check "保存后重读的正文一致"
                (string= (text-of buffer) (text-of again)))
