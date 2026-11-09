@@ -35,27 +35,6 @@
    "把 CURSOR 移到本行的 COLUMN；列超出本行时贴到行尾。调用方要保证 CURSOR
 已经在本行（跨行移动用 MOVE-CURSOR-TO-LINE）。"))
 
-(defmethod cursor-line-number ((cursor c:cursor))
-  (c:line-number cursor))
-
-(defmethod cursor-column ((cursor c:cursor))
-  (c:cursor-position cursor))
-
-(defmethod cursor-buffer ((cursor c:cursor))
-  (c:buffer cursor))
-
-(defmethod cursor-at-end-of-buffer-p ((cursor c:cursor))
-  (c:end-of-buffer-p cursor))
-
-(defmethod cursor-before-p ((first c:cursor) (second c:cursor))
-  (c:cursor< first second))
-
-(defmethod cursor-same-p ((first c:cursor) (second c:cursor))
-  (c:cursor= first second))
-
-(defmethod (setf cursor-column) (column (cursor c:cursor))
-  (setf (c:cursor-position cursor) column))
-
 ;;; 行/项谓词与移动：光是 line-number/column 不够，文本编辑的原语（注释、词移动）
 ;;; 还要问「是否行首/行尾」「光标前后是哪个 item」。CLUFFER 与 DOCUMENT-CURSOR
 ;;; 各给一份，调用方只用这些名字。
@@ -81,27 +60,6 @@
 (defgeneric cursor-backward-item (cursor)
   (:documentation "把 CURSOR 后退一个 item（不出本行）；返回 CURSOR。"))
 
-(defmethod cursor-beginning-of-line-p ((cursor c:cursor))
-  (c:beginning-of-line-p cursor))
-
-(defmethod cursor-end-of-line-p ((cursor c:cursor))
-  (c:end-of-line-p cursor))
-
-(defmethod cursor-beginning-of-buffer-p ((cursor c:cursor))
-  (c:beginning-of-buffer-p cursor))
-
-(defmethod cursor-item-after ((cursor c:cursor))
-  (c:item-after-cursor cursor))
-
-(defmethod cursor-item-before ((cursor c:cursor))
-  (c:item-before-cursor cursor))
-
-(defmethod cursor-forward-item ((cursor c:cursor))
-  (c:forward-item cursor))
-
-(defmethod cursor-backward-item ((cursor c:cursor))
-  (c:backward-item cursor))
-
 ;;; ---------------------------------------------------------------------------
 ;;; 造点 / 解绑
 ;;; ---------------------------------------------------------------------------
@@ -120,17 +78,6 @@ MAKE-INSTANCE 具体 cursor 类。"))
 (defgeneric detach-cursor (cursor)
   (:documentation "把 CURSOR 从 buffer/位置 上解绑；重复解绑是 no-op。"))
 
-(defmethod make-buffer-point ((buffer c:buffer) &key (line 0) (column 0))
-  (let ((cursor (make-instance 'eikonal.cluffer.standard-line:right-sticky-cursor)))
-    (c:attach-cursor cursor (c:find-line buffer line) column)
-    cursor))
-
-(defmethod cursor-attached-p ((cursor c:cursor))
-  (c:cursor-attached-p cursor))
-
-(defmethod detach-cursor ((cursor c:cursor))
-  (c:detach-cursor cursor))
-
 ;;; ---------------------------------------------------------------------------
 ;;; 缓冲区按行读
 ;;; ---------------------------------------------------------------------------
@@ -144,9 +91,6 @@ MAKE-INSTANCE 具体 cursor 类。"))
 
 补全/搜索的候选是字符串，这种行直接不参与，不去猜对象的打印形式。"))
 
-(defmethod buffer-line-count ((buffer c:buffer))
-  (c:line-count buffer))
-
 (defgeneric buffer-line-item-at (buffer line-number column)
   (:documentation "LINE-NUMBER 第 COLUMN 列的 item（字符或行内对象）。"))
 
@@ -157,20 +101,6 @@ MAKE-INSTANCE 具体 cursor 类。"))
 (defgeneric buffer-line-width (buffer line-number)
   (:documentation
    "LINE-NUMBER 的列数（item 数：字符一个，行内对象一个）。"))
-
-(defmethod buffer-line-item-at ((buffer c:buffer) line-number column)
-  (c:item-at-position (c:find-line buffer line-number) column))
-
-(defmethod buffer-line-items ((buffer c:buffer) line-number)
-  (c:items (c:find-line buffer line-number)))
-
-(defmethod buffer-line-width ((buffer c:buffer) line-number)
-  (c:item-count (c:find-line buffer line-number)))
-
-(defmethod buffer-line-string ((buffer c:buffer) line-number)
-  (let ((items (c:items (c:find-line buffer line-number))))
-    (when (every #'characterp items)
-      (coerce items 'string))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 后端错误

@@ -43,22 +43,6 @@
 
 ;;; Primitive deletion
 
-(defmethod delete-item-forward ((cursor c:cursor))
-  (cond ((c:end-of-buffer-p cursor)
-         (error 'c:end-of-buffer))
-        ((c:end-of-line-p cursor)
-         (c:join-line cursor))
-        (t
-         (c:delete-item cursor))))
-
-(defmethod delete-item-backward ((cursor c:cursor))
-  (cond ((c:beginning-of-buffer-p cursor)
-         (error 'c:beginning-of-buffer))
-        ((c:beginning-of-line-p cursor)
-         (c:join-line (previous-line cursor)))
-        (t
-         (c:erase-item cursor))))
-
 (opposite-pair delete-item-forward delete-item-backward)
 
 ;;; Cursor attach helpers
@@ -161,18 +145,6 @@
   (:documentation
    "Call CONTINUATION with a clone of CURSOR; CLUFFER cursors are re-attached at
 the same line/position, document cursors carry their own position."))
-
-(defmethod call-with-cloned-cursor
-    (continuation (cursor c:cursor)
-     &key (buffer       (c:buffer cursor))
-          (cursor-class nil cursor-class-supplied?)
-          (line         (c:line cursor))
-          (position     (c:cursor-position cursor)))
-  (let ((clone (apply #'clone-cursor cursor :attach nil
-                      (if cursor-class-supplied?
-                          (list :class cursor-class)
-                          '()))))
-    (call-with-attached-cursor continuation clone buffer line position)))
 
 (defmacro with-cloned-cursor ((cursor-var cursor
                                &rest args &key cursor-class line position)
