@@ -35,11 +35,7 @@
     (get-output-stream-string stream)))
 
 (defun line-column-position (document line column)
-  (etypecase document
-    (eikonal.base:standard-buffer
-     (eikonal.base:document-line-column-position document line column))
-    (eikonal.base:text-document
-     (eikonal.base:text-document-position document line column))))
+  (eikonal.base:text-document-position document line column))
 
 (defun empty-range (document line column)
   (let ((position (line-column-position document line column)))

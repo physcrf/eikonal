@@ -166,8 +166,8 @@ line and resets the column.
   "POSITION folded to the buffer's canonical gap, or INVALID_RANGE."
   (handler-case
       (multiple-value-bind (line column)
-          (base:document-position-buffer-location buffer position)
-        (base:buffer-document-position buffer line column))
+          (base:document-position-line-column buffer position)
+        (base:document-line-column-position buffer line column))
     (error ()
       (editor-edit-fail "INVALID_RANGE" "位置 ~s 越界。" position))))
 
@@ -200,13 +200,10 @@ line and resets the column.
   position)
 
 (defun %validate-editor-edit-position (document position what)
-  (cond
-    ((typep document 'base:standard-buffer)
-     (%buffer-canonical-position document position))
-    ((typep document 'eikonal.document:simple-document)
-     (%check-tree-position document position what))
-    (t (editor-edit-fail "BUFFER_NOT_FOUND" "不支持的编辑目标：~s"
-                         (type-of document)))))
+  (if (typep document 'eikonal.document:simple-document)
+      (%check-tree-position document position what)
+      (editor-edit-fail "BUFFER_NOT_FOUND" "不支持的编辑目标：~s"
+                        (type-of document))))
 
 (defun %plain-buffer-resolve-replace-text (buffer old occurrence)
   (let* ((text (base:buffer-text buffer))
@@ -216,8 +213,8 @@ line and resets the column.
     (multiple-value-bind (start-line start-column) (%text-position text start)
       (multiple-value-bind (end-line end-column)
           (%text-position text (+ start (length old)))
-        (values (base:buffer-document-position buffer start-line start-column)
-                (base:buffer-document-position buffer end-line end-column))))))
+        (values (base:document-line-column-position buffer start-line start-column)
+                (base:document-line-column-position buffer end-line end-column))))))
 
 (defun %object-buffer-resolve-replace-text (buffer old occurrence)
   (when (or (find #\Newline old) (find #\Return old))
@@ -256,10 +253,10 @@ line and resets the column.
                           (incf seen)
                           (when (= seen occurrence)
                             (return-from %object-buffer-resolve-replace-text
-                              (values (base:buffer-document-position
+                              (values (base:document-line-column-position
                                        buffer line-number
                                        (aref item-columns start))
-                                      (base:buffer-document-position
+                                      (base:document-line-column-position
                                        buffer line-number
                                        (aref item-columns (+ start (length old)))))))))))
     (editor-edit-fail "INVALID_RANGE" "找不到第 ~a 处 ~s。" occurrence old)))
@@ -304,15 +301,10 @@ is folded onto the following node, the canonical spelling."
                                     :end-p t))))
 
 (defun %resolve-editor-replace-text (document old occurrence)
-  (cond
-    ((typep document 'base:standard-buffer)
-     (if (%buffer-object-bearing-document-p document)
-         (%object-buffer-resolve-replace-text document old occurrence)
-         (%plain-buffer-resolve-replace-text document old occurrence)))
-    ((typep document 'eikonal.document:simple-document)
-     (%tree-resolve-replace-text document old occurrence))
-    (t (editor-edit-fail "BUFFER_NOT_FOUND" "不支持的编辑目标：~s"
-                         (type-of document)))))
+  (if (typep document 'eikonal.document:simple-document)
+      (%tree-resolve-replace-text document old occurrence)
+      (editor-edit-fail "BUFFER_NOT_FOUND" "不支持的编辑目标：~s"
+                        (type-of document))))
 
 (defun %prepare-editor-edit-op (document raw)
   (let ((op (%normalize-editor-edit-op raw)))

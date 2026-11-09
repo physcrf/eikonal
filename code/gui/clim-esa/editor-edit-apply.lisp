@@ -6,11 +6,11 @@
 (defun %check-buffer-op-against-objects (buffer op)
   (multiple-value-bind (start-line start-column)
       (handler-case
-          (base:document-position-buffer-location buffer (editor-edit-op-start op))
+          (base:document-position-line-column buffer (editor-edit-op-start op))
         (error () (editor-edit-fail "INVALID_RANGE" "start 越界。")))
     (multiple-value-bind (end-line end-column)
         (handler-case
-            (base:document-position-buffer-location buffer (editor-edit-op-end op))
+            (base:document-position-line-column buffer (editor-edit-op-end op))
           (error () (editor-edit-fail "INVALID_RANGE" "end 越界。")))
       (unless (= start-line end-line)
         (editor-edit-fail "OBJECT_IN_RANGE"
@@ -191,13 +191,10 @@ split (validation already rejects them)."
     ((:replace :delete) (%tree-replace-op document op))))
 
 (defun %apply-editor-edit-op (document op)
-  (cond
-    ((typep document 'base:standard-buffer)
-     (%apply-buffer-editor-op document op))
-    ((typep document 'eikonal.document:simple-document)
-     (%apply-tree-editor-op document op))
-    (t (editor-edit-fail "BUFFER_NOT_FOUND" "不支持的编辑目标：~s"
-                         (type-of document)))))
+  (if (typep document 'eikonal.document:simple-document)
+      (%apply-tree-editor-op document op)
+      (editor-edit-fail "BUFFER_NOT_FOUND" "不支持的编辑目标：~s"
+                        (type-of document))))
 
 (defun %editor-document-flat-offset (document position)
   "Character offset of POSITION in DOCUMENT's plain-text projection."
@@ -349,23 +346,19 @@ codes when refused.  An error inside the transaction rolls the whole batch back
         (setf (base:view-state-caret state) caret
               (base:view-state-selection state) selection
               (base:view-state-mark state) mark)
-        (when (typep document 'base:standard-buffer)
-          (ignore-errors (%document-surface-sync-buffer-point session caret))))
+        nil)
       (let ((after (eikonal.document:document-revision document)))
         (list :name name
               :revision-before before
               :revision-after after
               :ops (mapcar #'%editor-edit-op-report prepared)
               :undo-count 1
-              :target (if (typep document 'base:standard-buffer) :buffer :document)
-              :modified (cond
-                          ((typep document 'base:standard-buffer)
-                           (not (null (ignore-errors
-                                        (base:buffer-modified-p document)))))
-                          ((typep document 'base:tree-document)
-                           (not (null (ignore-errors
-                                        (base:tree-document-modified-p document)))))
-                          (t nil)))))))
+              :target :document
+              :modified (if (typep document 'base:tree-document)
+                            (not (null (ignore-errors
+                                         (base:tree-document-modified-p document))))
+                            (not (null (ignore-errors
+                                         (base:buffer-modified-p document))))))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Target resolution: a buffer name/path, a tree document path, or the current page

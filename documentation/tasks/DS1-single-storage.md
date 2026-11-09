@@ -210,6 +210,11 @@ caret     := atomic | editable（profile + 按 kind 覆盖）
   fragment 的注解按插入点换算成 decorations。**C-y 在 text-buffer 上可用**；
   带 inline object 的 fragment 仍只支持 Cluffer 目标（P4 对象路径）。
   `check-text-buffer` 67 项。
+- ✅ **删除 standard-buffer / adapter（2026-11-10）**：`standard-buffer`、
+  `document-adapter`、`document-edits` 三个文件删除；`code/base` 的 `cluffer:`
+  引用降为 **0**；`buffer-fragment` / `insert-nodes-at-cursor` 移到
+  `buffer-document-neutral.lisp`；`with-undo-suppressed` / `seal-undo-group`
+  保留为 document 语义；file-io 的 buffer/cluffer 方法删除；API 导出表同步。
 - ✅ **editor-edit 跨节点 op（2026-11-09）**：text-document 的 op 允许跨节点
   （文档层一次 replace，区间里只允许 text/line-break），只读检查对
   `base:buffer` 生效；platform-edit 审计迁到 text-buffer 并全绿。

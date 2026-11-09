@@ -123,7 +123,7 @@
      :external-format :utf-8)
     (ignore-errors (sb-posix:chmod (namestring file) #o600))
     (setf (gethash (namestring path) *autosave-revisions*)
-          (base:buffer-document-revision buffer))
+          (eikonal.document:document-revision buffer))
     file))
 
 (defun %autosave-header-value (line prefix file)
@@ -180,7 +180,7 @@ AUTOSAVE-FORGET-SAVED-BUFFER 删。"
                (eq (or (base:buffer-file-format buffer) :text) :text)
                (not (base:buffer-read-only-p buffer))
                (base:buffer-modified-p buffer)
-               (/= (base:buffer-document-revision buffer)
+               (/= (eikonal.document:document-revision buffer)
                    (gethash (namestring path) *autosave-revisions* 0)))
       (handler-case
           (progn

@@ -261,8 +261,6 @@ line with the same index as the end)."
    "POSITION 在 DOCUMENT 里的 (values 行 列)；buffer backend 与 document backend
 共用同一个入口。应用层不要自己写 (if (typep … 'standard-buffer) …) 的两条路。"))
 
-(defmethod document-position-line-column ((buffer standard-buffer) position)
-  (document-position-buffer-location buffer position))
 
 (defmethod document-position-line-column ((document doc:document) position)
   "Tree/builder document 的退化投影：按 text-run 的字符数与 line-break 数行。
@@ -288,8 +286,6 @@ line with the same index as the end)."
    "DOCUMENT 里 (LINE, COLUMN) 的 document position；与
 DOCUMENT-POSITION-LINE-COLUMN 互为逆。列超出本行时贴到行尾。"))
 
-(defmethod document-line-column-position ((buffer standard-buffer) line column)
-  (buffer-document-position buffer line column))
 
 (defmethod document-line-column-position ((document text-document) line column)
   (text-document-position document line column))

@@ -508,7 +508,6 @@
                 "MAKE-SIMPLE-DOCUMENT"
                 "BUFFER-FRAGMENT"
                 "INSERT-FRAGMENT"
-                "BUFFER-DOCUMENT-POSITION"
                 "DOCUMENT-FRAGMENT-ORIGINS"
                 "KILL-RING-ORIGIN"
                 "KILL-RING-CURRENT-ORIGIN"

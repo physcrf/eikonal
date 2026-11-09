@@ -1,6 +1,6 @@
 ;;; TEXT-BUFFER：正文存在 TEXT-DOCUMENT 里的缓冲区（DS1 P3 的第一步）。
 ;;;
-;;; 它不是 standard-buffer（那个类目前还继承 Cluffer 的行存储）；它是 P3 要切过去的
+;;; standard-buffer 已删；text-buffer 就是缓冲区本身（document 存储）。
 ;;; 目标形态：document 是唯一存储，buffer 只带会话需要的元数据（只读、改动标记、
 ;;; 文件格式、懒布局、properties）与模式。
 ;;;
@@ -11,7 +11,7 @@
 ;;;   MODE-MIXIN     每缓冲区模式（会话要它）
 ;;;
 ;;; 本步只保证 headless 可用：建缓冲区、填/写文本、session-edit、undo/redo、
-;;; 只读拒绝、改动标记、文档形式。**没有**接进界面（GUI 仍用 standard-buffer）；
+;;; 只读拒绝、改动标记、文档形式；界面/文件 IO 都走它；
 ;;; 切换在 P3 后续完成，届时按审计结果补 buffer/光标层的缺口。
 (cl:in-package #:eikonal.base)
 

@@ -10,7 +10,6 @@
 # v13 又把 23 个模式/surface/typeset 符号补进契约面（+54 行）。API 每升一版这张表
 # 都会长，且不能按函数拆；它是已知例外：拆不了，只能随版本上调（其余文件仍只减不增）。
 code/api/packages.lisp 1079 0
-code/base/document-adapter.lisp 575 41
 code/document/simple-document.lisp 339 26
 code/gui/clim-esa/base/inline-object.lisp 305 31
 # 过程串折叠（2026-11-02）在 chat-surface-toggle-fold 里加了整串分支；下一批拆这个函数。

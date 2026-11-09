@@ -40,13 +40,9 @@
                ;; kill ring：Emacs 那种全局剪切/复制环。纯文本，不认识 CLIM；命令层
                ;; 往里放、往外取（见 KILL-RING.LISP）。
                (:file "kill-ring")
-               ;; 原始编辑的记录：要在 STANDARD-BUFFER 之前（记录函数用它的 revision
-               ;; 访问器），在 DECORATIONS 之后（装饰的写入口只负责失效）。
-               (:file "document-edits")
-               (:file "standard-buffer")
-               ;; 缓冲区按 document 协议投影成节点序列（见 DOCUMENT-ADAPTER.LISP）。
-               ;; 排在 STANDARD-BUFFER 之后：方法特化到那个类上。
-               (:file "document-adapter")
+               ;; Cluffer adapter 删除后剩余的中立入口（insert-nodes-at-cursor /
+               ;; buffer-fragment）；document cursor 由后面的 TEXT-DOCUMENT 提供。
+               (:file "buffer-document-neutral")
                ;; DS1 P1 的行级 text 后端：document 自己拥有正文（见
                ;; TEXT-DOCUMENT.LISP）。与 DOCUMENT-ADAPTER 并列，不依赖 buffer；
                ;; 行索引与 (行,列) 换算在它自己身上。

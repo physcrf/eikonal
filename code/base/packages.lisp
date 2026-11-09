@@ -14,14 +14,10 @@
 
   (:export
    #:buffer
-   #:standard-buffer
    #:make-empty-standard-buffer
    #:fill-buffer-from-stream
    ;; A buffer projected through the document protocol: positions, ranges and
    ;; fragments (see DOCUMENT-ADAPTER.LISP).
-   #:buffer-document-position
-   #:document-position-buffer-location
-   #:buffer-document-range
    #:buffer-fragment
    #:insert-nodes-at-cursor
    ;; DS1 P1：document 自己拥有纯文本的 backend（见 TEXT-DOCUMENT.LISP）。

@@ -55,15 +55,10 @@
   position)
 
 (defun %document-top-undo-transaction (document)
-  "缓冲区用 Cluffer 的 document undo 栈；tree document 用 doc 的栈。"
-  (if (typep document 'standard-buffer)
-      (first (buffer-document-undo-stack document))
-      (doc:document-top-undo-transaction document)))
+  (doc:document-top-undo-transaction document))
 
 (defun %document-top-redo-transaction (document)
-  (if (typep document 'standard-buffer)
-      (first (buffer-document-redo-stack document))
-      (doc:document-top-redo-transaction document)))
+  (doc:document-top-redo-transaction document))
 
 (defun %session-owns-transaction-p (session transaction)
   "This session may undo/redo TRANSACTION (the document's global top).

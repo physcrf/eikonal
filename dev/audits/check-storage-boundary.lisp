@@ -60,12 +60,7 @@
 ;;; ---------------------------------------------------------------------------
 
 (defparameter *base-cluffer-files*
-  '("code/base/document-adapter.lisp"
-    "code/base/document-edits.lisp"
-    "code/base/file-io.lisp"
-    "code/base/file-io-write.lisp"
-    ;; P4 要删的类定义本身（mixin 里有 cluffer 的 buffer/line 父类）。
-    "code/base/standard-buffer.lisp")
+  '()
   "P4 删 Cluffer 时要清掉的文件；只减不增。")
 
 (let* ((with-refs (files-with "cluffer:" (tracked-files "code/base")))

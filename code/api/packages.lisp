@@ -149,15 +149,11 @@
                 #:buffer-text
                 #:buffer-local-value
                 #:make-empty-standard-buffer
-                #:standard-buffer
                 #:buffer
                 ;; 缓冲区 <-> document 的桥（v2）：同一份正文，既可用缓冲区的
                 ;; (行,列) 地址，也可用节点的缝隙地址。
                 #:buffer-fragment
                 #:insert-fragment
-                #:buffer-document-position
-                #:document-position-buffer-location
-                #:buffer-document-range
                 ;; kill 的来源（v2，增补）：片段从哪来，以及跳回它的界面钩子。
                 #:kill-ring-origin
                 #:kill-ring-origin-p
@@ -725,7 +721,6 @@
    #:buffer-text
    #:buffer-local-value
    #:make-empty-standard-buffer
-   #:standard-buffer
    #:decoration-attributes
    #:decoration-start-line
    #:decoration-end-line
@@ -946,9 +941,6 @@
    #:chat-session-document
    #:buffer-fragment
    #:insert-fragment
-   #:buffer-document-position
-   #:document-position-buffer-location
-   #:buffer-document-range
    #:kill-ring-origin
    #:kill-ring-origin-p
    #:make-kill-ring-origin

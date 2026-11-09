@@ -196,7 +196,6 @@
   buffer-text
   buffer-local-value
   make-empty-standard-buffer
-  standard-buffer
   decoration-attributes
   decoration-start-line
   decoration-end-line
@@ -417,9 +416,6 @@
   chat-session-document
   buffer-fragment
   insert-fragment
-  buffer-document-position
-  document-position-buffer-location
-  buffer-document-range
   kill-ring-origin
   kill-ring-origin-p
   make-kill-ring-origin
