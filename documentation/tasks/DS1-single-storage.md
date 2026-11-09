@@ -1,7 +1,9 @@
 # DS1 — 单一存储（目标 D）：去掉 cluffer，document 成为唯一存储
 
-> 状态：in-progress（2026-11-09；P0 + P1 完成，G1 通过）。下一步 P2
->（text-editing / 光标 / 命令），见 §4。
+> 状态：**完成**（2026-11-10；P0–P4 全部落地，门禁 127/127）。
+> P4 删除了 cluffer、standard-buffer、adapter、document-edits、stealth-mixin
+> 与 expression/case 死命令；text-editing 的 `c:` 归零；对象路径统一到
+> text-document / text-buffer。
 > 上位：[document-contract.md](../document-contract.md)（目标 A / §6 非目标、§6.1 G0 决策）、
 > [document-model.md](../document-model.md)；
 > 相关：[document-contract.md](../document-contract.md) §2 写路径、
@@ -210,6 +212,11 @@ caret     := atomic | editable（profile + 按 kind 覆盖）
   fragment 的注解按插入点换算成 decorations。**C-y 在 text-buffer 上可用**；
   带 inline object 的 fragment 仍只支持 Cluffer 目标（P4 对象路径）。
   `check-text-buffer` 67 项。
+- ✅ **P4 完成（2026-11-10）**：全量门禁 **127/127**；`code/` 与
+  `text-editing/` 不再有 `cluffer:`/`c:` 引用；`standard-buffer` 类、adapter、
+  document-edits、`cluffer/`、`stealth-mixin/` 全部删除；默认缓冲区与所有
+  文件缓冲区都是 text-buffer，legacy `:DOCUMENT` 读入时写成 document 节点；
+  对象节点支持混合行编辑、对象 fragment 与 .eik 往返。
 - ✅ **收尾槽清理（2026-11-10）**：`buffer` 上 adapter 时代的
   `%document-revision` / undo / redo / listeners / undo-open / change-generation
   槽与导出删除；`seal-undo-group` 变 no-op（document 事务自己合并）。

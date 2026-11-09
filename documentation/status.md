@@ -255,18 +255,13 @@ selected=167 passed=167 failed=0`）。第一次跑选了 167 个但含第三方
   P3 基准：100k 行 text-buffer 打开 27ms、排版 1,417ms、启动 3,288ms（cluffer
   7,171ms）、全 GC RSS 500MB，均在 §5 门槛内。GUI isearch 是 buffer-text
   扫描（54ms，三个后端相同），旧 `EDIT.SEARCH` 引擎 GUI 不用、仍只服务 Cluffer。
-  剩余：`:DOCUMENT` legacy 路径与对象节点（text-document 的行宽/插入），之后进 P4
-  删 cluffer。P4 已开始：默认 `make-empty-standard-buffer` 已返回 text-buffer，
-  `standard-buffer` / `document-adapter` / `document-edits` 已删除，`cluffer/`
-  与 `eikonal.cluffer*` 系统也已删除；text-editing 的 `c:` 引用归零；
-  `stealth-mixin/` 与 `esa-buffer.lisp` 删除，文件元数据成为 `base:buffer`
-  的普通槽；legacy `EDIT.SEARCH` 引擎与死掉的 expression/case
-  命令已删（text-editing 的 c: 486→431）；对象节点已能进 text-document（混合行
-  编辑、对象 fragment、.eik 文件缓冲区），GUI 不再创建 standard-buffer；document 事务已支持 command 级合并撤销，
-  undo/session-undo 审计已迁到 text-buffer；`storage-boundary` 门禁钉住剩余边界。
-  document cursor 已补 item/line/semi-line/word/sentence/paragraph/buffer 的 move，
-  C-k/M-d/M-BS/M-e/C-down/删段在 text-buffer 上可用；C-y（insert-fragment）也走
-  document，带对象的 fragment 仍只支持 Cluffer 目标。
+  P4 已完成：默认 `make-empty-standard-buffer` 返回 text-buffer；
+  `standard-buffer` / `document-adapter` / `document-edits` 删除；`cluffer/` 与
+  `eikonal.cluffer*` 系统删除；text-editing 的 `c:` 引用归零；`stealth-mixin/`
+  删除，文件元数据成为 `base:buffer` 的槽；expression/case 死命令与旧 search
+  引擎已删。全部审计（127）迁到 text-buffer 或删除纯对照项；对象节点可进
+  text-document（混合行编辑、对象 fragment、.eik 文件缓冲区），legacy
+  `:DOCUMENT` 读入 text-buffer。
 
 - **词边界（WB1，已完成 core，2026-11-05）**：`next-word-boundary` 统一 C-左/右、
   C-S-左/右、`M-@`、`M-d`/`M-BS`；默认 Unicode provider（中文按字、中文标点是边界，

@@ -1,4 +1,4 @@
-;;; DS1（单一存储）基线基准：同一组操作跑 cluffer buffer、tree document 与
+;;; DS1（单一存储）基线基准：同一组操作跑 buffer（P4 起 text-buffer）、tree document 与
 ;;; text-document（P1 新增的「document 自己拥有正文」backend）与 P3 的 text-buffer
 ;;; （document 存储 + buffer 元数据的实际用户路径）。
 ;;;
@@ -26,9 +26,8 @@
 ;;; 内存看 rss-after-gc：VmHWM 受 GC 触发点影响（堆越大回收越晚），换堆再跑会变，
 ;;; P1/P3 必须用同一脚本、同一 --dynamic-space-size 比较。
 ;;;
-;;; 已知事实（2026-11-08 实测）：100k 行的 cluffer isearch 在 SBCL 默认 1GB 动态空间里
-;;; 堆耗尽；本脚本用 --dynamic-space-size 4096 跑（runner 已带）。这是基线的一部分，
-;;; 不在这里吞掉。
+;;; 历史（P3 前）：100k 行的 cluffer isearch 在 SBCL 默认 1GB 动态空间里堆耗尽；
+;;; 本脚本仍用 --dynamic-space-size 4096 跑（runner 已带）。
 ;;;
 ;;; 输出：
 ;;;   人读的 @@@ DS1-BENCH / @@@ DS1-BENCH-MEM 行；
@@ -171,7 +170,7 @@
 ;;; ---------------------------------------------------------------------------
 
 (defun open-buffer (path)
-  "cluffer 路径：make-empty-standard-buffer + fill-buffer-from-stream（files.lisp 同一条）。"
+  "buffer 路径：make-empty-standard-buffer（P4 起是 text-buffer）+ 填充。"
   (let ((buffer (eikonal.base:make-empty-standard-buffer)))
     (with-open-file (in path :external-format :utf-8)
       (eikonal.base:fill-buffer-from-stream
@@ -212,7 +211,7 @@
 
 (defun position-of (backend document line)
   (ecase backend
-    (:buffer (eikonal.base:buffer-document-position document line 0))
+    (:buffer (eikonal.base:document-line-column-position document line 0))
     (:text-buffer (eikonal.base:text-document-position document line 0))
     ;; tree document：一行两个节点（text-run + line-break，最后一行没有换行也至少一个）。
     (:document (eikonal.document:make-document-position (min (* 2 line)
