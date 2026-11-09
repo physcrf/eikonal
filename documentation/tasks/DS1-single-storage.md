@@ -210,6 +210,11 @@ caret     := atomic | editable（profile + 按 kind 覆盖）
   fragment 的注解按插入点换算成 decorations。**C-y 在 text-buffer 上可用**；
   带 inline object 的 fragment 仍只支持 Cluffer 目标（P4 对象路径）。
   `check-text-buffer` 67 项。
+- ✅ **command 级合并撤销进 document（2026-11-09）**：`document-transaction`
+  增加 `amalgamate-p`，`call-with-document-command-transaction` 记下它；
+  simple-document 的提交在连续 typing 时把新编辑并进上一条（与 adapter 同义）。
+  `check-undo` / `check-session-undo` 改用 text-buffer 且全绿（47 / 14 项）。
+  默认 `make-empty-standard-buffer` 仍是 Cluffer——先把审计逐批迁走，最后再翻默认。
 - ✅ **对象统一（2026-11-09）**：`text-document` 的混合节点编辑落地——
   含 `:inline-object` 的行插入/删除不再整行重建成纯文本，而是按列重建节点
   （对象保留/按区间删除）；`insert-nodes-at-cursor` 支持对象节点（节点边界）；

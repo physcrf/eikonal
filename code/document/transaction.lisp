@@ -110,7 +110,11 @@ it and undo/rollback put it back; the document core never looks inside.")
    ;; the per-document stack is shared, and only its owner may walk it back.
    ;; Consecutive typing is merged by the buffer's commit, which keeps the first
    ;; transaction as the entry; its owner therefore stays the typing session.
-   (owner :initform nil :accessor document-transaction-owner)))
+   (owner :initform nil :accessor document-transaction-owner)
+   ;; T for transactions created by a typing/amalgamating command; the commit
+   ;; may merge consecutive ones into a single undo entry.
+   (amalgamate-p :initarg :amalgamate-p :initform nil
+                 :reader document-transaction-amalgamate-p)))
 
 (defmethod print-object ((transaction document-transaction) stream)
   (print-unreadable-object (transaction stream :type t)
@@ -229,6 +233,7 @@ error never leaves uncommitted edits outside the undo history."
       (funcall function)
       (let ((transaction (make-instance 'document-transaction
                                         :document document
+                                        :amalgamate-p amalgamate
                                         :annotations-before
                                         (document-change-state document))))
         (let ((*document-transaction* transaction)

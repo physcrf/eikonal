@@ -259,7 +259,8 @@ selected=167 passed=167 failed=0`）。第一次跑选了 167 个但含第三方
   删 cluffer。P4 已开始：derived-buffer 改为 document 事务，raw 写白名单只剩
   standard-buffer 的引导填充（1 个文件 1 处）；legacy `EDIT.SEARCH` 引擎与死掉的 expression/case
   命令已删（text-editing 的 c: 486→431）；对象节点已能进 text-document（混合行
-  编辑、对象 fragment、.eik 文件缓冲区），GUI 不再创建 standard-buffer；`storage-boundary` 门禁钉住剩余边界。
+  编辑、对象 fragment、.eik 文件缓冲区），GUI 不再创建 standard-buffer；document 事务已支持 command 级合并撤销，
+  undo/session-undo 审计已迁到 text-buffer；`storage-boundary` 门禁钉住剩余边界。
   document cursor 已补 item/line/semi-line/word/sentence/paragraph/buffer 的 move，
   C-k/M-d/M-BS/M-e/C-down/删段在 text-buffer 上可用；C-y（insert-fragment）也走
   document，带对象的 fragment 仍只支持 Cluffer 目标。

@@ -23,10 +23,10 @@
 ;;; ---------------------------------------------------------------------------
 
 (defun make-buffer (&optional (text ""))
-  (let ((buffer (eikonal.base:make-empty-standard-buffer)))
-    (with-input-from-string (stream text)
-      (eikonal.base:fill-buffer-from-stream
-       (eikonal.text.editing:point buffer) stream))
+  (let* ((buffer (eikonal.base:make-text-buffer-from-string text))
+         (point (eikonal.text.editing:point buffer)))
+    (eikonal.text.editing:move-cursor-to-line
+     point (1- (eikonal.text.editing:buffer-line-count buffer)) :end)
     (eikonal.document:document-clear-undo-history buffer)
     buffer))
 
@@ -47,7 +47,9 @@
    buffer thunk :amalgamate amalgamate))
 
 (defun undo-depth (buffer)
-  (length (eikonal.base::buffer-document-undo-stack buffer)))
+  (if (typep buffer 'eikonal.document:document)
+      (length (eikonal.document::%simple-undo-stack buffer))
+      (length (eikonal.base::buffer-document-undo-stack buffer))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 1. 一条命令里两次编辑：一个条目，撤完还能继续撤

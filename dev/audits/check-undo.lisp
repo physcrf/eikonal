@@ -25,10 +25,11 @@
 ;;; ---------------------------------------------------------------------------
 
 (defun make-buffer (&optional (text ""))
-  (let ((buffer (eikonal.base:make-empty-standard-buffer)))
-    (with-input-from-string (stream text)
-      (eikonal.base:fill-buffer-from-stream
-       (eikonal.text.editing:point buffer) stream))
+  (let* ((buffer (eikonal.base:make-text-buffer-from-string text))
+         (point (eikonal.text.editing:point buffer)))
+    ;; 与 fill-buffer-from-stream 的读入语义一致：点落在正文末尾。
+    (eikonal.text.editing:move-cursor-to-line
+     point (1- (eikonal.text.editing:buffer-line-count buffer)) :end)
     ;; 读进来的不是编辑；清掉，免得测试之间互相影响。
     (eikonal.document:document-clear-undo-history buffer)
     buffer))
@@ -45,10 +46,14 @@
           (eikonal.base:buffer-decorations buffer)))
 
 (defun undo-depth (buffer)
-  (length (eikonal.base::buffer-document-undo-stack buffer)))
+  (if (typep buffer 'eikonal.document:document)
+      (length (eikonal.document::%simple-undo-stack buffer))
+      (length (eikonal.base::buffer-document-undo-stack buffer))))
 
 (defun redo-depth (buffer)
-  (length (eikonal.base::buffer-document-redo-stack buffer)))
+  (if (typep buffer 'eikonal.document:document)
+      (length (eikonal.document::%simple-redo-stack buffer))
+      (length (eikonal.base::buffer-document-redo-stack buffer))))
 
 (defun end-pos (buffer)
   (eikonal.document:document-end-position buffer))
@@ -190,14 +195,18 @@
   (check "文本是 abcZ" (string= (text-of buffer) "abcZ") (text-of buffer)))
 
 ;;; ---------------------------------------------------------------------------
-;;; 8. 命令之外的原始编辑没有 document 事务，也没有第二套 Cluffer 历史
+;;; 8. 命令之外的直接编辑是一个 document 事务（一条撤销）
 ;;; ---------------------------------------------------------------------------
 
 (let ((buffer (make-buffer "abc")))
   (eikonal.text.editing:insert-item (eikonal.text.editing:point buffer) #\Z)
   (check "原始编辑确实改了文本" (string= (text-of buffer) "abcZ"))
-  (check "没有 document 撤销条目" (zerop (undo-depth buffer)))
-  (check "没有 Cluffer 撤销可走" (null (eikonal.document:document-undo buffer))))
+  (check "原始编辑留下一条 document 撤销" (= (undo-depth buffer) 1)
+         (format nil "~d" (undo-depth buffer)))
+  (check "撤销原始编辑回到 abc"
+         (progn (eikonal.document:document-undo buffer)
+                (string= (text-of buffer) "abc"))
+         (text-of buffer)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 9. 历史条数上限

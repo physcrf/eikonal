@@ -121,11 +121,24 @@ something was undone, NIL when the history is empty.")
                       (document-transaction-annotations-before transaction)))))
     (when (or (document-transaction-edits transaction) annotations-changed)
       (when *document-undo-recording*
-        (push transaction (%simple-undo-stack document))
         (setf (%simple-redo-stack document) '())
-        (when (> (length (%simple-undo-stack document)) +document-undo-limit+)
-          (setf (%simple-undo-stack document)
-                (subseq (%simple-undo-stack document) 0 +document-undo-limit+))))
+        (let ((top (first (%simple-undo-stack document))))
+          (if (and (document-transaction-amalgamate-p transaction)
+                   top
+                   (document-transaction-amalgamate-p top))
+              ;; 连续打字：新编辑并进上一条，撤销一次撤掉整段输入。
+              (setf (document-transaction-edits top)
+                    (append (document-transaction-edits transaction)
+                            (document-transaction-edits top))
+                    (document-transaction-annotations-after top)
+                    (document-transaction-annotations-after transaction))
+              (progn
+                (push transaction (%simple-undo-stack document))
+                (when (> (length (%simple-undo-stack document))
+                         +document-undo-limit+)
+                  (setf (%simple-undo-stack document)
+                        (subseq (%simple-undo-stack document) 0
+                                +document-undo-limit+)))))))
       ;; 即使不记撤销，revision/通知也要走：只读镜像、派生刷新照样要重排。
       (note-document-change document)))
   document)
