@@ -288,6 +288,26 @@ SBCL 默认 1GB 动态空间里**堆耗尽**，所以 runner 固定 4GB；内存
 file-format）、没有命令/模式集成；这些正是 P2/P3 的工作量所在。插入/删除是整向量
 复制（O(n)），100k 行 0.5–0.9ms 可接受，但 P1 要核对 `p95` 与连续输入。
 
+### 5.3 P3 实测：text-buffer（实际用户路径）
+
+`dev/bench/ds1-baseline.sh "100000" "text-document text-buffer"`，2026-11-09，
+4GB 动态空间；数据在 `dev/bench/ds1-baseline-p3.sexp`。
+
+| 场景（100k 行） | cluffer 基线 | text-document | text-buffer | 门槛（P0） |
+|---|---:|---:|---:|---:|
+| 打开 | 3,740 | 26.0 | 27.0 | ≤1.5× |
+| 首次排版 | 1,414 | 1,132.1 | 1,136.1 | ≤1.5× |
+| 中间插入 | 14.8 | 10.2 | 11.2 | ≤1.5× |
+| 删除 50 行 | 14.5 | 10.4 | 11.2 | ≤1.5× |
+| 撤销删除 | 1.5 | 1.4 | 1.8 | ≤1.5× |
+| 全 GC 后 RSS（MB） | 586 | 500.2 | 501.6 | ≤1.5× |
+| 启动（load+open+layout） | 6,977 | 3,022 | 3,305 | ≤1.5× |
+
+结论：text-buffer 的可比场景都在 §5 门槛内；打开/插入/删除/内存/启动都优于 cluffer。
+**搜索仍缺**：isearch 的引擎还是 Cluffer 游标（`text-editing/code/search`），
+text-buffer 的 document cursor 还不能跑整篇搜索；这是 P3 剩余项，基准里记 `search`
+为 nil，不拿整篇字符串搜索冒充。
+
 ## 6. 盘点与 Conformance 矩阵
 
 ### 6.1 调用点盘点（P0，2026-11-09）

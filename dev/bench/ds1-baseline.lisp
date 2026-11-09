@@ -1,5 +1,6 @@
 ;;; DS1（单一存储）基线基准：同一组操作跑 cluffer buffer、tree document 与
-;;; text-document（P1 新增的「document 自己拥有正文」backend）。
+;;; text-document（P1 新增的「document 自己拥有正文」backend）与 P3 的 text-buffer
+;;; （document 存储 + buffer 元数据的实际用户路径）。
 ;;;
 ;;;   dev/bench/ds1-baseline.sh                     # 1k / 10k / 100k，两个后端
 ;;;   DS1_BENCH_OUT=dev/bench/ds1-baseline-p1.sexp \
@@ -190,9 +191,14 @@
   "DS1 P1 路径：document 自己拥有正文（行级节点 + line-start 索引）。"
   (eikonal.base:make-text-document-from-string (read-file-text path)))
 
+(defun open-text-buffer (path)
+  "DS1 P3 路径：真正的 text-buffer（文件/scratch 现在走它）。"
+  (eikonal.base:make-text-buffer-from-string (read-file-text path)))
+
 (defun position-of (backend document line)
   (ecase backend
     (:buffer (eikonal.base:buffer-document-position document line 0))
+    (:text-buffer (eikonal.base:text-document-position document line 0))
     ;; tree document：一行两个节点（text-run + line-break，最后一行没有换行也至少一个）。
     (:document (eikonal.document:make-document-position (min (* 2 line)
                                                              (1- (eikonal.document:document-node-count document)))
@@ -221,7 +227,8 @@
                      (ecase backend
                        (:buffer (open-buffer path))
                        (:document (open-document path))
-                       (:text-document (open-text-document path)))))
+                       (:text-document (open-text-document path))
+                       (:text-buffer (open-text-buffer path)))))
         (setf document value)
         (record "open" ms))
       (let ((rss-open (status-mb "VmRSS:")))
@@ -296,6 +303,10 @@
              (declare (ignore ignored))
              (record "search" ms))))
         ((:document :text-document)
+         (push (cons "search" nil) metrics))
+        ;; text-buffer 的 cursor 是 document cursor；isearch 引擎仍是 Cluffer 游标
+        ;; （P3 剩余项），这里如实记 nil，不拿整篇字符串搜索冒充。
+        (:text-buffer
          (push (cons "search" nil) metrics)))
       (let ((rss-peak (status-mb "VmHWM:")))
         (when rss-peak
