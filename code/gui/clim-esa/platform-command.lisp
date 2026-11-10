@@ -21,7 +21,7 @@
                    (funcall predicate frame)
                    (platform-buffer-has-file-p frame))))))
 
-(defun platform-convert-command-args (symbol strings &key document)
+(defun platform-convert-command-args (symbol strings &key document frame)
   "把 STRINGS 按 SYMBOL 的必填参数表转换成 Lisp 值。"
   (let ((required (command-required-args symbol)))
     (unless (= (length strings) (length required))
@@ -38,7 +38,7 @@
                                        (eval (getf options :default)))))
                     (handler-case
                         (parse-command-argument type (princ-to-string text) default
-                                                :document document)
+                                                :document document :frame frame)
                       (error (condition)
                         (error "COMMAND_ARGS_UNSUPPORTED: ~a: ~a"
                                (string-downcase (symbol-name name)) condition)))))))
@@ -69,6 +69,7 @@
                (or (getf policy :condition) "命令作者没有写明条件")))
       (let* ((values (platform-convert-command-args
                       symbol args
+                      :frame frame
                       :document (let ((pane (and (typep frame 'eikonal)
                                                  (frame-main-surface-pane frame))))
                                   (when (typep pane 'document-surface-pane)

@@ -39,7 +39,8 @@
 (defun supported-command-argument-type-p (ptype)
   "PARSE-COMMAND-ARGUMENT 认识 PTYPE 吗？"
   (cond
-    ((member (simple-type-name ptype) '("STRING" "INTEGER" "KEYWORD" "T" "BLOCK")
+    ((member (simple-type-name ptype)
+             '("STRING" "INTEGER" "KEYWORD" "T" "BLOCK" "PATH" "COMMAND" "BUFFER")
              :test #'equal)
      t)
     ((member (simple-type-name ptype) '("MODE" "MINOR-MODE") :test #'equal)
@@ -123,6 +124,17 @@
          (string= "read-only-mode"
              (eikonal.base:mode-name
               (eikonal.editor.base::parse-command-argument 'eikonal.editor.base::minor-mode "read-only-mode" nil))))
+  (check "path：/tmp/x.md → pathname"
+         (string= "/tmp/x.md"
+                  (namestring
+                   (eikonal.editor.base::parse-command-argument 'path "/tmp/x.md" nil))))
+  (check "command：split-window → 命令符号"
+         (eq 'eikonal.editor.base::split-window
+             (eikonal.editor.base::parse-command-argument 'command "split-window" nil)))
+  (check "buffer：没有 frame 时明确报错"
+         (let ((message (parse-error-message 'buffer "*scratch*")))
+           (and message (search "需要一个 frame" message)))
+         (parse-error-message 'buffer "*scratch*"))
   (check "string：原样（去首尾空白）"
          (string= "hi"
                   (eikonal.editor.base::parse-command-argument 'string "  hi " nil)))

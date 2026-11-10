@@ -267,14 +267,15 @@ QUERY 同时按显示名和 Emacs 函数名做前缀匹配；结果按共享历�
           (error "块路径 ~a 不能有负数段" trimmed)))
       (coerce numbers 'vector))))
 
-(defun parse-command-argument (ptype string default &key document)
+(defun parse-command-argument (ptype string default &key document frame)
   "把用户敲的 STRING 按呈现类型 PTYPE 变成一个参数值。
 
 空输入且有 DEFAULT 就用 DEFAULT（Emacs 的默认值语义）。`member` 比名字、`mode`
 走 `FIND-MODE`、`completion` 比候选表并在命中后按 `:value-key` 取值、`string` 原样、
 `integer` 走 `PARSE-INTEGER`；其余退化成 `READ-COMMAND-ARGUMENT`，读不出就把原串
 当字符串交出去（有些类型本来就是自由文本）。"
-  (let ((trimmed (string-trim '(#\Space #\Tab #\Return #\Newline) string)))
+  (let ((trimmed (string-trim '(#\Space #\Tab #\Return #\Newline) string))
+        (type-name (and (symbolp ptype) (string-upcase (symbol-name ptype)))))
     (flet ((member-value (members)
              (or (find trimmed members
                        :test (lambda (a b) (string-equal a (string b))))
@@ -283,18 +284,33 @@ QUERY 同时按显示名和 Emacs 函数名做前缀匹配；结果按共享历�
                        :test (lambda (a b) (string-equal a (string b)))))))
       (cond
         ((and (zerop (length trimmed)) default) default)
-        ((eq ptype 'string) trimmed)
-        ((eq ptype 'integer)
+        ((equal type-name "STRING") trimmed)
+        ((equal type-name "INTEGER")
          (or (ignore-errors (parse-integer trimmed))
              (error "~a 不是一个整数" trimmed)))
-        ((eq ptype 'mode)
+        ((equal type-name "MODE")
          (or (base:find-mode trimmed)
              (error "~a 不是已知的模式名" trimmed)))
-        ((eq ptype 'minor-mode)
+        ((equal type-name "MINOR-MODE")
          (or (find trimmed (base:all-minor-modes)
                    :key #'base:mode-name :test #'string-equal)
              (error "~a 不是已知的 minor mode 名" trimmed)))
-        ((eq ptype 'block)
+        ((equal type-name "PATH")
+         (let ((pathname (uiop:parse-native-namestring trimmed)))
+           (when (zerop (length (namestring pathname)))
+             (error "~a 不是一个路径" trimmed))
+           pathname))
+        ((equal type-name "COMMAND")
+         (or (find (string-upcase trimmed)
+                   (help-all-commands) :key #'symbol-name :test #'string-equal)
+             (error "~a 不是已知的用户命令" trimmed)))
+        ((equal type-name "BUFFER")
+         (unless frame
+           (error "buffer 参数需要一个 frame（当前上下文没有）"))
+         (or (find trimmed (frame:buffers frame)
+                   :key #'utils:name :test #'string-equal)
+             (error "~a 不是已打开的缓冲区" trimmed)))
+        ((equal type-name "BLOCK")
          (unless document
            (error "块参数需要一个 document（当前上下文没有）"))
          (let* ((path (parse-block-path-string trimmed))
@@ -303,7 +319,7 @@ QUERY 同时按显示名和 Emacs 函数名做前缀匹配；结果按共享历�
            (unless (eq (eikonal.document:node-kind node) :block)
              (error "~a 不是块节点（kind 是 ~a）" trimmed (eikonal.document:node-kind node)))
            node))
-        ((eq ptype 'keyword)
+        ((equal type-name "KEYWORD")
          (let ((name (string-trim "(:)" trimmed)))
            (when (zerop (length name))
              (error "~a 不是一个关键字" trimmed))
@@ -327,7 +343,7 @@ QUERY 同时按显示名和 Emacs 函数名做前缀匹配；结果按共享历�
                  (t (or (read-command-argument trimmed) trimmed)))))
         ((presentation-only-argument-type-p ptype)
          (error "~a 类型的参数只能从界面上的对象取得，M-x 不能输入" ptype))
-        ((eq ptype 't)
+        ((equal type-name "T")
          (or (read-command-argument trimmed) trimmed))
         (t (error "不支持的参数类型 ~s（给命令声明 :string / :integer / :mode / ~
 :minor-mode / :keyword / (member ...) / (or ...) / (completion ...)，或者把参数
@@ -370,7 +386,9 @@ QUERY 同时按显示名和 Emacs 函数名做前缀匹配；结果按共享历�
                        type line default
                        :document (when (typep pane 'document-surface-pane)
                                    (base:session-document
-                                    (document-surface-session pane))))
+                                    (document-surface-session pane)))
+                       :frame (when (typep pane 'document-surface-pane)
+                                (eikonal.clim:pane-frame pane)))
                       args)
               (error (condition)
                 (eikonal.clim:beep)

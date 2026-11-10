@@ -59,6 +59,20 @@ M-x 与鼠标对同一命令给出同一参数类型。
 未知类型（如 `pathname`）必须报错。buffer / path / command / document-position /
 block 还没有命令在用，等 G2a 接块参数时一起加。
 
+**第二片（✅ 2026-11-11）**：类型派发改成**按符号名**比较（`string` / `integer` /
+`mode` / `minor-mode` / `keyword` / `path` / `command` / `buffer` / `block`），不再要求
+声明符号恰好属于 `eikonal.editor.base` 包；新增三类解析：
+
+* `path`：`UIOP:PARSE-NATIVE-NAMESTRING`；
+* `command`：按名字在用户命令表里找，找不到报错；
+* `buffer`：需要 frame，按名字在 `FRAME:BUFFERS` 里找；没有 frame 时明确报错
+  （而不是静默字符串）。
+
+`document-position` 与 `document-table-cell` 暂缓，理由：前者需要「行列 → 路径」的
+映射，tree 文档没有统一行列（只对 text 文档成立）；后者在树文档里不是节点——markdown
+表格是 codec 的 `:table` 块（header/rows 存在属性里），没有可寻址的 cell path。
+等 G2b 的 presentation 提供对象句柄后再接，不硬做假类型。
+
 ### G2a 命令接受块路径参数
 
 **问题**：命中测试已经返回块 path，但命令参数没有块/单元格类型，「删这一行 / 复制
