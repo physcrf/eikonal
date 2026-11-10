@@ -137,7 +137,10 @@ Q3 的候选（编辑面，Genera 线）在 [editing-roadmap.md](editing-roadmap
   worker 的编译落进 hardlink 副本（75ms/1920 文件），不再有跨进程写同一 fasl 的
   窗口。修掉两处回归（EXIT trap 覆盖 cleanup、组的 exit code 没写），复跑
   `--full` 全绿、`:retried` 全 0。
-- 下一步：B1 继续清（`platform.lisp` 58 起的分批）；nightly 攒连续天数；
+- 2026-11-11：B1 把 `platform.lisp` 58 处清零——用 `platform-query` 宏保留
+  「查询失败返回 NIL」的语义，但同一位置首次出错写一行（去重）；总数 645 → 587 处、
+  112 个文件。
+- 下一步：B1 继续清剩下的持久化/安装边界；nightly 攒连续天数；
   C3 窗口滚干净后转 `--strict`。
 
 ## 3. Q2-A 正确性与回归（先做）
@@ -205,6 +208,10 @@ Q3 的候选（编辑面，Genera 线）在 [editing-roadmap.md](editing-roadmap
   `*error-output*`，kill 仍成功）与 `code/chat/session-registry.lisp`（旧后端关不上
   时留一行，不让 agent 悄悄漏掉）。652 → 650 处，115 → 113 个文件，allowlist 同步
   下调。
+- **platform.lisp 清零（2026-11-11）**：58 处 `ignore-errors` 全改成
+  `platform-query`——同样是「查询失败返回 NIL、不让整条查询崩」，但**同一处第一次
+  出错会写一行到 `*error-output*`**（`*platform-query-error-sites*` 去重，重画/循环
+  里不会刷屏）。总数 645 → 587 处、113 → 112 个文件，平台查询的错误不再无声无息。
 - **第三批收缩（C1b，2026-11-11）**：22 个只被运行时 API 清单断言、没有代码引用的
   internal 移进 `:private`；导出 354 → 332（109 / 82 / 141），private 160；
   `document-fragment` / `document-undo` 的审计用法改 `eikonal.document:`。现在

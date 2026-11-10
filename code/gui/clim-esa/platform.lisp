@@ -32,20 +32,34 @@
     (list (platform-position-pair (eikonal.document:document-range-start range))
           (platform-position-pair (eikonal.document:document-range-end range)))))
 
+(defvar *platform-query-error-sites* (make-hash-table :test #'equal)
+  "已报过的查询位置：同一处只写一行，避免重画/循环里刷屏。")
+
+(defmacro platform-query ((context) &body body)
+  "像 IGNORE-ERRORS 一样返回 NIL，但同一 CONTEXT 第一次出错时写一行到 *error-output*。
+
+平台查询是给 agent 的自述面：单个字段取不到不该让整条查询失败，但也不该无声无息。"
+  `(handler-case (progn ,@body)
+     (error (condition)
+       (unless (gethash ,context *platform-query-error-sites*)
+         (setf (gethash ,context *platform-query-error-sites*) t)
+         (format *error-output* "~&platform 查询出错（~a）：~a~%" ,context condition))
+       nil)))
+
 (defun platform-current-pane (frame)
-  (and frame (ignore-errors (document-surface-pane-of-frame frame))))
+  (and frame (platform-query ("platform-current-pane:36") (document-surface-pane-of-frame frame))))
 
 (defun platform-current-session (frame)
   (let ((pane (platform-current-pane frame)))
-    (and pane (ignore-errors (document-surface-session pane)))))
+    (and pane (platform-query ("platform-current-session:40") (document-surface-session pane)))))
 
 (defun platform-current-state (frame)
   (let ((session (platform-current-session frame)))
-    (and session (ignore-errors (base:session-view-state session)))))
+    (and session (platform-query ("platform-current-state:44") (base:session-view-state session)))))
 
 (defun platform-current-document (frame)
   (let ((session (platform-current-session frame)))
-    (and session (ignore-errors (base:session-document session)))))
+    (and session (platform-query ("platform-current-document:48") (base:session-document session)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 查询 schema
@@ -65,30 +79,30 @@
   "一块缓冲区的状态 plist：名字、路径、脏、格式、主/次模式。
 
 不给 BUFFER 时用当前编辑区的缓冲区。"
-  (let ((buffer (or buffer (ignore-errors (current-buffer)))))
+  (let ((buffer (or buffer (platform-query ("platform-buffer-state:68") (current-buffer)))))
     (when buffer
       (list :schema-version +platform-schema-version+
-            :name (ignore-errors (utils:name buffer))
-            :path (let ((path (ignore-errors (buffer-filepath buffer))))
+            :name (platform-query ("platform-buffer-state:71") (utils:name buffer))
+            :path (let ((path (platform-query ("platform-buffer-state:72") (buffer-filepath buffer))))
                     (and path (namestring path)))
-            :modified (not (null (ignore-errors (base:buffer-modified-p buffer))))
-            :format (ignore-errors (base:buffer-file-format buffer))
-            :major-mode (let ((mode (ignore-errors (base:buffer-mode buffer))))
-                          (and mode (ignore-errors (base:mode-name mode))))
+            :modified (not (null (platform-query ("platform-buffer-state:74") (base:buffer-modified-p buffer))))
+            :format (platform-query ("platform-buffer-state:75") (base:buffer-file-format buffer))
+            :major-mode (let ((mode (platform-query ("platform-buffer-state:76") (base:buffer-mode buffer))))
+                          (and mode (platform-query ("platform-buffer-state:77") (base:mode-name mode))))
             :minor-modes (mapcar (lambda (mode)
-                                   (or (ignore-errors (base:mode-name mode)) mode))
-                                 (ignore-errors (base:active-minor-modes buffer)))))))
+                                   (or (platform-query ("platform-buffer-state:79") (base:mode-name mode)) mode))
+                                 (platform-query ("platform-buffer-state:80") (base:active-minor-modes buffer)))))))
 
 (defun platform-modes ()
   "所有已注册的模式：名字、类、文档、命令表。"
   (mapcar (lambda (mode)
             (list :schema-version +platform-schema-version+
-                  :name (or (ignore-errors (base:mode-name mode))
-                            (ignore-errors (class-name (class-of mode))))
-                  :class (ignore-errors (class-name (class-of mode)))
-                  :doc (ignore-errors (documentation (base:mode-name mode) 'function))
-                  :command-table (ignore-errors (base:mode-command-table mode))))
-          (ignore-errors (base:all-registered-modes))))
+                  :name (or (platform-query ("platform-modes:86") (base:mode-name mode))
+                            (platform-query ("platform-modes:87") (class-name (class-of mode))))
+                  :class (platform-query ("platform-modes:88") (class-name (class-of mode)))
+                  :doc (platform-query ("platform-modes:89") (documentation (base:mode-name mode) 'function))
+                  :command-table (platform-query ("platform-modes:90") (base:mode-command-table mode))))
+          (platform-query ("platform-modes:91") (base:all-registered-modes))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 命令策略：唯一来源是命令元数据
@@ -130,12 +144,12 @@
 (defun platform-selection (&optional frame)
   "当前 frame 的光标/选区/mark：全是 document position/range。"
   (let* ((state (platform-current-state frame))
-         (caret (and state (ignore-errors (base:view-state-caret state))))
-         (selection (and state (ignore-errors (base:view-state-selection state))))
-         (mark (and state (ignore-errors (base:view-state-mark state)))))
+         (caret (and state (platform-query ("platform-selection:133") (base:view-state-caret state))))
+         (selection (and state (platform-query ("platform-selection:134") (base:view-state-selection state))))
+         (mark (and state (platform-query ("platform-selection:135") (base:view-state-mark state)))))
     (list :schema-version +platform-schema-version+
-          :buffer (let ((buffer (and frame (ignore-errors (editor-page-buffer frame)))))
-                    (and buffer (ignore-errors (utils:name buffer))))
+          :buffer (let ((buffer (and frame (platform-query ("platform-selection:137") (editor-page-buffer frame)))))
+                    (and buffer (platform-query ("platform-selection:138") (utils:name buffer))))
           :point (platform-position-pair caret)
           :selection (platform-range-pairs selection)
           :mark (platform-position-pair mark))))
@@ -157,19 +171,19 @@
 返回 plist：:index :offset :kind :object-kind :type :text，再并入节点/对象自己给的
 DOCUMENT-OBJECT-DETAILS（例如公式的 :formula-path）。核心不认识具体扩展包。"
   (when (and document index)
-    (let* ((node (ignore-errors (eikonal.document:document-node-at document index)))
-           (object (and node (ignore-errors (eikonal.document:node-object node))))
+    (let* ((node (platform-query ("platform-node-at:160") (eikonal.document:document-node-at document index)))
+           (object (and node (platform-query ("platform-node-at:161") (eikonal.document:node-object node))))
            (text (cond ((null node) nil)
-                       ((ignore-errors (eikonal.document:node-text node)))
-                       (t (ignore-errors (eikonal.document:node-plain-text node))))))
+                       ((platform-query ("platform-node-at:163") (eikonal.document:node-text node)))
+                       (t (platform-query ("platform-node-at:164") (eikonal.document:node-plain-text node))))))
       (when node
         (append
          (list :schema-version +platform-schema-version+
                :index index
                :offset offset
-               :kind (ignore-errors (eikonal.document:node-kind node))
+               :kind (platform-query ("platform-node-at:170") (eikonal.document:node-kind node))
                :object-kind (and object
-                                 (ignore-errors
+                                 (platform-query ("platform-node-at:172")
                                    (eikonal.document:document-object-kind object)))
                :type (or (and object (type-of object))
                          (type-of node))
@@ -179,7 +193,7 @@ DOCUMENT-OBJECT-DETAILS（例如公式的 :formula-path）。核心不认识具�
 (defun platform-node-at-point (&optional frame)
   "当前光标的节点摘要。"
   (let* ((state (platform-current-state frame))
-         (caret (and state (ignore-errors (base:view-state-caret state))))
+         (caret (and state (platform-query ("platform-node-at-point:182") (base:view-state-caret state))))
          (document (platform-current-document frame)))
     (when (and document caret)
       (platform-node-at document
@@ -201,9 +215,9 @@ BUFFER 用页面形式跟落盘那份比（`BUFFER-MODIFIED-P`）；tree documen
 `IGNORE-ERRORS` 吞成 NIL —— `editor-document` 工具于是对 `.eikon` 页面永远报「未保存
 NIL」，哪怕刚改过。"
   (cond ((typep document 'base:buffer)
-         (not (null (ignore-errors (base:buffer-modified-p document)))))
+         (not (null (platform-query ("platform-document-modified-p:204") (base:buffer-modified-p document)))))
         ((typep document 'base:tree-document)
-         (not (null (ignore-errors (base:tree-document-modified-p document)))))
+         (not (null (platform-query ("platform-document-modified-p:206") (base:tree-document-modified-p document)))))
         (t nil)))
 
 (defun platform-document-summary (document &key (full nil) (limit 200))
@@ -211,14 +225,19 @@ NIL」，哪怕刚改过。"
 
 FULL 为真时附 :nodes（最多 LIMIT 个，每个只有 index/kind/type/text 前 80 字）。"
   (when document
-    (let* ((count (or (ignore-errors (eikonal.document:document-node-count document)) 0))
+    (let* ((count (or (platform-query ("platform-document-summary:214")
+                                      (eikonal.document:document-node-count document))
+                      0))
            (counts (make-hash-table :test #'eq))
            (objects 0)
            (nodes '()))
       (dotimes (index count)
-        (let* ((node (ignore-errors (eikonal.document:document-node-at document index)))
-               (kind (and node (ignore-errors (eikonal.document:node-kind node))))
-               (object (and node (ignore-errors (eikonal.document:node-object node)))))
+        (let* ((node (platform-query ("platform-document-summary:219")
+                                     (eikonal.document:document-node-at document index)))
+               (kind (and node (platform-query ("platform-document-summary:220")
+                                               (eikonal.document:node-kind node))))
+               (object (and node (platform-query ("platform-document-summary:221")
+                                                 (eikonal.document:node-object node)))))
           (when kind (incf (gethash kind counts 0)))
           (when object (incf objects))
           (when (and full (< (length nodes) limit))
@@ -227,9 +246,9 @@ FULL 为真时附 :nodes（最多 LIMIT 个，每个只有 index/kind/type/text 
                         :type (or (and object (type-of object))
                                   (and node (type-of node)))
                         :text (let ((text (and node
-                                               (or (ignore-errors
+                                               (or (platform-query ("platform-document-summary:230")
                                                      (eikonal.document:node-text node))
-                                                   (ignore-errors
+                                                   (platform-query ("platform-document-summary:232")
                                                      (eikonal.document:node-plain-text node))))))
                                 (and text (subseq text 0 (min (length text) 80)))))
                   nodes))))
@@ -238,7 +257,7 @@ FULL 为真时附 :nodes（最多 LIMIT 个，每个只有 index/kind/type/text 
             :objects objects
             :kinds (loop for kind being the hash-keys of counts using (hash-value n)
                          collect (cons kind n))
-            :revision (ignore-errors
+            :revision (platform-query ("platform-document-summary:241")
                         (eikonal.document:document-revision document))
             :modified (platform-document-modified-p document)
             :full (not (null full))
@@ -253,7 +272,7 @@ FULL 为真时附 :nodes（最多 LIMIT 个，每个只有 index/kind/type/text 
   "命令 SYMBOL 的按键串列表（没有绑定给 NIL）。"
   (mapcar (lambda (binding)
             (help-sequence-string (help-binding-sequence binding)))
-          (ignore-errors (help-command-bindings symbol))))
+          (platform-query ("platform-command-keys:256") (help-command-bindings symbol))))
 
 (defun platform-command-plist (symbol &key (frame nil))
   "一条用户命令的数据：名字、显示名、按键、来源、文档、可见性、策略。"
@@ -262,13 +281,13 @@ FULL 为真时附 :nodes（最多 LIMIT 个，每个只有 index/kind/type/text 
     (let ((policy (platform-command-policy symbol)))
       (list :schema-version +platform-schema-version+
             :name (string-downcase (symbol-name symbol))
-            :display (ignore-errors (help-command-display-name symbol))
+            :display (platform-query ("platform-command-plist:265") (help-command-display-name symbol))
             :keys (platform-command-keys symbol)
-            :source (ignore-errors (command-source-string symbol))
-            :line (ignore-errors (help-command-source-line symbol))
-            :doc (ignore-errors (documentation symbol 'function))
-            :visibility (ignore-errors (command-visibility symbol))
-            :user-command-p (not (null (ignore-errors (user-command-p symbol))))
+            :source (platform-query ("platform-command-plist:267") (command-source-string symbol))
+            :line (platform-query ("platform-command-plist:268") (help-command-source-line symbol))
+            :doc (platform-query ("platform-command-plist:269") (documentation symbol 'function))
+            :visibility (platform-query ("platform-command-plist:270") (command-visibility symbol))
+            :user-command-p (not (null (platform-query ("platform-command-plist:271") (user-command-p symbol))))
             :safety (getf policy :safety)
             :approval (getf policy :approval)
             :undo-group (getf policy :undo-group)
@@ -278,11 +297,11 @@ FULL 为真时附 :nodes（最多 LIMIT 个，每个只有 index/kind/type/text 
 
 (defun platform-commands (&key filter)
   "全部用户命令的数据，按名字排序；FILTER 是名字/显示名的子串。"
-  (let* ((symbols (ignore-errors (help-all-commands)))
+  (let* ((symbols (platform-query ("platform-commands:281") (help-all-commands)))
          (rows
            (loop for symbol in symbols
-                 when (and (ignore-errors (user-command-p symbol))
-                           (ignore-errors (command-visible-p symbol)))
+                 when (and (platform-query ("platform-commands:284") (user-command-p symbol))
+                           (platform-query ("platform-commands:285") (command-visible-p symbol)))
                    collect (platform-command-plist symbol))))
     (when (and filter (plusp (length filter)))
       (setf rows
@@ -296,10 +315,10 @@ FULL 为真时附 :nodes（最多 LIMIT 个，每个只有 index/kind/type/text 
 
 (defun platform-command (name &key (frame nil))
   "按 M-x 名字/显示名/包限定名找一条用户命令；不是用户命令就给 NIL。"
-  (let ((symbol (ignore-errors (help-find-symbol name :kind :function :frame frame))))
+  (let ((symbol (platform-query ("platform-command:299") (help-find-symbol name :kind :function :frame frame))))
     (when (and symbol
-               (ignore-errors (user-command-p symbol))
-               (ignore-errors (command-visible-p symbol)))
+               (platform-query ("platform-command:301") (user-command-p symbol))
+               (platform-query ("platform-command:302") (command-visible-p symbol)))
       (platform-command-plist symbol))))
 
 (defun platform-normalize-sequence (string)
@@ -321,16 +340,16 @@ FULL 为真时附 :nodes（最多 LIMIT 个，每个只有 index/kind/type/text 
   (let ((wanted (platform-normalize-sequence sequence)))
     (when (and wanted (plusp (length wanted)))
       (block found
-        (dolist (symbol (ignore-errors (help-all-commands)))
-          (when (and (ignore-errors (user-command-p symbol))
-                     (ignore-errors (command-visible-p symbol)))
+        (dolist (symbol (platform-query ("platform-where-is:324") (help-all-commands)))
+          (when (and (platform-query ("platform-where-is:325") (user-command-p symbol))
+                     (platform-query ("platform-where-is:326") (command-visible-p symbol)))
             (dolist (key (platform-command-keys symbol))
               (when (string= wanted (platform-normalize-sequence key))
                 (return-from found
                   (list :schema-version +platform-schema-version+
                         :sequence (or key sequence)
                         :command (string-downcase (symbol-name symbol))
-                        :display (ignore-errors (help-command-display-name symbol))
-                        :source (ignore-errors (command-source-string symbol))))))))
+                        :display (platform-query ("platform-where-is:333") (help-command-display-name symbol))
+                        :source (platform-query ("platform-where-is:334") (command-source-string symbol))))))))
         nil))))
 
