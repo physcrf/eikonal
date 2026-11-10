@@ -58,6 +58,12 @@ Q1 把「有没有验证」补上了；Q2 补「验证是不是唯一评审、�
 Q3 的候选（编辑面，Genera 线）在 [editing-roadmap.md](editing-roadmap.md)，不混进
 这张表；其中 G3 的 spike 依赖 A2 的缓存分类。
 
+### 2.2 进展
+
+- 2026-11-10：A1 完成——两条 APNG 审计从 `98d60f68^` 取回，各跑一次全绿
+  （render 7/7、surface 11/11），都接进 `--full`（`--full` 127 → 129）。
+- 下一步：A3/A4，然后 A2（缓存键分类表 + `check-revision-keys`）。
+
 ## 3. Q2-A 正确性与回归（先做）
 
 ### A1 APNG 审计收口

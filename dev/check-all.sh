@@ -617,6 +617,10 @@ if [ "$full" = 1 ]; then
     run_audit info sbcl --non-interactive --load check-info.lisp
     run_audit markdown-images env SDL_VIDEODRIVER=offscreen \
         sbcl --non-interactive --load check-markdown-images.lisp
+    run_audit image-animation-render sbcl --non-interactive \
+        --load check-image-animation-render.lisp
+    run_audit image-animation-surface env SDL_VIDEODRIVER=offscreen \
+        sbcl --non-interactive --load check-image-animation-surface.lisp
     run_audit document-model sbcl --non-interactive --load check-document-model.lisp
     # DS1 P3：text-document 作存储时 buffer 层的语义（建/填/写/session/只读）。
     run_audit text-buffer sbcl --non-interactive --load check-text-buffer.lisp
