@@ -29,6 +29,8 @@
                "eikonal.esclados.utilities")
   :serial t
   :components ((:file "packages")
+               ;; 查询出错时的去重上报（WITH-NOTED-ERRORS）；所有只读查询共用。
+               (:file "query-errors")
                ;; 文件/显示元数据：base:buffer 的槽 + esclados 协议转发。
                (:file "buffer-metadata")
                ;; 命令来源：包在 CLIM 的 DEFINE-COMMAND 外面，记定义文件（见 §4）。

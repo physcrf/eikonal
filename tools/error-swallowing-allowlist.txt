@@ -10,7 +10,6 @@
 18 code/gui/clim-esa/theme.lisp
 17 code/gui/clim-esa/chat/chat-input.lisp
 17 code/gui/clim-esa/document-window.lisp
-17 code/gui/clim-esa/help-document.lisp
 16 code/chat/harness/harness-status.lisp
 16 code/chat/watchdog.lisp
 15 code/gui/clim-esa/chat/chat-status.lisp

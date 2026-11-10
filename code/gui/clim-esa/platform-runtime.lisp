@@ -9,19 +9,9 @@
 
 (cl:in-package #:eikonal.editor.base)
 
-(defvar *platform-query-error-sites* (make-hash-table :test #'equal)
-  "已报过的查询位置：同一处只写一行，避免重画/循环里刷屏。")
-
 (defmacro platform-query ((context) &body body)
-  "像 IGNORE-ERRORS 一样返回 NIL，但同一 CONTEXT 第一次出错时写一行到 *error-output*。
-
-平台查询是给 agent 的自述面：单个字段取不到不该让整条查询失败，但也不该无声无息。"
-  `(handler-case (progn ,@body)
-     (error (condition)
-       (unless (gethash ,context *platform-query-error-sites*)
-         (setf (gethash ,context *platform-query-error-sites*) t)
-         (format *error-output* "~&platform 查询出错（~a）：~a~%" ,context condition))
-       nil)))
+  "平台查询的 IGNORE-ERRORS：现在展开到 WITH-NOTED-ERRORS（base/query-errors.lisp）。"
+  `(with-noted-errors (,context) ,@body))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 可用性与小工具
