@@ -32,7 +32,8 @@ P4 遗留的死实现与预存在死代码，审计去掉 Cluffer 时代死分�
 - 门禁：`./dev/check-all.sh --full` → 127/127（2026-11-10，exit 0）；
   `./dev/check-package-repos.sh` exit 0，九个包测试与包边界审计全绿。
 - 已知前提：`eikonal.clim` 的 Edward input editor 仍依赖 Cluffer，同级
-  `../cluffer` checkout 是必需品；eikonal 核心不依赖它。
+  `../cluffer` checkout 是必需品；eikonal 核心不依赖它。清理计划见
+  [tasks/CL1-remove-cluffer-from-clim.md](tasks/CL1-remove-cluffer-from-clim.md)。
 - 迁移期文档（T1–T9b、总规划）已压缩归档：
   [archive/2026-10-document-migration.md](archive/2026-10-document-migration.md)。
 - 0.2.0 计划、T8 任务、迁移后缺口队列已归档（2026-10-31），打包在
@@ -416,6 +417,11 @@ selected=167 passed=167 failed=0`）。第一次跑选了 167 个但含第三方
 
 ### 3.4 其他
 
+- **CLIM 的 input editor 仍依赖 Cluffer**（Edward；`eikonal.clim.core/streams` 的
+  `:depends-on` 含 `eikonal.cluffer`，5 个文件约 293 处引用）。eikonal 核心不用它，
+  eikonal 自己的自由文本输入走 `read-minibuffer-line`；但 CLIM 的 system 定义还
+  需要它，所以同级 `../cluffer` 暂时是必需品。清理计划见
+  [tasks/CL1-remove-cluffer-from-clim.md](tasks/CL1-remove-cluffer-from-clim.md)。
 - IME 真键盘按用户确认真实桌面 fcitx 可用；合成事件与组合态管线由 `check-ime`
   覆盖。Xvfb 环境里 SDL2 没接上 fcitx，那只是该测试环境的限制，不再当作阻塞。
 - 审计脚本数量以 `ls dev/audits/check-*` 和 `check-all.sh` 的 `run_audit` 为准；
