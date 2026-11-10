@@ -109,6 +109,12 @@ Q3 的候选（编辑面，Genera 线）在 [editing-roadmap.md](editing-roadmap
   时用 `sb-posix:utime` 把 mtime 一起放回（否则源码看起来比 fasl 新，后续审计会
   重编译它）。复跑 `--full` 全绿、`:retried` 全 0，日志里能看到两次 re-prewarm。
   当天 nightly 的红报告与 note 保留（不翻绿）。
+- 2026-11-11：**每个审计/组用私有 fasl 树**——hardlink 复制共享 user-cache（约 75ms /
+  1920 个文件），共享缓存只有 prewarm 在写，worker 的编译都落在自己的树里，ASDF 没有
+  跨进程编译锁也不会出现「一个进程在写、另一个在 load」。过程中修掉两处自伤：私有树
+  的清理最初另设 `EXIT` trap，覆盖了 `cleanup`（报告与状态目录没写）；组 runner 的
+  `echo $? > code` 被挪到 `return` 之后，所有组都被当成 exit 1 重跑（39 个成员记
+  `:retried`），已恢复。复跑 `--full` 全绿、`:retried` 全 0。
 - 2026-11-11：02:11 的 `--full` 里 `modes` **再次**首次失败：这次是
   `platform-self.fasl` 在 ASDF 计划 load 之后、真正 load 之前不存在了（并行 worker
   在编译它）。re-prewarm 没消掉这个窗口——ASDF 没有跨进程编译锁。处置：nightly
@@ -127,8 +133,12 @@ Q3 的候选（编辑面，Genera 线）在 [editing-roadmap.md](editing-roadmap
 - 2026-11-11：C3 机制落地——`dev/review-invariants.md` 十条问题 +
   `tools/check-commit-trailers.py`（告警模式进结构门禁，判据 ≤2 缺，达标后转
   `--strict`）。基线：最近 20 个承重提交缺 Invariant 的 20 个；从本轮起带 trailer。
-- 下一步：B1 继续清（`platform.lisp` 58 起的分批）；B3 并行竞争需要跨进程编译锁；
-  nightly 攒连续天数。
+- 2026-11-11：B3 残余用「每审计私有 fasl 树」处理：共享缓存只由 prewarm 写，
+  worker 的编译落进 hardlink 副本（75ms/1920 文件），不再有跨进程写同一 fasl 的
+  窗口。修掉两处回归（EXIT trap 覆盖 cleanup、组的 exit code 没写），复跑
+  `--full` 全绿、`:retried` 全 0。
+- 下一步：B1 继续清（`platform.lisp` 58 起的分批）；nightly 攒连续天数；
+  C3 窗口滚干净后转 `--strict`。
 
 ## 3. Q2-A 正确性与回归（先做）
 

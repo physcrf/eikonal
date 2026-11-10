@@ -20,11 +20,11 @@
 
 1. **写路径**：所有内容修改是否仍经 document 事务（`with-document-edit` /
    `session-edit`）？有没有新增第二条写路径（直接改 buffer/块/字符串）？
-   → [document-contract.md](../document-contract.md) §2、`check-document-bypass`。
+   → [document-contract.md](../documentation/document-contract.md) §2、`check-document-bypass`。
 
 2. **事务边界**：一次用户操作是不是恰好一个事务、一个撤销步？命令事务里出错
    是回滚还是提交半截（`commit-on-error`）？有没有跨文档嵌套？
-   → [document-model.md §2.7](../document-model.md)、`check-document-transaction`。
+   → [document-model.md §2.7](../documentation/document-model.md)、`check-document-transaction`。
 
 3. **位置**：新代码用 `(path, offset)` 还是行/列/节点下标？块与单元格内的位置
    是否仍可寻址、可往返？→ `check-document-paths`、`check-block-caret`。
@@ -34,7 +34,7 @@
 
 5. **缓存键**：改动缓存（版面/排版/命中）时用 `document-revision` 还是
    `document-edit-epoch`？为什么？有没有新增第三种/第四种缓存键？
-   → [document-model.md §2.8](../document-model.md)、`check-revision-keys`、
+   → [document-model.md §2.8](../documentation/document-model.md)、`check-revision-keys`、
    `dev/audits/revision-keys.sexp`。
 
 6. **派生视图**：重画是否又靠 `redisplay-frame-pane :force-p t` 整屏刷？新增的
@@ -49,7 +49,7 @@
    一份内容？→ `check-package-document`、`check-chat-surface`。
 
 9. **能力边界**：新命令是否真的过了 `mode-allows-operation-p` / session 检查？
-   有没有靠「命令表里没绑键」当安全边界？→ [roadmap.md §4](../roadmap.md)、
+   有没有靠「命令表里没绑键」当安全边界？→ [roadmap.md §4](../documentation/roadmap.md)、
    `check-document-capabilities`。
 
 10. **验证**：这次改动的断言在哪个 bug 上会红？跑了哪条审计/测试？`test-fast`

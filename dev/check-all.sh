@@ -92,6 +92,7 @@ cleanup() {
     local code=$?
     write_gate_report "$code"
     [ -n "$audit_state" ] && rm -rf "$audit_state"
+    [ -n "${fasl_private_root:-}" ] && rm -rf "$fasl_private_root"
     return "$code"
 }
 
@@ -328,6 +329,22 @@ if [ "$full" = 1 ]; then
     # ~/.eikonal.d。组之间按 --jobs 并行（组内仍共享一个镜像），其余单审计也
     # 并行；会写 fasl 或怕 CPU 争抢的审计（serial_audit 名单）仍单独串行。
     audit_state=$(mktemp -d "${TMPDIR:-/tmp}/eikonal-audit-state.XXXXXX")
+
+    # 每个审计用私有 fasl 树（hardlink 复制共享 user-cache）：共享缓存只有 prewarm
+    # 在写；worker 自己的编译落在自己的树里，避免「一个进程在写 fasl、另一个在
+    # load」的竞争（B3 残余，ASDF 没有跨进程编译锁）。hardlink 复制 ~75ms。
+    fasl_private_root="$eikonal/_eikonal-fasl/private-$$"
+    rm -rf "$fasl_private_root"
+    mkdir -p "$fasl_private_root"
+
+    private_fasl_for() {
+        local name=$1 dir
+        dir="$fasl_private_root/$name-$RANDOM"
+        mkdir -p "$dir"
+        cp -al "$eikonal/_eikonal-fasl/user-cache" "$dir/" 2>/dev/null \
+            || cp -a "$eikonal/_eikonal-fasl/user-cache" "$dir/"
+        printf '%s/' "$dir"
+    }
     audit_index=0
     # ---- 单审计：结果记录 / 串行 / 并行 -------------------------------------
 
@@ -383,13 +400,16 @@ if [ "$full" = 1 ]; then
         local -a cmd=("$@")
         local out code attempts=0 retried=0 started_at ended_at
         local retries="${EIKONAL_AUDIT_RETRIES:-1}"
+        local fasl_dir
+        fasl_dir=$(private_fasl_for "$name")
+        local -a fasl_env=("EIKONAL_FASL_DIR=$fasl_dir")
         # SDL2/CLIM 的离屏 teardown 偶尔在全部断言通过后 abort（C 侧 double-free，
         # 不是断言失败）。退出码失败重跑一次；断言失败不重跑。
         while :; do
             attempts=$((attempts + 1))
             started_at=$(date +%s%N)
             out=$( cd "$eikonal/dev/audits" && \
-                   EIKONAL_STATE_DIR="$audit_state/" \
+                   env "${fasl_env[@]}" EIKONAL_STATE_DIR="$audit_state/" \
                    timeout "${EIKONAL_AUDIT_TIMEOUT:-300}" "${cmd[@]}" 2>&1 ) && code=0 || code=$?
             ended_at=$(date +%s%N)
             printf '%s\n' "$out" | grep -E '@@@' | tail -n 5 || true
@@ -404,6 +424,7 @@ if [ "$full" = 1 ]; then
             fi
         done
         process_audit_result "$name" "$code" "$out" "$started_at" "$ended_at" "$retried"
+        rm -rf "$fasl_dir"
         # 会重编译的串行审计跑完，补一次预热再恢复并行：否则它重写/还原过的
         # 源码/ fasl 会让后面两个 worker 同时重编译同一个文件（B3 的残余竞争）。
         case "$name" in
@@ -419,18 +440,21 @@ if [ "$full" = 1 ]; then
 
     queue_names=()
     queue_cmds=()
-    declare -A slot_pid=() slot_dir=() slot_name=()
+    declare -A slot_pid=() slot_dir=() slot_name=() slot_fasl=()
     running=0
 
     launch_queued() {
-        local idx=$1 name=${queue_names[$idx]} dir
+        local idx=$1 name=${queue_names[$idx]} dir fasl_dir
         dir=$(mktemp -d "$audit_state/job.XXXXXX")
+        fasl_dir=$(private_fasl_for "$name")
         slot_dir[$idx]=$dir
         slot_name[$idx]=$name
+        slot_fasl[$idx]=$fasl_dir
         (
             date +%s%N > "$dir/start"
             cd "$eikonal/dev/audits" || { echo 1 > "$dir/code"; exit 0; }
-            EIKONAL_STATE_DIR="$dir/" timeout "${EIKONAL_AUDIT_TIMEOUT:-300}" \
+            EIKONAL_FASL_DIR="$fasl_dir" EIKONAL_STATE_DIR="$dir/" \
+                timeout "${EIKONAL_AUDIT_TIMEOUT:-300}" \
                 bash -c "${queue_cmds[$idx]}" > "$dir/out" 2>&1
             echo $? > "$dir/code"
             date +%s%N > "$dir/end"
@@ -443,7 +467,7 @@ if [ "$full" = 1 ]; then
         local pid=$1
         local idx=${slot_pid[$pid]:-}
         [ -z "$idx" ] && return 0
-        local dir=${slot_dir[$idx]} name=${slot_name[$idx]}
+        local dir=${slot_dir[$idx]} name=${slot_name[$idx]} fasl_dir=${slot_fasl[$idx]:-}
         local code out started_at ended_at retried=0
         code=$(cat "$dir/code" 2>/dev/null || echo 1)
         out=$(cat "$dir/out" 2>/dev/null || true)
@@ -461,14 +485,14 @@ if [ "$full" = 1 ]; then
             mkdir -p "$dir/retry"
             started_at=$(date +%s%N)
             out=$( cd "$eikonal/dev/audits" && \
-                   EIKONAL_STATE_DIR="$dir/retry/" \
+                   EIKONAL_FASL_DIR="$fasl_dir" EIKONAL_STATE_DIR="$dir/retry/" \
                    timeout "${EIKONAL_AUDIT_TIMEOUT:-300}" \
                    bash -c "${queue_cmds[$idx]}" 2>&1 ) && code=0 || code=$?
             ended_at=$(date +%s%N)
             printf '%s\n' "$out" | grep -E '@@@' | tail -n 5 || true
         fi
         process_audit_result "$name" "$code" "$out" "$started_at" "$ended_at" "$retried"
-        rm -rf "$dir"
+        rm -rf "$dir" "$fasl_dir"
     }
 
     enqueue_audit() {
@@ -538,12 +562,18 @@ if [ "$full" = 1 ]; then
         local group=$1 dir=$2 files
         files=$(group_files "$group") || return 0
         mkdir -p "$dir"
+        local fasl_dir
+        fasl_dir=$(private_fasl_for "group-$group")
         ( cd "$here/audits" && \
           EIKONAL_GROUP_FILES="$files" \
+          EIKONAL_FASL_DIR="$fasl_dir" \
           EIKONAL_STATE_DIR="$dir/" \
           timeout "${EIKONAL_GROUP_TIMEOUT:-600}" \
           sbcl --non-interactive --load ../grouped-audits.lisp ) > "$dir/out" 2>&1
-        echo $? > "$dir/code"
+        local rc=$?
+        echo "$rc" > "$dir/code"
+        rm -rf "$fasl_dir"
+        return "$rc"
     }
 
     process_group_result() {
