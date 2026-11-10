@@ -1,0 +1,146 @@
+# 编辑面路线（Q3，Genera 线）
+
+> 状态：design；2026-11-10 从 [engineering-roadmap.md](engineering-roadmap.md) 拆出（原 §6）。
+> Q3 是编辑面本身；Q2（验证可信、失败可见、面积机制）在
+> [engineering-roadmap.md](engineering-roadmap.md)，两者共用一条并发预算：一条承重线 +
+> 一个并行位。本文只写候选、判据、依赖与止损；能力事实仍归 [status.md](status.md)。
+>
+> Genera 值得偷的不是「再做一个 Lisp OS」，而是三个赌注：**presentation 是通用接口、
+> 镜像是可检查的活对象、用户是程序员**。Q3 把它们兑现成编辑面上的四件事：类型化参数、
+> 块 presentation、按 path 的增量重画、agent 用同一套 handle 指对象。
+
+## 1. 排序与依赖
+
+| 序 | 项 | 规模 | 判据 |
+| --- | --- | --- | --- |
+| G1 | 类型化参数读取（`accept`） | 1 周 | 声明类型不再退化成字符串；至少 6 类可指认 |
+| G2a | 命令接受块路径参数 | 1–2 天 | 至少 3 个命令接受块参数，非法 path 有诊断 |
+| G2b | 块/单元格成为 presentation | 1 周 | 表格/单元格/标题有类型、命令菜单、`C-h` |
+| G3s | 增量重画先摸 CLIM（spike） | 2–3 天 | 一页记录：改了哪些调用点、耗时对比、CLIM 做不了什么 |
+| G3 | displayer/identity 的增量重画 | 2–3 周（spike 后定） | 按 path 失效；不再新增 revision/几何缓存键 |
+| G4 | documentation 作为对象槽 | 3–5 天 | 稳定命令/模式/face/kind 100% 可 `C-h` |
+| G5 | agent 作为 presentation 客户端（跨仓） | 1 周 | agent 能用 path 选中块；同一命令三端同参 |
+
+**依赖**：G1 → G2a → G2b；G3s 等 Q2-A2 的缓存分类；G3 的规模由 G3s 定；G4 独立；
+G5 等 G1 与 G2a。
+
+**出口**（这条线做完是什么样）：
+
+1. 新增用户可见功能都必须过 §4 的四问，或写明为什么不过；
+2. 命令参数不再静默退化成字符串；
+3. 表格/代码块能按 path 增量重画，且没有新增 revision/几何缓存键；
+4. agent 与鼠标对同一命令给同一参数类型。
+
+**止损**：G3s 若证明自建 displayer 只是把 CLIM 的 output record 重写一遍，砍掉 G3；
+G1 若 6 类里有 3 类做不出来，先收回四类（integer / mode / member / completion），不硬推。
+
+## 2. 各项
+
+### G1 把 `accept` 做通，参数读取只有一条路
+
+**问题**：`read-command-arguments` 从 `climi::*command-parser-table*` 拿到呈现类型，
+却用 `parse-command-argument` 手写 `string` / `integer` / `mode` / `member` /
+`completion` 分支，其余退化成字符串；0.4.1 还有 8 处 `CLIM ACCEPT` 换成了
+`read-minibuffer-line`（dired 6、rich-text 2）。类型是声明式的，读取器是 switch。
+
+**动作**：迷你缓冲支持一小撮 presentation 类型（buffer、path、command、mode、integer、
+document-position/block）；`read-command-arguments` 改为走 `accept`；dired/rich-text
+换回。**判据**：声明类型不再静默退化成字符串（有检查）；至少这 6 类能指向活对象；
+M-x 与鼠标对同一命令给出同一参数类型。
+
+### G2a 命令接受块路径参数
+
+**问题**：命中测试已经返回块 path，但命令参数没有块/单元格类型，「删这一行 / 复制
+这个单元格」只能靠光标位置或字符串；这是 G2b 的前置，不依赖 printer。
+
+**动作**：加 `document-block` / `document-table-cell` 参数类型（读 path，解析成块
+对象），先给 3 个命令接上。**判据**：至少 3 个命令接受块参数；非法 path 有诊断；
+键盘与 M-x 同参。
+
+### G2b 块/单元格成为 presentation
+
+**问题**：`present-inline-object` 只覆盖公式/图片/链接；表格、单元格、标题、代码块
+有 `block-box`、有路径、有命中，但不是 presentation type，所以「删这一行 / 复制这个
+单元格 / 转成 CSV」没有统一的命令入口。
+
+**动作**：`define-document-presentation`（类型、printer、命令、describe、face），
+把 G2a 已经接上的 path 接过来；先做 `:table` / `:table-cell` / `:heading` /
+`:code-block`。**判据**：指着表格右键/`C-h`/M-x 解析到同一个 presentation；至少 3 个
+命令接受块参数；键盘、鼠标、agent 用同一个 handle。
+
+### G3s 先摸 CLIM 的增量重画（spike）
+
+**问题**：现在几乎全是 `redisplay-frame-pane :force-p t`（`windows-ops`、
+`document-surface-paint`、`completion`、`dired` 都是），只有 `ai-status-bar` 用了
+`:incremental-redisplay t`。CLIM 的 output record + `display` 函数 + 唯一 id 本来
+就是干这个的；不先量就自建 displayer，等于在 CLIM 之上再养一套失效系统——正好重演
+G3 要治的「缓存键越堆越多」。
+
+**动作**：拿表格块做切片：给它稳定的 output record id，改成 CLIM 增量重画，量
+「整屏重画 vs 增量」的时间与改动面。**判据**：一页记录（改了哪些调用点、耗时对比、
+哪些情况 CLIM 做不了）；并据此决定 G3 是「用 CLIM」还是「自建 displayer」。
+
+### G3 displayer/identity 的增量重画
+
+**问题**：这两天的两个 bug 是同一个病——框架在猜「什么变了、什么可见」：输入框按
+`document-revision` 缓存，但 revision 到事务提交才动；表格按行高猜「放不放得下」，
+而整张表就是一行。缓存键于是越堆越多（revision、epoch、annotation-key、width、
+clip-band、whole-lines）。
+
+**动作**：按 G3s 的结论二选一——用 CLIM 的 output record + 稳定 id 收掉 `force-p t`
+调用点，或自建 `display-node` / `update-displayer` 按 path 失效。两者都先切
+block-box（表格/代码卡）。**判据**：表格/输入框的重画由 path 失效覆盖；不新增
+revision 或几何缓存键；A2 的分类表是这项的输入。
+
+### G4 documentation 作为对象槽
+
+**问题**：`describe` / `xref` / `help-data` 能查运行时，但叙述文档在
+`documentation/*.md`，和对象是两套；cluffer 删除与 API 数字那两次对账、退役术语
+grep，本质都是「文档不在对象上」的税。
+
+**动作**：命令、模式、face、node kind、document format 加 `documentation` 协议；
+`C-h` 优先读它，markdown 只放叙述与设计。**判据**：stable 命令/模式/face/kind
+（用户命令、模式、face、node kind）100% 有可查文档；`C-h` 在任意 presentation
+上能显示；退役术语检查改为查注册表（或只扫叙述层）。
+
+### G5 agent 作为 presentation 客户端
+
+**问题**：Genera 的用户用鼠标/键盘指着对象；eikonal 的 agent 拿到的是文本和函数调用，
+工具结果是 buffer 文本/路径/命令名，不是 UI 的 presentation handle。于是「把那张表
+第三行删掉」在 agent 侧是字符串解析，在 UI 侧是点击，两边对不上。
+
+**动作**：`editor-bridge` 加 `present` 动作；工具结果携带 node path / command symbol /
+buffer id；聊天结果节点渲染成可点的 presentation。**判据**：agent 能按 path 选中一个
+块；同一条命令从键盘、鼠标、agent 调用时参数类型一致；`present` 有审计。
+
+**跨仓**：`editor-bridge` 与工具结果在 `eikonal.harness` 一侧，本项是跨仓任务；
+G1 的类型表会进 `eikonal.api`，计划升 v14。契约写进
+[COMPATIBILITY.md](../COMPATIBILITY.md)，不只写在本文。
+
+## 3. 不要抄的
+
+Genera 是带专有硬件、网络命名空间和大团队的操作系统；eikonal 是一个人、一个进程、
+一个镜像的个人工作室。网络透明、完整窗口系统、站点级 namespace、flavor 兼容层都
+不抄；也不抄 flavor 时代的 MI 复杂度——`text-buffer` 的「MODE-MIXIN 必须排在
+BUFFER 前面（实测）」是警告，能组合就组合。UI 密度/组合键同理：个人工作流不需要
+一千条命令。
+
+## 4. Genera 测试（新功能准入）
+
+任何新功能，问四句：**有 presentation type 吗？命令能把它当参数吗？`C-h` 能描述它吗？
+agent 能用同一个 handle 指它吗？** 四个都否，它大概率是一条旁路。这四条并入 Q2-C3 的
+`dev/review-invariants.md`；存储、性能、门禁这类不直接面向用户的功能可以只答第 4 问
+（agent 能否共用），不必硬凑 presentation。
+
+## 5. 与 Q2 的顺序
+
+G1、G2a 在 Q2-A 之后可并行（并进 Q2 的并行位）；G3s 必须等 A2；G4 独立，可与 B1
+并行；G5 等 G1 与 G2a。G3 的规模由 G3s 决定。Q3 不阻塞 Q2-B 的 `ignore-errors` 棘轮
+与 nightly 门禁。
+
+## 6. 相关
+
+- 工程健康度 Q2：[engineering-roadmap.md](engineering-roadmap.md)
+- 编辑面骨架：[roadmap.md](roadmap.md)
+- document 模型与缓存键：[document-model.md](document-model.md)
+- 能力与缺口：[status.md](status.md)
