@@ -9,21 +9,19 @@
 ;;   2. 审计不要求 SDL/CLIM 窗口或特殊环境变量（带窗口的 teardown 崩溃会带走整组）；
 ;;   3. 组成员在同一个镜像里连续跑过一遍、逐项数字与单独跑一致。
 ;;
-;; 2026-11-07 实测：16 个 document 审计组跑 33s，单独跑约 60-70s；731 checks 0 失败。
+;; 2026-11-10 复核：成员里有 2 个脚本已在 DS1 P4 删除，已摘掉；现在 14 个。
 
 (:format 1
- :updated "2026-11-07"
+ :updated "2026-11-10"
  :groups
  ((:name "document-core"
    :reason "document/annotation/layout 主干；同一个 eikonal.document 基座"
    :audits
    ("check-document-model.lisp"
-    "check-document-write-paths.lisp"
     "check-document-bypass.lisp"
     "check-annotation-authority.lisp"
     "check-layout-authority.lisp"
     "check-document-format-retire.lisp"
-    "check-document-projection.lisp"
     "check-document-capabilities.lisp"
     "check-document-eik.lisp"
     "check-document-paths.lisp"

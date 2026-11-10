@@ -331,8 +331,9 @@ done
 
 `dev/grouped-audits.lisp` 在一个镜像里顺序 load 组内审计，省掉每个审计一次的
 SBCL 启动与 quickload；`dev/audits/groups.sexp` 是**人工策展**的成员表
-（`dev/grouped-audits.py` 供 shell 读取）。2026-11-07 实测：16 个 document
-审计组跑 33s，单独跑约 60–70s，731 checks、0 失败。
+（`dev/grouped-audits.py` 供 shell 读取）。2026-11-10 复核：成员表摘掉了
+2 个 DS1 P4 已删除的脚本（现在 14 个）；2026-11-07 的 16 个成员实测 33s，
+单独跑约 60–70s，731 checks、0 失败。
 
 进组条件：只依赖同一个基座系统、不断言「某系统没有加载」、不需要窗口或特殊
 环境变量。带窗口（SDL/CLIM）的审计不进组——一次 teardown 崩溃会带走整组。

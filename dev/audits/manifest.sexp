@@ -6,7 +6,7 @@
 ;; `:paths` 语法：以 / 结尾 = 目录前缀；含 * 或 ? = glob；否则精确路径。
 ;; 没有任何审计路径命中的代码改动会让 `--changed` 回落 `--full`（宁慢勿漏）。
 (:format 1
- :updated "2026-11-09"
+ :updated "2026-11-10"
  :audits
  (
   (:name text-buffer
@@ -123,21 +123,4 @@
   "dev/bootstrap.md"
   "dev/audits/README.md"
   )
- :unmapped
- (
-  audit-contract fold font-metrics glyph-dump info markdown-images document-model document-bypass
-  annotation-authority layout-authority extension-neutrality document-format-retire typesetting-parity typesetting-pages typesetting-blocks
-  typeset-surface layout-incremental layout-perf dired document-capabilities document-eik foreign-objects link-open
-  render-nodes block-frame caret-repaint document-window window-position document-editor document-editor-window document-surface
-  main-surface document-transaction document-properties document-paths soft-wrap chat-replay perf-budget visual-baseline
-  edit-fuzz tree-annotations chat-document chat-log chat-presentation chat-harness editor-tools platform-query action-space
-  platform-page ai-status-bar platform-command platform-edit platform-runtime platform-write runtime-recovery versions
-  agent-eval platform-self self-hosting approval-bridge modes text-mode session-undo file-io
-  completion init-file chat-render-cache chat-fold chat-history chat chat-empty-reply chat-interrupt
-  chat-live-reasoning chat-questions chat-resume chat-stall chat-store chat-stream chat-summary chat-heading-font
-  chat-icons chat-inspect chat-status body-font chat-frame-cleanup decoration-editing extended-command runtime-registry
-  transcript-buffer buffer-switch chat-reasoning ime chat-transcript-pane chat-input isearch help
-  xref window-switch package-runtime packages package-lock theme package-document keybindings
-  command-layer kill-ring chat-markdown markdown-preview block-caret markdown-file markdown-surface markdown-rendered
-  chat-send extended-command-fallback
-  ))
+ )

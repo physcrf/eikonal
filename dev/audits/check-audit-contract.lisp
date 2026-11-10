@@ -1,15 +1,21 @@
-;;; 审计：每个审计脚本都必须「有失败就非零退出」，且每个门禁审计都在
-;;; `manifest.sexp` 里有一个位置（映射了路径，或显式列在 :unmapped）。
+;;; 审计：审计脚本的静态契约，以及几份清单的一致性。
 ;;;
 ;;;   sbcl --non-interactive --load check-audit-contract.lisp
 ;;;
-;;; CHECK-ALL 只看进程退出码。脚本自己打印「失败数 = 2」却正常退出时，整条门禁仍然
-;;; 是绿的 —— `check-package-runtime` 的 API 版本断言就这样红了一阵子没人发现。
-;;; 这里静态扫 dev/audits/check-*.lisp：结尾必须有显式的失败退出（UIOP:QUIT /
-;;; SB-EXT:EXIT），或者把 REPORT-AUDIT 的返回值用在 UNLESS/IF/WHEN 里。
+;;; 第一段静态扫 dev/audits/check-*.lisp / .sh：
 ;;;
-;;; 第二段查 `dev/audits/manifest.sexp`：`--changed` 的审计选择靠它，漏登记会让
-;;; 改一处代码悄悄少跑审计，所以新增审计必须显式进 :audits 或 :unmapped。
+;;;   * CHECK-ALL 只看进程退出码。脚本自己打印「失败数 = 2」却正常退出时，整条门禁
+;;;     仍然是绿的 —— `check-package-runtime` 的 API 版本断言就这样红了一阵子没人
+;;;     发现。所以每个脚本结尾必须有显式的失败退出（UIOP:QUIT / SB-EXT:EXIT），或者
+;;;     把 REPORT-AUDIT 的返回值用在 UNLESS/IF/WHEN 里。
+;;;
+;;; 第二段查清单：**门禁是唯一注册表**（`dev/check-all.sh` 的 run_audit 行）。其余
+;;; 几份清单都是它的视图，任何一份漂了都红：
+;;;
+;;;   * `dev/audits/README.md` 的索引必须覆盖每个门禁审计；
+;;;   * `dev/audits/groups.sexp` 的成员必须是门禁审计，且文件真的存在；
+;;;   * `dev/audits/manifest.sexp` 的 `:paths` 只能映射门禁里的审计（没映射的审计
+;;;     自动算「未映射」，`--changed` 会回落 `--full`，不再维护一份 :unmapped 名单）。
 (cl:in-package #:cl-user)
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 (load (merge-pathnames "audit-support.lisp" *load-truename*))
@@ -59,7 +65,7 @@
                 (null no-assert)
                 (format nil "~{~a~^, ~}" (reverse no-assert))))
 
-;;; --- manifest 覆盖：--changed 的选择表不能漏掉门禁里的审计 ---------------
+;;; --- 清单一致性：门禁是注册表，README / groups / manifest 是视图 -----------
 
 (defun gate-audit-names ()
   "从 check-all.sh 的 `run_audit <name> ...` 行取审计名（与 bash 的 grep 同源）。"
@@ -75,6 +81,41 @@
   (with-open-file (stream (merge-pathnames "manifest.sexp" *load-truename*))
     (read stream)))
 
+(defun readme-audit-names ()
+  "README 索引表里的审计名（去掉 `check-` 前缀与 .lisp / .sh 后缀）。"
+  (with-open-file (stream (merge-pathnames "README.md" *load-truename*))
+    (loop for line = (read-line stream nil nil)
+          while line
+          when (and (>= (length line) 4)
+                    (string= line "| `" :end1 3))
+            collect (let* ((raw (subseq line 3 (position #\` line :start 3)))
+                           (dot (position #\. raw :from-end t))
+                           (name (if (and dot
+                                          (member (subseq raw dot)
+                                                  '(".lisp" ".sh")
+                                                  :test #'string=))
+                                     (subseq raw 0 dot)
+                                     raw)))
+                      (if (and (>= (length name) 6)
+                               (string= name "check-" :end1 6))
+                          (subseq name 6)
+                          name)))))
+
+(defun read-groups ()
+  (with-open-file (stream (merge-pathnames "groups.sexp" *load-truename*))
+    (read stream)))
+
+(defun group-files (groups)
+  (loop for group in (getf groups :groups)
+        append (getf group :audits)))
+
+(defun audit-name-from-file (file)
+  (let ((base (pathname-name file)))
+    (if (and (>= (length base) 6)
+             (string= base "check-" :end1 6))
+        (subseq base 6)
+        base)))
+
 (let* ((gate (remove-duplicates (gate-audit-names) :test #'string=))
        (manifest (ignore-errors (read-manifest)))
        (format-ok (and manifest (eql 1 (getf manifest :format))))
@@ -82,20 +123,38 @@
        (mapped (mapcar (lambda (entry)
                          (string-downcase (symbol-name (getf entry :name))))
                        entries))
-       (unmapped (mapcar (lambda (name) (string-downcase (symbol-name name)))
-                         (getf manifest :unmapped)))
-       (known (append mapped unmapped))
-       (missing (set-difference gate known :test #'string=))
-       (extra (set-difference known gate :test #'string=)))
+       (extra (set-difference mapped gate :test #'string=))
+       (readme (remove-duplicates (readme-audit-names) :test #'string=))
+       (scripts (remove-duplicates
+                 (mapcar (lambda (path)
+                           (audit-name-from-file (file-namestring path)))
+                         (script-files))
+                 :test #'string=))
+       (missing-readme (set-difference gate readme :test #'string=))
+       (stale-readme (set-difference readme scripts :test #'string=))
+       (groups (ignore-errors (read-groups)))
+       (files (and groups (group-files groups)))
+       (unknown-group (set-difference (mapcar #'audit-name-from-file files)
+                                      gate :test #'string=))
+       (missing-files (remove-if (lambda (file)
+                                   (probe-file (merge-pathnames
+                                                file *load-truename*)))
+                                 files)))
   (check "manifest.sexp 存在且 :format = 1" (and manifest format-ok))
-  (check "manifest 覆盖每个门禁审计" (null missing)
-         (format nil "~{~a~^, ~}" missing))
-  (check "manifest 没有门禁里已不存在的审计" (null extra)
+  (check "manifest 的映射都在门禁里" (null extra)
          (format nil "~{~a~^, ~}" extra))
   (check "manifest 映射了 ≥ 10 个承重审计" (>= (length mapped) 10)
          (format nil "~d" (length mapped)))
   (check "每个映射条目都有 :paths"
-         (every (lambda (entry) (getf entry :paths)) entries)))
+         (every (lambda (entry) (getf entry :paths)) entries))
+  (check "README 索引覆盖每个门禁审计" (null missing-readme)
+         (format nil "~{~a~^, ~}" missing-readme))
+  (check "README 没有指向已删除脚本的行" (null stale-readme)
+         (format nil "~{~a~^, ~}" stale-readme))
+  (check "groups.sexp 的成员都在门禁里" (null unknown-group)
+         (format nil "~{~a~^, ~}" unknown-group))
+  (check "groups.sexp 的成员文件都存在" (null missing-files)
+         (format nil "~{~a~^, ~}" missing-files)))
 
 (unless (report-audit :label "审计脚本契约")
   (uiop:quit 1))

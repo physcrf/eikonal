@@ -127,9 +127,9 @@ Cut 3 分三小步：**3a 门禁数据**（contract map / `--changed` / `gate-re
 - **fork 实验**：加载一次，`sb-posix:fork` 每个审计一个子进程，拿 copy-on-write 隔离。如果 CLIM/线程 fork 不安全，就退回“按子系统分组，一组一个进程”。
 
 **3a 第一片已落地（2026-11-06）**：`dev/audits/manifest.sexp` 映射 10 条承重审计
-（其余显式列 `:unmapped`），`dev/check-all.sh --changed` 按 `git diff` 选审计、
+（其余自动算未映射），`dev/check-all.sh --changed` 按 `git diff` 选审计、
 未映射回落 `--full`，每次门禁写 `dev/gate-report.sexp`（`name/exit/duration/checks/
-failures`）；`check-audit-contract` 保证 manifest 覆盖每个门禁审计。实测：只改文档
+failures`）；`check-audit-contract` 保证 README / groups / manifest 与门禁注册表一致。实测：只改文档
 10s / 0 审计，`code/document/` 4 条 26s，回落全量 124 个 9m38s（2026-11-06，热缓存）。
 3c（生成 API）已落地（2026-11-07）：`code/api/api-manifest.sexp` 成为导出面的唯一手写来源，
 `tools/api-manifest.py --write` 重写 `packages.lisp` 的 `:export`，结构门禁跑 `--check`，

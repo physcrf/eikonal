@@ -1,6 +1,6 @@
 ;;; grouped-audits.lisp --- 在一个镜像里顺序跑一组审计（Cut 3b）。
 ;;;
-;;; 背景：每个审计都是一个独立脚本，自己 bootstrap + quickload。126 个审计要
+;;; 背景：每个审计都是一个独立脚本，自己 bootstrap + quickload。每个审计都要
 ;;; 各起一次 SBCL、各加载一次 eikonal 闭包，光启动就占了大半门禁时间。
 ;;;
 ;;; 这个 runner 只做一件事：加载一次闭包，然后顺序 load 组内的审计文件。

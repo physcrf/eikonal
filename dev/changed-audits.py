@@ -8,9 +8,9 @@
   退出码  0 = 已映射（空集合法）；3 = 有未映射文件，调用方应回落 --full；
           2 = 用法或清单错误
 
-清单只映射「承重」审计；其余审计列在 `:unmapped` 里，是**显式**承认「还没映射」，
-不是遗漏。新增审计时把它加进 `:audits` 或 `:unmapped`，否则
-`check-audit-contract` 会红。
+清单只映射「承重」审计；没列进 `:audits` 的审计自动算未映射，命中它们的改动
+（以及任何没映射的文件）会让调用方回落 `--full`。门禁是唯一注册表，新增审计
+只需接进 `check-all.sh`；`check-audit-contract` 会拦 README / groups / manifest 的漂移。
 """
 
 import argparse

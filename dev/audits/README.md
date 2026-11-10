@@ -35,9 +35,9 @@ sbcl --non-interactive --load check-document-model.lisp
 `audit-support.lisp` 提供共用的 `check` 与汇总；`audit-gui.lisp` 提供 GUI 审计共用的
 `wait-until`（默认 30s；`push-key` / `make-buffer` / `close-frame` 的变体语义不同，
 刻意不合并）；`audit-tools.lisp` 负责命令表按键 dump。
-新增审计时：文件头写清「回答什么问题、断言几项」，在下面表里加一行，接进
-`check-all.sh`，并在 `manifest.sexp` 的 `:audits` 或 `:unmapped` 里登记
-（漏登记会被 `check-audit-contract` 拦下）。
+新增审计时：文件头写清「回答什么问题、断言几项」，接进 `check-all.sh`，在下面
+表里加一行。承重审计再在 `manifest.sexp` 的 `:audits` 里加路径映射；其余自动算
+未映射（`--changed` 会回落 `--full`）。三处对不上会被 `check-audit-contract` 拦下。
 
 ## 审计索引（133 个脚本；`--full` 跑 127 个）
 
@@ -45,8 +45,9 @@ sbcl --non-interactive --load check-document-model.lisp
 | --- | --- |
 | `check-agent-eval` | Tier A 评测：脚本驱动的运行时任务（无模型、确定性） |
 | `check-action-space` | 动作空间四档：可见集 = 契约 §2、隐藏即 UNKNOWN_TOOL、逐 agent 限制、restrict 失败回滚创建、会话事件 last-wins、晚注册 fail-open |
+| `check-ai-status-bar` | AI 顶栏的纯数据/标签函数：标签、权限项、右侧计数（不开窗） |
 | `check-approval-bridge` | 审批桥：approval/request 的问答形状、允许/拒绝/取消映射、无界面时 fail closed |
-| `check-audit-contract` | 每个审计脚本必须有失败退出路径（静态契约）；每个门禁审计必须在 `manifest.sexp` 里登记 |
+| `check-audit-contract` | 每个脚本有失败退出路径（静态契约）；README / groups / manifest 与门禁注册表一致 |
 | `check-auto-load` | 启动自动加载 none/selected/all 与禁用状态 |
 | `check-body-font` | 正文/字体度量 |
 | `check-buffer-switch` | 缓冲区切换/前缀命令表 |
@@ -64,9 +65,11 @@ sbcl --non-interactive --load check-document-model.lisp
 | `check-chat-inspect` | 聊天消息/工具检查视图 |
 | `check-chat-interrupt` | 回合打断 |
 | `check-chat-live-reasoning` | 实时思考行 |
+| `check-chat-log` | 会话追加事件日志与投影：序号连续、消息链就是投影、未知事件前向兼容、落盘重建 |
 | `check-chat-markdown` | Markdown 解析/序列化/round-trip |
 | `check-chat-questions` | 聊天问答/选项 |
 | `check-chat-reasoning` | 聊天思考/折叠配色 |
+| `check-chat-send` | 输入框回车发送（真实命令循环）：清空输入框、用户消息进转录、跨 document 事务不冲突 |
 | `check-chat-render-cache` | 聊天渲染缓存失效与复用 |
 | `check-chat-resume` | 会话恢复 |
 | `check-chat-stall` | 回合卡死判定 |
@@ -79,6 +82,7 @@ sbcl --non-interactive --load check-document-model.lisp
 | `check-chat-surface` | 主聊天面板 surface 默认开、旧窗格替换、跟底 |
 | `check-chat-transcript-pane` | 聊天窗格的视图/光标/选区/折叠（无窗） |
 | `check-command-layer` | 用户/内部/legacy 可见性、M-x/C-h 过滤、用户键绑定；集合级不变量（M-x 显示名唯一、只含 :user/:legacy、help 不含内部命令、COM- 前缀登记被拒且不留痕） |
+| `check-command-outcome` | 命令结果协议：一条执行路径，成功给值、失败给条件 / 错误码 / restarts |
 | `check-completion` | 补全 provider、浮层、异步源、撤销替换 |
 | `check-decoration-editing` | 装饰编辑/失效 |
 | `check-document-paths` | 路径位置（UD1 Stage 1）：扁平/路径构造一一对应、路径字典序全序、`document-node-at-path`、按层插入/删除映射、1000 组随机编辑的单调性属性 |
@@ -87,16 +91,14 @@ sbcl --non-interactive --load check-document-model.lisp
 | `check-document-editor` | 可编辑 document 视图的文本编辑原语：插入/退格/Delete/跨节点/undo |
 | `check-document-editor-window` | 可编辑 document 窗口 frame/display/光标/命令写回（离屏） |
 | `check-document-eik` | `.eikon` / legacy `.eik` 序列化、富文本/公式/图片往返 |
+| `check-document-format-retire` | 包退役时按登记包摘掉 document-format |
 | `check-document-model` | 节点/位置/范围/注解/片段、缓冲区投影与写路径 |
-| `check-document-conformance` | DS1 P1：cluffer buffer 与 text-document 跑同一组文件/编辑/位置/事务/注解用例，逐项比较（含 100k 行抽样） |
-| `check-document-cursor` | DS1 P2：cluffer site 与 text-document site 的插入/删除/移动/clone/mark/边界对拍，含 1000 次确定性随机编辑 |
+| `check-storage-boundary` | DS1 存储边界：GUI/base 零 cluffer 引用、text-editing 的 `c:` 上限为 0 |
 | `check-text-buffer` | DS1 P3：text-document 作存储的 buffer：建/填/写、modified、session 编辑/undo/redo、只读、元数据、对象报错、text.editing point/mark、100k 行 |
 | `check-edit-fuzz` | 离屏 surface 随机编辑 fuzz：10k 事件 × 3 seed 无未处理条件、存盘/重载逐字节一致（Q1-A4） |
-| `check-document-write-paths` | 目标 A 的写路径：raw Cluffer 写只出现在白名单（只减不增）、adapter 三个写方法、命令事务边界 |
 | `check-annotation-authority` | 目标 A / P2：decoration 是 annotation 的存储而非第二份真相；text-run 不重复存属性；clear 同时清两边 |
 | `check-layout-authority` | 目标 A / P3：静态（typesetting 只依赖 document、编辑面/文档窗口走 typeset-document、无旧 layout-document 调用、line view 只读）+ 行为（盒的节点下标指向真实 TEXT-RUN、换节点文本盒顺序跟着换、改文档重建布局、行内对象盒记住下标） |
 | `check-extension-neutrality` | core-only 镜像、kind 注册/卸载、details 默认实现、无 math 包时无 formula-path、core 源码无插件 FIND-PACKAGE、kind→能力由插件登记 |
-| `check-document-projection` | 按行缓存的 Cluffer 文档视图：节点身份、索引、坐标往返、注解缓存、message-node 缓存 |
 | `check-document-surface` | document surface：session 接线、editable/只读命令表、布局缓存、滚动、mark/选区/复制、对象命中、每窗 undo、按节点上下移动（离屏） |
 | `check-document-transaction` | 事务、回滚、document undo/redo；监听者契约（报错不失败、重入被拒并报告） |
 | `check-document-properties` | document 事务属性测试：1000 条随机 insert/delete/replace + undo/redo 序列验五条不变量（Q1-A3） |
@@ -155,6 +157,7 @@ sbcl --non-interactive --load check-document-model.lisp
 | `check-markdown-file` | `.md` 文件格式（UD1 4.4）：载入成树、未编辑逐字节回原文、编辑后保存只改一处、撤销后保存逐字节回原文、`.markdown` 同格式（7 项） |
 | `check-block-edit-fuzz` | 树文档编辑随机回归（UD1 4.5）：随机行内插入/删除/替换/拆行后，序列化重解析纯文本一致、撤销逐字节回原文、重做回到编辑后字节（91 项） |
 | `check-markdown-rendered` | Markdown 只读渲染视图（UD1 4.4）：树 session 只读、块框绘制、表格单元格 path 光标与像素反查、编辑被拒绝、命令已登记 |
+| `check-restarts` | 失败点的 restart 与恢复协议：`:recoveries`、`:recovery` 重调、只读 `:allow-once`、保存冲突三选一 |
 | `check-runtime-registry` | 运行时注册表 |
 | `check-runtime-recovery.sh` | 破坏性演练：毒化一次性 image → 新进程恢复（E4a） |
 | `check-self-hosting` | E6 闭环：改动 → cold build → 装载 → 回归 → 还原 |
