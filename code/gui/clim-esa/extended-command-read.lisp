@@ -201,6 +201,18 @@ QUERY 同时按显示名和 Emacs 函数名做前缀匹配；结果按共享历�
 ;;; 参数：提示、补全、解析
 ;;; ---------------------------------------------------------------------------
 
+(defparameter +presentation-only-argument-types+
+  '("RICH-TEXT-RUN" "CHAT-MESSAGE-PRESENTATION" "HELP-LINK")
+  "这些参数只能从界面上的对象（presentation）取得，M-x / agent 不能拿字符串造。
+
+它们不是「退化成字符串」的类型：`read-command-arguments` 会直接报错取消，而不是把
+字符串硬塞给期待对象的命令（Q3-G1）。")
+
+(defun presentation-only-argument-type-p (ptype)
+  (and (symbolp ptype)
+       (member (symbol-name ptype) +presentation-only-argument-types+
+               :test #'string-equal)))
+
 (defun command-argument-completions (ptype)
   "PTYPE 能给的补全候选字符串；没有就给 NIL。
 
@@ -209,6 +221,8 @@ QUERY 同时按显示名和 Emacs 函数名做前缀匹配；结果按共享历�
   (cond
     ((eq ptype 'mode)
      (mapcar #'base:mode-name (base:all-modes)))
+    ((eq ptype 'minor-mode)
+     (mapcar #'base:mode-name (base:all-minor-modes)))
     ((and (consp ptype) (eq (car ptype) 'member))
      (mapcar (lambda (member) (string-downcase (string member))) (cdr ptype)))
     ((and (consp ptype) (eq (car ptype) 'or))
@@ -238,8 +252,11 @@ QUERY 同时按显示名和 Emacs 函数名做前缀匹配；结果按共享历�
 当字符串交出去（有些类型本来就是自由文本）。"
   (let ((trimmed (string-trim '(#\Space #\Tab #\Return #\Newline) string)))
     (flet ((member-value (members)
-             (find trimmed members
-                   :test (lambda (a b) (string-equal a (string b))))))
+             (or (find trimmed members
+                       :test (lambda (a b) (string-equal a (string b))))
+                 ;; 关键字成员允许带前导 ":"：agent 常把 :vertical 传成 ":vertical"。
+                 (find (string-left-trim ":" trimmed) members
+                       :test (lambda (a b) (string-equal a (string b)))))))
       (cond
         ((and (zerop (length trimmed)) default) default)
         ((eq ptype 'string) trimmed)
@@ -249,6 +266,15 @@ QUERY 同时按显示名和 Emacs 函数名做前缀匹配；结果按共享历�
         ((eq ptype 'mode)
          (or (base:find-mode trimmed)
              (error "~a 不是已知的模式名" trimmed)))
+        ((eq ptype 'minor-mode)
+         (or (find trimmed (base:all-minor-modes)
+                   :key #'base:mode-name :test #'string-equal)
+             (error "~a 不是已知的 minor mode 名" trimmed)))
+        ((eq ptype 'keyword)
+         (let ((name (string-trim "(:)" trimmed)))
+           (when (zerop (length name))
+             (error "~a 不是一个关键字" trimmed))
+           (intern (string-upcase name) :keyword)))
         ((and (consp ptype) (eq (car ptype) 'member))
          (or (member-value (cdr ptype))
              (error "~a 不是可用的取值（~{~a~^ / ~}）" trimmed (cdr ptype))))
@@ -266,7 +292,13 @@ QUERY 同时按显示名和 Emacs 函数名做前缀匹配；结果按共享历�
                              :key #'car :test #'string-equal)))
            (cond (entry (if value-key (funcall value-key entry) (cadr entry)))
                  (t (or (read-command-argument trimmed) trimmed)))))
-        (t (or (read-command-argument trimmed) trimmed))))))
+        ((presentation-only-argument-type-p ptype)
+         (error "~a 类型的参数只能从界面上的对象取得，M-x 不能输入" ptype))
+        ((eq ptype 't)
+         (or (read-command-argument trimmed) trimmed))
+        (t (error "不支持的参数类型 ~s（给命令声明 :string / :integer / :mode / ~
+:minor-mode / :keyword / (member ...) / (or ...) / (completion ...)，或者把参数
+改成 presentation-only）" ptype))))))
 
 (defun command-required-args (command)
   "COMMAND 在 CLIM 命令解析表里的必填参数，没有给 NIL。

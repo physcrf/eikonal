@@ -23,7 +23,8 @@
 (eikonal.editor.base:define-user-command (split-window :name "Split window" :command-table eikonal
                                                           :safety :write :approval :never
                                                           :undo-group nil :agent-callable :yes)
-    ((direction 'keyword :default :horizontal :prompt "direction"))
+    ((direction '(member :horizontal :vertical) :default :horizontal
+      :prompt "direction"))
   "用户入口：把当前窗格一分为二（C-M-3 并排 / C-M-2 上下）。"
   (com-split-window direction))
 

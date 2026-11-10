@@ -48,6 +48,17 @@ document-position/block）；`read-command-arguments` 改为走 `accept`；dired
 换回。**判据**：声明类型不再静默退化成字符串（有检查）；至少这 6 类能指向活对象；
 M-x 与鼠标对同一命令给出同一参数类型。
 
+**第一片（✅ 2026-11-11）**：参数解析不再有「读不出就当字符串」的兜底。实际声明的
+类型先收齐——7 条带参命令：integer / member / or / mode / minor-mode / keyword 都能
+解析；三个 presentation 类（`rich-text-run` / `chat-message-presentation` /
+`help-link`）列为 `+PRESENTATION-ONLY-ARGUMENT-TYPES+`，M-x/agent 输入直接报
+「只能从界面上的对象取得」而不是硬塞字符串。顺手修了 `split-window` 的
+`direction`：原来声明 `keyword`，M-x 输入 "vertical" 得到字符串，函数里
+`(eq direction :vertical)` 永远假；改成 `(member :horizontal :vertical)`。
+审计 `check-command-argument-types` 枚举所有声明并断言「可解析或 presentation-only」，
+未知类型（如 `pathname`）必须报错。buffer / path / command / document-position /
+block 还没有命令在用，等 G2a 接块参数时一起加。
+
 ### G2a 命令接受块路径参数
 
 **问题**：命中测试已经返回块 path，但命令参数没有块/单元格类型，「删这一行 / 复制
