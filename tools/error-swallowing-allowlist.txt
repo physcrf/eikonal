@@ -24,7 +24,6 @@
 12 code/gui/clim-esa/help-topics.lisp
 11 code/gui/clim-esa/chat/chat-transcript-follow.lisp
 11 code/gui/clim-esa/help-data.lisp
-11 code/package/install.lisp
 10 code/gui/clim-esa/buffer-switch.lisp
 10 code/gui/clim-esa/document-editor.lisp
 10 code/gui/clim-esa/info.lisp
@@ -46,6 +45,7 @@
 6 code/gui/clim-esa/help-commands.lisp
 6 code/gui/clim-esa/kill-ring-view.lisp
 6 code/gui/clim-esa/windows-ops.lisp
+6 code/package/install.lisp
 5 code/gui/clim-esa/chat/chat-commands.lisp
 5 code/gui/clim-esa/overlay-layer.lisp
 4 code/base/file-io-write.lisp

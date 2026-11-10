@@ -13,6 +13,14 @@
   '(".git" "_eikonal-fasl" "dist")
   "安装复制时跳过的目录名：版本库、构建缓存、发布产物。")
 
+(defun %refresh-archive-quietly (context)
+  "刷新归档；失败留一行再继续。静默失败会让用户以为「已经是最新」。"
+  (handler-case (package-refresh-contents)
+    (error (condition)
+      (format *error-output* "~&~a：刷新归档失败（继续用现有索引）：~a~%"
+              context condition)
+      nil)))
+
 (defun %copy-skip-directory-p (directory)
   (member (string-downcase
            (car (last (pathname-directory
@@ -148,7 +156,7 @@ PACKAGES 是名字、描述符或它们的列表。已安装且满足约束的�
 会尝试归档里的其他版本，而不是立刻报冲突。"
   (package-initialize)
   (when (zerop (hash-table-count (package-archive-contents)))
-    (ignore-errors (package-refresh-contents)))
+    (%refresh-archive-quietly "解析依赖"))
   (let ((explicit (if (listp packages) packages (list packages)))
         (roots (make-hash-table :test #'equalp))
         (forced (make-hash-table :test #'equalp))
@@ -384,7 +392,7 @@ PACKAGES 是名字、描述符或它们的列表。已安装且满足约束的�
 用户明确请求的包进入 selected 列表。"
   (package-initialize)
   (when (zerop (hash-table-count (package-archive-contents)))
-    (ignore-errors (package-refresh-contents)))
+    (%refresh-archive-quietly "解析依赖"))
   (let* ((name (if (typep package 'package-desc)
                    (package-desc-name package)
                    (string-downcase (string package))))
@@ -409,7 +417,7 @@ PACKAGES 是名字、描述符或它们的列表。已安装且满足约束的�
   (let* ((installed (gethash (string-downcase (string name)) *package-alist*)))
     (unless installed
       (error 'package-not-found-error :name name))
-    (ignore-errors (package-refresh-contents))
+    (%refresh-archive-quietly "重装")
     (let ((descriptor (package-available-package
                        (package-desc-name installed)
                        (package-desc-version installed))))
@@ -420,7 +428,7 @@ PACKAGES 是名字、描述符或它们的列表。已安装且满足约束的�
 (defun package-upgrade (name)
   "把 NAME 升级到归档里的最高版本；已经最新返回 NIL。"
   (package-initialize)
-  (ignore-errors (package-refresh-contents))
+  (%refresh-archive-quietly "升级")
   (let* ((name (string-downcase (string name)))
          (installed (gethash name *package-alist*))
          (available (package-available-package name)))
@@ -456,7 +464,11 @@ PACKAGES 是名字、描述符或它们的列表。已安装且满足约束的�
                     collect (package-desc-name other))))
       (when (and dependents (not force))
         (error 'package-delete-error :name name :dependents dependents)))
-    (ignore-errors (unload-package name))
+    ;; 删目录前先卸载；失败留一行，但不再阻止删除（否则用户没有任何出路）。
+    (handler-case (unload-package name)
+      (error (condition)
+        (format *error-output* "~&删除包 ~a 前卸载失败（继续删目录）：~a~%"
+                name condition)))
     (let ((directory (package-desc-directory descriptor)))
       (when (and directory (uiop:directory-exists-p directory))
         (uiop:delete-directory-tree directory :validate t)))
