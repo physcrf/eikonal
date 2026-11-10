@@ -171,7 +171,8 @@
                 #:kill-ring-origin-description
                 #:kill-ring-current-origin
                 #:kill-ring-current-origins
-                #:open-kill-ring-origin)
+                #:open-kill-ring-origin
+                #:document-line-column-position)
 
   (:import-from #:eikonal.document
                 #:node
@@ -869,6 +870,7 @@
    #:document-character-count
    #:document-plain-text
    #:document-end-position
+   #:document-line-column-position
    #:document-revision
    #:document-insert
    #:document-delete

@@ -16,7 +16,7 @@
 
 (cl:in-package #:eikonal.api)
 
-(defparameter +api-surface-version+ 4
+(defparameter +api-surface-version+ 5
   "分层表的版本；重新归类或增删条目时 +1。")
 
 
@@ -106,7 +106,7 @@
     DOCUMENT-FRAGMENT-NODES DOCUMENT-FRAGMENT-ORIGINS DOCUMENT-FRAGMENT-P
     DOCUMENT-FRAGMENT-PLAIN-TEXT DOCUMENT-FROM-ELEMENTS
     DOCUMENT-IMMUTABLE-ERROR DOCUMENT-IMMUTABLE-ERROR-OPERATION
-    DOCUMENT-INSERT DOCUMENT-NODE-CAPABILITY DOCUMENT-NODES
+    DOCUMENT-INSERT DOCUMENT-LINE-COLUMN-POSITION DOCUMENT-NODE-CAPABILITY DOCUMENT-NODES
     DOCUMENT-OBJECT-DETAILS DOCUMENT-OBJECT-KIND-PACKAGE
     DOCUMENT-OBJECT-KIND-REGISTERED-P DOCUMENT-OBJECT-LINK-TARGET
     DOCUMENT-OPERATION-CAPABILITY DOCUMENT-OPERATION-NOT-ALLOWED-CAPABILITY
@@ -257,6 +257,7 @@
            (document-position-index :function "document position 的节点下标。")
            (inline-resolver-context-base-directory :function "解析行内对象时允许的根目录。")
            (make-document-position :function "构造 document position（index + offset）。")
+           (document-line-column-position :function "把 (行, 列) 换成 document position（text-buffer 的行索引）。")
            (make-document-range :function "构造 document range（start/end position）。")
            (node-attributes :function "节点自己的属性 plist。")
            (theme-face-ink :function "主题里某个 face 的前景色。")

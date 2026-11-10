@@ -344,6 +344,7 @@
   document-character-count
   document-plain-text
   document-end-position
+  document-line-column-position
   document-revision
   document-insert
   document-delete

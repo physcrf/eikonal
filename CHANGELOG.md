@@ -20,6 +20,12 @@
 - 文档：README / NOTICE / MIGRATION / architecture / roadmap / document-contract /
   document-model / status / tasks 对齐 DS1 P4（Cluffer、standard-buffer、
   document-adapter、stealth-mixin 已删除）；text-editing README 标注后端已换。
+- API：`eikonal.api` 增补 `:internal` 的 `document-line-column-position`
+  （markdown 的 (行,列) → document position 换算；替代 P4 随 adapter 删掉的
+  `buffer-document-position`）。导出 491 → 492，分层版本 4 → 5，签名基线
+  `590520947CA12271`。
+- 子仓同步：markdown 改用它；math / image / link / pdf 的测试不再引用已删的
+  `eikonal.cluffer` 行/项 API，改走 `eikonal.document` 节点协议。
 - 第二批死代码（与本轮重构无关、早已零引用）：删除 chat 旧渲染 helper 与常量
   （`chat-fold-item-summary`、`chat-wrap-lines`、`chat-live-reasoning-tail`、
   `chat-draw-category-icon-record`、`chat-draw-question-choice` 等）、
