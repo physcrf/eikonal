@@ -59,8 +59,8 @@ view 的职责收窄成：
 
 - 存 `width`（窗格像素宽）、滚动、光标（document position）；
 - 需要「视觉行」时问 layout：`layout-row-of-position` / `layout-position-of-row`。
-- **不存**断点表：断点表是 layout 的产物，layout 缓存按 `(revision, width, metrics,
-  style, line-break, justify, cjk)` 失效（已经是这个 key）。
+- **不存**断点表：断点表是 layout 的产物，layout 缓存按 `(revision, edit-epoch,
+  width, metrics, style, line-break, justify, cjk)` 失效（已经是这个 key）。
 
 ### 2.3 开关与回退
 

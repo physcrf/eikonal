@@ -1,5 +1,12 @@
 # 变更记录
 
+## 未发布
+
+- 聊天输入框在命令事务内重画时，版面缓存只看 `document-revision`，而 revision 要到
+  命令返回、事务提交才前进：英文逐字输入新字不显示，退格后旧字符留在光标处。document
+  新增 `document-edit-epoch`（每次记录编辑即前进），typeset 与 surface 的版面缓存都把它
+  并进键。回归见 `check-chat-input` 的两条「命令事务内插字/退格」检查。
+
 > 只记里程碑与用户可见变化；逐条调试记录在 git 历史与
 > [历史进度日志](documentation/history/2026-11-history-logs.tar.gz)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。

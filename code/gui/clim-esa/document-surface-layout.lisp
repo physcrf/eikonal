@@ -11,6 +11,7 @@
   (setf (document-surface-pane-layout pane) nil
         (slot-value pane 'layout-document) nil
         (slot-value pane 'layout-revision) :none
+        (slot-value pane 'layout-epoch) :none
         (slot-value pane 'layout-width) :none
         (slot-value pane 'layout-annotation-count) :none
         (slot-value pane 'layout-typeset-p) nil
@@ -114,6 +115,8 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
         (if (and (document-surface-pane-layout pane)
                  (eq document (slot-value pane 'layout-document))
                  (eql revision (slot-value pane 'layout-revision))
+                 (eql (eikonal.document:document-edit-epoch document)
+                      (slot-value pane 'layout-epoch))
                  (equal width (slot-value pane 'layout-width))
                  (equal annotation-key
                         (slot-value pane 'layout-annotation-count))
@@ -146,6 +149,8 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
                     (document-surface-caret-affinity pane) nil
                     (slot-value pane 'layout-document) document
                     (slot-value pane 'layout-revision) revision
+                    (slot-value pane 'layout-epoch)
+                    (eikonal.document:document-edit-epoch document)
                     (slot-value pane 'layout-width) width
                     (slot-value pane 'layout-typeset-p) t
                     (slot-value pane 'layout-annotation-count) annotation-key

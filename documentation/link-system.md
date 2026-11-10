@@ -256,7 +256,7 @@
 4. **两套窗口实现**：document 窗口与 document surface 各自有滚动/命中；P1 先补
    对象框，避免为链接再写第三套几何。长期应让 document 窗口也用 `document-layout`。
 5. **流式聊天**：布局框会随流式输出重算；点击打开要用当前 document 的链接，不能
-   缓存旧 URL。命中测试每次从当前布局读，缓存只按 revision 失效。
+   缓存旧 URL。命中测试每次从当前布局读，缓存按 revision + 编辑序号失效。
 6. **Markdown face 与 surface**：surface 的 renderer 目前只认 `:bold`/`:italic`/
    `:code`，不解析 decoration 的 `:face`；`link` face 接线时一并考虑，避免只改了
    一条路径。

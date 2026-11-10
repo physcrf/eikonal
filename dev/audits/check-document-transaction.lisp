@@ -87,6 +87,26 @@
                 (not (eikonal.document:document-redoable-p document))))))
 
 ;;; ---------------------------------------------------------------------------
+;;; 1b. 编辑序号：revision 只在提交时动，epoch 每次记录编辑就动
+;;; ---------------------------------------------------------------------------
+
+(let ((document (text-document "a")))
+  (let ((before (eikonal.document:document-edit-epoch document)))
+    (eikonal.document:with-document-transaction (document)
+      (eikonal.document:document-insert document (pos 1 0)
+                                        (list (eikonal.document:make-text-run "b")))
+      (check "事务内 revision 还没前进"
+             (= (revision document) 0)
+             (format nil "revision=~d" (revision document)))
+      (check "事务内编辑序号已经前进"
+             (= (eikonal.document:document-edit-epoch document) (1+ before))
+             (format nil "epoch=~d before=~d"
+                     (eikonal.document:document-edit-epoch document) before)))
+    (check "提交后 revision 前进"
+           (= (revision document) 1)
+           (format nil "revision=~d" (revision document)))))
+
+;;; ---------------------------------------------------------------------------
 ;;; 2. 一个事务里多条编辑：一个撤销步
 ;;; ---------------------------------------------------------------------------
 

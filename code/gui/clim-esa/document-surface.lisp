@@ -7,7 +7,8 @@
 ;;; backend + view state），不再直接接缓冲区。只读和可编辑是同一个类，差别只在
 ;;; session 的能力与 frame 用哪张命令表（只读表不绑编辑键）。
 ;;;
-;;; 布局按 document revision / 宽度缓存；滚动只改 draw origin，不重新量版面。
+;;; 布局按 document revision / edit epoch / 宽度缓存；滚动只改 draw origin，
+;;; 不重新量版面。revision 在事务提交时才动，edit epoch 每次编辑就动。
 ;;; 光标、点击、选区都从 layout-document 的框读，像素 ↔ 节点位置仍由
 ;;; DOCUMENT-LAYOUT 的两条映射负责。行内对象先经 SESSION-OBJECT-AT 命中，再按
 ;;; mode 的 :OBJECT.EDIT 能力决定交给 INLINE-OBJECT-CLICK 还是只选中。
@@ -65,6 +66,9 @@ text-run 内偏移；OBJECT 是行内对象；BLOCK 的 ASCENT 是整块高度�
    (layout :initform nil :accessor document-surface-pane-layout)
    (layout-document :initform nil)
    (layout-revision :initform :none)
+   ;; 编辑序号：事务提交前 revision 不动，但这个序号每次编辑都动（见
+   ;; EIKONAL.DOCUMENT:DOCUMENT-EDIT-EPOCH），命令事务内的重画才知道要重排。
+   (layout-epoch :initform :none)
    (layout-width :initform :none)
    (layout-annotation-count :initform :none)
    (layout-typeset-p :initform nil)

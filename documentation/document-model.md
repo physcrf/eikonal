@@ -75,7 +75,8 @@
 
 ### 2.1 Document 与 Buffer
 
-- `document`：持久的节点序列，有 `revision` 与变更通知。
+- `document`：持久的节点序列，有 `revision`（事务提交时前进）与变更通知；
+  另有 `document-edit-epoch`（每记录一次编辑就前进，供事务内的版面/命中缓存使用）。
 - `buffer`：一个编辑会话/句柄，指向 document，并附带模式、撤销上下文等。
 - `text-buffer` 自己就是 `text-document`（正文存在节点向量里，行索引增量维护）：
   插入/删除/替换直接落到 document 事务，没有第二层适配。tree document（`.md` /

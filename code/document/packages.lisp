@@ -73,6 +73,7 @@
    #:document-plain-text
    #:document-end-position
    #:document-revision
+   #:document-edit-epoch
    #:document-insert
    #:document-delete
    #:document-replace

@@ -77,6 +77,7 @@ fine outside one, e.g. an audit calling an editor function directly."
     (when transaction
       (push (make-document-object-edit :revert revert :redo redo)
             (document-transaction-edits transaction))
+      (note-document-edit-epoch document)
       t)))
 
 ;;; ---------------------------------------------------------------------------
@@ -274,4 +275,5 @@ is still one transaction (and one undo step)."
     (unless transaction
       (error "没有打开的 document 事务，无法记录 ~s。" edit))
     (push edit (document-transaction-edits transaction))
+    (note-document-edit-epoch document)
     edit))

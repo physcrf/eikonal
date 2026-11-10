@@ -7,12 +7,11 @@
 ;;; ---------------------------------------------------------------------------
 
 (defclass document ()
-  ()
+  ((%edit-epoch :initform 0))
   (:documentation
-   "Marker class for a sequence that owns its nodes and can be edited through
-the protocol.  A buffer answers most of the generic functions below without
-being one of these: it projects its contents and answers both the read and the
-write half."))
+   "Base class for a sequence that owns its nodes and can be edited through the
+protocol.  TEXT-BUFFER is one of these; a read-only projection may answer only
+the read half without being a DOCUMENT."))
 
 (defgeneric document-parse (source mode)
   (:documentation "Parse SOURCE according to MODE, answering a document.")
@@ -125,6 +124,30 @@ with their own revision counter, which ordinary edits advance too.")
   (:method ((document t))
     (declare (ignore document))
     0))
+
+(defgeneric document-edit-epoch (document)
+  (:documentation
+   "A monotonic counter that every recorded edit advances **immediately**, even
+before that edit's transaction commits (DOCUMENT-REVISION only moves at commit).
+A cache that must see uncommitted content - a pane repainting inside the command
+that is editing it - keys on this.")
+  (:method ((document t))
+    (declare (ignore document))
+    0))
+
+(defgeneric note-document-edit-epoch (document)
+  (:documentation
+   "Advance DOCUMENT's edit epoch.  Called by the edit recorder
+(DOCUMENT-NOTE-EDIT) and by in-place object edits; not part of the public
+editing protocol.")
+  (:method ((document t))
+    document))
+
+(defmethod document-edit-epoch ((document document))
+  (slot-value document '%edit-epoch))
+
+(defmethod note-document-edit-epoch ((document document))
+  (incf (slot-value document '%edit-epoch)))
 
 (defgeneric document-insert (document position nodes)
   (:documentation

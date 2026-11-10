@@ -136,7 +136,8 @@ node），此时正文不变、没有撤销条目；mode 允许但这一阶段�
 > [UD1](archive/2026-11-UD1-unified-document.md)。
 
 **surface 基座（Phase B）**：`document-surface-pane` 只接收 `document-session`，
-不再直接接缓冲区。版面按 document revision / 宽度 / 注解数缓存，滚动只改绘制原点；
+不再直接接缓冲区。版面按 document revision / 编辑序号（`document-edit-epoch`）/ 宽度 /
+注解数缓存——revision 要到事务提交才前进，编辑序号每次记录编辑就前进，滚动只改绘制原点；
 `view-state-mark` 与 `view-state-selection` 给出 mark/选区，选区复制走
 `document-surface-copy`（只读 session 也允许 `:select` / `:copy`，它们不受
 “可编辑”门限制）。对象点击先经 `session-object-at`，mode 允许 `:object.edit` 时交给

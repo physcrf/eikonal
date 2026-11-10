@@ -46,7 +46,8 @@ GUI 的 `clim-metrics` 按 `(text-style, char)` 缓存字符宽，按 stream 复
 
 - `typeset-document document metrics &key width style-context line-break justify
   cjk-spacing from-node paragraph-style`：返回 `layout`；缓存键含 document/revision/
-  宽度/metrics/style-context、断行策略与注解指纹。
+  edit-epoch/宽度/metrics/style-context、断行策略与注解指纹（edit-epoch 让事务内的
+  编辑也能立刻触发新 layout，见 `document-edit-epoch`）。
 - `typeset-paragraph nodes metrics width`：返回 `line-box` 列表。
 - `typeset-node node context`：行内对象/自定义块的扩展点；不要在里面递归回
   `typeset-document` / `typeset-paragraph`（会形成第二条排版真值）。
@@ -73,7 +74,7 @@ layout-line-range-for-node ; 节点占的行区间
 - 段落缓存键：`(宽度, style-context, 节点列表)`；
 - 未改段落复用盒对象；
 - 行索引目前每次 layout 重建前缀和（O(行数)），不是 Fenwick；
-- `layout-invalidate` 清段落缓存；节点变化靠 document revision 触发新 layout。
+- `layout-invalidate` 清段落缓存；节点变化靠 revision / edit-epoch 触发新 layout。
 
 ## 6. math 互操作
 

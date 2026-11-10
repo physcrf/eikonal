@@ -62,6 +62,17 @@
         (and (= line (eikonal.text.editing:cursor-line-number point))
              (= column (eikonal.text.editing:cursor-column point)))))))
 
+
+(defun layout-text (layout)
+  "LAYOUT 里所有 TEXT-BOX 的字符串（每行一个换行）；断言「这次重画会画出什么」。"
+  (with-output-to-string (out)
+    (loop for line across (eikonal.typesetting:layout-lines layout)
+          do (loop for box in (eikonal.typesetting:line-box-boxes line)
+                   when (typep box 'eikonal.typesetting:text-box)
+                     do (write-string (eikonal.typesetting:text-box-string box)
+                                      out))
+             (terpri out))))
+
 (defun set-input-caret (pane flat)
   "把输入框光标放到整篇纯文本的 FLAT 偏移（同步 buffer point）。"
   (let* ((session (eikonal.editor.base:document-surface-session pane))
@@ -413,7 +424,44 @@
                      (format nil "flat=~s" (input-flat-caret pane)))
               (check "共享命令没有改编辑区正文"
                      (equal (funcall main-text) main-before)
-                     (format nil "main=~s" (funcall main-text))))))
+                     (format nil "main=~s" (funcall main-text)))
+              ;; 回归（2026-11-10）：命令事务要到命令返回后才提交，插字/退格那一刻
+              ;; REVISION 还没动。版面缓存如果只看 revision，这次重画拿到的是编辑前的
+              ;; 版式——英文逐字输入新字不显示，退格后旧字还留在光标处。这里把编辑包进
+              ;; 真实的命令事务，直接断言「这次重画用的版面文本」。
+              (eikonal.editor.base::chat-input-set-text buffer "" frame)
+              ;; 先把当前 revision 的版面暖进缓存：不暖的话，SET-TEXT 刚推高
+              ;; revision，插入时本来就会重建，测不出「事务内 revision 不动」这条。
+              (eikonal.editor.base::document-surface-layout pane)
+              (let ((drawn nil))
+                (eikonal.document:call-with-document-command-transaction
+                 buffer
+                 (lambda ()
+                   (eikonal.editor.base::chat-input-insert frame #\a)
+                   (setf drawn (layout-text
+                                (eikonal.editor.base::document-surface-layout pane))))
+                 :commit-on-error t)
+                (check "命令事务内插字：重画用的版面已含新字"
+                       (and (string= (eikonal.base:buffer-text buffer) "a")
+                            (search "a" drawn))
+                       (format nil "text=~s drawn=~s"
+                               (eikonal.base:buffer-text buffer) drawn)))
+              ;; 提交后再暖一次：让「a」的版面落在当前 revision 上，退格那条
+              ;; 才是在测「事务内 revision 不动」，而不是测一次冷启动。
+              (eikonal.editor.base::document-surface-layout pane)
+              (let ((drawn nil))
+                (eikonal.document:call-with-document-command-transaction
+                 buffer
+                 (lambda ()
+                   (eikonal.editor.base::chat-input-backspace frame)
+                   (setf drawn (layout-text
+                                (eikonal.editor.base::document-surface-layout pane))))
+                 :commit-on-error t)
+                (check "命令事务内退格：重画用的版面不再含被删的字"
+                       (and (string= (eikonal.base:buffer-text buffer) "")
+                            (not (search "a" drawn)))
+                       (format nil "text=~s drawn=~s"
+                               (eikonal.base:buffer-text buffer) drawn))))))
     (ignore-errors (eikonal.clim:frame-exit frame))
     (sleep 0.3)))
 

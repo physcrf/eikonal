@@ -270,7 +270,8 @@ PARAGRAPH-STYLE 是 `(lambda (nodes width) ...)`，返回这一段的
   (declare (ignore from-node))
   (let* ((width (if *soft-wrap-p* width most-positive-fixnum))
          (annotation-key (%annotation-key document))
-         (key (list (doc:document-revision document) width metrics
+         (key (list (doc:document-revision document)
+                    (doc:document-edit-epoch document) width metrics
                     style-context annotation-key line-break justify cjk-spacing
                     paragraph-style))
          (old (gethash document *layouts*)))
