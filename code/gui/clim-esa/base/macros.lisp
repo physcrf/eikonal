@@ -1,6 +1,5 @@
 ;;; base 包共用的命令相关宏（define-buffer-command、define-command-specialization(s)、
-;;; define-unit-specializations、bind-key）与 buffer/cursor/unit/direction 这几个
-;;; presentation 类型。
+;;; bind-key）与 buffer/cursor/unit/direction 这几个 presentation 类型。
 (cl:in-package #:eikonal.editor.base)
 
 (eikonal.clim:define-presentation-type buffer ()
@@ -112,20 +111,3 @@ lambda list 错。"
                 ,@arguments))))
     `(progn ,@(mapcar #'process-clause clauses))))
 
-(defmacro define-unit-specializations ((command-table base-command
-                                        &key (name-template '(com #:- :unit #:- :direction)))
-                                       &body clauses)
-
-  (flet ((process-clause (clause)
-           (destructuring-bind (unit modifiers &optional forward-key backward-key) clause
-             (labels ((name (direction)
-                        (apply #'alexandria:symbolicate
-                               (sublis `((:unit . ,unit) (:direction . ,direction))
-                                       name-template)))
-                      (expand (direction key)
-                        `(,(name direction) (:unit ,unit :direction ,direction)
-                          ,@(when key `((,key  ,@modifiers))))))
-               `(,(expand :forward  forward-key)
-                 ,(expand :backward backward-key))))))
-    `(define-command-specializations (,command-table ,base-command)
-       ,@(alexandria:mappend #'process-clause clauses))))

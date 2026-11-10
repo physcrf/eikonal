@@ -46,9 +46,6 @@
                    (push box result)))))
     (nreverse result)))
 
-(defun %line-node-range-p (line node-index)
-  (<= (line-box-node-first line) node-index (line-box-node-last line)))
-
 (defun %line-range-for-node (layout node-index)
   "节点 NODE-INDEX 可能落在的行号区间 (start . end)，end 不含。"
   (let ((lines (layout-lines layout)))

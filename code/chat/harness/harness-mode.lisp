@@ -66,10 +66,6 @@
     (:runtime-dev . "rdev"))
   "状态栏短标签（§3.7）；从 deployment 读，不读会话事件。")
 
-(defun action-space-p (mode)
-  "MODE 是不是四档之一。"
-  (and (member mode +action-spaces+) t))
-
 (defun action-space-from-environment ()
   "环境变量 EIKONAL_CHAT_MODE 指定的档。
 

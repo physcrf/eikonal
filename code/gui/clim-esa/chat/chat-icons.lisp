@@ -337,12 +337,3 @@
          (chat-draw-sparkle pane (gx 11.9) (gy 4.0) (* s (/ 3.0 16)) :filled t)
          (chat-draw-sparkle pane (gx 12.5) (gy 11.6) (* s (/ 1.7 16)) :filled t))))))
 
-(defun chat-draw-category-icon-record (pane category x y)
-  "把 CATEGORY 的图标画成**一条输出记录**，挂在 PANE 的输出历史上。
-
-直接画的墨不进输出历史，面板滚动或重绘就没了（见本文件头）。这条记录画在流坐标 (X, Y)
-上，与调用处（折叠行）所在的记录同一套坐标。"
-  (let ((record (eikonal.clim:with-output-to-output-record (pane)
-                  (chat-draw-category-icon pane category x y))))
-    (eikonal.clim:stream-add-output-record pane record)
-    record))

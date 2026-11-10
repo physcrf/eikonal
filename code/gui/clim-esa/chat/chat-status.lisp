@@ -92,8 +92,6 @@
 2026-10-20 要「深度求索中几个字稍微右移一点」）。10 与 web 那边「缝约等于图标高的四分之
 一」的观感相当；1.0 缩放下比原来的 6 只多 4 像素。")
 
-
-
 ;;; 回合结束后那排统计（`56步 · 28.3 tok/s · 1.5k tok · 缓存命中99% · 上下文19% · 18:42'）
 ;;; 用小一档的字，但**别小到看不清**（用户 2026-10-19 报「字体太小」，16pt 比正文 26 小
 ;;; 太多）。dsh web 的统计行是 12px、正文 14px，取同一个比例：26 × 12/14 ≈ 22。
@@ -107,11 +105,6 @@
 
 (defparameter +chat-status-stats-min-font-size+ (max 10 (round (* 14 *ui-scale*)))
   "统计行最小字号：再窄（页区不足 14pt 的行宽）就按这一档画，宁可尾巴被裁也不缩成蚂蚁。")
-
-(defparameter +chat-status-stats-text-style+
-  (eikonal.clim:make-text-style :fix :roman +chat-status-stats-max-font-size+)
-  "统计行的**最大**那一档（22pt 那一档）；实际用哪一档由 CHAT-STATUS-STATS-STYLE 按宽度挑。
-保留这个名字是给审计 / 探针一个「最大字号」的参照。")
 
 (defun chat-status-stats-style (pane text available)
   "在 PANE 里画统计行 TEXT，从最大档往下降，取第一档放得进 AVAILABLE 像素的。

@@ -130,15 +130,6 @@
         (base:enable-minor-mode buffer base:read-only-mode)
         buffer)))
 
-(defun package-menu-show-line (&optional (frame eikonal.clim:*application-frame*))
-  "旧的包菜单行视图；保留作 fallback。"
-  (let ((buffer (ensure-package-menu-buffer frame)))
-    (package-menu-render buffer)
-    (show-buffer buffer frame)
-    (package-menu-message
-     "包菜单（行视图）：i 安装 · d 删除 · U 全部升级 · u 取消标记 · x 执行 · g 刷新 · RET 描述 · q 退出")
-    buffer))
-
 (defun package-menu-current-name (&optional (buffer (current-buffer)))
   (let* ((line (current-line-number buffer))
          (names (package-menu-names buffer))

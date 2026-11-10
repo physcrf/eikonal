@@ -113,15 +113,9 @@ package 安装/激活分开一样。"
 (defun package-installed-names ()
   (mapcar #'package-desc-name (package-installed-packages)))
 
-(defun %builtin-package-p (name)
-  (when (null (package-archive-contents name))
-    (ignore-errors (package-refresh-contents)))
-  (let ((descriptor (package-available-package name)))
-    (and descriptor (package-desc-builtin-p descriptor))))
 ;;; ---------------------------------------------------------------------------
 ;;; selected 列表
 ;;; ---------------------------------------------------------------------------
-
 (defun package-load-selected ()
   "读 selected.sexp；文件不在或读不动就当空表，不挡启动。"
   (let ((path (probe-file (package-selected-file))))

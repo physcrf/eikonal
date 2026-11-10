@@ -17,16 +17,6 @@
       (mapcar (lambda (entry) (getf entry :kind))
               (frame-chat-overlays frame)))))
 
-(defun overlay-top (frame)
-  "最上层浮层的 plist；没有给 NIL。"
-  (when (typep frame 'eikonal)
-    (eikonal.clim.sys:with-lock-held ((frame-chat-ui-lock frame))
-      (first (frame-chat-overlays frame)))))
-
-(defun overlay-active-p (frame kind)
-  "KIND 这个浮层是否开着。"
-  (member kind (overlay-z-order frame) :test #'eq))
-
 (defun open-overlay (frame kind &key pane modal command-table raise)
   "打开一个逻辑浮层，返回 KIND。
 

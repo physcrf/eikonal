@@ -20,6 +20,15 @@
 - 文档：README / NOTICE / MIGRATION / architecture / roadmap / document-contract /
   document-model / status / tasks 对齐 DS1 P4（Cluffer、standard-buffer、
   document-adapter、stealth-mixin 已删除）；text-editing README 标注后端已换。
+- 第二批死代码（与本轮重构无关、早已零引用）：删除 chat 旧渲染 helper 与常量
+  （`chat-fold-item-summary`、`chat-wrap-lines`、`chat-live-reasoning-tail`、
+  `chat-draw-category-icon-record`、`chat-draw-question-choice` 等）、
+  `overlay-top` / `overlay-active-p`、`current-view`、`define-unit-specializations`、
+  `%document-surface-text-width`、`%table-cell-node`、`%line-node-range-p`、
+  `%builtin-package-p`、`package-menu-show-line`、`document-editor-current-source`、
+  `buffer-chat-session`、`action-space-p`、`chat-format-seconds`、`tool-result-of`。
+  保留 `register-legacy-constructor`（文档化的扩展钩子）与 esclados 的
+  `simple-command-loop`（上游框架 API）。
 - 证据：`./dev/check-all.sh --full` → 127/127；`EIKONAL_RUN=0 ./run.sh` 构建绿。
 
 ## 2026-11-07 — 定位改为个人工作室；eikonal.api 共享面从 200 收到 92

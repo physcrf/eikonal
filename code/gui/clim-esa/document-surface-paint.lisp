@@ -10,10 +10,6 @@
   (or (ignore-errors (theme:face-ink :region :background nil))
       +document-surface-selection-ink+))
 
-(defun %document-surface-text-width (pane text context)
-  (nth-value 0 (text-render-metrics
-                text pane (render-context-text-style context))))
-
 (defun document-surface-draw-selection (pane layout draw-y)
   "在 (X, Y) 之前把选区的底色画在文字下面。"
   (let* ((session (document-surface-session pane))

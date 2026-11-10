@@ -262,10 +262,6 @@ FOLLOW 为真时回到最新一条，并重新打开跟底。"
                                            (base:object-kind object))
         (uiop:ensure-directory-pathname (uiop:getcwd)))))
 
-(defun buffer-chat-session (buffer)
-  "BUFFER 这个标签页的那条会话：按它的锚点目录取（同一个锚点共享同一条对话）。"
-  (eikonal.chat:chat-session-for-anchor (buffer-anchor buffer)))
-
 ;;; ---------------------------------------------------------------------------
 ;;; 主题化外观的悬停与复制
 ;;; ---------------------------------------------------------------------------

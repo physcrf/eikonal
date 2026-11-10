@@ -8,13 +8,6 @@
 ;;; 表格单元格导航（Tab / Shift-Tab）
 ;;; ---------------------------------------------------------------------------
 
-(defun %table-cell-node (document path)
-  (let ((node (eikonal.document:document-node-at-path document path)))
-    (when (and node
-               (eq (eikonal.document:node-kind node) :block)
-               (eq (eikonal.document:node-block-kind node) :table-cell))
-      node)))
-
 (defun %table-cell-child-count (document path)
   (let ((node (eikonal.document:document-node-at-path document path)))
     (if node (length (eikonal.document:node-children node)) 0)))

@@ -86,17 +86,6 @@ document 与旧的分页视图共用这一个常量；定义放在 CHAT.LISP，�
 ;;; 16**、与左边一致 —— 这正是原来把整条边距加到 32 在办的事，只是不必把左边也一起加宽。
 (defparameter +chat-transcript-side-margin+ (round (* 16 *ui-scale*)))
 
-(defparameter +chat-transcript-vertical-margin+ (round (* 16 *ui-scale*))
-  "对话区正文**上下**留的空白（像素）。
-
-dsh web 的滚动区是 `padding:16px <左右>`（见它 ChatView 的 `.EvIC1a_scroll`），上下也各
-留一档；面板原来只设了左右，上沿沿用 CLIM 的 5 像素默认值，于是第一条消息（尤其是你自己
-那条带边框的）贴着窗格顶边，框的上边被裁掉。这里补成和左右同一档 **16**，上下都留出来。
-
-CLIM 的 `TEXT-MARGINS` 对 `:top` 用 `:absolute`（离窗格顶边多少），对 `:bottom` 用
-`:relative`（离窗格底边多少）—— 两个方向都写 `:absolute` 的话底沿会被钉在 y=16，页区
-高度直接变负。")
-
 (defparameter +chat-transcript-right-ink-slack+ (round (* 8 *ui-scale*))
   "右边额外让出的「墨外溢」余量（像素）：CLIM 逐输出记录换行时，一行里多段 run 的最后一段
 最多探出页区右沿这么多（2026-10-16 实测 8）。见 +CHAT-TRANSCRIPT-SIDE-MARGIN+ 上的长注释。")

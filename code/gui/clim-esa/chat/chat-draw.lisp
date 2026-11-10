@@ -86,28 +86,7 @@
 ;;; 那条，见 CHAT-FOLDED-REGION-AT），于是成员行不会跟整串那行总账抢点击。
 
 ;;; 展开状态与状态包装在 CHAT-FOLD-STATE.LISP（核心 EIKONAL.FOLD 的 FOLD-STATE）；
-;;; 这里只剩聊天语义的摘要与配色（下面 CHAT-FOLD-ITEM-SUMMARY / -INK）。
-
-(defun chat-fold-item-summary (item &key context)
-  "这一项的那行摘要。
-
-**一条过程行**是「标题 · 一句话总结」：那句总结由本地模型现生成（见 EIKONAL.CHAT 的
-CHAT-MESSAGE-SUMMARY）；还没生成好、或者这台机器没开本地模型时，先显示正文**第一句**的
-本机预览（CHAT-SUMMARY-PREVIEW），生成好之后回调会请面板重画、换成模型那句。CONTEXT 随
-生成请求一起排队（界面传 frame），见 CHAT-REGISTER-SUMMARY-UPDATED-HOOK。
-
-不用等模型：先拿正文**第一句**做本机预览；eikonal 不再通过 system prompt 要求模型
-「第一句先给总结」，所以这句不一定就是概括，只是等本地摘要生成前的占位。
-
-**一串过程内容**走合并摘要（CHAT-PROCESS-GROUP-SUMMARY，例如「已完成 · 3 次工具调用 · 5 条消息」）
-—— 总账只报计数，不给它逐句总结（2026-10-15 起照 DSH 默认笔法）。"
-  (if (consp item)
-      (eikonal.chat:chat-process-group-summary item)
-      (let ((summary (or (eikonal.chat:chat-message-summary item :context context)
-                         (eikonal.chat:chat-summary-preview item))))
-        (format nil "~a · ~a"
-                (eikonal.chat:chat-message-display-title item)
-                (if (zerop (length summary)) "（空）" summary)))))
+;;; 这里只剩聊天语义的配色（下面 CHAT-FOLD-ITEM-INK）。
 
 (defun chat-fold-item-ink (item)
   "这一项用什么颜色画框：一串里**只要含报错就红**（整段之间藏过错误，摘要一行看不出全部，

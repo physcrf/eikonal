@@ -302,31 +302,6 @@ CLIM 会把旧记录从那本更新映射里删掉，这里留着的旧记录因
                                                    (document-surface-selection-ink))))))))
        (list (eikonal.document:make-line-break))))))
 
-(defun chat-draw-question-choice (pane pending)
-  "把 PENDING 那一问的选择框画在面板最后面（高亮那一行蓝字加粗）。
-
-调用者是 CHAT.LISP 的 DISPLAY-CHAT-TRANSCRIPT：它把整段对话写完之后接上这一块 ——
-选择框是**临时**界面，不进会话，所以按 frame 上挂着的那一问画，任何一次重画都画得出它。
-
-框整体包在 `UPDATING-OUTPUT` 里（带一个固定的 UNIQUE-ID），返回的那条记录记进
-`*CHAT-QUESTION-CHOICE-RECORDS*`：挪高亮时按它局部重画（见 REFRESH-QUESTION-CHOICE），
-不必整段重放 —— 会话一长，方向键的迟钝就全出在这一遍重放上（实测 2 万字时一次 65MS，
-整趟 150MS）。记录在哪儿画、`UPDATING-OUTPUT` 的语义本来就是为这种「一小块会变」准备的。"
-  (let ((choice (pending-question-choice pending)))
-    (when choice
-      (terpri pane)
-      (setf (gethash pane *chat-question-choice-records*)
-            (eikonal.clim:updating-output (pane :unique-id 'chat-question-choice)
-              (eikonal.clim:surrounding-output-with-border
-                  (pane :shape :rounded :padding-x 6 :padding-y 4)
-                (dolist (row (question-choice-rows choice))
-                  (destructuring-bind (text kind highlighted-p) row
-                    (declare (ignore kind))
-                    (eikonal.clim:with-drawing-options
-                        (pane :ink (if highlighted-p eikonal.clim:+blue+ eikonal.clim:+black+)
-                              :text-face (if highlighted-p :bold :roman))
-                      (format pane "~a~%" text))))))))))
-
 (defun refresh-question-choice (frame)
   "挪高亮 / 打勾之后只重画选择框那一条记录（不整段重放对话面板）。
 

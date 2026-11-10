@@ -38,14 +38,8 @@
     (declare (ignore type record stream state))
     nil))
 ;;; ---------------------------------------------------------------------------
-;;; 你发的消息：配色、宽度、时间
+;;; 你发的消息：配色与判定
 ;;; ---------------------------------------------------------------------------
-
-(defparameter +chat-user-message-right-margin+ (round (* 20 *ui-scale*))
-  "你的消息**正文**右边给面板边沿留的空白（像素）。")
-
-(defparameter +chat-user-message-max-width-fraction+ 0.82
-  "你的消息最多占可用宽度的几分之几（dsh web userStack 的 82% 上限）。")
 
 (defparameter +chat-user-message-fill-ink+ (eikonal.clim:make-rgb-color 0.93 0.96 1.00)
   "你自己那条消息的**浅蓝填充**色（只填充、不描边）。")
@@ -55,68 +49,15 @@
   (or (ignore-errors (theme:face-ink :chat-user :background nil))
       +chat-user-message-fill-ink+))
 
-(defparameter +chat-user-message-border-padding-x+ (round (* 14 *ui-scale*))
-  "气泡左右两条边离正文各留多少像素（向 dsh 用户气泡的 16px 横向内边距靠）。")
-
-(defparameter +chat-user-message-border-padding-y+ (round (* 5 *ui-scale*))
-  "气泡上下两条边离正文各留多少像素。")
-
-(defparameter +chat-user-message-border-radius+ (round (* 20 *ui-scale*))
-  "气泡的圆角半径（dsh web 的 --dsw-radius-xl: 20px）。")
-
 (defun chat-user-message-p (message)
   "这条是不是**你自己发**的那条：`:USER` 的正文。"
   (and (eq (eikonal.chat:chat-message-role message) :user)
        (eq (eikonal.chat:chat-message-kind message) :text)))
-;;; ---------------------------------------------------------------------------
-;;; 实时思考 / 回答：一行
-;;; ---------------------------------------------------------------------------
 
-(defparameter +chat-live-reasoning-tail-chars+ 4000
-  "折行前只看正文尾部这么多字符：实时行只留一行，用不着每条分片都把整段重折一遍。")
-
-(defun chat-wrap-lines (stream text width)
-  "把 TEXT 按 WIDTH 像素贪心折成若干行，返回字符串列表。
-
-**按字符折**（不是按词）：这里多半是中文，空格断不开；宽度现量。
-空行也保留 —— 模型的思考里有换行时，每一行的形状才对得上。"
-  (let ((lines '())
-        (buffer (make-string-output-stream))
-        (line-width 0))
-    (flet ((flush ()
-             (push (get-output-stream-string buffer) lines)
-             (setf line-width 0)))
-      (loop for char across text
-            do (cond
-                 ((member char '(#\Newline #\Return))
-                  (flush))
-                 (t
-                  (let ((char-width
-                          (or (ignore-errors
-                               (eikonal.clim:stream-character-width stream char))
-                              0)))
-                    (when (and (plusp line-width) (> (+ line-width char-width) width))
-                      (flush))
-                    (write-char char buffer)
-                    (incf line-width char-width)))))
-      (flush))
-    (nreverse lines)))
-
-(defun chat-live-reasoning-tail (text)
-  "从尾部取够折出那一行的一截：先找 +CHAT-LIVE-REASONING-TAIL-CHARS+ 之后的第一个换行
-（从那里起是新的一段），找不到就从那个位置切。"
-  (let* ((limit +chat-live-reasoning-tail-chars+)
-         (length (length text)))
-    (if (<= length limit)
-        text
-        (let* ((start (- length limit))
-               (newline (position #\Newline text :start start)))
-          (subseq text (or newline start))))))
 ;;; ---------------------------------------------------------------------------
 ;;; 助手回答的 Markdown：字号 / 字体族 / run 样式
 ;;; ---------------------------------------------------------------------------
-;;; 围栏代码块：颜色与圆角（绘制在新窗格；这里只留常量，两边口径一致）。
-(defparameter +chat-code-block-radius+ (round (* 8 *ui-scale*)))
+;;; 围栏代码块：颜色（绘制在新窗格；这里只留常量，两边口径一致）。
 (defparameter +chat-code-block-ink+ (eikonal.clim:make-gray-color 0.955))
 
 (defun chat-code-block-ink ()

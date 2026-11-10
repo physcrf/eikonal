@@ -213,8 +213,6 @@ pane 在 frame adopt 之前可能还没生成，这时从 frame 的 session 读�
         (let ((session (document-editor-session frame)))
           (and session (base:session-document session))))))
 
-(defun document-editor-current-source (frame)
-  (document-editor-source frame))
 ;;; ---------------------------------------------------------------------------
 ;;; 兼容的窗格访问器：旧审计/调用方按这些名字读（读的是 session 的 view state）
 ;;; ---------------------------------------------------------------------------

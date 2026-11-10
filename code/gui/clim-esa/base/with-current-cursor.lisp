@@ -11,11 +11,6 @@ eikonal 视图（surface 的 default-view 是 textual-view，会报 no applicabl
   (let ((window (ignore-errors (frame:current-window))))
     (and (typep window 'document-surface-pane) window)))
 
-(defun current-view ()
-  "兼容占位：语法视图层已删除，surface 走 CURRENT-SURFACE-WINDOW。"
-  (declare (ignore))
-  nil)
-
 (defun current-cursor ()
   ;; surface 的字符光标在 session 的 view state；buffer 的 document cursor 只在 buffer 文档上
   ;; 有意义（模式行、按词移动等仍在用它）。

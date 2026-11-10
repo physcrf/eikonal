@@ -218,11 +218,6 @@ OPEN 为真时这一串是**展开**的：这一行不消失，留在成员行�
      ;; 折叠态多留一条换行：它和下面的正文之间那段空白由排版的消息间距来给。
      (unless open (list (eikonal.document:make-line-break))))))
 
-(defun chat-format-seconds (seconds)
-  (if (< seconds 10)
-      (format nil "~,1f" seconds)
-      (format nil "~d" (round seconds))))
-
 (defun chat-session-flat-nodes (session)
   "把会话摊平成**顶层**节点序列（T8c-2 第①步）。
 
@@ -306,12 +301,6 @@ OPEN（这一串展开着）时再盖 `:GROUP-OPEN` 与 `:GROUP-HEADER`：抬头
   (%stamp-flat-node node index message first-p
                     :extra-attributes (when open
                                         '(:group t :group-open t :group-header t))))
-
-(defun tool-result-of (call result)
-  "RESULT 是不是 CALL（一条工具调用）的结果：紧随其后、同一条工具。"
-  (and (eq (chat-message-kind call) :tool-call)
-       (eq (chat-message-kind result) :tool-result)
-       (equal (chat-message-tool-name call) (chat-message-tool-name result))))
 
 (defun chat-flat-node-message (node)
   "摊平投影里 NODE 属于哪条消息（下标），不属于任何消息给 NIL。"
