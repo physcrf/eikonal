@@ -3,7 +3,7 @@
 
 SHELL := /bin/bash
 
-.PHONY: check audit audit-only gate-status test test-fast workspace packages typesetting-test style size swallowing clean archive release-check release-facts
+.PHONY: check audit audit-only gate-status test test-fast workspace packages typesetting-test style size swallowing invariants clean archive release-check release-facts
 
 # Fast: style + eikonal dependency closure + build.
 check: style typesetting-test
@@ -51,6 +51,11 @@ test-fast:
 	end=$$(date +%s%N); \
 	echo "test-fast 墙钟：$$(( (end - start) / 1000000 )) ms"; \
 	exit $$code
+
+# Q2-C3：承重提交的 Invariant/Verified trailer 统计。`make check` 经
+# dev/check-all.sh 已经跑到它（现在只告警）；`--strict` 是达标后的门禁形态。
+invariants:
+	python3 tools/check-commit-trailers.py
 
 # ASDF users can also run: (asdf:test-system "eikonal.editor").
 typesetting-test:

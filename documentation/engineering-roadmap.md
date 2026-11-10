@@ -124,6 +124,9 @@ Q3 的候选（编辑面，Genera 线）在 [editing-roadmap.md](editing-roadmap
 - 2026-11-11：C2 完成——`budgets.sexp` 加 `:long-line-1mb` 与 `:word-motion-20k`
   两条上限，`check-perf-budget` 实测 100ms/+7MB 与 7ms/+5MB，12 项全绿；
   status §3.1 的「20k 行 C-右没预算」同步销账。
+- 2026-11-11：C3 机制落地——`dev/review-invariants.md` 十条问题 +
+  `tools/check-commit-trailers.py`（告警模式进结构门禁，判据 ≤2 缺，达标后转
+  `--strict`）。基线：最近 20 个承重提交缺 Invariant 的 20 个；从本轮起带 trailer。
 - 下一步：B1 继续清（`platform.lisp` 58 起的分批）；B3 并行竞争需要跨进程编译锁；
   nightly 攒连续天数。
 
@@ -329,15 +332,20 @@ manifest 校验、九个包测试仍绿。当前 332 个导出 / 承诺面 191�
   <500ms/200MB），超限红；基线 100ms / 6ms 写进 budgets.sexp，慢 20% 报警。
   实测：1MB 单行 ~100ms / +7MB，20k 行 C-右 ~7ms / +5MB；审计 12 项全绿。
 
-### C3 第二双眼睛：审不变量，不审风格
+### C3 第二双眼睛：审不变量，不审风格（机制 ✅ 2026-11-11；窗口待滚干净）
 
 风格有 `check-style.py`，门禁管行为；缺的是「这次改动碰了哪条不变量」的复核。
 
-- **动作**：写 `dev/review-invariants.md`（10 条问题：写路径/事务/注解/位置/缓存/错误），
-  承重提交在消息里加两行 trailer（`Invariant:` / `Verified:`）；加
-  `tools/check-commit-trailers.py` 查最近 20 个承重提交。承重 = 改 document/事务/
-  缓存/绘制/门禁的提交。
-- **判据**：脚本报缺失 ≤ 2；发现的问题记进 CHANGELOG 或归档。人不再靠抽查记忆。
+- **动作（已做）**：`dev/review-invariants.md` 写了十条问题（写路径/事务/位置/注解/
+  缓存键/派生视图/错误/只读面/能力边界/验证），每条带「去哪看」的审计或文档；
+  `tools/check-commit-trailers.py` 统计最近 20 个承重提交缺 `Invariant:` /
+  `Verified:`（也认中文「不变量：/验证：」）的个数，已接进结构门禁，现在**只告警**。
+  承重 = 改 document/事务/缓存/绘制/门禁/API 的提交（脚本里的路径表）。
+- **判据**：脚本报缺失 ≤ 2 → 把 `check-all.sh` 那一行换成 `--strict`；发现的问题
+  记进 CHANGELOG 或 [archive/decisions.md](archive/decisions.md)。
+- **基线（2026-11-11）**：最近 20 个承重提交缺 `Invariant` 的有 20 个（`Verified`
+  多数靠「验证：」段；历史没有 trailer）。从现在起每次承重提交都带两行，窗口滚过
+  20 个承重提交后再转 strict。
 
 ### C4 删除决定记录
 
