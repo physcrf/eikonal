@@ -23,7 +23,7 @@
 ;;;   * 「主题切换后颜色全变」是 2026-10-xx 主题叠加顺序错乱那次回归的像素级保险。
 ;;;
 ;;; 判据：不同像素（任一通道差 > 8）占比 ≤ 0.1%。基线缺失时审计红并提示重建；
-;;; 跨机器（`EIKONAL_VISUAL_STRICT=0`）只报数。见 documentation/status.md §1。
+;;; 跨机器（`EIKONAL_VISUAL_STRICT=0`）只报数。见 documentation/history/2026-11-verification-log.md。
 (cl:in-package #:cl-user)
 
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))

@@ -9,6 +9,7 @@
 
 | 材料 | 是什么 | 怎么用 |
 | --- | --- | --- |
+| [2026-11-verification-log.md](2026-11-verification-log.md) | 从 `status.md` §1 拆出的 2026-11-02～11-10 逐日验证记录（已冻结） | 按日期查当时的审计数、耗时与已知红 |
 | [2026-11-history-logs.tar.gz](2026-11-history-logs.tar.gz) | `progress-log.md`（2026-09～10 逐日进度，约 78 KB）与 `verification-log.md`（2026-11-01 前逐日验证） | 解包后按日期/关键词查「当时为什么这么做」；不要通读 |
 | [../archive/2026-10-document-migration.md](../archive/2026-10-document-migration.md) | 聊天窗格迁移设计稿、Second-Climacs 上游手册等，已并入迁移压缩包 | 查上游设计；现行聊天见 [../chat.md](../chat.md) |
 | [../reference/](../reference/README.md) | 增量解析论文等只读参考，已压缩 | 查增量重绘/解析的来源 |
@@ -17,5 +18,6 @@
 ## 约定
 
 - 历史材料不改写；需要纠正事实时写进当前文档。
-- `progress-log.md` / `verification-log.md` 已冻结并打包；新的进度写进
-  [../../CHANGELOG.md](../../CHANGELOG.md)，不再往日志里追加。
+- `progress-log.md` / `verification-log.md` 已冻结并打包；`2026-11-verification-log.md`
+  同样冻结。新的进度写进 [../../CHANGELOG.md](../../CHANGELOG.md)，
+  新的验证结果写回 [../status.md](../status.md) §1 的「当前」段。
