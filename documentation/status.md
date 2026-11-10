@@ -234,8 +234,8 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
   `extended-command-history` / `run-hook-for-buffer`、v13 模式/钩子/surface/typeset
   协议原语）。
   核心不再导出 link、`math-formula-object`、`image-object` 与 `draw-document`；
-  **API 分层（LM1-D，2026-11-07 收缩；C1a/C1b，2026-11-10/11）**：354 个导出归到
-  `:stable`（109）/ `:experimental`（82）/ `:internal`（163），另有 138 个
+  **API 分层（LM1-D，2026-11-07 收缩；C1a/C1b，2026-11-10/11）**：332 个导出归到
+  `:stable`（109）/ `:experimental`（82）/ `:internal`（141），另有 160 个
   `:private` 只登记、不导出，表在
   [code/api/surface.lisp](../code/api/surface.lisp)，规则见
   [api-stability.md](api-stability.md)。共享面（`:stable`）只覆盖被两个以上包共用、`extending.md` 写到的面，
@@ -243,7 +243,7 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
   `user-command-p` / `api-stable-p`）；108 个单包私有符号从 stable 降到 internal。
   markdown / smex 也改成显式 `:import-from`，裸引用不再是隐式消费者；
   `:internal` 只留有消费者的（九个包的引用与 v12/v13 边界契约）；
-  C1a 把 115 个、C1b 把 23 个没有任何消费者的历史出口移进 `:private`（不导出）。
+  C1a 把 115 个、C1b 把 23 + 22 个没有任何消费者的历史出口移进 `:private`（不导出）。
   九个包可以引用 stable 或只被自己引用的 internal；两个包共用一个
   internal 即审计失败，必须升 stable。extending.md 仍只引用 stable。
   2026-11-08 另补 `mode-word-boundary-kind`（markdown 围栏词边界方法）与

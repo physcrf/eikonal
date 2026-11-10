@@ -117,8 +117,8 @@ Q3 的候选（编辑面，Genera 线）在 [editing-roadmap.md](editing-roadmap
   否则 nightly 会归档成结构检查的报告。
 - 2026-11-11：B1 首批清零——kill-ring 变更钩子、旧聊天后端关闭两处改成
   `handler-case` + 一行消息；652 → 650 处 / 113 个文件，allowlist 只降不升。
-- 下一步：B1 继续清（`platform.lisp` 58 起的分批），C1b 剩余 22 个 internal，
-  nightly 攒连续天数。
+- 下一步：B1 继续清（`platform.lisp` 58 起的分批）；C1b 的 ≤200 路线拍板；
+  B3 并行竞争需要跨进程编译锁；nightly 攒连续天数。
 
 ## 3. Q2-A 正确性与回归（先做）
 
@@ -185,6 +185,11 @@ Q3 的候选（编辑面，Genera 线）在 [editing-roadmap.md](editing-roadmap
   `*error-output*`，kill 仍成功）与 `code/chat/session-registry.lisp`（旧后端关不上
   时留一行，不让 agent 悄悄漏掉）。652 → 650 处，115 → 113 个文件，allowlist 同步
   下调。
+- **第三批收缩（C1b，2026-11-11）**：22 个只被运行时 API 清单断言、没有代码引用的
+  internal 移进 `:private`；导出 354 → 332（109 / 82 / 141），private 160；
+  `document-fragment` / `document-undo` 的审计用法改 `eikonal.document:`。现在
+  141 个 internal 全部有真实消费者，再往 ≤200 走只能拆 `eikonal.api.internal`
+  或接受 200 以内——留待决定。
 - **判据**：脚本进 `make check`（✅）；allowlist 只减不增（✅）；每两周至少一个
   文件清零（进行中）。季度 ≤ 400 是方向，不作判据。
 

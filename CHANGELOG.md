@@ -2,6 +2,11 @@
 
 ## 未发布
 
+- `eikonal.api` 第三批收缩（C1b）：22 个只被运行时 API 清单断言、没有同级包在用的
+  历史出口移进不导出的 `:private`，对应断言删掉；`document-fragment` / `document-undo`
+  的审计用法改 `eikonal.document:`。导出面 354 → 332（109 stable / 82 experimental /
+  141 internal），private 138 → 160；`+api-surface-version+` 9。
+
 - markdown / smex 两个包从 `(:use #:eikonal.api)` 改成显式 `:import-from`；审计因此
   看见 17 个此前被裸引用掩盖的共用面（3 个 experimental、14 个 internal），按规则
   升进 `:stable`。导出总数不变（354），分层变成 stable 109 / experimental 82 /

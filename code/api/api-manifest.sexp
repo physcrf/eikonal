@@ -20,17 +20,11 @@
   register-document-format
   unregister-document-format
   document-format-for-path
-  document-format-for-type
-  tree-document-format-p
   tree-document
   tree-document-path
   tree-document-read-only-p
   tree-document-format
-  tree-document-note-saved
-  tree-document-modified-p
-  tree-document-load
   tree-document-save
-  tree-document-save-as
   make-block-page
   make-block
   block-page-element-p
@@ -46,7 +40,6 @@
   +document-format-version+
   +document-read-only-header+
   +document-file-type+
-  text-mode
   mode-document-capabilities
   mode-parse-document
   mode-serialize-document
@@ -63,7 +56,6 @@
   session-undo
   session-redo
   session-object-at
-  document-view-state
   make-view-state
   view-state-caret
   view-state-package-state
@@ -227,8 +219,6 @@
   current-view-state
   point
   move-cursor-to-line
-  mark
-  site
   define-hook
   add-hook
   run-hook-for-buffer
@@ -249,23 +239,16 @@
   make-line-break
   inline-object
   make-inline-object
-  foreign-object
-  foreign-object-name
-  foreign-object-source
-  foreign-object-arguments
   document-object-kind
   document-object-plain-text
   document-object-details
   document-object-link-target
-  inline-resolver-context
   make-inline-resolver-context
   inline-resolver-context-base-directory
   register-inline-resolver
   unregister-inline-resolver
   inline-resolver
   call-inline-resolver
-  document-object-kind-registered-p
-  document-object-kind-package
   register-document-object-kind
   unregister-document-object-kind
   document
@@ -280,7 +263,6 @@
   document-insert
   document-delete
   document-replace
-  document-fragment
   document-annotations
   document-add-change-listener
   document-remove-change-listener
@@ -294,15 +276,12 @@
   annotation-attributes
   with-document-transaction
   note-document-object-edit
-  document-undo
-  document-redo
   document-clear-undo-history
   simple-document
   make-simple-document
   make-text-document
   document-from-elements
   open-document-window
-  chat-session-document
   make-render-context
   text-render-metrics
   render-text
@@ -330,7 +309,6 @@
   theme-enabled-p
   custom-enabled-themes
   define-runtime-package
-  runtime-api-version
   register-package-lifecycle
   list-runtime-packages
   load-package

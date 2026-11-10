@@ -441,7 +441,7 @@
     (check "基线版本号是 1"
            (and baseline (eql 1 (getf baseline :version))))))
 
-(check "document 原语：只读入口 stable，编辑入口仍是单包私有 :INTERNAL"
+(check "document 原语：只读入口 stable，编辑入口从 :INTERNAL 收到 :PRIVATE"
        (let* ((groups (table-groups))
               (layer-of (lambda (name)
                           (let ((symbol (find-symbol name :eikonal.api)))
@@ -450,7 +450,7 @@
          (and (eq :stable (funcall layer-of "DOCUMENT-END-POSITION"))
               (eq :stable (funcall layer-of "MAKE-TEXT-RUN"))
               (eq :internal (funcall layer-of "DOCUMENT-INSERT"))
-              (eq :internal (funcall layer-of "DOCUMENT-UNDO"))))
+              (eq :private (funcall layer-of "DOCUMENT-UNDO"))))
        "document 编辑 API 还没进稳定面（个人包只能读；另立任务）")
 
 ;;; ---------------------------------------------------------------------------

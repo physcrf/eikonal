@@ -385,10 +385,8 @@
 ;;; ---------------------------------------------------------------------------
 
 (dolist (name '("DEFINE-MODE" "DEFINE-FILE-TYPE" "DEFINE-COMMAND" "BIND-KEY"
-                ;; T8d-2：视图渲染器已删除，FUNDAMENTAL-VIEW / TEXT-STYLE-FUNCTION 不再导出。
-                "DEFINE-RUNTIME-PACKAGE" "RUNTIME-API-VERSION"
-                "REGISTER-PACKAGE-LIFECYCLE" "LIST-RUNTIME-PACKAGES"
-                "LOAD-PACKAGE" "UNLOAD-PACKAGE"))
+                "DEFINE-RUNTIME-PACKAGE" "REGISTER-PACKAGE-LIFECYCLE"
+                "LIST-RUNTIME-PACKAGES" "LOAD-PACKAGE" "UNLOAD-PACKAGE"))
   (multiple-value-bind (symbol status)
       (find-symbol name "EIKONAL.API")
     (check (format nil "eikonal.api 导出 ~a" name)
@@ -457,8 +455,7 @@
                 "DOCUMENT-SESSION" "MAKE-DOCUMENT-SESSION"
                 "MAKE-BUFFER-DOCUMENT-SESSION" "SESSION-EDIT" "SESSION-UNDO"
                 "SESSION-REDO" "MAKE-VIEW-STATE" "SESSION-OBJECT-AT"
-                "TEXT-MODE" "MARK" "SITE" "TREE-DOCUMENT"
-                "TREE-DOCUMENT-LOAD" "REGISTER-DOCUMENT-FORMAT"
+                "TREE-DOCUMENT" "REGISTER-DOCUMENT-FORMAT"
                 "DOCUMENT-FORMAT-FOR-PATH" "MAKE-BLOCK-PAGE"
                 "SESSION-READ-ONLY-P" "DOCUMENT-OPERATION-NOT-ALLOWED"))
   (multiple-value-bind (symbol status)
@@ -482,9 +479,8 @@
             (eikonal.api:theme-face-ink :audit-api-face)))
 
 (dolist (name '("MAKE-TEXT-RUN" "DOCUMENT" "DOCUMENT-INSERT"
-                "DOCUMENT-DELETE" "DOCUMENT-REPLACE" "DOCUMENT-FRAGMENT"
-                "WITH-DOCUMENT-TRANSACTION" "DOCUMENT-UNDO"
-                "MAKE-SIMPLE-DOCUMENT" "CHAT-SESSION-DOCUMENT"
+                "DOCUMENT-DELETE" "DOCUMENT-REPLACE"
+                "WITH-DOCUMENT-TRANSACTION" "MAKE-SIMPLE-DOCUMENT"
                 "OPEN-DOCUMENT-WINDOW" "NODE-METRICS" "RENDER-NODE"
                 "DOCUMENT-PARSE" "DOCUMENT-SERIALIZE" "BUFFER-LOCAL-VALUE"
                 "DOCUMENT-OBJECT-KIND" "DOCUMENT-OBJECT-DETAILS"))
@@ -504,7 +500,7 @@
    document
    (eikonal.api:make-document-position 1 0)
    (list (eikonal.api:make-text-run "c")))
-  (let ((fragment (eikonal.api:document-fragment
+  (let ((fragment (eikonal.document:document-fragment
                    document
                    (eikonal.api:make-document-range
                     (eikonal.api:make-document-position 0 0)
@@ -516,7 +512,7 @@
            (string= (eikonal.document:document-fragment-plain-text fragment) "abc")
            (eikonal.document:document-fragment-plain-text fragment)))
   (check "document 协议：document 级撤销"
-         (and (eikonal.api:document-undo document)
+         (and (eikonal.document:document-undo document)
               (equal (eikonal.document:document-plain-text document) "ab"))
          (eikonal.document:document-plain-text document)))
 
