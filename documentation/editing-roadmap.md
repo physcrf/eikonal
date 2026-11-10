@@ -68,6 +68,14 @@ block 还没有命令在用，等 G2a 接块参数时一起加。
 对象），先给 3 个命令接上。**判据**：至少 3 个命令接受块参数；非法 path 有诊断；
 键盘与 M-x 同参。
 
+**第一片（✅ 2026-11-11）**：`block` 参数类型——`PARSE-COMMAND-ARGUMENT` 收
+`:DOCUMENT` 上下文，把 "1" / "1.0" 这样的路径解析成块节点（越界/非数字/负数/空串/
+不是块都有诊断，没有 document 上下文也明确报错）。`read-command-arguments` 从当前
+surface 取 document，agent 路径从 frame 取。三个命令接上：`copy-block`
+（复制块文本）、`describe-block`（报 kind/子节点/首行）、`mark-block`（把选区设成
+整个块，只支持顶层）。审计 `check-block-arguments` 11 项。`document-table-cell`
+与键盘/鼠标同参留到 G2b 的 presentation 一起。
+
 ### G2b 块/单元格成为 presentation
 
 **问题**：`present-inline-object` 只覆盖公式/图片/链接；表格、单元格、标题、代码块

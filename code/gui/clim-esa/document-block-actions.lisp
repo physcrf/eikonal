@@ -36,3 +36,57 @@
 
 (tbl:set-key 'com-document-editor-copy-code-block 'document-editor
              '((#\c :control) (#\b :control)))
+
+;;; ---------------------------------------------------------------------------
+;;; 块路径参数（Q3-G2a）：命令直接收一个块对象
+;;; ---------------------------------------------------------------------------
+;;;
+;;; `(block 'block :prompt "block path")` 的字符串由 `PARSE-COMMAND-ARGUMENT` 按
+;;; document 解析：路径段是顶层/嵌套子节点下标（"1" / "1.0"）。解析失败在迷你缓冲
+;;; 里报出诊断并取消整条命令，不会把字符串硬塞给期待块对象的命令。
+
+(define-user-command (copy-block :name "Copy block"
+                      :command-table global-table
+                      :safety :read :approval :never :agent-callable :yes)
+    ((block 'block :prompt "block path"))
+  "把一个块（路径如 1.0）的纯文本放进 kill ring。"
+  (let ((text (eikonal.document:node-plain-text block)))
+    (base:kill-ring-push text)
+    (mini:display-message "已复制块（~d 字符）" (length text))))
+
+(define-user-command (describe-block :name "Describe block"
+                      :command-table global-table
+                      :safety :read :approval :never :agent-callable :yes)
+    ((block 'block :prompt "block path"))
+  "报一个块的 kind、子节点数与首行；不修改文档。"
+  (let* ((text (eikonal.document:node-plain-text block))
+         (first-line (first (uiop:split-string text :separator '(#\Newline)))))
+    (mini:display-message "块 ~a：~d 个子节点；~a"
+                          (eikonal.document:node-block-kind block)
+                          (length (eikonal.document:node-children block))
+                          (or first-line ""))))
+
+(define-user-command (mark-block :name "Select block"
+                      :command-table global-table
+                      :safety :read :approval :never :agent-callable :yes)
+    ((block 'block :prompt "block path"))
+  "把选区设成整个块；块必须在文档顶层（嵌套块先选父块）。"
+  (multiple-value-bind (frame pane session)
+      (%document-editor-session-and-pane)
+    (declare (ignore frame))
+    (let* ((document (base:session-document session))
+           (index (position block (eikonal.document:document-nodes document)
+                            :test #'eq)))
+      (unless index
+        (return-from mark-block
+          (mini:display-message "这个块不在顶层；先选它的父块")))
+      (let* ((path (vector index))
+             (text (eikonal.document:node-plain-text block))
+             (start (eikonal.document:document-position-from-path document path 0))
+             (end (eikonal.document:document-position-from-path
+                   document path (length text))))
+        (document-surface-set-caret pane end)
+        (document-surface-set-selection
+         pane (eikonal.document:make-document-range start end))
+        (document-surface-refresh pane)
+        (mini:display-message "已选中块（~d 字符）" (length text))))))

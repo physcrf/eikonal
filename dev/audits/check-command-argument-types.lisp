@@ -39,7 +39,7 @@
 (defun supported-command-argument-type-p (ptype)
   "PARSE-COMMAND-ARGUMENT 认识 PTYPE 吗？"
   (cond
-    ((member (simple-type-name ptype) '("STRING" "INTEGER" "KEYWORD" "T")
+    ((member (simple-type-name ptype) '("STRING" "INTEGER" "KEYWORD" "T" "BLOCK")
              :test #'equal)
      t)
     ((member (simple-type-name ptype) '("MODE" "MINOR-MODE") :test #'equal)

@@ -1,0 +1,119 @@
+;;; 审计：命令接受块路径参数（Q3-G2a 第一片）。
+;;;
+;;;   sbcl --non-interactive --load check-block-arguments.lisp
+;;;
+;;; 回答什么问题
+;;; ------------
+;;; 「命令能不能直接指向一个块？」——路径字符串（"1" / "1.0"）按当前 document 解析成
+;;; 块节点，交给声明 `(block 'block ...)` 的命令；非法路径要在迷你缓冲里报诊断，
+;;; 而不是把字符串硬塞进去。
+;;;
+;;; 判据
+;;; ----
+;;;   * 至少 3 个命令声明 `block` 参数（copy-block / describe-block / mark-block）；
+;;;   * 合法路径解析出的节点与 `DOCUMENT-NODES` 里那个 eq；
+;;;   * 非法路径（越界 / 非数字 / 负数 / 空串 / 不是块）都有诊断；
+;;;   * 没有 document 上下文时明确报错（不会静默退化成字符串）。
+(cl:in-package #:cl-user)
+
+(load (merge-pathnames "../bootstrap.lisp" *load-truename*))
+(load (merge-pathnames "audit-support.lisp" *load-truename*))
+
+(handler-bind ((warning #'muffle-warning))
+  (ql:quickload "eikonal.editor" :silent t)
+  (ql:quickload "eikonal.markdown" :silent t))
+
+(defun parse-error-message (ptype text &key document)
+  (handler-case
+      (progn (eikonal.editor.base::parse-command-argument
+              ptype text nil :document document)
+             nil)
+    (error (condition) (princ-to-string condition))))
+
+(defun probe-document ()
+  "一个带代码块的 Markdown 树文档（块在顶层，路径好写）。"
+  (let ((path (merge-pathnames "eikonal-block-args-probe.md"
+                               (uiop:temporary-directory))))
+    (unwind-protect
+         (progn
+           (with-open-file (out path :direction :output :if-exists :supersede
+                                     :external-format :utf-8)
+             (write-string "# 标题
+
+正文一段。
+
+```lisp
+(+ 1 2)
+```
+
+结尾。
+" out))
+           (eikonal.markdown:markdown-tree-load path))
+      (ignore-errors (delete-file path)))))
+
+(let* ((document (probe-document))
+       (nodes (eikonal.document:document-nodes document))
+       (block-index (position-if (lambda (node)
+                                   (eq (eikonal.document:node-kind node) :block))
+                                 nodes)))
+  (check "探针文档里至少有一个块" (and block-index t) block-index)
+
+  (let* ((block (eikonal.document:document-node-at document block-index))
+         (parsed (eikonal.editor.base::parse-command-argument
+                  'eikonal.editor.base::block
+                  (format nil "~d" block-index) nil :document document)))
+    (check "合法路径解析出的块与文档里的那个 eq" (eq block parsed)
+           (format nil "index ~d" block-index)))
+
+  (check "越界路径有诊断"
+         (let ((message (parse-error-message 'eikonal.editor.base::block "99"
+                                            :document document)))
+           (and message (search "没有节点" message)))
+         (parse-error-message 'eikonal.editor.base::block "99" :document document))
+  (check "非数字段有诊断"
+         (let ((message (parse-error-message 'eikonal.editor.base::block "x"
+                                            :document document)))
+           (and message (search "不是整数" message)))
+         (parse-error-message 'eikonal.editor.base::block "x" :document document))
+  (check "负数段有诊断"
+         (let ((message (parse-error-message 'eikonal.editor.base::block "-1"
+                                            :document document)))
+           (and message (search "负数" message)))
+         (parse-error-message 'eikonal.editor.base::block "-1" :document document))
+  (check "空串有诊断"
+         (let ((message (parse-error-message 'eikonal.editor.base::block ""
+                                            :document document)))
+           (and message (search "空串" message)))
+         (parse-error-message 'eikonal.editor.base::block "" :document document))
+  (check "不是块节点有诊断"
+         (let* ((text-index (position-if (lambda (node)
+                                           (not (eq (eikonal.document:node-kind node)
+                                                    :block)))
+                                         nodes))
+                (message (and text-index
+                              (parse-error-message 'eikonal.editor.base::block
+                                                   (format nil "~d" text-index)
+                                                   :document document))))
+           (and message (search "不是块节点" message)))
+         "顶层非块节点")
+  (check "没有 document 上下文时明确报错"
+         (let ((message (parse-error-message 'eikonal.editor.base::block "0")))
+           (and message (search "需要一个 document" message)))
+         (parse-error-message 'eikonal.editor.base::block "0"))
+
+  (let ((commands (list 'eikonal.editor.base::copy-block
+                        'eikonal.editor.base::describe-block
+                        'eikonal.editor.base::mark-block)))
+    (dolist (name commands)
+      (let* ((command (find name (eikonal.editor.base::help-all-commands)))
+             (arg (and command
+                       (first (eikonal.editor.base::command-required-args command))))
+             (ptype (and arg (eval (second arg)))))
+        (check (format nil "~a 声明了 block 参数" name)
+               (and ptype (string-equal "BLOCK" (symbol-name ptype)))
+               ptype)))))
+
+(unless (report-audit :label "块路径参数")
+  (uiop:quit 1))
+(format t "~&@@@ BLOCK-ARGUMENTS-OK~%")
+(finish-output)

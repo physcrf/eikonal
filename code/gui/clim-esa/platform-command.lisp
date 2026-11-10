@@ -21,7 +21,7 @@
                    (funcall predicate frame)
                    (platform-buffer-has-file-p frame))))))
 
-(defun platform-convert-command-args (symbol strings)
+(defun platform-convert-command-args (symbol strings &key document)
   "把 STRINGS 按 SYMBOL 的必填参数表转换成 Lisp 值。"
   (let ((required (command-required-args symbol)))
     (unless (= (length strings) (length required))
@@ -37,7 +37,8 @@
                          (default (and (member :default options)
                                        (eval (getf options :default)))))
                     (handler-case
-                        (parse-command-argument type (princ-to-string text) default)
+                        (parse-command-argument type (princ-to-string text) default
+                                                :document document)
                       (error (condition)
                         (error "COMMAND_ARGS_UNSUPPORTED: ~a: ~a"
                                (string-downcase (symbol-name name)) condition)))))))
@@ -66,7 +67,13 @@
         (error "COMMAND_ARGS_UNSUPPORTED: ~a 不满足前置条件：~a"
                (string-downcase (symbol-name symbol))
                (or (getf policy :condition) "命令作者没有写明条件")))
-      (let* ((values (platform-convert-command-args symbol args))
+      (let* ((values (platform-convert-command-args
+                      symbol args
+                      :document (let ((pane (and (typep frame 'eikonal)
+                                                 (frame-main-surface-pane frame))))
+                                  (when (typep pane 'document-surface-pane)
+                                    (base:session-document
+                                     (document-surface-session pane))))))
              (outcome (editor-call-command-in-frame frame symbol values
                                                    :recovery recovery)))
         ;; 成功的调用继续给原来的 plist（多了 :status/:value，旧读者不受影响）；

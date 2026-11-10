@@ -243,7 +243,31 @@ QUERY 同时按显示名和 Emacs 函数名做前缀匹配；结果按共享历�
       (when (and (not (eq value eof)) (= position (length string)))
         value))))
 
-(defun parse-command-argument (ptype string default)
+(defun parse-block-path-string (string)
+  "把 1.0 / 1/0 这样的块路径读成 vector；非法时给出人话诊断。
+
+路径段是非负整数（顶层从 0 开始）；空串、负数、非数字都报错，不做猜测。"
+  (let ((trimmed (string-trim '(#\Space #\Tab #\Return #\Newline) string)))
+    (when (zerop (length trimmed))
+      (error "块路径不能是空串"))
+    (let* ((segments (remove "" (uiop:split-string trimmed :separator '(#\. #\/))
+                             :test #'string=))
+           (numbers (mapcar (lambda (segment)
+                              (unless (and (plusp (length segment))
+                                           (if (char= (char segment 0) #\-)
+                                               (and (> (length segment) 1)
+                                                    (every #'digit-char-p
+                                                           (subseq segment 1)))
+                                               (every #'digit-char-p segment)))
+                                (error "块路径 ~a 的段 ~a 不是整数" trimmed segment))
+                              (parse-integer segment))
+                            segments)))
+      (dolist (number numbers)
+        (when (minusp number)
+          (error "块路径 ~a 不能有负数段" trimmed)))
+      (coerce numbers 'vector))))
+
+(defun parse-command-argument (ptype string default &key document)
   "把用户敲的 STRING 按呈现类型 PTYPE 变成一个参数值。
 
 空输入且有 DEFAULT 就用 DEFAULT（Emacs 的默认值语义）。`member` 比名字、`mode`
@@ -270,6 +294,15 @@ QUERY 同时按显示名和 Emacs 函数名做前缀匹配；结果按共享历�
          (or (find trimmed (base:all-minor-modes)
                    :key #'base:mode-name :test #'string-equal)
              (error "~a 不是已知的 minor mode 名" trimmed)))
+        ((eq ptype 'block)
+         (unless document
+           (error "块参数需要一个 document（当前上下文没有）"))
+         (let* ((path (parse-block-path-string trimmed))
+                (node (or (eikonal.document:document-node-at-path document path)
+                          (error "块路径 ~a 没有节点" trimmed))))
+           (unless (eq (eikonal.document:node-kind node) :block)
+             (error "~a 不是块节点（kind 是 ~a）" trimmed (eikonal.document:node-kind node)))
+           node))
         ((eq ptype 'keyword)
          (let ((name (string-trim "(:)" trimmed)))
            (when (zerop (length name))
@@ -333,7 +366,12 @@ QUERY 同时按显示名和 Emacs 函数名做前缀匹配；结果按共享历�
             (when cancelled-p
               (return-from read-command-arguments (values nil t)))
             (handler-case
-                (push (parse-command-argument type line default) args)
+                (push (parse-command-argument
+                       type line default
+                       :document (when (typep pane 'document-surface-pane)
+                                   (base:session-document
+                                    (document-surface-session pane))))
+                      args)
               (error (condition)
                 (eikonal.clim:beep)
                 (mini:display-message "~a" condition)
