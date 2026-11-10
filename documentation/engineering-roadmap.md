@@ -39,6 +39,8 @@ Q1 把「有没有验证」补上了；Q2 补「验证是不是唯一评审、�
 | C3 | 第二双眼睛（不变量审查） | 持续 | 承重提交附「不变量 + 验证」段；抽查 10 次有记录 |
 | C4 | 删除决定记录 | 持续 | 每个删测试/功能的提交写明归档位置或理由 |
 
+Q3 的候选（编辑面，Genera 线）在 §6，不混进这张表。
+
 ## 3. Q2-A 正确性与回归（先做）
 
 ### A1 APNG 审计收口
@@ -156,7 +158,98 @@ APNG 这次的矛盾来自「删了但没写为什么、归档在哪」。
   `documentation/archive/decisions.md` 建一张表（日期 / 删了什么 / 为什么 / 在哪取回）。
 - **判据**：之后每个删除提交都有一行；`98d60f68` 补一条。
 
-## 6. 不排期
+## 6. Q3 候选：编辑面（Genera 线）
+
+Q2 修的是「验证可不可信、面积能不能减」；Q3 是编辑面本身。Genera 值得偷的不是
+「再做一个 Lisp OS」，而是三个赌注：**presentation 是通用接口、镜像是可检查的活对象、
+用户是程序员**。本节只列候选与判据；Q2-A 的缓存键分类（A2）没做完之前不动 G3。
+
+| 序 | 项 | 规模 | 判据 |
+| --- | --- | --- | --- |
+| G1 | 类型化参数读取（`accept`） | 1 周 | 声明类型不再退化成字符串；至少 6 类可指认 |
+| G2 | 块/单元格成为 presentation | 1 周 | 表格/单元格/标题有类型、命令菜单、`C-h` |
+| G3 | displayer/identity 的增量重画 | 2–3 周 | 按 path 失效；不再新增 revision/几何缓存键 |
+| G4 | documentation 作为对象槽 | 3–5 天 | 稳定命令/模式/face/kind 100% 可 `C-h` |
+| G5 | agent 作为 presentation 客户端 | 1 周 | agent 能用 path 选中块；同一命令三端同参 |
+
+### G1 把 `accept` 做通，参数读取只有一条路
+
+**问题**：`read-command-arguments` 从 `climi::*command-parser-table*` 拿到呈现类型，
+却用 `parse-command-argument` 手写 `string` / `integer` / `mode` / `member` /
+`completion` 分支，其余退化成字符串；0.4.1 还有 8 处 `CLIM ACCEPT` 换成了
+`read-minibuffer-line`（dired 6、rich-text 2）。类型是声明式的，读取器是 switch。
+
+**动作**：迷你缓冲支持一小撮 presentation 类型（buffer、path、command、mode、integer、
+document-position/block）；`read-command-arguments` 改为走 `accept`；dired/rich-text
+换回。**判据**：声明类型不再静默退化成字符串（有检查）；至少这 6 类能指向活对象；
+M-x 与鼠标对同一命令给出同一参数类型。
+
+### G2 块/单元格成为 presentation
+
+**问题**：`present-inline-object` 只覆盖公式/图片/链接；表格、单元格、标题、代码块
+有 `block-box`、有路径、有命中，但不是 presentation type，所以「删这一行 / 复制这个
+单元格 / 转成 CSV」没有统一的命令入口。
+
+**动作**：`define-document-presentation`（类型、printer、命令、describe、face），
+把命中测试已经返回的 path 接上；先做 `:table` / `:table-cell` / `:heading` /
+`:code-block`。**判据**：指着表格右键/`C-h`/M-x 解析到同一个 presentation；至少 3 个
+命令接受块参数；键盘、鼠标、agent 用同一个 handle。
+
+### G3 displayer/identity 的增量重画
+
+**问题**：这两天的两个 bug 是同一个病——框架在猜「什么变了、什么可见」：输入框按
+`document-revision` 缓存，但 revision 到事务提交才动；表格按行高猜「放不放得下」，
+而整张表就是一行。缓存键于是越堆越多（revision、epoch、annotation-key、width、
+clip-band、whole-lines）。
+
+**动作**：给 layout 盒稳定身份（path + node identity），加 `display-node` /
+`update-displayer`，按 path 失效；先从 block-box（表格/代码卡）切片。**判据**：
+表格/输入框的重画由 path 失效覆盖；不再新增 revision/几何缓存键；A2 的分类表是
+这项的输入。
+
+### G4 documentation 作为对象槽
+
+**问题**：`describe` / `xref` / `help-data` 能查运行时，但叙述文档在
+`documentation/*.md`，和对象是两套；Cluffer/API 数字那次对账、退役术语 grep，
+本质都是「文档不在对象上」的税。
+
+**动作**：命令、模式、face、node kind、document format 加 `documentation` 协议；
+`C-h` 优先读它，markdown 只放叙述与设计。**判据**：stable 命令/模式/face/kind
+（用户命令、模式、face、node kind）100% 有可查文档；`C-h` 在任意 presentation
+上能显示；退役术语检查改为查注册表
+（或只扫叙述层）。
+
+### G5 agent 作为 presentation 客户端
+
+**问题**：Genera 的用户用鼠标/键盘指着对象；eikonal 的 agent 拿到的是文本和函数调用，
+工具结果是 buffer 文本/路径/命令名，不是 UI 的 presentation handle。于是「把那张表
+第三行删掉」在 agent 侧是字符串解析，在 UI 侧是点击，两边对不上。
+
+**动作**：`editor-bridge` 加 `present` 动作；工具结果携带 node path / command symbol /
+buffer id；聊天结果节点渲染成可点的 presentation。**判据**：agent 能按 path 选中一个
+块；同一条命令从键盘、鼠标、agent 调用时参数类型一致；`present` 有审计。
+
+### Genera 测试（新功能准入）
+
+任何新功能，问四句：**有 presentation type 吗？命令能把它当参数吗？`C-h` 能描述它吗？
+agent 能用同一个 handle 指它吗？** 四个都否，它大概率是一条旁路。这四条并入
+C3 的 `dev/review-invariants.md`。
+
+### 不要抄的
+
+Genera 是带专有硬件、网络命名空间和大团队的操作系统；eikonal 是一个人、一个进程、
+一个镜像的个人工作室。网络透明、完整窗口系统、站点级 namespace、flavor 兼容层都
+不抄；也不抄 flavor 时代的 MI 复杂度——`text-buffer` 的「MODE-MIXIN 必须排在
+BUFFER 前面（实测）」是警告，能组合就组合。UI 密度/组合键同理：个人工作流不需要
+一千条命令。
+
+### 与 Q2 的顺序
+
+G1、G2 在 Q2-A 之后可并行；G3 必须等 A2 的缓存分类；G4 独立，可与 B1 并行；
+G5 等 G1（要先有统一的参数/handle）。Q3 不阻塞 Q2-B 的 `ignore-errors` 棘轮与
+nightly 门禁。
+
+## 7. 不排期
 
 - 类型化热路径（`single-float` + `(speed 3)`）：等 profiling 说排版内核是瓶颈再说；
   现在的性能靠缓存与增量。
@@ -164,12 +257,12 @@ APNG 这次的矛盾来自「删了但没写为什么、归档在哪」。
   不直接改。
 - CI SaaS、LSP、严格乱序 undo、HTTP 归档：维持 [status.md](status.md) §4 的「不排期」。
 
-## 7. 与 Q1 的关系
+## 8. 与 Q1 的关系
 
 Q1 的变异测试、恢复演练、容器脚本、`--full` 分组继续保留，不重开。Q2 只加三件事：
 **失败可见（B3/B4）、面积可减（B1/C1）、决定可追（A1/C4）**。
 
-## 8. 相关
+## 9. 相关
 
 - 能力与缺口：[status.md](status.md)
 - 编辑面骨架：[roadmap.md](roadmap.md)

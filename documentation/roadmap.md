@@ -202,4 +202,5 @@ surface 类。
 - 分层与关键决策：[architecture.md](architecture.md)
 - 跨仓再奠基（内容/控制/验证 + harness Lisp 化）：[refoundation-roadmap.md](refoundation-roadmap.md)
 - 能力现状与缺口：[status.md](status.md)
-- 工程健康度（验证可不可信、面积能不能减）：[engineering-roadmap.md](engineering-roadmap.md)
+- 工程健康度 Q2 + 编辑面 Q3（Genera 线：presentation/accept/displayer/文档槽/agent handle）：
+  [engineering-roadmap.md](engineering-roadmap.md)

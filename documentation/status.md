@@ -34,7 +34,7 @@ buffer，游标/sticky/slide 与 editing-stream 的 UPDATE 时间戳协议保留
 
 - 版本：核心（含内置主题与 `eikonal.typesetting`）为 `0.4.1`（tag `v0.4.1`）；
   markdown/math/image/link/smex/eikon/pdf/ebib/latex 仍为 `0.4.0`；运行时 API 13。
-- 门禁：`./dev/check-all.sh --full` → 127/127（2026-11-10 21:09，7m58s，`--jobs 4`）；
+- 门禁：`./dev/check-all.sh --full` → 127/127（2026-11-10 21:59，6m25s，`--jobs 8`）；
   `./dev/check-package-repos.sh` exit 0，九个包测试与包边界审计全绿。
 - CL1 已完成（2026-11-10）：`eikonal.clim` 的 Edward input editor 改用树内
   `eikonal.clim.line-buffer`，不再依赖 Cluffer；同级 `../cluffer` checkout 已删除。
@@ -76,7 +76,7 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
 ```
 
 当前（2026-11-10，0.4.1）：`./dev/check-all.sh --full` → **127/127 CHECK-ALL-OK**
-（默认分组 + 4 路并行，21:01:49→21:09:47，**7m58s**，0 次重跑）；`make check` 绿；
+（分组，组间并行 + min(nproc,8) 路，21:52:58→21:59:23，**6m25s**，0 次重跑）；`make check` 绿；
 `make packages` / `make workspace` 的最近结果见发布说明与 `dev/.gate.log`。
 
 逐日验证记录（2026-11-02～2026-11-10，含每次审计数、耗时与已知红）已归档：
@@ -339,6 +339,8 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
 - **工程健康度 Q2（2026-11-10 建立）**：Q1 收口后的下一轮——APNG 审计收口、缓存键
   分类（revision vs edit-epoch）、`ignore-errors` 棘轮、秒级测试、nightly 门禁、API 收缩。
   判据与顺序见 [engineering-roadmap.md](engineering-roadmap.md)；当前先做 Q2-A。
+  同文 §6 是 Q3 候选（编辑面，Genera 线）：`accept`、块 presentation、displayer、
+  文档槽、agent handle；G3 等 Q2-A2 的缓存分类。
 - **Q1 工程健康度**：工作项全部完成（2026-11-05）：变异 30/30、`--full` 113 个审计全绿、
   两条架构缝各有第一切片、恢复演练与容器脚本落地；容器实测移出总验收，只剩「效果
   判据」要等两个版本回看。见 [Q1](archive/2026-11-Q1-engineering-health.md)。

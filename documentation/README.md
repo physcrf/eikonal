@@ -38,7 +38,7 @@
 | [architecture.md](architecture.md) | 定位（§1.0）、开发模型（§1.4）、分层、核心对象、包与运行时、关键决策 | current |
 | [platform-roadmap.md](platform-roadmap.md) | 工作台分层（L0–L3）、P0–P4 阶段与判据；原平台路线，2026-11-07 降级，P3 对外目标取消 | reframed |
 | [roadmap.md](roadmap.md) | document-first 编辑面骨架、不变量、数据真相（md/eikon 同一套模型，已落地）与 mode 能力模型 | current |
-| [engineering-roadmap.md](engineering-roadmap.md) | 工程健康度 Q2：正确性回归、门禁见证、`ignore-errors` 棘轮、面积收缩；判据与顺序 | current |
+| [engineering-roadmap.md](engineering-roadmap.md) | 工程健康度 Q2（验证/门禁/面积）+ 编辑面 Q3（Genera 线：presentation / accept / displayer / 文档槽 / agent handle）；判据与顺序 | current |
 | [refoundation-roadmap.md](refoundation-roadmap.md) | 再奠基：eikonal 语义主干（内容/控制/验证）+ harness Lisp 化；切断、判据、删除清单与跨仓边界 | design（3a 已落地） |
 | [status.md](status.md) | 能力矩阵、已知缺口、验证结果、工作台视角 | current |
 
