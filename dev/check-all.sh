@@ -296,9 +296,9 @@ python3 "$eikonal/tools/check-style.py" --tracked
 python3 "$eikonal/tools/check-file-size.py"
 # Q2-B1：ignore-errors 棘轮，per-file allowlist 只减不增（tools/check-error-swallowing.py）。
 python3 "$eikonal/tools/check-error-swallowing.py"
-# Q2-C3：承重提交的 Invariant/Verified trailer。现在只告警（历史还没普遍带），
-# 窗口滚干净后把这一行换成 --strict（判据：最近 20 个承重提交缺 ≤ 2）。
-python3 "$eikonal/tools/check-commit-trailers.py"
+# Q2-C3：承重提交的 Invariant/Verified trailer。2026-11-11 起是门禁红：判据是
+# 「最近 20 个承重提交缺 ≤ 2」与「删除类提交缺 Removed ≤ 2」。
+python3 "$eikonal/tools/check-commit-trailers.py" --strict
 ( cd "$eikonal" && sbcl --non-interactive --load "$here/check-structure.lisp" )
 python3 "$eikonal/tools/check-doc-facts.py"
 # 文档链接与 `./dev/...` / `make ...` 命令必须真的能落地（Q1-D3）。

@@ -155,8 +155,10 @@ Q3 的候选（编辑面，Genera 线）在 [editing-roadmap.md](editing-roadmap
   `with-noted-errors`）；总数 551 → 534 处、110 → 109 个文件。
 - 2026-11-11：B1 把 `chat-input.lisp`（16）与 `chat-surface-support.lisp`（15）
   清零；总数 534 → 503 处、109 → 108 个文件。
-- 下一步：B1 继续清剩下的持久化/安装边界；nightly 攒连续天数；
-  C3 窗口滚干净后转 `--strict`。
+- 2026-11-11：C3 转 `--strict`——承重 trailer 缺口滚到 2/20 后，`check-all.sh` 的
+  告警行换成强制；之后缺 `Invariant`/`Verified` 超 2 个（或删除类缺 `Removed` 超 2
+  个）整条门禁红。
+- 下一步：B1 继续清剩下的持久化/安装边界；nightly 攒连续天数。
 
 ## 3. Q2-A 正确性与回归（先做）
 
@@ -376,8 +378,10 @@ manifest 校验、九个包测试仍绿。当前 332 个导出 / 承诺面 191�
 - **判据**：脚本报缺失 ≤ 2 → 把 `check-all.sh` 那一行换成 `--strict`；发现的问题
   记进 CHANGELOG 或 [archive/decisions.md](archive/decisions.md)。
 - **基线（2026-11-11）**：最近 20 个承重提交缺 `Invariant` 的有 20 个（`Verified`
-  多数靠「验证：」段；历史没有 trailer）。从现在起每次承重提交都带两行，窗口滚过
-  20 个承重提交后再转 strict。
+  多数靠「验证：」段；历史没有 trailer）。
+- **转 strict（✅ 2026-11-11）**：窗口里缺 trailer 的承重提交降到 2 个后，
+  `check-all.sh` 已换成 `--strict`：之后承重提交缺 `Invariant`/`Verified` 超过 2 个、
+  或删除类提交缺 `Removed` 超过 2 个，整条门禁红。
 
 ### C4 删除决定记录
 
