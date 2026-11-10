@@ -60,8 +60,8 @@
 
 - **模型**：`text-run` / `line-break` / `inline-object` / `block`；块是一等节点
   （标题/列表/引用/代码/表格/表格行/单元格），有 kind、children、attrs。
-- **mode**：`markdown-mode` / `eikon-mode` 只决定 capabilities / commands / view /
-  codec，不决定 document 类。
+- **mode**：`markdown-mode` / `eikon-mode` 只决定 capabilities / commands，不决定
+  document 类、codec 或视图；显示一律走 document surface。
 - **格式**：`.md` / `.eikon` 是同一套模型的两种序列化。Markdown 的源码保真是 codec 的
   raw span 机制，不是第二份内容真相。
 - **位置**：路径位置（`path + offset`），块内可寻址；扁平 `(index . offset)`

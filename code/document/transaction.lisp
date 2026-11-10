@@ -226,8 +226,8 @@ Passing it makes the contract checkable instead of comment-only."
 
 The command loop uses this: a command's document edits become one transaction
 (one notification, one undo entry).  If the body signals, COMMIT-ON-ERROR
-decides: true leaves the half-done edits and commits them (the GUI's legacy
-behavior, Cluffer's undo covers the rest); false rolls the document back, so an
+decides: true leaves the half-done edits and commits them (they become one undo
+entry, so C-_ still takes them back); false rolls the document back, so an
 error never leaves uncommitted edits outside the undo history."
   (if (current-document-transaction document)
       (funcall function)

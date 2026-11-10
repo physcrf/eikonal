@@ -1,7 +1,10 @@
 # 架构与决策
 
-> 状态：current；最后核对：2026-11-07（定位改为个人工作室；§4.5 API 共享面收缩）。
+> 状态：current；最后核对：2026-11-10（术语对齐：fundamental-view/行缓存已删；mode 不再选视图）。
 
+> 2026-11-10。§2.1 层表与 §3.3 模式职责对齐当前实现：`eikonal.editor.fundamental-view`
+> 与行缓存已随 T8 删除；显示一律走 document surface，mode 只决定能力/命令。
+>
 > 2026-11-02。§1.4 明确开发模型：作者 = 唯一用户 = 唯一维护者；本文所有「不为
 > 第三方 / 不追上游」的取舍都以它为前提。
 >
@@ -80,7 +83,7 @@ agent 侧的自省规划见 eikonal.harness 的 `docs/platform-introspection-pla
    （`code/rich-text/`），直接依赖 editor.base / clim。
 3. **Document 是唯一编辑契约与语义真相**：所有内容修改走 document 事务；正文、对象、
    块、注解的语义都在 document 里，view 不持有第二份正文，只持有光标/选区/滚动/折叠
-   这些 view state。格式是 codec，mode 只决定能力/命令/视图；块是一等节点，块内位置
+   这些 view state。格式是 codec，mode 只决定能力/命令；显示一律走 document surface。块是一等节点，块内位置
    是路径（见 [UD1](archive/2026-11-UD1-unified-document.md)）。存储就是 document
    节点树：`text-buffer` 存纯文本，tree document 存 `.md` / `.eikon`；没有第二套
    后端。写路径见 [document-contract.md](document-contract.md)。
@@ -164,17 +167,17 @@ agent 侧的自省规划见 eikonal.harness 的 `docs/platform-introspection-pla
 
 | 层 | 系统 | 职责 |
 | --- | --- | --- |
-| 渲染 | `eikonal.clim*`、`eikonal.sdl2` | 窗口、绘图、字体、事件、presentation |
+| 渲染 | `eikonal.clim*`（含 `eikonal.sdl2` 包） | 窗口、绘图、字体、事件、presentation |
 | 复用 | `eikonal.esclados.*`、`eikonal.text.editing`、`eikonal.utilities.print-items` | Emacs 风格框架、编辑操作协议、对象摘要 |
 | document | `eikonal.document` | 节点、位置、范围、注解、片段、事务、undo；不依赖 CLIM |
 | 折叠 | `eikonal.fold` | 展开状态（按 key 记、全展/全收）与相邻项分组；纯 CL，不依赖 base/chat/document/CLIM |
 | 核心 | `eikonal.base` | 缓冲区（text-buffer / tree document）、视图协议、decorations、模式、钩子、undo、kill ring、对象、文件读写 |
-| GUI | `eikonal.editor.base`、`eikonal.editor.fundamental-view`、`eikonal.editor` | 文本窗格、行缓存（原语法层的分析器）、布局、命令表、模式接线、文件、帮助、聊天面板、包 UI |
+| GUI | `eikonal.editor.base`、`eikonal.editor` | document surface、布局、命令表、模式接线、文件、帮助、聊天面板、包 UI |
 | 聊天 | `eikonal.chat`、`eikonal.chat.harness` | 会话模型/后端协议（GUI 依赖）；harness 是可选后端 |
 | 包系统 | `eikonal.package`、`eikonal.api`、`../eikonal.math/image/markdown` | 归档/依赖/安装、运行时发现/生命周期、公共 API、可选包 |
 | 主题 | `eikonal.theme` | face 与主题 |
 | 排版 | `eikonal.typesetting` | 文本盒模型、度量、断行、索引、查询（不依赖 CLIM） |
-| 数学排版 | `eikonal.math.typesetting` | TeX 盒树、sp 定点几何、SVG 输出（math 私有） |
+| 数学排版 | `eikonal.math` 的 `typesetting/` 模块 | TeX 盒树、sp 定点几何、SVG 输出（math 私有） |
 
 ### 2.2 Document / mode / codec / view
 
@@ -222,8 +225,8 @@ kind 由对应包在加载时登记。
 
 ### 3.3 模式与命令
 
-- **major mode**：决定视图、基础命令表和变量默认值；一个缓冲区一个。
-- **minor mode**：只叠命令表/钩子，不换视图；可开多个，`DEFINE-GLOBAL-MINOR-MODE`
+- **major mode**：决定基础命令表、变量默认值与 document 能力；一个缓冲区一个。
+- **minor mode**：只叠命令表/钩子，不改 document 能力；可开多个，`DEFINE-GLOBAL-MINOR-MODE`
   对所有缓冲区生效。
 - 命令表按「局部 minor → major → global minor → 全局表 → 默认」叠；顺序由 priority
   与定义序决定，不依赖用户开启顺序。

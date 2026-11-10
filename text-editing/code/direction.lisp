@@ -35,7 +35,7 @@
   `(eval-when (:compile-toplevel :load-toplevel :execute)
      (mark-opposite-pair ',name1 ',name2)))
 
-;;; Annotations for Cluffer functions
+;;; Annotations for cursor boundary predicates
 
 (opposite-pair cursor-at-end-of-buffer-p cursor-beginning-of-buffer-p)
 (opposite-pair cursor-end-of-line-p cursor-beginning-of-line-p)

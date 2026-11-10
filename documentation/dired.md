@@ -1,6 +1,6 @@
 # Dired（仿 Emacs 的目录编辑器）设计与实现规划
 
-> 状态：current（P0–P2 已完成、P3 部分）；最后核对：2026-11-04。
+> 状态：current（P0–P2 已完成、P3 部分）；最后核对：2026-11-10。
 >
 > **2026-10-31 实现备注**：显示形态改为 **document surface**（只读 session），不再用
 > fundamental view——T8 正要删后者。**P0 已完成**：`dired-ops`（列举/排序/行格式/
@@ -12,9 +12,9 @@
 > `+` 建目录。**P3 基本完成**：`C-x C-j`（dired-jump）、`C-x C-f` 打开目录进 dired（`open-path`
 > 转 `open-dired`，dired 未加载时退回旧锚点标签页）。剩余鼠标、逐行着色、wdired。
 >
-> **2026-11-04 复核（本备注优先于下面正文）**：下面 §2–§5、§7、§9、§10 里仍按
-> 「Cluffer 文本缓冲区 + dired-view」写，那是 P0 前的设计基线，**没有照此实现**。
-> 实际形状：
+> **2026-11-04 复核；2026-11-10 按实现改写（本备注优先于下面正文）**：§2 与 §9 是
+> P0 前的设计基线与计划，**没有照此实现**；§3、§5、§6.2、§7、§10 已按当前实现
+> 对齐。实际形状：
 > - 文件是 `dired-ops.lisp` / `dired.lisp` / `dired-actions.lisp`（没有
 >   `dired-commands.lisp`），加载顺序也是这个次序。
 > - 数据结构是 `dired-document` struct（`header-lines` 3、`entries` 向量、`marks`
@@ -36,7 +36,8 @@
 
 ## 0. 一句话
 
-**dired 是一块只读 document**（tree 后端）：标题两行 + 一行一个目录条目，列 0 是标记
+**dired 是一块只读 document**（session backend `:tree`；document 本身是
+`simple-document`）：标题两行 + 一行一个目录条目，列 0 是标记
 字符，节点下标按 `entries` 向量映射到条目；`dired-mode` 声明 document 能力，
 `dired-ops` 负责文件系统操作与 document 构造，`dired-actions` 放命令与用户入口。
 它不新开包、不新开 ASDF 系统，放在 `eikonal.editor` 里。
@@ -46,7 +47,7 @@
 | 决策 | 结论 |
 | --- | --- |
 | 代码位置 | `eikonal.editor` 核心，`dired-ops.lisp` / `dired.lisp` / `dired-actions.lisp`；不新开 `eikonal.dired` 包 |
-| 显示形态 | 只读 document session + document surface（tree 后端）；不做专用 `dired-view`（T8 后视图层已删） |
+| 显示形态 | 只读 document session + document surface（session backend `:tree`）；不做专用 `dired-view`（T8 后视图层已删） |
 | `C-x C-f` 打开目录 | 改为进入 dired，替代原来的“目录锚点标签页”；AI 锚点语义由 dired 缓冲区的 `filepath` 保留 |
 | wdired | 不进第一版；`C-x C-q` 先拒绝并提示。P4 再做“在列表里改文件名” |
 | 删除 | 默认永久删除 + 确认；回收站以后做成可选变量，不默认依赖 `gio` |
@@ -99,74 +100,49 @@ O(n²)。所以：
 
 ```text
 eikonal/code/gui/clim-esa/
-  dired-ops.lisp       # 纯文件系统操作层：不弹提示、不依赖 frame
-  dired.lisp           # dired-buffer / dired-entry / 读取目录 / 渲染 / 视图 / 模式
-  dired-commands.lisp  # 命令、按键、全局入口
+  dired-ops.lisp       # 文件系统层：列目录、lstat、排序、行格式、document 构造
+  dired.lisp           # 只读 session、打开/刷新/导航/排序（document surface）
+  dired-actions.lisp   # 标记、删除/复制/改名/建目录、用户入口
 ```
 
-加载顺序：`dired-ops` → `dired` → `dired-commands`，放在 `packages` 之后、
-`command-visibility-finalize` 之前；`dired-commands` 在 `help-commands` 之后，保证 `?`
-绑得到 `describe-mode`。三个文件都加进
-[`eikonal.editor.asd`](../code/gui/clim-esa/eikonal.editor.asd) 的 `:components`。
+加载顺序：`dired-ops` → `dired` → `dired-actions`（见
+[`eikonal.editor.asd`](../code/gui/clim-esa/eikonal.editor.asd)），都在 `packages` 之后。
 
 ### 3.2 对象
 
 ```lisp
-(defclass dired-buffer (base:text-buffer)
-  ((directory      :initarg :directory :accessor dired-buffer-directory)
-   (entries        :initform #()       :accessor dired-buffer-entries)
-   (marks          :initform (make-hash-table :test #'equal)
-                                       :accessor dired-buffer-marks)
-   (header-lines   :initform 2         :accessor dired-buffer-header-lines)
-   (sort-key       :initform :name     :accessor dired-buffer-sort-key)
-   (sort-reverse-p :initform nil       :accessor dired-buffer-sort-reverse-p)
-   (dirs-first-p   :initform t         :accessor dired-buffer-dirs-first-p)
-   (details-p      :initform t         :accessor dired-buffer-details-p)
-   (show-hidden-p  :initform t         :accessor dired-buffer-show-hidden-p)))
-
 (defstruct dired-entry
   name path kind mode nlink uid gid size mtime target)
-  ;; kind: :dir :file :symlink :other
+
+(defstruct dired-document
+  directory entries document
+  (header-lines 3) (sort-key :name) reverse details-p show-hidden-p
+  (marks (make-hash-table :test #'equal)))
 ```
 
-- 目录身份用 `truename` 规范化（失败则退回 `ensure-directory-pathname`）；按
-  `(typep buffer 'dired-buffer)` + `dired-buffer-directory` 查找，一个目录一块缓冲区。
-- `buf:filepath` 写目录；这样 `buffer-object` 仍把它识别为目录对象，
-  `buffer-anchor` / `find-buffer-for-object` 都不用改。
-- 缓冲区名字：`(format nil "*Dired* ~a" (display-directory-name dir))`；先按目录查，
-  查不到才用 `unique-buffer-name` 造，避免同目录开出两块。
-- `.` / `..` 保留（和 `ls -al` / Emacs 一致），但**不可标记、不可删除**；`..` 的
-  `path` 是父目录。
+- `dired-document` 是 **struct，不是 buffer 类**：它把一次列目录的条目表、显示开关、
+  标记和那块只读 document 放在一起；document 本身是 `simple-document`。
+- `document → dired-document` 走 `*dired-by-document*`（弱键哈希）；命令从当前
+  session 的 document 找回条目表。
+- 标记按条目名存在 `marks` 哈希里（`*` / `D`）；`dired-rebuild` 按名字保留仍存在的
+  标记。
+- 一个目录一块只读 session；`dired-mode` 声明
+  `(:document.read-only :selection :copy)`。
 
-### 3.3 行 ↔ 条目
+### 3.3 节点 ↔ 条目
 
-表头固定 2 行：
+标题 2 行 + 一个换行节点，然后每条一行（`text` + 行间 `line-break`）：
 
 ```text
-  /abs/path/:
-  total 12 files, 3 dirs, 4.2 MB · sort: name
+  /abs/path/
+  排序：name · 详情
+<条目行>
+<条目行>
 ```
 
-条目行：
-
-```text
-* -rw-r--r-- 1 crf crf 1234 2026-10-28 13:23 README.md
-  drwxr-xr-x 5 crf crf 4096 2026-10-28 13:23 src/
-  lrwxrwxrwx 1 crf crf    8 2026-10-28 13:23 link -> ../target
-```
-
-映射：
-
-```lisp
-(defun dired-entry-at-line (buffer line)
-  (let ((index (- line (dired-buffer-header-lines buffer))))
-    (when (<= 0 index (1- (length (dired-buffer-entries buffer))))
-      (aref (dired-buffer-entries buffer) index))))
-```
-
-列 0 是标记列（`*` / `D` / 空格），列 1 是空格，之后是详情与名字。详情关掉时只留
-`标记 + 空格 + 名字`。所有列对齐靠正文里的空格；名字在最后，所以不需要按显示宽度
-补名字。时间用固定的 `YYYY-MM-DD HH:MM`，不依赖 locale，排序也可直接按数字。
+`dired-entry-node-index` 用 `header-lines + 2 * index` 把条目映射到节点，因为条目之间
+隔着一个 `line-break`；标题/空行没有条目。列 0 是标记字符，列 1 是空格，之后是详情
+（关掉详情时只留名字）。时间固定 `YYYY-MM-DD HH:MM`，不依赖 locale。
 
 ## 4. 读取目录
 
@@ -210,50 +186,23 @@ eikonal/code/gui/clim-esa/
 
 ## 5. 渲染与视图
 
-### 5.1 渲染流程
+### 5.1 重建，不是编辑
 
-`dired-render` 每次全量重画；标记变化走快速路径（见 5.3）：
+dired 不往缓冲区里插字符：`dired-rebuild` 按当前排序/详情/隐藏开关重新
+`dired-build-document`，用新节点重建同一块 `simple-document`，再让 surface 重画；
+光标按条目名找回。`dired-set-mark-at-point` / `dired-clear-marks` /
+`dired-invert-marks` 也是改哈希后整篇重建——没有「只改第 0 列」的快速路径。
 
-```lisp
-(base:with-undo-suppressed
-  (let ((base:*allow-read-only-edit* t)
-        (cursor (edit:point buffer)))
-    (erase-buffer-document buffer)
-    (base:clear-decorations buffer)
-    (insert-characters buffer cursor text)
-    (edit:move-cursor-to-line cursor line 0)
-    (base:clear-undo-history buffer)
-    (base:note-buffer-saved buffer)))
-```
+### 5.2 视图
 
-- 先 `setf (buf:filepath buffer) dir`，再 `enable-minor-mode read-only-mode`，再渲染，
-  最后 `set-buffer-mode`。
-- 重画前记住光标所在条目的名字；重画后按名字找回行；条目没了就夹到最近一行。
-- 标记按名字存在 `marks` 哈希里，刷新时保留仍存在的名字，丢掉消失的。
-- `note-buffer-saved` 让 dired 始终是“未修改”，这样 `current-page-context` 不会把
-  整篇目录列表带进 AI 上下文，标签也不显示未保存。
+显示是只读 document session + document surface；`dired-mode` 不声明视图类
+（T8 后视图层已删），`dired-table` 继承 `document-surface-table`。超长文件名由
+surface 在窗格边缘裁剪；没有横向滚动，表头给完整路径。
 
-### 5.2 视图类
+### 5.3 代价
 
-dired 的方式是 document surface：`dired-ops` 把目录构造成 document（标题、meta、
-每条一行），`dired-mode` 只声明 document 能力，不再声明视图类（T8 后视图层删除）。
-超长文件名在窗格边缘会被裁剪/折行；第一版不做横向滚动，用 `w` 复制名字、
-`y` 看链接目标、表头看完整路径来补足。
-
-### 5.3 标记的快速路径
-
-`m` / `u` / `d` 不整篇重画：只改该行第 0 列的字符，再 `note-buffer-saved`。这样
-1 万个条目按 `m` 不会重建几十万字符，也不会让 dired 变成“已修改”。
-
-```text
-move-cursor-to-line(line, 0)
-delete 1 item（*ALLOW-READ-ONLY-EDIT* + undo suppressed）
-insert 一个标记字符
-note-buffer-saved
-move 下一条
-```
-
-`t` / `U` 会改多行，走全量重画。
+标记一次 = 重建整篇 document。条目多时这是 O(n) 的节点与字符串分配；当前按个人
+目录规模接受这个代价，没有单独的基准断言。
 
 ## 6. 键位与交互
 
@@ -261,22 +210,22 @@ move 下一条
 
 | 键 | 命令 | 说明 |
 | --- | --- | --- |
-| `C-x d` | `dired` | 问目录，默认当前 dired 目录 / 当前文件所在目录 / cwd |
+| `C-x d` | `dired` | 问目录，默认 cwd |
 | `C-x C-d` | `dired` | Emacs `list-directory` 的别名 |
 | `C-x C-j` | `dired-jump` | 文件缓冲区 → 父目录并落在该文件；dired 里 → 上一层并落在当前目录 |
 | `C-x C-f` | 现有 `open-path` | 打开目录时改为进 dired（不再造锚点标签页） |
 
 ### 6.2 dired 内
 
-`dired-table` 继承 `fundamental-table`，覆盖单字母键。
+`dired-table` 继承 `document-surface-table`，覆盖单字母键。
 
 | 键 | 行为 |
 | --- | --- |
-| `RET` | 目录 → 进入；文件 → `open-path`；`..` → 上一层；`.` → 刷新；坏链接 → 提示 |
+| `RET` | 目录 → 进入；文件 → `open-path`；坏链接 → 提示 |
 | `^` | 上一层，并把光标落在刚才那个子目录上 |
-| `n` / `C-n`，`p` / `C-p` | 下一条 / 上一条（逻辑行，不是显示行） |
-| `q` | 关闭 dired 缓冲区（复用 `close-buffer`） |
-| `g`，`C-x C-r` | 重新读目录，保留光标所在条目与仍存在的标记 |
+| `n` / `p`，`↓` / `↑` | 下一条 / 上一条（逻辑行） |
+| `q` | 关闭 dired session |
+| `g` | 重新读目录，保留光标所在条目与仍存在的标记 |
 | `m` | 标 `*`，下移一行 |
 | `u` | 取消当前标记，下移一行 |
 | `U` | 取消全部标记 |
@@ -291,72 +240,63 @@ move 下一条
 | `S` | 反向排序 |
 | `(` | 显示/隐藏权限、属主、大小、时间 |
 | `.` | 显示/隐藏点文件 |
-| `w` / `W` | 复制文件名 / 完整路径到 kill ring |
-| `y` | 迷你缓冲显示符号链接目标 |
-| `?` | `describe-mode`（沿用现有帮助系统） |
 
 **标记语义对齐 Emacs**：只有 `d` 是“打旗标、稍后 `x` 执行”；`D` / `C` / `R` 都是
 立即操作。`t` 只反转 `*`，不清 `D`，避免误删。
 
-**保护**：`C-x C-q`（`toggle-read-only`）在 dired 里先拒绝，提示 wdired 未实现。操作
-前还要检查缓冲区仍只读、行数仍等于 `header-lines + entries`；被用户改乱就拒绝并提示
-先 `g`。
+**没有的键**：`w` / `W` / `y` / `?` 未实现；`C-x C-r` 不是 dired 的重新读取键。
+`C-x C-q` 在 dired 里没有可写的缓冲区，wdired 未实现。
 
 ## 7. 文件操作层
 
 命令只负责提示与确认；`dired-ops.lisp` 提供可审计的函数：
 
 ```lisp
-(dired-copy-entries entries target &key overwrite)
-(dired-rename-entries entries target &key overwrite)
-(dired-delete-entries entries)
-(dired-create-directory parent name)
+(dired-execute-deletions paths)   ; -> (values 删除数 错误列表)
+(dired-copy-files paths target)   ; -> (values 复制数 错误列表)
+(dired-rename-files paths target) ; -> (values 改名数 错误列表)
 ```
+
+建目录在 `com-dired-mkdir` 里直接走 `ensure-directories-exist`。
 
 ### 7.1 规则
 
-- **删除**：目录递归删，每个节点先 `lstat`；符号链接只删链接本身，绝不跟随。`.`、
-  `..`、当前目录自身、越界路径一律拒绝。
-- **复制**：目录递归复制，符号链接按链接复制；普通文件保留 mode（`sb-posix:chmod`）。
-  目标已存在先收集冲突，问一次是否覆盖；不覆盖就整体不做。
-- **改名**：单条目可改成新名字；多条目标必须是目录。同设备用 `rename`；跨设备失败
-  直接报错（第一版不做 copy+delete 回退）。
-- **建目录**：`ensure-directories-exist`；已存在就报错。
-- **打开着的缓冲区**：删除/改名前列出 `filepath` 指向这些文件的缓冲区，二次确认。
-- **错误**：逐条继续，最后汇总“成功 N，失败 M，前 3 条错误”，然后 `g` 刷新。
-- **确认**：用迷你缓冲读 `yes` / `y`，不引入新对话框。
+- **删除**：文件与符号链接直接删；目录只删**空目录**（`delete-empty-directory`），
+  不递归。`.` / `..` 不在条目表里，不会被删。
+- **复制**：只复制普通文件（`uiop:copy-file`）；目录复制明确报错「尚未实现」；
+  目标已存在报错，没有覆盖询问；不保留 mode/时间。
+- **改名/移动**：单条目可改成新名字；多选时目标必须是目录；目标已存在报错；
+  同设备用 `rename-file`，跨设备失败直接报错（不做 copy+delete 回退）。
+- **建目录**：`ensure-directories-exist`；已存在不报错（幂等）。
+- **确认**：`D` / `x` 删前用迷你缓冲读 `yes` / `y`；`C` / `R` 只问目标。
+- **错误**：逐条继续，最后汇总「N 项成功，M 项失败」并只显示第一条错误；
+  然后 `dired-rebuild` 刷新。
 
 ### 7.2 操作后的刷新
 
-- 删除/复制/改名/建目录后都 `dired-revert`。
+- 删除/复制/改名/建目录后都 `dired-rebuild`。
 - 保留光标所在条目（按名字）；消失就夹到最近一行。
 - 标记按名字保留；被删/被改名的一侧自然消失。
 
 ## 8. 与现有系统的接缝
 
-1. **`open-path`**（[files.lisp:354](../code/gui/clim-esa/files.lisp#L354)）：目录
-   分支改为 `dired-visit`，返回目录对象。`buf:filepath` 仍是目录，AI 锚点、聊天
-   会话、`find-buffer-for-object` 全部照旧。
-   `make-anchor-buffer`（[files.lisp:268](../code/gui/clim-esa/files.lisp#L268)）
-   目前只被这里调用；改为 dired 后没有调用方，建议删除，避免死代码。
-2. **防止误走 document surface**：`document-main-mode-p` 只看模式能力，不看缓冲区
-   只读。给 `dired-mode` 声明：
-   ```lisp
-   (defmethod base:mode-document-capabilities ((mode dired-mode))
-     '(:selection :copy))
-   (defmethod base:mode-document-editable-p ((mode dired-mode)) nil)
-   ```
-   于是 `auto-surface-buffer-p` 为假；缓冲区名以 `*` 开头是第二道保险。
-3. **`buffer-modified-p`**：dired 列表不是文件内容；每次渲染和每次标记后都
-   `note-buffer-saved`，保持“未修改”。
-4. **`save-buffer`**：`C-x C-s` 在 dired 里提示“Dired 缓冲区没有内容可存”，不落进
-   另存为。
-5. **`revert-buffer`**：在 `com-revert-buffer` 里加 dired 分支，或在 dired-table 里
-   把 `C-x C-r` 覆盖到 `dired-revert`；两者都做更稳。
-6. **加载顺序**：dired 三个文件放在 `packages` 之后、`command-visibility-finalize`
-   之前；`dired-commands` 在 `help-commands` 之后。
+1. **`open-path`**（[files.lisp](../code/gui/clim-esa/files.lisp)）：目标是目录且
+   `open-dired` 已加载时进 dired；否则退回原来的打开路径。
+2. **模式能力**：`dired-mode` 声明
+   `(:document.read-only :selection :copy)`，`base:mode-document-capabilities` 是
+   唯一判据；dired 不声明视图类，`dired-table` 继承 `document-surface-table`。
+3. **不是文件缓冲区**：dired 没有可写 buffer，也没有 `buffer-modified-p` /
+   `save-buffer` 语义；`C-x C-s` 没有内容可存。
+4. **刷新**：`g` 是唯一的重新读取入口；没有 `C-x C-r` 分支，也没有
+   `note-buffer-saved` 之类的“保持未修改”仪式。
+5. **加载顺序**：`dired-ops` → `dired` → `dired-actions`，都在 `packages` 之后；
+   没有 `dired-commands.lisp`。
 
 ## 9. 分阶段
+
+> 阶段表是当时的计划，不是现状。完成度：P0–P2 已完成；P3 只落地排序/详情/隐藏与
+> `C-x C-j`，`w` / `W` / `y` / `?` 未做；P4 未做。现状以文首复核备注和
+> [status.md](status.md) 为准。
 
 | 阶段 | 内容 | 验收 |
 | --- | --- | --- |
@@ -370,23 +310,21 @@ move 下一条
 
 ### 10.1 `dev/audits/check-dired.lisp`（不开窗）
 
-- 临时目录造：普通文件、子目录、点文件、可执行文件、有效/悬空符号链接、中文名、
-  带空格名、带 `*` 名。
-- 断言：条目数/顺序、隐藏切换、详情切换、排序/反向、`.`/`..` 不可标记、mode 串、
-  大小/时间列、行↔条目映射、表头不是条目。
-- 标记：`m` / `u` / `U` / `t` / `d` 旗标、快速标记后文本与“未修改”状态。
-- 操作层：复制文件、递归复制目录、保留符号链接、改名、建目录、递归删除、删除链接
-  不删目标。
-- 拒绝：`..`、把目录复制进自身、文本被改乱后操作。
-- 大目录：5000 / 10000 个空文件，记录渲染与 `g` 的耗时（打印，不做硬断言）。
+- 临时目录造：普通文件、子目录、点文件、有效/悬空符号链接、大小不同的文件。
+- 断言：条目数/顺序、目录优先、隐藏开关、详情开关、排序/反向、mode 串、
+  大小/时间列、节点 ↔ 条目映射（标题 3 节点、条目间隔 1 个 `line-break`）、
+  表头不是条目。
+- 标记：`m` / `u` / `U` / `t` / `d` 的哈希与行首标记列；重建后标记按名字保留。
+- 操作层：复制文件、目标已存在失败、改名、建目录、批量删除、非空目录删除失败
+  并进错误列表、删除链接不删目标。
+- 入口：`dired-jump` 的文件/目录/NIL 三种；命令表存在与 `RET` / `n` / `p` 绑定。
+- 窗口层：离屏 frame 打开并画出内容、`n` 导航、`g` 重列、`s` / `S` / `(` 切换。
 
 ### 10.2 窗口层
 
-窗口层（`dired-visit` 之后 view 是 `dired-view`、`view-wrap-lines-p` 为 nil、`RET`
-打开文件后当前缓冲区切换、`^` 回到父目录）**目前没有单独的离屏审计**：
-`check-dired.lisp` 只覆盖文件系统层与 document 构造，命令表/`RET` 绑定在里面。
-这几条要用真窗口验（`./run.sh` 起一个镜像手工点），别去找并不存在的
-`check-dired-window.lisp`。
+命令表、离屏 frame 的打开/导航/重列已在 `check-dired.lisp` 里；鼠标、焦点、
+真实窗口尺寸这些路径仍要真窗口验（`./run.sh` 起一个镜像手工点），不要去找
+并不存在的 `check-dired-window.lisp`。
 
 ### 10.3 门禁
 
@@ -409,17 +347,14 @@ move 下一条
 
 | 风险 / 限制 | 处理 |
 | --- | --- |
-| decoration 逐行 O(n²) | 第一版不给条目加 decoration；着色延后 |
-| 1 万条目布局慢 | P3 基准测试；必要时让 dired 用 lazy layout 或只画可视行，不承诺第一版 |
-| 没有横向滚动 | 长名字裁剪，`w` / `W` / `y` 与表头补足 |
-| `C-x C-f` 行为改变 | 旧锚点缓冲区由 dired 的 `filepath` 取代，AI 会话仍按目录走 |
-| 标记改文本后变“已修改” | 每次标记后 `note-buffer-saved` |
-| 符号链接 / 递归删除 | 全程 `lstat`，绝不跟随；悬空链接单独处理 |
-| 文件名 wildcard 字符 | 用 `make-pathname` 构造字面 pathname，测试 `*` / `?` |
+| 1 万条目重建慢 | 每次标记/刷新都重建整篇 document；条目多时是 O(n)，当前没有基准断言 |
+| 没有横向滚动 | 长名字由 surface 裁剪，表头给完整路径 |
+| 符号链接 / 删除 | 全程 `lstat`；只删链接本身，目录只删空的，不递归 |
 | 跨设备 rename | 明确报错，不回退 |
-| 用户把 dired 改成可写 | 操作前校验行数 + 只读，拒绝并提示 `g` |
-| 外部改动 | 手动 `g`；第一版不做自动 revert |
+| 外部改动 | 手动 `g`；没有自动 revert |
+| 文件名 wildcard 字符 | 用 `parse-native-namestring` / `merge-pathnames` 构造字面 pathname |
 | 属主/组名的宽字符 | 列可能轻微错位；名字在最后，不影响条目识别 |
+| wdired / 鼠标 / w-W-y / 递归复制 | 未实现（见 §9 的 P3/P4） |
 
 ## 13. 明确不做
 

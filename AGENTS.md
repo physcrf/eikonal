@@ -5,6 +5,10 @@
 
 ## 0. 设计口径（改模型/文档前先对齐）
 
+- 删部件、改存储或换 API 时，把旧术语加进 `tools/check-retired-terms.py` 的
+  `RETIRED` 表：正文和 `code/` 注释里，旧名字必须带「已删/不再/旧/历史」这类
+  退役标记，否则门禁红。归档、`CHANGELOG.md`、`MIGRATION.md` 不查（历史记录）。
+
 - `.md` / `.eikon` 是**同一套 document 模型**的两种 mode/codec，不是两套模型；
   块是一等节点、格式只是序列化、块内位置是路径。
 - 不要把 buffer 文本、`markdown-document` 的 `blocks`、聊天摊平属性写成第二份内容

@@ -62,6 +62,9 @@ python3 tools/check-style.py --fix           # 自动修机械问题（只有机
 ## 4. 注释与文档
 
 * 注释解释**为什么**，而不是复述代码 ✓。
+* 已删除的部件不要在正文/注释里用现在时出现 ✓：`tools/check-retired-terms.py`
+  的 `RETIRED` 表是退役术语的唯一真源，删部件时加一行；历史叙述要带
+  「已删/不再/旧/原先」这类标记 ✓。
 * 记录踩过的坑时，写清楚**现象 + 原因 + 结论** ✓，并标注 ✗/✓ 便于速读 ✓。
 * 提交信息同样按这个原则写：先说做了什么 ✓，再说为什么这样做 ✗，最后写验证方式 ✓。
 
@@ -81,12 +84,12 @@ python3 tools/check-style.py --fix           # 自动修机械问题（只有机
 
 ```
 eikonal/                     项目主体（原 climacs-2）
-eikonal/code/                主体源码（含 gui/ syntax/ builtin-packages/ …）
+eikonal/code/                主体源码（含 gui/ document/ chat/ package/ typesetting/ …）
 eikonal/dev/                 开发工具链（repl 脚手架、audits 审计脚本）
 eikonal/documentation/       文档
 eikonal/documentation/reference/README.md  论文
 eikonal/tools/               风格检查器（check-style.py）
-eikonal/cluffer/ esclados/ text-editing/ stealth-mixin/ utilities/
+eikonal/esclados/ text-editing/ utilities/print-items/
                              收编的依赖项目
 ../eikonal.clim/             与仓库并列的 CLIM fork（含 SDL2 后端与 sdl2/ 绑定）
 ../eikonal.harness/          与仓库并列的 harness（默认聊天后端）

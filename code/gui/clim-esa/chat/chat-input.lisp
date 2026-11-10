@@ -550,7 +550,7 @@ DOCUMENT-SURFACE-SET-CARET；这里原来只有 CHAT-INPUT-FOCUS，于是点输�
   (let ((character (gesture-character (car (last gestures)))))
     (when (and character (graphic-char-p character))
       ;; 主编辑区正在 surface 上时，汉字/IME 提交的字符也要走 session-edit，不能
-      ;; 落回缓冲区的 CLUFFER 插入（那会绕过 document transaction）。
+      ;; 落回缓冲区的文本插入（那会绕过 document transaction）。
       ;;
       ;; **判据必须是 CHAT-INPUT-FOCUSED-P，不能只看 FRAME-CHAT-INPUT-ACTIVE**：
       ;; 编辑区收着时 PRESENT-WINDOW 本来就指向输入框，但那个开关仍是 NIL。只看
@@ -559,7 +559,7 @@ DOCUMENT-SURFACE-SET-CARET；这里原来只有 CHAT-INPUT-FOCUS，于是点输�
       ;; document 事务正在运行」，中文一个字都进不去（用户 2026-11-01 报的）。
       ;;
       ;; **输入框里走 COM-CHAT-INPUT-INSERT，不能走 COM-INSERT-ITEM**：后者只把字
-      ;; 插进缓冲区 / CLUFFER 光标，不更新输入框 surface 的 view-state 光标、也不
+      ;; 插进缓冲区光标，不更新输入框 surface 的 view-state 光标、也不
       ;; 重画输入框；表现是中文提交后屏幕不更新、必得再按一个空格（空格走
       ;; COM-CHAT-INPUT-INSERT）才一起显出来，而且方块光标还停在第一个字上
       ;; （用户 2026-11-01 报的）。COM-CHAT-INPUT-INSERT 走 SESSION-EDIT，插完把

@@ -82,7 +82,7 @@ RICH-TEXT 对象。保存时不能把这个对象原样写出去：用户可能�
 (defun fragment-document-elements (fragment)
   "FRAGMENT 作为 `.eik` 写的页面元素序列：字符串、`:LINE` 与对象。
 
-这是 **document 层**的序列化，不是 Cluffer 的：节点给出文本与行内对象，扩展认领
+这是 **document 层**的序列化，不是某个存储后端的：节点给出文本与行内对象，扩展认领
 （:PRESENTATION）的注解合回扩展自己的对象。纯文本缓冲区没有这种注解，于是就是退化的
 document —— 只有文本 run 与它们之间的 `:LINE`。扩展不认领的注解（语法颜色、诊断）
 是视图状态，不写出去。"
@@ -118,8 +118,8 @@ document —— 只有文本 run 与它们之间的 `:LINE`。扩展不认领的
 **从 document 层投影**：先取整块缓冲区的 `document-fragment`（节点 + 注解），
 再把注解里能变成文档内容的 `:PRESENTATION` 合回对象（见
 DOCUMENT-DECORATION-OBJECT）。纯文本缓冲区没有这种注解，于是就是退化的 document
-—— 文本 run 加 `:LINE`。这样 `.eik` 写的是 document 的规范序列，而不是 Cluffer
-的行/装饰细节。
+—— 文本 run 加 `:LINE`。这样 `.eik` 写的是 document 的规范序列，而不是某个
+存储后端的行/装饰细节。
 
 这是 INSERT-DOCUMENT 吃的那个序列（界面层），也是写 `.eik` 的第一步（第二步是
 DOCUMENT-FORM，把对象变成可运行的形式）。同一份正文只有一种分法（字符尽量并成一段），

@@ -61,11 +61,11 @@
                ;; decorations 当 truth、annotations 当投影；编辑后装饰随事务平移。
                (:file "text-buffer-decorations")
                ;; 派生缓冲区的整体重建原语（RAW-WRITE 的唯一允许处；见
-               ;; DERIVED-BUFFER.LISP）。排在 STANDARD-BUFFER 之后。
+               ;; DERIVED-BUFFER.LISP）。排在 TEXT-BUFFER 之后。
                (:file "derived-buffer")
                ;; document session：surface 与 backend 之间的唯一一层（见
                ;; DOCUMENT-SESSION.LISP）。排在 MODE（要读能力）与
-               ;; DOCUMENT-ADAPTER（buffer backend 的写路径）之后。
+               ;; TEXT-BUFFER 之后。
                (:file "document-session")
                (:file "document-session-positions")
                (:file "document-session-tree")

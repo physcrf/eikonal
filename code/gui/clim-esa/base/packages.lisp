@@ -53,11 +53,6 @@
    #:mode-word-boundary-provider
    #:mode-word-boundary-subword-p
    #:document-word-boundary-kind
-   ;; 行缓存（LINE-CACHE.LISP）：原来独立的 EIKONAL.SYNTAX.FUNDAMENTAL 系统。
-   #:line-entry
-   #:line-contents
-   #:line-prefix
-   #:line-suffix
    #:list-size
    #:push-to-prefix
    #:pop-from-prefix

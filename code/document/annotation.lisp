@@ -1,9 +1,10 @@
 ;;; Annotations: a property list attached to a span of a document.
 ;;;
 ;;; This is the protocol that DECORATIONS in EIKONAL.BASE adapts to.  A
-;;; decoration stores (line, column) endpoints because that is what the Cluffer
-;;; buffer can answer cheaply; an annotation stores document positions, because
-;;; that is what a sequence needs to survive edits.
+;;; decoration keeps (line, column) endpoints because the existing decoration
+;;; code (isearch, syntax colouring, replace) is written in those terms; an
+;;; annotation stores document positions, because that is what a sequence needs
+;;; to survive edits.  TEXT-BUFFER-DECORATIONS projects one onto the other.
 ;;;
 ;;; Attributes are a plain property list; the document layer never looks inside
 ;;; it.  The view reads :TEXT-STYLE / :INK / :BACKGROUND-INK today, and a

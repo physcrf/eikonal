@@ -34,7 +34,7 @@
   "Insert CHARACTER at (INDEX, OFFSET); answer the new (values index offset).
 
 The edit runs as one document transaction, so a buffer source gets a node-level
-undo step (not only Cluffer's primitive edits).  At a line-break/object boundary
+undo step (not a per-item primitive).  At a line-break/object boundary
 the character joins the previous text run when there is one; otherwise a new
 text-run node is inserted.
 "

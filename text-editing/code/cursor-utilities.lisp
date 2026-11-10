@@ -97,7 +97,8 @@ their (line, column) address."))
     (continuation cursor &key buffer cursor-class line position)
   (:documentation
    "Call CONTINUATION with a clone of CURSOR.  Document cursors carry their own
-position; the CLUFFER keyword arguments are accepted and ignored."))
+position; the legacy CURSOR-CLASS / LINE / POSITION arguments are accepted and
+ignored."))
 
 (defmacro with-cloned-cursor ((cursor-var cursor &rest args
                                &key cursor-class line position)

@@ -1,6 +1,6 @@
 # 帮助系统（仿 Emacs 的 C-h）：设计
 
-> 状态：current；最后核对：2026-11-05（引用扫描扩到 11 个同级 checkout）。
+> 状态：current；最后核对：2026-11-10（`help-buffer` 是 `base:text-buffer` 的子类）。
 
 > 2026-10-30。这套 `C-h` 命令同时是运行时的**人类侧自省面**：自省规划要求它的数据层先于
 > agent 工具存在，并作为同一服务的第一个消费者（见
@@ -48,7 +48,7 @@ document surface 上，方向键/翻页走 `COM-DOCUMENT-SURFACE-*`，移动的�
 
 ## 2. 帮助缓冲区
 
-`help-buffer` 是 `BASE:STANDARD-BUFFER` 的子类，多四个槽：
+`help-buffer` 是 `BASE:TEXT-BUFFER` 的子类，多四个槽：
 
 * `help-current-topic`：当前主题（plist，见下）；
 * `help-back-stack` / `help-forward-stack`：后退/前进历史；

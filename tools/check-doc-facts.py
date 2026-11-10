@@ -5,7 +5,8 @@
 
   * 审计脚本数、--full 的审计数；
   * 运行时 API 版本（+RUNTIME-API-VERSION+）；
-  * 九个同级包的清单 :API-VERSION。
+  * 九个同级包的清单 :API-VERSION；
+  * api-stability.md 的导出数/分层数/签名指纹（对 dev/audits/api-surface.sexp）。
 
 不一致就非零退出，让门禁拦住；`--fix` 只改写这三处**计数行**（审计数、门禁数、
 运行时 API、清单 API 版本、package-index 表格不动），改完再跑一遍确认收敛。
@@ -249,6 +250,47 @@ def fix_counts(files):
     return changed
 
 
+def api_surface():
+    """api-stability.md 的导出数/分层/签名指纹与 dev/audits/api-surface.sexp 对账。"""
+    baseline = ROOT / "dev" / "audits" / "api-surface.sexp"
+    if not baseline.exists():
+        add("找不到 dev/audits/api-surface.sexp")
+        return
+    text = baseline.read_text(encoding="utf-8")
+    exports = re.search(r":exports\s+(\d+)", text)
+    digest = re.search(r':digest\s+"([0-9A-Fa-f]+)"', text)
+    if not exports or not digest:
+        add("dev/audits/api-surface.sexp：找不到 :exports / :digest")
+        return
+    actual_exports = int(exports.group(1))
+    actual_digest = digest.group(1).upper()
+
+    doc = read("documentation/api-stability.md")
+    counts = re.search(
+        r"\*\*(\d+) 个导出，共享面 (\d+)、\s*实验面 (\d+)、内部面 (\d+)\*\*",
+        doc)
+    if not counts:
+        add("documentation/api-stability.md：找不到导出分层计数行")
+    else:
+        doc_exports, stable, experimental, internal = map(int, counts.groups())
+        if doc_exports != actual_exports:
+            add(f"api-stability.md 导出数过期：文档 {doc_exports}，基线 {actual_exports}")
+        if stable + experimental + internal != actual_exports:
+            add("api-stability.md 分层数之和与导出数不符："
+                f"{stable}+{experimental}+{internal} != {actual_exports}")
+
+    fingerprint = re.search(
+        r"`dev/audits/api-surface\.sexp`（(\d+) / `([0-9A-Fa-f]+)`）", doc)
+    if not fingerprint:
+        add("documentation/api-stability.md：找不到签名基线行")
+    else:
+        doc_exports, doc_digest = int(fingerprint.group(1)), fingerprint.group(2).upper()
+        if (doc_exports, doc_digest) != (actual_exports, actual_digest):
+            add("api-stability.md 签名基线过期："
+                f"文档 {doc_exports}/{doc_digest}，"
+                f"基线 {actual_exports}/{actual_digest}")
+
+
 def main():
     if "--fix" in sys.argv:
         fix_counts(None)
@@ -256,6 +298,7 @@ def main():
     current = runtime_api()
     package_api_versions(current)
     package_index()
+    api_surface()
 
     if issues:
         for issue in issues:

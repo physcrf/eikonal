@@ -182,7 +182,7 @@ P4 收尾时删掉了 `code/base/undo.lisp`（旧撤销组、回放、第二套�
 
 已撤销的非目标：
 
-- ~~不把存储换成节点（目标 B）；Cluffer 保留。~~ → 目标 D：document 为唯一存储。
+- ~~不把存储换成节点（目标 B）；Cluffer 保留。~~（已撤销）→ 目标 D：document 为唯一存储。
 
 ### 6.1 G0 决策：目标 D（2026-11-09，已于 P4 实施完成）
 
@@ -224,5 +224,5 @@ P0 的 conformance 套件与基准脚本保留，作为下一次决策的证据�
 
 - 模型：[document-model.md](document-model.md)
 - 状态：[status.md](status.md)
-- 审计：[check-storage-boundary.lisp](../dev/audits/check-storage-boundary.lisp)（Cluffer 零引用）、
+- 审计：[check-storage-boundary.lisp](../dev/audits/check-storage-boundary.lisp)（退役后 Cluffer 零引用）、
   [check-document-bypass.lisp](../dev/audits/check-document-bypass.lisp)（运行时写路径）

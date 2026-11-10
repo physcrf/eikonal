@@ -1,8 +1,8 @@
 ;;; 缓冲区里的补全（M1 的补全逻辑 + M2 的会话与候选浮层）。
 ;;;
 ;;; 这一层负责：问 BASE 要 spec、取候选、开一轮 **会话**、把选中的候选写回去，以及
-;;; 在会话期间把按键表换成 `COMPLETION-TABLE`。候选框本身由 VIEW/FUNDAMENTAL/VIEW.LISP
-;;; 画（它知道每一行的像素几何），这里只把会话挂到 frame 上。
+;;; 在会话期间把按键表换成 `COMPLETION-TABLE`。候选框由补全会话的呈现路径画
+;;; （`COMPLETION-SESSION-REPAINT`），这里只把会话挂到 frame 上。
 ;;;
 ;;; 会话的生命周期：
 ;;;

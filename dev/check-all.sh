@@ -282,6 +282,8 @@ python3 "$eikonal/tools/check-file-size.py"
 python3 "$eikonal/tools/check-doc-facts.py"
 # 文档链接与 `./dev/...` / `make ...` 命令必须真的能落地（Q1-D3）。
 python3 "$eikonal/tools/check-doc-links.py"
+# 已删部件不能以现在时留在正文/代码注释里；退役表在脚本顶部。
+python3 "$eikonal/tools/check-retired-terms.py"
 # Cut 3c：eikonal.api 的导出表由 api-manifest.sexp 生成（纯文本检查，秒级）。
 python3 "$eikonal/tools/api-manifest.py" --check
 

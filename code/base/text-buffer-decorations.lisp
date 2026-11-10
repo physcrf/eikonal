@@ -1,12 +1,12 @@
 ;;; TEXT-BUFFER-DECORATIONS：text-buffer 的 decorations 就是它的 annotations。
 ;;;
-;;; 方向与 Cluffer adapter 一致：**decorations 是存储，annotations 是 document 协议
-;;; 的投影**。好处是现有 decorations 代码（isearch 高亮、语法着色、replace-decorations）
-;;; 一行不改就能用；document 层（排版、命中、导出）看到的仍是 annotations。
+;;; 方向：**decorations 是存储，annotations 是 document 协议的投影**。好处是现有
+;;; decorations 代码（isearch 高亮、语法着色、replace-decorations）一行不改就能用；
+;;; document 层（排版、命中、导出）看到的仍是 annotations。
 ;;;
-;;; 与 adapter 的差别：text-buffer 的编辑走 document 协议（TEXT-DOCUMENT-EDIT），
-;;; 所以装饰的平移由 CAPTURE-BUFFER-DECORATIONS / MAP-BUFFER-DECORATIONS 在同一次
-;;; 编辑里完成——用的是与注解相同的两个映射函数，规则不会分叉。
+;;; text-buffer 的编辑走 document 协议（TEXT-DOCUMENT-EDIT），所以装饰的平移由
+;;; CAPTURE-BUFFER-DECORATIONS / MAP-BUFFER-DECORATIONS 在同一次编辑里完成——用的是
+;;; 与注解相同的两个映射函数，规则不会分叉。
 (cl:in-package #:eikonal.base)
 
 ;;; ---------------------------------------------------------------------------

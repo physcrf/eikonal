@@ -71,6 +71,12 @@ EIKONAL_REPRO_DUMP=1 ./dev/repro-shot fence   # 附带每行的 y/高度/首节�
 
 ## 一、约定与坑
 
+> 2026-11-04 起 `dev/repl/` 已整体删除（`eikonal-tools.lisp`、`eikonal-init.lisp`、
+> `repl-eval.sh`、`eikonal-repl-up.sh`、`close-stray-windows.py`、`x-test-input.py`
+> 都在里面）。下面提到这些名字，是在讲当时的排查过程，不是现在的操作步骤；现行入口
+> 只有 `./run.sh` 与 `dev/audits/*`。
+
+
 这些都是真踩过的，按「违反后会看到什么症状」排。
 
 ### 1. 窗口的生命周期
@@ -93,8 +99,8 @@ EIKONAL_REPRO_DUMP=1 ./dev/repro-shot fence   # 附带每行的 y/高度/首节�
   signal 等于什么都没做——frame 还是 `:ENABLED`，窗口留在屏幕上。
 - **不要直接 `kill` / `job_kill` REPL 进程**：客户端被强杀时 mutter 的边框有可能不回收，
   留下**点关闭没反应**的僵尸窗口（边框窗口没有客户端可以接收关闭请求）。真遇到了：
-  `python3 repl/close-stray-windows.py --close`（直接用 X：销毁死掉的客户区、
-  取消映射边框）。
+  用 X 工具直接销毁死掉的客户区、取消映射边框（原来的
+  `dev/repl/close-stray-windows.py` 已删）。
 - 关掉的 frame 是 `:DISOWNED` 的**僵尸对象**，不要再复用，重开一个。
 
 ### 1.5 真实输入：先确认它到底到不到得了
@@ -133,7 +139,8 @@ EIKONAL_REPRO_DUMP=1 ./dev/repro-shot fence   # 附带每行的 y/高度/首节�
   会真的分成几块。分区一开始"成功"了却看着还是一块，就是这个原因（加上别的线程画图
   会被丢掉）。
 - **不要在 REPL 线程里 `INSERT-TEXT`**：它走 `EXECUTE-FRAME-COMMAND`，会把 redisplay
-  拉到 REPL 线程。安全做法：直接 `cluffer:insert-item` 改缓冲区，再 `push-key` 触发重绘。
+  拉到 REPL 线程。安全做法：直接 `(eikonal.text.editing:insert-item (eikonal.text.editing:point buffer) item)`
+  改缓冲区，再 `push-key` 触发重绘。
 - **换掉一个孩子时要保住它在父里的位置**：`SHEET-ADOPT-CHILD` 把新孩子放到孩子列表的
   **一端**（`SHEET-MULTIPLE-CHILD-MIXIN` 是 `PUSH`），而 frame 的 `:LAYOUTS`（`VERTICALLY`）
   是**按孩子顺序**摆的 ✗ —— 换方向分区时新造的外层 rack 于是排到最后 ✗，整块文本区被摆到
@@ -146,7 +153,6 @@ EIKONAL_REPRO_DUMP=1 ./dev/repro-shot fence   # 附带每行的 y/高度/首节�
 - 只有 `INSERT-TEXT` / `ON-FRAME-RESULT` 里才有 frame 的动态上下文
   （`ESCLADOS-FRAME:*ESCLADOS-INSTANCE*`）。在 REPL 顶层直接调 `BUFFER-SUMMARY` 一类
   需要 `current-window` 的函数会报 `present-window NIL`。
-- `BASE:BUFFER` 的参数是 **analyzer**，不是 view。
 
 ### 4. 包名：那些缩写是「包内局部昵称」
 
@@ -169,7 +175,7 @@ EIKONAL_REPRO_DUMP=1 ./dev/repro-shot fence   # 附带每行的 y/高度/首节�
 
 | 写法 | 读的是 |
 |---|---|
-| `(current-buffer)` / `(current-buffer frame)` —— `repl/eikonal-tools.lisp` 里那个，以及 `eikonal.editor.base` 包内那个（`base/with-current-cursor.lisp`） | **窗格上的视图**（`stream-default-view`）→ 一般就是「正在编辑的那个」✓ |
+| `(current-buffer)` / `(current-buffer frame)` —— 原 `dev/repl/eikonal-tools.lisp` 里那个（已删），以及 `eikonal.editor.base` 包内那个（`base/with-current-cursor.lisp`） | **窗格上的视图**（`stream-default-view`）→ 一般就是「正在编辑的那个」✓ |
 | `frame:current-buffer` —— `eikonal.esclados.frame:current-buffer`，**零参数** | 走 `present-buffer`。ESCLADOS 默认实现是 `(FIRST (BUFFERS FRAME))` = **视图表里第一个视图**的缓冲区 ✗ |
 
 **零参数这一点要记住**：`(frame:current-buffer frame)` 报 `invalid number of arguments: 1`
@@ -184,12 +190,13 @@ EIKONAL_REPRO_DUMP=1 ./dev/repro-shot fence   # 附带每行的 y/高度/首节�
 
 `clim:find-pane-named` 是**符号同一性**匹配：窗格建的时候用的是建它那个包里的符号
 （比如 frame 的 `status`），测试里写 `'status` 是 CL-USER 的同名符号，找不到。按类型在
-sheet 树里找（`clim:map-over-sheets` + `typep`），见 `repl/eikonal-tools.lisp` 的
-`find-text-pane`。
+sheet 树里找（`clim:map-over-sheets` + `typep`）；GUI 审计里的 `push-key` 就是这么
+找窗格的（如 `dev/audits/check-window-switch.lisp`）。
 
 ### 6. 合成输入
 
-- **按键**：`push-key`（`repl/eikonal-tools.lisp`）——送一个 `key-press-event` 到窗格，
+- **按键**：`push-key`（GUI 审计脚本各自实现，如 `check-window-switch.lisp`）——送一个
+  `key-press-event` 到窗格，
   这是让编辑器重画、也是测试按键绑定的正规路子。**推重绘必须用不会报错的键**：命令报错会
   中断这次重绘（其它窗格停在旧图），一开始用 C-b 当推手，光标在第 0 列时它报
   「beyond the beginning of the buffer」，结果标签栏一直显示旧内容、看起来像「点击没反应」。
@@ -249,22 +256,15 @@ PPM 是中间产物（一张 6MB），不入库；`snapshots/` 只留**文档真
 先确认 `xwininfo -root -tree | grep '("sbcl" "sbcl")'` **只有一个** ✓，否则他点的很可能是
 那个收不到输入的窗口 ✗，得出的结论就是错的 ✗（这一轮就踩了 ✗）。
 
-### 7.5 REPL 通道是**逐行**的，长的表达式会被截断
+### 7.5 REPL 通道（`dev/repl/`，2026-11-04 已删除）
 
-`repl-eval.sh` 做的是 `cat <file> >> _eikonal-repl.fifo` ✓（外加括号配平检查 ✓）。所以：
+原来的逐行 FIFO 通道（`repl-eval.sh` / `eikonal-repl-up.sh` / `eikonal-tools.lisp`）
+已随 `dev/repl/` 删除，作者改成「改完重启」。这一节不再给操作步骤；两条仍然通用的
+教训留在 git 历史里：
 
-- **长表达式不要直接 `printf` 进 FIFO** ✗ —— 会被**静默截断** ✗（reader 卡在一个没读完的
-  form 上 ✗，看起来像「REPL 没反应」✗）。实测过一次：1.5KB 的表达式整段没执行 ✗、
-  也没有报错 ✗。
-- **测试写成文件** ✓（`repl-eval.sh test-xxx.lisp` ✓），需要时再 `(load "…")` ✓。
-- 判断 REPL 还活着：送一条 `(format t "~&@@@ALIVE~%")` ✓ 看输出文件有没有长 ✓。
-- **新起的 REPL 要先把 `eikonal-tools.lisp` 装上** ✓（`ON-FRAME-RESULT` / `PUSH-KEY` 都在那里 ✗）。忘了的话症状是 `ON-FRAME-RESULT is undefined` ✗。
-- **调试器的 restart 编号因错误而异** ✗：同一个 `0` 在一种错误下是 `CONTINUE`、在另一种下
-  是 `ABORT` ✓ —— 先看提示符上方的 restart 列表再送数字 ✓。还有可能掉进**底层调试器**：
-  提示符是 `ldb>` ✓，那时送进去的 Lisp 表达式会被当成 LDB 命令、一个个回
-  `unknown command: ...` ✗，看起来像「REPL 卡死」✗（这一轮就被吃掉了好几次探针 ✗）。
-  在 `ldb>` 里要 `quit`（再确认 `y`）才能退出 ✓；实在乱了就重开一个（`eikonal-repl-up.sh`
-  会 `rm -f` 掉旧的 fifo 和 out ✓，**并且要免沙箱跑** ✗ —— 否则写 fasl 会被拦 ✗）。
+- 逐行 FIFO 会**静默截断**长表达式：reader 卡在半个 form 上，看起来像「REPL 没反应」。
+  要跑长式子就写成文件再 `(load ...)`。
+- 掉进 `ldb>` 时输入会被当成 LDB 命令；先 `quit` 回 REPL，别把探针喂进去。
 
 ### 8. 审计约定
 
@@ -386,4 +386,6 @@ GUI 审计共用的 `wait-until`，`audits/audit-tools.lisp` 负责命令表按�
 - `bench-chat-layout.lisp`：长会话聊天布局基准（首帧 / 二次重画 / 追加一条），
   `EIKONAL_BENCH_MESSAGES` 改消息数；不是审计，不进 `make check`。
 - `run-typesetting-tests.lisp`：跑 `typesetting` 自己的测试（改引擎时的回归；项数以输出为准）。
-- `probe-objects.lisp` / `probe-render.lisp`：对象 API 的冒烟探针、把公式放大画成 PPM。
+- `probe-objects.lisp`：对象 API 的冒烟探针。
+- `probe-render.lisp`：**已失效**（引用的 view/行缓存随 T8 删除）；字形/字体渲染用
+  `dev/audits/check-glyph-dump.lisp`。

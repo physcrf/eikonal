@@ -78,7 +78,7 @@
 
 (flet ((make-site (site buffer line position)
          ;; 后端中立：clone 出 point，再用 MOVE-CURSOR-TO-LINE 放到
-         ;; (LINE, POSITION)。不要 ATTACH-CURSOR —— 那个 helper 只认 Cluffer 的
+         ;; (LINE, POSITION)。不要 ATTACH-CURSOR —— 那个 helper 只认某种后端的
          ;; line 对象；document cursor 的“同一位置的新 cursor”就是 clone。
          (let* ((point (point site))
                 (new-point (clone-cursor point)))

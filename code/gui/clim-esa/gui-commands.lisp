@@ -159,7 +159,7 @@ FIND-PACKAGE 兜住 —— 否则启动第一下就崩（用户 2026-10-26 报
                      (error (condition)
                        ;; 后端自己的错误（text-document）和编辑协议/编辑器错误
                        ;; 都报给迷你缓冲；
-                       ;; 别的错误继续往上抛。应用层不写 (or cluffer-error ...)：
+                       ;; 别的错误继续往上抛。应用层不写 (or 具体后端错误 ...)：
                        ;; 后端错误由 EDIT:BUFFER-ERROR-P 判断。
                        (if (or (edit:buffer-error-p condition)
                                (typep condition

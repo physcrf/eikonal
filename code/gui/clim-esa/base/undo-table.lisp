@@ -25,7 +25,7 @@
          (object (and buffer (item-at-point buffer))))
     ;; document 历史是正史：公式编辑也记在那里（见 NOTE-DOCUMENT-OBJECT-EDIT）。
     ;; 焦点对象的私有栈只用于「事务外的编辑」这一条回落，所以一次 C-_ 不会撤销同一步
-    ;; 两次。目标 A：命令层不再查 Cluffer 的原始历史；绕过 document 事务的编辑是 bug，
+    ;; 两次。命令层只看 document 历史；绕过 document 事务的编辑是 bug，
     ;; 不是一种可撤销的情况。
     (cond
       ((eikonal.document:document-undo buffer) (values))

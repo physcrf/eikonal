@@ -69,7 +69,7 @@
 ;;; ====
 ;;;
 ;;; D1=A 后 line view 是只读源码视图，T7 删除了 TAB 直写缩进。MODE-INDENT-LINE
-;;; 保留为扩展点（语言模式可自己实现），核心不再提供 Cluffer 直写默认实现。
+;;; 保留为扩展点（语言模式可自己实现），核心不再提供存储层直写默认实现。
 
 (defgeneric mode-indent-line (mode buffer cursor)
   (:documentation "把 CURSOR 所在的行缩进到 MODE 认为的位置，返回缩进后的列数。"))

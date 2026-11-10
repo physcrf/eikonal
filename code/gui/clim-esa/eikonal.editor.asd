@@ -9,7 +9,7 @@
                "eikonal.esclados.info-pane"
                ;; GUI/BUFFER-SWITCH/WINDOWS 这三个文件接着用 EIKONAL.EDITOR.BASE 的包，直接
                ;; 引用的东西写全：CLIM 本身（EIKONAL.CLIM / CLIMI / EIKONAL.CLIM.SYS
-               ;; 等包，由伞系统带进来）、CLUFFER、TEXT.EDITING，以及 BUFFER-SWITCH.LISP
+               ;; 等包，由伞系统带进来）、TEXT.EDITING，以及 BUFFER-SWITCH.LISP
                ;; 里切缓冲区用到的 ESA 的 frame 与 utilities。
                "eikonal.clim"
                ;; 折叠机制是核心系统（纯 CL）：聊天面板的展开状态、分组都建立在它上面。

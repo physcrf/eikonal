@@ -1,8 +1,8 @@
 ;;; 2026-11-02 LF1: this file keeps the DECORATION struct, the buffer mixin and
 ;;; add/remove/query; post-edit position mapping lives in DECORATIONS-EDIT.LISP.
 ;;; A decoration is an attribute plist attached to a (line, column) span of the
-;;; buffer, e.g. text style or foreground/background ink; the buffer text itself
-;;; stays a plain Cluffer buffer, and attributes are merely read later by views
+;;; buffer, e.g. text style or foreground/background ink; the buffer content is
+;;; the document's node sequence, and attributes are merely read later by views
 ;;; and extensions.
 ;;; This file also adjusts those spans after edits (insert/delete, split/join
 ;;; lines).
@@ -10,9 +10,9 @@
 
 ;;; Decorations: attributes attached to a span of the buffer.
 ;;;
-;;; The buffer itself stays a plain Cluffer buffer - a sequence of items that
-;;; the editing commands move over and delete without knowing anything about
-;;; how the text looks.  Attributes live beside it, the way text properties do
+;;; The buffer content is a sequence of document nodes that the editing
+;;; commands move over and delete without knowing anything about how the text
+;;; looks.  Attributes live beside it, the way text properties do
 ;;; in Emacs, so that "this span is bold", "this span is a link" or "this item
 ;;; is an image" is a matter for the view and for extensions, not for the
 ;;; editing commands.

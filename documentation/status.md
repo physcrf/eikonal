@@ -320,8 +320,8 @@ selected=167 passed=167 failed=0`）。第一次跑选了 167 个但含第三方
   `application` 四个旧协议文件与 `base:views` 等休眠路径一并删除了。
 - 聊天 document 模式的折叠/选择/光标已统一成 `(消息下标 . 偏移)`：折叠行用偏移 -1，
   不再用半整数屏幕行；旧分页视图与聊天里的 `C-c C-d` 回退已删除。
-- 编辑器 Markdown 的 decoration 已通过 document adapter 投影成 annotation，视图走
-  `typeset-document`。**软换行仍在排版层、不在 document**（一行一个节点是永久边界，
+- 编辑器 Markdown 的 decoration 通过 text-buffer 的 decorations → annotations 投影
+  （`text-buffer-decorations.lisp`），视图走 `typeset-document`。**软换行仍在排版层、不在 document**（一行一个节点是永久边界，
   见 document-contract.md §6、[soft-wrap.md](soft-wrap.md)）：Q1-C1 把断行机会收成唯一
   规则，2026-11-05 起 surface 的 `C-a` / `C-e` / `C-k` 也按**视觉行**工作（↑/↓ 早已如此），
   document 位置语义不变。
@@ -330,11 +330,12 @@ selected=167 passed=167 failed=0`）。第一次跑选了 167 个但含第三方
 - Markdown 表格结构只做插/删行、插/删列与对齐循环；不做列宽调整、单元格合并/跨行。
   表头/分隔行和最后一列明确拒绝，失败不改源码、不留空撤销步；结构编辑只重写被碰到
   的源码 span。
-- 表达式结构变换、transpose、`extract-as-function` 与编辑器工具的**多行**局部替换仍直接驱动
-  text.editing/Cluffer；它们由命令级事务记录逆操作，撤销覆盖，但不是 document 写路径。
-- 直接编辑（不在命令里）与跨缓冲区编辑仍可写 Cluffer；它们没有第二套 undo，但还没有
-  统一成 document 事务；跨缓冲区原子编辑明确不做。Q1-C2 已把派生缓冲区的原生写收成
-  `code/base/derived-buffer.lisp` 的显式 API，普通缓冲区编辑仍走原路。
+- 表达式/大小写结构变换、transpose、`extract-as-function` 已随语言支持层删除
+  （0.4.0）。编辑器工具的**多行**局部替换走 `editor-edit`：一次调用一个 document
+  事务、一条撤销，对象/树边界在 apply 时检查（见 `editor-edit.lisp`）。
+- 直接编辑（不在命令里）与跨缓冲区编辑不再是旁路：每次编辑自成 document 事务
+  （`with-document-edit`），撤销覆盖；它们没有命令级分组，跨缓冲区原子编辑明确不做。
+  Q1-C2 已把派生缓冲区的原生写收成 `code/base/derived-buffer.lisp` 的显式 API。
 - 公式节点写路径的设计见 [formula-nodes.md](formula-nodes.md)（K1a–K1d）。已落地：
   K1a（只读 `formula-node` 树、文本位置 ↔ 子式路径）、K1b-1（节点替换原语）、
   K1b-2a/2b（`with-formula-edit` 提交换节点、编辑状态按节点下标重新解析）、
@@ -343,8 +344,8 @@ selected=167 passed=167 failed=0`）。第一次跑选了 167 个但含第三方
   `document-object-edit` 现在只剩「没有 session 的预览/测试」这一条回落（K1d 已
   落地）；K1c-2b 第 2 步的子式盒/命中已落地，断行按子式独立单元（L5）另立。
 - 公式修改在 document surface 上走**节点写路径**（换节点的事务、document undo）；
-  在普通缓冲区里公式仍是原子 item，结构编辑走 object-edit 回落。跨行/块级布局仍按
-  Cluffer 行，这是“直接编辑”的下一层。
+  在普通缓冲区里公式仍是原子 item，结构编辑走 object-edit 回落。跨行/块级布局按
+  文本行（一行一个节点），这是“直接编辑”的下一层。
 - 链接打开已统一到 `open-link`：surface/聊天只读点击打开、可编辑用 `C-c C-o`；
   默认复制，`*open-link-function*` 可配外部打开。`link-object` 可插入/编辑（eikon），
   颜色走 `link` face，`M-n`/`M-p` 导航，每窗后退/前进历史（`link-back`/`link-forward`）。
@@ -384,8 +385,8 @@ selected=167 passed=167 failed=0`）。第一次跑选了 167 个但含第三方
   `extended-command-history` / `run-hook-for-buffer`、v13 模式/钩子/surface/typeset
   协议原语）。
   核心不再导出 link、`math-formula-object`、`image-object` 与 `draw-document`；
-  **API 分层（LM1-D，2026-11-07 个人工作室口径收缩）**：495 个导出全部归到
-  `:stable`（92）/ `:experimental`（85）/ `:internal`（318），表在
+  **API 分层（LM1-D，2026-11-07 个人工作室口径收缩）**：492 个导出（2026-11-10
+  复核）全部归到 `:stable`（92）/ `:experimental`（85）/ `:internal`（315），表在
   [code/api/surface.lisp](../code/api/surface.lisp)，规则见
   [api-stability.md](api-stability.md)。共享面（`:stable`）只覆盖被两个以上包共用、`extending.md` 写到的面，
   以及零引用的定义/自省入口（`define-minor-mode` / `define-global-minor-mode` /
@@ -502,8 +503,8 @@ selected=167 passed=167 failed=0`）。第一次跑选了 167 个但含第三方
   kind 自注册 / `document-object-details` 升到 11，v12 是窗口/缓冲区原语（EC1，2026-11-02），
   v13 是模式/钩子/surface/typeset 协议原语（单冒号收口，2026-11-02）。
   跨仓 API 断言已改成「运行时 >= 包清单要求」，升版不再把包仓测试弄红。
-- **API 面**：`eikonal.api` 导出 491 个符号，已按共享/实验/内部三层归类
-  （92 / 85 / 318，见 [api-stability.md](api-stability.md)）；共享面（`:stable`）只覆盖共享/文档
+- **API 面**：`eikonal.api` 导出 492 个符号，已按共享/实验/内部三层归类
+  （92 / 85 / 315，见 [api-stability.md](api-stability.md)）；共享面（`:stable`）只覆盖共享/文档
   面，单包私有面不承诺；新增的 2 个是 markdown 的 `mode-word-boundary-kind` 与
   `open-document-session`（都是 `:internal`）。
 

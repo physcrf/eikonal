@@ -2,7 +2,7 @@
 ;;; documentation/document-model.md).
 ;;;
 ;;; A fragment is a snapshot of nodes plus annotations (EIKONAL.DOCUMENT).
-;;; Inserting one into a Cluffer buffer is the other half of copy/paste:
+;;; Inserting one into a buffer is the other half of copy/paste:
 ;;;
 ;;;   * text runs become their characters, line breaks become #\Newline, and
 ;;;     inline objects (a formula, an image) become the item itself, so the

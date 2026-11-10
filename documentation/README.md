@@ -65,11 +65,11 @@
 | [chat.md](chat.md) | 聊天模型、窗格、后端、按键 | current |
 | [dired.md](dired.md) | dired 目录编辑器：数据模型、键位、文件操作与阶段 | current |
 | [eikon-mode.md](eikon-mode.md) | `.eikon` 全量文档模式、格式 v3、嵌入文档；目标是与 `.md` 共用同一套 document 模型，页面是 codec | current |
-| [image.md](image.md) | 图片对象、位图/SVG 后端、缓存/尺寸/插入与 PDF 边界 | design |
+| [image.md](image.md) | 图片对象、位图/SVG 后端、缓存/尺寸/插入与 PDF 边界 | design（P0–P5 已落地，PDF 边界仍设计） |
 | [link-system.md](link-system.md) | 链接对象/文本链接、打开入口、点击/跟随、编辑与主题 | current |
-| [soft-wrap.md](soft-wrap.md) | 软换行：断行机会、贪心规则、与行粒度的边界 | design |
+| [soft-wrap.md](soft-wrap.md) | 软换行：断行机会、贪心规则、与行粒度的边界 | design（前两个切片已落地） |
 | [autosave.md](autosave.md) | 自动保存与崩溃恢复：范围、快照格式、恢复命令、边界 | current |
-| [formula-nodes.md](formula-nodes.md) | K1 公式节点写路径：设计与落地规划 | design |
+| [formula-nodes.md](formula-nodes.md) | K1 公式节点写路径：设计与落地规划 | design（K1a–K1d 已落地，L5 另立） |
 
 ## 任务与验证
 
@@ -78,7 +78,7 @@
 ### 当前任务（待开工/进行中）
 
 DS1（单一存储：去掉 cluffer，document 成为唯一存储）已 **完成**（2026-11-10，
-P0–P4 全部落地，门禁 127/127），见
+P0–P4 全部落地；门禁结果以 `dev/.gate.log` 为准），见
 [tasks/DS1-single-storage.md](tasks/DS1-single-storage.md)。当前没有排队中的大任务；
 它重开的 [document-contract.md](document-contract.md) §6 已按 G0 修订（§6.1）。
 

@@ -174,7 +174,8 @@ they are immutable."
 
 Only the read half of the protocol is needed: the default method asks
 DOCUMENT-NODES and DOCUMENT-ANNOTATIONS and does the clipping itself.  A
-buffer answers both by projecting its Cluffer content and decorations."
+buffer answers both directly: its nodes are the document, and its decorations
+project onto annotations."
   (let* ((nodes (document-nodes document))
          (start (if range
                     (document-range-start range)

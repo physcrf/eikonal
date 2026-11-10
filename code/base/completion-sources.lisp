@@ -9,8 +9,8 @@
 (defun replace-completion-region (buffer spec new-text)
   "把 SPEC 的区间换成 NEW-TEXT，返回替换后光标所在的列。
 
-替换走 `DOCUMENT-REPLACE`：节点 -> item、装饰平移、只读检查都在 document 层；cluffer
-的四个原语仍是 undo 的记录单位，所以照样可撤销。"
+替换走 `DOCUMENT-REPLACE`：节点 -> item、装饰平移、只读检查都在 document 层，
+整次替换记在一个 document 事务里，所以照样可撤销。"
   (check-buffer-writable buffer)
   (let* ((start (completion-spec-start spec))
          (end   (completion-spec-end spec))

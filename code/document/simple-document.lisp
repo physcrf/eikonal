@@ -1,13 +1,10 @@
 ;;; SIMPLE-DOCUMENT: a concrete document that owns a vector of nodes.
 ;;;
-;;; The migration keeps the editor's content in Cluffer buffers for now, so this
-;;; class is not what the GUI edits.  It exists for three jobs:
-;;;
-;;;   * the protocol has something real to be tested against;
-;;;   * a caller that only wants a sequence in memory (a help page, a chat
-;;;     transcript, a fragment assembled elsewhere) can build one;
-;;;   * the buffer projection in EIKONAL.BASE has a reference implementation to
-;;;     compare with.
+;;; It is both the protocol's reference implementation and the storage class
+;;; the editor actually uses: TEXT-DOCUMENT (and therefore TEXT-BUFFER) and the
+;;; tree documents are subclasses.  A caller that only wants a sequence in
+;;; memory (a help page, a chat transcript, a fragment assembled elsewhere) can
+;;; build one directly.
 ;;;
 ;;; Node insertion and deletion work on whole nodes between two boundaries.
 ;;; Text-run interiors are handled by slicing (see SLICE-NODES), which copies,

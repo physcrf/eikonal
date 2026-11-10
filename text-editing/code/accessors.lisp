@@ -1,9 +1,9 @@
 ;;; 后端中立的访问器（DS1 P2）：应用层问「光标在第几行/列」「这一行是什么」，
-;;; 不再直接引用 CLUFFER。
+;;; 不直接引用任何存储后端。
 ;;;
-;;; 现在只有一个实现（CLUFFER cursor/buffer）；TEXT-DOCUMENT 的 document cursor
-;;; 接进来时加方法即可，调用点不用改。条件也一样：BUFFER-ERROR-P 把后端自己的
-;;; 错误类型收成一个是/否判断，命令层不必写 (or cluffer-error ...)。
+;;; 实现在 DOCUMENT-CURSOR / TEXT-DOCUMENT 上；换后端只加方法，调用点不用改。
+;;; 条件也一样：BUFFER-ERROR-P 把后端自己的错误类型收成一个是/否判断，命令层
+;;; 不必写 (or 具体后端错误 ...)。
 (cl:in-package #:eikonal.text.editing)
 
 ;;; ---------------------------------------------------------------------------
@@ -36,8 +36,8 @@
 已经在本行（跨行移动用 MOVE-CURSOR-TO-LINE）。"))
 
 ;;; 行/项谓词与移动：光是 line-number/column 不够，文本编辑的原语（注释、词移动）
-;;; 还要问「是否行首/行尾」「光标前后是哪个 item」。CLUFFER 与 DOCUMENT-CURSOR
-;;; 各给一份，调用方只用这些名字。
+;;; 还要问「是否行首/行尾」「光标前后是哪个 item」。DOCUMENT-CURSOR 与
+;;; TEXT-DOCUMENT 各给一份，调用方只用这些名字。
 
 (defgeneric cursor-beginning-of-line-p (cursor)
   (:documentation "CURSOR 是否在本行行首。"))
@@ -68,8 +68,8 @@
   (:documentation
    "BUFFER 的一个新 cursor，停在 LINE/COLUMN（默认 0,0）。
 
-后端自己的 cursor 类由这个方法决定：Cluffer 用 right-sticky-cursor，
-TEXT-DOCUMENT 用 base 里的 document-cursor。SITE 的初始化不再直接
+后端自己的 cursor 类由这个方法决定：TEXT-DOCUMENT 用 base 里的
+document-cursor（旧 Cluffer backend 用 right-sticky-cursor）。SITE 的初始化不再直接
 MAKE-INSTANCE 具体 cursor 类。"))
 
 (defgeneric cursor-attached-p (cursor)
@@ -83,7 +83,7 @@ MAKE-INSTANCE 具体 cursor 类。"))
 ;;; ---------------------------------------------------------------------------
 
 (defgeneric buffer-line-count (buffer)
-  (:documentation "BUFFER 的行数（空缓冲区是 1 行，与 Cluffer 的行模型一致）。"))
+  (:documentation "BUFFER 的行数（空缓冲区是 1 行，`a\\n` 是两行）。"))
 
 (defgeneric buffer-line-string (buffer line-number)
   (:documentation
@@ -110,8 +110,8 @@ MAKE-INSTANCE 具体 cursor 类。"))
   (:documentation
    "CONDITION 是不是 buffer 后端自己的错误（不是编辑协议的语义错误）。
 
-命令循环的兜底用它：Cluffer 的错误类型是后端细节，应用层不该写
-`(or cluffer-error ...)`；换成 TEXT-DOCUMENT 时只改这个方法。")
+命令循环的兜底用它：后端自己的错误类型是细节，应用层不写
+`(or 具体后端错误 ...)`；换后端只改这个方法。")
   (:method ((condition t))
     (declare (ignore condition))
     nil))

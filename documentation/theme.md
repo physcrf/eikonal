@@ -1,6 +1,6 @@
 # 主题与 face
 
-> 状态：current；最后核对：2026-11-01。
+> 状态：current；最后核对：2026-11-10（face 接线点按 T8 后的 surface 重核）。
 > 实现：`code/theme/`（系统 `eikonal.theme`），内置主题在 `code/themes/`；
 > 界面接线在 `code/gui/clim-esa/theme.lisp` 与 `themes.lisp`。审计：
 > `dev/audits/check-theme.lisp`。
@@ -170,12 +170,12 @@ face 的 defface 默认规格
 
 | 区域 | face | 接线位置 |
 | --- | --- | --- |
-| 默认文字/字体 | `default` | `fundamental-view` 的 `line-text-style` 与 `default-text-ink` |
-| 块光标 | `cursor` | `caret-ink` / `caret-foreground-ink` |
-| 空缓冲区提示 | `shadow` | `draw-line` 的 placeholder |
-| 链接（组合输入下划线） | `link` | `draw-text-editing`；core 的通用 UI 色，link 包也继承它 |
-| 补全浮层 | `completion-overlay*` | `draw-completion-overlay` |
-| Markdown 行级样式 | `markdown-*` | `eikonal.markdown` 的 `faces.lisp` 定义，`markdown-line-text-style` 消费 |
+| 窗格底色/前景 | `default` | `apply-theme-to-frame`（`theme-set-pane-colors`）；正文的文字样式由 typeset metrics/style-context 决定，不是这个 face |
+| 选区 | `region` | `document-surface-selection-ink` |
+| 块光标 | `cursor` | `document-surface-caret-ink` / `document-surface-caret-text-ink` |
+| 链接（组合输入下划线） | `link` | `%document-surface-draw-composition`；presentation 走 `block-presentation` |
+| 弱提示/状态行 | `shadow` | `ai-status-bar` 与聊天状态行 |
+| Markdown 行级样式 | `markdown-*` | `document-surface-layout`（`:markdown-code-inline` 等）；markdown 包按属性取脸名 |
 | Markdown 行内标记 | `markdown-strong` / `-emphasis` / `-code-inline` / `-link` | `eikonal.markdown` 定义；decoration 的 `:face` |
 | 公式编辑框 | `formula` | `eikonal.math` 定义，`formula-editor-ink` 消费 |
 | 窗格底色/默认前景 | `default` | `apply-theme-to-frame` |

@@ -194,7 +194,8 @@
 - `open-link-externally`（公共 API）：Linux `xdg-open`、macOS `open`、Windows
   `cmd /c start`；用参数列表启动，不拼 shell 字符串；启动失败返回 `NIL` 并提示。
 - `open-link` 保持“钩子优先，否则复制”；不因为装了外部打开器就改变默认。
-- 可选：`M-x open-link-externally-at-point` 作为一次性入口，方便没写 init 的用户。
+- 未做（可选）：`M-x open-link-externally-at-point` 作为一次性入口；目前只有
+  `open-link-externally` 函数，通过 `*open-link-function*` 启用。
 - 文档：在 [extending.md](extending.md) 或本文补 init 示例；明确 headless 环境下
   不要默认启用。
 - **验收**：审计 mock 启动函数，确认默认路径不启动进程；非白名单 scheme 被拒绝；

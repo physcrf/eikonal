@@ -1,6 +1,6 @@
 # 模式系统（mode）
 
-> 状态：current；最后核对：2026-11-06（UD1 树文档/块编辑对齐；逐节对代码核对：视图层、缩进、自省接口）。
+> 状态：current；最后核对：2026-11-10（mode 只决定 capabilities/commands；视图由 document surface 承担）。
 
 > 2026-10-25。只讲模式系统：对象模型、定义形式、每缓冲区状态、组合、生命周期、自省。
 > 加语言的完整流程见 [extending.md](extending.md)；状态见 [status.md](status.md)。
@@ -131,7 +131,7 @@ node），此时正文不变、没有撤销条目；mode 允许但这一阶段�
 `:markdown` codec。
 
 > 2026-11-05 方向（已落地）：mode 不是文档模型。`markdown-mode` / `eikon-mode` 是同一套
-> document 模型，差异只在 capabilities / commands / view / codec；Markdown 的源码
+> document 模型，差异只在 capabilities / commands；Markdown 的源码
 > 保真在 codec 的 raw span，buffer 文本不是 truth。见
 > [UD1](archive/2026-11-UD1-unified-document.md)。
 

@@ -98,7 +98,7 @@ C-左/右、M-d/M-BS、M-@ 都从这里取范围，所以「移动」和「删�
         (%buffer-move-by-word direction))))
 
 ;;; 删词（M-d / M-BS）要的是「按词移动」的区间端点。text.editing 的 WORD 单位
-;;; 只对 Cluffer cursor 有方法；这里用同一套 WB1 边界给 document cursor 补上，
+;;; 原先只对 Cluffer cursor 有方法（后端已删）；这里用同一套 WB1 边界给 document cursor 补上，
 ;;; 与 C-左/右 不可能各算一套。
 (defmethod edit:move ((cursor eikonal.base::document-cursor)
                      (unit edit:word)

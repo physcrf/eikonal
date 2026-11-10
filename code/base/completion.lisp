@@ -167,7 +167,7 @@ major/minor mode 用 `:VARIABLES` 给默认值，用户可以用
   "LINE-NUMBER 的正文；行里有非字符对象（内联公式、图片）时给 NIL。
 
 补全的候选是字符串，所以这种行直接不参与，不去猜对象的打印形式。行文本的读取
-走 TEXT-EDITING 的后端中立访问器（DS1 P2），应用层不认识 Cluffer。"
+走 TEXT-EDITING 的后端中立访问器（DS1 P2），应用层不认识存储后端。"
   (edit:buffer-line-string buffer line-number))
 
 (defun completion-region-string (buffer line-number start-column end-column)

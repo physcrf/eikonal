@@ -1,14 +1,11 @@
-;;; 缓冲区（BUFFER）协议：子类通常内含一个外部库的缓冲区对象（如 Cluffer）。
+;;; 缓冲区（BUFFER）协议：持有要编辑/显示的内容与元数据（只读、改动标记、文件格式）。
+;;; 具体缓冲区（TEXT-BUFFER）的内容就是 document 节点树。
 ;;; FILL-BUFFER-FROM-STREAM 把字符流的内容插入到光标位置。
 (cl:in-package #:eikonal.base)
 
 ;;; A BUFFER is an object that holds data to be operated on and
-;;; displayed.  An instance of this class typically contains a
-;;; reference to another object, perhaps provided by an external
-;;; library.
-;;;
-;;; A typical situation would be that a subclass of BUFFER contains a
-;;; slot holding a reference to a Cluffer buffer object.
+;;; displayed.  This class carries the metadata every buffer has; a
+;;; concrete subclass (TEXT-BUFFER) owns its content as a document.
 
 (defclass buffer ()
   ;; The document form (see FILE-IO.LISP's BUFFER-MODIFIED-P) of the text as of
@@ -39,7 +36,7 @@
    (%read-only-p :initform nil :accessor buffer-read-only-p)
    ;; Display hint: the buffer holds a long, uniformly laid-out transcript.  The
    ;; view may skip measuring every line up front and only measure what it draws
-   ;; (see UPDATE-VIEW in VIEW/FUNDAMENTAL/VIEW.LISP).
+   ;; (see the lazy path in CHAT-TRANSCRIPT-RENDER.LISP).
    (%lazy-layout-p :initform nil :accessor buffer-lazy-layout-p)
    ;; 扩展的每缓冲区状态（模式解析缓存、codec 快照等）；键由扩展自己约定。
    (%properties :initform '() :accessor buffer-properties)))
