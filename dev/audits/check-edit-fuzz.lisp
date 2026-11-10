@@ -22,6 +22,7 @@
 (cl:in-package #:cl-user)
 
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
+(load (merge-pathnames "audit-gui.lisp" *load-truename*))
 (load (merge-pathnames "audit-support.lisp" *load-truename*))
 
 (handler-bind ((warning #'muffle-warning))
@@ -64,12 +65,6 @@
 ;;; ---------------------------------------------------------------------------
 ;;; frame / session 的小工具
 ;;; ---------------------------------------------------------------------------
-
-(defun wait-until (predicate &key (seconds 15))
-  (loop repeat (round (* seconds 200))
-        until (funcall predicate)
-        do (sleep 0.005))
-  (funcall predicate))
 
 (defun wait-for-surface (frame)
   (wait-until

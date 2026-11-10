@@ -9,6 +9,8 @@
 ;;;   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load check-isearch.lisp
 (cl:in-package #:cl-user)
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
+(load (merge-pathnames "audit-gui.lisp" *load-truename*))
+(load (merge-pathnames "audit-support.lisp" *load-truename*))
 (setf (uiop:getenv "EIKONAL_STATE_DIR") "/tmp/eikonal-isearch-audit/")
 (handler-bind ((warning #'muffle-warning)) (ql:quickload "eikonal.editor" :silent t))
 
@@ -19,9 +21,6 @@
    (eikonal.clim:run-frame-top-level *frame*))
  :name "isearch-audit")
 
-(defun wait-until (predicate &key (seconds 10))
-  (loop repeat (round (* seconds 200)) until (funcall predicate) do (sleep 0.005))
-  (funcall predicate))
 (wait-until (lambda () (typep *frame* 'eikonal.clim:application-frame)) :seconds 30)
 (sleep 2)
 
@@ -49,14 +48,6 @@
   (push-key #\Return))
 (defun push-escape ()
   (push-key #\Escape))
-
-(defvar *checks* 0)
-(defvar *failures* 0)
-(defun check (name ok &optional detail)
-  (incf *checks*)
-  (unless ok (incf *failures*))
-  (format t "~&@@@ ~:[失败~;通过~] ~a~@[  ~a~]~%" ok name detail)
-  (finish-output))
 
 (defun document-message-at-point ()
   "聊天 surface 上光标所在的那条消息（摊平投影按 :MESSAGE 属性反查）。"

@@ -345,12 +345,13 @@ SBCL 启动与 quickload；`dev/audits/groups.sexp` 是**人工策展**的成员
 
 ## 三、audits/ — 审计清单
 
-每个脚本的文件头写明它回答的问题与断言数；全量列表就是 `ls audits/check-*.lisp`
-（119 个：117 个 `.lisp` + 2 个 `.sh`）。分组、是否进门禁、最近验证日期见
-[`audits/README.md`](audits/README.md)。`--full` 跑全部 113 个（以 `--list` 为准）；
+每个脚本的文件头写明它回答的问题与断言数；全量列表就是 `ls audits/check-*`
+（数量以它为准）。分组、是否进门禁、最近验证日期见
+[`audits/README.md`](audits/README.md)。`--full` 跑全部门禁审计（以 `--list` 为准）；
 （数字由 `python3 tools/check-doc-facts.py` 校验，改完审计顺手跑它。）
-`audits/audit-support.lisp` 是共用的 `check` 与汇总，`audits/audit-tools.lisp` 负责
-命令表按键 dump。跑单个：`sbcl --non-interactive --load check-undo.lisp`。
+`audits/audit-support.lisp` 是共用的 `check` 与汇总，`audits/audit-gui.lisp` 是
+GUI 审计共用的 `wait-until`，`audits/audit-tools.lisp` 负责命令表按键 dump。
+跑单个：`sbcl --non-interactive --load check-undo.lisp`。
 
 ## 四、tools/ — 生成与探针
 

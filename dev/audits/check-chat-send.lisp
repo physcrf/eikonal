@@ -10,6 +10,7 @@
 ;;; 错误消息再收尾，不影响要验的同步链路。
 (cl:in-package #:cl-user)
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
+(load (merge-pathnames "audit-gui.lisp" *load-truename*))
 (load (merge-pathnames "audit-support.lisp" *load-truename*))
 (setf (uiop:getenv "EIKONAL_STATE_DIR") "/tmp/eikonal-chat-send-audit/")
 (handler-bind ((warning #'muffle-warning))
@@ -22,10 +23,6 @@
    (setf *frame* (eikonal.clim:make-application-frame 'eikonal.editor.base::eikonal))
    (eikonal.clim:run-frame-top-level *frame*))
  :name "chat-send-audit")
-
-(defun wait-until (predicate &key (seconds 10))
-  (loop repeat (round (* seconds 200)) until (funcall predicate) do (sleep 0.005))
-  (funcall predicate))
 
 (wait-until (lambda () (typep *frame* 'eikonal.clim:application-frame)) :seconds 30)
 (sleep 2)

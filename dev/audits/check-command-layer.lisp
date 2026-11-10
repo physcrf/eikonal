@@ -4,17 +4,10 @@
 (cl:in-package #:cl-user)
 
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
+(load (merge-pathnames "audit-support.lisp" *load-truename*))
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.editor" :silent t))
 
-(defvar *checks* 0)
-(defvar *failures* 0)
-
-(defun check (name value &optional detail)
-  (incf *checks*)
-  (cond (value (format t "~&@@@ 通过 ~a~@[  ~a~]~%" name detail))
-        (t (incf *failures*)
-           (format t "~&@@@ 失败 ~a~@[  ~a~]~%" name detail))))
 
 (let* ((table (eikonal.clim:find-command-table
                'eikonal.editor.base::global-table))

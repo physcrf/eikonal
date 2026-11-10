@@ -10,6 +10,7 @@
 ;;;      没有从渲染文本反解析的路径。
 (cl:in-package #:cl-user)
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
+(load (merge-pathnames "audit-gui.lisp" *load-truename*))
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.editor" :silent t)
   (ql:quickload "eikonal.api" :silent t))
@@ -180,12 +181,6 @@
                   'eikonal.editor.base::eikonal))
    (eikonal.clim:run-frame-top-level *frame*))
  :name "platform-same-source-audit")
-
-(defun wait-until (predicate &key (seconds 30))
-  (loop repeat (round (* seconds 100))
-        until (funcall predicate)
-        do (sleep 0.01))
-  (funcall predicate))
 
 (wait-until (lambda () (and *frame*
                             (eq (ignore-errors (eikonal.clim:frame-state *frame*))

@@ -6,15 +6,9 @@
 ;;; 注册/摘除，以及「核心镜像不加载 eikonal.smex」。
 (cl:in-package #:cl-user)
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
+(load (merge-pathnames "audit-gui.lisp" *load-truename*))
+(load (merge-pathnames "audit-support.lisp" *load-truename*))
 (handler-bind ((warning #'muffle-warning)) (ql:quickload "eikonal.editor" :silent t))
-
-(defvar *checks* 0)
-(defvar *failures* 0)
-(defun check (name ok &optional detail)
-  (incf *checks*)
-  (unless ok (incf *failures*))
-  (format t "~&@@@ ~:[失败~;通过~] ~a~@[  ~a~]~%" ok name detail)
-  (finish-output))
 
 (defun loaded-p (name)
   (let ((system (asdf:find-system name nil)))
@@ -104,10 +98,6 @@
                   'eikonal.editor.base::eikonal))
    (eikonal.clim:run-frame-top-level *frame*))
  :name "extended-command-fallback-audit")
-
-(defun wait-until (predicate &key (seconds 10))
-  (loop repeat (round (* seconds 200)) until (funcall predicate) do (sleep 0.005))
-  (funcall predicate))
 
 (wait-until (lambda () (typep *frame* 'eikonal.clim:application-frame))
             :seconds 30)

@@ -32,7 +32,9 @@ sbcl --non-interactive --load check-document-model.lisp
 `name/exit/duration/checks/failures` 写进 `dev/gate-report.sexp`，失败也写，
 原子替换；该文件是 gitignore 的本地产物。
 
-`audit-support.lisp` 提供共用的 `check` 与汇总；`audit-tools.lisp` 负责命令表按键 dump。
+`audit-support.lisp` 提供共用的 `check` 与汇总；`audit-gui.lisp` 提供 GUI 审计共用的
+`wait-until`（默认 30s；`push-key` / `make-buffer` / `close-frame` 的变体语义不同，
+刻意不合并）；`audit-tools.lisp` 负责命令表按键 dump。
 新增审计时：文件头写清「回答什么问题、断言几项」，在下面表里加一行，接进
 `check-all.sh`，并在 `manifest.sexp` 的 `:audits` 或 `:unmapped` 里登记
 （漏登记会被 `check-audit-contract` 拦下）。

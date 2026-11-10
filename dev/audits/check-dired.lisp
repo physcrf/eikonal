@@ -4,15 +4,10 @@
 (cl:in-package #:cl-user)
 
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
+(load (merge-pathnames "audit-gui.lisp" *load-truename*))
 (load (merge-pathnames "audit-support.lisp" *load-truename*))
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.editor" :silent t))
-
-(defun wait-until (predicate &key (seconds 10))
-  (loop repeat (round (* seconds 100))
-        until (funcall predicate)
-        do (sleep 0.01))
-  (funcall predicate))
 
 (defun wait-for-dired-pane (frame)
   (wait-until

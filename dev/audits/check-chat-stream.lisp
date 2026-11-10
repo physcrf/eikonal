@@ -13,18 +13,12 @@
 ;; 脚本按设计跑在 CL-USER（包内昵称在这里不存在，符号一律写真名）
 
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
+(load (merge-pathnames "audit-support.lisp" *load-truename*))
 
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.chat" :silent t)
   (ql:quickload "eikonal.chat.harness" :silent t))
 
-(defparameter *checks* 0)
-(defparameter *failures* 0)
-
-(defun check (label ok &optional detail)
-  (incf *checks*)
-  (format t "~&@@@ ~:[失败~;通过~] ~a~@[  ~a~]~%" ok label detail)
-  (unless ok (incf *failures*)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 1. 一个会边跑边交的后端

@@ -10,15 +10,11 @@
 ;; 脚本按设计跑在 CL-USER（包内昵称在这里不存在，符号一律写真名）
 
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
+(load (merge-pathnames "audit-support.lisp" *load-truename*))
 
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.editor" :silent t))
 
-(defparameter *failures* 0)
-
-(defun check (label ok &optional detail)
-  (format t "~&@@@ ~:[失败~;通过~] ~a~@[  ~a~]~%" ok label detail)
-  (unless ok (incf *failures*)))
 
 (defun make-buffer (&optional (text "abcdef"))
   (let ((buffer (eikonal.base:make-empty-standard-buffer)))

@@ -11,17 +11,12 @@
 (cl:in-package #:cl-user)
 
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
+(load (merge-pathnames "audit-gui.lisp" *load-truename*))
 (load (merge-pathnames "audit-support.lisp" *load-truename*))
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.editor" :silent t))
 
 ;; T8：窗口只剩 typeset 路径，本审计不再关开关。
-
-(defun wait-until (predicate &key (seconds 15))
-  (loop repeat (round (* seconds 200))
-        until (funcall predicate)
-        do (sleep 0.005))
-  (funcall predicate))
 
 (defun make-buffer (&optional (text ""))
   (let ((buffer (eikonal.base:make-empty-standard-buffer)))

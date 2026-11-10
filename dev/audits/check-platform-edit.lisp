@@ -9,6 +9,7 @@
 (cl:in-package #:cl-user)
 ;; 脚本按设计跑在 CL-USER（包内昵称在这里不存在，符号一律写真名）
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
+(load (merge-pathnames "audit-gui.lisp" *load-truename*))
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.editor" :silent t)
   (ql:quickload "eikonal.api" :silent t))
@@ -35,12 +36,6 @@
    (setf *frame* (eikonal.clim:make-application-frame 'eikonal.editor.base::eikonal))
    (eikonal.clim:run-frame-top-level *frame*))
  :name "platform-edit-audit")
-
-(defun wait-until (predicate &key (seconds 30))
-  (loop repeat (round (* seconds 100))
-        until (funcall predicate)
-        do (sleep 0.01))
-  (funcall predicate))
 
 (wait-until (lambda () (and *frame*
                             (eq (ignore-errors (eikonal.clim:frame-state *frame*))

@@ -6,17 +6,12 @@
 ;;; 输入框自己的 document session。这里直接调命令背后的函数（不经命令循环），验数据层。
 (cl:in-package #:cl-user)
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
+(load (merge-pathnames "audit-gui.lisp" *load-truename*))
 (load (merge-pathnames "audit-support.lisp" *load-truename*))
 (setf (uiop:getenv "EIKONAL_STATE_DIR") "/tmp/eikonal-chat-input-audit/state/")
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.editor" :silent t)
   (ql:quickload "eikonal.chat" :silent t))
-
-(defun wait-until (predicate &key (seconds 15))
-  (loop repeat (round (* seconds 200))
-        until (funcall predicate)
-        do (sleep 0.005))
-  (funcall predicate))
 
 (defun push-key (frame char)
   "把 CHAR 作为真按键送进 FRAME 的命令循环（非 ASCII 走 unbound-gesture 那条路）。"

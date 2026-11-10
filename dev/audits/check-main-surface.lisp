@@ -8,6 +8,7 @@
 (cl:in-package #:cl-user)
 
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
+(load (merge-pathnames "audit-gui.lisp" *load-truename*))
 (load (merge-pathnames "audit-support.lisp" *load-truename*))
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.editor" :silent t)
@@ -47,12 +48,6 @@
            (eikonal.text.editing:point buffer)))
     (setf (eikonal.text.editing:mark-active-p site) t))
   buffer)
-
-(defun wait-until (predicate &key (seconds 15))
-  (loop repeat (round (* seconds 200))
-        until (funcall predicate)
-        do (sleep 0.005))
-  (funcall predicate))
 
 (defun surface-pane (frame)
   (eikonal.editor.base:document-surface-pane-of-frame frame))

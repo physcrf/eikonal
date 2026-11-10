@@ -7,18 +7,13 @@
 ;;; 坐标仍由 dev/repl 的探针另外验。
 (cl:in-package #:cl-user)
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
+(load (merge-pathnames "audit-gui.lisp" *load-truename*))
 (load (merge-pathnames "audit-support.lisp" *load-truename*))
 (setf (uiop:getenv "EIKONAL_STATE_DIR") "/tmp/eikonal-chat-pane-audit/state/")
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.editor" :silent t)
   (ql:quickload "eikonal.markdown" :silent t)
   (ql:quickload "eikonal.chat" :silent t))
-
-(defun wait-until (predicate &key (seconds 15))
-  (loop repeat (round (* seconds 200))
-        until (funcall predicate)
-        do (sleep 0.005))
-  (funcall predicate))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 1. 窗格几何：尺寸跟 viewport，region 原点钉在 (0,0)

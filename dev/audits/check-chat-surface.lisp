@@ -4,6 +4,7 @@
 (cl:in-package #:cl-user)
 
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
+(load (merge-pathnames "audit-gui.lisp" *load-truename*))
 (load (merge-pathnames "audit-support.lisp" *load-truename*))
 (setf (uiop:getenv "EIKONAL_STATE_DIR")
       "/tmp/eikonal-chat-surface-audit/state/")
@@ -12,12 +13,6 @@
   (ql:quickload "eikonal.chat" :silent t)
   ;; 窄宽/主题那一段直接渲染成 raster pattern。
   (ql:quickload "eikonal.clim.raster-image" :silent t))
-
-(defun wait-until (predicate &key (seconds 10))
-  (loop repeat (round (* seconds 100))
-        until (funcall predicate)
-        do (sleep 0.01))
-  (funcall predicate))
 
 ;; 真窗口里聊天外观是加载的（见 GUI 的 LOAD-CONFIGURED-THEME）：不加载就只有纯文本
 ;; 档，过程行没有图标/「思考」标题，摘要也换一条路拼（见 MESSAGE-NODE-CHILDREN）。

@@ -10,6 +10,7 @@
 ;;;   5. 坏页面 / 包加载失败 / 损坏快照各有逃生口（:OPEN-SOURCE / :SKIP / :DISCARD）。
 (cl:in-package #:cl-user)
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
+(load (merge-pathnames "audit-gui.lisp" *load-truename*))
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.editor" :silent t)
   (ql:quickload "eikonal.api" :silent t)
@@ -29,12 +30,6 @@
    (setf *frame* (eikonal.clim:make-application-frame 'eikonal.editor.base::eikonal))
    (eikonal.clim:run-frame-top-level *frame*))
  :name "restart-audit")
-
-(defun wait-until (predicate &key (seconds 30))
-  (loop repeat (round (* seconds 100))
-        until (funcall predicate)
-        do (sleep 0.01))
-  (funcall predicate))
 
 (wait-until (lambda () (and *frame*
                             (eq (ignore-errors (eikonal.clim:frame-state *frame*))

@@ -6,6 +6,7 @@
 ;;; 动画时钟应把帧从 0 推到 1，并且窗格的动画对象表和下一拍都还在。
 (cl:in-package #:cl-user)
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
+(load (merge-pathnames "audit-gui.lisp" *load-truename*))
 (load (merge-pathnames "audit-support.lisp" *load-truename*))
 
 (handler-bind ((warning #'muffle-warning))
@@ -15,12 +16,6 @@
 
 (defparameter *fixture*
   (merge-pathnames "eikonal.image/tests/fixtures/big.png" (truename *workspace*)))
-
-(defun wait-until (predicate &key (seconds 10))
-  (loop repeat (round (* seconds 200))
-        until (funcall predicate)
-        do (sleep 0.005))
-  (funcall predicate))
 
 (defun close-frame (frame)
   (ignore-errors (eikonal.clim:frame-exit frame))

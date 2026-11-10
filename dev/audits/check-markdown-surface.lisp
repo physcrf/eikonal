@@ -7,16 +7,11 @@
 ;;;   sbcl --non-interactive --load check-markdown-surface.lisp
 (cl:in-package #:cl-user)
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
+(load (merge-pathnames "audit-gui.lisp" *load-truename*))
 (load (merge-pathnames "audit-support.lisp" *load-truename*))
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.editor" :silent t)
   (ql:quickload "eikonal.markdown" :silent t))
-
-(defun wait-until (predicate &key (seconds 15))
-  (loop repeat (* seconds 100)
-        when (funcall predicate) return t
-        do (sleep 0.01)
-        finally (return nil)))
 
 (defun wait-for-surface (frame)
   (wait-until (lambda ()

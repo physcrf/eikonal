@@ -11,6 +11,7 @@
 ;;;   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load check-theme.lisp
 (cl:in-package #:cl-user)
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
+(load (merge-pathnames "audit-gui.lisp" *load-truename*))
 (load (merge-pathnames "audit-support.lisp" *load-truename*))
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.editor" :silent t)
@@ -21,12 +22,6 @@
 
 (defun close-frame (frame)
   (ignore-errors (eikonal.clim:frame-exit frame)))
-
-(defun wait-until (predicate &key (seconds 15))
-  (loop repeat (round (* seconds 200))
-        until (funcall predicate)
-        do (sleep 0.005))
-  (funcall predicate))
 
 (defun disable-all-themes ()
   (dolist (name (eikonal.theme:custom-enabled-themes))

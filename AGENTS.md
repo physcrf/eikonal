@@ -67,7 +67,7 @@ dev/gate-status.sh              # 或在脚本里：flock -n .eikonal-gate.lock 
 | 按改动选审计 | `./dev/check-all.sh --changed` | 0–几条，秒级到几分钟 |
 | 日常小改 | `./dev/check-all.sh` | 结构 + 构建，几分钟 |
 | 只跑相关审计 | `./dev/check-all.sh --only 'chat-*,layout-*'` | 每个审计 20–40 秒 |
-| 合并 / 发版前 | `./dev/check-all.sh --full` | 全部审计（124 个），约 10 分钟（冷编译更久） |
+| 合并 / 发版前 | `./dev/check-all.sh --full` | 全部审计（数量以 `--list` 为准），约 10–15 分钟（冷编译更久） |
 | 跨仓集成 | `./dev/check-all.sh --workspace` | 更久，另加载 harness 全量伞 |
 
 `./dev/check-all.sh --list` 列出所有审计名，`--list --only 'chat-*'` 预览筛选
