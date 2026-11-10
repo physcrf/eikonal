@@ -209,18 +209,22 @@ the stale copy.
                                 :command-table api:global-table)
     ((object 'rich-text-run :prompt "rich text"))
   "读一个 plist 作为新的属性表；改对象并刷新所有引用它的 decoration。"
-  (let* ((default (format nil "~s" (rich-text-attributes object)))
-         (text (eikonal.clim:accept 'string :prompt "Attributes (plist)"
-                                    :default default))
-         (attributes (let ((*read-eval* nil)
-                           (*package* (find-package '#:cl-user)))
-                       (read-from-string text))))
-    (unless (and (listp attributes) (evenp (length attributes)))
-      (error "属性表必须是偶数长度的 plist：~s" attributes))
-    (setf (rich-text-attributes object) attributes)
-    (refresh-rich-text-in-frame eikonal.clim:*application-frame* object)
-    (api:refresh-current-pane eikonal.clim:*application-frame*)
-    attributes))
+  (let* ((frame eikonal.clim:*application-frame*)
+         (default (format nil "~s" (rich-text-attributes object)))
+         (text (eikonal.editor.base:read-minibuffer-line
+                (eikonal.clim:frame-standard-input frame)
+                "Attributes (plist): "
+                :default default)))
+    (when text
+      (let ((attributes (let ((*read-eval* nil)
+                              (*package* (find-package '#:cl-user)))
+                          (read-from-string text))))
+        (unless (and (listp attributes) (evenp (length attributes)))
+          (error "属性表必须是偶数长度的 plist：~s" attributes))
+        (setf (rich-text-attributes object) attributes)
+        (refresh-rich-text-in-frame eikonal.clim:*application-frame* object)
+        (api:refresh-current-pane eikonal.clim:*application-frame*)
+        attributes))))
 
 (defun rich-text-at-point (&optional (buffer (api:current-buffer)))
   "The rich-text run covering BUFFER's point, or NIL.
@@ -252,17 +256,21 @@ enough.
     (if (null object)
         (eikonal.esclados.minibuffer:display-message "光标处没有富文本。")
         (let* ((default (format nil "~s" (rich-text-attributes object)))
-               (text (eikonal.clim:accept 'string :prompt "Attributes (plist)"
-                                          :default default))
-               (attributes (let ((*read-eval* nil)
-                                 (*package* (find-package '#:cl-user)))
-                             (read-from-string text))))
-          (unless (and (listp attributes) (evenp (length attributes)))
-            (error "属性表必须是偶数长度的 plist：~s" attributes))
-          (setf (rich-text-attributes object) attributes)
-          (refresh-rich-text-in-frame eikonal.clim:*application-frame* object)
-          (api:refresh-current-pane eikonal.clim:*application-frame*)
-          attributes))))
+               (text (eikonal.editor.base:read-minibuffer-line
+                      (eikonal.clim:frame-standard-input
+                       eikonal.clim:*application-frame*)
+                      "Attributes (plist): "
+                      :default default)))
+          (when text
+            (let ((attributes (let ((*read-eval* nil)
+                                    (*package* (find-package '#:cl-user)))
+                                (read-from-string text))))
+              (unless (and (listp attributes) (evenp (length attributes)))
+                (error "属性表必须是偶数长度的 plist：~s" attributes))
+              (setf (rich-text-attributes object) attributes)
+              (refresh-rich-text-in-frame eikonal.clim:*application-frame* object)
+              (api:refresh-current-pane eikonal.clim:*application-frame*)
+              attributes))))))
 
 (eikonal.esclados.command-table-manipulation:set-key
  'edit-rich-text-at-point 'api:global-table

@@ -1,6 +1,6 @@
 # CL1 — 从 eikonal.clim 摘掉 Cluffer（Edward input editor）
 
-> 状态：**design**（2026-11-10 立项，未开工）。
+> 状态：**in progress**（2026-11-10 开工；P0/P1 完成，P2 进行中）。
 > 前置：[DS1](DS1-single-storage.md) 已完成，eikonal 核心不再依赖 Cluffer。
 > 相关：[document-contract.md](../document-contract.md)、
 > [architecture.md](../architecture.md) §2.1、[status.md](../status.md) §3.4。
@@ -166,3 +166,63 @@ eikonal 实际使用情况
 - 改动文件：
 - 跑过的命令与数字：
 - 遗留 / 阻塞：
+
+## 10. P0 盘点与路线决定（2026-11-10）
+
+### 10.1 Cluffer 引用面
+
+| 文件 | 行数 | `eikonal.cluffer` 引用 | 作用 |
+| --- | ---: | ---: | --- |
+| `toolkits/clim/system/internal-buffer.lisp` | 643 | 162 | 输入编辑的行缓冲、游标、slide、kill ring |
+| `toolkits/clim/input-editor/edward.lisp` | 547 | 70 | Edward 命令层 |
+| `toolkits/clim/system/cluffer-clim.lisp` | 248 | 28 | Cluffer 行/游标实现（gap buffer） |
+| `toolkits/clim/input-editor/editing-stream.lisp` | 850 | 21 | `standard-input-editing-stream` |
+| `toolkits/clim/input-editor/gadgets.lisp` | 287 | 12 | text-field / text-editor pane |
+| `toolkits/clim/eikonal.clim.core.asd` | — | 1 | `core/streams` 的 `:depends-on` |
+
+消费者只有输入编辑这条链：`cluffer-clim` 只被 `internal-buffer` 用；`internal-buffer`
+的符号只被 edward / editing-stream / gadgets 用。silex、examples、tests 不直接用
+Cluffer 的类型或函数。
+
+### 10.2 eikonal 的 8 处 `accept`
+
+- `dired-actions.lisp` 6 处：删除确认、立即删除、复制、改名、建目录、打开目录。
+- `rich-text/rich-text.lisp` 2 处：属性表编辑（presentation 入口与「光标处」入口）。
+
+它们都在命令体内，按键可到；但本树的迷你缓冲不是 interactor，CLIM `ACCEPT`
+在这条路上不可用（`extended-command.lisp` 文件头与 `chat-input.lisp` 的
+「唯一一条路」注释都记了实测的 `The function COMMON-LISP:STREAM is undefined`）。
+`mode.lisp` 的两个 `define-presentation-method accept` 不是调用点：M-x 的必填参数由
+`read-command-arguments` 按呈现类型直接读（`mode` 走 `find-mode`），不经过 CLIM
+ACCEPT。
+
+### 10.3 基线
+
+- `ql:quickload "eikonal.clim.core/streams"`：OK。
+- `asdf:test-system "eikonal.clim/test"`：2089 checks，2088 pass，1 个已知失败
+  `TEXT-SELECTION.SMOKE`（与 README 记的基线一致）。
+
+### 10.4 路线：B（换实现，不整块删）
+
+A 方案不可行：`standard-input-editing-stream` 不只被 eikonal 的旧 accept 调用点用，
+CLIM 自己的 `ACCEPT`（`input-editor/accept.lisp`、`commands/processor.lisp`）、
+accept-values 对话框（`dialogs/`）和 text-field / text-editor pane
+（`input-editor/gadgets.lisp`）都建立在它上面。整块删会删掉仍工作的 CLIM 设施，
+不是「只删 Cluffer」。
+
+因此走 B：Edward 命令层、editing-stream、gadgets 原样保留，底层换成树内
+`eikonal.clim.line-buffer`——缓冲区是行的向量，行是 gap buffer；保留游标
+left/right sticky、slide、行号、以及 editing-stream 需要的 create/modify 时间戳
+更新协议。
+
+## 11. P1 结果（2026-11-10）
+
+- `dired-actions.lisp` 的 6 处 `eikonal.clim:accept` 换成
+  `read-minibuffer-line (eikonal.clim:frame-standard-input frame) ...`；
+  `:default` 保留（空输入取默认值），Escape 仍按取消处理。
+- `rich-text.lisp` 的 2 处同样换掉；取消时不再读 `nil`，命令直接返回。
+- `mode.lisp` 的两个 presentation `accept` 方法保留：它们不经过本树的命令参数
+  读取，也不影响 P2；若 P2 后确认无调用再一并删。
+- 门禁：`./dev/check-all.sh --changed` → `=== CHECK-ALL-OK ===`
+  （结构 + 编辑器构建、`storage-boundary`、`document-unification`；
+  `document-unification` 首次 exit 1，重跑通过）。

@@ -80,9 +80,9 @@
        (eikonal.esclados.minibuffer:display-message
         "没有待删除的条目（先按 d）。"))
       (t
-       (let ((answer (eikonal.clim:accept
-                      'string
-                      :prompt (format nil "删除 ~d 项？(yes/no)" (length paths))
+       (let ((answer (read-minibuffer-line
+                      (eikonal.clim:frame-standard-input frame)
+                      (format nil "删除 ~d 项？(yes/no) " (length paths))
                       :default "no")))
          (if (not (dired-yes-p answer))
              (eikonal.esclados.minibuffer:display-message "取消。")
@@ -129,9 +129,9 @@
       ((null paths)
        (eikonal.esclados.minibuffer:display-message "光标处没有条目。"))
       ((not (dired-yes-p
-             (eikonal.clim:accept
-              'string
-              :prompt (format nil "删除 ~d 项？(yes/no)" (length paths))
+             (read-minibuffer-line
+              (eikonal.clim:frame-standard-input frame)
+              (format nil "删除 ~d 项？(yes/no) " (length paths))
               :default "no")))
        (eikonal.esclados.minibuffer:display-message "取消。"))
       (t
@@ -148,9 +148,9 @@
          (dired (dired-current))
          (paths (and dired (dired-action-paths dired))))
     (when (and paths (plusp (length paths)))
-      (let ((target (eikonal.clim:accept
-                     'string
-                     :prompt "Copy to directory"
+      (let ((target (read-minibuffer-line
+                     (eikonal.clim:frame-standard-input frame)
+                     "Copy to directory: "
                      :default (namestring (dired-document-directory dired)))))
         (when (and target (plusp (length target)))
           (multiple-value-bind (copied errors)
@@ -171,9 +171,9 @@
              (default (if many-p
                           (namestring (dired-document-directory dired))
                           (namestring (first paths))))
-             (input (eikonal.clim:accept
-                     'string
-                     :prompt (if many-p "Move to directory" "New name")
+             (input (read-minibuffer-line
+                     (eikonal.clim:frame-standard-input frame)
+                     (if many-p "Move to directory: " "New name: ")
                      :default default)))
         (when (and input (plusp (length input)))
           (let ((target (uiop:parse-native-namestring input)))
@@ -193,7 +193,9 @@
   (let* ((frame eikonal.clim:*application-frame*)
          (dired (dired-current)))
     (when dired
-      (let ((name (eikonal.clim:accept 'string :prompt "Create directory")))
+      (let ((name (read-minibuffer-line
+                   (eikonal.clim:frame-standard-input frame)
+                   "Create directory: ")))
         (when (and name (plusp (length name)))
           (handler-case
               (progn
@@ -250,9 +252,12 @@
                       :command-table global-table)
     ()
   "问一个目录，用 dired 打开。"
-  (let* ((default (namestring (uiop:getcwd)))
-         (input (eikonal.clim:accept 'string :prompt "Directory"
-                                     :default default)))
+  (let* ((frame eikonal.clim:*application-frame*)
+         (default (namestring (uiop:getcwd)))
+         (input (read-minibuffer-line
+                 (eikonal.clim:frame-standard-input frame)
+                 "Directory: "
+                 :default default)))
     (when (and input (plusp (length input)))
       (let ((directory (uiop:ensure-directory-pathname
                         (uiop:parse-native-namestring input))))
