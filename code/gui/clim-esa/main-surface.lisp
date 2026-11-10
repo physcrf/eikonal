@@ -52,8 +52,8 @@ PANE 缺省取主编辑区当前窗格。
 (defun document-position-line-column (document position)
   "DOCUMENT 的 POSITION → (values line column)。
 
-BUFFER（STANDARD-BUFFER）直接走 adapter 的 DOCUMENT-POSITION-BUFFER-LOCATION，
-和 surface / `.eik` 的换算是同一个定义；其他 document 按节点序列算，作为回退。
+BUFFER 直接走 BASE:DOCUMENT-POSITION-LINE-COLUMN（text-buffer 与 surface /
+`.eik` 用同一个定义）；其他 document 按节点序列算，作为回退。
 
 位置是**缝隙**：LINE-BREAK 上的位置是这一行的**行尾**，不是下一行的行首。返回
 下一行行首会让「C-e 停在行尾再回 line view」把 point 写到错行（见
@@ -61,7 +61,7 @@ RETURN-BUFFER-FROM-DOCUMENT-SURFACE）。"
   (flet ((canonical (candidate)
            ;; 协议规定 text run 的 offset < length，末尾缝隙写成下一个节点 offset 0。
            ;; surface 的 CHAT-INPUT-POSITION-FOR-FLAT（以及旧的调用点）仍可能用
-           ;; (最后一个文本节点, length) 表示末尾；交给 adapter 前先折一次。
+           ;; (最后一个文本节点, length) 表示末尾；换算前先折一次。
            (let* ((index (eikonal.document:document-position-index candidate))
                   (offset (eikonal.document:document-position-offset candidate))
                   (node (and (< index

@@ -67,7 +67,7 @@
 | [eikon-mode.md](eikon-mode.md) | `.eikon` 全量文档模式、格式 v3、嵌入文档；目标是与 `.md` 共用同一套 document 模型，页面是 codec | current |
 | [image.md](image.md) | 图片对象、位图/SVG 后端、缓存/尺寸/插入与 PDF 边界 | design |
 | [link-system.md](link-system.md) | 链接对象/文本链接、打开入口、点击/跟随、编辑与主题 | current |
-| [soft-wrap.md](soft-wrap.md) | 软换行：断行机会、贪心规则、与 Cluffer 行粒度的边界 | design |
+| [soft-wrap.md](soft-wrap.md) | 软换行：断行机会、贪心规则、与行粒度的边界 | design |
 | [autosave.md](autosave.md) | 自动保存与崩溃恢复：范围、快照格式、恢复命令、边界 | current |
 | [formula-nodes.md](formula-nodes.md) | K1 公式节点写路径：设计与落地规划 | design |
 
@@ -77,12 +77,10 @@
 
 ### 当前任务（待开工/进行中）
 
-队列只有 [tasks/README.md](tasks/README.md) §1 的 DS1（单一存储：去掉 cluffer，
-document 成为唯一存储）——**in-progress**（2026-11-09：P0 决策/基线/盘点 + P1
-text-document backend 与 conformance 完成，G0/G1 通过；P2 已完成（后端中立访问器 + document cursor + buffer-mixins
-中立化；应用层 cluffer/buf 清零），P3 已有 text-buffer、装饰统一与 .txt/scratch/聊天切换，下一步包菜单与 P4），见
-[tasks/DS1-single-storage.md](tasks/DS1-single-storage.md)；它重开的
-[document-contract.md](document-contract.md) §6 已按 G0 修订（§6.1）。
+DS1（单一存储：去掉 cluffer，document 成为唯一存储）已 **完成**（2026-11-10，
+P0–P4 全部落地，门禁 127/127），见
+[tasks/DS1-single-storage.md](tasks/DS1-single-storage.md)。当前没有排队中的大任务；
+它重开的 [document-contract.md](document-contract.md) §6 已按 G0 修订（§6.1）。
 
 W1–W4、LP1 与更早的 UD1/WB1/EV1/Q1 均已完成并归档，完整索引见
 [archive/README.md](archive/README.md)。新工作按 [status.md](status.md) §3 缺口排队。

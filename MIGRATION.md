@@ -16,15 +16,13 @@
 | CLIM | [`../eikonal.clim/`](../eikonal.clim)（独立仓） | CLIM 实现、SDL2 后端与 SDL2 绑定（`sdl2/`） |
 | cl-sdl2 | [`../eikonal.clim/sdl2/`](../eikonal.clim/sdl2) | SDL2 的 Lisp 绑定（2026-10-25 并回 CLIM 仓） |
 | esclados | [`esclados/`](esclados) | ESA 应用框架 |
-| cluffer | [`cluffer/`](cluffer) | 缓冲区协议库 |
 | text.editing | [`text-editing/`](text-editing) | 文本编辑操作协议 |
-| stealth-mixin | [`stealth-mixin/`](stealth-mixin) | stealth mixin 类工具 |
 | typesetting | [`../eikonal.math/typesetting/`](../eikonal.math/typesetting/) | 数学排版引擎（已并入 math） |
 | utilities.print-items | [`utilities/print-items/`](utilities/print-items) | 对象摘要打印库 |
 
 TeXmacs 只在生成数学符号表时作只读参考，不入库、不参与构建。
 
-2026-10-29：Cluffer 只**新增** `cluffer/document/` 与独立系统
+2026-10-29（历史；DS1 P4 已整体删除，见 §2）：Cluffer 只**新增** `cluffer/document/` 与独立系统
 `eikonal.cluffer.document`（按行缓存的 document 视图）；`cluffer/base/`、
 `standard-line/`、`standard-buffer/` 等 upstream 文件未改，保持可合并。该系统的
 依赖由 `eikonal.base` 指向它，不反向修改 `eikonal.cluffer.asd`。
@@ -35,6 +33,10 @@ TeXmacs 只在生成数学符号表时作只读参考，不入库、不参与构
 整体从树里删除，这些仓库随之删除：`eclector`、`incrementalist`、
 `concrete-syntax-tree`、`trucler`、`spell`、`bitfield`、`utilities/print-tree`、
 `cluffer-emacs-compatibility`。它们的历史仍在 `import/*` 标签里（`git tag -l 'import/*'`）。
+
+2026-11-10（DS1 P4）：`cluffer/`（缓冲区协议库）与 `stealth-mixin/`（MOP mixin 工具）
+随单一存储重构删除；文件元数据成为 `base:buffer` 的槽，正文存储统一到 document
+节点树。历史仍在 `import/*` 标签里。
 
 ## 3. 改名规则
 

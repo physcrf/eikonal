@@ -170,13 +170,13 @@ document 模型的 codec（[UD1](archive/2026-11-UD1-unified-document.md)，已�
 `C-x C-s` 走 session/save-buffer-file，回 line view 时把光标写回 point；surface
 命令表里 `M-w` 复制选区、`C-y` 把 kill ring 纯文本插回，`C-s` / `C-r` 在
 document 纯文本上搜索并把命中变成选区。打开 legacy `.eik` 时也在主窗格装 tree session
-（对象不经过 Cluffer），C-x C-s 原子写回；回 line view 时把最新页面序列化成只读
+（对象不经过 buffer 行），C-x C-s 原子写回；回 line view 时把最新页面序列化成只读
 源码缓冲区显示，再 `C-x C-v` 复用同一棵 tree document。输入法的 preedit 与候选框
 定位已接 surface（`NOTE-TEXT-INPUT-POSITION`）；txt/md/eik surface 都可再分窗：新窗格用同一 document 的新 session（复制当前
 view state、undo/redo 栈，各窗光标/滚动独立），回 line view 时一起摘掉。surface 编辑键把回车、
 C-k、C-w、C-y、C-d、C-x u 翻成 `session-edit`；选区/行尾端点先折成 fragment
 合法边界；C-M-0 能关掉分窗 surface。没绑定的可打印字符（汉字/IME 提交）也路由到
-`com-document-editor-insert`，不落回 Cluffer。回 line view 时把 surface 的滚动量也
+`com-document-editor-insert`，不落回 buffer 行编辑。回 line view 时把 surface 的滚动量也
 写回 line view 的 viewport；C-M-0 关分窗，C-M-1 在额外 surface 上会把它提升为主
 surface 并摘掉原来的主窗格。
 

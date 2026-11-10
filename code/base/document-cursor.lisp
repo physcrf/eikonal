@@ -2,7 +2,7 @@
 ;;;
 ;;; 依赖方向：eikonal.base 依赖 eikonal.text.editing，反向不行；所以 cursor 类与
 ;;; 它的方法住在 base，text-editing 只提供 generic（MAKE-BUFFER-POINT /
-;;; CURSOR-ATTACHED-P / DETACH-CURSOR / CURSOR-LINE-NUMBER / …）和 cluffer 方法。
+;;; CURSOR-ATTACHED-P / DETACH-CURSOR / CURSOR-LINE-NUMBER / …）和 document 方法。
 ;;; SITE 的初始化从这里拿 point，不再 MAKE-INSTANCE 具体 cursor 类。
 ;;;
 ;;; 位置模型与 text-document 一致：一个 document position；行/列由 text-document 的
@@ -24,7 +24,7 @@
                      (document-cursor-error-direction condition))))
   (:documentation
    "光标在文档开头/末尾还继续移动或删除。应用层用
-EDIT:BUFFER-BOUNDARY-ERROR-P 判断它，与 Cluffer 的 end/beginning-of-buffer 同义。"))
+EDIT:BUFFER-BOUNDARY-ERROR-P 判断它，语义同旧 Cluffer 的 end/beginning-of-buffer。"))
 
 (define-condition document-cursor-range-error (edit:editing-condition error)
   ((line :initarg :line :reader document-cursor-error-line)
@@ -34,7 +34,7 @@ EDIT:BUFFER-BOUNDARY-ERROR-P 判断它，与 Cluffer 的 end/beginning-of-buffer
                      (document-cursor-error-line condition)
                      (document-cursor-error-column condition))))
   (:documentation
-   "MOVE-CURSOR-TO-LINE 给了不存在的行/列。与 Cluffer 的 end-of-line 同义：
+   "MOVE-CURSOR-TO-LINE 给了不存在的行/列。语义同旧 Cluffer 的 end-of-line：
 调用方应当先 clamp；越界是程序错误。"))
 
 (defclass document-cursor ()

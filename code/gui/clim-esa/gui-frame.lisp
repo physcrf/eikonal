@@ -84,7 +84,7 @@ pass it back as EDITOR-EDIT's expect_revision instead of re-reading the text.
 Reads use BUFFER-AI-TEXT (an object-bearing buffer is shown as its runnable
 document form rather than the printed `#<FORMULA …>`); the one write is EDIT:
 EDITOR-EDIT-IN-FRAME runs a revision-checked transaction on the target document.
-Both keep Cluffer/frame state on FRAME's thread.
+Both keep buffer/frame state on FRAME's thread.
 "
   (eikonal.chat:make-editor-bridge
    :list-buffers (lambda ()
@@ -116,7 +116,7 @@ Both keep Cluffer/frame state on FRAME's thread.
    :edit (lambda (designator revision ops)
            (editor-edit-in-frame designator revision ops frame))
    :query (lambda (op args)
-            ;; 回合线程不能直接读 frame/Cluffer：:commands/:buffer/:selection/... 走
+            ;; 回合线程不能直接读 frame/buffer：:commands/:buffer/:selection/... 走
             ;; 与 :list-buffers 同一个交接（EDITOR-CALL-ON-FRAME）。:page/:call-command
             ;; 与运行时查询各有自己的路径，别在这里包（见 PLATFORM-FRAME-LOCAL-OPS）。
             (if (platform-frame-local-op-p op)

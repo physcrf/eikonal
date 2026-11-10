@@ -28,8 +28,8 @@
   会报同样的错。"
   (handler-case
       (progn (edit:move cursor unit direction) cursor)
-    ;; 缓冲区边界（现在是 Cluffer 的 end/beginning-of-buffer，后端换成
-    ;; text-document 时只改 BUFFER-BOUNDARY-ERROR-P 的方法）。
+    ;; 缓冲区边界（document cursor 的 beginning/end-of-buffer；命令层只看
+    ;; BUFFER-BOUNDARY-ERROR-P，不认具体后端）。
     (error (condition)
       (if (edit:buffer-boundary-error-p condition)
           nil
@@ -164,7 +164,7 @@
          (fragment (and killp (kill-fragment buffer unit direction)))
          (range    (deletion-range buffer unit direction)))
     ;; T7：所有 DELETE 都走 document 区间；表达式单位没有节点区间时不做直写，
-    ;; 避免命令层再出现第二条 Cluffer 写路径。
+    ;; 避免命令层再出现第二条 raw 写路径。
     (when range
       (delete-document-range buffer range))
     (when killp

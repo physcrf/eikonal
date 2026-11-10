@@ -13,7 +13,7 @@
 也不知道什么是 PNG：想放进行里，只要实现三个方法。
 
 ```
-Cluffer buffer        一行 = item 的向量（item 可以是字符，也可以是任何对象）
+text-buffer / document  一行 = 节点序列（节点可以是字符 run、断行或任意对象）
    │
    ├── decorations   （属性：:text-style :ink :background-ink …，按 (行,列) 区间挂）
    │
@@ -30,7 +30,7 @@ Cluffer buffer        一行 = item 的向量（item 可以是字符，也可以
 
 ## 1. 为什么不是「把属性塞进 buffer item」
 
-`text.editing` 的命令、Cluffer 的行、`whitespacep` / `insert-item` 都按 **item** 工作；
+`text.editing` 的命令、buffer 的行、`whitespacep` / `insert-item` 都按 **item** 工作；
 一旦 item 变成「带属性的字符」，每个编辑命令、每次比较都要认识属性。所以采用 Emacs 的
 另一种思路：**属性在缓冲区之外**，由产生它的一方维护。代价是属性不会自动随编辑移动；
 框架提供算术，调用与否由扩展决定。
@@ -41,19 +41,20 @@ Cluffer buffer        一行 = item 的向量（item 可以是字符，也可以
 
 `code/base/decorations.lisp`
 
-- item 是 Cluffer 的行内容；编辑命令按 item 移动/删除，所以一个「行内对象」在光标看来
+- item 是 buffer 行里的内容（text-buffer 里是 text-run / line-break / inline-object）；
+  编辑命令按 item 移动/删除，所以一个「行内对象」在光标看来
   就是一个位置。
 - decoration = 半开区间 `[start, end)`（行/列）+ plist；**新的覆盖旧的**。
 - 框架认识的属性：`:text-style`、`:ink`、`:background-ink`、`:presentation`；
   其余原样携带（链接、拼写状态、来源信息……）。
-- `decorated-buffer-mixin` 挂在 `standard-buffer` 上；每次增删记录**最小受影响行**，
+- `decorated-buffer-mixin` 挂在 `text-buffer` 上；每次增删记录**最小受影响行**，
   显示层据此只重算/重画受影响的部分。
 - API：`add-decoration`、`clear-decorations`、`line-decoration-list`、
   `decoration-attributes-at`、`decoration-covers-p`，以及插入/删除/切行/并行的平移函数。
 
 ### 2.2 显示：annotation → typeset 盒 / 行
 
-`code/base/document-adapter.lisp`、`code/gui/clim-esa/base/renderer.lisp`、
+`code/base/text-document-edit.lisp`、`code/gui/clim-esa/base/renderer.lisp`、
 `code/typesetting/engine-*.lisp`、`code/gui/clim-esa/base/typeset-paint.lisp`
 
 - buffer 里的 decoration 经 `document-annotations` 投影成 **annotation**：端点从

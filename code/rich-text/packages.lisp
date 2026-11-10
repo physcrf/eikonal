@@ -1,6 +1,7 @@
 ;;; 包 EIKONAL.RICH-TEXT：一个字符串加属性组成的行内对象，以及内容样式的唯一入口。
 ;;;
-;;; 它现在是核心系统：依赖 editor.base / base / clim / cluffer，不再依赖 eikonal.api。
+;;; 它现在是核心系统：依赖 editor.base / clim（base 随 editor.base 进来），不再依赖
+;;; eikonal.api。
 ;;; 为了让 rich-text.lisp 继续用 API: 前缀，这里定义一个窄的私有重导出包
 ;;; EIKONAL.RICH-TEXT.API，只导出它真正用到的符号。
 

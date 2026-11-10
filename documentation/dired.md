@@ -112,7 +112,7 @@ eikonal/code/gui/clim-esa/
 ### 3.2 对象
 
 ```lisp
-(defclass dired-buffer (base:standard-buffer)
+(defclass dired-buffer (base:text-buffer)
   ((directory      :initarg :directory :accessor dired-buffer-directory)
    (entries        :initform #()       :accessor dired-buffer-entries)
    (marks          :initform (make-hash-table :test #'equal)

@@ -135,9 +135,9 @@ from, and a split layout can show the same buffer in more than one.
   frame)
 
 (defun item-at-point (&optional (buffer (current-buffer)))
-  "The cluffer item at/next to BUFFER's point, or NIL.
+  "The buffer item at/next to BUFFER's point, or NIL.
 
-Objects like images and formulas are single cluffer items, so this is how an
+Objects like images and formulas are single buffer items, so this is how an
 at-point command finds them without a presentation.  A rich-text run is characters
 plus a decoration, so its own extension looks it up from the decoration instead.
 "

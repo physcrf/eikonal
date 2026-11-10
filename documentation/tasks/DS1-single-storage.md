@@ -191,13 +191,13 @@ caret     := atomic | editable（profile + 按 kind 覆盖）
   帮助渲染在**另一块**缓冲区上写正文，命令事务下需要挂起（复用
   `call-with-buffer-read-edits`）。位置换算改用 `document-line-column-position`。
   `check-help` 86 项、`check-package-document` 8 项、`check-packages` 54 项全绿。
-- ⬜ **还没切换**：`standard-buffer` / `derived-buffer` 仍是 Cluffer；
-  界面层的 `(typep … 'standard-buffer)`、`edit:point`、raw 写白名单、
-  transcript 重建都还没动。下一步：按审计结果把 standard-buffer 的消费者改成
-  `buffer`/document 协议，再切 `make-empty-standard-buffer` 的默认实现。
-- ⬜ 切换后跑全量 129 审计 + conformance + 基准。
-- **出口**：全量审计全绿；buffer/tree 两 backend conformance 一致；
-  性能门槛通过（或按 §5 的 fallback 设计处理）。
+- ✅ **切换收口（2026-11-10）**：`standard-buffer` 删除，默认空缓冲区走
+  `make-empty-text-buffer`（`make-empty-standard-buffer` 只留兼容名）；界面层不再有
+  `(typep … 'standard-buffer)`；`derived-buffer` 走 document 事务 + 显式关撤销；
+  `edit:point` 是 document cursor；raw 写白名单只剩 derived-buffer 一处。
+- ✅ 全量门禁 127/127、全量基准与 P1 conformance 记录见 §5/§12。
+- **出口（已达成）**：全量审计全绿；text-buffer 与 tree document 满足同一套 document
+  契约（双 backend conformance 审计随第二后端一起删除）；性能门槛通过。
 
 ### P4 — 删库（1 周）in-progress
 

@@ -69,7 +69,7 @@
 - `M-x show-chat-document` 把当前会话开成独立的 document 窗口；它和主面板共享会话
   与选择状态。
 - 缓冲区 `*chat-transcript*`（`C-c C-f` 的手动快照）只是纯文本镜像；光标/选区/折叠在
-  surface 的 session/view-state 里，不是 cluffer 光标。
+  surface 的 session/view-state 里，不是 buffer 光标。
 
 ### 3.1 光标 / 选区 / 折叠
 
@@ -227,7 +227,7 @@
   基准见 [`dev/tools/bench-chat-layout.lisp`](../dev/tools/bench-chat-layout.lisp)。
 - 折叠/选择仍有一部分建在旧视图坐标上，未完全迁到节点坐标。
 - 关会话时真拆 agent、空闲回收有手动入口；后台线程的生命周期仍在打磨。
-- 聊天输入框的整段替换走 document 写路径；直接编辑仍走 Cluffer 回落。
+- 聊天输入框的整段替换走 document 写路径；命令外的直接编辑由 document 自己开事务。
 
 ## 8. 输入法手工验证
 

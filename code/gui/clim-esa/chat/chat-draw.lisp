@@ -283,7 +283,7 @@ echo 后端）就只写目录。
 ;;;
 ;;; 视图把 `CHAT-TRANSCRIPT-ITEMS` 的项排成带样式的行：正式回答整段铺开，过程内容
 ;;; 收成一行摘要，点摘要展开。光标、选区、点击、Tab 翻折都只认这份视图的 (行, 列)，
-;;; 不碰 cluffer，也不给 2 万行做全量布局；具体样式在 CHAT-TRANSCRIPT-VIEW.LISP。
+;;; 不碰 buffer 正文，也不给 2 万行做全量布局；具体样式在 CHAT-TRANSCRIPT-VIEW.LISP。
 ;;;
 ;;; 视图文本是**每次重画现拼**的：每条消息的文本已有缓存（CHAT-MESSAGE-TRANSCRIPT-TEXT），
 ;;; 拼 740k 字符是毫秒级；真正贵的是按窗格宽度折行，那一步本来就要做。

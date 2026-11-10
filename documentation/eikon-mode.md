@@ -65,7 +65,7 @@ Lisp 页面；可以放富文本、公式、图片、链接、嵌入文档和块
 - 节点/块使用与 `.md` 目标同一套 document 协议，不是 eikon 私有的树；
 - 文本是 `text-run`，换行 `line-break`，对象 `inline-object`，块 `block`；
 - 节点属性仍是不解释的数据；样式由 rich-text 绘制；
-- 撤销/事务走 document session；Cluffer 不参与 `.eikon` 正文。
+- 撤销/事务走 document session；buffer 行存储不参与 `.eikon` 正文。
 
 ### 3.2 页面格式 v3
 

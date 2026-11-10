@@ -8,6 +8,13 @@
 
 * Introduction
 
+  #+BEGIN_QUOTE
+  eikonal fork note (2026-11-10): the Cluffer backend and its examples
+  were removed in DS1.  The protocol now runs on document cursors
+  (see CODE/BASE/DOCUMENT-CURSOR.LISP in the eikonal tree); the
+  Cluffer-based usage example below is kept as upstream history.
+  #+END_QUOTE
+
   This library provides protocols and implementations of those
   protocols for text editing operations which are required by, for
   example, text editors or commandline processors (like REPLs). This

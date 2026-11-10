@@ -611,7 +611,7 @@ returns :YES, :NO, :ALL or :QUIT.  Returns the number of replacements."
 ;;; surface 上的查询替换（K6）
 ;;; ---------------------------------------------------------------------------
 ;;;
-;;; BUFFER 版那两个循环读写 (BASE:BUFFER-TEXT BUFFER) 与 cluffer 的区间；document
+;;; BUFFER 版那两个循环读写 (BASE:BUFFER-TEXT BUFFER) 与按行/列的区间；document
 ;;; surface 上没有 buffer 可用（当前缓冲区是 NIL），这里对 session 的 document 纯文本
 ;;; 搜索、用 SESSION-EDIT :REPLACE-TEXT 落改动 —— 和 R 键命令走同一套事务/撤销。
 

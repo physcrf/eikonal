@@ -202,7 +202,7 @@ shebang → 后缀。目录配置支持 `:file-types` / `:file-names` / `:interp
   的同名例外。document 节点协议直接使用
   `eikonal.document`（协议层，不是内部边界）。
 - `eikonal.rich-text` 是核心系统，随 `eikonal.editor` 加载；它直接依赖
-  `eikonal.editor.base` / `eikonal.base` / Cluffer，不是可安装包。
+  `eikonal.editor.base` / `eikonal.base`，不是可安装包。
 - `eikonal.fold` 也是核心系统（`code/fold/`）：只依赖 CL，提供 `fold-state` 与
   `fold-group-adjacent`；`eikonal.chat` / `eikonal.editor` 依赖它，反向不成立。
 

@@ -7,7 +7,7 @@
 ;;; measured and drawn inside a line.
 ;;;
 ;;; The buffer has always been able to hold items that are not characters
-;;; (Cluffer's standard line is a vector of arbitrary objects), and the editing
+;;; (a buffer line is a vector of arbitrary objects), and the editing
 ;;; commands move over and delete them as one item each.  What was missing was
 ;;; the display side: the layout used to coerce every line to a string, so an
 ;;; item that was not a character ended in a TYPE-ERROR.

@@ -17,7 +17,7 @@ eikonal 视图（surface 的 default-view 是 textual-view，会报 no applicabl
   nil)
 
 (defun current-cursor ()
-  ;; surface 的字符光标在 session 的 view state；cluffer 光标只在 buffer 文档上
+  ;; surface 的字符光标在 session 的 view state；buffer 的 document cursor 只在 buffer 文档上
   ;; 有意义（模式行、按词移动等仍在用它）。
   (let ((window (current-surface-window)))
     (when window

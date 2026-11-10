@@ -1,6 +1,7 @@
 # 文档模型（Document Model）
 
-> 状态：current；最后核对：2026-11-06（统一模型已落地，UD1）。
+> 状态：current；最后核对：2026-11-10（DS1 P4 完成：Cluffer / standard-buffer /
+> document-adapter 已删，document 节点树是唯一存储）。
 
 > 2026-11-02：目标 A（document 是唯一编辑契约，Cluffer 是私有存储）的写路径、
 > 属性权威与迁移阶段见 [document-contract.md](document-contract.md)；本文继续描述
@@ -11,7 +12,8 @@
 > Markdown 的源码保真是 codec 的 raw span。UD1 Stage 0–5 已收口（2026-11-05），见
 > [UD1](archive/2026-11-UD1-unified-document.md)。
 >
-> 2026-10-25。**Phase 0–5 已实现**；编辑区布局仍按 Cluffer 行，是过渡。
+> 2026-10-25。**Phase 0–5 已实现**；编辑区布局按 document 节点，软换行仍是行粒度
+> （永久边界）。
 > 本文是目标模型 + 当前落地的说明；能力状态见 [status.md](status.md)，
 > 架构分层见 [architecture.md](architecture.md)。审计结论以
 > `dev/audits/check-document-*.lisp` 的输出为准。
@@ -47,9 +49,9 @@
    Markdown、纯文本都是 codec；纯文本是只有 text-run / line-break 的退化 document，
    Markdown 不是另一套文档模型。Markdown 的源码保真由 codec 的 raw span 承担，
    不是把 buffer 文本当第二份真相。
-6. **迁移期允许适配（历史）。** Cluffer 缓冲区与 decorations 在迁移期先适配成
-   document 协议，不要求一次性删除；写路径与属性权威的收口规则见
-   [document-contract.md](document-contract.md)。
+6. **迁移期允许适配（历史，已结束）。** Cluffer 缓冲区与 decorations 在迁移期先
+   适配成 document 协议；DS1 P4（2026-11-10）已删除 Cluffer 与适配层，写路径与属性
+   权威见 [document-contract.md](document-contract.md)。
 
 ### 1.1 统一模型（已落地，2026-11-05）
 
@@ -75,8 +77,9 @@
 
 - `document`：持久的节点序列，有 `revision` 与变更通知。
 - `buffer`：一个编辑会话/句柄，指向 document，并附带模式、撤销上下文等。
-- 当前 `standard-buffer` **同时**是 document 的投影和可写文本后端：插入/删除/替换
-  落到 Cluffer 编辑；`document-adapter.lisp` 负责桥接。
+- `text-buffer` 自己就是 `text-document`（正文存在节点向量里，行索引增量维护）：
+  插入/删除/替换直接落到 document 事务，没有第二层适配。tree document（`.md` /
+  `.eikon`）同样是节点即存储。
 
 ### 2.2 节点
 
@@ -157,11 +160,11 @@ annotation 是「文档范围内的属性」，与 Emacs text properties 类似�
 - `SIMPLE-DOCUMENT` 的所有编辑走事务；缓冲区也支持显式事务。
 - 空编辑是空操作：空 insert（含只有空 text-run 的节点表）、空区间 delete、空区间+
   空节点的 replace 都不开事务、不前进 revision、不通知、不进 undo，也不清 redo。
-- 命令级事务把 Cluffer 四个原始编辑的逆操作记进同一个事务；成功提交，**出错也提交
-  已完成部分**（`COMMIT-ON-ERROR`），保证部分编辑仍可撤销。
+- 命令级事务把 document 的原始编辑（insert/delete/replace、注解）的逆操作记进同一个
+  事务；成功提交，**出错也提交已完成部分**（`COMMIT-ON-ERROR`），保证部分编辑仍可撤销。
 - 连续打字的命令在 document 撤销栈里合并；三个打字命令（`COM-INSERT-ITEM` /
   `COM-DOCUMENT-EDITOR-INSERT` / `COM-CHAT-INPUT-INSERT`）都算，换行不算。`C-_` /
-  `C-?` 优先走 `DOCUMENT-UNDO` / `REDO`，没有历史时回落到 Cluffer。
+  `C-?` 只走 `DOCUMENT-UNDO` / `REDO`（没有第二套历史）。
 - 撤销归属记在 **document 事务**上（`DOCUMENT-TRANSACTION-OWNER`），不是每 session
   一个本地栈：`session-undo` 只在全局撤销栈顶那条事务属于本 session 时撤销，否则返回
   NIL、正文不变。别的窗格之后编辑过时，本窗格不能越过它回退。连续打字合并时保留最早
@@ -172,7 +175,8 @@ annotation 是「文档范围内的属性」，与 Emacs text properties 类似�
   再往外抛只会让调用方以为「没改成」）；错误报到 `*ERROR-OUTPUT*`，其余监听者照常
   收到通知。监听者里重入撤销/开事务会 signal `document-transaction-error`，同样被
   忽略并报告。审计：`check-document-transaction` 的「监听者契约」一节。
-- 直接编辑与跨缓冲区编辑仍走 Cluffer 回落路径。
+- 命令外的直接编辑由 document 自己开事务并记一条撤销；跨缓冲区编辑仍被拒绝
+  （单文档事务是永久边界）。
 
 ## 3. Kill ring
 
@@ -198,7 +202,8 @@ annotation 是「文档范围内的属性」，与 Emacs text properties 类似�
 ```
 code/document/        eikonal.document：协议 + simple-document + transaction/undo
 code/base/
-  document-adapter.lisp   缓冲区 <-> document 的桥（读 + 写）
+  text-document.lisp      行级正文 + 行索引（text-buffer 的存储）
+  text-buffer.lisp        buffer 元数据 + mode + document cursor 的 site
   decorations.lisp        annotation 的过渡实现
   kill-ring.lisp          fragment 环 + 来源
 code/gui/clim-esa/base/
@@ -209,8 +214,8 @@ code/rich-text/                                     富文本核心
 ../eikonal.math|image|markdown/                     具体对象/模式（可选包）
 ```
 
-原则：document 层不认识 CLIM/Cluffer；base 只做适配；GUI 只投影；扩展用公共 API
-或 document 协议。
+原则：document 层不认识 CLIM；base 只做适配（Cluffer 已删）；GUI 只投影；扩展用
+公共 API 或 document 协议。
 
 ## 6. 迁移状态
 
@@ -235,14 +240,14 @@ code/rich-text/                                     富文本核心
 ## 7. 风险与不做
 
 1. **性能**：不要 per-character node；默认 text-run，块级/行内对象才独立节点。
-2. **Cluffer 的线模型**：跨行块结构需要 block node；不要把表格硬塞进行。
+2. **行模型**：跨行块结构需要 block node；不要把表格硬塞进行。
 3. **两套真相**：annotation 与节点属性只能有一个权威；buffer 后端的 decorations 是
    annotation 的存储实现，不是第二份内容属性（见 document-contract.md §3）。
 4. **undo 语义**：document 事务是唯一主路径（Cluffer 旧 undo 已删），不能双重记录。
 5. **GUI 状态膨胀**：折叠、光标、滚动、焦点明确排除在 document 外。
-6. **不做**：per-character 节点、沙箱；把存储换成通用树（目标 B）已由 DS1 的 G0
-   重新立项为目标 D（[document-contract.md](document-contract.md) §6.1），实施仍受
-   DS1 的 G1–G3 门槛；结构块仍是一等节点（UD1），两者不冲突。
+6. **不做**：per-character 节点、沙箱；存储换节点（目标 D）已由 DS1 P4 实施完成
+   （[document-contract.md](document-contract.md) §6.1）；结构块仍是一等节点（UD1），
+   两者不冲突。
 
 ## 8. 相关文档
 

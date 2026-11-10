@@ -10,9 +10,9 @@
 ;;; 状态放在**缓冲区**上，不放在视图上：一个缓冲区可以在多个窗格里各有一个视图
 ;;; （窗口分区就是这样），模式是缓冲区的东西，两边看到的必须是同一个。
 ;;;
-;;; 这个 mixin 由 STANDARD-BUFFER 混进来。对别的缓冲区类型，BUFFER-MODE 与
-;;; BUFFER-EDITOR-VARIABLES 的默认方法返回 NIL —— 也就是「没有模式、没有自己的
-;;; 变量」，一切照旧走全局表。
+;; TEXT-BUFFER（以及其它带模式的缓冲区）混入这个 mixin。对不混它的缓冲区类型，
+;;; BUFFER-MODE 与 BUFFER-EDITOR-VARIABLES 的默认方法返回 NIL —— 也就是「没有
+;;; 模式、没有自己的变量」，一切照旧走全局表。
 
 (defclass mode-mixin ()
   ((%mode :initform nil :accessor buffer-mode)

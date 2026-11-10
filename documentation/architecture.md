@@ -77,13 +77,13 @@ agent 侧的自省规划见 eikonal.harness 的 `docs/platform-introspection-pla
    `eikonal.document`；不碰 `eikonal.editor.base::` / `eikonal.base::` 这类内部符号；
    清单里的 `:API-VERSION` 对不上就拒绝加载。可安装包（markdown /
    math / image / link / smex / eikon）都声明 `eikonal.api`；rich-text 已入核
-   （`code/rich-text/`），直接依赖 editor.base/base/cluffer。
+   （`code/rich-text/`），直接依赖 editor.base / clim。
 3. **Document 是唯一编辑契约与语义真相**：所有内容修改走 document 事务；正文、对象、
    块、注解的语义都在 document 里，view 不持有第二份正文，只持有光标/选区/滚动/折叠
    这些 view state。格式是 codec，mode 只决定能力/命令/视图；块是一等节点，块内位置
-   是路径（见 [UD1](archive/2026-11-UD1-unified-document.md)）。文本后端（Cluffer）是
-   私有存储，不是第二套语义；写路径与目标 A 的契约见
-   [document-contract.md](document-contract.md)。
+   是路径（见 [UD1](archive/2026-11-UD1-unified-document.md)）。存储就是 document
+   节点树：`text-buffer` 存纯文本，tree document 存 `.md` / `.eikon`；没有第二套
+   后端。写路径见 [document-contract.md](document-contract.md)。
 4. **对象是上下文，界面是投影**：目录/文件是对象，标签页、聊天、模式行都是它的展示；
    聊天模型与 GUI 分离。
 
@@ -128,13 +128,13 @@ agent 侧的自省规划见 eikonal.harness 的 `docs/platform-introspection-pla
 │ GUI 基础 eikonal.editor.base（文本窗格、布局、命令表、renderer、对象） │
 ├──────────────────────────────────────────────────────────────────┤
 │ 编辑核心 eikonal.base（缓冲区、视图/分析器、装饰、模式、钩子、undo、    │
-│           kill ring、文件 I/O、document 适配器）                     │
+│           kill ring、文件 I/O、text-buffer / tree document）          │
 ├──────────────────────────────────────────────────────────────────┤
 │ document eikonal.document（节点/位置/范围/注解/片段/事务，纯协议）     │
 ├──────────────────────────────────────────────────────────────────┤
 │ 折叠    eikonal.fold（展开状态 + 相邻分组，纯 CL，无 UI/聊天依赖）     │
 ├──────────────────────────────────────────────────────────────────┤
-│ 复用层  esclados（ESA）、cluffer、text-editing、print-items          │
+│ 复用层  esclados（ESA）、text-editing、print-items                  │
 ├──────────────────────────────────────────────────────────────────┤
 │ 渲染层  eikonal.clim（CLIM fork）+ eikonal.sdl2                     │
 └──────────────────────────────────────────────────────────────────┘
@@ -165,11 +165,10 @@ agent 侧的自省规划见 eikonal.harness 的 `docs/platform-introspection-pla
 | 层 | 系统 | 职责 |
 | --- | --- | --- |
 | 渲染 | `eikonal.clim*`、`eikonal.sdl2` | 窗口、绘图、字体、事件、presentation |
-| 复用 | `eikonal.esclados.*`、`eikonal.cluffer.*`、`eikonal.text.editing`、`eikonal.utilities.print-items` | Emacs 风格框架、缓冲区协议、编辑操作协议、对象摘要 |
-| 投影 | `eikonal.cluffer.document` | Cluffer 缓冲区的按行 document 视图：节点/注解缓存、坐标换算 |
-| document | `eikonal.document` | 节点、位置、范围、注解、片段、事务、undo；不依赖 CLIM/Cluffer |
+| 复用 | `eikonal.esclados.*`、`eikonal.text.editing`、`eikonal.utilities.print-items` | Emacs 风格框架、编辑操作协议、对象摘要 |
+| document | `eikonal.document` | 节点、位置、范围、注解、片段、事务、undo；不依赖 CLIM |
 | 折叠 | `eikonal.fold` | 展开状态（按 key 记、全展/全收）与相邻项分组；纯 CL，不依赖 base/chat/document/CLIM |
-| 核心 | `eikonal.base` | 缓冲区、视图/分析器协议、decorations、模式、钩子、undo、kill ring、对象、文件读写、document 适配 |
+| 核心 | `eikonal.base` | 缓冲区（text-buffer / tree document）、视图协议、decorations、模式、钩子、undo、kill ring、对象、文件读写 |
 | GUI | `eikonal.editor.base`、`eikonal.editor.fundamental-view`、`eikonal.editor` | 文本窗格、行缓存（原语法层的分析器）、布局、命令表、模式接线、文件、帮助、聊天面板、包 UI |
 | 聊天 | `eikonal.chat`、`eikonal.chat.harness` | 会话模型/后端协议（GUI 依赖）；harness 是可选后端 |
 | 包系统 | `eikonal.package`、`eikonal.api`、`../eikonal.math/image/markdown` | 归档/依赖/安装、运行时发现/生命周期、公共 API、可选包 |
@@ -196,14 +195,14 @@ agent 侧的自省规划见 eikonal.harness 的 `docs/platform-introspection-pla
 
 ### 3.1 缓冲区、document 与 surface
 
-- 缓冲区用 **Cluffer** 的行/项协议；一个 item 可以是字符，也可以是任意 Lisp 对象。
-- 编辑面是 **document**：`.txt` 由 `code/base/document-adapter.lisp` 把缓冲区投影成
-  节点序列，`.md` / `.eikon` 直接用树 document；`eikonal.typesetting` 排盒，
-  `document-surface-pane` 负责绘制、光标、选区与命中。
+- 存储是 **document 节点树**：`.txt` / scratch 走 `text-buffer`（行级节点 + 增量行
+  索引，一个 item 可以是字符或对象），`.md` / `.eikon` 直接用 tree document；
+  `eikonal.typesetting` 排盒，`document-surface-pane` 负责绘制、光标、选区与命中。
+- 没有 Cluffer，也没有 buffer→document 的 adapter；命令只改 document。
 - T8 之后没有独立的语法 view/analyzer 层；`:view-class` / `:view-maker` /
   `:analyzer-class` 已从模式定义中删除，编辑面由 document surface 承担。
-- 布局按 typeset 的盒/行/块，不再按 Cluffer 行；line view 是可读源码的回退，
-  不再是独立渲染器。
+- 布局按 typeset 的盒/行/块（行粒度是永久边界，不是 Cluffer 遗留）；line view 是
+  可读源码的回退，不再是独立渲染器。
 - 几何查询（`layout-position-at` / `layout-caret` / `layout-selection-rects`）是
   光标、滚动、命中、选区的同一套坐标。
 
@@ -350,7 +349,7 @@ kind 由对应包在加载时登记。
 （它是 document 协议层，不是 `eikonal.base` / `editor.base` 内部系统）。CLIM 自己的
 公开 API 仍可直接用；`eikonal.base` / `eikonal.editor.base` 是内部系统，包不许引用。
 九个可安装包（markdown / math / image / link / smex / eikon / pdf / ebib / latex）
-都声明 `eikonal.api`；rich-text 已入核，直接依赖 editor.base/base/cluffer。公共 API
+都声明 `eikonal.api`；rich-text 已入核，直接依赖 editor.base / clim。公共 API
 已导出 inline-object、decoration、document 模型与 renderer 协议。
 
 **边界现状（2026-11-08）**：九个包的 `eikonal.base::` / `eikonal.editor.base::`

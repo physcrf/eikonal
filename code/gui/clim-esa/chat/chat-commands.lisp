@@ -249,7 +249,7 @@ Used by the chat-transcript snapshot: the same buffer can be refreshed in place
 instead of accumulating `*chat-transcript*<2>`, `<3>`.  The old text goes away in
 one bulk clear (see CLEAR-BUFFER-TEXT), and the generation bump tells every
 view/analyzer to rebuild instead of trusting the per-line timestamps that a
-direct cluffer edit never updated.
+direct buffer edit never updated.
 
 RECORD-UNDO-P is accepted for the callers that still pass it; the bulk clear is
 not recorded (the transcript buffer is read-only, so there is nothing to undo).

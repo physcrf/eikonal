@@ -16,7 +16,7 @@ document 的存储、位置与事务，也不会让 `C-a`/`C-e`/`↑`/`↓`/isea
 
 | 层 | 现在怎么做的 | 出处 |
 | --- | --- | --- |
-| document | 每个源码行投影成一个 `line-break` 节点收尾；长行仍是一个 TEXT-RUN | `code/base/document-adapter.lisp`、`check-document-bypass`（400 字符一行仍一个节点） |
+| document | 每个源码行投影成一个 `line-break` 节点收尾；长行仍是一个 TEXT-RUN | `code/base/text-document-edit.lisp`、`check-document-bypass`（400 字符一行仍一个节点） |
 | 排版 | `typeset-document` 按节点切段，段内按宽度断行（`:greedy` / `:optimal`），几何落在 `line-box` | `code/typesetting/engine-document.lisp`、`check-typesetting-parity` |
 | view | 每窗 `layout-line-break`（`:none` 是默认）与滚动/光标；宽度来自窗格 | `code/gui/clim-esa/document-surface.lisp` |
 | 命令 | 视觉行映射（上下移动、行首行尾、C-k 杀一折）在 surface 里按 layout 行算 | `code/gui/clim-esa/document-surface-motion.lisp`、`document-surface-hit-test.lisp`、`document-editor-kill.lisp` |
@@ -68,7 +68,7 @@ view 的职责收窄成：
 | --- | --- | --- |
 | `eikonal.typesetting:*soft-wrap-p*` | `T` | NIL = 每个源码行只排一个视觉行（超宽就裁切，等价于「不软换行」） |
 | `document-surface` 的 `layout-line-break` | `:none` | `:none` ⇒ 单行；`:greedy` / `:optimal` ⇒ 软换行 |
-| `C-x C-v`（line view） | 可用 | 直接回退到按 Cluffer 行的视图，与 surface 无关 |
+| `C-x C-v`（line view） | 可用 | 直接回退到按 buffer 行的视图，与 surface 无关 |
 
 **回退顺序**：`layout-line-break :none` → `*soft-wrap-p* nil` → line view。
 三个都在，任何一个出问题都不用改 document。
@@ -133,6 +133,6 @@ document-contract.md §6 已经把「document position 级软换行」写成永�
 
 ## 5. 不做什么
 
-- 不做 per-character node、不做 CRDT、不动 Cluffer 存储；
+- 不做 per-character node、不做 CRDT、不动存储层；
 - 不做完整 UAX #14、不做双向文本、不做词内断词（hyphenation）；
 - 不把软断点写进撤销历史或注解范围。

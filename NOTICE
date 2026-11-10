@@ -1,11 +1,12 @@
 eikonal bundles several upstream components.  Each keeps its own license:
 
-  cluffer/              BSD (see cluffer/LICENSE.text)
   esclados/             BSD-style (see esclados/LICENSE.text)
-  stealth-mixin/        BSD (see stealth-mixin/LICENSE.text)
   text-editing/         LGPL-3.0 (see text-editing/COPYING)
   utilities/print-items/ LGPL-3.0 (see utilities/print-items/COPYING)
   ../eikonal.math/typesetting/  MIT (see that directory's LICENSE and the ASDF :license)
 
 The editor itself and its documentation are BSD (see LICENSE-BSD).
 eikonal.clim and eikonal.harness are separate checkouts with their own licenses.
+
+cluffer/ and stealth-mixin/ were bundled through 2026-11-09 and removed by DS1 P4;
+their licenses no longer apply to this tree.

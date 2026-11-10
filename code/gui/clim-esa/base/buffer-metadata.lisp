@@ -1,6 +1,9 @@
-;;; 文件/显示元数据：以前由 stealth-mixin 把 esclados 的 buf:buffer-mixin
-;;; 混进 base:buffer 来提供；现在槽直接长在 base:buffer 上，这里只把
-;;; esclados 的协议方法显式转发过去。
+;;; 文件/显示元数据：槽直接长在 base:buffer 上，这里把 esclados 的协议方法
+;;; 显式转发过去。
+;;;
+;;; UTILS:NAME 是核心仍在用的（缓冲区名/模式行/切缓冲区）；BUF: 那组是给
+;;; 外部扩展留的兼容转发——仓内已经没有调用方（GUI 都走 BASE:BUFFER-*），
+;;; 但旧扩展可能还在用 (BUF:FILEPATH BUFFER) 这类写法。新代码不要再依赖它。
 (cl:in-package #:eikonal.editor.base)
 
 ;;; 缓冲区名（esclados 的 utils:name）。

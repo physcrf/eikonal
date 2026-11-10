@@ -26,7 +26,7 @@
 ### 1.1 已经有的
 
 - `image-object` 是 image 包定义的文档对象，加载时注册 document kind `:image`；
-  作为 Cluffer 的一个 item，整体移动/删除、复制粘贴、presentation 指认都通。
+  作为 buffer 行里的一个 item，整体移动/删除、复制粘贴、presentation 指认都通。
 - 源：路径、候选路径列表、内嵌字节；相对路径按文档目录解析；`alt` 保留。
 - **延迟解码**：第一次度量/绘制才读文件；缺 reader/缺图时画 160×100 占位框。
 - `.eikon` round-trip：路径/字节、`alt`、候选列表都能存回；`make-load-form` 只存引用。

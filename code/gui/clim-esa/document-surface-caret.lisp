@@ -115,10 +115,10 @@ PREFER-NEXT-LINE 见 `LAYOUT-CARET`：软换行边界上把光标画到下一行
       range)))
 
 (defun %document-surface-sync-buffer-point (session position)
-  "document 是 buffer 时，把它的 cluffer point 挪到 POSITION 的纯文本偏移处。
+  "document 是 buffer 时，把它的 document point 挪到 POSITION 的纯文本偏移处。
 
 光标在 surface 上只有 view state；模式行的行号、`C-g` 的选区取消、isearch 审计读的
-`CURSOR-POSITION` 都还在 cluffer 的 point 上，两边不同步就会出现「搜索跳过去了但
+`CURSOR-POSITION` 都还在 buffer 的 document point 上，两边不同步就会出现「搜索跳过去了但
 行号/光标没动」。"
   (let ((document (and session (eikonal.base:session-document session))))
     (when (typep document 'base:buffer)

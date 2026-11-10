@@ -17,7 +17,7 @@
         ↓
    公共函数（普通 Lisp，不读当前 frame）
         ↓
-   document / base / cluffer
+   document / base
 
 内部入口（timer / 后台线程 / 输入管线）
         ↓

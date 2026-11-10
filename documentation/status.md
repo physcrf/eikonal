@@ -201,7 +201,7 @@ selected=167 passed=167 failed=0`）。第一次跑选了 167 个但含第三方
 | 包依赖锁文件 | ✅ | `<package-directory>/package-lock.sexp`：`:format` / 生成时间 / 按包名排序的 name/version/systems/requires；安装/升级/删除后原子刷新；启动检查缺锁只提示，版本/依赖/系统漂移、缺包、禁用包写显式 WARNING；`M-x package-write-lock` / `package-verify-lock`；第一版只做快照，不参与求解 |
 | 默认包加载 | ✅ | `run.sh` 默认 `EIKONAL_PACKAGES=1` / `AUTO_LOAD=all` / `PACKAGE_PATH=EIKONAL_DIRECTORY`；发现带清单的 `eikonal.*` 运行时包，递归依赖；`EIKONAL_PACKAGES=0` / `AUTO_LOAD=none` 或 `selected` 退出 |
 | 包加载/卸载 | ✅ | 加载先递归 `:requires`（eikon → link/math/image、latex → ebib）；卸载有已加载依赖者时拒绝，需 `:force`；推荐包集 + `M-x install-recommended-packages` |
-| 包运行时 API 边界 | ✅ | 九个可安装包（markdown / math / image / link / smex / eikon / pdf / ebib / latex）都以 `eikonal.api` 为入口，另按需依赖 CLIM / rich-text / 彼此的公开系统；rich-text 已入核，直接依赖 editor.base/base/cluffer |
+| 包运行时 API 边界 | ✅ | 九个可安装包（markdown / math / image / link / smex / eikon / pdf / ebib / latex）都以 `eikonal.api` 为入口，另按需依赖 CLIM / rich-text / 彼此的公开系统；rich-text 已入核，直接依赖 editor.base / clim |
 | 包运行时 Phase 2 | ✅ | 钩子归属、禁用状态持久化、命令/键绑定清理（按清单命令） |
 | Markdown 包 | ✅ | 树文档 + 源保真 codec（UD1）：块节点带 raw span，未编辑区域逐字节保留、编辑只重写被碰块；声明 v4 document 能力与 `:markdown` / `:markdown-tree` codec；块/表格按 block box 排版 |
 | Markdown 表格边界 | ✅ | 转义竖线、空单元格、首尾竖线、对齐、序列化转义、结构编辑区间；`check-markdown-table-edges` 48 项 |
@@ -218,9 +218,11 @@ selected=167 passed=167 failed=0`）。第一次跑选了 167 个但含第三方
 
 ### 3.1 document / 编辑区
 
-- **单一存储（DS1，进行中 2026-11-09）**：目标 D 已由 G0 决策立项
+- **单一存储（DS1，已完成 2026-11-10）**：目标 D 已由 G0 决策立项
   （[document-contract.md](document-contract.md) §6.1）：去掉 cluffer，document
-  节点树做唯一存储。P0 已完成：cluffer 基线、调用点盘点、决策修订（见
+  节点树做唯一存储；P0–P4 全部落地，cluffer / standard-buffer / document-adapter /
+  document-edits / stealth-mixin 均已删，门禁 127/127。下面是收口过程记录。
+  P0 已完成：cluffer 基线、调用点盘点、决策修订（见
   [DS1](tasks/DS1-single-storage.md) §5/§6.1）。P1 已完成：`text-document`
   backend（行级存储 + 行索引 + interior 文本编辑）与 413 项 conformance 全绿，
   G1 通过；100k 行基准（打开 24ms、插入 10.6ms、RSS 500MB、启动 2.9s）优于
@@ -254,8 +256,8 @@ selected=167 passed=167 failed=0`）。第一次跑选了 167 个但含第三方
   注释原语已对 document cursor 实现，打开文件/恢复快照/帮助渲染会挂起命令的跨文档事务。
   P3 基准：100k 行 text-buffer 打开 27ms、排版 1,417ms、启动 3,288ms（cluffer
   7,171ms）、全 GC RSS 500MB，均在 §5 门槛内。GUI isearch 是 buffer-text
-  扫描（54ms，三个后端相同），旧 `EDIT.SEARCH` 引擎 GUI 不用、仍只服务 Cluffer。
-  P4 已完成：默认 `make-empty-standard-buffer` 返回 text-buffer；
+  扫描（54ms，三个后端相同），旧 `EDIT.SEARCH` 引擎已在 P4 删除。
+  P4 已完成：默认空缓冲区走 text-buffer（`make-empty-standard-buffer` 是兼容别名）；
   `standard-buffer` / `document-adapter` / `document-edits` 删除；`cluffer/` 与
   `eikonal.cluffer*` 系统删除；text-editing 的 `c:` 引用归零；`stealth-mixin/`
   删除，文件元数据成为 `base:buffer` 的槽；expression/case 死命令与旧 search

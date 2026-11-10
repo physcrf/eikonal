@@ -1,7 +1,7 @@
 ;;; 节点渲染注册表：一个 document 节点怎么变成像素。
 ;;;
 ;;; 编辑区的 fundamental view 有自己的行布局（segment / row / line-layout），它画的是
-;;; Cluffer 的 item；document 视图画的是节点。两者必须用**同一条**文本/对象绘制路径，
+;;; buffer 行里的 item；document 视图画的是节点。两者必须用**同一条**文本/对象绘制路径，
 ;;; 否则同一段富文本在编辑区和面板里会不一样。所以这里定义：
 ;;;
 ;;;   * `NODE-METRICS` / `RENDER-NODE`：按节点类型分派（core 提供 text-run、

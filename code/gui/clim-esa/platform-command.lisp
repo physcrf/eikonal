@@ -151,7 +151,7 @@ not a package."
 
 (defparameter +platform-frame-local-ops+
   '(:commands :command :where-is :modes :buffer :selection :node-at-point :document)
-  "这些查询读的是 **frame/Cluffer 状态**，必须在 frame 线程上跑。
+  "这些查询读的是 **frame/buffer 状态**，必须在 frame 线程上跑。
 
 聊天桥在回合线程上调用；其余（`:page` / `:call-command` / 运行时写面）各有自己的
 交接或耗时逻辑：`:call-command` 自己走 `editor-call-command-in-frame`，`:page` 的渲染

@@ -92,11 +92,9 @@ light/dark/contrast，启动时 `EIKONAL_THEME=eikonal-dark ./run.sh`，开窗�
 | --- | --- |
 | [`code/`](code) | 编辑器本体、包运行时、公共 API、包/主题系统 |
 | [`code/themes/`](code/themes) | 内置主题（light/dark/contrast） |
-| [`cluffer/`](cluffer) | 缓冲区协议（收编） |
 | [`code/typesetting/`](code/typesetting) | 文本排版内核（收编） |
 | [`esclados/`](esclados) | ESA 应用框架（收编） |
 | [`text-editing/`](text-editing) | 文本编辑操作协议（收编） |
-| [`stealth-mixin/`](stealth-mixin) | mixin 工具（收编） |
 | [`utilities/print-items/`](utilities/print-items) | 对象摘要打印（收编） |
 | [`dev/`](dev) | 审计、REPL 探针、截图、构建脚本 |
 | [`documentation/`](documentation) | 设计与状态文档 |
@@ -139,5 +137,6 @@ ASDF 用户可以
 ## 许可
 
 各部件保留自己的许可。编辑器主体与文档是 BSD，见 [LICENSE-BSD](LICENSE-BSD)；
-收编部件清单见 [NOTICE](NOTICE)。typesetting 是 MIT，esclados、cluffer、stealth-mixin
-是 BSD 系，text-editing 与 print-items 是 LGPL-3.0，CLIM（eikonal.clim）是 LGPL。
+收编部件清单见 [NOTICE](NOTICE)。typesetting 是 MIT，esclados 是 BSD 系，
+text-editing 与 print-items 是 LGPL-3.0，CLIM（eikonal.clim）是 LGPL。
+Cluffer 与 stealth-mixin 已在 DS1 P4 删除（见 [MIGRATION.md](MIGRATION.md)）。

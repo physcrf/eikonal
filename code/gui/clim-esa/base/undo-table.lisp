@@ -1,7 +1,7 @@
 ;;; undo-table：撤销/重做的命令与按键。
 ;;;
-;;; 记录在 EIKONAL.BASE（见 CODE/BASE/DOCUMENT-EDITS.LISP）与 document 事务：原始编辑
-;;; 记成逆操作，命令边界封口，document undo/redo 倒着放。这里只做命令层的三件事：
+;;; 记录在 document 事务里：编辑记成逆操作，命令边界封口，document undo/redo 倒着放。
+;;; 这里只做命令层的三件事：
 ;;;
 ;;;   * UNDO / REDO 用户命令，以及内部的 COM-UNDO / COM-REDO；
 ;;;   * 按键绑定（Emacs 的 C-_ / C-/ / C-x u 撤销，C-? 重做）；

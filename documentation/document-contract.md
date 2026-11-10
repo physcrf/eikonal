@@ -1,10 +1,11 @@
 # Document 契约（目标 A → D）
 
-> 状态：current；2026-11-06（UD1 块内位置已落地）。
-> **目标 A**：document 是唯一编辑契约与语义真相；文本后端（Cluffer）是私有存储，
-> 不是第二套语义。**2026-11-09（DS1 P0，G0）：存储也换成 document 节点（目标 D）**，
-> 见 §6.1；G2 之前实现仍是目标 A。迁移阶段见 §5（目标 A，已完成）与
-> [tasks/DS1-single-storage.md](tasks/DS1-single-storage.md)（目标 D，P0–P4）；
+> 状态：current；2026-11-10（DS1 P4 收口）。
+> **目标 D（当前实现）**：document 节点树是唯一存储；纯文本是只有 `text-run` /
+> `line-break` 的退化 document（`text-buffer`），对象页面/Markdown 是 tree document。
+> 旧的 Cluffer、`standard-buffer`、`document-adapter`、`stealth-mixin` 已在 DS1 P4
+> 删除（决策与回滚条件见 §6.1，落地记录见
+> [tasks/DS1-single-storage.md](tasks/DS1-single-storage.md)）。
 > 能力状态见 [status.md](status.md)，模型细节见 [document-model.md](document-model.md)。
 
 > 2026-11-05（2026-11-06 对齐）：块内位置不再是永久非目标。`.md` / `.eikon` 解析到
@@ -15,8 +16,8 @@
 ## 0. 一句话
 
 所有内容修改都经过 document 事务；所有内容属性只有一份权威（annotation）；
-view/cache 只能从 document 派生。过渡期内 Cluffer 仍是文本存储，但任何写都必须经过
-`code/base/document-adapter.lisp`；DS1 P4（G3 之后）删除 Cluffer。
+view/cache 只能从 document 派生。存储是 document 节点树：没有 Cluffer，也没有
+buffer→document 的适配层。
 
 ## 1.「唯一真相」的准确含义
 
@@ -24,56 +25,56 @@ view/cache 只能从 document 派生。过渡期内 Cluffer 仍是文本存储�
 
 | 层 | 拥有 | 不拥有 |
 | --- | --- | --- |
-| document | 节点、位置、区间、注解、片段、事务、撤销 | 光标/滚动/折叠；文本存储实现 |
-| buffer backend | Cluffer 文本存储、节点投影、位置换算（**过渡期实现**，DS1 P4 删除） | 第二套属性/撤销语义 |
-| tree backend | 节点即存储（DS1 后成为唯一存储） | view state |
+| document | 节点、位置、区间、注解、片段、事务、撤销 | 光标/滚动/折叠 |
+| text-buffer backend | document 节点即正文 + 行索引 + 文件元数据（当前唯一缓冲存储） | 第二套属性/撤销语义 |
+| tree backend | 节点即存储（`.md` / `.eikon`） | view state |
 | view | 布局、命中、绘制、光标、选区、折叠 | 正文、内容属性 |
 
 判定 A 是否达成，用三个测试：
 
 1. 删掉所有 view/cache/decorations，能从 document 重建内容吗？
 2. 任意命令执行完，document 撤销栈是不是只多一条？
-3. buffer 与 tree 两个后端跑同一套 conformance，结果一致吗？
+3. text-buffer 与 tree document 是否满足同一套 document 契约（`check-text-buffer` /
+   `check-document-model` / `check-document-paths`）？
 
 ## 2. 写路径规则
 
 1. **命令边界 = 事务边界。** `execute-frame-command :around` 用
    `call-with-document-command-transaction` 包住命令；命令里的
    `document-insert/delete/replace` 都进同一事务。
-2. **命令只走 document 协议。** 不直接调用 Cluffer 原语；需要能力检查时走
+2. **命令只走 document 协议。** 不直接调用 editor 的原始 item 写；需要能力检查时走
    `session-edit`（模式允许什么操作由它判断）。
-3. **只有 `code/base/document-adapter.lisp` 可以实现 Cluffer 写。** 它提供
-   `document-insert` / `document-delete` / `document-replace` 三个方法。
-4. **白名单只减不增。** 目前允许两处 raw 写：
-   - `code/base/standard-buffer.lisp`：`fill-buffer-from-stream` 的引导填充（只读载入，
-     没有 undo/document）；
+3. **正文只有一个写者。** `document-insert` / `document-delete` /
+   `document-replace`；`text-buffer` 的行索引在 document 编辑后增量维护，没有中间
+   adapter。
+4. **白名单只减不增。** 目前只允许一处 raw 写：
    - `code/base/derived-buffer.lisp`：派生只读 transcript 的整体重建原语
-     （`clear-buffer-text` / `truncate-buffer-at`；chat 侧不再直接写）
-     （undo suppressed，不是用户正文；它是 chat 的 view cache，不是 document）。
+     （`clear-buffer-text` / `truncate-buffer-at`；chat 侧不再直接写），
+     撤销被显式关掉，不是用户正文。
 
-   每一处的数量上限写在 `dev/audits/check-document-write-paths.lisp`；新增 raw 写必须
-   同时改白名单并写理由，否则门禁失败。P1 已确认 transcript 属于 view cache，不迁
-   document。旧 Cluffer undo 引擎已在 P4 删除。
+   `dev/audits/check-command-layer.lisp` 的 T7 静态扫描钉住
+   `code/gui` + `code/base` 的白名单；新增 raw 写必须同时改白名单并写理由。读盘不再走
+   raw 写：`fill-text-buffer-from-stream` 在一个 document 事务里整体替换并清历史。
 5. **raw 写要标记。** 新增的临时 raw 写用带 `RAW-WRITE` 的注释标出（中英文件都可，
-   后面写原因）；审计会把没有白名单的写入口列为失败。
+   后面写原因）；T7 会把白名单外的写入口列为失败。
 
 ### 2.6 旁路表（每条都有审计）
 
 `dev/audits/check-document-bypass.lisp` 把「不是用户正文写」但会改 document 的路径
-逐条钉住；`check-document-write-paths` 管 raw Cluffer 写的白名单与数量 ratchet。
+逐条钉住；`check-command-layer` 的 T7 管 raw item 写的静态白名单。
 
 | 旁路 | 在哪 | 分类 | 审计断言 |
 | --- | --- | --- | --- |
-| `standard-buffer` 引导填充 | `code/base/standard-buffer.lisp` | 永久例外（没有 document/undo） | raw 写 1 处上限 + `RAW-WRITE` |
-| 派生缓冲区重建 | `code/base/derived-buffer.lisp` | 派生视图（`with-undo-suppressed`） | raw 写 ≤ 4 处 + 显式关撤销 |
-| 跨 document 写（命令事务开在 A、命令改 B） | `code/base/document-adapter.lisp` 的 `document-insert`/`-delete` | **永久边界**：改正文、不记撤销 | 改 B 的正文但 B 撤销条目为 0；A 的 revision 不动 |
-| 直接编辑（不在命令里） | adapter 的 `document-insert` 兜底 | 允许：自己开事务 | 留且只留一条撤销条目 |
+| 派生缓冲区重建 | `code/base/derived-buffer.lisp` | 派生视图（`with-undo-suppressed`） | T7 白名单 + 显式关撤销 |
+| 跨 document 写（命令事务开在 A、命令改 B） | `document-insert` / `-delete` | **永久边界**：直接 `document-transaction-error` | B 的正文与 revision 都不动 |
+| 直接编辑（不在命令里） | `document-insert` 的兜底 | 允许：自己开事务 | 留且只留一条撤销条目 |
+| 公式多行替换 | `with-formula-edit` / 公式结构编辑 | 命令级事务，非 document 节点写路径 | `check-formula-nodes`（包仓库）+ K1d |
 
 **跨文档写为什么不做**：document 事务是单文档的（`*document-transaction*` 一个全局，
 跨文档嵌套直接 `document-transaction-error`）。一条命令要原子改两个缓冲区就得引入
-多文档事务与跨缓冲区回滚，这是「明确不做」的项。命令因此只应写当前缓冲区；
-`document-insert/-delete` 在「另一个文档的事务开着」时按派生写处理（不记撤销），
-这是保留的、有断言的旁路，不是悄悄放过。
+多文档事务与跨缓冲区回滚，这是「明确不做」的项。命令因此只应写当前缓冲区；派生投影
+（聊天 transcript）要在命令事务开着时重建，必须显式走
+`call-with-document-transaction-suspended` 挂起外层事务，不能靠「悄悄不记撤销」。
 
 ### 2.6.1 写路径表（Q1-C2）
 
@@ -82,18 +83,17 @@ raw 写」升级成「静态扫 + 运行时逐条数事务」。
 
 | # | 写路径 | 入口 | 是否事务 | 运行时断言 |
 | --- | --- | --- | --- | --- |
-| 1 | 命令内的编辑 | `session-edit` / `call-with-document-command-transaction` | 是（一条命令一个事务、一个撤销条目） | `check-document-write-paths`：revision +1、undo +1、通知 1 次 |
-| 2 | 命令外直接写 | adapter 的 `document-insert` / `-delete` / `-replace` | 是（`with-document-edit` 自己开） | 同上 |
+| 1 | 命令内的编辑 | `session-edit` / `call-with-document-command-transaction` | 是（一条命令一个事务、一个撤销条目） | `check-document-bypass` / `check-session-undo`：revision +1、undo +1、通知 1 次 |
+| 2 | 命令外直接写 | `document-insert` / `-delete` / `-replace` | 是（自己开事务） | 同上 |
 | 3 | 注解写入 | `document-add-annotation` / `document-clear-annotations` | 是 | 同上（`simple-document` 上 revision 也 +1） |
-| 4 | 跨 document 写 | adapter 在别的文档事务开着时 | **否**（派生写，永久边界，见上表） | `check-document-bypass`：改正文、撤销条目为 0、A 的 revision 不动 |
+| 4 | 跨 document 写 | 在别的文档事务开着时 | **拒绝**（`document-transaction-error`，永久边界） | `check-document-bypass`：B 的正文与 revision 都不动、A 的 revision 不动 |
 | 5 | 公式多行替换 | `with-formula-edit` / 公式结构编辑的 text.editing 直驱 | 是（命令级事务记逆操作）；**不是** document 节点写路径 | `check-formula-nodes`（包仓库）+ K1d 的 object-edit 回落断言 |
-| 6 | 测试与探针直接改 buffer | `check-*` 里的 `fill-buffer-from-stream` 等 | 否（读入不算编辑） | 各审计自己清历史（`document-clear-undo-history`） |
+| 6 | 测试与探针直接改 buffer | `check-*` 里的 `fill-text-buffer-from-stream` 等 | 否（读入不算编辑） | 各审计自己清历史（`document-clear-undo-history`） |
 
-**例外白名单**（只减不增，`check-document-write-paths` 的 `*allowlist*` 是唯一来源）：
+**例外白名单**（只减不增，`check-command-layer` 的 T7 `*t7-write-whitelist*` 是唯一来源）：
 
 | 文件 | 上限 | 为什么 |
 | --- | --- | --- |
-| `code/base/standard-buffer.lisp` | 1 | `fill-buffer-from-stream` 引导填充：只读载入，没有 document/undo |
 | `code/base/derived-buffer.lisp` | 4 | 派生 transcript 重建：撤销被显式关掉，不是用户正文；C2 收成一处显式 API |
 
 **C3（公式多行替换）归入本表第 5 行**，不单列：它验证的是「同一操作走节点写路径与
@@ -108,23 +108,27 @@ raw 写」升级成「静态扫 + 运行时逐条数事务」。
 - **一个属性只能有一个写者。** decorations 只能是 annotation 的派生/过渡实现；不能
   在 decorations 里再存一份内容属性。
 
-## 4. 后端契约
+## 4. 存储实现契约
 
-buffer backend（**过渡期**：DS1 P4 删除）必须实现：
+只有一种存储语义（document 节点树），两个落地类型：
+
+- `text-document` / `text-buffer`：行级节点 + 增量 line-start 索引；**位置可以落在
+  text-run 内部**（光标就在那里），行内位置翻译成行编辑；纯文本写出按行补换行。
+- `simple-document` / tree document：整节点边界，块与行内对象都是节点；`.md` /
+  `.eikon` 用它。位置落在非文本节点上时 offset 必须为 0（`document-boundary-error`）。
+
+两者都必须实现：
 
 - 读：`document-nodes`、`document-position`、`document-node-at`、annotation 查询；
-- 写：`document-insert` / `document-delete` / `document-replace`。**位置可以落在
-  text-run 内部**（光标就在那里）：buffer adapter 和 DS1 的 `text-document` 自己把
-  行内位置翻译成行编辑；`SIMPLE-DOCUMENT` 这类纯投影只接受整节点边界
-  （`document-boundary-error`）。这条是 P1 conformance 校正的：契约原来写成「只接受
-  节点边界」，与 buffer 一直以来的行为不符；
+- 写：`document-insert` / `document-delete` / `document-replace`（一个事务、一次通知、
+  一条撤销）；
 - 事务：`current-document-transaction`、`document-note-edit`、undo/redo；
-- 位置：`(line,column) ↔ document-position` 双向换算。
+- 位置：`(line,column) ↔ document-position` 双向换算（text-buffer）。
 
-tree backend 必须实现同一组读/写/事务。两个后端共用 `check-document-model` 与
-`check-document-write-paths` 的断言；新增后端必须接进 conformance。DS1 P1 起，
-conformance 套件是「buffer backend 与 text-document backend 跑同一组用例、逐项比较」
-的唯一入口（见 [tasks/DS1-single-storage.md](tasks/DS1-single-storage.md) §6）。
+覆盖：`check-text-buffer`（text 存储）、`check-document-model` /
+`check-document-paths`（节点/位置/事务）、`check-document-bypass`（跨文档/直接编辑）。
+DS1 P1 的双 backend conformance 审计已在 P4 删除——没有第二个后端可对拍，同一组断言
+改为直接钉在当前实现上。
 
 ## 5. 迁移阶段
 
@@ -134,15 +138,16 @@ conformance 套件是「buffer backend 与 text-document backend 跑同一组用
 
 | 阶段 | 工作 | 状态 | 出口 |
 | --- | --- | --- | --- |
-| **P0** | 契约 + 写路径审计 + 基线 | ✅ 2026-11-02 | `check-document-write-paths` 进 `make audit`，0 个无白名单写 |
+| **P0** | 契约 + 写路径审计 + 基线 | ✅ 2026-11-02 | `check-document-write-paths` 进 `make audit`，0 个无白名单写（该审计后并入 `check-document-bypass`） |
 | **P1** | 关闭事务外写路径 / 确认派生 buffer 的定位 | ✅ 2026-11-02 | transcript 归为派生只读 view；0 个未声明写；命令事务由 `check-session-undo` 覆盖 |
 | **P2** | 单一属性权威 | ✅ 2026-11-02 | buffer 的 decoration 是 annotation 存储；text-run 不重复存属性；Markdown 行级 decoration 是从文本派生的 cache |
 | **P3** | 布局按节点 | ✅ 2026-11-02 | 编辑面/文档窗口走 `typeset-document`；typesetting 不依赖 Cluffer；软换行仍是行粒度（记录在 §6） |
-| **P4** | 删回落 / 发布 | ✅ 2026-11-02 | Cluffer undo 引擎与 `undo.lisp` 已删；`check-undo` 改为 document 事务；`document-edits.lisp` 只留原始编辑记录 |
+| **P4** | 删回落 / 发布 | ✅ 2026-11-02 | Cluffer undo 引擎与 `undo.lisp` 已删；`check-undo` 改为 document 事务；`document-edits.lisp` 当时只留原始编辑记录（DS1 P4 已并入 document 协议并删除） |
 
-P4 收尾时删掉了 `code/base/undo.lisp`（旧撤销组、回放、第二套历史），保留
-`code/base/document-edits.lisp` 的四个原语记录；`standard-buffer` 只留
-`fill-buffer-from-stream` 的引导填充。
+P4 收尾时删掉了 `code/base/undo.lisp`（旧撤销组、回放、第二套历史）。DS1 P4
+（2026-11-10）又把 `document-edits.lisp`、`standard-buffer` 的引导填充一并删掉：
+读盘走 `fill-text-buffer-from-stream`（document 事务 + 清历史），整体重建走
+`derived-buffer.lisp` 的两个原语。
 
 ### 5.1 块内位置（UD1，已落地 2026-11-05）
 
@@ -172,14 +177,17 @@ P4 收尾时删掉了 `code/base/undo.lisp`（旧撤销组、回放、第二套�
   一行仍是一个节点，并核对本节仍写着「永久边界」。
 - 不做 CRDT / 协同编辑。
 - 不做跨缓冲区原子编辑。
-- 不做「没有 conformance、没有基准」的大爆炸切换：G1 之前不开 G2，G2 之前不删
-  Cluffer（见 §6.1 与 DS1 §11）。
+- ~~不做「没有 conformance、没有基准」的大爆炸切换：G1 之前不开 G2，G2 之前不删
+  Cluffer。~~（DS1 的过程约束，已按 §6.1 执行完毕；2026-11-10 P4 删除了 Cluffer。）
 
 已撤销的非目标：
 
 - ~~不把存储换成节点（目标 B）；Cluffer 保留。~~ → 目标 D：document 为唯一存储。
 
-### 6.1 G0 决策：目标 D（2026-11-09）
+### 6.1 G0 决策：目标 D（2026-11-09，已于 P4 实施完成）
+
+> 以下保留决策当时的论证与回滚条件；P4 已于 2026-11-10 完成，Cluffer /
+> `standard-buffer` / `document-adapter` / `stealth-mixin` 均已从树里删除。
 
 **为什么 §6 原来那条不再成立。** 目标 A（2026-11-02）的隐含前提是「cluffer 能装下
 所有 Lisp 对象，复杂对象有自己的子编辑面，光标能轻松进入」。实现不是这样：
@@ -216,4 +224,5 @@ P0 的 conformance 套件与基准脚本保留，作为下一次决策的证据�
 
 - 模型：[document-model.md](document-model.md)
 - 状态：[status.md](status.md)
-- 审计：[check-storage-boundary.lisp](../dev/audits/check-storage-boundary.lisp)（raw 写/Cluffer 边界）
+- 审计：[check-storage-boundary.lisp](../dev/audits/check-storage-boundary.lisp)（Cluffer 零引用）、
+  [check-document-bypass.lisp](../dev/audits/check-document-bypass.lisp)（运行时写路径）

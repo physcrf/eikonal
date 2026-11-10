@@ -2,7 +2,7 @@
 ;;;
 ;;; 存储就是 SIMPLE-DOCUMENT 的节点向量：每行一个 text-run（非空时），行间一个
 ;;; line-break。纯文本是只有这两类节点的退化 document，与 buffer 的投影形状一致；
-;;; 区别只在「谁是存储」——buffer 后端的正文在 Cluffer 里，这里在节点向量里。
+;;; 区别只在「谁是存储」——这里把正文直接放在 document 的节点向量里。
 ;;;
 ;;; 本文件只加三件事：
 ;;;
@@ -40,7 +40,7 @@
 
 (defun %text-nodes (text)
   "TEXT 的节点序列：每行一个 text-run（空行不给空 run），换行处一个 line-break。
-末尾换行会多出一个空行，与 Cluffer 的行模型一致（`a\\n` 是两行）。"
+末尾换行会多出一个空行，沿用旧 Cluffer 的行模型（`a\\n` 是两行）。"
   (let ((nodes '())
         (start 0)
         (length (length text)))
@@ -258,8 +258,8 @@ line with the same index as the end)."
 
 (defgeneric document-position-line-column (document position)
   (:documentation
-   "POSITION 在 DOCUMENT 里的 (values 行 列)；buffer backend 与 document backend
-共用同一个入口。应用层不要自己写 (if (typep … 'standard-buffer) …) 的两条路。"))
+   "POSITION 在 DOCUMENT 里的 (values 行 列)；所有 document（含 text-buffer）
+共用同一个入口，应用层不要按后端类型分两条路。"))
 
 
 (defmethod document-position-line-column ((document doc:document) position)

@@ -79,9 +79,9 @@ eikonal.base 的 LOAD-DOCUMENT）。所以打开一个 .eik 与 `(load \"…\")`
 
 BUFFER 得是空的：这是「打开一个文件」，不是「往现在这块里插」—— 落盘的标签页都是新造
 的缓冲区（见 MAKE-FILE-BUFFER），所以这里不擦也不删。"
-  ;; 读进来的是「盘上那份」，不是用户的编辑：撤销历史从这里重新开始。命令边界之外本来
-  ;; 就什么都不记（见 CODE/BASE/DOCUMENT-EDITS.LISP），这一句是给「往一块已经有历史的
-  ;; 缓冲区里重读」留的保证 —— 那种时候旧历史已经对不上了。
+  ;; 读进来的是「盘上那份」，不是用户的编辑：撤销历史从这里重新开始。命令里的编辑记在
+  ;; 当前命令的 document 事务上，命令外的直接编辑由 document 自己兜底开事务；这一句是
+  ;; 给「往一块已经有历史的缓冲区里重读」留的保证 —— 那种时候旧历史已经对不上了。
   (base:run-hook-for-buffer base:before-read-hook buffer buffer path)
   (eikonal.document:document-clear-undo-history buffer)
   (let ((cursor (edit:point buffer)))
@@ -342,7 +342,7 @@ MAKE-FILE-BUFFER，正文是真读进来的。"
 (defun open-tree-document-path (path)
   "把一个已注册的 tree 文档打开成独立 document surface frame。
 
-页面里的对象不进 Cluffer：格式的 reader 读页面、建节点；只读 header/legacy 进 session
+页面里的对象不进 buffer 行：格式的 reader 读页面、建节点；只读 header/legacy 进 session
 的只读门。已经开着同一个路径就抬起来，不重复开。
 "
   (let* ((path (pathname path))
@@ -427,7 +427,7 @@ MAKE-FILE-BUFFER，正文是真读进来的。"
       (mini:display-message "没有这个路径：~a" input)
       (return-from open-path nil))
     ;; 已注册的 tree 文档内容真相是 document tree：先走 document surface，
-    ;; 不造 Cluffer 标签页。核心不知道具体后缀；`.eikon` 由 eikon 包注册。
+    ;; 不造普通文本标签页。核心不知道具体后缀；`.eikon` 由 eikon 包注册。
     (when (and (not (base:directory-pathname-p path))
                (base:tree-document-format-p path))
       ;; 解析失败时失败点上挂着 :open-source（见 OPEN-TREE-MAIN-SURFACE）；有恢复项就

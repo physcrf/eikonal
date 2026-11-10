@@ -4,9 +4,10 @@
 ;;; document session：document + mode + backend + view state 的唯一一层。
 ;;;
 ;;; 命令层只调 SESSION-EDIT；它按固定顺序做四件事：先问 mode 允不允许、在一个
-;;; document 事务里改节点、提交、最后更新光标/选区。buffer backend 把编辑落到
-;;; Cluffer（buffer 是 txt/md 的源码真相），tree backend 直接改 SIMPLE-DOCUMENT
-;;; （eik 的内容真相）；上层不关心 backend 的差别（documentation/roadmap.md §3.4）。
+;;; document 事务里改节点、提交、最后更新光标/选区。buffer backend 直接改
+;;; TEXT-DOCUMENT（text-buffer 自己就是存储），tree backend 改 SIMPLE-DOCUMENT
+;;; （`.md` / `.eikon` 的内容真相）；上层不关心 backend 的差别
+;;; （documentation/roadmap.md §3.4）。
 ;;;
 ;;; 这一阶段只实现文本操作：:INSERT-TEXT / :DELETE-TEXT / :REPLACE-TEXT。结构
 ;;; 操作（:WRAP-INLINE、:SET-HEADING……）在后面的阶段接；操作 → 能力的映射已经在

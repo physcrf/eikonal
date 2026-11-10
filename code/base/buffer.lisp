@@ -33,7 +33,7 @@
    ;; whole contents; analyzers compare it to know their cache is stale.
    (%change-generation :initform 0 :accessor buffer-change-generation)
    ;; A read-only buffer still records and shows text; it refuses the editing
-   ;; entry points (typing, delete commands, undo/redo).  Direct cluffer calls
+   ;; entry points (typing, delete commands, undo/redo).  Direct document writes
    ;; from extensions bypass this by design: the flag is the UI contract, not a
    ;; capability the buffer can enforce against its own implementation.
    (%read-only-p :initform nil :accessor buffer-read-only-p)
@@ -67,8 +67,7 @@ read-only buffer.")
   buffer)
 
 (defmethod edit:perform ((target buffer) (operation t) &rest arguments)
-  "document 存储的 buffer：perform 落到它的 site（text-buffer 的 point/mark）。
-Cluffer 的 standard-buffer 有更具体的 c:buffer 方法，不走这里。"
+  "document 存储的 buffer：perform 落到它的 site（text-buffer 的 point/mark）。"
   (apply #'edit:perform (edit:site target) operation arguments))
 
 (defmethod edit:perform :around ((target buffer) (operation t) &rest arguments)

@@ -1,7 +1,7 @@
 ;;; Package EIKONAL.DOCUMENT: the node-sequence protocol (nodes, positions,
 ;;; ranges, annotations, fragments) and the simple concrete document used by
 ;;; tests and by callers that only want to assemble a sequence in memory.
-;;; Nothing here depends on CLIM, Cluffer or EIKONAL.BASE.
+;;; Nothing here depends on CLIM or EIKONAL.BASE.
 (cl:defpackage #:eikonal.document
   (:use #:common-lisp)
   ;; BLOCK is a Common Lisp special operator; the document's block node is the

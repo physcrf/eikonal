@@ -1,6 +1,6 @@
 ;;; DOCUMENT-UNIT-MOTION：句 / 段 / 整缓冲区单位的光标移动（document cursor）。
 ;;;
-;;; text.editing 的 prose 单位只对 Cluffer cursor 有方法；这里用整篇纯文本上的
+;;; text.editing 的 prose 单位原先只对 Cluffer cursor 有方法（后端已删）；这里用整篇纯文本上的
 ;;; 简单扫描补同一组语义，M-e/M-a/M-d/M-BS/C-up/C-down 与删句删段共用。
 ;;; 段落：空行分界；句子：`. ! ?`（含中文标点）后接空白或末尾，跳过收尾引号/括号。
 ;;; 这是「够用」的边界，不是自然语言分句器；中文分词仍由 WB1 provider 负责。

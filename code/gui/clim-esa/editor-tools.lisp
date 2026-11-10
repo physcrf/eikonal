@@ -1,6 +1,6 @@
 ;;; 模型改文档的那一半：EDITOR-EDIT 工具从回合线程来，必须由 frame 线程做。
 ;;;
-;;; 回合线程不能直接动 cluffer：undo 记录、装饰位置、光标与重画都归命令循环。这里用
+;;; 回合线程不能直接动 buffer/document：undo 记录、装饰位置、光标与重画都归命令循环。这里用
 ;;; 一个 PENDING-EDITOR-EDIT 把请求交给 EXECUTE-FRAME-COMMAND，回合线程等 done 再拿结果；
 ;;; 与 QUESTIONS.LISP 是同一个交接方式。
 ;;;
@@ -186,7 +186,7 @@ span, is refused (NIL) rather than rewriting the document and losing item identi
                                                 :initial-element 0))
                       (column 0))
                  ;; CHAR-COLUMNS marks real character items; ITEM-COLUMNS maps a
-                 ;; text column back to the cluffer item index (an object's printed
+                 ;; text column back to the buffer item index (an object's printed
                  ;; form is several text columns wide but one item).
                  (loop for item across items
                        for item-index from 0
@@ -309,7 +309,7 @@ mistake a live frame for one without a thread and run THUNK on its own thread.
   "Run THUNK on FRAME's thread and return its value.
 
 The chat backend calls the editor bridge from the turn/tool thread; `frame:buffers`
-and Cluffer reads must stay on the frame thread.  When already on that thread (or
+and buffer reads must stay on the frame thread.  When already on that thread (or
 before the frame has a process) call THUNK directly; otherwise hand it to the
 command loop and wait up to SECONDS.
 "

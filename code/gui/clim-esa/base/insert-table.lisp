@@ -7,7 +7,7 @@
 (defun insert-node-at-point (buffer node)
   "在 BUFFER 的点处插入一个 document 节点，点落到插入之后。
 
-走 DOCUMENT-INSERT（节点 -> Cluffer item）：装饰平移、只读检查、undo 包装都由那一层
+走 DOCUMENT-INSERT（节点 -> document 节点）：装饰平移、只读检查、undo 包装都由那一层
 统一处理；点显式移到返回的规范化位置（行尾是下一节点/文档末尾）。
 "
   (let ((cursor (edit:point buffer)))

@@ -17,15 +17,15 @@
 
 ## 0. 一句话
 
-**Document 是编辑面，mode 是能力层，buffer/Cluffer 只是存储后端。**
+**Document 是编辑面，mode 是能力层，存储实现（text-buffer / tree document）只是后端。**
 
 - 面板（主编辑区、帮助、聊天、包列表、document 窗口）都显示一个 document；
 - mode 决定这个 document 允许哪些节点、哪些编辑操作、如何解析/序列化、用哪个
   surface，但不决定 document 类；
 - `.txt` / `.md` / `.eikon` 不是三套架构，而是同一套 document 模型上的三种 mode/codec
   （已落地，见 §3.0）；
-- 主编辑区也走 document surface；Cluffer 退到 `.txt` 的文本叶子与行级变更源
-  （`.md` 的 line view 仍是只读源码回退），对外只有 document position
+- 主编辑区也走 document surface；`.txt` 用 text-buffer（document 节点 + 行索引）
+  当存储（`.md` 的 line view 仍是只读源码回退），对外只有 document position
   （见 [迁移期规划（归档）](archive/2026-10-document-migration.md) §3.9）。
 
 ## 1. 目标骨架
@@ -48,9 +48,9 @@
 └───────────────┬───────────────────────────┬─────────────────┘
                 │                           │
 ┌───────────────▼───────────────┐ ┌─────────▼─────────────────┐
-│ Buffer backend（.txt）        │ │ Tree backend（.md/.eikon）│
-│ Cluffer 文本 + document 视图   │ │ document 是 truth          │
-│ 私有存储，不是第二套语义        │ │ 块/单元格按路径寻址（UD1）  │
+│ Text backend（.txt）          │ │ Tree backend（.md/.eikon）│
+│ document 节点 + 行索引         │ │ document 是 truth          │
+│ （text-buffer），不是第二套语义 │ │ 块/单元格按路径寻址（UD1）  │
 └───────────────────────────────┘ └───────────────────────────┘
                             │
 ┌───────────────────────────▼─────────────────────────────────┐
@@ -62,7 +62,7 @@
 ## 2. 四条不变量
 
 1. **Document 是编辑面，内部处理的是 Lisp 对象序列。** 命令只通过 document 操作改
-   内容；buffer/Cluffer 只是后端，不能被命令层当成第二套编辑 API。
+   内容；存储实现只是后端，不能被命令层当成第二套编辑 API。
 2. **View state 不进 document。** 光标、选区、滚动、折叠、焦点在 surface/session 上。
 3. **所有编辑是事务。** 插入、删除、替换、结构操作、对象修改都进同一个事务/undo 路径。
 4. **Mode 是能力边界。** 一个 mode 不能做它没有声明的事情；不能靠"命令表里没绑键"
