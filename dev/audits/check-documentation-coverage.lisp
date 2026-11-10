@@ -9,10 +9,10 @@
 ;;;
 ;;;   * 命令：`help-all-commands` 里每个符号都有 `(documentation sym 'function)`；
 ;;;   * 模式：每个注册模式都有 `MODE-DOCUMENTATION`（没有就退 `MODE-DESCRIPTION`）；
-;;;   * face：每个 `all-faces` 都有 `FACE-DOCUMENTATION`。
-;;;
-;;; object kind 还没有文档槽（kind 是关键字 + package/capability），这里只报数量，
-;;; 等 G4 第二片给 kind 加槽后再转成断言；不能假装它已经覆盖。
+;;;   * face：每个 `all-faces` 都有 `FACE-DOCUMENTATION`；
+;;;   * object kind：每个内置/登记的 kind 都有 `DOCUMENT-OBJECT-KIND-DOCUMENTATION`
+;;;     （G4 第二片加槽）；
+;;;   * document format：每个登记格式的 `:DESCRIPTION` 非空。
 ;;;
 ;;; 哪条断言曾在哪个 bug 上红过
 ;;; ----------------------------
@@ -25,7 +25,10 @@
 (load (merge-pathnames "audit-support.lisp" *load-truename*))
 
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "eikonal.editor" :silent t))
+  (ql:quickload "eikonal.editor" :silent t)
+  ;; 文档格式由 codec 包登记：不加载它们，*DOCUMENT-FORMATS* 是空的（假绿）。
+  (ql:quickload "eikonal.markdown" :silent t)
+  (ql:quickload "eikonal.eikon" :silent t))
 
 (defun commands-without-doc ()
   (remove-if (lambda (symbol)
@@ -47,18 +50,39 @@
              (eikonal.theme:all-faces)))
 
 (defun object-kinds ()
-  "所有登记过的 object kind（内置 + 运行时登记），只用于报数量。"
+  "所有登记过的 object kind（内置 + 运行时登记）。"
   (remove-duplicates
    (append eikonal.document::*builtin-document-object-kinds*
            (mapcar #'car eikonal.document::*registered-document-object-kinds*))
    :test #'eq))
+
+(defun kinds-without-doc ()
+  (remove-if (lambda (kind)
+               (let ((doc (eikonal.document:document-object-kind-documentation kind)))
+                 (and doc (plusp (length doc)))))
+             (object-kinds)))
+
+(defun document-formats ()
+  "所有登记过的 document format（按后缀表去重）。"
+  (remove-duplicates
+   (mapcar #'cdr eikonal.base::*document-formats*)
+   :test #'eq))
+
+(defun formats-without-description ()
+  (remove-if (lambda (format)
+               (let ((doc (eikonal.base::document-format-description format)))
+                 (and doc (plusp (length doc)))))
+             (document-formats)))
 
 (let* ((commands (eikonal.editor.base::help-all-commands))
        (modes (eikonal.base:all-registered-modes))
        (faces (eikonal.theme:all-faces))
        (commands-missing (commands-without-doc))
        (modes-missing (modes-without-doc))
-       (faces-missing (faces-without-doc)))
+       (faces-missing (faces-without-doc))
+       (kinds-missing (kinds-without-doc))
+       (formats (document-formats))
+       (formats-missing (formats-without-description)))
   (check "命令 100% 有文档" (null commands-missing)
          (format nil "~d 个命令，缺 ~d 个：~{~a~^, ~}"
                  (length commands) (length commands-missing)
@@ -71,12 +95,22 @@
          (format nil "~d 个 face，缺 ~d 个：~{~a~^, ~}"
                  (length faces) (length faces-missing)
                  (mapcar #'eikonal.theme:face-name faces-missing)))
-  (check "三类覆盖数字可读"
+  (check "object kind 100% 有文档" (null kinds-missing)
+         (format nil "~d 个 kind，缺 ~d 个：~{~a~^, ~}"
+                 (length (object-kinds)) (length kinds-missing) kinds-missing))
+  (check "document format 100% 有说明" (null formats-missing)
+         (format nil "~d 个格式，缺 ~d 个：~{~a~^, ~}"
+                 (length formats) (length formats-missing)
+                 (mapcar #'eikonal.base::document-format-name formats-missing)))
+  (check "至少登记了一种文档格式" (plusp (length formats))
+         (format nil "登记 ~d 种" (length formats)))
+  (check "各类覆盖数字可读"
          (and (plusp (length commands)) (plusp (length modes)) (plusp (length faces)))
          (format nil "命令 ~d / 模式 ~d / face ~d"
                  (length commands) (length modes) (length faces)))
-  (format t "~&@@@ 文档覆盖：命令 ~d / 模式 ~d / face ~d；object kind ~d 个（文档槽待 G4 第二片）~%"
-          (length commands) (length modes) (length faces) (length (object-kinds))))
+  (format t "~&@@@ 文档覆盖：命令 ~d / 模式 ~d / face ~d / object kind ~d / 文档格式 ~d~%"
+          (length commands) (length modes) (length faces)
+          (length (object-kinds)) (length formats)))
 
 (unless (report-audit :label "文档覆盖")
   (uiop:quit 1))

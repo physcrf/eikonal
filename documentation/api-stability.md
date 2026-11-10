@@ -87,6 +87,9 @@
   `code/api/surface.lisp` 里按新规则归类（共享面进 `:stable`，单包私有进
   `:internal`），需要的话在 `documentation/extending.md` 写用法；最后升
   `+api-surface-version+`、跑 `API_SURFACE_UPDATE=1` 重写签名基线。
+
+**版本 10（2026-11-11）**：`DEFINE-MODE` 的 lambda list 多一个可选 `:DOCUMENTATION`
+（Q3-G4 的模式文档槽）。只做加法：不写这个关键字时行为与 9 完全一致。
   漏了 manifest 那一步，结构门禁会直接红。
 - **改实验协议**：直接改，符号留在 `:experimental`；CHANGELOG 写清楚。
 - **不确定**：先归 `:internal`。归错了不会破坏别人（只是不能依赖），比反过来安全。
@@ -96,7 +99,7 @@
 以 `check-api-surface` 的输出为准（表是权威）：**332 个导出，共享面 109、
 实验面 82、内部面 141**；另有 **160 个 `:private` 不导出**（2026-11-11；
 C1b 第二片时是 354 / 109 / 82 / 163，C1a 前是 492 / 92 / 85 / 315）。
-签名基线：`dev/audits/api-surface.sexp`（332 / `0640FD2C6BE9666D`）。
+签名基线：`dev/audits/api-surface.sexp`（332 / `3401C7E419E90AD5`）。
 
 需要逐符号时：
 

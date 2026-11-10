@@ -2,6 +2,9 @@
 
 ## 未发布
 
+- stable 宏 `DEFINE-MODE` 增加可选 `:DOCUMENTATION`（模式对象新增 `MODE-DOCUMENTATION`
+  槽；向后兼容，不改变既有定义行为）。签名基线重写，`+api-surface-version+` 10。
+
 - `eikonal.api` 第三批收缩（C1b）：22 个只被运行时 API 清单断言、没有同级包在用的
   历史出口移进不导出的 `:private`，对应断言删掉；`document-fragment` / `document-undo`
   的审计用法改 `eikonal.document:`。导出面 354 → 332（109 stable / 82 experimental /

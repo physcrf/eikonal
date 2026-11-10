@@ -110,6 +110,14 @@ grep，本质都是「文档不在对象上」的税。
 新增审计 `check-documentation-coverage`：命令 96/96、模式 8/8、face 29/29 都有文档，
 缺一个就红；object kind 只有 3 个且还没有文档槽，审计里只报数量，列为第二片。
 
+**第二片（✅ 2026-11-11）**：object kind 加文档槽——`REGISTER-DOCUMENT-OBJECT-KIND`
+收 `:documentation`，新增 `DOCUMENT-OBJECT-KIND-DOCUMENTATION`（内置 kind 与扩展都读
+它）；document format 本来就有 `:DESCRIPTION`。审计同时加载 codec 包（markdown/
+eikon）后覆盖到：命令 **143/143**、模式 **10/10**、face **38/38**、object kind
+**7/7**、文档格式 **3/3**。补齐的缺口：15 个 `FORMULA-STRUCTURE-*` 命令没有
+docstring（eikonal.math），4 个 kind（`:link` / `:image` / `:math-formula` /
+`:embedded-document`）登记时没给文档（link/image/math/eikon 四个包仓各一个提交）。
+
 ### G5 agent 作为 presentation 客户端
 
 **问题**：Genera 的用户用鼠标/键盘指着对象；eikonal 的 agent 拿到的是文本和函数调用，

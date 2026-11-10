@@ -52,6 +52,7 @@
    #:document-object-kind-registered-p
    #:document-object-kind-package
    #:document-object-kind-capability
+   #:document-object-kind-documentation
    #:register-document-object-kind
    #:unregister-document-object-kind
    #:*builtin-document-object-kinds*

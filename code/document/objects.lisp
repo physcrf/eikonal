@@ -77,20 +77,30 @@ REGISTER-DOCUMENT-OBJECT-KIND (:LINK belongs to eikonal.link, for example).")
   "Kind -> package name, for kinds a package registered at load time.
 An alist so the same kind registered twice replaces rather than duplicates.")
 
+(defparameter *builtin-document-object-kind-documentation*
+  '((:plain-text . "纯文本 run：一段没有结构的字符，样式/注解另存。")
+    (:rich-text . "富文本 run：带内联样式（粗体/斜体等）的一段字符。")
+    (:foreign . "外来对象：别的包提供类与渲染，document 只保存它的 source。"))
+  "内置 object kind 的说明；扩展用 REGISTER-DOCUMENT-OBJECT-KIND 的 :DOCUMENTATION。")
+
+(defvar *document-object-kind-documentation* (make-hash-table :test #'eq)
+  "Kind -> 说明字符串，由 REGISTER-DOCUMENT-OBJECT-KIND 写入。")
+
 (defvar *document-object-kind-capabilities* (make-hash-table :test #'eq)
   "Kind -> document capability keyword, for kinds that are not the generic
 :INLINE.OBJECT.  A plugin whose objects need a narrower mode capability
 (:INLINE.LINK, :INLINE.IMAGE, ...) registers it together with the kind; the core
 no longer hard-codes :LINK / :IMAGE in DOCUMENT-NODE-CAPABILITY.")
 
-(defun register-document-object-kind (kind &optional package &key capability)
+(defun register-document-object-kind (kind &optional package &key capability documentation)
   "Register KIND (a keyword) as a document object kind owned by PACKAGE.
 
 Packages call this when they are loaded, so the core does not have to know their
 kind keyword ahead of time.  Registration is data: the class still answers
 DOCUMENT-OBJECT-KIND itself.  CAPABILITY, when given, is the mode capability a
 node of this kind needs (default is the generic :INLINE.OBJECT); the core keeps
-only that mapping, not the plugin's kind keywords.  Returns KIND.
+only that mapping, not the plugin's kind keywords.  DOCUMENTATION is a one-line
+description for C-h / self-description.  Returns KIND.
 
 This does not unload with the package's ASDF system (Lisp has no unload); it is
 meant to be called once at load time.  UNREGISTER-DOCUMENT-OBJECT-KIND exists for
@@ -103,6 +113,8 @@ teardown and tests."
   (if capability
       (setf (gethash kind *document-object-kind-capabilities*) capability)
       (remhash kind *document-object-kind-capabilities*))
+  (when documentation
+    (setf (gethash kind *document-object-kind-documentation*) documentation))
   kind)
 
 (defun unregister-document-object-kind (kind)
@@ -113,7 +125,13 @@ registered.  Built-in kinds cannot be unregistered."
       (setf *registered-document-object-kinds*
             (remove entry *registered-document-object-kinds* :test #'eq))
       (remhash kind *document-object-kind-capabilities*)
+      (remhash kind *document-object-kind-documentation*)
       t)))
+
+(defun document-object-kind-documentation (kind)
+  "KIND 的说明字符串（内置或登记时给的），没有就 NIL。"
+  (or (cdr (assoc kind *builtin-document-object-kind-documentation* :test #'eq))
+      (gethash kind *document-object-kind-documentation*)))
 
 (defun document-object-kind-capability (kind)
   "The mode capability registered for KIND, or NIL (callers fall back to
