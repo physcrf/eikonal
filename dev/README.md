@@ -322,18 +322,20 @@ for f in check-rich-text-framework check-rich-text \
 done
 ```
 
-### 分组审计（Cut 3b，`--grouped`）
+### 分组审计（Cut 3b，`--full` 默认）
 
 ```sh
-./dev/check-all.sh --grouped                       # 全量，能进组的进组
-./dev/check-all.sh --grouped --only 'document-*'   # 只跑选中集合
+./dev/check-all.sh --full                       # 全量，能进组的进组（默认）
+./dev/check-all.sh --full --no-grouped          # 全量，一审计一进程（排查污染用）
+./dev/check-all.sh --grouped --only 'document-*' # 只跑选中集合（组员全选中才成组）
 ```
 
 `dev/grouped-audits.lisp` 在一个镜像里顺序 load 组内审计，省掉每个审计一次的
 SBCL 启动与 quickload；`dev/audits/groups.sexp` 是**人工策展**的成员表
-（`dev/grouped-audits.py` 供 shell 读取）。2026-11-10 复核：成员表摘掉了
-2 个 DS1 P4 已删除的脚本（现在 14 个）；2026-11-07 的 16 个成员实测 33s，
-单独跑约 60–70s，731 checks、0 失败。
+（`dev/grouped-audits.py` 供 shell 读取）。2026-11-10：4 组 39 个审计
+（document-core 14、typesetting 4、chat-model 6、editor-core 15），每组都用
+`--no-grouped` 对拍过，逐项 checks 一致、0 失败。全量 127/127、14m53s；
+逐审计基线 16m26s（2026-11-10，同机热缓存）。
 
 进组条件：只依赖同一个基座系统、不断言「某系统没有加载」、不需要窗口或特殊
 环境变量。带窗口（SDL/CLIM）的审计不进组——一次 teardown 崩溃会带走整组。

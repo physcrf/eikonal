@@ -74,6 +74,12 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
 (asdf:test-system "eikonal.editor")     # 等价于 make audit
 ```
 
+2026-11-10（分组默认）：`--full` 默认按 `dev/audits/groups.sexp` 分组
+（document-core 14、typesetting 4、chat-model 6、editor-core 15，共 39 个）；
+每组先用 `--no-grouped` 对拍，逐项 checks 一致、0 失败。全量 `--full`
+**127/127 CHECK-ALL-OK**，18:49:03→19:03:56（**14m53s**）；同一工作区逐审计
+基线 16m26s（17:03:39→17:20:05）。`--no-grouped` 保留。
+
 2026-11-02 目标 A（document 契约）：新增 [document-contract.md](document-contract.md)
 与 `check-document-write-paths` / `check-annotation-authority` / `check-layout-authority`；
 P0–P4 收口，Cluffer undo 引擎与 `code/base/undo.lisp` 已删，`check-undo` 改为

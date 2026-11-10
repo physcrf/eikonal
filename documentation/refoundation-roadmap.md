@@ -136,7 +136,7 @@ failures`）；`check-audit-contract` 保证 README / groups / manifest 与门�
 `check-api-surface` 在加载镜像里再对一次 manifest ↔ 导出 ↔ 分层表（30 项）。
 3b（分组 runner）同一天落地：`dev/grouped-audits.lisp` 在一个镜像里顺序执行组成员
 （`sb-ext:exit` / `uiop:quit` 换成组内 throw），成员表 `dev/audits/groups.sexp` 人工策展，
-`./dev/check-all.sh --grouped` 打开；组的每项结果照样进 `dev/gate-report.sexp`。
+`--full` 默认打开（`--no-grouped` 关）；组的每项结果照样进 `dev/gate-report.sexp`。
 实测 16 个 document 审计 33s（单跑 60–70s），门禁 22 个选中审计 1m32s 全绿。
 
 ### 3.6 Cut 4 会话

@@ -9,6 +9,7 @@
 #                                 globs (implies --full; repeatable with commas)
 #   dev/check-all.sh --grouped    run the curated groups in dev/audits/groups.sexp
 #                                 in one image each (Cut 3b; implies --full)
+#   dev/check-all.sh --no-grouped  --full 但一个审计一个进程（调试隔离用）
 #   dev/check-all.sh --changed[=BASE]
 #                                 git diff → dev/audits/manifest.sexp → 审计集；
 #                                 未映射的文件回落 --full（宁慢勿漏）
@@ -100,6 +101,7 @@ done < <(grep -oE '^[[:space:]]*run_audit [a-z0-9-]+' "$gate_script" \
 full=0
 workspace_check=0
 grouped_mode=0
+grouped_explicit=0
 list_audits=0
 audit_only_raw=""
 changed_given=0
@@ -108,7 +110,8 @@ while [ $# -gt 0 ]; do
     case "$1" in
         --full) full=1 ;;
         --workspace) workspace_check=1 ;;
-        --grouped) grouped_mode=1 ;;
+        --grouped) grouped_mode=1; grouped_explicit=1 ;;
+        --no-grouped) grouped_mode=0; grouped_explicit=1 ;;
         --changed) changed_given=1 ;;
         --changed=*)
             changed_given=1
@@ -227,6 +230,12 @@ if [ "$changed_given" = 1 ] && [ "$full" != 1 ]; then
         exit 2
     fi
     rm -f "$changed_err"
+fi
+
+# --full 默认走分组 runner：非 GUI 审计按 groups.sexp 合到一个镜像，省掉每个审计
+# 一次的 SBCL 启动与 quickload。--no-grouped 退回一审计一进程（调试隔离用）。
+if [ "$full" = 1 ] && [ "$grouped_explicit" = 0 ]; then
+    grouped_mode=1
 fi
 
 if [ "$full" = 1 ] && [ "$report_scope" = "structure" ]; then
