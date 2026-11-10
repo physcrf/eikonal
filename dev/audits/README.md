@@ -1,4 +1,4 @@
-> 2026-11-10。共 133 个 `check-*.lisp` + 2 个 `check-*.sh`；`--full` 跑其中 131 个核心审计，
+> 2026-11-10。共 134 个 `check-*.lisp` + 2 个 `check-*.sh`；`--full` 跑其中 132 个核心审计，
 > `check-package-workspace`、`check-eikon-cross`、`check-auto-load`、`check-package-api-boundary`
 > 由 `make packages` 调用；`check-font-metrics` / `check-glyph-dump` 有断言，也在 `--full` 里。
 > 数字会随开发变化，权威列表用 `ls check-*`。
@@ -39,7 +39,7 @@ sbcl --non-interactive --load check-document-model.lisp
 表里加一行。承重审计再在 `manifest.sexp` 的 `:audits` 里加路径映射；其余自动算
 未映射（`--changed` 会回落 `--full`）。三处对不上会被 `check-audit-contract` 拦下。
 
-## 审计索引（135 个脚本；`--full` 跑 131 个）
+## 审计索引（136 个脚本；`--full` 跑 132 个）
 
 | 审计 | 覆盖 |
 | --- | --- |
@@ -107,6 +107,7 @@ sbcl --non-interactive --load check-document-model.lisp
 | `check-editor-tools` | 编辑器工具 ↔ dsh 工具桥（未保存缓冲区） |
 | `check-eikon-cross` | 九包 + latex/ebib/pdf 的 `.eikon` 交叉检查 |
 | `check-extended-command` | M-x 扩展命令 |
+| `check-command-argument-types` | Q3-G1：命令参数类型都可解析或 presentation-only；未知类型报错，不再退化成字符串 |
 | `check-extended-command-fallback` | 没有 smex 时 M-x 回落：命令名/按键、TAB、RET、C-g、provider 注册/摘除（离屏） |
 | `check-file-io` | 文件读写、编码、备份、只读/修改状态 |
 | `check-fold` | 核心折叠机制：`fold-state` 状态、全展/全收、`fold-group-adjacent` 相邻分组 |

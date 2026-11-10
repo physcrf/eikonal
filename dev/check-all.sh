@@ -847,6 +847,9 @@ if [ "$full" = 1 ]; then
     run_audit chat-frame-cleanup sbcl --non-interactive --load check-chat-frame-cleanup.lisp
     run_audit decoration-editing sbcl --non-interactive --load check-decoration-editing.lisp
     run_audit extended-command sbcl --non-interactive --load check-extended-command.lisp
+    # Q3-G1：命令参数类型不再静默退化成字符串。
+    run_audit command-argument-types sbcl --non-interactive \
+        --load check-command-argument-types.lisp
     run_audit runtime-registry sbcl --non-interactive --load check-runtime-registry.lisp
     run_audit transcript-buffer sbcl --non-interactive --load check-transcript-buffer.lisp
     run_audit buffer-switch sbcl --non-interactive --load check-buffer-switch.lisp
