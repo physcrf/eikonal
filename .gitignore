@@ -63,6 +63,7 @@ __pycache__/
 # 变异自检的逐次运行结果（mutation-report.md 才是入库的报告）
 /dev/audits/mutation-results.jsonl
 /dev/audits/_flaky/
+/dev/reports/
 
 # 恢复演练的临时工作区（dev/restore-drill.sh 创建，不入库）
 /.restore-drill/

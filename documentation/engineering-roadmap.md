@@ -85,7 +85,11 @@ Q3 的候选（编辑面，Genera 线）在 [editing-roadmap.md](editing-roadmap
 - 2026-11-11：B2 完成——`make test-fast`（document 25 项 + typesetting 111 项，
   一个纯镜像）墙钟 2.4s；新增 `eikonal.document/tests` 与 `dev/test-fast.lisp`，
   改坏断言会非零退出。
-- 下一步：B4（nightly），清零穿插着做；之后 C1b。
+- 2026-11-11：B4 机制完成——`dev/tools/nightly-gate.py`（跑一次 + 按日期归档 +
+  红了写 note + `--status` 算连续绿）与 `dev/tools/install-nightly.sh`（systemd/cron
+  二选一，当前机器都没有可用调度器，先用 `--once` 手动补）。第一天报告：
+  `dev/reports/2026-11-11.sexp`。7 天判据进行中。
+- 下一步：C1b（九个包从 `(:use eikonal.api)` 挪显式导入），清零与 nightly 穿插。
 
 ## 3. Q2-A 正确性与回归（先做）
 
@@ -192,13 +196,19 @@ Q3 的候选（编辑面，Genera 线）在 [editing-roadmap.md](editing-roadmap
   `:retried` 全 0；`asdf:load-system "eikonal.editor" :force t` 不再报错。
 - **quarantine 没启用**：根因是命令表 rebind 不幂等 + 预热缺系统，不是随机时序。
 
-### B4 nightly 门禁
+### B4 nightly 门禁（机制 ✅ 2026-11-11；7 天判据进行中）
 
 不接 GitHub Actions 是决定，但「127/127」不能只是某天的本地事实。
 
-- **动作**：一台机器 nightly 跑 `./dev/check-all.sh --full --jobs 4`，把
-  `dev/gate-report.sexp` 按日期存档（例：`dev/reports/2026-11-10.sexp`）；注意与
-  全局门禁锁串行，别和白天的手工门禁抢。
+- **机制**：`dev/tools/nightly-gate.py --once` 跑 `--full --jobs 4`，把
+  `gate-report.sexp` 按日期存到 `dev/reports/<date>.sexp`（原始输出
+  `<date>.out` 一起留）；红了自动生成 `dev/reports/<date>.note.md`（失败清单 +
+  定位行 + 待填的根因/工单）。与白天的手工门禁串行：flock 被占就**跳过**，不排队。
+  `--status` 打印每天红绿与连续绿天数（判据是 7）。
+- **定时**：`dev/tools/install-nightly.sh`（默认 03:30）优先 systemd user timer，
+  否则 crontab；这台机器当前没有可用的 user bus/crontab，装了也没跑起来之前先用
+  `--once` 手动补当天。写 `~/.config/systemd/user/` 或 crontab 属于仓库外的机器
+  状态，脚本不自动装；`--print` 可以先看会写什么。
 - **判据**：连续 7 天有报告、全绿、`:retried` 全 0；红了当晚写
   `dev/reports/<date>.note.md`（根因或工单），没有落点就算失败；失败能在
   `dev/gate-status.sh` 与 `dev/.gate.log` 定位到审计名。

@@ -310,6 +310,8 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
   `tools/check-error-swallowing.py`（`ignore-errors`，652 处 / 115 个文件）。
   纯层另有秒级入口 `make test-fast`（`eikonal.document/tests` 25 项 +
   `eikonal.typesetting/tests` 111 项，一个纯 SBCL 镜像，墙钟约 2.4s）。
+  夜间门禁 `dev/tools/nightly-gate.py --once` 把 `gate-report` 按日期存到
+  `dev/reports/`（本地产物），`--status` 看连续绿天数。
 - **按改动选审计（Cut 3a 第一片，2026-11-06）**：`dev/check-all.sh --changed` 用
   `dev/audits/manifest.sexp` 把 `git diff`（含未跟踪文件）映到 10 条承重审计；
   没有命中的改动打印原因并回落 `--full`。每次门禁把
