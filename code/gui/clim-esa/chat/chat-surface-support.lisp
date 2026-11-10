@@ -31,7 +31,7 @@
 
 (defun chat-transcript-selection-ink ()
   "聊天选区底色：优先主题的 `region' face。"
-  (or (ignore-errors (theme:face-ink :region :background nil))
+  (or (with-noted-errors ("chat-transcript-selection-ink:34") (theme:face-ink :region :background nil))
       +chat-transcript-selection-ink+))
 
 ;;; ---------------------------------------------------------------------------
@@ -76,7 +76,7 @@
             (let* ((session (document-surface-session pane))
                    (document (and session (base:session-document session))))
               (when document
-                (ignore-errors
+                (with-noted-errors ("chat-transcript-buffer-focus:79")
                   (document-surface-set-caret
                    pane (eikonal.document:document-end-position document))))))
           (document-surface-ensure-caret-visible pane))
@@ -108,16 +108,16 @@ FOLLOW 为真时回到最新一条，并重新打开跟底。"
   ;; 读命令名期间**一律不重画对话区**：M-x 的提示就在那一块，重画会把它盖掉。
   (when (chat-minibuffer-reading-p)
     (return-from refresh-chat-transcript frame))
-  (ignore-errors (maybe-enable-chat-transcript-surface frame))
+  (with-noted-errors ("refresh-chat-transcript:111") (maybe-enable-chat-transcript-surface frame))
   ;; 表面 document 原地更新、session 不换（CH1-D），所以这里不用再抢在同步前记末尾。
-  (ignore-errors (update-chat-transcript-buffer frame))
+  (with-noted-errors ("refresh-chat-transcript:113") (update-chat-transcript-buffer frame))
   (let ((pane (chat-surface-pane frame)))
     (when pane
       (when follow
         (setf (chat-transcript-surface-follow-p pane) t))
       (let ((*chat-pane-drawing* t))
         (chat-transcript-surface-refresh frame))
-      (ignore-errors (refresh-ai-status-bar frame))))
+      (with-noted-errors ("refresh-chat-transcript:120") (refresh-ai-status-bar frame))))
   frame)
 
 (defun refresh-chat-buffer-pane (frame &key follow)
@@ -145,7 +145,7 @@ FOLLOW 为真时回到最新一条，并重新打开跟底。"
 
 (defun chat-input-busy-p (frame)
   "FRAME 的输入框是不是刚被编辑/移过光标（见 `CHAT-INPUT-AFTER-EDIT`）。"
-  (let ((at (ignore-errors (frame-chat-input-activity-at frame))))
+  (let ((at (with-noted-errors ("chat-input-busy-p:148") (frame-chat-input-activity-at frame))))
     (and at
          (plusp at)
          (< (- (get-internal-real-time) at)
@@ -161,7 +161,7 @@ FOLLOW 为真时回到最新一条，并重新打开跟底。"
 (defun chat-live-refresh-interval (frame)
   "FRAME 现在该用的流式刷新间隔（秒），见 `CHAT-LIVE-REFRESH-INTERVAL-FOR-FOCUS`。"
   (chat-live-refresh-interval-for-focus
-   (ignore-errors (focus-target-kind (focus-target frame)))
+   (with-noted-errors ("chat-live-refresh-interval:164") (focus-target-kind (focus-target frame)))
    (chat-input-busy-p frame)))
 
 (defclass chat-live-refresh-tick-event (eikonal.clim:timer-event) ())
@@ -180,7 +180,7 @@ FOLLOW 为真时回到最新一条，并重新打开跟底。"
       ((and (boundp '*reading-extended-command*) *reading-extended-command*)
        (unless (and state (cdr state))
          (when state (setf (cdr state) t))
-         (ignore-errors
+         (with-noted-errors ("chat-live-refresh-due-p:183")
            (eikonal.clim.extensions:schedule-event
             (eikonal.clim:frame-top-level-sheet frame)
             (make-instance 'chat-live-refresh-tick-event
@@ -194,7 +194,7 @@ FOLLOW 为真时回到最新一条，并重新打开跟底。"
        ;; 落后的那一次用一次性定时器补上：不补的话最后一段永远画不出来。
        (unless (cdr state)
          (setf (cdr state) t)
-         (ignore-errors
+         (with-noted-errors ("chat-live-refresh-due-p:197")
            (eikonal.clim.extensions:schedule-event
             (eikonal.clim:frame-top-level-sheet frame)
             (make-instance 'chat-live-refresh-tick-event
@@ -215,13 +215,13 @@ FOLLOW 为真时回到最新一条，并重新打开跟底。"
 (defmethod eikonal.clim:handle-event ((sheet eikonal.clim:sheet)
                                       (event chat-live-refresh-tick-event))
   (declare (ignore event))
-  (let ((frame (ignore-errors (eikonal.clim:pane-frame sheet))))
+  (let ((frame (with-noted-errors ("eikonal.clim:handle-event:218") (eikonal.clim:pane-frame sheet))))
     (when (typep frame 'eikonal)
       ;; M-x 正在读命令名：补拍也得等它读完 —— 否则这一帧正好把提示刷掉
       ;; （用户 2026-11-03 报「点开就被刷走」）。
       (when (and (boundp '*reading-extended-command*) *reading-extended-command*)
         (return-from eikonal.clim:handle-event nil))
-      (ignore-errors (chat-live-refresh-tick frame)))))
+      (with-noted-errors ("eikonal.clim:handle-event:224") (chat-live-refresh-tick frame)))))
 
 (defun refresh-chat-transcript-live (frame)
   "新内容到了：重画聊天 surface（跟底由调用方决定），**限流**到
@@ -276,9 +276,9 @@ FOLLOW 为真时回到最新一条，并重新打开跟底。"
          (old (document-surface-hover-action pane)))
     (unless (equal key old)
       (setf (document-surface-hover-action pane) key)
-      (let ((frame (ignore-errors (eikonal.clim:pane-frame pane))))
+      (let ((frame (with-noted-errors ("eikonal.clim:handle-event:279") (eikonal.clim:pane-frame pane))))
         (when frame
-          (ignore-errors
+          (with-noted-errors ("eikonal.clim:handle-event:281")
            (eikonal.clim:redisplay-frame-pane frame pane :force-p t)))))))
 
 (defmethod eikonal.clim:handle-event :after
@@ -304,9 +304,9 @@ FOLLOW 为真时回到最新一条，并重新打开跟底。"
       (setf (focus-target frame) :transcript)
       (let ((input (frame-chat-input frame)))
         (when input
-          (ignore-errors
+          (with-noted-errors ("eikonal.clim:handle-event:307")
            (eikonal.clim:redisplay-frame-pane frame input :force-p t))))
-      (ignore-errors
+      (with-noted-errors ("eikonal.clim:handle-event:309")
        (eikonal.clim:redisplay-frame-pane frame pane :force-p t))))
   (let ((text (getf pressed :copy)))
     (when text

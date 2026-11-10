@@ -383,7 +383,7 @@ M-方向键那些路仍按原来的「收着就提示 C-x e」处理，免得一
               do (if (char= (char text index) #\Newline)
                      (progn (incf line) (setf column 0))
                      (incf column)))
-        (ignore-errors
+        (with-noted-errors ("chat-input-sync-session-caret:386")
           (setf (eikonal.base:view-state-caret
                  (eikonal.base:session-view-state session))
                 ;; **不能写 (0, FLAT)**：多行输入（历史里粘贴过多行、C-y 粘过多行）的
@@ -393,7 +393,7 @@ M-方向键那些路仍按原来的「收着就提示 C-x e」处理，免得一
                 (if end-p
                     (document-surface-position-from-flat document flat)
                     (eikonal.document:make-document-position 0 0))))
-        (ignore-errors
+        (with-noted-errors ("chat-input-sync-session-caret:396")
           (eikonal.text.editing:move-cursor-to-line
            (eikonal.text.editing:point buffer) line column))
         (document-surface-invalidate-layout pane)))))
@@ -564,8 +564,8 @@ DOCUMENT-SURFACE-SET-CARET；这里原来只有 CHAT-INPUT-FOCUS，于是点输�
       ;; COM-CHAT-INPUT-INSERT）才一起显出来，而且方块光标还停在第一个字上
       ;; （用户 2026-11-01 报的）。COM-CHAT-INPUT-INSERT 走 SESSION-EDIT，插完把
       ;; 光标放到新字后面并重画输入框。
-      (if (and (ignore-errors (frame-main-surface-pane frame))
-               (not (ignore-errors (chat-input-focused-p frame))))
+      (if (and (with-noted-errors ("cmd:command-for-unbound-gestures:567") (frame-main-surface-pane frame))
+               (not (with-noted-errors ("cmd:command-for-unbound-gestures:568") (chat-input-focused-p frame))))
           (list 'com-document-editor-insert character)
           (list 'com-chat-input-insert character)))))
 
@@ -665,7 +665,7 @@ EXECUTE-FRAME-COMMAND 会排队，由命令循环接走，见 QUESTIONS.LISP 里
                 (setf (frame-chat-refresh-queued frame) t)
                 t))))
       (when first
-        (ignore-errors
+        (with-noted-errors ("note-chat-message-live:668")
           (eikonal.clim:execute-frame-command frame '(com-chat-refresh))))))
   message)
 
@@ -825,12 +825,12 @@ CH1-B 之后编辑命令不再分「输入框版本」和「编辑区版本」�
       ;; 人正在输入框里动：记下时刻，流式刷新在接下来 0.4 秒内让路（见
       ;; CHAT-LIVE-REFRESH-INTERVAL）。光标移一格只该等自己那次重画，不该排在整段
       ;; 对话区重排后面。
-      (ignore-errors
+      (with-noted-errors ("chat-input-after-edit:828")
         (setf (frame-chat-input-activity-at frame) (get-internal-real-time)))
       ;; 光标只有一个真值（view state）；buffer point 在每次编辑收尾对齐到它。
-      (ignore-errors (document-surface-sync-buffer-point pane))
-      (ignore-errors (document-surface-ensure-caret-visible pane))
-      (ignore-errors (eikonal.clim:redisplay-frame-pane frame pane :force-p t)))))
+      (with-noted-errors ("chat-input-after-edit:831") (document-surface-sync-buffer-point pane))
+      (with-noted-errors ("chat-input-after-edit:832") (document-surface-ensure-caret-visible pane))
+      (with-noted-errors ("chat-input-after-edit:833") (eikonal.clim:redisplay-frame-pane frame pane :force-p t)))))
 
 (defun chat-input-session-edit (session operation &key range nodes)
   "在输入框的 session 上执行一次编辑，失败要**报出来**，不能悄悄吞掉。
@@ -843,7 +843,7 @@ warning，并返回 NIL（调用方据此不再移动光标）；成功返回 se
       (eikonal.base:session-edit session operation :range range :nodes nodes)
     (error (condition)
       (warn "聊天输入框编辑失败：~a" condition)
-      (ignore-errors
+      (with-noted-errors ("chat-input-session-edit:846")
         (mini:display-message "输入框编辑失败：~a" condition))
       nil)))
 
@@ -864,10 +864,10 @@ warning，并返回 NIL（调用方据此不再移动光标）；成功返回 se
          :nodes text)
         ;; SESSION-EDIT 之后 view state 的光标不一定停在插入点后面（缓冲区的 point
         ;; 是另一套），这里按摊平偏移明确放一次。
-        (ignore-errors
+        (with-noted-errors ("chat-input-insert:867")
           (setf (eikonal.base:view-state-caret state)
                 (chat-input-position-for-flat document (+ flat (length text)))))
-        (ignore-errors (document-surface-ensure-caret-visible pane))
+        (with-noted-errors ("chat-input-insert:870") (document-surface-ensure-caret-visible pane))
         (chat-input-after-edit frame)))))
 
 (defun chat-input-backspace (frame)
@@ -926,7 +926,7 @@ warning，并返回 NIL（调用方据此不再移动光标）；成功返回 se
             (chat-input-session-edit
              session :delete-text
              :range (eikonal.document:make-document-range caret end))
-            (ignore-errors (eikonal.base:kill-ring-push text))
+            (with-noted-errors ("chat-input-delete-line-part:929") (eikonal.base:kill-ring-push text))
             (setf (eikonal.base:view-state-caret state) caret))
           (chat-input-after-edit frame))))))
 
@@ -934,11 +934,11 @@ warning，并返回 NIL（调用方据此不再移动光标）；成功返回 se
   "C-y：把 kill ring 当前内容插入输入框。"
   (let* ((pane (frame-chat-input frame))
          (session (and pane (document-surface-session pane)))
-         (fragment (and session (ignore-errors (eikonal.base:kill-ring-current)))))
+         (fragment (and session (with-noted-errors ("chat-input-yank:937") (eikonal.base:kill-ring-current)))))
     (when (and session fragment)
       (let ((text (cond ((stringp fragment) fragment)
                         ((fboundp 'eikonal.document:document-fragment-plain-text)
-                         (ignore-errors
+                         (with-noted-errors ("chat-input-yank:941")
                            (eikonal.document:document-fragment-plain-text fragment)))
                         (t (princ-to-string fragment)))))
         (when (and text (plusp (length text)))
@@ -950,7 +950,7 @@ warning，并返回 NIL（调用方据此不再移动光标）；成功返回 se
              session :insert-text
              :range (eikonal.document:make-document-range caret caret)
              :nodes text)
-            (ignore-errors
+            (with-noted-errors ("chat-input-yank:953")
               (setf (eikonal.base:view-state-caret state)
                     (chat-input-position-for-flat
                      document (+ flat (length text)))))
