@@ -293,6 +293,7 @@ PPM 是中间产物（一张 6MB），不入库；`snapshots/` 只留**文档真
 | 8 | 新增可安装包必须带 `eikonal-package.sexp` 和 `:api-version` | `check-doc-facts` / `package-index` 红，包也装不上 |
 | 9 | `eikonal.api` 的共享面只增不删；单包私有面在 `internal`，不承诺 | 两个包共用一个 internal 时审计会红；真删导出先确认没有第二个使用者 |
 | 10 | 新导出的符号必须进 `code/api/surface.lisp` 的分层表 | `check-api-surface` 红，而且导出面会悄悄变宽 |
+| 11 | 加 `ignore-errors` 先想清楚能不能不吞：门禁的 per-file 棘轮只减不增 | `tools/check-error-swallowing.py` 红；真要吞就 `--write --allow-new` 并在提交信息写理由 |
 | 11 | 审计里的随机要用固定 seed，不用 `*random-state*` 默认态 | flake 无法复现，最后只能 skip —— 等于没写 |
 | 12 | 时序/帧测试用 `wait-until` 轮询，不 sleep 固定时长 | 慢机器上偶发红，快机器上装死 |
 | 13 | 离屏审计在 `check-all.sh` 里写 `env SDL_VIDEODRIVER=offscreen` | 无 DISPLAY 的机器上整个审计红，跟被测代码无关 |

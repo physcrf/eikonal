@@ -79,7 +79,10 @@ Q3 的候选（编辑面，Genera 线）在 [editing-roadmap.md](editing-roadmap
   （`esclados` 的 `ensure-subtable` 用 `:errorp t` 重挂已绑手势），再加上预热清单
   手维护漏了 `eikonal.editor`；修好后 `:force` 重载不再报错，`repro-flaky.sh` 十次
   零重跑（`:retried` 全 0）。重跑次数现在写进 `gate-report`。
-- 下一步：B1（`ignore-errors` 棘轮）→ B2（秒级测试）→ B4（nightly），然后 C1b。
+- 2026-11-11：B1 机制完成——`tools/check-error-swallowing.py` + 652 处 / 115 个
+  文件的 allowlist 进了结构门禁；涨一处、新文件引入、条目上调都红，`--write` 只
+  下调。批量清零按 `platform.lisp`（58）→ paint（24）→ chat-input（17） 走。
+- 下一步：B2（秒级测试）→ B4（nightly），清零穿插着做；之后 C1b。
 
 ## 3. Q2-A 正确性与回归（先做）
 
@@ -129,16 +132,21 @@ Q3 的候选（编辑面，Genera 线）在 [editing-roadmap.md](editing-roadmap
 
 ### B1 `ignore-errors` 棘轮
 
-`code/` 现有 655 处（2026-11-10）。大多数在重绘/可选功能边界，可以理解；但在一个把
+`code/` 有 652 处 `(ignore-errors`（115 个文件，2026-11-11 基线；grep 行数是 655，
+行数会重复计同一行的注释）。大多数在重绘/可选功能边界，可以理解；但在一个把
 「工作台认识自己」当目标的项目里，吞掉的错误正是最该报告的。
 
-- **动作**：照 `check-file-size.py` 做 `tools/check-error-swallowing.py`：先只统计、
-  生成 per-file allowlist，之后只减不增；**按文件分批清**，先
-  `platform.lisp`（58）、`document-surface-paint.lisp`（24）、`chat-input.lisp`（17）
-  这三处就约 99 处（一成半）；持久化边界（autosave / store / package install）改
-  `handler-case` + 一条消息。
-- **判据**：脚本进 `make check`；allowlist 只减不增（要加必须同时删两处或写明理由）；
-  每两周至少一个文件清零。季度 ≤ 400 是方向，不作判据。
+- **机制已落地（2026-11-11）**：`tools/check-error-swallowing.py` +
+  `tools/error-swallowing-allowlist.txt`（`count path`）。per-file 计数只减不增：
+  涨了、新文件引入、或 allowlist 条目上调都红；`--write` 只下调/删除，新增条目
+  必须显式 `--allow-new` 并在提交信息写理由。已进 `dev/check-all.sh` 的结构段
+  （`make check` 与 `make swallowing` 都跑它）。
+- **清零进行中**：按文件分批，先 `platform.lisp`（58）、
+  `document-surface-paint.lisp`（24）、`chat-input.lisp`（17）——这三处约 99 处
+  （一成半）；持久化边界（autosave / store / package install）改 `handler-case` +
+  一条消息。每清一个文件就 `--write` 下调。
+- **判据**：脚本进 `make check`（✅）；allowlist 只减不增（✅）；每两周至少一个
+  文件清零（进行中）。季度 ≤ 400 是方向，不作判据。
 
 ### B2 秒级测试子集
 

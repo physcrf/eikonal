@@ -287,6 +287,8 @@ say "=== 1/2 eikonal structure: document, editor, narrow chat backend ==="
 python3 "$eikonal/tools/check-style.py" --tracked
 # LF1 文件大小 ratchet：allowlist 只减不增（tools/check-file-size.py）。
 python3 "$eikonal/tools/check-file-size.py"
+# Q2-B1：ignore-errors 棘轮，per-file allowlist 只减不增（tools/check-error-swallowing.py）。
+python3 "$eikonal/tools/check-error-swallowing.py"
 ( cd "$eikonal" && sbcl --non-interactive --load "$here/check-structure.lisp" )
 python3 "$eikonal/tools/check-doc-facts.py"
 # 文档链接与 `./dev/...` / `make ...` 命令必须真的能落地（Q1-D3）。

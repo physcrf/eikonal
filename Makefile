@@ -3,7 +3,7 @@
 
 SHELL := /bin/bash
 
-.PHONY: check audit audit-only gate-status test workspace packages typesetting-test style size clean archive release-check release-facts
+.PHONY: check audit audit-only gate-status test workspace packages typesetting-test style size swallowing clean archive release-check release-facts
 
 # Fast: style + eikonal dependency closure + build.
 check: style typesetting-test
@@ -36,6 +36,11 @@ style:
 # dev/check-all.sh 已经跑到它；这个目标用来单独跑。
 size:
 	python3 tools/check-file-size.py
+
+# Q2-B1：ignore-errors 棘轮（per-file allowlist 只减不增）。`make check` 经
+# dev/check-all.sh 已经跑到它；`--write` 只下调/删除条目。
+swallowing:
+	python3 tools/check-error-swallowing.py
 
 # ASDF users can also run: (asdf:test-system "eikonal.editor").
 typesetting-test:

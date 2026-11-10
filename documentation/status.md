@@ -306,6 +306,8 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
   （`EIKONAL_AUDIT_RETRIES`，断言失败不重跑；重跑次数写进 `gate-report.sexp` 的
   `:retried`，重跑通过不再等于「一次就绿」）；`check-font-metrics` /
   `check-glyph-dump` 已有断言并在 `--full` 里，数量会变，以输出为准。
+  结构段跑两条只减不增的棘轮：`tools/check-file-size.py`（文件大小）与
+  `tools/check-error-swallowing.py`（`ignore-errors`，652 处 / 115 个文件）。
 - **按改动选审计（Cut 3a 第一片，2026-11-06）**：`dev/check-all.sh --changed` 用
   `dev/audits/manifest.sexp` 把 `git diff`（含未跟踪文件）映到 10 条承重审计；
   没有命中的改动打印原因并回落 `--full`。每次门禁把
