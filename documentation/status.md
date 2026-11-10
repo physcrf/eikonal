@@ -88,6 +88,12 @@ memory fault —— SDL2 的 C 侧状态不能跨 `save-lisp-and-die` 复用（i
 mutex/队列指针在重启后失效）。已回退，`--full` 仍按 groups.sexp 分组。
 下一步若继续深层，只剩**并行分片**（每片独立 state dir、GUI 串行、fasl 只读）。
 
+2026-11-10（并行审计，`--full` 默认 `--jobs 4`）：组仍串行，其余单审计最多 4 路；
+并行前预热审计用到的包，`self-hosting` / perf / `agent-eval` / `platform-self`
+等先排干队列再串行。实测 **127/127 CHECK-ALL-OK**，21:01:49→21:09:47
+（**7m58s**，热缓存，**0 次重跑**），比分组串行的 14m53s 快 6m55s；
+逐项 checks 与串行基线一致。`--jobs 1` / `EIKONAL_AUDIT_JOBS=1` 关掉并行。
+
 2026-11-02 目标 A（document 契约）：新增 [document-contract.md](document-contract.md)
 与 `check-document-write-paths` / `check-annotation-authority` / `check-layout-authority`；
 P0–P4 收口，Cluffer undo 引擎与 `code/base/undo.lisp` 已删，`check-undo` 改为

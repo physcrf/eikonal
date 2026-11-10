@@ -13,6 +13,7 @@
 #   dev/check-all.sh --changed[=BASE]
 #                                 git diff → dev/audits/manifest.sexp → 审计集；
 #                                 未映射的文件回落 --full（宁慢勿漏）
+#   dev/check-all.sh --jobs N     run up to N single audits concurrently（默认 1）
 #   dev/check-all.sh --list       print the audit names and exit (no lock, no run)
 #
 # Output: every run appends to dev/.gate.log (EIKONAL_GATE_LOG overrides) and
@@ -99,6 +100,7 @@ done < <(grep -oE '^[[:space:]]*run_audit [a-z0-9-]+' "$gate_script" \
              | awk '{print $2}' | awk '!seen[$0]++' || true)
 
 full=0
+audit_jobs="${EIKONAL_AUDIT_JOBS:-4}"
 workspace_check=0
 grouped_mode=0
 grouped_explicit=0
@@ -109,6 +111,10 @@ changed_base=""
 while [ $# -gt 0 ]; do
     case "$1" in
         --full) full=1 ;;
+        --jobs)
+            if [ $# -lt 2 ]; then echo "--jobs 需要一个数字" >&2; exit 2; fi
+            audit_jobs="$2"; shift ;;
+        --jobs=*) audit_jobs="${1#--jobs=}" ;;
         --workspace) workspace_check=1 ;;
         --grouped) grouped_mode=1; grouped_explicit=1 ;;
         --no-grouped) grouped_mode=0; grouped_explicit=1 ;;
@@ -308,42 +314,12 @@ if [ "$full" = 1 ]; then
     # ~/.eikonal.d。审计一律串行：它们共用 _eikonal-fasl，并行跑会互相踩。
     audit_state=$(mktemp -d "${TMPDIR:-/tmp}/eikonal-audit-state.XXXXXX")
     audit_index=0
-    run_audit() {
-        local name=$1
-        shift
-        # --grouped 已经跑过的组成员不再单跑。
-        if [ "${grouped_ran[$name]:-0}" = 1 ]; then
-            return 0
-        fi
-        # --only / --changed 没选中的审计直接跳过；不占下标，进度数字保持连续。
-        if ! audit_matches "$name"; then
-            return 0
-        fi
-        audit_index=$((audit_index + 1))
-        say "=== audit: $name ($audit_index/$audit_total) ==="
-        local out code attempts=0 started_at ended_at duration
-        local checks failures status=:ok
-        local retries="${EIKONAL_AUDIT_RETRIES:-1}"
-        # SDL2/CLIM 的离屏 teardown 偶尔在全部断言通过后 abort（这是 C 侧的
-        # double-free，不是断言失败）。退出码失败重跑一次；断言失败不重跑。
-        while :; do
-            attempts=$((attempts + 1))
-            started_at=$(date +%s%N)
-            # 审计可能非零退出；用 `|| code=$?` 接住，否则 set -e 会在打印输出前中止。
-            out=$( cd "$eikonal/dev/audits" && \
-                   EIKONAL_STATE_DIR="$audit_state/" \
-                   timeout "${EIKONAL_AUDIT_TIMEOUT:-300}" "$@" 2>&1 ) && code=0 || code=$?
-            ended_at=$(date +%s%N)
-            # 没有 @@@ 行时 grep 返回 1；不要让 pipefail 把整条门禁提前打断。
-            printf '%s\n' "$out" | grep -E '@@@' | tail -n 5 || true
-            [ "$code" -eq 0 ] && break
-            if [ "$attempts" -le "$retries" ]; then
-                echo "--- $name exit $code；重跑（$attempts/$retries）---" >&2
-                sleep 1
-            else
-                break
-            fi
-        done
+    # ---- 单审计：结果记录 / 串行 / 并行 -------------------------------------
+
+    # 结果记录（串行与并行共用）：解析 checks/failures、打印失败、写 gate-report。
+    process_audit_result() {
+        local name=$1 code=$2 out=$3 started_at=$4 ended_at=$5
+        local checks failures status=:ok duration
         # 门禁报告的数字是尽力而为：解析不到就写 NIL，不参与判定。
         checks=$(printf '%s\n' "$out" \
             | grep -oE '检查数 = [0-9]+|检查 [0-9]+ 项|检查 [0-9]+ ' \
@@ -366,10 +342,149 @@ if [ "$full" = 1 ]; then
             status=:failed
             printf '%s\n' "$out" | grep -E \
                 '@@@ 失败 |@@@ 出错|失败数 = [1-9]|@@@ FAILED|@@@ [A-Z][A-Z-]*-FAIL' \
-                | tail -n 10 >&2
+                | tail -n 10 >&2 || true
             audit_failures="$audit_failures $name"
         fi
         report_entries+=("(:name \"$name\" :status $status :exit $code :duration-ms $duration :checks ${checks:-nil} :failures ${failures:-0})")
+    }
+
+    # 这些审计不能并行：self-hosting 改源码、runtime-recovery 是破坏性 bash、
+    # perf 审计怕 CPU 争抢、几个用固定 /tmp 路径的审计会互踩。
+    serial_audit() {
+        case "$1" in
+            self-hosting|runtime-recovery|perf-budget|layout-perf|\
+            file-io|text-mode|package-runtime|runtime-registry|\
+            agent-eval|platform-self) return 0 ;;
+            *) return 1 ;;
+        esac
+    }
+
+    run_serial_audit() {
+        local name=$1
+        shift
+        local -a cmd=("$@")
+        local out code attempts=0 started_at ended_at
+        local retries="${EIKONAL_AUDIT_RETRIES:-1}"
+        # SDL2/CLIM 的离屏 teardown 偶尔在全部断言通过后 abort（C 侧 double-free，
+        # 不是断言失败）。退出码失败重跑一次；断言失败不重跑。
+        while :; do
+            attempts=$((attempts + 1))
+            started_at=$(date +%s%N)
+            out=$( cd "$eikonal/dev/audits" && \
+                   EIKONAL_STATE_DIR="$audit_state/" \
+                   timeout "${EIKONAL_AUDIT_TIMEOUT:-300}" "${cmd[@]}" 2>&1 ) && code=0 || code=$?
+            ended_at=$(date +%s%N)
+            printf '%s\n' "$out" | grep -E '@@@' | tail -n 5 || true
+            [ "$code" -eq 0 ] && break
+            if [ "$attempts" -le "$retries" ]; then
+                echo "--- $name exit $code；重跑（$attempts/$retries）---" >&2
+                sleep 1
+            else
+                break
+            fi
+        done
+        process_audit_result "$name" "$code" "$out" "$started_at" "$ended_at"
+    }
+
+    queue_names=()
+    queue_cmds=()
+    declare -A slot_pid=() slot_dir=() slot_name=()
+    running=0
+
+    launch_queued() {
+        local idx=$1 name=${queue_names[$idx]} dir
+        dir=$(mktemp -d "$audit_state/job.XXXXXX")
+        slot_dir[$idx]=$dir
+        slot_name[$idx]=$name
+        (
+            date +%s%N > "$dir/start"
+            cd "$eikonal/dev/audits" || { echo 1 > "$dir/code"; exit 0; }
+            EIKONAL_STATE_DIR="$dir/" timeout "${EIKONAL_AUDIT_TIMEOUT:-300}" \
+                bash -c "${queue_cmds[$idx]}" > "$dir/out" 2>&1
+            echo $? > "$dir/code"
+            date +%s%N > "$dir/end"
+        ) &
+        slot_pid[$!]=$idx
+        running=$((running + 1))
+    }
+
+    finish_parallel() {
+        local pid=$1
+        local idx=${slot_pid[$pid]:-}
+        [ -z "$idx" ] && return 0
+        local dir=${slot_dir[$idx]} name=${slot_name[$idx]}
+        local code out started_at ended_at
+        code=$(cat "$dir/code" 2>/dev/null || echo 1)
+        out=$(cat "$dir/out" 2>/dev/null || true)
+        started_at=$(cat "$dir/start" 2>/dev/null || date +%s%N)
+        ended_at=$(cat "$dir/end" 2>/dev/null || date +%s%N)
+        printf '%s\n' "$out" | grep -E '@@@' | tail -n 5 || true
+        # 退出码失败重跑一次，和串行路径同一语义。第一次的输出单独留一份
+        # （_failure-<name>.first.log），否则重跑成功就丢了现场。
+        if [ "$code" -ne 0 ]; then
+            printf '%s\n' "$out" > "$eikonal/dev/audits/_failure-$name.first.log"
+        fi
+        if [ "$code" -ne 0 ] && [ "${EIKONAL_AUDIT_RETRIES:-1}" -ge 1 ]; then
+            echo "--- $name exit $code；重跑（1/1）---" >&2
+            mkdir -p "$dir/retry"
+            started_at=$(date +%s%N)
+            out=$( cd "$eikonal/dev/audits" && \
+                   EIKONAL_STATE_DIR="$dir/retry/" \
+                   timeout "${EIKONAL_AUDIT_TIMEOUT:-300}" \
+                   bash -c "${queue_cmds[$idx]}" 2>&1 ) && code=0 || code=$?
+            ended_at=$(date +%s%N)
+            printf '%s\n' "$out" | grep -E '@@@' | tail -n 5 || true
+        fi
+        process_audit_result "$name" "$code" "$out" "$started_at" "$ended_at"
+        rm -rf "$dir"
+    }
+
+    enqueue_audit() {
+        local name=$1
+        shift
+        local q idx pid
+        printf -v q '%q ' "$@"
+        queue_names+=("$name")
+        queue_cmds+=("$q")
+        idx=$(( ${#queue_names[@]} - 1 ))
+        while [ "$running" -ge "$audit_jobs" ]; do
+            wait -n -p pid || true
+            finish_parallel "${pid:-}"
+            running=$((running - 1))
+        done
+        launch_queued "$idx"
+    }
+
+    drain_audits() {
+        local pid
+        while [ "$running" -gt 0 ]; do
+            wait -n -p pid || true
+            finish_parallel "${pid:-}"
+            running=$((running - 1))
+        done
+    }
+
+    run_audit() {
+        local name=$1
+        shift
+        # --grouped 已经跑过的组成员不再单跑。
+        if [ "${grouped_ran[$name]:-0}" = 1 ]; then
+            return 0
+        fi
+        # --only / --changed 没选中的审计直接跳过；不占下标，进度数字保持连续。
+        if ! audit_matches "$name"; then
+            return 0
+        fi
+        audit_index=$((audit_index + 1))
+        say "=== audit: $name ($audit_index/$audit_total) ==="
+        if [ "$audit_jobs" -gt 1 ] && ! serial_audit "$name"; then
+            enqueue_audit "$name" "$@"
+        else
+            # 串行审计要独占：self-hosting 会重编译 fasl，perf 审计怕 CPU 争抢。
+            # 先排干并行队列，避免后台 worker 还在读/写同一个缓存。
+            [ "$audit_jobs" -gt 1 ] && drain_audits
+            run_serial_audit "$name" "$@"
+        fi
     }
 
     # Cut 3b：分组 runner。成员由 dev/audits/groups.sexp 人工策展；只有整组
@@ -436,6 +551,19 @@ if [ "$full" = 1 ]; then
         while IFS= read -r _group; do
             run_group "$_group"
         done < <(python3 "$here/grouped-audits.py" --list)
+    fi
+
+    # 并行前把审计会用到的系统各编译一次：多个 worker 同时 quickload 一个还没
+    # 编译的包会抢写同一份 fasl，输的一方会 load 到半成品（COMMAND-ALREADY-PRESENT
+    # 就是这么来的）。预热在主进程之外串行做，worker 只读 fasl。
+    if [ "$audit_jobs" -gt 1 ]; then
+        say "=== audit prewarm: 编译审计会用到的包 ==="
+        if ! timeout "${EIKONAL_PREWARM_TIMEOUT:-300}" sbcl --non-interactive \
+                --load "$here/bootstrap.lisp" \
+                --eval '(handler-bind ((warning (function muffle-warning))) (dolist (s (list "eikonal.api" "eikonal.chat.harness" "eikonal.markdown" "eikonal.eikon" "eikonal.image" "eikonal.link" "eikonal.math" "eikonal.pdf" "eikonal.smex")) (ignore-errors (ql:quickload s :silent t))))' \
+                > "$eikonal/_eikonal-fasl/audit-prewarm.log" 2>&1; then
+            echo "--- audit prewarm 失败（日志 _eikonal-fasl/audit-prewarm.log）；继续，让审计自己报错" >&2
+        fi
     fi
 
     run_audit audit-contract sbcl --non-interactive --load check-audit-contract.lisp
@@ -637,6 +765,8 @@ if [ "$full" = 1 ]; then
     run_audit extended-command-fallback env SDL_VIDEODRIVER=offscreen \
         sbcl --non-interactive \
         --load "$eikonal/dev/audits/check-extended-command-fallback.lisp"
+
+    drain_audits
 fi
 
 if [ -n "$audit_failures" ]; then

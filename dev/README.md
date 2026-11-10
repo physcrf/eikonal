@@ -339,6 +339,29 @@ SBCL 启动与 quickload；`dev/audits/groups.sexp` 是**人工策展**的成员
 
 进组条件：只依赖同一个基座系统、不断言「某系统没有加载」、不需要窗口或特殊
 环境变量。带窗口（SDL/CLIM）的审计不进组——一次 teardown 崩溃会带走整组。
+
+### 并行审计（`--jobs`，默认 4）
+
+组仍串行（组内已经是一个镜像）；组外的单审计用 worker 池并发：
+
+```sh
+./dev/check-all.sh --full --jobs 4    # 默认
+./dev/check-all.sh --full --jobs 1    # 退回串行（排查并发问题）
+```
+
+- 每个 worker 有自己的 `EIKONAL_STATE_DIR`，审计之间不共享落盘状态；
+- 并行前先预热审计会用到的包（`eikonal.api` / `chat.harness` / markdown /
+  eikon / image / link / math / pdf / smex）的 fasl，避免多个 worker 同时编译
+  同一个系统、输的一方 load 到半成品（`COMMAND-ALREADY-PRESENT`）；
+- 串行名单：`self-hosting`、`runtime-recovery`、`perf-budget`、`layout-perf`、
+  `file-io`、`text-mode`、`package-runtime`、`runtime-registry`、`agent-eval`、
+  `platform-self`。跑到它们时先排干队列：`self-hosting` 会重编译 fasl，perf
+  审计怕 CPU 争抢；
+- 退出码失败仍重跑一次；第一次的输出留在
+  `dev/audits/_failure-<name>.first.log`，重跑成功也不丢现场。
+
+2026-11-10 实测：`--full`（默认 4 路）**127/127 CHECK-ALL-OK**，
+21:01:49→21:09:47（**7m58s**，热缓存，0 次重跑）；分组串行基线 14m53s。
 组内审计的 `sb-ext:exit` / `uiop:quit` 在 runner 里被换成组内 throw；某个成员
 失败只结束它自己。组进程崩掉时，没有留下 `@@@ GROUP-RESULT` 的成员按失败记，
 不会静默漏审计。新增组：在 `groups.sexp` 加 `:name` / `:audits`，先手工跑一遍

@@ -71,7 +71,7 @@ dev/gate-status.sh              # 或在脚本里：flock -n .eikonal-gate.lock 
 | 按改动选审计 | `./dev/check-all.sh --changed` | 0–几条，秒级到几分钟 |
 | 日常小改 | `./dev/check-all.sh` | 结构 + 构建，几分钟 |
 | 只跑相关审计 | `./dev/check-all.sh --only 'chat-*,layout-*'` | 每个审计 20–40 秒 |
-| 合并 / 发版前 | `./dev/check-all.sh --full` | 全部审计（数量以 `--list` 为准），默认分组，约 10–15 分钟（冷编译更久） |
+| 合并 / 发版前 | `./dev/check-all.sh --full` | 全部审计（数量以 `--list` 为准），默认分组 + 4 路并行，约 8 分钟（冷编译更久） |
 | 跨仓集成 | `./dev/check-all.sh --workspace` | 更久，另加载 harness 全量伞 |
 
 `./dev/check-all.sh --list` 列出所有审计名，`--list --only 'chat-*'` 预览筛选
@@ -80,6 +80,10 @@ dev/gate-status.sh              # 或在脚本里：flock -n .eikonal-gate.lock 
 `--full` 默认按 `dev/audits/groups.sexp` 分组（一个组一次 bootstrap + quickload）。
 组是人工策展的：同基座、不开窗、不断言「系统没加载」。怀疑组内串味时用
 `--full --no-grouped` 退回一审计一进程。
+
+`--full` 还默认 `--jobs 4`：组先跑，剩下的单审计最多 4 个并发。并行前会预热审计
+用到的包（避免 worker 抢编译同一 fasl），self-hosting / perf / agent-eval /
+platform-self 等审计会先排干队列再串行。`--jobs 1` 或 `EIKONAL_AUDIT_JOBS=1` 关掉。
 
 ### 5. 门禁结果怎么读
 
