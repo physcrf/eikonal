@@ -46,7 +46,7 @@
          (editor-edit-fail
           "OBJECT_IN_RANGE"
           "v1 的 op 只能落在同一个文本节点内；这里落在 ~a 节点上。请按节点拆分 op。"
-          (or (ignore-errors
+          (or (with-noted-errors ("%check-tree-op-range:49")
                 (eikonal.document:node-kind (eikonal.document:document-node-at document start-index)))
               :non-text))))
       (t
@@ -186,9 +186,9 @@ insertion point before the inserted text (the agent must not grab the cursor).
 (defun %editor-document-name (document)
   (cond
     ((typep document 'base:buffer)
-     (or (ignore-errors (utils:name document)) "未命名缓冲区"))
+     (or (with-noted-errors ("%editor-document-name:189") (utils:name document)) "未命名缓冲区"))
     ((typep document 'base:tree-document)
-     (let ((path (ignore-errors (base:tree-document-path document))))
+     (let ((path (with-noted-errors ("%editor-document-name:191") (base:tree-document-path document))))
        (if path (namestring path) "未命名文档")))
     (t "文档")))
 
@@ -234,7 +234,7 @@ codes when refused.  An error inside the transaction rolls the whole batch back
     (%ensure-editor-edit-writable document session)
     (let* ((prepared (%prepare-editor-edit-ops document ops))
            (state (and session
-                       (eq (ignore-errors (base:session-document session)) document)
+                       (eq (with-noted-errors ("editor-apply-edit:237") (base:session-document session)) document)
                        (base:session-view-state session)))
            (caret (and state (base:view-state-caret state)))
            (selection (and state (base:view-state-selection state)))
@@ -295,9 +295,9 @@ codes when refused.  An error inside the transaction rolls the whole batch back
               :undo-count 1
               :target :document
               :modified (if (typep document 'base:tree-document)
-                            (not (null (ignore-errors
+                            (not (null (with-noted-errors ("editor-apply-edit:298")
                                          (base:tree-document-modified-p document))))
-                            (not (null (ignore-errors
+                            (not (null (with-noted-errors ("editor-apply-edit:300")
                                          (base:buffer-modified-p document))))))))))
 
 ;;; ---------------------------------------------------------------------------
@@ -309,14 +309,14 @@ codes when refused.  An error inside the transaction rolls the whole batch back
     (flet ((add (document)
              (when (typep document 'base:tree-document)
                (pushnew document documents :test #'eq))))
-      (add (ignore-errors (frame-main-surface-tree-document frame)))
-      (dolist (pane (cons (ignore-errors (frame-main-surface-pane frame))
-                          (ignore-errors (frame-main-surface-extra-panes frame))))
+      (add (with-noted-errors ("%frame-tree-documents:312") (frame-main-surface-tree-document frame)))
+      (dolist (pane (cons (with-noted-errors ("%frame-tree-documents:313") (frame-main-surface-pane frame))
+                          (with-noted-errors ("%frame-tree-documents:314") (frame-main-surface-extra-panes frame))))
         (let ((session (and pane
-                            (ignore-errors
+                            (with-noted-errors ("%frame-tree-documents:316")
                               (document-surface-session pane)))))
           (when session
-            (add (ignore-errors (base:session-document session)))))))
+            (add (with-noted-errors ("%frame-tree-documents:319") (base:session-document session)))))))
     documents))
 
 (defun editor-edit-target (designator frame)
@@ -331,12 +331,12 @@ current editor page.  The chat input buffer is never a target.
     ((typep designator 'eikonal.document:simple-document) designator)
     ((or (null designator)
          (and (stringp designator) (zerop (length designator))))
-     (or (and frame (ignore-errors (platform-current-document frame)))
-         (and frame (ignore-errors (editor-page-buffer frame)))))
+     (or (and frame (with-noted-errors ("editor-edit-target:334") (platform-current-document frame)))
+         (and frame (with-noted-errors ("editor-edit-target:335") (editor-page-buffer frame)))))
     ((stringp designator)
      (or (and frame (editor-buffer-by-designator designator frame))
          (find-if (lambda (document)
-                    (let ((path (ignore-errors
+                    (let ((path (with-noted-errors ("editor-edit-target:339")
                                   (base:tree-document-path document))))
                       (and path
                            (or (string= designator (namestring path))

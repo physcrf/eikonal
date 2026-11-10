@@ -158,6 +158,8 @@ Q3 的候选（编辑面，Genera 线）在 [editing-roadmap.md](editing-roadmap
 - 2026-11-11：C3 转 `--strict`——承重 trailer 缺口滚到 2/20 后，`check-all.sh` 的
   告警行换成强制；之后缺 `Invariant`/`Verified` 超 2 个（或删除类缺 `Removed` 超 2
   个）整条门禁红。
+- 2026-11-11：B1 把 `editor-edit-apply.lisp` 14 处清零；总数 503 → 489 处、
+  108 → 107 个文件。
 - 下一步：B1 继续清剩下的持久化/安装边界；nightly 攒连续天数。
 
 ## 3. Q2-A 正确性与回归（先做）
