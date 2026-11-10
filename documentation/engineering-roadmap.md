@@ -117,8 +117,12 @@ Q3 的候选（编辑面，Genera 线）在 [editing-roadmap.md](editing-roadmap
   否则 nightly 会归档成结构检查的报告。
 - 2026-11-11：B1 首批清零——kill-ring 变更钩子、旧聊天后端关闭两处改成
   `handler-case` + 一行消息；652 → 650 处 / 113 个文件，allowlist 只降不升。
-- 下一步：B1 继续清（`platform.lisp` 58 起的分批）；C1b 的 ≤200 路线拍板；
-  B3 并行竞争需要跨进程编译锁；nightly 攒连续天数。
+- 2026-11-11：C1b 收口——承诺面 191（< 200），141 个 internal 都有真实消费者，
+  决定不再拆 `eikonal.api.internal`，理由与复查条件记进
+  [archive/decisions.md](archive/decisions.md)。B1 顺带把包安装/升级的 4 处归档刷新
+  与 1 处卸载失败从静默改成一行消息（645 处 / 113 个文件）。
+- 下一步：B1 继续清（`platform.lisp` 58 起的分批）；B3 并行竞争需要跨进程编译锁；
+  nightly 攒连续天数。
 
 ## 3. Q2-A 正确性与回归（先做）
 
@@ -272,7 +276,13 @@ experimental / 315 internal），但 `check-package-api-boundary` 禁止 `::`、
   表外符号只能是 :private」；边界审计全绿（92 项）；manifest 校验通过；没有新增 `::`。
 - **遗留**：200 个 internal 里仍有只被门禁断言、没有包在用的名字（C1b 处理）。
 
-### C1b 继续收缩（第一片 ✅ 2026-11-11；仍需跨仓改造）
+### C1b 继续收缩（✅ 2026-11-11 收口，停在 332）
+
+**收口决定**：承诺面（stable 109 + experimental 82）已经是 191，低于原目标 200；
+剩下 141 个 internal 全部有真实消费者，再删只能拆 `eikonal.api.internal` 做跨 9 仓
+改造，收益只是「防止误用」，而「两个包共用一个 internal」的审计已经挡住真实风险。
+决定停在 332；理由与复查条件记在 [archive/decisions.md](archive/decisions.md)。
+下面两片保留为过程记录。
 
 **第一片（已做）**：200 个 internal 里 23 个只被 `check-package-runtime` 的
 v2/v4 清单断言、同级包文本里根本不出现——把它们移进 `:private`，并从运行时
@@ -298,7 +308,8 @@ v2/v4 清单断言、同级包文本里根本不出现——把它们移进 `:pr
    只留共享/实验面。
 
 **判据**：导出数有解释（每个 internal 都有包或文档在引用）；`check-api-surface`、
-manifest 校验、九个包测试仍绿；目标 ≤ 200。第一片已过。
+manifest 校验、九个包测试仍绿。当前 332 个导出 / 承诺面 191，每个 internal 都有
+消费者；收口理由见 [archive/decisions.md](archive/decisions.md)。
 
 ### C2 长行 + 超长行性能预算
 
@@ -324,7 +335,7 @@ manifest 校验、九个包测试仍绿；目标 ≤ 200。第一片已过。
 APNG 这次的矛盾来自「删了但没写为什么、归档在哪」。
 
 - **动作**：`AGENTS.md` 加一条：删测试/审计/功能必须写明归档位置或理由；
-  `documentation/archive/decisions.md` 建一张表（日期 / 删了什么 / 为什么 / 在哪取回）。
+  [decisions.md](archive/decisions.md) 已建（日期 / 决定 / 为什么 / 在哪取回）。
   能机器查的部分（提交里的 `Removed:` 说明）并进 C3 的 trailer 检查。
 - **判据**：之后每个删除提交都有一行；`98d60f68` 补一条。
 
