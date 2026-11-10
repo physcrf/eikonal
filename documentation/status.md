@@ -80,6 +80,14 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
 **127/127 CHECK-ALL-OK**，18:49:03→19:03:56（**14m53s**）；同一工作区逐审计
 基线 16m26s（17:03:39→17:20:05）。`--no-grouped` 保留。
 
+2026-11-10（预加载 core，否定）：把 `eikonal.editor` 闭包装进 SBCL core
+（`_eikonal-fasl/audit.core`，77MB），审计用 `sbcl --core` 启动，想省掉每个审计
+约 4s 的 quickload。实测全量跑到 113/127 只快 **8s**（12m45 vs 12m53）；且
+`markdown-surface` 等会开 CLIM/SDL 端口的审计在 `SDL2::ADD-USER-DATA` 里
+memory fault —— SDL2 的 C 侧状态不能跨 `save-lisp-and-die` 复用（init 过的
+mutex/队列指针在重启后失效）。已回退，`--full` 仍按 groups.sexp 分组。
+下一步若继续深层，只剩**并行分片**（每片独立 state dir、GUI 串行、fasl 只读）。
+
 2026-11-02 目标 A（document 契约）：新增 [document-contract.md](document-contract.md)
 与 `check-document-write-paths` / `check-annotation-authority` / `check-layout-authority`；
 P0–P4 收口，Cluffer undo 引擎与 `code/base/undo.lisp` 已删，`check-undo` 改为

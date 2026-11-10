@@ -125,6 +125,9 @@ Cut 3 分三小步：**3a 门禁数据**（contract map / `--changed` / `gate-re
 - `gate-report.sexp`：每个审计的 `:name/:exit/:duration/:checks/:failures`；
 - `defaudit`：新审计用宏写，旧审计保留 shell 入口，逐步迁移；
 - **fork 实验**：加载一次，`sb-posix:fork` 每个审计一个子进程，拿 copy-on-write 隔离。如果 CLIM/线程 fork 不安全，就退回“按子系统分组，一组一个进程”。
+  2026-11-10 先试了更保守的「预加载 core + `--core` 启动」：收益只有 ~8s/全量，
+  且 SDL2 的 C 侧状态不能跨 `save-lisp-and-die` 复用（开窗口的审计 memory fault），
+  已回退；fork 仍未验证。
 
 **3a 第一片已落地（2026-11-06）**：`dev/audits/manifest.sexp` 映射 10 条承重审计
 （其余自动算未映射），`dev/check-all.sh --changed` 按 `git diff` 选审计、
