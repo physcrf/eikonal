@@ -234,13 +234,16 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
   `extended-command-history` / `run-hook-for-buffer`、v13 模式/钩子/surface/typeset
   协议原语）。
   核心不再导出 link、`math-formula-object`、`image-object` 与 `draw-document`；
-  **API 分层（LM1-D，2026-11-07 个人工作室口径收缩）**：492 个导出（2026-11-10
-  复核）全部归到 `:stable`（92）/ `:experimental`（85）/ `:internal`（315），表在
+  **API 分层（LM1-D，2026-11-07 收缩；C1a，2026-11-10 删死出口）**：377 个导出
+  归到 `:stable`（92）/ `:experimental`（85）/ `:internal`（200），另有 115 个
+  `:private` 只登记、不导出，表在
   [code/api/surface.lisp](../code/api/surface.lisp)，规则见
   [api-stability.md](api-stability.md)。共享面（`:stable`）只覆盖被两个以上包共用、`extending.md` 写到的面，
   以及零引用的定义/自省入口（`define-minor-mode` / `define-global-minor-mode` /
-  `user-command-p` / `api-stable-p`）；108 个单包私有符号从 stable 降到 internal（仍导出，
-  不承诺）。九个包可以引用 stable 或只被自己引用的 internal；两个包共用一个
+  `user-command-p` / `api-stable-p`）；108 个单包私有符号从 stable 降到 internal。
+  `:internal` 只留有消费者的（九个包的 `api:` 引用与门禁里显式断言的契约名）；
+  2026-11-10 C1a 把 115 个没有任何消费者的历史出口移进 `:private`（不导出）。
+  九个包可以引用 stable 或只被自己引用的 internal；两个包共用一个
   internal 即审计失败，必须升 stable。extending.md 仍只引用 stable。
   2026-11-08 另补 `mode-word-boundary-kind`（markdown 围栏词边界方法）与
   `open-document-session`（markdown 渲染窗口）到 `:internal`，导出从 493 增到 495。
@@ -362,10 +365,9 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
   kind 自注册 / `document-object-details` 升到 11，v12 是窗口/缓冲区原语（EC1，2026-11-02），
   v13 是模式/钩子/surface/typeset 协议原语（单冒号收口，2026-11-02）。
   跨仓 API 断言已改成「运行时 >= 包清单要求」，升版不再把包仓测试弄红。
-- **API 面**：`eikonal.api` 导出 492 个符号，已按共享/实验/内部三层归类
-  （92 / 85 / 315，见 [api-stability.md](api-stability.md)）；共享面（`:stable`）只覆盖共享/文档
-  面，单包私有面不承诺；新增的 2 个是 markdown 的 `mode-word-boundary-kind` 与
-  `open-document-session`（都是 `:internal`）。
+- **API 面**：`eikonal.api` 导出 377 个符号（92 / 85 / 200，见
+  [api-stability.md](api-stability.md)），另有 115 个 `:private` 不导出。共享面
+  （`:stable`）只覆盖共享/文档面，单包私有面不承诺。
 
 ## 5. 相关文档
 

@@ -542,29 +542,16 @@
    #:unregister-file-type
    #:define-file-association
    #:define-interpreter-mode
-   #:document-format
-   #:document-format-name
-   #:document-format-types
-   #:document-format-mode
-   #:document-format-reader
-   #:document-format-writer
-   #:document-format-serializer
-   #:document-format-form-function
-   #:document-format-legacy
    #:document-format-legacy-p
-   #:document-format-suggested-extension
    #:register-document-format
    #:unregister-document-format
    #:document-format-for-path
    #:document-format-for-type
    #:tree-document-format-p
    #:tree-document
-   #:make-tree-document
    #:tree-document-path
    #:tree-document-read-only-p
-   #:tree-document-saved-form
    #:tree-document-format
-   #:tree-document-comparable-form
    #:tree-document-note-saved
    #:tree-document-modified-p
    #:tree-document-load
@@ -573,7 +560,6 @@
    #:make-block-page
    #:make-block
    #:block-page-element-p
-   #:make-document-page
    #:document-elements
    #:document-read-only-p
    #:text-run-elements
@@ -588,18 +574,12 @@
    #:+document-file-type+
    #:text-mode
    #:text-document-has-objects
-   #:text-document-has-objects-document
-   #:text-document-has-objects-p
    #:mode-document-capabilities
    #:mode-document-editable-p
    #:mode-parse-document
    #:mode-serialize-document
    #:mode-allows-operation-p
    #:document-operation-capability
-   #:document-node-capability
-   #:+document-capability-keywords+
-   #:+default-document-capabilities+
-   #:+document-operation-capabilities+
    #:document-session
    #:make-document-session
    #:make-buffer-document-session
@@ -619,29 +599,17 @@
    #:document-view-state
    #:make-view-state
    #:view-state-caret
-   #:view-state-selection
-   #:view-state-scroll
    #:view-state-mark
    #:view-state-package-state
    #:view-document-session
    #:document-operation-not-allowed
-   #:document-operation-not-allowed-mode
-   #:document-operation-not-allowed-operation
-   #:document-operation-not-allowed-capability
-   #:document-operation-not-allowed-node
    #:document-operation-unsupported
-   #:document-operation-unsupported-mode
-   #:document-operation-unsupported-operation
    #:define-command
    #:define-user-command
    #:define-internal-command
    #:bind-key
    #:bind-user-key
-   #:command-visibility
    #:user-command-p
-   #:internal-command-p
-   #:legacy-command-p
-   #:command-visible-p
    #:global-table
    #:read-minibuffer-line
    #:display-message
@@ -649,7 +617,6 @@
    #:command-line-names-of-table
    #:command-name
    #:find-command-by-name
-   #:command-key-sequences
    #:command-key-string
    #:extended-command-provider
    #:register-extended-command-provider
@@ -690,7 +657,6 @@
    #:document-surface-sync-command-table
    #:current-buffer
    #:current-line-number
-   #:current-column
    #:cursor-line-number
    #:cursor-column
    #:buffer-line-string
@@ -698,8 +664,6 @@
    #:*open-link-function*
    #:*link-opened-hook*
    #:open-link
-   #:open-link-externally
-   #:open-link-at-position
    #:fundamental-table
    #:buffer
    #:editor-window
@@ -723,22 +687,11 @@
    #:buffer-local-value
    #:make-empty-standard-buffer
    #:decoration-attributes
-   #:decoration-start-line
-   #:decoration-end-line
-   #:decoration-start-column
-   #:decoration-end-column
-   #:replace-decorations
-   #:make-decoration
-   #:line-decoration-list
-   #:decoration-covers-p
    #:buffer-decorations
-   #:document-decoration-presentation-p
-   #:document-decoration-object
    #:insert-nodes-at-cursor
    #:inline-object-p
    #:inline-object-metrics
    #:inline-object-typeset-box
-   #:inline-object-sub-boxes
    #:inline-object-sub-box-source-at
    #:typeset-node
    #:typeset-document
@@ -814,12 +767,10 @@
    #:mark
    #:site
    #:mark-active-p
-   #:deactivate-mark
    #:define-hook
    #:add-hook
    #:run-hook-for-buffer
    #:before-save-hook
-   #:after-save-hook
    #:remove-hook
    #:node
    #:node-kind
@@ -829,7 +780,6 @@
    #:node-block-kind
    #:node-attributes
    #:node-with-attributes
-   #:node-equal
    #:node-plain-text
    #:text-run
    #:make-text-run
@@ -839,7 +789,6 @@
    #:make-inline-object
    #:rich-text-object
    #:foreign-object
-   #:make-foreign-object
    #:foreign-object-name
    #:foreign-object-source
    #:foreign-object-arguments
@@ -850,8 +799,6 @@
    #:inline-resolver-context
    #:make-inline-resolver-context
    #:inline-resolver-context-base-directory
-   #:inline-resolver-context-source
-   #:inline-resolver-context-mode
    #:register-inline-resolver
    #:unregister-inline-resolver
    #:inline-resolver
@@ -860,116 +807,54 @@
    #:document-object-kind-package
    #:register-document-object-kind
    #:unregister-document-object-kind
-   #:make-node-from-element
    #:document
    #:document-node-count
    #:document-parse
    #:document-serialize
    #:document-node-at
    #:document-nodes
-   #:document-character-count
    #:document-plain-text
    #:document-end-position
    #:document-line-column-position
-   #:document-revision
    #:document-insert
    #:document-delete
    #:document-replace
    #:document-fragment
    #:document-annotations
-   #:document-add-annotation
-   #:document-clear-annotations
    #:document-add-change-listener
    #:document-remove-change-listener
-   #:document-position
    #:document-position-index
    #:document-position-offset
    #:make-document-position
-   #:position=
-   #:position<
-   #:position<=
-   #:document-range
    #:document-range-start
    #:document-range-end
    #:make-document-range
-   #:range-empty-p
    #:annotation
-   #:annotation-start
-   #:annotation-end
    #:annotation-attributes
-   #:make-annotation
-   #:annotation-empty-p
-   #:annotation-covers-p
-   #:annotation-attributes-at
-   #:document-fragment-p
-   #:document-fragment-nodes
-   #:document-fragment-annotations
-   #:document-fragment-plain-text
    #:document-fragment-origins
    #:make-document-fragment
-   #:fragment-with-origins
-   #:fragment-node-count
-   #:fragment-character-count
-   #:fragment-empty-p
-   #:fragment-concatenate
-   #:slice-nodes
    #:with-document-transaction
-   #:with-document-edit
-   #:call-with-document-transaction
    #:note-document-object-edit
-   #:document-transaction
-   #:document-transaction-document
-   #:document-transaction-edits
    #:document-undo
    #:document-redo
-   #:document-undoable-p
-   #:document-redoable-p
    #:document-clear-undo-history
-   #:+document-undo-limit+
-   #:document-error
-   #:document-error-document
-   #:document-boundary-error
-   #:document-boundary-error-position
-   #:document-immutable-error
-   #:document-immutable-error-operation
    #:simple-document
    #:make-simple-document
    #:make-text-document
    #:document-from-elements
    #:open-document-window
    #:message-node
-   #:message-node-message
-   #:make-message-node
    #:chat-session-document
    #:buffer-fragment
    #:insert-fragment
    #:kill-ring-origin
-   #:kill-ring-origin-p
-   #:make-kill-ring-origin
-   #:kill-ring-origin-buffer
-   #:kill-ring-origin-name
-   #:kill-ring-origin-path
-   #:kill-ring-origin-mode
-   #:kill-ring-origin-start
-   #:kill-ring-origin-end
-   #:kill-ring-origin-start-line
-   #:kill-ring-origin-start-column
-   #:kill-ring-origin-end-line
-   #:kill-ring-origin-end-column
    #:kill-ring-origin-description
    #:kill-ring-current-origin
-   #:kill-ring-current-origins
    #:open-kill-ring-origin
    #:render-context
    #:make-render-context
-   #:render-context-text-style
-   #:render-context-ink
-   #:render-context-background-ink
-   #:render-context-presentation
-   #:render-context-attributes
    #:text-render-metrics
    #:render-text
-   #:render-inline-object
    #:node-metrics
    #:render-node
    #:defface

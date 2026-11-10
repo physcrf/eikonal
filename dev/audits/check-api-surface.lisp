@@ -53,25 +53,43 @@
 (defun table-groups ()
   eikonal.api::*api-surface*)
 
+(defparameter *exported-layers* '(:stable :experimental :internal)
+  "会从 eikonal.api 导出的三层；:PRIVATE 只登记、不导出（C1a）。")
+
 (let* ((exported (exported-symbols))
        (groups (table-groups))
-       (listed (loop for group in groups append (rest group)))
-       (duplicates (loop for symbol in listed
-                         when (> (count symbol listed :test #'eq) 1)
+       (listed (loop for group in groups
+                     when (member (first group) *exported-layers*)
+                       append (rest group)))
+       (all-listed (loop for group in groups append (rest group)))
+       (private (rest (assoc :private groups)))
+       (duplicates (loop for symbol in all-listed
+                         when (> (count symbol all-listed :test #'eq) 1)
                            collect symbol))
-       (missing (set-difference exported listed :test #'eq))
-       (extra (set-difference listed exported :test #'eq)))
+       (missing (set-difference exported all-listed :test #'eq))
+       (extra (set-difference all-listed exported :test #'eq)))
   (check "分层表覆盖全部 eikonal.api 导出" (null missing)
          (format nil "未分类 ~d 个：~s" (length missing)
                  (mapcar #'symbol-name (subseq missing 0 (min 10 (length missing))))))
-  (check "分层表没有表外符号" (null extra)
+  (check "表外符号只允许是 :PRIVATE"
+         (every (lambda (symbol) (eq :private (eikonal.api:api-stability symbol)))
+                extra)
          (format nil "多出 ~d 个：~s" (length extra)
                  (mapcar #'symbol-name (subseq extra 0 (min 10 (length extra))))))
   (check "分层表没有重复归类" (null duplicates)
          (format nil "~s" (mapcar #'symbol-name duplicates)))
-  (check "导出符号数 = 分层表项数"
+  (check "导出符号数 = 导出层（stable+experimental+internal）项数"
          (= (length exported) (length listed))
          (format nil "导出 ~d，表 ~d" (length exported) (length listed)))
+  (check "private 符号不在 eikonal.api 的外部符号里"
+         (null (intersection private exported :test #'eq))
+         (format nil "~d 个仍导出" (length (intersection private exported :test #'eq))))
+  (check "private 符号住在自己的 home 包里（不是 eikonal.api 的私有符号）"
+         (every (lambda (symbol)
+                  (let ((home (symbol-package symbol)))
+                    (and home (not (eq home (find-package :eikonal.api))))))
+                private)
+         (format nil "~d 个" (length private)))
   (check "每个导出符号都有层级（0 未分类）"
          (every (lambda (symbol) (eikonal.api:api-stability symbol)) exported))
   ;; 个人工作室口径：stable 只留共享/文档面（2026-11-07 从 200 收到 92）；
@@ -84,10 +102,11 @@
   (check "分层表版本是正整数"
          (and (integerp eikonal.api::+api-surface-version+)
               (plusp eikonal.api::+api-surface-version+)))
-  (format t "~&@@@ 分层：稳定 ~d / 实验 ~d / 内部 ~d，合计 ~d~%"
+  (format t "~&@@@ 分层：稳定 ~d / 实验 ~d / 内部 ~d / 私有 ~d（不导出），导出合计 ~d~%"
           (length (eikonal.api:api-symbols :stable))
           (length (eikonal.api:api-symbols :experimental))
           (length (eikonal.api:api-symbols :internal))
+          (length private)
           (length exported)))
 
 ;;; ---------------------------------------------------------------------------
@@ -111,7 +130,9 @@
        (exported (mapcar #'symbol-name (exported-symbols)))
        (missing (and declared (set-difference declared exported :test #'string=)))
        (extra (and declared (set-difference exported declared :test #'string=)))
-       (listed (loop for group in (table-groups) append (rest group))))
+       (listed (loop for group in (table-groups)
+                     when (member (first group) *exported-layers*)
+                       append (rest group))))
   (check "api-manifest.sexp 存在且格式为 1"
          (and manifest (eql 1 (getf manifest :format)))
          (format nil "~a" *api-manifest*))
@@ -121,9 +142,13 @@
                  (length declared) (length exported)
                  (subseq (or missing '()) 0 (min 5 (length missing)))
                  (subseq (or extra '()) 0 (min 5 (length extra)))))
-  (check "api-manifest 与分层表项数一致"
+  (check "api-manifest 与导出层项数一致"
          (and declared (= (length declared) (length listed)))
-         (format nil "manifest ~d，表 ~d" (length declared) (length listed))))
+         (format nil "manifest ~d，导出层 ~d" (length declared) (length listed)))
+  (check "manifest 不列 :PRIVATE 符号"
+         (null (intersection (mapcar #'symbol-name (rest (assoc :private (table-groups))))
+                             declared :test #'string=))
+         "private 只登记在 surface.lisp，不进导出清单"))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 2. 稳定面必须有文档字符串
@@ -323,13 +348,15 @@
       (error () nil))))
 
 (defun surface-canonical-lines ()
+  "只对导出的三层取指纹；:PRIVATE 不是契约面，变了不用重写基线。"
   (loop for (layer . symbols) in (table-groups)
-        append (loop for symbol in symbols
-                     collect (format nil "~(~a~)|~(~a~)|~(~a~)|~@[~a~]"
-                                     layer
-                                     (symbol-name symbol)
-                                     (surface-kind symbol)
-                                     (surface-arglist symbol)))))
+        when (member layer *exported-layers*)
+          append (loop for symbol in symbols
+                       collect (format nil "~(~a~)|~(~a~)|~(~a~)|~@[~a~]"
+                                       layer
+                                       (symbol-name symbol)
+                                       (surface-kind symbol)
+                                       (surface-arglist symbol)))))
 
 (defun fnv1a-64 (text)
   "FNV-1a 64 位；不引 harness 的加密库，够用作「面变了没有」的指纹。"
@@ -388,7 +415,7 @@
     (check "基线版本号是 1"
            (and baseline (eql 1 (getf baseline :version))))))
 
-(check "稳定面里的 document 原语是只读那几个（编辑面仍是 :INTERNAL）"
+(check "document 原语：只读入口 stable，编辑入口仍是单包私有 :INTERNAL"
        (let* ((groups (table-groups))
               (layer-of (lambda (name)
                           (let ((symbol (find-symbol name :eikonal.api)))

@@ -71,7 +71,11 @@ Q3 的候选（编辑面，Genera 线）在 [editing-roadmap.md](editing-roadmap
   兜住新增点与「`:epoch` 却没真用 `document-edit-epoch`」；`document-window` 的
   自动重画 tick 从 revision 改成 edit-epoch，`check-document-window` 加了事务内
   编辑的回归检查（旧实现 1 项失败、新实现通过）。
-- 下一步：C1a（internal 边界机制），然后 B3 复现 / B1 / B2 / B4。
+- 2026-11-10：C1a 完成——分层表加 `:private`（只登记、不导出），`internal` 只留
+  有消费者的 200 个；115 个没有同级包 / 文档 / 门禁断言在用的历史出口不再从
+  `eikonal.api` 导出，导出面 492 → 377。`document-model.md` 之外只有
+  `check-package-runtime` 的 8 处 `eikonal.api:document-*` 改用 home 包。
+- 下一步：C1b（继续收缩到 ≤200），然后 B3 复现 / B1 / B2 / B4。
 
 ## 3. Q2-A 正确性与回归（先做）
 
@@ -169,23 +173,30 @@ Q3 的候选（编辑面，Genera 线）在 [editing-roadmap.md](editing-roadmap
 
 ## 5. Q2-C 面积与结构（机制 → 收缩）
 
-### C1a 先把 internal 的边界做出来（前置）
+### C1a 先把 internal 的边界做出来（✅ 2026-11-10）
 
-315 个 `:internal` 仍然全部 `:export`（492 导出 / 92 stable / 85 experimental /
-315 internal）。但 `check-package-api-boundary` 禁止 `::`、允许单冒号引用 internal，
-所以「internal 默认不导出」不能直接做——先要有替代机制。
+原来的问题：315 个 `:internal` 仍然全部 `:export`（492 导出 / 92 stable / 85
+experimental / 315 internal），但 `check-package-api-boundary` 禁止 `::`、允许单冒号
+引用 internal，所以「internal 默认不导出」不能直接做——先要有替代机制。
 
-- **动作**：拆 `eikonal.api.internal`，或让 `api-manifest.sexp` 显式列出「跨包引用」
-  的 internal（其余不 `:export`）。先跑 `check-package-api-boundary` 的扫描拿到跨包
-  清单，别凭感觉拆。
-- **判据**：跨包引用的 internal ↔ 导出清单一一对应；边界审计仍 97/97；九个包测试与
-  `make packages` 绿；没有新增 `::`。
+- **动作**：给分层表加第四层 `:private`（只登记、不导出）：`eikonal.api` 的导出仍是
+  stable + experimental + internal 三层与 manifest 一一对应；`:private` 在
+  `surface.lisp` 里记录归属，不 import 进导出面。`internal` 只保留有消费者的符号：
+  九个同级包的 `api:` 引用、`extending.md`、以及门禁里显式断言的契约名。
+- **判据**（已达成）：导出面 492 → 377（92 / 85 / 200），115 个无消费者符号进
+  `:private`；`check-api-surface` 新增「private 不导出 / private 符号住 home 包 /
+  表外符号只能是 :private」；边界审计全绿（92 项）；manifest 校验通过；没有新增 `::`。
+- **遗留**：200 个 internal 里仍有只被门禁断言、没有包在用的名字（C1b 处理）。
 
-### C1b 收缩到目标
+### C1b 继续收缩（下一步）
 
-- **动作**：按 C1a 的清单删剩余 internal 导出；保持 manifest 是唯一手写来源。
-- **判据**：导出 ≤ 200（92 stable + 85 experimental + 跨包 internal 余量，具体数由
-  C1a 的扫描定）；`check-api-surface`、manifest 校验、九个包测试仍绿。
+- **动作**：处理 200 个 internal 里「只被门禁断言、没有包在用」的名字——把
+  `check-package-runtime` 的 v2/v4 契约清单逐条降级（改用 home 包或删除断言），
+  再按 `check-package-api-boundary` 的扫描结果把剩下的移进 `:private`。
+  仍 >200 的部分另议：要么接受 200–250，要么把单包管道拆成
+  `eikonal.api.internal`（用包显式依赖），不再借 `eikonal.api` 单冒号。
+- **判据**：导出数有解释（每个 internal 都有包或文档在引用）；`check-api-surface`、
+  manifest 校验、九个包测试仍绿；目标 ≤ 200。
 
 ### C2 长行 + 超长行性能预算
 

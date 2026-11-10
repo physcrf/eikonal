@@ -2,6 +2,12 @@
 
 ## 未发布
 
+- `eikonal.api` 的 `:internal` 面开始真删（C1a）：没有同级包 / 文档 / 门禁断言在用的
+  115 个历史出口移进不导出的 `:private` 层，导出面 492 → 377（92 stable / 85
+  experimental / 200 internal）。符号仍在镜像里、仍从 home 包导出；`api-stability`
+  对它们返回 `:PRIVATE`，`eikonal.api:name` 这种单冒号读法不再成立。规则与数字见
+  [documentation/api-stability.md](documentation/api-stability.md) §2/§5。
+
 - 修复：比视口高的表格在聊天转录（`whole-lines`）里整块空白、空间够了才出现。
   整张表在 layout 里是一行（block-box），旧判据要求整行放得下；现在含块盒的行
   按相交绘制、超出部分交给介质裁剪。回归见 `check-block-frame` 的两条

@@ -23,9 +23,15 @@
 所以 2026-11-07 的收缩**只改分层，不改导出数**：当时 493 个符号一个没少，stable
 从 200 收到 92，108 个单包私有符号降到 `internal`。之后补了
 `mode-word-boundary-kind`（markdown 模式方法）与 `open-document-session`
-（markdown 渲染窗口）到 `internal`，一度是 495；2026-11-10 有 3 个符号不再导出，
-现在是 492。想真正删导出，另立任务，按
-`check-package-api-boundary` 的扫描结果逐个确认。
+（markdown 渲染窗口）到 `internal`，一度是 495。
+
+**2026-11-10 的 C1a 开始真删**：`:internal` 只保留有消费者的符号（九个同级包的
+`api:` 引用、`extending.md`、以及 `check-package-runtime` / `check-package-api-boundary`
+里显式断言的契约名），其余 115 个没有消费者的历史出口移进 **`:private`——只登记、
+不导出**。导出面从 492 收到 377。符号本身仍在镜像里、仍从 home 包导出，所以受影响的
+只是「能不能从 `eikonal.api` 单冒号读到」。想复查某个名字，问
+`(eikonal.api:api-stability (find-symbol "NAME" :eikonal.api))`：`:PRIVATE` 就是
+不再导出的那一类。
 
 ## 2. 三层（表驱动）
 
@@ -33,7 +39,8 @@
 | --- | --- | --- | --- |
 | `:stable` | 被两个以上同级包共用、`extending.md` 写到，或是零引用的定义/自省入口 | **冻结**：不删、不改语义；只做加法（并升 `+api-surface-version+`） | 所有包；文档示例 |
 | `:experimental` | typeset 盒协议、主题、运行时 provider/自省细节等未来协议 | 可以改，改前在 CHANGELOG 说明 | 包要用必须在清单里显式声明；当前九个包没有引用 |
-| `:internal` | 单包私有管道与历史出口 | 不承诺；随时可能改/删 | 只有当前唯一使用者可以引用 |
+| `:internal` | 单包私有管道（有消费者才留在这里） | 不承诺；随时可能改/删 | 只有当前唯一使用者可以引用 |
+| `:private` | 历史出口：没有同级包、文档或门禁断言在用 | **不导出**，不承诺；只记录归属与回家的路 | 谁都不该引用；要重新公开先过 manifest |
 
 规则：
 
@@ -86,9 +93,9 @@
 
 ## 5. 当前数字
 
-以 `check-api-surface` 的输出为准（表是权威）：**492 个导出，共享面 92、
-实验面 85、内部面 315**（2026-11-10；上一版是 495 / 92 / 85 / 318）。
-签名基线：`dev/audits/api-surface.sexp`（492 / `590520947CA12271`）。
+以 `check-api-surface` 的输出为准（表是权威）：**377 个导出，共享面 92、
+实验面 85、内部面 200**；另有 **115 个 `:private` 不导出**（2026-11-10 C1a；
+上一版是 492 / 92 / 85 / 315）。签名基线：`dev/audits/api-surface.sexp`（377 / `A60858C716C1E5C0`）。
 
 需要逐符号时：
 
