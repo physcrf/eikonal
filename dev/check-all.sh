@@ -13,7 +13,7 @@
 #   dev/check-all.sh --changed[=BASE]
 #                                 git diff → dev/audits/manifest.sexp → 审计集；
 #                                 未映射的文件回落 --full（宁慢勿漏）
-#   dev/check-all.sh --jobs N     run up to N single audits concurrently（默认 4）
+#   dev/check-all.sh --jobs N     run up to N single audits concurrently（默认 min(nproc,8)）
 #   dev/check-all.sh --list       print the audit names and exit (no lock, no run)
 #
 # Output: every run appends to dev/.gate.log (EIKONAL_GATE_LOG overrides) and
@@ -100,7 +100,10 @@ done < <(grep -oE '^[[:space:]]*run_audit [a-z0-9-]+' "$gate_script" \
              | awk '{print $2}' | awk '!seen[$0]++' || true)
 
 full=0
-audit_jobs="${EIKONAL_AUDIT_JOBS:-4}"
+default_audit_jobs=$(nproc 2>/dev/null || echo 1)
+if [ "$default_audit_jobs" -gt 8 ]; then default_audit_jobs=8; fi
+if [ "$default_audit_jobs" -lt 1 ]; then default_audit_jobs=1; fi
+audit_jobs="${EIKONAL_AUDIT_JOBS:-$default_audit_jobs}"
 workspace_check=0
 grouped_mode=0
 grouped_explicit=0
@@ -311,8 +314,8 @@ if [ "$full" = 1 ]; then
     # 打印「失败数 = 2」却正常退出时整条门禁仍绿（check-package-runtime 就红过一阵）。
     #
     # 每个审计都有超时；状态目录指到临时目录，避免窗口位置/聊天落盘写进真实
-    # ~/.eikonal.d。组先串行跑，其余单审计按 --jobs 并行；会写 fasl 或怕 CPU
-    # 争抢的审计（serial_audit 名单）仍单独串行。
+    # ~/.eikonal.d。组之间按 --jobs 并行（组内仍共享一个镜像），其余单审计也
+    # 并行；会写 fasl 或怕 CPU 争抢的审计（serial_audit 名单）仍单独串行。
     audit_state=$(mktemp -d "${TMPDIR:-/tmp}/eikonal-audit-state.XXXXXX")
     audit_index=0
     # ---- 单审计：结果记录 / 串行 / 并行 -------------------------------------
@@ -490,36 +493,47 @@ if [ "$full" = 1 ]; then
 
     # Cut 3b：分组 runner。成员由 dev/audits/groups.sexp 人工策展；只有整组
     # 成员都被选中（--only/--changed 语义）时才跑组，否则留给单跑。
-    run_group() {
-        local group=$1 files names name out code attempts=0 started_at ended_at
-        local checks failures ms status audit_name entry_status found
-        files=$(python3 "$here/grouped-audits.py" --files "$group") || return 0
-        names=$(python3 "$here/grouped-audits.py" --names "$group") || return 0
-        for name in $names; do
-            audit_matches "$name" || return 0
+    # 组：一个成员表 -> 一次 bootstrap + quickload。--jobs>1 时组之间也并行；
+    # 每个组仍是独立镜像，成员共享该镜像。
+    group_files() { python3 "$here/grouped-audits.py" --files "$1"; }
+    group_names() { python3 "$here/grouped-audits.py" --names "$1"; }
+
+    group_selected() {
+        local group=$1 name
+        for name in $(group_names "$group"); do
+            audit_matches "$name" || return 1
         done
-        say "=== group: $group（$(printf '%s\n' $names | wc -l) 个审计，一个镜像） ==="
-        while :; do
-            attempts=$((attempts + 1))
-            started_at=$(date +%s%N)
-            local group_log="$eikonal/dev/audits/_group-$group.log"
-            ( cd "$here/audits" && \
-              EIKONAL_GROUP_FILES="$files" \
-              EIKONAL_STATE_DIR="$audit_state/" \
-              timeout "${EIKONAL_GROUP_TIMEOUT:-600}" \
-              sbcl --non-interactive --load ../grouped-audits.lisp ) > "$group_log" 2>&1 && code=0 || code=$?
-            ended_at=$(date +%s%N)
-            out=$(cat "$group_log")
+        return 0
+    }
+
+    run_group_process() {
+        local group=$1 dir=$2 files
+        files=$(group_files "$group") || return 0
+        mkdir -p "$dir"
+        ( cd "$here/audits" && \
+          EIKONAL_GROUP_FILES="$files" \
+          EIKONAL_STATE_DIR="$dir/" \
+          timeout "${EIKONAL_GROUP_TIMEOUT:-600}" \
+          sbcl --non-interactive --load ../grouped-audits.lisp ) > "$dir/out" 2>&1
+        echo $? > "$dir/code"
+    }
+
+    process_group_result() {
+        local group=$1 dir=$2 code out names name audit_name status checks failures ms
+        local found="" entry_status
+        code=$(cat "$dir/code" 2>/dev/null || echo 1)
+        out=$(cat "$dir/out" 2>/dev/null || true)
+        printf '%s\n' "$out" | grep -E '@@@ GROUP-(RESULT|SUMMARY)' | tail -n 20 || true
+        # 组进程退出码失败重跑一次；断言失败不重跑。
+        if [ "$code" -ne 0 ] && [ "${EIKONAL_AUDIT_RETRIES:-1}" -ge 1 ]; then
+            echo "--- group $group exit $code；重跑（1/1）---" >&2
+            sleep 1
+            run_group_process "$group" "$dir/retry"
+            code=$(cat "$dir/retry/code" 2>/dev/null || echo 1)
+            out=$(cat "$dir/retry/out" 2>/dev/null || true)
             printf '%s\n' "$out" | grep -E '@@@ GROUP-(RESULT|SUMMARY)' | tail -n 20 || true
-            [ "$code" -eq 0 ] && break
-            if [ "$attempts" -le "${EIKONAL_AUDIT_RETRIES:-1}" ]; then
-                echo "--- group $group exit $code；重跑（$attempts/${EIKONAL_AUDIT_RETRIES:-1}）---" >&2
-                sleep 1
-            else
-                break
-            fi
-        done
-        found=""
+        fi
+        names=$(group_names "$group")
         while read -r name status checks failures ms; do
             [ -z "$name" ] && continue
             audit_name=$(basename "$name" .lisp)
@@ -546,13 +560,17 @@ if [ "$full" = 1 ]; then
             printf '%s\n' "$out" > "$eikonal/dev/audits/_failure-group-$group.log"
             echo "--- group $group full output: dev/audits/_failure-group-$group.log" >&2
         fi
+        return 0
     }
 
-    if [ "$grouped_mode" = 1 ]; then
-        while IFS= read -r _group; do
-            run_group "$_group"
-        done < <(python3 "$here/grouped-audits.py" --list)
-    fi
+    run_group() {
+        local group=$1 dir
+        group_selected "$group" || return 0
+        dir="$audit_state/group-$group"
+        say "=== group: $group（$(group_names "$group" | wc -l) 个审计，一个镜像） ==="
+        run_group_process "$group" "$dir"
+        process_group_result "$group" "$dir"
+    }
 
     # 并行前把审计会用到的系统各编译一次：多个 worker 同时 quickload 一个还没
     # 编译的包会抢写同一份 fasl，输的一方会 load 到半成品（COMMAND-ALREADY-PRESENT
@@ -566,6 +584,31 @@ if [ "$full" = 1 ]; then
             echo "--- audit prewarm 失败（日志 _eikonal-fasl/audit-prewarm.log）；继续，让审计自己报错" >&2
         fi
     fi
+
+    if [ "$grouped_mode" = 1 ]; then
+        mapfile -t group_list < <(python3 "$here/grouped-audits.py" --list)
+        if [ "$audit_jobs" -gt 1 ]; then
+            declare -A group_dir=()
+            group_pids=()
+            for _group in "${group_list[@]}"; do
+                group_selected "$_group" || continue
+                group_dir[$_group]="$audit_state/group-$_group"
+                say "=== group: $_group（$(group_names "$_group" | wc -l) 个审计，一个镜像） ==="
+                ( run_group_process "$_group" "${group_dir[$_group]}" ) &
+                group_pids+=($!)
+            done
+            for _pid in "${group_pids[@]}"; do wait "$_pid" || true; done
+            for _group in "${group_list[@]}"; do
+                [ -n "${group_dir[$_group]:-}" ] || continue
+                process_group_result "$_group" "${group_dir[$_group]}"
+            done
+        else
+            for _group in "${group_list[@]}"; do
+                run_group "$_group"
+            done
+        fi
+    fi
+
 
     run_audit audit-contract sbcl --non-interactive --load check-audit-contract.lisp
     run_audit fold sbcl --non-interactive --load check-fold.lisp
