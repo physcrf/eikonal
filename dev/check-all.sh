@@ -850,6 +850,9 @@ if [ "$full" = 1 ]; then
     # Q3-G1：命令参数类型不再静默退化成字符串。
     run_audit command-argument-types sbcl --non-interactive \
         --load check-command-argument-types.lisp
+    # Q3-G2a：命令接受块路径参数（copy-block / describe-block / mark-block）。
+    run_audit block-arguments sbcl --non-interactive \
+        --load check-block-arguments.lisp
     run_audit runtime-registry sbcl --non-interactive --load check-runtime-registry.lisp
     run_audit transcript-buffer sbcl --non-interactive --load check-transcript-buffer.lisp
     run_audit buffer-switch sbcl --non-interactive --load check-buffer-switch.lisp
