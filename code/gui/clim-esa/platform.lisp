@@ -32,20 +32,6 @@
     (list (platform-position-pair (eikonal.document:document-range-start range))
           (platform-position-pair (eikonal.document:document-range-end range)))))
 
-(defvar *platform-query-error-sites* (make-hash-table :test #'equal)
-  "已报过的查询位置：同一处只写一行，避免重画/循环里刷屏。")
-
-(defmacro platform-query ((context) &body body)
-  "像 IGNORE-ERRORS 一样返回 NIL，但同一 CONTEXT 第一次出错时写一行到 *error-output*。
-
-平台查询是给 agent 的自述面：单个字段取不到不该让整条查询失败，但也不该无声无息。"
-  `(handler-case (progn ,@body)
-     (error (condition)
-       (unless (gethash ,context *platform-query-error-sites*)
-         (setf (gethash ,context *platform-query-error-sites*) t)
-         (format *error-output* "~&platform 查询出错（~a）：~a~%" ,context condition))
-       nil)))
-
 (defun platform-current-pane (frame)
   (and frame (platform-query ("platform-current-pane:36") (document-surface-pane-of-frame frame))))
 

@@ -144,6 +144,10 @@ Q3 的候选（编辑面，Genera 线）在 [editing-roadmap.md](editing-roadmap
   缺 `Removed:` 说明」统计（当前 1 个删除类提交缺 1 条，≤2 达标）；B1 顺手把
   `file-io-write.lisp` 里「保留权限失败」从静默改成一行消息（0600 变 0644 是安全
   问题），总数 587 → 586。
+- 2026-11-11：B1 把 `platform-runtime.lisp` 18 处清零——同样改成
+  `platform-query`（去重上报）；`platform-query` 宏挪到这个更早加载的文件里
+  （它原来在 platform.lisp，platform-runtime 先编译会当成未定义函数调用）。
+  总数 586 → 568 处、112 → 111 个文件。
 - 下一步：B1 继续清剩下的持久化/安装边界；nightly 攒连续天数；
   C3 窗口滚干净后转 `--strict`。
 
