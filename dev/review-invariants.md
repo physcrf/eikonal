@@ -13,8 +13,9 @@
 >    ```
 >    删了文件再加一行 `Removed: 删了什么 / 为什么 / 在哪取回`（Q2-C4，
 >    `tools/check-commit-trailers.py` 会统计）。
-> 3. `tools/check-commit-trailers.py` 统计最近 N 个承重提交缺几条（现在先告警，
->    达标后转成门禁红，判据见 engineering-roadmap.md C3）。
+> 3. `tools/check-commit-trailers.py` 统计最近 N 个承重提交缺几条；2026-11-11 起
+>    结构门禁直接用 `--strict`（判据：承重提交缺 ≤2、删除类缺 `Removed:` ≤2），
+>    缺口超标整条门禁红。
 > 4. 审出问题记进 `CHANGELOG.md` 或 `documentation/archive/decisions.md`；
 >    只写在聊天里不算记录。
 
