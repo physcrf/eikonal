@@ -1,8 +1,9 @@
 # 决定记录
 
 > 删除、停止、以及「就这样了」的决定都记在这里（Q2-C4）：日期 / 决定 / 为什么 /
-> 在哪取回或怎么复查。机器可查的部分（提交里的 `Removed:` 说明）以后并进
-> `tools/check-commit-trailers.py`。
+> 在哪取回或怎么复查。删文件的提交在信息里加 `Removed:`（删了什么 / 为什么 /
+> 在哪取回），`tools/check-commit-trailers.py` 会统计「删除类提交缺 Removed 说明」
+> 的个数（判据 ≤2）。
 >
 > 只记决定，不复制能力表；能力事实仍在 [../status.md](../status.md)。
 

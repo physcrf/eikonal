@@ -42,6 +42,7 @@ HEAVY_PREFIXES = (
 
 INVARIANT_RE = re.compile(r"(?im)^\s*(invariant|不变量)\s*[:：]")
 VERIFIED_RE = re.compile(r"(?im)^\s*(verified|验证)\s*[:：]")
+REMOVED_RE = re.compile(r"(?im)^\s*(removed|删除)\s*[:：]")
 
 
 def git(*args):
@@ -76,6 +77,16 @@ def subject(sha):
     return git("show", "-s", "--format=%s", sha).strip()
 
 
+def deleted_files(sha):
+    out = git("show", "--name-status", "--format=", sha)
+    result = []
+    for line in out.splitlines():
+        parts = line.split("\t")
+        if len(parts) >= 2 and parts[0].startswith("D"):
+            result.append(parts[1])
+    return result
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawTextHelpFormatter)
@@ -91,6 +102,8 @@ def main():
 
     checked = 0
     missing = []
+    removals = 0
+    removal_missing = []
     for sha in commits(args.scan):
         files = changed_files(sha)
         if not args.all and not heavy(files):
@@ -104,6 +117,11 @@ def main():
             gaps.append("Verified")
         if gaps:
             missing.append((sha[:10], subject(sha), gaps))
+        deleted = deleted_files(sha)
+        if deleted:
+            removals += 1
+            if not REMOVED_RE.search(text):
+                removal_missing.append((sha[:10], subject(sha), deleted))
         if checked >= args.last:
             break
 
@@ -111,9 +129,13 @@ def main():
           f"（判据 ≤ 2，{dev_note(args)}）")
     for sha, title, gaps in missing:
         print(f"  {sha} 缺 {'/'.join(gaps)}  {title}")
+    print(f"commit trailers: 删除类提交 {removals} 个，缺 Removed 说明 "
+          f"{len(removal_missing)} 个（判据 ≤ 2）")
+    for sha, title, deleted in removal_missing:
+        print(f"  {sha} 删了 {len(deleted)} 个文件但没写 Removed:  {title}")
 
-    if args.strict and len(missing) > 2:
-        print("commit trailers: FAIL（最近承重提交缺 trailer 超过 2 个）",
+    if args.strict and (len(missing) > 2 or len(removal_missing) > 2):
+        print("commit trailers: FAIL（承重提交缺 trailer 或删除类缺 Removed 说明超过 2 个）",
               file=sys.stderr)
         return 1
     return 0

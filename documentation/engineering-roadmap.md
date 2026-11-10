@@ -140,6 +140,10 @@ Q3 的候选（编辑面，Genera 线）在 [editing-roadmap.md](editing-roadmap
 - 2026-11-11：B1 把 `platform.lisp` 58 处清零——用 `platform-query` 宏保留
   「查询失败返回 NIL」的语义，但同一位置首次出错写一行（去重）；总数 645 → 587 处、
   112 个文件。
+- 2026-11-11：C4 的机器可查部分落地——`check-commit-trailers.py` 增加「删除类提交
+  缺 `Removed:` 说明」统计（当前 1 个删除类提交缺 1 条，≤2 达标）；B1 顺手把
+  `file-io-write.lisp` 里「保留权限失败」从静默改成一行消息（0600 变 0644 是安全
+  问题），总数 587 → 586。
 - 下一步：B1 继续清剩下的持久化/安装边界；nightly 攒连续天数；
   C3 窗口滚干净后转 `--strict`。
 
@@ -211,7 +215,7 @@ Q3 的候选（编辑面，Genera 线）在 [editing-roadmap.md](editing-roadmap
 - **platform.lisp 清零（2026-11-11）**：58 处 `ignore-errors` 全改成
   `platform-query`——同样是「查询失败返回 NIL、不让整条查询崩」，但**同一处第一次
   出错会写一行到 `*error-output*`**（`*platform-query-error-sites*` 去重，重画/循环
-  里不会刷屏）。总数 645 → 587 处、113 → 112 个文件，平台查询的错误不再无声无息。
+  里不会刷屏）。总数 645 → 586 处（platform.lisp 之后又修了 file-io-write 的权限保留）、113 → 112 个文件，平台查询的错误不再无声无息。
 - **第三批收缩（C1b，2026-11-11）**：22 个只被运行时 API 清单断言、没有代码引用的
   internal 移进 `:private`；导出 354 → 332（109 / 82 / 141），private 160；
   `document-fragment` / `document-undo` 的审计用法改 `eikonal.document:`。现在
@@ -370,8 +374,11 @@ APNG 这次的矛盾来自「删了但没写为什么、归档在哪」。
 
 - **动作**：`AGENTS.md` 加一条：删测试/审计/功能必须写明归档位置或理由；
   [decisions.md](archive/decisions.md) 已建（日期 / 决定 / 为什么 / 在哪取回）。
-  能机器查的部分（提交里的 `Removed:` 说明）并进 C3 的 trailer 检查。
-- **判据**：之后每个删除提交都有一行；`98d60f68` 补一条。
+  机器可查的部分已并进 `tools/check-commit-trailers.py`：删除类提交（`--name-status`
+  里 `D`）要带 `Removed:` 说明，缺的个数与承重 trailer 一起统计。
+- **判据**：之后每个删除提交都有一行 `Removed:`；缺的 ≤2。**当前（2026-11-11）**：
+  最近 20 个承重提交里 1 个删除类提交（`738411548a`），缺 1 条 `Removed:`
+  （≤2 达标）；`98d60f68` 的 APNG 决定已在 decisions.md 补记。
 
 ## 6. 不排期
 

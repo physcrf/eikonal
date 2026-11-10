@@ -11,6 +11,8 @@
 >    Invariant: 写路径仍只有 with-document-edit；缓存键用 edit-epoch
 >    Verified: check-document-transaction 63 项、check-layout-authority、--full
 >    ```
+>    删了文件再加一行 `Removed: 删了什么 / 为什么 / 在哪取回`（Q2-C4，
+>    `tools/check-commit-trailers.py` 会统计）。
 > 3. `tools/check-commit-trailers.py` 统计最近 N 个承重提交缺几条（现在先告警，
 >    达标后转成门禁红，判据见 engineering-roadmap.md C3）。
 > 4. 审出问题记进 `CHANGELOG.md` 或 `documentation/archive/decisions.md`；
