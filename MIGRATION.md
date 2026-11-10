@@ -38,10 +38,10 @@ TeXmacs 只在生成数学符号表时作只读参考，不入库、不参与构
 随单一存储重构从 eikonal 删除；文件元数据成为 `base:buffer` 的槽，正文存储统一到
 document 节点树。历史仍在 `import/*` 标签里。
 
-Cluffer 仍是 `eikonal.clim` 的依赖（它的 Edward input editor 基于 Cluffer），
-所以同一天把它拆成同级 checkout `../cluffer/`（内容取自 eikonal 的 `2a48c89^`）。
-eikonal 核心不依赖它，只有 eikonal.clim 用；`dev/bootstrap.lisp` 不再扫
-`.mutation-worktree`，避免旧 worktree 遮蔽当前 checkout。
+同日曾把 Cluffer 拆成同级 checkout `../cluffer/`（内容取自 eikonal 的 `2a48c89^`），
+供 `eikonal.clim` 的 Edward input editor 使用。2026-11-10 的 CL1 之后，
+eikonal.clim 改用树内 `eikonal.clim.line-buffer`，同级 `../cluffer` 已删除；
+两棵树都不再依赖 Cluffer。
 
 ## 3. 改名规则
 

@@ -32,7 +32,7 @@
         (image nil))
     (eikonal.clim.raster-image:with-output-to-rgba-pattern (stream :width 400 :height 200)
       (let* ((buffer (eikonal.base:make-empty-standard-buffer))
-             (_ (eikonal.cluffer:insert-item (eikonal.text.editing:point buffer) formula))
+             (_ (eikonal.text.editing:insert-item (eikonal.text.editing:point buffer) formula))
              (syntax-view (make-instance 'eikonal.editor.base:line-cache-view
                                          :buffer buffer))
              (view (eikonal.editor.base:make-eikonal.clim.view syntax-view))

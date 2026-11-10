@@ -1,6 +1,6 @@
 # CL1 — 从 eikonal.clim 摘掉 Cluffer（Edward input editor）
 
-> 状态：**in progress**（2026-11-10 开工；P0/P1 完成，P2 进行中）。
+> 状态：**done**（2026-11-10 完成 P0–P4）。
 > 前置：[DS1](DS1-single-storage.md) 已完成，eikonal 核心不再依赖 Cluffer。
 > 相关：[document-contract.md](../document-contract.md)、
 > [architecture.md](../architecture.md) §2.1、[status.md](../status.md) §3.4。
@@ -226,3 +226,52 @@ left/right sticky、slide、行号、以及 editing-stream 需要的 create/modi
 - 门禁：`./dev/check-all.sh --changed` → `=== CHECK-ALL-OK ===`
   （结构 + 编辑器构建、`storage-boundary`、`document-unification`；
   `document-unification` 首次 exit 1，重跑通过）。
+
+## 12. P2 结果（2026-11-10）
+
+- 新增 `eikonal.clim` 的 `toolkits/clim/system/line-buffer.lisp`：缓冲区是行的
+  向量，行是 gap buffer；`buffer` / `line` / `cursor`、left/right sticky、slide
+  用的比较原语、行号、`items`、`split-line` / `join-line`、以及
+  `UPDATE` 的 create/modify/skip 时间戳协议都在树内实现。
+- `internal-buffer.lisp`、`edward.lisp`、`editing-stream.lisp`、`gadgets.lisp`
+  只做 `eikonal.cluffer:` → `eikonal.clim.line-buffer:` 的机械替换；
+  `cluffer-clim.lisp` 删除；`eikonal.clim.core/streams` 的 `:depends-on` 去掉
+  `eikonal.cluffer`。
+- README 与 `documentation/notes/internal-buffer.org` 去掉 Cluffer 依赖描述。
+- 验证：`asdf:test-system "eikonal.clim/test"` → 2089 checks，2088 pass，唯一失败
+  仍是已知的 `TEXT-SELECTION.SMOKE`（`DISPATCH-EVENT` 无方法），与改动前基线逐字
+  相同；手工冒烟覆盖插入、split/join、删除、slide 取串与 UPDATE 分类。
+
+## 13. P3 结果（2026-11-10）
+
+- `eikonal.clim` 里 `eikonal.cluffer` 引用为 **0**；`eikonal` 的
+  `code/`、`dev/` 里 `eikonal.cluffer` 引用也为 **0**（`dev/tools/probe-render.lisp`
+  改用 `eikonal.text.editing:insert-item`）。
+- 同级 `../cluffer` checkout 已删除。删除前用
+  `git bundle create .dsh-scratch/cluffer-e315f1e.bundle --all` 留了 120K 的本地
+  备份（未推送仓库，只有 `e315f1e` 一个提交）；确认不再需要后可一并删掉。
+- `documentation/status.md`、`MIGRATION.md`、`COMPATIBILITY.md`、`NOTICE` 已从
+  「eikonal.clim 依赖 Cluffer」改为「已完全移除」。
+
+## 14. P4 验证（2026-11-10）
+
+- `./dev/check-all.sh --full` → **127/127**，`=== CHECK-ALL-OK ===`（exit 0；
+  13:27:21–13:42:50）。含编辑器无窗口构建、`dired`、`extended-command-fallback`
+  与全量 127 个审计；`document-unification` 在更早的 `--changed` 里首次 exit 1、
+  重跑通过，全量这次一次通过。
+- `./dev/check-package-repos.sh` → **exit 0**：markdown 5 个文件、math 6 个脚本 +
+  typesetting 639 checks、image / link / smex / eikon 以及 pdf/ebib/latex 的
+  脚本全绿；`PACKAGE-API-BOUNDARY-OK`、`PACKAGE-WORKSPACE-OK`、
+  `EIKON-CROSS-OK`、`AUTO-LOAD-OK`。
+- `asdf:test-system "eikonal.clim/test"`（删除 `../cluffer` 之后重跑）：
+  2089 checks，2088 pass，唯一失败仍是已知的 `TEXT-SELECTION.SMOKE`。
+- 出口核对：`eikonal.clim` 与 `eikonal` 的 `code/`、`dev/` 里 `eikonal.cluffer`
+  引用都是 0；`../cluffer` 不存在；`eikonal.clim.core/streams` 不再声明 Cluffer。
+
+## 15. 遗留
+
+- 分支：`eikonal` 与 `eikonal.clim` 都在 `cl1-remove-cluffer` 分支上，尚未合并回
+  `master`；合并/验收后再决定 0.4.1 还是 0.5.0（见 §8 问题 3）。
+- `.dsh-scratch/cluffer-e315f1e.bundle` 是删除前留的 120K 备份；确认不需要后删。
+- `mode.lisp` 的两个 presentation `accept` 方法仍留着（不是活跃调用点）；若以后
+  确认 CLIM ACCEPT 在编辑器里彻底不用，可以随下一轮清理删掉。

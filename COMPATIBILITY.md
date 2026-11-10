@@ -5,7 +5,8 @@
 > 上一发布基线是核心 `v0.3.1`（tag `v0.3.1`，运行时 API 13）；当前版本 **0.4.0**
 > （tag `v0.4.0`，运行时 API **13**，2026-11-02 v13 单冒号收口起）。下表是
 > 2026-11-10 按 `eikonal` 基线 `9a3427a`（0.4.0）与 `eikonal.clim` `e9baf27`
-> 核对过的组合；`eikonal.clim` 的 Cluffer 依赖现在来自同级 `../cluffer`。
+> 核对过的组合。CL1 之后 `eikonal.clim` 改用树内 `eikonal.clim.line-buffer`，
+> 不再需要同级 `../cluffer` checkout。
 > 运行时 API 仍是 13。API 13 的边界检查见
 > `dev/audits/check-package-api-boundary.lisp`。
 >

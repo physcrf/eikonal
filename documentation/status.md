@@ -31,8 +31,9 @@ P4 遗留的死实现与预存在死代码，审计去掉 Cluffer 时代死分�
   markdown/math/image/link/smex/eikon/pdf/ebib/latex 同为 `0.4.0`；运行时 API 13。
 - 门禁：`./dev/check-all.sh --full` → 127/127（2026-11-10，exit 0）；
   `./dev/check-package-repos.sh` exit 0，九个包测试与包边界审计全绿。
-- 已知前提：`eikonal.clim` 的 Edward input editor 仍依赖 Cluffer，同级
-  `../cluffer` checkout 是必需品；eikonal 核心不依赖它。清理计划见
+- CL1 已完成（2026-11-10）：`eikonal.clim` 的 Edward input editor 改用树内
+  `eikonal.clim.line-buffer`，不再依赖 Cluffer；同级 `../cluffer` checkout 已删除。
+  eikonal 核心本来就不依赖它。见
   [tasks/CL1-remove-cluffer-from-clim.md](tasks/CL1-remove-cluffer-from-clim.md)。
 - 迁移期文档（T1–T9b、总规划）已压缩归档：
   [archive/2026-10-document-migration.md](archive/2026-10-document-migration.md)。
@@ -417,10 +418,12 @@ selected=167 passed=167 failed=0`）。第一次跑选了 167 个但含第三方
 
 ### 3.4 其他
 
-- **CLIM 的 input editor 仍依赖 Cluffer**（Edward；`eikonal.clim.core/streams` 的
-  `:depends-on` 含 `eikonal.cluffer`，5 个文件约 293 处引用）。eikonal 核心不用它，
-  eikonal 自己的自由文本输入走 `read-minibuffer-line`；但 CLIM 的 system 定义还
-  需要它，所以同级 `../cluffer` 暂时是必需品。清理计划见
+- **CLIM 的 input editor 已不依赖 Cluffer**（CL1，2026-11-10）：Edward 与
+  `standard-input-editing-stream` 保留，底层换成树内 `eikonal.clim.line-buffer`
+  （`toolkits/clim/system/line-buffer.lisp`）；`eikonal.clim.core/streams` 的
+  `:depends-on` 不再含 `eikonal.cluffer`，eikonal.clim 里 `eikonal.cluffer` 引用为 0。
+  同级 `../cluffer` checkout 已删除。eikonal 的自由文本输入仍走
+  `read-minibuffer-line`，dired / rich-text 的 8 处旧 `ACCEPT` 已换成它。见
   [tasks/CL1-remove-cluffer-from-clim.md](tasks/CL1-remove-cluffer-from-clim.md)。
 - IME 真键盘按用户确认真实桌面 fcitx 可用；合成事件与组合态管线由 `check-ime`
   覆盖。Xvfb 环境里 SDL2 没接上 fcitx，那只是该测试环境的限制，不再当作阻塞。

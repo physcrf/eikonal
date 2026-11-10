@@ -9,4 +9,6 @@ The editor itself and its documentation are BSD (see LICENSE-BSD).
 eikonal.clim and eikonal.harness are separate checkouts with their own licenses.
 
 cluffer/ and stealth-mixin/ were bundled through 2026-11-09 and removed by DS1 P4;
-their licenses no longer apply to this tree.
+their licenses no longer apply to this tree.  CL1 (2026-11-10) removed the last
+dependency on Cluffer: eikonal.clim now uses its in-tree line buffer, so no
+checkout requires a Cluffer license.
