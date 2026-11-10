@@ -4,9 +4,9 @@
 ;;;
 ;;; 回答什么问题
 ;;; ------------
-;;; 「最近一次改了排版/聊天投影，是不是悄悄变慢或变胖了？」四个场景都是有数字、
+;;; 「最近一次改了排版/聊天投影，是不是悄悄变慢或变胖了？」六个场景都是有数字、
 ;;; 有上限的：10MB 文本建模、5000 条消息的聊天投影、首次排版、追加一条消息后的增量
-;;; 排版。基线在上面的 budgets.sexp 里；超过上限红，比基线慢 20% 但没破上限就只报警。
+;;; 排版、1MB 单行、20k 行文档上的单次 C-右（C2）。基线在上面的 budgets.sexp 里；超过上限红，比基线慢 20% 但没破上限就只报警。
 ;;;
 ;;; 30 分钟编辑 soak 不在这个审计里（太慢），见 dev/bench/soak.sh。
 ;;;
@@ -59,6 +59,12 @@
         (declare (ignore index))
         (write-string line out)
         (terpri out)))))
+
+(defun single-line-text (characters)
+  "没有换行的 CHARACTERS 个字母（病理输入：一行一个节点）。"
+  (with-output-to-string (out)
+    (dotimes (index characters out)
+      (write-char (code-char (+ (char-code #\a) (mod index 26))) out))))
 
 (defun build-chat (message-count)
   (let ((session (eikonal.chat:make-chat-session)))
@@ -133,6 +139,29 @@
                        (eikonal.chat:chat-session-document session :document document)
                        (eikonal.typesetting:typeset-document
                         document (eikonal.typesetting:make-fixed-metrics) :width 800)))
+            measurements))
+    ;; 5. C2：1MB 单行（minified JSON/日志是这套设计的病理输入）
+    (let ((text (single-line-text 1000000)))
+      (push (measure :long-line-1mb
+                     (lambda ()
+                       (let ((document (eikonal.document:make-text-document text)))
+                         (eikonal.document:document-plain-text document)
+                         (eikonal.document:document-node-count document)
+                         (eikonal.typesetting:typeset-document
+                          document (eikonal.typesetting:make-fixed-metrics)
+                          :width 800))))
+            measurements))
+    ;; 6. C2：20k 行文档上的单次 C-右（document-word-range 每次都取整篇纯文本）
+    (let* ((text (with-output-to-string (out)
+                   (dotimes (index 20000)
+                     (format out "line ~d with some words~%" index))))
+           (document (eikonal.document:make-text-document text)))
+      (push (measure :word-motion-20k
+                     (lambda ()
+                       (eikonal.editor.base::document-word-range
+                        document
+                        (eikonal.document:make-document-position 0 0)
+                        :forward)))
             measurements))
     (dolist (measurement (nreverse measurements))
       (report-measurement budgets measurement))))

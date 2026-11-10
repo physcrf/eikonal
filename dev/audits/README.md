@@ -134,7 +134,7 @@ sbcl --non-interactive --load check-document-model.lisp
 | `check-package-document` | 包列表默认只读 document session：只读/命令表/内容/编辑拒绝（离屏） |
 | `check-package-lock` | 锁文件格式/round-trip/排序、原子写、版本/依赖/系统漂移、缺包、禁用包、安装/升级/删除自动刷新、启动只警告 |
 | `check-package-runtime` | 运行时包清单/发现/API 版本/生命周期/钩子归属/状态落盘/命令清理/API 契约 |
-| `check-perf-budget` | 性能/内存预算：10MB 文本、5000 条消息投影、首次排版、增量排版；超上限红、慢 20% 报警（Q1-A6） |
+| `check-perf-budget` | 性能/内存预算：10MB 文本、5000 条消息投影、首次排版、增量排版、1MB 单行、20k 行一次 C-右；超上限红、慢 20% 报警（Q1-A6/C2） |
 | `check-package-workspace` | 六包发现/递归依赖/卸载保护 |
 | `check-packages` | 版本/约束、目录归档/索引、依赖顺序、安装/加载/卸载/升级/删除、回滚、主题包 |
 | `check-platform-command` | 运行时命令调用：声明、拒绝、撤销组 |

@@ -156,8 +156,11 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
   [history/2026-11-completed-work.md](history/2026-11-completed-work.md)、
   [DS1](tasks/DS1-single-storage.md)、[UD1](archive/2026-11-UD1-unified-document.md)、
   [WB1](archive/2026-11-WB1-word-boundary.md)。
-  残余：20k 行单次 C-右的性能预算未做；树文档 IME/搜索已有单测；视觉基线已随
+  残余：树文档 IME/搜索已有单测；视觉基线已随
   chip 改动重建（见 [history/2026-11-verification-log.md](history/2026-11-verification-log.md)）。
+  C2（2026-11-11）补了两条预算：`check-perf-budget` 的 `:long-line-1mb`
+  （1MB 单行，实测 ~100ms / +7MB）与 `:word-motion-20k`（20k 行一次 C-右，
+  实测 ~7ms / +5MB）。
 - **主编辑区**的 txt/md/eik 默认走 `document-surface-pane`；line view 保留为
   `C-x C-v` / `Esc` / `C-c C-r` 的 fallback。剩余细节是少数全局命令的 surface 版本、
   真实物理输入法回归和主编辑区/独立 surface 窗口之间的窗口位置同步。

@@ -121,6 +121,9 @@ Q3 的候选（编辑面，Genera 线）在 [editing-roadmap.md](editing-roadmap
   决定不再拆 `eikonal.api.internal`，理由与复查条件记进
   [archive/decisions.md](archive/decisions.md)。B1 顺带把包安装/升级的 4 处归档刷新
   与 1 处卸载失败从静默改成一行消息（645 处 / 113 个文件）。
+- 2026-11-11：C2 完成——`budgets.sexp` 加 `:long-line-1mb` 与 `:word-motion-20k`
+  两条上限，`check-perf-budget` 实测 100ms/+7MB 与 7ms/+5MB，12 项全绿；
+  status §3.1 的「20k 行 C-右没预算」同步销账。
 - 下一步：B1 继续清（`platform.lisp` 58 起的分批）；B3 并行竞争需要跨进程编译锁；
   nightly 攒连续天数。
 
@@ -311,14 +314,20 @@ v2/v4 清单断言、同级包文本里根本不出现——把它们移进 `:pr
 manifest 校验、九个包测试仍绿。当前 332 个导出 / 承诺面 191，每个 internal 都有
 消费者；收口理由见 [archive/decisions.md](archive/decisions.md)。
 
-### C2 长行 + 超长行性能预算
+### C2 长行 + 超长行性能预算（✅ 2026-11-11）
 
 `check-perf-budget` 的 10MB 文本是 99 字符一行；document 是「一行一个节点」，
 1MB 单行（minified JSON、日志）是这套设计的病理情况。另外 status §3.1 记的
-「20k 行单次 C-右」性能预算一直没做，是同一族问题。
+「20k 行单次 C-右」也一直没预算。
 
-- **动作**：加两个场景：1MB 单行的建模/编辑/排版；20k 行的单次 C-右移动。
-- **判据**：两个数字（ms/MB、ms/次）写进 `dev/bench/budgets.sexp`，超限红。
+- **动作**：`dev/bench/budgets.sexp` 加两条场景，`check-perf-budget` 里实现：
+  * `:long-line-1mb`：1MB 单行的 `make-text-document` + `plain-text` +
+    `node-count` + typeset（宽 800）；
+  * `:word-motion-20k`：20k 行文档上一次 `document-word-range`（C-右；
+    这条路径每次都取整篇纯文本，正是要盯的）。
+- **判据**（已达成）：两条都有上限（1MB 单行 <1500ms/300MB，20k 行 C-右
+  <500ms/200MB），超限红；基线 100ms / 6ms 写进 budgets.sexp，慢 20% 报警。
+  实测：1MB 单行 ~100ms / +7MB，20k 行 C-右 ~7ms / +5MB；审计 12 项全绿。
 
 ### C3 第二双眼睛：审不变量，不审风格
 

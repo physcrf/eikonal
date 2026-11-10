@@ -11,6 +11,8 @@
 ;;;   :chat-5k         5000 条消息的聊天 document 投影
 ;;;   :typeset-viewport 5000 条消息的首次排版
 ;;;   :incremental     一条消息追加后重新取排版（增量路径）
+;;;   :long-line-1mb   1MB 单行（minified JSON/日志）的建模、取正文与排版
+;;;   :word-motion-20k 20k 行文档上一次 C-右（document-word-range 每次取整篇纯文本）
 ;;;
 ;;; 更新基线：跑 `sbcl --non-interactive --load dev/audits/check-perf-budget.lisp`
 ;;; 看它打印的 @@@ PERF 行，把 :baseline-ms / :baseline-mb 改成新值并改 :recorded。
@@ -19,7 +21,7 @@
 ;;; 30 分钟编辑 soak 不进这个审计（太慢），见 dev/bench/soak.sh。
 
 (:format 1
- :recorded "2026-11-04"
+ :recorded "2026-11-11"
  :scenarios
   ((:id :large-text
     :baseline-ms 500 :limit-ms 3000
@@ -36,4 +38,12 @@
    (:id :incremental
     :baseline-ms 10 :limit-ms 1500
     :baseline-mb 0 :limit-mb 0
-    :note "追加一条消息后的增量排版（不重新数内存）")))
+    :note "追加一条消息后的增量排版（不重新数内存）")
+   (:id :long-line-1mb
+    :baseline-ms 100 :limit-ms 1500
+    :baseline-mb 7 :limit-mb 300
+    :note "1MB 单行：make-text-document + plain-text + node-count + typeset（宽 800）")
+   (:id :word-motion-20k
+    :baseline-ms 6 :limit-ms 500
+    :baseline-mb 5 :limit-mb 200
+    :note "20k 行文档上 document-word-range 一次 C-右（取整篇纯文本 + 边界）")))
