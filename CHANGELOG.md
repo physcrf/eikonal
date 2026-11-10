@@ -2,6 +2,12 @@
 
 ## 未发布
 
+- markdown / smex 两个包从 `(:use #:eikonal.api)` 改成显式 `:import-from`；审计因此
+  看见 17 个此前被裸引用掩盖的共用面（3 个 experimental、14 个 internal），按规则
+  升进 `:stable`。导出总数不变（354），分层变成 stable 109 / experimental 82 /
+  internal 163；`+api-surface-version+` 8。规则见
+  [documentation/api-stability.md](documentation/api-stability.md) §2/§5。
+
 - `eikonal.api` 继续收缩（C1b）：23 个只被运行时 API 清单断言、没有任何同级包在用的
   历史出口移进不导出的 `:private`，`check-package-runtime` 的对应断言一并删掉；
   导出面 377 → 354（92 stable / 85 experimental / 177 internal）。`kill-ring-origin-description`

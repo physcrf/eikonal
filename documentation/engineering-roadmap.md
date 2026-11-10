@@ -93,7 +93,10 @@ Q3 的候选（编辑面，Genera 线）在 [editing-roadmap.md](editing-roadmap
   `:private`，断言同步删；导出 377 → 354（92 / 85 / 177，private 138）。
   剩下 177 个 internal 都被包文本引用（含 `:use` 裸引用），再收要先让九个包离开
   `(:use #:eikonal.api)`（跨仓）。
-- 下一步：C1b 第二片（九个包显式导入 + 继续收缩到 ≤200），清零与 nightly 穿插。
+- 2026-11-11：C1b 第二片——markdown/smex 改显式导入；审计暴露并修掉 17 个
+  隐藏共用面（升 stable），stable 109 / experimental 82 / internal 163 / private 138。
+  下一步清剩下 22 个无代码引用的 internal，并决定 ≤200 的路线（拆
+  `eikonal.api.internal` 还是接受 200–250）。
 
 ## 3. Q2-A 正确性与回归（先做）
 
@@ -241,9 +244,17 @@ v2/v4 清单断言、同级包文本里根本不出现——把它们移进 `:pr
 审计里删掉对应断言（`kill-ring-origin-description` 的用法改 `eikonal.base:`）。
 导出面 377 → 354（92 / 85 / 177），private 115 → 138。
 
-**为什么卡在 177**：九个包用的是 `(:use #:eikonal.api)`，裸引用也继承导出，
-所以「名字出现过」就算消费者；剩下 177 个 internal 全都在包文本里出现过。
-再收要先做**跨仓改造**，二选一：
+**第二片（已做 2026-11-11）**：`eikonal.markdown` / `eikonal.smex` 从
+`(:use #:eikonal.api)` 改成显式 `:import-from`（其余包本来就用 `api:` 前缀）。
+`check-api-surface` 的扫描同时学会读 import 子句，立刻暴露 17 个此前被裸引用掩盖的
+共用面：3 个 `:experimental`（`LAYOUT` / `RULE` / `SET-FACE-ATTRIBUTE`）和 14 个
+两包共用的 `:internal`（`NODE`、`BUFFER`、`DOCUMENT-DELETE`……）。按规则全部升
+`:stable`：stable 92 → 109、experimental 85 → 82、internal 177 → 163，导出总数
+仍 354。剩下 163 个 internal 里只有 22 个已经没有代码引用（上一轮按「文本出现」算
+才留下的），下一批可以继续清。
+
+**为什么之前卡在 177**：九个包用的是 `(:use #:eikonal.api)`，裸引用也继承导出，
+所以「名字出现过」就算消费者。显式导入之后这条不再成立。再收还有两条路：
 
 1. 九个包从 `(:use #:eikonal.api)` 改成显式 `:import-from`（或全部 `api:` 前缀），
    让「用没用」可静态判定；然后按扫描结果把没人用的 internal 继续移进

@@ -184,25 +184,51 @@
 
 (defparameter *api-marker* "api:")
 
+(defun file-code-text (path)
+  "文件内容去掉字符串与行注释后拼成一段（跨行搜索用）。"
+  (with-open-file (in path :external-format :utf-8)
+    (format nil "~{~a~%~}"
+            (loop for line = (read-line in nil nil)
+                  while line collect (code-only line)))))
+
 (defun api-references (path)
-  "PATH 里所有 `api:name` / `eikonal.api:name` 的符号名（大写）。"
-  (let ((found '()))
-    (with-open-file (in path :external-format :utf-8)
-      (loop for line = (read-line in nil nil)
-            while line
-            do (let ((code (string-downcase (code-only line))))
-                 (loop for start = (search *api-marker* code)
-                         then (search *api-marker* code :start2 (1+ start))
-                       while start
-                       do (let* ((from (+ start (length *api-marker*)))
-                                 (to (or (position-if
-                                          (lambda (char)
-                                            (not (or (alphanumericp char)
-                                                     (find char "-*+/<>!?=._"))))
-                                          code :start from)
-                                         (length code))))
-                            (when (> to from)
-                              (push (string-upcase (subseq code from to)) found)))))))
+  "PATH 里所有 `api:name` / `eikonal.api:name` 的符号名（大写），
+   外加 `(:import-from #:eikonal.api ...)` 显式导入的名字。
+   包从 `(:use #:eikonal.api)` 改成显式导入后，引用仍然要算进来。"
+  (let* ((text (string-downcase (file-code-text path)))
+         (found '()))
+    ;; 1) 前缀引用：api:name / eikonal.api:name
+    (loop for start = (search *api-marker* text)
+            then (search *api-marker* text :start2 (1+ start))
+          while start
+          do (let* ((from (+ start (length *api-marker*)))
+                    (to (or (position-if
+                             (lambda (char)
+                               (not (or (alphanumericp char)
+                                        (find char "-*+/<>!?=._"))))
+                             text :start from)
+                            (length text))))
+               (when (> to from)
+                 (push (string-upcase (subseq text from to)) found))))
+    ;; 2) (:import-from #:eikonal.api ...)
+    (loop with marker = "(:import-from #:eikonal.api"
+          for at = (search marker text)
+            then (search marker text :start2 (1+ at))
+          while at
+          do (let ((depth 0) (end at))
+               (loop for i from at below (length text)
+                     do (cond ((char= (char text i) #\() (incf depth))
+                              ((char= (char text i) #\))
+                               (decf depth)
+                               (when (zerop depth)
+                                 (setf end i)
+                                 (return)))))
+               (dolist (token (uiop:split-string
+                               (subseq text (1+ at) end)
+                               :separator '(#\Space #\Tab #\Newline)))
+                 (when (and (>= (length token) 2)
+                            (string= "#:" token :end2 2))
+                   (push (string-upcase (subseq token 2)) found)))))
     found))
 
 (defun package-files (directory)
