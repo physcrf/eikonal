@@ -1,6 +1,6 @@
-> 2026-11-09。共 131 个 `check-*.lisp` + 2 个 `check-*.sh`；`--full` 跑其中 127 个核心审计，
-> `check-package-workspace`、`check-eikon-cross`、`check-auto-load` 由 `make packages`
-> 调用；`check-font-metrics` / `check-glyph-dump` 有断言，也在 `--full` 里。
+> 2026-11-10。共 129 个 `check-*.lisp` + 2 个 `check-*.sh`；`--full` 跑其中 127 个核心审计，
+> `check-package-workspace`、`check-eikon-cross`、`check-auto-load`、`check-package-api-boundary`
+> 由 `make packages` 调用；`check-font-metrics` / `check-glyph-dump` 有断言，也在 `--full` 里。
 > 数字会随开发变化，权威列表用 `ls check-*`。
 > 每个脚本只加载需要的东西、不开窗（少数用离屏 SDL），结论打成 `@@@` 行。
 > `*.log` 是本地运行产物，已 gitignore。`check-formula-*` / `check-image-object` /
@@ -39,7 +39,7 @@ sbcl --non-interactive --load check-document-model.lisp
 表里加一行。承重审计再在 `manifest.sexp` 的 `:audits` 里加路径映射；其余自动算
 未映射（`--changed` 会回落 `--full`）。三处对不上会被 `check-audit-contract` 拦下。
 
-## 审计索引（133 个脚本；`--full` 跑 127 个）
+## 审计索引（131 个脚本；`--full` 跑 127 个）
 
 | 审计 | 覆盖 |
 | --- | --- |
@@ -127,8 +127,6 @@ sbcl --non-interactive --load check-document-model.lisp
 | `check-link-open` | open-link 分派、默认复制、钩子只收字符串、坏 scheme、link-object target |
 | `check-main-surface` | 主编辑区 ↔ document surface：txt/md 默认换窗格、view state 迁移、surface 编辑/保存、M-w/C-y、C-s/C-r、`.eikon` tree 主窗格、只读源码回退、txt/md/eikon surface 分窗、每窗独立 session、编辑/窗口键、普通命名缓冲区默认 surface、IME 字符、滚动回 line view、C-M-0/C-M-1、回 line view、line view 逃生口（离屏） |
 | `check-markdown-images` | Markdown 本地图片默认对象化 |
-| `check-image-animation-render` | APNG 在文档绘制路径里按帧播放（离屏像素） |
-| `check-image-animation-surface` | 真实 document surface 上 APNG 自动播放（帧推进/下一拍） |
 | `check-modes` | 模式注册/继承/命令表/变量/视图工厂/自动选模式 |
 | `check-package-api-boundary` | 九个同级包的 `::` 归零、asd 不依赖内部系统、v12 契约符号在 `eikonal.api`；测试目录也算失败 |
 | `check-package-document` | 包列表默认只读 document session：只读/命令表/内容/编辑拒绝（离屏） |

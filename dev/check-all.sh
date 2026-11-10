@@ -13,7 +13,7 @@
 #   dev/check-all.sh --changed[=BASE]
 #                                 git diff → dev/audits/manifest.sexp → 审计集；
 #                                 未映射的文件回落 --full（宁慢勿漏）
-#   dev/check-all.sh --jobs N     run up to N single audits concurrently（默认 1）
+#   dev/check-all.sh --jobs N     run up to N single audits concurrently（默认 4）
 #   dev/check-all.sh --list       print the audit names and exit (no lock, no run)
 #
 # Output: every run appends to dev/.gate.log (EIKONAL_GATE_LOG overrides) and
@@ -311,7 +311,8 @@ if [ "$full" = 1 ]; then
     # 打印「失败数 = 2」却正常退出时整条门禁仍绿（check-package-runtime 就红过一阵）。
     #
     # 每个审计都有超时；状态目录指到临时目录，避免窗口位置/聊天落盘写进真实
-    # ~/.eikonal.d。审计一律串行：它们共用 _eikonal-fasl，并行跑会互相踩。
+    # ~/.eikonal.d。组先串行跑，其余单审计按 --jobs 并行；会写 fasl 或怕 CPU
+    # 争抢的审计（serial_audit 名单）仍单独串行。
     audit_state=$(mktemp -d "${TMPDIR:-/tmp}/eikonal-audit-state.XXXXXX")
     audit_index=0
     # ---- 单审计：结果记录 / 串行 / 并行 -------------------------------------

@@ -72,12 +72,13 @@ def audit_counts():
         add("documentation/status.md：找不到 --full 审计计数行")
     else:
         doc_gate, doc_lisp, doc_shell = map(int, status_match.groups())
-        # 3 个跨仓审计由 make packages 调用，不在 check-all.sh 里。
-        if (doc_gate, doc_lisp, doc_shell) != (gate, lisp - 3, shell):
+        # 门禁里除 .sh 外都是 .lisp；跨仓审计由 make packages 调用，不在门禁里，
+        # 所以不能用「全部脚本数减固定 3」。（跨仓名单会变，2026-11-10 是 4 个。）
+        if (doc_gate, doc_lisp, doc_shell) != (gate, gate - shell, shell):
             add(
                 "documentation/status.md 审计计数过期："
                 f"文档 {doc_gate}/{doc_lisp}/{doc_shell}，"
-                f"实际门禁 {gate}，核心 lisp {lisp - 3}，sh {shell}"
+                f"实际门禁 {gate}，核心 lisp {gate - shell}，sh {shell}"
             )
 
 
