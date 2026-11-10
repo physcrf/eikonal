@@ -32,10 +32,16 @@
               (not (eq (eikonal.clim:command-menu-item-type item) :menu)))
       (let ((name (gensym)))
         (eikonal.clim:make-command-table name :errorp nil)
+        ;; 这个手势可能已经绑了直接命令（重新加载、或先单键后序列）：先摘掉再挂
+        ;; subtable。ADD-MENU-ITEM 默认 errorp t，重绑会报 COMMAND-ALREADY-PRESENT。
+        (when item
+          (eikonal.clim:remove-keystroke-from-command-table
+           table gesture :errorp nil))
         (eikonal.clim:add-menu-item-to-command-table
          table (symbol-name name)
          :menu name
-         :keystroke gesture)))
+         :keystroke gesture
+         :errorp nil)))
     (eikonal.clim:command-menu-item-value
      (eikonal.clim:find-keystroke-item eikonal.clim:event table :errorp nil))))
 
