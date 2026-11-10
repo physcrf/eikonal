@@ -12,6 +12,8 @@
   (merge-pathnames "../../code/gui/clim-esa/platform-self.lisp" *load-truename*))
 
 (defparameter *original* (uiop:read-file-string *target*))
+(defparameter *original-date* (file-write-date *target*)
+  "还原时把 mtime 一起放回去：否则源码看起来比 fasl 新，后续审计会重编译它。")
 
 (defun append-drill ()
   (with-open-file (out *target* :direction :output
@@ -39,7 +41,10 @@
          (declare (ignore out err))
          (check "回归：make check 通过" (eql 0 code) code)))
   (with-open-file (out *target* :direction :output :if-exists :supersede)
-    (write-string *original* out)))
+    (write-string *original* out))
+  ;; SB-POSIX:UTIME 收的是 epoch 秒；FILE-WRITE-DATE 是 universal time。
+  (let ((epoch (- *original-date* 2208988800)))
+    (sb-posix:utime *target* epoch epoch)))
 
 (unless (report-audit :label "自举闭环")
   (uiop:quit 1))

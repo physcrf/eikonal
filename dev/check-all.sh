@@ -395,6 +395,17 @@ if [ "$full" = 1 ]; then
             fi
         done
         process_audit_result "$name" "$code" "$out" "$started_at" "$ended_at" "$retried"
+        # 会重编译的串行审计跑完，补一次预热再恢复并行：否则它重写/还原过的
+        # 源码/ fasl 会让后面两个 worker 同时重编译同一个文件（B3 的残余竞争）。
+        case "$name" in
+            self-hosting|platform-self)
+                if [ "$audit_jobs" -gt 1 ]; then
+                    say "=== audit re-prewarm: $name 之后 ==="
+                    prewarm_audit_packages \
+                        || echo "--- re-prewarm 失败（继续；下一个审计会自己报错） ---" >&2
+                fi
+                ;;
+        esac
     }
 
     queue_names=()
@@ -588,9 +599,9 @@ if [ "$full" = 1 ]; then
     # 系统清单从审计脚本自己的 quickload 里取，不再手维护：2026-11-10 的
     # chat-document / document-unification 失败就是清单漏了 eikonal.editor
     # （95 个审计都在用它），两个 worker 同时冷编译 completion.lisp。
-    if [ "$audit_jobs" -gt 1 ]; then
-        say "=== audit prewarm: 编译审计会用到的包 ==="
-        prewarm_systems=$(
+    prewarm_audit_packages() {
+        local systems list=""
+        systems=$(
             { grep -rhoE 'ql:quickload "[^"]+"' "$eikonal/dev/audits" \
                   | sed 's/.*"\(.*\)"/\1/'
               # 固定名单兜底：审计里动态拼的系统名或跨仓入口。
@@ -598,14 +609,18 @@ if [ "$full" = 1 ]; then
                   eikonal.eikon eikonal.image eikonal.link eikonal.math \
                   eikonal.pdf eikonal.smex; } \
             | sort -u)
-        prewarm_list=""
-        for _system in $prewarm_systems; do
-            prewarm_list="$prewarm_list \"$_system\""
+        for _system in $systems; do
+            list="$list \"$_system\""
         done
-        if ! timeout "${EIKONAL_PREWARM_TIMEOUT:-300}" sbcl --non-interactive \
-                --load "$here/bootstrap.lisp" \
-                --eval "(handler-bind ((warning (function muffle-warning))) (dolist (s (list$prewarm_list)) (ignore-errors (ql:quickload s :silent t))))" \
-                > "$eikonal/_eikonal-fasl/audit-prewarm.log" 2>&1; then
+        timeout "${EIKONAL_PREWARM_TIMEOUT:-300}" sbcl --non-interactive \
+            --load "$here/bootstrap.lisp" \
+            --eval "(handler-bind ((warning (function muffle-warning))) (dolist (s (list$list)) (ignore-errors (ql:quickload s :silent t))))" \
+            > "$eikonal/_eikonal-fasl/audit-prewarm.log" 2>&1
+    }
+
+    if [ "$audit_jobs" -gt 1 ]; then
+        say "=== audit prewarm: 编译审计会用到的包 ==="
+        if ! prewarm_audit_packages; then
             # 预热失败就别放并行 worker 出去：它们会互相抢 fasl，红得莫名其妙。
             echo "=== audit prewarm 失败：并行会抢同一份 fasl，中止（日志 _eikonal-fasl/audit-prewarm.log） ===" >&2
             exit 1

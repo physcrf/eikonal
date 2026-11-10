@@ -102,8 +102,13 @@ Q3 的候选（编辑面，Genera 线）在 [editing-roadmap.md](editing-roadmap
   个 fasl），重跑即绿。`:retried 1` 按 B3 判据不算绿 → 当天记红、连续天数重置，
   note 自动生成并补了根因；同一小时的手工 `--full`（01:32）是绿的。这暴露 B3 的
   残余：预热带解决「首次编译」，但门禁中途（self-hosting / 并行 worker）仍可能让
-  单个 fasl 重编译，rename 没有互斥。下一步考虑把「会重编译的审计」串行化，或给
-  编译加互斥。
+  单个 fasl 重编译，rename 没有互斥。
+- 2026-11-11：残余竞争处理——`check-all.sh` 把预热带抽成
+  `prewarm_audit_packages`，`platform-self` / `self-hosting` 这类会重编译的串行
+  审计跑完后**补一次预热**再恢复并行；`check-self-hosting` 还原 `platform-self.lisp`
+  时用 `sb-posix:utime` 把 mtime 一起放回（否则源码看起来比 fasl 新，后续审计会
+  重编译它）。复跑 `--full` 全绿、`:retried` 全 0，日志里能看到两次 re-prewarm。
+  当天 nightly 的红报告与 note 保留（不翻绿）。
 
 ## 3. Q2-A 正确性与回归（先做）
 
