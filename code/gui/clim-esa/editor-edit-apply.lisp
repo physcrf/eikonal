@@ -3,66 +3,6 @@
 ;;; op 的解析与校验在 editor-edit.lisp；这里只做 APPLY、revision CAS、目标解析和
 ;;; 事务边界。对象 item 与 tree 文本节点的限制在这一层拒绝（OBJECT_IN_RANGE）。
 (cl:in-package #:eikonal.editor.base)
-(defun %check-buffer-op-against-objects (buffer op)
-  (multiple-value-bind (start-line start-column)
-      (handler-case
-          (base:document-position-line-column buffer (editor-edit-op-start op))
-        (error () (editor-edit-fail "INVALID_RANGE" "start 越界。")))
-    (multiple-value-bind (end-line end-column)
-        (handler-case
-            (base:document-position-line-column buffer (editor-edit-op-end op))
-          (error () (editor-edit-fail "INVALID_RANGE" "end 越界。")))
-      (unless (= start-line end-line)
-        (editor-edit-fail "OBJECT_IN_RANGE"
-                          "对象缓冲区的范围不能跨行（~a:~a → ~a:~a）。"
-                          start-line start-column end-line end-column))
-      (let* ((text (edit:cursor-buffer (edit:point buffer)))
-             (items (and (< start-line (edit:buffer-line-count text))
-                         (edit:buffer-line-items text start-line))))
-        (unless (and items (<= 0 start-column end-column (length items)))
-          (editor-edit-fail "INVALID_RANGE" "对象缓冲区的范围越界。"))
-        (loop for column from start-column below end-column
-              do (unless (characterp (aref items column))
-                   (editor-edit-fail
-                    "OBJECT_IN_RANGE"
-                    "范围跨过对象 item（行 ~a 第 ~a 列）；v1 只允许同一行的纯字符段。"
-                    start-line column)))))))
-
-(defun %apply-buffer-editor-op (buffer op)
-  (when (and (%buffer-object-bearing-document-p buffer)
-             (not (eq (editor-edit-op-kind op) :insert)))
-    (%check-buffer-op-against-objects buffer op))
-  (ecase (editor-edit-op-kind op)
-    (:insert
-     (eikonal.document:document-insert buffer (editor-edit-op-start op)
-                          (editor-edit-op-nodes op)))
-    (:replace
-     ;; Insert first, delete second: an annotation that merely covers the
-     ;; replaced text grows over the insertion and is then trimmed by the
-     ;; deletion, so it keeps its span.  Delete-first (DOCUMENT-REPLACE's own
-     ;; order) trims it to nothing before the inserted text exists.
-     (let* ((start (editor-edit-op-start op))
-            (end (editor-edit-op-end op))
-            (nodes (editor-edit-op-nodes op)))
-       (if (null nodes)
-           (eikonal.document:document-delete
-            buffer
-            (eikonal.document:make-document-range start end))
-           (let* ((start-flat (%editor-document-flat-offset buffer start))
-                  (end-flat (%editor-document-flat-offset buffer end))
-                  (new-length (%editor-edit-nodes-length nodes)))
-             (eikonal.document:document-insert buffer start nodes)
-             (let ((new-start (%editor-document-position-at-flat
-                               buffer (+ start-flat new-length)))
-                   (new-end (%editor-document-position-at-flat
-                             buffer (+ end-flat new-length))))
-               (eikonal.document:document-delete
-                buffer
-                (eikonal.document:make-document-range new-start new-end)))))))
-    (:delete
-     (eikonal.document:document-delete buffer
-                          (eikonal.document:make-document-range (editor-edit-op-start op)
-                                                   (editor-edit-op-end op))))))
 
 (defun %check-tree-op-range (document op)
   (let* ((start (editor-edit-op-start op))

@@ -84,12 +84,12 @@ not an edit the user should undo)."
   (fill-text-buffer-from-stream (make-empty-text-buffer :mode mode) stream))
 
 ;;; ---------------------------------------------------------------------------
-;;; P4：默认空缓冲区的公共入口
+;;; 兼容名：MAKE-EMPTY-STANDARD-BUFFER
 ;;; ---------------------------------------------------------------------------
 
 (defun make-empty-standard-buffer ()
-  "空缓冲区（P4 起是 text-buffer / document 存储）。
+  "空缓冲区；DS1 P4 起就是 MAKE-EMPTY-TEXT-BUFFER。
 
-名字保留给现有调用方；要 Cluffer 对照请显式用 MAKE-CLUBBER-BUFFER。
-"
-  (make-text-buffer-from-string ""))
+名字保留给现有调用方（审计/基准/外部扩展）；新代码请直接用
+MAKE-EMPTY-TEXT-BUFFER。"
+  (make-empty-text-buffer))

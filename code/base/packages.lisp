@@ -7,9 +7,9 @@
 
   (:local-nicknames
    (#:edit        #:eikonal.text.editing)
-   ;; The document protocol (see DOCUMENT-ADAPTER.LISP and
-   ;; documentation/document-model.md).  A short nickname keeps the adapter's
-   ;; method definitions readable without exporting protocol symbols from here.
+   ;; The document protocol (see DOCUMENTATION/DOCUMENT-MODEL.MD).  A short
+   ;; nickname keeps method definitions readable without exporting protocol
+   ;; symbols from here.
    (#:doc         #:eikonal.document))
 
   (:export
@@ -17,7 +17,7 @@
    #:make-empty-standard-buffer
    #:fill-buffer-from-stream
    ;; A buffer projected through the document protocol: positions, ranges and
-   ;; fragments (see DOCUMENT-ADAPTER.LISP).
+   ;; fragments (see BUFFER-DOCUMENT-NEUTRAL.LISP).
    #:buffer-fragment
    #:insert-nodes-at-cursor
    ;; DS1 P1：document 自己拥有纯文本的 backend（见 TEXT-DOCUMENT.LISP）。
@@ -63,9 +63,8 @@
    #:adjust-decorations-for-region-deletion
    #:adjust-decorations-for-line-split
    #:adjust-decorations-for-line-join
-   ;; Undo/redo: primitive edits go into the open document transaction (see
-   ;; DOCUMENT-EDITS.LISP); C-_ walks document history only.
-   #:seal-undo-group
+   ;; Undo/redo: primitive edits go into the open document transaction;
+   ;; C-_ walks document history only.
    #:with-undo-suppressed
    #:*document-command-context-p*
    #:*undo-recording*

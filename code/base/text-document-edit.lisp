@@ -54,17 +54,6 @@
             (return))))
     (nreverse lines)))
 
-(defun %check-text-lines (document start-line end-line)
-  "含行内对象的行暂时拒绝文本编辑（对象节点是 P3 的工作）；宁可报错也不静默丢对象。"
-  (let* ((starts (%line-starts document))
-         (start (%line-start starts start-line))
-         (end (%line-end-index starts end-line)))
-    (loop for index from start below end
-          do (unless (member (doc:node-kind (doc:document-node-at document index))
-                             '(:text :line-break))
-               (error "TEXT-DOCUMENT 暂时不能文本编辑含 ~s 节点的行（DS1 P3）。"
-                      (doc:node-kind (doc:document-node-at document index)))))))
-
 (defun %line-texts (document start-line end-line)
   (loop for line from start-line to end-line
         collect (text-document-line-text document line)))
@@ -212,7 +201,6 @@ MAPPER 是 (lambda (line column advance) ...)，start 端点传 ADVANCE T、end 
                     (map-buffer-decorations document decorations mapper))
                   after))
               (progn
-                (%check-text-lines document line line)
                 (let* ((locations (%annotation-locations document))
                        (decorations (capture-buffer-decorations document))
                        (old-text (text-document-line-text document line))
@@ -259,7 +247,6 @@ MAPPER 是 (lambda (line column advance) ...)，start 端点传 ADVANCE T、end 
                       (map-buffer-decorations document decorations mapper))
                     after))
                 (progn
-                  (%check-text-lines document start-line end-line)
                   (let* ((locations (%annotation-locations document))
                          (first-text (text-document-line-text document start-line))
                          (last-text (text-document-line-text document end-line))

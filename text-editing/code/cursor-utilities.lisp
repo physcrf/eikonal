@@ -114,22 +114,6 @@ position; the CLUFFER keyword arguments are accepted and ignored."))
   (loop :until (cursor-same-p start-cursor end-cursor)
         :do (funcall function start-cursor)))
 
-(defun map-to-cursor (function start-cursor end-cursor)
-  (with-cloned-cursor (cursor start-cursor)
-    (map-to-cursor! function cursor end-cursor)))
-
-(defun map-range! (function start-cursor end-cursor)
-  (map-to-cursor! (lambda (cursor)
-                    (funcall function cursor)
-                    (move-item-forward cursor))
-                  start-cursor end-cursor))
-
-(defun map-range (function start-cursor end-cursor)
-  (map-to-cursor (lambda (cursor)
-                   (funcall function cursor)
-                   (move-item-forward cursor))
-                 start-cursor end-cursor))
-
 (defun apply-at-cursor-until (continuation cursor cursor-predicate
                               &optional item-predicate item-key)
   (loop :with cursor-predicate = (a:ensure-function cursor-predicate)
@@ -151,6 +135,3 @@ position; the CLUFFER keyword arguments are accepted and ignored."))
 
 (defun delete-range-backward (start-cursor end-cursor)
   (map-to-cursor! #'delete-item-backward start-cursor end-cursor))
-
-(defun delete-range (start-cursor end-cursor)
-  (map-to-cursor #'delete-item-forward start-cursor end-cursor))

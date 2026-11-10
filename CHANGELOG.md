@@ -4,6 +4,24 @@
 > [历史进度日志](documentation/history/2026-11-history-logs.tar.gz)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-11-10 — DS1 P4 清理：死实现、兼容壳与文档对齐
+
+- 代码：删除 P4 遗留的 buffer 编辑路径（`%apply-buffer-editor-op`、
+  `%check-buffer-op-against-objects`、`%plain-buffer-resolve-replace-text` 等 6 个函数）、
+  `text-editing` 的句/段谓词与 `map-range` / `delete-range`、未接线的
+  `document-cursor-region`、P1 的 `%check-text-lines`；拆掉 `seal-undo-group`
+  空实现与 `insert-nodes-at-cursor` 的忽略关键字 `:record`；
+  `make-empty-standard-buffer` 收成 `make-empty-text-buffer` 的兼容别名。
+- API：`insert-nodes-at-cursor` 的 lambda list 去掉 `&key record`（全仓无调用方
+  使用）；导出总数 491 不变，签名基线重写（`2F6D2ED77D7AAB9D`）。
+- 审计：5 个审计里指向已删 `buffer-document-undo-stack` 的死分支删除；
+  `check-text-buffer` 去掉假的 Cluffer 对照组；`check-storage-boundary` 去掉空转的
+  base 白名单与 standard-buffer 检查；T7 的措辞改回「raw item 写」。
+- 文档：README / NOTICE / MIGRATION / architecture / roadmap / document-contract /
+  document-model / status / tasks 对齐 DS1 P4（Cluffer、standard-buffer、
+  document-adapter、stealth-mixin 已删除）；text-editing README 标注后端已换。
+- 证据：`./dev/check-all.sh --full` → 127/127；`EIKONAL_RUN=0 ./run.sh` 构建绿。
+
 ## 2026-11-07 — 定位改为个人工作室；eikonal.api 共享面从 200 收到 92
 
 - 定位：[architecture.md](documentation/architecture.md) §1.0/§1.4 明确 eikonal 是

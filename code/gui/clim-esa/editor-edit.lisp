@@ -35,7 +35,7 @@ EDIT_TOO_LARGE / NO_FRAME），DETAIL 是给人看的一句话。"))
 (defun %text-position (text offset)
   "Return (VALUES LINE COLUMN) of character OFFSET in TEXT.
 
-Columns are zero-based, like cluffer's cursor positions; a newline increments the
+Columns are zero-based, like the old Cluffer backend's cursor positions; a newline increments the
 line and resets the column.
 "
   (loop with line = 0
@@ -157,20 +157,6 @@ line and resets the column.
                                  :old old :new new :occurrence occurrence
                                  :text new :nodes (%editor-edit-text-nodes new))))))))
 
-(defun %buffer-object-bearing-document-p (buffer)
-  (some (lambda (element)
-          (not (or (stringp element) (eq element :line))))
-        (base:document-of-buffer buffer)))
-
-(defun %buffer-canonical-position (buffer position)
-  "POSITION folded to the buffer's canonical gap, or INVALID_RANGE."
-  (handler-case
-      (multiple-value-bind (line column)
-          (base:document-position-line-column buffer position)
-        (base:document-line-column-position buffer line column))
-    (error ()
-      (editor-edit-fail "INVALID_RANGE" "位置 ~s 越界。" position))))
-
 (defun %check-tree-position (document position what)
   (let* ((index (eikonal.document:document-position-index position))
          (offset (eikonal.document:document-position-offset position))
@@ -204,62 +190,6 @@ line and resets the column.
       (%check-tree-position document position what)
       (editor-edit-fail "BUFFER_NOT_FOUND" "不支持的编辑目标：~s"
                         (type-of document))))
-
-(defun %plain-buffer-resolve-replace-text (buffer old occurrence)
-  (let* ((text (base:buffer-text buffer))
-         (start (editor-edit-nth-occurrence old text occurrence)))
-    (unless start
-      (editor-edit-fail "INVALID_RANGE" "找不到第 ~a 处 ~s。" occurrence old))
-    (multiple-value-bind (start-line start-column) (%text-position text start)
-      (multiple-value-bind (end-line end-column)
-          (%text-position text (+ start (length old)))
-        (values (base:document-line-column-position buffer start-line start-column)
-                (base:document-line-column-position buffer end-line end-column))))))
-
-(defun %object-buffer-resolve-replace-text (buffer old occurrence)
-  (when (or (find #\Newline old) (find #\Return old))
-    (editor-edit-fail "OBJECT_IN_RANGE"
-                      "replace_text 的 old 跨行；对象缓冲区只允许同一行的纯字符段。"))
-  (let* ((text buffer)
-         (seen 0))
-    (loop for line-number from 0 below (edit:buffer-line-count text)
-          do (let* ((items (edit:buffer-line-items text line-number))
-                    (line-text (with-output-to-string (stream)
-                                 (loop for item across items
-                                       do (format stream "~a" item))))
-                    (char-columns (make-array (length line-text)
-                                              :element-type 'bit
-                                              :initial-element 0))
-                    (item-columns (make-array (1+ (length line-text))
-                                              :element-type 'fixnum
-                                              :initial-element 0))
-                    (column 0)
-                    (item-index 0))
-               (loop for item across items
-                     for printed = (format nil "~a" item)
-                     do (when (characterp item)
-                          (setf (aref char-columns column) 1))
-                        (loop for offset from 0 below (length printed)
-                              do (setf (aref item-columns (+ column offset))
-                                       item-index))
-                        (incf column (length printed))
-                        (incf item-index))
-               (setf (aref item-columns column) item-index)
-               (loop for start = (search old line-text)
-                     then (search old line-text :start2 (1+ start))
-                     while start
-                     do (when (loop for offset from start below (+ start (length old))
-                                    always (= 1 (aref char-columns offset)))
-                          (incf seen)
-                          (when (= seen occurrence)
-                            (return-from %object-buffer-resolve-replace-text
-                              (values (base:document-line-column-position
-                                       buffer line-number
-                                       (aref item-columns start))
-                                      (base:document-line-column-position
-                                       buffer line-number
-                                       (aref item-columns (+ start (length old)))))))))))
-    (editor-edit-fail "INVALID_RANGE" "找不到第 ~a 处 ~s。" occurrence old)))
 
 (defun %tree-position-at-flat (document flat &key end-p)
   "DOCUMENT position at character offset FLAT.

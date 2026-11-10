@@ -148,7 +148,7 @@ If NEW-VALUE is `nil' remove the data for KEY from SITE."))
   (:documentation
    "Return the point cursor of SITE.
 
-The returned object is a cluffer cursor."))
+The returned object is the backend's cursor (in eikonal: a DOCUMENT-CURSOR)."))
 
 (defgeneric (setf point) (new-value site)
   (:documentation
@@ -158,7 +158,7 @@ The returned object is a cluffer cursor."))
   (:documentation
    "Return the mark cursor of SITE or `nil'.
 
-The returned object is a cluffer cursor."))
+The returned object is the backend's cursor (in eikonal: a DOCUMENT-CURSOR)."))
 
 (defgeneric (setf mark) (new-value site)
   (:documentation
@@ -271,7 +271,7 @@ sites in a single condition."))
   (:documentation
    "Move CURSOR in DIRECTION by one UNIT, return CURSOR.
 
-CURSOR is an attached Cluffer cursor that should be moved.
+CURSOR is an attached cursor that should be moved.
 
 UNIT is a unit of movement such as `item' or `word'.
 
@@ -299,7 +299,7 @@ START and END, when supplied, select a sub-sequence of ITEMS."))
   (:documentation
    "Delete items from CURSOR in DIRECTION for one UNIT.
 
-CURSOR is an attached Cluffer cursor.
+CURSOR is an attached cursor.
 
 UNIT is a unit of movement such as `item' or `word'.
 
@@ -400,13 +400,6 @@ Return the popped mark cursor.
 Signal an error of type `mark-stack-empty' if the mark stack of SITE
 is empty."))
 
-(defgeneric exchange-point-an-dmark (site)
-  (:documentation
-   "Exchange the locations of point and mark of SITE.
-
-Signal an error of type `mark-not-set-error' if the mark of SITE is
-not set."))
-
 (defgeneric mark-object (site unit direction)
   (:documentation
    "Set region of SITE according to UNIT and DIRECTION.
@@ -457,7 +450,7 @@ internal protocol that may be exported at some later time."))
   (:documentation
    "Change the case of items to CASE from CURSOR in DIRECTION for one UNIT.
 
-CURSOR is an attached Cluffer cursor.
+CURSOR is an attached cursor.
 
 UNIT is a unit of movement such as `item', `word', or `expression'.
 

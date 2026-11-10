@@ -253,18 +253,3 @@ file-io 只是「读盘 → 往光标处填」；对 text-buffer，光标是 doc
               (text-document-position document line (1- column))
               (text-document-position document (1- line) previous-width)))
     cursor))
-
-;;; ---------------------------------------------------------------------------
-;;; 选区
-;;; ---------------------------------------------------------------------------
-
-(defun document-cursor-region (site)
-  "SITE 的 point/mark 顺序化成 (values start-position end-position)；没有 mark 给 NIL。"
-  (let ((point (edit:point site))
-        (mark (edit:mark site)))
-    (when (and (edit:mark-active-p site) mark)
-      (if (edit:cursor-before-p mark point)
-          (values (document-cursor-position mark)
-                  (document-cursor-position point))
-          (values (document-cursor-position point)
-                  (document-cursor-position mark))))))

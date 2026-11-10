@@ -98,10 +98,10 @@ FIND-PACKAGE 兜住 —— 否则启动第一下就崩（用户 2026-10-26 报
     (call-next-method)))
 
 (defmethod eikonal.clim:execute-frame-command :around ((frame eikonal) command)
-  ;; 命令边界就是 document 事务/撤销的分组边界（见 CODE/BASE/DOCUMENT-EDITS.LISP
-  ;; 与 documentation/document-contract.md）：命令期间记，结束时封口。连续打字的普通
-  ;; 字符不封口 —— 于是打一个词再 C-_ 撤的是整个词。命令报错也要封口
-  ;; （UNWIND-PROTECT）：报错前已经改掉的那部分照样得是一条能撤销的历史。
+  ;; 命令边界就是 document 事务/撤销的分组边界（见 documentation/document-contract.md）：
+  ;; 命令期间记，结束时封口。连续打字的普通字符不封口 —— 于是打一个词再 C-_ 撤的是
+  ;; 整个词。命令报错也要封口（UNWIND-PROTECT）：报错前已经改掉的那部分照样得是一条
+  ;; 能撤销的历史。
   ;;
   ;; 同一条边界也产出 COMMAND-OUTCOME（Cut 2）：键盘/脚本没有外部绑定就存进 frame
   ;; 槽，`EXECUTE-COMMAND` 绑了 `*COMMAND-OUTCOME*` 就往它里面填。撤销分组、事务、
@@ -117,12 +117,6 @@ FIND-PACKAGE 兜住 —— 否则启动第一下就崩（用户 2026-10-26 报
           (base:*mode-error-reporter*
             (lambda (control &rest arguments)
               (apply #'mini:display-message control arguments))))
-      (unless (undo-amalgamating-command-p command)
-        ;; 打字攒着那一组要在命令**执行之前**封口：不然这条命令自己的编辑会先并进
-        ;; 「上一段打字」，再在末尾连它一起封成一组 —— 实测「打 ab、回车、再打 cd」，
-        ;; 第二次 C-_ 会把 ab 也撤掉。
-        (let ((buffer (ignore-errors (current-buffer))))
-          (when buffer (base:seal-undo-group buffer))))
       (unwind-protect
            (let ((value
                    (handler-case
@@ -131,7 +125,7 @@ FIND-PACKAGE 兜住 —— 否则启动第一下就崩（用户 2026-10-26 报
                                                (maybe-recover-command outcome))))
                          (let ((command-value nil))
                            ;; 命令里的 document 编辑并进一个事务（一次通知、一个 document
-                           ;; 撤销条目）；出错不回滚，交给 Cluffer 的 undo（与旧行为一致）。
+                           ;; 撤销条目）；出错不回滚，交给 document 的 undo（与旧行为一致）。
                            (labels ((run-command ()
                                       (setf command-value (call-next-method))))
                              (let ((buffer (ignore-errors (current-buffer))))
@@ -163,8 +157,8 @@ FIND-PACKAGE 兜住 —— 否则启动第一下就崩（用户 2026-10-26 报
                              (when pane (move-viewport-to-cursor pane)))
                            command-value))
                      (error (condition)
-                       ;; 后端自己的错误（现在是 Cluffer，P3 之后是
-                       ;; text-document）和编辑协议/编辑器错误都报给迷你缓冲；
+                       ;; 后端自己的错误（text-document）和编辑协议/编辑器错误
+                       ;; 都报给迷你缓冲；
                        ;; 别的错误继续往上抛。应用层不写 (or cluffer-error ...)：
                        ;; 后端错误由 EDIT:BUFFER-ERROR-P 判断。
                        (if (or (edit:buffer-error-p condition)

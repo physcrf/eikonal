@@ -1,7 +1,8 @@
 ;;; BUFFER-DOCUMENT-NEUTRAL：buffer ↔ document 的剩余中立入口。
 ;;;
-;;; Cluffer adapter 删除后，命令层仍需要的两个函数留在这里：
-;;;   * INSERT-NODES-AT-CURSOR：光标处插节点（text-buffer 的 document cursor）；
+;;; Cluffer adapter 删除后，命令层仍需要的入口留在这里：
+;;;   * WITH-UNDO-SUPPRESSED：派生刷新等非用户编辑关掉撤销记录；
+;;;   * INSERT-NODES-AT-CURSOR：光标处插节点（document cursor）；
 ;;;   * BUFFER-FRAGMENT：按行/列取 document-fragment。
 (cl:in-package #:eikonal.base)
 
@@ -11,17 +12,10 @@
          (doc:*document-undo-recording* nil))
      ,@body))
 
-(defun seal-undo-group (buffer)
-  "Document 事务自己按命令合并撤销；旧 buffer 合并窗口已删，保留入口的空实现。"
-  (declare (ignore buffer))
-  nil)
-
-(defun insert-nodes-at-cursor (buffer cursor nodes &key (record t))
+(defun insert-nodes-at-cursor (buffer cursor nodes)
   "Insert NODES at CURSOR, answer (values position line column).
 
-Cluffer 后端已删；CURSOR 必须是 document cursor。RECORD 保留给旧调用方
-（document 事务自己决定撤销，不再需要它）。"
-  (declare (ignore record))
+CURSOR 必须是 document cursor；撤销由 document 事务自己记录。"
   (check-buffer-writable buffer)
   (if (typep cursor 'document-cursor)
       (%document-cursor-insert-nodes buffer cursor nodes)

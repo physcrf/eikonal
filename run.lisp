@@ -17,7 +17,7 @@
 (load (merge-pathnames "dev/bootstrap.lisp" *load-truename*))
 
 (format t "~&=== 核心依赖（语言中立）解析结果 ===~%")
-(dolist (name '("eikonal.clim" "eikonal.clim.core" "eikonal.cluffer" "eikonal.text.editing"
+(dolist (name '("eikonal.clim" "eikonal.clim.core" "eikonal.text.editing"
                 "eikonal.fold" "eikonal.document" "eikonal.rich-text"
                 "eikonal.editor"))
   (let ((system (asdf:find-system name nil)))
