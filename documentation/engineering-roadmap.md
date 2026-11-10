@@ -97,6 +97,13 @@ Q3 的候选（编辑面，Genera 线）在 [editing-roadmap.md](editing-roadmap
   隐藏共用面（升 stable），stable 109 / experimental 82 / internal 163 / private 138。
   下一步清剩下 22 个无代码引用的 internal，并决定 ≤200 的路线（拆
   `eikonal.api.internal` 还是接受 200–250）。
+- 2026-11-11：nightly 首夜（01:33）抓到一次红色：`modes` 首次退出码失败
+  （`RENAME-FILE ... command-visibility-finalize.fasl`，同批 worker 在重编译同一
+  个 fasl），重跑即绿。`:retried 1` 按 B3 判据不算绿 → 当天记红、连续天数重置，
+  note 自动生成并补了根因；同一小时的手工 `--full`（01:32）是绿的。这暴露 B3 的
+  残余：预热带解决「首次编译」，但门禁中途（self-hosting / 并行 worker）仍可能让
+  单个 fasl 重编译，rename 没有互斥。下一步考虑把「会重编译的审计」串行化，或给
+  编译加互斥。
 
 ## 3. Q2-A 正确性与回归（先做）
 
