@@ -2,6 +2,12 @@
 
 ## 未发布
 
+- `eikonal.api` 继续收缩（C1b）：23 个只被运行时 API 清单断言、没有任何同级包在用的
+  历史出口移进不导出的 `:private`，`check-package-runtime` 的对应断言一并删掉；
+  导出面 377 → 354（92 stable / 85 experimental / 177 internal）。`kill-ring-origin-description`
+  的审计改用 `eikonal.base:`。规则与数字见
+  [documentation/api-stability.md](documentation/api-stability.md) §2/§5。
+
 - `eikonal.api` 的 `:internal` 面开始真删（C1a）：没有同级包 / 文档 / 门禁断言在用的
   115 个历史出口移进不导出的 `:private` 层，导出面 492 → 377（92 stable / 85
   experimental / 200 internal）。符号仍在镜像里、仍从 home 包导出；`api-stability`

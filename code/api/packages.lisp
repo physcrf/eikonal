@@ -573,13 +573,10 @@
    #:+document-read-only-header+
    #:+document-file-type+
    #:text-mode
-   #:text-document-has-objects
    #:mode-document-capabilities
-   #:mode-document-editable-p
    #:mode-parse-document
    #:mode-serialize-document
    #:mode-allows-operation-p
-   #:document-operation-capability
    #:document-session
    #:make-document-session
    #:make-buffer-document-session
@@ -591,19 +588,13 @@
    #:session-edit
    #:session-undo
    #:session-redo
-   #:session-parse
-   #:session-serialize
    #:session-object-at
-   #:ensure-document-operation
-   #:document-operation-read-only-p
    #:document-view-state
    #:make-view-state
    #:view-state-caret
-   #:view-state-mark
    #:view-state-package-state
    #:view-document-session
    #:document-operation-not-allowed
-   #:document-operation-unsupported
    #:define-command
    #:define-user-command
    #:define-internal-command
@@ -657,8 +648,6 @@
    #:document-surface-sync-command-table
    #:current-buffer
    #:current-line-number
-   #:cursor-line-number
-   #:cursor-column
    #:buffer-line-string
    #:buffer-file
    #:*open-link-function*
@@ -766,7 +755,6 @@
    #:move-cursor-to-line
    #:mark
    #:site
-   #:mark-active-p
    #:define-hook
    #:add-hook
    #:run-hook-for-buffer
@@ -787,7 +775,6 @@
    #:make-line-break
    #:inline-object
    #:make-inline-object
-   #:rich-text-object
    #:foreign-object
    #:foreign-object-name
    #:foreign-object-source
@@ -831,8 +818,6 @@
    #:make-document-range
    #:annotation
    #:annotation-attributes
-   #:document-fragment-origins
-   #:make-document-fragment
    #:with-document-transaction
    #:note-document-object-edit
    #:document-undo
@@ -843,15 +828,7 @@
    #:make-text-document
    #:document-from-elements
    #:open-document-window
-   #:message-node
    #:chat-session-document
-   #:buffer-fragment
-   #:insert-fragment
-   #:kill-ring-origin
-   #:kill-ring-origin-description
-   #:kill-ring-current-origin
-   #:open-kill-ring-origin
-   #:render-context
    #:make-render-context
    #:text-render-metrics
    #:render-text

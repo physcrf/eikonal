@@ -89,7 +89,11 @@ Q3 的候选（编辑面，Genera 线）在 [editing-roadmap.md](editing-roadmap
   红了写 note + `--status` 算连续绿）与 `dev/tools/install-nightly.sh`（systemd/cron
   二选一，当前机器都没有可用调度器，先用 `--once` 手动补）。第一天报告：
   `dev/reports/2026-11-11.sexp`。7 天判据进行中。
-- 下一步：C1b（九个包从 `(:use eikonal.api)` 挪显式导入），清零与 nightly 穿插。
+- 2026-11-11：C1b 第一片——23 个「只被门禁断言、包文本里不出现」的名字移进
+  `:private`，断言同步删；导出 377 → 354（92 / 85 / 177，private 138）。
+  剩下 177 个 internal 都被包文本引用（含 `:use` 裸引用），再收要先让九个包离开
+  `(:use #:eikonal.api)`（跨仓）。
+- 下一步：C1b 第二片（九个包显式导入 + 继续收缩到 ≤200），清零与 nightly 穿插。
 
 ## 3. Q2-A 正确性与回归（先做）
 
@@ -230,15 +234,25 @@ experimental / 315 internal），但 `check-package-api-boundary` 禁止 `::`、
   表外符号只能是 :private」；边界审计全绿（92 项）；manifest 校验通过；没有新增 `::`。
 - **遗留**：200 个 internal 里仍有只被门禁断言、没有包在用的名字（C1b 处理）。
 
-### C1b 继续收缩（下一步）
+### C1b 继续收缩（第一片 ✅ 2026-11-11；仍需跨仓改造）
 
-- **动作**：处理 200 个 internal 里「只被门禁断言、没有包在用」的名字——把
-  `check-package-runtime` 的 v2/v4 契约清单逐条降级（改用 home 包或删除断言），
-  再按 `check-package-api-boundary` 的扫描结果把剩下的移进 `:private`。
-  仍 >200 的部分另议：要么接受 200–250，要么把单包管道拆成
-  `eikonal.api.internal`（用包显式依赖），不再借 `eikonal.api` 单冒号。
-- **判据**：导出数有解释（每个 internal 都有包或文档在引用）；`check-api-surface`、
-  manifest 校验、九个包测试仍绿；目标 ≤ 200。
+**第一片（已做）**：200 个 internal 里 23 个只被 `check-package-runtime` 的
+v2/v4 清单断言、同级包文本里根本不出现——把它们移进 `:private`，并从运行时
+审计里删掉对应断言（`kill-ring-origin-description` 的用法改 `eikonal.base:`）。
+导出面 377 → 354（92 / 85 / 177），private 115 → 138。
+
+**为什么卡在 177**：九个包用的是 `(:use #:eikonal.api)`，裸引用也继承导出，
+所以「名字出现过」就算消费者；剩下 177 个 internal 全都在包文本里出现过。
+再收要先做**跨仓改造**，二选一：
+
+1. 九个包从 `(:use #:eikonal.api)` 改成显式 `:import-from`（或全部 `api:` 前缀），
+   让「用没用」可静态判定；然后按扫描结果把没人用的 internal 继续移进
+   `:private`，目标 ≤ 200；
+2. 或者拆 `eikonal.api.internal`：单包管道改成用包显式依赖它，`eikonal.api`
+   只留共享/实验面。
+
+**判据**：导出数有解释（每个 internal 都有包或文档在引用）；`check-api-surface`、
+manifest 校验、九个包测试仍绿；目标 ≤ 200。第一片已过。
 
 ### C2 长行 + 超长行性能预算
 

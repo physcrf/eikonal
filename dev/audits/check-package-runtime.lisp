@@ -452,24 +452,15 @@
             (fboundp 'eikonal.api:box-width)
             (fboundp 'eikonal.api:text-box-offsets)))
 
-(dolist (name '("MODE-DOCUMENT-CAPABILITIES" "MODE-DOCUMENT-EDITABLE-P"
-                "MODE-PARSE-DOCUMENT"
+(dolist (name '("MODE-DOCUMENT-CAPABILITIES" "MODE-PARSE-DOCUMENT"
                 "MODE-SERIALIZE-DOCUMENT" "MODE-ALLOWS-OPERATION-P"
-                "DOCUMENT-OPERATION-CAPABILITY" "DOCUMENT-SESSION"
-                "MAKE-DOCUMENT-SESSION" "MAKE-BUFFER-DOCUMENT-SESSION"
-                "SESSION-EDIT" "SESSION-UNDO" "SESSION-REDO" "SESSION-PARSE"
-                "SESSION-SERIALIZE" "ENSURE-DOCUMENT-OPERATION"
-                "MAKE-VIEW-STATE" "VIEW-STATE-MARK" "SESSION-OBJECT-AT"
-                "DOCUMENT-OPERATION-READ-ONLY-P"
-                "TEXT-MODE" "TEXT-DOCUMENT-HAS-OBJECTS"
-                "MARK" "MARK-ACTIVE-P" "SITE"
-                "CURSOR-LINE-NUMBER" "CURSOR-COLUMN"
-                "TREE-DOCUMENT" "TREE-DOCUMENT-LOAD"
-                "REGISTER-DOCUMENT-FORMAT" "DOCUMENT-FORMAT-FOR-PATH"
-                "MAKE-BLOCK-PAGE"
-                "SESSION-READ-ONLY-P"
-                "DOCUMENT-OPERATION-NOT-ALLOWED"
-                "DOCUMENT-OPERATION-UNSUPPORTED"))
+                "DOCUMENT-SESSION" "MAKE-DOCUMENT-SESSION"
+                "MAKE-BUFFER-DOCUMENT-SESSION" "SESSION-EDIT" "SESSION-UNDO"
+                "SESSION-REDO" "MAKE-VIEW-STATE" "SESSION-OBJECT-AT"
+                "TEXT-MODE" "MARK" "SITE" "TREE-DOCUMENT"
+                "TREE-DOCUMENT-LOAD" "REGISTER-DOCUMENT-FORMAT"
+                "DOCUMENT-FORMAT-FOR-PATH" "MAKE-BLOCK-PAGE"
+                "SESSION-READ-ONLY-P" "DOCUMENT-OPERATION-NOT-ALLOWED"))
   (multiple-value-bind (symbol status)
       (find-symbol name "EIKONAL.API")
     (check (format nil "eikonal.api 导出 ~a" name)
@@ -490,35 +481,13 @@
        (and (equal (eikonal.api:face-foreground :audit-api-face) "#654321")
             (eikonal.api:theme-face-ink :audit-api-face)))
 
-(dolist (name '("MAKE-TEXT-RUN"
-                "DOCUMENT"
-                "DOCUMENT-INSERT"
-                "DOCUMENT-DELETE"
-                "DOCUMENT-REPLACE"
-                "DOCUMENT-FRAGMENT"
-                "MAKE-DOCUMENT-FRAGMENT"
-                "WITH-DOCUMENT-TRANSACTION"
-                "DOCUMENT-UNDO"
-                "MAKE-SIMPLE-DOCUMENT"
-                "BUFFER-FRAGMENT"
-                "INSERT-FRAGMENT"
-                "DOCUMENT-FRAGMENT-ORIGINS"
-                "KILL-RING-ORIGIN"
-                "KILL-RING-CURRENT-ORIGIN"
-                "KILL-RING-ORIGIN-DESCRIPTION"
-                "OPEN-KILL-RING-ORIGIN"
-                "MESSAGE-NODE"
-                "CHAT-SESSION-DOCUMENT"
-                "OPEN-DOCUMENT-WINDOW"
-                "RENDER-CONTEXT"
-                "NODE-METRICS"
-                "RENDER-NODE"
-                "DOCUMENT-PARSE"
-                "DOCUMENT-SERIALIZE"
-                "BUFFER-LOCAL-VALUE"
-                "RICH-TEXT-OBJECT"
-                "DOCUMENT-OBJECT-KIND"
-                "DOCUMENT-OBJECT-DETAILS"))
+(dolist (name '("MAKE-TEXT-RUN" "DOCUMENT" "DOCUMENT-INSERT"
+                "DOCUMENT-DELETE" "DOCUMENT-REPLACE" "DOCUMENT-FRAGMENT"
+                "WITH-DOCUMENT-TRANSACTION" "DOCUMENT-UNDO"
+                "MAKE-SIMPLE-DOCUMENT" "CHAT-SESSION-DOCUMENT"
+                "OPEN-DOCUMENT-WINDOW" "NODE-METRICS" "RENDER-NODE"
+                "DOCUMENT-PARSE" "DOCUMENT-SERIALIZE" "BUFFER-LOCAL-VALUE"
+                "DOCUMENT-OBJECT-KIND" "DOCUMENT-OBJECT-DETAILS"))
   (multiple-value-bind (symbol status) (find-symbol name "EIKONAL.API")
     (check (format nil "eikonal.api 导出 ~a" name)
            (and symbol (eq status :external)))))
@@ -528,7 +497,7 @@
                :start-line 2 :start-column 4
                :end-line 2 :end-column 9)))
   (check "API kill 来源可构造并描述"
-         (search "source" (eikonal.api:kill-ring-origin-description origin))))
+         (search "source" (eikonal.base:kill-ring-origin-description origin))))
 
 (let ((document (eikonal.document:make-text-document "ab")))
   (eikonal.api:document-insert
