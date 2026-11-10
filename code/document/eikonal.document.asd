@@ -15,6 +15,7 @@
   :description "Node, position, annotation and fragment protocol for eikonal documents"
   :license "BSD"
   :serial t
+  :in-order-to ((test-op (test-op "eikonal.document/tests")))
   :components ((:file "packages")
                (:file "protocol")
                (:file "protocol-nodes")
@@ -33,3 +34,16 @@
                ;; document 级撤销/重做（见 UNDO.LISP）；排在 SIMPLE-DOCUMENT 之后：
                ;; 它用那里的编辑原语与 undo/redo 槽。
                (:file "undo")))
+
+(defsystem "eikonal.document/tests"
+  :description "document 纯协议：位置/事务/撤销/fragment（Q2-B2 快速套件）"
+  :license "BSD"
+  :depends-on ("eikonal.document" "fiveam")
+  :components ((:module "test"
+                :serial t
+                :components ((:file "packages")
+                             (:file "protocol"))))
+  :perform (test-op (operation component)
+             (declare (ignore operation component))
+             (unless (uiop:symbol-call :eikonal.document.tests :run-document-tests)
+               (error "document tests failed"))))

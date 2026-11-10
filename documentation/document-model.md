@@ -196,8 +196,8 @@ annotation 是「文档范围内的属性」，与 Emacs text properties 类似�
 （把 tick 改回 revision 会红）。
 
 **执行**：`dev/audits/revision-keys.sexp` 是 `code/` 里 `document-revision` 使用点的
-分类表（`:rev` / `:epoch`）；`check-revision-keys` 保证新增使用点必须登记、`:epoch`
-的条目真的引用 `document-edit-epoch`。
+分类表（`:rev` / `:epoch` / `:test`）；`check-revision-keys` 保证新增使用点必须登记、
+`:epoch` 的条目真的引用 `document-edit-epoch`、`:test` 只出现在 `test/` 下。
 
 **边界**：改注解只通知、不动内容版本，所以注解不进 revision；版面缓存另加注解指纹
 （`annotation-key`），不靠这两个计数。

@@ -85,9 +85,17 @@
          (format nil "~{~a~^, ~}" stale))
   (check "表里没有重复路径"
          (= (length paths) (length (remove-duplicates paths :test #'string=))))
-  (check "类别只有 :rev / :epoch"
-         (every (lambda (category) (member category '(:rev :epoch))) categories)
+  (check "类别只有 :rev / :epoch / :test"
+         (every (lambda (category) (member category '(:rev :epoch :test)))
+                categories)
          (format nil "~{~s~^, ~}" categories))
+  (let ((bad (loop for entry in entries
+                   when (and (eq (getf entry :category) :test)
+                             (not (search "/test/" (getf entry :path))))
+                     collect (getf entry :path))))
+    (check ":test 只登记 test/ 下的文件"
+           (null bad)
+           (format nil "~{~a~^, ~}" bad)))
   (let ((absent (remove-if (lambda (path)
                              (probe-file (merge-pathnames path *checkout*)))
                            paths)))

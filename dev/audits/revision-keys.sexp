@@ -6,6 +6,7 @@
 ;;
 ;;   :rev   —— 提交后才算数：CAS / 落盘 / 自省快照 / 定义与导出
 ;;   :epoch —— 绘制与派生视图：事务内的编辑也必须让缓存失效
+;;   :test  —— 测试代码（断言 revision/epoch 语义）；不算缓存键决策，只能出现在 test/ 下
 ;;
 ;; :epoch 的文件还必须真的引用 document-edit-epoch（否则就是「登记了却没用」）。
 (:format 1
@@ -47,6 +48,12 @@
   (:path "code/gui/clim-esa/platform.lisp"
    :category :rev
    :note "platform 自省快照（agent/工具看到的内容版本）")
+  (:path "code/document/test/packages.lisp"
+   :category :test
+   :note "测试包 import 了 document-revision")
+  (:path "code/document/test/protocol.lisp"
+   :category :test
+   :note "断言「revision 只在提交时前进、edit-epoch 每次编辑就前进」")
   (:path "code/typesetting/engine-document.lisp"
    :category :epoch
    :note "排版缓存键；edit-epoch 让事务内编辑也重排")))

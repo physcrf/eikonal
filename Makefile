@@ -3,7 +3,7 @@
 
 SHELL := /bin/bash
 
-.PHONY: check audit audit-only gate-status test workspace packages typesetting-test style size swallowing clean archive release-check release-facts
+.PHONY: check audit audit-only gate-status test test-fast workspace packages typesetting-test style size swallowing clean archive release-check release-facts
 
 # Fast: style + eikonal dependency closure + build.
 check: style typesetting-test
@@ -41,6 +41,16 @@ size:
 # dev/check-all.sh 已经跑到它；`--write` 只下调/删除条目。
 swallowing:
 	python3 tools/check-error-swallowing.py
+
+# 纯层快速套件（Q2-B2）：document 协议 + typesetting，in-image、无 CLIM，秒级。
+# 改纯层先跑它；`--full` 不因此减少断言。预算默认 5s（超了只提示）。
+test-fast:
+	@start=$$(date +%s%N); \
+	TEST_FAST_BUDGET_MS=$${TEST_FAST_BUDGET_MS:-5000} \
+		sbcl --non-interactive --load dev/test-fast.lisp; code=$$?; \
+	end=$$(date +%s%N); \
+	echo "test-fast 墙钟：$$(( (end - start) / 1000000 )) ms"; \
+	exit $$code
 
 # ASDF users can also run: (asdf:test-system "eikonal.editor").
 typesetting-test:

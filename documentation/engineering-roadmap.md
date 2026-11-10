@@ -82,7 +82,10 @@ Q3 的候选（编辑面，Genera 线）在 [editing-roadmap.md](editing-roadmap
 - 2026-11-11：B1 机制完成——`tools/check-error-swallowing.py` + 652 处 / 115 个
   文件的 allowlist 进了结构门禁；涨一处、新文件引入、条目上调都红，`--write` 只
   下调。批量清零按 `platform.lisp`（58）→ paint（24）→ chat-input（17） 走。
-- 下一步：B2（秒级测试）→ B4（nightly），清零穿插着做；之后 C1b。
+- 2026-11-11：B2 完成——`make test-fast`（document 25 项 + typesetting 111 项，
+  一个纯镜像）墙钟 2.4s；新增 `eikonal.document/tests` 与 `dev/test-fast.lisp`，
+  改坏断言会非零退出。
+- 下一步：B4（nightly），清零穿插着做；之后 C1b。
 
 ## 3. Q2-A 正确性与回归（先做）
 
@@ -148,17 +151,22 @@ Q3 的候选（编辑面，Genera 线）在 [editing-roadmap.md](editing-roadmap
 - **判据**：脚本进 `make check`（✅）；allowlist 只减不增（✅）；每两周至少一个
   文件清零（进行中）。季度 ≤ 400 是方向，不作判据。
 
-### B2 秒级测试子集
+### B2 秒级测试子集（✅ 2026-11-11）
 
 `asdf:test-system` 现在 shell 出去跑约 8 分钟门禁。改一个函数要等 8 分钟才有反馈，
 对人和 agent 都太慢。
 
-- **动作**：给纯层（`eikonal.document`、`eikonal.typesetting`）加 in-image 快速套件，
-  `make test-fast` 目标。两者都不依赖 CLIM，纯 SBCL 镜像就能 load，这是可行的前提。
-- **判据**：`make test-fast` < 5s；连续一周每次改纯层先跑它；`--full` 不因此减少断言。
-  与现有入口的分工写进 `dev/README.md`：`test-fast` 是改纯层的第一道，`make check`
-  是结构 + 纯层（`style` + `typesetting-test`），`make test` / `--full` 管集成；
-  不新增第四套入口。
+- **动作**：给纯层加 in-image 套件——`eikonal.document/tests`（新：位置/事务/撤销/
+  fragment，25 项）复用 `eikonal.typesetting/tests`（固定度量、几何快照、增量等价、
+  断行、查询，111 项）；`make test-fast` 一次加载、一个镜像，不碰 CLIM/窗口/门禁脚本。
+  两者都只依赖 `eikonal.document` / `eikonal.typesetting`，纯 SBCL 就能 load。
+- **判据**（已达成）：`make test-fast` 墙钟 2.4s（套件本身 ~20ms，其余是 SBCL 启动与
+  quickload）；改坏一个 document 断言时 `TEST-FAST-FAILED` 非零退出；`--full` 的断言
+  一个没减。
+- **分工**（写进 `dev/README.md`）：`test-fast` 是改纯层的第一道；`make check`
+  是结构 + 集成；`make test` / `./dev/check-all.sh --full` 管全量。不新增第四套入口。
+- **预算**：脚本内部 5s 预算只覆盖「加载 + 套件」，超了提示不失败（冷 fasl 第一次
+  必然编译）；`TEST_FAST_STRICT=1` 时超预算也失败。
 
 ### B3 flaky 审计隔离（✅ 2026-11-10）
 

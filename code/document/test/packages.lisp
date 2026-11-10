@@ -1,0 +1,40 @@
+;;; document 纯协议测试包（Q2-B2 快速套件）。
+;;;
+;;; 只依赖 eikonal.document + fiveam：不加载 CLIM、不开窗、不碰门禁脚本。
+;;; 跑法见 dev/test-fast.lisp / `make test-fast`。
+(defpackage #:eikonal.document.tests
+  ;; 不 :use eikonal.document：它导出 BLOCK，和 CL:BLOCK 撞名；显式 import 更清楚。
+  (:use #:common-lisp #:fiveam)
+  (:import-from #:eikonal.document
+                #:make-text-document
+                #:document-plain-text
+                #:document-node-count
+                #:document-position-index
+                #:document-position-offset
+                #:document-end-position
+                #:make-document-position
+                #:position<
+                #:range-empty-p
+                #:make-document-range
+                #:document-insert
+                #:document-delete
+                #:make-text-run
+                #:document-fragment
+                #:document-fragment-plain-text
+                #:document-revision
+                #:document-edit-epoch
+                #:with-document-transaction
+                #:with-document-edit
+                #:document-undo
+                #:document-redo)
+  (:export #:run-document-tests))
+
+(in-package #:eikonal.document.tests)
+
+(def-suite :document
+  :description "eikonal.document: 节点/位置/事务/撤销（纯层，无 CLIM）")
+
+(defun run-document-tests ()
+  (let ((results (5am:run :document)))
+    (5am:explain! results)
+    (5am:results-status results)))

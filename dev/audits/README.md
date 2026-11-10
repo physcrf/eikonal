@@ -149,7 +149,7 @@ sbcl --non-interactive --load check-document-model.lisp
 | `check-platform-self` | 自举构建：一次性子进程 cold build |
 | `check-platform-write` | 宿主运行时受限写（compile/eval/load-system） |
 | `check-render-nodes` | `node-metrics` / `render-node` / surface 绘制（`draw-document` 已删） |
-| `check-revision-keys` | `document-revision` 使用点分类（Q2-A2）：code/ 里每个使用点都在 `revision-keys.sexp` 登记 `:rev`/`:epoch`；`:epoch` 处必须真用 `document-edit-epoch` |
+| `check-revision-keys` | `document-revision` 使用点分类（Q2-A2）：code/ 里每个使用点都在 `revision-keys.sexp` 登记 `:rev`/`:epoch`/`:test`；`:epoch` 处必须真用 `document-edit-epoch`，`:test` 只在 test/ 下 |
 | `check-block-frame` | 块的外框/底色（UD1 Stage 3.2）：代码卡、引用条、表格框/表头底色、嵌套块按 X/Y 偏移绘制（离屏像素） |
 | `check-markdown-preview` | Markdown 预览渲染树（UD1 Stage 3.5）：预览给树、块盒/表格行单元、代码卡与表头底色（离屏像素）、树序列化回原文 |
 | `check-block-caret` | 块内位置的 surface 换算（UD1 1.5 第三片）：块版面识别、光标像素与 `layout-path-caret` 一致、像素反查回同一路径、扁平文档不误判 |

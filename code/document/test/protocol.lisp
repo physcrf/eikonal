@@ -1,0 +1,92 @@
+;;; document 协议的最小回归集：改纯层时先跑它（`make test-fast`）。
+;;;
+;;; 这里只放**协议本身**的断言；集成行为（surface/CLIM/modeline）归门禁审计。
+;;; 选的都是改 document/transaction 最容易碰坏的不变量：
+;;;   * 一行一个 text-run + line-break，位置是 (节点下标, 偏移)；
+;;;   * 编辑是一个事务：revision 只在提交时前进，edit-epoch 每次编辑就前进；
+;;;   * 撤销/重做恢复正文；with-document-edit 的 document 形式只求值一次；
+;;;   * fragment 按 range 切出纯文本。
+(in-package #:eikonal.document.tests)
+(in-suite :document)
+
+(defun doc (text)
+  (make-text-document text))
+
+(defun plain (document)
+  (document-plain-text document))
+
+(defun pos (index &optional (offset 0))
+  (make-document-position index offset))
+
+(test text-document-shape
+  (let ((document (doc (format nil "ab~%cd"))))
+    (is (= 3 (document-node-count document)))
+    (is (equal (format nil "ab~%cd") (plain document)))
+    (is (= 3 (document-position-index (document-end-position document))))))
+
+(test positions-and-ranges
+  (let ((document (doc "abc")))
+    (let ((start (pos 0 0))
+          (middle (pos 0 1))
+          (end (document-end-position document)))
+      (is (position< start middle))
+      (is (position< middle end))
+      (is (= 1 (document-position-offset middle)))
+      (is (range-empty-p (make-document-range middle middle)))
+      (is (not (range-empty-p (make-document-range start middle)))))))
+
+(test insert-and-delete
+  ;; document 的插入/删除位置是**节点边界**（不是任意字符偏移）：
+  ;; 追加到 end position，删除按整节点 range。
+  (let ((document (doc "ac")))
+    (document-insert document (document-end-position document)
+                     (list (make-text-run "b")))
+    (is (equal "acb" (plain document)))
+    (document-delete document (make-document-range (pos 0 0) (pos 1 0)))
+    (is (equal "b" (plain document)))))
+
+(test fragment-plain-text
+  ;; fragment 也按节点边界切：取 "ab" 那个 text-run，不含换行。
+  (let* ((document (doc (format nil "ab~%cd")))
+         (fragment (document-fragment
+                    document
+                    (make-document-range (pos 0 0) (pos 1 0)))))
+    (is (equal "ab" (document-fragment-plain-text fragment)))))
+
+(test transaction-commit-and-undo
+  (let ((document (doc "a")))
+    (let ((before (document-revision document)))
+      (with-document-transaction (document)
+        (document-insert document (document-end-position document)
+                         (list (make-text-run "b")))
+        ;; 事务内：revision 不动，edit-epoch 已经前进（版面缓存靠它）。
+        (is (= before (document-revision document)))
+        (is (= (1+ before) (document-edit-epoch document))))
+      (is (= (1+ before) (document-revision document)))
+      (is (equal "ab" (plain document)))
+      (is (document-undo document))
+      (is (equal "a" (plain document)))
+      (is (document-redo document))
+      (is (equal "ab" (plain document))))))
+
+(test with-document-edit-evaluates-form-once
+  (let ((document (doc "a"))
+        (evaluations 0))
+    (with-document-edit ((progn (incf evaluations) document))
+      (document-insert document (document-end-position document)
+                         (list (make-text-run "b"))))
+    (is (= 1 evaluations))
+    (is (equal "ab" (plain document)))))
+
+(test nested-transaction-joins
+  (let ((document (doc "a")))
+    (let ((before (document-revision document)))
+      (with-document-transaction (document)
+        (with-document-transaction (document)
+          (document-insert document (document-end-position document)
+                         (list (make-text-run "b")))))
+      ;; 内层并进外层：只提交一次。
+      (is (= (1+ before) (document-revision document)))
+      (is (equal "ab" (plain document)))
+      (is (document-undo document))
+      (is (equal "a" (plain document))))))
