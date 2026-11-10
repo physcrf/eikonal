@@ -411,5 +411,4 @@ GUI 审计共用的 `wait-until`，`audits/audit-tools.lisp` 负责命令表按�
   `EIKONAL_BENCH_MESSAGES` 改消息数；不是审计，不进 `make check`。
 - `run-typesetting-tests.lisp`：跑 `typesetting` 自己的测试（改引擎时的回归；项数以输出为准）。
 - `probe-objects.lisp`：对象 API 的冒烟探针。
-- `probe-render.lisp`：**已失效**（引用的 view/行缓存随 T8 删除）；字形/字体渲染用
-  `dev/audits/check-glyph-dump.lisp`。
+- 字形/字体渲染用 `dev/audits/check-glyph-dump.lisp`。

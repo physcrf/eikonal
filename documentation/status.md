@@ -338,9 +338,10 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
   测量，不是继续加题。
 - **工程健康度 Q2（2026-11-10 建立）**：Q1 收口后的下一轮——APNG 审计收口、缓存键
   分类（revision vs edit-epoch）、`ignore-errors` 棘轮、秒级测试、nightly 门禁、API 收缩。
-  判据与顺序见 [engineering-roadmap.md](engineering-roadmap.md)；Q2-A 的 A1 已完成
-  （2026-11-10，两条 APNG 审计接回 `--full`，127 → 129），接着 A3/A4 与 A2
-  （缓存键分类表 + `check-revision-keys`），之后先装 C1a 的 internal 边界再做收缩。
+  判据与顺序见 [engineering-roadmap.md](engineering-roadmap.md)；Q2-A 的 A1/A3/A4
+  已完成（2026-11-10：两条 APNG 审计接回 `--full`、`probe-render` 已删、
+  `with-document-edit` 只求值一次），下一步 A2（缓存键分类表 + `check-revision-keys`），
+  之后先装 C1a 的 internal 边界再做收缩。
   编辑面 Q3（Genera 线：`accept`、块 presentation、displayer、文档槽、agent handle）
   已拆到 [editing-roadmap.md](editing-roadmap.md)；G3 先做 G3s 的 CLIM 增量重画
   spike，等 Q2-A2 的缓存分类。

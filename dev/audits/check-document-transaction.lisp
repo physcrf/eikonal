@@ -8,7 +8,8 @@
 ;;;   * 撤销/重做能复原插入/删除/替换的**节点**（包括行内对象身份）与注解；
 ;;;   * 新的编辑清掉重做栈；撤销/重做历史为空时返回 NIL；
 ;;;   * 撤销历史有上限；事务不能跨 document 嵌套；
-;;;   * 监听者契约：报错不让编辑失败、其余监听者照常收到通知、重入撤销被拒绝并报告。
+;;;   * 监听者契约：报错不让编辑失败、其余监听者照常收到通知、重入撤销被拒绝并报告；
+;;;   * WITH-DOCUMENT-EDIT 的 document 形式只求值一次（副作用形式不能跑两遍）。
 ;;;
 ;;; 覆盖 document 事务本身：`SIMPLE-DOCUMENT` 与 `TEXT-DOCUMENT`（text-buffer）共用
 ;;; 同一套 transaction/undo；DS1 P4 起没有第二套后端历史。
@@ -444,6 +445,22 @@
        :commit-on-error t)
     (error () nil))
   (check "commit-on-error 提交半截编辑"
+         (equal (plain document) "ab")))
+
+;;; ---------------------------------------------------------------------------
+;;; WITH-DOCUMENT-EDIT：document 形式只求值一次（Q2-A4）
+;;; ---------------------------------------------------------------------------
+
+(let ((document (text-document "a"))
+      (evaluations 0))
+  (eikonal.document:with-document-edit
+      ((progn (incf evaluations) document))
+    (eikonal.document:document-insert
+     document (eikonal.document:document-end-position document)
+     (list (eikonal.document:make-text-run "b"))))
+  (check "with-document-edit 对 document 形式只求值一次"
+         (= 1 evaluations) (format nil "~d 次" evaluations))
+  (check "with-document-edit 在无事务时开事务并提交正文"
          (equal (plain document) "ab")))
 
 ;;; ---------------------------------------------------------------------------

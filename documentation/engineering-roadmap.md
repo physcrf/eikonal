@@ -62,7 +62,11 @@ Q3 的候选（编辑面，Genera 线）在 [editing-roadmap.md](editing-roadmap
 
 - 2026-11-10：A1 完成——两条 APNG 审计从 `98d60f68^` 取回，各跑一次全绿
   （render 7/7、surface 11/11），都接进 `--full`（`--full` 127 → 129）。
-- 下一步：A3/A4，然后 A2（缓存键分类表 + `check-revision-keys`）。
+- 2026-11-10：A3 完成——删除 `dev/tools/probe-render.lisp`（git 历史保留），
+  `dev/README.md` 不再留失效条目。A4 完成——`with-document-edit` 用 gensym 对
+  `document` 形式只求值一次，`check-document-transaction` 加了副作用形式的检查
+  （61 → 63 项）。
+- 下一步：A2（缓存键分类表 + `check-revision-keys`），然后 C1a。
 
 ## 3. Q2-A 正确性与回归（先做）
 

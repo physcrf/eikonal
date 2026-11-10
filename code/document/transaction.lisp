@@ -264,10 +264,13 @@ undo step.  An error rolls the document back and re-signals."
   "Run BODY as a transaction when none is open, or as part of the open one.
 
 A document's edit methods use this so an edit outside WITH-DOCUMENT-TRANSACTION
-is still one transaction (and one undo step)."
-  `(if (current-document-transaction ,document)
-       (progn ,@body)
-       (call-with-document-transaction ,document (lambda () ,@body))))
+is still one transaction (and one undo step).  DOCUMENT is evaluated once:
+the form may be a side-effecting expression, not only a variable."
+  (let ((document-var (gensym "DOCUMENT")))
+    `(let ((,document-var ,document))
+       (if (current-document-transaction ,document-var)
+           (progn ,@body)
+           (call-with-document-transaction ,document-var (lambda () ,@body))))))
 
 (defun document-note-edit (document edit)
   "Record EDIT in DOCUMENT's open transaction.  Edits never happen outside one."
