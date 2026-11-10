@@ -322,7 +322,7 @@ if [ "$full" = 1 ]; then
 
     # 结果记录（串行与并行共用）：解析 checks/failures、打印失败、写 gate-report。
     process_audit_result() {
-        local name=$1 code=$2 out=$3 started_at=$4 ended_at=$5
+        local name=$1 code=$2 out=$3 started_at=$4 ended_at=$5 retried=${6:-0}
         local checks failures status=:ok duration
         # 门禁报告的数字是尽力而为：解析不到就写 NIL，不参与判定。
         checks=$(printf '%s\n' "$out" \
@@ -349,7 +349,10 @@ if [ "$full" = 1 ]; then
                 | tail -n 10 >&2 || true
             audit_failures="$audit_failures $name"
         fi
-        report_entries+=("(:name \"$name\" :status $status :exit $code :duration-ms $duration :checks ${checks:-nil} :failures ${failures:-0})")
+        if [ "$retried" -gt 0 ]; then
+            echo "--- 注意：$name 首次失败、重跑通过（记 :retried $retried）---" >&2
+        fi
+        report_entries+=("(:name \"$name\" :status $status :exit $code :duration-ms $duration :checks ${checks:-nil} :failures ${failures:-0} :retried $retried)")
     }
 
     # 这些审计不能并行：self-hosting 改源码、runtime-recovery 是破坏性 bash、
@@ -367,7 +370,7 @@ if [ "$full" = 1 ]; then
         local name=$1
         shift
         local -a cmd=("$@")
-        local out code attempts=0 started_at ended_at
+        local out code attempts=0 retried=0 started_at ended_at
         local retries="${EIKONAL_AUDIT_RETRIES:-1}"
         # SDL2/CLIM 的离屏 teardown 偶尔在全部断言通过后 abort（C 侧 double-free，
         # 不是断言失败）。退出码失败重跑一次；断言失败不重跑。
@@ -381,13 +384,15 @@ if [ "$full" = 1 ]; then
             printf '%s\n' "$out" | grep -E '@@@' | tail -n 5 || true
             [ "$code" -eq 0 ] && break
             if [ "$attempts" -le "$retries" ]; then
+                printf '%s\n' "$out" > "$eikonal/dev/audits/_failure-$name.first.log"
+                retried=$((retried + 1))
                 echo "--- $name exit $code；重跑（$attempts/$retries）---" >&2
                 sleep 1
             else
                 break
             fi
         done
-        process_audit_result "$name" "$code" "$out" "$started_at" "$ended_at"
+        process_audit_result "$name" "$code" "$out" "$started_at" "$ended_at" "$retried"
     }
 
     queue_names=()
@@ -417,7 +422,7 @@ if [ "$full" = 1 ]; then
         local idx=${slot_pid[$pid]:-}
         [ -z "$idx" ] && return 0
         local dir=${slot_dir[$idx]} name=${slot_name[$idx]}
-        local code out started_at ended_at
+        local code out started_at ended_at retried=0
         code=$(cat "$dir/code" 2>/dev/null || echo 1)
         out=$(cat "$dir/out" 2>/dev/null || true)
         started_at=$(cat "$dir/start" 2>/dev/null || date +%s%N)
@@ -429,6 +434,7 @@ if [ "$full" = 1 ]; then
             printf '%s\n' "$out" > "$eikonal/dev/audits/_failure-$name.first.log"
         fi
         if [ "$code" -ne 0 ] && [ "${EIKONAL_AUDIT_RETRIES:-1}" -ge 1 ]; then
+            retried=1
             echo "--- $name exit $code；重跑（1/1）---" >&2
             mkdir -p "$dir/retry"
             started_at=$(date +%s%N)
@@ -439,7 +445,7 @@ if [ "$full" = 1 ]; then
             ended_at=$(date +%s%N)
             printf '%s\n' "$out" | grep -E '@@@' | tail -n 5 || true
         fi
-        process_audit_result "$name" "$code" "$out" "$started_at" "$ended_at"
+        process_audit_result "$name" "$code" "$out" "$started_at" "$ended_at" "$retried"
         rm -rf "$dir"
     }
 
@@ -519,13 +525,14 @@ if [ "$full" = 1 ]; then
     }
 
     process_group_result() {
-        local group=$1 dir=$2 code out names name audit_name status checks failures ms
+        local group=$1 dir=$2 code out names name audit_name status checks failures ms retried=0
         local found="" entry_status
         code=$(cat "$dir/code" 2>/dev/null || echo 1)
         out=$(cat "$dir/out" 2>/dev/null || true)
         printf '%s\n' "$out" | grep -E '@@@ GROUP-(RESULT|SUMMARY)' | tail -n 20 || true
         # 组进程退出码失败重跑一次；断言失败不重跑。
         if [ "$code" -ne 0 ] && [ "${EIKONAL_AUDIT_RETRIES:-1}" -ge 1 ]; then
+            retried=1
             echo "--- group $group exit $code；重跑（1/1）---" >&2
             sleep 1
             run_group_process "$group" "$dir/retry"
@@ -546,7 +553,7 @@ if [ "$full" = 1 ]; then
                 entry_status=:failed
                 audit_failures="$audit_failures $audit_name"
             fi
-            report_entries+=("(:name \"$audit_name\" :status $entry_status :exit $status :duration-ms ${ms:-nil} :checks ${checks:-nil} :failures ${failures:-0})")
+            report_entries+=("(:name \"$audit_name\" :status $entry_status :exit $status :duration-ms ${ms:-nil} :checks ${checks:-nil} :failures ${failures:-0} :retried $retried)")
         done <<< "$(printf '%s\n' "$out" | sed -n 's/^@@@ GROUP-RESULT //p')"
         # 组进程崩了、某个成员没留下结果：按失败记，不能静默漏审计。
         for name in $names; do
@@ -554,7 +561,7 @@ if [ "$full" = 1 ]; then
             grouped_ran[$name]=1
             audit_index=$((audit_index + 1))
             audit_failures="$audit_failures $name(group-crash)"
-            report_entries+=("(:name \"$name\" :status :failed :exit ${code:-1} :duration-ms nil :checks nil :failures nil)")
+            report_entries+=("(:name \"$name\" :status :failed :exit ${code:-1} :duration-ms nil :checks nil :failures nil :retried $retried)")
         done
         if [ "$code" -ne 0 ]; then
             printf '%s\n' "$out" > "$eikonal/dev/audits/_failure-group-$group.log"
@@ -575,13 +582,31 @@ if [ "$full" = 1 ]; then
     # 并行前把审计会用到的系统各编译一次：多个 worker 同时 quickload 一个还没
     # 编译的包会抢写同一份 fasl，输的一方会 load 到半成品（COMMAND-ALREADY-PRESENT
     # 就是这么来的）。预热在主进程之外串行做，worker 只读 fasl。
+    #
+    # 系统清单从审计脚本自己的 quickload 里取，不再手维护：2026-11-10 的
+    # chat-document / document-unification 失败就是清单漏了 eikonal.editor
+    # （95 个审计都在用它），两个 worker 同时冷编译 completion.lisp。
     if [ "$audit_jobs" -gt 1 ]; then
         say "=== audit prewarm: 编译审计会用到的包 ==="
+        prewarm_systems=$(
+            { grep -rhoE 'ql:quickload "[^"]+"' "$eikonal/dev/audits" \
+                  | sed 's/.*"\(.*\)"/\1/'
+              # 固定名单兜底：审计里动态拼的系统名或跨仓入口。
+              printf '%s\n' eikonal.api eikonal.chat.harness eikonal.markdown \
+                  eikonal.eikon eikonal.image eikonal.link eikonal.math \
+                  eikonal.pdf eikonal.smex; } \
+            | sort -u)
+        prewarm_list=""
+        for _system in $prewarm_systems; do
+            prewarm_list="$prewarm_list \"$_system\""
+        done
         if ! timeout "${EIKONAL_PREWARM_TIMEOUT:-300}" sbcl --non-interactive \
                 --load "$here/bootstrap.lisp" \
-                --eval '(handler-bind ((warning (function muffle-warning))) (dolist (s (list "eikonal.api" "eikonal.chat.harness" "eikonal.markdown" "eikonal.eikon" "eikonal.image" "eikonal.link" "eikonal.math" "eikonal.pdf" "eikonal.smex")) (ignore-errors (ql:quickload s :silent t))))' \
+                --eval "(handler-bind ((warning (function muffle-warning))) (dolist (s (list$prewarm_list)) (ignore-errors (ql:quickload s :silent t))))" \
                 > "$eikonal/_eikonal-fasl/audit-prewarm.log" 2>&1; then
-            echo "--- audit prewarm 失败（日志 _eikonal-fasl/audit-prewarm.log）；继续，让审计自己报错" >&2
+            # 预热失败就别放并行 worker 出去：它们会互相抢 fasl，红得莫名其妙。
+            echo "=== audit prewarm 失败：并行会抢同一份 fasl，中止（日志 _eikonal-fasl/audit-prewarm.log） ===" >&2
+            exit 1
         fi
     fi
 

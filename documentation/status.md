@@ -303,7 +303,8 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
   调用；已迁包的审计在各自包仓。索引见 `dev/audits/README.md`。
 - 审计门禁：每个脚本 300s 超时（`EIKONAL_AUDIT_TIMEOUT` 可调）、状态目录指向临时
   目录、失败判据覆盖 `@@@ 失败` / `@@@ 出错` / `*-FAILED`；退出码失败自动重跑一次
-  （`EIKONAL_AUDIT_RETRIES`，断言失败不重跑）；`check-font-metrics` /
+  （`EIKONAL_AUDIT_RETRIES`，断言失败不重跑；重跑次数写进 `gate-report.sexp` 的
+  `:retried`，重跑通过不再等于「一次就绿」）；`check-font-metrics` /
   `check-glyph-dump` 已有断言并在 `--full` 里，数量会变，以输出为准。
 - **按改动选审计（Cut 3a 第一片，2026-11-06）**：`dev/check-all.sh --changed` 用
   `dev/audits/manifest.sexp` 把 `git diff`（含未跟踪文件）映到 10 条承重审计；

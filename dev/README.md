@@ -411,4 +411,7 @@ GUI 审计共用的 `wait-until`，`audits/audit-tools.lisp` 负责命令表按�
   `EIKONAL_BENCH_MESSAGES` 改消息数；不是审计，不进 `make check`。
 - `run-typesetting-tests.lisp`：跑 `typesetting` 自己的测试（改引擎时的回归；项数以输出为准）。
 - `probe-objects.lisp`：对象 API 的冒烟探针。
+- `repro-flaky.sh`：反复跑指定审计（默认 `chat-document` + `document-unification`），
+  记失败率；失败日志留档到 `dev/audits/_flaky/`（已 gitignore）。Q2-B3 的判据是
+  `repro-flaky.sh -n 10 -j 4` 零重跑；别用它跑全量（十分钟以上）。
 - 字形/字体渲染用 `dev/audits/check-glyph-dump.lisp`。

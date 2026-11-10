@@ -75,7 +75,11 @@ Q3 的候选（编辑面，Genera 线）在 [editing-roadmap.md](editing-roadmap
   有消费者的 200 个；115 个没有同级包 / 文档 / 门禁断言在用的历史出口不再从
   `eikonal.api` 导出，导出面 492 → 377。`document-model.md` 之外只有
   `check-package-runtime` 的 8 处 `eikonal.api:document-*` 改用 home 包。
-- 下一步：C1b（继续收缩到 ≤200），然后 B3 复现 / B1 / B2 / B4。
+- 2026-11-10：B3 完成——`COMMAND-ALREADY-PRESENT` 来自命令表 rebind 不幂等
+  （`esclados` 的 `ensure-subtable` 用 `:errorp t` 重挂已绑手势），再加上预热清单
+  手维护漏了 `eikonal.editor`；修好后 `:force` 重载不再报错，`repro-flaky.sh` 十次
+  零重跑（`:retried` 全 0）。重跑次数现在写进 `gate-report`。
+- 下一步：B1（`ignore-errors` 棘轮）→ B2（秒级测试）→ B4（nightly），然后 C1b。
 
 ## 3. Q2-A 正确性与回归（先做）
 
@@ -148,17 +152,29 @@ Q3 的候选（编辑面，Genera 线）在 [editing-roadmap.md](editing-roadmap
   是结构 + 纯层（`style` + `typesetting-test`），`make test` / `--full` 管集成；
   不新增第四套入口。
 
-### B3 flaky 审计隔离
+### B3 flaky 审计隔离（✅ 2026-11-10）
 
-`chat-document` / `document-unification` 在 quickload 阶段偶发退 1、重跑即绿
-（2026-11-10 聚焦跑观察到两次）。重跑通过不能算通过。
+`chat-document` / `document-unification` 在 quickload 阶段偶发退 1、重跑即绿。
+**根因是两层，都在门禁自己的基础设施里**：
 
-- **动作**：先写复现脚本（`dev/tools/repro-flaky.sh`：N 次 `--full --jobs 4` 或聚焦跑，
-  保留每次的失败审计与 `dev/audits/_failure-*.log`），拿到失败率再定根因。
-  `EIKONAL_STATE_DIR` 已按审计隔离（`check-all.sh` 第 378/406/436/515 行），不作为
-  首要假设；先查并行 quickload / fasl 竞争与 SDL2 teardown。仍复现的进
-  `dev/audits/quarantine.sexp` 并记录 owner/原因。
-- **判据**：同一个复现脚本 10 次零重跑；或 quarantine 有记录且不计入绿。
+1. `esclados` 的 `ensure-subtable` 在「这个首键已经绑了直接命令」时，用默认
+   `:errorp t` 再挂 subtable，任何重新加载/重复绑定都会
+   `COMMAND-ALREADY-PRESENT`。抓到的失败 fasl 里有一条此刻源码和 git 历史都没有的
+   `Esc n` 序列绑定（`(TBL:SET-KEY (COM-COMPLETION-NEXT) … ((#\Esc) (#\n)))`）——
+   那是编辑期瞬时工作树编出来的 fasl 被复用；命令表 rebind 不幂等，一次陈旧产物
+   就能让审计在 quickload 阶段死掉。
+2. `--jobs` 的预热清单是**手维护的 9 个系统**，漏了 `eikonal.editor`（95 个审计都在
+   quickload 它），两个 worker 会同时冷编译 `completion.lisp`；预热失败还只 warn
+   就继续放并行 worker 出去。
+
+- **动作**：`ensure-subtable` 先摘掉同手势的旧项再挂（`:errorp nil`），重新加载幂等；
+  预热带改为从审计脚本自己的 `ql:quickload` 派生（grep + 固定名单兜底），预热失败
+  立刻中止；退出码重跑记进 `gate-report.sexp` 的 `:retried`（串行/并行/分组三条路径
+  都记），重跑通过不再伪装成一次就绿；新增 `dev/tools/repro-flaky.sh`，并把
+  `:retried > 0` 也算失败。
+- **判据**：`dev/tools/repro-flaky.sh -n 10 -j 4` 十次零重跑；`gate-report` 的
+  `:retried` 全 0；`asdf:load-system "eikonal.editor" :force t` 不再报错。
+- **quarantine 没启用**：根因是命令表 rebind 不幂等 + 预热缺系统，不是随机时序。
 
 ### B4 nightly 门禁
 
@@ -167,9 +183,9 @@ Q3 的候选（编辑面，Genera 线）在 [editing-roadmap.md](editing-roadmap
 - **动作**：一台机器 nightly 跑 `./dev/check-all.sh --full --jobs 4`，把
   `dev/gate-report.sexp` 按日期存档（例：`dev/reports/2026-11-10.sexp`）；注意与
   全局门禁锁串行，别和白天的手工门禁抢。
-- **判据**：连续 7 天有报告**且全绿**；红了当晚写 `dev/reports/<date>.note.md`（根因或
-  工单），没有落点就算失败；失败能在 `dev/gate-status.sh` 与 `dev/.gate.log` 定位到
-  审计名。
+- **判据**：连续 7 天有报告、全绿、`:retried` 全 0；红了当晚写
+  `dev/reports/<date>.note.md`（根因或工单），没有落点就算失败；失败能在
+  `dev/gate-status.sh` 与 `dev/.gate.log` 定位到审计名。
 
 ## 5. Q2-C 面积与结构（机制 → 收缩）
 
