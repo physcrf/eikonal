@@ -77,7 +77,11 @@ ANCHOR 为 NIL 时找那条没有锚点的当前会话。同一个目录开过�
       ;; 下次读回来当前会话还是这条新的（见 STORE.LISP 的 CHAT-STORE-NOTE-CHANGE）。
       (chat-store-note-change session)
       (when current
-        (ignore-errors (chat-backend-close (chat-session-backend current) current)))
+        ;; 关旧后端失败不阻止新会话，但要让人看得见（否则 agent 会悄悄漏一条）。
+        (handler-case
+            (chat-backend-close (chat-session-backend current) current)
+          (error (condition)
+            (format *error-output* "~&关闭旧聊天后端失败：~a~%" condition))))
       session)))
 
 (defun inherit-chat-anchor (directory)

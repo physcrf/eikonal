@@ -186,9 +186,12 @@ KILL-RING-CHANGED-HOOK（参数是环顶的纯文本投影）；那一步出错�
              (when (> (length *kill-ring*) +kill-ring-max+)
                (setf *kill-ring* (subseq *kill-ring* 0 +kill-ring-max+)))))
       (setf *kill-ring-index* 0)
-      (ignore-errors
-        (run-hook kill-ring-changed-hook
-                  (doc:document-fragment-plain-text (first *kill-ring*))))
+      ;; 钩子出错不该让 kill 失败，但也不能静默吞：留一行给人看。
+      (handler-case
+          (run-hook kill-ring-changed-hook
+                    (doc:document-fragment-plain-text (first *kill-ring*)))
+        (error (condition)
+          (format *error-output* "~&kill-ring 变更钩子出错：~a~%" condition)))
       (first *kill-ring*))))
 
 (defun kill-ring-rotate ()

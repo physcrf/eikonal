@@ -93,10 +93,8 @@
 2 code/gui/clim-esa/themes.lisp
 2 code/gui/clim-esa/window-position.lisp
 2 code/package/installed.lisp
-1 code/base/kill-ring.lisp
 1 code/base/source.lisp
 1 code/chat/harness/harness-workflow.lisp
-1 code/chat/session-registry.lisp
 1 code/chat/session.lisp
 1 code/chat/turn.lisp
 1 code/gui/clim-esa/base/block-presentation.lisp
