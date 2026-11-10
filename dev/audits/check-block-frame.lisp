@@ -71,6 +71,42 @@
        (< (ldb (byte 8 8) pixel) 160)
        (< (ldb (byte 8 0) pixel) 160)))
 
+
+(defun count-dark-pixels (pattern)
+  (let* ((array (climi::pattern-array pattern))
+         (height (array-dimension array 0))
+         (width (array-dimension array 1))
+         (count 0))
+    (dotimes (y height count)
+      (dotimes (x width)
+        (when (pixel-dark-p (aref array y x))
+          (incf count))))))
+
+(defun make-tall-table-document ()
+  "一张比视口高的表：12 行，layout 里是**一个** block-box。"
+  (eikonal.document:make-simple-document
+   :nodes (list (eikonal.document:make-block
+                 :table (loop for index below 12
+                              collect (make-row
+                                       (make-cell (format nil "row ~d" index))
+                                       (make-cell "x")))))))
+
+(defun render-clipped (document width height clip-y0 clip-y1 whole-lines)
+  "把 DOCUMENT 按 CLIP-Y0..CLIP-Y1 裁着画进位图；WHOLE-LINES 透传给绘制。"
+  (let (layout)
+    (let ((pattern
+            (eikonal.clim.raster-image:with-output-to-rgba-pattern
+                (stream :width width :height height)
+              (setf layout
+                    (eikonal.typesetting:typeset-document
+                     document (eikonal.typesetting:make-fixed-metrics)
+                     :width 300))
+              (eikonal.editor.base:paint-typeset-layout
+               layout stream :x 10 :y 10
+               :clip-y0 clip-y0 :clip-y1 clip-y1
+               :whole-lines whole-lines))))
+      (values pattern layout))))
+
 ;;; ---------------------------------------------------------------------------
 ;;; 1. 三种块的外框
 ;;; ---------------------------------------------------------------------------
@@ -155,6 +191,25 @@
          (format nil "header=~s body=~s"
                  (pixel-at pattern x (+ top 6))
                  (pixel-at pattern x (+ top (- (eikonal.typesetting:box-height box) 5))))))
+
+;;; ---------------------------------------------------------------------------
+;;; 回归：whole-lines 不能把比视口高的块整块跳过
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 聊天转录的 whole-lines 会跳过「底边超过 clip-y1」的行，避免末行残线。整张表格
+;;; 在 layout 里是一行（一个 block-box），旧判据要求整行放得下，于是比视口高的表格
+;;; 永远不画：空间不够整块空白、够了才冒出来（用户 2026-11-10 报的）。
+
+(let* ((document (make-tall-table-document))
+       (clipped (render-clipped document 320 100 0 60 t))
+       (partial (count-dark-pixels clipped))
+       (full (count-dark-pixels (render-clipped document 320 320 0 400 t))))
+  (check "比视口高的表格仍画出可见部分（whole-lines 不整块跳过）"
+         (plusp partial)
+         (format nil "dark=~d" partial))
+  (check "整表放得下时照常画"
+         (plusp full)
+         (format nil "dark=~d" full)))
 
 (unless (report-audit :label "块框绘制检查") (uiop:quit 1))
 (format t "@@@ BLOCK-FRAME-OK~%")

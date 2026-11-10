@@ -253,6 +253,28 @@ X 是从对象左缘起、Y 是从对象顶部起（与 `INLINE-OBJECT-CLICK` �
   (declare (ignore painter box))
   nil)
 
+(defun %line-holds-block-p (line)
+  "LINE 里有没有块盒（表格/代码卡/引用）。"
+  (some (lambda (box) (typep box 'eikonal.typesetting:block-box))
+        (eikonal.typesetting:line-box-boxes line)))
+
+(defun %paint-line-p (line clip-y0 clip-y1 whole-lines)
+  "PAINT-TYPESET-LAYOUT 该不该画 LINE。
+
+WHOLE-LINES 会跳过「底边超过 CLIP-Y1」的行，避免聊天转录下沿露出半行。但这条
+规则不能用在带块盒的行上：整张表格在 layout 里就是**一行**（一个 block-box），
+要求整行都放得下，比视口高的表格就会永远不画——表现是空间不够时整块空白、够了
+才冒出来（用户 2026-11-10 报的）。带块的行照常画，超出部分交给介质裁剪。"
+  (let* ((y (eikonal.typesetting:line-box-y line))
+         (bottom (+ y
+                    (eikonal.typesetting:line-box-ascent line)
+                    (eikonal.typesetting:line-box-descent line))))
+    (and (or (null clip-y0) (>= bottom clip-y0))
+         (or (null clip-y1)
+             (if (and whole-lines (not (%line-holds-block-p line)))
+                 (<= bottom clip-y1)
+                 (<= y clip-y1))))))
+
 (defun paint-typeset-layout (layout stream &key (x 0) (y 0) clip-y0 clip-y1
                                           object-sink whole-lines)
   "在 STREAM 的 (X, Y) 画 LAYOUT；每行按自己的 baseline。
@@ -268,14 +290,7 @@ WHOLE-LINES 为真时**跨过 CLIP-Y1 的行整行不画**：聊天转录的底�
   (let ((*inline-object-paint-sink* object-sink))
     (loop for line across (eikonal.typesetting:layout-lines layout)
         for line-y = (eikonal.typesetting:line-box-y line)
-        for line-bottom = (+ line-y
-                           (eikonal.typesetting:line-box-ascent line)
-                           (eikonal.typesetting:line-box-descent line))
-        when (and (or (null clip-y0) (>= line-bottom clip-y0))
-                  (or (null clip-y1)
-                      (if whole-lines
-                          (<= line-bottom clip-y1)
-                          (<= line-y clip-y1))))
+        when (%paint-line-p line clip-y0 clip-y1 whole-lines)
           do (let ((baseline (+ y line-y
                                 (eikonal.typesetting:line-box-ascent line))))
                ;; **Painter 的 Y 要带上这一行的 Y**：文本盒用 BASELINE，但块盒

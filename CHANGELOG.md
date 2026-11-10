@@ -2,6 +2,10 @@
 
 ## 未发布
 
+- 修复：比视口高的表格在聊天转录（`whole-lines`）里整块空白、空间够了才出现。
+  整张表在 layout 里是一行（block-box），旧判据要求整行放得下；现在含块盒的行
+  按相交绘制、超出部分交给介质裁剪。回归见 `check-block-frame` 的两条
+  「比视口高的表格」检查。
 - 聊天输入框在命令事务内重画时，版面缓存只看 `document-revision`，而 revision 要到
   命令返回、事务提交才前进：英文逐字输入新字不显示，退格后旧字符留在光标处。document
   新增 `document-edit-epoch`（每次记录编辑即前进），typeset 与 surface 的版面缓存都把它
