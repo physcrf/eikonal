@@ -86,7 +86,12 @@ untouched."
                                           :external-format external-format)
             (funcall function out))
           (when mode
-            (ignore-errors (sb-posix:chmod (namestring temporary) mode)))
+            ;; 权限保留失败不能让保存悄悄改掉文件权限（0600 变 0644 是安全问题）。
+            (handler-case (sb-posix:chmod (namestring temporary) mode)
+              (error (condition)
+                (format *error-output*
+                        "~&保存 ~a 时保留权限 ~o 失败（按默认权限落盘）：~a~%"
+                        target mode condition))))
           (uiop:rename-file-overwriting-target temporary target)
           target)
       (error (condition)

@@ -47,7 +47,6 @@
 6 code/package/install.lisp
 5 code/gui/clim-esa/chat/chat-commands.lisp
 5 code/gui/clim-esa/overlay-layer.lisp
-4 code/base/file-io-write.lisp
 4 code/chat/backend.lisp
 4 code/chat/harness/harness-deployment.lisp
 4 code/gui/clim-esa/base/delete-table.lisp
@@ -59,6 +58,7 @@
 4 code/package/registry-load.lisp
 3 code/base/completion-sources.lisp
 3 code/base/file-io-read.lisp
+3 code/base/file-io-write.lisp
 3 code/chat/harness/harness-platform-query.lisp
 3 code/chat/store.lisp
 3 code/gui/clim-esa/chat/chat-composer.lisp

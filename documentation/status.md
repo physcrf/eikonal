@@ -311,7 +311,7 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
   `:retried`，重跑通过不再等于「一次就绿」）；`check-font-metrics` /
   `check-glyph-dump` 已有断言并在 `--full` 里，数量会变，以输出为准。
   结构段跑两条只减不增的棘轮：`tools/check-file-size.py`（文件大小）与
-  `tools/check-error-swallowing.py`（`ignore-errors`，587 处 / 112 个文件）。
+  `tools/check-error-swallowing.py`（`ignore-errors`，586 处 / 112 个文件）。
   纯层另有秒级入口 `make test-fast`（`eikonal.document/tests` 25 项 +
   `eikonal.typesetting/tests` 111 项，一个纯 SBCL 镜像，墙钟约 2.4s）。
   夜间门禁 `dev/tools/nightly-gate.py --once` 把 `gate-report` 按日期存到
