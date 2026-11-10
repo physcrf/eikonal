@@ -151,6 +151,8 @@ Q3 的候选（编辑面，Genera 线）在 [editing-roadmap.md](editing-roadmap
 - 2026-11-11：B1 把 `help-document.lisp` 17 处清零，机制抽成
   `base/query-errors.lisp` 的 `with-noted-errors`（`platform-query` 变成它的别名）；
   总数 568 → 551 处、111 → 110 个文件。
+- 2026-11-11：B1 把 `document-window.lisp` 17 处清零（同一套
+  `with-noted-errors`）；总数 551 → 534 处、110 → 109 个文件。
 - 下一步：B1 继续清剩下的持久化/安装边界；nightly 攒连续天数；
   C3 窗口滚干净后转 `--strict`。
 
