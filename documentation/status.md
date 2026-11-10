@@ -296,7 +296,7 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
 - IME 真键盘按用户确认真实桌面 fcitx 可用；合成事件与组合态管线由 `check-ime`
   覆盖。Xvfb 环境里 SDL2 没接上 fcitx，那只是该测试环境的限制，不再当作阻塞。
 - 审计脚本数量以 `ls dev/audits/check-*` 和 `check-all.sh` 的 `run_audit` 为准；
-  `--full` 跑 129 个（127 个 `.lisp` + 2 个 `.sh`），4 个跨仓审计由 `make packages`
+  `--full` 跑 130 个（128 个 `.lisp` + 2 个 `.sh`），4 个跨仓审计由 `make packages`
   调用；已迁包的审计在各自包仓。索引见 `dev/audits/README.md`。
 - 审计门禁：每个脚本 300s 超时（`EIKONAL_AUDIT_TIMEOUT` 可调）、状态目录指向临时
   目录、失败判据覆盖 `@@@ 失败` / `@@@ 出错` / `*-FAILED`；退出码失败自动重跑一次
@@ -338,10 +338,11 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
   测量，不是继续加题。
 - **工程健康度 Q2（2026-11-10 建立）**：Q1 收口后的下一轮——APNG 审计收口、缓存键
   分类（revision vs edit-epoch）、`ignore-errors` 棘轮、秒级测试、nightly 门禁、API 收缩。
-  判据与顺序见 [engineering-roadmap.md](engineering-roadmap.md)；Q2-A 的 A1/A3/A4
-  已完成（2026-11-10：两条 APNG 审计接回 `--full`、`probe-render` 已删、
-  `with-document-edit` 只求值一次），下一步 A2（缓存键分类表 + `check-revision-keys`），
-  之后先装 C1a 的 internal 边界再做收缩。
+  判据与顺序见 [engineering-roadmap.md](engineering-roadmap.md)；Q2-A 已完成
+  （2026-11-10：两条 APNG 审计接回 `--full`、`probe-render` 已删、
+  `with-document-edit` 只求值一次、`document-revision` 使用点分类表 +
+  `check-revision-keys`、窗口 tick 改按 `document-edit-epoch`），下一步 C1a
+  （internal 边界机制），之后 B3/B1/B2/B4。
   编辑面 Q3（Genera 线：`accept`、块 presentation、displayer、文档槽、agent handle）
   已拆到 [editing-roadmap.md](editing-roadmap.md)；G3 先做 G3s 的 CLIM 增量重画
   spike，等 Q2-A2 的缓存分类。

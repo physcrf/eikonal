@@ -115,9 +115,10 @@
    ;; 新的内容长出来时是否自动贴到底部（聊天 document 用）。
    (follow-bottom-p :initarg :follow-bottom :initform nil
                     :accessor document-window-follow-bottom-p)
-   ;; 源在最后一次自动重画时的 document revision；缓冲区源只有它前进才重画
-   ;; （见 tick 的 handle-event）。
-   (source-revision :initform nil :accessor document-window-source-revision)
+   ;; 源在最后一次自动重画时的 document edit-epoch；缓冲区源只有它前进才重画
+   ;; （见 tick 的 handle-event）。用 epoch 而不是 revision：命令事务里的编辑在
+   ;; 提交前 revision 不动，但版面已经变了；空的定时器仍然不会白画。
+   (source-epoch :initform nil :accessor document-window-source-epoch)
    ;; 帮助 document 窗口里的链接游标；别的源不用。
    (help-link-index :initform 0 :accessor document-window-help-link-index)
    (document-pane :initform nil :accessor document-window-document-pane))
@@ -196,14 +197,14 @@
                (member (eikonal.clim:frame-state frame) '(:enabled :shrunk)))
       (let* ((builder (document-window-builder frame))
              (source (and (null builder) (document-window-source frame)))
-             (revision (and source
-                            (ignore-errors
-                             (eikonal.document:document-revision source)))))
-        ;; Builder 源每次现造、内容可能变；缓冲区/document 源只在 revision
-        ;; 真的前进时重画，空的定时器不会白画。
+             (epoch (and source
+                         (ignore-errors
+                          (eikonal.document:document-edit-epoch source)))))
+        ;; Builder 源每次现造、内容可能变；缓冲区/document 源只在 edit-epoch
+        ;; 前进时重画（事务内编辑也算），空的定时器不会白画。
         (when (or builder
-                  (not (eql revision (document-window-source-revision frame))))
-          (setf (document-window-source-revision frame) revision)
+                  (not (eql epoch (document-window-source-epoch frame))))
+          (setf (document-window-source-epoch frame) epoch)
           (let ((pane (document-window-document-pane frame)))
             (when pane
               (ignore-errors

@@ -1,4 +1,4 @@
-> 2026-11-10。共 131 个 `check-*.lisp` + 2 个 `check-*.sh`；`--full` 跑其中 129 个核心审计，
+> 2026-11-10。共 132 个 `check-*.lisp` + 2 个 `check-*.sh`；`--full` 跑其中 130 个核心审计，
 > `check-package-workspace`、`check-eikon-cross`、`check-auto-load`、`check-package-api-boundary`
 > 由 `make packages` 调用；`check-font-metrics` / `check-glyph-dump` 有断言，也在 `--full` 里。
 > 数字会随开发变化，权威列表用 `ls check-*`。
@@ -39,7 +39,7 @@ sbcl --non-interactive --load check-document-model.lisp
 表里加一行。承重审计再在 `manifest.sexp` 的 `:audits` 里加路径映射；其余自动算
 未映射（`--changed` 会回落 `--full`）。三处对不上会被 `check-audit-contract` 拦下。
 
-## 审计索引（133 个脚本；`--full` 跑 129 个）
+## 审计索引（134 个脚本；`--full` 跑 130 个）
 
 | 审计 | 覆盖 |
 | --- | --- |
@@ -149,6 +149,7 @@ sbcl --non-interactive --load check-document-model.lisp
 | `check-platform-self` | 自举构建：一次性子进程 cold build |
 | `check-platform-write` | 宿主运行时受限写（compile/eval/load-system） |
 | `check-render-nodes` | `node-metrics` / `render-node` / surface 绘制（`draw-document` 已删） |
+| `check-revision-keys` | `document-revision` 使用点分类（Q2-A2）：code/ 里每个使用点都在 `revision-keys.sexp` 登记 `:rev`/`:epoch`；`:epoch` 处必须真用 `document-edit-epoch` |
 | `check-block-frame` | 块的外框/底色（UD1 Stage 3.2）：代码卡、引用条、表格框/表头底色、嵌套块按 X/Y 偏移绘制（离屏像素） |
 | `check-markdown-preview` | Markdown 预览渲染树（UD1 Stage 3.5）：预览给树、块盒/表格行单元、代码卡与表头底色（离屏像素）、树序列化回原文 |
 | `check-block-caret` | 块内位置的 surface 换算（UD1 1.5 第三片）：块版面识别、光标像素与 `layout-path-caret` 一致、像素反查回同一路径、扁平文档不误判 |

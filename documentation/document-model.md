@@ -179,6 +179,29 @@ annotation 是「文档范围内的属性」，与 Emacs text properties 类似�
 - 命令外的直接编辑由 document 自己开事务并记一条撤销；跨缓冲区编辑仍被拒绝
   （单文档事务是永久边界）。
 
+### 2.8 缓存键：revision 还是 edit-epoch
+
+两个计数器都在 document 上，语义不同（定义见 §2.1）：
+
+| 计数 | 何时前进 | 用途 |
+| --- | --- | --- |
+| `document-revision` | 事务**提交**时 | 对外的内容版本：CAS（`editor-edit` 的 `expect-revision`）、落盘/自动保存、自省快照 |
+| `document-edit-epoch` | 每记录一次编辑就前进（事务内也动） | 绘制与派生视图的缓存键：版面、排版、窗口自动重画 |
+
+**规则**：画图/派生视图看 epoch，其余看 revision。事务里的编辑在提交前 revision
+不动，用 revision 当绘制缓存键就会画旧版面（`1731600e` 的输入框 bug）。
+
+`document-window` 的自动重画 tick 用 epoch（2026-11-10，Q2-A2）：命令体里的事务内
+编辑也要跟随；`check-document-window` 的「事务内编辑窗口也跟随」是这条的回归检查
+（把 tick 改回 revision 会红）。
+
+**执行**：`dev/audits/revision-keys.sexp` 是 `code/` 里 `document-revision` 使用点的
+分类表（`:rev` / `:epoch`）；`check-revision-keys` 保证新增使用点必须登记、`:epoch`
+的条目真的引用 `document-edit-epoch`。
+
+**边界**：改注解只通知、不动内容版本，所以注解不进 revision；版面缓存另加注解指纹
+（`annotation-key`），不靠这两个计数。
+
 ## 3. Kill ring
 
 - 条目是 `document-fragment` + 纯文本投影 + 来源（源缓冲区、模式、位置、文件路径）。

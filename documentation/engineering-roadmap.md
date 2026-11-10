@@ -66,7 +66,12 @@ Q3 的候选（编辑面，Genera 线）在 [editing-roadmap.md](editing-roadmap
   `dev/README.md` 不再留失效条目。A4 完成——`with-document-edit` 用 gensym 对
   `document` 形式只求值一次，`check-document-transaction` 加了副作用形式的检查
   （61 → 63 项）。
-- 下一步：A2（缓存键分类表 + `check-revision-keys`），然后 C1a。
+- 2026-11-10：A2 完成——13 个 `document-revision` 使用点登记进
+  `dev/audits/revision-keys.sexp`（11 `:rev` / 2 `:epoch`），`check-revision-keys`
+  兜住新增点与「`:epoch` 却没真用 `document-edit-epoch`」；`document-window` 的
+  自动重画 tick 从 revision 改成 edit-epoch，`check-document-window` 加了事务内
+  编辑的回归检查（旧实现 1 项失败、新实现通过）。
+- 下一步：C1a（internal 边界机制），然后 B3 复现 / B1 / B2 / B4。
 
 ## 3. Q2-A 正确性与回归（先做）
 

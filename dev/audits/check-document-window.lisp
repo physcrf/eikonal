@@ -155,6 +155,60 @@
     (sleep 0.5)))
 
 ;;; ---------------------------------------------------------------------------
+;;; 2c. 事务内编辑：revision 未动、edit-epoch 已动，tick 仍要跟随（Q2-A2）
+;;; ---------------------------------------------------------------------------
+
+(let* ((buffer (make-buffer "one"))
+       (frame (eikonal.editor.base::open-document-window buffer)))
+  (unwind-protect
+       (progn
+         (wait-until (lambda ()
+                       (let ((pane (eikonal.editor.base::document-window-document-pane
+                                    frame)))
+                         (and pane
+                              (plusp (eikonal.editor.base::document-window-pane-content-height
+                                      pane)))))
+                     :seconds 15)
+         ;; 等第一拍 tick（间隔 0.5s）：首拍一定从 NIL 变到数值、会强制重画一次；
+         ;; 不等它，「首拍必画」会掩盖后面真正要验的 epoch 判定。
+         (sleep 0.7)
+         (let ((epoch-before (eikonal.document:document-edit-epoch buffer))
+               (revision-before (eikonal.document:document-revision buffer))
+               (height-before
+                 (eikonal.editor.base::document-window-pane-content-height
+                  (eikonal.editor.base::document-window-document-pane frame))))
+           (eikonal.document:call-with-document-transaction
+            buffer
+            (lambda ()
+              (eikonal.document:document-insert
+               buffer
+               (eikonal.document:document-end-position buffer)
+               (list (eikonal.document:make-line-break)
+                     (eikonal.document:make-text-run "inside")))
+              (check "事务内 revision 不动"
+                     (eql (eikonal.document:document-revision buffer)
+                          revision-before))
+              (check "事务内 edit-epoch 前进"
+                     (> (eikonal.document:document-edit-epoch buffer)
+                        epoch-before))
+              (wait-until
+               (lambda ()
+                 (> (eikonal.editor.base::document-window-pane-content-height
+                     (eikonal.editor.base::document-window-document-pane frame))
+                    height-before))
+               :seconds 10)
+              (check "事务内编辑窗口也跟随（按 edit-epoch 重画）"
+                     (> (eikonal.editor.base::document-window-pane-content-height
+                         (eikonal.editor.base::document-window-document-pane frame))
+                        height-before)
+                     (format nil "~s -> ~s" height-before
+                             (eikonal.editor.base::document-window-pane-content-height
+                              (eikonal.editor.base::document-window-document-pane
+                               frame))))))))
+    (ignore-errors (eikonal.clim:frame-exit frame))
+    (sleep 0.5)))
+
+;;; ---------------------------------------------------------------------------
 ;;; 3. builder 源：每次重画现造（包列表就是这种）
 ;;; ---------------------------------------------------------------------------
 
