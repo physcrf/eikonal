@@ -36,7 +36,7 @@
 ;;; 1. 内置清单发现
 ;;; ---------------------------------------------------------------------------
 
-(dolist (case '(("math" . "0.3.0") ("image" . "0.3.0") ("markdown" . "0.3.0")))
+(dolist (case '(("math" . "0.4.0") ("image" . "0.4.0") ("markdown" . "0.4.0")))
   (destructuring-bind (name . version) case
     (let ((record (eikonal.package:find-runtime-package name)))
     (check (format nil "内置包 ~a 被发现" name)

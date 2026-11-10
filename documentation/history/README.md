@@ -12,7 +12,7 @@
 | [2026-11-history-logs.tar.gz](2026-11-history-logs.tar.gz) | `progress-log.md`（2026-09～10 逐日进度，约 78 KB）与 `verification-log.md`（2026-11-01 前逐日验证） | 解包后按日期/关键词查「当时为什么这么做」；不要通读 |
 | [../archive/2026-10-document-migration.md](../archive/2026-10-document-migration.md) | 聊天窗格迁移设计稿、Second-Climacs 上游手册等，已并入迁移压缩包 | 查上游设计；现行聊天见 [../chat.md](../chat.md) |
 | [../reference/](../reference/README.md) | 增量解析论文等只读参考，已压缩 | 查增量重绘/解析的来源 |
-| [../releases/](../releases) | 0.1.0 ～ 0.3.0 发布说明 | 发布内容与验收命令 |
+| [../releases/](../releases) | 0.1.0 ～ 0.4.0 发布说明 | 发布内容与验收命令 |
 
 ## 约定
 

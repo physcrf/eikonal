@@ -24,7 +24,7 @@ sbcl --non-interactive --load check-document-model.lisp
 
 ```sh
 ../../dev/check-all.sh --changed            # git diff（含未跟踪文件）→ 审计集
-../../dev/check-all.sh --changed=v0.3.1     # 与某个 tag/commit 比
+../../dev/check-all.sh --changed=v0.4.0     # 与某个 tag/commit 比
 ```
 
 目前只映射了 10 条承重审计；改动没有命中任何映射时，脚本会打印未映射的文件并

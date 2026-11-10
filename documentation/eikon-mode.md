@@ -166,7 +166,7 @@ Lisp 页面；可以放富文本、公式、图片、链接、嵌入文档和块
 
 ```lisp
 (:name "eikon"
- :version "0.3.0"
+ :version "0.4.0"
  :api-version 13
  :kind :runtime
  :summary "eikonal 全量文档模式（.eikon）"

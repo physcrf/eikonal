@@ -159,7 +159,7 @@ shebang → 后缀。目录配置支持 `:file-types` / `:file-names` / `:interp
 
 ```lisp
 (:name "my-lang"
- :version "0.3.0"
+ :version "0.4.0"
  :api-version 13
  :description "My Language major mode"
  :systems ("eikonal.my-lang")

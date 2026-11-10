@@ -97,7 +97,7 @@ eikonal.package：版本、约束、依赖图、事务、安装目录、selected
 
 ```lisp
 (:name "markdown"
- :version "0.3.0"
+ :version "0.4.0"
  :api-version 13
  :description "Markdown 主模式"
  :systems ("eikonal.markdown")
@@ -125,7 +125,7 @@ eikonal.package：版本、约束、依赖图、事务、安装目录、selected
 
 ```lisp
 (:name "eikonal-dark"
- :version "0.3.1"
+ :version "0.4.0"
  :kind :theme
  :summary "eikonal 的深色主题"
  :themes ("eikonal-dark"))

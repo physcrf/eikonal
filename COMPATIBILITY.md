@@ -1,13 +1,13 @@
 # 兼容版本与门禁 scope
 
-> 2026-11-03。三份 checkout 通过 ASDF 源码树互相发现，没有自动版本约束；
+> 2026-11-10。三份 checkout 通过 ASDF 源码树互相发现，没有自动版本约束；
 > 这张表是人工核对过的组合。换任一 checkout 后请重跑门禁。
-> 上一发布基线是核心 `v0.2.1`（`52d702d`，运行时 API 11）；当前版本 **0.3.1**（tag `v0.3.1`）
-> （运行时 API **13**，2026-11-02 v13 单冒号收口起；v12 是同日 EC1 的窗口/缓冲区原语，
-> v11 是 2026-11-01 的上一档）。下表是
-> 2026-11-03 按 `eikonal` 基线 `697ac54` + 0.3.x 修复实跑门禁验证的组合；2026-11-04
-> 之后只加了文档、xref 扩容、评测与聊天流式刷新，运行时 API 仍是 13，未重跑
-> `--workspace`。API 13 的边界检查见 `dev/audits/check-package-api-boundary.lisp`。
+> 上一发布基线是核心 `v0.3.1`（tag `v0.3.1`，运行时 API 13）；当前版本 **0.4.0**
+> （tag `v0.4.0`，运行时 API **13**，2026-11-02 v13 单冒号收口起）。下表是
+> 2026-11-10 按 `eikonal` 基线 `9a3427a`（0.4.0）与 `eikonal.clim` `e9baf27`
+> 核对过的组合；`eikonal.clim` 的 Cluffer 依赖现在来自同级 `../cluffer`。
+> 运行时 API 仍是 13。API 13 的边界检查见
+> `dev/audits/check-package-api-boundary.lisp`。
 >
 > 2026-11-02：按 [architecture.md §1.4](documentation/architecture.md) 的开发模型，
 > `eikonal.clim` 与 SDL2 绑定按 vendored 依赖处理：**不追上游合并**；下表里的
@@ -17,8 +17,8 @@
 
 | 目录 | 系统前缀 | 角色 | 本表基线 |
 | --- | --- | --- | --- |
-| `eikonal/` | `eikonal.*` | 编辑器、包、文档 | `697ac54` + 0.3.x 修复（验证于 2026-11-03） |
-| `eikonal.clim/` | `eikonal.clim*`、`eikonal.sdl2` | CLIM fork、SDL2 后端与绑定 | `59303d9` |
+| `eikonal/` | `eikonal.*` | 编辑器、包、文档 | `9a3427a`（0.4.0，验证于 2026-11-10） |
+| `eikonal.clim/` | `eikonal.clim*`、`eikonal.sdl2` | CLIM fork、SDL2 后端与绑定 | `e9baf27` |
 | `eikonal.harness/` | `eikonal.harness.*` | 模型 / 工具 / 回合运行时 | `03aeec6` |
 
 `eikonal.clim` 是必需品；`eikonal.harness` 在默认 `EIKONAL_CHAT=1` 时是必需品，
@@ -29,7 +29,7 @@ checkout。
 `../eikonal.image/`、`../eikonal.link/`、`../eikonal.smex/`、`../eikonal.eikon/`、
 `../eikonal.pdf/`、`../eikonal.ebib/`、`../eikonal.latex/`。核心门禁不加载它们；
 包门禁用 `make packages`：前六个跑 `make test`，pdf/ebib/latex 跑各自的
-`sbcl --load tests/*.lisp`，再接跨仓审计。0.3.x 的运行时 API 13（0.2.1 处是 11，0.2.0 处是 9）；**九个包的清单统一要求 13**（v12 之前
+`sbcl --load tests/*.lisp`，再接跨仓审计。0.4.x 的运行时 API 13（0.2.1 处是 11，0.2.0 处是 9）；**九个包的清单统一要求 13**（v12 之前
 math/image/link/markdown/pdf 是 11，smex/eikon 5，latex/ebib 3）。v12 加的是
 窗口/缓冲区原语与 `make-editor-frame` / `extended-command-history`；v13 把包侧剩下的
 单冒号引用收进契约面（模式/钩子/surface/typeset 协议）。截至 2026-11-08，

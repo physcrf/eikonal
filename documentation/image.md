@@ -209,7 +209,7 @@ eikonal 调 `make-pattern-from-bitmap-file` 时不带 `:format`，走的是 opti
   svg.lisp          ; 固有尺寸、rsvg-convert、SVG 缓存
   packages.lisp
   eikonal.image.asd ; serial t
-  eikonal-package.sexp ; version 0.3.0
+  eikonal-package.sexp ; version 0.4.0
 code/gui/clim-esa/
   base/inline-object.lisp   ; 动画行内对象协议
   base/typeset-paint.lisp   ; paint 时的 OBJECT-SINK 收集

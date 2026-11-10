@@ -1,6 +1,6 @@
 # 任务与并行窗口
 
-> 状态：current；最后核对：2026-11-10（0.3.1 已发布；EV1 / Q1 / UD1 / WB1 与 W1–W4、
+> 状态：current；最后核对：2026-11-10（0.4.0 已发布；EV1 / Q1 / UD1 / WB1 与 W1–W4、
 > LP1 均已归档，见 [../archive/](../archive/README.md)；DS1（单一存储，目标 D）已完成：
 > P0–P4 全部落地，cluffer / standard-buffer / adapter / stealth-mixin 已删，门禁
 > 127/127，见 §1）。

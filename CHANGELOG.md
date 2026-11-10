@@ -4,7 +4,9 @@
 > [历史进度日志](documentation/history/2026-11-history-logs.tar.gz)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
-## 2026-11-10 — DS1 P4 清理：死实现、兼容壳与文档对齐
+## 2026-11-10 — 0.4.0：DS1 P4 收口、死代码清理与子仓同步
+
+0.4.0 发布说明见 [documentation/releases/0.4.0.md](documentation/releases/0.4.0.md)。
 
 - 代码：删除 P4 遗留的 buffer 编辑路径（`%apply-buffer-editor-op`、
   `%check-buffer-op-against-objects`、`%plain-buffer-resolve-replace-text` 等 6 个函数）、
