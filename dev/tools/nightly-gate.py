@@ -10,7 +10,7 @@
   * 红了当晚要有 `dev/reports/<date>.note.md`（根因或工单），没有落点就算失败。
 
 用法：
-  dev/tools/nightly-gate.py --once            # 跑一次（默认 --jobs 4）
+  dev/tools/nightly-gate.py --once            # 跑一次（默认 --jobs 1）
   dev/tools/nightly-gate.py --once --jobs 2
   dev/tools/nightly-gate.py --status          # 看已有报告的连续绿天数
   dev/tools/nightly-gate.py --status --days 7 # 只看最近 7 天
@@ -18,6 +18,8 @@
 注意：
   * 与白天的手工门禁串行：gate 的 flock 被占时**跳过**（不排队、不报红），
     夜里没人盯着，排队只会让下一次也占着锁；
+  * 默认单路跑：--jobs 4 的并行 fasl 竞争偶尔会让审计首次失败（B3 残余），
+    夜间要的是可信的每日信号，慢一点没关系；
   * 不进 `make check`（它跑十分钟以上）；由 dev/tools/install-nightly.sh 定时。
 """
 import argparse
@@ -165,7 +167,9 @@ def main():
                                      formatter_class=argparse.RawTextHelpFormatter)
     parser.add_argument("--once", action="store_true", help="跑一次并归档")
     parser.add_argument("--status", action="store_true", help="看连续绿天数")
-    parser.add_argument("--jobs", type=int, default=4, help="--full 的并行度")
+    parser.add_argument("--jobs", type=int, default=1,
+                        help="--full 的并行度（默认 1：夜里要的是可信信号，"
+                             "并行 fasl 竞争还在 B3 排期）")
     parser.add_argument("--timeout", type=int, default=1800,
                         help="整次门禁的超时秒数（默认 30 分钟）")
     parser.add_argument("--days", type=int, default=0,

@@ -77,4 +77,5 @@ __pycache__/
 
 # 门禁的结构化结果（Cut 3a：dev/gate-report.sexp，每次运行原子重写，不入库）
 /dev/gate-report.sexp
+/dev/gate-report.nested.sexp
 /dev/gate-report.sexp.tmp

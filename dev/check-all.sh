@@ -46,7 +46,13 @@ workspace=$(cd "$eikonal/.." && pwd)
 harness="$workspace/eikonal.harness"
 gate_script="$here/check-all.sh"
 gate_log="${EIKONAL_GATE_LOG:-$eikonal/dev/.gate.log}"
-report_path="$eikonal/dev/gate-report.sexp"
+# 嵌套 gate（self-hosting 里嵌的 make check）别覆盖外层的报告：nightly 要归档
+# 外层这次运行的报告，被结构检查的嵌套报告盖掉就归档错了。
+if [ "${EIKONAL_GATE_LOCK_HELD:-0}" = 1 ]; then
+    report_path="$eikonal/dev/gate-report.nested.sexp"
+else
+    report_path="$eikonal/dev/gate-report.sexp"
+fi
 report_entries=()
 report_scope="structure"
 report_written=0

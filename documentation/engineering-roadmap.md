@@ -109,6 +109,16 @@ Q3 的候选（编辑面，Genera 线）在 [editing-roadmap.md](editing-roadmap
   时用 `sb-posix:utime` 把 mtime 一起放回（否则源码看起来比 fasl 新，后续审计会
   重编译它）。复跑 `--full` 全绿、`:retried` 全 0，日志里能看到两次 re-prewarm。
   当天 nightly 的红报告与 note 保留（不翻绿）。
+- 2026-11-11：02:11 的 `--full` 里 `modes` **再次**首次失败：这次是
+  `platform-self.fasl` 在 ASDF 计划 load 之后、真正 load 之前不存在了（并行 worker
+  在编译它）。re-prewarm 没消掉这个窗口——ASDF 没有跨进程编译锁。处置：nightly
+  默认改 `--jobs 1`（夜间可信信号优先），白天并行竞争继续留在 B3 排期；同时修掉
+  嵌套 `make check` 覆盖 `gate-report.sexp` 的问题（嵌套写 `*.nested.sexp`），
+  否则 nightly 会归档成结构检查的报告。
+- 2026-11-11：B1 首批清零——kill-ring 变更钩子、旧聊天后端关闭两处改成
+  `handler-case` + 一行消息；652 → 650 处 / 113 个文件，allowlist 只降不升。
+- 下一步：B1 继续清（`platform.lisp` 58 起的分批），C1b 剩余 22 个 internal，
+  nightly 攒连续天数。
 
 ## 3. Q2-A 正确性与回归（先做）
 
@@ -171,6 +181,10 @@ Q3 的候选（编辑面，Genera 线）在 [editing-roadmap.md](editing-roadmap
   `document-surface-paint.lisp`（24）、`chat-input.lisp`（17）——这三处约 99 处
   （一成半）；持久化边界（autosave / store / package install）改 `handler-case` +
   一条消息。每清一个文件就 `--write` 下调。
+- **首批清零（2026-11-11）**：`code/base/kill-ring.lisp`（变更钩子出错写一行到
+  `*error-output*`，kill 仍成功）与 `code/chat/session-registry.lisp`（旧后端关不上
+  时留一行，不让 agent 悄悄漏掉）。652 → 650 处，115 → 113 个文件，allowlist 同步
+  下调。
 - **判据**：脚本进 `make check`（✅）；allowlist 只减不增（✅）；每两周至少一个
   文件清零（进行中）。季度 ≤ 400 是方向，不作判据。
 
@@ -219,11 +233,15 @@ Q3 的候选（编辑面，Genera 线）在 [editing-roadmap.md](editing-roadmap
 
 不接 GitHub Actions 是决定，但「127/127」不能只是某天的本地事实。
 
-- **机制**：`dev/tools/nightly-gate.py --once` 跑 `--full --jobs 4`，把
-  `gate-report.sexp` 按日期存到 `dev/reports/<date>.sexp`（原始输出
-  `<date>.out` 一起留）；红了自动生成 `dev/reports/<date>.note.md`（失败清单 +
-  定位行 + 待填的根因/工单）。与白天的手工门禁串行：flock 被占就**跳过**，不排队。
-  `--status` 打印每天红绿与连续绿天数（判据是 7）。
+- **机制**：`dev/tools/nightly-gate.py --once` 跑 `--full`，把 `gate-report.sexp`
+  按日期存到 `dev/reports/<date>.sexp`（原始输出 `<date>.out` 一起留）；红了自动
+  生成 `dev/reports/<date>.note.md`（失败清单 + 定位行 + 待填的根因/工单）。与白天
+  的手工门禁串行：flock 被占就**跳过**，不排队。`--status` 打印每天红绿与连续绿
+  天数（判据是 7）。
+- **默认 `--jobs 1`**：夜间要的是可信信号。`--jobs 4` 的并行 fasl 竞争（B3 残余）
+  偶尔让审计首次失败，慢一点没关系；白天手工门禁仍默认并行。
+- **嵌套 gate 不再覆盖报告**：self-hosting 里嵌的 `make check` 现在写
+  `dev/gate-report.nested.sexp`，外层/夜间的 `gate-report.sexp` 保留本次运行。
 - **定时**：`dev/tools/install-nightly.sh`（默认 03:30）优先 systemd user timer，
   否则 crontab；这台机器当前没有可用的 user bus/crontab，装了也没跑起来之前先用
   `--once` 手动补当天。写 `~/.config/systemd/user/` 或 crontab 属于仓库外的机器
