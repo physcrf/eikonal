@@ -35,8 +35,13 @@ TeXmacs 只在生成数学符号表时作只读参考，不入库、不参与构
 `cluffer-emacs-compatibility`。它们的历史仍在 `import/*` 标签里（`git tag -l 'import/*'`）。
 
 2026-11-10（DS1 P4）：`cluffer/`（缓冲区协议库）与 `stealth-mixin/`（MOP mixin 工具）
-随单一存储重构删除；文件元数据成为 `base:buffer` 的槽，正文存储统一到 document
-节点树。历史仍在 `import/*` 标签里。
+随单一存储重构从 eikonal 删除；文件元数据成为 `base:buffer` 的槽，正文存储统一到
+document 节点树。历史仍在 `import/*` 标签里。
+
+Cluffer 仍是 `eikonal.clim` 的依赖（它的 Edward input editor 基于 Cluffer），
+所以同一天把它拆成同级 checkout `../cluffer/`（内容取自 eikonal 的 `2a48c89^`）。
+eikonal 核心不依赖它，只有 eikonal.clim 用；`dev/bootstrap.lisp` 不再扫
+`.mutation-worktree`，避免旧 worktree 遮蔽当前 checkout。
 
 ## 3. 改名规则
 

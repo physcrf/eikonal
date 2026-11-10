@@ -76,5 +76,9 @@ EIKONAL_WORKSPACE 非空时用它：`dev/mutation-check.sh` 把 checkout 放进
    ;; 「没变红」，其实是被改的文件根本没进编译）。
    ,@(mapcar (lambda (directory) `(:directory ,directory))
              (asd-directories *checkout*))
-   (:tree ,*workspace*)
+   ;; 工作区其余 checkout 也按目录精确注册，不扫整棵树：`.mutation-worktree`
+   ;; 是旧 worktree，里面有同名系统和已从 eikonal 删掉的 cluffer，扫进来会遮蔽
+   ;; 当前 checkout（2026-11-10 拆出同级 cluffer/ 后实测）。
+   ,@(mapcar (lambda (directory) `(:directory ,directory))
+             (asd-directories *workspace*))
    :inherit-configuration))
