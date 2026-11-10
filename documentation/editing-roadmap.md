@@ -103,6 +103,13 @@ grep，本质都是「文档不在对象上」的税。
 （用户命令、模式、face、node kind）100% 有可查文档；`C-h` 在任意 presentation
 上能显示；退役术语检查改为查注册表（或只扫叙述层）。
 
+**第一片（✅ 2026-11-11）**：模式对象补了 `%documentation` 槽与
+`MODE-DOCUMENTATION`（`DEFINE-MODE` / `DEFINE-MINOR-MODE` 收 `:DOCUMENTATION`，
+类上也写 `(:documentation ...)`），8 个模式全部补了说明；`platform-modes` 的 `:doc`
+改为读它（以前读 `(documentation (mode-name m) 'function)`，8 个模式全是 NIL）。
+新增审计 `check-documentation-coverage`：命令 96/96、模式 8/8、face 29/29 都有文档，
+缺一个就红；object kind 只有 3 个且还没有文档槽，审计里只报数量，列为第二片。
+
 ### G5 agent 作为 presentation 客户端
 
 **问题**：Genera 的用户用鼠标/键盘指着对象；eikonal 的 agent 拿到的是文本和函数调用，

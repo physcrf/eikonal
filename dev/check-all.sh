@@ -697,6 +697,9 @@ if [ "$full" = 1 ]; then
     run_audit font-metrics sbcl --non-interactive --load check-font-metrics.lisp
     run_audit glyph-dump sbcl --non-interactive --load check-glyph-dump.lisp
     run_audit info sbcl --non-interactive --load check-info.lisp
+    # Q3-G4：命令/模式/face 的 documentation 覆盖率（100% 才绿）。
+    run_audit documentation-coverage sbcl --non-interactive \
+        --load check-documentation-coverage.lisp
     run_audit markdown-images env SDL_VIDEODRIVER=offscreen \
         sbcl --non-interactive --load check-markdown-images.lisp
     run_audit image-animation-render sbcl --non-interactive \

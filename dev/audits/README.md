@@ -1,4 +1,4 @@
-> 2026-11-10。共 132 个 `check-*.lisp` + 2 个 `check-*.sh`；`--full` 跑其中 130 个核心审计，
+> 2026-11-10。共 133 个 `check-*.lisp` + 2 个 `check-*.sh`；`--full` 跑其中 131 个核心审计，
 > `check-package-workspace`、`check-eikon-cross`、`check-auto-load`、`check-package-api-boundary`
 > 由 `make packages` 调用；`check-font-metrics` / `check-glyph-dump` 有断言，也在 `--full` 里。
 > 数字会随开发变化，权威列表用 `ls check-*`。
@@ -39,7 +39,7 @@ sbcl --non-interactive --load check-document-model.lisp
 表里加一行。承重审计再在 `manifest.sexp` 的 `:audits` 里加路径映射；其余自动算
 未映射（`--changed` 会回落 `--full`）。三处对不上会被 `check-audit-contract` 拦下。
 
-## 审计索引（134 个脚本；`--full` 跑 130 个）
+## 审计索引（135 个脚本；`--full` 跑 131 个）
 
 | 审计 | 覆盖 |
 | --- | --- |
@@ -116,6 +116,7 @@ sbcl --non-interactive --load check-document-model.lisp
 | `check-help` | 帮助渲染/链接/整窗布局/只读 document session 文档视图 |
 | `check-ime` | 输入法 committed text 与组合态管线（合成，不启动真 IME） |
 | `check-info` | 最小 Info 阅读器（素材解析/菜单/索引/q） |
+| `check-documentation-coverage` | Q3-G4：命令/模式/face 的 documentation 覆盖率；缺一个红（object kind 暂只报数量） |
 | `check-init-file` | `~/.eikonal.d/config.lisp` 初始化文件加载/错误隔离 |
 | `check-isearch` | `C-s`/`C-r` 真命令循环（离屏） |
 | `check-keybindings` | 全局/模式按键、方向键、键盘宏与剪贴板入口 |
