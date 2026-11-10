@@ -430,6 +430,7 @@
 
 (base:define-minor-mode completion-mode
     (:description "Automatic completion"
+     :documentation "自动补全 minor mode：按候选补全当前输入。"
      :lighter "Comp"
      :priority 10)
   "打词时自动把候选框摆出来（默认不开；用 M-x toggle-minor-mode 打开）。")

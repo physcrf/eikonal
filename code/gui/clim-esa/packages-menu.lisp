@@ -24,6 +24,7 @@
 
 (base:define-mode package-menu-mode
     (:description "Package menu"
+     :documentation "包列表模式：列出已安装/可装包，按键安装、删除、升级。"
      :lighter "Packages"
      :priority 10
      :command-table package-menu-table)

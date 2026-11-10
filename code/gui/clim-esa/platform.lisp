@@ -100,7 +100,8 @@
                   :name (or (platform-query ("platform-modes:86") (base:mode-name mode))
                             (platform-query ("platform-modes:87") (class-name (class-of mode))))
                   :class (platform-query ("platform-modes:88") (class-name (class-of mode)))
-                  :doc (platform-query ("platform-modes:89") (documentation (base:mode-name mode) 'function))
+                  :doc (or (platform-query ("platform-modes:89") (base:mode-documentation mode))
+                           (platform-query ("platform-modes:89b") (base:mode-description mode)))
                   :command-table (platform-query ("platform-modes:90") (base:mode-command-table mode))))
           (platform-query ("platform-modes:91") (base:all-registered-modes))))
 

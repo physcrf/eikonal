@@ -268,6 +268,7 @@ pane 在 frame adopt 之前可能还没生成，这时从 frame 的 session 读�
 
 (base:define-mode read-only-document-mode
     (:description "Read-only document"
+     :documentation "只读 document 模式：查看帮助、聊天等派生的只读文档。"
      :lighter "RO"
      :priority 10)
   nil)

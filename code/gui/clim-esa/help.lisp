@@ -39,6 +39,7 @@
 
 (base:define-mode help-mode
     (:description "Help"
+     :documentation "帮助缓冲模式：显示命令、键位与文档的文字说明。"
      :lighter "Help"
      :priority 10
      :command-table 'help-table)

@@ -104,8 +104,10 @@
                   :name (or (ignore-errors (eikonal.base:mode-name mode))
                             (ignore-errors (class-name (class-of mode))))
                   :class (ignore-errors (class-name (class-of mode)))
-                  :doc (ignore-errors
-                         (documentation (eikonal.base:mode-name mode) 'function))
+                  ;; 2026-11-11 Q3-G4：模式文档改读模式对象的槽（之前读名字符号的
+                  ;; function 文档，8 个模式全是 NIL）。
+                  :doc (or (eikonal.base:mode-documentation mode)
+                           (eikonal.base:mode-description mode))
                   :command-table (ignore-errors
                                    (eikonal.base:mode-command-table mode))))
           (eikonal.base:all-registered-modes)))

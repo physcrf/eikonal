@@ -24,6 +24,8 @@
   ((%name :initarg :name :reader mode-name)
    ;; 给人看的那份名字（模式行、补全列表）；NIL 就用 NAME。
    (%description :initarg :description :initform nil :reader mode-description)
+   ;; 给人看的一段说明（C-h / 平台自述用）；NIL 表示只有短描述。
+   (%documentation :initarg :documentation :initform nil :reader mode-documentation)
    ;; 同类模式内的组合顺序：越大越靠前（见 ACTIVE-MODES）。默认 0。
    (%priority :initarg :priority :initform 0 :reader mode-priority)
    ;; 模式行短名；NIL 表示退回 DESCRIPTION / NAME。

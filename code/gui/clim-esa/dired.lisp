@@ -32,7 +32,8 @@
                               (eikonal.document:document-position-index caret)))))
 
 (base:define-mode dired-mode
-    (:description "Dired" :lighter "Dired")
+    (:description "Dired" :lighter "Dired"
+     :documentation "目录浏览模式：一行一个条目，RET 打开、按键做文件操作。")
   nil)
 
 (defmethod base:mode-document-capabilities ((mode dired-mode))

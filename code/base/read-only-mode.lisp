@@ -6,6 +6,7 @@
 
 (define-minor-mode read-only-mode
     (:description "Read only"
+     :documentation "只读 minor mode：打开后缓冲区拒绝正文写。"
      :enable-hook read-only-mode-enable
      :disable-hook read-only-mode-disable)
   nil)

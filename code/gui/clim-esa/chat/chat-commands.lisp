@@ -548,6 +548,7 @@ not recorded (the transcript buffer is read-only, so there is nothing to undo).
 ;;; 当前窗格的 session/焦点走，GUI 那边不用为输入框判任何开关（见 FOCUS-TARGET）。
 (base:define-mode chat-input-mode
     (:description "Chat input"
+     :documentation "聊天输入模式：回车发送，换行用别的键。"
      :command-table 'chat-input-table))
 
 (defun prepare-chat-input-buffer (buffer)

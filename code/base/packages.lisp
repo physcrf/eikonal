@@ -122,6 +122,7 @@
    #:global-minor-mode
    #:mode-name
    #:mode-description
+   #:mode-documentation
    #:mode-priority
    #:mode-lighter
    #:mode-parent

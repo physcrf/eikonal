@@ -53,7 +53,7 @@ replaces the old one."
         (apply #'make-instance class initargs))))
 
 (defun %expand-mode-definition
-    (name class &key description parent variables command-table
+    (name class &key description documentation parent variables command-table
                  (priority 0) lighter state-class
                  comment-syntax keys
                  hook hook-when extra-hooks extra-initargs body)
@@ -85,7 +85,9 @@ REGISTER-MODE、:SOURCE）收在这里，改一处两个宏一起生效。"
     `(progn
        ;; 一个模式一个类：类管行为（DEFMETHOD 特化），实例管身份（注册表、缓冲区里的
        ;; 指针）。超类优先用父模式 —— 于是 :PARENT 同时管类继承与变量继承。
-       (defclass ,name (,superclass) ())
+       ;; DEFCLASS 的 :DOCUMENTATION 不接受 NIL；没给就不写这一项。
+       (defclass ,name (,superclass) ()
+         ,@(when documentation `((:documentation ,documentation))))
        (define-hook ,hook-name
          :documentation ,(format nil "~a 的钩子（~a，参数是缓冲区）。" name hook-when))
        ,@(loop for (extra-hook documentation) in extra-hooks
@@ -95,6 +97,7 @@ REGISTER-MODE、:SOURCE）收在这里，改一处两个宏一起生效。"
           ',name ,(string-downcase (symbol-name name))
           :name ,(string-downcase (symbol-name name))
           :description ,description
+          :documentation ,documentation
           :priority (or ,priority 0)
           :lighter ,lighter
           :state-class ,state-class-form
@@ -111,7 +114,7 @@ REGISTER-MODE、:SOURCE）收在这里，改一处两个宏一起生效。"
        (install-mode-keys ,name)
        ,@body)))
 
-(defmacro define-mode (name (&key description parent variables
+(defmacro define-mode (name (&key description documentation parent variables
                                  command-table hook leave-hook
                                  (priority 0) lighter state-class
                                  comment-syntax keys)
@@ -119,6 +122,7 @@ REGISTER-MODE、:SOURCE）收在这里，改一处两个宏一起生效。"
   "把 NAME 定义成一个 **major** 模式并登记它。
 
 DESCRIPTION   给人看的那份名字；不给就用 NAME 的小写形式。
+DOCUMENTATION 一段说明（C-h / 平台自述用）；不给就 NIL。
 PARENT        变量从哪个模式继承（一个模式对象）。写成字面变量名时，父模式的类同时是
               本模式生成的类的超类 —— 类继承与变量继承合一。
 VARIABLES     ((变量 值) ...) —— 这个模式给它的缓冲区设的默认值。
@@ -149,6 +153,7 @@ BODY          登记之后跑的式子 —— 通常是给这个模式的命令�
     (%expand-mode-definition
      name 'mode
      :description description
+     :documentation documentation
      :parent parent
      :variables variables
      :command-table command-table
@@ -165,7 +170,7 @@ BODY          登记之后跑的式子 —— 通常是给这个模式的命令�
      :extra-initargs `(:leave-hook ',leave-name)
      :body body)))
 
-(defmacro define-minor-mode (name (&key description parent variables
+(defmacro define-minor-mode (name (&key description documentation parent variables
                                       command-table hook
                                       enable-hook disable-hook global
                                       (priority 0) lighter state-class keys)
@@ -182,6 +187,8 @@ PRIORITY / LIGHTER / STATE-CLASS / KEYS 同 DEFINE-MODE；同类 minor 之间按
     (%expand-mode-definition
      name (if global 'global-minor-mode 'minor-mode)
      :description description
+     :documentation documentation
+     :documentation documentation
      :parent parent
      :variables variables
      :command-table command-table

@@ -33,6 +33,7 @@
 
 (define-mode text-mode
     (:description "Text"
+     :documentation "纯文本编辑模式：一个字符一个位置，不做结构解析。"
      :lighter "TXT"
      :state-class 'text-mode-state)
   nil)
