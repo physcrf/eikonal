@@ -1,13 +1,12 @@
-;;; 审计：DS1 P3/P4 的存储边界（Cluffer 只能缩，不能扩散）。
+;;; 审计：DS1 P3/P4 的存储边界（Cluffer 已删，引用只许保持 0）。
 ;;;
 ;;;   sbcl --non-interactive --load check-storage-boundary.lisp
 ;;;
-;;; P3 之后，用户能打开/编辑的纯文本（:TEXT）全部走 text-buffer；对象页面/Markdown
-;;; 走 tree document。剩下的 Cluffer 只该在：
-;;;   - code/base 的 Cluffer adapter/派生重建/原始编辑/片段 这几个后端文件；
-;;;   - text-editing 引擎内部（P4 才清）。
-;;; 这个审计钉住「GUI 不再直接碰 cluffer」「code/base 的引用只在白名单文件」
-;;; 「text-editing 的 c: 引用数不增长」三条，P4 每删一块就把上限往下调。
+;;; P4 之后，用户能打开/编辑的纯文本（:TEXT）全部走 text-buffer；对象页面/Markdown
+;;; 走 tree document。Cluffer 包与 backend 已删，这个审计钉住三条回归线：
+;;;   - code/gui 不再直接引用 cluffer: / buf:；
+;;;   - code/base 的 cluffer: 引用为 0；
+;;;   - text-editing 不再长回 c: 引用（上限 0）。
 (cl:in-package #:cl-user)
 (load (merge-pathnames "audit-support.lisp" *load-truename*))
 
@@ -56,22 +55,12 @@
          (format nil "~s" offenders)))
 
 ;;; ---------------------------------------------------------------------------
-;;; 2. code/base：cluffer: 只在白名单后端文件
+;;; 2. code/base：cluffer: 引用为 0
 ;;; ---------------------------------------------------------------------------
 
-(defparameter *base-cluffer-files*
-  '()
-  "P4 删 Cluffer 时要清掉的文件；只减不增。")
-
-(let* ((with-refs (files-with "cluffer:" (tracked-files "code/base")))
-       (unexpected (set-difference with-refs *base-cluffer-files*
-                                   :test #'string=)))
-  (check "code/base 的 cluffer: 引用只在白名单后端文件" (null unexpected)
-         (format nil "~s" unexpected))
-  (check "白名单文件之外没有 cluffer: 引用"
-         (null (set-difference *base-cluffer-files* with-refs :test #'string=))
-         (format nil "白名单里已无引用的：~s"
-                 (set-difference *base-cluffer-files* with-refs :test #'string=))))
+(let ((offenders (files-with "cluffer:" (tracked-files "code/base"))))
+  (check "code/base 不再引用 cluffer:" (null offenders)
+         (format nil "~s" offenders)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 3. text-editing：c: 引用数只减不增
@@ -89,16 +78,6 @@
          (format nil "现在 ~d，上限 ~d" total *text-editing-c-refs-limit*))
   (format t "~&@@@ text-editing c: 引用 = ~d（上限 ~d）~%"
           total *text-editing-c-refs-limit*))
-
-;;; ---------------------------------------------------------------------------
-;;; 4. 生产 GUI 不再创建 standard-buffer（除了 legacy :DOCUMENT 入口）
-;;; ---------------------------------------------------------------------------
-
-(let ((offenders (files-with "make-empty-standard-buffer"
-                             (tracked-files "code/gui"))))
-  (check "GUI 不再创建 standard-buffer"
-         (null offenders)
-         (format nil "~s" offenders)))
 
 (format t "~&@@@ ~d 项，失败 ~d 项~%" *checks* *failures*)
 (format t "~&@@@ ~:[FAILED~;OK~]~%" (zerop *failures*))

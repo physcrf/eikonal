@@ -7,7 +7,7 @@
 ;;;   * 装饰（annotation）跟着事务快照一起回退；
 ;;;   * 撤销回到落盘那份时，BUFFER-MODIFIED-P 又变回「没改」；
 ;;;   * 撤销之后的新编辑让重做历史作废；
-;;;   * 命令之外的原始编辑没有 document 事务，因此没有第二套 Cluffer 历史；
+;;;   * 命令之外的原始编辑由 document 自己兜底开事务（仍是一条撤销），没有第二套历史；
 ;;;   * 历史条数上限；两块缓冲区互不影响；
 ;;;   * COM-UNDO / COM-REDO 的按键与「哪些命令算打字」。
 ;;;
@@ -46,14 +46,12 @@
           (eikonal.base:buffer-decorations buffer)))
 
 (defun undo-depth (buffer)
-  (if (typep buffer 'eikonal.document:document)
-      (length (eikonal.document::%simple-undo-stack buffer))
-      (length (eikonal.base::buffer-document-undo-stack buffer))))
+  "撤销条目数；所有存储都是 document（DS1 P4 起没有第二套后端）。"
+  (length (eikonal.document::%simple-undo-stack buffer)))
 
 (defun redo-depth (buffer)
-  (if (typep buffer 'eikonal.document:document)
-      (length (eikonal.document::%simple-redo-stack buffer))
-      (length (eikonal.base::buffer-document-redo-stack buffer))))
+  "重做条目数；所有存储都是 document（DS1 P4 起没有第二套后端）。"
+  (length (eikonal.document::%simple-redo-stack buffer)))
 
 (defun end-pos (buffer)
   (eikonal.document:document-end-position buffer))

@@ -78,8 +78,6 @@
   "模拟 GUI.LISP 的 EXECUTE-FRAME-COMMAND：document 事务 + 记下上一条命令。
 
 命令执行时 *LAST-COMMAND* 还是上一条（kill ring 靠它判断要不要接上），执行完才换。"
-  (unless (eikonal.editor.base::undo-amalgamating-command-p (list name))
-    (eikonal.base:seal-undo-group buffer))
   (unwind-protect
        (eikonal.document:call-with-document-command-transaction
         buffer thunk

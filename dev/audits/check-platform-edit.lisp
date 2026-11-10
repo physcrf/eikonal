@@ -57,10 +57,9 @@
   (on-frame (lambda () (eikonal.base:buffer-text document))))
 
 (defun frame-undo-count (buffer)
+  "撤销条目数；所有存储都是 document（DS1 P4 起没有第二套后端）。"
   (on-frame (lambda ()
-              (if (typep buffer 'eikonal.document:document)
-                  (length (eikonal.document::%simple-undo-stack buffer))
-                  (length (eikonal.base::buffer-document-undo-stack buffer))))))
+              (length (eikonal.document::%simple-undo-stack buffer)))))
 
 (defun frame-position (buffer line column)
   (on-frame (lambda () (eikonal.base:document-line-column-position buffer line column))))

@@ -19,7 +19,7 @@
            "code/base/file-io-write.lisp")
    )
   (:name storage-boundary
-   :reason "DS1 P3/P4：Cluffer 只能缩，不能扩散（GUI 零引用、base 白名单）"
+   :reason "DS1 P4 后：GUI/base 零 cluffer 引用、text-editing 的 c: 上限为 0"
    :paths (
            "code/gui/"
            "code/base/"

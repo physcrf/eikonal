@@ -295,9 +295,8 @@
     buffer))
 
 (defun buffer-undo-count (buffer)
-  (if (typep buffer 'eikonal.document:document)
-      (length (eikonal.document::%simple-undo-stack buffer))
-      (length (eikonal.base::buffer-document-undo-stack buffer))))
+  "撤销条目数；所有存储都是 document（DS1 P4 起没有第二套后端）。"
+  (length (eikonal.document::%simple-undo-stack buffer)))
 
 (let* ((buffer (make-audit-buffer))
        (revision0 (eikonal.document:document-revision buffer))

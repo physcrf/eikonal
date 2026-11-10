@@ -256,7 +256,7 @@
                                     *t7-content-writes*)))
           (when (and hits (not (t7-whitelisted-p relative)))
             (push (cons relative hits) unexpected))))))
-  (check "T7 命令层没有白名单外的 Cluffer 内容写"
+  (check "T7 命令层没有白名单外的 raw item 写"
          (null unexpected)
          (format nil "~s" unexpected)))
 

@@ -10,8 +10,8 @@
 ;;;   * 撤销历史有上限；事务不能跨 document 嵌套；
 ;;;   * 监听者契约：报错不让编辑失败、其余监听者照常收到通知、重入撤销被拒绝并报告。
 ;;;
-;;; 这一层目前只覆盖 `SIMPLE-DOCUMENT`；编辑区的缓冲区仍走 Cluffer 的 undo
-;;; （缓冲区写路径还没迁移到 document，见 document-model.md §6 Phase 4）。
+;;; 覆盖 document 事务本身：`SIMPLE-DOCUMENT` 与 `TEXT-DOCUMENT`（text-buffer）共用
+;;; 同一套 transaction/undo；DS1 P4 起没有第二套后端历史。
 ;;;
 ;;;   sbcl --non-interactive --load check-document-transaction.lisp
 (cl:in-package #:cl-user)

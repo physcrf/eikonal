@@ -5,13 +5,13 @@
 ;;; 验的是「document 作为存储」时 buffer 层的语义，不碰界面：
 ;;;
 ;;;   * 建/填/写：从字符串建、FILL-TEXT-BUFFER-FROM-STREAM 整体替换、
-;;;     BUFFER-TEXT / WRITE-BUFFER-TO-STREAM 与 Cluffer buffer 逐字节一致；
+;;;     BUFFER-TEXT / WRITE-BUFFER-TO-STREAM 逐字节往返；
 ;;;   * 改动标记：NOTE-BUFFER-SAVED 后 MODIFIED=NIL，编辑后又变 T；
 ;;;   * session：make-buffer-document-session（:BUFFER backend）走 session-edit
-;;;     插入、session-undo/redo，文本与 cluffer 路径一致；
+;;;     插入、session-undo/redo；
 ;;;   * 只读：buffer-read-only-p 让 session-edit 在开事务前拒绝；
 ;;;   * 元数据：file-format / lazy-layout / properties 在 buffer 上可用；
-;;;   * 文档形式：DOCUMENT-OF-BUFFER 与 Cluffer backend 的规范形式相同；
+;;;   * 文档形式：DOCUMENT-OF-BUFFER 的元素序列与输入一致；
 ;;;   * 纯文本写出遇到对象节点会报错（不静默丢内容）；
 ;;;   * 100k 行：建、中间编辑、写回文本仍逐字节一致。
 (cl:in-package #:cl-user)
@@ -21,13 +21,6 @@
 
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.base" :silent t))
-
-(defun make-cluffer-buffer (text)
-  (let ((buffer (eikonal.base:make-empty-standard-buffer)))
-    (with-input-from-string (stream text)
-      (eikonal.base:fill-buffer-from-stream
-       (eikonal.text.editing:point buffer) stream))
-    buffer))
 
 (defun written-text (buffer)
   (let ((stream (make-string-output-stream)))
@@ -52,23 +45,20 @@
 ;;; ---------------------------------------------------------------------------
 
 (let* ((text (format nil "alpha~%beta~%"))
-       (buffer (eikonal.base:make-text-buffer-from-string text))
-       (cluffer (make-cluffer-buffer text)))
+       (buffer (eikonal.base:make-text-buffer-from-string text)))
   (check "plain text 与输入一致"
          (string= (eikonal.document:document-plain-text buffer) text) "")
-  (check "BUFFER-TEXT 与 Cluffer 逐字节一致"
-         (string= (eikonal.base:buffer-text buffer)
-                  (eikonal.base:buffer-text cluffer))
+  (check "BUFFER-TEXT 与输入逐字节一致"
+         (string= (eikonal.base:buffer-text buffer) text)
          "")
   (check "WRITE-BUFFER-TO-STREAM 与输入一致"
          (string= (written-text buffer) text) "")
-  (check "行数一致"
-         (= (eikonal.base:text-document-line-count buffer)
-            (eikonal.base:text-document-line-count cluffer))
+  (check "行数符合输入（alpha/beta/末尾空行）"
+         (= 3 (eikonal.base:text-document-line-count buffer))
          "")
-  (check "文档形式与 Cluffer backend 一致"
-         (equal (eikonal.base:document-form (eikonal.base:document-of-buffer buffer))
-                (eikonal.base:document-form (eikonal.base:document-of-buffer cluffer)))
+  (check "文档元素序列与输入一致"
+         (equal (eikonal.base:document-of-buffer buffer)
+                '("alpha" :line "beta" :line))
          "")
   (check "从没落过盘的缓冲区算 modified"
          (eikonal.base:buffer-modified-p buffer) ""))
@@ -154,22 +144,15 @@
 
 (let* ((text (format nil "a~%bb~%"))
        (buffer (eikonal.base:make-text-buffer-from-string text))
-       (cluffer (make-cluffer-buffer text))
        (document (eikonal.document:make-text-document text)))
-  (check "document-position-line-column：text-buffer 与 cluffer 一致"
-         (loop for line below 3
-               always (loop for column below 3
-                            always (multiple-value-bind (tl tc)
-                                       (eikonal.base:document-position-line-column
-                                        buffer
-                                        (eikonal.base:text-document-position
-                                         buffer line column))
-                                     (multiple-value-bind (cl cc)
-                                         (eikonal.base:document-position-line-column
-                                          cluffer
-                                          (eikonal.base:document-line-column-position
-                                           cluffer line column))
-                                       (and (= tl cl) (= tc cc))))))
+  (check "document-position-line-column：(行,列) 往返一致"
+         (loop for (line column) in '((0 0) (0 1) (1 0) (1 2))
+               always (multiple-value-bind (tl tc)
+                          (eikonal.base:document-position-line-column
+                           buffer
+                           (eikonal.base:text-document-position
+                            buffer line column))
+                        (and (= tl line) (= tc column))))
          "")
   (check "document-position-line-column：tree document 也走同一个入口"
          (multiple-value-bind (line column)
@@ -423,33 +406,24 @@
 ;;; ---------------------------------------------------------------------------
 
 (let* ((text (format nil "alpha~%beta~%"))
+       (inserted (format nil "alpha~%beXYta~%"))
        (buffer (eikonal.base:make-text-buffer-from-string text))
-       (cluffer (make-cluffer-buffer text))
-       (session (eikonal.base:make-buffer-document-session buffer))
-       (cluffer-session (eikonal.base:make-buffer-document-session cluffer)))
+       (session (eikonal.base:make-buffer-document-session buffer)))
   (insert-text! session buffer 1 2 "XY")
-  (insert-text! cluffer-session cluffer 1 2 "XY")
-  (check "session 行中插入后文本一致"
-         (string= (eikonal.base:buffer-text buffer)
-                  (eikonal.base:buffer-text cluffer))
-         (format nil "text=~s cluffer=~s"
-                 (eikonal.base:buffer-text buffer)
-                 (eikonal.base:buffer-text cluffer)))
+  (check "session 行中插入后文本正确"
+         (string= (eikonal.base:buffer-text buffer) inserted)
+         (format nil "text=~s" (eikonal.base:buffer-text buffer)))
   (check "session 插入后 modified=T"
          (eikonal.base:buffer-modified-p buffer) "")
   (check "session-undo 生效" (eikonal.base:session-undo session) "")
-  (eikonal.base:session-undo cluffer-session)
-  (check "undo 后文本一致"
+  (check "undo 后文本回到输入"
          (string= (eikonal.base:buffer-text buffer) text)
          "")
   (check "session-redo 生效" (eikonal.base:session-redo session) "")
-  (eikonal.base:session-redo cluffer-session)
-  (check "redo 后文本一致"
-         (string= (eikonal.base:buffer-text buffer)
-                  (eikonal.base:buffer-text cluffer))
+  (check "redo 后文本回到插入结果"
+         (string= (eikonal.base:buffer-text buffer) inserted)
          "")
-  (eikonal.base:session-undo session)
-  (eikonal.base:session-undo cluffer-session))
+  (eikonal.base:session-undo session))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 4. 只读

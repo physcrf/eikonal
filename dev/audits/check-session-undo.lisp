@@ -47,9 +47,8 @@
    buffer thunk :amalgamate amalgamate))
 
 (defun undo-depth (buffer)
-  (if (typep buffer 'eikonal.document:document)
-      (length (eikonal.document::%simple-undo-stack buffer))
-      (length (eikonal.base::buffer-document-undo-stack buffer))))
+  "撤销条目数；所有存储都是 document（DS1 P4 起没有第二套后端）。"
+  (length (eikonal.document::%simple-undo-stack buffer)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 1. 一条命令里两次编辑：一个条目，撤完还能继续撤

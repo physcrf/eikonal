@@ -2,10 +2,10 @@
 ;;;
 ;;;   sbcl --non-interactive --load check-document-bypass.lisp
 ;;;
-;;; `check-document-write-paths` 是静态扫描（raw 写白名单）；这里补运行时行为：
-;;;   1. **跨文档写**（命令事务开在 A、命令改 B）是永久边界：改正文、不记撤销；
-;;;   2. 没有事务的写由 adapter 自己开事务，仍留一条撤销条目（直接编辑的兜底）；
-;;;   3. 软换行仍是 Cluffer 行粒度（一源码行 = 一个节点），这是永久边界；
+;;; `check-command-layer` 的 T7 是静态扫描（raw item 写白名单）；这里补运行时行为：
+;;;   1. **跨文档写**（命令事务开在 A、命令改 B）是永久边界：直接拒绝，B 不动；
+;;;   2. 没有事务的写由 document 自己开事务，仍留一条撤销条目（直接编辑的兜底）；
+;;;   3. 软换行仍是行粒度（一源码行 = 一个节点），这是永久边界；
 ;;;   4. 公式 K1d：核心命令层不挂 `document-object-edit`；K1c-2b 第 2 步按
 ;;;      formula-nodes.md §3.9–3.11 收口（子式盒/命中已落地，断行另立）；
 ;;;   5. 派生旁路显式关撤销（chat transcript），文档裁决与审计同步。
@@ -25,9 +25,8 @@
           thereis (search needle line))))
 
 (defun undo-count (buffer)
-  (if (typep buffer 'eikonal.document:document)
-      (length (eikonal.document::%simple-undo-stack buffer))
-      (length (eikonal.base::buffer-document-undo-stack buffer))))
+  "撤销条目数；所有存储都是 document（DS1 P4 起没有第二套后端）。"
+  (length (eikonal.document::%simple-undo-stack buffer)))
 
 ;;; 1. 跨文档写：命令边界只包当前缓冲区。另一个文档的事务开着时，
 ;;;    `document-insert` 走「派生写」分支——改正文、不记撤销。改掉它需要多文档
@@ -62,7 +61,7 @@
          (= 1 (undo-count b))
          (format nil "撤销条目 ~a" (undo-count b))))
 
-;;; 3. 软换行：document 仍是 Cluffer 行粒度（一源码行 = 一个节点）。
+;;; 3. 软换行：document 仍是行粒度（一源码行 = 一个节点）。
 ;;;    document-contract.md §6 把它写成永久边界；依赖行粒度的命令（C-a/C-e/↑/↓/
 ;;;    isearch）不许把它当 document 不变量。
 (let ((document (eikonal.document:make-text-document
@@ -71,7 +70,7 @@
          (= 1 (eikonal.document:document-node-count document))
          (format nil "~d" (eikonal.document:document-node-count document))))
 
-;;; 4. 公式 K1d：核心命令层不再挂 object-edit 闭包（document/adapter 之外）。
+;;; 4. 公式 K1d：核心命令层不再挂 object-edit 闭包（document 之外）。
 (let* ((files (directory (merge-pathnames "code/gui/**/*.lisp" *root*)))
        (offenders
          (remove-if-not
