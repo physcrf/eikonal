@@ -101,6 +101,19 @@ surface 取 document，agent 路径从 frame 取。三个命令接上：`copy-bl
 `:code-block`。**判据**：指着表格右键/`C-h`/M-x 解析到同一个 presentation；至少 3 个
 命令接受块参数；键盘、鼠标、agent 用同一个 handle。
 
+**勘查（2026-11-11）**：排版层的块只有 `block-box`（`path` / `block-kind` /
+`language` / 几何），**没有节点对象**；`paint-block-frame` 也只拿得到 box。所以
+presentation 的 handle 有两个选法：
+
+1. **path 作 handle**（倾向）：`(with-output-as-presentation ... path 'document-block-path)`，
+   translator 用当前 document `DOCUMENT-NODE-AT-PATH` 解析成节点再调 G2a 的命令；
+   与键盘/M-x 的路径参数是同一个指称。
+2. 给 `block-box` 加 node 槽（或让 surface 在绘制前把节点塞进 box）：更直接，但把
+   「几何」和「文档」两层的耦合再加一层。
+
+下一片从 1 开始，先给 `:code-block` 记录 presentation + 一个 `describe-block` 的
+translator，再铺到表格/标题。
+
 ### G3s 先摸 CLIM 的增量重画（spike）
 
 **问题**：现在几乎全是 `redisplay-frame-pane :force-p t`（`windows-ops`、
