@@ -369,8 +369,8 @@ document surface session（树 document + path 光标/选区），只是 `:read-
                  (session (make-buffer-document-session
                            buffer :mode markdown-mode))
                  (range (make-document-range
-                         (buffer-document-position buffer line (1+ position))
-                         (buffer-document-position buffer line (+ position 2)))))
+                         (document-line-column-position buffer line (1+ position))
+                         (document-line-column-position buffer line (+ position 2)))))
             (session-edit session :replace-text :range range
                           :nodes (document-nodes (make-text-document replacement)))
             t))))))

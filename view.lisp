@@ -76,7 +76,7 @@
         (t :body)))
 
 (defun markdown-line-text-style (line-number contents)
-  "给 LINE-NUMBER 这一行选 text style；CONTENTS 是 cluffer 的 item 向量。
+  "给 LINE-NUMBER 这一行选 text style；CONTENTS 是 buffer 行的 item 向量。
 
 字体不再写死在这里，而是查 markdown-* face：主题可以只换颜色，也可以换字体/字号。"
   (declare (ignore line-number))
