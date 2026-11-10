@@ -1,15 +1,18 @@
 # 当前状态
 
-> 状态：current；最后核对：2026-11-10（0.4.0 已发布）。
+> 状态：current；最后核对：2026-11-10（0.4.1 已发布）。
 > [UD1](archive/2026-11-UD1-unified-document.md) **Stage 0–5 完成**：路径位置、Markdown 源保真树、
 > 块/单元格渲染、可编辑代码块/表格、旧路清理；[WB1](archive/2026-11-WB1-word-boundary.md)
 > **完成（core）**：词边界统一 + Stage 3 provider + Stage 4 的 mode provider 与
 > `:subword`；分词器包外置。门禁结果以 `dev/.gate.log` 为准）。
 > **本文是状态的唯一事实源**：能力矩阵、已知缺口、验证结果只在这里维护。
 > 其他文档只写设计与做法，不复制状态表。
-> 代码基线：核心 `v0.4.0`（tag）；九个包同为 `v0.4.0`（运行时 API 仍 13）。
+> 代码基线：核心 `v0.4.1`（tag）；九个包仍为 `v0.4.0`（运行时 API 仍 13）。
 > 核心里没有版本字段的子系统以 tag 为准。
 >
+> 2026-11-10：CL1 收口；`eikonal.clim` 的 Edward input editor 改用树内
+> `eikonal.clim.line-buffer`，Cluffer 依赖与同级 `../cluffer` checkout 删除。
+> manifest 见 [releases/0.4.1.md](releases/0.4.1.md)。
 > 2026-11-10：DS1 单一存储 P4 收口；Cluffer、standard-buffer、document-adapter、
 > document-edits、stealth-mixin 已删除，document 节点树是唯一存储。manifest 见
 > [releases/0.4.0.md](releases/0.4.0.md)。
@@ -17,19 +20,20 @@
 > §1.4）；`eikonal.api` 的 `:stable` 从 200 收到 92；markdown 的
 > `eikonal.base` / `editor.base` 引用清零（见 §3.3）。
 
-## 0. 一句话（0.4.0）
+## 0. 一句话（0.4.1）
 
-**0.4.0 已发布**（2026-11-10）：DS1 单一存储收口。Cluffer、standard-buffer、
-document-adapter、document-edits、stealth-mixin 全部删除，document 节点树成为唯一
-存储；text-buffer 与 tree document 共用 document 事务、光标与排版路径。同版清掉
-P4 遗留的死实现与预存在死代码，审计去掉 Cluffer 时代死分支，文档对齐现状；九个包
-同步升到 0.4.0，运行时 API 仍为 13。本版说明见
-[releases/0.4.0.md](releases/0.4.0.md)，变更摘要见 [CHANGELOG.md](../CHANGELOG.md)；
-上一版 0.3.1 见 [releases/0.3.1.md](releases/0.3.1.md)。
+**0.4.1 已发布**（2026-11-10）：CL1 清理。`eikonal.clim` 的 Edward input editor
+从 Cluffer 换成树内 `eikonal.clim.line-buffer`（缓冲区是行的向量、行是 gap
+buffer，游标/sticky/slide 与 editing-stream 的 UPDATE 时间戳协议保留）；eikonal
+的 8 处 CLIM `ACCEPT`（dired 6、rich-text 2）换成 `read-minibuffer-line`；同级
+`../cluffer` checkout 删除。核心（含内置主题与 `eikonal.typesetting`）为
+`0.4.1`，九个同级包仍是 `0.4.0`（运行时 API 13 不变）。本版说明见
+[releases/0.4.1.md](releases/0.4.1.md)，变更摘要见 [CHANGELOG.md](../CHANGELOG.md)；
+上一版 0.4.0 见 [releases/0.4.0.md](releases/0.4.0.md)。
 
-- 版本：核心（含内置主题与 `eikonal.typesetting`）为 `0.4.0`（tag `v0.4.0`）；
-  markdown/math/image/link/smex/eikon/pdf/ebib/latex 同为 `0.4.0`；运行时 API 13。
-- 门禁：`./dev/check-all.sh --full` → 127/127（2026-11-10，exit 0）；
+- 版本：核心（含内置主题与 `eikonal.typesetting`）为 `0.4.1`（tag `v0.4.1`）；
+  markdown/math/image/link/smex/eikon/pdf/ebib/latex 仍为 `0.4.0`；运行时 API 13。
+- 门禁：`./dev/check-all.sh --full` → 127/127（2026-11-10 16:11，exit 0）；
   `./dev/check-package-repos.sh` exit 0，九个包测试与包边界审计全绿。
 - CL1 已完成（2026-11-10）：`eikonal.clim` 的 Edward input editor 改用树内
   `eikonal.clim.line-buffer`，不再依赖 Cluffer；同级 `../cluffer` checkout 已删除。

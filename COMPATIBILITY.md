@@ -2,11 +2,11 @@
 
 > 2026-11-10。三份 checkout 通过 ASDF 源码树互相发现，没有自动版本约束；
 > 这张表是人工核对过的组合。换任一 checkout 后请重跑门禁。
-> 上一发布基线是核心 `v0.3.1`（tag `v0.3.1`，运行时 API 13）；当前版本 **0.4.0**
-> （tag `v0.4.0`，运行时 API **13**，2026-11-02 v13 单冒号收口起）。下表是
-> 2026-11-10 按 `eikonal` 基线 `9a3427a`（0.4.0）与 `eikonal.clim` `e9baf27`
-> 核对过的组合。CL1 之后 `eikonal.clim` 改用树内 `eikonal.clim.line-buffer`，
-> 不再需要同级 `../cluffer` checkout。
+> 上一发布基线是核心 `v0.4.0`（tag `v0.4.0`，运行时 API 13）；当前版本 **0.4.1**
+> （tag `v0.4.1`，运行时 API **13**，2026-11-02 v13 单冒号收口起）。下表是
+> 2026-11-10 按 `eikonal` 基线 `1da45ac2`（0.4.1 内容）与 `eikonal.clim`
+> `b1adb3a` 核对过的组合。CL1 之后 `eikonal.clim` 改用树内
+> `eikonal.clim.line-buffer`，不再需要同级 `../cluffer` checkout。
 > 运行时 API 仍是 13。API 13 的边界检查见
 > `dev/audits/check-package-api-boundary.lisp`。
 >
@@ -18,8 +18,8 @@
 
 | 目录 | 系统前缀 | 角色 | 本表基线 |
 | --- | --- | --- | --- |
-| `eikonal/` | `eikonal.*` | 编辑器、包、文档 | `9a3427a`（0.4.0，验证于 2026-11-10） |
-| `eikonal.clim/` | `eikonal.clim*`、`eikonal.sdl2` | CLIM fork、SDL2 后端与绑定 | `e9baf27` |
+| `eikonal/` | `eikonal.*` | 编辑器、包、文档 | `1da45ac2`（0.4.1，验证于 2026-11-10） |
+| `eikonal.clim/` | `eikonal.clim*`、`eikonal.sdl2` | CLIM fork、SDL2 后端与绑定 | `b1adb3a` |
 | `eikonal.harness/` | `eikonal.harness.*` | 模型 / 工具 / 回合运行时 | `03aeec6` |
 
 `eikonal.clim` 是必需品；`eikonal.harness` 在默认 `EIKONAL_CHAT=1` 时是必需品，

@@ -1,10 +1,10 @@
 # 任务与并行窗口
 
-> 状态：current；最后核对：2026-11-10（0.4.0 已发布；EV1 / Q1 / UD1 / WB1 与 W1–W4、
+> 状态：current；最后核对：2026-11-10（0.4.1 已发布；EV1 / Q1 / UD1 / WB1 与 W1–W4、
 > LP1 均已归档，见 [../archive/](../archive/README.md)；DS1（单一存储，目标 D）已完成：
 > P0–P4 全部落地，cluffer / standard-buffer / adapter / stealth-mixin 已删，门禁
-> 127/127，见 §1）。当前新队列是 CL1（design）：从 eikonal.clim 摘掉
-> Cluffer，见 §1。
+> 127/127，见 §1）。CL1（从 eikonal.clim 摘掉 Cluffer）也已完成并进 0.4.1：
+> 同级 `../cluffer` 已删，见 [CL1-remove-cluffer-from-clim.md](CL1-remove-cluffer-from-clim.md)。
 > LM1 地基最后一公里与 CH1 聊天输入框/焦点地基均已完成并归档，见
 > [../archive/](../archive/README.md)；缺口以 [../status.md](../status.md) §3 为准，
 > 后续阶段见 [../platform-roadmap.md](../platform-roadmap.md)。
@@ -44,7 +44,7 @@ W0（路线收口：P2 判据、本队列）已于 2026-11-06 随文档更新完
 | 序号 | 窗口 | 状态 | 出口判据 | 文件所有权 |
 | --- | --- | --- | --- | --- |
 | DS1 | 单一存储（目标 D）：去掉 cluffer，document 成为唯一存储；行级节点 + 一条光标/事务/布局路径 | ✅ **完成**（2026-11-10，P0–P4；门禁 127/127） | 见 [DS1-single-storage.md](DS1-single-storage.md) §11：G0 ✅ 决策修订 → G1 ✅ conformance+基准 → G2 全量审计绿 → G3 删 cluffer；100k 行 ≤1.5× 基线（基线 §5、P1 实测 §5.1） | 见任务文件 §10；P0 只动 documentation/ 与 dev/bench/（已完成） |
-| CL1 | 从 eikonal.clim 摘掉 Cluffer：Edward input editor 换成非 Cluffer 实现或整块删除；删除同级 `../cluffer` | **design**（2026-11-10） | 见 [CL1-remove-cluffer-from-clim.md](CL1-remove-cluffer-from-clim.md) §5：CLIM 的 `:depends-on` 与代码 0 引用、删 `../cluffer` 后核心与 CLIM 可构建、核心 full + 包测试全绿 | 见任务文件 §7：eikonal.clim 的 input-editor/system、eikonal 的 accept 调用点与 bootstrap/文档 |
+| CL1 | 从 eikonal.clim 摘掉 Cluffer：Edward input editor 换成树内 line-buffer；删除同级 `../cluffer` | **completed**（2026-11-10，0.4.1） | 见 [CL1-remove-cluffer-from-clim.md](CL1-remove-cluffer-from-clim.md) §5：CLIM 的 `:depends-on` 与代码 0 引用、删 `../cluffer` 后核心与 CLIM 可构建、核心 full + 包测试全绿 | 见任务文件 §7：eikonal.clim 的 input-editor/system、eikonal 的 accept 调用点与 bootstrap/文档 |
 
 W1–W4 与 LP1 的完整结果、遗留与先后理由见各自归档文件
 （[../archive/README.md](../archive/README.md)）；P3（LSP / 第三方生态 / API 冻结）

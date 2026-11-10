@@ -158,7 +158,7 @@ eikonal 实际使用情况
 1. eikonal 的 8 处 `accept` 里，哪些是真能到达的？如果全都不可达，P2 走 A 方案。
 2. CLIM examples 是否保留？如果保留，是否为它们维护一个非 Cluffer 的最小
    input editing 实现？
-3. 完成后版本号怎么走：0.4.1（纯清理）还是 0.5.0（CLIM 行为变化）？
+3. ~~完成后版本号怎么走：0.4.1（纯清理）还是 0.5.0（CLIM 行为变化）？~~ 已定：**0.4.1**。
 
 ## 9. 结果（完成后填）
 
@@ -268,10 +268,12 @@ left/right sticky、slide、行号、以及 editing-stream 需要的 create/modi
 - 出口核对：`eikonal.clim` 与 `eikonal` 的 `code/`、`dev/` 里 `eikonal.cluffer`
   引用都是 0；`../cluffer` 不存在；`eikonal.clim.core/streams` 不再声明 Cluffer。
 
-## 15. 遗留
+## 15. 收口（2026-11-10）
 
-- 分支：`eikonal` 与 `eikonal.clim` 都在 `cl1-remove-cluffer` 分支上，尚未合并回
-  `master`；合并/验收后再决定 0.4.1 还是 0.5.0（见 §8 问题 3）。
-- `.dsh-scratch/cluffer-e315f1e.bundle` 是删除前留的 120K 备份；确认不需要后删。
-- `mode.lisp` 的两个 presentation `accept` 方法仍留着（不是活跃调用点）；若以后
-  确认 CLIM ACCEPT 在编辑器里彻底不用，可以随下一轮清理删掉。
+- 分支已 fast-forward 合并：`eikonal` 与 `eikonal.clim` 的 `cl1-remove-cluffer`
+  都进了 `master`。
+- 版本定为 **0.4.1**（核心、内置主题、`eikonal.typesetting`、print-items）；
+  九个同级包仍是 0.4.0，运行时 API 13 不变。
+- `.dsh-scratch/cluffer-e315f1e.bundle` 与临时冒烟脚本已删除。
+- `mode.lisp` 的两个 presentation `accept` 方法已删除；`mode` / `minor-mode`
+  呈现类型保留，供 M-x 参数读取。

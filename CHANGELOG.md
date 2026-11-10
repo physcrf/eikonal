@@ -4,6 +4,28 @@
 > [历史进度日志](documentation/history/2026-11-history-logs.tar.gz)。
 > 当前能力与缺口见 [documentation/status.md](documentation/status.md)。
 
+## 2026-11-10 — 0.4.1：CL1 移除 Cluffer
+
+0.4.1 发布说明见 [documentation/releases/0.4.1.md](documentation/releases/0.4.1.md)。
+
+- `eikonal.clim`：Edward input editor 从 Cluffer 换成树内
+  `eikonal.clim.line-buffer`（`toolkits/clim/system/line-buffer.lisp`）；缓冲区是行的
+  向量、行是 gap buffer，游标 sticky、slide、行号与 editing-stream 的
+  `UPDATE` create/modify/skip 时间戳协议都保留。`cluffer-clim.lisp` 删除，
+  `eikonal.clim.core/streams` 不再依赖 `eikonal.cluffer`。
+- eikonal：dired 6 处与 rich-text 2 处 `eikonal.clim:accept` 换成
+  `read-minibuffer-line`（CLIM ACCEPT 在本树迷你缓冲上本来不可用）；mode /
+  minor-mode 的两个 presentation `accept` 方法删除，M-x 参数仍由
+  `read-command-arguments` 直接读。
+- 同级 `../cluffer` checkout 删除；status / MIGRATION / COMPATIBILITY / NOTICE
+  改为「Cluffer 已完全移除」；`dev/tools/probe-render.lisp` 改用
+  `eikonal.text.editing:insert-item`。
+- 版本：核心（含内置主题与 `eikonal.typesetting`）为 `0.4.1`（tag `v0.4.1`）；
+  九个同级包仍为 `0.4.0`；运行时 API 仍 13。
+- 证据：`./dev/check-all.sh --full` → 127/127 `CHECK-ALL-OK`（2026-11-10 16:11，exit 0）；
+  `./dev/check-package-repos.sh` exit 0；`eikonal.clim/test` 2089 checks，
+  2088 pass，唯一失败仍是已知的 `TEXT-SELECTION.SMOKE`。
+
 ## 2026-11-10 — 0.4.0：DS1 P4 收口、死代码清理与子仓同步
 
 0.4.0 发布说明见 [documentation/releases/0.4.0.md](documentation/releases/0.4.0.md)。

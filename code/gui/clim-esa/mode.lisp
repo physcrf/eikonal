@@ -49,20 +49,10 @@
 ;;; M-x set-mode
 ;;; ---------------------------------------------------------------------------
 
-;;; 模式的呈现类型定在这里，别的扩展也能用（比如以后按文件类型自动选模式时，把选中的
-;;; 模式打印出来，那也能让它可点、可接受）。
+;;; 模式的呈现类型定在这里，别的扩展也能用。M-x 的必填参数由
+;;; READ-COMMAND-ARGUMENTS 按类型直接读（COMPLETIONS 列模式名），不经过 CLIM 的
+;;; ACCEPT；这里不再挂 ACCEPT 方法（ACCEPT 在迷你缓冲上本来也不可用）。
 (eikonal.clim:define-presentation-type mode () :inherit-from t)
-
-(eikonal.clim:define-presentation-method eikonal.clim:accept
-    ((type mode) stream (view eikonal.clim:textual-view) &key &allow-other-keys)
-  "让用户从已登记的模式里挑一个，按名字补全。"
-  (multiple-value-bind (object success string)
-      (eikonal.clim:completing-from-suggestions (stream)
-        (dolist (mode (base:all-modes))
-          (eikonal.clim:suggest (base:mode-name mode) mode)))
-    (if success
-        object
-        (eikonal.clim:simple-parse-error "~a 不是已知的模式名" string))))
 
 (eikonal.editor.base:define-internal-command (com-set-mode :name "Set mode" :command-table global-table)
     ((mode 'mode :prompt "Mode"))
@@ -74,19 +64,8 @@
 ;;; ---------------------------------------------------------------------------
 
 ;;; minor mode 自己的呈现类型：补全只列 minor，不把 major 混进来。`mode` 那个类型
-;;; 仍只列 major（`ALL-MODES` 已经过滤）。
+;;; 仍只列 major（`ALL-MODES` 已经过滤）。同上，不挂 CLIM ACCEPT 方法。
 (eikonal.clim:define-presentation-type minor-mode () :inherit-from t)
-
-(eikonal.clim:define-presentation-method eikonal.clim:accept
-    ((type minor-mode) stream (view eikonal.clim:textual-view) &key &allow-other-keys)
-  "让用户从已登记的 minor mode 里挑一个，按名字补全。"
-  (multiple-value-bind (object success string)
-      (eikonal.clim:completing-from-suggestions (stream)
-        (dolist (mode (base:all-minor-modes))
-          (eikonal.clim:suggest (base:mode-name mode) mode)))
-    (if success
-        object
-        (eikonal.clim:simple-parse-error "~a 不是已知的 minor mode 名" string))))
 
 (eikonal.editor.base:define-command (com-toggle-minor-mode :name "Toggle minor mode"
                                                    :command-table global-table)
