@@ -268,6 +268,11 @@ Q3 的候选（编辑面，Genera 线）在 [editing-roadmap.md](editing-roadmap
   `document-surface-paint.lisp`（24）、`chat-input.lisp`（17）——这三处约 99 处
   （一成半）；持久化边界（autosave / store / package install）改 `handler-case` +
   一条消息。每清一个文件就 `--write` 下调。
+- **停点与理由（2026-11-11）**：总数 **372 / 99 个文件**（目标 ≤400 已达成）。
+  剩下五类——探测式查询 ~220、旁观者 ~58、每帧绘制 ~50、清理/回滚 ~39、可选特性
+  ~5——的保留理由与新增代码规则见
+  [archive/2026-11-swallow-rationale.md](archive/2026-11-swallow-rationale.md)，
+  不再批量替换。
 - **首批清零（2026-11-11）**：`code/base/kill-ring.lisp`（变更钩子出错写一行到
   `*error-output*`，kill 仍成功）与 `code/chat/session-registry.lisp`（旧后端关不上
   时留一行，不让 agent 悄悄漏掉）。652 → 650 处，115 → 113 个文件，allowlist 同步
