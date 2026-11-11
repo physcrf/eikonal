@@ -693,6 +693,28 @@ if [ "$full" = 1 ]; then
     fi
 
 
+    # 串行审计先跑：它们每次都会让并行队列排干（drain_audits），排在列表末尾时
+    # 每次排干都要等正在跑的 solo（16 路时一次几十秒）；放在最前面、与后台的 group
+    # 镜像重叠，排干几乎无等待。perf 审计与 4 个 group 并发在 128 核机器上没有争抢；
+    # 小机器上 group 也只有 4 个，仍在可接受范围。
+    run_audit layout-perf sbcl --non-interactive --load check-layout-perf.lisp
+    # Q1-A6：性能/内存预算（超上限红；慢 20% 只报警）。
+    run_audit perf-budget sbcl --non-interactive --load check-perf-budget.lisp
+    run_audit runtime-recovery bash check-runtime-recovery.sh
+    run_audit agent-eval env SDL_VIDEODRIVER=offscreen \
+        sbcl --non-interactive --load check-agent-eval.lisp
+    run_audit platform-self sbcl --non-interactive --load check-platform-self.lisp
+    # 这条审计会临时改 platform-self.lisp 再还原；被 timeout 杀掉时 unwind-protect
+    # 不一定跑。先备份，审计结束（无论成败）再恢复，避免留脏文件。
+    self_source="$eikonal/code/gui/clim-esa/platform-self.lisp"
+    cp "$self_source" "$audit_state/platform-self.lisp.bak"
+    run_audit self-hosting sbcl --non-interactive --load check-self-hosting.lisp
+    cp "$audit_state/platform-self.lisp.bak" "$self_source"
+    run_audit text-mode sbcl --non-interactive --load check-text-mode.lisp
+    run_audit file-io sbcl --non-interactive --load check-file-io.lisp
+    run_audit runtime-registry sbcl --non-interactive --load check-runtime-registry.lisp
+    run_audit package-runtime sbcl --non-interactive --load check-package-runtime.lisp
+
     run_audit audit-contract sbcl --non-interactive --load check-audit-contract.lisp
     # B1 基础设施：with-noted-errors 的去重语义 + 多线程写表。
     run_audit query-errors sbcl --non-interactive --load check-query-errors.lisp
@@ -735,7 +757,6 @@ if [ "$full" = 1 ]; then
         sbcl --non-interactive --load check-typeset-surface.lisp
     run_audit layout-incremental env SDL_VIDEODRIVER=offscreen \
         sbcl --non-interactive --load check-layout-incremental.lisp
-    run_audit layout-perf sbcl --non-interactive --load check-layout-perf.lisp
     run_audit dired env SDL_VIDEODRIVER=offscreen \
         sbcl --non-interactive --load check-dired.lisp
     run_audit document-capabilities sbcl --non-interactive \
@@ -769,8 +790,6 @@ if [ "$full" = 1 ]; then
     run_audit soft-wrap sbcl --non-interactive --load check-soft-wrap.lisp
     # Q1-A5：真实会话回放（fixtures 在本地生成；没有就跳过）。
     run_audit chat-replay sbcl --non-interactive --load check-chat-replay.lisp
-    # Q1-A6：性能/内存预算（超上限红；慢 20% 只报警）。
-    run_audit perf-budget sbcl --non-interactive --load check-perf-budget.lisp
     # Q1-A7：像素基线（同机生成的 golden PNG，容差 0.1%；跨机器只报数）。
     run_audit visual-baseline env SDL_VIDEODRIVER=offscreen \
         sbcl --non-interactive --load check-visual-baseline.lisp
@@ -810,24 +829,12 @@ if [ "$full" = 1 ]; then
         sbcl --non-interactive --load check-platform-edit.lisp
     run_audit platform-runtime sbcl --non-interactive --load check-platform-runtime.lisp
     run_audit platform-write sbcl --non-interactive --load check-platform-write.lisp
-    run_audit runtime-recovery bash check-runtime-recovery.sh
     # Q1-B4：工具链版本快照（只报告；差异不判红，缺基线才失败）。
     run_audit versions bash check-versions.sh
-    run_audit agent-eval env SDL_VIDEODRIVER=offscreen \
-        sbcl --non-interactive --load check-agent-eval.lisp
-    run_audit platform-self sbcl --non-interactive --load check-platform-self.lisp
-    # 这条审计会临时改 platform-self.lisp 再还原；被 timeout 杀掉时 unwind-protect
-    # 不一定跑。先备份，审计结束（无论成败）再恢复，避免留脏文件。
-    self_source="$eikonal/code/gui/clim-esa/platform-self.lisp"
-    cp "$self_source" "$audit_state/platform-self.lisp.bak"
-    run_audit self-hosting sbcl --non-interactive --load check-self-hosting.lisp
-    cp "$audit_state/platform-self.lisp.bak" "$self_source"
     run_audit approval-bridge sbcl --non-interactive --load check-approval-bridge.lisp
     run_audit modes sbcl --non-interactive --load check-modes.lisp
-    run_audit text-mode sbcl --non-interactive --load check-text-mode.lisp
     run_audit undo sbcl --non-interactive --load check-undo.lisp
     run_audit session-undo sbcl --non-interactive --load check-session-undo.lisp
-    run_audit file-io sbcl --non-interactive --load check-file-io.lisp
     run_audit completion sbcl --non-interactive --load check-completion.lisp
     run_audit init-file sbcl --non-interactive --load check-init-file.lisp
     run_audit chat-render-cache sbcl --non-interactive --load check-chat-render-cache.lisp
@@ -857,7 +864,6 @@ if [ "$full" = 1 ]; then
     # Q3-G2a：命令接受块路径参数（copy-block / describe-block / mark-block）。
     run_audit block-arguments sbcl --non-interactive \
         --load check-block-arguments.lisp
-    run_audit runtime-registry sbcl --non-interactive --load check-runtime-registry.lisp
     run_audit transcript-buffer sbcl --non-interactive --load check-transcript-buffer.lisp
     run_audit buffer-switch sbcl --non-interactive --load check-buffer-switch.lisp
     run_audit chat-reasoning sbcl --non-interactive --load check-chat-reasoning.lisp
@@ -872,7 +878,6 @@ if [ "$full" = 1 ]; then
     run_audit xref sbcl --non-interactive --load check-xref.lisp
     run_audit window-switch env SDL_VIDEODRIVER=offscreen \
         sbcl --non-interactive --load check-window-switch.lisp
-    run_audit package-runtime sbcl --non-interactive --load check-package-runtime.lisp
     run_audit packages sbcl --non-interactive --load check-packages.lisp
     run_audit package-lock sbcl --non-interactive --load check-package-lock.lisp
     run_audit theme env SDL_VIDEODRIVER=offscreen \
