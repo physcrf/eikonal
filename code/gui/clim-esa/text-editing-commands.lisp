@@ -65,6 +65,9 @@
 (bind-key 'text-editing-table '(:left) 'com-document-editor-left)
 (bind-key 'text-editing-table '(:right) 'com-document-editor-right)
 (bind-key 'text-editing-table '(#\Backspace) 'com-document-editor-backspace)
+;; Shift 不改变 Backspace 产生的字符，但它是独立手势（Shift-C-BS 删整行）；
+;; 单独按 Shift-BS 仍然退格。
+(bind-key 'text-editing-table '(#\Backspace :shift) 'com-document-editor-backspace)
 (bind-key 'text-editing-table '(:delete) 'com-document-editor-delete)
 (bind-key 'text-editing-table '(#\_ :control) 'com-document-editor-undo)
 (bind-key 'text-editing-table '(#\? :control) 'com-document-editor-redo)

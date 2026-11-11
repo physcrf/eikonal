@@ -393,6 +393,22 @@
                                'eikonal.editor.base::text-editing-table
                                '(#\Backspace :meta :shift))
                               'eikonal.editor.base::com-document-editor-kill-whole-line)))
+              ;; 光查表不够：真键盘的 Backspace 事件带字符，CLIM 以前会把 Shift 位
+              ;; 清掉，于是 Shift-C-Backspace 与 C-Backspace 撞车、解析成删词。
+              ;; 这里用真事件形状再验一遍手势匹配。
+              (let ((event (make-instance 'eikonal.clim:key-press-event
+                                          :sheet nil
+                                          :key-character #\Backspace
+                                          :key-name :backspace
+                                          :modifier-state
+                                          (logior eikonal.clim:+control-key+
+                                                  eikonal.clim:+shift-key+))))
+                (check "Shift-C-Backspace 的按键事件匹配整行删除"
+                       (eikonal.clim:event-matches-gesture-name-p
+                        event '(#\Backspace :control :shift)))
+                (check "Shift-C-Backspace 不再匹配 C-Backspace 删词"
+                       (not (eikonal.clim:event-matches-gesture-name-p
+                             event '(#\Backspace :control)))))
               (eikonal.editor.base::chat-input-set-text
                buffer (format nil "one two~%three four~%five") frame)
               (set-input-caret pane 12)

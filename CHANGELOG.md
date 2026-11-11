@@ -2,6 +2,8 @@
 
 ## 未发布
 
+- `Shift-C-Backspace` / `Shift-M-Backspace` 在输入框和编辑区恢复删整行：CLIM 手势
+  匹配不再把 Backspace 的 Shift 位清掉；单独 `Shift-Backspace` 仍然退格。
 - 输入框底下（统计行上方）不再露一像素残线：`CHAT-INPUT-PANE` 也打开
   `WHOLE-LINES-P`；光标行由 `ENSURE-CARET-VISIBLE` 把 descent 一起滚进视口，
   不会被整行裁掉。
