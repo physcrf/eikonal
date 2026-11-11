@@ -19,7 +19,7 @@
 DOCUMENT-SURFACE-PANE 的版面按 document revision / 宽度缓存；face 变了 revision 不动，
 这里显式丢掉它的布局缓存（行高/字宽/字体都跟 face 走）。"
   (when (typep pane 'document-surface-pane)
-    (ignore-errors (invalidate-document-surface-layout pane)))
+    (with-noted-errors ("theme-refresh-view:22") (invalidate-document-surface-layout pane)))
   ;; T8d-2 之后没有 fundamental view / eikonal.clim.view 这一层，窗格只剩 document surface。
   nil)
 
@@ -36,7 +36,7 @@ DOCUMENT-SURFACE-PANE 的版面按 document revision / 宽度缓存；face 变�
 (defun theme-pane-tree (pane)
   "PANE 和它的所有子窗格；用于把 rack 里的叶子窗格也遍历到。"
   (cons pane
-        (loop for child in (ignore-errors (eikonal.clim:sheet-children pane))
+        (loop for child in (with-noted-errors ("theme-pane-tree:39") (eikonal.clim:sheet-children pane))
               append (theme-pane-tree child))))
 
 (defun theme-frame-panes (frame)
@@ -44,8 +44,8 @@ DOCUMENT-SURFACE-PANE 的版面按 document revision / 宽度缓存；face 变�
 
 FRAME-PANES 在只有一个 pane 的 frame（比如 DOCUMENT-WINDOW）上可能直接返回那个 pane，
 而它可能是包着 DOCUMENT-WINDOW-PANE 的 rack；所以这里统一成列表并展开子窗格。"
-  (let ((panes (or (ignore-errors (eikonal.clim:frame-current-panes frame))
-                   (ignore-errors (eikonal.clim:frame-panes frame)))))
+  (let ((panes (or (with-noted-errors ("theme-frame-panes:47") (eikonal.clim:frame-current-panes frame))
+                   (with-noted-errors ("theme-frame-panes:48") (eikonal.clim:frame-panes frame)))))
     (remove-duplicates
      (cond ((null panes) '())
            ((listp panes)
@@ -55,13 +55,13 @@ FRAME-PANES 在只有一个 pane 的 frame（比如 DOCUMENT-WINDOW）上可能�
 
 (defun theme-pane-mode-line-p (pane)
   "这块窗格是不是底部/顶部那条 mode line（含 AI 顶栏）。"
-  (ignore-errors (typep pane 'eikonal.editor.base::info-pane)))
+  (with-noted-errors ("theme-pane-mode-line-p:58") (typep pane 'eikonal.editor.base::info-pane)))
 
 (defun theme-set-pane-colors (pane background foreground)
   "把 PANE 的底色/默认前景换掉；失败只跳过，不影响主题切换。"
-  (ignore-errors (setf (eikonal.clim:pane-background pane) background))
-  (ignore-errors (setf (eikonal.clim:medium-background pane) background))
-  (ignore-errors (setf (eikonal.clim:medium-foreground pane) foreground)))
+  (with-noted-errors ("theme-set-pane-colors:62") (setf (eikonal.clim:pane-background pane) background))
+  (with-noted-errors ("theme-set-pane-colors:63") (setf (eikonal.clim:medium-background pane) background))
+  (with-noted-errors ("theme-set-pane-colors:64") (setf (eikonal.clim:medium-foreground pane) foreground)))
 
 (defun apply-theme-to-frame (&optional frame)
   "把当前主题应用到 FRAME 的所有窗格，并强制重画；返回 FRAME。
@@ -70,7 +70,7 @@ FRAME-PANES 在只有一个 pane 的 frame（比如 DOCUMENT-WINDOW）上可能�
 因为某一种窗格（比如还没 graft 的）失败而整体回滚。"
   (let ((frame (or frame eikonal.clim:*application-frame*)))
     (when frame
-      (let* ((initial (or (ignore-errors
+      (let* ((initial (or (with-noted-errors ("apply-theme-to-frame:73")
                             (theme:face-background-ink :default nil))
                           eikonal.clim:+white+))
              (background-mode (if (< (theme-color-luminance initial) 0.5)
@@ -78,10 +78,10 @@ FRAME-PANES 在只有一个 pane 的 frame（比如 DOCUMENT-WINDOW）上可能�
                                   :light)))
         ;; 先改显示条件，再取一次颜色：defface 里按时段分的默认值会跟着变。
         (setf theme:*theme-display-background* background-mode)
-        (let ((background (or (ignore-errors
+        (let ((background (or (with-noted-errors ("apply-theme-to-frame:81")
                                 (theme:face-background-ink :default nil))
                               eikonal.clim:+white+))
-              (foreground (or (ignore-errors
+              (foreground (or (with-noted-errors ("apply-theme-to-frame:84")
                                 (theme:face-ink :default :foreground nil))
                               eikonal.clim:+black+)))
           (dolist (pane (theme-frame-panes frame))
@@ -89,28 +89,28 @@ FRAME-PANES 在只有一个 pane 的 frame（比如 DOCUMENT-WINDOW）上可能�
                 ;; 底部/顶部 mode line 走 `mode-line` face，而不是正文的 `default`。
                 (theme-set-pane-colors
                  pane
-                 (or (ignore-errors (theme:face-background-ink :mode-line nil))
+                 (or (with-noted-errors ("apply-theme-to-frame:92") (theme:face-background-ink :mode-line nil))
                      background)
-                 (or (ignore-errors (theme:face-ink :mode-line :foreground nil))
+                 (or (with-noted-errors ("apply-theme-to-frame:94") (theme:face-ink :mode-line :foreground nil))
                      foreground))
                 (progn
                   ;; 只改「底色还是上一个主题/默认白」的窗格；分隔线、聊天卡片这类
                   ;; 特意设过颜色的窗格保持自己的颜色。
-                  (let ((old (ignore-errors (eikonal.clim:pane-background pane))))
+                  (let ((old (with-noted-errors ("apply-theme-to-frame:99") (eikonal.clim:pane-background pane))))
                     (when (or (null old)
                               (theme-color-equal-p old eikonal.clim:+white+)
                               (and *theme-applied-background*
                                    (theme-color-equal-p old *theme-applied-background*)))
-                      (ignore-errors
+                      (with-noted-errors ("apply-theme-to-frame:104")
                        (setf (eikonal.clim:pane-background pane) background))
-                      (ignore-errors
+                      (with-noted-errors ("apply-theme-to-frame:106")
                        (setf (eikonal.clim:medium-background pane) background))))
-                  (ignore-errors
+                  (with-noted-errors ("apply-theme-to-frame:108")
                    (setf (eikonal.clim:medium-foreground pane) foreground))))
             (theme-refresh-view pane))
           (setf *theme-applied-background* background)
           (dolist (pane (theme-frame-panes frame))
-            (ignore-errors
+            (with-noted-errors ("apply-theme-to-frame:113")
              (eikonal.clim:redisplay-frame-pane frame pane :force-p t))))))
     frame))
 

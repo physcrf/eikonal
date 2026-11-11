@@ -7,7 +7,6 @@
 # 目标（方向，不是门禁）：季度末总数 ≤ 400；每两周至少清空一个文件。
 # count path
 24 code/gui/clim-esa/document-surface-paint.lisp
-18 code/gui/clim-esa/theme.lisp
 16 code/chat/harness/harness-status.lisp
 16 code/chat/watchdog.lisp
 15 code/gui/clim-esa/chat/chat-status.lisp
