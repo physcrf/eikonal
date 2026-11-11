@@ -64,6 +64,16 @@
         (dolist (run (getf block :runs))
           (write-string (or (getf run :text) "") out)))))
 
+(defun chat-markdown-code-nodes (blocks)
+  "把一段**连续**的代码行合成一个代码块节点；没有 markdown 时逐块退化成正文。"
+  (let ((tree (markdown-provider "MARKDOWN-CODE-TREE-NODES")))
+    (if tree
+        (mapcar (lambda (node)
+                  (eikonal.document:node-with-attributes
+                   node (append '(:compact t) (eikonal.document:node-attributes node))))
+                (funcall tree blocks))
+        (mapcan #'chat-markdown-block-nodes blocks))))
+
 (defun chat-markdown-block-nodes (block)
   "把一个 Markdown 块转成 document 节点。
 
@@ -211,8 +221,28 @@ dsh 主题不要正文的角色行，也不要内联时间（时间画在右侧�
             (list (eikonal.document:make-line-break)
                   (eikonal.document:make-line-break))))
        (t
-        (append (loop for block in (chat-message-markdown-blocks message)
-                      append (chat-markdown-block-nodes block))
+        (append (let ((result '())
+                     (blocks (chat-message-markdown-blocks message)))
+                 (loop while blocks
+                       for block = (pop blocks)
+                       do (if (eq (getf block :kind) :code)
+                              (let ((run (list block))
+                                    (block-start (getf block :block-start)))
+                                ;; 只合并**同一围栏**的连续代码行；两段内容相同但
+                                ;; 分属不同围栏的代码，靠 :BLOCK-START 区分，不能并成
+                                ;; 一张卡（check-chat-presentation 的「两块内容相同的
+                                ;; 代码各成一组」）。
+                                (loop while (and blocks
+                                                 (eq (getf (first blocks) :kind) :code)
+                                                 (eql (getf (first blocks) :block-start)
+                                                      block-start))
+                                      do (push (pop blocks) run))
+                                (setf result (nconc result
+                                                    (chat-markdown-code-nodes
+                                                     (nreverse run)))))
+                              (setf result (nconc result
+                                                  (chat-markdown-block-nodes block)))))
+                 result)
                 (list (eikonal.document:make-line-break))))))))
 
 (defvar *message-node-cache*

@@ -2,6 +2,9 @@
 
 ## 未发布
 
+- 聊天代码块按**围栏**合并连续代码行（`MARKDOWN-CODE-TREE-NODES`）：之前三行代码
+  会变成三张各一行的代码卡，卡间距看起来就是「空行」；现在一个围栏一张卡。两段
+  内容相同但分属不同围栏的代码仍各成一张卡（按 `:BLOCK-START` 分组）。
 - 修启动/切主题时的 `theme-refresh-view:22` 报错：它调用了一个已不存在的
   `INVALIDATE-DOCUMENT-SURFACE-LAYOUT`，导致主题换了但窗格布局缓存没丢，代码块会
   按旧 face 的版面只画出第一行。改用 `DOCUMENT-SURFACE-INVALIDATE-LAYOUT`。
