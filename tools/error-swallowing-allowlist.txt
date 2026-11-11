@@ -11,7 +11,6 @@
 16 code/chat/harness/harness-status.lisp
 16 code/chat/watchdog.lisp
 15 code/gui/clim-esa/chat/chat-status.lisp
-14 code/gui/clim-esa/main-surface.lisp
 12 code/gui/clim-esa/autosave.lisp
 12 code/gui/clim-esa/focus-target.lisp
 12 code/gui/clim-esa/help-topics.lisp

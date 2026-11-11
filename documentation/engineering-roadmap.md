@@ -160,6 +160,8 @@ Q3 的候选（编辑面，Genera 线）在 [editing-roadmap.md](editing-roadmap
   个）整条门禁红。
 - 2026-11-11：B1 把 `editor-edit-apply.lisp` 14 处清零；总数 503 → 489 处、
   108 → 107 个文件。
+- 2026-11-11：B1 把 `main-surface.lisp` 14 处清零；总数 489 → 475 处、
+  107 → 106 个文件。
 - 下一步：B1 继续清剩下的持久化/安装边界；nightly 攒连续天数。
 
 ## 3. Q2-A 正确性与回归（先做）

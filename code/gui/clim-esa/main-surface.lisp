@@ -23,7 +23,7 @@ document 位置用 BUFFER-DOCUMENT-POSITION 从行/列换；选区只在 mark �
 PANE 缺省取主编辑区当前窗格。
 "
   (let* ((pane (or pane
-                   (ignore-errors
+                   (with-noted-errors ("buffer-view-state-snapshot:26")
                      (editor-window eikonal.clim:*application-frame*))))
          (point (eikonal.text.editing:point buffer))
          (line (edit:cursor-line-number point))
@@ -31,7 +31,7 @@ PANE 缺省取主编辑区当前窗格。
          (caret (eikonal.base:document-line-column-position buffer line column))
          (selection nil)
          (scroll (and pane
-                      (ignore-errors
+                      (with-noted-errors ("buffer-view-state-snapshot:34")
                         (- (eikonal.clim:transform-position
                             (eikonal.clim:sheet-transformation pane) 0 0))))))
     (let* ((site (eikonal.text.editing:site buffer))
@@ -117,7 +117,7 @@ MODE 必须是 document-editable（txt/md 等）；返回 frame。已经开着�
              (frame (open-document-session
                      session
                      :title (format nil "~a — document surface"
-                                    (or (ignore-errors
+                                    (or (with-noted-errors ("open-buffer-in-document-surface:120")
                                           (eikonal.esclados.utils:name buffer))
                                         "buffer")))))
         (apply-view-state-to-session session caret selection scroll)
@@ -134,7 +134,7 @@ MODE 必须是 document-editable（txt/md 等）；返回 frame。已经开着�
             (document-position-line-column document caret)
           (eikonal.text.editing:move-cursor-to-line
            (eikonal.text.editing:point buffer) line column))))
-    (ignore-errors (eikonal.clim:frame-exit frame))
+    (with-noted-errors ("return-buffer-from-document-surface:137") (eikonal.clim:frame-exit frame))
     buffer))
 
 (define-internal-command (com-open-buffer-document-surface
@@ -246,7 +246,7 @@ T8d：WINDOW 可能**已经**是 document surface（主编区从开窗起就是�
 (defun main-surface-current-pane (frame)
   "FRAME 的主窗格：已经换过 surface 就是它，否则看当前编辑窗格是不是 surface。"
   (or (frame-main-surface-pane frame)
-      (let ((window (ignore-errors (editor-window frame))))
+      (let ((window (with-noted-errors ("main-surface-current-pane:249") (editor-window frame))))
         (and (typep window 'document-surface-pane) window))))
 
 (defun main-surface-put-session (frame session &key caret scroll)
@@ -255,10 +255,10 @@ T8d：WINDOW 可能**已经**是 document surface（主编区从开窗起就是�
     (cond
       (pane
        (document-surface-set-session pane session :caret caret :scroll scroll)
-       (ignore-errors (document-surface-sync-command-table frame))
+       (with-noted-errors ("main-surface-put-session:258") (document-surface-sync-command-table frame))
        pane)
       ((install-main-document-surface frame (editor-window frame) session)
-       (ignore-errors (document-surface-sync-command-table frame))
+       (with-noted-errors ("main-surface-put-session:261") (document-surface-sync-command-table frame))
        (frame-main-surface-pane frame)))))
 
 (defun main-surface-show-buffer (frame buffer)
@@ -301,8 +301,8 @@ T8d 之后主窗格从开窗起就是 surface，所以多数情况下这里只�
               (frame-main-surface-session frame)
               (frame-main-surface-original-session frame))
         (setf (frame-main-surface-original-session frame) nil)
-        (ignore-errors (document-surface-sync-command-table frame))
-        (ignore-errors (eikonal.clim:redisplay-frame-pane frame pane :force-p t))
+        (with-noted-errors ("open-main-document-surface:304") (document-surface-sync-command-table frame))
+        (with-noted-errors ("open-main-document-surface:305") (eikonal.clim:redisplay-frame-pane frame pane :force-p t))
         (mini:display-message "已切到 document surface")
         ;; 统一返回**窗格**（调用方/审计都按窗格用；session 走
         ;; DOCUMENT-SURFACE-SESSION 查）。
@@ -337,7 +337,7 @@ T8d 之后主窗格从开窗起就是 surface，所以多数情况下这里只�
          (format (base:document-format-for-path path))
          (frame eikonal.clim:*application-frame*))
     (if (and (typep frame 'eikonal)
-             (eq (ignore-errors (eikonal.clim:frame-state frame)) :enabled)
+             (eq (with-noted-errors ("open-tree-main-surface:340") (eikonal.clim:frame-state frame)) :enabled)
              ;; T8d：主编区从开窗起就是 document surface；tree 文档直接装进它。
              (typep (editor-window frame) 'document-surface-pane))
         (let* ((document (restart-case (base:tree-document-load path)
@@ -377,13 +377,13 @@ T8d 之后主窗格从开窗起就是 surface，所以多数情况下这里只�
 (defun remove-main-surface-extras (frame)
   "摘掉 surface 分窗出来的额外窗格，回 line view 前调用。"
   (dolist (pane (frame-main-surface-extra-panes frame))
-    (let ((group (ignore-errors (window-group-of frame pane))))
+    (let ((group (with-noted-errors ("remove-main-surface-extras:380") (window-group-of frame pane))))
       (when group
         (let ((parent (eikonal.clim:sheet-parent group)))
           (when parent
-            (ignore-errors (eikonal.clim:sheet-disown-child parent group)))))))
+            (with-noted-errors ("remove-main-surface-extras:384") (eikonal.clim:sheet-disown-child parent group)))))))
   (setf (frame-main-surface-extra-panes frame) nil)
-  (ignore-errors (layout-after-change frame))
+  (with-noted-errors ("remove-main-surface-extras:386") (layout-after-change frame))
   frame)
 
 (defun return-main-document-surface (&optional (frame eikonal.clim:*application-frame*)
@@ -416,13 +416,13 @@ T8b-2a：不再创建 text-pane、不再复制源码镜像缓冲区 —— line 
        :caret (eikonal.document:make-document-position 0 0)
        :scroll 0)
       ;; 已 graft 的 frame 换表会触发菜单栏重建（离屏 frame 会报 NO-APPLICABLE-METHOD），
-      ;; SYNC-COMMAND-TABLE 因此可能被 ignore-errors 吞掉；这里直接按只读 session 定表。
+      ;; SYNC-COMMAND-TABLE 因此可能被 with-noted-errors 吞掉；这里直接按只读 session 定表。
       (setf (eikonal.clim:frame-command-table frame)
             (eikonal.clim:find-command-table
              'eikonal.editor.base::document-surface-table))
       (unless keep-auto
         (setf (frame-main-surface-auto-p frame) nil))
-      (ignore-errors (eikonal.clim:redisplay-frame-pane frame pane :force-p t))
+      (with-noted-errors ("return-main-document-surface:425") (eikonal.clim:redisplay-frame-pane frame pane :force-p t))
       (mini:display-message "已回到 line view")
       (or (frame-main-surface-fallback-buffer frame) document))))
 (define-internal-command (com-toggle-main-document-surface
