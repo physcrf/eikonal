@@ -578,7 +578,7 @@ DOCUMENT-SURFACE-SET-CARET；这里原来只有 CHAT-INPUT-FOCUS，于是点输�
 QUEUE-CHAT-REFRESH 的 FULL）：那改的是已经画好的那一行的字，续画尾巴碰不到。"
   (let ((frame eikonal.clim:*application-frame*))
     (when (typep frame 'eikonal)
-      (refresh-chat-transcript frame))))
+      (refresh-chat-transcript frame :full t))))
 
 (eikonal.editor.base:define-internal-command (com-chat-refresh-status :name "Refresh the chat status line"
                                                       ;; global-table 的道理同 COM-CHAT-REFRESH：

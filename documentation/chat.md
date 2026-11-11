@@ -52,8 +52,9 @@
   （不铺段落空行 —— 实时块每 60ms 长一次，空行会把面板不停往下撑；正文一个字不截断）。
   跑着时同一工具的调用与结果并成一条（一个 bash，不再是「bash」+「bash 结果」两行）。
 - **回合收尾整段重放**：流式期间面板画的是逐块长出来的 live 文档，代码围栏可能被拆成
-  多块；正式消息进会话后，收尾排一次 `COM-CHAT-REFRESH-ALL`，按最终 Markdown 重新
-  分块。用户入口是 M-x `Refresh the chat panel (full)`。
+  多块；正式消息进会话后，收尾排一次 `COM-CHAT-REFRESH-ALL`，**先丢掉
+  `FRAME-CHAT-TRANSCRIPT-DOCUMENT` 缓存**再按最终 Markdown 重建。用户入口是 M-x
+  `Refresh the chat panel (full)`。
 - **跟底**：`CHAT-TRANSCRIPT-SURFACE-FOLLOW-P`。发消息、追加新内容、状态行那个 `↓`
   都会把它重新置上；滚轮往上翻、光标往上移（离开底部）才停。往上移光标会立刻停跟，
   否则下一次流式刷新把滚动条拉回底部、光标留在上面看不见（2026-11-11 修）。往下移

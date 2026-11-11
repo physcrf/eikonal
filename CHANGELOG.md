@@ -2,9 +2,9 @@
 
 ## 未发布
 
-- 回合结束改为**整段重放**聊天面板；流式期间被拆开的代码围栏（代码卡里两行之间多出
-  一截空白）在收尾时按最终 Markdown 重新分块。另加 M-x
-  `Refresh the chat panel (full)` 入口。
+- 回合结束改为**整段重放**聊天面板，并丢掉转录 document 缓存：流式期间被拆开的
+  代码围栏（代码卡里两行之间多出一截空白）在收尾时按最终 Markdown 重新分块。
+  另加 M-x `Refresh the chat panel (full)` 入口（同样丢缓存重建）。
 - 代码块行高按字体的 0.78 收窄（等宽字体的 ascent 把整行撑满，同字号下比正文松）；
   正文行高不动。像素基线 `code-*` 已重建。
 - `Shift-C-Backspace` / `Shift-M-Backspace` 在输入框和编辑区恢复删整行：CLIM 手势

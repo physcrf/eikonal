@@ -986,7 +986,7 @@ C-c C-w 因此复制整条消息，而不是光标所在的那一个 run。"
 重新投影一次。"
   (let ((frame eikonal.clim:*application-frame*))
     (when (typep frame 'eikonal)
-      (refresh-chat-transcript frame))))
+      (refresh-chat-transcript frame :full t))))
 
 (eikonal.editor.base:define-user-command (chat-transcript-follow :from com-chat-transcript-follow
                                             :name "Follow the chat in *chat-transcript*"
