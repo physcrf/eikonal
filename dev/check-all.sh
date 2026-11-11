@@ -692,6 +692,8 @@ if [ "$full" = 1 ]; then
 
 
     run_audit audit-contract sbcl --non-interactive --load check-audit-contract.lisp
+    # B1 基础设施：with-noted-errors 的去重语义 + 多线程写表。
+    run_audit query-errors sbcl --non-interactive --load check-query-errors.lisp
     run_audit revision-keys sbcl --non-interactive --load check-revision-keys.lisp
     run_audit fold sbcl --non-interactive --load check-fold.lisp
     run_audit font-metrics sbcl --non-interactive --load check-font-metrics.lisp

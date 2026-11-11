@@ -171,6 +171,11 @@ Q3 的候选（编辑面，Genera 线）在 [editing-roadmap.md](editing-roadmap
   若要继续压，先按文件写清保留理由。
 - 2026-11-11：B1 继续（目标之后的可选清理）——`help-data.lisp`（11）与
   `chat-transcript-follow.lisp`（11）清零；总数 394 → 372 处、101 → 99 个文件。
+- 2026-11-11：B1 基础设施的两个发现——(1) `platform-query` **宏与平台函数同名**
+  （`platform-command.lisp` 里的 `(defun platform-query (op args ...)` 把宏覆盖了；
+  调用点在编译期展开过所以门禁没炸，运行时 `macro-function` 是 NIL）。宏删掉，76 处
+  调用点改用 `WITH-NOTED-ERRORS`；(2) 新增审计 `check-query-errors`：返回值/去重语义
+  + 8 线程并发写去重表（SBCL 的 hash-table 并发检查），8 项。
 - 下一步：nightly 攒连续天数；G2b presentation；Q3 剩余项。
 
 ### 2.3 Q2 收口盘点（2026-11-11）

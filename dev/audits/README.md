@@ -1,4 +1,4 @@
-> 2026-11-10。共 135 个 `check-*.lisp` + 2 个 `check-*.sh`；`--full` 跑其中 133 个核心审计，
+> 2026-11-10。共 136 个 `check-*.lisp` + 2 个 `check-*.sh`；`--full` 跑其中 134 个核心审计，
 > `check-package-workspace`、`check-eikon-cross`、`check-auto-load`、`check-package-api-boundary`
 > 由 `make packages` 调用；`check-font-metrics` / `check-glyph-dump` 有断言，也在 `--full` 里。
 > 数字会随开发变化，权威列表用 `ls check-*`。
@@ -39,7 +39,7 @@ sbcl --non-interactive --load check-document-model.lisp
 表里加一行。承重审计再在 `manifest.sexp` 的 `:audits` 里加路径映射；其余自动算
 未映射（`--changed` 会回落 `--full`）。三处对不上会被 `check-audit-contract` 拦下。
 
-## 审计索引（137 个脚本；`--full` 跑 133 个）
+## 审计索引（138 个脚本；`--full` 跑 134 个）
 
 | 审计 | 覆盖 |
 | --- | --- |
@@ -47,6 +47,7 @@ sbcl --non-interactive --load check-document-model.lisp
 | `check-action-space` | 动作空间四档：可见集 = 契约 §2、隐藏即 UNKNOWN_TOOL、逐 agent 限制、restrict 失败回滚创建、会话事件 last-wins、晚注册 fail-open |
 | `check-ai-status-bar` | AI 顶栏的纯数据/标签函数：标签、权限项、右侧计数（不开窗） |
 | `check-approval-bridge` | 审批桥：approval/request 的问答形状、允许/拒绝/取消映射、无界面时 fail closed |
+| `check-query-errors` | B1：`with-noted-errors` 的返回值/去重语义 + 多线程写去重表不报并发错误 |
 | `check-audit-contract` | 每个脚本有失败退出路径（静态契约）；README / groups / manifest 与门禁注册表一致 |
 | `check-auto-load` | 启动自动加载 none/selected/all 与禁用状态 |
 | `check-body-font` | 正文/字体度量 |

@@ -9,10 +9,6 @@
 
 (cl:in-package #:eikonal.editor.base)
 
-(defmacro platform-query ((context) &body body)
-  "平台查询的 IGNORE-ERRORS：现在展开到 WITH-NOTED-ERRORS（base/query-errors.lisp）。"
-  `(with-noted-errors (,context) ,@body))
-
 ;;; ---------------------------------------------------------------------------
 ;;; 可用性与小工具
 ;;; ---------------------------------------------------------------------------
@@ -26,8 +22,8 @@
   "把 NAME（符号名/M-x 显示名/包限定名）解析成符号；找不到给 NIL。"
   (when (and name (plusp (length (string-trim '(#\Space) name))))
     (let ((name (string-trim '(#\Space #\Tab #\Return #\Newline) name)))
-      (or (platform-query ("platform-runtime-symbol:25") (help-find-symbol name :kind :any))
-          (platform-query ("platform-runtime-symbol:26") (read-command-argument name))
+      (or (with-noted-errors ("platform-runtime-symbol:25") (help-find-symbol name :kind :any))
+          (with-noted-errors ("platform-runtime-symbol:26") (read-command-argument name))
           (find-symbol (string-upcase name) :cl)
           (find-symbol (string-upcase name) :cl-user)))))
 
@@ -61,7 +57,7 @@
                      (cond ((macro-function symbol))
                            ((fboundp symbol) (symbol-function symbol))))))
     (when (and thing (platform-runtime-available-p))
-      (platform-query ("platform-lisp-arglist:60")
+      (with-noted-errors ("platform-lisp-arglist:60")
         (list :name (string-downcase (symbol-name symbol))
               :arglist (platform-runtime-print
                         (sb-introspect:function-lambda-list thing)))))))
@@ -72,22 +68,22 @@
          (kind (and symbol (platform-lisp-kind symbol))))
     (when symbol
       (multiple-value-bind (path offset line)
-          (platform-query ("platform-lisp-describe:71") (help-symbol-source-info symbol :kind :any))
+          (with-noted-errors ("platform-lisp-describe:71") (help-symbol-source-info symbol :kind :any))
         (declare (ignore offset))
         (list :name (string-downcase (symbol-name symbol))
               :package (package-name (symbol-package symbol))
               :kind kind
               :value (when (boundp symbol)
                        (platform-runtime-print (symbol-value symbol) 500))
-              :documentation (or (platform-query ("platform-lisp-describe:78") (documentation symbol 'function))
-                                 (platform-query ("platform-lisp-describe:79") (documentation symbol 'variable))
-                                 (platform-query ("platform-lisp-describe:80") (documentation symbol 'type)))
+              :documentation (or (with-noted-errors ("platform-lisp-describe:78") (documentation symbol 'function))
+                                 (with-noted-errors ("platform-lisp-describe:79") (documentation symbol 'variable))
+                                 (with-noted-errors ("platform-lisp-describe:80") (documentation symbol 'type)))
               :arglist (and (member kind '(:function :macro))
                             (getf (platform-lisp-arglist name) :arglist))
               :source (when path
                         (list :path (namestring path) :line line))
               :serializable (and (boundp symbol)
-                                 (platform-query ("platform-lisp-describe:86")
+                                 (with-noted-errors ("platform-lisp-describe:86")
                                    (typep (symbol-value symbol)
                                           '(or number string symbol list)))))))))
 
@@ -98,7 +94,7 @@
 #+sbcl
 (defun platform-source-line (source offset)
   (declare (ignore source))
-  (platform-query ("platform-source-line:97")
+  (with-noted-errors ("platform-source-line:97")
     (let ((path (sb-introspect:definition-source-pathname source)))
       (and path (help-line-at-character-offset path offset)))))
 
@@ -109,7 +105,7 @@
 
 #+sbcl
 (defun platform-caller-name (function)
-  (let ((name (platform-query ("platform-caller-name:108") (sb-kernel::fun-name function))))
+  (let ((name (with-noted-errors ("platform-caller-name:108") (sb-kernel::fun-name function))))
     (cond ((symbolp name) (string-downcase (symbol-name name)))
           ((and (consp name) (symbolp (first name)))
            (format nil "~(~a~) ~a" (first name) (rest name)))
@@ -121,7 +117,7 @@
     (let* ((symbol (platform-runtime-symbol name))
            (function (and symbol (fboundp symbol) (symbol-function symbol)))
            (callers (and function
-                         (platform-query ("platform-lisp-callers:120")
+                         (with-noted-errors ("platform-lisp-callers:120")
                            (sb-introspect:find-function-callers function)))))
       (when function
         (list :name (string-downcase (symbol-name symbol))
@@ -130,16 +126,16 @@
               (loop for caller in callers
                     for index from 0
                     while (< index limit)
-                    for source = (platform-query ("platform-lisp-callers:129")
+                    for source = (with-noted-errors ("platform-lisp-callers:129")
                                    (sb-introspect:find-definition-source caller))
                     collect (list :name (platform-caller-name caller)
                                   :path (and source
-                                             (platform-query ("platform-lisp-callers:133")
+                                             (with-noted-errors ("platform-lisp-callers:133")
                                                (namestring
                                                 (sb-introspect:definition-source-pathname
                                                  source))))
                                   :line (and source
-                                             (platform-query ("platform-lisp-callers:138")
+                                             (with-noted-errors ("platform-lisp-callers:138")
                                                (let ((offset
                                                        (sb-introspect:definition-source-character-offset
                                                         source)))
@@ -174,13 +170,13 @@ ALL 为真用 MACROEXPAND（反复展开），否则 MACROEXPAND-1。"
         (list :name (string-downcase (symbol-name (class-name class)))
               :superclasses (mapcar (lambda (super)
                                       (string-downcase (symbol-name (class-name super))))
-                                    (platform-query ("platform-lisp-class:173")
+                                    (with-noted-errors ("platform-lisp-class:173")
                                                     (sb-mop:class-direct-superclasses class)))
               :slots (mapcar (lambda (slot)
                                (string-downcase
                                 (symbol-name (sb-mop:slot-definition-name slot))))
-                             (platform-query ("platform-lisp-class:177") (sb-mop:class-slots class)))
-              :documentation (platform-query ("platform-lisp-class:178") (documentation class t)))))))
+                             (with-noted-errors ("platform-lisp-class:177") (sb-mop:class-slots class)))
+              :documentation (with-noted-errors ("platform-lisp-class:178") (documentation class t)))))))
 
 (defun platform-lisp-system ()
   "宿主实现的版本、features、已加载系统与包数量。"
@@ -192,7 +188,7 @@ ALL 为真用 MACROEXPAND（反复展开），否则 MACROEXPAND-1。"
                                     (remove-if-not #'keywordp
                                                    (copy-list *features*))))
           :systems (sort (mapcar #'string-downcase
-                                 (platform-query ("platform-lisp-system:190") (asdf:already-loaded-systems)))
+                                 (with-noted-errors ("platform-lisp-system:190") (asdf:already-loaded-systems)))
                          #'string-lessp)
           :packages (length (list-all-packages)))))
 
