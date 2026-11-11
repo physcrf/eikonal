@@ -185,14 +185,16 @@ Q3 的候选（编辑面，Genera 线）在 [editing-roadmap.md](editing-roadmap
 | B1 | `ignore-errors` 652 → **394 处 / 101 个文件**，达到季度 ≤400 |
 | B2 | `make test-fast` 墙钟 ~2.5s（预算 5s）；`eikonal.document/tests` 25 项、typesetting 111 项 |
 | B3 | 预热带从审计派生；每审计私有 fasl 树（hardlink，75ms）；`--jobs 4` 竞争关掉 |
-| B4 | 每晚 `--full --jobs 1` + 归档/note/`--status`；**连续 7 天**等墙钟（2026-11-11 首夜红，0 天） |
+| B4 | 每晚 `--full --jobs 1` + 归档/note/`--status`；**连续 7 天**等墙钟（2026-11-11 首夜红，同日补跑绿，**1/7**） |
 | C1a/C1b | 导出 492 → **332**（109 stable / 82 experimental / 141 internal，private 160）；决定记录在 decisions.md |
 | C2 | `:long-line-1mb`（100ms/7MB）与 `:word-motion-20k`（7ms/5MB）进预算 |
 | C3 | `dev/review-invariants.md` 十条问题 + trailer 检查，**已转 `--strict`**，窗口缺 0/20 |
 | C4 | decisions.md 表 + `Removed:` 检查（删除类缺 0/2） |
 
 **开放项**：B4 的连续绿天数（需要每天有一次夜间跑；机器没有可用调度器，靠手动
-`dev/tools/nightly-gate.py --once` 或以后接上 systemd/cron）。
+`dev/tools/nightly-gate.py --once` 或以后接上 systemd/cron）。2026-11-11：首夜
+（03:33）因 fasl rename 竞争红，修掉后同日 09:50 补跑 `--jobs 1`，133 个审计全绿、
+`:retried` 0——当天按补跑记绿，**连续 1/7**。
 
 ## 3. Q2-A 正确性与回归（先做）
 
