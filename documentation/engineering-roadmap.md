@@ -176,6 +176,9 @@ Q3 的候选（编辑面，Genera 线）在 [editing-roadmap.md](editing-roadmap
   调用点在编译期展开过所以门禁没炸，运行时 `macro-function` 是 NIL）。宏删掉，76 处
   调用点改用 `WITH-NOTED-ERRORS`；(2) 新增审计 `check-query-errors`：返回值/去重语义
   + 8 线程并发写去重表（SBCL 的 hash-table 并发检查），8 项。
+- 2026-11-11：把 platform-query 事故变成机械检查——`tools/check-name-collisions.py`
+  扫描 `code/` 与 `esclados/`，同一个名字既是宏又是函数/泛型就红（当前 293 个文件
+  0 对，带 `--self-test` 自证能抓到事故形态）；接进结构门禁与 `make collisions`。
 - 下一步：nightly 攒连续天数；G2b presentation；Q3 剩余项。
 
 ### 2.3 Q2 收口盘点（2026-11-11）

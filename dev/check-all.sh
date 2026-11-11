@@ -296,6 +296,8 @@ python3 "$eikonal/tools/check-style.py" --tracked
 python3 "$eikonal/tools/check-file-size.py"
 # Q2-B1：ignore-errors 棘轮，per-file allowlist 只减不增（tools/check-error-swallowing.py）。
 python3 "$eikonal/tools/check-error-swallowing.py"
+# 同一个名字不能既是宏又是函数/泛型（2026-11-11 的 platform-query 覆盖事故）。
+python3 "$eikonal/tools/check-name-collisions.py"
 # Q2-C3：承重提交的 Invariant/Verified trailer。2026-11-11 起是门禁红：判据是
 # 「最近 20 个承重提交缺 ≤ 2」与「删除类提交缺 Removed ≤ 2」。
 python3 "$eikonal/tools/check-commit-trailers.py" --strict
