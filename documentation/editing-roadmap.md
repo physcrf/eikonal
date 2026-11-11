@@ -140,6 +140,13 @@ M-x 的 `(block 'block ...)`、右键 translator 与 `mark-block` 共用它；�
 逐 kind 铺。`:table-cell` 仍不可寻址（markdown 表格是 codec 的 `:table` 块，不是
 节点），等树模型给单元格路径后再接。
 
+**记录夹具的第三次尝试（2026-11-11）**：学会了收尾——`sb-ext:exit :code 0 :abort t`
+绕开 SDL teardown（platform-same-source 也这么做）；`with-output-to-output-record` +
+`standard-sequence-output-record` 能捕获文本输出记录，但块 presentation 没有出现在
+记录树里，直接调 `present-block-path` 反而卡住。结论：**不在此环境里做记录夹具**，
+`PAINT-BLOCK-FRAME → PRESENT-BLOCK-PATH` 的守卫已有 raster 断言，真实 frame 的绘制
+由 document-surface/chat-surface 审计覆盖。
+
 **还没做**：`document-block-path` 的 `accept`（把 presentation 当作命令参数交回）。
 
 ### G3s 先摸 CLIM 的增量重画（spike）
