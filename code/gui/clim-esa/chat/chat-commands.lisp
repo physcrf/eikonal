@@ -986,7 +986,18 @@ C-c C-w 因此复制整条消息，而不是光标所在的那一个 run。"
 重新投影一次。"
   (let ((frame eikonal.clim:*application-frame*))
     (when (typep frame 'eikonal)
-      (refresh-chat-transcript frame :full t))))
+      (refresh-chat-transcript frame :full t)
+      ;; 如果当前看的是 C-c C-d 的聊天 document 窗口，那块 surface 也要按新
+      ;; document 重排；只刷主面板不会动它。
+      (let ((document-window *chat-document-window*)
+            (session (frame-chat-session frame)))
+        (when (and document-window session
+                   (member (eikonal.clim:frame-state document-window)
+                           '(:enabled :shrunk)))
+          (setf (document-editor-refresh-builder document-window)
+                (lambda () (chat-document-for-session session)))
+          (refresh-read-only-document-session
+           document-window (chat-document-for-session session)))))))
 
 (eikonal.editor.base:define-user-command (chat-transcript-follow :from com-chat-transcript-follow
                                             :name "Follow the chat in *chat-transcript*"
