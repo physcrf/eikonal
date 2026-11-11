@@ -2,7 +2,7 @@
 
 ## 未发布
 
-- 代码块行高按字号的 0.86 收窄（等宽字体的 ascent 把整行撑满，同字号下比正文松）；
+- 代码块行高按字体的 0.78 收窄（等宽字体的 ascent 把整行撑满，同字号下比正文松）；
   正文行高不动。像素基线 `code-*` 已重建。
 - `Shift-C-Backspace` / `Shift-M-Backspace` 在输入框和编辑区恢复删整行：CLIM 手势
   匹配不再把 Backspace 的 Shift 位清掉；单独 `Shift-Backspace` 仍然退格。

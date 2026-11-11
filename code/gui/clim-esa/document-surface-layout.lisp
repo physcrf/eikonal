@@ -46,11 +46,12 @@
 版面缓存按 metrics 对象区分（每个窗格一份，里面就是这条流），所以这个动态变量
 不会让两个窗格的版面串味。")
 
-(defparameter +code-block-line-height-ratio+ 0.86
-  "代码块行高相对字号的倍数。
+(defparameter +code-block-line-height-ratio+ 0.78
+  "代码块行高相对字体 ascent+descent 的倍数。
 
 等宽字体的 ascent 把行距全吃进去（26pt 的 fix 字体 ascent≈26、descent=0），
-同样字号下代码行看起来比正文松一大截。代码块按字号的 0.86 收一行，正文不动。")
+同样字号下代码行看起来比正文松一大截。0.78 是下限：再低头部/带 descender 的行
+会碰在一起（g/p/q 实测行间只剩 1px）。正文不动。")
 
 (defvar *document-surface-style-base-context* nil
   "本次排版的基准 render-context（正文族/面 + 数字字号）。
