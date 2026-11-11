@@ -225,8 +225,9 @@ buffer id；聊天结果节点渲染成可点的 presentation。**判据**：age
 都解析到同一节点）。`copy-block` / `describe-block` / `mark-block` 声明
 `:agent-callable :yes`；`check-block-arguments` 断言 agent 传路径字符串时解析回
 **同一个块**（17 项）。鼠标右键、`C-h .`、M-x、agent 四条入口对同一个块给出同一
-参数类型——判据里的「三端同参」在块这一层已成立。**还没做**：表格 cell（受树模型
-限制）、聊天结果里的可点 presentation（跨仓 harness）。
+参数类型——判据里的「三端同参」在块这一层已成立。**还没做**：表格 cell（受树模型限制）、聊天结果里的可点 presentation（跨仓 harness，
+设计笔记见 [archive/2026-11-G5-agent-presentation-notes.md](archive/2026-11-G5-agent-presentation-notes.md)：
+推荐 `editor-bridge` 的显式 `present` 动作，而不是给所有工具结果加结构化路径）。
 
 **跨仓**：`editor-bridge` 与工具结果在 `eikonal.harness` 一侧，本项是跨仓任务；
 G1 的类型表会进 `eikonal.api`，计划升 v14。契约写进
