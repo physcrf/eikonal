@@ -2,6 +2,11 @@
 
 ## 未发布
 
+- 排版度量缓存（`*CLIM-RUN-CACHE*` / `*CLIM-CHAR-WIDTH-CACHE*`）改为
+  `:synchronized t`：多个文档窗口的 display 线程会同时读写它们，SBCL 会报
+  `Unsafe concurrent operations on hash-table`（`check-document-window` 抓到过；
+  以前误判成去重表，去重表的锁保留）。
+
 - 链接打开：`*link-opened-hook*` 在「外部打开器成功」与「复制到 kill ring」两条
   出口都触发（以前只有复制分支），失败不触发；`link-system.md` 写清 link 历史
   （每窗 URL）与 `M-,`（源码位置栈）的边界。

@@ -5,14 +5,20 @@
 ;;;; 逐字一致，T5b/T6 再按 raster 对照决定是否整段量。
 (cl:in-package #:eikonal.editor.base)
 
-(defvar *clim-run-cache* (make-hash-table :test #'equal)
-  "整段 measure-run 缓存：key 是 (text-style . string)。")
+(defvar *clim-run-cache* (make-hash-table :test #'equal :synchronized t)
+  "整段 measure-run 缓存：key 是 (text-style . string)。
+
+:Synchronized——多个文档窗口的 display 线程会同时读写它（SBCL 的
+Unsafe concurrent operations 检查在 check-document-window 上抓到过）。")
 
 (defvar *clim-run-cache-limit* 8192
   "整段缓存的上限；超过就整表丢掉。键是任意正文串，不设上限的话长会话/长文档会一直涨。")
 
-(defvar *clim-char-width-cache* (make-hash-table :test #'equal)
-  "跨 metrics 实例的字符宽度缓存；key 是 (text-style . char)。")
+(defvar *clim-char-width-cache* (make-hash-table :test #'equal :synchronized t)
+  "跨 metrics 实例的字符宽度缓存；key 是 (text-style . char)。
+
+:Synchronized——这是真正被两个 frame 的 display 线程同时命中的那张表；
+check-document-window 的 Unsafe concurrent operations（COUNT 43）就是它。")
 
 (defvar *clim-char-width-cache-limit* 65536
   "字符宽度缓存上限；中文/emoji 多、样式多时会累积，超过就整表丢掉重算。")
