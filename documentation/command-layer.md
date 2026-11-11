@@ -105,6 +105,7 @@
 | `save-buffer` | `com-save-buffer` | `C-x C-s`（普通函数改名为 `save-buffer-file`） |
 | `execute-extended-command` | `com-execute-extended-command` | `M-x` |
 | `chat-transcript-buffer` / `new-chat` / `chat-interrupt` … | `com-chat-*` | `C-c C-t` / `C-x n` / `C-c C-c` |
+| `list-chats` | `com-list-chats` | `C-x l` |
 | `comment-line` / `uncomment-line` | `com-comment-line` / `com-uncomment-line` | `M-;` / `C-M-;`（没有缩进命令，`TAB` 不绑缩进） |
 | `complete-at-point` / `help-follow-link-at` / `set-mode` | `com-complete-at-point` … | `C-M-i` / mouse / M-x |
 | `list-kill-ring` / `refresh-read-only` / `show-document-window` | `com-list-kill-ring` … | `C-c C-y` / M-x / `C-c v` |

@@ -39,36 +39,48 @@
         :kind (or (getf message :kind) :text)
         :text (getf message :text)))
 
+(defun chat-session-files ()
+  "本机已有的会话文件，新的在前。
+
+分层之后会话在 `chats/<工作区>/*.lisp`；也把旧的扁平 `chats/*.lisp` 扫进来，分层之前
+留下的文件还没搬时也能取样。"
+  (let ((files (and (probe-file *chat-dir*)
+                    (directory (merge-pathnames "*.lisp" *chat-dir*)))))
+    (when (probe-file *chat-dir*)
+      (dolist (dir (uiop:subdirectories *chat-dir*))
+        (setf files (append files (directory (merge-pathnames "*.lisp" dir))))))
+    (sort files #'string> :key #'namestring)))
+
 (defun main ()
-  (let* ((path (first (directory (merge-pathnames "*.lisp" *chat-dir*))))
-         (messages (chat-messages path))
-         (usable (remove-if-not #'usable-p messages))
-         (step (max 1 (floor (length usable) *fixtures*)))
-         (picked '()))
+  (let ((path (first (chat-session-files))))
     (unless path
       (format t "~&没有找到会话文件：~a~%" *chat-dir*)
       (uiop:quit 1))
-    (loop for index from 0 below (length usable) by step
-          while (< (length picked) *fixtures*)
-          do (push (subseq usable index (min (length usable) (+ index *per-fixture*)))
-                   picked))
-    (setf picked (nreverse picked))
-    (ensure-directories-exist *out-dir*)
-    (loop for segment in picked
-          for number from 1
-          do (with-open-file (out (merge-pathnames (format nil "~3,'0d.sexp" number) *out-dir*)
-                                  :direction :output :if-exists :supersede
-                                  :if-does-not-exist :create
-                                  :external-format :utf-8)
-               (let ((*print-pretty* t) (*print-length* nil) (*print-level* nil))
-                 (prin1 (list :source (file-namestring path)
-                              :start number
-                              :messages (mapcar #'clean segment))
-                        out))
-               (terpri out)))
-    (format t "~&写了 ~d 段 fixture 到 ~a（源：~d 条消息里可用的 ~d 条）~%"
-            (length picked) *out-dir* (length messages) (length usable))
-    (finish-output)
-    (uiop:quit 0)))
+    (let* ((messages (chat-messages path))
+           (usable (remove-if-not #'usable-p messages))
+           (step (max 1 (floor (length usable) *fixtures*)))
+           (picked '()))
+      (loop for index from 0 below (length usable) by step
+            while (< (length picked) *fixtures*)
+            do (push (subseq usable index (min (length usable) (+ index *per-fixture*)))
+                     picked))
+      (setf picked (nreverse picked))
+      (ensure-directories-exist *out-dir*)
+      (loop for segment in picked
+            for number from 1
+            do (with-open-file (out (merge-pathnames (format nil "~3,'0d.sexp" number) *out-dir*)
+                                    :direction :output :if-exists :supersede
+                                    :if-does-not-exist :create
+                                    :external-format :utf-8)
+                 (let ((*print-pretty* t) (*print-length* nil) (*print-level* nil))
+                   (prin1 (list :source (file-namestring path)
+                                :start number
+                                :messages (mapcar #'clean segment))
+                          out))
+                 (terpri out)))
+      (format t "~&写了 ~d 段 fixture 到 ~a（源：~d 条消息里可用的 ~d 条）~%"
+              (length picked) *out-dir* (length messages) (length usable))
+      (finish-output)
+      (uiop:quit 0))))
 
 (main)

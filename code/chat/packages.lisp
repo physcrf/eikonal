@@ -74,6 +74,9 @@
    #:inherit-chat-anchor
    #:register-chat-session
    #:all-chat-sessions
+   ;; 一个工作区（锚点目录）下的一整串对话：列出来、切回去（见 SESSION-REGISTRY.LISP）
+   #:chat-workspace-sessions
+   #:switch-chat-session
    #:chat-session-backend
    ;; 后端给这条对话的持久身份（dsh 是 session id）；跨进程续聊靠它，见 CHAT-BACKEND-OPEN
    #:chat-session-backend-session
@@ -174,6 +177,11 @@
    ;; 会话落盘（见 STORE.LISP）：状态目录、落盘文件、读回与写出。
    #:chat-state-directory
    #:chat-store-pathname
+   ;; 工作区（锚点目录）在 chats/ 下的那一层：目录名规则与目录本身（见 STORE.LISP）
+   #:chat-workspace-key
+   #:chat-workspace-directory
+   ;; 一条会话的落盘文件：chats/<工作区>/<id>.lisp
+   #:chat-session-pathname
    #:chat-store-save
    #:chat-store-load
    #:*chat-store-error-hook*

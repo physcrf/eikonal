@@ -141,6 +141,8 @@
                (:file "chat/chat-status")
                ;; 命令表与按键，见 chat-commands.lisp。放在 status 之后：命令会调状态函数。
                (:file "chat/chat-commands")
+               ;; 在工作区里切换对话（C-x l）：从 chat-commands 拆出（文件大小 ratchet）。
+               (:file "chat/chat-switch")
                ;; C-s / C-r 字面量增量搜索（输入框为空时搜对话历史），见 isearch.lisp。
                (:file "isearch")
                ;; Phase F：主编辑区 ↔ document surface 的 view state 迁移与切窗格。

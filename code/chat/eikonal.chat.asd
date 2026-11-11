@@ -39,5 +39,7 @@
                ;; 消息的 document 投影（message-node）；排在 MARKDOWN 之后，用它的行切分。
                (:file "message-node")
                (:file "message-node-session")
+               ;; 落盘的磁盘布局（状态目录、工作区目录名、会话文件路径、按目录扫）。
+               (:file "workspace")
                (:file "store")
                (:file "watchdog")))

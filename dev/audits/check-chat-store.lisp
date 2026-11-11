@@ -47,11 +47,15 @@
                   (uiop:ensure-directory-pathname *state-dir*) :validate t))
   (ensure-directories-exist (uiop:ensure-directory-pathname *state-dir*)))
 
-(defun read-store-file ()
-  "把落盘文件读成一个 plist —— 和读取端一个规矩（`*read-eval*` 绑 NIL）。"
+(defun read-form-at (path)
+  "把 PATH 读成一个 form —— 和读取端一个规矩（`*read-eval*` 绑 NIL）。"
   (let ((*read-eval* nil))
-    (with-open-file (in (eikonal.chat:chat-store-pathname) :external-format :utf-8)
+    (with-open-file (in path :external-format :utf-8)
       (read in nil nil))))
+
+(defun read-store-file ()
+  "把旧版单文件读成一个 plist。"
+  (read-form-at (eikonal.chat:chat-store-pathname)))
 
 (defun file-string (path)
   "把整个文件读成一个字符串（用来搜「某段话在不在里面」）。"
@@ -550,6 +554,165 @@
     (sb-posix:chmod (namestring root) #o755)
     (setf (uiop:getenv "EIKONAL_STATE_DIR") *state-dir*)
     (clear-state-dir)))
+
+;;; ---------------------------------------------------------------------------
+;;; 7. 工作区分层：一个锚点目录一层 chats/<工作区>/
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 2026-11-12 起会话不再平铺在 chats/ 下，而是每个**工作区**（锚点目录）一个子目录：
+;;;
+;;;   chats/<slug-hash>/<会话 id>.lisp    一条对话一个文件
+;;;   chats/<slug-hash>/workspace.sexp    挂载记录（锚点 + 当前会话）
+;;;
+;;; 这一段钉住四件事：目录名的形状（可读 + 哈希去重）、文件真的在那一层、记录里的
+;;; `:CURRENT` 跟着「切回旧对话」走、以及旧的扁平 chats/<id>.lisp 读一条就搬进去。
+
+(defun workspace-record (anchor)
+  (read-form-at (eikonal.chat::chat-workspace-record-pathname anchor)))
+
+(defun workspace-subdirectories ()
+  (uiop:subdirectories (eikonal.chat::chat-store-directory)))
+
+(reset-store)
+(clear-state-dir)
+(let* ((anchor #p"/tmp/eikonal-chat-store-audit/workspace-proj/")
+       (key (eikonal.chat:chat-workspace-key anchor))
+       (session (eikonal.chat:chat-session-for-anchor anchor)))
+  (eikonal.chat:chat-append-message session :user "分层之后的一条")
+  (eikonal.chat:chat-store-save)
+  (check "工作区目录名 = 可读 slug + 8 位十六进制哈希"
+         (let ((suffix (subseq key (max 0 (- (length key) 8)))))
+           (and (search "workspace-proj-" key)
+                (= (length suffix) 8)
+                (every (lambda (ch) (digit-char-p ch 16)) suffix)))
+         key)
+  (check "同一个锚点每次算出的工作区目录名一样（哈希稳定）"
+         (string= key (eikonal.chat:chat-workspace-key anchor)))
+  (check "不同路径即使目录名一样也落在不同工作区"
+         (not (string= key (eikonal.chat:chat-workspace-key
+                            #p"/tmp/eikonal-chat-store-audit/other/workspace-proj/"))))
+  (check "会话文件在 chats/<工作区>/<id>.lisp"
+         (let ((path (eikonal.chat:chat-session-pathname session)))
+           (and (string= (file-namestring path)
+                         (format nil "~a.lisp" (eikonal.chat:chat-session-id session)))
+                (search (namestring (eikonal.chat:chat-workspace-directory anchor))
+                        (namestring path))
+                (not (null (probe-file path)))))
+         (namestring (eikonal.chat:chat-session-pathname session)))
+  (check "chats/ 根下不再有扁平的会话文件（新的都分层了）"
+         (null (directory (merge-pathnames "*.lisp"
+                                           (eikonal.chat::chat-store-directory)))))
+  (check "工作区记录写了锚点与当前会话"
+         (let ((record (workspace-record anchor)))
+           (and (eql (getf record :version) 1)
+                (string= (getf record :anchor) (namestring anchor))
+                (string= (getf record :current) (eikonal.chat:chat-session-id session))))
+         (format nil "~s" (workspace-record anchor))))
+
+;; 两个工作区各一层，互不串门。
+(reset-store)
+(clear-state-dir)
+(let* ((a #p"/tmp/eikonal-chat-store-audit/ws-a/")
+       (b #p"/tmp/eikonal-chat-store-audit/ws-b/")
+       (sa (eikonal.chat:chat-session-for-anchor a))
+       (sb (eikonal.chat:chat-session-for-anchor b)))
+  (eikonal.chat:chat-append-message sa :user "A 的话")
+  (eikonal.chat:chat-append-message sb :user "B 的话")
+  (eikonal.chat:chat-store-save)
+  (check "两个工作区各有一个目录"
+         (= (length (workspace-subdirectories)) 2)
+         (format nil "~s" (mapcar #'namestring (workspace-subdirectories))))
+  (check "A 的目录里只有 A 的会话文件（外加挂载记录）"
+         (let ((lisp (directory (merge-pathnames "*.lisp"
+                                                 (eikonal.chat:chat-workspace-directory a)))))
+           (and (= (length lisp) 1)
+                (string= (file-namestring (first lisp))
+                         (format nil "~a.lisp" (eikonal.chat:chat-session-id sa))))))
+  (reset-store)
+  (check "读回来两边的会话都在（按各自的锚点找回）"
+         (and (eql (eikonal.chat:chat-store-load) 2)
+              (eikonal.chat:find-chat-session a)
+              (eikonal.chat:find-chat-session b))))
+
+;; 切回旧对话：记录里的 :CURRENT 跟着走，重启后当前会话还是切过去的那条。
+(reset-store)
+(clear-state-dir)
+(let* ((anchor #p"/tmp/eikonal-chat-store-audit/switch/")
+       (old (eikonal.chat:chat-session-for-anchor anchor)))
+  (eikonal.chat:chat-append-message old :user "旧的那条")
+  (let ((new (eikonal.chat:new-chat-session anchor)))
+    (eikonal.chat:chat-append-message new :user "新的那条")
+    (eikonal.chat:chat-store-save)
+    (check "开新对话后当前会话是新的那条（记录里 :CURRENT 是它）"
+           (string= (getf (workspace-record anchor) :current)
+                    (eikonal.chat:chat-session-id new)))
+    (check "同一个工作区的两条会话都在清单里（切换/新开都不删旧的）"
+           (= (length (eikonal.chat:chat-workspace-sessions anchor)) 2))
+    (check "能切回旧的那条（返回它，且它成了当前会话）"
+           (and (eq old (eikonal.chat:switch-chat-session old))
+                (eq old (eikonal.chat:find-chat-session anchor))))
+    (check "切过之后记录里的 :CURRENT 是旧那条（切换只写记录，不重写会话正文）"
+           (string= (getf (workspace-record anchor) :current)
+                    (eikonal.chat:chat-session-id old)))
+    ;; 当前那条还在跑回合时不换（与 NEW-CHAT-SESSION 同一个理由）。
+    (eikonal.chat:switch-chat-session new)
+    (setf (eikonal.chat:chat-session-state new) :running)
+    (check "当前那条还在跑时切不过去（返回 NIL）"
+           (null (eikonal.chat:switch-chat-session old)))
+    (setf (eikonal.chat:chat-session-state new) :idle)
+    (eikonal.chat:switch-chat-session old)
+    (reset-store)
+    (eikonal.chat:chat-store-load)
+    (check "重启后当前会话是切过去的那条（不是最新那条）"
+           (let ((current (eikonal.chat:find-chat-session anchor)))
+             (find "旧的那条" (eikonal.chat:chat-session-messages current)
+                   :key #'eikonal.chat:chat-message-text :test #'string=))
+           (format nil "~a" (eikonal.chat:chat-session-messages
+                             (eikonal.chat:find-chat-session anchor))))))
+
+;; 旧的扁平 chats/<id>.lisp：读一条就搬进它的工作区目录。
+(reset-store)
+(clear-state-dir)
+(let* ((id "0000000001-0000000002-00000003-000004")
+       (anchor #p"/tmp/eikonal-chat-store-audit/legacy-flat/")
+       (flat (merge-pathnames (format nil "~a.lisp" id)
+                              (eikonal.chat::chat-store-directory))))
+  (ensure-directories-exist flat)
+  (with-open-file (out flat :direction :output :if-exists :supersede
+                            :if-does-not-exist :create :external-format :utf-8)
+    (let ((*print-pretty* nil) (*print-length* nil) (*print-level* nil))
+      (prin1 (list :version 2
+                   :session (list :id id
+                                  :anchor (namestring anchor)
+                                  :backend "echo" :state :idle
+                                  :messages (list (list :role :user :text "扁平迁移"
+                                                        :kind :text :error-p nil))))
+             out)))
+  (check "扁平的旧文件读回来还是那条会话"
+         (eql (eikonal.chat:chat-store-load) 1))
+  (check "读一条就搬进工作区目录：扁平的旧文件没了，新位置的还在"
+         (let ((new-path (eikonal.chat:chat-session-pathname
+                          (eikonal.chat:find-chat-session anchor))))
+           (and (null (probe-file flat))
+                (not (null (probe-file new-path)))
+                (search "legacy-flat-" (namestring new-path)))))
+  ;; 搬迁本身只动文件；挂载记录由下一次保存补上（这里显式存一次来验它）。
+  (eikonal.chat:chat-store-save)
+  (check "搬过去之后那个工作区有挂载记录（:CURRENT 是新位置那条）"
+         (string= (getf (workspace-record anchor) :current) id)))
+
+;; 没有锚点的会话不属于任何工作区，落在 scratch/。
+(reset-store)
+(clear-state-dir)
+(let ((session (eikonal.chat:make-chat-session)))
+  (eikonal.chat:register-chat-session session)
+  (eikonal.chat:chat-append-message session :user "没有锚点的一条")
+  (eikonal.chat:chat-store-save)
+  (check "没有锚点的会话落在 chats/scratch/"
+         (let ((path (namestring (eikonal.chat:chat-session-pathname session))))
+           (and (search "chats/scratch/" path)
+                (not (null (probe-file path)))))
+         (namestring (eikonal.chat:chat-session-pathname session))))
 
 (format t "~&@@@ 通过 ~a，失败数 = ~a~%@@@ DONE~%" (- *checks* *failures*) *failures*)
 (finish-output)

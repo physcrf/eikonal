@@ -2,6 +2,9 @@
 ;;; 会话本身见 SESSION.LISP。
 (cl:in-package #:eikonal.chat)
 
+;; SWITCH-CHAT-SESSION 在运行时才用到它；STORE.LISP 在本文件之后加载。
+(declaim (ftype (function (t) t) chat-store-save-workspace-record))
+
 ;;; ---------------------------------------------------------------------------
 ;;; 会话登记表与锚点继承
 ;;; ---------------------------------------------------------------------------
@@ -83,6 +86,40 @@ ANCHOR 为 NIL 时找那条没有锚点的当前会话。同一个目录开过�
           (error (condition)
             (format *error-output* "~&关闭旧聊天后端失败：~a~%" condition))))
       session)))
+
+(defun chat-workspace-sessions (anchor)
+  "锚点 ANCHOR（一个工作区）下的**全部**会话，按创建时间从新到旧。
+
+工作区就是锚点目录：同一个目录开过多少条对话就有多少条（NEW-CHAT-SESSION 不删旧的）。
+界面拿这份清单让人切回旧对话；FIND-CHAT-SESSION 给的仍是其中当前的那条。
+"
+  (bt:with-lock-held (*chat-sessions-lock*)
+    (sort (remove-if-not
+           (lambda (session)
+             (equal (chat-session-key session) (chat-session-anchor-key anchor)))
+           (copy-list *chat-sessions*))
+          #'string> :key #'chat-session-id)))
+
+(defun switch-chat-session (session)
+  "把 SESSION 换回它工作区的**当前**会话，返回 SESSION；换不了返回 NIL。
+
+只换登记表里「当前」的那一格，以及落盘的挂载记录（`workspace.sexp` 的 `:CURRENT`），
+消息一条不动：旧对话本来就一直在登记表里、照常落盘，这里只是让它重新成为该锚点
+FIND-CHAT-SESSION 给的那条。
+
+当前那条**还在跑回合**时不换（返回 NIL）—— 与 NEW-CHAT-SESSION 同一个理由：面板换走之后
+用户就看不到这一回合的答案了。目标已经是当前会话时什么都不做（返回它）。
+"
+  (let* ((anchor (chat-session-anchor session))
+         (current (find-chat-session anchor)))
+    (cond
+      ((eq current session) session)
+      ((and current (eq (chat-session-state current) :running)) nil)
+      (t
+       (register-chat-session session)
+       ;; 只写这个工作区的挂载记录：切一条对话不该顺手把几 MB 的会话正文重写一遍。
+       (chat-store-save-workspace-record anchor)
+       session))))
 
 (defun inherit-chat-anchor (directory)
   "文件对象该挂哪个锚点：DIRECTORY 以及它的各级祖先里**最靠根**那个已有会话的目录；

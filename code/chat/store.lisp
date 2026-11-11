@@ -16,9 +16,27 @@
 ;;;
 ;;; 状态目录：环境变量 `EIKONAL_STATE_DIR` 非空就用它，否则 `~/.eikonal.d/`。审计与探针
 ;;; 靠这个变量把状态指到临时目录，绝不碰用户真实的配置目录。注意那条路径在本机是个
-;;; **坚果云同步目录**（`~/.eikonal.d` → `~/Nutstore/.eikonal.d`）：chats.lisp 会被同步到
-;;; 云端，而它是频繁整体重写的 —— 这也是「原子替换」在这里尤其要紧的原因（同步客户端
+;;; **坚果云同步目录**（`~/.eikonal.d` → `~/Nutstore/.eikonal.d`）：会话文件会被同步到
+;;; 云端，而它们会被频繁整体重写 —— 这也是「原子替换」在这里尤其要紧的原因（同步客户端
 ;;; 不该看到半截文件）。
+;;;
+;;; **磁盘分层（2026-11-12 起）：一个工作区一层。** 工作区就是会话的锚点目录（后端拿它
+;;; 当 cwd；见 SESSION.LISP 的 CHAT-SESSION-ANCHOR）。同一个目录下可以有很多条对话
+;;; （NEW-CHAT-SESSION 每开一条新的就多一条），它们属于同一个工作区：
+;;;
+;;;   <状态目录>/chats/<工作区>/<会话 id>.lisp    一条对话一个文件（版本 2）
+;;;   <状态目录>/chats/<工作区>/workspace.sexp    这个工作区的挂载记录（锚点 + 当前会话）
+;;;   <状态目录>/chats.lisp                       旧版单文件镜像（只在退出时写，兼容/导出）
+;;;
+;;; `<工作区>` 是「可读 slug + 路径哈希」，例如 `local-projects-7c3a91e2`：人能一眼看出是
+;;; 哪个目录，哈希保证不同路径（哪怕目录名相同）落进不同目录。规则见
+;;; CHAT-WORKSPACE-KEY。没有锚点的会话（审计、临时会话）落在 `chats/scratch/`。
+;;;
+;;; 旧的两代扁平布局仍然能读，读到就顺手搬进工作区目录：
+;;;
+;;;   chats/<会话 id>.lisp        版本 2 的扁平文件（分层之前那一版）；
+;;;   chats.lisp                  版本 1 的单文件（更早那一版），整份读进内存后由下一次
+;;;                               保存按工作区写开。
 ;;;
 ;;; 写出去的是 `:state` 原样（跑着的回合就以 `:running` 落盘）—— 恢复时据此判「上次被打
 ;;; 断了」。什么时候存见 `CHAT-STORE-NOTE-CHANGE` 与 CHAT.LISP 里的几处调用。
@@ -32,47 +50,8 @@
 ;;; 一点上下文。
 (cl:in-package #:eikonal.chat)
 
-;;; ---------------------------------------------------------------------------
-;;; 状态目录与文件名
-;;; ---------------------------------------------------------------------------
-
-(defparameter +chat-store-file-name+ "chats.lisp"
-  "状态目录里那个文件的文件名。")
-
-(defparameter +chat-store-directory-name+ ".eikonal.d"
-  "没有 EIKONAL_STATE_DIR 时用的目录名（挂在用户主目录下）。
-
-它与 GUI 的 +INIT-FILE-DIRECTORY+ 是同一个名字，但那一份在别的系统里，聊天这一层不
-依赖 GUI，所以这里再写一次。")
-
-(defun chat-state-directory ()
-  "会话状态放在哪个目录：环境变量 `EIKONAL_STATE_DIR` 非空就用它，否则 `~/.eikonal.d/`。
-
-返回值一定是带尾斜杠的目录 pathname —— 调用方直接 `merge-pathnames` 拼文件名就行。"
-  (let ((env (uiop:getenv "EIKONAL_STATE_DIR")))
-    (if (and env (plusp (length env)))
-        (uiop:ensure-directory-pathname env)
-        (merge-pathnames (make-pathname :directory (list :relative +chat-store-directory-name+))
-                         (user-homedir-pathname)))))
-
-(defun chat-store-pathname ()
-  "旧版单文件：状态目录下的 chats.lisp（兼容/迁移/退出时镜像用）。"
-  (merge-pathnames +chat-store-file-name+ (chat-state-directory)))
-
-(defparameter +chat-store-session-directory-name+ "chats"
-  "每会话一个文件的目录名（在状态目录下）。")
-
-(defun chat-store-directory ()
-  "每会话文件的目录：状态目录下的 chats/。"
-  (merge-pathnames
-   (make-pathname :directory (list :relative +chat-store-session-directory-name+))
-   (chat-state-directory)))
-
-(defun chat-session-pathname (session)
-  "SESSION 的落盘文件：chats/<id>.lisp。"
-  (merge-pathnames
-   (format nil "~a.lisp" (chat-session-id session))
-   (chat-store-directory)))
+;;; 状态目录、工作区目录名与会话文件路径在 WORKSPACE.LISP（本文件之后是数据的读写）。
+;;; 下面只留一句提醒：`chats/` 不是平铺的，`chats/<工作区>/<id>.lisp` 才是会话文件。
 
 ;;; ---------------------------------------------------------------------------
 ;;; 会话 ↔ Lisp 可读数据
@@ -305,11 +284,34 @@ signalling: chat must keep working when the disk is full or read-only.
    path))
 
 (defun chat-store-write-session (session)
-  "把一条 SESSION 原子地写进它自己的 chats/<id>.lisp（格式版本 2）。"
+  "把一条 SESSION 原子地写进它工作区里自己的 `<id>.lisp`（格式版本 2）。"
   (chat-store-write-value
    (list :version 2
          :session (chat-store-truncate-session-plist (chat-session-plist session)))
    (chat-session-pathname session)))
+
+(defun chat-store-write-workspace-record (anchor)
+  "把工作区 ANCHOR 的挂载记录写进 `chats/<工作区>/workspace.sexp`。
+
+记录只写两件事：这个目录挂的是哪个锚点，以及当前显示的是哪条会话（`:CURRENT` 存会话
+id）。**对话清单不抄进记录** —— `chats/<工作区>/*.lisp` 自己就是清单，抄一份只会多出一份
+会过期的第二真相。恢复时按记录里的 id 把当前会话重新登记到该锚点那组的最前面，于是
+「上次在看哪条」跨进程留得住（以前只能靠创建时间推「最新那条」）。
+"
+  (chat-store-write-value
+   (list :version 1
+         :anchor (and anchor (namestring anchor))
+         :current (let ((current (find-chat-session anchor)))
+                    (and current (chat-session-id current))))
+   (chat-workspace-record-pathname anchor)))
+
+(defun chat-store-save-workspace-record (anchor)
+  "只写一个工作区的挂载记录（锚点 + 当前会话），**不碰会话正文**。
+
+切换当前对话时用它：为了记住「在看哪条」就把几 MB 的会话重写一遍，白等。
+"
+  (bt:with-lock-held (*chat-store-lock*)
+    (chat-store-write-workspace-record anchor)))
 
 (defun chat-store-save ()
   "Write the sessions that changed since the last save, and answer whether anything was.
@@ -318,6 +320,10 @@ signalling: chat must keep working when the disk is full or read-only.
 existing data.  Per-session files are the primary store: only sessions in
 `*CHAT-STORE-DIRTY-SESSIONS*' (or whose file is missing) are rewritten, so a long
 chat does not rewrite every other chat on every message.
+
+A workspace's `workspace.sexp' is (re)written whenever one of its sessions was
+written, or when the record is still missing — so the record's `:current' follows
+whatever the registry calls current for that anchor.
 
 When `*CHAT-STORE-WRITE-LEGACY-P*' is true the whole set is also mirrored to
 `chats.lisp' in the old version-1 format.  The production start-up sets it to NIL
@@ -328,13 +334,24 @@ single-file snapshot without paying for it on every turn.
     (bt:with-lock-held (*chat-store-lock*)
       (let ((sessions (all-chat-sessions))
             (wrote-session nil)
-            (wrote-legacy nil))
+            (wrote-legacy nil)
+            (touched-anchors '()))
         (dolist (session sessions)
           (when (or (gethash session *chat-store-dirty-sessions*)
                     (not (probe-file (chat-session-pathname session))))
             (when (chat-store-write-session session)
               (setf wrote-session t)
+              (pushnew (chat-session-anchor session) touched-anchors :test #'equal)
               (remhash session *chat-store-dirty-sessions*))))
+        ;; 每个工作区的挂载记录：写过的补一次，从没写过的也补一份。锚点用 EQUAL 去重，
+        ;; 没有锚点的那一组（NIL）也在里面 —— 它落在 chats/scratch/。
+        (let ((all-anchors '()))
+          (dolist (session sessions)
+            (pushnew (chat-session-anchor session) all-anchors :test #'equal))
+          (dolist (anchor all-anchors)
+            (when (or (member anchor touched-anchors :test #'equal)
+                      (not (probe-file (chat-workspace-record-pathname anchor))))
+              (chat-store-write-workspace-record anchor))))
         (when *chat-store-write-legacy-p*
           (setf wrote-legacy
                 (chat-store-write (mapcar #'chat-session-plist sessions)
@@ -375,35 +392,116 @@ SHUTDOWN-CHAT 那几处兜底写掉。
 ;;; 读回来（一个进程只真读一次）
 ;;; ---------------------------------------------------------------------------
 
-(defun chat-store-read-file (path)
-  "Read one session file's form, or NIL when it is unreadable.
+;;; 读、列目录与「当前会话 id」的目录扫描在 WORKSPACE.LISP（CHAT-STORE-READ-FORM /
+;;; CHAT-STORE-LIST-SESSION-FILES / CHAT-STORE-WORKSPACE-CURRENT-ID）。
 
-A broken file is reported and skipped; one bad session must not take the rest of
-the store down.
-"
-  (handler-case
-      (let ((*read-eval* nil))
-        (with-open-file (in path :direction :input :external-format :utf-8)
-          (read in nil nil)))
-    (error (condition)
-      (warn "会话文件 ~a 读不动，跳过：~a" path condition)
-      nil)))
+(defun chat-store-record-from-form (data path)
+  "从读回来的 DATA 里取版本 2 的会话记录；不是版本 2 就 warning 并返回 NIL。"
+  (let ((record (and (listp data)
+                     (eql (getf data :version) 2)
+                     (getf data :session))))
+    (unless record
+      (warn "~a 不是版本 2 的会话文件，跳过。" path))
+    record))
 
-(defun chat-store-register-record (record index source)
+(defun chat-store-register-record (record index source &key dirty)
   "Turn one session RECORD into a registered session, or NIL when it is bad.
 
-INDEX/SOURCE are only for the warning.  The session is marked dirty so the next
-save writes its per-session file (this is also the legacy-file migration path).
+INDEX/SOURCE are only for the warning.  DIRTY says the file is not where a save
+would put it (old single-file layout, or a misfiled session): the next save must
+write it into its workspace directory.  A version-2 file already sitting in its
+own workspace directory is left alone, so start-up does not rewrite every chat.
 "
   (handler-case
       (let ((session (chat-session-from-plist record)))
         (register-chat-session session)
-        (setf (gethash session *chat-store-dirty-sessions*) t)
+        (when dirty
+          (setf (gethash session *chat-store-dirty-sessions*) t))
         session)
     (error (condition)
       (warn "~a 里第 ~d 条会话读不动，跳过（锚点 ~s）：~a"
             source index (getf record :anchor) condition)
       nil)))
+
+(defun chat-store-load-session-files (files &key dirty)
+  "读 FILES 里的版本 2 会话文件，返回（恢复条数 会话表）。会话表按文件顺序。"
+  (let ((count 0)
+        (sessions '()))
+    (dolist (path files (values count (nreverse sessions)))
+      (let* ((record (chat-store-record-from-form
+                      (chat-store-read-form path) path))
+             (session (and record
+                           (chat-store-register-record record 0 path :dirty dirty))))
+        (when session
+          (incf count)
+          (push session sessions))))))
+
+(defun chat-store-relocate-session-file (session source)
+  "把 SOURCE 里的会话文件挪进 SESSION 自己的工作区目录（旧的扁平布局迁移）。
+
+同一块盘上 rename 是原子的、内容一个字节都不用重写；rename 不成就从内存再写一份再删
+旧文件。两步都失败就把旧文件留着 —— 下次读到重复的一条，总比丢掉对话好。
+"
+  (let ((target (chat-session-pathname session)))
+    (handler-case
+        (progn
+          (ensure-directories-exist target)
+          (uiop:rename-file-overwriting-target source target)
+          t)
+      (error (condition)
+        (warn "会话文件 ~a 挪不到 ~a：~a" source target condition)
+        (when (chat-store-write-session session)
+          ;; 删旧文件失败要出声：留着它下次会被当成第二条同 id 的会话读回来。
+          (handler-case (delete-file source)
+            (error (condition)
+              (warn "旧会话文件 ~a 删不掉（新位置已经写了一份）：~a"
+                    source condition)))
+          t)))))
+
+(defun chat-store-load-workspace-directories (workspaces)
+  "读每个工作区目录里的会话文件，返回恢复条数。
+
+读完一个工作区再按它的挂载记录把 `:CURRENT` 那条重新登记一次 —— 登记表最前就是「当前
+会话」，于是「上次在看哪条」跨进程留得住；记录里没有（或那条已经不在了）就保持「最新的
+那条是当前」（文件按创建顺序登记，最后登记的自然最新）。
+"
+  (let ((count 0))
+    (dolist (workspace workspaces count)
+      (multiple-value-bind (restored sessions)
+          (chat-store-load-session-files (chat-store-list-session-files workspace))
+        (incf count restored)
+        (let ((current-id (chat-store-workspace-current-id workspace)))
+          (when current-id
+            (let ((current (find current-id sessions
+                                 :key #'chat-session-id :test #'string=)))
+              (when current
+                (register-chat-session current)))))))))
+
+(defun chat-store-load-flat-session-files (files)
+  "读分层之前那一版 `chats/<id>.lisp`，读一条就把它挪进对应工作区目录。"
+  (let ((count 0))
+    (dolist (path files count)
+      (let* ((record (chat-store-record-from-form
+                      (chat-store-read-form path) path))
+             (session (and record (chat-store-register-record record 0 path))))
+        (when session
+          (incf count)
+          (chat-store-relocate-session-file session path))))))
+
+(defun chat-store-load-legacy-file ()
+  "读版本 1 的单文件 `chats.lisp`；恢复出来的会话标脏，下次保存按工作区写开。"
+  (let ((data (chat-store-read-form (chat-store-pathname))))
+    (unless (and (listp data) (eql (getf data :version) 1))
+      (warn "会话文件版本不认识（~s），整份忽略：~a"
+            (and (listp data) (getf data :version)) (chat-store-pathname))
+      (return-from chat-store-load-legacy-file nil))
+    (let ((count 0))
+      (loop for record in (getf data :sessions)
+            for index from 0
+            do (when (chat-store-register-record
+                      record index (chat-store-pathname) :dirty t)
+                 (incf count)))
+      count)))
 
 (defun chat-store-load (&key force)
   "Restore sessions from disk, answering how many were registered.
@@ -411,9 +509,13 @@ save writes its per-session file (this is also the legacy-file migration path).
 **Idempotent**: one real read per process (`*CHAT-STORE-LOADED-P*`); FORCE rereads.
 Preference order:
 
-  1. `chats/` with one version-2 file per session (the current format);
-  2. `chats.lisp` version 1 (the old single file) — restored sessions are marked
-     dirty, so the next save migrates them to per-session files.
+  1. `chats/<workspace>/*.lisp` — one version-2 file per session, one directory per
+     workspace (the current layout); each workspace's `workspace.sexp` names the
+     session to restore as current;
+  2. `chats/<id>.lisp` — the flat per-session layout used before workspaces existed:
+     each file is read and then moved into its own workspace directory;
+  3. `chats.lisp` version 1 (the oldest single file) — restored sessions are marked
+     dirty, so the next save writes them as per-workspace files.
 
 Missing/unreadable/unknown versions are treated as \"no sessions\": start-up should
 not fail because one file is bad.
@@ -422,34 +524,13 @@ not fail because one file is bad.
     (setf *chat-store-loaded-p* t)
     (let* ((*chat-store-loading-p* t)
            (directory (chat-store-directory))
-           (files (and (probe-file directory)
-                       ;; IDs are zero-padded creation times, so the file name order
-                       ;; is the session creation order.  Using mtime here would let
-                       ;; a later save of an OLD session make it look newest.
-                       (sort (directory (merge-pathnames "*.lisp" directory))
-                             #'string< :key #'namestring))))
+           (workspaces (chat-store-list-workspace-directories directory))
+           (flat-files (chat-store-list-session-files directory)))
       (cond
-        (files
-         (let ((count 0))
-           (dolist (path files count)
-             (let* ((data (chat-store-read-file path))
-                    (record (and (eql (getf data :version) 2)
-                                 (getf data :session))))
-               (unless record
-                 (warn "~a 不是版本 2 的会话文件，跳过。" path))
-               (when (and record (chat-store-register-record record 0 path))
-                 (incf count))))))
+        ((or workspaces flat-files)
+         ;; 扁平文件先读：它们比分层之后写下的老，先登记才让「最新那条是当前」排得对。
+         (+ (if flat-files (chat-store-load-flat-session-files flat-files) 0)
+            (if workspaces (chat-store-load-workspace-directories workspaces) 0)))
         ((probe-file (chat-store-pathname))
-         (let ((data (chat-store-read-file (chat-store-pathname))))
-           (unless (eql (getf data :version) 1)
-             (warn "会话文件版本不认识（~s），整份忽略：~a"
-                   (getf data :version) (chat-store-pathname))
-             (return-from chat-store-load nil))
-           (let ((count 0))
-             (loop for record in (getf data :sessions)
-                   for index from 0
-                   do (when (chat-store-register-record
-                             record index (chat-store-pathname))
-                        (incf count)))
-             count)))
+         (chat-store-load-legacy-file))
         (t nil)))))

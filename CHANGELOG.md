@@ -2,6 +2,16 @@
 
 ## 未发布
 
+- 聊天落盘按**工作区**分层：`chats/` 从平铺改成 `chats/<slug-hash>/<会话 id>.lisp`，
+  每个工作区（锚点目录）的对话落在自己的目录里，旁边一份 `workspace.sexp` 记锚点与
+  `:CURRENT`（上次在看哪条）。目录名是可读 slug + 路径 FNV-1a 32 位哈希，同名但不同
+  路径不撞车；没有锚点的会话落在 `chats/scratch/`。旧的两代布局仍能读：扁平
+  `chats/<id>.lisp` 读一条就 rename 进对应工作区，更早的 `chats.lisp` 由下一次保存按
+  工作区写开。布局与读写拆成 `code/chat/workspace.lisp` / `store.lisp` 两份。
+- 一个工作区可以攒一串对话，`C-x l`（M-x `Switch to another chat in this workspace`，
+  实现在 `code/gui/clim-esa/chat/chat-switch.lisp`）列出并切回任意一条；清单按创建
+  时间排、标出当前那条，输入编号或前缀（TAB 补全）。切换只换显示与 `:CURRENT`，不重写
+  会话正文、不删旧对话；当前那条还在跑回合时切不动。
 - 聊天代码块按**围栏**合并连续代码行（`MARKDOWN-CODE-TREE-NODES`）：之前三行代码
   会变成三张各一行的代码卡，卡间距看起来就是「空行」；现在一个围栏一张卡。两段
   内容相同但分属不同围栏的代码仍各成一张卡（按 `:BLOCK-START` 分组）。
