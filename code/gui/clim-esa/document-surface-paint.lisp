@@ -7,7 +7,7 @@
 ;;; ---------------------------------------------------------------------------
 
 (defun document-surface-selection-ink ()
-  (or (ignore-errors (theme:face-ink :region :background nil))
+  (or (with-noted-errors ("document-surface-selection-ink:10") (theme:face-ink :region :background nil))
       +document-surface-selection-ink+))
 
 (defun document-surface-draw-selection (pane layout draw-y)
@@ -29,7 +29,7 @@
 
 (defun %document-surface-text-editing (pane)
   "输入法正在组合的 (values TEXT CARET)；没有就 NIL。"
-  (ignore-errors
+  (with-noted-errors ("%document-surface-text-editing:32")
     (let ((port (eikonal.clim:port pane)))
       (when port
         (eikonal.clim:text-editing-state port pane)))))
@@ -38,12 +38,12 @@
   "光标块的颜色：主题 `cursor' face 的**背景**（白底上那个蓝），取不到才用旧常量。
 
 不要用 `:foreground'：那是反白文字的白，画在白底上等于没有光标。"
-  (or (ignore-errors (theme:face-ink :cursor :background nil))
+  (or (with-noted-errors ("document-surface-caret-ink:41") (theme:face-ink :cursor :background nil))
       (eikonal.clim:make-rgb-color 0.28 0.47 1.00)))
 
 (defun document-surface-caret-text-ink ()
   "光标块里那个反白字的颜色（主题 `cursor' face 的前景）。"
-  (or (ignore-errors (theme:face-ink :cursor :foreground nil))
+  (or (with-noted-errors ("document-surface-caret-text-ink:46") (theme:face-ink :cursor :foreground nil))
       eikonal.clim:+white+))
 
 (defun document-surface-caret-block-insets (ascent descent)
@@ -90,7 +90,7 @@
     (when (and path (> (length path) 1))
       (return-from document-surface-caret-cell
         (%caret-cell-by-path layout path offset))))
-  (let ((range (ignore-errors
+  (let ((range (with-noted-errors ("document-surface-caret-cell:93")
                  (eikonal.typesetting:layout-line-range-for-node
                   layout node-index))))
     (unless range
@@ -128,17 +128,17 @@
     (pane x baseline ascent descent text caret)
   "在光标处画 preedit：整串加下划线，IME 光标画成 2px 竖条。"
   (let* ((caret (min (max 0 (or caret 0)) (length text)))
-         (text-width (ignore-errors
+         (text-width (with-noted-errors ("%document-surface-draw-composition:131")
                        (eikonal.clim:stream-string-width pane text))))
     (eikonal.clim:draw-text* pane text x baseline)
     (when text-width
       (eikonal.clim:draw-line* pane x (- (+ baseline descent) 1)
                                (+ x text-width) (- (+ baseline descent) 1)
-                               :ink (or (ignore-errors
+                               :ink (or (with-noted-errors ("%document-surface-draw-composition:137")
                                           (theme:face-ink :link :foreground nil))
                                         eikonal.clim:+blue+)))
     (let ((caret-x (+ x (if (plusp caret)
-                            (or (ignore-errors
+                            (or (with-noted-errors ("%document-surface-draw-composition:141")
                                   (eikonal.clim:stream-string-width
                                    pane (subseq text 0 caret)))
                                 0)
@@ -150,7 +150,7 @@
 
 (defun %document-surface-note-caret-position (pane x y width height)
   "告诉 port 光标位置，给输入法放候选窗；失败不影响重画。"
-  (ignore-errors
+  (with-noted-errors ("%document-surface-note-caret-position:153")
     (let ((port (eikonal.clim:port pane)))
       (when port
         (eikonal.clim:note-text-input-position port pane x y width height)))))
@@ -161,7 +161,7 @@
 **surface 必须自己问**：显示函数以前无条件画光标，于是聊天对话区/输入框/编辑区会同时
 亮好几根（实测聊天面板左上角有一块孤零零的蓝方块）。聊天对话区激活时，光标属于
 **对话区那块 surface**；焦点在输入框/编辑区时，CARET-PANE 自然换成它们。"
-  (let ((frame (ignore-errors (eikonal.clim:pane-frame pane))))
+  (let ((frame (with-noted-errors ("document-surface-caret-shown-p:164") (eikonal.clim:pane-frame pane))))
     (or (not (typep frame 'eikonal))
         (eq pane (focus-target-caret-pane (focus-target frame))))))
 
@@ -182,7 +182,7 @@
           (when (and x y)
             (let* ((top (+ y draw-y))
                    (height (+ ascent descent))
-                   (space-width (ignore-errors
+                   (space-width (with-noted-errors ("document-surface-draw-caret:185")
                                   (eikonal.clim:stream-character-width pane #\Space))))
               (multiple-value-bind (composition composition-caret)
                   (%document-surface-text-editing pane)
@@ -212,7 +212,7 @@
                             (eikonal.clim:with-drawing-options
                                 (pane :ink (document-surface-caret-text-ink)
                                       :text-style (or style
-                                                      (ignore-errors
+                                                      (with-noted-errors ("document-surface-draw-caret:215")
                                                         (eikonal.clim:medium-text-style
                                                          pane))))
                               (eikonal.clim:draw-text*
@@ -235,7 +235,7 @@
   ;; make-application-frame 之后、adopt 之前还不存在）；这里兜一次底。
   (unless (document-surface-session pane)
     (let ((session (document-surface-frame-session
-                    (ignore-errors (eikonal.clim:pane-frame pane)))))
+                    (with-noted-errors ("document-surface-display:238") (eikonal.clim:pane-frame pane)))))
       (when session
         (setf (document-surface-session pane) session))))
   (let* ((session (document-surface-session pane))
@@ -244,7 +244,7 @@
     (when (and document layout)
       (let* ((session-state (base:session-view-state session))
              (content-height (document-surface-content-height-for layout))
-             (pane-height (or (ignore-errors
+             (pane-height (or (with-noted-errors ("document-surface-display:247")
                                 (round (eikonal.clim:bounding-rectangle-height
                                         pane)))
                               0))
@@ -256,7 +256,7 @@
           ;; 背景层：聊天气泡/代码卡/表格框画在正文下面。
           (let ((painter (document-surface-background-painter pane)))
             (when painter
-              (ignore-errors
+              (with-noted-errors ("document-surface-display:259")
                (funcall painter pane layout draw-y scroll pane-height))))
           (document-surface-draw-selection pane layout draw-y)
           (let ((animated '())
@@ -300,7 +300,7 @@
           ;; 前景层：右侧时间、过程行图标这类不参与排版的装饰。
           (let ((painter (document-surface-foreground-painter pane)))
             (when painter
-              (ignore-errors
+              (with-noted-errors ("document-surface-display:303")
                (funcall painter pane layout draw-y scroll pane-height))))
           (when (document-surface-caret-shown-p pane)
             (document-surface-draw-caret pane layout draw-y))
@@ -324,7 +324,7 @@
 (defun %inline-animation-next-delays (entries)
   (remove nil
           (mapcar (lambda (entry)
-                    (ignore-errors
+                    (with-noted-errors ("%inline-animation-next-delays:327")
                       (animated-inline-object-next-delay (first entry))))
                   entries)))
 
@@ -340,9 +340,9 @@
                             (min +inline-animation-tick-interval+
                                  (reduce #'min delays))))))
       (when delay
-        (let ((frame (ignore-errors (eikonal.clim:pane-frame pane))))
+        (let ((frame (with-noted-errors ("schedule-inline-animation-tick:343") (eikonal.clim:pane-frame pane))))
           (when frame
-            (let ((top-level (ignore-errors
+            (let ((top-level (with-noted-errors ("schedule-inline-animation-tick:345")
                                (eikonal.clim:frame-top-level-sheet frame))))
               (when top-level
                 (setf (document-surface-animation-pending-p pane) t)
@@ -362,7 +362,7 @@
     ((sheet eikonal.clim:sheet) (event inline-animation-tick-event))
   (declare (ignore sheet))
   (let* ((pane (inline-animation-tick-pane event))
-         (frame (and pane (ignore-errors (eikonal.clim:pane-frame pane)))))
+         (frame (and pane (with-noted-errors ("eikonal.clim:handle-event:365") (eikonal.clim:pane-frame pane)))))
     (when (and pane frame
                (eikonal.clim:sheet-grafted-p pane)
                (eql (inline-animation-tick-generation event)
@@ -372,7 +372,7 @@
       (let ((changed '()))
         (dolist (entry (document-surface-animation-objects pane))
           (destructuring-bind (object x1 y1 x2 y2 token) entry
-            (let ((current (ignore-errors
+            (let ((current (with-noted-errors ("eikonal.clim:handle-event:375")
                              (animated-inline-object-frame-token object))))
               (unless (eql current token)
                 (push (eikonal.clim:make-rectangle* x1 y1 x2 y2) changed)))))
@@ -393,8 +393,8 @@
     (when state
       (when caret (setf (base:view-state-caret state) caret))
       (when scroll (setf (base:view-state-scroll state) scroll)))
-    (let ((frame (ignore-errors (eikonal.clim:pane-frame pane))))
-      (ignore-errors (document-surface-sync-command-table frame))
+    (let ((frame (with-noted-errors ("document-surface-set-session:396") (eikonal.clim:pane-frame pane))))
+      (with-noted-errors ("document-surface-set-session:397") (document-surface-sync-command-table frame))
       (document-surface-refresh pane))
     session))
 
@@ -408,7 +408,7 @@
                    target
                    (and target (document-surface-pane-of-frame target))))
          (frame (if (typep target 'document-surface-pane)
-                    (ignore-errors (eikonal.clim:pane-frame target))
+                    (with-noted-errors ("document-surface-refresh:411") (eikonal.clim:pane-frame target))
                     target)))
     (when (and pane frame)
       (eikonal.clim:redisplay-frame-pane frame pane :force-p t))))

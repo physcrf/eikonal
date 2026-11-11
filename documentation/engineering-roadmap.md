@@ -165,7 +165,11 @@ Q3 的候选（编辑面，Genera 线）在 [editing-roadmap.md](editing-roadmap
 - 2026-11-11：B1 把 `theme.lisp` 18 处清零；总数 475 → 457 处、106 → 105 个文件。
 - 2026-11-11：B1 把 `chat-status.lisp` 15 处清零；总数 457 → 442 处、
   105 → 104 个文件。
-- 下一步：B1 继续清剩下的持久化/安装边界；nightly 攒连续天数。
+- 2026-11-11：**B1 达到季度目标**——`document-surface-paint.lisp`（24）、
+  `help-topics.lisp`（12）、`focus-target.lisp`（12）清零后，总数 442 → **394 处 /
+  101 个文件**（目标 ≤400）。剩下的 394 处多为「每帧重画/清理路径有意吞掉」的，
+  若要继续压，先按文件写清保留理由。
+- 下一步：nightly 攒连续天数；G2b presentation；Q3 剩余项。
 
 ## 3. Q2-A 正确性与回归（先做）
 
