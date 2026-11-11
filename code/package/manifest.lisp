@@ -9,9 +9,6 @@
 ;;; 版本/依赖/归档/安装目录由同包的 ARCHIVE/INSTALL 部分处理。
 (cl:in-package #:eikonal.package)
 
-(defparameter +package-manifest-name+ "eikonal-package.sexp"
-  "包目录里的清单文件名。")
-
 (defparameter +runtime-api-version+ 13
   "运行时 API 的版本。包清单写 :API-VERSION；比这个大的拒绝加载。
 

@@ -179,6 +179,9 @@ Q3 的候选（编辑面，Genera 线）在 [editing-roadmap.md](editing-roadmap
 - 2026-11-11：把 platform-query 事故变成机械检查——`tools/check-name-collisions.py`
   扫描 `code/` 与 `esclados/`，同一个名字既是宏又是函数/泛型就红（当前 293 个文件
   0 对，带 `--self-test` 自证能抓到事故形态）；接进结构门禁与 `make collisions`。
+- 2026-11-11：同一检查扩到 `defvar`/`defparameter` 重复定义，顺手修掉
+  `+package-manifest-name+` 在 descriptor 与 manifest 里各定义一次的问题
+  （descriptor 先加载，删 manifest 那份）；现在 293 个文件 0 冲突 / 0 重复。
 - 下一步：nightly 攒连续天数；G2b presentation；Q3 剩余项。
 
 ### 2.3 Q2 收口盘点（2026-11-11）
