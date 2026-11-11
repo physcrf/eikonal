@@ -11,3 +11,8 @@
 | --- | --- | --- | --- |
 | 2026-11-10 | 收回 `check-image-animation-render` / `-surface` 两条 APNG 审计（`98d60f68` 删过），接进 `--full` | Q1-B6 盘点的结论是「保留并接门禁」，删除会让「不在门禁」与「保留」两处记录长期矛盾 | `git show 98d60f68^:dev/audits/check-image-animation-*.lisp`；现在 `--full` 直接跑 |
 | 2026-11-11 | C1b 收口：`eikonal.api` 停在 332 个导出（109 stable / 82 experimental / 141 internal），不再继续删 | 141 个 internal 全部有真实消费者；再删只能把单包管道拆成 `eikonal.api.internal`（跨 9 仓改造），收益只是「防止误用」，而「两个包共用一个 internal」审计已经拦住真正的风险。承诺面 109 + 82 = 191，已低于原目标 200 | 出现第三方插件或第二个使用者时，按 [engineering-roadmap.md §5 C1b](../engineering-roadmap.md) 拆 `eikonal.api.internal`；`api-stability.md` 的规则不变 |
+
+| 2026-11-11 | G1 `document-position` 参数类型暂缓 | 「行列 → 路径」的映射只对 text 文档成立，tree 文档没有统一行列；现在也没有命令在用它 | 出现需要它的命令时，先定映射口径（text 才有行列；tree 用 path+offset），再按 G1 的 6 类一起收 |
+| 2026-11-11 | G2a `document-table-cell` 参数类型暂缓 | markdown 表格是 codec 的 `:table` 块（header/rows 在属性里），树文档里没有可寻址的单元格节点 | 树模型给单元格路径，或 G2b 的 presentation 先给出 cell handle |
+| 2026-11-11 | G2b `accept`（presentation 当命令参数交回）暂缓 | 迷你缓冲上的 CLIM `ACCEPT` 路径不可用（`read-minibuffer-line` 文件头记了两种失败模式），G1 的 accept 路线还没落地 | G1 把 `read-command-arguments` 接到 accept 之后，用 `document-block-path` 的 translator 做第一个用例 |
+| 2026-11-11 | G3（自建 displayer / CLIM 增量重画）暂停 | G3s 记录说明：版面已便宜（缓存命中 0ms），贵的是画（20k 行视口 61ms）；切片要真实窗口量每步耗时，当前环境跑不了 frame 夹具 | 能在真实窗口里量「整屏 vs 块级增量」每步耗时，并按 G3s 的 30% 门槛决定；G3s 记录已列好要改的 5 个调用点 |

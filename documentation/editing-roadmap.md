@@ -88,7 +88,8 @@ block 还没有命令在用，等 G2a 接块参数时一起加。
 surface 取 document，agent 路径从 frame 取。三个命令接上：`copy-block`
 （复制块文本）、`describe-block`（报 kind/子节点/首行）、`mark-block`（把选区设成
 整个块，只支持顶层）。审计 `check-block-arguments` 11 项。`document-table-cell`
-与键盘/鼠标同参留到 G2b 的 presentation 一起。
+按 [decisions.md](archive/decisions.md) 暂缓（树模型没有可寻址的 cell path）；键盘/鼠标
+同参已由 G2b 的 presentation 兑现。
 
 ### G2b 块/单元格成为 presentation
 
@@ -147,7 +148,9 @@ M-x 的 `(block 'block ...)`、右键 translator 与 `mark-block` 共用它；�
 `PAINT-BLOCK-FRAME → PRESENT-BLOCK-PATH` 的守卫已有 raster 断言，真实 frame 的绘制
 由 document-surface/chat-surface 审计覆盖。
 
-**还没做**：`document-block-path` 的 `accept`（把 presentation 当作命令参数交回）。
+**暂缓**：`document-block-path` 的 `accept`（把 presentation 当作命令参数交回）——
+  迷你缓冲上的 CLIM `ACCEPT` 路径不可用，等 G1 的 accept 路线；理由与触发条件记在
+  [archive/decisions.md](archive/decisions.md)。
 
 ### G3s 先摸 CLIM 的增量重画（spike）
 
@@ -169,7 +172,7 @@ G3 要治的「缓存键越堆越多」。
 止损砍掉 G3**；文本行不拆 record。开放问题（presentation 记录在增量重画下的行为、
 路径 id 失效语义、多窗格）写在记录里。
 
-### G3 displayer/identity 的增量重画
+### G3 displayer/identity 的增量重画（⏸ 2026-11-11 暂停，见 decisions.md）
 
 **问题**：这两天的两个 bug 是同一个病——框架在猜「什么变了、什么可见」：输入框按
 `document-revision` 缓存，但 revision 到事务提交才动；表格按行高猜「放不放得下」，
@@ -190,7 +193,7 @@ grep，本质都是「文档不在对象上」的税。
 **动作**：命令、模式、face、node kind、document format 加 `documentation` 协议；
 `C-h` 优先读它，markdown 只放叙述与设计。**判据**：stable 命令/模式/face/kind
 （用户命令、模式、face、node kind）100% 有可查文档；`C-h` 在任意 presentation
-上能显示；退役术语检查改为查注册表（或只扫叙述层）。
+上能显示（块已有 `C-h .`）；退役术语检查查注册表（`RETIRED` 表是唯一真源）。
 
 **第一片（✅ 2026-11-11）**：模式对象补了 `%documentation` 槽与
 `MODE-DOCUMENTATION`（`DEFINE-MODE` / `DEFINE-MINOR-MODE` 收 `:DOCUMENTATION`，
