@@ -134,7 +134,13 @@ M-x 的 `(block 'block ...)`、右键 translator 与 `mark-block` 共用它；�
 都卡在 frame 启动/teardown，暂时不做，靠 `document-surface` / `chat-surface` 的
 真实 frame 审计覆盖「记录时不出错」。
 
-**还没做**：`C-h` translator 与 `:table` / `:heading` 的铺开。
+**C-h 与 kind 铺开（✅ 2026-11-11）**：`C-h .` 的 presentation translator 也映射到
+`describe-block`（与右键、M-x 同一个命令）；记录发生在 `PAINT-BLOCK-FRAME`，所以
+`:code` / `:table` / `:quote` / 标题等所有块 kind 都自动有 presentation——不需要
+逐 kind 铺。`:table-cell` 仍不可寻址（markdown 表格是 codec 的 `:table` 块，不是
+节点），等树模型给单元格路径后再接。
+
+**还没做**：`document-block-path` 的 `accept`（把 presentation 当作命令参数交回）。
 
 ### G3s 先摸 CLIM 的增量重画（spike）
 

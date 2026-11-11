@@ -117,3 +117,15 @@ M-x 的 `(block 'block ...)`、右键 translator 与 mark-block 都从这里解�
     (declare (ignore frame pane))
     (declare (ignore session))
     (list (block-node-for-path path))))
+
+;;; 键盘：C-h . 指着块按，与右键同一个命令（"键盘、鼠标、agent 同一个 handle"）。
+(eikonal.clim:define-presentation-to-command-translator
+    document-block->describe-block-keyboard
+    (document-block-path describe-block global-table
+     :gesture ((#\h :control) (#\.)) :priority 2)
+    (path)
+  "C-h .：指着一个块按，用 describe-block 报它的信息。"
+  (multiple-value-bind (frame pane session)
+      (%document-editor-session-and-pane)
+    (declare (ignore frame pane session))
+    (list (block-node-for-path path))))
