@@ -16,6 +16,24 @@
                (lambda (url) (setf *opened* url))))
          (eikonal.editor.base:open-link "https://example.com/hook")
          (equal *opened* "https://example.com/hook")))
+(check "外部打开成功也记 opened 钩子"
+       (let ((seen '()))
+         (let ((eikonal.editor.base:*open-link-function* (lambda (url) (declare (ignore url)) t))
+               (eikonal.editor.base:*link-opened-hook* (lambda (url) (push url seen))))
+           (eikonal.editor.base:open-link "https://example.com/external")
+           (equal seen '("https://example.com/external")))))
+(check "外部打开失败不记历史"
+       (let ((seen '()))
+         (let ((eikonal.editor.base:*open-link-function* (lambda (url) (declare (ignore url)) nil))
+               (eikonal.editor.base:*link-opened-hook* (lambda (url) (push url seen))))
+           (eikonal.editor.base:open-link "https://example.com/fail")
+           (null seen))))
+(check "复制分支也记 opened 钩子"
+       (let ((seen '()))
+         (let ((eikonal.editor.base:*open-link-function* nil)
+               (eikonal.editor.base:*link-opened-hook* (lambda (url) (push url seen))))
+           (eikonal.editor.base:open-link "https://example.com/copied")
+           (equal seen '("https://example.com/copied")))))
 (check "非白名单 scheme 不启动外部进程"
        (let ((eikonal.editor.base:*open-link-function* nil))
          (not (eikonal.editor.base:open-link-externally "javascript:alert(1)"))))

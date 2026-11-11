@@ -6,7 +6,8 @@
 (cl:in-package #:eikonal.editor.base)
 
 (defvar *link-opened-hook* nil
-  "成功打开一个字符串链接后调用，参数是 URL；包用它记每窗历史。")
+  "字符串链接**打开成功**后调用（外部打开器成功，或默认分支复制到 kill ring），
+参数是 URL；包用它记每窗历史。失败（打开器返回 NIL）不调。")
 
 (defvar *open-link-function* nil
   "If non-NIL, called with a link URL when a link is opened.
@@ -72,16 +73,25 @@ Otherwise the link is copied to the kill ring.  默认不启动外部进程。")
 帮助链接的 presentation 由 HELP-FOLLOW 处理，不经过这里；包可以给新对象类型加
 方法（eikon 的嵌入文档/公式就是这样接进来的）。"))
 
+(defun %note-link-opened (link)
+  "打开/复制成功后记历史；钩子自己出错不影响这次打开。"
+  (when (functionp *link-opened-hook*)
+    (ignore-errors (funcall *link-opened-hook* link))))
+
 (defmethod open-link ((link string))
-  "字符串链接：钩子优先，否则复制到 kill ring。"
+  "字符串链接：配置了打开器就用它，否则复制到 kill ring。
+
+两条路的**成功出口**都记 `*LINK-OPENED-HOOK*`（以前只有复制分支记，配置了
+`*OPEN-LINK-FUNCTION*` 反而没有历史——`link-back` 名不副实）。打开器返回 NIL
+视为失败，不记历史。"
   (cond
     ((functionp *open-link-function*)
-     (funcall *open-link-function* link)
-     t)
+     (let ((opened (funcall *open-link-function* link)))
+       (when opened (%note-link-opened link))
+       opened))
     (t
      (base:kill-ring-push link)
-     (when (functionp *link-opened-hook*)
-       (ignore-errors (funcall *link-opened-hook* link)))
+     (%note-link-opened link)
      (mini:display-message "链接已复制：~a" link)
      t)))
 

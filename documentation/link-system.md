@@ -116,7 +116,29 @@
 - 内嵌浏览器、DOM、页面渲染；
 - 引用管理器（BibTeX/DOI）与 LaTeX 交叉引用——它们有自己的解析层；
 - 剪贴板里的“智能链接”识别、拖放；
-- 远程图片/远程资源的抓取（与 [image.md](image.md) 的边界一致）。
+- 远程图片/远程资源的抓取（与 [image.md](image.md) 的边界一致）；
+- **与 xref 合并**：xref 是代码符号的定义/引用导航（数据来自内省与源码扫描），
+  链接是文档内容里的超链接；两者只共享「用户按了一下要跳走」的交互，不共享数据。
+
+### 2.1 打开与历史的分工（2026-11-11）
+
+- 打开入口只有 `open-link`（[base/link.lisp](../code/gui/clim-esa/base/link.lisp)）：
+  字符串按策略（配置了 `*open-link-function*` 就用它，否则复制到 kill ring）、
+  `kill-ring-origin` 跳回来源、文档对象按 `document-object-link-target` 分派。
+  帮助链接**不**走这里，由 `help-follow` 处理（presentation 语义）。
+- `*link-opened-hook*` 在**两条成功出口**都触发（外部打开器返回真、或复制到 kill
+  ring）；打开器返回 NIL 视为失败、不记历史。以前只有复制分支触发，配置了
+  `*open-link-function*` 反而没有历史——2026-11-11 修。
+- **两套历史，边界写死**：
+  * `link-back` / `link-forward`：**每窗 URL 会话历史**（`link-view-state`），
+    服务「回到上一个打开/复制的链接」；目前只有 M-x，没绑键；
+  * `M-,`（`help-xref-push-position` / `pop`）：**缓冲区 + 光标位置栈**，服务
+    `M-.`、帮助 RET/`s` 等源码跳转；
+  * 不合并：URL 历史表达不了「回到第 12 行」，位置栈表达不了「前进到下一个链接」。
+    给 `link-back` / `link-forward` 绑键时避开 `M-,`。
+- 文档里的 `file:line` 目标目前按普通字符串处理（复制或交外部打开器）；要让它在
+  编辑器内跳转，应在 `open-link` 的字符串方法里识别后转 `help-open-source`
+  （自然进 `M-,` 栈），而不是把 link 并进 xref。
 
 ## 3. 目标行为与不变量
 
