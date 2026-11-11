@@ -90,3 +90,18 @@
          pane (eikonal.document:make-document-range start end))
         (document-surface-refresh pane)
         (mini:display-message "已选中块（~d 字符）" (length text))))))
+
+;;; 右键块 → describe-block（G2b 第一片）：presentation 的对象是路径，translator
+;;; 用当前会话的 document 解析成节点再交给命令，和 M-x 的"块路径"是同一个指称。
+(eikonal.clim:define-presentation-to-command-translator
+    document-block->describe-block
+    (document-block-path describe-block global-table
+     :gesture :menu :priority 1)
+    (path)
+  "右键一个块：用 describe-block 报它的信息。"
+  (multiple-value-bind (frame pane session)
+      (%document-editor-session-and-pane)
+    (declare (ignore frame pane))
+    (list (or (eikonal.document:document-node-at-path
+               (base:session-document session) path)
+              (error "块路径 ~a 不在当前文档里" path)))))

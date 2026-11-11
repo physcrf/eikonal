@@ -114,6 +114,19 @@ presentation 的 handle 有两个选法：
 下一片从 1 开始，先给 `:code-block` 记录 presentation + 一个 `describe-block` 的
 translator，再铺到表格/标题。
 
+**第一片（✅ 2026-11-11，path 作 handle）**：
+
+* `document-block-path` presentation type 定义在 `base/block-presentation.lisp`；
+* `PAINT-BLOCK-FRAME` 画框前先 `PRESENT-BLOCK-PATH`（对象是路径 vector）；
+  只在 recording stream 上记，raster 输出流不记（`STREAM-RECORDING-P` 为 NIL，
+  与 `PRESENT-INLINE-OBJECT` 的约定一致）；
+* 右键块 → `document-block->describe-block` translator：translator 用当前会话的
+  document 把路径解析成节点再交给 `describe-block`，与 M-x 的路径参数同指称。
+
+**还没做**：直接断言「记录下来的 presentation 能指回块」的审计夹具（需要离屏
+frame + 遍历 output history；`/tmp` 探针在沙箱里不可靠，下一轮用工作区脚本 + 强制
+`UIOP:QUIT` 收尾）；`C-h` translator 与 `:table` / `:heading` 的铺开。
+
 ### G3s 先摸 CLIM 的增量重画（spike）
 
 **问题**：现在几乎全是 `redisplay-frame-pane :force-p t`（`windows-ops`、
