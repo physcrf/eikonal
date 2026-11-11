@@ -21,7 +21,9 @@
 
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.editor" :silent t)
-  (ql:quickload "eikonal.markdown" :silent t))
+  (ql:quickload "eikonal.markdown" :silent t)
+  ;; presentation 的记录守卫要在 raster 流上验（它不 recording）。
+  (ql:quickload "eikonal.clim.raster-image" :silent t))
 
 (defun parse-error-message (ptype text &key document)
   (handler-case
@@ -100,6 +102,14 @@
          (let ((message (parse-error-message 'eikonal.editor.base::block "0")))
            (and message (search "需要一个 document" message)))
          (parse-error-message 'eikonal.editor.base::block "0"))
+
+  (let ((recorded :unset))
+    (eikonal.clim.extensions:with-output-to-drawing-stream
+        (stream :raster :pattern :width 40 :height 40)
+      (setf recorded (eikonal.editor.base::present-block-path #(0) stream 0 0 10 10)))
+    (check "present-block-path 在非 recording 流上不记也不报错"
+           (null recorded)
+           (format nil "recorded=~s" recorded)))
 
   (check "block-node-for-path：路径解析回同一个块"
          (eq (eikonal.document:document-node-at document block-index)
