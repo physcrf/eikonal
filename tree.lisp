@@ -252,6 +252,14 @@ RUN-ATTRIBUTES 追加到每个行内节点上：聊天层靠行属性里的 `:BL
                       :attributes (append (make-block-attributes block)
                                           (list :plain (tree-nodes-plain runs))))))))))
 
+(defun markdown-code-tree-nodes (blocks)
+  "连续的 `:CODE` 行（解析器每行一个 plist）合成**一个**代码块节点。
+
+聊天把一条消息的块逐块转节点；如果每行各转一次，三行代码就变成三张各一行的代码卡，
+卡与卡之间的抬头/留白看起来就是「行间空行」。这里和 `MARKDOWN-TREE-NODES` 一样，
+先把一段连续代码行合成一个块，再交给 `TREE-CODE-NODE`。"
+  (list (tree-code-node blocks)))
+
 (defun markdown-block-tree-nodes (block)
   "一个 Markdown 块 plist → 树节点列表（聊天/呈现层把 code/table 升级成块时用）。
 

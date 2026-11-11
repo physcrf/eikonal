@@ -48,6 +48,7 @@
    ;; UD1 Stage 2.2/2.3：源保真树与按块最小重写。
    #:markdown-tree-rewrite-block
    #:markdown-block-tree-nodes
+   #:markdown-code-tree-nodes
    #:markdown-tree-set-table-cell
    #:markdown-tree-insert-table-row
    #:markdown-tree-delete-table-row
