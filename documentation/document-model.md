@@ -163,9 +163,13 @@ annotation 是「文档范围内的属性」，与 Emacs text properties 类似�
   空节点的 replace 都不开事务、不前进 revision、不通知、不进 undo，也不清 redo。
 - 命令级事务把 document 的原始编辑（insert/delete/replace、注解）的逆操作记进同一个
   事务；成功提交，**出错也提交已完成部分**（`COMMIT-ON-ERROR`），保证部分编辑仍可撤销。
-- 连续打字的命令在 document 撤销栈里合并；三个打字命令（`COM-INSERT-ITEM` /
-  `COM-DOCUMENT-EDITOR-INSERT` / `COM-CHAT-INPUT-INSERT`）都算，换行不算。`C-_` /
-  `C-?` 只走 `DOCUMENT-UNDO` / `REDO`（没有第二套历史）。
+- 连续打字的命令在 document 撤销栈里合并；两个打字命令（`COM-INSERT-ITEM` /
+  `COM-DOCUMENT-EDITOR-INSERT`）都算，换行不算。`C-_` / `C-?` 只走
+  `DOCUMENT-UNDO` / `REDO`（没有第二套历史）。
+- 事务同时记下产生它的 session 的光标（`DOCUMENT-TRANSACTION-CARET-BEFORE` /
+  `-AFTER`，取第一条编辑前与最后一条编辑后）；`session-undo` / `session-redo`
+  完成后把光标放回对应位置。文本编辑的 edit 只记节点下标，恢复不出字符级位置，
+  所以光标必须随事务存。
 - 撤销归属记在 **document 事务**上（`DOCUMENT-TRANSACTION-OWNER`），不是每 session
   一个本地栈：`session-undo` 只在全局撤销栈顶那条事务属于本 session 时撤销，否则返回
   NIL、正文不变。别的窗格之后编辑过时，本窗格不能越过它回退。连续打字合并时保留最早

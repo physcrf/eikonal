@@ -99,6 +99,16 @@ OWNER 标成 SESSION，SESSION-UNDO 据此判断能不能撤全局栈顶。"
 改内容 → 提交 → 更新光标/选区。被拒绝或位置非法的操作在打开事务之前就报错，不产生
 半截修改。ATTRIBUTES 留给结构操作（:WRAP-INLINE 等），文本操作目前忽略。"))
 
+(defun %note-session-caret (session before after)
+  "把这次编辑前后的光标记到当前事务上；同一命令的多次编辑保留第一个 before、
+最后一个 after。"
+  (let* ((document (session-document session))
+         (transaction (doc:current-document-transaction document)))
+    (when (and transaction before after)
+      (unless (doc:document-transaction-caret-before transaction)
+        (setf (doc:document-transaction-caret-before transaction) before))
+      (setf (doc:document-transaction-caret-after transaction) after))))
+
 (defmethod session-edit ((session document-session) operation
                          &key range nodes attributes)
   (declare (ignore attributes))
@@ -119,61 +129,65 @@ OWNER 标成 SESSION，SESSION-UNDO 据此判断能不能撤全局栈顶。"
             (if (eq operation :insert-text)
                 (or range (%session-caret-range session))
                 (%session-edit-range session range)))))
-    (ecase operation
-      (:insert-text
-       (%ensure-text-nodes session operation nodes)
-       (unless (doc:range-empty-p canonical-range)
-         (error "~s 的 RANGE 必须是空区间；替换请用 :REPLACE-TEXT。" operation))
-       (let ((position (doc:document-range-start canonical-range)))
-         (if (null nodes)
-             (%session-note-edit state position)
+    (let ((caret-before (and state (view-state-caret state))))
+      (doc:with-document-transaction (document)
+       (prog1 (ecase operation
+         (:insert-text
+          (%ensure-text-nodes session operation nodes)
+          (unless (doc:range-empty-p canonical-range)
+            (error "~s 的 RANGE 必须是空区间；替换请用 :REPLACE-TEXT。" operation))
+          (let ((position (doc:document-range-start canonical-range)))
+            (if (null nodes)
+                (%session-note-edit state position)
+                (let ((new (%with-session-transaction (session document)
+                             (%session-insert session position nodes))))
+                  (%session-note-edit state new)))))
+         (:delete-text
+          (%ensure-text-range session operation canonical-range)
+          (if (doc:range-empty-p canonical-range)
+              (%session-note-edit state (doc:document-range-start canonical-range))
+              (let ((new (%with-session-transaction (session document)
+                           (%session-delete session canonical-range))))
+                (%session-note-edit state new))))
+         (:replace-text
+          (%ensure-text-range session operation canonical-range)
+          (%ensure-text-nodes session operation nodes)
+          (cond
+            ((and (doc:range-empty-p canonical-range) (null nodes))
+             (%session-note-edit state (doc:document-range-start canonical-range)))
+            ((doc:range-empty-p canonical-range)
              (let ((new (%with-session-transaction (session document)
-                          (%session-insert session position nodes))))
+                          (%session-insert
+                           session
+                           (doc:document-range-start canonical-range)
+                           nodes))))
+               (%session-note-edit state new)))
+            ((null nodes)
+             (let ((new (%with-session-transaction (session document)
+                          (%session-delete session canonical-range))))
+               (%session-note-edit state new)))
+            (t
+             (let ((new (%with-session-transaction (session document)
+                          (%session-replace session canonical-range nodes))))
                (%session-note-edit state new)))))
-      (:delete-text
-       (%ensure-text-range session operation canonical-range)
-       (if (doc:range-empty-p canonical-range)
-           (%session-note-edit state (doc:document-range-start canonical-range))
-           (let ((new (%with-session-transaction (session document)
-                        (%session-delete session canonical-range))))
-             (%session-note-edit state new))))
-      (:replace-text
-       (%ensure-text-range session operation canonical-range)
-       (%ensure-text-nodes session operation nodes)
-       (cond
-         ((and (doc:range-empty-p canonical-range) (null nodes))
-          (%session-note-edit state (doc:document-range-start canonical-range)))
-         ((doc:range-empty-p canonical-range)
-          (let ((new (%with-session-transaction (session document)
-                       (%session-insert
-                        session
-                        (doc:document-range-start canonical-range)
-                        nodes))))
-            (%session-note-edit state new)))
-         ((null nodes)
-          (let ((new (%with-session-transaction (session document)
-                       (%session-delete session canonical-range))))
-            (%session-note-edit state new)))
-         (t
-          (let ((new (%with-session-transaction (session document)
-                       (%session-replace session canonical-range nodes))))
-            (%session-note-edit state new)))))
-      ((:insert-object :insert-block)
-       (unless (= 1 (length nodes))
-         (error "~s 一次只能插入一个节点，收到 ~d 个。"
-                operation (length nodes)))
-       (let ((node (first nodes)))
-         (unless (eq (doc:node-kind node)
-                     (if (eq operation :insert-object)
-                         :inline-object
-                         :block))
-           (error "~s 的节点种类不对：~s。" operation (doc:node-kind node)))
-         ;; 操作能力之外还要过节点能力（链接/图片/公式/块种类）。
-         (ensure-document-operation session operation :node node)
-         (let ((new (%with-session-transaction (session document)
-                      (%session-replace session canonical-range
-                                        (list node)))))
-           (%session-note-edit state new)))))))
+         ((:insert-object :insert-block)
+          (unless (= 1 (length nodes))
+            (error "~s 一次只能插入一个节点，收到 ~d 个。"
+                   operation (length nodes)))
+          (let ((node (first nodes)))
+            (unless (eq (doc:node-kind node)
+                        (if (eq operation :insert-object)
+                            :inline-object
+                            :block))
+              (error "~s 的节点种类不对：~s。" operation (doc:node-kind node)))
+            ;; 操作能力之外还要过节点能力（链接/图片/公式/块种类）。
+            (ensure-document-operation session operation :node node)
+            (let ((new (%with-session-transaction (session document)
+                         (%session-replace session canonical-range
+                                           (list node)))))
+              (%session-note-edit state new)))))
+        (%note-session-caret session caret-before
+                             (and state (view-state-caret state))))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; codec 与撤销
@@ -223,11 +237,21 @@ OWNER 标成 SESSION，SESSION-UNDO 据此判断能不能撤全局栈顶。"
     ;; 免得把别人的编辑一起撤掉。合并过的连续打字保留最早那条事务，OWNER 不变。
     (when (%session-owns-transaction-p session transaction)
       (prog1 (doc:document-undo document)
-        (%clamp-session-view-state session)))))
+        (let ((caret (doc:document-transaction-caret-before transaction)))
+          (if caret
+              (let ((state (session-view-state session)))
+                (setf (view-state-caret state) caret
+                      (view-state-selection state) nil))
+              (%clamp-session-view-state session)))))))
 
 (defmethod session-redo ((session document-session))
   (let* ((document (session-document session))
          (transaction (%document-top-redo-transaction document)))
     (when (%session-owns-transaction-p session transaction)
       (prog1 (doc:document-redo document)
-        (%clamp-session-view-state session)))))
+        (let ((caret (doc:document-transaction-caret-after transaction)))
+          (if caret
+              (let ((state (session-view-state session)))
+                (setf (view-state-caret state) caret
+                      (view-state-selection state) nil))
+              (%clamp-session-view-state session)))))))

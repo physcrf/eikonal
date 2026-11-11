@@ -155,6 +155,8 @@
    #:document-transaction-edits
    #:document-transaction-annotations-before
    #:document-transaction-annotations-after
+   #:document-transaction-caret-before
+   #:document-transaction-caret-after
    #:document-transaction-committed-p
    #:document-transaction-owner
    #:document-transaction-commit

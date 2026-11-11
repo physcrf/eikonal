@@ -127,11 +127,18 @@ something was undone, NIL when the history is empty.")
                    top
                    (document-transaction-amalgamate-p top))
               ;; 连续打字：新编辑并进上一条，撤销一次撤掉整段输入。
-              (setf (document-transaction-edits top)
-                    (append (document-transaction-edits transaction)
-                            (document-transaction-edits top))
-                    (document-transaction-annotations-after top)
-                    (document-transaction-annotations-after transaction))
+              (progn
+                (setf (document-transaction-edits top)
+                      (append (document-transaction-edits transaction)
+                              (document-transaction-edits top))
+                      (document-transaction-annotations-after top)
+                      (document-transaction-annotations-after transaction))
+                (unless (document-transaction-caret-before top)
+                  (setf (document-transaction-caret-before top)
+                        (document-transaction-caret-before transaction)))
+                (when (document-transaction-caret-after transaction)
+                  (setf (document-transaction-caret-after top)
+                        (document-transaction-caret-after transaction))))
               (progn
                 (push transaction (%simple-undo-stack document))
                 (when (> (length (%simple-undo-stack document))

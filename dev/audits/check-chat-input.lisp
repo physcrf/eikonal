@@ -2,8 +2,10 @@
 ;;;
 ;;;   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load check-chat-input.lisp
 ;;;
-;;; 输入框不再是 text-pane + fundamental 视图：插字/退格/左右/行首行尾/C-k/C-y/撤销都走
-;;; 输入框自己的 document session。这里直接调命令背后的函数（不经命令循环），验数据层。
+;;; 输入框是 document surface：插字/退格/左右/行首行尾/C-k/C-y/撤销都走共享的
+;;; document-editor / document-surface 命令（`text-editing-table`），作用于焦点
+;;; session。这里直接调**真实的共享命令函数**（不经命令循环），验数据层；行边界、
+;;; IME、撤销光标与 flat↔position 闭合都在覆盖内。
 (cl:in-package #:cl-user)
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 (load (merge-pathnames "audit-gui.lisp" *load-truename*))
@@ -79,7 +81,7 @@
          (document (and session (eikonal.base:session-document session))))
     (when document
       (eikonal.editor.base:document-surface-set-caret
-       pane (eikonal.editor.base::chat-input-position-for-flat document flat))
+       pane (eikonal.editor.base::document-surface-position-from-flat document flat))
       (eikonal.editor.base::document-surface-sync-buffer-point pane))))
 
 (let* ((frame (eikonal.clim:make-application-frame 'eikonal.editor.base::eikonal))
@@ -143,8 +145,8 @@
            (check "输入框有自己可编辑的 session"
                   (let ((s (eikonal.editor.base:document-surface-session pane)))
                     (and s (not (eikonal.base:session-read-only-p s)))))
-           (eikonal.editor.base::chat-input-insert frame #\h)
-           (eikonal.editor.base::chat-input-insert frame #\i)
+           (eikonal.editor.base::com-document-editor-insert #\h)
+           (eikonal.editor.base::com-document-editor-insert #\i)
            (check "插字进了输入缓冲区"
                   (string= (eikonal.base:buffer-text buffer) "hi")
                   (eikonal.base:buffer-text buffer))
@@ -153,32 +155,32 @@
                   (let ((caret (eikonal.editor.base:document-surface-caret pane)))
                     (and (zerop (eikonal.document:document-position-index caret))
                          (= 2 (eikonal.document:document-position-offset caret)))))
-           (eikonal.editor.base::chat-input-move frame :left)
+           (eikonal.editor.base::com-document-editor-left)
            (check "左移一格"
                   (= 1 (eikonal.document:document-position-offset
                         (eikonal.editor.base:document-surface-caret pane))))
-           (eikonal.editor.base::chat-input-insert frame #\X)
+           (eikonal.editor.base::com-document-editor-insert #\X)
            (check "在中间插字"
                   (string= (eikonal.base:buffer-text buffer) "hXi"))
-           (eikonal.editor.base::chat-input-backspace frame)
+           (eikonal.editor.base::com-document-editor-backspace)
            (check "退格后 buffer point 跟上光标" (caret-matches-buffer-point-p pane buffer))
            (check "退格删掉刚插的字"
                   (string= (eikonal.base:buffer-text buffer) "hi"))
-           (eikonal.editor.base::chat-input-line-edge frame :start)
+           (eikonal.editor.base::com-document-surface-line-start)
            (check "C-a 回到行首"
                   (zerop (eikonal.document:document-position-offset
                           (eikonal.editor.base:document-surface-caret pane))))
-           (eikonal.editor.base::chat-input-delete-line-part frame)
+           (eikonal.editor.base::com-document-editor-kill-line)
            (check "C-k 后 buffer point 跟上光标" (caret-matches-buffer-point-p pane buffer))
            (check "C-k 从光标删到行尾"
                   (string= (eikonal.base:buffer-text buffer) "")
                   (eikonal.base:buffer-text buffer))
-           (eikonal.editor.base::chat-input-yank frame)
+           (eikonal.editor.base::com-document-editor-yank)
            (check "C-y 后 buffer point 跟上光标" (caret-matches-buffer-point-p pane buffer))
            (check "C-y 把删掉的文字粘回来"
                   (string= (eikonal.base:buffer-text buffer) "hi")
                   (eikonal.base:buffer-text buffer))
-           (eikonal.editor.base::chat-input-undo frame)
+           (eikonal.editor.base::com-document-editor-undo)
            (check "C-_ 后 buffer point 跟上光标" (caret-matches-buffer-point-p pane buffer))
            (check "C-_ 撤销粘帖"
                   (string= (eikonal.base:buffer-text buffer) "")
@@ -425,6 +427,70 @@
               (check "共享命令没有改编辑区正文"
                      (equal (funcall main-text) main-before)
                      (format nil "main=~s" (funcall main-text)))
+
+              ;; 回归（2026-11-10）：真实命令路径的光标。此前这里调用的是
+              ;; 未绑键的 CHAT-INPUT-* 函数，真正按键走的是共享命令；本段一律用
+              ;; 共享命令，覆盖行边界、IME 与撤销。
+              (eikonal.editor.base::chat-input-set-text buffer (format nil "ab~%cd") frame)
+              (set-input-caret pane 3)
+              (eikonal.editor.base::com-document-editor-backspace)
+              (check "第二行行首退格：合并成一行，光标在接缝后"
+                     (and (string= (eikonal.base:buffer-text buffer) "abcd")
+                          (= 2 (input-flat-caret pane)))
+                     (format nil "text=~s flat=~s"
+                             (eikonal.base:buffer-text buffer) (input-flat-caret pane)))
+
+              (eikonal.editor.base::chat-input-set-text buffer (format nil "ab~%") frame)
+              (set-input-caret pane 3)
+              (eikonal.editor.base::com-document-editor-insert #\X)
+              (check "换行后打字：字落在新行，不是换行前"
+                     (and (string= (eikonal.base:buffer-text buffer) (format nil "ab~%X"))
+                          (= 4 (input-flat-caret pane)))
+                     (format nil "text=~s flat=~s"
+                             (eikonal.base:buffer-text buffer) (input-flat-caret pane)))
+
+              (eikonal.editor.base::chat-input-set-text buffer (format nil "ab~%") frame)
+              (set-input-caret pane 3)
+              (eikonal.editor.base::com-document-editor-insert #\中)
+              (check "换行后 IME/非 ASCII 字：同样落在新行"
+                     (and (string= (eikonal.base:buffer-text buffer) (format nil "ab~%中"))
+                          (= 4 (input-flat-caret pane)))
+                     (format nil "text=~s flat=~s"
+                             (eikonal.base:buffer-text buffer) (input-flat-caret pane)))
+
+              (eikonal.editor.base::chat-input-set-text buffer "abc" frame)
+              (set-input-caret pane 1)
+              (eikonal.editor.base::com-document-editor-insert #\X)
+              (eikonal.editor.base::com-document-editor-undo)
+              (check "撤销插入后光标回到插入点"
+                     (and (string= (eikonal.base:buffer-text buffer) "abc")
+                          (= 1 (input-flat-caret pane)))
+                     (format nil "text=~s flat=~s"
+                             (eikonal.base:buffer-text buffer) (input-flat-caret pane)))
+
+              (eikonal.editor.base::chat-input-set-text buffer (format nil "ab~%cd") frame)
+              (set-input-caret pane 4)
+              (eikonal.editor.base::com-document-surface-line-start)
+              (check "第二行 C-a 回到本行行首"
+                     (= 3 (input-flat-caret pane))
+                     (format nil "flat=~s" (input-flat-caret pane)))
+
+              ;; flat -> position -> flat 对每个偏移都要闭合（换行/末尾在内）。
+              (eikonal.editor.base::chat-input-set-text buffer (format nil "ab~%cd~%") frame)
+              (let* ((session (eikonal.editor.base:document-surface-session pane))
+                     (document (eikonal.base:session-document session))
+                     (length (length (eikonal.document:document-plain-text document)))
+                     (ok t)
+                     (bad nil))
+                (loop for offset from 0 to length
+                      for position = (eikonal.editor.base::document-surface-position-from-flat
+                                      document offset)
+                      for back = (eikonal.editor.base::document-surface-flat-position
+                                  document position)
+                      unless (= offset back)
+                        do (setf ok nil bad (list offset back)))
+                (check "flat ↔ position 对每个偏移闭合（含换行/末尾）"
+                       ok (format nil "bad=~s" bad)))
               ;; 回归（2026-11-10）：命令事务要到命令返回后才提交，插字/退格那一刻
               ;; REVISION 还没动。版面缓存如果只看 revision，这次重画拿到的是编辑前的
               ;; 版式——英文逐字输入新字不显示，退格后旧字还留在光标处。这里把编辑包进
@@ -437,7 +503,7 @@
                 (eikonal.document:call-with-document-command-transaction
                  buffer
                  (lambda ()
-                   (eikonal.editor.base::chat-input-insert frame #\a)
+                   (eikonal.editor.base::com-document-editor-insert #\a)
                    (setf drawn (layout-text
                                 (eikonal.editor.base::document-surface-layout pane))))
                  :commit-on-error t)
@@ -453,7 +519,7 @@
                 (eikonal.document:call-with-document-command-transaction
                  buffer
                  (lambda ()
-                   (eikonal.editor.base::chat-input-backspace frame)
+                   (eikonal.editor.base::com-document-editor-backspace)
                    (setf drawn (layout-text
                                 (eikonal.editor.base::document-surface-layout pane))))
                  :commit-on-error t)

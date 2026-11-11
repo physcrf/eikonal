@@ -360,6 +360,10 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
   编辑面 Q3（Genera 线：`accept`、块 presentation、displayer、文档槽、agent handle）
   已拆到 [editing-roadmap.md](editing-roadmap.md)；G3 先做 G3s 的 CLIM 增量重画
   spike，等 Q2-A2 的缓存分类。
+- **光标/位置代数（2026-11-11）**：删掉聊天输入框未绑键的 `CHAT-INPUT-*` 编辑实现，
+  输入框与编辑区共用 `text-editing-table`；事务记光标 before/after，撤销/重做恢复；
+  `DOCUMENT-SURFACE-SET-CARET` 写入前规范化；`check-chat-input` 65 项覆盖行边界、
+  IME、撤销与 flat↔position 闭合。
 - **Q1 工程健康度**：工作项全部完成（2026-11-05）：变异 30/30、`--full` 113 个审计全绿、
   两条架构缝各有第一切片、恢复演练与容器脚本落地；容器实测移出总验收，只剩「效果
   判据」要等两个版本回看。见 [Q1](archive/2026-11-Q1-engineering-health.md)。

@@ -324,7 +324,7 @@ MAP-OVER-COMMAND-TABLE-KEYSTROKES 只走**这张表自己的**按键，所以这
 ;;; 形状都钉住。
 (let ((failures 0)
       ;; 这个假 frame 没有 main surface；未绑定字符按新路由落到聊天输入框。
-      (insert-command 'eikonal.editor.base::com-chat-input-insert))
+      (insert-command 'eikonal.editor.base::com-document-editor-insert))
   (flet ((unbound-command (gestures)
            ;; ALLOCATE-INSTANCE 不跑 initform；`command-for-unbound-gestures`
            ;; 会读焦点对象，这里先把唯一的焦点槽置成 NIL（审计只测手势分派，

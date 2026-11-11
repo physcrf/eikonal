@@ -2,6 +2,16 @@
 
 ## 未发布
 
+- 链接打开：`*link-opened-hook*` 在「外部打开器成功」与「复制到 kill ring」两条
+  出口都触发（以前只有复制分支），失败不触发；`link-system.md` 写清 link 历史
+  （每窗 URL）与 `M-,`（源码位置栈）的边界。
+
+- 修复编辑区/聊天输入框的光标：撤销后回到插入点（事务记 `caret-before`/`after`）；
+  IME/多行输入按扁平偏移落点不再折回上一行；`DOCUMENT-SURFACE-SET-CARET` 写入前
+  规范化位置，非法 `(node, offset)` 不再躺进 view state。
+- 删除聊天输入框里未绑键的 `COM-CHAT-INPUT-*` 编辑命令与 `chat-input-position-for-flat`
+  平行映射；输入框与编辑区共用 `text-editing-table`，汉字/IME 也走
+  `COM-DOCUMENT-EDITOR-INSERT`。`check-chat-input` 65 项改测真实共享命令。
 - stable 宏 `DEFINE-MODE` 增加可选 `:DOCUMENTATION`（模式对象新增 `MODE-DOCUMENTATION`
   槽；向后兼容，不改变既有定义行为）。签名基线重写，`+api-surface-version+` 10。
 

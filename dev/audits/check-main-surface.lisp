@@ -412,11 +412,11 @@
              (let ((command
                      (eikonal.esclados.command-processor:command-for-unbound-gestures
                       frame (list #\中))))
-               ;; 编辑区收着时 PRESENT-WINDOW 指向输入框；新路由把字交给
-             ;; COM-CHAT-INPUT-INSERT（仍走 session-edit），不再走旧的 COM-INSERT-ITEM。
-             (check "surface 上的非 ASCII 字符路由到输入框插入命令"
-                      (eq (first command)
-                          'eikonal.editor.base::com-chat-input-insert)))
+               ;; 编辑区收着时 PRESENT-WINDOW 指向输入框；非 ASCII 字符与编辑区
+             ;; 共用 COM-DOCUMENT-EDITOR-INSERT（它作用于焦点 session）。
+             (check "surface 上的非 ASCII 字符路由到共享插入命令"
+                    (eq (first command)
+                        'eikonal.editor.base::com-document-editor-insert)))
              ;; CH1-B 之后 COM-DOCUMENT-EDITOR-INSERT 作用于**焦点 session**：
              ;; 编辑区收着时 PRESENT-WINDOW 是输入框，字不会写进主 buffer。要验
              ;; 主 surface 的写入，就把编辑区打开、焦点交给它。

@@ -73,12 +73,11 @@
          (null (eikonal.base:session-undo session))))
 
 ;;; ---------------------------------------------------------------------------
-;;; 2. 连续打字合并：三个打字命令都要认
+;;; 2. 连续打字合并：两个打字命令都要认
 ;;; ---------------------------------------------------------------------------
 
 (dolist (command '((eikonal.editor.base::com-insert-item #\a)
-                   (eikonal.editor.base::com-document-editor-insert #\a)
-                   (eikonal.editor.base::com-chat-input-insert #\a)))
+                   (eikonal.editor.base::com-document-editor-insert #\a)))
   (check (format nil "~a 是合并命令" (first command))
          (eikonal.editor.base::undo-amalgamating-command-p command)))
 

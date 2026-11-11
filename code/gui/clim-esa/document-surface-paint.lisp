@@ -391,7 +391,9 @@
           (document-surface-caret-affinity pane) nil)
     (document-surface-invalidate-layout pane)
     (when state
-      (when caret (setf (base:view-state-caret state) caret))
+      (when caret
+        (setf (base:view-state-caret state)
+              (canonical-document-position (base:session-document session) caret)))
       (when scroll (setf (base:view-state-scroll state) scroll)))
     (let ((frame (with-noted-errors ("document-surface-set-session:396") (eikonal.clim:pane-frame pane))))
       (with-noted-errors ("document-surface-set-session:397") (document-surface-sync-command-table frame))

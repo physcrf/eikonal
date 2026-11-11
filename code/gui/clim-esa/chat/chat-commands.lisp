@@ -429,62 +429,6 @@ not recorded (the transcript buffer is read-only, so there is nothing to undo).
 (eikonal.clim:define-command-table chat-input-table
   :inherit-from (text-editing-table))
 
-(eikonal.editor.base:define-command (com-chat-input-insert
-                                     :name "Insert a character in the chat input"
-                                     :command-table chat-input-table)
-    ((character 'character))
-  "在输入框光标处插入一个字符。"
-  (chat-input-insert eikonal.clim:*application-frame* character))
-
-(eikonal.editor.base:define-command (com-chat-input-backspace
-                                     :name "Delete the previous character in the chat input"
-                                     :command-table chat-input-table)
-    ()
-  "删掉输入框光标前一个字符。"
-  (chat-input-backspace eikonal.clim:*application-frame*))
-
-(eikonal.editor.base:define-command (com-chat-input-left
-                                     :name "Move the chat input caret left"
-                                     :command-table chat-input-table)
-    ()
-  (chat-input-move eikonal.clim:*application-frame* :left))
-
-(eikonal.editor.base:define-command (com-chat-input-right
-                                     :name "Move the chat input caret right"
-                                     :command-table chat-input-table)
-    ()
-  (chat-input-move eikonal.clim:*application-frame* :right))
-
-(eikonal.editor.base:define-command (com-chat-input-line-start
-                                     :name "Move the chat input caret to line start"
-                                     :command-table chat-input-table)
-    ()
-  (chat-input-line-edge eikonal.clim:*application-frame* :start))
-
-(eikonal.editor.base:define-command (com-chat-input-line-end
-                                     :name "Move the chat input caret to line end"
-                                     :command-table chat-input-table)
-    ()
-  (chat-input-line-edge eikonal.clim:*application-frame* :end))
-
-(eikonal.editor.base:define-command (com-chat-input-kill-line
-                                     :name "Kill to the end of the chat input line"
-                                     :command-table chat-input-table)
-    ()
-  (chat-input-delete-line-part eikonal.clim:*application-frame*))
-
-(eikonal.editor.base:define-command (com-chat-input-yank
-                                     :name "Yank into the chat input"
-                                     :command-table chat-input-table)
-    ()
-  (chat-input-yank eikonal.clim:*application-frame*))
-
-(eikonal.editor.base:define-command (com-chat-input-undo
-                                     :name "Undo in the chat input"
-                                     :command-table chat-input-table)
-    ()
-  (chat-input-undo eikonal.clim:*application-frame*))
-
 (eikonal.editor.base:define-command (com-chat-send :name "Send chat message"
                                             :command-table chat-input-table) ()
   (chat-input-send eikonal.clim:*application-frame*))

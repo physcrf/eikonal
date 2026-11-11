@@ -6,47 +6,58 @@
 ;;; 光标与选区
 ;;; ---------------------------------------------------------------------------
 
+(defun canonical-document-position (document position)
+  "POSITION 在 DOCUMENT 里的规范拼法：下标 0..节点数，文本偏移不超长度，
+非文本节点的偏移一律 0；块内路径（深度 > 1）原样保留，偏移交给路径/版面解释。
+
+文档末尾保留协议的 `(count, 0)`；`DOCUMENT-SURFACE-CARET` 在读的时候才把它折成
+「最后一个文字节点的末尾」供绘制/插入。写入时就规范，非法位置（例如落在一个
+LINE-BREAK 内部的 `(1,1)`）不会躺进 view state 等读侧去猜。"
+  (let ((count (eikonal.document:document-node-count document))
+        (path (eikonal.document:document-position-path position))
+        (index (eikonal.document:document-position-index position))
+        (offset (eikonal.document:document-position-offset position)))
+    (cond
+      ((> (length path) 1)
+       (eikonal.document:make-document-position-path path (max 0 offset)))
+      ((zerop count)
+       (eikonal.document:make-document-position 0 0))
+      ((>= index count)
+       (eikonal.document:make-document-position count 0))
+      (t
+       (let ((node (eikonal.document:document-node-at document index)))
+         (if (eq (eikonal.document:node-kind node) :text)
+             (eikonal.document:make-document-position
+              index (min (max 0 offset)
+                         (length (eikonal.document:node-text node))))
+             (eikonal.document:make-document-position index 0)))))))
+
 (defun document-surface-caret (pane)
   "PANE 的光标，折成规范位置；空文档给 (0,0)。
 
 **INDEX == 节点数是合法位置**（文档末尾）：BUFFER-DOCUMENT-POSITION 把「行尾」折成
-下一个节点的下标，整篇末尾就是 `(count, 0)`。以前这里把下标夹到 `(1- count)`，于是
-`abc` 的光标从 `(1,0)` 变成 `(0,0)` —— 下一个字插到 a 前面，打字得到 `ba`；光标也
-一直画在最后一个字上（2026-10-31 实测）。这里负数/越界夹回范围内，文档末尾折成
-最后一个节点上能画出来的位置（见下面的 COND）。"
+下一个节点的下标，整篇末尾就是 `(count, 0)`。这里把末尾折成最后一个文字节点的末尾
+（画在最后一个字**后面**），其他位置用 `CANONICAL-DOCUMENT-POSITION` 规范化；
+块内路径（深度 > 1）不折。"
   (let* ((session (document-surface-session pane))
          (document (and session (base:session-document session)))
          (state (and session (base:session-view-state session))))
     (when (and document state)
       (let* ((count (eikonal.document:document-node-count document))
-             (caret (base:view-state-caret state))
-             (index (min (max 0 (eikonal.document:document-position-index caret))
-                         count))
-             (offset (max 0 (eikonal.document:document-position-offset caret))))
-        (cond
-          ;; 块内位置：路径多于一层，扁平下标只是块在顶层的位置 —— 不能按
-          ;; 「取顶层节点再折行尾」那套改写（UD1 1.5 第三片）。
-          ((> (length (eikonal.document:document-position-path caret)) 1)
-           caret)
-          ((zerop count)
-           (eikonal.document:make-document-position 0 0))
-          ;; 文档末尾（下标 = 节点数）：末节点是文字就折成「那个文字节点的末尾」，
-          ;; 这样光标画在最后一个字**后面**，下一个字也接在后面（不是折回开头）。
-          ;; 末节点是换行/对象时保留 (count,0) —— 那正是「换行之后」的位置，
-          ;; 折回上一个节点会把新行打成上一行的结尾。
-          ((>= index count)
-           (let* ((last (1- count))
-                  (node (eikonal.document:document-node-at document last)))
-             (if (eq (eikonal.document:node-kind node) :text)
-                 (eikonal.document:make-document-position
-                  last (length (eikonal.document:node-text node)))
-                 (eikonal.document:make-document-position count 0))))
-          (t
-           (let ((node (eikonal.document:document-node-at document index)))
-             (if (eq (eikonal.document:node-kind node) :text)
-                 (eikonal.document:make-document-position
-                  index (min offset (length (eikonal.document:node-text node))))
-                 (eikonal.document:make-document-position index 0)))))))))
+             (caret (canonical-document-position
+                     document (base:view-state-caret state)))
+             (path (eikonal.document:document-position-path caret))
+             (index (eikonal.document:document-position-index caret)))
+        (if (and (= (length path) 1)
+                 (plusp count)
+                 (>= index count))
+            (let* ((last (1- count))
+                   (node (eikonal.document:document-node-at document last)))
+              (if (eq (eikonal.document:node-kind node) :text)
+                  (eikonal.document:make-document-position
+                   last (length (eikonal.document:node-text node)))
+                  (eikonal.document:make-document-position count 0)))
+            caret)))))
 
 (defun document-surface-caret-boundary-p (pane)
   "光标是否正好落在**软换行边界**上（同一个 offset 既是上一行行尾、又是下一行行首）。"
@@ -140,7 +151,11 @@ PREFER-NEXT-LINE 见 `LAYOUT-CARET`：软换行边界上把光标画到下一行
 从外面（点击、搜索、命令）设光标时把软换行边界的那一侧复位到默认（上一行行尾）；
 方向键自己跨边界时会在调用之后重新设 `DOCUMENT-SURFACE-CARET-AFFINITY'。"
   (let* ((session (document-surface-session pane))
-         (state (and session (base:session-view-state session))))
+         (state (and session (base:session-view-state session)))
+         (document (and session (base:session-document session)))
+         (position (if document
+                       (canonical-document-position document position)
+                       position)))
     (when state
       (setf (document-surface-caret-affinity pane) nil
             (base:view-state-caret state) position)

@@ -105,6 +105,10 @@ it and undo/rollback put it back; the document core never looks inside.")
    (annotations-after :initform nil
                       :accessor document-transaction-annotations-after)
    (committed-p :initform nil :accessor document-transaction-committed-p)
+   ;; 产生这条事务的 session 的光标（提交前/后）。撤销/重做把它放回去，光标不会
+   ;; 停在旧偏移上（文本编辑的 edit 只记节点下标，恢复不出字符级位置）。
+   (caret-before :initform nil :accessor document-transaction-caret-before)
+   (caret-after :initform nil :accessor document-transaction-caret-after)
    ;; The document session that produced this transaction's edits, or NIL when it
    ;; was edited outside a session (a command on a line-view buffer, a script, an
    ;; audit).  SESSION-UNDO uses it to answer "may this pane undo the top entry?":

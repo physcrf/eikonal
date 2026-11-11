@@ -86,7 +86,6 @@
 1 code/gui/clim-esa/base/inline-object.lisp
 1 code/gui/clim-esa/base/link.lisp
 1 code/gui/clim-esa/base/with-current-cursor.lisp
-1 code/gui/clim-esa/chat/chat-input.lisp
 1 code/gui/clim-esa/chat/chat-presentation.lisp
 1 code/gui/clim-esa/chat/chat-whale-apng.lisp
 1 code/gui/clim-esa/chat/questions.lisp

@@ -283,7 +283,8 @@ codes when refused.  An error inside the transaction rolls the whole batch back
                              document mark mark-flat start end delta)))))))
        :commit-on-error nil)
       (when state
-        (setf (base:view-state-caret state) caret
+        (setf (base:view-state-caret state)
+              (canonical-document-position document caret)
               (base:view-state-selection state) selection
               (base:view-state-mark state) mark)
         nil)
