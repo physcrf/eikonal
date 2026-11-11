@@ -121,7 +121,15 @@ document 与旧的分页视图共用这一个常量；定义放在 CHAT.LISP，�
 ;;;
 ;;; 它不是迷你缓冲：没有「先起一个提示、再等一行」那回事 —— 点它就进去写，
 ;;; 按回车就发出去（见下面「输入框」一节）。
-(defclass chat-input-pane (document-surface-pane) ())
+(defclass chat-input-pane (document-surface-pane)
+  ((whole-lines-p :initform t))
+  (:documentation
+   "聊天输入框：三行高的 document surface。
+
+和对话区一样只画整行（WHOLE-LINES-P）：输入卡片的视口高度不是行高的整数倍，
+滚动时下沿会露出下一行的顶上一像素，看起来就是「输入框下面/统计行上面一条残线」
+（用户 2026-11-11 报）。C-上/C-下 让光标走时由 DOCUMENT-SURFACE-ENSURE-CARET-VISIBLE
+把整行（含 descent）滚进来，光标行不会被整行裁掉。"))
 
 (defun chat-input-display (frame pane)
   "聊天输入框的显示函数：document surface 的绘制 + 空缓冲区时的「发消息…」占位。

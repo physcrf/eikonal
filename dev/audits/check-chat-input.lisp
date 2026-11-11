@@ -115,6 +115,8 @@
          (sleep 0.2)
          (let* ((pane (eikonal.editor.base::frame-chat-input frame))
                 (buffer (eikonal.editor.base::frame-chat-input-buffer frame)))
+           (check "输入框只画整行（底边不露半行残线）"
+                  (eikonal.editor.base::document-surface-whole-lines-p pane))
            ;; 回归：画光标时就要把 text-input-sheet 交给 port，不能等到组合开始
            ;; 才 NOTE-TEXT-INPUT-POSITION —— 那样第一次组合没有归属，候选窗只能
            ;; 落在窗口左上角（用户 2026-11-01 报的）。先强制画一次，再模拟 SDL2
@@ -326,22 +328,23 @@
                                     (eikonal.base:session-view-state
                                      (eikonal.editor.base:document-surface-session pane)))))
                 (eikonal.editor.base::com-document-surface-line-start)
-                (check "Home 在输入框里动光标到行首（不滚 surface）"
-                       (and (= 4 (input-flat-caret pane))
-                            (= scroll-before
-                               (eikonal.base:view-state-scroll
-                                (eikonal.base:session-view-state input-session))))
-                       (format nil "flat=~s scroll ~s -> ~s"
-                               (input-flat-caret pane) scroll-before
-                               (eikonal.base:view-state-scroll
-                                (eikonal.base:session-view-state input-session))))
+                (let ((scroll-after (eikonal.base:view-state-scroll
+                                     (eikonal.base:session-view-state input-session))))
+                  ;; 输入框只有三行高，整行（含 descent）可见可能要把滚动量挪几个像素；
+                  ;; 允许一行以内的小调整，但不许翻页。
+                  (check "Home 在输入框里动光标到行首（只做整行级微调）"
+                         (and (= 4 (input-flat-caret pane))
+                              (< (abs (- scroll-after scroll-before)) 10))
+                         (format nil "flat=~s scroll ~s -> ~s"
+                                 (input-flat-caret pane) scroll-before scroll-after)))
                 (eikonal.editor.base::com-document-surface-line-end)
-                (check "End 在输入框里动光标到行尾（不滚 surface）"
-                       (and (= 7 (input-flat-caret pane))
-                            (= scroll-before
-                               (eikonal.base:view-state-scroll
-                                (eikonal.base:session-view-state input-session))))
-                       (format nil "flat=~s" (input-flat-caret pane))))
+                (let ((scroll-after (eikonal.base:view-state-scroll
+                                     (eikonal.base:session-view-state input-session))))
+                  (check "End 在输入框里动光标到行尾（只做整行级微调）"
+                         (and (= 7 (input-flat-caret pane))
+                              (< (abs (- scroll-after scroll-before)) 10))
+                         (format nil "flat=~s scroll ~s -> ~s"
+                                 (input-flat-caret pane) scroll-before scroll-after))))
               ;; 粘贴多行后上下键必须还是光标移动；历史不能继续抢 :UP / :DOWN。
               (check "输入框 ↑/↓ 绑到光标移动"
                      (and (eq (keystroke-command 'eikonal.editor.base::chat-input-table '(:up))

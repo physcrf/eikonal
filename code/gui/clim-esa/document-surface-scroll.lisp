@@ -75,10 +75,14 @@
             (document-surface-caret-pixels pane layout index offset
                                           (eq (document-surface-caret-affinity pane)
                                               :next))
-          (declare (ignore x descent))
+          (declare (ignore x))
           (when (and y (plusp pane-height))
-            (let ((top (+ y draw-y))
-                  (bottom (+ y draw-y ascent)))
+            (let* ((whole-lines (document-surface-whole-lines-p pane))
+                   (top (+ y draw-y))
+                   ;; WHOLE-LINES 会把底边超过裁剪区的行整行跳过；光标行要留下，就得把
+                   ;; descent 也算进可见高度，否则最后一行只露 ascent、被当成半行裁掉。
+                   (bottom (+ y draw-y (or ascent 0)
+                              (if whole-lines (or descent 0) 0))))
               (cond ((< top +document-surface-inset+)
                      (setf (base:view-state-scroll state)
                            (max 0 (- scroll

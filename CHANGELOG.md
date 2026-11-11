@@ -2,6 +2,9 @@
 
 ## 未发布
 
+- 输入框底下（统计行上方）不再露一像素残线：`CHAT-INPUT-PANE` 也打开
+  `WHOLE-LINES-P`；光标行由 `ENSURE-CARET-VISIBLE` 把 descent 一起滚进视口，
+  不会被整行裁掉。
 - 聊天对话区：往上移光标立刻停跟底，流式刷新不再把滚动条拉回末尾；对话区/输入框移
   光标都会让流式刷新在 0.4 秒内降到 4 帧/秒，方向键不再排在整段重排后面。
 - 排版度量缓存（`*CLIM-RUN-CACHE*` / `*CLIM-CHAR-WIDTH-CACHE*`）改为
