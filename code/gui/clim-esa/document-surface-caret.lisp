@@ -41,11 +41,11 @@ LINE-BREAK 内部的 `(1,1)`）不会躺进 view state 等读侧去猜。"
 块内路径（深度 > 1）不折。"
   (let* ((session (document-surface-session pane))
          (document (and session (base:session-document session)))
-         (state (and session (base:session-view-state session))))
-    (when (and document state)
+         (state (and session (base:session-view-state session)))
+         (raw (and state (base:view-state-caret state))))
+    (when (and document state raw)
       (let* ((count (eikonal.document:document-node-count document))
-             (caret (canonical-document-position
-                     document (base:view-state-caret state)))
+             (caret (canonical-document-position document raw))
              (path (eikonal.document:document-position-path caret))
              (index (eikonal.document:document-position-index caret)))
         (if (and (= (length path) 1)

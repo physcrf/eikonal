@@ -236,22 +236,26 @@ OWNER 标成 SESSION，SESSION-UNDO 据此判断能不能撤全局栈顶。"
     ;; 只有全局栈顶那条事务属于本 session 时才撤销；别的窗格又改过就先不动，
     ;; 免得把别人的编辑一起撤掉。合并过的连续打字保留最早那条事务，OWNER 不变。
     (when (%session-owns-transaction-p session transaction)
-      (prog1 (doc:document-undo document)
-        (let ((caret (doc:document-transaction-caret-before transaction)))
-          (if caret
-              (let ((state (session-view-state session)))
-                (setf (view-state-caret state) caret
-                      (view-state-selection state) nil))
-              (%clamp-session-view-state session)))))))
+      (let ((undone (doc:document-undo document)))
+        (when undone
+          (let ((caret (doc:document-transaction-caret-before transaction)))
+            (if caret
+                (let ((state (session-view-state session)))
+                  (setf (view-state-caret state) caret
+                        (view-state-selection state) nil))
+                (%clamp-session-view-state session))))
+        undone))))
 
 (defmethod session-redo ((session document-session))
   (let* ((document (session-document session))
          (transaction (%document-top-redo-transaction document)))
     (when (%session-owns-transaction-p session transaction)
-      (prog1 (doc:document-redo document)
-        (let ((caret (doc:document-transaction-caret-after transaction)))
-          (if caret
-              (let ((state (session-view-state session)))
-                (setf (view-state-caret state) caret
-                      (view-state-selection state) nil))
-              (%clamp-session-view-state session)))))))
+      (let ((redone (doc:document-redo document)))
+        (when redone
+          (let ((caret (doc:document-transaction-caret-after transaction)))
+            (if caret
+                (let ((state (session-view-state session)))
+                  (setf (view-state-caret state) caret
+                        (view-state-selection state) nil))
+                (%clamp-session-view-state session))))
+        redone))))
