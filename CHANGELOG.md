@@ -2,6 +2,9 @@
 
 ## 未发布
 
+- 修启动/切主题时的 `theme-refresh-view:22` 报错：它调用了一个已不存在的
+  `INVALIDATE-DOCUMENT-SURFACE-LAYOUT`，导致主题换了但窗格布局缓存没丢，代码块会
+  按旧 face 的版面只画出第一行。改用 `DOCUMENT-SURFACE-INVALIDATE-LAYOUT`。
 - 回合结束改为**整段重放**聊天面板，并丢掉转录 document 缓存：流式期间被拆开的
   代码围栏（代码卡里两行之间多出一截空白）在收尾时按最终 Markdown 重新分块。
   整段重放后还会直画整块窗格，清掉「代码块只画第一行、下面全空白」的裁剪残影。

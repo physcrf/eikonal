@@ -175,6 +175,9 @@
 ;;; 6. 应用到真实窗格（离屏）
 ;;; ---------------------------------------------------------------------------
 
+(check "主题刷新依赖的布局失效函数已定义"
+       (fboundp 'eikonal.editor.base::document-surface-invalidate-layout))
+
 (disable-all-themes)
 (let* ((document (eikonal.document:make-text-document "theme"))
        (frame (eikonal.editor.base::open-document-window document)))
