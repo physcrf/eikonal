@@ -121,6 +121,9 @@ Q3 的候选（编辑面，Genera 线）在 [editing-roadmap.md](editing-roadmap
   默认改 `--jobs 1`（夜间可信信号优先），白天并行竞争继续留在 B3 排期；同时修掉
   嵌套 `make check` 覆盖 `gate-report.sexp` 的问题（嵌套写 `*.nested.sexp`），
   否则 nightly 会归档成结构检查的报告。
+- 2026-11-11：B3 的 re-prewarm 可以撤了——每审计私有 fasl 树之后，共享缓存只有
+  prewarm 写，`platform-self` / `self-hosting` 的子进程继承私有 `EIKONAL_FASL_DIR`，
+  还原源码时也还原 mtime，所以串行审计跑完不需要再补预热；删掉两次 re-prewarm。
 - 2026-11-11：B1 首批清零——kill-ring 变更钩子、旧聊天后端关闭两处改成
   `handler-case` + 一行消息；652 → 650 处 / 113 个文件，allowlist 只降不升。
 - 2026-11-11：C1b 收口——承诺面 191（< 200），141 个 internal 都有真实消费者，

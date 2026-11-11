@@ -427,17 +427,9 @@ if [ "$full" = 1 ]; then
         done
         process_audit_result "$name" "$code" "$out" "$started_at" "$ended_at" "$retried"
         rm -rf "$fasl_dir"
-        # 会重编译的串行审计跑完，补一次预热再恢复并行：否则它重写/还原过的
-        # 源码/ fasl 会让后面两个 worker 同时重编译同一个文件（B3 的残余竞争）。
-        case "$name" in
-            self-hosting|platform-self)
-                if [ "$audit_jobs" -gt 1 ]; then
-                    say "=== audit re-prewarm: $name 之后 ==="
-                    prewarm_audit_packages \
-                        || echo "--- re-prewarm 失败（继续；下一个审计会自己报错） ---" >&2
-                fi
-                ;;
-        esac
+        # 注：不再补 re-prewarm。每审计私有 fasl 树之后，共享缓存只有 prewarm 写；
+        # platform-self / self-hosting 的子进程都继承私有 EIKONAL_FASL_DIR，
+        # self-hosting 还原源码时也还原 mtime，共享缓存不会被改脏。
     }
 
     queue_names=()
@@ -497,28 +489,43 @@ if [ "$full" = 1 ]; then
         rm -rf "$dir" "$fasl_dir"
     }
 
+    # 只回收 audit 槽。group 进程也是同一个 shell 的后台子进程，`wait -n`
+    # 可能先回收它们；以前这里无条件 running-1，会把 slot 数算少、drain 提前
+    # 退出（2026-11-11 重叠调度第一版就漏了 4 个审计的结果）。非 slot 的 pid
+    # 直接跳过（它已经被 wait 回收，后面收集 group 结果时 wait 会返回非零，
+    # 那里本来就 `|| true`）。
+    reap_one_parallel() {
+        local pid idx
+        while [ "$running" -gt 0 ]; do
+            wait -n -p pid || true
+            [ -z "${pid:-}" ] && return 1
+            idx=${slot_pid[$pid]:-}
+            if [ -n "$idx" ]; then
+                running=$((running - 1))
+                finish_parallel "$pid"
+                return 0
+            fi
+        done
+        return 1
+    }
+
     enqueue_audit() {
         local name=$1
         shift
-        local q idx pid
+        local q idx
         printf -v q '%q ' "$@"
         queue_names+=("$name")
         queue_cmds+=("$q")
         idx=$(( ${#queue_names[@]} - 1 ))
         while [ "$running" -ge "$audit_jobs" ]; do
-            wait -n -p pid || true
-            finish_parallel "${pid:-}"
-            running=$((running - 1))
+            reap_one_parallel || break
         done
         launch_queued "$idx"
     }
 
     drain_audits() {
-        local pid
         while [ "$running" -gt 0 ]; do
-            wait -n -p pid || true
-            finish_parallel "${pid:-}"
-            running=$((running - 1))
+            reap_one_parallel || break
         done
     }
 
@@ -673,17 +680,22 @@ if [ "$full" = 1 ]; then
         if [ "$audit_jobs" -gt 1 ]; then
             declare -A group_dir=()
             group_pids=()
+            group_names_started=()
+            # 先标 grouped_ran 再启动：成员不会再被 audit 循环当 solo 排一遍。
+            # 结果处理推迟到 audit 循环之后（这里不 wait），让 4 个 group 镜像与
+            # 后面的串行/并行审计重叠——group 阶段只占 4 个槽，串行阶段只占 1 个。
             for _group in "${group_list[@]}"; do
                 group_selected "$_group" || continue
+                for _name in $(group_names "$_group"); do
+                    _audit_name=$(basename "$_name" .lisp)
+                    _audit_name=${_audit_name#check-}
+                    grouped_ran[$_audit_name]=1
+                done
                 group_dir[$_group]="$audit_state/group-$_group"
+                group_names_started+=("$_group")
                 say "=== group: $_group（$(group_names "$_group" | wc -l) 个审计，一个镜像） ==="
                 ( run_group_process "$_group" "${group_dir[$_group]}" ) &
                 group_pids+=($!)
-            done
-            for _pid in "${group_pids[@]}"; do wait "$_pid" || true; done
-            for _group in "${group_list[@]}"; do
-                [ -n "${group_dir[$_group]:-}" ] || continue
-                process_group_result "$_group" "${group_dir[$_group]}"
             done
         else
             for _group in "${group_list[@]}"; do
@@ -915,6 +927,15 @@ if [ "$full" = 1 ]; then
         --load "$eikonal/dev/audits/check-extended-command-fallback.lisp"
 
     drain_audits
+
+    # 收 group 结果（启动时只标了 grouped_ran，没等）：与上面的串行/并行审计重叠。
+    if [ "$grouped_mode" = 1 ] && [ "$audit_jobs" -gt 1 ]; then
+        for _index in "${!group_pids[@]}"; do
+            _group=${group_names_started[$_index]}
+            wait "${group_pids[$_index]}" || true
+            process_group_result "$_group" "${group_dir[$_group]}"
+        done
+    fi
 fi
 
 if [ -n "$audit_failures" ]; then
