@@ -123,6 +123,10 @@ translator，再铺到表格/标题。
 * 右键块 → `document-block->describe-block` translator：translator 用当前会话的
   document 把路径解析成节点再交给 `describe-block`，与 M-x 的路径参数同指称。
 
+**补充（同日）**：`BLOCK-NODE-FOR-PATH` 把「路径 → 块节点」的解析抽成一个函数，
+M-x 的 `(block 'block ...)`、右键 translator 与 `mark-block` 共用它；审计
+`check-block-arguments` 直接断言它解析回同一个块、越界/非块都有诊断（14 项）。
+
 **还没做**：直接断言「记录下来的 presentation 能指回块」的审计夹具（需要离屏
 frame + 遍历 output history；`/tmp` 探针在沙箱里不可靠，下一轮用工作区脚本 + 强制
 `UIOP:QUIT` 收尾）；`C-h` translator 与 `:table` / `:heading` 的铺开。

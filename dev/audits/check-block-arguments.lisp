@@ -101,6 +101,35 @@
            (and message (search "需要一个 document" message)))
          (parse-error-message 'eikonal.editor.base::block "0"))
 
+  (check "block-node-for-path：路径解析回同一个块"
+         (eq (eikonal.document:document-node-at document block-index)
+             (eikonal.editor.base::block-node-for-path
+              (eikonal.editor.base::parse-block-path-string
+               (format nil "~d" block-index))
+              document))
+         (format nil "index ~d" block-index))
+  (check "block-node-for-path：越界路径有诊断"
+         (let ((message (handler-case
+                            (progn (eikonal.editor.base::block-node-for-path
+                                    #(99) document)
+                                   nil)
+                          (error (condition) (princ-to-string condition)))))
+           (and message (search "没有节点" message)))
+         "path #(99)")
+  (check "block-node-for-path：非块节点有诊断"
+         (let* ((text-index (position-if (lambda (node)
+                                           (not (eq (eikonal.document:node-kind node)
+                                                    :block)))
+                                         nodes))
+                (message (and text-index
+                              (handler-case
+                                  (progn (eikonal.editor.base::block-node-for-path
+                                          (vector text-index) document)
+                                         nil)
+                                (error (condition) (princ-to-string condition))))))
+           (and message (search "不是块节点" message)))
+         "非块节点")
+
   (let ((commands (list 'eikonal.editor.base::copy-block
                         'eikonal.editor.base::describe-block
                         'eikonal.editor.base::mark-block)))

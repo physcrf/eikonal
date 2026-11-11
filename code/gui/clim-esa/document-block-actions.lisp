@@ -45,6 +45,19 @@
 ;;; document 解析：路径段是顶层/嵌套子节点下标（"1" / "1.0"）。解析失败在迷你缓冲
 ;;; 里报出诊断并取消整条命令，不会把字符串硬塞给期待块对象的命令。
 
+(defun block-node-for-path (path &optional document)
+  "PATH（vector，如 #(1) / #(1 0)）在当前会话的 document 里对应的块节点。
+
+M-x 的 `(block 'block ...)`、右键 translator 与 mark-block 都从这里解析，保证
+「同一个路径指同一个块」。不是块节点、或路径不存在，都给出诊断。"
+  (let* ((document (or document
+                       (nth-value 2 (%document-editor-session-and-pane))))
+         (node (or (eikonal.document:document-node-at-path document path)
+                   (error "块路径 ~a 没有节点" path))))
+    (unless (eq (eikonal.document:node-kind node) :block)
+      (error "~a 不是块节点（kind 是 ~a）" path (eikonal.document:node-kind node)))
+    node))
+
 (define-user-command (copy-block :name "Copy block"
                       :command-table global-table
                       :safety :read :approval :never :agent-callable :yes)
@@ -102,6 +115,5 @@
   (multiple-value-bind (frame pane session)
       (%document-editor-session-and-pane)
     (declare (ignore frame pane))
-    (list (or (eikonal.document:document-node-at-path
-               (base:session-document session) path)
-              (error "块路径 ~a 不在当前文档里" path)))))
+    (declare (ignore session))
+    (list (block-node-for-path path))))
