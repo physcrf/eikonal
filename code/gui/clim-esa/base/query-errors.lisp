@@ -10,12 +10,28 @@
 (defvar *noted-error-sites* (make-hash-table :test #'equal)
   "已报过的出错位置（上下文串）；同一处只写一行。")
 
+#+sbcl
+(defvar *noted-error-sites-lock* (sb-thread:make-mutex :name "noted error sites")
+  "去重表的锁：重画线程与命令线程会同时写它（SBCL 会报
+Unsafe concurrent operations on hash-table，check-chat-surface 抓到过）。")
+
 (defun note-error-once (context condition)
-  "把 CONDITION 记到 *ERROR-OUTPUT*，同一 CONTEXT 只报第一次；返回 NIL。"
-  (unless (gethash context *noted-error-sites*)
-    (setf (gethash context *noted-error-sites*) t)
-    (format *error-output* "~&~a 出错：~a~%" context condition))
-  nil)
+  "把 CONDITION 记到 *ERROR-OUTPUT*，同一 CONTEXT 只报第一次；返回 NIL。
+
+去重表的第一次写要加锁；写 stderr 放在锁外，避免慢 I/O 卡住别的线程。"
+  (let ((first-p nil))
+    #+sbcl
+    (sb-thread:with-mutex (*noted-error-sites-lock*)
+      (unless (gethash context *noted-error-sites*)
+        (setf (gethash context *noted-error-sites*) t)
+        (setf first-p t)))
+    #-sbcl
+    (unless (gethash context *noted-error-sites*)
+      (setf (gethash context *noted-error-sites*) t)
+      (setf first-p t))
+    (when first-p
+      (format *error-output* "~&~a 出错：~a~%" context condition))
+    nil))
 
 (defmacro with-noted-errors ((context) &body body)
   "像 IGNORE-ERRORS 一样返回 NIL，但同一 CONTEXT 第一次出错时写一行到 *ERROR-OUTPUT*。
