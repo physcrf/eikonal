@@ -54,6 +54,9 @@ GUI 的 `clim-metrics` 按 `(text-style, char)` 缓存字符宽，按 stream 复
 - `layout-invalidate` / `layout-cache-clear`。
 
 文本按词/CJK 断行；行内对象原子；块默认 vbox；行高取该行盒 ascent/descent 最大值。
+代码块例外：style context 可给 `:line-height`（`DOCUMENT-SURFACE-STYLE-CONTEXT` 对
+`:code-block` 按字体的 0.86 算），因为等宽字体的 ascent 常把整行撑满，同字号下比
+正文松一截（2026-11-11 修）。
 
 ## 4. 查询
 

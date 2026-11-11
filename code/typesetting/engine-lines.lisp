@@ -143,13 +143,22 @@
   (let ((ascent 0.0)
         (descent 0.0)
         (width 0.0)
-        (x 0.0))
+        (x 0.0)
+        (requested-height nil))
     (dolist (box boxes)
       (setf (box-x box) x)
       (setf ascent (max ascent (box-height box))
             descent (max descent (box-depth box))
             width (+ width (box-width box)))
+      (when (and (text-box-p box)
+                 (getf (text-box-context box) :line-height))
+        (setf requested-height (getf (text-box-context box) :line-height)))
       (incf x (box-width box)))
+    ;; 代码块可按属性收窄行高：等宽字体的 ascent 常把整行吃满，同字号下比正文松。
+    ;; 只收缩行盒（ascent 不超过 requested），不动正文行。
+    (when (and requested-height (plusp requested-height))
+      (setf ascent (min ascent requested-height)
+            descent (min descent (max 0 (- requested-height ascent)))))
     ;; **整行只有空白**（输入框里只敲了空格）：盒一个不剩，高度得从空白盒取 ——
     ;; 否则这一行没有 ascent/descent，光标没有 y，画不出来。
     (when (and (null boxes) trailing)
@@ -166,7 +175,7 @@
                        return path)
                #())
      :width width
-     :height (+ ascent descent)
+     :height (or requested-height (+ ascent descent))
      :ascent ascent
      :descent descent
      ;; 没有盒时归给**第一个行尾空白盒**那个节点；归 0 会把这一行算到第一条消息上，

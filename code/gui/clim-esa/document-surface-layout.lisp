@@ -46,6 +46,12 @@
 版面缓存按 metrics 对象区分（每个窗格一份，里面就是这条流），所以这个动态变量
 不会让两个窗格的版面串味。")
 
+(defparameter +code-block-line-height-ratio+ 0.86
+  "代码块行高相对字号的倍数。
+
+等宽字体的 ascent 把行距全吃进去（26pt 的 fix 字体 ascent≈26、descent=0），
+同样字号下代码行看起来比正文松一大截。代码块按字号的 0.86 收一行，正文不动。")
+
 (defvar *document-surface-style-base-context* nil
   "本次排版的基准 render-context（正文族/面 + 数字字号）。
 
@@ -75,15 +81,25 @@ NODE/START/END 只为签名保留；规则在 TEXT-ATTRIBUTES-TEXT-STYLE / -INK�
          (context (or *document-surface-style-base-context*
                       (make-render-context
                        :text-style (document-surface-base-text-style stream))))
+         (style (text-attributes-text-style attributes context stream))
+         (line-metrics (and (getf attributes :code-block)
+                            (with-noted-errors ("document-surface-style-context:code-line-height")
+                              (+ (eikonal.clim:text-style-ascent style stream)
+                                 (eikonal.clim:text-style-descent style stream)))))
          ;; 行内代码铺一层很淡的底色：dsh web 的行内代码是 chip，不是只换等宽字体。
          ;; 块级代码不铺（它有自己的卡底色），否则卡片里再叠一层。
          (background (when (and (getf attributes :code)
                                 (not (getf attributes :code-block)))
                        (ignore-errors
-                        (theme:face-ink :markdown-code-inline :background nil)))))
-    (list* :text-style (text-attributes-text-style attributes context stream)
+                        (theme:face-ink :markdown-code-inline :background nil))))
+         (line-height (and line-metrics
+                           (plusp line-metrics)
+                           (round (* line-metrics
+                                     +code-block-line-height-ratio+)))))
+    (list* :text-style style
            :ink (text-attributes-ink attributes context)
            :background-ink background
+           :line-height line-height
            attributes)))
 
 (defun %document-surface-annotation-key (document)
