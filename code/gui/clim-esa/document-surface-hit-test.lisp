@@ -635,7 +635,8 @@ DOCUMENT-SURFACE-CARET-PIXELS，而不是直接拿 LAYOUT-CARET 的 X：后者�
                              (base:session-view-state session))))
                     (document-surface-repaint-rect
                      pane old-rect (document-surface-caret-rect pane))
-                    (document-surface-refresh pane)))))
+                    (document-surface-refresh pane))))
+            (document-surface-caret-moved pane direction))
           (return-from document-surface-move-caret
             (values (eikonal.document:document-position-index
                      (document-surface-caret pane))
@@ -701,6 +702,7 @@ DOCUMENT-SURFACE-CARET-PIXELS，而不是直接拿 LAYOUT-CARET 的 X：后者�
                      (= old-scroll (base:view-state-scroll session-state)))
                 (document-surface-repaint-rect
                  pane old-rect (document-surface-caret-rect pane))
-                (document-surface-refresh pane)))
+                (document-surface-refresh pane))
+            (document-surface-caret-moved pane direction))
           (values new-index new-offset))))))
 

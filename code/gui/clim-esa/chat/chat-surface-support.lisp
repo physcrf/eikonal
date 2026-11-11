@@ -89,6 +89,20 @@
   (let ((pane (chat-surface-pane frame)))
     (and pane (not (chat-transcript-surface-follow-p pane)))))
 
+(defmethod document-surface-caret-moved
+    ((pane chat-transcript-surface-pane) direction)
+  "对话区里往上走就停跟底，并让流式刷新先给光标让路。
+
+以前往上移光标不关 FOLLOW：下一次流式刷新仍把滚动条拉回底部，光标留在上面看不见，
+手感就是「按了上，画面又弹回去」（用户 2026-11-11 报）。往下走不自动恢复跟底——
+要跟底按 C-c C-f 或滚到底；否则读者刚翻到一半又会被新消息拽走。"
+  (let ((frame (with-noted-errors ("document-surface-caret-moved:101")
+                  (eikonal.clim:pane-frame pane))))
+    (when (typep frame 'eikonal)
+      (setf (frame-chat-caret-activity-at frame) (get-internal-real-time))))
+  (when (eq direction :up)
+    (setf (chat-transcript-surface-follow-p pane) nil)))
+
 ;;; ---------------------------------------------------------------------------
 ;;; 刷新
 ;;; ---------------------------------------------------------------------------
@@ -130,39 +144,40 @@ FOLLOW 为真时回到最新一条，并重新打开跟底。"
 60ms（约 16 帧/秒）：一次整段重排实测 20~30ms（300 条消息的会话），再稀疏就会看到内容
 「一次跳一大段」（用户 2026-11-03 报）。")
 
-(defparameter +chat-live-refresh-input-busy-interval+ 0.25
-  "聊天输入框刚被动过时的流式刷新间隔（秒）。
+(defparameter +chat-live-refresh-caret-busy-interval+ 0.25
+  "聊天输入框或对话区刚被动过时的流式刷新间隔（秒）。
 
 人正在打字或移光标，整段重排会和这些命令抢 frame 线程 —— 每动一格光标都排在一条
 20~30ms 的重排后面，看上去就是「思考过程中光标移动卡顿」（用户 2026-11-05 报）。
 这段时间降到 4 帧/秒，光标先走。")
 
-(defparameter +chat-live-refresh-input-busy-window+ 0.4
-  "输入框最后一次编辑/移光标后，流式刷新让路多久（秒）。
+(defparameter +chat-live-refresh-caret-busy-window+ 0.4
+  "输入框/对话区最后一次编辑或移光标后，流式刷新让路多久（秒）。
 
 只让这一小段：手停下来 0.4 秒就恢复 60ms 的高频刷新，实时思考不会长期变成 4 帧/秒，
-也不必等焦点离开输入框。")
+也不必等焦点离开输入框或对话区。")
 
-(defun chat-input-busy-p (frame)
-  "FRAME 的输入框是不是刚被编辑/移过光标（见 `CHAT-INPUT-AFTER-EDIT`）。"
-  (let ((at (with-noted-errors ("chat-input-busy-p:148") (frame-chat-input-activity-at frame))))
+(defun chat-caret-busy-p (frame)
+  "FRAME 的输入框/对话区是不是刚被编辑或移过光标（见 `CHAT-INPUT-AFTER-EDIT` 与
+`DOCUMENT-SURFACE-CARET-MOVED`）。"
+  (let ((at (with-noted-errors ("chat-caret-busy-p:148") (frame-chat-caret-activity-at frame))))
     (and at
          (plusp at)
          (< (- (get-internal-real-time) at)
-            (* +chat-live-refresh-input-busy-window+
+            (* +chat-live-refresh-caret-busy-window+
                internal-time-units-per-second)))))
 
 (defun chat-live-refresh-interval-for-focus (kind busy-p)
-  "按焦点 KIND 与输入框是否刚活动，选流式刷新间隔（秒）。纯函数，审计直接查策略。"
+  "按焦点 KIND 与输入框/对话区是否刚活动，选流式刷新间隔（秒）。纯函数，审计直接查策略。"
   (if (and busy-p (member kind '(:input :transcript)))
-      +chat-live-refresh-input-busy-interval+
+      +chat-live-refresh-caret-busy-interval+
       +chat-live-refresh-interval+))
 
 (defun chat-live-refresh-interval (frame)
   "FRAME 现在该用的流式刷新间隔（秒），见 `CHAT-LIVE-REFRESH-INTERVAL-FOR-FOCUS`。"
   (chat-live-refresh-interval-for-focus
    (with-noted-errors ("chat-live-refresh-interval:164") (focus-target-kind (focus-target frame)))
-   (chat-input-busy-p frame)))
+   (chat-caret-busy-p frame)))
 
 (defclass chat-live-refresh-tick-event (eikonal.clim:timer-event) ())
 

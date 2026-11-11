@@ -222,9 +222,10 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
   迷你缓冲（`*chat-store-error-hook*`），不再只进 `*WARNING*`。
 - 流式正文（思考/回答）以带 `:LIVE` 的节点就地增长：那口钟每 50ms 核对一次实时槽，
   重画按 60ms 限流（`+CHAT-LIVE-REFRESH-INTERVAL+`，见 `REFRESH-LIVE-REASONING`）；
-  输入框刚被编辑/移过光标后的 0.4 秒内降到 250ms，把 frame 线程让给光标与打字
-  （`+CHAT-LIVE-REFRESH-INPUT-BUSY-INTERVAL+` / `+CHAT-LIVE-REFRESH-INPUT-BUSY-WINDOW+`），
-  手停下来就恢复 60ms。补拍会先记下刷新时刻，不会再和下一片分片背靠背各排一次整段
+  输入框或对话区刚被编辑/移过光标后的 0.4 秒内降到 250ms，把 frame 线程让给光标与
+  打字（`+CHAT-LIVE-REFRESH-CARET-BUSY-INTERVAL+` /
+  `+CHAT-LIVE-REFRESH-CARET-BUSY-WINDOW+`），手停下来就恢复 60ms；对话区往上移光标
+  还会停跟底，流式刷新不会把视图拉回末尾。补拍会先记下刷新时刻，不会再和下一片分片背靠背各排一次整段
   重排。一步落盘后换成正式消息，正文不重复。
 
 ### 3.3 包与运行时

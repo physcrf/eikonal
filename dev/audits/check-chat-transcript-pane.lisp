@@ -49,7 +49,16 @@
          (eikonal.editor.base::chat-transcript-surface-follow-p pane))
   (setf (eikonal.editor.base::chat-transcript-surface-follow-p pane) nil)
   (check "聊天 surface 上翻后可停跟"
-         (not (eikonal.editor.base::chat-transcript-surface-follow-p pane))))
+         (not (eikonal.editor.base::chat-transcript-surface-follow-p pane)))
+  ;; 往上移光标 = 读者在翻旧消息：必须停跟，否则下一次流式刷新把视图拉回底部。
+  (setf (eikonal.editor.base::chat-transcript-surface-follow-p pane) t)
+  (eikonal.editor.base::document-surface-caret-moved pane :up)
+  (check "对话区往上移光标会停跟底"
+         (not (eikonal.editor.base::chat-transcript-surface-follow-p pane)))
+  (setf (eikonal.editor.base::chat-transcript-surface-follow-p pane) t)
+  (eikonal.editor.base::document-surface-caret-moved pane :down)
+  (check "对话区往下移光标不自动恢复跟底"
+         (eikonal.editor.base::chat-transcript-surface-follow-p pane)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 2. 会话 -> 只读 session -> 摊平投影 -> 字符级光标/选区

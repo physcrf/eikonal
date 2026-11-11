@@ -44,15 +44,17 @@
 - **流式正文就地长**：模型正在生成的思考/回答各投影成一条带 `:LIVE` 的节点接在末尾
   （`CHAT-SESSION-LIVE-REASONING` / `CHAT-SESSION-LIVE-ANSWER`，不写进会话、不落盘）；
   那口钟**每 50ms** 核对一次实时槽长度，变了就排一次重画，重画本身按 60ms 限流
-  （`+CHAT-LIVE-REFRESH-INTERVAL+`，见 `REFRESH-LIVE-REASONING`）；输入框刚被编辑/
-  移过光标后的 0.4 秒内降到 250ms，先让光标与打字走
-  （`+CHAT-LIVE-REFRESH-INPUT-BUSY-INTERVAL+` / `+CHAT-LIVE-REFRESH-INPUT-BUSY-WINDOW+`），
+  （`+CHAT-LIVE-REFRESH-INTERVAL+`，见 `REFRESH-LIVE-REASONING`）；输入框或对话区刚被
+  编辑/移过光标后的 0.4 秒内降到 250ms，先让光标与打字走
+  （`+CHAT-LIVE-REFRESH-CARET-BUSY-INTERVAL+` / `+CHAT-LIVE-REFRESH-CARET-BUSY-WINDOW+`），
   手停下来立刻恢复 60ms。一步落盘后实时节点换成正式消息（带时间行），正文不重复。
   实时思考默认**收成一行**，摘要取最新一条非空行、每个刷新跟着走；点开才按行铺开全文
   （不铺段落空行 —— 实时块每 60ms 长一次，空行会把面板不停往下撑；正文一个字不截断）。
   跑着时同一工具的调用与结果并成一条（一个 bash，不再是「bash」+「bash 结果」两行）。
 - **跟底**：`CHAT-TRANSCRIPT-SURFACE-FOLLOW-P`。发消息、追加新内容、状态行那个 `↓`
-  都会把它重新置上；滚轮往上翻、光标挪出可视区才停。滚动量在 session 的 view-state 里。
+  都会把它重新置上；滚轮往上翻、光标往上移（离开底部）才停。往上移光标会立刻停跟，
+  否则下一次流式刷新把滚动条拉回底部、光标留在上面看不见（2026-11-11 修）。往下移
+  不会自动恢复跟底，要跟底按 `C-c C-f` 或滚到底。滚动量在 session 的 view-state 里。
 - **底边只画整行**：可见行按「页区下沿」筛，跨过下边距的行不画，整段内容再裁在页区
   里。所以下边距永远是白的，不会出现半行文字或卡片边框的「顶上一点」（用户
   2026-10-26 报的「末行下面一条很细的残线」；2026-11-04 又在转录区下沿见到一次 ——

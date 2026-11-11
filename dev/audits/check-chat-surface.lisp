@@ -218,24 +218,32 @@
            ;; 流式刷新给光标让路：输入框刚被编辑/移过光标时降到 250ms；手停 0.4 秒
            ;; 就恢复 60ms。补拍记下刷新时刻，不能画完紧接着又被下一片分片排一整段。
            (let ((old-activity
-                   (eikonal.editor.base::frame-chat-input-activity-at frame)))
+                   (eikonal.editor.base::frame-chat-caret-activity-at frame)))
              (setf (eikonal.editor.base::frame-chat-focus frame) :input
-                   (eikonal.editor.base::frame-chat-input-activity-at frame) 0)
+                   (eikonal.editor.base::frame-chat-caret-activity-at frame) 0)
              (check "输入框空闲：流式刷新仍按 60ms"
                     (= 0.06 (eikonal.editor.base::chat-live-refresh-interval frame)))
-             (setf (eikonal.editor.base::frame-chat-input-activity-at frame)
+             (setf (eikonal.editor.base::frame-chat-caret-activity-at frame)
                    (get-internal-real-time))
              (check "输入框刚移光标/打字：流式刷新让路 250ms"
                     (= 0.25 (eikonal.editor.base::chat-live-refresh-interval frame)))
              (setf (eikonal.editor.base::frame-chat-focus frame) :transcript)
              (check "刚在输入框动过、焦点在对话区：也让路 250ms"
                     (= 0.25 (eikonal.editor.base::chat-live-refresh-interval frame)))
-             (setf (eikonal.editor.base::frame-chat-input-activity-at frame) 0
+             (setf (eikonal.editor.base::frame-chat-caret-activity-at frame) 0
                    (eikonal.editor.base::frame-chat-focus frame) nil)
              (check "手停下来：恢复 60ms"
                     (= 0.06 (eikonal.editor.base::chat-live-refresh-interval frame)))
-             (setf (eikonal.editor.base::frame-chat-input-activity-at frame)
-                   old-activity))
+             ;; 对话区移光标同样算「人在动」：焦点在转录区时也要让路。
+             (eikonal.editor.base::document-surface-caret-moved surface :up)
+             (check "对话区移光标：流式刷新让路"
+                    (plusp (eikonal.editor.base::frame-chat-caret-activity-at frame)))
+             (setf (eikonal.editor.base::frame-chat-focus frame) :transcript)
+             (check "对话区刚动过：流式刷新降到 250ms"
+                    (= 0.25 (eikonal.editor.base::chat-live-refresh-interval frame)))
+             (setf (eikonal.editor.base::frame-chat-caret-activity-at frame)
+                   old-activity
+                   (eikonal.editor.base::frame-chat-focus frame) nil))
            (remhash frame eikonal.editor.base::*chat-live-refresh-times*)
            (let ((before (get-internal-real-time)))
              (let ((eikonal.clim:*application-frame* frame))

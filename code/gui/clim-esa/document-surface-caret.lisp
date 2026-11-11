@@ -59,6 +59,14 @@ LINE-BREAK 内部的 `(1,1)`）不会躺进 view state 等读侧去猜。"
                   (eikonal.document:make-document-position count 0)))
             caret)))))
 
+(defgeneric document-surface-caret-moved (pane direction)
+  (:documentation
+   "光标真的移动之后调用的旁路通知；DIRECTION 是 :LEFT/:RIGHT/:UP/:DOWN。
+默认不做事。聊天面板用它做两件事：往上走就停跟底，以及给流式刷新让路。")
+  (:method ((pane t) direction)
+    (declare (ignore pane direction))
+    nil))
+
 (defun document-surface-caret-boundary-p (pane)
   "光标是否正好落在**软换行边界**上（同一个 offset 既是上一行行尾、又是下一行行首）。"
   (let ((layout (document-surface-layout pane))
