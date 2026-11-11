@@ -19,7 +19,7 @@
 生成的，SBCL 给函数对象记的来源会落到那个文件最后一个顶层形式附近（实测
 `com-find-file` 指向 `com-refresh-read-only` 的末行）。命令来源注册表记的是**顶层
 `DEFINE-COMMAND` 形式**的文件；这里在那个文件里按「含 DEFINE 与符号名」找行，反而准。"
-  (let ((path (ignore-errors (command-source-string symbol))))
+  (let ((path (with-noted-errors ("help-command-source-line:22") (command-source-string symbol))))
     (when path
       (handler-case
           (with-open-file (in path :direction :input :external-format :utf-8)
@@ -78,12 +78,12 @@
 最后在编辑器自己的包里按符号名找。"
   (let* ((name (string-trim '(#\Space #\Tab #\Return #\Newline) name))
          (table (or (and frame
-                         (ignore-errors (frame:find-applicable-command-table frame)))
-                    (ignore-errors (eikonal.clim:find-command-table
+                         (with-noted-errors ("help-find-symbol:81") (frame:find-applicable-command-table frame)))
+                    (with-noted-errors ("help-find-symbol:82") (eikonal.clim:find-command-table
                                     'global-table :errorp nil)))))
     (when (plusp (length name))
       (or (let ((command (and table
-                              (ignore-errors
+                              (with-noted-errors ("help-find-symbol:86")
                                 (find-command-by-name name table)))))
             (and command
                  (help-symbol-satisfies-p command kind)
@@ -113,7 +113,7 @@
 COMPLETION-TABLE 甚至还没定义；运行时它们都在。"
   (let ((tables '()))
     (labels ((add (designator)
-               (let ((table (ignore-errors
+               (let ((table (with-noted-errors ("help-command-tables:116")
                               (eikonal.clim:find-command-table designator
                                                               :errorp nil))))
                  (when (and table (not (member table tables :test #'eq)))
@@ -127,7 +127,7 @@ COMPLETION-TABLE 甚至还没定义；运行时它们都在。"
           (when (and symbol (member status '(:external :internal)))
             (add symbol))))
       (dolist (mode (base:all-registered-modes))
-        (let ((designator (ignore-errors (base:mode-command-table mode))))
+        (let ((designator (with-noted-errors ("help-command-tables:130") (base:mode-command-table mode))))
           (when designator (add designator)))))
     (nreverse tables)))
 
@@ -210,7 +210,7 @@ COMPLETION-TABLE 甚至还没定义；运行时它们都在。"
 前缀子表自己也是 CLIM 的菜单项；这里递归进去，把 `C-x` 与 `C-f` 拼回 `C-x C-f`。
 子表不再沿父表走：`ENSURE-SUBTABLE` 给子表的默认父表是 global-table，沿下去会把
 全局键错拼成 `C-x C-…` 这种不存在的序列。"
-  (let ((root (ignore-errors
+  (let ((root (with-noted-errors ("help-table-bindings:213")
                 (eikonal.clim:find-command-table designator :errorp nil)))
         (bindings '())
         (seen '()))
@@ -221,7 +221,7 @@ COMPLETION-TABLE 甚至还没定义；运行时它们都在。"
                    (when inheritp
                      (dolist (parent (eikonal.clim:command-table-inherit-from table))
                        (let ((parent-table
-                               (ignore-errors
+                               (with-noted-errors ("help-table-bindings:224")
                                  (eikonal.clim:find-command-table parent
                                                                  :errorp nil))))
                          (when parent-table
@@ -232,7 +232,7 @@ COMPLETION-TABLE 甚至还没定义；运行时它们都在。"
                       (let ((sequence (append prefix (list keystroke))))
                         (if (eq (eikonal.clim:command-menu-item-type item) :menu)
                             (let ((subtable
-                                    (ignore-errors
+                                    (with-noted-errors ("help-table-bindings:235")
                                       (eikonal.clim:command-menu-item-value item))))
                               (when subtable
                                 (walk subtable sequence nil)))
@@ -275,7 +275,7 @@ COMPLETION-TABLE 甚至还没定义；运行时它们都在。"
 
 帮助缓冲区本身也可以当上下文（`C-h m` 描述 help-mode 时就要它），所以不再把它排除；
 找不到就给 NIL，模式页仍会显示与缓冲区无关的字段。"
-  (or (let ((buffer (ignore-errors (current-buffer))))
+  (or (let ((buffer (with-noted-errors ("help-mode-buffer:278") (current-buffer))))
         (when (and buffer
                    (or (eq (base:buffer-mode buffer) mode)
                        (member mode (base:active-minor-modes buffer)
@@ -285,5 +285,5 @@ COMPLETION-TABLE 甚至还没定义；运行时它们都在。"
                  (or (eq (base:buffer-mode buffer) mode)
                      (member mode (base:active-minor-modes buffer)
                              :test #'eq)))
-               (ignore-errors
+               (with-noted-errors ("help-mode-buffer:288")
                  (frame:buffers eikonal.clim:*application-frame*)))))

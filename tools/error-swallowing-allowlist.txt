@@ -9,8 +9,6 @@
 16 code/chat/harness/harness-status.lisp
 16 code/chat/watchdog.lisp
 12 code/gui/clim-esa/autosave.lisp
-11 code/gui/clim-esa/chat/chat-transcript-follow.lisp
-11 code/gui/clim-esa/help-data.lisp
 10 code/gui/clim-esa/buffer-switch.lisp
 10 code/gui/clim-esa/document-editor.lisp
 10 code/gui/clim-esa/info.lisp
