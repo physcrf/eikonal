@@ -134,6 +134,7 @@
          (every (lambda (command)
                   (eikonal.editor.base::user-command-p command))
                 '(eikonal.editor.base::chat-copy-markdown
+                  eikonal.editor.base::chat-refresh-full
                   eikonal.editor.base::chat-transcript-follow
                   eikonal.editor.base::chat-transcript-buffer-scroll-up
                   eikonal.editor.base::chat-transcript-buffer-scroll-down

@@ -977,6 +977,17 @@ C-c C-w 因此复制整条消息，而不是光标所在的那一个 run。"
                                             :command-table eikonal.editor.base::global-table) ()
   "用户入口：把当前会话按 Markdown 复制到 kill ring。")
 
+(eikonal.editor.base:define-user-command (chat-refresh-full
+                                            :name "Refresh the chat panel (full)"
+                                            :command-table eikonal.editor.base::global-table) ()
+  "用户入口：从会话消息整段重建聊天面板。
+
+流式期间的 live 文档可能把代码围栏拆成多块，或留下旧的折叠/版式；这条命令按最终消息
+重新投影一次。"
+  (let ((frame eikonal.clim:*application-frame*))
+    (when (typep frame 'eikonal)
+      (refresh-chat-transcript frame))))
+
 (eikonal.editor.base:define-user-command (chat-transcript-follow :from com-chat-transcript-follow
                                             :name "Follow the chat in *chat-transcript*"
                                             :command-table eikonal.editor.base::global-table) ()

@@ -741,7 +741,11 @@ EXECUTE-FRAME-COMMAND 会排队，由命令循环接走，见 QUESTIONS.LISP 里
                                 ;; 收尾：状态那行这时候才拿得到用量与总时间。**排队请 frame 线程
                                 ;; 画**，不在这儿直接 redisplay（回合线程直接画会和命令循环那次
                                 ;; 撞上，面板内容成倍，见 QUEUE-CHAT-REFRESH）。
-                                (queue-chat-refresh frame)))
+                                ;;
+                                ;; **整段重放**：流式期间面板画的是逐块长出来的 live 文档，
+                                ;; 代码围栏可能被拆成多块（行距看着多出一截）；正式消息已经
+                                ;; 在会话里，重放一次才会按最终 Markdown 重新分块。
+                                (queue-chat-refresh frame :full t)))
                             :name "eikonal chat turn")))
                    t)
                (error (condition)
