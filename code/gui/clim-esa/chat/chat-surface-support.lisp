@@ -135,7 +135,11 @@ FOLLOW 为真时回到最新一条，并重新打开跟底。FULL 为真时先�
       (when follow
         (setf (chat-transcript-surface-follow-p pane) t))
       (let ((*chat-pane-drawing* t))
-        (chat-transcript-surface-refresh frame))
+        (chat-transcript-surface-refresh frame)
+        ;; 整段重放再直画一遍：输出记录的裁剪区可能还停在上一帧的几行上，
+        ;; 代码块只画第一行、其余留白就是这种残影（用户 2026-11-11 截图）。
+        (when full
+          (document-surface-repaint-rect pane (eikonal.clim:sheet-region pane))))
       (with-noted-errors ("refresh-chat-transcript:120") (refresh-ai-status-bar frame))))
   frame)
 
