@@ -220,6 +220,14 @@ docstring（eikonal.math），4 个 kind（`:link` / `:image` / `:math-formula` 
 buffer id；聊天结果节点渲染成可点的 presentation。**判据**：agent 能按 path 选中一个
 块；同一条命令从键盘、鼠标、agent 调用时参数类型一致；`present` 有审计。
 
+**第一片（✅ 2026-11-11，块路径三端同参）**：块命令的 handle 已经是**路径**
+（G2a 的 `block` 参数、G2b 的 presentation 对象、agent 的 `platform-convert-command-args`
+都解析到同一节点）。`copy-block` / `describe-block` / `mark-block` 声明
+`:agent-callable :yes`；`check-block-arguments` 断言 agent 传路径字符串时解析回
+**同一个块**（17 项）。鼠标右键、`C-h .`、M-x、agent 四条入口对同一个块给出同一
+参数类型——判据里的「三端同参」在块这一层已成立。**还没做**：表格 cell（受树模型
+限制）、聊天结果里的可点 presentation（跨仓 harness）。
+
 **跨仓**：`editor-bridge` 与工具结果在 `eikonal.harness` 一侧，本项是跨仓任务；
 G1 的类型表会进 `eikonal.api`，计划升 v14。契约写进
 [COMPATIBILITY.md](../COMPATIBILITY.md)，不只写在本文。

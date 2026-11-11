@@ -140,6 +140,24 @@
            (and message (search "不是块节点" message)))
          "非块节点")
 
+  (check "三个块命令都声明 agent-callable"
+         (every (lambda (name)
+                  (eq :yes (getf (eikonal.editor.base::command-metadata name)
+                                 :agent-callable)))
+                (list 'eikonal.editor.base::copy-block
+                      'eikonal.editor.base::describe-block
+                      'eikonal.editor.base::mark-block))
+         "copy-block / describe-block / mark-block")
+
+  (check "agent 用路径参数解析到同一个块（platform-convert-command-args）"
+         (let ((values (eikonal.editor.base::platform-convert-command-args
+                        'eikonal.editor.base::describe-block
+                        (list (format nil "~d" block-index))
+                        :document document)))
+           (eq (eikonal.document:document-node-at document block-index)
+               (first values)))
+         (format nil "path ~d" block-index))
+
   (let ((commands (list 'eikonal.editor.base::copy-block
                         'eikonal.editor.base::describe-block
                         'eikonal.editor.base::mark-block)))
