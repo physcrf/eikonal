@@ -154,6 +154,14 @@ G3 要治的「缓存键越堆越多」。
 「整屏重画 vs 增量」的时间与改动面。**判据**：一页记录（改了哪些调用点、耗时对比、
 哪些情况 CLIM 做不了）；并据此决定 G3 是「用 CLIM」还是「自建 displayer」。
 
+**切片记录（✅ 2026-11-11）**：
+[archive/2026-11-G3s-incremental-spike.md](archive/2026-11-G3s-incremental-spike.md)。
+现状：45 处 `redisplay-frame-pane` 里 42 处 `:force-p t`，只有 info/ai-status 用
+增量；document surface 靠 clip band + 矩形裁剪，20k 行只画视口 61ms、缓存命中 0ms。
+结论：版面已经很便宜，贵的是「画」；只对表格块做一次切片，**每步降不到 30% 就
+止损砍掉 G3**；文本行不拆 record。开放问题（presentation 记录在增量重画下的行为、
+路径 id 失效语义、多窗格）写在记录里。
+
 ### G3 displayer/identity 的增量重画
 
 **问题**：这两天的两个 bug 是同一个病——框架在猜「什么变了、什么可见」：输入框按
