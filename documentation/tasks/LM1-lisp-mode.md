@@ -249,7 +249,7 @@ reader 单测，等 EP1 A0 落地后再接 `mode-evaluate`。
   REPL（A4 再做输入/历史/折叠）。
 - `C-c C-d` 绑到现有 `describe-symbol`；`M-.` / `M-?` 仍是全局 xref 命令。
 - L2 最小 REPL：`M-x lisp-repl`（`C-c C-r`）在迷你缓冲里循环读 form，
-  Escape/空输入退出；结果进 `*Lisp*`。
+  `incomplete-form` 时继续提示 `Lisp...` 续读，Escape/空输入退出；结果进 `*Lisp*`。
 - L3 第一片：`lisp-comment` / `lisp-string` / `lisp-keyword` face；`mode-enter`
   时整缓冲区扫描注释、字符串和关键字并加 decoration（`#|...|#` 跨行只做了简单支持）。
   关键字只认常见定义/控制 form（`defun` / `let` / `if` / `loop` 等）。`mode-enter`
@@ -258,4 +258,4 @@ reader 单测，等 EP1 A0 落地后再接 `mode-evaluate`。
 - `dev/audits/check-lisp-mode.lisp`：13 项全绿（file-type、package、eval、defun bounds、
   result 命令、lisp-repl、font-lock refresh、eval-last-sexp / eval-expression /
   eval-defun 注册、font-lock、change listener、last in-package）。
-- 未做：L1 xref、L2 REPL 接线、L3 font-lock。
+- 未做：buffer 内输入行、历史导航、`C-g` 取消当前求值。

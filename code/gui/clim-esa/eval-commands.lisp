@@ -179,14 +179,30 @@ proper REPL buffer; the command path already feeds it).")
                   (null line)
                   (zerop (length (string-trim '(#\Space #\Tab) line))))
           (return))
-        (let ((result (eval-string line
-                                   :source :command
-                                   :caller :human
-                                   :thread :worker
-                                   :read-eval t
-                                   :package package)))
-          (present-eval-result line result)
-          (mini:display-message "~a" (eval-result-summary result)))))))
+        (let ((text line))
+          (loop
+            (let ((result (eval-string text
+                                       :source :command
+                                       :caller :human
+                                       :thread :worker
+                                       :read-eval t
+                                       :package package)))
+              (if (let ((condition (getf (eval-result-plist result) :condition)))
+                    (and condition
+                         (string= (getf condition :class) "incomplete-form")))
+                  (multiple-value-bind (more more-cancelled-p)
+                      (read-minibuffer-line
+                       (eikonal.clim:frame-standard-input frame)
+                       "Lisp... " :default "")
+                    (if (or more-cancelled-p
+                            (null more)
+                            (zerop (length (string-trim '(#\Space #\Tab) more))))
+                        (return)
+                        (setf text (concatenate 'string text " " more))))
+                  (progn
+                    (present-eval-result text result)
+                    (mini:display-message "~a" (eval-result-summary result))
+                    (return))))))))))
 
 (eikonal.editor.base:define-user-command
     (show-lisp-results :name "Show Lisp results"
