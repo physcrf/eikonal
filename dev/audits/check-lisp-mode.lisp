@@ -64,7 +64,7 @@
        (eq :user (eikonal.editor.base:command-visibility
                   'eikonal.editor.base::eval-defun)))
 
-(check "mode-enter font-locks comments and strings"
+(check "mode-enter font-locks comments, strings and keywords"
        (let* ((buffer (eikonal.base:make-text-buffer-from-string
                        (format nil "; comment~%(defun foo () \"str\")~%")))
               (decorations nil))
@@ -77,6 +77,10 @@
                            (getf (eikonal.base:decoration-attributes decoration)
                                  :face)))
               (find :lisp-string decorations
+                    :key (lambda (decoration)
+                           (getf (eikonal.base:decoration-attributes decoration)
+                                 :face)))
+              (find :lisp-keyword decorations
                     :key (lambda (decoration)
                            (getf (eikonal.base:decoration-attributes decoration)
                                  :face))))))

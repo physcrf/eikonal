@@ -72,6 +72,46 @@
                        (setf position (1+ cursor))
                        (return nil)))))))))))
 
+(defun %token-char-p (character)
+  (or (alphanumericp character)
+      (find character "-*/+_%<>=!?&~^" :test #'char=)))
+
+(defun %covered-p (decorations row column)
+  "Is COLUMN on ROW inside a comment/string decoration?"
+  (some (lambda (decoration)
+          (let ((attributes (base:decoration-attributes decoration)))
+            (and (member (getf attributes :face)
+                         '(:lisp-comment :lisp-string)
+                         :test #'eq)
+                 (let ((start-line (base:decoration-start-line decoration))
+                       (end-line (base:decoration-end-line decoration)))
+                   (and (<= start-line row end-line)
+                        (or (< start-line row)
+                            (<= (base:decoration-start-column decoration) column))
+                        (or (< row end-line)
+                            (> (base:decoration-end-column decoration) column)))))))
+        decorations))
+
+(defun %scan-keywords (buffer line row)
+  "Decorate keyword tokens on LINE at ROW, skipping comment/string spans."
+  (let ((length (length line))
+        (position 0)
+        (decorations (base:buffer-decorations buffer)))
+    (loop while (< position length)
+          do (let ((character (char line position)))
+               (if (%token-char-p character)
+                   (let ((start position))
+                     (loop while (and (< position length)
+                                      (%token-char-p (char line position)))
+                           do (incf position))
+                     (let ((token (subseq line start position)))
+                       (when (and (member (string-downcase token)
+                                          +keyword-names+
+                                          :test #'string=)
+                                  (not (%covered-p decorations row start)))
+                         (%add-span buffer row start position :lisp-keyword))))
+                   (incf position))))))
+
 (defun font-lock-buffer (buffer)
   "Recompute LISP-MODE's comment/string decorations for BUFFER."
   (base:remove-decorations-with-tag buffer :lisp-font-lock)
@@ -81,4 +121,7 @@
     (loop for line in lines
           for row from 0
           do (setf in-block-p (%scan-line buffer line row in-block-p)))
+    (loop for line in lines
+          for row from 0
+          do (%scan-keywords buffer line row))
     buffer))

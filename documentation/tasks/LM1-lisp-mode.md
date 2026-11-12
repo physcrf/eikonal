@@ -251,8 +251,9 @@ reader 单测，等 EP1 A0 落地后再接 `mode-evaluate`。
 - L2 最小 REPL：`M-x lisp-repl`（`C-c C-r`）在迷你缓冲里循环读 form，
   Escape/空输入退出；结果进 `*Lisp*`。
 - L3 第一片：`lisp-comment` / `lisp-string` / `lisp-keyword` face；`mode-enter`
-  时整缓冲区扫描注释与字符串并加 decoration（`#|...|#` 跨行只做了简单支持）。
-  这不是增量 jit-lock：编辑后不会自动重扫，切模式/重进才刷新。
+  时整缓冲区扫描注释、字符串和关键字并加 decoration（`#|...|#` 跨行只做了简单支持）。
+  关键字只认常见定义/控制 form（`defun` / `let` / `if` / `loop` 等）。这不是增量
+  jit-lock：编辑后不会自动重扫，切模式/重进才刷新。
 - `dev/audits/check-lisp-mode.lisp`：11 项全绿（file-type、package、eval、defun bounds、
   result 命令、lisp-repl、eval-last-sexp / eval-expression / eval-defun 注册、
   font-lock、last in-package）。
