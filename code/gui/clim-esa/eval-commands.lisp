@@ -21,21 +21,21 @@ proper REPL buffer; the command path already feeds it).")
                    (merge-pathnames "_eikonal-fasl/"
                                     (platform-eikonal-root))))
 
-(defun load-lisp-repl-history ()
-  (let ((path (%lisp-repl-history-path)))
-    (when (probe-file path)
-      (handler-case
-          (with-open-file (in path :direction :input :external-format :utf-8)
-            (let ((*read-eval* nil))
-              (let ((history (read in nil nil)))
-                (when (listp history)
-                  (setf *lisp-repl-history* (subseq history 0 (min 50 (length history))))))))
-        (error () nil))))
+(defun load-lisp-repl-history (&optional (path (%lisp-repl-history-path)))
+  (when (probe-file path)
+    (handler-case
+        (with-open-file (in path :direction :input :external-format :utf-8)
+          (let ((*read-eval* nil))
+            (let ((history (read in nil nil)))
+              (when (listp history)
+                (setf *lisp-repl-history*
+                      (subseq history 0 (min 50 (length history))))))))
+      (error () nil)))
   *lisp-repl-history*)
 
-(defun save-lisp-repl-history ()
+(defun save-lisp-repl-history (&optional (path (%lisp-repl-history-path)))
   (handler-case
-      (let ((path (%lisp-repl-history-path)))
+      (let ((path path))
         (ensure-directories-exist path)
         (with-open-file (out path :direction :output :if-exists :supersede
                                   :external-format :utf-8)

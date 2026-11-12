@@ -72,6 +72,22 @@
        (eq :user (eikonal.editor.base:command-visibility
                   'eikonal.editor.base::lisp-search-repl-history)))
 
+(check "REPL history persists and reloads"
+       (let* ((path (merge-pathnames "repl-history-test.sexp"
+                                     (merge-pathnames "_eikonal-fasl/"
+                                                      (eikonal.editor.base::platform-eikonal-root))))
+              (original eikonal.editor.base::*lisp-repl-history*)
+              (written '("(+ 1 2)" "(list :x)")))
+         (unwind-protect
+              (progn
+                (setf eikonal.editor.base::*lisp-repl-history* written)
+                (eikonal.editor.base::save-lisp-repl-history path)
+                (setf eikonal.editor.base::*lisp-repl-history* nil)
+                (eikonal.editor.base::load-lisp-repl-history path)
+                (equal eikonal.editor.base::*lisp-repl-history* written))
+           (setf eikonal.editor.base::*lisp-repl-history* original)
+           (ignore-errors (delete-file path)))))
+
 (check "lisp-show-repl-history is a registered user command"
        (eq :user (eikonal.editor.base:command-visibility
                   'eikonal.editor.base::lisp-show-repl-history)))
