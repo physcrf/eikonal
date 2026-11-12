@@ -47,6 +47,57 @@ proper REPL buffer; the command path already feeds it).")
   (present-eval-text
    (format nil "~&> ~a~%~a~%" form (eval-result-summary result))))
 
+(defun %buffer-range-text (buffer start end)
+  "Plain text between document positions START and END."
+  (let* ((start-index (eikonal.document:document-position-index start))
+         (start-offset (eikonal.document:document-position-offset start))
+         (end-index (eikonal.document:document-position-index end))
+         (end-offset (eikonal.document:document-position-offset end)))
+    (if (= start-index end-index)
+        (let* ((node (eikonal.document:document-node-at buffer start-index))
+               (text (eikonal.document:node-plain-text node)))
+          (subseq text start-offset end-offset))
+        (with-output-to-string (out)
+          (loop for index from start-index below end-index
+                for node = (eikonal.document:document-node-at buffer index)
+                for text = (eikonal.document:node-plain-text node)
+                for from = (if (= index start-index) start-offset 0)
+                for to = (if (= index (1- end-index)) end-offset (length text))
+                do (write-string text out :start from :end to))))))
+
+(eikonal.editor.base:define-user-command
+    (eval-region :name "Evaluate region"
+                :command-table global-table
+                :safety :write
+                :approval :never
+                :undo-group nil
+                :agent-callable :no)
+    ()
+  "Evaluate the selected region (C-c C-e)."
+  (let* ((buffer (current-buffer))
+         (selection (and buffer (getf (platform-selection) :selection))))
+    (if (null selection)
+        (mini:display-message "没有选区。")
+        (destructuring-bind ((start-index start-offset) (end-index end-offset))
+            selection
+          (let* ((start (eikonal.document:make-document-position
+                         start-index start-offset))
+                 (end (eikonal.document:make-document-position
+                       end-index end-offset))
+                 (text (if (or (< end-index start-index)
+                               (and (= end-index start-index)
+                                    (< end-offset start-offset)))
+                           (%buffer-range-text buffer end start)
+                           (%buffer-range-text buffer start end))))
+            (let ((result (eval-string text
+                                       :source :command
+                                       :caller :human
+                                       :thread :worker
+                                       :read-eval t
+                                       :package (base:buffer-package buffer))))
+              (present-eval-result text result)
+              (mini:display-message "~a" (eval-result-summary result))))))))
+
 (eikonal.editor.base:define-user-command
     (eval-defun :name "Evaluate defun"
                 :command-table global-table
@@ -361,6 +412,7 @@ proper REPL buffer; the command path already feeds it).")
         (show-buffer buffer eikonal.clim:*application-frame* pane))))
   (mini:display-message "已清空 *Lisp*。"))
 
+(bind-key 'global-table '((#\c :control) (#\e :control)) 'eval-region)
 (bind-key 'global-table '((#\c :control) (#\j :control)) 'lisp-repl-submit)
 (bind-key 'global-table '((#\c :control) (#\f :control)) 'lisp-refresh-font-lock)
 (bind-key 'global-table '((#\c :control) (#\r :control)) 'lisp-repl)

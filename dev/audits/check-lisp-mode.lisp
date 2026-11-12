@@ -78,6 +78,10 @@
        (eq :user (eikonal.editor.base:command-visibility
                   'eikonal.editor.base::eval-expression)))
 
+(check "eval-region is a registered user command"
+       (eq :user (eikonal.editor.base:command-visibility
+                  'eikonal.editor.base::eval-region)))
+
 (check "eval-defun is a registered user command"
        (eq :user (eikonal.editor.base:command-visibility
                   'eikonal.editor.base::eval-defun)))
