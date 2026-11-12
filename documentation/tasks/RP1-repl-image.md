@@ -299,6 +299,8 @@ document surface（除导出）；这些是别的窗口的地盘。
   `runtime-dev`，动作空间 29。
 - `eval` agent 工具默认 child（`core`/`workspace`），不审批；`lisp-eval` 仍是
   live + 审批。动作空间 30。
+- A3 core 第一片：`dev/make-core.lisp` + `run.sh --core`；core 启动 2.5s（无包），
+  `:workspace` child 1.6s；比 `eval.lisp` 旧的 core 会被拒绝。
 - `check-eval-protocol` 20/20；`check-action-space` 216/216；`check-agent-eval` 20/20。
 - 未做：`run-test` / `run-audit`、agent 默认 child、core。
 

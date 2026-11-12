@@ -246,6 +246,29 @@
 (defun %eval-child-script ()
   (merge-pathnames "dev/eval-child.lisp" (%eval-child-root)))
 
+(defun %eval-core-path ()
+  "The dumped editor core, or NIL when disabled/stale/missing.
+
+EIKONAL_CORE=0 disables it; any other non-empty value is a path override.
+A core older than EVAL.LISP is refused until REBUILD (make-core.lisp); source
+is the truth, the core is a cache."
+  (let ((value (uiop:getenv "EIKONAL_CORE")))
+    (cond
+      ((and value (string= value "0")) nil)
+      ((and value (plusp (length value))) value)
+      (t
+       (let* ((root (platform-eikonal-root))
+              (path (merge-pathnames "eikonal.core"
+                                     (merge-pathnames "_eikonal-fasl/" root)))
+              (source (merge-pathnames "code/gui/clim-esa/eval.lisp" root)))
+         (when (and (probe-file path)
+                    (let ((core-date (file-write-date path))
+                          (source-date (and (probe-file source)
+                                            (file-write-date source))))
+                      (and core-date source-date
+                           (>= core-date source-date))))
+           path))))))
+
 (defun %eval-child-directory ()
   (let ((directory (merge-pathnames "eval-child/"
                                     (merge-pathnames "_eikonal-fasl/"
@@ -344,26 +367,30 @@ symbol gate is not delegated to the child."
                  (%eval-failure condition :form form :source source :start start))))
            (handler-case
                (setf process
-                     (sb-ext:run-program "sbcl"
-                                         (list "--non-interactive" "--load"
-                                               (namestring (%eval-child-script)))
-                                         :wait nil
-                                         :search t
-                                         :input nil
-                                         :output (namestring stdout)
-                                         :error (namestring stderr)
-                                         :environment
-                                         (append
-                                          (list
-                                           (format nil "EIKONAL_EVAL_REQUEST=~a"
-                                                   (namestring request))
-                                           (format nil "EIKONAL_EVAL_RESPONSE=~a"
-                                                   (namestring response)))
-                                          (remove-if
-                                           (lambda (entry)
-                                             (or (search "EIKONAL_EVAL_REQUEST=" entry)
-                                                 (search "EIKONAL_EVAL_RESPONSE=" entry)))
-                                           (sb-ext:posix-environ)))))
+                 (let ((core (and (eq profile :workspace) (%eval-core-path))))
+                   (sb-ext:run-program "sbcl"
+                                       (append
+                                        (when core
+                                          (list "--core" (namestring core)))
+                                        (list "--non-interactive" "--load"
+                                              (namestring (%eval-child-script))))
+                                       :wait nil
+                                       :search t
+                                       :input nil
+                                       :output (namestring stdout)
+                                       :error (namestring stderr)
+                                       :environment
+                                       (append
+                                        (list
+                                         (format nil "EIKONAL_EVAL_REQUEST=~a"
+                                                 (namestring request))
+                                         (format nil "EIKONAL_EVAL_RESPONSE=~a"
+                                                 (namestring response)))
+                                        (remove-if
+                                         (lambda (entry)
+                                           (or (search "EIKONAL_EVAL_REQUEST=" entry)
+                                               (search "EIKONAL_EVAL_RESPONSE=" entry)))
+                                         (sb-ext:posix-environ))))))
              (error (condition)
                (return-from eval-in-child
                  (%eval-failure condition :form form :source source :start start))))

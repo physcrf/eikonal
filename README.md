@@ -25,6 +25,8 @@ EIKONAL_PACKAGES=0 ./run.sh       # 完全不加载包系统/任何包
 EIKONAL_CHAT=0 ./run.sh           # 不加载聊天后端
 EIKONAL_CHAT_PROFILE=minimal ./run.sh
 EIKONAL_DIRECTORY=/tmp ./run.sh   # 换默认目录（默认是工作区根）
+./run.sh --core                   # 从 _eikonal-fasl/eikonal.core 启动
+                                  # 先跑 sbcl --non-interactive --load dev/make-core.lisp
 ```
 
 `EIKONAL_RUN` / `EIKONAL_CHAT` / `EIKONAL_CHAT_PROFILE` 的默认值在 `run.sh` 顶部；

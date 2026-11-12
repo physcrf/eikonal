@@ -14,7 +14,8 @@
 ;; This script is meant to run in CL-USER: the package-local nicknames the
 ;; editor's own code uses do not exist here, so symbols are written in full.
 
-(load (merge-pathnames "dev/bootstrap.lisp" *load-truename*))
+(unless (uiop:getenv "EIKONAL_CORE")
+  (load (merge-pathnames "dev/bootstrap.lisp" *load-truename*)))
 
 (format t "~&=== 核心依赖（语言中立）解析结果 ===~%")
 (dolist (name '("eikonal.clim" "eikonal.clim.core" "eikonal.text.editing"

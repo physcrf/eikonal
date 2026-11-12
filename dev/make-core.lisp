@@ -1,0 +1,29 @@
+;;; make-core.lisp --- dump the editor systems into a reusable SBCL core.
+;;;
+;;; The core contains eikonal.editor (and its CLIM/chat dependencies) but no
+;;; frame, no SDL window and no user config.  A child can start with
+;;; `sbcl --core _eikonal-fasl/eikonal.core` and skip ASDF/compilation.
+;;;
+;;; Deliberately not dumped: EIKONAL.PACKAGE, installable packages, the chat
+;;; harness backend, ~/.eikonal.d/config.lisp.  Source is still the truth; the
+;;; core is a cache (see documentation/tasks/RP1-repl-image.md A3).
+(cl:in-package #:cl-user)
+
+(load (merge-pathnames "bootstrap.lisp" *load-truename*))
+
+(handler-bind ((warning #'muffle-warning))
+  (ql:quickload "eikonal.editor" :silent t))
+
+(defparameter *core-path*
+  (merge-pathnames "eikonal.core"
+                   (merge-pathnames "_eikonal-fasl/" *checkout*)))
+
+(ensure-directories-exist *core-path*)
+(format t "~&=== CORE-BUILD-OK ===~%")
+(format t "~&core: ~a~%" (namestring *core-path*))
+(finish-output)
+
+(sb-ext:save-lisp-and-die *core-path*
+                           :executable nil
+                           :save-runtime-options t
+                           :compression nil)

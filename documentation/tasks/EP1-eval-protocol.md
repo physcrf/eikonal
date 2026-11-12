@@ -388,4 +388,7 @@ status、condition、restart、duration、generation、image 由 core 的 `eval-
   `lisp-eval` 仍是 live + 审批。动作空间 30，四档 11/15/18/30。
 - `check-eval-protocol` 扩到 20 项；`check-action-space` 216/216、
   `check-agent-eval` 20/20。
-- 未做：完整 core（A3）、`run-test` 的 suite 自动发现。
+- A3 core 第一片：`dev/make-core.lisp` dump `eikonal.core`（103MB）；`run.sh --core`
+  跳过全量 bootstrap，实测无包启动 **2.5s**（源加载约 80s）；`:workspace` child 默认
+  用 `--core`，单次 child eval 约 **1.6s**；core 比 `eval.lisp` 旧时拒绝使用。
+- 未做：core 的完整 source hash/stale、`run-test` 的 suite 自动发现。

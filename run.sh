@@ -48,6 +48,21 @@ cd "$EIKONAL_DIRECTORY"
 
 mkdir -p "$here/_eikonal-fasl"
 
-exec sbcl --non-interactive \
+# --core: start from the dumped editor image (dev/make-core.lisp).  The core
+# has eikonal.editor and the source registry; run.lisp skips the full
+# bootstrap scan.  Explicit flag only: a stale core must not be picked
+# silently.
+if [ "${1:-}" = "--core" ]; then
+  shift
+  core="$here/_eikonal-fasl/eikonal.core"
+  if [ ! -f "$core" ]; then
+    echo "没有 core：先跑 sbcl --non-interactive --load dev/make-core.lisp" >&2
+    exit 1
+  fi
+  export EIKONAL_CORE="$core"
+  set -- --core "$core" "$@"
+fi
+
+exec sbcl "$@" --non-interactive \
      --eval '(declaim (sb-ext:muffle-conditions sb-ext:compiler-note))' \
      --load "$here/run.lisp"
