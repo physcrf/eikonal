@@ -23,6 +23,9 @@
    ;; File metadata (was mixed in from esclados' buf:buffer-mixin through the
    ;; stealth-mixin MOP hack; now plain slots on every buffer).
    (%name :initform "*scratch*" :accessor buffer-name)
+   ;; Source package for modes that evaluate their own text (eikonal.lisp-mode).
+   ;; NIL means CL-USER; BUFFER-PACKAGE (MODE-EVAL.LISP) defaults it.
+   (%buffer-package :initform nil :accessor %buffer-package)
    (%filepath :initform nil :accessor buffer-filepath)
    (%file-write-time :initform nil :accessor buffer-file-write-time)
    (%file-saved-p :initform nil :accessor buffer-file-saved-p)

@@ -77,6 +77,14 @@
    :paths (
            "code/api/")
    )
+  (:name lisp-mode
+   :reason "LM1 L0：核心自带 lisp-mode、buffer-package、eval/defun bounds"
+   :paths (
+           "code/lisp-mode/"
+           "code/base/mode-eval.lisp"
+           "code/base/buffer.lisp"
+           "code/gui/clim-esa/eikonal.editor.asd")
+   )
   (:name eval-protocol
    :reason "EP1 A0：结构化 eval 结果、worker/frame/child 拒绝、平台 plist"
    :paths (

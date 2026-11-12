@@ -4,6 +4,8 @@
   ;; enters through EIKONAL.PACKAGE.RUNTIME (see the repository root), which is why
   ;; this system builds and runs without any syntax analyzer at all.
   :depends-on ("eikonal.editor.base"
+               ;; Host Lisp mode is core-shipped (LM1), not an installable package.
+               "eikonal.lisp-mode"
                ;; 内容样式的唯一实现；editor 依赖它，editor.base 只提供泛型。
                "eikonal.rich-text"
                "eikonal.esclados.info-pane"

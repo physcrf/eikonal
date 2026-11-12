@@ -229,4 +229,14 @@ reader 单测，等 EP1 A0 落地后再接 `mode-evaluate`。
 
 ## 11. 结果
 
-（未开工。）
+### 2026-11-12 — L0 第一片（已落地）
+
+- 新增核心系统 `eikonal.lisp-mode`（`code/lisp-mode/`），`eikonal.editor` 依赖它；
+  不是可安装包。
+- `eikonal.base` 新增 `buffer-package` / `(setf buffer-package)` /
+  `mode-evaluate` / `mode-defun-bounds`，放在 base 供核心模式特化。
+- `lisp-mode`：`.lisp` / `.asd` / `.cl` / `.lsp` 文件类型、`IN-PACKAGE` 扫描、
+  `mode-evaluate`、`mode-defun-bounds`。
+- `dev/audits/check-lisp-mode.lisp`：5 项全绿（file-type、package、eval、defun bounds、
+  last in-package），已进门禁。
+- 未做：L1 xref、L2 REPL 接线、L3 font-lock、eval-defun 命令接线。

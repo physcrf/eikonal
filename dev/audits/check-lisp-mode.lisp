@@ -1,0 +1,52 @@
+;;; check-lisp-mode.lisp --- LM1 L0: host Lisp mode is core-shipped.
+;;;
+;;;   sbcl --non-interactive --load dev/audits/check-lisp-mode.lisp
+(cl:in-package #:cl-user)
+
+(load (merge-pathnames "../bootstrap.lisp" *load-truename*))
+(load (merge-pathnames "audit-support.lisp" *load-truename*))
+
+(handler-bind ((warning #'muffle-warning))
+  (ql:quickload "eikonal.editor" :silent t))
+
+(defparameter *text*
+  (format nil "(in-package :cl-user)~%(defun foo (x) (+ x 1))~%"))
+
+(defparameter *buffer*
+  (eikonal.base:make-text-buffer-from-string *text*)
+  "Plain text buffer used by both the package and defun tests.")
+
+(setf (eikonal.base:buffer-mode *buffer*) eikonal.lisp-mode:lisp-mode)
+(eikonal.base:mode-enter eikonal.lisp-mode:lisp-mode *buffer* nil)
+
+(check "lisp-mode is registered for .lisp / .asd"
+       (and (eq (eikonal.base:find-mode-for-pathname #p"foo.lisp")
+                eikonal.lisp-mode:lisp-mode)
+            (eq (eikonal.base:find-mode-for-pathname #p"foo.asd")
+                eikonal.lisp-mode:lisp-mode)))
+
+(check "mode-enter scans in-package"
+       (eq (eikonal.base:buffer-package *buffer*) (find-package :cl-user)))
+
+(check "mode-evaluate returns values and printed text"
+       (multiple-value-bind (values printed)
+           (eikonal.base:mode-evaluate eikonal.lisp-mode:lisp-mode
+                                       "(+ 1 2)" :cl-user)
+         (and (equal values '(3))
+              (string= printed "3"))))
+
+(check "mode-defun-bounds finds the defun around point"
+       (multiple-value-bind (start end)
+           (eikonal.base:mode-defun-bounds eikonal.lisp-mode:lisp-mode
+                                           *buffer* 40)
+         (and (integerp start) (integerp end) (< start end)
+              (search "(defun foo" (subseq *text* start end)))))
+
+(check "buffer-package-from-text tracks the last in-package"
+       (eq (eikonal.lisp-mode:buffer-package-from-text
+            "(in-package :cl-user)~%(in-package :eikonal.base)")
+           (find-package :eikonal.base)))
+
+(unless (report-audit :label "Lisp mode check")
+  (uiop:quit 1))
+(format t "~&@@@ LISP-MODE-OK~%")

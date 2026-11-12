@@ -843,6 +843,8 @@ if [ "$full" = 1 ]; then
     run_audit platform-write sbcl --non-interactive --load check-platform-write.lisp
     # EP1 A0：结构化 eval 结果（worker/frame/child 拒绝、平台 plist）。
     run_audit eval-protocol sbcl --non-interactive --load check-eval-protocol.lisp
+    # LM1 L0：宿主 Lisp 模式随核心（package / eval / defun bounds）。
+    run_audit lisp-mode sbcl --non-interactive --load check-lisp-mode.lisp
     # Q1-B4：工具链版本快照（只报告；差异不判红，缺基线才失败）。
     run_audit versions bash check-versions.sh
     run_audit approval-bridge sbcl --non-interactive --load check-approval-bridge.lisp

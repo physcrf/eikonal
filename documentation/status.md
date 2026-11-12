@@ -18,7 +18,7 @@
 [CHANGELOG.md](../CHANGELOG.md)。
 
 - 版本：核心（含内置主题与 `eikonal.typesetting`）`0.4.1`；包 `0.4.0`；运行时 API 13。
-- 门禁：最近完整记录 127/127（2026-11-10，6m25s）；HEAD 当前 `--full` 135 项，
+- 门禁：最近完整记录 127/127（2026-11-10，6m25s）；HEAD 当前 `--full` 136 项，
   2026-11-12 文档对齐验证了结构 22/22、`BUILD-OK` 与文档审计，未重跑全量。
 - 包测试与边界：`check-package-repos.sh` exit 0（2026-11-10）。
 - CL1 细节见 [archive/2026-11-CL1-remove-cluffer-from-clim.md](archive/2026-11-CL1-remove-cluffer-from-clim.md)；
@@ -51,7 +51,7 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
 （分组，组间并行 + min(nproc,8) 路，21:52:58→21:59:23，**6m25s**，0 次重跑）；`make check` 绿；
 2026-11-12 文档对齐复跑：结构 22/22、`BUILD-OK`，`check-doc-facts` / `check-doc-links` /
 `check-retired-terms` / `check-documentation-coverage` / `check-audit-contract` 全绿；
-`--full` 135 项的完整重跑未做（冷启动的 platform-self 自举构建耗时较长）。
+`--full` 136 项的完整重跑未做（冷启动的 platform-self 自举构建耗时较长）。
 `make packages` / `make workspace` 的最近结果见发布说明与 `dev/.gate.log`。
 
 逐日验证记录（2026-11-02～2026-11-10，含每次审计数、耗时与已知红）已归档：
@@ -99,6 +99,7 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
 | mode document 能力 / session | ✅ | Phase A–F 已接入：能力/操作白名单、`session-edit`、`document-surface-pane`、`text-mode`、`eikon-mode`/tree backend、Markdown 树 session 命令、主编辑区 surface；line view 保留 fallback |
 | `eikon-mode` / `.eikon` | ✅ | `eikonal.eikon` 包提供 `.eikon` v3 页面（v1/v2 照读）与 `eikon-mode`；与 `.md` 目标同一套 document 模型（各自一棵树；页面是 codec），公式/图片/链接/嵌入文档对象往返，块 v2/v3、只读 header、主窗格 tree surface、line view 回退、`.eik` 只读 legacy |
 | 嵌入文档引用 | ✅ | 按 path/title 保存，只读预览，`C-c C-o` 打开；`M-x eikon-import-document` 铺平 |
+| 宿主 Lisp 模式 | ✅ | 核心自带 `eikonal.lisp-mode`（`.lisp` / `.asd` / `.cl` / `.lsp`）：`IN-PACKAGE` 跟踪、`mode-evaluate`、`mode-defun-bounds`；`check-lisp-mode` 覆盖；见 [tasks/LM1](tasks/LM1-lisp-mode.md) |
 | `text-mode` / `.txt` | ✅ | `.txt` / `.text` / 无后缀回落到 text-mode；能力只有 text.edit/selection/copy，codec 是纯文本；对象/块拒绝且不改正文；含对象的缓冲区进入时只读并显式诊断、存盘拒绝 |
 | 包运行时 Phase 1 | ✅ | 发现 / 清单 / API 版本 / 生命周期 / UI |
 | face / 主题 | ✅ | `eikonal.theme` + API v3；face 可继承/覆盖，主题可叠加，不动包代码；core 只留通用 UI face，`formula` / `markdown-*` 由对应插件 `defface` |
@@ -240,7 +241,7 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
 - IME 真键盘按用户确认真实桌面 fcitx 可用；合成事件与组合态管线由 `check-ime`
   覆盖。Xvfb 环境里 SDL2 没接上 fcitx，那只是该测试环境的限制，不再当作阻塞。
 - 审计脚本数量以 `ls dev/audits/check-*` 和 `check-all.sh` 的 `run_audit` 为准；
-  `--full` 跑 135 个（133 个 `.lisp` + 2 个 `.sh`），4 个跨仓审计由 `make packages`
+  `--full` 跑 136 个（134 个 `.lisp` + 2 个 `.sh`），4 个跨仓审计由 `make packages`
   调用；已迁包的审计在各自包仓。索引见 `dev/audits/README.md`。
 - 审计门禁：每个脚本 300s 超时（`EIKONAL_AUDIT_TIMEOUT` 可调）、状态目录指向临时
   目录、失败判据覆盖 `@@@ 失败` / `@@@ 出错` / `*-FAILED`；退出码失败自动重跑一次

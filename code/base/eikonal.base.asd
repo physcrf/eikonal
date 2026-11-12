@@ -21,6 +21,10 @@
                (:file "mode-hooks")
                (:file "mode-variables")
                (:file "mode-document")
+               ;; Host eval protocol (buffer-package / mode-evaluate /
+               ;; mode-defun-bounds); core-shipped modes specialize it without
+               ;; depending on the GUI.
+               (:file "mode-eval")
                (:file "mode-define")
                (:file "read-only-mode")
                ;; 文件类型 → 模式的关联表（见 §4 的 auto-mode）。

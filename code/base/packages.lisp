@@ -448,4 +448,7 @@
    #:completion-session-token
    #:make-completion-session
    #:completion-session-for-pane
-   #:eikonal.error))
+   #:eikonal.error
+   #:buffer-package
+   #:mode-evaluate
+   #:mode-defun-bounds))
