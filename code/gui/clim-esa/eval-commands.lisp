@@ -188,6 +188,30 @@ proper REPL buffer; the command path already feeds it).")
   buffer)
 
 (eikonal.editor.base:define-user-command
+    (lisp-show-failures :name "Show failed eval forms"
+                        :command-table global-table
+                        :safety :read
+                        :approval :never
+                        :undo-group nil
+                        :agent-callable :no)
+    ()
+  "List failed forms from the last LISP-EVAL-BUFFER batch (M-x)."
+  (let* ((result *last-eval-result*)
+         (plist (and result (eval-result-plist result)))
+         (batch (and plist (getf plist :batch)))
+         (failed (loop for entry in batch
+                       for i from 0
+                       when (eq (getf entry :status) :failed)
+                         collect (cons i entry))))
+    (if (null failed)
+        (mini:display-message "上次 batch 没有失败。")
+        (present-eval-text
+         (with-output-to-string (out)
+           (format out "~&--- failed forms ---~%")
+           (dolist (entry failed)
+             (format out "~d: ~s~%" (car entry) (getf (cdr entry) :form))))))))
+
+(eikonal.editor.base:define-user-command
     (lisp-goto-next-failure :name "Goto next failed eval form"
                             :command-table global-table
                             :safety :read

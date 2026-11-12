@@ -273,16 +273,16 @@ reader 单测，等 EP1 A0 落地后再接 `mode-evaluate`。
 - `M-x lisp-eval-buffer`：读 buffer 里所有顶层 form，交给 `eval-batch` 一次求值；
   记录每个 form 的范围，`M-x lisp-goto-eval-form` 可按索引跳回并高亮，
   `M-x lisp-goto-first-failure` 跳到第一个失败 form，`lisp-goto-next-failure`
-  循环下一个失败 form；
+  循环下一个失败 form，`lisp-show-failures` 列出失败 form；
   reader error 也包装成 `eval-result`（带字符位置），不冒泡成命令错误；
   `M-x lisp-goto-last-error` 跳回出错位置并高亮一个字符（`:error` face）；
   eval-buffer 的出错/成功路径都会记住 buffer。
 - `C-c C-k` `lisp-load-file`：从磁盘 `LOAD` 当前 buffer 的文件；缓冲区有
   未保存修改时询问，输入 `save` 先保存再加载，回车取消。
-- `dev/audits/check-lisp-mode.lisp`：36 项全绿（file-type、package、eval、
+- `dev/audits/check-lisp-mode.lisp`：37 项全绿（file-type、package、eval、
   defun/region bounds、region 文本边界、reader safety、result/batch 格式 /
-  last-result / last-error / reader-jump / form-jump / failure-jump 命令、
-  reader decoration、lisp-repl / lisp-repl-last / repl-clear、buffer REPL、
+  last-result / last-error / reader-jump / form-jump / failure-jump / failure-list
+  命令、reader decoration、lisp-repl / lisp-repl-last / repl-clear、buffer REPL、
   eval-buffer / reader position / form positions、font-lock refresh、
   eval-last-sexp / eval-expression / eval-defun / eval-region / load-file /
   describe-at-point 注册、font-lock、incremental font-lock、symbol-at-point、
