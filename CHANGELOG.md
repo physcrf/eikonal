@@ -13,7 +13,8 @@
   `COMPILE` defun（失败时高亮 form），`C-c C-k` `LOAD` 当前文件（有未保存修改时询问 save/取消），结果进分屏 `*Lisp*`；`M-x lisp-repl` 是最小迷你缓冲
   REPL（`incomplete-form` 可续行，`M-p`/`M-n` 翻历史，`M-x lisp-repl-last`
   重跑最近 form，`C-c C-g` 清输入尾巴，buffer REPL 的 form 也进历史，`lisp-show-repl-history`
-  列出历史、`lisp-search-repl-history` 过滤、`lisp-run-repl-history` 按索引重跑、`lisp-insert-repl-history` 插入输入）；`M-x lisp-repl-buffer` 提供 `*Lisp REPL*` buffer 输入
+  列出历史、`lisp-search-repl-history` 过滤、`lisp-run-repl-history` 按索引重跑、`lisp-insert-repl-history` 插入输入，
+  REPL 历史持久化到 `_eikonal-fasl/lisp-repl-history.sexp`）；`M-x lisp-repl-buffer` 提供 `*Lisp REPL*` buffer 输入
   （`C-c C-j` 求值输入尾巴并把 `;; =>` 结果内联追加）；注释/字符串/关键字 font-lock 在进模式/变更时整缓冲区重扫（非增量算法），
   `C-c C-f` 手动刷新；`M-x lisp-show-last-result` 分节展开完整结果（含 batch）、`M-x lisp-show-last-error`
   展开上次错误和 backtrace。

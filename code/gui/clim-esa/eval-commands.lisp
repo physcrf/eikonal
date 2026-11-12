@@ -16,8 +16,40 @@ proper REPL buffer; the command path already feeds it).")
 (defvar *eval-result-buffer* nil
   "The latest *Lisp* result buffer, so SHOW-LISP-RESULTS can bring it back.")
 
+(defun %lisp-repl-history-path ()
+  (merge-pathnames "lisp-repl-history.sexp"
+                   (merge-pathnames "_eikonal-fasl/"
+                                    (platform-eikonal-root))))
+
+(defun load-lisp-repl-history ()
+  (let ((path (%lisp-repl-history-path)))
+    (when (probe-file path)
+      (handler-case
+          (with-open-file (in path :direction :input :external-format :utf-8)
+            (let ((*read-eval* nil))
+              (let ((history (read in nil nil)))
+                (when (listp history)
+                  (setf *lisp-repl-history* (subseq history 0 (min 50 (length history))))))))
+        (error () nil))))
+  *lisp-repl-history*)
+
+(defun save-lisp-repl-history ()
+  (handler-case
+      (let ((path (%lisp-repl-history-path)))
+        (ensure-directories-exist path)
+        (with-open-file (out path :direction :output :if-exists :supersede
+                                  :external-format :utf-8)
+          (let ((*print-circle* t) (*print-readably* t))
+            (write (subseq *lisp-repl-history* 0 (min 50 (length *lisp-repl-history*)))
+                   :stream out)
+            (terpri out))))
+    (error () nil))
+  *lisp-repl-history*)
+
 (defvar *lisp-repl-history* '()
   "Completed forms entered in LISP-REPL, newest first (max 50).")
+
+(load-lisp-repl-history)
 
 (defvar *last-eval-buffer* nil
   "Buffer that produced *LAST-EVAL-RESULT*, for reader-error jumps.")
@@ -738,6 +770,7 @@ proper REPL buffer; the command path already feeds it).")
                 (when (> (length *lisp-repl-history*) 50)
                   (setf *lisp-repl-history*
                         (subseq *lisp-repl-history* 0 50)))
+                (save-lisp-repl-history)
                 (eikonal.lisp-mode:refresh-buffer-package buffer)
                 (base:fill-text-buffer-from-stream
                  buffer (make-string-input-stream new-text))
@@ -962,6 +995,7 @@ proper REPL buffer; the command path already feeds it).")
                     (when (> (length *lisp-repl-history*) 50)
                       (setf *lisp-repl-history*
                             (subseq *lisp-repl-history* 0 50)))
+                    (save-lisp-repl-history)
                     (when buffer
                       (eikonal.lisp-mode:refresh-buffer-package buffer))
                     (present-eval-result text result)
