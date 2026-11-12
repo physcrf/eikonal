@@ -159,6 +159,10 @@
        (eq :user (eikonal.editor.base:command-visibility
                   'eikonal.editor.base::lisp-describe-symbol-at-point)))
 
+(check "lisp-compile-defun is a registered user command"
+       (eq :user (eikonal.editor.base:command-visibility
+                  'eikonal.editor.base::lisp-compile-defun)))
+
 (check "lisp-load-file is a registered user command"
        (eq :user (eikonal.editor.base:command-visibility
                   'eikonal.editor.base::lisp-load-file)))

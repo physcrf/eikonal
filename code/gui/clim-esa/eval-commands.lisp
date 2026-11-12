@@ -445,6 +445,47 @@ proper REPL buffer; the command path already feeds it).")
               (mini:display-message "~a" (eval-result-summary result))))))))
 
 (eikonal.editor.base:define-user-command
+    (lisp-compile-defun :name "Compile defun"
+                        :command-table global-table
+                        :safety :write
+                        :approval :never
+                        :undo-group nil
+                        :agent-callable :no)
+    ()
+  "Compile the DEFUN around point; other forms fall back to EVAL (C-c C-c)."
+  (let ((buffer (current-buffer)))
+    (if (null buffer)
+        (mini:display-message "没有当前缓冲区。")
+        (handler-case
+            (let* ((offset (base:buffer-character-offset buffer))
+                   (mode (base:buffer-mode buffer))
+                   (text (eikonal.document:document-plain-text buffer))
+                   (start (%eval-now-ms)))
+              (multiple-value-bind (begin end)
+                  (base:mode-defun-bounds mode buffer offset)
+                (let* ((form (read-from-string text nil nil :start begin :end end))
+                       (package (base:buffer-package buffer))
+                       (*package* package)
+                       (values (if (and (consp form)
+                                        (eq (car form) 'defun)
+                                        (symbolp (second form))
+                                        (listp (third form)))
+                                   (list (compile (second form)
+                                                  `(lambda ,(third form)
+                                                     ,@(cdddr form))))
+                                   (multiple-value-list (eval form))))
+                       (result (%eval-success form values "" :command start)))
+                  (eikonal.lisp-mode:refresh-buffer-package buffer)
+                  (present-eval-result (subseq text begin end) result)
+                  (mini:display-message "~a" (eval-result-summary result)))))
+          (error (condition)
+            (let ((result (%eval-failure condition
+                                         :form nil :source :command
+                                         :start (%eval-now-ms))))
+              (present-eval-result "<compile>" result)
+              (mini:display-message "~a" (eval-result-summary result))))))))
+
+(eikonal.editor.base:define-user-command
     (eval-defun :name "Evaluate defun"
                 :command-table global-table
                 :safety :write
@@ -833,6 +874,7 @@ proper REPL buffer; the command path already feeds it).")
         (show-buffer buffer eikonal.clim:*application-frame* pane))))
   (mini:display-message "已清空 *Lisp*。"))
 
+(bind-key 'global-table '((#\c :control) (#\c :control)) 'lisp-compile-defun)
 (bind-key 'global-table '((#\c :control) (#\k :control)) 'lisp-load-file)
 (bind-key 'global-table '((#\c :control) (#\e :control)) 'eval-region)
 (bind-key 'global-table '((#\c :control) (#\g :control)) 'lisp-repl-clear)
