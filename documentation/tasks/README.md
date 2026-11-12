@@ -1,7 +1,8 @@
 # 任务与并行窗口
 
-> 状态：current；最后核对：2026-11-12（0.4.1 已发布；EV1 / Q1 / UD1 / WB1、W1–W4、
-> LP1 与 DS1 / CL1 均已归档，见 [../archive/](../archive/README.md)。DS1（单一存储）与
+> 状态：current；最后核对：2026-11-12（0.4.1 已发布；EP1/RP1/LS1 新立为 design；
+> EV1 / Q1 / UD1 / WB1、W1–W4、LP1 与 DS1 / CL1 均已归档，见
+> [../archive/](../archive/README.md)。DS1（单一存储）与
 > CL1（从 eikonal.clim 摘掉 Cluffer）都已完成；完成时门禁 127/127，当前 `--full` 134 项
 > 见 [../status.md](../status.md) §1。缺口以 [../status.md](../status.md) §3 为准，
 > 后续阶段见 [../platform-roadmap.md](../platform-roadmap.md)。
@@ -40,7 +41,16 @@ W0（路线收口：P2 判据、本队列）已于 2026-11-06 随文档更新完
 
 | 序号 | 窗口 | 状态 | 出口判据 | 文件所有权 |
 | --- | --- | --- | --- | --- |
-| — | 当前没有待开工任务 | — | — | — |
+| [EP1](EP1-eval-protocol.md) | eval 协议：人 / agent / 页面 / 配置走同一条求值路径 | design | 四个入口同一个 `eval-result`；API v14；线程断言 | `code/api/`、`code/gui/clim-esa/eval.lisp`、`code/package/manifest.lisp` |
+| [RP1](RP1-repl-image.md) | REPL + image：eval / REPL / Debugger / inspector / core / child | design | `M-:`、`*Lisp*`、`*Debugger*`、`--core` 可用；审计绿 | `code/gui/clim-esa/eval*.lisp`、`repl.lisp`、`debugger.lisp`、`inspector.lisp`、`image.lisp`、`run.sh`、`dev/` |
+| [LS1](LS1-eikonal-lisp-package.md) | `eikonal.lisp` 包：`.lisp` 模式 + eval-defun + font-lock（跨仓） | design | `.lisp` 有 mode / eval-defun / font-lock；`make packages` 绿 | `../eikonal.lisp/`（只改新仓） |
+
+顺序：**EP1 → RP1 R0 → LS1 L0**；RP1 R1–R4 与 LS1 的 L1/L2 可并行，但同一时间只有
+一个窗口改 `code/api/` 与 `eikonal.editor.asd`。EP1 与 RP1 共管 API v14：先合 EP1 的
+协议与导出，再合 RP1 的 API 部分。
+
+LS1 是跨仓任务，登记在这里只因为队列只有这一处；它只改 `../eikonal.lisp/`，eikonal
+侧由 EP1/RP1 加 API，不跟着改。三个任务都还是 design，不要当成已实现。
 
 W1–W4 与 LP1 的完整结果、遗留与先后理由见各自归档文件
 （[../archive/README.md](../archive/README.md)）；P3（LSP / 第三方生态 / API 冻结）
