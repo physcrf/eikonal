@@ -300,8 +300,8 @@ document surface（除导出）；这些是别的窗口的地盘。
 - `eval` agent 工具默认 child（`core`/`workspace`），不审批；`lisp-eval` 仍是
   live + 审批。动作空间 30。
 - A3 core 第一片：`dev/make-core.lisp` + `run.sh --core`；core 启动 2.5s（无包），
-  `:workspace` child 1.6s；`run-test` 1.1s、`run-audit` 5.1s；比 `eval.lisp` 旧的
-  core 会被拒绝。
+  `:workspace` child 1.6s；`run-test` 1.1s、`run-audit` 5.1s；stale core 由
+  `image-status` 的 source hash 拒绝。
 - `image-status`：core metadata + current source hash + stale；agent 工具进
   `runtime-read`，动作空间 31。
 - `check-eval-protocol` 21/21；`check-action-space` 222/222；`check-agent-eval` 20/20。

@@ -22,7 +22,8 @@
   `workspace` profile，不审批），`lisp-eval` 仍是 live + 部署闸 + 审批；`run-test` /
   `run-audit` 结构化返回；`dev/make-core.lisp` dump 的 core 把启动从约 80s 降到
   2.5s，child eval 约 1.6s、run-test 约 1.1s、run-audit 约 5.1s；`image-status`
-  用 core metadata + source hash 报 `:stale`。
+  用 core metadata + source hash 报 `:stale`，child eval / run-test / run-audit 也用它
+  拒绝 stale core。
 - 聊天落盘按**工作区**分层：`chats/` 从平铺改成 `chats/<slug-hash>/<会话 id>.lisp`，
   每个工作区（锚点目录）的对话落在自己的目录里，旁边一份 `workspace.sexp` 记锚点与
   `:CURRENT`（上次在看哪条）。目录名是可读 slug + 路径 FNV-1a 32 位哈希，同名但不同

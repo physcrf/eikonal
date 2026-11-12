@@ -259,15 +259,21 @@ is the truth, the core is a cache."
       (t
        (let* ((root (platform-eikonal-root))
               (path (merge-pathnames "eikonal.core"
-                                     (merge-pathnames "_eikonal-fasl/" root)))
-              (source (merge-pathnames "code/gui/clim-esa/eval.lisp" root)))
-         (when (and (probe-file path)
-                    (let ((core-date (file-write-date path))
-                          (source-date (and (probe-file source)
-                                            (file-write-date source))))
-                      (and core-date source-date
-                           (>= core-date source-date))))
-           path))))))
+                                     (merge-pathnames "_eikonal-fasl/" root))))
+         (when (probe-file path)
+           (handler-case
+               (if (fboundp 'image-status)
+                   ;; Full metadata/source-hash check when IMAGE.LISP is loaded.
+                   (unless (getf (image-status) :stale) path)
+                   ;; Old core/image: fall back to the cheap mtime check.
+                   (let ((core-date (file-write-date path))
+                         (source-date (file-write-date
+                                       (merge-pathnames
+                                        "code/gui/clim-esa/eval.lisp" root))))
+                     (and core-date source-date
+                          (>= core-date source-date)
+                          path)))
+             (error () nil))))))))
 
 (defun %eval-child-directory ()
   (let ((directory (merge-pathnames "eval-child/"
