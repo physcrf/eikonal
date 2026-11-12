@@ -99,7 +99,7 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
 | mode document 能力 / session | ✅ | Phase A–F 已接入：能力/操作白名单、`session-edit`、`document-surface-pane`、`text-mode`、`eikon-mode`/tree backend、Markdown 树 session 命令、主编辑区 surface；line view 保留 fallback |
 | `eikon-mode` / `.eikon` | ✅ | `eikonal.eikon` 包提供 `.eikon` v3 页面（v1/v2 照读）与 `eikon-mode`；与 `.md` 目标同一套 document 模型（各自一棵树；页面是 codec），公式/图片/链接/嵌入文档对象往返，块 v2/v3、只读 header、主窗格 tree surface、line view 回退、`.eik` 只读 legacy |
 | 嵌入文档引用 | ✅ | 按 path/title 保存，只读预览，`C-c C-o` 打开；`M-x eikon-import-document` 铺平 |
-| 宿主 Lisp 模式 | ✅ | 核心自带 `eikonal.lisp-mode`（`.lisp` / `.asd` / `.cl` / `.lsp`）：`IN-PACKAGE` 跟踪、`mode-evaluate`、`mode-defun-bounds`、注释/字符串/关键字 font-lock（进模式时扫描）；`check-lisp-mode` 覆盖；见 [tasks/LM1](tasks/LM1-lisp-mode.md) |
+| 宿主 Lisp 模式 | ✅ | 核心自带 `eikonal.lisp-mode`（`.lisp` / `.asd` / `.cl` / `.lsp`）：`IN-PACKAGE` 跟踪、`mode-evaluate`、`mode-defun-bounds`、注释/字符串/关键字 font-lock（进模式/变更时全量扫描）；`check-lisp-mode` 覆盖；见 [tasks/LM1](tasks/LM1-lisp-mode.md) |
 | `text-mode` / `.txt` | ✅ | `.txt` / `.text` / 无后缀回落到 text-mode；能力只有 text.edit/selection/copy，codec 是纯文本；对象/块拒绝且不改正文；含对象的缓冲区进入时只读并显式诊断、存盘拒绝 |
 | 包运行时 Phase 1 | ✅ | 发现 / 清单 / API 版本 / 生命周期 / UI |
 | face / 主题 | ✅ | `eikonal.theme` + API v3；face 可继承/覆盖，主题可叠加，不动包代码；core 只留通用 UI face，`formula` / `markdown-*` 由对应插件 `defface` |

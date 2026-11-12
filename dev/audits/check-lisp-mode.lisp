@@ -89,6 +89,13 @@
                            (getf (eikonal.base:decoration-attributes decoration)
                                  :face))))))
 
+(check "mode-enter installs the font-lock change listener"
+       (let* ((buffer (eikonal.base:make-text-buffer-from-string "; x~%"))
+              (state (make-instance 'eikonal.lisp-mode::lisp-mode-state)))
+         (setf (eikonal.base:buffer-mode buffer) eikonal.lisp-mode:lisp-mode)
+         (eikonal.base:mode-enter eikonal.lisp-mode:lisp-mode buffer state)
+         (and (eikonal.lisp-mode::lisp-mode-state-font-lock-listener state) t)))
+
 (check "buffer-package-from-text tracks the last in-package"
        (eq (eikonal.lisp-mode:buffer-package-from-text
             "(in-package :cl-user)~%(in-package :eikonal.base)")

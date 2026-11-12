@@ -1,19 +1,39 @@
 ;;; MODE.LISP --- the host Common Lisp major mode.
 (cl:in-package #:eikonal.lisp-mode)
 
+(defclass lisp-mode-state (base:mode-state)
+  ((font-lock-listener :initform nil :accessor lisp-mode-state-font-lock-listener))
+  (:documentation "Per-buffer state: the change listener installed for font-lock."))
+
 (base:define-mode lisp-mode
     (:description "Lisp"
      :documentation "Common Lisp major mode: IN-PACKAGE tracking, eval and defun bounds."
-     :lighter "LISP")
+     :lighter "LISP"
+     :state-class 'lisp-mode-state)
   nil)
 
 (defmethod base:mode-enter ((mode lisp-mode) (buffer base:buffer) state)
-  (declare (ignore mode state))
+  (declare (ignore mode))
   (when (typep buffer 'doc:document)
     (setf (base:buffer-package buffer)
           (buffer-package-from-text (doc:document-plain-text buffer)))
-    (font-lock-buffer buffer))
+    (font-lock-buffer buffer)
+    (when (typep state 'lisp-mode-state)
+      (unless (lisp-mode-state-font-lock-listener state)
+        (let ((listener (lambda (changed)
+                          (declare (ignore changed))
+                          (font-lock-buffer buffer))))
+          (doc:document-add-change-listener buffer listener)
+          (setf (lisp-mode-state-font-lock-listener state) listener)))))
   nil)
+
+(defmethod base:mode-leave ((mode lisp-mode) (buffer base:buffer) state)
+  (declare (ignore mode))
+  (when (typep state 'lisp-mode-state)
+    (let ((listener (lisp-mode-state-font-lock-listener state)))
+      (when listener
+        (doc:document-remove-change-listener buffer listener)
+        (setf (lisp-mode-state-font-lock-listener state) nil)))))
 
 (defmethod base:mode-evaluate ((mode lisp-mode) text package)
   (declare (ignore mode))
