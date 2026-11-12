@@ -46,8 +46,8 @@ Q1 把「有没有验证」补上了；Q2 补「验证是不是唯一评审、�
 
 ### 2.1 为什么是这个顺序
 
-- **A1/A3/A4 是小时级的口子**，先堵上；它们继续留着会消耗判断（A1 的两处记录已经
-  互相矛盾）。
+- **A1/A3/A4 是小时级的口子**，先堵上；它们继续留着会消耗判断（A1 当时两处记录
+  互相矛盾，已解决）。
 - **C1a 只装机制、不改行为**，所以能排在承重线第二，兑现「先减面积」；真正的收缩
   （C1b）要有跨包清单才能做。
 - **B3 先花 2 小时复现**，再决定修法。原来的假设（隔离 `EIKONAL_STATE_DIR`）已经
@@ -72,13 +72,13 @@ Q3 的候选（编辑面，Genera 线）在 [editing-roadmap.md](editing-roadmap
 | A1 | 收回两条 APNG 审计并接进 `--full`（7/7、11/11） |
 | A2 | tick 按 `document-edit-epoch` 重画；`check-revision-keys` 15 行分类表 |
 | A3/A4 | `with-document-edit` 单次求值修复 + 审计；命令事务回滚/提交边界收口 |
-| B1 | `ignore-errors` 652 → **394 处 / 101 个文件**，达到季度 ≤400 |
+| B1 | `ignore-errors` 652 → **371 处 / 98 个文件**，达到季度 ≤400（2026-11-11 从 394 继续清到 371） |
 | B2 | `make test-fast` 墙钟 ~2.5s（预算 5s）；`eikonal.document/tests` 25 项、typesetting 111 项 |
 | B3 | 预热带从审计派生；每审计私有 fasl 树（hardlink，75ms）；`--jobs 4` 竞争关掉 |
 | B4 | 每晚 `--full --jobs 1` + 归档/note/`--status`；**连续 7 天**等墙钟（2026-11-11 首夜红，同日补跑绿，**1/7**） |
 | C1a/C1b | 导出 492 → **332**（109 stable / 82 experimental / 141 internal，private 160）；决定记录在 decisions.md |
 | C2 | `:long-line-1mb`（100ms/7MB）与 `:word-motion-20k`（7ms/5MB）进预算 |
-| C3 | `dev/review-invariants.md` 十条问题 + trailer 检查，**已转 `--strict`**，窗口缺 0/20 |
+| C3 | `dev/review-invariants.md` 十条问题 + trailer 检查，**已转 `--strict`**，窗口缺 **1/20**（≤2；2026-11-12） |
 | C4 | decisions.md 表 + `Removed:` 检查（删除类缺 0/2） |
 
 **开放项**：B4 的连续绿天数（需要每天有一次夜间跑；机器没有可用调度器，靠手动

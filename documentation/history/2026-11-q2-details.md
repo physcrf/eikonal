@@ -4,7 +4,7 @@
 > 动作/判据/基线与收口细节（2026-11-12 拆分）；只读。当前计划与开放项见
 > [../engineering-roadmap.md](../engineering-roadmap.md)。
 
-### 2.2 进展
+## 进展（2026-11-10～11）
 
 - 2026-11-10：A1 完成——两条 APNG 审计从 `98d60f68^` 取回，各跑一次全绿
   （render 7/7、surface 11/11），都接进 `--full`（`--full` 127 → 129）。
@@ -142,7 +142,7 @@
 `98d60f68` 曾删除 `check-image-animation-render` / `check-image-animation-surface`，
 理由是「不在门禁」；这与 [Q1-B6 盘点](../archive/2026-11-Q1-B6-inventory.md)
 「保留，并接入 `--full`」的结论矛盾。`6db80b8a` 已从 `98d60f68^` 取回两条脚本并接入
-`--full`（7/7、11/11，见上表 A1），`dev/audits/README.md`、盘点与文件三者一致；
+`--full`（7/7、11/11，见 [../engineering-roadmap.md](../engineering-roadmap.md) §2.3 的 A1 行），`dev/audits/README.md`、盘点与文件三者一致；
 `--full` 的审计计数由 `check-doc-facts` 对齐。
 
 **已完成（2026-11-10）。**
