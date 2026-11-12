@@ -46,6 +46,10 @@
        (eq :user (eikonal.editor.base:command-visibility
                   'eikonal.editor.base::lisp-refresh-font-lock)))
 
+(check "lisp-repl-last is a registered user command"
+       (eq :user (eikonal.editor.base:command-visibility
+                  'eikonal.editor.base::lisp-repl-last)))
+
 (check "lisp-repl is a registered user command"
        (eq :user (eikonal.editor.base:command-visibility
                   'eikonal.editor.base::lisp-repl)))

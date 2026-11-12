@@ -30,6 +30,9 @@ proper REPL buffer; the command path already feeds it).")
 (defvar *eval-result-buffer* nil
   "The latest *Lisp* result buffer, so SHOW-LISP-RESULTS can bring it back.")
 
+(defvar *lisp-repl-history* '()
+  "Completed forms entered in LISP-REPL, newest first (max 50).")
+
 (defun present-eval-result (form result)
   "Append FORM + RESULT to the *Lisp* result buffer and show it in a split pane."
   (handler-case
@@ -141,6 +144,29 @@ proper REPL buffer; the command path already feeds it).")
            (mini:display-message "~a" (eval-result-summary result))))))))
 
 (eikonal.editor.base:define-user-command
+    (lisp-repl-last :name "Lisp REPL last form"
+                    :command-table global-table
+                    :safety :write
+                    :approval :never
+                    :undo-group nil
+                    :agent-callable :no)
+    ()
+  "Re-evaluate the newest LISP-REPL form."
+  (let* ((form (first *lisp-repl-history*))
+         (buffer (current-buffer))
+         (package (if buffer (base:buffer-package buffer) *package*)))
+    (if (null form)
+        (mini:display-message "REPL 历史为空。")
+        (let ((result (eval-string form
+                                   :source :command
+                                   :caller :human
+                                   :thread :worker
+                                   :read-eval t
+                                   :package package)))
+          (present-eval-result form result)
+          (mini:display-message "~a" (eval-result-summary result))))))
+
+(eikonal.editor.base:define-user-command
     (lisp-refresh-font-lock :name "Refresh Lisp font-lock"
                             :command-table global-table
                             :safety :read
@@ -200,6 +226,10 @@ proper REPL buffer; the command path already feeds it).")
                         (return)
                         (setf text (concatenate 'string text " " more))))
                   (progn
+                    (push text *lisp-repl-history*)
+                    (when (> (length *lisp-repl-history*) 50)
+                      (setf *lisp-repl-history*
+                            (subseq *lisp-repl-history* 0 50)))
                     (present-eval-result text result)
                     (mini:display-message "~a" (eval-result-summary result))
                     (return))))))))))
