@@ -122,6 +122,10 @@
            (and (= (length decorations) 1)
                 (= (eikonal.base:decoration-start-column (first decorations)) 4)))))
 
+(check "lisp-goto-next-failure is a registered user command"
+       (eq :user (eikonal.editor.base:command-visibility
+                  'eikonal.editor.base::lisp-goto-next-failure)))
+
 (check "lisp-goto-first-failure is a registered user command"
        (eq :user (eikonal.editor.base:command-visibility
                   'eikonal.editor.base::lisp-goto-first-failure)))

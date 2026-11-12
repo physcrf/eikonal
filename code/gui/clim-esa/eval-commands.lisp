@@ -25,6 +25,9 @@ proper REPL buffer; the command path already feeds it).")
 (defvar *last-eval-form-positions* nil
   "Start offsets of the forms in the last LISP-EVAL-BUFFER run.")
 
+(defvar *last-failure-index* -1
+  "Index of the last failed batch form visited by LISP-GOTO-NEXT-FAILURE.")
+
 (defvar *last-eval-result* nil
   "The most recent EVAL-RESULT, so LISP-SHOW-LAST-ERROR can expand it.")
 
@@ -183,6 +186,39 @@ proper REPL buffer; the command path already feeds it).")
     (base:add-decoration buffer line column line (1+ column)
                          (list :face :error :tag :lisp-reader-error)))
   buffer)
+
+(eikonal.editor.base:define-user-command
+    (lisp-goto-next-failure :name "Goto next failed eval form"
+                            :command-table global-table
+                            :safety :read
+                            :approval :never
+                            :undo-group nil
+                            :agent-callable :no)
+    ()
+  "Cycle through failed forms of the last LISP-EVAL-BUFFER batch (M-x)."
+  (let* ((result *last-eval-result*)
+         (plist (and result (eval-result-plist result)))
+         (batch (and plist (getf plist :batch)))
+         (positions *last-eval-form-positions*)
+         (buffer *last-eval-buffer*)
+         (failed (loop for entry in batch
+                       for i from 0
+                       when (eq (getf entry :status) :failed)
+                         collect i)))
+    (cond
+      ((null failed) (mini:display-message "上次 batch 没有失败。"))
+      ((or (null buffer) (null positions))
+       (mini:display-message "没有失败 form 的位置。"))
+      (t
+       (let* ((after (position-if (lambda (index) (> index *last-failure-index*))
+                                  failed))
+              (index (if after (nth after failed) (first failed)))
+              (range (nth index positions)))
+         (setf *last-failure-index* index)
+         (%goto-buffer-offset buffer (car range))
+         (%decorate-eval-form buffer (car range) (cdr range))
+         (show-buffer buffer)
+         (mini:display-message "失败 form ~d。" index))))))
 
 (eikonal.editor.base:define-user-command
     (lisp-goto-first-failure :name "Goto first failed eval form"
