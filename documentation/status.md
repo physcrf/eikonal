@@ -1,59 +1,28 @@
 # 当前状态
 
 > 状态：current；最后核对：2026-11-12（0.4.1 已发布；HEAD 含对话按工作区落盘 / `C-x l`）。
-> [UD1](archive/2026-11-UD1-unified-document.md) **Stage 0–5 完成**：路径位置、Markdown 源保真树、
-> 块/单元格渲染、可编辑代码块/表格、旧路清理；[WB1](archive/2026-11-WB1-word-boundary.md)
-> **完成（core）**：词边界统一 + Stage 3 provider + Stage 4 的 mode provider 与
-> `:subword`；分词器包外置。门禁结果以 `dev/.gate.log` 为准）。
 > **本文是状态的唯一事实源**：能力矩阵、已知缺口、当前验证结果只在这里维护。
 > 逐日验证记录归档在 [history/2026-11-verification-log.md](history/2026-11-verification-log.md)；
 > 其他文档只写设计与做法，不复制状态表。
-> 代码基线：核心 `v0.4.1`（tag）；九个包仍为 `v0.4.0`（运行时 API 仍 13）。
-> 核心里没有版本字段的子系统以 tag 为准。
->
-> 2026-11-10：CL1 收口；`eikonal.clim` 的 Edward input editor 改用树内
-> `eikonal.clim.line-buffer`，Cluffer 依赖与同级 `../cluffer` checkout 删除。
-> manifest 见 [releases/0.4.1.md](releases/0.4.1.md)。
-> 2026-11-10：DS1 单一存储 P4 收口；Cluffer、standard-buffer、document-adapter、
-> document-edits、stealth-mixin 已删除，document 节点树是唯一存储。manifest 见
-> [releases/0.4.0.md](releases/0.4.0.md)。
-> 2026-11-08：定位改为**个人工作室**（[architecture.md §1.0](architecture.md) /
-> §1.4）；`eikonal.api` 的 `:stable` 从 200 收到 92（C1b 后 109）；markdown 的
-> `eikonal.base` / `editor.base` 引用清零（见 §3.3）。
-> 2026-11-12：对话落盘按工作区分层，`C-x l` 在同一工作区切换对话；文档事实按 HEAD
-> 对齐（平台工具数、API 版本、审计计数、已删的旧聊天窗格）。
+> 代码基线：核心 `v0.4.1`（tag）；九个包仍为 `v0.4.0`；运行时 API **v13**。
+> 近期收口：UD1/WB1（2026-11-05）、DS1/CL1（2026-11-10）、0.3.1/0.4.x 的命令层与 API
+> 收缩；细节见 [CHANGELOG.md](../CHANGELOG.md)、[releases/](releases/) 与
+> [archive/README.md](archive/README.md)。2026-11-12 对话按工作区分层、`C-x l` 切换；
+> 0.2.0 计划、T8 与迁移期文档已归档，缺口以本文 §3 为准。
 
 ## 0. 一句话（0.4.1）
 
-**0.4.1 已发布**（2026-11-10）：CL1 清理。`eikonal.clim` 的 Edward input editor
-从 Cluffer 换成树内 `eikonal.clim.line-buffer`（缓冲区是行的向量、行是 gap
-buffer，游标/sticky/slide 与 editing-stream 的 UPDATE 时间戳协议保留）；eikonal
-的 8 处 CLIM `ACCEPT`（dired 6、rich-text 2）换成 `read-minibuffer-line`；同级
-`../cluffer` checkout 删除。核心（含内置主题与 `eikonal.typesetting`）为
-`0.4.1`，九个同级包仍是 `0.4.0`（运行时 API 13 不变）。本版说明见
-[releases/0.4.1.md](releases/0.4.1.md)，变更摘要见 [CHANGELOG.md](../CHANGELOG.md)；
-上一版 0.4.0 见 [releases/0.4.0.md](releases/0.4.0.md)。
+**0.4.1 已发布**（2026-11-10）：CL1 把 `eikonal.clim` 的 Edward input editor 从 Cluffer
+换成树内 `eikonal.clim.line-buffer`，并删掉同级 `../cluffer`；核心 0.4.1，九个包仍
+0.4.0，运行时 API 13。发布说明见 [releases/0.4.1.md](releases/0.4.1.md)，变更摘要见
+[CHANGELOG.md](../CHANGELOG.md)。
 
-- 版本：核心（含内置主题与 `eikonal.typesetting`）为 `0.4.1`（tag `v0.4.1`）；
-  markdown/math/image/link/smex/eikon/pdf/ebib/latex 仍为 `0.4.0`；运行时 API 13。
-- 门禁：最近一次完整记录 127/127（2026-11-10 21:59，6m25s，`--jobs 8`）；HEAD 当前
-  `--full` 是 134 项。2026-11-12 文档对齐验证了结构（22/22）、无窗构建与文档审计，
-  没有重跑全量；`./dev/check-package-repos.sh` exit 0（2026-11-10），九个包测试与包边界审计全绿。
-- CL1 已完成（2026-11-10）：`eikonal.clim` 的 Edward input editor 改用树内
-  `eikonal.clim.line-buffer`，不再依赖 Cluffer；同级 `../cluffer` checkout 已删除。
-  eikonal 核心本来就不依赖它。见
-  [archive/2026-11-CL1-remove-cluffer-from-clim.md](archive/2026-11-CL1-remove-cluffer-from-clim.md)。
-- 迁移期文档（T1–T9b、总规划）已压缩归档：
-  [archive/2026-10-document-migration.md](archive/2026-10-document-migration.md)。
-- 0.2.0 计划、T8 任务、迁移后缺口队列已归档（2026-10-31），打包在
-  [archive/2026-11-archive-docs.tar.gz](archive/2026-11-archive-docs.tar.gz)；
-  缺口以本文 §3 为准。
-
-**拆包变更（2026-10-27）**：rich-text 入核，markdown/math/image 独立仓库，link 数据层
-迁到 `eikonal.link`，smex 迁到 `eikonal.smex`，`eikonal.eikon` 提供 `.eikon` 页面与
-`eikon-mode`。拆包细节、0.1.0/0.1.1 的队列与验收见
-[archive/2026-11-archive-docs.tar.gz](archive/2026-11-archive-docs.tar.gz) 与
-[releases/](releases)。
+- 版本：核心（含内置主题与 `eikonal.typesetting`）`0.4.1`；包 `0.4.0`；运行时 API 13。
+- 门禁：最近完整记录 127/127（2026-11-10，6m25s）；HEAD 当前 `--full` 134 项，
+  2026-11-12 文档对齐验证了结构 22/22、`BUILD-OK` 与文档审计，未重跑全量。
+- 包测试与边界：`check-package-repos.sh` exit 0（2026-11-10）。
+- CL1 细节见 [archive/2026-11-CL1-remove-cluffer-from-clim.md](archive/2026-11-CL1-remove-cluffer-from-clim.md)；
+  0.2.0/拆包等历史见 [CHANGELOG.md](../CHANGELOG.md) 与 [archive/README.md](archive/README.md)。
 
 ### 0.1 工作台视角（摘要）
 
@@ -154,19 +123,12 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
 
 ### 3.1 document / 编辑区
 
-- **已收口的迁移（DS1 / WB1 / UD1，2026-11-05～10）**：document 节点树是唯一存储
-  （cluffer / standard-buffer / document-adapter / document-edits / stealth-mixin
-  已删，所有 `:TEXT` 文件走 text-buffer）；词边界 `next-word-boundary` 统一
-  C-左/右、C-S-左/右、`M-@`、`M-d`/`M-BS`（中文按字、emoji 不拆簇）；`.md` / `.eikon`
-  同一套 document 模型 + raw span 源保真。收口过程、基准与逐项判据见
-  [history/2026-11-completed-work.md](history/2026-11-completed-work.md)、
-  [DS1](archive/2026-11-DS1-single-storage.md)、[UD1](archive/2026-11-UD1-unified-document.md)、
-  [WB1](archive/2026-11-WB1-word-boundary.md)。
-  残余：树文档 IME/搜索已有单测；视觉基线已随
-  chip 改动重建（见 [history/2026-11-verification-log.md](history/2026-11-verification-log.md)）。
-  C2（2026-11-11）补了两条预算：`check-perf-budget` 的 `:long-line-1mb`
-  （1MB 单行，实测 ~100ms / +7MB）与 `:word-motion-20k`（20k 行一次 C-右，
-  实测 ~7ms / +5MB）。
+- **DS1 / WB1 / UD1 已收口（2026-11-05～10）**：document 节点树是唯一存储；词边界
+  `next-word-boundary` 统一 C-左/右、C-S-左/右、`M-@`、`M-d`/`M-BS`（中文按字、
+  emoji 不拆簇）；`.md` / `.eikon` 同一套 document 模型 + raw span 源保真。收口记录见
+  [history/2026-11-completed-work.md](history/2026-11-completed-work.md) 与三份 archive 文档。
+  残余：树文档 IME/搜索已有单测；视觉基线随 chip 重建；C2 的两条预算
+  （1MB 单行 ~100ms/+7MB、20k 行 C-右 ~7ms/+5MB）在 `check-perf-budget`。
 - **主编辑区**的 txt/md/eik 默认走 `document-surface-pane`；line view 保留为
   `C-x C-v` / `Esc` / `C-c C-r` 的 fallback。剩余细节是少数全局命令的 surface 版本、
   真实物理输入法回归和主编辑区/独立 surface 窗口之间的窗口位置同步。
@@ -236,42 +198,13 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
 
 ### 3.3 包与运行时
 
-- `eikonal.api` 是插件入口，运行时 API **v13**（v2 document/渲染器、v3 face/主题、
-  v4 mode document 能力/session、v5 link 移出/缺包占位/包私有状态/M-x 窄面、
-  v6 typeset 盒协议、v7 `VIEW` 改名、v8–v9 删旧渲染器与视图导出、
-  v10 运行时查询/命令调用/运行时写面、v11 kind 自注册 / `document-object-details` /
-  platform provider / inline resolver、v12 窗口/缓冲区原语 / `make-editor-frame` /
-  `extended-command-history` / `run-hook-for-buffer`、v13 模式/钩子/surface/typeset
-  协议原语）。
-  核心不再导出 link、`math-formula-object`、`image-object` 与 `draw-document`；
-  **API 分层（LM1-D，2026-11-07 收缩；C1a/C1b，2026-11-10/11）**：332 个导出归到
-  `:stable`（109）/ `:experimental`（82）/ `:internal`（141），另有 160 个
-  `:private` 只登记、不导出，表在
-  [code/api/surface.lisp](../code/api/surface.lisp)，规则见
-  [api-stability.md](api-stability.md)。共享面（`:stable`）只覆盖被两个以上包共用、`extending.md` 写到的面，
-  以及零引用的定义/自省入口（`define-minor-mode` / `define-global-minor-mode` /
-  `user-command-p` / `api-stable-p`）；当时 108 个单包私有符号从 stable 降到 internal。
-  markdown / smex 也改成显式 `:import-from`，裸引用不再是隐式消费者；
-  `:internal` 只留有消费者的（九个包的引用与 v12/v13 边界契约）；
-  C1a 把 115 个、C1b 把 23 + 22 个没有任何消费者的历史出口移进 `:private`（不导出）。
-  九个包可以引用 stable 或只被自己引用的 internal；两个包共用一个
-  internal 即审计失败，必须升 stable。extending.md 仍只引用 stable。
-  2026-11-08 另补 `mode-word-boundary-kind`（markdown 围栏词边界方法）与
-  `open-document-session`（markdown 渲染窗口）到 `:internal`，导出从 493 增到 495。
-  **导出表已生成（Cut 3c，2026-11-07）**：`code/api/api-manifest.sexp` 是唯一手写来源，
-  `packages.lisp` 的 `:export` 由 `tools/api-manifest.py --write` 生成；
-  `--check` 进结构门禁，`check-api-surface` 在加载镜像里再对 manifest ↔ 导出 ↔ 分层表。
-  九个包的清单与包内 `define-runtime-package` 统一要求 API 13。
+- `eikonal.api` 是插件入口，运行时 API **13**；当前 **332** 导出 = stable 109 /
+  experimental 82 / internal 141，另有 **160** 个 `:private` 不导出。`api-manifest.sexp`
+  是唯一手写来源，`packages.lisp` 的 `:export` 由它生成，`check-api-surface` 对账；
+  规则与版本史见 [api-stability.md](api-stability.md)。九个包清单统一要求 API 13。
   清单 API 版本：markdown/math/image/link/pdf/smex/eikon/latex/ebib 13。
-  包侧边界现状见下一条；v13 的单冒号收口（276 处 → 1）仍是历史基线，
-  link/eikon/ebib/latex 的 asd 不再依赖 `eikonal.base`。
-- **包 API 边界（2026-11-08 复核）**：`check-package-api-boundary` **97/97** 通过；
-  九个包的 `eikonal.base::` / `eikonal.editor.base::` 双冒号为 0；单冒号只余 2 处
-  放行的 `eikonal.base:document`（同名例外）。
-  `eikonal.markdown` 的 surface/session 入口已改用 `eikonal.api:`，
-  `mode-word-boundary-kind` / `open-document-session` 归单包私有 `:internal`。
-  markdown 等包仍直接使用 `eikonal.document`（document 协议层）；这是公开协议
-  依赖，不是 `eikonal.base` / `editor.base` 的内部边界。`make packages` 全绿。
+- 包 API 边界（2026-11-08）：`check-package-api-boundary` 97/97；双冒号 0，单冒号只余
+  2 处 `eikonal.base:document` 例外；markdown 等包直接依赖 `eikonal.document`（公开协议）。
 - `eikonal.rich-text` 已是核心系统（`code/rich-text/`），由 `eikonal.editor` 依赖
   加载；document 内容样式由它统一解释（`content-text-style` / `content-ink`），
   不再是可安装包。
@@ -300,12 +233,9 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
 
 ### 3.4 其他
 
-- **CLIM 的 input editor 已不依赖 Cluffer**（CL1，2026-11-10）：Edward 与
-  `standard-input-editing-stream` 保留，底层换成树内 `eikonal.clim.line-buffer`
-  （`toolkits/clim/system/line-buffer.lisp`）；`eikonal.clim.core/streams` 的
-  `:depends-on` 不再含 `eikonal.cluffer`，eikonal.clim 里 `eikonal.cluffer` 引用为 0。
-  同级 `../cluffer` checkout 已删除。eikonal 的自由文本输入仍走
-  `read-minibuffer-line`，dired / rich-text 的 8 处旧 `ACCEPT` 已换成它。见
+- CLIM input editor 已不依赖 Cluffer（CL1，2026-11-10）：Edward 改用树内
+  `eikonal.clim.line-buffer`，同级 `../cluffer` 已删；dired/rich-text 的 8 处旧
+  `ACCEPT` 换成 `read-minibuffer-line`。细节见
   [archive/2026-11-CL1-remove-cluffer-from-clim.md](archive/2026-11-CL1-remove-cluffer-from-clim.md)。
 - IME 真键盘按用户确认真实桌面 fcitx 可用；合成事件与组合态管线由 `check-ime`
   覆盖。Xvfb 环境里 SDL2 没接上 fcitx，那只是该测试环境的限制，不再当作阻塞。
@@ -343,53 +273,20 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
 - 开发期工具 `dev/reload.sh`（热加载镜像）与 `dev/self-dev/`（人机结对循环）已于
   2026-11-04 删除：作者按「改完重启」走，不再维护常驻镜像与旁路状态。
 
-## 4. 下一步（0.2.0 之后）
+## 4. 下一步
 
-0.2.0 已发布（2026-10-31）：旧栈删完（T8/M0），K1 公式节点写路径、A2 Info、I5 图片
-对象化 + 异步解码落地；发布说明见 [archive/releases/0.2.0.md](archive/releases/0.2.0.md)。0.2.0 的
-计划与任务已归档，打包在
-[archive/2026-11-archive-docs.tar.gz](archive/2026-11-archive-docs.tar.gz)。
-
-- **当前缺口**：以本文 §3 为准，不再单独维护缺口队列。UD1（统一 document）与
-  WB1（词边界，core）已于 2026-11-05 收口，见 [tasks/README.md](tasks/README.md) §2。
-- **P2 判据（2026-11-06 换口径）**：Tier B core 45/45、加难集 12 任务 × 3 = **36/36**
-  都饱和，五次换题型仍无区分度，pass@1 不可用（[EV1](archive/2026-11-EV1-eval-harder.md)
-  §1.8）。判据已改为四个非通过率指标（回合数 / 墙钟 / 工具错误率 / 人工干预次数），
-  并预登记证伪后备，见 [platform-roadmap.md](platform-roadmap.md) §P2；下一步是基线
-  测量，不是继续加题。
-- **工程健康度 Q2（2026-11-10 建立）**：Q1 收口后的下一轮——APNG 审计收口、缓存键
-  分类（revision vs edit-epoch）、`ignore-errors` 棘轮、秒级测试、nightly 门禁、API 收缩。
-  判据与顺序见 [engineering-roadmap.md](engineering-roadmap.md)；Q2-A 已完成
-  （2026-11-10：两条 APNG 审计接回 `--full`、`probe-render` 已删、
-  `with-document-edit` 只求值一次、`document-revision` 使用点分类表 +
-  `check-revision-keys`、窗口 tick 改按 `document-edit-epoch`），下一步 C1a
-  （internal 边界机制），之后 B3/B1/B2/B4。
-  编辑面 Q3（Genera 线：`accept`、块 presentation、displayer、文档槽、agent handle）
-  已拆到 [editing-roadmap.md](editing-roadmap.md)；G3 先做 G3s 的 CLIM 增量重画
-  spike，等 Q2-A2 的缓存分类。
-- **光标/位置代数（2026-11-11）**：删掉聊天输入框未绑键的 `CHAT-INPUT-*` 编辑实现，
-  输入框与编辑区共用 `text-editing-table`；事务记光标 before/after，撤销/重做恢复；
-  `DOCUMENT-SURFACE-SET-CARET` 写入前规范化；`check-chat-input` 68 项覆盖行边界、
-  IME、撤销与 flat↔position 闭合。
-- **Q1 工程健康度**：工作项全部完成（2026-11-05）：变异 30/30、`--full` 113 个审计全绿、
-  两条架构缝各有第一切片、恢复演练与容器脚本落地；容器实测移出总验收，只剩「效果
-  判据」要等两个版本回看。见 [Q1](archive/2026-11-Q1-engineering-health.md)。
-- **LM1 / CH1 已完成并归档**：地基最后一公里与聊天输入框/焦点地基分别见
-  [archive/LM1-foundation-last-mile.md](archive/LM1-foundation-last-mile.md)、
-  [archive/CH1-chat-ui-foundation.md](archive/CH1-chat-ui-foundation.md)；聊天检查见
-  [archive/chat-ui-audit.md](archive/chat-ui-audit.md)。
-- **工作台阶段（原平台路线，2026-11-07 降级）**：P0/P1 已并入 0.2.0；P3 的第三方
-  生态 / API 冻结取消，P2/P4 只按个人工作流推进；判据仍在
-  [platform-roadmap.md](platform-roadmap.md)，但不再是对外平台目标。
-- **不排期**：LSP（A4）、严格乱序 undo（K3）、HTTP 归档/签名（P6）；
-  需要时单独立项。严格任意乱序 undo 不混进常规发布。
-- **发布基线**：tag `v0.2.0` 处运行时 API 9；HEAD 是 **13**：v10 运行时自省 E0–E6，
-  v11 kind 自注册 / `document-object-details`，v12 窗口/缓冲区原语（EC1，2026-11-02），
-  v13 模式/钩子/surface/typeset 协议原语（单冒号收口，2026-11-02）。
-  跨仓 API 断言已改成「运行时 >= 包清单要求」，升版不再把包仓测试弄红。
+- **当前缺口**：以本文 §3 为准，不再单独维护缺口队列。UD1 / WB1 / DS1 / CL1 均已收口，
+  任务文件在 [archive/](archive/README.md)。
+- **P2 判据（2026-11-06 换口径）**：Tier B core 45/45、加难集 36/36 都饱和，pass@1
+  不可用（[EV1](archive/2026-11-EV1-eval-harder.md) §1.8）；改用四个非通过率指标
+  （回合数 / 墙钟 / 工具错误率 / 人工干预次数），下一步是基线测量，见
+  [platform-roadmap.md](platform-roadmap.md) §P2。
+- **工程健康 Q2**：Q2-A/B/C 已收口，只剩 B4 连续 7 天（[engineering-roadmap.md](engineering-roadmap.md)）。
+  编辑面 Q3 已拆到 [editing-roadmap.md](editing-roadmap.md)；G3s 的 CLIM 增量重画
+  spike 在 Q2-A2 之后。
+- **不排期**：LSP、严格乱序 undo、HTTP 归档/签名；需要时单独立项。
 - **API 面**：`eikonal.api` 导出 332 个符号（109 / 82 / 141，见
-  [api-stability.md](api-stability.md)），另有 160 个 `:private` 不导出。共享面
-  （`:stable`）只覆盖共享/文档面，单包私有面不承诺。
+  [api-stability.md](api-stability.md)），另有 160 个 `:private` 不导出；运行时 API **13**。
 
 ## 5. 相关文档
 
