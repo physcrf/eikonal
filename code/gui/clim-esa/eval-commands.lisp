@@ -185,6 +185,36 @@ proper REPL buffer; the command path already feeds it).")
   buffer)
 
 (eikonal.editor.base:define-user-command
+    (lisp-goto-first-failure :name "Goto first failed eval form"
+                             :command-table global-table
+                             :safety :read
+                             :approval :never
+                             :undo-group nil
+                             :agent-callable :no)
+    ()
+  "Jump to the first failed form of the last LISP-EVAL-BUFFER batch (M-x)."
+  (let* ((result *last-eval-result*)
+         (plist (and result (eval-result-plist result)))
+         (batch (and plist (getf plist :batch)))
+         (positions *last-eval-form-positions*)
+         (buffer *last-eval-buffer*)
+         (index (loop for entry in batch
+                      for i from 0
+                      when (eq (getf entry :status) :failed)
+                        return i)))
+    (cond
+      ((null batch) (mini:display-message "上次不是 batch 求值。"))
+      ((null index) (mini:display-message "上次 batch 没有失败。"))
+      ((or (null buffer) (>= index (length positions)))
+       (mini:display-message "没有失败 form 的位置。"))
+      (t
+       (let ((range (nth index positions)))
+         (%goto-buffer-offset buffer (car range))
+         (%decorate-eval-form buffer (car range) (cdr range))
+         (show-buffer buffer)
+         (mini:display-message "跳到失败 form ~d。" index))))))
+
+(eikonal.editor.base:define-user-command
     (lisp-goto-eval-form :name "Goto evaluated form"
                          :command-table global-table
                          :safety :read
