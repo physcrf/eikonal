@@ -140,7 +140,7 @@ proper REPL buffer; the command path already feeds it).")
               (present-eval-result "<buffer>" result)
               (mini:display-message "~a" (eval-result-summary result))))))))
 
-(defun %goto-buffer-offset (buffer offset)
+(defun %offset-line-column (buffer offset)
   (let* ((text (eikonal.document:document-plain-text buffer))
          (offset (min (max 0 offset) (length text)))
          (line 0) (column 0) (position 0))
@@ -153,7 +153,19 @@ proper REPL buffer; the command path already feeds it).")
                                 column 0))
                    (progn (incf column)
                           (incf position)))))
-    (edit:move-cursor-to-line (edit:point buffer) line column)))
+    (values line column)))
+
+(defun %goto-buffer-offset (buffer offset)
+  (multiple-value-bind (line column) (%offset-line-column buffer offset)
+    (edit:move-cursor-to-line (edit:point buffer) line column)
+    (values line column)))
+
+(defun %decorate-reader-error (buffer offset)
+  (base:remove-decorations-with-tag buffer :lisp-reader-error)
+  (multiple-value-bind (line column) (%offset-line-column buffer offset)
+    (base:add-decoration buffer line column line (1+ column)
+                         (list :face :error :tag :lisp-reader-error)))
+  buffer)
 
 (eikonal.editor.base:define-user-command
     (lisp-goto-last-error :name "Goto last reader error"
@@ -181,6 +193,7 @@ proper REPL buffer; the command path already feeds it).")
              (mini:display-message "找不到出错缓冲区。")
              (progn
                (%goto-buffer-offset buffer position)
+               (%decorate-reader-error buffer position)
                (show-buffer buffer)
                (mini:display-message "跳到位置 ~d。" position))))))))
 

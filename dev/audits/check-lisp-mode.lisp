@@ -85,6 +85,21 @@
          (eikonal.editor.base::eval-read-error (condition)
            (integerp (eikonal.editor.base::eval-read-error-position condition)))))
 
+(check "reader error decoration replaces the previous one"
+       (let ((buffer (eikonal.base:make-text-buffer-from-string
+                      "abcdef~%")))
+         (eikonal.editor.base::%decorate-reader-error buffer 2)
+         (eikonal.editor.base::%decorate-reader-error buffer 4)
+         (let ((decorations (remove-if-not
+                             (lambda (decoration)
+                               (eq (getf (eikonal.base:decoration-attributes
+                                          decoration)
+                                         :tag)
+                                   :lisp-reader-error))
+                             (eikonal.base:buffer-decorations buffer))))
+           (and (= (length decorations) 1)
+                (= (eikonal.base:decoration-start-column (first decorations)) 4)))))
+
 (check "lisp-goto-last-error is a registered user command"
        (eq :user (eikonal.editor.base:command-visibility
                   'eikonal.editor.base::lisp-goto-last-error)))
