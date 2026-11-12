@@ -226,7 +226,7 @@
                 (with-output-to-string (stream)
                   (let ((*standard-output* stream)
                         (*error-output* stream)
-                        (*package* (or package *package*)))
+                        (*package* (or (find-package package) *package*)))
                     (setf values (multiple-value-list (eval form)))))))
       (error (caught)
         (unless condition
@@ -662,7 +662,8 @@ symbol gate is not delegated to the child."
 The agent defaults to :CHILD; human callers default to :WORKER.  A requested
 :CHILD never falls back to the live image: child failure is a failed result."
   (declare (ignore approval restart))
-  (let ((thread (or thread (if (eq caller :agent) :child :worker))))
+  (let ((package (or (find-package package) *package*)))
+   (let ((thread (or thread (if (eq caller :agent) :child :worker))))
     (case thread
       (:worker
        (%eval-form-now form check source package))
@@ -694,7 +695,7 @@ The agent defaults to :CHILD; human callers default to :WORKER.  A requested
       (otherwise
        (%eval-failure (make-condition 'eval-denied
                                       :reason (format nil "unknown eval thread ~s" thread))
-                      :form form :source source)))))
+                      :form form :source source))))))
 
 (defun eval-string (string &key (source :tool) (caller :human)
                                (package *package*) (readtable *readtable*)
@@ -710,7 +711,7 @@ errors too, so callers never need to catch a reader condition separately."
         (condition nil))
     (handler-case
         (multiple-value-bind (value position)
-            (let ((*package* package)
+            (let ((*package* (or (find-package package) *package*))
                   (*readtable* readtable)
                   (*read-eval* read-eval))
               (read-from-string string nil eof))
@@ -743,7 +744,8 @@ errors too, so callers never need to catch a reader condition separately."
                             (approval :none) (check nil)
                             (profile :workspace))
   "Evaluate FORMS in order; answer one EVAL-RESULT whose :batch holds each result."
-  (let* ((start (%eval-now-ms))
+  (let* ((package (or (find-package package) *package*))
+         (start (%eval-now-ms))
          (results (loop for form in forms
                         collect (eval-form form
                                            :source source :caller caller

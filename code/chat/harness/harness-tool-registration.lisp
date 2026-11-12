@@ -536,6 +536,9 @@ live image). PROFILE core = bare CL, workspace = eikonal.editor loaded."
                 "profile"
                 (list "type" "string"
                       "description" "core or workspace (default workspace).")
+                "package"
+                (list "type" "string"
+                      "description" "Package for reading/evaluating the form (default CL-USER).")
                 "timeout"
                 (list "type" "integer"
                       "description" "Seconds before the child is killed (default 60)."))
@@ -546,6 +549,7 @@ live image). PROFILE core = bare CL, workspace = eikonal.editor loaded."
                           :eval-child
                           (list :form (%editor-arg args "form")
                                 :profile (%editor-arg args "profile")
+                                :package (%editor-arg args "package")
                                 :timeout (and present timeout))
                           exec)))
                 (list "text"

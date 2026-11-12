@@ -385,7 +385,8 @@ status、condition、restart、duration、generation、image 由 core 的 `eval-
   `:tests/:failures/:failed-names/:results/:duration-ms`；agent 工具进
   `runtime-dev`。实测 `run-test "eikonal.document/tests" :suite "DOCUMENT"` → 25/0。
 - `eval` agent 工具：默认在 child 里跑（`core`/`workspace` profile），不审批；
-  `lisp-eval` 仍是 live + 审批。动作空间 30，四档 11/15/18/30。
+  支持 `package` 参数（child 加载完 workspace 后再解析包名）。`lisp-eval` 仍是
+  live + 审批。动作空间 31，四档 11/15/19/31。
 - `check-eval-protocol` 扩到 21 项；`check-action-space` 222/222、
   `check-agent-eval` 20/20。
 - A3 core 第一片：`dev/make-core.lisp` dump `eikonal.core`（103MB）；`run.sh --core`

@@ -146,6 +146,15 @@
               (member :stale row)
               (getf row :current-source-hash))))
 
+(check "platform :eval-child honors the package argument"
+       (let ((row (eikonal.editor.base::platform-query
+                   :eval-child
+                   (list :form "*package*"
+                         :package "EIKONAL.BASE"
+                         :timeout 60))))
+         (and (eq (getf row :status) :ok)
+              (search "EIKONAL.BASE" (getf row :printed)))))
+
 (check "platform :eval-child is isolated"
        (let ((row (eikonal.editor.base::platform-query
                    :eval-child '(:form "(+ 1 2)" :profile "core"))))

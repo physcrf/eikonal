@@ -74,13 +74,15 @@
   (let* ((request (and request-path (read-request request-path)))
          (form-text (getf request :form-text))
          (package-name (getf request :package))
-         (profile (or (getf request :profile) :workspace))
-         (target-package (or (find-package package-name) *package*)))
+         (profile (or (getf request :profile) :workspace)))
     (when (eq profile :workspace)
       (load (merge-pathnames "child-bootstrap.lisp" *load-truename*))
       (handler-bind ((warning #'muffle-warning))
         (ql:quickload "eikonal.editor" :silent t)))
-    (let* ((*package* target-package)
+    ;; Resolve the package only after the workspace exists; a fresh child has
+    ;; no EIKONAL.* packages before QUICKLOAD.
+    (let* ((target-package (or (find-package package-name) *package*))
+           (*package* target-package)
            (*read-eval* nil)
            (form (read-from-string form-text))
            (editor (find-package '#:eikonal.editor.base)))

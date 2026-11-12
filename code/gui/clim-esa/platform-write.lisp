@@ -108,13 +108,18 @@ A0 的输出改成 EVAL-RESULT 的稳定 plist（条件、restart、输出、ima
                 :read-eval nil
                 :check #'platform-write-check-form)))
 
-(defun platform-eval-child (form-string &key profile (timeout 60))
+(defun platform-eval-child (form-string &key profile (timeout 60) package)
   "Evaluate one form in a fresh child image; no live-image gate or approval.
 
 PROFILE is a keyword or string: :CORE (bare CL) or :WORKSPACE (eikonal.editor).
 The child is an image boundary, not an OS sandbox; the symbol gate still runs
 in this image before the process is spawned."
-  (let* ((profile-name (if (and (stringp profile) (plusp (length profile)))
+  (let* ((package (if (and package
+                           (or (not (stringp package))
+                               (plusp (length package))))
+                      package
+                      *package*))
+         (profile-name (if (and (stringp profile) (plusp (length profile)))
                            profile
                            "workspace"))
          (profile (if (keywordp profile)
@@ -126,6 +131,7 @@ in this image before the process is spawned."
                   :caller :agent
                   :thread :child
                   :profile profile
+                  :package package
                   :timeout (or timeout 60)
                   :approval :none
                   :read-eval nil
