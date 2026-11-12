@@ -6,20 +6,6 @@
 ;;; buffer is RP1 A4.
 (cl:in-package #:eikonal.editor.base)
 
-(defun %buffer-character-offset (buffer)
-  "Point's 0-based character offset into BUFFER's plain text."
-  (let* ((point (edit:point buffer))
-         (line (edit:cursor-line-number point))
-         (column (edit:cursor-column point))
-         (text (eikonal.document:document-plain-text buffer))
-         (length (length text))
-         (offset 0))
-    (dotimes (index line)
-      (declare (ignore index))
-      (let ((newline (position #\Newline text :start offset)))
-        (setf offset (if newline (1+ newline) length))))
-    (+ offset column)))
-
 (defvar *eval-result-history* ""
   "Text accumulated in the *Lisp* result buffer (A4 will replace this with a
 proper REPL buffer; the command path already feeds it).")
@@ -67,7 +53,7 @@ proper REPL buffer; the command path already feeds it).")
     (if (null buffer)
         (mini:display-message "没有当前缓冲区。")
         (handler-case
-            (let* ((offset (%buffer-character-offset buffer))
+            (let* ((offset (base:buffer-character-offset buffer))
                    (mode (base:buffer-mode buffer))
                    (text (eikonal.document:document-plain-text buffer)))
               (multiple-value-bind (start end)
@@ -96,7 +82,7 @@ proper REPL buffer; the command path already feeds it).")
     (if (null buffer)
         (mini:display-message "没有当前缓冲区。")
         (handler-case
-            (let* ((offset (%buffer-character-offset buffer))
+            (let* ((offset (base:buffer-character-offset buffer))
                    (mode (base:buffer-mode buffer))
                    (text (eikonal.document:document-plain-text buffer)))
               (multiple-value-bind (start end)

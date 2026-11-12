@@ -247,6 +247,9 @@ reader 单测，等 EP1 A0 落地后再接 `mode-evaluate`。
 - `M-:` / `C-M-x` / `C-x C-e` 的结果都会追加到 `*Lisp*` 结果 buffer，并分屏显示；
   `C-c C-z` 重新显示，`M-x clear-lisp-results` 清空。只是最小结果历史，不是完整
   REPL（A4 再做输入/历史/折叠）。
+- L1：`mode-symbol-at-point` 在 lisp-mode 里按 token 取符号；
+  `help-symbol-at-point` 优先用它，所以 `M-.` / `M-?` / `C-c C-d` / `C-h`
+  在 `.lisp` buffer 里默认拿到光标下的 Lisp 符号。
 - `C-c C-d` 绑到现有 `describe-symbol`；`M-.` / `M-?` 仍是全局 xref 命令。
 - L2 最小 REPL：`M-x lisp-repl`（`C-c C-r`）在迷你缓冲里循环读 form，
   `incomplete-form` 时继续提示 `Lisp...` 续读，Escape/空输入退出；结果进 `*Lisp*`。
@@ -257,7 +260,8 @@ reader 单测，等 EP1 A0 落地后再接 `mode-evaluate`。
   关键字只认常见定义/控制 form（`defun` / `let` / `if` / `loop` 等）。`mode-enter`
   安装 document change listener，每次变更整缓冲区重扫；不是增量算法，但编辑后
   会自动更新，`C-c C-f` 仍可手动强制刷新。
-- `dev/audits/check-lisp-mode.lisp`：14 项全绿（file-type、package、eval、defun bounds、
+- `dev/audits/check-lisp-mode.lisp`：15 项全绿（file-type、package、eval、defun bounds、
   result 命令、lisp-repl / lisp-repl-last、font-lock refresh、eval-last-sexp /
-  eval-expression / eval-defun 注册、font-lock、change listener、last in-package）。
+  eval-expression / eval-defun 注册、font-lock、symbol-at-point、change listener、
+  last in-package）。
 - 未做：buffer 内输入行、历史导航、`C-g` 取消当前求值。

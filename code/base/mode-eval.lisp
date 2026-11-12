@@ -19,6 +19,27 @@ mode may scan IN-PACKAGE and set it.")
   (:method (package (buffer buffer))
     (setf (%buffer-package buffer) (find-package package))))
 
+(defun buffer-character-offset (buffer)
+  "Point's 0-based character offset into BUFFER's plain text."
+  (let* ((point (edit:point buffer))
+         (line (edit:cursor-line-number point))
+         (column (edit:cursor-column point))
+         (text (eikonal.document:document-plain-text buffer))
+         (length (length text))
+         (offset 0))
+    (dotimes (index line)
+      (declare (ignore index))
+      (let ((newline (position #\Newline text :start offset)))
+        (setf offset (if newline (1+ newline) length))))
+    (+ offset column)))
+
+(defgeneric mode-symbol-at-point (mode buffer point)
+  (:documentation
+   "The symbol name around POINT (a character offset) for MODE, or NIL.")
+  (:method ((mode t) buffer point)
+    (declare (ignore mode buffer point))
+    nil))
+
 (defgeneric mode-evaluate (mode text package)
   (:documentation
    "Read and evaluate TEXT in PACKAGE; answer (VALUES values printed).")

@@ -174,6 +174,13 @@ TARGET 是一个「主题」plist，例如 `(:function com-find-file)`、`(:mode
   "当前光标所在的符号名（用于 C-h f/v 的默认值）；没有就给 NIL。"
   (let* ((buffer (current-buffer))
          (point (and buffer (ignore-errors (edit:point buffer)))))
+    (when (and buffer point)
+      (let ((mode (ignore-errors (eikonal.base:buffer-mode buffer))))
+        (let ((symbol (ignore-errors
+                        (eikonal.base:mode-symbol-at-point
+                         mode buffer (eikonal.base:buffer-character-offset buffer)))))
+          (when symbol
+            (return-from help-symbol-at-point symbol)))))
     (when point
       (let* ((items (edit:buffer-line-items (edit:cursor-buffer point)
                                             (edit:cursor-line-number point)))

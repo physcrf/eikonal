@@ -7,7 +7,8 @@
 
 - **宿主 Lisp 模式（LM1）**：核心自带 `eikonal.lisp-mode`（`code/lisp-mode/`，
   `eikonal.editor` 依赖），不是可安装包。`.lisp` / `.asd` / `.cl` / `.lsp` 自动选入；
-  `IN-PACKAGE` 跟踪、`mode-evaluate`、`mode-defun-bounds`；`C-M-x` / `M-:` /
+  `IN-PACKAGE` 跟踪、`mode-evaluate`、`mode-defun-bounds`、`mode-symbol-at-point`
+  （`M-.`/`M-?`/`C-h` 默认取光标下符号）；`C-M-x` / `M-:` /
   `C-x C-e` 走 `eval-string`，结果进分屏 `*Lisp*`；`M-x lisp-repl` 是最小迷你缓冲
   REPL（`incomplete-form` 可续行，`M-p`/`M-n` 翻历史，`M-x lisp-repl-last`
   重跑最近 form）；注释/字符串/关键字 font-lock 在进模式/变更时整缓冲区重扫（非增量算法），

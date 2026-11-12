@@ -93,6 +93,13 @@
                            (getf (eikonal.base:decoration-attributes decoration)
                                  :face))))))
 
+(check "mode-symbol-at-point returns the Lisp token"
+       (let* ((text "(let ((foo 1)) foo)")
+              (buffer (eikonal.base:make-text-buffer-from-string text)))
+         (string= (eikonal.base:mode-symbol-at-point
+                   eikonal.lisp-mode:lisp-mode buffer (search "foo" text))
+                  "foo")))
+
 (check "mode-enter installs the font-lock change listener"
        (let* ((buffer (eikonal.base:make-text-buffer-from-string "; x~%"))
               (state (make-instance 'eikonal.lisp-mode::lisp-mode-state)))

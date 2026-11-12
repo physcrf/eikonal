@@ -450,5 +450,7 @@
    #:completion-session-for-pane
    #:eikonal.error
    #:buffer-package
+   #:buffer-character-offset
+   #:mode-symbol-at-point
    #:mode-evaluate
    #:mode-defun-bounds))
