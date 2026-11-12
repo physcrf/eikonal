@@ -216,16 +216,13 @@ Q3 的候选（编辑面，Genera 线）在 [editing-roadmap.md](editing-roadmap
 
 ### A1 APNG 审计收口
 
-`98d60f68` 删除了 `check-image-animation-render` / `check-image-animation-surface`，
-理由是「不在门禁」；但 [Q1-B6 盘点](archive/2026-11-Q1-B6-inventory.md) 当时的结论是
-「保留，并接入 `--full` 或在 README 标注手工跑」，因为删掉会永久丢掉 APNG 播放的
-像素级断言。两处记录现在互相矛盾。
+`98d60f68` 曾删除 `check-image-animation-render` / `check-image-animation-surface`，
+理由是「不在门禁」；这与 [Q1-B6 盘点](archive/2026-11-Q1-B6-inventory.md)
+「保留，并接入 `--full`」的结论矛盾。`6db80b8a` 已从 `98d60f68^` 取回两条脚本并接入
+`--full`（7/7、11/11，见上表 A1），`dev/audits/README.md`、盘点与文件三者一致；
+`--full` 的审计计数由 `check-doc-facts` 对齐。
 
-- **动作**：从 `98d60f68^` 取回两个脚本，各跑一次；绿就把至少 render 那条接进
-  `--full`（不开窗，成本低），或把两条都补进 `documentation/history/2026-11-eval.tar.gz`；
-  红就把失败原因写进归档再删。
-- **判据**：`dev/audits/README.md`、Q1-B6 盘点、实际文件三者一致；`--full` 的审计
-  计数与 `check-doc-facts` 对齐。
+**已完成（2026-11-10）。**
 
 ### A2 缓存键分类：revision 还是 edit-epoch
 

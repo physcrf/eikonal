@@ -1,7 +1,7 @@
 # 链接系统（打开 / 跟随 / 编辑）设计与规划
 
 > 状态：P0–P2、P3（eikon 侧）、P4（导航/历史）已落地；Markdown 编辑链接与 face 收口
-> 未完成。最后核对：2026-11-04（§1 按 P0–P2 后的代码复核）。
+> 未完成。最后核对：2026-11-12（§1 的旧 transcript 行按删除后修正）。
 > 本文是链接系统的规划稿：现状、缺口、目标行为、分阶段落地与验收。
 > 当前能力与已知缺口以 [status.md](status.md) 为准；本文描述“要变成什么样”。
 > 相邻设计见 [document-model.md](document-model.md)（`link-object`）、
@@ -65,7 +65,7 @@
 | 主编辑区 surface（txt/md/eik） | text-run `:link` | ❌ 点文字只移动光标 |
 | 主编辑区 surface | `link-object` | ⚠️ 点击只选中；eik-mode 声明了 `:object.edit`，但 `link-object` 没有 `inline-object-click` 方法，选中后无动作 |
 | 帮助只读 document session | `help-link` | ✅ 键盘 `Tab` / `RET` / `l` / `r`；鼠标路径还没有专门用例 |
-| 聊天（旧 transcript 与新 surface） | Markdown 链接 | ❌ 只画成蓝色；旧窗格只把 `link` 存成布尔值，点击只落光标；新 surface 点对象只选中 |
+| 聊天 surface | Markdown 链接 | ❌ 只画成蓝色；点对象只选中（旧 transcript 已删除，不再有布尔值/落光标那条路） |
 | Markdown 源编辑 | 源码 | ✅/⚠️ `C-c C-l` 可插入；没有编辑已有链接 URL/label 的命令 |
 | `.eikon` | `link-object` | ⚠️ 能往返、能整体复制粘贴；没有插入/编辑链接对象的用户命令 |
 
@@ -204,8 +204,8 @@
   `:link`、或覆盖光标的注解有 `:link` 时打开。
 - document 窗口补对象框：`draw-document` 记录带链接的 `link-object` 框，或窗口改用
   `document-layout` 命中；先做前者，保持现有绘制路径。
-- 聊天旧 transcript：text box 的第 9 位从布尔值改成链接目标（URL 或对象），点击
-  走 `open-link`；新 surface 由 `document-surface` 覆盖。
+- 聊天 surface：由 `document-surface` 命中链接并走 `open-link`；旧 transcript 已删除，
+  不再保留布尔值那条改造。
 - 帮助只读 session：补一条鼠标点击用例，确认 presentation 路径仍然生效。
 - **验收**：聊天里点链接默认复制（配置钩子则调用钩子）；`C-c C-o` 在 surface /
   聊天 / `.eikon` 可用；可编辑 surface 的鼠标放光标行为不回归；`.eikon` 的

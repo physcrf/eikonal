@@ -67,12 +67,12 @@ Q1 已经把“验证”补了一半；本文接的是剩下的一半：**内容
 
 | 删除对象 | 现状 | 替换 |
 | --- | --- | --- |
-| `document-adapter.lisp` 的投影层 | 约 575 行；255 处 Cluffer 引用 / 34 个文件 | 树直接拥有 text-run；Cluffer 退到叶子存储 |
+| `document-adapter.lisp` 的投影层 | 约 575 行；255 处 Cluffer 引用 / 34 个文件 | 树直接拥有 text-run；Cluffer 整体删除（DS1 P4，2026-11-10） |
 | `markdown-document` 的 `blocks` + `source` | `eikonal.markdown/markdown-nodes.lisp`，两份真相 | 节点树 + raw span codec |
 | 聊天摊平 + painter 反推块 | `message-node-session.lisp` + `chat-presentation.lisp` | block 节点直接投影 |
 | 可编辑 line view 回退 | `C-x C-v` / `Esc` / `C-c C-r` 的旧路径 | 只读源码视图；编辑只走 tree surface |
 | `platform-call-command` 的 frame 伪造 | 4 处入口 | 一个 `execute-command` |
-| 手写 `eikonal.api` 导出表 | 已生成（2026-11-07）：`code/api/api-manifest.sexp`（495 个）→ `packages.lisp` 的 `:export` | 从 `api-manifest.sexp` 生成 |
+| 手写 `eikonal.api` 导出表 | 已生成（2026-11-07，当时 495 个；C1b 后 332）：`code/api/api-manifest.sexp` → `packages.lisp` 的 `:export` | 从 `api-manifest.sexp` 生成 |
 | 每个审计一个进程 | 一百多个进程，15–25 分钟 | 分组 runner / fork 实验 + 结构化报告 |
 
 不是“这些代码不好”，而是它们各自代表一套旧语义。留着它们，新语义永远只能算“另一种选择”。

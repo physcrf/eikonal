@@ -8,9 +8,12 @@
 audits/          自动审计：只加载、不开窗，结论打成 @@@ 行，配同名 .log
 tools/           一次性工具：生成符号表/度量、跑引擎自己的测试、把公式画成图
 snapshots/       仓库根 README 引用的那张截图（panel-real.png）；其余抓图不入库
-eval/            评测：tier-b 自省问答
 README.md        这份文件：目录、**约定与坑**、怎么跑
 ```
+
+评测脚本 `dev/eval/` 已于 2026-11-10 归档到
+[documentation/history/2026-11-eval.tar.gz](../documentation/history/2026-11-eval.tar.gz)
+（Tier B 自省问答，当前不在门禁）。
 
 改完代码就重启：`./run.sh` 起一个新镜像。`dev/reload.sh` 与 `dev/self-dev/`
 （热加载通道、人机结对自修改循环）已于 2026-11-04 删除——作者实际更习惯每次重启，
@@ -32,7 +35,7 @@ EIKONAL_FASL_DIR=/tmp/eikonal-fasl-T3 EIKONAL_RUN=0 ./run.sh
 门禁有三个 scope，按需选择：
 
 ```sh
-make check                      # style + eikonal 闭包：结构（15 项）+ 无窗构建
+make check                      # style + eikonal 闭包：结构（22 项）+ 无窗构建
 make audit                      # 另跑全部 headless 审计（数量见 --list 末行）
 make workspace                  # 另跑 harness 全量伞（跨仓集成）
 ```

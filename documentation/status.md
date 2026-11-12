@@ -1,6 +1,6 @@
 # 当前状态
 
-> 状态：current；最后核对：2026-11-10（0.4.1 已发布）。
+> 状态：current；最后核对：2026-11-12（0.4.1 已发布；HEAD 含对话按工作区落盘 / `C-x l`）。
 > [UD1](archive/2026-11-UD1-unified-document.md) **Stage 0–5 完成**：路径位置、Markdown 源保真树、
 > 块/单元格渲染、可编辑代码块/表格、旧路清理；[WB1](archive/2026-11-WB1-word-boundary.md)
 > **完成（core）**：词边界统一 + Stage 3 provider + Stage 4 的 mode provider 与
@@ -18,8 +18,10 @@
 > document-edits、stealth-mixin 已删除，document 节点树是唯一存储。manifest 见
 > [releases/0.4.0.md](releases/0.4.0.md)。
 > 2026-11-08：定位改为**个人工作室**（[architecture.md §1.0](architecture.md) /
-> §1.4）；`eikonal.api` 的 `:stable` 从 200 收到 92；markdown 的
+> §1.4）；`eikonal.api` 的 `:stable` 从 200 收到 92（C1b 后 109）；markdown 的
 > `eikonal.base` / `editor.base` 引用清零（见 §3.3）。
+> 2026-11-12：对话落盘按工作区分层，`C-x l` 在同一工作区切换对话；文档事实按 HEAD
+> 对齐（平台工具数、API 版本、审计计数、已删的旧聊天窗格）。
 
 ## 0. 一句话（0.4.1）
 
@@ -34,8 +36,9 @@ buffer，游标/sticky/slide 与 editing-stream 的 UPDATE 时间戳协议保留
 
 - 版本：核心（含内置主题与 `eikonal.typesetting`）为 `0.4.1`（tag `v0.4.1`）；
   markdown/math/image/link/smex/eikon/pdf/ebib/latex 仍为 `0.4.0`；运行时 API 13。
-- 门禁：`./dev/check-all.sh --full` → 127/127（2026-11-10 21:59，6m25s，`--jobs 8`）；
-  `./dev/check-package-repos.sh` exit 0，九个包测试与包边界审计全绿。
+- 门禁：最近一次完整记录 127/127（2026-11-10 21:59，6m25s，`--jobs 8`）；HEAD 当前
+  `--full` 是 134 项。2026-11-12 文档对齐验证了结构（22/22）、无窗构建与文档审计，
+  没有重跑全量；`./dev/check-package-repos.sh` exit 0（2026-11-10），九个包测试与包边界审计全绿。
 - CL1 已完成（2026-11-10）：`eikonal.clim` 的 Edward input editor 改用树内
   `eikonal.clim.line-buffer`，不再依赖 Cluffer；同级 `../cluffer` checkout 已删除。
   eikonal 核心本来就不依赖它。见
@@ -61,8 +64,8 @@ buffer，游标/sticky/slide 与 editing-stream 的 UPDATE 时间戳协议保留
 | 层 | 已有 | 缺口（个人工作流；[platform-roadmap.md](platform-roadmap.md) 已降级为排序参考） |
 | --- | --- | --- |
 | 命令层 | 用户/内部命令可见性迁移完成；命令元数据（`:safety` / `:undo-group` / `:approval` / `:agent-callable`）与 `call-command` 公共入口随 0.3.1 收口；M-x 与帮助只列用户命令 | 无（0.3.1 已收口）；白名单扩容按需 |
-| 自省 | `C-h` 全套 + `help-data`；agent 侧 22 个工具与 help 同源（8 个查询 + `editor-page` + 命令调用/undo/redo + 6 个 `lisp-*` 只读 + compile/eval/load-system/build），API v10 | 写面默认关、逐次审批（P2）；宿主运行时写按需开；命令调用限 14 条白名单 |
-| 会话 | 每目录/文件一条 AI 会话；harness 为可选同进程后端 | 权限与审批收口、评测（P2；EV1 判据未满足） |
+| 自省 | `C-h` 全套 + `help-data`；agent 侧 27 个平台工具与 help 同源（四档 11/15/18/27；默认 `editor-act` 15 个可见），API 13 | 写面默认关、逐次审批（P2，指运行时写；默认 `editor-act` 的 `editor-edit` 直接改缓冲区）；宿主运行时写按需开；命令调用限 14 条白名单 |
+| 会话 | 每目录/文件一条 AI 会话；同工作区多条对话用 `C-x l` 切换（落盘按工作区分层）；harness 为可选同进程后端 | 权限与审批收口、评测（P2；EV1 判据未满足） |
 | 包与扩展 | 清单/版本/依赖/安装、`eikonal.api` 分层、九个包 | LSP；个人包文档与索引 |
 | 应用 | typeset、chat、dired、eikon、image、link | 0.2.0 已收口；后续按 §3 缺口 |
 
@@ -75,8 +78,11 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
 (asdf:test-system "eikonal.editor")     # 等价于 make audit
 ```
 
-当前（2026-11-10，0.4.1）：`./dev/check-all.sh --full` → **127/127 CHECK-ALL-OK**
+最近一次完整记录（2026-11-10，0.4.1）：`./dev/check-all.sh --full` → **127/127 CHECK-ALL-OK**
 （分组，组间并行 + min(nproc,8) 路，21:52:58→21:59:23，**6m25s**，0 次重跑）；`make check` 绿；
+2026-11-12 文档对齐复跑：结构 22/22、`BUILD-OK`，`check-doc-facts` / `check-doc-links` /
+`check-retired-terms` / `check-documentation-coverage` / `check-audit-contract` 全绿；
+`--full` 134 项的完整重跑未做（冷启动的 platform-self 自举构建耗时较长）。
 `make packages` / `make workspace` 的最近结果见发布说明与 `dev/.gate.log`。
 
 逐日验证记录（2026-11-02～2026-11-10，含每次审计数、耗时与已知红）已归档：
@@ -102,7 +108,7 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
   `check-word-motion` 101 项 |
 | kill ring / 系统剪贴板 | ✅ | 全局环存 `document-fragment`（节点 + 注解 + 来源）；公式/图片/富文本跨缓冲区；`C-c C-y` 查看来源；系统剪贴板仍只走纯文本（`C-M-y` 可从系统剪贴板粘回） |
 | 文件读写 / `.eikon` | ✅ | 纯文本 + 可运行页面；后缀 → 格式由注册表分派，核心不硬编码 |
-| 自动保存 / 崩溃恢复 | ✅ | 30 秒快照到 `~/.cache/eikonal/autosave/`（`EIKONAL_AUTOSAVE_DIR` 可换，`EIKONAL_AUTOSAVE=0` 关）；只拍 `:text` 文件缓冲区；`M-x recover-autosave`；见 [autosave.md](autosave.md) |
+| 自动保存 / 崩溃恢复 | ✅ | 30 秒快照到 `~/.cache/eikonal/autosave/`（`EIKONAL_AUTOSAVE_DIR` 可换，`EIKONAL_AUTOSAVE=0` 关）；只拍 `:text` 文件缓冲区（`.md` 树文档与 `.eikon` 页面不在范围）；`M-x recover-autosave`；见 [autosave.md](autosave.md) |
 | 字面量增量搜索 | ✅ | `C-s` / `C-r`，缓冲区与聊天历史 |
 | query-replace / 正则 | ✅ | 字面量 `M-r`、正则 `M-q`（y/n/!/q，分组 `\1`） |
 | 补全 | ✅ | provider / 浮层 / 异步源；LSP 客户端未接 |
@@ -138,11 +144,11 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
 | Markdown 结构编辑 | ✅ | 树 session 直接改节点：任务框 `C-c C-t`、插入块 `C-c C-h/e/q/l`、复制代码块 `C-c C-b`、表格命令见下一行；旧 span 结构命令（bold/italic/标题/列表/引用/围栏/链接）已于 Stage 5 删除 |
 | Markdown 表格结构 | ✅ | 插/删行（`C-c C-i` / `C-c C-k`）、插/删列（`C-c C-j` / `C-c C-m`）、对齐循环（`C-c C-a`）、Tab / Shift-Tab 换格；表头/分隔行/最后一列保护；一次命令一个事务、一次撤销；`check-markdown-rewrite` / `check-markdown-surface` 覆盖 |
 | 主编辑区切 surface（F） | ✅ | 有文件或普通命名的 txt/md 经 `show-buffer`/打开文件默认把主窗格换成 document-surface-pane（txt 走 buffer backend、`.md` 走 tree backend），`.eikon` 打开也在主窗格用 tree session（legacy `.eik` 同）；`C-x C-v` 切换、`Esc`/`C-c C-r` 回 line view（回退后 auto 关闭）。光标/选区/滚动迁移、编辑/保存/回 point、M-w/C-y kill ring、C-s/C-r surface 搜索已通；`.eikon` 回 line view 显示只读源码缓冲区，再切回复用同一棵 tree document；IME 的 preedit/候选框定位、非 ASCII/IME 提交字符走 session、txt/md/eikon surface 分窗（每窗独立 session/view state 与撤销归属）、回车/C-k/C-w/C-y/C-x u、C-M-0 关分窗、C-M-1 提升额外 surface、滚动回 line view 等 surface 编辑/窗口状态已接 |
-| 面板统一（G） | ✅ | 主题列表、帮助、包列表默认入口是 read-only document session；聊天 document 视图是可刷新只读 session；主聊天面板的 surface **从第一帧就是**（T8c-3③ 旧自绘窗格连同 2 个实现文件、旧类、frame 槽一起删了，约 2704 行；`check-chat-surface` 现覆盖 93 项） |
+| 面板统一（G） | ✅ | 主题列表、帮助、包列表默认入口是 read-only document session；聊天 document 视图是可刷新只读 session；主聊天面板的 surface **从第一帧就是**（T8c-3③ 旧自绘窗格连同 2 个实现文件、旧类、frame 槽一起删了，约 2704 行；`check-chat-surface` 现覆盖 100+ 项，以脚本输出为准） |
 | 其他语言包 | ⛔ | 等 Markdown 模板稳定后按同一套加 |
 | IME 真键盘 | ✅ | 用户确认真实桌面 fcitx 可用；`check-ime` 覆盖 committed text/组合态管线 |
 | Info 阅读器 | ✅ | 最小阅读器（A2）：`C-h i`、菜单/索引跟随、`n`/`p`/`g`/`l`/`i`、`q`；不是完整 Info |
-| 长会话重画 | ✅ | 首帧线性（800 条约 14ms，CLIM 度量，`check-layout-perf`）；二次重画 10–55ms，追加 25–70ms；行度量已缓存 |
+| 长会话重画 | ✅ | 首帧线性（800 条约 0.9 秒，CLIM 度量，`check-layout-perf`）；二次重画 10–55ms，追加 25–70ms；行度量已缓存 |
 
 ## 3. 已知缺口
 
@@ -214,7 +220,7 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
   事务层。`check-chat-log` 24 项，含 8 线程 × 50 条
   并发压测（消息一条不丢、日志序号 1..400 连续）；落盘的脏标记/脏会话表也加了
   自己的锁。
-- 长会话首帧（typeset surface）：800 条消息 document+首次排版约 14ms（CLIM 度量，
+- 长会话首帧（typeset surface）：800 条消息 document+首次排版约 0.9 秒（CLIM 度量，
   见 `check-layout-perf`），绘制只走视口（20k 行整篇 1110ms → 视口 2ms）。
   旧自绘窗格已删除，不再有 fallback 路径。
 - 收尾追加、滚动已增量；实时尾巴只重排变化的消息。
@@ -244,7 +250,7 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
   [code/api/surface.lisp](../code/api/surface.lisp)，规则见
   [api-stability.md](api-stability.md)。共享面（`:stable`）只覆盖被两个以上包共用、`extending.md` 写到的面，
   以及零引用的定义/自省入口（`define-minor-mode` / `define-global-minor-mode` /
-  `user-command-p` / `api-stable-p`）；108 个单包私有符号从 stable 降到 internal。
+  `user-command-p` / `api-stable-p`）；当时 108 个单包私有符号从 stable 降到 internal。
   markdown / smex 也改成显式 `:import-from`，裸引用不再是隐式消费者；
   `:internal` 只留有消费者的（九个包的引用与 v12/v13 边界契约）；
   C1a 把 115 个、C1b 把 23 + 22 个没有任何消费者的历史出口移进 `:private`（不导出）。
@@ -377,12 +383,12 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
   [platform-roadmap.md](platform-roadmap.md)，但不再是对外平台目标。
 - **不排期**：LSP（A4）、严格乱序 undo（K3）、HTTP 归档/签名（P6）；
   需要时单独立项。严格任意乱序 undo 不混进常规发布。
-- **发布基线**：tag `v0.2.0` 处运行时 API 9；HEAD 的运行时自省 E0–E6 已升到 10，
-  kind 自注册 / `document-object-details` 升到 11，v12 是窗口/缓冲区原语（EC1，2026-11-02），
-  v13 是模式/钩子/surface/typeset 协议原语（单冒号收口，2026-11-02）。
+- **发布基线**：tag `v0.2.0` 处运行时 API 9；HEAD 是 **13**：v10 运行时自省 E0–E6，
+  v11 kind 自注册 / `document-object-details`，v12 窗口/缓冲区原语（EC1，2026-11-02），
+  v13 模式/钩子/surface/typeset 协议原语（单冒号收口，2026-11-02）。
   跨仓 API 断言已改成「运行时 >= 包清单要求」，升版不再把包仓测试弄红。
-- **API 面**：`eikonal.api` 导出 377 个符号（92 / 85 / 200，见
-  [api-stability.md](api-stability.md)），另有 115 个 `:private` 不导出。共享面
+- **API 面**：`eikonal.api` 导出 332 个符号（109 / 82 / 141，见
+  [api-stability.md](api-stability.md)），另有 160 个 `:private` 不导出。共享面
   （`:stable`）只覆盖共享/文档面，单包私有面不承诺。
 
 ## 5. 相关文档

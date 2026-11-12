@@ -1,6 +1,6 @@
 # 自动保存与崩溃恢复
 
-> 状态：current；最后核对：2026-11-05。
+> 状态：current；最后核对：2026-11-12（补 `.md` 树文档不在范围的已知缺口）。
 > 实现：[code/gui/clim-esa/autosave.lisp](../code/gui/clim-esa/autosave.lisp)；
 > 审计：[dev/audits/check-main-surface.lisp](../dev/audits/check-main-surface.lisp) §9。
 
@@ -17,8 +17,9 @@
 只拍同时满足这四条的缓冲区：
 
 - 有文件路径（目录标签页、聊天输入框、无文件草稿不算）；
-- 外部表示是 `:text`（`.eikon` 页面不拍——对象 codec 不在自动保存里复制一套；
-  legacy `.eik` 同理）；
+- 外部表示是 `:text`（`.md` 树文档、`.eikon` 页面、legacy `.eik` 都不拍：
+  `.md` 是 `:document`，恢复后要按 document 重建；`.eikon` 是可执行 Lisp，
+  对象 codec 也不在自动保存里复制一套）；
 - 不是只读；
 - 内容与上次读/写盘不同（`BUFFER-MODIFIED-P`）。
 
@@ -73,6 +74,9 @@
 - **`.eikon` 页面不拍（legacy `.eik` 同）**：页面里是对象图，纯文本快照会把
   公式/图片变成占位符；要拍得复用 `WRITE-BUFFER-TO-STREAM` 的 codec，恢复时再
   `LOAD-DOCUMENT-FROM-STREAM`。
+- **`.md` 树文档不拍**：它是 `:document`，纯文本快照会丢块/对象；要拍得用
+  `markdown-tree-serialize`，恢复时按 tree document 装回（当前未做）。这是主编辑
+  模式之一，崩溃/断电会丢掉未保存的 Markdown 草稿，属于当前已知缺口。
 - **无文件草稿不拍**：恢复后没有文件路径可写回，需要另一套「恢复成匿名缓冲区」的
   交互。
 - **不做多实例合并**：两个编辑器开同一个文件会各写各的快照，后写的覆盖先写的。
@@ -91,6 +95,8 @@
   未修改/页面缓冲区（`.eikon` / legacy `.eik`）/无文件三类不拍、保存后删除、
   `EIKONAL_AUTOSAVE=0` 关掉、
   定时事件必须是 `TIMER-EVENT`（普通 `EVENT` 带不了 `:sheet`）。
+- **未覆盖**：`.md` 树文档（`:document`）不在自动保存范围，也没有对应断言；
+  这是当前已知缺口，见 §范围。
 - 定时器到落盘：离屏 frame 上实测 `SCHEDULE-EVENT → HANDLE-EVENT → 快照文件`。
 - 默认门禁 `./dev/check-all.sh` 与 `check-style.py --tracked` 全绿；具体数字以命令
   输出为准。

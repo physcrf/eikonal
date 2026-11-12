@@ -102,10 +102,10 @@ eikonal/esclados/ text-editing/ utilities/print-items/
 
 主体（`python3 tools/check-style.py --quiet` ✓）：
 **机械类与结构类都是 0** ✓，且两项都让退出码非零（2026-11-04，Q1-D1）。
-清账时最后一笔是 6 个文件 16 处：`dev/eval` 长行 11、注释中英混用 4
-（`code/base/decorations.lisp`、`code/document/simple-document.lisp`、
-`code/gui/clim-esa/editor-edit.lisp`、`dev/check-structure.lisp`）、
-`dev/eval/tier-b.lisp` 缺 `in-package` 1。
+清账时最后一笔是 6 个文件 16 处（当时的例子；`dev/eval/` 已于 2026-11-10 归档）：
+长行 11、注释中英混用 4（`code/base/decorations.lisp`、
+`code/document/simple-document.lisp`、`code/gui/clim-esa/editor-edit.lisp`、
+`dev/check-structure.lisp`）、缺 `in-package` 1。
 
 vendored 的上游项目不在账上 ✗ —— 它们只在 `--scope=all` 里出现（仍有一批机械/
 结构问题，**以命令输出为准**，不在这里写死数字 ✓），批量去改等于把上游 diff 搅乱 ✗；

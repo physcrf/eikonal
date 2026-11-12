@@ -1,6 +1,6 @@
 # eikonal 文档索引
 
-> 2026-11-07。**先看定位，再看状态，最后按角色选文档。**
+> 2026-11-12。**先看定位，再看状态，最后按角色选文档。**
 > 定位：eikonal 是**个人工作室**：作者 = 唯一用户 = 唯一维护者，不是对外平台
 > （[architecture.md §1.0](architecture.md) / §1.4）。
 > 开发模型：**作者 = 唯一用户 = 唯一维护者**（[architecture.md §1.4](architecture.md)）。
@@ -81,8 +81,10 @@
 
 DS1（单一存储：去掉 cluffer，document 成为唯一存储）已 **完成**（2026-11-10，
 P0–P4 全部落地；门禁结果以 `dev/.gate.log` 为准），见
-[tasks/DS1-single-storage.md](tasks/DS1-single-storage.md)。当前没有排队中的大任务；
-它重开的 [document-contract.md](document-contract.md) §6 已按 G0 修订（§6.1）。
+[tasks/DS1-single-storage.md](tasks/DS1-single-storage.md)。当前主线是
+[engineering-roadmap.md](engineering-roadmap.md) 的 Q2（验证可信 / 失败可见 / 面积），
+只剩 B4 连续绿是墙钟项；它重开的 [document-contract.md](document-contract.md) §6 已按
+G0 修订（§6.1）。
 
 W1–W4、LP1 与更早的 UD1/WB1/EV1/Q1 均已完成并归档，完整索引见
 [archive/README.md](archive/README.md)。新工作按 [status.md](status.md) §3 缺口排队。

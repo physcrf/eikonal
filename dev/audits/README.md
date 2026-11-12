@@ -80,8 +80,8 @@ sbcl --non-interactive --load check-document-model.lisp
 | `check-chat-summary` | 会话摘要 |
 | `check-chat-presentation` | 聊天主题化外观：气泡/代码卡/表格/右对齐/代码卡复制命中区；滚动可见性、代码卡分组、CJK 表格、Markdown 样式 |
 | `check-chat-replay` | 真实会话回放：20 段本地 fixture 的 message-node 投影、折叠切项、光标反查（Q1-A5） |
-| `check-chat-surface` | 主聊天面板 surface 默认开、旧窗格替换、跟底 |
-| `check-chat-transcript-pane` | 聊天窗格的视图/光标/选区/折叠（无窗） |
+| `check-chat-surface` | 主聊天面板 surface 默认开、唯一视图、跟底 |
+| `check-chat-transcript-pane` | 聊天 surface 的视图/光标/选区/折叠（无窗） |
 | `check-command-layer` | 用户/内部/legacy 可见性、M-x/C-h 过滤、用户键绑定；集合级不变量（M-x 显示名唯一、只含 :user/:legacy、help 不含内部命令、COM- 前缀登记被拒且不留痕） |
 | `check-command-outcome` | 命令结果协议：一条执行路径，成功给值、失败给条件 / 错误码 / restarts |
 | `check-completion` | 补全 provider、浮层、异步源、撤销替换 |

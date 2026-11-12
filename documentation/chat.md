@@ -1,6 +1,6 @@
 # 聊天
 
-> 状态：current；最后核对：2026-11-06（UD1 聊天块节点对齐）。
+> 状态：current；最后核对：2026-11-12（对话按工作区落盘、`C-x l`；UD1 聊天块节点对齐）。
 
 > 2026-10-25。聊天模型、窗格、后端与按键。迁移设计稿归档在
 > [聊天视图迁移设计（归档）](archive/2026-10-document-migration.md)；状态见
@@ -142,8 +142,8 @@
   `line-break`，作为 `EXTRA-NODES` 接在 `CHAT-SESSION-DOCUMENT` 末尾。这些节点不进
   会话、不进消息缓存；答完 `CHOICE` 清掉，下一次重画框就消失。
   `REFRESH-QUESTION-CHOICE` 在 surface 模式下直接重建 surface，不做输出记录的局部重画。
-- **旧自绘窗格**（T8 待删）：仍然按输出记录画（`CHAT-DRAW-QUESTION-CHOICE`），挪高亮
-  只重画那一条 `UPDATING-OUTPUT`。
+- **没有旧窗格分支**：主聊天面板从第一帧就是 document surface；选择框只在 surface 上
+  以 `EXTRA-NODES` 画，不存在按输出记录画的 fallback。
 
 按键都在 frame 线程上从标准输入窗格读（`READ-QUESTION-CHOICE`）：`↑`/`↓` 移动、
 空格多选打勾、回车确认、`Esc` 取消；敲 `1..n` 也能直接把高亮挪过去。
@@ -238,6 +238,8 @@
   - **模式是部署级**：一个工作目录一棵树，改环境变量对已经装好的树不生效——要关掉 agent、
     等树回收或显式拆树之后重新装树。模式不是沙箱：harness 自带的 `bash` / `read` /
     `write` 仍在，写边界仍是沙箱与审批。
+  - 默认档里的缓冲区写工具是 `editor-edit`（审批 `:never`）与 `editor-call-command` 的
+    14 条白名单；逐次审批的是 `lisp-*` 写与 `revert-buffer`。
 - 会话按 harness session id 续聊；空闲树可回收；关会话时拆 agent；回合在后台线程跑，
   0.3 秒轮询落盘行；看门狗检测停滞。
 
@@ -265,10 +267,10 @@
 
 ## 7. 已知边界
 
-- 长会话**首帧**仍是线性的（800 条 / 96 万字约 0.8 秒，1600 条约 1.5 秒）；
+- 长会话**首帧**仍是线性的（800 条 / 96 万字约 0.8–0.9 秒，1600 条约 1.5 秒）；
   收尾追加与滚动已增量：同一视图第二次重画约 10–55ms，追加一条约 25–70ms。
   基准见 [`dev/tools/bench-chat-layout.lisp`](../dev/tools/bench-chat-layout.lisp)。
-- 折叠/选择仍有一部分建在旧视图坐标上，未完全迁到节点坐标。
+- 折叠/选择已统一到节点坐标 `(消息下标 . 偏移)`；旧的半整数屏幕行已删（见 §3.1）。
 - 关会话时真拆 agent、空闲回收有手动入口；后台线程的生命周期仍在打磨。
 - 聊天输入框的整段替换走 document 写路径；命令外的直接编辑由 document 自己开事务。
 
