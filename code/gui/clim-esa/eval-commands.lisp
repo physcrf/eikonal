@@ -114,18 +114,23 @@ proper REPL buffer; the command path already feeds it).")
   (let ((buffer (current-buffer)))
     (if (null buffer)
         (mini:display-message "没有当前缓冲区。")
-        (let* ((text (eikonal.document:document-plain-text buffer))
-               (forms (%read-buffer-forms text (base:buffer-package buffer))))
-          (if (null forms)
-              (mini:display-message "缓冲区没有 form。")
-              (let ((result (eval-batch forms
-                                        :source :command
-                                        :caller :human
-                                        :thread :worker
-                                        :package (base:buffer-package buffer))))
-                (eikonal.lisp-mode:refresh-buffer-package buffer)
-                (present-eval-result "<buffer>" result)
-                (mini:display-message "~a" (eval-result-summary result))))))))
+        (handler-case
+            (let* ((text (eikonal.document:document-plain-text buffer))
+                   (forms (%read-buffer-forms text (base:buffer-package buffer))))
+              (if (null forms)
+                  (mini:display-message "缓冲区没有 form。")
+                  (let ((result (eval-batch forms
+                                            :source :command
+                                            :caller :human
+                                            :thread :worker
+                                            :package (base:buffer-package buffer))))
+                    (eikonal.lisp-mode:refresh-buffer-package buffer)
+                    (present-eval-result "<buffer>" result)
+                    (mini:display-message "~a" (eval-result-summary result)))))
+          (error (condition)
+            (let ((result (%eval-failure condition :source :command)))
+              (present-eval-result "<buffer>" result)
+              (mini:display-message "~a" (eval-result-summary result))))))))
 
 (eikonal.editor.base:define-user-command
     (lisp-describe-symbol-at-point :name "Describe Lisp symbol at point"
