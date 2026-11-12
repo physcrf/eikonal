@@ -734,6 +734,10 @@ proper REPL buffer; the command path already feeds it).")
                      (summary (eval-result-summary result))
                      (new-text (format nil "~a~&;; => ~a~%" text summary)))
                 (setf *last-eval-result* result)
+                (push input *lisp-repl-history*)
+                (when (> (length *lisp-repl-history*) 50)
+                  (setf *lisp-repl-history*
+                        (subseq *lisp-repl-history* 0 50)))
                 (eikonal.lisp-mode:refresh-buffer-package buffer)
                 (base:fill-text-buffer-from-stream
                  buffer (make-string-input-stream new-text))
