@@ -58,7 +58,8 @@ agent 侧的自省规划见 eikonal.harness 的 `docs/platform-introspection-pla
   格式不决定节点模型。
 - **聊天**：每个目录/文件对象挂一条 AI 会话；聊天是语言中立的后端协议，
   harness 是可选的同进程后端。
-- **语言支持**：内置只有 plain text；Markdown 与以后的语言都走包。
+- **语言支持**：宿主 Common Lisp 内置（`eikonal.lisp-mode`，`.lisp` / `.asd` 随核心
+  构建，`EIKONAL_PACKAGES=0` 时也在）；Markdown 与以后的语言走包。
 - **可验证**：能力尽量有 headless 审计；窗口/键鼠路径另有真窗口探针。
 
 ### 1.2 明确不做
@@ -75,12 +76,16 @@ agent 侧的自省规划见 eikonal.harness 的 `docs/platform-introspection-pla
 
 ### 1.3 四条不变量
 
-1. **核心语言中立**：`eikonal.editor` 不依赖任何语言分析器或语言包。
+1. **核心只内置宿主 Lisp**：`eikonal.editor` 不依赖第三方语言分析器或语言包；唯一
+   内置的语言模式是宿主 Common Lisp（`eikonal.lisp-mode`，见
+   [tasks/LM1](tasks/LM1-lisp-mode.md)）。编辑器要编辑自己的源码，agent 要在宿主
+   image 里求值；这是明确的例外，不是把语言支持搬回核心。
 2. **公共 API 是包契约**：新包依赖 `eikonal.api`，document 节点协议可直接依赖
    `eikonal.document`；不碰 `eikonal.editor.base::` / `eikonal.base::` 这类内部符号；
    清单里的 `:API-VERSION` 对不上就拒绝加载。可安装包（markdown /
    math / image / link / smex / eikon）都声明 `eikonal.api`；rich-text 已入核
-   （`code/rich-text/`），直接依赖 editor.base / clim。
+   （`code/rich-text/`），直接依赖 editor.base / clim；`eikonal.lisp-mode` 也随核心，
+   不走包清单。
 3. **Document 是唯一编辑契约与语义真相**：所有内容修改走 document 事务；正文、对象、
    块、注解的语义都在 document 里，view 不持有第二份正文，只持有光标/选区/滚动/折叠
    这些 view state。格式是 codec，mode 只决定能力/命令；显示一律走 document surface。块是一等节点，块内位置
@@ -172,6 +177,7 @@ agent 侧的自省规划见 eikonal.harness 的 `docs/platform-introspection-pla
 | document | `eikonal.document` | 节点、位置、范围、注解、片段、事务、undo；不依赖 CLIM |
 | 折叠 | `eikonal.fold` | 展开状态（按 key 记、全展/全收）与相邻项分组；纯 CL，不依赖 base/chat/document/CLIM |
 | 核心 | `eikonal.base` | 缓冲区（text-buffer / tree document）、视图协议、decorations、模式、钩子、undo、kill ring、对象、文件读写 |
+| 宿主 Lisp | `eikonal.lisp-mode` | `.lisp` / `.asd` 模式、reader、`in-package` 跟踪、eval-defun 边界、font-lock；核心自带，不走包清单 |
 | GUI | `eikonal.editor.base`、`eikonal.editor` | document surface、布局、命令表、模式接线、文件、帮助、聊天面板、包 UI |
 | 聊天 | `eikonal.chat`、`eikonal.chat.harness` | 会话模型/后端协议（GUI 依赖）；harness 是可选后端 |
 | 包系统 | `eikonal.package`、`eikonal.api`、`../eikonal.math/image/markdown` | 归档/依赖/安装、运行时发现/生命周期、公共 API、可选包 |
@@ -407,7 +413,7 @@ ASDF，也不接管编译：
 | 包用目录 + 清单 + ASDF | 清单可枚举/可审计，加载仍走成熟的 ASDF |
 | 包管理器只做分发层 | 版本/依赖/安装是 ASDF 不回答的问题；编译与加载仍交给成熟工具 |
 | 主题只做 face/变量，不做完整 UI | 绘制点按需接线；不为了“换肤”重写所有面板 |
-| 核心不依赖语言包 | 语言支持是可选能力，核心要能独立构建 |
+| 核心只内置宿主 Lisp | 第三方语言仍是可选包；宿主 Lisp 是编辑器自身与 agent 的工作语言，放核心避免 API/安装门槛（LM1） |
 | 聊天模型与 GUI 分离 | 模型可测、可换后端；harness 是可选系统 |
 | 定位是个人工作室，不是平台 | 不追第三方/生态；流程、API 与文档都按单作者优化；平台语言只保留在「个人可扩展」意义上 |
 | 数学排版照 tex.web 移植 | 数值可核对、可快照；不重新发明盒模型 |

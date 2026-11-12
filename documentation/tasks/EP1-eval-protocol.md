@@ -6,7 +6,7 @@
 > [command-layer.md](../command-layer.md)（命令结果与可见性）、
 > [api-stability.md](../api-stability.md)（v14 导出规则）。
 > 实现分在 [RP1](RP1-repl-image.md)（core + agent tools）与
-> [LS1](LS1-eikonal-lisp-package.md)（`eikonal.lisp` 包，跨仓）。
+> [LM1](LM1-lisp-mode.md)（核心自带的 `eikonal.lisp-mode`，不是可安装包）。
 > 相关：[chat.md](../chat.md)（运行时写与审批）、[status.md](../status.md)（当前缺口）、
 > [已归档的 agent 评测说明](../archive/2026-11-EV1-eval-harder.md)（Tier A/B 形状）。
 
@@ -89,7 +89,7 @@ agent 侧不是零：`lisp-eval`、`lisp-compile`、`lisp-load-file`、`lisp-loa
 - 不做 Swank/SLIME 兼容（[RP1](RP1-repl-image.md) A5 只做本地 socket）；
 - 不做远程/多用户鉴权；
 - 不做完整的 debugger 协议（先做 condition/restarts/backtrace 的结构化数据）；
-- 不做语言 parser（`eikonal.lisp` 包自己实现）。
+- 不做语言 parser（`eikonal.lisp-mode` 系统自己实现；它是核心自带，不是包）。
 
 ## 3. 类型
 
@@ -192,11 +192,15 @@ frame:   人的客户端才呈现；agent 只拿 eval-result
 
 | 泛型 | 回答 | 谁实现 |
 | --- | --- | --- |
-| `mode-evaluate` | `(mode text package) -> (values values printed)`；不完整时 signal `incomplete-form` | `eikonal.lisp`、未来的语言包 |
-| `mode-defun-bounds` | `(mode buffer point) -> (start end)` | `eikonal.lisp` |
-| `mode-form-at-point` | 可选：`(mode buffer point) -> form` | `eikonal.lisp` |
-| `buffer-package` / `(setf buffer-package)` | buffer 的默认包 | core 默认 `cl-user`；`eikonal.lisp` 扫 `in-package` |
+| `mode-evaluate` | `(mode text package) -> (values values printed)`；不完整时 signal `incomplete-form` | `eikonal.lisp-mode`、未来的语言包 |
+| `mode-defun-bounds` | `(mode buffer point) -> (start end)` | `eikonal.lisp-mode` |
+| `mode-form-at-point` | 可选：`(mode buffer point) -> form` | `eikonal.lisp-mode` |
+| `buffer-package` / `(setf buffer-package)` | buffer 的默认包 | core 默认 `cl-user`；`eikonal.lisp-mode` 扫 `in-package` |
 | `mode-eval-thread` | 默认 `:worker` / `:frame` | 模式可覆盖 |
+
+这些泛型放 **`eikonal.base`**，不放 `eikonal.editor.base`：`eikonal.lisp-mode` 只依赖
+base，不能为了一个泛型反向依赖 GUI。`eval-form` 的 `:frame` 分派留在 editor 层，通过
+hook 接。
 
 `mode-evaluate` **不构造** `eval-result`：它只返回值和打印串，或 signal 条件；
 status、condition、restart、duration、generation、image 由 core 的 `eval-form` 填。
@@ -305,7 +309,8 @@ status、condition、restart、duration、generation、image 由 core 的 `eval-
 - 同步：`code/api/api-manifest.sexp` → `tools/api-manifest.py --write`；
   `code/api/surface.lisp` 分层；`check-api-surface`、`check-package-runtime`、
   `check-package-api-boundary` 全绿。
-- 九个同级包的 `:api-version` 仍是 13；`eikonal.lisp` 用 14；不要求旧包升级。
+- 九个同级包的 `:api-version` 仍是 13；`eikonal.lisp-mode` 是核心系统，不走包清单与
+  版本闸；不要求旧包升级。
 
 ## 9. AI-first 验收
 
@@ -333,7 +338,7 @@ status、condition、restart、duration、generation、image 由 core 的 `eval-
 
 - A0 可以先带一个最小 `M-:`（dogfood：人也能验证协议）；
 - 完整的 `*Lisp*` REPL、`*Debugger*`、`M-x inspect` 放 RP1 A4；
-- font-lock、缩进这类「人看得舒服」的能力放 [LS1](LS1-eikonal-lisp-package.md) 最后，
+- font-lock、缩进这类「人看得舒服」的能力放 [LM1](LM1-lisp-mode.md) 最后，
   不影响 agent 的 eval/test。
 
 ## 11. 开放问题

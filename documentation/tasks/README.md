@@ -1,6 +1,6 @@
 # 任务与并行窗口
 
-> 状态：current；最后核对：2026-11-12（0.4.1 已发布；EP1/RP1/LS1 新立为 design，
+> 状态：current；最后核对：2026-11-12（0.4.1 已发布；EP1/RP1/LM1 新立为 design，
 > 按 AI 收益排序；
 > EV1 / Q1 / UD1 / WB1、W1–W4、LP1 与 DS1 / CL1 均已归档，见
 > [../archive/](../archive/README.md)。DS1（单一存储）与
@@ -44,26 +44,27 @@ W0（路线收口：P2 判据、本队列）已于 2026-11-06 随文档更新完
 | --- | --- | --- | --- | --- |
 | [EP1](EP1-eval-protocol.md) | eval 协议：**agent 第一**，人 / 页面 / 配置共用 | design | 结构化 `eval-result`；child 默认；live 审批；API v14 | `code/api/`、`code/gui/clim-esa/eval.lisp`、`code/package/manifest.lisp` |
 | [RP1](RP1-repl-image.md) | agent 的 eval/test 闭环 + image；人的 REPL 是 A4 | design | `eval` / `run-test` / `run-audit` / `inspect` / `image-status` / child / core | `code/gui/clim-esa/eval*.lisp`、`image.lisp`、`inspector.lisp`、`debugger.lisp`、`repl.lisp`、`code/chat/harness/`、`run.sh`、`dev/` |
-| [LS1](LS1-eikonal-lisp-package.md) | `eikonal.lisp` 包：package / reader / eval-defun 先行，font-lock 后置（跨仓） | design | agent 能按包 eval-defun、xref；font-lock 不阻塞 0.1.0 | `../eikonal.lisp/`（只改新仓） |
+| [LM1](LM1-lisp-mode.md) | 宿主 Lisp 模式：核心自带 `eikonal.lisp-mode`，不新开仓库；package / reader / eval-defun 先行，font-lock 后置 | design | `EIKONAL_PACKAGES=0` 下 `.lisp` 仍是 `lisp-mode`；agent 能按包 eval-defun、xref；font-lock 不阻塞 0.1.0 | `code/lisp-mode/`、`code/gui/clim-esa/eikonal.editor.asd`、`dev/audits/check-lisp-mode.lisp` |
 
 **AI 收益优先的顺序：**
 
 - **P0**：EP1 + RP1 A0/A1 —— 结构化 eval、child image、`run-test` / `run-audit`。
   先让 agent 的 `edit → compile → test → inspect` 闭环有数据和隔离。
-- **P1**：RP1 A2/A3 + LS1 L0/L1 —— inspect/backtrace/restarts、core/stale、
+- **P1**：RP1 A2/A3 + LM1 L0/L1 —— inspect/backtrace/restarts、core/stale、
   `.lisp` 的 package 跟踪与 eval-defun、xref。
-- **P2**：RP1 A4 + LS1 L2 —— 人的 `*Lisp*` / `*Debugger*` / inspector、
+- **P2**：RP1 A4 + LM1 L2 —— 人的 `*Lisp*` / `*Debugger*` / inspector、
   `lisp-interaction-mode` 接线。这些是第二客户端，不阻塞 P0/P1。
-- **P3**：RP1 A5 + LS1 L3 —— socket / eval log / child→live 提升、font-lock。
+- **P3**：RP1 A5 + LM1 L3 —— socket / eval log / child→live 提升、font-lock。
   人看得舒服，但对 AI 没有直接收益。
 
-顺序：**EP1 → RP1 A0 → A1 → LS1 L0**；RP1 A2/A3 与 LS1 L0/L1 可并行，但同一时间只有
+顺序：**EP1 → RP1 A0 → A1 → LM1 L0**；RP1 A2/A3 与 LM1 L0/L1 可并行，但同一时间只有
 一个窗口改 `code/api/` 与 `eikonal.editor.asd`。EP1 与 RP1 共管 API v14：先合 EP1 的
 协议与导出，再合 RP1 的 API 部分。人的 REPL / font-lock 排在 A4 / L3，不要拿它们当
 P0 的验收条件。
 
-LS1 是跨仓任务，登记在这里只因为队列只有这一处；它只改 `../eikonal.lisp/`，eikonal
-侧由 EP1/RP1 加 API，不跟着改。三个任务都还是 design，不要当成已实现。
+LM1 是**核心系统**，不是可安装包：没有 `eikonal-package.sexp`、没有 `:api-version`、
+不新开 `../eikonal.lisp/`。它随 `eikonal.editor` 一起构建，`EIKONAL_PACKAGES=0` 时也在。
+三个任务都还是 design，不要当成已实现。
 
 W1–W4 与 LP1 的完整结果、遗留与先后理由见各自归档文件
 （[../archive/README.md](../archive/README.md)）；P3（LSP / 第三方生态 / API 冻结）

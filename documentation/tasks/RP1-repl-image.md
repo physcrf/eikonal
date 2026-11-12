@@ -5,8 +5,8 @@
 > 人的 REPL / debugger / inspector UI 放 A4。
 > 上位：[EP1](EP1-eval-protocol.md)（协议）、[architecture.md](../architecture.md) §1.0、
 > [platform-roadmap.md](../platform-roadmap.md)（agent 自省，历史参考）。
-> 跨仓：[LS1](LS1-eikonal-lisp-package.md) 只改 `../eikonal.lisp/`；本任务改 eikonal core
-> 与 agent 工具层，不碰 document/事务写路径。
+> Lisp 模式在 [LM1](LM1-lisp-mode.md)：核心自带的 `eikonal.lisp-mode`，不新开仓库；
+> 本任务改 eikonal core 与 agent 工具层，不碰 document/事务写路径。
 > 相关：[api-stability.md](../api-stability.md)、[command-layer.md](../command-layer.md)、
 > [status.md](../status.md)。
 
@@ -306,8 +306,8 @@ document surface（除导出）；这些是别的窗口的地盘。
 | `C-g` | eval-cancel | A4 |
 | `M-x inspect` | inspect | A4 |
 
-> `C-c C-c` / `C-c C-k` 在 A4 先绑 core 命令；LS1 装上后由 `lisp-mode` 覆盖成
-> 「编译当前 defun / load 当前文件」的语义。
+> `C-c C-c` / `C-c C-k` 在 A4 先绑 core 命令；LM1 的 `lisp-mode` 装上后由
+> `mode-defun-bounds` / `mode-evaluate` 提供语义，不另写同名命令。
 
 ## 附录 B：审计草案
 

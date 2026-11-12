@@ -5,7 +5,7 @@ eikonal 是一个用 Common Lisp 写的、类 Emacs 的编辑器，跑在本地�
 
 核心设计：**document 是连续的 Lisp 节点序列**（文本、富文本、图片、公式、链接、块），
 GUI 只是它的投影；设计目标上，`.md` / `.eikon` 是同一套 document 模型的 mode/codec，文件格式只是序列化；
-语言支持以包的形式接入；每个目录/文件对象挂一条 AI 会话。定位是
+宿主 Lisp 模式随核心内置，其他语言以包的形式接入；每个目录/文件对象挂一条 AI 会话。定位是
 **个人工作室**：作者 = 唯一用户 = 唯一维护者，编辑、聊天、agent 与包系统都是同一个
 工作台的部件，不承诺第三方生态或对外平台。定位、取舍与开发模型见
 [architecture.md](documentation/architecture.md) §1.0 / §1.4。

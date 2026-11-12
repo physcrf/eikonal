@@ -5,6 +5,10 @@
 > 改表会红。怎么写一个新包见 [extending.md](extending.md)；安装/运行时/归档见
 > [package-system.md](package-system.md)。
 
+**宿主 Lisp 模式不在本表**：`eikonal.lisp-mode` 是核心自带的系统（`code/lisp-mode/`），
+没有 `eikonal-package.sexp`、不走安装/加载/API 版本闸；见
+[tasks/LM1-lisp-mode.md](tasks/LM1-lisp-mode.md)。
+
 | 包 | 目录 | 版本 | API | 系统 | 入口系统 | 模式 | 文件类型 | 说明 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | markdown | eikonal.markdown | 0.4.0 | 13 | eikonal.markdown | eikonal.markdown | markdown-mode | md, markdown, mdown, mkd | Markdown 主模式：标题、引用、列表、围栏、表格结构编辑与链接 |
