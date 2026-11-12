@@ -46,6 +46,10 @@
        (eq :user (eikonal.editor.base:command-visibility
                   'eikonal.editor.base::lisp-refresh-font-lock)))
 
+(check "lisp-show-last-result is a registered user command"
+       (eq :user (eikonal.editor.base:command-visibility
+                  'eikonal.editor.base::lisp-show-last-result)))
+
 (check "lisp-show-last-error is a registered user command"
        (eq :user (eikonal.editor.base:command-visibility
                   'eikonal.editor.base::lisp-show-last-error)))

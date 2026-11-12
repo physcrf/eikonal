@@ -396,6 +396,21 @@ proper REPL buffer; the command path already feeds it).")
            (mini:display-message "~a" (eval-result-summary result))))))))
 
 (eikonal.editor.base:define-user-command
+    (lisp-show-last-result :name "Show last Lisp result"
+                           :command-table global-table
+                           :safety :read
+                           :approval :never
+                           :undo-group nil
+                           :agent-callable :no)
+    ()
+  "Show the full last eval-result plist in *Lisp* (M-x)."
+  (let ((result *last-eval-result*))
+    (if (null result)
+        (mini:display-message "还没有求值结果。")
+        (present-eval-text
+         (format nil "~&--- last eval ---~%~s~%" (eval-result-plist result))))))
+
+(eikonal.editor.base:define-user-command
     (lisp-show-last-error :name "Show last Lisp error"
                           :command-table global-table
                           :safety :read
