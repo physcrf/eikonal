@@ -838,6 +838,22 @@ proper REPL buffer; the command path already feeds it).")
                    (format out "~d: ~a~%" (car match) (cdr match))))))))))
 
 (eikonal.editor.base:define-user-command
+    (lisp-remove-corrupt-history :name "Remove corrupt Lisp history"
+                                 :command-table global-table
+                                 :safety :destructive
+                                 :approval :never
+                                 :undo-group nil
+                                 :agent-callable :no)
+    ()
+  "Delete the .corrupt REPL history file and clear the recovery flag (M-x)."
+  (if (null *lisp-repl-history-load-error*)
+      (mini:display-message "没有损坏的 REPL 历史。")
+      (progn
+        (ignore-errors (delete-file *lisp-repl-history-load-error*))
+        (mini:display-message "已删除 ~a。" *lisp-repl-history-load-error*)
+        (setf *lisp-repl-history-load-error* nil))))
+
+(eikonal.editor.base:define-user-command
     (lisp-history-status :name "Lisp REPL history status"
                          :command-table global-table
                          :safety :read

@@ -14,7 +14,8 @@
   REPL（`incomplete-form` 可续行，`M-p`/`M-n` 翻历史，`M-x lisp-repl-last`
   重跑最近 form，`C-c C-g` 清输入尾巴，buffer REPL 的 form 也进历史，`lisp-show-repl-history`
   列出历史、`lisp-search-repl-history` 过滤、`lisp-run-repl-history` 按索引重跑、`lisp-insert-repl-history` 插入输入，
-  REPL 历史持久化到 `_eikonal-fasl/lisp-repl-history.sexp`（带 `:version 1`，损坏时移到 `.corrupt`，REPL 启动时提示，`lisp-history-status` 可查，
+  REPL 历史持久化到 `_eikonal-fasl/lisp-repl-history.sexp`（带 `:version 1`，损坏时移到 `.corrupt`，REPL 启动时提示，`lisp-history-status` 可查、`lisp-remove-corrupt-history`
+  可删备份，
   roundtrip/版本/损坏审计））；`M-x lisp-repl-buffer` 提供 `*Lisp REPL*` buffer 输入
   （`C-c C-j` 求值输入尾巴并把 `;; =>` 结果内联追加）；注释/字符串/关键字 font-lock 在进模式/变更时整缓冲区重扫（非增量算法），
   `C-c C-f` 手动刷新；`M-x lisp-show-last-result` 分节展开完整结果（含 batch）、`M-x lisp-show-last-error`

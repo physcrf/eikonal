@@ -104,6 +104,10 @@
            (setf eikonal.editor.base::*lisp-repl-history* original)
            (ignore-errors (delete-file path)))))
 
+(check "lisp-remove-corrupt-history is a registered user command"
+       (eq :user (eikonal.editor.base:command-visibility
+                  'eikonal.editor.base::lisp-remove-corrupt-history)))
+
 (check "lisp-history-status is a registered user command"
        (eq :user (eikonal.editor.base:command-visibility
                   'eikonal.editor.base::lisp-history-status)))

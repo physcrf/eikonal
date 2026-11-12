@@ -285,14 +285,14 @@ reader 单测，等 EP1 A0 落地后再接 `mode-evaluate`。
   编译失败时高亮该 form 并记录范围，可配 `lisp-goto-eval-form`。
 - `C-c C-k` `lisp-load-file`：从磁盘 `LOAD` 当前 buffer 的文件；缓冲区有
   未保存修改时询问，输入 `save` 先保存再加载，回车取消。
-- `dev/audits/check-lisp-mode.lisp`：46 项全绿（file-type、package、eval、
+- `dev/audits/check-lisp-mode.lisp`：47 项全绿（file-type、package、eval、
   defun/region bounds、region 文本边界、reader safety、result/batch 格式 /
   last-result / last-error / reader-jump / form-jump / failure-jump / failure-list
   命令、reader decoration、lisp-repl / lisp-repl-last / repl-clear / repl-history /
   repl-search / repl-run / repl-insert / repl-persist / history-version /
-  history-corrupt / history-status、buffer REPL、eval-buffer / reader position /
-  form positions、font-lock refresh、eval-last-sexp / eval-expression /
-  eval-defun / eval-region / load-file / compile-defun / describe-at-point 注册、
-  font-lock、incremental font-lock、symbol-at-point、package refresh、
-  change listener、last in-package）。
+  history-corrupt / history-status / history-remove、buffer REPL、eval-buffer /
+  reader position / form positions、font-lock refresh、eval-last-sexp /
+  eval-expression / eval-defun / eval-region / load-file / compile-defun /
+  describe-at-point 注册、font-lock、incremental font-lock、symbol-at-point、
+  package refresh、change listener、last in-package）。
 - 未做：buffer 内输入行、历史导航、`C-g` 取消当前求值。
