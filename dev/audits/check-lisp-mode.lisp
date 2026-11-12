@@ -46,6 +46,13 @@
        (eq :user (eikonal.editor.base:command-visibility
                   'eikonal.editor.base::lisp-refresh-font-lock)))
 
+(check "format-eval-result includes the main sections"
+       (let* ((result (eikonal.editor.base::eval-string "(+ 1 2)"))
+              (text (eikonal.editor.base::format-eval-result result)))
+         (and (search "status:" text)
+              (search "values:" text)
+              (search "duration:" text))))
+
 (check "lisp-show-last-result is a registered user command"
        (eq :user (eikonal.editor.base:command-visibility
                   'eikonal.editor.base::lisp-show-last-result)))

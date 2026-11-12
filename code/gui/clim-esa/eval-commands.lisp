@@ -395,6 +395,24 @@ proper REPL buffer; the command path already feeds it).")
            (present-eval-result line result)
            (mini:display-message "~a" (eval-result-summary result))))))))
 
+(defun format-eval-result (result)
+  "Human-readable multi-section view of RESULT for *Lisp*."
+  (let ((plist (eval-result-plist result)))
+    (with-output-to-string (out)
+      (format out "~&--- eval result ---~%")
+      (format out "status:   ~a~%" (getf plist :status))
+      (format out "values:   ~s~%" (getf plist :values))
+      (format out "printed:  ~a~%" (getf plist :printed))
+      (format out "output:   ~a~%" (getf plist :output))
+      (format out "duration: ~a ms~%" (getf plist :duration-ms))
+      (format out "image:    ~s~%" (getf plist :image))
+      (when (getf plist :condition)
+        (format out "condition:~%~s~%" (getf plist :condition)))
+      (when (getf plist :restarts)
+        (format out "restarts:~%~s~%" (getf plist :restarts)))
+      (when (getf plist :backtrace)
+        (format out "backtrace:~%~a~%" (getf plist :backtrace))))))
+
 (eikonal.editor.base:define-user-command
     (lisp-show-last-result :name "Show last Lisp result"
                            :command-table global-table
@@ -407,8 +425,7 @@ proper REPL buffer; the command path already feeds it).")
   (let ((result *last-eval-result*))
     (if (null result)
         (mini:display-message "还没有求值结果。")
-        (present-eval-text
-         (format nil "~&--- last eval ---~%~s~%" (eval-result-plist result))))))
+        (present-eval-text (format-eval-result result)))))
 
 (eikonal.editor.base:define-user-command
     (lisp-show-last-error :name "Show last Lisp error"
