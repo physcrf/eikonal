@@ -34,7 +34,8 @@ proper REPL buffer; the command path already feeds it).")
                                  data)))
                 (when (listp history)
                 (setf *lisp-repl-history*
-                      (subseq history 0 (min 50 (length history)))))))))
+                      (subseq history 0 (min 50 (length history)))
+                      *lisp-repl-history-load-error* nil))))))
       (error ()
         (ignore-errors
           (let ((backup (merge-pathnames
@@ -42,7 +43,8 @@ proper REPL buffer; the command path already feeds it).")
                          path)))
             (when (probe-file backup)
               (delete-file backup))
-            (rename-file path backup)))
+            (rename-file path backup)
+            (setf *lisp-repl-history-load-error* (namestring backup))))
         (setf *lisp-repl-history* nil))))
   *lisp-repl-history*)
 
@@ -63,6 +65,9 @@ proper REPL buffer; the command path already feeds it).")
 
 (defvar *lisp-repl-history* '()
   "Completed forms entered in LISP-REPL, newest first (max 50).")
+
+(defvar *lisp-repl-history-load-error* nil
+  "Path of a corrupt REPL history file moved aside at load time.")
 
 (load-lisp-repl-history)
 
@@ -828,6 +833,21 @@ proper REPL buffer; the command path already feeds it).")
                  (format out "~&--- history matching ~s ---~%" needle)
                  (dolist (match matches)
                    (format out "~d: ~a~%" (car match) (cdr match))))))))))
+
+(eikonal.editor.base:define-user-command
+    (lisp-history-status :name "Lisp REPL history status"
+                         :command-table global-table
+                         :safety :read
+                         :approval :never
+                         :undo-group nil
+                         :agent-callable :no)
+    ()
+  "Show REPL history count and any corrupt-file recovery path (M-x)."
+  (present-eval-text
+   (format nil "~&--- REPL history status ---~%count: ~d~%path: ~a~%recovered: ~a~%"
+           (length *lisp-repl-history*)
+           (namestring (%lisp-repl-history-path))
+           (or *lisp-repl-history-load-error* "none"))))
 
 (eikonal.editor.base:define-user-command
     (lisp-show-repl-history :name "Show Lisp REPL history"
