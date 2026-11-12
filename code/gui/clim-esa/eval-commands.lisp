@@ -94,7 +94,24 @@ proper REPL buffer; the command path already feeds it).")
       ((null path)
        (mini:display-message "当前缓冲区没有文件路径。"))
       ((base:buffer-modified-p buffer)
-       (mini:display-message "缓冲区有未保存修改；先保存再 C-c C-k。"))
+       (multiple-value-bind (answer cancelled-p)
+           (read-minibuffer-line
+            (eikonal.clim:frame-standard-input eikonal.clim:*application-frame*)
+            "缓冲区有未保存修改；输入 save 保存后加载，回车取消: " :default "")
+         (if (and (not cancelled-p) answer
+                  (string-equal (string-trim '(#\Space #\Tab) answer) "save"))
+             (progn
+               (save-buffer-file buffer)
+               (let* ((form (format nil "(load ~s)" (namestring path)))
+                      (result (eval-string form
+                                           :source :command
+                                           :caller :human
+                                           :thread :worker
+                                           :read-eval t
+                                           :package (base:buffer-package buffer))))
+                 (present-eval-result form result)
+                 (mini:display-message "~a" (eval-result-summary result))))
+             (mini:display-message "取消加载。"))))
       (t
         (let* ((form (format nil "(load ~s)" (namestring path)))
                (result (eval-string form
