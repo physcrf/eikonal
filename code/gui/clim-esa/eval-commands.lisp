@@ -482,6 +482,15 @@ proper REPL buffer; the command path already feeds it).")
             (let ((result (%eval-failure condition
                                          :form nil :source :command
                                          :start (%eval-now-ms))))
+              (when buffer
+                (ignore-errors
+                  (multiple-value-bind (begin end)
+                      (base:mode-defun-bounds
+                       (base:buffer-mode buffer) buffer
+                       (base:buffer-character-offset buffer))
+                    (setf *last-eval-buffer* buffer
+                          *last-eval-form-positions* (list (cons begin end)))
+                    (%decorate-eval-form buffer begin end))))
               (present-eval-result "<compile>" result)
               (mini:display-message "~a" (eval-result-summary result))))))))
 
