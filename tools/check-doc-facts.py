@@ -6,6 +6,8 @@
   * 审计脚本数、--full 的审计数；
   * 运行时 API 版本（+RUNTIME-API-VERSION+）；
   * 平台工具数与四档之和（harness-mode.lisp）；
+  * B1 的 `ignore-errors` 处数/文件数（error-swallowing allowlist）；
+  * 命令调用的白名单条数（check-command-contract 的契约表）；
   * 九个同级包的清单 :API-VERSION；
   * api-stability.md 与 status.md 的导出数/分层数/private 数；
   * api-stability.md 的签名指纹（对 dev/audits/api-surface.sexp）。
@@ -159,6 +161,57 @@ def tool_surface():
             "documentation/chat.md 平台工具数过期："
             f"文档 {match.group(1)}，四档之和 {total}"
         )
+
+
+def command_contract():
+    """命令调用白名单条数：check-command-contract 的契约表 ↔ status。"""
+    text = read("dev/audits/check-command-contract.lisp")
+    match = re.search(r"\(defparameter \*contract-commands\*\s*'\((.*?)\)\s*\"契约",
+                      text, re.S)
+    if not match:
+        add("check-command-contract.lisp：找不到 *contract-commands* 表")
+        return
+    count = len(re.findall(r'\("[a-z-]+"', match.group(1)))
+    status = read("documentation/status.md")
+    match = re.search(r"命令调用限 (\d+) 条白名单", status)
+    if match and int(match.group(1)) != count:
+        add(
+            "documentation/status.md 的命令白名单数过期："
+            f"文档 {match.group(1)}，契约表 {count}"
+        )
+
+
+def error_swallowing():
+    """B1 的 ignore-errors 处数/文件数与 allowlist 对账。"""
+    path = ROOT / "tools" / "error-swallowing-allowlist.txt"
+    if not path.exists():
+        add("找不到 tools/error-swallowing-allowlist.txt")
+        return
+    total = 0
+    files = 0
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        parts = line.split()
+        if len(parts) != 2:
+            add(f"error-swallowing-allowlist.txt 行读不懂：{line!r}")
+            continue
+        try:
+            total += int(parts[0])
+            files += 1
+        except ValueError:
+            add(f"error-swallowing-allowlist.txt 计数不是整数：{line!r}")
+    for name, pattern in (
+        ("documentation/status.md", r"`ignore-errors`，(\d+) 处 / (\d+) 个文件"),
+        ("documentation/engineering-roadmap.md",
+         r"`ignore-errors` \d+ → \*\*(\d+) 处 / (\d+) 个文件\*\*"),
+    ):
+        text = read(name)
+        match = re.search(pattern, text)
+        if match and tuple(map(int, match.groups())) != (total, files):
+            add(f"{name} 的 ignore-errors 计数过期：文档 {match.groups()}，"
+                f"allowlist {total}/{files}")
 
 
 def status_api_surface():
@@ -374,6 +427,8 @@ def main():
     audit_counts()
     current = runtime_api()
     tool_surface()
+    command_contract()
+    error_swallowing()
     status_api_surface()
     package_api_versions(current)
     package_index()

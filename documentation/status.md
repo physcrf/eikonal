@@ -203,7 +203,7 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
   是唯一手写来源，`packages.lisp` 的 `:export` 由它生成，`check-api-surface` 对账；
   规则与版本史见 [api-stability.md](api-stability.md)。九个包清单统一要求 API 13。
   清单 API 版本：markdown/math/image/link/pdf/smex/eikon/latex/ebib 13。
-- 包 API 边界（2026-11-08）：`check-package-api-boundary` 97/97；双冒号 0，单冒号只余
+- 包 API 边界（2026-11-08）：`check-package-api-boundary` 全绿；双冒号 0，单冒号只余
   2 处 `eikonal.base:document` 例外；markdown 等包直接依赖 `eikonal.document`（公开协议）。
 - `eikonal.rich-text` 已是核心系统（`code/rich-text/`），由 `eikonal.editor` 依赖
   加载；document 内容样式由它统一解释（`content-text-style` / `content-ink`），
@@ -261,7 +261,7 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
 - 离屏 GUI 审计的 teardown 竞态：菜单子菜单 / 菜单按钮在 ungraft 后不再重画，
   `repaint-sheet` 要求 PORT 还在，并在检查与绘制之间按 "is not grafted" 放弃本次重画；
   SDL2 的 `*user-events*` 哈希加锁（eikonal.clim `b610e55`、`e539f11`、`59303d9`）。
-  `check-document-surface` 连跑 20/20、`check-main-surface` 5/5 通过。若再遇 teardown
+  2026-11-11 实测 `check-document-surface` 连跑 20/20、`check-main-surface` 5/5 通过。若再遇 teardown
   卡死，门禁仍有 300s 超时 + 重跑兜底；失败完整输出写到
   `dev/audits/_failure-<name>.log`。`check-main-surface` 不再在 teardown 里
   `DESTROY-THREAD`（等 frame 线程自己退出），此前约 1/5 的 SDL2 C 侧 double-free

@@ -357,7 +357,7 @@ kind 由对应包在加载时登记。
 
 **边界现状（2026-11-08）**：九个包的 `eikonal.base::` / `eikonal.editor.base::`
 双冒号为 0；单冒号只余 2 处放行的 `eikonal.base:document`（同名例外）。
-`check-package-api-boundary` **97/97** 通过，`make packages` 全绿。
+`check-package-api-boundary` 全绿（2026-11-08），`make packages` 全绿。
 markdown 等包直接使用 `eikonal.document` 是 document 协议依赖，不算内部边界。
 
 **分层按个人工作室口径（2026-11-07 收缩）**：`:stable` 只覆盖被两个以上包共用、

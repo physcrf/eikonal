@@ -73,18 +73,19 @@ Q3 的候选（编辑面，Genera 线）在 [editing-roadmap.md](editing-roadmap
 | A2 | tick 按 `document-edit-epoch` 重画；`check-revision-keys` 15 行分类表 |
 | A3/A4 | `with-document-edit` 单次求值修复 + 审计；命令事务回滚/提交边界收口 |
 | B1 | `ignore-errors` 652 → **371 处 / 98 个文件**，达到季度 ≤400（2026-11-11 从 394 继续清到 371） |
-| B2 | `make test-fast` 墙钟 ~2.5s（预算 5s）；`eikonal.document/tests` 25 项、typesetting 111 项 |
+| B2 | `make test-fast` 墙钟约 2.5s（预算 5s；以命令输出为准）；`eikonal.document/tests` 25 项、typesetting 111 项 |
 | B3 | 预热带从审计派生；每审计私有 fasl 树（hardlink，75ms）；`--jobs 4` 竞争关掉 |
-| B4 | 每晚 `--full --jobs 1` + 归档/note/`--status`；**连续 7 天**等墙钟（2026-11-11 首夜红，同日补跑绿，**1/7**） |
+| B4 | 每晚 `--full --jobs 1` + 归档/note/`--status`；**连续 7 天**等墙钟（2026-11-11 首夜红、同日补跑绿；天数以 `--status` 为准） |
 | C1a/C1b | 导出 492 → **332**（109 stable / 82 experimental / 141 internal，private 160）；决定记录在 decisions.md |
 | C2 | `:long-line-1mb`（100ms/7MB）与 `:word-motion-20k`（7ms/5MB）进预算 |
-| C3 | `dev/review-invariants.md` 十条问题 + trailer 检查，**已转 `--strict`**，窗口缺 **1/20**（≤2；2026-11-12） |
-| C4 | decisions.md 表 + `Removed:` 检查（删除类缺 0/2） |
+| C3 | `dev/review-invariants.md` 十条问题 + trailer 检查，**已转 `--strict`**，窗口缺 **≤2**（具体数以 `tools/check-commit-trailers.py` 输出为准） |
+| C4 | decisions.md 表 + `Removed:` 检查（删除类缺 ≤2） |
 
 **开放项**：B4 的连续绿天数（需要每天有一次夜间跑；机器没有可用调度器，靠手动
 `dev/tools/nightly-gate.py --once` 或以后接上 systemd/cron）。2026-11-11：首夜
 （03:33）因 fasl rename 竞争红，修掉后同日 09:50 补跑 `--jobs 1`，133 个审计全绿、
-`:retried` 0——当天按补跑记绿，**连续 1/7**。
+`:retried` 0——当天按补跑记绿；连续天数以
+`dev/tools/nightly-gate.py --status` 为准。
 
 ## 3. B4：连续 7 天（唯一开放项）
 
@@ -94,8 +95,9 @@ A1–A4、B1–B3、C1–C4 的详细动作、判据与基线在
 - **机制**：`dev/tools/nightly-gate.py --once` 跑 `--full --jobs 1`，把
   `gate-report.sexp` 按日期存到 `dev/reports/<date>.sexp`；红了自动写
   `<date>.note.md`；`--status` 打印每天红绿与连续绿天数。
-- **当前**：2026-11-11 首夜红、同日补跑绿，连续 **1/7**。首夜根因（并行 worker
-  重编译同一 fasl 的 rename 竞争）已修；细节在 history。
+- **当前**：2026-11-11 首夜红、同日补跑绿；连续天数以
+  `dev/tools/nightly-gate.py --status` 为准。首夜根因（并行 worker 重编译同一
+  fasl 的 rename 竞争）已修；细节在 history。
 - **判据**：连续 7 天有报告、全绿、`:retried` 全 0；红了当晚有 note（根因或工单），
   失败能在 `dev/gate-status.sh` / `dev/.gate.log` 定位到审计名。
 - **定时**：`dev/tools/install-nightly.sh` 优先 systemd user timer，否则 crontab；
