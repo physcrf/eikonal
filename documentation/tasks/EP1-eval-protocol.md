@@ -395,6 +395,8 @@ status、condition、restart、duration、generation、image 由 core 的 `eval-
   workspace 扫描；实测 `run-audit "eval-protocol"` 子进程 **5.1s**（源加载约 90s），
   `run-test` 约 **1.1s**。`:workspace` child / `run-test` / `run-audit` 现在用
   `image-status` 的完整 source hash 拒绝 stale core；IMAGE 未加载时才退回 mtime。
+- worker 错误结果现在带 `:backtrace`（SBCL `print-backtrace` 前 20 帧）；
+  `M-x lisp-show-last-error` 可展开。
 - `image-status`：core metadata（built-at / git head / dirty / source hash）与当前
   worktree 对比，返回 `:stale`；agent 工具进 `runtime-read`，动作空间 31。
 - 最小 `M-:`（eval-expression）、`C-M-x`（eval-defun）、`C-x C-e`

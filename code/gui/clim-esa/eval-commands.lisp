@@ -19,12 +19,13 @@ proper REPL buffer; the command path already feeds it).")
 (defvar *lisp-repl-history* '()
   "Completed forms entered in LISP-REPL, newest first (max 50).")
 
-(defun present-eval-result (form result)
-  "Append FORM + RESULT to the *Lisp* result buffer and show it in a split pane."
+(defvar *last-eval-result* nil
+  "The most recent EVAL-RESULT, so LISP-SHOW-LAST-ERROR can expand it.")
+
+(defun present-eval-text (entry)
+  "Append ENTRY to the *Lisp* result buffer and show it in a split pane."
   (handler-case
-      (let* ((entry (format nil "~&> ~a~%~a~%"
-                            form (eval-result-summary result)))
-             (history (concatenate 'string *eval-result-history* entry))
+      (let* ((history (concatenate 'string *eval-result-history* entry))
              (buffer (base:make-text-buffer-from-string
                       history :mode (base:find-mode 'text-mode))))
         (setf (base:buffer-name buffer) "*Lisp*"
@@ -39,6 +40,12 @@ proper REPL buffer; the command path already feeds it).")
     (error (condition)
       (declare (ignore condition))
       nil)))
+
+(defun present-eval-result (form result)
+  "Append FORM + RESULT to the *Lisp* result buffer and show it in a split pane."
+  (setf *last-eval-result* result)
+  (present-eval-text
+   (format nil "~&> ~a~%~a~%" form (eval-result-summary result))))
 
 (eikonal.editor.base:define-user-command
     (eval-defun :name "Evaluate defun"
@@ -129,6 +136,25 @@ proper REPL buffer; the command path already feeds it).")
            (present-eval-result line result)
            (mini:display-message "~a" (eval-result-summary result))))))))
 
+(eikonal.editor.base:define-user-command
+    (lisp-show-last-error :name "Show last Lisp error"
+                          :command-table global-table
+                          :safety :read
+                          :approval :never
+                          :undo-group nil
+                          :agent-callable :no)
+    ()
+  "Expand the last eval result's condition and backtrace into *Lisp*."
+  (let* ((result *last-eval-result*)
+         (plist (and result (eval-result-plist result)))
+         (condition (and plist (getf plist :condition))))
+    (if (null condition)
+        (mini:display-message "上次求值没有错误。")
+        (present-eval-text
+         (format nil "~&--- last error ---~%~a~%~%backtrace~%~a~%"
+                 condition
+                 (or (getf plist :backtrace) "(no backtrace)"))))))
+
 (defvar *lisp-repl-input-buffer* nil
   "The *Lisp REPL* editable input buffer (buffer-based REPL).")
 
@@ -190,6 +216,7 @@ proper REPL buffer; the command path already feeds it).")
                                           :package package))
                      (summary (eval-result-summary result))
                      (new-text (format nil "~a~&;; => ~a~%" text summary)))
+                (setf *last-eval-result* result)
                 (base:fill-text-buffer-from-stream
                  buffer (make-string-input-stream new-text))
                 (setf *lisp-repl-input-start* (length new-text))

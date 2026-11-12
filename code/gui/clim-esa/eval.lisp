@@ -179,12 +179,13 @@
         ((listp condition) condition)
         (t (%eval-condition-plist condition))))
 
-(defun %eval-failure (condition &key form source start output restarts)
+(defun %eval-failure (condition &key form source start output restarts backtrace)
   (%make-eval-result
    :status :failed
    :output (or output "")
    :condition condition
    :restarts (or restarts (and condition (%eval-restarts condition)))
+   :backtrace backtrace
    :image (%eval-image)
    :duration (- (%eval-now-ms) (or start (%eval-now-ms)))
    :source source
@@ -206,13 +207,19 @@
   (let ((start (%eval-now-ms))
         (condition nil)
         (restarts nil)
+        (backtrace nil)
         (values nil)
         (output ""))
     (handler-case
         (handler-bind ((error (lambda (caught)
                                 (unless condition
                                   (setf condition caught
-                                        restarts (%eval-restarts caught))))))
+                                        restarts (%eval-restarts caught)
+                                        backtrace
+                                        (ignore-errors
+                                          (with-output-to-string (stream)
+                                            (sb-debug:print-backtrace
+                                             :stream stream :count 20))))))))
           (when check
             (funcall check form))
           (setf output
@@ -227,7 +234,7 @@
     (if condition
         (%eval-failure condition
                        :form form :source source :start start :output output
-                       :restarts restarts)
+                       :restarts restarts :backtrace backtrace)
         (%eval-success form values output source start))))
 
 ;;; ---------------------------------------------------------------------------

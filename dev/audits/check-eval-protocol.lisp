@@ -55,7 +55,9 @@
               (getf row :condition)
               (string= (getf (getf row :condition) :code) "EVAL_FAILED")
               (plusp (length (getf row :restarts)))
-              (find :abort (getf row :restarts) :key (lambda (entry) (getf entry :name))))))
+              (find :abort (getf row :restarts) :key (lambda (entry) (getf entry :name)))
+              (stringp (getf row :backtrace))
+              (plusp (length (getf row :backtrace))))))
 
 (check "incomplete form is a failed result, not a reader escape"
        (let ((row (result-plist (eval* "(+ 1"))))
