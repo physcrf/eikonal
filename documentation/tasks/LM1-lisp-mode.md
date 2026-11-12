@@ -257,7 +257,8 @@ reader 单测，等 EP1 A0 落地后再接 `mode-evaluate`。
   `incomplete-form` 时继续提示 `Lisp...` 续读，Escape/空输入退出；结果进 `*Lisp*`。
   `M-x lisp-repl-last` 重跑最近一个完整 form，`lisp-run-repl-history` 按索引重跑，
   `lisp-insert-repl-history` 把条目插入输入尾巴（历史最多 50 条；持久化到
-  `_eikonal-fasl/lisp-repl-history.sexp`，带 `:version 1`，有 roundtrip/版本审计），
+  `_eikonal-fasl/lisp-repl-history.sexp`，带 `:version 1`；损坏时移到
+  `.corrupt` 并清空，有 roundtrip/版本/损坏审计），
   `M-x lisp-show-repl-history` 列出历史，`lisp-search-repl-history` 按子串过滤；
   迷你缓冲里 `M-p` / `M-n` 上下翻。
 - L3 第一片：`lisp-comment` / `lisp-string` / `lisp-keyword` face；`mode-enter`
@@ -284,13 +285,13 @@ reader 单测，等 EP1 A0 落地后再接 `mode-evaluate`。
   编译失败时高亮该 form 并记录范围，可配 `lisp-goto-eval-form`。
 - `C-c C-k` `lisp-load-file`：从磁盘 `LOAD` 当前 buffer 的文件；缓冲区有
   未保存修改时询问，输入 `save` 先保存再加载，回车取消。
-- `dev/audits/check-lisp-mode.lisp`：44 项全绿（file-type、package、eval、
+- `dev/audits/check-lisp-mode.lisp`：45 项全绿（file-type、package、eval、
   defun/region bounds、region 文本边界、reader safety、result/batch 格式 /
   last-result / last-error / reader-jump / form-jump / failure-jump / failure-list
   命令、reader decoration、lisp-repl / lisp-repl-last / repl-clear / repl-history /
-  repl-search / repl-run / repl-insert / repl-persist / history-version、buffer
-  REPL、eval-buffer / reader position / form positions、font-lock refresh、
-  eval-last-sexp / eval-expression / eval-defun / eval-region / load-file /
-  compile-defun / describe-at-point 注册、font-lock、incremental font-lock、
-  symbol-at-point、package refresh、change listener、last in-package）。
+  repl-search / repl-run / repl-insert / repl-persist / history-version /
+  history-corrupt、buffer REPL、eval-buffer / reader position / form positions、
+  font-lock refresh、eval-last-sexp / eval-expression / eval-defun / eval-region /
+  load-file / compile-defun / describe-at-point 注册、font-lock、incremental
+  font-lock、symbol-at-point、package refresh、change listener、last in-package）。
 - 未做：buffer 内输入行、历史导航、`C-g` 取消当前求值。

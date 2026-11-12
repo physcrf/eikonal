@@ -104,6 +104,25 @@
            (setf eikonal.editor.base::*lisp-repl-history* original)
            (ignore-errors (delete-file path)))))
 
+(check "corrupt REPL history is moved aside"
+       (let* ((path (merge-pathnames "repl-history-corrupt-test.sexp"
+                                     (merge-pathnames "_eikonal-fasl/"
+                                                      (eikonal.editor.base::platform-eikonal-root))))
+              (backup (merge-pathnames
+                       (concatenate 'string (file-namestring path) ".corrupt")
+                       path))
+              (original eikonal.editor.base::*lisp-repl-history*))
+         (unwind-protect
+              (progn
+                (with-open-file (out path :direction :output :if-exists :supersede)
+                  (write-string "(:version 1 :history (" out))
+                (eikonal.editor.base::load-lisp-repl-history path)
+                (and (null eikonal.editor.base::*lisp-repl-history*)
+                     (probe-file backup)))
+           (setf eikonal.editor.base::*lisp-repl-history* original)
+           (ignore-errors (delete-file path))
+           (ignore-errors (delete-file backup)))))
+
 (check "lisp-show-repl-history is a registered user command"
        (eq :user (eikonal.editor.base:command-visibility
                   'eikonal.editor.base::lisp-show-repl-history)))
