@@ -42,6 +42,10 @@
          (and (integerp start) (integerp end) (< start end)
               (search "(defun foo" (subseq *text* start end)))))
 
+(check "eval-expression is a registered user command"
+       (eq :user (eikonal.editor.base:command-visibility
+                  'eikonal.editor.base::eval-expression)))
+
 (check "eval-defun is a registered user command"
        (eq :user (eikonal.editor.base:command-visibility
                   'eikonal.editor.base::eval-defun)))

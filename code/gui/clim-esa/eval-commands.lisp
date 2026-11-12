@@ -48,4 +48,34 @@
           (error (condition)
             (mini:display-message "eval-defun：~a" condition))))))
 
+(eikonal.editor.base:define-user-command
+    (eval-expression :name "Evaluate expression"
+                     :command-table global-table
+                     :safety :write
+                     :approval :never
+                     :undo-group nil
+                     :agent-callable :no)
+    ()
+  "Read one form in the minibuffer and evaluate it (M-:)."
+  (let* ((frame eikonal.clim:*application-frame*)
+         (buffer (current-buffer))
+         (package (if buffer (base:buffer-package buffer) *package*)))
+    (multiple-value-bind (line cancelled-p)
+        (read-minibuffer-line (eikonal.clim:frame-standard-input frame)
+                              "Eval: " :default "")
+      (cond
+        (cancelled-p
+         (mini:display-message "取消。"))
+        ((or (null line) (zerop (length (string-trim '(#\Space #\Tab) line))))
+         (mini:display-message "空表达式。"))
+        (t
+         (let ((result (eval-string line
+                                    :source :command
+                                    :caller :human
+                                    :thread :worker
+                                    :read-eval t
+                                    :package package)))
+           (mini:display-message "~a" (eval-result-summary result))))))))
+
 (bind-key 'global-table '(#\x :control :meta) 'eval-defun)
+(bind-key 'global-table '(#\: :meta) 'eval-expression)
