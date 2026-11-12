@@ -398,7 +398,7 @@ status、condition、restart、duration、generation、image 由 core 的 `eval-
   worktree 对比，返回 `:stale`；agent 工具进 `runtime-read`，动作空间 31。
 - 最小 `M-:`（eval-expression）、`C-M-x`（eval-defun）、`C-x C-e`
   （eval-last-sexp）已接，`C-c C-z` 显示 `*Lisp*`、`M-x clear-lisp-results` 清空：
-  都走 `eval-string`，
+  以及 `M-x lisp-repl` 的最小 REPL 都走 `eval-string`，
   结果进 `*Lisp*` 结果 buffer（分屏）并显示一行 summary；命令不开 agent 旁路。
 - API **v14**：`eval-form` / `eval-string` / `eval-batch` / `eval-result-plist` /
   `eval-result-summary` / `buffer-package` / `mode-evaluate` / `mode-defun-bounds` /

@@ -248,6 +248,9 @@ reader 单测，等 EP1 A0 落地后再接 `mode-evaluate`。
   `C-c C-z` 重新显示，`M-x clear-lisp-results` 清空。只是最小结果历史，不是完整
   REPL（A4 再做输入/历史/折叠）。
 - `C-c C-d` 绑到现有 `describe-symbol`；`M-.` / `M-?` 仍是全局 xref 命令。
-- `dev/audits/check-lisp-mode.lisp`：9 项全绿（file-type、package、eval、defun bounds、
-  result 命令、eval-last-sexp / eval-expression / eval-defun 注册、last in-package）。
+- L2 最小 REPL：`M-x lisp-repl`（`C-c C-r`）在迷你缓冲里循环读 form，
+  Escape/空输入退出；结果进 `*Lisp*`。
+- `dev/audits/check-lisp-mode.lisp`：10 项全绿（file-type、package、eval、defun bounds、
+  result 命令、lisp-repl、eval-last-sexp / eval-expression / eval-defun 注册、
+  last in-package）。
 - 未做：L1 xref、L2 REPL 接线、L3 font-lock。

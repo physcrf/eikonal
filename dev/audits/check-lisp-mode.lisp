@@ -42,6 +42,10 @@
          (and (integerp start) (integerp end) (< start end)
               (search "(defun foo" (subseq *text* start end)))))
 
+(check "lisp-repl is a registered user command"
+       (eq :user (eikonal.editor.base:command-visibility
+                  'eikonal.editor.base::lisp-repl)))
+
 (check "show/clear Lisp results are registered commands"
        (and (eq :user (eikonal.editor.base:command-visibility
                        'eikonal.editor.base::show-lisp-results))

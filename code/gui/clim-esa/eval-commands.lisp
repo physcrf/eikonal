@@ -141,6 +141,35 @@ proper REPL buffer; the command path already feeds it).")
            (mini:display-message "~a" (eval-result-summary result))))))))
 
 (eikonal.editor.base:define-user-command
+    (lisp-repl :name "Lisp REPL"
+               :command-table global-table
+               :safety :write
+               :approval :never
+               :undo-group nil
+               :agent-callable :no)
+    ()
+  "Minimal REPL: read forms from the minibuffer until Escape/empty input."
+  (let* ((frame eikonal.clim:*application-frame*)
+         (buffer (current-buffer))
+         (package (if buffer (base:buffer-package buffer) *package*)))
+    (loop
+      (multiple-value-bind (line cancelled-p)
+          (read-minibuffer-line (eikonal.clim:frame-standard-input frame)
+                                "Lisp> " :default "")
+        (when (or cancelled-p
+                  (null line)
+                  (zerop (length (string-trim '(#\Space #\Tab) line))))
+          (return))
+        (let ((result (eval-string line
+                                   :source :command
+                                   :caller :human
+                                   :thread :worker
+                                   :read-eval t
+                                   :package package)))
+          (present-eval-result line result)
+          (mini:display-message "~a" (eval-result-summary result)))))))
+
+(eikonal.editor.base:define-user-command
     (show-lisp-results :name "Show Lisp results"
                        :command-table global-table
                        :safety :read
@@ -178,6 +207,7 @@ proper REPL buffer; the command path already feeds it).")
         (show-buffer buffer eikonal.clim:*application-frame* pane))))
   (mini:display-message "已清空 *Lisp*。"))
 
+(bind-key 'global-table '((#\c :control) (#\r :control)) 'lisp-repl)
 (bind-key 'global-table '((#\c :control) (#\z :control)) 'show-lisp-results)
 (bind-key 'global-table '((#\c :control) (#\d :control)) 'describe-symbol)
 (bind-key 'global-table '(#\x :control :meta) 'eval-defun)
