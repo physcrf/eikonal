@@ -78,6 +78,13 @@
        (eq :user (eikonal.editor.base:command-visibility
                   'eikonal.editor.base::eval-expression)))
 
+(check "eval-buffer wraps reader errors with a position"
+       (handler-case
+           (progn (eikonal.editor.base::%read-buffer-forms "(foo" :cl-user)
+                  nil)
+         (eikonal.editor.base::eval-read-error (condition)
+           (integerp (eikonal.editor.base::eval-read-error-position condition)))))
+
 (check "lisp-eval-buffer is a registered user command"
        (eq :user (eikonal.editor.base:command-visibility
                   'eikonal.editor.base::lisp-eval-buffer)))

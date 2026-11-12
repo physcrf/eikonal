@@ -95,7 +95,11 @@ proper REPL buffer; the command path already feeds it).")
         (when (or (null start) (>= start (length text)))
           (return (nreverse forms)))
         (multiple-value-bind (form end)
-            (read-from-string text nil eof :start start)
+            (handler-case
+                (read-from-string text nil eof :start start)
+              (error ()
+                (error (make-condition 'eval-read-error
+                                       :text text :position start))))
           (if (eq form eof)
               (return (nreverse forms))
               (progn
