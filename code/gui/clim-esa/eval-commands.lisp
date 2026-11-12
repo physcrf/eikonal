@@ -481,6 +481,34 @@ proper REPL buffer; the command path already feeds it).")
         (mini:display-message "在 *Lisp REPL* 里输入，C-c C-j 求值。")))))
 
 (eikonal.editor.base:define-user-command
+    (lisp-repl-clear :name "Clear Lisp REPL input"
+                     :command-table global-table
+                     :safety :read
+                     :approval :never
+                     :undo-group nil
+                     :agent-callable :no)
+    ()
+  "Discard the unsubmitted tail of *Lisp REPL* (C-c C-g)."
+  (let ((buffer (current-buffer)))
+    (if (not (and buffer (string= (base:buffer-name buffer) "*Lisp REPL*")))
+        (mini:display-message "当前缓冲区不是 *Lisp REPL*。")
+        (let* ((text (eikonal.document:document-plain-text buffer))
+               (start (min *lisp-repl-input-start* (length text)))
+               (kept (subseq text 0 start)))
+          (base:fill-text-buffer-from-stream
+           buffer (make-string-input-stream kept))
+          (when (and *lisp-repl-input-pane*
+                     (eikonal.clim:sheet-grafted-p *lisp-repl-input-pane*))
+            (show-buffer buffer eikonal.clim:*application-frame*
+                         *lisp-repl-input-pane*))
+          (let* ((lines (uiop:split-string kept :separator '(#\Newline)))
+                 (last-line (car (last lines))))
+            (edit:move-cursor-to-line (edit:point buffer)
+                                      (1- (length lines))
+                                      (length last-line)))
+          (mini:display-message "已清空 REPL 输入尾巴。")))))
+
+(eikonal.editor.base:define-user-command
     (lisp-repl-submit :name "Submit Lisp REPL buffer"
                       :command-table global-table
                       :safety :write
@@ -659,6 +687,7 @@ proper REPL buffer; the command path already feeds it).")
 
 (bind-key 'global-table '((#\c :control) (#\k :control)) 'lisp-load-file)
 (bind-key 'global-table '((#\c :control) (#\e :control)) 'eval-region)
+(bind-key 'global-table '((#\c :control) (#\g :control)) 'lisp-repl-clear)
 (bind-key 'global-table '((#\c :control) (#\j :control)) 'lisp-repl-submit)
 (bind-key 'global-table '((#\c :control) (#\f :control)) 'lisp-refresh-font-lock)
 (bind-key 'global-table '((#\c :control) (#\r :control)) 'lisp-repl)

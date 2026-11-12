@@ -61,6 +61,10 @@
        (eq :user (eikonal.editor.base:command-visibility
                   'eikonal.editor.base::lisp-show-last-error)))
 
+(check "lisp-repl-clear is a registered user command"
+       (eq :user (eikonal.editor.base:command-visibility
+                  'eikonal.editor.base::lisp-repl-clear)))
+
 (check "buffer REPL commands are registered"
        (and (eq :user (eikonal.editor.base:command-visibility
                        'eikonal.editor.base::lisp-repl-buffer))
