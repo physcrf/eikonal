@@ -137,6 +137,7 @@ proper REPL buffer; the command path already feeds it).")
                     (mini:display-message "~a" (eval-result-summary result)))))
           (error (condition)
             (let ((result (%eval-failure condition :source :command)))
+              (setf *last-eval-buffer* buffer)
               (present-eval-result "<buffer>" result)
               (mini:display-message "~a" (eval-result-summary result))))))))
 
