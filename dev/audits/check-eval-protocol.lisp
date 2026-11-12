@@ -93,6 +93,15 @@
          (and (eq (getf row :status) :failed)
               (getf (getf row :condition) :code))))
 
+(check "run-test returns structured FiveAM results"
+       (let ((row (eikonal.editor.base::run-test
+                   "eikonal.document/tests"
+                   :suite "DOCUMENT"
+                   :package "EIKONAL.DOCUMENT.TESTS")))
+         (and (eq (getf row :status) :ok)
+              (plusp (getf row :tests))
+              (zerop (getf row :failures)))))
+
 (check "frame eval without a frame is denied"
        (let ((row (result-plist (eval* "(+ 1 2)" :thread :frame))))
          (and (eq (getf row :status) :failed)

@@ -479,6 +479,39 @@ structured checks, failures, failed names, duration and log path."
                           (format out "~a~%" (getf row :status))
                           (prin1 row out))))))))
          (%editor-tool
+          "run-test"
+          "Run a FiveAM suite from an eikonal test system in a child SBCL. ~
+Returns tests, failures, failed names, duration and log path."
+          (list "system"
+                (list "type" "string" "required" t
+                      "description" "Test system, e.g. eikonal.document/tests.")
+                "suite"
+                (list "type" "string" "required" t
+                      "description" "FiveAM suite name, e.g. DOCUMENT.")
+                "package"
+                (list "type" "string"
+                      "description" "Suite package (optional; default keyword suite).")
+                "timeout"
+                (list "type" "integer"
+                      "description" "Seconds before the child is killed (default 120)."))
+          (lambda (args exec)
+            (multiple-value-bind (timeout present)
+                (%platform-arg-value args "timeout")
+              (let ((row (%platform-query
+                          :run-test
+                          (list :system (%editor-arg args "system")
+                                :suite (%editor-arg args "suite")
+                                :package (%editor-arg args "package")
+                                :timeout (and present timeout))
+                          exec)))
+                (list "text"
+                      (with-output-to-string (out)
+                        (let ((*print-circle* t)
+                              (*print-length* 50)
+                              (*print-level* 10))
+                          (format out "~a~%" (getf row :status))
+                          (prin1 row out))))))))
+         (%editor-tool
           "lisp-compile"
           "Compile one definition (DEFUN/DEFMETHOD/DEFMACRO/DEFGENERIC) in this image. ~
 Only enabled when the deployment sets EIKONAL_AGENT_RUNTIME_WRITE."

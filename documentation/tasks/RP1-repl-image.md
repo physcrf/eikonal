@@ -295,7 +295,9 @@ document surface（除导出）；这些是别的窗口的地盘。
   `:workspace` 加载 editor；request/response plist、超时杀进程、父进程结构化结果。
 - `run-audit`：child 跑 `check-<name>.lisp`，返回结构化 checks/failures/failed-names/
   duration/log；agent 工具进 `runtime-dev`，动作空间 28。
-- `check-eval-protocol` 18/18；`check-action-space` 202/202；`check-agent-eval` 20/20。
+- `run-test`：child 里跑 FiveAM suite，返回 tests/failures/failed-names；agent 工具进
+  `runtime-dev`，动作空间 29。
+- `check-eval-protocol` 19/19；`check-action-space` 209/209；`check-agent-eval` 20/20。
 - 未做：`run-test` / `run-audit`、agent 默认 child、core。
 
 ## 附录 A：人侧键位（A4）

@@ -490,6 +490,107 @@ symbol gate is not delegated to the child."
         (ignore-errors (sb-ext:process-kill process :sigkill))))))
 
 ;;; ---------------------------------------------------------------------------
+;;; Test runner (RP1 A1)
+;;;
+;;; RUN-AUDIT covers dev/audits scripts.  RUN-TEST covers FiveAM suites in a
+;;; named system; the child loads the system, runs the suite and writes a
+;;; structured result (tests / failures / failed names).  Keeping the two
+;;; separate matters: an audit checks the built editor, a test checks a unit
+;;; layer without a frame.
+;;; ---------------------------------------------------------------------------
+
+(defun %test-child-script ()
+  (merge-pathnames "dev/test-child.lisp" (platform-eikonal-root)))
+
+(defun %test-log-directory ()
+  (let ((directory (merge-pathnames "eval-test/"
+                                    (merge-pathnames "_eikonal-fasl/"
+                                                     (platform-eikonal-root)))))
+    (ensure-directories-exist directory)
+    directory))
+
+(defun %write-test-request (path system suite package)
+  (with-open-file (out path :direction :output :if-exists :supersede
+                            :external-format :utf-8)
+    (let ((*print-circle* t)
+          (*print-readably* t))
+      (write (list :system system :suite suite :package package) :stream out)
+      (terpri out))
+    path))
+
+(defun run-test (system &key suite package (timeout 120))
+  "Run a FiveAM SUITE from SYSTEM in a child SBCL; answer a structured plist."
+  (unless (and (stringp system)
+               (plusp (length system))
+               (string-equal "eikonal" system :end2 (min 7 (length system))))
+    (error "TEST_SYSTEM_REFUSED: ~s" system))
+  (let* ((start (%eval-now-ms))
+         (stamp (format nil "~a-~a" (substitute #\- #\/ system)
+                        (get-universal-time)))
+         (directory (%test-log-directory))
+         (request (merge-pathnames (format nil "~a.req" stamp) directory))
+         (response (merge-pathnames (format nil "~a.res" stamp) directory))
+         (log (merge-pathnames (format nil "~a.log" stamp) directory))
+         (error-log (merge-pathnames (format nil "~a.err" stamp) directory))
+         (process nil)
+         (timed-out-p nil))
+    (unwind-protect
+         (progn
+           (%write-test-request request system suite package)
+           (setf process
+                 (sb-ext:run-program "sbcl"
+                                     (list "--non-interactive" "--load"
+                                           (namestring (%test-child-script)))
+                                     :wait nil
+                                     :search t
+                                     :input nil
+                                     :output (namestring log)
+                                     :error (namestring error-log)
+                                     :environment
+                                     (append
+                                      (list (format nil "EIKONAL_TEST_REQUEST=~a"
+                                                    (namestring request))
+                                            (format nil "EIKONAL_TEST_RESPONSE=~a"
+                                                    (namestring response)))
+                                      (remove-if
+                                       (lambda (entry)
+                                         (or (search "EIKONAL_TEST_REQUEST=" entry)
+                                             (search "EIKONAL_TEST_RESPONSE=" entry)))
+                                       (sb-ext:posix-environ)))))
+           (setf timed-out-p (eq :timeout (%wait-eval-child process timeout)))
+           (ignore-errors (sb-ext:process-wait process))
+           (let* ((plist (%read-eval-child-response response))
+                  (exit (and (not timed-out-p)
+                             (ignore-errors
+                               (sb-ext:process-exit-code process)))))
+             (cond
+               (timed-out-p
+                (list :system system :suite suite :status :failed
+                      :tests 0 :failures 0 :failed-names nil
+                      :duration-ms (- (%eval-now-ms) start)
+                      :timed-out t :exit exit
+                      :log-path (namestring log)
+                      :error-path (namestring error-log)))
+               (plist
+                (append plist
+                        (list :duration-ms (- (%eval-now-ms) start)
+                              :exit exit
+                              :log-path (namestring log)
+                              :error-path (namestring error-log))))
+               (t
+                (list :system system :suite suite :status :failed
+                      :tests 0 :failures 0 :failed-names nil
+                      :duration-ms (- (%eval-now-ms) start)
+                      :exit exit
+                      :log-path (namestring log)
+                      :error-path (namestring error-log)
+                      :output (concatenate 'string
+                                           (%eval-file-text log)
+                                           (%eval-file-text error-log)))))))
+      (when process
+        (ignore-errors (sb-ext:process-kill process :sigkill))))))
+
+;;; ---------------------------------------------------------------------------
 ;;; Public entry points
 ;;; ---------------------------------------------------------------------------
 

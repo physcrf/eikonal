@@ -381,6 +381,9 @@ status、condition、restart、duration、generation、image 由 core 的 `eval-
 - `run-audit`：在 child SBCL 里跑 `dev/audits/check-<name>.lisp`，把 `@@@` 行解析成
   `:checks/:failures/:failed-names/:duration-ms/:log-path/:exit`；agent 工具
   `run-audit` 进 `runtime-dev`。本机实测 `run-audit "eval-protocol"` → 18/0。
-- `check-eval-protocol` 扩到 18 项：bare child、workspace package、child error 的
-  condition 都过；`check-action-space` 202/202、`check-agent-eval` 20/20。
-- 未做：`run-test`（命名测试套件）、agent 工具默认 child、完整 core（A3）。
+- `run-test`：在 child 里加载 FiveAM 测试系统、跑 suite，返回
+  `:tests/:failures/:failed-names/:results/:duration-ms`；agent 工具进
+  `runtime-dev`。实测 `run-test "eikonal.document/tests" :suite "DOCUMENT"` → 25/0。
+- `check-eval-protocol` 扩到 19 项；`check-action-space` 209/209、
+  `check-agent-eval` 20/20。
+- 未做：agent 工具默认 child、完整 core（A3）、`run-test` 的 suite 自动发现。

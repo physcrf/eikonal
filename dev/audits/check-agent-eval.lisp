@@ -45,7 +45,7 @@
      "lisp-describe" "lisp-arglist" "lisp-callers" "lisp-macroexpand"
      "lisp-class" "lisp-system" "lisp-generation"
      "lisp-compile" "lisp-eval" "lisp-load-system" "lisp-load-file"
-     "lisp-build" "run-audit")))
+     "lisp-build" "run-audit" "run-test")))
 
 (defvar *eval-mode* :editor-act
   "当前任务所属的动作空间档；指纹与每条记录都带它。")

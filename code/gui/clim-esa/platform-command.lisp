@@ -192,6 +192,10 @@ not a package."
                                  :root (platform-page-root frame)))
     (:run-audit (run-audit (getf args :name)
                            :timeout (or (getf args :timeout) 180)))
+    (:run-test (run-test (getf args :system)
+                         :suite (getf args :suite)
+                         :package (getf args :package)
+                         :timeout (or (getf args :timeout) 120)))
     (:call-command (platform-call-command (getf args :name)
                                           (getf args :args)
                                           :frame frame
