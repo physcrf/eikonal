@@ -106,8 +106,7 @@
 
 (check "run-test discovers suites when SUITE is omitted"
        (let ((row (eikonal.editor.base::run-test
-                   "eikonal.document/tests"
-                   :package "EIKONAL.DOCUMENT.TESTS")))
+                   "eikonal.document/tests")))
          (and (eq (getf row :status) :ok)
               (plusp (getf row :tests))
               (zerop (getf row :failures))

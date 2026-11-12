@@ -67,7 +67,10 @@
                   (when (and get-test (fboundp get-test) suite-class)
                     (let ((found '()))
                       (dolist (scan (remove-duplicates
-                                     (list (find-package :keyword) package)))
+                                     (if package-name
+                                         (list (find-package :keyword) package)
+                                         (cons (find-package :keyword)
+                                               (list-all-packages)))))
                         (do-symbols (symbol scan)
                           (when (eq (symbol-package symbol) scan)
                             (let ((test (ignore-errors
