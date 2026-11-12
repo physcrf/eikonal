@@ -289,7 +289,12 @@ document surface（除导出）；这些是别的窗口的地盘。
 
 ## 8. 结果
 
-（未开工。）
+### 2026-11-12 — A1 child eval 第一片（已落地）
+
+- `eval-in-child` / `dev/eval-child.lisp` / `dev/child-bootstrap.lisp`：`:core` 裸 CL、
+  `:workspace` 加载 editor；request/response plist、超时杀进程、父进程结构化结果。
+- `check-eval-protocol` 18/18（含两个 child profile 与 child error）。
+- 未做：`run-test` / `run-audit`、agent 默认 child、core。
 
 ## 附录 A：人侧键位（A4）
 

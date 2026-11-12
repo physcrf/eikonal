@@ -67,11 +67,31 @@
          (and (eq (getf row :status) :failed)
               (string= (getf (getf row :condition) :code) "EVAL_READ_ERROR"))))
 
-(check "child eval is an explicit refusal in A0"
-       (let ((row (result-plist (eval* "(+ 1 2)" :thread :child))))
+(check "child eval runs in a bare child image"
+       (let ((row (result-plist (eval* "(+ 1 2)"
+                                   :thread :child :profile :core))))
+         (and (eq (getf row :status) :ok)
+              (equal (getf row :printed) "3")
+              (eq (getf (getf row :image) :profile) :core))))
+
+(check "child workspace sees the editor packages"
+       (let ((row (result-plist (eval* "(find-package :eikonal.editor.base)"
+                                   :thread :child :profile :workspace))))
+         (and (eq (getf row :status) :ok)
+              (search "EIKONAL.EDITOR.BASE" (getf row :printed)))))
+
+(check "child workspace reads package-qualified forms"
+       (let ((row (result-plist
+                   (eval* "(eikonal.editor.base:eval-form '(+ 1 2))"
+                          :thread :child :profile :workspace))))
+         (and (eq (getf row :status) :ok)
+              (search "EVAL-RESULT" (getf row :printed)))))
+
+(check "child error keeps condition in the parent result"
+       (let ((row (result-plist (eval* "(error \"boom\")"
+                                   :thread :child :profile :core))))
          (and (eq (getf row :status) :failed)
-              (string= (getf (getf row :condition) :code)
-                       "CHILD_EVAL_NOT_IMPLEMENTED"))))
+              (getf (getf row :condition) :code))))
 
 (check "frame eval without a frame is denied"
        (let ((row (result-plist (eval* "(+ 1 2)" :thread :frame))))

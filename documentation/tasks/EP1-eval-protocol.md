@@ -371,5 +371,13 @@ status、condition、restart、duration、generation、image 由 core 的 `eval-
   `check-action-space` 195/195、`check-audit-contract` 12/12；
   `EIKONAL_RUN=0 EIKONAL_CHAT=0 ./run.sh` 构建通过。
 
-未做：API v14 导出、最小 `M-:`、child/run-test、`*frame-thread*` 断言（RP1 A0/A1
-剩余项）。
+### 2026-11-12 — A1 child eval 第一片（已落地）
+
+- `eval-in-child` + `dev/eval-child.lisp`：`:child` 真的起一个 SBCL 子进程；
+  request/response 都走文件 plist，父进程等待/超时/杀进程；`child-bootstrap.lisp`
+  只注册 eikonal + eikonal.clim 的 asd，避免全工作区扫描（全量 bootstrap 在本机约 80s）。
+- `:core` 是裸 CL 子进程；`:workspace` 先 quickload `eikonal.editor`；结果带回父进程的
+  `eval-result`，`image.profile` 标成请求的 profile。
+- `check-eval-protocol` 扩到 18 项：bare child、workspace package、child error 的
+  condition 都过。
+- 未做：`run-test` / `run-audit`、agent 工具默认 child、完整 core（A3）。

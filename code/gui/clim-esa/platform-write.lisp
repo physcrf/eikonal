@@ -102,6 +102,7 @@ A0 的输出改成 EVAL-RESULT 的稳定 plist（条件、restart、输出、ima
    (eval-string form-string
                 :source :tool
                 :caller :agent
+                :thread :worker
                 :policy :live
                 :approval :ask
                 :read-eval nil

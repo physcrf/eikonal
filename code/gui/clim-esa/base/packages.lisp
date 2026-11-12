@@ -317,6 +317,7 @@
    #:eval-form
    #:eval-string
    #:eval-batch
+   #:eval-in-child
    #:eval-result
    #:eval-result-status
    #:eval-result-values

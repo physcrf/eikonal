@@ -42,6 +42,19 @@
              (format stream "Child-image eval is not implemented yet (RP1 A1).")))
   (:documentation "A0 answers this instead of silently evaluating in the live image."))
 
+(define-condition eval-timeout (eval-error)
+  ()
+  (:report (lambda (condition stream)
+             (declare (ignore condition))
+             (format stream "Eval timed out in the child image.")))
+  (:documentation "The child process exceeded the request timeout."))
+
+(define-condition eval-child-error (eval-error)
+  ((message :initarg :message :initform "child failed" :reader eval-child-error-message))
+  (:report (lambda (condition stream)
+             (format stream "Child eval failed: ~a" (eval-child-error-message condition))))
+  (:documentation "The child process exited or produced no response."))
+
 (define-condition eval-denied (eval-error)
   ((reason :initarg :reason :initform "denied" :reader eval-denied-reason))
   (:report (lambda (condition stream)
@@ -145,6 +158,8 @@
     ((typep condition 'incomplete-form) "INCOMPLETE_FORM")
     ((typep condition 'eval-read-error) "EVAL_READ_ERROR")
     ((typep condition 'eval-child-not-implemented) "CHILD_EVAL_NOT_IMPLEMENTED")
+    ((typep condition 'eval-timeout) "EVAL_TIMEOUT")
+    ((typep condition 'eval-child-error) "EVAL_CHILD_ERROR")
     ((typep condition 'eval-denied) "EVAL_DENIED")
     (t
      (let ((code (ignore-errors (command-condition-code condition))))
@@ -157,6 +172,12 @@
                 (symbol-name (class-name (class-of condition))))
         :message (princ-to-string condition)
         :code (%eval-condition-code condition)))
+
+(defun %eval-condition-wire (condition)
+  "A condition object from this image or an already-serialized child plist."
+  (cond ((null condition) nil)
+        ((listp condition) condition)
+        (t (%eval-condition-plist condition))))
 
 (defun %eval-failure (condition &key form source start output restarts)
   (%make-eval-result
@@ -210,16 +231,181 @@
         (%eval-success form values output source start))))
 
 ;;; ---------------------------------------------------------------------------
+;;; Child image (RP1 A1, first slice)
+;;;
+;;; A child is a fresh SBCL process that reads one request, optionally loads the
+;;; workspace, evaluates one form and writes an EVAL-RESULT plist.  It is an
+;;; image boundary, not an OS sandbox: files, network and subprocesses keep the
+;;; same trust model as the agent's shell tool.
+;;; ---------------------------------------------------------------------------
+
+(defun %eval-child-root ()
+  (or (ignore-errors (platform-eikonal-root))
+      (error "Cannot locate the eikonal checkout for child eval.")))
+
+(defun %eval-child-script ()
+  (merge-pathnames "dev/eval-child.lisp" (%eval-child-root)))
+
+(defun %eval-child-directory ()
+  (let ((directory (merge-pathnames "eval-child/"
+                                    (merge-pathnames "_eikonal-fasl/"
+                                                     (%eval-child-root)))))
+    (ensure-directories-exist directory)
+    directory))
+
+(defun %eval-child-path (prefix)
+  (merge-pathnames (format nil "~a-~a-~a"
+                           prefix (get-universal-time) (random 1000000))
+                   (%eval-child-directory)))
+
+(defun %eval-file-text (path)
+  (if (probe-file path)
+      (with-open-file (in path :direction :input :external-format :utf-8)
+        (with-output-to-string (out)
+          (loop for character = (read-char in nil nil)
+                while character
+                do (write-char character out))))
+      ""))
+
+(defun %write-eval-child-request (path form package profile)
+  (with-open-file (out path :direction :output :if-exists :supersede
+                            :external-format :utf-8)
+    (let ((*print-circle* t)
+          (*print-readably* t)
+          (*print-pretty* nil))
+      ;; The form travels as text: the child reads it only after the workspace
+      ;; packages exist.  Reading a package-qualified form in a bare CL-USER
+      ;; image would fail before QUICKLOAD even starts.
+      (write (list :form-text (with-output-to-string (form-out)
+                                (write form :stream form-out))
+                   :package (package-name (or (find-package package) *package*))
+                   :profile profile)
+             :stream out)
+      (terpri out))
+    path))
+
+(defun %read-eval-child-response (path)
+  (when (probe-file path)
+    (with-open-file (in path :direction :input :external-format :utf-8)
+      (let ((*read-eval* nil))
+        (read in nil nil)))))
+
+(defun %wait-eval-child (process timeout)
+  (let ((deadline (+ (get-internal-real-time)
+                     (* timeout internal-time-units-per-second))))
+    (loop
+      (unless (sb-ext:process-alive-p process)
+        (return :done))
+      (when (> (get-internal-real-time) deadline)
+        (ignore-errors (sb-ext:process-kill process :sigkill))
+        (return :timeout))
+      (sleep 0.01))))
+
+(defun %eval-result-from-child (plist form source start profile)
+  (let ((image (copy-list (or (getf plist :image) '()))))
+    (setf (getf image :profile) profile)
+    (%make-eval-result
+   :status (or (getf plist :status) :failed)
+   :values nil
+   :printed (or (getf plist :printed) "")
+   :output (or (getf plist :output) "")
+   :condition (getf plist :condition)
+   :restarts (getf plist :restarts)
+   :backtrace (getf plist :backtrace)
+   :warnings (getf plist :warnings)
+   :image image
+   :duration (or (getf plist :duration-ms) (- (%eval-now-ms) start))
+   :source source
+   :form form)))
+
+(defun eval-in-child (form &key (source :child) (package *package*)
+                           (profile :workspace) (timeout 15) (check nil))
+  "Evaluate FORM in a fresh SBCL process and answer an EVAL-RESULT.
+
+PROFILE is :WORKSPACE (load eikonal.editor before eval) or :CORE (bare CL).
+The check function runs in this image before the process is spawned, so the
+symbol gate is not delegated to the child."
+  (let ((start (%eval-now-ms))
+        (request (%eval-child-path "request"))
+        (response (%eval-child-path "response"))
+        (stdout (%eval-child-path "stdout"))
+        (stderr (%eval-child-path "stderr"))
+        (process nil)
+        (timed-out-p nil))
+    (unwind-protect
+         (progn
+           (handler-case
+               (progn
+                 (when check (funcall check form))
+                 (%write-eval-child-request request form package profile))
+             (error (condition)
+               (return-from eval-in-child
+                 (%eval-failure condition :form form :source source :start start))))
+           (handler-case
+               (setf process
+                     (sb-ext:run-program "sbcl"
+                                         (list "--non-interactive" "--load"
+                                               (namestring (%eval-child-script)))
+                                         :wait nil
+                                         :search t
+                                         :input nil
+                                         :output (namestring stdout)
+                                         :error (namestring stderr)
+                                         :environment
+                                         (append
+                                          (list
+                                           (format nil "EIKONAL_EVAL_REQUEST=~a"
+                                                   (namestring request))
+                                           (format nil "EIKONAL_EVAL_RESPONSE=~a"
+                                                   (namestring response)))
+                                          (remove-if
+                                           (lambda (entry)
+                                             (or (search "EIKONAL_EVAL_REQUEST=" entry)
+                                                 (search "EIKONAL_EVAL_RESPONSE=" entry)))
+                                           (sb-ext:posix-environ)))))
+             (error (condition)
+               (return-from eval-in-child
+                 (%eval-failure condition :form form :source source :start start))))
+           (setf timed-out-p (eq :timeout (%wait-eval-child process timeout)))
+           (ignore-errors (sb-ext:process-wait process))
+           (cond
+             (timed-out-p
+              (%eval-failure (make-condition 'eval-timeout)
+                             :form form :source source :start start
+                             :output (%eval-file-text stdout)))
+             (t
+              (let ((plist (%read-eval-child-response response)))
+                (if plist
+                    (%eval-result-from-child plist form source start profile)
+                    (%eval-failure
+                     (make-condition
+                      'eval-child-error
+                      :message (format nil "exit ~a; no response"
+                                       (ignore-errors
+                                         (sb-ext:process-exit-code process))))
+                     :form form :source source :start start
+                     :output (concatenate 'string
+                                          (%eval-file-text stdout)
+                                          (%eval-file-text stderr))))))))
+      (when process
+        (ignore-errors (sb-ext:process-kill process :sigkill)))
+      (dolist (path (list request response stdout stderr))
+        (ignore-errors (delete-file path))))))
+
+;;; ---------------------------------------------------------------------------
 ;;; Public entry points
 ;;; ---------------------------------------------------------------------------
 
 (defun eval-form (form &key (source :tool) (caller :human) (package *package*)
-                            (thread nil) (policy :live) (timeout 5)
-                            (approval :none) (restart nil) (check nil))
-  "Evaluate FORM and answer an EVAL-RESULT.  The default is the worker path;
-A0 does not silently use the live image for a requested child."
-  (declare (ignore timeout approval restart))
-  (let ((thread (or thread :worker)))
+                            (thread nil) (policy :live) (timeout 15)
+                            (approval :none) (restart nil) (check nil)
+                            (profile :workspace))
+  "Evaluate FORM and answer an EVAL-RESULT.
+
+The agent defaults to :CHILD; human callers default to :WORKER.  A requested
+:CHILD never falls back to the live image: child failure is a failed result."
+  (declare (ignore approval restart))
+  (let ((thread (or thread (if (eq caller :agent) :child :worker))))
     (case thread
       (:worker
        (%eval-form-now form check source package))
@@ -245,8 +431,9 @@ A0 does not silently use the live image for a requested child."
                                             :reason "no frame for :frame eval")
                             :form form :source source))))
       (:child
-       (%eval-failure (make-condition 'eval-child-not-implemented)
-                      :form form :source source))
+       (eval-in-child form
+                      :source source :package package :profile profile
+                      :timeout timeout :check check))
       (otherwise
        (%eval-failure (make-condition 'eval-denied
                                       :reason (format nil "unknown eval thread ~s" thread))
@@ -254,9 +441,10 @@ A0 does not silently use the live image for a requested child."
 
 (defun eval-string (string &key (source :tool) (caller :human)
                                (package *package*) (readtable *readtable*)
-                               (thread nil) (policy :live) (timeout 5)
+                               (thread nil) (policy :live) (timeout 15)
                                (approval :none) (restart nil)
-                               (read-eval nil) (check nil))
+                               (read-eval nil) (check nil)
+                               (profile :workspace))
   "Read one form from STRING and evaluate it.  Answers an EVAL-RESULT for read
 errors too, so callers never need to catch a reader condition separately."
   (let ((start (%eval-now-ms))
@@ -290,11 +478,13 @@ errors too, so callers never need to catch a reader condition separately."
         (eval-form form
                    :source source :caller caller :package package
                    :thread thread :policy policy :timeout timeout
-                   :approval approval :restart restart :check check))))
+                   :approval approval :restart restart :check check
+                   :profile profile))))
 
 (defun eval-batch (forms &key (source :tool) (caller :human) (package *package*)
-                            (thread nil) (policy :live) (timeout 5)
-                            (approval :none) (check nil))
+                            (thread nil) (policy :live) (timeout 15)
+                            (approval :none) (check nil)
+                            (profile :workspace))
   "Evaluate FORMS in order; answer one EVAL-RESULT whose :batch holds each result."
   (let* ((start (%eval-now-ms))
          (results (loop for form in forms
@@ -302,7 +492,8 @@ errors too, so callers never need to catch a reader condition separately."
                                            :source source :caller caller
                                            :package package :thread thread
                                            :policy policy :timeout timeout
-                                           :approval approval :check check)))
+                                           :approval approval :check check
+                                           :profile profile)))
          (status (if (every (lambda (result)
                               (eq (eval-result-status result) :ok))
                             results)
@@ -326,8 +517,7 @@ errors too, so callers never need to catch a reader condition separately."
                         (eval-result-values result))
         :printed (eval-result-printed result)
         :output (eval-result-output result)
-        :condition (and (eval-result-condition result)
-                        (%eval-condition-plist (eval-result-condition result)))
+        :condition (%eval-condition-wire (eval-result-condition result))
         :restarts (eval-result-restarts result)
         :backtrace (eval-result-backtrace result)
         :warnings (eval-result-warnings result)
@@ -345,7 +535,9 @@ errors too, so callers never need to catch a reader condition separately."
     (:ok (if (plusp (length (eval-result-printed result)))
              (eval-result-printed result)
              "OK"))
-    (:failed (format nil "~a: ~a"
-                     (getf (%eval-condition-plist (eval-result-condition result)) :code)
-                     (getf (%eval-condition-plist (eval-result-condition result)) :message)))
+    (:failed
+     (let ((condition (%eval-condition-wire (eval-result-condition result))))
+       (format nil "~a: ~a"
+               (getf condition :code)
+               (getf condition :message))))
     (otherwise (string-downcase (symbol-name (eval-result-status result))))))
