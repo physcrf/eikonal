@@ -79,6 +79,54 @@ proper REPL buffer; the command path already feeds it).")
                for to = (if (= index (1- end-index)) end-offset (length text))
                do (write-string text out :start from :end to)))))))
 
+(defun %read-buffer-forms (text package)
+  "Read every top-level form in TEXT in PACKAGE."
+  (let ((*package* (or (find-package package) *package*))
+        (*read-eval* t)
+        (position 0)
+        (forms '())
+        (eof (list :eof)))
+    (loop
+      (let ((start (position-if-not (lambda (character)
+                                      (member character
+                                              '(#\Space #\Tab #\Newline #\Return)
+                                              :test #'char=))
+                                    text :start position)))
+        (when (or (null start) (>= start (length text)))
+          (return (nreverse forms)))
+        (multiple-value-bind (form end)
+            (read-from-string text nil eof :start start)
+          (if (eq form eof)
+              (return (nreverse forms))
+              (progn
+                (push form forms)
+                (setf position end))))))))
+
+(eikonal.editor.base:define-user-command
+    (lisp-eval-buffer :name "Evaluate Lisp buffer"
+                      :command-table global-table
+                      :safety :write
+                      :approval :never
+                      :undo-group nil
+                      :agent-callable :no)
+    ()
+  "Evaluate every top-level form in the current buffer (M-x)."
+  (let ((buffer (current-buffer)))
+    (if (null buffer)
+        (mini:display-message "没有当前缓冲区。")
+        (let* ((text (eikonal.document:document-plain-text buffer))
+               (forms (%read-buffer-forms text (base:buffer-package buffer))))
+          (if (null forms)
+              (mini:display-message "缓冲区没有 form。")
+              (let ((result (eval-batch forms
+                                        :source :command
+                                        :caller :human
+                                        :thread :worker
+                                        :package (base:buffer-package buffer))))
+                (eikonal.lisp-mode:refresh-buffer-package buffer)
+                (present-eval-result "<buffer>" result)
+                (mini:display-message "~a" (eval-result-summary result))))))))
+
 (eikonal.editor.base:define-user-command
     (lisp-describe-symbol-at-point :name "Describe Lisp symbol at point"
                                    :command-table global-table

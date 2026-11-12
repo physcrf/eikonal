@@ -78,6 +78,10 @@
        (eq :user (eikonal.editor.base:command-visibility
                   'eikonal.editor.base::eval-expression)))
 
+(check "lisp-eval-buffer is a registered user command"
+       (eq :user (eikonal.editor.base:command-visibility
+                  'eikonal.editor.base::lisp-eval-buffer)))
+
 (check "lisp-describe-symbol-at-point is a registered user command"
        (eq :user (eikonal.editor.base:command-visibility
                   'eikonal.editor.base::lisp-describe-symbol-at-point)))
