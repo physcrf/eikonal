@@ -9,7 +9,7 @@
   `eikonal.editor` 依赖），不是可安装包。`.lisp` / `.asd` / `.cl` / `.lsp` 自动选入；
   `IN-PACKAGE` 跟踪、`mode-evaluate`、`mode-defun-bounds`、`mode-symbol-at-point`
   （`M-.`/`M-?`/`C-h` 默认取光标下符号）；`C-M-x` / `M-:` /
-  `C-x C-e` / `C-c C-e`（region，含文档末尾选区）走 `eval-string`，`C-c C-k` `LOAD` 当前文件，结果进分屏 `*Lisp*`；`M-x lisp-repl` 是最小迷你缓冲
+  `C-x C-e` / `C-c C-e`（region，含文档末尾选区）走 `eval-string`，`C-c C-k` `LOAD` 当前文件（有未保存修改时拒绝），结果进分屏 `*Lisp*`；`M-x lisp-repl` 是最小迷你缓冲
   REPL（`incomplete-form` 可续行，`M-p`/`M-n` 翻历史，`M-x lisp-repl-last`
   重跑最近 form）；`M-x lisp-repl-buffer` 提供 `*Lisp REPL*` buffer 输入
   （`C-c C-j` 求值输入尾巴并把 `;; =>` 结果内联追加）；注释/字符串/关键字 font-lock 在进模式/变更时整缓冲区重扫（非增量算法），

@@ -90,8 +90,12 @@ proper REPL buffer; the command path already feeds it).")
   "LOAD the current buffer's file from disk (C-c C-k)."
   (let* ((buffer (current-buffer))
          (path (and buffer (base:buffer-filepath buffer))))
-    (if (null path)
-        (mini:display-message "当前缓冲区没有文件路径。")
+    (cond
+      ((null path)
+       (mini:display-message "当前缓冲区没有文件路径。"))
+      ((base:buffer-modified-p buffer)
+       (mini:display-message "缓冲区有未保存修改；先保存再 C-c C-k。"))
+      (t
         (let* ((form (format nil "(load ~s)" (namestring path)))
                (result (eval-string form
                                     :source :command
@@ -100,7 +104,7 @@ proper REPL buffer; the command path already feeds it).")
                                     :read-eval t
                                     :package (base:buffer-package buffer))))
           (present-eval-result form result)
-          (mini:display-message "~a" (eval-result-summary result))))))
+          (mini:display-message "~a" (eval-result-summary result)))))))
 
 (eikonal.editor.base:define-user-command
     (eval-region :name "Evaluate region"
