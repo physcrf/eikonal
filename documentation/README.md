@@ -90,9 +90,10 @@ P0–P4 全部落地；门禁结果以 `dev/.gate.log` 为准），见
 G0 修订（§6.1）。
 
 2026-11-12 另立三个 **design** 窗口：[EP1](tasks/EP1-eval-protocol.md)（eval 协议）、
-[RP1](tasks/RP1-repl-image.md)（REPL + image）、
-[LS1](tasks/LS1-eikonal-lisp-package.md)（`eikonal.lisp` 包，跨仓）；依赖、出口与文件
-所有权见 [tasks/README.md](tasks/README.md) §1。三者都未开工，不要当成已实现。
+[RP1](tasks/RP1-repl-image.md)（agent 的 eval/test 闭环 + image）、
+[LS1](tasks/LS1-eikonal-lisp-package.md)（`eikonal.lisp` 包，跨仓）。排序按 **AI 收益**：
+先把 agent 的结构化 eval / child / test 闭环做通，人的 REPL 与 font-lock 后置；依赖、
+出口与文件所有权见 [tasks/README.md](tasks/README.md) §1。三者都未开工，不要当成已实现。
 
 W1–W4、LP1、DS1、CL1、再奠基路线与更早的 UD1/WB1/EV1/Q1 均已完成并归档，完整索引见
 [archive/README.md](archive/README.md)。新工作按 [status.md](status.md) §3 缺口排队。

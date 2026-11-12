@@ -1,6 +1,8 @@
-# LS1 — `eikonal.lisp` 包：`.lisp` 模式、reader、eval-defun 与 REPL 接线
+# LS1 — `eikonal.lisp` 包：先给 AI 一个可求值的 `.lisp` 模式，font-lock 后置
 
 > 状态：**design**；2026-11-12 建立，未开工。
+> **排序按 AI 收益**：先做 package 跟踪 / reader / eval-defun（agent 能按包求值、
+> 按 defun 验证），font-lock 与完整 REPL UI 后置。
 > 跨仓：本任务只改 `../eikonal.lisp/`（新 repo）；eikonal 侧只由
 > [EP1](EP1-eval-protocol.md) / [RP1](RP1-repl-image.md) 加 API。登记在这里是因为
 > 任务队列只有这一处（与 LP1 的登记方式相同），eikonal 侧不跟着改。
@@ -11,8 +13,8 @@
 
 ## 0. 一句话
 
-把 `.lisp` 从「纯文本」变成「有 package、有 reader、有 eval-defun、有 font-lock、能接
-REPL」的语言包；core 保持语言中立，Lisp 语法与策略都在这个包里。
+先把 `.lisp` 从「纯文本」变成「AI 能按 package 求值、按 defun 验证、按符号找定义」的
+语言包；font-lock 和完整 REPL 是人的体验，排在后面。
 
 ## 1. 为什么是包，不是 core
 
@@ -21,6 +23,19 @@ REPL」的语言包；core 保持语言中立，Lisp 语法与策略都在这个
   见 [text-mode.lisp](../../code/base/text-mode.lisp#L82)（只注册了 txt/text）。
 - 包能独立测试、安装、卸载，也能给未来的 Python/JS 模式做模板。
 - 这正好是第十个同级包：九个已有包都在 `../eikonal.*/`，`eikonal.lisp` 与它们同构。
+
+### 1.1 AI 收益排序
+
+| 能力 | 对 AI 的收益 | 优先级 |
+| --- | --- | --- |
+| package 跟踪 / `buffer-package` | eval 时绑对包，少犯 `symbol not found`；`in-package` 后不用手写包名 | **P0** |
+| reader / `eval-defun` | 只验证当前定义，不用 `load` 整个系统；失败定位到 defun | **P0** |
+| xref / describe / arglist | 找定义、调用方、签名；少读大文件、少猜 | **P1** |
+| REPL buffer / `lisp-interaction-mode` | 人调试用；agent 用 `eval` 工具，不依赖 buffer | P2 |
+| font-lock / 缩进 | 人看得舒服；对 AI 没有直接收益 | P3 |
+
+所以 L0（mode + package + eval-defun）和 L1（xref）是 AI 相关；L2（REPL 接线）
+和 L3（font-lock）是人侧体验，排在 RP1 的 agent 闭环之后。
 
 ## 2. 现状（2026-11-12 核对）
 
@@ -32,7 +47,7 @@ REPL」的语言包；core 保持语言中立，Lisp 语法与策略都在这个
 | font-lock | 无（Markdown 包有块样式，Lisp 没有） |
 | xref | core 有 `help-data` / `help-find-symbol` / `platform-lisp-callers`，但没有 `.lisp` 模式入口 |
 | API | `eikonal.api` v13；EP1 升 v14 后可用 `eval-form` / `mode-evaluate` / `buffer-package` |
-| REPL | core 在 RP1 R2 提供 buffer；包提供 `lisp-interaction-mode` 与 `mode-evaluate` |
+| REPL | core 在 RP1 A4 提供 buffer；包提供 `lisp-interaction-mode` 与 `mode-evaluate` |
 
 ## 3. 范围
 
@@ -44,8 +59,9 @@ REPL」的语言包；core 保持语言中立，Lisp 语法与策略都在这个
 - `in-package` 扫描 + `buffer-package`；
 - reader（form 边界、incomplete、`#.` 策略）；
 - `eval-defun` / `eval-region` / `compile-defun` / `load-file`；
-- font-lock（注释/字符串/括号/符号/关键字/`#| |#`）；
-- `M-.` / `M-?` / `C-c C-d` 接 core 的自省；
+- `M-.` / `M-?` / `C-c C-d` 接 core 的自省（AI 的 P1）；
+- REPL 接线（人侧，P2）；
+- font-lock（人侧，P3）；
 - 测试与打包。
 
 **不做：**
@@ -98,7 +114,7 @@ REPL」的语言包；core 保持语言中立，Lisp 语法与策略都在这个
 ```
 
 `:commands ()` 是刻意的：`eval-defun` / `eval-region` / `compile-defun` / `load-file`
-是 core 命令（RP1 R1），按 mode 的 `mode-defun-bounds` 工作，包不重复注册一套同名命令。
+是 core 命令（RP1 A1），按 mode 的 `mode-defun-bounds` 工作，包不重复注册一套同名命令。
 包只注册模式、文件类型与 `mode-evaluate`；L2 若加 `lisp-describe-symbol` 这类包特有
 命令，再往 `:commands` 里加。
 
@@ -150,31 +166,23 @@ ASDF：
 - reader：`read-form-at`（返回 form 与 end offset）；不完整时 signal `incomplete-form`；
   边界扫描用 `*read-eval* nil`，真正的求值读取用 `t`（源码可信，和 `load` 一致）。
 - 命令：`eval-defun`（`C-M-x`）、`eval-region`（`C-c C-r`）、`compile-defun`
-  （`C-c C-c`）、`load-file`（`C-c C-k`）；全部 `define-user-command`，
-  `:safety :write`，agent 可调用时显式 `:agent-callable :yes`。
+  （`C-c C-c`）、`load-file`（`C-c C-k`）由 core（RP1 A1）提供；包只实现
+  `mode-defun-bounds` / `mode-evaluate` / `buffer-package`，不重复注册同名命令。
+  包特有的 `lisp-describe-symbol` 之类的命令到 L1 再加。
 - 测试：reader（注释/字符串/`#| |#`/字符字面量/多字母转义）、`in-package`、
   `eval-defun` 边界、`load-file` 的 fasl 位置。
 - 出口：打开 `.lisp` 自动进 `lisp-mode`；`C-M-x` 在 point 处求值；`C-c C-k` 载入文件；
   `EIKONAL_RUN=0` 下 `make packages` 绿。
 
-### L1 — font-lock + parens（5 天）
-
-- faces：`lisp-comment` / `lisp-string` / `lisp-keyword` / `lisp-symbol` /
-  `lisp-function-name` / `lisp-paren`；放 `faces.lisp`，用 `defface`。
-- 扫描器：字符串、`;` 注释、`#| |#`、`#\(`、`|sym|`；先整篇扫，按行范围产出
-  decorations；大文件走增量（按 `document-edit-epoch` 失效）。
-- 括号匹配高亮；`C-M-f/b` 前后括号（可后置）。
-- 出口：100k 行文件打开与一次编辑后的 font-lock 在预算内（以 `check-lisp-mode` 的
-  计时为准）；`check-lisp-mode` 覆盖 20+ 项。
-
-### L2 — xref / describe / arglist（3 天）
+### L1 — xref / describe / arglist（3 天，AI P1）
 
 - `M-.` 找定义：用 core 的 `find-definition` / `symbol-source`；找不到给消息，不静默。
 - `M-?` 调用方：用 `platform-lisp-callers` 的 API 包装（EP1 升 stable）。
 - `C-c C-d` describe：`describe` / `arglist`；结果进 `*Lisp*` 或帮助 buffer。
-- 出口：在 `.lisp` buffer 里 `M-.` 跳到 `defun`；`C-c C-d` 显示 arglist。
+- 出口：在 `.lisp` buffer 里 `M-.` 跳到 `defun`；`C-c C-d` 显示 arglist；
+  agent 能用同一组数据回答「这个符号是什么/在哪定义/谁调用」。
 
-### L3 — REPL 接线（2–3 天）
+### L2 — REPL 接线（2–3 天，人侧 P2）
 
 - `lisp-interaction-mode`：`mode-evaluate` 实现 read/eval/print，返回
   `(values values printed)`，绑 `*package*` / `*readtable*`；`in-package` 更新 buffer
@@ -183,6 +191,16 @@ ASDF：
 - `M-p`/`M-n` 历史由 core REPL buffer 提供；包只提供 mode 与求值。
 - 出口：REPL 里 `(in-package :eikonal.lisp)` 后 `(lisp-mode)` 能跑；多行 defun 可提交；
   错误带 condition/restart，与 EP1 的形状一致。
+
+### L3 — font-lock + parens（5 天，人侧 P3，可晚于 0.1.0）
+
+- faces：`lisp-comment` / `lisp-string` / `lisp-keyword` / `lisp-symbol` /
+  `lisp-function-name` / `lisp-paren`；放 `faces.lisp`，用 `defface`。
+- 扫描器：字符串、`;` 注释、`#| |#`、`#\(`、`|sym|`；先整篇扫，按行范围产出
+  decorations；大文件走增量（按 `document-edit-epoch` 失效）。
+- 括号匹配高亮；`C-M-f/b` 前后括号（可后置）。
+- 出口：100k 行文件打开与一次编辑后的 font-lock 在预算内（以 `check-lisp-mode` 的
+  计时为准）；`check-lisp-mode` 覆盖 20+ 项。**不阻塞 AI 验收**：agent 不依赖字体颜色。
 
 ### L4 — 打包 / 文档 / 门禁（2–3 天）
 
@@ -251,28 +269,32 @@ core 不认识 Lisp 语法；包不认识 buffer/CLIM 之外的 GUI 细节。这
 - `check-package-runtime` 的 API 符号都有定义；
 - `package-install` → `package-load` → `unload-package` 三步演练。
 
-**手工：**
+**手工（AI 优先）：**
 
-1. 打开 `foo.lisp`，状态行显示 `Lisp`；`C-M-x` 求值当前 defun，echo 区显示值。
-2. `C-c C-k` 载入文件；错误进 `*Lisp*`，带 condition/restart。
-3. `M-.` 跳到定义；`C-c C-d` 显示 arglist。
-4. `C-c C-z` 进 `*Lisp*`，`(in-package :foo)` 后能解析 `foo:` 符号。
-5. font-lock：注释/字符串/括号/关键字着色；100k 行不卡。
+1. agent 通过 core 的 `eval` 工具，带 `:package` 打开 `.lisp` 并 `eval-defun`，
+   返回 `eval-result` plist（`:status/:printed/:condition/:image`）；不依赖 font-lock。
+2. agent 用 `describe` / `arglist` / `M-.` 的数据回答「这个符号是什么/在哪定义/谁调用」。
+3. 人打开 `foo.lisp`，状态行显示 `Lisp`；`C-M-x` 求值当前 defun，echo 区显示值。
+4. `C-c C-k` 载入文件；错误进 `*Lisp*`，带 condition/restart。
+5. `C-c C-z` 进 `*Lisp*`，`(in-package :foo)` 后能解析 `foo:` 符号。
+6. font-lock（P3）：注释/字符串/括号/关键字着色；100k 行不卡；**不阻塞 AI 验收**。
 
 ## 9. 跨仓顺序
 
 | 周 | core（EP1 / RP1） | `eikonal.lisp`（LS1） |
 | --- | --- | --- |
-| 1 | EP1 + R0（eval 原语） | repo 骨架、reader 单测（可先写） |
-| 2 | R1（模式协议 / eval-defun 命令） | L0（模式 + package + eval-defun） |
-| 3 | R2（REPL buffer） | L1（font-lock）/ L2（xref） |
-| 4 | R3（debugger / inspector） | L3（REPL 接线） |
-| 5 | R4（core / image） | L4（打包 / 文档） |
-| 6 | R5（child / socket / agent） | 发布 0.1.0；补审计 |
+| 1 | EP1 + A0（结构化 eval） | repo 骨架、reader 单测（可先写） |
+| 2 | A1（child + test） | L0（模式 + package + eval-defun） |
+| 3 | A2 / A3（inspect / core） | L0 收尾 + L1（xref / describe） |
+| 4 | A4（人的 REPL / debugger） | L2（REPL 接线） |
+| 5 | A5（socket / log / promotion） | L3（font-lock）+ L4（打包） |
 
-依赖是单向的：LS1 依赖 EP1 的 API 与 RP1 R1/R2 的 REPL buffer；RP1 不依赖 LS1。
-LS1 可以先用 text-mode + 默认 `CL-USER` 跑 L0 的 eval-defun，等 RP1 R1 落地后再接
-`mode-evaluate`。
+依赖是单向的：LS1 依赖 EP1 的 API 与 RP1 A1 的 `eval` / `eval-defun` 路径；RP1 不依赖
+LS1。LS1 可以先用 text-mode + 默认 `CL-USER` 跑 L0 的 eval-defun，等 EP1 的
+`buffer-package` / `mode-defun-bounds` 落地后再接 `mode-evaluate`。
+
+**AI 优先的顺序**：L0（package + eval-defun）和 L1（xref）先做；L2（REPL）跟 RP1 A4；
+L3（font-lock）可以晚于 0.1.0。
 
 ## 10. 风险
 
@@ -280,6 +302,7 @@ LS1 可以先用 text-mode + 默认 `CL-USER` 跑 L0 的 eval-defun，等 RP1 R1
   [STYLE.md](../../STYLE.md#L114-L121) 记过 Python 扫描器在这上面翻车）。用 Lisp 的
   `read` 做边界，不手写扫描器；只对「不完整」做条件判断。
 - **font-lock 性能**：100k 行整篇扫描可能超预算；先整篇 + 预算，再按行区间增量。
+  它对人有用、对 AI 无直接收益，所以放 L3，不阻塞 0.1.0。
 - **fasl 位置**：`compile-file` 的输出要落到 `_eikonal-fasl`/状态目录，不能写进源码树；
   加载前清 stale fasl。
 - **包边界**：一不小心就用 `eikonal.base::`；EP1 没升 stable 的能力先在 EP1 补，

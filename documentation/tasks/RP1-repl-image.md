@@ -1,153 +1,233 @@
-# RP1 — REPL 与 image：把活系统接回编辑器
+# RP1 — agent 的 eval/test 闭环与 image（人的 REPL 是第二客户端）
 
 > 状态：**design**；2026-11-12 建立，未开工。
-> 上位：[EP1](EP1-eval-protocol.md)（协议）、[architecture.md](../architecture.md) §1.0
-> （同一命令三个调用者）、[platform-roadmap.md](../platform-roadmap.md)（agent 自省，
-> 2026-11-07 起为历史参考）。
-> 跨仓：[LS1](LS1-eikonal-lisp-package.md) 只改 `../eikonal.lisp/`；本任务只改 eikonal
-> core，按 EP1 加 API，不碰 document/事务写路径。
+> **排序按 AI 收益**：先把 agent 的 `edit → compile → test → inspect → 再改` 闭环做通，
+> 人的 REPL / debugger / inspector UI 放 A4。
+> 上位：[EP1](EP1-eval-protocol.md)（协议）、[architecture.md](../architecture.md) §1.0、
+> [platform-roadmap.md](../platform-roadmap.md)（agent 自省，历史参考）。
+> 跨仓：[LS1](LS1-eikonal-lisp-package.md) 只改 `../eikonal.lisp/`；本任务改 eikonal core
+> 与 agent 工具层，不碰 document/事务写路径。
 > 相关：[api-stability.md](../api-stability.md)、[command-layer.md](../command-layer.md)、
 > [status.md](../status.md)。
 
 ## 0. 一句话
 
-先给「人」一个和 agent 同源的 eval 面（eval-expression / REPL / debugger / inspector），
-再给 image 三种时间尺度（core / generation / child），让编辑器从「改文件—重启」变成
-「边用边改」。
+先让 agent 拿到**结构化、隔离、可复现**的 eval/test/inspect 工具，再谈人用的
+REPL/debugger/inspector；image 的三种时间尺度（core / generation / child）都是为这条
+闭环服务的。
+
+## 0.1 为什么是这个顺序
+
+现在主要是 agent 写代码。它每天在做的事是：
+
+```text
+读文件 → editor-edit / 写文件 → 编译 → 跑测试/审计 → 看失败 → 再改
+```
+
+这条链上最贵的不是「打字」，是**反馈**：
+
+- 工具返回散文，模型要再解析；
+- 测试只能 shell + `@@@`，失败名和 checks 数不结构化；
+- eval 只能进 live image，风险高、审批多，失败还可能把编辑器弄坏；
+- 不知道 live image 是不是盘上那一版，测试结果可能对不上源码；
+- 失败只有字符串，没有 condition/restart/backtrace，agent 只能猜。
+
+所以 A0–A2 全部围绕 agent 的反馈质量；A4 的人侧 UI 是同一协议上的第二个客户端，
+可以用同样的 `eval-form`，但不阻塞 AI 闭环。
 
 ## 1. 现状（2026-11-12 核对）
 
 | 事实 | 依据 |
 | --- | --- |
 | 启动是 `sbcl --non-interactive`，没有 listener | [run.sh](../../run.sh#L51) |
-| 没有 `*debugger-hook*` / backtrace 面 | `grep debugger-hook` = 0；`trivial-backtrace` 只在 chat watchdog 用 |
+| agent 有 `lisp-eval` / `lisp-compile` / `lisp-load-*`，但结果拼成文本 | [harness-tool-registration.lisp](../../code/chat/harness/harness-tool-registration.lisp#L457-L520) |
+| `lisp-eval` 只接受一个 form 字符串，没有 package/timeout/output/restarts | 同上 |
+| 没有结构化测试工具；测试走 shell + `@@@` | `dev/audits/audit-support.lisp`、`dev/check-all.sh` |
+| `lisp-describe` 只到符号级，没有对象 path inspect | [platform-runtime.lisp](../../code/gui/clim-esa/platform-runtime.lisp) |
+| 没有 `*debugger-hook*` / backtrace 面 | `grep debugger-hook` = 0；`trivial-backtrace` 只在 chat watchdog |
 | 没有 `save-lisp-and-die` / core | `grep save-lisp-and-die` = 0 |
-| `.lisp` 没有 file-type，回落 text-mode | [text-mode.lisp](../../code/base/text-mode.lisp#L82) |
-| agent 已有 `lisp-eval` / `describe` / `callers` / `load-system` | [platform-write.lisp](../../code/gui/clim-esa/platform-write.lisp)、[platform-runtime.lisp](../../code/gui/clim-esa/platform-runtime.lisp) |
-| image 代际计数已有 | [platform-self.lisp](../../code/gui/clim-esa/platform-self.lisp#L12-L30) |
-| frame 线程交接已有，但只有一个 pending 槽 | [editor-tools.lisp](../../code/gui/clim-esa/editor-tools.lisp#L308)、`frame-editor-read` |
+| image 代际计数已有，但没有 source hash / stale | [platform-self.lisp](../../code/gui/clim-esa/platform-self.lisp#L12-L30) |
+| frame 线程交接已有，但只有一个 pending 槽 | [editor-tools.lisp](../../code/gui/clim-esa/editor-tools.lisp#L308) |
 | 命令结果已有 `:recoveries` | [command-outcome.lisp](../../code/gui/clim-esa/command-outcome.lisp#L95-L115) |
+| agent 动作空间已有 `editor-read` / `editor-act` / `runtime-read` / `runtime-dev` | [check-agent-eval.lisp](../../dev/audits/check-agent-eval.lisp#L28-L50) |
 
-结论：**agent 侧半个 REPL 已经在了；人侧零个；image 只有「代际」一个概念，没有 core、
-没有 fork。** 本任务补这三块。
+结论：**agent 有半个 REPL，但没有闭环；人侧是零。** RP1 先补 agent 那一半，
+再用人侧 UI 复用同一协议。
 
 ## 2. 目标与非目标
 
 **目标：**
 
-- 人在编辑器里 eval form、开 REPL、看 condition/restart/backtrace、inspect 对象；
-- 启动走 core，image 变化可追溯，风险形式可进 child image；
-- agent 的 `lisp-eval` 与人的 REPL 走同一个 `eval-form`（EP1）。
+- agent 能在一个隔离 image 里 eval、编译、跑测试/审计，拿到结构化结果；
+- 失败时拿到 condition / restarts / backtrace，能选 restart 或重试；
+- 每个结果带 image 身份（generation / core / source hash / stale），不测错版本；
+- live image 的写仍然需要显式 `:live` + 审批；
+- 人的 REPL / debugger / inspector 在 A4 作为第二客户端接上。
 
 **非目标：**
 
-- 不做 Swank/SLIME 兼容（R5 只做本地 socket）；
+- 不做 Swank/SLIME 兼容（A5 只做本地 socket）；
 - 不做「dump 活窗口」；
 - 不做多用户/远程；
-- 不改 document 写路径、事务、layout。
+- 不改 document 写路径、事务、layout；
+- 不要求 agent 用 REPL buffer（它用工具，不用 UI）。
 
 ## 3. 组件
 
 ```text
-code/gui/clim-esa/eval.lisp          eval-form / eval-string / 线程调度 / 结果 buffer
-code/gui/clim-esa/repl.lisp          *Lisp* buffer、history、prompt、C-j/C-RET
-code/gui/clim-esa/debugger.lisp      *Debugger*：condition/restarts/backtrace
-code/gui/clim-esa/inspector.lisp     M-x inspect：slots/entries/path
-code/gui/clim-esa/image.lisp         core metadata / generation / image-status
-code/gui/clim-esa/eval-socket.lisp   本地 socket（R5）
+code/gui/clim-esa/eval.lisp          eval-form / eval-string / eval-batch / 结果 plist
+code/gui/clim-esa/image.lisp         core metadata / generation / source hash / image-status
+code/gui/clim-esa/inspector.lisp     inspect-object：path -> slots/elements
+code/gui/clim-esa/debugger.lisp      condition/restarts/backtrace 的结构化捕获
+code/gui/clim-esa/repl.lisp          *Lisp* buffer（A4，人侧）
+code/gui/clim-esa/eval-socket.lisp   本地 socket（A5）
+code/chat/harness/harness-tool-registration.lisp
+                                     eval / run-test / run-audit / inspect / image-status 工具
+dev/eval-child.lisp                  child image 求值/测试入口
 dev/make-core.lisp                   core 构建
-dev/eval-child.lisp                  child image 求值
 ```
 
 ## 4. 阶段
 
-### R0 — 协议与核心 eval（3–5 天）
+### A0 — 结构化 eval 工具（3–5 天）
 
-- `eval.lisp`：`eval-form` / `eval-string`、`:worker` / `:frame` / `:child` 分派、
+**目标：先让 agent 拿到数据，不再解析散文。**
+
+- `eval.lisp`：`eval-form` / `eval-string`、`:worker` / `:frame` / `:child` 分派骨架、
   timeout、取消句柄、`*frame-thread*` 断言。
-- `frame-editor-read` 单槽 → 队列。现在一次只能一个 pending，REPL 和聊天工具会抢；
-  同一 frame 线程重入仍直接调用（`editor-call-on-frame` 已有这条短路），队列只处理
-  跨线程请求。
-- `*Lisp*` 结果 buffer：`prin1` 截断、错误着色、`q` 关闭。
-- 命令：`eval-expression`（`M-:`）、`eval-last-sexp`（`C-x C-e`）、`eval-buffer`
-  （`M-x`）。
-- 审计：`check-eval-protocol`（静态白名单 + 线程断言 + 结果形状）。
-- 出口：`M-:` 能 eval `(+ 1 2)`；`(error "x")` 进 `*Lisp*` 并带 condition；
-  `(loop)` 可 `C-g`；`EIKONAL_RUN=0 ./run.sh` 构建。
+- `platform-query` 新增 `:eval`，返回 EP1 的 `eval-result-plist`；
+  `lisp-eval` 工具改成消费 plist，不再 `(format nil "~a~%→ ~a" ...)`。
+- 结果里带 `:condition` / `:restarts` / `:output` / `:generation`；失败用 `:is-error`。
+- 最小 `M-:`（dogfood，人也能验证协议）；完整 REPL 留 A4。
+- `check-eval-protocol`（静态白名单 + 线程断言 + 结果形状）；
+  `check-agent-eval` 加一个 `runtime-dev` 的 eval 任务。
 
-### R1 — 模式与 eval-defun（3–5 天）
+> A0 阶段 child 入口还没接：agent 的 `eval` 暂时 `:live` + 审批，先把结构化结果做出来；
+> A1 再翻成 child 默认。不要为了让 A0 好写就把 live 默认开放给 agent。
 
-- `mode-evaluate` / `mode-defun-bounds` / `buffer-package` 的 core 泛型与默认方法。
-- `eval-defun`（`C-M-x`）、`eval-region`（`C-c C-r`）、`compile-defun`（`C-c C-c`）、
-  `load-file`（`C-c C-k`）——core 命令，边界由 mode 给；Lisp 实现留给 LS1。命令不进
-  `eikonal.api` 导出表（[EP1](EP1-eval-protocol.md) §8），API 只出 `eval-form` 等函数。
-- `in-package` 求值后更新 buffer package。
-- 出口：在 `.lisp` buffer（LS1 未装时用 text-mode + 默认 CL-USER）能 eval-defun；
-  `check-eval-protocol` 加 defun/region 用例。
+**出口：** agent 的 `lisp-eval` 返回稳定 plist；`(error "x")` 带 condition/restarts；
+`(+ 1 2)` 的 `:printed` 是 `"3"`；`check-agent-eval` 新任务过。
 
-### R2 — REPL buffer（5 天）
+### A1 — child image + 测试工具（5–7 天）
 
-- `*Lisp*` 改为真正的 REPL：prompt + 可编辑输入 + 只读输出；`C-j` / `C-RET` 提交；
-  `C-c C-k` load；`C-c C-z` 从 lisp buffer 切回。
-- history（`M-p`/`M-n`）、TAB 补全（符号/包/命令，复用 `completion`）、多行 incomplete。
-- `C-g` 取消、`C-c C-c` 打断、`q` 退出。
-- 出口：REPL 里能 `(in-package :eikonal)`、多行 `defun`、错误后继续；
-  `check-repl` 覆盖 20+ 项。
+**目标：agent 的默认实验在一次性 image 里跑，失败不碰编辑器。**
 
-### R3 — debugger + inspector（5–7 天）
+- `dev/eval-child.lisp`：`--core` 子进程、stdin form、stdout `eval-result-plist`、
+  timeout/kill；没有 core 时回源加载（慢，但可用）。
+- `eval-in-child`：agent `eval` 默认 `:child`；`:live` 显式才进 live。child 不受
+  `EIKONAL_AGENT_RUNTIME_WRITE` 限制（不碰 live image），但仍跑
+  `platform-write-check-form` 的符号闸；它不是 OS 沙箱，文件/网络/子进程与 shell 工具
+  同一套信任模型。
+- child profile：`:core`（默认，最小）/ `:workspace`（core + 同级 `eikonal.*` 包）/
+  `:user`（再加 config，显式才用）。包开发用 `:workspace`，不要用 live image 代替测试。
+- child 从**盘上**读文件：来源 buffer 有未保存修改时，`run-test` / `run-audit` 默认拒绝
+  并提示；`eval` 可以把 buffer 文本传进 child（`:buffer`），或显式 `:save-first t`。
+  不要让 agent 测「盘上旧代码」还以为是刚改的版本。
+- `run-test` / `run-audit`：在 child image 里跑一个测试/审计，返回
+  `(:checks N :failures M :failed-names (...) :duration-ms ... :log-path "...")`；
+  不再让 agent 用 shell 解析 `@@@`。`run-audit` 支持 `:changed t` / `:paths`，
+  复用 `dev/audits/manifest.sexp` 的映射，只跑受影响的审计。
+- 编译诊断：`lisp-compile` / `lisp-load-file` 返回 `:warnings`
+  `(:file :line :message :severity)`，不是一坨 stdout；优先 `handler-bind` 收
+  `compiler-note` / `compiler-warning`，拿不到 source 的给原文，不假装有行号。
+- `eval-batch`：一组 form 在同一个 child image 里跑，减少往返。
+- `image-status` / `source-hash` 的最小版本：source 侧用 `git HEAD` + dirty 标记；
+  每个结果带 `:image (:source-hash ... :stale ...)`。A3 再补 core id / built-at /
+  loaded systems。
+- core 命令：`eval-defun` / `eval-region` / `compile-defun` / `load-file`；边界与包由
+  mode 的 `mode-defun-bounds` / `buffer-package` 给，agent 可调用时显式
+  `:agent-callable :yes`。包不重复注册同名命令。
+- `check-agent-eval` 加 child/test/batch 任务；工具表里 `runtime-dev` 加
+  `eval` / `run-test` / `run-audit`。
+- 工具改名：`lisp-eval` → `eval`（child 默认）/ `eval-live`（live 审批）；
+  `lisp-eval` 留一个版本的别名，`check-agent-eval` 的工具表同步。
+- `check-agent-loop`：脚本化（无模型）跑 `edit → child eval → run-test → 修 → 再测试`，
+  断言每一步的结构化结果与最终绿；这是 AI-first 的端到端见证。
 
-- `*Debugger*`：`handler-bind` 捕获 condition/restarts/backtrace；worker 线程阻塞等
-  frame 选择；数字选 restart；`q` abort；`R` retry。
-- 关键取舍：`handler-case` 一旦 unwind，restart 就没了，所以必须在 `handler-bind` 里
-  停住 worker，让 frame 线程读选择。v1 只支持 `:retry` / `:abort`；R3 再加任意 restart。
-- `M-x inspect`：presentation 对象 → slots/entries；`TAB` 展开、`C-c C-s` set-slot
-  （带确认）、`q` 退出。
-- 出口：`(error "x")` 打开 debugger，选 `:retry` 重跑；inspect 一个 buffer/decoration/
-  chat message；`check-debugger` / `check-inspector` 绿。
+**出口：** agent 用「child eval → run-test → 拿失败名」跑完一个红/绿循环；
+child 崩溃不影响编辑器；source hash 不符时结果 `:stale t`；`check-agent-eval` 新任务过。
 
-### R4 — image（5 天）
+### A2 — inspect / backtrace / restarts（5 天）
+
+**目标：失败不是字符串，是可操作的对象。**
+
+- `inspect-object`：按 path 看对象/槽/数组/缓冲区/装饰；结果
+  `(:type :slots :elements :doc :path)`；`inspect` 工具进 `runtime-read`。
+- `backtrace`：结构化帧（`:index :function :source :line`）；child 里由子进程
+  `prin1` 输出，不靠解析 stderr。
+- `restarts`：条件还活着时捕获 `(:name :label :description)`；agent 带 `:restart :retry`
+  重试；live debugger 的阻塞选择留 A4。
+- `check-eval-protocol` 覆盖 condition/restart/backtrace；`check-inspector`。
+
+**出口：** agent 能 inspect 一个 buffer/decoration/chat message；失败结果带
+backtrace + restarts；`:restart :retry` 能重跑。
+
+### A3 — base core + 快速 child（5 天）
+
+**目标：让整条闭环快，而且知道测的是哪一版。**
 
 - `dev/make-core.lisp`：load 系统（无 frame、无 SDL、无 config）→
   `save-lisp-and-die` → `_eikonal-fasl/eikonal.core`。
 - `run.sh --core` / `EIKONAL_CORE=1`：core 存在且不 stale 就用；否则回源并打印原因。
-- `image.lisp`：core metadata（`git HEAD` / dirty / `dev/versions.sexp` / built-at）、
-  `image-status`、modeline 的 `gen N` / `stale` 标记。
-- 出口：冷启动比源加载快一个数量级（目标 < 0.5s，实测为准）；`image-status` 能说清
-  core/代际/漂移；`check-image` 覆盖元数据与 stale 判定。
+- `image.lisp`：core metadata（`git HEAD` / dirty / `dev/versions.sexp` / built-at /
+  source hash / loaded systems）、`image-status`；A1 的 `:stale` 判定接上 core id。
+- 每个 eval 结果带完整 `:image`；source hash 与 core 不符时 `:stale t`。
+- child 是独立进程：多个 subagent 可以各跑一个 child，不抢 live image 的全局锁；
+  这是 AI 并行实验的便宜实现。
+- `check-image` 覆盖 metadata/stale；child 默认用 core，warm eval 目标 < 1s。
 
-### R5 — child + socket + agent 统一（5–7 天）
+**出口：** `--core` 冷启动比源加载快一个数量级（目标 < 0.5s，实测为准）；
+agent 在 stale image 上测试时会被明确告知；child eval 明显变快。
 
-- `dev/eval-child.lisp` + `eval-in-child`：`--core` 子进程、stdin form、stdout plist、
-  timeout/kill。
+### A4 — 人的第二客户端（5–7 天）
+
+**目标：同一协议上的人侧 UI，不另造一套 eval。**
+
+- `*Lisp*` 结果 buffer / REPL：prompt + 可编辑输入 + 只读输出；`C-j` / `C-RET` 提交；
+  history、TAB 补全、多行 incomplete。
+- `*Debugger*`：condition/restarts/backtrace；数字选 restart；`q` abort；`R` retry。
+- `M-x inspect`：presentation 对象 → slots/entries；`TAB` 展开、`C-c C-s` set-slot。
+- `check-repl` / `check-debugger` / `check-inspector` 的 headless 部分。
+
+**出口：** 人能 `M-:`、开 REPL、选 restart、inspect；这些全部走 A0 的 `eval-form`，
+没有第二条求值路径。
+
+### A5 — socket / 共享日志 / 提升（5 天）
+
+**目标：让外部客户端、人的操作和 agent 的实验汇到同一条可回放的日志。**
+
 - `eval-socket.lisp`：Unix domain socket（`EIKONAL_STATE_DIR` 下，0600），
-  `:eval` / `:describe` / `:inspect` / `:generation` / `:cancel`；默认关，
-  `EIKONAL_REPL_SOCKET=1` 开。
-- `platform-lisp-eval` 改走 `eval-form`（`source :tool`、`approval :ask`、
-  `thread :worker`），保留 `EIKONAL_AGENT_RUNTIME_WRITE` 与逐次审批。
-- 新工具：`eval` / `inspect` / `restarts` / `image`（harness 侧注册）；返回 EP1 的 plist。
-- 出口：agent 通过工具 eval、拿 condition/restarts、重试；socket 客户端能 eval；
-  `check-eval-protocol` 的「一条路径」断言绿。
+  `:eval` / `:inspect` / `:image-status` / `:cancel`；默认关，`EIKONAL_REPL_SOCKET=1` 开。
+- eval log：每次 agent/human eval / compile / load / test 记一条
+  `(:caller :form :package :image :result :approval :time)`；agent 能引用，人能查。
+- 提升工作流：child 里验证通过的改动 → `lisp-load-file` / `lisp-load-system` 进 live
+  （`approval :ask`）→ generation +1；失败可回退到冷启动。
+- `check-eval-protocol` 的「一条路径」断言绿；socket 客户端 smoke test。
+
+**出口：** 外部客户端能 eval/inspect；agent 能引用 eval log；child → live 的提升有
+一条明确、可审批的路径。
 
 ## 5. 文件所有权
 
 | 文件 | 动作 |
 | --- | --- |
-| `code/gui/clim-esa/eval.lisp` | 新增 |
-| `code/gui/clim-esa/repl.lisp` | 新增 |
-| `code/gui/clim-esa/debugger.lisp` | 新增 |
-| `code/gui/clim-esa/inspector.lisp` | 新增 |
-| `code/gui/clim-esa/image.lisp` | 新增 |
-| `code/gui/clim-esa/eval-socket.lisp` | 新增（R5） |
-| `code/gui/clim-esa/eikonal.editor.asd` | 加组件（顺序见下） |
+| `code/gui/clim-esa/eval.lisp` | 新增（A0） |
+| `code/gui/clim-esa/image.lisp` | 新增（A3） |
+| `code/gui/clim-esa/inspector.lisp` | 新增（A2/A4） |
+| `code/gui/clim-esa/debugger.lisp` | 新增（A2/A4） |
+| `code/gui/clim-esa/repl.lisp` | 新增（A4） |
+| `code/gui/clim-esa/eval-socket.lisp` | 新增（A5） |
+| `code/chat/harness/harness-tool-registration.lisp` | 新工具/结构化结果（A0–A3） |
+| `code/gui/clim-esa/platform-runtime.lisp` / `platform-write.lisp` / `platform-self.lisp` | 新增 query op（A0–A3） |
 | `code/gui/clim-esa/editor-tools.lisp` | 单槽 → 队列、线程断言（只改这一处共享文件） |
-| `code/gui/clim-esa/base/eikonal.editor.base.asd` | 若 `eval` 放 base 才动；默认不动 |
-| `code/gui/clim-esa/packages.lisp` | 导出新增符号（若需要） |
+| `code/gui/clim-esa/eikonal.editor.asd` | 加组件（顺序见下） |
 | `code/api/api-manifest.sexp`、`code/api/packages.lisp`、`code/api/surface.lisp` | EP1 共管，v14 |
 | `code/package/manifest.lisp` | `+runtime-api-version+` 14 |
 | `run.sh` | `--core` / 回退 |
 | `dev/bootstrap.lisp` | core 恢复后的源码注册 |
-| `dev/make-core.lisp`、`dev/eval-child.lisp` | 新增 |
-| `dev/audits/check-eval-protocol.lisp`、`check-repl.lisp`、`check-image.lisp`、`check-debugger.lisp` | 新增 |
+| `dev/make-core.lisp`、`dev/eval-child.lisp` | 新增（A3/A1） |
+| `dev/audits/check-agent-eval.lisp` | 新任务、工具表/指纹（A0–A5） |
+| `dev/audits/check-eval-protocol.lisp`、`check-image.lisp`、`check-repl.lisp`、`check-debugger.lisp`、`check-inspector.lisp` | 新增 |
 | `dev/audits/manifest.sexp`、`dev/audits/groups.sexp` | 登记审计 |
 | `documentation/*.md` | 按阶段更新 |
 
@@ -157,64 +237,86 @@ document surface（除导出）；这些是别的窗口的地盘。
 组件顺序（`eikonal.editor.asd`）：
 
 - `eval` 放在 `editor-tools` 之后（用 `editor-call-on-frame`）；
-- `repl` 放在 `document-editor` 之后（用 document-surface）；
-- `debugger` / `inspector` 放在 `help` 之后；
+- `inspector` / `debugger` 放在 `help` 之后；
 - `image` 放在 `gui` 之后；
-- `eval-socket` 放最后。
+- `repl` 放在 `document-editor` 之后（A4）；
+- `eval-socket` 放最后（A5）。
 
 具体行由窗口按 asd 现状插，注释写清「为什么排在这里」。
 
-## 6. 验收
+## 6. 验收（AI-first）
 
-- `EIKONAL_RUN=0 ./run.sh` 构建。
-- `./dev/check-all.sh --only 'eval-*,repl-*,image-*,debugger-*'` 绿；`make check` 绿。
-- 手工：
-  1. `M-:` `(+ 1 2)` → `3`；`(error "x")` → `*Lisp*` 带 condition。
-  2. `*Lisp*` REPL 多行 defun、`in-package`、`C-g`。
-  3. `*Debugger*` 选 restart；`M-x inspect` 一个 buffer。
-  4. `--core` 冷启动计时；`image-status`。
-  5. agent tool `lisp-eval` 走同一结果形状（审批仍生效）。
-- 审计：`check-eval-protocol`（一条路径/线程/结果）、`check-repl`、`check-image`、
-  `check-debugger`；全部进 `manifest.sexp`，`groups.sexp` 按基座分组。
+**预期收益（数字以实测为准，不写死）：**
+
+| 指标 | 现状 | 目标 |
+| --- | --- | --- |
+| agent 的 edit→test 反馈 | shell + 冷启动，分钟级 | child + core，秒级 |
+| 失败信息 | 一行文本 | condition / restarts / backtrace |
+| 测试结果 | `@@@` 文本 | `:checks/:failures/:failed-names` |
+| 风险实验 | live + 审批 | child，无审批 |
+| 版本判断 | generation | source hash + stale + core id |
+| 人机协作 | 人看 diff | child 验证 → live 提升，一次审批 |
+
+- `EIKONAL_RUN=0 ./run.sh` 构建；`check-agent-eval` 的 Tier A 新任务全过。
+- **闭环**：agent 用一个工具序列完成「改文件 → child 编译/加载 → 跑测试 → 拿失败名
+  + condition/backtrace → 选 restart/重试 → 通过」，全程无人工。
+- **结构化**：`eval` / `run-test` / `run-audit` / `inspect` / `image-status` 返回稳定
+  plist；工具 handler 里没有 `"→"` 之类的 prose 解析。
+- **隔离**：agent 默认 `:child`；live 需要 `:live` + 审批；child 崩了不影响编辑器。
+- **stale**：source hash 与 image 不符时 `:stale t`；agent 不会把旧代结果当已验证。
+- **测试**：`run-test` 返回 `:checks/:failures/:failed-names/:duration-ms/:log-path`；
+  `@@@` 不再由 agent 解析。
+- **性能**：warm core 的 child eval < 1s；`--core` 冷启动 < 0.5s（实测为准）。
+- **人侧**（A4，不阻塞 A0–A3）：`M-:`、`*Lisp*`、`*Debugger*`、`M-x inspect` 可用。
+- **审计**：`check-eval-protocol`、`check-image`、`check-repl`、`check-debugger`、
+  `check-inspector` 全绿；`manifest.sexp` 登记。
 
 ## 7. 风险与回退
 
-- **线程**：`editor-call-on-frame` 目前只允许一个 pending；REPL + 聊天会抢。先改队列，
-  再加 REPL。回退：REPL 的 `:frame` 形式暂时拒绝并提示。
-- **image 损坏**：人 REPL 可以 `defclass`/`load-system`；文档写明「坏了冷启动」；
-  agent 仍走 `:child` 或审批。回退：core 只是启动优化，删掉不影响源加载。
-- **core 与 SDL/CLIM**：只能在开 frame 前 dump；若 restore 后 SDL 初始化失败，
-  `--core` 回退源加载，core 标记 `:unsupported`。
-- **取消**：`interrupt-thread` 可能留锁；文档写明，不保证；`:child` 是干净路径。
-- **安全**：socket 默认关；0600；agent eval 的部署闸不动。
+- **child 与审计的冷启动假设**：有些审计假设冷启动/独占；`run-audit` 先在 child 里跑，
+  不可重入的标 `:cold-only`，不在 live/child 里跑。回退：agent 仍可用 shell 跑
+  `dev/check-all.sh`。
+- **core 与 SDL/CLIM**：只能在开 frame 前 dump；restore 后 SDL 初始化失败就回退源加载，
+  core 标 `:unsupported`。回退：删 core 不影响源加载。
+- **live image 损坏**：人 REPL 可以 `defclass`/`load-system`；agent 的 live 写仍要审批。
+  回退：冷启动。
+- **线程**：`editor-call-on-frame` 目前只允许一个 pending；先改队列，再加 REPL。
+  回退：REPL 的 `:frame` 形式暂时拒绝并提示。
+- **工具表/指纹**：新增工具会改变 `check-agent-eval` 的 fingerprint；每次加工具都要
+  同步 `*eval-mode-tools*` 与基线，不能只改工具不改审计。
+- **审批疲劳**：如果 child 也要审批，AI 的收益就没了；child 默认 `:none`，
+  只有 live 提升才 `:ask`。这是本任务最重要的策略选择。
 
 ## 8. 结果
 
 （未开工。）
 
-## 附录 A：键位
+## 附录 A：人侧键位（A4）
 
 | 键 | 命令 | 阶段 |
 | --- | --- | --- |
-| `M-:` | eval-expression | R0 |
-| `C-x C-e` | eval-last-sexp | R0 |
-| `C-M-x` | eval-defun | R1 |
-| `C-c C-r` | eval-region | R1 |
-| `C-c C-c` | compile-defun | R1 |
-| `C-c C-k` | load-file | R1 |
-| `C-j` / `C-RET` | repl-submit | R2 |
-| `C-c C-z` | switch-to-repl | R2 |
-| `C-g` | eval-cancel | R2 |
-| `M-x inspect` | inspect | R3 |
+| `M-:` | eval-expression | A0（最小）/ A4 |
+| `C-x C-e` | eval-last-sexp | A4 |
+| `C-M-x` | eval-defun | A4 |
+| `C-c C-r` | eval-region | A4 |
+| `C-c C-c` | compile-defun | A4 |
+| `C-c C-k` | load-file | A4 |
+| `C-j` / `C-RET` | repl-submit | A4 |
+| `C-c C-z` | switch-to-repl | A4 |
+| `C-g` | eval-cancel | A4 |
+| `M-x inspect` | inspect | A4 |
 
-> `C-c C-c` / `C-c C-k` 在 R1 先绑 core 命令；LS1 装上后由 `lisp-mode` 覆盖成
+> `C-c C-c` / `C-c C-k` 在 A4 先绑 core 命令；LS1 装上后由 `lisp-mode` 覆盖成
 > 「编译当前 defun / load 当前文件」的语义。
 
 ## 附录 B：审计草案
 
 - `check-eval-protocol`：静态扫 `code/` 里的裸 `eval`，白名单只许减；运行时跑
   `eval-form` 的四种 source、线程断言、`incomplete-form`、`(error "x")` 的
-  condition/restarts。
-- `check-repl`：headless 建 frame，跑 `*Lisp*` 的 submit/history/多行/取消。
+  condition/restarts/backtrace。
+- `check-agent-eval`：给 `runtime-dev` 加 child eval / run-test / run-audit 任务，
+  给 `runtime-read` 加 inspect / image-status；工具表与 fingerprint 同步。
+- `check-agent-loop`：无模型、脚本化的 `edit → child eval → run-test → 修 → 再测试`；
+  断言结构化结果、`:stale`、`:failed-names` 与最终绿。
 - `check-image`：core metadata 的 sexp 形状、stale 判定、`image-status` 输出。
-- `check-debugger`：`handler-bind` 捕获、restart 列表、`q` 后 worker 退出。
+- `check-repl` / `check-debugger` / `check-inspector`：A4 的 headless 部分。
