@@ -77,6 +77,36 @@ proper REPL buffer; the command path already feeds it).")
             (mini:display-message "eval-defun：~a" condition))))))
 
 (eikonal.editor.base:define-user-command
+    (eval-last-sexp :name "Evaluate last sexp"
+                    :command-table global-table
+                    :safety :write
+                    :approval :never
+                    :undo-group nil
+                    :agent-callable :no)
+    ()
+  "Evaluate the top-level form ending at or around point (C-x C-e)."
+  (let ((buffer (current-buffer)))
+    (if (null buffer)
+        (mini:display-message "没有当前缓冲区。")
+        (handler-case
+            (let* ((offset (%buffer-character-offset buffer))
+                   (mode (base:buffer-mode buffer))
+                   (text (eikonal.document:document-plain-text buffer)))
+              (multiple-value-bind (start end)
+                  (base:mode-defun-bounds mode buffer (max 0 (1- offset)))
+                (let ((form (subseq text start end)))
+                  (let ((result (eval-string form
+                                             :source :command
+                                             :caller :human
+                                             :thread :worker
+                                             :read-eval t
+                                             :package (base:buffer-package buffer))))
+                    (present-eval-result form result)
+                    (mini:display-message "~a" (eval-result-summary result))))))
+          (error (condition)
+            (mini:display-message "eval-last-sexp：~a" condition))))))
+
+(eikonal.editor.base:define-user-command
     (eval-expression :name "Evaluate expression"
                      :command-table global-table
                      :safety :write
@@ -107,4 +137,5 @@ proper REPL buffer; the command path already feeds it).")
            (mini:display-message "~a" (eval-result-summary result))))))))
 
 (bind-key 'global-table '(#\x :control :meta) 'eval-defun)
+(bind-key 'global-table '((#\x :control) (#\e :control)) 'eval-last-sexp)
 (bind-key 'global-table '(#\: :meta) 'eval-expression)
