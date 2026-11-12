@@ -800,6 +800,44 @@ proper REPL buffer; the command path already feeds it).")
                do (format out "~d: ~a~%" index form))))))
 
 (eikonal.editor.base:define-user-command
+    (lisp-insert-repl-history :name "Insert Lisp REPL history entry"
+                              :command-table global-table
+                              :safety :read
+                              :approval :never
+                              :undo-group nil
+                              :agent-callable :no)
+    ()
+  "Insert a REPL history form into the *Lisp REPL* input tail (M-x)."
+  (let ((buffer (current-buffer)))
+    (if (not (and buffer (string= (base:buffer-name buffer) "*Lisp REPL*")))
+        (mini:display-message "当前缓冲区不是 *Lisp REPL*。")
+        (multiple-value-bind (line cancelled-p)
+            (read-minibuffer-line
+             (eikonal.clim:frame-standard-input eikonal.clim:*application-frame*)
+             (format nil "REPL history index 0..~d: "
+                     (1- (length *lisp-repl-history*)))
+             :default "0")
+          (if cancelled-p
+              (mini:display-message "取消。")
+              (let* ((index (ignore-errors
+                             (parse-integer (string-trim '(#\Space #\Tab) line))))
+                     (form (and index (nth index *lisp-repl-history*))))
+                (if (null form)
+                    (mini:display-message "索引无效。")
+                    (let* ((text (eikonal.document:document-plain-text buffer))
+                           (new-text (concatenate 'string text form
+                                                  (string #\Newline))))
+                      (base:fill-text-buffer-from-stream
+                       buffer (make-string-input-stream new-text))
+                      (let* ((lines (uiop:split-string new-text
+                                                       :separator '(#\Newline)))
+                             (last-line (car (last lines))))
+                        (edit:move-cursor-to-line (edit:point buffer)
+                                                  (1- (length lines))
+                                                  (length last-line)))
+                      (mini:display-message "已插入历史 ~d。" index)))))))))
+
+(eikonal.editor.base:define-user-command
     (lisp-run-repl-history :name "Run Lisp REPL history entry"
                            :command-table global-table
                            :safety :write
