@@ -86,6 +86,10 @@
             (eq :user (eikonal.editor.base:command-visibility
                        'eikonal.editor.base::lisp-repl-submit))))
 
+(check "lisp-run-repl-history is a registered user command"
+       (eq :user (eikonal.editor.base:command-visibility
+                  'eikonal.editor.base::lisp-run-repl-history)))
+
 (check "lisp-repl-last is a registered user command"
        (eq :user (eikonal.editor.base:command-visibility
                   'eikonal.editor.base::lisp-repl-last)))

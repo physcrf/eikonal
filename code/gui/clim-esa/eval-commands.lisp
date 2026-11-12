@@ -800,6 +800,41 @@ proper REPL buffer; the command path already feeds it).")
                do (format out "~d: ~a~%" index form))))))
 
 (eikonal.editor.base:define-user-command
+    (lisp-run-repl-history :name "Run Lisp REPL history entry"
+                           :command-table global-table
+                           :safety :write
+                           :approval :never
+                           :undo-group nil
+                           :agent-callable :no)
+    ()
+  "Re-evaluate a REPL history entry by index (M-x)."
+  (multiple-value-bind (line cancelled-p)
+      (read-minibuffer-line
+       (eikonal.clim:frame-standard-input eikonal.clim:*application-frame*)
+       (format nil "REPL history index 0..~d: "
+               (1- (length *lisp-repl-history*)))
+       :default "0")
+    (if cancelled-p
+        (mini:display-message "取消。")
+        (let* ((index (ignore-errors
+                       (parse-integer (string-trim '(#\Space #\Tab) line))))
+               (form (and index (nth index *lisp-repl-history*)))
+               (buffer (current-buffer))
+               (package (if buffer (base:buffer-package buffer) *package*)))
+          (if (null form)
+              (mini:display-message "索引无效。")
+              (let ((result (eval-string form
+                                         :source :command
+                                         :caller :human
+                                         :thread :worker
+                                         :read-eval t
+                                         :package package)))
+                (when buffer
+                  (eikonal.lisp-mode:refresh-buffer-package buffer))
+                (present-eval-result form result)
+                (mini:display-message "~a" (eval-result-summary result))))))))
+
+(eikonal.editor.base:define-user-command
     (lisp-repl-last :name "Lisp REPL last form"
                     :command-table global-table
                     :safety :write
