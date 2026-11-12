@@ -135,6 +135,9 @@ proper REPL buffer; the command path already feeds it).")
 (defvar *lisp-repl-input-pane* nil
   "The split pane showing *Lisp REPL*, if one has been made.")
 
+(defvar *lisp-repl-input-start* 0
+  "Character offset where the current *Lisp REPL* input begins.")
+
 (eikonal.editor.base:define-user-command
     (lisp-repl-buffer :name "Lisp REPL buffer"
                       :command-table global-table
@@ -145,8 +148,11 @@ proper REPL buffer; the command path already feeds it).")
     ()
   "Open the *Lisp REPL* input buffer in a split pane (M-x)."
   (let ((buffer (or *lisp-repl-input-buffer*
-                    (base:make-text-buffer-from-string
-                     "" :mode eikonal.lisp-mode:lisp-mode))))
+                    (let ((header
+                            ";; *Lisp REPL* — type forms after this line; C-c C-j evaluates the tail.~%"))
+                      (setf *lisp-repl-input-start* (length header))
+                      (base:make-text-buffer-from-string
+                       header :mode eikonal.lisp-mode:lisp-mode)))))
     (setf (base:buffer-name buffer) "*Lisp REPL*"
           *lisp-repl-input-buffer* buffer)
     (let ((pane *lisp-repl-input-pane*))
@@ -165,29 +171,38 @@ proper REPL buffer; the command path already feeds it).")
                       :undo-group nil
                       :agent-callable :no)
     ()
-  "Evaluate the whole *Lisp REPL* input buffer (C-c C-j), then clear it."
+  "Evaluate the *Lisp REPL* tail after the last result, append the result, and clear the tail."
   (let ((buffer (current-buffer)))
     (if (not (and buffer (string= (base:buffer-name buffer) "*Lisp REPL*")))
         (mini:display-message "当前缓冲区不是 *Lisp REPL*。")
-        (let* ((text (string-trim '(#\Space #\Tab #\Newline #\Return)
-                                  (eikonal.document:document-plain-text buffer)))
+        (let* ((text (eikonal.document:document-plain-text buffer))
+               (start (min *lisp-repl-input-start* (length text)))
+               (input (string-trim '(#\Space #\Tab #\Newline #\Return)
+                                   (subseq text start)))
                (package (base:buffer-package buffer)))
-          (if (zerop (length text))
+          (if (zerop (length input))
               (mini:display-message "REPL 输入为空。")
-              (let ((result (eval-string text
-                                         :source :command
-                                         :caller :human
-                                         :thread :worker
-                                         :read-eval t
-                                         :package package)))
-                (present-eval-result text result)
+              (let* ((result (eval-string input
+                                          :source :command
+                                          :caller :human
+                                          :thread :worker
+                                          :read-eval t
+                                          :package package))
+                     (summary (eval-result-summary result))
+                     (new-text (format nil "~a~&;; => ~a~%" text summary)))
                 (base:fill-text-buffer-from-stream
-                 buffer (make-string-input-stream ""))
+                 buffer (make-string-input-stream new-text))
+                (setf *lisp-repl-input-start* (length new-text))
                 (when (and *lisp-repl-input-pane*
                            (eikonal.clim:sheet-grafted-p *lisp-repl-input-pane*))
                   (show-buffer buffer eikonal.clim:*application-frame*
                                *lisp-repl-input-pane*))
-                (mini:display-message "~a" (eval-result-summary result))))))))
+                (let* ((lines (uiop:split-string new-text :separator '(#\Newline)))
+                       (last-line (car (last lines))))
+                  (edit:move-cursor-to-line (edit:point buffer)
+                                            (1- (length lines))
+                                            (length last-line)))
+                (mini:display-message "~a" summary)))))))
 
 (eikonal.editor.base:define-user-command
     (lisp-repl-last :name "Lisp REPL last form"
