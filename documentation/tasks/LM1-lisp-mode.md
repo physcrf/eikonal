@@ -251,7 +251,8 @@ reader 单测，等 EP1 A0 落地后再接 `mode-evaluate`。
   `mode-symbol-at-point` 在 lisp-mode 里按 token 取符号；
   `help-symbol-at-point` 优先用它，所以 `M-.` / `M-?` / `C-c C-d` / `C-h`
   在 `.lisp` buffer 里默认拿到光标下的 Lisp 符号。
-- `C-c C-d` 绑到现有 `describe-symbol`；`M-.` / `M-?` 仍是全局 xref 命令。
+- `C-c C-d` 绑到 `lisp-describe-symbol-at-point`：直接描述光标下符号，不再
+  先弹迷你缓冲；`M-.` / `M-?` 仍是全局 xref 命令。
 - L2 最小 REPL：`M-x lisp-repl`（`C-c C-r`）在迷你缓冲里循环读 form，
   `incomplete-form` 时继续提示 `Lisp...` 续读，Escape/空输入退出；结果进 `*Lisp*`。
   `M-x lisp-repl-last` 重跑最近一个完整 form（历史最多 50 条）；迷你缓冲里
@@ -269,9 +270,10 @@ reader 单测，等 EP1 A0 落地后再接 `mode-evaluate`。
   后重扫 buffer 的 `IN-PACKAGE`，求值 `(in-package ...)` 会更新后续 form 的包。
 - `C-c C-k` `lisp-load-file`：从磁盘 `LOAD` 当前 buffer 的文件；缓冲区有
   未保存修改时询问，输入 `save` 先保存再加载，回车取消。
-- `dev/audits/check-lisp-mode.lisp`：22 项全绿（file-type、package、eval、
+- `dev/audits/check-lisp-mode.lisp`：23 项全绿（file-type、package、eval、
   defun/region bounds、region 文本边界、result / last-error 命令、lisp-repl /
   lisp-repl-last、buffer REPL、font-lock refresh、eval-last-sexp / eval-expression /
-  eval-defun / eval-region / load-file 注册、font-lock、incremental font-lock、
-  symbol-at-point、package refresh、change listener、last in-package）。
+  eval-defun / eval-region / load-file / describe-at-point 注册、font-lock、
+  incremental font-lock、symbol-at-point、package refresh、change listener、
+  last in-package）。
 - 未做：buffer 内输入行、历史导航、`C-g` 取消当前求值。

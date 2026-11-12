@@ -80,6 +80,30 @@ proper REPL buffer; the command path already feeds it).")
                do (write-string text out :start from :end to)))))))
 
 (eikonal.editor.base:define-user-command
+    (lisp-describe-symbol-at-point :name "Describe Lisp symbol at point"
+                                   :command-table global-table
+                                   :safety :read
+                                   :approval :never
+                                   :undo-group nil
+                                   :agent-callable :no)
+    ()
+  "Describe the Lisp symbol under point without prompting (C-c C-d)."
+  (let* ((buffer (current-buffer))
+         (mode (and buffer (base:buffer-mode buffer)))
+         (name (and buffer
+                    (base:mode-symbol-at-point
+                     mode buffer (base:buffer-character-offset buffer)))))
+    (if (null name)
+        (progn
+          (eikonal.clim:beep)
+          (mini:display-message "光标下没有 Lisp 符号。"))
+        (with-help-errors (:label "描述符号失败")
+          (let ((symbol (help-find-symbol name)))
+            (if symbol
+                (help-show-topic (list :symbol symbol))
+                (help-out-missing-note name "符号")))))))
+
+(eikonal.editor.base:define-user-command
     (lisp-load-file :name "Load Lisp file"
                     :command-table global-table
                     :safety :write
@@ -488,7 +512,7 @@ proper REPL buffer; the command path already feeds it).")
 (bind-key 'global-table '((#\c :control) (#\f :control)) 'lisp-refresh-font-lock)
 (bind-key 'global-table '((#\c :control) (#\r :control)) 'lisp-repl)
 (bind-key 'global-table '((#\c :control) (#\z :control)) 'show-lisp-results)
-(bind-key 'global-table '((#\c :control) (#\d :control)) 'describe-symbol)
+(bind-key 'global-table '((#\c :control) (#\d :control)) 'lisp-describe-symbol-at-point)
 (bind-key 'global-table '(#\x :control :meta) 'eval-defun)
 (bind-key 'global-table '((#\x :control) (#\e :control)) 'eval-last-sexp)
 (bind-key 'global-table '(#\: :meta) 'eval-expression)
