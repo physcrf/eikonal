@@ -9,7 +9,7 @@
 ;;; 版本/依赖/归档/安装目录由同包的 ARCHIVE/INSTALL 部分处理。
 (cl:in-package #:eikonal.package)
 
-(defparameter +runtime-api-version+ 13
+(defparameter +runtime-api-version+ 14
   "运行时 API 的版本。包清单写 :API-VERSION；比这个大的拒绝加载。
 
 v2 加了 document 模型与渲染器协议；v3 加了 face/主题；v4 加了 mode document 能力

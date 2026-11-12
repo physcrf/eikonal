@@ -531,6 +531,36 @@
                 #:animated-inline-object-p
                 #:animated-inline-object-frame-token
                 #:animated-inline-object-next-delay)
+  (:import-from #:eikonal.base
+                #:buffer-package
+                #:mode-evaluate
+                #:mode-defun-bounds)
+  (:import-from #:eikonal.editor.base
+                #:eval-form
+                #:eval-string
+                #:eval-batch
+                #:eval-result-plist
+                #:eval-result-summary
+                #:eval-result
+                #:eval-result-status
+                #:eval-result-values
+                #:eval-result-printed
+                #:eval-result-output
+                #:eval-result-condition
+                #:eval-result-restarts
+                #:eval-result-backtrace
+                #:eval-result-warnings
+                #:eval-result-image
+                #:eval-result-duration
+                #:eval-result-source
+                #:eval-result-form
+                #:eval-result-batch
+                #:eval-request
+                #:make-eval-request
+                #:eval-in-child
+                #:image-status
+                #:image-status-plist)
+
   (:export
    ;; Generated from code/api/api-manifest.sexp by tools/api-manifest.py --write.
    ;; Do not edit this block by hand; edit the manifest and regenerate.
@@ -867,4 +897,31 @@
    #:api-stability
    #:api-stable-p
    #:api-symbols
+   #:eval-form
+   #:eval-string
+   #:eval-batch
+   #:eval-result-plist
+   #:eval-result-summary
+   #:buffer-package
+   #:mode-evaluate
+   #:mode-defun-bounds
+   #:image-status
+   #:image-status-plist
+   #:eval-result
+   #:eval-result-status
+   #:eval-result-values
+   #:eval-result-printed
+   #:eval-result-output
+   #:eval-result-condition
+   #:eval-result-restarts
+   #:eval-result-backtrace
+   #:eval-result-warnings
+   #:eval-result-image
+   #:eval-result-duration
+   #:eval-result-source
+   #:eval-result-form
+   #:eval-result-batch
+   #:eval-request
+   #:make-eval-request
+   #:eval-in-child
    ))

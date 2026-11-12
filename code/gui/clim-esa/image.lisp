@@ -95,4 +95,5 @@ hash mismatch means the core must be rebuilt."
           :generation (getf generation :generation))))
 
 (defun image-status-plist ()
+  "IMAGE-STATUS as a plist; the wire shape agent tools consume."
   (image-status))

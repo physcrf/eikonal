@@ -24,7 +24,7 @@
 ## 怎么读
 
 - **版本**：包自己的版本（清单 `:version`），与 API 版本是两件事。
-- **API**：包要求的最小运行时 API（清单 `:api-version`）。运行时 API 当前是 13
+- **API**：包要求的最小运行时 API（清单 `:api-version`）。运行时 API 当前是 14
   （[status.md](status.md) §3.3）。比运行时大的清单会被拒绝加载。
 - **系统 / 入口系统**：`ebib` 是两个系统（核心 + UI），入口是 UI；其余包一个系统。
 - 九个包都以 `eikonal.api` 为入口；`eikonal.base::` / `eikonal.editor.base::`

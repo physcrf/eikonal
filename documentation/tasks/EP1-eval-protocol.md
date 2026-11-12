@@ -400,4 +400,8 @@ status、condition、restart、duration、generation、image 由 core 的 `eval-
   （eval-last-sexp）已接，`C-c C-z` 显示 `*Lisp*`、`M-x clear-lisp-results` 清空：
   都走 `eval-string`，
   结果进 `*Lisp*` 结果 buffer（分屏）并显示一行 summary；命令不开 agent 旁路。
+- API **v14**：`eval-form` / `eval-string` / `eval-batch` / `eval-result-plist` /
+  `eval-result-summary` / `buffer-package` / `mode-evaluate` / `mode-defun-bounds` /
+  `image-status` / `image-status-plist` 进 stable，结果类型与访问器进 internal；
+  导出 359（119/82/158），签名基线更新；九个包仍要求 13。
 - 未做：`run-test` 的 suite 自动发现。

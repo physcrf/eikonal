@@ -341,4 +341,31 @@
   api-stability
   api-stable-p
   api-symbols
+    eval-form
+  eval-string
+  eval-batch
+  eval-result-plist
+  eval-result-summary
+  buffer-package
+  mode-evaluate
+  mode-defun-bounds
+  image-status
+  image-status-plist
+  eval-result
+  eval-result-status
+  eval-result-values
+  eval-result-printed
+  eval-result-output
+  eval-result-condition
+  eval-result-restarts
+  eval-result-backtrace
+  eval-result-warnings
+  eval-result-image
+  eval-result-duration
+  eval-result-source
+  eval-result-form
+  eval-result-batch
+  eval-request
+  make-eval-request
+  eval-in-child
   ))
