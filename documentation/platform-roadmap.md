@@ -222,7 +222,7 @@ Markdown 源保真 codec。`document-position` 的路径化（Stage 1）与 `.md
 
 ### 横切：再奠基（跨仓，不新增阶段）
 
-> 状态：current（2026-11-07：Cut 0–4、3b/3c 与 P0/P1/P2 已收口；Cut 5 指标全绿）。见 [refoundation-roadmap.md](refoundation-roadmap.md)。
+> 状态：current（2026-11-07：Cut 0–4、3b/3c 与 P0/P1/P2 已收口；Cut 5 指标全绿）。见 [refoundation-roadmap.md](archive/2026-11-refoundation-roadmap.md)。
 
 eikonal 的三条语义主干（内容 / 控制 / 验证）与 harness 的 Lisp 化放在同一条时间轴上：
 Cut 0–5 定义 eikonal 的切断与删除，harness 的四个 `plist → 对象` 切换与四桶分类定义

@@ -2,7 +2,7 @@
 
 > 状态：completed（2026-11-08）。收口结论与「明确不做」见
 > [`../../../eikonal.harness/docs/lispification-status.md`](../../../eikonal.harness/docs/lispification-status.md) §9。
-> 上位：[refoundation-roadmap.md](../refoundation-roadmap.md) §4、§7、§8；
+> 上位：[refoundation-roadmap.md](refoundation-roadmap.md) §4、§7、§8；
 > 现状：[`../../../eikonal.harness/docs/lispification-status.md`](../../../eikonal.harness/docs/lispification-status.md)；
 > 边界规则：[`../../../eikonal.harness/docs/plist-boundary.md`](../../../eikonal.harness/docs/plist-boundary.md)；
 > 条件先例：[`../../../eikonal.harness/RESTARTS-AND-TYPED-BOUNDARIES.md`](../../../eikonal.harness/RESTARTS-AND-TYPED-BOUNDARIES.md)。

@@ -11,6 +11,7 @@
 | --- | --- | --- |
 | [2026-11-verification-log.md](2026-11-verification-log.md) | 从 `status.md` §1 拆出的 2026-11-02～11-10 逐日验证记录（已冻结） | 按日期查当时的审计数、耗时与已知红 |
 | [2026-11-completed-work.md](2026-11-completed-work.md) | 从 `status.md` §3.1 拆出的 DS1 / WB1 / UD1 收口记录（已冻结） | 查「当时怎么收口的」、基准与逐项判据 |
+| [2026-09-to-0.3.1-changelog.md](2026-09-to-0.3.1-changelog.md) | 从 `CHANGELOG.md` 拆出的 2026-11-04 及以前逐条变更 | 查旧版本细节；当前变更见 [../../CHANGELOG.md](../../CHANGELOG.md) |
 | [2026-11-eval.tar.gz](2026-11-eval.tar.gz) | 原 `dev/eval/` 的 Tier B 评测脚本（4 文件；2026-11-05 后无引用） | 解包查当时的评测任务与口径 |
 | [2026-11-history-logs.tar.gz](2026-11-history-logs.tar.gz) | `progress-log.md`（2026-09～10 逐日进度，约 78 KB）与 `verification-log.md`（2026-11-01 前逐日验证） | 解包后按日期/关键词查「当时为什么这么做」；不要通读 |
 | [../archive/2026-10-document-migration.md](../archive/2026-10-document-migration.md) | 聊天窗格迁移设计稿、Second-Climacs 上游手册等，已并入迁移压缩包 | 查上游设计；现行聊天见 [../chat.md](../chat.md) |

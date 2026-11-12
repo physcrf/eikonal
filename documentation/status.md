@@ -42,7 +42,7 @@ buffer，游标/sticky/slide 与 editing-stream 的 UPDATE 时间戳协议保留
 - CL1 已完成（2026-11-10）：`eikonal.clim` 的 Edward input editor 改用树内
   `eikonal.clim.line-buffer`，不再依赖 Cluffer；同级 `../cluffer` checkout 已删除。
   eikonal 核心本来就不依赖它。见
-  [tasks/CL1-remove-cluffer-from-clim.md](tasks/CL1-remove-cluffer-from-clim.md)。
+  [archive/2026-11-CL1-remove-cluffer-from-clim.md](archive/2026-11-CL1-remove-cluffer-from-clim.md)。
 - 迁移期文档（T1–T9b、总规划）已压缩归档：
   [archive/2026-10-document-migration.md](archive/2026-10-document-migration.md)。
 - 0.2.0 计划、T8 任务、迁移后缺口队列已归档（2026-10-31），打包在
@@ -160,7 +160,7 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
   C-左/右、C-S-左/右、`M-@`、`M-d`/`M-BS`（中文按字、emoji 不拆簇）；`.md` / `.eikon`
   同一套 document 模型 + raw span 源保真。收口过程、基准与逐项判据见
   [history/2026-11-completed-work.md](history/2026-11-completed-work.md)、
-  [DS1](tasks/DS1-single-storage.md)、[UD1](archive/2026-11-UD1-unified-document.md)、
+  [DS1](archive/2026-11-DS1-single-storage.md)、[UD1](archive/2026-11-UD1-unified-document.md)、
   [WB1](archive/2026-11-WB1-word-boundary.md)。
   残余：树文档 IME/搜索已有单测；视觉基线已随
   chip 改动重建（见 [history/2026-11-verification-log.md](history/2026-11-verification-log.md)）。
@@ -306,7 +306,7 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
   `:depends-on` 不再含 `eikonal.cluffer`，eikonal.clim 里 `eikonal.cluffer` 引用为 0。
   同级 `../cluffer` checkout 已删除。eikonal 的自由文本输入仍走
   `read-minibuffer-line`，dired / rich-text 的 8 处旧 `ACCEPT` 已换成它。见
-  [tasks/CL1-remove-cluffer-from-clim.md](tasks/CL1-remove-cluffer-from-clim.md)。
+  [archive/2026-11-CL1-remove-cluffer-from-clim.md](archive/2026-11-CL1-remove-cluffer-from-clim.md)。
 - IME 真键盘按用户确认真实桌面 fcitx 可用；合成事件与组合态管线由 `check-ime`
   覆盖。Xvfb 环境里 SDL2 没接上 fcitx，那只是该测试环境的限制，不再当作阻塞。
 - 审计脚本数量以 `ls dev/audits/check-*` 和 `check-all.sh` 的 `run_audit` 为准；

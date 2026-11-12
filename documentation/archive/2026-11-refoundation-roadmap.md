@@ -1,19 +1,22 @@
 # 再奠基路线：语义主干与 harness 的 Lisp 化
 
+> 归档（2026-11-12）：原文写于 2026-11-05–08，已收口；只读。当前状态见
+> [../status.md](../status.md)，工作台阶段见 [../platform-roadmap.md](../platform-roadmap.md)。
+
 > 状态：current；2026-11-05 建立，2026-11-07 收口（Cut 0–4、3b/3c、P0/P1/P2）。
 > 本文只写**目标、切断、判据与顺序**，不复制能力表。
-> 能力事实仍归 [status.md](status.md)，工作台阶段仍归 [platform-roadmap.md](platform-roadmap.md)（已降级），
-> 编辑面骨架仍归 [roadmap.md](roadmap.md)。本文是跨仓（`eikonal` + `eikonal.harness`）
+> 能力事实仍归 [status.md](../status.md)，工作台阶段仍归 [platform-roadmap.md](../platform-roadmap.md)（已降级），
+> 编辑面骨架仍归 [roadmap.md](../roadmap.md)。本文是跨仓（`eikonal` + `eikonal.harness`）
 > 的再奠基线：不改 P0–P4，不替代 UD1，也不新增任务文件。
 >
 > 数字是 2026-11-05 对当前 checkout 的静态统计，只用于说明量级；权威值以脚本输出为准。
 > **2026-11-06 更新**：UD1 Stage 0–5 已收口，内容/位置两条主干与 Cut 1 的 1a/1b/1c
 > 已完成；§1 的盘点保留建立时的形状，Cut 表按 2026-11-06 标注完成度。
 > **2026-11-06 补**：Part B 的四份执行文档已落到 `eikonal.harness/docs/`——四桶清单与基线
-> [`lisp-ification-inventory.md`](../../eikonal.harness/docs/lisp-ification-inventory.md)、
-> plist 边界 [`plist-boundary.md`](../../eikonal.harness/docs/plist-boundary.md)、
-> condition/outcome [`condition-outcome.md`](../../eikonal.harness/docs/condition-outcome.md)、
-> 插件与并发 [`plugin-lifecycle-concurrency.md`](../../eikonal.harness/docs/plugin-lifecycle-concurrency.md)。
+> [`lisp-ification-inventory.md`](../../../eikonal.harness/docs/lisp-ification-inventory.md)、
+> plist 边界 [`plist-boundary.md`](../../../eikonal.harness/docs/plist-boundary.md)、
+> condition/outcome [`condition-outcome.md`](../../../eikonal.harness/docs/condition-outcome.md)、
+> 插件与并发 [`plugin-lifecycle-concurrency.md`](../../../eikonal.harness/docs/plugin-lifecycle-concurrency.md)。
 > 本文仍是设计与顺序的唯一真源，它们只补「怎么判定」。
 > **2026-11-07 补**：六片收口后的评估与剩余顺序见 §4.6——P0 是读者安全 / 警告门禁 /
 > 死代码 / 聚合测试，P1 才是「Lisp 化」剩余的三块（事件数据对象化、生产 restart、
@@ -206,7 +209,7 @@ host/UI 边界做 codec。**2026-11-07 已部分落地**：`settings` 的 `defco
 保留 `context` / `service` 这两个概念——它们本来就是 CLOS 对象。删掉的是 **fiber /
 epoch / proxy / 事件循环模拟**。删掉之后的替代（线程归属、scope 的 disposer 逆序、协作式
 取消）见 harness 仓
-[`plugin-lifecycle-concurrency.md`](../../eikonal.harness/docs/plugin-lifecycle-concurrency.md)：
+[`plugin-lifecycle-concurrency.md`](../../../eikonal.harness/docs/plugin-lifecycle-concurrency.md)：
 
 - `plugin` 类 + `activate` / `deactivate` 泛型；
 - `with-plugin-scope` 收集 disposer，逆序跑；
@@ -224,11 +227,11 @@ ASDF 是天然的插件加载器：插件就是一个 system，`asdf:load-system
 > 外部客户端 6 系统、`skill-badge` / `llm-deepseek-account`、experimental 整组
 > 17 系统，以及最后的 `lsp/*` 与 `subagent-acp/codex`）；30 个待核已复核清零
 > （2026-11-06，0 个装挂），RETIRE 冻结预算与依赖检查已进脚本，删除记录见
-> [`retire-candidates.md`](../../eikonal.harness/docs/retire-candidates.md)。真源是
+> [`retire-candidates.md`](../../../eikonal.harness/docs/retire-candidates.md)。真源是
 > `eikonal.harness/tools/lisp-ification-buckets.sexp`，由
-> [`lisp-ification-inventory.md`](../../eikonal.harness/docs/lisp-ification-inventory.md) 解释；
+> [`lisp-ification-inventory.md`](../../../eikonal.harness/docs/lisp-ification-inventory.md) 解释；
 > 六片与删除批次完成后的指标与剩余热点见
-> [`lispification-status.md`](../../eikonal.harness/docs/lispification-status.md)。
+> [`lispification-status.md`](../../../eikonal.harness/docs/lispification-status.md)。
 
 | 类别 | 典型模块 | 处理 |
 | --- | --- | --- |
@@ -242,8 +245,8 @@ ASDF 是天然的插件加载器：插件就是一个 system，`asdf:load-system
 ### 4.4 迁移切片
 
 > 每个切片的数值出口（`getf` / plist 字面量的棘轮）见
-> [`plist-boundary.md`](../../eikonal.harness/docs/plist-boundary.md)；切片 1 的协议、文件所有权与
-> 迁移顺序见 [`tools-slice-plan.md`](../../eikonal.harness/docs/tools-slice-plan.md)。
+> [`plist-boundary.md`](../../../eikonal.harness/docs/plist-boundary.md)；切片 1 的协议、文件所有权与
+> 迁移顺序见 [`tools-slice-plan.md`](../../../eikonal.harness/docs/tools-slice-plan.md)。
 > 六片均已收口（2026-11-07）；下表保留为切片定义，收尾评估与剩余顺序见 §4.6。
 
 | 切片 | 内容 | 出口 |
@@ -270,11 +273,11 @@ ASDF 是天然的插件加载器：插件就是一个 system，`asdf:load-system
 > 六片与删除批次收口后的评估。结论：**作为移植是 A-，作为 Lisp 代码是 B**。
 > 完成的是「TS 语义的 CL 实现」，不是「用 Lisp 重新设计 harness」。P0 是下一次
 > 上游升级前必须付的账；P1 才是「Lisp 化」剩余的三块。证据与指标仍以
-> [`lispification-status.md`](../../eikonal.harness/docs/lispification-status.md) 为准。
+> [`lispification-status.md`](../../../eikonal.harness/docs/lispification-status.md) 为准。
 > **2026-11-08 收口**：事件数据对象化、生产 restart、语义边界三块已落地，
 > object-first 读者也已默认返回对象；剩下的选择（值类型、schemastery 重写、
 > 另两个大文件）明确不做，见该文 §9 与
-> [`archive/2026-11-LP1-deep-lispification.md`](archive/2026-11-LP1-deep-lispification.md)。
+> [`archive/2026-11-LP1-deep-lispification.md`](2026-11-LP1-deep-lispification.md)。
 
 **已经可以结账的**（不再列为工作项）：
 
@@ -303,25 +306,25 @@ ASDF 是天然的插件加载器：插件就是一个 system，`asdf:load-system
   `parse-cron-expression`、`experimental/tool-session-query/src/input.lisp` 的
   `parse-iso-timestamp`、`jobs/jobs-local/src/index.lisp` 的 `next-job-id` 也在
   docstring 里写了裸 `"`（形态相同：`"…"`、`("-", "")`）。`review.lisp` 里那份
-  复制品随死文件一起删除。新增 [`tools/check-docstrings.py`](../../eikonal.harness/tools/check-docstrings.py)：
+  复制品随死文件一起删除。新增 [`tools/check-docstrings.py`](../../../eikonal.harness/tools/check-docstrings.py)：
   不按正则数引号，而是找「函数体最后一个 form 之前出现字符串字面量或裸符号」——
   截断后漏进代码的正是这些；已接入阶段守卫。
 - **P0-2**：修掉 `%optional-service`（tool-terminal 补本地定义并显式依赖
   `cordis`）、`+empty-object+`（auto-review 从 `util.json` 导入）、
   `+default-max-instruction-bytes+`（移到先加载的 `config.lisp`）。新增
-  [`tools/check-warnings.lisp`](../../eikonal.harness/tools/check-warnings.lisp)
+  [`tools/check-warnings.lisp`](../../../eikonal.harness/tools/check-warnings.lisp)
   + `check-warnings.sh`：从空缓存构建两把伞，按 `*compile-file-truename*`
   归因；项目 `WARNING` 为 0 才通过，第三方按目录白名单忽略。项目
   `style-warning` 不单独判死，而是由
-  [`tools/warning-budget.sexp`](../../eikonal.harness/tools/warning-budget.sexp)
+  [`tools/warning-budget.sexp`](../../../eikonal.harness/tools/warning-budget.sexp)
   做只降不升的棘轮（本次清缓存基线 27）。清缓存实测：project=0、third-party=20。
 - **P0-3**：`check-asd-coverage.py` 发现的不止两个：除 `review.lisp`、
   `tool-schedule/src/validate.lisp` 外，同目录的 `schema.lisp`、`tools.lisp`
   也早已被 `wire`/`runtime`/`host-tools` 取代、不再是任何 `.asd` 的 component。
   四个文件共 716 行删除；新检查要求每个 `src/*.lisp` 都是某个 `.asd` 的
   `(:file ...)`，已接入阶段守卫。
-- **P0-4**：新增 [`run-tests.sh`](../../eikonal.harness/run-tests.sh) +
-  [`tools/run-tests.lisp`](../../eikonal.harness/tools/run-tests.lisp)。枚举本
+- **P0-4**：新增 [`run-tests.sh`](../../../eikonal.harness/run-tests.sh) +
+  [`tools/run-tests.lisp`](../../../eikonal.harness/tools/run-tests.lisp)。枚举本
   checkout 下全部 167 个 `/tests` system，逐个 `asdf:test-system`；一个失败
   不阻塞其余，最后打印 `TESTS-SUMMARY` 并以非零退出。支持按名字过滤与
   `--list`。实测 **167/167**；`fs-sandbox` 需要可写 `HOME`，本沙箱用
@@ -335,7 +338,7 @@ ASDF 是天然的插件加载器：插件就是一个 system，`asdf:load-system
 
 1. **typed event data**。信封已 typed，`(getf (event-data event) …)` 仍有
    213 处（2026-11-07 实测：生产 50 处、含测试 211 处；
-   [`lispification-status.md`](../../eikonal.harness/docs/lispification-status.md) §4.2）。
+   [`lispification-status.md`](../../../eikonal.harness/docs/lispification-status.md) §4.2）。
    按事件类型生成类 + `encode-event` / `decode-event` 表，未知类型保留 raw plist
    做前向兼容。这是剩余工作里性价比最高的一块。
 2. **让 restart 有生产用户**。全仓 5 条 restart（`core/tools/src/recovery.lisp`），
@@ -373,7 +376,7 @@ ASDF 是天然的插件加载器：插件就是一个 system，`asdf:load-system
 - **语义边界**：`check-plist-boundary.py` 现在先剥注释/字符串再计数，并把
   `json-object-field` 作为第三条棘轮计入预算；`plist-boundary.budget` 已按新
   口径重设。**导出签名检查已落地（2026-11-07）**：
-  [`tools/check-exported-signatures.py`](../../eikonal.harness/tools/check-exported-signatures.py)
+  [`tools/check-exported-signatures.py`](../../../eikonal.harness/tools/check-exported-signatures.py)
   自带小型读取器，按 `in-package` 跟踪包，扫 **2742 个导出 defun/defmacro**；
   裸 `plist` 参数只允许出现在具名 wire 编解码器里，其余进
   `exported-signatures.allow`（当前 3 条，只降不升，stale 也红），已并入阶段守卫。
@@ -385,16 +388,16 @@ ASDF 是天然的插件加载器：插件就是一个 system，`asdf:load-system
   Lisp 树是唯一真源，`dsh-0.2.2-alpha.2-351` 是最后一个被逐行移植的版本；上游
   更新只提取语义、按本仓模型重写，wire 兼容仍由测试钉住。
   决策、保留项与「该不该跟」的判据见 harness
-  [`docs/upstream-strategy.md`](../../eikonal.harness/docs/upstream-strategy.md)；
+  [`docs/upstream-strategy.md`](../../../eikonal.harness/docs/upstream-strategy.md)；
   drift checklist 标记为冻结历史。
 - **包 API 收口**：**已测量并定规则（2026-11-07）**——168 包 6,025 个导出里，
   生产跨包内部引用只有 **1 处**（有意的属性键）；测试 126 处走棘轮（只降不升）。
   据此不做 `-internal` 包拆分。规则与数字见 harness
-  [`docs/package-api.md`](../../eikonal.harness/docs/package-api.md)；守卫
+  [`docs/package-api.md`](../../../eikonal.harness/docs/package-api.md)；守卫
   `tools/check-package-internals.py` 已进阶段守卫，`cordis` 的
   `events-dispatch` 顺势导出（9 个调用点改单冒号）。
 - **并发契约**：**已写（2026-11-07）**——harness
-  [`docs/concurrency-contract.md`](../../eikonal.harness/docs/concurrency-contract.md)
+  [`docs/concurrency-contract.md`](../../../eikonal.harness/docs/concurrency-contract.md)
   定「单写者 / 唯一同步表 / 叶子锁 / 快照读」与不支持项；eikonal 的
   `check-chat-log` 有 8 线程 × 50 条并发压测（消息不丢、日志序号连续），
   落盘脏标记也补了锁。harness 侧注册表压力测试与「持锁不回调」的静态检查列为后续。
@@ -433,7 +436,7 @@ eikonal 的 `check-command-contract` 和 harness 的工具注册都对着它断�
 
 harness 的 tool result 与 eikonal 的 command outcome 用同一个形状（condition → code、
 > restart → recovery 的投影表见 harness 仓
-> [`condition-outcome.md`](../../eikonal.harness/docs/condition-outcome.md)）：
+> [`condition-outcome.md`](../../../eikonal.harness/docs/condition-outcome.md)）：
 
 ```text
 (:status :ok | :failed | :cancelled
@@ -498,16 +501,16 @@ name/args/safety/approval 一致；错误码同源。
 
 ## 9. 与现有文档的关系
 
-- **工作台阶段**：[platform-roadmap.md](platform-roadmap.md) 的 P0–P4 保留作个人排序；P3 对外目标已取消，本文是横切再奠基线。
-- **编辑面**：[roadmap.md](roadmap.md) 的不变量不变；Cut 1 的 1a/1b/1c 已由
-  [UD1](archive/2026-11-UD1-unified-document.md) 完成（2026-11-05），1d（line view 只读）已完成（2026-11-06 W2）；Cut 5 的指标已全绿（2026-11-07：`--full` 127/127、harness 167/167），发布另定。
-- **任务**：[UD1](archive/2026-11-UD1-unified-document.md)、[WB1](archive/2026-11-WB1-word-boundary.md) 均已
+- **工作台阶段**：[platform-roadmap.md](../platform-roadmap.md) 的 P0–P4 保留作个人排序；P3 对外目标已取消，本文是横切再奠基线。
+- **编辑面**：[roadmap.md](../roadmap.md) 的不变量不变；Cut 1 的 1a/1b/1c 已由
+  [UD1](2026-11-UD1-unified-document.md) 完成（2026-11-05），1d（line view 只读）已完成（2026-11-06 W2）；Cut 5 的指标已全绿（2026-11-07：`--full` 127/127、harness 167/167），发布另定。
+- **任务**：[UD1](2026-11-UD1-unified-document.md)、[WB1](2026-11-WB1-word-boundary.md) 均已
   收口；本文不替代它们，只定顺序与判据。
-- **状态**：[status.md](status.md) 仍是唯一事实源；本文不复制能力表。
-- **验证基线**：[Q1](archive/2026-11-Q1-engineering-health.md) 已完成；Cut 3 是它的下一增量。
-- **harness 边界**：[platform-contract.md](../../eikonal.harness/docs/platform-contract.md) 是词汇表；
-  [RESTARTS-AND-TYPED-BOUNDARIES.md](../../eikonal.harness/RESTARTS-AND-TYPED-BOUNDARIES.md) 是条件/类型化的先例；
-  [upstream-drift-checklist.md](../../eikonal.harness/docs/upstream-drift-checklist.md) 冻结为历史。
+- **状态**：[status.md](../status.md) 仍是唯一事实源；本文不复制能力表。
+- **验证基线**：[Q1](2026-11-Q1-engineering-health.md) 已完成；Cut 3 是它的下一增量。
+- **harness 边界**：[platform-contract.md](../../../eikonal.harness/docs/platform-contract.md) 是词汇表；
+  [RESTARTS-AND-TYPED-BOUNDARIES.md](../../../eikonal.harness/RESTARTS-AND-TYPED-BOUNDARIES.md) 是条件/类型化的先例；
+  [upstream-drift-checklist.md](../../../eikonal.harness/docs/upstream-drift-checklist.md) 冻结为历史。
 
 ## 10. 第一两周
 
@@ -516,12 +519,12 @@ name/args/safety/approval 一致；错误码同源。
    `lisp-ification-inventory.md` + `tools/lisp-ification-buckets.sexp` + 检查脚本；
    30 个 PENDING 已复核清零，RETIRE 冻结预算与 `:depends-on` 检查已生效。
 3. 写目标协议（position / outcome / capability）作为短文档 + 三个会红的测试。
-   短文档已落：[`plist-boundary.md`](../../eikonal.harness/docs/plist-boundary.md)、
-   [`condition-outcome.md`](../../eikonal.harness/docs/condition-outcome.md)、
-   [`plugin-lifecycle-concurrency.md`](../../eikonal.harness/docs/plugin-lifecycle-concurrency.md)；
+   短文档已落：[`plist-boundary.md`](../../../eikonal.harness/docs/plist-boundary.md)、
+   [`condition-outcome.md`](../../../eikonal.harness/docs/condition-outcome.md)、
+   [`plugin-lifecycle-concurrency.md`](../../../eikonal.harness/docs/plugin-lifecycle-concurrency.md)；
    会红的测试只落了 harness 侧的一部分，仍是未收口的第 3 项。
 4. harness 选一个工具（`web_fetch`）做 tools slice（协议与顺序见
-   [`tools-slice-plan.md`](../../eikonal.harness/docs/tools-slice-plan.md)）；eikonal 开 Cut 1a 的
+   [`tools-slice-plan.md`](../../../eikonal.harness/docs/tools-slice-plan.md)）；eikonal 开 Cut 1a 的
    feature flag。**进展（2026-11-07）**：
    - 切片 1 tools：M0 宏 + M1 `web_fetch` + M2 `read` + M3 `bash`；
      Stage B1 内部对象化（view / scheduler / fused signal / cancellation）、
@@ -537,7 +540,7 @@ name/args/safety/approval 一致；错误码同源。
    - 切片 5：**V0 清单完成**——V0 时点 212 个主 system 分为 53 plugin / 57 service /
      100 library / 2 umbrella（此后 RETIRE 清零，当前 168 个生产系统）；产物 `eikonal.harness/docs/plugins-inventory.md` +
      `tools/plugins-inventory.sexp`，计划见
-     [`plugins-slice-plan.md`](../../eikonal.harness/docs/plugins-slice-plan.md)；
+     [`plugins-slice-plan.md`](../../../eikonal.harness/docs/plugins-slice-plan.md)；
      V1 协议试点完成（`plugin` 基类 + `activate`/`deactivate`；logger-console、
      skill-badge、command-feedback 三个插件已迁移）；V3 基础（scope 逆序/异常释放）
      已完成；V2 的 `:config`/`:provide`、命名检查与 `activate-plugin-class`
@@ -546,7 +549,7 @@ name/args/safety/approval 一致；错误码同源。
      阶段守卫 `check-lispification-stage.py`（0 函数式 defplugin + 48 类 +
      消息树无 getf message + 两个棘轮 + 错误 code / restart / config 边界审计）已可重跑
    - 切片 6 已收口（2026-11-07，计划见
-     [`config-errors-slice-plan.md`](../../eikonal.harness/docs/config-errors-slice-plan.md)）：
+     [`config-errors-slice-plan.md`](../../../eikonal.harness/docs/config-errors-slice-plan.md)）：
      C0 错误审计（`check-error-codes.py`，缺 code 0、裸字符串 2 处刻意例外）、
      C1 读取侧（settings 43 → 1 getf）与构造侧（`provider-config` /
      `settings-options` / `settings-hooks` / `resolved-config` 对象）、

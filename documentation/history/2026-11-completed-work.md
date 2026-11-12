@@ -3,7 +3,7 @@
 > 状态：archive；2026-11-10 从 [status.md](../status.md) §3.1 拆出，保留原文。
 > 记录 document 单一存储（DS1）、词边界（WB1）、统一 document 模型（UD1）的
 > 收口过程、基准与判据；当前状态与残余缺口见 [status.md](../status.md) §3.1。
-> 任务/判据正文在 [DS1](../tasks/DS1-single-storage.md)、
+> 任务/判据正文在 [DS1](../archive/2026-11-DS1-single-storage.md)、
 > [UD1](../archive/2026-11-UD1-unified-document.md)、
 > [WB1](../archive/2026-11-WB1-word-boundary.md)。
 
@@ -12,7 +12,7 @@
   节点树做唯一存储；P0–P4 全部落地，cluffer / standard-buffer / document-adapter /
   document-edits / stealth-mixin 均已删，门禁 127/127。下面是收口过程记录。
   P0 已完成：cluffer 基线、调用点盘点、决策修订（见
-  [DS1](../tasks/DS1-single-storage.md) §5/§6.1）。P1 已完成：`text-document`
+  [DS1](../archive/2026-11-DS1-single-storage.md) §5/§6.1）。P1 已完成：`text-document`
   backend（行级存储 + 行索引 + interior 文本编辑）与 413 项 conformance 全绿，
   G1 通过；100k 行基准（打开 24ms、插入 10.6ms、RSS 500MB、启动 2.9s）优于
   cluffer 基线。P2 第一片（2026-11-09）：后端中立访问器

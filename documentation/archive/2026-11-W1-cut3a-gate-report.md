@@ -2,7 +2,7 @@
 
 > 状态：completed（2026-11-06）；2026-11-08 归档。原任务没有独立文件，本文件由
 > `tasks/README.md` 的 W1 条目与「W1 结果」在归档时合成。
-> 上位：[refoundation-roadmap.md](../refoundation-roadmap.md) Cut 3a；
+> 上位：[refoundation-roadmap.md](refoundation-roadmap.md) Cut 3a；
 > 缺口：[status.md](../status.md) §3.1。
 
 ## 0. 一句话

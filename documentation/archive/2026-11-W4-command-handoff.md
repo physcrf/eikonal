@@ -1,7 +1,7 @@
 # W4 — 命令交接：帧线程 handoff 的 accessor 与重绘断言
 
 > 状态：completed（2026-11-08 收口；同日归档）。由 W3 的「删 frame 交接包装」复核暴露。
-> 上位：[refoundation-roadmap.md](../refoundation-roadmap.md) §3.4、Cut 2；
+> 上位：[refoundation-roadmap.md](refoundation-roadmap.md) §3.4、Cut 2；
 > 前序：[2026-11-W3-cut2-command-outcome.md](2026-11-W3-cut2-command-outcome.md) §4。
 
 ## 0. 一句话

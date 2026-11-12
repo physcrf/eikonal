@@ -4,13 +4,14 @@
 > 需要当前状态时看 [../status.md](../status.md)、[../architecture.md](../architecture.md)；
 > 要领任务看 [../tasks/README.md](../tasks/README.md)。
 >
-> 2026-11 起，本目录除本索引与 document-first 迁移的索引/压缩包外，其余旧计划统一
-> 打包在 [2026-11-archive-docs.tar.gz](2026-11-archive-docs.tar.gz)（解包后文件名不变，
-> 含 T8/0.2.0/post-T9、LF1/ED1/EC1、包迁移/富文本/smex 与 `tasks/DM1`）。
+> 2026-11 起，旧计划优先打包在 [2026-11-archive-docs.tar.gz](2026-11-archive-docs.tar.gz)
+> （解包后文件名不变，含 T8/0.2.0/post-T9、LF1/ED1/EC1、包迁移/富文本/smex 与
+> `tasks/DM1`）；2026-11 的已完成任务（UD1/WB1/EV1/Q1、W1–W4/LP1、DS1/CL1、
+> refoundation）单独保留为可读 `.md`，索引在本页。
 > **2026-11-06**：`tasks/` 里已收口的 UD1 / WB1 / EV1 / Q1 与 Q1 的三份产出移入本目录，
 > 文件名加 `2026-11-` 前缀；现行文档已同步改链。
-> **2026-11-08**：W1–W4 与 LP1 移入本目录，文件名加 `2026-11-` 前缀；
-> `tasks/` 队列只剩 DS1（design）。
+> **2026-11-08**：W1–W4 与 LP1 移入本目录，文件名加 `2026-11-` 前缀。
+> **2026-11-12**：DS1、CL1 与再奠基路线（refoundation）移入本目录，`tasks/` 当前队列清空。
 
 ## 为什么归档
 
@@ -47,6 +48,9 @@
 
 | 文档 | 当时是什么 | 归档原因 | 现行替代 |
 | --- | --- | --- | --- |
+| [2026-11-DS1-single-storage.md](2026-11-DS1-single-storage.md) | 单一存储（目标 D）：去掉 Cluffer，document 节点树成为唯一存储；P0–P4、基准与验收 | 完成（2026-11-10），2026-11-12 归档 | [../status.md](../status.md) §3、[../document-model.md](../document-model.md) |
+| [2026-11-CL1-remove-cluffer-from-clim.md](2026-11-CL1-remove-cluffer-from-clim.md) | 从 eikonal.clim 摘掉 Cluffer：Edward input editor 换树内 line-buffer，删同级 `../cluffer` | 完成（2026-11-10，0.4.1），2026-11-12 归档 | [../status.md](../status.md) §3.4、[../COMPATIBILITY.md](../COMPATIBILITY.md) |
+| [2026-11-refoundation-roadmap.md](2026-11-refoundation-roadmap.md) | 再奠基：eikonal 语义主干 + harness Lisp 化；Cut 0–4、3b/3c、P0/P1/P2 与剩余顺序 | 2026-11-07 收口、2026-11-08 P1 三项落地；2026-11-12 归档 | [../status.md](../status.md)、[../engineering-roadmap.md](../engineering-roadmap.md) |
 | [LM1-foundation-last-mile.md](LM1-foundation-last-mile.md) | 地基最后一公里：命令元数据唯一源、自省同源、document 写路径边界、API 稳定/实验分层 | 2026-11-03 完成（§7），已归档 | [../status.md](../status.md)、[../tasks/README.md](../tasks/README.md) |
 | [CH1-chat-ui-foundation.md](CH1-chat-ui-foundation.md) | 聊天输入框/焦点地基：focus-target、统一编辑命令、重绘契约、稳定 session、浮层层 | 2026-11-03 完成（A–E，§7），已归档 | [../status.md](../status.md)、[../tasks/README.md](../tasks/README.md) |
 | [chat-ui-audit.md](chat-ui-audit.md) | CH1 之前的聊天输入框框架性检查：五套模型、问题与证据 | CH1 已完成，问题已收敛；作为历史检查报告归档 | [CH1-chat-ui-foundation.md](CH1-chat-ui-foundation.md)、[../status.md](../status.md) |

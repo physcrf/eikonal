@@ -4,7 +4,7 @@
 > `:recovery` 重调、5 条 restart。真实窗口的交互式选择器验收由人做。
 > 「删 frame 交接包装」经 2026-11-07 复核不可随本 Cut 做，已拆到
 > [2026-11-W4-command-handoff.md](2026-11-W4-command-handoff.md)）。
-> 上位：[refoundation-roadmap.md](../refoundation-roadmap.md) §3.4、Cut 2；
+> 上位：[refoundation-roadmap.md](refoundation-roadmap.md) §3.4、Cut 2；
 > [roadmap.md](../roadmap.md) 不变量 3；
 > 缺口：[status.md](../status.md) §3.1。
 

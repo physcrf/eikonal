@@ -22,7 +22,7 @@
 | --- | --- | --- |
 | 用户 / 想跑起来 | [../README.md](../README.md) | [status.md](status.md) |
 | 想写模式或包 | [extending.md](extending.md) | [mode-system.md](mode-system.md)、[package-system.md](package-system.md)、[package-index.md](package-index.md) |
-| 想改工作台核心 | [architecture.md](architecture.md) | [platform-roadmap.md](platform-roadmap.md)、[roadmap.md](roadmap.md)、[engineering-roadmap.md](engineering-roadmap.md)、[editing-roadmap.md](editing-roadmap.md)、[refoundation-roadmap.md](refoundation-roadmap.md)、[document-model.md](document-model.md) |
+| 想改工作台核心 | [architecture.md](architecture.md) | [platform-roadmap.md](platform-roadmap.md)、[roadmap.md](roadmap.md)、[engineering-roadmap.md](engineering-roadmap.md)、[editing-roadmap.md](editing-roadmap.md)、[2026-11-refoundation-roadmap.md](archive/2026-11-refoundation-roadmap.md)、[document-model.md](document-model.md) |
 | 想接 agent / 自省 | [platform-roadmap.md](platform-roadmap.md)（P1–P2，历史参考） | [help-system.md](help-system.md)、[command-layer.md](command-layer.md) |
 | 想换主题 / 装包 | [theme.md](theme.md) | [package-system.md](package-system.md)、[extending.md](extending.md) |
 | 想改聊天 | [chat.md](chat.md) | [architecture.md](architecture.md) |
@@ -40,7 +40,6 @@
 | [roadmap.md](roadmap.md) | document-first 编辑面骨架、不变量、数据真相（md/eikon 同一套模型，已落地）与 mode 能力模型 | current |
 | [engineering-roadmap.md](engineering-roadmap.md) | 工程健康度 Q2（验证可信 / 失败可见 / 面积机制）与排序；判据、依赖与并发预算 | current |
 | [editing-roadmap.md](editing-roadmap.md) | 编辑面 Q3（Genera 线：`accept` / 块 presentation / displayer / 文档槽 / agent handle）；依赖、出口与止损 | design |
-| [refoundation-roadmap.md](refoundation-roadmap.md) | 再奠基：eikonal 语义主干（内容/控制/验证）+ harness Lisp 化；切断、判据、删除清单与跨仓边界 | design（3a 已落地） |
 | [status.md](status.md) | 能力矩阵、已知缺口、验证结果、工作台视角 | current |
 
 ## 工作台地基
@@ -81,12 +80,12 @@
 
 DS1（单一存储：去掉 cluffer，document 成为唯一存储）已 **完成**（2026-11-10，
 P0–P4 全部落地；门禁结果以 `dev/.gate.log` 为准），见
-[tasks/DS1-single-storage.md](tasks/DS1-single-storage.md)。当前主线是
+[archive/2026-11-DS1-single-storage.md](archive/2026-11-DS1-single-storage.md)。当前主线是
 [engineering-roadmap.md](engineering-roadmap.md) 的 Q2（验证可信 / 失败可见 / 面积），
 只剩 B4 连续绿是墙钟项；它重开的 [document-contract.md](document-contract.md) §6 已按
 G0 修订（§6.1）。
 
-W1–W4、LP1 与更早的 UD1/WB1/EV1/Q1 均已完成并归档，完整索引见
+W1–W4、LP1、DS1、CL1、再奠基路线与更早的 UD1/WB1/EV1/Q1 均已完成并归档，完整索引见
 [archive/README.md](archive/README.md)。新工作按 [status.md](status.md) §3 缺口排队。
 
 ### 已归档（只读引用）
@@ -102,6 +101,9 @@ W1–W4、LP1 与更早的 UD1/WB1/EV1/Q1 均已完成并归档，完整索引�
 | [2026-11-W3-cut2-command-outcome.md](archive/2026-11-W3-cut2-command-outcome.md) | Cut 2：`command-outcome`、恢复选择器、5 条 restart | 完成（2026-11-06，tag `cut-2`） |
 | [2026-11-W4-command-handoff.md](archive/2026-11-W4-command-handoff.md) | 命令交接：frame accessor 与 minibuffer 重绘断言 | 完成（2026-11-08） |
 | [2026-11-LP1-deep-lispification.md](archive/2026-11-LP1-deep-lispification.md) | harness 深层 Lisp 化：object-first、restart、event-message、拆 god files | 完成（2026-11-08） |
+| [2026-11-DS1-single-storage.md](archive/2026-11-DS1-single-storage.md) | 单一存储：Cluffer/standard-buffer/adapter 删除，document 节点树成为唯一存储 | 完成（2026-11-10） |
+| [2026-11-CL1-remove-cluffer-from-clim.md](archive/2026-11-CL1-remove-cluffer-from-clim.md) | eikonal.clim 的 Edward input editor 去掉 Cluffer，改树内 line-buffer | 完成（2026-11-10，0.4.1） |
+| [2026-11-refoundation-roadmap.md](archive/2026-11-refoundation-roadmap.md) | 再奠基：内容/控制/验证三条主干 + harness Lisp 化；Cut 0–4、3b/3c、P0/P1/P2 | 收口（2026-11-08） |
 
 ### 产出（只读引用）
 

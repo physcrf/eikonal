@@ -200,7 +200,7 @@ surface 类。
 - 节点/位置/注解/事务协议：[document-model.md](document-model.md)
 - mode 对象模型与组合规则：[mode-system.md](mode-system.md)
 - 分层与关键决策：[architecture.md](architecture.md)
-- 跨仓再奠基（内容/控制/验证 + harness Lisp 化）：[refoundation-roadmap.md](refoundation-roadmap.md)
+- 跨仓再奠基（内容/控制/验证 + harness Lisp 化）：[archive/2026-11-refoundation-roadmap.md](archive/2026-11-refoundation-roadmap.md)
 - 能力现状与缺口：[status.md](status.md)
 - 工程健康度 Q2（验证可信 / 失败可见 / 面积机制）：[engineering-roadmap.md](engineering-roadmap.md)
 - 编辑面 Q3（Genera 线：presentation/accept/displayer/文档槽/agent handle）：

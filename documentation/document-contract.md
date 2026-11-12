@@ -5,7 +5,7 @@
 > `line-break` 的退化 document（`text-buffer`），对象页面/Markdown 是 tree document。
 > 旧的 Cluffer、`standard-buffer`、`document-adapter`、`stealth-mixin` 已在 DS1 P4
 > 删除（决策与回滚条件见 §6.1，落地记录见
-> [tasks/DS1-single-storage.md](tasks/DS1-single-storage.md)）。
+> [archive/2026-11-DS1-single-storage.md](archive/2026-11-DS1-single-storage.md)）。
 > 能力状态见 [status.md](status.md)，模型细节见 [document-model.md](document-model.md)。
 
 > 2026-11-05（2026-11-06 对齐）：块内位置不再是永久非目标。`.md` / `.eikon` 解析到
@@ -133,7 +133,7 @@ DS1 P1 的双 backend conformance 审计已在 P4 删除——没有第二个后
 ## 5. 迁移阶段
 
 > 本节是**目标 A** 的迁移阶段（2026-11-02 完成）。DS1 的 P0–P4 是另一组阶段
-> （存储换节点），见 [tasks/DS1-single-storage.md](tasks/DS1-single-storage.md) §4；
+> （存储换节点），见 [archive/2026-11-DS1-single-storage.md](archive/2026-11-DS1-single-storage.md) §4；
 > 两处的 P 编号不要混用。
 
 | 阶段 | 工作 | 状态 | 出口 |
@@ -161,12 +161,12 @@ P4 收尾时删掉了 `code/base/undo.lisp`（旧撤销组、回放、第二套�
 > 2026-11-09（DS1 P0，G0）：**撤销「不把存储换成节点（目标 B）」**。本契约选择
 > **目标 D**：document 节点树做唯一存储，Cluffer 在 DS1 G3 之后删除；决策、收益/代价
 > 与回滚条件见 §6.1。实施计划与门槛见
-> [tasks/DS1-single-storage.md](tasks/DS1-single-storage.md)。
+> [archive/2026-11-DS1-single-storage.md](archive/2026-11-DS1-single-storage.md)。
 
 仍然成立的非目标（永久边界）：
 
 - 不做 per-character node。纯文本是**行级**节点（一行一个字符串或
-  `text-run` + `line-break`），不是一字一节点；[DS1](tasks/DS1-single-storage.md) §5
+  `text-run` + `line-break`），不是一字一节点；[DS1](archive/2026-11-DS1-single-storage.md) §5
   的 fallback 也不允许往这个方向换性能。
 - **软换行是行粒度（永久边界）**：每个源码行投影成 line-break 节点，
   `typeset` 按硬换行分段；Markdown 的软换行不做成语义节点。裁决：**不实现** document

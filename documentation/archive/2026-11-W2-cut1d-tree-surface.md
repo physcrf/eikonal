@@ -1,7 +1,7 @@
 # W2 — Cut 1d：树 surface 的 IME / 搜索回归
 
 > 状态：completed（2026-11-06）；2026-11-08 归档。出口判据见 §3，结果见 §4。
-> 上位：[refoundation-roadmap.md](../refoundation-roadmap.md) Cut 1d、
+> 上位：[refoundation-roadmap.md](refoundation-roadmap.md) Cut 1d、
 > [roadmap.md](../roadmap.md) 不变量 3；
 > 缺口：[status.md](../status.md) §3.1（树文档 IME 未单独测；主编辑区残余）。
 
