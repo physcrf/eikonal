@@ -20,6 +20,33 @@
         (setf offset (if newline (1+ newline) length))))
     (+ offset column)))
 
+(defvar *eval-result-history* ""
+  "Text accumulated in the *Lisp* result buffer (A4 will replace this with a
+proper REPL buffer; the command path already feeds it).")
+
+(defvar *eval-result-pane* nil
+  "The split pane showing *Lisp*, if one has been made.")
+
+(defun present-eval-result (form result)
+  "Append FORM + RESULT to the *Lisp* result buffer and show it in a split pane."
+  (handler-case
+      (let* ((entry (format nil "~&> ~a~%~a~%"
+                            form (eval-result-summary result)))
+             (history (concatenate 'string *eval-result-history* entry))
+             (buffer (base:make-text-buffer-from-string
+                      history :mode (base:find-mode 'text-mode))))
+        (setf (base:buffer-name buffer) "*Lisp*"
+              *eval-result-history* history)
+        (let ((pane *eval-result-pane*))
+          (unless (and pane (eikonal.clim:sheet-grafted-p pane))
+            (setf pane (split-window-in-frame)))
+          (when pane
+            (show-buffer buffer eikonal.clim:*application-frame* pane)
+            (setf *eval-result-pane* pane))))
+    (error (condition)
+      (declare (ignore condition))
+      nil)))
+
 (eikonal.editor.base:define-user-command
     (eval-defun :name "Evaluate defun"
                 :command-table global-table
@@ -44,6 +71,7 @@
                                            :thread :worker
                                            :read-eval t
                                            :package (base:buffer-package buffer))))
+                  (present-eval-result (subseq text start end) result)
                   (mini:display-message "~a" (eval-result-summary result)))))
           (error (condition)
             (mini:display-message "eval-defun：~a" condition))))))
@@ -75,6 +103,7 @@
                                     :thread :worker
                                     :read-eval t
                                     :package package)))
+           (present-eval-result line result)
            (mini:display-message "~a" (eval-result-summary result))))))))
 
 (bind-key 'global-table '(#\x :control :meta) 'eval-defun)

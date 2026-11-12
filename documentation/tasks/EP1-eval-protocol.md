@@ -397,5 +397,5 @@ status、condition、restart、duration、generation、image 由 core 的 `eval-
 - `image-status`：core metadata（built-at / git head / dirty / source hash）与当前
   worktree 对比，返回 `:stale`；agent 工具进 `runtime-read`，动作空间 31。
 - 最小 `M-:`（eval-expression）与 `C-M-x`（eval-defun）已接：都走 `eval-string`，
-  结果用 `eval-result-summary`；命令不开 agent 旁路。
+  结果进 `*Lisp*` 结果 buffer（分屏）并显示一行 summary；命令不开 agent 旁路。
 - 未做：`run-test` 的 suite 自动发现。
