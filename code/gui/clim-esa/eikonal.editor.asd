@@ -213,6 +213,8 @@
                ;; before both; EVAL sits between the read/write halves.
                (:file "platform-self")
                (:file "eval")
+               ;; C-M-x / eval-defun：只找 form span，求值仍走 EVAL-STRING。
+               (:file "eval-commands")
                ;; A3：core metadata / image-status；EVAL 的 core 选择仍走
                ;; mtime 快路径，IMAGE-STATUS 才做完整 source hash。
                (:file "image")

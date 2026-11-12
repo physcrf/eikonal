@@ -42,6 +42,10 @@
          (and (integerp start) (integerp end) (< start end)
               (search "(defun foo" (subseq *text* start end)))))
 
+(check "eval-defun is a registered user command"
+       (eq :user (eikonal.editor.base:command-visibility
+                  'eikonal.editor.base::eval-defun)))
+
 (check "buffer-package-from-text tracks the last in-package"
        (eq (eikonal.lisp-mode:buffer-package-from-text
             "(in-package :cl-user)~%(in-package :eikonal.base)")

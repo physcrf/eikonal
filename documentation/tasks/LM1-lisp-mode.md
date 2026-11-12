@@ -237,6 +237,9 @@ reader 单测，等 EP1 A0 落地后再接 `mode-evaluate`。
   `mode-evaluate` / `mode-defun-bounds`，放在 base 供核心模式特化。
 - `lisp-mode`：`.lisp` / `.asd` / `.cl` / `.lsp` 文件类型、`IN-PACKAGE` 扫描、
   `mode-evaluate`、`mode-defun-bounds`。
-- `dev/audits/check-lisp-mode.lisp`：5 项全绿（file-type、package、eval、defun bounds、
-  last in-package），已进门禁。
-- 未做：L1 xref、L2 REPL 接线、L3 font-lock、eval-defun 命令接线。
+- `eval-defun` 用户命令（`C-M-x`）：从 buffer 取 point offset、走
+  `mode-defun-bounds`，求值仍走 `eval-string`，结果用 `eval-result-summary` 显示；
+  `:agent-callable :no`（agent 用 `eval` 工具，不给它开 live 命令旁路）。
+- `dev/audits/check-lisp-mode.lisp`：6 项全绿（file-type、package、eval、defun bounds、
+  eval-defun 注册、last in-package），已进门禁。
+- 未做：L1 xref、L2 REPL 接线、L3 font-lock。
