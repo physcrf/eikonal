@@ -88,6 +88,22 @@
            (setf eikonal.editor.base::*lisp-repl-history* original)
            (ignore-errors (delete-file path)))))
 
+(check "REPL history file carries a version"
+       (let* ((path (merge-pathnames "repl-history-version-test.sexp"
+                                     (merge-pathnames "_eikonal-fasl/"
+                                                      (eikonal.editor.base::platform-eikonal-root))))
+              (original eikonal.editor.base::*lisp-repl-history*))
+         (unwind-protect
+              (progn
+                (setf eikonal.editor.base::*lisp-repl-history* '("(a)"))
+                (eikonal.editor.base::save-lisp-repl-history path)
+                (with-open-file (in path :direction :input :external-format :utf-8)
+                  (let ((data (read in nil nil)))
+                    (and (= (getf data :version) 1)
+                         (equal (getf data :history) '("(a)"))))))
+           (setf eikonal.editor.base::*lisp-repl-history* original)
+           (ignore-errors (delete-file path)))))
+
 (check "lisp-show-repl-history is a registered user command"
        (eq :user (eikonal.editor.base:command-visibility
                   'eikonal.editor.base::lisp-show-repl-history)))

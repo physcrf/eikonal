@@ -26,7 +26,10 @@ proper REPL buffer; the command path already feeds it).")
     (handler-case
         (with-open-file (in path :direction :input :external-format :utf-8)
           (let ((*read-eval* nil))
-            (let ((history (read in nil nil)))
+            (let* ((data (read in nil nil))
+                   (history (if (and (listp data) (eq (first data) :version))
+                                (getf data :history)
+                                data)))
               (when (listp history)
                 (setf *lisp-repl-history*
                       (subseq history 0 (min 50 (length history))))))))
@@ -40,7 +43,9 @@ proper REPL buffer; the command path already feeds it).")
         (with-open-file (out path :direction :output :if-exists :supersede
                                   :external-format :utf-8)
           (let ((*print-circle* t) (*print-readably* t))
-            (write (subseq *lisp-repl-history* 0 (min 50 (length *lisp-repl-history*)))
+            (write (list :version 1
+                         :history (subseq *lisp-repl-history*
+                                          0 (min 50 (length *lisp-repl-history*))))
                    :stream out)
             (terpri out))))
     (error () nil))
