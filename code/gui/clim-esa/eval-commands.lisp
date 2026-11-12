@@ -728,7 +728,10 @@ proper REPL buffer; the command path already feeds it).")
       (when pane
         (show-buffer buffer eikonal.clim:*application-frame* pane)
         (setf *lisp-repl-input-pane* pane)
-        (mini:display-message "在 *Lisp REPL* 里输入，C-c C-j 求值。")))))
+        (if *lisp-repl-history-load-error*
+            (mini:display-message "历史损坏，已移到 ~a；在 *Lisp REPL* 里输入，C-c C-j 求值。"
+                                  *lisp-repl-history-load-error*)
+            (mini:display-message "在 *Lisp REPL* 里输入，C-c C-j 求值。"))))))
 
 (eikonal.editor.base:define-user-command
     (lisp-repl-clear :name "Clear Lisp REPL input"
@@ -993,6 +996,8 @@ proper REPL buffer; the command path already feeds it).")
                :agent-callable :no)
     ()
   "Minimal REPL: read forms from the minibuffer until Escape/empty input."
+  (when *lisp-repl-history-load-error*
+    (mini:display-message "历史损坏，已移到 ~a。" *lisp-repl-history-load-error*))
   (let* ((frame eikonal.clim:*application-frame*)
          (buffer (current-buffer))
          (package (if buffer (base:buffer-package buffer) *package*)))

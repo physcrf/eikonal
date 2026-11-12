@@ -258,7 +258,7 @@ reader 单测，等 EP1 A0 落地后再接 `mode-evaluate`。
   `M-x lisp-repl-last` 重跑最近一个完整 form，`lisp-run-repl-history` 按索引重跑，
   `lisp-insert-repl-history` 把条目插入输入尾巴（历史最多 50 条；持久化到
   `_eikonal-fasl/lisp-repl-history.sexp`，带 `:version 1`；损坏时移到
-  `.corrupt` 并清空，`M-x lisp-history-status` 可查，有 roundtrip/版本/损坏审计），
+  `.corrupt` 并清空，REPL 启动时会提示，`M-x lisp-history-status` 可查，有 roundtrip/版本/损坏审计），
   `M-x lisp-show-repl-history` 列出历史，`lisp-search-repl-history` 按子串过滤；
   迷你缓冲里 `M-p` / `M-n` 上下翻。
 - L3 第一片：`lisp-comment` / `lisp-string` / `lisp-keyword` face；`mode-enter`
