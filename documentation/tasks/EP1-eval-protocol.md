@@ -378,6 +378,9 @@ status、condition、restart、duration、generation、image 由 core 的 `eval-
   只注册 eikonal + eikonal.clim 的 asd，避免全工作区扫描（全量 bootstrap 在本机约 80s）。
 - `:core` 是裸 CL 子进程；`:workspace` 先 quickload `eikonal.editor`；结果带回父进程的
   `eval-result`，`image.profile` 标成请求的 profile。
+- `run-audit`：在 child SBCL 里跑 `dev/audits/check-<name>.lisp`，把 `@@@` 行解析成
+  `:checks/:failures/:failed-names/:duration-ms/:log-path/:exit`；agent 工具
+  `run-audit` 进 `runtime-dev`。本机实测 `run-audit "eval-protocol"` → 18/0。
 - `check-eval-protocol` 扩到 18 项：bare child、workspace package、child error 的
-  condition 都过。
-- 未做：`run-test` / `run-audit`、agent 工具默认 child、完整 core（A3）。
+  condition 都过；`check-action-space` 202/202、`check-agent-eval` 20/20。
+- 未做：`run-test`（命名测试套件）、agent 工具默认 child、完整 core（A3）。

@@ -6,7 +6,7 @@
 ;;;   :editor-read   11 个只读编辑器工具
 ;;;   :editor-act    15 = 上面 11 + edit / call-command / undo / redo（默认）
 ;;;   :runtime-read  18 = 上面 11 + 7 个只读 lisp-*（**不含** editor-edit）
-;;;   :runtime-dev   27 = editor-act + runtime-read + 5 个写 lisp-*
+;;;   :runtime-dev   28 = editor-act + runtime-read + 6 个写/审计 lisp-*
 ;;;
 ;;; 裁剪用 `tool-runtime-restrict` 的 `:deny`，**不用 `:allow`**：allow 是白名单，
 ;;; 会把 harness 自带的 bash / read / write / web_fetch 一并藏掉。deny 的基数是
@@ -56,8 +56,9 @@
   "`:runtime-read` 在只读集之外多出来的 7 个只读 lisp-*。")
 
 (defparameter +action-space-runtime-dev-extra-tools+
-  '("lisp-compile" "lisp-eval" "lisp-load-system" "lisp-load-file" "lisp-build")
-  "`:runtime-dev` 在 editor-act ∪ runtime-read 之外多出来的 5 个写工具。")
+  '("lisp-compile" "lisp-eval" "lisp-load-system" "lisp-load-file" "lisp-build"
+    "run-audit")
+  "`:runtime-dev` 在 editor-act ∪ runtime-read 之外多出来的 6 个写/审计工具。")
 
 (defparameter +action-space-labels+
   '((:editor-read . "read")

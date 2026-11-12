@@ -293,7 +293,9 @@ document surface（除导出）；这些是别的窗口的地盘。
 
 - `eval-in-child` / `dev/eval-child.lisp` / `dev/child-bootstrap.lisp`：`:core` 裸 CL、
   `:workspace` 加载 editor；request/response plist、超时杀进程、父进程结构化结果。
-- `check-eval-protocol` 18/18（含两个 child profile 与 child error）。
+- `run-audit`：child 跑 `check-<name>.lisp`，返回结构化 checks/failures/failed-names/
+  duration/log；agent 工具进 `runtime-dev`，动作空间 28。
+- `check-eval-protocol` 18/18；`check-action-space` 202/202；`check-agent-eval` 20/20。
 - 未做：`run-test` / `run-audit`、agent 默认 child、core。
 
 ## 附录 A：人侧键位（A4）

@@ -393,6 +393,103 @@ symbol gate is not delegated to the child."
         (ignore-errors (delete-file path))))))
 
 ;;; ---------------------------------------------------------------------------
+;;; Audit runner (RP1 A1)
+;;;
+;;; Audits are still plain scripts that print @@@ lines.  The agent should not
+;;; parse that prose, so RUN-AUDIT spawns the script in a child SBCL and turns
+;;; the @@@ lines into :checks / :failures / :failed-names.  The log stays on
+;;; disk for a human or a follow-up read.
+;;; ---------------------------------------------------------------------------
+
+(defun %audit-script-path (name)
+  (unless (and (stringp name)
+               (plusp (length name))
+               (every (lambda (character)
+                        (or (alphanumericp character) (char= character #\-)))
+                      name))
+    (error "AUDIT_NAME_INVALID: ~s" name))
+  (let ((path (merge-pathnames (format nil "dev/audits/check-~a.lisp" name)
+                               (platform-eikonal-root))))
+    (unless (probe-file path)
+      (error "AUDIT_NOT_FOUND: ~a" path))
+    path))
+
+(defun %audit-log-directory ()
+  (let ((directory (merge-pathnames "eval-audit/"
+                                    (merge-pathnames "_eikonal-fasl/"
+                                                     (platform-eikonal-root)))))
+    (ensure-directories-exist directory)
+    directory))
+
+(defun %parse-audit-log (text)
+  (let ((checks 0)
+        (failures 0)
+        (failed '()))
+    (with-input-from-string (in text)
+      (loop for line = (read-line in nil nil)
+            while line
+            do (cond
+                 ((search "@@@ 通过 " line)
+                  (incf checks))
+                 ((search "@@@ 失败 " line)
+                  (incf checks)
+                  (incf failures)
+                  (push (string-trim '(#\Space #\Tab #\Return)
+                                     (subseq line (length "@@@ 失败 ")))
+                        failed)))))
+    (values checks failures (nreverse failed))))
+
+(defun run-audit (name &key (timeout 180))
+  "Run DEV/AUDITS/CHECK-<NAME>.LISP in a child SBCL; answer a structured plist."
+  (let* ((start (%eval-now-ms))
+         (script (%audit-script-path name))
+         (stamp (format nil "~a-~a" name (get-universal-time)))
+         (directory (%audit-log-directory))
+         (log (merge-pathnames (format nil "~a.log" stamp) directory))
+         (error-log (merge-pathnames (format nil "~a.err" stamp) directory))
+         (process nil)
+         (timed-out-p nil))
+    (unwind-protect
+         (progn
+           (setf process
+                 (sb-ext:run-program "sbcl"
+                                     (list "--non-interactive" "--load"
+                                           (namestring script))
+                                     :wait nil
+                                     :search t
+                                     :input nil
+                                     :output (namestring log)
+                                     :error (namestring error-log)))
+           (setf timed-out-p (eq :timeout (%wait-eval-child process timeout)))
+           (ignore-errors (sb-ext:process-wait process))
+           (let* ((text (concatenate 'string
+                                     (%eval-file-text log)
+                                     (%eval-file-text error-log)))
+                  (exit (and (not timed-out-p)
+                             (ignore-errors
+                               (sb-ext:process-exit-code process)))))
+             (multiple-value-bind (checks failures failed-names)
+                 (%parse-audit-log text)
+               (list :name name
+                     :status (if (and (not timed-out-p)
+                                      (zerop failures)
+                                      (plusp checks)
+                                      exit
+                                      (zerop exit))
+                                 :ok
+                                 :failed)
+                     :checks checks
+                     :failures failures
+                     :failed-names failed-names
+                     :duration-ms (- (%eval-now-ms) start)
+                     :exit exit
+                     :log-path (namestring log)
+                     :error-path (namestring error-log)
+                     :timed-out timed-out-p))))
+      (when process
+        (ignore-errors (sb-ext:process-kill process :sigkill))))))
+
+;;; ---------------------------------------------------------------------------
 ;;; Public entry points
 ;;; ---------------------------------------------------------------------------
 

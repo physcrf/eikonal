@@ -4,7 +4,7 @@
 ;;;   sbcl --non-interactive --load check-action-space.lisp
 ;;;
 ;;; 用**真实**注册与**真实** restrict（不 mock）：每档起一棵 minimal 树，装假桥 →
-;;; %INSTALL-EDITOR-TOOLS 注册 27 个平台工具 → 装 agent/created 监听 → 用
+;;; %INSTALL-EDITOR-TOOLS 注册 28 个平台工具 → 装 agent/created 监听 → 用
 ;;; EIKONAL.HARNESS.BOOT.TURN:CREATE-AGENT 建真 agent，再读该 agent 作用域的可见工具表。
 ;;; 断言的是「模型能看见什么」这一层（tool-runtime 的 view），不是调用时拒绝。
 (cl:in-package #:cl-user)
@@ -27,8 +27,9 @@
     "editor-edit" "editor-call-command" "editor-undo" "editor-redo"
     "lisp-describe" "lisp-arglist" "lisp-callers" "lisp-macroexpand"
     "lisp-class" "lisp-system" "lisp-generation"
-    "lisp-compile" "lisp-eval" "lisp-load-system" "lisp-load-file" "lisp-build")
-  "当前注册的 27 个平台工具（editor-write 已由 editor-edit 取代）。")
+    "lisp-compile" "lisp-eval" "lisp-load-system" "lisp-load-file" "lisp-build"
+    "run-audit")
+  "当前注册的 28 个平台工具（editor-write 已由 editor-edit 取代）。")
 
 (defparameter *mode-tools*
   '((:editor-read . ("editor-buffers" "editor-read" "editor-commands" "editor-command"
@@ -55,8 +56,8 @@
                      "lisp-describe" "lisp-arglist" "lisp-callers" "lisp-macroexpand"
                      "lisp-class" "lisp-system" "lisp-generation"
                      "lisp-compile" "lisp-eval" "lisp-load-system" "lisp-load-file"
-                     "lisp-build")))
-  "§3.1 的表；:runtime-dev 是 :editor-act ∪ :runtime-read 再加 5 个写工具。")
+                     "lisp-build" "run-audit")))
+  "§3.1 的表；:runtime-dev 是 :editor-act ∪ :runtime-read 再加 6 个写/审计工具。")
 
 (defparameter *approval-gated-tools*
   '("lisp-compile" "lisp-eval" "lisp-load-system" "lisp-load-file"
@@ -189,8 +190,8 @@
 (dolist (mode '(:editor-read :editor-act :runtime-read :runtime-dev))
   (multiple-value-bind (ctx config registered dispose path)
       (boot-tree-with-mode mode)
-    (check (format nil "~a：平台工具实际注册 27 个" mode)
-           (= 27 (length registered))
+    (check (format nil "~a：平台工具实际注册 28 个" mode)
+           (= 28 (length registered))
            (format nil "~d" (length registered)))
     (multiple-value-bind (agent registry) (spawn-agent ctx config)
       (let* ((all-visible (visible-tools registry agent))
@@ -207,7 +208,7 @@
                (format nil "多=~s 少=~s"
                        (set-difference visible expected :test #'equal)
                        (set-difference expected visible :test #'equal)))
-        ;; 每个名字单独断言：可见 ⇔ 在允许集里。27 × 4 条，失败时一眼看出是哪个名字。
+        ;; 每个名字单独断言：可见 ⇔ 在允许集里。28 × 4 条，失败时一眼看出是哪个名字。
         (dolist (name *all-tools*)
           (check (format nil "~a：~a ~:[隐藏~;可见~]" mode name
                          (member name expected :test #'equal))

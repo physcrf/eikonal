@@ -454,6 +454,31 @@ if the build succeeded. Only eikonal* systems are allowed.")
                               (getf row :system) (getf row :ok) (getf row :exit)
                               (getf row :output)))))))
          (%editor-tool
+          "run-audit"
+          "Run one dev/audits/check-<name>.lisp in a child SBCL and return ~
+structured checks, failures, failed names, duration and log path."
+          (list "name"
+                (list "type" "string" "required" t
+                      "description" "Audit name, e.g. word-motion.")
+                "timeout"
+                (list "type" "integer"
+                      "description" "Seconds before the child is killed (default 180)."))
+          (lambda (args exec)
+            (multiple-value-bind (timeout present)
+                (%platform-arg-value args "timeout")
+              (let ((row (%platform-query
+                          :run-audit
+                          (list :name (%editor-arg args "name")
+                                :timeout (and present timeout))
+                          exec)))
+                (list "text"
+                      (with-output-to-string (out)
+                        (let ((*print-circle* t)
+                              (*print-length* 50)
+                              (*print-level* 10))
+                          (format out "~a~%" (getf row :status))
+                          (prin1 row out))))))))
+         (%editor-tool
           "lisp-compile"
           "Compile one definition (DEFUN/DEFMETHOD/DEFMACRO/DEFGENERIC) in this image. ~
 Only enabled when the deployment sets EIKONAL_AGENT_RUNTIME_WRITE."

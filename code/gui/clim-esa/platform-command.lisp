@@ -190,6 +190,8 @@ not a package."
     (:page (platform-render-page (getf args :pdf) (or (getf args :page) 1)
                                  :dpi (or (getf args :dpi) 96)
                                  :root (platform-page-root frame)))
+    (:run-audit (run-audit (getf args :name)
+                           :timeout (or (getf args :timeout) 180)))
     (:call-command (platform-call-command (getf args :name)
                                           (getf args :args)
                                           :frame frame
