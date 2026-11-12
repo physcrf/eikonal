@@ -754,6 +754,24 @@ proper REPL buffer; the command path already feeds it).")
                 (mini:display-message "~a" summary)))))))
 
 (eikonal.editor.base:define-user-command
+    (lisp-show-repl-history :name "Show Lisp REPL history"
+                            :command-table global-table
+                            :safety :read
+                            :approval :never
+                            :undo-group nil
+                            :agent-callable :no)
+    ()
+  "List the recent LISP-REPL forms in *Lisp* (M-x)."
+  (if (null *lisp-repl-history*)
+      (mini:display-message "REPL 历史为空。")
+      (present-eval-text
+       (with-output-to-string (out)
+         (format out "~&--- REPL history (newest first) ---~%")
+         (loop for form in *lisp-repl-history*
+               for index from 0
+               do (format out "~d: ~a~%" index form))))))
+
+(eikonal.editor.base:define-user-command
     (lisp-repl-last :name "Lisp REPL last form"
                     :command-table global-table
                     :safety :write
