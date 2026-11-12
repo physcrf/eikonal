@@ -5,10 +5,12 @@
 
   * 审计脚本数、--full 的审计数；
   * 运行时 API 版本（+RUNTIME-API-VERSION+）；
+  * 平台工具数与四档之和（harness-mode.lisp）；
   * 九个同级包的清单 :API-VERSION；
-  * api-stability.md 的导出数/分层数/签名指纹（对 dev/audits/api-surface.sexp）。
+  * api-stability.md 与 status.md 的导出数/分层数/private 数；
+  * api-stability.md 的签名指纹（对 dev/audits/api-surface.sexp）。
 
-不一致就非零退出，让门禁拦住；`--fix` 只改写这三处**计数行**（审计数、门禁数、
+不一致就非零退出，让门禁拦住；`--fix` 只改写**计数行**（审计数、门禁数、
 运行时 API、清单 API 版本、package-index 表格不动），改完再跑一遍确认收敛。
 """
 
@@ -100,6 +102,24 @@ def runtime_api():
             f"文档最高 v{max(versions)}，实际 v{current}"
         )
 
+    # 这一行以前写「agent 侧 22 个工具 … API v10」，max() 只看别的当前行，
+    # 抓不到同一行里的旧版本；单独钉一次。
+    for line in status.splitlines():
+        if "agent 侧" in line and "个工具" in line:
+            stale = re.search(r"API v?(\d+)", line)
+            if stale and int(stale.group(1)) != current:
+                add(
+                    "documentation/status.md 自省行 API 版本过期："
+                    f"行内 v{stale.group(1)}，实际 v{current}"
+                )
+
+    stale = re.search(r"HEAD 的运行时自省 E0–E6 已升到 (\d+)", status)
+    if stale and int(stale.group(1)) != current:
+        add(
+            "documentation/status.md 发布基线行过期："
+            f"HEAD 自省写成 {stale.group(1)}，实际 {current}"
+        )
+
     compatibility = read("COMPATIBILITY.md")
     comp_versions = [int(v) for v in re.findall(r"运行时 API (\d+)", compatibility)]
     if not comp_versions:
@@ -110,6 +130,62 @@ def runtime_api():
             f"文档最高 {max(comp_versions)}，实际 {current}"
         )
     return current
+
+
+def tool_surface():
+    """平台工具数：四档列表之和，与 status/chat 的「N 个工具」对账。"""
+    text = read("code/chat/harness/harness-mode.lisp")
+    total = 0
+    for match in re.finditer(
+        r"\(defparameter \+(action-space-[a-z-]+-tools)\+\s+'\s*\((.*?)\)", text, re.S
+    ):
+        total += len(re.findall(r'"[^"]+"', match.group(2)))
+    if total == 0:
+        add("harness-mode.lisp：找不到四档工具列表")
+        return
+    status = read("documentation/status.md")
+    match = re.search(r"agent 侧 (\d+) 个(?:平台)?工具", status)
+    if not match:
+        add("documentation/status.md：找不到「agent 侧 N 个平台工具」")
+    elif int(match.group(1)) != total:
+        add(
+            "documentation/status.md 平台工具数过期："
+            f"文档 {match.group(1)}，四档之和 {total}"
+        )
+    chat = read("documentation/chat.md")
+    match = re.search(r"全部 (\d+) 个工具", chat)
+    if match and int(match.group(1)) != total:
+        add(
+            "documentation/chat.md 平台工具数过期："
+            f"文档 {match.group(1)}，四档之和 {total}"
+        )
+
+
+def status_api_surface():
+    """status.md 的「API 面」段与 api-stability.md §5 的当前数字对账。"""
+    stability = read("documentation/api-stability.md")
+    counts = re.search(
+        r"\*\*(\d+) 个导出，共享面 (\d+)、\s*实验面 (\d+)、内部面 (\d+)\*\*",
+        stability)
+    private = re.search(r"另有 \*\*(\d+) 个 `:private`", stability)
+    if not counts or not private:
+        add("documentation/api-stability.md：找不到当前导出/private 计数")
+        return
+    expected = tuple(map(int, counts.groups())) + (int(private.group(1)),)
+    status = read("documentation/status.md")
+    match = re.search(
+        r"\*\*API 面\*\*：`eikonal\.api` 导出 (\d+) 个符号（(\d+) / (\d+) / (\d+)，"
+        r".*?另有 (\d+) 个 `:private`",
+        status, re.S)
+    if not match:
+        add("documentation/status.md：找不到「API 面」当前计数段")
+        return
+    actual = tuple(map(int, match.groups()))
+    if actual != expected:
+        add(
+            "documentation/status.md 的 API 面过期："
+            f"文档 {actual}，api-stability.md {expected}"
+        )
 
 
 def package_api_versions(current):
@@ -297,6 +373,8 @@ def main():
         fix_counts(None)
     audit_counts()
     current = runtime_api()
+    tool_surface()
+    status_api_surface()
     package_api_versions(current)
     package_index()
     api_surface()
