@@ -22,6 +22,9 @@ proper REPL buffer; the command path already feeds it).")
 (defvar *last-eval-buffer* nil
   "Buffer that produced *LAST-EVAL-RESULT*, for reader-error jumps.")
 
+(defvar *last-eval-form-positions* nil
+  "Start offsets of the forms in the last LISP-EVAL-BUFFER run.")
+
 (defvar *last-eval-result* nil
   "The most recent EVAL-RESULT, so LISP-SHOW-LAST-ERROR can expand it.")
 
@@ -88,6 +91,7 @@ proper REPL buffer; the command path already feeds it).")
         (*read-eval* t)
         (position 0)
         (forms '())
+        (positions '())
         (eof (list :eof)))
     (loop
       (let ((start (position-if-not (lambda (character)
@@ -96,7 +100,7 @@ proper REPL buffer; the command path already feeds it).")
                                               :test #'char=))
                                     text :start position)))
         (when (or (null start) (>= start (length text)))
-          (return (nreverse forms)))
+          (return (values (nreverse forms) (nreverse positions))))
         (multiple-value-bind (form end)
             (handler-case
                 (read-from-string text nil eof :start start)
@@ -104,9 +108,10 @@ proper REPL buffer; the command path already feeds it).")
                 (error (make-condition 'eval-read-error
                                        :text text :position start))))
           (if (eq form eof)
-              (return (nreverse forms))
+              (return (values (nreverse forms) (nreverse positions)))
               (progn
                 (push form forms)
+                (push start positions)
                 (setf position end))))))))
 
 (eikonal.editor.base:define-user-command
@@ -122,8 +127,10 @@ proper REPL buffer; the command path already feeds it).")
     (if (null buffer)
         (mini:display-message "没有当前缓冲区。")
         (handler-case
-            (let* ((text (eikonal.document:document-plain-text buffer))
-                   (forms (%read-buffer-forms text (base:buffer-package buffer))))
+            (multiple-value-bind (forms positions)
+                (%read-buffer-forms
+                 (eikonal.document:document-plain-text buffer)
+                 (base:buffer-package buffer))
               (if (null forms)
                   (mini:display-message "缓冲区没有 form。")
                   (let ((result (eval-batch forms
@@ -131,7 +138,8 @@ proper REPL buffer; the command path already feeds it).")
                                             :caller :human
                                             :thread :worker
                                             :package (base:buffer-package buffer))))
-                    (setf *last-eval-buffer* buffer)
+                    (setf *last-eval-buffer* buffer
+                          *last-eval-form-positions* positions)
                     (eikonal.lisp-mode:refresh-buffer-package buffer)
                     (present-eval-result "<buffer>" result)
                     (mini:display-message "~a" (eval-result-summary result)))))
@@ -167,6 +175,34 @@ proper REPL buffer; the command path already feeds it).")
     (base:add-decoration buffer line column line (1+ column)
                          (list :face :error :tag :lisp-reader-error)))
   buffer)
+
+(eikonal.editor.base:define-user-command
+    (lisp-goto-eval-form :name "Goto evaluated form"
+                         :command-table global-table
+                         :safety :read
+                         :approval :never
+                         :undo-group nil
+                         :agent-callable :no)
+    ()
+  "Jump to a form from the last LISP-EVAL-BUFFER run (M-x)."
+  (let* ((buffer *last-eval-buffer*)
+         (positions *last-eval-form-positions*))
+    (if (or (null buffer) (null positions))
+        (mini:display-message "没有 eval-buffer 的 form 记录。")
+        (multiple-value-bind (line cancelled-p)
+            (read-minibuffer-line
+             (eikonal.clim:frame-standard-input eikonal.clim:*application-frame*)
+             (format nil "Form index 0..~d: " (1- (length positions)))
+             :default "0")
+          (let* ((answer (if cancelled-p "" line))
+                 (index (ignore-errors (parse-integer (string-trim '(#\Space #\Tab)
+                                                                    answer)))))
+            (if (or (null index) (not (<= 0 index (1- (length positions)))))
+                (mini:display-message "索引无效。")
+                (let ((position (nth index positions)))
+                  (%goto-buffer-offset buffer position)
+                  (show-buffer buffer)
+                  (mini:display-message "跳到 form ~d（位置 ~d）。" index position))))))))
 
 (eikonal.editor.base:define-user-command
     (lisp-goto-last-error :name "Goto last reader error"

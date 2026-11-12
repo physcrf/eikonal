@@ -271,16 +271,18 @@ reader 单测，等 EP1 A0 落地后再接 `mode-evaluate`。
 - eval-defun / eval-region / eval-last-sexp / eval-expression / REPL / load-file
   后重扫 buffer 的 `IN-PACKAGE`，求值 `(in-package ...)` 会更新后续 form 的包。
 - `M-x lisp-eval-buffer`：读 buffer 里所有顶层 form，交给 `eval-batch` 一次求值；
+  记录每个 form 的起始位置，`M-x lisp-goto-eval-form` 可按索引跳回；
   reader error 也包装成 `eval-result`（带字符位置），不冒泡成命令错误；
   `M-x lisp-goto-last-error` 跳回出错位置并高亮一个字符（`:error` face）；
   eval-buffer 的出错/成功路径都会记住 buffer。
 - `C-c C-k` `lisp-load-file`：从磁盘 `LOAD` 当前 buffer 的文件；缓冲区有
   未保存修改时询问，输入 `save` 先保存再加载，回车取消。
-- `dev/audits/check-lisp-mode.lisp`：32 项全绿（file-type、package、eval、
+- `dev/audits/check-lisp-mode.lisp`：34 项全绿（file-type、package、eval、
   defun/region bounds、region 文本边界、reader safety、result/batch 格式 /
-  last-result / last-error / reader-jump 命令、reader decoration、lisp-repl /
-  lisp-repl-last / repl-clear、buffer REPL、eval-buffer / reader position、
-  font-lock refresh、eval-last-sexp / eval-expression / eval-defun / eval-region /
-  load-file / describe-at-point 注册、font-lock、incremental font-lock、
-  symbol-at-point、package refresh、change listener、last in-package）。
+  last-result / last-error / reader-jump / form-jump 命令、reader decoration、
+  lisp-repl / lisp-repl-last / repl-clear、buffer REPL、eval-buffer /
+  reader position / form positions、font-lock refresh、eval-last-sexp /
+  eval-expression / eval-defun / eval-region / load-file / describe-at-point 注册、
+  font-lock、incremental font-lock、symbol-at-point、package refresh、
+  change listener、last in-package）。
 - 未做：buffer 内输入行、历史导航、`C-g` 取消当前求值。

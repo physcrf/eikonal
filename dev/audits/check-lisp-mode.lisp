@@ -122,6 +122,18 @@
            (and (= (length decorations) 1)
                 (= (eikonal.base:decoration-start-column (first decorations)) 4)))))
 
+(check "reader returns form positions"
+       (multiple-value-bind (forms positions)
+           (eikonal.editor.base::%read-buffer-forms
+            "  (a) (b)" :cl-user)
+         (and (= (length forms) 2)
+              (= (length positions) 2)
+              (= (first positions) 2))))
+
+(check "lisp-goto-eval-form is a registered user command"
+       (eq :user (eikonal.editor.base:command-visibility
+                  'eikonal.editor.base::lisp-goto-eval-form)))
+
 (check "lisp-goto-last-error is a registered user command"
        (eq :user (eikonal.editor.base:command-visibility
                   'eikonal.editor.base::lisp-goto-last-error)))
