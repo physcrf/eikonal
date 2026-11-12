@@ -250,7 +250,8 @@ reader 单测，等 EP1 A0 落地后再接 `mode-evaluate`。
 - `C-c C-d` 绑到现有 `describe-symbol`；`M-.` / `M-?` 仍是全局 xref 命令。
 - L2 最小 REPL：`M-x lisp-repl`（`C-c C-r`）在迷你缓冲里循环读 form，
   `incomplete-form` 时继续提示 `Lisp...` 续读，Escape/空输入退出；结果进 `*Lisp*`。
-  `M-x lisp-repl-last` 重跑最近一个完整 form（历史最多 50 条）。
+  `M-x lisp-repl-last` 重跑最近一个完整 form（历史最多 50 条）；迷你缓冲里
+  `M-p` / `M-n` 上下翻 REPL 历史。
 - L3 第一片：`lisp-comment` / `lisp-string` / `lisp-keyword` face；`mode-enter`
   时整缓冲区扫描注释、字符串和关键字并加 decoration（`#|...|#` 跨行只做了简单支持）。
   关键字只认常见定义/控制 form（`defun` / `let` / `if` / `loop` 等）。`mode-enter`

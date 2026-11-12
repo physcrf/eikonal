@@ -200,7 +200,8 @@ proper REPL buffer; the command path already feeds it).")
     (loop
       (multiple-value-bind (line cancelled-p)
           (read-minibuffer-line (eikonal.clim:frame-standard-input frame)
-                                "Lisp> " :default "")
+                                "Lisp> " :default ""
+                                :history *lisp-repl-history*)
         (when (or cancelled-p
                   (null line)
                   (zerop (length (string-trim '(#\Space #\Tab) line))))

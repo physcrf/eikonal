@@ -171,7 +171,18 @@ Shift 不算：Shift+A / 中文全角括号仍然是可以输入的字符。Cont
                              (symbol-name name)))
              key-names)))
 
-(defun read-minibuffer-line (pane prompt &key default completions)
+(defun gesture-meta-key-p (gesture key-names)
+  "GESTURE 是不是按着 Meta 的 KEY-NAMES 之一（例如 M-p / M-n）。"
+  (and (typep gesture 'eikonal.clim:keyboard-event)
+       (plusp (logand (eikonal.clim:event-modifier-state gesture)
+                      eikonal.clim.internals::+meta-key+))
+       (some (lambda (name)
+               (string-equal (symbol-name
+                              (eikonal.clim:keyboard-event-key-name gesture))
+                             (symbol-name name)))
+             key-names)))
+
+(defun read-minibuffer-line (pane prompt &key default completions history)
   "在 PANE 上读一整行（先显示 PROMPT）：可打印字符累积、退格删一个、Return 结束、Escape 取消。
 
 返回（读到的字符串，取消了吗）两个值；取消时第一个值是 NIL。
@@ -195,7 +206,10 @@ Shift 不算：Shift+A / 中文全角括号仍然是可以输入的字符。Cont
 编辑器一个字都没收到。"
   (let ((chars (make-array 0 :adjustable t :fill-pointer 0))
         (match-index -1)
-        (match-set nil))
+        (match-set nil)
+        (history (copy-list history))
+        (history-index -1)
+        (history-draft ""))
     ;; LABELS 而不是 FLET：这几个局部函数互相调用（REDRAW 调 TEXT、TRY-COMPLETE 调
     ;; TEXT 与 REPLACE-TEXT）—— FLET 的名字只在 body 里可见，**不在彼此的定义里**，
     ;; 于是那些调用会被编成对全局函数的调用（实测：运行时 "The function
@@ -229,6 +243,30 @@ Shift 不算：Shift+A / 中文全角括号仍然是可以输入的字符。Cont
                       "补全候选：~{~a~^  ~}~:[~;  …~]（C-n/C-p 选）"
                       (subseq completions 0 (min 10 (length completions)))
                       (> (length completions) 10))))))
+             (history-previous ()
+               (when (null history)
+                 (eikonal.clim:beep)
+                 (mini:display-message "没有历史"))
+               (when history
+                 (when (= history-index -1)
+                   (setf history-draft (text)))
+                 (if (< (1+ history-index) (length history))
+                     (progn
+                       (incf history-index)
+                       (replace-text (nth history-index history))
+                       (redraw))
+                     (eikonal.clim:beep))))
+             (history-next ()
+               (when history
+                 (cond
+                   ((plusp history-index)
+                    (decf history-index)
+                    (replace-text (nth history-index history))
+                    (redraw))
+                   ((= history-index 0)
+                    (setf history-index -1)
+                    (replace-text history-draft)
+                    (redraw)))))
              (cycle (delta)
                ;; 循环要在**同一批候选**里转：第一次 C-n 把 "alpha" 换成
                ;; "alpha-one" 之后，再按一次不能拿 "alpha-one" 重新做前缀匹配
@@ -287,6 +325,11 @@ Shift 不算：Shift+A / 中文全角括号仍然是可以输入的字符。Cont
                  (eq gesture :backtab)
                  (eq gesture :iso-left-tab))
              (try-complete))
+            ;; M-p / M-n：历史（只有调用方传了 :HISTORY 才有）。
+            ((gesture-meta-key-p raw '(:p))
+             (history-previous))
+            ((gesture-meta-key-p raw '(:n))
+             (history-next))
             ;; C-n / C-p：在候选之间循环（Emacs 的 *Completions* 也是上下选）。
             ((gesture-control-key-p raw '(:n))
              (cycle 1))
@@ -297,6 +340,7 @@ Shift 不算：Shift+A / 中文全角括号仍然是可以输入的字符。Cont
              (mini:display-message "~a is not bound"
                                    (eikonal.esclados.utils:gesture-name raw)))
             ((and (characterp gesture) (graphic-char-p gesture))
+             (setf history-index -1)
              (vector-push-extend gesture chars)
              (setf match-set nil match-index -1)
              (redraw))))))))
