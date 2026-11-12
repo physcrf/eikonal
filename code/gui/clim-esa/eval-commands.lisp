@@ -109,6 +109,7 @@ proper REPL buffer; the command path already feeds it).")
                                            :thread :worker
                                            :read-eval t
                                            :package (base:buffer-package buffer))))
+                 (eikonal.lisp-mode:refresh-buffer-package buffer)
                  (present-eval-result form result)
                  (mini:display-message "~a" (eval-result-summary result))))
              (mini:display-message "取消加载。"))))
@@ -120,6 +121,7 @@ proper REPL buffer; the command path already feeds it).")
                                     :thread :worker
                                     :read-eval t
                                     :package (base:buffer-package buffer))))
+          (eikonal.lisp-mode:refresh-buffer-package buffer)
           (present-eval-result form result)
           (mini:display-message "~a" (eval-result-summary result)))))))
 
@@ -212,6 +214,7 @@ proper REPL buffer; the command path already feeds it).")
                                              :thread :worker
                                              :read-eval t
                                              :package (base:buffer-package buffer))))
+                    (eikonal.lisp-mode:refresh-buffer-package buffer)
                     (present-eval-result form result)
                     (mini:display-message "~a" (eval-result-summary result))))))
           (error (condition)
@@ -244,6 +247,8 @@ proper REPL buffer; the command path already feeds it).")
                                     :thread :worker
                                     :read-eval t
                                     :package package)))
+           (when buffer
+             (eikonal.lisp-mode:refresh-buffer-package buffer))
            (present-eval-result line result)
            (mini:display-message "~a" (eval-result-summary result))))))))
 
@@ -328,6 +333,7 @@ proper REPL buffer; the command path already feeds it).")
                      (summary (eval-result-summary result))
                      (new-text (format nil "~a~&;; => ~a~%" text summary)))
                 (setf *last-eval-result* result)
+                (eikonal.lisp-mode:refresh-buffer-package buffer)
                 (base:fill-text-buffer-from-stream
                  buffer (make-string-input-stream new-text))
                 (setf *lisp-repl-input-start* (length new-text))
@@ -362,6 +368,8 @@ proper REPL buffer; the command path already feeds it).")
                                    :thread :worker
                                    :read-eval t
                                    :package package)))
+          (when buffer
+            (eikonal.lisp-mode:refresh-buffer-package buffer))
           (present-eval-result form result)
           (mini:display-message "~a" (eval-result-summary result))))))
 
@@ -430,6 +438,8 @@ proper REPL buffer; the command path already feeds it).")
                     (when (> (length *lisp-repl-history*) 50)
                       (setf *lisp-repl-history*
                             (subseq *lisp-repl-history* 0 50)))
+                    (when buffer
+                      (eikonal.lisp-mode:refresh-buffer-package buffer))
                     (present-eval-result text result)
                     (mini:display-message "~a" (eval-result-summary result))
                     (return))))))))))
