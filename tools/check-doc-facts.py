@@ -421,6 +421,21 @@ def api_surface():
                 f"基线 {actual_exports}/{actual_digest}")
 
 
+def audit_check_counts():
+    """status.md 里点名审计的 check 数与脚本里的 (check ...) 数量对账。"""
+    text = read("dev/audits/check-lisp-mode.lisp")
+    actual = len(re.findall(r"^\(check\s", text, re.M))
+    status = read("documentation/status.md")
+    match = re.search(r"`check-lisp-mode`\s+(\d+)\s+项", status)
+    if not match:
+        add("documentation/status.md：找不到 check-lisp-mode 计数")
+    elif int(match.group(1)) != actual:
+        add(
+            "documentation/status.md 的 check-lisp-mode 计数过期："
+            f"文档 {match.group(1)}，脚本 {actual}"
+        )
+
+
 def main():
     if "--fix" in sys.argv:
         fix_counts(None)
@@ -433,6 +448,7 @@ def main():
     package_api_versions(current)
     package_index()
     api_surface()
+    audit_check_counts()
 
     if issues:
         for issue in issues:
