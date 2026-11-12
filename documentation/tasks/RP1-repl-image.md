@@ -302,7 +302,9 @@ document surface（除导出）；这些是别的窗口的地盘。
 - A3 core 第一片：`dev/make-core.lisp` + `run.sh --core`；core 启动 2.5s（无包），
   `:workspace` child 1.6s；`run-test` 1.1s、`run-audit` 5.1s；比 `eval.lisp` 旧的
   core 会被拒绝。
-- `check-eval-protocol` 20/20；`check-action-space` 216/216；`check-agent-eval` 20/20。
+- `image-status`：core metadata + current source hash + stale；agent 工具进
+  `runtime-read`，动作空间 31。
+- `check-eval-protocol` 21/21；`check-action-space` 222/222；`check-agent-eval` 20/20。
 - 未做：`run-test` / `run-audit`、agent 默认 child、core。
 
 ## 附录 A：人侧键位（A4）

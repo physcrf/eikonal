@@ -479,6 +479,21 @@ structured checks, failures, failed names, duration and log path."
                           (format out "~a~%" (getf row :status))
                           (prin1 row out))))))))
          (%editor-tool
+          "image-status"
+          "Compare the dumped core with the current source tree: built-at, ~
+git head, source hash, stale flag and live image generation."
+          eikonal.harness.util.json:+empty-object+
+          (lambda (args exec)
+            (declare (ignore args))
+            (let ((row (%platform-query :image-status '() exec)))
+              (list "text"
+                    (with-output-to-string (out)
+                      (let ((*print-circle* t)
+                            (*print-length* 50)
+                            (*print-level* 10))
+                        (format out "~a~%" (if (getf row :stale) "stale" "fresh"))
+                        (prin1 row out)))))))
+         (%editor-tool
           "run-test"
           "Run a FiveAM suite from an eikonal test system in a child SBCL. ~
 Returns tests, failures, failed names, duration and log path."

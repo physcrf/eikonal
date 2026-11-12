@@ -338,4 +338,7 @@
    #:make-eval-request
    #:incomplete-form
    #:eval-error
-   #:eval-denied))
+   #:eval-denied
+   #:image-status
+   #:image-status-plist
+   #:write-core-metadata))

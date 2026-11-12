@@ -211,6 +211,9 @@
                ;; before both; EVAL sits between the read/write halves.
                (:file "platform-self")
                (:file "eval")
+               ;; A3：core metadata / image-status；EVAL 的 core 选择仍走
+               ;; mtime 快路径，IMAGE-STATUS 才做完整 source hash。
+               (:file "image")
                (:file "platform-write")
                (:file "platform")
                (:file "platform-command")

@@ -199,6 +199,7 @@ not a package."
     (:eval-child (platform-eval-child (getf args :form)
                                       :profile (getf args :profile)
                                       :timeout (or (getf args :timeout) 60)))
+    (:image-status (image-status))
     (:call-command (platform-call-command (getf args :name)
                                           (getf args :args)
                                           :frame frame

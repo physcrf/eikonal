@@ -386,7 +386,7 @@ status、condition、restart、duration、generation、image 由 core 的 `eval-
   `runtime-dev`。实测 `run-test "eikonal.document/tests" :suite "DOCUMENT"` → 25/0。
 - `eval` agent 工具：默认在 child 里跑（`core`/`workspace` profile），不审批；
   `lisp-eval` 仍是 live + 审批。动作空间 30，四档 11/15/18/30。
-- `check-eval-protocol` 扩到 20 项；`check-action-space` 216/216、
+- `check-eval-protocol` 扩到 21 项；`check-action-space` 222/222、
   `check-agent-eval` 20/20。
 - A3 core 第一片：`dev/make-core.lisp` dump `eikonal.core`（103MB）；`run.sh --core`
   跳过全量 bootstrap，实测无包启动 **2.5s**（源加载约 80s）；`:workspace` child 默认
@@ -394,4 +394,6 @@ status、condition、restart、duration、generation、image 由 core 的 `eval-
 - core 也接进了 `run-test` / `run-audit`：bootstrap 在 `EIKONAL_CORE` 下跳过全量
   workspace 扫描；实测 `run-audit "eval-protocol"` 子进程 **5.1s**（源加载约 90s），
   `run-test` 约 **1.1s**。core 比 `eval.lisp` 旧时拒绝使用。
-- 未做：core 的完整 source hash/stale、`run-test` 的 suite 自动发现。
+- `image-status`：core metadata（built-at / git head / dirty / source hash）与当前
+  worktree 对比，返回 `:stale`；agent 工具进 `runtime-read`，动作空间 31。
+- 未做：`run-test` 的 suite 自动发现。

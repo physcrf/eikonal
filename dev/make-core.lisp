@@ -20,6 +20,8 @@
 
 (ensure-directories-exist *core-path*)
 (format t "~&=== CORE-BUILD-OK ===~%")
+(format t "~&metadata: ~a~%"
+        (eikonal.editor.base:write-core-metadata))
 (format t "~&core: ~a~%" (namestring *core-path*))
 (finish-output)
 

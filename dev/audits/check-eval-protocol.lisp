@@ -138,6 +138,12 @@
                 (equal (getf row :printed) "3")
                 (getf row :image)))))
 
+(check "platform :image-status reports core freshness"
+       (let ((row (eikonal.editor.base::platform-query :image-status '())))
+         (and (getf row :core)
+              (member :stale row)
+              (getf row :current-source-hash))))
+
 (check "platform :eval-child is isolated"
        (let ((row (eikonal.editor.base::platform-query
                    :eval-child '(:form "(+ 1 2)" :profile "core"))))
