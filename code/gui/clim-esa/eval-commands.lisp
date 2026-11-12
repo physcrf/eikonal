@@ -129,6 +129,66 @@ proper REPL buffer; the command path already feeds it).")
            (present-eval-result line result)
            (mini:display-message "~a" (eval-result-summary result))))))))
 
+(defvar *lisp-repl-input-buffer* nil
+  "The *Lisp REPL* editable input buffer (buffer-based REPL).")
+
+(defvar *lisp-repl-input-pane* nil
+  "The split pane showing *Lisp REPL*, if one has been made.")
+
+(eikonal.editor.base:define-user-command
+    (lisp-repl-buffer :name "Lisp REPL buffer"
+                      :command-table global-table
+                      :safety :read
+                      :approval :never
+                      :undo-group nil
+                      :agent-callable :no)
+    ()
+  "Open the *Lisp REPL* input buffer in a split pane (M-x)."
+  (let ((buffer (or *lisp-repl-input-buffer*
+                    (base:make-text-buffer-from-string
+                     "" :mode eikonal.lisp-mode:lisp-mode))))
+    (setf (base:buffer-name buffer) "*Lisp REPL*"
+          *lisp-repl-input-buffer* buffer)
+    (let ((pane *lisp-repl-input-pane*))
+      (unless (and pane (eikonal.clim:sheet-grafted-p pane))
+        (setf pane (split-window-in-frame)))
+      (when pane
+        (show-buffer buffer eikonal.clim:*application-frame* pane)
+        (setf *lisp-repl-input-pane* pane)
+        (mini:display-message "在 *Lisp REPL* 里输入，C-c C-j 求值。")))))
+
+(eikonal.editor.base:define-user-command
+    (lisp-repl-submit :name "Submit Lisp REPL buffer"
+                      :command-table global-table
+                      :safety :write
+                      :approval :never
+                      :undo-group nil
+                      :agent-callable :no)
+    ()
+  "Evaluate the whole *Lisp REPL* input buffer (C-c C-j), then clear it."
+  (let ((buffer (current-buffer)))
+    (if (not (and buffer (string= (base:buffer-name buffer) "*Lisp REPL*")))
+        (mini:display-message "当前缓冲区不是 *Lisp REPL*。")
+        (let* ((text (string-trim '(#\Space #\Tab #\Newline #\Return)
+                                  (eikonal.document:document-plain-text buffer)))
+               (package (base:buffer-package buffer)))
+          (if (zerop (length text))
+              (mini:display-message "REPL 输入为空。")
+              (let ((result (eval-string text
+                                         :source :command
+                                         :caller :human
+                                         :thread :worker
+                                         :read-eval t
+                                         :package package)))
+                (present-eval-result text result)
+                (base:fill-text-buffer-from-stream
+                 buffer (make-string-input-stream ""))
+                (when (and *lisp-repl-input-pane*
+                           (eikonal.clim:sheet-grafted-p *lisp-repl-input-pane*))
+                  (show-buffer buffer eikonal.clim:*application-frame*
+                               *lisp-repl-input-pane*))
+                (mini:display-message "~a" (eval-result-summary result))))))))
+
 (eikonal.editor.base:define-user-command
     (lisp-repl-last :name "Lisp REPL last form"
                     :command-table global-table
@@ -259,6 +319,7 @@ proper REPL buffer; the command path already feeds it).")
         (show-buffer buffer eikonal.clim:*application-frame* pane))))
   (mini:display-message "已清空 *Lisp*。"))
 
+(bind-key 'global-table '((#\c :control) (#\j :control)) 'lisp-repl-submit)
 (bind-key 'global-table '((#\c :control) (#\f :control)) 'lisp-refresh-font-lock)
 (bind-key 'global-table '((#\c :control) (#\r :control)) 'lisp-repl)
 (bind-key 'global-table '((#\c :control) (#\z :control)) 'show-lisp-results)

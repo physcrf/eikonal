@@ -11,7 +11,8 @@
   （`M-.`/`M-?`/`C-h` 默认取光标下符号）；`C-M-x` / `M-:` /
   `C-x C-e` 走 `eval-string`，结果进分屏 `*Lisp*`；`M-x lisp-repl` 是最小迷你缓冲
   REPL（`incomplete-form` 可续行，`M-p`/`M-n` 翻历史，`M-x lisp-repl-last`
-  重跑最近 form）；注释/字符串/关键字 font-lock 在进模式/变更时整缓冲区重扫（非增量算法），
+  重跑最近 form）；`M-x lisp-repl-buffer` 提供 `*Lisp REPL*` buffer 输入
+  （`C-c C-j` 求值后清空）；注释/字符串/关键字 font-lock 在进模式/变更时整缓冲区重扫（非增量算法），
   `C-c C-f` 手动刷新。
 - **运行时 API 14**：`eval-form` / `eval-string` / `eval-batch` / `eval-result-plist` /
   `eval-result-summary` / `buffer-package` / `mode-evaluate` / `mode-defun-bounds` /

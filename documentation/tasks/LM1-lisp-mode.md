@@ -260,8 +260,8 @@ reader 单测，等 EP1 A0 落地后再接 `mode-evaluate`。
   关键字只认常见定义/控制 form（`defun` / `let` / `if` / `loop` 等）。`mode-enter`
   安装 document change listener，每次变更整缓冲区重扫；不是增量算法，但编辑后
   会自动更新，`C-c C-f` 仍可手动强制刷新。
-- `dev/audits/check-lisp-mode.lisp`：15 项全绿（file-type、package、eval、defun bounds、
-  result 命令、lisp-repl / lisp-repl-last、font-lock refresh、eval-last-sexp /
-  eval-expression / eval-defun 注册、font-lock、symbol-at-point、change listener、
-  last in-package）。
+- `dev/audits/check-lisp-mode.lisp`：16 项全绿（file-type、package、eval、defun bounds、
+  result 命令、lisp-repl / lisp-repl-last、buffer REPL、font-lock refresh、
+  eval-last-sexp / eval-expression / eval-defun 注册、font-lock、symbol-at-point、
+  change listener、last in-package）。
 - 未做：buffer 内输入行、历史导航、`C-g` 取消当前求值。
