@@ -153,6 +153,7 @@ proper REPL buffer; the command path already feeds it).")
                                        :thread :worker
                                        :read-eval t
                                        :package (base:buffer-package buffer))))
+              (eikonal.lisp-mode:refresh-buffer-package buffer)
               (present-eval-result text result)
               (mini:display-message "~a" (eval-result-summary result))))))))
 
@@ -180,6 +181,7 @@ proper REPL buffer; the command path already feeds it).")
                                            :thread :worker
                                            :read-eval t
                                            :package (base:buffer-package buffer))))
+                  (eikonal.lisp-mode:refresh-buffer-package buffer)
                   (present-eval-result (subseq text start end) result)
                   (mini:display-message "~a" (eval-result-summary result)))))
           (error (condition)

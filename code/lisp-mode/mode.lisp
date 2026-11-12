@@ -15,11 +15,17 @@
      :state-class 'lisp-mode-state)
   nil)
 
+(defun refresh-buffer-package (buffer)
+  "Rescan BUFFER's IN-PACKAGE and set BUFFER-PACKAGE."
+  (when (typep buffer 'doc:document)
+    (setf (base:buffer-package buffer)
+          (buffer-package-from-text (doc:document-plain-text buffer))))
+  buffer)
+
 (defmethod base:mode-enter ((mode lisp-mode) (buffer base:buffer) state)
   (declare (ignore mode))
   (when (typep buffer 'doc:document)
-    (setf (base:buffer-package buffer)
-          (buffer-package-from-text (doc:document-plain-text buffer)))
+    (refresh-buffer-package buffer)
     (when (typep state 'lisp-mode-state)
       (multiple-value-bind (lines starts end)
           (font-lock-buffer buffer)

@@ -123,6 +123,13 @@
                            (getf (eikonal.base:decoration-attributes decoration)
                                  :face))))))
 
+(check "refresh-buffer-package tracks the buffer's in-package"
+       (let ((buffer (eikonal.base:make-text-buffer-from-string
+                      "(in-package :eikonal.base)~%")))
+         (eikonal.lisp-mode:refresh-buffer-package buffer)
+         (eq (eikonal.base:buffer-package buffer)
+             (find-package :eikonal.base))))
+
 (check "mode-symbol-at-point returns the Lisp token"
        (let* ((text "(let ((foo 1)) foo)")
               (buffer (eikonal.base:make-text-buffer-from-string text)))

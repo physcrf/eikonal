@@ -9,4 +9,5 @@
    #:lisp-mode
    #:read-buffer-form
    #:buffer-package-from-text
+   #:refresh-buffer-package
    #:font-lock-buffer))
