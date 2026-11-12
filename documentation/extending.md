@@ -130,6 +130,22 @@ agent 可调用。改完跑 `dev/audits/check-command-contract.lisp`。
 注意 `find-command-by-name` 是**两个参数**（名字 + 表指称）；只给名字会
 `invalid number of arguments`。命令表不传时用 `eikonal.api:global-table`。
 
+### 模式求值协议（v15 起稳定）
+
+想让模式支持 eval / defun / symbol-at-point，不必依赖 `eikonal.editor.base`；特化
+这几个共享面泛型即可（`eikonal.lisp-mode` 就是例子）：
+
+| 泛型 / 函数 | 约定 |
+| --- | --- |
+| `(buffer-package buffer)` / `(setf ...)` | 缓冲区源码所属包，默认 `CL-USER` |
+| `(buffer-character-offset buffer)` | point 在纯文本里的 0 起字符偏移 |
+| `(mode-evaluate mode text package)` | 返回 `(values values printed)` |
+| `(mode-defun-bounds mode buffer offset)` | 返回 `(values start end)` |
+| `(mode-symbol-at-point mode buffer offset)` | 返回符号名字符串或 NIL |
+
+命令（`M-.` / `C-M-x` / `M-:` / `C-c C-d` 等）仍在 `eikonal.editor`；模式只提供
+text/package/span 这一层。
+
 ### 第三步：关联文件类型
 
 ```lisp
@@ -191,12 +207,14 @@ shebang → 后缀。目录配置支持 `:file-types` / `:file-names` / `:interp
 - 新包依赖 `eikonal.api`；document 节点协议可直接依赖 `eikonal.document`；
   不要直接依赖 `eikonal.editor.base` / `eikonal.base` 的内部符号。CLIM 自己的公开
   绘图/文本样式 API 可以直接用。
-- `eikonal.api` 目前是 **v13**：v2 加模式/document/聊天投影，v3 加 face 与主题，
+- `eikonal.api` 目前是 **v15**：v2 加模式/document/聊天投影，v3 加 face 与主题，
   v4 加 mode 的 document 能力/codec 与 `document-session`/`session-edit`，
   v5 把 link 移出核心并加缺包占位，v6 是 typeset 盒协议，v7 把 `VIEW` 改名，
   **v8–v9 删掉旧渲染器与视图导出**，v10 加运行时查询/命令调用/运行时写面，v11 加
   kind 自注册与 inline resolver，v12 加窗口/缓冲区原语，v13 把模式/钩子/surface/
-  typeset 协议收进契约面。清单里的 `:api-version` 大于当前值会被拒绝；低版本包
+  typeset 协议收进契约面，v14 加 eval/result/image-status，v15 加
+  `buffer-character-offset` / `mode-symbol-at-point`。清单里的 `:api-version`
+  大于当前值会被拒绝；低版本包
   照旧加载。
 - `eikonal.math` / `eikonal.image` / `eikonal.markdown` 都声明 `eikonal.api`；
   `eikonal.base` / `eikonal.editor.base` 双冒号为 0；单冒号只余 `eikonal.base:document`
