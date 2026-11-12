@@ -423,8 +423,8 @@
 ;;; 8. 公共 API v3/v4：document、渲染器、face、mode 能力与 session
 ;;; ---------------------------------------------------------------------------
 
-(check "runtime-api-version 是 13"
-       (= (eikonal.package:runtime-api-version) 13))
+(check "runtime-api-version 是 15"
+       (= (eikonal.package:runtime-api-version) 15))
 (let ((missing '()))
   (do-external-symbols (symbol (find-package :eikonal.api))
     (unless (or (fboundp symbol)
