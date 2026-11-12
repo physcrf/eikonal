@@ -410,6 +410,12 @@ proper REPL buffer; the command path already feeds it).")
         (format out "condition:~%~s~%" (getf plist :condition)))
       (when (getf plist :restarts)
         (format out "restarts:~%~s~%" (getf plist :restarts)))
+      (when (getf plist :batch)
+        (format out "batch:~%")
+        (loop for entry in (getf plist :batch)
+              for index from 0
+              do (format out "  ~d: ~a~@[ ~s~]~%"
+                         index (getf entry :status) (getf entry :form))))
       (when (getf plist :backtrace)
         (format out "backtrace:~%~a~%" (getf plist :backtrace))))))
 

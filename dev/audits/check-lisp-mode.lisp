@@ -46,6 +46,13 @@
        (eq :user (eikonal.editor.base:command-visibility
                   'eikonal.editor.base::lisp-refresh-font-lock)))
 
+(check "format-eval-result includes batch entries"
+       (let* ((result (eikonal.editor.base::eval-batch (list '(+ 1 2) '(error "x"))))
+              (text (eikonal.editor.base::format-eval-result result)))
+         (and (search "batch:" text)
+              (search "0:" text)
+              (search "1:" text))))
+
 (check "format-eval-result includes the main sections"
        (let* ((result (eikonal.editor.base::eval-string "(+ 1 2)"))
               (text (eikonal.editor.base::format-eval-result result)))
