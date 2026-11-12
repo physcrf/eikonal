@@ -512,6 +512,35 @@ Returns tests, failures, failed names, duration and log path."
                           (format out "~a~%" (getf row :status))
                           (prin1 row out))))))))
          (%editor-tool
+          "eval"
+          "Evaluate one form in a fresh child SBCL image (no approval; not the ~
+live image). PROFILE core = bare CL, workspace = eikonal.editor loaded."
+          (list "form"
+                (list "type" "string" "required" t
+                      "description" "Form to evaluate.")
+                "profile"
+                (list "type" "string"
+                      "description" "core or workspace (default workspace).")
+                "timeout"
+                (list "type" "integer"
+                      "description" "Seconds before the child is killed (default 60)."))
+          (lambda (args exec)
+            (multiple-value-bind (timeout present)
+                (%platform-arg-value args "timeout")
+              (let ((row (%platform-query
+                          :eval-child
+                          (list :form (%editor-arg args "form")
+                                :profile (%editor-arg args "profile")
+                                :timeout (and present timeout))
+                          exec)))
+                (list "text"
+                      (with-output-to-string (out)
+                        (let ((*print-circle* t)
+                              (*print-length* 50)
+                              (*print-level* 10))
+                          (format out "~a~%" (getf row :status))
+                          (prin1 row out))))))))
+         (%editor-tool
           "lisp-compile"
           "Compile one definition (DEFUN/DEFMETHOD/DEFMACRO/DEFGENERIC) in this image. ~
 Only enabled when the deployment sets EIKONAL_AGENT_RUNTIME_WRITE."

@@ -196,6 +196,9 @@ not a package."
                          :suite (getf args :suite)
                          :package (getf args :package)
                          :timeout (or (getf args :timeout) 120)))
+    (:eval-child (platform-eval-child (getf args :form)
+                                      :profile (getf args :profile)
+                                      :timeout (or (getf args :timeout) 60)))
     (:call-command (platform-call-command (getf args :name)
                                           (getf args :args)
                                           :frame frame

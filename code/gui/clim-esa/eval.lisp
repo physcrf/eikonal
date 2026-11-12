@@ -332,11 +332,12 @@ symbol gate is not delegated to the child."
         (stderr (%eval-child-path "stderr"))
         (process nil)
         (timed-out-p nil))
-    (unwind-protect
-         (progn
-           (handler-case
-               (progn
-                 (when check (funcall check form))
+    (let ((timeout (or timeout 15)))
+      (unwind-protect
+           (progn
+             (handler-case
+                 (progn
+                   (when check (funcall check form))
                  (%write-eval-child-request request form package profile))
              (error (condition)
                (return-from eval-in-child
@@ -390,7 +391,7 @@ symbol gate is not delegated to the child."
       (when process
         (ignore-errors (sb-ext:process-kill process :sigkill)))
       (dolist (path (list request response stdout stderr))
-        (ignore-errors (delete-file path))))))
+        (ignore-errors (delete-file path)))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Audit runner (RP1 A1)
@@ -441,7 +442,8 @@ symbol gate is not delegated to the child."
 
 (defun run-audit (name &key (timeout 180))
   "Run DEV/AUDITS/CHECK-<NAME>.LISP in a child SBCL; answer a structured plist."
-  (let* ((start (%eval-now-ms))
+  (let* ((timeout (or timeout 180))
+         (start (%eval-now-ms))
          (script (%audit-script-path name))
          (stamp (format nil "~a-~a" name (get-universal-time)))
          (directory (%audit-log-directory))
@@ -524,7 +526,8 @@ symbol gate is not delegated to the child."
                (plusp (length system))
                (string-equal "eikonal" system :end2 (min 7 (length system))))
     (error "TEST_SYSTEM_REFUSED: ~s" system))
-  (let* ((start (%eval-now-ms))
+  (let* ((timeout (or timeout 120))
+         (start (%eval-now-ms))
          (stamp (format nil "~a-~a" (substitute #\- #\/ system)
                         (get-universal-time)))
          (directory (%test-log-directory))

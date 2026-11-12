@@ -384,6 +384,8 @@ status、condition、restart、duration、generation、image 由 core 的 `eval-
 - `run-test`：在 child 里加载 FiveAM 测试系统、跑 suite，返回
   `:tests/:failures/:failed-names/:results/:duration-ms`；agent 工具进
   `runtime-dev`。实测 `run-test "eikonal.document/tests" :suite "DOCUMENT"` → 25/0。
-- `check-eval-protocol` 扩到 19 项；`check-action-space` 209/209、
+- `eval` agent 工具：默认在 child 里跑（`core`/`workspace` profile），不审批；
+  `lisp-eval` 仍是 live + 审批。动作空间 30，四档 11/15/18/30。
+- `check-eval-protocol` 扩到 20 项；`check-action-space` 216/216、
   `check-agent-eval` 20/20。
-- 未做：agent 工具默认 child、完整 core（A3）、`run-test` 的 suite 自动发现。
+- 未做：完整 core（A3）、`run-test` 的 suite 自动发现。

@@ -108,6 +108,29 @@ A0 的输出改成 EVAL-RESULT 的稳定 plist（条件、restart、输出、ima
                 :read-eval nil
                 :check #'platform-write-check-form)))
 
+(defun platform-eval-child (form-string &key profile (timeout 60))
+  "Evaluate one form in a fresh child image; no live-image gate or approval.
+
+PROFILE is a keyword or string: :CORE (bare CL) or :WORKSPACE (eikonal.editor).
+The child is an image boundary, not an OS sandbox; the symbol gate still runs
+in this image before the process is spawned."
+  (let* ((profile-name (if (and (stringp profile) (plusp (length profile)))
+                           profile
+                           "workspace"))
+         (profile (if (keywordp profile)
+                      profile
+                      (intern (string-upcase profile-name) :keyword))))
+    (eval-result-plist
+     (eval-string form-string
+                  :source :tool
+                  :caller :agent
+                  :thread :child
+                  :profile profile
+                  :timeout (or timeout 60)
+                  :approval :none
+                  :read-eval nil
+                  :check #'platform-write-check-form))))
+
 (defun platform-lisp-load-system (system)
   "ASDF 加载一个系统；调用方必须先过部署闸与审批。"
   (unless (platform-lisp-write-enabled-p)

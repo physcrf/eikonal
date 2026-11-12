@@ -297,7 +297,9 @@ document surface（除导出）；这些是别的窗口的地盘。
   duration/log；agent 工具进 `runtime-dev`，动作空间 28。
 - `run-test`：child 里跑 FiveAM suite，返回 tests/failures/failed-names；agent 工具进
   `runtime-dev`，动作空间 29。
-- `check-eval-protocol` 19/19；`check-action-space` 209/209；`check-agent-eval` 20/20。
+- `eval` agent 工具默认 child（`core`/`workspace`），不审批；`lisp-eval` 仍是
+  live + 审批。动作空间 30。
+- `check-eval-protocol` 20/20；`check-action-space` 216/216；`check-agent-eval` 20/20。
 - 未做：`run-test` / `run-audit`、agent 默认 child、core。
 
 ## 附录 A：人侧键位（A4）

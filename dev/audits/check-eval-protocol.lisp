@@ -138,6 +138,13 @@
                 (equal (getf row :printed) "3")
                 (getf row :image)))))
 
+(check "platform :eval-child is isolated"
+       (let ((row (eikonal.editor.base::platform-query
+                   :eval-child '(:form "(+ 1 2)" :profile "core"))))
+         (and (eq (getf row :status) :ok)
+              (equal (getf row :printed) "3")
+              (eq (getf (getf row :image) :profile) :core))))
+
 (check "platform :eval is the same path"
        (let ((eikonal.editor.base::*platform-runtime-write-enabled* t))
          (let ((row (eikonal.editor.base::platform-query
