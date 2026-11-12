@@ -91,6 +91,9 @@
                         (format nil "auto:~d" (length suites)))))
         (list :system system
               :suite label
+              :suites (mapcar (lambda (suite-name)
+                                (string-downcase (symbol-name suite-name)))
+                              suites)
               :status (if failures :failed :ok)
               :tests (length results)
               :failures (length failures)

@@ -110,7 +110,8 @@
          (and (eq (getf row :status) :ok)
               (plusp (getf row :tests))
               (zerop (getf row :failures))
-              (search "auto:" (getf row :suite)))))
+              (search "auto:" (getf row :suite))
+              (plusp (length (getf row :suites))))))
 
 (check "frame eval without a frame is denied"
        (let ((row (result-plist (eval* "(+ 1 2)" :thread :frame))))

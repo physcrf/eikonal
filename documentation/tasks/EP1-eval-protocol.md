@@ -408,4 +408,5 @@ status、condition、restart、duration、generation、image 由 core 的 `eval-
   `mode-symbol-at-point` 进 stable；导出 361（121/82/158），签名基线更新；
   九个包仍要求 13。
 - `run-test` 支持省略 `suite`：child 扫描目标包与 `KEYWORD` 包的 FiveAM
-  suite 符号；`package` 也省略时扫描全部包。实测文档测试 25/0。
+  suite 符号；`package` 也省略时扫描全部包；返回 `:suites` 名字列表。
+  实测文档测试 25/0。
