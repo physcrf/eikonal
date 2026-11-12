@@ -11,7 +11,8 @@
   (declare (ignore mode state))
   (when (typep buffer 'doc:document)
     (setf (base:buffer-package buffer)
-          (buffer-package-from-text (doc:document-plain-text buffer))))
+          (buffer-package-from-text (doc:document-plain-text buffer)))
+    (font-lock-buffer buffer))
   nil)
 
 (defmethod base:mode-evaluate ((mode lisp-mode) text package)

@@ -64,6 +64,23 @@
        (eq :user (eikonal.editor.base:command-visibility
                   'eikonal.editor.base::eval-defun)))
 
+(check "mode-enter font-locks comments and strings"
+       (let* ((buffer (eikonal.base:make-text-buffer-from-string
+                       (format nil "; comment~%(defun foo () \"str\")~%")))
+              (decorations nil))
+         (setf (eikonal.base:buffer-mode buffer) eikonal.lisp-mode:lisp-mode)
+         (eikonal.base:mode-enter eikonal.lisp-mode:lisp-mode buffer nil)
+         (setf decorations (eikonal.base:buffer-decorations buffer))
+         (and (>= (length decorations) 2)
+              (find :lisp-comment decorations
+                    :key (lambda (decoration)
+                           (getf (eikonal.base:decoration-attributes decoration)
+                                 :face)))
+              (find :lisp-string decorations
+                    :key (lambda (decoration)
+                           (getf (eikonal.base:decoration-attributes decoration)
+                                 :face))))))
+
 (check "buffer-package-from-text tracks the last in-package"
        (eq (eikonal.lisp-mode:buffer-package-from-text
             "(in-package :cl-user)~%(in-package :eikonal.base)")

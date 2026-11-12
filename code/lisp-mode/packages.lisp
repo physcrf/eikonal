@@ -3,7 +3,8 @@
   (:use #:common-lisp)
   (:local-nicknames
    (#:base #:eikonal.base)
-   (#:doc  #:eikonal.document))
+   (#:doc  #:eikonal.document)
+   (#:theme #:eikonal.theme))
   (:export
    #:lisp-mode
    #:read-buffer-form
