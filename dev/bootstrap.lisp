@@ -18,9 +18,14 @@
 ;;;     (load (merge-pathnames "dev/bootstrap.lisp" *load-truename*))
 (cl:in-package #:cl-user)
 
-(load (merge-pathnames "setup.lisp"
-                       (merge-pathnames ".quicklisp/"
-                                        (user-homedir-pathname))))
+(defparameter *core-bootstrap-p*
+  (and (uiop:getenv "EIKONAL_CORE") t)
+  "T when the caller restored EIKONAL_CORE; quicklisp and the source registry
+are already in the dumped image, so the workspace scan is skipped.")
+(unless *core-bootstrap-p*
+  (load (merge-pathnames "setup.lisp"
+                         (merge-pathnames ".quicklisp/"
+                                          (user-homedir-pathname)))))
 
 (defparameter *checkout*
   (merge-pathnames "../" (directory-namestring *load-truename*))
@@ -43,11 +48,12 @@ EIKONAL_WORKSPACE 非空时用它：`dev/mutation-check.sh` 把 checkout 放进
 
 (ensure-directories-exist *fasl*)
 (setf asdf:*user-cache* (merge-pathnames "user-cache/" *fasl*))
-(asdf:initialize-output-translations
- `(:output-translations
-   (,(merge-pathnames "**/*.*" *workspace*)
-    ,(merge-pathnames "**/*.*" *fasl*))
-   :inherit-configuration))
+(unless *core-bootstrap-p*
+  (asdf:initialize-output-translations
+   `(:output-translations
+     (,(merge-pathnames "**/*.*" *workspace*)
+      ,(merge-pathnames "**/*.*" *fasl*))
+     :inherit-configuration)))
 (defun asd-directories (root &optional (ignored '("dist" ".git" "_eikonal-fasl"
                                                   ".mutation-fasl" ".mutation-worktree")))
   "ROOT 下所有直接含 *.asd 的目录（跳过 IGNORED 目录名）。
@@ -68,17 +74,18 @@ EIKONAL_WORKSPACE 非空时用它：`dev/mutation-check.sh` 把 checkout 放进
       (walk root))
     (nreverse result)))
 
-(asdf:initialize-source-registry
- `(:source-registry
-   ;; 先精确注册「本 checkout」的 asd 目录，再扫工作区：`git worktree` 副本里也有一份
-   ;; eikonal.*.asd，若只注册 `(:tree workspace)` 就分不清哪份是**被改过的**，审计可能
-   ;; 加载主 checkout 的源码 —— 变异于是永远绿（2026-11-04 实测：20 颗种子里 17 颗
-   ;; 「没变红」，其实是被改的文件根本没进编译）。
-   ,@(mapcar (lambda (directory) `(:directory ,directory))
-             (asd-directories *checkout*))
-   ;; 工作区其余 checkout 也按目录精确注册，不扫整棵树：`.mutation-worktree`
-   ;; 是旧 worktree，里面有同名系统和已从 eikonal 删掉的 cluffer，扫进来会遮蔽
-   ;; 当前 checkout（2026-11-10 拆出同级 cluffer/ 后实测）。
-   ,@(mapcar (lambda (directory) `(:directory ,directory))
-             (asd-directories *workspace*))
-   :inherit-configuration))
+(unless *core-bootstrap-p*
+  (asdf:initialize-source-registry
+   `(:source-registry
+     ;; 先精确注册「本 checkout」的 asd 目录，再扫工作区：`git worktree` 副本里也有一份
+     ;; eikonal.*.asd，若只注册 `(:tree workspace)` 就分不清哪份是**被改过的**，审计可能
+     ;; 加载主 checkout 的源码 —— 变异于是永远绿（2026-11-04 实测：20 颗种子里 17 颗
+     ;; 「没变红」，其实是被改的文件根本没进编译）。
+     ,@(mapcar (lambda (directory) `(:directory ,directory))
+               (asd-directories *checkout*))
+     ;; 工作区其余 checkout 也按目录精确注册，不扫整棵树：`.mutation-worktree`
+     ;; 是旧 worktree，里面有同名系统和已从 eikonal 删掉的 cluffer，扫进来会遮蔽
+     ;; 当前 checkout（2026-11-10 拆出同级 cluffer/ 后实测）。
+     ,@(mapcar (lambda (directory) `(:directory ,directory))
+               (asd-directories *workspace*))
+     :inherit-configuration)))

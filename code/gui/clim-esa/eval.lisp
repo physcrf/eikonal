@@ -481,14 +481,25 @@ symbol gate is not delegated to the child."
     (unwind-protect
          (progn
            (setf process
-                 (sb-ext:run-program "sbcl"
-                                     (list "--non-interactive" "--load"
-                                           (namestring script))
-                                     :wait nil
-                                     :search t
-                                     :input nil
-                                     :output (namestring log)
-                                     :error (namestring error-log)))
+                 (let ((core (%eval-core-path)))
+                   (sb-ext:run-program
+                    "sbcl"
+                    (append
+                     (when core
+                       (list "--core" (namestring core)))
+                     (list "--non-interactive" "--load" (namestring script)))
+                    :wait nil
+                    :search t
+                    :input nil
+                    :output (namestring log)
+                    :error (namestring error-log)
+                    :environment
+                    (append
+                     (when core
+                       (list (format nil "EIKONAL_CORE=~a" (namestring core))))
+                     (remove-if
+                      (lambda (entry) (search "EIKONAL_CORE=" entry))
+                      (sb-ext:posix-environ))))))
            (setf timed-out-p (eq :timeout (%wait-eval-child process timeout)))
            (ignore-errors (sb-ext:process-wait process))
            (let* ((text (concatenate 'string
@@ -568,9 +579,13 @@ symbol gate is not delegated to the child."
          (progn
            (%write-test-request request system suite package)
            (setf process
-                 (sb-ext:run-program "sbcl"
-                                     (list "--non-interactive" "--load"
-                                           (namestring (%test-child-script)))
+                 (let ((core (%eval-core-path)))
+                   (sb-ext:run-program "sbcl"
+                                     (append
+                                      (when core
+                                        (list "--core" (namestring core)))
+                                      (list "--non-interactive" "--load"
+                                            (namestring (%test-child-script))))
                                      :wait nil
                                      :search t
                                      :input nil
@@ -586,7 +601,7 @@ symbol gate is not delegated to the child."
                                        (lambda (entry)
                                          (or (search "EIKONAL_TEST_REQUEST=" entry)
                                              (search "EIKONAL_TEST_RESPONSE=" entry)))
-                                       (sb-ext:posix-environ)))))
+                                       (sb-ext:posix-environ))))))
            (setf timed-out-p (eq :timeout (%wait-eval-child process timeout)))
            (ignore-errors (sb-ext:process-wait process))
            (let* ((plist (%read-eval-child-response response))
@@ -602,11 +617,12 @@ symbol gate is not delegated to the child."
                       :log-path (namestring log)
                       :error-path (namestring error-log)))
                (plist
-                (append plist
-                        (list :duration-ms (- (%eval-now-ms) start)
-                              :exit exit
-                              :log-path (namestring log)
-                              :error-path (namestring error-log))))
+                (let ((clean (copy-list plist)))
+                  (setf (getf clean :duration-ms) (- (%eval-now-ms) start)
+                        (getf clean :exit) exit
+                        (getf clean :log-path) (namestring log)
+                        (getf clean :error-path) (namestring error-log))
+                  clean))
                (t
                 (list :system system :suite suite :status :failed
                       :tests 0 :failures 0 :failed-names nil

@@ -46,7 +46,10 @@
 
 (defun run-suite (system suite-name package-name)
   (declare (ignore package-name))
-  (load (merge-pathnames "child-bootstrap.lisp" *load-truename*))
+  ;; A core already carries eikonal.editor and the source registry; only a
+  ;; source launch needs the lean bootstrap.
+  (unless (find-package '#:eikonal.editor.base)
+    (load (merge-pathnames "child-bootstrap.lisp" *load-truename*)))
   (handler-bind ((warning #'muffle-warning))
     (ql:quickload system :silent t))
   (let* ((suite (and suite-name

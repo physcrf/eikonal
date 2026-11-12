@@ -391,4 +391,7 @@ status、condition、restart、duration、generation、image 由 core 的 `eval-
 - A3 core 第一片：`dev/make-core.lisp` dump `eikonal.core`（103MB）；`run.sh --core`
   跳过全量 bootstrap，实测无包启动 **2.5s**（源加载约 80s）；`:workspace` child 默认
   用 `--core`，单次 child eval 约 **1.6s**；core 比 `eval.lisp` 旧时拒绝使用。
+- core 也接进了 `run-test` / `run-audit`：bootstrap 在 `EIKONAL_CORE` 下跳过全量
+  workspace 扫描；实测 `run-audit "eval-protocol"` 子进程 **5.1s**（源加载约 90s），
+  `run-test` 约 **1.1s**。core 比 `eval.lisp` 旧时拒绝使用。
 - 未做：core 的完整 source hash/stale、`run-test` 的 suite 自动发现。
