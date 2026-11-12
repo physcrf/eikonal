@@ -16,7 +16,8 @@ the answer is the source span, not the form."
   (let ((position 0)
         (length (length text))
         (last nil)
-        (eof (list :eof)))
+        (eof (list :eof))
+        (*read-eval* nil))
     (loop
       (let ((start (%skip-space text position)))
         (when (or (null start) (>= start length))
@@ -35,7 +36,8 @@ the answer is the source span, not the form."
   (let ((position 0)
         (length (length text))
         (package (find-package :cl-user))
-        (eof (list :eof)))
+        (eof (list :eof))
+        (*read-eval* nil))
     (loop
       (let ((start (%skip-space text position)))
         (when (or (null start) (>= start length))

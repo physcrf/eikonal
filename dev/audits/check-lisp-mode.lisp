@@ -131,6 +131,18 @@
        (eq :user (eikonal.editor.base:command-visibility
                   'eikonal.editor.base::lisp-load-file)))
 
+(defvar *lisp-reader-side-effect* nil)
+
+(check "scanning forms does not evaluate reader macros"
+       (progn
+         (setf *lisp-reader-side-effect* nil)
+         (handler-case
+             (progn (eikonal.lisp-mode:read-buffer-form
+                     "#.(setf *lisp-reader-side-effect* t)" 0)
+                    nil)
+           (error () t))
+         (null *lisp-reader-side-effect*)))
+
 (check "buffer range text handles the document end"
        (let* ((buffer (eikonal.base:make-text-buffer-from-string "abcdef"))
               (start (eikonal.document:make-document-position 0 1))
