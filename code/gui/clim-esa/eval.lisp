@@ -171,7 +171,9 @@
   (list :class (string-downcase
                 (symbol-name (class-name (class-of condition))))
         :message (princ-to-string condition)
-        :code (%eval-condition-code condition)))
+        :code (%eval-condition-code condition)
+        :position (and (typep condition 'eval-read-error)
+                       (eval-read-error-position condition))))
 
 (defun %eval-condition-wire (condition)
   "A condition object from this image or an already-serialized child plist."

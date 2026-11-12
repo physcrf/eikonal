@@ -85,6 +85,10 @@
          (eikonal.editor.base::eval-read-error (condition)
            (integerp (eikonal.editor.base::eval-read-error-position condition)))))
 
+(check "lisp-goto-last-error is a registered user command"
+       (eq :user (eikonal.editor.base:command-visibility
+                  'eikonal.editor.base::lisp-goto-last-error)))
+
 (check "lisp-eval-buffer is a registered user command"
        (eq :user (eikonal.editor.base:command-visibility
                   'eikonal.editor.base::lisp-eval-buffer)))

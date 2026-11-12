@@ -19,6 +19,9 @@ proper REPL buffer; the command path already feeds it).")
 (defvar *lisp-repl-history* '()
   "Completed forms entered in LISP-REPL, newest first (max 50).")
 
+(defvar *last-eval-buffer* nil
+  "Buffer that produced *LAST-EVAL-RESULT*, for reader-error jumps.")
+
 (defvar *last-eval-result* nil
   "The most recent EVAL-RESULT, so LISP-SHOW-LAST-ERROR can expand it.")
 
@@ -128,6 +131,7 @@ proper REPL buffer; the command path already feeds it).")
                                             :caller :human
                                             :thread :worker
                                             :package (base:buffer-package buffer))))
+                    (setf *last-eval-buffer* buffer)
                     (eikonal.lisp-mode:refresh-buffer-package buffer)
                     (present-eval-result "<buffer>" result)
                     (mini:display-message "~a" (eval-result-summary result)))))
@@ -135,6 +139,50 @@ proper REPL buffer; the command path already feeds it).")
             (let ((result (%eval-failure condition :source :command)))
               (present-eval-result "<buffer>" result)
               (mini:display-message "~a" (eval-result-summary result))))))))
+
+(defun %goto-buffer-offset (buffer offset)
+  (let* ((text (eikonal.document:document-plain-text buffer))
+         (offset (min (max 0 offset) (length text)))
+         (line 0) (column 0) (position 0))
+    (loop while (< position offset)
+          do (let ((newline (position #\Newline text :start position
+                                                       :end offset)))
+               (if newline
+                   (progn (incf line)
+                          (setf position (1+ newline)
+                                column 0))
+                   (progn (incf column)
+                          (incf position)))))
+    (edit:move-cursor-to-line (edit:point buffer) line column)))
+
+(eikonal.editor.base:define-user-command
+    (lisp-goto-last-error :name "Goto last reader error"
+                          :command-table global-table
+                          :safety :read
+                          :approval :never
+                          :undo-group nil
+                          :agent-callable :no)
+    ()
+  "Jump to the position of the last EVAL-READ-ERROR (M-x)."
+  (let* ((result *last-eval-result*)
+         (plist (and result (eval-result-plist result)))
+         (condition (and plist (getf plist :condition)))
+         (position (and condition (getf condition :position))))
+    (cond
+      ((null condition)
+       (mini:display-message "上次求值没有错误。"))
+      ((not (string= (getf condition :class) "eval-read-error"))
+       (mini:display-message "上次错误不是 reader error。"))
+      ((null position)
+       (mini:display-message "reader error 没有位置。"))
+      (t
+       (let ((buffer (or *last-eval-buffer* (current-buffer))))
+         (if (null buffer)
+             (mini:display-message "找不到出错缓冲区。")
+             (progn
+               (%goto-buffer-offset buffer position)
+               (show-buffer buffer)
+               (mini:display-message "跳到位置 ~d。" position))))))))
 
 (eikonal.editor.base:define-user-command
     (lisp-describe-symbol-at-point :name "Describe Lisp symbol at point"
