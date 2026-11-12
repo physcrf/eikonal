@@ -253,8 +253,8 @@ reader 单测，等 EP1 A0 落地后再接 `mode-evaluate`。
 - L3 第一片：`lisp-comment` / `lisp-string` / `lisp-keyword` face；`mode-enter`
   时整缓冲区扫描注释、字符串和关键字并加 decoration（`#|...|#` 跨行只做了简单支持）。
   关键字只认常见定义/控制 form（`defun` / `let` / `if` / `loop` 等）。这不是增量
-  jit-lock：编辑后不会自动重扫，切模式/重进才刷新。
-- `dev/audits/check-lisp-mode.lisp`：11 项全绿（file-type、package、eval、defun bounds、
-  result 命令、lisp-repl、eval-last-sexp / eval-expression / eval-defun 注册、
-  font-lock、last in-package）。
+  jit-lock：编辑后不会自动重扫，切模式/重进或 `C-c C-f` 手动刷新。
+- `dev/audits/check-lisp-mode.lisp`：12 项全绿（file-type、package、eval、defun bounds、
+  result 命令、lisp-repl、font-lock refresh、eval-last-sexp / eval-expression /
+  eval-defun 注册、font-lock、last in-package）。
 - 未做：L1 xref、L2 REPL 接线、L3 font-lock。

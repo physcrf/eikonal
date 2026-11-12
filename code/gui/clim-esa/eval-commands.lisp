@@ -141,6 +141,25 @@ proper REPL buffer; the command path already feeds it).")
            (mini:display-message "~a" (eval-result-summary result))))))))
 
 (eikonal.editor.base:define-user-command
+    (lisp-refresh-font-lock :name "Refresh Lisp font-lock"
+                            :command-table global-table
+                            :safety :read
+                            :approval :never
+                            :undo-group nil
+                            :agent-callable :no)
+    ()
+  "Re-scan the current Lisp buffer's comments/strings/keywords (C-c C-f)."
+  (let ((buffer (current-buffer)))
+    (if (and buffer
+             (typep (base:buffer-mode buffer) 'eikonal.lisp-mode:lisp-mode))
+        (progn
+          (eikonal.lisp-mode:font-lock-buffer buffer)
+          (eikonal.clim:redisplay-frame-pane
+           eikonal.clim:*application-frame* (editor-window) :force-p t)
+          (mini:display-message "已刷新 Lisp font-lock。"))
+        (mini:display-message "当前缓冲区不是 Lisp 模式。"))))
+
+(eikonal.editor.base:define-user-command
     (lisp-repl :name "Lisp REPL"
                :command-table global-table
                :safety :write
@@ -207,6 +226,7 @@ proper REPL buffer; the command path already feeds it).")
         (show-buffer buffer eikonal.clim:*application-frame* pane))))
   (mini:display-message "已清空 *Lisp*。"))
 
+(bind-key 'global-table '((#\c :control) (#\f :control)) 'lisp-refresh-font-lock)
 (bind-key 'global-table '((#\c :control) (#\r :control)) 'lisp-repl)
 (bind-key 'global-table '((#\c :control) (#\z :control)) 'show-lisp-results)
 (bind-key 'global-table '((#\c :control) (#\d :control)) 'describe-symbol)

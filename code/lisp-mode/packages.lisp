@@ -8,4 +8,5 @@
   (:export
    #:lisp-mode
    #:read-buffer-form
-   #:buffer-package-from-text))
+   #:buffer-package-from-text
+   #:font-lock-buffer))
