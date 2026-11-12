@@ -259,15 +259,16 @@ reader 单测，等 EP1 A0 落地后再接 `mode-evaluate`。
 - L3 第一片：`lisp-comment` / `lisp-string` / `lisp-keyword` face；`mode-enter`
   时整缓冲区扫描注释、字符串和关键字并加 decoration（`#|...|#` 跨行只做了简单支持）。
   关键字只认常见定义/控制 form（`defun` / `let` / `if` / `loop` 等）。`mode-enter`
-  安装 document change listener，每次变更整缓冲区重扫；不是增量算法，但编辑后
-  会自动更新，`C-c C-f` 仍可手动强制刷新。
+  安装 document change listener；变更时从**首个变化行**扫到末尾，保留前缀
+  decoration，块注释状态用 line cache 续上。编辑后自动更新，`C-c C-f` 仍可
+  手动全量刷新。
 - `M-x lisp-show-last-error`：把上一次结果的 condition 与 worker backtrace
   展开到 `*Lisp*`。
 - `C-c C-e` `eval-region`：按选区取文本求值，结果进 `*Lisp*`。
 - `C-c C-k` `lisp-load-file`：从磁盘 `LOAD` 当前 buffer 的文件。
-- `dev/audits/check-lisp-mode.lisp`：20 项全绿（file-type、package、eval、defun/region
-  bounds、region 文本边界、result / last-error 命令、lisp-repl / lisp-repl-last、
-  buffer REPL、font-lock refresh、eval-last-sexp / eval-expression / eval-defun /
-  eval-region / load-file 注册、font-lock、symbol-at-point、change listener、
-  last in-package）。
+- `dev/audits/check-lisp-mode.lisp`：21 项全绿（file-type、package、eval、
+  defun/region bounds、region 文本边界、result / last-error 命令、lisp-repl /
+  lisp-repl-last、buffer REPL、font-lock refresh、eval-last-sexp / eval-expression /
+  eval-defun / eval-region / load-file 注册、font-lock、incremental font-lock、
+  symbol-at-point、change listener、last in-package）。
 - 未做：buffer 内输入行、历史导航、`C-g` 取消当前求值。

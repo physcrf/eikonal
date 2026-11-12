@@ -112,16 +112,56 @@
                          (%add-span buffer row start position :lisp-keyword))))
                    (incf position))))))
 
+(defun %buffer-lines (buffer)
+  (uiop:split-string (doc:document-plain-text buffer)
+                     :separator '(#\Newline)))
+
 (defun font-lock-buffer (buffer)
-  "Recompute LISP-MODE's comment/string decorations for BUFFER."
+  "Recompute LISP-MODE's decorations for BUFFER; answer (LINES STARTS END)."
   (base:remove-decorations-with-tag buffer :lisp-font-lock)
-  (let* ((text (doc:document-plain-text buffer))
-         (lines (uiop:split-string text :separator '(#\Newline)))
+  (let* ((lines (%buffer-lines buffer))
+         (starts (make-array (length lines) :initial-element nil))
          (in-block-p nil))
     (loop for line in lines
           for row from 0
-          do (setf in-block-p (%scan-line buffer line row in-block-p)))
+          do (setf (aref starts row) in-block-p
+                   in-block-p (%scan-line buffer line row in-block-p)))
     (loop for line in lines
           for row from 0
           do (%scan-keywords buffer line row))
+    (values lines starts in-block-p)))
+
+(defun font-lock-buffer-changed (buffer state)
+  "Rescan from the first changed line to the end; keep the prefix decorations."
+  (let* ((old (lisp-mode-state-font-lock-lines state))
+         (new (%buffer-lines buffer))
+         (start (or (mismatch old new :test #'string=)
+                    (min (length old) (length new)))))
+    (when (or (< start (length old)) (< start (length new)))
+      (setf (base:buffer-decorations buffer)
+            (remove-if (lambda (decoration)
+                         (and (eq (getf (base:decoration-attributes decoration)
+                                        :tag)
+                                  :lisp-font-lock)
+                              (>= (base:decoration-end-line decoration) start)))
+                       (base:buffer-decorations buffer)))
+      (let* ((starts (adjust-array
+                      (copy-seq (or (lisp-mode-state-block-starts state)
+                                    (make-array 0)))
+                      (length new) :initial-element nil))
+             (in-block-p (if (> start 0)
+                             (if (< start (length old))
+                                 (aref starts start)
+                                 (lisp-mode-state-block-end state))
+                             nil)))
+        (loop for line in (nthcdr start new)
+              for row from start
+              do (setf (aref starts row) in-block-p
+                       in-block-p (%scan-line buffer line row in-block-p)))
+        (loop for line in (nthcdr start new)
+              for row from start
+              do (%scan-keywords buffer line row))
+        (setf (lisp-mode-state-font-lock-lines state) new
+              (lisp-mode-state-block-starts state) starts
+              (lisp-mode-state-block-end state) in-block-p)))
     buffer))

@@ -2,8 +2,11 @@
 (cl:in-package #:eikonal.lisp-mode)
 
 (defclass lisp-mode-state (base:mode-state)
-  ((font-lock-listener :initform nil :accessor lisp-mode-state-font-lock-listener))
-  (:documentation "Per-buffer state: the change listener installed for font-lock."))
+  ((font-lock-listener :initform nil :accessor lisp-mode-state-font-lock-listener)
+   (font-lock-lines :initform nil :accessor lisp-mode-state-font-lock-lines)
+   (block-starts :initform nil :accessor lisp-mode-state-block-starts)
+   (block-end :initform nil :accessor lisp-mode-state-block-end))
+  (:documentation "Per-buffer state: font-lock listener and line/block cache."))
 
 (base:define-mode lisp-mode
     (:description "Lisp"
@@ -17,14 +20,20 @@
   (when (typep buffer 'doc:document)
     (setf (base:buffer-package buffer)
           (buffer-package-from-text (doc:document-plain-text buffer)))
-    (font-lock-buffer buffer)
     (when (typep state 'lisp-mode-state)
+      (multiple-value-bind (lines starts end)
+          (font-lock-buffer buffer)
+        (setf (lisp-mode-state-font-lock-lines state) lines
+              (lisp-mode-state-block-starts state) starts
+              (lisp-mode-state-block-end state) end))
       (unless (lisp-mode-state-font-lock-listener state)
         (let ((listener (lambda (changed)
                           (declare (ignore changed))
-                          (font-lock-buffer buffer))))
+                          (font-lock-buffer-changed buffer state))))
           (doc:document-add-change-listener buffer listener)
-          (setf (lisp-mode-state-font-lock-listener state) listener)))))
+          (setf (lisp-mode-state-font-lock-listener state) listener))))
+    (unless (typep state 'lisp-mode-state)
+      (font-lock-buffer buffer)))
   nil)
 
 (defmethod base:mode-leave ((mode lisp-mode) (buffer base:buffer) state)

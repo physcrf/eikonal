@@ -130,6 +130,18 @@
                    eikonal.lisp-mode:lisp-mode buffer (search "foo" text))
                   "foo")))
 
+(check "incremental font-lock updates after a change"
+       (let* ((buffer (eikonal.base:make-text-buffer-from-string "x"))
+              (state (make-instance 'eikonal.lisp-mode::lisp-mode-state)))
+         (setf (eikonal.base:buffer-mode buffer) eikonal.lisp-mode:lisp-mode)
+         (eikonal.base:mode-enter eikonal.lisp-mode:lisp-mode buffer state)
+         (eikonal.base:fill-text-buffer-from-stream
+          buffer (make-string-input-stream "; new~%(defun f () 1)~%"))
+         (find :lisp-comment (eikonal.base:buffer-decorations buffer)
+               :key (lambda (decoration)
+                      (getf (eikonal.base:decoration-attributes decoration)
+                            :face)))))
+
 (check "mode-enter installs the font-lock change listener"
        (let* ((buffer (eikonal.base:make-text-buffer-from-string "; x~%"))
               (state (make-instance 'eikonal.lisp-mode::lisp-mode-state)))
