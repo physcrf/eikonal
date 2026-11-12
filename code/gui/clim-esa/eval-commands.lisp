@@ -49,21 +49,35 @@ proper REPL buffer; the command path already feeds it).")
 
 (defun %buffer-range-text (buffer start end)
   "Plain text between document positions START and END."
-  (let* ((start-index (eikonal.document:document-position-index start))
+  (let* ((count (eikonal.document:document-node-count buffer))
+         (start-index (min (max 0 (eikonal.document:document-position-index start))
+                           count))
+         (end-index (min (max 0 (eikonal.document:document-position-index end))
+                         count))
          (start-offset (eikonal.document:document-position-offset start))
-         (end-index (eikonal.document:document-position-index end))
          (end-offset (eikonal.document:document-position-offset end)))
-    (if (= start-index end-index)
-        (let* ((node (eikonal.document:document-node-at buffer start-index))
-               (text (eikonal.document:node-plain-text node)))
-          (subseq text start-offset end-offset))
-        (with-output-to-string (out)
-          (loop for index from start-index below end-index
-                for node = (eikonal.document:document-node-at buffer index)
-                for text = (eikonal.document:node-plain-text node)
-                for from = (if (= index start-index) start-offset 0)
-                for to = (if (= index (1- end-index)) end-offset (length text))
-                do (write-string text out :start from :end to))))))
+    (when (>= end-index count)
+      ;; A position at document-end is (node-count 0); its text is the end of
+      ;; the last node, not an empty node at COUNT.
+      (when (plusp count)
+        (setf end-offset
+              (length (eikonal.document:node-plain-text
+                       (eikonal.document:document-node-at buffer (1- count)))))))
+    (cond
+      ((and (= start-index end-index) (= start-index count))
+       "")
+      ((= start-index end-index)
+       (let* ((node (eikonal.document:document-node-at buffer start-index))
+              (text (eikonal.document:node-plain-text node)))
+         (subseq text start-offset end-offset)))
+      (t
+       (with-output-to-string (out)
+         (loop for index from start-index below end-index
+               for node = (eikonal.document:document-node-at buffer index)
+               for text = (eikonal.document:node-plain-text node)
+               for from = (if (= index start-index) start-offset 0)
+               for to = (if (= index (1- end-index)) end-offset (length text))
+               do (write-string text out :start from :end to)))))))
 
 (eikonal.editor.base:define-user-command
     (lisp-load-file :name "Load Lisp file"

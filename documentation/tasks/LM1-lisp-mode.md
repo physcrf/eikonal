@@ -265,8 +265,9 @@ reader 单测，等 EP1 A0 落地后再接 `mode-evaluate`。
   展开到 `*Lisp*`。
 - `C-c C-e` `eval-region`：按选区取文本求值，结果进 `*Lisp*`。
 - `C-c C-k` `lisp-load-file`：从磁盘 `LOAD` 当前 buffer 的文件。
-- `dev/audits/check-lisp-mode.lisp`：19 项全绿（file-type、package、eval、defun/region
-  bounds、result / last-error 命令、lisp-repl / lisp-repl-last、buffer REPL、
-  font-lock refresh、eval-last-sexp / eval-expression / eval-defun / eval-region /
-  load-file 注册、font-lock、symbol-at-point、change listener、last in-package）。
+- `dev/audits/check-lisp-mode.lisp`：20 项全绿（file-type、package、eval、defun/region
+  bounds、region 文本边界、result / last-error 命令、lisp-repl / lisp-repl-last、
+  buffer REPL、font-lock refresh、eval-last-sexp / eval-expression / eval-defun /
+  eval-region / load-file 注册、font-lock、symbol-at-point、change listener、
+  last in-package）。
 - 未做：buffer 内输入行、历史导航、`C-g` 取消当前求值。

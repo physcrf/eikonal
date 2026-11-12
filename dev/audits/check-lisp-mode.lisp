@@ -82,6 +82,18 @@
        (eq :user (eikonal.editor.base:command-visibility
                   'eikonal.editor.base::lisp-load-file)))
 
+(check "buffer range text handles the document end"
+       (let* ((buffer (eikonal.base:make-text-buffer-from-string "abcdef"))
+              (start (eikonal.document:make-document-position 0 1))
+              (middle (eikonal.document:make-document-position 0 4))
+              (end (eikonal.document:make-document-position 0 6)))
+         (and (string= (eikonal.editor.base::%buffer-range-text
+                        buffer start middle)
+                       "bcd")
+              (string= (eikonal.editor.base::%buffer-range-text
+                        buffer start end)
+                       "bcdef"))))
+
 (check "eval-region is a registered user command"
        (eq :user (eikonal.editor.base:command-visibility
                   'eikonal.editor.base::eval-region)))
