@@ -128,7 +128,8 @@
             "  (a) (b)" :cl-user)
          (and (= (length forms) 2)
               (= (length positions) 2)
-              (= (first positions) 2))))
+              (= (car (first positions)) 2)
+              (> (cdr (first positions)) (car (first positions))))))
 
 (check "lisp-goto-eval-form is a registered user command"
        (eq :user (eikonal.editor.base:command-visibility

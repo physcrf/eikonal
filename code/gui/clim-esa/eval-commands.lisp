@@ -111,7 +111,7 @@ proper REPL buffer; the command path already feeds it).")
               (return (values (nreverse forms) (nreverse positions)))
               (progn
                 (push form forms)
-                (push start positions)
+                (push (cons start end) positions)
                 (setf position end))))))))
 
 (eikonal.editor.base:define-user-command
@@ -169,6 +169,14 @@ proper REPL buffer; the command path already feeds it).")
     (edit:move-cursor-to-line (edit:point buffer) line column)
     (values line column)))
 
+(defun %decorate-eval-form (buffer start end)
+  (base:remove-decorations-with-tag buffer :lisp-eval-form)
+  (multiple-value-bind (start-line start-column) (%offset-line-column buffer start)
+    (multiple-value-bind (end-line end-column) (%offset-line-column buffer end)
+      (base:add-decoration buffer start-line start-column end-line end-column
+                           (list :face :highlight :tag :lisp-eval-form))))
+  buffer)
+
 (defun %decorate-reader-error (buffer offset)
   (base:remove-decorations-with-tag buffer :lisp-reader-error)
   (multiple-value-bind (line column) (%offset-line-column buffer offset)
@@ -199,10 +207,11 @@ proper REPL buffer; the command path already feeds it).")
                                                                     answer)))))
             (if (or (null index) (not (<= 0 index (1- (length positions)))))
                 (mini:display-message "索引无效。")
-                (let ((position (nth index positions)))
-                  (%goto-buffer-offset buffer position)
+                (let ((range (nth index positions)))
+                  (%goto-buffer-offset buffer (car range))
+                  (%decorate-eval-form buffer (car range) (cdr range))
                   (show-buffer buffer)
-                  (mini:display-message "跳到 form ~d（位置 ~d）。" index position))))))))
+                  (mini:display-message "跳到 form ~d（位置 ~d）。" index (car range)))))))))
 
 (eikonal.editor.base:define-user-command
     (lisp-goto-last-error :name "Goto last reader error"

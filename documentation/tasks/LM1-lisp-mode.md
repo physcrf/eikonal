@@ -271,7 +271,7 @@ reader 单测，等 EP1 A0 落地后再接 `mode-evaluate`。
 - eval-defun / eval-region / eval-last-sexp / eval-expression / REPL / load-file
   后重扫 buffer 的 `IN-PACKAGE`，求值 `(in-package ...)` 会更新后续 form 的包。
 - `M-x lisp-eval-buffer`：读 buffer 里所有顶层 form，交给 `eval-batch` 一次求值；
-  记录每个 form 的起始位置，`M-x lisp-goto-eval-form` 可按索引跳回；
+  记录每个 form 的范围，`M-x lisp-goto-eval-form` 可按索引跳回并高亮；
   reader error 也包装成 `eval-result`（带字符位置），不冒泡成命令错误；
   `M-x lisp-goto-last-error` 跳回出错位置并高亮一个字符（`:error` face）；
   eval-buffer 的出错/成功路径都会记住 buffer。
