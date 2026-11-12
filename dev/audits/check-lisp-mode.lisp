@@ -78,6 +78,10 @@
        (eq :user (eikonal.editor.base:command-visibility
                   'eikonal.editor.base::eval-expression)))
 
+(check "lisp-load-file is a registered user command"
+       (eq :user (eikonal.editor.base:command-visibility
+                  'eikonal.editor.base::lisp-load-file)))
+
 (check "eval-region is a registered user command"
        (eq :user (eikonal.editor.base:command-visibility
                   'eikonal.editor.base::eval-region)))

@@ -66,6 +66,29 @@ proper REPL buffer; the command path already feeds it).")
                 do (write-string text out :start from :end to))))))
 
 (eikonal.editor.base:define-user-command
+    (lisp-load-file :name "Load Lisp file"
+                    :command-table global-table
+                    :safety :write
+                    :approval :never
+                    :undo-group nil
+                    :agent-callable :no)
+    ()
+  "LOAD the current buffer's file from disk (C-c C-k)."
+  (let* ((buffer (current-buffer))
+         (path (and buffer (base:buffer-filepath buffer))))
+    (if (null path)
+        (mini:display-message "当前缓冲区没有文件路径。")
+        (let* ((form (format nil "(load ~s)" (namestring path)))
+               (result (eval-string form
+                                    :source :command
+                                    :caller :human
+                                    :thread :worker
+                                    :read-eval t
+                                    :package (base:buffer-package buffer))))
+          (present-eval-result form result)
+          (mini:display-message "~a" (eval-result-summary result))))))
+
+(eikonal.editor.base:define-user-command
     (eval-region :name "Evaluate region"
                 :command-table global-table
                 :safety :write
@@ -412,6 +435,7 @@ proper REPL buffer; the command path already feeds it).")
         (show-buffer buffer eikonal.clim:*application-frame* pane))))
   (mini:display-message "已清空 *Lisp*。"))
 
+(bind-key 'global-table '((#\c :control) (#\k :control)) 'lisp-load-file)
 (bind-key 'global-table '((#\c :control) (#\e :control)) 'eval-region)
 (bind-key 'global-table '((#\c :control) (#\j :control)) 'lisp-repl-submit)
 (bind-key 'global-table '((#\c :control) (#\f :control)) 'lisp-refresh-font-lock)
