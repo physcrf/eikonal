@@ -754,6 +754,34 @@ proper REPL buffer; the command path already feeds it).")
                 (mini:display-message "~a" summary)))))))
 
 (eikonal.editor.base:define-user-command
+    (lisp-search-repl-history :name "Search Lisp REPL history"
+                               :command-table global-table
+                               :safety :read
+                               :approval :never
+                               :undo-group nil
+                               :agent-callable :no)
+    ()
+  "Filter LISP-REPL history by substring and list matches (M-x)."
+  (multiple-value-bind (needle cancelled-p)
+      (read-minibuffer-line
+       (eikonal.clim:frame-standard-input eikonal.clim:*application-frame*)
+       "History substring: " :default "")
+    (if (or cancelled-p (null needle) (zerop (length (string-trim '(#\Space #\Tab)
+                                                                  needle))))
+        (mini:display-message "取消。")
+        (let ((matches (loop for form in *lisp-repl-history*
+                             for index from 0
+                             when (search needle form :test #'char-equal)
+                               collect (cons index form))))
+          (if (null matches)
+              (mini:display-message "没有匹配的历史。")
+              (present-eval-text
+               (with-output-to-string (out)
+                 (format out "~&--- history matching ~s ---~%" needle)
+                 (dolist (match matches)
+                   (format out "~d: ~a~%" (car match) (cdr match))))))))))
+
+(eikonal.editor.base:define-user-command
     (lisp-show-repl-history :name "Show Lisp REPL history"
                             :command-table global-table
                             :safety :read
