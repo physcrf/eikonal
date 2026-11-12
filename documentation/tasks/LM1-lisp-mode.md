@@ -273,7 +273,7 @@ reader 单测，等 EP1 A0 落地后再接 `mode-evaluate`。
 - `M-x lisp-eval-buffer`：读 buffer 里所有顶层 form，交给 `eval-batch` 一次求值；
   记录每个 form 的范围，`M-x lisp-goto-eval-form` 可按索引跳回并高亮，
   `M-x lisp-goto-first-failure` 跳到第一个失败 form，`lisp-goto-next-failure`
-  循环下一个失败 form，`lisp-show-failures` 列出失败 form；
+  循环下一个失败 form，`lisp-show-failures` 按源码文本列出失败 form；
   reader error 也包装成 `eval-result`（带字符位置），不冒泡成命令错误；
   `M-x lisp-goto-last-error` 跳回出错位置并高亮一个字符（`:error` face）；
   eval-buffer 的出错/成功路径都会记住 buffer。

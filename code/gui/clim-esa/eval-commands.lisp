@@ -209,7 +209,14 @@ proper REPL buffer; the command path already feeds it).")
          (with-output-to-string (out)
            (format out "~&--- failed forms ---~%")
            (dolist (entry failed)
-             (format out "~d: ~s~%" (car entry) (getf (cdr entry) :form))))))))
+             (let* ((index (car entry))
+                    (range (nth index *last-eval-form-positions*))
+                    (source (and range *last-eval-buffer*
+                                 (subseq (eikonal.document:document-plain-text
+                                          *last-eval-buffer*)
+                                         (car range) (cdr range)))))
+               (format out "~d: ~a~%" index
+                       (or source (getf (cdr entry) :form))))))))))
 
 (eikonal.editor.base:define-user-command
     (lisp-goto-next-failure :name "Goto next failed eval form"
