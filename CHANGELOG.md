@@ -5,6 +5,20 @@
 
 ## 未发布
 
+- **宿主 Lisp 模式（LM1）**：核心自带 `eikonal.lisp-mode`（`code/lisp-mode/`，
+  `eikonal.editor` 依赖），不是可安装包。`.lisp` / `.asd` / `.cl` / `.lsp` 自动选入；
+  `IN-PACKAGE` 跟踪、`mode-evaluate`、`mode-defun-bounds`；`C-M-x` / `M-:` /
+  `C-x C-e` 走 `eval-string`，结果进分屏 `*Lisp*`；`M-x lisp-repl` 是最小迷你缓冲
+  REPL；注释/字符串/关键字 font-lock 在进模式时整缓冲区扫描（非增量）。
+- **运行时 API 14**：`eval-form` / `eval-string` / `eval-batch` / `eval-result-plist` /
+  `eval-result-summary` / `buffer-package` / `mode-evaluate` / `mode-defun-bounds` /
+  `image-status` / `image-status-plist` 进 stable，结果类型与访问器进 internal；
+  导出面 359（119 / 82 / 158），签名基线重写；九个包仍要求 API 13。
+- **agent eval / core**：新 `eval` 工具默认在 fresh child SBCL 里跑（`core` /
+  `workspace` profile，不审批），`lisp-eval` 仍是 live + 部署闸 + 审批；`run-test` /
+  `run-audit` 结构化返回；`dev/make-core.lisp` dump 的 core 把启动从约 80s 降到
+  2.5s，child eval 约 1.6s、run-test 约 1.1s、run-audit 约 5.1s；`image-status`
+  用 core metadata + source hash 报 `:stale`。
 - 聊天落盘按**工作区**分层：`chats/` 从平铺改成 `chats/<slug-hash>/<会话 id>.lisp`，
   每个工作区（锚点目录）的对话落在自己的目录里，旁边一份 `workspace.sexp` 记锚点与
   `:CURRENT`（上次在看哪条）。目录名是可读 slug + 路径 FNV-1a 32 位哈希，同名但不同
