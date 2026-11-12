@@ -104,6 +104,15 @@
               (plusp (getf row :tests))
               (zerop (getf row :failures)))))
 
+(check "run-test discovers suites when SUITE is omitted"
+       (let ((row (eikonal.editor.base::run-test
+                   "eikonal.document/tests"
+                   :package "EIKONAL.DOCUMENT.TESTS")))
+         (and (eq (getf row :status) :ok)
+              (plusp (getf row :tests))
+              (zerop (getf row :failures))
+              (search "auto:" (getf row :suite)))))
+
 (check "frame eval without a frame is denied"
        (let ((row (result-plist (eval* "(+ 1 2)" :thread :frame))))
          (and (eq (getf row :status) :failed)

@@ -45,7 +45,6 @@
     (and class (typep result class))))
 
 (defun run-suite (system suite-name package-name)
-  (declare (ignore package-name))
   ;; A core already carries eikonal.editor and the source registry; only a
   ;; source launch needs the lean bootstrap.
   (unless (find-package '#:eikonal.editor.base)
@@ -55,26 +54,54 @@
   (let* ((suite (and suite-name
                      (intern (string-upcase suite-name) :keyword))))
     (unless (and suite (fboundp (fiveam-slot "RUN")))
-      (error "TEST_SUITE_NOT_FOUND: ~s" suite-name))
-    (let* ((start (get-internal-real-time))
-           (results (funcall (symbol-function (fiveam-slot "RUN")) suite))
-           (failures (remove-if #'result-passed-p results)))
-      (list :system system
-            :suite (string-downcase (symbol-name suite))
-            :status (if failures :failed :ok)
-            :tests (length results)
-            :failures (length failures)
-            :failed-names (remove-duplicates
-                           (mapcar #'result-test-name failures)
-                           :test #'string=)
-            ;; Only failures need their reason; a passing run stays small.
-            :results (loop for result in failures
-                           collect (list :name (result-test-name result)
-                                         :reason (ignore-errors
-                                                   (slot-value result
-                                                               (fiveam-slot "REASON")))))
-            :duration-ms (round (* 1000 (/ (- (get-internal-real-time) start)
-                                           internal-time-units-per-second)))))))
+      (unless (null suite-name)
+        (error "TEST_SUITE_NOT_FOUND: ~s" suite-name)))
+    (let* ((suites
+             (cond
+               (suite (list suite))
+               (t
+                (let ((get-test (find-symbol "GET-TEST" :fiveam))
+                      (suite-class (find-symbol "TEST-SUITE" :fiveam))
+                      (package (or (and package-name (find-package package-name))
+                                   *package*)))
+                  (when (and get-test (fboundp get-test) suite-class)
+                    (let ((found '()))
+                      (dolist (scan (remove-duplicates
+                                     (list (find-package :keyword) package)))
+                        (do-symbols (symbol scan)
+                          (when (eq (symbol-package symbol) scan)
+                            (let ((test (ignore-errors
+                                          (funcall (symbol-function get-test)
+                                                   symbol))))
+                              (when (and test (typep test suite-class))
+                                (pushnew symbol found))))))
+                      (nreverse found))))))))
+      (unless suites
+        (error "TEST_SUITE_NOT_FOUND: no suites in ~s" package-name))
+      (let* ((start (get-internal-real-time))
+             (results (loop for candidate in suites
+                            append (funcall (symbol-function (fiveam-slot "RUN"))
+                                            candidate)))
+             (failures (remove-if #'result-passed-p results))
+             (label (if suite
+                        (string-downcase (symbol-name suite))
+                        (format nil "auto:~d" (length suites)))))
+        (list :system system
+              :suite label
+              :status (if failures :failed :ok)
+              :tests (length results)
+              :failures (length failures)
+              :failed-names (remove-duplicates
+                             (mapcar #'result-test-name failures)
+                             :test #'string=)
+              ;; Only failures need their reason; a passing run stays small.
+              :results (loop for result in failures
+                             collect (list :name (result-test-name result)
+                                           :reason (ignore-errors
+                                                     (slot-value result
+                                                                 (fiveam-slot "REASON")))))
+              :duration-ms (round (* 1000 (/ (- (get-internal-real-time) start)
+                                             internal-time-units-per-second))))))))
 
 (let* ((request-path (env "EIKONAL_TEST_REQUEST"))
        (response-path (env "EIKONAL_TEST_RESPONSE")))

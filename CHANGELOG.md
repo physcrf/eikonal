@@ -20,7 +20,8 @@
   导出面 359（119 / 82 / 158），签名基线重写；九个包仍要求 API 13。
 - **agent eval / core**：新 `eval` 工具默认在 fresh child SBCL 里跑（`core` /
   `workspace` profile，不审批），`lisp-eval` 仍是 live + 部署闸 + 审批；`run-test` /
-  `run-audit` 结构化返回；`eval` 工具接受 `package` 参数；`dev/make-core.lisp` dump 的 core 把启动从约 80s 降到
+  `run-audit` 结构化返回；`run-test` 省略 suite 时自动发现；`eval` 工具接受
+  `package` 参数；`dev/make-core.lisp` dump 的 core 把启动从约 80s 降到
   2.5s，child eval 约 1.6s、run-test 约 1.1s、run-audit 约 5.1s；`image-status`
   用 core metadata + source hash 报 `:stale`，child eval / run-test / run-audit 也用它
   拒绝 stale core。

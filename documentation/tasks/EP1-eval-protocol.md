@@ -408,4 +408,5 @@ status、condition、restart、duration、generation、image 由 core 的 `eval-
   `eval-result-summary` / `buffer-package` / `mode-evaluate` / `mode-defun-bounds` /
   `image-status` / `image-status-plist` 进 stable，结果类型与访问器进 internal；
   导出 359（119/82/158），签名基线更新；九个包仍要求 13。
-- 未做：`run-test` 的 suite 自动发现。
+- `run-test` 支持省略 `suite`：child 扫描目标包与 `KEYWORD` 包的 FiveAM
+  suite 符号，自动跑匹配的 suite；实测文档测试 25/0。
