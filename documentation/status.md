@@ -18,7 +18,7 @@
 [CHANGELOG.md](../CHANGELOG.md)。
 
 - 版本：核心（含内置主题与 `eikonal.typesetting`）`0.4.1`；包 `0.4.0`；运行时 API 13。
-- 门禁：最近完整记录 127/127（2026-11-10，6m25s）；HEAD 当前 `--full` 134 项，
+- 门禁：最近完整记录 127/127（2026-11-10，6m25s）；HEAD 当前 `--full` 135 项，
   2026-11-12 文档对齐验证了结构 22/22、`BUILD-OK` 与文档审计，未重跑全量。
 - 包测试与边界：`check-package-repos.sh` exit 0（2026-11-10）。
 - CL1 细节见 [archive/2026-11-CL1-remove-cluffer-from-clim.md](archive/2026-11-CL1-remove-cluffer-from-clim.md)；
@@ -51,7 +51,7 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
 （分组，组间并行 + min(nproc,8) 路，21:52:58→21:59:23，**6m25s**，0 次重跑）；`make check` 绿；
 2026-11-12 文档对齐复跑：结构 22/22、`BUILD-OK`，`check-doc-facts` / `check-doc-links` /
 `check-retired-terms` / `check-documentation-coverage` / `check-audit-contract` 全绿；
-`--full` 134 项的完整重跑未做（冷启动的 platform-self 自举构建耗时较长）。
+`--full` 135 项的完整重跑未做（冷启动的 platform-self 自举构建耗时较长）。
 `make packages` / `make workspace` 的最近结果见发布说明与 `dev/.gate.log`。
 
 逐日验证记录（2026-11-02～2026-11-10，含每次审计数、耗时与已知红）已归档：
@@ -240,7 +240,7 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
 - IME 真键盘按用户确认真实桌面 fcitx 可用；合成事件与组合态管线由 `check-ime`
   覆盖。Xvfb 环境里 SDL2 没接上 fcitx，那只是该测试环境的限制，不再当作阻塞。
 - 审计脚本数量以 `ls dev/audits/check-*` 和 `check-all.sh` 的 `run_audit` 为准；
-  `--full` 跑 134 个（132 个 `.lisp` + 2 个 `.sh`），4 个跨仓审计由 `make packages`
+  `--full` 跑 135 个（133 个 `.lisp` + 2 个 `.sh`），4 个跨仓审计由 `make packages`
   调用；已迁包的审计在各自包仓。索引见 `dev/audits/README.md`。
 - 审计门禁：每个脚本 300s 超时（`EIKONAL_AUDIT_TIMEOUT` 可调）、状态目录指向临时
   目录、失败判据覆盖 `@@@ 失败` / `@@@ 出错` / `*-FAILED`；退出码失败自动重跑一次

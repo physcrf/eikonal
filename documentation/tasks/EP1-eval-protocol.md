@@ -356,4 +356,20 @@ status、condition、restart、duration、generation、image 由 core 的 `eval-
 
 ## 12. 结果
 
-（未开工。）
+### 2026-11-12 — A0 第一片（已落地）
+
+- `code/gui/clim-esa/eval.lisp`：`eval-request` / `eval-result`、`eval-form` /
+  `eval-string` / `eval-batch`；`:worker` 与 `:frame`（`editor-call-on-frame`）；
+  `:child` 明确拒绝（RP1 A1）；条件、restart、输出、耗时、image 身份；
+  `eval-result-plist` 稳定线格式。
+- `platform-lisp-eval` / `:eval` 查询返回结构化 plist；agent 的 `lisp-eval` 工具
+  改成「一行状态 + sexp 块」，不再拼 `form → value` 散文。
+- `dev/audits/check-eval-protocol.lisp`：15 项全绿（含 package 绑定、stdout 分离、
+  incomplete/trailing、child/frame 拒绝、平台 plist）；已进 `check-all.sh`、
+  `manifest.sexp`、`dev/audits/README.md`。
+- 验证：`check-eval-protocol` 15/15、`check-agent-eval` 20/20、
+  `check-action-space` 195/195、`check-audit-contract` 12/12；
+  `EIKONAL_RUN=0 EIKONAL_CHAT=0 ./run.sh` 构建通过。
+
+未做：API v14 导出、最小 `M-:`、child/run-test、`*frame-thread*` 断言（RP1 A0/A1
+剩余项）。

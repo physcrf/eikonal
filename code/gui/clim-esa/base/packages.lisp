@@ -309,4 +309,32 @@
    #:execute-command
    #:*command-interactive-p*
    #:*command-restart-chooser*
-   #:*command-outcome*))
+   #:*command-outcome*)
+  ;; EP1 A0: structured eval.  The API facade re-exports these in v14; the
+  ;; editor-side names are exported here so audits and the tool layer do not
+  ;; need double colons.
+  (:export
+   #:eval-form
+   #:eval-string
+   #:eval-batch
+   #:eval-result
+   #:eval-result-status
+   #:eval-result-values
+   #:eval-result-printed
+   #:eval-result-output
+   #:eval-result-condition
+   #:eval-result-restarts
+   #:eval-result-backtrace
+   #:eval-result-warnings
+   #:eval-result-image
+   #:eval-result-duration
+   #:eval-result-source
+   #:eval-result-form
+   #:eval-result-batch
+   #:eval-result-plist
+   #:eval-result-summary
+   #:eval-request
+   #:make-eval-request
+   #:incomplete-form
+   #:eval-error
+   #:eval-denied))

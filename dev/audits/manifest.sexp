@@ -77,6 +77,14 @@
    :paths (
            "code/api/")
    )
+  (:name eval-protocol
+   :reason "EP1 A0：结构化 eval 结果、worker/frame/child 拒绝、平台 plist"
+   :paths (
+           "code/gui/clim-esa/eval.lisp"
+           "code/gui/clim-esa/platform-write.lisp"
+           "code/gui/clim-esa/platform-command.lisp"
+           "code/chat/harness/harness-tool-registration.lisp")
+   )
   (:name platform-same-source
    :reason "LM1-B：platform-* 与 help-data 同源"
    :paths (

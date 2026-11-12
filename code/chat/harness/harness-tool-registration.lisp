@@ -476,7 +476,17 @@ EIKONAL_AGENT_RUNTIME_WRITE)."
             (let ((row (%platform-query :lisp-eval
                                         (list :form (%editor-arg args "form"))
                                         exec)))
-              (list "text" (format nil "~a~%→ ~a" (getf row :form) (getf row :value))))))
+              ;; EP1 A0: the result is a stable plist, not a prose line.  Keep
+              ;; one short status line for a human skimming the transcript, then
+              ;; the sexp block the model can read without re-parsing prose.
+              (list "text"
+                    (with-output-to-string (out)
+                      (let ((*print-circle* t)
+                            (*print-length* 50)
+                            (*print-level* 10))
+                        (format out "~a~%"
+                                (if (eq (getf row :status) :ok) "ok" "failed"))
+                        (prin1 row out)))))))
          (%editor-tool
           "lisp-load-system"
           "Load an ASDF system into this image (approval required; deployment gate)."

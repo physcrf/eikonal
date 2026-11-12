@@ -56,12 +56,18 @@
          (refuses-p (lambda () (eikonal.api:platform-lisp-load-system "fiveam"))
                     "RUNTIME_COMPILE_REFUSED"))
   (check "eval 正常求值"
-         (string= "3" (getf (eikonal.api:platform-lisp-eval "(+ 1 2)") :value)))
-  (check "eval 拒绝禁用符号"
-         (refuses-p (lambda () (eikonal.api:platform-lisp-eval "(sb-ext:quit)"))
-                    "RUNTIME_COMPILE_REFUSED"))
-  (check "eval 的 #. 读入被关"
-         (refuses-p (lambda () (eikonal.api:platform-lisp-eval "#.(+ 1 2)"))))
+         (let ((row (eikonal.api:platform-lisp-eval "(+ 1 2)")))
+           (and (eq (getf row :status) :ok)
+                (string= "3" (getf row :printed)))))
+  (check "eval 拒绝禁用符号（结构化失败）"
+         (let ((row (eikonal.api:platform-lisp-eval "(sb-ext:quit)")))
+           (and (eq (getf row :status) :failed)
+                (search "RUNTIME_COMPILE_REFUSED"
+                        (getf (getf row :condition) :message)))))
+  (check "eval 的 #. 读入被关（结构化失败）"
+         (let ((row (eikonal.api:platform-lisp-eval "#.(+ 1 2)")))
+           (and (eq (getf row :status) :failed)
+                (getf row :condition))))
   (check "load-system 能加载已注册系统"
          (let ((row (eikonal.api:platform-lisp-load-system "eikonal.typesetting")))
            (and row (string= "eikonal.typesetting" (getf row :system))))))

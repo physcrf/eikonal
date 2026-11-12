@@ -1,0 +1,121 @@
+;;; check-eval-protocol.lisp --- EP1 A0: structured eval entry.
+;;;
+;;;   sbcl --non-interactive --load dev/audits/check-eval-protocol.lisp
+;;;
+;;; No frame: the worker path must work headless.  The :frame/:child cases are
+;;; checked as refusals in A0 (child lands in RP1 A1).
+(cl:in-package #:cl-user)
+
+(load (merge-pathnames "../bootstrap.lisp" *load-truename*))
+(load (merge-pathnames "audit-support.lisp" *load-truename*))
+
+(handler-bind ((warning #'muffle-warning))
+  (ql:quickload "eikonal.editor" :silent t))
+
+(defun eval* (string &rest keys)
+  (apply #'eikonal.editor.base:eval-string string keys))
+
+(defun result-plist (result)
+  (eikonal.editor.base:eval-result-plist result))
+
+(defun status (result)
+  (eikonal.editor.base:eval-result-status result))
+
+(defun image-generation (result)
+  (getf (eikonal.editor.base:eval-result-image result) :generation))
+
+(check "eval ok"
+       (let ((row (result-plist (eval* "(+ 1 2)"))))
+         (and (eq (getf row :status) :ok)
+              (equal (getf row :printed) "3")
+              (equal (getf row :values) '("3"))
+              (eq (getf row :source) :tool))))
+
+(check "eval binds the requested package"
+       (let ((row (result-plist (eval* "(package-name *package*)"
+                                   :package (find-package :cl-user)))))
+         (and (eq (getf row :status) :ok)
+              (equal (getf row :printed) "\"COMMON-LISP-USER\""))))
+
+(check "eval multiple values"
+       (let ((row (result-plist (eval* "(values 1 2)"))))
+         (and (eq (getf row :status) :ok)
+              (equal (getf row :values) '("1" "2")))))
+
+(check "eval stdout is separated"
+       (let ((row (result-plist (eval* "(progn (write-string \"hello\") 7)"))))
+         (and (eq (getf row :status) :ok)
+              (equal (getf row :output) "hello")
+              (equal (getf row :printed) "7"))))
+
+(check "eval error has condition and restarts"
+       (let* ((result (eval* "(error \"boom\")"))
+              (row (result-plist result)))
+         (and (eq (getf row :status) :failed)
+              (getf row :condition)
+              (string= (getf (getf row :condition) :code) "EVAL_FAILED")
+              (plusp (length (getf row :restarts)))
+              (find :abort (getf row :restarts) :key (lambda (entry) (getf entry :name))))))
+
+(check "incomplete form is a failed result, not a reader escape"
+       (let ((row (result-plist (eval* "(+ 1"))))
+         (and (eq (getf row :status) :failed)
+              (string= (getf (getf row :condition) :code) "INCOMPLETE_FORM"))))
+
+(check "trailing form is refused"
+       (let ((row (result-plist (eval* "1 2"))))
+         (and (eq (getf row :status) :failed)
+              (string= (getf (getf row :condition) :code) "EVAL_READ_ERROR"))))
+
+(check "child eval is an explicit refusal in A0"
+       (let ((row (result-plist (eval* "(+ 1 2)" :thread :child))))
+         (and (eq (getf row :status) :failed)
+              (string= (getf (getf row :condition) :code)
+                       "CHILD_EVAL_NOT_IMPLEMENTED"))))
+
+(check "frame eval without a frame is denied"
+       (let ((row (result-plist (eval* "(+ 1 2)" :thread :frame))))
+         (and (eq (getf row :status) :failed)
+              (string= (getf (getf row :condition) :code) "EVAL_DENIED"))))
+
+(check "result carries image identity"
+       (let* ((result (eval* "(+ 1 2)"))
+              (image (eikonal.editor.base:eval-result-image result)))
+         (and (integerp (getf image :generation))
+              (eq (getf image :profile) :live))))
+
+(check "batch keeps per-form results"
+       (let* ((result (eikonal.editor.base:eval-batch (list '(+ 1 2) '(+ 3 4))))
+              (row (result-plist result)))
+         (and (eq (getf row :status) :ok)
+              (= 2 (length (getf row :batch)))
+              (eq (getf (first (getf row :batch)) :status) :ok))))
+
+(check "batch stops reporting success when one form fails"
+       (let* ((result (eikonal.editor.base:eval-batch (list '(+ 1 2) '(error "x"))))
+              (row (result-plist result)))
+         (and (eq (getf row :status) :failed)
+              (= 2 (length (getf row :batch))))))
+
+(check "read-eval nil blocks #. before eval"
+       (let ((row (result-plist (eval* "#.(+ 1 2)"))))
+         (and (eq (getf row :status) :failed))))
+
+(check "platform :lisp-eval returns the structured plist"
+       (let ((eikonal.editor.base::*platform-runtime-write-enabled* t))
+         (let ((row (eikonal.editor.base::platform-query
+                     :lisp-eval '(:form "(+ 1 2)"))))
+           (and (eq (getf row :status) :ok)
+                (equal (getf row :printed) "3")
+                (getf row :image)))))
+
+(check "platform :eval is the same path"
+       (let ((eikonal.editor.base::*platform-runtime-write-enabled* t))
+         (let ((row (eikonal.editor.base::platform-query
+                     :eval '(:form "(+ 3 4)"))))
+           (and (eq (getf row :status) :ok)
+                (equal (getf row :printed) "7")))))
+
+(unless (report-audit :label "eval protocol check")
+  (uiop:quit 1))
+(format t "~&@@@ EVAL-PROTOCOL-OK~%")

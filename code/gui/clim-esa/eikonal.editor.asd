@@ -206,8 +206,12 @@
                ;; 平台查询面：命令/模式/缓冲区/选区/节点/文档摘要的 plist 出口。
                ;; 接在 info 之后：命令清单要包含此时已登记的全部用户命令。
                (:file "platform-runtime")
-               (:file "platform-write")
+               ;; Image generation is read by EVAL, and PLATFORM-WRITE uses
+               ;; PLATFORM-NOTE-IMAGE-LOAD, so the generation counter moves
+               ;; before both; EVAL sits between the read/write halves.
                (:file "platform-self")
+               (:file "eval")
+               (:file "platform-write")
                (:file "platform")
                (:file "platform-command")
                ;; 主题界面（M-x list-themes / load-theme / disable-theme /

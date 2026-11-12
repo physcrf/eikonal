@@ -199,7 +199,7 @@ not a package."
        ((:runtime-available :lisp-describe :lisp-arglist :lisp-callers
          :lisp-macroexpand :lisp-class :lisp-system)
         (platform-runtime-query op args))
-       ((:lisp-compile :lisp-eval :lisp-load-system :lisp-load-file)
+       ((:eval :lisp-compile :lisp-eval :lisp-load-system :lisp-load-file)
         (platform-write-query op args))
        ((:lisp-build :lisp-generation) (platform-self-query op args))
        (otherwise (error "未知的平台查询：~s" op))))))
