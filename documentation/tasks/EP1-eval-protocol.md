@@ -404,9 +404,8 @@ status、condition、restart、duration、generation、image 由 core 的 `eval-
   （eval-last-sexp）已接，`C-c C-z` 显示 `*Lisp*`、`M-x clear-lisp-results` 清空：
   以及 `M-x lisp-repl` 的最小 REPL 都走 `eval-string`，
   结果进 `*Lisp*` 结果 buffer（分屏）并显示一行 summary；命令不开 agent 旁路。
-- API **v14**：`eval-form` / `eval-string` / `eval-batch` / `eval-result-plist` /
-  `eval-result-summary` / `buffer-package` / `mode-evaluate` / `mode-defun-bounds` /
-  `image-status` / `image-status-plist` 进 stable，结果类型与访问器进 internal；
-  导出 359（119/82/158），签名基线更新；九个包仍要求 13。
+- API **v15**：在 v14 的 eval 面之上，`buffer-character-offset` /
+  `mode-symbol-at-point` 进 stable；导出 361（121/82/158），签名基线更新；
+  九个包仍要求 13。
 - `run-test` 支持省略 `suite`：child 扫描目标包与 `KEYWORD` 包的 FiveAM
   suite 符号；`package` 也省略时扫描全部包。实测文档测试 25/0。

@@ -14,6 +14,8 @@
   重跑最近 form）；`M-x lisp-repl-buffer` 提供 `*Lisp REPL*` buffer 输入
   （`C-c C-j` 求值输入尾巴并把 `;; =>` 结果内联追加）；注释/字符串/关键字 font-lock 在进模式/变更时整缓冲区重扫（非增量算法），
   `C-c C-f` 手动刷新；`M-x lisp-show-last-error` 展开上次错误和 backtrace。
+- **运行时 API 15**：`buffer-character-offset` / `mode-symbol-at-point` 进
+  stable（LM1 的 L1 面）；导出 361（121 / 82 / 158），签名基线重写。
 - **运行时 API 14**：`eval-form` / `eval-string` / `eval-batch` / `eval-result-plist` /
   `eval-result-summary` / `buffer-package` / `mode-evaluate` / `mode-defun-bounds` /
   `image-status` / `image-status-plist` 进 stable，结果类型与访问器进 internal；

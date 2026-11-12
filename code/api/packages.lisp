@@ -533,6 +533,8 @@
                 #:animated-inline-object-next-delay)
   (:import-from #:eikonal.base
                 #:buffer-package
+                #:buffer-character-offset
+                #:mode-symbol-at-point
                 #:mode-evaluate
                 #:mode-defun-bounds)
   (:import-from #:eikonal.editor.base
@@ -924,4 +926,6 @@
    #:eval-request
    #:make-eval-request
    #:eval-in-child
+   #:buffer-character-offset
+   #:mode-symbol-at-point
    ))

@@ -368,4 +368,6 @@
   eval-request
   make-eval-request
   eval-in-child
+    buffer-character-offset
+  mode-symbol-at-point
   ))

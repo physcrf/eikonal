@@ -4,7 +4,7 @@
 > **本文是状态的唯一事实源**：能力矩阵、已知缺口、当前验证结果只在这里维护。
 > 逐日验证记录归档在 [history/2026-11-verification-log.md](history/2026-11-verification-log.md)；
 > 其他文档只写设计与做法，不复制状态表。
-> 代码基线：核心 `v0.4.1`（tag）；九个包仍为 `v0.4.0`；运行时 API **v14**。
+> 代码基线：核心 `v0.4.1`（tag）；九个包仍为 `v0.4.0`；运行时 API **v15**。
 > 近期收口：UD1/WB1（2026-11-05）、DS1/CL1（2026-11-10）、0.3.1/0.4.x 的命令层与 API
 > 收缩；细节见 [CHANGELOG.md](../CHANGELOG.md)、[releases/](releases/) 与
 > [archive/README.md](archive/README.md)。2026-11-12 对话按工作区分层、`C-x l` 切换；
@@ -14,10 +14,10 @@
 
 **0.4.1 已发布**（2026-11-10）：CL1 把 `eikonal.clim` 的 Edward input editor 从 Cluffer
 换成树内 `eikonal.clim.line-buffer`，并删掉同级 `../cluffer`；核心 0.4.1，九个包仍
-0.4.0，运行时 API 14。发布说明见 [releases/0.4.1.md](releases/0.4.1.md)，变更摘要见
+0.4.0，运行时 API 15。发布说明见 [releases/0.4.1.md](releases/0.4.1.md)，变更摘要见
 [CHANGELOG.md](../CHANGELOG.md)。
 
-- 版本：核心（含内置主题与 `eikonal.typesetting`）`0.4.1`；包 `0.4.0`；运行时 API 14。
+- 版本：核心（含内置主题与 `eikonal.typesetting`）`0.4.1`；包 `0.4.0`；运行时 API 15。
 - 门禁：最近完整记录 127/127（2026-11-10，6m25s）；HEAD 当前 `--full` 136 项，
   2026-11-12 文档对齐验证了结构 22/22、`BUILD-OK` 与文档审计，未重跑全量。
 - 包测试与边界：`check-package-repos.sh` exit 0（2026-11-10）。
@@ -33,7 +33,7 @@
 | 层 | 已有 | 缺口（个人工作流；[platform-roadmap.md](platform-roadmap.md) 已降级为排序参考） |
 | --- | --- | --- |
 | 命令层 | 用户/内部命令可见性迁移完成；命令元数据（`:safety` / `:undo-group` / `:approval` / `:agent-callable`）与 `call-command` 公共入口随 0.3.1 收口；M-x 与帮助只列用户命令 | 无（0.3.1 已收口）；白名单扩容按需 |
-| 自省 | `C-h` 全套 + `help-data`；agent 侧 31 个平台工具与 help 同源（四档 11/15/19/31；默认 `editor-act` 15 个可见），API 14 | 写面默认关、逐次审批（P2，指运行时写；默认 `editor-act` 的 `editor-edit` 直接改缓冲区）；宿主运行时写按需开；命令调用限 14 条白名单 |
+| 自省 | `C-h` 全套 + `help-data`；agent 侧 31 个平台工具与 help 同源（四档 11/15/19/31；默认 `editor-act` 15 个可见），API 15 | 写面默认关、逐次审批（P2，指运行时写；默认 `editor-act` 的 `editor-edit` 直接改缓冲区）；宿主运行时写按需开；命令调用限 14 条白名单 |
 | 会话 | 每目录/文件一条 AI 会话；同工作区多条对话用 `C-x l` 切换（落盘按工作区分层）；harness 为可选同进程后端 | 权限与审批收口、评测（P2；EV1 判据未满足） |
 | 包与扩展 | 清单/版本/依赖/安装、`eikonal.api` 分层、九个包 | LSP；个人包文档与索引 |
 | 应用 | typeset、chat、dired、eikon、image、link | 0.2.0 已收口；后续按 §3 缺口 |
@@ -199,7 +199,7 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
 
 ### 3.3 包与运行时
 
-- `eikonal.api` 是插件入口，运行时 API **14**；当前 **359** 导出 = stable 119 /
+- `eikonal.api` 是插件入口，运行时 API **15**；当前 **361** 导出 = stable 121 /
   experimental 82 / internal 158，另有 **160** 个 `:private` 不导出。`api-manifest.sexp`
   是唯一手写来源，`packages.lisp` 的 `:export` 由它生成，`check-api-surface` 对账；
   规则与版本史见 [api-stability.md](api-stability.md)。九个包清单统一要求 API 13。
@@ -286,8 +286,8 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
   编辑面 Q3 已拆到 [editing-roadmap.md](editing-roadmap.md)；G3s 的 CLIM 增量重画
   spike 在 Q2-A2 之后。
 - **不排期**：LSP、严格乱序 undo、HTTP 归档/签名；需要时单独立项。
-- **API 面**：`eikonal.api` 导出 359 个符号（119 / 82 / 158，见
-  [api-stability.md](api-stability.md)），另有 160 个 `:private` 不导出；运行时 API **14**。
+- **API 面**：`eikonal.api` 导出 361 个符号（121 / 82 / 158，见
+  [api-stability.md](api-stability.md)），另有 160 个 `:private` 不导出；运行时 API **15**。
 
 ## 5. 相关文档
 

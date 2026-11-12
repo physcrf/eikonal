@@ -247,7 +247,8 @@ reader 单测，等 EP1 A0 落地后再接 `mode-evaluate`。
 - `M-:` / `C-M-x` / `C-x C-e` 的结果都会追加到 `*Lisp*` 结果 buffer，并分屏显示；
   `C-c C-z` 重新显示，`M-x clear-lisp-results` 清空。只是最小结果历史，不是完整
   REPL（A4 再做输入/历史/折叠）。
-- L1：`mode-symbol-at-point` 在 lisp-mode 里按 token 取符号；
+- L1：`mode-symbol-at-point` / `buffer-character-offset` 进 API stable（v15）；
+  `mode-symbol-at-point` 在 lisp-mode 里按 token 取符号；
   `help-symbol-at-point` 优先用它，所以 `M-.` / `M-?` / `C-c C-d` / `C-h`
   在 `.lisp` buffer 里默认拿到光标下的 Lisp 符号。
 - `C-c C-d` 绑到现有 `describe-symbol`；`M-.` / `M-?` 仍是全局 xref 命令。
