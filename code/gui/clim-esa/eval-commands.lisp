@@ -27,6 +27,9 @@ proper REPL buffer; the command path already feeds it).")
 (defvar *eval-result-pane* nil
   "The split pane showing *Lisp*, if one has been made.")
 
+(defvar *eval-result-buffer* nil
+  "The latest *Lisp* result buffer, so SHOW-LISP-RESULTS can bring it back.")
+
 (defun present-eval-result (form result)
   "Append FORM + RESULT to the *Lisp* result buffer and show it in a split pane."
   (handler-case
@@ -36,7 +39,8 @@ proper REPL buffer; the command path already feeds it).")
              (buffer (base:make-text-buffer-from-string
                       history :mode (base:find-mode 'text-mode))))
         (setf (base:buffer-name buffer) "*Lisp*"
-              *eval-result-history* history)
+              *eval-result-history* history
+              *eval-result-buffer* buffer)
         (let ((pane *eval-result-pane*))
           (unless (and pane (eikonal.clim:sheet-grafted-p pane))
             (setf pane (split-window-in-frame)))
@@ -136,6 +140,46 @@ proper REPL buffer; the command path already feeds it).")
            (present-eval-result line result)
            (mini:display-message "~a" (eval-result-summary result))))))))
 
+(eikonal.editor.base:define-user-command
+    (show-lisp-results :name "Show Lisp results"
+                       :command-table global-table
+                       :safety :read
+                       :approval :never
+                       :undo-group nil
+                       :agent-callable :no)
+    ()
+  "Show the *Lisp* result buffer in a split pane (C-c C-z)."
+  (let ((buffer *eval-result-buffer*))
+    (if (null buffer)
+        (mini:display-message "还没有 *Lisp* 结果。")
+        (let ((pane *eval-result-pane*))
+          (unless (and pane (eikonal.clim:sheet-grafted-p pane))
+            (setf pane (split-window-in-frame)))
+          (when pane
+            (show-buffer buffer eikonal.clim:*application-frame* pane)
+            (setf *eval-result-pane* pane))))))
+
+(eikonal.editor.base:define-user-command
+    (clear-lisp-results :name "Clear Lisp results"
+                        :command-table global-table
+                        :safety :read
+                        :approval :never
+                        :undo-group nil
+                        :agent-callable :no)
+    ()
+  "Clear the *Lisp* result history and buffer."
+  (setf *eval-result-history* ""
+        *eval-result-buffer* nil)
+  (let ((pane *eval-result-pane*))
+    (when (and pane (eikonal.clim:sheet-grafted-p pane))
+      (let ((buffer (base:make-text-buffer-from-string
+                     "" :mode (base:find-mode 'text-mode))))
+        (setf (base:buffer-name buffer) "*Lisp*")
+        (show-buffer buffer eikonal.clim:*application-frame* pane))))
+  (mini:display-message "已清空 *Lisp*。"))
+
+(bind-key 'global-table '((#\c :control) (#\z :control)) 'show-lisp-results)
+(bind-key 'global-table '((#\c :control) (#\d :control)) 'describe-symbol)
 (bind-key 'global-table '(#\x :control :meta) 'eval-defun)
 (bind-key 'global-table '((#\x :control) (#\e :control)) 'eval-last-sexp)
 (bind-key 'global-table '(#\: :meta) 'eval-expression)
