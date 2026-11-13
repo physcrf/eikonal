@@ -326,6 +326,23 @@ symbol gate is not delegated to the child."
     (ensure-directories-exist directory)
     directory))
 
+(defvar *test-stamp-counter* 0
+  "Resets with the image; PID + counter keep RUN-TEST files unique even when two
+calls (or two concurrent images) land in the same second.")
+
+(defun %test-stamp (system)
+  "Unique basename for one RUN-TEST child.
+
+Must not collide: the log path goes to SB-EXT:RUN-PROGRAM with :IF-EXISTS
+:ERROR, so a second RUN-TEST in the same second used to die with FILE-EXISTS
+and, worse, overwrite the first call's request/response.  System name + second
+is not enough; add PID and a per-image counter."
+  (format nil "~a-~a-~a-~a"
+          (substitute #\- #\/ system)
+          (get-universal-time)
+          (sb-posix:getpid)
+          (incf *test-stamp-counter*)))
+
 (defun %write-test-request (path system suite package)
   (with-open-file (out path :direction :output :if-exists :supersede
                             :external-format :utf-8)
@@ -343,8 +360,7 @@ symbol gate is not delegated to the child."
     (error "TEST_SYSTEM_REFUSED: ~s" system))
   (let* ((timeout (or timeout 120))
          (start (%eval-now-ms))
-         (stamp (format nil "~a-~a" (substitute #\- #\/ system)
-                        (get-universal-time)))
+         (stamp (%test-stamp system))
          (directory (%test-log-directory))
          (request (merge-pathnames (format nil "~a.req" stamp) directory))
          (response (merge-pathnames (format nil "~a.res" stamp) directory))

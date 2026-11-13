@@ -113,6 +113,11 @@
               (search "auto:" (getf row :suite))
               (plusp (length (getf row :suites))))))
 
+(check "run-test stamps are unique within one second"
+       (let ((a (eikonal.editor.base::%test-stamp "eikonal.document/tests"))
+             (b (eikonal.editor.base::%test-stamp "eikonal.document/tests")))
+         (and (stringp a) (stringp b) (not (string= a b)))))
+
 (check "frame eval without a frame is denied"
        (let ((row (result-plist (eval* "(+ 1 2)" :thread :frame))))
          (and (eq (getf row :status) :failed)
