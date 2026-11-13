@@ -110,6 +110,14 @@
 (check "没有 frame 时 node 目标解析返回 NIL"
        (null (eikonal.editor.base::node-at-point-object nil)))
 
+(check "没有 frame 时 presentation 目标为 NIL"
+       (null (eikonal.editor.base::presentation-object-at-point nil)))
+
+(check "chat message node 的 presentation 目标是那条消息"
+       (let* ((message (eikonal.chat:make-chat-message :assistant "presented"))
+              (node (eikonal.chat:make-message-node message)))
+         (eq message (eikonal.editor.base::presentation-object-of-node node))))
+
 (dolist (name '("lisp-inspect" "lisp-inspect-buffer" "lisp-inspect-quit"))
   (check (format nil "命令 ~a 注册为用户命令" name)
          (let ((row (eikonal.api:platform-command name)))
