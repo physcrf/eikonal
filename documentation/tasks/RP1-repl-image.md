@@ -358,9 +358,12 @@ document surface（除导出）；这些是别的窗口的地盘。
   `lisp-inspect-buffer`、`lisp-inspect-quit`。`decoration-covering-p` 按半开区间
   判定；没有 frame 时 `show-inspector` 只返回 NIL。`check-inspector` 加 7 项
   （渲染、目标回落、区间边界、命令注册），共 18 项。
-- **未做**：*Debugger* 里的单键 `R`/`q` 局部键表（现在走 minibuffer 提示）、
-  *Lisp* 的 prompt 输入行、presentation 对象（聊天消息/链接）的 inspect 入口
-  （现在 `M-x lisp-inspect` 只解析 decoration/buffer）。留 A4 后续。
+- **`*Debugger*` 局部键表**：`debugger-mode` + `debugger-table`（继承
+  `text-editing-table`），`R`/`r` 直接 retry、`q` 收起；阻塞提示本身仍走
+  minibuffer（`q`/`R`/数字）。`check-debugger` 加 3 项（mode 注册、R/q 绑定），
+  共 20 项。
+- **未做**：*Lisp* 的 prompt 输入行、presentation 对象（聊天消息/链接）的
+  inspect 入口（现在 `M-x lisp-inspect` 只解析 decoration/buffer）。留 A4 后续。
 
 ## 附录 A：人侧键位（A4）
 
