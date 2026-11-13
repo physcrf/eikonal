@@ -52,6 +52,9 @@ FIND-PACKAGE 兜住 —— 否则启动第一下就崩（用户 2026-10-26 报
         (setf eikonal.chat:*editor-bridge* bridge)
         (note-editor-bridge frame bridge)
         (install-editor-bridge-selector))
+      ;; RP1 A5：本地 eval socket 默认关；EIKONAL_REPL_SOCKET=1 才起。
+      (when (fboundp 'maybe-start-eval-socket)
+        (maybe-start-eval-socket))
       (flet ((run ()
                ;; 退出前给聊天后端一次整体收尾的机会（dsh 在这里拆掉它装过的树、删掉临时
                ;; 文件）；放 UNWIND-PROTECT 里，窗口异常关掉也不会漏。核心只依赖
@@ -59,6 +62,8 @@ FIND-PACKAGE 兜住 —— 否则启动第一下就崩（用户 2026-10-26 报
                ;; 拖动时按秒节流，最后一下可能还没落盘（见 FLUSH-WINDOW-POSITION）。
                (unwind-protect (eikonal.clim:run-frame-top-level frame)
                  (flush-window-position)
+                 (when (fboundp 'stop-eval-socket)
+                   (stop-eval-socket))
                  (eikonal.chat:shutdown-chat))))
         (if new-process
             (eikonal.clim.sys:make-process #'run :name process-name)

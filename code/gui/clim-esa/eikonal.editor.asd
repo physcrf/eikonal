@@ -236,6 +236,9 @@
                (:file "platform-write")
                (:file "platform")
                (:file "platform-command")
+               ;; RP1 A5 第一片：本地 eval socket（默认关，EIKONAL_REPL_SOCKET=1 开）。
+               ;; 接在 platform-write / platform-command / image 之后。
+               (:file "eval-socket")
                ;; 主题界面（M-x list-themes / load-theme / disable-theme /
                ;; describe-theme）：主题系统是 editor.base 的依赖，这里直接调，
                ;; 见 themes.lisp。放在 packages 之后：两者都开只读 document 窗口。

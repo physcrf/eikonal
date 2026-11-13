@@ -1,0 +1,129 @@
+;;; EVAL-SOCKET --- local eval socket for external clients (RP1 A5, first slice).
+;;;
+;;; Off by default; EIKONAL_REPL_SOCKET=1 (or any non-empty value but "0") makes
+;;; the editor start a Unix domain socket in the state directory.  One request
+;;; sexp and one response sexp per connection; the socket file is 0600.
+;;;
+;;; Ops: (:op :ping), (:op :image-status), (:op :eval :form "..." :profile
+;;; "core"|"workspace" :package "..." :timeout 60 :restart "retry"), and
+;;; (:op :inspect :target :buffer|:decoration|:message ...) through the frame.
+;;; :cancel and the shared eval log are not implemented in this slice.
+(cl:in-package #:eikonal.editor.base)
+
+(require :sb-bsd-sockets)
+(require :sb-posix)
+
+(defparameter *eval-socket-path* nil
+  "Bound socket path, or NIL when no server is running.")
+(defvar *eval-socket* nil
+  "The listening LOCAL-SOCKET, or NIL.")
+(defvar *eval-socket-thread* nil
+  "Acceptor thread, or NIL.")
+
+(defun eval-socket-path ()
+  "Default socket path in the editor state directory."
+  (merge-pathnames "repl.sock" (eikonal.chat:chat-state-directory)))
+
+(defun eval-socket-enabled-p ()
+  "EIKONAL_REPL_SOCKET: unset/empty/0 means off; anything else means on."
+  (let ((value (uiop:getenv "EIKONAL_REPL_SOCKET")))
+    (and value (plusp (length value)) (not (string= value "0")) t)))
+
+(defun handle-eval-socket-request (request)
+  "Answer the response plist for one request; errors become a failed plist."
+  (handler-case
+      (case (getf request :op)
+        (:ping (list :status :ok :pong t))
+        (:image-status (list :status :ok :image (image-status)))
+        (:eval
+         (platform-eval-child (getf request :form)
+                              :profile (getf request :profile)
+                              :package (getf request :package)
+                              :timeout (getf request :timeout)
+                              :restart (getf request :restart)))
+        (:inspect
+         (let ((frame (and (boundp 'eikonal.clim:*application-frame*)
+                           (symbol-value 'eikonal.clim:*application-frame*))))
+           (if (null frame)
+               (list :status :failed :error "no frame for :inspect")
+               (append (list :status :ok)
+                       (editor-call-on-frame
+                        frame
+                        (lambda () (platform-query :inspect request frame))
+                        :seconds 10)))))
+        (otherwise
+         (list :status :failed
+               :error (format nil "unknown op ~s" (getf request :op)))))
+    (error (condition)
+      (list :status :failed :error (princ-to-string condition)))))
+
+(defun serve-eval-socket-connection (connection)
+  "Read one request, write one response, close."
+  (let ((stream (sb-bsd-sockets:socket-make-stream
+                 connection :input t :output t :buffering :full
+                 :external-format :utf-8)))
+    (unwind-protect
+         ;; *PACKAGE* 只在校读请求时绑到 KEYWORD：请求里的符号都是关键字。
+         ;; 这个绑定绝不能漏进求值，否则 "(+ 1 2)" 会被读成 (:+ 1 2)。
+         (let ((request (let ((*read-eval* nil)
+                              (*package* (find-package :keyword)))
+                          (handler-case (read stream nil :eof)
+                            (error () :eof)))))
+           (when (eq request :eof)
+             (return-from serve-eval-socket-connection nil))
+           (let ((response (if (listp request)
+                               (handle-eval-socket-request request)
+                               (list :status :failed :error "request must be a plist"))))
+             (let ((*print-circle* t) (*print-readably* t))
+               (write response :stream stream)
+               (terpri stream))
+             (force-output stream)))
+      (handler-case (close stream) (error () nil)))))
+
+(defun accept-eval-socket-connections (server)
+  "Accept connections until the server socket is closed."
+  (loop
+    (let ((connection (handler-case (sb-bsd-sockets:socket-accept server)
+                        (error () nil))))
+      (unless connection
+        (return))
+      (unwind-protect
+           (serve-eval-socket-connection connection)
+        (handler-case (sb-bsd-sockets:socket-close connection) (error () nil))))))
+
+(defun start-eval-socket (&key path)
+  "Start the local eval socket; answers its path, or NIL when already running."
+  (when *eval-socket*
+    (return-from start-eval-socket *eval-socket-path*))
+  (let* ((path (or path (eval-socket-path)))
+         (namestring (namestring path)))
+    (ensure-directories-exist (uiop:pathname-directory-pathname path))
+    (when (probe-file path)
+      (handler-case (delete-file path) (error () nil)))
+    (let ((server (make-instance 'sb-bsd-sockets:local-socket :type :stream)))
+      (sb-bsd-sockets:socket-bind server namestring)
+      ;; Only the owner may connect; the directory is the user's state dir.
+      (sb-posix:chmod namestring #o600)
+      (sb-bsd-sockets:socket-listen server 8)
+      (setf *eval-socket* server
+            *eval-socket-path* path
+            *eval-socket-thread* (bt:make-thread
+                                  (lambda () (accept-eval-socket-connections server))
+                                  :name "eikonal eval socket"))
+      path)))
+
+(defun stop-eval-socket ()
+  "Close the listening socket and remove its file; NIL when not running."
+  (when *eval-socket*
+    (handler-case (sb-bsd-sockets:socket-close *eval-socket*) (error () nil))
+    (when *eval-socket-thread*
+      (handler-case (bt:join-thread *eval-socket-thread* :timeout 5) (error () nil)))
+    (when *eval-socket-path*
+      (handler-case (delete-file *eval-socket-path*) (error () nil)))
+    (setf *eval-socket* nil *eval-socket-thread* nil *eval-socket-path* nil)
+    t))
+
+(defun maybe-start-eval-socket ()
+  "Start the socket only when EIKONAL_REPL_SOCKET asks for it."
+  (when (eval-socket-enabled-p)
+    (start-eval-socket)))
