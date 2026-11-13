@@ -36,11 +36,18 @@
         (:ping (list :status :ok :pong t))
         (:image-status (list :status :ok :image (image-status)))
         (:eval
-         (platform-eval-child (getf request :form)
-                              :profile (getf request :profile)
-                              :package (getf request :package)
-                              :timeout (getf request :timeout)
-                              :restart (getf request :restart)))
+         (let ((*eval-child-request-id* (getf request :id)))
+           (platform-eval-child (getf request :form)
+                                :profile (getf request :profile)
+                                :package (getf request :package)
+                                :timeout (getf request :timeout)
+                                :restart (getf request :restart))))
+        (:cancel
+         (let ((id (getf request :id)))
+           (if (cancel-eval-child id)
+               (list :status :ok :cancelled id)
+               (list :status :failed
+                     :error (format nil "no in-flight eval ~s" id)))))
         (:inspect
          (let ((frame (and (boundp 'eikonal.clim:*application-frame*)
                            (symbol-value 'eikonal.clim:*application-frame*))))
@@ -81,15 +88,22 @@
       (handler-case (close stream) (error () nil)))))
 
 (defun accept-eval-socket-connections (server)
-  "Accept connections until the server socket is closed."
+  "Accept connections until the server socket is closed.
+
+Each connection gets its own thread: :cancel must be able to arrive while
+another connection is still waiting on a child eval."
   (loop
     (let ((connection (handler-case (sb-bsd-sockets:socket-accept server)
                         (error () nil))))
       (unless connection
         (return))
-      (unwind-protect
-           (serve-eval-socket-connection connection)
-        (handler-case (sb-bsd-sockets:socket-close connection) (error () nil))))))
+      (bt:make-thread
+       (lambda ()
+         (unwind-protect
+              (serve-eval-socket-connection connection)
+           (handler-case (sb-bsd-sockets:socket-close connection)
+             (error () nil))))
+       :name "eikonal eval socket client"))))
 
 (defun start-eval-socket (&key path)
   "Start the local eval socket; answers its path, or NIL when already running."

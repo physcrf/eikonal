@@ -2,6 +2,31 @@
 (cl:in-package #:eikonal.editor.base)
 
 ;;; ---------------------------------------------------------------------------
+;;; In-flight child registry (RP1 A5 :cancel)
+;;;
+;;; The socket can kill a runaway child from another connection.  Only requests
+;;; that carry an id are registered; ordinary agent/human evals stay anonymous.
+;;; ---------------------------------------------------------------------------
+
+(defvar *eval-child-inflight* (make-hash-table :test #'equal)
+  "Request id -> child process, for CANCEL-EVAL-CHILD.")
+
+(defvar *eval-child-request-id* nil
+  "Dynamic request id; bind it around %EVAL-IN-CHILD to make it cancellable.")
+
+(defun cancel-eval-child (id)
+  "Kill the child registered under ID; answers ID when one was killed.
+
+SBCL's PROCESS-KILL takes a signal number, not :SIGKILL; the old :SIGKILL calls
+were silently swallowed by WITH-OPTIONAL-VALUE, so timeouts/cancels never
+actually killed anything."
+  (let ((process (and id (gethash id *eval-child-inflight*))))
+    (when process
+      (handler-case (sb-ext:process-kill process 9)
+        (error () nil))
+      id)))
+
+;;; ---------------------------------------------------------------------------
 ;;; Child image (RP1 A1, first slice)
 ;;;
 ;;; A child is a fresh SBCL process that reads one request, optionally loads the
@@ -98,7 +123,7 @@ is the truth, the core is a cache."
       (unless (sb-ext:process-alive-p process)
         (return :done))
       (when (> (get-internal-real-time) deadline)
-        (base:with-optional-value (sb-ext:process-kill process :sigkill))
+        (base:with-optional-value (sb-ext:process-kill process 9))
         (return :timeout))
       (sleep 0.01))))
 
@@ -172,6 +197,8 @@ its signature alone.  EVAL-FORM uses this one so :RESTART reaches the child."
              (error (condition)
                (return-from %eval-in-child
                  (%eval-failure condition :form form :source source :start start))))
+           (when (and process *eval-child-request-id*)
+             (setf (gethash *eval-child-request-id* *eval-child-inflight*) process))
            (setf timed-out-p (eq :timeout (%wait-eval-child process timeout)))
            (base:with-optional-value (sb-ext:process-wait process))
            (cond
@@ -193,8 +220,10 @@ its signature alone.  EVAL-FORM uses this one so :RESTART reaches the child."
                      :output (concatenate 'string
                                           (%eval-file-text stdout)
                                           (%eval-file-text stderr))))))))
+      (when *eval-child-request-id*
+        (remhash *eval-child-request-id* *eval-child-inflight*))
       (when process
-        (base:with-optional-value (sb-ext:process-kill process :sigkill)))
+        (base:with-optional-value (sb-ext:process-kill process 9)))
       (dolist (path (list request response stdout stderr))
         (base:with-optional-value (delete-file path)))))))
 
@@ -315,7 +344,7 @@ symbol gate is not delegated to the child."
                      :error-path (namestring error-log)
                      :timed-out timed-out-p))))
       (when process
-        (base:with-optional-value (sb-ext:process-kill process :sigkill))))))
+        (base:with-optional-value (sb-ext:process-kill process 9))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Test runner (RP1 A1)
@@ -438,7 +467,7 @@ is not enough; add PID and a per-image counter."
                                            (%eval-file-text log)
                                            (%eval-file-text error-log)))))))
       (when process
-        (base:with-optional-value (sb-ext:process-kill process :sigkill))))))
+        (base:with-optional-value (sb-ext:process-kill process 9))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Public entry points
