@@ -1,6 +1,6 @@
 # RP1 — agent 的 eval/test 闭环与 image（人的 REPL 是第二客户端）
 
-> 状态：**in-progress**；A0/A1/A2 第一片/A3 已落地；2026-11-12 建立。
+> 状态：**in-progress**；A0/A1/A2/A3 已落地（A4/A5 未做）；2026-11-12 建立。
 > **排序按 AI 收益**：先把 agent 的 `edit → compile → test → inspect → 再改` 闭环做通，
 > 人的 REPL / debugger / inspector UI 放 A4。
 > 上位：[EP1](EP1-eval-protocol.md)（协议）、[architecture.md](../architecture.md) §1.0、
@@ -327,8 +327,12 @@ document surface（除导出）；这些是别的窗口的地盘。
 - **审计**：新增 `check-inspector`（11 项，含离屏 frame 的 `:inspect` 分派与
   「没有聊天会话」错误）；`check-eval-protocol` 扩到 25 项（结构化帧 + `:core` child
   的帧/restarts）；`check-action-space` / `check-agent-eval` 的工具表同步到 32。
-- **未做**：`:restart :retry` 的 restart 调用语义（当前只有结构化 restarts 列表）；
-  A4 的 `*Debugger*` / `M-x inspect` UI。这两项留到 A2 收尾 / A4。
+- **restart**：`eval-string` / `eval-form` 接受 `:restart`，按名字（大小写不敏感、
+  忽略包）找活动 restart 并调用；resume 后正常返回算 `:ok`，ABORT 类仍按非局部退出。
+  `:workspace` / `:core` child 同样支持；agent 工具 `eval` / `lisp-eval` 加可选
+  `restart` 参数。`check-eval-protocol` 加 5 项（worker 无/有 restart、名字不存在、
+  workspace child、core child），共 30 项。
+- **未做**：A4 的 `*Debugger*` / `M-x inspect` UI（A2 的 agent 面已齐）。
 
 ## 附录 A：人侧键位（A4）
 
