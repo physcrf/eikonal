@@ -1,6 +1,6 @@
 # RP1 — agent 的 eval/test 闭环与 image（人的 REPL 是第二客户端）
 
-> 状态：**in-progress**；A0/A1/A2/A3 已落地；A4 三片（*Debugger* 事后视图 + 阻塞 restart 选择 + 人的 *Inspector*）；A5 第一/二片（本地 eval socket、共享日志、cancel、token、live 提升）。
+> 状态：**in-progress**；A0/A1/A2/A3 已落地；A4 三片（*Debugger* 事后视图 + 阻塞 restart 选择 + 人的 *Inspector*）；A4 已落地；A5 第一/二片（本地 eval socket、共享日志、cancel、token、live 提升）。
 > **排序按 AI 收益**：先把 agent 的 `edit → compile → test → inspect → 再改` 闭环做通，
 > 人的 REPL / debugger / inspector UI 放 A4。
 > 上位：[EP1](EP1-eval-protocol.md)（协议）、[architecture.md](../architecture.md) §1.0、
@@ -379,7 +379,14 @@ document surface（除导出）；这些是别的窗口的地盘。
   提交把 `;; => 结果` 与下一个 prompt 一起追加（`repl-prompt-string` /
   `lisp-repl-result-text`）；输入尾巴仍从最新 prompt 之后算。
   `check-lisp-mode` 55 项。
-- **未做**：presentation 对象（聊天消息/链接）的 inspect 入口。留 A4 后续。
+- **presentation 对象**：`presentation-object-of-node` 把 `message-node` 还原成
+  那条 `chat-message`（其余节点原样），`M-x lisp-inspect` 因此在聊天 panel 上
+  直接检查消息；链接这类由包注册的 inline object 作为节点被通用 inspect 覆盖。
+  `check-inspector` 21 项。
+- **A4 收口**：*Lisp*（只读输出）+ *Lisp REPL*（prompt、C-j/C-RET、TAB 补全、
+  C-c C-g）、*Debugger*（事后视图 + R/q + 阻塞 restart 选择）、*Inspector*
+  （buffer/decoration/node/chat message）都已落地。人的 `*Debugger*` 仍走
+  minibuffer 提示而不是面板内按键选择——这是刻意的简化。
 
 ### 2026-11-13 — A5 第一片：本地 eval socket
 
