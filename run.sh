@@ -138,8 +138,10 @@ else
   # EIKONAL_CORE=<path>（给 child 用的），不能让它误以为 bootstrap 已跑过。
   export EIKONAL_LAUNCH_CORE=0
   if [ "$core_requested" = 1 ]; then
-    echo "=== CORE-STALE: ${core_is_stale_reason:-core 不可用}；改用源码 ===" >&2
-    if [ "$core_is_stale_reason" != "EIKONAL_CORE=0" ]; then
+    if [ "$core_is_stale_reason" = "EIKONAL_CORE=0" ]; then
+      echo "=== CORE-OFF: EIKONAL_CORE=0；改用源码 ===" >&2
+    else
+      echo "=== CORE-STALE: ${core_is_stale_reason:-core 不可用}；改用源码 ===" >&2
       echo "=== 重建：sbcl --non-interactive --load dev/make-core.lisp（1–2 分钟） ===" >&2
     fi
   fi
