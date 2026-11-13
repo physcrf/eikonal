@@ -48,6 +48,11 @@
                (list :status :ok :cancelled id)
                (list :status :failed
                      :error (format nil "no in-flight eval ~s" id)))))
+        (:eval-log
+         (list :status :ok
+               :path (namestring (eval-log-path))
+               :entries (eval-log-entries
+                         :limit (or (getf request :limit) 20))))
         (:inspect
          (let ((frame (and (boundp 'eikonal.clim:*application-frame*)
                            (symbol-value 'eikonal.clim:*application-frame*))))

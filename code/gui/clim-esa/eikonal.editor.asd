@@ -236,6 +236,8 @@
                (:file "platform-write")
                (:file "platform")
                (:file "platform-command")
+               ;; RP1 A5：共享 eval log（默认关，EIKONAL_EVAL_LOG=1 开）。
+               (:file "eval-log")
                ;; RP1 A5 第一片：本地 eval socket（默认关，EIKONAL_REPL_SOCKET=1 开）。
                ;; 接在 platform-write / platform-command / image 之后。
                (:file "eval-socket")

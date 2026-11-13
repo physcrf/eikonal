@@ -12,6 +12,11 @@
 ;;; fallback to the live image.
 (cl:in-package #:eikonal.editor.base)
 
+(defvar *eval-log-hook* nil
+  "Function (RESULT FORM-TEXT) called after EVAL-STRING/EVAL-BATCH.
+
+EVAL-LOG.LISP installs the append-only shared log; NIL means logging is off.")
+
 ;;; ---------------------------------------------------------------------------
 ;;; Conditions and values
 ;;; ---------------------------------------------------------------------------
@@ -366,13 +371,16 @@ errors too, so callers never need to catch a reader condition separately."
         (setf condition (make-condition 'incomplete-form :text string)))
       (error (caught)
         (setf condition caught)))
-    (if condition
-        (%eval-failure condition :form form :source source :start start)
-        (eval-form form
-                   :source source :caller caller :package package
-                   :thread thread :policy policy :timeout timeout
-                   :approval approval :restart restart :check check
-                   :profile profile))))
+    (let ((result (if condition
+                      (%eval-failure condition :form form :source source :start start)
+                      (eval-form form
+                                 :source source :caller caller :package package
+                                 :thread thread :policy policy :timeout timeout
+                                 :approval approval :restart restart :check check
+                                 :profile profile))))
+      (when *eval-log-hook*
+        (funcall *eval-log-hook* result string))
+      result)))
 
 (defun eval-batch (forms &key (source :tool) (caller :human) (package *package*)
                             (thread nil) (policy :live) (timeout 15)
@@ -393,15 +401,19 @@ errors too, so callers never need to catch a reader condition separately."
                             results)
                      :ok
                      :failed)))
-    (%make-eval-result
-     :status status
-     :values (mapcar #'eval-result-values results)
-     :printed (format nil "~{~a~^~%~}" (mapcar #'eval-result-printed results))
-     :output (format nil "~{~a~}" (mapcar #'eval-result-output results))
-     :batch results
-     :image (%eval-image)
-     :duration (- (%eval-now-ms) start)
-     :source source)))
+    (let ((result (%make-eval-result
+                   :status status
+                   :values (mapcar #'eval-result-values results)
+                   :printed (format nil "~{~a~^~%~}"
+                                    (mapcar #'eval-result-printed results))
+                   :output (format nil "~{~a~}" (mapcar #'eval-result-output results))
+                   :batch results
+                   :image (%eval-image)
+                   :duration (- (%eval-now-ms) start)
+                   :source source)))
+      (when *eval-log-hook*
+        (funcall *eval-log-hook* result nil))
+      result)))
 
 (defun eval-result-plist (result)
   "The stable wire shape used by agent tools and the socket: no prose parsing."
