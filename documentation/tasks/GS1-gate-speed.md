@@ -204,6 +204,18 @@
   self-hosting/审计集，或不同超时/缓存条件；
 - GS1-B 下一步要找 **2026-11-10 当天的 commit**，而不是假设 `1ee041e9` 就是基线。
 
+## 7.1 下一步（2026-11-13）
+
+1. **image 依赖缓存**：
+   - 失败不是断言，是 `salza2` / `zpng` / `skippy` / `ieee-floats` 等归档缺失；
+   - `.sbclrc` 会先加载 `~/.quicklisp`，导致 `EIKONAL_QUICKLISP_HOME` 被
+     `*quicklisp-home*` 的 `defvar` 固定；
+   - 计划：bootstrap 先设 checkout/fasl/output translations，再加载 Quicklisp；
+     支持 workspace 内可写 Quicklisp home；用 `--no-userinit` 验证 image 两个审计。
+2. **启动**另立 [ST1](ST1-startup-fast.md)：默认源码 1m34、core 2.8s；不在 GS1 里混。
+3. **headless core**：image 修完后，再评估 safe 审计名单，不碰 SDL/CLIM。
+4. 重新跑全量，目标仍是全绿且 ≤15m；达不到则更新每段账。
+
 ## 8. 阻塞
 
 - 旧 15 分钟基线缺同条件 warm cache；当前 worktree 的旧 gate 无法直接对照。

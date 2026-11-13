@@ -100,6 +100,10 @@ G0 修订（§6.1）。
 从旧 15 分钟退到 56 分钟的全量回归与提速；优先级 P0，因为它抬高每个 AI edit → test
 循环的成本。
 
+2026-11-13 另立 **ST1**（[tasks/ST1-startup-fast.md](tasks/ST1-startup-fast.md)）：交互
+启动默认走源码 bootstrap 约 1m34，`--core` 2.8s；规划自动 core + stale 检查，
+目标 warm ≤15s，测试/门禁仍走源码。
+
 W1–W4、LP1、DS1、CL1、再奠基路线与更早的 UD1/WB1/EV1/Q1 均已完成并归档，完整索引见
 [archive/README.md](archive/README.md)。新工作按 [status.md](status.md) §3 缺口排队。
 
