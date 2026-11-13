@@ -178,6 +178,8 @@
                ;; RP1 A2：agent 的 inspect（buffer / decoration / chat message）；
                ;; 接在 buffers / gui / chat 之后才能解析它们的访问器。
                (:file "inspector")
+               ;; RP1 A4：人的 *Inspector* pane（inspect-object 的渲染与目标解析）。
+               (:file "inspector-ui")
                (:file "read-only-command")
                (:file "chat/chat-transcript-render")
                ;; M-x（执行扩展命令）：先问选择器 provider（smex 包加载时注册），没有

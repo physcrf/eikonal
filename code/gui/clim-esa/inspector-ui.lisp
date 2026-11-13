@@ -1,0 +1,134 @@
+;;; INSPECTOR-UI --- the human *Inspector* pane (RP1 A4).
+;;;
+;;; INSPECTOR.LISP answers the data (inspect-object); this file renders it,
+;;; resolves "the thing at point" (a decoration covering the cursor, else the
+;;; buffer) and owns the *Inspector* split pane.  The agent tool and the human
+;;; view therefore share one inspect-object implementation.
+(cl:in-package #:eikonal.editor.base)
+
+(defvar *inspector-buffer* nil
+  "The latest *Inspector* buffer.")
+(defvar *inspector-pane* nil
+  "The split pane showing *Inspector*, if one has been made.")
+
+(defun fformat-inspect-entry (entry)
+  "One elements entry as a line; decorations and sequence items differ in shape."
+  (if (loop for (key value) on entry by #'cddr thereis (eq key :value))
+      (format nil "[~d] ~a" (getf entry :index) (getf entry :value))
+      (format nil "~a:~a-~a:~a ~a"
+              (getf entry :line) (getf entry :column)
+              (getf entry :end-line) (getf entry :end-column)
+              (getf entry :attributes))))
+
+(defun format-inspect-text (object &key path)
+  "Human-readable rendering of INSPECT-OBJECT for the *Inspector* pane."
+  (let ((row (inspect-object object :path path)))
+    (with-output-to-string (out)
+      (format out "--- inspector ---~%")
+      (format out "type: ~a~%" (getf row :type))
+      (format out "path: ~a~%" (or (getf row :path) "(none)"))
+      (when (getf row :doc)
+        (format out "doc:  ~a~%" (getf row :doc)))
+      (format out "slots:~%")
+      (if (null (getf row :slots))
+          (format out "  (none)~%")
+          (loop for slot in (getf row :slots)
+                do (format out "  ~a = ~a~%"
+                           (getf slot :name) (getf slot :value))))
+      (format out "elements:~%")
+      (if (null (getf row :elements))
+          (format out "  (none)~%")
+          (loop for entry in (getf row :elements)
+                do (format out "  ~a~%" (fformat-inspect-entry entry))))
+      (format out "~%M-x lisp-inspect-quit 收起。~%"))))
+
+(defun decoration-covering-p (decoration line column)
+  "Is (LINE, COLUMN) inside DECORATION?  Spans are half open [start, end)."
+  (let ((start-line (base:decoration-start-line decoration))
+        (start-column (base:decoration-start-column decoration))
+        (end-line (base:decoration-end-line decoration))
+        (end-column (base:decoration-end-column decoration)))
+    (and (or (> line start-line)
+             (and (= line start-line) (>= column start-column)))
+         (or (< line end-line)
+             (and (= line end-line) (< column end-column))))))
+
+(defun decoration-at-point (buffer)
+  "The first decoration covering BUFFER's cursor, or NIL."
+  (let ((line (current-line-number buffer))
+        (column (current-column buffer))
+        (decorations (handler-case (base:buffer-decorations buffer)
+                       (error () nil))))
+    (and (integerp line) (integerp column)
+         (find-if (lambda (decoration)
+                    (decoration-covering-p decoration line column))
+                  decorations))))
+
+(defun inspect-target-at-point (&optional (buffer (current-buffer)))
+  "The decoration under the cursor, else BUFFER; NIL without a buffer."
+  (and buffer (or (decoration-at-point buffer) buffer)))
+
+(defun show-inspector (object &key path)
+  "Show OBJECT's inspect view in a read-only *Inspector* split pane."
+  (handler-case
+      (let ((buffer (base:make-text-buffer-from-string
+                     (format-inspect-text object :path path)
+                     :mode (base:find-mode 'text-mode))))
+        (setf (base:buffer-name buffer) "*Inspector*"
+              (base:buffer-read-only-p buffer) t
+              *inspector-buffer* buffer)
+        (let ((pane *inspector-pane*))
+          (unless (and pane (eikonal.clim:sheet-grafted-p pane))
+            (setf pane (split-window-in-frame)))
+          (when pane
+            (show-buffer buffer eikonal.clim:*application-frame* pane)
+            (setf *inspector-pane* pane))
+          buffer))
+    (error (condition)
+      (declare (ignore condition))
+      nil)))
+
+(eikonal.editor.base:define-user-command
+    (lisp-inspect :name "Inspect"
+                  :command-table global-table
+                  :safety :read
+                  :approval :never
+                  :undo-group nil
+                  :agent-callable :no)
+    ()
+  "Inspect the decoration at point, else the current buffer (M-x inspect)."
+  (let ((target (inspect-target-at-point)))
+    (if target
+        (show-inspector target
+                        :path (format nil "~a" (base:buffer-name (current-buffer))))
+        (mini:display-message "没有可检查的缓冲区。"))))
+
+(eikonal.editor.base:define-user-command
+    (lisp-inspect-buffer :name "Inspect buffer"
+                         :command-table global-table
+                         :safety :read
+                         :approval :never
+                         :undo-group nil
+                         :agent-callable :no)
+    ()
+  "Inspect the current buffer itself (M-x lisp-inspect-buffer)."
+  (let ((buffer (current-buffer)))
+    (if buffer
+        (show-inspector buffer :path (base:buffer-name buffer))
+        (mini:display-message "没有当前缓冲区。"))))
+
+(eikonal.editor.base:define-user-command
+    (lisp-inspect-quit :name "Quit inspector window"
+                       :command-table global-table
+                       :safety :read
+                       :approval :never
+                       :undo-group nil
+                       :agent-callable :no)
+    ()
+  "Hide the *Inspector* split pane (M-x)."
+  (let ((pane *inspector-pane*))
+    (if (and pane (eikonal.clim:sheet-grafted-p pane))
+        (progn (delete-window-in-frame eikonal.clim:*application-frame* pane)
+               (setf *inspector-pane* nil)
+               (mini:display-message "已收起 *Inspector*。"))
+        (mini:display-message "没有打开的 *Inspector*。"))))
