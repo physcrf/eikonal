@@ -224,6 +224,8 @@
                (:file "eval-results")
                ;; C-M-x / eval-defun / region / source jump：求值仍走 EVAL-STRING。
                (:file "eval-commands")
+               ;; RP1 A4：失败求值的 *Debugger* 事后视图与 M-x retry。
+               (:file "debugger")
                ;; 迷你缓冲 REPL 与 *Lisp REPL* 输入 buffer。
                (:file "eval-repl")
                ;; A3：core metadata / image-status；EVAL 的 core 选择用

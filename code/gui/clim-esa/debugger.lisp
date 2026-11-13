@@ -1,0 +1,137 @@
+;;; DEBUGGER --- *Debugger* buffer for the last failed eval (RP1 A4).
+;;;
+;;; A4's blocking "pick a restart while the condition is alive" loop needs a
+;;; live condition; this first slice is the post-mortem half: after the stack
+;;; unwound, show the condition, the restarts that *were* available, the
+;;; structured backtrace and the form, and offer R (retry = evaluate the form
+;;; again) plus quitting the debugger window.  The restart list is explicitly
+;;; marked as no longer invokable so the UI does not pretend otherwise.
+(cl:in-package #:eikonal.editor.base)
+
+(defvar *debugger-buffer* nil
+  "The latest *Debugger* buffer.")
+(defvar *debugger-pane* nil
+  "The split pane showing *Debugger*, if one has been made.")
+
+(defun debugger-failed-p (result)
+  (and result (eq (eval-result-status result) :failed)))
+
+(defun debugger-text (result)
+  "Human-readable post-mortem for RESULT: condition, restarts, backtrace, form."
+  (if (not (debugger-failed-p result))
+      "--- debugger ---\n上次求值没有错误。\n"
+      (let ((plist (eval-result-plist result)))
+        (with-output-to-string (out)
+          (format out "--- debugger ---~%")
+          (format out "status:    ~a~%" (getf plist :status))
+          (let ((condition (getf plist :condition)))
+            (when condition
+              (format out "condition: ~a: ~a~%"
+                      (getf condition :code) (getf condition :message))
+              (format out "class:     ~a~%" (getf condition :class))))
+          (format out "form:      ~a~%" (or (getf plist :form) "(unknown)"))
+          (let ((restarts (getf plist :restarts)))
+            (format out "restarts:~%")
+            (if (null restarts)
+                (format out "  (none)~%")
+                (loop for restart in restarts
+                      for index from 0
+                      do (format out "  ~d  ~a  ~a~%"
+                                 index
+                                 (getf restart :name)
+                                 (or (getf restart :description) ""))))
+            (when restarts
+              (format out "  注：栈已展开，这些 restart 不能再调用；R 重跑整个 form。~%")))
+          (format out "backtrace:~%~a~%"
+                  (eval-backtrace-text (getf plist :backtrace)))
+          (format out "~%M-x lisp-debugger-retry 重跑，M-x lisp-debugger-quit 收起。~%")))))
+
+(defun show-debugger (result)
+  "Show RESULT's post-mortem in a *Debugger* text buffer (split pane)."
+  (handler-case
+      (let ((buffer (base:make-text-buffer-from-string
+                     (debugger-text result) :mode (base:find-mode 'text-mode))))
+        (setf (base:buffer-name buffer) "*Debugger*"
+              (base:buffer-read-only-p buffer) t
+              *debugger-buffer* buffer)
+        (let ((pane *debugger-pane*))
+          (unless (and pane (eikonal.clim:sheet-grafted-p pane))
+            (setf pane (split-window-in-frame)))
+          (when pane
+            (show-buffer buffer eikonal.clim:*application-frame* pane)
+            (setf *debugger-pane* pane))
+          buffer))
+    (error (condition)
+      (declare (ignore condition))
+      nil)))
+
+(defun debugger-retry-result (result &key package (thread :worker))
+  "Evaluate RESULT's form again and answer the new EVAL-RESULT.
+
+This is R in the post-mortem debugger: the whole form, not a restart.  Answers
+NIL when RESULT has no form to re-run."
+  (let ((form (and result (eval-result-form result))))
+    (when form
+      (eval-form form
+                 :source :tool
+                 :caller :human
+                 :package (or package *package*)
+                 :thread thread))))
+
+(defun debugger-retry (result)
+  "Retry RESULT and refresh the last-result / debugger UI; answer the new result."
+  (let* ((package (and (current-buffer)
+                       (handler-case (base:buffer-package (current-buffer))
+                         (error () *package*))))
+         (new (debugger-retry-result result :package package)))
+    (cond
+      ((null new)
+       (mini:display-message "没有可重跑的 form。"))
+      (t
+       (present-eval-result (eval-result-form result) new)
+       (if (debugger-failed-p new)
+           (progn (show-debugger new)
+                  (mini:display-message "仍然失败：~a"
+                                        (eval-result-summary new)))
+           (mini:display-message "~a" (eval-result-summary new)))))
+    new))
+
+(eikonal.editor.base:define-user-command
+    (lisp-debugger :name "Show Lisp debugger"
+                   :command-table global-table
+                   :safety :read
+                   :approval :never
+                   :undo-group nil
+                   :agent-callable :no)
+    ()
+  "Show the last failed eval in *Debugger* (post-mortem)."
+  (if (debugger-failed-p *last-eval-result*)
+      (show-debugger *last-eval-result*)
+      (mini:display-message "上次求值没有错误。")))
+
+(eikonal.editor.base:define-user-command
+    (lisp-debugger-retry :name "Retry last failed eval"
+                         :command-table global-table
+                         :safety :write
+                         :approval :never
+                         :undo-group nil
+                         :agent-callable :no)
+    ()
+  "Re-evaluate the form from the last failed eval (R in *Debugger*)."
+  (debugger-retry *last-eval-result*))
+
+(eikonal.editor.base:define-user-command
+    (lisp-debugger-quit :name "Quit debugger window"
+                        :command-table global-table
+                        :safety :read
+                        :approval :never
+                        :undo-group nil
+                        :agent-callable :no)
+    ()
+  "Hide the *Debugger* split pane (M-x)."
+  (let ((pane *debugger-pane*))
+    (if (and pane (eikonal.clim:sheet-grafted-p pane))
+        (progn (delete-window-in-frame eikonal.clim:*application-frame* pane)
+               (setf *debugger-pane* nil)
+               (mini:display-message "已收起 *Debugger*。"))
+        (mini:display-message "没有打开的 *Debugger*。"))))
