@@ -384,7 +384,14 @@ document surface（除导出）；这些是别的窗口的地盘。
 - 审计 `check-eval-socket`：13 项（文件存在 / 0600、ping、image-status、core
   child eval、未知 op、无 frame inspect、cancel 命中、被取消的 eval 失败、
   未知 id、开关默认与 =1、stop 后删文件）。
-- **未做**：共享 eval log、child→live 提升；协议版本与 token 也留给 A5 后续。
+- **共享 eval log**：新增 `code/gui/clim-esa/eval-log.lisp`。`eval-string` /
+  `eval-batch` 结果经 `*eval-log-hook*` 追加到 `<state-dir>/eval-log.sexp`
+  （一行一个 plist：time/source/status/form/printed/output/condition/duration）；
+  默认关，`EIKONAL_EVAL_LOG=1` 开；写失败不打断求值；字符串里的换行压成空格
+  以保证一行一条。socket 加 `(:op :eval-log :limit N)` 读回最近 N 条。
+  `check-eval-log` 6 项（ok/失败/batch/关闭不写/socket eval/socket 读回）。
+- **未做**：child→live 提升；协议版本与 token；日志轮转（文件只增，用户自行清）。
+  这几项留给 A5 后续。
 
 ## 附录 A：人侧键位（A4）
 
