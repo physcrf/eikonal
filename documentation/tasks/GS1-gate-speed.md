@@ -181,10 +181,19 @@
 未完成：
 
 - 全量 15 分钟未复现；最近完整全量 56m16s（修复前，5 失败）；
-- 修复后全量未完整重跑；
-- image-animation 的 Quicklisp 只读缓存未修；
+- 修复后全量已跑：50m22s、134/136，只剩 image 两个；
+- image-animation 的 Quicklisp 只读缓存未修；当前缺 `salza2` / `zpng` /
+  `skippy` / `ieee-floats` 等归档；
 - `self-hosting` 7m43 仍偏慢；
 - core 安全名单未接回 gate。
+
+### 2026-11-13 — 修复后全量
+
+- `--full --grouped --jobs 8`：**50m22s**（15:55:12 → 16:45:34）；
+- 136 个审计，134 过 / 2 失败；
+- 只剩 `image-animation-render` / `image-animation-surface`；
+- `self-hosting` 已通过（约 7m43，无超时重跑）；
+- 相比修复前 56m16s / 5 失败，减少约 6 分钟和 3 个失败。
 
 ### 2026-11-13 — 基线尝试
 
