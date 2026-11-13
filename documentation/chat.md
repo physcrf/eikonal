@@ -233,8 +233,8 @@
 - `EIKONAL_CHAT_MODE=editor-read|editor-act|runtime-read|runtime-dev`：动作空间档，装树
   时按档裁**运行时工具面**（代码里仍叫 platform 工具）（默认 `editor-act`；空/未设也是它；非法值报错）。
   - `editor-read` 11 个只读编辑器工具；`editor-act` 15 个（+ edit/call-command/undo/redo）；
-    `runtime-read` 19 个（11 + 7 个只读 `lisp-*`，**没有** `editor-edit`）；
-    `runtime-dev` 31 个（显式开启；`lisp-eval` / `lisp-load-*` / `lisp-compile` 仍逐次审批；`run-audit` 在 child 里跑审计）。
+    `runtime-read` 20 个（11 + 8 个只读 `lisp-*` + `inspect`，**没有** `editor-edit`）；
+    `runtime-dev` 32 个（显式开启；`lisp-eval` / `lisp-load-*` / `lisp-compile` 仍逐次审批；`run-audit` 在 child 里跑审计）。
   - **模式是部署级**：一个工作目录一棵树，改环境变量对已经装好的树不生效——要关掉 agent、
     等树回收或显式拆树之后重新装树。模式不是沙箱：harness 自带的 `bash` / `read` /
     `write` 仍在，写边界仍是沙箱与审批。

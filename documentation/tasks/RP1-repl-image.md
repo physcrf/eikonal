@@ -1,6 +1,6 @@
 # RP1 — agent 的 eval/test 闭环与 image（人的 REPL 是第二客户端）
 
-> 状态：**in-progress**；A0/A1/A3 已落地；2026-11-12 建立，未开工。
+> 状态：**in-progress**；A0/A1/A2 第一片/A3 已落地；2026-11-12 建立。
 > **排序按 AI 收益**：先把 agent 的 `edit → compile → test → inspect → 再改` 闭环做通，
 > 人的 REPL / debugger / inspector UI 放 A4。
 > 上位：[EP1](EP1-eval-protocol.md)（协议）、[architecture.md](../architecture.md) §1.0、
@@ -306,6 +306,29 @@ document surface（除导出）；这些是别的窗口的地盘。
   `runtime-read`，动作空间 31。
 - `check-eval-protocol` 21/21；`check-action-space` 222/222；`check-agent-eval` 20/20。
 - 未做：`run-test` / `run-audit`、agent 默认 child、core。
+
+### 2026-11-13 — A2 第一片：结构化 backtrace 与 inspect
+
+- **backtrace 不再是字符串**：新增 `code/gui/clim-esa/eval-backtrace.lisp`。
+  `%eval-backtrace-frames` 用 `sb-di` 在 handler 里（条件还活着时）抓
+  `(:index :function :source :line :form)`；SBCL 的 debug info 只到源文件 + 顶层
+  form 号，`:line` 明确为 NIL，`:form` 是有用的替代。live 与 `:workspace` child 走
+  同一条 `eval-form`；`:core` 裸 child 在 `dev/eval-child.lisp` 里有自己的
+  `child-backtrace`/`child-restarts`。`*Lisp*` 展示用 `eval-backtrace-text`，
+  仍接受旧 child 的字符串结果。
+- **inspect**：新增 `code/gui/clim-esa/inspector.lisp`。`inspect-object` 统一返回
+  `(:type :path :doc :slots :elements)`：buffer（名字/文件/改没改/只读/模式/point/
+  行数/package + decorations）、decoration（区间/attributes）、chat-message
+  （role/kind/text/timestamp），其余对象回落到类名 + 文档 + 已绑定槽 + 序列元素；
+  所有可选读取都经 `%inspect-probe`，读不到只是 NIL，不让 inspector 失败。
+- **agent 面**：平台查询 `:inspect`（frame 局部；`target` = buffer / decoration /
+  message，`buffer` 名字可选、`index` 默认 0）；工具 `inspect` 进 `runtime-read`。
+  动作空间 **32**（四档 11/15/20/32），`inspect` 只读、无审批。
+- **审计**：新增 `check-inspector`（11 项，含离屏 frame 的 `:inspect` 分派与
+  「没有聊天会话」错误）；`check-eval-protocol` 扩到 25 项（结构化帧 + `:core` child
+  的帧/restarts）；`check-action-space` / `check-agent-eval` 的工具表同步到 32。
+- **未做**：`:restart :retry` 的 restart 调用语义（当前只有结构化 restarts 列表）；
+  A4 的 `*Debugger*` / `M-x inspect` UI。这两项留到 A2 收尾 / A4。
 
 ## 附录 A：人侧键位（A4）
 
