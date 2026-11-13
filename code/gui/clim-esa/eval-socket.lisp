@@ -48,6 +48,11 @@
         (and (stringp given)
              (string= given *eval-socket-token*)))))
 
+(defun eval-live-enabled-p ()
+  "EIKONAL_REPL_LIVE=1 enables :eval-live (promote a form into this image)."
+  (let ((value (uiop:getenv "EIKONAL_REPL_LIVE")))
+    (and value (plusp (length value)) (not (string= value "0")) t)))
+
 (defun eval-socket-enabled-p ()
   "EIKONAL_REPL_SOCKET: unset/empty/0 means off; anything else means on."
   (let ((value (uiop:getenv "EIKONAL_REPL_SOCKET")))
@@ -77,6 +82,20 @@
                :path (namestring (eval-log-path))
                :entries (eval-log-entries
                          :limit (or (getf request :limit) 20))))
+        (:eval-live
+         ;; Promote a form verified in a child into the live image.  Opt-in:
+         ;; live eval can change global state.  It runs on the worker thread;
+         ;; pure expressions are safe, buffer edits should still use commands.
+         (if (not (eval-live-enabled-p))
+             (list :status :failed
+                   :error "live promotion disabled (set EIKONAL_REPL_LIVE=1)")
+             (eval-result-plist
+              (eval-string (getf request :form)
+                           :source :live
+                           :caller :agent
+                           :thread :worker
+                           :package (or (getf request :package) *package*)
+                           :restart (getf request :restart)))))
         (:inspect
          (let ((frame (and (boundp 'eikonal.clim:*application-frame*)
                            (symbol-value 'eikonal.clim:*application-frame*))))
