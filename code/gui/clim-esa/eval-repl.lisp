@@ -80,7 +80,7 @@
                             ";; *Lisp REPL* — type forms after this line; C-c C-j evaluates the tail.~%"))
                       (setf *lisp-repl-input-start* (length header))
                       (base:make-text-buffer-from-string
-                       header :mode eikonal.lisp-mode:lisp-mode)))))
+                       header :mode (base:find-mode 'lisp-repl-mode))))))
     (setf (base:buffer-name buffer) "*Lisp REPL*"
           *lisp-repl-input-buffer* buffer)
     (let ((pane *lisp-repl-input-pane*))
@@ -405,3 +405,20 @@
 (bind-key 'global-table '((#\c :control) (#\r :control)) 'lisp-repl)
 (bind-key 'global-table '((#\c :control) (#\j :control)) 'lisp-repl-submit)
 (bind-key 'global-table '((#\c :control) (#\g :control)) 'lisp-repl-clear)
+
+;;; ---------------------------------------------------------------------------
+;;; *Lisp REPL* 的输入模式（RP1 A4：C-j / C-RET 提交）
+;;; ---------------------------------------------------------------------------
+
+(eikonal.clim:define-command-table lisp-repl-table
+  :inherit-from (text-editing-table))
+
+(base:define-mode lisp-repl-mode
+    (:description "Lisp REPL"
+     :documentation "可编辑的 *Lisp REPL* 输入缓冲：C-j / C-RET 提交输入尾巴，C-c C-g 清空。"
+     :parent eikonal.lisp-mode:lisp-mode
+     :lighter "LISP-REPL"
+     :command-table 'lisp-repl-table
+     :keys ((lisp-repl-submit ((#\Return :control)))
+            (lisp-repl-submit ((#\j :control)))))
+  nil)
