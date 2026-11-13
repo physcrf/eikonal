@@ -1,6 +1,6 @@
 # RP1 — agent 的 eval/test 闭环与 image（人的 REPL 是第二客户端）
 
-> 状态：**in-progress**；A0/A1/A2/A3 已落地（A4/A5 未做）；2026-11-12 建立。
+> 状态：**in-progress**；A0/A1/A2/A3 已落地，A4 第一片（*Debugger* 事后视图）；A5 未做。
 > **排序按 AI 收益**：先把 agent 的 `edit → compile → test → inspect → 再改` 闭环做通，
 > 人的 REPL / debugger / inspector UI 放 A4。
 > 上位：[EP1](EP1-eval-protocol.md)（协议）、[architecture.md](../architecture.md) §1.0、
@@ -333,6 +333,21 @@ document surface（除导出）；这些是别的窗口的地盘。
   `restart` 参数。`check-eval-protocol` 加 5 项（worker 无/有 restart、名字不存在、
   workspace child、core child），共 30 项。
 - **未做**：A4 的 `*Debugger*` / `M-x inspect` UI（A2 的 agent 面已齐）。
+
+### 2026-11-13 — A4 第一片：*Debugger* 事后视图
+
+- 新增 `code/gui/clim-esa/debugger.lisp`：`debugger-text` 把失败结果按
+  condition（code/message/class）、form、restarts（编号/名字/描述）、结构化
+  backtrace 分节展开；明确标注「栈已展开，这些 restart 不能再调用」。
+  `show-debugger` 把它放进只读 `*Debugger*` text buffer 的 split pane。
+- 命令：`M-x lisp-debugger`（显示上次失败）、`M-x lisp-debugger-retry`
+  （`debugger-retry-result` 重跑同一个 form，成功/仍失败都刷新）、
+  `M-x lisp-debugger-quit`（收起 pane）。
+- `check-debugger`：10 项（文本分节、retry 第二次成功并真的执行两次、
+  成功结果不冒充错误、无 form 时 NIL、三个命令注册）。
+- **未做**：阻塞式 live restart 选择（要在条件还活着时进入读键循环，
+  与递归 minibuffer 交互尚未验证）、*Debugger* 里的单键 `R`/`q` 局部键表、
+  *Lisp* 的 prompt 输入行、`M-x inspect` 的 presentation UI。留 A4 后续。
 
 ## 附录 A：人侧键位（A4）
 
