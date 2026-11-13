@@ -9,6 +9,12 @@
 #   EIKONAL_PACKAGES=0 ./run.sh       # 不加载包系统/任何包
 #   EIKONAL_PACKAGE_AUTO_LOAD=none ./run.sh
 #   EIKONAL_PACKAGE_AUTO_LOAD=selected ./run.sh
+#   ./run.sh --core                   # 从 _eikonal-fasl/eikonal.core 启动（先预检；过期回退源码）
+#                                      # 先跑 sbcl --non-interactive --load dev/make-core.lisp
+#   ./run.sh --source                 # 强制源码（默认就是源码）
+#   EIKONAL_CORE=0 ./run.sh --core    # 关掉 core，走源码
+#   EIKONAL_CORE=/path ./run.sh --core # 换一个 core 文件
+#   EIKONAL_USERINIT=1 ./run.sh       # 保留读 ~/.sbclrc（默认 --no-userinit，由 bootstrap 加载 quicklisp）
 #   EIKONAL_UI_SCALE=1.0 ./run.sh      # 整套界面按比例缩放。不设 = 0.7（字号 18、窗口 1120x910）；
 #                                      # 0.8 = 21px / 1280x1040；1.0 = 原来的 26px / 1600x1300。
 set -eu
@@ -48,21 +54,103 @@ cd "$EIKONAL_DIRECTORY"
 
 mkdir -p "$here/_eikonal-fasl"
 
-# --core: start from the dumped editor image (dev/make-core.lisp).  The core
-# has eikonal.editor and the source registry; run.lisp skips the full
-# bootstrap scan.  Explicit flag only: a stale core must not be picked
-# silently.
-if [ "${1:-}" = "--core" ]; then
-  shift
-  core="$here/_eikonal-fasl/eikonal.core"
-  if [ ! -f "$core" ]; then
-    echo "没有 core：先跑 sbcl --non-interactive --load dev/make-core.lisp" >&2
-    exit 1
+default_core="$here/_eikonal-fasl/eikonal.core"
+
+# 源码是真相，core 只是缓存；默认永远走源码。`--core` 显式要求从 dump 的镜像
+# 启动（dev/make-core.lisp），但要先过一道预检：core 能恢复、且和当前源码一致。
+# 预检失败（过期/没有 meta/损坏）就打印一行原因回退源码——不静默使用旧 image。
+# `--source` 强制源码；`EIKONAL_CORE=0` 同效；`EIKONAL_CORE=/path` 覆盖 core 路径。
+core_requested=0
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --core) core_requested=1; shift ;;
+    --source) core_requested=0; shift ;;
+    *) break ;;
+  esac
+done
+
+core_is_stale_reason=""
+core=""
+if [ "$core_requested" = 1 ]; then
+  if [ "${EIKONAL_CORE:-}" = 0 ]; then
+    core_is_stale_reason="EIKONAL_CORE=0"
+  else
+    core=${EIKONAL_CORE:-$default_core}
+    if [ ! -f "$core" ]; then
+      echo "没有 core：$core" >&2
+      echo "先跑 sbcl --non-interactive --load dev/make-core.lisp，或加 --source" >&2
+      exit 1
+    fi
   fi
-  export EIKONAL_CORE="$core"
-  set -- --core "$core" "$@"
 fi
 
-exec sbcl "$@" --non-interactive \
+# 源码比 core 新的文件（返回 0 = 有）。core 含 eikonal 与 eikonal.clim 的编译产物，
+# 两边都要看；image-status 的 source hash 只覆盖 eikonal，clim 靠 mtime 兜。
+newer_than_core() {
+  find "$1" \( -name '*.lisp' -o -name '*.asd' \) -newer "$2" -print -quit 2>/dev/null \
+    | grep -q .
+}
+
+if [ -n "$core" ] && [ -z "$core_is_stale_reason" ]; then
+  if [ "$core" = "$default_core" ]; then
+    # 1) 默认 core：IMAGE-STATUS 用 git 内容判 eikonal 是否变了（mtime 不算数：
+    #    check-all 的 platform-self 备份/还原会不带内容地刷新 mtime）。
+    core_status=$(sbcl --noinform --core "$core" --no-userinit --non-interactive \
+      --eval '(let* ((p (find-package "EIKONAL.EDITOR.BASE"))
+                     (s (and p (find-symbol "IMAGE-STATUS" p))))
+                 (if (not (and s (fboundp s)))
+                     (progn (format t "没有 IMAGE-STATUS（旧 core）~%")
+                            (uiop:quit 2))
+                     (let ((status (funcall s)))
+                       (when (getf status :stale)
+                         (format t "HEAD ~a -> ~a，source hash ~a~%"
+                                 (getf status :core-head)
+                                 (getf status :current-head)
+                                 (if (equal (getf status :core-source-hash)
+                                            (getf status :current-source-hash))
+                                     "相同" "不同")))
+                       (uiop:quit (if (getf status :stale) 1 0)))))' 2>/dev/null) || \
+      core_is_stale_reason=$(printf '%s\n' "${core_status:-core 无法恢复（预检退出）}" | head -n 1)
+  else
+    # 自定义 core 没有配套 meta：先确认它能恢复，再退回 mtime。
+    if ! sbcl --noinform --core "$core" --no-userinit --non-interactive \
+         --eval '(uiop:quit 0)' >/dev/null 2>&1; then
+      core_is_stale_reason="core 无法恢复"
+    elif newer_than_core "$here/code" "$core"; then
+      core_is_stale_reason="eikonal 源码比 core 新"
+    fi
+  fi
+  # 2) core 里也有 eikonal.clim 的编译产物，而 IMAGE-STATUS 只覆盖 eikonal；
+  #    clim 用 mtime 兜（改动少，误报方向是「回退源码」，安全）。
+  if [ -z "$core_is_stale_reason" ] && [ -d "$here/../eikonal.clim" ] \
+     && newer_than_core "$here/../eikonal.clim" "$core"; then
+    core_is_stale_reason="eikonal.clim 源码比 core 新"
+  fi
+fi
+
+if [ -n "$core" ] && [ -z "$core_is_stale_reason" ]; then
+  # EIKONAL_CORE 不再导出：子进程自己用 image-status 判新鲜；只告诉 run.lisp
+  # 本镜像来自 core，跳过全量 bootstrap。
+  export EIKONAL_LAUNCH_CORE=1
+  set -- --core "$core" "$@"
+else
+  # 明确告诉 run.lisp / bootstrap「这次不是 core」：用户可能仍带着
+  # EIKONAL_CORE=<path>（给 child 用的），不能让它误以为 bootstrap 已跑过。
+  export EIKONAL_LAUNCH_CORE=0
+  if [ "$core_requested" = 1 ]; then
+    echo "=== CORE-STALE: ${core_is_stale_reason:-core 不可用}；改用源码 ===" >&2
+    if [ "$core_is_stale_reason" != "EIKONAL_CORE=0" ]; then
+      echo "=== 重建：sbcl --non-interactive --load dev/make-core.lisp（1–2 分钟） ===" >&2
+    fi
+  fi
+fi
+
+# --no-userinit: bootstrap 自己加载 quicklisp（EIKONAL_QUICKLISP_HOME 可换 home）；
+# 避免 .sbclrc + bootstrap 各加载一次 setup。老习惯放不下的设 EIKONAL_USERINIT=1。
+userinit_flag=--no-userinit
+if [ "${EIKONAL_USERINIT:-0}" = 1 ]; then userinit_flag=; fi
+
+# 顺序：runtime 选项（--core）必须在 Lisp 选项（--no-userinit 等）之前。
+exec sbcl "$@" $userinit_flag --non-interactive \
      --eval '(declaim (sb-ext:muffle-conditions sb-ext:compiler-note))' \
      --load "$here/run.lisp"

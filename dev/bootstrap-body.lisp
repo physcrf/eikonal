@@ -18,14 +18,38 @@
 ;;;     (load (merge-pathnames "dev/bootstrap.lisp" *load-truename*))
 (cl:in-package #:cl-user)
 
+;;; Quicklisp 必须在任何 UIOP/ASDF 形式被 reader 读到之前加载：run.sh 传
+;;; --no-userinit，这时 UIOP 包还不存在。所以这一节只用纯 CL + SB-EXT。
+(unless (member :quicklisp *features*)
+  (let* ((override (sb-ext:posix-getenv "EIKONAL_QUICKLISP_HOME"))
+         (setup (if (and override (plusp (length override)))
+                    (concatenate 'string override "/setup.lisp")
+                    (merge-pathnames ".quicklisp/setup.lisp"
+                                     (user-homedir-pathname)))))
+    ;; .sbclrc 已加载过同一份 setup 时走不到这里（feature 已置位），因此不会
+    ;; 重复 load、也不会刷 redefinition warnings。
+    (unless (probe-file setup)
+      (error "Quicklisp setup 不存在：~a（检查 EIKONAL_QUICKLISP_HOME）" setup))
+    (load setup)))
+
 (defparameter *core-bootstrap-p*
-  (and (uiop:getenv "EIKONAL_CORE") t)
+  (let ((launch (uiop:getenv "EIKONAL_LAUNCH_CORE"))
+        (core (uiop:getenv "EIKONAL_CORE")))
+    (if launch
+        (string= launch "1")
+        (and core (plusp (length core)) (not (string= core "0")) t)))
   "T when the caller restored EIKONAL_CORE; quicklisp and the source registry
-are already in the dumped image, so the workspace scan is skipped.")
-(unless *core-bootstrap-p*
-  (load (merge-pathnames "setup.lisp"
-                         (merge-pathnames ".quicklisp/"
-                                          (user-homedir-pathname)))))
+are already in the dumped image, so the workspace scan is skipped.
+EIKONAL_CORE=0 means disabled, not restored; EIKONAL_LAUNCH_CORE=0 (run.sh
+fell back to source because the core was stale) also means not restored.")
+(defparameter *quicklisp-home*
+  (let ((override (uiop:getenv "EIKONAL_QUICKLISP_HOME")))
+    (if (and override (plusp (length override)))
+        (uiop:ensure-directory-pathname override)
+        (merge-pathnames ".quicklisp/" (user-homedir-pathname))))
+  "Quicklisp home；EIKONAL_QUICKLISP_HOME 指到别处（例如工作区内可写的一份）。
+run.sh 走 --no-userinit，所以这里的 home 说了算；审计脚本仍由 .sbclrc 先加载默认
+home，那种情况下上面的加载段是 no-op。")
 
 (defparameter *checkout*
   (merge-pathnames "../" (directory-namestring *load-truename*))

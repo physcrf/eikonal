@@ -6,7 +6,16 @@
 ;;; leave the rest alone.
 (cl:in-package #:cl-user)
 
-(load (merge-pathnames ".quicklisp/setup.lisp" (user-homedir-pathname)))
+;;; 纯 CL + SB-EXT：调用方可能传了 --no-userinit，此时 UIOP 还没加载。
+(unless (member :quicklisp *features*)
+  (let* ((override (sb-ext:posix-getenv "EIKONAL_QUICKLISP_HOME"))
+         (setup (if (and override (plusp (length override)))
+                    (concatenate 'string override "/setup.lisp")
+                    (merge-pathnames ".quicklisp/setup.lisp"
+                                     (user-homedir-pathname)))))
+    (unless (probe-file setup)
+      (error "Quicklisp setup 不存在：~a（检查 EIKONAL_QUICKLISP_HOME）" setup))
+    (load setup)))
 
 (defparameter *child-root*
   (merge-pathnames "../" (directory-namestring *load-truename*)))

@@ -10,12 +10,22 @@
 ;;; (the sandbox forbids writes outside it, ASDF would otherwise use
 ;;; ~/.cache/common-lisp); that file also loads quicklisp and registers the
 ;;; workspace as a source tree.
+;;;
+;;; EIKONAL_LAUNCH_CORE=1 means run.sh already restored the dumped core and
+;;; checked it with IMAGE-STATUS; the full bootstrap scan is skipped.  The old
+;;; EIKONAL_CORE check stays for `sbcl --core ... --load run.lisp` probes.
 (cl:in-package #:cl-user)
 ;; This script is meant to run in CL-USER: the package-local nicknames the
 ;; editor's own code uses do not exist here, so symbols are written in full.
 
-(unless (uiop:getenv "EIKONAL_CORE")
-  (load (merge-pathnames "dev/bootstrap.lisp" *load-truename*)))
+(let* ((launch (sb-ext:posix-getenv "EIKONAL_LAUNCH_CORE"))
+       (core (and (not launch) (sb-ext:posix-getenv "EIKONAL_CORE"))))
+  ;; EIKONAL_LAUNCH_CORE 由 run.sh 明确置 1/0（0 = core 预检失败、回退源码）；
+  ;; 没有它时保留手工 `EIKONAL_CORE=path sbcl --core … --load run.lisp` 的老用法。
+  (unless (or (equal launch "1")
+              (and (not launch) core
+                   (plusp (length core)) (not (string= core "0"))))
+    (load (merge-pathnames "dev/bootstrap.lisp" *load-truename*))))
 
 (format t "~&=== 核心依赖（语言中立）解析结果 ===~%")
 (dolist (name '("eikonal.clim" "eikonal.clim.core" "eikonal.text.editing"
