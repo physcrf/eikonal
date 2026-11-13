@@ -1,6 +1,6 @@
 # RP1 — agent 的 eval/test 闭环与 image（人的 REPL 是第二客户端）
 
-> 状态：**in-progress**；A0/A1/A2/A3 已落地，A4 两片（*Debugger* 事后视图 + 阻塞 restart 选择）；A5 未做。
+> 状态：**in-progress**；A0/A1/A2/A3 已落地，A4 三片（*Debugger* 事后视图 + 阻塞 restart 选择 + 人的 *Inspector*）；A5 未做。
 > **排序按 AI 收益**：先把 agent 的 `edit → compile → test → inspect → 再改` 闭环做通，
 > 人的 REPL / debugger / inspector UI 放 A4。
 > 上位：[EP1](EP1-eval-protocol.md)（协议）、[architecture.md](../architecture.md) §1.0、
@@ -352,8 +352,15 @@ document surface（除导出）；这些是别的窗口的地盘。
   都按 :abort 处理，不替代原错误。`caller :agent` 的求值强制不弹（agent 的失败
   必须立刻返回）。chooser 可注入，`check-debugger` 用它测 restart/abort/retry
   与「agent 不弹」四条路径（17 项）。
+- **人的 *Inspector* pane**：新增 `code/gui/clim-esa/inspector-ui.lisp`。复用
+  `inspect-object`，把 type/path/doc/slots/elements 渲染成只读 `*Inspector*`
+  split pane；`M-x lisp-inspect`（光标下的 decoration，否则当前 buffer）、
+  `lisp-inspect-buffer`、`lisp-inspect-quit`。`decoration-covering-p` 按半开区间
+  判定；没有 frame 时 `show-inspector` 只返回 NIL。`check-inspector` 加 7 项
+  （渲染、目标回落、区间边界、命令注册），共 18 项。
 - **未做**：*Debugger* 里的单键 `R`/`q` 局部键表（现在走 minibuffer 提示）、
-  *Lisp* 的 prompt 输入行、`M-x inspect` 的 presentation UI。留 A4 后续。
+  *Lisp* 的 prompt 输入行、presentation 对象（聊天消息/链接）的 inspect 入口
+  （现在 `M-x lisp-inspect` 只解析 decoration/buffer）。留 A4 后续。
 
 ## 附录 A：人侧键位（A4）
 
