@@ -395,7 +395,10 @@ document surface（除导出）；这些是别的窗口的地盘。
   `.1` + 当前文件合起来取最近 N 条。`check-eval-log` 加到 8 项。
 - **协议版本**：socket 的每条响应带 `:version 1`；`check-eval-socket` 的 ping
   断言它。
-- **未做**：child→live 提升、请求 token。这几项留给 A5 后续。
+- **可选 token**：`EIKONAL_REPL_TOKEN=1` 时 socket 启动生成 `<state-dir>/repl.token`
+  （0600），请求必须带匹配的 `:token`，否则 `:failed "unauthorized"`；stop 时删掉。
+  默认关（socket 文件本身 0600）。`check-eval-socket` 加到 18 项。
+- **未做**：child→live 提升。留给 A5 后续。
 
 ## 附录 A：人侧键位（A4）
 
