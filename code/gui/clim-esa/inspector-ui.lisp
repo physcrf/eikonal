@@ -97,6 +97,18 @@
       (eikonal.document:document-node-at
        document (eikonal.document:document-position-index caret)))))
 
+(defun presentation-object-of-node (node)
+  "The semantic object a document node presents: a chat message, else NODE."
+  (cond
+    ((null node) nil)
+    ((typep node 'eikonal.chat:message-node)
+     (eikonal.chat:message-node-message node))
+    (t node)))
+
+(defun presentation-object-at-point (&optional (frame eikonal.clim:*application-frame*))
+  "PRESENTATION-OBJECT-OF-NODE applied to the node under the caret."
+  (presentation-object-of-node (node-at-point-object frame)))
+
 (eikonal.editor.base:define-user-command
     (lisp-inspect :name "Inspect"
                   :command-table global-table
@@ -108,7 +120,7 @@
   "Inspect the decoration/node at point, else the current buffer (M-x inspect)."
   (let* ((buffer (current-buffer))
          (target (or (and buffer (decoration-at-point buffer))
-                     (node-at-point-object)
+                     (presentation-object-at-point)
                      buffer)))
     (if target
         (show-inspector target
