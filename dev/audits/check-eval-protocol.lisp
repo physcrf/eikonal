@@ -167,6 +167,12 @@
              (b (eikonal.editor.base::%test-stamp "eikonal.document/tests")))
          (and (stringp a) (stringp b) (not (string= a b)))))
 
+(check "*Lisp* result buffer is read-only output"
+       (progn
+         (eikonal.editor.base::present-eval-text "read-only probe")
+         (let ((buffer eikonal.editor.base::*eval-result-buffer*))
+           (and buffer (eikonal.base:buffer-read-only-p buffer)))))
+
 (check "frame eval without a frame is denied"
        (let ((row (result-plist (eval* "(+ 1 2)" :thread :frame))))
          (and (eq (getf row :status) :failed)

@@ -107,6 +107,9 @@
        (search "[0] 1"
                (eikonal.editor.base::format-inspect-text (vector 1 2 3))))
 
+(check "没有 frame 时 node 目标解析返回 NIL"
+       (null (eikonal.editor.base::node-at-point-object nil)))
+
 (dolist (name '("lisp-inspect" "lisp-inspect-buffer" "lisp-inspect-quit"))
   (check (format nil "命令 ~a 注册为用户命令" name)
          (let ((row (eikonal.api:platform-command name)))
