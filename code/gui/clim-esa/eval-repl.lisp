@@ -420,5 +420,6 @@
      :lighter "LISP-REPL"
      :command-table 'lisp-repl-table
      :keys ((lisp-repl-submit ((#\Return :control)))
-            (lisp-repl-submit ((#\j :control)))))
+            (lisp-repl-submit ((#\j :control)))
+            (complete-at-point ((#\Tab)))))
   nil)

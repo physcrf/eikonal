@@ -12,7 +12,11 @@
     (:description "Lisp"
      :documentation "Common Lisp major mode: IN-PACKAGE tracking, eval and defun bounds."
      :lighter "LISP"
-     :state-class 'lisp-mode-state)
+     :state-class 'lisp-mode-state
+     :variables ((base:completion-functions
+                  (list #'base:completion-file-paths
+                        #'completion-lisp-symbols
+                        #'base:completion-buffer-words))))
   nil)
 
 (defun refresh-buffer-package (buffer)

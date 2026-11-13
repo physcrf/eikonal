@@ -3,6 +3,7 @@
   (:use #:common-lisp)
   (:local-nicknames
    (#:base #:eikonal.base)
+   (#:edit #:eikonal.text.editing)
    (#:doc  #:eikonal.document)
    (#:theme #:eikonal.theme))
   (:export

@@ -7,4 +7,5 @@
                (:file "reader")
                (:file "faces")
                (:file "font-lock")
+               (:file "completion")
                (:file "mode")))
