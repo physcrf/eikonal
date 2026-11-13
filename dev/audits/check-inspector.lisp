@@ -11,7 +11,8 @@
 (load (merge-pathnames "audit-gui.lisp" *load-truename*))
 (load (merge-pathnames "audit-support.lisp" *load-truename*))
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "eikonal.editor" :silent t))
+  (ql:quickload "eikonal.editor" :silent t)
+  (ql:quickload "eikonal.api" :silent t))
 
 (defun inspect-row (object &key path)
   (eikonal.editor.base::inspect-object object :path path))
@@ -75,6 +76,41 @@
 (check "读取失败不炸：hash-table 仍是合法 inspect"
        (let ((row (inspect-row (make-hash-table))))
          (string= "hash-table" (getf row :type))))
+
+;;; ---------------------------------------------------------------------------
+;;; 1b. 人的 *Inspector* 渲染与目标解析（无窗口）
+;;; ---------------------------------------------------------------------------
+
+(let ((buffer (eikonal.base:make-empty-standard-buffer)))
+  (setf (eikonal.base:buffer-name buffer) "inspector-ui-probe")
+  (eikonal.text.editing:insert-items (eikonal.text.editing:point buffer) "alpha")
+  (eikonal.base:add-decoration buffer 0 0 0 3 (list :face :bold))
+  (let ((text (eikonal.editor.base::format-inspect-text buffer :path "ui")))
+    (check "inspector 文本：type/slots/elements"
+           (and (search "type: buffer" text)
+                (search "slots:" text)
+                (search "name" text)
+                (search "elements:" text)
+                (search "0:0-0:3" text))))
+  (check "inspect-target-at-point 在没有装饰的位置回落到 buffer"
+         (eq buffer (eikonal.editor.base::inspect-target-at-point buffer))))
+
+(let ((decoration (eikonal.base:make-decoration 1 2 3 4 '(:face :bold))))
+  (check "decoration-covering-p 半开区间"
+         (and (eikonal.editor.base::decoration-covering-p decoration 1 2)
+              (eikonal.editor.base::decoration-covering-p decoration 2 0)
+              (eikonal.editor.base::decoration-covering-p decoration 3 3)
+              (not (eikonal.editor.base::decoration-covering-p decoration 1 1))
+              (not (eikonal.editor.base::decoration-covering-p decoration 3 4)))))
+
+(check "inspector 渲染 vector 的 elements"
+       (search "[0] 1"
+               (eikonal.editor.base::format-inspect-text (vector 1 2 3))))
+
+(dolist (name '("lisp-inspect" "lisp-inspect-buffer" "lisp-inspect-quit"))
+  (check (format nil "命令 ~a 注册为用户命令" name)
+         (let ((row (eikonal.api:platform-command name)))
+           (and row (string= name (getf row :name))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 2. 接线段（离屏 frame）
