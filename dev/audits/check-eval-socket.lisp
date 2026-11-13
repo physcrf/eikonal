@@ -41,9 +41,11 @@
        (eikonal.editor.base::start-eval-socket :path *socket-path*)
        (check "socket 文件存在" (probe-file *socket-path*))
        (check "socket 文件权限是 0600" (= #o600 (file-mode *socket-path*)))
-       (check ":ping 有响应"
+       (check ":ping 有响应（带协议版本）"
               (let ((row (socket-request '(:op :ping))))
-                (and (eq (getf row :status) :ok) (getf row :pong))))
+                (and (eq (getf row :status) :ok)
+                     (eql 1 (getf row :version))
+                     (getf row :pong))))
        (check ":image-status 返回 image plist"
               (let* ((row (socket-request '(:op :image-status)))
                      (image (getf row :image)))

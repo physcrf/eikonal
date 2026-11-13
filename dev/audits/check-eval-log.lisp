@@ -18,6 +18,7 @@
   (merge-pathnames "eikonal-eval-log-probe/" (uiop:temporary-directory)))
 (defparameter *saved-state* nil)
 (defparameter *saved-log* nil)
+(defparameter *saved-max* nil)
 (defparameter *socket-path* (merge-pathnames "log-probe.sock" *state-dir*))
 
 (defun set-env (name value)
@@ -45,7 +46,8 @@
 (unwind-protect
      (progn
        (setf *saved-state* (uiop:getenv "EIKONAL_STATE_DIR")
-             *saved-log* (uiop:getenv "EIKONAL_EVAL_LOG"))
+             *saved-log* (uiop:getenv "EIKONAL_EVAL_LOG")
+             *saved-max* (uiop:getenv "EIKONAL_EVAL_LOG_MAX_BYTES"))
        (set-env "EIKONAL_STATE_DIR" (namestring *state-dir*))
        (set-env "EIKONAL_EVAL_LOG" "1")
        (ensure-directories-exist *state-dir*)
@@ -73,6 +75,15 @@
        (check "关闭后不再写"
               (= 3 (length (entries))))
        (set-env "EIKONAL_EVAL_LOG" "1")
+       (set-env "EIKONAL_EVAL_LOG_MAX_BYTES" "250")
+       (dotimes (index 10)
+         (eikonal.editor.base:eval-string (format nil "(+ ~d 1)" index)))
+       (check "超过上限后轮转出 .1 备份"
+              (probe-file (eikonal.editor.base::eval-log-backup-path)))
+       (check "轮转后仍能读回最近的记录"
+              (let ((rows (entries)))
+                (and (plusp (length rows))
+                     (some (lambda (row) (eq :ok (getf row :status))) rows))))
        (eikonal.editor.base::start-eval-socket :path *socket-path*)
        (check "socket 的 eval 成功"
               (eq :ok (getf (socket-request
@@ -90,7 +101,8 @@
   (let ((log (eikonal.editor.base::eval-log-path)))
     (when (probe-file log) (ignore-errors (delete-file log))))
   (when *saved-state* (set-env "EIKONAL_STATE_DIR" *saved-state*))
-  (when *saved-log* (set-env "EIKONAL_EVAL_LOG" *saved-log*)))
+  (when *saved-log* (set-env "EIKONAL_EVAL_LOG" *saved-log*))
+  (when *saved-max* (set-env "EIKONAL_EVAL_LOG_MAX_BYTES" *saved-max*)))
 
 (unless (report-audit :label "eval log 检查")
   (uiop:quit 1))
