@@ -96,6 +96,44 @@ NIL when RESULT has no form to re-run."
            (mini:display-message "~a" (eval-result-summary new)))))
     new))
 
+;;; ---------------------------------------------------------------------------
+;;; Blocking restart prompt (opt-in via M-x lisp-debugger-toggle)
+;;; ---------------------------------------------------------------------------
+
+(defun read-debugger-choice (condition restarts)
+  "Minibuffer chooser for the blocking debugger.
+
+Answers an index, :ABORT, or :RETRY (see DEBUGGER-CHOICE).  A missing frame or
+a cancelled prompt aborts; %EVAL-ASK-DEBUGGER turns a signalling chooser into
+:ABORT as well."
+  (let* ((frame eikonal.clim:*application-frame*)
+         (choices (with-output-to-string (out)
+                    (loop for restart in restarts
+                          for index from 0
+                          do (format out " [~d]~a" index (getf restart :name))))))
+    (multiple-value-bind (line cancelled-p)
+        (read-minibuffer-line
+         (eikonal.clim:frame-standard-input frame)
+         (format nil "~a~%~a | q=abort R=retry: " condition choices))
+      (if cancelled-p
+          :abort
+          (or (debugger-choice line (length restarts)) :abort)))))
+
+(setf *eval-debugger-choice-function* #'read-debugger-choice)
+
+(eikonal.editor.base:define-user-command
+    (lisp-debugger-toggle :name "Toggle debugger prompt"
+                          :command-table global-table
+                          :safety :read
+                          :approval :never
+                          :undo-group nil
+                          :agent-callable :no)
+    ()
+  "Turn the blocking restart prompt for eval errors on/off (M-x)."
+  (setf *eval-debugger-p* (not *eval-debugger-p*))
+  (mini:display-message "求值错误时选择 restart：~a"
+                        (if *eval-debugger-p* "开" "关")))
+
 (eikonal.editor.base:define-user-command
     (lisp-debugger :name "Show Lisp debugger"
                    :command-table global-table

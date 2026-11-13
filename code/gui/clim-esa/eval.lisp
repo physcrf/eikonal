@@ -208,56 +208,80 @@
   "Evaluate FORM on the calling thread, capturing condition, restarts and output.
 
 RESTART, when non-NIL, names an active restart to invoke on the first error.
+When *EVAL-DEBUGGER-P* is true and DEBUGGER.LISP installed a chooser, the error
+also prompts for a restart while the condition is still active (:RETRY re-runs
+the whole form, up to *EVAL-DEBUGGER-RETRY-LIMIT* times).
+
 That is the debugger's \"resume instead of unwind\" path: if the restart
 returns and evaluation completes, the result is :OK with the resumed values;
 if the restart transfers control (ABORT and friends), it unwinds past this
 function like any other nonlocal exit."
   (let ((start (%eval-now-ms))
-        (condition nil)
-        (restarts nil)
-        (backtrace nil)
-        (invoked nil)
-        (values nil)
-        (output ""))
-    (handler-case
-        (handler-bind ((error (lambda (caught)
-                                (unless condition
-                                  (setf condition caught
-                                        restarts (%eval-restarts caught)
-                                        backtrace (%eval-backtrace-frames))
-                                  (when restart
-                                    (let ((wanted (string restart)))
-                                      (let ((found
-                                              (find-if
-                                               (lambda (candidate)
-                                                 (let ((name (base:with-optional-value
-                                                               (restart-name candidate))))
-                                                   (and name
-                                                        (string-equal wanted
-                                                                      (symbol-name name)))))
-                                               (base:with-optional-value
-                                                (compute-restarts caught)))))
-                                        (when found
-                                          (setf invoked t)
-                                          (invoke-restart found)))))))))
-          (when check
-            (funcall check form))
-          (setf output
-                (with-output-to-string (stream)
-                  (let ((*standard-output* stream)
-                        (*error-output* stream)
-                        (*package* (or (find-package package) *package*)))
-                    (setf values (multiple-value-list (eval form)))))))
-      (error (caught)
-        (unless condition
-          (setf condition caught))
-        ;; 重启被调用后如果又抛出第二个错误，就不能把它当成成功。
-        (setf invoked nil)))
-    (if (and condition (not invoked))
-        (%eval-failure condition
-                       :form form :source source :start start :output output
-                       :restarts restarts :backtrace backtrace)
-        (%eval-success form values output source start))))
+        (attempt 0))
+    (loop
+      (let ((condition nil)
+            (restarts nil)
+            (backtrace nil)
+            (invoked nil)
+            (retry-p nil)
+            (values nil)
+            (output ""))
+        (handler-case
+            (handler-bind ((error (lambda (caught)
+                                    (unless condition
+                                      (setf condition caught
+                                            restarts (%eval-restarts caught)
+                                            backtrace (%eval-backtrace-frames))
+                                      (when restart
+                                        (let ((wanted (string restart)))
+                                          (let ((found
+                                                  (find-if
+                                                   (lambda (candidate)
+                                                     (let ((name (base:with-optional-value
+                                                                   (restart-name candidate))))
+                                                       (and name
+                                                            (string-equal
+                                                             wanted (symbol-name name)))))
+                                                   (base:with-optional-value
+                                                    (compute-restarts caught)))))
+                                            (when found
+                                              (setf invoked t)
+                                              (invoke-restart found)))))
+                                      (when (and *eval-debugger-p*
+                                                 *eval-debugger-choice-function*
+                                                 (not invoked))
+                                        (let ((choice (%eval-ask-debugger caught restarts)))
+                                          (cond
+                                            ((integerp choice)
+                                             (let ((live (%eval-live-restarts caught)))
+                                               (when (< -1 choice (length live))
+                                                 (setf invoked t)
+                                                 (invoke-restart (nth choice live)))))
+                                            ((eq choice :retry)
+                                             (setf retry-p t)))))))))
+              (when check
+                (funcall check form))
+              (setf output
+                    (with-output-to-string (stream)
+                      (let ((*standard-output* stream)
+                            (*error-output* stream)
+                            (*package* (or (find-package package) *package*)))
+                        (setf values (multiple-value-list (eval form)))))))
+          (error (caught)
+            (unless condition
+              (setf condition caught))
+            ;; 重启被调用后如果又抛出第二个错误，就不能把它当成成功。
+            (setf invoked nil)))
+        (cond
+          ((and retry-p (< attempt *eval-debugger-retry-limit*))
+           (incf attempt))
+          ((and condition (not invoked))
+           (return (%eval-failure condition
+                                  :form form :source source :start start
+                                  :output output
+                                  :restarts restarts :backtrace backtrace)))
+          (t
+           (return (%eval-success form values output source start))))))))
 
 ;;; ---------------------------------------------------------------------------
 
@@ -270,7 +294,10 @@ function like any other nonlocal exit."
 The agent defaults to :CHILD; human callers default to :WORKER.  A requested
 :CHILD never falls back to the live image: child failure is a failed result."
   (declare (ignore approval))
-  (let ((package (or (find-package package) *package*)))
+  (let ((package (or (find-package package) *package*))
+        ;; 交互 debugger 只服务人：agent / child 的失败必须立刻返回，绝不能
+        ;; 卡在 minibuffer 上等一个按键。
+        (*eval-debugger-p* (and (not (eq caller :agent)) *eval-debugger-p*)))
    (let ((thread (or thread (if (eq caller :agent) :child :worker))))
     (case thread
       (:worker
