@@ -10,6 +10,10 @@
 (cl:in-package #:eikonal.editor.base)
 
 (defparameter *eval-log-file-name* "eval-log.sexp")
+(defparameter *eval-log-max-bytes* (* 1024 1024)
+  "Rotate to <file>.1 once the log passes this size; also EIKONAL_EVAL_LOG_MAX_BYTES.")
+(defvar *eval-log-lock* (bt:make-lock "eikonal eval log")
+  "Appends and rotation are serialized; concurrent evals share one file.")
 
 (defun eval-log-enabled-p ()
   "EIKONAL_EVAL_LOG: unset/empty/0 means off; anything else means on."
@@ -18,6 +22,28 @@
 
 (defun eval-log-path ()
   (merge-pathnames *eval-log-file-name* (eikonal.chat:chat-state-directory)))
+
+(defun eval-log-max-bytes ()
+  (let ((value (uiop:getenv "EIKONAL_EVAL_LOG_MAX_BYTES")))
+    (or (and value (plusp (length value))
+             (handler-case (parse-integer value :junk-allowed t) (error () nil)))
+        *eval-log-max-bytes*)))
+
+(defun eval-log-backup-path ()
+  (merge-pathnames (concatenate 'string (file-namestring (eval-log-path)) ".1")
+                   (uiop:pathname-directory-pathname (eval-log-path))))
+
+(defun %eval-log-rotate (path max)
+  "Move PATH to its .1 backup when it is larger than MAX; answers T when rotated."
+  (when (and (probe-file path)
+             (> (with-open-file (in path :element-type '(unsigned-byte 8))
+                  (file-length in))
+                max))
+    (let ((backup (eval-log-backup-path)))
+      (when (probe-file backup)
+        (handler-case (delete-file backup) (error () nil)))
+      (handler-case (rename-file path backup) (error () nil))
+      t)))
 
 (defun %eval-log-shorten (value &optional (limit 1000))
   "Printed VALUE, bounded and forced onto one line.
@@ -50,24 +76,25 @@ blow up the log line."
   "Append RESULT to the shared log when EIKONAL_EVAL_LOG is on."
   (when (eval-log-enabled-p)
     (handler-case
-        (let ((path (eval-log-path)))
-          (ensure-directories-exist (uiop:pathname-directory-pathname path))
-          (with-open-file (out path
-                               :direction :output
-                               :if-exists :append
-                               :if-does-not-exist :create
-                               :external-format :utf-8)
-            (let ((*print-readably* t)
-                  (*print-circle* t)
-                  (*print-pretty* nil))
-              (write (eval-log-entry result form-text) :stream out)
-              (terpri out))))
+        (bt:with-lock-held (*eval-log-lock*)
+          (let ((path (eval-log-path)))
+            (ensure-directories-exist (uiop:pathname-directory-pathname path))
+            (%eval-log-rotate path (eval-log-max-bytes))
+            (with-open-file (out path
+                                 :direction :output
+                                 :if-exists :append
+                                 :if-does-not-exist :create
+                                 :external-format :utf-8)
+              (let ((*print-readably* t)
+                    (*print-circle* t)
+                    (*print-pretty* nil))
+                (write (eval-log-entry result form-text) :stream out)
+                (terpri out)))))
       (error () nil))))
 
-(defun eval-log-entries (&key (limit 20))
-  "The last LIMIT entries, oldest first.  Unreadable lines are skipped."
-  (let ((path (eval-log-path))
-        (entries '()))
+(defun %eval-log-file-entries (path)
+  "Entries in PATH, oldest first; unreadable lines are skipped."
+  (let ((entries '()))
     (when (probe-file path)
       (with-open-file (in path :external-format :utf-8)
         (loop for line = (read-line in nil nil)
@@ -77,8 +104,15 @@ blow up the log line."
                                     (read-from-string line nil nil))
                                 (error () nil))))
                    (when entry (push entry entries))))))
-    (let ((count (min (or limit 20) (length entries))))
-      (loop for index downfrom (1- count) to 0
-            collect (nth index entries)))))
+    (nreverse entries)))
+
+(defun eval-log-entries (&key (limit 20))
+  "The last LIMIT entries, oldest first, including the .1 backup after rotation."
+  (let* ((entries (append (%eval-log-file-entries (eval-log-backup-path))
+                          (%eval-log-file-entries (eval-log-path))))
+         (count (min (or limit 20) (length entries))))
+    (if (zerop count)
+        nil
+        (subseq entries (- (length entries) count)))))
 
 (setf *eval-log-hook* #'record-eval-log)
