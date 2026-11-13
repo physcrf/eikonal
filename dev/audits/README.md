@@ -1,4 +1,4 @@
-> 2026-11-10。共 141 个 `check-*.lisp` + 2 个 `check-*.sh`；`--full` 跑其中 139 个核心审计，
+> 2026-11-10。共 142 个 `check-*.lisp` + 2 个 `check-*.sh`；`--full` 跑其中 140 个核心审计，
 > `check-package-workspace`、`check-eikon-cross`、`check-auto-load`、`check-package-api-boundary`
 > 由 `make packages` 调用；`check-font-metrics` / `check-glyph-dump` 有断言，也在 `--full` 里。
 > 数字会随开发变化，权威列表用 `ls check-*`。
@@ -39,7 +39,7 @@ sbcl --non-interactive --load check-document-model.lisp
 表里加一行。承重审计再在 `manifest.sexp` 的 `:audits` 里加路径映射；其余自动算
 未映射（`--changed` 会回落 `--full`）。三处对不上会被 `check-audit-contract` 拦下。
 
-## 审计索引（143 个脚本；`--full` 跑 139 个）
+## 审计索引（144 个脚本；`--full` 跑 140 个）
 
 | 审计 | 覆盖 |
 | --- | --- |
@@ -157,6 +157,7 @@ sbcl --non-interactive --load check-document-model.lisp
 | `check-inspector` | RP1 A2：`inspect-object` 的 buffer/decoration/chat message/普通值形状，平台 `:inspect` 分派与 frame 局部标记 |
 | `check-debugger` | RP1 A4：`*Debugger*` 事后文本（condition/restarts/backtrace/form）、retry 整个 form、三个命令注册 |
 | `check-eval-socket` | RP1 A5：本地 eval socket（:ping/:image-status/:eval/未知 op/无 frame inspect）、0600、开关与 stop |
+| `check-eval-log` | RP1 A5：共享 eval log（ok/失败/batch/关闭不写/socket :eval-log 读回） |
 | `check-render-nodes` | `node-metrics` / `render-node` / surface 绘制（`draw-document` 已删） |
 | `check-revision-keys` | `document-revision` 使用点分类（Q2-A2）：code/ 里每个使用点都在 `revision-keys.sexp` 登记 `:rev`/`:epoch`/`:test`；`:epoch` 处必须真用 `document-edit-epoch`，`:test` 只在 test/ 下 |
 | `check-block-frame` | 块的外框/底色（UD1 Stage 3.2）：代码卡、引用条、表格框/表头底色、嵌套块按 X/Y 偏移绘制（离屏像素） |

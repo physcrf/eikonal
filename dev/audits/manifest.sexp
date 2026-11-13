@@ -114,6 +114,13 @@
            "code/gui/clim-esa/eval-socket.lisp"
            "code/gui/clim-esa/gui-commands.lisp")
    )
+  (:name eval-log
+   :reason "RP1 A5：共享 eval log（ok/失败/batch/关闭/socket 读回）"
+   :paths (
+           "code/gui/clim-esa/eval-log.lisp"
+           "code/gui/clim-esa/eval-socket.lisp"
+           "code/gui/clim-esa/eval.lisp")
+   )
   (:name platform-same-source
    :reason "LM1-B：platform-* 与 help-data 同源"
    :paths (
