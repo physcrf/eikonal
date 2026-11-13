@@ -387,6 +387,12 @@ document surface（除导出）；这些是别的窗口的地盘。
   C-c C-g）、*Debugger*（事后视图 + R/q + 阻塞 restart 选择）、*Inspector*
   （buffer/decoration/node/chat message）都已落地。人的 `*Debugger*` 仍走
   minibuffer 提示而不是面板内按键选择——这是刻意的简化。
+- **agent 引用 eval log**：平台 `:eval-log` + 只读工具 `eval-log`（`runtime-read`，
+  可带 `limit`），agent 能直接读最近条目；四档变为 **11/15/21/33**。
+  `check-eval-log` 9 项、`check-action-space` / `check-agent-eval` 同步。
+- **A5 出口对照**：外部客户端能 eval/inspect/cancel/image-status；agent 能引用
+  eval log；child→live 的**可审批**路径是既有的 `lisp-load-file` /
+  `lisp-load-system`（部署闸 + 工具审批），`:eval-live` 是额外的 opt-in 快路。
 
 ### 2026-11-13 — A5 第一片：本地 eval socket
 
