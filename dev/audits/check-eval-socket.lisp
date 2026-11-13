@@ -17,6 +17,12 @@
 
 (defparameter *socket-path*
   (merge-pathnames "eikonal-socket-probe.sock" (uiop:temporary-directory)))
+(defparameter *state-dir*
+  (merge-pathnames "eikonal-socket-probe-state/" (uiop:temporary-directory)))
+
+;; Token 文件落在 EIKONAL_STATE_DIR；审计直接跑时也要可写。
+(ensure-directories-exist *state-dir*)
+(sb-posix:setenv "EIKONAL_STATE_DIR" (namestring *state-dir*) 1)
 
 (defun socket-request (request)
   (let ((socket (make-instance 'sb-bsd-sockets:local-socket :type :stream)))
