@@ -362,8 +362,13 @@ document surface（除导出）；这些是别的窗口的地盘。
   `text-editing-table`），`R`/`r` 直接 retry、`q` 收起；阻塞提示本身仍走
   minibuffer（`q`/`R`/数字）。`check-debugger` 加 3 项（mode 注册、R/q 绑定），
   共 20 项。
-- **未做**：*Lisp* 的 prompt 输入行、presentation 对象（聊天消息/链接）的
-  inspect 入口（现在 `M-x lisp-inspect` 只解析 decoration/buffer）。留 A4 后续。
+- **`*Lisp REPL*` 输入模式**：新增 `lisp-repl-mode`（父 `lisp-mode`，保留
+  IN-PACKAGE/font-lock）与 `lisp-repl-table`；`*Lisp REPL*` buffer 用它打开，
+  `C-j` / `C-RET` 直接提交输入尾巴（不再只靠 `C-c C-j`）。`check-lisp-mode`
+  50 项。
+- **未做**：*Lisp* 的 prompt 行 / 只读输出区（现在是 header + 内联结果）、
+  TAB 补全；presentation 对象（聊天消息/链接）的 inspect 入口（现在
+  `M-x lisp-inspect` 只解析 decoration/buffer）。留 A4 后续。
 
 ### 2026-11-13 — A5 第一片：本地 eval socket
 
