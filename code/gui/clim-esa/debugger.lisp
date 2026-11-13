@@ -52,6 +52,7 @@
       (let ((buffer (base:make-text-buffer-from-string
                      (debugger-text result) :mode (base:find-mode 'text-mode))))
         (setf (base:buffer-name buffer) "*Debugger*"
+              (base:buffer-mode buffer) (base:find-mode 'debugger-mode)
               (base:buffer-read-only-p buffer) t
               *debugger-buffer* buffer)
         (let ((pane *debugger-pane*))
@@ -173,3 +174,22 @@ a cancelled prompt aborts; %EVAL-ASK-DEBUGGER turns a signalling chooser into
                (setf *debugger-pane* nil)
                (mini:display-message "已收起 *Debugger*。"))
         (mini:display-message "没有打开的 *Debugger*。"))))
+
+;;; ---------------------------------------------------------------------------
+;;; *Debugger* 的局部键表（R 重跑 / q 收起）
+;;; ---------------------------------------------------------------------------
+
+(eikonal.clim:define-command-table debugger-table
+  :inherit-from (text-editing-table))
+
+(base:define-mode debugger-mode
+    (:description "Debugger"
+     :documentation "失败求值的事后视图：R 重跑整个 form，q 收起窗口。"
+     :lighter "Debugger"
+     :priority 10
+     :command-table 'debugger-table)
+  nil)
+
+(bind-key 'debugger-table '(#\R) 'lisp-debugger-retry)
+(bind-key 'debugger-table '(#\r) 'lisp-debugger-retry)
+(bind-key 'debugger-table '(#\q) 'lisp-debugger-quit)
