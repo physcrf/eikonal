@@ -375,8 +375,11 @@ document surface（除导出）；这些是别的窗口的地盘。
 - **inspect 目标**：`M-x lisp-inspect` 现在按 decoration → 光标下的 document
   node → buffer 解析；node 用 `platform-current-state` 的 caret 取，
   没有 frame 时明确 NIL。`check-inspector` 19 项。
-- **未做**：*Lisp* 的 prompt 行（现在是 header + 内联结果）；presentation
-  对象（聊天消息/链接）的 inspect 入口。留 A4 后续。
+- **REPL prompt**：`*Lisp REPL*` 现在以 `;; CL-USER> ` 这样的提示结尾，每次
+  提交把 `;; => 结果` 与下一个 prompt 一起追加（`repl-prompt-string` /
+  `lisp-repl-result-text`）；输入尾巴仍从最新 prompt 之后算。
+  `check-lisp-mode` 55 项。
+- **未做**：presentation 对象（聊天消息/链接）的 inspect 入口。留 A4 后续。
 
 ### 2026-11-13 — A5 第一片：本地 eval socket
 
