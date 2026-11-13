@@ -1,6 +1,14 @@
 ;;; EVAL-REPL --- minibuffer and *Lisp REPL* entry points, history.
 (cl:in-package #:eikonal.editor.base)
 
+(defun repl-prompt-string (package-name)
+  "The *Lisp REPL* prompt line prefix, e.g. ";; CL-USER> "."
+  (format nil ";; ~a> " (or package-name "CL-USER")))
+
+(defun lisp-repl-result-text (text summary package-name)
+  "TEXT plus a result line and the next prompt; the input tail starts after it."
+  (format nil "~a~&;; => ~a~%~a" text summary (repl-prompt-string package-name)))
+
 (defun %lisp-repl-history-path ()
   (merge-pathnames "lisp-repl-history.sexp"
                    (merge-pathnames "_eikonal-fasl/"
@@ -77,7 +85,8 @@
   "Open the *Lisp REPL* input buffer in a split pane (M-x)."
   (let ((buffer (or *lisp-repl-input-buffer*
                     (let ((header
-                            ";; *Lisp REPL* — type forms after this line; C-c C-j evaluates the tail.~%"))
+                            (format nil ";; *Lisp REPL* — C-j / C-RET evaluates the tail.~%~a"
+                                    (repl-prompt-string (package-name *package*)))))
                       (setf *lisp-repl-input-start* (length header))
                       (base:make-text-buffer-from-string
                        header :mode (base:find-mode 'lisp-repl-mode))))))
@@ -148,7 +157,10 @@
                                           :read-eval t
                                           :package package))
                      (summary (eval-result-summary result))
-                     (new-text (format nil "~a~&;; => ~a~%" text summary)))
+                     (new-text (lisp-repl-result-text
+                                text summary
+                                (let ((package (base:buffer-package buffer)))
+                                  (and package (package-name package))))))
                 (setf *last-eval-result* result)
                 (push input *lisp-repl-history*)
                 (when (> (length *lisp-repl-history*) 50)
