@@ -217,11 +217,7 @@
                                 (unless condition
                                   (setf condition caught
                                         restarts (%eval-restarts caught)
-                                        backtrace
-                                        (base:with-optional-value
-                                          (with-output-to-string (stream)
-                                            (sb-debug:print-backtrace
-                                             :stream stream :count 20))))))))
+                                        backtrace (%eval-backtrace-frames))))))
           (when check
             (funcall check form))
           (setf output

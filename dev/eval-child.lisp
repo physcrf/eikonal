@@ -33,16 +33,72 @@
           :message (princ-to-string condition)
           :code "EVAL_FAILED")))
 
+;;; RP1 A2: the bare :CORE child has no eikonal.editor, so it carries its own
+;;; structured frames/restarts instead of borrowing EVAL-BACKTRACE.
+
+(defun probe (thunk)
+  (handler-case (funcall thunk) (error () nil)))
+
+(defun debug-frame-plist (frame index)
+  (let ((debug-fun (probe (lambda () (sb-di:frame-debug-fun frame))))
+        (location (probe (lambda () (sb-di:frame-code-location frame)))))
+    (list :index index
+          :function (and debug-fun
+                         (probe (lambda ()
+                                  (princ-to-string
+                                   (sb-di:debug-fun-name debug-fun)))))
+          :source (and location
+                       (not (sb-di:code-location-unknown-p location))
+                       (probe (lambda ()
+                                (sb-di:debug-source-namestring
+                                 (sb-di:code-location-debug-source location)))))
+          :line nil
+          :form (and location
+                     (not (sb-di:code-location-unknown-p location))
+                     (probe (lambda ()
+                              (sb-di:code-location-form-number location)))))))
+
+(defun child-backtrace (&key (limit 20))
+  (handler-case
+      (let ((frames '())
+            (frame (sb-di:top-frame)))
+        (dotimes (index limit (nreverse frames))
+          (unless frame
+            (return (nreverse frames)))
+          (push (debug-frame-plist frame index) frames)
+          (setf frame (probe (lambda () (sb-di:frame-down frame))))))
+    (error () nil)))
+
+(defun child-restarts (condition)
+  (let ((seen '()) (result '()))
+    (dolist (restart (probe (lambda () (compute-restarts condition))))
+      (let ((raw (probe (lambda () (restart-name restart)))))
+        (when raw
+          (let ((name (if (keywordp raw)
+                          raw
+                          (intern (symbol-name raw) :keyword))))
+            (unless (member name seen :test #'eq)
+              (push name seen)
+              (push (list :name name
+                          :label (string-capitalize (symbol-name name))
+                          :description (princ-to-string restart))
+                    result))))))
+    (nreverse result)))
+
 (defun basic-eval (form package)
   "Bare-CL fallback for :PROFILE :CORE; the workspace path reuses EVAL-FORM."
   (let ((start (get-internal-real-time))
         (condition nil)
+        (restarts nil)
+        (backtrace nil)
         (values nil)
         (output ""))
     (handler-case
         (handler-bind ((error (lambda (caught)
                                 (unless condition
-                                  (setf condition caught)))))
+                                  (setf condition caught
+                                        restarts (child-restarts caught)
+                                        backtrace (child-backtrace))))))
           (setf output
                 (with-output-to-string (stream)
                   (let ((*standard-output* stream)
@@ -61,8 +117,8 @@
                        "")
           :output output
           :condition (condition-plist condition)
-          :restarts nil
-          :backtrace nil
+          :restarts restarts
+          :backtrace backtrace
           :warnings nil
           :image (list :generation 0 :core-id nil :source-hash nil
                        :stale nil :profile :core :loaded-systems nil)
@@ -111,7 +167,7 @@
              :output ""
              :condition (condition-plist condition)
              :restarts nil
-             :backtrace nil
+             :backtrace (child-backtrace)
              :warnings nil
              :image (list :generation 0 :core-id nil :source-hash nil
                           :stale nil :profile :core :loaded-systems nil)

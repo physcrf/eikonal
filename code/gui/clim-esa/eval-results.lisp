@@ -40,6 +40,27 @@ proper REPL buffer; the command path already feeds it).")
    (format nil "~&> ~a~%~a~%" form (eval-result-summary result))))
 
 
+(defun eval-backtrace-text (backtrace &key (limit 20))
+  "Render BACKTRACE for humans.
+
+BACKTRACE is normally the structured frame list from EVAL-FORM.  A string is
+kept for results produced by an older child image, which used to print the
+backtrace."
+  (cond
+    ((null backtrace) "")
+    ((stringp backtrace) backtrace)
+    ((listp backtrace)
+     (with-output-to-string (out)
+       (loop for frame in (if (> (length backtrace) limit)
+                              (subseq backtrace 0 limit)
+                              backtrace)
+             for index from 0
+             do (format out "~2d: ~a~@[  (~a)~]~%"
+                        index
+                        (or (getf frame :function) "(unknown)")
+                        (getf frame :source)))))
+    (t (princ-to-string backtrace))))
+
 (defun format-eval-result (result)
   "Human-readable multi-section view of RESULT for *Lisp*."
   (let ((plist (eval-result-plist result)))
@@ -62,7 +83,7 @@ proper REPL buffer; the command path already feeds it).")
               do (format out "  ~d: ~a~@[ ~s~]~%"
                          index (getf entry :status) (getf entry :form))))
       (when (getf plist :backtrace)
-        (format out "backtrace:~%~a~%" (getf plist :backtrace))))))
+        (format out "backtrace:~%~a~%" (eval-backtrace-text (getf plist :backtrace)))))))
 
 (eikonal.editor.base:define-user-command
     (lisp-show-last-result :name "Show last Lisp result"
@@ -95,7 +116,7 @@ proper REPL buffer; the command path already feeds it).")
         (present-eval-text
          (format nil "~&--- last error ---~%~a~%~%backtrace~%~a~%"
                  condition
-                 (or (getf plist :backtrace) "(no backtrace)"))))))
+                 (eval-backtrace-text (getf plist :backtrace)))))))
 
 
 (eikonal.editor.base:define-user-command

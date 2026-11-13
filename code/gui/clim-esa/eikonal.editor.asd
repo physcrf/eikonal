@@ -175,6 +175,9 @@
                (:file "editor-edit")
                (:file "editor-edit-apply")
                (:file "editor-tools")
+               ;; RP1 A2：agent 的 inspect（buffer / decoration / chat message）；
+               ;; 接在 buffers / gui / chat 之后才能解析它们的访问器。
+               (:file "inspector")
                (:file "read-only-command")
                (:file "chat/chat-transcript-render")
                ;; M-x（执行扩展命令）：先问选择器 provider（smex 包加载时注册），没有
@@ -212,6 +215,8 @@
                ;; PLATFORM-NOTE-IMAGE-LOAD, so the generation counter moves
                ;; before both; EVAL sits between the read/write halves.
                (:file "platform-self")
+               ;; RP1 A2：失败结果的 (:index :function :source ...) 帧；EVAL 用。
+               (:file "eval-backtrace")
                (:file "eval")
                ;; 子镜像求值 / 审计 / 测试运行器；依赖 EVAL 的 helper。
                (:file "eval-child")

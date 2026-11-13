@@ -494,6 +494,43 @@ git head, source hash, stale flag and live image generation."
                         (format out "~a~%" (if (getf row :stale) "stale" "fresh"))
                         (prin1 row out)))))))
          (%editor-tool
+          "inspect"
+          "Inspect a live editor object without changing it: a buffer, one of ~
+its decorations (by index), or a chat message (by index).  Returns type, ~
+slots, elements and the source path, already printed and bounded."
+          (list "target"
+                (list "type" "string" "required" t
+                      "description" "buffer (default), decoration or message.")
+                "buffer"
+                (list "type" "string"
+                      "description" "Buffer name; default is the current buffer.")
+                "index"
+                (list "type" "integer"
+                      "description" "Decoration or message index (default 0)."))
+          (lambda (args exec)
+            (let* ((raw-target (string-downcase (%editor-arg args "target")))
+                   (buffer (%editor-arg args "buffer"))
+                   (index (%platform-arg-value args "index"))
+                   (target (cond ((or (string= raw-target "")
+                                      (string= raw-target "buffer"))
+                                  :buffer)
+                                 ((string= raw-target "decoration") :decoration)
+                                 ((string= raw-target "message") :message)
+                                 (t (error "inspect target 只支持 buffer / ~
+decoration / message，拿到 ~s。" raw-target))))
+                   (row (%platform-query
+                         :inspect
+                         (list :target target
+                               :buffer (and (plusp (length buffer)) buffer)
+                               :index index)
+                         exec)))
+              (list "text"
+                    (with-output-to-string (out)
+                      (let ((*print-circle* t)
+                            (*print-length* 50)
+                            (*print-level* 10))
+                        (prin1 row out)))))))
+         (%editor-tool
           "run-test"
           "Run a FiveAM suite from an eikonal test system in a child SBCL. ~
 Returns tests, failures, failed names, duration and log path."

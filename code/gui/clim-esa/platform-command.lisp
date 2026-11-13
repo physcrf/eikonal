@@ -158,7 +158,8 @@ not a package."
 ;;; ---------------------------------------------------------------------------
 
 (defparameter +platform-frame-local-ops+
-  '(:commands :command :where-is :modes :buffer :selection :node-at-point :document)
+  '(:commands :command :where-is :modes :buffer :selection :node-at-point :document
+    :inspect)
   "这些查询读的是 **frame/buffer 状态**，必须在 frame 线程上跑。
 
 聊天桥在回合线程上调用；其余（`:page` / `:call-command` / 运行时写面）各有自己的
@@ -187,6 +188,11 @@ not a package."
                  (platform-document-summary document
                                             :full (getf args :full)
                                             :limit (or (getf args :limit) 200))))
+    (:inspect (platform-inspect :target (getf args :target)
+                                :buffer (getf args :buffer)
+                                :index (getf args :index)
+                                :limit (getf args :limit)
+                                :frame frame))
     (:page (platform-render-page (getf args :pdf) (or (getf args :page) 1)
                                  :dpi (or (getf args :dpi) 96)
                                  :root (platform-page-root frame)))
