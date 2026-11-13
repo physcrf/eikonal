@@ -169,6 +169,23 @@
            (lisp-mode-keystroke-command
             'eikonal.editor.base::lisp-repl-table '(#\Return :control))))
 
+(check "Lisp 符号补全：CAR 前缀有候选"
+       (let ((names (eikonal.lisp-mode::lisp-symbol-candidates "CAR")))
+         (and (member "CAR" names :test #'string=)
+              (equal names (sort (copy-list names) #'string<)))))
+
+(check "lisp-mode 的 completion-functions 带符号源"
+       (let ((buffer (eikonal.base:make-empty-standard-buffer)))
+         (setf (eikonal.base:buffer-mode buffer)
+               (eikonal.base:find-mode 'eikonal.lisp-mode:lisp-mode))
+         (member (symbol-function 'eikonal.lisp-mode::completion-lisp-symbols)
+                 (eikonal.base:editor-variable buffer 'eikonal.base:completion-functions))))
+
+(check "TAB completes in *Lisp REPL*"
+       (eq 'eikonal.editor.base::complete-at-point
+           (lisp-mode-keystroke-command
+            'eikonal.editor.base::lisp-repl-table '(#\Tab))))
+
 (check "lisp-insert-repl-history is a registered user command"
        (eq :user (eikonal.editor.base:command-visibility
                   'eikonal.editor.base::lisp-insert-repl-history)))
