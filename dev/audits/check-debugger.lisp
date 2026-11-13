@@ -52,7 +52,65 @@
 (check "没有 form 的结果没有可重跑的东西"
        (null (eikonal.editor.base::debugger-retry-result nil)))
 
-(dolist (name '("lisp-debugger" "lisp-debugger-retry" "lisp-debugger-quit"))
+;;; ---------------------------------------------------------------------------
+;;; 阻塞式 restart 选择：注入 chooser，不碰真实 minibuffer
+;;; ---------------------------------------------------------------------------
+
+(check "debugger-choice 解析"
+       (and (eql 0 (eikonal.editor.base::debugger-choice "0" 3))
+            (eq :abort (eikonal.editor.base::debugger-choice "q" 3))
+            (eq :abort (eikonal.editor.base::debugger-choice "" 3))
+            (eq :retry (eikonal.editor.base::debugger-choice "R" 3))
+            (null (eikonal.editor.base::debugger-choice "9" 3))
+            (null (eikonal.editor.base::debugger-choice "x" 3))))
+
+(check "默认不阻塞（*eval-debugger-p* 为 NIL）"
+       (null eikonal.editor.base::*eval-debugger-p*))
+
+(let ((eikonal.editor.base::*eval-debugger-p* t)
+      (eikonal.editor.base::*eval-debugger-choice-function*
+        (lambda (condition restarts)
+          (declare (ignore condition))
+          (position :retry restarts
+                    :key (lambda (entry) (getf entry :name))))))
+  (let ((result (eval* "(restart-case (error \"boom\") (retry () :resumed))")))
+    (check "chooser 选中 restart 时恢复求值"
+           (and (eq (result-status result) :ok)
+                (search ":RESUMED" (eikonal.editor.base:eval-result-printed result))))))
+
+(let ((eikonal.editor.base::*eval-debugger-p* t)
+      (eikonal.editor.base::*eval-debugger-choice-function*
+        (lambda (condition restarts)
+          (declare (ignore condition restarts))
+          :abort)))
+  (check "chooser 选 abort 时返回失败"
+         (eq (result-status (eval* "(error \"aborted\")")) :failed)))
+
+(let ((eikonal.editor.base::*eval-debugger-p* t)
+      (eikonal.editor.base::*eval-debugger-choice-function*
+        (lambda (condition restarts)
+          (declare (ignore condition restarts))
+          :retry))
+      (eikonal.editor.base::*eval-debugger-retry-limit* 3))
+  (setf *debugger-attempts* 0)
+  (let ((result (eval* "(progn (incf *debugger-attempts*) (if (= *debugger-attempts* 1) (error \"again\") :retried))")))
+    (check "chooser 选 retry 时重跑并成功"
+           (and (eq (result-status result) :ok)
+                (search ":RETRIED" (eikonal.editor.base:eval-result-printed result))))))
+
+(let ((eikonal.editor.base::*eval-debugger-p* t)
+      (eikonal.editor.base::*eval-debugger-choice-function*
+        (lambda (condition restarts)
+          (declare (ignore condition restarts))
+          (error "agent eval must not prompt"))))
+  (check "agent 调用不弹 debugger"
+         (eq (eikonal.editor.base:eval-result-status
+              (eikonal.editor.base:eval-form '(error "agent boom")
+                                               :caller :agent :thread :worker))
+             :failed)))
+
+(dolist (name '("lisp-debugger" "lisp-debugger-retry" "lisp-debugger-quit"
+                "lisp-debugger-toggle"))
   (check (format nil "命令 ~a 注册为用户命令" name)
          (let ((row (eikonal.api:platform-command name)))
            (and row (string= name (getf row :name))))))
