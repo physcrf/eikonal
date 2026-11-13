@@ -390,8 +390,12 @@ document surface（除导出）；这些是别的窗口的地盘。
   默认关，`EIKONAL_EVAL_LOG=1` 开；写失败不打断求值；字符串里的换行压成空格
   以保证一行一条。socket 加 `(:op :eval-log :limit N)` 读回最近 N 条。
   `check-eval-log` 6 项（ok/失败/batch/关闭不写/socket eval/socket 读回）。
-- **未做**：child→live 提升；协议版本与 token；日志轮转（文件只增，用户自行清）。
-  这几项留给 A5 后续。
+- **轮转**：默认超过 1 MiB 时把 `eval-log.sexp` 改成 `.1` 备份再重开
+  （`EIKONAL_EVAL_LOG_MAX_BYTES` 可调）；追加与轮转用一把锁串行，读回时
+  `.1` + 当前文件合起来取最近 N 条。`check-eval-log` 加到 8 项。
+- **协议版本**：socket 的每条响应带 `:version 1`；`check-eval-socket` 的 ping
+  断言它。
+- **未做**：child→live 提升、请求 token。这几项留给 A5 后续。
 
 ## 附录 A：人侧键位（A4）
 
