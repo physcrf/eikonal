@@ -145,6 +145,30 @@
             (eq :user (eikonal.editor.base:command-visibility
                        'eikonal.editor.base::lisp-repl-submit))))
 
+(check "lisp-repl-mode is a registered major mode"
+       (not (null (eikonal.base:find-mode 'lisp-repl-mode))))
+
+(defun lisp-mode-keystroke-command (table keystroke)
+  (let ((found nil))
+    (eikonal.clim:map-over-command-table-keystrokes
+     (lambda (menu-name keys item)
+       (declare (ignore menu-name))
+       (when (equal keys keystroke)
+         (setf found (and (eq (eikonal.clim:command-menu-item-type item) :command)
+                          (first (eikonal.clim:command-menu-item-value item))))))
+     (eikonal.clim:find-command-table table))
+    found))
+
+(check "C-j submits the *Lisp REPL* input"
+       (eq 'eikonal.editor.base::lisp-repl-submit
+           (lisp-mode-keystroke-command
+            'eikonal.editor.base::lisp-repl-table '(#\j :control))))
+
+(check "C-RET submits the *Lisp REPL* input"
+       (eq 'eikonal.editor.base::lisp-repl-submit
+           (lisp-mode-keystroke-command
+            'eikonal.editor.base::lisp-repl-table '(#\Return :control))))
+
 (check "lisp-insert-repl-history is a registered user command"
        (eq :user (eikonal.editor.base:command-visibility
                   'eikonal.editor.base::lisp-insert-repl-history)))
