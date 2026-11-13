@@ -1,6 +1,6 @@
 # RP1 — agent 的 eval/test 闭环与 image（人的 REPL 是第二客户端）
 
-> 状态：**in-progress**；A0/A1/A2/A3 已落地；A4 三片（*Debugger* 事后视图 + 阻塞 restart 选择 + 人的 *Inspector*）；A5 第一片（本地 eval socket）。
+> 状态：**in-progress**；A0/A1/A2/A3 已落地；A4 三片（*Debugger* 事后视图 + 阻塞 restart 选择 + 人的 *Inspector*）；A5 第一/二片（本地 eval socket、共享日志、cancel、token、live 提升）。
 > **排序按 AI 收益**：先把 agent 的 `edit → compile → test → inspect → 再改` 闭环做通，
 > 人的 REPL / debugger / inspector UI 放 A4。
 > 上位：[EP1](EP1-eval-protocol.md)（协议）、[architecture.md](../architecture.md) §1.0、
@@ -398,7 +398,13 @@ document surface（除导出）；这些是别的窗口的地盘。
 - **可选 token**：`EIKONAL_REPL_TOKEN=1` 时 socket 启动生成 `<state-dir>/repl.token`
   （0600），请求必须带匹配的 `:token`，否则 `:failed "unauthorized"`；stop 时删掉。
   默认关（socket 文件本身 0600）。`check-eval-socket` 加到 18 项。
-- **未做**：child→live 提升。留给 A5 后续。
+- **child→live 提升**：socket 加 `:eval-live`——把 child 里验证过的 form 在本
+  live image 的 worker 线程重跑，并把 `eval-result` 原样返回；默认关，
+  `EIKONAL_REPL_LIVE=1` 开。纯表达式安全；要改缓冲区仍应走编辑器的命令/桥
+  （这条限制是刻意的，不在 socket 线程里碰 frame 状态）。`check-eval-socket`
+  加到 21 项（默认关、成功、失败带 condition）。
+- **未做 / 后续**：live 提升的逐次审批与 frame 局部版本；A5 的推送式日志
+  （现在客户端主动拉 `:eval-log`）。
 
 ## 附录 A：人侧键位（A4）
 
