@@ -25,12 +25,16 @@ EIKONAL_PACKAGES=0 ./run.sh       # 完全不加载包系统/任何包
 EIKONAL_CHAT=0 ./run.sh           # 不加载聊天后端
 EIKONAL_CHAT_PROFILE=minimal ./run.sh
 EIKONAL_DIRECTORY=/tmp ./run.sh   # 换默认目录（默认是工作区根）
-./run.sh --core                   # 从 _eikonal-fasl/eikonal.core 启动
+./run.sh --core                   # 从 _eikonal-fasl/eikonal.core 启动（warm 约 3.5s）
                                   # 先跑 sbcl --non-interactive --load dev/make-core.lisp
+                                  # 会先预检；core 过期/损坏则打印原因并回退源码
+./run.sh --source                 # 强制源码（默认就是源码；warm 约 7.5s）
 ```
 
 `EIKONAL_RUN` / `EIKONAL_CHAT` / `EIKONAL_CHAT_PROFILE` 的默认值在 `run.sh` 顶部；
-编译产物写到 `_eikonal-fasl/`。
+编译产物写到 `_eikonal-fasl/`。`--core` 只在 core 与源码一致时使用：改了 `code/` 或
+`../eikonal.clim` 后要重新 `make-core`，否则会自动走源码。启动矩阵见
+`./dev/startup-matrix.sh`，细节见 [tasks/ST1](documentation/tasks/ST1-startup-fast.md)。
 
 配置放 `~/.eikonal.d/config.lisp`（像 `.emacs`），开窗时读：
 

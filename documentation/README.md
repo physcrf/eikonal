@@ -96,13 +96,11 @@ G0 修订（§6.1）。
 依赖、出口与文件所有权见 [tasks/README.md](tasks/README.md) §1。三者的 A0/A1/L0 等切片
 已落地，状态以各文件末尾「结果」为准。
 
-2026-11-13 新立 **GS1**（[tasks/GS1-gate-speed.md](tasks/GS1-gate-speed.md)）：门禁
-从旧 15 分钟退到 56 分钟的全量回归与提速；优先级 P0，因为它抬高每个 AI edit → test
-循环的成本。
-
-2026-11-13 另立 **ST1**（[tasks/ST1-startup-fast.md](tasks/ST1-startup-fast.md)）：交互
-启动默认走源码 bootstrap 约 1m34，`--core` 2.8s；规划自动 core + stale 检查，
-目标 warm ≤15s，测试/门禁仍走源码。
+2026-11-13 **GS1**（[tasks/GS1-gate-speed.md](tasks/GS1-gate-speed.md)）与 **ST1**
+（[tasks/ST1-startup-fast.md](tasks/ST1-startup-fast.md)）建立并同日收口：门禁文档里的
+56m/50m 是冷 fasl 缓存数字，warm 全量 **223–229s / 136 项 / 0 失败**；启动 warm 源码
+**7.5s**、`--core` **3.5s**。`--core` 改为预检 + 过期/损坏回退源码（core + 开窗的
+`MEMORY-FAULT` 已在 eikonal.clim 修掉）；默认仍走源码，测试/门禁不变。
 
 W1–W4、LP1、DS1、CL1、再奠基路线与更早的 UD1/WB1/EV1/Q1 均已完成并归档，完整索引见
 [archive/README.md](archive/README.md)。新工作按 [status.md](status.md) §3 缺口排队。

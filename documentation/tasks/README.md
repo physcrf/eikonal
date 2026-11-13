@@ -45,8 +45,8 @@ W0（路线收口：P2 判据、本队列）已于 2026-11-06 随文档更新完
 | [EP1](EP1-eval-protocol.md) | eval 协议：**agent 第一**，人 / 页面 / 配置共用 | in-progress | 结构化 `eval-result`；child 默认；live 审批；API v14 | `code/api/`、`code/gui/clim-esa/eval.lisp`、`code/package/manifest.lisp` |
 | [RP1](RP1-repl-image.md) | agent 的 eval/test 闭环 + image；人的 REPL 是 A4 | in-progress | `eval` / `run-test` / `run-audit` / `inspect` / `image-status` / child / core | `code/gui/clim-esa/eval*.lisp`、`image.lisp`、`inspector.lisp`、`debugger.lisp`、`repl.lisp`、`code/chat/harness/`、`run.sh`、`dev/` |
 | [LM1](LM1-lisp-mode.md) | 宿主 Lisp 模式：核心自带 `eikonal.lisp-mode`，不新开仓库；package / reader / eval-defun 先行，font-lock 后置 | in-progress | `EIKONAL_PACKAGES=0` 下 `.lisp` 仍是 `lisp-mode`；agent 能按包 eval-defun、xref；font-lock 不阻塞 0.1.0 | `code/lisp-mode/`、`code/gui/clim-esa/eikonal.editor.asd`、`dev/audits/check-lisp-mode.lisp` |
-| [GS1](GS1-gate-speed.md) | 门禁速度与全量回归：旧 15 分钟 → 当前 56 分钟的对照、headless core、分组/并行、失败与环境 | in-progress | 全量全绿；warm 8 路 ≤15m 或写清不可达的账；core 只用于 headless | `dev/check-all.sh`、`dev/audits/groups.sexp`、`dev/make-core.lisp`、`dev/bootstrap*.lisp`、`dev/README.md` |
-| [ST1](ST1-startup-fast.md) | 交互启动速度：默认源码 1m34 vs core 2.8s；自动 core + stale 检查、Quicklisp 双重加载、包加载 | design | warm `./run.sh` ≤15s；stale core 不静默使用；`EIKONAL_RUN=0` 仍源码 | `run.sh`、`run.lisp`、`dev/make-core.lisp`、`dev/bootstrap*.lisp`、`dev/README.md` |
+| [GS1](GS1-gate-speed.md) | 门禁速度与全量回归：旧 15 分钟 → 当前 56 分钟的对照、headless core、分组/并行、失败与环境 | completed | 全量全绿；warm 8 路 ≤15m 或写清不可达的账；core 只用于 headless | `dev/check-all.sh`、`dev/audits/groups.sexp`、`dev/make-core.lisp`、`dev/bootstrap*.lisp`、`dev/README.md` |
+| [ST1](ST1-startup-fast.md) | 交互启动速度：warm 源码 7.5s vs core 3.5s；`--core` 预检 + 回退取代自动 core；Quicklisp 单次加载 | completed | warm `./run.sh` ≤15s；stale core 不静默使用；`EIKONAL_RUN=0` 仍源码 | `run.sh`、`run.lisp`、`dev/make-core.lisp`、`dev/bootstrap*.lisp`、`dev/README.md` |
 
 **AI 收益优先的顺序：**
 
@@ -66,7 +66,9 @@ P0 的验收条件。
 
 LM1 是**核心系统**，不是可安装包：没有 `eikonal-package.sexp`、没有 `:api-version`、
 不新开 `../eikonal.lisp/`。它随 `eikonal.editor` 一起构建，`EIKONAL_PACKAGES=0` 时也在。
-EP1/RP1/LM1 的 A0/A1/L0 等切片已落地；GS1 是 2026-11-13 新立的门禁速度/回归任务。
+EP1/RP1/LM1 的 A0/A1/L0 等切片已落地。GS1 / ST1 于 2026-11-13 建立并同日收口：
+warm 全量 **223–229s / 136 项 / 0 失败**，warm 启动源码 **7.5s**、`--core` **3.5s**；
+文档里的 56m / 1m34 是冷 fasl 缓存数字（见两份任务的结果节）。
 状态以各文件末尾「结果」为准，不要按标题的状态词当成未开工。
 
 W1–W4 与 LP1 的完整结果、遗留与先后理由见各自归档文件

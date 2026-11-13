@@ -315,6 +315,21 @@ PPM 是中间产物（一张 6MB），不入库；`snapshots/` 只留**文档真
 
 ## 二、怎么跑
 
+### 启动（run.sh）
+
+```sh
+./run.sh                      # 默认源码；warm 约 7.5s（9 包 + chat）
+./run.sh --core               # warm 约 3.5s；先预检，过期/损坏回退源码并打印原因
+./run.sh --source             # 强制源码
+./dev/startup-matrix.sh       # warm 矩阵；--cold 另测一次冷编译
+```
+
+`--core` 的预检是 0.2s 的 `sbcl --core ... image-status`：core 能恢复、git 内容一致、
+`../eikonal.clim` 不比 core 新，才真正用它。`EIKONAL_CORE=0` 关 core；
+`EIKONAL_CORE=/path` 换路径。**改了 `code/` 或 clim 后要重跑
+`sbcl --non-interactive --load dev/make-core.lisp`**，否则会回退源码。冷启动的
+1m30 是重新编译 fasl 的一次性成本，core 也要先编译才能 dump；它不是 warm 常态。
+
 ### 审计（不开窗，几十秒到一两分钟）
 
 ```sh

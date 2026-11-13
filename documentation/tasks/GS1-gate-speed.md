@@ -1,8 +1,12 @@
 # GS1 — Gate 速度与全量回归
 
-> 状态：**in-progress**；2026-11-13 建立。
+> 状态：**completed**；2026-11-13 建立，同日收口。
 > **排序按 AI 收益**：agent 每次改完都要跑门禁；全量从 15 分钟退到 56 分钟，
 > 直接抬高每个 edit → test 循环的成本。
+> **结论（2026-11-13 warm 复测）**：`--full --grouped --jobs 8` 136 项、**223–229s**、
+> 0 失败 0 重跑——15 分钟目标已满足。文档里的 56m16 / 50m22 是**冷 fasl 缓存**
+> （pull 后全部重编译）的数字；warm 下单个 bootstrap 只有 2.3s。唯一真红是
+> `run-test` 同秒文件名撞车，已修（见 §7）。
 > 上位：[status.md](../status.md)、[engineering-roadmap.md](../engineering-roadmap.md)
 > §Q2（验证可信 / 失败可见 / 面积）、[RP1](RP1-repl-image.md)（agent 的 eval/test 闭环）、
 > [LM1](LM1-lisp-mode.md)（宿主 Lisp 模式）。
@@ -20,34 +24,35 @@
 ### 1.1 全量
 
 - 命令：`./dev/check-all.sh --full --grouped --jobs 8`
-- 最近一次完整跑：**56m16s**，136 个审计，131 过 / 5 失败。
-- 旧基线（2026-11-10，127 个审计）：
-  - 8 路：**6m25s**
-  - grouped 串行：**14m53s**
+- **warm 复测（2026-11-13）**：**223s**（19:44:47→19:48:30）与 **229s**（19:50:46→19:54:35），
+  均 136 项、**0 失败 0 重跑**。
+- 冷缓存（pull 后首次 / 隔离缓存）：56m16s（131/136）、修复后 50m22s（134/136）。
+  差异来自全量重编译，不是审计本身变慢。
+- 旧基线（2026-11-10，127 个审计）：8 路 **6m25s**；grouped 串行 **14m53s**。
 
 ### 1.2 关键耗时事实
 
 | 事实 | 数字 / 依据 |
 | --- | --- |
-| 单次 `dev/bootstrap.lisp` | 约 **1m18**（本机，warm fasl） |
-| 单审计 `check-lisp-mode` | 约 **1m20**（bootstrap 为主；检查本身 47 项） |
-| 全量中单审计数量 | **96** 个（40 个进组） |
-| 分组 `editor-core`（16 个） | 源加载 **1m50s**；core 手动 **约 30s** |
-| 单审计从 core 启动 | **0.9s**（`check-lisp-mode` 47/47） |
-| `self-hosting` | **7m43s**（cold build + `make check`） |
-| `image-animation-*` | Quicklisp 打不开只读的 `salza2-2.1.tgz` |
+| 单次 `dev/bootstrap.lisp` | warm **2.3s**；冷（fasl 全失效）约 **1m30** |
+| 单审计 `check-lisp-mode` | warm 约 **2–5s**（bootstrap 2.3s + 检查）；组内 0.9s |
+| 全量中单审计数量 | **86** 个（50 个进组，136 − 50） |
+| 分组 `editor-core`（16 个） | warm 源加载约 **30s**；core 手动约 30s |
+| 单审计从 core 启动 | **0.28s**（无包；`check-lisp-mode` 47/47） |
+| `self-hosting` | warm **27.9s**（冷缓存时才 7m43） |
+| `image-animation-*` | 已解包 `salza2` 等依赖，2026-11-13 复跑 7/7、11/11 绿 |
 
 ### 1.3 已知不是原因
 
-- lisp-mode 只多 1 个审计；组内 **912ms / 47 checks**，不解释 15m → 56m。
-- 单审计检查和分组检查数字正常；主要成本是进程启动 + bootstrap + 串行/重跑。
+- lisp-mode 只多 1 个审计；组内 **207ms / 47 checks**，不解释任何分钟级差异。
+- 单审计检查和分组检查数字正常；冷缓存的成本是进程启动 + **重编译**，不是断言。
 
-### 1.4 已知硬限制
+### 1.4 已知硬限制（2026-11-13 修订）
 
-- **core 不能用于 SDL/CLIM/frame 审计**：从 core 恢复后创建 frame/port 会触发
-  `SB-SYS:MEMORY-FAULT-ERROR`（`SDL2-GET-DISPLAY-BOUNDS`）。
-- core 只适合 headless 审计；core 失败回退源加载会重新付 80s，不能无脑回退。
-- 旧 15 分钟基线尚未在**同条件、warm fasl** 下复现；旧 worktree 冷缓存对照无效。
+- core + frame 曾必崩：`eikonal.sdl2::*user-event-id*` 的 foreign 指针不随 core dump；
+  已在 eikonal.clim 用 `sb-ext:*init-hooks*` 重建，`check-document-window` 从 core 36/36。
+- 但 gate **不接 core**：warm 全量约 230s，远低于 15m，不承担审计分类风险。
+- core 失败回退源加载会重新付 2.3s（warm），可接受；冷缓存下不划算。
 
 ## 2. 目标与非目标
 
@@ -204,24 +209,38 @@
   self-hosting/审计集，或不同超时/缓存条件；
 - GS1-B 下一步要找 **2026-11-10 当天的 commit**，而不是假设 `1ee041e9` 就是基线。
 
-## 7.1 下一步（2026-11-13）
+## 7.1 收口（2026-11-13）
 
-1. **image 依赖缓存**：
-   - 失败不是断言，是 `salza2` / `zpng` / `skippy` / `ieee-floats` 等归档缺失；
-   - `.sbclrc` 会先加载 `~/.quicklisp`，导致 `EIKONAL_QUICKLISP_HOME` 被
-     `*quicklisp-home*` 的 `defvar` 固定；
-   - 计划：bootstrap 先设 checkout/fasl/output translations，再加载 Quicklisp；
-     支持 workspace 内可写 Quicklisp home；用 `--no-userinit` 验证 image 两个审计。
-2. **启动**另立 [ST1](ST1-startup-fast.md)：默认源码 1m34、core 2.8s；不在 GS1 里混。
-3. **headless core**：image 修完后，再评估 safe 审计名单，不碰 SDL/CLIM。
-4. 重新跑全量，目标仍是全绿且 ≤15m；达不到则更新每段账。
+1. **image 依赖缓存**：环境里 `salza2` / `zpng` / `skippy` / `ieee-floats` 已解包到
+   `~/.quicklisp/dists/quicklisp/software/`，两条 image 审计单独复跑 7/7、11/11 绿；
+   不再需要可写 Quicklisp home 才能过。`EIKONAL_QUICKLISP_HOME` 仍作为可选开关保留。
+2. **启动**另立 [ST1](ST1-startup-fast.md)：warm 源码 7.5s、core 3.5s；目标已满足，
+   只修了 `--core` 预检与 core + 开窗崩溃。
+3. **headless core 接 gate**：**不做**——warm 全量约 230s，远低于 15m；不承担
+   审计分类（safe/unsafe）的风险。
+4. 全量重跑：136 项、229s、0 失败 0 重跑，见下。
 
-## 8. 阻塞
+### 2026-11-13 — warm 全量（真实 checkout，收口）
 
-- 旧 15 分钟基线缺同条件 warm cache；当前 worktree 的旧 gate 无法直接对照。
-- 旧 commit `1ee041e9` 也有 self-hosting 300s timeout，不能直接当 15 分钟基线。
-- SDL/CLIM 与 SBCL core 的 FFI 状态不兼容，core 只能做 headless。
-- Quicklisp 缓存在 session 沙箱外只读，image 审计缺 `salza2`。
+- `--full --grouped --jobs 8`：**223s**（19:44:47→19:48:30）与 **229s**（19:50:46→19:54:35），
+  136 项，**0 失败 0 重跑**，
+  `CHECK-ALL-OK`。
+- 冷缓存对照：同一命令在 pull 后 / 隔离缓存下 50m22、56m16——差异是全量重编译，
+  不是审计变慢；warm 下单个 `dev/bootstrap.lisp` 只有 2.3s。
+- 唯一真红（修复前）：eval-core 组的 `check-eval-protocol`。`run-test` 文件名只含
+  「系统名 + 秒」，同秒两次调用撞 `.log`（`:if-exists :error` → `FILE-EXISTS`）。
+  已改成系统名 + 秒 + PID + 进程内计数器；审计加 1 项 stamp 唯一性断言，
+  24/24 连跑 3 次绿。
+- `self-hosting` warm **27.9s**（不是 7m43）：它内部的 `make check` 也吃 warm fasl。
+- image-animation 两条：Quicklisp 依赖已解包，单独复跑绿。
+
+## 8. 阻塞（已清）
+
+- 旧 15 分钟基线：warm 复测直接约 230s，15m 目标已满足；不再需要旧 worktree 对照。
+- SDL/CLIM 与 core：崩溃根因是 `*user-event-id*` 的 foreign 指针，已在 eikonal.clim
+  用 init hook 修掉；但 gate 仍不接 core（不划算，见 §7.1）。
+- Quicklisp 只读：依赖已在本地解包；`--no-userinit` + `EIKONAL_QUICKLISP_HOME`
+  让 run.sh 可换 home，审计仍走 `.sbclrc`。
 
 ## 9. 不变量
 
@@ -229,4 +248,4 @@
 - core 只用于 headless；SDL/CLIM 审计必须源加载；
 - 失败重跑不能掩盖真实失败；
 - `--full` 的审计覆盖不下降；
-- 每次提速都要有 old/current 对照与可复现命令。
+- 每次提速都要有 old/current 对照与可复现命令（warm / cold 分开写）。

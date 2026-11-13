@@ -7,6 +7,8 @@
 > 2026-11-10 按 `eikonal` 基线 `1da45ac2`（0.4.1 内容）与 `eikonal.clim`
 > `b1adb3a` 核对过的组合。CL1 之后 `eikonal.clim` 改用树内
 > `eikonal.clim.line-buffer`，不再需要同级 `../cluffer` checkout。
+> 2026-11-13：`eikonal.clim` 修 core 恢复后的 foreign 指针（`58e5433`，core + 开窗
+> 不再 `MEMORY-FAULT`）；eikonal 侧无 API 变化，运行时 API 仍是 15。
 > 运行时 API 仍是 15。API 15 的边界检查见
 > `dev/audits/check-package-api-boundary.lisp`。
 >
@@ -19,7 +21,7 @@
 | 目录 | 系统前缀 | 角色 | 本表基线 |
 | --- | --- | --- | --- |
 | `eikonal/` | `eikonal.*` | 编辑器、包、文档 | `1da45ac2`（0.4.1，验证于 2026-11-10） |
-| `eikonal.clim/` | `eikonal.clim*`、`eikonal.sdl2` | CLIM fork、SDL2 后端与绑定 | `b1adb3a` |
+| `eikonal.clim/` | `eikonal.clim*`、`eikonal.sdl2` | CLIM fork、SDL2 后端与绑定 | `58e5433` |
 | `eikonal.harness/` | `eikonal.harness.*` | 模型 / 工具 / 回合运行时 | `03aeec6` |
 
 `eikonal.clim` 是必需品；`eikonal.harness` 在默认 `EIKONAL_CHAT=1` 时是必需品，

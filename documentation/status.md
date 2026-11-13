@@ -1,6 +1,6 @@
 # 当前状态
 
-> 状态：current；最后核对：2026-11-12（0.4.1 已发布；HEAD 含对话按工作区落盘 / `C-x l`）。
+> 状态：current；最后核对：2026-11-13（0.4.1 已发布；`--core` 预检 + 开窗修复；`run-test` 同秒撞名修复）。
 > **本文是状态的唯一事实源**：能力矩阵、已知缺口、当前验证结果只在这里维护。
 > 逐日验证记录归档在 [history/2026-11-verification-log.md](history/2026-11-verification-log.md)；
 > 其他文档只写设计与做法，不复制状态表。
@@ -8,7 +8,8 @@
 > 近期收口：UD1/WB1（2026-11-05）、DS1/CL1（2026-11-10）、0.3.1/0.4.x 的命令层与 API
 > 收缩；细节见 [CHANGELOG.md](../CHANGELOG.md)、[releases/](releases/) 与
 > [archive/README.md](archive/README.md)。2026-11-12 对话按工作区分层、`C-x l` 切换；
-> 0.2.0 计划、T8 与迁移期文档已归档，缺口以本文 §3 为准。
+> 2026-11-13 GS1/ST1 收口（全量 223–229s、启动 warm 7.5s）；0.2.0 计划、T8 与迁移期文档已归档，
+> 缺口以本文 §3 为准。
 
 ## 0. 一句话（0.4.1）
 
@@ -18,8 +19,10 @@
 [CHANGELOG.md](../CHANGELOG.md)。
 
 - 版本：核心（含内置主题与 `eikonal.typesetting`）`0.4.1`；包 `0.4.0`；运行时 API 15。
-- 门禁：最近完整记录 127/127（2026-11-10，6m25s）；HEAD 当前 `--full` 136 项，
-  2026-11-12 文档对齐验证了结构 22/22、`BUILD-OK` 与文档审计，未重跑全量。
+- 门禁：**136/136，`--full --grouped --jobs 8`，223–229s，0 失败 0 重跑**（2026-11-13，warm）；
+  冷 fasl 缓存下的 56m/50m 数字不再代表现状（见 [tasks/GS1](tasks/GS1-gate-speed.md) §7）。
+- 启动：warm 源码 **7.5s**、`--core` **3.5s**；`--core` 过预检（core 恢复 + `image-status`
+  + clim mtime），过期/损坏回退源码（见 [tasks/ST1](tasks/ST1-startup-fast.md)）。
 - 包测试与边界：`check-package-repos.sh` exit 0（2026-11-10）。
 - CL1 细节见 [archive/2026-11-CL1-remove-cluffer-from-clim.md](archive/2026-11-CL1-remove-cluffer-from-clim.md)；
   0.2.0/拆包等历史见 [CHANGELOG.md](../CHANGELOG.md) 与 [archive/README.md](archive/README.md)。
@@ -47,11 +50,11 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
 (asdf:test-system "eikonal.editor")     # 等价于 make audit
 ```
 
-最近一次完整记录（2026-11-10，0.4.1）：`./dev/check-all.sh --full` → **127/127 CHECK-ALL-OK**
-（分组，组间并行 + min(nproc,8) 路，21:52:58→21:59:23，**6m25s**，0 次重跑）；`make check` 绿；
-2026-11-12 文档对齐复跑：结构 22/22、`BUILD-OK`，`check-doc-facts` / `check-doc-links` /
-`check-retired-terms` / `check-documentation-coverage` / `check-audit-contract` 全绿；
-`--full` 136 项的完整重跑未做（冷启动的 platform-self 自举构建耗时较长）。
+最近一次完整记录（2026-11-13，warm）：`./dev/check-all.sh --full --grouped --jobs 8` →
+**136/136 CHECK-ALL-OK**（223s、229s 两次，0 失败 0 重跑）；`make check` 绿。
+同一命令在冷 fasl 缓存（pull 后全部重编译）下是 50m22 / 56m16，不代表 warm 现状
+（见 [tasks/GS1](tasks/GS1-gate-speed.md) §7）。启动 warm：源码 7.5s、`--core` 3.5s
+（见 [tasks/ST1](tasks/ST1-startup-fast.md) §1）。
 `make packages` / `make workspace` 的最近结果见发布说明与 `dev/.gate.log`。
 
 逐日验证记录（2026-11-02～2026-11-10，含每次审计数、耗时与已知红）已归档：
