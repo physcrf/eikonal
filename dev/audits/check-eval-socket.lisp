@@ -64,6 +64,31 @@
                 (and (eq (getf row :status) :failed)
                      (stringp (getf row :error))
                      (plusp (length (getf row :error))))))
+       (let ((slow-result nil)
+             (id "slow-eval"))
+         (let ((client
+                 (bt:make-thread
+                  (lambda ()
+                    (setf slow-result
+                          (socket-request
+                           (list :op :eval :id id :form "(sleep 5)"
+                                 :profile "core" :timeout 30))))
+                  :name "socket slow eval")))
+           (let ((cancelled nil))
+             (loop repeat 30
+                   do (sleep 0.1)
+                      (let ((row (socket-request (list :op :cancel :id id))))
+                        (when (eq (getf row :status) :ok)
+                          (setf cancelled row)
+                          (return))))
+             (check "cancel 命中在跑的 child"
+                    (and cancelled (equal id (getf cancelled :cancelled)))))
+           (bt:join-thread client)
+           (check "被 cancel 的 eval 以失败返回"
+                  (eq (getf slow-result :status) :failed))))
+       (check "cancel 未知 id 明确失败"
+              (let ((row (socket-request '(:op :cancel :id "nope"))))
+                (eq (getf row :status) :failed)))
        (check "EIKONAL_REPL_SOCKET 默认关"
               (let ((saved (uiop:getenv "EIKONAL_REPL_SOCKET")))
                 (unwind-protect
