@@ -47,6 +47,19 @@
     "check-chat-history.lisp"
     "check-chat-summary.lisp"
     "check-chat-render-cache.lisp"))
+  (:name "eval-core"
+   :reason "eval/命令/查询/文档覆盖的 headless 审计；只依赖 eikonal.editor"
+   :audits
+   ("check-eval-protocol.lisp"
+    "check-command-argument-types.lisp"
+    "check-query-errors.lisp"
+    "check-revision-keys.lisp"
+    "check-init-file.lisp"
+    "check-foreign-objects.lisp"
+    "check-document-editor.lisp"
+    "check-document-bypass.lisp"
+    "check-documentation-coverage.lisp"
+    "check-info.lisp"))
   (:name "editor-core"
    :reason "编辑核心；eikonal.editor 基座（含 math/rich-text 的剪贴板与键表）"
    :audits

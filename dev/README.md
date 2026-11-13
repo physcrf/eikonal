@@ -339,9 +339,10 @@ done
 
 `dev/grouped-audits.lisp` 在一个镜像里顺序 load 组内审计，省掉每个审计一次的
 SBCL 启动与 quickload；`dev/audits/groups.sexp` 是**人工策展**的成员表
-（`dev/grouped-audits.py` 供 shell 读取）。2026-11-13：4 组 40 个审计
-（document-core 14、typesetting 4、chat-model 6、editor-core 16，含
-`check-lisp-mode`），每组都用 `--no-grouped` 对拍过，逐项 checks 一致、0 失败。
+（`dev/grouped-audits.py` 供 shell 读取）。2026-11-13：5 组 50 个审计
+（document-core 14、typesetting 4、chat-model 6、eval-core 10、
+editor-core 16，含 `check-lisp-mode`），每组都用 `--no-grouped` 对拍过，
+逐项 checks 一致、0 失败。
 
 2026-11-13 起 `dev/bootstrap.lisp` 幂等：第一次 load 走
 `dev/bootstrap-body.lisp`，之后同一镜像里的审计脚本再 load 只做 no-op。分组

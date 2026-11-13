@@ -102,7 +102,7 @@
 ### GS1-D — 分组与并行
 
 - 把更多**同基座、headless、不污染全局**的审计编进组；
-- 现有组：document-core 14、typesetting 4、chat-model 6、editor-core 16；
+- 现有组：document-core 14、typesetting 4、chat-model 6、eval-core 10、editor-core 16；
 - 新组先按 `groups.sexp` 规则人工策展，逐项与单跑对拍；
 - 检查 `--jobs 8` 的实际并行度：串行名单、组进程、private fasl 复制是否把槽占满；
 - 目标：单审计进程数下降，组内 bootstrap 只付一次。
@@ -174,6 +174,7 @@
 - `eval.lisp` / `eval-commands.lisp` 拆分，文件大小 / ignore-errors 棘轮通过；
 - `C-c C-c` 冲突修复（compile 改 `C-c C-m`）；
 - `self-hosting` 的 `editor-window` 签名修复；`self-hosting` 3/3、7m43s；
+- 新增 `eval-core` 组（10 个 headless 审计，与单跑对拍 10/10、0 失败）；
 - 手动 core：单审计 0.9s、`editor-core` 组约 30s；
 - core 全量实验证明 SDL 审计不安全，已回滚 gate 的 `--core` 实验。
 
