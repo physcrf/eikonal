@@ -115,6 +115,26 @@
          (let ((row (eikonal.api:platform-command name)))
            (and row (string= name (getf row :name))))))
 
+(defun debugger-keystroke-command (keystroke)
+  (let ((found nil))
+    (eikonal.clim:map-over-command-table-keystrokes
+     (lambda (menu-name keys item)
+       (declare (ignore menu-name))
+       (when (equal keys keystroke)
+         (setf found (and (eq (eikonal.clim:command-menu-item-type item) :command)
+                          (first (eikonal.clim:command-menu-item-value item))))))
+     (eikonal.clim:find-command-table 'eikonal.editor.base::debugger-table))
+    found))
+
+(check "debugger-mode 已注册"
+       (not (null (eikonal.base:find-mode 'debugger-mode))))
+
+(check "*Debugger* 里 R 绑定到 retry"
+       (eq 'eikonal.editor.base::lisp-debugger-retry (debugger-keystroke-command '(#\R))))
+
+(check "*Debugger* 里 q 绑定到 quit"
+       (eq 'eikonal.editor.base::lisp-debugger-quit (debugger-keystroke-command '(#\q))))
+
 (unless (report-audit :label "debugger 检查")
   (uiop:quit 1))
 (format t "~&@@@ DEBUGGER-OK~%")
