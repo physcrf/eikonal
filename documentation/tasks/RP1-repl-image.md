@@ -375,10 +375,16 @@ document surface（除导出）；这些是别的窗口的地盘。
   （child，走 `platform-eval-child`，支持 profile/package/timeout/restart）、
   `:inspect`（frame 局部；无 frame 时明确失败）。请求只在校读时绑到 KEYWORD，
   求值不受影响。
-- 审计 `check-eval-socket`：10 项（文件存在 / 0600、ping、image-status、core
-  child eval、未知 op、无 frame inspect、开关默认与 =1、stop 后删文件）。
-- **未做**：`:cancel`、共享 eval log、child→live 提升；协议版本与 token 也留给
-  A5 后续。
+- `:cancel`：socket 每个连接一个线程；请求带 `:id` 时，child 进程登记进
+  `*eval-child-inflight*`，另一条连接可以 `(:op :cancel :id "...")` 杀掉它，
+  正在等待的 eval 以 `:failed` 返回。未登记的 id 明确失败。
+- 顺手修掉一个真 bug：`sb-ext:process-kill` 收的是**信号编号**而不是 `:sigkill`；
+  原先超时/取消的 kill 被 `with-optional-value` 吞掉，child 其实从没被杀过。
+  现在超时与取消都真的会杀进程。
+- 审计 `check-eval-socket`：13 项（文件存在 / 0600、ping、image-status、core
+  child eval、未知 op、无 frame inspect、cancel 命中、被取消的 eval 失败、
+  未知 id、开关默认与 =1、stop 后删文件）。
+- **未做**：共享 eval log、child→live 提升；协议版本与 token 也留给 A5 后续。
 
 ## 附录 A：人侧键位（A4）
 
