@@ -1,6 +1,6 @@
 # RP1 — agent 的 eval/test 闭环与 image（人的 REPL 是第二客户端）
 
-> 状态：**design**；2026-11-12 建立，未开工。
+> 状态：**in-progress**；A0/A1/A3 已落地；2026-11-12 建立，未开工。
 > **排序按 AI 收益**：先把 agent 的 `edit → compile → test → inspect → 再改` 闭环做通，
 > 人的 REPL / debugger / inspector UI 放 A4。
 > 上位：[EP1](EP1-eval-protocol.md)（协议）、[architecture.md](../architecture.md) §1.0、

@@ -89,12 +89,16 @@ P0–P4 全部落地；门禁结果以 `dev/.gate.log` 为准），见
 只剩 B4 连续绿是墙钟项；它重开的 [document-contract.md](document-contract.md) §6 已按
 G0 修订（§6.1）。
 
-2026-11-12 另立三个 **design** 窗口：[EP1](tasks/EP1-eval-protocol.md)（eval 协议）、
+2026-11-12 另立三个 **in-progress** 窗口：[EP1](tasks/EP1-eval-protocol.md)（eval 协议）、
 [RP1](tasks/RP1-repl-image.md)（agent 的 eval/test 闭环 + image）、
 [LM1](tasks/LM1-lisp-mode.md)（核心自带的宿主 Lisp 模式，不新开仓库）。排序按 **AI
 收益**：先把 agent 的结构化 eval / child / test 闭环做通，人的 REPL 与 font-lock 后置；
-依赖、出口与文件所有权见 [tasks/README.md](tasks/README.md) §1。三者都未开工，不要当成
-已实现。
+依赖、出口与文件所有权见 [tasks/README.md](tasks/README.md) §1。三者的 A0/A1/L0 等切片
+已落地，状态以各文件末尾「结果」为准。
+
+2026-11-13 新立 **GS1**（[tasks/GS1-gate-speed.md](tasks/GS1-gate-speed.md)）：门禁
+从旧 15 分钟退到 56 分钟的全量回归与提速；优先级 P0，因为它抬高每个 AI edit → test
+循环的成本。
 
 W1–W4、LP1、DS1、CL1、再奠基路线与更早的 UD1/WB1/EV1/Q1 均已完成并归档，完整索引见
 [archive/README.md](archive/README.md)。新工作按 [status.md](status.md) §3 缺口排队。

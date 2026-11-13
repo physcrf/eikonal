@@ -42,14 +42,15 @@ W0（路线收口：P2 判据、本队列）已于 2026-11-06 随文档更新完
 
 | 序号 | 窗口 | 状态 | 出口判据 | 文件所有权 |
 | --- | --- | --- | --- | --- |
-| [EP1](EP1-eval-protocol.md) | eval 协议：**agent 第一**，人 / 页面 / 配置共用 | design | 结构化 `eval-result`；child 默认；live 审批；API v14 | `code/api/`、`code/gui/clim-esa/eval.lisp`、`code/package/manifest.lisp` |
-| [RP1](RP1-repl-image.md) | agent 的 eval/test 闭环 + image；人的 REPL 是 A4 | design | `eval` / `run-test` / `run-audit` / `inspect` / `image-status` / child / core | `code/gui/clim-esa/eval*.lisp`、`image.lisp`、`inspector.lisp`、`debugger.lisp`、`repl.lisp`、`code/chat/harness/`、`run.sh`、`dev/` |
-| [LM1](LM1-lisp-mode.md) | 宿主 Lisp 模式：核心自带 `eikonal.lisp-mode`，不新开仓库；package / reader / eval-defun 先行，font-lock 后置 | design | `EIKONAL_PACKAGES=0` 下 `.lisp` 仍是 `lisp-mode`；agent 能按包 eval-defun、xref；font-lock 不阻塞 0.1.0 | `code/lisp-mode/`、`code/gui/clim-esa/eikonal.editor.asd`、`dev/audits/check-lisp-mode.lisp` |
+| [EP1](EP1-eval-protocol.md) | eval 协议：**agent 第一**，人 / 页面 / 配置共用 | in-progress | 结构化 `eval-result`；child 默认；live 审批；API v14 | `code/api/`、`code/gui/clim-esa/eval.lisp`、`code/package/manifest.lisp` |
+| [RP1](RP1-repl-image.md) | agent 的 eval/test 闭环 + image；人的 REPL 是 A4 | in-progress | `eval` / `run-test` / `run-audit` / `inspect` / `image-status` / child / core | `code/gui/clim-esa/eval*.lisp`、`image.lisp`、`inspector.lisp`、`debugger.lisp`、`repl.lisp`、`code/chat/harness/`、`run.sh`、`dev/` |
+| [LM1](LM1-lisp-mode.md) | 宿主 Lisp 模式：核心自带 `eikonal.lisp-mode`，不新开仓库；package / reader / eval-defun 先行，font-lock 后置 | in-progress | `EIKONAL_PACKAGES=0` 下 `.lisp` 仍是 `lisp-mode`；agent 能按包 eval-defun、xref；font-lock 不阻塞 0.1.0 | `code/lisp-mode/`、`code/gui/clim-esa/eikonal.editor.asd`、`dev/audits/check-lisp-mode.lisp` |
+| [GS1](GS1-gate-speed.md) | 门禁速度与全量回归：旧 15 分钟 → 当前 56 分钟的对照、headless core、分组/并行、失败与环境 | in-progress | 全量全绿；warm 8 路 ≤15m 或写清不可达的账；core 只用于 headless | `dev/check-all.sh`、`dev/audits/groups.sexp`、`dev/make-core.lisp`、`dev/bootstrap*.lisp`、`dev/README.md` |
 
 **AI 收益优先的顺序：**
 
-- **P0**：EP1 + RP1 A0/A1 —— 结构化 eval、child image、`run-test` / `run-audit`。
-  先让 agent 的 `edit → compile → test → inspect` 闭环有数据和隔离。
+- **P0**：EP1 + RP1 A0/A1 + **GS1 基线** —— 结构化 eval、child image、
+  `run-test` / `run-audit`；同时把门禁时间账算清，否则每个 edit 都变慢。
 - **P1**：RP1 A2/A3 + LM1 L0/L1 —— inspect/backtrace/restarts、core/stale、
   `.lisp` 的 package 跟踪与 eval-defun、xref。
 - **P2**：RP1 A4 + LM1 L2 —— 人的 `*Lisp*` / `*Debugger*` / inspector、
@@ -64,7 +65,8 @@ P0 的验收条件。
 
 LM1 是**核心系统**，不是可安装包：没有 `eikonal-package.sexp`、没有 `:api-version`、
 不新开 `../eikonal.lisp/`。它随 `eikonal.editor` 一起构建，`EIKONAL_PACKAGES=0` 时也在。
-三个任务都还是 design，不要当成已实现。
+EP1/RP1/LM1 的 A0/A1/L0 等切片已落地；GS1 是 2026-11-13 新立的门禁速度/回归任务。
+状态以各文件末尾「结果」为准，不要按标题的状态词当成未开工。
 
 W1–W4 与 LP1 的完整结果、遗留与先后理由见各自归档文件
 （[../archive/README.md](../archive/README.md)）；P3（LSP / 第三方生态 / API 冻结）

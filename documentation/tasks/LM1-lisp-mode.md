@@ -1,6 +1,6 @@
 # LM1 — 宿主 Lisp 模式：`.lisp` 随核心走，不新开仓库
 
-> 状态：**design**；2026-11-12 建立，未开工。
+> 状态：**in-progress**；L0–L3 第一片已落地；2026-11-12 建立，未开工。
 > **结论：放核心，但保持一个独立系统。** 不新开 `../eikonal.lisp/`，也不把模式摊进
 > `eikonal.base`；在 `code/lisp-mode/` 放一个核心自带的 `eikonal.lisp-mode` 系统，
 > 由 `eikonal.editor` 依赖并加载。
