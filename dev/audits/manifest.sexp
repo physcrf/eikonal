@@ -93,6 +93,14 @@
            "code/gui/clim-esa/platform-command.lisp"
            "code/chat/harness/harness-tool-registration.lisp")
    )
+  (:name inspector
+   :reason "RP1 A2：inspect 形状（buffer/decoration/message）与平台 :inspect 分派"
+   :paths (
+           "code/gui/clim-esa/inspector.lisp"
+           "code/gui/clim-esa/eval-backtrace.lisp"
+           "code/gui/clim-esa/platform-command.lisp"
+           "code/chat/harness/harness-tool-registration.lisp")
+   )
   (:name platform-same-source
    :reason "LM1-B：platform-* 与 help-data 同源"
    :paths (

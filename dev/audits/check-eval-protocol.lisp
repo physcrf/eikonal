@@ -50,14 +50,18 @@
 
 (check "eval error has condition and restarts"
        (let* ((result (eval* "(error \"boom\")"))
-              (row (result-plist result)))
+              (row (result-plist result))
+              (frames (getf row :backtrace)))
          (and (eq (getf row :status) :failed)
               (getf row :condition)
               (string= (getf (getf row :condition) :code) "EVAL_FAILED")
               (plusp (length (getf row :restarts)))
               (find :abort (getf row :restarts) :key (lambda (entry) (getf entry :name)))
-              (stringp (getf row :backtrace))
-              (plusp (length (getf row :backtrace))))))
+              (listp frames)
+              (plusp (length frames))
+              (eql 0 (getf (first frames) :index))
+              (stringp (getf (first frames) :function))
+              (plusp (length (getf (first frames) :function))))))
 
 (check "incomplete form is a failed result, not a reader escape"
        (let ((row (result-plist (eval* "(+ 1"))))
@@ -94,6 +98,17 @@
                                    :thread :child :profile :core))))
          (and (eq (getf row :status) :failed)
               (getf (getf row :condition) :code))))
+
+(check "core child error carries frames and restarts"
+       (let* ((row (result-plist (eval* "(error \"core boom\")"
+                                    :thread :child :profile :core)))
+              (frames (getf row :backtrace)))
+         (and (eq (getf row :status) :failed)
+              (listp frames)
+              (plusp (length frames))
+              (stringp (getf (first frames) :function))
+              (find :abort (getf row :restarts)
+                    :key (lambda (entry) (getf entry :name))))))
 
 (check "run-test returns structured FiveAM results"
        (let ((row (eikonal.editor.base::run-test

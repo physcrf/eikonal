@@ -419,7 +419,7 @@
 ;;; 少一个（以前连 :buffer 都不包）就会在回合线程上读 Cluffer/document。
 
 (dolist (op '(:commands :command :where-is :modes :buffer :selection
-              :node-at-point :document))
+              :node-at-point :document :inspect))
   (check (format nil "~a 是 frame 局部查询" op)
          (eikonal.editor.base::platform-frame-local-op-p op)))
 (dolist (op '(:page :call-command :runtime-available :lisp-eval))

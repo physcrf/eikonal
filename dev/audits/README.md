@@ -1,4 +1,4 @@
-> 2026-11-10。共 138 个 `check-*.lisp` + 2 个 `check-*.sh`；`--full` 跑其中 136 个核心审计，
+> 2026-11-10。共 139 个 `check-*.lisp` + 2 个 `check-*.sh`；`--full` 跑其中 137 个核心审计，
 > `check-package-workspace`、`check-eikon-cross`、`check-auto-load`、`check-package-api-boundary`
 > 由 `make packages` 调用；`check-font-metrics` / `check-glyph-dump` 有断言，也在 `--full` 里。
 > 数字会随开发变化，权威列表用 `ls check-*`。
@@ -39,7 +39,7 @@ sbcl --non-interactive --load check-document-model.lisp
 表里加一行。承重审计再在 `manifest.sexp` 的 `:audits` 里加路径映射；其余自动算
 未映射（`--changed` 会回落 `--full`）。三处对不上会被 `check-audit-contract` 拦下。
 
-## 审计索引（140 个脚本；`--full` 跑 136 个）
+## 审计索引（141 个脚本；`--full` 跑 137 个）
 
 | 审计 | 覆盖 |
 | --- | --- |
@@ -153,7 +153,8 @@ sbcl --non-interactive --load check-document-model.lisp
 | `check-platform-self` | 自举构建：一次性子进程 cold build |
 | `check-platform-write` | 宿主运行时受限写（compile/eval/load-system） |
 | `check-lisp-mode` | LM1 L0：核心自带 `lisp-mode`、`buffer-package`、`mode-evaluate` / `mode-defun-bounds` |
-| `check-eval-protocol` | EP1 A0 结构化 eval：worker/frame/child、条件/restart、输出、image 身份、平台 plist |
+| `check-eval-protocol` | EP1 A0 结构化 eval：worker/frame/child、条件/restart/结构化 backtrace、输出、image 身份、平台 plist |
+| `check-inspector` | RP1 A2：`inspect-object` 的 buffer/decoration/chat message/普通值形状，平台 `:inspect` 分派与 frame 局部标记 |
 | `check-render-nodes` | `node-metrics` / `render-node` / surface 绘制（`draw-document` 已删） |
 | `check-revision-keys` | `document-revision` 使用点分类（Q2-A2）：code/ 里每个使用点都在 `revision-keys.sexp` 登记 `:rev`/`:epoch`/`:test`；`:epoch` 处必须真用 `document-edit-epoch`，`:test` 只在 test/ 下 |
 | `check-block-frame` | 块的外框/底色（UD1 Stage 3.2）：代码卡、引用条、表格框/表头底色、嵌套块按 X/Y 偏移绘制（离屏像素） |
