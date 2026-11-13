@@ -578,24 +578,29 @@ live image). PROFILE core = bare CL, workspace = eikonal.editor loaded."
                       "description" "Package for reading/evaluating the form (default CL-USER).")
                 "timeout"
                 (list "type" "integer"
-                      "description" "Seconds before the child is killed (default 60)."))
+                      "description" "Seconds before the child is killed (default 60).")
+                "restart"
+                (list "type" "string"
+                      "description" "Restart name to invoke on the first error (e.g. retry)."))
           (lambda (args exec)
             (multiple-value-bind (timeout present)
                 (%platform-arg-value args "timeout")
-              (let ((row (%platform-query
-                          :eval-child
-                          (list :form (%editor-arg args "form")
-                                :profile (%editor-arg args "profile")
-                                :package (%editor-arg args "package")
-                                :timeout (and present timeout))
-                          exec)))
+              (let ((restart (%editor-arg args "restart")))
+                (let ((row (%platform-query
+                            :eval-child
+                            (list :form (%editor-arg args "form")
+                                  :profile (%editor-arg args "profile")
+                                  :package (%editor-arg args "package")
+                                  :timeout (and present timeout)
+                                  :restart (and (plusp (length restart)) restart))
+                            exec)))
                 (list "text"
                       (with-output-to-string (out)
                         (let ((*print-circle* t)
                               (*print-length* 50)
                               (*print-level* 10))
                           (format out "~a~%" (getf row :status))
-                          (prin1 row out))))))))
+                          (prin1 row out)))))))))
          (%editor-tool
           "lisp-compile"
           "Compile one definition (DEFUN/DEFMETHOD/DEFMACRO/DEFGENERIC) in this image. ~
@@ -614,11 +619,16 @@ Only enabled when the deployment sets EIKONAL_AGENT_RUNTIME_WRITE."
 EIKONAL_AGENT_RUNTIME_WRITE)."
           (list "form"
                 (list "type" "string" "required" t
-                      "description" "Form to evaluate."))
+                      "description" "Form to evaluate.")
+                "restart"
+                (list "type" "string"
+                      "description" "Restart name to invoke on the first error (e.g. retry)."))
           (lambda (args exec)
-            (let ((row (%platform-query :lisp-eval
-                                        (list :form (%editor-arg args "form"))
-                                        exec)))
+            (let* ((restart (%editor-arg args "restart"))
+                   (row (%platform-query :lisp-eval
+                                         (list :form (%editor-arg args "form")
+                                               :restart (and (plusp (length restart)) restart))
+                                         exec)))
               ;; EP1 A0: the result is a stable plist, not a prose line.  Keep
               ;; one short status line for a human skimming the transcript, then
               ;; the sexp block the model can read without re-parsing prose.

@@ -85,12 +85,20 @@
                     result))))))
     (nreverse result)))
 
-(defun basic-eval (form package)
+(defun find-child-restart (designator condition)
+  (let ((wanted (string designator)))
+    (find-if (lambda (restart)
+               (let ((name (probe (lambda () (restart-name restart)))))
+                 (and name (string-equal wanted (symbol-name name)))))
+             (probe (lambda () (compute-restarts condition))))))
+
+(defun basic-eval (form package restart)
   "Bare-CL fallback for :PROFILE :CORE; the workspace path reuses EVAL-FORM."
   (let ((start (get-internal-real-time))
         (condition nil)
         (restarts nil)
         (backtrace nil)
+        (invoked nil)
         (values nil)
         (output ""))
     (handler-case
@@ -98,7 +106,12 @@
                                 (unless condition
                                   (setf condition caught
                                         restarts (child-restarts caught)
-                                        backtrace (child-backtrace))))))
+                                        backtrace (child-backtrace))
+                                  (when restart
+                                    (let ((found (find-child-restart restart caught)))
+                                      (when found
+                                        (setf invoked t)
+                                        (invoke-restart found))))))))
           (setf output
                 (with-output-to-string (stream)
                   (let ((*standard-output* stream)
@@ -107,8 +120,9 @@
                     (setf values (multiple-value-list (eval form)))))))
       (error (caught)
         (unless condition
-          (setf condition caught))))
-    (list :status (if condition :failed :ok)
+          (setf condition caught))
+        (setf invoked nil)))
+    (list :status (if (and condition (not invoked)) :failed :ok)
           :values (mapcar (lambda (value) (format nil "~s" value)) values)
           :printed (if values
                        (format nil "~{~a~^~%~}"
@@ -130,6 +144,7 @@
   (let* ((request (and request-path (read-request request-path)))
          (form-text (getf request :form-text))
          (package-name (getf request :package))
+         (restart (getf request :restart))
          (profile (or (getf request :profile) :workspace)))
     (when (eq profile :workspace)
       (load (merge-pathnames "child-bootstrap.lisp" *load-truename*))
@@ -150,9 +165,10 @@
                                   :source :child
                                   :caller :agent
                                   :package target-package
-                                  :thread :worker)))
+                                  :thread :worker
+                                  :restart restart)))
             (write-response response-path (funcall result-plist result)))
-          (write-response response-path (basic-eval form target-package))))))
+          (write-response response-path (basic-eval form target-package restart))))))
 
 (let* ((request-path (env "EIKONAL_EVAL_REQUEST"))
        (response-path (env "EIKONAL_EVAL_RESPONSE")))

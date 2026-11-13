@@ -90,12 +90,8 @@
       (list :form (platform-runtime-print form 500)
             :value (platform-runtime-print value 500)))))
 
-(defun platform-lisp-eval (form-string)
-  "在宿主 image 里求值一个形式；调用方必须先过部署闸与审批。
-
-A0 的输出改成 EVAL-RESULT 的稳定 plist（条件、restart、输出、image 身份），
-不再返回 `:form` / `:value` 两格文本。读取时 `*READ-EVAL*` 仍关着：符号闸在
-读之后、求值之前，`#.` 不会先跑。"
+(defun %platform-lisp-eval (form-string restart)
+  "PLATFORM-LISP-EVAL plus the :RESTART plumbing (kept out of the API surface)."
   (unless (platform-lisp-write-enabled-p)
     (error "RUNTIME_COMPILE_REFUSED: 运行时写没有开启（EIKONAL_AGENT_RUNTIME_WRITE）"))
   (eval-result-plist
@@ -106,9 +102,18 @@ A0 的输出改成 EVAL-RESULT 的稳定 plist（条件、restart、输出、ima
                 :policy :live
                 :approval :ask
                 :read-eval nil
+                :restart restart
                 :check #'platform-write-check-form)))
 
-(defun platform-eval-child (form-string &key profile (timeout 60) package)
+(defun platform-lisp-eval (form-string)
+  "在宿主 image 里求值一个形式；调用方必须先过部署闸与审批。
+
+A0 的输出改成 EVAL-RESULT 的稳定 plist（条件、restart、输出、image 身份），
+不再返回 `:form` / `:value` 两格文本。读取时 `*READ-EVAL*` 仍关着：符号闸在
+读之后、求值之前，`#.` 不会先跑。"
+  (%platform-lisp-eval form-string nil))
+
+(defun platform-eval-child (form-string &key profile (timeout 60) package restart)
   "Evaluate one form in a fresh child image; no live-image gate or approval.
 
 PROFILE is a keyword or string: :CORE (bare CL) or :WORKSPACE (eikonal.editor).
@@ -135,6 +140,7 @@ in this image before the process is spawned."
                   :timeout (or timeout 60)
                   :approval :none
                   :read-eval nil
+                  :restart restart
                   :check #'platform-write-check-form))))
 
 (defun platform-lisp-load-system (system)
@@ -242,7 +248,8 @@ in this image before the process is spawned."
 (defun platform-write-query (op args)
   (case op
     (:lisp-compile (platform-lisp-compile (getf args :form)))
-    ((:eval :lisp-eval) (platform-lisp-eval (getf args :form)))
+    ((:eval :lisp-eval) (%platform-lisp-eval (getf args :form)
+                                             (getf args :restart)))
     (:lisp-load-system (platform-lisp-load-system (getf args :system)))
     (:lisp-load-file (platform-lisp-load-file (getf args :file)))
     (otherwise (error "未知的运行时写查询：~s" op))))

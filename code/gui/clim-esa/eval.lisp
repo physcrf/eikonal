@@ -204,12 +204,19 @@
    :source source
    :form form))
 
-(defun %eval-form-now (form check source &optional package)
-  "Evaluate FORM on the calling thread, capturing condition, restarts and output."
+(defun %eval-form-now (form check source &optional package restart)
+  "Evaluate FORM on the calling thread, capturing condition, restarts and output.
+
+RESTART, when non-NIL, names an active restart to invoke on the first error.
+That is the debugger's \"resume instead of unwind\" path: if the restart
+returns and evaluation completes, the result is :OK with the resumed values;
+if the restart transfers control (ABORT and friends), it unwinds past this
+function like any other nonlocal exit."
   (let ((start (%eval-now-ms))
         (condition nil)
         (restarts nil)
         (backtrace nil)
+        (invoked nil)
         (values nil)
         (output ""))
     (handler-case
@@ -217,7 +224,22 @@
                                 (unless condition
                                   (setf condition caught
                                         restarts (%eval-restarts caught)
-                                        backtrace (%eval-backtrace-frames))))))
+                                        backtrace (%eval-backtrace-frames))
+                                  (when restart
+                                    (let ((wanted (string restart)))
+                                      (let ((found
+                                              (find-if
+                                               (lambda (candidate)
+                                                 (let ((name (base:with-optional-value
+                                                               (restart-name candidate))))
+                                                   (and name
+                                                        (string-equal wanted
+                                                                      (symbol-name name)))))
+                                               (base:with-optional-value
+                                                (compute-restarts caught)))))
+                                        (when found
+                                          (setf invoked t)
+                                          (invoke-restart found)))))))))
           (when check
             (funcall check form))
           (setf output
@@ -228,8 +250,10 @@
                     (setf values (multiple-value-list (eval form)))))))
       (error (caught)
         (unless condition
-          (setf condition caught))))
-    (if condition
+          (setf condition caught))
+        ;; 重启被调用后如果又抛出第二个错误，就不能把它当成成功。
+        (setf invoked nil)))
+    (if (and condition (not invoked))
         (%eval-failure condition
                        :form form :source source :start start :output output
                        :restarts restarts :backtrace backtrace)
@@ -245,12 +269,12 @@
 
 The agent defaults to :CHILD; human callers default to :WORKER.  A requested
 :CHILD never falls back to the live image: child failure is a failed result."
-  (declare (ignore approval restart))
+  (declare (ignore approval))
   (let ((package (or (find-package package) *package*)))
    (let ((thread (or thread (if (eq caller :agent) :child :worker))))
     (case thread
       (:worker
-       (%eval-form-now form check source package))
+       (%eval-form-now form check source package restart))
       (:frame
        (let ((frame (and (boundp 'eikonal.clim:*application-frame*)
                          (symbol-value 'eikonal.clim:*application-frame*))))
@@ -258,7 +282,7 @@ The agent defaults to :CHILD; human callers default to :WORKER.  A requested
              (handler-case
                  (editor-call-on-frame
                   frame
-                  (lambda () (%eval-form-now form check source package))
+                  (lambda () (%eval-form-now form check source package restart))
                   :seconds 15)
                ;; EDITOR-CALL-ON-FRAME signals when the application has no
                ;; enabled frame (headless audit, boot window).  Turn that into
@@ -273,9 +297,9 @@ The agent defaults to :CHILD; human callers default to :WORKER.  A requested
                                             :reason "no frame for :frame eval")
                             :form form :source source))))
       (:child
-       (eval-in-child form
-                      :source source :package package :profile profile
-                      :timeout timeout :check check))
+       (%eval-in-child form
+                       :source source :package package :profile profile
+                       :timeout timeout :check check :restart restart))
       (otherwise
        (%eval-failure (make-condition 'eval-denied
                                       :reason (format nil "unknown eval thread ~s" thread))

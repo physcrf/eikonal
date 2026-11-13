@@ -67,7 +67,7 @@ is the truth, the core is a cache."
                 do (write-char character out))))
       ""))
 
-(defun %write-eval-child-request (path form package profile)
+(defun %write-eval-child-request (path form package profile restart)
   (with-open-file (out path :direction :output :if-exists :supersede
                             :external-format :utf-8)
     (let ((*print-circle* t)
@@ -79,7 +79,8 @@ is the truth, the core is a cache."
       (write (list :form-text (with-output-to-string (form-out)
                                 (write form :stream form-out))
                    :package (package-name (or (find-package package) *package*))
-                   :profile profile)
+                   :profile profile
+                   :restart restart)
              :stream out)
       (terpri out))
     path))
@@ -118,13 +119,13 @@ is the truth, the core is a cache."
    :source source
    :form form)))
 
-(defun eval-in-child (form &key (source :child) (package *package*)
-                           (profile :workspace) (timeout 15) (check nil))
-  "Evaluate FORM in a fresh SBCL process and answer an EVAL-RESULT.
+(defun %eval-in-child (form &key (source :child) (package *package*)
+                            (profile :workspace) (timeout 15) (check nil)
+                            (restart nil))
+  "Internal EVAL-IN-CHILD with the :RESTART keyword.
 
-PROFILE is :WORKSPACE (load eikonal.editor before eval) or :CORE (bare CL).
-The check function runs in this image before the process is spawned, so the
-symbol gate is not delegated to the child."
+EVAL-IN-CHILD is exported in the API surface; keeping this plumbing here leaves
+its signature alone.  EVAL-FORM uses this one so :RESTART reaches the child."
   (let ((start (%eval-now-ms))
         (request (%eval-child-path "request"))
         (response (%eval-child-path "response"))
@@ -138,9 +139,9 @@ symbol gate is not delegated to the child."
              (handler-case
                  (progn
                    (when check (funcall check form))
-                 (%write-eval-child-request request form package profile))
+                 (%write-eval-child-request request form package profile restart))
              (error (condition)
-               (return-from eval-in-child
+               (return-from %eval-in-child
                  (%eval-failure condition :form form :source source :start start))))
            (handler-case
                (setf process
@@ -169,7 +170,7 @@ symbol gate is not delegated to the child."
                                                (search "EIKONAL_EVAL_RESPONSE=" entry)))
                                          (sb-ext:posix-environ))))))
              (error (condition)
-               (return-from eval-in-child
+               (return-from %eval-in-child
                  (%eval-failure condition :form form :source source :start start))))
            (setf timed-out-p (eq :timeout (%wait-eval-child process timeout)))
            (base:with-optional-value (sb-ext:process-wait process))
@@ -196,6 +197,16 @@ symbol gate is not delegated to the child."
         (base:with-optional-value (sb-ext:process-kill process :sigkill)))
       (dolist (path (list request response stdout stderr))
         (base:with-optional-value (delete-file path)))))))
+
+(defun eval-in-child (form &key (source :child) (package *package*)
+                           (profile :workspace) (timeout 15) (check nil))
+  "Evaluate FORM in a fresh SBCL process and answer an EVAL-RESULT.
+
+PROFILE is :WORKSPACE (load eikonal.editor before eval) or :CORE (bare CL).
+The check function runs in this image before the process is spawned, so the
+symbol gate is not delegated to the child."
+  (%eval-in-child form :source source :package package :profile profile
+                  :timeout timeout :check check :restart nil))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Audit runner (RP1 A1)
