@@ -96,6 +96,11 @@
                      (plusp (length logged))
                      (search "(+ 5 6)"
                              (getf (car (last logged)) :form)))))
+       (check "平台 :eval-log 读回记录"
+              (let ((row (eikonal.editor.base::platform-query
+                          :eval-log '(:limit 5))))
+                (and (getf row :path)
+                     (plusp (length (getf row :entries))))))
        (eikonal.editor.base::stop-eval-socket))
   (eikonal.editor.base::stop-eval-socket)
   (let ((log (eikonal.editor.base::eval-log-path)))

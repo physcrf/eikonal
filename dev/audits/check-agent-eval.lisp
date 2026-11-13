@@ -36,7 +36,8 @@
      "editor-where-is" "editor-modes" "editor-mode" "editor-selection"
      "editor-node-at-point" "editor-document" "editor-page"
      "lisp-describe" "lisp-arglist" "lisp-callers" "lisp-macroexpand"
-     "lisp-class" "lisp-system" "lisp-generation" "image-status" "inspect")
+     "lisp-class" "lisp-system" "lisp-generation" "image-status" "inspect"
+     "eval-log")
     (:runtime-dev
      "editor-buffers" "editor-read" "editor-commands" "editor-command"
      "editor-where-is" "editor-modes" "editor-mode" "editor-selection"
@@ -44,7 +45,7 @@
      "editor-edit" "editor-call-command" "editor-undo" "editor-redo"
      "lisp-describe" "lisp-arglist" "lisp-callers" "lisp-macroexpand"
      "lisp-class" "lisp-system" "lisp-generation" "image-status" "inspect"
-     "lisp-compile" "lisp-eval" "lisp-load-system" "lisp-load-file"
+     "eval-log" "lisp-compile" "lisp-eval" "lisp-load-system" "lisp-load-file"
      "lisp-build" "run-audit" "run-test" "eval")))
 
 (defvar *eval-mode* :editor-act

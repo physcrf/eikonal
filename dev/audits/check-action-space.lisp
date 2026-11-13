@@ -27,9 +27,10 @@
     "editor-edit" "editor-call-command" "editor-undo" "editor-redo"
     "lisp-describe" "lisp-arglist" "lisp-callers" "lisp-macroexpand"
     "lisp-class" "lisp-system" "lisp-generation" "image-status" "inspect"
+    "eval-log"
     "lisp-compile" "lisp-eval" "lisp-load-system" "lisp-load-file" "lisp-build"
     "run-audit" "run-test" "eval")
-  "当前注册的 32 个平台工具（editor-write 已由 editor-edit 取代）。")
+  "当前注册的 33 个平台工具（editor-write 已由 editor-edit 取代）。")
 
 (defparameter *mode-tools*
   '((:editor-read . ("editor-buffers" "editor-read" "editor-commands" "editor-command"
@@ -47,7 +48,7 @@
                       "editor-page"
                       "lisp-describe" "lisp-arglist" "lisp-callers"
                       "lisp-macroexpand" "lisp-class" "lisp-system"
-                      "lisp-generation" "image-status" "inspect"))
+                      "lisp-generation" "image-status" "inspect" "eval-log"))
     (:runtime-dev . ("editor-buffers" "editor-read" "editor-commands" "editor-command"
                      "editor-where-is" "editor-modes" "editor-mode"
                      "editor-selection" "editor-node-at-point" "editor-document"
@@ -55,7 +56,7 @@
                      "editor-edit" "editor-call-command" "editor-undo" "editor-redo"
                      "lisp-describe" "lisp-arglist" "lisp-callers" "lisp-macroexpand"
                      "lisp-class" "lisp-system" "lisp-generation" "image-status"
-                     "inspect"
+                     "inspect" "eval-log"
                      "lisp-compile" "lisp-eval" "lisp-load-system" "lisp-load-file"
                      "lisp-build" "run-audit" "run-test" "eval")))
   "§3.1 的表；:runtime-dev 是 :editor-act ∪ :runtime-read 再加 8 个写/审计工具。")
@@ -191,8 +192,8 @@
 (dolist (mode '(:editor-read :editor-act :runtime-read :runtime-dev))
   (multiple-value-bind (ctx config registered dispose path)
       (boot-tree-with-mode mode)
-    (check (format nil "~a：平台工具实际注册 32 个" mode)
-           (= 32 (length registered))
+    (check (format nil "~a：平台工具实际注册 33 个" mode)
+           (= 33 (length registered))
            (format nil "~d" (length registered)))
     (multiple-value-bind (agent registry) (spawn-agent ctx config)
       (let* ((all-visible (visible-tools registry agent))
@@ -209,7 +210,7 @@
                (format nil "多=~s 少=~s"
                        (set-difference visible expected :test #'equal)
                        (set-difference expected visible :test #'equal)))
-        ;; 每个名字单独断言：可见 ⇔ 在允许集里。32 × 4 条，失败时一眼看出是哪个名字。
+        ;; 每个名字单独断言：可见 ⇔ 在允许集里。33 × 4 条，失败时一眼看出是哪个名字。
         (dolist (name *all-tools*)
           (check (format nil "~a：~a ~:[隐藏~;可见~]" mode name
                          (member name expected :test #'equal))
