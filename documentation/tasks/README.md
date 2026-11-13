@@ -1,6 +1,7 @@
 # 任务与并行窗口
 
-> 状态：current；最后核对：2026-11-12（0.4.1 已发布；EP1/RP1/LM1 新立为 design，
+> 状态：current；最后核对：2026-11-13（EP1 / RP1 / LM1 收口，队列清空；门禁 140/140，
+> 工具 33（11/15/21/33）；
 > 按 AI 收益排序；
 > EV1 / Q1 / UD1 / WB1、W1–W4、LP1 与 DS1 / CL1 均已归档，见
 > [../archive/](../archive/README.md)。DS1（单一存储）与
@@ -32,7 +33,7 @@
    `2026-11-archive-docs.tar.gz`），更新归档索引，再从 [../README.md](../README.md)
    的「已归档」表里删掉。
 
-## 1. 当前任务（待开工/进行中）
+## 1. 当前任务（EP1/RP1/LM1 已收口；队列清空，新任务另立）
 
 队列只放「下一步能开工」的窗口；阶段与判据归
 [../platform-roadmap.md](../platform-roadmap.md)（原平台路线，已降级为个人排序），
@@ -42,9 +43,9 @@ W0（路线收口：P2 判据、本队列）已于 2026-11-06 随文档更新完
 
 | 序号 | 窗口 | 状态 | 出口判据 | 文件所有权 |
 | --- | --- | --- | --- | --- |
-| [EP1](EP1-eval-protocol.md) | eval 协议：**agent 第一**，人 / 页面 / 配置共用 | in-progress | 结构化 `eval-result`；child 默认；live 审批；API v14 | `code/api/`、`code/gui/clim-esa/eval.lisp`、`code/package/manifest.lisp` |
-| [RP1](RP1-repl-image.md) | agent 的 eval/test 闭环 + image；人的 REPL 是 A4 | in-progress | `eval` / `run-test` / `run-audit` / `inspect` / `image-status` / child / core | `code/gui/clim-esa/eval*.lisp`、`image.lisp`、`inspector.lisp`、`debugger.lisp`、`repl.lisp`、`code/chat/harness/`、`run.sh`、`dev/` |
-| [LM1](LM1-lisp-mode.md) | 宿主 Lisp 模式：核心自带 `eikonal.lisp-mode`，不新开仓库；package / reader / eval-defun 先行，font-lock 后置 | in-progress | `EIKONAL_PACKAGES=0` 下 `.lisp` 仍是 `lisp-mode`；agent 能按包 eval-defun、xref；font-lock 不阻塞 0.1.0 | `code/lisp-mode/`、`code/gui/clim-esa/eikonal.editor.asd`、`dev/audits/check-lisp-mode.lisp` |
+| [EP1](EP1-eval-protocol.md) | eval 协议：**agent 第一**，人 / 页面 / 配置共用 | completed | 结构化 `eval-result`；child 默认；live 审批；API v15 | `code/api/`、`code/gui/clim-esa/eval.lisp`、`code/package/manifest.lisp` |
+| [RP1](RP1-repl-image.md) | agent 的 eval/test 闭环 + image；人的 REPL 是 A4 | completed | `eval` / `run-test` / `run-audit` / `inspect` / `image-status` / child / core | `code/gui/clim-esa/eval*.lisp`、`image.lisp`、`inspector.lisp`、`debugger.lisp`、`repl.lisp`、`code/chat/harness/`、`run.sh`、`dev/` |
+| [LM1](LM1-lisp-mode.md) | 宿主 Lisp 模式：核心自带 `eikonal.lisp-mode`，不新开仓库；package / reader / eval-defun 先行，font-lock 后置 | completed | `EIKONAL_PACKAGES=0` 下 `.lisp` 仍是 `lisp-mode`；agent 能按包 eval-defun、xref；font-lock 不阻塞 0.1.0 | `code/lisp-mode/`、`code/gui/clim-esa/eikonal.editor.asd`、`dev/audits/check-lisp-mode.lisp` |
 | [GS1](GS1-gate-speed.md) | 门禁速度与全量回归：旧 15 分钟 → 当前 56 分钟的对照、headless core、分组/并行、失败与环境 | completed | 全量全绿；warm 8 路 ≤15m 或写清不可达的账；core 只用于 headless | `dev/check-all.sh`、`dev/audits/groups.sexp`、`dev/make-core.lisp`、`dev/bootstrap*.lisp`、`dev/README.md` |
 | [ST1](ST1-startup-fast.md) | 交互启动速度：warm 源码 7.5s vs core 3.5s；`--core` 预检 + 回退取代自动 core；Quicklisp 单次加载 | completed | warm `./run.sh` ≤15s；stale core 不静默使用；`EIKONAL_RUN=0` 仍源码 | `run.sh`、`run.lisp`、`dev/make-core.lisp`、`dev/bootstrap*.lisp`、`dev/README.md` |
 

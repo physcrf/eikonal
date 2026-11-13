@@ -1,6 +1,6 @@
 # EP1 — eval 协议：agent 第一，人 / 页面 / 配置共用一条路径
 
-> 状态：**in-progress**；A0/A1 与 API 已落地；2026-11-12 建立，未开工。
+> 状态：**completed**；2026-11-13 收口：结构化 `eval-result`、child 默认、live 审批、eval log、API v15；`check-eval-protocol` 31/31、`check-agent-eval`、`check-action-space` 33。
 > **排序按 AI 收益**：agent 是第一客户；人的 REPL 是同一协议上的第二个客户端，UI 后置。
 > 上位：[architecture.md](../architecture.md) §1.0（同一命令三个调用者）、
 > [command-layer.md](../command-layer.md)（命令结果与可见性）、

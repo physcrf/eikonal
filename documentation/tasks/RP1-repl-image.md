@@ -1,6 +1,6 @@
 # RP1 — agent 的 eval/test 闭环与 image（人的 REPL 是第二客户端）
 
-> 状态：**in-progress**；A0/A1/A2/A3 已落地；A4 三片（*Debugger* 事后视图 + 阻塞 restart 选择 + 人的 *Inspector*）；A4 已落地；A5 第一/二片（本地 eval socket、共享日志、cancel、token、live 提升）。
+> 状态：**completed**；2026-11-13 收口：A0–A5 落地（child eval/test/audit、image/core、inspect/backtrace/restart、*Lisp*/*Debugger*/*Inspector*、socket/日志/cancel/token/live 提升）；`check-debugger` 20、`check-inspector` 21、`check-eval-socket` 21、`check-eval-log` 9、`check-eval-protocol` 31；门禁 140/140。
 > **排序按 AI 收益**：先把 agent 的 `edit → compile → test → inspect → 再改` 闭环做通，
 > 人的 REPL / debugger / inspector UI 放 A4。
 > 上位：[EP1](EP1-eval-protocol.md)（协议）、[architecture.md](../architecture.md) §1.0、
