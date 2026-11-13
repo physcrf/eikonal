@@ -88,6 +88,15 @@
       (declare (ignore condition))
       nil)))
 
+(defun node-at-point-object (&optional (frame eikonal.clim:*application-frame*))
+  "The document node under the caret, or NIL without a session/caret."
+  (let* ((state (and frame (platform-current-state frame)))
+         (caret (and state (base:view-state-caret state)))
+         (document (and frame (platform-current-document frame))))
+    (when (and document caret)
+      (eikonal.document:document-node-at
+       document (eikonal.document:document-position-index caret)))))
+
 (eikonal.editor.base:define-user-command
     (lisp-inspect :name "Inspect"
                   :command-table global-table
@@ -96,8 +105,11 @@
                   :undo-group nil
                   :agent-callable :no)
     ()
-  "Inspect the decoration at point, else the current buffer (M-x inspect)."
-  (let ((target (inspect-target-at-point)))
+  "Inspect the decoration/node at point, else the current buffer (M-x inspect)."
+  (let* ((buffer (current-buffer))
+         (target (or (and buffer (decoration-at-point buffer))
+                     (node-at-point-object)
+                     buffer)))
     (if target
         (show-inspector target
                         :path (format nil "~a" (base:buffer-name (current-buffer))))

@@ -21,6 +21,9 @@ proper REPL buffer; the command path already feeds it).")
              (buffer (base:make-text-buffer-from-string
                       history :mode (base:find-mode 'text-mode))))
         (setf (base:buffer-name buffer) "*Lisp*"
+              ;; Results are output, not an editing surface: the editable REPL
+              ;; is *Lisp REPL* (C-j/C-RET).  Copy/kill still work.
+              (base:buffer-read-only-p buffer) t
               *eval-result-history* history
               *eval-result-buffer* buffer)
         (let ((pane *eval-result-pane*))
