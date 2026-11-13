@@ -108,6 +108,12 @@
            "code/gui/clim-esa/eval-results.lisp"
            "code/gui/clim-esa/eval-commands.lisp")
    )
+  (:name eval-socket
+   :reason "RP1 A5：本地 eval socket 的协议、权限、开关与 stop"
+   :paths (
+           "code/gui/clim-esa/eval-socket.lisp"
+           "code/gui/clim-esa/gui-commands.lisp")
+   )
   (:name platform-same-source
    :reason "LM1-B：platform-* 与 help-data 同源"
    :paths (

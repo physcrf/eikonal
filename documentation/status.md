@@ -19,7 +19,7 @@
 [CHANGELOG.md](../CHANGELOG.md)。
 
 - 版本：核心（含内置主题与 `eikonal.typesetting`）`0.4.1`；包 `0.4.0`；运行时 API 15。
-- 门禁：**138/138，`--full --grouped --jobs 8`，223–229s，0 失败 0 重跑**（2026-11-13，warm）；
+- 门禁：**139/139，`--full --grouped --jobs 8`，223–229s，0 失败 0 重跑**（2026-11-13，warm）；
   冷 fasl 缓存下的 56m/50m 数字不再代表现状（见 [tasks/GS1](tasks/GS1-gate-speed.md) §7）。
 - 启动：warm 源码 **7.5s**、`--core` **3.5s**；`--core` 过预检（core 恢复 + `image-status`
   + clim mtime），过期/损坏回退源码（见 [tasks/ST1](tasks/ST1-startup-fast.md)）。
@@ -51,7 +51,7 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
 ```
 
 最近一次完整记录（2026-11-13，warm）：`./dev/check-all.sh --full --grouped --jobs 8` →
-**138/138 CHECK-ALL-OK**（新增 `check-inspector` / `check-debugger`；223s、229s 两次，0 失败 0 重跑）；`make check` 绿。
+**139/139 CHECK-ALL-OK**（新增 `check-inspector` / `check-debugger` / `check-eval-socket`；223s、229s 两次，0 失败 0 重跑）；`make check` 绿。
 同一命令在冷 fasl 缓存（pull 后全部重编译）下是 50m22 / 56m16，不代表 warm 现状
 （见 [tasks/GS1](tasks/GS1-gate-speed.md) §7）。启动 warm：源码 7.5s、`--core` 3.5s
 （见 [tasks/ST1](tasks/ST1-startup-fast.md) §1）。
@@ -244,7 +244,7 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
 - IME 真键盘按用户确认真实桌面 fcitx 可用；合成事件与组合态管线由 `check-ime`
   覆盖。Xvfb 环境里 SDL2 没接上 fcitx，那只是该测试环境的限制，不再当作阻塞。
 - 审计脚本数量以 `ls dev/audits/check-*` 和 `check-all.sh` 的 `run_audit` 为准；
-  `--full` 跑 138 个（136 个 `.lisp` + 2 个 `.sh`），4 个跨仓审计由 `make packages`
+  `--full` 跑 139 个（137 个 `.lisp` + 2 个 `.sh`），4 个跨仓审计由 `make packages`
   调用；已迁包的审计在各自包仓。索引见 `dev/audits/README.md`。
 - 审计门禁：每个脚本 300s 超时（`EIKONAL_AUDIT_TIMEOUT` 可调）、状态目录指向临时
   目录、失败判据覆盖 `@@@ 失败` / `@@@ 出错` / `*-FAILED`；退出码失败自动重跑一次

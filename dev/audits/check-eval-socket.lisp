@@ -1,0 +1,87 @@
+;;; 审计：RP1 A5 第一片——本地 eval socket 的协议与权限。
+;;;
+;;;   sbcl --non-interactive --load check-eval-socket.lisp
+;;;
+;;; 在临时目录起一个 socket，按外部客户端的姿势发请求：:ping / :image-status /
+;;; :eval（child，core profile）/ 未知 op / 无 frame 的 :inspect；再验文件 0600
+;;; 与 stop 后文件删除。
+(cl:in-package #:cl-user)
+
+(require :sb-bsd-sockets)
+(require :sb-posix)
+
+(load (merge-pathnames "../bootstrap.lisp" *load-truename*))
+(load (merge-pathnames "audit-support.lisp" *load-truename*))
+(handler-bind ((warning #'muffle-warning))
+  (ql:quickload "eikonal.editor" :silent t))
+
+(defparameter *socket-path*
+  (merge-pathnames "eikonal-socket-probe.sock" (uiop:temporary-directory)))
+
+(defun socket-request (request)
+  (let ((socket (make-instance 'sb-bsd-sockets:local-socket :type :stream)))
+    (sb-bsd-sockets:socket-connect socket (namestring *socket-path*))
+    (let ((stream (sb-bsd-sockets:socket-make-stream
+                   socket :input t :output t :buffering :full
+                   :external-format :utf-8)))
+      (unwind-protect
+           (let ((*read-eval* nil))
+             (write request :stream stream)
+             (terpri stream)
+             (force-output stream)
+             (read stream nil :eof))
+        (close stream)
+        (sb-bsd-sockets:socket-close socket)))))
+
+(defun file-mode (path)
+  (logand #o777 (sb-posix:stat-mode (sb-posix:stat (namestring path)))))
+
+(unwind-protect
+     (progn
+       (eikonal.editor.base::start-eval-socket :path *socket-path*)
+       (check "socket 文件存在" (probe-file *socket-path*))
+       (check "socket 文件权限是 0600" (= #o600 (file-mode *socket-path*)))
+       (check ":ping 有响应"
+              (let ((row (socket-request '(:op :ping))))
+                (and (eq (getf row :status) :ok) (getf row :pong))))
+       (check ":image-status 返回 image plist"
+              (let* ((row (socket-request '(:op :image-status)))
+                     (image (getf row :image)))
+                (and (eq (getf row :status) :ok)
+                     (getf image :core)
+                     (member :stale image))))
+       (check ":eval 在 child 里跑并返回结构化结果"
+              (let ((row (socket-request '(:op :eval :form "(+ 1 2)"
+                                           :profile "core"))))
+                (and (eq (getf row :status) :ok)
+                     (equal "3" (getf row :printed)))))
+       (check "未知 op 明确失败"
+              (let ((row (socket-request '(:op :no-such-op))))
+                (and (eq (getf row :status) :failed)
+                     (search "unknown op" (getf row :error)))))
+       (check "无 frame 时 :inspect 明确失败"
+              (let ((row (socket-request '(:op :inspect :target :buffer))))
+                (and (eq (getf row :status) :failed)
+                     (stringp (getf row :error))
+                     (plusp (length (getf row :error))))))
+       (check "EIKONAL_REPL_SOCKET 默认关"
+              (let ((saved (uiop:getenv "EIKONAL_REPL_SOCKET")))
+                (unwind-protect
+                     (progn (sb-posix:setenv "EIKONAL_REPL_SOCKET" "0" 1)
+                            (not (eikonal.editor.base::eval-socket-enabled-p)))
+                  (sb-posix:setenv "EIKONAL_REPL_SOCKET" (or saved "") 1))))
+       (check "EIKONAL_REPL_SOCKET=1 开"
+              (let ((saved (uiop:getenv "EIKONAL_REPL_SOCKET")))
+                (unwind-protect
+                     (progn (sb-posix:setenv "EIKONAL_REPL_SOCKET" "1" 1)
+                            (eikonal.editor.base::eval-socket-enabled-p))
+                  (sb-posix:setenv "EIKONAL_REPL_SOCKET" (or saved "") 1)))))
+  (eikonal.editor.base::stop-eval-socket))
+
+(check "stop 之后 socket 文件被删掉" (not (probe-file *socket-path*)))
+
+(unless (report-audit :label "eval socket 检查")
+  (uiop:quit 1))
+(format t "~&@@@ EVAL-SOCKET-OK~%")
+(finish-output)
+(uiop:quit 0)
