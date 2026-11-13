@@ -101,6 +101,13 @@
            "code/gui/clim-esa/platform-command.lisp"
            "code/chat/harness/harness-tool-registration.lisp")
    )
+  (:name debugger
+   :reason "RP1 A4：*Debugger* 事后文本、retry 整个 form、命令注册"
+   :paths (
+           "code/gui/clim-esa/debugger.lisp"
+           "code/gui/clim-esa/eval-results.lisp"
+           "code/gui/clim-esa/eval-commands.lisp")
+   )
   (:name platform-same-source
    :reason "LM1-B：platform-* 与 help-data 同源"
    :paths (

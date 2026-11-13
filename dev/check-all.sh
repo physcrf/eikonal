@@ -847,6 +847,7 @@ if [ "$full" = 1 ]; then
     run_audit eval-protocol sbcl --non-interactive --load check-eval-protocol.lisp
     run_audit inspector env SDL_VIDEODRIVER=offscreen \
         sbcl --non-interactive --load check-inspector.lisp
+    run_audit debugger sbcl --non-interactive --load check-debugger.lisp
     # LM1 L0：宿主 Lisp 模式随核心（package / eval / defun bounds）。
     run_audit lisp-mode sbcl --non-interactive --load check-lisp-mode.lisp
     # Q1-B4：工具链版本快照（只报告；差异不判红，缺基线才失败）。
