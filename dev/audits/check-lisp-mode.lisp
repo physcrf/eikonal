@@ -186,6 +186,15 @@
            (lisp-mode-keystroke-command
             'eikonal.editor.base::lisp-repl-table '(#\Tab))))
 
+(check "REPL prompt 带包名"
+       (string= ";; CL-USER> " (eikonal.editor.base::repl-prompt-string "CL-USER")))
+
+(check "REPL 提交后追加结果与新 prompt"
+       (let ((text (eikonal.editor.base::lisp-repl-result-text
+                    "abc" ":OK" "CL-USER")))
+         (and (search ";; => :OK" text)
+              (search ";; CL-USER> " text))))
+
 (check "lisp-insert-repl-history is a registered user command"
        (eq :user (eikonal.editor.base:command-visibility
                   'eikonal.editor.base::lisp-insert-repl-history)))
