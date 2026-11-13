@@ -366,9 +366,13 @@ document surface（除导出）；这些是别的窗口的地盘。
   IN-PACKAGE/font-lock）与 `lisp-repl-table`；`*Lisp REPL*` buffer 用它打开，
   `C-j` / `C-RET` 直接提交输入尾巴（不再只靠 `C-c C-j`）。`check-lisp-mode`
   50 项。
-- **未做**：*Lisp* 的 prompt 行 / 只读输出区（现在是 header + 内联结果）、
-  TAB 补全；presentation 对象（聊天消息/链接）的 inspect 入口（现在
-  `M-x lisp-inspect` 只解析 decoration/buffer）。留 A4 后续。
+- **Lisp 符号补全**：新增 `code/lisp-mode/completion.lisp`，把光标前的 token
+  扩成所有包的 external symbol 候选；挂进 `lisp-mode` 的
+  `completion-functions`，`C-M-i`（以及 `*Lisp REPL*` 里的 `TAB`）都能用。
+  `check-lisp-mode` 53 项。
+- **未做**：*Lisp* 的 prompt 行 / 只读输出区（现在是 header + 内联结果）；
+  presentation 对象（聊天消息/链接）的 inspect 入口（现在 `M-x lisp-inspect`
+  只解析 decoration/buffer）。留 A4 后续。
 
 ### 2026-11-13 — A5 第一片：本地 eval socket
 
