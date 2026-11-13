@@ -14,7 +14,7 @@
   `eikonal.editor` 依赖），不是可安装包。`.lisp` / `.asd` / `.cl` / `.lsp` 自动选入；
   `IN-PACKAGE` 跟踪（扫描时 `*read-eval* nil`）、`mode-evaluate`、`mode-defun-bounds`、`mode-symbol-at-point`
   （`M-.`/`M-?`/`C-h` 默认取光标下符号）；`C-M-x` / `M-:` /
-  `C-x C-e` / `C-c C-e`（region，含文档末尾选区）走 `eval-string`，`C-c C-c`
+  `C-x C-e` / `C-c C-e`（region，含文档末尾选区）走 `eval-string`，`C-c C-m`
   `COMPILE` defun（失败时高亮 form），`C-c C-k` `LOAD` 当前文件（有未保存修改时询问 save/取消），结果进分屏 `*Lisp*`；`M-x lisp-repl` 是最小迷你缓冲
   REPL（`incomplete-form` 可续行，`M-p`/`M-n` 翻历史，`M-x lisp-repl-last`
   重跑最近 form，`C-c C-g` 清输入尾巴，buffer REPL 的 form 也进历史，`lisp-show-repl-history`

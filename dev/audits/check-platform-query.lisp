@@ -86,7 +86,7 @@
          (and where (string= "save-buffer" (getf where :command)))
          (and where (getf where :command))))
 (check "where-is 未知键返回 NIL"
-       (null (eikonal.api:platform-where-is "C-c C-z")))
+       (null (eikonal.api:platform-where-is "C-c C-q")))
 
 (let ((modes (eikonal.api:platform-modes)))
   (check "platform-modes 非空" (and modes (> (length modes) 5))

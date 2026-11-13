@@ -149,7 +149,7 @@ ASDF：
 ### L2 — REPL 接线（2–3 天，人侧 P2）
 
 - `lisp-interaction-mode`：`mode-evaluate` 已在 L0；这里只接
-  `C-c C-z` / `C-c C-c` / `C-j` 到 core 的 `*Lisp*`（RP1 A4）。
+  `C-c C-z` / `C-j` 到 core 的 `*Lisp*`（RP1 A4）。
 - 出口：REPL 里 `(in-package :eikonal.lisp-mode)` 后能解析本包符号；多行 defun 可提交。
 
 ### L3 — font-lock + parens（5 天，人侧 P3，可晚于 0.1.0）
@@ -281,7 +281,7 @@ reader 单测，等 EP1 A0 落地后再接 `mode-evaluate`。
   reader error 也包装成 `eval-result`（带字符位置），不冒泡成命令错误；
   `M-x lisp-goto-last-error` 跳回出错位置并高亮一个字符（`:error` face）；
   eval-buffer 的出错/成功路径都会记住 buffer。
-- `C-c C-c` `lisp-compile-defun`：DEFUN 走 `COMPILE`，其他 form 回退 `EVAL`；
+- `C-c C-m` `lisp-compile-defun`：DEFUN 走 `COMPILE`，其他 form 回退 `EVAL`；
   编译失败时高亮该 form 并记录范围，可配 `lisp-goto-eval-form`。
 - `C-c C-k` `lisp-load-file`：从磁盘 `LOAD` 当前 buffer 的文件；缓冲区有
   未保存修改时询问，输入 `save` 先保存再加载，回车取消。

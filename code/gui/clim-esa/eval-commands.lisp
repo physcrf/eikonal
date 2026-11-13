@@ -407,7 +407,7 @@
                         :undo-group nil
                         :agent-callable :no)
     ()
-  "Compile the DEFUN around point; other forms fall back to EVAL (C-c C-c)."
+  "Compile the DEFUN around point; other forms fall back to EVAL (C-c C-m)."
   (let ((buffer (current-buffer)))
     (if (null buffer)
         (mini:display-message "没有当前缓冲区。")
@@ -562,7 +562,7 @@
           (mini:display-message "已刷新 Lisp font-lock。"))
         (mini:display-message "当前缓冲区不是 Lisp 模式。"))))
 
-(bind-key 'global-table '((#\c :control) (#\c :control)) 'lisp-compile-defun)
+(bind-key 'global-table '((#\c :control) (#\m :control)) 'lisp-compile-defun)
 (bind-key 'global-table '((#\c :control) (#\k :control)) 'lisp-load-file)
 (bind-key 'global-table '((#\c :control) (#\e :control)) 'eval-region)
 (bind-key 'global-table '((#\c :control) (#\d :control)) 'lisp-describe-symbol-at-point)
