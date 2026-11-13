@@ -19,10 +19,34 @@
   "The listening LOCAL-SOCKET, or NIL.")
 (defvar *eval-socket-thread* nil
   "Acceptor thread, or NIL.")
+(defvar *eval-socket-token* nil
+  "Required request token when EIKONAL_REPL_TOKEN is on; NIL means no token.")
 
 (defun eval-socket-path ()
   "Default socket path in the editor state directory."
   (merge-pathnames "repl.sock" (eikonal.chat:chat-state-directory)))
+
+(defun eval-socket-token-required-p ()
+  "EIKONAL_REPL_TOKEN: unset/empty/0 means no token; anything else requires one."
+  (let ((value (uiop:getenv "EIKONAL_REPL_TOKEN")))
+    (and value (plusp (length value)) (not (string= value "0")) t)))
+
+(defun eval-socket-token-path ()
+  (merge-pathnames "repl.token" (eikonal.chat:chat-state-directory)))
+
+(defun %eval-socket-new-token ()
+  "A fresh local token; uniqueness, not cryptographic strength, is the goal."
+  (format nil "~(~32,'0X~)"
+          (logxor (random (ash 1 128))
+                  (ash (get-universal-time) 32)
+                  (sb-posix:getpid))))
+
+(defun eval-socket-authorized-p (request)
+  "True when no token is required, or REQUEST carries the current token."
+  (or (null *eval-socket-token*)
+      (let ((given (getf request :token)))
+        (and (stringp given)
+             (string= given *eval-socket-token*)))))
 
 (defun eval-socket-enabled-p ()
   "EIKONAL_REPL_SOCKET: unset/empty/0 means off; anything else means on."
@@ -83,9 +107,12 @@
                             (error () :eof)))))
            (when (eq request :eof)
              (return-from serve-eval-socket-connection nil))
-           (let* ((body (if (listp request)
-                            (handle-eval-socket-request request)
-                            (list :status :failed :error "request must be a plist")))
+           (let* ((body (cond
+                          ((not (listp request))
+                           (list :status :failed :error "request must be a plist"))
+                          ((not (eval-socket-authorized-p request))
+                           (list :status :failed :error "unauthorized"))
+                          (t (handle-eval-socket-request request))))
                   (response (list* :version 1 body)))
              (let ((*print-circle* t) (*print-readably* t))
                (write response :stream stream)
@@ -125,6 +152,14 @@ another connection is still waiting on a child eval."
       ;; Only the owner may connect; the directory is the user's state dir.
       (sb-posix:chmod namestring #o600)
       (sb-bsd-sockets:socket-listen server 8)
+      (when (eval-socket-token-required-p)
+        (setf *eval-socket-token* (%eval-socket-new-token))
+        (let ((token-path (eval-socket-token-path)))
+          (ensure-directories-exist (uiop:pathname-directory-pathname token-path))
+          (with-open-file (out token-path :direction :output :if-exists :supersede
+                                          :external-format :utf-8)
+            (write-line *eval-socket-token* out))
+          (sb-posix:chmod (namestring token-path) #o600)))
       (setf *eval-socket* server
             *eval-socket-path* path
             *eval-socket-thread* (bt:make-thread
@@ -140,7 +175,10 @@ another connection is still waiting on a child eval."
       (handler-case (bt:join-thread *eval-socket-thread* :timeout 5) (error () nil)))
     (when *eval-socket-path*
       (handler-case (delete-file *eval-socket-path*) (error () nil)))
-    (setf *eval-socket* nil *eval-socket-thread* nil *eval-socket-path* nil)
+    (when *eval-socket-token*
+      (handler-case (delete-file (eval-socket-token-path)) (error () nil)))
+    (setf *eval-socket* nil *eval-socket-thread* nil *eval-socket-path* nil
+          *eval-socket-token* nil)
     t))
 
 (defun maybe-start-eval-socket ()
