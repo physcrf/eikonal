@@ -558,7 +558,8 @@
         (progn
           (eikonal.lisp-mode:font-lock-buffer buffer)
           (eikonal.clim:redisplay-frame-pane
-           eikonal.clim:*application-frame* (editor-window) :force-p t)
+           eikonal.clim:*application-frame*
+           (editor-window eikonal.clim:*application-frame*) :force-p t)
           (mini:display-message "已刷新 Lisp font-lock。"))
         (mini:display-message "当前缓冲区不是 Lisp 模式。"))))
 

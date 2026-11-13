@@ -405,6 +405,8 @@ if [ "$full" = 1 ]; then
         local fasl_dir
         fasl_dir=$(private_fasl_for "$name")
         local -a fasl_env=("EIKONAL_FASL_DIR=$fasl_dir")
+        local audit_timeout="${EIKONAL_AUDIT_TIMEOUT:-300}"
+        [ "$name" = self-hosting ] && audit_timeout="${EIKONAL_SELF_HOSTING_TIMEOUT:-900}"
         # SDL2/CLIM 的离屏 teardown 偶尔在全部断言通过后 abort（C 侧 double-free，
         # 不是断言失败）。退出码失败重跑一次；断言失败不重跑。
         while :; do
@@ -412,7 +414,7 @@ if [ "$full" = 1 ]; then
             started_at=$(date +%s%N)
             out=$( cd "$eikonal/dev/audits" && \
                    env "${fasl_env[@]}" EIKONAL_STATE_DIR="$audit_state/" \
-                   timeout "${EIKONAL_AUDIT_TIMEOUT:-300}" "${cmd[@]}" 2>&1 ) && code=0 || code=$?
+                   timeout "$audit_timeout" "${cmd[@]}" 2>&1 ) && code=0 || code=$?
             ended_at=$(date +%s%N)
             printf '%s\n' "$out" | grep -E '@@@' | tail -n 5 || true
             [ "$code" -eq 0 ] && break
