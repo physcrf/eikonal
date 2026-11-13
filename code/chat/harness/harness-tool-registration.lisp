@@ -531,6 +531,25 @@ decoration / message，拿到 ~s。" raw-target))))
                             (*print-level* 10))
                         (prin1 row out)))))))
          (%editor-tool
+          "eval-log"
+          "Read the shared eval log (oldest first): time, source, status, form, ~
+printed, condition.  Disabled writes leave the list unchanged."
+          (list "limit"
+                (list "type" "integer"
+                      "description" "How many recent entries (default 20)."))
+          (lambda (args exec)
+            (multiple-value-bind (limit present)
+                (%platform-arg-value args "limit")
+              (let ((row (%platform-query :eval-log
+                                          (list :limit (and present limit)) exec)))
+                (list "text"
+                      (with-output-to-string (out)
+                        (let ((*print-circle* t)
+                              (*print-length* 50)
+                              (*print-level* 10))
+                          (format out "~a entries~%" (length (getf row :entries)))
+                          (prin1 row out))))))))
+         (%editor-tool
           "run-test"
           "Run a FiveAM suite from an eikonal test system in a child SBCL. ~
 Returns tests, failures, failed names, duration and log path."

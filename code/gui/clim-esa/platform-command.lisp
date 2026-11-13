@@ -188,6 +188,9 @@ not a package."
                  (platform-document-summary document
                                             :full (getf args :full)
                                             :limit (or (getf args :limit) 200))))
+    (:eval-log (list :path (namestring (eval-log-path))
+                     :entries (eval-log-entries
+                               :limit (or (getf args :limit) 20))))
     (:inspect (platform-inspect :target (getf args :target)
                                 :buffer (getf args :buffer)
                                 :index (getf args :index)
