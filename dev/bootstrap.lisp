@@ -1,91 +1,11 @@
-;;; 所有本地脚本的公共前置：quicklisp、工作区、编译产物重定向、源码树注册。
+;;; BOOTSTRAP --- idempotent entry point for the shared dev prelude.
 ;;;
-;;; 为什么需要它：文件沙箱只允许写工作区，而 ASDF 默认把 fasl 写进
-;;; ~/.cache/common-lisp，会直接报 "Can't create directory" 而失败。所以每个脚本
-;;; 都得先把编译产物与 ASDF 用户缓存重定向到**本 checkout** 的 _eikonal-fasl/，并把
-;;; 工作区注册为源码树。这段以前在 29 个脚本里各抄了一份，且已经抄漂（有的写
-;;; _harness-fasl/、有的用 defvar、有的漏了 ensure-directories-exist），故集中于此。
-;;;
-;;; **缓存放在 checkout 里，不是放在工作区根**：本会话的沙箱只允许写
-;;; `~/.quicklisp/local-projects/eikonal/`（checkout），写到上一级会报
-;;; "Read-only file system" —— 改过源码之后第一次编译就失败，看起来像探针坏了。
-;;; 源码树仍注册整个工作区（eikonal.harness / eikonal.clim / esclados 都在上一级）。
-;;;
-;;; 用法（各脚本按自己的位置取相对路径）：
-;;;   dev/audits、dev/repl、dev/tools 下的脚本：
-;;;     (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
-;;;   仓库根的 run.lisp：
-;;;     (load (merge-pathnames "dev/bootstrap.lisp" *load-truename*))
+;;; The body lives in BOOTSTRAP-BODY.LISP so a grouped audit image can load many
+;;; audit scripts without rescanning/registering the workspace every time.  The
+;;; first load does the full work and sets *EIKONAL-BOOTSTRAP-LOADED*; later
+;;; loads from the same image are cheap no-ops.
 (cl:in-package #:cl-user)
 
-(defparameter *core-bootstrap-p*
-  (and (uiop:getenv "EIKONAL_CORE") t)
-  "T when the caller restored EIKONAL_CORE; quicklisp and the source registry
-are already in the dumped image, so the workspace scan is skipped.")
-(unless *core-bootstrap-p*
-  (load (merge-pathnames "setup.lisp"
-                         (merge-pathnames ".quicklisp/"
-                                          (user-homedir-pathname)))))
-
-(defparameter *checkout*
-  (merge-pathnames "../" (directory-namestring *load-truename*))
-  "本 checkout 的根（bootstrap.lisp 在 dev/ 下面）。")
-(defparameter *workspace*
-  (let ((override (uiop:getenv "EIKONAL_WORKSPACE")))
-    (if (and override (plusp (length override)))
-        (uiop:ensure-directory-pathname override)
-        (uiop:pathname-parent-directory-pathname *checkout*)))
-  "与 checkout 并列的那个工作区（eikonal.clim / eikonal.harness 都在这里；SDL2 绑定在 eikonal.clim 的 sdl2/）。
-**从 *CHECKOUT* 推出来**，不再写死 /home/crf/...：换机器、换 checkout 位置不用改文件。
-EIKONAL_WORKSPACE 非空时用它：`dev/mutation-check.sh` 把 checkout 放进
-`git worktree` 副本后，源码树仍指回真正的工作区（副本里没有同级 checkout）。")
-(defparameter *fasl*
-  (let ((override (uiop:getenv "EIKONAL_FASL_DIR")))
-    (if (and override (plusp (length override)))
-        (uiop:ensure-directory-pathname override)
-        (merge-pathnames "_eikonal-fasl/" *checkout*)))
-  "编译产物目录；EIKONAL_FASL_DIR 非空时用它，多个窗口各用自己的缓存。")
-
-(ensure-directories-exist *fasl*)
-(setf asdf:*user-cache* (merge-pathnames "user-cache/" *fasl*))
-(unless *core-bootstrap-p*
-  (asdf:initialize-output-translations
-   `(:output-translations
-     (,(merge-pathnames "**/*.*" *workspace*)
-      ,(merge-pathnames "**/*.*" *fasl*))
-     :inherit-configuration)))
-(defun asd-directories (root &optional (ignored '("dist" ".git" "_eikonal-fasl"
-                                                  ".mutation-fasl" ".mutation-worktree")))
-  "ROOT 下所有直接含 *.asd 的目录（跳过 IGNORED 目录名）。
-为什么不用 `(:tree ROOT)`：checkout 里还有 `dist/archive/<包>-<版本>/`（本地打包
-产物），它和同级 checkout 有**同名系统**；整棵树扫下去会先命中旧归档 —— 2026-11-04
-实测：`eikonal.markdown` 被解析到 `dist/archive/markdown-0.1.0/`，聊天呈现审计因此
-找不到新函数。按目录精确注册，dist/ 就被排除在外了。"
-  (let ((result '()))
-    (labels ((walk (directory)
-               (dolist (sub (uiop:subdirectories directory))
-                 (let ((name (car (last (pathname-directory sub)))))
-                   (unless (member name ignored :test #'string-equal)
-                     (when (directory (merge-pathnames "*.asd" sub))
-                       (pushnew sub result :test #'equal))
-                     (walk sub))))))
-      (when (directory (merge-pathnames "*.asd" root))
-        (pushnew root result :test #'equal))
-      (walk root))
-    (nreverse result)))
-
-(unless *core-bootstrap-p*
-  (asdf:initialize-source-registry
-   `(:source-registry
-     ;; 先精确注册「本 checkout」的 asd 目录，再扫工作区：`git worktree` 副本里也有一份
-     ;; eikonal.*.asd，若只注册 `(:tree workspace)` 就分不清哪份是**被改过的**，审计可能
-     ;; 加载主 checkout 的源码 —— 变异于是永远绿（2026-11-04 实测：20 颗种子里 17 颗
-     ;; 「没变红」，其实是被改的文件根本没进编译）。
-     ,@(mapcar (lambda (directory) `(:directory ,directory))
-               (asd-directories *checkout*))
-     ;; 工作区其余 checkout 也按目录精确注册，不扫整棵树：`.mutation-worktree`
-     ;; 是旧 worktree，里面有同名系统和已从 eikonal 删掉的 cluffer，扫进来会遮蔽
-     ;; 当前 checkout（2026-11-10 拆出同级 cluffer/ 后实测）。
-     ,@(mapcar (lambda (directory) `(:directory ,directory))
-               (asd-directories *workspace*))
-     :inherit-configuration)))
+(unless (and (boundp '*eikonal-bootstrap-loaded*)
+             *eikonal-bootstrap-loaded*)
+  (load (merge-pathnames "bootstrap-body.lisp" *load-truename*)))

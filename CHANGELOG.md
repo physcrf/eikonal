@@ -5,6 +5,11 @@
 
 ## 未发布
 
+- **门禁提速**：`dev/bootstrap.lisp` 拆成幂等入口 + `bootstrap-body.lisp`；分组
+  runner 第一次加载后，组内审计再 load 只做 no-op。`check-lisp-mode` 加入
+  `editor-core` 组；`eval.lisp` / `eval-commands.lisp` 拆成 eval-child /
+  eval-results / eval-repl，过文件大小与 ignore-errors 棘轮。`editor-core` 16 个
+  审计实测 1m50s（热 fasl，0 失败）。
 - **宿主 Lisp 模式（LM1）**：核心自带 `eikonal.lisp-mode`（`code/lisp-mode/`，
   `eikonal.editor` 依赖），不是可安装包。`.lisp` / `.asd` / `.cl` / `.lsp` 自动选入；
   `IN-PACKAGE` 跟踪（扫描时 `*read-eval* nil`）、`mode-evaluate`、`mode-defun-bounds`、`mode-symbol-at-point`

@@ -339,10 +339,15 @@ done
 
 `dev/grouped-audits.lisp` 在一个镜像里顺序 load 组内审计，省掉每个审计一次的
 SBCL 启动与 quickload；`dev/audits/groups.sexp` 是**人工策展**的成员表
-（`dev/grouped-audits.py` 供 shell 读取）。2026-11-10：4 组 39 个审计
-（document-core 14、typesetting 4、chat-model 6、editor-core 15），每组都用
-`--no-grouped` 对拍过，逐项 checks 一致、0 失败。全量 127/127、14m53s；
-逐审计基线 16m26s（2026-11-10，同机热缓存）。
+（`dev/grouped-audits.py` 供 shell 读取）。2026-11-13：4 组 40 个审计
+（document-core 14、typesetting 4、chat-model 6、editor-core 16，含
+`check-lisp-mode`），每组都用 `--no-grouped` 对拍过，逐项 checks 一致、0 失败。
+
+2026-11-13 起 `dev/bootstrap.lisp` 幂等：第一次 load 走
+`dev/bootstrap-body.lisp`，之后同一镜像里的审计脚本再 load 只做 no-op。分组
+runner 只付费一次 bootstrap；`editor-core` 16 个审计实测 **1m50s**（热 fasl，
+0 失败），此前每个审计各自 bootstrap 约 80s。全量 127/127、14m53s 的旧数字是
+幂等 bootstrap 之前的数据，不再代表当前门禁。
 
 进组条件：只依赖同一个基座系统、不断言「某系统没有加载」、不需要窗口或特殊
 环境变量。带窗口（SDL/CLIM）的审计不进组——一次 teardown 崩溃会带走整组。
