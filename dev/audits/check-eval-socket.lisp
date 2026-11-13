@@ -107,6 +107,39 @@
 
 (check "stop 之后 socket 文件被删掉" (not (probe-file *socket-path*)))
 
+;;; ---------------------------------------------------------------------------
+;;; 可选 token（EIKONAL_REPL_TOKEN=1）
+;;; ---------------------------------------------------------------------------
+
+(let ((saved (uiop:getenv "EIKONAL_REPL_TOKEN")))
+  (unwind-protect
+       (progn
+         (sb-posix:setenv "EIKONAL_REPL_TOKEN" "1" 1)
+         (eikonal.editor.base::start-eval-socket :path *socket-path*)
+         (let* ((token-path (eikonal.editor.base::eval-socket-token-path))
+                (token (and (probe-file token-path)
+                            (string-trim '(#\Space #\Newline #\Return)
+                                         (uiop:read-file-string token-path)))))
+           (check "开启 token 时文件存在且 0600"
+                  (and token (= #o600 (file-mode token-path))))
+           (check "缺 token 的请求被拒"
+                  (let ((row (socket-request '(:op :ping))))
+                    (and (eq (getf row :status) :failed)
+                         (search "unauthorized" (getf row :error)))))
+           (check "错 token 的请求被拒"
+                  (let ((row (socket-request '(:op :ping :token "wrong"))))
+                    (and (eq (getf row :status) :failed)
+                         (search "unauthorized" (getf row :error)))))
+           (check "带对 token 的请求通过"
+                  (let ((row (socket-request (list :op :ping :token token))))
+                    (and (eq (getf row :status) :ok)
+                         (eql 1 (getf row :version))))))
+         (eikonal.editor.base::stop-eval-socket)
+         (check "stop 删掉 token 文件"
+                (not (probe-file (eikonal.editor.base::eval-socket-token-path)))))
+    (eikonal.editor.base::stop-eval-socket)
+    (sb-posix:setenv "EIKONAL_REPL_TOKEN" (or saved "") 1)))
+
 (unless (report-audit :label "eval socket 检查")
   (uiop:quit 1))
 (format t "~&@@@ EVAL-SOCKET-OK~%")
