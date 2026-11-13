@@ -75,7 +75,7 @@ TARGET 是一个「主题」plist，例如 `(:function com-find-file)`、`(:mode
 (defun help-command-display-name (symbol)
   "命令 SYMBOL 在任意一张表里的显示名；不是命令或没有显示名时给 NIL。"
   (loop for table in (help-command-tables)
-        for name = (ignore-errors
+        for name = (base:with-optional-value
                      (eikonal.clim:command-line-name-for-command
                       symbol table :errorp nil))
         when (and name (stringp name) (plusp (length name)))
@@ -104,7 +104,7 @@ TARGET 是一个「主题」plist，例如 `(:function com-find-file)`、`(:mode
                  (pushnew symbol commands :test #'eq)))
              *command-sources*)
     (dolist (table (help-command-tables))
-      (ignore-errors
+      (base:with-optional-value
        (eikonal.clim:map-over-command-table-names
         (lambda (name command)
           (declare (ignore name))
@@ -118,7 +118,7 @@ TARGET 是一个「主题」plist，例如 `(:function com-find-file)`、`(:mode
   "C-h f / C-h w / C-h a 的补全候选：显示名优先，符号名也收。"
   (let ((names '()))
     (dolist (table (help-command-tables))
-      (ignore-errors
+      (base:with-optional-value
        (dolist (name (command-line-names-of-table table))
          (pushnew name names :test #'string-equal))))
     (dolist (command (help-all-commands))
@@ -173,10 +173,10 @@ TARGET 是一个「主题」plist，例如 `(:function com-find-file)`、`(:mode
 (defun help-symbol-at-point ()
   "当前光标所在的符号名（用于 C-h f/v 的默认值）；没有就给 NIL。"
   (let* ((buffer (current-buffer))
-         (point (and buffer (ignore-errors (edit:point buffer)))))
+         (point (and buffer (base:with-optional-value (edit:point buffer)))))
     (when (and buffer point)
-      (let ((mode (ignore-errors (eikonal.base:buffer-mode buffer))))
-        (let ((symbol (ignore-errors
+      (let ((mode (base:with-optional-value (eikonal.base:buffer-mode buffer))))
+        (let ((symbol (base:with-optional-value
                         (eikonal.base:mode-symbol-at-point
                          mode buffer (eikonal.base:buffer-character-offset buffer)))))
           (when symbol

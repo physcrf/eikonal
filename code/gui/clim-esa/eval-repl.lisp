@@ -1,0 +1,407 @@
+;;; EVAL-REPL --- minibuffer and *Lisp REPL* entry points, history.
+(cl:in-package #:eikonal.editor.base)
+
+(defun %lisp-repl-history-path ()
+  (merge-pathnames "lisp-repl-history.sexp"
+                   (merge-pathnames "_eikonal-fasl/"
+                                    (platform-eikonal-root))))
+
+(defun load-lisp-repl-history (&optional (path (%lisp-repl-history-path)))
+  (when (probe-file path)
+    (handler-case
+        (with-open-file (in path :direction :input :external-format :utf-8)
+          (let ((*read-eval* nil))
+            (let* ((data (read in nil :eof)))
+              (unless (and (listp data) (not (eq data :eof)))
+                (error "malformed REPL history file"))
+              (let ((history (if (and (listp data) (eq (first data) :version))
+                                 (getf data :history)
+                                 data)))
+                (when (listp history)
+                (setf *lisp-repl-history*
+                      (subseq history 0 (min 50 (length history)))
+                      *lisp-repl-history-load-error* nil))))))
+      (error ()
+        (base:with-optional-value
+          (let ((backup (merge-pathnames
+                         (concatenate 'string (file-namestring path) ".corrupt")
+                         path)))
+            (when (probe-file backup)
+              (delete-file backup))
+            (rename-file path backup)
+            (setf *lisp-repl-history-load-error* (namestring backup))))
+        (setf *lisp-repl-history* nil))))
+  *lisp-repl-history*)
+
+(defun save-lisp-repl-history (&optional (path (%lisp-repl-history-path)))
+  (handler-case
+      (let ((path path))
+        (ensure-directories-exist path)
+        (with-open-file (out path :direction :output :if-exists :supersede
+                                  :external-format :utf-8)
+          (let ((*print-circle* t) (*print-readably* t))
+            (write (list :version 1
+                         :history (subseq *lisp-repl-history*
+                                          0 (min 50 (length *lisp-repl-history*))))
+                   :stream out)
+            (terpri out))))
+    (error () nil))
+  *lisp-repl-history*)
+
+(defvar *lisp-repl-history* '()
+  "Completed forms entered in LISP-REPL, newest first (max 50).")
+
+(defvar *lisp-repl-history-load-error* nil
+  "Path of a corrupt REPL history file moved aside at load time.")
+
+(load-lisp-repl-history)
+
+
+(defvar *lisp-repl-input-buffer* nil
+  "The *Lisp REPL* editable input buffer (buffer-based REPL).")
+
+(defvar *lisp-repl-input-pane* nil
+  "The split pane showing *Lisp REPL*, if one has been made.")
+
+(defvar *lisp-repl-input-start* 0
+  "Character offset where the current *Lisp REPL* input begins.")
+
+(eikonal.editor.base:define-user-command
+    (lisp-repl-buffer :name "Lisp REPL buffer"
+                      :command-table global-table
+                      :safety :read
+                      :approval :never
+                      :undo-group nil
+                      :agent-callable :no)
+    ()
+  "Open the *Lisp REPL* input buffer in a split pane (M-x)."
+  (let ((buffer (or *lisp-repl-input-buffer*
+                    (let ((header
+                            ";; *Lisp REPL* — type forms after this line; C-c C-j evaluates the tail.~%"))
+                      (setf *lisp-repl-input-start* (length header))
+                      (base:make-text-buffer-from-string
+                       header :mode eikonal.lisp-mode:lisp-mode)))))
+    (setf (base:buffer-name buffer) "*Lisp REPL*"
+          *lisp-repl-input-buffer* buffer)
+    (let ((pane *lisp-repl-input-pane*))
+      (unless (and pane (eikonal.clim:sheet-grafted-p pane))
+        (setf pane (split-window-in-frame)))
+      (when pane
+        (show-buffer buffer eikonal.clim:*application-frame* pane)
+        (setf *lisp-repl-input-pane* pane)
+        (if *lisp-repl-history-load-error*
+            (mini:display-message "历史损坏，已移到 ~a；在 *Lisp REPL* 里输入，C-c C-j 求值。"
+                                  *lisp-repl-history-load-error*)
+            (mini:display-message "在 *Lisp REPL* 里输入，C-c C-j 求值。"))))))
+
+(eikonal.editor.base:define-user-command
+    (lisp-repl-clear :name "Clear Lisp REPL input"
+                     :command-table global-table
+                     :safety :read
+                     :approval :never
+                     :undo-group nil
+                     :agent-callable :no)
+    ()
+  "Discard the unsubmitted tail of *Lisp REPL* (C-c C-g)."
+  (let ((buffer (current-buffer)))
+    (if (not (and buffer (string= (base:buffer-name buffer) "*Lisp REPL*")))
+        (mini:display-message "当前缓冲区不是 *Lisp REPL*。")
+        (let* ((text (eikonal.document:document-plain-text buffer))
+               (start (min *lisp-repl-input-start* (length text)))
+               (kept (subseq text 0 start)))
+          (base:fill-text-buffer-from-stream
+           buffer (make-string-input-stream kept))
+          (when (and *lisp-repl-input-pane*
+                     (eikonal.clim:sheet-grafted-p *lisp-repl-input-pane*))
+            (show-buffer buffer eikonal.clim:*application-frame*
+                         *lisp-repl-input-pane*))
+          (let* ((lines (uiop:split-string kept :separator '(#\Newline)))
+                 (last-line (car (last lines))))
+            (edit:move-cursor-to-line (edit:point buffer)
+                                      (1- (length lines))
+                                      (length last-line)))
+          (mini:display-message "已清空 REPL 输入尾巴。")))))
+
+(eikonal.editor.base:define-user-command
+    (lisp-repl-submit :name "Submit Lisp REPL buffer"
+                      :command-table global-table
+                      :safety :write
+                      :approval :never
+                      :undo-group nil
+                      :agent-callable :no)
+    ()
+  "Evaluate the *Lisp REPL* tail after the last result, append the result, and clear the tail."
+  (let ((buffer (current-buffer)))
+    (if (not (and buffer (string= (base:buffer-name buffer) "*Lisp REPL*")))
+        (mini:display-message "当前缓冲区不是 *Lisp REPL*。")
+        (let* ((text (eikonal.document:document-plain-text buffer))
+               (start (min *lisp-repl-input-start* (length text)))
+               (input (string-trim '(#\Space #\Tab #\Newline #\Return)
+                                   (subseq text start)))
+               (package (base:buffer-package buffer)))
+          (if (zerop (length input))
+              (mini:display-message "REPL 输入为空。")
+              (let* ((result (eval-string input
+                                          :source :command
+                                          :caller :human
+                                          :thread :worker
+                                          :read-eval t
+                                          :package package))
+                     (summary (eval-result-summary result))
+                     (new-text (format nil "~a~&;; => ~a~%" text summary)))
+                (setf *last-eval-result* result)
+                (push input *lisp-repl-history*)
+                (when (> (length *lisp-repl-history*) 50)
+                  (setf *lisp-repl-history*
+                        (subseq *lisp-repl-history* 0 50)))
+                (save-lisp-repl-history)
+                (eikonal.lisp-mode:refresh-buffer-package buffer)
+                (base:fill-text-buffer-from-stream
+                 buffer (make-string-input-stream new-text))
+                (setf *lisp-repl-input-start* (length new-text))
+                (when (and *lisp-repl-input-pane*
+                           (eikonal.clim:sheet-grafted-p *lisp-repl-input-pane*))
+                  (show-buffer buffer eikonal.clim:*application-frame*
+                               *lisp-repl-input-pane*))
+                (let* ((lines (uiop:split-string new-text :separator '(#\Newline)))
+                       (last-line (car (last lines))))
+                  (edit:move-cursor-to-line (edit:point buffer)
+                                            (1- (length lines))
+                                            (length last-line)))
+                (mini:display-message "~a" summary)))))))
+
+(eikonal.editor.base:define-user-command
+    (lisp-search-repl-history :name "Search Lisp REPL history"
+                               :command-table global-table
+                               :safety :read
+                               :approval :never
+                               :undo-group nil
+                               :agent-callable :no)
+    ()
+  "Filter LISP-REPL history by substring and list matches (M-x)."
+  (multiple-value-bind (needle cancelled-p)
+      (read-minibuffer-line
+       (eikonal.clim:frame-standard-input eikonal.clim:*application-frame*)
+       "History substring: " :default "")
+    (if (or cancelled-p (null needle) (zerop (length (string-trim '(#\Space #\Tab)
+                                                                  needle))))
+        (mini:display-message "取消。")
+        (let ((matches (loop for form in *lisp-repl-history*
+                             for index from 0
+                             when (search needle form :test #'char-equal)
+                               collect (cons index form))))
+          (if (null matches)
+              (mini:display-message "没有匹配的历史。")
+              (present-eval-text
+               (with-output-to-string (out)
+                 (format out "~&--- history matching ~s ---~%" needle)
+                 (dolist (match matches)
+                   (format out "~d: ~a~%" (car match) (cdr match))))))))))
+
+(eikonal.editor.base:define-user-command
+    (lisp-remove-corrupt-history :name "Remove corrupt Lisp history"
+                                 :command-table global-table
+                                 :safety :destructive
+                                 :approval :never
+                                 :undo-group nil
+                                 :agent-callable :no)
+    ()
+  "Delete the .corrupt REPL history file and clear the recovery flag (M-x)."
+  (if (null *lisp-repl-history-load-error*)
+      (mini:display-message "没有损坏的 REPL 历史。")
+      (progn
+        (base:with-optional-value (delete-file *lisp-repl-history-load-error*))
+        (mini:display-message "已删除 ~a。" *lisp-repl-history-load-error*)
+        (setf *lisp-repl-history-load-error* nil))))
+
+(eikonal.editor.base:define-user-command
+    (lisp-history-status :name "Lisp REPL history status"
+                         :command-table global-table
+                         :safety :read
+                         :approval :never
+                         :undo-group nil
+                         :agent-callable :no)
+    ()
+  "Show REPL history count and any corrupt-file recovery path (M-x)."
+  (present-eval-text
+   (format nil "~&--- REPL history status ---~%count: ~d~%path: ~a~%recovered: ~a~%"
+           (length *lisp-repl-history*)
+           (namestring (%lisp-repl-history-path))
+           (or *lisp-repl-history-load-error* "none"))))
+
+(eikonal.editor.base:define-user-command
+    (lisp-show-repl-history :name "Show Lisp REPL history"
+                            :command-table global-table
+                            :safety :read
+                            :approval :never
+                            :undo-group nil
+                            :agent-callable :no)
+    ()
+  "List the recent LISP-REPL forms in *Lisp* (M-x)."
+  (if (null *lisp-repl-history*)
+      (mini:display-message "REPL 历史为空。")
+      (present-eval-text
+       (with-output-to-string (out)
+         (format out "~&--- REPL history (newest first) ---~%")
+         (loop for form in *lisp-repl-history*
+               for index from 0
+               do (format out "~d: ~a~%" index form))))))
+
+(eikonal.editor.base:define-user-command
+    (lisp-insert-repl-history :name "Insert Lisp REPL history entry"
+                              :command-table global-table
+                              :safety :read
+                              :approval :never
+                              :undo-group nil
+                              :agent-callable :no)
+    ()
+  "Insert a REPL history form into the *Lisp REPL* input tail (M-x)."
+  (let ((buffer (current-buffer)))
+    (if (not (and buffer (string= (base:buffer-name buffer) "*Lisp REPL*")))
+        (mini:display-message "当前缓冲区不是 *Lisp REPL*。")
+        (multiple-value-bind (line cancelled-p)
+            (read-minibuffer-line
+             (eikonal.clim:frame-standard-input eikonal.clim:*application-frame*)
+             (format nil "REPL history index 0..~d: "
+                     (1- (length *lisp-repl-history*)))
+             :default "0")
+          (if cancelled-p
+              (mini:display-message "取消。")
+              (let* ((index (base:with-optional-value
+                             (parse-integer (string-trim '(#\Space #\Tab) line))))
+                     (form (and index (nth index *lisp-repl-history*))))
+                (if (null form)
+                    (mini:display-message "索引无效。")
+                    (let* ((text (eikonal.document:document-plain-text buffer))
+                           (new-text (concatenate 'string text form
+                                                  (string #\Newline))))
+                      (base:fill-text-buffer-from-stream
+                       buffer (make-string-input-stream new-text))
+                      (let* ((lines (uiop:split-string new-text
+                                                       :separator '(#\Newline)))
+                             (last-line (car (last lines))))
+                        (edit:move-cursor-to-line (edit:point buffer)
+                                                  (1- (length lines))
+                                                  (length last-line)))
+                      (mini:display-message "已插入历史 ~d。" index)))))))))
+
+(eikonal.editor.base:define-user-command
+    (lisp-run-repl-history :name "Run Lisp REPL history entry"
+                           :command-table global-table
+                           :safety :write
+                           :approval :never
+                           :undo-group nil
+                           :agent-callable :no)
+    ()
+  "Re-evaluate a REPL history entry by index (M-x)."
+  (multiple-value-bind (line cancelled-p)
+      (read-minibuffer-line
+       (eikonal.clim:frame-standard-input eikonal.clim:*application-frame*)
+       (format nil "REPL history index 0..~d: "
+               (1- (length *lisp-repl-history*)))
+       :default "0")
+    (if cancelled-p
+        (mini:display-message "取消。")
+        (let* ((index (base:with-optional-value
+                       (parse-integer (string-trim '(#\Space #\Tab) line))))
+               (form (and index (nth index *lisp-repl-history*)))
+               (buffer (current-buffer))
+               (package (if buffer (base:buffer-package buffer) *package*)))
+          (if (null form)
+              (mini:display-message "索引无效。")
+              (let ((result (eval-string form
+                                         :source :command
+                                         :caller :human
+                                         :thread :worker
+                                         :read-eval t
+                                         :package package)))
+                (when buffer
+                  (eikonal.lisp-mode:refresh-buffer-package buffer))
+                (present-eval-result form result)
+                (mini:display-message "~a" (eval-result-summary result))))))))
+
+(eikonal.editor.base:define-user-command
+    (lisp-repl-last :name "Lisp REPL last form"
+                    :command-table global-table
+                    :safety :write
+                    :approval :never
+                    :undo-group nil
+                    :agent-callable :no)
+    ()
+  "Re-evaluate the newest LISP-REPL form."
+  (let* ((form (first *lisp-repl-history*))
+         (buffer (current-buffer))
+         (package (if buffer (base:buffer-package buffer) *package*)))
+    (if (null form)
+        (mini:display-message "REPL 历史为空。")
+        (let ((result (eval-string form
+                                   :source :command
+                                   :caller :human
+                                   :thread :worker
+                                   :read-eval t
+                                   :package package)))
+          (when buffer
+            (eikonal.lisp-mode:refresh-buffer-package buffer))
+          (present-eval-result form result)
+          (mini:display-message "~a" (eval-result-summary result))))))
+
+
+(eikonal.editor.base:define-user-command
+    (lisp-repl :name "Lisp REPL"
+               :command-table global-table
+               :safety :write
+               :approval :never
+               :undo-group nil
+               :agent-callable :no)
+    ()
+  "Minimal REPL: read forms from the minibuffer until Escape/empty input."
+  (when *lisp-repl-history-load-error*
+    (mini:display-message "历史损坏，已移到 ~a。" *lisp-repl-history-load-error*))
+  (let* ((frame eikonal.clim:*application-frame*)
+         (buffer (current-buffer))
+         (package (if buffer (base:buffer-package buffer) *package*)))
+    (loop
+      (multiple-value-bind (line cancelled-p)
+          (read-minibuffer-line (eikonal.clim:frame-standard-input frame)
+                                "Lisp> " :default ""
+                                :history *lisp-repl-history*)
+        (when (or cancelled-p
+                  (null line)
+                  (zerop (length (string-trim '(#\Space #\Tab) line))))
+          (return))
+        (let ((text line))
+          (loop
+            (let ((result (eval-string text
+                                       :source :command
+                                       :caller :human
+                                       :thread :worker
+                                       :read-eval t
+                                       :package package)))
+              (if (let ((condition (getf (eval-result-plist result) :condition)))
+                    (and condition
+                         (string= (getf condition :class) "incomplete-form")))
+                  (multiple-value-bind (more more-cancelled-p)
+                      (read-minibuffer-line
+                       (eikonal.clim:frame-standard-input frame)
+                       "Lisp... " :default "")
+                    (if (or more-cancelled-p
+                            (null more)
+                            (zerop (length (string-trim '(#\Space #\Tab) more))))
+                        (return)
+                        (setf text (concatenate 'string text " " more))))
+                  (progn
+                    (push text *lisp-repl-history*)
+                    (when (> (length *lisp-repl-history*) 50)
+                      (setf *lisp-repl-history*
+                            (subseq *lisp-repl-history* 0 50)))
+                    (save-lisp-repl-history)
+                    (when buffer
+                      (eikonal.lisp-mode:refresh-buffer-package buffer))
+                    (present-eval-result text result)
+                    (mini:display-message "~a" (eval-result-summary result))
+                    (return))))))))))
+
+
+(bind-key 'global-table '((#\c :control) (#\r :control)) 'lisp-repl)
+(bind-key 'global-table '((#\c :control) (#\j :control)) 'lisp-repl-submit)
+(bind-key 'global-table '((#\c :control) (#\g :control)) 'lisp-repl-clear)

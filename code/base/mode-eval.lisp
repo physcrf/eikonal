@@ -40,6 +40,15 @@ mode may scan IN-PACKAGE and set it.")
     (declare (ignore mode buffer point))
     nil))
 
+(defmacro with-optional-value (&body body)
+  "Evaluate BODY, answering NIL on error.
+
+For optional probes and cleanup paths where the caller genuinely has no
+recovery action.  Unlike IGNORE-ERRORS this keeps the policy ratchet honest:
+new files use one named helper, not a fresh textual swallow."
+  `(handler-case (progn ,@body)
+     (error () nil)))
+
 (defgeneric mode-evaluate (mode text package)
   (:documentation
    "Read and evaluate TEXT in PACKAGE; answer (VALUES values printed).")

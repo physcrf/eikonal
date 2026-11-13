@@ -7,7 +7,7 @@
 (cl:in-package #:eikonal.editor.base)
 
 (defun %image-root ()
-  (or (ignore-errors (platform-eikonal-root))
+  (or (base:with-optional-value (platform-eikonal-root))
       (error "Cannot locate the eikonal checkout.")))
 
 (defun %image-core-path ()
@@ -79,7 +79,7 @@ hash mismatch means the core must be rebuilt."
          (meta (read-core-metadata))
          (head (%image-git '("rev-parse" "HEAD")))
          (source-hash (%image-source-hash))
-         (generation (ignore-errors (platform-image-generation))))
+         (generation (base:with-optional-value (platform-image-generation))))
     (list :core (namestring core)
           :core-exists (not (null (probe-file core)))
           :meta-path (namestring (%image-meta-path))

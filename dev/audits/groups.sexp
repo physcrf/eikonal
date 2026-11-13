@@ -12,7 +12,7 @@
 ;; typesetting / chat-model / editor-core 三组，逐组用 --no-grouped 对拍过。
 
 (:format 1
- :updated "2026-11-10"
+ :updated "2026-11-13"
  :groups
  ((:name "document-core"
    :reason "document/annotation/layout 主干；同一个 eikonal.document 基座"
@@ -64,4 +64,6 @@
     "check-ai-status-bar.lisp"
     "check-chat-reasoning.lisp"
     "check-keybindings.lisp"
-    "check-kill-ring.lisp"))))
+    "check-kill-ring.lisp"
+    ;; LM1：只依赖 eikonal.editor，headless；放进 editor-core 省一次 bootstrap。
+    "check-lisp-mode.lisp"))))

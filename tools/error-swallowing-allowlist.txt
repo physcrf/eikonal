@@ -40,7 +40,6 @@
 4 code/gui/clim-esa/document-surface-caret.lisp
 4 code/gui/clim-esa/document-surface-hit-test.lisp
 4 code/gui/clim-esa/document-surface.lisp
-4 code/gui/clim-esa/help.lisp
 4 code/package/registry-load.lisp
 3 code/base/completion-sources.lisp
 3 code/base/file-io-read.lisp

@@ -213,10 +213,16 @@
                ;; before both; EVAL sits between the read/write halves.
                (:file "platform-self")
                (:file "eval")
-               ;; C-M-x / eval-defun：只找 form span，求值仍走 EVAL-STRING。
+               ;; 子镜像求值 / 审计 / 测试运行器；依赖 EVAL 的 helper。
+               (:file "eval-child")
+               ;; *Lisp* 结果 buffer 与展示。
+               (:file "eval-results")
+               ;; C-M-x / eval-defun / region / source jump：求值仍走 EVAL-STRING。
                (:file "eval-commands")
-               ;; A3：core metadata / image-status；EVAL 的 core 选择仍走
-               ;; mtime 快路径，IMAGE-STATUS 才做完整 source hash。
+               ;; 迷你缓冲 REPL 与 *Lisp REPL* 输入 buffer。
+               (:file "eval-repl")
+               ;; A3：core metadata / image-status；EVAL 的 core 选择用
+               ;; IMAGE-STATUS 的 source hash。
                (:file "image")
                (:file "platform-write")
                (:file "platform")

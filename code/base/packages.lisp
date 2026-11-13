@@ -452,5 +452,6 @@
    #:buffer-package
    #:buffer-character-offset
    #:mode-symbol-at-point
+   #:with-optional-value
    #:mode-evaluate
    #:mode-defun-bounds))

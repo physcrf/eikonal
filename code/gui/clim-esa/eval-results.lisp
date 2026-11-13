@@ -1,0 +1,140 @@
+;;; EVAL-RESULTS --- *Lisp* result buffer, formatting and last-error views.
+(cl:in-package #:eikonal.editor.base)
+
+(defvar *eval-result-history* ""
+  "Text accumulated in the *Lisp* result buffer (A4 will replace this with a
+proper REPL buffer; the command path already feeds it).")
+
+(defvar *eval-result-pane* nil
+  "The split pane showing *Lisp*, if one has been made.")
+
+(defvar *eval-result-buffer* nil
+  "The latest *Lisp* result buffer, so SHOW-LISP-RESULTS can bring it back.")
+
+(defvar *last-eval-result* nil
+  "The most recent EVAL-RESULT, so LISP-SHOW-LAST-ERROR can expand it.")
+
+(defun present-eval-text (entry)
+  "Append ENTRY to the *Lisp* result buffer and show it in a split pane."
+  (handler-case
+      (let* ((history (concatenate 'string *eval-result-history* entry))
+             (buffer (base:make-text-buffer-from-string
+                      history :mode (base:find-mode 'text-mode))))
+        (setf (base:buffer-name buffer) "*Lisp*"
+              *eval-result-history* history
+              *eval-result-buffer* buffer)
+        (let ((pane *eval-result-pane*))
+          (unless (and pane (eikonal.clim:sheet-grafted-p pane))
+            (setf pane (split-window-in-frame)))
+          (when pane
+            (show-buffer buffer eikonal.clim:*application-frame* pane)
+            (setf *eval-result-pane* pane))))
+    (error (condition)
+      (declare (ignore condition))
+      nil)))
+
+(defun present-eval-result (form result)
+  "Append FORM + RESULT to the *Lisp* result buffer and show it in a split pane."
+  (setf *last-eval-result* result)
+  (present-eval-text
+   (format nil "~&> ~a~%~a~%" form (eval-result-summary result))))
+
+
+(defun format-eval-result (result)
+  "Human-readable multi-section view of RESULT for *Lisp*."
+  (let ((plist (eval-result-plist result)))
+    (with-output-to-string (out)
+      (format out "~&--- eval result ---~%")
+      (format out "status:   ~a~%" (getf plist :status))
+      (format out "values:   ~s~%" (getf plist :values))
+      (format out "printed:  ~a~%" (getf plist :printed))
+      (format out "output:   ~a~%" (getf plist :output))
+      (format out "duration: ~a ms~%" (getf plist :duration-ms))
+      (format out "image:    ~s~%" (getf plist :image))
+      (when (getf plist :condition)
+        (format out "condition:~%~s~%" (getf plist :condition)))
+      (when (getf plist :restarts)
+        (format out "restarts:~%~s~%" (getf plist :restarts)))
+      (when (getf plist :batch)
+        (format out "batch:~%")
+        (loop for entry in (getf plist :batch)
+              for index from 0
+              do (format out "  ~d: ~a~@[ ~s~]~%"
+                         index (getf entry :status) (getf entry :form))))
+      (when (getf plist :backtrace)
+        (format out "backtrace:~%~a~%" (getf plist :backtrace))))))
+
+(eikonal.editor.base:define-user-command
+    (lisp-show-last-result :name "Show last Lisp result"
+                           :command-table global-table
+                           :safety :read
+                           :approval :never
+                           :undo-group nil
+                           :agent-callable :no)
+    ()
+  "Show the full last eval-result plist in *Lisp* (M-x)."
+  (let ((result *last-eval-result*))
+    (if (null result)
+        (mini:display-message "还没有求值结果。")
+        (present-eval-text (format-eval-result result)))))
+
+(eikonal.editor.base:define-user-command
+    (lisp-show-last-error :name "Show last Lisp error"
+                          :command-table global-table
+                          :safety :read
+                          :approval :never
+                          :undo-group nil
+                          :agent-callable :no)
+    ()
+  "Expand the last eval result's condition and backtrace into *Lisp*."
+  (let* ((result *last-eval-result*)
+         (plist (and result (eval-result-plist result)))
+         (condition (and plist (getf plist :condition))))
+    (if (null condition)
+        (mini:display-message "上次求值没有错误。")
+        (present-eval-text
+         (format nil "~&--- last error ---~%~a~%~%backtrace~%~a~%"
+                 condition
+                 (or (getf plist :backtrace) "(no backtrace)"))))))
+
+
+(eikonal.editor.base:define-user-command
+    (show-lisp-results :name "Show Lisp results"
+                       :command-table global-table
+                       :safety :read
+                       :approval :never
+                       :undo-group nil
+                       :agent-callable :no)
+    ()
+  "Show the *Lisp* result buffer in a split pane (C-c C-z)."
+  (let ((buffer *eval-result-buffer*))
+    (if (null buffer)
+        (mini:display-message "还没有 *Lisp* 结果。")
+        (let ((pane *eval-result-pane*))
+          (unless (and pane (eikonal.clim:sheet-grafted-p pane))
+            (setf pane (split-window-in-frame)))
+          (when pane
+            (show-buffer buffer eikonal.clim:*application-frame* pane)
+            (setf *eval-result-pane* pane))))))
+
+(eikonal.editor.base:define-user-command
+    (clear-lisp-results :name "Clear Lisp results"
+                        :command-table global-table
+                        :safety :read
+                        :approval :never
+                        :undo-group nil
+                        :agent-callable :no)
+    ()
+  "Clear the *Lisp* result history and buffer."
+  (setf *eval-result-history* ""
+        *eval-result-buffer* nil)
+  (let ((pane *eval-result-pane*))
+    (when (and pane (eikonal.clim:sheet-grafted-p pane))
+      (let ((buffer (base:make-text-buffer-from-string
+                     "" :mode (base:find-mode 'text-mode))))
+        (setf (base:buffer-name buffer) "*Lisp*")
+        (show-buffer buffer eikonal.clim:*application-frame* pane))))
+  (mini:display-message "已清空 *Lisp*。"))
+
+
+(bind-key 'global-table '((#\c :control) (#\z :control)) 'show-lisp-results)
