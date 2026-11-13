@@ -186,9 +186,19 @@
 - `self-hosting` 7m43 仍偏慢；
 - core 安全名单未接回 gate。
 
+### 2026-11-13 — 基线尝试
+
+用旧 commit `1ee041e9`（session 前）建 worktree，并把当前 `user-cache` 硬链过去：
+
+- 跑到 6/134 时 `self-hosting` 仍是 300s timeout（exit 124）；
+- 因此这个 commit 上不能复现 14m53；旧记录更可能对应更早的
+  self-hosting/审计集，或不同超时/缓存条件；
+- GS1-B 下一步要找 **2026-11-10 当天的 commit**，而不是假设 `1ee041e9` 就是基线。
+
 ## 8. 阻塞
 
 - 旧 15 分钟基线缺同条件 warm cache；当前 worktree 的旧 gate 无法直接对照。
+- 旧 commit `1ee041e9` 也有 self-hosting 300s timeout，不能直接当 15 分钟基线。
 - SDL/CLIM 与 SBCL core 的 FFI 状态不兼容，core 只能做 headless。
 - Quicklisp 缓存在 session 沙箱外只读，image 审计缺 `salza2`。
 
