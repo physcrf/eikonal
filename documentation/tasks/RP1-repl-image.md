@@ -1,6 +1,6 @@
 # RP1 — agent 的 eval/test 闭环与 image（人的 REPL 是第二客户端）
 
-> 状态：**in-progress**；A0/A1/A2/A3 已落地，A4 三片（*Debugger* 事后视图 + 阻塞 restart 选择 + 人的 *Inspector*）；A5 未做。
+> 状态：**in-progress**；A0/A1/A2/A3 已落地；A4 三片（*Debugger* 事后视图 + 阻塞 restart 选择 + 人的 *Inspector*）；A5 第一片（本地 eval socket）。
 > **排序按 AI 收益**：先把 agent 的 `edit → compile → test → inspect → 再改` 闭环做通，
 > 人的 REPL / debugger / inspector UI 放 A4。
 > 上位：[EP1](EP1-eval-protocol.md)（协议）、[architecture.md](../architecture.md) §1.0、
@@ -364,6 +364,21 @@ document surface（除导出）；这些是别的窗口的地盘。
   共 20 项。
 - **未做**：*Lisp* 的 prompt 输入行、presentation 对象（聊天消息/链接）的
   inspect 入口（现在 `M-x lisp-inspect` 只解析 decoration/buffer）。留 A4 后续。
+
+### 2026-11-13 — A5 第一片：本地 eval socket
+
+- 新增 `code/gui/clim-esa/eval-socket.lisp`：Unix domain socket，默认关，
+  `EIKONAL_REPL_SOCKET=1`（非空且不是 `"0"`）时随 `(eikonal)` 启动，退出时关掉。
+  路径在 `EIKONAL_STATE_DIR`（默认 `~/.eikonal.d/`）的 `repl.sock`，bind 后
+  `chmod 0600`。
+- 协议：一条请求 sexp、一条响应 sexp；op 有 `:ping`、`:image-status`、`:eval`
+  （child，走 `platform-eval-child`，支持 profile/package/timeout/restart）、
+  `:inspect`（frame 局部；无 frame 时明确失败）。请求只在校读时绑到 KEYWORD，
+  求值不受影响。
+- 审计 `check-eval-socket`：10 项（文件存在 / 0600、ping、image-status、core
+  child eval、未知 op、无 frame inspect、开关默认与 =1、stop 后删文件）。
+- **未做**：`:cancel`、共享 eval log、child→live 提升；协议版本与 token 也留给
+  A5 后续。
 
 ## 附录 A：人侧键位（A4）
 
