@@ -19,6 +19,10 @@
                    (merge-pathnames "_eikonal-fasl/" *checkout*)))
 
 (ensure-directories-exist *core-path*)
+
+;; A dumped image must not think the bootstrap marker is still set: audits load
+;; dev/bootstrap.lisp inside the core to install their private EIKONAL_FASL_DIR.
+(setf (symbol-value (find-symbol "*EIKONAL-BOOTSTRAP-LOADED*" :cl-user)) nil)
 (format t "~&=== CORE-BUILD-OK ===~%")
 (format t "~&metadata: ~a~%"
         (eikonal.editor.base:write-core-metadata))
