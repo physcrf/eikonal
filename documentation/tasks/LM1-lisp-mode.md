@@ -295,4 +295,4 @@ reader 单测，等 EP1 A0 落地后再接 `mode-evaluate`。
   eval-expression / eval-defun / eval-region / load-file / compile-defun /
   describe-at-point 注册、font-lock、incremental font-lock、symbol-at-point、
   package refresh、change listener、last in-package）。
-- 未做：buffer 内输入行、历史导航、`C-g` 取消当前求值。
+- 已知限制：历史导航没有 `M-p` / `M-n` 键（用 `M-x lisp-insert-repl-history` / `lisp-search-repl-history` / `lisp-run-repl-history`）；`C-g` 取消当前求值未接。

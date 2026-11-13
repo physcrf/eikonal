@@ -187,7 +187,7 @@ agent 在 stale image 上测试时会被明确告知；child eval 明显变快�
   history、TAB 补全、多行 incomplete。
 - `*Debugger*`：condition/restarts/backtrace；数字选 restart；`q` abort；`R` retry。
 - `M-x inspect`：presentation 对象 → slots/entries；`TAB` 展开、`C-c C-s` set-slot。
-- `check-repl` / `check-debugger` / `check-inspector` 的 headless 部分。
+- REPL 的 headless 覆盖在 `check-lisp-mode`；`check-debugger` / `check-inspector` 各有独立审计。
 
 **出口：** 人能 `M-:`、开 REPL、选 restart、inspect；这些全部走 A0 的 `eval-form`，
 没有第二条求值路径。
@@ -221,13 +221,13 @@ agent 在 stale image 上测试时会被明确告知；child eval 明显变快�
 | `code/gui/clim-esa/platform-runtime.lisp` / `platform-write.lisp` / `platform-self.lisp` | 新增 query op（A0–A3） |
 | `code/gui/clim-esa/editor-tools.lisp` | 单槽 → 队列、线程断言（只改这一处共享文件） |
 | `code/gui/clim-esa/eikonal.editor.asd` | 加组件（顺序见下） |
-| `code/api/api-manifest.sexp`、`code/api/packages.lisp`、`code/api/surface.lisp` | EP1 共管，v14 |
-| `code/package/manifest.lisp` | `+runtime-api-version+` 14 |
+| `code/api/api-manifest.sexp`、`code/api/packages.lisp`、`code/api/surface.lisp` | EP1 共管，v14→v15 |
+| `code/package/manifest.lisp` | `+runtime-api-version+` 15 |
 | `run.sh` | `--core` / 回退 |
 | `dev/bootstrap.lisp` | core 恢复后的源码注册 |
 | `dev/make-core.lisp`、`dev/eval-child.lisp` | 新增（A3/A1） |
 | `dev/audits/check-agent-eval.lisp` | 新任务、工具表/指纹（A0–A5） |
-| `dev/audits/check-eval-protocol.lisp`、`check-image.lisp`、`check-repl.lisp`、`check-debugger.lisp`、`check-inspector.lisp` | 新增 |
+| `dev/audits/check-eval-protocol.lisp`、`check-image.lisp`、`check-debugger.lisp`、`check-inspector.lisp` | 新增（REPL 覆盖在 `check-lisp-mode`） |
 | `dev/audits/manifest.sexp`、`dev/audits/groups.sexp` | 登记审计 |
 | `documentation/*.md` | 按阶段更新 |
 
@@ -268,7 +268,7 @@ document surface（除导出）；这些是别的窗口的地盘。
   `@@@` 不再由 agent 解析。
 - **性能**：warm core 的 child eval < 1s；`--core` 冷启动 < 0.5s（实测为准）。
 - **人侧**（A4，不阻塞 A0–A3）：`M-:`、`*Lisp*`、`*Debugger*`、`M-x inspect` 可用。
-- **审计**：`check-eval-protocol`、`check-image`、`check-repl`、`check-debugger`、
+- **审计**：`check-eval-protocol`、`check-image`、`check-lisp-mode`（REPL）、`check-debugger`、
   `check-inspector` 全绿；`manifest.sexp` 登记。
 
 ## 7. 风险与回退
@@ -323,7 +323,7 @@ document surface（除导出）；这些是别的窗口的地盘。
   所有可选读取都经 `%inspect-probe`，读不到只是 NIL，不让 inspector 失败。
 - **agent 面**：平台查询 `:inspect`（frame 局部；`target` = buffer / decoration /
   message，`buffer` 名字可选、`index` 默认 0）；工具 `inspect` 进 `runtime-read`。
-  动作空间 **32**（四档 11/15/20/32），`inspect` 只读、无审批。
+  当时的动作空间 **32**（四档 11/15/20/32；现 33，四档 11/15/21/33），`inspect` 只读、无审批。
 - **审计**：新增 `check-inspector`（11 项，含离屏 frame 的 `:inspect` 分派与
   「没有聊天会话」错误）；`check-eval-protocol` 扩到 25 项（结构化帧 + `:core` child
   的帧/restarts）；`check-action-space` / `check-agent-eval` 的工具表同步到 32。
@@ -463,4 +463,4 @@ document surface（除导出）；这些是别的窗口的地盘。
 - `check-agent-loop`：无模型、脚本化的 `edit → child eval → run-test → 修 → 再测试`；
   断言结构化结果、`:stale`、`:failed-names` 与最终绿。
 - `check-image`：core metadata 的 sexp 形状、stale 判定、`image-status` 输出。
-- `check-repl` / `check-debugger` / `check-inspector`：A4 的 headless 部分。
+- REPL 的 headless 覆盖在 `check-lisp-mode`；`check-debugger` / `check-inspector`：A4 的 headless 部分。

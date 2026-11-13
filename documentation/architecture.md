@@ -344,7 +344,7 @@ kind 由对应包在加载时登记。
 
 ### 4.4 生命周期与 API 版本
 
-- `runtime-api-version` 当前为 **13**；清单 `:api-version` 大于它时拒绝加载。
+- `runtime-api-version` 当前为 **15**；清单 `:api-version` 大于它时拒绝加载。
 - `register-package-lifecycle` 登记 `:initialize` / `:teardown`；加载后跑初始化，卸载前清理。
 - `unload-package` 摘模式、文件类型、钩子，状态记 `:disabled`；ASDF 代码仍在镜像里。
 - 卸载会摘掉包登记的命令与按键（`retire-package` → `%remove-runtime-command`）；

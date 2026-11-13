@@ -3,7 +3,7 @@
 > 状态：**completed**；2026-11-13 建立，同日收口。
 > **排序按 AI 收益**：agent 每次改完都要跑门禁；全量从 15 分钟退到 56 分钟，
 > 直接抬高每个 edit → test 循环的成本。
-> **结论（2026-11-13 warm 复测）**：`--full --grouped --jobs 8` 136 项、**223–229s**、
+> **结论（2026-11-13 warm 复测，当时 136 项；现 140 项）**：`--full --grouped --jobs 8` 136 项、**223–229s**、
 > 0 失败 0 重跑——15 分钟目标已满足。文档里的 56m16 / 50m22 是**冷 fasl 缓存**
 > （pull 后全部重编译）的数字；warm 下单个 bootstrap 只有 2.3s。唯一真红是
 > `run-test` 同秒文件名撞车，已修（见 §7）。
@@ -90,7 +90,7 @@
 
 目的：只对 **headless** 审计用 core；SDL/CLIM 继续源加载。
 
-- 以当前 32 个 core 失败项为起点，建立 `core-unsafe` 名单；
+- 以当时 32 个 core 失败项为起点，建立 `core-unsafe` 名单；
 - 规则优先静态可判：
   - 创建 frame/port/graft、`SDL_VIDEODRIVER`、`make-editor-frame`、窗口/输入审计 → unsafe；
   - 纯 document/model/API/headless 检查 → safe；

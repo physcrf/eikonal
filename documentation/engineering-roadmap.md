@@ -83,7 +83,7 @@ Q3 的候选（编辑面，Genera 线）在 [editing-roadmap.md](editing-roadmap
 
 **开放项**：B4 的连续绿天数（需要每天有一次夜间跑；机器没有可用调度器，靠手动
 `dev/tools/nightly-gate.py --once` 或以后接上 systemd/cron）。2026-11-11：首夜
-（03:33）因 fasl rename 竞争红，修掉后同日 09:50 补跑 `--jobs 1`，133 个审计全绿、
+（03:33）因 fasl rename 竞争红，修掉后同日 09:50 补跑 `--jobs 1`，当时 133 个审计全绿、
 `:retried` 0——当天按补跑记绿；连续天数以
 `dev/tools/nightly-gate.py --status` 为准。
 

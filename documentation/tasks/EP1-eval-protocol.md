@@ -4,7 +4,7 @@
 > **排序按 AI 收益**：agent 是第一客户；人的 REPL 是同一协议上的第二个客户端，UI 后置。
 > 上位：[architecture.md](../architecture.md) §1.0（同一命令三个调用者）、
 > [command-layer.md](../command-layer.md)（命令结果与可见性）、
-> [api-stability.md](../api-stability.md)（v14 导出规则）。
+> [api-stability.md](../api-stability.md)（v15 导出规则）。
 > 实现分在 [RP1](RP1-repl-image.md)（core + agent tools）与
 > [LM1](LM1-lisp-mode.md)（核心自带的 `eikonal.lisp-mode`，不是可安装包）。
 > 相关：[chat.md](../chat.md)（运行时写与审批）、[status.md](../status.md)（当前缺口）、
@@ -82,7 +82,7 @@ agent 侧不是零：`lisp-eval`、`lisp-compile`、`lisp-load-file`、`lisp-loa
 - agent 工具：`eval`、`eval-live`、`eval-batch`、`run-test`、`run-audit`、`inspect`、
   `backtrace`、`image-status`；
 - 取消、超时、审批、child 隔离与 live 提升；
-- API v14 的导出清单与 `check-agent-eval` 的新任务。
+- API v15（v14 起演进）的导出清单与 `check-agent-eval` 的新任务。
 
 **不做：**
 
@@ -291,7 +291,7 @@ status、condition、restart、duration、generation、image 由 core 的 `eval-
 
 ## 8. 版本与导出
 
-- `+runtime-api-version+` 13 → **14**（`code/package/manifest.lisp`）。
+- `+runtime-api-version+` 13 → **14**（现 15；`code/package/manifest.lisp`）。
 - `eikonal.api` 新增 stable：
   - `eval-form`、`eval-string`、`eval-batch`、`eval-region`；
   - `eval-result` + 访问器（`eval-result-status` / `-values` / `-printed` / `-condition` /
@@ -355,6 +355,8 @@ status、condition、restart、duration、generation、image 由 core 的 `eval-
 - socket 的 token 放 `~/.eikonal.d/repl.token` 还是只靠 0600？先 0600 + 可选 token。
 
 ## 12. 结果
+
+> 以下结果节的工具数/审计数是当时快照；当前动作空间 33（四档 11/15/21/33）、门禁 140/140、`check-eval-protocol` 31。
 
 ### 2026-11-12 — A0 第一片（已落地）
 

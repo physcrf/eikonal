@@ -130,7 +130,7 @@
 | stale core 不静默使用 | `--core` 预检：core 能恢复 + `image-status` + clim mtime；失败打印 `CORE-STALE: <原因>` 并回退源码 |
 | `EIKONAL_RUN=0` 源码启动仍 `BUILD-OK` | 是（默认 / `--source` / `EIKONAL_CORE=0` 都验过） |
 | 无新增 redefinition warnings | 是（`--no-userinit` + `:quicklisp` feature guard） |
-| 全量门禁不回归 | `--full --grouped --jobs 8`：136 项，**223–229s**，0 失败 0 重跑 |
+| 全量门禁不回归 | `--full --grouped --jobs 8`：当时 136 项，**223–229s**，0 失败 0 重跑 |
 | core + 开窗 | 从 core 跑 `check-document-window` 36/36；offscreen 窗口 30s 不崩（真实 X11 待人确认） |
 
 ## 8. 结果（滚动）
@@ -151,7 +151,7 @@
   回退时再另立。
 - eikonal.clim：`sdl2/src/events.lisp` 用 `sb-ext:*init-hooks*` 重建 `*user-event-id*`，
   修掉 core + 开窗的 `MEMORY-FAULT`（commit 记在 `COMPATIBILITY.md`）。
-- 验收：全量门禁 136/136、223–229s；`check-eval-protocol` 24/24 连跑 3 次；
+- 验收：当时全量门禁 136/136、223–229s；`check-eval-protocol` 24/24 连跑 3 次；
   `check-init-file` 11/11；`check-document-window` 源码 36/36、core 36/36。
 
 ### 2026-11-13 — 诊断（建立时）

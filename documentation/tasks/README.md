@@ -5,7 +5,7 @@
 > 按 AI 收益排序；
 > EV1 / Q1 / UD1 / WB1、W1–W4、LP1 与 DS1 / CL1 均已归档，见
 > [../archive/](../archive/README.md)。DS1（单一存储）与
-> CL1（从 eikonal.clim 摘掉 Cluffer）都已完成；完成时门禁 127/127，当前 `--full` 134 项
+> CL1（从 eikonal.clim 摘掉 Cluffer）都已完成；完成时门禁 127/127，当前 `--full` 140 项
 > 见 [../status.md](../status.md) §1。缺口以 [../status.md](../status.md) §3 为准，
 > 后续阶段见 [../platform-roadmap.md](../platform-roadmap.md)。
 > AM1 动作空间模式的跨仓文档在
@@ -61,14 +61,14 @@ W0（路线收口：P2 判据、本队列）已于 2026-11-06 随文档更新完
   人看得舒服，但对 AI 没有直接收益。
 
 顺序：**EP1 → RP1 A0 → A1 → LM1 L0**；RP1 A2/A3 与 LM1 L0/L1 可并行，但同一时间只有
-一个窗口改 `code/api/` 与 `eikonal.editor.asd`。EP1 与 RP1 共管 API v14：先合 EP1 的
+一个窗口改 `code/api/` 与 `eikonal.editor.asd`。EP1 与 RP1 共管 API v14→v15：先合 EP1 的
 协议与导出，再合 RP1 的 API 部分。人的 REPL / font-lock 排在 A4 / L3，不要拿它们当
 P0 的验收条件。
 
 LM1 是**核心系统**，不是可安装包：没有 `eikonal-package.sexp`、没有 `:api-version`、
 不新开 `../eikonal.lisp/`。它随 `eikonal.editor` 一起构建，`EIKONAL_PACKAGES=0` 时也在。
-EP1/RP1/LM1 的 A0/A1/L0 等切片已落地。GS1 / ST1 于 2026-11-13 建立并同日收口：
-warm 全量 **223–229s / 136 项 / 0 失败**，warm 启动源码 **7.5s**、`--core` **3.5s**；
+EP1 / RP1 / LM1 已收口（completed）。GS1 / ST1 于 2026-11-13 建立并同日收口：
+warm 全量 **221–236s / 140 项 / 0 失败**（最新 227s），warm 启动源码 **7.5s**、`--core` **3.5s**；
 文档里的 56m / 1m34 是冷 fasl 缓存数字（见两份任务的结果节）。
 状态以各文件末尾「结果」为准，不要按标题的状态词当成未开工。
 
