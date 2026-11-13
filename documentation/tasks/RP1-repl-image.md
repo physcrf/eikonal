@@ -370,9 +370,13 @@ document surface（除导出）；这些是别的窗口的地盘。
   扩成所有包的 external symbol 候选；挂进 `lisp-mode` 的
   `completion-functions`，`C-M-i`（以及 `*Lisp REPL*` 里的 `TAB`）都能用。
   `check-lisp-mode` 53 项。
-- **未做**：*Lisp* 的 prompt 行 / 只读输出区（现在是 header + 内联结果）；
-  presentation 对象（聊天消息/链接）的 inspect 入口（现在 `M-x lisp-inspect`
-  只解析 decoration/buffer）。留 A4 后续。
+- **只读输出**：`*Lisp*` 结果 buffer 设成 read-only（结果是输出，可复制/可
+  kill；可编辑输入在 `*Lisp REPL*`）；`check-eval-protocol` 加一条断言。
+- **inspect 目标**：`M-x lisp-inspect` 现在按 decoration → 光标下的 document
+  node → buffer 解析；node 用 `platform-current-state` 的 caret 取，
+  没有 frame 时明确 NIL。`check-inspector` 19 项。
+- **未做**：*Lisp* 的 prompt 行（现在是 header + 内联结果）；presentation
+  对象（聊天消息/链接）的 inspect 入口。留 A4 后续。
 
 ### 2026-11-13 — A5 第一片：本地 eval socket
 
