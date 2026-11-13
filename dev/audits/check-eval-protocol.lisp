@@ -63,6 +63,40 @@
               (stringp (getf (first frames) :function))
               (plusp (length (getf (first frames) :function))))))
 
+(check "restart :retry resumes instead of unwinding"
+       (let ((row (result-plist
+                   (eval* "(restart-case (error \"boom\") (retry () :retried))"
+                          :restart :retry))))
+         (and (eq (getf row :status) :ok)
+              (search ":RETRIED" (getf row :printed)))))
+
+(check "restart is not invoked without the request"
+       (let ((row (result-plist
+                   (eval* "(restart-case (error \"boom\") (retry () :retried))"))))
+         (and (eq (getf row :status) :failed)
+              (find :retry (getf row :restarts)
+                    :key (lambda (entry) (getf entry :name))))))
+
+(check "unknown restart name leaves the failure intact"
+       (let ((row (result-plist
+                   (eval* "(restart-case (error \"boom\") (retry () :retried))"
+                          :restart :no-such-restart))))
+         (eq (getf row :status) :failed)))
+
+(check "workspace child honors restart"
+       (let ((row (result-plist
+                   (eval* "(restart-case (error \"boom\") (retry () :child-retried))"
+                          :thread :child :profile :workspace :restart :retry))))
+         (and (eq (getf row :status) :ok)
+              (search ":CHILD-RETRIED" (getf row :printed)))))
+
+(check "core child honors restart"
+       (let ((row (result-plist
+                   (eval* "(restart-case (error \"boom\") (retry () :core-retried))"
+                          :thread :child :profile :core :restart :retry))))
+         (and (eq (getf row :status) :ok)
+              (search ":CORE-RETRIED" (getf row :printed)))))
+
 (check "incomplete form is a failed result, not a reader escape"
        (let ((row (result-plist (eval* "(+ 1"))))
          (and (eq (getf row :status) :failed)
