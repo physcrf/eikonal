@@ -93,7 +93,7 @@ mode / capabilities / view。
 | `C-x C-v` | line view ↔ surface |
 
 公式输入中普通方向键按子盒中心在子式之间走（到边退出公式）；`(TEXT "...")`
-叶内左右按字符走，可直接插入/退格。`C-c C-q` 先执行
+叶内左右按字符走，可直接插入/退格；连续插入合并成一条 undo。`C-c C-q` 先执行
 math 的退出（把光标放到公式后）；不在公式里才是插入
 引用块。`C-c C-e` 在公式上也是进入/退出开关。`C-c C-i` / `C-c C-t` / `C-c C-k` /
 `C-c C-l` 在公式里分别委托 math 的 insert / type / delete / last。
