@@ -275,13 +275,20 @@ agent 在跑或在等下一句都算「还在用」，只有 CHAT-BACKEND-CLOSE 
   "拆掉 SESSION 的 agent（如果记过拆解函数），再把它从三张表里摘掉。
 
 只摘对象不拆 agent 会留下会话的写句柄：同一个 id 再续聊会被持久化层拒绝（见
-CHAT-BACKEND-CLOSE）。拆解失败只吞掉 —— 关一条会话不该把界面弄崩。"
-  (let ((dispose
+CHAT-BACKEND-CLOSE）。拆解失败只吞掉 —— 关一条会话不该把界面弄崩。
+
+会话级 live 写授权绑定在 agent 对象上，所以摘对象时一并撤销：这条对话已经结束，
+它的 grant 不能留给下一条（LV1）。"
+  (let ((agent nil)
+        (dispose nil))
+    (setf dispose
           (bt:with-lock-held ((harness.chat.backend.lock backend))
+            (setf agent (gethash session (harness.chat.backend.agents backend)))
             (prog1 (gethash session (harness.chat.backend.agent-disposers backend))
               (remhash session (harness.chat.backend.agent-disposers backend))
               (remhash session (harness.chat.backend.agents backend))
-              (remhash session (harness.chat.backend.interrupts backend))))))
+              (remhash session (harness.chat.backend.interrupts backend)))))
+    (when agent (revoke-live-write agent))
     (when dispose (ignore-errors (funcall dispose))))
   t)
 

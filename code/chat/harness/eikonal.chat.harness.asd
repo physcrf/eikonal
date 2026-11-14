@@ -48,6 +48,9 @@
                ;; AM1：模式解析与 deny 计算。BACKEND 的 initform 与 DEPLOYMENT 的接线都
                ;; 引用它，所以排在 BACKEND 之前。
                (:file "harness-mode")
+               ;; LV1 V0：会话级 live 写授权。BACKEND 的会话关闭与 PLATFORM-QUERY 的
+               ;; gate 都引用它，所以排在它们之前。
+               (:file "harness-live-grant")
                (:file "harness-backend")
                (:file "harness-delegation")
                (:file "harness-workflow")
@@ -55,6 +58,9 @@
                (:file "harness-interaction")
                (:file "harness-editor-tools")
                (:file "harness-platform-query")
+               ;; LV1 V1：eval-batch 工具单独一片，避免 TOOL-REGISTRATION 越过
+               ;; 800 行的文件预算；它用 %EDITOR-TOOL / %PLATFORM-ARG-VALUE。
+               (:file "harness-eval-batch")
                (:file "harness-tool-registration")
                (:file "harness-deployment")
                (:file "harness-live-poll")

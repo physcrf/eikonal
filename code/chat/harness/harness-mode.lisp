@@ -58,9 +58,9 @@
 inspect + eval-log）。")
 
 (defparameter +action-space-runtime-dev-extra-tools+
-  '("lisp-compile" "lisp-eval" "lisp-load-system" "lisp-load-file" "lisp-build"
-    "run-audit" "run-test" "eval")
-  "`:runtime-dev` 在 editor-act ∪ runtime-read 之外多出来的 8 个写/审计工具。")
+  '("lisp-compile" "lisp-eval" "eval-batch" "lisp-load-system" "lisp-load-file"
+    "lisp-build" "run-audit" "run-test" "eval")
+  "`:runtime-dev` 在 editor-act ∪ runtime-read 之外多出来的 9 个写/审计工具。")
 
 (defparameter +action-space-labels+
   '((:editor-read . "read")

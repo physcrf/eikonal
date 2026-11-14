@@ -68,6 +68,27 @@
          (let ((row (eikonal.api:platform-lisp-eval "#.(+ 1 2)")))
            (and (eq (getf row :status) :failed)
                 (getf row :condition))))
+  (check "eval-batch 逐条结构化"
+         (let* ((forms (vector "(+ 1 2)" "(+ 3 4)"))
+                (row (eikonal.editor.base::platform-lisp-eval-batch
+                      forms :approval :none))
+                (batch (getf row :batch)))
+           (and (eq :ok (getf row :status))
+                (= 2 (length batch))
+                (string= "3" (getf (first batch) :printed))
+                (string= "7" (getf (second batch) :printed)))))
+  (check "eval-batch 拒绝超过 20 条"
+         (handler-case
+             (progn (eikonal.editor.base::platform-lisp-eval-batch
+                     (make-array 21 :initial-element "(+ 1 1)"))
+                    nil)
+           (error () t)))
+  (check "eval-batch 拒绝一条里塞两个 form"
+         (handler-case
+             (progn (eikonal.editor.base::platform-lisp-eval-batch
+                     (vector "(+ 1 1) (+ 2 2)"))
+                    nil)
+           (error () t)))
   (check "load-system 能加载已注册系统"
          (let ((row (eikonal.api:platform-lisp-load-system "eikonal.typesetting")))
            (and row (string= "eikonal.typesetting" (getf row :system))))))

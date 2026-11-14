@@ -17,6 +17,14 @@
 
 EVAL-LOG.LISP installs the append-only shared log; NIL means logging is off.")
 
+(defvar *eval-approval* :none
+  "The approval kind of the eval currently being logged.
+
+PLATFORM-LISP-EVAL / PLATFORM-LISP-EVAL-BATCH bind this around EVAL-STRING /
+EVAL-BATCH, so an entry can say whether the form ran after a per-call approval
+(:ASK) or under a session grant (:SESSION).  A human REPL form leaves :NONE.
+Declared here, before those callers compile, so the binding is dynamic.")
+
 ;;; ---------------------------------------------------------------------------
 ;;; Conditions and values
 ;;; ---------------------------------------------------------------------------

@@ -98,7 +98,8 @@
 (defun %editor-command-gate (exec next)
   "tools/pre-execute listener: ask before destructive editor/runtime actions.
 
-editor-call-command 按命令元数据决定；lisp-eval / lisp-load-system 一律问；
+editor-call-command 按命令元数据决定。live 写工具（含 EVAL-BATCH）按 LV1 的顺序判：
+部署闸没开 → 直接拒绝（不弹无用的审批）；本会话已有 grant → 放行；否则问一次。
 其余交给下一个 listener。
 
 **按会话找窗口**：多窗口时 *EDITOR-BRIDGE* 只是「最后一个」，不问会话会读到别的窗口的
@@ -124,10 +125,18 @@ editor-call-command 按命令元数据决定；lisp-eval / lisp-load-system 一�
            (t
             (list :kind :ask
                   :reason (format nil "读不到命令 ~a 的执行策略，确认执行吗？" name))))))
-      ((member tool '("lisp-compile" "lisp-eval" "lisp-load-system" "lisp-load-file")
-               :test #'string=)
-       (list :kind :ask
-             :reason (format nil "~a 会在宿主 image 里执行代码，继续吗？" tool)))
+      ((live-write-tool-p tool)
+       (let ((agent (getf exec :agent)))
+         (cond
+           ((not (live-write-gate-open-p))
+            (list :kind :deny
+                  :reason (format nil "~a 需要 EIKONAL_AGENT_RUNTIME_WRITE=1（当前未开启）"
+                                  tool)))
+           ((live-write-granted-p agent)
+            (list :kind :allow))
+           (t
+            (list :kind :ask
+                  :reason (format nil "~a 会在宿主 image 里执行代码，继续吗？" tool))))))
       (t (funcall next)))))
 
 (defun %runtime-describe-text (row)

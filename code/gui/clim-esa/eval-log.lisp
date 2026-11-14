@@ -15,6 +15,8 @@
 (defvar *eval-log-lock* (bt:make-lock "eikonal eval log")
   "Appends and rotation are serialized; concurrent evals share one file.")
 
+
+
 (defun eval-log-enabled-p ()
   "EIKONAL_EVAL_LOG: unset/empty/0 means off; anything else means on."
   (let ((value (uiop:getenv "EIKONAL_EVAL_LOG")))
@@ -70,6 +72,7 @@ blow up the log line."
         :output (%eval-log-shorten (eval-result-output result))
         :condition (let ((condition (eval-result-condition result)))
                      (and condition (princ-to-string condition)))
+        :approval *eval-approval*
         :duration-ms (eval-result-duration result)))
 
 (defun record-eval-log (result form-text)

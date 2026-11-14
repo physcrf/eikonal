@@ -646,7 +646,8 @@ EIKONAL_AGENT_RUNTIME_WRITE)."
             (let* ((restart (%editor-arg args "restart"))
                    (row (%platform-query :lisp-eval
                                          (list :form (%editor-arg args "form")
-                                               :restart (and (plusp (length restart)) restart))
+                                               :restart (and (plusp (length restart)) restart)
+                                               :approval (live-write-approval-kind exec))
                                          exec)))
               ;; EP1 A0: the result is a stable plist, not a prose line.  Keep
               ;; one short status line for a human skimming the transcript, then
@@ -659,6 +660,7 @@ EIKONAL_AGENT_RUNTIME_WRITE)."
                         (format out "~a~%"
                                 (if (eq (getf row :status) :ok) "ok" "failed"))
                         (prin1 row out)))))))
+         (eval-batch-tool)
          (%editor-tool
           "lisp-load-system"
           "Load an ASDF system into this image (approval required; deployment gate)."

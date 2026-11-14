@@ -104,6 +104,14 @@ ICON 给 `:READ-ONLY' / `:WORKSPACE-WRITE' / `:DANGER-FULL-ACCESS' 时画 dsh we
     (and label
          (make-ai-status-piece label eikonal.clim:+gray40+))))
 
+(defun ai-status-live-write-piece (data)
+  "顶栏里的会话级 live 写授权标签；没有授权就不画。
+
+`live` 表示本会话的 eval/compile/load 不再逐次审批（LV1）；撤销后下一次 0.25s
+刷新就消失。它不替代 `rdev` —— 那是动作空间档，这是审批状态。"
+  (when (getf data :live-write)
+    (make-ai-status-piece "live" eikonal.clim:+gray40+)))
+
 (defun ai-status-permission-piece (data)
   "顶栏里那一项：dsh web 的权限线稿 + 中文标签；没有权限模式时给 NIL。
 
@@ -130,6 +138,7 @@ ICON 给 `:READ-ONLY' / `:WORKSPACE-WRITE' / `:DANGER-FULL-ACCESS' 时画 dsh we
           (list :identity (or (getf status :identity) "助手")
                 :mode (getf status :mode)
                 :action-space (getf status :action-space)
+                :live-write (getf status :live-write)
                 :permission (getf status :permission)
                 :subagents (getf status :subagents)
                 :jobs (getf status :jobs)))
@@ -331,6 +340,9 @@ ICON 给 `:READ-ONLY' / `:WORKSPACE-WRITE' / `:DANGER-FULL-ACCESS' 时画 dsh we
                    (let ((space (ai-status-action-space-piece data)))
                      (when space
                        (push space pieces)))
+                   (let ((live (ai-status-live-write-piece data)))
+                     (when live
+                       (push live pieces)))
                    (let ((permission (ai-status-permission-piece data)))
                      (when permission
                        (push permission pieces)))

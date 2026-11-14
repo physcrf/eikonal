@@ -24,6 +24,15 @@
 (defun set-env (name value)
   (sb-posix:setenv name (or value "") 1))
 
+(defun delete-log-files ()
+  "Remove the current log and its rotated backup.
+
+The audit reuses a fixed state directory; a `.1` left by an earlier run would
+otherwise leak into the next run's entry counts."
+  (dolist (path (list (eikonal.editor.base::eval-log-path)
+                      (eikonal.editor.base::eval-log-backup-path)))
+    (when (probe-file path) (ignore-errors (delete-file path)))))
+
 (defun entries ()
   (eikonal.editor.base::eval-log-entries :limit 20))
 
@@ -51,13 +60,13 @@
        (set-env "EIKONAL_STATE_DIR" (namestring *state-dir*))
        (set-env "EIKONAL_EVAL_LOG" "1")
        (ensure-directories-exist *state-dir*)
-       (let ((log (eikonal.editor.base::eval-log-path)))
-         (when (probe-file log) (delete-file log)))
+       (delete-log-files)
        (eikonal.editor.base:eval-string "(+ 1 2)")
        (let ((rows (entries)))
          (check "ok eval 进日志"
                 (and (= 1 (length rows))
                      (eq :ok (getf (first rows) :status))
+                     (eq :none (getf (first rows) :approval))
                      (search "(+ 1 2)" (getf (first rows) :form)))))
        (eikonal.editor.base:eval-string "(error \"log-boom\")")
        (let ((rows (entries)))
@@ -96,6 +105,20 @@
                      (plusp (length logged))
                      (search "(+ 5 6)"
                              (getf (car (last logged)) :form)))))
+       ;; LV1：会话授权下的 live eval 在日志里记 :session，而不是谎报 :ask。
+       (let ((old (uiop:getenv "EIKONAL_AGENT_RUNTIME_WRITE")))
+         (unwind-protect
+              (progn
+                (set-env "EIKONAL_AGENT_RUNTIME_WRITE" "1")
+                (eikonal.editor.base::%platform-lisp-eval "(+ 40 2)" nil :approval :session)
+                (let* ((row (eikonal.editor.base::platform-query
+                             :eval-log '(:limit 1)))
+                       (entry (first (getf row :entries))))
+                  (check "会话授权的 live eval 记 :approval :session"
+                         (and entry
+                              (eq :session (getf entry :approval))
+                              (search "(+ 40 2)" (getf entry :form))))))
+           (set-env "EIKONAL_AGENT_RUNTIME_WRITE" (or old ""))))
        (check "平台 :eval-log 读回记录"
               (let ((row (eikonal.editor.base::platform-query
                           :eval-log '(:limit 5))))
@@ -103,8 +126,7 @@
                      (plusp (length (getf row :entries))))))
        (eikonal.editor.base::stop-eval-socket))
   (eikonal.editor.base::stop-eval-socket)
-  (let ((log (eikonal.editor.base::eval-log-path)))
-    (when (probe-file log) (ignore-errors (delete-file log))))
+  (delete-log-files)
   (when *saved-state* (set-env "EIKONAL_STATE_DIR" *saved-state*))
   (when *saved-log* (set-env "EIKONAL_EVAL_LOG" *saved-log*))
   (when *saved-max* (set-env "EIKONAL_EVAL_LOG_MAX_BYTES" *saved-max*)))

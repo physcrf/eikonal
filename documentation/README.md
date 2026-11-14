@@ -104,6 +104,11 @@ G0 修订（§6.1）。
 **7.5s**、`--core` **3.5s**。`--core` 改为预检 + 过期/损坏回退源码（core + 开窗的
 `MEMORY-FAULT` 已在 eikonal.clim 修掉）；默认仍走源码，测试/门禁不变。
 
+2026-11-14 新立 **LV1**（[tasks/LV1-live-session.md](tasks/LV1-live-session.md)，**completed**，V0–V2 已落地；V3 可选未做）：
+把 live 写的审批从逐 form 降到每会话一次（首次批准可选「本会话内允许」），并加
+`eval-batch` 一次跑一组 form；部署闸、`runtime-dev` 档位与默认关闭不变，
+harness 的审批词表不动。出口见 [tasks/README.md](tasks/README.md) §1。
+
 W1–W4、LP1、DS1、CL1、再奠基路线与更早的 UD1/WB1/EV1/Q1 均已完成并归档，完整索引见
 [archive/README.md](archive/README.md)。新工作按 [status.md](status.md) §3 缺口排队。
 

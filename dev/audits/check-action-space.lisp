@@ -28,9 +28,9 @@
     "lisp-describe" "lisp-arglist" "lisp-callers" "lisp-macroexpand"
     "lisp-class" "lisp-system" "lisp-generation" "image-status" "inspect"
     "eval-log"
-    "lisp-compile" "lisp-eval" "lisp-load-system" "lisp-load-file" "lisp-build"
-    "run-audit" "run-test" "eval")
-  "当前注册的 33 个平台工具（editor-write 已由 editor-edit 取代）。")
+    "lisp-compile" "lisp-eval" "eval-batch" "lisp-load-system" "lisp-load-file"
+    "lisp-build" "run-audit" "run-test" "eval")
+  "当前注册的 34 个平台工具（editor-write 已由 editor-edit 取代）。")
 
 (defparameter *mode-tools*
   '((:editor-read . ("editor-buffers" "editor-read" "editor-commands" "editor-command"
@@ -57,12 +57,12 @@
                      "lisp-describe" "lisp-arglist" "lisp-callers" "lisp-macroexpand"
                      "lisp-class" "lisp-system" "lisp-generation" "image-status"
                      "inspect" "eval-log"
-                     "lisp-compile" "lisp-eval" "lisp-load-system" "lisp-load-file"
-                     "lisp-build" "run-audit" "run-test" "eval")))
-  "§3.1 的表；:runtime-dev 是 :editor-act ∪ :runtime-read 再加 8 个写/审计工具。")
+                     "lisp-compile" "lisp-eval" "eval-batch" "lisp-load-system"
+                     "lisp-load-file" "lisp-build" "run-audit" "run-test" "eval")))
+  "§3.1 的表；:runtime-dev 是 :editor-act ∪ :runtime-read 再加 9 个写/审计工具。")
 
 (defparameter *approval-gated-tools*
-  '("lisp-compile" "lisp-eval" "lisp-load-system" "lisp-load-file"
+  '("lisp-compile" "lisp-eval" "eval-batch" "lisp-load-system" "lisp-load-file"
     "editor-call-command")
   "平台工具里逐次审批的那几个：隐藏之后直接调用会先撞上审批门（harness 对
 「工具不存在」仍让 tools/pre-execute 看到名字），所以它们证明的是「不能执行」，
@@ -192,8 +192,8 @@
 (dolist (mode '(:editor-read :editor-act :runtime-read :runtime-dev))
   (multiple-value-bind (ctx config registered dispose path)
       (boot-tree-with-mode mode)
-    (check (format nil "~a：平台工具实际注册 33 个" mode)
-           (= 33 (length registered))
+    (check (format nil "~a：平台工具实际注册 34 个" mode)
+           (= 34 (length registered))
            (format nil "~d" (length registered)))
     (multiple-value-bind (agent registry) (spawn-agent ctx config)
       (let* ((all-visible (visible-tools registry agent))
@@ -210,7 +210,7 @@
                (format nil "多=~s 少=~s"
                        (set-difference visible expected :test #'equal)
                        (set-difference expected visible :test #'equal)))
-        ;; 每个名字单独断言：可见 ⇔ 在允许集里。33 × 4 条，失败时一眼看出是哪个名字。
+        ;; 每个名字单独断言：可见 ⇔ 在允许集里。34 × 4 条，失败时一眼看出是哪个名字。
         (dolist (name *all-tools*)
           (check (format nil "~a：~a ~:[隐藏~;可见~]" mode name
                          (member name expected :test #'equal))
@@ -223,9 +223,12 @@
         (dolist (name (set-difference *all-tools* expected :test #'equal))
           (let ((text (call-tool registry agent name)))
             (if (member name *approval-gated-tools* :test #'equal)
-                ;; 审批门先于 UNKNOWN_TOOL：断言它被审批挡住、根本没执行。
+                ;; 审批门先于 UNKNOWN_TOOL：断言它被挡住、根本没执行。LV1 之后部署闸
+                ;; 关着时 gate 直接拒绝，不再弹「继续吗」，两种拒绝都算挡住。
                 (check (format nil "~a：隐藏的 ~a 被审批门挡住（不执行）" mode name)
-                       (or (search "继续吗" text) (search "确认执行吗" text))
+                       (or (search "继续吗" text)
+                           (search "确认执行吗" text)
+                           (search "EIKONAL_AGENT_RUNTIME_WRITE" text))
                        text)
                 (check (format nil "~a：隐藏的 ~a 调用得 UNKNOWN_TOOL" mode name)
                        (search "UNKNOWN_TOOL" text)

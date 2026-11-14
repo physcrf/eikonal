@@ -36,7 +36,7 @@
 | 层 | 已有 | 缺口（个人工作流；[platform-roadmap.md](platform-roadmap.md) 已降级为排序参考） |
 | --- | --- | --- |
 | 命令层 | 用户/内部命令可见性迁移完成；命令元数据（`:safety` / `:undo-group` / `:approval` / `:agent-callable`）与 `call-command` 公共入口随 0.3.1 收口；M-x 与帮助只列用户命令 | 无（0.3.1 已收口）；白名单扩容按需 |
-| 自省 | `C-h` 全套 + `help-data`；agent 侧 33 个平台工具与 help 同源（四档 11/15/21/33；默认 `editor-act` 15 个可见）；失败结果带结构化 backtrace/restarts，`inspect` 覆盖 buffer/decoration/message，`:restart` 可调用（A2），API 15 | 写面默认关、逐次审批（P2，指运行时写；默认 `editor-act` 的 `editor-edit` 直接改缓冲区）；宿主运行时写按需开；命令调用限 14 条白名单 |
+| 自省 | `C-h` 全套 + `help-data`；agent 侧 34 个平台工具与 help 同源（四档 11/15/21/34；默认 `editor-act` 15 个可见）；失败结果带结构化 backtrace/restarts，`inspect` 覆盖 buffer/decoration/message，`:restart` 可调用（A2），API 15 | 写面默认关、逐次审批（P2，指运行时写；默认 `editor-act` 的 `editor-edit` 直接改缓冲区）；宿主运行时写按需开；命令调用限 14 条白名单 |
 | 会话 | 每目录/文件一条 AI 会话；同工作区多条对话用 `C-x l` 切换（落盘按工作区分层）；harness 为可选同进程后端 | 权限与审批收口、评测（P2；EV1 判据未满足） |
 | 包与扩展 | 清单/版本/依赖/安装、`eikonal.api` 分层、九个包 | LSP；个人包文档与索引 |
 | 应用 | typeset、chat、dired、eikon、image、link | 0.2.0 已收口；后续按 §3 缺口 |

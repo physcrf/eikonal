@@ -311,6 +311,9 @@ CHAT-BACKEND-MODEL 一样可以安全调用。权限值写错时只当没有这�
           :action-space (ignore-errors
                           (action-space-label
                            (harness.chat.backend.action-space backend)))
+          ;; LV1：这条会话是否已获 live 写授权；状态栏据此画一个 `live` 标签。
+          ;; 读 grant 表，不装树、不反查部署。
+          :live-write (and agent (live-write-granted-p agent))
           :permission (status-permission-mode backend session agent)
           :model (ignore-errors (chat:chat-backend-model backend))
           :state (if (eq (chat:chat-session-state session) :running) :running :idle)

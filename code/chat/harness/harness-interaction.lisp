@@ -98,20 +98,28 @@ EIKONAL_UI_ERROR，免得那个错误以别的形状逃出去（模型看不到�
   "harness 那个模块的包名。事件名是**内部**符号（没导出），所以按名字查。")
 
 (defun approval-question (request)
-  "把一条 approval 请求写成界面能问的一份 user-questions 请求。"
-  (let ((tool (or (getf request :tool-name) "这个工具"))
-        (reason (getf request :reason)))
+  "把一条 approval 请求写成界面能问的一份 user-questions 请求。
+
+live 写工具多一个「本会话内允许」：选了它，本会话的同类工具不再逐次问（见
+HARNESS-LIVE-GRANT）。其他审批仍然只有「允许一次 / 拒绝」。"
+  (let* ((tool (or (getf request :tool-name) "这个工具"))
+         (reason (getf request :reason))
+         (options (append
+                   (list (list :label "允许一次"
+                               :description "只放行这一次调用"))
+                   (when (live-write-tool-p (getf request :tool-name))
+                     (list (list :label +live-grant-label+
+                                 :description
+                                 "本会话的 eval/compile/load 不再询问；关会话、撤销或重启后失效")))
+                   (list (list :label "拒绝"
+                               :description "拒绝这次调用，模型会收到拒绝原因")))))
     (list :questions
           (vector (append
                    (list :id "approval"
                          :header "审批"
                          :question (format nil "允许执行 ~a 吗？" tool))
                    (when reason (list :detail reason))
-                   (list :options
-                         (vector (list :label "允许一次"
-                                       :description "只放行这一次调用")
-                                 (list :label "拒绝"
-                                       :description "拒绝这次调用，模型会收到拒绝原因")))))
+                   (list :options (coerce options 'vector))))
           :agent (getf request :agent)
           :signal (getf request :signal))))
 
@@ -128,24 +136,40 @@ EIKONAL_UI_ERROR，免得那个错误以别的形状逃出去（模型看不到�
      :allowed-once)
     (t :rejected)))
 
+(defun %answer-selected-p (answer label)
+  "界面 ANSWER 里是否有选中 LABEL 的一行。"
+  (and answer
+       (some (lambda (row)
+               (find label (getf row :selected) :test #'string=))
+             (coerce (getf answer :answers) 'list))))
+
 (defun answer-approval-request (backend request next)
   "一条 approval 请求进来时做什么：问界面，或交回 NEXT。
 
 界面自己抛错时也交回 NEXT —— 那会变成 :UNAVAILABLE（fail closed），比把错误逃出去
-打断整条工具调用链好。"
+打断整条工具调用链好。
+
+选「本会话内允许」时先记 grant，再按 harness 的封闭词表返回 :allowed-once；harness
+不知道 grant 的存在，下一次同会话的 live 写由 gate 直接放行（见 HARNESS-LIVE-GRANT）。"
   (let ((answerer chat:*user-question-answerer*))
     (if (null answerer)
         (funcall next request)
         (handler-case
-            (approval-answer-outcome
-             (funcall answerer
-                      (approval-question request)
-                      (session-of-agent backend (getf request :agent))
-                      :abort-p (let ((signal (getf request :signal)))
-                                 (and signal
-                                      (lambda ()
-                                        (eikonal.harness.util.timeout:abort-signal-aborted-p
-                                         signal))))))
+            (let ((answer (funcall answerer
+                                   (approval-question request)
+                                   (session-of-agent backend (getf request :agent))
+                                   :abort-p (let ((signal (getf request :signal)))
+                                              (and signal
+                                                   (lambda ()
+                                                     (eikonal.harness.util.timeout:abort-signal-aborted-p
+                                                      signal)))))))
+              (cond
+                ((and (live-write-tool-p (getf request :tool-name))
+                      (%answer-selected-p answer +live-grant-label+))
+                 (grant-live-write (getf request :agent))
+                 :allowed-once)
+                (t
+                 (approval-answer-outcome answer))))
           (error () (funcall next request))))))
 
 (defun call-with-approval-retry (thunk)

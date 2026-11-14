@@ -39,6 +39,15 @@
          (null (member "com-find-file"
                        (eikonal.editor.base::help-function-name-candidates)
                        :test #'string-equal)))
+  (check "live-write-revoke 是用户命令且 agent 不可调用"
+         (let ((policy (eikonal.editor.base::platform-command-policy
+                        'eikonal.editor.base::live-write-revoke)))
+           (and (eikonal.editor.base::user-command-p
+                 'eikonal.editor.base::live-write-revoke)
+                (eq :no (getf policy :callable))
+                (eq (eikonal.editor.base::find-command-by-name
+                     "live-write-revoke" table)
+                    'eikonal.editor.base::live-write-revoke))))
   (check "undo / redo 是用户命令"
          (and (eikonal.editor.base::user-command-p 'eikonal.editor.base::undo)
               (eikonal.editor.base::user-command-p 'eikonal.editor.base::redo)))

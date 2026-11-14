@@ -151,7 +151,11 @@
 **工具调用的审批走同一块面板。** harness 的 approval 服务在工具被判 `:ask` 时派发
 `approval/request`（`lisp-compile` / `lisp-eval` / `lisp-load-system` / `lisp-load-file`，以及
 `editor-call-command` 的 `revert-buffer`）；eikonal 把它折成同一份问答（「允许执行 X 吗？」
-加「允许一次 / 拒绝」两个选项），所以等待、超时与中止的行为跟模型提问完全一致。界面取消
+加「允许一次 / 拒绝」两个选项）。**live 写工具（`lisp-eval` / `eval-batch` / `lisp-compile` / `lisp-load-*`）多一个「本会话内允许」**：选了它，
+本会话的同类工具不再逐次问（授权绑在 agent 上，关会话、撤销或重启后失效，见
+[tasks/LV1](tasks/LV1-live-session.md)）；授权期间顶栏多一个 `live` 标签，
+`M-x live-write-revoke` 一键撤销。`revert-buffer` 仍只有两个选项。等待、超时与中止
+的行为跟模型提问完全一致。界面取消
 按 `:cancelled` 交回，没人可问时交回 `:unavailable`（fail closed）——模型分得清「人拒绝了」
 「被取消」与「没有审批通道」。等待上限用 `EIKONAL_ANSWER_TIMEOUT` 改（秒；`0` 是立刻拒绝，
 缺省 3600）。
@@ -234,7 +238,8 @@
   时按档裁**运行时工具面**（代码里仍叫 platform 工具）（默认 `editor-act`；空/未设也是它；非法值报错）。
   - `editor-read` 11 个只读编辑器工具；`editor-act` 15 个（+ edit/call-command/undo/redo）；
     `runtime-read` 21 个（11 + 8 个只读 `lisp-*` + `inspect` + `eval-log`，**没有** `editor-edit`）；
-    `runtime-dev` 33 个（显式开启；`lisp-eval` / `lisp-load-*` / `lisp-compile` 仍逐次审批；`run-audit` 在 child 里跑审计）。
+    `runtime-dev` 34 个（显式开启；`lisp-eval` / `eval-batch` / `lisp-load-*` / `lisp-compile`
+    仍逐次审批，选中「本会话内允许」后不再问；`run-audit` 在 child 里跑审计）。
   - **模式是部署级**：一个工作目录一棵树，改环境变量对已经装好的树不生效——要关掉 agent、
     等树回收或显式拆树之后重新装树。模式不是沙箱：harness 自带的 `bash` / `read` /
     `write` 仍在，写边界仍是沙箱与审批。

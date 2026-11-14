@@ -362,31 +362,57 @@
               (search "bar" (tool-text "lisp-class" '("name" "foo"))))
        (check "lisp-build 渲染成功"
               (search "成功" (tool-text "lisp-build" '("system" "eikonal.editor"))))
-       (check "lisp-eval 在无审批人时被拒"
-              (search "继续吗" (tool-text "lisp-eval" '("form" "(+ 1 2)")))
-              (tool-text "lisp-eval" '("form" "(+ 1 2)")))
-       (check "lisp-load-system 在无审批人时被拒"
-              (search "继续吗"
-                      (tool-text "lisp-load-system" '("system" "eikonal.typesetting")))
-              (tool-text "lisp-load-system" '("system" "eikonal.typesetting")))
-       (check "lisp-load-file 在无审批人时被拒"
-              (search "继续吗" (tool-text "lisp-load-file" '("file" "/tmp/x.lisp")))
-              (tool-text "lisp-load-file" '("file" "/tmp/x.lisp")))
+       (let ((text (tool-text "lisp-eval" '("form" "(+ 1 2)"))))
+         (check "lisp-eval 在无审批人时被拒"
+                (or (search "继续吗" text)
+                    (search "EIKONAL_AGENT_RUNTIME_WRITE" text))
+                text))
+       (let ((text (tool-text "lisp-load-system" '("system" "eikonal.typesetting"))))
+         (check "lisp-load-system 在无审批人时被拒"
+                (or (search "继续吗" text)
+                    (search "EIKONAL_AGENT_RUNTIME_WRITE" text))
+                text))
+       (let ((text (tool-text "lisp-load-file" '("file" "/tmp/x.lisp"))))
+         (check "lisp-load-file 在无审批人时被拒"
+                (or (search "继续吗" text)
+                    (search "EIKONAL_AGENT_RUNTIME_WRITE" text))
+                text))
        (check "lisp-generation 渲染代际"
               (search "第 2 代" (tool-text "lisp-generation"))
               (tool-text "lisp-generation"))
        (check "审批门对 lisp-eval 返回 :ask"
-              (eq :ask
-                  (getf (eikonal.chat.harness::%editor-command-gate
-                         (list :name "lisp-eval" :arguments (list "form" "(+ 1 2)"))
-                         (lambda () (list :kind :allow)))
-                        :kind)))
+              (let ((old (uiop:getenv "EIKONAL_AGENT_RUNTIME_WRITE")))
+                (unwind-protect
+                     (progn
+                       (setf (uiop:getenv "EIKONAL_AGENT_RUNTIME_WRITE") "1")
+                       (eq :ask
+                           (getf (eikonal.chat.harness::%editor-command-gate
+                                  (list :name "lisp-eval" :arguments (list "form" "(+ 1 2)"))
+                                  (lambda () (list :kind :allow)))
+                                 :kind)))
+                  (setf (uiop:getenv "EIKONAL_AGENT_RUNTIME_WRITE") (or old "")))))
        (check "审批门对 lisp-compile 返回 :ask"
-              (eq :ask
-                  (getf (eikonal.chat.harness::%editor-command-gate
-                         (list :name "lisp-compile" :arguments (list "form" "(defun f () 1)"))
-                         (lambda () (list :kind :allow)))
-                        :kind)))
+              (let ((old (uiop:getenv "EIKONAL_AGENT_RUNTIME_WRITE")))
+                (unwind-protect
+                     (progn
+                       (setf (uiop:getenv "EIKONAL_AGENT_RUNTIME_WRITE") "1")
+                       (eq :ask
+                           (getf (eikonal.chat.harness::%editor-command-gate
+                                  (list :name "lisp-compile" :arguments (list "form" "(defun f () 1)"))
+                                  (lambda () (list :kind :allow)))
+                                 :kind)))
+                  (setf (uiop:getenv "EIKONAL_AGENT_RUNTIME_WRITE") (or old "")))))
+       (check "部署闸关着时 live 写直接拒绝、不弹审批"
+              (let ((old (uiop:getenv "EIKONAL_AGENT_RUNTIME_WRITE")))
+                (unwind-protect
+                     (progn
+                       (setf (uiop:getenv "EIKONAL_AGENT_RUNTIME_WRITE") "0")
+                       (eq :deny
+                           (getf (eikonal.chat.harness::%editor-command-gate
+                                  (list :name "lisp-eval" :arguments (list "form" "(+ 1 2)"))
+                                  (lambda () (list :kind :allow)))
+                                 :kind)))
+                  (setf (uiop:getenv "EIKONAL_AGENT_RUNTIME_WRITE") (or old "")))))
        (check "lisp-system 渲染 SBCL"
               (search "SBCL" (tool-text "lisp-system")))
        (check "editor-undo 渲染成功"

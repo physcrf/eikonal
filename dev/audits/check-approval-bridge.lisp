@@ -32,11 +32,19 @@
               (search "lisp-eval" (getf first :question))))
   (check "原因进 :detail（面板读这个字段）"
          (string= "会在宿主 image 里执行代码" (getf first :detail)))
-  (check "两个选项：允许一次 / 拒绝"
-         (equal '("允许一次" "拒绝")
+  (check "live 工具三个选项：允许一次 / 本会话内允许 / 拒绝"
+         (equal '("允许一次" "本会话内允许" "拒绝")
                 (loop for option across (getf first :options)
                       collect (getf option :label))))
   (check "单选（不写 :multi-select）" (null (getf first :multi-select))))
+
+(let* ((question (eikonal.chat.harness::approval-question
+                  (list :tool-name "editor-call-command")))
+       (options (getf (aref (getf question :questions) 0) :options)))
+  (check "非 live 工具仍只有两个选项"
+         (equal '("允许一次" "拒绝")
+                (loop for option across options
+                      collect (getf option :label)))))
 
 (let ((question (eikonal.chat.harness::approval-question (list :tool-name "x"))))
   (check "没有 reason 时不留空的 :detail"
@@ -56,6 +64,66 @@
        (eq :cancelled (eikonal.chat.harness::approval-answer-outcome nil)))
 (check "空答案 → :rejected"
        (eq :rejected (eikonal.chat.harness::approval-answer-outcome (list :answers #()))))
+
+;;; ---------------------------------------------------------------------------
+;;; 2b. 会话授权：grant 只落在被批准的 agent 上，gate 据此放行（LV1 V0）
+;;; ---------------------------------------------------------------------------
+
+(let ((agent (list :agent)))
+  (check "初始没有 grant"
+         (not (eikonal.chat.harness::live-write-granted-p agent)))
+  (eikonal.chat.harness::grant-live-write agent)
+  (check "grant 后命中"
+         (not (null (eikonal.chat.harness::live-write-granted-p agent))))
+  (check "grant 不外溢到另一个 agent"
+         (not (eikonal.chat.harness::live-write-granted-p (list :other))))
+  (check "没有 grant 时日志记 :ask"
+         (eq :ask
+             (eikonal.chat.harness::live-write-approval-kind
+              (list :agent (list :other)))))
+  (check "没有 grant 时 gate 返回 :ask"
+         (eq :ask
+             (getf (eikonal.chat.harness::%editor-command-gate
+                    (list :name "lisp-compile" :agent (list :other))
+                    (lambda () :next))
+                   :kind)))
+  (check "有 grant 时日志记 :session"
+         (eq :session
+             (eikonal.chat.harness::live-write-approval-kind (list :agent agent))))
+  (check "有 grant 时 gate 放行"
+         (eq :allow
+             (getf (eikonal.chat.harness::%editor-command-gate
+                    (list :name "lisp-eval" :agent agent)
+                    (lambda () :next))
+                   :kind)))
+  (eikonal.chat.harness::revoke-live-write agent)
+  (let ((other (list :other)))
+    (eikonal.chat.harness::grant-live-write other)
+    (check "revoke-all 清掉所有会话的 grant"
+           (progn (eikonal.chat.harness::revoke-all-live-writes)
+                  (and (not (eikonal.chat.harness::live-write-granted-p agent))
+                       (not (eikonal.chat.harness::live-write-granted-p other))))))
+  (check "撤销后不命中、gate 回到 :ask"
+         (and (not (eikonal.chat.harness::live-write-granted-p agent))
+              (eq :ask
+                  (getf (eikonal.chat.harness::%editor-command-gate
+                         (list :name "lisp-eval" :agent agent)
+                         (lambda () :next))
+                        :kind)))))
+
+(let ((agent (list :agent)))
+  (let ((eikonal.chat:*user-question-answerer*
+          (lambda (request session &key abort-p)
+            (declare (ignore request session abort-p))
+            (answered '("本会话内允许")))))
+    (check "选本会话内允许 → :allowed-once"
+           (eq :allowed-once
+               (eikonal.chat.harness::answer-approval-request
+                nil (list :tool-name "lisp-eval" :agent agent)
+                (lambda (request) (declare (ignore request)) :next)))))
+  (check "选本会话内允许后记了 grant"
+         (not (null (eikonal.chat.harness::live-write-granted-p agent))))
+  (eikonal.chat.harness::revoke-live-write agent))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 3. 有界面：真的去问，并把回答折回

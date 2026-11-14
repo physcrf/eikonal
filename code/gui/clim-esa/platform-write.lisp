@@ -90,28 +90,83 @@
       (list :form (platform-runtime-print form 500)
             :value (platform-runtime-print value 500)))))
 
-(defun %platform-lisp-eval (form-string restart)
-  "PLATFORM-LISP-EVAL plus the :RESTART plumbing (kept out of the API surface)."
+(defun %read-batch-form (string)
+  "Read one complete form from STRING for the live batch path.
+
+`*READ-EVAL*` stays off, as it does for every agent-supplied form.  Trailing
+whitespace is allowed; a second form is refused rather than silently ignored."
+  (let ((*read-eval* nil)
+        (eof (list :eof)))
+    (multiple-value-bind (form position)
+        (read-from-string string nil eof)
+      (when (eq form eof)
+        (error "RUNTIME_COMPILE_REFUSED: 空 form"))
+      (let ((rest (subseq string position)))
+        (unless (every (lambda (character)
+                         (find character '(#\Space #\Tab #\Newline #\Return)))
+                       rest)
+          (error "RUNTIME_COMPILE_REFUSED: 一次只读一个 form：~s" string)))
+      form)))
+
+(defun %platform-lisp-eval (form-string restart &key (approval :ask))
+  "PLATFORM-LISP-EVAL plus the :RESTART plumbing (kept out of the API surface).
+
+APPROVAL is the approval kind recorded in the eval log: :ASK for a per-call
+approval, :SESSION when a session grant let the call through (LV1)."
   (unless (platform-lisp-write-enabled-p)
     (error "RUNTIME_COMPILE_REFUSED: 运行时写没有开启（EIKONAL_AGENT_RUNTIME_WRITE）"))
-  (eval-result-plist
-   (eval-string form-string
-                :source :tool
-                :caller :agent
-                :thread :worker
-                :policy :live
-                :approval :ask
-                :read-eval nil
-                :restart restart
-                :check #'platform-write-check-form)))
+  (let ((*eval-approval* approval))
+    (eval-result-plist
+     (eval-string form-string
+                  :source :tool
+                  :caller :agent
+                  :thread :worker
+                  :policy :live
+                  :approval approval
+                  :read-eval nil
+                  :restart restart
+                  :check #'platform-write-check-form))))
 
 (defun platform-lisp-eval (form-string)
   "在宿主 image 里求值一个形式；调用方必须先过部署闸与审批。
 
 A0 的输出改成 EVAL-RESULT 的稳定 plist（条件、restart、输出、image 身份），
 不再返回 `:form` / `:value` 两格文本。读取时 `*READ-EVAL*` 仍关着：符号闸在
-读之后、求值之前，`#.` 不会先跑。"
-  (%platform-lisp-eval form-string nil))
+读之后、求值之前，`#.` 不会先跑。
+
+公开签名保持不变（API 基线）：需要记 `:session` / `:ask` 的调用方走内部的
+`%PLATFORM-LISP-EVAL`，那是这一层工具自己的事，不是 eikonal.api 的面。"
+  (%platform-lisp-eval form-string nil :approval :ask))
+
+(defun platform-lisp-eval-batch (forms &key (package "CL-USER") (timeout 15) (approval :ask))
+  "Evaluate FORMS (1..20 form strings) in this image, in order.
+
+One approval covers the batch; the answer is the stable EVAL-RESULT plist with
+one nested result per form.  FORMS is validated here rather than in the tool so
+the same entry can serve a future socket client."
+  (unless (platform-lisp-write-enabled-p)
+    (error "RUNTIME_COMPILE_REFUSED: 运行时写没有开启（EIKONAL_AGENT_RUNTIME_WRITE）"))
+  (unless (and (vectorp forms)
+               (<= 1 (length forms) 20)
+               (every (lambda (form)
+                        (and (stringp form) (plusp (length form))))
+                      forms))
+    (error "RUNTIME_COMPILE_REFUSED: forms 必须是 1..20 个非空字符串"))
+  (let* ((package (if (and (stringp package) (plusp (length package)))
+                      package
+                      "CL-USER"))
+         (parsed (loop for form across forms collect (%read-batch-form form)))
+         (*eval-approval* approval))
+    (eval-result-plist
+     (eval-batch parsed
+                 :source :tool
+                 :caller :agent
+                 :thread :worker
+                 :policy :live
+                 :package (or (find-package package) *package*)
+                 :timeout timeout
+                 :approval approval
+                 :check #'platform-write-check-form))))
 
 (defun platform-eval-child (form-string &key profile (timeout 60) package restart)
   "Evaluate one form in a fresh child image; no live-image gate or approval.
@@ -249,7 +304,12 @@ in this image before the process is spawned."
   (case op
     (:lisp-compile (platform-lisp-compile (getf args :form)))
     ((:eval :lisp-eval) (%platform-lisp-eval (getf args :form)
-                                             (getf args :restart)))
+                                             (getf args :restart)
+                                             :approval (or (getf args :approval) :ask)))
+    (:eval-batch (platform-lisp-eval-batch (getf args :forms)
+                                           :package (getf args :package)
+                                           :timeout (or (getf args :timeout) 15)
+                                           :approval (or (getf args :approval) :ask)))
     (:lisp-load-system (platform-lisp-load-system (getf args :system)))
     (:lisp-load-file (platform-lisp-load-file (getf args :file)))
     (otherwise (error "未知的运行时写查询：~s" op))))

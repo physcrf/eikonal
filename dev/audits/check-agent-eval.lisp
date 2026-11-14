@@ -45,8 +45,8 @@
      "editor-edit" "editor-call-command" "editor-undo" "editor-redo"
      "lisp-describe" "lisp-arglist" "lisp-callers" "lisp-macroexpand"
      "lisp-class" "lisp-system" "lisp-generation" "image-status" "inspect"
-     "eval-log" "lisp-compile" "lisp-eval" "lisp-load-system" "lisp-load-file"
-     "lisp-build" "run-audit" "run-test" "eval")))
+     "eval-log" "lisp-compile" "lisp-eval" "eval-batch" "lisp-load-system"
+     "lisp-load-file" "lisp-build" "run-audit" "run-test" "eval")))
 
 (defvar *eval-mode* :editor-act
   "当前任务所属的动作空间档；指纹与每条记录都带它。")
@@ -295,8 +295,16 @@
                                (eval-task
                                 "M-runtime-dev lisp-eval refused without an approver"
                                 (lambda ()
-                                  (search "继续吗"
-                                          (eval-mode-call registry agent "lisp-eval")))))
+                                  ;; LV1：部署闸关着时 gate 直接拒绝、不弹审批；这条要测
+                                  ;; 的是「没有审批人」那一支，所以把闸打开再调。
+                                  (let ((old (uiop:getenv "EIKONAL_AGENT_RUNTIME_WRITE")))
+                                    (unwind-protect
+                                         (progn
+                                           (setf (uiop:getenv "EIKONAL_AGENT_RUNTIME_WRITE") "1")
+                                           (search "继续吗"
+                                                   (eval-mode-call registry agent "lisp-eval")))
+                                      (setf (uiop:getenv "EIKONAL_AGENT_RUNTIME_WRITE")
+                                            (or old "")))))))
                              ;; editor-act 下全部 12 个 lisp-*/写工具都不可见。
                              (when (eq mode :editor-act)
                                (eval-task

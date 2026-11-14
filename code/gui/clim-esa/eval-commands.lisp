@@ -570,3 +570,33 @@
 (bind-key 'global-table '(#\x :control :meta) 'eval-defun)
 (bind-key 'global-table '((#\x :control) (#\e :control)) 'eval-last-sexp)
 (bind-key 'global-table '(#\: :meta) 'eval-expression)
+
+;;; ---------------------------------------------------------------------------
+;;; LV1：撤销会话级 live 写授权
+;;; ---------------------------------------------------------------------------
+
+(defun %revoke-live-write-grants ()
+  "Clear every live-write session grant; NIL when the chat backend is not loaded.
+
+The chat backend is optional (`EIKONAL_CHAT=0` skips it), so the command looks the
+symbol up at call time instead of making the editor depend on harness."
+  (let* ((package (find-package "EIKONAL.CHAT.HARNESS"))
+         (symbol (and package (find-symbol "REVOKE-ALL-LIVE-WRITES" package))))
+    (when (and symbol (fboundp symbol))
+      (funcall symbol))))
+
+(eikonal.editor.base:define-user-command
+    (live-write-revoke :name "Revoke live write grants"
+                       :command-table global-table
+                       :safety :write
+                       :approval :never
+                       :undo-group nil
+                       :agent-callable :no)
+    ()
+  "Revoke every session's live-write grant (LV1).
+
+The next `lisp-eval` / `eval-batch` / `lisp-compile` / `lisp-load-*` asks again.
+"
+  (if (%revoke-live-write-grants)
+      (mini:display-message "已撤销 live 写授权；下一次 eval/compile/load 会重新询问。")
+      (mini:display-message "聊天后端未加载，没有可撤销的 live 写授权。")))
