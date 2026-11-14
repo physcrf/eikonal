@@ -29,7 +29,8 @@
 
 - 只在开窗运行时启用（`EIKONAL_RUN=1`，`run.sh` 的默认）；审计/离屏 frame 不启用。
 - 每 30 秒一拍，走 CLIM 的 `SCHEDULE-EVENT` + `TIMER-EVENT`，在 frame 线程上跑，
-  不额外起线程，也不和编辑抢缓冲区；`DISABLE-FRAME` 的 `:AROUND` 在关窗前再拍一次。
+  不额外起线程，也不和编辑抢缓冲区；`DISABLE-FRAME` 的 `:AROUND` 在关窗前再拍一次（eikonal 与独立 document-editor
+  tree frame 都覆盖）。
 - document revision / tree document 的落盘形式没变就跳过，不重写没改过的文件。
 
 ## 快照在哪、长什么样

@@ -426,13 +426,18 @@ AUTOSAVE-FORGET-SAVED-BUFFER 删。"
                                (length entries)))))
     (autosave-schedule frame)))
 
-(defmethod eikonal.clim:disable-frame :around ((frame eikonal))
-  "关窗前再拍一次，然后停掉这一 frame 的定时器。"
-  (when (autosave-active-p)
+(defmethod eikonal.clim:disable-frame :around ((frame t))
+  "关窗前再拍一次，然后停掉 eikonal frame 的定时器。
+
+特化在 T 上是为了同时覆盖 eikonal 与独立 document-editor frame；只对这两类做
+快照，其他 frame 原样交给 next method。"
+  (when (and (or (typep frame 'eikonal) (typep frame 'document-editor))
+             (autosave-active-p))
     (with-noted-errors ("autosave:disable-frame")
       (autosave-now frame)))
-  (let ((state (gethash frame *autosave-frames*)))
-    (when state
-      (setf (getf state :active) nil)
-      (setf (gethash frame *autosave-frames*) state)))
+  (when (typep frame 'eikonal)
+    (let ((state (gethash frame *autosave-frames*)))
+      (when state
+        (setf (getf state :active) nil)
+        (setf (gethash frame *autosave-frames*) state))))
   (call-next-method))
