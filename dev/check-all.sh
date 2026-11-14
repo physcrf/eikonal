@@ -14,6 +14,9 @@
 #                                 git diff → dev/audits/manifest.sexp → 审计集；
 #                                 未映射的文件回落 --full（宁慢勿漏）
 #   dev/check-all.sh --jobs N     run up to N single audits concurrently（默认 min(nproc,8)）
+#   dev/check-all.sh --core       run core-safe audits from _eikonal-fasl/eikonal.core
+#                                 (dev/audits/core-safe.txt); stale/missing core falls
+#                                 back to source; default off
 #   dev/check-all.sh --list       print the audit names and exit (no lock, no run)
 #
 # Output: every run appends to dev/.gate.log (EIKONAL_GATE_LOG overrides) and
@@ -114,6 +117,10 @@ audit_jobs="${EIKONAL_AUDIT_JOBS:-$default_audit_jobs}"
 workspace_check=0
 grouped_mode=0
 grouped_explicit=0
+gate_core=0
+core_requested=0
+core_path="${EIKONAL_GATE_CORE_PATH:-$eikonal/_eikonal-fasl/eikonal.core}"
+core_safe_file="$eikonal/dev/audits/core-safe.txt"
 list_audits=0
 audit_only_raw=""
 changed_given=0
@@ -126,6 +133,7 @@ while [ $# -gt 0 ]; do
             audit_jobs="$2"; shift ;;
         --jobs=*) audit_jobs="${1#--jobs=}" ;;
         --workspace) workspace_check=1 ;;
+        --core) core_requested=1 ;;
         --grouped) grouped_mode=1; grouped_explicit=1 ;;
         --no-grouped) grouped_mode=0; grouped_explicit=1 ;;
         --changed) changed_given=1 ;;
@@ -191,6 +199,38 @@ if [ "$list_audits" = 1 ]; then
     printf '%s\n' "${audit_selected[@]}"
     echo "=== $audit_total 个审计（脚本里共 ${#audit_names[@]} 个）==="
     exit 0
+fi
+
+if [ "${EIKONAL_GATE_CORE:-0}" = 1 ]; then core_requested=1; fi
+
+declare -A core_safe=()
+if [ -f "$core_safe_file" ]; then
+    while IFS= read -r _core_line; do
+        case "$_core_line" in
+            ''|';'*) continue ;;
+        esac
+        core_safe[$_core_line]=1
+    done < "$core_safe_file"
+fi
+
+core_eligible() { [ "${core_safe[$1]:-0}" = 1 ]; }
+
+if [ "$core_requested" = 1 ]; then
+    if [ ! -f "$core_path" ]; then
+        say "CORE-OFF: $core_path 不存在，全部走源码"
+    else
+        _stale=$(sbcl --core "$core_path" --non-interactive \
+                      --eval '(format t "~a" (getf (eikonal.editor.base::image-status) :stale))' \
+                      2>/dev/null | tail -n 1)
+        if [ "$_stale" = "NIL" ]; then
+            gate_core=1
+            _n=0
+            for _audit_name in "${audit_selected[@]}"; do core_eligible "$_audit_name" && _n=$((_n + 1)); done
+            say "=== core: 白名单命中 $_n/$audit_total 个审计（$core_path）==="
+        else
+            say "CORE-OFF: core stale（$_stale），全部走源码"
+        fi
+    fi
 fi
 
 if [ -n "$audit_only_raw" ]; then
@@ -534,6 +574,22 @@ if [ "$full" = 1 ]; then
     run_audit() {
         local name=$1
         shift
+        local -a cmd=("$@")
+        if [ "$gate_core" = 1 ] && core_eligible "$name"; then
+            local -a wrapped=()
+            local inserted=0 _word
+            for _word in "${cmd[@]}"; do
+                if [ "$inserted" = 0 ] && [ "$_word" = sbcl ]; then
+                    wrapped+=(sbcl --core "$core_path")
+                    inserted=1
+                else
+                    wrapped+=("$_word")
+                fi
+            done
+            if [ "$inserted" = 1 ]; then
+                cmd=("EIKONAL_CORE=$core_path" "${wrapped[@]}")
+            fi
+        fi
         # --grouped 已经跑过的组成员不再单跑。
         if [ "${grouped_ran[$name]:-0}" = 1 ]; then
             return 0
@@ -545,12 +601,12 @@ if [ "$full" = 1 ]; then
         audit_index=$((audit_index + 1))
         say "=== audit: $name ($audit_index/$audit_total) ==="
         if [ "$audit_jobs" -gt 1 ] && ! serial_audit "$name"; then
-            enqueue_audit "$name" "$@"
+            enqueue_audit "$name" "${cmd[@]}"
         else
             # 串行审计要独占：self-hosting 会重编译 fasl，perf 审计怕 CPU 争抢。
             # 先排干并行队列，避免后台 worker 还在读/写同一个缓存。
             [ "$audit_jobs" -gt 1 ] && drain_audits
-            run_serial_audit "$name" "$@"
+            run_serial_audit "$name" "${cmd[@]}"
         fi
     }
 
@@ -569,18 +625,38 @@ if [ "$full" = 1 ]; then
         return 0
     }
 
+    group_core_safe() {
+        local member _n
+        for member in $(group_names "$1"); do
+            _n=$(basename "$member" .lisp)
+            _n=${_n#check-}
+            core_eligible "$_n" || return 1
+        done
+        return 0
+    }
+
     run_group_process() {
         local group=$1 dir=$2 files
         files=$(group_files "$group") || return 0
         mkdir -p "$dir"
         local fasl_dir
         fasl_dir=$(private_fasl_for "group-$group")
-        ( cd "$here/audits" && \
-          EIKONAL_GROUP_FILES="$files" \
-          EIKONAL_FASL_DIR="$fasl_dir" \
-          EIKONAL_STATE_DIR="$dir/" \
-          timeout "${EIKONAL_GROUP_TIMEOUT:-600}" \
-          sbcl --non-interactive --load ../grouped-audits.lisp ) > "$dir/out" 2>&1
+        if [ "$gate_core" = 1 ] && group_core_safe "$group"; then
+            ( cd "$here/audits" && \
+              EIKONAL_CORE="$core_path" \
+              EIKONAL_GROUP_FILES="$files" \
+              EIKONAL_FASL_DIR="$fasl_dir" \
+              EIKONAL_STATE_DIR="$dir/" \
+              timeout "${EIKONAL_GROUP_TIMEOUT:-600}" \
+              sbcl --core "$core_path" --non-interactive --load ../grouped-audits.lisp ) > "$dir/out" 2>&1
+        else
+            ( cd "$here/audits" && \
+              EIKONAL_GROUP_FILES="$files" \
+              EIKONAL_FASL_DIR="$fasl_dir" \
+              EIKONAL_STATE_DIR="$dir/" \
+              timeout "${EIKONAL_GROUP_TIMEOUT:-600}" \
+              sbcl --non-interactive --load ../grouped-audits.lisp ) > "$dir/out" 2>&1
+        fi
         local rc=$?
         echo "$rc" > "$dir/code"
         rm -rf "$fasl_dir"
