@@ -596,6 +596,39 @@ def markdown_test_counts():
             )
 
 
+def runtime_audit_counts():
+    """当前文档里的 check-X N 项，与最近 full 报告的 :checks 对账。"""
+    report = ROOT / "dev" / "gate-report.sexp"
+    if not report.is_file() or not re.search(r':args "--full', report.read_text(encoding="utf-8")):
+        reports = sorted((ROOT / "dev" / "reports").glob("*.sexp"), key=lambda p: p.stat().st_mtime)
+        report = reports[-1] if reports else None
+    if report is None or not report.is_file():
+        return
+    text = report.read_text(encoding="utf-8")
+    checks = {
+        m.group(1): int(m.group(2))
+        for m in re.finditer(r':name "([^"]+)"[^\n]*?:checks (\d+)', text)
+    }
+    if not checks:
+        return
+    for path in (ROOT / "documentation").glob("*.md"):
+        if path.name in ("editing-roadmap.md", "formula-nodes.md"):
+            continue
+        lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+        for index, line in enumerate(lines):
+            if "→" in line or "≥" in line:
+                continue
+            for match in re.finditer(r"check-([a-z0-9-]+)(?:\.lisp)?[^\n]{0,40}?(\d+) 项", line):
+                audit, claimed = match.group(1), int(match.group(2))
+                if audit not in checks:
+                    continue
+                if checks[audit] != claimed:
+                    add(
+                        f"{path.name}:{index + 1}: 的 check-{audit} 计数过期："
+                        f"文档 {claimed}，最近 full 报告 {checks[audit]}"
+                    )
+
+
 def fix_counts(files):
     """把审计计数行改写成当前实际值；返回是否改动过。"""
     lisp = len(list(AUDITS.glob("check-*.lisp")))
@@ -802,6 +835,7 @@ def main():
     sibling_readme_versions()
     sibling_readme_paths()
     markdown_test_counts()
+    runtime_audit_counts()
     fast_gate()
     core_gate()
 
