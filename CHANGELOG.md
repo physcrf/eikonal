@@ -11,6 +11,8 @@
   底/指数、矩阵行；没有同方向内容时退出公式，文档光标接管。`.eikon` 的公式输入
   因此可以用普通方向键走子式，`Tab`/`Shift-Tab` 仍只走空槽。
   审计：`check-api-surface` 34。
+- **text/upright 文本模板**：`text`/`upright` 生成空文本叶，后续字符和空格直接
+  进入文本；模板调色板新增 Text 类别。`check-formula-input` 当前 165。
 - **Unicode 上下标**：`x²`/`x₁` 直接成 `(sup x 2)`/`(sub x 1)`。
   `check-formula-input` 当前 162。
 - **撇号 prime**：`x'`/`x′` 解析成 `(sup x prime)`，双撇号叠加。
