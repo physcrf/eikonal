@@ -424,9 +424,12 @@ def sibling_eik_terms():
                 continue
             lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
             for index, line in enumerate(lines):
+                window = "\n".join(lines[max(0, index - 2): index + 1])
+                if re.search(r"eik\s+(package|page|页面|document)", line, re.I):
+                    if not marker.search(window):
+                        add(f"{path.relative_to(SIBLINGS)}:{index + 1}: 旧 eik 页面措辞没有退役标记")
                 if not re.search(r"\.eik(?![a-z])", line):
                     continue
-                window = "\n".join(lines[max(0, index - 2): index + 1])
                 if not marker.search(window):
                     add(f"{path.relative_to(SIBLINGS)}:{index + 1}: 裸 `.eik` 没有退役标记")
 
