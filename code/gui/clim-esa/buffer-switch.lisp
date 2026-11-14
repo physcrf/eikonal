@@ -344,7 +344,10 @@ UNIQUE-BUFFER-NAME）。"
 (eikonal.editor.base:define-command (com-close-buffer :name "Close buffer"
                                        :command-table eikonal) ()
   "关掉当前缓冲区。"
-  (close-buffer (frame:current-buffer) eikonal.clim:*application-frame* :confirm t))
+  (let ((buffer (frame:current-buffer)))
+    (if buffer
+        (close-buffer buffer eikonal.clim:*application-frame* :confirm t)
+        (mini:display-message "没有可关闭的缓冲区"))))
 
 (eikonal.editor.base:define-command (com-next-buffer :name "Next buffer" :command-table eikonal)
     ((count 'integer :default 1 :prompt "count"))

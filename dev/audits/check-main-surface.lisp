@@ -945,7 +945,10 @@
                       (and (not asked)
                            (not (member programmatic
                                         (eikonal.esclados.frame:buffers frame)
-                                        :test #'eq))))))))
+                                        :test #'eq)))))
+           ;; 命令层：没有当前缓冲区时 Close buffer 只提示，不该把 NIL 交给 close-buffer。
+           (check "没有当前缓冲区时 Close buffer 不报错"
+                  (progn (eikonal.editor.base::com-close-buffer) t)))))
     (ignore-errors (eikonal.clim:frame-exit frame))
     (sleep 0.5)
     (ignore-errors (wait-frame-process process))))

@@ -11,7 +11,8 @@
 - **门禁**：`markdown-surface` 在 `--jobs 8` 下偶发 X11 protocol error（2026-11-14），
   加入 `serial_audit` 排干后单独跑；`check-main-surface` 增加真实 frame 的
   close-buffer Cancel/Discard 接线（103 项）。
-- **关闭确认**：`close-buffer` 的 `:confirm` 由 `C-M-W` 打开；包/帮助/菜单的程序化关闭
+- **关闭确认**：`C-M-W` 在没有当前缓冲区时只提示，不再把 NIL 交给 `close-buffer`；
+  `close-buffer` 的 `:confirm` 由 `C-M-W` 打开；包/帮助/菜单的程序化关闭
   默认不弹窗（修 ebib UI 审计在提交条目后被 Save/Discard/Cancel 挂住）。
   `close-buffer` 加 `:confirm` 关键字（API surface 13 → 14，签名基线重写）；`C-M-W`在缓冲区有未保存修改时问
   Save / Discard / Cancel；Cancel 不动缓冲区。`SAVE-BUFFER-FILE` 正常保存路径现在
@@ -21,7 +22,7 @@
   带 `format`，`MODE-SERIALIZE-DOCUMENT` 保住 raw span/对象。恢复写
   `autosave/recovered/` sidecar 后按正常 tree 路径打开，原文件不动；text 快照仍恢复
   为 `[autosave]` 缓冲区。`DISABLE-FRAME :AROUND` 在关窗前再拍一次。
-  `check-main-surface` §9 覆盖（114 项）；独立 `document-editor` tree frame 也由主 frame
+  `check-main-surface` §9 覆盖（115 项）；独立 `document-editor` tree frame 也由主 frame
   的定时器扫描自动保存，关窗前再拍一次。
 - **变异刷新（2026-11-14）**：种子 29 → 33（关闭确认/树快照/sidecar/format/v1 兼容/save 返回值），
   修复 4 颗漂移种子；新增独立 document-editor 帧扫描/关窗快照 2 颗；`./dev/mutation-check.sh` → **35/35 变红、0 跑不起来**。
