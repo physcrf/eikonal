@@ -221,6 +221,46 @@ FRAME-BUFFER-ORDER 决定 `frame:buffers` 的顺序。"
       (ignore-errors (open-main-document-surface frame)))
     pane))
 
+(declaim (ftype (function (t &optional t) t) save-buffer-file))
+
+(defvar *confirm-kill-modified-buffer* t
+  "关缓冲区/退 frame 前，modified 的缓冲区要不要先问一句。审计可绑 NIL 旁路。")
+
+(defvar *kill-modified-buffer-answerer* nil
+  "测试注入：收 BUFFER，返回 :SAVE / :DISCARD / :CANCEL（NIL 等同 CANCEL）。
+默认 NIL 时弹 CLIM 菜单。")
+
+(defun ask-kill-modified-buffer (buffer frame)
+  "问一个 modified 缓冲区怎么处理；返回 :SAVE / :DISCARD / :CANCEL。"
+  (or (and *kill-modified-buffer-answerer*
+           (funcall *kill-modified-buffer-answerer* buffer))
+      (eikonal.clim:menu-choose
+       '(("Save" :value :save)
+         ("Discard" :value :discard)
+         ("Cancel" :value :cancel))
+       :associated-window (and frame
+                               (eikonal.clim:frame-top-level-sheet frame))
+       :label (format nil "~a has unsaved changes"
+                      (or (with-noted-errors ("ask-kill:name") (utils:name buffer)) "buffer"))
+       :default-item :cancel)
+      :cancel))
+
+(defun confirm-kill-modified-buffer (buffer frame)
+  "关 BUFFER 前的确认；返回 T 表示可以继续关，NIL 表示取消。
+
+只读/未修改的缓冲区不问。:SAVE 走 SAVE-BUFFER-FILE；它返回 NIL（例如另存取消）
+也当取消关闭，避免「以为存了其实没存」。"
+  (cond
+    ((or (not *confirm-kill-modified-buffer*)
+         (base:buffer-read-only-p buffer)
+         (not (with-noted-errors ("kill-modified:modified-p") (base:buffer-modified-p buffer))))
+     t)
+    (t
+     (case (ask-kill-modified-buffer buffer frame)
+       (:save (not (null (save-buffer-file buffer frame))))
+       (:discard t)
+       (t nil)))))
+
 (defun close-buffer (buffer &optional (frame eikonal.clim:*application-frame*)
                               &key (refresh-replacement t) replacement)
   "关掉 BUFFER；显示它的窗格换到 REPLACEMENT，否则切到剩下的第一个。
@@ -255,6 +295,8 @@ document surface 窗格都换成替换缓冲区；不换的话窗格会停在一
     (unless replacement-buffer
       (mini:display-message "最后一个缓冲区不能关：先 New buffer 开一个。")
       (return-from close-buffer))
+    (unless (confirm-kill-modified-buffer buffer frame)
+      (return-from close-buffer nil))
     ;; 有替换目标才把被关的缓冲区从「最近用过」和缓冲区顺序里摘掉。
     (setf (frame-buffer-history frame)
           (remove buffer (frame-buffer-history frame) :test #'eq)

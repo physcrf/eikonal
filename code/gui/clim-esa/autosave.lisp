@@ -1,13 +1,15 @@
-;;; 自动保存：把改过的纯文本文件缓冲区定期写到缓存目录，崩溃后可恢复。
+;;; 自动保存：把改过的文件缓冲区定期写到缓存目录，崩溃后可恢复。
 ;;;
 ;;; 默认 `$XDG_CACHE_HOME/eikonal/autosave/`（`~/.cache/eikonal/autosave/`），
 ;;; 可用 `EIKONAL_AUTOSAVE_DIR` 覆盖；刻意不写 `~/.eikonal.d/`——那里常是同步盘。
 ;;;
-;;; 只做 :TEXT 文件（对象页面 .eikon 的 codec 不在这里复制一套）；无文件、只读、未修改
-;;; 的缓冲区跳过。文件格式是三行头 + 原文：
+;;; `:text` 缓冲区存 `BUFFER-TEXT`；`:document` 缓冲区（`.md` 树文档、`.eikon` 页面）
+;;; 走 `MODE-SERIALIZE-DOCUMENT`，保住 raw span / 对象。无文件、只读、未修改的缓冲区跳过。
+;;; 文件格式是五行头 + 原文（v1 三行头仍可读）：
 ;;;
-;;;   ;;; eikonal-autosave v1
+;;;   ;;; eikonal-autosave v2
 ;;;   ;;; path: /abs/file
+;;;   ;;; format: :document
 ;;;   ;;; saved-at: 1760000000
 ;;;   <原文>
 ;;;
@@ -28,10 +30,14 @@
 (defparameter +autosave-directory-name+ "autosave"
   "状态目录下的子目录名。")
 
-(defparameter +autosave-header+ ";;; eikonal-autosave v1"
+(defparameter +autosave-header+ ";;; eikonal-autosave v2"
   "快照文件第一行；读的时候必须一字不差。")
 
+(defparameter +autosave-header-v1+ ";;; eikonal-autosave v1"
+  "旧快照头：没有 format 行，按 :text 读。")
+
 (defparameter +autosave-path-prefix+ ";;; path: ")
+(defparameter +autosave-format-prefix+ ";;; format: ")
 (defparameter +autosave-time-prefix+ ";;; saved-at: ")
 
 (defvar *autosave-enabled* nil
@@ -104,10 +110,9 @@
            (autosave-path-hash (namestring path)))
    (autosave-directory)))
 
-(defun autosave-write-buffer (buffer path)
-  "把 BUFFER 的纯文本正文原子地写到 PATH 的快照文件；返回快照路径。"
-  (let ((text (base:buffer-text buffer))
-        (file (autosave-file-for-path path)))
+(defun autosave-write-snapshot (text format path revision)
+  "把源文本 TEXT 原子地写成 PATH 的快照；FORMAT 是 :TEXT 或 :DOCUMENT。"
+  (let ((file (autosave-file-for-path path)))
     (when (> (length text) +autosave-max-characters+)
       (error "缓冲区太大（~d 字符），不自动保存。" (length text)))
     (ensure-directories-exist file)
@@ -115,16 +120,28 @@
     (base::call-with-atomic-output-file
      file
      (lambda (out)
-       (format out "~a~%~a~a~%~a~d~%"
+       (format out "~a~%~a~a~%~a~a~%~a~d~%"
                +autosave-header+
                +autosave-path-prefix+ (namestring path)
+               +autosave-format-prefix+ format
                +autosave-time-prefix+ (get-universal-time))
        (write-string text out))
      :external-format :utf-8)
     (ignore-errors (sb-posix:chmod (namestring file) #o600))
-    (setf (gethash (namestring path) *autosave-revisions*)
-          (eikonal.document:document-revision buffer))
+    (setf (gethash (namestring path) *autosave-revisions*) revision)
     file))
+
+(defun autosave-write-buffer (buffer path)
+  "把 BUFFER 的源文本原子地写到 PATH 的快照文件；返回快照路径。"
+  (autosave-write-snapshot
+   (if (eq (or (base:buffer-file-format buffer) :text) :document)
+       (base:mode-serialize-document (base:buffer-mode buffer)
+                                     (base:document-of-buffer buffer)
+                                     :path (buffer-file buffer))
+       (base:buffer-text buffer))
+   (or (base:buffer-file-format buffer) :text)
+   path
+   (eikonal.document:document-revision buffer)))
 
 (defun %autosave-header-value (line prefix file)
   (unless (and line
@@ -134,15 +151,24 @@
   (subseq line (length prefix)))
 
 (defun autosave-read-file (file)
-  "读一个快照，返回 (:file :path :saved-at :text)。"
+  "读一个快照，返回 (:file :path :format :saved-at :text)。"
   (with-open-file (in file :direction :input :external-format :utf-8)
-    (let ((header (read-line in nil nil))
-          (path-line (read-line in nil nil))
-          (time-line (read-line in nil nil)))
-      (unless (and header (string= header +autosave-header+))
+    (let* ((header (read-line in nil nil))
+           (path-line (read-line in nil nil))
+           (v2-p (and header (string= header +autosave-header+)))
+           (format-line (and v2-p (read-line in nil nil)))
+           (time-line (read-line in nil nil)))
+      (unless (or v2-p (and header (string= header +autosave-header-v1+)))
         (error "不是 eikonal 自动保存文件：~a" file))
       (list :file file
             :path (%autosave-header-value path-line +autosave-path-prefix+ file)
+            :format (if v2-p
+                        (let ((value (string-trim '(#\Space #\Tab)
+                                                  (%autosave-header-value
+                                                   format-line +autosave-format-prefix+ file))))
+                          (or (find-symbol (string-upcase value) :keyword)
+                              (error "自动保存的 format 不认识：~a" value)))
+                        :text)
             :saved-at (parse-integer
                        (%autosave-header-value time-line +autosave-time-prefix+ file))
             :text (with-output-to-string (out)
@@ -177,7 +203,8 @@ AUTOSAVE-FORGET-SAVED-BUFFER 删。"
   "给一个缓冲区拍快照；不适用的缓冲区返 NIL。"
   (let ((path (ignore-errors (buffer-file buffer))))
     (when (and path
-               (eq (or (base:buffer-file-format buffer) :text) :text)
+               (member (or (base:buffer-file-format buffer) :text)
+                       '(:text :document) :test #'eq)
                (not (base:buffer-read-only-p buffer))
                (base:buffer-modified-p buffer)
                (/= (eikonal.document:document-revision buffer)
@@ -190,16 +217,60 @@ AUTOSAVE-FORGET-SAVED-BUFFER 删。"
         (error (condition)
           (unless (gethash (namestring path) *autosave-reported-errors*)
             (setf (gethash (namestring path) *autosave-reported-errors*) t)
-            (ignore-errors
-             (mini:display-message "自动保存 ~a 失败：~a"
-                                   (namestring path) condition)))
-          nil)))))
+            (with-noted-errors ("autosave-session:report")
+              (mini:display-message "自动保存 ~a 失败：~a"
+                                    (namestring path) condition))
+          nil))))))
+
+(defun autosave-session (session)
+  "给一个 tree document session 拍快照；不是带文件的可编辑 tree 就返 NIL。"
+  (let* ((document (with-noted-errors ("autosave-session:document")
+                        (base:session-document session)))
+         (path (and (typep document 'base:tree-document)
+                    (with-noted-errors ("autosave-session:path")
+                      (base:tree-document-path document)))))
+    (when (and path
+               (not (with-noted-errors ("autosave-session:read-only")
+                   (base:session-read-only-p session)))
+               (base:tree-document-modified-p document)
+               (/= (eikonal.document:document-revision document)
+                   (gethash (namestring path) *autosave-revisions* 0)))
+      (handler-case
+          (progn
+            (autosave-write-snapshot
+             (base:mode-serialize-document (base:session-mode session)
+                                           document :path path)
+             :document path
+             (eikonal.document:document-revision document))
+            (remhash (namestring path) *autosave-reported-errors*)
+            t)
+        (error (condition)
+          (unless (gethash (namestring path) *autosave-reported-errors*)
+            (setf (gethash (namestring path) *autosave-reported-errors*) t)
+            (with-noted-errors ("autosave-session:report")
+              (mini:display-message "自动保存 ~a 失败：~a"
+                                    (namestring path) condition))
+          nil))))))
 
 (defun autosave-now (frame)
-  "给 FRAME 里所有该保存的缓冲区拍一次快照；返回拍成功的个数。"
+  "给 FRAME 里所有该保存的缓冲区和 tree session 拍一次快照。"
   (let ((count 0))
     (dolist (buffer (ignore-errors (frame:buffers frame)) count)
       (when (autosave-buffer buffer)
+        (incf count)))
+    (dolist (session
+             (remove-duplicates
+              (remove nil
+                      (cons (with-noted-errors ("autosave-now:main-session")
+                            (frame-main-surface-session frame))
+                            (mapcar (lambda (pane)
+                                      (with-noted-errors ("autosave-now:pane-session")
+                                        (document-surface-session pane)))
+                                    (with-noted-errors ("autosave-now:extra-panes")
+                                      (frame-main-surface-extra-panes frame)))))
+              :test #'eq)
+             count)
+      (when (autosave-session session)
         (incf count)))))
 
 (defun autosave-forget-saved-buffer (buffer path)
@@ -212,13 +283,48 @@ AUTOSAVE-FORGET-SAVED-BUFFER 删。"
 
 (base:add-hook 'base:after-save-hook #'autosave-forget-saved-buffer)
 
-(defun autosave-entry-buffer (entry frame)
-  "把快照 ENTRY 装成一个新缓冲区：正文是快照内容，文件路径仍是原文件。
+(defun autosave-recovered-sidecar-path (entry)
+  "恢复 :document 快照时落的 sidecar 路径（保留原后缀，好让 codec/mode 重新选对）。"
+  (let* ((original (pathname (getf entry :path)))
+         (type (or (pathname-type original) "txt")))
+    (merge-pathnames
+     (format nil "~a-~8,'0x-~d.~a"
+             (autosave-safe-name original)
+             (autosave-path-hash (namestring original))
+             (getf entry :saved-at)
+             type)
+     (merge-pathnames "recovered/" (autosave-directory)))))
 
-名字加 [autosave] 后缀，避免和原缓冲区重名；保存才写回原文件，恢复本身不动盘。
+(defun autosave-write-recovered-sidecar (entry)
+  "把 :document 快照源文本原子地写成 sidecar；返回路径。"
+  (let ((sidecar (autosave-recovered-sidecar-path entry)))
+    (ensure-directories-exist sidecar)
+    (base::call-with-atomic-output-file
+     sidecar
+     (lambda (out) (write-string (getf entry :text) out))
+     :external-format :utf-8)
+    sidecar))
+
+(defun autosave-document-entry (entry)
+  "把 :document 快照写成 sidecar，再按正常 tree 打开路径重建并打开。
+
+不直接覆盖原文件：先落到 `autosave/recovered/`，用户确认后再 C-x C-w。这样不在
+这里手工拼 session/mode，也不会把损坏的快照写回正文；打开成功才删快照。
 "
+  (let ((sidecar (autosave-write-recovered-sidecar entry))
+        (original (pathname (getf entry :path))))
+    (let ((object (open-tree-document-path sidecar)))
+      (unless object
+        (error "打不开恢复出来的页面：~a" sidecar))
+      (with-noted-errors ("autosave:delete-snapshot")
+        (delete-file (getf entry :file)))
+      (remhash (namestring original) *autosave-revisions*)
+      (mini:display-message "恢复为 ~a（原文件未动）" (namestring sidecar))
+      object)))
+
+(defun autosave-text-entry-buffer (entry frame)
+  "把 :text 快照装成普通文本缓冲区（原行为）。"
   (let* ((path (pathname (getf entry :path)))
-         ;; 快照只拍 :text 文件缓冲区；恢复也建 document 存储。
          (buffer (base:make-text-buffer-from-string "")))
     (setf (eikonal.esclados.utils:name buffer)
           (unique-buffer-name
@@ -238,16 +344,23 @@ AUTOSAVE-FORGET-SAVED-BUFFER 删。"
                                           :name "Recover autosave"
                                           :command-table global-table)
     ()
-  "把状态目录里的自动保存全部恢复成 [autosave] 缓冲区；保存才写回原文件。"
+  "恢复状态目录里的自动保存：text 装成 [autosave] 缓冲区；页面写 sidecar 后打开。"
   (let* ((frame eikonal.clim:*application-frame*)
          (entries (autosave-entries)))
     (if (null entries)
         (mini:display-message "没有可恢复的自动保存")
-        (progn
+        (let ((recovered 0))
           (dolist (entry entries)
-            (show-buffer (autosave-entry-buffer entry frame) frame))
-          (mini:display-message "恢复了 ~d 个自动保存（名字带 [autosave]）"
-                                (length entries))))))
+            (handler-case
+                (if (eq (or (getf entry :format) :text) :document)
+                    (progn (autosave-document-entry entry) (incf recovered))
+                    (progn (show-buffer (autosave-text-entry-buffer entry frame) frame)
+                           (incf recovered)))
+              (error (condition)
+                (mini:display-message "恢复 ~a 失败：~a"
+                                      (getf entry :path) condition))))
+          (mini:display-message "恢复了 ~d/~d 个自动保存（[autosave]；页面在独立窗口）"
+                                recovered (length entries))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 定时器：CLIM 的 SCHEDULE-EVENT，在 frame 线程上跑
@@ -299,8 +412,13 @@ AUTOSAVE-FORGET-SAVED-BUFFER 删。"
                                (length entries)))))
     (autosave-schedule frame)))
 
-(defmethod eikonal.clim:disable-frame :after ((frame eikonal))
+(defmethod eikonal.clim:disable-frame :around ((frame eikonal))
+  "关窗前再拍一次，然后停掉这一 frame 的定时器。"
+  (when (autosave-active-p)
+    (with-noted-errors ("autosave:disable-frame")
+      (autosave-now frame)))
   (let ((state (gethash frame *autosave-frames*)))
     (when state
       (setf (getf state :active) nil)
-      (setf (gethash frame *autosave-frames*) state))))
+      (setf (gethash frame *autosave-frames*) state)))
+  (call-next-method))

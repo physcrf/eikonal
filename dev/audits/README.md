@@ -52,7 +52,7 @@ sbcl --non-interactive --load check-document-model.lisp
 | `check-audit-contract` | 每个脚本有失败退出路径（静态契约）；README / groups / manifest 与门禁注册表一致 |
 | `check-auto-load` | 启动自动加载 none/selected/all 与禁用状态 |
 | `check-body-font` | 正文/字体度量 |
-| `check-buffer-switch` | 缓冲区切换/前缀命令表 |
+| `check-buffer-switch` | 缓冲区切换/前缀命令表；关闭 modified 缓冲区前的 Save/Discard/Cancel 确认 |
 | `check-caret-repaint` | 局部重绘先擦底：光标移动不在屏幕上留残影（离屏光栅数像素） |
 | `check-chat` | 聊天会话/消息/后端基础 |
 | `check-chat-document` | 消息 → message-node、会话 document、块级布局 |

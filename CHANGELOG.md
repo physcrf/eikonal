@@ -5,6 +5,18 @@
 
 ## 未发布
 
+- **关闭确认**：`close-buffer`（`C-M-W`）在缓冲区有未保存修改时问
+  Save / Discard / Cancel；Cancel 不动缓冲区。`SAVE-BUFFER-FILE` 正常保存路径现在
+  返回路径（之前返回 `MINI:DISPLAY-MESSAGE` 的值），确认逻辑才能区分「存了」和
+  「没存」。审计 `check-buffer-switch` §6 覆盖。
+- **树文档自动保存**：`.md` / `.eikon` 的 tree session 也每 30 秒拍快照；快照头 v2
+  带 `format`，`MODE-SERIALIZE-DOCUMENT` 保住 raw span/对象。恢复写
+  `autosave/recovered/` sidecar 后按正常 tree 路径打开，原文件不动；text 快照仍恢复
+  为 `[autosave]` 缓冲区。`DISABLE-FRAME :AROUND` 在关窗前再拍一次。
+  `check-main-surface` §9 覆盖（100 项）。
+- **nightly `--record`**：没有调度器的机器上，把当天已经通过的 `--full`
+  `gate-report` 归档到 `dev/reports/<date>.sexp`，不重跑；报告计数按去重后的
+  审计名算（`document-bypass` 会同时出现在两个组里）。
 - **旧 `.eik` 后缀退役（2026-11-14）**：`eikonal.eikon` 只再注册 `.eikon`；
   删除 `document-format` 的 `:legacy` 标志、`document-format-legacy-p`、
   只读 legacy 打开/另存提示与相关审计。旧 `.eik` 文件按普通纯文本打开，不再解析为

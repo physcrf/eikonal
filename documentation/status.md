@@ -19,7 +19,7 @@
 [CHANGELOG.md](../CHANGELOG.md)。
 
 - 版本：核心（含内置主题与 `eikonal.typesetting`）`0.4.1`；包 `0.4.0`；运行时 API 15。
-- 门禁：**140/140，`--full --grouped --jobs 8`，源码 221–236s（最新 234s），0 失败 0 重跑**（2026-11-14，`.eik` 退役后复跑）；`--core` 白名单 120/140，**170–173s**；`--core --fast` 跳过 11 个慢/边缘审计，**129 项 / 131s**（2026-11-14，同 jobs；`--full` 仍 140）；
+- 门禁：**140/140，`--full --grouped --jobs 8`，源码 221–236s（最新 234s），0 失败 0 重跑**（2026-11-14，关闭确认 + 树自动保存后复跑）；`--core` 白名单 120/140，**170–173s**；`--core --fast` 跳过 11 个慢/边缘审计，**129 项 / 131s**（2026-11-14，同 jobs；`--full` 仍 140）；
   冷 fasl 缓存下的 56m/50m 数字不再代表现状（见 [tasks/GS1](tasks/GS1-gate-speed.md) §7）。
 - 启动：warm 源码 **7.5s**、`--core` **3.5s**；`--core` 过预检（core 恢复 + `image-status`
   + clim mtime），过期/损坏回退源码（见 [tasks/ST1](tasks/ST1-startup-fast.md)）。
@@ -50,8 +50,8 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
 (asdf:test-system "eikonal.editor")     # 等价于 make audit
 ```
 
-最近一次完整记录（2026-11-14，warm；`.eik` 退役后）：`./dev/check-all.sh --full --grouped --jobs 8` →
-**140/140 CHECK-ALL-OK**（新增 `check-inspector` / `check-debugger` / `check-eval-socket` / `check-eval-log`；源码多次 221–236s（最新 234s）；`--core` 170–173s；`--core --fast` 129 项 / 131s，0 失败 0 重跑）；`make check` 绿。
+最近一次完整记录（2026-11-14，warm；关闭确认 + 树自动保存后）：`./dev/check-all.sh --full --grouped --jobs 8` →
+**140/140 CHECK-ALL-OK**（新增 `check-inspector` / `check-debugger` / `check-eval-socket` / `check-eval-log`；源码多次 221–236s（最新 234s）；`--core` 170–173s；`--core --fast` 129 项 / 131s，0 失败 0 重跑）；`make check` 绿；当日 nightly 报告已归档（140/140，`:retried` 0）。
 同一命令在冷 fasl 缓存（pull 后全部重编译）下是 50m22 / 56m16，不代表 warm 现状
 （见 [tasks/GS1](tasks/GS1-gate-speed.md) §7）。启动 warm：源码 7.5s、`--core` 3.5s
 （见 [tasks/ST1](tasks/ST1-startup-fast.md) §1）。
@@ -80,7 +80,7 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
   `check-word-motion` 101 项 |
 | kill ring / 系统剪贴板 | ✅ | 全局环存 `document-fragment`（节点 + 注解 + 来源）；公式/图片/富文本跨缓冲区；`C-c C-y` 查看来源；系统剪贴板仍只走纯文本（`C-M-y` 可从系统剪贴板粘回） |
 | 文件读写 / `.eikon` | ✅ | 纯文本 + 可运行页面；后缀 → 格式由注册表分派，核心不硬编码 |
-| 自动保存 / 崩溃恢复 | ✅ | 30 秒快照到 `~/.cache/eikonal/autosave/`（`EIKONAL_AUTOSAVE_DIR` 可换，`EIKONAL_AUTOSAVE=0` 关）；只拍 `:text` 文件缓冲区（`.md` 树文档与 `.eikon` 页面不在范围）；`M-x recover-autosave`；见 [autosave.md](autosave.md) |
+| 自动保存 / 崩溃恢复 | ✅ | 30 秒快照到 `~/.cache/eikonal/autosave/`（`EIKONAL_AUTOSAVE_DIR` 可换，`EIKONAL_AUTOSAVE=0` 关）；`:text` 缓冲区与 `.md`/`.eikon` 树文档都拍（树文档走 mode codec，恢复为 sidecar 后正常打开）；关 modified 缓冲区前有 Save/Discard/Cancel 确认；`M-x recover-autosave`；见 [autosave.md](autosave.md) |
 | 字面量增量搜索 | ✅ | `C-s` / `C-r`，缓冲区与聊天历史 |
 | query-replace / 正则 | ✅ | 字面量 `M-r`、正则 `M-q`（y/n/!/q，分组 `\1`） |
 | 补全 | ✅ | provider / 浮层 / 异步源；LSP 客户端未接 |

@@ -222,7 +222,8 @@ AI 工具或别的编辑器改了盘上的文件时，这里为真；保存前�
                 (mini:display-message "没有覆盖；C-x C-r 可重读磁盘版本")
                 (return-from save-buffer-file nil))))
           (write-buffer-to-path buffer path)
-          (mini:display-message "已保存：~a" (namestring path)))
+          (mini:display-message "已保存：~a" (namestring path))
+          path)
         (save-buffer-as buffer frame))))
 
 (defun save-buffer-as (buffer &optional (frame eikonal.clim:*application-frame*))

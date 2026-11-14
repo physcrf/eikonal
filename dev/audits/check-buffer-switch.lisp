@@ -194,4 +194,61 @@
            (and parsers (null (eikonal.clim.internals::required-args parsers)))
            (format nil "~s" (and parsers (eikonal.clim.internals::required-args parsers))))))
 
+
+;;; ---------------------------------------------------------------------------
+;;; 6. 关闭 modified 缓冲区前的确认（C-M-W）
+;;; ---------------------------------------------------------------------------
+
+(defun guard-buffer (text)
+  (let ((buffer (eikonal.base:make-text-buffer-from-string text)))
+    (eikonal.base:note-buffer-saved buffer)
+    buffer))
+
+(let ((buffer (guard-buffer "clean"))
+      (asked nil))
+  (check "未修改的缓冲区不问，直接放行"
+         (eq t (eikonal.editor.base::confirm-kill-modified-buffer buffer nil)))
+  (check "未修改的缓冲区没有调用 answerer" (null asked)))
+
+(let ((buffer (guard-buffer "dirty"))
+      (asked nil))
+  (eikonal.text.editing:insert-items (eikonal.text.editing:point buffer) "!")
+  (check "改了之后算 modified" (eikonal.base:buffer-modified-p buffer))
+  (let ((eikonal.editor.base::*kill-modified-buffer-answerer*
+          (lambda (b) (setf asked b) :cancel)))
+    (check "Cancel 不放行，缓冲区还在"
+           (null (eikonal.editor.base::confirm-kill-modified-buffer buffer nil)))
+    (check "answerer 拿到的是这块缓冲区" (eq asked buffer)))
+  (let ((eikonal.editor.base::*kill-modified-buffer-answerer*
+          (lambda (b) (declare (ignore b)) :discard)))
+    (check "Discard 放行"
+           (eq t (eikonal.editor.base::confirm-kill-modified-buffer buffer nil)))))
+
+(let* ((path (merge-pathnames "eikonal-close-guard.txt"
+                              (uiop:temporary-directory)))
+       (buffer (guard-buffer "save me")))
+  (setf (eikonal.base:buffer-filepath buffer) path
+        (eikonal.base:buffer-file-format buffer) :text)
+  (eikonal.text.editing:insert-items (eikonal.text.editing:point buffer) "!")
+  (unwind-protect
+       (let ((eikonal.editor.base::*kill-modified-buffer-answerer*
+               (lambda (b) (declare (ignore b)) :save)))
+         (let ((result (eikonal.editor.base::confirm-kill-modified-buffer buffer nil)))
+           (check "Save 放行并真的写盘" (eq t result) (format nil "~s" result)))
+         (check "Save 之后文件存在" (probe-file path))
+         (check "Save 之后缓冲区不脏" (not (eikonal.base:buffer-modified-p buffer))))
+    (ignore-errors (delete-file path))))
+
+(let ((buffer (guard-buffer "read-only")))
+  (eikonal.text.editing:insert-items (eikonal.text.editing:point buffer) "!")
+  (setf (eikonal.base:buffer-read-only-p buffer) t)
+  (check "只读缓冲区不问"
+         (eq t (eikonal.editor.base::confirm-kill-modified-buffer buffer nil))))
+
+(let ((buffer (guard-buffer "bypass")))
+  (eikonal.text.editing:insert-items (eikonal.text.editing:point buffer) "!")
+  (let ((eikonal.editor.base::*confirm-kill-modified-buffer* nil))
+    (check "总开关 NIL 时旁路确认"
+           (eq t (eikonal.editor.base::confirm-kill-modified-buffer buffer nil)))))
+
 (unless (report-audit) (uiop:quit 1))

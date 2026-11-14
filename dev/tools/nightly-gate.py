@@ -12,6 +12,7 @@
 用法：
   dev/tools/nightly-gate.py --once            # 跑一次（默认 --jobs 1）
   dev/tools/nightly-gate.py --once --jobs 2
+  dev/tools/nightly-gate.py --record          # 归档今天的 gate-report（当天已跑过 full）
   dev/tools/nightly-gate.py --status          # 看已有报告的连续绿天数
   dev/tools/nightly-gate.py --status --days 7 # 只看最近 7 天
 
@@ -86,7 +87,7 @@ def run_once(jobs, timeout):
     failed = [e for e in entries
               if e["status"] != "ok" or e["retried"] > 0]
     retried = [e for e in entries if e["retried"] > 0]
-    total = len(entries)
+    total = len({e["name"] for e in entries})
 
     if code == 0 and not failed and total:
         print(f"nightly: OK（{total} 个审计，:retried 全 0）；报告 "
@@ -124,6 +125,51 @@ def run_once(jobs, timeout):
     return 1
 
 
+def record_current():
+    """把今天已有的 full gate-report 归档；不重跑。用于没有调度器的机器。"""
+    if not GATE_REPORT.is_file():
+        print("nightly: 没有 dev/gate-report.sexp；先跑一次 --full", file=sys.stderr)
+        return 1
+    text = GATE_REPORT.read_text(encoding="utf-8")
+    args = re.search(r':args "([^"]*)"', text)
+    exit_code = re.search(r":exit (\d+)", text)
+    started = re.search(r':started "([^"]+)"', text)
+    selected = re.search(r":selected (\d+)", text)
+    total = re.search(r":total (\d+)", text)
+    if not (args and exit_code and started):
+        print("nightly: gate-report 缺 args/exit/started", file=sys.stderr)
+        return 1
+    argv = args.group(1).split()
+    if "--full" not in argv or "--fast" in argv:
+        print(f"nightly: 只归档 --full（当前 args: {args.group(1)}）", file=sys.stderr)
+        return 1
+    if int(exit_code.group(1)) != 0:
+        print("nightly: gate-report 的 exit 非 0", file=sys.stderr)
+        return 1
+    if selected and total and selected.group(1) != total.group(1):
+        print(f"nightly: 只归档全量（{selected.group(1)}/{total.group(1)}）",
+              file=sys.stderr)
+        return 1
+    entries = parse_entries(text)
+    bad = [e for e in entries if e["status"] != "ok" or e["retried"] > 0]
+    if not entries or bad:
+        print(f"nightly: 报告里有 {len(bad)} 条非绿/重跑，不归档", file=sys.stderr)
+        return 1
+    day = dt.date.fromisoformat(started.group(1)[:10])
+    today = dt.date.today()
+    if day != today:
+        print(f"nightly: 报告是 {day} 的，不是今天 {today}", file=sys.stderr)
+        return 1
+    REPORTS.mkdir(parents=True, exist_ok=True)
+    dest = REPORTS / f"{today.isoformat()}.sexp"
+    shutil.copyfile(GATE_REPORT, dest)
+    count = (int(selected.group(1)) if selected
+             else len({e["name"] for e in entries}))
+    print(f"nightly: 归档 {dest.relative_to(ROOT)}（{count} 个审计，"
+          "全绿且 :retried 0）")
+    return 0
+
+
 def report_days():
     """[(date, ok, total)]——按日期升序；ok = 全 :ok 且 :retried 全 0。"""
     days = []
@@ -135,9 +181,10 @@ def report_days():
         except ValueError:
             continue
         entries = parse_entries(path.read_text(encoding="utf-8"))
-        ok = bool(entries) and all(
-            e["status"] == "ok" and e["retried"] == 0 for e in entries)
-        days.append((day, ok, len(entries)))
+        unique = list({e["name"]: e for e in entries}.values())
+        ok = bool(unique) and all(
+            e["status"] == "ok" and e["retried"] == 0 for e in unique)
+        days.append((day, ok, len(unique)))
     return days
 
 
@@ -166,6 +213,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawTextHelpFormatter)
     parser.add_argument("--once", action="store_true", help="跑一次并归档")
+    parser.add_argument("--record", action="store_true",
+                        help="归档今天已有的 --full gate-report（不重跑）")
     parser.add_argument("--status", action="store_true", help="看连续绿天数")
     parser.add_argument("--jobs", type=int, default=1,
                         help="--full 的并行度（默认 1：夜里要的是可信信号，"
@@ -177,6 +226,8 @@ def main():
     args = parser.parse_args()
     if args.once:
         return run_once(args.jobs, args.timeout)
+    if args.record:
+        return record_current()
     if args.status:
         return status(args.days)
     parser.print_help()

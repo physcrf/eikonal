@@ -814,7 +814,7 @@
              (check "快照能读回原文"
                     (equal (getf entry :text) (format nil "hello~%world"))
                     (format nil "~s" (getf entry :text)))
-             (let ((recovered (eikonal.editor.base::autosave-entry-buffer entry nil)))
+             (let ((recovered (eikonal.editor.base::autosave-text-entry-buffer entry nil)))
                (check "恢复的缓冲区名字带 [autosave]"
                       (string= (eikonal.esclados.utils:name recovered)
                                "note.txt [autosave]")
@@ -836,17 +836,49 @@
              (eikonal.base:note-buffer-saved clean)
              (check "未修改的文件缓冲区不自动保存"
                     (null (eikonal.editor.base::autosave-buffer clean))))
-           (let ((page (text-mode-buffer "page")))
-             (setf (eikonal.esclados.buffer:filepath page)
-                   (merge-pathnames "page.eikon" root)
-                   (eikonal.base:buffer-file-format page) :document)
-             (check ".eikon 页面不自动保存"
-                    (null (eikonal.editor.base::autosave-buffer page))))
+           (let ((page-path (merge-pathnames "page.eikon" root)))
+             (with-open-file (out page-path :direction :output
+                                           :if-exists :supersede
+                                           :external-format :utf-8)
+               (format out ";;; eikonal-version: 3~%(eikonal.base:document \"a\" :line \"b\")~%"))
+             (let* ((document (eikonal.base:tree-document-load page-path))
+                    (mode (eikonal.base:find-mode "eikon-mode"))
+                    (session (eikonal.base:make-document-session
+                              document :mode mode :backend :tree)))
+               (eikonal.document:document-insert
+                document (eikonal.document:make-document-position 0 0)
+                (list (eikonal.document:make-text-run "X")))
+               (check "tree session 改过之后算 modified"
+                      (eikonal.base:tree-document-modified-p document))
+               (check "tree session 写出快照"
+                      (not (null (eikonal.editor.base::autosave-session session))))
+               (let ((entry (find :document (eikonal.editor.base::autosave-entries)
+                                  :key (lambda (e) (getf e :format)))))
+                 (check "tree 快照格式是 :document"
+                        (not (null entry)))
+                 (check "tree 快照源含新内容"
+                        (and entry (search "\"X\"" (getf entry :text))))
+                 (when entry
+                   (let ((sidecar (eikonal.editor.base::autosave-write-recovered-sidecar
+                                   entry)))
+                     (check "tree 恢复写出 sidecar 文件"
+                            (probe-file sidecar))
+                     (check "sidecar 内容就是快照源"
+                            (equal (uiop:read-file-string sidecar)
+                                   (getf entry :text)))
+                     (ignore-errors (delete-file sidecar)))))))
+           (let ((v1 (merge-pathnames "v1.autosave" root)))
+             (with-open-file (out v1 :direction :output :if-exists :supersede
+                                     :external-format :utf-8)
+               (format out ";;; eikonal-autosave v1~%;;; path: /tmp/x.txt~%;;; saved-at: 1~%hello"))
+             (let ((entry (eikonal.editor.base::autosave-read-file v1)))
+               (check "v1 快照按 :text 读" (eq :text (getf entry :format)))
+               (check "v1 快照正文可读" (string= "hello" (getf entry :text)))))
            (check "没有文件的缓冲区不自动保存"
                   (null (eikonal.editor.base::autosave-buffer
                          (text-mode-buffer "scratch"))))
-           (check "策略检查没有多写快照"
-                  (= 1 (length (eikonal.editor.base::autosave-files))))
+           (check "策略检查写了两份快照（text + tree）"
+                  (= 2 (length (eikonal.editor.base::autosave-files))))
            (eikonal.editor.base::autosave-forget-saved-buffer buffer path)
            (check "原文件保存后快照被删掉"
                   (not (probe-file snapshot))
