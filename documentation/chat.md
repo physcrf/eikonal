@@ -153,7 +153,7 @@
 `editor-call-command` 的 `revert-buffer`）；eikonal 把它折成同一份问答（「允许执行 X 吗？」
 加「允许一次 / 拒绝」两个选项）。**live 写工具（`lisp-eval` / `eval-batch` / `lisp-compile` / `lisp-load-*`）多一个「本会话内允许」**：选了它，
 本会话的同类工具不再逐次问（授权绑在 agent 上，关会话、撤销或重启后失效，见
-[tasks/LV1](tasks/LV1-live-session.md)）；授权期间顶栏多一个 `live` 标签，
+[LV1](archive/2026-11-LV1-live-session.md)）；授权期间顶栏多一个 `live` 标签，
 `M-x live-write-revoke` 一键撤销。`revert-buffer` 仍只有两个选项。等待、超时与中止
 的行为跟模型提问完全一致。界面取消
 按 `:cancelled` 交回，没人可问时交回 `:unavailable`（fail closed）——模型分得清「人拒绝了」
@@ -209,7 +209,7 @@
   进 kill ring）。这套键在输入框与编辑区共用。
 - 高度固定（三行 + 8px）；`Escape` 开/收编辑区，编辑区里 `Escape` 开/收聊天面板；
   `M-方向键` 在输入框、对话区、编辑区之间搬焦点。
-- 顶部是 **AI 状态栏**（身份 / 模式 / 运行状态 / 子代理 / 后台任务），替代菜单栏；
+- 顶部是 **AI 状态栏**（身份 / 模式 / 动作空间 / live 写授权 / 子代理 / 后台任务），替代菜单栏；
   底部 info 行写聊天目录 + 模型名 + 思考强度。
 - 对话区底部一行状态：计时 / token 用量 / 回到底部；跑着时鲸鱼逐帧动画。
   鲸鱼直接复用 `eikonal.image` 的 APNG 播放（`chat/assets/running-whale.png`，
@@ -228,23 +228,25 @@
 - `EIKONAL_CHAT_PROFILE=standard`（默认）：文件、shell、搜索、技能、plan/goal、
   goal-round-driver；回合结束后可自动继续。
 - **迁移（AM1，2026-11-02）**：以前任何会话都看得见全部平台工具；现在默认
-  `editor-act` 下 16 个 `lisp-*`/写工具**不可见**（按名字调用得 `UNKNOWN_TOOL`）。
-  要在聊天里用 `lisp-describe` / `arglist` 等诊断，设 `EIKONAL_CHAT_MODE=runtime-read`
-  （只读档，不能改缓冲区）；要执行 `lisp-eval` / `compile` / `load-*`，设 `runtime-dev`
-  （写工具仍逐次审批）。状态栏数据带短标签 `read` / `act` / `rread` / `rdev`。
+  `editor-act` 下所有 `lisp-*` / `eval` / 审计工具**不可见**（按名字调用得
+  `UNKNOWN_TOOL`）。要在聊天里用 `lisp-describe` / `arglist` 等诊断，设
+  `EIKONAL_CHAT_MODE=runtime-read`（只读档，不能改缓冲区）；要执行
+  `lisp-eval` / `eval-batch` / `compile` / `load-*`，设 `runtime-dev`（live 写默认逐次
+  审批，可授会话级 grant）。状态栏数据带短标签 `read` / `act` / `rread` / `rdev`，
+  有授权时另有一个 `live`。
 - 凭据：进程环境 > `~/.dsh/.credentials.json` > `<cwd>/.env` > `~/.dsh/.env`；
   `~/.eikonal.d/config.lisp` 可以 `(setf (uiop:getenv "DEEPSEEK_API_KEY") "…")`。
 - `EIKONAL_CHAT_MODE=editor-read|editor-act|runtime-read|runtime-dev`：动作空间档，装树
   时按档裁**运行时工具面**（代码里仍叫 platform 工具）（默认 `editor-act`；空/未设也是它；非法值报错）。
   - `editor-read` 11 个只读编辑器工具；`editor-act` 15 个（+ edit/call-command/undo/redo）；
-    `runtime-read` 21 个（11 + 8 个只读 `lisp-*` + `inspect` + `eval-log`，**没有** `editor-edit`）；
+    `runtime-read` 21 个（11 + 7 个只读 `lisp-*` + `image-status` + `inspect` + `eval-log`，**没有** `editor-edit`）；
     `runtime-dev` 34 个（显式开启；`lisp-eval` / `eval-batch` / `lisp-load-*` / `lisp-compile`
-    仍逐次审批，选中「本会话内允许」后不再问；`run-audit` 在 child 里跑审计）。
+    默认逐次审批，选中「本会话内允许」后本会话不再问；`run-audit` 在 child 里跑审计）。
   - **模式是部署级**：一个工作目录一棵树，改环境变量对已经装好的树不生效——要关掉 agent、
     等树回收或显式拆树之后重新装树。模式不是沙箱：harness 自带的 `bash` / `read` /
     `write` 仍在，写边界仍是沙箱与审批。
   - 默认档里的缓冲区写工具是 `editor-edit`（审批 `:never`）与 `editor-call-command` 的
-    14 条白名单；逐次审批的是 `lisp-*` 写与 `revert-buffer`。
+    14 条白名单；`lisp-*` 写默认逐次审批，可授予会话级 grant；`revert-buffer` 始终逐次。
 - 会话按 harness session id 续聊；空闲树可回收；关会话时拆 agent；回合在后台线程跑，
   0.3 秒轮询落盘行；看门狗检测停滞。
 

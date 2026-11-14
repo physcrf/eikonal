@@ -146,15 +146,30 @@ def runtime_api():
 
 
 def tool_surface():
-    """平台工具数：四档列表之和，与 status/chat 的「N 个工具」对账。"""
+    """平台工具数：四档列表之和，与 status/chat 的「N 个工具」对账。
+
+    同时核对 status 的四档分解（11/15/21/34）和 chat 的 runtime-dev 数字：
+    只对总数会让「档位表写错、总数碰巧对」漏过去。
+    """
     text = read("code/chat/harness/harness-mode.lisp")
-    total = 0
+    by_name = {}
     for match in re.finditer(
         r"\(defparameter \+(action-space-[a-z-]+-tools)\+\s+'\s*\((.*?)\)", text, re.S
     ):
-        total += len(re.findall(r'"[^"]+"', match.group(2)))
-    if total == 0:
+        by_name[match.group(1)] = len(re.findall(r'"[^"]+"', match.group(2)))
+    if not by_name:
         add("harness-mode.lisp：找不到四档工具列表")
+        return
+    total = sum(by_name.values())
+    # 四档不是四个列表的简单前缀和：runtime-read 也含 editor-read，
+    # runtime-dev 是 editor-act ∪ runtime-read ∪ 写/审计增量。
+    try:
+        editor = by_name["action-space-editor-read-tools"]
+        act = by_name["action-space-editor-act-extra-tools"]
+        rread = by_name["action-space-runtime-read-extra-tools"]
+        prefix = [editor, editor + act, editor + rread, total]
+    except KeyError as missing:
+        add(f"harness-mode.lisp：缺工具列表 {missing}")
         return
     status = read("documentation/status.md")
     match = re.search(r"agent 侧 (\d+) 个(?:平台)?工具", status)
@@ -165,12 +180,30 @@ def tool_surface():
             "documentation/status.md 平台工具数过期："
             f"文档 {match.group(1)}，四档之和 {total}"
         )
+    tiers = re.search(r"四档 (\d+)/(\d+)/(\d+)/(\d+)", status)
+    if not tiers:
+        add("documentation/status.md：找不到「四档 a/b/c/d」")
+    else:
+        documented = [int(group) for group in tiers.groups()]
+        if documented != prefix:
+            add(
+                "documentation/status.md 四档分解过期："
+                f"文档 {documented}，源码 {prefix}"
+            )
     chat = read("documentation/chat.md")
     match = re.search(r"全部 (\d+) 个工具", chat)
     if match and int(match.group(1)) != total:
         add(
             "documentation/chat.md 平台工具数过期："
             f"文档 {match.group(1)}，四档之和 {total}"
+        )
+    match = re.search(r"`runtime-dev` (\d+) 个", chat)
+    if not match:
+        add("documentation/chat.md：找不到「runtime-dev N 个」")
+    elif int(match.group(1)) != prefix[-1]:
+        add(
+            "documentation/chat.md runtime-dev 数过期："
+            f"文档 {match.group(1)}，源码 {prefix[-1]}"
         )
 
 
@@ -767,7 +800,6 @@ def core_gate():
     patterns = (
         ("documentation/status.md", r"`--core` 白名单 (\d+)/140"),
         ("dev/README.md", r"`--core` 命中 (\d+)/140"),
-        ("documentation/README.md", r"`--core` 白名单 (\d+)/140"),
     )
     for path, pattern in patterns:
         match = re.search(pattern, read(path))

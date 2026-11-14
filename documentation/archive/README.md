@@ -12,6 +12,8 @@
 > 文件名加 `2026-11-` 前缀；现行文档已同步改链。
 > **2026-11-08**：W1–W4 与 LP1 移入本目录，文件名加 `2026-11-` 前缀。
 > **2026-11-12**：DS1、CL1 与再奠基路线（refoundation）移入本目录，`tasks/` 当前队列清空。
+> **2026-11-14**：EP1、RP1、LM1、GS1、ST1、LV1 移入本目录，文件名加 `2026-11-` 前缀；
+> `tasks/` 只剩 F1（浸泡中），现行文档已同步改链。
 
 ## 为什么归档
 
@@ -48,6 +50,12 @@
 
 | 文档 | 当时是什么 | 归档原因 | 现行替代 |
 | --- | --- | --- | --- |
+| [2026-11-EP1-eval-protocol.md](2026-11-EP1-eval-protocol.md) | eval 协议：结构化 `eval-result`、child 默认、live 审批、eval log；API v15 | 完成（2026-11-13），2026-11-14 归档 | [../status.md](../status.md) §3、[../chat.md](../chat.md) |
+| [2026-11-RP1-repl-image.md](2026-11-RP1-repl-image.md) | agent 的 eval/test 闭环 + image：child/core、`run-test`/`run-audit`、inspect/backtrace、socket | 完成（2026-11-13），2026-11-14 归档 | [../status.md](../status.md) §3、[../chat.md](../chat.md) |
+| [2026-11-LM1-lisp-mode.md](2026-11-LM1-lisp-mode.md) | 宿主 Lisp 模式：核心自带 `eikonal.lisp-mode`，package/reader/eval-defun、xref、font-lock | 完成（2026-11-13），2026-11-14 归档 | [../status.md](../status.md)、[../architecture.md](../architecture.md) §1.3 |
+| [2026-11-GS1-gate-speed.md](2026-11-GS1-gate-speed.md) | 门禁速度与全量回归：56 分钟 → 3.5–4 分钟、分组/并行、失败与环境账 | 完成（2026-11-13），2026-11-14 归档 | [../status.md](../status.md) §1、[../../dev/README.md](../../dev/README.md) |
+| [2026-11-ST1-startup-fast.md](2026-11-ST1-startup-fast.md) | 交互启动速度：warm 源码 vs core、`--core` 预检 + 回退、Quicklisp 单次加载 | 完成（2026-11-13），2026-11-14 归档 | [../status.md](../status.md) §1、[../../dev/README.md](../../dev/README.md) |
+| [2026-11-LV1-live-session.md](2026-11-LV1-live-session.md) | live 会话式连续写：会话级审批 grant、`eval-batch`、`:approval :session`、撤销/状态栏 | 完成（2026-11-14），同日归档 | [../status.md](../status.md) §3、[../chat.md](../chat.md) §5 |
 | [2026-11-DS1-single-storage.md](2026-11-DS1-single-storage.md) | 单一存储（目标 D）：去掉 Cluffer，document 节点树成为唯一存储；P0–P4、基准与验收 | 完成（2026-11-10），2026-11-12 归档 | [../status.md](../status.md) §3、[../document-model.md](../document-model.md) |
 | [2026-11-CL1-remove-cluffer-from-clim.md](2026-11-CL1-remove-cluffer-from-clim.md) | 从 eikonal.clim 摘掉 Cluffer：Edward input editor 换树内 line-buffer，删同级 `../cluffer` | 完成（2026-11-10，0.4.1），2026-11-12 归档 | [../status.md](../status.md) §3.4、[../COMPATIBILITY.md](../COMPATIBILITY.md) |
 | [2026-11-refoundation-roadmap.md](2026-11-refoundation-roadmap.md) | 再奠基：eikonal 语义主干 + harness Lisp 化；Cut 0–4、3b/3c、P0/P1/P2 与剩余顺序 | 2026-11-07 收口、2026-11-08 P1 三项落地；2026-11-12 归档 | [../status.md](../status.md)、[../engineering-roadmap.md](../engineering-roadmap.md) |

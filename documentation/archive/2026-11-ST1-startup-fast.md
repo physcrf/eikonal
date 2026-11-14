@@ -5,8 +5,8 @@
 > 2026-11-13 warm 复测：源码 **7.5s**、`--core` **3.5s**、单独 bootstrap **2.3s**——
 > 1m34 是 pull 后首次编译的**冷缓存**数字，不是 warm 常态（见 §1、§8）。
 > 结论：warm 已满足 ≤15s；**不启用默认自动 core**；`--core` 改为「预检 + 过期/损坏回退源码」。
-> 上位：[GS1](GS1-gate-speed.md)（门禁/审计速度）、[RP1](RP1-repl-image.md)（core）、
-> [LM1](LM1-lisp-mode.md)（宿主 Lisp 模式）。
+> 上位：[GS1](2026-11-GS1-gate-speed.md)（门禁/审计速度）、[RP1](2026-11-RP1-repl-image.md)（core）、
+> [LM1](2026-11-LM1-lisp-mode.md)（宿主 Lisp 模式）。
 > 相关：[run.sh](../../run.sh)、[run.lisp](../../run.lisp)、
 > [dev/make-core.lisp](../../dev/make-core.lisp)、[dev/bootstrap.lisp](../../dev/bootstrap.lisp)、
 > [dev/startup-matrix.sh](../../dev/startup-matrix.sh)。
@@ -119,7 +119,7 @@
 
 - `run.sh`、`run.lisp`；
 - `dev/make-core.lisp`、`dev/bootstrap.lisp`、`dev/bootstrap-body.lisp`；
-- `documentation/tasks/ST1-startup-fast.md`、`dev/README.md` 的启动段；
+- `documentation/archive/2026-11-ST1-startup-fast.md`、`dev/README.md` 的启动段；
 - 不改 editor 行为/API。
 
 ## 7. 验收结果（2026-11-13）

@@ -82,60 +82,20 @@
 
 ### 当前任务（待开工/进行中）
 
-DS1（单一存储：去掉 cluffer，document 成为唯一存储）已 **完成**（2026-11-10，
-P0–P4 全部落地；门禁结果以 `dev/.gate.log` 为准），见
-[archive/2026-11-DS1-single-storage.md](archive/2026-11-DS1-single-storage.md)。当前主线是
-[engineering-roadmap.md](engineering-roadmap.md) 的 Q2（验证可信 / 失败可见 / 面积），
-只剩 B4 连续绿是墙钟项；它重开的 [document-contract.md](document-contract.md) §6 已按
-G0 修订（§6.1）。
+当前只剩 **F1**（基础加固与 4 周浸泡），队列与规则见 [tasks/README.md](tasks/README.md) §1；
+能力现状、缺口与门禁/工具数一律以 [status.md](status.md) §1/§3 为准，阶段顺序归
+[engineering-roadmap.md](engineering-roadmap.md)（Q2 只剩 B4 连续绿是墙钟项）。
 
-2026-11-12 另立三个窗口（2026-11-13 均收口为 **completed**）：[EP1](tasks/EP1-eval-protocol.md)（eval 协议）、
-[RP1](tasks/RP1-repl-image.md)（agent 的 eval/test 闭环 + image）、
-[LM1](tasks/LM1-lisp-mode.md)（核心自带的宿主 Lisp 模式，不新开仓库）。排序按 **AI
-收益**：先把 agent 的结构化 eval / child / test 闭环做通，人的 REPL 与 font-lock 后置；
-依赖、出口与文件所有权见 [tasks/README.md](tasks/README.md) §1。三者已收口
-（completed），状态以各文件末尾「结果」为准。
-
-2026-11-13 **GS1**（[tasks/GS1-gate-speed.md](tasks/GS1-gate-speed.md)）与 **ST1**
-（[tasks/ST1-startup-fast.md](tasks/ST1-startup-fast.md)）建立并同日收口：门禁文档里的
-56m/50m 是冷 fasl 缓存数字，warm 全量 **221–236s / 140 项 / 0 失败**（最新 234s）；
-`--core` 白名单 120/140（**170–173s**），`--core --fast` 跳过 11 个慢/边缘审计
-（**129 项 / 131s**），`--full` 仍 140；启动 warm 源码
-**7.5s**、`--core` **3.5s**。`--core` 改为预检 + 过期/损坏回退源码（core + 开窗的
-`MEMORY-FAULT` 已在 eikonal.clim 修掉）；默认仍走源码，测试/门禁不变。
-
-2026-11-14 新立 **LV1**（[tasks/LV1-live-session.md](tasks/LV1-live-session.md)，**completed**，V0–V2 已落地；V3 可选未做）：
-把 live 写的审批从逐 form 降到每会话一次（首次批准可选「本会话内允许」），并加
-`eval-batch` 一次跑一组 form；部署闸、`runtime-dev` 档位与默认关闭不变，
-harness 的审批词表不动。出口见 [tasks/README.md](tasks/README.md) §1。
-
-W1–W4、LP1、DS1、CL1、再奠基路线与更早的 UD1/WB1/EV1/Q1 均已完成并归档，完整索引见
-[archive/README.md](archive/README.md)。新工作按 [status.md](status.md) §3 缺口排队。
+2026-11-12 至 11-14 的 **EP1 / RP1 / LM1 / GS1 / ST1 / LV1** 均已完成并归档：eval 协议、
+agent 的 eval/test 闭环、宿主 Lisp 模式、门禁与启动速度、live 会话式连续写。每份的当时目标、
+验收证据与现行替代见 [archive/README.md](archive/README.md)；主索引不再复述它们的数字，
+避免与 status 两处漂移。
 
 ### 已归档（只读引用）
 
-| 文档 | 内容 | 状态 |
-| --- | --- | --- |
-| [2026-11-UD1-unified-document.md](archive/2026-11-UD1-unified-document.md) | 统一 document 与可编辑块：md/eikon 同一套模型、路径位置、源码保真；可编辑代码块/表格 | 已完成（2026-11-05） |
-| [2026-11-WB1-word-boundary.md](archive/2026-11-WB1-word-boundary.md) | 词边界统一：C-左/右、M-d/M-BS/M-@ 共用一套边界；默认 Unicode，中文分词可选 | 已完成（core，2026-11-05） |
-| [2026-11-EV1-eval-harder.md](archive/2026-11-EV1-eval-harder.md) | Tier B 评测加难：12 任务 × 3 = 36/36 仍饱和，判据未满足 | 已收口 |
-| [2026-11-Q1-engineering-health.md](archive/2026-11-Q1-engineering-health.md) | 工程健康度：变异自检/属性测试/fuzz、冷启动、两条架构缝、文档漂移；安全与 API 不做 | 完成（2026-11-05） |
-| [2026-11-W1-cut3a-gate-report.md](archive/2026-11-W1-cut3a-gate-report.md) | Cut 3a 第一片：`gate-report.sexp`、`manifest.sexp`、`--changed` | 完成（2026-11-06） |
-| [2026-11-W2-cut1d-tree-surface.md](archive/2026-11-W2-cut1d-tree-surface.md) | Cut 1d：树 surface 的 IME / 搜索回归 | 完成（2026-11-06） |
-| [2026-11-W3-cut2-command-outcome.md](archive/2026-11-W3-cut2-command-outcome.md) | Cut 2：`command-outcome`、恢复选择器、5 条 restart | 完成（2026-11-06，tag `cut-2`） |
-| [2026-11-W4-command-handoff.md](archive/2026-11-W4-command-handoff.md) | 命令交接：frame accessor 与 minibuffer 重绘断言 | 完成（2026-11-08） |
-| [2026-11-LP1-deep-lispification.md](archive/2026-11-LP1-deep-lispification.md) | harness 深层 Lisp 化：object-first、restart、event-message、拆 god files | 完成（2026-11-08） |
-| [2026-11-DS1-single-storage.md](archive/2026-11-DS1-single-storage.md) | 单一存储：Cluffer/standard-buffer/adapter 删除，document 节点树成为唯一存储 | 完成（2026-11-10） |
-| [2026-11-CL1-remove-cluffer-from-clim.md](archive/2026-11-CL1-remove-cluffer-from-clim.md) | eikonal.clim 的 Edward input editor 去掉 Cluffer，改树内 line-buffer | 完成（2026-11-10，0.4.1） |
-| [2026-11-refoundation-roadmap.md](archive/2026-11-refoundation-roadmap.md) | 再奠基：内容/控制/验证三条主干 + harness Lisp 化；Cut 0–4、3b/3c、P0/P1/P2 | 收口（2026-11-08） |
-
-### 产出（只读引用）
-
-| 文档 | 内容 | 状态 |
-| --- | --- | --- |
-| [2026-11-Q1-A1-audit-inventory.md](archive/2026-11-Q1-A1-audit-inventory.md) | Q1-A1 产出：20 个审计盘点 + 12 个升级候选 | 只读 |
-| [2026-11-Q1-B6-inventory.md](archive/2026-11-Q1-B6-inventory.md) | Q1-B6 产出：16 个删除/保留候选与风险 | 只读 |
-| [2026-11-Q1-B7-drill.md](archive/2026-11-Q1-B7-drill.md) | Q1-B7 产出：只读文档写最小包的演练与卡点 | 只读 |
+完整索引与「当时是什么 / 归档原因 / 现行替代」在 [archive/README.md](archive/README.md)：
+2026-11 的 UD1 / WB1 / EV1 / Q1、W1–W4 / LP1、DS1 / CL1、再奠基路线，
+以及本轮新增的 EP1 / RP1 / LM1 / GS1 / ST1 / LV1。Q1 的三份产出也列在那里。
 
 ## 仓库级
 

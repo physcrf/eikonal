@@ -3,9 +3,9 @@
 > 状态：**completed**；2026-11-13 收口：A0–A5 落地（child eval/test/audit、image/core、inspect/backtrace/restart、*Lisp*/*Debugger*/*Inspector*、socket/日志/cancel/token/live 提升）；`check-debugger` 20、`check-inspector` 21、`check-eval-socket` 21、`check-eval-log` 9、`check-eval-protocol` 31；门禁 140/140。
 > **排序按 AI 收益**：先把 agent 的 `edit → compile → test → inspect → 再改` 闭环做通，
 > 人的 REPL / debugger / inspector UI 放 A4。
-> 上位：[EP1](EP1-eval-protocol.md)（协议）、[architecture.md](../architecture.md) §1.0、
+> 上位：[EP1](2026-11-EP1-eval-protocol.md)（协议）、[architecture.md](../architecture.md) §1.0、
 > [platform-roadmap.md](../platform-roadmap.md)（agent 自省，历史参考）。
-> Lisp 模式在 [LM1](LM1-lisp-mode.md)：核心自带的 `eikonal.lisp-mode`，不新开仓库；
+> Lisp 模式在 [LM1](2026-11-LM1-lisp-mode.md)：核心自带的 `eikonal.lisp-mode`，不新开仓库；
 > 本任务改 eikonal core 与 agent 工具层，不碰 document/事务写路径。
 > 相关：[api-stability.md](../api-stability.md)、[command-layer.md](../command-layer.md)、
 > [status.md](../status.md)。

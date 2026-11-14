@@ -126,7 +126,8 @@ ICON 给 `:READ-ONLY' / `:WORKSPACE-WRITE' / `:DANGER-FULL-ACCESS' 时画 dsh we
 (defun ai-status-data (frame)
   "状态栏要显示的那份数据；没有会话时给一份默认身份，别让顶栏空着。
 
-只收顶栏真会画的那几项：身份、模式、权限、子代理、后台。回合状态不收 —— 顶上不画
+只收顶栏真会画的那几项：身份、模式、动作空间、live 授权、权限、子代理、后台。
+回合状态不收 —— 顶上不画
 「运行中」（用户 2026-10-26），那件事归聊天面板底下那行「深度求索中」；模型名同理，
 归窗口底下那条 info 行。"
   (let ((session (frame-chat-session frame)))
@@ -308,9 +309,9 @@ ICON 给 `:READ-ONLY' / `:WORKSPACE-WRITE' / `:DANGER-FULL-ACCESS' 时画 dsh we
     (nreverse pieces)))
 
 (defun display-ai-status (frame pane)
-  "把状态栏画出来。左边身份 / 模式 / 权限，右边子代理 / 后台。
+  "把状态栏画出来。左边身份 / 模式 / 动作空间 / live 授权 / 权限，右边子代理 / 后台。
 
-**编辑区展开时只画身份 + 权限 + 子代理 + 后台任务**：模式收起来，顶栏不重复底部 info
+**编辑区展开时只画身份 + 动作空间 + live + 权限 + 子代理 + 后台任务**：模式收起来，顶栏不重复底部 info
 的模型/思考强度；编辑区收着、面板铺满整幅时再把模式带上。权限那一段在两种布局里都画
 （用户 2026-10-25 要在顶上看到它）。运行状态在哪种布局里都不画：面板底下那行已经写着
 「深度求索中，用时 N 秒」（用户 2026-10-26）。"
@@ -326,8 +327,8 @@ ICON 给 `:READ-ONLY' / `:WORKSPACE-WRITE' / `:DANGER-FULL-ACCESS' 时画 dsh we
          (y (floor height 2))
          (data (ai-status-data frame))
          (editor-open (frame-editor-visible-p frame))
-         ;; 顶栏只写身份/模式/权限/子代理/后台：模型名与思考强度留在窗口底部那条 info 行，
-         ;; 回合状态留在面板底下那行。
+         ;; 顶栏只写身份/模式/动作空间/live/权限/子代理/后台：模型名与思考强度留在
+         ;; 窗口底部那条 info 行，回合状态留在面板底下那行。
          (left (when data
                  (let ((pieces (list (make-ai-status-piece
                                       (getf data :identity)

@@ -90,7 +90,8 @@ EIKONAL_UI_ERROR，免得那个错误以别的形状逃出去（模型看不到�
 ;;; :UNAVAILABLE 被拒：lisp-compile / lisp-eval / lisp-load-system 与
 ;;; editor-call-command 的 revert-buffer 实际都用不了（文档却写着「逐次审批」）。
 ;;;
-;;; 这里把它接到同一块问答面板上：允许一次 / 拒绝。没有界面函数时交回 NEXT（服务自己给
+;;; 这里把它接到同一块问答面板上：允许一次 / 拒绝；live 写多一个「本会话内允许」。
+;;; 没有界面函数时交回 NEXT（服务自己给
 ;;; :UNAVAILABLE，fail closed）；界面取消给 :CANCELLED —— 让模型分得清「人拒绝了」和
 ;;; 「没人可问」。等多久、什么时候中止都沿用 QUESTIONS.LISP 那一套。
 

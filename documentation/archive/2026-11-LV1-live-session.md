@@ -6,8 +6,8 @@
 > **排序按 AI 收益**：live 写的价值在连续迭代，不在单次 form。逐 form 审批把
 > 「改 → eval → 再改」切成一问一答，AI 的循环被打断；本任务把审批从「每次」降到
 > 「每会话一次」，并把多 form 合成一次工具往返。
-> 上位：[EP1](EP1-eval-protocol.md)（eval 协议）、[RP1](RP1-repl-image.md)（live/child/image）、
-> [LM1](LM1-lisp-mode.md)（buffer 的包与 defun 边界）。
+> 上位：[EP1](2026-11-EP1-eval-protocol.md)（eval 协议）、[RP1](2026-11-RP1-repl-image.md)（live/child/image）、
+> [LM1](2026-11-LM1-lisp-mode.md)（buffer 的包与 defun 边界）。
 > 相关：[chat.md](../chat.md) §5（动作空间与审批）、[status.md](../status.md) §3（缺口）。
 
 ## 0. 一句话

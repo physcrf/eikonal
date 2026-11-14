@@ -20,9 +20,9 @@
 
 - 版本：核心（含内置主题与 `eikonal.typesetting`）`0.4.1`；包 `0.4.0`；运行时 API 15。
 - 门禁：**140/140，`--full --grouped --jobs 8`，源码约 221–265s（2026-11-14 串行 `markdown-surface` 后最新 265s），0 失败 0 重跑**（关闭确认 + 树自动保存后复跑）；`--core` 白名单 120/140，**170–173s**；`--core --fast` 跳过 11 个慢/边缘审计，**129 项 / 131s**（2026-11-14，同 jobs；`--full` 仍 140）；
-  冷 fasl 缓存下的 56m/50m 数字不再代表现状（见 [tasks/GS1](tasks/GS1-gate-speed.md) §7）。
+  冷 fasl 缓存下的 56m/50m 数字不再代表现状（见 [GS1](archive/2026-11-GS1-gate-speed.md) §7）。
 - 启动：warm 源码 **7.5s**、`--core` **3.5s**；`--core` 过预检（core 恢复 + `image-status`
-  + clim mtime），过期/损坏回退源码（见 [tasks/ST1](tasks/ST1-startup-fast.md)）。
+  + clim mtime），过期/损坏回退源码（见 [ST1](archive/2026-11-ST1-startup-fast.md)）。
 - 包测试与边界：`check-package-repos.sh` exit 0（2026-11-14；九包 + 边界 + workspace + 跨包 + auto-load 全过）。
 - CL1 细节见 [archive/2026-11-CL1-remove-cluffer-from-clim.md](archive/2026-11-CL1-remove-cluffer-from-clim.md)；
   0.2.0/拆包等历史见 [CHANGELOG.md](../CHANGELOG.md) 与 [archive/README.md](archive/README.md)。
@@ -36,7 +36,7 @@
 | 层 | 已有 | 缺口（个人工作流；[platform-roadmap.md](platform-roadmap.md) 已降级为排序参考） |
 | --- | --- | --- |
 | 命令层 | 用户/内部命令可见性迁移完成；命令元数据（`:safety` / `:undo-group` / `:approval` / `:agent-callable`）与 `call-command` 公共入口随 0.3.1 收口；M-x 与帮助只列用户命令 | 无（0.3.1 已收口）；白名单扩容按需 |
-| 自省 | `C-h` 全套 + `help-data`；agent 侧 34 个平台工具与 help 同源（四档 11/15/21/34；默认 `editor-act` 15 个可见）；失败结果带结构化 backtrace/restarts，`inspect` 覆盖 buffer/decoration/message，`:restart` 可调用（A2），API 15 | 写面默认关、逐次审批（P2，指运行时写；默认 `editor-act` 的 `editor-edit` 直接改缓冲区）；宿主运行时写按需开；命令调用限 14 条白名单 |
+| 自省 | `C-h` 全套 + `help-data`；agent 侧 34 个平台工具与 help 同源（四档 11/15/21/34；默认 `editor-act` 15 个可见）；失败结果带结构化 backtrace/restarts，`inspect` 覆盖 buffer/decoration/message，`:restart` 可调用（A2），API 15 | 写面默认关；live 写逐次审批，可授会话级 grant（LV1，关会话/撤销即失效）；默认 `editor-act` 的 `editor-edit` 直接改缓冲区；宿主运行时写按需开；命令调用限 14 条白名单 |
 | 会话 | 每目录/文件一条 AI 会话；同工作区多条对话用 `C-x l` 切换（落盘按工作区分层）；harness 为可选同进程后端 | 权限与审批收口、评测（P2；EV1 判据未满足） |
 | 包与扩展 | 清单/版本/依赖/安装、`eikonal.api` 分层、九个包 | LSP；个人包文档与索引 |
 | 应用 | typeset、chat、dired、eikon、image、link | 0.2.0 已收口；后续按 §3 缺口 |
@@ -53,8 +53,8 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
 最近一次完整记录（2026-11-14，warm；关闭确认 + 树自动保存后）：`./dev/check-all.sh --full --grouped --jobs 8` →
 **140/140 CHECK-ALL-OK**（新增 `check-inspector` / `check-debugger` / `check-eval-socket` / `check-eval-log`；源码多次 221–265s（最新 265s，`markdown-surface` 串行后）；`--core` 170–173s；`--core --fast` 129 项 / 131s，0 失败 0 重跑）；`make check` 绿；当日 nightly 报告已归档（140/140，`:retried` 0）；变异 **36/36** 变红、0 跑不起来；`--workspace` 162 核心 + 6 宿主全过；`restore-drill.sh` 最近一次 **0 卡点**（耗时以 `dev/.restore-drill.log` 为准）。
 同一命令在冷 fasl 缓存（pull 后全部重编译）下是 50m22 / 56m16，不代表 warm 现状
-（见 [tasks/GS1](tasks/GS1-gate-speed.md) §7）。启动 warm：源码 7.5s、`--core` 3.5s
-（见 [tasks/ST1](tasks/ST1-startup-fast.md) §1）。
+（见 [GS1](archive/2026-11-GS1-gate-speed.md) §7）。启动 warm：源码 7.5s、`--core` 3.5s
+（见 [ST1](archive/2026-11-ST1-startup-fast.md) §1）。
 `make packages` / `make workspace` 的最近结果见发布说明与 `dev/.gate.log`。
 
 逐日验证记录（2026-11-02～2026-11-10，含每次审计数、耗时与已知红）已归档：
@@ -102,7 +102,7 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
 | mode document 能力 / session | ✅ | Phase A–F 已接入：能力/操作白名单、`session-edit`、`document-surface-pane`、`text-mode`、`eikon-mode`/tree backend、Markdown 树 session 命令、主编辑区 surface；line view 保留 fallback |
 | `eikon-mode` / `.eikon` | ✅ | `eikonal.eikon` 包提供 `.eikon` v3 页面（v1/v2 照读）与 `eikon-mode`；与 `.md` 目标同一套 document 模型（各自一棵树；页面是 codec），公式/图片/链接/嵌入文档对象往返，块 v2/v3、只读 header、主窗格 tree surface、line view 回退；旧 `.eik` 后缀已退役 |
 | 嵌入文档引用 | ✅ | 按 path/title 保存，只读预览，`C-c C-o` 打开；`M-x eikon-import-document` 铺平 |
-| 宿主 Lisp 模式 | ✅ | 核心自带 `eikonal.lisp-mode`（`.lisp` / `.asd` / `.cl` / `.lsp`）：`IN-PACKAGE` 跟踪、`mode-evaluate`、`mode-defun-bounds`、`mode-symbol-at-point`、注释/字符串/关键字 font-lock（变更行起增量扫描）。键：`M-.` / `M-?` xref，`C-c C-d` describe，`C-M-x` defun，`M-:` expression，`C-x C-e` last sexp，`C-c C-e` region，`C-c C-m` compile defun，`C-c C-k` load file，`C-c C-r` REPL，`C-c C-j` 提交 REPL（`*Lisp REPL*` 里 `C-j` / `C-RET` 同效），`C-c C-f` 刷新 font-lock，`C-c C-g` 清 REPL 输入。`check-lisp-mode` 55 项；见 [tasks/LM1](tasks/LM1-lisp-mode.md) |
+| 宿主 Lisp 模式 | ✅ | 核心自带 `eikonal.lisp-mode`（`.lisp` / `.asd` / `.cl` / `.lsp`）：`IN-PACKAGE` 跟踪、`mode-evaluate`、`mode-defun-bounds`、`mode-symbol-at-point`、注释/字符串/关键字 font-lock（变更行起增量扫描）。键：`M-.` / `M-?` xref，`C-c C-d` describe，`C-M-x` defun，`M-:` expression，`C-x C-e` last sexp，`C-c C-e` region，`C-c C-m` compile defun，`C-c C-k` load file，`C-c C-r` REPL，`C-c C-j` 提交 REPL（`*Lisp REPL*` 里 `C-j` / `C-RET` 同效），`C-c C-f` 刷新 font-lock，`C-c C-g` 清 REPL 输入。`check-lisp-mode` 55 项；见 [LM1](archive/2026-11-LM1-lisp-mode.md) |
 | `text-mode` / `.txt` | ✅ | `.txt` / `.text` / 无后缀回落到 text-mode；能力只有 text.edit/selection/copy，codec 是纯文本；对象/块拒绝且不改正文；含对象的缓冲区进入时只读并显式诊断、存盘拒绝 |
 | 包运行时 Phase 1 | ✅ | 发现 / 清单 / API 版本 / 生命周期 / UI |
 | face / 主题 | ✅ | `eikonal.theme` + API v3；face 可继承/覆盖，主题可叠加，不动包代码；core 只留通用 UI face，`formula` / `markdown-*` 由对应插件 `defface` |

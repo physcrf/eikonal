@@ -1,12 +1,13 @@
 ;;; platform-write.lisp --- 宿主运行时的受限写（E4a）
 ;;;
-;;; 三个工具：LISP-COMPILE（四种定义算子）、LISP-EVAL（双闸）、LISP-LOAD-SYSTEM。
+;;; 五个入口：LISP-COMPILE（四种定义算子）、LISP-EVAL（双闸）、EVAL-BATCH、
+;;; LISP-LOAD-SYSTEM、LISP-LOAD-FILE。
 ;;; 安全模型见 docs/platform-introspection-plan.md §7 与 platform-contract.md：
 ;;;   * 部署闸：EIKONAL_AGENT_RUNTIME_WRITE 显式为 1（或绑定 *PLATFORM-RUNTIME-
 ;;;     WRITE-ENABLED*）才允许写；默认关闭，`false`/空串都不算开；
 ;;;   * 符号闸：按**符号身份**拒绝 EXIT/QUIT/RUN-PROGRAM/MAKE-THREAD/FORK 等；
-;;;   * 审批：LISP-COMPILE / LISP-EVAL / LISP-LOAD-SYSTEM 由 chat 的
-;;;     tools/pre-execute 逐次问；
+;;;   * 审批：live 写在 chat 的 tools/pre-execute 逐次问；选了「本会话内允许」
+;;;     之后同一 agent 的四个工具由会话级 grant 放行（LV1，见 harness-live-grant）；
 ;;;   * 编译只接受 DEFUN/DEFMETHOD/DEFMACRO/DEFGENERIC，定义名在本项目包里，
 ;;;     且不能重定义闸门自身；
 ;;; 静态检查只防手滑，不防 (funcall (intern ...)) 之类的绕过——真正的边界是默认关闭

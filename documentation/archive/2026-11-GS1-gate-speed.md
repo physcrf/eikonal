@@ -8,8 +8,8 @@
 > （pull 后全部重编译）的数字；warm 下单个 bootstrap 只有 2.3s。唯一真红是
 > `run-test` 同秒文件名撞车，已修（见 §7）。
 > 上位：[status.md](../status.md)、[engineering-roadmap.md](../engineering-roadmap.md)
-> §Q2（验证可信 / 失败可见 / 面积）、[RP1](RP1-repl-image.md)（agent 的 eval/test 闭环）、
-> [LM1](LM1-lisp-mode.md)（宿主 Lisp 模式）。
+> §Q2（验证可信 / 失败可见 / 面积）、[RP1](2026-11-RP1-repl-image.md)（agent 的 eval/test 闭环）、
+> [LM1](2026-11-LM1-lisp-mode.md)（宿主 Lisp 模式）。
 > 相关：[dev/README.md](../../dev/README.md)「分组审计 / 并行审计」、
 > [dev/check-all.sh](../../dev/check-all.sh)、[dev/audits/groups.sexp](../../dev/audits/groups.sexp)、
 > [make-core.lisp](../../dev/make-core.lisp)。
@@ -214,7 +214,7 @@
 1. **image 依赖缓存**：环境里 `salza2` / `zpng` / `skippy` / `ieee-floats` 已解包到
    `~/.quicklisp/dists/quicklisp/software/`，两条 image 审计单独复跑 7/7、11/11 绿；
    不再需要可写 Quicklisp home 才能过。`EIKONAL_QUICKLISP_HOME` 仍作为可选开关保留。
-2. **启动**另立 [ST1](ST1-startup-fast.md)：warm 源码 7.5s、core 3.5s；目标已满足，
+2. **启动**另立 [ST1](2026-11-ST1-startup-fast.md)：warm 源码 7.5s、core 3.5s；目标已满足，
    只修了 `--core` 预检与 core + 开窗崩溃。
 3. **headless core 接 gate**：**不做**——warm 全量约 230s，远低于 15m；不承担
    审计分类（safe/unsafe）的风险。

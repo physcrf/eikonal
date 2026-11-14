@@ -5,8 +5,8 @@
 > 上位：[architecture.md](../architecture.md) §1.0（同一命令三个调用者）、
 > [command-layer.md](../command-layer.md)（命令结果与可见性）、
 > [api-stability.md](../api-stability.md)（v15 导出规则）。
-> 实现分在 [RP1](RP1-repl-image.md)（core + agent tools）与
-> [LM1](LM1-lisp-mode.md)（核心自带的 `eikonal.lisp-mode`，不是可安装包）。
+> 实现分在 [RP1](2026-11-RP1-repl-image.md)（core + agent tools）与
+> [LM1](2026-11-LM1-lisp-mode.md)（核心自带的 `eikonal.lisp-mode`，不是可安装包）。
 > 相关：[chat.md](../chat.md)（运行时写与审批）、[status.md](../status.md)（当前缺口）、
 > [已归档的 agent 评测说明](../archive/2026-11-EV1-eval-harder.md)（Tier A/B 形状）。
 
@@ -86,7 +86,7 @@ agent 侧不是零：`lisp-eval`、`lisp-compile`、`lisp-load-file`、`lisp-loa
 
 **不做：**
 
-- 不做 Swank/SLIME 兼容（[RP1](RP1-repl-image.md) A5 只做本地 socket）；
+- 不做 Swank/SLIME 兼容（[RP1](2026-11-RP1-repl-image.md) A5 只做本地 socket）；
 - 不做远程/多用户鉴权；
 - 不做完整的 debugger 协议（先做 condition/restarts/backtrace 的结构化数据）；
 - 不做语言 parser（`eikonal.lisp-mode` 系统自己实现；它是核心自带，不是包）。
@@ -338,7 +338,7 @@ status、condition、restart、duration、generation、image 由 core 的 `eval-
 
 - A0 可以先带一个最小 `M-:`（dogfood：人也能验证协议）；
 - 完整的 `*Lisp*` REPL、`*Debugger*`、`M-x inspect` 放 RP1 A4；
-- font-lock、缩进这类「人看得舒服」的能力放 [LM1](LM1-lisp-mode.md) 最后，
+- font-lock、缩进这类「人看得舒服」的能力放 [LM1](2026-11-LM1-lisp-mode.md) 最后，
   不影响 agent 的 eval/test。
 
 ## 11. 开放问题

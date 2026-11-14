@@ -5,6 +5,14 @@
 
 ## 未发布
 
+- **live 会话式连续写（LV1，2026-11-14）**：`lisp-eval` / `eval-batch` /
+  `lisp-compile` / `lisp-load-*` 首次审批多一个「本会话内允许」；之后同一对话不再
+  逐次询问，授权按 agent 绑定，关会话、`M-x live-write-revoke` 或重启即失效。
+  `eval-batch` 一次批准跑 1–20 个 form，逐条返回 form/status/printed/condition/
+  restarts；eval log 每条增加 `:approval`（`:session` / `:ask`）。部署闸与
+  `runtime-dev` 档位不变，harness 审批词表与 execution pipeline 未改；平台工具
+  33 → 34。审计：`check-approval-bridge` 29、`check-platform-write` 31、
+  `check-eval-log` 10。
 - **恢复演练**：`restore-drill.sh` 的离屏冒烟改为直接跑 `check-caret-repaint`，
   不再被无 `.git` 副本上的结构段 trailer 检查挡住；实测 **184s / 0 卡点**，`--workspace`
   162 核心 + 6 宿主全过（2026-11-14）。

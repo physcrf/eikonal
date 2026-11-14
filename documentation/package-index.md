@@ -7,7 +7,7 @@
 
 **宿主 Lisp 模式不在本表**：`eikonal.lisp-mode` 是核心自带的系统（`code/lisp-mode/`），
 没有 `eikonal-package.sexp`、不走安装/加载/API 版本闸；见
-[tasks/LM1-lisp-mode.md](tasks/LM1-lisp-mode.md)。
+[archive/2026-11-LM1-lisp-mode.md](archive/2026-11-LM1-lisp-mode.md)。
 
 | 包 | 目录 | 版本 | API | 系统 | 入口系统 | 模式 | 文件类型 | 说明 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |

@@ -78,7 +78,7 @@ agent 侧的自省规划见 eikonal.harness 的 `docs/platform-introspection-pla
 
 1. **核心只内置宿主 Lisp**：`eikonal.editor` 不依赖第三方语言分析器或语言包；唯一
    内置的语言模式是宿主 Common Lisp（`eikonal.lisp-mode`，见
-   [tasks/LM1](tasks/LM1-lisp-mode.md)）。编辑器要编辑自己的源码，agent 要在宿主
+   [LM1](archive/2026-11-LM1-lisp-mode.md)）。编辑器要编辑自己的源码，agent 要在宿主
    image 里求值；这是明确的例外，不是把语言支持搬回核心。
 2. **公共 API 是包契约**：新包依赖 `eikonal.api`，document 节点协议可直接依赖
    `eikonal.document`；不碰 `eikonal.editor.base::` / `eikonal.base::` 这类内部符号；

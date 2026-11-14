@@ -6,7 +6,7 @@
 > 由 `eikonal.editor` 依赖并加载。
 > **排序按 AI 收益**：先做 package 跟踪 / reader / eval-defun，font-lock 与完整 REPL
 > 后置。
-> 上位：[EP1](EP1-eval-protocol.md)（eval 协议）、[RP1](RP1-repl-image.md)（agent 的
+> 上位：[EP1](2026-11-EP1-eval-protocol.md)（eval 协议）、[RP1](2026-11-RP1-repl-image.md)（agent 的
 > eval/test 闭环）、[architecture.md](../architecture.md) §1.3（不变量，需同步修订）、
 > [extending.md](../extending.md)（包/模式怎么写）。
 

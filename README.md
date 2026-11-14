@@ -34,7 +34,7 @@ EIKONAL_DIRECTORY=/tmp ./run.sh   # 换默认目录（默认是工作区根）
 `EIKONAL_RUN` / `EIKONAL_CHAT` / `EIKONAL_CHAT_PROFILE` 的默认值在 `run.sh` 顶部；
 编译产物写到 `_eikonal-fasl/`。`--core` 只在 core 与源码一致时使用：改了 `code/` 或
 `../eikonal.clim` 后要重新 `make-core`，否则会自动走源码。启动矩阵见
-`./dev/startup-matrix.sh`，细节见 [tasks/ST1](documentation/tasks/ST1-startup-fast.md)。
+`./dev/startup-matrix.sh`，细节见 [ST1](documentation/archive/2026-11-ST1-startup-fast.md)。
 
 配置放 `~/.eikonal.d/config.lisp`（像 `.emacs`），开窗时读：
 
