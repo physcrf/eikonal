@@ -1,19 +1,19 @@
-;;; 审计：Phase 2 —— annotation 协议与 `.eik` 作为 document 的规范序列化。
+;;; 审计：Phase 2 —— annotation 协议与 `.eikon` 作为 document 的规范序列化。
 ;;;
 ;;; 验证的承诺（documentation/document-model.md §6 Phase 2）：
 ;;;
 ;;;   * 纯文本是退化的 document：写出来只有文本 run 与 `:LINE`，读回来正文不变；
-;;;   * `.eik` 从 document 层投影（节点 + 注解），不是 Cluffer 的行/装饰细节：
+;;;   * `.eikon` 从 document 层投影（节点 + 注解），不是 Cluffer 的行/装饰细节：
 ;;;     富文本样式与链接、公式、图片都在原位存活；
 ;;;   * 注解协议可写：DOCUMENT-ADD-ANNOTATION 落成 decoration、
-;;;     DOCUMENT-CLEAR-ANNOTATIONS 清掉；非文档性注解（没有 :PRESENTATION）不进 .eik；
+;;;     DOCUMENT-CLEAR-ANNOTATIONS 清掉；非文档性注解（没有 :PRESENTATION）不进 .eikon；
 ;;;   * 带有 :PRESENTATION 的注解在序列化时合回对象，并用**当前正文**重建
 ;;;     （在富文本中间打字后写的是改过的正文）；
 ;;;   * `buffer-modified-p` 仍靠「当前页面形式 vs 落盘那份」比较：存盘后为假、
 ;;;     改一下为真、撤销回来又为假；
-;;;   * `.eik` 仍然**可运行**：真文件用 load-document 读回来是页面。
+;;;   * `.eikon` 仍然**可运行**：真文件用 load-document 读回来是页面。
 ;;;
-;;;   sbcl --non-interactive --load check-document-eik.lisp
+;;;   sbcl --non-interactive --load check-document-page.lisp
 (cl:in-package #:cl-user)
 ;; 脚本按设计跑在 CL-USER（包内昵称在这里不存在，符号一律写真名）
 
@@ -44,12 +44,12 @@
   (eikonal.base:document-of-buffer buffer))
 
 (defun document-string (buffer)
-  "把 BUFFER 写成 .eik 的那串文本（走真流，不开文件）。"
+  "把 BUFFER 写成 .eikon 的那串文本（走真流，不开文件）。"
   (with-output-to-string (stream)
     (eikonal.base:write-document-to-stream buffer stream)))
 
 (defun load-string (string)
-  "把 STRING 当成一个 .eik 载入（读就是跑）。"
+  "把 STRING 当成一个 .eikon 载入（读就是跑）。"
   (with-input-from-string (stream string)
     (eikonal.base:load-document-from-stream stream)))
 
@@ -73,7 +73,7 @@
   (check "纯文本的页面元素只有文本与 :LINE"
          (equal (page-of buffer) (list "abc" :line "def"))
          (format nil "~s" (page-of buffer)))
-  (check "写出来的 .eik 是 EIKONAL.BASE:DOCUMENT 形式"
+  (check "写出来的 .eikon 是 EIKONAL.BASE:DOCUMENT 形式"
          (and (search "(eikonal.base:document" text)
               (search ":line" text)))
   (check "纯文本页面里没有对象，只有字符串与 :LINE"
@@ -108,7 +108,7 @@
                           elements))
          (attributes (and object
                           (eikonal.rich-text:rich-text-attributes object))))
-    (check "写在 .eik 里的是构造函数加参数，不是 #<...>"
+    (check "写在 .eikon 里的是构造函数加参数，不是 #<...>"
            (and (search "eikonal.rich-text:make-rich-text" text)
                 (null (search "#<" text))))
     (check "富文本正文往返"
@@ -166,7 +166,7 @@
              (format nil "~s" elements))
       (let* ((page (load-string (document-string buffer)))
              (back (buffer-of-page page)))
-        (check "混合 run 的 .eik 往返正文不变"
+        (check "混合 run 的 .eikon 往返正文不变"
                (string= (eikonal.base:buffer-text back) "abc")
                (eikonal.base:buffer-text back))))))
 
@@ -200,7 +200,7 @@
                                         elements)))
              (= position 1))
            (format nil "~s" (mapcar #'type-of elements)))
-    (check "公式的位置在 .eik 里保留（前后文本都在）"
+    (check "公式的位置在 .eikon 里保留（前后文本都在）"
            (and (string= (first elements) "left ")
                 (string= (third elements) " right")))
     (check "公式往返后仍是公式对象"
@@ -232,7 +232,7 @@
            (typep (nth 4 (items-of back 0)) 'eikonal.image:image-object))))
 
 ;;; ---------------------------------------------------------------------------
-;;; 4. 注解协议：可写、可清，但只有文档性注解进 .eik
+;;; 4. 注解协议：可写、可清，但只有文档性注解进 .eikon
 ;;; ---------------------------------------------------------------------------
 
 (let ((buffer (make-buffer "abcdef")))
@@ -254,7 +254,7 @@
                   (= (eikonal.base:decoration-end-column decoration) 4)
                   (equal (eikonal.base:decoration-attributes decoration)
                          '(:ink :blue))))))
-  (check "没有 :PRESENTATION 的注解是视图状态，不进 .eik"
+  (check "没有 :PRESENTATION 的注解是视图状态，不进 .eikon"
          (equal (eikonal.base:document-of-buffer buffer) '("abcdef")))
   (eikonal.document:document-clear-annotations buffer)
   (check "清掉注解后 decorations 也空了"
@@ -262,7 +262,7 @@
               (null (eikonal.base:buffer-decorations buffer)))))
 
 ;;; 带 :PRESENTATION 的注解（不经过 INSERT-RICH-TEXT，直接走注解协议）也会被
-;;; 序列化层合回对象：这是「.eik 从 document 层投影」的直接证据。
+;;; 序列化层合回对象：这是「.eikon 从 document 层投影」的直接证据。
 (let ((buffer (make-buffer "bold")))
   (let ((object (eikonal.rich-text:make-rich-text "bold" :ink :red)))
     (eikonal.document:document-add-annotation
@@ -288,7 +288,7 @@
     (eikonal.text.editing:insert-item point #\X)
     (eikonal.base:adjust-decorations-for-insertion buffer 0 3 1))
   (let ((elements (eikonal.base:document-of-buffer buffer)))
-    (check "在富文本中间打字后，.eik 写的是当前正文"
+    (check "在富文本中间打字后，.eikon 写的是当前正文"
            (and (= (length elements) 1)
                 (typep (first elements) 'eikonal.rich-text:rich-text)
                 (equal (eikonal.rich-text:rich-text-text (first elements))
@@ -320,7 +320,7 @@
 ;;; ---------------------------------------------------------------------------
 
 (let* ((buffer (make-buffer (format nil "第一行~%第二行")))
-       (path (merge-pathnames "eikonal-phase2-audit.eik"
+       (path (merge-pathnames "eikonal-phase2-audit.eikon"
                               (uiop:temporary-directory))))
   (unwind-protect
        (progn

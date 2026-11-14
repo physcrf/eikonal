@@ -61,7 +61,7 @@
 (defparameter *allowed-plain* '("document")
   "单冒号里唯一放行的符号：`eikonal.base:DOCUMENT` 是 base 的文档类，而
   `eikonal.api:DOCUMENT` 是 `eikonal.document` 的类——同名不同义，没有可替换的
-  api 名字。link 的 `.eik` 读取测试要断言 base 文档类型，放它一条；别的符号一律 0。")
+  api 名字。link 的 `.eikon` 读取测试要断言 base 文档类型，放它一条；别的符号一律 0。")
 
 (defun ignored-path-p (path)
   "发布快照、VCS 元数据、编译产物与测试临时目录都不算包源码。"

@@ -168,7 +168,7 @@ editor installs it before any chat turn starts in practice.
          (%editor-tool
           "editor-read"
           (format nil "Read an open editor buffer by name or file path, ~
-including unsaved edits. Object-bearing buffers are returned as their .eik ~
+including unsaved edits. Object-bearing buffers are returned as their .eikon ~
 document form.")
           (list "buffer"
                 (list "type" "string" "required" t

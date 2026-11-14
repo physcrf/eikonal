@@ -24,7 +24,7 @@
 ;;; Foreign objects: a page element whose constructor could not be read
 ;;; ---------------------------------------------------------------------------
 ;;;
-;;; A `.eik` page is executable Lisp.  When the package a form names is not
+;;; A `.eikon` page is executable Lisp.  When the package a form names is not
 ;;; loaded, READ fails before EVAL ever runs; LOAD-DOCUMENT-FROM-STREAM keeps the
 ;;; form's original source text and puts a FOREIGN-OBJECT in its place, so the
 ;;; page still opens and saving writes the form back byte for byte (see

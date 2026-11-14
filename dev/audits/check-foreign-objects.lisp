@@ -1,11 +1,11 @@
 ;;; 审计：缺包占位对象（FOREIGN-OBJECT）的读取、保存与边界。
 ;;;
 ;;; 回答五个问题：
-;;;   1. 包不存在时 `.eik` 仍能打开，缺包形式落成 :FOREIGN 占位、页面其余部分正常；
+;;;   1. 包不存在时 `.eikon` 页面仍能打开，缺包形式落成 :FOREIGN 占位、页面其余部分正常；
 ;;;   2. 占位对象保存时逐字写回原始形式（多行/缩进/行尾注释/块注释/参数顺序）；
 ;;;   3. 嵌套缺包、值位置、旧 eikonal.document:make-link 形式都走同一套；
 ;;;   4. 非「包不存在」的错误照常报，不临时创建同名包；
-;;;   5. `+document-file-type+` 仍是 eik，没有额外文档后缀。
+;;;   5. 核心仍不注册具体后缀；`.eik` 已退役。
 ;;;
 ;;; 这个审计**不加载** link/image/math 任何一个包：缺包就是被测条件。
 ;;; 「装上 link 后重开同一文件构造真实对象」在 eikonal.link 仓的
@@ -122,7 +122,7 @@
             (null (find-package "EIKONAL.IMAGE"))
             (null (find-package "EIKONAL.MATH"))))
 
-(let* ((path (merge-pathnames "fixture.eik" *directory*))
+(let* ((path (merge-pathnames "fixture.eikon" *directory*))
        (_ (write-text path *fixture*))
        (page (load-path path))
        (foreign (foreign-objects page)))
@@ -180,9 +180,9 @@
                            (source-of back "eikonal.document:make-link"))
                   (string= *new-object-text*
                            (source-of back "eikonal.link:make-link")))))
-    ;; `.eik` 保存回原路径；后缀与分派不变。
+    ;; `.eikon` 保存回原路径；后缀与分派不变。
     (write-text path saved)
-    (check ".eik 保存回原路径"
+    (check ".eikon 保存回原路径"
            (search *old-object-text* (read-text path)))))
 
 ;;; ---------------------------------------------------------------------------
@@ -270,7 +270,7 @@
 
 (check "+document-file-type+ 只是新文件建议名"
        (string= "eikon" eikonal.base::+document-file-type+))
-(check "核心不把 .eik/.eikon 认成文档（由 eikon 包注册）"
+(check "核心不注册 .eikon；.eik 已退役"
        (and (not (eikonal.base:document-file-p #p"/tmp/x.eik"))
             (not (eikonal.base:document-file-p #p"/tmp/x.eikon"))))
 (check "未知后缀仍走纯文本"

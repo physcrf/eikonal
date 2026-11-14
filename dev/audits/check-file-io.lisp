@@ -7,12 +7,12 @@
 ;;; READ-PATH-INTO-BUFFER / WRITE-BUFFER-TO-PATH 与 MAKE-FILE-BUFFER）：按后缀分派、
 ;;; UTF-8、filepath。
 ;;;
-;;; `.eik` 是**可执行文件**：这里也要就着这一点验 —— `(load "x.eik")` 跑完给出页面。
+;;; `.eikon` 是**可执行文件**：这里也要就着这一点验 —— `(load "x.eikon")` 跑完给出页面。
 (cl:in-package #:cl-user)
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.editor" :silent t)
-  ;; `.eik` / `.eikon` 的格式由 eikon 包注册；核心自己不再认识后缀。
+  ;; `.eikon` 的格式由 eikon 包注册；核心自己不再认识后缀。
   (ql:quickload "eikonal.eikon" :silent t))
 
 (load (merge-pathnames "audit-support.lisp" *load-truename*))
@@ -29,12 +29,12 @@
     buffer))
 
 (defun document-string (buffer)
-  "把 BUFFER 写成 .eik 的那串文本（不开真文件，但走的是同一条路）。"
+  "把 BUFFER 写成 .eikon 的那串文本（不开真文件，但走的是同一条路）。"
   (with-output-to-string (stream)
     (eikonal.base:write-document-to-stream buffer stream)))
 
 (defun load-string (string)
-  "把 STRING 当成一个 .eik 载入（不开真文件，但走的是同一条路）。"
+  "把 STRING 当成一个 .eikon 载入（不开真文件，但走的是同一条路）。"
   (with-input-from-string (stream string)
     (eikonal.base:load-document-from-stream stream)))
 
@@ -82,8 +82,10 @@
 ;;; 2. 哪些文件是 eikonal 文档
 ;;; ---------------------------------------------------------------------------
 
-(check ".eik 是 eikonal 文档" (eikonal.base:document-file-p #p"/tmp/a.eik"))
-(check "后缀不分大小写" (eikonal.base:document-file-p #p"/tmp/a.EIK"))
+(check ".eikon 是 eikonal 文档" (eikonal.base:document-file-p #p"/tmp/a.eikon"))
+(check ".eik 后缀已退役" (not (eikonal.base:document-file-p #p"/tmp/a.eik")))
+(check "后缀不分大小写" (eikonal.base:document-file-p #p"/tmp/a.EIKON"))
+(check ".eik 大小写变体也已退役" (not (eikonal.base:document-file-p #p"/tmp/a.EIK")))
 (check "别的后缀不是" (not (eikonal.base:document-file-p #p"/tmp/a.txt")))
 (check "没有后缀的不是" (not (eikonal.base:document-file-p #p"/tmp/README")))
 (check "目录 pathname 也不是" (not (eikonal.base:document-file-p #p"/tmp/eikonal-file-io-audit/")))
@@ -106,7 +108,7 @@
 
 (let* ((buffer (make-buffer (format nil "第一行~%第二行~%")))
        (text (document-string buffer)))
-  (check "写出去的 .eik 是一份可运行的 Lisp（头是 EIKONAL.BASE:DOCUMENT）"
+  (check "写出去的 .eikon 是一份可运行的 Lisp（头是 EIKONAL.BASE:DOCUMENT）"
          (and (search "(eikonal.base:document" text) (search ":line" text))
          (format nil "~s" text))
   (check "写出去的都是数据，没有打印不出来的东西"
@@ -337,10 +339,10 @@
                     (eikonal.base:buffer-text again))
            "")))
 
-(let* ((path (merge-pathnames "doc.eik" *dir*))
+(let* ((path (merge-pathnames "doc.eikon" *dir*))
        (buffer (make-buffer (format nil "文档的正文~%第二行~%"))))
   (eikonal.editor.base::write-buffer-to-path buffer path)
-  (check "写出来的 .eik 头一行是说明、正文是可运行的形式"
+  (check "写出来的 .eikon 头一行是说明、正文是可运行的形式"
          (and (search "eikonal 文档" (file-string path))
               (search "(eikonal.base:document" (file-string path)))
          (format nil "~s" (file-string path)))
@@ -358,15 +360,15 @@
            (format nil "~s" (eikonal.base:document-elements page))))
   (let ((again (eikonal.base:make-empty-standard-buffer)))
     (eikonal.editor.base::read-path-into-buffer again path)
-    (check ".eik 读回来的正文与原来一模一样"
+    (check ".eikon 读回来的正文与原来一模一样"
            (string= (eikonal.base:buffer-text buffer)
                     (eikonal.base:buffer-text again)))
-    (check ".eik 读回来的页面形式也一模一样"
+    (check ".eikon 读回来的页面形式也一模一样"
            (equal (eikonal.base:document-form (eikonal.base:document-of-buffer buffer))
                   (eikonal.base:document-form (eikonal.base:document-of-buffer again))))
-    (check "读进来的 .eik 不算有改动" (not (eikonal.base:buffer-modified-p again)))))
+    (check "读进来的 .eikon 不算有改动" (not (eikonal.base:buffer-modified-p again)))))
 
-(let ((path (merge-pathnames "literal.eik" *dir*)))
+(let ((path (merge-pathnames "literal.eikon" *dir*)))
   ;; 手打一个页面文件：没有编译器参与，就是一个 Lisp 形式（这正说明格式是普通 Lisp）。
   (write-file-string "(eikonal.base:document \"手写的\" :line \"第二行\")" path)
   (check "手写一个页面文件也能载入（它就是一个 Lisp 形式）"
@@ -408,7 +410,7 @@
                  (eikonal.base:write-document-to-stream buffer stream)))
          (page (with-input-from-string (stream text)
                  (eikonal.base:load-document-from-stream stream))))
-    (check "只读状态写进 .eik 并读回"
+    (check "只读状态写进 .eikon 并读回"
            (and (search "eikonal-read-only: t" text)
                 (eikonal.base:document-read-only-p page))
            text)))

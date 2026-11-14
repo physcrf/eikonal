@@ -152,7 +152,7 @@ node），此时正文不变、没有撤销条目；mode 允许但这一阶段�
 
 **`eikon-mode`（Phase D/E）**：`.eikon` 和 `.md` 是同一套 document 模型，
 页面只是它的 codec；surface 用 `:tree` backend，`.md` 也已默认树文档（UD1 Stage 4）。
-`.eik` 由同一模式只读打开（legacy）。`mode-parse-document` 把页面元素变成节点
+`mode-parse-document` 把页面元素变成节点
 （字符串 / `:line` / 行内对象 / `:block`），`mode-serialize-document` 反过来写回页面。
 只读 header 进 session 的 `:READ-ONLY` 门，不靠 mode 能力猜测。能力包含
 `:text.edit`、`:inline.object` / `:object.edit`、五种块与 `:selection` / `:copy`。
@@ -170,10 +170,10 @@ document 模型的 codec（[UD1](archive/2026-11-UD1-unified-document.md)，已�
 直到用户再切回 surface）。切换时 point/mark/滚动迁进 session 的 view state，编辑与
 `C-x C-s` 走 session/save-buffer-file，回 line view 时把光标写回 point；surface
 命令表里 `M-w` 复制选区、`C-y` 把 kill ring 纯文本插回，`C-s` / `C-r` 在
-document 纯文本上搜索并把命中变成选区。打开 legacy `.eik` 时也在主窗格装 tree session
+document 纯文本上搜索并把命中变成选区。`.eikon` 在主窗格装 tree session
 （对象不经过 buffer 行），C-x C-s 原子写回；回 line view 时把最新页面序列化成只读
 源码缓冲区显示，再 `C-x C-v` 复用同一棵 tree document。输入法的 preedit 与候选框
-定位已接 surface（`NOTE-TEXT-INPUT-POSITION`）；txt/md/eik surface 都可再分窗：新窗格用同一 document 的新 session（复制当前
+定位已接 surface（`NOTE-TEXT-INPUT-POSITION`）；txt/md/eikon surface 都可再分窗：新窗格用同一 document 的新 session（复制当前
 view state、undo/redo 栈，各窗光标/滚动独立），回 line view 时一起摘掉。surface 编辑键把回车、
 C-k、C-w、C-y、C-d、C-x u 翻成 `session-edit`；选区/行尾端点先折成 fragment
 合法边界；C-M-0 能关掉分窗 surface。没绑定的可打印字符（汉字/IME 提交）也路由到

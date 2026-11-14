@@ -3,7 +3,7 @@
 ;;; 默认 `$XDG_CACHE_HOME/eikonal/autosave/`（`~/.cache/eikonal/autosave/`），
 ;;; 可用 `EIKONAL_AUTOSAVE_DIR` 覆盖；刻意不写 `~/.eikonal.d/`——那里常是同步盘。
 ;;;
-;;; 只做 :TEXT 文件（对象页面 .eik 的 codec 不在这里复制一套）；无文件、只读、未修改
+;;; 只做 :TEXT 文件（对象页面 .eikon 的 codec 不在这里复制一套）；无文件、只读、未修改
 ;;; 的缓冲区跳过。文件格式是三行头 + 原文：
 ;;;
 ;;;   ;;; eikonal-autosave v1

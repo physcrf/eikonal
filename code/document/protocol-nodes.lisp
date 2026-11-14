@@ -116,7 +116,7 @@ view."))
                         :attributes attributes))
 
 (defun make-node-from-element (element)
-  "Turn one `.eik` page element into a node: a string becomes a text run, :LINE
+  "Turn one `.eikon` page element into a node: a string becomes a text run, :LINE
 becomes a line break, and anything else becomes an inline object.  This is the
 bridge between the page format (EIKONAL.BASE:document) and the node sequence."
   (cond ((stringp element) (make-text-run element))

@@ -13,7 +13,7 @@
 ;;;   * 缓冲区适配：Cluffer 缓冲区投影成节点序列（行内对象 = 一个节点）、
 ;;;     (行,列) 与 document position 双向往返、装饰变成注解、旧编辑路径的改动
 ;;;     立刻可见；节点与注解都可以从 document 侧写（缓冲区就是可写的 text 后端）；
-;;;   * `.eik` 页面元素到节点的桥（MAKE-NODE-FROM-ELEMENT / DOCUMENT-FROM-ELEMENTS）。
+;;;   * `.eikon` 页面元素到节点的桥（MAKE-NODE-FROM-ELEMENT / DOCUMENT-FROM-ELEMENTS）。
 ;;;
 ;;;   sbcl --non-interactive --load check-document-model.lisp
 (cl:in-package #:cl-user)
@@ -960,7 +960,7 @@
          (plain-of buffer)))
 
 ;;; ---------------------------------------------------------------------------
-;;; 7. `.eik` 页面元素到节点的桥
+;;; 7. `.eikon` 页面元素到节点的桥
 ;;; ---------------------------------------------------------------------------
 
 (let ((run (eikonal.document:make-node-from-element "abc"))

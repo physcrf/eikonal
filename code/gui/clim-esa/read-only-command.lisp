@@ -4,7 +4,7 @@
 (define-internal-command (com-toggle-read-only
                  :name "Toggle read-only"
                  :command-table global-table) ()
-  "在当前缓冲区上开/关 READ-ONLY-MODE。打开 .eik 时带的只读标志可以这样解除。"
+  "在当前缓冲区上开/关 READ-ONLY-MODE。打开 .eikon 时带的只读标志可以这样解除。"
   (let ((buffer (current-buffer)))
     (if buffer
         (progn

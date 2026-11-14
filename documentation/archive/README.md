@@ -54,6 +54,7 @@
 | [LM1-foundation-last-mile.md](LM1-foundation-last-mile.md) | 地基最后一公里：命令元数据唯一源、自省同源、document 写路径边界、API 稳定/实验分层 | 2026-11-03 完成（§7），已归档 | [../status.md](../status.md)、[../tasks/README.md](../tasks/README.md) |
 | [CH1-chat-ui-foundation.md](CH1-chat-ui-foundation.md) | 聊天输入框/焦点地基：focus-target、统一编辑命令、重绘契约、稳定 session、浮层层 | 2026-11-03 完成（A–E，§7），已归档 | [../status.md](../status.md)、[../tasks/README.md](../tasks/README.md) |
 | [chat-ui-audit.md](chat-ui-audit.md) | CH1 之前的聊天输入框框架性检查：五套模型、问题与证据 | CH1 已完成，问题已收敛；作为历史检查报告归档 | [CH1-chat-ui-foundation.md](CH1-chat-ui-foundation.md)、[../status.md](../status.md) |
+| [2026-11-eikon-mode-plan.md](2026-11-eikon-mode-plan.md) | eikon 模式 P2.6 规划：`.eikon` 页面、格式/模式/迁移与阶段 | 已落地；2026-11-14 旧 `.eik` 退役后现行文档重写，规划归档 | [../eikon-mode.md](../eikon-mode.md) |
 | [2026-11-UD1-unified-document.md](2026-11-UD1-unified-document.md) | 统一 document 与可编辑块：路径位置、Markdown 源保真树、块/单元格渲染与编辑、旧路清理 | Stage 0–5 完成（2026-11-05），交付见 §10 | [../status.md](../status.md)、[../roadmap.md](../roadmap.md) |
 | [2026-11-WB1-word-boundary.md](2026-11-WB1-word-boundary.md) | 词边界统一：`next-word-boundary`、buffer/document 适配器、Stage 3/4 的 core 机制 | 完成（core，2026-11-05）；分词器包外置 | [../status.md](../status.md) §3.1 |
 | [2026-11-EV1-eval-harder.md](2026-11-EV1-eval-harder.md) | Tier B 评测加难：12 任务 × 3 = 36/36 仍饱和 | 已收口，判据未满足 | [../status.md](../status.md) §4、[../platform-roadmap.md](../platform-roadmap.md) P2 |

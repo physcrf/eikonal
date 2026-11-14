@@ -1,4 +1,4 @@
-;;; tree document 与文件格式注册表：核心不再认识 `.eik` / `eikon`。
+;;; tree document 与文件格式注册表：核心不硬编码 `.eikon` 等具体后缀。
 ;;;
 ;;; 一个 *tree document* 是「一棵 document 树 = 内容真相」的文件页面：节点、注解、
 ;;; 路径、只读标志和「落盘那份」的可比较形式。具体页面怎么写、读、序列化由注册的
@@ -9,8 +9,8 @@
 ;;;   * 后缀 → 格式的注册表（FILE-IO 的 *FILE-FORMATS* 仍负责 :TEXT/:DOCUMENT）；
 ;;;   * 读一个路径时按格式的 reader 造 document。
 ;;;
-;;; `.eikon`、`.eik` legacy、`eikon-mode` 全部由 `eikonal.eikon` 包注册；没有该包时
-;;; 这些后缀就是普通文本，核心构建不依赖它。
+;;; `.eikon` / `eikon-mode` 由 `eikonal.eikon` 包注册；没有该包时 `.eikon` 就是普通
+;;; 文本，核心构建不依赖它。旧 `.eik` 后缀已退役，不再由任何包登记。
 (cl:in-package #:eikonal.base)
 
 ;;; ---------------------------------------------------------------------------
@@ -22,7 +22,7 @@
 
 READER 收 PATH，返回一个 TREE-DOCUMENT；WRITER 收 DOCUMENT 与 STREAM；SERIALIZER
 收 DOCUMENT 返回只读源码字符串；FORM-FUNCTION 收 DOCUMENT 返回用于「改没改」比较的
-页面形式。LEGACY 为真表示只读 legacy 格式（例如旧 `.eik`）。"
+页面形式。"
   (name nil :read-only t)
   (types nil :read-only t)
   (mode nil :read-only t)
@@ -30,7 +30,6 @@ READER 收 PATH，返回一个 TREE-DOCUMENT；WRITER 收 DOCUMENT 与 STREAM；
   (writer nil :read-only t)
   (serializer nil :read-only t)
   (form-function nil :read-only t)
-  (legacy nil :read-only t)
   (suggested-extension nil :read-only t)
   (package nil :read-only t)
   (description "" :read-only t))
@@ -39,7 +38,7 @@ READER 收 PATH，返回一个 TREE-DOCUMENT；WRITER 收 DOCUMENT 与 STREAM；
   "后缀（不带点，小写）→ DOCUMENT-FORMAT。最长后缀先赢，与文件类型关联一致。")
 
 (defun register-document-format (name &key types mode reader writer serializer
-                                          form-function legacy suggested-extension
+                                          form-function suggested-extension
                                           (description ""))
   "登记一个文档格式 NAME，后缀 TYPES；返回格式对象。
 
@@ -60,7 +59,6 @@ READER 收 PATH，返回一个 TREE-DOCUMENT；WRITER 收 DOCUMENT 与 STREAM；
                   :writer writer
                   :serializer serializer
                   :form-function form-function
-                  :legacy legacy
                   :suggested-extension extension
                   ;; 记下登记时的包；退役包时按包名摘掉它留下的格式。
                   :package (and *package* (package-name *package*))
@@ -121,10 +119,6 @@ READER 收 PATH，返回一个 TREE-DOCUMENT；WRITER 收 DOCUMENT 与 STREAM；
   "后缀 TYPE（字符串，可带点）的 DOCUMENT-FORMAT；没有就 NIL。"
   (cdr (assoc (string-downcase (string-left-trim "." (string type)))
               *document-formats* :test #'equal)))
-
-(defun document-format-legacy-p (format)
-  "FORMAT 是否为只读 legacy 格式（旧 `.eik`）。"
-  (and format (not (null (document-format-legacy format)))))
 
 (defun tree-document-format-p (path)
   "PATH 是否有一个已注册的 tree 文档格式。"
@@ -218,9 +212,6 @@ SIMPLE-DOCUMENT 的构造器也强制同一条不变量（子类直接 MAKE-INST
       (error "这个 tree document 没有保存路径。"))
     (unless format
       (error "~a 没有注册的文档格式，不能保存。" path))
-    (when (and (document-format-legacy-p format) (probe-file path))
-      (error "~a 是只读 legacy 格式；请另存为 ~a。"
-             path (document-format-suggested-extension format)))
     (call-with-atomic-output-file
      path
      (lambda (out)
@@ -233,5 +224,5 @@ SIMPLE-DOCUMENT 的构造器也强制同一条不变量（子类直接 MAKE-INST
 (defun tree-document-save-as (document path)
   "把 DOCUMENT 另存为 PATH（按 PATH 的后缀选格式），成功后才改它的路径。
 
-用于 legacy `.eik` → `.eikon`：写新文件成功之前，旧文件和当前路径都不动。"
+写新文件成功之前，旧文件和当前路径都不动。"
   (tree-document-save document path))

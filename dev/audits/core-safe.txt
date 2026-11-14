@@ -20,7 +20,7 @@ typesetting-parity
 typesetting-pages
 typesetting-blocks
 document-capabilities
-document-eik
+document-page
 foreign-objects
 link-open
 render-nodes

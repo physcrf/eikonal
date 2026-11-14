@@ -1,4 +1,4 @@
-;;; 页面编解码：缓冲区 → 页面元素 → 可运行形式（.eik 的写法一侧）。
+;;; 页面编解码：缓冲区 → 页面元素 → 可运行形式（.eikon 的写法一侧）。
 ;;; 文件格式表、DOCUMENT 类与缓冲区正文见 FILE-IO.LISP。
 (cl:in-package #:eikonal.base)
 
@@ -15,7 +15,7 @@ RICH-TEXT 对象。保存时不能把这个对象原样写出去：用户可能�
 自己的 TEXT 已经旧了。这一层让扩展用**当前的 TEXT** 造一个新的文档元素；返回 NIL 表示
 这个装饰不参与文档（例如语法高亮的 `:INK` 只是显示属性，不是文档内容）。
 
-默认不参与：只有明确实现这个泛函数的扩展（富文本）才会让 `.eik` 保住它的属性。")
+默认不参与：只有明确实现这个泛函数的扩展（富文本）才会让 `.eikon` 保住它的属性。")
   (:method ((presentation t) text)
     (declare (ignore presentation text))
     nil))
@@ -80,7 +80,7 @@ RICH-TEXT 对象。保存时不能把这个对象原样写出去：用户可能�
       (nreverse elements))))
 
 (defun fragment-document-elements (fragment)
-  "FRAGMENT 作为 `.eik` 写的页面元素序列：字符串、`:LINE` 与对象。
+  "FRAGMENT 作为 `.eikon` 写的页面元素序列：字符串、`:LINE` 与对象。
 
 这是 **document 层**的序列化，不是某个存储后端的：节点给出文本与行内对象，扩展认领
 （:PRESENTATION）的注解合回扩展自己的对象。纯文本缓冲区没有这种注解，于是就是退化的
@@ -101,7 +101,7 @@ document —— 只有文本 run 与它们之间的 `:LINE`。扩展不认领的
                     (emit element)))
                  (:line-break (emit :line))
                  (:inline-object (emit (doc:node-object node)))
-                 (t (error "写不进 .eik 的节点类型：~s。"
+                 (t (error "写不进 .eikon 的节点类型：~s。"
                            (doc:node-kind node))))))
     (nreverse elements)))
 
@@ -118,10 +118,10 @@ document —— 只有文本 run 与它们之间的 `:LINE`。扩展不认领的
 **从 document 层投影**：先取整块缓冲区的 `document-fragment`（节点 + 注解），
 再把注解里能变成文档内容的 `:PRESENTATION` 合回对象（见
 DOCUMENT-DECORATION-OBJECT）。纯文本缓冲区没有这种注解，于是就是退化的 document
-—— 文本 run 加 `:LINE`。这样 `.eik` 写的是 document 的规范序列，而不是某个
+—— 文本 run 加 `:LINE`。这样 `.eikon` 写的是 document 的规范序列，而不是某个
 存储后端的行/装饰细节。
 
-这是 INSERT-DOCUMENT 吃的那个序列（界面层），也是写 `.eik` 的第一步（第二步是
+这是 INSERT-DOCUMENT 吃的那个序列（界面层），也是写 `.eikon` 的第一步（第二步是
 DOCUMENT-FORM，把对象变成可运行的形式）。同一份正文只有一种分法（字符尽量并成一段），
 所以拿它比改动是可靠的（见 BUFFER-MODIFIED-P）。"
   (fragment-document-elements (doc:document-fragment buffer)))
@@ -160,7 +160,7 @@ DOCUMENT-FORM，把对象变成可运行的形式）。同一份正文只有一�
     (vector (every #'document-self-evaluating-p value))
     (t nil)))
 
-;;; 占位对象的保存形式：把原始区间文本**原样**写进 `.eik`。它不是可读对象，
+;;; 占位对象的保存形式：把原始区间文本**原样**写进 `.eikon`。它不是可读对象，
 ;;; 只是一个「打印时照抄 SOURCE」的包装；所以装不装包，文件里的形式都不变。
 
 (defclass literal-form ()
@@ -191,11 +191,11 @@ FOREIGN-OBJECT; PRINT-OBJECT writes the original bytes, not a constructor."))
          (multiple-value-bind (form initialization)
              (handler-case (make-load-form value)
                (error (condition)
-                 (error "不知道怎么把 ~s 写进 .eik（~a 类的对象）：~a"
+                 (error "不知道怎么把 ~s 写进 .eikon（~a 类的对象）：~a"
                         value (class-name (class-of value)) condition)))
            (when initialization
              (error "写不了 ~s：它是一个循环结构里的对象（MAKE-LOAD-FORM 给了两个形式，~@
-                     一个 .eik 形式写不下）。"
+                     一个 .eikon 形式写不下）。"
                     value))
            form))))
 

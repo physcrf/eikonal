@@ -53,7 +53,7 @@ PANE 缺省取主编辑区当前窗格。
   "DOCUMENT 的 POSITION → (values line column)。
 
 BUFFER 直接走 BASE:DOCUMENT-POSITION-LINE-COLUMN（text-buffer 与 surface /
-`.eik` 用同一个定义）；其他 document 按节点序列算，作为回退。
+`.eikon` 用同一个定义）；其他 document 按节点序列算，作为回退。
 
 位置是**缝隙**：LINE-BREAK 上的位置是这一行的**行尾**，不是下一行的行首。返回
 下一行行首会让「C-e 停在行尾再回 line view」把 point 写到错行（见
@@ -352,7 +352,6 @@ T8d 之后主窗格从开窗起就是 surface，所以多数情况下这里只�
                                      (base:document-format-mode format)))
                          :backend :tree
                          :read-only (or (base:tree-document-read-only-p document)
-                                        (base:document-format-legacy-p format)
                                         (not (file-writable-p path))))))
           (apply-view-state-to-session
            session (eikonal.document:make-document-position 0 0) nil 0)
@@ -361,15 +360,9 @@ T8d 之后主窗格从开窗起就是 surface，所以多数情况下这里只�
                            :tree-document document)))
             (if surface
                 (progn
-                  (if (base:document-format-legacy-p format)
-                      (mini:display-message
-                       "打开旧格式 ~a（只读）；请另存为 .~a"
-                       (file-namestring path)
-                       (or (base:document-format-suggested-extension format)
-                           "新格式"))
-                      (mini:display-message
-                       "打开 ~a：document surface；Esc / C-c C-r 回 line view"
-                       (file-namestring path)))
+                  (mini:display-message
+                   "打开 ~a：document surface；Esc / C-c C-r 回 line view"
+                   (file-namestring path))
                   (base:make-object path :kind :file))
                 (open-tree-document-path path))))
         (open-tree-document-path path))))

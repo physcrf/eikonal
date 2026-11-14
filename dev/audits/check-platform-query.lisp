@@ -109,7 +109,7 @@
   (check "document-summary 的 kinds 非空"
          (getf summary :kinds)))
 
-;;; 脏标记不能只看 buffer：tree document（.eikon/.eik）没有 cluffer 正文，
+;;; 脏标记不能只看 buffer：tree document（.eikon）没有 cluffer 正文，
 ;;; BUFFER-MODIFIED-P 会报错并被 IGNORE-ERRORS 吞成 NIL。用最小 tree document
 ;;; 验「干净 / 改过」两态，别再让「dirty state」工具字段静默常假。
 (let* ((format (eikonal.base::%make-document-format

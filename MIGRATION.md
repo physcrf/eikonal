@@ -55,6 +55,9 @@ eikonal.clim 改用树内 `eikonal.clim.line-buffer`，同级 `../cluffer` 已�
 
 ## 3b. 文档后缀：`.eik` → `.eikon`
 
+> 2026-11-14：`.eik` 后缀已退役，不再注册为文档格式；旧文件按纯文本打开，
+> 改名为 `.eikon` 后可按对象结构读取。下面是当时的迁移记录。
+
 P2.6 起新文档写 `.eikon`；旧 `.eik` 仍可打开，但只读 legacy，打开时提示另存，
 不静默改名：
 

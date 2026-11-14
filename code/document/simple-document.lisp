@@ -56,7 +56,7 @@ runs are dropped by the constructor invariant."
                  :annotations (coerce annotations 'list)))
 
 (defun document-from-elements (elements)
-  "A SIMPLE-DOCUMENT built from `.eik` page elements: strings are text runs,
+  "A SIMPLE-DOCUMENT built from `.eikon` page elements: strings are text runs,
 :LINE is a line break and everything else is an inline object."
   (make-simple-document :nodes (mapcar #'make-node-from-element elements)))
 

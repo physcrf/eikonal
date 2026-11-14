@@ -159,8 +159,6 @@
    #:document-format-writer
    #:document-format-serializer
    #:document-format-form-function
-   #:document-format-legacy
-   #:document-format-legacy-p
    #:document-format-suggested-extension
    #:document-format-description
    #:register-document-format
@@ -360,8 +358,8 @@
    #:find-object
    #:all-objects
    ;; Reading and writing files (see FILE-IO.LISP): the text of a buffer, whether
-   ;; it differs from what is on disk, and the eikonal document format (.eik).  An
-   ;; .eik file is a runnable form -- loading it runs it and yields a DOCUMENT
+   ;; it differs from what is on disk, and the eikonal document format (.eikon).  An
+   ;; .eikon file is a runnable form -- loading it runs it and yields a DOCUMENT
    ;; (a page); objects in it are written through the standard MAKE-LOAD-FORM,
    ;; so extensions say how their objects are built back by adding a method.
    #:buffer-text

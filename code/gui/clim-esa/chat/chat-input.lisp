@@ -59,7 +59,7 @@
 (defun buffer-ai-text (buffer)
   "把 BUFFER 的正文写成模型能理解的一段文本。
 
-纯文本给原文；含对象时给 `.eik` 的可运行形式（带包名的真构造函数 + 真参数），
+纯文本给原文；含对象时给 `.eikon` 的可运行形式（带包名的真构造函数 + 真参数），
 与存盘用的是同一个 DOCUMENT-FORM —— 模型因此看得到 `(make-rich-text "bold" :ink …)`
 或 `(make-math-formula '(= x 1))`，而不是 `#<FORMULA …>`。
 "

@@ -16,7 +16,7 @@
 | image | eikonal.image | 0.4.0 | 13 | eikonal.image | eikonal.image | – | – | 图片对象：按路径延迟解码，缺图占位，SVG/APNG |
 | link | eikonal.link | 0.4.0 | 13 | eikonal.link | eikonal.link | – | – | 链接对象：纯数据、聊天节点与每窗命中状态 |
 | smex | eikonal.smex | 0.4.0 | 13 | eikonal.smex | eikonal.smex | – | – | M-x 增强选择器（fuzzy/历史排序/浮层） |
-| eikon | eikonal.eikon | 0.4.0 | 13 | eikonal.eikon | eikonal.eikon | eikon-mode | eikon, eik | `.eikon` 页面、`eikon-mode`、嵌入文档引用与 legacy `.eik` 只读 |
+| eikon | eikonal.eikon | 0.4.0 | 13 | eikonal.eikon | eikonal.eikon | eikon-mode | eikon | `.eikon` 页面、`eikon-mode`、嵌入文档引用；旧 `.eik` 已退役 |
 | pdf | eikonal.pdf | 0.4.0 | 13 | eikonal.pdf | eikonal.pdf | pdf-mode | – | 只读 PDF 页面查看器（`editor-page` 产物观察） |
 | ebib | eikonal.ebib | 0.4.0 | 13 | eikonal.ebib + eikonal.ebib.ui | eikonal.ebib.ui | ebib-mode, ebib-entry-mode, bibtex-mode | bib | BibTeX/BibLaTeX 数据库管理（核心 + UI 两个系统） |
 | latex | eikonal.latex | 0.4.0 | 13 | eikonal.latex | eikonal.latex | latex-mode | tex, ltx, latex | LaTeX ↔ `.eikon` 无损往返、physics.sty、`.bbl` 生成 |

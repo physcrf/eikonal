@@ -45,7 +45,7 @@
    `register-document-object-kind` 登记。`document-object-kind` 是共同词汇，
    具体类由扩展提供。块 kind 同理，但共同块词汇（heading/list/quote/code/table/…）
    由 core 侧共享系统定义，语言包只扩展、不另起节点类族（[UD1](archive/2026-11-UD1-unified-document.md)）。
-5. **格式是同一套 document 模型的序列化**（已落地，见 §6）。`.eikon` 页面（v3；旧 `.eik` 只读 legacy）、
+5. **格式是同一套 document 模型的序列化**（已落地，见 §6）。`.eikon` 页面（v3）、
    Markdown、纯文本都是 codec；纯文本是只有 text-run / line-break 的退化 document，
    Markdown 不是另一套文档模型。Markdown 的源码保真由 codec 的 raw span 承担，
    不是把 buffer 文本当第二份真相。

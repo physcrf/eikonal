@@ -92,7 +92,7 @@ sbcl --non-interactive --load check-document-model.lisp
 | `check-document-capabilities` | mode 的 document 能力/codec、session-edit 的事务与拒绝边界（Phase A） |
 | `check-document-editor` | 可编辑 document 视图的文本编辑原语：插入/退格/Delete/跨节点/undo |
 | `check-document-editor-window` | 可编辑 document 窗口 frame/display/光标/命令写回（离屏） |
-| `check-document-eik` | `.eikon` / legacy `.eik` 序列化、富文本/公式/图片往返 |
+| `check-document-page` | `.eikon` 页面序列化、富文本/公式/图片往返 |
 | `check-document-format-retire` | 包退役时按登记包摘掉 document-format |
 | `check-document-model` | 节点/位置/范围/注解/片段、缓冲区投影与写路径 |
 | `check-storage-boundary` | DS1 存储边界：GUI/base 零 cluffer 引用、text-editing 的 `c:` 上限为 0 |

@@ -53,8 +53,8 @@ agent 侧的自省规划见 eikonal.harness 的 `docs/platform-introspection-pla
 
 - **编辑**：打字与光标、命令与键绑定、多窗口 / 分区 / 切缓冲区。
 - **内置对象**：文本、富文本、图片、公式、链接；能逐字编辑，也能作为整体指认。
-- **多种序列化**：纯文本（UTF-8）、Markdown、文档页面（`.eikon` 默认；`.eik` 只读
-  legacy）都是同一套 document 模型的 codec；UD1 起 `.md` 也走树文档 + 源保真。
+- **多种序列化**：纯文本（UTF-8）、Markdown、文档页面（`.eikon`）都是同一套
+  document 模型的 codec；UD1 起 `.md` 也走树文档 + 源保真。
   格式不决定节点模型。
 - **聊天**：每个目录/文件对象挂一条 AI 会话；聊天是语言中立的后端协议，
   harness 是可选的同进程后端。
@@ -263,8 +263,7 @@ kind 由对应包在加载时登记。
 - **纯文本**（UTF-8）：退化 document（text-run + line-break），写出去就是正文本身。
 - **Markdown**：`markdown-mode` 的 codec；树文档 + raw span，未编辑区域逐字节保留
   （[UD1](archive/2026-11-UD1-unified-document.md)）。
-- **文档页面**：`.eikon`（v3，默认）与 legacy `.eik`（只读）。一个页面写成**可运行的
-  Lisp 形式**，载入即执行：
+- **文档页面**：`.eikon`（v3）。一个页面写成**可运行的 Lisp 形式**，载入即执行：
 
 ```lisp
 (eikonal.base:document
@@ -275,7 +274,7 @@ kind 由对应包在加载时登记。
 
 元素是字符串、`:line`、块与对象；对象写成自己的构造函数名加参数，由 CL 标准的
 `make-load-form` 给出。页面从 document 的节点 + 注解序列化，纯文本是退化 document；
-`.eik` 只按 legacy 只读打开，不再写回。因为打开页面等于执行 Lisp，只应打开信得过的文件。
+旧 `.eik` 后缀已退役（2026-11-14），按普通纯文本打开。因为打开页面等于执行 Lisp，只应打开信得过的文件。
 
 ### 3.6 聊天
 

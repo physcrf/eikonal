@@ -16,7 +16,6 @@
   unregister-file-type
   define-file-association
   define-interpreter-mode
-  document-format-legacy-p
   register-document-format
   unregister-document-format
   document-format-for-path

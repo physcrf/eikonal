@@ -56,7 +56,7 @@
    #:register-document-object-kind
    #:unregister-document-object-kind
    #:*builtin-document-object-kinds*
-   ;; Compatibility entry: forwards once eikonal.link is loaded.  An old .eik
+   ;; Compatibility entry: forwards once eikonal.link is loaded.  An old page
    ;; make-link form becomes a :FOREIGN placeholder when it is not, so reading
    ;; never reaches this function.
    #:make-link

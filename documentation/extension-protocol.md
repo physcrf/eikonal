@@ -102,7 +102,7 @@ core 里仍然有具体插件的知识，不只是 math：
 ### 2.2 非目标
 
 - 不做真正的热卸载：ASDF 没有 unload，CLOS 方法会留在镜像里；只能撤注册表。
-- 不把 `.eikon` / `.eik` 改成非 Lisp 数据格式；`make-load-form` 继续是序列化边界。
+- 不把 `.eikon` 改成非 Lisp 数据格式；`make-load-form` 继续是序列化边界。
 - 不引入沙箱/权限模型；可选包仍是用户权限下的 Lisp 代码。
 - 不要求所有主题文件都不出现插件 face 名；主题是数据，插件负责定义默认值。
 - 不为了抽象而删除 `:plain-text` / `:rich-text` / `:foreign` 这三个 core 词汇。
@@ -403,7 +403,7 @@ provider”；不再 `(find-package "PDF")`。`platform-render-page` 这个 API 
 2. **P2：chat 的 Markdown resolver 上下文**（[message-node.lisp](../code/chat/message-node.lisp#L220-L240)）。
    用 `find-symbol` + `progv` 绑 `*INLINE-RESOLVER-CONTEXT*`，没做成注册式协议。
 3. **P2：`eikonal.document:make-link` 兼容入口 + file-io 旧构造名表**（[objects.lisp](../code/document/objects.lisp#L240-L260)）。
-   阶段 5 的兼容层，旧 `.eik` 还要能读。
+   阶段 5 的兼容层，旧页面（v1/v2）还要能读。
 4. **P3：`platform-render-page` 的错误文案点名 `eikonal.pdf`**（[platform.lisp](../code/gui/clim-esa/platform.lisp#L440-L450)）。
    只是提示文字，不参与分派。
 5. **P3：注释/文档/测试里的 math/link/image 示例**。不参与运行，但会影响
@@ -552,7 +552,7 @@ eikon 的 kind 撤登记、`document-node-capability` 里硬编码的 `:link` / 
 - 删除 `link-package-loaded-p` / `%migrated-constructor-p` 的 link 特例；
   `file-io` 改为通用 `register-legacy-constructor` 数据表。
   旧 `eikonal.document:make-link` / `MAKE-LINK-NODE` 的映射仍作为迁移数据保留在
-  core，等旧 `.eik` 只读窗口结束后删除。
+  core；旧 `.eik` 后缀已退役，旧 `.eikon` v1/v2 页面仍可能带这些构造名。
 - 缺包读取保持 `foreign-object` 占位；文件头声明依赖
   `;;; eikonal-requires: math` 与自动加载仍未做。
 - 不把“读到 `eikonal.math:` 就自动加载”做成 core 的硬编码；如要做，走通用
@@ -560,9 +560,9 @@ eikon 的 kind 撤登记、`document-node-capability` 里硬编码的 `:link` / 
 
 **验收**
 
-- `.eik` 里 link/math/image 构造名在包缺失时仍原样保存为 `foreign-object`。
+- `.eikon` 页面里的 link/math/image 构造名在包缺失时仍原样保存为 `foreign-object`。
 - 加载对应包后，重新打开页面得到真实对象。
-- 旧 `.eik` 的 `eikonal.document:make-link` 行为与当前一致。
+- 旧页面里的 `eikonal.document:make-link` 行为与当前一致。
 
 ### 阶段 6：清单、文档、API 收口
 
@@ -616,7 +616,7 @@ find-platform-provider
 | `platform-formula-path` | math 的 `document-object-details` |
 | `call-with-image-auto-fit` | 4.7 的通用宽度协议 |
 | chat 的 `*markdown-math-resolver*` 等 | 统一 resolver 注册表 |
-| `eikonal.document:make-link` | 保留一个兼容期，或移到 link 包；旧 `.eik` 仍走 foreign |
+| `eikonal.document:make-link` | 保留一个兼容期，或移到 link 包；旧页面仍走 foreign |
 
 删除导出符号是 breaking change：按仓库规则升 API 版本，并在
 [../CHANGELOG.md](../CHANGELOG.md) 与 [extending.md](extending.md) 写迁移说明。
@@ -661,7 +661,7 @@ find-platform-provider
 - `make check`、`make audit`；
 - 各插件 `make test`（math/image/markdown/link/eikon/latex/ebib/pdf/smex）；
 - 跨仓 `make packages` / `check-package-runtime`；
-- `.eikon` / `.eik` 往返审计；
+- `.eikon` 往返审计；
 - 主题切换与未知 face 审计。
 
 ## 10. 风险与开放问题
@@ -678,7 +678,7 @@ find-platform-provider
   插件未加载时查询不报错（`content-face-*` / fallback）。
 - **图片宽度协议**：4.7 需要单独设计；如果处理不好，会把 image 专用逻辑变成
   core 的通用复杂度。
-- **文件自动加载**：从 `.eik` 里的包名自动加载已安装包，涉及可预测性与安全边界；
+- **文件自动加载**：从页面里的包名自动加载已安装包，涉及可预测性与安全边界；
   默认不做，优先用文件头声明或应用预加载。
 
 ### 10.2 开放问题
@@ -693,7 +693,7 @@ find-platform-provider
    本计划倾向后者 + 插件 `defface` 默认值。
 5. 清单 `:provides` 的 `:object-kinds` 等键是否值得做？如果做，需要防清单/代码
    漂移的审计；不做也不影响扩展。
-6. `eikonal.document:make-link` 的兼容期多长？旧 `.eik` 只读窗口结束后可以删除。
+6. `eikonal.document:make-link` 的兼容期多长？旧 `.eik` 已退役，剩余兼容面只为旧页面服务。
 
 ## 11. 附录
 

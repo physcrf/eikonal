@@ -123,7 +123,7 @@ NIL，界面层给 document-surface-pane 加方法。")
              :reader session-backend)
    (%view-state :initarg :view-state :initform (make-view-state)
                 :reader session-view-state)
-   ;; 只读 header（.eik）或文件权限给的只读；与 mode 能力是两道独立的门。
+   ;; 只读 header（.eikon）或文件权限给的只读；与 mode 能力是两道独立的门。
    (%read-only-p :initarg :read-only :initform nil :accessor session-read-only-p))
   (:documentation
    "surface 与 backend 之间唯一的一层：内容（document）、能力（mode）、来源
@@ -147,7 +147,7 @@ SESSION-UNDO）。之前用本地栈，一条命令里多次 SESSION-EDIT 会重
   "为 DOCUMENT 造一个 session；BACKEND 缺省 `:TREE`。
 
 MODE 为 NIL 表示 fundamental 行为（纯文本能力）。READ-ONLY 为真时 SESSION-EDIT 拒绝
-所有编辑操作（`:SELECT` / `:COPY` 仍允许）；`.eik` 的只读 header 走这一条。只读的
+所有编辑操作（`:SELECT` / `:COPY` 仍允许）；`.eikon` 的只读 header 走这一条。只读的
 builder document 用 `:BUILDER`，它的写入口会报 `DOCUMENT-IMMUTABLE-ERROR`。"
   (make-instance 'document-session
                  :document document

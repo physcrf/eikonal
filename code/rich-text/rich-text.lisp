@@ -68,7 +68,7 @@ so saving writes the run back as several adjacent runs instead of losing it."
                              :cursor (api:point buffer)))
 
 ;;; ---------------------------------------------------------------------------
-;;; A run in an .eik file: MAKE-LOAD-FORM
+;;; A run in an .eikon file: MAKE-LOAD-FORM
 ;;; ---------------------------------------------------------------------------
 ;;;
 ;;; The text and the attributes, each attribute value through the value codec so

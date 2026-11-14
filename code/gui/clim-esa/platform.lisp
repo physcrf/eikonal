@@ -195,7 +195,7 @@ DOCUMENT-OBJECT-DETAILS（例如公式的 :formula-path）。核心不认识具�
   "DOCUMENT 有没有未保存的改动。
 
 BUFFER 用页面形式跟落盘那份比（`BUFFER-MODIFIED-P`）；tree document（`.eikon` /
-`.eik`）走 `TREE-DOCUMENT-MODIFIED-P` 的落盘快照对比。帮助/聊天这类内存投影没有
+`.eikon`）走 `TREE-DOCUMENT-MODIFIED-P` 的落盘快照对比。帮助/聊天这类内存投影没有
 「盘上那份」，一律 NIL。
 
 以前这里只调 `BUFFER-MODIFIED-P`：它只接受 buffer，tree document 进来会报错，又被

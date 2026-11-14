@@ -43,7 +43,7 @@
         (t
          (values (subseq text 0 colon) (subseq text (1+ colon))))))))
 
-;;; Legacy constructor names: old `.eik` pages say (eikonal.document:make-link ...)
+;;; Legacy constructor names: old pages say (eikonal.document:make-link ...)
 ;;; while the implementation now lives in eikonal.link.  The migration table is
 ;;; data, not a branch in FILE-IO; a package may add its own row when loaded.
 (defparameter *legacy-constructors*

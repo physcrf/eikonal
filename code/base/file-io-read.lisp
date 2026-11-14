@@ -32,7 +32,7 @@
                                 (warn "~a 的 eikonal-version 读不懂（~s），按版本 1 读。"
                                       line text))
                                ((> version +document-format-version+)
-                                (error "这个 .eik 的格式版本是 ~d，本编辑器只认到 ~d。"
+                                (error "这个 .eikon 的格式版本是 ~d，本编辑器只认到 ~d。"
                                        version +document-format-version+)))))
                       ((search "eikonal-read-only:" line)
                        (setf read-only-p t))))
@@ -52,7 +52,7 @@
         (value nil)
         (any-p nil))
     ;; 按**顶层形式**读：先截原文，再决定照常 read+eval 还是走缺包占位。这样
-    ;; `.eik` 开头若先 (asdf:load-system "eikonal.link")，后面的形式就能看到真包。
+    ;; `.eikon` 开头若先 (asdf:load-system "eikonal.link")，后面的形式就能看到真包。
     (loop
       (multiple-value-bind (text eof-p) (%scan-form stream)
         (when eof-p (return))
@@ -62,16 +62,15 @@
                   any-p t)
             (let ((form (read-from-string text)))
               (when (and (consp form) (eq (first form) :eikonal-document))
-                (error "这是旧格式的 .eik（头是 :EIKONAL-DOCUMENT）：现在的一份 .eik 是一个~@
-                        可运行的页面形式 (eikonal.base:document 元素…)。用这个编辑器打开~@
-                        再存一次即可。"))
+                (error "这是旧格式（头是 :EIKONAL-DOCUMENT）：现在的一份 .eikon 是一个~@
+                        可运行的页面形式 (eikonal.base:document 元素…)。"))
               (setf value (eval form)
                     any-p t)))))
     (unless any-p
       (error "这个文件是空的：里面没有页面。"))
     (unless (typep value 'document)
       (error "这个文件跑完给出的是 ~s，不是一个页面。~@
-              一个 .eik 的最后那个形式该是 (eikonal.base:document 元素…)。"
+              一个 .eikon 的最后那个形式该是 (eikonal.base:document 元素…)。"
              value))
     (when read-only-p
       (setf (document-read-only-p value) t))
@@ -80,7 +79,7 @@
 (defun load-document (path)
   "载入 PATH 上的那个页面：**跑它**，返回页面本身。
 
-`.eik` 是可执行文件，所以这里与 LOAD 一样会执行文件里的代码（`*PACKAGE*` 绑在 CL-USER
+`.eikon` 是可执行文件，所以这里与 LOAD 一样会执行文件里的代码（`*PACKAGE*` 绑在 CL-USER
 上、`#.` 与函数调用都照跑）。与 LOAD 的两点不同：不去找同名编译文件、不打印载入日志 ——
 最要紧的是**返回页面本身**（CL 的 LOAD 按标准只回报「加载成功」，SBCL 给的是 T，拿不到
 形式的值；要那个值就得自己读一个形式、求值一个形式，那正是这里做的事）。"

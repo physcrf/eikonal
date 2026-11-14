@@ -69,7 +69,7 @@
 | [typesetting.md](typesetting.md) | 文本排版内核：盒、metrics、查询、增量、分页/块盒、扩展点 | current |
 | [chat.md](chat.md) | 聊天模型、窗格、后端、按键 | current |
 | [dired.md](dired.md) | dired 目录编辑器：数据模型、键位、文件操作与阶段 | current |
-| [eikon-mode.md](eikon-mode.md) | `.eikon` 全量文档模式、格式 v3、嵌入文档；目标是与 `.md` 共用同一套 document 模型，页面是 codec | current |
+| [eikon-mode.md](eikon-mode.md) | `.eikon` 全量文档模式、格式 v3、嵌入文档；旧 `.eik` 已退役 | current |
 | [image.md](image.md) | 图片对象、位图/SVG 后端、缓存/尺寸/插入与 PDF 边界 | design（P0–P5 已落地，PDF 边界仍设计） |
 | [link-system.md](link-system.md) | 链接对象/文本链接、打开入口、点击/跟随、编辑与主题 | current |
 | [soft-wrap.md](soft-wrap.md) | 软换行：断行机会、贪心规则、与行粒度的边界 | design（前两个切片已落地） |

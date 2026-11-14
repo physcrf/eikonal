@@ -33,8 +33,6 @@
                 #:document-format-writer
                 #:document-format-serializer
                 #:document-format-form-function
-                #:document-format-legacy
-                #:document-format-legacy-p
                 #:document-format-suggested-extension
                 #:register-document-format
                 #:unregister-document-format
@@ -574,7 +572,6 @@
    #:unregister-file-type
    #:define-file-association
    #:define-interpreter-mode
-   #:document-format-legacy-p
    #:register-document-format
    #:unregister-document-format
    #:document-format-for-path

@@ -90,7 +90,7 @@ placeholder label.  NODE-PLAIN-TEXT uses it for inline-object nodes.")
 ;;; Compatibility entry for the old built-in link constructor
 ;;; ---------------------------------------------------------------------------
 ;;;
-;;; LINK-OBJECT moved to eikonal.link.  Old `.eik` pages and old callers still say
+;;; LINK-OBJECT moved to eikonal.link.  Old `.eikon` pages and old callers still say
 ;;; (eikonal.document:make-link ...), so the name stays here and forwards to the
 ;;; package when it is loaded.  Without it the callers get a sentence instead of
 ;;; an undefined-function error.
@@ -103,11 +103,11 @@ placeholder label.  NODE-PLAIN-TEXT uses it for inline-object nodes.")
   "Compatibility entry for the link constructor that now lives in eikonal.link.
 
 With the link package loaded this forwards to EIKONAL.LINK:MAKE-LINK.  Without it
-it signals an error telling the caller to load the package; reading an old `.eik`
+it signals an error telling the caller to load the package; reading an old `.eikon`
 page does not call this (the page keeps the form as a :FOREIGN object instead)."
   (let* ((package (find-package "EIKONAL.LINK"))
          (symbol (and package (find-symbol "MAKE-LINK" package))))
     (unless (and symbol (fboundp symbol))
-      (error "链接对象现在由 eikonal.link 提供：请先加载 link 包（旧 .eik 里的 ~
+      (error "链接对象现在由 eikonal.link 提供：请先加载 link 包（旧页面里的 ~
               (eikonal.document:make-link ...) 形式会原样保留为缺包占位对象）。"))
     (funcall symbol label url :title title)))

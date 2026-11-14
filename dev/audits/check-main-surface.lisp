@@ -12,7 +12,7 @@
 (load (merge-pathnames "audit-support.lisp" *load-truename*))
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.editor" :silent t)
-  ;; `.eikon` / `.eik` 的格式由 eikon 包注册；核心只留通用 tree document。
+  ;; `.eikon` 的格式由 eikon 包注册；核心只留通用 tree document。
   (ql:quickload "eikonal.eikon" :silent t))
 
 (defun make-buffer (&optional (text ""))
@@ -838,9 +838,9 @@
                     (null (eikonal.editor.base::autosave-buffer clean))))
            (let ((page (text-mode-buffer "page")))
              (setf (eikonal.esclados.buffer:filepath page)
-                   (merge-pathnames "page.eik" root)
+                   (merge-pathnames "page.eikon" root)
                    (eikonal.base:buffer-file-format page) :document)
-             (check ".eik 页面不自动保存"
+             (check ".eikon 页面不自动保存"
                     (null (eikonal.editor.base::autosave-buffer page))))
            (check "没有文件的缓冲区不自动保存"
                   (null (eikonal.editor.base::autosave-buffer

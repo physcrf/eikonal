@@ -109,7 +109,6 @@
 | `.txt` | 退化 document（text-run + line-break） | 纯文本 codec | 纯文本 |
 | `.md` | 同一套 document 模型（树文档） | Markdown codec；未编辑节点带 raw span，编辑只改被碰的 span | Markdown 源码，未改区域逐字保留 |
 | `.eikon` | 同一套 document 模型（各自一棵树） | 页面 codec；节点/块/对象 | `.eikon` 页面（v3） |
-| `.eik`（legacy） | 同一套 document 模型（只读） | 只读打开；不写回 | 不保存 |
 | 只读面板 | builder / 会话 document | 直接 document | 不保存 |
 
 **Markdown 为什么是"无损 codec"而不是"源码真相"**：`.md` 的 round-trip 要求高，
@@ -121,7 +120,7 @@ UD1 Stage 2 起 buffer + blocks 双真相已删除；当前实现就是树文档
 
 **已落地：`.eikon` 与 `.md` 是同一套模型的两种 codec**：`.eikon` 是 eikonal 自己的页面格式，
 本来就允许对象、块和注解；打开时构造 document，保存时序列化。它和 `.md` 的差异是
-mode/codec，不是节点模型。`.eik` 是只读 legacy。
+mode/codec，不是节点模型。旧 `.eik` 后缀已退役（按纯文本打开）。
 
 ## 4. Mode 能力模型
 

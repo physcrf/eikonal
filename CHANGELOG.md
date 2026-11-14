@@ -5,6 +5,12 @@
 
 ## 未发布
 
+- **旧 `.eik` 后缀退役（2026-11-14）**：`eikonal.eikon` 只再注册 `.eikon`；
+  删除 `document-format` 的 `:legacy` 标志、`document-format-legacy-p`、
+  只读 legacy 打开/另存提示与相关审计。旧 `.eik` 文件按普通纯文本打开，不再解析为
+  document；要保留对象结构，改名为 `.eikon` 后打开。页面 codec 与 v1/v2 版本兼容
+  不变；`eikonal.api` 导出 361 → 360（stable 121 / experimental 82 / internal 157），
+  签名基线重写。
 - **门禁 core 加速**：`./dev/check-all.sh --core` 用 `dev/audits/core-safe.txt`
   白名单让 120/140 个审计从 `_eikonal-fasl/eikonal.core` 启动，跳过每次的
   Quicklisp + workspace 扫描；core 缺失/stale 时打印 `CORE-OFF` 回退源码。

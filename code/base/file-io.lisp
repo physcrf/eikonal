@@ -5,10 +5,10 @@
 ;;;
 ;;;   * **纯文本**：一行行的字符，写出去就是正文本身（WRITE-BUFFER-TO-STREAM，
 ;;;     读回来是老早就有的 FILL-BUFFER-FROM-STREAM）；
-;;;   * **eikonal 文档**（后缀 `.eik`，见 DOCUMENT-FILE-P）：一个**页面**，写成一个
+;;;   * **eikonal 文档**（后缀 `.eikon`，见 DOCUMENT-FILE-P）：一个**页面**，写成一个
 ;;;     **可以直接运行的 Lisp 形式** —— 载入它就是跑它，跑完得到一个页面对象。
 ;;;
-;;; 格式（`.eik`）：
+;;; 格式（`.eikon`）：
 ;;;
 ;;;   (eikonal.base:document
 ;;;     "第一行"
@@ -40,7 +40,7 @@
 (defparameter +document-file-type+ "eikon"
   "默认文档后缀的建议名；真正的后缀 → 格式映射在 `*DOCUMENT-FORMATS*`。
 
-核心不注册任何具体后缀：`.eikon` / `.eik` 由 `eikonal.eikon` 包登记。这个变量只给
+核心不注册任何具体后缀：`.eikon` 由 `eikonal.eikon` 包登记。这个变量只给
 「新文件建议什么名字」用，不参与分派。")
 
 (defparameter +document-format-version+ 3
@@ -55,7 +55,7 @@ v1/v2 旧页面仍然照读。")
 `:DOCUMENT` 是注册的页面格式（由 `REGISTER-DOCUMENT-FORMAT` 自动登记），`:TEXT` 是
 UTF-8 纯文本，没登记的后缀也按纯文本。扩展可以 `REGISTER-FILE-FORMAT` 一种新的容器/
 二进制格式；真正的读写在界面层的 FILES.LISP，那里按这里给出的格式分派，不再写死
-`(if document ...)`。核心自己不再登记 `.eik` / `.eikon`。")
+`(if document ...)`。核心自己不再登记 `.eikon`。")
 
 (defun register-file-format (types format)
   "把后缀 TYPES（字符串或列表）登记成 FORMAT，返回 FORMAT。
@@ -99,7 +99,7 @@ UTF-8 纯文本，没登记的后缀也按纯文本。扩展可以 `REGISTER-FIL
   "PATH 是不是一个已注册的页面文档（后缀不分大小写）。
 
 只看名字，不碰磁盘 —— 该不该读、该不该写都由它决定，所以打不开文件时也要问得出来。
-核心不注册具体后缀；`.eikon` / `.eik` 是否算页面由 `eikonal.eikon` 包决定。"
+核心不注册具体后缀；`.eikon` 是否算页面由 `eikonal.eikon` 包决定。"
   (eq (file-format-for-path path) :document))
 
 ;;; ---------------------------------------------------------------------------
@@ -111,7 +111,7 @@ UTF-8 纯文本，没登记的后缀也按纯文本。扩展可以 `REGISTER-FIL
    (%read-only-p :initform nil :accessor document-read-only-p))
   (:documentation "一个页面：一串文档对象（字符串、`:LINE`、行内对象）。
 
-`.eik` 文件跑完给出的就是它（见 LOAD-DOCUMENT-FROM-STREAM），插进缓冲区那一步交给
+`.eikon` 文件跑完给出的就是它（见 LOAD-DOCUMENT-FROM-STREAM），插进缓冲区那一步交给
 界面的 INSERT-DOCUMENT（吃的是 DOCUMENT-ELEMENTS）。"))
 
 (defun make-document-page (&rest elements)
@@ -121,7 +121,7 @@ UTF-8 纯文本，没登记的后缀也按纯文本。扩展可以 `REGISTER-FIL
 (defun document (&rest elements)
   "造一个页面。
 
-**这是 `.eik` 文件里那个形式的名字**：文件内容就是 `(eikonal.base:document 元素…)`，
+**这是 `.eikon` 文件里那个形式的名字**：文件内容就是 `(eikonal.base:document 元素…)`，
 所以载入文件得到的正是这里造出来的对象。类名与方法同名是有意的（CL 里类与函数是两个
 命名空间）：写文件时看见的就是这个函数，看到它的名字就知道文件跑完会得到什么。"
   (make-instance 'document :elements elements))
@@ -138,7 +138,7 @@ UTF-8 纯文本，没登记的后缀也按纯文本。扩展可以 `REGISTER-FIL
   (:documentation
    "BUFFER 的全部正文，一个字符串。行与行之间补上换行 —— document 的一行不含换行符。
 
-行内的对象不参与纯文本；要原样保住它们，存成 .eik（见 DOCUMENT-OF-BUFFER）。"))
+行内的对象不参与纯文本；要原样保住它们，存成 .eikon（见 DOCUMENT-OF-BUFFER）。"))
 
 (defmethod buffer-text ((document doc:document))
   "document 是存储时的正文：纯文本路径直接取退化 document 的纯文本。"
@@ -150,7 +150,7 @@ UTF-8 纯文本，没登记的后缀也按纯文本。扩展可以 `REGISTER-FIL
 (defun buffer-modified-p (buffer)
   "BUFFER 的正文和它上一次跟盘打交道时的那份是不是不一样。
 
-**比的不是字符串，是页面形式**（DOCUMENT-FORM 的规范形式）：`.eik` 的缓冲区里有对象，
+**比的不是字符串，是页面形式**（DOCUMENT-FORM 的规范形式）：`.eikon` 的缓冲区里有对象，
 按字符串比会把公式印成 `#<FORMULA …>`，改没改看不出来。
 
 从没读过也没写过的缓冲区算「不一样」—— 它的正文一个字都还没落过盘（SAVED-DOCUMENT

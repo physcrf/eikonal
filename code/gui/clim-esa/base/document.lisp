@@ -13,7 +13,7 @@
 ;;;     (list "Euler: " (math (= (+ (^ e (list i pi)) 1) 0)) :line
 ;;;           (make-rich-text " in bold" :text-style (make-text-style :serif :bold 14))))
 ;;;
-;;; These three spellings are the ones the `.eik` file format uses as well (see
+;;; These three spellings are the ones the `.eikon` file format uses as well (see
 ;;; EIKONAL.BASE's FILE-IO.LISP): strings and `:line` are self-evaluating, so a
 ;;; document is both the sequence of objects a buffer is filled from and a
 ;;; runnable form that yields a page.
@@ -55,7 +55,7 @@
   "Insert STRING at CURSOR, splitting lines at `#\Newline` / `#\Return`.
 
 The text becomes text-run / line-break nodes and goes through
-BASE:INSERT-NODES-AT-CURSOR, so the `.eik` reader, help text and object insertion
+BASE:INSERT-NODES-AT-CURSOR, so the `.eikon` reader, help text and object insertion
 all use the same node -> item and decoration arithmetic as typing.  A CRLF counts
 as one break.
 
@@ -87,7 +87,7 @@ objects; the framework knows text and line breaks.")
   (:method (buffer cursor (object string))
     (values :text (insert-characters buffer cursor object)))
   (:method (buffer cursor (object (eql :line)))
-    "A line break.  `:line` is self-evaluating, which is why an .eik file can
+    "A line break.  `:line` is self-evaluating, which is why an .eikon file can
 carry it as a form of its own."
     (base:insert-nodes-at-cursor buffer cursor
                                  (list (eikonal.document:make-line-break)))
@@ -95,7 +95,7 @@ carry it as a form of its own."
   (:method (buffer cursor (object cons))
     ;; A cons is a group: a nested sequence of objects.  (The older `(:line)`
     ;; spelling still works -- it is a group of one -- but `:line` is the one to
-    ;; write, and the one .eik files contain.)
+    ;; write, and the one .eikon files contain.)
     (insert-document buffer object :cursor cursor)
     :group))
 

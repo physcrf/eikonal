@@ -1,4 +1,4 @@
-;;; 顶层形式扫描：把 .eik 原文按形式抄下来，供缺包占位读取使用。
+;;; 顶层形式扫描：把 .eikon 原文按形式抄下来，供缺包占位读取使用。
 ;;; 调用者见 FILE-IO-READ.LISP 与 FILE-IO-FOREIGN.LISP。
 (cl:in-package #:eikonal.base)
 
@@ -7,7 +7,7 @@
 ;;; 缺包占位：读一个形式
 ;;; ---------------------------------------------------------------------------
 ;;;
-;;; `.eik` 是可执行 Lisp：`(eikonal.image:make-image ...)` 在 image 包缺失时，`read`
+;;; `.eikon` 是可执行 Lisp：`(eikonal.image:make-image ...)` 在 image 包缺失时，`read`
 ;;; 就报 package-not-exist，`eval` 的 handler 根本轮不到。所以读的一侧先按**顶层
 ;;; 形式**把原文截下来，再看这一形式里有没有「包不存在的限定符号」或「搬走了的旧
 ;;; 构造名」：

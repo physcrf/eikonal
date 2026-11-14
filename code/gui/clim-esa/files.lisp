@@ -2,7 +2,7 @@
 ;;;
 ;;; 两种外部表示，**由后缀分派**（见 eikonal.base 的 DOCUMENT-FILE-P）：
 ;;;
-;;;   * `.eik` —— eikonal 文档：一个页面，写成可运行的形式。读它**就是跑它**（跑完
+;;;   * `.eikon` —— eikonal 文档：一个页面，写成可运行的形式。读它**就是跑它**（跑完
 ;;;     得到一个页面，见 eikonal.base 的 LOAD-DOCUMENT-FROM-STREAM），公式这样的行内
 ;;;     对象原样保住；
 ;;;   * 其余 —— 纯文本，按 UTF-8 读写。
@@ -18,7 +18,7 @@
 ;;; file-io.lisp 里那一段。
 ;;;
 ;;; **为什么不用 ESCLADOS 的 FRAME-MAKE-BUFFER-FROM-STREAM / FRAME-SAVE-BUFFER-TO-STREAM**：
-;;; 那一对协议只看流、不看路径，而格式正是**由路径的后缀**定的（.eik 还是纯文本），
+;;; 那一对协议只看流、不看路径，而格式正是**由路径的后缀**定的（.eikon 还是纯文本），
 ;;; 拿不到路径就分派不了。所以这里的入口是路径，不是流。
 (cl:in-package #:eikonal.editor.base)
 
@@ -29,7 +29,7 @@
 (defun path-file-format (path)
   "PATH 该按哪种外部表示读写；由 BASE:*FILE-FORMATS* 按后缀决定。
 
-默认只有 :DOCUMENT（.eik）与 :TEXT（纯文本）；扩展用 BASE:REGISTER-FILE-FORMAT 登记
+默认只有 :DOCUMENT（.eikon）与 :TEXT（纯文本）；扩展用 BASE:REGISTER-FILE-FORMAT 登记
 新的格式，再在下面 READ-PATH-INTO-BUFFER / %WRITE-BUFFER-TO-STREAM 里加一个 case 分支。
 "
   (base:file-format-for-path path))
@@ -47,7 +47,7 @@ needing a sidecar state file.
 (defun refresh-buffer-read-only (buffer)
   "Re-check BUFFER's file permissions; a now-unwritable file becomes read-only.
 
-Does not clear a read-only flag that came from the file's own `.eik` header: it only
+Does not clear a read-only flag that came from the file's own `.eikon` header: it only
 adds the filesystem-level refusal.
 "
   (let ((path (and buffer (buffer-file buffer))))
@@ -71,10 +71,10 @@ adds the filesystem-level refusal.
         (funcall function))))
 
 (defun read-path-into-buffer (buffer path)
-  "把 PATH 的正文读进 BUFFER（.eik 走文档、其余按 UTF-8 纯文本），读完就算「盘上那份」。
+  "把 PATH 的正文读进 BUFFER（.eikon 走文档、其余按 UTF-8 纯文本），读完就算「盘上那份」。
 
-`.eik` 那一支是**载入并运行**：文件跑完给出一个页面，把它的元素插进缓冲区（见
-eikonal.base 的 LOAD-DOCUMENT）。所以打开一个 .eik 与 `(load \"…\")` 是一回事 —— 它是
+`.eikon` 那一支是**载入并运行**：文件跑完给出一个页面，把它的元素插进缓冲区（见
+eikonal.base 的 LOAD-DOCUMENT）。所以打开一个 .eikon 与 `(load \"…\")` 是一回事 —— 它是
 可执行文件，只该打开信得过的（见 file-io.lisp 文件头那段）。
 
 BUFFER 得是空的：这是「打开一个文件」，不是「往现在这块里插」—— 落盘的标签页都是新造
@@ -96,7 +96,7 @@ BUFFER 得是空的：这是「打开一个文件」，不是「往现在这块�
                    (base:document-read-only-p document)))
            (with-open-file (in path :direction :input :external-format :utf-8)
              (base:fill-buffer-from-stream cursor in))))))
-  ;; 文件系统层面的只读（chmod -w）直接反映到缓冲区；.eik 头里的标志已在上面的分支设过。
+  ;; 文件系统层面的只读（chmod -w）直接反映到缓冲区；.eikon 头里的标志已在上面的分支设过。
   (unless (file-writable-p path)
     (setf (base:buffer-read-only-p buffer) t))
   (base:note-buffer-saved buffer)
@@ -115,12 +115,12 @@ BUFFER 得是空的：这是「打开一个文件」，不是「往现在这块�
       (base:write-buffer-to-stream buffer stream)))
 
 (defun write-buffer-to-path (buffer path)
-  "把 BUFFER 的正文写进 PATH（.eik 走文档、其余按 UTF-8 纯文本），并把它记成「盘上那份」：
+  "把 BUFFER 的正文写进 PATH（.eikon 走文档、其余按 UTF-8 纯文本），并把它记成「盘上那份」：
 filepath 换成 PATH、写盘时间记下、改动归零。返回 PATH。
 
 **先写同目录临时文件，成功后再 rename**。以前这里直接 `:supersede` 打开目标文件，SBCL
 在打开那一刻就把旧文件截断了；随后某个对象的 MAKE-LOAD-FORM 一报错，用户手里就只剩
-一个空文件（实测：一个 208 字节的 .eik 插入 box-object 后保存，文件直接消失）。原子替换
+一个空文件（实测：一个 208 字节的 .eikon 插入 box-object 后保存，文件直接消失）。原子替换
 把「编码失败」与「已有文件」分开：失败只删临时文件，旧文件一个字节不动。
 
 临时文件 -> 原文件这一步还负责**保留权限位、跟随符号链接**：见
@@ -303,7 +303,7 @@ MAKE-FILE-BUFFER，正文是真读进来的。"
 
 (defun make-file-buffer (object &optional (frame eikonal.clim:*application-frame*))
   "给**文件**对象造标签页：名字取文件名（在 FRAME 里不重复）、filepath 记那条路径、
-正文从盘上读进来（.eik 走文档，其余按 UTF-8 纯文本，见 READ-PATH-INTO-BUFFER）。
+正文从盘上读进来（.eikon 走文档，其余按 UTF-8 纯文本，见 READ-PATH-INTO-BUFFER）。
 
 **filepath 要在读之前记上**：读的一侧（还有「改了没改」的判断、C-x C-s 存回哪儿）都是
 照 filepath 认这块缓冲区是哪个文件的。
@@ -333,16 +333,15 @@ MAKE-FILE-BUFFER，正文是真读进来的。"
          (member (eikonal.clim:frame-state frame) '(:enabled :shrunk))
          frame)))
 
-(defun tree-document-session-read-only-p (path document format)
-  "打开 tree 文档时的只读门：页面 header、legacy 格式或文件权限。"
+(defun tree-document-session-read-only-p (path document)
+  "打开 tree 文档时的只读门：页面 header 或文件权限。"
   (or (base:tree-document-read-only-p document)
-      (base:document-format-legacy-p format)
       (not (file-writable-p path))))
 
 (defun open-tree-document-path (path)
   "把一个已注册的 tree 文档打开成独立 document surface frame。
 
-页面里的对象不进 buffer 行：格式的 reader 读页面、建节点；只读 header/legacy 进 session
+页面里的对象不进 buffer 行：格式的 reader 读页面、建节点；只读 header 进 session
 的只读门。已经开着同一个路径就抬起来，不重复开。
 "
   (let* ((path (pathname path))
@@ -360,7 +359,7 @@ MAKE-FILE-BUFFER，正文是真读进来的。"
                                     (base:find-mode (base:document-format-mode format)))
                          :backend :tree
                          :read-only (tree-document-session-read-only-p
-                                     path document format)))
+                                     path document)))
                (frame (eikonal.editor.base:open-document-session
                        session
                        :title (file-namestring path))))
@@ -368,13 +367,7 @@ MAKE-FILE-BUFFER，正文是真读进来的。"
                 (acons path frame
                        (remove path *tree-document-frames*
                                :key #'car :test #'equal)))
-          (when (base:document-format-legacy-p format)
-            (mini:display-message
-             "打开旧格式 ~a（只读）；请另存为 .~a"
-             (file-namestring path)
-             (or (base:document-format-suggested-extension format) "新格式")))
-          (unless (base:document-format-legacy-p format)
-            (mini:display-message "打开：~a（document surface）" (namestring path)))
+          (mini:display-message "打开：~a（document surface）" (namestring path))
           object))))
 
 (defun open-raw-source (path)

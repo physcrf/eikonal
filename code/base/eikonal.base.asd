@@ -87,7 +87,7 @@
                (:file "file-io-foreign")
                (:file "file-io-read")
                (:file "file-io-write")
-               ;; 通用 tree document + 文件格式注册表。具体格式（.eikon/.eik）由
+               ;; 通用 tree document + 文件格式注册表。具体格式（.eikon）由
                ;; eikonal.eikon 包注册；核心不引用任何格式类。
                (:file "tree-document")
                ;; fragment → 缓冲区：粘贴时把节点变成 item、注解变成 decorations。

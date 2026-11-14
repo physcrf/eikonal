@@ -23,7 +23,7 @@
     "check-layout-authority.lisp"
     "check-document-format-retire.lisp"
     "check-document-capabilities.lisp"
-    "check-document-eik.lisp"
+    "check-document-page.lisp"
     "check-document-paths.lisp"
     "check-document-transaction.lisp"
     "check-document-properties.lisp"

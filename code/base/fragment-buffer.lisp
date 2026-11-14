@@ -22,7 +22,7 @@
 ;;; copy must not keep pointing at the source object (whose text goes stale the
 ;;; moment either copy is edited).  DOCUMENT-DECORATION-OBJECT is the existing
 ;;; hook for that: it rebuilds an extension's object from the current text, the
-;;; same hook `.eik` uses when it writes a page.
+;;; same hook `.eikon` uses when it writes a page.
 (cl:in-package #:eikonal.base)
 
 ;;; ---------------------------------------------------------------------------

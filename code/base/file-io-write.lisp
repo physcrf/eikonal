@@ -7,10 +7,10 @@
 ;;; ---------------------------------------------------------------------------
 
 (defparameter +document-read-only-header+ ";;; eikonal-read-only: t"
-  "Optional .eik header marking the file read-only when opened.")
+  "Optional .eikon header marking the file read-only when opened.")
 
 (defun write-document-to-stream (buffer stream)
-  "把 BUFFER 的正文写成一个页面形式（`.eik`）：一个可运行的形式 + 一行说明。
+  "把 BUFFER 的正文写成一个页面形式（`.eikon`）：一个可运行的形式 + 一行说明。
 
 `*PACKAGE*` 绑在 CL-USER 上，于是构造函数名统统带上包名（`eikonal.math:make-math-formula`）
 —— 文件里写的就是真名字，一眼看得出它怎么造出来，读回来也不会落到别的包上。"
@@ -22,7 +22,7 @@
     (format stream ";;; eikonal-version: ~d~%" +document-format-version+)
     (when (buffer-read-only-p buffer)
       (format stream "~a~%" +document-read-only-header+))
-    (format stream ";;; eikonal 文档（.eik）：一个页面。~%")
+    (format stream ";;; eikonal 文档（.eikon）：一个页面。~%")
     (format stream ";;; 载入它就是跑它 —— (load \"…\") 或 load-document-from-stream ~
                     拿到 (eikonal.base:document …) 那个对象。~%")
     (write (document-form (document-of-buffer buffer)) :stream stream)
@@ -33,7 +33,7 @@
    "把 BUFFER 的正文按**纯文本**写进 STREAM：一行行字符。
 
 行里有不是字符的对象（公式、富文本、图片）就报错 —— 纯文本装不下它们，那种缓冲区该
-存成 .eik（后缀决定，见 DOCUMENT-FILE-P）。"))
+存成 .eikon（后缀决定，见 DOCUMENT-FILE-P）。"))
 
 (defmethod write-buffer-to-stream ((document doc:document) stream)
   "document 是存储时的纯文本写出；遇到非 text/line-break 节点按同一规则报错。"
@@ -42,7 +42,7 @@
         do (case (doc:node-kind node)
              (:text (write-string (doc:node-text node) stream))
              (:line-break (write-char #\Newline stream))
-             (t (error "缓冲区里有不是字符的对象（~s），纯文本写不出来。存成 .eik 吧。"
+             (t (error "缓冲区里有不是字符的对象（~s），纯文本写不出来。存成 .eikon 吧。"
                        node)))))
 
 ;;; ---------------------------------------------------------------------------
