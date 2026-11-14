@@ -640,6 +640,16 @@ def full_gate_claims():
         add(f"documentation/tasks/F1-foundation-hardening.md 的 full gate 不是 {gate}/{gate}")
 
 
+def doc_index():
+    """当前 documentation/*.md 必须在文档索引里出现，避免孤儿文档。"""
+    readme = read("documentation/README.md")
+    for path in sorted((ROOT / "documentation").glob("*.md")):
+        if path.name == "README.md":
+            continue
+        if path.name not in readme:
+            add(f"documentation/README.md 没有索引 {path.name}")
+
+
 def fix_counts(files):
     """把审计计数行改写成当前实际值；返回是否改动过。"""
     lisp = len(list(AUDITS.glob("check-*.lisp")))
@@ -848,6 +858,7 @@ def main():
     markdown_test_counts()
     runtime_audit_counts()
     full_gate_claims()
+    doc_index()
     fast_gate()
     core_gate()
 
