@@ -987,6 +987,22 @@
              (check "恢复演练：返回打开对象" (not (null object)))
              (check "恢复演练：sidecar 落盘" (and sidecar (probe-file sidecar)))
              (check "恢复演练：开成独立 tree frame" (not (null frame)))
+             (when frame
+               (let ((session (eikonal.editor.base:document-editor-session frame)))
+                 (eikonal.document:document-insert
+                  (eikonal.base:session-document session)
+                  (eikonal.document:make-document-position 0 0)
+                  (list (eikonal.document:make-text-run "Y")))
+                 (check "恢复 frame 的 session 不是只读"
+                        (not (eikonal.base:session-read-only-p session)))
+                 (check "恢复 frame 的 document 算 modified"
+                        (eikonal.base:tree-document-modified-p
+                         (eikonal.base:session-document session)))
+                 (check "恢复 frame 的 document 有路径"
+                        (not (null (eikonal.base:tree-document-path
+                                    (eikonal.base:session-document session)))))
+                 (check "独立 tree frame 被 autosave-now 扫到"
+                        (plusp (or (eikonal.editor.base::autosave-now frame) 0)))))
              (check "恢复演练：快照在打开后删除"
                     (and snapshot (not (probe-file snapshot))))
              (when frame

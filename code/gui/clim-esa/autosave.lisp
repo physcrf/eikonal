@@ -253,22 +253,36 @@ AUTOSAVE-FORGET-SAVED-BUFFER 删。"
           nil))))))
 
 (defun autosave-now (frame)
-  "给 FRAME 里所有该保存的缓冲区和 tree session 拍一次快照。"
-  (let ((count 0))
+  "给 FRAME 里所有该保存的缓冲区、主 surface 与独立 document-editor 的 tree session
+拍一次快照。"
+  (let ((count 0)
+        (sessions '()))
     (dolist (buffer (ignore-errors (frame:buffers frame)) count)
       (when (autosave-buffer buffer)
         (incf count)))
-    (dolist (session
-             (remove-duplicates
-              (remove nil
-                      (cons (with-noted-errors ("autosave-now:main-session")
-                            (frame-main-surface-session frame))
-                            (mapcar (lambda (pane)
-                                      (with-noted-errors ("autosave-now:pane-session")
-                                        (document-surface-session pane)))
-                                    (with-noted-errors ("autosave-now:extra-panes")
-                                      (frame-main-surface-extra-panes frame)))))
-              :test #'eq)
+    (if (typep frame 'document-editor)
+        (push (with-noted-errors ("autosave-now:document-editor")
+                (document-editor-session frame))
+              sessions)
+        (push (with-noted-errors ("autosave-now:main-session")
+                (frame-main-surface-session frame))
+              sessions))
+    (unless (typep frame 'document-editor)
+      (dolist (pane (with-noted-errors ("autosave-now:extra-panes")
+                      (frame-main-surface-extra-panes frame)))
+        (push (with-noted-errors ("autosave-now:pane-session")
+                (document-surface-session pane))
+              sessions)))
+    ;; 独立 tree frame（open-tree-document-path）是 document-editor，不在
+    ;; FRAME:BUFFERS 里；主 frame 的定时器顺带扫一遍，避免这些页面没有快照。
+    (dolist (other (with-noted-errors ("autosave-now:frames")
+                     (eikonal.clim:frame-manager-frames
+                      (eikonal.clim:frame-manager frame))))
+      (when (typep other 'document-editor)
+        (push (with-noted-errors ("autosave-now:document-editor")
+                (document-editor-session other))
+              sessions)))
+    (dolist (session (remove-duplicates (remove nil sessions) :test #'eq)
              count)
       (when (autosave-session session)
         (incf count)))))
