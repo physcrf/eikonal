@@ -98,7 +98,8 @@
 
 以 `check-api-surface` 的输出为准（表是权威）：**360 个导出，共享面 121、
 实验面 82、内部面 157**；另有 **160 个 `:private` 不导出**（2026-11-14；`.eik` legacy 导出退役后 360；C1b 第二片时是 354 / 109 / 82 / 163，C1a 前是 492 / 92 / 85 / 315）。
-签名基线：`dev/audits/api-surface.sexp`（360 / `6E8989C26DCED1E4`）。
+签名基线：`dev/audits/api-surface.sexp`（360 / `F58964FEEBFEA3DB`）。
+2026-11-14 加 `CLOSE-BUFFER :CONFIRM` 后重写；分层表版本 13 → 14。
 
 需要逐符号时：
 

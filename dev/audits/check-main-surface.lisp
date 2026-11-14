@@ -917,12 +917,12 @@
                   (member buffer (eikonal.esclados.frame:buffers frame) :test #'eq))
            (let ((eikonal.editor.base::*kill-modified-buffer-answerer*
                    (lambda (b) (declare (ignore b)) :cancel)))
-             (eikonal.editor.base::close-buffer buffer frame)
+             (eikonal.editor.base::close-buffer buffer frame :confirm t)
              (check "Cancel 后缓冲区还在 frame 里"
                     (member buffer (eikonal.esclados.frame:buffers frame) :test #'eq)))
            (let ((eikonal.editor.base::*kill-modified-buffer-answerer*
                    (lambda (b) (declare (ignore b)) :discard)))
-             (eikonal.editor.base::close-buffer buffer frame)
+             (eikonal.editor.base::close-buffer buffer frame :confirm t)
              (check "Discard 后缓冲区从 frame 摘掉"
                     (not (member buffer (eikonal.esclados.frame:buffers frame) :test #'eq))
                     (format nil "order=~s state=~s"

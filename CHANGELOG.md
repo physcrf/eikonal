@@ -11,7 +11,9 @@
 - **门禁**：`markdown-surface` 在 `--jobs 8` 下偶发 X11 protocol error（2026-11-14），
   加入 `serial_audit` 排干后单独跑；`check-main-surface` 增加真实 frame 的
   close-buffer Cancel/Discard 接线（103 项）。
-- **关闭确认**：`close-buffer`（`C-M-W`）在缓冲区有未保存修改时问
+- **关闭确认**：`close-buffer` 的 `:confirm` 由 `C-M-W` 打开；包/帮助/菜单的程序化关闭
+  默认不弹窗（修 ebib UI 审计在提交条目后被 Save/Discard/Cancel 挂住）。
+  `close-buffer` 加 `:confirm` 关键字（API surface 13 → 14，签名基线重写）；`C-M-W`在缓冲区有未保存修改时问
   Save / Discard / Cancel；Cancel 不动缓冲区。`SAVE-BUFFER-FILE` 正常保存路径现在
   返回路径（之前返回 `MINI:DISPLAY-MESSAGE` 的值），确认逻辑才能区分「存了」和
   「没存」。审计 `check-buffer-switch` §6 覆盖。

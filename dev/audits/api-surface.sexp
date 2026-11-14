@@ -2,4 +2,4 @@
 ;;; 改稳定/实验/内部面之后跑：API_SURFACE_UPDATE=1 sbcl --load check-api-surface.lisp
 ;;; 再把变更记进 CHANGELOG（这是共享面冻结的唯一机械依据）。
 
-(:version 1 :digest "6E8989C26DCED1E4" :exports 360 :recorded "2026-11-14")
+(:version 1 :digest "F58964FEEBFEA3DB" :exports 360 :recorded "2026-11-14")

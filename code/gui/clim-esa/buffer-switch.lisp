@@ -262,7 +262,7 @@ FRAME-BUFFER-ORDER 决定 `frame:buffers` 的顺序。"
        (t nil)))))
 
 (defun close-buffer (buffer &optional (frame eikonal.clim:*application-frame*)
-                              &key (refresh-replacement t) replacement)
+                              &key (refresh-replacement t) replacement (confirm nil))
   "关掉 BUFFER；显示它的窗格换到 REPLACEMENT，否则切到剩下的第一个。
 
 REPLACEMENT 指定替换缓冲区（帮助页关掉时用它回到打开帮助前那一页）；只有它仍在
@@ -278,7 +278,10 @@ document surface 窗格都换成替换缓冲区；不换的话窗格会停在一
 
 **先确认有替换目标再摘缓冲区**：以前先 REMOVE 历史/顺序再检查 remaining，最后一块
 关不掉时已经把自己从 FRAME:BUFFERS 摘掉了，窗格却还显示它 —— 后续 FIND-HELP-BUFFER
-找不到、重画就成空白页。现在检查失败时什么都不改。"
+找不到、重画就成空白页。现在检查失败时什么都不改。
+
+**CONFIRM 是用户关闭动作才打开的**：`C-M-W` 传 T；包/帮助/菜单在提交完自己的修改后
+关缓冲区是程序化收尾，不该弹 Save/Discard/Cancel（2026-11-14 ebib UI 审计因此挂住）。"
   (when (eq buffer (frame-chat-input-buffer frame))
     (mini:display-message "那块是聊天输入框，不是普通缓冲区。")
     (return-from close-buffer nil))
@@ -295,7 +298,8 @@ document surface 窗格都换成替换缓冲区；不换的话窗格会停在一
     (unless replacement-buffer
       (mini:display-message "最后一个缓冲区不能关：先 New buffer 开一个。")
       (return-from close-buffer))
-    (unless (confirm-kill-modified-buffer buffer frame)
+    (when (and confirm
+               (not (confirm-kill-modified-buffer buffer frame)))
       (return-from close-buffer nil))
     ;; 有替换目标才把被关的缓冲区从「最近用过」和缓冲区顺序里摘掉。
     (setf (frame-buffer-history frame)
@@ -340,7 +344,7 @@ UNIQUE-BUFFER-NAME）。"
 (eikonal.editor.base:define-command (com-close-buffer :name "Close buffer"
                                        :command-table eikonal) ()
   "关掉当前缓冲区。"
-  (close-buffer (frame:current-buffer)))
+  (close-buffer (frame:current-buffer) eikonal.clim:*application-frame* :confirm t))
 
 (eikonal.editor.base:define-command (com-next-buffer :name "Next buffer" :command-table eikonal)
     ((count 'integer :default 1 :prompt "count"))

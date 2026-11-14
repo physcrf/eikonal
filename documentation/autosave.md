@@ -102,6 +102,7 @@
   以及 sidecar → 独立 tree frame 的 end-to-end 恢复（快照在打开后删除）；未修改/无文件
   不拍；`EIKONAL_AUTOSAVE=0`；定时事件必须是 `TIMER-EVENT`。
 - `check-buffer-switch` §6（关闭确认）：Cancel/Discard/Save、Save 真的写盘、只读
-  不问、总开关旁路。
+  不问、总开关旁路。`CLOSE-BUFFER` 的 `:CONFIRM` 只由 `C-M-W` 打开；包在提交完自己的
+  修改后程序化关缓冲区（如 ebib entry → list）不弹窗，否则非交互审计会挂住。
 - 定时器到落盘：离屏 frame 上实测 `SCHEDULE-EVENT → HANDLE-EVENT → 快照文件`。
 - 默认门禁 `./dev/check-all.sh`、`check-style.py --tracked` 全绿；数字以命令输出为准。

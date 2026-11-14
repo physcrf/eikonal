@@ -15,7 +15,7 @@
 
 (cl:in-package #:eikonal.api)
 
-(defparameter +api-surface-version+ 13
+(defparameter +api-surface-version+ 14
   "分层表的版本；重新归类或增删条目时 +1。")
 
 
