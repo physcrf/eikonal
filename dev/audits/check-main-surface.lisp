@@ -887,6 +887,53 @@
     (ignore-errors
      (uiop:delete-directory-tree root :validate t :if-does-not-exist :ignore))))
 
+
+;;; ---------------------------------------------------------------------------
+;;; 10. close-buffer 的关闭确认接线（Cancel 保留 / Discard 摘掉）
+;;; ---------------------------------------------------------------------------
+
+(let* ((frame (eikonal.clim:make-application-frame
+               'eikonal.editor.base::eikonal))
+       (process (eikonal.clim.sys:make-process
+                 (lambda () (eikonal.clim:run-frame-top-level frame))
+                 :name "audit close guard")))
+  (unwind-protect
+       (progn
+         (wait-until (lambda () (eikonal.editor.base::editor-window frame)))
+         (wait-until (lambda () (ignore-errors (eikonal.clim:frame-panes frame))))
+         (sleep 0.5)
+         (let* ((eikonal.clim:*application-frame* frame)
+                (replacement (text-mode-buffer "replacement"))
+                (buffer (text-mode-buffer "dirty close guard")))
+           (setf (eikonal.esclados.utils:name replacement)
+                 (eikonal.editor.base::unique-buffer-name frame "replacement")
+                 (eikonal.esclados.utils:name buffer)
+                 (eikonal.editor.base::unique-buffer-name frame "close-guard"))
+           (eikonal.editor.base::show-buffer replacement frame)
+           (eikonal.editor.base::show-buffer buffer frame)
+           (eikonal.text.editing:insert-items
+            (eikonal.text.editing:point buffer) "!")
+           (check "关闭确认：目标缓冲区在 frame 里"
+                  (member buffer (eikonal.esclados.frame:buffers frame) :test #'eq))
+           (let ((eikonal.editor.base::*kill-modified-buffer-answerer*
+                   (lambda (b) (declare (ignore b)) :cancel)))
+             (eikonal.editor.base::close-buffer buffer frame)
+             (check "Cancel 后缓冲区还在 frame 里"
+                    (member buffer (eikonal.esclados.frame:buffers frame) :test #'eq)))
+           (let ((eikonal.editor.base::*kill-modified-buffer-answerer*
+                   (lambda (b) (declare (ignore b)) :discard)))
+             (eikonal.editor.base::close-buffer buffer frame)
+             (check "Discard 后缓冲区从 frame 摘掉"
+                    (not (member buffer (eikonal.esclados.frame:buffers frame) :test #'eq))
+                    (format nil "order=~s state=~s"
+                            (mapcar (lambda (b)
+                                      (ignore-errors (eikonal.esclados.utils:name b)))
+                                    (eikonal.editor.base::frame-buffer-order frame))
+                            (eikonal.clim:frame-state frame))))))
+    (ignore-errors (eikonal.clim:frame-exit frame))
+    (sleep 0.5)
+    (ignore-errors (wait-frame-process process))))
+
 ;;; ---------------------------------------------------------------------------
 ;;; 汇总
 ;;; ---------------------------------------------------------------------------

@@ -97,7 +97,7 @@
 
 ## 验证
 
-- `check-main-surface` §9（100 项）：text 快照写出/读回/恢复/保存后删除；tree session
+- `check-main-surface` §9（103 项）：text 快照写出/读回/恢复/保存后删除；tree session
   的 `:document` 快照、`format` 头、源文本、sidecar 写出与逐字内容；未修改/无文件
   不拍；`EIKONAL_AUTOSAVE=0`；定时事件必须是 `TIMER-EVENT`。
 - `check-buffer-switch` §6（关闭确认）：Cancel/Discard/Save、Save 真的写盘、只读

@@ -48,19 +48,23 @@
  "(char-width 8.0 :type real)" :replace "(char-width 9.0 :type real)" :why
  "字符宽度漂了：冻结的几何 fixture（行数/每行 y/text-box 宽度）必须红")
 (:id "api-surface-version-zero" :audit "api-surface" :file "code/api/surface.lisp" :find
- "(defparameter +api-surface-version+ 1" :replace "(defparameter +api-surface-version+ 0" :why
+ "(defparameter +api-surface-version+ 13" :replace "(defparameter +api-surface-version+ 0" :why
  "分层表版本不是正整数：分层变更无法记账，稳定面承诺失去锚点")
 (:id "default-capabilities-lose-selection" :audit "document-capabilities" :file
  "code/base/mode-document.lisp" :find "  '(:text.edit :selection :copy)" :replace "  '(:text.edit :copy)"
  :why "默认能力少了 :SELECTION：fundamental 模式里选不了、复制不了")
 (:id "position-map-insertion-at-point-stays" :audit "document-model" :file
- "code/document/protocol-position.lisp" :find "((< index insertion-index) position)" :replace
- "((<= index insertion-index) position)" :why "插入点的位置默认不前移（ADVANCE 语义丢了）：编辑后光标留在插入的节点前")
-(:id "annotation-projects-zero-length" :audit "annotation-authority" :file "code/base/document-adapter.lisp"
- :find "                                   (decoration-end-line decoration)
-                                   (decoration-end-column decoration)"
- :replace "                                   (decoration-start-line decoration)
-                                   (decoration-start-column decoration)"
+ "code/document/protocol-position.lisp" :find "       (if (and (= (length path) insert-depth)
+                (zerop (document-position-offset position))
+                (not advance))"
+ :replace "       (if (and (= (length path) insert-depth)
+                (zerop (document-position-offset position)))"
+ :why "插入点的位置默认不前移（ADVANCE 语义丢了）：编辑后光标留在插入的节点前")
+(:id "annotation-projects-zero-length" :audit "annotation-authority" :file "code/base/text-buffer-decorations.lisp"
+ :find "                  (decoration-end-line decoration)
+                  (decoration-end-column decoration))))"
+ :replace "                  (decoration-start-line decoration)
+                  (decoration-start-column decoration))))"
  :why "注解终点用了起点：投影出来的 annotation 是零长度，样式整段丢失")
 (:id "hook-depth-order-reversed" :audit "runtime-registry" :file "code/base/hooks.lisp" :find
  "(stable-sort (copy-list entries) #'< :key #'%entry-depth)" :replace
@@ -92,7 +96,7 @@
  "(extra (when group-member '(:group-member t)))" :replace "(extra nil)" :why
  "展开的过程串成员行丢掉 :GROUP-MEMBER：绘制层不会缩进、光标归属也会错（Q1-A1 候选 #7 的反例）")
 (:id "api-surface-duplicate-entry" :audit "api-surface" :file "code/api/surface.lisp" :find
- "BOX-DEPTH BOX-HEIGHT BOX-WIDTH BOX-X" :replace "BOX-DEPTH BOX-HEIGHT BOX-WIDTH BOX-X BOX-X" :why
+ "BOX-DEPTH BOX-HEIGHT BOX-WIDTH" :replace "BOX-DEPTH BOX-HEIGHT BOX-WIDTH BOX-X" :why
  "分层表里同一个符号出现两次：一一对应与签名摘要两条断言都必须红")
 (:id "help-follow-does-not-navigate" :audit "help" :file "code/gui/clim-esa/help-buffer-commands.lisp" :find
  "(help-show-topic target)" :replace "(values)" :why "跟随帮助链接不切主题：RET 看起来没反应（Q1-A1 候选 #6 的反例）")
@@ -101,4 +105,24 @@
  "排版忽略给定宽度：窄窗里一行会溢出画布（Q1-A1 候选 #12 的反例）")
 (:id "greedy-wraps-ignoring-breakpoints" :audit "soft-wrap" :file "code/typesetting/engine-lines.lisp" :find
  "((breakable-p index)" :replace "(t" :why "贪心断行不看断点：注解切开的词会从中间断开（C1 第二切片的反例）")
+(:id "close-guard-always-discards" :audit "buffer-switch" :file "code/gui/clim-esa/buffer-switch.lisp"
+ :find "(case (ask-kill-modified-buffer buffer frame)" :replace "(case :discard" :why
+ "关缓冲区时不问直接丢弃：Cancel 必须让 close-buffer 返回 NIL，审计必须红")
+(:id "autosave-modified-ignored" :audit "main-surface" :file "code/gui/clim-esa/autosave.lisp"
+ :find "(base:tree-document-modified-p document)" :replace "nil" :why
+ "tree session 不管改没改都跳过：树文档快照永远不写，审计必须红")
+(:id "autosave-format-as-text" :audit "main-surface" :file "code/gui/clim-esa/autosave.lisp"
+ :find ":document path" :replace ":text path" :why
+ "树文档快照把 format 写成 :text：恢复时不会走 tree 路径，审计必须红")
+(:id "save-buffer-file-return-nil" :audit "buffer-switch" :file "code/gui/clim-esa/files.lisp"
+ :find "          (write-buffer-to-path buffer path)
+          (mini:display-message \"已保存：~a\" (namestring path))
+          path)"
+ :replace "          (write-buffer-to-path buffer path)
+          (mini:display-message \"已保存：~a\" (namestring path))
+          nil)" :why
+ "正常保存不返回路径：关闭确认把「已保存」当取消，Save 分支审计必须红")
+(:id "autosave-v1-header-rejected" :audit "main-surface" :file "code/gui/clim-esa/autosave.lisp"
+ :find "(unless (or v2-p (and header (string= header +autosave-header-v1+)))" :replace "(unless v2-p" :why
+ "v1 三行头快照被拒：旧快照读不回来，v1 兼容审计必须红")
 )

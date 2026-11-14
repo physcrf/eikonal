@@ -81,6 +81,8 @@ Q3 的候选（编辑面，Genera 线）在 [editing-roadmap.md](editing-roadmap
 | C3 | `dev/review-invariants.md` 十条问题 + trailer 检查，**已转 `--strict`**，窗口缺 **≤2**（具体数以 `tools/check-commit-trailers.py` 输出为准） |
 | C4 | decisions.md 表 + `Removed:` 检查（删除类缺 ≤2） |
 
+**2026-11-14 变异刷新**：种子 33 颗，**33/33 变红、0 跑不起来**（新增关闭确认、树快照、sidecar/format、v1 兼容、save 返回值 5 颗；`document-adapter` 等 3 颗漂移种子已改到现路径）。报告：`dev/audits/mutation-report.md`。
+
 **开放项**：B4 的连续绿天数（需要每天有一次夜间跑；机器没有可用调度器，靠手动
 `dev/tools/nightly-gate.py --once` 或以后接上 systemd/cron）。2026-11-11：首夜
 （03:33）因 fasl rename 竞争红，修掉后同日 09:50 补跑 `--jobs 1`，当时 133 个审计全绿、
