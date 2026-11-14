@@ -42,6 +42,13 @@ make workspace                  # 另跑 harness 全量伞（跨仓集成）
 
 等价的脚本入口是 `./dev/check-all.sh`、`--full`、`--workspace`。
 
+`./dev/check-all.sh --core` 让 `dev/audits/core-safe.txt` 里列出的审计从
+`_eikonal-fasl/eikonal.core` 启动（`sbcl --core ...`，`bootstrap-body` 跳过
+Quicklisp 与 workspace 扫描）；core 缺失或 stale 时打印 `CORE-OFF` 并全部回退
+源码。白名单是逐审计对拍得到的（源码/core 的 `@@@ 通过` 数一致），不是自动推断；
+改审计或重建 core 后用 `dev/probe-core-safe.py` 重新生成。默认仍走源码。
+2026-11-14 warm、`--jobs 8`：源码 227s；`--core` 命中 120/140、**170s**，0 失败。
+
 小改动不必跑全量：`./dev/check-all.sh --only 'chat-*,layout-*'` 只跑匹配的审计
 （自动带 `--full`），`./dev/check-all.sh --list` 先列出审计名。
 `./dev/check-all.sh --changed` 用 `dev/audits/manifest.sexp` 按 `git diff` 选审计；
