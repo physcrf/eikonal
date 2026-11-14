@@ -38,6 +38,8 @@
 - **块内公式可撤销**：块/表格子里的公式不换节点，但 object-edit 会进入当前
   document 事务，session undo/redo 能恢复表达式并保持公式对象身份。
   `check-eikon-mode` 当前 75 项。
+- **度数输入**：`90°`、`x°` 解析成 `(sup ... degree)`。
+  `check-formula-input` 当前 234。
 - **公式剪贴板跨 view**：copy/cut 同时写入全局剪贴板，另一个 view 可直接 paste。
   `check-formula-input` 当前 232。
 - **limits 之间互跳**：下限里 `^` 去上限，上限里 `_` 回下限。
