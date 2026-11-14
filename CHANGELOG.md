@@ -35,6 +35,8 @@
   等带上下限函数、`div`/`mod` 二元函数一完成就变成模板，后续字符进参数；模板菜单
   同步列出。名字冲突时先等待更长名字（`sin`→`sinh`、`inf`→`infty`），无法更长时
   把剩余字符送进第一格（`sinx`→`(sin x)`）。`check-formula-input` 当前 140。
+- **多段不连续选区**：`C-c C-+` 把当前选区加入附加列表，之后可再选另一段；
+  copy/cut/键入替换按合并后的路径处理。`check-formula-input` 当前 203。
 - **三次/四次根**：`∛x`/`∜x` 直接成 `(sqrt x 3)`/`(sqrt x 4)`。
   `check-formula-input` 当前 199。
 - **直接根号 √**：`√` 插入 sqrt 模板，`√x` 解析成 `(sqrt x)`。
