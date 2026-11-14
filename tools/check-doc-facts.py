@@ -431,6 +431,19 @@ def sibling_eik_terms():
                     add(f"{path.relative_to(SIBLINGS)}:{index + 1}: 裸 `.eik` 没有退役标记")
 
 
+def comment_paths():
+    """代码注释里引用的 code/documentation/dev 路径必须存在。"""
+    pattern = re.compile(r"(?:code|documentation|dev)/[A-Za-z0-9_./-]+\.(?:lisp|md|sh|py|sexp)")
+    for path in sorted((ROOT / "code").rglob("*.lisp")):
+        for number, line in enumerate(path.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
+            if not line.lstrip().startswith(";"):
+                continue
+            for match in pattern.finditer(line):
+                target = match.group(0).rstrip(".")
+                if not (ROOT / target).exists():
+                    add(f"{path.relative_to(ROOT)}:{number}: 注释路径不存在 {target}")
+
+
 def fix_counts(files):
     """把审计计数行改写成当前实际值；返回是否改动过。"""
     lisp = len(list(AUDITS.glob("check-*.lisp")))
@@ -630,6 +643,7 @@ def main():
     manifest_version_history(current)
     sibling_eik_terms()
     migration_eik_behavior()
+    comment_paths()
     fast_gate()
     core_gate()
 

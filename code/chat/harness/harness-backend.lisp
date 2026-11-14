@@ -1,5 +1,5 @@
 ;;; 2026-11-02 LF1：本文件是拆分后的入口；其余 section 见同目录 HARNESS-*.LISP，
-;;; 顺序与边界见 documentation/tasks/LF1-large-file-split.md。
+;;; 拆分顺序与边界见同目录 HARNESS-*.LISP 的文件头。
 ;;; harness 后端把隔壁的 harness（eikonal.harness）接成聊天框的回答方。
 ;;;
 ;;; harness 是同一台机器上、同一个 Quicklisp 工作区里的另一个项目（local-projects/eikonal.harness），

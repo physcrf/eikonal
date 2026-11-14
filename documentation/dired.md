@@ -5,7 +5,7 @@
 > **2026-10-31 实现备注**：显示形态改为 **document surface**（只读 session），不再用
 > fundamental view——T8 正要删后者。**P0 已完成**：`dired-ops`（列举/排序/行格式/
 > document 构造）、`dired-mode`、命令表（RET/^/g/q/n/p）、`M-x dired` / `C-x d`、
-> `check-dired`（25 项，含离屏 frame）。**P1 已完成**：`s`/`S` 排序轮换与反向、
+> `check-dired`（38 项，含离屏 frame）。**P1 已完成**：`s`/`S` 排序轮换与反向、
 > `(` 详情/简略、`.` dotfiles 开关；`g` 沿用状态并按条目名恢复光标，`^` 落在子目录上。
 > **P2 完成**：标记（`m`/`u`/`U`/`t`/`d`）、`x` 批量删除（确认 + 错误汇总，只删
 > 文件/链接/空目录）、`D` 立即删、`C` 复制、`R` 改名/移动（多选目标须为目录）、
