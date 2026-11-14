@@ -48,7 +48,7 @@
  "(char-width 8.0 :type real)" :replace "(char-width 9.0 :type real)" :why
  "字符宽度漂了：冻结的几何 fixture（行数/每行 y/text-box 宽度）必须红")
 (:id "api-surface-version-zero" :audit "api-surface" :file "code/api/surface.lisp" :find
- "(defparameter +api-surface-version+ 13" :replace "(defparameter +api-surface-version+ 0" :why
+ "(defparameter +api-surface-version+ 14" :replace "(defparameter +api-surface-version+ 0" :why
  "分层表版本不是正整数：分层变更无法记账，稳定面承诺失去锚点")
 (:id "default-capabilities-lose-selection" :audit "document-capabilities" :file
  "code/base/mode-document.lisp" :find "  '(:text.edit :selection :copy)" :replace "  '(:text.edit :copy)"
@@ -125,4 +125,10 @@
 (:id "autosave-v1-header-rejected" :audit "main-surface" :file "code/gui/clim-esa/autosave.lisp"
  :find "(unless (or v2-p (and header (string= header +autosave-header-v1+)))" :replace "(unless v2-p" :why
  "v1 三行头快照被拒：旧快照读不回来，v1 兼容审计必须红")
+(:id "autosave-skips-document-editor" :audit "main-surface" :file "code/gui/clim-esa/autosave.lisp"
+ :find "(if (typep frame 'document-editor)" :replace "(if nil" :why
+ "在独立 document-editor frame 上 autosave-now 不走自己的 session：独立 .md/.eikon 页面永远没有快照，审计必须红")
+(:id "autosave-disable-skips-document-editor" :audit "main-surface" :file "code/gui/clim-esa/autosave.lisp"
+ :find "(or (typep frame 'eikonal) (typep frame 'document-editor))" :replace "(typep frame 'eikonal)" :why
+ "关窗钩子只认 eikonal：独立 tree frame 关闭前不再拍最后一拍，审计必须红")
 )
