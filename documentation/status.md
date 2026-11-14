@@ -285,6 +285,8 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
 
 ## 4. 下一步
 
+- **基础加固/浸泡**：见 [tasks/F1-foundation-hardening.md](tasks/F1-foundation-hardening.md)
+  （7 天 nightly、4 周冻结面 0 语义迁移、无数据丢失；2026-11-14 起）。
 - **当前缺口**：以本文 §3 为准，不再单独维护缺口队列。UD1 / WB1 / DS1 / CL1 均已收口，
   任务文件在 [archive/](archive/README.md)。
 - **P2 判据（2026-11-06 换口径）**：Tier B core 45/45、加难集 36/36 都饱和，pass@1

@@ -1,0 +1,72 @@
+# F1：基础加固与浸泡
+
+> 状态：in-progress；建立 2026-11-14；浸泡起点 2026-11-14，终点 2026-12-12（4 周）。
+> 这不是一个大功能，而是把“已经做过的加固”固定成可核对的基线，并在冻结面上
+> 观察回归；能力事实仍以 [../status.md](../status.md) 为准。
+
+## 0. 一句话
+
+F1 的出口不是“又加了功能”，而是：**7 天 nightly 全绿、4 周模型/API 不迁移、
+没有丢数据事故，且 full / mutation / workspace / restore 四项仍绿。**
+
+## 1. 本轮已落地（2026-11-14）
+
+| 项 | 证据 |
+| --- | --- |
+| `.eik` 后缀退役，`.eikon` 唯一页面格式 | `96b1a07b`；API 360；`check-file-io` / `check-document-page` |
+| 关闭 modified 缓冲区前 Save/Discard/Cancel | `ae14bb0d`、`f104369f`；`check-buffer-switch` 47 项，真 frame Cancel/Discard |
+| `.md` / `.eikon` 树文档自动保存 + sidecar 恢复 | `ae14bb0d`、`395a7f40`；`check-main-surface` 108 项，含 sidecar → 独立 frame |
+| 关窗前再拍一次 + v1 快照兼容 | `ae14bb0d`；`autosave.md` |
+| 变异自检 33/33 | `2edac985` 报告；新增关闭确认/树快照/format/v1/save 返回值 5 颗 |
+| `markdown-surface` 并行 flake 串行化 | `f104369f`；之后 `--jobs 8` 0 重跑 |
+| 跨仓 workspace | 2026-11-14：162 核心 + 6 宿主，`WORKSPACE-OK` |
+| 恢复演练 | 2026-11-14：184s / 0 卡点（修了无 `.git` 副本上的 structure 依赖） |
+
+基线：`--full --grouped --jobs 8` = **140/140，0 重试**；`nightly --status` = 1/7；
+`check-main-surface` 108；运行时 API **15**，`eikonal.api` 导出 **360**。
+
+## 2. 冻结面
+
+以下面的**语义**为冻结对象，不是禁止改一切：
+
+- `code/document/` 的节点/位置/事务/注解协议；
+- `code/base/text-document*.lisp`、`tree-document.lisp`、`mode-document.lisp`；
+- `code/api/surface.lisp`、`api-manifest.sexp` 的导出分层与 `+api-surface-version+`；
+- `documentation/document-contract.md` 的写路径/唯一真相规则；
+- 命令元数据（`:safety` / `:undo-group` / `:approval` / `:agent-callable`）的语义。
+
+允许：bug fix、测试、文档、UI（不碰上述语义）、纯增量 API（走既有 manifest 流程）。
+例外：紧急修复可破冻结，但提交必须带 `Fix:` trailer 并在本文件“周记”里写原因。
+
+## 3. 周检（每周一次，约 10 分钟）
+
+```sh
+git log --since=2026-11-14 --oneline -- \
+  code/document code/base/text-document.lisp code/base/tree-document.lisp \
+  code/base/mode-document.lisp code/api/surface.lisp code/api/api-manifest.sexp
+
+python3 dev/tools/nightly-gate.py --status
+./dev/check-all.sh --full --grouped --jobs 8
+./dev/mutation-check.sh            # 可每月一次；33 颗约 5 分钟
+./dev/check-all.sh --workspace     # 跨仓
+./dev/restore-drill.sh             # 换机器，约 3 分钟
+```
+
+记录：冻结面语义变更数、nightly 绿天数/重试、full 失败项、数据丢失事故（目标 0）。
+
+## 4. 出口判据
+
+- [ ] `nightly-gate.py --status` 连续 **7 天**全绿，`--record`/`--once` 的 `:retried` 全 0；
+- [ ] 2026-11-14 → 2026-12-12 冻结面 **0 个语义迁移**（bug fix 有记录）；
+- [ ] 没有未保存数据丢失事故；`kill -9` / 关窗演练仍可恢复；
+- [ ] `--full` 140/140、mutation ≥ 90%、`--workspace` 与 `restore-drill` 至少各一次绿；
+- [ ] 每周记录写在本文件 §5。
+
+## 5. 周记
+
+### 2026-11-14（第 1 周）
+
+- 起点：full 140/140 / 0 重试；mutation 33/33；workspace 162+6；restore 184s / 0 卡点。
+- nightly：1/7（11-14 已归档，`:retried 0`）。
+- 冻结面变更：0（本日改动集中在关闭确认/自动保存/测试/文档）。
+- 数据丢失事故：0。

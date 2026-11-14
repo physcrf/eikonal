@@ -33,7 +33,7 @@
    `2026-11-archive-docs.tar.gz`），更新归档索引，再从 [../README.md](../README.md)
    的「已归档」表里删掉。
 
-## 1. 当前任务（EP1/RP1/LM1 已收口；队列清空，新任务另立）
+## 1. 当前任务（F1 浸泡中；EP1/RP1/LM1 已收口）
 
 队列只放「下一步能开工」的窗口；阶段与判据归
 [../platform-roadmap.md](../platform-roadmap.md)（原平台路线，已降级为个人排序），
@@ -43,6 +43,7 @@ W0（路线收口：P2 判据、本队列）已于 2026-11-06 随文档更新完
 
 | 序号 | 窗口 | 状态 | 出口判据 | 文件所有权 |
 | --- | --- | --- | --- | --- |
+| [F1](F1-foundation-hardening.md) | 基础加固与 4 周浸泡：关闭确认/树 autosave/变异/gate 可靠性 | in-progress | 7 天 nightly、4 周冻结面 0 语义迁移、无数据丢失；见文件 §4 | `code/gui/clim-esa/autosave.lisp`、`buffer-switch.lisp`、`dev/audits/`、本文件 |
 | [EP1](EP1-eval-protocol.md) | eval 协议：**agent 第一**，人 / 页面 / 配置共用 | completed | 结构化 `eval-result`；child 默认；live 审批；API v15 | `code/api/`、`code/gui/clim-esa/eval.lisp`、`code/package/manifest.lisp` |
 | [RP1](RP1-repl-image.md) | agent 的 eval/test 闭环 + image；人的 REPL 是 A4 | completed | `eval` / `run-test` / `run-audit` / `inspect` / `image-status` / child / core | `code/gui/clim-esa/eval*.lisp`、`image.lisp`、`inspector.lisp`、`debugger.lisp`、`repl.lisp`、`code/chat/harness/`、`run.sh`、`dev/` |
 | [LM1](LM1-lisp-mode.md) | 宿主 Lisp 模式：核心自带 `eikonal.lisp-mode`，不新开仓库；package / reader / eval-defun 先行，font-lock 后置 | completed | `EIKONAL_PACKAGES=0` 下 `.lisp` 仍是 `lisp-mode`；agent 能按包 eval-defun、xref；font-lock 不阻塞 0.1.0 | `code/lisp-mode/`、`code/gui/clim-esa/eikonal.editor.asd`、`dev/audits/check-lisp-mode.lisp` |
