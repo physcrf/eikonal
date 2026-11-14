@@ -1006,8 +1006,26 @@
              (check "恢复演练：快照在打开后删除"
                     (and snapshot (not (probe-file snapshot))))
              (when frame
-               (ignore-errors (eikonal.clim:frame-exit frame))
-               (sleep 0.3))
+               (let* ((snapshot (and sidecar
+                                     (eikonal.editor.base::autosave-file-for-path sidecar)))
+                      (session (eikonal.editor.base:document-editor-session frame)))
+                 (when snapshot (ignore-errors (delete-file snapshot)))
+                 (eikonal.document:document-insert
+                  (eikonal.base:session-document session)
+                  (eikonal.document:make-document-position 0 0)
+                  (list (eikonal.document:make-text-run "Z")))
+                 ;; FRAME-EXIT 在 frame 线程里跑；动态绑定传不过去，用环境变量，
+                 ;; 和真实开窗（EIKONAL_RUN=1）同一条路。
+                 (let ((old-run (uiop:getenv "EIKONAL_RUN")))
+                   (setf (uiop:getenv "EIKONAL_RUN") "1")
+                   (unwind-protect
+                        (progn
+                          (eikonal.clim:disable-frame frame)
+                          (sleep 0.5))
+                     (setf (uiop:getenv "EIKONAL_RUN") (or old-run ""))))
+                 (check "关窗前对独立 tree frame 再拍一次"
+                        (and snapshot (probe-file snapshot)))
+                 (when snapshot (ignore-errors (delete-file snapshot)))))
              (when sidecar
                (setf eikonal.editor.base::*tree-document-frames*
                      (remove sidecar eikonal.editor.base::*tree-document-frames*
