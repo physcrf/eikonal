@@ -929,7 +929,23 @@
                             (mapcar (lambda (b)
                                       (ignore-errors (eikonal.esclados.utils:name b)))
                                     (eikonal.editor.base::frame-buffer-order frame))
-                            (eikonal.clim:frame-state frame))))))
+                            (eikonal.clim:frame-state frame))))
+           ;; 程序化关闭（包提交完自己的修改后）默认不弹窗；否则非交互进程会挂住。
+           (let* ((programmatic (text-mode-buffer "programmatic close"))
+                  (asked nil))
+             (setf (eikonal.esclados.utils:name programmatic)
+                   (eikonal.editor.base::unique-buffer-name frame "programmatic-close"))
+             (eikonal.editor.base::show-buffer programmatic frame)
+             (eikonal.text.editing:insert-items
+              (eikonal.text.editing:point programmatic) "!")
+             (let ((eikonal.editor.base::*kill-modified-buffer-answerer*
+                     (lambda (b) (declare (ignore b)) (setf asked t) :cancel)))
+               (eikonal.editor.base::close-buffer programmatic frame)
+               (check "程序化关闭不弹确认"
+                      (and (not asked)
+                           (not (member programmatic
+                                        (eikonal.esclados.frame:buffers frame)
+                                        :test #'eq))))))))
     (ignore-errors (eikonal.clim:frame-exit frame))
     (sleep 0.5)
     (ignore-errors (wait-frame-process process))))

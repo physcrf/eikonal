@@ -97,12 +97,13 @@
 
 ## 验证
 
-- `check-main-surface` §9（108 项）：text 快照写出/读回/恢复/保存后删除；tree session
+- `check-main-surface` §9（109 项）：text 快照写出/读回/恢复/保存后删除；tree session
   的 `:document` 快照、`format` 头、源文本、sidecar 写出与逐字内容；
   以及 sidecar → 独立 tree frame 的 end-to-end 恢复（快照在打开后删除）；未修改/无文件
   不拍；`EIKONAL_AUTOSAVE=0`；定时事件必须是 `TIMER-EVENT`。
 - `check-buffer-switch` §6（关闭确认）：Cancel/Discard/Save、Save 真的写盘、只读
-  不问、总开关旁路。`CLOSE-BUFFER` 的 `:CONFIRM` 只由 `C-M-W` 打开；包在提交完自己的
+  不问、总开关旁路；`check-main-surface` §10 另钉「程序化关闭不弹确认」。
+  `CLOSE-BUFFER` 的 `:CONFIRM` 只由 `C-M-W` 打开；包在提交完自己的
   修改后程序化关缓冲区（如 ebib entry → list）不弹窗，否则非交互审计会挂住。
 - 定时器到落盘：离屏 frame 上实测 `SCHEDULE-EVENT → HANDLE-EVENT → 快照文件`。
 - 默认门禁 `./dev/check-all.sh`、`check-style.py --tracked` 全绿；数字以命令输出为准。

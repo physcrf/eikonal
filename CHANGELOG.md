@@ -21,7 +21,7 @@
   带 `format`，`MODE-SERIALIZE-DOCUMENT` 保住 raw span/对象。恢复写
   `autosave/recovered/` sidecar 后按正常 tree 路径打开，原文件不动；text 快照仍恢复
   为 `[autosave]` 缓冲区。`DISABLE-FRAME :AROUND` 在关窗前再拍一次。
-  `check-main-surface` §9 覆盖（108 项）。
+  `check-main-surface` §9 覆盖（109 项）。
 - **变异刷新（2026-11-14）**：种子 29 → 33（关闭确认/树快照/sidecar/format/v1 兼容/save 返回值），
   修复 4 颗漂移种子；`./dev/mutation-check.sh` → **33/33 变红、0 跑不起来**。
 - **nightly `--record`**：没有调度器的机器上，把当天已经通过的 `--full`
