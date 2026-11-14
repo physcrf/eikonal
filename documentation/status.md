@@ -94,7 +94,8 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
 | PDF 引用对象 | ✅ | `pdf-image`（path/page/dpi，懒渲染/缺后端占位，`.eikon` 只写引用） |
 | 对象类型（开放） | ✅ | core 内置纯文本 / 富文本 / 缺包占位；图片 / 公式 / 链接 kind 由对应包注册（缺包时落 `:FOREIGN` 占位）；显示、指认、复制粘贴都通 |
 | 内容样式收口 | ✅ | `content-face-*` 统一 help/chat/包列表/补全/状态行；没有第二套内容 `:face`/`:ink`/`:text-style` 表；由 help/chat/包列表/补全/主题审计覆盖 |
-| 公式直接编辑 | 🟡 | 空公式插入（`.eikon` `C-c C-m`）、Tab/Shift-Tab 空槽、`C-c C-]` 退出（`C-c C-q`/`C-c C-e` 也退出）；点入子式后直接敲字符/退格；`a+b`、`x^2`、`a/b`、`(a+b)` 成结构，`alpha`/`Gamma`/`pi` 成符号，`<=`/`>=`/`!=`/`->` 成关系；`sqrt`/`frac`/`binom`/`abs`/`matrix`/`pmatrix`/`bmatrix`/`vmatrix`/`cases`/重音/`sum` 等变模板（matrix 的空槽按行优先 Tab）；`C-c C-\` 按前缀补全符号名，`C-c C-;` 从补全列表选模板；公式里普通方向键按子盒中心走子式（到边退出），`(TEXT "...")` 叶内左右按字符走、可直接插入/退格；`C-c C-a/x/v` 做结构
+| 公式直接编辑 | 🟡 | 空公式插入（`.eikon` `C-c C-m`）、Tab/Shift-Tab 空槽、`C-c C-]` 退出（`C-c C-q`/`C-c C-e` 也退出）；点入子式后直接敲字符/退格；`a+b`、`x^2`、`a/b`、`(a+b)` 成结构，`alpha`/`Gamma`/`pi` 成符号，`<=`/`>=`/`!=`/`->` 成关系；`sqrt`/`frac`/`binom`/`abs`/`matrix`/`pmatrix`/`bmatrix`/`vmatrix`/`cases`/重音/`sum` 等变模板（matrix 的空槽按行优先 Tab）；`C-c C-\` 按前缀补全符号名，`C-c C-;` 从补全列表选模板，`C-c C-'` 从
+  补全列表选符号；公式里普通方向键按子盒中心走子式（到边退出），`(TEXT "...")` 叶内左右按字符走、可直接插入/退格、点击按像素落点定字符；`C-c C-a/x/v` 做结构
   copy/cut/paste；
 普通名字成文本；结构命令与真实盒光标可用。补全浮层/模板菜单未做 |
 | 公式撤销 | ✅ | `document-undo`/`redo` 优先（连续键入合并）；公式自己的栈只作事务外的回落 |
@@ -176,7 +177,7 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
   重音/`sum`/`prod`/`int` 变模板并进第一个空槽，`C-c C-\` 符号名补全，
   `\alpha` 和 `...` 也认；普通方向键按子盒中心走子式；文档 undo 删掉插入的
   公式后编辑状态不再抓着缓存对象。
-  `check-formula-input` 99 项、`check-eikon-mode` 71 项、
+  `check-formula-input` 105 项、`check-eikon-mode` 71 项、
   `check-eikon-surface` 17 项。仍未做：符号补全浮层、图形模板调色板、
   矩阵/定界符向导、输入错误恢复、跨子式选区/高亮。`.eikon` 里 math 的键位由 eikon 在公式输入中
   委托回来（`C-c C-i/t/k/l` → insert/type/delete/last，`C-c C-q` → 退出），

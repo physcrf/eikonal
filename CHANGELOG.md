@@ -11,6 +11,9 @@
   底/指数、矩阵行；没有同方向内容时退出公式，文档光标接管。`.eikon` 的公式输入
   因此可以用普通方向键走子式，`Tab`/`Shift-Tab` 仍只走空槽。
   审计：`check-api-surface` 34。
+- **公式符号菜单与点击定位**：`formula-insert-symbol`（`C-c C-'`）用 minibuffer
+  补全列表选符号名；点击 `(TEXT "...")` 文本叶按像素落点设置字符 offset。
+  `check-formula-input` 当前 105 项。
 - **公式结构剪贴板**：`C-c C-a/x/v` 对当前公式子式做 copy/cut/paste；剪贴板按
   view 独立，cut 把格子清成空槽以保持父形式 arity，paste 替换当前格。
   `check-formula-input` 当前 99 项。
