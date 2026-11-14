@@ -464,6 +464,23 @@ def doc_paths():
                     add(f"{path.relative_to(ROOT)}:{index + 1}: 文档路径不存在 {target}")
 
 
+def eik_terms():
+    """eikonal 当前文档里的裸 `.eik` 必须带退役/迁移标记。"""
+    marker = re.compile(r"退役|已删|不再|旧|历史|归档|迁移|legacy|retired|removed|old", re.I)
+    paths = sorted((ROOT / "documentation").glob("*.md"))
+    paths += [ROOT / "README.md", ROOT / "MIGRATION.md", ROOT / "COMPATIBILITY.md"]
+    for path in paths:
+        if not path.is_file():
+            continue
+        lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+        for index, line in enumerate(lines):
+            if not re.search(r"\.eik(?![a-z])", line):
+                continue
+            window = "\n".join(lines[max(0, index - 2): index + 2])
+            if not marker.search(window):
+                add(f"{path.relative_to(ROOT)}:{index + 1}: 裸 `.eik` 没有退役标记")
+
+
 def fix_counts(files):
     """把审计计数行改写成当前实际值；返回是否改动过。"""
     lisp = len(list(AUDITS.glob("check-*.lisp")))
@@ -665,6 +682,7 @@ def main():
     migration_eik_behavior()
     comment_paths()
     doc_paths()
+    eik_terms()
     fast_gate()
     core_gate()
 

@@ -53,7 +53,7 @@ eikonal.clim 改用树内 `eikonal.clim.line-buffer`，同级 `../cluffer` 已�
 
 细节与踩过的坑见 [STYLE.md](STYLE.md)。
 
-## 3b. 文档后缀：`.eik` → `.eikon`
+## 3b. 文档后缀：`.eik` → `.eikon`（已退役）
 
 > 2026-11-14：`.eik` 后缀已退役，不再注册为文档格式；旧文件按普通纯文本打开。
 > 改名为 `.eikon` 后重新打开，才会按对象结构读取。

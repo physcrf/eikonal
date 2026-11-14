@@ -1,6 +1,6 @@
 # Dired（仿 Emacs 的目录编辑器）设计与实现规划
 
-> 状态：current（P0–P2 已完成、P3 部分）；最后核对：2026-11-10。
+> 状态：current（P0–P2 已完成、P3 部分）；最后核对：2026-11-14。
 >
 > **2026-10-31 实现备注**：显示形态改为 **document surface**（只读 session），不再用
 > fundamental view——T8 正要删后者。**P0 已完成**：`dired-ops`（列举/排序/行格式/

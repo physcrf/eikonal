@@ -3,7 +3,7 @@
 > 状态：current（协议于 API v11 落地；当前运行时 API 15）：阶段 0 的 details/运行时合并、阶段 1 的 kind
 > 自注册、阶段 2 的 face 归位、阶段 3 的 PDF platform provider、阶段 4 的
 > resolver/context、阶段 5 的 legacy constructor 表都已完成；本文保留设计动机与边界。
-> 最后核对：2026-11-06（UD1 块表示对齐；状态从 design 改为 current，内容未改）。
+> 最后核对：2026-11-14（UD1 块表示对齐；状态从 design 改为 current，内容未改）。
 > 术语：本文的「运行时工具 / 运行时 provider」在代码里仍叫 `platform-*`
 > （如 `register-platform-provider`），是运行时内省接口的历史命名；不是项目定位里的
 > 「平台」。2026-11-07 起项目定位是个人工作室（[architecture.md §1.0](architecture.md)）。
