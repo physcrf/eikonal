@@ -94,7 +94,7 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
 | PDF 引用对象 | ✅ | `pdf-image`（path/page/dpi，懒渲染/缺后端占位，`.eikon` 只写引用） |
 | 对象类型（开放） | ✅ | core 内置纯文本 / 富文本 / 缺包占位；图片 / 公式 / 链接 kind 由对应包注册（缺包时落 `:FOREIGN` 占位）；显示、指认、复制粘贴都通 |
 | 内容样式收口 | ✅ | `content-face-*` 统一 help/chat/包列表/补全/状态行；没有第二套内容 `:face`/`:ink`/`:text-style` 表；由 help/chat/包列表/补全/主题审计覆盖 |
-| 公式直接编辑 | 🟡 | 空公式插入（`.eikon` `C-c C-m`）、Tab/Shift-Tab 空槽、`C-c C-]` 退出；点入子式后直接敲字符/退格；`a+b`、`x^2`、`a/b`、`(a+b)` 成结构，`alpha`/`Gamma`/`pi` 成符号，`<=`/`>=`/`!=`/`->` 成关系；`sqrt`/`frac`/`abs`/`matrix` 变模板（matrix 的空槽按行优先 Tab）；`C-c C-\` 按前缀补全符号名；普通名字成文本；结构命令与真实盒光标可用。补全浮层/模板菜单未做 |
+| 公式直接编辑 | 🟡 | 空公式插入（`.eikon` `C-c C-m`）、Tab/Shift-Tab 空槽、`C-c C-]` 退出（`C-c C-q`/`C-c C-e` 也退出）；点入子式后直接敲字符/退格；`a+b`、`x^2`、`a/b`、`(a+b)` 成结构，`alpha`/`Gamma`/`pi` 成符号，`<=`/`>=`/`!=`/`->` 成关系；`sqrt`/`frac`/`binom`/`abs`/`matrix`/`pmatrix`/`bmatrix`/`vmatrix`/`cases`/重音/`sum` 等变模板（matrix 的空槽按行优先 Tab）；`C-c C-\` 按前缀补全符号名；普通名字成文本；结构命令与真实盒光标可用。补全浮层/模板菜单未做 |
 | 公式撤销 | ✅ | `document-undo`/`redo` 优先（连续键入合并）；公式自己的栈只作事务外的回落 |
 | 公式编辑事务 | 🟡 | 公式修改作为 `document-object-edit` 进命令的 document 事务；节点本身仍是原子 item |
 | 统一 document 模型 | ✅ | 顶层与块级都已收口（[UD1](archive/2026-11-UD1-unified-document.md) Stage 0–5，2026-11-05）：`document-position` = 路径 + 偏移，块/单元格可寻址；`.md` 默认树文档 + raw span 最小重写（未编辑区域逐字节保留）；聊天代码/表格是 block 节点，不再按属性反推；块/单元格可编辑、可撤销。残余：真实窗口的视觉基线（`visual-baseline` 的 12 张已随 chip 改动重建，2026-11-06） |
@@ -170,9 +170,11 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
 - P4 输入模式第一步（2026-11-14）：`insert-formula` / `insert-formula-at-caret`
   （`.eikon` 的 `C-c C-m` 已改为插空公式，不再读 Lisp）、`Tab`/`Shift-Tab`
   空槽导航、`C-c C-]` 退出；typed parser 认符号表名字与 `<=`/`>=`/`!=`/`->`，
-  `sqrt`/`frac`/`abs`/`matrix` 变模板并进第一个空槽，`C-c C-\` 符号名补全，
-  `\alpha` 和 `...` 也认。`check-formula-input` 55 项、`check-eikon-mode`
-  69 项、`check-eikon-surface` 17 项。仍未做：符号补全浮层、模板菜单、
+  `sqrt`/`frac`/`binom`/`abs`/`matrix`/`pmatrix`/`bmatrix`/`vmatrix`/`cases`/
+  重音/`sum`/`prod`/`int` 变模板并进第一个空槽，`C-c C-\` 符号名补全，
+  `\alpha` 和 `...` 也认；文档 undo 删掉插入的公式后编辑状态不再抓着缓存对象。
+  `check-formula-input` 65 项、`check-eikon-mode` 71 项、
+  `check-eikon-surface` 17 项。仍未做：符号补全浮层、模板菜单、
   矩阵/定界符向导、输入错误恢复；`C-c C-m` 的键位仍由后加载的 eikon 包覆盖
   math 的同名键位。
 - 公式修改在 document surface 上走**节点写路径**（换节点的事务、document undo）；
