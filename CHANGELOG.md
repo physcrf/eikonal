@@ -35,6 +35,8 @@
   等带上下限函数、`div`/`mod` 二元函数一完成就变成模板，后续字符进参数；模板菜单
   同步列出。名字冲突时先等待更长名字（`sin`→`sinh`、`inf`→`infty`），无法更长时
   把剩余字符送进第一格（`sinx`→`(sin x)`）。`check-formula-input` 当前 140。
+- **花括号分组**：`{a+b}^2`、`2{a+b}` 只分组不画括号。`check-formula-input`
+  当前 176。
 - **关系输入扩展**：直接键入 `∈`/`≈`/`⊆` 等 Unicode 关系，或写 `a in b`、
   `a subset b` 等词关系。`check-formula-input` 当前 174。
 - **提交失败回滚**：公式提交前排版失败时还原本次 undo/redo 记录并清半途状态，
