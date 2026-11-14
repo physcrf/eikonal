@@ -400,6 +400,14 @@ def manifest_version_history(current):
         add(f"code/package/manifest.lisp 的版本史没写到 v{current}")
 
 
+def migration_eik_behavior():
+    """MIGRATION 必须描述当前行为：旧 .eik 是纯文本，不再有 legacy 只读/另存提示。"""
+    text = read("MIGRATION.md")
+    for stale in ("只读 legacy", "打开时提示另存", "解除 legacy 只读"):
+        if stale in text:
+            add(f"MIGRATION.md 仍写着旧的 .eik 行为：{stale}")
+
+
 def sibling_eik_terms():
     """同级包的 README/docs/注释里，裸 `.eik` 只能是带退役标记的历史说明。"""
     marker = re.compile(r"退役|已删|不再|旧|兼容|历史|legacy|retired|accepted|old", re.I)
@@ -620,6 +628,7 @@ def main():
     mutation_counts()
     manifest_version_history(current)
     sibling_eik_terms()
+    migration_eik_behavior()
     fast_gate()
     core_gate()
 
