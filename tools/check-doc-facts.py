@@ -411,7 +411,8 @@ def migration_eik_behavior():
 def sibling_eik_terms():
     """同级包的 README/docs/注释里，裸 `.eik` 只能是带退役标记的历史说明。"""
     marker = re.compile(r"退役|已删|不再|旧|兼容|历史|legacy|retired|accepted|old", re.I)
-    for repo in ("eikonal.latex", "eikonal.image", "eikonal.ebib", "eikonal.eikon"):
+    for repo in ("eikonal.latex", "eikonal.image", "eikonal.ebib", "eikonal.eikon",
+                 "eikonal.link", "eikonal.math", "eikonal.pdf"):
         base = SIBLINGS / repo
         if not base.is_dir():
             continue
