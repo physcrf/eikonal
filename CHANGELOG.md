@@ -25,7 +25,7 @@
   `check-main-surface` §9 覆盖（115 项）；独立 `document-editor` tree frame 也由主 frame
   的定时器扫描自动保存，关窗前再拍一次。
 - **变异刷新（2026-11-14）**：种子 29 → 33（关闭确认/树快照/sidecar/format/v1 兼容/save 返回值），
-  修复 4 颗漂移种子；新增独立 document-editor 帧扫描/关窗快照 2 颗；`./dev/mutation-check.sh` → **35/35 变红、0 跑不起来**。
+  修复 4 颗漂移种子；新增独立 document-editor 帧扫描/关窗快照 2 颗、Close buffer 空当前缓冲区 1 颗；`./dev/mutation-check.sh` → **36/36 变红、0 跑不起来**。
 - **nightly `--record`**：没有调度器的机器上，把当天已经通过的 `--full`
   `gate-report` 归档到 `dev/reports/<date>.sexp`，不重跑；报告计数按去重后的
   审计名算（`document-bypass` 会同时出现在两个组里）。

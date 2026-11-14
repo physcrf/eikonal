@@ -81,7 +81,7 @@ Q3 的候选（编辑面，Genera 线）在 [editing-roadmap.md](editing-roadmap
 | C3 | `dev/review-invariants.md` 十条问题 + trailer 检查，**已转 `--strict`**，窗口缺 **≤2**（具体数以 `tools/check-commit-trailers.py` 输出为准） |
 | C4 | decisions.md 表 + `Removed:` 检查（删除类缺 ≤2） |
 
-**2026-11-14 变异刷新**：种子 35 颗，**35/35 变红、0 跑不起来**（新增关闭确认、树快照、sidecar/format、v1 兼容、save 返回值 5 颗，以及独立 document-editor 帧扫描/关窗快照 2 颗；`document-adapter` / API 版本等漂移种子已改到现路径）。报告：`dev/audits/mutation-report.md`。
+**2026-11-14 变异刷新**：种子 36 颗，**36/36 变红、0 跑不起来**（新增关闭确认、树快照、sidecar/format、v1 兼容、save 返回值 5 颗，独立 document-editor 帧扫描/关窗快照 2 颗，以及 Close buffer 空当前缓冲区 1 颗；`document-adapter` / API 版本等漂移种子已改到现路径）。报告：`dev/audits/mutation-report.md`。
 
 **开放项**：B4 的连续绿天数（需要每天有一次夜间跑；机器没有可用调度器，靠手动
 `dev/tools/nightly-gate.py --once` 或以后接上 systemd/cron）。2026-11-11：首夜
