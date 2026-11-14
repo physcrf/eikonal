@@ -35,6 +35,8 @@
   等带上下限函数、`div`/`mod` 二元函数一完成就变成模板，后续字符进参数；模板菜单
   同步列出。名字冲突时先等待更长名字（`sin`→`sinh`、`inf`→`infty`），无法更长时
   把剩余字符送进第一格（`sinx`→`(sin x)`）。`check-formula-input` 当前 140。
+- **Unicode 定界符**：`⟨x⟩`/`⌊x⌋`/`⌈x⌉` 直接成 angle/floor/ceil fence。
+  `check-formula-input` 当前 222。
 - **双竖线范数**：`||x||` 直接成 `(fence :double-bar x)`，`||a+b||` 内部保留
   完整表达式。`check-formula-input` 当前 219。
 - **角括号/范数模板**：`anglex`/`normx` 直接成 angle/double-bar fence。
