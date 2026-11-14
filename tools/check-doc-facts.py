@@ -540,6 +540,25 @@ def sibling_readme_versions():
                 )
 
 
+def sibling_readme_paths():
+    """同级包 README 里的 tests/docs/code 路径必须存在（历史说明除外）。"""
+    marker = re.compile(r"删|移除|旧|历史|归档|迁移|retired|removed|archive", re.I)
+    repos = [p for p in sorted(SIBLINGS.glob("eikonal.*")) if p.is_dir()]
+    for repo in repos:
+        readme = repo / "README.md"
+        if not readme.is_file():
+            continue
+        lines = readme.read_text(encoding="utf-8", errors="replace").splitlines()
+        for index, line in enumerate(lines):
+            for match in re.finditer(r"`((?:tests|docs|code)/[A-Za-z0-9_./-]+\.(?:lisp|md|sh|py|sexp|asd))`", line):
+                target = repo / match.group(1)
+                if target.exists():
+                    continue
+                window = "\n".join(lines[max(0, index - 2): index + 2])
+                if not marker.search(window):
+                    add(f"{repo.name}/README.md:{index + 1}: 路径不存在 {match.group(1)}")
+
+
 def fix_counts(files):
     """把审计计数行改写成当前实际值；返回是否改动过。"""
     lisp = len(list(AUDITS.glob("check-*.lisp")))
@@ -744,6 +763,7 @@ def main():
     eik_terms()
     documented_commands()
     sibling_readme_versions()
+    sibling_readme_paths()
     fast_gate()
     core_gate()
 
