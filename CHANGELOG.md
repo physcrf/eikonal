@@ -12,7 +12,8 @@
   因此可以用普通方向键走子式，`Tab`/`Shift-Tab` 仍只走空槽。
   审计：`check-api-surface` 34。
 - **直接 Unicode 数学输入**：`α`/`∞` 等符号按 TeXmacs 符号表映射，`≤`/`≥`/
-  `≠`/`→` 直接成关系。`check-formula-input` 当前 147。
+  `≠`/`→` 直接成关系；`∑`/`∏`/`∫`/`∬`/`∭`/`∮` 直接成 BIG 模板。
+  `check-formula-input` 当前 150。
 - **模板调色板**：`C-c C-}` 按类别（Fraction/Root/Matrix/Accent/Function/
   Limit/Binary function）列出模板，选中即插入。`check-formula-input` 当前 142。
 - **图形符号菜单**：`C-c C-|` 按当前前缀弹出 CLIM 候选菜单，直接选符号插入；
