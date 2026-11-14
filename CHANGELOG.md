@@ -35,6 +35,9 @@
   等带上下限函数、`div`/`mod` 二元函数一完成就变成模板，后续字符进参数；模板菜单
   同步列出。名字冲突时先等待更长名字（`sin`→`sinh`、`inf`→`infty`），无法更长时
   把剩余字符送进第一格（`sinx`→`(sin x)`）。`check-formula-input` 当前 140。
+- **块内公式可撤销**：块/表格子里的公式不换节点，但 object-edit 会进入当前
+  document 事务，session undo/redo 能恢复表达式并保持公式对象身份。
+  `check-eikon-mode` 当前 75 项。
 - **Unicode 定界符**：`⟨x⟩`/`⌊x⌋`/`⌈x⌉` 直接成 angle/floor/ceil fence。
   `check-formula-input` 当前 222。
 - **双竖线范数**：`||x||` 直接成 `(fence :double-bar x)`，`||a+b||` 内部保留

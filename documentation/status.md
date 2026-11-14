@@ -177,8 +177,9 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
   重音/`sum`/`prod`/`int`/`sin` 等函数变模板并进第一个空槽，`C-c C-\` 符号名补全，
   `\alpha` 和 `...` 也认；普通方向键按子盒中心走子式；文档 undo 删掉插入的
   公式后编辑状态不再抓着缓存对象。
-  `check-formula-input` 222 项、`check-eikon-mode` 71 项、
-  `check-eikon-surface` 17 项。仍未做：符号补全浮层、图形模板调色板、
+  `check-formula-input` 222 项、`check-eikon-mode` 75 项、
+  `check-eikon-surface` 17 项。块内公式也走 object-edit，document undo/redo 保持公式对象身份。
+  仍未做：符号补全浮层、图形模板调色板、
   矩阵/定界符向导、跨层的多父选区。键入/结构命令出错会回滚 undo/redo 并清掉半途状态；
   文本叶连续插入已按一段 undo 合并；结构命令各自一条。`.eikon` 里 math 的键位由 eikon 在公式输入中
   委托回来（`C-c C-i/t/k/l` → insert/type/delete/last，`C-c C-q` → 退出），
