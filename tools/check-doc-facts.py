@@ -481,6 +481,41 @@ def eik_terms():
                 add(f"{path.relative_to(ROOT)}:{index + 1}: 裸 `.eik` 没有退役标记")
 
 
+def documented_commands():
+    """当前文档里的 M-x 名字必须是已定义命令，或明确标成“未做/计划”。"""
+    docs = sorted((ROOT / "documentation").glob("*.md"))
+    docs += [ROOT / "README.md", ROOT / "MIGRATION.md", ROOT / "COMPATIBILITY.md"]
+    names = set()
+    marker = re.compile(r"未做|不做|尚未|计划|可选|待定|not implemented|planned", re.I)
+    for path in docs:
+        if not path.is_file():
+            continue
+        lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+        for index, line in enumerate(lines):
+            for match in re.finditer(r"M-x ([A-Za-z0-9_*:./-]+)", line):
+                name = match.group(1)
+                if name in ("/", "show"):
+                    continue
+                window = "\n".join(lines[max(0, index - 2): index + 2])
+                if marker.search(window):
+                    continue
+                names.add(name)
+
+    repos = [ROOT] + [p for p in sorted(SIBLINGS.glob("eikonal.*")) if p.is_dir()]
+    code = "\n".join(
+        p.read_text(encoding="utf-8", errors="replace")
+        for repo in repos
+        for p in repo.rglob("*.lisp")
+        if p.is_file() and "dist" not in p.parts and "_test-state" not in p.parts
+    )
+    defined = set(re.findall(r"define-user-command\s+\(\s*([a-z0-9-]+)", code))
+    defined |= set(re.findall(r"define-internal-command\s+\(\s*(?:com-)?([a-z0-9-]+)", code))
+    defined |= set(re.findall(r"define-command\s+\(\s*com-([a-z0-9-]+)", code))
+    defined |= {x.lower().replace(" ", "-") for x in re.findall(r':name\s+"([^"]+)"', code)}
+    for name in sorted(names - defined):
+        add(f"文档里的 M-x {name} 不是已定义命令（也没有未做/计划标记）")
+
+
 def fix_counts(files):
     """把审计计数行改写成当前实际值；返回是否改动过。"""
     lisp = len(list(AUDITS.glob("check-*.lisp")))
@@ -683,6 +718,7 @@ def main():
     comment_paths()
     doc_paths()
     eik_terms()
+    documented_commands()
     fast_gate()
     core_gate()
 
