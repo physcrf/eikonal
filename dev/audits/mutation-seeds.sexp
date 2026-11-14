@@ -131,4 +131,10 @@
 (:id "autosave-disable-skips-document-editor" :audit "main-surface" :file "code/gui/clim-esa/autosave.lisp"
  :find "(or (typep frame 'eikonal) (typep frame 'document-editor))" :replace "(typep frame 'eikonal)" :why
  "关窗钩子只认 eikonal：独立 tree frame 关闭前不再拍最后一拍，审计必须红")
+(:id "close-buffer-command-passes-nil" :audit "main-surface" :file "code/gui/clim-esa/buffer-switch.lisp"
+ :find "(if buffer
+        (close-buffer buffer eikonal.clim:*application-frame* :confirm t)
+        (mini:display-message \"没有可关闭的缓冲区\"))" :replace
+ "(close-buffer (frame:current-buffer) eikonal.clim:*application-frame* :confirm t)" :why
+ "C-M-W 没有当前缓冲区时又把 NIL 交给 close-buffer：buffer-read-only-p NIL 会报 NO-APPLICABLE-METHOD，审计必须红")
 )
