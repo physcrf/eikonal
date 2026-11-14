@@ -35,6 +35,8 @@
   等带上下限函数、`div`/`mod` 二元函数一完成就变成模板，后续字符进参数；模板菜单
   同步列出。名字冲突时先等待更长名字（`sin`→`sinh`、`inf`→`infty`），无法更长时
   把剩余字符送进第一格（`sinx`→`(sin x)`）。`check-formula-input` 当前 140。
+- **角括号/范数模板**：`anglex`/`normx` 直接成 angle/double-bar fence。
+  `check-formula-input` 当前 217。
 - **下/上取整模板**：`floorx`/`ceilx` 直接成 floor/ceil fence。
   `check-formula-input` 当前 215。
 - **科学计数输入**：`1e3`、`1.5e-3`、`2e2x` 直接按浮点 token 解析。
