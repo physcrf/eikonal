@@ -12,7 +12,7 @@
 ;; typesetting / chat-model / editor-core 三组，逐组用 --no-grouped 对拍过。
 
 (:format 1
- :updated "2026-11-13"
+ :updated "2026-11-14"
  :groups
  ((:name "document-core"
    :reason "document/annotation/layout 主干；同一个 eikonal.document 基座"
@@ -57,7 +57,6 @@
     "check-init-file.lisp"
     "check-foreign-objects.lisp"
     "check-document-editor.lisp"
-    "check-document-bypass.lisp"
     "check-documentation-coverage.lisp"
     "check-info.lisp"))
   (:name "editor-core"
