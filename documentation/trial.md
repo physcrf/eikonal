@@ -12,6 +12,14 @@ EIKONAL_RUN=0 ./run.sh   # 只构建/加载检查，不开窗
 
 启动会从源码构建；第一次较慢，之后走 `_eikonal-fasl/` 缓存。
 
+无显示器或只想确认启动链：
+
+```sh
+timeout 45 env SDL_VIDEODRIVER=offscreen ./run.sh
+```
+
+日志里出现 `Window shown` 就说明 frame 起来了；`timeout` 的退出码 124 是预期的。
+
 ## 2. 十分钟检查
 
 1. **打开文本**：`C-x C-f` 打开一个 `.txt` 或 `.md`，改几行，`C-s` 保存，重开确认。
