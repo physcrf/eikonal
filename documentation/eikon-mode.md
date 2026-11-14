@@ -88,7 +88,8 @@ mode / capabilities / view。
 | `C-x C-s` | 保存 `.eikon` |
 | `C-x C-v` | line view ↔ surface |
 
-公式输入中 `C-c C-q` 先执行 math 的退出（把光标放到公式后）；不在公式里才是插入
+公式输入中普通方向键按子盒中心在子式之间走（到边退出公式）。`C-c C-q` 先执行
+math 的退出（把光标放到公式后）；不在公式里才是插入
 引用块。`C-c C-e` 在公式上也是进入/退出开关。`C-c C-i` / `C-c C-t` / `C-c C-k` /
 `C-c C-l` 在公式里分别委托 math 的 insert / type / delete / last。
 

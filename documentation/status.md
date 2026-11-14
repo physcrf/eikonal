@@ -94,7 +94,8 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
 | PDF 引用对象 | ✅ | `pdf-image`（path/page/dpi，懒渲染/缺后端占位，`.eikon` 只写引用） |
 | 对象类型（开放） | ✅ | core 内置纯文本 / 富文本 / 缺包占位；图片 / 公式 / 链接 kind 由对应包注册（缺包时落 `:FOREIGN` 占位）；显示、指认、复制粘贴都通 |
 | 内容样式收口 | ✅ | `content-face-*` 统一 help/chat/包列表/补全/状态行；没有第二套内容 `:face`/`:ink`/`:text-style` 表；由 help/chat/包列表/补全/主题审计覆盖 |
-| 公式直接编辑 | 🟡 | 空公式插入（`.eikon` `C-c C-m`）、Tab/Shift-Tab 空槽、`C-c C-]` 退出（`C-c C-q`/`C-c C-e` 也退出）；点入子式后直接敲字符/退格；`a+b`、`x^2`、`a/b`、`(a+b)` 成结构，`alpha`/`Gamma`/`pi` 成符号，`<=`/`>=`/`!=`/`->` 成关系；`sqrt`/`frac`/`binom`/`abs`/`matrix`/`pmatrix`/`bmatrix`/`vmatrix`/`cases`/重音/`sum` 等变模板（matrix 的空槽按行优先 Tab）；`C-c C-\` 按前缀补全符号名；普通名字成文本；结构命令与真实盒光标可用。补全浮层/模板菜单未做 |
+| 公式直接编辑 | 🟡 | 空公式插入（`.eikon` `C-c C-m`）、Tab/Shift-Tab 空槽、`C-c C-]` 退出（`C-c C-q`/`C-c C-e` 也退出）；点入子式后直接敲字符/退格；`a+b`、`x^2`、`a/b`、`(a+b)` 成结构，`alpha`/`Gamma`/`pi` 成符号，`<=`/`>=`/`!=`/`->` 成关系；`sqrt`/`frac`/`binom`/`abs`/`matrix`/`pmatrix`/`bmatrix`/`vmatrix`/`cases`/重音/`sum` 等变模板（matrix 的空槽按行优先 Tab）；`C-c C-\` 按前缀补全符号名；公式里普通方向键按子盒中心走子式（到边退出）；
+普通名字成文本；结构命令与真实盒光标可用。补全浮层/模板菜单未做 |
 | 公式撤销 | ✅ | `document-undo`/`redo` 优先（连续键入合并）；公式自己的栈只作事务外的回落 |
 | 公式编辑事务 | 🟡 | 公式修改作为 `document-object-edit` 进命令的 document 事务；节点本身仍是原子 item |
 | 统一 document 模型 | ✅ | 顶层与块级都已收口（[UD1](archive/2026-11-UD1-unified-document.md) Stage 0–5，2026-11-05）：`document-position` = 路径 + 偏移，块/单元格可寻址；`.md` 默认树文档 + raw span 最小重写（未编辑区域逐字节保留）；聊天代码/表格是 block 节点，不再按属性反推；块/单元格可编辑、可撤销。残余：真实窗口的视觉基线（`visual-baseline` 的 12 张已随 chip 改动重建，2026-11-06） |
@@ -172,8 +173,9 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
   空槽导航、`C-c C-]` 退出；typed parser 认符号表名字与 `<=`/`>=`/`!=`/`->`，
   `sqrt`/`frac`/`binom`/`abs`/`matrix`/`pmatrix`/`bmatrix`/`vmatrix`/`cases`/
   重音/`sum`/`prod`/`int` 变模板并进第一个空槽，`C-c C-\` 符号名补全，
-  `\alpha` 和 `...` 也认；文档 undo 删掉插入的公式后编辑状态不再抓着缓存对象。
-  `check-formula-input` 65 项、`check-eikon-mode` 71 项、
+  `\alpha` 和 `...` 也认；普通方向键按子盒中心走子式；文档 undo 删掉插入的
+  公式后编辑状态不再抓着缓存对象。
+  `check-formula-input` 77 项、`check-eikon-mode` 71 项、
   `check-eikon-surface` 17 项。仍未做：符号补全浮层、模板菜单、
   矩阵/定界符向导、输入错误恢复。`.eikon` 里 math 的键位由 eikon 在公式输入中
   委托回来（`C-c C-i/t/k/l` → insert/type/delete/last，`C-c C-q` → 退出），
@@ -213,8 +215,8 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
 
 ### 3.3 包与运行时
 
-- `eikonal.api` 是插件入口，运行时 API **15**；当前 **360** 导出 = stable 121 /
-  experimental 82 / internal 157，另有 **160** 个 `:private` 不导出。`api-manifest.sexp`
+- `eikonal.api` 是插件入口，运行时 API **15**；当前 **361** 导出 = stable 121 /
+  experimental 82 / internal 158，另有 **160** 个 `:private` 不导出。`api-manifest.sexp`
   是唯一手写来源，`packages.lisp` 的 `:export` 由它生成，`check-api-surface` 对账；
   规则与版本史见 [api-stability.md](api-stability.md)。九个包清单统一要求 API 13。
   清单 API 版本：markdown/math/image/link/pdf/smex/eikon/latex/ebib 13。
@@ -308,7 +310,7 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
   编辑面 Q3 已拆到 [editing-roadmap.md](editing-roadmap.md)；G3s 的 CLIM 增量重画
   spike 在 Q2-A2 之后。
 - **不排期**：LSP、严格乱序 undo、HTTP 归档/签名；需要时单独立项。
-- **API 面**：`eikonal.api` 导出 360 个符号（121 / 82 / 157，见
+- **API 面**：`eikonal.api` 导出 361 个符号（121 / 82 / 158，见
   [api-stability.md](api-stability.md)），另有 160 个 `:private` 不导出；运行时 API **15**。
 
 ## 5. 相关文档

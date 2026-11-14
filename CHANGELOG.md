@@ -5,6 +5,12 @@
 
 ## 未发布
 
+- **公式输入方向键**：`eikonal.api` 新增 `INLINE-OBJECT-MOVE`（`:internal`，
+  导出面 360 → 361，分层表 14 → 15，签名基线重写）。光标在公式节点上时，
+  左/右/上/下按已排版子盒中心移动到最近的内容子式：左右换项，上下换分子/分母、
+  底/指数、矩阵行；没有同方向内容时退出公式，文档光标接管。`.eikon` 的公式输入
+  因此可以用普通方向键走子式，`Tab`/`Shift-Tab` 仍只走空槽。
+  审计：`check-api-surface` 34；`eikonal.math` 的 `check-formula-input` 77。
 - **live 会话式连续写（LV1，2026-11-14）**：`lisp-eval` / `eval-batch` /
   `lisp-compile` / `lisp-load-*` 首次审批多一个「本会话内允许」；之后同一对话不再
   逐次询问，授权按 agent 绑定，关会话、`M-x live-write-revoke` 或重启即失效。

@@ -144,6 +144,7 @@
    #:inline-object-click
    #:inline-object-insert-character
    #:inline-object-delete
+   #:inline-object-move
    #:inline-object-undo
    #:inline-object-redo
    #:animated-inline-object-p

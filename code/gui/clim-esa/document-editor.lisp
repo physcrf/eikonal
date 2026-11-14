@@ -574,7 +574,7 @@ buffer 建 `:buffer` session（源码真相），document 建 `:tree` session。
   (multiple-value-bind (frame pane session)
       (%document-editor-session-and-pane)
     (declare (ignore frame session))
-    (when pane (document-surface-move-caret pane :left))))
+    (when pane (document-surface-move-caret-with-object pane :left))))
 
 (define-internal-command (com-document-editor-right
                           :name "Document caret right"
@@ -583,7 +583,7 @@ buffer 建 `:buffer` session（源码真相），document 建 `:tree` session。
   (multiple-value-bind (frame pane session)
       (%document-editor-session-and-pane)
     (declare (ignore frame session))
-    (when pane (document-surface-move-caret pane :right))))
+    (when pane (document-surface-move-caret-with-object pane :right))))
 
 (define-internal-command (com-document-editor-undo
                           :name "Undo document edit"

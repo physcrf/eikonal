@@ -2,6 +2,37 @@
 ;;; 命令表定义在 DOCUMENT-SURFACE.LISP（必须最先）。
 (cl:in-package #:eikonal.editor.base)
 
+(defun document-surface-inline-object-at-caret (pane)
+  "PANE 光标处的行内对象及其节点；不是行内对象就给 NIL。"
+  (let* ((session (and pane (document-surface-session pane)))
+         (document (and session (base:session-document session)))
+         (caret (and session
+                     (base:view-state-caret (base:session-view-state session)))))
+    (when (and document caret)
+      (let* ((index (eikonal.document:document-position-index caret))
+             (count (eikonal.document:document-node-count document)))
+        (when (< -1 index count)
+          (let ((node (eikonal.document:document-node-at document index)))
+            (when (eq (eikonal.document:node-kind node) :inline-object)
+              (values (eikonal.document:node-object node) node))))))))
+
+(defun document-surface-move-caret-with-object (pane direction)
+  "让行内对象先吃方向键；没吃才移动文本光标。"
+  (unless (document-surface-try-inline-object-move pane direction)
+    (document-surface-move-caret pane direction)))
+
+(defun document-surface-try-inline-object-move (pane direction)
+  "让 PANE 光标处的行内对象吃掉方向键；吃掉时返回 T。
+
+对象自己移动焦点（公式在子式之间走）时，文档光标必须留在对象上；否则返回 NIL，
+调用方继续执行普通的文本光标移动。"
+  (multiple-value-bind (object node) (document-surface-inline-object-at-caret pane)
+    (when (and object node
+               (document-surface-object-editable-p pane node)
+               (inline-object-move object direction))
+      (document-surface-refresh pane)
+      t)))
+
 (defun document-surface-open-link-at-point (&optional (pane (document-surface-current-pane)))
   "打开 PANE 光标处的链接/对象；没有 pane 或没有链接给 NIL。"
   (let* ((session (and pane (document-surface-session pane)))
@@ -105,28 +136,36 @@ session，不要求 pane 已经存在。只在 frame run 之前调用：已经 g
                           :command-table document-surface-table)
     ()
   (let ((pane (document-surface-current-pane)))
-    (when pane (document-surface-move-caret pane :up))))
+    (when pane
+      (unless (document-surface-try-inline-object-move pane :up)
+        (document-surface-move-caret pane :up)))))
 
 (define-internal-command (com-document-surface-down
                           :name "Document caret down"
                           :command-table document-surface-table)
     ()
   (let ((pane (document-surface-current-pane)))
-    (when pane (document-surface-move-caret pane :down))))
+    (when pane
+      (unless (document-surface-try-inline-object-move pane :down)
+        (document-surface-move-caret pane :down)))))
 
 (define-internal-command (com-document-surface-left
                           :name "Document caret left"
                           :command-table document-surface-table)
     ()
   (let ((pane (document-surface-current-pane)))
-    (when pane (document-surface-move-caret pane :left))))
+    (when pane
+      (unless (document-surface-try-inline-object-move pane :left)
+        (document-surface-move-caret pane :left)))))
 
 (define-internal-command (com-document-surface-right
                           :name "Document caret right"
                           :command-table document-surface-table)
     ()
   (let ((pane (document-surface-current-pane)))
-    (when pane (document-surface-move-caret pane :right))))
+    (when pane
+      (unless (document-surface-try-inline-object-move pane :right)
+        (document-surface-move-caret pane :right)))))
 
 (define-internal-command (com-document-surface-extend-selection
                           :name "Extend document selection"
