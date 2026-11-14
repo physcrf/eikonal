@@ -11,9 +11,10 @@
   底/指数、矩阵行；没有同方向内容时退出公式，文档光标接管。`.eikon` 的公式输入
   因此可以用普通方向键走子式，`Tab`/`Shift-Tab` 仍只走空槽。
   审计：`check-api-surface` 34。
-- **函数模板**：`sin`/`cos`/`log`/`ln`/`exp` 等 22 个 TeX 函数名一完成就变成
-  `(NAME (EMPTY))` 模板，后续字符进参数；模板菜单同步列出。`check-formula-input`
-  当前 133。
+- **函数模板**：`sin`/`cos`/`log`/`ln`/`exp` 等 22 个 TeX 函数名、`lim`/`max`
+  等带上下限函数、`div`/`mod` 二元函数一完成就变成模板，后续字符进参数；模板菜单
+  同步列出。名字冲突时先等待更长名字（`sin`→`sinh`、`inf`→`infty`），无法更长时
+  把剩余字符送进第一格（`sinx`→`(sin x)`）。`check-formula-input` 当前 140。
 - **公式输入错误恢复**：非法键入/退格/结构命令出错时清掉 draft、键入串、文本 run
   和选区，公式保持原值并给出消息。`check-formula-input` 当前 130。
 - **文本叶连续输入 undo 合并**：同一文本叶里的连续插入只记第一条 undo，一次
