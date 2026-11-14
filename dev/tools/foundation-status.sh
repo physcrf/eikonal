@@ -8,16 +8,23 @@ cd "$root" || exit 2
 echo "== F1 foundation status =="
 echo "HEAD: $(git log -1 --format='%h %ci %s')"
 
-if [ -f dev/gate-report.sexp ]; then
-    args=$(grep -m1 '^ *:args' dev/gate-report.sexp | sed 's/^ *:args //')
-    exit_code=$(grep -m1 '^ *:exit' dev/gate-report.sexp | sed 's/^ *:exit //')
-    selected=$(grep -m1 '^ *:selected' dev/gate-report.sexp | sed 's/^ *:selected //')
-    total=$(grep -m1 '^ *:total' dev/gate-report.sexp | sed 's/^ *:total //')
-    retried=$(grep -o ':retried [0-9]*' dev/gate-report.sexp | awk '{s+=$2} END {print s+0}')
-    entries=$(grep -c '(:name "' dev/gate-report.sexp || true)
-    echo "gate: args=$args exit=$exit_code selected=$selected/$total entries=$entries retried=$retried"
+report=dev/gate-report.sexp
+if [ -f "$report" ] && ! grep -q ':args "--full' "$report"; then
+    latest=$(ls -t dev/reports/*.sexp 2>/dev/null | head -n 1 || true)
+    if [ -n "$latest" ]; then
+        report=$latest
+    fi
+fi
+if [ -f "$report" ]; then
+    args=$(grep -m1 '^ *:args' "$report" | sed 's/^ *:args //')
+    exit_code=$(grep -m1 '^ *:exit' "$report" | sed 's/^ *:exit //')
+    selected=$(grep -m1 '^ *:selected' "$report" | sed 's/^ *:selected //')
+    total=$(grep -m1 '^ *:total' "$report" | sed 's/^ *:total //')
+    retried=$(grep -o ':retried [0-9]*' "$report" | awk '{s+=$2} END {print s+0}')
+    entries=$(grep -c '(:name "' "$report" || true)
+    echo "gate: source=$report args=$args exit=$exit_code selected=$selected/$total entries=$entries retried=$retried"
 else
-    echo "gate: no dev/gate-report.sexp"
+    echo "gate: no full gate report"
 fi
 
 echo "nightly:"
