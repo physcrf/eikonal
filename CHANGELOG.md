@@ -5,6 +5,9 @@
 
 ## 未发布
 
+- **恢复演练**：`restore-drill.sh` 的离屏冒烟改为直接跑 `check-caret-repaint`，
+  不再被无 `.git` 副本上的结构段 trailer 检查挡住；实测 **184s / 0 卡点**，`--workspace`
+  162 核心 + 6 宿主全过（2026-11-14）。
 - **门禁**：`markdown-surface` 在 `--jobs 8` 下偶发 X11 protocol error（2026-11-14），
   加入 `serial_audit` 排干后单独跑；`check-main-surface` 增加真实 frame 的
   close-buffer Cancel/Discard 接线（103 项）。

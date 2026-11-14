@@ -14,11 +14,11 @@
 | 场景 | 命令 | 实测 | 说明 |
 | --- | --- | --- | --- |
 | 清空 fasl 的冷编译 | `EIKONAL_FASL_DIR=_eikonal-fasl-cold EIKONAL_RUN=0 ./run.sh` | **70.8s** | 依赖已在本机 Quicklisp 缓存里；编译产物 47MB |
-| 干净 HOME 冷启动（Lisp 层） | `dev/restore-drill.sh` | **196s 编译 + 20s 装 Quicklisp + 14s 冒烟 = 231s，卡点 0** | 干净目录 + 干净 HOME，从零下载 dist 与依赖、从零编译、跑一条离屏审计 |
+| 干净 HOME 冷启动（Lisp 层） | `dev/restore-drill.sh` | **2026-11-14：164s 编译 + 15s 装 Quicklisp + 3s 冒烟 = 184s，卡点 0** | 干净目录 + 干净 HOME，从零下载 dist 与依赖、从零编译、跑一条离屏审计 |
 | 默认门禁 | `./dev/check-all.sh` | 约 2 分钟 | 风格 + 文件大小 + 结构 + 文档事实 + 构建 |
 | 全量门禁 | `./dev/check-all.sh --full` | **约 24 分钟**（113 个审计） | 判据是 ≤ 30 分钟 |
 
-**结论：Lisp 层冷启动 ≈ 4 分钟，远低于 30 分钟；加上 apt 依赖（见下）也远低于 1 小时。**
+**结论：Lisp 层冷启动 ≈ 3 分钟，远低于 30 分钟；加上 apt 依赖（见下）也远低于 1 小时。**
 
 ## 2. 未实测：容器（OS 层）
 

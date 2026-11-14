@@ -87,10 +87,11 @@ EIKONAL_RUN=0 ./run.sh      # 只构建、不开窗；看到 BUILD-OK 就是过�
 | 步骤 | 秒 | 备注 |
 | --- | --- | --- |
 | 依赖检查 | 见日志 | 缺依赖直接报卡点，不假装继续 |
-| 复制三个 checkout | 见日志 | 不含 `.git` 与 `_eikonal-fasl/` |
-| 干净 HOME 装 Quicklisp | 见日志 | 含 dist 下载；网络慢时这一步最久 |
-| 从零编译 | 见日志 | 空 `_eikonal-fasl/`；有缓存时约 1 分钟 |
-| 离屏冒烟 | 见日志 | `check-caret-repaint` |
+| 复制三个 checkout | 2 | 不含 `.git` 与 `_eikonal-fasl/` |
+| 干净 HOME 装 Quicklisp | 15 | 含 dist 下载；网络慢时这一步最久 |
+| 从零编译 | 164 | 空 `_eikonal-fasl/`；有缓存时约 1 分钟 |
+| 离屏冒烟 | 3 | `check-caret-repaint`（直接跑审计，不走结构段） |
+| **合计** | **184** | 2026-11-14，卡点 0 |
 
 参考：**有依赖、有 Quicklisp、但清空 fasl 缓存**的冷编译实测 **70.8s**
 （`EIKONAL_FASL_DIR=_eikonal-fasl-cold EIKONAL_RUN=0 ./run.sh`，2026-11-04）。

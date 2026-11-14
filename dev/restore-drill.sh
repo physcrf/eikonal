@@ -118,8 +118,11 @@ run_steps() {
 
     say "=== 4/4 离屏冒烟 ==="
     step_start=$(date +%s)
-    ( cd "$scratch/ws/eikonal" && HOME="$scratch/home" SDL_VIDEODRIVER=offscreen \
-        ./dev/check-all.sh --only 'caret-repaint' ) >>"$log" 2>&1 \
+    # 直接跑一条审计，不走 check-all 的结构段：干净副本刻意不含 .git，
+    # 而结构段里的 commit-trailers 需要 git 历史；离屏冒烟要验的是「能加载、能画」。
+    ( cd "$scratch/ws/eikonal/dev/audits" && HOME="$scratch/home" \
+        SDL_VIDEODRIVER=offscreen sbcl --non-interactive \
+        --load check-caret-repaint.lisp ) >>"$log" 2>&1 \
         || { note_blocker "离屏冒烟失败（完整输出见 $log）"; return 1; }
     step_seconds[4]=$(( $(date +%s) - step_start ))
     return 0
