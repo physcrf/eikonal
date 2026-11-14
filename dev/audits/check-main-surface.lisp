@@ -934,6 +934,57 @@
     (sleep 0.5)
     (ignore-errors (wait-frame-process process))))
 
+
+;;; ---------------------------------------------------------------------------
+;;; 11. :document 恢复 end-to-end：sidecar → 独立 tree frame
+;;; ---------------------------------------------------------------------------
+
+(let* ((root (merge-pathnames "eikonal-recover-doc/" (uiop:temporary-directory)))
+       (original (merge-pathnames "original.eikon" root))
+       (old-autosave (uiop:getenv "EIKONAL_AUTOSAVE_DIR")))
+  (unwind-protect
+       (progn
+         (ignore-errors
+          (uiop:delete-directory-tree root :validate t :if-does-not-exist :ignore))
+         (ensure-directories-exist original)
+         (setf (uiop:getenv "EIKONAL_AUTOSAVE_DIR") (namestring root))
+         (with-open-file (out original :direction :output :if-exists :supersede
+                                       :external-format :utf-8)
+           (format out ";;; eikonal-version: 3~%(eikonal.base:document \"a\" :line \"b\")~%"))
+         (let* ((document (eikonal.base:tree-document-load original))
+                (mode (eikonal.base:find-mode "eikon-mode"))
+                (session (eikonal.base:make-document-session
+                          document :mode mode :backend :tree)))
+           (eikonal.document:document-insert
+            document (eikonal.document:make-document-position 0 0)
+            (list (eikonal.document:make-text-run "X")))
+           (check "恢复演练：快照写出"
+                  (not (null (eikonal.editor.base::autosave-session session))))
+           (let* ((entry (first (eikonal.editor.base::autosave-entries)))
+                  (snapshot (and entry (getf entry :file)))
+                  (sidecar (and entry (eikonal.editor.base::autosave-recovered-sidecar-path entry)))
+                  (object (and entry (eikonal.editor.base::autosave-document-entry entry)))
+                  (frame (and sidecar
+                              (cdr (assoc sidecar
+                                          eikonal.editor.base::*tree-document-frames*
+                                          :test #'equal)))))
+             (check "恢复演练：返回打开对象" (not (null object)))
+             (check "恢复演练：sidecar 落盘" (and sidecar (probe-file sidecar)))
+             (check "恢复演练：开成独立 tree frame" (not (null frame)))
+             (check "恢复演练：快照在打开后删除"
+                    (and snapshot (not (probe-file snapshot))))
+             (when frame
+               (ignore-errors (eikonal.clim:frame-exit frame))
+               (sleep 0.3))
+             (when sidecar
+               (setf eikonal.editor.base::*tree-document-frames*
+                     (remove sidecar eikonal.editor.base::*tree-document-frames*
+                             :key #'car :test #'equal))
+               (ignore-errors (delete-file sidecar))))))
+    (setf (uiop:getenv "EIKONAL_AUTOSAVE_DIR") (or old-autosave ""))
+    (ignore-errors
+     (uiop:delete-directory-tree root :validate t :if-does-not-exist :ignore))))
+
 ;;; ---------------------------------------------------------------------------
 ;;; 汇总
 ;;; ---------------------------------------------------------------------------
