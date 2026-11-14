@@ -51,7 +51,7 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
 ```
 
 最近一次完整记录（2026-11-13，warm）：`./dev/check-all.sh --full --grouped --jobs 8` →
-**140/140 CHECK-ALL-OK**（新增 `check-inspector` / `check-debugger` / `check-eval-socket` / `check-eval-log`；多次 221–236s，最新 227s，0 失败 0 重跑）；`make check` 绿。
+**140/140 CHECK-ALL-OK**（新增 `check-inspector` / `check-debugger` / `check-eval-socket` / `check-eval-log`；源码多次 221–236s（最新 234s）；`--core` 170–173s；`--core --fast` 129 项 / 131s，0 失败 0 重跑）；`make check` 绿。
 同一命令在冷 fasl 缓存（pull 后全部重编译）下是 50m22 / 56m16，不代表 warm 现状
 （见 [tasks/GS1](tasks/GS1-gate-speed.md) §7）。启动 warm：源码 7.5s、`--core` 3.5s
 （见 [tasks/ST1](tasks/ST1-startup-fast.md) §1）。

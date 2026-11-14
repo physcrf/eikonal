@@ -436,6 +436,94 @@ def audit_check_counts():
         )
 
 
+def core_gate():
+    """core-safe 白名单与文档里的命中数必须和注册表一致."""
+    gate_text = read("dev/check-all.sh")
+    gate = len(re.findall(r"^\s+run_audit\s+\S+", gate_text, re.M))
+    registered = set(re.findall(r"^\s+run_audit\s+(\S+)", gate_text, re.M))
+
+    names = []
+    for line in read("dev/audits/core-safe.txt").splitlines():
+        line = line.strip()
+        if not line or line.startswith(";"):
+            continue
+        names.append(line)
+    if len(names) != len(set(names)):
+        add("dev/audits/core-safe.txt：有重复审计")
+    for name in names:
+        if name not in registered:
+            add(f"dev/audits/core-safe.txt：{name} 不是 check-all.sh 注册的审计")
+
+    patterns = (
+        ("documentation/status.md", r"`--core` 白名单 (\d+)/140"),
+        ("dev/README.md", r"`--core` 命中 (\d+)/140"),
+        ("documentation/README.md", r"`--core` 白名单 (\d+)/140"),
+    )
+    for path, pattern in patterns:
+        match = re.search(pattern, read(path))
+        if not match:
+            add(f"{path}：找不到 --core 命中数")
+        elif int(match.group(1)) != len(names):
+            add(
+                f"{path} 的 --core 命中数过期："
+                f"文档 {match.group(1)}，实际 {len(names)}"
+            )
+
+
+def fast_gate():
+    """--fast 的跳过名单与文档里写的数量必须和 check-all 注册表一致。"""
+    gate_text = read("dev/check-all.sh")
+    gate = len(re.findall(r"^\s+run_audit\s+\S+", gate_text, re.M))
+    registered = set(re.findall(r"^\s+run_audit\s+(\S+)", gate_text, re.M))
+
+    names = []
+    for line in read("dev/audits/slow-edge.txt").splitlines():
+        line = line.strip()
+        if not line or line.startswith(";"):
+            continue
+        names.append(line)
+    if len(names) != len(set(names)):
+        add("dev/audits/slow-edge.txt：有重复审计")
+    for name in names:
+        if name not in registered:
+            add(f"dev/audits/slow-edge.txt：{name} 不是 check-all.sh 注册的审计")
+    expected = gate - len(names)
+
+    readme = read("dev/audits/README.md")
+    match = re.search(
+        r"`--fast` 跳过 (\d+) 个慢/边缘审计（`slow-edge\.txt`），"
+        r"保留 (\d+) 个核心审计", readme)
+    if not match:
+        add("dev/audits/README.md：找不到 --fast 计数行")
+    elif (int(match.group(1)), int(match.group(2))) != (len(names), expected):
+        add(
+            "dev/audits/README.md 的 --fast 计数过期："
+            f"文档 {match.group(1)} / {match.group(2)}，"
+            f"实际 {len(names)} / {expected}"
+        )
+
+    dev = re.search(r"保留 (\d+)/(\d+)", read("dev/README.md"))
+    if not dev:
+        add("dev/README.md：找不到 --fast 的保留数")
+    elif (int(dev.group(1)), int(dev.group(2))) != (expected, gate):
+        add(
+            "dev/README.md 的 --fast 保留数过期："
+            f"文档 {dev.group(1)}/{dev.group(2)}，实际 {expected}/{gate}"
+        )
+
+    status = re.search(
+        r"`--core --fast` 跳过 (\d+) 个慢/边缘审计，\*\*(\d+) 项", 
+        read("documentation/status.md"))
+    if not status:
+        add("documentation/status.md：找不到 --fast 计数")
+    elif (int(status.group(1)), int(status.group(2))) != (len(names), expected):
+        add(
+            "documentation/status.md 的 --fast 计数过期："
+            f"文档 {status.group(1)} / {status.group(2)}，"
+            f"实际 {len(names)} / {expected}"
+        )
+
+
 def main():
     if "--fix" in sys.argv:
         fix_counts(None)
@@ -449,6 +537,8 @@ def main():
     package_index()
     api_surface()
     audit_check_counts()
+    fast_gate()
+    core_gate()
 
     if issues:
         for issue in issues:

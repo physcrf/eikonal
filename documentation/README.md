@@ -98,7 +98,9 @@ G0 修订（§6.1）。
 
 2026-11-13 **GS1**（[tasks/GS1-gate-speed.md](tasks/GS1-gate-speed.md)）与 **ST1**
 （[tasks/ST1-startup-fast.md](tasks/ST1-startup-fast.md)）建立并同日收口：门禁文档里的
-56m/50m 是冷 fasl 缓存数字，warm 全量 **221–236s / 140 项 / 0 失败**（最新 227s）；启动 warm 源码
+56m/50m 是冷 fasl 缓存数字，warm 全量 **221–236s / 140 项 / 0 失败**（最新 234s）；
+`--core` 白名单 120/140（**170–173s**），`--core --fast` 跳过 11 个慢/边缘审计
+（**129 项 / 131s**），`--full` 仍 140；启动 warm 源码
 **7.5s**、`--core` **3.5s**。`--core` 改为预检 + 过期/损坏回退源码（core + 开窗的
 `MEMORY-FAULT` 已在 eikonal.clim 修掉）；默认仍走源码，测试/门禁不变。
 
