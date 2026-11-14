@@ -14,6 +14,8 @@
 #                                 git diff → dev/audits/manifest.sexp → 审计集；
 #                                 未映射的文件回落 --full（宁慢勿漏）
 #   dev/check-all.sh --jobs N     run up to N single audits concurrently（默认 min(nproc,8)）
+#   dev/check-all.sh --fast       --full minus dev/audits/slow-edge.txt (edge/expensive
+#                                 audits stay available via --only or plain --full)
 #   dev/check-all.sh --core       run core-safe audits from _eikonal-fasl/eikonal.core
 #                                 (dev/audits/core-safe.txt); stale/missing core falls
 #                                 back to source; default off
@@ -121,6 +123,8 @@ gate_core=0
 core_requested=0
 core_path="${EIKONAL_GATE_CORE_PATH:-$eikonal/_eikonal-fasl/eikonal.core}"
 core_safe_file="$eikonal/dev/audits/core-safe.txt"
+fast_mode=0
+fast_skip_file="$eikonal/dev/audits/slow-edge.txt"
 list_audits=0
 audit_only_raw=""
 changed_given=0
@@ -133,6 +137,7 @@ while [ $# -gt 0 ]; do
             audit_jobs="$2"; shift ;;
         --jobs=*) audit_jobs="${1#--jobs=}" ;;
         --workspace) workspace_check=1 ;;
+        --fast) fast_mode=1; full=1 ;;
         --core) core_requested=1 ;;
         --grouped) grouped_mode=1; grouped_explicit=1 ;;
         --no-grouped) grouped_mode=0; grouped_explicit=1 ;;
@@ -182,14 +187,35 @@ audit_matches() {
     return 1
 }
 
+declare -A fast_skip=()
+if [ -f "$fast_skip_file" ]; then
+    while IFS= read -r _fast_line; do
+        case "$_fast_line" in
+            ''|';'*) continue ;;
+        esac
+        fast_skip[$_fast_line]=1
+    done < "$fast_skip_file"
+fi
+
 recompute_selection() {
     audit_selected=()
     for _audit_name in "${audit_names[@]}"; do
-        if audit_matches "$_audit_name"; then audit_selected+=("$_audit_name"); fi
+        if audit_matches "$_audit_name"; then
+            # --fast 只裁默认全量；显式 --only/--changed 仍然想跑哪个就跑哪个。
+            if [ "$fast_mode" = 1 ] && [ "$audit_only_active" = 0 ] \
+               && [ "${fast_skip[$_audit_name]:-0}" = 1 ]; then
+                continue
+            fi
+            audit_selected+=("$_audit_name")
+        fi
     done
     audit_total=${#audit_selected[@]}
 }
 recompute_selection
+
+if [ "$fast_mode" = 1 ] && [ "$audit_only_active" = 0 ] && [ "$list_audits" = 0 ]; then
+    say "=== fast: 跳过 $((${#audit_names[@]} - audit_total)) 个边缘审计（slow-edge.txt），保留 $audit_total 项 ==="
+fi
 
 if [ "$list_audits" = 1 ]; then
     if [ "$audit_total" -eq 0 ]; then
@@ -594,6 +620,11 @@ if [ "$full" = 1 ]; then
         if [ "${grouped_ran[$name]:-0}" = 1 ]; then
             return 0
         fi
+        # --fast 的跳过必须在 run_audit 里生效（selection 只决定计数）。
+        if [ "$fast_mode" = 1 ] && [ "$audit_only_active" = 0 ] \
+           && [ "${fast_skip[$name]:-0}" = 1 ]; then
+            return 0
+        fi
         # --only / --changed 没选中的审计直接跳过；不占下标，进度数字保持连续。
         if ! audit_matches "$name"; then
             return 0
@@ -623,6 +654,16 @@ if [ "$full" = 1 ]; then
             audit_matches "$name" || return 1
         done
         return 0
+    }
+
+    group_has_fast_skip() {
+        local member _n
+        for member in $(group_names "$1"); do
+            _n=$(basename "$member" .lisp)
+            _n=${_n#check-}
+            [ "${fast_skip[$_n]:-0}" = 1 ] && return 0
+        done
+        return 1
     }
 
     group_core_safe() {
@@ -764,6 +805,11 @@ if [ "$full" = 1 ]; then
             # 后面的串行/并行审计重叠——group 阶段只占 4 个槽，串行阶段只占 1 个。
             for _group in "${group_list[@]}"; do
                 group_selected "$_group" || continue
+                # 有成员被 --fast 跳过时整组不跑，让成员单跑，跳过逻辑才生效。
+                if [ "$fast_mode" = 1 ] && [ "$audit_only_active" = 0 ] \
+                   && group_has_fast_skip "$_group"; then
+                    continue
+                fi
                 for _name in $(group_names "$_group"); do
                     _audit_name=$(basename "$_name" .lisp)
                     _audit_name=${_audit_name#check-}

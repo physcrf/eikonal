@@ -1,0 +1,13 @@
+;; --fast 跳过的慢/边缘审计；文件和 --full 都保留。
+;; 这些是长 GUI/边缘路径；日常迭代用 --fast，发布/夜间跑 --full。
+document-surface
+main-surface
+chat-stall
+chat-empty-reply
+help
+markdown-surface
+window-switch
+platform-same-source
+edit-fuzz
+chat-send
+runtime-recovery
