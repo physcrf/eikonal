@@ -685,7 +685,6 @@ document surface session（树 document + path 光标/选区），只是 `:read-
          :writer #'markdown-tree-write
          :serializer #'markdown-tree-serialize
          :form-function #'markdown-tree-form
-         :legacy nil
          :suggested-extension "md"
          :description "Markdown 源保真树（可编辑）")))
 
