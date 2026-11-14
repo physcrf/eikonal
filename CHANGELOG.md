@@ -12,8 +12,9 @@
   因此可以用普通方向键走子式，`Tab`/`Shift-Tab` 仍只走空槽。
   审计：`check-api-surface` 34。
 - **公式结构选区**：`C-c C-@` 在内容格设锚点，焦点移到另一个内容格形成范围；
-  copy/cut 作用于范围（多格成 `(LIST ...)`），选区按 source box 画框；端点仍限
-  内容叶，键入替换选区未做。`check-formula-input` 当前 113。
+  copy/cut 作用于范围（多格成 `(LIST ...)`），选区按 source box 画框；键入/退格/
+  粘贴替换整个范围（第一格取值，其余清空）。端点仍限内容叶。
+  `check-formula-input` 当前 118。
 - **公式符号菜单与点击定位**：`formula-insert-symbol`（`C-c C-'`）用 minibuffer
   补全列表选符号名；点击 `(TEXT "...")` 文本叶按像素落点设置字符 offset。
   `check-formula-input` 当前 105 项。
