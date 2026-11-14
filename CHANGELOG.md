@@ -38,6 +38,8 @@
 - **块内公式可撤销**：块/表格子里的公式不换节点，但 object-edit 会进入当前
   document 事务，session undo/redo 能恢复表达式并保持公式对象身份。
   `check-eikon-mode` 当前 75 项。
+- **limits 之间互跳**：下限里 `^` 去上限，上限里 `_` 回下限。
+  `check-formula-input` 当前 231。
 - **大运算符 limits 快捷键**：`sum`/`prod`/`int` 模板的 body 槽里按 `_`/`^`
   直接跳到下限/上限槽，再键入内容。`check-formula-input` 当前 229。
 - **带次数根模板**：`root` 生成 `(sqrt (empty) (empty))`，`rootx` 进被开方数，
