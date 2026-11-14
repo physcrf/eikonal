@@ -19,7 +19,7 @@
 [CHANGELOG.md](../CHANGELOG.md)。
 
 - 版本：核心（含内置主题与 `eikonal.typesetting`）`0.4.1`；包 `0.4.0`；运行时 API 15。
-- 门禁：**140/140，`--full --grouped --jobs 8`，源码 221–236s（最新 234s），0 失败 0 重跑**（2026-11-14，关闭确认 + 树自动保存后复跑）；`--core` 白名单 120/140，**170–173s**；`--core --fast` 跳过 11 个慢/边缘审计，**129 项 / 131s**（2026-11-14，同 jobs；`--full` 仍 140）；
+- 门禁：**140/140，`--full --grouped --jobs 8`，源码约 221–265s（2026-11-14 串行 `markdown-surface` 后最新 265s），0 失败 0 重跑**（关闭确认 + 树自动保存后复跑）；`--core` 白名单 120/140，**170–173s**；`--core --fast` 跳过 11 个慢/边缘审计，**129 项 / 131s**（2026-11-14，同 jobs；`--full` 仍 140）；
   冷 fasl 缓存下的 56m/50m 数字不再代表现状（见 [tasks/GS1](tasks/GS1-gate-speed.md) §7）。
 - 启动：warm 源码 **7.5s**、`--core` **3.5s**；`--core` 过预检（core 恢复 + `image-status`
   + clim mtime），过期/损坏回退源码（见 [tasks/ST1](tasks/ST1-startup-fast.md)）。
@@ -51,7 +51,7 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
 ```
 
 最近一次完整记录（2026-11-14，warm；关闭确认 + 树自动保存后）：`./dev/check-all.sh --full --grouped --jobs 8` →
-**140/140 CHECK-ALL-OK**（新增 `check-inspector` / `check-debugger` / `check-eval-socket` / `check-eval-log`；源码多次 221–236s（最新 234s）；`--core` 170–173s；`--core --fast` 129 项 / 131s，0 失败 0 重跑）；`make check` 绿；当日 nightly 报告已归档（140/140，`:retried` 0）；变异 **33/33** 变红、0 跑不起来。
+**140/140 CHECK-ALL-OK**（新增 `check-inspector` / `check-debugger` / `check-eval-socket` / `check-eval-log`；源码多次 221–265s（最新 265s，`markdown-surface` 串行后）；`--core` 170–173s；`--core --fast` 129 项 / 131s，0 失败 0 重跑）；`make check` 绿；当日 nightly 报告已归档（140/140，`:retried` 0）；变异 **33/33** 变红、0 跑不起来。
 同一命令在冷 fasl 缓存（pull 后全部重编译）下是 50m22 / 56m16，不代表 warm 现状
 （见 [tasks/GS1](tasks/GS1-gate-speed.md) §7）。启动 warm：源码 7.5s、`--core` 3.5s
 （见 [tasks/ST1](tasks/ST1-startup-fast.md) §1）。
