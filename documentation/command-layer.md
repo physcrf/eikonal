@@ -115,6 +115,7 @@
 | `edit-rich-text-at-point` | `com-edit-rich-text-at-point` | `C-c C-r`（`edit-rich-text-attributes` 没有键绑定） |
 | `formula-structure-*` / `edit-formula-*` | `com-formula-structure-*` … | `C-c C-e` 一族 / `C-c C-m` |
 | `insert-formula` / `formula-next-empty-slot` / `formula-exit` / `formula-complete-symbol` | 包命令（`eikonal.math`） | `.eikon` `C-c C-m` / `Tab` / `C-c C-]` / `C-c C-\` |
+| `formula-copy-subexpression` / `formula-cut-subexpression` / `formula-paste-subexpression` | 包命令（`eikonal.math`） | `C-c C-a` / `C-c C-x` / `C-c C-v` |
 
 这些命令的 M-x 名字、C-h 显示名、按键都已经指向用户命令；旧 `com-*` 仍在镜像里，
 但已标为 `:internal`，用户入口不再列出。
