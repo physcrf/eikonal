@@ -77,6 +77,7 @@ mode / capabilities / view。
 | `C-c C-m` | 插入空公式并进入输入（math） |
 | `Tab` / `Shift-Tab` | 公式输入中跳到下/上一个空槽 |
 | `C-c C-]` | 退出公式输入（光标放到公式后） |
+| `C-c C-\` | 按键入前缀补全公式符号名（重复按循环） |
 | `C-c C-e` | 编辑当前对象；在公式上再按一次退出 |
 | `C-c C-l` | 插入/编辑链接（link） |
 | `C-c C-i` | 插入图片 / 编辑 alt（image） |
@@ -86,6 +87,9 @@ mode / capabilities / view。
 | `C-c C-h/j/q/k` | 标题/列表/引用/代码 |
 | `C-x C-s` | 保存 `.eikon` |
 | `C-x C-v` | line view ↔ surface |
+
+公式输入中 `C-c C-q` 先执行 math 的退出（把光标放到公式后）；不在公式里才是插入
+引用块。`C-c C-e` 在公式上也是进入/退出开关。
 
 `M-x eikon-save-as` 另存为新的 `.eikon`；`M-x eikon-import-document` 把另一个
 `.eikon` 的内容铺平插入（不保留引用）。
