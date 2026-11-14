@@ -216,7 +216,7 @@ presentation 类型，所以类名 `help-link` 与 `DEFINE-PRESENTATION-TYPE HEL
 SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load check-help.lisp
 ```
 
-`dev/audits/check-xref.lisp`（13 项）：定义（`buffer-text` / `help-open-source` /
+`dev/audits/check-xref.lisp`（16 项；2026-10-25 时 13 项）：定义（`buffer-text` / `help-open-source` /
 `open-path` 的行号按行内容断言、未知符号给 NIL）、引用（`buffer-text` 至少一条落在
 `file-io.lisp`、每条引用行都含符号名、`:xref` 主题页有 `文件:行` 链接、未知符号空表）
 与回跳栈（空栈、push/pop 往返、缺 buffer/point 不压栈）。
