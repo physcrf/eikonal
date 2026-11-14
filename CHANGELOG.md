@@ -10,7 +10,10 @@
   左/右/上/下按已排版子盒中心移动到最近的内容子式：左右换项，上下换分子/分母、
   底/指数、矩阵行；没有同方向内容时退出公式，文档光标接管。`.eikon` 的公式输入
   因此可以用普通方向键走子式，`Tab`/`Shift-Tab` 仍只走空槽。
-  审计：`check-api-surface` 34；`eikonal.math` 的 `check-formula-input` 77。
+  审计：`check-api-surface` 34；`eikonal.math` 的 `check-formula-input` 81。
+- **公式模板菜单**：`formula-insert-template`（`C-c C-;`）用 minibuffer 补全列表
+  选模板，插到当前公式焦点并进入第一个空槽；`check-formula-input` 覆盖菜单插入
+  与未知模板。
 - **live 会话式连续写（LV1，2026-11-14）**：`lisp-eval` / `eval-batch` /
   `lisp-compile` / `lisp-load-*` 首次审批多一个「本会话内允许」；之后同一对话不再
   逐次询问，授权按 agent 绑定，关会话、`M-x live-write-revoke` 或重启即失效。
