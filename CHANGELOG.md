@@ -38,6 +38,8 @@
 - **块内公式可撤销**：块/表格子里的公式不换节点，但 object-edit 会进入当前
   document 事务，session undo/redo 能恢复表达式并保持公式对象身份。
   `check-eikon-mode` 当前 75 项。
+- **带次数根模板**：`root` 生成 `(sqrt (empty) (empty))`，`rootx` 进被开方数，
+  Tab 到次数槽。`check-formula-input` 当前 226。
 - **词二元运算**：`a mod b`、`a div b` 解析成 `(mod a b)`/`(div a b)`。
   `check-formula-input` 当前 224。
 - **Unicode 定界符**：`⟨x⟩`/`⌊x⌋`/`⌈x⌉` 直接成 angle/floor/ceil fence。
