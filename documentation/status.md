@@ -23,7 +23,7 @@
   冷 fasl 缓存下的 56m/50m 数字不再代表现状（见 [tasks/GS1](tasks/GS1-gate-speed.md) §7）。
 - 启动：warm 源码 **7.5s**、`--core` **3.5s**；`--core` 过预检（core 恢复 + `image-status`
   + clim mtime），过期/损坏回退源码（见 [tasks/ST1](tasks/ST1-startup-fast.md)）。
-- 包测试与边界：`check-package-repos.sh` exit 0（2026-11-10）。
+- 包测试与边界：`check-package-repos.sh` exit 0（2026-11-14；九包 + 边界 + workspace + 跨包 + auto-load 全过）。
 - CL1 细节见 [archive/2026-11-CL1-remove-cluffer-from-clim.md](archive/2026-11-CL1-remove-cluffer-from-clim.md)；
   0.2.0/拆包等历史见 [CHANGELOG.md](../CHANGELOG.md) 与 [archive/README.md](archive/README.md)。
 
