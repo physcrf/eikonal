@@ -452,12 +452,14 @@ if [ "$full" = 1 ]; then
     }
 
     # 这些审计不能并行：self-hosting 改源码、runtime-recovery 是破坏性 bash、
-    # perf 审计怕 CPU 争抢、几个用固定 /tmp 路径的审计会互踩。
+    # perf 审计怕 CPU 争抢、几个用固定 /tmp 路径的审计会互踩；markdown-surface
+    # 在 --jobs 8 下偶发 X11 protocol error（2026-11-14 复现一次，串行 0 重跑），
+    # 排干队列单独跑。
     serial_audit() {
         case "$1" in
             self-hosting|runtime-recovery|perf-budget|layout-perf|\
             file-io|text-mode|package-runtime|runtime-registry|\
-            agent-eval|platform-self) return 0 ;;
+            agent-eval|platform-self|markdown-surface) return 0 ;;
             *) return 1 ;;
         esac
     }

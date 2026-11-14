@@ -237,6 +237,9 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
 
 ### 3.4 其他
 
+- `markdown-surface` 在 `--jobs 8` 下偶发 X11 protocol error（2026-11-14 复现一次）；
+  已加入 `check-all.sh` 的 `serial_audit`，排干队列后单独跑，之后 full gate `:retried` 0。
+
 - 旧 `.eik` 后缀已于 2026-11-14 退役：`eikonal.eikon` 只注册 `.eikon`，核心不再有
   `:legacy` 格式分支；旧 `.eik` 按纯文本打开，改名 `.eikon` 后可恢复对象结构。
 
