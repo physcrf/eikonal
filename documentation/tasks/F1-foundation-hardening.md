@@ -17,7 +17,7 @@ F1 的出口不是“又加了功能”，而是：**7 天 nightly 全绿、4 �
 | 关闭 modified 缓冲区前 Save/Discard/Cancel | `ae14bb0d`、`f104369f`；`check-buffer-switch` 47 项，真 frame Cancel/Discard |
 | `.md` / `.eikon` 树文档自动保存 + sidecar 恢复 | `ae14bb0d`、`395a7f40`；`check-main-surface` 114 项，含 sidecar → 独立 frame |
 | 关窗前再拍一次 + v1 快照兼容 | `ae14bb0d`；`autosave.md` |
-| 变异自检 33/33 | `2edac985` 报告；新增关闭确认/树快照/format/v1/save 返回值 5 颗 |
+| 变异自检 35/35 | `de8c56b4` 报告；新增关闭确认/树快照/format/v1/save 返回值 5 颗 + 独立 frame 扫描/关窗 2 颗 |
 | `markdown-surface` 并行 flake 串行化 | `f104369f`；之后 `--jobs 8` 0 重跑 |
 | 跨仓 workspace | 2026-11-14：162 核心 + 6 宿主，`WORKSPACE-OK` |
 | 恢复演练 | 2026-11-14：184s / 0 卡点（修了无 `.git` 副本上的 structure 依赖） |
@@ -49,7 +49,7 @@ git log --since=2026-11-14 --oneline -- \
 
 python3 dev/tools/nightly-gate.py --status
 ./dev/check-all.sh --full --grouped --jobs 8
-./dev/mutation-check.sh            # 可每月一次；33 颗约 5 分钟
+./dev/mutation-check.sh            # 可每月一次；35 颗约 8 分钟
 ./dev/check-all.sh --workspace     # 跨仓
 ./dev/restore-drill.sh             # 换机器，约 3 分钟
 ```
@@ -68,7 +68,7 @@ python3 dev/tools/nightly-gate.py --status
 
 ### 2026-11-14（第 1 周）
 
-- 起点：full 140/140 / 0 重试；mutation 33/33；workspace 162+6；restore 184s / 0 卡点。
+- 起点：full 140/140 / 0 重试；mutation 35/35；workspace 162+6；restore 184s / 0 卡点。
 - nightly：1/7（11-14 已归档，`:retried 0`）。
 - 冻结面变更：0（本日改动集中在关闭确认/自动保存/测试/文档）。
 - 数据丢失事故：0。
