@@ -629,6 +629,17 @@ def runtime_audit_counts():
                     )
 
 
+def full_gate_claims():
+    """当前文档里的 full gate N/N 必须等于 check-all 注册的审计数。"""
+    gate = len(re.findall(r"^\s+run_audit\s+\S+", read("dev/check-all.sh"), re.M))
+    status = read("documentation/status.md")
+    if f"**{gate}/{gate} CHECK-ALL-OK**" not in status:
+        add(f"documentation/status.md 的 full gate 不是 {gate}/{gate}")
+    f1 = read("documentation/tasks/F1-foundation-hardening.md")
+    if f"full {gate}/{gate}" not in f1:
+        add(f"documentation/tasks/F1-foundation-hardening.md 的 full gate 不是 {gate}/{gate}")
+
+
 def fix_counts(files):
     """把审计计数行改写成当前实际值；返回是否改动过。"""
     lisp = len(list(AUDITS.glob("check-*.lisp")))
@@ -836,6 +847,7 @@ def main():
     sibling_readme_paths()
     markdown_test_counts()
     runtime_audit_counts()
+    full_gate_claims()
     fast_gate()
     core_gate()
 
