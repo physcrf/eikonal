@@ -516,6 +516,30 @@ def documented_commands():
         add(f"文档里的 M-x {name} 不是已定义命令（也没有未做/计划标记）")
 
 
+def sibling_readme_versions():
+    """同级包 README 里的「包 版本，API vN」必须与清单一致。"""
+    for repo in sorted(SIBLINGS.glob("eikonal.*")):
+        manifest = repo / "eikonal-package.sexp"
+        readme = repo / "README.md"
+        if not manifest.is_file() or not readme.is_file():
+            continue
+        text = readme.read_text(encoding="utf-8", errors="replace")
+        manifest_text = manifest.read_text(encoding="utf-8", errors="replace")
+        name = re.search(r':name\s+"([^"]+)"', manifest_text)
+        version = re.search(r':version\s+"([^"]+)"', manifest_text)
+        api = re.search(r":api-version\s+(\d+)", manifest_text)
+        if not (name and version and api):
+            continue
+        for match in re.finditer(r"`?([a-z0-9.-]+)`?\s+(\d+\.\d+\.\d+)，API v(\d+)", text):
+            got_name, got_version, got_api = match.groups()
+            if (got_version, got_api) != (version.group(1), api.group(1)):
+                add(
+                    f"{repo.name}/README.md 的清单行过期："
+                    f"{got_name} {got_version} API v{got_api}，"
+                    f"清单 {name.group(1)} {version.group(1)} API v{api.group(1)}"
+                )
+
+
 def fix_counts(files):
     """把审计计数行改写成当前实际值；返回是否改动过。"""
     lisp = len(list(AUDITS.glob("check-*.lisp")))
@@ -719,6 +743,7 @@ def main():
     doc_paths()
     eik_terms()
     documented_commands()
+    sibling_readme_versions()
     fast_gate()
     core_gate()
 
