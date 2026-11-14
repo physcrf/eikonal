@@ -444,6 +444,26 @@ def comment_paths():
                     add(f"{path.relative_to(ROOT)}:{number}: 注释路径不存在 {target}")
 
 
+def doc_paths():
+    """当前文档里反引号包住的 code/documentation/dev 路径必须存在（历史说明除外）。"""
+    marker = re.compile(r"删|移除|旧|历史|归档|迁移|retired|removed|archive", re.I)
+    paths = sorted((ROOT / "documentation").glob("*.md"))
+    paths += [ROOT / "README.md", ROOT / "MIGRATION.md", ROOT / "COMPATIBILITY.md"]
+    pattern = re.compile(r"`((?:code|documentation|dev)/[A-Za-z0-9_./-]+\.(?:lisp|md|sh|py|sexp|asd))`")
+    for path in paths:
+        if not path.is_file():
+            continue
+        lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+        for index, line in enumerate(lines):
+            for match in pattern.finditer(line):
+                target = match.group(1)
+                if (ROOT / target).exists():
+                    continue
+                window = "\n".join(lines[max(0, index - 2): index + 2])
+                if not marker.search(window):
+                    add(f"{path.relative_to(ROOT)}:{index + 1}: 文档路径不存在 {target}")
+
+
 def fix_counts(files):
     """把审计计数行改写成当前实际值；返回是否改动过。"""
     lisp = len(list(AUDITS.glob("check-*.lisp")))
@@ -644,6 +664,7 @@ def main():
     sibling_eik_terms()
     migration_eik_behavior()
     comment_paths()
+    doc_paths()
     fast_gate()
     core_gate()
 
