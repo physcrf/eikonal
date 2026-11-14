@@ -10,7 +10,10 @@
   左/右/上/下按已排版子盒中心移动到最近的内容子式：左右换项，上下换分子/分母、
   底/指数、矩阵行；没有同方向内容时退出公式，文档光标接管。`.eikon` 的公式输入
   因此可以用普通方向键走子式，`Tab`/`Shift-Tab` 仍只走空槽。
-  审计：`check-api-surface` 34；`eikonal.math` 的 `check-formula-input` 81。
+  审计：`check-api-surface` 34；`eikonal.math` 的 `check-formula-input` 90。
+- **公式文本叶字符光标**：`(TEXT "...")` 的公式编辑状态多一个 `offset`；左右在
+  叶内按字符走，键入在光标处插入，退格删前一个字符（删空变回空槽），结构光标按
+  box 宽度画在字符位置；undo/redo 后 offset 归零。`check-formula-input` 90。
 - **公式模板菜单**：`formula-insert-template`（`C-c C-;`）用 minibuffer 补全列表
   选模板，插到当前公式焦点并进入第一个空槽；`check-formula-input` 覆盖菜单插入
   与未知模板。
