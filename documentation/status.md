@@ -19,7 +19,7 @@
 [CHANGELOG.md](../CHANGELOG.md)。
 
 - 版本：核心（含内置主题与 `eikonal.typesetting`）`0.4.1`；包 `0.4.0`；运行时 API 15。
-- 门禁：**140/140，`--full --grouped --jobs 8`，源码 221–236s（最新 227s），0 失败 0 重跑**（2026-11-13，warm）；`--core` 白名单 120/140，**170s**（2026-11-14，同 jobs）；
+- 门禁：**140/140，`--full --grouped --jobs 8`，源码 221–236s（最新 234s），0 失败 0 重跑**（2026-11-13，warm）；`--core` 白名单 120/140，**170–173s**（2026-11-14，同 jobs）；
   冷 fasl 缓存下的 56m/50m 数字不再代表现状（见 [tasks/GS1](tasks/GS1-gate-speed.md) §7）。
 - 启动：warm 源码 **7.5s**、`--core` **3.5s**；`--core` 过预检（core 恢复 + `image-status`
   + clim mtime），过期/损坏回退源码（见 [tasks/ST1](tasks/ST1-startup-fast.md)）。

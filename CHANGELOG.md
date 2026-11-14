@@ -9,7 +9,7 @@
   白名单让 120/140 个审计从 `_eikonal-fasl/eikonal.core` 启动，跳过每次的
   Quicklisp + workspace 扫描；core 缺失/stale 时打印 `CORE-OFF` 回退源码。
   白名单由 `dev/probe-core-safe.py` 逐审计对拍生成。warm、`--jobs 8`：
-  源码 227s → `--core` **170s**（0 失败）。默认仍走源码。
+  源码 227–234s → `--core` **170–173s**（0 失败）。默认仍走源码。
 - **门禁提速**：`dev/bootstrap.lisp` 拆成幂等入口 + `bootstrap-body.lisp`；分组
   runner 第一次加载后，组内审计再 load 只做 no-op。`check-lisp-mode` 加入
   `editor-core` 组；`eval.lisp` / `eval-commands.lisp` 拆成 eval-child /
