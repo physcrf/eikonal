@@ -38,6 +38,8 @@
 - **块内公式可撤销**：块/表格子里的公式不换节点，但 object-edit 会进入当前
   document 事务，session undo/redo 能恢复表达式并保持公式对象身份。
   `check-eikon-mode` 当前 75 项。
+- **真实 surface 选区刷新**：在主窗格里选中公式两个叶后强制重画，验证主题底色
+  高亮路径不报错。`check-eikon-surface` 17 -> 19 项。
 - **3x3 矩阵模板**：`matrix3`/`pmatrix3`/`bmatrix3`/`vmatrix3`/`cases3`
   生成三行三列结构。`check-formula-input` 当前 244。
 - **带符号 Unicode 下标**：`x₋₁`、`x₊₂` 解析成 `(sub x -1)`/`(sub x 2)`。
