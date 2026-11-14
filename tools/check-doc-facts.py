@@ -559,6 +559,43 @@ def sibling_readme_paths():
                     add(f"{repo.name}/README.md:{index + 1}: 路径不存在 {match.group(1)}")
 
 
+def markdown_test_counts():
+    """status/README 里的 markdown 包测试计数必须与脚本里的 (check ...) 数一致。"""
+    root = SIBLINGS / "eikonal.markdown" / "tests"
+    checks = {
+        "check-markdown-table-edges": root / "check-markdown-table-edges.lisp",
+        "check-markdown-rewrite": root / "check-markdown-rewrite.lisp",
+    }
+    actual = {}
+    for name, path in checks.items():
+        if path.is_file():
+            actual[name] = len(re.findall(r"\(check\s", path.read_text(encoding="utf-8")))
+    if not actual:
+        return
+    status = read("documentation/status.md")
+    match = re.search(r"`check-markdown-table-edges` (\d+) 项", status)
+    if match and actual.get("check-markdown-table-edges") != int(match.group(1)):
+        add(
+            "documentation/status.md 的 check-markdown-table-edges 计数过期："
+            f"文档 {match.group(1)}，脚本 {actual.get('check-markdown-table-edges')}"
+        )
+    readme = SIBLINGS / "eikonal.markdown" / "README.md"
+    if readme.is_file():
+        text = readme.read_text(encoding="utf-8", errors="replace")
+        match = re.search(r"表格边界 (\d+) 项", text)
+        if match and actual.get("check-markdown-table-edges") != int(match.group(1)):
+            add(
+                "eikonal.markdown/README.md 的表格边界计数过期："
+                f"文档 {match.group(1)}，脚本 {actual.get('check-markdown-table-edges')}"
+            )
+        match = re.search(r"check-markdown-rewrite\.lisp`\s*\n?（(\d+) 项）", text)
+        if match and actual.get("check-markdown-rewrite") != int(match.group(1)):
+            add(
+                "eikonal.markdown/README.md 的 check-markdown-rewrite 计数过期："
+                f"文档 {match.group(1)}，脚本 {actual.get('check-markdown-rewrite')}"
+            )
+
+
 def fix_counts(files):
     """把审计计数行改写成当前实际值；返回是否改动过。"""
     lisp = len(list(AUDITS.glob("check-*.lisp")))
@@ -764,6 +801,7 @@ def main():
     documented_commands()
     sibling_readme_versions()
     sibling_readme_paths()
+    markdown_test_counts()
     fast_gate()
     core_gate()
 
