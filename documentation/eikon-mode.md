@@ -89,7 +89,8 @@ mode / capabilities / view。
 | `C-x C-v` | line view ↔ surface |
 
 公式输入中 `C-c C-q` 先执行 math 的退出（把光标放到公式后）；不在公式里才是插入
-引用块。`C-c C-e` 在公式上也是进入/退出开关。
+引用块。`C-c C-e` 在公式上也是进入/退出开关。`C-c C-i` / `C-c C-t` / `C-c C-k` /
+`C-c C-l` 在公式里分别委托 math 的 insert / type / delete / last。
 
 `M-x eikon-save-as` 另存为新的 `.eikon`；`M-x eikon-import-document` 把另一个
 `.eikon` 的内容铺平插入（不保留引用）。

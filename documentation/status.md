@@ -175,8 +175,9 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
   `\alpha` 和 `...` 也认；文档 undo 删掉插入的公式后编辑状态不再抓着缓存对象。
   `check-formula-input` 65 项、`check-eikon-mode` 71 项、
   `check-eikon-surface` 17 项。仍未做：符号补全浮层、模板菜单、
-  矩阵/定界符向导、输入错误恢复；`C-c C-m` 的键位仍由后加载的 eikon 包覆盖
-  math 的同名键位。
+  矩阵/定界符向导、输入错误恢复。`.eikon` 里 math 的键位由 eikon 在公式输入中
+  委托回来（`C-c C-i/t/k/l` → insert/type/delete/last，`C-c C-q` → 退出），
+  `C-c C-m` 仍是插入空公式，`edit-formula-at-point` 只剩 M-x。
 - 公式修改在 document surface 上走**节点写路径**（换节点的事务、document undo）；
   在普通缓冲区里公式仍是原子 item，结构编辑走 object-edit 回落。跨行/块级布局按
   文本行（一行一个节点），这是“直接编辑”的下一层。
