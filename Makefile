@@ -3,7 +3,7 @@
 
 SHELL := /bin/bash
 
-.PHONY: check audit audit-only gate-status test test-fast workspace packages typesetting-test style size swallowing collisions invariants clean archive release-check release-facts
+.PHONY: check audit audit-only gate-status foundation-status test test-fast workspace packages typesetting-test style size swallowing collisions invariants clean archive release-check release-facts
 
 # Fast: style + eikonal dependency closure + build.
 check: style typesetting-test
@@ -21,6 +21,10 @@ audit-only:
 # 门禁状态速查：锁、i/N 进度、日志尾巴、编译活跃度。
 gate-status:
 	./dev/gate-status.sh
+
+# F1 浸泡周检：latest gate/nightly/mutation + 冻结面 churn。
+foundation-status:
+	./dev/tools/foundation-status.sh
 
 # Integration check: also loads the whole eikonal.harness core/host umbrellas.
 workspace:
