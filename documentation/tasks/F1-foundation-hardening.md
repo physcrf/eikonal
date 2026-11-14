@@ -20,10 +20,10 @@ F1 的出口不是“又加了功能”，而是：**7 天 nightly 全绿、4 �
 | 变异自检 36/36 | `8d8b28a2` 报告；新增关闭确认/树快照/format/v1/save 返回值 5 颗 + 独立 frame 扫描/关窗 2 颗 + Close buffer 空当前缓冲区 1 颗 |
 | `markdown-surface` 并行 flake 串行化 | `f104369f`；之后 `--jobs 8` 0 重跑 |
 | 跨仓 workspace | 2026-11-14：162 核心 + 6 宿主，`WORKSPACE-OK` |
-| 恢复演练 | 2026-11-14：184s / 0 卡点（修了无 `.git` 副本上的 structure 依赖） |
+| 恢复演练 | 2026-11-14：184s / 复跑 192s，0 卡点（修了无 `.git` 副本上的 structure 依赖；以日志为准） |
 
 基线：`--full --grouped --jobs 8` = **140/140，0 重试**；`nightly --status` = 1/7；
-`check-main-surface` 113；运行时 API **15**，`eikonal.api` 导出 **360**。
+`check-main-surface` 115；运行时 API **15**，`eikonal.api` 导出 **360**。
 
 ## 2. 冻结面
 
@@ -68,7 +68,7 @@ python3 dev/tools/nightly-gate.py --status
 
 ### 2026-11-14（第 1 周）
 
-- 起点：full 140/140 / 0 重试；mutation 36/36；workspace 162+6；restore 184s / 0 卡点。
+- 起点：full 140/140 / 0 重试；mutation 36/36；workspace 162+6；restore 184s（复跑 192s）/ 0 卡点。
 - nightly：1/7（11-14 已归档，`:retried 0`）。
 - 冻结面变更：0（本日改动集中在关闭确认/自动保存/测试/文档）。
 - 数据丢失事故：0。

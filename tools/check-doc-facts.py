@@ -10,7 +10,10 @@
   * 命令调用的白名单条数（check-command-contract 的契约表）；
   * 九个同级包的清单 :API-VERSION；
   * api-stability.md 与 status.md 的导出数/分层数/private 数；
-  * api-stability.md 的签名指纹（对 dev/audits/api-surface.sexp）。
+  * api-stability.md 的签名指纹（对 dev/audits/api-surface.sexp）；
+  * 当前文档点名的 check-main-surface / mutation 数；
+  * 同级包 README/docs/注释里的裸 `.eik`（必须带退役标记）；
+  * manifest 的版本史是否写到当前运行时 API。
 
 不一致就非零退出，让门禁拦住；`--fix` 只改写**计数行**（审计数、门禁数、
 运行时 API、清单 API 版本、package-index 表格不动），改完再跑一遍确认收敛。
@@ -114,6 +117,14 @@ def runtime_api():
                     "documentation/status.md 自省行 API 版本过期："
                     f"行内 v{stale.group(1)}，实际 v{current}"
                 )
+
+    f1 = read("documentation/tasks/F1-foundation-hardening.md")
+    for match in re.finditer(r"运行时 API \*\*v?(\d+)\*\*", f1):
+        if int(match.group(1)) != current:
+            add(
+                "documentation/tasks/F1-foundation-hardening.md 的运行时 API 过期："
+                f"文档 {match.group(1)}，实际 {current}"
+            )
 
     stale = re.search(r"HEAD 的运行时自省 E0–E6 已升到 (\d+)", status)
     if stale and int(stale.group(1)) != current:
@@ -347,6 +358,70 @@ def package_index():
             add(f"package-index：{name} 入口系统 {cells[5]!r}，清单 {expected['entry']!r}")
 
 
+def mutation_counts():
+    """当前文档里的 mutation N/N 必须与最近一次报告一致。"""
+    report = read("dev/audits/mutation-report.md")
+    match = re.search(r"\*\*(\d+)/(\d+) 变红", report)
+    if not match:
+        add("dev/audits/mutation-report.md：找不到「N/N 变红」")
+        return
+    expected = (int(match.group(1)), int(match.group(2)))
+    for path in ("documentation/status.md",
+                 "documentation/engineering-roadmap.md",
+                 "documentation/tasks/F1-foundation-hardening.md"):
+        text = read(path)
+        for hit in re.finditer(r"(\d+)/(\d+)\*{0,2}\s*变红", text):
+            actual = (int(hit.group(1)), int(hit.group(2)))
+            if actual != expected:
+                add(f"{path} 的 mutation 计数过期：文档 {actual}，报告 {expected}")
+
+
+def named_audit_counts():
+    """当前文档里点名的 check-main-surface 项数必须等于脚本里的 (check ...) 数。"""
+    actual = len(re.findall(r"\(check\s", read("dev/audits/check-main-surface.lisp")))
+    for path in ("documentation/autosave.md",
+                 "documentation/tasks/F1-foundation-hardening.md"):
+        text = read(path)
+        matches = re.findall(r"`check-main-surface`[^\n]{0,24}?(\d+) 项", text)
+        if not matches:
+            add(f"{path}：找不到 check-main-surface 项数")
+            continue
+        for value in matches:
+            if int(value) != actual:
+                add(f"{path} 的 check-main-surface 计数过期：文档 {value}，脚本 {actual}")
+
+
+def manifest_version_history(current):
+    """+runtime-api-version+ 的 docstring 必须写到当前 vN，避免版本史停更。"""
+    if current is None:
+        return
+    text = read("code/package/manifest.lisp")
+    if f"v{current}" not in text:
+        add(f"code/package/manifest.lisp 的版本史没写到 v{current}")
+
+
+def sibling_eik_terms():
+    """同级包的 README/docs/注释里，裸 `.eik` 只能是带退役标记的历史说明。"""
+    marker = re.compile(r"退役|已删|不再|旧|兼容|历史|legacy|retired|accepted|old", re.I)
+    for repo in ("eikonal.latex", "eikonal.image", "eikonal.ebib", "eikonal.eikon"):
+        base = SIBLINGS / repo
+        if not base.is_dir():
+            continue
+        paths = [base / "README.md"]
+        paths += sorted((base / "docs").glob("*.md")) if (base / "docs").is_dir() else []
+        paths += sorted(base.glob("*.lisp"))
+        for path in paths:
+            if not path.is_file():
+                continue
+            lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+            for index, line in enumerate(lines):
+                if not re.search(r"\.eik(?![a-z])", line):
+                    continue
+                window = "\n".join(lines[max(0, index - 2): index + 1])
+                if not marker.search(window):
+                    add(f"{path.relative_to(SIBLINGS)}:{index + 1}: 裸 `.eik` 没有退役标记")
+
+
 def fix_counts(files):
     """把审计计数行改写成当前实际值；返回是否改动过。"""
     lisp = len(list(AUDITS.glob("check-*.lisp")))
@@ -394,6 +469,10 @@ def api_surface():
         return
     actual_exports = int(exports.group(1))
     actual_digest = digest.group(1).upper()
+
+    roadmap = read("documentation/engineering-roadmap.md")
+    if f"现 **{actual_exports}**" not in roadmap:
+        add("documentation/engineering-roadmap.md：C1 行的「现 **N**」导出数与基线不一致")
 
     doc = read("documentation/api-stability.md")
     counts = re.search(
@@ -537,6 +616,10 @@ def main():
     package_index()
     api_surface()
     audit_check_counts()
+    named_audit_counts()
+    mutation_counts()
+    manifest_version_history(current)
+    sibling_eik_terms()
     fast_gate()
     core_gate()
 

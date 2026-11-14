@@ -1,6 +1,6 @@
 # 包索引（九个同级 checkout）
 
-> 状态：current；2026-11-10。这张表**由清单驱动**：数据来自 `../eikonal.<名字>/eikonal-package.sexp`，
+> 状态：current；2026-11-14。这张表**由清单驱动**：数据来自 `../eikonal.<名字>/eikonal-package.sexp`，
 > `tools/check-doc-facts.py` 会核对包名、目录、版本、API、系统与入口系统——改清单忘了
 > 改表会红。怎么写一个新包见 [extending.md](extending.md)；安装/运行时/归档见
 > [package-system.md](package-system.md)。

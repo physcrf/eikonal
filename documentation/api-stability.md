@@ -1,6 +1,6 @@
 # eikonal.api 的共享 / 实验 / 内部三层
 
-> 状态：current；最后核对：2026-11-11（C1b 收口后的当前数字；收缩口径仍是 2026-11-07）。
+> 状态：current；最后核对：2026-11-14（`.eik` 退役后的当前数字；收缩口径仍是 2026-11-07）。
 > 权威表是 [code/api/surface.lisp](../code/api/surface.lisp)，审计是
 > [dev/audits/check-api-surface.lisp](../dev/audits/check-api-surface.lisp)。
 > 包作者入口仍是 [extending.md](extending.md)。

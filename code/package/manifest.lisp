@@ -26,7 +26,10 @@ MAKE-EDITOR-FRAME、EXTENDED-COMMAND-HISTORY 与 RUN-HOOK-FOR-BUFFER：九个同
 收进契约面：模式/钩子（FIND-MODE、BUFFER-MODE、BUFFER-READ-ONLY-P、ENABLE-MINOR-MODE、
 FIND-HOOK、ADD-HOOK、DOCUMENT-FILE-P 等）与 surface/typeset 协议（SET-BUFFER-MODE、
 DOCUMENT-SURFACE-*、TYPESET-OBJECT-BOX、PAINT-TYPESET-LAYOUT 等）；之后包侧对
-EIKONAL.BASE / EIKONAL.EDITOR.BASE 的引用应为 0（`check-package-api-boundary` 两种冒号都扫）。")
+EIKONAL.BASE / EIKONAL.EDITOR.BASE 的引用应为 0（`check-package-api-boundary` 两种冒号都扫）。
+
+v14 加 eval/result/image-status（EP1/RP1）；v15 加 `BUFFER-CHARACTER-OFFSET` /
+`MODE-SYMBOL-AT-POINT`（LM1/EP1）。")
 
 (defun runtime-api-version ()
   "当前运行时 API 版本（整数）。"

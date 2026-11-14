@@ -529,6 +529,8 @@
                 #:animated-inline-object-p
                 #:animated-inline-object-frame-token
                 #:animated-inline-object-next-delay)
+  ;; v14：eval/result 与 image-status；v15：buffer-character-offset /
+  ;; mode-symbol-at-point（LM1/EP1）。
   (:import-from #:eikonal.base
                 #:buffer-package
                 #:buffer-character-offset

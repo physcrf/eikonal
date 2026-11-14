@@ -1,6 +1,6 @@
 # 工程健康度路线（Q2）
 
-> 状态：current；2026-11-10 建立，同日修订（Q3 拆出、顺序按并发预算重排）。
+> 状态：current；2026-11-10 建立，2026-11-14 核对（变异 36/36、导出数刷新；Q3 拆出、顺序按并发预算重排）。
 > Q1（[2026-11-Q1-engineering-health.md](archive/2026-11-Q1-engineering-health.md)）在
 > 2026-11-05 收口：变异 30/30、`--full` 全绿、恢复演练与容器脚本落地。Q2 接的是
 > Q1 没覆盖的那一半：**验证本身可不可信、失败可不可见、面积能不能减**。
@@ -76,7 +76,7 @@ Q3 的候选（编辑面，Genera 线）在 [editing-roadmap.md](editing-roadmap
 | B2 | `make test-fast` 墙钟约 2.5s（预算 5s；以命令输出为准）；`eikonal.document/tests` 25 项、typesetting 111 项 |
 | B3 | 预热带从审计派生；每审计私有 fasl 树（hardlink，75ms）；`--jobs 4` 竞争关掉 |
 | B4 | 每晚 `--full --jobs 1` + 归档/note/`--status`；**连续 7 天**等墙钟（2026-11-11 首夜红、同日补跑绿；天数以 `--status` 为准） |
-| C1a/C1b | 导出 492 → **332**（109 stable / 82 experimental / 141 internal，private 160）；决定记录在 decisions.md |
+| C1a/C1b（2026-11-10） | 导出 492 → **332**（109 stable / 82 experimental / 141 internal，private 160）；`.eik` 退役后现 **360**（121 / 82 / 157）；决定记录在 decisions.md |
 | C2 | `:long-line-1mb`（100ms/7MB）与 `:word-motion-20k`（7ms/5MB）进预算 |
 | C3 | `dev/review-invariants.md` 十条问题 + trailer 检查，**已转 `--strict`**，窗口缺 **≤2**（具体数以 `tools/check-commit-trailers.py` 输出为准） |
 | C4 | decisions.md 表 + `Removed:` 检查（删除类缺 ≤2） |
