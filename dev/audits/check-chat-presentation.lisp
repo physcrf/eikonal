@@ -565,6 +565,71 @@ SCROLL 是版面坐标的视口顶部；`:BOTTOM` 表示滚到底。绘制原点
                      y1 y2
                      (and next (eikonal.editor.base::chat-presentation-line-top next 0)))))))
 
+;; 短消息也要有时间：用户 2026-11-15 报「我输入的测试下面的时间戳没有显示」。
+;; 两层原因：时间按小号字**画**，却拿正文默认字号去**量**宽度 —— 「测试」这种两个字
+;; 的消息量出来永远「放不下」，绘制层于是整条跳过；再短一点（一个字母）连小号字都
+;; 比文字宽，气泡得先长到容得下时间。现在量/画共用同一套字号，气泡内宽也至少抬到
+;; 时间宽度（向左长，右沿不动，右对齐的版面不用重排）。
+(defparameter *fixed-time-stamp* (encode-universal-time 0 30 11 5 11 2026)
+  "固定 11:30：审计不能因为「现在几点」而变。")
+
+(defun time-label-width (label)
+  "按画时间的那套小号字量宽度（与绘制层同一份缓存，所以和气泡最小内宽同源）。"
+  (let ((width nil))
+    (eikonal.clim.extensions:with-output-to-drawing-stream
+        (stream :raster :pattern :width 8 :height 8)
+      (setf width (eikonal.editor.base::chat-presentation-time-width stream label)))
+    width))
+
+(defun dark-pixels-in-box (pattern x1 y1 x2 y2)
+  (let ((array (climi::pattern-array pattern))
+        (width (climi::pattern-width pattern))
+        (height (climi::pattern-height pattern))
+        (count 0))
+    (loop for y from (max 0 (floor y1)) below (min height (ceiling y2))
+          do (loop for x from (max 0 (floor x1)) below (min width (ceiling x2))
+                   do (let ((pixel (aref array y x)))
+                        (when (< (+ (ldb (byte 8 16) pixel)
+                                    (ldb (byte 8 8) pixel)
+                                    (ldb (byte 8 0) pixel))
+                                 600)
+                          (incf count)))))
+    count))
+
+(dolist (text '("测试" "a"))
+  (let* ((session (eikonal.chat:make-chat-session)))
+    (eikonal.chat:chat-append-message session :user text :timestamp *fixed-time-stamp*)
+    (let ((document (eikonal.chat:chat-session-document session :flat t)))
+      (multiple-value-bind (pattern layout)
+          (render-presentation document 760 300)
+        (let* ((groups (eikonal.editor.base::chat-presentation-message-groups
+                        document layout))
+               (user (find-if (lambda (group)
+                                (eq (eikonal.editor.base::chat-presentation-line-role
+                                     document (first (cdr group)))
+                                    :user))
+                              groups))
+               (label (eikonal.editor.base::chat-presentation-group-time-label
+                       document user))
+               (label-width (time-label-width label))
+               (bubble (eikonal.chat:chat-presentation-value :user-bubble))
+               (pad-x (or (getf bubble :padding-x) 14))
+               (pad-bottom (or (getf bubble :padding-bottom) 18)))
+          (multiple-value-bind (x1 y1 x2 y2)
+              (eikonal.editor.base::chat-presentation-group-rect
+               user 12 pad-x (or (getf bubble :padding-y) 5) pad-bottom
+               :min-inner-width label-width)
+            (declare (ignore y1))
+            (check (format nil "短消息「~a」的气泡内宽容得下右侧时间" text)
+                   (and label (<= label-width (- x2 x1 pad-x pad-x)))
+                   (format nil "时间 ~a（~,1f px），内宽 ~,1f px"
+                           label label-width
+                           (- x2 x1 (* 2 pad-x))))
+            (let ((ink (dark-pixels-in-box pattern x1 (- y2 pad-bottom) x2 y2)))
+              (check (format nil "短消息「~a」右下角画出了时间" text)
+                     (and label (plusp ink))
+                     (format nil "时间 ~a，padding 带里 ~d 个墨点" label ink)))))))))
+
 ;; 多行用户消息：padding 属于**整条消息**，不能把同一个气泡里的行距撑开
 ;; （把 `:after` 逐段加就会这样：18px 落进每一行之间）。
 (let* ((session (eikonal.chat:make-chat-session)))

@@ -21,6 +21,62 @@
       (setf *chat-presentation-last-auto-dump* now)
       (ignore-errors (chat-write-layout-dump (eikonal.clim:pane-frame pane))))))
 
+;;; ---------------------------------------------------------------------------
+;;; 时间标签：HH:MM 的文字、宽度与气泡最小内宽
+;;; ---------------------------------------------------------------------------
+
+(defun chat-presentation-time-label (timestamp)
+  (when (integerp timestamp)
+    (multiple-value-bind (second minute hour) (decode-universal-time timestamp)
+      (declare (ignore second))
+      (format nil "~2,'0d:~2,'0d" hour minute))))
+
+(defun chat-presentation-time-text-style ()
+  (eikonal.clim:make-text-style :sans-serif :roman :small))
+
+(defvar *chat-presentation-time-width-cache* (make-hash-table :test #'equal)
+  "时间标签的宽度，按 (文字样式 字符串) 缓存。
+
+每次重绘都要为每个用户气泡量一次「HH:MM 有多宽」；标签一分钟才变一次，字号更是整场
+不变，量出来存着就行。`equal' 认文字样式对象，换主题改字号时自然换 key。")
+
+(defun chat-presentation-time-width (pane label)
+  "LABEL 用时间的小号字画出来有多宽；没有窗格/量不出来时给 NIL。"
+  (when (and pane label)
+    (let* ((style (chat-presentation-time-text-style))
+           (key (list style label)))
+      (or (gethash key *chat-presentation-time-width-cache*)
+          (let ((width
+                  (or (with-noted-errors ("chat-presentation-time-width:56")
+                        (eikonal.clim:stream-string-width
+                         pane label :text-style style))
+                      ;; 有的窗格不认 `:text-style'：退回按当前样式量，至少还有个数。
+                      (with-noted-errors ("chat-presentation-time-width:60")
+                        (eikonal.clim:stream-string-width pane label)))))
+            (when (and width (plusp width))
+              ;; 标签一分钟一个，一天也就一千多条；攒太多就整表丢掉重来，别让它无限长。
+              (when (> (hash-table-count *chat-presentation-time-width-cache*) 512)
+                (clrhash *chat-presentation-time-width-cache*))
+              (setf (gethash key *chat-presentation-time-width-cache*) width)))))))
+
+(defun chat-presentation-group-time-label (document group)
+  "GROUP（一条消息的行）右下角要画的时间文字；没有时间戳给 NIL。"
+  (let ((line (first (cdr group))))
+    (and line
+         (chat-presentation-time-label
+          (getf (chat-presentation-line-attributes document line) :timestamp)))))
+
+(defun chat-presentation-group-min-inner-width (pane document group)
+  "这一组气泡的文字区至少要有多宽：右侧时间要能整个画在气泡里。
+
+时间贴着气泡右下角、按 `padding-x' 缩进画；气泡内宽（文字区宽度）比 `HH:MM' 还窄时，
+时间就会露到气泡左边去。绘制层以前遇到这种组直接**不画** —— 于是两三个字的消息
+（用户 2026-11-15 报的「测试」）看着根本没有时间。现在把内宽的下限告诉气泡矩形，
+气泡向左长一点，时间永远有地方落。"
+  (when (eikonal.chat:chat-presentation-right-time-p)
+    (chat-presentation-time-width pane
+                                  (chat-presentation-group-time-label document group))))
+
 (defun chat-presentation-draw-user-bubbles (pane document layout draw-y scroll pane-height)
   (let ((bubble (eikonal.chat:chat-presentation-value :user-bubble)))
     (when (and (listp bubble) (getf bubble :enabled))
@@ -38,7 +94,11 @@
                             (chat-presentation-visible-p line draw-y scroll pane-height))
                           lines)
                 (multiple-value-bind (x1 y1 x2 y2)
-                    (chat-presentation-group-rect group draw-y pad-x pad-y pad-bottom)
+                    (chat-presentation-group-rect
+                     group draw-y pad-x pad-y pad-bottom
+                     ;; 气泡内宽至少要容下右下角的时间，否则短消息的时间画不出来。
+                     :min-inner-width (chat-presentation-group-min-inner-width
+                                       pane document group))
                   (when x1
                     ;; 气泡正常只有几十~一百多像素高。超过 320 就是出问题了（用户
                     ;; 2026-11-03 反复报「撑满界面」）—— **自动倒一份 dump**，省得用户
@@ -252,18 +312,11 @@
 ;;; 前景：用户消息右侧的时间
 ;;; ---------------------------------------------------------------------------
 
-(defun chat-presentation-time-label (timestamp)
-  (when (integerp timestamp)
-    (multiple-value-bind (second minute hour) (decode-universal-time timestamp)
-      (declare (ignore second))
-      (format nil "~2,'0d:~2,'0d" hour minute))))
-
 (defun chat-presentation-draw-times (pane document layout draw-y scroll pane-height)
   (when (eikonal.chat:chat-presentation-right-time-p)
     (let ((bubble (eikonal.chat:chat-presentation-value :user-bubble))
           (ink (chat-presentation-ink :shadow :foreground
-                                      (eikonal.clim:make-gray-color 0.55)))
-          (style (eikonal.clim:make-text-style :sans-serif :roman :small)))
+                                      (eikonal.clim:make-gray-color 0.55))))
       (when (listp bubble)
         (let ((pad-x (or (getf bubble :padding-x) 14))
               (pad-top (or (getf bubble :padding-y) 5))
@@ -273,27 +326,28 @@
                        document (first (cdr group)))
                       :user)
               (let* ((lines (cdr group))
-                     (timestamp (getf (chat-presentation-line-attributes
-                                       document (first lines))
-                                      :timestamp))
-                     (label (chat-presentation-time-label timestamp)))
+                     (label (chat-presentation-group-time-label document group)))
                 (when (and label
                            (some (lambda (line)
                                    (chat-presentation-visible-p
                                     line draw-y scroll pane-height))
                                  lines))
+                  ;; 和气泡用同一份矩形：`MIN-INNER-WIDTH` 让短消息的气泡也容得下
+                  ;; 时间（否则「测试」这种两三字的消息一个时间都看不见）。
                   (multiple-value-bind (x1 y1 x2 y2)
                       (chat-presentation-group-rect
-                       group draw-y pad-x pad-top pad-bottom)
-                    (declare (ignore x1 y1))
-                    (let ((width (ignore-errors
-                                   (eikonal.clim:stream-string-width pane label))))
-                      (when (and width (< (+ width pad-x pad-x) (- x2 x1)))
+                       group draw-y pad-x pad-top pad-bottom
+                       :min-inner-width (chat-presentation-group-min-inner-width
+                                         pane document group))
+                    (declare (ignore y1))
+                    (let ((width (chat-presentation-time-width pane label)))
+                      (when width
                         (eikonal.clim:with-drawing-options
-                            (pane :ink ink :text-style style)
+                            (pane :ink ink
+                                  :text-style (chat-presentation-time-text-style))
                           (eikonal.clim:draw-text*
                            pane label
-                           (- x2 pad-x width)
+                           (max (+ x1 pad-x) (- x2 pad-x width))
                            (- y2 6)))))))))))))))
 
 (defun chat-presentation-paint-foreground (pane layout draw-y scroll pane-height)

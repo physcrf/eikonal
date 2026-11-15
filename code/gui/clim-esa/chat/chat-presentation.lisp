@@ -165,8 +165,14 @@ DRAW-Y 已经是**窗格坐标**（`INSET - SCROLL`，见 DOCUMENT-SURFACE-DISPL
            pane x1 y1 x2 y2 :radius radius :filled t :ink ink)
           (eikonal.clim:draw-rectangle* pane x1 y1 x2 y2 :filled t :ink ink)))))
 
-(defun chat-presentation-group-rect (group draw-y pad-x pad-top &optional (pad-bottom pad-top))
-  "一组行（同一消息）的矩形 (values X1 Y1 X2 Y2)；没有盒给 NIL。"
+(defun chat-presentation-group-rect (group draw-y pad-x pad-top &optional (pad-bottom pad-top)
+                                    &key min-inner-width)
+  "一组行（同一消息）的矩形 (values X1 Y1 X2 Y2)；没有盒给 NIL。
+
+MIN-INNER-WIDTH 是文字区（不含 PAD-X）的最小宽度：不够就把**左沿往左推**，右沿不动。
+用户气泡用它容下右下角的 `HH:MM` —— 时间贴右边画，气泡窄到只看得到两三个字时就整个
+露到框外；绘制层以前索性不画（用户 2026-11-15 报「测试」下面没有时间）。往左长而不是
+往右长：右对齐的版面右边就是页区右沿，再往右要出界。"
   (let ((lines (cdr group))
         (min-x nil)
         (max-x nil)
@@ -186,6 +192,8 @@ DRAW-Y 已经是**窗格坐标**（`INSET - SCROLL`，见 DOCUMENT-SURFACE-DISPL
                            (max bottom (chat-presentation-line-bottom line draw-y))
                            (chat-presentation-line-bottom line draw-y))))))
     (when (and min-x max-x top bottom)
+      (when (and min-inner-width (< (- max-x min-x) min-inner-width))
+        (decf min-x (- min-inner-width (- max-x min-x))))
       (values (+ +document-surface-inset+ min-x (- pad-x))
               (- top pad-top)
               (+ +document-surface-inset+ max-x pad-x)
