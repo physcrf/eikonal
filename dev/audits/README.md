@@ -1,7 +1,7 @@
-> 2026-11-10。共 143 个 `check-*.lisp` + 2 个 `check-*.sh`；`--full` 跑其中 141 个核心审计，
+> 2026-11-10。共 144 个 `check-*.lisp` + 2 个 `check-*.sh`；`--full` 跑其中 142 个核心审计，
 > `check-package-workspace`、`check-eikon-cross`、`check-auto-load`、`check-package-api-boundary`
 > 由 `make packages` 调用；`check-font-metrics` / `check-glyph-dump` 有断言，也在 `--full` 里。
-> `--fast` 跳过 11 个慢/边缘审计（`slow-edge.txt`），保留 130 个核心审计；`--full` 仍跑全部。
+> `--fast` 跳过 11 个慢/边缘审计（`slow-edge.txt`），保留 131 个核心审计；`--full` 仍跑全部。
 > 数字会随开发变化，权威列表用 `ls check-*`。
 > 每个脚本只加载需要的东西、不开窗（少数用离屏 SDL），结论打成 `@@@` 行。
 > `*.log` 是本地运行产物，已 gitignore。`check-formula-*` / `check-image-object` /
@@ -40,7 +40,7 @@ sbcl --non-interactive --load check-document-model.lisp
 表里加一行。承重审计再在 `manifest.sexp` 的 `:audits` 里加路径映射；其余自动算
 未映射（`--changed` 会回落 `--full`）。三处对不上会被 `check-audit-contract` 拦下。
 
-## 审计索引（145 个脚本；`--full` 跑 141 个）
+## 审计索引（146 个脚本；`--full` 跑 142 个）
 
 | 审计 | 覆盖 |
 | --- | --- |
@@ -81,6 +81,7 @@ sbcl --non-interactive --load check-document-model.lisp
 | `check-chat-stream` | 流式追加 |
 | `check-chat-summary` | 会话摘要 |
 | `check-chat-presentation` | 聊天主题化外观：气泡/代码卡/表格/右对齐/代码卡复制命中区；滚动可见性、代码卡分组、CJK 表格、Markdown 样式 |
+| `check-chat-composer-bar` | 输入卡片收起/展开与任务条：两档高度、目标/待办/计划三条分支、动作命中区与点击、无任务时单行输入 |
 | `check-chat-replay` | 真实会话回放：20 段本地 fixture 的 message-node 投影、折叠切项、光标反查（Q1-A5） |
 | `check-chat-surface` | 主聊天面板 surface 默认开、唯一视图、跟底 |
 | `check-chat-transcript-pane` | 聊天 surface 的视图/光标/选区/折叠（无窗） |

@@ -16,6 +16,12 @@
 
 (cl:in-package #:eikonal.editor.base)
 
+;; 后端状态与任务条都在 CHAT 那几个文件里（本文件之后加载）：这里只声明签名。
+;; 顶栏与输入卡片上的任务条共用**同一份**状态缓存，一秒最多问后端一次
+;; （见 CHAT-TASK-BAR 的 CHAT-BACKEND-STATUS-CACHED）。
+(declaim (ftype (function (t &key (:force t) (:peek t)) t) chat-backend-status-cached)
+         (ftype (function (t) t) refresh-chat-task-bar))
+
 (defparameter +ai-status-margin+ (round (* 10 *ui-scale*))
   "状态栏左右两边的留白。")
 
@@ -133,10 +139,7 @@ ICON 给 `:READ-ONLY' / `:WORKSPACE-WRITE' / `:DANGER-FULL-ACCESS' 时画 dsh we
 归窗口底下那条 info 行。"
   (let ((session (frame-chat-session frame)))
     (if session
-        (let* ((backend (eikonal.chat:chat-session-backend session))
-               (status (and backend
-                            (ignore-errors
-                              (eikonal.chat:chat-backend-status backend session)))))
+        (let ((status (chat-backend-status-cached frame)))
           (list :identity (or (getf status :identity) "助手")
                 :mode (getf status :mode)
                 :action-space (getf status :action-space)
@@ -418,10 +421,14 @@ ICON 给 `:READ-ONLY' / `:WORKSPACE-WRITE' / `:DANGER-FULL-ACCESS' 时画 dsh we
      1.0)))
 
 (defun refresh-ai-status-bar (frame)
-  "立即重画状态栏（切换会话、回合状态变化时用）。"
+  "立即重画状态栏（切换会话、回合状态变化时用），顺带同步输入卡片上的任务条。
+
+顶栏那一遍已经把后端状态读进缓存（AI-STATUS-DATA → CHAT-BACKEND-STATUS-CACHED），
+所以任务条这一遍只用缓存：内容变了才重画卡片（见 REFRESH-CHAT-TASK-BAR）。"
   (let ((bar (and (typep frame 'eikonal) (frame-ai-status-bar frame))))
     (when (and bar (eikonal.clim:sheet-grafted-p bar))
-      (ignore-errors (eikonal.clim:redisplay-frame-pane frame bar)))))
+      (ignore-errors (eikonal.clim:redisplay-frame-pane frame bar))))
+  (with-noted-errors ("refresh-ai-status-bar:452") (refresh-chat-task-bar frame)))
 
 (defmethod eikonal.clim:handle-event ((sheet eikonal.clim:sheet)
                                       (event ai-status-tick-event))

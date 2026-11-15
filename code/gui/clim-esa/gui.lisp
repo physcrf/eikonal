@@ -363,8 +363,20 @@ LEFT 是缓冲区名（*scratch*）或文件/文件夹路径，RIGHT 是主模�
                      :documentation "时钟代次：新回合/关窗递增，旧线程看到就退出。")
    (chat-input :accessor frame-chat-input :initform nil
                :documentation "输入框那块**文本窗格**（不是迷你缓冲，见 chat.lisp）。")
+   (chat-composer :accessor frame-chat-composer :initform nil
+                  :documentation "输入框外面那张圆角卡片（收起/展开、任务条都画在它上面）。")
    (chat-input-buffer :accessor frame-chat-input-buffer :initform nil
                       :documentation "输入框自己的缓冲区。它不是一个标签页，也没有对象。")
+   ;; 输入框的展开状态：发出去之后收成一行（有目标等任务时那一行换成任务条），
+   ;; 点任务条 / C-M-R 再展回三行。见 CHAT-COMPOSER 与 CHAT-TASK-BAR。
+   (chat-composer-expanded-p :accessor frame-chat-composer-expanded-p :initform t
+                             :documentation "为真时输入卡片是三行；NIL 时收成一行（任务条或单行输入）。")
+   ;; 后端状态（目标 / 计划 / 待办）的缓存：AI 顶栏与任务条共用一份，最多每秒问后端一次。
+   (chat-status-cache :accessor frame-chat-status-cache :initform nil
+                      :documentation "(:TIME 内部时间 :SESSION 会话 :STATUS 后端状态)。")
+   ;; 任务条上一拍的内容指纹：变了才重画 composer，别每秒都重画。
+   (chat-task-bar-signature :accessor frame-chat-task-bar-signature :initform nil
+                            :documentation "任务条内容的指纹（见 CHAT-TASK-BAR-SIGNATURE）。")
    ;; 聊天面板按窗口索引的状态：以前是三张全局哈希表，2026-10-19 搬进 frame 槽。
    ;; 窗格自己那些更细的缓存在 CHAT-TRANSCRIPT-BUFFER-PANE / CHAT-STATUS-PANE 的槽里。
    (chat-refresh-queued :accessor frame-chat-refresh-queued :initform nil

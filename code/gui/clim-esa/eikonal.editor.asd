@@ -129,6 +129,10 @@
                (:file "chat/chat-transcript-follow")
                ;; 目标 / 计划 / 待办的命令与键位；显示在 AI 顶栏，不占输入框上方。
                (:file "chat/chat-goal-commands")
+               ;; 输入框收起后原位那条任务条（目标/待办/计划 + 图标动作），格式照 dsh web
+               ;; 的 composer dock。**接在 composer 之前**：卡片的 COMPOSE-SPACE 要问
+               ;; 「现在显示任务条吗」。
+               (:file "chat/chat-task-bar")
                (:file "chat/chat-composer")
                (:file "chat/chat-draw")
                ;; 聊天 surface 的刷新/焦点/锁：T8c-3③ 之后旧自绘窗格的实现已删除。

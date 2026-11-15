@@ -387,6 +387,8 @@ Shift 不算：Shift+A / 中文全角括号仍然是可以输入的字符。Cont
   (when (and (typep frame 'eikonal)
              (not (frame-chat-visible-p frame)))
     (set-chat-visible frame t))
+  ;; 收着的卡片先展开回三行：点任务条 / C-M-R / 点单行输入框都是「我要打字」。
+  (chat-composer-set-expanded frame t)
   (let ((old (focus-target-caret-pane (focus-target frame))))
     (setf (focus-target frame) :input)
     ;; 只重画旧光标窗格、输入框与模式行；不再整帧重放（CH1-C）。
@@ -537,8 +539,29 @@ DIRECTION 是 `:previous`（C-上）或 `:next`（C-下）。光标落在新内�
         (setf (focus-target frame) :input))
       ;; 发出去了就整块擦一遍：清空后增量重画只认变短的行，旧行尾的光标可能留在原处。
       (if sent
-          (chat-input-refresh-full frame)
+          (progn
+            (chat-input-refresh-full frame)
+            ;; 输入完成：卡片收起（有目标等任务时原位换成任务条）。放在**焦点标记之后**：
+            ;; 收起可能把焦点交给对话区（见 CHAT-COMPOSER-COLLAPSE）。
+            (chat-composer-collapse frame))
           (chat-input-refresh frame)))))
+
+(defun chat-composer-collapse (frame)
+  "发完一条：输入卡片收起。有任务条时焦点一并交给对话区。
+
+任务条占住输入框的位置时输入框是**零行**的，字不能打进一块看不见的窗格；没有任务
+时候卡片收成一行输入框，焦点留在输入框里，接着打下一句不用先点一下。
+"
+  (let ((changed (chat-composer-set-expanded frame nil)))
+    ;; 已经收着时 SET-EXPANDED 不会再重排，可「单行输入框 → 任务条」换的是输入区行数
+    ;; （1 → 0）：那一下必须自己排。
+    (unless changed
+      (chat-composer-relayout frame))
+    ;; 这里**不用** `:PEEK`：发完这一下要立刻知道有没有任务条（后端状态最多一秒的缓存，
+    ;; 一次发送问一次不贵）。只读缓存的话，任务条要等下一拍 tick 才出现，焦点也已经按
+    ;; 「单行输入框」留在输入框里了。
+    (when (chat-task-bar-visible-p frame)
+      (chat-transcript-buffer-focus frame))))
 
 (defmethod eikonal.clim:handle-event ((pane chat-input-pane)
                                       (event eikonal.clim:pointer-button-press-event))

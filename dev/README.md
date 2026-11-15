@@ -47,9 +47,9 @@ make workspace                  # 另跑 harness 全量伞（跨仓集成）
 Quicklisp 与 workspace 扫描）；core 缺失或 stale 时打印 `CORE-OFF` 并全部回退
 源码。白名单是逐审计对拍得到的（源码/core 的 `@@@ 通过` 数一致），不是自动推断；
 改审计或重建 core 后用 `dev/probe-core-safe.py` 重新生成。默认仍走源码。
-2026-11-14 warm、`--jobs 8`：源码 227–234s；`--core` 命中 120/141、**170–173s**，0 失败。
+2026-11-14 warm、`--jobs 8`：源码 227–234s；`--core` 命中 120/142、**170–173s**，0 失败。
 `--fast` 再跳过 `dev/audits/slow-edge.txt` 里的 11 个慢/边缘审计（长 GUI、
-看门狗、fuzz、恢复脚本），保留 130/141，约 **131s**；`--full` 与显式 `--only`
+看门狗、fuzz、恢复脚本），保留 131/142，约 **131s**；`--full` 与显式 `--only`
 仍然跑全部，文件不删。
 
 小改动不必跑全量：`./dev/check-all.sh --only 'chat-*,layout-*'` 只跑匹配的审计

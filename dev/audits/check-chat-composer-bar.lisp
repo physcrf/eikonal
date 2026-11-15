@@ -1,0 +1,314 @@
+;;; 审计：输入卡片收起 / 任务条（目标 / 待办 / 计划）占位。
+;;;
+;;;   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load check-chat-composer-bar.lisp
+;;;
+;;; 验的是「发完一条 → 卡片收起 → 有任务时原位换成任务条 → 点动作 / 点条展开」这条
+;;; 用户 2026-11-15 要的链路，以及没有任务时收起成**一行输入框**（不是任务条）。
+(cl:in-package #:cl-user)
+
+(load (merge-pathnames "../bootstrap.lisp" *load-truename*))
+(load (merge-pathnames "audit-gui.lisp" *load-truename*))
+(load (merge-pathnames "audit-support.lisp" *load-truename*))
+(setf (uiop:getenv "EIKONAL_STATE_DIR")
+      "/tmp/eikonal-chat-composer-bar-audit/state/")
+(handler-bind ((warning #'muffle-warning))
+  (ql:quickload "eikonal.editor" :silent t)
+  (ql:quickload "eikonal.chat" :silent t)
+  (ql:quickload "eikonal.clim.raster-image" :silent t))
+
+(ignore-errors (eikonal.theme:load-theme :eikonal-chat-dsh))
+
+;;; 带目标 / 计划 / 待办的后端：echo 后端只多一条 STATUS 投影，别的照旧。
+(defclass goal-echo-backend (eikonal.chat::echo-chat-backend) ())
+
+(defmethod eikonal.chat:chat-backend-status ((backend goal-echo-backend) session)
+  (declare (ignore backend session))
+  (list :goal (list :objective "把登录页的按钮改成圆角"
+                    :phase :active :activation :armed)
+        :plan (list :active t)
+        :todos (list (list :content "梳理需求" :status :completed)
+                     (list :content "改样式" :status :in-progress))))
+
+;; 只有待办 / 只有计划：任务条的另外两条分支（没有目标就没有动作按钮）。
+(defclass todos-only-backend (eikonal.chat::echo-chat-backend) ())
+(defmethod eikonal.chat:chat-backend-status ((backend todos-only-backend) session)
+  (declare (ignore backend session))
+  (list :todos (list (list :content "梳理需求" :status :completed)
+                     (list :content "改样式" :status :in-progress))))
+
+(defclass plan-only-backend (eikonal.chat::echo-chat-backend) ())
+(defmethod eikonal.chat:chat-backend-status ((backend plan-only-backend) session)
+  (declare (ignore backend session))
+  (list :plan (list :active t)))
+
+(defun composer (frame) (eikonal.editor.base::frame-chat-composer frame))
+
+(defun composer-height (frame)
+  (eikonal.clim:bounding-rectangle-height
+   (eikonal.clim:sheet-region (composer frame))))
+
+(defun input-height (frame)
+  (eikonal.clim:bounding-rectangle-height
+   (eikonal.clim:sheet-region (eikonal.editor.base::frame-chat-input frame))))
+
+(defun expanded-input-height ()
+  "展开时输入区实际拿到的高度：三行，但不能超过卡片内高（边框 + 上下留白吃掉几像素）。"
+  (min (* 3 eikonal.editor.base::*status-pane-height*)
+       (- eikonal.editor.base::*chat-input-height*
+          (* 2 (1+ eikonal.editor.base::+chat-composer-inset-y+)))))
+
+(defun refresh-task-bar (frame)
+  (eikonal.editor.base::refresh-chat-task-bar frame)
+  (sleep 0.2))
+
+(defun open-session (frame backend &optional (text "probe"))
+  (let ((session (eikonal.chat:make-chat-session)))
+    (setf (eikonal.chat:chat-session-backend session) backend)
+    (eikonal.chat:chat-append-message session :user text)
+    session))
+
+(defun attach (frame session)
+  (setf (eikonal.editor.base::frame-chat-session frame) session)
+  (eikonal.editor.base::maybe-enable-chat-transcript-surface frame)
+  (sleep 0.2))
+
+(defun settle ()
+  (sleep 0.25))
+
+(let* ((frame (eikonal.clim:make-application-frame 'eikonal.editor.base::eikonal))
+       (goal-backend (make-instance 'goal-echo-backend))
+       (echo-backend (make-instance 'eikonal.chat::echo-chat-backend)))
+  (eikonal.clim.sys:make-process
+   (lambda () (eikonal.clim:run-frame-top-level frame))
+   :name "chat composer bar audit")
+  (wait-until (lambda () (ignore-errors (eikonal.clim:frame-panes frame))))
+  (wait-until (lambda ()
+                (member (ignore-errors (eikonal.clim:frame-state frame))
+                        '(:enabled :shrunk)))
+              :seconds 15)
+  (sleep 0.5)
+  (unwind-protect
+       (let ((eikonal.clim:*application-frame* frame))
+         (eikonal.editor.base::set-chat-visible frame t)
+         (settle)
+
+         ;; ---- 1. 开局：卡片展开、三行 -------------------------------------
+         (attach frame (open-session frame goal-backend))
+         (check "开局输入卡片是展开的"
+                (eikonal.editor.base::frame-chat-composer-expanded-p frame))
+         (check "展开时卡片高 = *chat-input-height*"
+                (= (round (composer-height frame))
+                   (round eikonal.editor.base::*chat-input-height*))
+                (format nil "实测 ~,1f" (composer-height frame)))
+         (check "展开时输入区是三行"
+                (< (abs (- (input-height frame) (expanded-input-height))) 1.5)
+                (format nil "实测 ~,1f，应为 ~,1f"
+                        (input-height frame) (expanded-input-height)))
+
+         ;; ---- 2. 发一条：卡片收起，任务条占位 ------------------------------
+         (let ((buffer (eikonal.editor.base::frame-chat-input-buffer frame)))
+           (eikonal.editor.base::chat-input-set-text buffer "看看这个按钮")
+           (eikonal.editor.base::chat-input-send frame))
+         (settle)
+         (check "发出去之后卡片收起"
+                (not (eikonal.editor.base::frame-chat-composer-expanded-p frame)))
+         (check "收起后卡片高 = 一行 + 卡片留白"
+                (= (round (composer-height frame))
+                   (round eikonal.editor.base::+chat-composer-collapsed-height+))
+                (format nil "实测 ~,1f" (composer-height frame)))
+         (check "有任务时输入区让位（0 行，整个藏起来）"
+                (zerop (round (input-height frame)))
+                (format nil "实测 ~,1f" (input-height frame)))
+         (check "任务条可见（目标 + 待办 + 计划）"
+                (eikonal.editor.base::chat-task-bar-visible-p frame)
+                (format nil "~s" (eikonal.editor.base::chat-task-bar-model frame)))
+         (let ((model (eikonal.editor.base::chat-task-bar-model frame)))
+           (check "任务条按目标为主：阶段标签是「进行中的目标」"
+                  (equal (getf model :label) "进行中的目标")
+                  (format nil "~s" (getf model :label)))
+           (check "目标正文进任务条"
+                  (equal (getf model :detail) "把登录页的按钮改成圆角")
+                  (format nil "~s" (getf model :detail)))
+           (check "待办进度照 dsh web 的 2/5 写法"
+                  (equal (getf model :todo-chip) "待办 1/2")
+                  (format nil "~s" (getf model :todo-chip)))
+           (check "计划标记出现"
+                  (equal (getf model :plan) "计划")
+                  (format nil "~s" (getf model :plan))))
+         (check "任务条画出动作按钮（暂停/编辑/清除）"
+                (equal (mapcar #'fifth
+                               (eikonal.editor.base::chat-composer-task-regions
+                                (composer frame)))
+                       '(:pause :edit :clear))
+                (format nil "~s" (eikonal.editor.base::chat-composer-task-regions
+                                  (composer frame))))
+         ;; 每个命中区的中心点都该命中它自己那个动作；标签那一段不该命中任何动作。
+         (dolist (region (eikonal.editor.base::chat-composer-task-regions (composer frame)))
+           (let ((action (fifth region)))
+             (check (format nil "动作 ~a 的命中区中心真的命中它" action)
+                    (eq (eikonal.editor.base::chat-composer-action-at
+                         (composer frame)
+                         (round (+ (first region) (third region)) 2)
+                         (round (+ (second region) (fourth region)) 2))
+                        action))))
+         (check "标签那一段不命中任何动作"
+                (null (eikonal.editor.base::chat-composer-action-at
+                       (composer frame)
+                       (+ 30 18)
+                       (round (composer-height frame) 2))))
+
+         ;; 量文字要借输入窗格：卡片自己（SPACING-PANE）没有 STREAM-STRING-WIDTH 方法。
+         (check "任务条能用输入窗格量出文字宽度（不是量不出来）"
+                (let ((width (eikonal.editor.base::chat-task-bar-text-width
+                              (eikonal.editor.base::frame-chat-input frame)
+                              "进行中的目标")))
+                  (and width (plusp width)))
+                (format nil "~s"
+                        (eikonal.editor.base::chat-task-bar-text-width
+                         (eikonal.editor.base::frame-chat-input frame)
+                         "进行中的目标")))
+
+         ;; ---- 3. 卡片里真的有任务条的墨（不是只算了不画） -------------------
+         (let* ((pane (composer frame))
+                (mirror (eikonal.clim:sheet-mirrored-ancestor pane))
+                (tr (eikonal.clim:sheet-delta-transformation pane mirror))
+                (arr (climi::pattern-array
+                      (eikonal.clim.render:image-mirror-image mirror))))
+           (multiple-value-bind (x1 y1 x2 y2)
+               (eikonal.clim:bounding-rectangle*
+                (eikonal.clim:transform-region tr (eikonal.clim:sheet-region pane)))
+             (let ((ink 0))
+               (loop for y from (floor y1) below (ceiling y2)
+                     do (loop for x from (floor x1) below (ceiling x2)
+                              do (let ((pixel (aref arr y x)))
+                                   (when (< (+ (ldb (byte 8 16) pixel)
+                                               (ldb (byte 8 8) pixel)
+                                               (ldb (byte 8 0) pixel))
+                                            600)
+                                     (incf ink)))))
+               (check "任务条真的画进了卡片（有墨）" (plusp ink)
+                      (format nil "~d 个墨点" ink)))))
+
+         ;; ---- 4. 展开：点条 / C-M-R 都走 CHAT-INPUT-FOCUS -------------------
+         (eikonal.editor.base::chat-input-focus frame)
+         (settle)
+         (check "CHAT-INPUT-FOCUS 把卡片展回三行"
+                (and (eikonal.editor.base::frame-chat-composer-expanded-p frame)
+                     (= (round (composer-height frame))
+                        (round eikonal.editor.base::*chat-input-height*))))
+         (check "展开后任务条让位（输入区回到三行）"
+                (< (abs (- (input-height frame) (expanded-input-height))) 1.5)
+                (format nil "实测 ~,1f" (input-height frame)))
+         (check "展开后输入框拿到焦点"
+                (eq (eikonal.editor.base::focus-target-kind
+                     (eikonal.editor.base::focus-target frame))
+                    :input))
+
+         ;; ---- 4.5 只有待办 / 只有计划：另外两条分支 -------------------------
+         (flet ((model-of (backend)
+                  (let ((session (open-session frame backend "再来一句")))
+                    (setf (eikonal.chat:chat-session-backend session) backend)
+                    (attach frame session)
+                    (setf (eikonal.editor.base::frame-chat-status-cache frame) nil)
+                    (eikonal.editor.base::chat-task-bar-model frame))))
+           (let ((model (model-of (make-instance 'todos-only-backend))))
+             (check "只有待办时：标签「待办」+ 当前条目 + 1/2"
+                    (and (equal (getf model :kind) :todos)
+                         (equal (getf model :label) "待办")
+                         (equal (getf model :detail) "改样式")
+                         (equal (getf model :todo-chip) "1/2"))
+                    (format nil "~s" model)))
+           (let ((model (model-of (make-instance 'plan-only-backend))))
+             (check "只有计划时：标签「计划」+ 说明"
+                    (and (equal (getf model :kind) :plan)
+                         (equal (getf model :label) "计划")
+                         (equal (getf model :detail) "下一次请求先出计划"))
+                    (format nil "~s" model))
+             (check "没有目标时任务条不带动作按钮"
+                    (null (eikonal.editor.base::chat-task-bar-actions model)))))
+
+         ;; ---- 4.6 点动作按钮真的走到目标命令（fake 后端会报不支持） ----------
+         (let ((session (open-session frame goal-backend "回到目标")))
+           (attach frame session)
+           (setf (eikonal.editor.base::frame-chat-status-cache frame) nil)
+           (eikonal.editor.base::chat-composer-collapse frame)
+           (sleep 0.4)
+           (let* ((regions (eikonal.editor.base::chat-composer-task-regions
+                            (composer frame)))
+                  (pause (find :pause regions :key #'fifth))
+                  (before (length (eikonal.chat:chat-session-messages session))))
+             (if (null pause)
+                 (check "任务条上有暂停按钮" nil)
+                 (progn
+                   ;; 指针事件的 SHEET-X / SHEET-Y（窗格坐标）只有 reader，构造参数是
+                   ;; :X / :Y（原生窗口坐标）；审计直接写这两个槽，等价于端口派发时
+                   ;; 做完坐标变换之后的样子。
+                   (let ((event (make-instance 'eikonal.clim:pointer-button-press-event
+                                               :sheet (composer frame) :x 0 :y 0)))
+                     (setf (slot-value event 'eikonal.clim.internals::sheet-x)
+                           (round (+ (first pause) (third pause)) 2)
+                           (slot-value event 'eikonal.clim.internals::sheet-y)
+                           (round (+ (second pause) (fourth pause)) 2))
+                     (eikonal.clim:handle-event (composer frame) event))
+                   (sleep 0.3)
+                   (check "点暂停按钮真的执行了目标命令（结果记进会话）"
+                          (> (length (eikonal.chat:chat-session-messages session))
+                             before)
+                          (format nil "消息 ~d → ~d"
+                                  before
+                                  (length (eikonal.chat:chat-session-messages
+                                           session))))))))
+
+         ;; ---- 4.7 有草稿时任务条让位（草稿不能藏进隐形输入框） --------------
+         (let ((session (open-session frame goal-backend "带草稿")))
+           (attach frame session)
+           (setf (eikonal.editor.base::frame-chat-status-cache frame) nil)
+           (eikonal.editor.base::chat-composer-collapse frame)
+           (sleep 0.3)
+           (check "空输入 + 有目标：任务条占位"
+                  (eikonal.editor.base::chat-task-bar-visible-p frame))
+           (eikonal.editor.base::chat-input-set-text
+            (eikonal.editor.base::frame-chat-input-buffer frame)
+            "打了一半的话")
+           (eikonal.editor.base::refresh-chat-task-bar frame)
+           (sleep 0.3)
+           (check "有草稿时任务条让位：输入框回到一行、草稿看得见"
+                  (and (not (eikonal.editor.base::chat-task-bar-visible-p frame))
+                       (< (abs (- (input-height frame)
+                                  eikonal.editor.base::*status-pane-height*))
+                          1.5))
+                  (format nil "输入区 ~,1f px" (input-height frame)))
+           (check "草稿没被任务条吞掉"
+                  (equal (string-trim '(#\Space #\Newline)
+                                      (eikonal.base:buffer-text
+                                       (eikonal.editor.base::frame-chat-input-buffer
+                                        frame)))
+                         "打了一半的话")))
+
+         ;; ---- 5. 没有任务时：收起成一行输入框，不是任务条 -------------------
+         (let ((session (open-session frame echo-backend "再问一句")))
+           (attach frame session)
+           ;; 焦点先交回输入框（上一步点任务条时它可能停在对话区）。
+           (eikonal.editor.base::chat-input-focus frame)
+           (settle)
+           (check "没有目标/待办/计划时不显示任务条"
+                  (null (eikonal.editor.base::chat-task-bar-model frame))
+                  (format nil "~s" (eikonal.editor.base::chat-task-bar-model frame)))
+           (eikonal.editor.base::chat-composer-collapse frame)
+           (settle)
+           (check "没有任务时收起成一行输入框"
+                  (and (not (eikonal.editor.base::chat-task-bar-visible-p frame))
+                       (< (abs (- (input-height frame)
+                                  eikonal.editor.base::*status-pane-height*))
+                          1.5))
+                  (format nil "实测 ~,1f" (input-height frame)))
+           (check "没有任务时焦点留在输入框（接着打下一句）"
+                  (eq (eikonal.editor.base::focus-target-kind
+                       (eikonal.editor.base::focus-target frame))
+                      :input))))
+    (ignore-errors (eikonal.clim:frame-exit frame))))
+
+(report-audit :label "输入卡片收起 / 任务条")
+(if (zerop *failures*)
+    (progn (format t "~&@@@ CHAT-COMPOSER-BAR-OK~%") (uiop:quit 0))
+    (progn (format t "~&@@@ CHAT-COMPOSER-BAR-FAILED~%") (uiop:quit 1)))
