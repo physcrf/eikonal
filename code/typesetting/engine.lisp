@@ -4,6 +4,9 @@
 ;;;; 排版引擎：document -> 盒/行/流。纯函数，不依赖 CLIM。
 (cl:in-package #:eikonal.typesetting)
 
+;; %MAKE-TEXT-BOX is defined lower in this file; the block prefixer below uses it.
+(declaim (ftype (function (t t t t t t &optional t) t) %make-text-box))
+
 (defstruct (typeset-context
              (:constructor make-typeset-context
                  (&key metrics width style-context annotations boundaries
@@ -40,8 +43,12 @@ COMPACT 为真时不留缩进/段距（只保留背景标记）：聊天用它�
       (values 0.0 0.0 0.0 (and (eq kind :code) :code))
       (case kind
         (:quote (values 12.0 4.0 4.0 nil))
-        (:code (values 8.0 4.0 4.0 :code))
+        ;; Code cards draw an 18px language header over the top of the block; leave
+        ;; that height before the first text line (2026-11-16 review §2.7).
+        (:code (values 8.0 22.0 4.0 :code))
         (:list (values 12.0 2.0 2.0 nil))
+        (:list-item (values 12.0 2.0 2.0 nil))
+        (:rule (values 0.0 8.0 8.0 nil))
         (t (values 0.0 0.0 0.0 nil)))))
 
 (defun %split-table-row (text)
@@ -228,6 +235,29 @@ COMPACT 为真时不留缩进/段距（只保留背景标记）：聊天用它�
      :ascent (box-height box)
      :descent (box-depth box))))
 
+(defun %list-marker-text (attributes)
+  "Prefix text for a :LIST-ITEM block: task box, ordered marker, or bullet."
+  (cond
+    ((member :checked attributes)
+     (if (getf attributes :checked) "[x] " "[ ] "))
+    (t
+     (let ((marker (getf attributes :marker)))
+       (if (and marker (plusp (length marker)))
+           (concatenate 'string marker " ")
+           "- ")))))
+
+(defun %prefix-block-line (line marker metrics node-index path)
+  "Prepend MARKER to LINE; shift the existing boxes right by the marker width."
+  (let* ((box (%make-text-box metrics nil 0 (length marker) marker node-index))
+         (width (box-width box)))
+    (dolist (existing (line-box-boxes line))
+      (incf (box-x existing) width))
+    (setf (text-box-path box) path
+          (box-x box) 0.0
+          (line-box-boxes line) (cons box (line-box-boxes line))
+          (line-box-width line) (+ (line-box-width line) width))
+    width))
+
 (defmethod typeset-node ((node doc:block) context)
   "默认块：把子节点按段落排成 block-box；quote/code/list 带缩进与间距。
 
@@ -248,6 +278,9 @@ COMPACT 为真时不留缩进/段距（只保留背景标记）：聊天用它�
     (multiple-value-bind (indent before after background)
         (%block-style (doc:node-block-kind node)
                       :compact (getf (doc:node-attributes node) :compact))
+      ;; 列表项的 :INDENT 是源码里的缩进列数（嵌套），叠在块的基础缩进上。
+      (when (eq (doc:node-block-kind node) :list-item)
+        (incf indent (or (getf (doc:node-attributes node) :indent) 0)))
       (incf y (+ before indent))
       (dolist (paragraph paragraphs)
         (let* ((empty (typep paragraph 'empty-paragraph))
@@ -279,27 +312,50 @@ COMPACT 为真时不留缩进/段距（只保留背景标记）：聊天用它�
                (count (length paragraph-lines))
                (index 0))
           (dolist (line paragraph-lines)
-            (push (%clone-line line y
-                               (and (typeset-context-justify context)
-                                    (< (incf index) count)
-                                    (typeset-context-width context)))
-                  lines)
-            (incf y (line-box-height line))
-            (setf width (max width (line-box-width line))))))
+            (let ((cloned (%clone-line line y
+                                       (and (typeset-context-justify context)
+                                            (< (incf index) count)
+                                            (typeset-context-width context)))))
+              ;; 块缩进是横向的：引用条/代码卡左缘之外才排文字（2026-11-16 审查 §2.7）。
+              (when (plusp indent)
+                (%shift-line-x cloned indent))
+              (push cloned lines)
+              (incf y (line-box-height line))
+              (setf width (max width (line-box-width cloned)))))))
       (incf y (+ after indent))
-      (make-block-box :children (nreverse lines)
-                      :width (+ width indent indent)
-                      :height y :depth 0.0
-                      :path *typeset-path*
-                      :language (getf (doc:node-attributes node) :language)
-                      :block-kind (doc:node-block-kind node)
-                      :padding 0 :indent indent
-                      :spacing-before before :spacing-after after
-                      :background background
-                      :columns (if (eq (doc:node-block-kind node) :table)
-                                   (%table-column-widths
-                                    paragraphs (typeset-context-metrics context))
-                                   #())))))
+      (let* ((kind (doc:node-block-kind node))
+             (attributes (doc:node-attributes node))
+             (ordered (nreverse lines))
+             (marker (and (eq kind :list-item)
+                          (%list-marker-text attributes)))
+             (marker-width 0.0))
+        (when marker
+          (let ((first-line (first ordered)))
+            (when first-line
+              (setf marker-width
+                    (%prefix-block-line
+                     first-line marker
+                     (typeset-context-metrics context)
+                     0 *typeset-path*))
+              (setf (box-x (first (line-box-boxes first-line))) indent)
+              (incf width marker-width))))
+        (when (eq kind :rule)
+          ;; 水平线没有子节点：块宽取可用宽，高度由 before/after 撑出来。
+          (setf width (typeset-context-width context)))
+        (make-block-box :children ordered
+                        :width (+ width indent indent)
+                        :height y :depth 0.0
+                        :path *typeset-path*
+                        :language (getf attributes :language)
+                        :block-kind kind
+                        :padding 0 :indent indent
+                        :spacing-before before :spacing-after after
+                        :background background
+                        :columns (if (eq kind :table)
+                                     (%table-column-widths
+                                      paragraphs
+                                      (typeset-context-metrics context))
+                                     #()))))))
 
 (defvar *layouts* (make-hash-table :test #'eq :weakness :key :synchronized t)
   "document -> 最近一次 layout；弱键，document 回收后缓存跟着回收。")

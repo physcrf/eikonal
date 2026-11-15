@@ -31,6 +31,52 @@
   (check "块高度包含缩进和间距"
          (> (eikonal.typesetting:box-height quote) 14.0)))
 
+;; 2026-11-16 审查 §2.7：列表 marker、横向缩进、代码抬头、水平线。
+(defun block-box-of-kind (kind attributes &optional (children nil))
+  (let* ((block (eikonal.document:make-block
+                 kind (or children
+                          (list (eikonal.document:make-text-run "body")))
+                 :attributes attributes))
+         (layout (eikonal.typesetting:typeset-document
+                  (eikonal.document:make-simple-document :nodes (list block))
+                  (eikonal.typesetting:make-fixed-metrics) :width 200))
+         (line (aref (eikonal.typesetting:layout-lines layout) 0)))
+    (first (eikonal.typesetting:line-box-boxes line))))
+
+(let* ((item (block-box-of-kind :list-item '(:marker "-")))
+       (child (first (eikonal.typesetting::vbox-children item)))
+       (prefix (first (eikonal.typesetting:line-box-boxes child))))
+  (check "list-item 第一行带 marker 前缀"
+         (and (typep prefix 'eikonal.typesetting:text-box)
+              (string= "- " (eikonal.typesetting:text-box-string prefix)))
+         (format nil "~s" (and (typep prefix 'eikonal.typesetting:text-box)
+                               (eikonal.typesetting:text-box-string prefix)))))
+
+(let* ((quote (block-box-of-kind :quote nil))
+       (child (first (eikonal.typesetting::vbox-children quote)))
+       (text (first (eikonal.typesetting:line-box-boxes child))))
+  (check "quote 文字左缘在强调条右边（横向缩进真的生效）"
+         (>= (eikonal.typesetting:box-x text)
+             (eikonal.typesetting:block-box-indent quote))
+         (format nil "x=~a indent=~a"
+                 (eikonal.typesetting:box-x text)
+                 (eikonal.typesetting:block-box-indent quote))))
+
+(let ((code (block-box-of-kind :code nil)))
+  ;; 抬头带 18px：块的前留白至少留出这个高度，文字才不会压到语言标签上。
+  (check "code 前留白让出抬头带（≥ 18px）"
+         (>= (eikonal.typesetting:block-box-spacing-before code) 18.0)
+         (format nil "before=~a"
+                 (eikonal.typesetting:block-box-spacing-before code))))
+
+(let ((rule (block-box-of-kind :rule nil nil)))
+  (check "rule 有可用宽度与高度"
+         (and (plusp (eikonal.typesetting:box-width rule))
+              (>= (eikonal.typesetting:box-height rule) 16.0))
+         (format nil "~a×~a"
+                 (eikonal.typesetting:box-width rule)
+                 (eikonal.typesetting:box-height rule))))
+
 (let* ((table (eikonal.document:make-block
                :table (list (eikonal.document:make-text-run "cell"))))
        (layout (eikonal.typesetting:typeset-document

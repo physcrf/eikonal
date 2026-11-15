@@ -94,6 +94,14 @@
           stream x1 y1 (+ x1 2) y2 :filled t
           :ink (block-frame-ink :chat-table-accent :foreground
                                 (eikonal.clim:make-rgb-color 0.72 0.79 0.91))))
+        (:rule
+         ;; 水平线：块本身就是一条 1px 线（2026-11-16 审查 §2.7）。
+         (let ((y (+ y1 (/ height 2))))
+           (eikonal.clim:draw-line* stream x1 y x2 y
+                                    :line-thickness 1
+                                    :ink (block-frame-ink
+                                          :chat-table-border :foreground
+                                          (eikonal.clim:make-gray-color 0.78)))))
         (:table-row
          (when (%table-row-header-p box)
            (eikonal.clim:draw-rectangle*
