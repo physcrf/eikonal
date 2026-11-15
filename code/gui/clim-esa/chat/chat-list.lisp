@@ -143,6 +143,18 @@ TAB 切范围（本工作区 / 全部 / 归档）· g 刷新 · q 退出。"
           "条数"
           "状态"))
 
+(defun chats-empty-line (scope)
+  "空清单的提示行：没有对话不是坏了，顺手说清下一步。
+
+用户 2026-11-15 把 `~/.eikonal.d/chats/<工作区>/` 清掉之后再开清单，只看见表头，
+看着像「打不开」；空范围得有一句人话。"
+  (format nil "  ~a"
+          (case scope
+            (:workspace "（这个工作区还没有对话：n 新建一条，TAB 看全部工作区）")
+            (:all "（还没有对话：n 新建一条）")
+            (:archived "（没有归档或删除的对话）")
+            (t "（没有对话）"))))
+
 (defun chats-visible-sessions (buffer)
   "按当前范围取清单；当前范围是本工作区时只要这个锚点的。"
   (let ((scope (chats-list-scope buffer)))
@@ -155,44 +167,62 @@ TAB 切范围（本工作区 / 全部 / 归档）· g 刷新 · q 退出。"
 ;;; ---------------------------------------------------------------------------
 
 (defun chats-render (buffer)
-  "按当前范围重画 BUFFER；光标留在原来那一行（越界就收到最后一行）。"
-  (let* ((row (max 0 (or (current-line-number buffer) 0)))
-         (sessions (chats-visible-sessions buffer))
-         (current (and (typep eikonal.clim:*application-frame* 'eikonal)
-                       (eikonal.editor.base::frame-chat-session
-                        eikonal.clim:*application-frame*)))
-         (lines (cons (chats-header-line)
-                      (loop for session in sessions
-                            collect (chats-line session
-                                                (and current (eq session current))))))
-         (text (with-output-to-string (out)
-                 (dolist (line lines)
-                   (write-string line out)
-                   (terpri out)))))
-    (base:with-undo-suppressed
-      (let ((base:*allow-read-only-edit* t)
-            (cursor (edit:point buffer)))
-        (erase-buffer-document buffer)
-        (base:clear-decorations buffer)
-        (insert-characters buffer cursor text)
-        (edit:move-cursor-to-line cursor
-                                  (min row (max 0 (1- (length lines))))
-                                  0)
-        ;; 表头加粗；当前那一行用 face 标出来。
-        (base:add-decoration buffer 0 0 0 (length (first lines))
+  "按当前范围重画 BUFFER；光标留在原来那一行（越界就收到最后一行）。
+
+清单是**另一块** document：命令循环会给当前缓冲区（多半是聊天输入框）开一条事务，
+而重画清单要编辑 `*Chats*` 自己的 document。两条事务不能跨 document 嵌套（见
+DOCUMENT/TRANSACTION.LISP），所以外层事务不是清单自己时就先挂起它，等重画完再恢复；
+`g` 在本清单里刷新时外层事务本来就在清单上，照旧并进去。"
+  (flet ((render ()
+           (let* ((row (max 0 (or (current-line-number buffer) 0)))
+                  (sessions (chats-visible-sessions buffer))
+                  (current (and (typep eikonal.clim:*application-frame* 'eikonal)
+                                (eikonal.editor.base::frame-chat-session
+                                 eikonal.clim:*application-frame*)))
+                  (lines (cons (chats-header-line)
+                               (if sessions
+                                   (loop for session in sessions
+                                         collect (chats-line
+                                                  session
+                                                  (and current (eq session current))))
+                                   (list (chats-empty-line
+                                          (chats-list-scope buffer))))))
+                  (text (with-output-to-string (out)
+                          (dolist (line lines)
+                            (write-string line out)
+                            (terpri out)))))
+             (base:with-undo-suppressed
+               (let ((base:*allow-read-only-edit* t)
+                     (cursor (edit:point buffer)))
+                 (erase-buffer-document buffer)
+                 (base:clear-decorations buffer)
+                 (insert-characters buffer cursor text)
+                 (edit:move-cursor-to-line cursor
+                                           (min row (max 0 (1- (length lines))))
+                                           0)
+                 ;; 表头加粗；当前那一行用 face 标出来。
+                 (base:add-decoration buffer 0 0 0 (length (first lines))
+                                      (list :text-style
+                                            (eikonal.rich-text:content-face-text-style
+                                             :strong)))
+                 (loop for session in sessions
+                       for index from 1
+                       when (and current (eq session current))
+                         do (base:add-decoration
+                             buffer index 0 index (length (nth index lines))
                              (list :text-style
-                                   (eikonal.rich-text:content-face-text-style :strong)))
-        (loop for session in sessions
-              for index from 1
-              when (and current (eq session current))
-                do (base:add-decoration
-                    buffer index 0 index (length (nth index lines))
-                    (list :text-style
-                          (eikonal.rich-text:content-face-text-style :strong))))
-        (eikonal.document:document-clear-undo-history buffer)
-        (base:note-buffer-saved buffer)))
-    (setf (base:buffer-local-value buffer :chats-sessions) sessions)
-    buffer))
+                                   (eikonal.rich-text:content-face-text-style
+                                    :strong))))
+                 (eikonal.document:document-clear-undo-history buffer)
+                 (base:note-buffer-saved buffer)))
+             (setf (base:buffer-local-value buffer :chats-sessions) sessions)
+             buffer)))
+    (let ((transaction (eikonal.document:current-document-transaction)))
+      (if (and transaction
+               (not (eq (eikonal.document:document-transaction-document transaction)
+                        buffer)))
+          (eikonal.document:call-with-document-transaction-suspended #'render buffer)
+          (render)))))
 
 (defun ensure-chats-buffer (&optional (frame eikonal.clim:*application-frame*))
   "拿 `*Chats*` 缓冲区（没有就造一个）：只读、`chats-mode`。"

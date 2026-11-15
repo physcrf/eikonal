@@ -34,6 +34,21 @@
   (let ((text (eikonal.base:buffer-text buffer)))
     (uiop:split-string text :separator '(#\Newline))))
 
+;; 真实按键：清单的入口是 C-x l，得让它走命令循环，而不是直接调 CHATS-SHOW。
+;; 命令循环会给当前缓冲区（这里是聊天输入框）开一条 document 事务；清单是另一块
+;; document，重画时必须把它挂起（2026-11-15 回归，见 CHATS-RENDER）。
+(defun push-key (frame char &optional (modifier-state 0))
+  (eikonal.clim:distribute-event
+   (eikonal.clim:find-port)
+   (make-instance 'eikonal.clim:key-press-event
+                  :sheet (eikonal.clim:frame-top-level-sheet frame)
+                  :x 0 :y 0 :modifier-state modifier-state
+                  :key-name (intern (string-upcase (string char)) :keyword)
+                  :key-character char)))
+
+(defun push-control (frame char)
+  (push-key frame char eikonal.clim.internals::+control-key+))
+
 (let* ((frame (eikonal.clim:make-application-frame 'eikonal.editor.base::eikonal)))
   (eikonal.clim.sys:make-process (lambda () (eikonal.clim:run-frame-top-level frame))
                                  :name "chat list audit")
@@ -46,6 +61,27 @@
   (unwind-protect
        (let ((eikonal.clim:*application-frame* frame))
          (eikonal.editor.base::set-chat-visible frame t)
+         ;; 回归（2026-11-15）：入口得从真实命令循环走。命令会带着当前缓冲区
+         ;; （聊天输入框）的 document 事务进来；清单是另一块 document，CHATS-RENDER
+         ;; 不挂起它就会报「事务不能跨 document 嵌套」，C-x l 只剩编辑区、清单没开。
+         (push-control frame #\x)
+         (sleep 0.2)
+         (push-key frame #\l)
+         (wait-until (lambda () (eikonal.editor.base::find-chats-buffer frame))
+                     :seconds 10)
+         (sleep 0.3)
+         (check "C-x l 走真实命令循环也能打开清单并切到 chats-table"
+                (let ((chats (eikonal.editor.base::find-chats-buffer frame)))
+                  (and chats
+                       (search "工作区" (eikonal.base:buffer-text chats))
+                       (eq (eikonal.clim::command-table-name
+                            (eikonal.esclados.frame:find-applicable-command-table
+                             frame))
+                           'eikonal.editor.base::chats-table)))
+                (format nil "table=~s"
+                        (eikonal.clim::command-table-name
+                         (eikonal.esclados.frame:find-applicable-command-table
+                          frame))))
          ;; 两条 alpha、一条 beta；alpha 里第二条更新（列清单时排前面）。
          (let* ((a1 (make-session *workspace-a* "第一条：登录页按钮" :count 1))
                 (a2 (make-session *workspace-a* "第二条：任务条" :count 2))
@@ -168,6 +204,11 @@
              (eikonal.editor.base::chats-restore-current buffer)
              (check "恢复一条：归档范围空了"
                     (zerop (length (eikonal.editor.base::chats-sessions buffer))))
+             ;; 用户 2026-11-15 清掉 chats 目录后再开清单只看见表头，以为「打不开」：
+             ;; 空范围得有一行说明，不能是空白。
+             (check "空范围给一行提示（不是只剩表头）"
+                    (search "没有归档或删除的对话"
+                            (eikonal.base:buffer-text buffer)))
              (eikonal.editor.base::chats-cycle-scope buffer)
              (check "TAB 三次回到本工作区（两条都在）"
                     (and (eq (eikonal.editor.base::chats-list-scope buffer) :workspace)

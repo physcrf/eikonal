@@ -91,17 +91,30 @@ OVERLAYS 是当前叠在焦点上的覆盖层，最上层在前：:COMPLETION / 
         (%focus-target-table 'document-surface-table frame)
         fallback)))
 
+(defun %focus-target-document-editor-p (frame)
+  "FRAME 是不是 DOCUMENT-EDITOR。
+
+本文件比 DOCUMENT-EDITOR.LISP 先加载，编译时那个类还不存在，所以运行时再找类；
+主 frame 也是 frame，不能直接问 DOCUMENT-EDITOR-COMMAND-TABLE-OVERRIDE（它只对
+document-editor 有方法）。"
+  (let ((class (find-class 'document-editor nil)))
+    (and class (typep frame class))))
+
 (defun %focus-target-editor-table (frame fallback)
   "编辑区的表：命令表覆盖项 > session 模式表 > 可编辑/只读 surface 表。"
   (let* ((pane (or (with-noted-errors ("%focus-target-editor-table:96") (main-surface-current-pane frame))
                    (with-noted-errors ("%focus-target-editor-table:97") (editor-window frame))))
          (session (and pane (document-surface-session pane)))
-         (mode (and session (base:session-mode session))))
-    (or (with-noted-errors ("%focus-target-editor-table:100") (document-editor-command-table-override frame))
-        (and mode
-             (with-noted-errors ("%focus-target-editor-table:102")
-               (eikonal.clim:find-command-table
-                (base:mode-command-table mode))))
+         (mode (and session (base:session-mode session)))
+         (mode-table (and mode
+                          (with-noted-errors ("%focus-target-editor-table:100")
+                            (base:mode-command-table mode)))))
+    (or (and (%focus-target-document-editor-p frame)
+             (with-noted-errors ("%focus-target-editor-table:101")
+               (document-editor-command-table-override frame)))
+        (and mode-table
+             (with-noted-errors ("%focus-target-editor-table:103")
+               (eikonal.clim:find-command-table mode-table)))
         (if (and pane (document-surface-editable-p pane))
             (%focus-target-table 'main-document-surface-table frame)
             (%focus-target-table 'document-surface-table frame))
