@@ -409,6 +409,20 @@ def mutation_counts():
                 add(f"{path} 的 mutation 计数过期：文档 {actual}，报告 {expected}")
 
 
+def chat_goal_counts():
+    """文档里点名的 check-chat-goal 项数必须等于脚本里的 (check ...) 数。"""
+    actual = len(re.findall(r"\(check\s", read("dev/audits/check-chat-goal.lisp")))
+    for path in ("CHANGELOG.md", "documentation/status.md"):
+        text = read(path)
+        matches = re.findall(r"`check-chat-goal`[\s\S]{0,40}?(\d+) 项", text)
+        if not matches:
+            add(f"{path}：找不到 check-chat-goal 项数")
+            continue
+        for value in matches:
+            if int(value) != actual:
+                add(f"{path} 的 check-chat-goal 计数过期：文档 {value}，脚本 {actual}")
+
+
 def named_audit_counts():
     """当前文档里点名的 check-main-surface 项数必须等于脚本里的 (check ...) 数。"""
     actual = len(re.findall(r"\(check\s", read("dev/audits/check-main-surface.lisp")))
@@ -880,6 +894,7 @@ def main():
     package_index()
     api_surface()
     audit_check_counts()
+    chat_goal_counts()
     named_audit_counts()
     mutation_counts()
     manifest_version_history(current)

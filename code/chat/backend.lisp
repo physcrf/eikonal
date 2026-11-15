@@ -219,8 +219,9 @@ TEXT 是给对话区/迷你缓冲看的一句结果，ERROR-P 表示这次没成
 (defgeneric chat-backend-set-plan-mode (backend session active)
   (:documentation "把 SESSION 的计划模式设成 ACTIVE（真/假），返回 (VALUES TEXT ERROR-P)。
 
-DSH 那边这是 `/plan` 与 `/plan off`：进入时模型下一次请求多一段 plan:policy，退出时
-撤掉。缺省方法说不支持 —— 没有 plan-mode 服务时界面不能假装切成功了。")
+DSH 那边由 `/plan` 与 `/plan off` 驱动；eikonal 这边由 M-x `plan-mode` / `C-c a m`
+调这个泛函：进入时模型下一次请求多一段 plan:policy，退出时撤掉。缺省方法说不支持
+—— 没有 plan-mode 服务时界面不能假装切成功了。")
   (:method ((backend chat-backend) session active)
     (declare (ignore backend session active))
     (values "这个聊天后端不支持计划模式（plan mode）。" t)))

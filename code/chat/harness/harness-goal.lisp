@@ -9,7 +9,7 @@
 ;;;   * `EIKONAL.HARNESS.PLAN.PLAN-MODE' 的 `PLAN-MODE-CONTROLLER-GET' /
 ;;;     `PLAN-MODE-CONTROLLER-SET'。
 ;;;
-;;; 目标条与计划徽章画在聊天面板里（见 GUI 的 CHAT-DOCK.LISP），数据经
+;;; 目标 / 计划 / 待办显示在窗口顶上的 AI 状态栏（GUI 的 AI-STATUS-BAR.LISP），数据经
 ;;; `CHAT-BACKEND-STATUS' 一起交出去：读的一半跟身份/权限/子代理同一拍，写的一半是
 ;;; 两条命令泛函（见 EIKONAL.CHAT 的 CHAT-BACKEND-GOAL-COMMAND /
 ;;; CHAT-BACKEND-SET-PLAN-MODE）。

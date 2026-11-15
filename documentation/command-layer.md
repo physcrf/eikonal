@@ -110,6 +110,7 @@
 | `complete-at-point` / `help-follow-link-at` / `set-mode` | `com-complete-at-point` … | `C-M-i` / mouse / M-x |
 | `list-kill-ring` / `refresh-read-only` / `show-document-window` | `com-list-kill-ring` … | `C-c C-y` / M-x / `C-c v` |
 | `chat-copy-markdown` / `chat-transcript-follow` / `chat-write` … | `com-chat-*` | `C-c C-m` / `C-c C-f` / `C-M-r` … |
+| `goal` / `goal-status` / `goal-pause` / `goal-resume` / `goal-clear` / `plan-mode` / `todos` | —（新用户命令） | `C-c a g/s/p/r/c/m/t` |
 | `markdown-preview` / `normalize-markdown-buffer` / `markdown-toggle-task-at-point` | `com-markdown-*` | 模式键 / M-x |
 | `edit-image-alt-at-point` / `edit-image-alt` / `reload-image` | `com-edit-image-*` … | `C-c C-i` / `C-c C-d` |
 | `edit-rich-text-at-point` | `com-edit-rich-text-at-point` | `C-c C-r`（`edit-rich-text-attributes` 没有键绑定） |
