@@ -1,0 +1,211 @@
+;;; 审计：对话清单 `*Chats*`（列表、行↔会话、切/新/重命名/归档/软删除/恢复/范围）。
+;;;
+;;;   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load check-chat-list.lisp
+;;;
+;;; 用户 2026-11-15 问「对话窗口管理系统」：这条审计守的是清单本身 —— 数据（标题/
+;;; 时间/条数/文件夹）、渲染（表头 + 每行一条会话）、行↔会话映射、以及各操作对
+;;; 「当前会话」和面板的影响。迷你缓冲里的输入（改名/删除确认）不在自动审计里按，
+;;; 那两条只验「命令在、键位在」。
+(cl:in-package #:cl-user)
+
+(load (merge-pathnames "../bootstrap.lisp" *load-truename*))
+(load (merge-pathnames "audit-gui.lisp" *load-truename*))
+(load (merge-pathnames "audit-support.lisp" *load-truename*))
+(setf (uiop:getenv "EIKONAL_STATE_DIR") "/tmp/eikonal-chat-list-audit/state/")
+(handler-bind ((warning #'muffle-warning))
+  (ql:quickload "eikonal.editor" :silent t)
+  (ql:quickload "eikonal.chat" :silent t)
+  (ql:quickload "eikonal.clim.raster-image" :silent t))
+
+(defvar *workspace-a* (uiop:ensure-directory-pathname "/tmp/eikonal-chat-list-audit/alpha/"))
+(defvar *workspace-b* (uiop:ensure-directory-pathname "/tmp/eikonal-chat-list-audit/beta/"))
+
+(defun make-session (anchor title &key (count 1))
+  (let ((session (eikonal.chat:register-chat-session
+                  (eikonal.chat:make-chat-session :anchor anchor))))
+    (dotimes (index count)
+      (eikonal.chat:chat-append-message session :user (format nil "~a" title))
+      (eikonal.chat:chat-append-message session :assistant "好的。"))
+    session))
+
+(defun chats (frame) (eikonal.editor.base::ensure-chats-buffer frame))
+
+(defun chats-lines (buffer)
+  (let ((text (eikonal.base:buffer-text buffer)))
+    (uiop:split-string text :separator '(#\Newline))))
+
+(let* ((frame (eikonal.clim:make-application-frame 'eikonal.editor.base::eikonal)))
+  (eikonal.clim.sys:make-process (lambda () (eikonal.clim:run-frame-top-level frame))
+                                 :name "chat list audit")
+  (wait-until (lambda () (ignore-errors (eikonal.clim:frame-panes frame))))
+  (wait-until (lambda ()
+                (member (ignore-errors (eikonal.clim:frame-state frame))
+                        '(:enabled :shrunk)))
+              :seconds 15)
+  (sleep 0.5)
+  (unwind-protect
+       (let ((eikonal.clim:*application-frame* frame))
+         (eikonal.editor.base::set-chat-visible frame t)
+         ;; 两条 alpha、一条 beta；alpha 里第二条更新（列清单时排前面）。
+         (let* ((a1 (make-session *workspace-a* "第一条：登录页按钮" :count 1))
+                (a2 (make-session *workspace-a* "第二条：任务条" :count 2))
+                (b1 (make-session *workspace-b* "别的工作区" :count 1)))
+           (sleep 1.1)
+           (eikonal.chat:chat-append-message a1 :user "再补一句")
+           (eikonal.chat:chat-session-touch a1)
+           ;; 打开 alpha 里一个文件：当前标签页的锚点就是 alpha，清单才会开到它。
+           (ensure-directories-exist (merge-pathnames "note.txt" *workspace-a*))
+           (with-open-file (out (merge-pathnames "note.txt" *workspace-a*)
+                                :direction :output :if-exists :supersede
+                                :if-does-not-exist :create)
+             (write-string "hello" out))
+           (eikonal.editor.base::open-path
+            (namestring (merge-pathnames "note.txt" *workspace-a*)))
+           (sleep 0.4)
+           (let ((buffer (eikonal.editor.base::chats-show frame)))
+             (sleep 0.3)
+             (check "C-x l 那个入口开出了 *Chats* 缓冲区"
+                    (and buffer (eikonal.editor.base::chats-buffer-p buffer))
+                    (format nil "~a" (and buffer (eikonal.esclados.utils:name buffer))))
+             (check "清单开在编辑区（原来收着就先放出来）"
+                    (eikonal.editor.base::frame-editor-visible-p frame))
+             (check "清单缓冲区的锚点就是这个工作区"
+                    (equal (eikonal.editor.base::buffer-anchor buffer) *workspace-a*)
+                    (format nil "~s" (eikonal.editor.base::buffer-anchor buffer)))
+             (let ((lines (remove "" (chats-lines buffer) :test #'string=))
+                   (sessions (eikonal.editor.base::chats-sessions buffer)))
+               (check "表头 + 本工作区两行（别的工作区不进来）"
+                      (and (= (length sessions) 2)
+                           (= (length lines) 3)
+                           (search "工作区" (first lines)))
+                      (format nil "~s" lines))
+               (check "按最后活动从新到旧（A1 刚补过一句）"
+                      (eq (first sessions) a1)
+                      (format nil "~s" (mapcar #'eikonal.chat:chat-session-display-title
+                                               sessions)))
+               (check "每行带标题与条数"
+                      (and (search "第一条：登录页按钮" (second lines))
+                           (search "第二条：任务条" (third lines))
+                           (search "3" (second lines)))
+                      (format nil "~s / ~s" (second lines) (third lines)))
+               (let ((current (eikonal.editor.base::frame-chat-session frame)))
+                 (check "面板正在显示的那一行有 ●（只有它一个）"
+                        (and current
+                             (search "●" (nth (1+ (position current sessions)) lines))
+                             (= 1 (count-if (lambda (line) (search "●" line))
+                                            lines)))
+                        (format nil "当前=~a" current)))
+               ;; 行↔会话：光标放到第二行（a2）。
+               (eikonal.text.editing:move-cursor-to-line (eikonal.text.editing:point buffer) 2 0)
+               (check "光标行对到第二条会话"
+                      (eq (eikonal.editor.base::chats-current-session buffer) a2))
+               (check "表头不对应任何会话"
+                      (progn (eikonal.text.editing:move-cursor-to-line (eikonal.text.editing:point buffer) 0 0)
+                             (null (eikonal.editor.base::chats-current-session buffer))))))
+           ;; ---- 打开：RET 那条路（命令本体） --------------------------------
+           (let ((buffer (chats frame)))
+             (eikonal.text.editing:move-cursor-to-line (eikonal.text.editing:point buffer) 2 0)
+             (eikonal.editor.base::chats-open-current buffer)
+             (sleep 0.3)
+             (check "打开一条：面板换成它"
+                    (eq (eikonal.editor.base::frame-chat-session frame) a2))
+             (check "打开一条：它成为这个工作区的当前会话"
+                    (eq (eikonal.chat:find-chat-session *workspace-a*) a2))
+             (check "打开一条：清单记住它的锚点"
+                    (equal (eikonal.editor.base::buffer-anchor buffer) *workspace-a*))
+             ;; ---- 归档：从正常清单消失，进「归档」范围 --------------------
+             ;; 面板现在显示 a2，归档的就该是它：按会话找到它那一行（列表按时间排，
+             ;; 第二条不一定是 a2）。
+             (let ((row (1+ (position a2 (eikonal.editor.base::chats-sessions buffer)))))
+               (eikonal.text.editing:move-cursor-to-line
+                (eikonal.text.editing:point buffer) row 0))
+             (eikonal.editor.base::chats-archive-current buffer)
+             (sleep 0.2)
+             (check "归档一条：本工作区清单只剩一条"
+                    (= (length (eikonal.editor.base::chats-sessions buffer)) 1)
+                    (format nil "~s" (eikonal.editor.base::chats-sessions buffer)))
+             (check "归档一条：面板换到同工作区另一条"
+                    (eq (eikonal.editor.base::frame-chat-session frame) a1))
+             (check "归档一条：它不再被当成当前会话"
+                    (eq (eikonal.chat:find-chat-session *workspace-a*) a1))
+             ;; ---- 范围：TAB 切到「全部」「归档」 --------------------------
+             (eikonal.editor.base::chats-cycle-scope buffer)
+             (check "TAB 一次：全部工作区（三条）"
+                    (and (eq (eikonal.editor.base::chats-list-scope buffer) :all)
+                         (= (length (eikonal.editor.base::chats-sessions buffer)) 3))
+                    (format nil "~s" (eikonal.editor.base::chats-list-scope buffer)))
+             (eikonal.editor.base::chats-cycle-scope buffer)
+             (check "TAB 两次：归档/废纸篓（一条，状态列 A）"
+                    (and (eq (eikonal.editor.base::chats-list-scope buffer) :archived)
+                         (= (length (eikonal.editor.base::chats-sessions buffer)) 1)
+                         (search "A" (nth 1 (chats-lines buffer))))
+                    (format nil "~s" (chats-lines buffer)))
+             ;; ---- 恢复：u 回到正常清单 ------------------------------------
+             (eikonal.text.editing:move-cursor-to-line (eikonal.text.editing:point buffer) 1 0)
+             (eikonal.editor.base::chats-restore-current buffer)
+             (check "恢复一条：归档范围空了"
+                    (zerop (length (eikonal.editor.base::chats-sessions buffer))))
+             (eikonal.editor.base::chats-cycle-scope buffer)
+             (check "TAB 三次回到本工作区（两条都在）"
+                    (and (eq (eikonal.editor.base::chats-list-scope buffer) :workspace)
+                         (= (length (eikonal.editor.base::chats-sessions buffer)) 2)))
+             ;; ---- 软删除：进废纸篓，再恢复 --------------------------------
+             (eikonal.text.editing:move-cursor-to-line (eikonal.text.editing:point buffer) 1 0)
+             (let ((victim (eikonal.editor.base::chats-current-session buffer)))
+               (eikonal.chat:chat-session-set-folder victim :trash)
+               (eikonal.editor.base::chats-render buffer)
+               (check "软删除：正常清单里没有了"
+                      (not (member victim (eikonal.editor.base::chats-sessions buffer))))
+               (eikonal.chat:chat-session-set-folder victim :inbox)
+               (eikonal.editor.base::chats-render buffer)
+               (check "恢复：又回到正常清单"
+                      (member victim (eikonal.editor.base::chats-sessions buffer))))
+             ;; ---- 标题：改过的标题盖住自动标题，清空回退 ------------------
+             (setf (eikonal.chat:chat-session-title a1) "我起的名字")
+             (eikonal.editor.base::chats-render buffer)
+             (check "改过的标题出现在清单里"
+                    (search "我起的名字" (eikonal.base:buffer-text buffer)))
+             (check "改过标题之后 info 行也写这条名字"
+                    (search "我起的名字"
+                            (eikonal.editor.base::chat-directory-and-model-line
+                             (eikonal.editor.base::frame-chat-info frame) a1)))
+             (setf (eikonal.chat:chat-session-title a1) nil)
+             (check "标题清空就回退到第一条用户消息"
+                    (equal (eikonal.chat:chat-session-display-title a1)
+                           "第一条：登录页按钮"))
+             ;; ---- 命令与键位都在 ------------------------------------------
+             (check "清单命令在命令表里"
+                    (and (fboundp 'eikonal.editor.base::chats-open-current)
+                         (fboundp 'eikonal.editor.base::chats-new-session)
+                         (fboundp 'eikonal.editor.base::chats-rename-current)
+                         (fboundp 'eikonal.editor.base::chats-delete-current)))
+             (check "入口还在：M-x list-chats 能找到，chats-show 能开清单"
+                    (and (fboundp 'eikonal.editor.base::chats-show)
+                         (eikonal.editor.base::find-command-by-name
+                          "Switch to another chat in this workspace"
+                          'eikonal.editor.base::global-table)))
+             ;; ---- 新建：n 在这个工作区开一条空对话 ------------------------
+             (let* ((before (eikonal.editor.base::chats-sessions buffer))
+                    (new nil))
+               (eikonal.editor.base::chats-new-session buffer)
+               (sleep 0.3)
+               (setf new (eikonal.editor.base::frame-chat-session frame))
+               (check "n 新建：本工作区多一条，面板显示新的那条（空的）"
+                      (and (= (length (eikonal.editor.base::chats-sessions buffer))
+                              (1+ (length before)))
+                           (member new (eikonal.editor.base::chats-sessions buffer))
+                           (zerop (eikonal.chat:chat-session-message-count new)))
+                      (format nil "~s" new))
+               (check "n 新建：清单标题写「（空对话）」"
+                      (search "（空对话）" (eikonal.base:buffer-text buffer)))
+               (eikonal.chat:chat-session-set-folder new :trash))
+             ;; 收尾：把测试会话移出正常清单，别留在状态目录里
+             (dolist (session (list a1 a2 b1))
+               (eikonal.chat:chat-session-set-folder session :trash))))
+    (ignore-errors (eikonal.clim:frame-exit frame))))
+
+(report-audit :label "对话清单")
+(if (zerop *failures*)
+    (progn (format t "~&@@@ CHAT-LIST-OK~%") (uiop:quit 0))
+    (progn (format t "~&@@@ CHAT-LIST-FAILED~%") (uiop:quit 1)))
+)

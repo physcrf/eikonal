@@ -22,7 +22,7 @@ F1 的出口不是“又加了功能”，而是：**7 天 nightly 全绿、4 �
 | 跨仓 workspace | 2026-11-14：162 核心 + 6 宿主，`WORKSPACE-OK` |
 | 恢复演练 | 2026-11-14：184s / 复跑 192s，0 卡点（修了无 `.git` 副本上的 structure 依赖；以日志为准） |
 
-基线：`--full --grouped --jobs 8` = **142/142，0 重试**；`nightly --status` = 1/7；
+基线：`--full --grouped --jobs 8` = **143/143，0 重试**；`nightly --status` = 1/7；
 `check-main-surface` 115；运行时 API **15**，`eikonal.api` 导出 **360**。
 
 ## 2. 冻结面
@@ -61,14 +61,14 @@ python3 dev/tools/nightly-gate.py --status
 - [ ] `nightly-gate.py --status` 连续 **7 天**全绿，`--record`/`--once` 的 `:retried` 全 0；
 - [ ] 2026-11-14 → 2026-12-12 冻结面 **0 个语义迁移**（bug fix 有记录）；
 - [ ] 没有未保存数据丢失事故；`kill -9` / 关窗演练仍可恢复；
-- [ ] `--full` 142/142、mutation ≥ 90%、`--workspace` 与 `restore-drill` 至少各一次绿；
+- [ ] `--full` 143/143、mutation ≥ 90%、`--workspace` 与 `restore-drill` 至少各一次绿；
 - [ ] 每周记录写在本文件 §5。
 
 ## 5. 周记
 
 ### 2026-11-14（第 1 周）
 
-- 起点：full 142/142 / 0 重试；mutation 36/36；workspace 162+6；restore 184s（复跑 192s）/ 0 卡点。
+- 起点：full 143/143 / 0 重试；mutation 36/36；workspace 162+6；restore 184s（复跑 192s）/ 0 卡点。
 - nightly：1/7（11-14 已归档，`:retried 0`）。
 - 冻结面变更：0（本日改动集中在关闭确认/自动保存/测试/文档）。
 - 数据丢失事故：0。

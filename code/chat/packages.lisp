@@ -77,6 +77,18 @@
    ;; 一个工作区（锚点目录）下的一整串对话：列出来、切回去（见 SESSION-REGISTRY.LISP）
    #:chat-workspace-sessions
    #:switch-chat-session
+   ;; 对话管理（*Chats* 列表）：标题 / 创建 / 最后活动 / 文件夹，以及按文件夹过滤的清单
+   #:chat-session-title
+   #:chat-session-created-at
+   #:chat-session-last-active-at
+   #:chat-session-folder
+   #:chat-session-display-title
+   #:chat-session-derived-title
+   #:chat-session-last-active
+   #:chat-session-touch
+   #:chat-session-list
+   #:chat-session-set-folder
+   #:chat-session-hidden-p
    #:chat-session-backend
    ;; 后端给这条对话的持久身份（dsh 是 session id）；跨进程续聊靠它，见 CHAT-BACKEND-OPEN
    #:chat-session-backend-session
@@ -183,6 +195,8 @@
    ;; 一条会话的落盘文件：chats/<工作区>/<id>.lisp
    #:chat-session-pathname
    #:chat-store-save
+   ;; 「这条会话变了」：标脏 + 节流落盘（改标题/文件夹之后要叫一声）
+   #:chat-store-note-change
    #:chat-store-load
    #:*chat-store-error-hook*
    ;; 落盘时每条消息正文的上限（字符数；见 STORE.LISP）

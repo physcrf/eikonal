@@ -153,6 +153,12 @@
                (:file "chat/chat-commands")
                ;; 在工作区里切换对话（C-x l）：从 chat-commands 拆出（文件大小 ratchet）。
                (:file "chat/chat-switch")
+               ;; 对话清单 *Chats*（M-x list-chats / C-x l）：模式 + 渲染 + 行↔会话，
+               ;; 以及它自己的命令与键位（切/新/重命名/归档/软删除/恢复/范围）。
+               (:file "chat/chat-list")
+               (:file "chat/chat-list-commands")
+               ;; 清单的 M-x 入口、用户命令与键位（从 chat-list-commands 拆出）。
+               (:file "chat/chat-list-keys")
                ;; C-s / C-r 字面量增量搜索（输入框为空时搜对话历史），见 isearch.lisp。
                (:file "isearch")
                ;; Phase F：主编辑区 ↔ document surface 的 view state 迁移与切窗格。

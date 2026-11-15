@@ -79,10 +79,13 @@
 ;;; 命令
 ;;; ---------------------------------------------------------------------------
 
-(eikonal.editor.base:define-internal-command (com-list-chats :name "Switch to another chat in this workspace"
+(eikonal.editor.base:define-internal-command (com-chat-switch-minibuffer
+                                            :name "Switch chat (minibuffer)"
                                             :command-table global-table) ()
-  "列出当前标签页所在**工作区**的全部对话，选一条切过去（M-x 里叫
-\"Switch to another chat in this workspace\"，也可按 C-x l）。
+  "在迷你缓冲里列出当前标签页所在**工作区**的全部对话，选一条切过去。
+
+`C-x l` 现在开的是 `*Chats*` 清单（见 CHAT-LIST.LISP）；这一条留作快捷键更少的
+替代路（M-x `chat-switch-minibuffer`），一行一个编号，打完回车就切。
 
 一个工作区就是一个目录锚点：C-x n 在这个目录下开新对话时旧的不删，所以同一个目录可以
 攒下一整串对话。这条命令是回去的路 —— 清单按创建时间从新到旧排，当前那条带标记。
@@ -126,11 +129,9 @@
                        (show-chat-session frame target)
                        (mini:display-message "切到 ~a" label)))))))))))))
 
-;;; C-x l：列出这个工作区的对话并切过去（l = list）。C-x 那一族里 l 还空着
-;;; （b 切缓冲区、e 收放编辑区、f/n/t/u/x 与 C-f/C-n/C-s/C-w 都已有主）。
-(tbl:set-key 'list-chats 'global-table '((#\x :control) (#\l)))
-
-(eikonal.editor.base:define-user-command (list-chats :from com-list-chats
-                                                     :name "Switch to another chat in this workspace"
-                                                     :command-table eikonal.editor.base::global-table) ()
-  "用户入口：列出当前工作区的全部对话，选一条切过去。")
+;; C-x l 归 *Chats* 清单（见 CHAT-LIST-COMMANDS.LISP）；这条迷你缓冲版没有键位。
+(eikonal.editor.base:define-user-command (chat-switch-minibuffer
+                                          :from com-chat-switch-minibuffer
+                                          :name "Switch chat (minibuffer)"
+                                          :command-table eikonal.editor.base::global-table) ()
+  "用户入口：在迷你缓冲里列出当前工作区的全部对话，选一条切过去。")

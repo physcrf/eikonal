@@ -70,7 +70,18 @@
    ;; 模型是不是**正停在面板上等用户回答**（问人工具；见 QUESTIONS.LISP）。等人期间停滞
    ;; 看门狗不该 dump —— 那是有界的等待，不是卡在不可打断的调用上（见 WATCHDOG.LISP）。
    ;; 同样是**短暂状态**，不进消息表、不落盘。
-   (%awaiting-user-p :initform nil :accessor %chat-session-awaiting-user-p))
+   (%awaiting-user-p :initform nil :accessor %chat-session-awaiting-user-p)
+   ;; ---- 对话管理用的元数据（2026-11-15：*Chats* 列表）----------------------
+   ;; 标题：用户改过就用它；没改过是 NIL，显示时退回「第一条用户消息的第一行」
+   ;; （见 CHAT-SESSION-DISPLAY-TITLE）。落盘。
+   (%title :initform nil :accessor chat-session-title)
+   ;; 造出来的时刻，以及**最后一次动过**的时刻（追加消息/开回合/收尾都刷新）。
+   ;; 列表按 LAST-ACTIVE 从新到旧排；旧记录里没有也读得出来（见 STORE）。
+   (%created-at :initform (get-universal-time) :accessor chat-session-created-at)
+   (%last-active-at :initform nil :accessor chat-session-last-active-at)
+   ;; 放在哪个「文件夹」：:INBOX（正常）/ :ARCHIVED（归档）/ :TRASH（软删除）。
+   ;; **只改这个键，不动磁盘文件** —— 恢复就是再改回来，不用 rename、也不会读漏。
+   (%folder :initform :inbox :accessor chat-session-folder))
   (:documentation "一次对话：消息、它管着哪个目录（锚点）、后端，以及它现在的状态。
 
 ANCHOR 是一个目录 pathname —— 后端拿它当 cwd。同一个锚点共享同一条**当前**会话（见
@@ -109,16 +120,25 @@ sort in creation order (the loader's oldest-first registration depends on it).")
           (incf *chat-session-id-counter*)
           (random 1000000)))
 
-(defun make-chat-session (&key anchor backend id)
+(defun make-chat-session (&key anchor backend id title created-at last-active-at folder)
   "造一次对话。BACKEND 不给就用 DEFAULT-CHAT-BACKEND。
+
+TITLE / CREATED-AT / LAST-ACTIVE-AT / FOLDER 是对话管理用的元数据（见 *Chats* 列表，
+CHAT-LIST.LISP）：落盘读回来时由 STORE 原样交进来；不给就是「没改过标题、现在创建、
+正常文件夹」。
 
 **它不登记会话**：要「按锚点取会话、没有才建」用 CHAT-SESSION-FOR-ANCHOR。留给
 MAKE-CHAT-SESSION 这条不登记的路，是给审计和临时会话用的（两次同一个锚点各造一条，
 各自独立）。"
-  (make-instance 'chat-session
-                 :id (or id (generate-chat-session-id))
-                 :anchor (and anchor (uiop:ensure-directory-pathname anchor))
-                 :backend (or backend (default-chat-backend))))
+  (let ((session (make-instance 'chat-session
+                                :id (or id (generate-chat-session-id))
+                                :anchor (and anchor (uiop:ensure-directory-pathname anchor))
+                                :backend (or backend (default-chat-backend)))))
+    (setf (chat-session-title session) title
+          (chat-session-last-active-at session) last-active-at
+          (chat-session-folder session) (or folder :inbox))
+    (when created-at (setf (chat-session-created-at session) created-at))
+    session))
 
 (defun chat-session-anchor-key (anchor)
   "锚点目录在会话登记表里的键：目录 pathname 的 namestring，NIL 就是 NIL。"
@@ -165,6 +185,7 @@ CHAT-STORE-SAVE 会反过来问 CHAT-SESSION-MESSAGES，锁不可重入，持锁
           ;; 第一条：走 (SETF %CHAT-MESSAGE-LIST) 的 :AFTER 方法，由它把 TAIL / COUNT
           ;; 一起立起来。这里**不能再 INCF**，否则第一条会被数两次（审计抓到过 3 vs 2）。
           (setf (%chat-message-list session) cell))))
+  (setf (chat-session-last-active-at session) (get-universal-time))
   (chat-store-note-change session)
   message)
 

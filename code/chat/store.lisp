@@ -57,6 +57,13 @@
 ;;; 会话 ↔ Lisp 可读数据
 ;;; ---------------------------------------------------------------------------
 
+(defun chat-session-created-default (messages)
+  "旧记录里没有 :CREATED-AT 时，拿第一条消息的时间当创建时间；一条都没有就是现在。"
+  (or (loop for message in messages
+            for stamp = (chat-message-timestamp message)
+            when stamp return stamp)
+      (get-universal-time)))
+
 (defun chat-message-plist (message)
   "把一条消息化成要写出去的形式。
 
@@ -97,7 +104,8 @@ MAKE-CHAT-MESSAGE 的默认）—— 旧会话里没有「中间叙述」这个�
                        :timestamp (getf plist :timestamp))))
 
 (defun chat-session-plist (session)
-  "把一条会话化成要写出去的形式：锚点、后端名、后端身份、状态、上一回合的秒数与用量、全部消息。"
+  "把一条会话化成要写出去的形式：锚点、后端名、后端身份、状态、上一回合的秒数与用量、
+对话管理元数据（标题/创建/最后活动/文件夹）、全部消息。"
   (list :id (chat-session-id session)
         :anchor (let ((anchor (chat-session-anchor session)))
                   (and anchor (namestring anchor)))
@@ -110,6 +118,11 @@ MAKE-CHAT-MESSAGE 的默认）—— 旧会话里没有「中间叙述」这个�
         :turn-steps (chat-session-turn-steps session)
         :turn-ended-at (chat-session-turn-ended-at session)
         :turn-context (chat-session-turn-context session)
+        ;; 对话管理元数据：`*Chats*` 列表要用。`:TITLE` 只在改过的时候写（没改过时
+        ;; 标题是「第一条用户消息」推出来的，抄一份只会多一个会过期的第二真相）；
+        ;; `:FOLDER` 同理只在不是正常文件夹时写，旧文件因此不会被无谓地改写。
+        :created-at (chat-session-created-at session)
+        :last-active-at (chat-session-last-active-at session)
         :messages (mapcar #'chat-message-plist (chat-session-messages session))))
 
 (defun chat-session-from-plist (plist)
@@ -127,7 +140,11 @@ MAKE-CHAT-MESSAGE 的默认）—— 旧会话里没有「中间叙述」这个�
                    :id (getf plist :id)
                    :anchor (and anchor (uiop:ensure-directory-pathname anchor))
                    :backend (or (and name (find-chat-backend name))
-                                (default-chat-backend)))))
+                                (default-chat-backend))
+                   :title (getf plist :title)
+                   :folder (or (getf plist :folder) :inbox)
+                   :created-at (getf plist :created-at)
+                   :last-active-at (getf plist :last-active-at))))
     (setf (%chat-message-list session)
           (mapcar #'chat-message-from-plist (getf plist :messages))
           (chat-session-backend-session session) (getf plist :backend-session)
@@ -143,6 +160,18 @@ MAKE-CHAT-MESSAGE 的默认）—— 旧会话里没有「中间叙述」这个�
                                "上一次回合在编辑器退出时被打断，没有跑完。"
                                :kind :error :error-p t))
         (setf (chat-session-state session) :idle))
+    ;; 旧记录没有 :CREATED-AT / :LAST-ACTIVE-AT：拿消息时间兜底，别让十几条老对话
+    ;; 全显示成「今天刚建」。一条消息都没有就保持 MAKE-CHAT-SESSION 给的值。
+    (let ((messages (chat-session-messages session)))
+      (when (and (null (getf plist :created-at)) messages)
+        (setf (chat-session-created-at session)
+              (chat-session-created-default messages)))
+      (when (and (null (getf plist :last-active-at)) messages)
+        (setf (chat-session-last-active-at session)
+              (or (loop for message in (reverse messages)
+                        for stamp = (chat-message-timestamp message)
+                        when stamp return stamp)
+                  (chat-session-created-at session)))))
     session))
 
 ;;; ---------------------------------------------------------------------------

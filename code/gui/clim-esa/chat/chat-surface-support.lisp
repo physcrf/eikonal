@@ -279,12 +279,17 @@ FOLLOW 为真时回到最新一条，并重新打开跟底。FULL 为真时先�
   "BUFFER 这个标签页的 AI 锚点目录。
 
 有 filepath 就按它是目录还是文件算（目录对象挂它自己，文件对象按继承规则找最靠根的
-祖先会话）；没有 filepath 的临时缓冲区挂在进程当前目录下。"
-  (let ((object (buffer-object buffer)))
-    (if object
-        (eikonal.chat:chat-anchor-for-path (base:object-path object)
-                                           (base:object-kind object))
-        (uiop:ensure-directory-pathname (uiop:getcwd)))))
+祖先会话）；没有 filepath 的临时缓冲区挂在进程当前目录下。
+
+`:CHAT-ANCHOR` 是**显式覆盖**（缓冲区本地）：`*Chats*` 清单用它声明「我盯着哪个
+工作区」（见 CHAT-LIST.LISP），于是清单自己成为当前标签页时，左侧面板仍然显示那个
+工作区的当前会话，而不是进程当前目录。"
+  (or (base:buffer-local-value buffer :chat-anchor)
+      (let ((object (buffer-object buffer)))
+        (if object
+            (eikonal.chat:chat-anchor-for-path (base:object-path object)
+                                               (base:object-kind object))
+            (uiop:ensure-directory-pathname (uiop:getcwd))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 主题化外观的悬停与复制

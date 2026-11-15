@@ -217,6 +217,27 @@ status 窗格比顶层 sheet（就是窗口）宽 **48 像素**（实测 sheet 1
         (min page visible)
         page)))
 
+(defun chat-fit-text (stream text room)
+  "把 TEXT 缩到不宽于 ROOM 像素，超出补「…」；一个字符都放不下给 NIL。"
+  (cond
+    ((null text) nil)
+    ((<= (chat-string-width stream text) room) text)
+    (t
+     (let ((ellipsis "…"))
+       (loop for length downfrom (1- (length text)) to 1
+             for candidate = (concatenate 'string (subseq text 0 length) ellipsis)
+             when (<= (chat-string-width stream candidate) room)
+               return candidate)))))
+
+(defun chat-info-title (session)
+  "info 行上「哪条对话」那一段：标题；空对话（没有用户消息）就不占地方。"
+  (when session
+    (let ((title (with-noted-errors ("chat-info-title:355")
+                   (eikonal.chat:chat-session-display-title session))))
+      (and title
+           (not (string= title "（空对话）"))
+           title))))
+
 (defun chat-directory-and-model-line (stream session)
   "「目录在左、模型名在右」这一行的字符串 —— **窗口最下面那条 info 行用它**。
 
@@ -230,29 +251,40 @@ echo 后端）就只写目录。
 可用宽度走 CHAT-VISIBLE-LINE-WIDTH（不只是窗格自己那份，还有窗口那一刀）。
 `STREAM-LINE-WIDTH` 是 CLIM 扩展（`eikonal.clim` 没导出，在 `eikonal.clim.extensions`
 里），所以这里按全名引。"
-  (let ((directory (chat-session-label session))
-        (model (chat-header-model-name session))
-        (page (ignore-errors (eikonal.clim.extensions:stream-line-width stream))))
+  (let* ((directory (chat-session-label session))
+         (model (chat-header-model-name session))
+         (title (chat-info-title session))
+         (page (ignore-errors (eikonal.clim.extensions:stream-line-width stream))))
     (let ((room0 (chat-visible-line-width stream page)))
       (if (null room0)
           ;; 量不到宽度（不是流窗格）：照老样子拼一行就是了。
-          (if model (format nil "~a  ~a" directory model) directory)
+          (format nil "~{~a~^  ~}" (remove nil (list directory title model)))
           (let* ((space (or (ignore-errors
                              (eikonal.clim:stream-character-width stream #\Space))
                             0))
                  ;; 留一格保险：折行是按 PAGE 判的，算到刚好会擦边折出去。
                  (room (- room0 space))
                  (model-px (if model (chat-string-width stream model) 0))
+                 ;; 标题最多占三分之一：目录和模型名都比它要紧，挤不下时先截标题。
+                 (title-text (and title (chat-fit-text stream title
+                                                       (max 0 (floor room 3)))))
+                 (title-px (if title-text
+                               (+ (chat-string-width stream title-text)
+                                  (chat-string-width stream "  ·  "))
+                               0))
                  (dir (chat-fit-directory stream directory
-                                         (if model (max 0 (- room model-px)) room))))
-            (cond ((null model) (or dir ""))
-                  ((null dir) model)
-                  (t (let* ((dir-px (chat-string-width stream dir))
+                                         (if model
+                                             (max 0 (- room model-px title-px))
+                                             room)))
+                 (left (format nil "~{~a~^  ·  ~}" (remove nil (list dir title-text)))))
+            (cond ((null model) left)
+                  ((zerop (length left)) model)
+                  (t (let* ((left-px (chat-string-width stream left))
                             (gaps (if (and (plusp space)
-                                           (> room (+ dir-px model-px)))
-                                      (max 1 (floor (- room dir-px model-px) space))
+                                           (> room (+ left-px model-px)))
+                                      (max 1 (floor (- room left-px model-px) space))
                                       1)))
-                       (format nil "~a~a~a" dir
+                       (format nil "~a~a~a" left
                                (make-string gaps :initial-element #\Space)
                                model)))))))))
 

@@ -944,6 +944,9 @@ if [ "$full" = 1 ]; then
     # 输入卡片收起 / 任务条（目标/计划/待办 + 图标动作），见 CHAT-TASK-BAR.LISP。
     run_audit chat-composer-bar env SDL_VIDEODRIVER=offscreen \
         sbcl --non-interactive --load check-chat-composer-bar.lisp
+    # 对话清单 *Chats*：列表 / 行↔会话 / 切·新·重命名·归档·软删除·恢复 / 范围。
+    run_audit chat-list env SDL_VIDEODRIVER=offscreen \
+        sbcl --non-interactive --load check-chat-list.lisp
     run_audit chat-harness sbcl --non-interactive --load check-chat-harness.lisp
     run_audit editor-tools sbcl --non-interactive --load check-editor-tools.lisp
     run_audit platform-query sbcl --non-interactive --load check-platform-query.lisp

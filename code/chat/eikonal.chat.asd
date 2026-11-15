@@ -22,6 +22,8 @@
                ;; 追加事件日志（Cut 4）：SESSION 的 %EVENT-LOG 与投影都靠它。
                (:file "event-log")
                (:file "session")
+               ;; 对话管理用的元数据（标题 / 最后活动）从 session 拆出。
+               (:file "session-meta")
                (:file "session-registry")
                (:file "backend")
                (:file "editor-bridge")

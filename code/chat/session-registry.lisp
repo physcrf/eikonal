@@ -37,9 +37,16 @@
   (bt:with-lock-held (*chat-sessions-lock*)
     (%register-chat-session session)))
 
+(defun chat-session-hidden-p (session)
+  "这条对话是不是**不在**正常清单里（归档 / 软删除）。"
+  (not (eq (chat-session-folder session) :inbox)))
+
 (defun %find-chat-session (anchor)
-  (find (chat-session-anchor-key anchor) *chat-sessions*
-        :key #'chat-session-key :test #'equal))
+  "锚点 ANCHOR 的当前会话：最近登记、且**没被归档/软删除**的那条。"
+  (find-if (lambda (session)
+             (and (equal (chat-session-key session) (chat-session-anchor-key anchor))
+                  (not (chat-session-hidden-p session))))
+           *chat-sessions*))
 
 (defun find-chat-session (anchor)
   "锚点在 ANCHOR 目录的**当前**会话（该锚点最近登记的那条），没有就 NIL。
@@ -86,6 +93,48 @@ ANCHOR 为 NIL 时找那条没有锚点的当前会话。同一个目录开过�
           (error (condition)
             (format *error-output* "~&关闭旧聊天后端失败：~a~%" condition))))
       session)))
+
+(defun chat-session-list (&key anchor folders)
+  "对话清单：按「最后活动」从新到旧（同一时刻按 id 排，保证稳定）。
+
+ANCHOR 给定就只要这个工作区的；FOLDERS 是要看的文件夹集合，缺省只要 `:INBOX`
+（正常对话）。`*Chats*` 列表用它（见 CHAT-LIST.LISP）。
+"
+  (let ((folders (or folders '(:inbox))))
+    (bt:with-lock-held (*chat-sessions-lock*)
+      (sort (remove-if-not
+             (lambda (session)
+               (and (member (chat-session-folder session) folders)
+                    (or (null anchor)
+                        (equal (chat-session-key session)
+                               (chat-session-anchor-key anchor)))))
+             (copy-list *chat-sessions*))
+            (lambda (a b)
+              (let ((ta (chat-session-last-active a))
+                    (tb (chat-session-last-active b)))
+                (if (= ta tb)
+                    (string> (chat-session-id a) (chat-session-id b))
+                    (> ta tb))))))))
+
+(defun chat-session-set-folder (session folder)
+  "把 SESSION 放进 FOLDER（`:INBOX` / `:ARCHIVED` / `:TRASH`），落盘并返回 SESSION。
+
+**只改这个键，不动磁盘文件**：恢复就是再改回来，不用 rename、也不会读漏（落盘布局见
+STORE 的 CHAT-SESSION-PLIST）。离开正常文件夹时**释放后端**（dsh 那边把 agent 丢掉，
+不再占着一条模型会话）；恢复回来之后后端按需重开（第一次发送时 CHAT-BACKEND-OPEN）。
+"
+  (unless (member folder '(:inbox :archived :trash))
+    (error "未知的对话文件夹：~s" folder))
+  (unless (eq (chat-session-folder session) folder)
+    (setf (chat-session-folder session) folder)
+    (chat-session-touch session)
+    (when (not (eq folder :inbox))
+      (handler-case
+          (chat-backend-close (chat-session-backend session) session)
+        (error (condition)
+          (format *error-output* "~&关闭聊天后端失败：~a~%" condition))))
+    (chat-store-note-change session))
+  session)
 
 (defun chat-workspace-sessions (anchor)
   "锚点 ANCHOR（一个工作区）下的**全部**会话，按创建时间从新到旧。
