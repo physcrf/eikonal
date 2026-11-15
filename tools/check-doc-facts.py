@@ -798,17 +798,18 @@ def core_gate():
             add(f"dev/audits/core-safe.txt：{name} 不是 check-all.sh 注册的审计")
 
     patterns = (
-        ("documentation/status.md", r"`--core` 白名单 (\d+)/140"),
-        ("dev/README.md", r"`--core` 命中 (\d+)/140"),
+        ("documentation/status.md", r"`--core` 白名单 (\d+)/(\d+)"),
+        ("dev/README.md", r"`--core` 命中 (\d+)/(\d+)"),
     )
     for path, pattern in patterns:
         match = re.search(pattern, read(path))
         if not match:
             add(f"{path}：找不到 --core 命中数")
-        elif int(match.group(1)) != len(names):
+        elif (int(match.group(1)), int(match.group(2))) != (len(names), gate):
             add(
                 f"{path} 的 --core 命中数过期："
-                f"文档 {match.group(1)}，实际 {len(names)}"
+                f"文档 {match.group(1)}/{match.group(2)}，"
+                f"实际 {len(names)}/{gate}"
             )
 
 
