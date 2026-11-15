@@ -5,6 +5,19 @@
 
 ## 未发布
 
+- **排版：空行占一行**（2026-11-16 全量审查 §1.4）：
+  - `%PARAGRAPHS` 不再丢掉空段；`TYPESET-DOCUMENT` / 块内排版为空行生成一条
+    字体高度的空行盒。`a\n\nb` 现在是 3 行（外加末尾空行），空行上的光标落在
+    空行而不是上一行行尾；空文档也占一行。
+  - 聊天摊平投影（节点带 `:MESSAGE`）仍按消息间距排版，不额外画空行；源码
+    text / Markdown 保留空行。
+  - `check-typeset-surface` 新增 4 项空行回归（31→35）；`check-soft-wrap` /
+    `layout-perf` 的行数期望跟着文本模型改成含末尾空行；`heading` 12 张像素
+    基线按空行重建。
+  - Verified: `check-typeset-surface` 35/0、`check-soft-wrap` 43/0、
+    `check-layout-perf` 23/0、`check-chat-presentation` 51/0、
+    `check-chat-surface` 122/0、`check-visual-baseline` 31/0；`make test-fast` 全过。
+
 - **全量审查修复**（`eikonal-review-2026-11-16-full.md`）：
   - 聊天：恢复 `C-c C-e` / 状态行 `↓` / `M-x chat-scroll-to-bottom` 调用的
     `CHAT-SCROLL-TRANSCRIPT-TO-BOTTOM`（T8c 删旧窗格时被删、调用点没删）；补

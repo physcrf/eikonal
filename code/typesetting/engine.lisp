@@ -250,22 +250,32 @@ COMPACT 为真时不留缩进/段距（只保留背景标记）：聊天用它�
                       :compact (getf (doc:node-attributes node) :compact))
       (incf y (+ before indent))
       (dolist (paragraph paragraphs)
-        (let* ((base (gethash (first paragraph) child-indices 0))
+        (let* ((empty (typep paragraph 'empty-paragraph))
+               (base (if empty
+                         (empty-paragraph-index paragraph)
+                         (gethash (first paragraph) child-indices 0)))
                (paragraph-lines
-                 (if (and (= (length paragraph) 1)
-                          (eq (doc:node-kind (first paragraph)) :block))
-                     (let ((*typeset-path* (child-path *typeset-path* base)))
-                       (list (%block-child-paragraph (first paragraph) context base)))
-                     (typeset-paragraph
-                      paragraph
-                      (typeset-context-metrics context)
-                      (typeset-context-width context)
-                      :style-context (typeset-context-style-context context)
-                      :boundaries (typeset-context-boundaries context)
-                      :line-break (typeset-context-line-break context)
-                      :justify (typeset-context-justify context)
-                      :base-index base
-                      :base-path *typeset-path*)))
+                 (cond
+                   (empty
+                    (list (make-empty-line-box
+                           (typeset-context-metrics context)
+                           (empty-paragraph-index paragraph)
+                           (child-path *typeset-path* base))))
+                   ((and (= (length paragraph) 1)
+                         (eq (doc:node-kind (first paragraph)) :block))
+                    (let ((*typeset-path* (child-path *typeset-path* base)))
+                      (list (%block-child-paragraph (first paragraph) context base))))
+                   (t
+                    (typeset-paragraph
+                     paragraph
+                     (typeset-context-metrics context)
+                     (typeset-context-width context)
+                     :style-context (typeset-context-style-context context)
+                     :boundaries (typeset-context-boundaries context)
+                     :line-break (typeset-context-line-break context)
+                     :justify (typeset-context-justify context)
+                     :base-index base
+                     :base-path *typeset-path*))))
                (count (length paragraph-lines))
                (index 0))
           (dolist (line paragraph-lines)

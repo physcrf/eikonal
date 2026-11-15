@@ -417,6 +417,43 @@
                  (= (caret-offset) 0)
                  (format nil "offset ~a" (caret-offset))))))))
 
+;;; ---------------------------------------------------------------------------
+;;; 2026-11-16 回归：空行必须占一行，空行上的光标不能画到上一行。
+;;; ---------------------------------------------------------------------------
+
+(let* ((buffer (eikonal.base:make-text-buffer-from-string
+                (format nil "a~%~%b~%")))
+       (layout nil)
+       (metrics nil))
+  (eikonal.clim.extensions:with-output-to-drawing-stream
+      (stream :raster :pattern :width 320 :height 200)
+    (setf metrics (eikonal.editor.base:make-clim-metrics stream))
+    (let ((eikonal.editor.base::*document-surface-style-stream* stream))
+      (setf layout
+            (eikonal.typesetting:typeset-document
+             buffer metrics :width 300
+             :style-context #'eikonal.editor.base::document-surface-style-context))))
+  (let ((lines (eikonal.typesetting:layout-lines layout)))
+    (check "a / 空行 / b / 末尾空行 = 4 行"
+           (= 4 (length lines))
+           (format nil "~d" (length lines)))
+    (check "第二行是空行（没有盒）"
+           (null (eikonal.typesetting:line-box-boxes (aref lines 1)))
+           (format nil "~s"
+                   (eikonal.typesetting:line-box-boxes (aref lines 1))))
+    (check "空行的 node-first 指向第二个 line-break（下标 2）"
+           (= 2 (eikonal.typesetting:line-box-node-first (aref lines 1)))
+           (format nil "~d"
+                   (eikonal.typesetting:line-box-node-first (aref lines 1))))
+    (multiple-value-bind (x y)
+        (eikonal.typesetting:layout-caret
+         layout (eikonal.document:make-document-position 2 0))
+      (declare (ignore x))
+      (check "空行上的光标 y 是空行，不是上一行"
+             (= y (eikonal.typesetting::line-box-y (aref lines 1)))
+             (format nil "caret-y=~a blank-y=~a"
+                     y (eikonal.typesetting::line-box-y (aref lines 1)))))))
+
 (unless (report-audit :label "typeset surface 检查") (uiop:quit 1))
 (format t "@@@ TYPESETTING-SURFACE-OK~%")
 (finish-output)

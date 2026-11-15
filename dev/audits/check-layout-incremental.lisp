@@ -55,7 +55,7 @@
                 (cache-count
                   (hash-table-count
                    (eikonal.typesetting:layout-paragraph-cache first))))
-           (check "120 行文档全部入段落缓存" (= 120 cache-count)
+           (check "120 行文档全部入段落缓存（含末尾空行 121 段）" (= 121 cache-count)
                   (format nil "~a" cache-count))
            (check "同 revision 连续两帧复用同一 layout"
                   (eq first (eikonal.editor.base:document-surface-layout pane)))
@@ -80,8 +80,8 @@
                     (> (eikonal.typesetting:layout-version second)
                        (eikonal.typesetting:layout-version first)))
              (check "未改的第一行盒对象复用" (eq first-box second-box))
-             (check "段落缓存仍是 120 段"
-                    (= 120 (hash-table-count
+             (check "段落缓存仍是 121 段"
+                    (= 121 (hash-table-count
                             (eikonal.typesetting:layout-paragraph-cache second)))))))
     (close-frame frame)
     (sleep 0.3)))

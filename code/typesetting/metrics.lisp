@@ -43,6 +43,19 @@ ADVANCES 可为 NIL（后端不提供逐 item 步进），调用方退化为逐�
             (fixed-metrics-descent metrics)
             advances)))
 
+(defun make-empty-line-box (metrics index &optional (path #()))
+  "A zero-box line with the font's line height; used for blank source lines."
+  (multiple-value-bind (width ascent descent)
+      (measure-run metrics '() "")
+    (make-line-box :boxes '()
+                   :path path
+                   :width width
+                   :height (+ ascent descent)
+                   :ascent ascent
+                   :descent descent
+                   :node-first index
+                   :node-last index)))
+
 (defmethod style-ascent ((metrics fixed-metrics) style)
   (declare (ignore style))
   (fixed-metrics-ascent metrics))

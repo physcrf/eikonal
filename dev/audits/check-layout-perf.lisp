@@ -43,8 +43,10 @@
     (let ((layout (eikonal.typesetting:typeset-document
                    document metrics :width 800)))
       (check-ms "20000 行首次排版" start 2000)
-      (check "20000 行排出的行数正确"
-             (= 20000 (length (eikonal.typesetting:layout-lines layout))))
+      ;; 20000 行每行都以换行结尾，文档末尾还有一个空行（文本模型 20001 行）；
+      ;; 2026-11-16 起排版层不再吃掉空行，行数与文档一致。
+      (check "20000 行排出的行数正确（含末尾空行）"
+             (= 20001 (length (eikonal.typesetting:layout-lines layout))))
       ;; 光标格查找按节点定位行区间，别在每次重画时从头扫 20k 行。
       (let ((range (eikonal.typesetting:layout-line-range-for-node layout 20000)))
         (check "节点 20000 的行区间覆盖第 10000 行"
@@ -222,7 +224,7 @@
                        document metrics :width 800)))
           (check-ms "改一条公式后重排" start 800)
           (check "改公式后段落数不变"
-                 (= 2000 (length (eikonal.typesetting:layout-lines layout)))))))))
+                 (= 2001 (length (eikonal.typesetting:layout-lines layout)))))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; K1c-2b：对象自带子盒（公式的子式盒带路径）

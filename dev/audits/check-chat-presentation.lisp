@@ -187,9 +187,13 @@ SCROLL 是版面坐标的视口顶部；`:BOTTOM` 表示滚到底。绘制原点
              (plusp (count-color pattern 185 200 232))
              (format nil "~d" (count-color pattern 185 200 232))))
     ;; 用户消息的行盒应该被推到右边（组内统一右对齐），不是从 x=0 起。
-    (let ((user-line (find :user (coerce (eikonal.typesetting:layout-lines layout)
-                                         'list)
-                           :key (lambda (line) (line-role document line)))))
+    (let ((user-line (find-if
+                      (lambda (line)
+                        ;; 空行（消息末尾 / 段间）也可能带 :ROLE，但它没有盒；取第一条
+                        ;; 真有文字的用户行。
+                        (and (eikonal.typesetting:line-box-boxes line)
+                             (eq :user (line-role document line))))
+                      (coerce (eikonal.typesetting:layout-lines layout) 'list))))
       (check "用户消息行右对齐"
              (and user-line
                   (> (eikonal.typesetting:box-x user-line) 0))

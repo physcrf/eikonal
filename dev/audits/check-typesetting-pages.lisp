@@ -16,13 +16,21 @@
                 (doc-lines 10) (eikonal.typesetting:make-fixed-metrics)
                 :width 800))
        (pages (eikonal.typesetting:paginate layout 30)))
-  (check "10 行 / 页高 30 切成 5 页" (= 5 (length pages))
+  ;; 10 行文本 + 末尾空行 = 11 行（2026-11-16 起空行不再被排版层吃掉）。
+  (check "11 行 / 页高 30 切成 6 页" (= 6 (length pages))
          (format nil "~a" (length pages)))
-  (check "每页 2 行（固定度量 14px 行高）"
-         (every (lambda (page)
-                  (= 2 (- (eikonal.typesetting:page-end-line page)
-                          (eikonal.typesetting:page-start-line page))))
-                pages))
+  (check "前 5 页各 2 行、最后一页 1 行（固定度量 14px 行高）"
+         (and (every (lambda (page)
+                       (= 2 (- (eikonal.typesetting:page-end-line page)
+                               (eikonal.typesetting:page-start-line page))))
+                     (subseq pages 0 5))
+              (= 1 (- (eikonal.typesetting:page-end-line (car (last pages)))
+                      (eikonal.typesetting:page-start-line (car (last pages))))))
+         (format nil "~s"
+                 (mapcar (lambda (page)
+                           (list (eikonal.typesetting:page-start-line page)
+                                 (eikonal.typesetting:page-end-line page)))
+                         pages)))
   (check "第一页从第 0 行到第 2 行"
          (and (= 0 (eikonal.typesetting:page-start-line (first pages)))
               (= 2 (eikonal.typesetting:page-end-line (first pages)))))
@@ -38,9 +46,9 @@
                 (eikonal.typesetting:make-fixed-metrics) :width 800))
        (pages (eikonal.typesetting:paginate layout 30)))
   (check "空文档仍有一页空页" (= 1 (length pages)))
-  (check "空页行范围是 0..0"
+  (check "空页行范围是 0..1（空文档占一行）"
          (and (= 0 (eikonal.typesetting:page-start-line (first pages)))
-              (= 0 (eikonal.typesetting:page-end-line (first pages))))))
+              (= 1 (eikonal.typesetting:page-end-line (first pages))))))
 
 (let* ((block (eikonal.document:make-block
                :quote

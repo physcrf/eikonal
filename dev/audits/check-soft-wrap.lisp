@@ -230,10 +230,10 @@
          (format nil "~d < ~d" (rows wider) (rows first-layout))))
 
 (let ((empty (typeset "" :width 70)))
-  ;; 空文档没有视觉行是**允许的**：surface 用字体度量给光标兜底
-  ;; （document-surface-paint 里那条 NIL 分支）。审计只要求它不虚构行、不报错。
-  (check "空文档排版不虚构视觉行（0 行，光标由 surface 兜底）"
-         (zerop (rows empty))
+  ;; 2026-11-16：空文档和文本模型一样占**一行**（空行不再被排版层吃掉），
+  ;; 光标就落在这条空行上，不再靠 surface 的 NIL 分支兜底。
+  (check "空文档排版占一行（与文本模型一致）"
+         (= 1 (rows empty))
          (format nil "~d" (rows empty))))
 
 (let ((eikonal.typesetting:*soft-wrap-p* nil))
@@ -257,8 +257,8 @@
              (flat-layout (typeset text :width 400))
              (flat-ms (/ (* 1000 (- (get-internal-real-time) flat-start))
                          internal-time-units-per-second)))
-        (check "关掉软换行后行数 = 200（每个源码行一行）"
-               (= 200 (rows flat-layout))
+        (check "关掉软换行后行数 = 201（200 个源码行 + 末尾空行）"
+               (= 201 (rows flat-layout))
                (format nil "~d" (rows flat-layout)))
         (check "两种模式排版 200 行都在 2s 内"
                (and (< wrapped-ms 2000) (< flat-ms 2000))

@@ -23,20 +23,56 @@ LINE-BREAK 是 :GREEDY（默认）或 :OPTIMAL；后者用 %OPTIMAL-BREAK-LINES�
         (%optimal-break-lines boxes width metrics)
         (%wrap-boxes boxes width metrics))))
 
+(defparameter *preserve-blank-lines* t
+  "Whether blank source lines occupy a visual line.
+
+Chat projections deliberately contain blank separator lines and rely on paragraph
+spacing for the gap; rendering them as extra blank lines double-spaces the panel.
+Projections are recognised by their `:MESSAGE` node attribute (see
+%TYPESET-DOCUMENT), so source text and Markdown keep their blank lines.")
+
+(defstruct (empty-paragraph (:constructor make-empty-paragraph (index)))
+  "A blank source line.  INDEX is the line-break node that starts it (or the
+document end for a trailing blank line)."
+  (index 0 :type integer :read-only t))
+
 (defun %paragraphs (nodes)
+  "Split NODES into paragraphs; a blank line becomes an EMPTY-PARAGRAPH marker.
+
+Earlier versions dropped empty paragraphs entirely, so `a\n\nb` laid out as two
+adjacent lines and a caret on the blank line was drawn on the previous line.
+"
   (let ((paragraphs '())
-        (current '()))
-    (labels ((flush ()
+        (current '())
+        (index 0)
+        (previous-break-p t))
+    (labels ((flush-current ()
                (when current
                  (push (nreverse current) paragraphs)
                  (setf current '()))))
       (dolist (node nodes)
         (case (doc:node-kind node)
-          (:line-break (flush))
-          (:block (flush) (push (list node) paragraphs))
-          (t (push node current))))
-      (flush))
-    (nreverse paragraphs)))
+          (:line-break
+           (if current
+               (flush-current)
+               (when (and *preserve-blank-lines* previous-break-p)
+                 (push (make-empty-paragraph index) paragraphs)))
+           (setf previous-break-p t))
+          (:block
+           (flush-current)
+           (push (list node) paragraphs)
+           (setf previous-break-p nil))
+          (t
+           (push node current)
+           (setf previous-break-p nil)))
+        (incf index))
+      (flush-current)
+      (when (and *preserve-blank-lines*
+                 (null current)
+                 (or (null nodes) previous-break-p))
+        ;; 文档末尾的换行后还有一个空行（`a\n` 是两行），空文档也占一行。
+        (push (make-empty-paragraph (length nodes)) paragraphs))
+      (nreverse paragraphs))))
 
 (defun %paragraph-key (width style-context nodes base line-break justify cjk-spacing)
   "段落缓存键：宽度/样式/节点/段首下标之外，断行与间距开关也必须算进去。
@@ -117,6 +153,12 @@ BASE 是这段首节点在**整个 document** 里的下标。少了它，在上�
                                   cjk-spacing annotations boundaries old
                                   paragraph-style)
   (let* ((nodes (doc:document-nodes document))
+         ;; 聊天摊平投影的节点带 :MESSAGE；它的空行是消息间距，不是源码空行。
+         (*preserve-blank-lines*
+           (and *preserve-blank-lines*
+                (not (some (lambda (node)
+                             (getf (doc:node-attributes node) :message))
+                           nodes))))
          (paragraphs (%paragraphs nodes))
          (node-indices (make-hash-table :test #'eq))
          (old-cache (and old (layout-paragraph-cache old)))
@@ -157,64 +199,69 @@ BASE 是这段首节点在**整个 document** 里的下标。少了它，在上�
                          pending-group :none
                          pending-after 0))))
         (dolist (paragraph paragraphs)
-          (let* ((style (and paragraph-style
+          (let* ((empty (typep paragraph 'empty-paragraph))
+                 (style (and (not empty) paragraph-style
                              (funcall paragraph-style paragraph width)))
-                 (group (getf style :group))
+                 ;; 空行没有节点属性，别把它当成「另一个组」：它会打断聊天用户气泡
+                 ;; 的右对齐（组一变就 flush）。留在当前组里，只贡献一行高度。
+                 (group (if empty pending-group (getf style :group)))
                  ;; 段首缩进：宽度让出 INDENT，行再整体右移。聊天用它把展开的过程串
                  ;; 成员行缩进一档（它们在总账那一行里面）。
-                 (indent (or (getf style :indent) 0))
-                 (wrap-width (max 1 (- (or (getf style :width) width) indent)))
-                 (before (or (getf style :before) 0)))
+                 (indent (if empty 0 (or (getf style :indent) 0)))
+                 (wrap-width (max 1 (- (or (and (not empty) (getf style :width)) width)
+                                       indent)))
+                 (before (if empty 0 (or (getf style :before) 0))))
             ;; 组变了（或本来就不分组）先把上一组落下去。
             (when (or (null group)
                       (not (equal group pending-group)))
               (flush))
             (incf y before)
-            (let* ((base (gethash (first paragraph) node-indices 0))
-                   (key (%paragraph-key wrap-width style-context paragraph base
-                                        line-break justify cjk-spacing))
-                   (cached (and old-cache (gethash key old-cache)))
+            (let* ((base (if empty
+                             (empty-paragraph-index paragraph)
+                             (gethash (first paragraph) node-indices 0)))
+                   (key (and (not empty)
+                             (%paragraph-key wrap-width style-context paragraph base
+                                             line-break justify cjk-spacing)))
+                   (cached (and key old-cache (gethash key old-cache)))
                    (paragraph-lines
                      (or cached
-                         (if (and (= (length paragraph) 1)
-                                  (eq (doc:node-kind (first paragraph)) :block))
-                             (let* ((context (make-typeset-context
-                                             :metrics metrics :width wrap-width
-                                             :style-context style-context
-                                             :annotations annotations
-                                             :boundaries boundaries
-                                             :line-break line-break
-                                             :justify justify
-                                             :cjk-spacing cjk-spacing))
-                                    (*typeset-path* (vector base))
-                                    (box (typeset-node (first paragraph) context)))
-                               (list (make-line-box
-                                      :boxes (list box)
-                                      ;; **块行也得带自己的节点下标**：不写就是默认 0，
-                                      ;; 而 0 是整篇第一个节点。聊天里摊平投影的 0 是第一
-                                      ;; 条消息的换行，于是块行（流式回复那一行）被算进
-                                      ;; 那条消息的气泡：气泡裹住整块流式回答，右下角还
-                                      ;; 印着第一条消息的时间（用户 2026-11-03 报「蓝色
-                                      ;; 气泡依然撑起来了，里面有个时间戳 11:30」）。
-                                      :node-first base
-                                      :node-last base
-                                      :width (box-width box)
-                                      :height (+ (box-height box) (box-depth box))
-                                      :ascent (box-height box)
-                                      :descent (box-depth box))))
-                             (typeset-paragraph paragraph metrics wrap-width
-                                               :style-context style-context
-                                               :annotations annotations
-                                               :boundaries boundaries
-                                               :line-break line-break
-                                               :justify justify
-                                               :cjk-spacing cjk-spacing
-                                               :base-index base)))))
+                         (if empty
+                             (list (make-empty-line-box
+                                    metrics (empty-paragraph-index paragraph)))
+                             (if (and (= (length paragraph) 1)
+                                      (eq (doc:node-kind (first paragraph)) :block))
+                                 (let* ((context (make-typeset-context
+                                                  :metrics metrics :width wrap-width
+                                                  :style-context style-context
+                                                  :annotations annotations
+                                                  :boundaries boundaries
+                                                  :line-break line-break
+                                                  :justify justify
+                                                  :cjk-spacing cjk-spacing))
+                                        (*typeset-path* (vector base))
+                                        (box (typeset-node (first paragraph) context)))
+                                   (list (make-line-box
+                                          :boxes (list box)
+                                          :node-first base
+                                          :node-last base
+                                          :width (box-width box)
+                                          :height (+ (box-height box) (box-depth box))
+                                          :ascent (box-height box)
+                                          :descent (box-depth box))))
+                                 (typeset-paragraph paragraph metrics wrap-width
+                                                    :style-context style-context
+                                                    :annotations annotations
+                                                    :boundaries boundaries
+                                                    :line-break line-break
+                                                    :justify justify
+                                                    :cjk-spacing cjk-spacing
+                                                    :base-index base))))))
               (setf (gethash key new-cache) paragraph-lines)
-              (setf pending-group group
-                    pending-align (getf style :align :left)
-                    pending-align-width (or (getf style :align-width) width)
-                    pending-after (or (getf style :after) 0))
+              (unless empty
+                (setf pending-group group
+                      pending-align (getf style :align :left)
+                      pending-align-width (or (getf style :align-width) width)
+                      pending-after (or (getf style :after) 0)))
               (let ((count (length paragraph-lines))
                     (index 0))
                 (dolist (line paragraph-lines)
