@@ -5,6 +5,11 @@
 
 ## 未发布
 
+- **搜索大小写统一：smart-case**（2026-11-16 全量审查 §3.5）：
+  - isearch、`M-r`、`M-q` 共用一条规则：query 全小写不分大小写，含大写才区分；
+    `M-q` 用 `CREATE-SCANNER :CASE-INSENSITIVE-MODE`，替换也按同一规则。
+  - `check-isearch` 23→29（isearch/M-r/M-q 的大小写往返）。
+
 - **Markdown 块排版（列表 / 水平线 / 缩进 / 代码抬头）**（2026-11-16 全量审查 §2.7）：
   - 列表项渲染 marker（`- ` / `1. ` / `[ ] ` / `[x] `），嵌套按 `:INDENT` 叠加；
   - `---` 水平线有高度并在 `paint-block-frame` 里画一条线；

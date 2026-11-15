@@ -16,3 +16,16 @@ M-r 在 surface 上从光标处开始问，不能永远从文档开头（2026-11
              (handler-case (document-surface-flat-position document caret) (error () nil)))
         0)))
 
+(defun search-case-fold-p (query)
+  "True when QUERY has no uppercase character (smart-case)."
+  (notany #'upper-case-p query))
+
+(defun search-test-for (query)
+  (if (search-case-fold-p query) #'char-equal #'char=))
+
+(defun scan-smart (pattern text &key (start 0))
+  "CL-PPCRE scan with the same smart-case rule as literal search."
+  (funcall (cl-ppcre:create-scanner
+            pattern :case-insensitive-mode (search-case-fold-p pattern))
+           text start (length text)))
+

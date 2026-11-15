@@ -263,6 +263,40 @@
                 (string= (eikonal.base:buffer-text buffer) "one two X"))
            (format nil "~d ~s" count (eikonal.base:buffer-text buffer)))))
 
+;; 2026-11-16 审查 §3.5：smart-case —— query 全小写时不分大小写，含大写才区分。
+(check "isearch：小写 query 不分大小写"
+       (= 0 (eikonal.editor.base::isearch-search-forward "foo Foo" "foo" 0)))
+(check "isearch：含大写 query 区分大小写"
+       (= 4 (eikonal.editor.base::isearch-search-forward "foo Foo" "Foo" 0)))
+
+(let ((buffer (eikonal.base:make-text-buffer-from-string "Foo foo Foo")))
+  (eikonal.editor.base::query-replace-buffer
+   buffer "Foo" "X" (lambda (match) (declare (ignore match)) :all))
+  (check "M-r：含大写 query 只替换同大小写"
+         (string= "X foo X" (eikonal.base:buffer-text buffer))
+         (eikonal.base:buffer-text buffer)))
+
+(let ((buffer (eikonal.base:make-text-buffer-from-string "Foo foo Foo")))
+  (eikonal.editor.base::query-replace-buffer
+   buffer "foo" "X" (lambda (match) (declare (ignore match)) :all))
+  (check "M-r：小写 query 替换所有大小写"
+         (string= "X X X" (eikonal.base:buffer-text buffer))
+         (eikonal.base:buffer-text buffer)))
+
+(let ((buffer (eikonal.base:make-text-buffer-from-string "Foo foo Foo")))
+  (eikonal.editor.base::regexp-query-replace-buffer
+   buffer "Foo" "X" (lambda (match) (declare (ignore match)) :all))
+  (check "M-q：含大写 regexp 只替换同大小写"
+         (string= "X foo X" (eikonal.base:buffer-text buffer))
+         (eikonal.base:buffer-text buffer)))
+
+(let ((buffer (eikonal.base:make-text-buffer-from-string "Foo foo Foo")))
+  (eikonal.editor.base::regexp-query-replace-buffer
+   buffer "foo" "X" (lambda (match) (declare (ignore match)) :all))
+  (check "M-q：小写 regexp 替换所有大小写"
+         (string= "X X X" (eikonal.base:buffer-text buffer))
+         (eikonal.base:buffer-text buffer)))
+
 (format t "~&@@@ 通过 ~a，失败数 = ~a~%@@@ DONE~%" (- *checks* *failures*) *failures*)
 (finish-output)
 (uiop:quit (if (zerop *failures*) 0 1))

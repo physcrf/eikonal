@@ -13,12 +13,12 @@
           do (let* ((text (eikonal.document:document-plain-text
                            (eikonal.base:session-document session)))
                     (match-start (and (<= offset (length text))
-                                      (nth-value 0 (cl-ppcre:scan
+                                      (nth-value 0 (scan-smart
                                                     pattern text :start offset)))))
                (if (null match-start)
                    (setf done t)
                    (multiple-value-bind (ignored match-end)
-                       (cl-ppcre:scan pattern text :start offset)
+                       (scan-smart pattern text :start offset)
                      (declare (ignore ignored))
                      (let* ((match-text (subseq text match-start match-end))
                             (decision (funcall answer match-text)))
@@ -33,7 +33,7 @@
                          (:all
                           (loop for (next-start next-end)
                                   = (multiple-value-list
-                                     (cl-ppcre:scan
+                                     (scan-smart
                                       pattern
                                       (eikonal.document:document-plain-text
                                        (eikonal.base:session-document session))

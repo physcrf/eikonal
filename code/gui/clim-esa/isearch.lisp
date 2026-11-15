@@ -84,20 +84,20 @@
 
 (defun isearch-search-forward (text query start)
   "从 START 起找 QUERY，找不着就从 0 回绕；返回绝对偏移或 NIL。"
-  (or (search query text :start2 start :test #'char-equal)
-      (and (plusp start) (search query text :end2 start :test #'char-equal))))
+  (or (search query text :start2 start :test (search-test-for query))
+      (and (plusp start) (search query text :end2 start :test (search-test-for query)))))
 
 (defun isearch-search-backward (text query start)
   "在 START 之前找 QUERY 最后出现的位置；找不着就从末尾回绕。"
   (let ((best nil))
-    (loop for next = (search query text :start2 0 :end2 start :test #'char-equal)
-          then (search query text :start2 (1+ next) :end2 start :test #'char-equal)
+    (loop for next = (search query text :start2 0 :end2 start :test (search-test-for query))
+          then (search query text :start2 (1+ next) :end2 start :test (search-test-for query))
           while next
           do (setf best next))
     (or best
         (let ((best nil))
-          (loop for next = (search query text :test #'char-equal)
-                then (search query text :start2 (1+ next) :test #'char-equal)
+          (loop for next = (search query text :test (search-test-for query))
+                then (search query text :start2 (1+ next) :test (search-test-for query))
                 while next
                 do (setf best next))
           best))))
@@ -329,7 +329,7 @@
       (loop for offset from 0 below count
             for index = (mod (+ origin (* step offset)) count)
             for text = (eikonal.chat:chat-message-text (nth index messages))
-            when (search query text :test #'char-equal)
+            when (search query text :test (search-test-for query))
               do (return index)))))
 
 (defun %isearch-chat-document (frame)
@@ -362,7 +362,7 @@ surface 上是字符级位置：消息起点由节点下标换算成整篇纯文
          (text (eikonal.document:document-plain-text document))
          (match (and message-start
                      (search query text :start2 message-start
-                                    :test #'char-equal)))
+                                    :test (search-test-for query))))
          (start (or match message-start 0)))
     (setf (chat-transcript-surface-follow-p pane) nil)
     (let ((from (document-surface-position-from-flat document start))
@@ -566,7 +566,7 @@ returns :YES, :NO, :ALL or :QUIT.  Returns the number of replacements."
         (done nil))
     (loop while (and (not done) (<= offset (length (base:buffer-text buffer))))
           do (let ((match (search from (base:buffer-text buffer)
-                                  :start2 offset :test #'char-equal)))
+                                  :start2 offset :test (search-test-for from))))
                (if (null match)
                    (setf done t)
                    (let ((decision (funcall answer
@@ -582,7 +582,7 @@ returns :YES, :NO, :ALL or :QUIT.  Returns the number of replacements."
                         (incf count)
                         (setf offset (+ match (length to)))
                         (loop for next = (search from (base:buffer-text buffer)
-                                                 :start2 offset :test #'char-equal)
+                                                 :start2 offset :test (search-test-for from))
                               while next
                               do (replace-buffer-range buffer next
                                                        (+ next (length from)) to)
@@ -635,7 +635,7 @@ returns :YES, :NO, :ALL or :QUIT.  Returns the number of replacements."
           do (let* ((text (eikonal.document:document-plain-text
                            (eikonal.base:session-document session)))
                     (match (and (<= offset (length text))
-                                (search from text :start2 offset :test #'char-equal))))
+                                (search from text :start2 offset :test (search-test-for from)))))
                (if (null match)
                    (setf done t)
                    (let ((decision (funcall answer
@@ -649,7 +649,7 @@ returns :YES, :NO, :ALL or :QUIT.  Returns the number of replacements."
                        (:all
                         (loop for hit = (search from (eikonal.document:document-plain-text
                                                        (eikonal.base:session-document session))
-                                                :start2 match :test #'char-equal)
+                                                :start2 match :test (search-test-for from))
                               while hit
                               do (%query-replace-session-range session hit
                                                                (+ hit (length from)) to)
@@ -693,7 +693,10 @@ returns :YES, :NO, :ALL or :QUIT.  Returns the number of replacements."
 (tbl:set-key 'query-replace 'global-table '((#\r :meta)))
 
 (defun regexp-replacement (pattern replacement match-text)
-  (nth-value 0 (cl-ppcre:regex-replace pattern match-text replacement)))
+  (nth-value 0 (cl-ppcre:regex-replace
+                (cl-ppcre:create-scanner
+                 pattern :case-insensitive-mode (search-case-fold-p pattern))
+                match-text replacement)))
 
 (defun regexp-query-replace-buffer (buffer pattern replacement answer &key (start 0))
   "Regexp version of QUERY-REPLACE-BUFFER; ANSWER gets the matched text."
@@ -702,7 +705,7 @@ returns :YES, :NO, :ALL or :QUIT.  Returns the number of replacements."
         (done nil))
     (loop while (and (not done) (<= offset (length (base:buffer-text buffer))))
           do (multiple-value-bind (match-start match-end)
-                 (cl-ppcre:scan pattern (base:buffer-text buffer) :start offset)
+                 (scan-smart pattern (base:buffer-text buffer) :start offset)
                (if (null match-start)
                    (setf done t)
                    (let* ((match-text (subseq (base:buffer-text buffer)
@@ -726,12 +729,12 @@ returns :YES, :NO, :ALL or :QUIT.  Returns the number of replacements."
                                         (length (regexp-replacement
                                                  pattern replacement match-text))))
                         (loop for next-start = (nth-value
-                                                0 (cl-ppcre:scan
+                                                0 (scan-smart
                                                    pattern (base:buffer-text buffer)
                                                    :start offset))
                               while next-start
                               do (multiple-value-bind (next-start-again next-end)
-                                     (cl-ppcre:scan pattern
+                                     (scan-smart pattern
                                                      (base:buffer-text buffer)
                                                      :start offset)
                                    (declare (ignore next-start-again))
