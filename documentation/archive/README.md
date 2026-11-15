@@ -14,6 +14,8 @@
 > **2026-11-12**：DS1、CL1 与再奠基路线（refoundation）移入本目录，`tasks/` 当前队列清空。
 > **2026-11-14**：EP1、RP1、LM1、GS1、ST1、LV1 移入本目录，文件名加 `2026-11-` 前缀；
 > `tasks/` 只剩 F1（浸泡中），现行文档已同步改链。
+> **2026-11-15**：归档整理——把此前漏索引的 `decisions.md`、G3s / G5 设计笔记与
+> `ignore-errors` 保留理由补进本页；内容不改，只补索引与现行替代。
 
 ## 为什么归档
 
@@ -81,6 +83,15 @@ document-first 迁移的索引与压缩包仍单独保留：
 | 文档 | 内容 | 现行替代 |
 | --- | --- | --- |
 | [2026-10-document-migration.md](2026-10-document-migration.md) | T1–T9b / D1 的任务与总规划索引 | [../architecture.md](../architecture.md)、[../status.md](../status.md) |
+
+## 决定、设计笔记与保留理由
+
+| 文档 | 当时是什么 | 归档原因 | 现行替代 |
+| --- | --- | --- | --- |
+| [decisions.md](decisions.md) | 删除 / 停止 / 暂缓的决定记录（C4）：日期、为什么、在哪取回或复查 | 只读决定记录；能力事实不在这里 | [../engineering-roadmap.md](../engineering-roadmap.md) C1/C4、[../status.md](../status.md) |
+| [2026-11-G3s-incremental-spike.md](2026-11-G3s-incremental-spike.md) | Q2-A2：CLIM 增量重画的调用点、耗时对比与「CLIM 省不了什么」的实测 | G3 于 2026-11-11 暂停，spike 作为当时的判断依据归档 | [../editing-roadmap.md](../editing-roadmap.md) G3s / G3 |
+| [2026-11-G5-agent-presentation-notes.md](2026-11-G5-agent-presentation-notes.md) | G5 剩余部分：agent 结果里可点 presentation 的三个方向与代价 | 只做到设计笔记，未实施；G5 仍按 editing-roadmap 排期 | [../editing-roadmap.md](../editing-roadmap.md) G5 |
+| [2026-11-swallow-rationale.md](2026-11-swallow-rationale.md) | B1 停点：剩下 `ignore-errors` 的分类保留理由与新增代码规则 | 数值已随清理变化，保留理由仍作为当时的分类依据 | [../../dev/README.md](../../dev/README.md)、[../../tools/check-error-swallowing.py](../../tools/check-error-swallowing.py) |
 
 ## 使用约定
 

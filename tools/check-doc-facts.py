@@ -423,6 +423,18 @@ def chat_goal_counts():
                 add(f"{path} 的 check-chat-goal 计数过期：文档 {value}，脚本 {actual}")
 
 
+def archive_index_coverage():
+    """归档 / 任务目录里的每份 .md 都要在对应 README 索引里出现，防漏索引。"""
+    for directory, index in (("documentation/archive", "documentation/archive/README.md"),
+                             ("documentation/tasks", "documentation/tasks/README.md")):
+        text = read(index)
+        for path in sorted((ROOT / directory).glob("*.md")):
+            if path.name == "README.md":
+                continue
+            if path.name not in text:
+                add(f"{path.relative_to(ROOT)}：没有进 {index} 的索引")
+
+
 def named_audit_counts():
     """当前文档里点名的 check-main-surface 项数必须等于脚本里的 (check ...) 数。"""
     actual = len(re.findall(r"\(check\s", read("dev/audits/check-main-surface.lisp")))
@@ -894,6 +906,7 @@ def main():
     package_index()
     api_surface()
     audit_check_counts()
+    archive_index_coverage()
     chat_goal_counts()
     named_audit_counts()
     mutation_counts()
