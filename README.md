@@ -7,7 +7,7 @@ markdown 包，聊天侧的 Markdown 解析/序列化也已迁入本仓。
 状态：P5.2 表格边界 42 项（转义竖线、空单元格、首尾竖线、对齐、序列化转义、
 结构编辑区间，见 `tests/check-markdown-table-edges.lisp`）；表格结构编辑最小闭环
 已实现（插/删行、插/删列、对齐循环），由 `tests/check-markdown-rewrite.lisp`
-（39 项）覆盖。
+（45 项）覆盖。
 
 ## 内容
 

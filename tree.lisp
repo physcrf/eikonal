@@ -13,6 +13,9 @@
 ;;; 编辑只重写被碰到的行/块（最小重写）。旧的 `EIKONAL_MARKDOWN_TREE` 开关已删。
 (cl:in-package #:eikonal.markdown)
 
+;; TREE-TABLE-REBUILT-RAW 在 TREE-INLINE-MARKDOWN 之前定义（后者在文件后半段）。
+(declaim (ftype (function (t &key (:heading t)) (or null string)) tree-inline-markdown))
+
 (defclass markdown-tree-document (tree-document)
   ((source :initarg :source :reader markdown-tree-document-source)
    (rewrites :initform (make-hash-table :test #'equal)
@@ -316,6 +319,71 @@ RUN-ATTRIBUTES 追加到每个行内节点上：聊天层靠行属性里的 `:BL
         (format nil "~c~c" #\Return #\Newline)
         (string #\Newline))))
 
+(defun %markdown-text-nodes (text)
+  "TEXT 的 text-run / line-break 节点序列（空行不产空 run，末尾换行多一行）。"
+  (let ((nodes '())
+        (start 0)
+        (length (length text)))
+    (loop
+      (let ((newline (position #\Newline text :start start)))
+        (let ((line (subseq text start (or newline length))))
+          (unless (zerop (length line))
+            (push (eikonal.document:make-text-run line) nodes)))
+        (if newline
+            (progn
+              (push (eikonal.document:make-line-break) nodes)
+              (setf start (1+ newline)))
+            (return))))
+    (nreverse nodes)))
+
+(defmethod eikonal.document::tree-document-insert-text
+    ((document markdown-tree-document) position text)
+  "在顶层块边界插入字面文本：登记一条源码插入，再插节点。
+
+序列化是「原 source + 最小重写」；新节点没有 SOURCE-START/END，只插节点必然被丢。
+这里把 TEXT 按源码拼接规则登记进 INSERTIONS（块边界前补换行、文末按需补前导换行），
+节点只负责让它在版面上看得见、能继续编辑。
+"
+  (let* ((index (eikonal.document:document-position-index position))
+         (count (eikonal.document:document-node-count document))
+         (source (markdown-tree-document-source document))
+         (terminator (markdown-source-line-terminator source))
+         (newline (char terminator (1- (length terminator))))
+         (at-end (>= index count))
+         (node (and (not at-end) (eikonal.document:document-node-at document index)))
+         (offset (if node
+                     (or (getf (eikonal.document:node-attributes node) :source-start)
+                         (length source))
+                     (length source)))
+         (needs-leading (and at-end
+                             (plusp (length source))
+                             (not (char= (char source (1- (length source))) newline))))
+         (needs-trailing (and (plusp (length text))
+                              (not (char= (char text (1- (length text))) newline))
+                              ;; 块边界前必须收行；文末则只在原文本来以换行结尾时
+                              ;; 保持同样的收尾（不把文件改成没有尾随换行）。
+                              (or (not at-end)
+                                  (and (plusp (length source))
+                                       (char= (char source (1- (length source)))
+                                              newline)))))
+         (inserted (concatenate 'string
+                                (if needs-leading terminator "")
+                                text
+                                (if needs-trailing terminator "")))
+         (nodes (%markdown-text-nodes text)))
+    (when nodes
+      (setf (first nodes)
+            (eikonal.document:node-with-attributes
+             (first nodes)
+             (append (list :inserted-at offset)
+                     (eikonal.document:node-attributes (first nodes)))))
+      (eikonal.document:document-insert
+       document (eikonal.document:make-document-position index 0) nodes)
+      (push (cons offset inserted)
+            (markdown-tree-document-insertions document))
+      (eikonal.document:make-document-position (+ index (length nodes)) 0))))
+
+
 (defun markdown-convert-line-terminators (raw terminator)
   "把 RAW 里的 LF 换成本文档的行尾；RAW 自带的 CR 不重复写。
 
@@ -392,6 +460,26 @@ RUN-ATTRIBUTES 追加到每个行内节点上：聊天层靠行属性里的 `:BL
         (when (and (second lines) (find #\- (second lines)))
           (second lines))))))
 
+(defun tree-table-cell-source (cell)
+  "一格表格单元格的 Markdown 源码。
+
+用 `TREE-INLINE-MARKDOWN` 保留粗体/代码/链接的标记；`|` 必须转义（否则一格变两格）。
+行内对象（图片/公式）没有可逆的文本表示，退回纯文本 —— 这会丢格式，但至少不把表格
+结构弄坏（`:EDITED` 的表格本来就是最小重写，对象单元格应当另走节点写路径）。
+"
+  (let* ((children (eikonal.document:node-children cell))
+         (inline (and children (tree-inline-markdown children)))
+         (text (or inline
+                   (eikonal.document:node-plain-text cell))))
+    ;; 单元格里不能有换行：换行会结束这一行、把后半个单元格拆成新行。压成空格。
+    (markdown-md-escape-table-cell
+     (with-output-to-string (out)
+       (loop for character across text
+             do (write-char (if (member character '(#\Newline #\Return))
+                                #\Space
+                                character)
+                            out))))))
+
 (defun tree-table-rebuilt-raw (block)
   "按当前单元格重建表格源码（`| a | b |` + 原分隔行）。"
   (let* ((rows (tree-table-rows block))
@@ -401,7 +489,7 @@ RUN-ATTRIBUTES 追加到每个行内节点上：聊天层靠行属性里的 `:BL
           (loop for row in rows
                 for row-index from 0
                 for cells = (tree-row-cells row)
-                do (format out "| ~{~a~^ | ~} |" (mapcar #'eikonal.document:node-plain-text cells))
+                do (format out "| ~{~a~^ | ~} |" (mapcar #'tree-table-cell-source cells))
                    (when (zerop row-index)
                      (format out "~%")
                      (if (and (not (getf (eikonal.document:node-attributes block)
@@ -593,7 +681,12 @@ RUN-ATTRIBUTES 追加到每个行内节点上：聊天层靠行属性里的 `:BL
                (incf index))
       ;; 末尾还有没被 attrs 行尾收走的行内节点 = 文档末尾新加的行：没有源码区间，
       ;; 登记成**追加**（序列化时接在原文末尾，换行符按文档原有风格）。
-      (let ((pending (nreverse line-nodes)))
+      (let ((pending (remove-if
+                      (lambda (node)
+                        ;; 带 :INSERTED-AT 的节点已经由 INSERTIONS 负责写出；再走
+                        ;; :APPEND 会重复一遍（2026-11-16：文末粘贴出现两份）。
+                        (getf (eikonal.document:node-attributes node) :inserted-at))
+                      (nreverse line-nodes))))
         (when pending
           (let ((markdown (tree-inline-markdown pending)))
             (unless markdown

@@ -250,6 +250,40 @@
                      (eikonal.document:document-plain-text
                       (eikonal.document:document-parse out :markdown)))))))
 
+;; 2026-11-16 回归：改一格不能把其他格的 `\|` 转义和行内格式（粗体/代码/链接）
+;; 一起洗掉。旧实现用 NODE-PLAIN-TEXT 按 `| ` 拼整表：转义丢了会把一格拆成两格，
+;; 粗体/代码/链接的标记也全没。
+(let* ((source (format nil "| a | b | c | d |~%| --- | --- | --- | --- |~%| x \\| y | **bold** | `code` [l](http://x) | z |~%"))
+       (document (eikonal.document:document-parse source :markdown))
+       (index (table-index document)))
+  (check "四列转义表找得到表格块" (not (null index)))
+  (when index
+    (eikonal.markdown:markdown-tree-set-table-cell document index 1 3 "NEW")
+    (let* ((out (eikonal.markdown::markdown-tree-serialize document))
+           (lines (uiop:split-string out :separator '(#\Newline))))
+      (check "改一格：其他格的转义竖线仍是 \\|"
+             (and (search "x \\| y" out) t)
+             (format nil "~s" out))
+      (check "改一格：其他格的粗体标记还在"
+             (and (search "**bold**" out) t)
+             (format nil "~s" out))
+      (check "改一格：其他格的行内代码/链接标记还在"
+             (and (search "`code`" out) (search "[l](http://x)" out) t)
+             (format nil "~s" out))
+      (check "改一格：重解析后列数仍是 4"
+             (= 4 (length (eikonal.markdown::markdown-md-table-cells (third lines))))
+             (format nil "~s" out)))))
+
+;; 单元格里混进换行时不能把表格行拆开（换行在 Markdown 表格里是行结束符）。
+(let* ((document (eikonal.document:document-parse (table-fixture) :markdown))
+       (index (table-index document)))
+  (when index
+    (eikonal.markdown:markdown-tree-set-table-cell document index 0 1 (format nil "a~%b"))
+    (let ((out (eikonal.markdown::markdown-tree-serialize document)))
+      (check "单元格内的换行被压平、不拆行"
+             (not (search (format nil "a~%b") out))
+             (format nil "~s" out)))))
+
 ;; 插一行。
 (let* ((document (eikonal.document:document-parse (table-fixture) :markdown))
        (index (table-index document)))
