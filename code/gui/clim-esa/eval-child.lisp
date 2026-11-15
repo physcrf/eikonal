@@ -11,6 +11,9 @@
 (defvar *eval-child-inflight* (make-hash-table :test #'equal)
   "Request id -> child process, for CANCEL-EVAL-CHILD.")
 
+(defvar *eval-child-inflight-lock* (bt:make-lock "eikonal eval child registry")
+  "护 IN-FLIGHT 表：EVAL 线程写、socket 的 :CANCEL 线程读，SBCL 哈希表不能裸并发。")
+
 (defvar *eval-child-request-id* nil
   "Dynamic request id; bind it around %EVAL-IN-CHILD to make it cancellable.")
 
@@ -20,7 +23,9 @@
 SBCL's PROCESS-KILL takes a signal number, not :SIGKILL; the old :SIGKILL calls
 were silently swallowed by WITH-OPTIONAL-VALUE, so timeouts/cancels never
 actually killed anything."
-  (let ((process (and id (gethash id *eval-child-inflight*))))
+  (let ((process (and id
+                      (bt:with-lock-held (*eval-child-inflight-lock*)
+                        (gethash id *eval-child-inflight*)))))
     (when process
       (handler-case (sb-ext:process-kill process 9)
         (error () nil))
@@ -198,7 +203,8 @@ its signature alone.  EVAL-FORM uses this one so :RESTART reaches the child."
                (return-from %eval-in-child
                  (%eval-failure condition :form form :source source :start start))))
            (when (and process *eval-child-request-id*)
-             (setf (gethash *eval-child-request-id* *eval-child-inflight*) process))
+             (bt:with-lock-held (*eval-child-inflight-lock*)
+               (setf (gethash *eval-child-request-id* *eval-child-inflight*) process)))
            (setf timed-out-p (eq :timeout (%wait-eval-child process timeout)))
            (base:with-optional-value (sb-ext:process-wait process))
            (cond
@@ -221,7 +227,8 @@ its signature alone.  EVAL-FORM uses this one so :RESTART reaches the child."
                                           (%eval-file-text stdout)
                                           (%eval-file-text stderr))))))))
       (when *eval-child-request-id*
-        (remhash *eval-child-request-id* *eval-child-inflight*))
+        (bt:with-lock-held (*eval-child-inflight-lock*)
+          (remhash *eval-child-request-id* *eval-child-inflight*)))
       (when process
         (base:with-optional-value (sb-ext:process-kill process 9)))
       (dolist (path (list request response stdout stderr))

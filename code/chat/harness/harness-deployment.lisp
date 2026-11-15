@@ -44,26 +44,35 @@ disposer**（standard 档才有，见上一节）、**eikonal 界面上下文的
                                (install-delegation-rows config)
                                config)))
               (multiple-value-bind (ctx path) (harness.driver.boot-tree profile config)
-                (let* ((tool-names (%install-editor-tools ctx))
-                       (action-space (harness.chat.backend.action-space backend))
-                       ;; 监听挂在树根上，必须在任何 agent 创建之前装好：它按模式裁
-                       ;; 每个 agent 的平台工具面（见 HARNESS-MODE.LISP）。
-                       (action-space-guard
-                         (install-action-space-restriction
-                          ctx action-space tool-names))
-                       (deployment
-                         (list :ctx ctx :config config :path path :profile profile
-                               :action-space action-space
-                               :tool-names tool-names
-                               :action-space-guard action-space-guard
-                               :last-used (get-universal-time)
-                               :opening (if hold 1 0)
-                               :answerer (register-user-question-answerer backend ctx)
-                               :approval (register-approval-answerer backend ctx)
-                               :surface (register-eikonal-surface ctx)
-                               :workflow-tool (%install-workflow-tool ctx))))
-                  (setf (gethash workspace deployments) deployment)
-                  deployment))))))))
+                ;; 装树之后的工具/监听/answerer 任一步出错，都要把那棵树拆掉；否则
+                ;; 它没进 DEPLOYMENTS 表，回收线程永远看不到，进程里就漏一棵树。
+                (let ((deployment nil))
+                  (unwind-protect
+                       (progn
+                         (let* ((tool-names (%install-editor-tools ctx))
+                                (action-space (harness.chat.backend.action-space backend))
+                                ;; 监听挂在树根上，必须在任何 agent 创建之前装好：它按模式裁
+                                ;; 每个 agent 的平台工具面（见 HARNESS-MODE.LISP）。
+                                (action-space-guard
+                                  (install-action-space-restriction
+                                   ctx action-space tool-names)))
+                           (setf deployment
+                                 (list :ctx ctx :config config :path path :profile profile
+                                       :action-space action-space
+                                       :tool-names tool-names
+                                       :action-space-guard action-space-guard
+                                       :last-used (get-universal-time)
+                                       :opening (if hold 1 0)
+                                       :answerer (register-user-question-answerer backend ctx)
+                                       :approval (register-approval-answerer backend ctx)
+                                       :surface (register-eikonal-surface ctx)
+                                       :workflow-tool (%install-workflow-tool ctx))))
+                         (setf (gethash workspace deployments) deployment)
+                         deployment)
+                    (unless deployment
+                      (handler-case
+                          (harness.driver.dispose-tree profile ctx path)
+                        (error () nil))))))))))))
 
 (defun release-harness-deployment (backend deployment)
   "放掉 ENSURE-DSH-DEPLOYMENT 拿的那一个 :OPENING 引用；幂等，deployment 已拆也安全。"

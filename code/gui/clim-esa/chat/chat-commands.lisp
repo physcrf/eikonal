@@ -20,6 +20,7 @@
   ;; 缓冲区存，会话换了它自己发现不了）。还是同一条会话就别动 —— 用户在翻历史时面板
   ;; 因为重画/切回同一个锚点又走一遍这里，复位会把正在翻的位置清掉。
   (let ((changed (not (eq (frame-chat-session frame) session))))
+    (when changed (chat-goal-cancel-if-active frame))
     (setf (frame-chat-session frame) session)
     (when changed
       (reset-chat-input-history frame))
@@ -36,7 +37,6 @@
     (when (and input (eikonal.clim:sheet-grafted-p input))
       (eikonal.clim:redisplay-frame-pane frame input :force-p t)))
   session)
-
 (defun refresh-chat-panel (frame)
   "让面板显示 FRAME **当前标签页**的那条会话。
 
@@ -435,10 +435,10 @@ not recorded (the transcript buffer is read-only, so there is nothing to undo).
 
 (eikonal.editor.base:define-command (com-chat-toggle-editor :name "Toggle the editor panel (Escape)"
                                                    :command-table chat-input-table) ()
-  "Escape：编辑区收着就先把它打开（在聊天面板右边），再把字交回编辑区；已经展开就把
-编辑区收起，聊天面板回到整幅。"
-  (chat-input-toggle-editor eikonal.clim:*application-frame*))
-
+  "Escape：目标编辑里取消目标并恢复草稿；否则编辑区收着就先打开，展开就收起。"
+  (let ((frame eikonal.clim:*application-frame*))
+    (if (chat-goal-input-mode-p frame) (chat-goal-input-cancel frame)
+        (chat-input-toggle-editor frame))))
 ;;; 上/下：走共享的「按显示行移动」。输入框是多行文本框，粘贴/换行之后上下必须还是
 ;;; 编辑器光标；历史换到 C-上 / C-下，只在输入框表里覆盖。
 ;;; 手势是**键名** `(:up)` / `(:down)`：SDL2 把箭头键报成没有字符的键名。

@@ -24,18 +24,30 @@
        (or (cdr rank) -8)))))
 
 (defun %version-tokens (string)
-  "把版本字符串切成字母数字段。"
+  "把版本字符串切成字母段与数字段（`rc1` → `rc` + `1`）。
+
+只按非字母数字切不够：`rc1` / `rc2` 会各自成为一个 token，预发布表里查不到，全部落成
+同一个 -8，`>=1.0.0-rc2` 就会接受 `rc1`（2026-11-15 审查实测）。数字必须单独成段，
+后面的 `rcN` 才能真正比较。
+"
   (let ((parts '())
-        (start nil))
-    (loop for index below (length string)
-          for character = (char string index)
-          do (if (alphanumericp character)
-                 (unless start (setf start index))
-                 (when start
-                   (push (subseq string start index) parts)
-                   (setf start nil)))
-          finally (when start
-                    (push (subseq string start) parts)))
+        (start nil)
+        (kind nil))
+    (labels ((flush (end)
+               (when start
+                 (push (subseq string start end) parts)
+                 (setf start nil kind nil))))
+      (loop for index below (length string)
+            for character = (char string index)
+            for current = (cond ((digit-char-p character) :digit)
+                                ((alpha-char-p character) :alpha)
+                                (t nil))
+            do (cond
+                 ((null current) (flush index))
+                 ((and start (eq current kind)) nil)
+                 (t (flush index)
+                    (setf start index kind current))))
+      (flush (length string)))
     (nreverse parts)))
 
 (defun version-to-list (version)
@@ -43,12 +55,11 @@
   (etypecase version
     (integer (list version))
     (string (mapcar #'%version-part (%version-tokens version)))
-    (list (mapcar (lambda (part)
-                    (etypecase part
-                      (integer part)
-                      (string (%version-part part))
-                      (symbol (%version-part (string part)))))
-                  version))))
+    (list (loop for part in version
+                append (etypecase part
+                         (integer (list part))
+                         (string (version-to-list part))
+                         (symbol (version-to-list (string part))))))))
 
 (defun version-list< (left right)
   "LEFT 严格早于 RIGHT 吗；不足的段按 0 补齐。"

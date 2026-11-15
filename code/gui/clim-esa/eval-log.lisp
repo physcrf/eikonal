@@ -88,6 +88,8 @@ blow up the log line."
                                  :if-exists :append
                                  :if-does-not-exist :create
                                  :external-format :utf-8)
+              ;; 表单与输出可能带路径、环境变量和工具结果；eval log 只给本用户看。
+              (handler-case (sb-posix:chmod (namestring path) #o600) (error () nil))
               (let ((*print-readably* t)
                     (*print-circle* t)
                     (*print-pretty* nil))

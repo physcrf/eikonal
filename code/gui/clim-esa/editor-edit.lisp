@@ -9,7 +9,6 @@
 ;;; text, image) and tree document boundaries are checked at APPLY time: v1 only
 ;;; allows a pure character run within one line / within one text node.
 (cl:in-package #:eikonal.editor.base)
-(cl:in-package #:eikonal.editor.base)
 (define-condition editor-edit-error (eikonal.base:eikonal.error)
   ((code :initarg :code :reader editor-edit-error-code)
    (detail :initarg :detail :initform "" :reader editor-edit-error-detail))

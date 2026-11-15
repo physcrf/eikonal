@@ -156,3 +156,27 @@ plus a decoration, so its own extension looks it up from the decoration instead.
             (and before (not (characterp before)) before)
             before
             after)))))
+
+(defun %replace-buffer-from-source (buffer source)
+  "用 SOURCE 的节点与注解/装饰整体替换 BUFFER，返回 BUFFER。
+
+调用方先把文件读进一块临时 BUFFER-SOURCE；只有读取成功才走到这里，所以读失败时
+原缓冲区一个字节都没动（REVERT-BUFFER 的旧实现先擦再读，读失败会留下空缓冲区且
+撤销历史也已被清掉）。
+"
+  (let ((nodes (eikonal.document:document-nodes source)))
+    (eikonal.document:with-document-transaction (buffer)
+      (eikonal.document:document-replace
+       buffer
+       (eikonal.document:make-document-range
+        (eikonal.document:make-document-position 0 0)
+        (eikonal.document:document-end-position buffer))
+       nodes)
+      ;; 装饰/注解按源缓冲区整体覆盖：重读的是盘上那份，旧视图状态不该残留。
+      ;; text-buffer 的变更状态是 decorations，tree document 的是 annotations。
+      (if (typep buffer 'eikonal.base:text-buffer)
+          (setf (eikonal.document:document-change-state buffer)
+                (eikonal.document:document-change-state source))
+          (setf (eikonal.document:document-annotations buffer)
+                (eikonal.document:document-annotations source))))
+    buffer))

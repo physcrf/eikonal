@@ -146,11 +146,32 @@ HASH 是锚点规范 namestring 的 FNV-1a 32 位值，八位小写十六进制 
   "工作区 ANCHOR 的挂载记录：`chats/<工作区>/workspace.sexp`。"
   (merge-pathnames +chat-workspace-record-name+ (chat-workspace-directory anchor)))
 
+(defun chat-session-id-safe-p (id)
+  "会话 id 能不能直接拼进文件名：字母数字、连字符、下划线、点；拒绝路径分隔符与 `..`。
+
+生成的 id 是 `<time>-<internal-time>-<counter>-<random>`；这里收紧是为了防止损坏/
+被篡改的状态文件把 `:id` 写成 `../../foo`，下一次保存时写出工作区目录。审计与脚本
+会用 `audit-chat-log` 这类带字母的 id，所以不能只允许数字。"
+
+  (and (stringp id)
+       (plusp (length id))
+       (not (char= (char id 0) #\.))
+       (not (find #\/ id))
+       (not (find #\\ id))
+       (not (search ".." id))
+       (every (lambda (character)
+                (or (alphanumericp character)
+                    (member character '(#\- #\_ #\.) :test #'char=)))
+              id)))
+
 (defun chat-session-pathname (session)
   "SESSION 的落盘文件：`chats/<它的工作区>/<会话 id>.lisp`。"
-  (merge-pathnames
-   (format nil "~a.lisp" (chat-session-id session))
-   (chat-workspace-directory (chat-session-anchor session))))
+  (let ((id (chat-session-id session)))
+    (unless (chat-session-id-safe-p id)
+      (error "会话 id 不合法（不能拼进文件名）：~s" id))
+    (merge-pathnames
+     (format nil "~a.lisp" id)
+     (chat-workspace-directory (chat-session-anchor session)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 按目录扫（加载端用）

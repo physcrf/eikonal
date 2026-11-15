@@ -36,14 +36,36 @@
                                  :output :string
                                  :ignore-error-status t)))
 
+(defun %image-untracked-source-text ()
+  "未跟踪的 .lisp/.asd 文件内容（带路径），给 core 新鲜度哈希用。
+
+旧实现只把未跟踪文件的**名字**算进去：新建一个未跟踪的 `.lisp` 后改内容，默认
+`--core` 仍认为 core 是新的。这里只读源码后缀，不把日志/图片等大文件拖进来。
+"
+  (with-output-to-string (out)
+    (dolist (name (uiop:split-string
+                   (%image-git '("ls-files" "--others" "--exclude-standard"))
+                   :separator '(#\Newline)))
+      (when (plusp (length name))
+        (let ((path (merge-pathnames name (%image-root))))
+          (when (and (probe-file path)
+                     (member (pathname-type path) '("lisp" "asd")
+                             :test #'string-equal))
+            (format out "~%~a~%" name)
+            (handler-case
+                (write-string (uiop:read-file-string path :external-format :utf-8)
+                              out)
+              (error () nil))))))))
+
 (defun %image-source-hash ()
-  "Stable-ish hash of HEAD + tracked diff + untracked file names.
+  "Stable-ish hash of HEAD + tracked diff + untracked source contents.
 
 It is deliberately not a byte hash of every file: the core only covers the
-editor tree, and this stays fast enough to call from IMAGE-STATUS."
+editor tree, and this stays fast enough to call from IMAGE-STATUS.
+"
   (let ((head (%image-git '("rev-parse" "HEAD")))
         (diff (%image-git '("diff" "HEAD")))
-        (untracked (%image-git '("ls-files" "--others" "--exclude-standard"))))
+        (untracked (%image-untracked-source-text)))
     (%image-sha256 (format nil "~a~%~a~%~a" head diff untracked))))
 
 (defun write-core-metadata ()

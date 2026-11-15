@@ -126,9 +126,26 @@ split (validation already rejects them)."
 
 (defun %apply-tree-editor-op (document op)
   (%check-tree-op-range document op)
-  (ecase (editor-edit-op-kind op)
-    (:insert (%tree-insert-op document op))
-    ((:replace :delete) (%tree-replace-op document op))))
+  (if (typep document 'eikonal.base:text-document)
+      ;; 文本缓冲区走 text-document 的专门路径：它自己会按行列映射 decorations。
+      (ecase (editor-edit-op-kind op)
+        (:insert (%tree-insert-op document op))
+        ((:replace :delete) (%tree-replace-op document op)))
+      ;; tree document 必须走 base 的写路径：它在拆 run 时保留 :ATTRIBUTES，并把注解
+      ;; 按 run 内偏移重映射（%TREE-INSERT-OP 直接 make-text-run + document-replace 会
+      ;; 把富文本/链接属性一起丢掉——2026-11-15 审查）。
+      (ecase (editor-edit-op-kind op)
+        (:insert (eikonal.base::%tree-document-insert
+                  document
+                  (editor-edit-op-start op)
+                  (editor-edit-op-nodes op)))
+        ((:replace :delete)
+         (eikonal.base::%tree-document-replace
+          document
+          (eikonal.document:make-document-range
+           (editor-edit-op-start op)
+           (editor-edit-op-end op))
+          (editor-edit-op-nodes op))))))
 
 (defun %apply-editor-edit-op (document op)
   (if (typep document 'eikonal.document:simple-document)

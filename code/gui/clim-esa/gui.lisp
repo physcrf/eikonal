@@ -367,6 +367,13 @@ LEFT 是缓冲区名（*scratch*）或文件/文件夹路径，RIGHT 是主模�
                   :documentation "输入框外面那张圆角卡片（收起/展开、任务条都画在它上面）。")
    (chat-input-buffer :accessor frame-chat-input-buffer :initform nil
                       :documentation "输入框自己的缓冲区。它不是一个标签页，也没有对象。")
+   ;; 输入框当前的「非聊天」用途：NIL = 普通发消息，:GOAL = 正在输入/编辑目标。
+   ;; M-x goal 不再开迷你缓冲，而是把焦点交给输入框、只换占位提示；回车提交目标，
+   ;; Esc 取消并恢复原有草稿（见 CHAT-INPUT 的 CHAT-GOAL-BEGIN-EDIT）。
+   (chat-input-intent :accessor frame-chat-input-intent :initform nil
+                      :documentation "输入框用途：NIL 普通消息，:GOAL 输入目标。")
+   (chat-input-intent-draft :accessor frame-chat-input-intent-draft :initform nil
+                            :documentation "进入 GOAL 用途前的输入框草稿；取消时恢复。")
    ;; 输入框的展开状态：发出去之后收成一行（有目标等任务时那一行换成任务条），
    ;; 点任务条 / C-M-R 再展回三行。见 CHAT-COMPOSER 与 CHAT-TASK-BAR。
    (chat-composer-expanded-p :accessor frame-chat-composer-expanded-p :initform t

@@ -126,7 +126,7 @@
                +autosave-format-prefix+ format
                +autosave-time-prefix+ (get-universal-time))
        (write-string text out))
-     :external-format :utf-8)
+     :external-format :utf-8 :mode #o600)
     (ignore-errors (sb-posix:chmod (namestring file) #o600))
     (setf (gethash (namestring path) *autosave-revisions*) revision)
     file))
@@ -316,7 +316,7 @@ AUTOSAVE-FORGET-SAVED-BUFFER 删。"
     (base::call-with-atomic-output-file
      sidecar
      (lambda (out) (write-string (getf entry :text) out))
-     :external-format :utf-8)
+     :external-format :utf-8 :mode #o600)
     sidecar))
 
 (defun autosave-document-entry (entry)
@@ -346,7 +346,12 @@ AUTOSAVE-FORGET-SAVED-BUFFER 删。"
            (format nil "~a [autosave]"
                    (or (file-namestring path) "buffer")))
           (buffer-filepath buffer) path
-          (base:buffer-file-format buffer) :text)
+          (base:buffer-file-format buffer) :text
+          ;; 盘上那份的基准取**快照时刻**，不是现在的 file-write-date：恢复出来的是
+          ;; 旧内容，若原文件在快照之后被外部改过，第一次 C-x C-s 必须能问冲突。
+          ;; （取现在的 mtime 会把这段外部改动藏掉。）
+          (buffer-file-write-time buffer) (getf entry :saved-at)
+          (buffer-file-saved-p buffer) t)
     (eikonal.editor.base::call-with-buffer-read-edits
      buffer
      (lambda ()

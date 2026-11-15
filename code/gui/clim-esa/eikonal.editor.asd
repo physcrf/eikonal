@@ -146,6 +146,9 @@
                (:file "chat/chat-input")
                ;; 输入框的失效接口（:line / :text / :focus），从 chat-input 拆出（ratchet）。
                (:file "chat/chat-input-invalidate")
+               ;; M-x goal 的输入框用途（占位提示 / 回车提交目标 / Esc 恢复草稿）。
+               ;; 拆出是为了 chat-input.lisp 不再长过文件大小棘轮。
+               (:file "chat/chat-goal-input")
                ;; 底下那行状态（回合计时 / token 用量 / 回到底部），见 chat-status.lisp。
                ;; 放在 chat 之后：它用 chat 里的会话槽与 frame 访问器。
                (:file "chat/chat-status")

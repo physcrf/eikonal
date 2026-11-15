@@ -125,6 +125,12 @@ STORE 的 CHAT-SESSION-PLIST）。离开正常文件夹时**释放后端**（dsh
 "
   (unless (member folder '(:inbox :archived :trash))
     (error "未知的对话文件夹：~s" folder))
+  ;; 归档/删除会关掉后端；正在跑的回合还拿着那个 agent，不能在这时把它抽走。
+  ;; 与 NEW-CHAT-SESSION / SWITCH-CHAT-SESSION 的「跑着就切不动」保持同一条规矩。
+  (when (and (not (eq folder :inbox))
+             (eq (chat-session-state session) :running))
+    (error "这条对话正在跑一个回合，等它收尾再归档/删除：~a"
+           (chat-session-display-title session)))
   (unless (eq (chat-session-folder session) folder)
     (setf (chat-session-folder session) folder)
     (chat-session-touch session)
@@ -158,7 +164,13 @@ FIND-CHAT-SESSION 给的那条。
 
 当前那条**还在跑回合**时不换（返回 NIL）—— 与 NEW-CHAT-SESSION 同一个理由：面板换走之后
 用户就看不到这一回合的答案了。目标已经是当前会话时什么都不做（返回它）。
+
+目标在归档/废纸篓里时先把 `:FOLDER` 改回 `:INBOX`：`FIND-CHAT-SESSION` 只认正常文件夹，
+不这么做就会出现「面板显示归档会话、登记表当前会话却是另一条」的分裂状态。
 "
+  (when (chat-session-hidden-p session)
+    ;; 跑着的隐藏会话由 SET-FOLDER 自己拒绝；这里不吞那个错误。
+    (chat-session-set-folder session :inbox))
   (let* ((anchor (chat-session-anchor session))
          (current (find-chat-session anchor)))
     (cond

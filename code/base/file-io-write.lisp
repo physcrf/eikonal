@@ -58,12 +58,13 @@
 ;;;   * 记下原 mode，临时文件关流之后 chmod 再 rename；
 ;;;   * owner/ACL/xattr 不处理（改 owner 需要权限；同用户保存时 owner 本来就不变）。
 
-(defun call-with-atomic-output-file (path function &key (external-format :utf-8))
+(defun call-with-atomic-output-file (path function &key (external-format :utf-8) mode)
   "Call FUNCTION with an output stream that atomically replaces PATH.
 
 Writes a same-directory temporary file, then renames it over PATH.  When PATH
 already exists its permission bits are copied onto the temporary file first, and
 an existing symlink is resolved so the linked file (not the link) is replaced.
+MODE overrides the permission bits (used by autosave for its 0600 snapshots).
 On error the temporary file is deleted and the condition re-signalled; PATH is
 untouched."
   (let* ((target (or (ignore-errors (probe-file path)) (pathname path)))
@@ -74,24 +75,29 @@ untouched."
                              (get-universal-time)
                              (random 1000000))
                      directory))
-         (mode (ignore-errors
-                 (logand #o7777
-                         (sb-posix:stat-mode
-                          (sb-posix:stat (namestring target)))))))
+         (target-mode (or mode
+                          (ignore-errors
+                            (logand #o7777
+                                    (sb-posix:stat-mode
+                                     (sb-posix:stat (namestring target))))))))
     (ensure-directories-exist temporary)
     (handler-case
         (progn
           (with-open-file (out temporary :direction :output :if-exists :supersede
                                           :if-does-not-exist :create
                                           :external-format external-format)
+            ;; 先收窄临时文件权限再写正文：目标 0600 时，临时文件在写入期间不能是
+            ;; 0644（旧实现等关流后才 chmod，敏感内容有一段可读窗口）。
+            (when target-mode
+              (handler-case (sb-posix:chmod (namestring temporary) target-mode) (error () nil)))
             (funcall function out))
-          (when mode
+          (when target-mode
             ;; 权限保留失败不能让保存悄悄改掉文件权限（0600 变 0644 是安全问题）。
-            (handler-case (sb-posix:chmod (namestring temporary) mode)
+            (handler-case (sb-posix:chmod (namestring temporary) target-mode)
               (error (condition)
                 (format *error-output*
                         "~&保存 ~a 时保留权限 ~o 失败（按默认权限落盘）：~a~%"
-                        target mode condition))))
+                        target target-mode condition))))
           (uiop:rename-file-overwriting-target temporary target)
           target)
       (error (condition)

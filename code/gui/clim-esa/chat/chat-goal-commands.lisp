@@ -1,9 +1,10 @@
 ;;; 目标（goal）/ 计划模式（plan mode）/ 待办（todos）的 Emacs 风格入口。
 ;;;
-;;; 没有 `/goal' 这类斜杠命令：输入框只发模型消息。操作走 M-x 命令与 `C-c a' 前缀键，
+;;; 没有 `/goal' 这类斜杠命令：输入框通常只发模型消息；M-x goal 会把它借去写目标。
+;;; 其余操作走 M-x 命令与 `C-c a' 前缀键，
 ;;; 状态显示在窗口顶上那条 AI 状态栏（见 AI-STATUS-BAR.LISP），不占输入框上面的空间。
 ;;;
-;;;   C-c a g   goal          新建或编辑目标（迷你缓冲预填当前正文）
+;;;   C-c a g   goal          新建或编辑目标（焦点在聊天输入框，占位提示改成目标提示）
 ;;;   C-c a s   goal-status   在迷你缓冲/对话区显示当前目标
 ;;;   C-c a p   goal-pause    暂停目标
 ;;;   C-c a r   goal-resume   恢复目标
@@ -19,9 +20,7 @@
 (cl:in-package #:eikonal.editor.base)
 
 (declaim (ftype (function (t &key (:follow t) (:full t)) t) refresh-chat-transcript)
-         (ftype (function (t t &key (:default t) (:initial t) (:completions t) (:history t))
-                          (values t t))
-                 read-minibuffer-line*))
+         (ftype (function (t) t) chat-goal-begin-edit))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 读当前状态
@@ -78,24 +77,11 @@
           (not error-p)))))
 
 (defun chat-goal-edit (frame)
-  "新建或编辑当前目标：迷你缓冲预填当前正文。"
-  (let* ((status (chat-goal-status frame))
-         (goal (getf status :goal))
-         (objective (and goal (getf goal :objective))))
-    (multiple-value-bind (text cancelled-p)
-        (read-minibuffer-line*
-         (eikonal.clim:frame-standard-input frame)
-         (if goal "目标：" "新目标：")
-         :initial (or objective ""))
-      (cond
-        (cancelled-p (mini:display-message "取消") nil)
-        ((zerop (length (string-trim '(#\Space #\Tab #\Newline) text)))
-         (mini:display-message "目标不能为空") nil)
-        (t
-         (chat-goal-execute
-          frame
-          (list :action (if goal :edit :create)
-                :objective (string-trim '(#\Space #\Tab #\Newline) text))))))))
+  "新建或编辑当前目标：把聊天输入框切到目标模式（不再开迷你缓冲）。
+
+输入框仍是同一个焦点窗格，只换占位提示；回车提交、Esc 取消（见 CHAT-INPUT 的
+CHAT-GOAL-BEGIN-EDIT / CHAT-GOAL-INPUT-SEND）。已有目标会预填正文。"
+  (chat-goal-begin-edit frame))
 
 (defun chat-goal-show (frame)
   "显示当前目标（没有目标就说明没有）。"

@@ -398,7 +398,11 @@ Shift 不算：Shift+A / 中文全角括号仍然是可以输入的字符。Cont
 (defun chat-input-leave (frame)
   "交回编辑器：字再打进编辑窗格那块缓冲区（点编辑区也一样）。
 
-输出面板的焦点也在这里一并摘掉 —— 点编辑区是「两边都不要」的那个动作。"
+输出面板的焦点也在这里一并摘掉 —— 点编辑区是「两边都不要」的那个动作。
+目标编辑中点编辑区按取消处理：恢复草稿，但不把焦点抢回输入框。
+"
+  (when (chat-goal-input-mode-p frame)
+    (chat-goal-input-cancel frame :focus nil))
   (let* ((old (focus-target-caret-pane (focus-target frame)))
          (changed (or (frame-chat-input-active frame)
                       (frame-chat-transcript-active frame))))
@@ -519,32 +523,38 @@ DIRECTION 是 `:previous`（C-上）或 `:next`（C-下）。光标落在新内�
             (chat-input-refresh frame)))))))
 
 (defun chat-input-send (frame)
-  "把输入框里的正文发给 AI（全是空白就不发），发出去了才清空它、光标留在里面。"
-  (let* ((buffer (frame-chat-input-buffer frame))
-         (text (and buffer (base:buffer-text buffer)))
-         (trimmed (and text
-                       (string-trim '(#\Space #\Tab #\Newline #\Return) text))))
-    (let ((sent (when (and trimmed (plusp (length trimmed)))
-                  (send-chat-message frame (string-right-trim '(#\Newline #\Return) text)))))
-      ;; 回合没开成（上一回合还在跑）就把字留在输入框里，别让它悄悄消失。
-      (when (and buffer sent)
-        (chat-input-clear buffer)
-        ;; 发出去了：翻历史的状态复位（index 回 draft、draft 清空），并重新取一遍历史 ——
-        ;; 刚发的这条立刻能翻到。
-        (reset-chat-input-history frame))
-      (when buffer
-        ;; 不调 CHAT-INPUT-FOCUS（它整帧重放，长会话下回车要 4 秒）；只立焦点标记。
-        ;; **两个标记必须一起写**：状态行「↑」直接执行 COM-CHAT-SEND 时焦点可能还在
-        ;; 对话区，只立 INPUT-ACTIVE 会留下两个都为 T 的中间态，发完字仍打进对话区。
-        (setf (focus-target frame) :input))
-      ;; 发出去了就整块擦一遍：清空后增量重画只认变短的行，旧行尾的光标可能留在原处。
-      (if sent
-          (progn
-            (chat-input-refresh-full frame)
-            ;; 输入完成：卡片收起（有目标等任务时原位换成任务条）。放在**焦点标记之后**：
-            ;; 收起可能把焦点交给对话区（见 CHAT-COMPOSER-COLLAPSE）。
-            (chat-composer-collapse frame))
-          (chat-input-refresh frame)))))
+  "把输入框里的正文发给 AI（全是空白就不发），发出去了才清空它、光标留在里面。
+
+输入框被 M-X GOAL 借去写目标时（`CHAT-INPUT-INTENT` 为 `:GOAL`）不发给模型，
+改走 `CHAT-GOAL-INPUT-SEND`：提交目标后输入卡片不收起，占位恢复成「发消息…」。
+"
+  (if (chat-goal-input-mode-p frame)
+      (chat-goal-input-send frame)
+      (let* ((buffer (frame-chat-input-buffer frame))
+             (text (and buffer (base:buffer-text buffer)))
+             (trimmed (and text
+                           (string-trim '(#\Space #\Tab #\Newline #\Return) text))))
+        (let ((sent (when (and trimmed (plusp (length trimmed)))
+                      (send-chat-message frame (string-right-trim '(#\Newline #\Return) text)))))
+          ;; 回合没开成（上一回合还在跑）就把字留在输入框里，别让它悄悄消失。
+          (when (and buffer sent)
+            (chat-input-clear buffer)
+            ;; 发出去了：翻历史的状态复位（index 回 draft、draft 清空），并重新取一遍历史 ——
+            ;; 刚发的这条立刻能翻到。
+            (reset-chat-input-history frame))
+          (when buffer
+            ;; 不调 CHAT-INPUT-FOCUS（它整帧重放，长会话下回车要 4 秒）；只立焦点标记。
+            ;; **两个标记必须一起写**：状态行「↑」直接执行 COM-CHAT-SEND 时焦点可能还在
+            ;; 对话区，只立 INPUT-ACTIVE 会留下两个都为 T 的中间态，发完字仍打进对话区。
+            (setf (focus-target frame) :input))
+          ;; 发出去了就整块擦一遍：清空后增量重画只认变短的行，旧行尾的光标可能留在原处。
+          (if sent
+              (progn
+                (chat-input-refresh-full frame)
+                ;; 输入完成：卡片收起（有目标等任务时原位换成任务条）。放在**焦点标记之后**：
+                ;; 收起可能把焦点交给对话区（见 CHAT-COMPOSER-COLLAPSE）。
+                (chat-composer-collapse frame))
+              (chat-input-refresh frame))))))
 
 (defun chat-composer-collapse (frame)
   "发完一条：输入卡片收起。**整块消失**，有任务时原位留一条任务条。

@@ -131,10 +131,19 @@ document 与旧的分页视图共用这一个常量；定义放在 CHAT.LISP，�
 （用户 2026-11-11 报）。C-上/C-下 让光标走时由 DOCUMENT-SURFACE-ENSURE-CARET-VISIBLE
 把整行（含 descent）滚进来，光标行不会被整行裁掉。"))
 
+(defun chat-input-placeholder (frame)
+  "输入框空着时画的那句提示；M-X GOAL 只换提示词，不换焦点。"
+  (if (and (typep frame 'eikonal)
+           (eq (frame-chat-input-intent frame) :goal))
+      "输入目标，回车确认，Esc 取消"
+      "发消息…"))
+
 (defun chat-input-display (frame pane)
-  "聊天输入框的显示函数：document surface 的绘制 + 空缓冲区时的「发消息…」占位。
+  "聊天输入框的显示函数：document surface 的绘制 + 空缓冲区时的占位。
 
 占位是装饰：不进 document、不参与命中，打一个字就消失（判据是 document 纯文本为空）。
+普通输入显示「发消息…」；M-X GOAL 把输入框借去写目标时只换提示词，焦点仍在输入框
+（见 CHAT-GOAL-BEGIN-EDIT）。
 **基线必须和光标格的文字同一套**：原来写死 `INSET + 12`，而 26pt 字体的 ascent 是
 30.16 —— 占位比光标里的字高了 18 像素，看着像跑进上面状态行里（用户 2026-11-01 报
 「发消息几个字偏高、和光标错开」）。这里直接问 DOCUMENT-SURFACE-CARET-PIXELS，
@@ -142,7 +151,8 @@ document 与旧的分页视图共用这一个常量；定义放在 CHAT.LISP，�
   (document-surface-display frame pane)
   (let* ((session (document-surface-session pane))
          (document (and session (eikonal.base:session-document session)))
-         (text (and document (eikonal.document:document-plain-text document))))
+         (text (and document (eikonal.document:document-plain-text document)))
+         (placeholder (chat-input-placeholder frame)))
     (when (and text (zerop (length text)))
       (multiple-value-bind (caret-x caret-y ascent)
           (document-surface-caret-pixels pane
@@ -155,7 +165,7 @@ document 与旧的分页视图共用这一个常量；定义放在 CHAT.LISP，�
           ;; 空文档时光标是**方块**、就停在文档开头那一格；占位从这一格右边起画，
           ;; 否则方块会把「发」字压掉一半（2026-11-01 实测）。偏移一个空格的宽度，
           ;; 正好是空文档光标块的宽度（见 DOCUMENT-SURFACE-DRAW-CARET 的 fallback）。
-          (eikonal.clim:draw-text* pane "发消息…"
+          (eikonal.clim:draw-text* pane placeholder
                                    (+ +document-surface-inset+
                                       (or (ignore-errors
                                             (eikonal.clim:stream-character-width

@@ -156,7 +156,7 @@ TAB 切范围（本工作区 / 全部 / 归档）· g 刷新 · q 退出。"
 
 (defun chats-render (buffer)
   "按当前范围重画 BUFFER；光标留在原来那一行（越界就收到最后一行）。"
-  (let* ((row (max 0 (1- (max 1 (current-line-number buffer)))))
+  (let* ((row (max 0 (or (current-line-number buffer) 0)))
          (sessions (chats-visible-sessions buffer))
          (current (and (typep eikonal.clim:*application-frame* 'eikonal)
                        (eikonal.editor.base::frame-chat-session

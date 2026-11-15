@@ -106,7 +106,7 @@ MAKE-CHAT-MESSAGE 的默认）—— 旧会话里没有「中间叙述」这个�
 (defun chat-session-plist (session)
   "把一条会话化成要写出去的形式：锚点、后端名、后端身份、状态、上一回合的秒数与用量、
 对话管理元数据（标题/创建/最后活动/文件夹）、全部消息。"
-  (list :id (chat-session-id session)
+  (list* :id (chat-session-id session)
         :anchor (let ((anchor (chat-session-anchor session)))
                   (and anchor (namestring anchor)))
         :backend (ignore-errors (chat-backend-name (chat-session-backend session)))
@@ -123,7 +123,14 @@ MAKE-CHAT-MESSAGE 的默认）—— 旧会话里没有「中间叙述」这个�
         ;; `:FOLDER` 同理只在不是正常文件夹时写，旧文件因此不会被无谓地改写。
         :created-at (chat-session-created-at session)
         :last-active-at (chat-session-last-active-at session)
-        :messages (mapcar #'chat-message-plist (chat-session-messages session))))
+        ;; 这两格必须真的写出去：只写进内存的话，重启后所有会话都会回到
+        ;; :INBOX，改名/归档/废纸篓全部失效（2026-11-15 的回归）。
+        (append (when (chat-session-title session)
+                  (list :title (chat-session-title session)))
+                (unless (eq (chat-session-folder session) :inbox)
+                  (list :folder (chat-session-folder session)))
+                (list :messages
+                      (mapcar #'chat-message-plist (chat-session-messages session))))))
 
 (defun chat-session-from-plist (plist)
   "把读回来的一条会话化回会话对象（**不登记**，登记由 CHAT-STORE-LOAD 做）。
@@ -135,16 +142,21 @@ MAKE-CHAT-MESSAGE 的默认）—— 旧会话里没有「中间叙述」这个�
 **不恢复 `%last-context`**：新进程里模型侧的上下文是空的，下一次该重新把当前页面附上；
 把这个记号带过来会让 CHAT-ATTACH-CONTEXT 以为「这段正文已经附过了」，反而不再传。"
   (let* ((anchor (getf plist :anchor))
-         (name (getf plist :backend))
-         (session (make-chat-session
-                   :id (getf plist :id)
-                   :anchor (and anchor (uiop:ensure-directory-pathname anchor))
-                   :backend (or (and name (find-chat-backend name))
-                                (default-chat-backend))
-                   :title (getf plist :title)
-                   :folder (or (getf plist :folder) :inbox)
-                   :created-at (getf plist :created-at)
-                   :last-active-at (getf plist :last-active-at))))
+         (id (getf plist :id))
+         (name (getf plist :backend)))
+    ;; 旧版单文件里的记录可能没有 :ID；让 MAKE-CHAT-SESSION 生成一个。只有
+    ;; **显式写了**不安全 id 才拒绝（防路径穿越）。
+    (when (and id (not (chat-session-id-safe-p id)))
+      (error "会话 id 不合法，拒绝读取：~s" id))
+    (let ((session (make-chat-session
+                    :id id
+                    :anchor (and anchor (uiop:ensure-directory-pathname anchor))
+                    :backend (or (and name (find-chat-backend name))
+                                 (default-chat-backend))
+                    :title (getf plist :title)
+                    :folder (or (getf plist :folder) :inbox)
+                    :created-at (getf plist :created-at)
+                    :last-active-at (getf plist :last-active-at))))
     (setf (%chat-message-list session)
           (mapcar #'chat-message-from-plist (getf plist :messages))
           (chat-session-backend-session session) (getf plist :backend-session)
@@ -172,7 +184,7 @@ MAKE-CHAT-MESSAGE 的默认）—— 旧会话里没有「中间叙述」这个�
                         for stamp = (chat-message-timestamp message)
                         when stamp return stamp)
                   (chat-session-created-at session)))))
-    session))
+      session)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 写出去（原子替换 + 一把锁 + 节流）
@@ -195,6 +207,10 @@ MAKE-CHAT-MESSAGE 的默认）—— 旧会话里没有「中间叙述」这个�
 
 (defvar *chat-store-dirty-sessions* (make-hash-table :test #'eq)
   "改了、但还没写进各自文件的会话。按会话分文件之后，保存只碰这一张表。")
+
+(defvar *chat-store-dirty-lock* (bt:make-lock "eikonal chat store dirty")
+  "护脏标记与脏会话表：CHAT-APPEND 可能从后端/看门狗/frame 多个线程调进来，
+  两个 SETF 不能裸奔。保存也拿它取快照，否则写盘期间标脏会被 SAVE 的 REMHASH 清掉。")
 
 (defvar *chat-store-write-legacy-p* t
   "为真时 SAVE 额外把整份会话镜像到 chats.lisp（旧版读取器仍能用）。
@@ -279,10 +295,13 @@ signalling: chat must keep working when the disk is full or read-only.
           ;; 建目录也在 handler-case 里面：权限/磁盘问题以前会从这里抛出去，
           ;; 调用方（CHAT-BEGIN-TURN）已经把会话置成 :RUNNING，于是一次落盘失败
           ;; 就把聊天永久卡在「还在跑」。
-          (ensure-directories-exist path)
+          (%chat-store-ensure-private-directories path)
           (with-open-file (out temporary :direction :output :if-exists :supersede
                                           :if-does-not-exist :create
                                           :external-format :utf-8)
+            ;; 先收窄临时文件权限，再写正文：会话里有完整对话与工具输出，不能像
+            ;; 普通临时文件一样在写入期间对同组/其他用户可读。
+            (handler-case (sb-posix:chmod (namestring temporary) #o600) (error () nil))
             (let ((*print-pretty* t)
                   (*print-right-margin* 100)
                   (*print-circle* nil)
@@ -295,6 +314,9 @@ signalling: chat must keep working when the disk is full or read-only.
               (prin1 value out)
               (terpri out)))
           (uiop:rename-file-overwriting-target temporary path)
+          ;; rename 保留临时文件的 0600；这里再兜一次，避免旧临时文件/奇怪文件系统
+          ;; 把权限带回来。状态目录里是私人对话，不该依赖 umask。
+          (handler-case (sb-posix:chmod (namestring path) #o600) (error () nil))
           t)
       (error (condition)
         ;; 失败时别把临时文件留在状态目录里（会被坚果云同步上去）。
@@ -362,16 +384,27 @@ single-file snapshot without paying for it on every turn.
   (when (and (not *chat-store-loading-p*) (all-chat-sessions))
     (bt:with-lock-held (*chat-store-lock*)
       (let ((sessions (all-chat-sessions))
+            (dirty (%chat-store-take-dirty-sessions))
             (wrote-session nil)
             (wrote-legacy nil)
             (touched-anchors '()))
         (dolist (session sessions)
-          (when (or (gethash session *chat-store-dirty-sessions*)
+          (when (or (member session dirty :test #'eq)
                     (not (probe-file (chat-session-pathname session))))
-            (when (chat-store-write-session session)
-              (setf wrote-session t)
-              (pushnew (chat-session-anchor session) touched-anchors :test #'equal)
-              (remhash session *chat-store-dirty-sessions*))))
+            (if (chat-store-write-session session)
+                (progn
+                  (setf wrote-session t)
+                  (pushnew (chat-session-anchor session) touched-anchors
+                           :test #'equal))
+                ;; 写失败：把会话放回脏表，下一次（或退出前）还会重试。
+                (bt:with-lock-held (*chat-store-dirty-lock*)
+                  (%chat-store-mark-dirty-locked session)))))
+        ;; 取脏快照之后才登记的新会话不在 SESSIONS 里：它们不能在这一轮被写掉，
+        ;; 但脏标记也不能丢，放回脏表等下一轮（否则新会话的第一条消息可能落不了盘）。
+        (dolist (session dirty)
+          (unless (member session sessions :test #'eq)
+            (bt:with-lock-held (*chat-store-dirty-lock*)
+              (%chat-store-mark-dirty-locked session))))
         ;; 每个工作区的挂载记录：写过的补一次，从没写过的也补一份。锚点用 EQUAL 去重，
         ;; 没有锚点的那一组（NIL）也在里面 —— 它落在 chats/scratch/。
         (let ((all-anchors '()))
@@ -385,14 +418,13 @@ single-file snapshot without paying for it on every turn.
           (setf wrote-legacy
                 (chat-store-write (mapcar #'chat-session-plist sessions)
                                   (chat-store-pathname))))
+        ;; 取快照之后新标脏的会话必须留着；不要无条件把 DIRTY-P 清成 NIL。
+        (bt:with-lock-held (*chat-store-dirty-lock*)
+          (setf *chat-store-dirty-p*
+                (plusp (hash-table-count *chat-store-dirty-sessions*))))
         (when (or wrote-session wrote-legacy)
-          (setf *chat-store-last-save* (get-internal-real-time)
-                *chat-store-dirty-p* nil))
+          (setf *chat-store-last-save* (get-internal-real-time)))
         (or wrote-session wrote-legacy)))))
-
-(defvar *chat-store-dirty-lock* (bt:make-lock "eikonal chat store dirty")
-  "护脏标记与脏会话表：CHAT-APPEND 可能从后端/看门狗/frame 多个线程调进来，
-  两个 SETF 不能裸奔。")
 
 (defun chat-store-note-change (&optional session)
   "会话变了一下（追加了消息等）：标脏，必要时立刻保存。
@@ -558,8 +590,19 @@ not fail because one file is bad.
       (cond
         ((or workspaces flat-files)
          ;; 扁平文件先读：它们比分层之后写下的老，先登记才让「最新那条是当前」排得对。
-         (+ (if flat-files (chat-store-load-flat-session-files flat-files) 0)
-            (if workspaces (chat-store-load-workspace-directories workspaces) 0)))
+         (let ((count (+ (if flat-files
+                             (chat-store-load-flat-session-files flat-files)
+                             0)
+                         (if workspaces
+                             (chat-store-load-workspace-directories workspaces)
+                             0))))
+           ;; 新布局存在但一条都没恢复（空/坏文件）时，别把旧单文件里的有效会话
+           ;; 一起丢掉；只有真的恢复出会话才不降级。
+           (if (plusp count)
+               count
+               (if (probe-file (chat-store-pathname))
+                   (chat-store-load-legacy-file)
+                   0))))
         ((probe-file (chat-store-pathname))
          (chat-store-load-legacy-file))
         (t nil)))))

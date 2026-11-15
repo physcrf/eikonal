@@ -70,8 +70,11 @@ adds the filesystem-level refusal.
          function buffer)
         (funcall function))))
 
-(defun read-path-into-buffer (buffer path)
+(defun read-path-into-buffer (buffer path &key (hooks t))
   "把 PATH 的正文读进 BUFFER（.eikon 走文档、其余按 UTF-8 纯文本），读完就算「盘上那份」。
+
+HOOKS 为 NIL 时不跑 BEFORE/AFTER-READ-HOOK：REVERT 先把文件读进临时缓冲区，钩子必须
+落到真正被重读的那块缓冲区上，不能落在临时对象上。
 
 `.eikon` 那一支是**载入并运行**：文件跑完给出一个页面，把它的元素插进缓冲区（见
 eikonal.base 的 LOAD-DOCUMENT）。所以打开一个 .eikon 与 `(load \"…\")` 是一回事 —— 它是
@@ -82,7 +85,8 @@ BUFFER 得是空的：这是「打开一个文件」，不是「往现在这块�
   ;; 读进来的是「盘上那份」，不是用户的编辑：撤销历史从这里重新开始。命令里的编辑记在
   ;; 当前命令的 document 事务上，命令外的直接编辑由 document 自己兜底开事务；这一句是
   ;; 给「往一块已经有历史的缓冲区里重读」留的保证 —— 那种时候旧历史已经对不上了。
-  (base:run-hook-for-buffer base:before-read-hook buffer buffer path)
+  (when hooks
+    (base:run-hook-for-buffer base:before-read-hook buffer buffer path))
   (eikonal.document:document-clear-undo-history buffer)
   (let ((cursor (edit:point buffer)))
     (call-with-buffer-read-edits
@@ -105,7 +109,8 @@ BUFFER 得是空的：这是「打开一个文件」，不是「往现在这块�
   (setf (buffer-file-write-time buffer) (file-write-date path)
         (buffer-file-saved-p buffer) t
         (base:buffer-file-format buffer) (path-file-format path))
-  (base:run-hook-for-buffer base:after-read-hook buffer buffer path)
+  (when hooks
+    (base:run-hook-for-buffer base:after-read-hook buffer buffer path))
   buffer)
 
 (defun %write-buffer-to-stream (buffer path stream)
@@ -238,6 +243,10 @@ AI 工具或别的编辑器改了盘上的文件时，这里为真；保存前�
       (return-from save-buffer-as nil))
     (let ((had-file (buffer-file buffer)))
       (write-buffer-to-path buffer path)
+      ;; 另存之后旧路径的 autosave 快照不该再出现（否则下次启动会被误恢复）。
+      (when (and had-file (not (equal had-file path))
+                 (fboundp 'autosave-forget-saved-buffer))
+        (handler-case (autosave-forget-saved-buffer buffer had-file) (error () nil)))
       (unless had-file
         (setf (utils:name buffer)
               (unique-buffer-name
@@ -250,16 +259,31 @@ AI 工具或别的编辑器改了盘上的文件时，这里为真；保存前�
   "把当前缓冲区的正文按盘上那份重读，丢掉未保存的修改。
 
 只在缓冲区有文件时有效；读之前不追问（这是显式的「放弃我的修改」命令）。
+
+**先读进临时缓冲区，成功后才整体替换**：旧实现先 ERASE 再读，文件打不开/编码错误时
+缓冲区已经空了，而且 READ-PATH-INTO-BUFFER 在开头就清掉撤销历史，连「擦除」都撤不回来。
 "
   (let* ((buffer (frame:current-buffer))
          (path (and buffer (buffer-file buffer))))
     (if (null path)
         (mini:display-message "这块缓冲区没有对应的文件")
-        (progn
-          ;; READ-PATH-INTO-BUFFER 要求空缓冲区（它是「打开」，不是「往里插」）。
-          (erase-buffer-document buffer)
-          (base:clear-decorations buffer)
-          (read-path-into-buffer buffer path)
+        (let ((source (base:make-text-buffer-from-string "")))
+          ;; 临时缓冲区也照正常路径读：.eikon 求值/编码/对象插入都在这里完成；失败时
+          ;; 原 BUFFER 没有被碰过。钩子不挂在临时对象上，成功后再对原缓冲区跑。
+          (base:run-hook-for-buffer base:before-read-hook buffer buffer path)
+          (setf (buffer-filepath source) path)
+          (read-path-into-buffer source path :hooks nil)
+          (%replace-buffer-from-source buffer source)
+          ;; 只读、写盘时间、文件格式都跟盘上那份走；filepath 保持原路径。
+          (setf (base:buffer-read-only-p buffer) (base:buffer-read-only-p source)
+                (buffer-file-write-time buffer) (buffer-file-write-time source)
+                (buffer-file-saved-p buffer) t
+                (base:buffer-file-format buffer) (base:buffer-file-format source))
+          (base:note-buffer-saved buffer)
+          (base:run-hook-for-buffer base:after-read-hook buffer buffer path)
+          ;; 重读后旧撤销历史对不上；清掉它（当前事务若已开着，命令提交后仍会留下
+          ;; 一条可撤销的「重读」，比旧行为更安全）。
+          (eikonal.document:document-clear-undo-history buffer)
           (mini:display-message "已从磁盘重读：~a" (namestring path))))))
 
 (eikonal.editor.base:define-user-command (revert-buffer :from com-revert-buffer :name "Revert buffer from disk"

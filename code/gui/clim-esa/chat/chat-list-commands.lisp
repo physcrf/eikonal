@@ -165,7 +165,7 @@
   (chats-cycle-scope))
 
 (define-internal-command (com-chats-refresh :name "Chats refresh" :command-table chats-table) ()
-  (chats-refresh))
+  (chats-refresh-current))
 
 (define-internal-command (com-chats-quit :name "Chats quit" :command-table chats-table) ()
-  (chats-quit))
+  (chats-quit-current))
