@@ -207,9 +207,13 @@
 - 退格：`Backspace` 删前一个字符，`C-Backspace` / `M-Backspace` 删前一个词，
   `Shift-C-Backspace` / `Shift-M-Backspace` 删光标所在的整条源码行（含行尾换行，
   进 kill ring）。这套键在输入框与编辑区共用。
-- 高度两档：**展开**三行 + 8px；**收起**一行 + 8px（`CHAT-COMPOSER-EXPANDED-P`）。
-  发出消息后自动收起；点卡片/按 `C-M-R` 再展回三行。收起时若会话有目标 / 计划 / 待办，
-  那一行换成**任务条**（见 §4.2）；没有任务就是一行输入框，接着打下一句不用先点。
+- 高度三档（`CHAT-COMPOSER-EXPANDED-P`）：
+  - **展开**：三行 + 8px；
+  - **收起 · 有任务**：一行 + 8px，那一行是**任务条**（见 §4.2）；
+  - **收起 · 什么都没**：高度 **0**，整块消失，对话区补上那两行。
+  发出消息后自动收起；**回合结束自动展回三行并聚焦**（`COM-CHAT-COMPOSER-RESTORE`；
+  人已经把字交给编辑区时不抢焦点）。点卡片 / 点任务条 / 按 `C-M-R` 也能展回来。
+  输入框里有没发出去的草稿时收起会留一行（草稿不能藏进零行的窗格）。
   `Escape` 开/收编辑区，编辑区里 `Escape` 开/收聊天面板；`M-方向键` 在输入框、对话区、
   编辑区之间搬焦点。
 - 顶部是 **AI 状态栏**（身份 / 模式 / 动作空间 / live 写授权 / 子代理 / 后台任务），替代菜单栏；
@@ -256,9 +260,10 @@ harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标 
   受阻的目标；完成的目标不显示。目标正文单行省略（`CHAT-TASK-BAR-FIT-TEXT`），
   右边是动作图标：暂停（进行中且 armed）或恢复、编辑、清除 —— 和 dsh web 一样，
   动作只属于目标；只有待办/计划时条上没有动作（操作仍走 `C-c a` / M-x）。
-- 没有任务：一行输入框（占位「发消息…」还在），**焦点留在输入框**，接着打下一句不用先点。
-- 输入框里**有草稿**（非空白）时任务条不占位：把打了一半的字藏进零行输入框比少一条
-  任务条糟得多（`CHAT-COMPOSER-INPUT-EMPTY-P`）。
+- 没有任务：卡片高度 **0**，整块消失（用户 2026-11-15「输入框并没有完全收起来」），
+  焦点交给对话区；回合结束 `COM-CHAT-COMPOSER-RESTORE` 再把三行输入框放回来并聚焦。
+- 输入框里**有草稿**（非空白）时任务条不占位、卡片留一行：把打了一半的字藏进零行
+  输入框比少一条任务条糟得多（`CHAT-COMPOSER-INPUT-EMPTY-P`）。
 
 交互：
 
@@ -269,10 +274,13 @@ harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标 
 - 任务条占住那一行时输入窗格高度是 **0**（`CHAT-COMPOSER-INPUT-LINES`）：字不能打进
   看不见的窗格，点击也要落到卡片上，否则动作按钮会被输入窗格抢走。收起时焦点因此交给
   对话区（`CHAT-TRANSCRIPT-BUFFER-FOCUS`）。
-- 高度只有两档：展开 `*CHAT-INPUT-HEIGHT*`（三行 + 18），收起
-  `+CHAT-COMPOSER-COLLAPSED-HEIGHT+`（一行 + 18）。改高度只重排**聊天这一列**
+- 高度三档：展开 `*CHAT-INPUT-HEIGHT*`（三行 + 18）；收起但有任务条或草稿
+  `+CHAT-COMPOSER-COLLAPSED-HEIGHT+`（一行 + 18）；什么都没有就是 **0**
+  （`CHAT-COMPOSER-COLLAPSED-ROWS`）。改高度只重排**聊天这一列**
   （`CHAT-COMPOSER-RELAYOUT`）：外面那层 `CLIPPING-SLOT-PANE` 的 `ALLOCATE-SPACE`
-  不往下 `ALLOCATE`，整帧`LAYOUT-FRAME` 走不到这里；腾出来的两行由转录区接走。
+  不往下 `ALLOCATE`，整帧 `LAYOUT-FRAME` 走不到这里；腾出来的行由转录区接走。
+- 回合结束的恢复走排队命令 `COM-CHAT-COMPOSER-RESTORE`（回合线程只排队，frame 线程
+  执行）：卡片展回三行；焦点原来在对话区才交回输入框，人在编辑区时不抢。
 - 数据与 AI 顶栏共用一份缓存（`CHAT-BACKEND-STATUS-CACHED`，一秒最多问后端一次）；
   绘制/布局只读缓存（`:PEEK T`），内容变了才重画（`REFRESH-CHAT-TASK-BAR`，
   由顶栏那口一秒的钟顺带叫）。

@@ -2,11 +2,6 @@
 ;;; 对话 surface 见 CHAT-TRANSCRIPT-FOLLOW.LISP。
 (cl:in-package #:eikonal.editor.base)
 
-;; 输入框的聚焦在 CHAT-INPUT 里、对话区聚焦在 CHAT-SURFACE-SUPPORT 里（本文件之后
-;; 加载）：点任务条展开时用前者，任务条占住输入框时把焦点交给后者。
-(declaim (ftype (function (t) t) chat-input-focus)
-         (ftype (function (t) t) chat-transcript-buffer-focus))
-
 (defun make-chat-rack (frame)
   "把聊天面板搭出来：缓冲区窗格在上、状态行与输入框在下，竖着摞在一个 rack 里。
 
@@ -113,23 +108,44 @@ dsh web 的 composer 收起后是 36px（13px 正文）；这里按**一行文�
         (frame-chat-composer-expanded-p frame)
         t)))
 
-(defun chat-composer-input-lines (pane)
-  "输入区占几行：展开三行；收起且有任务条时 0 行（整个藏起来）；否则一行。
+(defun chat-composer-frame (pane)
+  (let ((frame (eikonal.clim:pane-frame pane)))
+    (and (typep frame 'eikonal) frame)))
 
-零行是刻意的：任务条要接住点击，输入窗格只要还占着那一条，动作按钮就点不到。
-`CHAT-TASK-BAR-VISIBLE-P` 用 `:PEEK T` 只读缓存 —— 这里可能在 COMPOSE-SPACE /
+(defun chat-composer-collapsed-rows (pane)
+  "收起时卡片占几行：**任务条**或**没发出去的草稿**要占一行；都没有就 0 行。
+
+0 行 = 整块消失（用户 2026-11-15：「输入框并没有完全收起来」——发完之后那块地方就该
+还给对话区）。有草稿时留一行，不然字被藏进零行的窗格里看不见。
+`CHAT-TASK-BAR-VISIBLE-P` 用 `:PEEK T` 只读缓存 —— 这里在 COMPOSE-SPACE /
 ALLOCATE-SPACE 里，不能去问后端。"
+  (let ((frame (chat-composer-frame pane)))
+    (if (and frame
+             (or (chat-task-bar-visible-p frame :peek t)
+                 (not (chat-composer-input-empty-p frame))))
+        1
+        0)))
+
+(defun chat-composer-input-lines (pane)
+  "输入区占几行：展开三行；收起时只有「有草稿、又没有任务条占位」才留一行。
+
+任务条占位时是 0 行（整个藏起来）：动作按钮要接住点击，输入窗格只要还占着那一条，
+点击就被它抢走。"
   (cond
     ((chat-composer-expanded-p pane) 3)
-    ((let ((frame (eikonal.clim:pane-frame pane)))
-       (and (typep frame 'eikonal) (chat-task-bar-visible-p frame :peek t)))
+    ((let ((frame (chat-composer-frame pane)))
+       (and frame (chat-task-bar-visible-p frame :peek t)))
      0)
-    (t 1)))
+    ((let ((frame (chat-composer-frame pane)))
+       (and frame (not (chat-composer-input-empty-p frame))))
+     1)
+    (t 0)))
 
 (defun chat-composer-card-height (pane)
+  "卡片高度：展开三行；收起时有东西要显示就一行，否则 0（整块消失）。"
   (if (chat-composer-expanded-p pane)
       *chat-input-height*
-      +chat-composer-collapsed-height+))
+      (* (chat-composer-collapsed-rows pane) +chat-composer-collapsed-height+)))
 
 (defclass chat-composer-pane (eikonal.clim:spacing-pane)
   ((task-regions :accessor chat-composer-task-regions :initform nil
@@ -202,125 +218,6 @@ SPACING-PANE 默认把孩子的空间要求照抄上来，而孩子是 scroller 
     (let ((frame (ignore-errors (eikonal.clim:pane-frame pane))))
       (when frame
         (ignore-errors (eikonal.clim:redisplay-frame-pane frame pane :force-p t))))))
-
-;;; ---------------------------------------------------------------------------
-;;; 收起 / 展开
-;;; ---------------------------------------------------------------------------
-
-(defun chat-composer-repaint (frame)
-  "只重画输入卡片（内容变了、高度没变时用）。"
-  (let ((composer (frame-chat-composer frame)))
-    (when (and composer (eikonal.clim:sheet-grafted-p composer))
-      (with-noted-errors ("chat-composer-repaint:172")
-        (eikonal.clim:redisplay-frame-pane frame composer :force-p t)))))
-
-(defun chat-composer-relayout (frame)
-  "卡片高度 / 输入区行数变了：清掉尺寸缓存，让聊天列重新排一次。
-
-`:RESIZE-FRAME T` 只负责把这次尺寸变化一路传到顶层（逐级清掉空间要求缓存），**不会**
-保证立刻摆一遍（实测收起之后 COMPOSE-SPACE 已经报 38，窗格还在 88 上）：真正重排的
-是下面那一次 `ALLOCATE-SPACE` —— 只排聊天这一列，因为列的**高度**没变（顶栏/底栏都
-不动），变的只是列内三块怎么分。空出来的两行由对话区（转录 scroller 的 max-height
-是 `+FILL+`）接走，对话区因此变高、输入卡片变矮。"
-  (let ((composer (frame-chat-composer frame))
-        (rack (frame-chat-rack frame)))
-    (when (and composer (eikonal.clim:sheet-grafted-p composer))
-      ;; 先清掉卡片自己的空间要求缓存，再**只重排聊天这一列**。
-      ;;
-      ;; 不能指望 LAYOUT-FRAME：聊天列外面是 `CLIPPING-SLOT-PANE`，它的 ALLOCATE-SPACE
-      ;; 只 RESIZE-SHEET 孩子、不往下 ALLOCATE（槽要能压到 0 宽，见 GUI.LISP），
-      ;; 于是整帧重排走不到这里（实测：COMPOSE-SPACE 已经报 38，窗格还在 88 上）。
-      ;; 列的**高度**没变（顶栏/底栏都不动），变的只是列内三块怎么分：直接按当前
-      ;; 矩形重排这一列，腾出来的两行由对话区接走。
-      (with-noted-errors ("chat-composer-relayout:181")
-        (eikonal.clim:change-space-requirements composer :resize-frame t))
-      (when rack
-        (multiple-value-bind (width height)
-            (eikonal.clim:bounding-rectangle-size
-             (eikonal.clim:sheet-region rack))
-          (when (and (plusp width) (plusp height))
-            (with-noted-errors ("chat-composer-relayout:190")
-              (eikonal.clim:allocate-space rack width height)))))
-      (chat-composer-repaint frame))))
-
-(defun chat-composer-set-expanded (frame expanded)
-  "把输入卡片设成展开（三行）/ 收起（一行或任务条）；真的变了返回 T。"
-  (when (typep frame 'eikonal)
-    (let ((old (frame-chat-composer-expanded-p frame))
-          (new (and expanded t)))
-      (unless (eq old new)
-        (setf (frame-chat-composer-expanded-p frame) new)
-        (chat-composer-relayout frame)
-        t))))
-
-(defun refresh-chat-task-bar (frame)
-  "后端状态里的目标 / 计划 / 待办变了就重画任务条（AI 顶栏那口一秒的钟顺带叫）。
-
-没变就什么都不做：这些任务是静态的，不该每秒重画一次输入卡片。**显示状态**变了
-（任务出现/消失，单行输入框 ⇄ 任务条）才重排 —— 卡片高度不变，但输入区从 1 行变 0 行。
-"
-  (when (typep frame 'eikonal)
-    (let* ((model (chat-task-bar-model frame))
-           (signature (chat-task-bar-signature-of model))
-           (shown (and (not (null model))
-                       (not (frame-chat-composer-expanded-p frame))
-                       ;; 有草稿时任务条不占位（见 CHAT-TASK-BAR-VISIBLE-P），
-                       ;; 指纹里也要按「没显示」算，不然一有草稿就白排一次版。
-                       (chat-composer-input-empty-p frame)))
-           (old (frame-chat-task-bar-signature frame))
-           (old-shown (and old (getf old :shown))))
-      (setf (frame-chat-task-bar-signature frame)
-            (list :signature signature :shown shown))
-      (unless (and (equal signature (getf old :signature))
-                   (eq shown old-shown))
-        (if (eq shown old-shown)
-            (chat-composer-repaint frame)
-            (progn
-              (chat-composer-relayout frame)
-              ;; 任务条刚出现：输入框变成零行，字不能还打给一块看不见的窗格。
-              (when (and shown
-                         (eq (focus-target-kind (focus-target frame)) :input))
-                (with-noted-errors ("refresh-chat-task-bar:227")
-                  (chat-transcript-buffer-focus frame)))))))))
-
-;;; ---------------------------------------------------------------------------
-;;; 点卡片：动作按钮 / 展开输入框
-;;; ---------------------------------------------------------------------------
-
-(defun chat-composer-action-at (pane x y)
-  "PANE 上 (X, Y) 落在一个任务条动作按钮里时返回那个动作，否则 NIL。
-
-命中区是 `(X1 Y1 X2 Y2 ACTION)` 五个元素：**动作是第五个**，不是点对里的 CDR ——
-用 `(x1 y1 x2 y2 . action)` 拆出来的是 `(:PAUSE)` 这种单元素表，CASE 永远匹配不上
-（点暂停会掉进「展开输入框」那一支）。
-"
-  (loop for region in (chat-composer-task-regions pane)
-        for x1 = (first region)
-        for y1 = (second region)
-        for x2 = (third region)
-        for y2 = (fourth region)
-        when (and (<= x1 x x2) (<= y1 y y2))
-          return (fifth region)))
-
-(defmethod eikonal.clim:handle-event ((pane chat-composer-pane)
-                                      (event eikonal.clim:pointer-button-press-event))
-  "点输入卡片：动作按钮执行目标动作；别处展开输入框并聚焦。
-
-任务条占住卡片时输入框是零行的（见 CHAT-COMPOSER-INPUT-LINES），所以这里的
-HANDLE-EVENT 能接到整条任务条上的点击；展开之后点卡片留白也是「我要打字」。
-"
-  (let* ((frame (eikonal.clim:pane-frame pane))
-         (x (eikonal.clim:pointer-event-x event))
-         (y (eikonal.clim:pointer-event-y event))
-         (action (chat-composer-action-at pane x y)))
-    (when (typep frame 'eikonal)
-      (case action
-        (:pause (chat-goal-action frame :pause))
-        (:resume (chat-goal-action frame :resume))
-        (:edit (chat-goal-edit frame))
-        (:clear (chat-goal-action frame :clear))
-        (t (chat-input-focus frame))))
-    nil))
 
 (defun chat-sheet-x-at-device-x (pane device-x)
   "设备坐标 DEVICE-X 换成 PANE 的窗格坐标。"

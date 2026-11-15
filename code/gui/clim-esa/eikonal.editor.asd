@@ -134,6 +134,8 @@
                ;; 「现在显示任务条吗」。
                (:file "chat/chat-task-bar")
                (:file "chat/chat-composer")
+               ;; 收起/展开、任务条重画与卡片上的点击（从 composer 拆出，文件大小 ratchet）。
+               (:file "chat/chat-composer-state")
                (:file "chat/chat-draw")
                ;; 聊天 surface 的刷新/焦点/锁：T8c-3③ 之后旧自绘窗格的实现已删除。
                (:file "chat/chat-surface-support")

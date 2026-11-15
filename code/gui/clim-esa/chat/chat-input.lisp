@@ -547,21 +547,25 @@ DIRECTION 是 `:previous`（C-上）或 `:next`（C-下）。光标落在新内�
           (chat-input-refresh frame)))))
 
 (defun chat-composer-collapse (frame)
-  "发完一条：输入卡片收起。有任务条时焦点一并交给对话区。
+  "发完一条：输入卡片收起。**整块消失**，有任务时原位留一条任务条。
 
-任务条占住输入框的位置时输入框是**零行**的，字不能打进一块看不见的窗格；没有任务
-时候卡片收成一行输入框，焦点留在输入框里，接着打下一句不用先点一下。
+用户 2026-11-15：「输入框并没有完全收起来」—— 没有目标/待办/计划时，收起的卡片高度是
+0（对话区补上那几行），不是一个还戳在那里的单行输入框；有任务时那一行换成任务条。
+
+字不能打进一块看不见的窗格：输入区收成 0 行时焦点交给对话区（有草稿时输入框留着，
+那种情况不抢焦点）。回合结束时 `COM-CHAT-COMPOSER-RESTORE` 再把卡片放回来。
 "
+  ;; 先把后端状态问一遍（`CHAT-TASK-BAR-MODEL` 不带 `:PEEK`，最多一秒缓存一次）：
+  ;; 任务条要**立刻**出现，不能等下一拍 tick，否则先按「什么都没有」收起、焦点也按
+  ;; 那个判断走，下一秒才补上任务条。
+  (chat-task-bar-model frame)
   (let ((changed (chat-composer-set-expanded frame nil)))
-    ;; 已经收着时 SET-EXPANDED 不会再重排，可「单行输入框 → 任务条」换的是输入区行数
-    ;; （1 → 0）：那一下必须自己排。
+    ;; 已经收着时 SET-EXPANDED 不会再重排，可「一行 → 0 行」的差别必须自己排。
     (unless changed
       (chat-composer-relayout frame))
-    ;; 这里**不用** `:PEEK`：发完这一下要立刻知道有没有任务条（后端状态最多一秒的缓存，
-    ;; 一次发送问一次不贵）。只读缓存的话，任务条要等下一拍 tick 才出现，焦点也已经按
-    ;; 「单行输入框」留在输入框里了。
-    (when (chat-task-bar-visible-p frame)
-      (chat-transcript-buffer-focus frame))))
+    (let ((composer (frame-chat-composer frame)))
+      (when (and composer (zerop (chat-composer-input-lines composer)))
+        (chat-transcript-buffer-focus frame)))))
 
 (defmethod eikonal.clim:handle-event ((pane chat-input-pane)
                                       (event eikonal.clim:pointer-button-press-event))
@@ -672,6 +676,24 @@ QUEUE-CHAT-REFRESH 的 FULL）：那改的是已经画好的那一行的字，�
   (let ((frame eikonal.clim:*application-frame*))
     (when (typep frame 'eikonal)
       (refresh-chat-status frame))))
+
+(eikonal.editor.base:define-internal-command (com-chat-composer-restore :name "Restore the chat composer"
+                                                   ;; 同 COM-CHAT-REFRESH：由回合线程
+                                                   ;; （收尾那一趟）排队请 frame 线程执行。
+                                                   :command-table global-table) ()
+  "回合结束：把收起的输入卡片放回来（三行），并把手交回输入框。
+
+收起只属于「这一回合在跑」：发出消息 → 卡片消失 / 换成任务条；模型答完 → 输入框回来，
+接着打下一句（用户 2026-11-15 要「结束之后恢复完全」）。
+
+**人已经把字交给编辑区时不抢焦点**：回合期间去改代码，回来时卡片照样放回来，但焦点
+留在编辑器里 —— 自动抢焦点会把人正在敲的字打断。
+"
+  (let ((frame eikonal.clim:*application-frame*))
+    (when (typep frame 'eikonal)
+      (chat-composer-set-expanded frame t)
+      (when (eq (focus-target-kind (focus-target frame)) :transcript)
+        (chat-input-focus frame)))))
 
 (eikonal.editor.base:define-internal-command (com-chat-store-error :name "Report a chat store error"
                                                       :command-table global-table)
@@ -828,7 +850,11 @@ EXECUTE-FRAME-COMMAND 会排队，由命令循环接走，见 QUESTIONS.LISP 里
                                 ;; **整段重放**：流式期间面板画的是逐块长出来的 live 文档，
                                 ;; 代码围栏可能被拆成多块（行距看着多出一截）；正式消息已经
                                 ;; 在会话里，重放一次才会按最终 Markdown 重新分块。
-                                (queue-chat-refresh frame :full t)))
+                                (queue-chat-refresh frame :full t)
+                                ;; 回合结束：把收起的输入卡片放回来（用户 2026-11-15 要
+                                ;; 「结束之后恢复完全」）。同样交给 frame 线程执行。
+                                (eikonal.clim:execute-frame-command
+                                 frame '(com-chat-composer-restore))))
                             :name "eikonal chat turn")))
                    t)
                (error (condition)
@@ -836,6 +862,9 @@ EXECUTE-FRAME-COMMAND 会排队，由命令循环接走，见 QUESTIONS.LISP 里
                    (remhash session *chat-session-frames*))
                  (eikonal.chat:chat-abort-turn session condition)
                  (queue-chat-refresh frame)
+                 ;; 回合没跑起来：卡片也放回来（同正常收尾，见上面的
+                 ;; COM-CHAT-COMPOSER-RESTORE）。
+                 (eikonal.clim:execute-frame-command frame '(com-chat-composer-restore))
                  (mini:display-message "回合线程起不来：~a" condition)
                  nil)))))))))
 

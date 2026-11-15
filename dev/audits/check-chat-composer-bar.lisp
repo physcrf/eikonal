@@ -2,8 +2,8 @@
 ;;;
 ;;;   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load check-chat-composer-bar.lisp
 ;;;
-;;; 验的是「发完一条 → 卡片收起 → 有任务时原位换成任务条 → 点动作 / 点条展开」这条
-;;; 用户 2026-11-15 要的链路，以及没有任务时收起成**一行输入框**（不是任务条）。
+;;; 验的是「发完一条 → 卡片收起（没有任务就整块消失，有任务原位换成任务条）→
+;;; 点动作 / 点条展开 → 回合结束自动放回来」这条用户 2026-11-15 要的链路。
 (cl:in-package #:cl-user)
 
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
@@ -41,6 +41,16 @@
   (declare (ignore backend session))
   (list :plan (list :active t)))
 
+;; 回合能被审计「按暂停」的后端：`chat-input-send` 一起线程就停在 SEND 里，等测试看过
+;; 收起的样子再放行 —— 否则 echo 后端瞬间答完，收起状态一眨眼就恢复回去了。
+(defclass gated-goal-backend (goal-echo-backend)
+  ((open :initform nil :accessor gated-open)))
+
+(defmethod eikonal.chat:chat-backend-send ((backend gated-goal-backend) session prompt
+                                           &key on-message)
+  (loop until (gated-open backend) do (sleep 0.02))
+  (call-next-method backend session prompt :on-message on-message))
+
 (defun composer (frame) (eikonal.editor.base::frame-chat-composer frame))
 
 (defun composer-height (frame)
@@ -76,7 +86,7 @@
   (sleep 0.25))
 
 (let* ((frame (eikonal.clim:make-application-frame 'eikonal.editor.base::eikonal))
-       (goal-backend (make-instance 'goal-echo-backend))
+       (goal-backend (make-instance 'gated-goal-backend))
        (echo-backend (make-instance 'eikonal.chat::echo-chat-backend)))
   (eikonal.clim.sys:make-process
    (lambda () (eikonal.clim:run-frame-top-level frame))
@@ -189,20 +199,52 @@
                (check "任务条真的画进了卡片（有墨）" (plusp ink)
                       (format nil "~d 个墨点" ink)))))
 
-         ;; ---- 4. 展开：点条 / C-M-R 都走 CHAT-INPUT-FOCUS -------------------
-         (eikonal.editor.base::chat-input-focus frame)
+         ;; ---- 4. 回合结束：卡片自动放回来（用户 2026-11-15「结束之后恢复完全」）
+         (setf (gated-open goal-backend) t)
+         (wait-until (lambda ()
+                       (eq (eikonal.chat:chat-session-state
+                            (eikonal.editor.base::frame-chat-session frame))
+                           :idle))
+                     :seconds 10)
          (settle)
-         (check "CHAT-INPUT-FOCUS 把卡片展回三行"
+         (check "回合结束：卡片自动展回三行"
                 (and (eikonal.editor.base::frame-chat-composer-expanded-p frame)
                      (= (round (composer-height frame))
-                        (round eikonal.editor.base::*chat-input-height*))))
-         (check "展开后任务条让位（输入区回到三行）"
+                        (round eikonal.editor.base::*chat-input-height*)))
+                (format nil "实测 ~,1f" (composer-height frame)))
+         (check "回合结束：输入区回到三行"
                 (< (abs (- (input-height frame) (expanded-input-height))) 1.5)
                 (format nil "实测 ~,1f" (input-height frame)))
-         (check "展开后输入框拿到焦点"
+         (check "回合结束：焦点回输入框"
                 (eq (eikonal.editor.base::focus-target-kind
                      (eikonal.editor.base::focus-target frame))
                     :input))
+         (check "回合结束：任务条让位（不再画在卡片里）"
+                (not (eikonal.editor.base::chat-task-bar-visible-p frame)))
+
+         ;; ---- 4.1 再收起，点条上非按钮处展开（CHAT-INPUT-FOCUS） -----------
+         (eikonal.editor.base::chat-composer-collapse frame)
+         (settle)
+         (check "再收起：卡片回到一行 + 任务条"
+                (and (not (eikonal.editor.base::frame-chat-composer-expanded-p frame))
+                     (= (round (composer-height frame))
+                        (round eikonal.editor.base::+chat-composer-collapsed-height+))))
+         (eikonal.clim:handle-event
+          (composer frame)
+          (let ((event (make-instance 'eikonal.clim:pointer-button-press-event
+                                      :sheet (composer frame) :x 0 :y 0)))
+            (setf (slot-value event 'eikonal.clim.internals::sheet-x) (+ 30 18)
+                  (slot-value event 'eikonal.clim.internals::sheet-y)
+                  (round (composer-height frame) 2))
+            event))
+         (settle)
+         (check "点条上非按钮处：展回三行并聚焦"
+                (and (eikonal.editor.base::frame-chat-composer-expanded-p frame)
+                     (= (round (composer-height frame))
+                        (round eikonal.editor.base::*chat-input-height*))
+                     (eq (eikonal.editor.base::focus-target-kind
+                          (eikonal.editor.base::focus-target frame))
+                         :input)))
 
          ;; ---- 4.5 只有待办 / 只有计划：另外两条分支 -------------------------
          (flet ((model-of (backend)
@@ -285,27 +327,31 @@
                                         frame)))
                          "打了一半的话")))
 
-         ;; ---- 5. 没有任务时：收起成一行输入框，不是任务条 -------------------
-         (let ((session (open-session frame echo-backend "再问一句")))
+         ;; ---- 5. 没有任务时：收起后整块消失（不是一行输入框） ----------------
+         (let ((session (open-session frame echo-backend "没有任务的一句")))
            (attach frame session)
-           ;; 焦点先交回输入框（上一步点任务条时它可能停在对话区）。
            (eikonal.editor.base::chat-input-focus frame)
+           (settle)
+           ;; 上一步留下的草稿要清掉：有草稿时卡片会留一行（那是另一条分支）。
+           (eikonal.editor.base::chat-input-set-text
+            (eikonal.editor.base::frame-chat-input-buffer frame) "")
+           (eikonal.editor.base::chat-composer-collapse frame)
            (settle)
            (check "没有目标/待办/计划时不显示任务条"
                   (null (eikonal.editor.base::chat-task-bar-model frame))
                   (format nil "~s" (eikonal.editor.base::chat-task-bar-model frame)))
-           (eikonal.editor.base::chat-composer-collapse frame)
-           (settle)
-           (check "没有任务时收起成一行输入框"
-                  (and (not (eikonal.editor.base::chat-task-bar-visible-p frame))
-                       (< (abs (- (input-height frame)
-                                  eikonal.editor.base::*status-pane-height*))
-                          1.5))
+           (check "没有任务时：收起后整块消失（卡片高 0）"
+                  (zerop (round (composer-height frame)))
+                  (format nil "实测 ~,1f" (composer-height frame)))
+           (check "没有任务时：输入区 0 行"
+                  (zerop (round (input-height frame)))
                   (format nil "实测 ~,1f" (input-height frame)))
-           (check "没有任务时焦点留在输入框（接着打下一句）"
+           (check "没有任务时：焦点交给对话区（字不能打进看不见的窗格）"
                   (eq (eikonal.editor.base::focus-target-kind
                        (eikonal.editor.base::focus-target frame))
-                      :input))))
+                      :transcript))
+           (check "没有任务时：点对话区不会把卡片变回来（还是收起）"
+                  (not (eikonal.editor.base::frame-chat-composer-expanded-p frame)))))
     (ignore-errors (eikonal.clim:frame-exit frame))))
 
 (report-audit :label "输入卡片收起 / 任务条")
