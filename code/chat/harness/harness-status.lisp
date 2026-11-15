@@ -320,8 +320,8 @@ CHAT-BACKEND-MODEL 一样可以安全调用。权限值写错时只当没有这�
           :subagents (and harness-session
                            (status-subagent-count agent harness-session))
           :jobs (and harness-session (status-running-jobs harness-session))
-          ;; 目标 / 计划模式 / 待办：聊天面板上方那条 dock（GUI 的 CHAT-DOCK.LISP）读
-          ;; 这三个字段。没有 agent（会话还没开）时一律 NIL —— 它们挂在模型会话的日志
+          ;; 目标 / 计划模式 / 待办：窗口顶上那条 AI 状态栏（GUI 的 AI-STATUS-BAR.LISP）
+          ;; 读这三个字段。没有 agent（会话还没开）时一律 NIL —— 它们挂在模型会话的日志
           ;; 上，没开就没有可读的状态；不支持的后端同样没有。每一项单独兜住，坏一项不
           ;; 挡别的。
           :goal (and agent

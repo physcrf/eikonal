@@ -129,17 +129,14 @@
            "code/gui/clim-esa/help-render.lisp")
    )
   (:name chat-goal
-   :reason "目标条 / 计划徽章 / 待办卡片：输入命令、dock 行与后端命令泛函"
+   :reason "目标 / 计划 / 待办：M-x 命令、C-c a 键位、顶栏标签与后端命令泛函"
    :paths (
            "code/chat/harness/harness-goal.lisp"
            "code/chat/harness/harness-status.lisp"
            "code/chat/backend.lisp"
-           "code/gui/clim-esa/chat/chat-dock.lisp"
-           "code/gui/clim-esa/chat/chat-composer.lisp"
+           "code/gui/clim-esa/chat/chat-goal-commands.lisp"
            "code/gui/clim-esa/chat/chat-input.lisp"
-           "code/gui/clim-esa/chat/chat-status.lisp"
-           "code/gui/clim-esa/chat/chat-commands.lisp"
-           "code/gui/clim-esa/gui.lisp")
+           "code/gui/clim-esa/ai-status-bar.lisp")
    )
   (:name chat-surface
    :reason "聊天 surface 的布局/光标/折叠/主题"

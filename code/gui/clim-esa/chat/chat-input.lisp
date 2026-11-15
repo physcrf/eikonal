@@ -517,26 +517,13 @@ DIRECTION 是 `:previous`（C-上）或 `:next`（C-下）。光标落在新内�
             (chat-input-refresh frame)))))))
 
 (defun chat-input-send (frame)
-  "把输入框里的正文发给 AI（全是空白就不发），发出去了才清空它、光标留在里面。
-
-`/goal …`、`/plan …`、`/todo` 这三条不花模型回合：先交给 DOCK 的命令入口（见
-CHAT-DOCK.LISP 的 CHAT-DOCK-HANDLE-INPUT），执行完同样清空输入框。"
+  "把输入框里的正文发给 AI（全是空白就不发），发出去了才清空它、光标留在里面。"
   (let* ((buffer (frame-chat-input-buffer frame))
          (text (and buffer (base:buffer-text buffer)))
          (trimmed (and text
                        (string-trim '(#\Space #\Tab #\Newline #\Return) text))))
-    (let ((sent
-            (cond
-              ;; 命令入口返回 T 表示已经处理（成功失败都算：失败也把输入清掉，结果在
-              ;; 对话区里）。返回 NIL 才是普通的模型消息。
-              ((and trimmed (plusp (length trimmed))
-                    (chat-dock-handle-input
-                     frame (string-right-trim '(#\Newline #\Return) text)))
-               t)
-              ((and trimmed (plusp (length trimmed)))
-               (send-chat-message frame
-                                  (string-right-trim '(#\Newline #\Return) text)))
-              (t nil))))
+    (let ((sent (when (and trimmed (plusp (length trimmed)))
+                  (send-chat-message frame (string-right-trim '(#\Newline #\Return) text)))))
       ;; 回合没开成（上一回合还在跑）就把字留在输入框里，别让它悄悄消失。
       (when (and buffer sent)
         (chat-input-clear buffer)

@@ -292,7 +292,7 @@ realm 里，服务标签属于那个 realm 的上下文；agent 的 preset 树�
 
 COMMAND 的 `:ACTION' 是 `:SHOW' / `:CREATE' / `:EDIT' / `:PAUSE' / `:RESUME' /
 `:CLEAR'；`:CREATE' 与 `:EDIT' 带 `:OBJECTIVE'。没有 agent 时先 OPEN 一个，所以第一
-条 `/goal` 也能用。回合跑着时拒绝：目标变更会写会话日志，不能和回合线程交错。"
+条目标命令也能用。回合跑着时拒绝：目标变更会写会话日志，不能和回合线程交错。"
   (handler-case
       (multiple-value-bind (agent state)
           (%command-agent backend session)

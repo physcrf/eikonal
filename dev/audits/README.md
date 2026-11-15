@@ -76,7 +76,7 @@ sbcl --non-interactive --load check-document-model.lisp
 | `check-chat-resume` | 会话恢复 |
 | `check-chat-stall` | 回合卡死判定 |
 | `check-chat-status` | 状态行/鲸鱼/高度 |
-| `check-chat-goal` | 目标条/计划徽章/待办卡片与 `/goal` `/plan` `/todo` 解析 |
+| `check-chat-goal` | 目标 / 计划 / 待办的 M-x 名字、`C-c a` 键位与顶栏标签 |
 | `check-chat-store` | 会话落盘存储 |
 | `check-chat-stream` | 流式追加 |
 | `check-chat-summary` | 会话摘要 |

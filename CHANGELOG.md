@@ -5,14 +5,14 @@
 
 ## 未发布
 
-- **聊天 dock：目标 / 计划模式 / 待办**：状态行与输入卡片之间多了一条固定一行的
-  dock（没有内容时写 `/goal · /plan · /todo` 用法提示）。目标显示正文、阶段与轮次，
-  可暂停 / 恢复 / 编辑 / 清除；计划徽章显示计划模式是否开启，点一下退出；待办显示完成数
-  与当前项。
-  输入框里的 `/goal`、`/plan`、`/todo` 直接执行，不花模型回合；M-x 也有对应命令。
-  数据走 `CHAT-BACKEND-STATUS` 的 `:goal` / `:plan` / `:todos`，写操作走
-  `CHAT-BACKEND-GOAL-COMMAND` / `CHAT-BACKEND-SET-PLAN-MODE`；标准档从 harness 的
-  goal 服务、plan-mode 控制器与 todos 投影读。新审计 `check-chat-goal`（26 项）。
+- **目标 / 计划模式 / 待办（Emacs 风格入口）**：顶栏用 minor-mode 式短标签显示
+  「计划」「目标」「待办 1/3」，不占输入框上面的空间；目标正文与整张待办表用命令看。
+  入口是 M-x 命令与 `C-c a` 前缀键（`goal` / `goal-status` / `goal-pause` /
+  `goal-resume` / `goal-clear` / `plan-mode` / `todos`），输入框只发模型消息，没有
+  `/goal` 这类斜杠命令。数据走 `CHAT-BACKEND-STATUS` 的 `:goal` / `:plan` / `:todos`，
+  写操作走 `CHAT-BACKEND-GOAL-COMMAND` / `CHAT-BACKEND-SET-PLAN-MODE`；标准档从
+  harness 的 goal 服务、plan-mode 控制器与 todos 投影读。新审计 `check-chat-goal`
+  （28 项：M-x 名字、C-c a 键位、顶栏标签、缺省拒绝）。
 - **公式输入方向键**：`eikonal.api` 新增 `INLINE-OBJECT-MOVE`（`:internal`，
   导出面 360 → 361，分层表 14 → 15，签名基线重写）。光标在公式节点上时，
   左/右/上/下按已排版子盒中心移动到最近的内容子式：左右换项，上下换分子/分母、

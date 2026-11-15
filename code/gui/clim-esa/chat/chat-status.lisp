@@ -77,14 +77,12 @@
   "状态行还没有任何回合数据时显示的灰色操作提示（不是状态本身；见 DISPLAY-CHAT-STATUS）。")
 
 (defparameter +chat-status-whale-drop+
-  (round (* +chat-icon-box+ 0.24))
+  (round (* +chat-icon-box+ 0.28))
   "状态行鲸鱼在「窗格垂直居中」之外再往下挪多少像素。
 
 状态行高 28px（1.0 缩放 40px）时文字墨迹落在窗格中下部，鲸鱼的墨迹（APNG/SVG 的上下
-留白）又比方框矮；按窗格中心画会高约 5–7px。0.24 是拿 18px/26px 两种缩放的帧缓冲量
-出来的（2026-11-04 量 0.28；聊天输入上方加 dock 后状态行文字墨迹上移约 1px，鲸鱼也
-上移 1px 保持墨心对齐，2026-11-15 改成 0.24）。用户 2026-11-04 报「折叠行图标都略微
-靠上，包括鲸鱼尾巴」。")
+留白）又比方框矮；按窗格中心画会高约 5–7px。0.28 是拿 18px/26px 两种缩放的帧缓冲量
+出来的（2026-11-04）。用户 2026-11-04 报「折叠行图标都略微靠上，包括鲸鱼尾巴」。")
 
 (defparameter +chat-status-icon-gap+ (round (* 10 *ui-scale*))
   "跑着时鲸鱼方框与「深度求索中」之间留多少像素。
@@ -358,9 +356,6 @@ DOCUMENT 里「底边只画整行」那段，那里才是修这条线的地方�
           (eikonal.clim:redisplay-frame-pane frame pane :force-p t)
           (unless (eql before (chat-status-pane-height pane))
             (refresh-chat-buffer-pane frame))))))
-    ;; 目标条 / 计划徽章 / 待办卡片跟状态行同一拍重算：回合跑着的时候目标轮次也可能
-    ;; 变（goal-round-driver 自动续跑），跑完那一拍更要把新状态摆上来。
-    ;; (refresh-chat-dock frame)
     nil)
 
 (defun animate-chat-status-whale (frame)

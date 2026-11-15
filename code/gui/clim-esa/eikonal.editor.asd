@@ -127,9 +127,7 @@
                ;; 聊天框：面板与对话绘制，见 chat.lisp
                (:file "chat/chat")
                (:file "chat/chat-transcript-follow")
-               ;; 目标条 / 计划徽章 / 待办卡片：MAKE-CHAT-RACK 要造它，所以排在
-               ;; CHAT-COMPOSER 之前。命令表条目在 CHAT-COMMANDS（更晚）。
-               (:file "chat/chat-dock")
+               ;; 目标 / 计划 / 待办的命令与键位；显示在 AI 顶栏，不占输入框上方。
                (:file "chat/chat-goal-commands")
                (:file "chat/chat-composer")
                (:file "chat/chat-draw")

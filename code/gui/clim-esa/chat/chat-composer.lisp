@@ -10,7 +10,6 @@
 都要把它滤掉（见 GUI.LISP），否则面板底下那块会变成一个标签页。
 "
   (let* ((status (eikonal.clim:make-pane 'chat-status-pane))
-         (dock (make-chat-dock-pane))
          (input (make-chat-input-pane))
          (buffer (prepare-chat-input-buffer (make-new-buffer frame "*chat*")))
          ;; 宽要 min = max = 指定的宽：只写 :WIDTH 的话这一侧就成了「剩下多少给我多少」，
@@ -28,7 +27,6 @@
                                        :min-width width)))
     (setf (frame-chat-rack frame) rack
           (frame-chat-status frame) status
-          (frame-chat-dock frame) dock
           (frame-chat-input frame) input
           (frame-chat-input-buffer frame) buffer)
     ;; T8b-2c：输入框是**可编辑的 document surface**（不再是 text-pane + 视图）。
@@ -40,9 +38,8 @@
     (eikonal.clim:sheet-adopt-child rack (install-chat-transcript-pane frame))
     ;; 状态那行紧贴对话区（scroller）的下缘，**中间不留缝**；上下滑动块也不要。
     (eikonal.clim:sheet-adopt-child rack status)
-    ;; 状态行与输入框之间是 dock（目标 / 计划 / 待办）：固定一行，没有内容时写用法提示。
-    (eikonal.clim:sheet-adopt-child rack dock)
-    ;; dock 下面直接就是输入框；输入框照 dsh web 的 composer 做一张圆角卡片。
+    ;; 状态行下面直接就是输入框；输入框照 dsh web 的 composer 做一张圆角卡片。
+    ;; 目标 / 计划 / 待办不占这里：它们显示在窗口顶上那条 AI 状态栏（见 AI-STATUS-BAR.LISP）。
     (eikonal.clim:sheet-adopt-child
      rack (eikonal.clim:make-pane
            'chat-composer-pane

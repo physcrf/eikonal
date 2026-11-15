@@ -126,7 +126,8 @@ ICON 给 `:READ-ONLY' / `:WORKSPACE-WRITE' / `:DANGER-FULL-ACCESS' 时画 dsh we
 (defun ai-status-data (frame)
   "状态栏要显示的那份数据；没有会话时给一份默认身份，别让顶栏空着。
 
-只收顶栏真会画的那几项：身份、模式、动作空间、live 授权、权限、子代理、后台。
+只收顶栏真会画的那几项：身份、模式、动作空间、live 授权、权限、目标 / 计划 / 待办、
+子代理、后台。
 回合状态不收 —— 顶上不画
 「运行中」（用户 2026-10-26），那件事归聊天面板底下那行「深度求索中」；模型名同理，
 归窗口底下那条 info 行。"
@@ -142,7 +143,10 @@ ICON 给 `:READ-ONLY' / `:WORKSPACE-WRITE' / `:DANGER-FULL-ACCESS' 时画 dsh we
                 :live-write (getf status :live-write)
                 :permission (getf status :permission)
                 :subagents (getf status :subagents)
-                :jobs (getf status :jobs)))
+                :jobs (getf status :jobs)
+                :goal (getf status :goal)
+                :plan (getf status :plan)
+                :todos (getf status :todos)))
         ;; 新 frame / 布局早期还没有会话：先给默认身份，别让顶栏空着。
         (list :identity "助手" :mode :standard))))
 
@@ -289,24 +293,61 @@ ICON 给 `:READ-ONLY' / `:WORKSPACE-WRITE' / `:DANGER-FULL-ACCESS' 时画 dsh we
         (return (values pieces start)))
       (setf pieces (butlast pieces)))))
 
+(defun ai-status-goal-pieces (data)
+  "顶栏里的目标 / 计划 / 待办三项；没有就不画。
+
+**不占输入框上面的空间**：它们是顶栏的 minor-mode 式指示，不是输入框上方的卡片。
+计划模式用蓝色（它改的是下一次请求的 prompt），目标与待办用灰。目标只写阶段，不写
+正文 —— 正文看 `M-x goal-status` / `M-x goal`；顶栏放不下长目标。
+
+顺序固定：计划、目标、待办。"
+
+  (let ((plan (getf data :plan))
+        (goal (getf data :goal))
+        (todos (getf data :todos))
+        (pieces '()))
+    (when (and plan (or (getf plan :active) (getf plan :pending)))
+      (push (make-ai-status-piece (if (getf plan :pending) "计划…" "计划")
+                                  eikonal.clim:+blue+)
+            pieces))
+    (when (and goal (not (eq (getf goal :phase) :complete)))
+      (let ((label (case (getf goal :phase)
+                     (:active "目标")
+                     (:paused "目标·暂停")
+                     (:blocked "目标·受阻")
+                     (t "目标"))))
+        (push (make-ai-status-piece label eikonal.clim:+gray40+)
+              pieces)))
+    (when (and todos (plusp (length todos)))
+      (let ((done (count :completed todos
+                         :key (lambda (todo) (getf todo :status)))))
+        (push (make-ai-status-piece
+               (format nil "待办 ~d/~d" done (length todos))
+               eikonal.clim:+gray40+)
+              pieces)))
+    (nreverse pieces)))
+
 (defun ai-status-right-pieces (data)
-  "顶栏右边那一组：子代理、后台任务计数。
+  "顶栏右边那一组：目标 / 计划 / 待办、子代理、后台任务计数。
 
 运行状态不在这组里（用户 2026-10-26：「运行的时候右上角不用写运行中，和左下角的深度
 求索中重复了」）。顶上写「运行中」、面板底下那行写「深度求索中，用时 N 秒」，是同一件
-事说两遍；计数（子代理 / 后台）是顶上独有的，留着。"
-  (let ((pieces '()))
+事说两遍；计数（子代理 / 后台）是顶上独有的，留着。
+
+窄窗口时 `AI-STATUS-FIT-RIGHT-PIECES` 从**列表尾部**丢：子代理 / 后台先让位，
+目标 / 计划 / 待办留在前面。"
+  (let ((counts '()))
     (let ((subagents (getf data :subagents)))
       (when (and subagents (plusp subagents))
         (push (make-ai-status-piece (format nil "子代理 ~d" subagents)
                                     eikonal.clim:+gray40+)
-              pieces)))
+              counts)))
     (let ((jobs (getf data :jobs)))
       (when (and jobs (plusp jobs))
         (push (make-ai-status-piece (format nil "后台 ~d" jobs)
                                     eikonal.clim:+gray40+)
-              pieces)))
-    (nreverse pieces)))
+              counts)))
+    (append (ai-status-goal-pieces data) (nreverse counts))))
 
 (defun display-ai-status (frame pane)
   "把状态栏画出来。左边身份 / 模式 / 动作空间 / live 授权 / 权限，右边子代理 / 后台。

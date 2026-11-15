@@ -423,8 +423,6 @@ LEFT 是缓冲区名（*scratch*）或文件/文件夹路径，RIGHT 是主模�
                 :documentation "上一次布局用的窗口 (宽 高)；用来挡住尺寸没变的配置事件。")
    (chat-rack :accessor frame-chat-rack :initform nil
               :documentation "聊天面板那条 vrack（MAKE-CHAT-RACK 建，SET-EDITOR-VISIBLE 调宽）。")
-   (chat-dock :accessor frame-chat-dock :initform nil
-              :documentation "聊天面板里目标 / 计划模式 / 待办那条 dock（见 CHAT-DOCK.LISP）。")
    (chat-slot :accessor frame-chat-slot :initform nil
               :documentation "聊天列外面的视口槽（0 宽时裁剪、child 保持自然宽）。")
    (chat-content-width :accessor frame-chat-content-width :initform nil
