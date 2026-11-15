@@ -93,6 +93,21 @@
                   (format nil "~s" (mapcar #'eikonal.document:node-attributes nodes)))
            (check "tree editor-edit 保留注解"
                   (= 1 (length (eikonal.document:document-annotations document))))))
+       ;; 回归（2026-11-15 第二轮）：REVERT 先读临时缓冲区再整表替换；替换不会
+       ;; 自动夹紧 document cursor。重读一个更短的文件后光标必须是合法位置，
+       ;; 否则第一次重画/编辑就在 TEXT-DOCUMENT-LINE-COLUMN 里报边界错误。
+       (let* ((text (format nil "~{~a~%~}"
+                            (loop for index below 40
+                                  collect (format nil "line ~d" index))))
+              (buffer (eikonal.base:make-text-buffer-from-string text))
+              (source (eikonal.base:make-text-buffer-from-string "x")))
+         (eikonal.text.editing:move-cursor-to-line
+          (eikonal.text.editing:point buffer) 30 2)
+         (eikonal.editor.base::%replace-buffer-from-source buffer source)
+         (check "revert 到更短文件后光标仍在合法位置"
+                (= 0 (eikonal.text.editing:cursor-line-number
+                      (eikonal.text.editing:point buffer)))
+                (format nil "text=~s" (eikonal.base:buffer-text buffer))))
        (let ((buffer (eikonal.base:make-empty-standard-buffer)))
          (eikonal.editor.base:insert-document
           buffer (list (format nil "one~%two~%three")))

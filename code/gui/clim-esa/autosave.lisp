@@ -5,12 +5,13 @@
 ;;;
 ;;; `:text` 缓冲区存 `BUFFER-TEXT`；`:document` 缓冲区（`.md` 树文档、`.eikon` 页面）
 ;;; 走 `MODE-SERIALIZE-DOCUMENT`，保住 raw span / 对象。无文件、只读、未修改的缓冲区跳过。
-;;; 文件格式是五行头 + 原文（v1 三行头仍可读）：
+;;; 文件格式是六行头 + 原文（v2 五行、v1 三行仍可读）：
 ;;;
-;;;   ;;; eikonal-autosave v2
+;;;   ;;; eikonal-autosave v3
 ;;;   ;;; path: /abs/file
 ;;;   ;;; format: :document
 ;;;   ;;; saved-at: 1760000000
+;;;   ;;; file-write-time: 1759999999
 ;;;   <原文>
 ;;;
 ;;; 时钟用 CLIM 的 SCHEDULE-EVENT（和 AI 状态栏同一个模式）：在 frame 线程上跑，
@@ -30,8 +31,11 @@
 (defparameter +autosave-directory-name+ "autosave"
   "状态目录下的子目录名。")
 
-(defparameter +autosave-header+ ";;; eikonal-autosave v2"
+(defparameter +autosave-header+ ";;; eikonal-autosave v3"
   "快照文件第一行；读的时候必须一字不差。")
+
+(defparameter +autosave-header-v2+ ";;; eikonal-autosave v2"
+  "v2 快照头：有 format 行，没有 file-write-time 行。")
 
 (defparameter +autosave-header-v1+ ";;; eikonal-autosave v1"
   "旧快照头：没有 format 行，按 :text 读。")
@@ -39,6 +43,8 @@
 (defparameter +autosave-path-prefix+ ";;; path: ")
 (defparameter +autosave-format-prefix+ ";;; format: ")
 (defparameter +autosave-time-prefix+ ";;; saved-at: ")
+(defparameter +autosave-file-time-prefix+ ";;; file-write-time: "
+  "快照时缓冲区记的「盘上那份」写盘时间；恢复后第一次保存拿它比外部改动。")
 
 (defvar *autosave-enabled* nil
   "T 时即使没有 EIKONAL_RUN=1 也启用；审计用。")
@@ -110,8 +116,13 @@
            (autosave-path-hash (namestring path)))
    (autosave-directory)))
 
-(defun autosave-write-snapshot (text format path revision)
-  "把源文本 TEXT 原子地写成 PATH 的快照；FORMAT 是 :TEXT 或 :DOCUMENT。"
+(defun autosave-write-snapshot (text format path revision &key write-time)
+  "把源文本 TEXT 原子地写成 PATH 的快照；FORMAT 是 :TEXT 或 :DOCUMENT。
+
+WRITE-TIME 是缓冲区记的「盘上那份」写盘时间（BUFFER-FILE-WRITE-TIME）。
+恢复 :TEXT 快照时用它当外部改动基准：只记 saved-at 会把「打开文件后、拍快照前」
+的外部改动藏掉。不知道就写 0，读回时退回 saved-at。
+"
   (let ((file (autosave-file-for-path path)))
     (when (> (length text) +autosave-max-characters+)
       (error "缓冲区太大（~d 字符），不自动保存。" (length text)))
@@ -120,11 +131,12 @@
     (base::call-with-atomic-output-file
      file
      (lambda (out)
-       (format out "~a~%~a~a~%~a~a~%~a~d~%"
+       (format out "~a~%~a~a~%~a~a~%~a~d~%~a~a~%"
                +autosave-header+
                +autosave-path-prefix+ (namestring path)
                +autosave-format-prefix+ format
-               +autosave-time-prefix+ (get-universal-time))
+               +autosave-time-prefix+ (get-universal-time)
+               +autosave-file-time-prefix+ (or write-time 0))
        (write-string text out))
      :external-format :utf-8 :mode #o600)
     (ignore-errors (sb-posix:chmod (namestring file) #o600))
@@ -141,7 +153,8 @@
        (base:buffer-text buffer))
    (or (base:buffer-file-format buffer) :text)
    path
-   (eikonal.document:document-revision buffer)))
+   (eikonal.document:document-revision buffer)
+   :write-time (buffer-file-write-time buffer)))
 
 (defun %autosave-header-value (line prefix file)
   (unless (and line
@@ -151,18 +164,21 @@
   (subseq line (length prefix)))
 
 (defun autosave-read-file (file)
-  "读一个快照，返回 (:file :path :format :saved-at :text)。"
+  "读一个快照，返回 (:file :path :format :saved-at :write-time :text)。"
   (with-open-file (in file :direction :input :external-format :utf-8)
     (let* ((header (read-line in nil nil))
            (path-line (read-line in nil nil))
-           (v2-p (and header (string= header +autosave-header+)))
-           (format-line (and v2-p (read-line in nil nil)))
-           (time-line (read-line in nil nil)))
-      (unless (or v2-p (and header (string= header +autosave-header-v1+)))
+           (v3-p (and header (string= header +autosave-header+)))
+           (v2-p (and header (string= header +autosave-header-v2+)))
+           (v1-p (and header (string= header +autosave-header-v1+)))
+           (format-line (and (or v2-p v3-p) (read-line in nil nil)))
+           (time-line (read-line in nil nil))
+           (file-time-line (and v3-p (read-line in nil nil))))
+      (unless (or v3-p v2-p v1-p)
         (error "不是 eikonal 自动保存文件：~a" file))
       (list :file file
             :path (%autosave-header-value path-line +autosave-path-prefix+ file)
-            :format (if v2-p
+            :format (if (or v2-p v3-p)
                         (let ((value (string-trim '(#\Space #\Tab)
                                                   (%autosave-header-value
                                                    format-line +autosave-format-prefix+ file))))
@@ -171,6 +187,10 @@
                         :text)
             :saved-at (parse-integer
                        (%autosave-header-value time-line +autosave-time-prefix+ file))
+            :write-time (and file-time-line
+                             (parse-integer
+                              (%autosave-header-value
+                               file-time-line +autosave-file-time-prefix+ file)))
             :text (with-output-to-string (out)
                     (loop for character = (read-char in nil nil)
                           while character
@@ -339,6 +359,10 @@ AUTOSAVE-FORGET-SAVED-BUFFER 删。"
 (defun autosave-text-entry-buffer (entry frame)
   "把 :text 快照装成普通文本缓冲区（原行为）。"
   (let* ((path (pathname (getf entry :path)))
+         (write-time (getf entry :write-time))
+         (known (if (and write-time (plusp write-time))
+                    write-time
+                    (getf entry :saved-at)))
          (buffer (base:make-text-buffer-from-string "")))
     (setf (eikonal.esclados.utils:name buffer)
           (unique-buffer-name
@@ -347,10 +371,11 @@ AUTOSAVE-FORGET-SAVED-BUFFER 删。"
                    (or (file-namestring path) "buffer")))
           (buffer-filepath buffer) path
           (base:buffer-file-format buffer) :text
-          ;; 盘上那份的基准取**快照时刻**，不是现在的 file-write-date：恢复出来的是
-          ;; 旧内容，若原文件在快照之后被外部改过，第一次 C-x C-s 必须能问冲突。
-          ;; （取现在的 mtime 会把这段外部改动藏掉。）
-          (buffer-file-write-time buffer) (getf entry :saved-at)
+          ;; 盘上那份的基准取**快照时缓冲区记的原文件写盘时间**：快照内容来自
+          ;; 那次读入/保存，外部改动若发生在打开之后、快照之前，saved-at 比它晚，
+          ;; 拿 saved-at 当基准会把这段改动藏掉（旧快照没有 write-time 才退回
+          ;; saved-at）。
+          (buffer-file-write-time buffer) known
           (buffer-file-saved-p buffer) t)
     (eikonal.editor.base::call-with-buffer-read-edits
      buffer

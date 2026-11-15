@@ -31,7 +31,8 @@ sbcl --non-interactive --load check-document-model.lisp
 目前只映射了 10 条承重审计；改动没有命中任何映射时，脚本会打印未映射的文件并
 回落 `--full`（宁慢勿漏）。每次门禁（含非 `--full`）都会把每个审计的
 `name/exit/duration/checks/failures` 写进 `dev/gate-report.sexp`，失败也写，
-原子替换；该文件是 gitignore 的本地产物。
+原子替换；该文件是 gitignore 的本地产物。成功的 `--full` 另存
+`dev/gate-report-full.sexp`，供 `check-doc-facts` 对账，非 full 运行不会覆盖它。
 
 `audit-support.lisp` 提供共用的 `check` 与汇总；`audit-gui.lisp` 提供 GUI 审计共用的
 `wait-until`（默认 30s；`push-key` / `make-buffer` / `close-frame` 的变体语义不同，

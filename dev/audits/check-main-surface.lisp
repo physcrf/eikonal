@@ -803,6 +803,8 @@
                 (snapshot nil))
            (setf (eikonal.esclados.buffer:filepath buffer) path
                  (eikonal.base:buffer-file-format buffer) :text
+                 ;; 模拟「打开文件时记下的盘上基准」早于快照时刻。
+                 (eikonal.base:buffer-file-write-time buffer) 1700000000
                  snapshot (eikonal.editor.base::autosave-write-buffer buffer path))
            (check "自动保存写出了快照文件"
                   (and snapshot (probe-file snapshot))
@@ -828,13 +830,15 @@
                       (format nil "~s" (eikonal.editor.base:buffer-file recovered)))
                (check "恢复的缓冲区算修改过"
                       (eikonal.base:buffer-modified-p recovered))
-               ;; 回归（2026-11-15）：恢复缓冲区必须带快照时刻的写盘基准；NIL 会让
-               ;; BUFFER-EXTERNAL-CHANGE-P 永远看不到外部改动，第一次 C-x C-s 静默覆盖。
-               (check "恢复的缓冲区带快照时刻的写盘基准"
-                      (= (getf entry :saved-at)
-                         (eikonal.base:buffer-file-write-time recovered))
-                      (format nil "saved-at=~s known=~s"
-                              (getf entry :saved-at)
+               ;; 回归（2026-11-15）：恢复缓冲区必须带**快照前缓冲区记的原文件**
+               ;; 写盘基准；NIL 或 saved-at 都会让 BUFFER-EXTERNAL-CHANGE-P 看不到
+               ;; 「打开后、快照前」的外部改动，第一次 C-x C-s 静默覆盖。
+               (check "恢复的缓冲区带快照前的原文件写盘基准"
+                      (and (= 1700000000 (getf entry :write-time))
+                           (= 1700000000
+                              (eikonal.base:buffer-file-write-time recovered)))
+                      (format nil "write-time=~s known=~s"
+                              (getf entry :write-time)
                               (eikonal.base:buffer-file-write-time recovered)))))
            ;; 策略：只拍「改过的 :text 文件缓冲区」。
            (let ((clean (text-mode-buffer "clean")))

@@ -34,13 +34,18 @@
   (let ((session (chats-row-session buffer))
         (frame (chats-frame)))
     (when (and session frame)
-      (cond
-        ((not (eq (eikonal.chat:switch-chat-session session) session))
-         (chats-message "这一回合还在跑，等它答完再切"))
-        (t
-         (chats-refresh-panel frame session buffer)
-         (chats-render buffer)
-         (chats-message "切到「~a」" (eikonal.chat:chat-session-display-title session)))))))
+      (handler-case
+          (cond
+            ((not (eq (eikonal.chat:switch-chat-session session) session))
+             (chats-message "这一回合还在跑，等它答完再切"))
+            (t
+             (chats-refresh-panel frame session buffer)
+             (chats-render buffer)
+             (chats-message "切到「~a」" (eikonal.chat:chat-session-display-title session))))
+        ;; 目标自己是归档/废纸篓里的隐藏会话、且正在跑时 SET-FOLDER 会拒绝；
+        ;; 这不是程序错误，报在迷你缓冲里，别让它进调试器。
+        (error (condition)
+          (chats-message "~a" condition))))))
 
 (defun chats-new-session (&optional (buffer (current-buffer)))
   "n：在这个工作区开一条新对话（旧的不删，见 NEW-CHAT-SESSION）。"
@@ -85,7 +90,13 @@
   (let ((session (chats-row-session buffer))
         (frame (chats-frame)))
     (when session
-      (eikonal.chat:chat-session-set-folder session folder)
+      ;; 正在跑的会话不能归档/删除；CHAT-SESSION-SET-FOLDER 会拒绝。这里把拒绝
+      ;; 报成迷你缓冲消息，别让普通 ERROR 穿过命令循环进调试器。
+      (handler-case
+          (eikonal.chat:chat-session-set-folder session folder)
+        (error (condition)
+          (chats-message "~a" condition)
+          (return-from chats-move-current nil)))
       (chats-bury-session frame session)
       (chats-render buffer)
       (chats-message "~a「~a」" verb (eikonal.chat:chat-session-display-title session)))))

@@ -178,5 +178,12 @@ plus a decoration, so its own extension looks it up from the decoration instead.
           (setf (eikonal.document:document-change-state buffer)
                 (eikonal.document:document-change-state source))
           (setf (eikonal.document:document-annotations buffer)
-                (eikonal.document:document-annotations source))))
+                (eikonal.document:document-annotations source)))
+      ;; The cursor is a document position and is not clamped by a whole-table
+      ;; replacement: an old index/offset can fall outside the new nodes.  The old
+      ;; revert path erased first (which put point at 0:0); keep the same "start at
+      ;; the top after rereading" behaviour so a shorter file cannot leave point in
+      ;; an invalid position that TEXT-DOCUMENT-LINE-COLUMN later rejects.
+      (when (typep buffer 'eikonal.base:text-buffer)
+        (edit:move-cursor-to-line (edit:point buffer) 0 0)))
     buffer))

@@ -93,7 +93,8 @@ agent-eval / platform-self 等审计会先排干队列再串行。`--jobs 1` 或
 - 单个审计的完整输出：`dev/audits/_failure-<name>.log`
 - 每次运行的完整日志：`dev/.gate.log`（追加，每次开头有 `=== gate start ... args:... ===`）
 - 结构化结果：`dev/gate-report.sexp`（每次运行原子重写，含每个审计的
-  `duration/checks/failures`；gitignore）
+  `duration/checks/failures`；gitignore）。成功 `--full` 另存
+  `dev/gate-report-full.sexp`；`--changed` / `--only` 不会覆盖它，文档计数以它为准。
 
 ## 并发
 

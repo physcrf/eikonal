@@ -449,18 +449,38 @@ M-方向键那些路仍按原来的「收着就提示 C-x e」处理，免得一
           (document-surface-set-caret pane position))
         (document-surface-invalidate-layout pane)))))
 
+(defun call-with-chat-input-edit (buffer function)
+  "Run FUNCTION while it edits BUFFER, suspending a transaction on another document.
+
+命令循环在**当前缓冲区**上开事务；输入框是另一块 document。目标编辑、切会话时的
+草稿恢复都可能从编辑器/`*Chats*` 的命令里改输入框，直接编辑会报「事务不能跨
+document 嵌套」。外层事务不属于 BUFFER 时先挂起，FUNCTION 里的编辑按自己的事务
+提交；外层事务随后恢复。BUFFER 自己就是外层事务的 document 时照旧并进去。
+"
+  (let ((transaction (eikonal.document:current-document-transaction)))
+    (if (and transaction
+             (not (eq (eikonal.document:document-transaction-document transaction)
+                      buffer)))
+        (eikonal.document:call-with-document-transaction-suspended function buffer)
+        (funcall function))))
+
 (defun chat-input-clear (buffer)
   "清空输入缓冲区（只留一个空行），光标回到开头。
 
 按整块 document 区间删（`DOCUMENT-DELETE`），不管光标停在哪；装饰平移与只读检查
-由 document 层做。"
-  (eikonal.document:document-delete
+由 document 层做。整段替换是一个事务（命令已在同一 document 上开事务时并进去）。
+"
+  (call-with-chat-input-edit
    buffer
-   (eikonal.document:make-document-range
-    (eikonal.document:make-document-position 0 0)
-    (eikonal.document:document-end-position buffer)))
-  (edit:move-cursor-to-line (edit:point buffer) 0 0)
-  (chat-input-sync-session-caret buffer nil))
+   (lambda ()
+     (eikonal.document:with-document-transaction (buffer)
+       (eikonal.document:document-delete
+        buffer
+        (eikonal.document:make-document-range
+         (eikonal.document:make-document-position 0 0)
+         (eikonal.document:document-end-position buffer))))
+     (edit:move-cursor-to-line (edit:point buffer) 0 0)
+     (chat-input-sync-session-caret buffer nil))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 输入框历史：上下方向键像 bash 那样翻
@@ -498,11 +518,19 @@ M-方向键那些路仍按原来的「收着就提示 C-x e」处理，免得一
              (and session (eikonal.chat:chat-history-entries session)))))))))
 
 (defun chat-input-set-text (buffer text &optional frame)
-  "把输入框缓冲区的内容整个换成 TEXT，光标留在**末尾**（翻出来就能接着改）。"
-  (chat-input-clear buffer)
-  (insert-characters buffer (edit:point buffer) text)
-  (chat-input-sync-session-caret buffer t frame)
-  text)
+  "把输入框缓冲区的内容整个换成 TEXT，光标留在**末尾**（翻出来就能接着改）。
+
+清空 + 插入在同一个事务里；外层事务属于另一块 document 时先挂起（见
+CALL-WITH-CHAT-INPUT-EDIT）。
+"
+  (call-with-chat-input-edit
+   buffer
+   (lambda ()
+     (eikonal.document:with-document-transaction (buffer)
+       (chat-input-clear buffer)
+       (insert-characters buffer (edit:point buffer) text))
+     (chat-input-sync-session-caret buffer t frame)
+     text)))
 
 (defun chat-input-history (frame direction)
   "输入框里按 C-上/C-下：问翻历史那层该显示什么，**变了才**动输入框。

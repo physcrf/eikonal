@@ -5,6 +5,27 @@
 
 ## 未发布
 
+- **第二轮审查修复**（`eikonal-review-2026-11-15-round2.md`）：
+  - 目标输入：`M-x goal` 从编辑器/`*Chats*` 调时，命令事务开在别的 document 上，
+    输入框改写会报「事务不能跨 document 嵌套」。`CHAT-INPUT-CLEAR` / `SET-TEXT`
+    现在在外层事务属于另一块 document 时先挂起；frame 的 `:intent` / 草稿槽改为
+    改写成功后再写，失败不会留下「intent=:GOAL、正文还是聊天草稿」的半截状态。
+    `check-chat-input` 增加两条跨 document 回归。
+  - `revert-buffer` 先读临时缓冲区再整表替换后，光标（document position）不会自动
+    夹紧；重读更短的文件会让第一次重画/编辑越界。`%REPLACE-BUFFER-FROM-SOURCE`
+    末尾把 point 移回 0:0（与旧 ERASE 行为一致），`check-editor-tools` 增回归。
+  - 归档正在跑的会话现在在命令层报迷你缓冲消息，不再让普通 `ERROR` 穿过命令循环；
+    `SWITCH-CHAT-SESSION` 先判断当前回合是否在跑，再决定取消归档，避免「归档条目
+    消失、面板没切」；`check-chat-list` 增回归。
+  - autosave 快照升到 v3，多写一行 `file-write-time`（快照时缓冲区记的原文件写盘
+    时间）；文本恢复用它当外部改动基准，补上「打开后、拍快照前」的外部改动窗口。
+    v1/v2 仍可读。
+  - 聊天加载按 `(id, 锚点)` 去重，扁平文件迁移进工作区后不会再被工作区扫描重复
+    登记；`check-chat-store` 增回归。
+  - `chats-render` 的擦除/插入包进一个 document 事务，失败不会留下空清单。
+  - 门禁：成功 `--full` 另存稳定的 `dev/gate-report-full.sexp`；`check-doc-facts`
+    优先用它，`--changed` / `--only` 不再覆盖 full 报告、把下一次 `--full` 的结构
+    阶段弄红。
 - **`C-x l` / `M-x list-chats` 打不开清单**（用户 2026-11-15 报「list-chats 不可用」）：
   命令循环会给当前缓冲区（聊天输入框）开一条 document 事务，而重画清单要编辑
   `*Chats*` 这块**另一个** document，`insert` 于是报「事务不能跨 document 嵌套」，

@@ -475,10 +475,24 @@ own workspace directory is left alone, so start-up does not rewrite every chat.
 "
   (handler-case
       (let ((session (chat-session-from-plist record)))
-        (register-chat-session session)
-        (when dirty
-          (setf (gethash session *chat-store-dirty-sessions*) t))
-        session)
+        ;; 扁平文件先读、随后工作区目录又扫一遍时，刚 rename 进去的那个文件会
+        ;; 被第二条路径再读一次；同一 (id, 锚点) 已经登记过就跳过，别在清单里
+        ;; 出现两条明明是同一条的会话。
+        (if (find-if (lambda (existing)
+                       (and (string= (chat-session-id existing)
+                                     (chat-session-id session))
+                            (equal (chat-session-key existing)
+                                   (chat-session-key session))))
+                     (all-chat-sessions))
+            (progn
+              (warn "~a 里第 ~d 条会话重复（id ~a），跳过。"
+                    source index (chat-session-id session))
+              nil)
+            (progn
+              (register-chat-session session)
+              (when dirty
+                (setf (gethash session *chat-store-dirty-sessions*) t))
+              session)))
     (error (condition)
       (warn "~a 里第 ~d 条会话读不动，跳过（锚点 ~s）：~a"
             source index (getf record :anchor) condition)

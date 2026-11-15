@@ -521,6 +521,21 @@
                      (and (null (eikonal.editor.base::frame-chat-input-intent frame))
                           (string= "draft" (eikonal.base:buffer-text buffer))
                           (string= "发消息…" (eikonal.editor.base::chat-input-placeholder frame))))
+              ;; 回归（2026-11-15 第二轮）：命令循环的事务开在编辑器上，输入框是
+              ;; 另一块 document；目标编辑/取消都要能挂起它，不能报「事务不能跨
+              ;; document 嵌套」，也不能先把 frame 槽写坏再失败。
+              (let ((other (eikonal.base:make-text-buffer-from-string "other")))
+                (eikonal.editor.base::chat-input-set-text buffer "draft" frame)
+                (eikonal.document:with-document-transaction (other)
+                  (eikonal.editor.base::chat-goal-begin-edit frame))
+                (check "目标编辑能挂起编辑器上的外层事务"
+                       (and (eq (eikonal.editor.base::frame-chat-input-intent frame) :goal)
+                            (string= "" (eikonal.base:buffer-text buffer))))
+                (eikonal.document:with-document-transaction (other)
+                  (eikonal.editor.base::chat-goal-input-cancel frame))
+                (check "目标取消能挂起外层事务并恢复草稿"
+                       (and (null (eikonal.editor.base::frame-chat-input-intent frame))
+                            (string= "draft" (eikonal.base:buffer-text buffer)))))
               ;; 回车：仍然是输入框提交，但不走 SEND-CHAT-MESSAGE；成功后恢复草稿。
               (let ((old-backend (eikonal.chat:chat-session-backend session)))
                 (unwind-protect

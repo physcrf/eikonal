@@ -268,6 +268,19 @@
                (eikonal.chat:chat-session-set-folder session :trash))))
     (ignore-errors (eikonal.clim:frame-exit frame))))
 
+;; 回归（2026-11-15 第二轮）：当前会话在跑时，RET 归档会话要先拒绝、不能先把
+;; 目标改回 :INBOX 再返回 NIL（否则归档条目莫名消失，面板却没切）。
+(let ((running (make-session *workspace-b* "running" :count 0))
+      (archived (make-session *workspace-b* "archived" :count 0)))
+  (setf (eikonal.chat:chat-session-folder archived) :archived
+        (eikonal.chat:chat-session-state running) :running)
+  (check "当前回合跑着时 RET 归档会话不会先取消归档"
+         (and (null (eikonal.chat:switch-chat-session archived))
+              (eq :archived (eikonal.chat:chat-session-folder archived))))
+  (setf (eikonal.chat:chat-session-state running) :idle)
+  (eikonal.chat:chat-session-set-folder archived :trash)
+  (eikonal.chat:chat-session-set-folder running :trash))
+
 (report-audit :label "对话清单")
 (if (zerop *failures*)
     (progn (format t "~&@@@ CHAT-LIST-OK~%") (uiop:quit 0))

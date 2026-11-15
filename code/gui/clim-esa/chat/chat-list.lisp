@@ -174,7 +174,9 @@ TAB 切范围（本工作区 / 全部 / 归档）· g 刷新 · q 退出。"
 DOCUMENT/TRANSACTION.LISP），所以外层事务不是清单自己时就先挂起它，等重画完再恢复；
 `g` 在本清单里刷新时外层事务本来就在清单上，照旧并进去。"
   (flet ((render ()
-           (let* ((row (max 0 (or (current-line-number buffer) 0)))
+           ;; 擦除 + 插入 + 装饰是一次重画：包进一个事务，中途失败不会留下空清单。
+           (eikonal.document:with-document-transaction (buffer)
+             (let* ((row (max 0 (or (current-line-number buffer) 0)))
                   (sessions (chats-visible-sessions buffer))
                   (current (and (typep eikonal.clim:*application-frame* 'eikonal)
                                 (eikonal.editor.base::frame-chat-session
@@ -215,8 +217,8 @@ DOCUMENT/TRANSACTION.LISP），所以外层事务不是清单自己时就先挂�
                                     :strong))))
                  (eikonal.document:document-clear-undo-history buffer)
                  (base:note-buffer-saved buffer)))
-             (setf (base:buffer-local-value buffer :chats-sessions) sessions)
-             buffer)))
+               (setf (base:buffer-local-value buffer :chats-sessions) sessions)
+               buffer))))
     (let ((transaction (eikonal.document:current-document-transaction)))
       (if (and transaction
                (not (eq (eikonal.document:document-transaction-document transaction)

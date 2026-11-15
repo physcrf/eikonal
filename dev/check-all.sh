@@ -58,6 +58,9 @@ if [ "${EIKONAL_GATE_LOCK_HELD:-0}" = 1 ]; then
 else
     report_path="$eikonal/dev/gate-report.sexp"
 fi
+# 成功 full 的稳定副本：--changed/--only 会重写 gate-report.sexp，不能让它们把
+# check-doc-facts 对账用的「最近一次 full」覆盖成局部结果。
+full_report_path="$eikonal/dev/gate-report-full.sexp"
 report_entries=()
 report_scope="structure"
 report_written=0
@@ -91,6 +94,16 @@ write_gate_report() {
         printf '\n  )\n )\n'
     } > "$tmp" 2>/dev/null || return 0
     mv "$tmp" "$report_path" 2>/dev/null || true
+    # 只有「跑完全部审计且成功」的 full 才更新稳定副本；结构阶段就失败的
+    # full 报告是空审计表，不能拿它替掉上一份可用的 full 报告。
+    if [ "$report_path" = "$eikonal/dev/gate-report.sexp" ] \
+       && [ "$exit_code" -eq 0 ] \
+       && [ "${#report_entries[@]}" -gt 0 ] \
+       && [[ " $gate_args " == *" --full "* ]]; then
+        cp "$report_path" "$full_report_path.tmp" 2>/dev/null \
+            && mv "$full_report_path.tmp" "$full_report_path" 2>/dev/null \
+            || true
+    fi
 }
 
 cleanup() {

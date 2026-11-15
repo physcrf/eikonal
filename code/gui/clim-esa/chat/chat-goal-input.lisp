@@ -37,27 +37,32 @@
         (chat-input-focus frame)
         (let ((draft (base:buffer-text buffer))
               (goal (getf (chat-goal-status frame) :goal)))
-          (setf (frame-chat-input-intent-draft frame) draft
-                (frame-chat-input-intent frame) :goal)
-          ;; 编辑已有目标时预填正文；新建时留空，让占位提示露出来。
+          ;; 先改正文，成功后再写 frame 槽：跨 document / 只读等失败时不能留下
+          ;; 「intent = :GOAL、正文还是旧草稿」的半截状态（下一次回车会把草稿当目标）。
           (chat-input-set-text buffer
                                (or (and goal (getf goal :objective)) "")
                                frame)
+          (setf (frame-chat-input-intent-draft frame) draft
+                (frame-chat-input-intent frame) :goal)
           (chat-input-focus frame)
           (chat-input-refresh-full frame)
           (mini:display-message "输入目标，回车确认，Esc 取消")))
     buffer))
 
 (defun chat-goal-input-restore-draft (buffer frame)
-  "把进入目标编辑前的草稿放回 BUFFER；空草稿就清空。"
+  "把进入目标编辑前的草稿放回 BUFFER；空草稿就清空。
+
+先恢复正文，成功后再清 frame 槽：编辑失败时 intent/draft 还在，用户可以重试，
+不会出现「草稿槽已经丢掉、正文还是目标文本」的状态。
+"
   (let ((draft (frame-chat-input-intent-draft frame)))
-    (setf (frame-chat-input-intent frame) nil
-          (frame-chat-input-intent-draft frame) nil)
     (if (and draft
              (plusp (length (string-trim '(#\Space #\Tab #\Newline #\Return)
                                          draft))))
         (chat-input-set-text buffer draft frame)
         (chat-input-clear buffer))
+    (setf (frame-chat-input-intent frame) nil
+          (frame-chat-input-intent-draft frame) nil)
     (chat-input-refresh-full frame)))
 
 (defun chat-goal-input-cancel (frame &key (focus t))

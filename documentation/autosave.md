@@ -41,18 +41,22 @@
 **刻意不放 `~/.eikonal.d/`**：那里常被软链到同步盘（本机是 Nutstore），每 30 秒改
 一份草稿会把云同步也带着跑；草稿是缓存，不是长期状态。
 
-一个快照一个文件，五行头 + 原文：
+一个快照一个文件，六行头 + 原文：
 
 ```
-;;; eikonal-autosave v2
+;;; eikonal-autosave v3
 ;;; path: /home/me/notes/todo.md
 ;;; format: DOCUMENT
 ;;; saved-at: 1760000000
+;;; file-write-time: 1759999999
 <原文>
 ```
 
-- v1（三行头，没有 `format`）仍可读，按 `:text` 处理。
+- v1（三行头，没有 `format`）和 v2（五行头，没有 `file-write-time`）仍可读；
+  v1 按 `:text` 处理。
 - `format` 是 `TEXT` 或 `DOCUMENT`；读侧解析成 `:text` / `:document`。
+- `file-write-time` 是拍快照时缓冲区记的「盘上那份」写盘时间（未知写 0，读回退回
+  `saved-at`）。恢复 :text 快照后第一次保存拿它判外部改动，不能拿快照时刻顶替。
 - 写盘走同目录临时文件 + 原子 rename；崩溃在写的中途不会毁掉上一份。
 
 ## 恢复
@@ -98,7 +102,8 @@
 
 ## 验证
 
-- `check-main-surface` §9（116 项）：text 快照写出/读回/恢复/保存后删除；tree session
+- `check-main-surface` §9（116 项）：text 快照写出/读回/恢复/保存后删除（含
+  `file-write-time` 基准）；tree session
   的 `:document` 快照、`format` 头、源文本、sidecar 写出与逐字内容；
   以及 sidecar → 独立 tree frame 的 end-to-end 恢复（快照在打开后删除）；未修改/无文件
   不拍；`EIKONAL_AUTOSAVE=0`；定时事件必须是 `TIMER-EVENT`。

@@ -168,15 +168,17 @@ FIND-CHAT-SESSION 给的那条。
 目标在归档/废纸篓里时先把 `:FOLDER` 改回 `:INBOX`：`FIND-CHAT-SESSION` 只认正常文件夹，
 不这么做就会出现「面板显示归档会话、登记表当前会话却是另一条」的分裂状态。
 "
-  (when (chat-session-hidden-p session)
-    ;; 跑着的隐藏会话由 SET-FOLDER 自己拒绝；这里不吞那个错误。
-    (chat-session-set-folder session :inbox))
   (let* ((anchor (chat-session-anchor session))
          (current (find-chat-session anchor)))
     (cond
       ((eq current session) session)
       ((and current (eq (chat-session-state current) :running)) nil)
       (t
+       ;; 取消归档要等确定能切之后再发生：当前回合在跑时上面已经返回 NIL，
+       ;; 不能只因为用户按了一下 RET 就把归档条目改回 :INBOX（面板还没换）。
+       (when (chat-session-hidden-p session)
+         ;; 跑着的隐藏会话由 SET-FOLDER 自己拒绝；这里不吞那个错误。
+         (chat-session-set-folder session :inbox))
        (register-chat-session session)
        ;; 只写这个工作区的挂载记录：切一条对话不该顺手把几 MB 的会话正文重写一遍。
        (chat-store-save-workspace-record anchor)

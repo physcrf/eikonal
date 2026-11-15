@@ -50,8 +50,9 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
 (asdf:test-system "eikonal.editor")     # 等价于 make audit
 ```
 
-2026-11-15 最新一次（目标 / 计划 / 待办改为 M-x 与顶栏后）：`./dev/check-all.sh --full` →
-**143/143 CHECK-ALL-OK**（20:51:27–20:55:53，266s，0 失败 0 重跑；`check-chat-list` 31 项：对话清单 *Chats*）。
+2026-11-15 最新一次（第二轮审查修复后）：`./dev/check-all.sh --full` →
+**143/143 CHECK-ALL-OK**（23:51:44–23:56:03，259s，0 失败 0 重跑；`check-chat-list` 34 项：对话清单 *Chats*；
+`check-chat-input` 74 项；`check-editor-tools` 34 项；`check-chat-store` 73 项）。
 
 此前的完整记录（2026-11-14，warm；关闭确认 + 树自动保存后）：`./dev/check-all.sh --full --grouped --jobs 8` →
 **141/141 CHECK-ALL-OK**（新增 `check-inspector` / `check-debugger` / `check-eval-socket` / `check-eval-log`；源码多次 221–265s（最新 265s，`markdown-surface` 串行后）；`--core` 170–173s；`--core --fast` 130 项 / 131s，0 失败 0 重跑）；`make check` 绿；当日 nightly 报告已归档（141/141，`:retried` 0）；变异 **36/36** 变红、0 跑不起来；`--workspace` 162 核心 + 6 宿主全过；`restore-drill.sh` 最近一次 **0 卡点**（耗时以 `dev/.restore-drill.log` 为准）。

@@ -660,10 +660,14 @@ def markdown_test_counts():
 
 def runtime_audit_counts():
     """当前文档里的 check-X N 项，与最近 full 报告的 :checks 对账。"""
-    report = ROOT / "dev" / "gate-report.sexp"
-    if not report.is_file() or not re.search(r':args "--full', report.read_text(encoding="utf-8")):
-        reports = sorted((ROOT / "dev" / "reports").glob("*.sexp"), key=lambda p: p.stat().st_mtime)
-        report = reports[-1] if reports else None
+    # gate-report.sexp 每次运行都会被重写（--changed / --only 也是）；稳定副本
+    # 只由成功的 full 运行更新，优先用它和文档计数对账。
+    report = ROOT / "dev" / "gate-report-full.sexp"
+    if not report.is_file():
+        report = ROOT / "dev" / "gate-report.sexp"
+        if not report.is_file() or not re.search(r':args "--full', report.read_text(encoding="utf-8")):
+            reports = sorted((ROOT / "dev" / "reports").glob("*.sexp"), key=lambda p: p.stat().st_mtime)
+            report = reports[-1] if reports else None
     if report is None or not report.is_file():
         return
     text = report.read_text(encoding="utf-8")

@@ -528,6 +528,22 @@
                            (sb-posix:stat-mode
                             (sb-posix:stat
                              (namestring (eikonal.chat::chat-session-pathname session)))))))
+         ;; 回归（2026-11-15 第二轮）：扁平文件迁进工作区后，工作区扫描会再读到
+         ;; 刚 rename 的那份；同一 (id, 锚点) 不能登记成两条会话。
+         (let* ((anchor (uiop:ensure-directory-pathname
+                         "/tmp/eikonal-chat-store-audit/dedup/"))
+                (record (eikonal.chat::chat-session-plist
+                         (eikonal.chat:make-chat-session
+                          :id "audit-dedup-1" :anchor anchor))))
+           (eikonal.chat::chat-store-register-record record 0 "first")
+           (check "同一 (id, 锚点) 的重复记录只登记一次"
+                  (and (null (eikonal.chat::chat-store-register-record
+                              record 1 "second"))
+                       (= 1 (count-if
+                             (lambda (existing)
+                               (string= "audit-dedup-1"
+                                        (eikonal.chat:chat-session-id existing)))
+                             (eikonal.chat:all-chat-sessions))))))
          (check "关闭旧版镜像时 chats.lisp 不含新消息"
                 (not (search "只进会话文件的那条"
                              (file-string (eikonal.chat:chat-store-pathname)))))
