@@ -479,6 +479,46 @@ bx")
   (check "粘出来的是两个字符夹一个对象"
          (= (length (line-items target 0)) 3)))
 
+;;; 2026-11-16 审查 §2.5：surface/session 的粘贴走 :INSERT-NODES，保留对象。
+(eikonal.base:kill-ring-reset)
+(let* ((source (make-buffer "ab"))
+       (formula (eikonal.math:make-math-formula '(= z 3)))
+       (target (make-buffer ""))
+       (session (eikonal.base:make-document-session target :backend :buffer)))
+  (insert-object-at source 0 1 formula)
+  (select-region source 0 0 0 3)
+  (kill-region-command source)
+  (let ((fragment (first (eikonal.base:kill-ring-contents))))
+    (check "session 粘贴：片段里有公式"
+           (member :inline-object
+                   (mapcar #'eikonal.document:node-kind
+                           (eikonal.document:document-fragment-nodes fragment))))
+    (check "session 粘贴返回 T（节点全进去了）"
+           (eikonal.editor.base::yank-fragment-into-session session fragment))
+    (check "session 粘贴后对象还是那个公式"
+           (typep (second (line-items target 0)) 'eikonal.math:formula))
+    (check "session 粘贴的文本是 a + 对象 + b"
+           (equal (eikonal.document:document-plain-text target) "ab"))))
+
+;; 2026-11-16 审查 §2.5：session 粘贴保留富文本注解（整段选，不切对象）。
+(eikonal.base:kill-ring-reset)
+(let* ((source (make-buffer ""))
+       (target (make-buffer ""))
+       (session (eikonal.base:make-document-session target :backend :buffer)))
+  (eikonal.rich-text:insert-rich-text source "bold" :ink :red)
+  (select-region source 0 0 0 4)
+  (copy-command source)
+  (let ((fragment (first (eikonal.base:kill-ring-contents))))
+    (eikonal.editor.base::yank-fragment-into-session session fragment)
+    (let ((decoration (first (eikonal.base:buffer-decorations target))))
+      (check "session 粘贴保留富文本对象"
+             (and decoration
+                  (typep (getf (eikonal.base:decoration-attributes decoration)
+                               :presentation)
+                         'eikonal.rich-text:rich-text))
+             (format nil "decorations=~d"
+                     (length (eikonal.base:buffer-decorations target)))))))
+
 ;;; 只含对象的片段：纯文本是空串，但它必须进环，也必须粘得出来。
 (eikonal.base:kill-ring-reset)
 (let* ((source (make-buffer ""))

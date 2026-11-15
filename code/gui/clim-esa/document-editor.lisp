@@ -753,25 +753,9 @@ C-x C-w 的公共部分：命令层只负责读路径，写盘与名字由这里
     (when (and pane session (document-surface-editable-p pane))
       (let ((fragment (base:kill-ring-current)))
         (when fragment
-          (let* ((text (eikonal.document:document-fragment-plain-text fragment))
-                 (caret (document-surface-caret pane))
-                 (index (eikonal.document:document-position-index caret))
-                 (offset (eikonal.document:document-position-offset caret)))
-            (base:session-edit
-             session :insert-text
-             :range (eikonal.document:make-document-range caret caret)
-             :nodes text)
-            (let ((node (and (< index
-                                (eikonal.document:document-node-count
-                                 (base:session-document session)))
-                             (eikonal.document:document-node-at
-                              (base:session-document session) index))))
-              (when (and node (eq (eikonal.document:node-kind node) :text))
-                (setf (base:view-state-caret
-                       (base:session-view-state session))
-                      (eikonal.document:make-document-position
-                       index (+ offset (length text))))))
-            (%document-editor-after-edit pane)))))))
+          (yank-fragment-into-session
+           session fragment :position (document-surface-caret pane))
+          (%document-editor-after-edit pane))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 用户入口

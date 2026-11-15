@@ -73,6 +73,8 @@
                ;; document-editor 之后加载（见 text-editing-commands.lisp）。
                (:file "text-editing-table")
                ;; 可编辑的 document 窗口：节点布局 + 光标 + 文本 run 编辑（M-x
+               ;; yank 片段进 session（对象/注解），从 document-editor 拆出。
+               (:file "document-yank")
                ;; show-document-editor），见 document-editor.lisp。
                (:file "document-editor")
                ;; Tab/Shift-Tab 换格：要在 DOCUMENT-EDITOR 之后（命令表与 session 取用都在那）。

@@ -16,28 +16,13 @@
       ((null fragment)
        (mini:display-message "kill ring 是空的"))
       (t
-       (let* ((text (eikonal.document:document-fragment-plain-text fragment))
-              (caret (document-surface-caret pane))
-              (index (eikonal.document:document-position-index caret))
-              (offset (eikonal.document:document-position-offset caret)))
-         (eikonal.base:session-edit
-          session :insert-text
-          :range (eikonal.document:make-document-range caret caret)
-          :nodes text)
-         ;; 光标放到插入文本之后（同一 text node 时用 offset；跨行时退到行首）。
-         (let ((node (and (< index
-                             (eikonal.document:document-node-count
-                              (base:session-document session)))
-                          (eikonal.document:document-node-at
-                           (base:session-document session) index))))
-           (when (and node (eq (eikonal.document:node-kind node) :text))
-             (setf (base:view-state-caret
-                    (base:session-view-state session))
-                   (eikonal.document:make-document-position
-                    index (+ offset (length text))))))
-         (document-surface-ensure-caret-visible pane)
-         (document-surface-refresh (eikonal.clim:pane-frame pane))
-         (mini:display-message "已粘贴 ~d 个字符" (length text)))))))
+       (yank-fragment-into-session
+        session fragment :position (document-surface-caret pane))
+       (document-surface-ensure-caret-visible pane)
+       (document-surface-refresh (eikonal.clim:pane-frame pane))
+       (mini:display-message "已粘贴 ~d 个字符"
+                             (length (eikonal.document:document-fragment-plain-text
+                                      fragment)))))))
 
 (bind-key 'main-document-surface-table '(#\y :control)
           'com-main-surface-yank)

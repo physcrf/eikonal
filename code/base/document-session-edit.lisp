@@ -113,9 +113,11 @@ OWNER 标成 SESSION，SESSION-UNDO 据此判断能不能撤全局栈顶。"
                          &key range nodes attributes)
   (declare (ignore attributes))
   ;; 能力检查在最前：被拒绝的操作连位置都不读，更不会打开事务。
-  (ensure-document-operation session operation)
+  ;; :INSERT-NODES 逐节点检查能力（文本/块/对象的操作各不相同）。
+  (unless (eq operation :insert-nodes)
+    (ensure-document-operation session operation))
   (unless (member operation '(:insert-text :delete-text :replace-text
-                              :insert-object :insert-block)
+                              :insert-object :insert-block :insert-nodes)
                   :test #'eq)
     (error 'document-operation-unsupported
            :mode (session-mode session)
@@ -126,12 +128,24 @@ OWNER 标成 SESSION，SESSION-UNDO 据此判断能不能撤全局栈顶。"
          (canonical-range
            (%canonical-document-range
             document
-            (if (eq operation :insert-text)
+            (if (member operation '(:insert-text :insert-nodes) :test #'eq)
                 (or range (%session-caret-range session))
                 (%session-edit-range session range)))))
     (let ((caret-before (and state (view-state-caret state))))
       (doc:with-document-transaction (document)
        (prog1 (ecase operation
+         (:insert-nodes
+          (unless (doc:range-empty-p canonical-range)
+            (error "~s 的 RANGE 必须是空区间。" operation))
+          (unless nodes
+            (error "~s 需要至少一个节点。" operation))
+          ;; 节点来自同一棵 document 的合法片段（kill ring）。这里不再按 mode 的
+          ;; 对象白名单逐节点拒绝：buffer 文档本来就能装公式/富文本，而 tree 后端
+          ;; 会在 %SESSION-INSERT 里做结构检查并由调用方回退纯文本。
+          (let ((position (doc:document-range-start canonical-range)))
+            (let ((new (%with-session-transaction (session document)
+                         (%session-insert session position nodes))))
+              (%session-note-edit state new))))
          (:insert-text
           (%ensure-text-nodes session operation nodes)
           (unless (doc:range-empty-p canonical-range)

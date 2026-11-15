@@ -5,6 +5,14 @@
 
 ## 未发布
 
+- **surface / session 粘贴保留对象与富文本**（2026-11-16 全量审查 §2.5）：
+  - `SESSION-EDIT` 新增 `:INSERT-NODES`：整段节点（含行内对象）一次插进去，可选
+    `:ANNOTATIONS` 把片段注解按插入起点搬过去。
+  - 两个 surface yank 命令改走 `YANK-FRAGMENT-INTO-SESSION`：buffer backend 用
+    `INSERT-FRAGMENT`（对象 + decoration），tree backend 用 `:INSERT-NODES`，
+    结构不接受时回退纯文本。公式/富文本不再只粘出纯文本。
+  - `check-kill-ring` 78→83（session 粘贴公式/富文本）。
+
 - **CJK 避头点 / 避尾点**（2026-11-16 全量审查 §3.6）：
   - `%BREAKPOINT-AT` 不让收尾标点（`。、，！？；：）」』` 等）出现在行首，也不让
     起始标点（`（「『` 等）出现在行尾；断行仍只有这一处规则。
