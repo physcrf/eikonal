@@ -20,7 +20,7 @@
   ;; 缓冲区存，会话换了它自己发现不了）。还是同一条会话就别动 —— 用户在翻历史时面板
   ;; 因为重画/切回同一个锚点又走一遍这里，复位会把正在翻的位置清掉。
   (let ((changed (not (eq (frame-chat-session frame) session))))
-    (when changed (chat-goal-cancel-if-active frame))
+    (when changed (chat-goal-cancel-if-active frame) (chat-input-swap-session-draft frame session))
     (setf (frame-chat-session frame) session)
     (when changed
       (reset-chat-input-history frame))

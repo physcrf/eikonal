@@ -331,5 +331,61 @@
     (close-frame frame)
     (sleep 0.5)))
 
+;; 2026-11-16：defface 的条件子句是「第一个匹配」而不是「全部合并」。旧实现
+;; 把所有匹配子句 plist-merge，末尾的 (t ...) 兜底会把 (background dark) 覆盖掉，
+;; 内置 default / mode-line / chat-table-* 的 dark 子句全是死代码。
+(let ((spec '((((:background dark)) (:foreground "#dddddd" :background "#111111"))
+              (t (:foreground "#222222" :background "#ffffff")))))
+  (let ((eikonal.theme::*theme-display-background* :dark))
+    (let ((attrs (eikonal.theme::matching-face-attributes spec)))
+      (check "defface 暗色子句优先于末尾 t 兜底"
+             (and (string= (getf attrs :foreground) "#dddddd")
+                  (string= (getf attrs :background) "#111111"))
+             (format nil "~s" attrs))))
+  (let ((eikonal.theme::*theme-display-background* :light))
+    (let ((attrs (eikonal.theme::matching-face-attributes spec)))
+      (check "defface 亮色下取 t 兜底"
+             (and (string= (getf attrs :foreground) "#222222")
+                  (string= (getf attrs :background) "#ffffff"))
+             (format nil "~s" attrs)))))
+
+;; 2026-11-16：`<name>.lisp` 也能被发现；主题文件改过再 load-theme 会重读。
+(let* ((dir (merge-pathnames "eikonal-theme-audit/" (uiop:temporary-directory)))
+       (file (merge-pathnames "foo.lisp" dir))
+       (old-path eikonal.theme:*theme-load-path*))
+  (ensure-directories-exist file)
+  (labels ((write-theme (color)
+             (with-open-file (out file :direction :output :if-exists :supersede
+                                       :if-does-not-exist :create
+                                       :external-format :utf-8)
+               (format out "(in-package #:eikonal.theme)~%")
+               (format out "(deftheme foo \"audit theme\")~%")
+               (format out "(custom-theme-set-faces 'foo '(demo-face ((t (:foreground \"~a\")))))~%"
+                       color)
+               (format out "(provide-theme 'foo)~%"))))
+    (unwind-protect
+         (progn
+           (write-theme "#112233")
+           (setf eikonal.theme:*theme-load-path* (list dir))
+           (check "M-x list-themes 认得 <name>.lisp"
+                  (member "foo" (eikonal.theme:available-theme-names)
+                          :test #'string=)
+                  (format nil "~s" (eikonal.theme:available-theme-names)))
+           (eikonal.theme:load-theme "foo")
+           (check "首次加载：颜色是 #112233"
+                  (equal (eikonal.theme:face-attribute 'demo-face :foreground)
+                         "#112233"))
+           (sleep 1.1)                  ; file-write-date 的 1 秒粒度
+           (write-theme "#445566")
+           (eikonal.theme:load-theme "foo")
+           (check "主题文件改过再 load-theme：重读成 #445566"
+                  (equal (eikonal.theme:face-attribute 'demo-face :foreground)
+                         "#445566")
+                  (format nil "~s" (eikonal.theme:face-attribute 'demo-face :foreground))))
+      (ignore-errors (eikonal.theme:disable-theme "foo"))
+      (setf eikonal.theme:*theme-load-path* old-path)
+      (ignore-errors
+       (uiop:delete-directory-tree dir :validate t :if-does-not-exist :ignore)))))
+
 (unless (report-audit :label "主题检查")
   (uiop:quit 1))

@@ -670,7 +670,8 @@ returns :YES, :NO, :ALL or :QUIT.  Returns the number of replacements."
               (let ((count (if session
                                (query-replace-session
                                 session from to
-                                (lambda (match) (query-replace-answer nil match)))
+                                (lambda (match) (query-replace-answer nil match))
+                                :start (%query-replace-session-start session))
                                (query-replace-buffer
                                 buffer from to
                                 (lambda (match) (query-replace-answer nil match))
@@ -751,32 +752,5 @@ returns :YES, :NO, :ALL or :QUIT.  Returns the number of replacements."
           (text-offset-location (base:buffer-text buffer) offset)
         (edit:move-cursor-to-line (edit:point buffer) line column)))
     count))
-
-(define-internal-command (com-query-replace-regexp
-                 :name "Query replace regexp" :command-table global-table) ()
-  (let ((buffer (frame:current-buffer)))
-    (when buffer
-      (let ((pattern (read-minibuffer-line
-                      (eikonal.clim:frame-standard-input eikonal.clim:*application-frame*)
-                      "Regexp query replace: ")))
-        (when (and pattern (plusp (length pattern)))
-          (let ((to (read-minibuffer-line
-                     (eikonal.clim:frame-standard-input eikonal.clim:*application-frame*)
-                     (format nil "Replace ~s with: " pattern))))
-            (when to
-              (let ((count (regexp-query-replace-buffer
-                            buffer pattern to
-                            (lambda (match)
-                              (let ((answer (read-minibuffer-line
-                                             (eikonal.clim:frame-standard-input
-                                              eikonal.clim:*application-frame*)
-                                             (format nil "Replace ~s? (y/n/!/q) " match))))
-                                (cond ((null answer) :quit)
-                                      ((string-equal answer "!") :all)
-                                      ((string-equal answer "q") :quit)
-                                      ((string-equal answer "y") :yes)
-                                      (t :no))))
-                            :start (buffer-text-offset buffer))))
-                (mini:display-message "替换了 ~d 处" count)))))))))
 
 (tbl:set-key 'query-replace-regexp 'global-table '((#\q :meta)))

@@ -333,6 +333,75 @@
     (close-frame frame)
     (sleep 0.3)))
 
+;;; ---------------------------------------------------------------------------
+;;; 2026-11-16 回归：顶层块边界插入纯文本（粘贴）必须进序列化
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 旧实现把 text-run 直接插在顶层块前面。它没有 SOURCE-START/END，序列化
+;;; （原 source + 最小重写）看不见它 —— 屏幕上在、C-x C-s 后文件里没有，modified
+;;; 还是 NIL。现在 tree 后端把块边界的纯文本插入交给 markdown 登记源码插入。
+
+(defun %temp-markdown-file (text)
+  (let ((path (merge-pathnames
+               (format nil "eikonal-paste-~d.md" (random 1000000))
+               #p"/tmp/")))
+    (with-open-file (out path :direction :output :if-exists :supersede
+                              :if-does-not-exist :create)
+      (write-string text out))
+    path))
+
+(defun %slurp-file (path)
+  (with-open-file (in path)
+    (let ((text (make-string (file-length in))))
+      (read-sequence text in)
+      text)))
+
+(defun %count-substring (needle haystack)
+  (loop with count = 0
+        with start = 0
+        for at = (search needle haystack :start2 start)
+        while at
+        do (incf count)
+           (setf start (+ at (length needle)))
+        finally (return count)))
+
+(labels ((run-insert (source line column text)
+           (let* ((path (%temp-markdown-file source))
+                  (document (eikonal.base:tree-document-load path))
+                  (session (eikonal.base:make-document-session
+                            document
+                            :mode (eikonal.api:find-mode "markdown-mode")
+                            :backend :tree))
+                  (position (eikonal.document:make-document-position line column)))
+             (eikonal.base:session-edit
+              session :insert-text
+              :range (eikonal.document:make-document-range position position)
+              :nodes text)
+             (let ((serialized (eikonal.document:document-serialize
+                                document :markdown))
+                   (modified (eikonal.base:tree-document-modified-p document)))
+               (eikonal.base:tree-document-save document)
+               (values modified serialized (%slurp-file path))))))
+  (multiple-value-bind (modified serialized on-disk)
+      (run-insert (format nil "# H~%~%para one~%~%") 0 0 "PASTED")
+    (check "块边界插入：modified 为 T" modified)
+    (check "块边界插入：序列化里有 PASTED"
+           (and (search "PASTED" serialized) t)
+           (format nil "~s" serialized))
+    (check "块边界插入：文件里有 PASTED"
+           (and (search "PASTED" on-disk) t)
+           (format nil "~s" on-disk))
+    (check "块边界插入：不吞掉原文"
+           (and (search "# H" on-disk) (search "para one" on-disk) t)
+           (format nil "~s" on-disk)))
+  (multiple-value-bind (modified serialized on-disk)
+      (run-insert (format nil "# H~%~%para one~%~%") 2 8 "TAIL")
+    (declare (ignore modified))
+    (check "文档末尾插入：序列化 / 文件里都只有一份 TAIL"
+           (and (= 1 (%count-substring "TAIL" serialized))
+                (= 1 (%count-substring "TAIL" on-disk)))
+           (format nil "ser=~s file=~s" serialized on-disk))))
+
 (unless (report-audit :label "Markdown surface 命令检查") (uiop:quit 1))
 (format t "@@@ MARKDOWN-SURFACE-OK~%")
 (finish-output)

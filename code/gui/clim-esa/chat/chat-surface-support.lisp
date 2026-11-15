@@ -7,6 +7,10 @@
 
 (cl:in-package #:eikonal.editor.base)
 
+;; CHAT-GOAL-INPUT 在本文件之后加载；焦点进对话区要取消目标编辑。
+(declaim (ftype (function (t) t) chat-goal-input-mode-p)
+         (ftype (function (t) t) chat-goal-cancel-if-active))
+
 ;;; ---------------------------------------------------------------------------
 ;;; 锁与重画
 ;;; ---------------------------------------------------------------------------
@@ -58,6 +62,10 @@
 焦点沿用 `FRAME-CHAT-TRANSCRIPT-ACTIVE` 开关：GUI 的 FIND-APPLICABLE-COMMAND-TABLE
 看到它就把按键交给 `CHAT-SURFACE-TABLE`，输入框/编辑区的光标也会在这一帧重画时灭掉。"
   (when (typep frame 'eikonal)
+    ;; 进对话区就是离开输入框：目标编辑要取消并恢复草稿，否则下一次回车会把聊到
+    ;; 一半的话当成目标提交（2026-11-16 全量审查）。
+    (when (chat-goal-input-mode-p frame)
+      (chat-goal-cancel-if-active frame))
     ;; 面板被 Escape 收起来时，先把聊天列放回来，否则焦点标记指向一块看不见的窗格。
     (unless (frame-chat-visible-p frame)
       (set-chat-visible frame t))

@@ -374,6 +374,11 @@ LEFT 是缓冲区名（*scratch*）或文件/文件夹路径，RIGHT 是主模�
                       :documentation "输入框用途：NIL 普通消息，:GOAL 输入目标。")
    (chat-input-intent-draft :accessor frame-chat-input-intent-draft :initform nil
                             :documentation "进入 GOAL 用途前的输入框草稿；取消时恢复。")
+   ;; 输入框只有一块，会话却有多条：切会话时把当前草稿按会话存起来、把目标会话的
+   ;; 草稿放回去，别让 A 的半句话在 B 里被回车发出去（2026-11-16 全量审查）。
+   (chat-input-drafts :accessor frame-chat-input-drafts
+                      :initform (make-hash-table :test #'eq)
+                      :documentation "会话 -> 输入框草稿；切会话时换进换出。")
    ;; 输入框的展开状态：发出去之后收成一行（有目标等任务时那一行换成任务条），
    ;; 点任务条 / C-M-R 再展回三行。见 CHAT-COMPOSER 与 CHAT-TASK-BAR。
    (chat-composer-expanded-p :accessor frame-chat-composer-expanded-p :initform t

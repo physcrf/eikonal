@@ -85,27 +85,11 @@
     (handler-bind ((warning #'muffle-warning))
       (handler-case
           (progn
-            (ql:quickload "eikonal.package" :silent t)
-            ;; Default (EIKONAL_PACKAGE_AUTO_LOAD=all) discovers runtime packages
-            ;; under this directory / EIKONAL_PACKAGE_PATH and loads requirements
-            ;; recursively; none/selected is dispatched here too.  The lookup must
-            ;; be at run time: run.lisp is LOADed as source, so EIKONAL.PACKAGE
-            ;; only appears after the QL:QUICKLOAD above.
-            (let ((startup (find-symbol "PACKAGE-STARTUP" "EIKONAL.PACKAGE")))
-              (when (and startup (fboundp startup))
-                (let* ((loaded (funcall startup))
-                       (name-of (find-symbol "PACKAGE-DESC-NAME" "EIKONAL.PACKAGE"))
-                       (version-of (find-symbol "PACKAGE-DESC-VERSION" "EIKONAL.PACKAGE"))
-                       (directory-of (find-symbol "PACKAGE-DESC-DIRECTORY" "EIKONAL.PACKAGE")))
-                  (when (and name-of (fboundp name-of))
-                    (format t "~&=== 已加载的 eikonal 包（~d 个，发现路径 ~a）===~%"
-                            (length loaded)
-                            (or (uiop:getenv "EIKONAL_PACKAGE_PATH") "(默认)"))
-                    (dolist (package loaded)
-                      (format t "  ~10a ~6a ~a~%"
-                              (funcall name-of package)
-                              (or (and version-of (funcall version-of package)) "?")
-                              (or (and directory-of (funcall directory-of package)) "?"))))))))
+            (ql:quickload "eikonal.package" :silent t))
+          ;; Auto-load and the lock check happen in EIKONAL's RUN-PACKAGE-STARTUP,
+          ;; after the init file.  Calling PACKAGE-STARTUP here first would make
+          ;; EIKONAL_PACKAGE_AUTO_LOAD / config.lisp settings useless for this
+          ;; launch (2026-11-16 review).
         (error (c)
           (format t "~&=== PACKAGES-FAILED: ~a ===~%" c)
           (uiop:quit 5))))))

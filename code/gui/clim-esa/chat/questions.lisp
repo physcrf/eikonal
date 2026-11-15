@@ -51,7 +51,7 @@
 ;;; 一个问题、一次问答
 ;;; ---------------------------------------------------------------------------
 
-(defstruct (pending-question (:constructor %make-pending-question (request)))
+(defstruct (pending-question (:constructor %make-pending-question (request &optional (session nil))))
   "正在问人的那一问：请求、答案、取消标志，以及**选择框的当前状态**。
 
   * REQUEST —— 后端交过来的整份请求（一问或多问）；
@@ -62,6 +62,9 @@
   * ABORTED-P —— 回合那边已经不等了（超时、打断、窗口关掉）。选择框读键时每 0.2 秒
     看一次这个标志，看到就收起；否则模型早走了，界面还停在模态框里吃键。"
   (request nil :read-only t)
+  ;; 提问的会话（不一定是 frame 当前显示的那条）：卡片要写回它，不能写进用户后来
+  ;; 切过去的另一条对话（2026-11-16 全量审查）。
+  (session nil :read-only t)
   (answer nil)
   (cancelled-p nil)
   (aborted-p nil)

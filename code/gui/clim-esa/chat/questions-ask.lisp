@@ -105,12 +105,15 @@
       (read-question-choice frame pane pending index count question)
       (read-free-text-question pane index count question)))
 
-(defun answer-request-in-panel (frame request)
+(defun answer-request-in-panel (frame request &optional asking-session)
   "在 FRAME 上把 REQUEST 问完，返回回答 plist（用户取消时返回 NIL）。
+
+ASKING-SESSION 是**提问的会话**：frame 当前显示的可能是另一条（回合跑着时切了标签），
+问题卡片要写回提问那条，不能写进别人家（2026-11-16 全量审查）。
 
 只能在 **frame 线程**上调（读键）。"
   (let ((pane (eikonal.clim:frame-standard-input frame))
-        (session (frame-chat-session frame))
+        (session (or asking-session (frame-chat-session frame)))
         (pending (frame-user-question frame)))
     (unless (typep pane 'eikonal.clim:standard-extended-input-stream)
       ;; 没地方读键（没有迷你缓冲的窗口）：当作答不了。
@@ -119,7 +122,9 @@
     (when session
       (eikonal.chat:chat-append-message session :assistant (question-card-text request)
                                 :kind :question)
-      (refresh-chat-transcript frame))
+      ;; 只有正在显示这条会话时才重画；否则会把用户正看的另一条刷掉。
+      (when (eq session (frame-chat-session frame))
+        (refresh-chat-transcript frame)))
     (unwind-protect
          (let ((answers '()))
            (loop for question across (getf request :questions)
@@ -187,7 +192,8 @@ the full hour before giving up."
          (pending (and (typep frame 'eikonal) (frame-user-question frame))))
     (when pending
       (setf (pending-question-answer pending)
-            (answer-request-in-panel frame (pending-question-request pending)))
+            (answer-request-in-panel frame (pending-question-request pending)
+                                     (pending-question-session pending)))
       ;; 取消也算「答完了」：等着的那个线程看到 cancelled-p 就去拒绝那一问。
       (setf (pending-question-cancelled-p pending) (null (pending-question-answer pending)))
       (%advance-question-queue frame pending))))
@@ -231,7 +237,7 @@ ABORT-P 是后端给的一个谓词：为真表示**这一问已经被中止**�
     (unless (eq (ignore-errors (eikonal.clim:frame-state frame)) :enabled)
       ;; 窗口已经不在了（关掉之后 frame 会 :DISOWNED）：答不了。
       (return-from answer-user-questions nil))
-    (let ((pending (%make-pending-question request))
+    (let ((pending (%make-pending-question request session))
           (deadline (+ (get-universal-time) (user-question-timeout)))
           (show nil))
       ;; One frame, one visible question: a second turn's question waits in the

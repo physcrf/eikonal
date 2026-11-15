@@ -704,6 +704,38 @@
                        (eikonal.editor.base:document-surface-content-height pane)
                        (eikonal.editor.base::document-surface-scroll-limit pane)
                        (length (eikonal.chat:chat-session-messages chat-session)))))
+      ;; 2026-11-16 全量审查回归：`C-c C-e` / 状态行 `↓` / `M-x chat-scroll-to-bottom`
+      ;; 共用的 CHAT-SCROLL-TRANSCRIPT-TO-BOTTOM 在 T8c-3 随旧窗格被删，三个调用点
+      ;; 却留着；这里从「翻上去」的状态执行它，断言真的回到上限并重新跟底。
+      (setf (eikonal.editor.base::chat-transcript-surface-follow-p pane) nil)
+      (eikonal.editor.base::document-surface-scroll pane -160)
+      (sleep 0.2)
+      (check "回到底部之前先翻上去"
+             (< (eikonal.base:view-state-scroll
+                 (eikonal.base:session-view-state
+                  (eikonal.editor.base::document-surface-session pane)))
+                (eikonal.editor.base::document-surface-scroll-limit pane)))
+      (eikonal.editor.base::chat-scroll-transcript-to-bottom frame)
+      (sleep 0.2)
+      (check "回到底部：滚到上限并重新跟底"
+             (let ((scroll (eikonal.base:view-state-scroll
+                            (eikonal.base:session-view-state
+                             (eikonal.editor.base::document-surface-session pane))))
+                   (limit (eikonal.editor.base::document-surface-scroll-limit pane)))
+               (and (eikonal.editor.base::chat-transcript-surface-follow-p pane)
+                    (>= scroll limit)))
+             (format nil "follow=~s scroll=~a limit=~a"
+                     (eikonal.editor.base::chat-transcript-surface-follow-p pane)
+                     (eikonal.base:view-state-scroll
+                      (eikonal.base:session-view-state
+                       (eikonal.editor.base::document-surface-session pane)))
+                     (eikonal.editor.base::document-surface-scroll-limit pane)))
+      ;; 2026-11-16 全量审查回归：对话区里按未绑定的可打印字符会映射到
+      ;; COM-CHAT-TRANSCRIPT-IGNORE；T8c 迁移时命令被删、映射还在，按一个字母就
+      ;; 执行一个不存在的函数。
+      (check "对话区未绑定字符的 no-op 命令已定义"
+             (and (fboundp 'eikonal.editor.base::com-chat-transcript-ignore)
+                  (null (eikonal.editor.base::com-chat-transcript-ignore))))
       ;; 前面的复制测试把光标留在文档开头 —— 挪到末尾，才有得往上走。
       (eikonal.editor.base:document-surface-set-caret
        pane (eikonal.document:document-end-position

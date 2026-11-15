@@ -404,8 +404,39 @@ NODES 只接文字，接在起点格后面。
       (t
        (%tree-block-edit-span document block start end nodes)))))
 
+(defun %tree-block-boundary-p (document index)
+  "INDEX 是不是顶层块边界（块节点之前、节点数处、或空文档）。
+
+顶层普通段落是 text-run（不是 block），插在它们里面的路径已经能靠行重建写回；
+只有块边界前的插入会落到「没有 SOURCE-START 的顶层 text 节点」上，序列化会丢。
+"
+  (let ((count (doc:document-node-count document)))
+    (or (zerop count)
+        (>= index count)
+        (eq (doc:node-kind (doc:document-node-at document index)) :block))))
+
 (defun %tree-document-insert (document position nodes)
   "在 POSITION 插入 NODES，返回插入后的位置；POSITION 可以在 run 内部。"
+  ;; 一个 text-run 里带换行是文本后端的写法；树文档的一行是一个节点，必须拆开，
+  ;; 否则块内插入会造出「一行里含换行」的节点，排版和序列化都对不上。
+  (setf nodes
+        (loop for node in nodes
+              append (if (and (eq (doc:node-kind node) :text)
+                              (find #\Newline (doc:node-text node)))
+                         (%text-nodes (doc:node-text node))
+                         (list node))))
+  ;; 顶层块边界前插纯文本：格式 codec 知道源码怎么拼（markdown 登记一条插入），
+  ;; 让它先接。否则新 text 节点没有源码区间，序列化时会被静默丢掉
+  ;; （2026-11-16：打开 .md 光标停在 0:0，粘贴一段文字，保存后文件里没有）。
+  (when (and (plusp (length nodes))
+             (%text-nodes-p nodes)
+             (not (%nested-position-p position))
+             (zerop (doc:document-position-offset position))
+             (%tree-block-boundary-p document (doc:document-position-index position)))
+    (let ((text (%text-document-nodes-text nodes)))
+      (when (plusp (length text))
+        (let ((new (doc::tree-document-insert-text document position text)))
+          (when new (return-from %tree-document-insert new))))))
   (when (%nested-position-p position)
     (let ((position (%canonical-document-position document position)))
       (return-from %tree-document-insert

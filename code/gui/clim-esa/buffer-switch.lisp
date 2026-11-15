@@ -344,10 +344,17 @@ UNIQUE-BUFFER-NAME）。"
 (eikonal.editor.base:define-command (com-close-buffer :name "Close buffer"
                                        :command-table eikonal) ()
   "关掉当前缓冲区。"
-  (let ((buffer (frame:current-buffer)))
-    (if buffer
-        (close-buffer buffer eikonal.clim:*application-frame* :confirm t)
-        (mini:display-message "没有可关闭的缓冲区"))))
+  ;; `.md`/`.eikon` 是 tree document，不在 FRAME:BUFFERS 里：FRAME:CURRENT-BUFFER 会
+  ;; 回落到别的缓冲区，C-M-W 于是关错对象。这里明确拒绝，让用户用 C-x b 切走。
+  (let* ((session (handler-case (current-document-session) (error () nil)))
+         (document (and session (eikonal.base:session-document session))))
+    (if (and document (typep document 'eikonal.base:tree-document))
+        (mini:display-message
+         "这是 .md/.eikon 文档标签：用 C-x b 切到别的缓冲区，别按 C-M-W 关错缓冲区")
+        (let ((buffer (frame:current-buffer)))
+          (if buffer
+              (close-buffer buffer eikonal.clim:*application-frame* :confirm t)
+              (mini:display-message "没有可关闭的缓冲区"))))))
 
 (eikonal.editor.base:define-command (com-next-buffer :name "Next buffer" :command-table eikonal)
     ((count 'integer :default 1 :prompt "count"))

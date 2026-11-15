@@ -2,6 +2,10 @@
 ;;; 窗格类见 CHAT.LISP。
 (cl:in-package #:eikonal.editor.base)
 
+;; CHAT-STATUS.LISP / CHAT-COMMANDS.LISP 在本文件之后加载；回到底部这条命令要顺带
+;; 刷新底下那行状态，这里先声明签名，免得编译期报未定义。
+(declaim (ftype (function (t) t) refresh-chat-status))
+
 ;;; ---------------------------------------------------------------------------
 ;;; 主聊天面板的 document surface 桥（Phase G）
 ;;; ---------------------------------------------------------------------------
@@ -240,6 +244,26 @@ SKIP-GROUP-HEADER 为真时跳过打头的 `:GROUP-HEADER` 行（展开的过程
         (when state
           (setf (eikonal.base:view-state-scroll state) limit))))
     limit))
+
+(defun chat-scroll-transcript-to-bottom (frame)
+  "把聊天面板回到最新一条（状态行 `↓` / `C-c C-e` / M-x 命令共用）。
+
+把光标放到文档末尾、重新打开跟底，再把滚动量放到内容底部，最后重画并刷新状态行。
+旧实现随 T8c-3 的旧自绘窗格一起被删掉（`cc0b044d`），三个调用点却留了下来；
+2026-11-16 全量审查把它们补回来。
+"
+  (when (typep frame 'eikonal)
+    (let ((pane (frame-chat-transcript-surface-pane frame)))
+      (when (and pane (document-surface-session pane))
+        (let* ((session (document-surface-session pane))
+               (document (eikonal.base:session-document session)))
+          (setf (eikonal.base:view-state-caret
+                 (eikonal.base:session-view-state session))
+                (eikonal.document:document-end-position document)
+                (chat-transcript-surface-follow-p pane) t)
+          (chat-transcript-surface-scroll-bottom pane)
+          (eikonal.clim:redisplay-frame-pane frame pane :force-p t))))
+    (refresh-chat-status frame)))
 
 (defun chat-transcript-surface-refresh (frame)
   "流式/新消息后刷新主聊天 surface 的 document；**session 不换**。

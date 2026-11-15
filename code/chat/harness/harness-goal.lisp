@@ -225,12 +225,16 @@ realm 里，服务标签属于那个 realm 的上下文；agent 的 preset 树�
 
 回合跑着时返回 NIL 的第二个值 `:running' —— 命令入口据此拒绝，不让两条
 `SESSION-APPEND' 在同一份日志上交错。"
-  (or (backend-agent backend session)
-      (if (eq (chat:chat-session-state session) :running)
-          (values nil :running)
-          (progn
-            (chat:chat-backend-open backend session)
-            (values (backend-agent backend session) nil)))))
+  ;; **先看回合状态，再取现成 agent**：回合跑着时 backend-agent 一定非 NIL，放在
+  ;; `or` 第一支会把 `:running` 的拒绝整个短路掉。另外 `or` 对最后一支只传回主值，
+  ;; 就算走到 (VALUES NIL :RUNNING)，第二值也会被丢掉。用 COND 逐支给多值。
+  (cond
+    ((eq (chat:chat-session-state session) :running)
+     (values nil :running))
+    ((backend-agent backend session))
+    (t
+     (chat:chat-backend-open backend session)
+     (values (backend-agent backend session) nil))))
 
 (defun %goal-ref (goal)
   (list :id (getf goal :id) :revision (getf goal :revision)))

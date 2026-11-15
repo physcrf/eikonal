@@ -5,6 +5,38 @@
 
 ## 未发布
 
+- **全量审查修复**（`eikonal-review-2026-11-16-full.md`）：
+  - 聊天：恢复 `C-c C-e` / 状态行 `↓` / `M-x chat-scroll-to-bottom` 调用的
+    `CHAT-SCROLL-TRANSCRIPT-TO-BOTTOM`（T8c 删旧窗格时被删、调用点没删）；补
+    `COM-CHAT-TRANSCRIPT-IGNORE`（对话区未绑定字符原来执行一个不存在的函数）；
+    回合跑着时目标/计划命令真的拒绝（`%COMMAND-AGENT` 的 `or` 先短路、还会丢第二值）；
+    焦点进对话区取消目标输入并恢复草稿；输入框草稿按会话存取，切会话不再把 A 的
+    半句话带进 B；模型提问/审批卡片写回**提问的会话**，不再写进用户后切到的那条。
+  - 编辑/文件：`.md`/`.eikon` 顶层块边界插入纯文本（粘贴）登记源码插入，保存不再
+    静默丢；表格单元格重建保留其他格的 `\|` 转义与粗体/代码/链接标记；tree 文档上
+    `C-x C-r` 重读的是这份文档、`C-M-W` 不再关掉上一个缓冲区；Lisp 模式的包名/
+    defun 扫描遇到未闭合 form 只停不抛，未闭合 `.lisp` 打开不再打断 font-lock。
+  - 搜索：surface 上的 `M-r` 从光标处开始；`M-q` 在 tree session 上走 session 替换，
+    不再作用到错的缓冲区。
+  - 审计：`check-chat-surface` 119→122、`check-chat-input` 74→77、
+    `check-chat-harness` 65→68、`check-chat-questions` 47→48、
+    `check-isearch` 21→23、`check-lisp-mode` 55→57、`check-main-surface` 116→121、
+    `check-markdown-surface` 24→27。
+  - 新增文件：`code/document/tree-insert-protocol.lisp`、
+    `code/gui/clim-esa/chat/chat-input-drafts.lisp`、
+    `code/gui/clim-esa/isearch-session-replace.lisp`、
+    `code/gui/clim-esa/isearch-regexp-session.lisp`（都从触到文件大小棘轮的文件拆出）。
+  - eikonal.markdown：表格单元格改用 `TREE-INLINE-MARKDOWN` + 转义 `|` 重建；新插入
+    的顶层文本节点不再被 `:APPEND` 重复写一遍。
+  - 主题：`DEFFACE` 条件子句改为「第一个匹配」（暗色子句不再被末尾 `(t ...)` 覆盖）；
+    `M-x list-themes` 认得 `<name>.lisp`；主题文件改过再 `load-theme` 会重读。
+  - 启动：`run.lisp` 不再抢先调 `PACKAGE-STARTUP`，自动加载/锁检查回到 init-file
+    之后的 `RUN-PACKAGE-STARTUP`；`config.lisp` 里的 auto-load 设置对本次启动生效。
+  - 对话清单：删除确认从 `:INITIAL "no"` 改为 `:DEFAULT "no"`（敲 y 不再得到 "noy"）。
+  - Verified: `./dev/check-all.sh --full` 143/143（01:04:45–01:09:07，262s，0 失败
+    0 重试）；`make test-fast` 2.4s；`eikonal.markdown` `make test` 5 个文件全过；
+    `check-style` 477 文件 0 问题；深色/对比色 table 像素基线按 defface 首匹配重建。
+
 - **第二轮审查修复**（`eikonal-review-2026-11-15-round2.md`）：
   - 目标输入：`M-x goal` 从编辑器/`*Chats*` 调时，命令事务开在别的 document 上，
     输入框改写会报「事务不能跨 document 嵌套」。`CHAT-INPUT-CLEAR` / `SET-TEXT`

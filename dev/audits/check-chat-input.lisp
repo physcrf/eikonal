@@ -536,6 +536,18 @@
                 (check "目标取消能挂起外层事务并恢复草稿"
                        (and (null (eikonal.editor.base::frame-chat-input-intent frame))
                             (string= "draft" (eikonal.base:buffer-text buffer)))))
+              ;; 2026-11-16：焦点去对话区 = 离开输入框，必须取消目标编辑并恢复草稿。
+              (eikonal.editor.base::chat-input-set-text buffer "draft2" frame)
+              (eikonal.editor.base::chat-goal-begin-edit frame)
+              (eikonal.editor.base::chat-transcript-buffer-focus frame)
+              (check "焦点进对话区会取消目标模式并恢复草稿"
+                     (and (null (eikonal.editor.base::frame-chat-input-intent frame))
+                          (string= "draft2" (eikonal.base:buffer-text buffer))
+                          (eq :transcript (eikonal.editor.base::focus-target-kind
+                                           (eikonal.editor.base::focus-target frame)))))
+              ;; 后面那条回车用例预期草稿是 "draft"；把状态放回去。
+              (eikonal.editor.base::chat-input-focus frame)
+              (eikonal.editor.base::chat-input-set-text buffer "draft" frame)
               ;; 回车：仍然是输入框提交，但不走 SEND-CHAT-MESSAGE；成功后恢复草稿。
               (let ((old-backend (eikonal.chat:chat-session-backend session)))
                 (unwind-protect
@@ -549,6 +561,20 @@
                                    (null (eikonal.editor.base::frame-chat-input-intent frame))
                                    (string= "draft" (eikonal.base:buffer-text buffer)))))
                   (setf (eikonal.chat:chat-session-backend session) old-backend)))
+
+              ;; 2026-11-16：切会话时输入框草稿按会话存取，A 的半句话不能跟到 B。
+              (let ((other (eikonal.chat:make-chat-session)))
+                (setf (eikonal.editor.base::frame-chat-session frame) session)
+                (eikonal.editor.base::chat-input-set-text buffer "draft-A" frame)
+                (eikonal.editor.base::chat-input-swap-session-draft frame other)
+                (check "切到新会话：A 的草稿没有跟过去"
+                       (string= "" (eikonal.base:buffer-text buffer))
+                       (format nil "~s" (eikonal.base:buffer-text buffer)))
+                (setf (eikonal.editor.base::frame-chat-session frame) other)
+                (eikonal.editor.base::chat-input-swap-session-draft frame session)
+                (check "切回原会话：A 的草稿回来了"
+                       (string= "draft-A" (eikonal.base:buffer-text buffer))
+                       (format nil "~s" (eikonal.base:buffer-text buffer))))
 
               ;; flat -> position -> flat 对每个偏移都要闭合（换行/末尾在内）。
               (eikonal.editor.base::chat-input-set-text buffer (format nil "ab~%cd~%") frame)

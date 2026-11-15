@@ -28,6 +28,8 @@
                ;; 事务：document 的每次编辑都是一个事务（见 TRANSACTION.LISP）。
                (:file "transaction")
                (:file "simple-document")
+               ;; 树文档的「源码感知文本插入」钩子（从 simple-document 拆出）。
+               (:file "tree-insert-protocol")
                ;; 变更通知（NOTE-DOCUMENT-CHANGE）从 SIMPLE-DOCUMENT 拆出来：
                ;; 读 %LISTENERS / DOCUMENT-REVISION，必须排在它之后、UNDO 之前。
                (:file "notify")

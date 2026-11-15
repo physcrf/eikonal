@@ -1051,6 +1051,87 @@
      (uiop:delete-directory-tree root :validate t :if-does-not-exist :ignore))))
 
 ;;; ---------------------------------------------------------------------------
+;;; 7. tree 文档的 C-x C-r / C-M-W 不碰「上一个缓冲区」（2026-11-16 回归）
+;;; ---------------------------------------------------------------------------
+;;;
+;;; `.md` 是 tree document，不在 FRAME:BUFFERS 里，FRAME:CURRENT-BUFFER 会回落到
+;;; 上一个缓冲区。旧实现下：
+;;;   * 在 b.md 上按 C-x C-r 会重读 a.txt，a.txt 未保存的改动无声消失；
+;;;   * 按 C-M-W 会去关 a.txt。
+;;; 现在 revert 按当前 session 的 tree document 路径重装，close 明确拒绝。
+
+(let* ((dir (merge-pathnames "eikonal-revert-tree-audit/"
+                             (uiop:temporary-directory)))
+       (txt (merge-pathnames "a.txt" dir))
+       (md (merge-pathnames "b.md" dir))
+       (frame (eikonal.clim:make-application-frame
+               'eikonal.editor.base::eikonal))
+       (process (eikonal.clim.sys:make-process
+                 (lambda () (eikonal.clim:run-frame-top-level frame))
+                 :name "audit tree revert")))
+  (ensure-directories-exist txt)
+  (with-open-file (out txt :direction :output :if-exists :supersede
+                           :if-does-not-exist :create :external-format :utf-8)
+    (write-string (format nil "alpha~%") out))
+  (with-open-file (out md :direction :output :if-exists :supersede
+                          :if-does-not-exist :create :external-format :utf-8)
+    (write-string (format nil "# H~%~%para~%") out))
+  (unwind-protect
+       (progn
+         (wait-until (lambda () (eikonal.editor.base::editor-window frame)))
+         (wait-until (lambda () (ignore-errors (eikonal.clim:frame-panes frame))))
+         (sleep 0.5)
+         (let ((eikonal.clim:*application-frame* frame))
+           (eikonal.editor.base::open-path (namestring txt))
+           (sleep 0.4)
+           (let* ((pane (eikonal.editor.base::frame-main-surface-pane frame))
+                  (buffer (eikonal.editor.base::buffer-of-pane pane)))
+             (eikonal.document:document-insert
+              buffer
+              (eikonal.document:document-end-position buffer)
+              (list (eikonal.document:make-text-run "UNSAVED")))
+             (check "a.txt 有未保存改动"
+                    (eikonal.base:buffer-modified-p buffer))
+             (eikonal.editor.base::open-path (namestring md))
+             (sleep 0.4)
+             (let* ((pane (eikonal.editor.base::frame-main-surface-pane frame))
+                    (session (eikonal.editor.base:document-surface-session pane))
+                    (document (and session (eikonal.base:session-document session))))
+               (check "b.md 打开在 tree document 上"
+                      (typep document 'eikonal.base:tree-document))
+               (eikonal.editor.base::com-revert-buffer)
+               (sleep 0.4)
+               (check "C-x C-r 后 a.txt 的未保存改动还在"
+                      (and (member buffer (eikonal.esclados.frame:buffers frame) :test #'eq)
+                           (search "UNSAVED" (eikonal.base:buffer-text buffer))
+                           (eikonal.base:buffer-modified-p buffer))
+                      (format nil "~s" (eikonal.base:buffer-text buffer)))
+               (let* ((pane (eikonal.editor.base::frame-main-surface-pane frame))
+                      (session (eikonal.editor.base:document-surface-session pane))
+                      (document (and session (eikonal.base:session-document session))))
+                 (check "C-x C-r 重读的是 b.md，内容不变"
+                        (and (typep document 'eikonal.base:tree-document)
+                             (equal (eikonal.base:tree-document-path document) md)
+                             (let ((text (eikonal.document:document-plain-text document)))
+                               (and (search "H" text) (search "para" text))))
+                        (format nil "path=~s text=~s"
+                                (and document (eikonal.base:tree-document-path document))
+                                (and document
+                                     (eikonal.document:document-plain-text document)))))
+               (eikonal.editor.base::com-close-buffer)
+               (check "C-M-W 在 tree 文档上不会关掉 a.txt"
+                      (member buffer (eikonal.esclados.frame:buffers frame) :test #'eq)
+                      (format nil "buffers=~s"
+                              (mapcar (lambda (b) (ignore-errors
+                                                    (eikonal.esclados.utils:name b)))
+                                      (eikonal.esclados.frame:buffers frame))))))))
+    (ignore-errors (eikonal.clim:frame-exit frame))
+    (sleep 0.5)
+    (ignore-errors (wait-frame-process process))
+    (ignore-errors
+     (uiop:delete-directory-tree dir :validate t :if-does-not-exist :ignore))))
+
+;;; ---------------------------------------------------------------------------
 ;;; 汇总
 ;;; ---------------------------------------------------------------------------
 

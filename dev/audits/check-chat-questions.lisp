@@ -323,6 +323,12 @@
   (check "没会话时既不报错也答 NIL"
          (null (eikonal.chat:chat-session-note-awaiting-user nil t))))
 
+;; 2026-11-16：问题卡片要写回**提问的会话**，pending 必须记住它。
+(let* ((session (eikonal.chat:make-chat-session))
+       (pending (eikonal.editor.base::%make-pending-question *choice-request* session)))
+  (check "pending 记住提问的会话"
+         (eq (eikonal.editor.base::pending-question-session pending) session)))
+
 (format t "~&@@@ 通过 ~a，失败数 = ~a~%@@@ DONE~%"
         (- *checks* *failures*) *failures*)
 (finish-output)

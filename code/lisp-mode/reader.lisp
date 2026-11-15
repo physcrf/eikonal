@@ -8,6 +8,17 @@
                      (member character +space-chars+ :test #'char=))
                    text :start start))
 
+(defun %read-form-at (text start eof)
+  "Read one top-level form at START; answer (VALUES FORM END).
+
+遇到 EOF 或 reader error 时返回 EOF 哨兵（第二值是 START）——扫描器只回答「读到哪儿」，
+不能让「缓冲区里正有一个没写完的 form」这种日常状态把 font-lock / 包名跟踪打断。
+求值那条路（%READ-BUFFER-FORMS）仍照旧把错误包成带位置的 EVAL-READ-ERROR。
+"
+  (handler-case
+      (read-from-string text nil eof :start start)
+    (error () (values eof start))))
+
 (defun read-buffer-form (text point)
   "Answer (VALUES START END) of the top-level form that contains POINT.
 
@@ -23,7 +34,7 @@ the answer is the source span, not the form."
         (when (or (null start) (>= start length))
           (return (if last (values (car last) (cdr last)) (values 0 0))))
         (multiple-value-bind (form end)
-            (read-from-string text nil eof :start start)
+            (%read-form-at text start eof)
           (when (eq form eof)
             (return (if last (values (car last) (cdr last)) (values 0 0))))
           (when (<= point end)
@@ -43,7 +54,7 @@ the answer is the source span, not the form."
         (when (or (null start) (>= start length))
           (return package))
         (multiple-value-bind (form end)
-            (read-from-string text nil eof :start start)
+            (%read-form-at text start eof)
           (when (eq form eof)
             (return package))
           (when (and (consp form)

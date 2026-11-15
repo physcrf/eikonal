@@ -760,6 +760,36 @@ USAGE 是这条回复报的用量样本，默认只有输入与输出两项 —�
     (check "装树锁被持有期间读 AGENTS 不阻塞"
            (null (eikonal.chat.harness::backend-agent backend nil)))))
 
+;;; ---------------------------------------------------------------------------
+;;; 回合跑着时目标 / 计划命令必须拒绝（2026-11-16 全量审查回归）
+;;; ---------------------------------------------------------------------------
+;;;
+;;; %COMMAND-AGENT 原先把「取现成 agent」放在 `or` 第一支：回合跑着时 agent 一定
+;;; 非 NIL，`:running` 的拒绝根本走不到；就算走到，`or` 也会把第二值丢掉。这里直接
+;;; 塞一个假 agent 并把会话置成 :RUNNING，断言命令泛函给的是「等它答完」而不是去写
+;;; 会话日志。
+
+(let* ((backend (make-instance 'eikonal.chat.harness:harness.chat.backend
+                               :profile :minimal))
+       (session (eikonal.chat:make-chat-session)))
+  (setf (eikonal.chat:chat-session-state session) :running)
+  (setf (eikonal.chat.harness::backend-agent backend session) :fake-agent)
+  (multiple-value-bind (agent state)
+      (eikonal.chat.harness::%command-agent backend session)
+    (check "回合跑着时 %COMMAND-AGENT 返回 NIL + :RUNNING"
+           (and (null agent) (eq state :running))
+           (format nil "agent=~s state=~s" agent state)))
+  (multiple-value-bind (text error-p)
+      (eikonal.chat:chat-backend-goal-command backend session (list :action :show))
+    (check "回合跑着时目标命令被拒绝（而不是改目标）"
+           (and error-p (search "回合还在跑" text))
+           text))
+  (multiple-value-bind (text error-p)
+      (eikonal.chat:chat-backend-set-plan-mode backend session t)
+    (check "回合跑着时计划模式命令被拒绝"
+           (and error-p (search "回合还在跑" text))
+           text)))
+
 (format t "~&@@@ 通过 ~a，失败数 = ~a~%@@@ DONE~%" (- *checks* *failures*) *failures*)
 (finish-output)
 ;; 有失败就非零退出：CHECK-ALL 只看退出码。

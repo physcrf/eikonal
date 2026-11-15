@@ -112,8 +112,10 @@
           (when (uiop:directory-exists-p candidate)
             (setf files
                   (nconc files
-                         (directory (merge-pathnames "*-theme.lisp" candidate))))))))
-    files))
+                         (directory (merge-pathnames "*-theme.lisp" candidate))
+                         ;; LOAD-THEME 也认 <name>.lisp；列表/补全要跟它一致。
+                         (directory (merge-pathnames "*.lisp" candidate))))))))
+    (remove-duplicates files :test #'equal)))
 
 (defun available-theme-names ()
   "查找路径里能看见的主题名，包含已经加载但文件已不在的主题。"

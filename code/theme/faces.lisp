@@ -168,10 +168,12 @@ SPEC 为 NIL 表示空；以关键字开头表示无条件属性；否则按项�
     (t nil)))
 
 (defun matching-face-attributes (spec)
-  "按当前显示从规范化的 SPEC 里挑出匹配项，按出现顺序叠加。"
-  (let ((attributes '()))
-    (dolist (entry (normalize-face-spec spec) attributes)
-      (destructuring-bind (conditions attrs) entry
-        (when (face-conditions-match-p conditions)
-          (setf attributes (plist-merge attributes attrs)))))))
+  "按当前显示从规范化的 SPEC 里挑出**第一个**匹配子句的属性。
+
+这是 Emacs face-spec 的语义：`((background dark) ...)` 后面跟 `(t ...)` 兜底时，
+暗色下取前者、不再让无条件的 t 把前者覆盖掉。主题叠加仍在 face-settings 层做。
+"
+  (loop for (conditions attrs) in (normalize-face-spec spec)
+        when (face-conditions-match-p conditions)
+          return attrs))
 

@@ -119,7 +119,9 @@
            (format nil "删除「~a」？进废纸篓，之后还能恢复（yes/no）："
                    (eikonal.chat:chat-session-display-title session))
            :completions '("yes" "no")
-           :initial "no")
+           ;; :INITIAL 会真的把 "no" 插进输入行；用户按提示敲 y 得到 "noy"，
+           ;; 删除被当成取消。这里要的是「空回车 = no」的默认值。
+           :default "no")
         (cond
           (cancelled-p (chats-message "取消"))
           ((member (string-downcase (string-trim '(#\Space) text))

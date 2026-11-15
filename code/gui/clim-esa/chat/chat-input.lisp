@@ -679,6 +679,16 @@ DOCUMENT-SURFACE-SET-CARET；这里原来只有 CHAT-INPUT-FOCUS，于是点输�
       ;; 落进当前输入框，不再需要一份 chat 专用实现。
       (list 'com-document-editor-insert character))))
 
+(eikonal.editor.base:define-internal-command (com-chat-transcript-ignore
+                                               :name "Ignore a key in the chat transcript"
+                                               :command-table global-table) ()
+  "焦点在对话区时吞掉未绑定的可打印字符（什么都不做）。
+
+COMMAND-FOR-UNBOUND-GESTURES 把这类按键映射到本命令；T8c 迁移时命令随旧窗格被删，
+映射还在，于是按一个字母会执行一个不存在的函数（2026-11-16 全量审查）。
+"
+  nil)
+
 (eikonal.editor.base:define-internal-command (com-chat-refresh :name "Refresh the chat panel"
                                                ;; global-table 的道理同
                                                ;; COM-ANSWER-USER-QUESTION：这条命令由

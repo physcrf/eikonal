@@ -146,6 +146,8 @@
                (:file "chat/chat-input")
                ;; 输入框的失效接口（:line / :text / :focus），从 chat-input 拆出（ratchet）。
                (:file "chat/chat-input-invalidate")
+               ;; 切会话时的输入框草稿（从 chat-input 拆出，ratchet）。
+               (:file "chat/chat-input-drafts")
                ;; M-x goal 的输入框用途（占位提示 / 回车提交目标 / Esc 恢复草稿）。
                ;; 拆出是为了 chat-input.lisp 不再长过文件大小棘轮。
                (:file "chat/chat-goal-input")
@@ -162,8 +164,12 @@
                (:file "chat/chat-list-commands")
                ;; 清单的 M-x 入口、用户命令与键位（从 chat-list-commands 拆出）。
                (:file "chat/chat-list-keys")
+               ;; 查询替换的「从光标处开始」起点（从 isearch 拆出，ratchet）。
+               (:file "isearch-session-replace")
                ;; C-s / C-r 字面量增量搜索（输入框为空时搜对话历史），见 isearch.lisp。
                (:file "isearch")
+               ;; surface 上的正则查询替换（从 isearch 拆出，ratchet）。
+               (:file "isearch-regexp-session")
                ;; Phase F：主编辑区 ↔ document surface 的 view state 迁移与切窗格。
                (:file "main-surface")
                (:file "main-surface-commands")

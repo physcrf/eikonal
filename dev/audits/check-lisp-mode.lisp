@@ -297,12 +297,33 @@
 (check "scanning forms does not evaluate reader macros"
        (progn
          (setf *lisp-reader-side-effect* nil)
+         ;; 2026-11-16：扫描器改成 reader error 只停、不抛（编辑中的半个 form 是日常
+         ;; 状态）。#. 仍由 *READ-EVAL* NIL 挡住；这里断言「不抛、也不执行」。
          (handler-case
-             (progn (eikonal.lisp-mode:read-buffer-form
-                     "#.(setf *lisp-reader-side-effect* t)" 0)
-                    nil)
-           (error () t))
+             (eikonal.lisp-mode:read-buffer-form
+              "#.(setf *lisp-reader-side-effect* t)" 0)
+           (error () nil))
          (null *lisp-reader-side-effect*)))
+
+(check "scanner tolerates an incomplete form (no reader error)"
+       (handler-case
+           (and (eq (eikonal.lisp-mode:buffer-package-from-text
+                     "(in-package :eikonal.base) (defun foo (")
+                    (find-package :eikonal.base))
+                (multiple-value-bind (start end)
+                    (eikonal.lisp-mode:read-buffer-form "(defun foo ()" 3)
+                  (and (integerp start) (integerp end))))
+         (error () nil)))
+
+(check "mode-enter survives an incomplete form"
+       (let ((buffer (eikonal.base:make-text-buffer-from-string
+                      "(in-package :eikonal.base) (defun foo (")))
+         (setf (eikonal.base:buffer-mode buffer) eikonal.lisp-mode:lisp-mode)
+         (handler-case
+             (progn (eikonal.base:mode-enter eikonal.lisp-mode:lisp-mode buffer nil)
+                    (eq (eikonal.base:buffer-package buffer)
+                        (find-package :eikonal.base)))
+           (error () nil))))
 
 (check "buffer range text handles the document end"
        (let* ((buffer (eikonal.base:make-text-buffer-from-string "abcdef"))

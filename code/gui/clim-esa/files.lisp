@@ -263,6 +263,27 @@ AI 工具或别的编辑器改了盘上的文件时，这里为真；保存前�
 **先读进临时缓冲区，成功后才整体替换**：旧实现先 ERASE 再读，文件打不开/编码错误时
 缓冲区已经空了，而且 READ-PATH-INTO-BUFFER 在开头就清掉撤销历史，连「擦除」都撤不回来。
 "
+  ;; 先看当前窗格的 session：`.md`/`.eikon` 是 tree document，不是 BUFFER。
+  ;; 以前这里直接取 FRAME:CURRENT-BUFFER，而 tree 文档不在缓冲区表里 —— 打开 .md
+  ;; 后按 C-x C-r 会重读**上一个**缓冲区（用户未保存的改动无声消失）。tree 文档
+  ;; 走「重新装一次」：新 document、干净撤销历史、光标回开头。
+  (let* ((session (handler-case (current-document-session) (error () nil)))
+         (document (and session (base:session-document session))))
+    (when (and document (typep document 'base:tree-document))
+      (let ((path (base:tree-document-path document)))
+        (cond
+          ((null path)
+           (mini:display-message "这份文档没有对应的文件"))
+          (t
+           (handler-case
+               (progn
+                 ;; 先读一遍确认可读；失败时旧 document 一个字节都不动。
+                 (base:tree-document-load path)
+                 (open-tree-main-surface path)
+                 (mini:display-message "已从磁盘重读：~a" (namestring path)))
+             (error (condition)
+               (mini:display-message "重读失败：~a" condition)))))
+        (return-from com-revert-buffer nil))))
   (let* ((buffer (frame:current-buffer))
          (path (and buffer (buffer-file buffer))))
     (if (null path)

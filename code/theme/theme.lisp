@@ -25,12 +25,14 @@
 (declaim (ftype (function () t) theme-load-path))
 
 (defstruct (theme (:constructor %make-theme
-                              (&key name documentation kind source)))
+                              (&key name documentation kind source source-write-date)))
   "一个可加载的主题。FACE-SETTINGS 是 face 名 → 规格；VARIABLE-SETTINGS 是 alist。"
   (name "" :read-only t :type string)
   (documentation nil)
   (kind nil)
   (source nil)
+  ;; 源文件的写盘时刻：LOAD-THEME 用它判断「文件改过没有」，改过才重读。
+  (source-write-date nil)
   (face-settings (make-hash-table :test #'equalp))
   (variable-settings '()))
 
@@ -87,6 +89,9 @@
   (let* ((key (theme-key name))
          (old (gethash key *themes*))
          (theme (%make-theme :name key
+                             :source-write-date
+                             (and source
+                                  (handler-case (file-write-date source) (error () nil)))
                              :documentation documentation
                              :kind kind
                              :source source)))
@@ -105,9 +110,17 @@
                      :kind ,kind
                      :source (or *compile-file-truename* *load-truename*))))
 
+(defvar *provided-themes* (make-hash-table :test #'equal)
+  "已经跑完 PROVIDE-THEME 的主题键；LOAD-THEME 据此区分「登记过」与「加载完整」。")
+
+(defun theme-provided-p (name)
+  (gethash (theme-key name) *provided-themes*))
+
 (defun provide-theme (name)
   "标记主题文件已经提供 NAME；返回主题对象。"
-  (ensure-theme name))
+  (let ((theme (ensure-theme name)))
+    (setf (gethash (theme-key name) *provided-themes*) t)
+    theme))
 
 (defun custom-theme-set-faces (theme &rest specs)
   "给 THEME 设置 face。每项是 (FACE 规格)，规格的写法和 DEFFACE 一样。"
@@ -225,25 +238,31 @@ NOW 只在主题已经启用时立即生效；否则等 ENABLE-THEME。"
 为真时找不到就返回 NIL；NOSAVE 照 Emacs 的形状保留（这里不做持久化，启用列表由初始化
 文件决定）。"
   (declare (ignore nosave))
-  (let ((theme (find-theme name)))
+  (let* ((theme (find-theme name))
+         (path (theme-file name))
+         (stale (or (null theme)
+                    (not (theme-provided-p name))
+                    ;; 文件比上次读的时候新：重读，改完主题文件再 M-x load-theme
+                    ;; 能看到新配色（2026-11-16 全量审查）。
+                    (and path
+                         (theme-source-write-date theme)
+                         (handler-case
+                             (> (file-write-date path)
+                                (theme-source-write-date theme))
+                           (error () nil))))))
+    (when (and stale path)
+      (handler-case
+          (load path :if-does-not-exist :error)
+        (error (cause)
+          (if noerror
+              (return-from load-theme nil)
+              (error 'theme-load-error
+                     :name name :path path :cause cause))))
+      (setf theme (find-theme name)))
     (unless theme
-      (let ((path (theme-file name)))
-        (unless path
-          (if noerror
-              (return-from load-theme nil)
-              (error 'theme-not-found-error :name name)))
-        (handler-case
-            (load path :if-does-not-exist :error)
-          (error (cause)
-            (if noerror
-                (return-from load-theme nil)
-                (error 'theme-load-error
-                       :name name :path path :cause cause))))
-        (setf theme (find-theme name))
-        (unless theme
-          (if noerror
-              (return-from load-theme nil)
-              (error 'theme-not-found-error :name name)))))
+      (if (or noerror (null path))
+          (return-from load-theme nil)
+          (error 'theme-not-found-error :name name)))
     (enable-theme theme)))
 
 ;;; ---------------------------------------------------------------------------

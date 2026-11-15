@@ -246,6 +246,23 @@
          (string= (eikonal.base:buffer-text buffer) "bar1 bar2")
          (eikonal.base:buffer-text buffer)))
 
+;; 2026-11-16 回归：surface 上的 M-r 从光标处开始，不是文档开头。
+(let* ((buffer (eikonal.base:make-text-buffer-from-string "one two one"))
+       (session (eikonal.base:make-document-session buffer :backend :buffer)))
+  (setf (eikonal.base:view-state-caret (eikonal.base:session-view-state session))
+        (eikonal.document:make-document-position 0 8))
+  (check "M-r 的起点取光标处的扁平偏移"
+         (= 8 (eikonal.editor.base::%query-replace-session-start session))
+         (format nil "~s" (eikonal.editor.base::%query-replace-session-start session)))
+  (let ((count (eikonal.editor.base::query-replace-session
+                session "one" "X"
+                (lambda (match) (declare (ignore match)) :all)
+                :start (eikonal.editor.base::%query-replace-session-start session))))
+    (check "M-r 只替换光标之后的那一处"
+           (and (= 1 count)
+                (string= (eikonal.base:buffer-text buffer) "one two X"))
+           (format nil "~d ~s" count (eikonal.base:buffer-text buffer)))))
+
 (format t "~&@@@ 通过 ~a，失败数 = ~a~%@@@ DONE~%" (- *checks* *failures*) *failures*)
 (finish-output)
 (uiop:quit (if (zerop *failures*) 0 1))
