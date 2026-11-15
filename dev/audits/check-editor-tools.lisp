@@ -65,6 +65,34 @@
                        (eikonal.editor.base::apply-editor-text-edit
                         buffer "world" "there"))
                 (eikonal.base:buffer-text buffer)))
+       ;; 回归（2026-11-15）：tree document 的 EDITOR-EDIT 必须走 base 的 run 内
+       ;; 写路径，保留 prefix/suffix 的 :ATTRIBUTES 并重映射注解；直接 make-text-run
+       ;; + document-replace 会把富文本/链接属性一起丢掉。
+       (let* ((run (eikonal.document:make-text-run
+                    "abc" :attributes '(:bold t)))
+              (document (eikonal.base:make-tree-document
+                         :nodes (list run)))
+              (start (eikonal.document:make-document-position 0 1))
+              (op (eikonal.editor.base::%make-editor-edit-op
+                   :kind :insert :start start :end start
+                   :nodes (list (eikonal.document:make-text-run "X")))))
+         (eikonal.document:document-add-annotation
+          document
+          (eikonal.document:make-annotation
+           (eikonal.document:make-document-position 0 0)
+           (eikonal.document:make-document-position 0 3)
+           '(:tag :audit)))
+         (eikonal.editor.base::%apply-tree-editor-op document op)
+         (let ((nodes (eikonal.document:document-nodes document)))
+           (check "tree editor-edit 保留 run 的 :attributes"
+                  (and (equal "aXbc" (eikonal.base:buffer-text document))
+                       (equal '(:bold t)
+                              (eikonal.document:node-attributes (first nodes)))
+                       (equal '(:bold t)
+                              (eikonal.document:node-attributes (car (last nodes)))))
+                  (format nil "~s" (mapcar #'eikonal.document:node-attributes nodes)))
+           (check "tree editor-edit 保留注解"
+                  (= 1 (length (eikonal.document:document-annotations document))))))
        (let ((buffer (eikonal.base:make-empty-standard-buffer)))
          (eikonal.editor.base:insert-document
           buffer (list (format nil "one~%two~%three")))

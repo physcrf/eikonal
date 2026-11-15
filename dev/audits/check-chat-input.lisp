@@ -84,6 +84,16 @@
        pane (eikonal.editor.base::document-surface-position-from-flat document flat))
       (eikonal.editor.base::document-surface-sync-buffer-point pane))))
 
+;; M-x goal 的输入用途需要一个不会连模型的 goal 后端：只回答一条成功结果。
+(defclass goal-input-test-backend (eikonal.chat:chat-backend) ())
+(defmethod eikonal.chat:chat-backend-name ((backend goal-input-test-backend))
+  (declare (ignore backend))
+  "goal-input-test")
+(defmethod eikonal.chat:chat-backend-goal-command
+    ((backend goal-input-test-backend) session command)
+  (declare (ignore backend session))
+  (values (format nil "目标命令 ~s" (getf command :action)) nil))
+
 (let* ((frame (eikonal.clim:make-application-frame 'eikonal.editor.base::eikonal))
        (session (eikonal.chat:make-chat-session)))
   (eikonal.chat:chat-append-message session :user "hello" :kind :text)
@@ -493,6 +503,37 @@
               (check "第二行 C-a 回到本行行首"
                      (= 3 (input-flat-caret pane))
                      (format nil "flat=~s" (input-flat-caret pane)))
+
+              ;; M-x goal：焦点仍在聊天输入框，只换占位提示；Esc 恢复进入前的草稿。
+              (eikonal.editor.base::chat-input-set-text buffer "draft" frame)
+              (eikonal.editor.base::chat-goal-begin-edit frame)
+              (check "M-x goal 把焦点留在聊天输入框，并进入目标模式"
+                     (and (eq (eikonal.editor.base::frame-chat-input-intent frame) :goal)
+                          (eq :input (eikonal.editor.base::focus-target-kind
+                                (eikonal.editor.base::focus-target frame)))
+                          (string= "" (eikonal.base:buffer-text buffer))))
+              (check "M-x goal 只换输入框占位提示"
+                     (string= "输入目标，回车确认，Esc 取消"
+                              (eikonal.editor.base::chat-input-placeholder frame)))
+              (eikonal.editor.base::chat-input-set-text buffer "new goal" frame)
+              (eikonal.editor.base::chat-goal-input-cancel frame)
+              (check "Esc 退出目标模式并恢复原草稿"
+                     (and (null (eikonal.editor.base::frame-chat-input-intent frame))
+                          (string= "draft" (eikonal.base:buffer-text buffer))
+                          (string= "发消息…" (eikonal.editor.base::chat-input-placeholder frame))))
+              ;; 回车：仍然是输入框提交，但不走 SEND-CHAT-MESSAGE；成功后恢复草稿。
+              (let ((old-backend (eikonal.chat:chat-session-backend session)))
+                (unwind-protect
+                     (progn
+                       (setf (eikonal.chat:chat-session-backend session)
+                             (make-instance 'goal-input-test-backend))
+                       (eikonal.editor.base::chat-goal-begin-edit frame)
+                       (eikonal.editor.base::chat-input-set-text buffer "新目标" frame)
+                       (check "目标编辑回车提交，不发给模型"
+                              (and (eikonal.editor.base::chat-input-send frame)
+                                   (null (eikonal.editor.base::frame-chat-input-intent frame))
+                                   (string= "draft" (eikonal.base:buffer-text buffer)))))
+                  (setf (eikonal.chat:chat-session-backend session) old-backend)))
 
               ;; flat -> position -> flat 对每个偏移都要闭合（换行/末尾在内）。
               (eikonal.editor.base::chat-input-set-text buffer (format nil "ab~%cd~%") frame)

@@ -43,6 +43,15 @@
        (eikonal.package:version= "1.2.0" "1.2"))
 (check "预发布版本早于正式版"
        (eikonal.package:version< "1.0.0-rc1" "1.0.0"))
+(check "预发布数字后缀参与比较：rc1 < rc2 < release"
+       (and (eikonal.package:version< "1.0.0-rc1" "1.0.0-rc2")
+            (eikonal.package:version< "1.0.0-rc2" "1.0.0")
+            (eikonal.package:version< "1.0.0-rc2" "1.0.0-rc10")))
+(check "预发布数字后缀参与比较：beta2 < beta10"
+       (eikonal.package:version< "1.0.0-beta2" "1.0.0-beta10"))
+(check "约束 >=1.0.0-rc2 拒绝 1.0.0-rc1"
+       (not (eikonal.package:version-requirement-satisfied-p
+             "1.0.0-rc1" ">=1.0.0-rc2")))
 (check "约束 >=1.0 接受 1.2"
        (eikonal.package:version-requirement-satisfied-p "1.2.0" ">=1.0"))
 (check "约束 <2.0 拒绝 2.0"

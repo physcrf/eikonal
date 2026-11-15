@@ -827,7 +827,15 @@
                       (equal (eikonal.editor.base:buffer-file recovered) path)
                       (format nil "~s" (eikonal.editor.base:buffer-file recovered)))
                (check "恢复的缓冲区算修改过"
-                      (eikonal.base:buffer-modified-p recovered))))
+                      (eikonal.base:buffer-modified-p recovered))
+               ;; 回归（2026-11-15）：恢复缓冲区必须带快照时刻的写盘基准；NIL 会让
+               ;; BUFFER-EXTERNAL-CHANGE-P 永远看不到外部改动，第一次 C-x C-s 静默覆盖。
+               (check "恢复的缓冲区带快照时刻的写盘基准"
+                      (= (getf entry :saved-at)
+                         (eikonal.base:buffer-file-write-time recovered))
+                      (format nil "saved-at=~s known=~s"
+                              (getf entry :saved-at)
+                              (eikonal.base:buffer-file-write-time recovered)))))
            ;; 策略：只拍「改过的 :text 文件缓冲区」。
            (let ((clean (text-mode-buffer "clean")))
              (setf (eikonal.esclados.buffer:filepath clean)

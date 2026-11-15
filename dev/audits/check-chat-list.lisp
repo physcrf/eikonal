@@ -101,7 +101,30 @@
                       (eq (eikonal.editor.base::chats-current-session buffer) a2))
                (check "表头不对应任何会话"
                       (progn (eikonal.text.editing:move-cursor-to-line (eikonal.text.editing:point buffer) 0 0)
-                             (null (eikonal.editor.base::chats-current-session buffer))))))
+                             (null (eikonal.editor.base::chats-current-session buffer))))
+               ;; 回归（2026-11-15）：CURRENT-LINE-NUMBER 是 0-based；重画时误减 1
+               ;; 会把光标从第一条会话挪到表头，下一次 a/d/r 就作用不到原来那一行。
+               (eikonal.text.editing:move-cursor-to-line (eikonal.text.editing:point buffer) 1 0)
+               (eikonal.editor.base::chats-render buffer)
+               (check "清单重画保留光标所在行"
+                      (= 1 (eikonal.editor.base::current-line-number buffer)))))
+           ;; 回归（2026-11-15）：标题/文件夹必须真的进落盘 plist；只改内存槽的话
+           ;; 重启后归档/废纸篓会全部回到 :INBOX，标题也丢。
+           (let* ((persisted (eikonal.chat:make-chat-session
+                              :id "123-456" :anchor *workspace-a*))
+                  (plist nil)
+                  (restored nil))
+             (setf (eikonal.chat:chat-session-title persisted) "持久标题"
+                   (eikonal.chat:chat-session-folder persisted) :archived)
+             (setf plist (eikonal.chat::chat-session-plist persisted))
+             (check "落盘 plist 带标题与文件夹"
+                    (and (string= "持久标题" (getf plist :title))
+                         (eq :archived (getf plist :folder)))
+                    (format nil "~s" plist))
+             (setf restored (eikonal.chat::chat-session-from-plist plist))
+             (check "标题与文件夹能读回来"
+                    (and (string= "持久标题" (eikonal.chat:chat-session-title restored))
+                         (eq :archived (eikonal.chat:chat-session-folder restored)))))
            ;; ---- 打开：RET 那条路（命令本体） --------------------------------
            (let ((buffer (chats frame)))
              (eikonal.text.editing:move-cursor-to-line (eikonal.text.editing:point buffer) 2 0)
@@ -207,5 +230,4 @@
 (report-audit :label "对话清单")
 (if (zerop *failures*)
     (progn (format t "~&@@@ CHAT-LIST-OK~%") (uiop:quit 0))
-    (progn (format t "~&@@@ CHAT-LIST-FAILED~%") (uiop:quit 1)))
-)
+    (progn (format t "~&@@@ CHAT-LIST-FAILED~%") (uiop:quit 1))))

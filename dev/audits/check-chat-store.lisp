@@ -516,6 +516,18 @@
          (check "每会话文件真的写出来了"
                 (not (null (probe-file (eikonal.chat::chat-session-pathname session))))
                 (namestring (eikonal.chat::chat-session-pathname session)))
+         (check "非法会话 id 不会拼出工作区外的路径"
+                (handler-case
+                    (progn (eikonal.chat::chat-session-pathname
+                            (eikonal.chat:make-chat-session :id "../../evil"))
+                           nil)
+                  (error () t)))
+         (check "会话文件权限是 0600"
+                (= #o600
+                   (logand #o777
+                           (sb-posix:stat-mode
+                            (sb-posix:stat
+                             (namestring (eikonal.chat::chat-session-pathname session)))))))
          (check "关闭旧版镜像时 chats.lisp 不含新消息"
                 (not (search "只进会话文件的那条"
                              (file-string (eikonal.chat:chat-store-pathname)))))

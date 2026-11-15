@@ -17,7 +17,7 @@ r"""eikonal 代码风格检查器（规范见 STYLE.md）。
     python3 tools/check-style.py                 # 只查主体（code/、dev/、根目录）
     python3 tools/check-style.py --scope=all     # 连 clim/、sdl2/、辅助项目一起查
     python3 tools/check-style.py --quiet         # 只打印汇总
-    python3 tools/check-style.py --tracked       # 只查 git 跟踪的文件（门禁用）
+    python3 tools/check-style.py --tracked       # git 跟踪 + code/、dev/audits/ 新文件（门禁用）
     python3 tools/check-style.py --fix           # 自动修机械问题
 
 退出码：0 = 机械类与结构类都是 0；1 = 至少有一处（结构类也算，2026-11-04 起）。
@@ -54,14 +54,39 @@ def is_main_body(path: Path):
 
 
 def tracked_lisp_files():
-    """Git-indexed .lisp files (the gate must not trip on untracked probes)."""
+    """Git-indexed .lisp files, plus new files under code/ and dev/audits/.
+
+    The gate must not trip on arbitrary untracked probes elsewhere under dev/,
+    but a new source or audit file must be checked **before** it is committed:
+    otherwise a syntactically broken new audit can ride a green report into HEAD
+    (2026-11-15: check-chat-list.lisp had an extra close parenthesis because the
+    gate only saw git ls-files while the file was still untracked).
+    """
     try:
         out = subprocess.check_output(
             ["git", "-C", str(ROOT), "ls-files", "-z", "*.lisp"],
             stderr=subprocess.DEVNULL)
     except (OSError, subprocess.CalledProcessError):
         return None
-    return [ROOT / item for item in out.decode("utf-8").split("\0") if item]
+    files = [ROOT / item for item in out.decode("utf-8").split("\0") if item]
+    try:
+        extra = subprocess.check_output(
+            ["git", "-C", str(ROOT), "ls-files", "-z", "--others",
+             "--exclude-standard", "*.lisp"],
+            stderr=subprocess.DEVNULL)
+        for item in extra.decode("utf-8").split("\0"):
+            if not item:
+                continue
+            path = ROOT / item
+            parts = path.relative_to(ROOT).parts
+            if (not parts
+                    or parts[0] == "code"
+                    or (len(parts) > 1 and parts[0] == "dev"
+                        and parts[1] == "audits")):
+                files.append(path)
+    except (OSError, subprocess.CalledProcessError):
+        pass
+    return list(dict.fromkeys(files))
 
 
 def scan(text):

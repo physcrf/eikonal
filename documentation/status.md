@@ -19,7 +19,7 @@
 [CHANGELOG.md](../CHANGELOG.md)。
 
 - 版本：核心（含内置主题与 `eikonal.typesetting`）`0.4.1`；包 `0.4.0`；运行时 API 15。
-- 门禁：**143/143，`--full`，源码约 265s（2026-11-15 对话清单 *Chats* 落地后复跑 265s），0 失败 0 重跑**（关闭确认 + 树自动保存后复跑）；`--core` 白名单 120/143，**170–173s**；`--core --fast` 跳过 11 个慢/边缘审计，**132 项 / 131s**（2026-11-15，同 jobs；`--full` 仍 141）；
+- 门禁：**143/143，`--full`，源码约 265s（2026-11-15 对话清单 *Chats* 落地后复跑 266s），0 失败 0 重跑**（关闭确认 + 树自动保存后复跑）；`--core` 白名单 120/143，**170–173s**；`--core --fast` 跳过 11 个慢/边缘审计，**132 项 / 131s**（2026-11-15，同 jobs；`--full` 仍 141）；
   冷 fasl 缓存下的 56m/50m 数字不再代表现状（见 [GS1](archive/2026-11-GS1-gate-speed.md) §7）。
 - 启动：warm 源码 **7.5s**、`--core` **3.5s**；`--core` 过预检（core 恢复 + `image-status`
   + clim mtime），过期/损坏回退源码（见 [ST1](archive/2026-11-ST1-startup-fast.md)）。
@@ -51,7 +51,7 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
 ```
 
 2026-11-15 最新一次（目标 / 计划 / 待办改为 M-x 与顶栏后）：`./dev/check-all.sh --full` →
-**143/143 CHECK-ALL-OK**（14:16:37–14:21:02，265s，0 失败 0 重跑；新增 `check-chat-list` 28 项：对话清单 *Chats*）。
+**143/143 CHECK-ALL-OK**（20:51:27–20:55:53，266s，0 失败 0 重跑；`check-chat-list` 31 项：对话清单 *Chats*）。
 
 此前的完整记录（2026-11-14，warm；关闭确认 + 树自动保存后）：`./dev/check-all.sh --full --grouped --jobs 8` →
 **141/141 CHECK-ALL-OK**（新增 `check-inspector` / `check-debugger` / `check-eval-socket` / `check-eval-log`；源码多次 221–265s（最新 265s，`markdown-surface` 串行后）；`--core` 170–173s；`--core --fast` 130 项 / 131s，0 失败 0 重跑）；`make check` 绿；当日 nightly 报告已归档（141/141，`:retried` 0）；变异 **36/36** 变红、0 跑不起来；`--workspace` 162 核心 + 6 宿主全过；`restore-drill.sh` 最近一次 **0 卡点**（耗时以 `dev/.restore-drill.log` 为准）。
