@@ -388,6 +388,21 @@
                  (and (zerop i0) (zerop o0)
                       (zerop i1) (= o1 (length text)))))))))
 
+;;; ---------------------------------------------------------------------------
+;;; 2026-11-16 审查 §3.6：CJK 避头点 / 避尾点
+;;; ---------------------------------------------------------------------------
+
+(let* ((one (eikonal.typesetting:make-text-box :string "一"))
+       (two (eikonal.typesetting:make-text-box :string "二"))
+       (period (eikonal.typesetting:make-text-box :string "。"))
+       (open (eikonal.typesetting:make-text-box :string "（")))
+  (check "句号不能出现在行首"
+         (not (eikonal.typesetting::%breakpoint-p (list one period) 1)))
+  (check "句号之后可以断行"
+         (eikonal.typesetting::%breakpoint-p (list one period two) 2))
+  (check "左括号不能出现在行尾"
+         (not (eikonal.typesetting::%breakpoint-p (list one open two) 2))))
+
 (format t "~&@@@ SOFT-WRAP: 软换行在排版层，document 仍是一行一个节点~%")
 (unless (report-audit :label "软换行检查")
   (uiop:quit 1))

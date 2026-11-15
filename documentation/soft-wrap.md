@@ -31,7 +31,7 @@ document 的存储、位置与事务，也不会让 `C-a`/`C-e`/`↑`/`↓`/isea
 3. 没有 `check-soft-wrap`：软换行的行为（断在哪、光标怎么跨断点、关掉之后与 line view
    是否逐行一致）没有审计。
 
-（2026-11-05 补：`check-soft-wrap` 43 项；C-a/C-e/C-k 已改成按视觉行工作，见 §2.5。）
+（2026-11-05 补：`check-soft-wrap` 46 项；C-a/C-e/C-k 已改成按视觉行工作，见 §2.5。）
 
 ## 2. 设计
 
@@ -125,7 +125,7 @@ document-contract.md §6 已经把「document position 级软换行」写成永�
 
 ## 4. 验收
 
-- `check-soft-wrap` ≥ 20 项（现有 43 项），进 `--full`；
+- `check-soft-wrap` ≥ 20 项（现有 46 项），进 `--full`；
 - `:none` 与 `*soft-wrap-p* nil` 两条回退路径都有断言；
 - 关掉软换行后，surface 的视觉行数与 line view 逐行一致（同一份文本、同一宽度）；
 - 性能回归 ≤ 10%（`check-layout-perf` 记录）；

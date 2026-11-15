@@ -314,7 +314,7 @@
 ;;;   * 下方向键：目标行只有那一个句号，按 X 定位又落回同一个位置，于是「按了不动」。
 ;;;   * 一个 offset 有两个显示位置（上一行行尾 / 下一行行首）：左右键要在两站之间走，
 ;;;     否则从行尾按右会直接落到下一行末尾，把句号跳过去（同一天用户又报）。
-(let* ((text "再补齐一层，重启后就能看到。")
+(let* ((text "再补齐一层，重启后就能看到好")
        (document (eikonal.document:make-text-document text)))
   (eikonal.clim.extensions:with-output-to-drawing-stream
       (stream :raster :pattern :width 400 :height 400)
@@ -330,7 +330,7 @@
              (last-line (aref lines (1- (length lines))))
              (boundary (- (length text) (length (eikonal.editor.base::chat-presentation-line-text
                                                  last-line)))))
-        (check "软换行：最后一行只剩一个句号（这一版的排版前提）"
+        (check "软换行：最后一行只剩一个字（这一版的排版前提）"
                (= 1 (length (string-trim '(#\Space)
                                          (eikonal.editor.base::chat-presentation-line-text
                                           last-line))))
@@ -360,9 +360,9 @@
         (multiple-value-bind (cell-width character)
             (eikonal.editor.base::document-surface-caret-cell
              layout 0 boundary t)
-          (check "边界选下一行：方块反白的是句号本身"
+          (check "边界选下一行：方块反白的是最后一个字本身"
                  (and (plusp (or cell-width 0))
-                      (char= character #\。))
+                      (char= character #\好))
                  (format nil "格宽 ~s 字 ~s" cell-width character)))
         (eikonal.editor.base:document-surface-set-caret
          pane (eikonal.document:make-document-position 0 boundary))
@@ -395,11 +395,11 @@
                  (and (= (caret-offset) boundary) (eq (caret-affinity) :next))
                  (format nil "offset ~a，一侧 ~s" (caret-offset) (caret-affinity)))
           (press :right)
-          (check "边界按右第二次：才跨过句号"
+          (check "边界按右第二次：才跨过最后一个字"
                  (= (caret-offset) (1+ boundary))
                  (format nil "offset ~a" (caret-offset)))
           (press :left)
-          (check "句号后按左：回到下一行行首"
+          (check "最后一个字后按左：回到下一行行首"
                  (and (= (caret-offset) boundary) (eq (caret-affinity) :next))
                  (format nil "offset ~a，一侧 ~s" (caret-offset) (caret-affinity)))
           (press :left)
@@ -409,7 +409,7 @@
           (eikonal.editor.base:document-surface-set-caret
            pane (eikonal.document:make-document-position 0 (1- boundary)))
           (press :down)
-          (check "上一行按下：也落到下一行行首（不是跳过句号）"
+          (check "上一行按下：也落到下一行行首（不是跳过最后一个字）"
                  (and (= (caret-offset) boundary) (eq (caret-affinity) :next))
                  (format nil "offset ~a，一侧 ~s" (caret-offset) (caret-affinity)))
           (press :up)

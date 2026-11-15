@@ -206,10 +206,39 @@
           do (push (pop reversed) trailing))
     (values (nreverse reversed) trailing)))
 
+(defparameter +cjk-no-line-start+
+  "。、，．！？；：）〕］｝〉》」』】〙〗〟’”｠»"
+  "CJK 收尾标点：不能出现在行首（避头点）。")
+
+(defparameter +cjk-no-line-end+
+  "（〔［｛〈《「『【〘〖〝‘“｟«"
+  "CJK 起始标点：不能出现在行尾（避尾点）。")
+
+(defun %text-box-first-char (box)
+  (and (text-box-p box)
+       (plusp (length (text-box-string box)))
+       (char (text-box-string box) 0)))
+
+(defun %text-box-last-char (box)
+  (and (text-box-p box)
+       (plusp (length (text-box-string box)))
+       (char (text-box-string box) (1- (length (text-box-string box))))))
+
+(defun %cjk-no-line-start-p (box)
+  (let ((char (%text-box-first-char box)))
+    (and char (find char +cjk-no-line-start+))))
+
+(defun %cjk-no-line-end-p (box)
+  (let ((char (%text-box-last-char box)))
+    (and char (find char +cjk-no-line-end+))))
+
 (defun %breakpoint-at (before after index count)
   "INDEX 处（BEFORE 与 AFTER 之间）能不能断行；纯谓词，不看整张表。"
   (cond
     ((or (zerop index) (= index count)) t)
+    ;; 避头/避尾：收尾标点不能起行，起始标点不能收行（2026-11-16 审查 §3.6）。
+    ((or (%cjk-no-line-end-p before)
+         (%cjk-no-line-start-p after)) nil)
     ((or (%whitespace-box-p before) (%whitespace-box-p after)) t)
     ((or (%cjk-text-box-p before)
          (and (text-box-p after)
