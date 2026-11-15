@@ -216,6 +216,33 @@
   28×28 / 60 帧 / 50 ms，按状态行墨色染色）；没有 image 包或资源时退回
   `chat-whale-frames.lisp` 的向量帧。
 
+## 4.1 目标 / 计划 / 待办（dock）
+
+状态行与输入卡片之间还有一条 **dock**（`chat/chat-dock.lisp`），照 DSH Web 的
+composer 上下文卡片做。它是**固定一行**：目标正文、计划徽章、待办计数并排，用
+`  ·  ` 隔开；没有内容时写一行 `/goal · /plan · /todo` 的用法提示。
+
+| 部分 | 什么时候出现 | 能做什么 |
+| --- | --- | --- |
+| 计划（plan） | 计划模式已开启或正在切换 | 点「计划」按钮退出计划模式（与 DSH 的 Plan 徽章同一个动作） |
+| 目标（goal） | 当前目标不是 `complete` | 点「暂停 / 恢复 / 编辑 / 清除」；编辑在迷你缓冲里改目标正文 |
+| 待办（todo） | 会话的 `todos` 投影非空 | 显示完成数与正在做的那条；`/todo` 或 M-x 看整张表 |
+
+数据来自 `CHAT-BACKEND-STATUS` 的 `:GOAL` / `:PLAN` / `:TODOS` 三个字段；标准档从
+harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标/计划都挂在模型会话
+的日志上，所以会话还没开（没发过消息、也没执行过 `/goal`）时 dock 是空的。
+
+输入框里三条命令**不花模型回合**：
+
+- `/goal` 查看；`/goal <目标>` 新建；`/goal edit <目标>` 改；`/goal pause` /
+  `/goal resume` / `/goal clear` 控制。
+- `/plan` 进入计划模式，`/plan off` 退出，`/plan <消息>` 进入后把这条消息发给模型。
+- `/todo` 看当前待办。
+
+命令结果与 `> /goal …` 那条命令本身会记成一条系统消息，翻会话能看到。M-x 里也有
+`Edit the chat goal` / `Pause the Chat goal` / `Toggle plan mode` / `Show chat todos`
+等入口。回合跑着时命令会拒绝（目标的变更要写会话日志，不能和回合线程交错）。
+
 ## 5. 后端
 
 | 后端 | 说明 |

@@ -34,6 +34,16 @@
                "eikonal.harness.boot.minimal"
                "eikonal.harness.boot.turn"
                "eikonal.harness.boot.standard-driver"
+               ;; 目标 / 计划模式 / 待办：标准档挂着它们，聊天后端直接读这三个服务与投影。
+               ;; 显式点名，不靠 standard-driver 的传递依赖（同上面 delegation 那一节）。
+               "eikonal.harness.goal.goal"
+               "eikonal.harness.plan.plan-mode"
+               "eikonal.harness.todo.tool-todo"
+               ;; 目标 / 计划服务在 preset 组合的 scope 里，不在 agent 上下文里；按
+               ;; agent 绑定的 revision 找它的树上下文要这两个系统。
+               "eikonal.harness.preset.agent-preset-registry"
+               "cordis-loader"
+               "eikonal.harness.session.session-projection"
                "eikonal.harness.core.agent"
                "eikonal.harness.core.session"
                "eikonal.harness.core.tools"
@@ -65,4 +75,7 @@
                (:file "harness-deployment")
                (:file "harness-live-poll")
                (:file "harness-live-stream")
+               ;; 目标 / 计划模式的写命令与状态读取。排在 STATUS 前：状态把三份视图一起
+               ;; 交给界面（见 HARNESS-STATUS.LISP 的 CHAT-BACKEND-STATUS）。
+               (:file "harness-goal")
                (:file "harness-status")))

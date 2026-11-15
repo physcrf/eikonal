@@ -127,6 +127,10 @@
                ;; 聊天框：面板与对话绘制，见 chat.lisp
                (:file "chat/chat")
                (:file "chat/chat-transcript-follow")
+               ;; 目标条 / 计划徽章 / 待办卡片：MAKE-CHAT-RACK 要造它，所以排在
+               ;; CHAT-COMPOSER 之前。命令表条目在 CHAT-COMMANDS（更晚）。
+               (:file "chat/chat-dock")
+               (:file "chat/chat-goal-commands")
                (:file "chat/chat-composer")
                (:file "chat/chat-draw")
                ;; 聊天 surface 的刷新/焦点/锁：T8c-3③ 之后旧自绘窗格的实现已删除。

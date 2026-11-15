@@ -1001,6 +1001,8 @@ if [ "$full" = 1 ]; then
     run_audit chat-icons sbcl --non-interactive --load check-chat-icons.lisp
     run_audit chat-inspect sbcl --non-interactive --load check-chat-inspect.lisp
     run_audit chat-status sbcl --non-interactive --load check-chat-status.lisp
+    # 目标条 / 计划徽章 / 待办卡片：输入命令解析、dock 行与缺省拒绝。
+    run_audit chat-goal sbcl --non-interactive --load check-chat-goal.lisp
     run_audit body-font sbcl --non-interactive --load check-body-font.lisp
     run_audit chat-frame-cleanup sbcl --non-interactive --load check-chat-frame-cleanup.lisp
     run_audit decoration-editing sbcl --non-interactive --load check-decoration-editing.lisp

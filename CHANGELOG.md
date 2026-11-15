@@ -5,6 +5,14 @@
 
 ## 未发布
 
+- **聊天 dock：目标 / 计划模式 / 待办**：状态行与输入卡片之间多了一条固定一行的
+  dock（没有内容时写 `/goal · /plan · /todo` 用法提示）。目标显示正文、阶段与轮次，
+  可暂停 / 恢复 / 编辑 / 清除；计划徽章显示计划模式是否开启，点一下退出；待办显示完成数
+  与当前项。
+  输入框里的 `/goal`、`/plan`、`/todo` 直接执行，不花模型回合；M-x 也有对应命令。
+  数据走 `CHAT-BACKEND-STATUS` 的 `:goal` / `:plan` / `:todos`，写操作走
+  `CHAT-BACKEND-GOAL-COMMAND` / `CHAT-BACKEND-SET-PLAN-MODE`；标准档从 harness 的
+  goal 服务、plan-mode 控制器与 todos 投影读。新审计 `check-chat-goal`（26 项）。
 - **公式输入方向键**：`eikonal.api` 新增 `INLINE-OBJECT-MOVE`（`:internal`，
   导出面 360 → 361，分层表 14 → 15，签名基线重写）。光标在公式节点上时，
   左/右/上/下按已排版子盒中心移动到最近的内容子式：左右换项，上下换分子/分母、

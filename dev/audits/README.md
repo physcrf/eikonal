@@ -1,7 +1,7 @@
-> 2026-11-10。共 142 个 `check-*.lisp` + 2 个 `check-*.sh`；`--full` 跑其中 140 个核心审计，
+> 2026-11-10。共 143 个 `check-*.lisp` + 2 个 `check-*.sh`；`--full` 跑其中 141 个核心审计，
 > `check-package-workspace`、`check-eikon-cross`、`check-auto-load`、`check-package-api-boundary`
 > 由 `make packages` 调用；`check-font-metrics` / `check-glyph-dump` 有断言，也在 `--full` 里。
-> `--fast` 跳过 11 个慢/边缘审计（`slow-edge.txt`），保留 129 个核心审计；`--full` 仍跑全部。
+> `--fast` 跳过 11 个慢/边缘审计（`slow-edge.txt`），保留 130 个核心审计；`--full` 仍跑全部。
 > 数字会随开发变化，权威列表用 `ls check-*`。
 > 每个脚本只加载需要的东西、不开窗（少数用离屏 SDL），结论打成 `@@@` 行。
 > `*.log` 是本地运行产物，已 gitignore。`check-formula-*` / `check-image-object` /
@@ -40,7 +40,7 @@ sbcl --non-interactive --load check-document-model.lisp
 表里加一行。承重审计再在 `manifest.sexp` 的 `:audits` 里加路径映射；其余自动算
 未映射（`--changed` 会回落 `--full`）。三处对不上会被 `check-audit-contract` 拦下。
 
-## 审计索引（144 个脚本；`--full` 跑 140 个）
+## 审计索引（145 个脚本；`--full` 跑 141 个）
 
 | 审计 | 覆盖 |
 | --- | --- |
@@ -76,6 +76,7 @@ sbcl --non-interactive --load check-document-model.lisp
 | `check-chat-resume` | 会话恢复 |
 | `check-chat-stall` | 回合卡死判定 |
 | `check-chat-status` | 状态行/鲸鱼/高度 |
+| `check-chat-goal` | 目标条/计划徽章/待办卡片与 `/goal` `/plan` `/todo` 解析 |
 | `check-chat-store` | 会话落盘存储 |
 | `check-chat-stream` | 流式追加 |
 | `check-chat-summary` | 会话摘要 |

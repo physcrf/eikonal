@@ -205,6 +205,9 @@
    ;; 打断当前回合的请求（C-c C-c；跨线程的一条）
    #:chat-backend-interrupt
    #:chat-backend-turn-open-p
+   ;; 目标 / 计划模式（可选能力；不支持的后端给缺省方法）
+   #:chat-backend-goal-command
+   #:chat-backend-set-plan-mode
    ;; 拆掉后端空着的资源（dsh：没有 agent 的空闲树；手动/定时回收共用）
    #:chat-backend-reclaim-idle
    ;; 退出前的整体收尾（按进程，不是按会话）：见 SHUTDOWN-CHAT

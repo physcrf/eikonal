@@ -183,6 +183,17 @@ Shift 不算：Shift+A / 中文全角括号仍然是可以输入的字符。Cont
              key-names)))
 
 (defun read-minibuffer-line (pane prompt &key default completions history)
+  "读一整行；公开面保持原签名（eikonal.api 的 READ-MINIBUFFER-LINE）。
+
+需要预填初始内容时用内部入口 READ-MINIBUFFER-LINE*（多一个 :INITIAL），不要把
+:INITIAL 加进这个导出函数的 lambda list —— 那是稳定/实验面的一次签名变更，为 UI
+的一个小功能不值得。"
+  (read-minibuffer-line* pane prompt
+                         :default default
+                         :completions completions
+                         :history history))
+
+(defun read-minibuffer-line* (pane prompt &key default initial completions history)
   "在 PANE 上读一整行（先显示 PROMPT）：可打印字符累积、退格删一个、Return 结束、Escape 取消。
 
 返回（读到的字符串，取消了吗）两个值；取消时第一个值是 NIL。
@@ -190,6 +201,8 @@ Shift 不算：Shift+A / 中文全角括号仍然是可以输入的字符。Cont
 - DEFAULT 非 NIL 时，空输入按 Return 得到它（Emacs 的默认值：`C-x b` 空输入就是「上一个
   缓冲区」）。**空串和 NIL 是两件事**：空串是「读到了空输入」，NIL 才是取消 —— `C-x b`
   的空输入有意义，所以不能把空串也当取消。
+- INITIAL 非 NIL 时先把它放进输入行（光标在末尾）：目标是「改一段已有的文字」，不是
+  「重新打一遍」。它与 DEFAULT 是两件事：INITIAL 是内容，DEFAULT 是空输入的回退值。
 - COMPLETIONS 是一串候选字符串：TAB 按 `COMPLETE-STRING` 补；补不动就 BEEP，并把候选
   列在迷你缓冲上（下一次按键重画时会擦掉）—— 不为它另开一扇窗。
 
@@ -210,6 +223,9 @@ Shift 不算：Shift+A / 中文全角括号仍然是可以输入的字符。Cont
         (history (copy-list history))
         (history-index -1)
         (history-draft ""))
+    (when initial
+      (loop for character across initial
+            do (vector-push-extend character chars)))
     ;; LABELS 而不是 FLET：这几个局部函数互相调用（REDRAW 调 TEXT、TRY-COMPLETE 调
     ;; TEXT 与 REPLACE-TEXT）—— FLET 的名字只在 body 里可见，**不在彼此的定义里**，
     ;; 于是那些调用会被编成对全局函数的调用（实测：运行时 "The function
@@ -501,13 +517,26 @@ DIRECTION 是 `:previous`（C-上）或 `:next`（C-下）。光标落在新内�
             (chat-input-refresh frame)))))))
 
 (defun chat-input-send (frame)
-  "把输入框里的正文发给 AI（全是空白就不发），发出去了才清空它、光标留在里面。"
+  "把输入框里的正文发给 AI（全是空白就不发），发出去了才清空它、光标留在里面。
+
+`/goal …`、`/plan …`、`/todo` 这三条不花模型回合：先交给 DOCK 的命令入口（见
+CHAT-DOCK.LISP 的 CHAT-DOCK-HANDLE-INPUT），执行完同样清空输入框。"
   (let* ((buffer (frame-chat-input-buffer frame))
          (text (and buffer (base:buffer-text buffer)))
          (trimmed (and text
                        (string-trim '(#\Space #\Tab #\Newline #\Return) text))))
-    (let ((sent (when (and trimmed (plusp (length trimmed)))
-                  (send-chat-message frame (string-right-trim '(#\Newline #\Return) text)))))
+    (let ((sent
+            (cond
+              ;; 命令入口返回 T 表示已经处理（成功失败都算：失败也把输入清掉，结果在
+              ;; 对话区里）。返回 NIL 才是普通的模型消息。
+              ((and trimmed (plusp (length trimmed))
+                    (chat-dock-handle-input
+                     frame (string-right-trim '(#\Newline #\Return) text)))
+               t)
+              ((and trimmed (plusp (length trimmed)))
+               (send-chat-message frame
+                                  (string-right-trim '(#\Newline #\Return) text)))
+              (t nil))))
       ;; 回合没开成（上一回合还在跑）就把字留在输入框里，别让它悄悄消失。
       (when (and buffer sent)
         (chat-input-clear buffer)

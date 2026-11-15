@@ -195,6 +195,37 @@ close/shutdown：回合线程还在用那棵树，后端却在拆，最后几条
       (first (all-chat-backends))))
 
 ;;; ---------------------------------------------------------------------------
+;;; 目标 / 计划模式（可选能力）
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 目标（goal）与计划模式（plan mode）是 DSH 标准档里的协作状态，不是每个后端都有：
+;;; 极简档、假后端就都没有。界面因此只问这两个泛函，不支持的后端拿缺省方法（NIL /
+;;; 一句说明），不靠「后端是不是 harness」来判断能力。
+;;;
+;;; 读的一半不在这里：当前目标、计划模式、待办都是 CHAT-BACKEND-STATUS 的字段，跟身份 /
+;;; 权限 / 子代理一样每拍重读。这里只有**会写会话日志**的两条命令。
+
+(defgeneric chat-backend-goal-command (backend session command)
+  (:documentation "执行一条目标命令，返回 (VALUES TEXT ERROR-P)。
+
+COMMAND 是 `(:ACTION :SHOW|:CREATE|:EDIT|:PAUSE|:RESUME|:CLEAR [:OBJECTIVE text])`。
+TEXT 是给对话区/迷你缓冲看的一句结果，ERROR-P 表示这次没成功。
+
+缺省方法说「这个后端不支持目标」：命令入口据此把话原样显示出来，不静默吞掉。")
+  (:method ((backend chat-backend) session command)
+    (declare (ignore backend session command))
+    (values "这个聊天后端不支持目标（goal）。" t)))
+
+(defgeneric chat-backend-set-plan-mode (backend session active)
+  (:documentation "把 SESSION 的计划模式设成 ACTIVE（真/假），返回 (VALUES TEXT ERROR-P)。
+
+DSH 那边这是 `/plan` 与 `/plan off`：进入时模型下一次请求多一段 plan:policy，退出时
+撤掉。缺省方法说不支持 —— 没有 plan-mode 服务时界面不能假装切成功了。")
+  (:method ((backend chat-backend) session active)
+    (declare (ignore backend session active))
+    (values "这个聊天后端不支持计划模式（plan mode）。" t)))
+
+;;; ---------------------------------------------------------------------------
 ;;; 自带的假后端
 ;;; ---------------------------------------------------------------------------
 
