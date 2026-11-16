@@ -145,24 +145,11 @@ PREFER-NEXT-LINE 见 `LAYOUT-CARET`：软换行边界上把光标画到下一行
       range)))
 
 (defun %document-surface-sync-buffer-point (session position)
-  "document 是 buffer 时，把它的 document point 挪到 POSITION 的纯文本偏移处。
+  "把 buffer 的 document point 挪到 POSITION；实现收在 BASE 的 SESSION 层。
 
-光标在 surface 上只有 view state；模式行的行号、`C-g` 的选区取消、isearch 审计读的
-`CURSOR-POSITION` 都还在 buffer 的 document point 上，两边不同步就会出现「搜索跳过去了但
-行号/光标没动」。"
-  (let ((document (and session (eikonal.base:session-document session))))
-    (when (typep document 'base:buffer)
-      (let* ((flat (document-surface-flat-position document position))
-             (text (eikonal.document:document-plain-text document))
-             (line 0)
-             (column 0))
-        (loop for index below (min flat (length text))
-              do (if (char= (char text index) #\Newline)
-                     (progn (incf line) (setf column 0))
-                     (incf column)))
-        (ignore-errors
-          (eikonal.text.editing:move-cursor-to-line
-           (eikonal.text.editing:point document) line column))))))
+GUI 以前自己算扁平偏移/行列；undo/redo 等非 GUI 路径不会经过它，point 就分叉。
+现在唯一实现是 EIKONAL.BASE::%SESSION-SYNC-BUFFER-POINT，GUI 只做转发。"
+  (eikonal.base::%session-sync-buffer-point session position))
 
 (defun document-surface-set-caret (pane position)
   "移动光标；有 mark 时把选区更新为 mark..POSITION，否则清掉选区。
