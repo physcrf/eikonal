@@ -629,16 +629,20 @@ DOCUMENT-SURFACE-CARET-PIXELS，而不是直接拿 LAYOUT-CARET 的 X：后者�
                 (setf (document-surface-caret-affinity pane) nil)
                 ;; 有按键排队时只改模型；最后一个键会看到空队列并做最终 ensure + 重画。
                 (let ((pending (document-surface-input-pending-p pane)))
-                  (unless pending
-                    (document-surface-ensure-caret-visible pane)
-                    (if (and old-rect
-                           (null (document-surface-mark pane))
-                           (= old-scroll
-                              (base:view-state-scroll
-                               (base:session-view-state session))))
-                      (document-surface-repaint-rect
-                       pane old-rect (document-surface-caret-rect pane))
-                      (document-surface-refresh pane))))))
+                  (if pending
+                      ;; 中间帧没画，OLD-RECT 不再是屏幕上那一格：记一笔，下一次整块重画。
+                      (setf (document-surface-caret-repaint-deferred-p pane) t)
+                      (progn
+                        (document-surface-ensure-caret-visible pane)
+                        (if (and old-rect
+                                 (not (document-surface-caret-repaint-deferred-p pane))
+                                 (null (document-surface-mark pane))
+                                 (= old-scroll
+                                    (base:view-state-scroll
+                                     (base:session-view-state session))))
+                            (document-surface-repaint-rect
+                             pane old-rect (document-surface-caret-rect pane))
+                            (document-surface-refresh pane)))))))
             (document-surface-caret-moved pane direction))
           (return-from document-surface-move-caret
             (values (eikonal.document:document-position-index
@@ -701,10 +705,12 @@ DOCUMENT-SURFACE-CARET-PIXELS，而不是直接拿 LAYOUT-CARET 的 X：后者�
             ;; 只重画两块光标矩形的话旧选区留在屏幕上（选区是从光标位置推出来的，见
             ;; DOCUMENT-SURFACE-SET-CARET）。
             (if (and old-rect
+                     (not (document-surface-caret-repaint-deferred-p pane))
                      (null (document-surface-mark pane))
                      (= old-scroll (base:view-state-scroll session-state)))
                 (document-surface-repaint-rect
                  pane old-rect (document-surface-caret-rect pane))
+                ;; 上一次移动跳了帧 / 滚动或选区变了：整块重画，残影一并清掉。
                 (document-surface-refresh pane))
             (document-surface-caret-moved pane direction))
           (values new-index new-offset))))))

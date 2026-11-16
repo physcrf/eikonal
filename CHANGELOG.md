@@ -5,6 +5,14 @@
 
 ## 未发布
 
+- **跳帧欠账：残影不再留到下一次整块重画**：队列里还有后续键时，中间的
+  `DOCUMENT-SURFACE-APPLY-MOTION` / 块内左右只改模型、不落帧；下一次落帧原来仍做
+  「重画模型上一格 + 新格」的局部重画，最早那一帧画过的光标块就留在屏幕上（流式让路时
+  最长约 250ms）。新增 `CARET-REPAINT-DEFERRED-P`：跳过时记一笔，下一次真正画的时候
+  整块重画（`DOCUMENT-SURFACE-REFRESH` 负责清账）。
+  自检：`check-main-surface` 141→143（只改模型不清账、整块落帧清账）；`check-caret-repaint`
+  3/0；`check-kill-ring` 83/0。
+
 - **Esc 文档对齐 + 死代码**：`COM-TOGGLE-CHAT-PANEL` 自 17:31 起只收聊天列、不自动放回，
   `interaction-state.md` 的 owner 表 / 步骤 8 与 `escape-command.lisp` 的注释还写「开/收」；
   一并改成「收，不自动放回；重新打开走 C-c C-p / M-左」。删掉 `%ESCAPE-TEMPORARY-BUFFER`

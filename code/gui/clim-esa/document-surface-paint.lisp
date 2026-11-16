@@ -415,5 +415,8 @@
                     (with-noted-errors ("document-surface-refresh:411") (eikonal.clim:pane-frame target))
                     target)))
     (when (and pane frame)
+      ;; 整块重画落过帧，跳帧欠下的残影一起清掉（见 CARET-REPAINT-DEFERRED-P）。
+      (when (typep target 'document-surface-pane)
+        (setf (document-surface-caret-repaint-deferred-p target) nil))
       (eikonal.clim:redisplay-frame-pane frame pane :force-p t))))
 

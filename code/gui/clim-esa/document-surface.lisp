@@ -109,7 +109,12 @@ text-run 内偏移；OBJECT 是行内对象；BLOCK 的 ASCENT 是整块高度�
    ;; 这一屏真正画到的动画行内对象：(OBJECT X1 Y1 X2 Y2 TOKEN)。
    (animation-objects :initform nil :accessor document-surface-animation-objects)
    (animation-pending-p :initform nil :accessor document-surface-animation-pending-p)
-   (animation-generation :initform 0 :accessor document-surface-animation-generation))
+   (animation-generation :initform 0 :accessor document-surface-animation-generation)
+   ;; 有一次「队列里还有后续键」的光标移动只改了模型、没落帧。下一次真正画的时候
+   ;; 必须整块重画：局部重画只擦「模型上一格」，最早那一帧画过的光标块会留在屏幕上
+   ;; （跳帧期间的残影，2026-11-16）。
+   (caret-repaint-deferred-p :initform nil
+                             :accessor document-surface-caret-repaint-deferred-p))
   (:default-initargs
    :display-time t
    :background eikonal.clim:+white+

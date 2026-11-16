@@ -1301,6 +1301,20 @@
                    (check "20 次方向键后 caret 行始终等于 point 行"
                           (null mismatch)
                           (format nil "mismatch=~s" mismatch)))
+                 ;; 跳帧欠账（2026-11-16）：队列里还有后续键时中间帧不画，模型上一格
+                 ;; 不再是屏幕上那一格；下一次真正落帧必须整块重画。标志只由「画」清，
+                 ;; 只改模型（SET-CARET）不能清。
+                 (setf (eikonal.editor.base::document-surface-caret-repaint-deferred-p
+                        pane)
+                       t)
+                 (eikonal.editor.base:document-surface-set-caret
+                  pane (eikonal.editor.base:document-surface-caret pane))
+                 (check "只改光标不落帧：跳帧欠账还在"
+                        (eikonal.editor.base::document-surface-caret-repaint-deferred-p pane))
+                 (eikonal.editor.base:document-surface-refresh pane)
+                 (check "整块落帧清掉跳帧欠账"
+                        (not (eikonal.editor.base::document-surface-caret-repaint-deferred-p
+                              pane)))
                  ;; 焦点从别处切回编辑区时，point 必须对齐当前 surface caret：
                  ;; 模拟后台窗格把 point 留在第 30 行，切焦点后应回到 caret 的首行。
                  (eikonal.editor.base:document-surface-set-caret

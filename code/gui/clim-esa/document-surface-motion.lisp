@@ -160,19 +160,24 @@ KIND 选 :PROSE / :CODE / :PATH / :CELL（WB1 Stage 3）。
                            (document-surface-session pane))))))
     (document-surface-set-caret pane position)
     ;; 队列非空时连滚动也不用跟：最后一个键会从最终位置一次 ensure + 重画。
-    (unless pending
-      (document-surface-ensure-caret-visible pane)
-      (let ((new-scroll (and (document-surface-session pane)
-                             (base:view-state-scroll
-                              (base:session-view-state
-                               (document-surface-session pane))))))
-        (if (and old-rect
-                 (null (document-surface-mark pane))
-                 (eql old-scroll new-scroll))
-            ;; C-a/C-e/C-左/C-右：只重画旧/新光标那两小块，不重放整块 surface。
-            (document-surface-repaint-rect
-             pane old-rect (document-surface-caret-rect pane))
-            (document-surface-refresh pane)))))
+    (if pending
+        ;; 记下「有一帧欠着」：中间帧没画，OLD-RECT 不再是屏幕上那一格。
+        (setf (document-surface-caret-repaint-deferred-p pane) t)
+        (progn
+          (document-surface-ensure-caret-visible pane)
+          (let ((new-scroll (and (document-surface-session pane)
+                                 (base:view-state-scroll
+                                  (base:session-view-state
+                                   (document-surface-session pane))))))
+            (if (and old-rect
+                     (not (document-surface-caret-repaint-deferred-p pane))
+                     (null (document-surface-mark pane))
+                     (eql old-scroll new-scroll))
+                ;; C-a/C-e/C-左/C-右：只重画旧/新光标那两小块，不重放整块 surface。
+                (document-surface-repaint-rect
+                 pane old-rect (document-surface-caret-rect pane))
+                ;; 跳帧过（或滚动/选区变了）：整块重画，顺带清掉欠下的残影。
+                (document-surface-refresh pane))))))
   position)
 
 (defun document-surface-motion-context (pane)
