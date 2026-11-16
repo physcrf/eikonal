@@ -1110,6 +1110,66 @@
         (check "100 条流式消息：最后一条进了 document"
                (and text (search "stream line 99" text))
                (format nil "text-length=~s" (and text (length text))))))
+    ;; 2026-11-16 GUI 审查 §1.1：编辑区打开后 chat 列缩到 392，转录 surface
+    ;; 必须跟着缩；否则仍按整窗 1120 排版，被外层槽裁掉。
+    (let ((eikonal.clim:*application-frame* frame))
+      (eikonal.editor.base::set-editor-visible frame t)
+      (sleep 0.5)
+      (let* ((surface (eikonal.editor.base::frame-chat-transcript-surface-pane frame))
+             (rack (eikonal.editor.base::frame-chat-rack frame))
+             (slot (eikonal.editor.base::frame-chat-slot frame))
+             (surface-width (and surface
+                                 (round (eikonal.clim:bounding-rectangle-width
+                                         surface))))
+             (rack-width (and rack
+                              (round (eikonal.clim:bounding-rectangle-width rack))))
+             (slot-width (and slot
+                              (round (eikonal.clim:bounding-rectangle-width slot)))))
+        (check "编辑区打开后 chat surface 跟 chat 列同宽"
+               (and surface-width rack-width
+                    (= surface-width rack-width))
+               (format nil "surface=~a rack=~a slot=~a"
+                       surface-width rack-width slot-width))
+        (check "chat surface 不超出 chat 槽"
+               (and surface-width slot-width (<= surface-width slot-width))
+               (format nil "surface=~a slot=~a" surface-width slot-width))
+        (check "chat 通用块框开启表头行/引用/水平线"
+               (let ((kinds (eikonal.editor.base::document-surface-block-frame-kinds
+                             surface)))
+                 (and (member :table-row kinds)
+                      (member :quote kinds)
+                      (member :rule kinds)))
+               (format nil "~s"
+                       (and surface
+                            (eikonal.editor.base::document-surface-block-frame-kinds
+                             surface))))
+        (check "chat wrap width 跟着 surface 宽度"
+               (and surface
+                    (= (eikonal.editor.base::document-surface-wrap-width surface)
+                       (- surface-width
+                          (* 2 eikonal.editor.base::+document-surface-inset+))))
+               (format nil "wrap=~a surface=~a"
+                       (and surface
+                            (eikonal.editor.base::document-surface-wrap-width surface))
+                       surface-width))))
+    ;; 2026-11-16 GUI 审查 §1.2：编辑区关着时 C-x C-f / OPEN-PATH 必须把编辑区
+    ;; 放出来，不能把文件装进看不见的窗格。
+    (let ((path (merge-pathnames "chat-surface-open.txt"
+                                 (uiop:temporary-directory))))
+      (with-open-file (out path :direction :output :if-exists :supersede)
+        (write-string "hello from open-path" out))
+      (unwind-protect
+           (let ((eikonal.clim:*application-frame* frame))
+             (eikonal.editor.base::set-editor-visible frame nil)
+             (sleep 0.3)
+             (eikonal.editor.base::open-path (namestring path))
+             (sleep 0.4)
+             (check "编辑区关着时 open-path 会把编辑区放出来"
+                    (eikonal.editor.base::frame-editor-visible-p frame))
+             (check "open-path 之后编辑窗格有缓冲区"
+                    (not (null (eikonal.editor.base::window-buffer
+                                (eikonal.editor.base::editor-window frame))))))
+        (ignore-errors (delete-file path))))
     (ignore-errors (eikonal.clim:frame-exit frame))
     (sleep 0.3)))
 

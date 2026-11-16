@@ -13,7 +13,10 @@
   (ql:quickload "eikonal.editor" :silent t)
   (ql:quickload "eikonal.markdown" :silent t))
 
-(defvar *seed* 20261105)
+(defparameter *seed* 20261105
+  "审计自己的随机种子。用 DEFPARAMETER 而不是 DEFVAR：分组审计共享一个镜像，
+CHECK-DOCUMENT-PROPERTIES 也会定义 *SEED*；DEFVAR 在它之后不会重置，随机序列
+就跟着前一个审计走（2026-11-16 全量门禁在 document-core 组里因此红过一次）。")
 
 (defun next-random (limit)
   (setf *seed* (mod (+ (* *seed* 1103515245) 12345) 2147483648))
