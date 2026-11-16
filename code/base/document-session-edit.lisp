@@ -42,40 +42,15 @@
 ;;; C-g、isearch 审计读的是 point，于是出现「光标在 A、行号/搜索说 B」。
 ;;; 这里在 session 层做唯一一次同步：只要 caret 变了，buffer backend 的 point 跟着走。
 
-(defun %document-flat-position (document position)
-  "POSITION 在整篇纯文本里的字符偏移；块内位置按路径累加。"
-  (let* ((path (doc:document-position-path position))
-         (flat 0)
-         (node nil))
-    (dotimes (level (length path))
-      (let ((index (aref path level)))
-        (if (zerop level)
-            (loop for i below (min index (doc:document-node-count document))
-                  do (incf flat
-                           (length (doc:node-plain-text
-                                    (doc:document-node-at document i)))))
-            (let ((children (doc:node-children node)))
-              (loop for i below (min index (length children))
-                    do (incf flat
-                             (length (doc:node-plain-text (nth i children)))))))
-        (setf node (if (zerop level)
-                       (and (< index (doc:document-node-count document))
-                            (doc:document-node-at document index))
-                       (nth index (doc:node-children node))))))
-    (+ flat (doc:document-position-offset position))))
-
 (defun %session-sync-buffer-point (session position)
-  "SESSION 的 document 是 buffer 时，把 point 挪到 POSITION 对应的行/列。"
+  "SESSION 的 document 是 buffer 时，把 point 挪到 POSITION 对应的行/列。
+
+用 BASE 的 DOCUMENT-POSITION-LINE-COLUMN（text-document 的实现直接查行表），
+不要临时拼整篇纯文本；10MB 文档上 undo 一次拼一遍会很贵。"
   (let ((document (and session (session-document session))))
     (when (typep document 'buffer)
-      (let* ((flat (%document-flat-position document position))
-             (text (doc:document-plain-text document))
-             (line 0)
-             (column 0))
-        (loop for index below (min flat (length text))
-              do (if (char= (char text index) #\Newline)
-                     (progn (incf line) (setf column 0))
-                     (incf column)))
+      (multiple-value-bind (line column)
+          (document-position-line-column document position)
         (handler-case
             (edit:move-cursor-to-line (edit:point document) line column)
           (error () nil))))))
