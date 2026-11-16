@@ -33,7 +33,7 @@
   布尔量 `cond`；新增交互面时要同时改它和命令表/`present-pane`。
 - 光标仍是「view-state caret」与「buffer document point」两份存储，但 session 层
   已收出 `%SESSION-NOTE-CARET`：undo/redo、编辑后夹取、session 切换、GUI 的
-  选区/恢复/编辑/行移动都先写 caret 再同步 point；GUI 的
+  选区/恢复/编辑/行移动，以及焦点切回编辑区时对齐当前 surface caret 都走它；GUI 的
   `%DOCUMENT-SURFACE-SYNC-BUFFER-POINT` 只转发到 base 的同一实现。仍直接写
   view-state 的只剩分窗 clone、只读 tree session 和聊天转录区这些**没有独立
   buffer point 语义**的路径。
