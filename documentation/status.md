@@ -57,7 +57,7 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
 
 2026-11-16 最新一次（GUI 显示审查修复后）：`./dev/check-all.sh --full` →
 **143/143 CHECK-ALL-OK**（12:18:19–12:21:40，201s，0 失败 0 重跑；`check-chat-surface` 130、
-`check-typesetting-blocks` 36、`check-main-surface` 121、`check-visual-baseline` 31）。
+`check-typesetting-blocks` 36、`check-main-surface` 128、`check-visual-baseline` 31）。
 更早的 11-15 / 11-14 运行记录不再抄进本文：逐日验证见
 [history/2026-11-verification-log.md](history/2026-11-verification-log.md) 与
 [CHANGELOG.md](../CHANGELOG.md)；当前数字以 `dev/gate-report-full.sexp` 为准。
