@@ -34,34 +34,37 @@ Esc 永远只处理「最上面那一层」，不会从输入框一步退到 fra
     ((not (typep frame 'eikonal))
      (mini:display-message "Esc：这个窗口没有可处理的焦点")
      nil)
-    ;; 补全/帮助/临时窗口是模态层，先于焦点 KIND。
-    ((frame-completion-session frame)
-     (com-completion-cancel)
-     'com-completion-cancel)
-    ((or (frame-help-full-window-p frame)
-         (typep (current-buffer) 'help-buffer))
-     (com-help-quit)
-     'com-help-quit)
-    ((%escape-temporary-buffer frame)
-     (let ((buffer (%escape-temporary-buffer frame)))
-       (close-temporary-window buffer frame)
-       'close-temporary-window))
-    ((and (chats-buffer-p (current-buffer))
-          (chats-frame))
-     ;; 清单被当成普通缓冲区显示（没走临时窗口）时，Esc 至少把它关掉。
-     (com-chats-quit)
-     'com-chats-quit)
+    ;; 一个 owner 决定这一下 Esc 归谁；模态层优先，其次聊天焦点，最后编辑区。
     (t
-     (let ((kind (focus-target-kind (focus-target frame))))
-       (case kind
-         (:transcript
+     (let* ((target (focus-target frame))
+            (owner (focus-target-owner target)))
+       (case owner
+         (:completion
+          (com-completion-cancel)
+          'com-completion-cancel)
+         (:help
+          (com-help-quit)
+          'com-help-quit)
+         (:temporary
+          (let ((buffer (%escape-temporary-buffer frame)))
+            (close-temporary-window buffer frame)
+            'close-temporary-window))
+         (:chat-transcript
           (com-chat-focus-input)
           'com-chat-focus-input)
-         (:input
+         (:chat-input
           (com-chat-toggle-editor)
           'com-chat-toggle-editor)
          (t
           (cond
+            ;; 帮助页显示在普通缓冲区里（没占满窗口）时，owner 仍是 :EDITOR。
+            ((typep (current-buffer) 'help-buffer)
+             (com-help-quit)
+             'com-help-quit)
+            ((and (chats-buffer-p (current-buffer))
+                  (chats-frame))
+             (com-chats-quit)
+             'com-chats-quit)
             ((frame-main-surface-line-view-p frame)
              (open-main-document-surface frame)
              'main-line-view-resume-editing)

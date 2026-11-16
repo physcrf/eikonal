@@ -37,7 +37,11 @@ OVERLAYS 是当前叠在焦点上的覆盖层，最上层在前：:COMPLETION / 
   (command-table nil)
   (caret-pane nil :read-only t)
   (buffer nil :read-only t)
-  (overlays '()))
+  (overlays '())
+  ;; 当前按键/命令的 owner：:EDITOR / :CHAT-INPUT / :CHAT-TRANSCRIPT /
+  ;; :TEMPORARY / :HELP / :COMPLETION。KIND 只回答「光标画在哪一类面上」，
+  ;; OWNER 回答「Esc/命令表归谁」；两者在临时窗口/帮助/补全时不同。
+  (owner :editor))
 
 (defun %focus-target-kind (frame)
   "逻辑焦点。和旧 PRESENT-WINDOW 的 `cond` 同序，但只写这一次。
@@ -164,6 +168,21 @@ CH1-E 之后先取逻辑浮层栈（OVERLAY-LAYER.LISP），再把仍然直接�
       (t
        (%focus-target-editor-table frame fallback)))))
 
+(defun %focus-target-owner (frame target)
+  "按键/命令当前归谁：模态层优先，其次聊天焦点，最后编辑区。"
+  (let ((overlays (focus-target-overlays target)))
+    (cond
+      ((member :completion overlays) :completion)
+      ((or (member :help overlays)
+           (frame-help-full-window-p frame))
+       :help)
+      ((and (fboundp '%temporary-window-of-frame)
+            (ignore-errors (%temporary-window-of-frame frame)))
+       :temporary)
+      ((eq (focus-target-kind target) :transcript) :chat-transcript)
+      ((eq (focus-target-kind target) :input) :chat-input)
+      (t :editor))))
+
 (defun focus-target (frame)
   "FRAME 现在的焦点对象；非 EIKONAL frame 给 NIL。
 
@@ -192,7 +211,9 @@ invalidate 调用，漏一处就回到「四个答案」。"
       (setf (focus-target-command-table target)
             (%focus-target-command-table frame target)
             (focus-target-overlays target)
-            (%focus-target-overlays frame target))
+            (%focus-target-overlays frame target)
+            (focus-target-owner target)
+            (%focus-target-owner frame target))
       target)))
 
 (defun (setf focus-target) (kind frame)
