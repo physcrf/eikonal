@@ -3,11 +3,17 @@
 
 SHELL := /bin/bash
 
-.PHONY: check audit audit-only gate-status foundation-status test test-fast workspace packages typesetting-test style size swallowing collisions invariants clean archive release-check release-facts
+.PHONY: check docs audit audit-only gate-status foundation-status test test-fast workspace packages typesetting-test style size swallowing collisions invariants clean archive release-check release-facts
 
 # Fast: style + eikonal dependency closure + build.
 check: style typesetting-test
 	./dev/check-all.sh
+
+# Documentation drift checks (also run by the full gate).
+docs:
+	python3 tools/check-doc-facts.py
+	python3 tools/check-doc-links.py
+	python3 tools/check-retired-terms.py
 
 # Full eikonal gate: check + all headless audits.
 audit:

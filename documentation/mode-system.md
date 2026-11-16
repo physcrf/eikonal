@@ -169,7 +169,8 @@ document 模型的 codec（[UD1](archive/2026-11-UD1-unified-document.md)，已�
 `C-x C-v` 手动切换，`Esc` / `C-c C-r` 回 line view（回退会把 frame 的 auto 关闭，
 直到用户再切回 surface）。切换时 point/mark/滚动迁进 session 的 view state，编辑与
 `C-x C-s` 走 session/save-buffer-file，回 line view 时把光标写回 point；surface
-命令表里 `M-w` 复制选区、`C-y` 把 kill ring 纯文本插回，`C-s` / `C-r` 在
+命令表里 `M-w` 复制选区、`C-y` 把 kill ring 插回（surface 走节点/注解，对象与富文本
+不丢；纯文本只是回退），`C-s` / `C-r` 在
 document 纯文本上搜索并把命中变成选区。`.eikon` 在主窗格装 tree session
 （对象不经过 buffer 行），C-x C-s 原子写回；回 line view 时把最新页面序列化成只读
 源码缓冲区显示，再 `C-x C-v` 复用同一棵 tree document。输入法的 preedit 与候选框

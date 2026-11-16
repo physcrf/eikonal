@@ -1,6 +1,8 @@
 # 当前状态
 
-> 状态：current；最后核对：2026-11-15（0.4.1 已发布；`--core` 预检 + 开窗修复；`run-test` 同秒撞名修复；EP1/RP1/LM1 收口；旧 `.eik` 后缀退役；门禁 `--full` 143/143）。
+> 状态：current；最后核对：2026-11-16（0.4.1 已发布；2026-11-16 全量审查 21 条收口：
+> 空行/列表/水平线/块缩进/代码抬头、smart-case、CJK 避头点、surface 粘贴对象；门禁
+> `--full` 143/143）。
 > **本文是状态的唯一事实源**：能力矩阵、已知缺口、当前验证结果只在这里维护。
 > 逐日验证记录归档在 [history/2026-11-verification-log.md](history/2026-11-verification-log.md)；
 > 其他文档只写设计与做法，不复制状态表。
@@ -8,7 +10,8 @@
 > 近期收口：UD1/WB1（2026-11-05）、DS1/CL1（2026-11-10）、0.3.1/0.4.x 的命令层与 API
 > 收缩；细节见 [CHANGELOG.md](../CHANGELOG.md)、[releases/](releases/) 与
 > [archive/README.md](archive/README.md)。2026-11-12 对话按工作区分层、`C-x l` 切换；
-> 2026-11-13 GS1/ST1 收口（全量 223–229s、启动 warm 7.5s）；0.2.0 计划、T8 与迁移期文档已归档，
+> 2026-11-13 GS1/ST1 收口（全量 223–229s、启动 warm 7.5s）；2026-11-16 全量审查
+> 21 条收口（提交见 CHANGELOG 同日条目）。0.2.0 计划、T8 与迁移期文档已归档，
 > 缺口以本文 §3 为准。
 
 ## 0. 一句话（0.4.1）
@@ -19,7 +22,10 @@
 [CHANGELOG.md](../CHANGELOG.md)。
 
 - 版本：核心（含内置主题与 `eikonal.typesetting`）`0.4.1`；包 `0.4.0`；运行时 API 15。
-- 门禁：**143/143，`--full`，源码约 265s（2026-11-15 对话清单 *Chats* 落地后复跑 266s），0 失败 0 重跑**（关闭确认 + 树自动保存后复跑）；`--core` 白名单 120/143，**170–173s**；`--core --fast` 跳过 11 个慢/边缘审计，**132 项 / 131s**（2026-11-15，同 jobs；`--full` 仍 141）；
+- 门禁：**143/143，`--full --jobs 4`，6m17s（2026-11-16 08:24:31–08:30:48），0 失败 0 重跑**；
+  本机默认 `--jobs 8` 在两个 raster/window 审计上卡住过，改 `--jobs 4` 复跑全绿（同一批审计
+  单跑也绿）；`--core` 白名单 120/143，**170–173s**；`--core --fast` 跳过 11 个慢/边缘审计，**132 项 / 131s**
+  （`--core` / `--core --fast` 仍是 2026-11-15 的数，本轮未重跑）；
   冷 fasl 缓存下的 56m/50m 数字不再代表现状（见 [GS1](archive/2026-11-GS1-gate-speed.md) §7）。
 - 启动：warm 源码 **7.5s**、`--core` **3.5s**；`--core` 过预检（core 恢复 + `image-status`
   + clim mtime），过期/损坏回退源码（见 [ST1](archive/2026-11-ST1-startup-fast.md)）。
@@ -50,7 +56,13 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
 (asdf:test-system "eikonal.editor")     # 等价于 make audit
 ```
 
-2026-11-15 最新一次（第二轮审查修复后）：`./dev/check-all.sh --full` →
+2026-11-16 最新一次（全量审查 21 条收口后）：`./dev/check-all.sh --full --jobs 4` →
+**143/143 CHECK-ALL-OK**（08:24:31–08:30:48，377s，0 失败 0 重跑；`check-kill-ring` 83 项；
+`check-chat-input` 77 项；`check-chat-list` 34 项；`check-editor-tools` 34 项；
+`check-chat-store` 73 项；`check-soft-wrap` 46 项；`check-typesetting-blocks` 36 项；
+`check-isearch` 29 项）。
+
+2026-11-15（第二轮审查修复后）：`./dev/check-all.sh --full` →
 **143/143 CHECK-ALL-OK**（23:51:44–23:56:03，259s，0 失败 0 重跑；`check-chat-list` 34 项：对话清单 *Chats*；
 `check-chat-input` 77 项；`check-editor-tools` 34 项；`check-chat-store` 73 项）。
 
@@ -74,6 +86,8 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
 | 能力 | 状态 | 说明 |
 | --- | --- | --- |
 | 核心编辑 / 光标 / 布局 | ✅ | 按行实测、软换行、局部重绘 |
+| 源码文档空行 | ✅ | 空行占一行、光标可落在空行；聊天摊平投影仍按消息间距（节点带 `:MESSAGE`），不因排版改动多出空行；`check-typeset-surface` 35 项 |
+| Markdown 块排版 | ✅ | 列表 marker（`- `/`1. `/`[ ] `/`[x] `，嵌套按 `:INDENT`）、`---` 水平线、引用/代码块横向缩进、代码卡 18px 抬头让位；`check-typesetting-blocks` 36 项 |
 | major / minor / global minor 模式 | ✅ | 命令表 / 变量 / 钩子 / 自动选模式 |
 | 命令层 | ✅ | 用户命令 / 内部命令可见性已接入；find-file、undo/redo、C-h 一族、包/主题、isearch/query-replace、文件/窗口开关、kill-ring/document 入口、聊天用户动作、save-buffer/M-x/注释/补全入口已迁移，核心 legacy 已清零，DEFINE-COMMAND 默认 internal；Markdown/image/rich-text/math 包均已迁移 |
 | 撤销 / 重做 | ✅ | 按命令分组，装饰进历史 |
@@ -82,11 +96,12 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
   留在独立包。**可选 `:subword` 已做**：`mode-word-boundary-subword-p`（默认 NIL），
   `:CODE` 里按 camelCase 拆（`fooBar`、`HTTPServer` 缩写边界），命令与 C-左/右 共用；
   `check-word-motion` 101 项 |
-| kill ring / 系统剪贴板 | ✅ | 全局环存 `document-fragment`（节点 + 注解 + 来源）；公式/图片/富文本跨缓冲区；`C-c C-y` 查看来源；系统剪贴板仍只走纯文本（`C-M-y` 可从系统剪贴板粘回） |
+| kill ring / 系统剪贴板 | ✅ | 全局环存 `document-fragment`（节点 + 注解 + 来源）；公式/图片/富文本跨缓冲区，surface `C-y` 也走节点/注解（不再只粘纯文本）；`C-c C-y` 查看来源；系统剪贴板仍只走纯文本（`C-M-y` 可从系统剪贴板粘回）；`check-kill-ring` 83 项 |
 | 文件读写 / `.eikon` | ✅ | 纯文本 + 可运行页面；后缀 → 格式由注册表分派，核心不硬编码 |
 | 自动保存 / 崩溃恢复 | ✅ | 30 秒快照到 `~/.cache/eikonal/autosave/`（`EIKONAL_AUTOSAVE_DIR` 可换，`EIKONAL_AUTOSAVE=0` 关）；`:text` 缓冲区与 `.md`/`.eikon` 树文档都拍（树文档走 mode codec；主 surface 与独立 document-editor frame 都扫；恢复为 sidecar 后正常打开）；关 modified 缓冲区前有 Save/Discard/Cancel 确认；`M-x recover-autosave`；见 [autosave.md](autosave.md) |
 | 字面量增量搜索 | ✅ | `C-s` / `C-r`，缓冲区与聊天历史 |
-| query-replace / 正则 | ✅ | 字面量 `M-r`、正则 `M-q`（y/n/!/q，分组 `\1`） |
+| 搜索大小写（smart-case） | ✅ | `C-s`/`C-r`/`M-r`/`M-q` 共用：query 全小写不分大小写，含大写才区分；`check-isearch` 29 项 |
+| query-replace / 正则 | ✅ | 字面量 `M-r`、正则 `M-q`（y/n/!/q，分组 `\1`）；同一套 smart-case |
 | 补全 | ✅ | provider / 浮层 / 异步源；LSP 客户端未接 |
 | 帮助 `C-h` | ✅ | 帮助缓冲区、链接、apropos、lossage；M-. 跳定义、M-? 列引用（xref v1，`check-xref`）；Info 阅读器未做 |
 | 多窗口 / 分区 | ✅ | 分/合窗格、窗口位置 |
@@ -123,11 +138,12 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
 | Markdown 表格边界 | ✅ | 转义竖线、空单元格、首尾竖线、对齐、序列化转义、结构编辑区间；`check-markdown-table-edges` 42 项 |
 | Markdown 结构编辑 | ✅ | 树 session 直接改节点：任务框 `C-c C-t`、插入块 `C-c C-h/e/q/l`、复制代码块 `C-c C-b`、表格命令见下一行；旧 span 结构命令（bold/italic/标题/列表/引用/围栏/链接）已于 Stage 5 删除 |
 | Markdown 表格结构 | ✅ | 插/删行（`C-c C-i` / `C-c C-k`）、插/删列（`C-c C-j` / `C-c C-m`）、对齐循环（`C-c C-a`）、Tab / Shift-Tab 换格；表头/分隔行/最后一列保护；一次命令一个事务、一次撤销；`check-markdown-rewrite` / `check-markdown-surface` 覆盖 |
-| 主编辑区切 surface（F） | ✅ | 有文件或普通命名的 txt/md 经 `show-buffer`/打开文件默认把主窗格换成 document-surface-pane（txt 走 buffer backend、`.md` 走 tree backend），`.eikon` 打开也在主窗格用 tree session；`C-x C-v` 切换、`Esc`/`C-c C-r` 回 line view（回退后 auto 关闭）。光标/选区/滚动迁移、编辑/保存/回 point、M-w/C-y kill ring、C-s/C-r surface 搜索已通；`.eikon` 回 line view 显示只读源码缓冲区，再切回复用同一棵 tree document；IME 的 preedit/候选框定位、非 ASCII/IME 提交字符走 session、txt/md/eikon surface 分窗（每窗独立 session/view state 与撤销归属）、回车/C-k/C-w/C-y/C-x u、C-M-0 关分窗、C-M-1 提升额外 surface、滚动回 line view 等 surface 编辑/窗口状态已接 |
+| 主编辑区切 surface（F） | ✅ | 有文件或普通命名的 txt/md 经 `show-buffer`/打开文件默认把主窗格换成 document-surface-pane（txt 走 buffer backend、`.md` 走 tree backend），`.eikon` 打开也在主窗格用 tree session；`C-x C-v` 切换、`Esc`/`C-c C-r` 回 line view（回退后 auto 关闭）。光标/选区/滚动迁移、编辑/保存/回 point、M-w/C-y kill ring（`C-y` 保留公式/图片/富文本节点与注解）、C-s/C-r surface 搜索已通；`.eikon` 回 line view 显示只读源码缓冲区，再切回复用同一棵 tree document；IME 的 preedit/候选框定位、非 ASCII/IME 提交字符走 session、txt/md/eikon surface 分窗（每窗独立 session/view state 与撤销归属）、回车/C-k/C-w/C-y/C-x u、C-M-0 关分窗、C-M-1 提升额外 surface、滚动回 line view 等 surface 编辑/窗口状态已接 |
 | 面板统一（G） | ✅ | 主题列表、帮助、包列表默认入口是 read-only document session；聊天 document 视图是可刷新只读 session；主聊天面板的 surface **从第一帧就是**（T8c-3③ 旧自绘窗格连同 2 个实现文件、旧类、frame 槽一起删了，约 2704 行；`check-chat-surface` 现覆盖 100+ 项，以脚本输出为准） |
 | 其他语言包 | ⛔ | 等 Markdown 模板稳定后按同一套加 |
 | IME 真键盘 | ✅ | 用户确认真实桌面 fcitx 可用；`check-ime` 覆盖 committed text/组合态管线 |
 | Info 阅读器 | ✅ | 最小阅读器（A2）：`C-h i`、菜单/索引跟随、`n`/`p`/`g`/`l`/`i`、`q`；不是完整 Info |
+| CJK 断行禁则 | ✅ | 收尾标点（`。、，！？；：）」』` 等）不起行，起始标点（`（「『` 等）不收行；规则只在 `%breakpoint-at`，`check-soft-wrap` 46 项 |
 | 长会话重画 | ✅ | 首帧线性（800 条约 0.9 秒，CLIM 度量，`check-layout-perf`）；二次重画 10–55ms，追加 25–70ms；行度量已缓存 |
 
 ## 3. 已知缺口

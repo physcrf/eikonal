@@ -1,4 +1,4 @@
-> 2026-11-10。共 145 个 `check-*.lisp` + 2 个 `check-*.sh`；`--full` 跑其中 143 个核心审计，
+> 2026-11-16。共 145 个 `check-*.lisp` + 2 个 `check-*.sh`；`--full` 跑其中 143 个核心审计，
 > `check-package-workspace`、`check-eikon-cross`、`check-auto-load`、`check-package-api-boundary`
 > 由 `make packages` 调用；`check-font-metrics` / `check-glyph-dump` 有断言，也在 `--full` 里。
 > `--fast` 跳过 11 个慢/边缘审计（`slow-edge.txt`），保留 132 个核心审计；`--full` 仍跑全部。
@@ -182,10 +182,10 @@ sbcl --non-interactive --load check-document-model.lisp
 | `check-theme` | face 注册表、主题叠加/停用、继承、变量、用户覆盖、窗格底色、聊天卡/浮层/顶栏、只读 document session 主题列表 |
 | `check-transcript-buffer` | 聊天 transcript 缓冲区 |
 | `check-typeset-surface` | surface 的 typeset 分支：开关、链接/文本命中、可编辑路径、滚动缓存、caret 与旧几何差、document-window |
-| `check-typesetting-blocks` | quote/code/list 的 block-box 缩进/间距/背景，table kind/columns |
+| `check-typesetting-blocks` | quote/code/list/list-item/rule 的 block-box 几何（横向缩进、marker、代码抬头）与 table kind/columns |
 | `check-typesetting-pages` | 分页/页边界/空页/超高块不拆；block-box kind |
 | `check-typesetting-parity` | typeset 冻结 fixture：显式换行/窄宽度折行 + 行内对象盒几何、CJK↔拉丁间距、断行宽度边界 79/80/81 |
-| `check-soft-wrap` | 软换行在排版层：一行一个节点、断行机会（空格/CJK）、`:none` 与 `*soft-wrap-p*` 回退、光标跨断点（Q1-C1） |
+| `check-soft-wrap` | 软换行在排版层：一行一个节点、断行机会（空格/CJK + 避头/避尾禁则）、`:none` 与 `*soft-wrap-p*` 回退、光标跨断点（Q1-C1） |
 | `check-visual-baseline` | 像素基线：5 场景 × 3 主题 × 2 字号 的 golden PNG，逐像素比（容差 0.1%）；`VISUAL_UPDATE=1` 重建（Q1-A7） |
 | `check-versions` | 工具链版本快照 vs 当前环境：只报告差异，缺基线才失败（Q1-B4） |
 | `check-undo` | 撤销/重做：document 事务分组、连续打字合并、装饰快照、redo 作废、按键 |

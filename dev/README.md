@@ -35,7 +35,8 @@ EIKONAL_FASL_DIR=/tmp/eikonal-fasl-T3 EIKONAL_RUN=0 ./run.sh
 门禁有三个 scope，按需选择：
 
 ```sh
-make check                      # style + eikonal 闭包：结构（22 项）+ 无窗构建
+make check                      # style + typesetting + 文档事实 + 闭包/无窗构建
+make docs                       # 只跑文档事实/链接/退役术语对账
 make audit                      # 另跑全部 headless 审计（数量见 --list 末行）
 make workspace                  # 另跑 harness 全量伞（跨仓集成）
 ```
@@ -47,7 +48,9 @@ make workspace                  # 另跑 harness 全量伞（跨仓集成）
 Quicklisp 与 workspace 扫描）；core 缺失或 stale 时打印 `CORE-OFF` 并全部回退
 源码。白名单是逐审计对拍得到的（源码/core 的 `@@@ 通过` 数一致），不是自动推断；
 改审计或重建 core 后用 `dev/probe-core-safe.py` 重新生成。默认仍走源码。
-2026-11-14 warm、`--jobs 8`：源码 227–234s；`--core` 命中 120/143、**170–173s**，0 失败。
+2026-11-16 warm、`--jobs 4`：源码 377s，0 失败；默认 `--jobs 8` 在本机两个
+raster/window 审计上卡过，同批审计 `--jobs 4` 与单跑均绿。`--core` 命中 120/143、
+**170–173s**（2026-11-14 数，未重跑）。
 `--fast` 再跳过 `dev/audits/slow-edge.txt` 里的 11 个慢/边缘审计（长 GUI、
 看门狗、fuzz、恢复脚本），保留 132/143，约 **131s**；`--full` 与显式 `--only`
 仍然跑全部，文件不删。

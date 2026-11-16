@@ -5,6 +5,12 @@
 
 ## 未发布
 
+- **文档对账（2026-11-16）**：`status.md` 的最近门禁/能力矩阵（空行、列表/水平线/块缩进、
+  smart-case、CJK 避头点、surface 粘贴对象）、`soft-wrap.md` 的 CJK 禁则、`typesetting.md`
+  的块/空行口径、`mode-system.md` 的 `C-y` 描述、F1 基线与 API 361、文档索引与审计索引
+  全部对齐当前实现；`check-doc-facts` 新增“status 的最近门禁与 `gate-report-full.sexp`
+  对账”，防止日期/参数/143 计数再次漂移。
+
 - **surface / session 粘贴保留对象与富文本**（2026-11-16 全量审查 §2.5）：
   - `SESSION-EDIT` 新增 `:INSERT-NODES`：整段节点（含行内对象）一次插进去，可选
     `:ANNOTATIONS` 把片段注解按插入起点搬过去。

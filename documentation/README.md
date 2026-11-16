@@ -1,6 +1,6 @@
 # eikonal 文档索引
 
-> 2026-11-14。**先看定位，再看状态，最后按角色选文档。**
+> 2026-11-16（全量审查 21 条收口后对账）。**先看定位，再看状态，最后按角色选文档。**
 > 定位：eikonal 是**个人工作室**：作者 = 唯一用户 = 唯一维护者，不是对外平台
 > （[architecture.md §1.0](architecture.md) / §1.4）。
 > 开发模型：**作者 = 唯一用户 = 唯一维护者**（[architecture.md §1.4](architecture.md)）。
@@ -16,8 +16,11 @@
 > [archive/](archive/README.md)，更早的历史材料在 [history/](history/README.md)。
 >
 > **事实来源**：可数的当前事实（工具数 / API / 审计数 / 导出 / `ignore-errors`）由
-> [../tools/check-doc-facts.py](../tools/check-doc-facts.py) 在结构门禁里对账；易变的
-> 运行计数（连续绿天数、单次审计 checks）不写死，写“以脚本输出为准”。
+> [../tools/check-doc-facts.py](../tools/check-doc-facts.py) 在结构门禁里对账；
+> `status.md` 的「最后核对」、最近门禁参数与 143/143 还会和
+> `dev/gate-report-full.sexp` 对账（改状态里的最近一次运行，必须同时留下成功的 full
+> 报告）。单独对账用 `make docs`（事实/链接/退役术语；全量门禁也跑）。易变的运行
+> 计数（连续绿天数、单次审计 checks）不写死，写“以脚本输出为准”。
 > 0.2.0 与 0.3.x 的已完计划（T8、0.2.0 规划、迁移后缺口队列、LF1/ED1/EC1）统一在归档。
 
 ## 我该读哪篇

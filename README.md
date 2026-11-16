@@ -115,6 +115,7 @@ light/dark/contrast，启动时 `EIKONAL_THEME=eikonal-dark ./run.sh`，开窗�
 
 ```sh
 make check                         # style + typesetting 测试 + 闭包/无窗构建
+make docs                          # 文档事实/链接/退役术语对账（全量门禁也跑）
 make audit                         # 另跑全部 headless 审计
 make workspace                     # harness 全量伞（跨仓集成）
 make packages                      # 同级包仓库逐个测试 + 自动加载

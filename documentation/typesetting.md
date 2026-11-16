@@ -1,6 +1,7 @@
 # typesetting：文本排版内核
 
-> 状态：current；最后核对：2026-11-06（UD1 块盒/路径对齐；T9b 块盒/分页已落地，签名与查询按代码核对）。
+> 状态：current；最后核对：2026-11-16（空行、列表 marker、水平线、块横向缩进、CJK
+> 避头点与代码抬头已落地；签名与查询按代码核对）。
 > 系统：`eikonal.typesetting`；盒协议从 v6 起，v13 补了 surface/typeset 协议原语。
 > 设计来源：[迁移期规划（归档）](archive/2026-10-document-migration.md) §3；实现：
 > [`code/typesetting/`](../code/typesetting/)。
@@ -53,7 +54,11 @@ GUI 的 `clim-metrics` 按 `(text-style, char)` 缓存字符宽，按 stream 复
   `typeset-document` / `typeset-paragraph`（会形成第二条排版真值）。
 - `layout-invalidate` / `layout-cache-clear`。
 
-文本按词/CJK 断行；行内对象原子；块默认 vbox；行高取该行盒 ascent/descent 最大值。
+文本按词/CJK 断行；CJK 遵守避头/避尾禁则（收尾标点不起行、起始标点不收行，
+`%breakpoint-at`）。行内对象原子；块默认 vbox；行高取该行盒 ascent/descent 最大值。
+源码文档的空行占一行（聊天摊平投影按 `:MESSAGE` 保持消息间距，不画额外空行）。
+块缩进是横向的：引用/代码文字从强调条或卡片内缘起排；列表项有 marker 前缀
+（`- `/`1. `/`[ ] `/`[x] `，嵌套按 `:INDENT`）；`:RULE` 有可用宽度并画 1px 线。
 代码块例外：style context 可给 `:line-height`（`DOCUMENT-SURFACE-STYLE-CONTEXT` 对
 `:code-block` 按字体的 0.78 算），因为等宽字体的 ascent 常把整行撑满，同字号下比
 正文松一截（2026-11-11 修）。

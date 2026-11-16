@@ -283,6 +283,15 @@ def status_api_surface():
             "documentation/status.md 的 API 面过期："
             f"文档 {actual}，api-stability.md {expected}"
         )
+    f1 = read("documentation/tasks/F1-foundation-hardening.md")
+    f1_exports = re.search(r"导出 \*\*(\d+)\*\*", f1)
+    if not f1_exports:
+        add("documentation/tasks/F1-foundation-hardening.md：找不到当前导出数")
+    elif int(f1_exports.group(1)) != expected[0]:
+        add(
+            "documentation/tasks/F1-foundation-hardening.md 的导出数过期："
+            f"文档 {f1_exports.group(1)}，api-stability.md {expected[0]}"
+        )
 
 
 def package_api_versions(current):
@@ -897,6 +906,33 @@ def fast_gate():
         )
 
 
+def latest_gate_run():
+    """status.md 的「最后核对」、门禁参数与 full 报告必须是同一次运行。"""
+    report = ROOT / "dev" / "gate-report-full.sexp"
+    if not report.is_file():
+        add("找不到 dev/gate-report-full.sexp，无法对账 status.md 的最近门禁")
+        return
+    text = report.read_text(encoding="utf-8")
+    started = re.search(r':started "([^"]+)"', text)
+    selected = re.search(r":selected (\d+)", text)
+    exit_code = re.search(r":exit (\d+)", text)
+    args = re.search(r':args "([^"]*)"', text)
+    if not (started and selected and exit_code and args):
+        add("dev/gate-report-full.sexp 读不出 started/selected/exit/args")
+        return
+    status = read("documentation/status.md")
+    date = started.group(1)[:10]
+    count = int(selected.group(1))
+    if f"最后核对：{date}" not in status:
+        add(f"documentation/status.md 的「最后核对」不是最近 full 报告的 {date}")
+    if f"`{args.group(1)}`" not in status:
+        add(f"documentation/status.md 没写最近 full 报告的门禁参数 `{args.group(1)}`")
+    if f"**{count}/{count}" not in status:
+        add(f"documentation/status.md 没写最近 full 报告的 {count}/{count}")
+    if exit_code.group(1) == "0" and "0 失败 0 重跑" not in status:
+        add("最近 full 报告 exit 0，但 status.md 没写「0 失败 0 重跑」")
+
+
 def main():
     if "--fix" in sys.argv:
         fix_counts(None)
@@ -926,6 +962,7 @@ def main():
     markdown_test_counts()
     runtime_audit_counts()
     full_gate_claims()
+    latest_gate_run()
     doc_index()
     fast_gate()
     core_gate()
