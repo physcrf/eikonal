@@ -76,7 +76,7 @@
 | [2026-11-W2-cut1d-tree-surface.md](2026-11-W2-cut1d-tree-surface.md) | Cut 1d：树 surface 的 IME / 搜索回归 | 完成（2026-11-06），2026-11-08 归档 | [../status.md](../status.md) §3.1 |
 | [2026-11-W3-cut2-command-outcome.md](2026-11-W3-cut2-command-outcome.md) | Cut 2：`command-outcome`、恢复选择器、5 条 restart | 完成（2026-11-06，tag `cut-2`），2026-11-08 归档 | [../status.md](../status.md) §3.1、[../command-layer.md](../command-layer.md) |
 | [2026-11-W4-command-handoff.md](2026-11-W4-command-handoff.md) | 命令交接：frame accessor 与 minibuffer 重绘断言 | 完成（2026-11-08），同日归档 | [../status.md](../status.md) |
-| [2026-11-LP1-deep-lispification.md](2026-11-LP1-deep-lispification.md) | harness 深层 Lisp 化：object-first、restart、event-message、拆 god files | 完成（2026-11-08），同日归档 | [../../../eikonal.harness/docs/lispification-status.md](../../../eikonal.harness/docs/lispification-status.md) §9 |
+| [2026-11-LP1-deep-lispification.md](2026-11-LP1-deep-lispification.md) | harness 深层 Lisp 化：object-first、restart、event-message、拆 god files | 完成（2026-11-08），同日归档；2026-11-16 决策收口 | [../../../eikonal.harness/docs/lispification-status.md](../../../eikonal.harness/docs/lispification-status.md) §9–§10 |
 
 document-first 迁移的索引与压缩包仍单独保留：
 
