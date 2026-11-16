@@ -95,6 +95,34 @@ SPLIT-WINDOW），于是树里留着一层「旧 rack」的壳。删掉它里面
                 (round (eikonal.clim:bounding-rectangle-height sheet)))
         (values *window-width* *window-height*))))
 
+(defun sync-chat-transcript-surface-width (frame width)
+  "把聊天转录 surface（以及它的 scroller）的宽度要求对齐到 WIDTH。
+
+`make-chat-transcript-surface-pane` 创建时把宽写成固定的 `*window-width*`；编辑区打开
+或窗口缩放后聊天列变成 392，但 surface 仍按 1120 排版，内容被外层裁剪槽切掉。
+这里同时改 region 和空间要求：`document-surface-pane` 的 COMPOSE-SPACE 拿当前 region
+宽当上限，只调 CHANGE-SPACE-REQUIREMENTS 会被旧 region 夹回去。
+
+不处理 0 宽（聊天列收起）：那时保持自然宽，让 0 宽的裁剪槽负责裁剪。"
+  (let ((pane (frame-chat-transcript-surface-pane frame)))
+    (when (and pane (plusp width))
+      (let ((current (with-noted-errors ("sync-chat-transcript-surface-width:current")
+                       (round (eikonal.clim:bounding-rectangle-width pane)))))
+        (when (and current (eql current width))
+          (return-from sync-chat-transcript-surface-width pane)))
+      (let* ((height (or (with-noted-errors ("sync-chat-transcript-surface-width:116")
+                           (round (eikonal.clim:bounding-rectangle-height pane)))
+                         *chat-scroll-height*))
+             (region (eikonal.clim:make-rectangle* 0 0 width (max 1 height))))
+        (setf (eikonal.clim:sheet-region pane) region)
+        (eikonal.clim:change-space-requirements
+         pane :width width :min-width width :max-width width)
+        (let ((scroller (frame-chat-buffer-scroller frame)))
+          (when scroller
+            (setf (eikonal.clim:sheet-region scroller) region)
+            (eikonal.clim:change-space-requirements
+             scroller :width width :min-width width :max-width width)))))))
+
 (defun sync-pane-widths (frame width)
   "按窗口宽 WIDTH 重设聊天列、编辑区、分界线和底部两段 info 的尺寸要求。
 
@@ -141,10 +169,14 @@ HORIZONTALLY 是按各孩子的 min/max 分宽的 —— 面板的宽写死成 `
         ;; 聊天 rack / ai-status 只在**宽度真的变了**时改：同宽也调
         ;; CHANGE-SPACE-REQUIREMENTS 会清掉缓存，白做一次组合/重排。
         ;; 0 宽时保持自然宽，槽 0 宽裁剪（见 CLIPPING-SLOT-PANE）。
-        (when (and chat chat-width-changed)
-          (setf (frame-chat-content-width frame) chat-width)
-          (eikonal.clim:change-space-requirements
-           chat :width chat-width :min-width chat-width :max-width chat-width))
+        (when (and chat (plusp chat-width))
+          ;; 聊天 transcription surface 是独立窗格，不归 EDITOR 那棵 rack 管；
+          ;; 它的宽必须在**这里**跟着 chat 宽度走（见 2026-11-16 GUI 审查 §1.1）。
+          (sync-chat-transcript-surface-width frame chat-width)
+          (when chat-width-changed
+            (setf (frame-chat-content-width frame) chat-width)
+            (eikonal.clim:change-space-requirements
+             chat :width chat-width :min-width chat-width :max-width chat-width)))
         ;; 编辑区 rack 也要显式给宽：它的孩子（文本窗格）有最小宽，光把 region 设 0
         ;; 挡不住布局按孩子的最小宽重新撑开（实测窄窗口下 rack 又变成 290 宽）。
         (when rack

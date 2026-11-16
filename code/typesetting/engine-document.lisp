@@ -45,7 +45,10 @@ adjacent lines and a caret on the blank line was drawn on the previous line.
   (let ((paragraphs '())
         (current '())
         (index 0)
-        (previous-break-p t))
+        (previous-break-p t)
+        ;; 最后一个 LINE-BREAK 是否已经生成过空段：块以换行结尾时，这个换行本身
+        ;; 就代表末尾空行，结尾逻辑不能再补一条。
+        (last-line-break-empty-p nil))
     (labels ((flush-current ()
                (when current
                  (push (nreverse current) paragraphs)
@@ -54,23 +57,37 @@ adjacent lines and a caret on the blank line was drawn on the previous line.
         (case (doc:node-kind node)
           (:line-break
            (if current
-               (flush-current)
-               (when (and *preserve-blank-lines* previous-break-p)
-                 (push (make-empty-paragraph index) paragraphs)))
+               (progn
+                 (flush-current)
+                 (setf last-line-break-empty-p nil))
+               (if (and *preserve-blank-lines* previous-break-p)
+                   (progn
+                     (push (make-empty-paragraph index) paragraphs)
+                     (setf last-line-break-empty-p t))
+                   (setf last-line-break-empty-p nil)))
            (setf previous-break-p t))
           (:block
            (flush-current)
            (push (list node) paragraphs)
-           (setf previous-break-p nil))
+           ;; 块后的 LINE-BREAK 在源码文档里就是**空行**（tree codec 的 :BLANK），
+           ;; 要保留成一行；聊天投影关掉 *PRESERVE-BLANK-LINES*，块间靠消息/块段距，
+           ;; 不吃空行。以前这里无条件置 NIL，`# H\n\nbody` 的空行被吞掉，标题紧贴
+           ;; 正文（2026-11-16 GUI 审查 §2.4）。
+           (setf previous-break-p *preserve-blank-lines*
+                 last-line-break-empty-p nil))
           (t
            (push node current)
-           (setf previous-break-p nil)))
+           (setf previous-break-p nil
+                 last-line-break-empty-p nil)))
         (incf index))
       (flush-current)
       (when (and *preserve-blank-lines*
                  (null current)
-                 (or (null nodes) previous-break-p))
+                 (not last-line-break-empty-p)
+                 (or (null nodes)
+                     (eq :line-break (doc:node-kind (car (last nodes))))))
         ;; 文档末尾的换行后还有一个空行（`a\n` 是两行），空文档也占一行。
+        ;; 最后一个 LINE-BREAK 已经生成过空段时不能再补（块以换行结尾的那种）。
         (push (make-empty-paragraph (length nodes)) paragraphs))
       (nreverse paragraphs))))
 

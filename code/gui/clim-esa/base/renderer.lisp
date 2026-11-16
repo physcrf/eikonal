@@ -61,7 +61,10 @@ have it do not need to build a node."
   (let* ((base (or (getf attributes :text-style)
                    (eikonal.editor.base:render-context-text-style context)
                    (eikonal.clim:medium-text-style stream)))
-         (bold (getf attributes :bold))
+         ;; 表头单元格用背景色 + 粗体区分；粗体是**显示样式**，不写进节点属性，
+         ;; 否则 `TREE-INLINE-MARKDOWN` 会把表头重建成 `**a**`，编辑表格时污染源码。
+         (bold (or (getf attributes :bold)
+                   (getf attributes :table-header)))
          (italic (getf attributes :italic))
          (code (getf attributes :code))
          (image (getf attributes :image))

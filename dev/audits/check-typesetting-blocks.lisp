@@ -48,7 +48,7 @@
        (prefix (first (eikonal.typesetting:line-box-boxes child))))
   (check "list-item 第一行带 marker 前缀"
          (and (typep prefix 'eikonal.typesetting:text-box)
-              (string= "- " (eikonal.typesetting:text-box-string prefix)))
+              (string= "• " (eikonal.typesetting:text-box-string prefix)))
          (format nil "~s" (and (typep prefix 'eikonal.typesetting:text-box)
                                (eikonal.typesetting:text-box-string prefix)))))
 

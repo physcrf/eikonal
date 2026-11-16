@@ -454,7 +454,8 @@ MAKE-FILE-BUFFER，正文是真读进来的。"
 
 **读不出来不许把错误放出去**：从命令里逃出去的错误进不了调试器，窗口会就此冻住
 （同一机制见 CLOSE-BUFFER-TAB 的注释）。所以这里接住，在迷你缓冲里说一声。"
-  (let* ((given (uiop:parse-native-namestring input))
+  (let* ((frame eikonal.clim:*application-frame*)
+         (given (uiop:parse-native-namestring input))
          (absolute (if (uiop:absolute-pathname-p given)
                        given
                        (merge-pathnames given (uiop:getcwd))))
@@ -465,6 +466,11 @@ MAKE-FILE-BUFFER，正文是真读进来的。"
     (unless path
       (mini:display-message "没有这个路径：~a" input)
       (return-from open-path nil))
+    ;; 开窗默认只显示聊天面板；C-x C-f / C-M-o / dired 打开文件时必须把编辑区
+    ;; 放出来，否则文件被装进一个看不见的窗格（2026-11-16 GUI 审查 §1.2）。
+    (when (and (typep frame 'eikonal)
+               (not (frame-editor-visible-p frame)))
+      (set-editor-visible frame t))
     ;; 已注册的 tree 文档内容真相是 document tree：先走 document surface，
     ;; 不造普通文本标签页。核心不知道具体后缀；`.eikon` 由 eikon 包注册。
     (when (and (not (base:directory-pathname-p path))
@@ -477,13 +483,17 @@ MAKE-FILE-BUFFER，正文是真读进来的。"
                                 (mini:display-message "打不开 ~a：~a"
                                                       (namestring path) condition)
                                 (return-from open-path nil)))))
-        (return-from open-path (open-tree-main-surface path))))
+        (let ((result (open-tree-main-surface path)))
+          (refresh-info-panes frame)
+          (return-from open-path result))))
     ;; 目录进 dired（设计见 documentation/dired.md）：dired 未加载时保留旧的目录
     ;; 锚点标签页路径。
     (when (base:directory-pathname-p path)
       (let ((open (and (fboundp 'open-dired) (symbol-function 'open-dired))))
         (when open
-          (return-from open-path (funcall open path)))))
+          (let ((result (funcall open path)))
+            (refresh-info-panes frame)
+            (return-from open-path result)))))
     (let* ((kind (if (base:directory-pathname-p path) :directory :file))
            (object (base:make-object path :kind kind))
            (buffer (or (find-buffer-for-object object)
@@ -497,6 +507,7 @@ MAKE-FILE-BUFFER，正文是真读进来的。"
       (unless buffer
         (return-from open-path nil))
       (show-buffer buffer)
+      (refresh-info-panes frame)
       (mini:display-message "打开：~a（~a）" (base:object-name object) (namestring path))
       object)))
 

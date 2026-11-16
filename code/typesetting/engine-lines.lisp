@@ -354,6 +354,16 @@
                       (setf current-start index)
                       (push box current)
                       (flush))
+                     ((and (> (box-width box) width)
+                           (text-box-p box)
+                           (= 1 (length (text-box-string box))))
+                      ;; 单个字符比整行还宽（极窄的表格列/窗口）：它已经是不可再拆的
+                      ;; 最小单位。独占一行、允许溢出；再走 SPLIT-WIDE-TEXT-BOX 会把
+                      ;; 同一个单字盒无限拆下去（2026-11-16 GUI 审查 §3.4 实测爆栈）。
+                      (flush)
+                      (setf current-start index)
+                      (push box current)
+                      (flush))
                      ((> (box-width box) width)
                       (flush)
                       (setf current-start index)

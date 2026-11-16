@@ -196,9 +196,20 @@
                 (chat-presentation-draw-rounded
                  pane x1 y1 x2 y2 radius fill)
                 (when (plusp header-height)
-                  (eikonal.clim:draw-rectangle*
-                   pane x1 y1 x2 (+ y1 header-height)
-                   :filled t :ink header-ink)
+                  ;; 抬头带跟着卡片圆角走：整块方形会盖住卡片顶部两个圆角。先画一个
+                  ;; 顶部圆角矩形，再把底部补成方角（卡身接缝是直的）。
+                  (if (plusp radius)
+                      (progn
+                        (eikonal.clim.extensions:draw-rounded-rectangle*
+                         pane x1 y1 x2 (+ y1 header-height)
+                         :radius radius :filled t :ink header-ink)
+                        (when (> header-height radius)
+                          (eikonal.clim:draw-rectangle*
+                           pane x1 (+ y1 radius) x2 (+ y1 header-height)
+                           :filled t :ink header-ink)))
+                      (eikonal.clim:draw-rectangle*
+                       pane x1 y1 x2 (+ y1 header-height)
+                       :filled t :ink header-ink))
                   (eikonal.clim:with-drawing-options
                       (pane :ink (chat-presentation-ink :shadow :foreground
                                                         (eikonal.clim:make-gray-color 0.45))

@@ -157,10 +157,32 @@ COMPACT 为真时不留缩进/段距（只保留背景标记）：聊天用它�
          (columns (%table-columns rows context))
          (column-count (length columns))
          ;; 列**盒**宽 = 内容宽 + 两侧内边距；`COLUMNS` 仍报内容宽（调用方按内容量）。
-         (column-box-widths (map '(vector real)
-                                 (lambda (width)
-                                   (+ width (* 2 +table-cell-padding+)))
-                                 columns))
+         (natural-widths (map '(vector real)
+                              (lambda (width)
+                                (+ width (* 2 +table-cell-padding+)))
+                              columns))
+         (available (typeset-context-width context))
+         (natural-total (reduce #'+ natural-widths :initial-value 0.0))
+         ;; 压缩列宽也不能压到连一个宽字符都放不下：单个字符比行宽还宽时断行器
+         ;; 无法再拆（会原地递归）。最小列盒 = 两侧 padding + 一个宽字符。
+         (metrics (typeset-context-metrics context))
+         (min-column-width
+           (+ (* 2 +table-cell-padding+)
+              (max 8.0
+                   (or (nth-value 0 (measure-run metrics nil "0")) 8.0)
+                   (or (nth-value 0 (measure-run metrics nil "字")) 8.0))))
+         ;; 宽表不能直接让 total-width 冲出可用宽，否则 TABLE 块比窗格宽，右侧列
+         ;; 被 PAINT 裁掉且没有横向滚动（2026-11-16 GUI 审查 §3.4）。超宽时按比例
+         ;; 缩列，单元格在更窄的列宽里折行；NATURAL 宽仍留在 :COLUMNS 里给调用方。
+         (column-box-widths
+           (if (and (realp available)
+                    (plusp available)
+                    (> natural-total available))
+               (let ((scale (/ available natural-total)))
+                 (map '(vector real)
+                      (lambda (width) (max min-column-width (* width scale)))
+                      natural-widths))
+               natural-widths))
          (column-offsets (make-array column-count))
          (x 0.0)
          (row-boxes '())
@@ -170,6 +192,18 @@ COMPACT 为真时不留缩进/段距（只保留背景标记）：聊天用它�
           do (setf (aref column-offsets column) x)
              (incf x (aref column-box-widths column))
              (setf total-width x))
+    ;; 取整后可能还多出一点；只有最后一列还收得动时才收。列太多、每列都已经到
+    ;; 最小宽时不要硬压成负宽（那会让单元格无限拆分）；这种极宽表宁可让外层裁。
+    (when (and (plusp available) (> total-width available) (plusp column-count)
+               (> (aref column-box-widths (1- column-count))
+                  (- total-width available)))
+      (decf (aref column-box-widths (1- column-count))
+            (- total-width available))
+      (setf total-width available)
+      (let ((cursor 0.0))
+        (loop for column below column-count
+              do (setf (aref column-offsets column) cursor)
+                 (incf cursor (aref column-box-widths column)))))
     (loop for row in rows
           for row-index from 0
           do (let* ((cells (%row-cells row))
@@ -236,15 +270,22 @@ COMPACT 为真时不留缩进/段距（只保留背景标记）：聊天用它�
      :descent (box-depth box))))
 
 (defun %list-marker-text (attributes)
-  "Prefix text for a :LIST-ITEM block: task box, ordered marker, or bullet."
+  "Prefix text for a :LIST-ITEM block: task box, ordered marker, or bullet.
+
+无序列表的源码 marker（`-` / `*` / `+`）归一成 `•`，任务项画 `☑/☐`，与聊天侧
+`MARKDOWN-RUN-NODES` 的输出一致。以前 tree 文档直接把源码 `-` / `[x]` 画出来，
+同一个 `.md` 在编辑区和聊天里长得不一样（2026-11-16 GUI 审查 §2.2）。
+"
   (cond
     ((member :checked attributes)
-     (if (getf attributes :checked) "[x] " "[ ] "))
+     (if (getf attributes :checked) "☑ " "☐ "))
     (t
      (let ((marker (getf attributes :marker)))
-       (if (and marker (plusp (length marker)))
-           (concatenate 'string marker " ")
-           "- ")))))
+       (cond
+         ((null marker) "• ")
+         ((member marker '("-" "*" "+") :test #'string=) "• ")
+         ((plusp (length marker)) (concatenate 'string marker " "))
+         (t "• "))))))
 
 (defun %prefix-block-line (line marker metrics node-index path)
   "Prepend MARKER to LINE; shift the existing boxes right by the marker width."
@@ -278,10 +319,19 @@ COMPACT 为真时不留缩进/段距（只保留背景标记）：聊天用它�
     (multiple-value-bind (indent before after background)
         (%block-style (doc:node-block-kind node)
                       :compact (getf (doc:node-attributes node) :compact))
-      ;; 列表项的 :INDENT 是源码里的缩进列数（嵌套），叠在块的基础缩进上。
+      ;; 列表项的 :INDENT 是源码里的缩进**列数**（嵌套），不是像素；先按一个空格的
+      ;; 宽度换算，再叠在块的基础横向缩进上。以前直接当像素用，`  - nested` 只多 2px，
+      ;; 嵌套层级在版面上看不出来（2026-11-16 GUI 审查 §2.1）。
       (when (eq (doc:node-block-kind node) :list-item)
-        (incf indent (or (getf (doc:node-attributes node) :indent) 0)))
-      (incf y (+ before indent))
+        (let* ((columns (or (getf (doc:node-attributes node) :indent) 0))
+               (space (or (nth-value
+                           0 (measure-run (typeset-context-metrics context) nil " "))
+                          0)))
+          (incf indent (* columns (max 1.0 space)))))
+      ;; INDENT 是**横向**缩进：只移动行的 x（见下面的 %SHIFT-LINE-X），不能同时加进
+      ;; y。以前上下各加一次，列表项每项多出 24px（42.8px 一行），引用也被拉成两倍
+      ;; 行距（2026-11-16 GUI 审查 §2.1/§2.3）。
+      (incf y before)
       (dolist (paragraph paragraphs)
         (let* ((empty (typep paragraph 'empty-paragraph))
                (base (if empty
@@ -322,7 +372,7 @@ COMPACT 为真时不留缩进/段距（只保留背景标记）：聊天用它�
               (push cloned lines)
               (incf y (line-box-height line))
               (setf width (max width (line-box-width cloned)))))))
-      (incf y (+ after indent))
+      (incf y after)
       (let* ((kind (doc:node-block-kind node))
              (attributes (doc:node-attributes node))
              (ordered (nreverse lines))
@@ -343,7 +393,8 @@ COMPACT 为真时不留缩进/段距（只保留背景标记）：聊天用它�
           ;; 水平线没有子节点：块宽取可用宽，高度由 before/after 撑出来。
           (setf width (typeset-context-width context)))
         (make-block-box :children ordered
-                        :width (+ width indent indent)
+                        ;; 行已经右移 INDENT；块宽只再加左侧这一份，别把缩进算两遍。
+                        :width (+ width indent)
                         :height y :depth 0.0
                         :path *typeset-path*
                         :language (getf attributes :language)

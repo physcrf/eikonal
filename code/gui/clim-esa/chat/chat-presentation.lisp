@@ -242,6 +242,13 @@ NODES 是一段（在摊平投影里就是一行）的节点；WIDTH 是可用�
                       (eikonal.chat:chat-presentation-gap :process 4)))))
           (when (and gap (plusp gap))
             (setf (getf style :before) gap))))
+      ;; 标题与上一段/下一段之间留一点气口。聊天投影关掉了源码空行（用消息间距
+      ;; 代替），没有这条时 `# h1` / `## h2` / 正文三行紧贴在一起（2026-11-16 GUI
+      ;; 审查 §4.2）。:before 给标题上方，:after 给标题下方；同一消息里的标题只吃
+      ;; 这一档，不会再叠一个完整消息间距。
+      (when (getf attributes :heading-level)
+        (incf (getf style :before 0) 6)
+        (incf (getf style :after 0) 4))
       ;; 过程串**展开**之后，成员行缩进一档：它们在总账那一行里面，整串仍是一个框
       ;; （用户 2026-11-04 要「总账行是一个总框包含其他折叠行」）。缩进交给
       ;; `typeset-document` 的 `:indent`：宽度让出来、行整体右移，光标/命中跟着走。

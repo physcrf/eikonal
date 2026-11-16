@@ -177,26 +177,69 @@ LEFT 是缓冲区名（*scratch*）或文件/文件夹路径，RIGHT 是主模�
         ;; 窄到放不下两段：左边名字/路径优先，右边模式跟在后面。
         (format nil "~a ~a" (string-left-trim " " left) right))))
 
+(defun editor-info-labels (frame)
+  "底部 info 右半段的 (values LEFT RIGHT)；没有可显示的就给 NIL。
+
+tree 文档不是 BASE:BUFFER：身份在 document + session 上（路径 / 主模式），不能只问
+WINDOW-BUFFER（2026-11-16 GUI 审查 §1.3）。"
+  (when (typep frame 'eikonal)
+    (let* ((window (editor-window frame))
+           (session (and window (document-surface-session window)))
+           (document (and session (base:session-document session)))
+           (buffer (and window (window-buffer window))))
+      (cond
+        ((or (null window) (not (frame-editor-visible-p frame)))
+         (values nil nil))
+        ((typep document 'base:tree-document)
+         (let* ((path (base:tree-document-path document))
+                (left (format nil " ~a"
+                              (if path
+                                  (display-directory-name path)
+                                  "<tree document>")))
+                (mode (base:session-mode session))
+                (right (format nil "~a "
+                               (or (and mode
+                                        (or (base:mode-description mode)
+                                            (base:mode-lighter mode)
+                                            (base:mode-name mode)))
+                                   "fundamental"))))
+           (values left right)))
+        ((null buffer)
+         (values nil nil))
+        (t
+         (let* ((minor-modes (base:active-minor-mode-names buffer))
+                (left (format nil " ~a" (buffer-info-label buffer)))
+                (right (format nil "~a~@[ [~{~a~^, ~}]~] "
+                               (buffer-mode-label buffer "fundamental")
+                               minor-modes)))
+           (values left right)))))))
+
 (defun display-editor-info (frame pane)
   "底部 info 条**右半边**：左边缓冲区名/文件路径，右边主模式。
 
 - 临时缓冲区（*scratch*）左边写名字；
 - 明确打开了文件或文件夹才写它的路径；
+- tree 文档写 document 的路径 + session 的主模式；
 - 主模式（及 minor mode）在右沿。
 
 它不跟 PRESENT-WINDOW 走：字在聊天输入框里时，编辑区那块仍然要显示**编辑窗格**正在看的
 缓冲区（见 EDITOR-WINDOW / WINDOW-BUFFER）。"
+  (multiple-value-bind (left right) (editor-info-labels frame)
+    (if left
+        (format pane "~a" (editor-info-line pane left right))
+        (format pane ""))))
+
+(defun refresh-info-panes (&optional (frame eikonal.clim:*application-frame*))
+  "重画底部两段 info；打开文件/切缓冲区后调用，别等下一次整帧刷新才更新。
+
+打开 tree 文档只换 window 的 session，不会自动让 info 窗格过期；不显式刷一次的话
+底部会保留上一个缓冲区的名字，或者空白（2026-11-16 GUI 审查 §1.3）。"
   (when (typep frame 'eikonal)
-    (let* ((window (editor-window frame))
-           (buffer (and window (window-buffer window))))
-      (if (or (null buffer) (not (frame-editor-visible-p frame)))
-          (format pane "")
-          (let* ((minor-modes (base:active-minor-mode-names buffer))
-                 (left (format nil " ~a" (buffer-info-label buffer)))
-                 (right (format nil "~a~@[ [~{~a~^, ~}]~] "
-                                (buffer-mode-label buffer "fundamental")
-                                minor-modes)))
-            (format pane "~a" (editor-info-line pane left right)))))))
+    (dolist (pane (list (frame-chat-info frame)
+                        (frame-editor-info frame)))
+      (when (and pane (eikonal.clim:sheet-grafted-p pane))
+        (with-noted-errors ("refresh-info-panes:234")
+          (eikonal.clim:redisplay-frame-pane frame pane :force-p t))))))
 
 (defparameter *minibuffer-pane-text-style*
   (eikonal.clim:make-text-style :fix :roman *font-size*))
