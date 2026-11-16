@@ -135,10 +135,14 @@ M-x 的 `(block 'block ...)`、右键 translator 与 `mark-block` 共用它；�
 都卡在 frame 启动/teardown，暂时不做，靠 `document-surface` / `chat-surface` 的
 真实 frame 审计覆盖「记录时不出错」。
 
-**C-h 与 kind 铺开（✅ 2026-11-11）**：`C-h .` 的 presentation translator 也映射到
-`describe-block`（与右键、M-x 同一个命令）；记录发生在 `PAINT-BLOCK-FRAME`，所以
-`:code` / `:table` / `:quote` / 标题等所有块 kind 都自动有 presentation——不需要
-逐 kind 铺。`:table-cell` 仍不可寻址（markdown 表格是 codec 的 `:table` 块，不是
+**C-h 与 kind 铺开（✅ 2026-11-11，2026-11-16 改成命令）**：`C-h .` 报**光标所在块**
+（`com-describe-block-at-caret`；与右键、M-x 同一个 `describe-block` 语义）。它**不再**是
+presentation translator：这套 CLIM 的 translator 只接受**一个**手势，`((#\h :control) (#\.))`
+这种序列会被原样存下来，之后被 `EVENT-MATCHES-GESTURE-NAME-P` /
+`GESTURES-FOR-POINTER-DOCUMENTATION` 当成手势名去查——鼠标划过块就在迷你缓冲里报
+「... is not a valid gesture name」（2026-11-11 加的那条从没生效过，2026-11-16 改掉）。
+记录仍发生在 `PAINT-BLOCK-FRAME`，所以 `:code` / `:table` / `:quote` / 标题等所有块 kind
+都自动有 presentation——不需要逐 kind 铺。`:table-cell` 仍不可寻址（markdown 表格是 codec 的 `:table` 块，不是
 节点），等树模型给单元格路径后再接。
 
 **记录夹具的第三次尝试（2026-11-11）**：学会了收尾——`sb-ext:exit :code 0 :abort t`

@@ -170,6 +170,29 @@
                (and ptype (string-equal "BLOCK" (symbol-name ptype)))
                ptype)))))
 
+;;; 用户 2026-11-16：`C-h .` 曾经写成 presentation translator 的**序列手势**
+;;; `((#\h :control) (#\.))`；这套 CLIM 的 translator 只支持一个手势，序列会被原样
+;;; 存下来，然后 EVENT-MATCHES-GESTURE-NAME-P / GESTURES-FOR-POINTER-DOCUMENTATION
+;;; 把它当手势名去查 —— 鼠标划过块就在迷你缓冲里报「... is not a valid gesture name」。
+;;; 现在它是普通命令绑定；这里按**真实派发**（逐级前缀子表）查一遍，盯住别再退回 translator。
+(let ((failures 0))
+  (flet ((key-event (char &optional (mods 0))
+           (make-instance 'eikonal.clim:key-press-event
+                          :sheet nil :x 0 :y 0 :modifier-state mods
+                          :key-name :ignore :key-character char)))
+    (let* ((item (eikonal.esclados.command-processor::find-gestures-with-inheritance
+                  (list (key-event #\h eikonal.clim.internals::+control-key+)
+                        (key-event #\.))
+                  'eikonal.editor.base::global-table))
+           (name (and item (first (eikonal.clim:command-menu-item-value item)))))
+      (if (eq name 'eikonal.editor.base::com-describe-block-at-caret)
+          (format t "~&@@@ 通过 C-h . 是命令绑定（不是 translator）~%")
+          (progn (incf failures)
+                 (format t "~&@@@ 失败 C-h . 是命令绑定（不是 translator）：得到 ~s~%"
+                         name)))))
+  (incf *failures* failures)
+  (format t "~&@@@ 失败数 = ~d~%" failures))
+
 (unless (report-audit :label "块路径参数")
   (uiop:quit 1))
 (format t "~&@@@ BLOCK-ARGUMENTS-OK~%")

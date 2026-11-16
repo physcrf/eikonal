@@ -5,6 +5,21 @@
 
 ## 未发布
 
+- **M-x 迷你缓冲里冒出「... is not a valid gesture name」**（用户 2026-11-16 报，之前也见过）：
+  - 病根不在 M-x：块右键之外的 `C-h .` 那条 translator 用的是**序列手势**
+    `((#\h :control) (#\.))`。这套 CLIM 的 translator 只支持**一个**手势，序列被原样存进
+    translator；鼠标一划到块 presentation 上，`GESTURES-FOR-POINTER-DOCUMENTATION` /
+    `EVENT-MATCHES-GESTURE-NAME-P` 把它当「手势名」去查 → 报错，命令循环把条件写进迷你
+    缓冲（M-x 只是把提示写上去之后又被它盖掉，看起来像 M-x 坏了）。
+  - 那条 translator（2026-11-11 加的）**从没匹配上过**：序列手势根本进不了 translator
+    匹配。改成普通命令 `com-describe-block-at-caret` + `C-h .` 绑定：报**光标所在块**的
+    kind / 子节点数 / 首行。右键块仍是 `:menu` translator，`M-x describe-block` 收路径参数。
+  - `%document-block-at-caret` 先查节点数再取节点：空文档（聊天输入框）的 `(0,0)` 是合法
+    位置，但 `DOCUMENT-NODE-AT ... 0` 会报 `DOCUMENT-BOUNDARY-ERROR` —— 按键命令不该把
+    错误甩进迷你缓冲，也不该为正常路径吞错。
+  - 自检：`check-block-arguments` 16→17（按真实派发逐级查 `C-h .`）；`C-h .` 在真实 frame
+    里按下去得到「光标不在块里」。**未跑门禁**（按 2026-11-16 的规矩）。
+
 - **对话清单改成一次性整页窗口**（用户 2026-11-16）：
   - `C-x l` / `M-x list-chats` 打开时把**聊天列收起、清单铺满整页**，并把焦点交给清单；
     以前它只是编辑区里一块普通缓冲区，聊天列还在、字（和 `q`）仍归聊天输入框，于是

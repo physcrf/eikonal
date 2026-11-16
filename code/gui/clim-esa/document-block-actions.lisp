@@ -118,14 +118,48 @@ M-x 的 `(block 'block ...)`、右键 translator 与 mark-block 都从这里解�
     (declare (ignore session))
     (list (block-node-for-path path))))
 
-;;; 键盘：C-h . 指着块按，与右键同一个命令（"键盘、鼠标、agent 同一个 handle"）。
-(eikonal.clim:define-presentation-to-command-translator
-    document-block->describe-block-keyboard
-    (document-block-path describe-block global-table
-     :gesture ((#\h :control) (#\.)) :priority 2)
-    (path)
-  "C-h .：指着一个块按，用 describe-block 报它的信息。"
+;;; 键盘：C-h . 报**光标所在块**的信息（与右键、M-x 同一个命令语义）。
+;;;
+;;; **不能写成 presentation translator**：这套 CLIM 的 translator 只支持**一个**手势，
+;;; `:gesture ((#\h :control) (#\.))` 这种序列会被原样存下来，之后
+;;; `EVENT-MATCHES-GESTURE-NAME-P` / `GESTURES-FOR-POINTER-DOCUMENTATION` 把它当「手势名」
+;;; 去查，鼠标一划到块上就在迷你缓冲里报「... is not a valid gesture name」（用户
+;;; 2026-11-16 报，2026-11-11 加的那条 translator 一直没生效过）。改成一个普通命令绑定。
+(defun %document-block-at-caret (session)
+  "光标所在顶层块节点；不在块里给 NIL。
+
+**先查节点数再取节点**：空文档（聊天输入框）上 `(0,0)` 是个合法位置，但
+`DOCUMENT-NODE-AT ... 0` 会报 `DOCUMENT-BOUNDARY-ERROR`；按键命令不该把错误甩到
+迷你缓冲里，也不该为了正常路径去吞错。"
+  (let* ((document (base:session-document session))
+         (caret (base:view-state-caret (base:session-view-state session)))
+         (path (and caret (eikonal.document:document-position-path caret)))
+         (index (and path (plusp (length path)) (aref path 0)))
+         (node (and index
+                    (< index (eikonal.document:document-node-count document))
+                    (eikonal.document:document-node-at document index))))
+    (and node
+         (eq (eikonal.document:node-kind node) :block)
+         node)))
+
+(define-internal-command (com-describe-block-at-caret
+                          :name "Describe the block at point"
+                          :command-table global-table)
+    ()
+  "C-h .：报光标所在块的 kind、子节点数与首行。"
   (multiple-value-bind (frame pane session)
       (%document-editor-session-and-pane)
-    (declare (ignore frame pane session))
-    (list (block-node-for-path path))))
+    (declare (ignore frame pane))
+    (let ((block (and session (%document-block-at-caret session))))
+      (cond
+        ((null block)
+         (mini:display-message "光标不在块里"))
+        (t
+         (let* ((text (eikonal.document:node-plain-text block))
+                (first-line (first (uiop:split-string text :separator '(#\Newline)))))
+           (mini:display-message "块 ~a：~d 个子节点；~a"
+                                 (eikonal.document:node-block-kind block)
+                                 (length (eikonal.document:node-children block))
+                                 (or first-line ""))))))))
+
+(bind-key 'global-table '((#\h :control) (#\.)) 'com-describe-block-at-caret)
