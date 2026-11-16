@@ -154,8 +154,8 @@
          (equal (choice-row-texts choice)
                 '("【午饭】午饭吃什么？"
                   "▸ 1. 面"
+                  "     汤面"          ; 说明**跟在 1 下面**，不是整串选项之后
                   "  2. 饭"
-                  "     汤面"
                   "  自己写…"
                   "  请选择：↑/↓ 移动，回车确认，Esc 取消"))
          (format nil "~s" (choice-row-texts choice)))

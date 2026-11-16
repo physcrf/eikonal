@@ -237,7 +237,8 @@ ANSWERS 是 `ANSWER-REQUEST-IN-PANEL` 收集的那种 plist 列表（`:ID` `:SEL
   "选择框里每一行写什么，返回一串 `(文本 种类 高亮吗)`：
 
   * 种类 :TITLE —— 顶上那一行问题（带 header）；:OPTION —— 一个选项；:DETAIL —— 高亮
-    那一项的说明（有才写）；:CUSTOM —— 最后那行「自己写…」；
+    那一项的说明，**紧跟在它那一项下面**（有才写）；:HINT —— 最后那一行用法提示；
+    :CUSTOM —— 「自己写…」；
   * 高亮吗 —— 界面按它换墨色 / 加粗。
 
 **纯函数**（审计直接验）：行首 `▸ ` 是高亮，多选打勾带 `[×]` / `[ ]`。"
@@ -264,14 +265,17 @@ ANSWERS 是 `ANSWER-REQUEST-IN-PANEL` 收集的那种 plist 列表（`:ID` `:SEL
                                  (1+ row)
                                  label)
                          :option
-                         (= row index)))
-      (let ((description (and options
-                              (< index (length labels))
-                              (getf (aref options index) :description))))
-        (when description
-          ;; 缩进对齐到「标签」那一列（多选前面多了 [ ] 那四格）。
-          (push-row (format nil "~a~a" (if multi "         " "     ") description)
-                    :detail nil)))
+                         (= row index))
+               ;; **说明紧跟它那一项**（用户 2026-11-16）：以前它是整串选项之后单独一行，
+               ;; 高亮第 1 项时那一行落在第 2 项下面，看着像第 2 项的说明。
+               (let ((description (and options
+                                       (< row (length options))
+                                       (getf (aref options row) :description))))
+                 (when (and (= row index) description)
+                   ;; 缩进对齐到「标签」那一列（多选前面多了 [ ] 那四格）。
+                   (push-row (format nil "~a~a" (if multi "         " "     ")
+                                     description)
+                             :detail nil))))
       (push-row (format nil "~a~a自己写…"
                         (if (question-choice-custom-selected-p choice) "▸ " "  ")
                         (if multi "    " ""))
