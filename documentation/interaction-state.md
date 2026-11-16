@@ -56,9 +56,10 @@ focus-owner
   owner-close          ; 临时/覆盖层关闭并销毁
 ```
 
-`frame` 只存一个 `focus-stack`（最上层在前）。`frame-focus` 取栈顶，所有访问器从它
-派生；打开临时窗口/帮助/补全/问答都 push，关闭 pop + `owner-close`。Esc 只调用
-栈顶的 `owner-handle-escape`，不再从命令表继承链上碰运气。
+实现分成两层：**基础焦点**（编辑器 / 聊天输入框 / 聊天转录区，互斥，一个槽）+
+**模态 owner 栈**（临时窗口 / 帮助 / 补全，最上层在前）。`FOCUS-TARGET` 把两层合成
+一个 `OWNER`；Esc 只调用它的分派，不再从命令表继承链上碰运气。模态层打开 push，
+关闭 pop + `owner-close`。
 
 | owner | 命令表 | Esc | 关闭时 |
 | --- | --- | --- | --- |
@@ -74,8 +75,10 @@ focus-owner
 
 ## 3. 光标：一个 position
 
-- buffer backend：buffer 的 document point 是唯一存储；surface 的 caret 从它派生。
-- tree/read-only：session 的 view-state caret 是唯一存储；point 只是投影。
+- session 的 view-state caret 是**每个窗格**的真相；buffer backend 的 document point
+  是活动窗格的投影。多窗格各自需要独立 caret，所以物理上不把 point 合并掉；
+  所有有 buffer point 语义的写路径都经过 `%SESSION-NOTE-CARET` 同步。
+- tree/read-only：只有 session caret，没有 point。
 - 所有导航/编辑/保存命令只走 `session-position` / `(setf session-position)`；
   `DOCUMENT-SURFACE-SET-CARET` 是唯一 setter，命令里禁止直接改 point/caret。
 - 开发构建断言：同一 pane 的 caret 行 == point 行；不等时打印调用点。
@@ -99,11 +102,11 @@ focus-owner
 ## 5. 迁移顺序
 
 1. **已做**：Esc 统一分派 + keybinding/main-surface/chat-surface/chat-list 回归。
-2. 把 `%FOCUS-TARGET-KIND` 的布尔 `cond` 换成 owner 栈；先迁移 editor/input/transcript，
-   再迁 temporary/help/completion/question。
-3. 把 caret/point 收成 `session-position`；给导航命令加不变量。
-4. 流式 + 3k 消息下 profile 按键延迟；输入优先（已做一半）、滚动不做惯性、
-   光标移动只重画受影响带（待做）。
+2. **已做**：base 焦点槽 + modal owner 栈；temporary/help/completion 的 owner 已进栈。
+3. **已做**：caret 由 session 统一写、point 同步；undo/redo/焦点切换/编辑/行移动都
+   走同一入口，并有 caret/point 行不变量。
+4. 流式 + 3k 消息的按键基线已测（~1.6ms/键，不含流式整帧）；真实窗口长按与流式
+   叠加仍需人工验收；滚动已按队列合并。
 5. list-chats/提问卡片的交互表按 dsh web 固定，写进本文并加真实按键 trace。
 
 ## 5.1 当前测得的基线（2026-11-16）
