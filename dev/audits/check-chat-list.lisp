@@ -429,6 +429,13 @@
                (check "清单是一块临时窗口"
                       (eikonal.editor.base::temporary-window-open-p again)
                       (format nil "again=~s" again))
+               (check "临时窗口在 FOCUS-TARGET 里的 owner 是 :TEMPORARY"
+                      (eq (eikonal.editor.base::focus-target-owner
+                           (eikonal.editor.base::focus-target frame))
+                          :temporary)
+                      (format nil "owner=~s"
+                              (eikonal.editor.base::focus-target-owner
+                               (eikonal.editor.base::focus-target frame))))
                (eikonal.editor.base::open-temporary-window other frame)
                (check "开第二个临时窗口：前一个被销毁（一次只留一个）"
                       (and (not (eikonal.editor.base::temporary-window-open-p again))
