@@ -51,13 +51,14 @@
 滚轮连发时每个事件都 `REDISPLAY-FRAME-PANE :FORCE-P T`，会把事件队列拖长；
 还有后续滚动事件时先只改 scroll，最后一个事件再落帧。鼠标移动不算。
 "
-  (let* ((frame (ignore-errors (eikonal.clim:pane-frame pane)))
+  (let* ((frame (with-noted-errors ("document-surface-scroll-pending-p:frame")
+                    (eikonal.clim:pane-frame pane)))
          (queue (and frame
-                     (ignore-errors
+                     (with-noted-errors ("document-surface-scroll-pending-p:queue")
                        (eikonal.clim:sheet-event-queue
                         (eikonal.clim:frame-top-level-sheet frame)))))
          (events (and queue
-                      (ignore-errors
+                      (with-noted-errors ("document-surface-scroll-pending-p:head")
                         (eikonal.clim.internals::queue-head queue)))))
     (> (count-if (lambda (event)
                    (typep event 'eikonal.clim.extensions:pointer-scroll-event))

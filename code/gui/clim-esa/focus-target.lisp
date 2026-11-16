@@ -202,7 +202,8 @@ CH1-E 之后先取逻辑浮层栈（OVERLAY-LAYER.LISP），再把仍然直接�
            (frame-help-full-window-p frame))
        :help)
       ((and (fboundp '%temporary-window-of-frame)
-            (ignore-errors (%temporary-window-of-frame frame)))
+            (with-noted-errors ("%focus-target-owner:temporary")
+              (%temporary-window-of-frame frame)))
        :temporary)
       ((eq (focus-target-kind target) :transcript) :chat-transcript)
       ((eq (focus-target-kind target) :input) :chat-input)
@@ -248,9 +249,14 @@ invalidate 调用，漏一处就回到「四个答案」。"
 编辑过以后，切回编辑区如果不同步，模式行/搜索读到的 point 还是旧位置。"
   (when (and (fboundp 'main-surface-current-pane)
              (fboundp 'document-surface-caret))
-    (let* ((pane (ignore-errors (main-surface-current-pane frame)))
-           (session (and pane (ignore-errors (document-surface-session pane))))
-           (caret (and session (ignore-errors (document-surface-caret pane)))))
+    (let* ((pane (with-noted-errors ("%focus-target-sync-editor-point:pane")
+                    (main-surface-current-pane frame)))
+           (session (and pane
+                         (with-noted-errors ("%focus-target-sync-editor-point:session")
+                           (document-surface-session pane))))
+           (caret (and session
+                       (with-noted-errors ("%focus-target-sync-editor-point:caret")
+                         (document-surface-caret pane)))))
       (when (and session caret)
         (eikonal.base::%session-note-caret session caret)))))
 

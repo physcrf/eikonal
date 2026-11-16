@@ -5,6 +5,14 @@
 
 ## 未发布
 
+- **队列内省不再静默吞错**：`DOCUMENT-SURFACE-INPUT-PENDING-P`、
+  `DOCUMENT-SURFACE-SCROLL-PENDING-P`、`CHAT-PENDING-INPUT-P`、`%FOCUS-TARGET-OWNER`、
+  `%FOCUS-TARGET-SYNC-EDITOR-POINT`、`CHATS-SHOW` 里 13 处新增的 `IGNORE-ERRORS` 换成
+  `WITH-NOTED-ERRORS`：失败时记一行、照样退化，但不静默。这批是 2026-11-16 新增的，
+  正好把吞错棘轮顶红（376 处 / allowlist 367）。
+  自检：`check-error-swallowing` 363/367 OK；`check-chat-list` 57/0、
+  `check-main-surface` 141/0。
+
 - **主 frame 的 dired 整页按键落在 dired-table**（2026-11-16 收尾）：`dired-mode` 没有
   `:command-table`，而按键分派只读 `FIND-APPLICABLE-COMMAND-TABLE → FOCUS-TARGET`，不读
   `FRAME-COMMAND-TABLE`；主 frame 的只读页面因此落到 `MAIN-LINE-VIEW-TABLE`，RET / s / q / n

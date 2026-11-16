@@ -133,13 +133,14 @@ KIND 选 :PROSE / :CODE / :PATH / :CELL（WB1 Stage 3）。
 
 不看 `CHAT-PENDING-INPUT-P` 的「任意事件」：鼠标移动/滚轮也会让队列非空，拿它
 当「有人在按键」会漏掉最后一帧。"
-  (let* ((frame (ignore-errors (eikonal.clim:pane-frame pane)))
+  (let* ((frame (with-noted-errors ("document-surface-input-pending-p:frame")
+                    (eikonal.clim:pane-frame pane)))
          (queue (and frame
-                     (ignore-errors
+                     (with-noted-errors ("document-surface-input-pending-p:queue")
                        (eikonal.clim:sheet-event-queue
                         (eikonal.clim:frame-top-level-sheet frame)))))
          (events (and queue
-                      (ignore-errors
+                      (with-noted-errors ("document-surface-input-pending-p:head")
                         (eikonal.clim.internals::queue-head queue)))))
     (> (count-if (lambda (event)
                    (typep event 'eikonal.clim:keyboard-event))
