@@ -492,8 +492,8 @@ DOCUMENT-SURFACE-CARET-PIXELS，而不是直接拿 LAYOUT-CARET 的 X：后者�
                    ;; 宽度和 DRAW-CARET 用同一份：字符格宽优先（汉字两格），取不到才退回
                    ;; 一个空格宽；算小了会留下半块旧光标。
                    (width (or (multiple-value-bind (cell-width character style)
-                                  (document-surface-caret-cell layout index offset
-                                                               (eq affinity :next))
+                                  (document-surface-caret-cell
+                                   layout index offset (eq affinity :next) caret)
                                 (declare (ignore character style))
                                 (and cell-width (plusp cell-width) cell-width))
                               (ignore-errors
