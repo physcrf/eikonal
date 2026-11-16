@@ -56,9 +56,9 @@
          (node (and name (dired-entry-node-index dired name))))
     (when (and state node (< node (eikonal.document:document-node-count
                                    (base:session-document session))))
-      (setf (base:view-state-caret state)
-            (eikonal.document:make-document-position node 0)
-            (base:view-state-selection state) nil)
+      (eikonal.base::%session-note-caret
+       session (eikonal.document:make-document-position node 0))
+      (setf (base:view-state-selection state) nil)
       (%dired-refresh-frame-pane frame))))
 
 (defun open-dired (directory &key (sort-key :name) reverse (details-p t)
@@ -136,9 +136,9 @@
                        0
                        (max 0 (min (1- count) (+ current delta))))))
         (when (plusp count)
-          (setf (base:view-state-caret state)
-                (eikonal.document:make-document-position
-                 (+ header (* 2 next)) 0))
+          (eikonal.base::%session-note-caret
+           session (eikonal.document:make-document-position
+                    (+ header (* 2 next)) 0))
           (setf (base:view-state-selection state) nil)
           (%dired-refresh-frame-pane frame))))))
 
