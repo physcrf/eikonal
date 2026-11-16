@@ -31,7 +31,8 @@
   `%DOCUMENT-SURFACE-SYNC-BUFFER-POINT` 同步；绕过 setter 的路径会分叉。
 - 滚动/重绘仍是「按键 → 重排/重画」的整段路径；`CHAT-LIVE-THROTTLE` 让流式刷新
   给输入让路，`DOCUMENT-SURFACE-INPUT-PENDING-P` 让方向键队列非空时跳过中间重画
-  （2026-11-16 已落地），但还没有按脏矩形/行带做真正的增量重画。
+  （2026-11-16 已落地；队列非空时连 `ENSURE-CARET-VISIBLE` 也跳过，最后一步一次
+  ensure+重画），但还没有按脏矩形/行带做真正的增量重画。
 
 ## 2. 目标 owner 栈
 
