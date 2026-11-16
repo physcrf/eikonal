@@ -122,6 +122,10 @@ make packages                      # 同级包仓库逐个测试 + 自动加载
 make release-check                 # 发布前全部检查
 ```
 
+**开发迭代期间不跑门禁**：`./dev/check-all.sh` 的任何 scope 只在用户明确要求或
+最终检查时跑；日常用上述 `make docs` / 单审计 / 秒级棘轮。规则见
+[`AGENTS.md`](AGENTS.md) §0。
+
 等价脚本入口是 `./dev/check-all.sh` / `--full` / `--workspace`；按改动选审计用
 `--changed`（`git diff` → `dev/audits/manifest.sexp`，未映射回落 `--full`）。
 ASDF 用户可以

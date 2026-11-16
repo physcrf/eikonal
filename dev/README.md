@@ -32,6 +32,13 @@ EIKONAL_FASL_DIR=/tmp/eikonal-fasl-T3 EIKONAL_RUN=0 ./run.sh
 `EIKONAL_FASL_DIR` 非空时同时作为 ASDF 输出目录与 `user-cache` 根；不设时仍用
 `_eikonal-fasl/`。
 
+> **2026-11-16 起的开发期规则**：迭代期间**不跑门禁**——`./dev/check-all.sh` 的
+> 任何 scope（`--full` / `--only` / `--changed`）都只在用户明确说「跑门禁」或最终
+> 检查时跑。日常自检用秒级档：`make style`、`python3 tools/check-doc-facts.py`、
+> `tools/check-file-size.py`、`tools/check-error-swallowing.py`；要行为验证就跑**单个**
+> `sbcl --non-interactive --load dev/audits/check-<名字>.lisp`。规则原文见
+> [`../AGENTS.md`](../AGENTS.md) §0。
+
 门禁有三个 scope，按需选择：
 
 ```sh

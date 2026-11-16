@@ -24,8 +24,8 @@
   只报数）。
 - 改门禁（`dev/audits`、`dev/check-all.sh`、`Makefile`）的提交与功能改动分开，
   并写明理由；不要为了让当前改动变绿而放宽断言。
-- 提交后工作树要能起：至少 `./dev/check-all.sh` 绿；动到主路径时确认
-  `EIKONAL_RUN=0 ./run.sh` 能构建。
+- 提交后工作树要能起：至少 `EIKONAL_RUN=0 ./run.sh` 能构建；门禁只在「最终检查」
+  时跑（见下面「门禁」§0），不再作为每次提交的默认动作。
 - 不接受就继续改或 `git revert`，不靠「先留着等评审」。
 
 ## 门禁（dev/check-all.sh）
