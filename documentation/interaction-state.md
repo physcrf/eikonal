@@ -32,9 +32,11 @@
   `FRAME-CHAT-INPUT-ACTIVE`、`FRAME-EDITOR-VISIBLE-P`、`EDITOR-AREA-VISIBLE-P` 这些
   布尔量 `cond`；新增交互面时要同时改它和命令表/`present-pane`。
 - 光标仍是「view-state caret」与「buffer document point」两份存储，但 session 层
-  已收出 `%SESSION-NOTE-CARET`：undo/redo、编辑后夹取、session 切换都先写 caret
-  再同步 point；GUI 的 `%DOCUMENT-SURFACE-SYNC-BUFFER-POINT` 只转发到 base 的
-  同一实现。仍绕开 setter 的少数 GUI 路径需要继续迁移。
+  已收出 `%SESSION-NOTE-CARET`：undo/redo、编辑后夹取、session 切换、GUI 的
+  选区/恢复/编辑/行移动都先写 caret 再同步 point；GUI 的
+  `%DOCUMENT-SURFACE-SYNC-BUFFER-POINT` 只转发到 base 的同一实现。仍直接写
+  view-state 的只剩分窗 clone、只读 tree session 和聊天转录区这些**没有独立
+  buffer point 语义**的路径。
 - 滚动/重绘仍是「按键 → 重排/重画」的整段路径；`CHAT-LIVE-THROTTLE` 让流式刷新
   给输入让路，`DOCUMENT-SURFACE-INPUT-PENDING-P` 让方向键队列非空时跳过中间重画
   （2026-11-16 已落地；队列非空时连 `ENSURE-CARET-VISIBLE` 也跳过，最后一步一次
