@@ -149,6 +149,40 @@ COMPACT 为真时不留缩进/段距（只保留背景标记）：聊天用它�
         (incf y (+ (line-box-height line) 2.0))))
     lines))
 
+(defun %table-fit-column-widths (natural-widths available min-width)
+  "把自然列宽缩到 AVAILABLE 以内，每列不低于 MIN-WIDTH；放不下就返回 NIL。
+
+三条规矩（2026-11-16 审查 §3.4 的后续）：
+  * 放得下就原样；
+  * 放不下按比例缩，但每列都夹在 MIN-WIDTH 以上；
+  * 夹完还是超宽（列太多 / 窗太窄）就返回 NIL，让调用方保留最小宽、由外层裁 ——
+    以前是硬 `DECF` 最后一列，能把它压到比一个宽字符还窄，那一列的正文就跨到隔壁。"
+  (let* ((widths (coerce natural-widths 'vector))
+         (total (reduce #'+ widths :initial-value 0.0)))
+    (cond
+      ((or (not (realp available)) (not (plusp available)) (<= total available))
+       widths)
+      (t (let* ((scale (/ available total))
+                (scaled (map '(vector real)
+                             (lambda (width) (max min-width (* width scale)))
+                             widths))
+                (scaled-total (reduce #'+ scaled :initial-value 0.0)))
+           (when (<= scaled-total available)
+             (return-from %table-fit-column-widths scaled))
+           ;; 夹过最小宽之后还超：把**还有余量**的列按余量比例再收一点。
+           (let* ((excess (- scaled-total available))
+                  (slack (map '(vector real)
+                              (lambda (width) (- width min-width))
+                              scaled))
+                  (slack-total (reduce #'+ slack :initial-value 0.0)))
+             (when (and (plusp slack-total) (<= excess slack-total))
+               (return-from %table-fit-column-widths
+                 (map '(vector real)
+                      (lambda (width room)
+                        (- width (* excess (/ room slack-total))))
+                      scaled slack)))
+             nil))))))
+
 (defun %typeset-table-block (node context)
   "树里的 `:TABLE` 块：行 → 单元格盒，列宽按内容量、按 :ALIGN 对齐。
 
@@ -175,14 +209,11 @@ COMPACT 为真时不留缩进/段距（只保留背景标记）：聊天用它�
          ;; 被 PAINT 裁掉且没有横向滚动（2026-11-16 GUI 审查 §3.4）。超宽时按比例
          ;; 缩列，单元格在更窄的列宽里折行；NATURAL 宽仍留在 :COLUMNS 里给调用方。
          (column-box-widths
-           (if (and (realp available)
-                    (plusp available)
-                    (> natural-total available))
-               (let ((scale (/ available natural-total)))
-                 (map '(vector real)
-                      (lambda (width) (max min-column-width (* width scale)))
-                      natural-widths))
-               natural-widths))
+           (or (%table-fit-column-widths natural-widths available min-column-width)
+               ;; 缩到最小宽仍放不下（列特别多 / 窗特别窄）：保留最小宽，外层裁。
+               (map '(vector real)
+                    (lambda (width) (max min-column-width width))
+                    natural-widths)))
          (column-offsets (make-array column-count))
          (x 0.0)
          (row-boxes '())
@@ -192,18 +223,6 @@ COMPACT 为真时不留缩进/段距（只保留背景标记）：聊天用它�
           do (setf (aref column-offsets column) x)
              (incf x (aref column-box-widths column))
              (setf total-width x))
-    ;; 取整后可能还多出一点；只有最后一列还收得动时才收。列太多、每列都已经到
-    ;; 最小宽时不要硬压成负宽（那会让单元格无限拆分）；这种极宽表宁可让外层裁。
-    (when (and (plusp available) (> total-width available) (plusp column-count)
-               (> (aref column-box-widths (1- column-count))
-                  (- total-width available)))
-      (decf (aref column-box-widths (1- column-count))
-            (- total-width available))
-      (setf total-width available)
-      (let ((cursor 0.0))
-        (loop for column below column-count
-              do (setf (aref column-offsets column) cursor)
-                 (incf cursor (aref column-box-widths column)))))
     (loop for row in rows
           for row-index from 0
           do (let* ((cells (%row-cells row))
@@ -218,9 +237,14 @@ COMPACT 为真时不留缩进/段距（只保留背景标记）：聊天用它�
                                        (*table-column-index* column))
                                    (%cell-line-boxes cell context width))
                      for height = (if lines
-                                      (+ (reduce #'+ lines
+                                      ;; 上内边距 + 各行（行间 2px）+ 下内边距：**末尾
+                                      ;; 没有那一份行间**，所以减回 2。以前直接
+                                      ;; sum(h+2)+padding，底部只剩 2px，整行看着偏上。
+                                      (+ +table-cell-padding+
+                                         (reduce #'+ lines
                                                  :key (lambda (line)
                                                         (+ (line-box-height line) 2.0)))
+                                         -2.0
                                          +table-cell-padding+)
                                       (* 2 +table-cell-padding+))
                      do (let ((cell-box (make-block-box
@@ -238,6 +262,10 @@ COMPACT 为真时不留缩进/段距（只保留背景标记）：聊天用它�
                                                            column))))
                           (push cell-box cell-boxes)
                           (setf cell-height (max cell-height height))))
+               ;; 同一行里的单元格高度对齐：短的那几格也撑到行高，否则它们的框和命中区
+               ;; 都只到自己的文字下面，右边/下面的格子看着「缺一块」。
+               (loop for cell-box in cell-boxes
+                     do (setf (box-height cell-box) cell-height))
                (let ((row-box (make-block-box
                                :children (nreverse cell-boxes)
                                :width total-width
@@ -352,7 +380,10 @@ COMPACT 为真时不留缩进/段距（只保留背景标记）：聊天用它�
                     (typeset-paragraph
                      paragraph
                      (typeset-context-metrics context)
-                     (typeset-context-width context)
+                     ;; **可用宽要扣掉块的横向缩进**：代码卡左边留 8px、引用条 12px，
+                     ;; 行随后整体右移 INDENT。不扣的话行宽仍是整幅宽，右边缘就冲出
+                     ;; 可用宽（实测宽 300 的版面上代码块到 304，右边被窗格裁掉）。
+                     (max 1.0 (- (typeset-context-width context) indent))
                      :style-context (typeset-context-style-context context)
                      :boundaries (typeset-context-boundaries context)
                      :line-break (typeset-context-line-break context)

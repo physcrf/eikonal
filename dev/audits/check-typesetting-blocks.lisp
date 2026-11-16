@@ -307,6 +307,112 @@
   (check "非紧凑代码块仍有缩进（对照）"
          (plusp (eikonal.typesetting:block-box-indent regular))))
 
+
+;;; ---------------------------------------------------------------------------
+;;; 窄版面里的表格与代码卡（2026-11-16）：压缩列宽、行内等高、缩进扣宽
+;;; ---------------------------------------------------------------------------
+
+(defun table-box-at (width)
+  (let* ((table (eikonal.document:make-block
+                 :table (list (make-row (make-cell "abcdefghij")
+                                        (make-cell "klmnopqrst")
+                                        (make-cell "uvwxyz0123")))))
+         (layout (eikonal.typesetting:typeset-document
+                  (eikonal.document:make-simple-document :nodes (list table))
+                  (eikonal.typesetting:make-fixed-metrics) :width width)))
+    (first (eikonal.typesetting:line-box-boxes
+            (aref (eikonal.typesetting:layout-lines layout) 0)))))
+
+(defparameter *min-table-column-width*
+  (+ (* 2 eikonal.typesetting::+table-cell-padding+)
+     (max 8.0
+          (nth-value 0 (eikonal.typesetting:measure-run
+                        (eikonal.typesetting:make-fixed-metrics) nil "0"))
+          (nth-value 0 (eikonal.typesetting:measure-run
+                        (eikonal.typesetting:make-fixed-metrics) nil "字"))))
+  "一列盒的最小宽：两侧 padding + 一个宽字符（跟引擎里的算法同源）。")
+
+(let* ((width 200)
+       (box (table-box-at width))
+       (rows (eikonal.typesetting:vbox-children box))
+       (cells (eikonal.typesetting:vbox-children (first rows))))
+  (check "宽表压缩后表格盒不超出可用宽"
+         (<= (eikonal.typesetting:box-width box) (+ width 0.01))
+         (format nil "table=~s width=~s"
+                 (eikonal.typesetting:box-width box) width))
+  (check "压缩后每列仍不低于「padding + 一个宽字符」，且各列等宽"
+         (and (every (lambda (cell)
+                       (>= (eikonal.typesetting:box-width cell)
+                           (- *min-table-column-width* 0.01)))
+                     cells)
+              (every (lambda (cell)
+                       (< (abs (- (eikonal.typesetting:box-width cell)
+                                  (eikonal.typesetting:box-width (first cells))))
+                          0.01))
+                     cells))
+         (format nil "~s" (mapcar #'eikonal.typesetting:box-width cells)))
+  (check "压缩后单元格在列宽里折行（不是溢出到隔壁）"
+         (every (lambda (cell)
+                  (> (length (eikonal.typesetting:vbox-children cell)) 1))
+                cells)
+         (format nil "~s" (mapcar (lambda (cell)
+                                    (length (eikonal.typesetting:vbox-children cell)))
+                                  cells)))
+  (check "同一行的单元格等高等底"
+         (every (lambda (row)
+                  (let ((row-cells (eikonal.typesetting:vbox-children row)))
+                    (every (lambda (cell)
+                             (= (eikonal.typesetting:box-height cell)
+                                (eikonal.typesetting:box-height
+                                 (first row-cells))))
+                           row-cells)))
+                rows)
+         (format nil "~s" (mapcar #'eikonal.typesetting:box-height cells))))
+
+(let* ((width 400)
+       (box (table-box-at width)))
+  (check "放得下时保留自然列宽（不缩）"
+         (< (eikonal.typesetting:box-width box) width)
+         (format nil "table=~s" (eikonal.typesetting:box-width box))))
+
+(let* ((width 60)
+       (box (table-box-at width))
+       (rows (eikonal.typesetting:vbox-children box))
+       (cells (eikonal.typesetting:vbox-children (first rows))))
+  (check "列太多放不下：保留自然宽交给外层裁，不把列压到比字还窄"
+         (and (> (eikonal.typesetting:box-width box) width)
+              (every (lambda (cell)
+                       (>= (eikonal.typesetting:box-width cell)
+                           (- *min-table-column-width* 0.01)))
+                     cells))
+         (format nil "table=~s cells=~s"
+                 (eikonal.typesetting:box-width box)
+                 (mapcar #'eikonal.typesetting:box-width cells))))
+
+(let* ((width 200)
+       (code (eikonal.document:make-block
+              :code (list (eikonal.document:make-text-run
+                           "aaaa bbbb cccc dddd eeee ffff gggg hhhh iiii jjjj kkkk"))
+              :attributes (list :language "lisp")))
+       (layout (eikonal.typesetting:typeset-document
+                (eikonal.document:make-simple-document :nodes (list code))
+                (eikonal.typesetting:make-fixed-metrics) :width width))
+       (box (first (eikonal.typesetting:line-box-boxes
+                    (aref (eikonal.typesetting:layout-lines layout) 0))))
+       (lines (eikonal.typesetting:vbox-children box))
+       (right-edges (mapcar (lambda (line)
+                              (+ (eikonal.typesetting:box-x line)
+                                 (eikonal.typesetting::line-box-width line)))
+                            lines)))
+  (check "代码卡：行右缘 = 缩进 + 行宽，不冲出可用宽"
+         (and (plusp (eikonal.typesetting:block-box-indent box))
+              (every (lambda (edge) (<= edge (+ width 0.01))) right-edges))
+         (format nil "indent=~s right-edges=~s"
+                 (eikonal.typesetting:block-box-indent box) right-edges))
+  (check "代码卡：长行确实折了（宽只让给缩进，没有整行冲出）"
+         (> (length lines) 1)
+         (format nil "lines=~d" (length lines))))
+
 (unless (report-audit :label "typeset 块盒检查") (uiop:quit 1))
 (format t "@@@ TYPESETTING-BLOCKS-OK~%")
 (finish-output)
