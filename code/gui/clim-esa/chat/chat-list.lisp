@@ -138,13 +138,27 @@ TAB 切范围（本工作区 / 全部 / 归档）· g 刷新 · q 退出。"
           (eikonal.chat:chat-session-message-count session)
           (chats-status-label session current-p)))
 
-(defun chats-header-line ()
-  (format nil "  ~a ~a ~a ~a ~a"
+(defun chats-scope-label (scope)
+  "范围的人话名字（表头右侧那一小段，与 CHATS-CYCLE-SCOPE 的提示同一套说法）。"
+  (case scope
+    (:workspace "本工作区")
+    (:all "全部工作区")
+    (:archived "已归档 + 废纸篓")
+    (t "本工作区")))
+
+(defun chats-header-line (&optional (scope :workspace))
+  "表头：列名 + **当前范围**。
+
+用户 2026-11-16 在清单里按了几下 TAB，内容整个换了一批 —— TAB 是「切范围」，可页面上
+看不出自己在哪个范围，只看见内容自己变了。范围因此写在表头右边：换范围时这一小段跟着
+变，空列表也就能看出是「这个范围里没有」而不是「清单坏了」。"
+  (format nil "  ~a ~a ~a ~a ~a    [范围：~a · TAB 切换]"
           (chats-pad "工作区" 22)
           "最后活动     "
           (chats-pad "标题" +chats-title-width+)
           "条数"
-          "状态"))
+          "状态"
+          (chats-scope-label scope)))
 
 (defun chats-empty-line (scope)
   "空清单的提示行：没有对话不是坏了，顺手说清下一步。
@@ -184,7 +198,7 @@ DOCUMENT/TRANSACTION.LISP），所以外层事务不是清单自己时就先挂�
                   (current (and (typep eikonal.clim:*application-frame* 'eikonal)
                                 (eikonal.editor.base::frame-chat-session
                                  eikonal.clim:*application-frame*)))
-                  (lines (cons (chats-header-line)
+                  (lines (cons (chats-header-line (chats-list-scope buffer))
                                (if sessions
                                    (loop for session in sessions
                                          collect (chats-line

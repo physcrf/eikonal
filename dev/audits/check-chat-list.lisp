@@ -368,7 +368,14 @@
          (eikonal.editor.base::set-chat-visible frame t)
          (let ((chats (eikonal.editor.base::chats-show frame)))
            (sleep 0.4)
-           (check "只聊天开清单：窗口里只有清单这块缓冲区"
+           (check "只聊天开清单：表头写着当前范围（用户 2026-11-16 TAB 换范围看不出来）"
+         (let ((header (first (remove "" (uiop:split-string
+                                          (or (eikonal.base:buffer-text chats) "")
+                                          :separator '(#\Newline))
+                                 :test #'string=))))
+           (and (search "范围：" header) (search "本工作区" header)))
+         (format nil "~s" (eikonal.base:buffer-text chats)))
+  (check "只聊天开清单：窗口里只有清单这块缓冲区"
                   (= 1 (length (eikonal.esclados.frame:buffers frame)))
                   (format nil "~s" (eikonal.esclados.frame:buffers frame)))
            (eikonal.editor.base::close-temporary-window chats frame)
