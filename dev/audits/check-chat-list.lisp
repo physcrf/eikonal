@@ -49,6 +49,15 @@
 (defun push-control (frame char)
   (push-key frame char eikonal.clim.internals::+control-key+))
 
+(defun push-tab (frame &optional (modifier-state 0))
+  "TAB：**键名和字符都给**（SDL2 真键盘两样都有；只给一样在这套手势解析里落不到键位）。"
+  (eikonal.clim:distribute-event
+   (eikonal.clim:find-port)
+   (make-instance 'eikonal.clim:key-press-event
+                  :sheet (eikonal.clim:frame-top-level-sheet frame)
+                  :x 0 :y 0 :modifier-state modifier-state
+                  :key-name :tab :key-character #\Tab)))
+
 (defun push-named-key (frame name)
   "方向键这类**只有键名、没有字符**的键（SDL2 不发文本输入）。"
   (eikonal.clim:distribute-event
@@ -310,6 +319,34 @@
                     (format nil "line=~s current=~s"
                             (eikonal.editor.base::current-line-number buffer)
                             (eikonal.editor.base::chats-current-session buffer)))
+             ;; ---- 折叠（org 那样：TAB 展开/收起一条） ---------------------
+             ;; 选一条**有消息**的：第一行是「（空对话）」，展开也看不出什么。
+             (eikonal.text.editing:move-cursor-to-line
+              (eikonal.text.editing:point buffer) 2 0)
+             (let ((row (eikonal.editor.base::chats-current-session buffer)))
+               (check "默认收着：一条只占一行（▸）"
+                      (and row
+                           (not (eikonal.editor.base::chats-expanded-p buffer row))
+                           (search "▸" (eikonal.base:buffer-text buffer)))
+                      (format nil "~s" (eikonal.base:buffer-text buffer)))
+               (push-tab frame)
+               (sleep 0.5)
+               (check "TAB 展开：▾ 出现在行首，子行是最近说过的几句"
+                      (and (eikonal.editor.base::chats-expanded-p buffer row)
+                           (search "▾" (eikonal.base:buffer-text buffer))
+                           (search "you" (eikonal.base:buffer-text buffer))
+                           (search "me" (eikonal.base:buffer-text buffer)))
+                      (format nil "~s" (eikonal.base:buffer-text buffer)))
+               (check "展开后光标还在同一条对话上"
+                      (eq (eikonal.editor.base::chats-current-session buffer) row)
+                      (format nil "~s" (eikonal.editor.base::chats-current-session buffer)))
+               (push-tab frame)
+               (sleep 0.5)
+               (check "再 TAB 收起：子行没了、▸ 回来"
+                      (and (not (eikonal.editor.base::chats-expanded-p buffer row))
+                           (not (search "you" (eikonal.base:buffer-text buffer)))
+                           (search "▸" (eikonal.base:buffer-text buffer)))
+                      (format nil "~s" (eikonal.base:buffer-text buffer))))
              (push-key frame #\q)
              (sleep 0.5)
              (check "q 关闭：一次性缓冲区销毁（frame 里找不到）"
@@ -373,7 +410,7 @@
                                           (or (eikonal.base:buffer-text chats) "")
                                           :separator '(#\Newline))
                                  :test #'string=))))
-           (and (search "范围：" header) (search "本工作区" header)))
+           (and (search "本工作区" header) (search "[" header)))
          (format nil "~s" (eikonal.base:buffer-text chats)))
   (check "只聊天开清单：窗口里只有清单这块缓冲区"
                   (= 1 (length (eikonal.esclados.frame:buffers frame)))

@@ -28,6 +28,24 @@
                                     :command-table chats-table) ()
   "用户入口：把当前对话恢复回正常清单。")
 
+(define-internal-command (com-chats-toggle-fold :name "Chats toggle fold"
+                             :command-table chats-table) ()
+  "TAB：展开/收起光标那条对话（org 那样）。"
+  (chats-toggle-fold-current))
+
+(define-internal-command (com-chats-fold-all :name "Chats fold all"
+                            :command-table chats-table) ()
+  "S-TAB：全部收起 / 全部展开。"
+  (chats-fold-all-current))
+
+(define-user-command (chats-toggle-fold :from com-chats-toggle-fold
+                          :name "Chats expand/collapse" :command-table chats-table) ()
+  "用户入口：展开/收起光标那条对话。")
+
+(define-user-command (chats-fold-all :from com-chats-fold-all
+                       :name "Chats fold all" :command-table chats-table) ()
+  "用户入口：全部收起 / 全部展开。")
+
 (define-user-command (chats-scope :from com-chats-scope :name "Chats scope"
                                   :command-table chats-table) ()
   "用户入口：切换清单范围。")
@@ -64,8 +82,11 @@
 (bind-key 'chats-table '(#\a) 'com-chats-archive)
 (bind-key 'chats-table '(#\d) 'com-chats-delete)
 (bind-key 'chats-table '(#\u) 'com-chats-restore)
-(bind-key 'chats-table '(:tab) 'com-chats-scope)
-(bind-key 'chats-table '(#\Tab) 'com-chats-scope)
+(bind-key 'chats-table '(:tab) 'com-chats-toggle-fold)
+(bind-key 'chats-table '(#\Tab) 'com-chats-toggle-fold)
+(bind-key 'chats-table '(:backtab) 'com-chats-fold-all)
+(bind-key 'chats-table '(#\Tab :shift) 'com-chats-fold-all)
+(bind-key 'chats-table '(#\s) 'com-chats-scope)
 (bind-key 'chats-table '(#\g) 'com-chats-refresh)
 (bind-key 'chats-table '(#\q) 'com-chats-quit)
 ;; Esc 也关清单：父表（DOCUMENT-SURFACE-TABLE）那个键是「退出编辑器」，清单是

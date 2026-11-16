@@ -33,7 +33,7 @@
     (:description "Chats"
      :documentation
      "对话清单：RET 打开 · n 新建 · r 重命名 · a 归档 · d 删除 · u 恢复 ·
-TAB 切范围（本工作区 / 全部 / 归档）· g 刷新 · q 退出。"
+TAB 展开/收起一条 · S-TAB 全收/全开 · s 换范围（本工作区 / 全部 / 归档）· g 刷新 · q 退出。"
      :lighter "Chats"
      :priority 10
      :command-table chats-table)
@@ -77,12 +77,13 @@ TAB 切范围（本工作区 / 全部 / 归档）· g 刷新 · q 退出。"
   (base:buffer-local-value buffer :chats-sessions '()))
 
 (defun chats-current-session (&optional (buffer (current-buffer)))
-  "光标所在行对应的会话；表头/空行给 NIL。"
+  "光标所在行对应的会话；表头/空行给 NIL。
+
+行表在渲染时记进 `:CHATS-LINE-SESSIONS`：折叠之后一条对话会占好几行。"
   (let* ((line (current-line-number buffer))
-         (sessions (chats-sessions buffer))
-         (index (and line (1- line))))
-    (and index (>= index 0) (< index (length sessions))
-         (nth index sessions))))
+         (map (base:buffer-local-value buffer :chats-line-sessions #())))
+    (and line (>= line 0) (< line (length map))
+         (aref map line))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 工作区名与各列
@@ -127,9 +128,12 @@ TAB 切范围（本工作区 / 全部 / 归档）· g 刷新 · q 退出。"
     (let ((text (get-output-stream-string out)))
       (concatenate 'string text (make-string (max 0 (- width used)) :initial-element #\Space)))))
 
-(defun chats-line (session current-p)
-  "清单的一行：`标记 工作区 最后活动 标题 条数 状态`。"
-  (format nil "~a ~a ~a ~a ~3d  ~a"
+(defun chats-line (session current-p &key (expanded nil))
+  "清单的一行：`折叠标记 标记 工作区 最后活动 标题 条数 状态`。
+
+折叠标记 `▾` 展开 / `▸` 收着（org 那样，TAB 切换）；`*` 仍是「面板正在显示这条」。"
+  (format nil "~a ~a ~a ~a ~a ~3d  ~a"
+          (if expanded "▾" "▸")
           (if current-p "*" " ")
           (chats-pad (chats-workspace-name session) 22)
           (chats-time-label (eikonal.chat:chat-session-last-active session))
@@ -149,10 +153,10 @@ TAB 切范围（本工作区 / 全部 / 归档）· g 刷新 · q 退出。"
 (defun chats-header-line (&optional (scope :workspace))
   "表头：列名 + **当前范围**。
 
-用户 2026-11-16 在清单里按了几下 TAB，内容整个换了一批 —— TAB 是「切范围」，可页面上
-看不出自己在哪个范围，只看见内容自己变了。范围因此写在表头右边：换范围时这一小段跟着
-变，空列表也就能看出是「这个范围里没有」而不是「清单坏了」。"
-  (format nil "  ~a ~a ~a ~a ~a    [范围：~a · TAB 切换]"
+表头右边那一小段是**当前范围**：`s` 换范围时它跟着变，空列表也就能看出是「这个范围里
+没有」而不是「清单坏了」（用户 2026-11-16 报「按了几下键，内容整个换了一批」）。别写长
+—— 这一行超过窗宽会软换行，方向键就变成在**同一行内**往下了。"
+  (format nil "  ~a ~a ~a ~a ~a    [~a]"
           (chats-pad "工作区" 22)
           "最后活动     "
           (chats-pad "标题" +chats-title-width+)
@@ -167,7 +171,7 @@ TAB 切范围（本工作区 / 全部 / 归档）· g 刷新 · q 退出。"
 看着像「打不开」；空范围得有一句人话。"
   (format nil "  ~a"
           (case scope
-            (:workspace "（这个工作区还没有对话：n 新建一条，TAB 看全部工作区）")
+            (:workspace "（这个工作区还没有对话：n 新建一条，s 看全部工作区）")
             (:all "（还没有对话：n 新建一条）")
             (:archived "（没有归档或删除的对话）")
             (t "（没有对话）"))))
@@ -194,22 +198,38 @@ DOCUMENT/TRANSACTION.LISP），所以外层事务不是清单自己时就先挂�
            ;; 擦除 + 插入 + 装饰是一次重画：包进一个事务，中途失败不会留下空清单。
            (eikonal.document:with-document-transaction (buffer)
              (let* ((row (max 0 (or (current-line-number buffer) 0)))
-                  (sessions (chats-visible-sessions buffer))
-                  (current (and (typep eikonal.clim:*application-frame* 'eikonal)
-                                (eikonal.editor.base::frame-chat-session
-                                 eikonal.clim:*application-frame*)))
-                  (lines (cons (chats-header-line (chats-list-scope buffer))
-                               (if sessions
-                                   (loop for session in sessions
-                                         collect (chats-line
-                                                  session
-                                                  (and current (eq session current))))
-                                   (list (chats-empty-line
-                                          (chats-list-scope buffer))))))
-                  (text (with-output-to-string (out)
-                          (dolist (line lines)
-                            (write-string line out)
-                            (terpri out)))))
+                    (sessions (chats-visible-sessions buffer))
+                    (current (and (typep eikonal.clim:*application-frame* 'eikonal)
+                                  (eikonal.editor.base::frame-chat-session
+                                   eikonal.clim:*application-frame*)))
+                    ;; 每条 = (文本 会话 标题行吗)。收着的对话只有标题一行；展开的后面
+                    ;; 跟着它最近说过的几句（CHATS-CHILD-LINES）。
+                    (entries
+                      (if sessions
+                          (loop for session in sessions
+                                append (cons (list (chats-line
+                                                    session
+                                                    (and current (eq session current))
+                                                    :expanded (chats-expanded-p
+                                                               buffer session))
+                                                   session
+                                                   t)
+                                             (when (chats-expanded-p buffer session)
+                                               (loop for text in (chats-child-lines session)
+                                                     collect (list text session nil)))))
+                          (list (list (chats-empty-line (chats-list-scope buffer))
+                                      nil nil))))
+                    (lines (cons (chats-header-line (chats-list-scope buffer))
+                                 (mapcar #'first entries)))
+                    (session-map (cons nil (mapcar #'second entries)))
+                    (headings (loop for entry in entries
+                                    for index from 1
+                                    when (third entry)
+                                      collect (cons (second entry) index)))
+                    (text (with-output-to-string (out)
+                            (dolist (line lines)
+                              (write-string line out)
+                              (terpri out)))))
              (base:with-undo-suppressed
                (let ((base:*allow-read-only-edit* t)
                      (cursor (edit:point buffer)))
@@ -224,8 +244,7 @@ DOCUMENT/TRANSACTION.LISP），所以外层事务不是清单自己时就先挂�
                                       (list :text-style
                                             (eikonal.rich-text:content-face-text-style
                                              :strong)))
-                 (loop for session in sessions
-                       for index from 1
+                 (loop for (session . index) in headings
                        when (and current (eq session current))
                          do (base:add-decoration
                              buffer index 0 index (length (nth index lines))
@@ -235,6 +254,8 @@ DOCUMENT/TRANSACTION.LISP），所以外层事务不是清单自己时就先挂�
                  (eikonal.document:document-clear-undo-history buffer)
                  (base:note-buffer-saved buffer)))
                (setf (base:buffer-local-value buffer :chats-sessions) sessions)
+               (setf (base:buffer-local-value buffer :chats-line-sessions)
+                     (coerce session-map 'vector))
                buffer))))
     (let ((transaction (eikonal.document:current-document-transaction)))
       (if (and transaction
@@ -279,6 +300,13 @@ DOCUMENT/TRANSACTION.LISP），所以外层事务不是清单自己时就先挂�
     ;; 面板跟着锚点走：清单自己的锚点就是它盯着的工作区（见 BUFFER-ANCHOR 的覆盖）。
     (chats-render buffer)
     (open-temporary-window buffer frame)
+    ;; 光标落到第一条对话上：清单是拿来选的，停在表头上 TAB/RET 都没对象（org 也把
+    ;; point 放在第一个标题上）。走**命令**而不是直接改 point —— 选择光标归窗格，
+    ;; 直接改 point 它不跟（实测方向键会从旧位置接着走）。
+    (when (plusp (length (chats-sessions buffer)))
+      (ignore-errors
+       (eikonal.clim:execute-frame-command frame
+                                          '(com-document-surface-down))))
     (mini:display-message
-     "对话清单：↑↓ 选 · RET 打开 · n 新建 · r 重命名 · a 归档 · d 删除 · u 恢复 · TAB 范围 · g 刷新 · q 关闭")
+     "对话清单：↑↓ 选 · RET 打开 · TAB 展开/收起 · S-TAB 全收/全开 · s 范围 · g 刷新 · q 关闭")
     buffer))

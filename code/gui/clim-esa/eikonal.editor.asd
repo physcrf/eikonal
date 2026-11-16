@@ -165,6 +165,9 @@
                (:file "chat/chat-switch")
                ;; 对话清单 *Chats*（M-x list-chats / C-x l）：模式 + 渲染 + 行↔会话，
                ;; 以及它自己的命令与键位（切/新/重命名/归档/软删除/恢复/范围）。
+               ;; 折叠状态 + 子行（org 那样 TAB 展开/收起）；渲染要用，所以排在
+               ;; chat-list 前面。
+               (:file "chat/chat-list-fold")
                (:file "chat/chat-list")
                (:file "chat/chat-list-commands")
                ;; 清单的 M-x 入口、用户命令与键位（从 chat-list-commands 拆出）。
