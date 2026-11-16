@@ -409,16 +409,31 @@
                 (search "[a][a]"
                         (eikonal.document:document-serialize document :markdown))))))
 
-(check "任务列表：[x]/[ ] 解析成 task 块，渲染带复选框"
+(check "任务列表：[x]/[ ] 解析成 task 块，渲染成带 checked 的 list-item"
        (let* ((source (format nil "- [x] done~%- [ ] todo"))
               (document (eikonal.document:document-parse source :markdown))
               (blocks (md-blocks source))
-              (plain (eikonal.document:document-plain-text (render-md source))))
+              (rendered (render-md source))
+              (items (remove-if-not
+                      (lambda (node)
+                        (and (eq (eikonal.document:node-kind node) :block)
+                             (eq (eikonal.document:node-block-kind node)
+                                 :list-item)))
+                      (eikonal.document:document-nodes rendered))))
          (and (eq (getf (first blocks) :kind) :task)
               (eq (getf (first blocks) :checked) t)
               (eq (getf (second blocks) :checked) nil)
-              (search "☑" plain)
-              (search "☐" plain)
+              (= 2 (length items))
+              (eq (getf (eikonal.document:node-attributes (first items))
+                        :checked)
+                  t)
+              (eq (getf (eikonal.document:node-attributes (second items))
+                        :checked)
+                  nil)
+              (string= "done"
+                       (eikonal.document:node-plain-text (first items)))
+              (string= "todo"
+                       (eikonal.document:node-plain-text (second items)))
               (string= source
                        (eikonal.document:document-serialize document :markdown)))))
 
@@ -493,13 +508,23 @@
               (string= source
                        (eikonal.document:document-serialize document :markdown)))))
 
-(check "嵌套列表：缩进记录并反映到渲染文本"
+(check "嵌套列表：缩进记录在 list-item 的 :indent 上"
        (let* ((source (format nil "- a~%  - b"))
               (document (eikonal.document:document-parse source :markdown))
               (blocks (md-blocks source))
-              (text (eikonal.document:document-plain-text (render-md source))))
+              (rendered (render-md source))
+              (items (remove-if-not
+                      (lambda (node)
+                        (and (eq (eikonal.document:node-kind node) :block)
+                             (eq (eikonal.document:node-block-kind node)
+                                 :list-item)))
+                      (eikonal.document:document-nodes rendered))))
          (and (= 2 (getf (second blocks) :indent))
-              (search "    • b" text))))
+              (= 2 (length items))
+              (= 2 (getf (eikonal.document:node-attributes (second items))
+                         :indent))
+              (string= "b"
+                       (eikonal.document:node-plain-text (second items))))))
 
 (check "图片 ![alt](url)：解析、源文本与 canonical"
        (let* ((source "![alt](https://x)")
