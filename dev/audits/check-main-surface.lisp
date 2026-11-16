@@ -1331,6 +1331,30 @@
                                   end)
                           (format nil "caret=~s"
                                   (eikonal.editor.base:document-surface-caret pane)))))))))
+    ;; Esc 序列：编辑 -> 收聊天列 -> 保持收起，不退出 frame。
+    (let ((eikonal.clim:*application-frame* frame))
+      (eikonal.editor.base::set-editor-visible frame t)
+      (sleep 0.2)
+      (setf (eikonal.editor.base::focus-target frame) :editor)
+      (eikonal.editor.base::com-focus-escape)
+      (check "Esc 序列第 1 下：收起聊天列"
+             (not (eikonal.editor.base::frame-chat-visible-p frame))
+             (format nil "chat=~s"
+                     (eikonal.editor.base::frame-chat-visible-p frame)))
+      (eikonal.editor.base::com-focus-escape)
+      (check "Esc 序列第 2 下：聊天列保持收起、焦点不跳"
+             (and (not (eikonal.editor.base::frame-chat-visible-p frame))
+                  (eq (eikonal.editor.base::focus-target-kind
+                       (eikonal.editor.base::focus-target frame))
+                      :editor))
+             (format nil "chat=~s focus=~s"
+                     (eikonal.editor.base::frame-chat-visible-p frame)
+                     (eikonal.editor.base::focus-target-kind
+                      (eikonal.editor.base::focus-target frame))))
+      (eikonal.editor.base::com-focus-escape)
+      (check "Esc 序列第 3 下：frame 仍活着（没有 frame-exit）"
+             (member (eikonal.clim:frame-state frame) '(:enabled :shrunk))
+             (format nil "state=~s" (eikonal.clim:frame-state frame))))
     (ignore-errors (eikonal.clim:frame-exit frame))
     (sleep 0.5)
     (ignore-errors (wait-frame-process process))))
