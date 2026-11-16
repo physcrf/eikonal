@@ -72,7 +72,7 @@ Q3 的候选（编辑面，Genera 线）在 [editing-roadmap.md](editing-roadmap
 | A1 | 收回两条 APNG 审计并接进 `--full`（7/7、11/11） |
 | A2 | tick 按 `document-edit-epoch` 重画；`check-revision-keys` 15 行分类表 |
 | A3/A4 | `with-document-edit` 单次求值修复 + 审计；命令事务回滚/提交边界收口 |
-| B1 | `ignore-errors` 652 → **367 处 / 97 个文件**，达到季度 ≤400（2026-11-11 从 394 继续清到 367） |
+| B1 | `ignore-errors` 652 → **365 处 / 96 个文件**，达到季度 ≤400（2026-11-11 从 394 继续清到 367） |
 | B2 | `make test-fast` 墙钟约 2.5s（预算 5s；以命令输出为准）；`eikonal.document/tests` 25 项、typesetting 111 项 |
 | B3 | 预热带从审计派生；每审计私有 fasl 树（hardlink，75ms）；`--jobs 4` 竞争关掉 |
 | B4 | 每晚 `--full --jobs 1` + 归档/note/`--status`；**连续 7 天**等墙钟（2026-11-11 首夜红、同日补跑绿；天数以 `--status` 为准） |
