@@ -18,8 +18,9 @@
 - `focus-target.lisp`：`FOCUS-TARGET` 一次算出 KIND / PANE / PRESENT-PANE / COMMAND-TABLE /
   CARET-PANE / BUFFER / OWNER，其它访问器从它派生。**已经收掉了四处各自 `cond` 的旧写法。**
   OWNER 是 `:EDITOR` / `:CHAT-INPUT` / `:CHAT-TRANSCRIPT` / `:TEMPORARY` / `:HELP` /
-  `:COMPLETION`，`COM-FOCUS-ESCAPE` 只按它分派；但 OWNER 目前仍由布尔量/标志推导，
-  还不是 push/pop 栈。
+  `:COMPLETION`，`COM-FOCUS-ESCAPE` 只按它分派。临时窗口/帮助已经走
+  `PUSH-FOCUS-OWNER` / `POP-FOCUS-OWNER` 的显式栈；聊天焦点/补全仍由
+  `FRAME-CHAT-FOCUS` 与浮层标志推导，尚未全部栈化。
 - `overlay-layer.lisp`：补全/帮助等逻辑浮层的 z-order 与 modal 焦点回退。
 - `temporary-window.lisp`：list-chats 这种整页一次性视图的登记、布局还原、销毁。
 - `escape-command.lisp`：`COM-FOCUS-ESCAPE` 按「补全/帮助/临时窗口 → 聊天转录/输入框 →

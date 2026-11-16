@@ -42,6 +42,7 @@
                   (with-noted-errors ("temporary-window-enter:focus")
                     (focus-target-kind (focus-target frame)))
                   (and window (buffer-of-pane window))))))
+  (push-focus-owner frame :temporary :pane (editor-window frame))
   (set-chat-visible frame nil)
   (set-editor-visible frame t)
   ;; 焦点必须交给临时窗口：否则方向键和 q 都落在聊天输入框上（光标不动、q 关错缓冲区）。
@@ -77,6 +78,7 @@
     (remhash buffer *temporary-window-states*)
     (destructuring-bind (frame chat-visible editor-visible focus replacement) state
       (declare (ignore focus))
+      (pop-focus-owner frame :temporary)
       (set-chat-visible frame chat-visible)
       (set-editor-visible frame editor-visible)
       ;; **临时窗口的缓冲区必须销毁**：CLOSE-BUFFER 在「没有别的缓冲区」时会拒绝
@@ -104,6 +106,8 @@
 ;;; `%TEMPORARY-WINDOW-OF-FRAME` 还会去「关」它。
 (defun %temporary-window-forget-closed-buffer (buffer &optional file)
   (declare (ignore file))
+  (let ((state (gethash buffer *temporary-window-states*)))
+    (when state (pop-focus-owner (first state) :temporary)))
   (remhash buffer *temporary-window-states*)
   nil)
 

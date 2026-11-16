@@ -466,6 +466,10 @@ WINDOW-BUFFER（2026-11-16 GUI 审查 §1.3）。"
    ;; 不用改，写入自动互斥。
    (chat-focus :accessor frame-chat-focus :initform nil
                :documentation "聊天焦点：:INPUT / :TRANSCRIPT / NIL（编辑器）。")
+   ;; 模态 owner 栈，最上层在前：(:KIND :PANE ...)。临时窗口/帮助这类整页层
+   ;; push，关闭 pop；FOCUS-TARGET 的 OWNER 先看栈顶，再看聊天/编辑焦点。
+   (focus-owners :accessor frame-focus-owners :initform '()
+                 :documentation "模态 owner 栈；见 FOCUS-TARGET.LISP。")
    ;; 当前这一轮补全（见 COMPLETION.LISP）。会话活着时按键查 completion-table，
    ;; 候选框由 VIEW 画在光标下面；NIL 表示没有会话。
    (completion-session :accessor frame-completion-session :initform nil

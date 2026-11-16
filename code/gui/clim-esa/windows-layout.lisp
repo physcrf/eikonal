@@ -282,6 +282,7 @@ HORIZONTALLY 是按各孩子的 min/max 分宽的 —— 面板的宽写死成 `
 **不 DISOWN 聊天列**：拆/接树 + 重排要 ~400ms（用户 2026-10-25 报的 q 卡顿）。
 这里靠 CHAT-SLOT-PANE：槽 0 宽、里面的聊天列保持原宽，q 时只把槽改回原宽，
 不用重排正文。"
+  (push-focus-owner frame :help :pane (editor-window frame))
   (setf (frame-help-full-window-p frame) t
         (frame-editor-visible-p frame) t
         (frame-chat-visible-p frame) t)
@@ -294,6 +295,7 @@ HORIZONTALLY 是按各孩子的 min/max 分宽的 —— 面板的宽写死成 `
 
 (defun place-help-restore-chat (frame)
   "帮助页关掉：槽改回整幅、编辑区 0；聊天正文不重排。"
+  (pop-focus-owner frame :help)
   (setf (frame-help-full-window-p frame) nil
         (frame-editor-visible-p frame) nil
         (frame-chat-visible-p frame) t)

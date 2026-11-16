@@ -168,10 +168,35 @@ CH1-E 之后先取逻辑浮层栈（OVERLAY-LAYER.LISP），再把仍然直接�
       (t
        (%focus-target-editor-table frame fallback)))))
 
+(defun frame-top-focus-owner (frame)
+  "FRAME 模态 owner 栈顶的 KIND；栈空给 NIL。"
+  (and (typep frame 'eikonal)
+       (getf (first (frame-focus-owners frame)) :kind)))
+
+(defun push-focus-owner (frame kind &key pane)
+  "把 KIND 压到 FRAME 的模态 owner 栈顶；同 KIND 先移除旧项。"
+  (when (typep frame 'eikonal)
+    (setf (frame-focus-owners frame)
+          (cons (list :kind kind :pane pane)
+                (remove kind (frame-focus-owners frame)
+                        :key (lambda (entry) (getf entry :kind))))))
+  kind)
+
+(defun pop-focus-owner (frame kind)
+  "从 FRAME 的模态 owner 栈里移除 KIND；返回有没有移除。"
+  (when (typep frame 'eikonal)
+    (let ((before (frame-focus-owners frame)))
+      (setf (frame-focus-owners frame)
+            (remove kind before :key (lambda (entry) (getf entry :kind))))
+      (not (eq before (frame-focus-owners frame))))))
+
 (defun %focus-target-owner (frame target)
   "按键/命令当前归谁：模态层优先，其次聊天焦点，最后编辑区。"
-  (let ((overlays (focus-target-overlays target)))
+  (let ((overlays (focus-target-overlays target))
+        (top (frame-top-focus-owner frame)))
     (cond
+      ((eq top :temporary) :temporary)
+      ((eq top :help) :help)
       ((member :completion overlays) :completion)
       ((or (member :help overlays)
            (frame-help-full-window-p frame))
