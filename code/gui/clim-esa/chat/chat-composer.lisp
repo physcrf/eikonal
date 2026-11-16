@@ -87,8 +87,11 @@
 (defparameter +chat-composer-inset-y+ (round (* 8 *ui-scale*))
   "输入框卡片离面板上 / 下两沿的留白（像素）。横向 16、竖向 8，竖向把高度还给输入区。")
 
-(defparameter +chat-composer-radius+ (round (* 16 *ui-scale*))
-  "输入框卡片的圆角半径（照 dsh web composer 的 `--dsw-radius-lg: 16px`）。")
+(defparameter +chat-composer-radius+ (round (* 12 *ui-scale*))
+  "输入框卡片的圆角半径。
+
+dsh web composer 用 `--dsw-radius-lg: 16px`；这里取 12 —— 用户 2026-11-16 觉得四个角
+太圆了，要「稍微收一点」。只有一个常数，再收/再放都改这里。")
 
 
 ;;; 卡片的高度只有两档：展开（三行输入，`*CHAT-INPUT-HEIGHT*`）与收起（一行）。
