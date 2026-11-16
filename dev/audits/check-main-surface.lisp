@@ -462,6 +462,27 @@
                         (format nil "caret=~s point=~s"
                                 caret-line
                                 (eikonal.editor.base::current-line-number buffer)))))
+             ;; redo 也走同一个 session setter；再 undo 回原文，后面的搜索假设不变。
+             (let ((eikonal.clim:*application-frame* frame))
+               (eikonal.editor.base::com-document-editor-redo))
+             (check "redo 把中写回来"
+                    (search "中" (eikonal.base:buffer-text buffer))
+                    (format nil "~s" (eikonal.base:buffer-text buffer)))
+             (let* ((session (eikonal.editor.base::frame-main-surface-session frame))
+                    (document (eikonal.base:session-document session))
+                    (pane (eikonal.editor.base::frame-main-surface-pane frame)))
+               (multiple-value-bind (caret-line)
+                   (eikonal.editor.base::document-position-line-column
+                    document (eikonal.editor.base:document-surface-caret pane))
+                 (check "redo 后 caret 行 == buffer point 行"
+                        (= caret-line (eikonal.editor.base::current-line-number buffer))
+                        (format nil "caret=~s point=~s"
+                                caret-line
+                                (eikonal.editor.base::current-line-number buffer)))))
+             (let ((eikonal.clim:*application-frame* frame))
+               (eikonal.editor.base::com-document-editor-undo))
+             (check "再 undo 回到原文"
+                    (string= (eikonal.base:buffer-text buffer) "helloX main"))
              ;; 收回编辑区，后面的检查按「只聊天」布局继续。
              (eikonal.editor.base::set-editor-visible frame nil)
              (sleep 0.3)
