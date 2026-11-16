@@ -340,6 +340,25 @@
                (check "展开后光标还在同一条对话上"
                       (eq (eikonal.editor.base::chats-current-session buffer) row)
                       (format nil "~s" (eikonal.editor.base::chats-current-session buffer)))
+               ;; 用户 2026-11-16：「光标在最早的对话那一栏，一直按下光标就在那个对话里面
+               ;; 循环」—— 展开出来的子行原本也能落光标，↓ 就在一条对话里打转。
+               (let ((headings (eikonal.base:buffer-local-value
+                                buffer :chats-heading-lines)))
+                 (push-named-key frame :down)
+                 (sleep 0.4)
+                 (check "展开后 ↓ 直接到下一条对话（不钻进子行）"
+                        (eql (eikonal.editor.base::current-line-number buffer)
+                             (second headings))
+                        (format nil "line=~s headings=~s"
+                                (eikonal.editor.base::current-line-number buffer)
+                                headings))
+                 (push-named-key frame :up)
+                 (sleep 0.4)
+                 (check "↑ 回到上一条对话的标题行"
+                        (eql (eikonal.editor.base::current-line-number buffer)
+                             (first headings))
+                        (format nil "line=~s"
+                                (eikonal.editor.base::current-line-number buffer))))
                (push-tab frame)
                (sleep 0.5)
                (check "再 TAB 收起：子行没了、▸ 回来"

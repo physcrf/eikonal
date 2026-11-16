@@ -108,6 +108,47 @@
   (chats-message-preview-lines
    (eikonal.chat:chat-session-messages session)))
 
+(defun chats-goto-line (pane line)
+  "把光标放到第 LINE 行（0 起）：按版面把「行」换成文档位置，再走
+`DOCUMENT-SURFACE-GOTO-POSITION`（它同时搬 view state 光标和 buffer 的 point）。
+
+**不能只改 buffer 的 point**：清单的光标归窗格，方向键从窗格光标走，改了 point 光标不动
+（用户 2026-11-16 报「按 ↓ 在一条对话里打转」时查到的同一个病根）。"
+  (let* ((layout (document-surface-layout pane))
+         (lines (and layout (eikonal.typesetting:layout-lines layout))))
+    (when (and layout lines (>= line 0) (< line (length lines)))
+      (let ((row (aref lines line)))
+        (multiple-value-bind (index offset)
+            (eikonal.typesetting:layout-position-at
+             layout
+             (eikonal.typesetting:box-x row)
+             (+ (eikonal.typesetting:line-box-y row)
+                (/ (eikonal.typesetting:box-height row) 2)))
+          (when index
+            (document-surface-goto-position
+             pane (eikonal.document:make-document-position index offset))))))))
+
+(defun chats-heading-line (buffer direction)
+  "上一条 / 下一条**对话**的行号：跳过展开出来的子行（清单是用来选对话的，↓ 不该
+钻到某一条的正文里）。没有就 NIL。"
+  (let* ((line (or (current-line-number buffer) 0))
+         (headings (base:buffer-local-value buffer :chats-heading-lines '())))
+    (if (eq direction :down)
+        (find-if (lambda (heading) (> heading line)) headings)
+        (car (last (remove-if (lambda (heading) (>= heading line)) headings))))))
+
+(defun chats-move-heading (&optional (direction :down))
+  "↑/↓：在对话之间走，不走进展开出来的子行。"
+  ;; 缓冲区**从编辑窗格取**：`CURRENT-BUFFER` 有时给的是焦点那一块（聊天输入框），
+  ;; 拿它去查清单的行表当然查不到（命令于是「按了没反应」）。
+  (let* ((frame eikonal.clim:*application-frame*)
+         (pane (and (typep frame 'eikonal) (editor-window frame)))
+         (buffer (and pane (buffer-of-pane pane))))
+    (when (and buffer pane (chats-buffer-p buffer))
+      (let ((target (chats-heading-line buffer direction)))
+        (when target
+          (chats-goto-line pane target))))))
+
 (defun chats-toggle-fold-current (&optional (buffer (current-buffer)))
   "TAB：展开/收起光标那条对话。"
   (let ((session (chats-current-session buffer)))

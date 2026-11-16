@@ -226,6 +226,7 @@ DOCUMENT/TRANSACTION.LISP），所以外层事务不是清单自己时就先挂�
                                     for index from 1
                                     when (third entry)
                                       collect (cons (second entry) index)))
+                    (heading-lines (mapcar #'cdr headings))
                     (text (with-output-to-string (out)
                             (dolist (line lines)
                               (write-string line out)
@@ -256,6 +257,8 @@ DOCUMENT/TRANSACTION.LISP），所以外层事务不是清单自己时就先挂�
                (setf (base:buffer-local-value buffer :chats-sessions) sessions)
                (setf (base:buffer-local-value buffer :chats-line-sessions)
                      (coerce session-map 'vector))
+               (setf (base:buffer-local-value buffer :chats-heading-lines)
+                     heading-lines)
                buffer))))
     (let ((transaction (eikonal.document:current-document-transaction)))
       (if (and transaction
