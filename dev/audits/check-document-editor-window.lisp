@@ -103,7 +103,8 @@
          (check "surface C-k 杀到行尾"
                 (string= (eikonal.base:buffer-text buffer) "a")
                 (format nil "~s" (eikonal.base:buffer-text buffer)))
-         (let ((eikonal.clim:*application-frame* frame))
+         (let ((eikonal.clim:*application-frame* frame)
+               (eikonal.editor.base::*clipboard-text-provider* (lambda () nil)))
            (eikonal.editor.base::com-document-editor-yank))
          (check "surface C-y 粘回杀掉的文本"
                 (string= (eikonal.base:buffer-text buffer) (format nil "a~%bc"))
@@ -119,7 +120,8 @@
                 (string= (eikonal.base:buffer-text buffer)
                          (format nil "~%bc"))
                 (format nil "~s" (eikonal.base:buffer-text buffer)))
-         (let ((eikonal.clim:*application-frame* frame))
+         (let ((eikonal.clim:*application-frame* frame)
+               (eikonal.editor.base::*clipboard-text-provider* (lambda () nil)))
            (eikonal.editor.base::com-document-editor-yank))
          (check "surface C-y 粘回选区"
                 (string= (eikonal.base:buffer-text buffer)

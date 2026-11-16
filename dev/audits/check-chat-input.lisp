@@ -187,7 +187,8 @@
            (check "C-k 从光标删到行尾"
                   (string= (eikonal.base:buffer-text buffer) "")
                   (eikonal.base:buffer-text buffer))
-           (eikonal.editor.base::com-document-editor-yank)
+           (let ((eikonal.editor.base::*clipboard-text-provider* (lambda () nil)))
+             (eikonal.editor.base::com-document-editor-yank))
            (check "C-y 后 buffer point 跟上光标" (caret-matches-buffer-point-p pane buffer))
            (check "C-y 把删掉的文字粘回来"
                   (string= (eikonal.base:buffer-text buffer) "hi")

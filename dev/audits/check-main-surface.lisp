@@ -529,7 +529,10 @@
              (eikonal.editor.base:document-surface-copy surface)
              (eikonal.editor.base:document-surface-set-caret
               surface (eikonal.document:make-document-position 0 6))
-             (let ((eikonal.clim:*application-frame* frame))
+             ;; 剪贴板读成空：这条验的是「C-y 用 kill ring」，别让审计机的真实
+             ;; 剪贴板内容把它带偏（C-y 现在会优先「环里没有」的外部文本）。
+             (let ((eikonal.clim:*application-frame* frame)
+                   (eikonal.editor.base::*clipboard-text-provider* (lambda () nil)))
                (eikonal.editor.base::com-main-surface-yank))
              (check "surface 里 M-w / C-y 走 kill ring"
                     (string= (eikonal.base:buffer-text buffer)
@@ -823,6 +826,35 @@
              (check ".eikon 主窗格 C-x C-s 写回文件"
                     (search "helloX eikon" saved-text)
                     (format nil "~s" saved-text)))
+           ;; 系统剪贴板：C-M-y / C-y 在 tree 文档里也要落到光标处（2026-11-17）。
+           ;; 命令体直接调用：EXECUTE-FRAME-COMMAND 在审计线程里只排队，看不到效果；
+           ;; *ESCLADOS-INSTANCE* 是命令循环给 PRESENT-WINDOW 的绑定。
+           (let ((eikonal.clim:*application-frame* frame)
+                 (eikonal.editor.base::*clipboard-text-provider*
+                   (lambda () "CLIP-TEXT"))
+                 (eikonal.base::*kill-ring* nil)
+                 (document (eikonal.base:session-document session)))
+             (setf (eikonal.editor.base::focus-target frame) :editor)
+             (eikonal.editor.base:document-surface-set-caret
+              (eikonal.editor.base::frame-main-surface-pane frame)
+              (eikonal.document:document-end-position document))
+             (let ((eikonal.esclados.frame:*esclados-instance* frame))
+               (eikonal.editor.base::com-paste-clipboard))
+             (check ".eikon tree 文档里 C-M-y 粘上系统剪贴板文本"
+                    (search "CLIP-TEXT"
+                            (eikonal.document:document-plain-text document))
+                    (format nil "~s" (eikonal.document:document-plain-text document)))
+             (eikonal.editor.base:document-surface-set-caret
+              (eikonal.editor.base::frame-main-surface-pane frame)
+              (eikonal.document:document-end-position document))
+             (let ((eikonal.editor.base::*clipboard-text-provider*
+                     (lambda () "YANK-TEXT")))
+               (let ((eikonal.esclados.frame:*esclados-instance* frame))
+                 (eikonal.editor.base::com-main-surface-yank)))
+             (check ".eikon tree 文档里 C-y 从系统剪贴板粘（环空）"
+                    (search "YANK-TEXT"
+                            (eikonal.document:document-plain-text document))
+                    (format nil "~s" (eikonal.document:document-plain-text document))))
            (let ((document (eikonal.base:session-document session)))
              (eikonal.editor.base::return-main-document-surface frame)
              (let* ((pane (eikonal.editor.base::frame-main-surface-pane frame))

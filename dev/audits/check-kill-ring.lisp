@@ -415,6 +415,31 @@ bx")
                 (format nil "~s" (ring))))
     (eikonal.base:remove-hook 'eikonal.base:kill-ring-changed-hook function)))
 
+;;; ---------------------------------------------------------------------------
+;;; 9.5 C-y 的片段来源：系统剪贴板里「环里没有」的新文本优先（2026-11-17）
+;;; ---------------------------------------------------------------------------
+
+(let ((eikonal.editor.base::*clipboard-text-provider* (lambda () "from-os")))
+  (eikonal.base:kill-ring-reset)
+  (flet ((source-text ()
+           (eikonal.document:document-fragment-plain-text
+            (eikonal.editor.base::yank-source-fragment))))
+    (check "环空时 C-y 取系统剪贴板"
+           (equal "from-os" (source-text))
+           (format nil "~s" (source-text)))
+    (eikonal.base:kill-ring-push "ring-top")
+    (check "剪贴板与环顶不同（别处刚复制）：优先系统剪贴板"
+           (equal "from-os" (source-text))
+           (format nil "~s" (source-text)))
+    (let ((eikonal.editor.base::*clipboard-text-provider* (lambda () "ring-top")))
+      (check "剪贴板与环顶相同（自己刚复制）：仍走 kill ring"
+             (equal "ring-top" (source-text))
+             (format nil "~s" (source-text))))
+    (let ((eikonal.editor.base::*clipboard-text-provider* (lambda () nil)))
+      (check "剪贴板读不到：回落 kill ring"
+             (equal "ring-top" (source-text))
+             (format nil "~s" (source-text))))))
+
 ;;; 空片段不进环：C-k 在缓冲区末尾按一下（没有可 kill 的字符）不该把上一条 kill
 ;;; 顶掉。1.5 节只验了「钩子报错不让 kill 失败」，没有盯住空片段这条路。
 (eikonal.base:kill-ring-reset)

@@ -87,3 +87,26 @@ Returns T when the full node sequence went in.
                                (eikonal.document:document-position-index
                                 position))))
     inserted))
+
+(defun paste-text-at-caret (text)
+  "把 TEXT 插到当前编辑面的光标处；surface 优先，其次纯文本 buffer。
+
+只读 surface（对话区/帮助/line view）或没有可编辑目标时返回 NIL，调用方给提示。
+C-M-y 用它：以前只走 INSERT-CHARACTERS + CURRENT-BUFFER，Markdown 文档里
+CURRENT-BUFFER 是 NIL，命令静默什么都不做（用户 2026-11-17 报「粘不进编辑器」）。
+"
+  (let ((pane (current-surface-window)))
+    (cond
+      ((and pane (document-surface-session pane))
+       (when (document-surface-editable-p pane)
+         (let ((session (document-surface-session pane)))
+           (yank-fragment-into-session
+            session (eikonal.base::kill-ring-fragment-of text)
+            :position (document-surface-caret pane))
+           (document-surface-ensure-caret-visible pane)
+           (document-surface-refresh pane)
+           t)))
+      ((current-buffer)
+       (insert-characters (current-buffer) (edit:point (current-buffer)) text)
+       t)
+      (t nil))))

@@ -57,7 +57,6 @@
 2 code/chat/harness/harness-live-poll.lisp
 2 code/chat/harness/harness-surface.lisp
 2 code/chat/summary.lisp
-2 code/gui/clim-esa/base/delete-table-kill.lisp
 2 code/gui/clim-esa/base/document.lisp
 2 code/gui/clim-esa/base/undo-table.lisp
 2 code/gui/clim-esa/base/word-boundary.lisp

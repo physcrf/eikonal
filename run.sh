@@ -22,6 +22,14 @@ here=$(cd "$(dirname "$0")" && pwd)
 : "${DISPLAY:=:0}"
 export DISPLAY
 
+# 剪贴板：这套 SDL2 的 Wayland 后端写不进系统剪贴板（另开客户端读回来是空的，
+# XWayland 也看不到），X11 驱动正常（2026-11-17 实测）。Wayland 会话里有 DISPLAY
+# 时默认走 x11；想用原生 Wayland 就显式 `SDL_VIDEODRIVER=wayland ./run.sh`。
+if [ -z "${SDL_VIDEODRIVER:-}" ] && [ -n "${WAYLAND_DISPLAY:-}" ] && [ -n "${DISPLAY:-}" ]; then
+    SDL_VIDEODRIVER=x11
+    export SDL_VIDEODRIVER
+fi
+
 # 默认启动参数：直接跑 ./run.sh 就是「开窗 + harness 标准档」。**用 := 只在「没给」或「给了
 # 空」时才填默认值**，所以上面那几种覆盖照常生效；想改默认值就改这几行。
 # （EIKONAL_CHAT_PROFILE 必须在这儿之前设好：后端在被加载那一趟读它，见 run.lisp。）

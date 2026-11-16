@@ -5,6 +5,22 @@
 
 ## 未发布
 
+- **系统剪贴板接上 C-y / C-M-y，Wayland 默认走 XWayland**（用户 2026-11-17「yank 粘不了
+  系统剪贴板，kill ring 也进不了系统剪贴板」）：
+  - `C-y` 先看系统剪贴板：里面有「kill ring 环顶没有」的文本（在别的程序里刚复制）就直接
+    粘它；否则仍走环。surface / buffer / 聊天输入框三个入口共用 `YANK-SOURCE-FRAGMENT`。
+  - `C-M-y` 以前只走 `INSERT-CHARACTERS` + `CURRENT-BUFFER`；Markdown/tree 文档里
+    `current-buffer` 是 NIL，命令静默什么都不做。现在按当前编辑面：surface 优先，
+    tree/buffer 都经 `YANK-FRAGMENT-INTO-SESSION` 插到光标处；只读面拒绝并提示。
+  - 剪贴板读写收进 `PUBLISH-CLIPBOARD-TEXT` / `REQUEST-CLIPBOARD-TEXT`，失败走
+    `WITH-NOTED-ERRORS`；`*CLIPBOARD-TEXT-PROVIDER*` 让审计假造剪贴板。
+  - `run.sh`：Wayland 会话里有 XWayland（`DISPLAY`）时默认 `SDL_VIDEODRIVER=x11` ——
+    这套 SDL2 的 Wayland 后端写不进系统剪贴板（另开 Wayland/X11 客户端都读不到，
+    2026-11-17 实测），X11 驱动正常。显式 `SDL_VIDEODRIVER=wayland` 可改回。
+  自检：`check-kill-ring` 83→87（C-y 来源四态）、`check-main-surface` 143→145（tree 文档里
+  C-M-y / C-y 真 frame）、`check-chat-input` 77/0、`check-document-editor-window` 21/0
+  （既有 C-y 用例把剪贴板读成空，保证确定性）。**未跑门禁**。
+
 - **宽表按可用宽压缩、代码卡扣掉缩进**（工作树 WIP 落地）：表格不再硬压最后一列
   （能压到比一个宽字符还窄、正文跨到隔壁）；放不下时按比例缩、每列夹在「两侧 padding +
   一个宽字符」以上，缩不下去就保留自然宽交给外层裁。单元格上下内边距对称、同一行等高；

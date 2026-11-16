@@ -750,7 +750,7 @@ C-x C-w 的公共部分：命令层只负责读路径，写盘与名字由这里
       (%document-editor-session-and-pane)
     (declare (ignore frame))
     (when (and pane session (document-surface-editable-p pane))
-      (let ((fragment (base:kill-ring-current)))
+      (let ((fragment (yank-source-fragment)))
         (when fragment
           (yank-fragment-into-session
            session fragment :position (document-surface-caret pane))
