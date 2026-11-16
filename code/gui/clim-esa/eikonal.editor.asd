@@ -289,6 +289,8 @@
                ;; 缓冲区内的补全命令（C-M-i / M-TAB）：候选来源在 BASE 的
                ;; COMPLETION-FUNCTIONS，这里只取候选、补公共前缀、循环，见 completion.lisp。
                (:file "completion")
+               ;; 焦点感知的 Esc：所有交互表共用一个转移点（见 escape-command.lisp）。
+               (:file "escape-command")
                ;; 自动保存：改过的纯文本文件缓冲区定期快照，崩溃后 M-x recover-autosave。
                ;; 接在 files 之后：它要用 buffer-file / show-buffer / unique-buffer-name。
                (:file "autosave")

@@ -452,11 +452,8 @@ not recorded (the transcript buffer is read-only, so there is nothing to undo).
 
 (bind-key 'chat-input-table '(#\Return) 'com-chat-send)
 (bind-key 'chat-input-table '(#\Newline) 'com-chat-send)
-;;; Escape 两种形状都绑：真键盘上 SDL2 报的是**键名** `:ESCAPE`（编辑键不发 text-input，
-;;; 没有字符），而合成按键 / 审计用 `#\Escape` 字符。只绑字符时真键盘永远匹配不上，
-;;; 按 Escape 就报 `ESCAPE is not bound`（用户 2026-10-23 报的）。
-(bind-key 'chat-input-table '(:escape) 'com-chat-toggle-editor)
-(bind-key 'chat-input-table '(#\Escape) 'com-chat-toggle-editor)
+;;; 输入框的 Esc 由 ESCAPE-COMMAND.LISP 统一分派：目标编辑时取消目标，否则
+;;; 开/收编辑区（COM-CHAT-TOGGLE-EDITOR 仍是这个动作的实现）。
 ;; 多行输入里上下键先服务光标（粘贴长文后要能上下走）；历史换到 C-上 / C-下
 ;; （只在输入框这张表里覆盖；编辑区的 C-上/下仍是按段移动）。
 (bind-key 'chat-input-table '(:up) 'com-document-surface-up)
@@ -708,7 +705,6 @@ C-c C-w 因此复制整条消息，而不是光标所在的那一个 run。"
     (when (typep frame 'eikonal)
       (chat-input-focus frame))))
 
-(bind-key 'chat-surface-table '(:escape) 'com-chat-focus-input)
 
 ;;; 输出面板 / 输入框之间那道门：C-c C-p 去面板（p = panel），面板里 Escape / C-M-R 回
 ;;; 输入框。C-c C-p 在 C-c 前缀下还没有主（那条前缀目前只有 C-c C-c）。
@@ -754,10 +750,6 @@ C-c C-w 因此复制整条消息，而不是光标所在的那一个 run。"
                                               :command-table eikonal.editor.base::global-table) ()
   "用户入口：显示/隐藏聊天列（Escape）。")
 
-(bind-key 'eikonal.editor.base:fundamental-table
-          '(:escape) 'toggle-chat-panel)
-(bind-key 'eikonal.editor.base:fundamental-table
-          '(#\Escape) 'toggle-chat-panel)
 
 ;;; ---------------------------------------------------------------------------
 ;;; M-方向键：在聊天框与编辑区之间搬焦点

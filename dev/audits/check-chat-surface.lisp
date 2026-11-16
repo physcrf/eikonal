@@ -1204,7 +1204,7 @@
         (eikonal.editor.base::set-chat-visible frame t)
         (sleep 0.3)
         (check "Esc 收起聊天列：焦点在编辑区"
-               (progn (eikonal.editor.base::com-toggle-chat-panel)
+               (progn (eikonal.editor.base::com-focus-escape)
                       (and (not (eikonal.editor.base::frame-chat-visible-p frame))
                            (eq (eikonal.editor.base::focus-target-kind
                                 (eikonal.editor.base::focus-target frame))
@@ -1214,7 +1214,7 @@
                        (eikonal.editor.base::focus-target-kind
                         (eikonal.editor.base::focus-target frame))))
         (check "聊天列已收起时再按 Esc：焦点仍不跳进输入框"
-               (progn (eikonal.editor.base::com-toggle-chat-panel)
+               (progn (eikonal.editor.base::com-focus-escape)
                       (eq (eikonal.editor.base::focus-target-kind
                            (eikonal.editor.base::focus-target frame))
                           :editor))

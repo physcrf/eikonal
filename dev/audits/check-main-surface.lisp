@@ -501,16 +501,16 @@
                     (string= (eikonal.base:buffer-text buffer)
                              "helloXhello main")
                     (format nil "~s" (eikonal.base:buffer-text buffer)))
-             ;; 用户 2026-11-16：编辑面板里的 Esc 改成开/收聊天面板（不是回 line view，
-             ;; 更不是退出）。焦点表与 frame 表都得是这个答案。
-             (check "编辑面板的 Esc 是开/收聊天面板"
+             ;; 用户 2026-11-16：编辑面板里的 Esc 走焦点分派（实际动作是开/收聊天面板，
+             ;; 不是回 line view，更不是退出）。具体动作由 COM-FOCUS-ESCAPE 决定。
+             (check "编辑面板的 Esc 走焦点分派"
                     (let ((table (eikonal.editor.base::%focus-target-editor-table
                                   frame (eikonal.clim:frame-command-table frame))))
                       (and (eq table
                                (eikonal.clim:find-command-table
                                 'eikonal.editor.base::main-document-surface-table))
                            (eq (escape-command-name table)
-                               'eikonal.editor.base::toggle-chat-panel))))
+                               'eikonal.editor.base::com-focus-escape))))
              (eikonal.editor.base::return-main-document-surface frame)
              (check "主 frame 回 line view（同一块 surface 换只读 session）"
                     (and (eikonal.editor.base::frame-main-surface-line-view-p frame)
@@ -531,10 +531,10 @@
              ;; COM-DOCUMENT-SURFACE-QUIT（FRAME-EXIT），第二下就把 eikonal 关掉。
              ;; 现在 line view 的 Esc 是「回可编辑 surface」，而且焦点表（真正查表的那个
              ;; 答案）与 frame 表都必须是它。
-             (check "line view 的 Esc 回可编辑 surface（不是退出 eikonal）"
+             (check "line view 的 Esc 走焦点分派（不是退出 eikonal）"
                     (eq (escape-command-name
                          (eikonal.clim:frame-command-table frame))
-                        'eikonal.editor.base::main-line-view-resume-editing))
+                        'eikonal.editor.base::com-focus-escape))
              (check "line view 的焦点命令表 Esc 也不退出 eikonal"
                     (let ((table (eikonal.editor.base::%focus-target-editor-table
                                   frame (eikonal.clim:frame-command-table frame))))
@@ -542,7 +542,23 @@
                                (eikonal.clim:find-command-table
                                 'eikonal.editor.base::main-line-view-table))
                            (eq (escape-command-name table)
-                               'eikonal.editor.base::main-line-view-resume-editing))))
+                               'eikonal.editor.base::com-focus-escape))))
+             ;; 不只是查绑定：真的走一次 COM-FOCUS-ESCAPE，确认 line view 的 Esc
+             ;; 回到可编辑 surface，而不是退出 frame。
+             (check "line view 的 Esc 实际回到可编辑 surface"
+                    (progn
+                      ;; line view 必须真的显示在编辑区里，Esc 才有「回到 surface」的
+                      ;; 语义；先把编辑区放出来并把焦点交给它。
+                      (eikonal.editor.base::set-editor-visible frame t)
+                      (sleep 0.2)
+                      (setf (eikonal.editor.base::focus-target frame) :editor)
+                      (let ((eikonal.clim:*application-frame* frame))
+                        (eikonal.editor.base::com-focus-escape))
+                      (not (eikonal.editor.base::frame-main-surface-line-view-p frame))))
+             ;; 后面的检查仍按「只聊天」布局 + line view 的假设走，切回去。
+             (eikonal.editor.base::return-main-document-surface frame)
+             (eikonal.editor.base::set-editor-visible frame nil)
+             (sleep 0.2)
              (check "回 line view 后主 surface 槽仍指着那块窗格"
                     (typep (eikonal.editor.base::frame-main-surface-pane frame)
                            'eikonal.editor.base:document-surface-pane))

@@ -308,7 +308,7 @@ surface 上一条消息是一个 block 节点；聊天面板因此可以「复�
                                        fragment)))
         (mini:display-message "没有选区"))))
 
-(bind-key 'document-surface-table '(:escape) 'com-document-surface-quit)
+
 (bind-key 'document-surface-table '(#\n) 'com-document-surface-scroll-down)
 (bind-key 'document-surface-table '(#\p) 'com-document-surface-scroll-up)
 ;; 翻页键有两个名字：CLIM II 的 :NEXT / :PRIOR，和 SDL2 后端实际交出来的

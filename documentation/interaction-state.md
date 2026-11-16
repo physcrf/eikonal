@@ -1,0 +1,108 @@
+# 交互状态：焦点、光标、临时窗口
+
+> 状态：design（2026-11-16 开；Esc 已收口到 `COM-FOCUS-ESCAPE`，owner 栈与光标
+> 单一真相待迁移）；最后核对：2026-11-16。
+> 相关：[architecture.md](architecture.md) §2、[mode-system.md](mode-system.md)、
+> [chat.md](chat.md) §3、[document-contract.md](document-contract.md) §6。
+
+## 0. 一句话
+
+**焦点、光标、临时窗口各只能有一个真相；Esc 只处理栈顶那一层。**
+
+2026-11-16 的真实迭代里，Esc 连按退出、list-chats 关闭不销毁、思考时 Esc 调回输入框、
+光标显示与实际位置不一致，都是这三套状态各写一遍推导造成的。修单个键位会按下葫芦
+浮起瓢，所以这里把目标模型和迁移顺序写死。
+
+## 1. 当前实现（迁移起点）
+
+- `focus-target.lisp`：`FOCUS-TARGET` 一次算出 KIND / PANE / PRESENT-PANE / COMMAND-TABLE /
+  CARET-PANE / BUFFER，其它访问器从它派生。**已经收掉了四处各自 `cond` 的旧写法。**
+- `overlay-layer.lisp`：补全/帮助等逻辑浮层的 z-order 与 modal 焦点回退。
+- `temporary-window.lisp`：list-chats 这种整页一次性视图的登记、布局还原、销毁。
+- `escape-command.lisp`：`COM-FOCUS-ESCAPE` 按「补全/帮助/临时窗口 → 聊天转录/输入框 →
+  line view/编辑面板」分派；各命令表只把 Esc 指过来，不再各绑一个动作。
+
+仍未收干净：
+
+- `%FOCUS-TARGET-KIND` 仍从 `FRAME-CHAT-VISIBLE-P`、`FRAME-CHAT-TRANSCRIPT-ACTIVE`、
+  `FRAME-CHAT-INPUT-ACTIVE`、`FRAME-EDITOR-VISIBLE-P`、`EDITOR-AREA-VISIBLE-P` 这些
+  布尔量 `cond`；新增交互面时要同时改它和命令表/`present-pane`。
+- 光标仍是「view-state caret」与「buffer document point」两份存储，靠
+  `%DOCUMENT-SURFACE-SYNC-BUFFER-POINT` 同步；绕过 setter 的路径会分叉。
+- 滚动/重绘仍是「按键 → 重排/重画」的整段路径；流式刷新与按键队列的优先级靠
+  `CHAT-LIVE-THROTTLE` 让路，尚未形成通用的「输入优先」调度。
+
+## 2. 目标 owner 栈
+
+```lisp
+focus-owner
+  owner-kind          ; :editor / :line-view / :chat-input / :chat-transcript
+                      ; / :temporary / :help / :completion / :minibuffer
+  owner-command-table
+  owner-present-pane   ; 字打到哪里
+  owner-caret-pane     ; 光标画在哪
+  owner-handle-escape  ; Esc 的语义由 owner 自己回答
+  owner-close          ; 临时/覆盖层关闭并销毁
+```
+
+`frame` 只存一个 `focus-stack`（最上层在前）。`frame-focus` 取栈顶，所有访问器从它
+派生；打开临时窗口/帮助/补全/问答都 push，关闭 pop + `owner-close`。Esc 只调用
+栈顶的 `owner-handle-escape`，不再从命令表继承链上碰运气。
+
+| owner | 命令表 | Esc | 关闭时 |
+| --- | --- | --- | --- |
+| editor surface | 模式表 / main-document-surface-table | 开/收聊天列 | 不销毁 |
+| line view | main-line-view-table | 回可编辑 surface | 不销毁 |
+| chat input | chat-input-table | 目标编辑取消，否则开/收编辑区 | 不销毁 |
+| chat transcript | chat-surface-table | 回输入框 | 不销毁 |
+| temporary（list-chats） | chats-table | 关闭并销毁 | 还原布局、销毁缓冲区 |
+| help | help-table | 关帮助 | 还原布局 |
+| completion | completion-table | 取消补全 | 收会话 |
+| question | 问答专用表 | 取消/回退 | 清卡片 |
+| minibuffer | 标准输入 | 取消读行 | 不关 frame |
+
+## 3. 光标：一个 position
+
+- buffer backend：buffer 的 document point 是唯一存储；surface 的 caret 从它派生。
+- tree/read-only：session 的 view-state caret 是唯一存储；point 只是投影。
+- 所有导航/编辑/保存命令只走 `session-position` / `(setf session-position)`；
+  `DOCUMENT-SURFACE-SET-CARET` 是唯一 setter，命令里禁止直接改 point/caret。
+- 开发构建断言：同一 pane 的 caret 行 == point 行；不等时打印调用点。
+
+## 4. Esc 的优先级（已落地）
+
+`COM-FOCUS-ESCAPE` 按这个顺序，前一层存在就不落到下一层：
+
+1. 补全会话 → 取消补全；
+2. 帮助占满窗口 → 关帮助；
+3. 临时窗口（list-chats）→ 关闭并销毁；
+4. 聊天转录区 → 输入框；
+5. 聊天输入框 → 目标编辑取消，否则开/收编辑区；
+6. line view → 可编辑 surface；
+7. 独立 document 窗口 → 关窗；
+8. 主编辑区 surface → 开/收聊天列；
+9. 其余 → 只提示，不 `frame-exit`。
+
+**任何编辑区/聊天表都不再直接绑 `COM-DOCUMENT-SURFACE-QUIT`。**
+
+## 5. 迁移顺序
+
+1. **已做**：Esc 统一分派 + keybinding/main-surface/chat-surface/chat-list 回归。
+2. 把 `%FOCUS-TARGET-KIND` 的布尔 `cond` 换成 owner 栈；先迁移 editor/input/transcript，
+   再迁 temporary/help/completion/question。
+3. 把 caret/point 收成 `session-position`；给导航命令加不变量。
+4. 流式 + 3k 消息下 profile 按键延迟；输入优先、滚动不做惯性、光标移动只重画受影响带。
+5. list-chats/提问卡片的交互表按 dsh web 固定，写进本文并加真实按键 trace。
+
+## 6. 验收
+
+- 任意 owner 组合下，Esc 只有一个确定答案，任何序列都不 `frame-exit`；
+- 任意导航命令后 caret 行 == point 行；顶部/底部不环绕；
+- 临时窗口关闭后对象不在栈、不在 buffer 表、不可再显示；
+- 3000 条消息 + 流式时按住方向键不卡，停键不滑行（p95 < 50ms，目标 < 16ms）；
+- 今天用户报过的 22 条交互反馈都能在 `check-*` 里找到对应 trace。
+
+## 7. 不做
+
+- 不再给单张表补 Esc fallback；不在 `%FOCUS-TARGET-KIND` 里加新的布尔分支；
+- 不用全量门禁替代真实窗口 trace；迭代期按 `AGENTS.md` §0 只跑单审计/秒级检查。

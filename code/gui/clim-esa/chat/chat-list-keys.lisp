@@ -101,7 +101,5 @@
 (bind-key 'chats-table '(#\s) 'com-chats-scope)
 (bind-key 'chats-table '(#\g) 'com-chats-refresh)
 (bind-key 'chats-table '(#\q) 'com-chats-quit)
-;; Esc 也关清单：父表（DOCUMENT-SURFACE-TABLE）那个键是「退出编辑器」，清单是
-;; 一次性整页视图，关掉就该销毁并还原布局。两种键形都绑（SDL2 编辑键只报键名）。
-(bind-key 'chats-table '(:escape) 'com-chats-quit)
-(bind-key 'chats-table '(#\Escape) 'com-chats-quit)
+;; Esc 也关清单：由 ESCAPE-COMMAND.LISP 的 COM-FOCUS-ESCAPE 分派，临时窗口
+;; 会走 CLOSE-TEMPORARY-WINDOW（销毁并还原布局）。

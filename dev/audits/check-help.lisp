@@ -85,7 +85,7 @@
        (null (binding-command 'eikonal.editor.base::help-table
                               '((#\c :control) (#\h :control)))))
 ;; 帮助页的 ESC 必须覆盖 document-surface-table 继承来的「退出 surface」：真键盘是
-;; 键名 :ESCAPE、没有字符；用真事件形状直接查 help-table 自己的绑定。
+;; 键名 :ESCAPE、没有字符；现在统一走 COM-FOCUS-ESCAPE，由它落到 COM-HELP-QUIT。
 (let* ((event (make-instance 'eikonal.clim:key-press-event
                              :sheet nil :x 0 :y 0
                              :key-name :escape :key-character nil
@@ -94,11 +94,11 @@
                'eikonal.editor.base::help-table))
        (item (ignore-errors
                (eikonal.clim:find-keystroke-item event table :errorp nil))))
-  (check "帮助页 q / ESC 都直接绑到 Quit help（不被继承的 surface quit 抢走）"
+  (check "帮助页 q / ESC 都有落点（ESC 走焦点分派，不被继承的 surface quit 抢走）"
          (and item
               (eq (eikonal.clim:command-menu-item-type item) :command)
               (eq (first (eikonal.clim:command-menu-item-value item))
-                  'eikonal.editor.base::com-help-quit)
+                  'eikonal.editor.base::com-focus-escape)
               (eq (binding-command 'eikonal.editor.base::help-table '((#\q)))
                   'eikonal.editor.base::com-help-quit))
          (format nil "esc=~s q=~s"

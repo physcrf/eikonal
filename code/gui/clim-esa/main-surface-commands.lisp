@@ -29,16 +29,9 @@
 
 (bind-key 'global-table '((#\x :control) (#\v :control))
           'toggle-main-document-surface)
-;;; 编辑面板里的 Esc 是**聊天面板的开/收**，不是回 line view（用户 2026-11-16 要的）：
-;;; 编辑区里 Esc 一下收起聊天列、编辑区铺满整幅，再按一下放回来并把字交给输入框。
-;;; line view 仍由 C-c C-r（下面这条）/ C-x C-v 进出 —— Esc 在整个编辑区里因此只改
-;;; 「聊天列开不开」，不换视图、更不关窗口。
-;;;
-;;; 两种形状都绑：SDL2 的编辑键只发键名 :ESCAPE（没有字符），合成按键 / 审计用
-;;; #\Escape；只绑 :escape 时，合成 #\Escape 会继承到 document-surface-table 的
-;;; ESC = com-document-surface-quit（关窗）。
-(bind-key 'main-document-surface-table '(:escape) 'toggle-chat-panel)
-(bind-key 'main-document-surface-table '(#\Escape) 'toggle-chat-panel)
+;;; 编辑面板里的 Esc 由 ESCAPE-COMMAND.LISP 的 COM-FOCUS-ESCAPE 统一分派：
+;;; 实际动作是「开/收聊天列」，不是回 line view，更不是关窗。line view 仍由
+;;; C-c C-r（下面这条）/ C-x C-v 进出。
 (bind-key 'main-document-surface-table '((#\c :control) (#\r :control))
           'return-main-surface)
 
@@ -100,7 +93,5 @@ line view 之外的只读视图（只读缓冲区）没有可回的 session，�
     ()
   "用户入口：line view 里按 Esc 回到可编辑的 document surface。")
 
-;; Esc 两种形状都绑：真键盘上 SDL2 报的是**键名** :ESCAPE（编辑键不发 text-input，
-;; 没有字符），合成按键 / 审计用 #\Escape 字符；只绑一种时真键盘会掉到「没绑定」。
-(bind-key 'main-line-view-table '(:escape) 'main-line-view-resume-editing)
-(bind-key 'main-line-view-table '(#\Escape) 'main-line-view-resume-editing)
+;; Esc 的绑定在 ESCAPE-COMMAND.LISP（COM-FOCUS-ESCAPE）；这里的用户命令保留给
+;; M-x / 帮助页，命令表本身不再单独绑 Esc。

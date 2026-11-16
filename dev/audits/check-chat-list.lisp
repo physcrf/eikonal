@@ -485,7 +485,10 @@
   (check "只聊天开清单：窗口里只有清单这块缓冲区"
                   (= 1 (length (eikonal.esclados.frame:buffers frame)))
                   (format nil "~s" (eikonal.esclados.frame:buffers frame)))
-           (eikonal.editor.base::close-temporary-window chats frame)
+           ;; 用户 2026-11-16：Esc 在临时清单里必须关窗并销毁；走统一的
+           ;; COM-FOCUS-ESCAPE，而不是直接调 CLOSE-TEMPORARY-WINDOW。
+           (let ((eikonal.clim:*application-frame* frame))
+             (eikonal.editor.base::com-focus-escape))
            (sleep 0.3)
            (check "只聊天关清单：缓冲区销毁、换了一块 scratch"
                   (and (null (eikonal.editor.base::find-chats-buffer frame))
