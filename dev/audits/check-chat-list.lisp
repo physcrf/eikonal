@@ -181,6 +181,25 @@
                     (eq (eikonal.chat:find-chat-session *workspace-a*) a2))
              (check "打开一条：清单记住它的锚点"
                     (equal (eikonal.editor.base::buffer-anchor buffer) *workspace-a*))
+             ;; 用户 2026-11-16：RET 之后**直接进那条对话** —— 清单这块临时窗口连同
+             ;; 它的缓冲区一起销毁，聊天列回来。
+             (check "RET 之后清单窗口关闭（直接进对话）"
+                    (and (null (eikonal.editor.base::find-chats-buffer frame))
+                         (eikonal.editor.base::frame-chat-visible-p frame)
+                         (eq (eikonal.editor.base::focus-target-kind
+                              (eikonal.editor.base::focus-target frame))
+                             :input))
+                    (format nil "chats=~s chat-visible=~s"
+                            (eikonal.editor.base::find-chats-buffer frame)
+                            (eikonal.editor.base::frame-chat-visible-p frame)))
+             ;; 后面的归档/范围/删除都还要这份清单：重新开一份（新的一次性缓冲区）。
+             (let ((old buffer))
+               (setf buffer (eikonal.editor.base::chats-show frame))
+               (sleep 0.3)
+               (check "重新打开清单：又是一块新缓冲区"
+                      (and (eikonal.editor.base::temporary-window-open-p buffer)
+                           (not (eq old buffer)))
+                      (format nil "old=~s new=~s" old buffer)))
              ;; ---- 归档：从正常清单消失，进「归档」范围 --------------------
              ;; 面板现在显示 a2，归档的就该是它：按会话找到它那一行（列表按时间排，
              ;; 第二条不一定是 a2）。

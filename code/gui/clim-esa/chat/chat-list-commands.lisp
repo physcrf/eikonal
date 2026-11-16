@@ -30,7 +30,11 @@
     (show-chat-session frame session)))
 
 (defun chats-open-current (&optional (buffer (current-buffer)))
-  "RET：把光标这条对话交给左侧面板。跑着回合的那条切不动（同 C-x l 的老规矩）。"
+  "RET：**直接进光标这条对话** —— 面板换过去，清单窗口随即关闭并销毁。
+
+跑着回合的那条切不动（同 C-x l 的老规矩）：那时只提示、**不关窗口**，人还留在清单里
+可以换一条。
+"
   (let ((session (chats-row-session buffer))
         (frame (chats-frame)))
     (when (and session frame)
@@ -39,9 +43,13 @@
             ((not (eq (eikonal.chat:switch-chat-session session) session))
              (chats-message "这一回合还在跑，等它答完再切"))
             (t
-             (chats-refresh-panel frame session buffer)
-             (chats-render buffer)
-             (chats-message "切到「~a」" (eikonal.chat:chat-session-display-title session))))
+             ;; 先让面板换过去（此刻清单缓冲区还活着，锚点要写在它身上），再关窗口：
+             ;; `CLOSE-TEMPORARY-WINDOW` 会还原布局（聊天列回来）并把这块一次性缓冲区
+             ;; 销毁，人就落在刚选中的那条对话上。标题要在销毁前取。
+             (let ((title (eikonal.chat:chat-session-display-title session)))
+               (chats-refresh-panel frame session buffer)
+               (close-temporary-window buffer frame)
+               (chats-message "切到「~a」" title))))
         ;; 目标自己是归档/废纸篓里的隐藏会话、且正在跑时 SET-FOLDER 会拒绝；
         ;; 这不是程序错误，报在迷你缓冲里，别让它进调试器。
         (error (condition)
