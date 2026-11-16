@@ -690,6 +690,10 @@
        (eq (eikonal.clim:find-command-table 'eikonal.editor.base::help-table)
            (eikonal.esclados.frame:find-applicable-command-table *frame*))
        (format nil "~s" (eikonal.esclados.frame:find-applicable-command-table *frame*)))
+(check "帮助整窗时 owner 栈顶是 :HELP"
+       (eq (eikonal.editor.base::frame-top-focus-owner *frame*) :help)
+       (format nil "owner=~s"
+               (eikonal.editor.base::frame-top-focus-owner *frame*)))
 (push-key-name :escape)
 (wait-until (lambda ()
               (and (not (eikonal.editor.base::frame-help-full-window-p *frame*))
@@ -783,6 +787,11 @@
     (sleep 0.3))
   (let ((chat-before (eikonal.editor.base::frame-chat-visible-p *frame*))
         (full-before (eikonal.editor.base::frame-help-full-window-p *frame*)))
+    (when full-before
+      (check "帮助整窗的 owner 栈顶是 :HELP"
+             (eq (eikonal.editor.base::frame-top-focus-owner *frame*) :help)
+             (format nil "owner=~s"
+                     (eikonal.editor.base::frame-top-focus-owner *frame*))))
     (let ((eikonal.clim:*application-frame* *frame*))
       (eikonal.editor.base::help-show-topic
        (list :function 'eikonal.editor.base::find-file)))
