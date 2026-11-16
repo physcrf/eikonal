@@ -1,6 +1,6 @@
 # 工作台路线（原平台路线）
 
-> 状态：reframed（2026-11-07）。[architecture.md §1.0](architecture.md) 已把定位
+> 状态：reframed；最后核对：2026-11-16（文档对齐；定位与阶段判据不变）。[architecture.md §1.0](architecture.md) 已把定位
 > 改为「个人工作室，不是平台」；本文不再是对外平台计划。P3 的第三方生态 / API 冻结
 > 取消，P0/P1/P2/P4 只作为个人工作台的功能排序与判据参考。能力事实仍以
 > [status.md](status.md) 为准。
@@ -229,7 +229,7 @@ Cut 0–5 定义 eikonal 的切断与删除，harness 的四个 `plist → 对�
 移植代码的去向，两者在 capability / outcome 词汇上对齐。本文不改 P0–P4；Cut 1 的
 1a/1b/1c 已由 UD1 完成（2026-11-05），1d（line view 只读）已于 2026-11-06 W2 完成，Cut 2 已收口；Cut 3 的 3a/3b/3c 与 Cut 4 已于 2026-11-07 全部落地（分组 runner、
 生成式 API、事件日志投影）；Cut 5 的指标在 2026-11-07 全绿（eikonal 当时 `--full` 127/127；
-现为 140/140，harness `run-tests` 167/167），发布待定。
+当前数字以 [status.md](status.md) §1 与 `dev/gate-report-full.sexp` 为准），发布待定。
 
 ## 4. 与 0.2.0 的关系
 

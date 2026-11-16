@@ -1,18 +1,18 @@
 # 当前状态
 
-> 状态：current；最后核对：2026-11-16（0.4.1 已发布；2026-11-16 全量审查 21 条收口：
-> 空行/列表/水平线/块缩进/代码抬头、smart-case、CJK 避头点、surface 粘贴对象；门禁
-> `--full` 143/143）。
+> 状态：current；最后核对：2026-11-16（0.4.1 已发布；两轮 2026-11-16 审查收口：
+> 空行/列表/水平线/块缩进/代码抬头、smart-case、CJK 避头点、surface 粘贴对象，以及
+> GUI 几何/引用/表头/宽表；门禁 `--full` 143/143）。
 > **本文是状态的唯一事实源**：能力矩阵、已知缺口、当前验证结果只在这里维护。
 > 逐日验证记录归档在 [history/2026-11-verification-log.md](history/2026-11-verification-log.md)；
 > 其他文档只写设计与做法，不复制状态表。
 > 代码基线：核心 `v0.4.1`（tag）；九个包仍为 `v0.4.0`；运行时 API **v15**。
 > 近期收口：UD1/WB1（2026-11-05）、DS1/CL1（2026-11-10）、0.3.1/0.4.x 的命令层与 API
-> 收缩；细节见 [CHANGELOG.md](../CHANGELOG.md)、[releases/](releases/) 与
+> 收缩；细节见 [CHANGELOG.md](../CHANGELOG.md)、[releases/README.md](releases/README.md) 与
 > [archive/README.md](archive/README.md)。2026-11-12 对话按工作区分层、`C-x l` 切换；
-> 2026-11-13 GS1/ST1 收口（全量 223–229s、启动 warm 7.5s）；2026-11-16 全量审查
-> 21 条收口（提交见 CHANGELOG 同日条目）。0.2.0 计划、T8 与迁移期文档已归档，
-> 缺口以本文 §3 为准。
+> 2026-11-13 GS1/ST1 收口（全量 223–229s、启动 warm 7.5s）；2026-11-16 两轮全量审查
+> 收口（21 条 + GUI 显示 13 条，提交见 CHANGELOG 同日条目）。0.2.0 计划、T8 与迁移期
+> 文档已归档，缺口以本文 §3 为准。
 
 ## 0. 一句话（0.4.1）
 
@@ -22,11 +22,10 @@
 [CHANGELOG.md](../CHANGELOG.md)。
 
 - 版本：核心（含内置主题与 `eikonal.typesetting`）`0.4.1`；包 `0.4.0`；运行时 API 15。
-- 门禁：**143/143，`--full --jobs 4`，6m17s（2026-11-16 08:24:31–08:30:48），0 失败 0 重跑**；
-  本机默认 `--jobs 8` 在两个 raster/window 审计上卡住过，改 `--jobs 4` 复跑全绿（同一批审计
-  单跑也绿）；`--core` 白名单 120/143，**170–173s**；`--core --fast` 跳过 11 个慢/边缘审计，**132 项 / 131s**
-  （`--core` / `--core --fast` 仍是 2026-11-15 的数，本轮未重跑）；
-  冷 fasl 缓存下的 56m/50m 数字不再代表现状（见 [GS1](archive/2026-11-GS1-gate-speed.md) §7）。
+- 门禁：**143/143，`--full`，3m21s（2026-11-16 12:18:19–12:21:40），0 失败 0 重跑**；
+  `--core` 白名单 120/143，**170–173s**；`--core --fast` 跳过 11 个慢/边缘审计，**132 项 / 131s**
+  （`--core` / `--core --fast` 仍是 2026-11-15 的数，本轮未重跑）；冷 fasl 缓存下的
+  56m/50m 数字不再代表现状（见 [GS1](archive/2026-11-GS1-gate-speed.md) §7）。
 - 启动：warm 源码 **7.5s**、`--core` **3.5s**；`--core` 过预检（core 恢复 + `image-status`
   + clim mtime），过期/损坏回退源码（见 [ST1](archive/2026-11-ST1-startup-fast.md)）。
 - 包测试与边界：`check-package-repos.sh` exit 0（2026-11-14；九包 + 边界 + workspace + 跨包 + auto-load 全过）。
@@ -56,21 +55,12 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
 (asdf:test-system "eikonal.editor")     # 等价于 make audit
 ```
 
-2026-11-16 最新一次（全量审查 21 条收口后）：`./dev/check-all.sh --full --jobs 4` →
-**143/143 CHECK-ALL-OK**（08:24:31–08:30:48，377s，0 失败 0 重跑；`check-kill-ring` 83 项；
-`check-chat-input` 77 项；`check-chat-list` 34 项；`check-editor-tools` 34 项；
-`check-chat-store` 73 项；`check-soft-wrap` 46 项；`check-typesetting-blocks` 36 项；
-`check-isearch` 29 项）。
-
-2026-11-15（第二轮审查修复后）：`./dev/check-all.sh --full` →
-**143/143 CHECK-ALL-OK**（23:51:44–23:56:03，259s，0 失败 0 重跑；`check-chat-list` 34 项：对话清单 *Chats*；
-`check-chat-input` 77 项；`check-editor-tools` 34 项；`check-chat-store` 73 项）。
-
-此前的完整记录（2026-11-14，warm；关闭确认 + 树自动保存后）：`./dev/check-all.sh --full --grouped --jobs 8` →
-**141/141 CHECK-ALL-OK**（新增 `check-inspector` / `check-debugger` / `check-eval-socket` / `check-eval-log`；源码多次 221–265s（最新 265s，`markdown-surface` 串行后）；`--core` 170–173s；`--core --fast` 130 项 / 131s，0 失败 0 重跑）；`make check` 绿；当日 nightly 报告已归档（141/141，`:retried` 0）；变异 **36/36** 变红、0 跑不起来；`--workspace` 162 核心 + 6 宿主全过；`restore-drill.sh` 最近一次 **0 卡点**（耗时以 `dev/.restore-drill.log` 为准）。
-同一命令在冷 fasl 缓存（pull 后全部重编译）下是 50m22 / 56m16，不代表 warm 现状
-（见 [GS1](archive/2026-11-GS1-gate-speed.md) §7）。启动 warm：源码 7.5s、`--core` 3.5s
-（见 [ST1](archive/2026-11-ST1-startup-fast.md) §1）。
+2026-11-16 最新一次（GUI 显示审查修复后）：`./dev/check-all.sh --full` →
+**143/143 CHECK-ALL-OK**（12:18:19–12:21:40，201s，0 失败 0 重跑；`check-chat-surface` 128、
+`check-typesetting-blocks` 36、`check-main-surface` 121、`check-visual-baseline` 31）。
+更早的 11-15 / 11-14 运行记录不再抄进本文：逐日验证见
+[history/2026-11-verification-log.md](history/2026-11-verification-log.md) 与
+[CHANGELOG.md](../CHANGELOG.md)；当前数字以 `dev/gate-report-full.sexp` 为准。
 `make packages` / `make workspace` 的最近结果见发布说明与 `dev/.gate.log`。
 
 逐日验证记录（2026-11-02～2026-11-10，含每次审计数、耗时与已知红）已归档：
@@ -87,6 +77,7 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
 | --- | --- | --- |
 | 核心编辑 / 光标 / 布局 | ✅ | 按行实测、软换行、局部重绘 |
 | 源码文档空行 | ✅ | 空行占一行、光标可落在空行；聊天摊平投影仍按消息间距（节点带 `:MESSAGE`），不因排版改动多出空行；`check-typeset-surface` 35 项 |
+| GUI 显示几何 | ✅ | chat 转录 surface 跟随 chat 列宽/窗口缩放；编辑区开合与 `C-x C-f` 不再把内容装进看不见的窗格；tree 文档 info 条显示路径/模式；宽表按可用宽压缩折行，表头有底色/粗体；`check-chat-surface` 128 项 |
 | Markdown 块排版 | ✅ | 列表 marker（`• `/`1. `/`☑ `/`☐ `，嵌套按 `:INDENT` 列数换算像素）、`---` 水平线、引用/代码块横向缩进、代码卡 18px 抬头让位；`check-typesetting-blocks` 36 项 |
 | major / minor / global minor 模式 | ✅ | 命令表 / 变量 / 钩子 / 自动选模式 |
 | 命令层 | ✅ | 用户命令 / 内部命令可见性已接入；find-file、undo/redo、C-h 一族、包/主题、isearch/query-replace、文件/窗口开关、kill-ring/document 入口、聊天用户动作、save-buffer/M-x/注释/补全入口已迁移，核心 legacy 已清零，DEFINE-COMMAND 默认 internal；Markdown/image/rich-text/math 包均已迁移 |
@@ -113,10 +104,7 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
 | PDF 引用对象 | ✅ | `pdf-image`（path/page/dpi，懒渲染/缺后端占位，`.eikon` 只写引用） |
 | 对象类型（开放） | ✅ | core 内置纯文本 / 富文本 / 缺包占位；图片 / 公式 / 链接 kind 由对应包注册（缺包时落 `:FOREIGN` 占位）；显示、指认、复制粘贴都通 |
 | 内容样式收口 | ✅ | `content-face-*` 统一 help/chat/包列表/补全/状态行；没有第二套内容 `:face`/`:ink`/`:text-style` 表；由 help/chat/包列表/补全/主题审计覆盖 |
-| 公式直接编辑 | 🟡 | 空公式插入（`.eikon` `C-c C-m`）、Tab/Shift-Tab 空槽、`C-c C-]` 退出（`C-c C-q`/`C-c C-e` 也退出）；点入子式后直接敲字符/退格；`a+b`、`x^2`、`a/b`、`(a+b)`、`2x`、`2(x+1)`、`-x`、`5!`、`3.14`、`1e3` 成结构，`x'`/`x′` 成 prime 上标，`90°` 成 degree 上标，`xⁿ`/`xⁱ` 成字母上标，`xₙ`/`xᵢ` 成字母下标，`x⁻¹`/`x⁺²` 成带符号上标，`x₋₁`/`x₊₂` 成带符号下标，`x²`/`x₁` 成上下标，`text`/`upright` 成可键入文本模板，`|x|` 成绝对值，`||x||` 成范数，`⟨x⟩`/`⌊x⌋`/`⌈x⌉` 直接成角括号/下取整/上取整，`{...}` 只分组，`alpha`/`Gamma`/`pi` 成符号，直接键入 `α`/`∞` 等 Unicode 符号或 `≤`/`≠`/`→`/`∈`/`≈`/`⊆` 关系也认，`a in b` 词关系、`a mod b`/`a div b` 词二元运算也认，`∑`/`∏`/`∫` 直接成 big 模板，body 里 `_`/`^` 跳上下限，上下限之间也能互跳，`√`/`∛`/`∜` 直接成 sqrt/三次根/四次根，`×`/`·`/`÷`/`∗`/`−`/`∕` 当乘除/减，`<=`/`>=`/`!=`/`->` 成关系；`sqrt`/`root`/`frac`/`binom`/`abs`/`floor`/`ceil`/`cancel`/`boxed`/`overbrace`/`angle`/`norm`/`matrix`/`matrix3`/`pmatrix`/`pmatrix3`/`bmatrix`/`bmatrix3`/`vmatrix`/`vmatrix3`/`cases`/`cases3`/重音/`sum`/`sin`/`lim`/`mod` 等变模板（matrix 的空槽按行优先 Tab）；键入两字母前缀时消息区自动列符号/模板候选，`C-c C-\` 按前缀补全符号名，`C-c C-|` 按前缀弹出图形符号菜单，`C-c C-;` 从补全列表选模板，`C-c C-}` 弹出按类别分组的模板调色板，`C-c C-'` 从
-  补全列表选符号；公式里普通方向键按子盒中心走子式（到边退出），`(TEXT "...")` 叶内左右按字符走、可直接插入/退格、点击按像素落点定字符；`C-c C-@` 在任意子式上设结构选区（叶端点可跨父节点），`C-c C-A` 选中父节点全部内容，`C-c C-+` 把当前选区加入附加选区，选区用主题 region 底色画在公式下方，`C-c C-a/x/v` 做结构
-  copy/cut/paste（最近一次 copy/cut 跨 view 可见；有选区时按范围，键入/退格/粘贴替换选区）；
-普通名字成文本；结构命令与真实盒光标可用。补全浮层/模板菜单未做 |
+| 公式直接编辑 | 🟡 | 空公式插入、Tab 空槽、子式/字节级键入与退格、常用结构（分式/上下标/根式/矩阵/求和等）、结构选区与 copy/cut/paste、前缀补全与模板菜单已落地；完整清单、限制与命令见 [formula-nodes.md](formula-nodes.md) §3。补全浮层/图形菜单未做 |
 | 公式撤销 | ✅ | `document-undo`/`redo` 优先（连续键入合并）；公式自己的栈只作事务外的回落 |
 | 公式编辑事务 | 🟡 | 公式修改作为 `document-object-edit` 进命令的 document 事务；节点本身仍是原子 item |
 | 统一 document 模型 | ✅ | 顶层与块级都已收口（[UD1](archive/2026-11-UD1-unified-document.md) Stage 0–5，2026-11-05）：`document-position` = 路径 + 偏移，块/单元格可寻址；`.md` 默认树文档 + raw span 最小重写（未编辑区域逐字节保留）；聊天代码/表格是 block 节点，不再按属性反推；块/单元格可编辑、可撤销。残余：真实窗口的视觉基线（`visual-baseline` 的 12 张已随 chip 改动重建，2026-11-06） |

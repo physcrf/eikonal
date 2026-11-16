@@ -1,6 +1,6 @@
 # 编辑面路线（Q3，Genera 线）
 
-> 状态：design；2026-11-10 从 [engineering-roadmap.md](engineering-roadmap.md) 拆出（原 §6）。
+> 状态：design；最后核对：2026-11-16（文档对齐）。2026-11-10 从 [engineering-roadmap.md](engineering-roadmap.md) 拆出（原 §6）。
 > Q3 是编辑面本身；Q2（验证可信、失败可见、面积机制）在
 > [engineering-roadmap.md](engineering-roadmap.md)，两者共用一条并发预算：一条承重线 +
 > 一个并行位。本文只写候选、判据、依赖与止损；能力事实仍归 [status.md](status.md)。

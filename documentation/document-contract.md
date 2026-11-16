@@ -1,6 +1,6 @@
 # Document 契约（目标 A → D）
 
-> 状态：current；2026-11-10（DS1 P4 收口）。
+> 状态：current；最后核对：2026-11-16（文档对齐；DS1 P4 收口内容不变）。
 > **目标 D（当前实现）**：document 节点树是唯一存储；纯文本是只有 `text-run` /
 > `line-break` 的退化 document（`text-buffer`），对象页面/Markdown 是 tree document。
 > 旧的 Cluffer、`standard-buffer`、`document-adapter`、`stealth-mixin` 已在 DS1 P4

@@ -444,6 +444,55 @@ def archive_index_coverage():
                 add(f"{path.relative_to(ROOT)}：没有进 {index} 的索引")
 
 
+def doc_headers():
+    """当前文档必须有状态行和最后核对日期，防止新文档绕过状态登记。"""
+    for path in sorted((ROOT / "documentation").glob("*.md")):
+        if path.name == "README.md":
+            continue
+        head = "\n".join(path.read_text(encoding="utf-8", errors="replace").splitlines()[:12])
+        if not re.search(r"状态：", head):
+            add(f"{path.relative_to(ROOT)}：缺 `状态：` 头")
+        if not re.search(r"最后核对：\d{4}-\d{2}-\d{2}", head):
+            add(f"{path.relative_to(ROOT)}：缺 `最后核对：YYYY-MM-DD` 头")
+
+
+def doc_code_paths():
+    """当前文档里反引号写的 code/dev/tools 路径必须存在；删除说明可带退役标记。"""
+    pattern = re.compile(
+        r"`((?:code|dev|tools)/[A-Za-z0-9_./-]+\.(?:lisp|md|sh|py|sexp|asd))`")
+    marker = re.compile(r"删|移除|不再|旧|历史|归档|退役|retired|removed", re.I)
+    for path in sorted((ROOT / "documentation").glob("*.md")):
+        if path.name == "README.md":
+            continue
+        lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+        for index, line in enumerate(lines):
+            for match in pattern.finditer(line):
+                target = match.group(1)
+                if (ROOT / target).exists():
+                    continue
+                window = "\n".join(lines[max(0, index - 2): index + 3])
+                if not marker.search(window):
+                    add(f"{path.relative_to(ROOT)}:{index + 1}: 引用的路径不存在 {target}")
+
+
+def nested_index_coverage():
+    """archive/releases、history、releases、tasks 的每份 .md 都要在索引里。"""
+    pairs = (
+        ("documentation/archive", "documentation/archive/README.md"),
+        ("documentation/archive/releases", "documentation/archive/README.md"),
+        ("documentation/history", "documentation/history/README.md"),
+        ("documentation/releases", "documentation/releases/README.md"),
+        ("documentation/tasks", "documentation/tasks/README.md"),
+    )
+    for directory, index in pairs:
+        text = read(index)
+        for path in sorted((ROOT / directory).glob("*.md")):
+            if path.name == "README.md":
+                continue
+            if path.name not in text:
+                add(f"{path.relative_to(ROOT)}：没有进 {index} 的索引")
+
+
 def named_audit_counts():
     """当前文档里点名的 check-main-surface 项数必须等于脚本里的 (check ...) 数。"""
     actual = len(re.findall(r"\(check\s", read("dev/audits/check-main-surface.lisp")))
@@ -947,6 +996,9 @@ def main():
     api_surface()
     audit_check_counts()
     archive_index_coverage()
+    nested_index_coverage()
+    doc_code_paths()
+    doc_headers()
     chat_goal_counts()
     named_audit_counts()
     mutation_counts()

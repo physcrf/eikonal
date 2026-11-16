@@ -2,9 +2,8 @@
 
 > 2026-11-16（全量审查 21 条收口后对账）。**先看定位，再看状态，最后按角色选文档。**
 > 定位：eikonal 是**个人工作室**：作者 = 唯一用户 = 唯一维护者，不是对外平台
-> （[architecture.md §1.0](architecture.md) / §1.4）。
-> 开发模型：**作者 = 唯一用户 = 唯一维护者**（[architecture.md §1.4](architecture.md)）。
-> 历史阶段参考：[platform-roadmap.md](platform-roadmap.md)（2026-11-07 降级为个人排序）。
+> （[architecture.md §1.0](architecture.md) / §1.4）。历史阶段参考
+> [platform-roadmap.md](platform-roadmap.md)（2026-11-07 降级为个人排序）。
 > 状态、缺口、验证结果只在 [status.md](status.md) 维护；变更摘要只在
 > [../CHANGELOG.md](../CHANGELOG.md) 维护。
 >
@@ -115,12 +114,17 @@ agent 的 eval/test 闭环、宿主 Lisp 模式、门禁与启动速度、live �
 | [archive/README.md](archive/README.md) | 已完成计划的索引；旧计划文档打包在 [2026-11-archive-docs.tar.gz](archive/2026-11-archive-docs.tar.gz)，迁移任务另有独立包 | archive |
 | [history/README.md](history/README.md) | 逐日进度/验证日志与更早材料的索引；2026-11 验证/收口记录在 [history/2026-11-verification-log.md](history/2026-11-verification-log.md) 与 [history/2026-11-completed-work.md](history/2026-11-completed-work.md)，更早打包在 [2026-11-history-logs.tar.gz](history/2026-11-history-logs.tar.gz) | archive |
 | [reference/README.md](reference/README.md) | 增量解析论文等只读参考；源码打包在 [2026-11-reference-materials.tar.gz](reference/2026-11-reference-materials.tar.gz) | archive |
-| [releases/](releases) | 0.4.1 / 0.4.0 / 0.3.1 / 0.3.0 发布说明；0.1.0–0.2.1 已移入 [archive/releases/](archive/releases/) | archive |
+| [releases/README.md](releases/README.md) | 0.4.1 / 0.4.0 / 0.3.1 / 0.3.0 发布说明索引；0.1.0–0.2.1 已移入 [archive/releases/](archive/releases/) | archive |
 
 ## 约定
 
-- 每篇文档头写一行状态：`current` / `design` / `archive`，以及最后核对日期。
-- 「N 项审计 / N 个文件」不写死；写「以 `<命令>` 输出为准」。
-- 状态、变更、教程各只有一个事实源：`status.md`、`CHANGELOG.md`、`extending.md`。
-- 工作台层的事实仍归 `status.md`；`platform-roadmap.md` 只写阶段与判据，不复制能力表。
-- 归档/历史文档只读，不再按当前代码改写；主索引不列它们，只在上面两张表里给入口。
+- **状态头**：每篇 `current` / `design` / `reframed` 文档头必须有
+  `状态：…；最后核对：YYYY-MM-DD`；新文档必须进本索引。
+- **单一事实源**：能力/缺口/门禁数只在 [status.md](status.md)；变更只在
+  [../CHANGELOG.md](../CHANGELOG.md)；教程只在 [extending.md](extending.md)。
+  其他文档不复制「143/143」「N 项审计」这类易变数字，写「以 `make docs` /
+  `dev/gate-report-full.sexp` 为准」。
+- **归档只读**：`archive/`、`history/`、`releases/`、`tasks/` 的每份 `.md` 必须进各自
+  `README.md`；主索引只给入口。归档文档不改写，事实修正写回当前文档。
+- **自动对账**：`make docs` 校验状态头、索引覆盖、API/包/审计计数、链接与退役术语；
+  新增或改名文档时先跑它。
