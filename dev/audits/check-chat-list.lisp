@@ -500,7 +500,12 @@
            (check "只聊天关清单：缓冲区销毁、换了一块 scratch"
                   (and (null (eikonal.editor.base::find-chats-buffer frame))
                        (eikonal.editor.base::frame-chat-visible-p frame))
-                  (format nil "buffers=~s" (eikonal.esclados.frame:buffers frame)))))
+                  (format nil "buffers=~s" (eikonal.esclados.frame:buffers frame)))
+           (check "关清单后 owner 栈不再以 :TEMPORARY 为顶"
+                  (not (eq (eikonal.editor.base::frame-top-focus-owner frame)
+                           :temporary))
+                  (format nil "owner=~s"
+                          (eikonal.editor.base::frame-top-focus-owner frame)))))
     (ignore-errors (eikonal.clim:frame-exit frame))
     (sleep 0.5)))
 
