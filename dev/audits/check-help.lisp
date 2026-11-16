@@ -709,6 +709,10 @@
                (help-buffer)
                (eikonal.editor.base::frame-help-full-window-p *frame*)
                (eikonal.editor.base::frame-chat-visible-p *frame*)))
+(check "ESC 关闭帮助后 owner 栈不再以 :HELP 为顶"
+       (not (eq (eikonal.editor.base::frame-top-focus-owner *frame*) :help))
+       (format nil "owner=~s"
+               (eikonal.editor.base::frame-top-focus-owner *frame*)))
 (check "ESC 之后窗格换成一块活缓冲区（不是停留在已摘掉的帮助页）"
        (let* ((pane (eikonal.editor.base::editor-window *frame*))
               (session (and pane
