@@ -896,7 +896,7 @@
                               (ignore-errors
                                 (eikonal.clim::command-table-name table)))))
            (check-state
-             (lambda (label kind present caret)
+             (lambda (label kind present caret owner)
                (let* ((eikonal.clim:*application-frame* frame)
                       (target (eikonal.editor.base::focus-target frame))
                       (table (eikonal.editor.base::focus-target-command-table target))
@@ -908,6 +908,10 @@
                  (check (format nil "~a：KIND = ~a" label kind)
                         (eq (eikonal.editor.base::focus-target-kind target) kind)
                         (format nil "kind=~s" (eikonal.editor.base::focus-target-kind target)))
+                 (check (format nil "~a：OWNER = ~a" label owner)
+                        (eq (eikonal.editor.base::focus-target-owner target) owner)
+                        (format nil "owner=~s"
+                                (eikonal.editor.base::focus-target-owner target)))
                  (check (format nil "~a：PRESENT-WINDOW 从焦点对象派生" label)
                         (eq present-actual present)
                         (format nil "present=~s expected=~s"
@@ -938,13 +942,13 @@
                                 (mapcar #'type-of others)))))))
   (setf (eikonal.editor.base::focus-target frame) :editor)
   (sleep 0.2)
-  (funcall check-state "编辑器" :editor editor editor)
+  (funcall check-state "编辑器" :editor editor editor :editor)
   (setf (eikonal.editor.base::focus-target frame) :input)
   (sleep 0.2)
-  (funcall check-state "输入框" :input input input)
+  (funcall check-state "输入框" :input input input :chat-input)
   (setf (eikonal.editor.base::focus-target frame) :transcript)
   (sleep 0.2)
-  (funcall check-state "对话区" :transcript editor transcript)
+  (funcall check-state "对话区" :transcript editor transcript :chat-transcript)
   ;; 帮助覆盖：主 surface 换成 help-mode 的只读 session，焦点仍是编辑器，但命令表
   ;; 必须叠上 help-table；关掉覆盖后焦点回到打开前的种类（保存/恢复的是 KIND，不是
   ;; 两个布尔快照）。
@@ -959,7 +963,7 @@
                  (eikonal.editor.base::frame-help-full-window-p frame) t)
            (setf (eikonal.editor.base::focus-target frame) :editor)
            (sleep 0.2)
-           (funcall check-state "帮助覆盖" :editor editor editor)
+           (funcall check-state "帮助覆盖" :editor editor editor :help)
            (let ((target (eikonal.editor.base::focus-target frame)))
              (check "帮助是叠在焦点上的覆盖层（不改写 KIND）"
                     (member :help (eikonal.editor.base::focus-target-overlays target))
