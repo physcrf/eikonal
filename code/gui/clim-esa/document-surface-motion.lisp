@@ -139,10 +139,12 @@ KIND 选 :PROSE / :CODE / :PATH / :CELL（WB1 Stage 3）。
 
 有按键在排队时只改模型、不重画：中间帧没人看，攒到队列空再画一次。
 "
-  (document-surface-set-caret pane position)
-  (document-surface-ensure-caret-visible pane)
-  (unless (document-surface-input-pending-p pane)
-    (document-surface-refresh pane))
+  (let ((pending (document-surface-input-pending-p pane)))
+    (document-surface-set-caret pane position)
+    ;; 队列非空时连滚动也不用跟：最后一个键会从最终位置一次 ensure + 重画。
+    (unless pending
+      (document-surface-ensure-caret-visible pane)
+      (document-surface-refresh pane)))
   position)
 
 (defun document-surface-motion-context (pane)
