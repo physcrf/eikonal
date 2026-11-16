@@ -247,6 +247,14 @@
              (setf (eikonal.editor.base::frame-chat-focus frame) nil
                    (eikonal.editor.base::frame-chat-caret-activity-at frame)
                    (get-internal-real-time))
+             ;; 用户 2026-11-16：连按方向键时，按键还在队列里，刷新就该让路（否则每个键
+             ;; 都排在一次整段重排后面，松手之后队列还在走 = 光标自己滑行）。
+             (check "刷新让路判定：人在动 **且** 队列里有输入才让路"
+                    (and (eikonal.editor.base::chat-live-refresh-yield-p t t)
+                         (not (eikonal.editor.base::chat-live-refresh-yield-p t nil))
+                         (not (eikonal.editor.base::chat-live-refresh-yield-p nil t))
+                         (not (eikonal.editor.base::chat-live-refresh-yield-p nil nil)))
+                    nil)
              (check "编辑区里刚移过光标：流式刷新同样降到 250ms"
                     (= 0.25 (eikonal.editor.base::chat-live-refresh-interval frame)))
              (setf (eikonal.editor.base::frame-chat-focus frame) :transcript

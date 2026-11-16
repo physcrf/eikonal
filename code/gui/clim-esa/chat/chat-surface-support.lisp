@@ -215,29 +215,16 @@ KIND 只为签名与审计保留（历史上按焦点区分过：编辑区里移
       ;; M-x 正在读命令名：这一步**让路**（提示刚画出来就会被整段重画刷掉），但把补拍排上，
       ;; 读完立刻补一帧。
       ((and (boundp '*reading-extended-command*) *reading-extended-command*)
-       (unless (and state (cdr state))
-         (when state (setf (cdr state) t))
-         (with-noted-errors ("chat-live-refresh-due-p:183")
-           (eikonal.clim.extensions:schedule-event
-            (eikonal.clim:frame-top-level-sheet frame)
-            (make-instance 'chat-live-refresh-tick-event
-                           :sheet (eikonal.clim:frame-top-level-sheet frame))
-            seconds)))
-       nil)
+       (%chat-live-refresh-defer frame seconds state))
+      ;; 人在连按方向键、队列里还有按键等着：这一帧让路，按键先走。
+      ((chat-live-refresh-yield-p (chat-caret-busy-p frame)
+                                  (chat-pending-input-p frame))
+       (%chat-live-refresh-defer frame seconds state))
       ((or (null state) (>= (- now (car state)) interval))
        (setf (gethash frame *chat-live-refresh-times*) (cons now nil))
        t)
-      (t
-       ;; 落后的那一次用一次性定时器补上：不补的话最后一段永远画不出来。
-       (unless (cdr state)
-         (setf (cdr state) t)
-         (with-noted-errors ("chat-live-refresh-due-p:197")
-           (eikonal.clim.extensions:schedule-event
-            (eikonal.clim:frame-top-level-sheet frame)
-            (make-instance 'chat-live-refresh-tick-event
-                           :sheet (eikonal.clim:frame-top-level-sheet frame))
-            seconds)))
-       nil))))
+      ;; 落后的那一次用一次性定时器补上：不补的话最后一段永远画不出来。
+      (t (%chat-live-refresh-defer frame seconds state)))))
 
 (defun chat-live-refresh-tick (frame)
   "补拍那一帧：记下刷新时刻，再整段重画。

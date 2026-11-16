@@ -143,6 +143,8 @@
                (:file "chat/chat-composer-state")
                (:file "chat/chat-draw")
                ;; 聊天 surface 的刷新/焦点/锁：T8c-3③ 之后旧自绘窗格的实现已删除。
+               ;; 流式刷新让路（输入优先）的判定与补拍；surface-support 要用。
+               (:file "chat/chat-live-throttle")
                (:file "chat/chat-surface-support")
                ;; 用户消息 / 实时思考 / Markdown / 代码块 / 标题，见 chat-render.lisp
                (:file "chat/chat-render")
