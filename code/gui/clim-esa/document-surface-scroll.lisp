@@ -45,6 +45,25 @@
                           0)))
     (max 0 (- (or content-height 0) pane-height))))
 
+(defun document-surface-scroll-pending-p (pane)
+  "队列里是否还有不止当前这一个滚轮/滚动事件。
+
+滚轮连发时每个事件都 `REDISPLAY-FRAME-PANE :FORCE-P T`，会把事件队列拖长；
+还有后续滚动事件时先只改 scroll，最后一个事件再落帧。鼠标移动不算。
+"
+  (let* ((frame (ignore-errors (eikonal.clim:pane-frame pane)))
+         (queue (and frame
+                     (ignore-errors
+                       (eikonal.clim:sheet-event-queue
+                        (eikonal.clim:frame-top-level-sheet frame)))))
+         (events (and queue
+                      (ignore-errors
+                        (eikonal.clim.internals::queue-head queue)))))
+    (> (count-if (lambda (event)
+                   (typep event 'eikonal.clim.extensions:pointer-scroll-event))
+                 events)
+       1)))
+
 (defun document-surface-scroll-to (pane position)
   "把内容滚到绝对像素 POSITION，并重画；返回值是夹紧后的滚动量。"
   (let* ((session (document-surface-session pane))
@@ -52,7 +71,8 @@
     (when state
       (let ((new (max 0 (min (document-surface-scroll-limit pane) position))))
         (setf (base:view-state-scroll state) new)
-        (document-surface-refresh pane)
+        (unless (document-surface-scroll-pending-p pane)
+          (document-surface-refresh pane))
         (document-surface-view-scrolled pane)
         ;; 重画会按当时的窗格高度再夹一次；返回真正生效的值，而不是夹之前的猜测。
         (base:view-state-scroll state)))))
