@@ -106,6 +106,15 @@ focus-owner
    光标移动只重画受影响带（待做）。
 5. list-chats/提问卡片的交互表按 dsh web 固定，写进本文并加真实按键 trace。
 
+## 5.1 当前测得的基线（2026-11-16）
+
+- 3000 条消息的聊天 transcript、离屏 frame，`document-surface-move-caret` 连走
+  100 步 `↑/↓`：**159ms（约 1.6ms/键）**；同一版面 100 次
+  `document-surface-ensure-caret-visible`：**0ms（命中缓存）**。
+- 这组数字只测“模型 + 版面查询 + 局部重画”的按键路径，不含流式刷新；流式期间
+  靠 `COM-FOCUS-ESCAPE` 之外的两层合并（`CHAT-LIVE-THROTTLE` 让路 +
+  `DOCUMENT-SURFACE-INPUT-PENDING-P` 跳过中间帧）避免队列堆积。
+
 ## 6. 验收
 
 - 任意 owner 组合下，Esc 只有一个确定答案，任何序列都不 `frame-exit`；
