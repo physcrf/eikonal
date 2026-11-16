@@ -29,8 +29,9 @@
   布尔量 `cond`；新增交互面时要同时改它和命令表/`present-pane`。
 - 光标仍是「view-state caret」与「buffer document point」两份存储，靠
   `%DOCUMENT-SURFACE-SYNC-BUFFER-POINT` 同步；绕过 setter 的路径会分叉。
-- 滚动/重绘仍是「按键 → 重排/重画」的整段路径；流式刷新与按键队列的优先级靠
-  `CHAT-LIVE-THROTTLE` 让路，尚未形成通用的「输入优先」调度。
+- 滚动/重绘仍是「按键 → 重排/重画」的整段路径；`CHAT-LIVE-THROTTLE` 让流式刷新
+  给输入让路，`DOCUMENT-SURFACE-INPUT-PENDING-P` 让方向键队列非空时跳过中间重画
+  （2026-11-16 已落地），但还没有按脏矩形/行带做真正的增量重画。
 
 ## 2. 目标 owner 栈
 
@@ -91,7 +92,8 @@ focus-owner
 2. 把 `%FOCUS-TARGET-KIND` 的布尔 `cond` 换成 owner 栈；先迁移 editor/input/transcript，
    再迁 temporary/help/completion/question。
 3. 把 caret/point 收成 `session-position`；给导航命令加不变量。
-4. 流式 + 3k 消息下 profile 按键延迟；输入优先、滚动不做惯性、光标移动只重画受影响带。
+4. 流式 + 3k 消息下 profile 按键延迟；输入优先（已做一半）、滚动不做惯性、
+   光标移动只重画受影响带（待做）。
 5. list-chats/提问卡片的交互表按 dsh web 固定，写进本文并加真实按键 trace。
 
 ## 6. 验收
