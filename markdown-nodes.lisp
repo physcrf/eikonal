@@ -20,58 +20,64 @@ against the message's directory.  Direct callers get a fresh empty context.")
   "把 Markdown 的 run 表变成节点；图片/公式/链接交给已注册的 resolver。
 
 :bold / :italic / :code 等仍落成节点属性；resolver 只负责把语法 payload 变成对象。
-没有 resolver 时退回纯文本/alt/label。"
+没有 resolver 时退回纯文本/alt/label。
+
+合并后的引用块用 `(:line t)` run 表示引用内部的换行；这里落成 LINE-BREAK，块级
+消费者（tree/chat/typesetter）不必再各自解析引用行。
+"
   (let ((context (current-inline-resolver-context)))
     (mapcar (lambda (run)
-              (let* ((image (getf run :image))
-                     (math (getf run :math))
-                     (link (getf run :link))
-                     (plain-link-p
-                       (and link
-                            (not (or (getf run :bold) (getf run :italic)
-                                     (getf run :code) (getf run :strikethrough)
-                                     image))))
-                     (object
-                       (cond
-                         (image
-                          (eikonal.document:call-inline-resolver
-                           :image (list :url image :alt (getf run :text))
-                           context))
-                         (math
-                          (eikonal.document:call-inline-resolver
-                           :math math context))
+              (if (getf run :line)
+                  (eikonal.document:make-line-break)
+                  (let* ((image (getf run :image))
+                         (math (getf run :math))
+                         (link (getf run :link))
                          (plain-link-p
-                          (eikonal.document:call-inline-resolver
-                           :link (list :label (getf run :text)
-                                       :url link)
-                           context)))))
-                (cond
-                  (object
-                   (eikonal.document:make-inline-object
-                    object
-                    :attributes (when heading-level
-                                  (list :heading-level heading-level))))
-                  (plain-link-p
-                   (eikonal.document:make-text-run
-                    (getf run :text)
-                    :attributes (append (list :link link)
-                                        (when heading-level
-                                          (list :heading-level heading-level)))))
-                  (t
-                   (eikonal.document:make-text-run
-                    (getf run :text)
-                    :attributes (append (when (or bold (getf run :bold))
-                                          '(:bold t))
-                                        (when heading-level
-                                          (list :heading-level heading-level))
-                                        (when (getf run :italic) '(:italic t))
-                                        (when (getf run :code) '(:code t))
-                                        (when (getf run :strikethrough)
-                                          '(:strikethrough t))
-                                        (when image
-                                          (list :image image))
-                                        (when link
-                                          (list :link link))))))))
+                           (and link
+                                (not (or (getf run :bold) (getf run :italic)
+                                         (getf run :code) (getf run :strikethrough)
+                                         image))))
+                         (object
+                           (cond
+                             (image
+                              (eikonal.document:call-inline-resolver
+                               :image (list :url image :alt (getf run :text))
+                               context))
+                             (math
+                              (eikonal.document:call-inline-resolver
+                               :math math context))
+                             (plain-link-p
+                              (eikonal.document:call-inline-resolver
+                               :link (list :label (getf run :text)
+                                           :url link)
+                               context)))))
+                    (cond
+                      (object
+                       (eikonal.document:make-inline-object
+                        object
+                        :attributes (when heading-level
+                                      (list :heading-level heading-level))))
+                      (plain-link-p
+                       (eikonal.document:make-text-run
+                        (getf run :text)
+                        :attributes (append (list :link link)
+                                            (when heading-level
+                                              (list :heading-level heading-level)))))
+                      (t
+                       (eikonal.document:make-text-run
+                        (getf run :text)
+                        :attributes (append (when (or bold (getf run :bold))
+                                              '(:bold t))
+                                            (when heading-level
+                                              (list :heading-level heading-level))
+                                            (when (getf run :italic) '(:italic t))
+                                            (when (getf run :code) '(:code t))
+                                            (when (getf run :strikethrough)
+                                              '(:strikethrough t))
+                                            (when image
+                                              (list :image image))
+                                            (when link
+                                              (list :link link)))))))))
             runs)))
 
 (defun markdown-indent-prefix (block)
@@ -110,7 +116,10 @@ document 节点时丢了）。"
     (:blank
      (list (eikonal.document:make-line-break)))
     (:rule
-     (markdown-line-nodes (list (eikonal.document:make-text-run "────────"))))
+     ;; 水平线是**块**，不是 8 个 U+2500 文本字符：块宽撑满可用宽，绘制层画贯穿线。
+     ;; 以前聊天里只有一条约 150px 的短线（2026-11-16 GUI 审查 §3.2）。
+     (markdown-line-nodes
+      (list (eikonal.document:make-block :rule nil))))
     (:code
      (markdown-line-nodes
       (list (eikonal.document:make-text-run
@@ -177,9 +186,11 @@ document 节点时丢了）。"
                                  (format nil "~a " (getf block :marker)))))
               (markdown-run-nodes (getf block :runs)))))
     (:quote
+     ;; 引用是块，不是字面 `> ` 文本：块级消费者据此画左侧强调条/缩进。
+     ;; 以前聊天把源码 marker 直接画出来（2026-11-16 GUI 审查 §3.1）。
      (markdown-line-nodes
-      (append (list (eikonal.document:make-text-run "> "))
-              (markdown-run-nodes (getf block :runs)))))
+      (list (eikonal.document:make-block
+             :quote (markdown-run-nodes (getf block :runs))))))
     (t
      (markdown-line-nodes (markdown-run-nodes (getf block :runs))))))
 

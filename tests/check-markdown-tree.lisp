@@ -43,6 +43,7 @@
         (cons "表格" (fixture "| a | b |" "| --- | :---: |" "| 1 | 2 |" "| 3 | 4 |"))
         (cons "围栏" (fixture "```lisp" "(a)" "(b)" "```"))
         (cons "引用" (fixture "> hi"))
+        (cons "多行引用" (fixture "> a" "> b"))
         (cons "无序列表" (fixture "- x"))
         (cons "有序列表" (fixture "1. y"))
         (cons "任务" (fixture "- [x] done"))
@@ -141,6 +142,54 @@
   (check "代码块 raw 是两个代码行（围栏行是语法，Stage 2.3 再聚合）"
          (equal (format nil "(a)~%(b)")
                 (getf (eikonal.document:node-attributes code) :raw))))
+
+(let* ((text (cdr (assoc "多行引用" *fixtures* :test #'string=)))
+       (document (parse-tree text))
+       (quotes (remove-if-not
+                (lambda (node) (block-node-p node :quote))
+                (tree-nodes document))))
+  (check "多行引用合并成一个 :quote 块"
+         (= 1 (length quotes))
+         (format nil "~d 个" (length quotes)))
+  (check "多行引用块内有 LINE-BREAK"
+         (and (= 1 (length quotes))
+              (some (lambda (child)
+                      (eq :line-break (eikonal.document:node-kind child)))
+                    (block-children (first quotes)))))
+  (check "多行引用 raw 是两行原文"
+         (and (= 1 (length quotes))
+              (equal (format nil "> a~%> b")
+                     (getf (eikonal.document:node-attributes (first quotes))
+                           :raw)))))
+
+(let* ((text (format nil "> a~c~%> b~c~%" #\Return #\Return))
+       (document (parse-tree text))
+       (quote (first-block document :quote))
+       (raw (and quote (getf (eikonal.document:node-attributes quote) :raw))))
+  (check "CRLF 多行引用 raw 保留 \r"
+         (equal (format nil "> a~c~%> b" #\Return #\Return) raw)
+         (format nil "~s" raw))
+  (check "CRLF 多行引用往返逐字节相同"
+         (string= text (eikonal.document:document-serialize
+                        document :markdown-tree))))
+
+(let* ((text (format nil "a~%"))
+       (document (parse-tree text))
+       (nodes (tree-nodes document)))
+  (check "a\n 不再多造一个空白节点（2 节点：文字 + 行尾）"
+         (= 2 (length nodes))
+         (format nil "~s" (mapcar #'eikonal.document:node-kind nodes)))
+  (check "a\n 最后一个是行尾 LINE-BREAK"
+         (eq :line-break
+             (eikonal.document:node-kind (car (last nodes))))))
+
+(let* ((text (format nil "# H~%~%body~%"))
+       (document (parse-tree text))
+       (nodes (tree-nodes document)))
+  (check "标题与正文之间的空行保留成 LINE-BREAK"
+         (and (>= (length nodes) 3)
+              (eq :line-break (eikonal.document:node-kind (second nodes))))
+         (format nil "~s" (mapcar #'eikonal.document:node-kind nodes))))
 
 (dolist (case '(("引用" :quote) ("无序列表" :list-item) ("有序列表" :list-item)
                 ("任务" :list-item) ("分隔线" :rule) ("HTML" :raw)))

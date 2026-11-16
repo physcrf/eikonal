@@ -618,6 +618,29 @@ CommonMark：四个反引号开的块只能被**不少于四个**反引号收尾
       (cond ((every (lambda (character) (char= character #\=)) trimmed) 1)
             ((every (lambda (character) (char= character #\-)) trimmed) 2)))))
 
+(defun markdown-merge-quote-blocks (blocks text)
+  "把连续的 `:QUOTE` 块并成一个：`:RUNS` 之间插 `(:LINE T)`。
+
+BLOCKS 已经带 `:SOURCE-START` / `:SOURCE-END`（先标注再合并）；`:SOURCE` 直接取
+原文切片，CRLF 文件不会因为这里重拼成 LF 而丢掉 `\r`。不合并的话引用每一行都被
+当成一个独立块，排版时各吃一套段距，两行引用看上去像两段（2026-11-16 GUI 审查 §2.3）。
+"
+  (let ((result '()))
+    (dolist (block blocks)
+      (if (and (eq (getf block :kind) :quote)
+               (eq (getf (car (last result)) :kind) :quote))
+          (let ((last (car (last result))))
+            (setf (getf last :runs)
+                  (append (getf last :runs)
+                          (list (list :line t))
+                          (getf block :runs))
+                  (getf last :source)
+                  (subseq text (getf last :source-start)
+                          (getf block :source-end))
+                  (getf last :source-end) (getf block :source-end)))
+          (push (copy-list block) result)))
+    (nreverse result)))
+
 (defun markdown-blocks (text)
   "把 TEXT 解析成块的序列（纯 Lisp，不依赖 CLIM）。规则见文件头。
 
@@ -764,9 +787,11 @@ CommonMark：四个反引号开的块只能被**不少于四个**反引号收尾
                (end (+ start (length source))))
           (push (list* :source-start start :source-end end block) annotated)
           (setf offset end)))
+      ;; 标注之后再合并引用：合并块的 :SOURCE 取原文切片，CRLF 也保真。
+      (setf annotated (markdown-merge-quote-blocks (nreverse annotated) text))
       ;; 同一围栏的每行是独立的 :CODE 块；给它们一个**共享的块起点**，转换层据此
       ;; 标 `:block-id`（聊天按块身份分组，不再靠 :code-first/:table-last 反推）。
-      (let ((ordered (nreverse annotated))
+      (let ((ordered annotated)
             (code-start nil))
         ;; 注意用 NCONC 而不是 `(setf (getf block …))`：BLOCK 是 DOLIST 的局部
         ;; 变量，setf 只改局部绑定，改不到 ordered 里共享的那条 plist。
@@ -837,7 +862,12 @@ CommonMark：四个反引号开的块只能被**不少于四个**反引号收尾
 
 (defun markdown-md-serialize-run (run &key preserve-source)
   "One inline run -> Markdown.  With PRESERVE-SOURCE, reuse the run's original
-wrappers instead of canonical markers."
+wrappers instead of canonical markers.
+
+合并引用块用 `(:LINE T)` run 表示块内换行；它序列化成一个换行，由引用块的
+`> ` 前缀逻辑逐行加标记。"
+  (when (getf run :line)
+    (return-from markdown-md-serialize-run (string #\Newline)))
   (let* ((text (getf run :text))
          (body (if (getf run :code)
                    (markdown-md-code-span text)
@@ -936,8 +966,17 @@ wrappers instead of canonical markers."
              (markdown-md-serialize-runs (getf block :runs)
                                       :preserve-source preserve-source)))
     (:quote
-     (format nil "> ~a" (markdown-md-serialize-runs (getf block :runs)
-                                                :preserve-source preserve-source)))
+     ;; 合并后的引用可能含多个换行；每一行都要有 `> `，不能只在第一行前加。
+     (let ((body (markdown-md-serialize-runs (getf block :runs)
+                                             :preserve-source preserve-source)))
+       (with-output-to-string (out)
+         (loop with start = 0
+               for end = (position #\Newline body :start start)
+               do (write-string "> " out)
+                  (write-string (subseq body start (or end (length body))) out)
+               while end
+               do (terpri out)
+                  (setf start (1+ end))))))
     (:task
      (format nil "~a [~a] ~a"
              (or (getf block :marker) "-")

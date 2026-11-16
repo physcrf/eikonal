@@ -275,9 +275,28 @@ RUN-ATTRIBUTES 追加到每个行内节点上：聊天层靠行属性里的 `:BL
     (t (markdown-tree-node block))))
 
 (defun markdown-tree-nodes (text)
-  "TEXT 的树节点序列；连续的 :CODE 行合成一个 :CODE 块。"
-  (let ((nodes '())
-        (blocks (markdown-blocks text)))
+  "TEXT 的树节点序列；连续的 :CODE 行合成一个 :CODE 块。
+
+末尾那个 `:BLANK` 是 `MARKDOWN-MD-SPLIT-LINES` 为「文件以换行结尾」补的空行，
+不是用户写的空行：如果它前面是普通文字段，文字段自己的 LINE-BREAK 已经代表行尾，
+丢掉这个多余块；如果前面是块（标题/代码/表格/引用），它是块的换行终止符，保留。
+没有尾随换行时，文字段自动补的那条 LINE-BREAK 也要去掉，否则文档末尾会多一行。
+"
+  (let* ((nodes '())
+         (blocks (markdown-blocks text))
+         (ends-with-newline
+           (and (plusp (length text))
+                (member (char text (1- (length text))) '(#\Newline #\Return))))
+         (last (car (last blocks)))
+         (penultimate (when (>= (length blocks) 2)
+                        (nth (- (length blocks) 2) blocks))))
+    ;; 文件以换行结尾时，解析器把最后的空行也做成一个 :BLANK。普通文字段后面这份
+    ;; 是重复的（文字段自带行尾 LINE-BREAK）；块后面这份是块的终止符，保留。
+    (when (and ends-with-newline
+               (eq (getf last :kind) :blank)
+               (string= "" (or (getf last :source) ""))
+               (eq (getf penultimate :kind) :text))
+      (setf blocks (butlast blocks)))
     (loop while blocks do
       (let ((block (pop blocks)))
         (if (eq (getf block :kind) :code)
@@ -287,7 +306,15 @@ RUN-ATTRIBUTES 追加到每个行内节点上：聊天层靠行属性里的 `:BL
               (push (tree-code-node (nreverse run)) nodes))
             (dolist (node (markdown-tree-node block))
               (push node nodes)))))
-    (nreverse nodes)))
+    (let ((ordered (nreverse nodes)))
+      ;; 没有尾随换行：最后一段文字由 MARKDOWN-LINE-NODES 自动补的 LINE-BREAK
+      ;; 不属于源码；去掉它，文档末尾才不会被排版层再加一行空行。
+      (when (and (not ends-with-newline)
+                 ordered
+                 (eq (eikonal.document:node-kind (car (last ordered))) :line-break)
+                 (null (eikonal.document:node-attributes (car (last ordered)))))
+        (setf ordered (butlast ordered)))
+      ordered)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Codec
@@ -602,7 +629,16 @@ RUN-ATTRIBUTES 追加到每个行内节点上：聊天层靠行属性里的 `:BL
               (format nil "~a ~a" (make-string level :initial-element #\#)
                       heading-inline))))
       (:quote
-       (and inline (format nil "> ~a" inline)))
+       ;; 合并引用可能有多行：每一行都要 `> `；只加第一行会把第二行变成普通正文。
+       (and inline
+            (with-output-to-string (out)
+              (loop with start = 0
+                    for end = (position #\Newline inline :start start)
+                    do (write-string "> " out)
+                       (write-string (subseq inline start (or end (length inline))) out)
+                    while end
+                    do (terpri out)
+                       (setf start (1+ end))))))
       (:list-item
        (and inline
             (let* ((marker (string-right-trim " " (or (getf attributes :marker) "-")))
