@@ -166,9 +166,11 @@
 
 ### 3.2 模型提问的选择框
 
-模型通过 `ask_user_question` 提问时，问题卡片（题干、细节、选项）本身就是会话里的
-一条 `:QUESTION` 消息，任何视图都看得见；额外要画的是**选择框**——当前高亮在哪一行、
-多选打了哪几个勾。
+模型通过 `ask_user_question` 提问时，会话里有一条 `:QUESTION` 消息写**题干与细节**
+（**不列选项** —— 选项由选择框负责，回复正文不把提问整个念一遍）；额外要画的是
+**选择框**——当前高亮在哪一行、多选打了哪几个勾。**选一下就是用户说了一句**：答完
+`QUESTION-ANSWER-TEXT` 把选中项写成一条**用户消息**（多选「、」连，自定义接在后面，
+多问按 `1)` `2)` 分行），记录读起来像一段对话（与 dsh web 对齐，用户 2026-11-16）。
 
 - **主聊天面板是 document surface 时**：`CHAT-QUESTION-CHOICE-NODES`
   （`questions.lisp`）把 `QUESTION-CHOICE-ROWS` 的每一行做成 `text-run` +
@@ -179,7 +181,8 @@
   以 `EXTRA-NODES` 画，不存在按输出记录画的 fallback。
 
 按键都在 frame 线程上从标准输入窗格读（`READ-QUESTION-CHOICE`）：`↑`/`↓` 移动、
-空格多选打勾、回车确认、`Esc` 取消；敲 `1..n` 也能直接把高亮挪过去。
+空格多选打勾、回车确认、`Esc` 取消；敲 `1..n` 也能直接把高亮挪过去。**用法提示是框的
+最后一行**（选项下面，`QUESTION-CHOICE-HINT`）；迷你缓冲那一行只写 `[i/n] 当前：…`。
 
 **工具调用的审批走同一块面板。** harness 的 approval 服务在工具被判 `:ask` 时派发
 `approval/request`（`lisp-compile` / `lisp-eval` / `lisp-load-system` / `lisp-load-file`，以及

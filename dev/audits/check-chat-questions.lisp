@@ -86,13 +86,33 @@
       (prompt (eikonal.editor.base::question-prompt 1 2 (aref (getf *request* :questions) 0))))
   (check "卡片：两个问题都在" (and (search "午饭吃什么？" card) (search "喝什么？" card))
          (format nil "~s" card))
-  (check "卡片：选项带编号" (and (search "1. 面" card) (search "2. 饭" card))
+  ;; 用户 2026-11-16：卡片只写问题与细节，选项交给选择框（不在回复正文里再列一遍）。
+  (check "卡片：不列选项（选项交给选择框）"
+         (not (search "1. 面" card))
          (format nil "~s" card))
   (check "卡片：细节也在（迷你缓冲放不下的那段）" (search "可以不选" card)
          (format nil "~s" card))
-  (check "卡片：多选有提示" (search "可多选" card) (format nil "~s" card))
+  (check "卡片：不写多选提示（框里会写）"
+         (not (search "可多选" card))
+         (format nil "~s" card))
   (check "提示行：问题与编号都在" (and (search "午饭吃什么？" prompt) (search "1.面" prompt))
          (format nil "~s" prompt)))
+
+;;; 用户 2026-11-16（对齐 dsh web）：**选一下就是用户说了一句** —— 回答写成一条用户消息，
+;;; 不在助手的回复正文里重复提问。QUESTION-ANSWER-TEXT 就是那条消息的正文。
+(check "回答写成用户消息：单选就是那个标签"
+       (eikonal.editor.base::question-answer-text
+        *request* '((:id "lunch" :selected #("面"))))
+       "面")
+(check "回答写成用户消息：多选用、连，自定义接在后面"
+       (eikonal.editor.base::question-answer-text
+        *request* '((:id "drink" :selected #("茶" "咖啡") :custom "再来块糖")))
+       "茶、咖啡；再来块糖")
+(check "回答写成用户消息：多问按 1) 2) 分行"
+       (eikonal.editor.base::question-answer-text
+        *request* '((:id "lunch" :selected #("面"))
+                    (:id "drink" :selected #() :custom "白水")))
+       (format nil "1) 面~%2) 白水"))
 
 (check "选项标签取出来的就是标签"
        (equal (eikonal.editor.base::option-labels (aref (getf *request* :questions) 0))
@@ -136,10 +156,11 @@
                   "▸ 1. 面"
                   "  2. 饭"
                   "     汤面"
-                  "  自己写…"))
+                  "  自己写…"
+                  "  请选择：↑/↓ 移动，回车确认，Esc 取消"))
          (format nil "~s" (choice-row-texts choice)))
   (check "框：只有高亮那一行带 ▸（默认第一项）"
-         (equal (choice-row-highlights choice) '(nil t nil nil nil))
+         (equal (choice-row-highlights choice) '(nil t nil nil nil nil))
          (format nil "~s" (choice-row-highlights choice)))
   (check "单选：默认交高亮那一项（面）"
          (equal (eikonal.editor.base::question-choice-selected-labels choice) '("面")))
@@ -150,7 +171,8 @@
                      '("【午饭】午饭吃什么？"
                        "  1. 面"
                        "▸ 2. 饭"
-                       "  自己写…")))
+                       "  自己写…"
+                       "  请选择：↑/↓ 移动，回车确认，Esc 取消")))
          (format nil "~s" (choice-row-texts choice)))
   (eikonal.editor.base::question-choice-move choice 1)
   (check "↓ 到底：高亮落到「自己写…」，单选这时什么都不选"
@@ -159,7 +181,7 @@
          (format nil "~s" (choice-row-texts choice)))
   (eikonal.editor.base::question-choice-move choice 1)
   (check "↓ 再一下：绕回第一项"
-         (equal (choice-row-highlights choice) '(nil t nil nil nil))
+         (equal (choice-row-highlights choice) '(nil t nil nil nil nil))
          (format nil "~s" (choice-row-highlights choice)))
   (eikonal.editor.base::question-choice-move choice -1)
   (check "↑ 从第一项：绕到最后一行的「自己写…」"
@@ -169,7 +191,7 @@
   (check "多选：顶上还是问题本身（这一问没有 header）"
          (equal (first (choice-row-texts choice)) "配什么？")
          (format nil "~s" (first (choice-row-texts choice))))
-  (check "用法提示（画在迷你缓冲那一行）：多选带空格打勾、单选不带"
+  (check "用法提示（框里最后一行）：多选带空格打勾、单选不带"
          (and (search "空格打勾" (eikonal.editor.base::question-choice-hint t))
               (not (search "空格打勾" (eikonal.editor.base::question-choice-hint nil))))
          (format nil "~s" (eikonal.editor.base::question-choice-hint t)))
@@ -178,7 +200,8 @@
                      '("配什么？"
                        "▸ [ ] 1. 茶"
                        "  [ ] 2. 咖啡"
-                       "      自己写…"))
+                       "      自己写…"
+                       "  请选择：↑/↓ 移动，回车确认，空格打勾，Esc 取消"))
               (null (eikonal.editor.base::question-choice-selected-labels choice)))
          (format nil "~s" (choice-row-texts choice)))
   (eikonal.editor.base::question-choice-toggle choice)
@@ -189,7 +212,8 @@
                      '("配什么？"
                        "  [×] 1. 茶"
                        "▸ [×] 2. 咖啡"
-                       "      自己写…"))
+                       "      自己写…"
+                       "  请选择：↑/↓ 移动，回车确认，空格打勾，Esc 取消"))
               (equal (eikonal.editor.base::question-choice-selected-labels choice)
                      '("茶" "咖啡")))
          (format nil "~s" (choice-row-texts choice)))

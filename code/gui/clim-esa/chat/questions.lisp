@@ -108,7 +108,11 @@
               (values '() line))))))
 
 (defun question-card-text (request)
-  "把整份请求写成给人看的几段话（面板上那一条 :QUESTION 消息的正文）。"
+  "面板上那一条 :QUESTION 消息的正文：**只写问题与细节，不列选项**（用户 2026-11-16）。
+
+选项由紧接着的选择框负责（`QUESTION-CHOICE-ROWS`）；把同一份选项再抄进正文，等于让
+回复正文把提问整个念一遍 —— 与 dsh web 的口径相反。答完由用户那条消息（`QUESTION-ANSWER-TEXT`）
+留下选了什么。"
   (with-output-to-string (stream)
     (loop for question across (getf request :questions)
           for index from 1
@@ -117,15 +121,28 @@
                      (getf question :header)
                      (getf question :question)
                      (getf question :detail))
-             (loop for label in (option-labels question)
-                   for option-index from 1
-                   do (format stream "     ~d. ~a~%" option-index label))
-             (when (getf question :multi-select)
-               (format stream "     （可多选）~%"))
-             (unless (getf question :options)
-               (format stream "     （直接写你的答案）~%"))
              (when (< index (length (getf request :questions)))
                (terpri stream)))))
+
+(defun question-answer-text (request answers)
+  "把回答写成一条**用户消息**的正文：选一下就是用户说了一句（dsh web 的口径）。
+
+ANSWERS 是 `ANSWER-REQUEST-IN-PANEL` 收集的那种 plist 列表（`:ID` `:SELECTED` `:CUSTOM`）。
+多问时按 `1)` `2)` 分行；同一问的多个标签用「、」连；自定义文本接在后面。"
+  (let ((questions (getf request :questions)))
+    (with-output-to-string (out)
+      (loop for answer in answers
+            for index from 1
+            for selected = (coerce (getf answer :selected) 'list)
+            for custom = (getf answer :custom)
+            do (when (> (length questions) 1)
+                 (format out "~d) " index))
+               (format out "~{~a~^、~}" selected)
+               (when custom
+                 (when selected (write-string "；" out))
+                 (write-string custom out))
+               (when (< index (length questions))
+                 (terpri out))))))
 
 (defun question-prompt (index count question)
   "迷你缓冲那一行提示：第几个、问题、选项编号（挤在一行里）。
@@ -210,10 +227,10 @@
         "自己写…")))
 
 (defun question-choice-hint (multi-select-p)
-  "选择框的用法提示：画在最下面的迷你缓冲那一行，按 MULTI-SELECT-P 决定有没有空格打勾。
+  "选择框的用法提示：**框里最后一行**（选项下面），按 MULTI-SELECT-P 决定有没有空格打勾。
 
-  **纯函数**，审计直接验。放在这儿而不是散在 READ-QUESTION-CHOICE 里，是因为框里第一行
-  已经是问题本身（见 QUESTION-CHOICE-ROWS），用法提示只剩这一处。"
+  用户 2026-11-16：解释语句放选择框下面，而不是整块选择区的最下面（以前它写在迷你缓冲
+  那一行，看着像全局状态，和框脱节）。**纯函数**，审计直接验。"
   (format nil "请选择：↑/↓ 移动，回车确认~:[~;，空格打勾~]，Esc 取消" multi-select-p))
 
 (defun question-choice-rows (choice)
@@ -260,6 +277,8 @@
                         (if multi "    " ""))
                 :custom
                 (question-choice-custom-selected-p choice))
+      ;; 用法提示是**框的一部分**：紧贴在选项/「自己写…」下面，不再画到迷你缓冲去。
+      (push-row (format nil "  ~a" (question-choice-hint multi)) :hint nil)
       (nreverse rows))))
 
 (defvar *chat-question-choice-records* (make-hash-table :test #'eq :weakness :key)

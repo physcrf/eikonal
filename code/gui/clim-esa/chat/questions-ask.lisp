@@ -31,11 +31,11 @@
     ;; CH1-E：提问框是模态浮层；关闭时焦点回到打开前的 KIND。
     (open-overlay frame :question :modal t)
     (flet ((show-hint ()
-             ;; 迷你缓冲这一行写进度、用法与**当前高亮的那一项**：面板上的底色要是被
-             ;; 主题/字体吃掉（或者人根本没往那儿看），这一行仍能告诉他选中了什么。
+             ;; 迷你缓冲这一行只写**进度与当前高亮的那一项**：用法提示已经进选择框
+             ;; （最后一行，紧贴选项下面，用户 2026-11-16）。面板上的底色要是被主题/
+             ;; 字体吃掉，这一行仍能告诉他选中了什么。
              (eikonal.clim:window-clear pane)
-             (format pane "[~d/~d] ~a  当前：~a"
-                     index count (question-choice-hint multi)
+             (format pane "[~d/~d] 当前：~a" index count
                      (question-choice-current-label choice))
              (finish-output pane)))
     (unwind-protect
@@ -144,8 +144,15 @@ ASKING-SESSION 是**提问的会话**：frame 当前显示的可能是另一条�
                                    (when (and custom (plusp (length custom)))
                                      (list :custom custom)))
                             answers)))
-           (list :answers (coerce (nreverse answers) 'vector)))
-      ;; 问完了：迷你缓冲那一句用法提示擦掉，并请面板再画一次 —— CHOICE 已经在
+           (let ((ordered (nreverse answers)))
+             ;; 用户 2026-11-16（对齐 dsh web）：**选一下就是用户说了一句**。把回答作为
+             ;; 一条用户消息写进对话 —— 模型那边拿到的是工具结果，这里只是让记录读起来
+             ;; 像一段对话；回复正文也不再重复列出提问（见 QUESTION-CARD-TEXT）。
+             (when (and session ordered)
+               (eikonal.chat:chat-append-message
+                session :user (question-answer-text request ordered)))
+             (list :answers (coerce ordered 'vector))))
+      ;; 问完了：迷你缓冲那一行擦掉，并请面板再画一次 —— CHOICE 已经在
       ;; READ-QUESTION-CHOICE 里清掉，这一次重画才把选择框从屏幕上收走（不然最后那一问
       ;; 的框要等到下一条消息来时才会消失）。
       (eikonal.clim:window-clear pane)
