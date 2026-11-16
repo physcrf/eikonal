@@ -182,7 +182,9 @@
   以 `EXTRA-NODES` 画，不存在按输出记录画的 fallback。
 
 按键都在 frame 线程上从标准输入窗格读（`READ-QUESTION-CHOICE`）：`↑`/`↓` 移动、
-空格多选打勾、回车确认、`Esc` 取消；敲 `1..n` 也能直接把高亮挪过去。**用法提示是框的
+空格多选打勾、回车确认、`Esc` 取消；敲 `1..n` 也能直接把高亮挪过去。**`C-c C-c` 在框里
+自己认**（`QUESTION-INTERRUPT-GESTURE-P`）：读键循环占着命令循环，不能等 `com-chat-interrupt`
+排队 —— 认到就请后端打断回合，并把这一问取消。**用法提示是框的
 最后一行**（选项下面，`QUESTION-CHOICE-HINT`）；迷你缓冲那一行只写 `[i/n] 当前：…`。
 
 **工具调用的审批走同一块面板。** harness 的 approval 服务在工具被判 `:ask` 时派发
@@ -254,8 +256,9 @@
   发出消息后自动收起；**回合结束自动展回三行并聚焦**（`COM-CHAT-COMPOSER-RESTORE`；
   人已经把字交给编辑区时不抢焦点）。点卡片 / 点任务条 / 按 `C-M-R` 也能展回来。
   输入框里有没发出去的草稿时收起会留一行（草稿不能藏进零行的窗格）。
-  `Escape` 开/收编辑区；编辑区里 `Escape` 开/收聊天面板（与 `fundamental-table` 上那条
-  一致），line view 里 `Escape` 回到可编辑 surface（**任何一级都不退出 eikonal**，见
+  `Escape` 开/收编辑区；编辑区里 `Escape` 收起聊天面板、焦点留在编辑区（**再按一次不会
+  把面板/输入框放回来**，放回来走 `M-左` / `C-c C-p` / 点输入框，用户 2026-11-16），
+  line view 里 `Escape` 回到可编辑 surface（**任何一级都不退出 eikonal**，见
   `mode-system.md`）；`M-方向键` 在输入框、对话区、编辑区之间搬焦点。对话区里
   `PageUp` / `PageDown` 和滚轮一样**停跟底**（否则下一片流式会把视图拽回最新一条），
   且翻页带着光标一起走。

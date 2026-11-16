@@ -18,6 +18,14 @@
                                    :multi-select-p (getf question :multi-select))
           (values selected custom nil)))))
 
+(defun question-interrupt-gesture-p (raw next)
+  "RAW 与 NEXT 是不是一次 **C-c C-c**（选择框里打断回合那一手）。
+
+选择框读键是迷你缓冲那一套裸手势：命令循环被 `READ-QUESTION-CHOICE` 占着，
+`com-chat-interrupt` 排不上队，所以这两下得在这里自己认。**纯函数**，审计直接验。"
+  (and (gesture-control-key-p raw '(:c))
+       (gesture-control-key-p next '(:c))))
+
 (defun read-question-choice (frame pane pending index count question)
   "把 QUESTION 的选择框摆出来，读 ↑/↓/空格/回车/Esc，返回 (选中标签 自定义文本 取消了吗)。
 
@@ -85,6 +93,21 @@
                                               cancelled-p)))
                             (return (values (question-choice-selected-labels choice)
                                             nil nil))))
+                       ;; **C-c C-c 在这里自己认**：选择框读键是迷你缓冲那一套裸手势，
+                       ;; 命令循环被这个循环占着，`com-chat-interrupt` 根本轮不到执行 ——
+                       ;; 用户 2026-11-16 报「选择列表出现时按 C-c C-c 响应很慢」。认到
+                       ;; 就把打断请求发给后端，并且把这一问取消（回合都要收了，答它没意义）。
+                       ((gesture-control-key-p raw '(:c))
+                        (let ((next (eikonal.clim:read-gesture
+                                     :stream pane :timeout 0.3)))
+                          (when (question-interrupt-gesture-p raw next)
+                            (let ((session (frame-chat-session frame)))
+                              (when (and session
+                                         (eikonal.chat:chat-interrupt-turn session))
+                                (refresh-chat-status frame)
+                                (mini:display-message
+                                 "已请求打断这一回合，等它收尾")))
+                            (return (values '() nil t)))))
                        ;; 老习惯的顺延：敲 1..n 直接把高亮挪到第 n 个（再多按一次回车）。
                        ((and (characterp gesture)
                              (digit-char-p gesture)

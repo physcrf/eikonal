@@ -739,16 +739,15 @@ C-c C-w 因此复制整条消息，而不是光标所在的那一个 run。"
 (eikonal.editor.base:define-internal-command (com-toggle-chat-panel
                               :name "Toggle the chat panel (Escape)"
                               :command-table global-table) ()
-  "编辑区里按 Escape：收起聊天面板，编辑区铺满整幅；再按一次放回来。
+  "编辑区里按 Escape：收起聊天面板，焦点留在编辑区。
 
-**放回来时字直接交给聊天输入框**：收起状态下按 Escape 是「把聊天框调出来」，
-光标应当已经在那条输入框里，而不是还留在编辑区。收起时仍把字留在编辑区。
-"
+收起后再按 **不放回来**（用户 2026-11-16）：Escape 是「回编辑面板」，不能反手把光标塞进
+聊天框；重新打开走 `M-左`/`C-c C-p`/点输入框。"
   (let ((frame eikonal.clim:*application-frame*))
     (when (typep frame 'eikonal)
-      (if (frame-chat-visible-p frame)
-          (set-chat-visible frame nil)
-          (chat-input-focus frame)))))
+      (when (frame-chat-visible-p frame) (set-chat-visible frame nil))
+      (unless (frame-editor-visible-p frame) (set-editor-visible frame t))
+      (setf (focus-target frame) :editor))))
 
 (eikonal.editor.base:define-user-command (toggle-chat-panel :from com-toggle-chat-panel
                                               :name "Toggle the chat panel (Escape)"

@@ -1189,6 +1189,30 @@
                     (not (null (eikonal.editor.base::window-buffer
                                 (eikonal.editor.base::editor-window frame))))))
         (ignore-errors (delete-file path))))
+      ;;; 用户 2026-11-16：思考时按 Escape 想「唤起编辑面板、焦点过去」，结果第二次 Escape
+      ;;; 把聊天列/输入框又调回来、字也被塞进输入框。现在 Escape 只收起聊天列、焦点留在
+      ;;; 编辑区；聊天列已收起时再按不抢焦点。
+      (let ((eikonal.clim:*application-frame* frame))
+        (eikonal.editor.base::set-chat-visible frame t)
+        (sleep 0.3)
+        (check "Esc 收起聊天列：焦点在编辑区"
+               (progn (eikonal.editor.base::com-toggle-chat-panel)
+                      (and (not (eikonal.editor.base::frame-chat-visible-p frame))
+                           (eq (eikonal.editor.base::focus-target-kind
+                                (eikonal.editor.base::focus-target frame))
+                               :editor)))
+               (format nil "chat=~s focus=~s"
+                       (eikonal.editor.base::frame-chat-visible-p frame)
+                       (eikonal.editor.base::focus-target-kind
+                        (eikonal.editor.base::focus-target frame))))
+        (check "聊天列已收起时再按 Esc：焦点仍不跳进输入框"
+               (progn (eikonal.editor.base::com-toggle-chat-panel)
+                      (eq (eikonal.editor.base::focus-target-kind
+                           (eikonal.editor.base::focus-target frame))
+                          :editor))
+               (format nil "focus=~s"
+                       (eikonal.editor.base::focus-target-kind
+                        (eikonal.editor.base::focus-target frame)))))
     (ignore-errors (eikonal.clim:frame-exit frame))
     (sleep 0.3)))
 
@@ -1332,7 +1356,7 @@
               (check "换主题只改颜色、不改几何（行数不变）"
                      (= light-lines dark-lines)
                      (format nil "~d vs ~d" light-lines dark-lines))))))
-      (eikonal.theme:load-theme :eikonal-chat-dsh))))
+            (eikonal.theme:load-theme :eikonal-chat-dsh))))
 
 (unless (report-audit :label "检查") (uiop:quit 1))
 (format t "@@@ CHAT-SURFACE-OK~%")

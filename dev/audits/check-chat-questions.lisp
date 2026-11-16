@@ -114,6 +114,27 @@
                     (:id "drink" :selected #() :custom "白水")))
        (format nil "1) 面~%2) 白水"))
 
+;;; 用户 2026-11-16：选择框出现时按 C-c C-c「响应很慢」—— 命令循环被读键循环占着，
+;;; 打断命令排不上队。现在这两下由框自己认（QUESTION-INTERRUPT-GESTURE-P）。
+(defun probe-key (key-name &optional (control t))
+  (make-instance 'eikonal.clim:key-press-event
+                 :sheet nil :x 0 :y 0
+                 :key-name key-name
+                 :modifier-state (if control eikonal.clim.internals::+control-key+ 0)))
+
+(check "C-c C-c 认成打断"
+       (eikonal.editor.base::question-interrupt-gesture-p
+        (probe-key :c) (probe-key :c))
+       nil)
+(check "C-c 之后按别的键不算打断"
+       (not (eikonal.editor.base::question-interrupt-gesture-p
+             (probe-key :c) (probe-key :x)))
+       nil)
+(check "光敲两个 c 不算打断"
+       (not (eikonal.editor.base::question-interrupt-gesture-p
+             (probe-key :c nil) (probe-key :c nil)))
+       nil)
+
 (check "选项标签取出来的就是标签"
        (equal (eikonal.editor.base::option-labels (aref (getf *request* :questions) 0))
               '("面" "饭")))
