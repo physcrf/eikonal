@@ -449,6 +449,19 @@
                (eikonal.editor.base::com-document-editor-undo))
              (check "非 ASCII 插入可撤销"
                     (string= (eikonal.base:buffer-text buffer) "helloX main"))
+             ;; undo 直接改 session 的 view-state caret；point 必须跟着走，
+             ;; 否则模式行/搜索读到的是旧位置。
+             (let* ((session (eikonal.editor.base::frame-main-surface-session frame))
+                    (document (eikonal.base:session-document session))
+                    (pane (eikonal.editor.base::frame-main-surface-pane frame)))
+               (multiple-value-bind (caret-line)
+                   (eikonal.editor.base::document-position-line-column
+                    document (eikonal.editor.base:document-surface-caret pane))
+                 (check "undo 后 caret 行 == buffer point 行"
+                        (= caret-line (eikonal.editor.base::current-line-number buffer))
+                        (format nil "caret=~s point=~s"
+                                caret-line
+                                (eikonal.editor.base::current-line-number buffer)))))
              ;; 收回编辑区，后面的检查按「只聊天」布局继续。
              (eikonal.editor.base::set-editor-visible frame nil)
              (sleep 0.3)

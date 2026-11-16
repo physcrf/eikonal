@@ -34,6 +34,60 @@
                      :operation :replace))))
 
 ;;; ---------------------------------------------------------------------------
+;;; 光标 = view-state caret；buffer 的 document point 是它的投影
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 以前只有 GUI 的 DOCUMENT-SURFACE-SET-CARET 会同步 point；undo/redo、编辑后的
+;;; 光标夹取、session 切换直接写 view-state caret，point 就停在原处。模式行行号、
+;;; C-g、isearch 审计读的是 point，于是出现「光标在 A、行号/搜索说 B」。
+;;; 这里在 session 层做唯一一次同步：只要 caret 变了，buffer backend 的 point 跟着走。
+
+(defun %document-flat-position (document position)
+  "POSITION 在整篇纯文本里的字符偏移；块内位置按路径累加。"
+  (let* ((path (doc:document-position-path position))
+         (flat 0)
+         (node nil))
+    (dotimes (level (length path))
+      (let ((index (aref path level)))
+        (if (zerop level)
+            (loop for i below (min index (doc:document-node-count document))
+                  do (incf flat
+                           (length (doc:node-plain-text
+                                    (doc:document-node-at document i)))))
+            (let ((children (doc:node-children node)))
+              (loop for i below (min index (length children))
+                    do (incf flat
+                             (length (doc:node-plain-text (nth i children)))))))
+        (setf node (if (zerop level)
+                       (and (< index (doc:document-node-count document))
+                            (doc:document-node-at document index))
+                       (nth index (doc:node-children node))))))
+    (+ flat (doc:document-position-offset position))))
+
+(defun %session-sync-buffer-point (session position)
+  "SESSION 的 document 是 buffer 时，把 point 挪到 POSITION 对应的行/列。"
+  (let ((document (and session (session-document session))))
+    (when (typep document 'buffer)
+      (let* ((flat (%document-flat-position document position))
+             (text (doc:document-plain-text document))
+             (line 0)
+             (column 0))
+        (loop for index below (min flat (length text))
+              do (if (char= (char text index) #\Newline)
+                     (progn (incf line) (setf column 0))
+                     (incf column)))
+        (handler-case
+            (edit:move-cursor-to-line (edit:point document) line column)
+          (error () nil))))))
+
+(defun %session-note-caret (session position)
+  "写 caret 并同步 buffer point；返回 POSITION。"
+  (let ((state (session-view-state session)))
+    (setf (view-state-caret state) position)
+    (%session-sync-buffer-point session position)
+    position))
+
+;;; ---------------------------------------------------------------------------
 ;;; Session 的编辑入口
 ;;; ---------------------------------------------------------------------------
 
@@ -48,11 +102,11 @@
       (view-state-selection (session-view-state session))
       (%session-caret-range session)))
 
-(defun %session-note-edit (state position)
+(defun %session-note-edit (session position)
   "把编辑后的位置写进 view state：光标移动，选区清掉。"
-  (setf (view-state-caret state) position
-        (view-state-selection state) nil)
-  position)
+  (let ((state (session-view-state session)))
+    (setf (view-state-selection state) nil)
+    (%session-note-caret session position)))
 
 (defun %document-top-undo-transaction (document)
   (doc:document-top-undo-transaction document))
@@ -145,45 +199,45 @@ OWNER 标成 SESSION，SESSION-UNDO 据此判断能不能撤全局栈顶。"
           (let ((position (doc:document-range-start canonical-range)))
             (let ((new (%with-session-transaction (session document)
                          (%session-insert session position nodes))))
-              (%session-note-edit state new))))
+              (%session-note-edit session new))))
          (:insert-text
           (%ensure-text-nodes session operation nodes)
           (unless (doc:range-empty-p canonical-range)
             (error "~s 的 RANGE 必须是空区间；替换请用 :REPLACE-TEXT。" operation))
           (let ((position (doc:document-range-start canonical-range)))
             (if (null nodes)
-                (%session-note-edit state position)
+                (%session-note-edit session position)
                 (let ((new (%with-session-transaction (session document)
                              (%session-insert session position nodes))))
-                  (%session-note-edit state new)))))
+                  (%session-note-edit session new)))))
          (:delete-text
           (%ensure-text-range session operation canonical-range)
           (if (doc:range-empty-p canonical-range)
-              (%session-note-edit state (doc:document-range-start canonical-range))
+              (%session-note-edit session (doc:document-range-start canonical-range))
               (let ((new (%with-session-transaction (session document)
                            (%session-delete session canonical-range))))
-                (%session-note-edit state new))))
+                (%session-note-edit session new))))
          (:replace-text
           (%ensure-text-range session operation canonical-range)
           (%ensure-text-nodes session operation nodes)
           (cond
             ((and (doc:range-empty-p canonical-range) (null nodes))
-             (%session-note-edit state (doc:document-range-start canonical-range)))
+             (%session-note-edit session (doc:document-range-start canonical-range)))
             ((doc:range-empty-p canonical-range)
              (let ((new (%with-session-transaction (session document)
                           (%session-insert
                            session
                            (doc:document-range-start canonical-range)
                            nodes))))
-               (%session-note-edit state new)))
+               (%session-note-edit session new)))
             ((null nodes)
              (let ((new (%with-session-transaction (session document)
                           (%session-delete session canonical-range))))
-               (%session-note-edit state new)))
+               (%session-note-edit session new)))
             (t
              (let ((new (%with-session-transaction (session document)
                           (%session-replace session canonical-range nodes))))
-               (%session-note-edit state new)))))
+               (%session-note-edit session new)))))
          ((:insert-object :insert-block)
           (unless (= 1 (length nodes))
             (error "~s 一次只能插入一个节点，收到 ~d 个。"
@@ -199,7 +253,7 @@ OWNER 标成 SESSION，SESSION-UNDO 据此判断能不能撤全局栈顶。"
             (let ((new (%with-session-transaction (session document)
                          (%session-replace session canonical-range
                                            (list node)))))
-              (%session-note-edit state new)))))
+              (%session-note-edit session new)))))
         (%note-session-caret session caret-before
                              (and state (view-state-caret state))))))))
 
@@ -227,15 +281,17 @@ OWNER 标成 SESSION，SESSION-UNDO 据此判断能不能撤全局栈顶。"
          (caret (view-state-caret state))
          (index (min (max 0 (doc:document-position-index caret)) count))
          (offset (doc:document-position-offset caret)))
-    (setf (view-state-caret state)
-          (if (< index count)
-              (let ((node (doc:document-node-at document index)))
-                (if (typep node 'doc:text-run)
-                    (doc:make-document-position
-                     index (min offset (length (doc:node-text node))))
-                    (doc:make-document-position index 0)))
-              (doc:make-document-position count 0))
-          (view-state-selection state) nil)
+    (let ((caret
+            (if (< index count)
+                (let ((node (doc:document-node-at document index)))
+                  (if (typep node 'doc:text-run)
+                      (doc:make-document-position
+                       index (min offset (length (doc:node-text node))))
+                      (doc:make-document-position index 0)))
+                (doc:make-document-position count 0))))
+      (setf (view-state-caret state) caret
+            (view-state-selection state) nil)
+      (%session-sync-buffer-point session caret))
     session))
 
 (defgeneric session-undo (session)
@@ -255,8 +311,8 @@ OWNER 标成 SESSION，SESSION-UNDO 据此判断能不能撤全局栈顶。"
           (let ((caret (doc:document-transaction-caret-before transaction)))
             (if caret
                 (let ((state (session-view-state session)))
-                  (setf (view-state-caret state) caret
-                        (view-state-selection state) nil))
+                  (setf (view-state-selection state) nil)
+                  (%session-note-caret session caret))
                 (%clamp-session-view-state session))))
         undone))))
 
@@ -269,7 +325,7 @@ OWNER 标成 SESSION，SESSION-UNDO 据此判断能不能撤全局栈顶。"
           (let ((caret (doc:document-transaction-caret-after transaction)))
             (if caret
                 (let ((state (session-view-state session)))
-                  (setf (view-state-caret state) caret
-                        (view-state-selection state) nil))
+                  (setf (view-state-selection state) nil)
+                  (%session-note-caret session caret))
                 (%clamp-session-view-state session))))
         redone))))
