@@ -1301,6 +1301,17 @@
                    (check "20 次方向键后 caret 行始终等于 point 行"
                           (null mismatch)
                           (format nil "mismatch=~s" mismatch)))
+                 ;; 焦点从别处切回编辑区时，point 必须对齐当前 surface caret：
+                 ;; 模拟后台窗格把 point 留在第 30 行，切焦点后应回到 caret 的首行。
+                 (eikonal.editor.base:document-surface-set-caret
+                  pane (eikonal.document:make-document-position 0 0))
+                 (eikonal.text.editing:move-cursor-to-line
+                  (eikonal.text.editing:point buffer) 30 0)
+                 (setf (eikonal.editor.base::focus-target frame) :editor)
+                 (check "切回编辑区时 point 对齐 surface caret"
+                        (zerop (eikonal.editor.base::current-line-number buffer))
+                        (format nil "point=~s"
+                                (eikonal.editor.base::current-line-number buffer)))
                  ;; 用户 2026-11-16 报「到顶部继续按上回到底部，反过来也是」。
                  ;; 光标在首/末行再按同方向必须停住，不能环绕。
                  (let ((start (eikonal.document:make-document-position 0 0))
