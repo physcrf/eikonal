@@ -65,6 +65,15 @@
 (defun push-control (frame char)
   (push-key frame char eikonal.clim.internals::+control-key+))
 
+(defun display-width (text)
+  "TEXT 的显示列宽（汉字算 2 列）。"
+  (loop for ch across text sum (if (> (char-code ch) #x2E80) 2 1)))
+
+(defun field-column (line needle)
+  "NEEDLE 在 LINE 里的**显示列**（0 起）；找不到给 NIL。"
+  (let ((pos (search needle line)))
+    (and pos (display-width (subseq line 0 pos)))))
+
 (defun push-tab (frame &optional (modifier-state 0))
   "TAB：**键名和字符都给**（SDL2 真键盘两样都有；只给一样在这套手势解析里落不到键位）。"
   (eikonal.clim:distribute-event
@@ -335,6 +344,26 @@
                     (format nil "line=~s current=~s"
                             (eikonal.editor.base::current-line-number buffer)
                             (eikonal.editor.base::chats-current-session buffer)))
+             ;; 用户 2026-11-16：表头和数据行对不齐 —— 行首多了折叠那两列，表头没算。
+             (let* ((header (first (chats-lines buffer)))
+                    (row (nth 1 (chats-lines buffer)))
+                    (session (first (eikonal.editor.base::chats-sessions buffer))))
+               (check "表头与数据行列对齐（工作区 / 最后活动 / 标题 / 状态）"
+                      (and session
+                           (= (field-column header "工作区")
+                              (field-column row
+                                             (eikonal.editor.base::chats-workspace-name
+                                              session)))
+                           (= (field-column header "最后活动")
+                              (field-column row
+                                             (eikonal.editor.base::chats-time-label
+                                              (eikonal.chat:chat-session-last-active
+                                               session))))
+                           (= (field-column header "标题")
+                              (field-column row
+                                             (eikonal.chat:chat-session-display-title
+                                              session))))
+                      (format nil "header=~s~%row=~s" header row)))
              ;; ---- 折叠（org 那样：TAB 展开/收起一条） ---------------------
              ;; 选一条**有消息**的：第一行是「（空对话）」，展开也看不出什么。
              (eikonal.text.editing:move-cursor-to-line

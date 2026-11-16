@@ -128,19 +128,40 @@ TAB 展开/收起一条 · S-TAB 全收/全开 · s 换范围（本工作区 / �
     (let ((text (get-output-stream-string out)))
       (concatenate 'string text (make-string (max 0 (- width used)) :initial-element #\Space)))))
 
+(defparameter +chats-workspace-width+ 22
+  "清单里「工作区」那一列的显示列宽（汉字算 2 列）。")
+
+(defparameter +chats-time-width+ 11
+  "「最后活动」那一列：`MM-DD HH:MM` 正好 11 列。")
+
+(defparameter +chats-count-width+ 4
+  "「条数」那一列：表头「条数」本身占 4 显示列，数字右对齐进同一格。")
+
+(defun chats-row-prefix (expanded current-p)
+  "行首那 4 列：折叠标记 + 是否当前。表头用 4 个空格对齐（**同一处定义**，别各写各的）。"
+  (format nil "~a ~a " (if expanded "▾" "▸") (if current-p "*" " ")))
+
 (defun chats-line (session current-p &key (expanded nil))
   "清单的一行：`折叠标记 标记 工作区 最后活动 标题 条数 状态`。
 
-折叠标记 `▾` 展开 / `▸` 收着（org 那样，TAB 切换）；`*` 仍是「面板正在显示这条」。"
-  (format nil "~a ~a ~a ~a ~a ~3d  ~a"
-          (if expanded "▾" "▸")
-          (if current-p "*" " ")
-          (chats-pad (chats-workspace-name session) 22)
-          (chats-time-label (eikonal.chat:chat-session-last-active session))
-          (chats-pad (eikonal.chat:chat-session-display-title session)
-                     +chats-title-width+)
-          (eikonal.chat:chat-session-message-count session)
-          (chats-status-label session current-p)))
+折叠标记 `▾` 展开 / `▸` 收着（org 那样，TAB 切换）；`*` 仍是「面板正在显示这条」。
+各列的宽度都走 `+CHATS-*-WIDTH+`：表头按同一组宽度拼，两行才对得齐（用户 2026-11-16
+报「清单上面内容没有对齐」＝表头少算了行首那 2 列）。"
+  (concatenate 'string
+               (chats-row-prefix expanded current-p)
+               (chats-pad (chats-workspace-name session) +chats-workspace-width+)
+               " "
+               (chats-pad (chats-time-label
+                           (eikonal.chat:chat-session-last-active session))
+                          +chats-time-width+)
+               " "
+               (chats-pad (eikonal.chat:chat-session-display-title session)
+                          +chats-title-width+)
+               " "
+               (format nil "~vd" +chats-count-width+
+                       (eikonal.chat:chat-session-message-count session))
+               "  "
+               (chats-status-label session current-p)))
 
 (defun chats-scope-label (scope)
   "范围的人话名字（表头右侧那一小段，与 CHATS-CYCLE-SCOPE 的提示同一套说法）。"
@@ -156,13 +177,20 @@ TAB 展开/收起一条 · S-TAB 全收/全开 · s 换范围（本工作区 / �
 表头右边那一小段是**当前范围**：`s` 换范围时它跟着变，空列表也就能看出是「这个范围里
 没有」而不是「清单坏了」（用户 2026-11-16 报「按了几下键，内容整个换了一批」）。别写长
 —— 这一行超过窗宽会软换行，方向键就变成在**同一行内**往下了。"
-  (format nil "  ~a ~a ~a ~a ~a    [~a]"
-          (chats-pad "工作区" 22)
-          "最后活动     "
-          (chats-pad "标题" +chats-title-width+)
-          "条数"
-          "状态"
-          (chats-scope-label scope)))
+  (concatenate 'string
+               (make-string (length (chats-row-prefix nil nil)) :initial-element #\Space)
+               (chats-pad "工作区" +chats-workspace-width+)
+               " "
+               (chats-pad "最后活动" +chats-time-width+)
+               " "
+               (chats-pad "标题" +chats-title-width+)
+               " "
+               (chats-pad "条数" +chats-count-width+)
+               "  "
+               "状态"
+               "    ["
+               (chats-scope-label scope)
+               "]"))
 
 (defun chats-empty-line (scope)
   "空清单的提示行：没有对话不是坏了，顺手说清下一步。
