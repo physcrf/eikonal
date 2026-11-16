@@ -114,6 +114,7 @@
     (open-temporary-document
      session frame
      :command-table 'dired-table
+     :anchor root
      :title (format nil "Dired ~a" (namestring root)))
     (let* ((entries (dired-document-entries dired))
            (target (or caret-on

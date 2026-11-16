@@ -89,6 +89,11 @@
 `:CHAT-ANCHOR` 记住它盯着哪个工作区（见 `BUFFER-ANCHOR`），所以停在清单上时面板仍显示
 那个工作区的当前会话，而不是进程当前目录。
 
+**dired 临时页也以目录为工作区**：`open-dired-page` 把目录作为 `:ANCHOR` 传给
+`OPEN-TEMPORARY-DOCUMENT`，打开时面板会话切到该目录（即使聊天列暂时收起）；
+`q` / `Esc` 关闭后恢复打开前那条会话。普通文件/目录标签页仍由 `SHOW-BUFFER`
+触发 `REFRESH-CHAT-PANEL`，按 `BUFFER-ANCHOR` 切换。
+
 「当前会话」跨进程留得住：选过哪条记在工作区的挂载记录里（`workspace.sexp` 的
 `:CURRENT`），下次启动读回来还是它；记录缺了才退回「最新那条是当前」。
 

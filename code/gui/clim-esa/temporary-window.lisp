@@ -151,7 +151,8 @@
           (old-old-window (getf state :old-old-window))
           (old-command (getf state :old-command-table))
           (old-pretty (getf state :old-pretty-name))
-          (old-focus (getf state :old-focus)))
+          (old-focus (getf state :old-focus))
+          (old-chat-session (getf state :old-chat-session)))
       (%temporary-window-pop-owner frame)
       (set-chat-visible frame (getf state :old-chat-visible))
       (set-editor-visible frame (getf state :old-editor-visible))
@@ -167,9 +168,11 @@
             (eikonal.clim:frame-pretty-name frame) old-pretty)
       (when old-focus
         (setf (focus-target frame) old-focus))
+      (when old-chat-session
+        (show-chat-session frame old-chat-session))
       t)))
 
-(defun open-temporary-document (session frame &key command-table title)
+(defun open-temporary-document (session frame &key command-table title anchor)
   "把 SESSION 作为整页临时 document 装进 FRAME 的主编辑区；返回 SESSION。
 
 与 `OPEN-TEMPORARY-WINDOW` 一样：一次只留一页，打开前关掉旧的；关闭时恢复
@@ -196,7 +199,8 @@
                       :old-pretty-name (eikonal.clim:frame-pretty-name frame)
                       :old-chat-visible (frame-chat-visible-p frame)
                       :old-editor-visible (frame-editor-visible-p frame)
-                      :old-focus (focus-target-kind (focus-target frame)))))
+                      :old-focus (focus-target-kind (focus-target frame))
+                      :old-chat-session (frame-chat-session frame))))
     (setf (gethash frame *temporary-document-states*) state)
     (set-chat-visible frame nil)
     (set-editor-visible frame t)
@@ -207,6 +211,9 @@
           (or title (eikonal.clim:frame-pretty-name frame)))
     (push-focus-owner frame :temporary :pane (editor-window frame))
     (setf (focus-target frame) :editor)
+    ;; 工作区变了，AI 会话跟着变；chat 列现在藏着，但会话状态必须已经切过去。
+    (when anchor
+      (show-chat-session frame (eikonal.chat:chat-session-for-anchor anchor)))
     (eikonal.clim:redisplay-frame-pane frame (editor-window frame) :force-p t)
     ;; REDISPLAY 会按 session 的 mode 重新 sync 命令表；页面自己的表必须最后设。
     (when command-table
