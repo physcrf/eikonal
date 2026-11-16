@@ -169,22 +169,41 @@ document 节点时丢了）。"
                                               :bold t
                                               :heading-level (getf block :level))))
     (:task
-     (markdown-line-nodes
-      (append (remove nil (list (markdown-indent-prefix block)
-                                (eikonal.document:make-text-run
-                                 (if (getf block :checked) "☑ " "☐ "))))
-              (markdown-run-nodes (getf block :runs)))))
+     ;; 列表项是**块**：marker/空格由排版层合成，不再是正文里的字面文本。
+     ;; 以前聊天把 `- ` / `2. ` 拼进 text-run，光标走到 marker 后面时停在
+     ;; 那个空格里（空格半宽），看起来像“光标只占汉字一半”，下一格才到正文
+     ;; （用户 2026-11-16 报）。块化后正文路径从字符本身开始，marker 不占
+     ;; 正文位置。
+     (list (eikonal.document:make-block
+            :list-item
+            (markdown-run-nodes (getf block :runs))
+            :attributes (append
+                         (list :marker (getf block :marker)
+                               :indent (getf block :indent)
+                               :ordered nil
+                               :checked (getf block :checked))
+                         (when (markdown-block-id block)
+                           (list :block-id (markdown-block-id block)))))))
     (:bullet
-     (markdown-line-nodes
-      (append (remove nil (list (markdown-indent-prefix block)
-                                (eikonal.document:make-text-run "• ")))
-              (markdown-run-nodes (getf block :runs)))))
+     (list (eikonal.document:make-block
+            :list-item
+            (markdown-run-nodes (getf block :runs))
+            :attributes (append
+                         (list :marker (getf block :marker)
+                               :indent (getf block :indent)
+                               :ordered nil)
+                         (when (markdown-block-id block)
+                           (list :block-id (markdown-block-id block)))))))
     (:numbered
-     (markdown-line-nodes
-      (append (remove nil (list (markdown-indent-prefix block)
-                                (eikonal.document:make-text-run
-                                 (format nil "~a " (getf block :marker)))))
-              (markdown-run-nodes (getf block :runs)))))
+     (list (eikonal.document:make-block
+            :list-item
+            (markdown-run-nodes (getf block :runs))
+            :attributes (append
+                         (list :marker (getf block :marker)
+                               :indent (getf block :indent)
+                               :ordered t)
+                         (when (markdown-block-id block)
+                           (list :block-id (markdown-block-id block)))))))
     (:quote
      ;; 引用是块，不是字面 `> ` 文本：块级消费者据此画左侧强调条/缩进。
      ;; 以前聊天把源码 marker 直接画出来（2026-11-16 GUI 审查 §3.1）。
