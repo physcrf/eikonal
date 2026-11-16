@@ -192,7 +192,8 @@
                      composition composition-caret)
                     (multiple-value-bind (cell-width character style)
                         (document-surface-caret-cell layout index offset
-                                                     (eq affinity :next))
+                                                     (eq affinity :next)
+                                                     caret)
                       (let ((width (or (and cell-width
                                             (plusp cell-width)
                                             cell-width)

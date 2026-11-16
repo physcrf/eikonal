@@ -1360,6 +1360,24 @@
     (ignore-errors (wait-frame-process process))))
 
 ;;; ---------------------------------------------------------------------------
+;;; 10. 列表项里的中文 caret 格：不能拿 marker 盒的宽度
+;;; ---------------------------------------------------------------------------
+
+(let* ((block (eikonal.document:make-block
+               :list-item (list (eikonal.document:make-text-run "读某个.eikon"))
+               :attributes (list :marker "2.")))
+       (document (eikonal.document:make-simple-document :nodes (list block)))
+       (layout (eikonal.typesetting:typeset-document
+                document (eikonal.typesetting:make-fixed-metrics) :width 300))
+       (position (eikonal.document:make-document-position-path #(0 0) 0)))
+  (multiple-value-bind (width char)
+      (eikonal.editor.base::document-surface-caret-cell
+       layout 0 0 nil position)
+    (check "列表项中文 caret 格宽取读字本身（不是 marker 的 2. 宽度）"
+           (and (= width 16.0) (char= char #\读))
+           (format nil "width=~s char=~s" width char))))
+
+;;; ---------------------------------------------------------------------------
 ;;; 汇总
 ;;; ---------------------------------------------------------------------------
 

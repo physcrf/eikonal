@@ -102,7 +102,7 @@
 
 ## 验证
 
-- `check-main-surface` §9（121 → 140 项）：text 快照写出/读回/恢复/保存后删除（含
+- `check-main-surface` §9（121 → 141 项）：text 快照写出/读回/恢复/保存后删除（含
   `file-write-time` 基准）；tree session
   的 `:document` 快照、`format` 头、源文本、sidecar 写出与逐字内容；
   以及 sidecar → 独立 tree frame 的 end-to-end 恢复（快照在打开后删除）；未修改/无文件
