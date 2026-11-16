@@ -30,6 +30,22 @@
 
 (defun chats (frame) (eikonal.editor.base::ensure-chats-buffer frame))
 
+(defun caret-line (frame)
+  "窗格光标落在第几个**版面行**上。**和 CURRENT-LINE-NUMBER（buffer point）是两套状态** ——
+用户 2026-11-16 说「光标行为总是有 bug」，这里就把「两套状态在同一行」当不变量盯。"
+  (let* ((pane (eikonal.editor.base::editor-window frame))
+         (layout (eikonal.editor.base:document-surface-layout pane))
+         (caret (eikonal.editor.base:document-surface-caret pane)))
+    (when (and layout caret)
+      (multiple-value-bind (x y)
+          (eikonal.typesetting:layout-caret layout caret)
+        (declare (ignore x))
+        (when y
+          (let ((lines (eikonal.typesetting:layout-lines layout)))
+            (loop for index below (length lines)
+                  when (= (eikonal.typesetting:line-box-y (aref lines index)) y)
+                    return index)))))))
+
 (defun chats-lines (buffer)
   (let ((text (eikonal.base:buffer-text buffer)))
     (uiop:split-string text :separator '(#\Newline))))
@@ -352,6 +368,12 @@
                         (format nil "line=~s headings=~s"
                                 (eikonal.editor.base::current-line-number buffer)
                                 headings))
+                 (check "改行号之后：窗格光标和 buffer point 仍在同一行"
+                        (eql (caret-line frame)
+                             (eikonal.editor.base::current-line-number buffer))
+                        (format nil "caret=~s point=~s"
+                                (caret-line frame)
+                                (eikonal.editor.base::current-line-number buffer)))
                  (push-named-key frame :up)
                  (sleep 0.4)
                  (check "↑ 回到上一条对话的标题行"
