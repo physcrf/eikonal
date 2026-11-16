@@ -241,6 +241,19 @@ invalidate 调用，漏一处就回到「四个答案」。"
             (%focus-target-owner frame target))
       target)))
 
+(defun %focus-target-sync-editor-point (frame)
+  "焦点回到编辑区时，把 buffer point 对齐到当前 surface 的 caret。
+
+多窗格下每个 session 有自己的 view-state caret，buffer point 只有一份；后台窗格
+编辑过以后，切回编辑区如果不同步，模式行/搜索读到的 point 还是旧位置。"
+  (when (and (fboundp 'main-surface-current-pane)
+             (fboundp 'document-surface-caret))
+    (let* ((pane (ignore-errors (main-surface-current-pane frame)))
+           (session (and pane (ignore-errors (document-surface-session pane))))
+           (caret (and session (ignore-errors (document-surface-caret pane)))))
+      (when (and session caret)
+        (eikonal.base::%session-note-caret session caret)))))
+
 (defun (setf focus-target) (kind frame)
   "把焦点切到 KIND（:EDITOR / :INPUT / :TRANSCRIPT），返回 KIND。
 
@@ -252,7 +265,9 @@ invalidate 调用，漏一处就回到「四个答案」。"
             ((:editor nil) nil)
             (:input :input)
             (:transcript :transcript)
-            (t (error "未知的焦点种类：~s" kind)))))
+            (t (error "未知的焦点种类：~s" kind))))
+    (when (eq kind :editor)
+      (%focus-target-sync-editor-point frame)))
   kind)
 
 ;;; ---------------------------------------------------------------------------

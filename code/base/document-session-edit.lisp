@@ -49,11 +49,12 @@
 不要临时拼整篇纯文本；10MB 文档上 undo 一次拼一遍会很贵。"
   (let ((document (and session (session-document session))))
     (when (typep document 'buffer)
-      (multiple-value-bind (line column)
-          (document-position-line-column document position)
-        (handler-case
-            (edit:move-cursor-to-line (edit:point document) line column)
-          (error () nil))))))
+      (let ((position (%canonical-document-position document position)))
+        (multiple-value-bind (line column)
+            (document-position-line-column document position)
+          (handler-case
+              (edit:move-cursor-to-line (edit:point document) line column)
+            (error () nil)))))))
 
 (defun %session-note-caret (session position)
   "写 caret 并同步 buffer point；返回 POSITION。"
