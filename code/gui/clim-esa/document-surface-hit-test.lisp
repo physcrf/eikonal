@@ -628,14 +628,16 @@ DOCUMENT-SURFACE-CARET-PIXELS，而不是直接拿 LAYOUT-CARET 的 X：后者�
                 (document-surface-set-caret pane new-position)
                 (setf (document-surface-caret-affinity pane) nil)
                 (document-surface-ensure-caret-visible pane)
-                (if (and old-rect
-                         (null (document-surface-mark pane))
-                         (= old-scroll
-                            (base:view-state-scroll
-                             (base:session-view-state session))))
-                    (document-surface-repaint-rect
-                     pane old-rect (document-surface-caret-rect pane))
-                    (document-surface-refresh pane))))
+                ;; 有按键排队时只改模型；最后一个键会看到空队列并做最终重画。
+                (unless (document-surface-input-pending-p pane)
+                  (if (and old-rect
+                           (null (document-surface-mark pane))
+                           (= old-scroll
+                              (base:view-state-scroll
+                               (base:session-view-state session))))
+                      (document-surface-repaint-rect
+                       pane old-rect (document-surface-caret-rect pane))
+                      (document-surface-refresh pane)))))
             (document-surface-caret-moved pane direction))
           (return-from document-surface-move-caret
             (values (eikonal.document:document-position-index

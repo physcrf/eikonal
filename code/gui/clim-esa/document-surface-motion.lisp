@@ -123,11 +123,26 @@ KIND 选 :PROSE / :CODE / :PATH / :CELL（WB1 Stage 3）。
                    maximize start)
            0)))))
 
+(defun document-surface-input-pending-p (pane)
+  "PANE 所在 frame 的事件队列里还有输入吗；没有 frame 时 NIL。
+
+光标移动每键都 `REDISPLAY-FRAME-PANE :FORCE-P T`。长会话 + 流式刷新时，一次重画
+排在按键后面，连按方向键的队列越积越长，手停下后光标还会「滑行」很久
+（用户 2026-11-16 报）。队列里还有键时先不画，最后一个键会看到空队列并做最终重画。"
+  (let ((frame (ignore-errors (eikonal.clim:pane-frame pane))))
+    (and frame
+         (fboundp 'chat-pending-input-p)
+         (chat-pending-input-p frame))))
+
 (defun document-surface-apply-motion (pane position)
-  "把 PANE 的光标移到 POSITION（有 mark 时扩展选区），返回新位置。"
+  "把 PANE 的光标移到 POSITION（有 mark 时扩展选区），返回新位置。
+
+有按键在排队时只改模型、不重画：中间帧没人看，攒到队列空再画一次。
+"
   (document-surface-set-caret pane position)
   (document-surface-ensure-caret-visible pane)
-  (document-surface-refresh pane)
+  (unless (document-surface-input-pending-p pane)
+    (document-surface-refresh pane))
   position)
 
 (defun document-surface-motion-context (pane)
