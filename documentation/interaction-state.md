@@ -63,11 +63,11 @@ focus-owner
 
 | owner | 命令表 | Esc | 关闭时 |
 | --- | --- | --- | --- |
-| editor surface | 模式表 / main-document-surface-table | 开/收聊天列 | 不销毁 |
+| editor surface | 模式表 / main-document-surface-table | 收聊天列（不自动放回） | 不销毁 |
 | line view | main-line-view-table | 回可编辑 surface | 不销毁 |
 | chat input | chat-input-table | 目标编辑取消，否则开/收编辑区 | 不销毁 |
 | chat transcript | chat-surface-table | 回输入框 | 不销毁 |
-| temporary（list-chats） | chats-table | 关闭并销毁 | 还原布局、销毁缓冲区 |
+| temporary（list-chats / dired 页） | chats-table / dired-table（模式表） | 关闭并销毁 | 还原布局与焦点，丢弃页面 |
 | help | help-table | 关帮助 | 还原布局 |
 | completion | completion-table | 取消补全 | 收会话 |
 | question | 问答专用表 | 取消/回退 | 清卡片 |
@@ -94,7 +94,7 @@ focus-owner
 5. 聊天输入框 → 目标编辑取消，否则开/收编辑区；
 6. line view → 可编辑 surface；
 7. 独立 document 窗口 → 关窗；
-8. 主编辑区 surface → 开/收聊天列；
+8. 主编辑区 surface → 收聊天列（不自动放回；重新打开走 C-c C-p / M-左）；
 9. 其余 → 只提示，不 `frame-exit`。
 
 **任何编辑区/聊天表都不再直接绑 `COM-DOCUMENT-SURFACE-QUIT`。**

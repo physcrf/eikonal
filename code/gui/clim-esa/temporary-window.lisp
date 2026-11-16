@@ -79,7 +79,6 @@
       (return-from close-temporary-window nil))
     (remhash buffer *temporary-window-states*)
     (destructuring-bind (frame chat-visible editor-visible focus replacement) state
-      (declare (ignore focus))
       (pop-focus-owner frame :temporary)
       (set-chat-visible frame chat-visible)
       (set-editor-visible frame editor-visible)

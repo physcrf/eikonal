@@ -9,18 +9,11 @@
 ;;; 两种形状都绑。
 (cl:in-package #:eikonal.editor.base)
 
-(defun %escape-temporary-buffer (frame)
-  "FRAME 上打开的临时窗口缓冲区；没有给 NIL。"
-  (loop for buffer being the hash-keys of *temporary-window-states*
-        using (hash-value state)
-        when (eq (first state) frame)
-          return buffer))
-
 (defun focus-escape (frame)
   "按当前焦点给 Esc 一个落点；返回实际执行的命令符号（给审计看）。
 
 顺序是**模态优先**：补全/帮助/临时窗口先收；然后是聊天焦点（转录区 → 输入框）；
-最后才是编辑区（line view → 可编辑 surface，编辑面板 → 开/收聊天列）。这样
+最后才是编辑区（line view → 可编辑 surface，编辑面板 → 收聊天列，不自动放回）。这样
 Esc 永远只处理「最上面那一层」，不会从输入框一步退到 frame-exit。"
   (cond
     ((null frame)

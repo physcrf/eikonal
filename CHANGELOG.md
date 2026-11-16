@@ -5,6 +5,13 @@
 
 ## 未发布
 
+- **Esc 文档对齐 + 死代码**：`COM-TOGGLE-CHAT-PANEL` 自 17:31 起只收聊天列、不自动放回，
+  `interaction-state.md` 的 owner 表 / 步骤 8 与 `escape-command.lisp` 的注释还写「开/收」；
+  一并改成「收，不自动放回；重新打开走 C-c C-p / M-左」。删掉 `%ESCAPE-TEMPORARY-BUFFER`
+  （与 `%TEMPORARY-WINDOW-OF-FRAME` 逐字重复、无人调用）和 `CLOSE-TEMPORARY-WINDOW` 里
+  「声明 ignore 又读」的 `FOCUS`。
+  自检：`check-style` 483/0；`check-chat-list` 57/0（关清单后 owner 栈与聊天列仍还原）。
+
 - **粘贴兜底只包住插入**：`YANK-FRAGMENT-INTO-SESSION` 的 `HANDLER-CASE` 原来把
   「插入 nodes」与「按片段投影注解」包在一起；插入已提交、注解阶段报错时兜底会把纯文本
   再插一遍（正文重复）。现在只有插入失败才回退纯文本；注解失败记一行、不重插。注解投影
