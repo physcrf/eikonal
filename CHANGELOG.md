@@ -5,6 +5,12 @@
 
 ## 未发布
 
+- **粘贴兜底只包住插入**：`YANK-FRAGMENT-INTO-SESSION` 的 `HANDLER-CASE` 原来把
+  「插入 nodes」与「按片段投影注解」包在一起；插入已提交、注解阶段报错时兜底会把纯文本
+  再插一遍（正文重复）。现在只有插入失败才回退纯文本；注解失败记一行、不重插。注解投影
+  （buffer）与平移（tree）拆成两个小函数，嵌套少两层。
+  自检：`check-kill-ring` 83/0。
+
 - **队列内省不再静默吞错**：`DOCUMENT-SURFACE-INPUT-PENDING-P`、
   `DOCUMENT-SURFACE-SCROLL-PENDING-P`、`CHAT-PENDING-INPUT-P`、`%FOCUS-TARGET-OWNER`、
   `%FOCUS-TARGET-SYNC-EDITOR-POINT`、`CHATS-SHOW` 里 13 处新增的 `IGNORE-ERRORS` 换成
