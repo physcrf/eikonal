@@ -1251,7 +1251,26 @@
                            200)
                         (format nil "scroll=~s"
                                 (eikonal.base:view-state-scroll
-                                 (eikonal.base:session-view-state session)))))))))
+                                 (eikonal.base:session-view-state session))))
+                 ;; 用户 2026-11-16 报「到顶部继续按上回到底部，反过来也是」。
+                 ;; 光标在首/末行再按同方向必须停住，不能环绕。
+                 (let ((start (eikonal.document:make-document-position 0 0))
+                       (end (eikonal.document:document-end-position
+                             (eikonal.base:session-document session))))
+                   (eikonal.editor.base:document-surface-set-caret pane start)
+                   (eikonal.editor.base::document-surface-move-caret pane :up)
+                   (check "首行继续按上不环绕到末尾"
+                          (equalp (eikonal.editor.base:document-surface-caret pane)
+                                  start)
+                          (format nil "caret=~s"
+                                  (eikonal.editor.base:document-surface-caret pane)))
+                   (eikonal.editor.base:document-surface-set-caret pane end)
+                   (eikonal.editor.base::document-surface-move-caret pane :down)
+                   (check "末行继续按下不环绕到开头"
+                          (equalp (eikonal.editor.base:document-surface-caret pane)
+                                  end)
+                          (format nil "caret=~s"
+                                  (eikonal.editor.base:document-surface-caret pane)))))))))
     (ignore-errors (eikonal.clim:frame-exit frame))
     (sleep 0.5)
     (ignore-errors (wait-frame-process process))))
