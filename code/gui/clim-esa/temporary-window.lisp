@@ -79,9 +79,21 @@
       (declare (ignore focus))
       (set-chat-visible frame chat-visible)
       (set-editor-visible frame editor-visible)
-      (close-buffer buffer frame
-                    :refresh-replacement nil
-                    :replacement replacement)
+      ;; **临时窗口的缓冲区必须销毁**：CLOSE-BUFFER 在「没有别的缓冲区」时会拒绝
+      ;; （"最后一个缓冲区不能关"），于是从「只聊天」打开的清单按 Esc 会把布局还原、
+      ;; 却把那页留在编辑窗格里（用户 2026-11-16 报）。没有可换回去的缓冲区就现造一块
+      ;; scratch 当替换目标 —— 替换目标只是那块窗格的落脚点，销毁的仍是临时窗口这一页。
+      (let* ((remaining (remove buffer (frame:buffers frame) :test #'eq))
+             (target (or (and replacement
+                              (member replacement remaining :test #'eq)
+                              replacement)
+                         (first remaining)
+                         ;; 新造的 scratch 要**先登记**：CLOSE-BUFFER 只认已登记的
+                         ;; 缓冲区当替换目标，没登记的会被当成「没有替换目标」拒绝关。
+                         (note-buffer-shown (make-new-buffer frame) frame))))
+        (close-buffer buffer frame
+                      :refresh-replacement nil
+                      :replacement target))
       ;; 焦点放回打开前那一块（聊天列回来时可能是输入框/对话区）。
       (with-noted-errors ("close-temporary-window:focus")
         (setf (focus-target frame) (or focus :editor))))

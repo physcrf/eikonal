@@ -352,6 +352,34 @@
   (eikonal.chat:chat-session-set-folder archived :trash)
   (eikonal.chat:chat-session-set-folder running :trash))
 
+;;; 回归（2026-11-16 用户报）：从**只聊天**打开清单时窗口里没有别的缓冲区，
+;;; `CLOSE-BUFFER` 会以「最后一个缓冲区不能关」拒绝 —— 那时按 Esc 只还原了布局，
+;;; 清单那一页留在编辑窗格里。临时窗口必须自己准备替换目标（造一块 scratch 并登记）。
+(let* ((frame (eikonal.clim:make-application-frame 'eikonal.editor.base::eikonal)))
+  (eikonal.clim.sys:make-process (lambda () (eikonal.clim:run-frame-top-level frame))
+                                 :name "chat list last buffer")
+  (wait-until (lambda () (ignore-errors (eikonal.clim:frame-panes frame))))
+  (wait-until (lambda () (member (ignore-errors (eikonal.clim:frame-state frame))
+                                 '(:enabled :shrunk)))
+              :seconds 15)
+  (sleep 0.5)
+  (unwind-protect
+       (let ((eikonal.clim:*application-frame* frame))
+         (eikonal.editor.base::set-chat-visible frame t)
+         (let ((chats (eikonal.editor.base::chats-show frame)))
+           (sleep 0.4)
+           (check "只聊天开清单：窗口里只有清单这块缓冲区"
+                  (= 1 (length (eikonal.esclados.frame:buffers frame)))
+                  (format nil "~s" (eikonal.esclados.frame:buffers frame)))
+           (eikonal.editor.base::close-temporary-window chats frame)
+           (sleep 0.3)
+           (check "只聊天关清单：缓冲区销毁、换了一块 scratch"
+                  (and (null (eikonal.editor.base::find-chats-buffer frame))
+                       (eikonal.editor.base::frame-chat-visible-p frame))
+                  (format nil "buffers=~s" (eikonal.esclados.frame:buffers frame)))))
+    (ignore-errors (eikonal.clim:frame-exit frame))
+    (sleep 0.5)))
+
 (report-audit :label "对话清单")
 (if (zerop *failures*)
     (progn (format t "~&@@@ CHAT-LIST-OK~%") (uiop:quit 0))
