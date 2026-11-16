@@ -117,7 +117,11 @@ document-editor 有方法）。"
                (eikonal.clim:find-command-table mode-table)))
         (if (and pane (document-surface-editable-p pane))
             (%focus-target-table 'main-document-surface-table frame)
-            (%focus-target-table 'document-surface-table frame))
+            ;; 主编辑区的只读 surface（line view / 只读缓冲区）：Esc 不能落回只读窗口那张
+            ;; 表的 COM-DOCUMENT-SURFACE-QUIT —— 那一下会把整个 eikonal 关掉（见
+            ;; MAIN-LINE-VIEW-TABLE）。这一支只服务主 frame 的编辑区；独立只读文档窗口
+            ;; 走的是 frame-command-table 的回落，仍用 DOCUMENT-SURFACE-TABLE。
+            (%focus-target-table 'main-line-view-table frame))
         fallback)))
 
 (defun %focus-target-overlays (frame target)

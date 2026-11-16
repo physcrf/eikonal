@@ -166,12 +166,17 @@ document 模型的 codec（[UD1](archive/2026-11-UD1-unified-document.md)，已�
 
 **主编辑区 ↔ document surface（Phase F）**：有文件或普通命名的 txt/md 经 `SHOW-BUFFER` / 打开文件时
 默认把主编辑区**当前窗格**换成 `document-surface-pane`（txt 用 `:buffer`、`.md` 用 `:tree` backend）；
-`C-x C-v` 手动切换，`Esc` / `C-c C-r` 回 line view（回退会把 frame 的 auto 关闭，
-直到用户再切回 surface）。切换时 point/mark/滚动迁进 session 的 view state，编辑与
+`C-x C-v` 手动切换，`C-c C-r` 回 line view（回退会把 frame 的 auto 关闭，
+直到用户再切回 surface）。surface 里的 `Esc` 是**聊天面板的开/收**（编辑列收起/放回），
+line view 里的 `Esc` 是反方向：回到可编辑 surface（`C-x C-v` 同效）—— `Esc` 在整个
+编辑区里既不换视图、也不退出 eikonal。切换时 point/mark/滚动迁进 session 的 view state，编辑与
 `C-x C-s` 走 session/save-buffer-file，回 line view 时把光标写回 point；surface
 命令表里 `M-w` 复制选区、`C-y` 把 kill ring 插回（surface 走节点/注解，对象与富文本
 不丢；纯文本只是回退），`C-s` / `C-r` 在
-document 纯文本上搜索并把命中变成选区。`.eikon` 在主窗格装 tree session
+document 纯文本上搜索并把命中变成选区。`PageUp` / `PageDown` 是**视图和光标一起**
+翻一页（页高 = 窗格高 − 上下各一行），`Home` / `End` 同理（光标到文档头 / 尾）：翻到顶
+时光标也在顶上，翻不动则送到文档头 / 尾（Emacs 的 beginning/end-of-buffer）—— 只滚视图
+会把光标留在原处，下一次方向键又把视图拽回光标，看起来像「翻到顶又弹回底部」。`.eikon` 在主窗格装 tree session
 （对象不经过 buffer 行），C-x C-s 原子写回；回 line view 时把最新页面序列化成只读
 源码缓冲区显示，再 `C-x C-v` 复用同一棵 tree document。输入法的 preedit 与候选框
 定位已接 surface（`NOTE-TEXT-INPUT-POSITION`）；txt/md/eikon surface 都可再分窗：新窗格用同一 document 的新 session（复制当前

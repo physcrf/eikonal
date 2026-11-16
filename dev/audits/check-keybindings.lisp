@@ -164,7 +164,16 @@ MAP-OVER-COMMAND-TABLE-KEYSTROKES 只走**这张表自己的**按键，所以这
                   'eikonal.editor.base::com-chat-toggle-editor)
     (check-escape 'eikonal.editor.base:fundamental-table
                   "编辑区 Escape 开/收聊天面板"
-                  'eikonal.editor.base::toggle-chat-panel))
+                  'eikonal.editor.base::toggle-chat-panel)
+    ;; 编辑面板（可编辑 surface）里的 Esc 是开/收聊天面板（用户 2026-11-16 要的）；
+    ;; 主编辑区的只读 surface（line view）**不能**继承只读窗口的 Esc = 关窗：那一下会
+    ;; 把整个 eikonal 关掉（同一天报的「Esc 连按三次退出」）。
+    (check-escape 'eikonal.editor.base::main-document-surface-table
+                  "编辑面板 Escape 开/收聊天面板"
+                  'eikonal.editor.base::toggle-chat-panel)
+    (check-escape 'eikonal.editor.base::main-line-view-table
+                  "line view Escape 回可编辑 surface"
+                  'eikonal.editor.base::main-line-view-resume-editing))
   (incf *failures* failures)
   (format t "~&@@@ 失败数 = ~d~%" failures))
 
@@ -193,7 +202,13 @@ MAP-OVER-COMMAND-TABLE-KEYSTROKES 只走**这张表自己的**按键，所以这
                  'eikonal.editor.base::com-chat-toggle-editor)
     (check-event 'eikonal.editor.base:fundamental-table
                  "真键盘 :ESCAPE 匹配编辑区"
-                 'eikonal.editor.base::toggle-chat-panel))
+                 'eikonal.editor.base::toggle-chat-panel)
+    (check-event 'eikonal.editor.base::main-document-surface-table
+                 "真键盘 :ESCAPE 匹配编辑面板（开/收聊天面板）"
+                 'eikonal.editor.base::toggle-chat-panel)
+    (check-event 'eikonal.editor.base::main-line-view-table
+                 "真键盘 :ESCAPE 匹配 line view（回 surface）"
+                 'eikonal.editor.base::main-line-view-resume-editing))
   (incf *failures* failures)
   (format t "~&@@@ 失败数 = ~d~%" failures))
 

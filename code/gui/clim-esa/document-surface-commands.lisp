@@ -108,28 +108,39 @@ session，不要求 pane 已经存在。只在 frame run 之前调用：已经 g
                           :command-table document-surface-table)
     ()
   (let ((pane (document-surface-current-pane)))
-    (when pane (document-surface-scroll pane 480))))
+    (when pane (document-surface-page pane :down))))
 
 (define-internal-command (com-document-surface-page-up
                           :name "Scroll document page up"
                           :command-table document-surface-table)
     ()
   (let ((pane (document-surface-current-pane)))
-    (when pane (document-surface-scroll pane -480))))
+    (when pane (document-surface-page pane :up))))
 
 (define-internal-command (com-document-surface-scroll-top
                           :name "Scroll document to top"
                           :command-table document-surface-table)
     ()
+  "Home：光标到文档开头并滚到顶。只滚视图会把光标留在原处，下一次方向键又把视图
+拽回光标（`DOCUMENT-SURFACE-GOTO-POSITION`）。"
   (let ((pane (document-surface-current-pane)))
-    (when pane (document-surface-scroll-to pane 0))))
+    (when pane
+      (document-surface-goto-position
+       pane (eikonal.document:make-document-position 0 0) :direction :up))))
 
 (define-internal-command (com-document-surface-scroll-bottom
                           :name "Scroll document to bottom"
                           :command-table document-surface-table)
     ()
+  "End：光标到文档末尾并滚到底（同上的另一半）。"
   (let ((pane (document-surface-current-pane)))
-    (when pane (document-surface-scroll-to pane most-positive-fixnum))))
+    (when pane
+      (let* ((session (document-surface-session pane))
+             (document (and session (base:session-document session))))
+        (when document
+          (document-surface-goto-position
+           pane (eikonal.document:document-end-position document)
+           :direction :down))))))
 
 (define-internal-command (com-document-surface-up
                           :name "Document caret up"

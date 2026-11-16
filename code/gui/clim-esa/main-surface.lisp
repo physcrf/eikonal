@@ -176,8 +176,8 @@ MODE 必须是 document-editable（txt/md 等）；返回 frame。已经开着�
 ;;; ---------------------------------------------------------------------------
 ;;;
 ;;; C-x C-v 只换**当前窗格**的 session：可编辑 session ↔ 只读 line view（同一块
-;;; document-surface-pane）。命令表临时切到 main-document-surface-table，Esc / C-c C-r
-;;; 换回 line view；line view 始终是逃生口。
+;;; document-surface-pane）。命令表临时切到 main-document-surface-table：Esc 开/收聊天
+;;; 面板，C-c C-r 换回 line view（line view 始终是逃生口，它自己的 Esc 再回 surface）。
 
 (eikonal.clim:define-command-table main-document-surface-table
   :inherit-from (document-editor))
@@ -328,7 +328,7 @@ T8d 之后主窗格从开窗起就是 surface，所以多数情况下这里只�
         (let ((surface (install-main-document-surface frame window session)))
           (when surface
             (mini:display-message
-             "已切到 document surface；Esc / C-c C-r 回 line view"))
+             "已切到 document surface；C-c C-r 回 line view（Esc 开/收聊天面板）"))
           surface)))))
 
 (defun open-tree-main-surface (path)
@@ -361,7 +361,7 @@ T8d 之后主窗格从开窗起就是 surface，所以多数情况下这里只�
             (if surface
                 (progn
                   (mini:display-message
-                   "打开 ~a：document surface；Esc / C-c C-r 回 line view"
+                   "打开 ~a：document surface；C-c C-r 回 line view（Esc 开/收聊天面板）"
                    (file-namestring path))
                   (base:make-object path :kind :file))
                 (open-tree-document-path path))))
@@ -410,13 +410,15 @@ T8b-2a：不再创建 text-pane、不再复制源码镜像缓冲区 —— line 
        :scroll 0)
       ;; 已 graft 的 frame 换表会触发菜单栏重建（离屏 frame 会报 NO-APPLICABLE-METHOD），
       ;; SYNC-COMMAND-TABLE 因此可能被 with-noted-errors 吞掉；这里直接按只读 session 定表。
+      ;; 用 line view 自己的表（Esc 回 surface），不是只读窗口的 DOCUMENT-SURFACE-TABLE
+      ;; —— 后者的 Esc 是关窗，见 MAIN-LINE-VIEW-TABLE。
       (setf (eikonal.clim:frame-command-table frame)
             (eikonal.clim:find-command-table
-             'eikonal.editor.base::document-surface-table))
+             'eikonal.editor.base::main-line-view-table))
       (unless keep-auto
         (setf (frame-main-surface-auto-p frame) nil))
       (with-noted-errors ("return-main-document-surface:425") (eikonal.clim:redisplay-frame-pane frame pane :force-p t))
-      (mini:display-message "已回到 line view")
+      (mini:display-message "已回到 line view（Esc / C-x C-v 切回 surface）")
       (or (frame-main-surface-fallback-buffer frame) document))))
 (define-internal-command (com-toggle-main-document-surface
                           :name "Toggle main document surface"

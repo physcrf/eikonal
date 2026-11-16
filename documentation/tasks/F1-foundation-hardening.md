@@ -15,7 +15,7 @@ F1 的出口不是“又加了功能”，而是：**7 天 nightly 全绿、4 �
 | --- | --- |
 | `.eik` 后缀退役，`.eikon` 唯一页面格式 | `96b1a07b`；API 360（现 361）；`check-file-io` / `check-document-page` |
 | 关闭 modified 缓冲区前 Save/Discard/Cancel | `ae14bb0d`、`f104369f`；`check-buffer-switch` 47 项，真 frame Cancel/Discard |
-| `.md` / `.eikon` 树文档自动保存 + sidecar 恢复 | `ae14bb0d`、`395a7f40`；`check-main-surface` 121 项，含 sidecar → 独立 frame |
+| `.md` / `.eikon` 树文档自动保存 + sidecar 恢复 | `ae14bb0d`、`395a7f40`；`check-main-surface` 121 → 128 项，含 sidecar → 独立 frame |
 | 关窗前再拍一次 + v1 快照兼容 | `ae14bb0d`；`autosave.md` |
 | 变异自检 36/36 | `8d8b28a2` 报告；新增关闭确认/树快照/format/v1/save 返回值 5 颗 + 独立 frame 扫描/关窗 2 颗 + Close buffer 空当前缓冲区 1 颗 |
 | `markdown-surface` 并行 flake 串行化 | `f104369f`；之后 `--jobs 8` 0 重跑 |
@@ -23,7 +23,7 @@ F1 的出口不是“又加了功能”，而是：**7 天 nightly 全绿、4 �
 | 恢复演练 | 2026-11-14：184s / 复跑 192s，0 卡点（修了无 `.git` 副本上的 structure 依赖；以日志为准） |
 
 基线（2026-11-16）：`--full --jobs 4` = **143/143，0 重试**（默认 `--jobs 8` 在本机两个
-raster/window 审计上卡过）；`check-main-surface` 121 项；`nightly --status` = 1/7；
+raster/window 审计上卡过）；`check-main-surface` 121 → 128 项；`nightly --status` = 1/7；
 运行时 API **15**，`eikonal.api` 导出 **361**。
 
 ## 2. 冻结面

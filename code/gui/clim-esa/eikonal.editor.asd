@@ -41,6 +41,7 @@
                (:file "document-surface-scroll")
                (:file "document-surface-paint")
                (:file "document-surface-hit-test")
+               (:file "document-surface-paging")
                (:file "document-surface-commands")
                (:file "document-surface-motion")
                ;; 词位移命令入口（WB1 Stage 2）：C-左/右、C-S-左/右、M-@ 与 M-d/M-BS 共用

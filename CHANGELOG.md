@@ -5,6 +5,46 @@
 
 ## 未发布
 
+- **翻页不再把光标留在原处；思考时移光标不再排队**（用户 2026-11-16 报三处）：
+  - **翻页只滚视图、不动光标**：`PageUp` / `PageDown` 到顶之后光标还留在原处，下一次
+    方向键的 `ENSURE-CARET-VISIBLE` 把视图整个拽回光标 —— 看上去就是「翻到顶了，再按
+    一下上又回到底部」（反过来一样），以及「翻到顶了光标没在最上面」。新的
+    `DOCUMENT-SURFACE-PAGE` 让**视图和光标一起**翻一页（页高 = 窗格高 − 上下各一行，
+    不再写死 480）：翻到顶时光标也在顶上；光标本来在视口外就先夹回边缘；翻不动时把
+    光标送到文档头 / 尾（Emacs 的 beginning/end-of-buffer）。`Home` / `End` 同一处病，
+    一并改成「光标到文档头 / 尾」（`DOCUMENT-SURFACE-GOTO-POSITION`）。
+  - **翻页不停跟底**：聊天对话区跟底时下一片流式会把视图拽回底部。新增
+    `DOCUMENT-SURFACE-VIEW-SCROLLED`（滚轮/翻页/滚到顶底都通知），对话区据此停跟底。
+  - **流式刷新让路只看「有没有人在动」，不看焦点在哪块窗格**：
+    `DOCUMENT-SURFACE-CARET-MOVED` 的默认方法给**任何** surface 记时刻，
+    `CHAT-LIVE-REFRESH-INTERVAL-FOR-FOCUS` 只读 busy-p。以前只有输入框/对话区算
+    「人在动」，在**编辑区**按方向键时流式刷新仍是 60ms 一次整段重排（20~30ms/次），
+    按键排在重排后面，手停下队列还在走 —— 就是「思考的时候光标移动卡顿、之后还滑行」。
+  - 门禁：`check-main-surface` 124→128（翻页带光标、到顶在 0、到顶后方向键不拽走视图），
+    `check-chat-surface` +2（编辑区移光标也让路、对话区翻页停跟底）；两个审计各自
+    0 失败（全量门禁见提交信息）。
+
+- **编辑区的 Esc 不再退出 eikonal；编辑面板里 Esc 开/收聊天面板**（用户 2026-11-16 报
+  「Esc 连按三次退出」）：
+  - 病根：line view 的 session 只读，`%FOCUS-TARGET-EDITOR-TABLE` 落回只读窗口那张
+    `document-surface-table`，而它的 `Esc` 是 `com-document-surface-quit`（`frame-exit`），
+    本来是给**独立**只读文档窗口（`document-editor` / `document-window`）关窗用的。
+    于是编辑区里 `Esc` → 回 line view → 再 `Esc` 就把整个编辑器关掉，且不问存盘。
+  - 新的三级各归各位：聊天输入框 `Esc` 开/收编辑面板；**编辑面板 `Esc` 开/收聊天面板**
+    （`main-document-surface-table` 的 `Esc` 从 `return-main-surface` 改成
+    `toggle-chat-panel`，两种键形都绑 —— 只绑 `:escape` 时合成 `#\Escape` 会继承到关窗）；
+    line view `Esc` 回可编辑 surface。没有任何一级在换视图之后还留着「下一步是关窗口」。
+  - 进 line view 的正路仍是 `C-c C-r` / `C-x C-v`（两处提示同步改成
+    「C-c C-r 回 line view（Esc 开/收聊天面板）」）。
+  - 新增 `main-line-view-table`（继承 `document-surface-table`，只覆盖 `Esc`）：
+    `Esc` 走 `main-line-view-resume-editing` 回到可编辑 surface；只读文档窗口仍按 `Esc`
+    关窗。`return-main-document-surface` 的 frame 表改指这张表，提示改成
+    「已回到 line view（Esc / C-x C-v 切回 surface）」。
+  - 门禁：`check-main-surface` 121→124（编辑面板 / line view 的 frame 表与焦点表 `Esc`
+    都不再是 `com-document-surface-quit`），`check-keybindings` +4（`main-document-surface-table`
+    与 `main-line-view-table` 各查静态键位 + 真键盘 `:ESCAPE`）。`chat.md` /
+    `mode-system.md` / `status.md` / `command-layer.md` 同步。
+
 - **文档对账（2026-11-16）**：`status.md` 的最近门禁/能力矩阵（空行、列表/水平线/块缩进、
   smart-case、CJK 避头点、surface 粘贴对象）、`soft-wrap.md` 的 CJK 禁则、`typesetting.md`
   的块/空行口径、`mode-system.md` 的 `C-y` 描述、F1 基线与 API 361、文档索引与审计索引

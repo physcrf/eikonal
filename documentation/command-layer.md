@@ -101,6 +101,7 @@
 | `query-replace` / `query-replace-regexp` | `com-query-replace*` | `M-r` / `M-q` |
 | `open-object` / `revert-buffer` / `write-file` | `com-open-object` … | `C-M-o` / `C-x C-r` / `C-x C-w` |
 | `toggle-editor` / `toggle-read-only` / `toggle-chat-panel` | `com-toggle-*` | `C-x e` / `C-x C-q` / `ESC` |
+| `return-main-surface` / `toggle-main-document-surface` / `main-line-view-resume-editing` | `com-return-main-surface` / `com-toggle-main-document-surface` / `com-main-line-view-resume-editing` | `C-c C-r` / `C-x C-v` / `ESC`（line view 回 surface；surface 里 `ESC` 是 `toggle-chat-panel`） |
 | `set-font-size` | `com-set-font-size` | `C-+` / `C--` / `C-0` |
 | `save-buffer` | `com-save-buffer` | `C-x C-s`（普通函数改名为 `save-buffer-file`） |
 | `execute-extended-command` | `com-execute-extended-command` | `M-x` |

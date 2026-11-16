@@ -60,6 +60,23 @@
         do (sleep 0.05))
   process)
 
+(defun escape-command-name (table)
+  "TABLE（含继承）里真键盘 :ESCAPE 落到哪条命令，NIL 表示没绑定。
+
+盯住「Esc 不退出编辑器」：SDL2 的编辑键只发键名、没有字符，所以用真键盘事件查，
+不用 (#\\Escape) 那种字符手势。"
+  (let* ((tbl (and table (ignore-errors (eikonal.clim:find-command-table table))))
+         (event (make-instance 'eikonal.clim:key-press-event
+                               :sheet nil :x 0 :y 0
+                               :key-name :escape :key-character nil
+                               :modifier-state 0))
+         (item (and tbl
+                    (ignore-errors
+                      (eikonal.clim:find-keystroke-item event tbl :errorp nil)))))
+    (and item
+         (eq (eikonal.clim:command-menu-item-type item) :command)
+         (first (eikonal.clim:command-menu-item-value item)))))
+
 (defun session-caret-line-column (session)
   (let* ((document (eikonal.base:session-document session))
          (caret (eikonal.base:view-state-caret
@@ -484,6 +501,16 @@
                     (string= (eikonal.base:buffer-text buffer)
                              "helloXhello main")
                     (format nil "~s" (eikonal.base:buffer-text buffer)))
+             ;; 用户 2026-11-16：编辑面板里的 Esc 改成开/收聊天面板（不是回 line view，
+             ;; 更不是退出）。焦点表与 frame 表都得是这个答案。
+             (check "编辑面板的 Esc 是开/收聊天面板"
+                    (let ((table (eikonal.editor.base::%focus-target-editor-table
+                                  frame (eikonal.clim:frame-command-table frame))))
+                      (and (eq table
+                               (eikonal.clim:find-command-table
+                                'eikonal.editor.base::main-document-surface-table))
+                           (eq (escape-command-name table)
+                               'eikonal.editor.base::toggle-chat-panel))))
              (eikonal.editor.base::return-main-document-surface frame)
              (check "主 frame 回 line view（同一块 surface 换只读 session）"
                     (and (eikonal.editor.base::frame-main-surface-line-view-p frame)
@@ -493,13 +520,29 @@
                     (zerop (eikonal.document:document-position-offset
                             (eikonal.editor.base:document-surface-caret
                              (eikonal.editor.base::frame-main-surface-pane frame)))))
-             ;; 这里验的是 RETURN-MAIN-DOCUMENT-SURFACE 把 frame 的命令表换成只读表面表；
-             ;; 焦点在聊天输入框时 find-applicable-command-table 会返回输入框那张表，与
-             ;; 本条无关，所以直接看 frame 自己那张。
-             (check "回 line view 后命令表是只读表面表"
+             ;; 这里验的是 RETURN-MAIN-DOCUMENT-SURFACE 把 frame 的命令表换成 line view
+             ;; 自己的表；焦点在聊天输入框时 find-applicable-command-table 会返回输入框那张
+             ;; 表，与这条无关，所以直接看 frame 自己那张。
+             (check "回 line view 后命令表是 line view 表"
                     (eq (eikonal.clim:frame-command-table frame)
                         (eikonal.clim:find-command-table
-                         'eikonal.editor.base::document-surface-table)))
+                         'eikonal.editor.base::main-line-view-table)))
+             ;; 用户 2026-11-16 报的「Esc 连按三次退出」：line view 的 Esc 曾经落到
+             ;; COM-DOCUMENT-SURFACE-QUIT（FRAME-EXIT），第二下就把 eikonal 关掉。
+             ;; 现在 line view 的 Esc 是「回可编辑 surface」，而且焦点表（真正查表的那个
+             ;; 答案）与 frame 表都必须是它。
+             (check "line view 的 Esc 回可编辑 surface（不是退出 eikonal）"
+                    (eq (escape-command-name
+                         (eikonal.clim:frame-command-table frame))
+                        'eikonal.editor.base::main-line-view-resume-editing))
+             (check "line view 的焦点命令表 Esc 也不退出 eikonal"
+                    (let ((table (eikonal.editor.base::%focus-target-editor-table
+                                  frame (eikonal.clim:frame-command-table frame))))
+                      (and (eq table
+                               (eikonal.clim:find-command-table
+                                'eikonal.editor.base::main-line-view-table))
+                           (eq (escape-command-name table)
+                               'eikonal.editor.base::main-line-view-resume-editing))))
              (check "回 line view 后主 surface 槽仍指着那块窗格"
                     (typep (eikonal.editor.base::frame-main-surface-pane frame)
                            'eikonal.editor.base:document-surface-pane))
@@ -1130,6 +1173,72 @@
     (ignore-errors (wait-frame-process process))
     (ignore-errors
      (uiop:delete-directory-tree dir :validate t :if-does-not-exist :ignore))))
+
+;;; ---------------------------------------------------------------------------
+;;; 9b. 翻页：视图和光标一起走（用户 2026-11-16 报「翻到顶再按上又回到底部」）
+;;; ---------------------------------------------------------------------------
+
+(let* ((text (with-output-to-string (out)
+               (dotimes (i 120) (format out "page line ~d~%" i))))
+       (buffer (text-mode-buffer text))
+       (frame (eikonal.clim:make-application-frame
+               'eikonal.editor.base::eikonal))
+       (process (eikonal.clim.sys:make-process
+                 (lambda () (eikonal.clim:run-frame-top-level frame))
+                 :name "audit main surface paging")))
+  (unwind-protect
+       (progn
+         (loop repeat 100
+               until (eikonal.editor.base::editor-window frame)
+               do (sleep 0.1))
+         (loop repeat 100
+               until (ignore-errors (eikonal.clim:frame-panes frame))
+               do (sleep 0.1))
+         (sleep 0.5)
+         (setf (eikonal.esclados.utils:name buffer) "page-probe")
+         (let ((eikonal.clim:*application-frame* frame))
+           (eikonal.editor.base::show-buffer buffer frame))
+         (sleep 0.3)
+         (let* ((pane (eikonal.editor.base::frame-main-surface-pane frame))
+                (session (and pane (eikonal.editor.base:document-surface-session pane))))
+           (when (and pane session)
+             (let ((eikonal.clim:*application-frame* frame))
+               (eikonal.editor.base:document-surface-set-caret
+                pane (eikonal.document:make-document-position 0 0))
+               (eikonal.editor.base::document-surface-ensure-caret-visible pane)
+               ;; 光标留在开头，视图翻到底：光标必须被带进视口（不再被落下）。
+               (dotimes (i 20)
+                 (eikonal.editor.base::document-surface-page pane :down))
+               (check "翻页把光标一起带走（光标仍在视口里）"
+                      (eikonal.editor.base::document-surface-caret-in-viewport-p pane)
+                      (format nil "caret=~s scroll=~s"
+                              (eikonal.editor.base:document-surface-caret pane)
+                              (eikonal.base:view-state-scroll
+                               (eikonal.base:session-view-state session))))
+               ;; 再一路翻回顶端，然后按一下「上」：视图不许被光标拽走。
+               (dotimes (i 30)
+                 (eikonal.editor.base::document-surface-page pane :up))
+               (let ((scroll-at-top (eikonal.base:view-state-scroll
+                                     (eikonal.base:session-view-state session))))
+                 (check "翻到顶端时视图在 0"
+                        (zerop scroll-at-top)
+                        (format nil "scroll=~s" scroll-at-top))
+                 (check "翻到顶端时光标在文档开头"
+                        (equalp (eikonal.editor.base:document-surface-caret pane)
+                                (eikonal.document:make-document-position 0 0))
+                        (format nil "caret=~s"
+                                (eikonal.editor.base:document-surface-caret pane)))
+                 (eikonal.editor.base::document-surface-move-caret pane :down)
+                 (check "翻到顶后按方向键不把视图拽到底"
+                        (< (eikonal.base:view-state-scroll
+                            (eikonal.base:session-view-state session))
+                           200)
+                        (format nil "scroll=~s"
+                                (eikonal.base:view-state-scroll
+                                 (eikonal.base:session-view-state session)))))))))
+    (ignore-errors (eikonal.clim:frame-exit frame))
+    (sleep 0.5)
+    (ignore-errors (wait-frame-process process))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 汇总

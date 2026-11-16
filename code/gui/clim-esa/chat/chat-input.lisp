@@ -926,12 +926,11 @@ EXECUTE-FRAME-COMMAND 会排队，由命令循环接走，见 QUESTIONS.LISP 里
 ;;; 这里只剩「编辑完把 buffer point 对齐、把光标滚进可见区、重画输入框」。
 
 (defmethod document-surface-caret-moved ((pane chat-input-pane) direction)
-  "输入框里移光标也算「人在动」，流式刷新先让路（同 CHAT-INPUT-AFTER-EDIT）。"
+  "输入框里移光标也算「人在动」，流式刷新先让路（同 CHAT-INPUT-AFTER-EDIT）。
+
+时刻由默认方法记（`DOCUMENT-SURFACE-PANE`），这里只留这条特化当文档锚点。"
   (declare (ignore direction))
-  (let ((frame (with-noted-errors ("document-surface-caret-moved:764")
-                  (eikonal.clim:pane-frame pane))))
-    (when (typep frame 'eikonal)
-      (setf (frame-chat-caret-activity-at frame) (get-internal-real-time)))))
+  (call-next-method))
 
 (defun chat-input-after-edit (frame)
   "编辑之后：光标跟着走、重画输入框。"

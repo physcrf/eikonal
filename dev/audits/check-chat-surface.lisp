@@ -241,9 +241,28 @@
              (setf (eikonal.editor.base::frame-chat-focus frame) :transcript)
              (check "对话区刚动过：流式刷新降到 250ms"
                     (= 0.25 (eikonal.editor.base::chat-live-refresh-interval frame)))
-             (setf (eikonal.editor.base::frame-chat-caret-activity-at frame)
-                   old-activity
-                   (eikonal.editor.base::frame-chat-focus frame) nil))
+             ;; 用户 2026-11-16：编辑区里移光标也要让流式刷新让路 —— 整段重排占的是
+             ;; 同一个 frame 线程，以前只认输入框/对话区，思考期间在编辑区按方向键
+             ;; 照样一按一卡、手停下还在滑行。
+             (setf (eikonal.editor.base::frame-chat-focus frame) nil
+                   (eikonal.editor.base::frame-chat-caret-activity-at frame)
+                   (get-internal-real-time))
+             (check "编辑区里刚移过光标：流式刷新同样降到 250ms"
+                    (= 0.25 (eikonal.editor.base::chat-live-refresh-interval frame)))
+             (setf (eikonal.editor.base::frame-chat-focus frame) :transcript
+                   (eikonal.editor.base::frame-chat-caret-activity-at frame)
+                   old-activity))
+           ;; 翻页也要停跟底：否则下一片流式把视图拽回底部（用户 2026-11-16 报）。
+           (let ((pane (eikonal.editor.base::chat-surface-pane frame)))
+             (when pane
+               (setf (eikonal.editor.base::chat-transcript-surface-follow-p pane) t)
+               (eikonal.editor.base::document-surface-page pane :up)
+               (check "对话区翻页停跟底"
+                      (not (eikonal.editor.base::chat-transcript-surface-follow-p pane)))
+               ;; 还原：后面的像素/增量比较要的是「跟底」那个初始态。
+               (setf (eikonal.editor.base::chat-transcript-surface-follow-p pane) t)
+               (eikonal.editor.base::chat-transcript-surface-scroll-bottom pane)
+               (eikonal.editor.base::document-surface-refresh pane)))
            (remhash frame eikonal.editor.base::*chat-live-refresh-times*)
            (let ((before (get-internal-real-time)))
              (let ((eikonal.clim:*application-frame* frame))

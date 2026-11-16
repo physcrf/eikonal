@@ -65,7 +65,18 @@ LINE-BREAK 内部的 `(1,1)`）不会躺进 view state 等读侧去猜。"
 默认不做事。聊天面板用它做两件事：往上走就停跟底，以及给流式刷新让路。")
   (:method ((pane t) direction)
     (declare (ignore pane direction))
-    nil))
+    nil)
+  (:method ((pane document-surface-pane) direction)
+    "任何 surface 上移光标都算「人在动」：流式刷新据此让路（见 `CHAT-CARET-BUSY-P`）。
+
+以前只有聊天输入框/对话区记这个时刻，于是**在编辑区**按方向键时流式刷新仍是 60ms
+一次整段重排（20~30ms/次）：按键排在重排后面，一按一卡；手停下来时队列里还有一串
+键在走，看上去就是光标「滑行」（用户 2026-11-16 报的「思考的时候光标移动卡顿」）。"
+    (declare (ignore direction))
+    (let ((frame (with-noted-errors ("document-surface-caret-moved:activity")
+                    (eikonal.clim:pane-frame pane))))
+      (when (typep frame 'eikonal)
+        (setf (frame-chat-caret-activity-at frame) (get-internal-real-time))))))
 
 (defun document-surface-caret-boundary-p (pane)
   "光标是否正好落在**软换行边界**上（同一个 offset 既是上一行行尾、又是下一行行首）。"

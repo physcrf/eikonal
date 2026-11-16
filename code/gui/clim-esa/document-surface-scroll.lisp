@@ -6,6 +6,35 @@
 ;;; 滚动
 ;;; ---------------------------------------------------------------------------
 
+(defgeneric document-surface-view-scrolled (pane)
+  (:documentation
+   "视图被**用户**滚过之后的通知（滚轮、翻页、滚到顶/底）。默认不做事。
+
+聊天对话区用它停跟底：跟底时下一片流式会把视图拽回底部，读者刚翻上去的一页就没了
+（`document-surface-caret-moved` 只管光标；翻页以前不经过它，所以「翻上去又被拉回底部」
+一直修不掉，用户 2026-11-16 报）。")
+  (:method ((pane t))
+    (declare (ignore pane))
+    nil))
+
+(defun document-surface-view-height (pane)
+  "窗格的可视高度（像素）；量不出来给 0。
+
+用 `WITH-NOTED-ERRORS` 而不是 `IGNORE-ERRORS`：这个文件在吞错棘轮上有上限
+（只减不增），多一处就得给 allowlist 加数 —— 项目规矩是不加。"
+  (or (with-noted-errors ("document-surface-view-height")
+        (round (eikonal.clim:bounding-rectangle-height pane)))
+      0))
+
+(defun document-surface-line-step (layout)
+  "一行按多高算；版面还没有行时给 40。翻页留边、页高都用它。"
+  (let* ((lines (and layout (eikonal.typesetting:layout-lines layout)))
+         (height (and lines
+                      (plusp (length lines))
+                      (eikonal.typesetting:box-height (aref lines 0)))))
+    (or (and height (plusp height) height)
+        40)))
+
 (defun document-surface-scroll-limit (pane)
   (let* ((layout (document-surface-layout pane))
          (content-height (and layout
@@ -24,6 +53,7 @@
       (let ((new (max 0 (min (document-surface-scroll-limit pane) position))))
         (setf (base:view-state-scroll state) new)
         (document-surface-refresh pane)
+        (document-surface-view-scrolled pane)
         ;; 重画会按当时的窗格高度再夹一次；返回真正生效的值，而不是夹之前的猜测。
         (base:view-state-scroll state)))))
 

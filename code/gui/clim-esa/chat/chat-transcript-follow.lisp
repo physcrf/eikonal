@@ -213,6 +213,22 @@ SKIP-GROUP-HEADER 为真时跳过打头的 `:GROUP-HEADER` 行（展开的过程
                (eikonal.base:session-view-state session))
               (eikonal.document:document-end-position document))))
     pane))
+(defmethod document-surface-view-scrolled ((pane chat-transcript-surface-pane))
+  "读者自己翻页/滚轮/滚到顶底：离开底部就停跟底。
+
+跟底时下一片流式刷新会把视图拽回底部 —— 翻页以前只改滚动量、不经过光标通知，于是
+「按 PageUp 翻上去，下一步又回到底部」（用户 2026-11-16 报）。滚轮那条路本来就在
+`CHAT-SURFACE-SCROLL-BY` 里停了跟底；翻页现在走这里。
+
+**已经贴在底部就不动跟底**：End / 滚到底之后应该继续跟新消息，不该因为「用户滚过」
+把跟底关掉。"
+  (let* ((session (document-surface-session pane))
+         (state (and session (eikonal.base:session-view-state session)))
+         (scroll (and state (eikonal.base:view-state-scroll state)))
+         (limit (document-surface-scroll-limit pane)))
+    (unless (and scroll limit (>= scroll (max 0 (1- limit))))
+      (setf (chat-transcript-surface-follow-p pane) nil))))
+
 (defun maybe-enable-chat-transcript-surface (frame)
   "主聊天面板有会话时把 surface 接上并标记 active；没有 scroller 时什么都不做。
 
