@@ -1252,6 +1252,21 @@
                         (format nil "scroll=~s"
                                 (eikonal.base:view-state-scroll
                                  (eikonal.base:session-view-state session))))
+                 ;; 用户 2026-11-16 反复怀疑「两套光标」：走 20 步，view-state
+                 ;; caret 的行号必须一直等于 buffer point 的行号。
+                 (let ((mismatch nil))
+                   (dotimes (i 20)
+                     (eikonal.editor.base::document-surface-move-caret
+                      pane (if (evenp i) :down :up))
+                     (let ((caret-line
+                             (nth-value 0 (session-caret-line-column session)))
+                           (point-line (eikonal.editor.base::current-line-number
+                                        buffer)))
+                       (unless (eql caret-line point-line)
+                         (setf mismatch (list i caret-line point-line)))))
+                   (check "20 次方向键后 caret 行始终等于 point 行"
+                          (null mismatch)
+                          (format nil "mismatch=~s" mismatch)))
                  ;; 用户 2026-11-16 报「到顶部继续按上回到底部，反过来也是」。
                  ;; 光标在首/末行再按同方向必须停住，不能环绕。
                  (let ((start (eikonal.document:make-document-position 0 0))
