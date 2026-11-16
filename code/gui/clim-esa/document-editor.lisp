@@ -726,8 +726,7 @@ C-x C-w 的公共部分：命令层只负责读路径，写盘与名字由这里
          (fragment (eikonal.document:document-fragment document range)))
     (base:kill-ring-push fragment)
     (base:session-edit session :delete-text :range range)
-    (setf (base:view-state-caret (base:session-view-state session))
-          caret-after)
+    (eikonal.base::%session-note-caret session caret-after)
     (%document-editor-after-edit pane)
     fragment))
 

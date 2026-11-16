@@ -196,8 +196,8 @@ GUI 以前自己算扁平偏移/行列；undo/redo 等非 GUI 路径不会经过
          (end (eikonal.document:make-document-position (1+ index) 0)))
     (when state
       (base:ensure-document-operation session :select)
-      (setf (base:view-state-caret state) start
-            (base:view-state-selection state)
+      (eikonal.base::%session-note-caret session start)
+      (setf (base:view-state-selection state)
             (eikonal.document:make-document-range start end)
             (document-surface-mark pane) nil))
     start))

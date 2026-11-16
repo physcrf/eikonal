@@ -93,8 +93,8 @@ RETURN-BUFFER-FROM-DOCUMENT-SURFACE）。"
 
 (defun apply-view-state-to-session (session caret selection scroll)
   (let ((state (base:session-view-state session)))
-    (setf (base:view-state-caret state) caret
-          (base:view-state-selection state) selection
+    (eikonal.base::%session-note-caret session caret)
+    (setf (base:view-state-selection state) selection
           (base:view-state-scroll state) (or scroll 0)))
   session)
 
