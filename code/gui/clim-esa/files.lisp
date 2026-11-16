@@ -471,6 +471,12 @@ MAKE-FILE-BUFFER，正文是真读进来的。"
     (when (and (typep frame 'eikonal)
                (not (frame-editor-visible-p frame)))
       (set-editor-visible frame t))
+    ;; 从 dired/临时页打开一个**文件**：先关掉临时页，恢复原来的 session 和布局，
+    ;; 否则文件会顶掉临时页，但临时页状态还挂着，下一次 Esc 又把文件换回去。
+    (when (and (not (base:directory-pathname-p path))
+               (fboundp 'temporary-document-open-p)
+               (temporary-document-open-p frame))
+      (close-temporary-document frame))
     ;; 已注册的 tree 文档内容真相是 document tree：先走 document surface，
     ;; 不造普通文本标签页。核心不知道具体后缀；`.eikon` 由 eikon 包注册。
     (when (and (not (base:directory-pathname-p path))
@@ -489,7 +495,12 @@ MAKE-FILE-BUFFER，正文是真读进来的。"
     ;; 目录进 dired（设计见 documentation/dired.md）：dired 未加载时保留旧的目录
     ;; 锚点标签页路径。
     (when (base:directory-pathname-p path)
-      (let ((open (and (fboundp 'open-dired) (symbol-function 'open-dired))))
+      (let ((open (cond
+                    ((and (typep frame 'eikonal)
+                          (fboundp 'open-dired-page))
+                     (symbol-function 'open-dired-page))
+                    ((fboundp 'open-dired)
+                     (symbol-function 'open-dired)))))
         (when open
           (let ((result (funcall open path)))
             (refresh-info-panes frame)

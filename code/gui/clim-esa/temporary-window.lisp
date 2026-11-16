@@ -56,6 +56,8 @@
 的缓冲区），再开这一个。"
   (unless (and buffer (typep frame 'eikonal))
     (return-from open-temporary-window nil))
+  (when (temporary-document-open-p frame)
+    (close-temporary-document frame))
   (let ((existing (%temporary-window-of-frame frame)))
     (when (and existing (not (eq existing buffer)))
       (close-temporary-window existing frame)))
@@ -112,3 +114,116 @@
   nil)
 
 (base:add-hook base:buffer-closed-hook #'%temporary-window-forget-closed-buffer)
+
+;;; ---------------------------------------------------------------------------
+;;; 临时 document 页（dired 这类没有 buffer 的整页视图）
+;;; ---------------------------------------------------------------------------
+;;;
+;;; list-chats 的临时窗口以 buffer 为键；dired 的真相是 tree document/session，
+;;; 没有普通 buffer。这里用 frame 为键保存“打开前的整页状态”，把 session 装进主
+;;; surface，关闭时原样装回去。
+
+(defvar *temporary-document-states* (make-hash-table :test #'eq)
+  "FRAME -> 临时 document 页状态（一次一页）。")
+
+(defun temporary-document-open-p (frame)
+  (and frame (gethash frame *temporary-document-states*) t))
+
+(defun temporary-document-session (frame)
+  (getf (gethash frame *temporary-document-states*) :session))
+
+(defun %temporary-document-state (frame)
+  (gethash frame *temporary-document-states*))
+
+(defun close-temporary-document (frame)
+  "关闭 FRAME 上的临时 document 页，恢复打开前的 session/布局；返回关没关。"
+  (let ((state (%temporary-document-state frame)))
+    (unless state
+      (return-from close-temporary-document nil))
+    (remhash frame *temporary-document-states*)
+    (let ((pane (getf state :pane))
+          (old-session (getf state :old-session))
+          (old-tree (getf state :old-tree-document))
+          (old-fallback (getf state :old-fallback-buffer))
+          (old-line-view (getf state :old-line-view-p))
+          (old-original (getf state :old-original-session))
+          (old-auto (getf state :old-auto-p))
+          (old-old-window (getf state :old-old-window))
+          (old-command (getf state :old-command-table))
+          (old-pretty (getf state :old-pretty-name))
+          (old-focus (getf state :old-focus)))
+      (%temporary-window-pop-owner frame)
+      (set-chat-visible frame (getf state :old-chat-visible))
+      (set-editor-visible frame (getf state :old-editor-visible))
+      (when pane
+        (install-main-document-surface
+         frame pane old-session
+         :tree-document old-tree :fallback-buffer old-fallback)
+        (setf (frame-main-surface-line-view-p frame) old-line-view
+              (frame-main-surface-original-session frame) old-original
+              (frame-main-surface-auto-p frame) old-auto
+              (frame-main-surface-old-window frame) old-old-window))
+      (setf (eikonal.clim:frame-command-table frame) old-command
+            (eikonal.clim:frame-pretty-name frame) old-pretty)
+      (when old-focus
+        (setf (focus-target frame) old-focus))
+      t)))
+
+(defun open-temporary-document (session frame &key command-table title)
+  "把 SESSION 作为整页临时 document 装进 FRAME 的主编辑区；返回 SESSION。
+
+与 `OPEN-TEMPORARY-WINDOW` 一样：一次只留一页，打开前关掉旧的；关闭时恢复
+打开前的 session、命令表、布局和焦点。COMMAND-TABLE 是这个页面自己的键位表
+（dired 用 `dired-table`）。"
+  (unless (and session (typep frame 'eikonal))
+    (return-from open-temporary-document nil))
+  (when (temporary-document-open-p frame)
+    (close-temporary-document frame))
+  (when (%temporary-window-of-frame frame)
+    (close-temporary-window (%temporary-window-of-frame frame) frame))
+  (let* ((pane (main-surface-current-pane frame))
+         (old-session (and pane (document-surface-session pane)))
+         (state (list :session session
+                      :pane pane
+                      :old-session old-session
+                      :old-tree-document (frame-main-surface-tree-document frame)
+                      :old-fallback-buffer (frame-main-surface-fallback-buffer frame)
+                      :old-line-view-p (frame-main-surface-line-view-p frame)
+                      :old-original-session (frame-main-surface-original-session frame)
+                      :old-auto-p (frame-main-surface-auto-p frame)
+                      :old-old-window (frame-main-surface-old-window frame)
+                      :old-command-table (eikonal.clim:frame-command-table frame)
+                      :old-pretty-name (eikonal.clim:frame-pretty-name frame)
+                      :old-chat-visible (frame-chat-visible-p frame)
+                      :old-editor-visible (frame-editor-visible-p frame)
+                      :old-focus (focus-target-kind (focus-target frame)))))
+    (setf (gethash frame *temporary-document-states*) state)
+    (set-chat-visible frame nil)
+    (set-editor-visible frame t)
+    (install-main-document-surface
+     frame (editor-window frame) session
+     :tree-document (eikonal.base:session-document session))
+    (setf (eikonal.clim:frame-pretty-name frame)
+          (or title (eikonal.clim:frame-pretty-name frame)))
+    (push-focus-owner frame :temporary :pane (editor-window frame))
+    (setf (focus-target frame) :editor)
+    (eikonal.clim:redisplay-frame-pane frame (editor-window frame) :force-p t)
+    ;; REDISPLAY 会按 session 的 mode 重新 sync 命令表；页面自己的表必须最后设。
+    (when command-table
+      (setf (eikonal.clim:frame-command-table frame)
+            (eikonal.clim:find-command-table command-table)))
+    session))
+
+(defun close-temporary-page (frame)
+  "关掉 FRAME 上当前的临时页（document 或 buffer），返回关没关。"
+  (cond
+    ((temporary-document-open-p frame)
+     (close-temporary-document frame))
+    ((%temporary-window-of-frame frame)
+     (close-temporary-window (%temporary-window-of-frame frame) frame)
+     t)
+    (t nil)))
+
+;;; owner 栈里只记 KIND，不记对象；弹出时保持与 push 对称。
+(defun %temporary-window-pop-owner (frame)
+  (pop-focus-owner frame :temporary))

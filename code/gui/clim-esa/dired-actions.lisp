@@ -233,11 +233,14 @@
                       :command-table global-table)
     ()
   "dired 里跳到父目录并落在当前目录；文件缓冲区里跳到父目录并落在该文件。"
-  (let ((dired (dired-current)))
+  (let ((dired (dired-current))
+        (frame eikonal.clim:*application-frame*))
     (if dired
         (let* ((directory (dired-document-directory dired))
                (parent (uiop:pathname-parent-directory-pathname directory)))
-          (open-dired parent :caret-on (dired-name-of-directory directory)))
+          (if (dired-page-p frame)
+              (open-dired-page parent :caret-on (dired-name-of-directory directory))
+              (open-dired parent :caret-on (dired-name-of-directory directory))))
         (let* ((buffer (current-buffer))
                (path (and buffer (ignore-errors (buffer-filepath buffer)))))
           (multiple-value-bind (directory caret-on) (dired-jump-target path)
@@ -245,6 +248,8 @@
               ((null directory)
                (eikonal.esclados.minibuffer:display-message
                 "当前缓冲区没有文件路径。"))
+              ((typep frame 'eikonal)
+               (open-dired-page directory :caret-on caret-on))
               (t (open-dired directory :caret-on caret-on))))))))
 
 (define-user-command (dired
@@ -262,7 +267,9 @@
       (let ((directory (uiop:ensure-directory-pathname
                         (uiop:parse-native-namestring input))))
         (if (uiop:directory-exists-p directory)
-            (open-dired directory)
+            (if (typep frame 'eikonal)
+                (open-dired-page directory)
+                (open-dired directory))
             (eikonal.esclados.minibuffer:display-message "没有这个目录：~a"
                                                          input))))))
 

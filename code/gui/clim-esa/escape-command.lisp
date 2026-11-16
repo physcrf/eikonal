@@ -46,9 +46,8 @@ Esc 永远只处理「最上面那一层」，不会从输入框一步退到 fra
           (com-help-quit)
           'com-help-quit)
          (:temporary
-          (let ((buffer (%escape-temporary-buffer frame)))
-            (close-temporary-window buffer frame)
-            'close-temporary-window))
+          (close-temporary-page frame)
+          'close-temporary-page)
          (:chat-transcript
           (com-chat-focus-input)
           'com-chat-focus-input)

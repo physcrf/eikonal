@@ -1,6 +1,6 @@
 # Dired（仿 Emacs 的目录编辑器）设计与实现规划
 
-> 状态：current（P0–P2 已完成、P3 部分）；最后核对：2026-11-14。
+> 状态：current（P0–P2 已完成、P3 部分）；最后核对：2026-11-16。
 >
 > **2026-10-31 实现备注**：显示形态改为 **document surface**（只读 session），不再用
 > fundamental view——T8 正要删后者。**P0 已完成**：`dired-ops`（列举/排序/行格式/
@@ -10,7 +10,12 @@
 > **P2 完成**：标记（`m`/`u`/`U`/`t`/`d`）、`x` 批量删除（确认 + 错误汇总，只删
 > 文件/链接/空目录）、`D` 立即删、`C` 复制、`R` 改名/移动（多选目标须为目录）、
 > `+` 建目录。**P3 基本完成**：`C-x C-j`（dired-jump）、`C-x C-f` 打开目录进 dired（`open-path`
-> 转 `open-dired`，dired 未加载时退回旧锚点标签页）。剩余鼠标、逐行着色、wdired。
+> 转 dired 临时页，dired 未加载时退回旧锚点标签页）。剩余鼠标、逐行着色、wdired。
+>
+> **2026-11-16**：用户入口 `C-x d` / `C-x C-j` / `C-x C-f` 打开目录改为**主 frame
+> 的临时整页**（像 list-chats）：编辑区铺满、聊天列收起，`q` / `Esc` 关闭并销毁，
+> 恢复打开前的 session/布局/命令表。`open-dired` 仍保留“独立 document-editor frame”
+> 作为内部/兼容入口，`check-dired` 的离屏 frame 段仍走它。
 >
 > **2026-11-04 复核；2026-11-10 按实现改写（本备注优先于下面正文）**：§2 与 §9 是
 > P0 前的设计基线与计划，**没有照此实现**；§3、§5、§6.2、§7、§10 已按当前实现
@@ -221,10 +226,10 @@ surface 在窗格边缘裁剪；没有横向滚动，表头给完整路径。
 
 | 键 | 行为 |
 | --- | --- |
-| `RET` | 目录 → 进入；文件 → `open-path`；坏链接 → 提示 |
+| `RET` | 目录 → 进入（替换当前临时页）；文件 → 关闭临时页后 `open-path`；坏链接 → 提示 |
 | `^` | 上一层，并把光标落在刚才那个子目录上 |
 | `n` / `p`，`↓` / `↑` | 下一条 / 上一条（逻辑行） |
-| `q` | 关闭 dired session |
+| `q` | 关闭临时页（独立 document-editor 入口则关窗） |
 | `g` | 重新读目录，保留光标所在条目与仍存在的标记 |
 | `m` | 标 `*`，下移一行 |
 | `u` | 取消当前标记，下移一行 |
@@ -281,12 +286,14 @@ surface 在窗格边缘裁剪；没有横向滚动，表头给完整路径。
 ## 8. 与现有系统的接缝
 
 1. **`open-path`**（[files.lisp](../code/gui/clim-esa/files.lisp)）：目标是目录且
-   `open-dired` 已加载时进 dired；否则退回原来的打开路径。
+   dired 已加载时进 dired 临时页（主 frame）；否则退回原来的打开路径。从 dired 页
+   打开文件会先关闭临时页，恢复原 session，再打开文件。
 2. **模式能力**：`dired-mode` 声明
    `(:document.read-only :selection :copy)`，`base:mode-document-capabilities` 是
    唯一判据；dired 不声明视图类，`dired-table` 继承 `document-surface-table`。
 3. **不是文件缓冲区**：dired 没有可写 buffer，也没有 `buffer-modified-p` /
-   `save-buffer` 语义；`C-x C-s` 没有内容可存。
+   `save-buffer` 语义；`C-x C-s` 没有内容可存。临时页的状态存在
+   `*TEMPORARY-DOCUMENT-STATES*`（frame 为键），关闭时恢复原 session。
 4. **刷新**：`g` 是唯一的重新读取入口；没有 `C-x C-r` 分支，也没有
    `note-buffer-saved` 之类的“保持未修改”仪式。
 5. **加载顺序**：`dired-ops` → `dired` → `dired-actions`，都在 `packages` 之后；

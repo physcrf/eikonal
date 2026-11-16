@@ -21,6 +21,18 @@
 (defun dired-current-session ()
   (current-document-session))
 
+(defun dired-frame-session (frame)
+  "FRAME 上的 dired session：独立 document-editor 或主 frame 的临时页。"
+  (cond
+    ((typep frame 'document-editor) (document-editor-session frame))
+    ((temporary-document-open-p frame) (temporary-document-session frame))
+    (t (let ((pane (and frame (main-surface-current-pane frame))))
+         (and pane (document-surface-session pane))))))
+
+(defun dired-page-p (frame)
+  "FRAME 是不是主 frame 里的临时 dired 页。"
+  (and frame (temporary-document-open-p frame)))
+
 (defun dired-current-entry ()
   "光标所在节点对应的条目；标题/空行给 NIL。"
   (let* ((dired (dired-current))
@@ -47,11 +59,15 @@
 (defun %dired-refresh-frame-pane (frame)
   (let ((pane (and frame (document-surface-pane-of-frame frame))))
     (when pane
-      (eikonal.clim:redisplay-frame-pane frame pane :force-p t))))
+      (eikonal.clim:redisplay-frame-pane frame pane :force-p t)
+      ;; REDISPLAY 会按 session mode 重 sync 命令表；dired 页每次重画后都要钉回自己的表。
+      (when (and (fboundp 'dired-page-p) (dired-page-p frame))
+        (setf (eikonal.clim:frame-command-table frame)
+              (eikonal.clim:find-command-table 'dired-table))))))
 
 (defun dired-goto-name (frame dired name)
   "把光标放到名字为 NAME 的条目；找不到不动。"
-  (let* ((session (and frame (document-editor-session frame)))
+  (let* ((session (and frame (dired-frame-session frame)))
          (state (and session (base:session-view-state session)))
          (node (and name (dired-entry-node-index dired name))))
     (when (and state node (< node (eikonal.document:document-node-count
@@ -81,6 +97,56 @@
         (dired-goto-name frame dired caret-on))
       frame)))
 
+(defun open-dired-page (directory &key (sort-key :name) reverse (details-p t)
+                                   (show-hidden-p t) caret-on)
+  "把 DIRECTORY 的 dired 打开成主 frame 的临时整页（关闭即销毁）。
+与独立 `OPEN-DIRED` 共用 DIRED-DOCUMENT/SESSION，只是装进主编辑区。"
+  (let* ((frame eikonal.clim:*application-frame*)
+         (root (uiop:ensure-directory-pathname directory))
+         (dired (dired-build-document root
+                                      :sort-key sort-key
+                                      :reverse reverse
+                                      :details-p details-p
+                                      :show-hidden-p show-hidden-p))
+         (document (dired-document-document dired))
+         (session (dired-session document)))
+    (setf (gethash document *dired-by-document*) dired)
+    (open-temporary-document
+     session frame
+     :command-table 'dired-table
+     :title (format nil "Dired ~a" (namestring root)))
+    (let* ((entries (dired-document-entries dired))
+           (target (or caret-on
+                       (and (plusp (length entries))
+                            (dired-entry-name (aref entries 0))))))
+      (when target
+        (dired-goto-name frame dired target)))
+    ;; REDISPLAY 会按 mode 重新 sync；dired 页的最后一步必须把表钉回 dired-table。
+    (setf (eikonal.clim:frame-command-table frame)
+          (eikonal.clim:find-command-table 'dired-table))
+    frame))
+
+(defun dired-rebuild-page (frame fresh name)
+  "临时 dired 页重列：换 session/文档，保留 frame 的临时页状态与命令表。"
+  (let* ((pane (main-surface-current-pane frame))
+         (session (dired-session (dired-document-document fresh)))
+         (document (eikonal.base:session-document session)))
+    (setf (gethash document *dired-by-document*) fresh)
+    (when pane
+      (eikonal.editor.base:document-surface-set-session pane session))
+    (setf (frame-main-surface-session frame) session
+          (frame-main-surface-tree-document frame) document
+          (eikonal.clim:frame-command-table frame)
+          (eikonal.clim:find-command-table 'dired-table))
+    (let ((state (gethash frame *temporary-document-states*)))
+      (when state
+        (setf (getf state :session) session)
+        (setf (gethash frame *temporary-document-states*) state)))
+    (dired-goto-name frame fresh name)
+    (setf (eikonal.clim:frame-command-table frame)
+          (eikonal.clim:find-command-table 'dired-table))
+    fresh))
+
 (defun dired-rebuild (frame &key sort-key (reverse :keep) (details-p :keep)
                                 (show-hidden-p :keep) caret-name)
   "按（新的）显示状态重列当前目录，保留光标所在条目。
@@ -107,11 +173,15 @@
              (new-document (dired-document-document fresh)))
         (setf (gethash new-document *dired-by-document*) fresh)
         (remhash (dired-document-document dired) *dired-by-document*)
-        (refresh-read-only-document-session frame new-document)
-        (when frame
-          (setf (eikonal.clim:frame-pretty-name frame)
-                (format nil "Dired ~a" (namestring directory))))
-        (dired-goto-name frame fresh name)
+        (cond
+          ((dired-page-p frame)
+           (dired-rebuild-page frame fresh name))
+          (t
+           (refresh-read-only-document-session frame new-document)
+           (when frame
+             (setf (eikonal.clim:frame-pretty-name frame)
+                   (format nil "Dired ~a" (namestring directory))))
+           (dired-goto-name frame fresh name)))
         fresh))))
 
 (defun dired-refresh (frame)
@@ -185,7 +255,10 @@
                           :name "Quit dired"
                           :command-table dired-table)
     ()
-  (eikonal.clim:frame-exit eikonal.clim:*application-frame*))
+  (let ((frame eikonal.clim:*application-frame*))
+    (if (dired-page-p frame)
+        (close-temporary-document frame)
+        (eikonal.clim:frame-exit frame))))
 
 (define-internal-command (com-dired-next
                           :name "Next dired entry"
