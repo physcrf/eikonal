@@ -297,6 +297,24 @@
                     (null (eikonal.editor.base::find-chats-buffer frame)))
              (check "q 关闭：聊天列还原"
                     (eikonal.editor.base::frame-chat-visible-p frame))
+             ;; ---- 临时窗口是**一种**概念，不只是一份清单（用户 2026-11-16） ------
+             (let ((again (eikonal.editor.base::chats-show frame))
+                   (other (eikonal.base:make-text-buffer-from-string "临时")))
+               (check "清单是一块临时窗口"
+                      (eikonal.editor.base::temporary-window-open-p again)
+                      (format nil "again=~s" again))
+               (eikonal.editor.base::open-temporary-window other frame)
+               (check "开第二个临时窗口：前一个被销毁（一次只留一个）"
+                      (and (not (eikonal.editor.base::temporary-window-open-p again))
+                           (null (eikonal.editor.base::find-chats-buffer frame))
+                           (eikonal.editor.base::temporary-window-open-p other))
+                      (format nil "chats=~s other=~s"
+                              (eikonal.editor.base::temporary-window-open-p again)
+                              (eikonal.editor.base::temporary-window-open-p other)))
+               (eikonal.editor.base::close-temporary-window other frame)
+               (check "关掉临时窗口：登记清空、聊天列还原"
+                      (and (not (eikonal.editor.base::temporary-window-open-p other))
+                           (eikonal.editor.base::frame-chat-visible-p frame))))
              ;; 收尾：把测试会话移出正常清单，别留在状态目录里
              (dolist (session (list a1 a2 b1))
                (eikonal.chat:chat-session-set-folder session :trash))))

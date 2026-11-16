@@ -5,6 +5,23 @@
 
 ## 未发布
 
+- **「临时窗口」立成一种概念**（用户 2026-11-16 问「目前还没有临时窗口这一种类吧」）：
+  - 确实没有。树里只有三种 frame：`eikonal`（主窗）、`document-editor`（一个 session
+    单独一窗）、`document-window`（只读查看器）；没有任何「一次性、关闭即销毁、占满
+    整页」的种类，`list-chats` 上一轮做的也还是主窗口里的一页。
+  - 新增 `TEMPORARY-WINDOW.LISP`：`open-temporary-window` / `close-temporary-window` /
+    `temporary-window-open-p`。语义是**整页 + 一次性 + 关闭销毁**：打开时收起聊天列、
+    铺满编辑区、焦点交给它并记下打开前的布局；关闭时**先还原布局再销毁缓冲区**
+    （反过来会先闪一下编辑区）。一次只留一块，后开的先把前一块连同缓冲区一起销毁。
+  - **不是另开顶层 frame**：这套 CLIM 没有 resize / maximize 的 API（SDL2 只处理
+    `:MAXIMIZED` 事件），新 frame 只能拿端口默认尺寸、占不满整页；要在主窗口里铺满，
+    只能走「聊天列 0 宽 + 编辑区整幅」这条（帮助页 `PLACE-HELP-FULL-WINDOW` 是同一件事
+    的另一份实现，以后可以收敛过来）。
+  - `list-chats` 改用它：`chats-show` → `open-temporary-window`，`q`/`Esc` →
+    `close-temporary-window`（删掉了原来的 `chats-enter-full-page` / `-leave-full-page`）。
+  - 自检：`check-chat-list` 39→42（清单是一块临时窗口 / 开第二块会销毁前一块 / 关闭后
+    登记清空且聊天列还原）0 失败。**未跑门禁**（按 2026-11-16 的规矩）。
+
 - **M-x 迷你缓冲里冒出「... is not a valid gesture name」**（用户 2026-11-16 报，之前也见过）：
   - 病根不在 M-x：块右键之外的 `C-h .` 那条 translator 用的是**序列手势**
     `((#\h :control) (#\.))`。这套 CLIM 的 translator 只支持**一个**手势，序列被原样存进

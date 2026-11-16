@@ -149,19 +149,11 @@
   (chats-message "对话清单已刷新"))
 
 (defun chats-quit-current (&optional (buffer (current-buffer)))
-  "q / Esc：关掉清单 —— 还原打开前的布局，再销毁这份一次性缓冲区。
+  "q / Esc：关掉清单这块**临时窗口** —— 还原打开前的布局，再销毁这份缓冲区。
 
-**顺序不能反**：先 CLOSE-BUFFER 会把编辑区换成别的缓冲区，用户先看到编辑区、等布局
-还原才回到聊天列（帮助页踩过同一个坑）。还原布局时顺手取回「打开前那块缓冲区」当
-替换目标，关完窗口就回到原来那一页。"
-  (let* ((frame (chats-frame))
-         (replacement (and frame (chats-leave-full-page frame buffer))))
-    (cond
-      (frame (close-buffer buffer frame
-                           :refresh-replacement nil
-                           :replacement replacement))
-      (t (close-buffer buffer)))
-    (chats-message "对话清单已关闭")))
+顺序与销毁语义都在 `CLOSE-TEMPORARY-WINDOW` 里；清单只是临时窗口的第一个用户。"
+  (close-temporary-window buffer (chats-frame))
+  (chats-message "对话清单已关闭"))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 命令

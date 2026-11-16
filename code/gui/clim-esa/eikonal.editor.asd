@@ -98,6 +98,8 @@
                (:file "windows")
                (:file "windows-layout")
                (:file "windows-tree")
+               ;; 临时窗口（整页、一次性、关闭销毁）：main-surface 与 chats 共用。
+               (:file "temporary-window")
                (:file "windows-ops")
                (:file "windows-commands")
                (:file "windows-events")

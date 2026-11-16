@@ -242,47 +242,12 @@ DOCUMENT/TRANSACTION.LISP），所以外层事务不是清单自己时就先挂�
 ;;; 一次性整页窗口
 ;;; ---------------------------------------------------------------------------
 ;;;
-;;; 用户 2026-11-16：清单应该是**一次性窗口，占满整页，关掉就销毁**，光标能移着选。
-;;; 以前它只是编辑区里的一块普通缓冲区：聊天列还在，字（以及 q）仍归聊天输入框，
+;;; 用户 2026-11-16：清单应该是**临时窗口，占满整页，关掉就销毁**，光标能移着选。
+;;; 以前它只是编辑区里一块普通缓冲区：聊天列还在，字（以及 q）仍归聊天输入框，
 ;;; 所以光标不动、q 关掉的也不是清单。
 ;;;
-;;; 打开：收起聊天列、放出编辑区、把焦点交给清单，并记下打开前的布局；
-;;; 关闭（q / Esc）：先还原布局再 CLOSE-BUFFER —— 反过来的话用户会先看到编辑区、等
-;;; 布局还原才回到聊天列（帮助页踩过同一个坑，见 *PENDING-HELP-QUIT*）。
-
-(defun chats-layout-state (buffer)
-  "(CHAT-VISIBLE EDITOR-VISIBLE 替换缓冲区)；不是本函数记的就给 NIL。"
-  (base:buffer-local-value buffer :chats-layout nil))
-
-(defun (setf chats-layout-state) (state buffer)
-  (setf (base:buffer-local-value buffer :chats-layout) state))
-
-(defun chats-enter-full-page (frame buffer)
-  "让清单占满整页：收起聊天列、放出编辑区、焦点交给清单；返回 BUFFER。
-
-只在第一次进入时记布局：重复 C-x l 不该把「已经收起的聊天列」记成原状。"
-  (unless (chats-layout-state buffer)
-    (let ((window (with-noted-errors ("chats-enter-full-page:editor-window")
-                    (editor-window frame))))
-      (setf (chats-layout-state buffer)
-            (list (frame-chat-visible-p frame)
-                  (frame-editor-visible-p frame)
-                  (and window (buffer-of-pane window))))))
-  (set-chat-visible frame nil)
-  (set-editor-visible frame t)
-  ;; 焦点必须交给清单：否则方向键和 q 都落在聊天输入框上（光标不动、q 关错缓冲区）。
-  (setf (focus-target frame) :editor)
-  buffer)
-
-(defun chats-leave-full-page (frame buffer)
-  "还原打开前的布局；返回该换回去的缓冲区（可能 NIL）。"
-  (let ((state (chats-layout-state buffer)))
-    (when state
-      (destructuring-bind (chat-visible editor-visible replacement) state
-        (setf (chats-layout-state buffer) nil)
-        (set-chat-visible frame chat-visible)
-        (set-editor-visible frame editor-visible)
-        replacement))))
+;;; 「临时窗口」本身是通用概念（`TEMPORARY-WINDOW.LISP`）：整页、一次性、关闭时先还原
+;;; 打开前的布局再销毁缓冲区；这里只负责「把清单装进去」与「关掉它」。
 
 (defun chats-show (&optional (frame eikonal.clim:*application-frame*))
   "打开对话清单（M-x list-chats / C-x l）：**一次性整页窗口**。
@@ -298,10 +263,8 @@ DOCUMENT/TRANSACTION.LISP），所以外层事务不是清单自己时就先挂�
          (buffer (ensure-chats-buffer frame)))
     (setf (chats-list-anchor buffer) anchor)
     ;; 面板跟着锚点走：清单自己的锚点就是它盯着的工作区（见 BUFFER-ANCHOR 的覆盖）。
-    (chats-enter-full-page frame buffer)
     (chats-render buffer)
-    (show-buffer buffer frame)
-    (setf (focus-target frame) :editor)
+    (open-temporary-window buffer frame)
     (mini:display-message
      "对话清单：↑↓ 选 · RET 打开 · n 新建 · r 重命名 · a 归档 · d 删除 · u 恢复 · TAB 范围 · g 刷新 · q 关闭")
     buffer))
