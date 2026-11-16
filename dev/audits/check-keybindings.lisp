@@ -173,6 +173,12 @@ MAP-OVER-COMMAND-TABLE-KEYSTROKES 只走**这张表自己的**按键，所以这
                   'eikonal.editor.base::com-focus-escape)
     (check-escape 'eikonal.editor.base::main-line-view-table
                   "line view Escape 走焦点分派"
+                  'eikonal.editor.base::com-focus-escape)
+    (check-escape 'eikonal.editor.base::document-surface-table
+                  "独立 document surface Escape 走焦点分派"
+                  'eikonal.editor.base::com-focus-escape)
+    (check-escape 'eikonal.editor.base::chats-table
+                  "对话清单 Escape 走焦点分派"
                   'eikonal.editor.base::com-focus-escape))
   (incf *failures* failures)
   (format t "~&@@@ 失败数 = ~d~%" failures))
@@ -208,6 +214,12 @@ MAP-OVER-COMMAND-TABLE-KEYSTROKES 只走**这张表自己的**按键，所以这
                  'eikonal.editor.base::com-focus-escape)
     (check-event 'eikonal.editor.base::main-line-view-table
                  "真键盘 :ESCAPE 匹配 line view（焦点分派）"
+                 'eikonal.editor.base::com-focus-escape)
+    (check-event 'eikonal.editor.base::document-surface-table
+                 "真键盘 :ESCAPE 匹配独立 document surface（焦点分派）"
+                 'eikonal.editor.base::com-focus-escape)
+    (check-event 'eikonal.editor.base::chats-table
+                 "真键盘 :ESCAPE 匹配对话清单（焦点分派）"
                  'eikonal.editor.base::com-focus-escape))
   (incf *failures* failures)
   (format t "~&@@@ 失败数 = ~d~%" failures))
