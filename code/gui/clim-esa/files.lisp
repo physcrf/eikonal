@@ -466,17 +466,21 @@ MAKE-FILE-BUFFER，正文是真读进来的。"
     (unless path
       (mini:display-message "没有这个路径：~a" input)
       (return-from open-path nil))
+    ;; 从 dired/临时页打开一个**文件**：先关掉临时页，恢复原来的 session 和布局，
+    ;; 否则文件会顶掉临时页，但临时页状态还挂着，下一次 Esc 又把文件换回去。
+    ;;
+    ;; **顺序不能反**：CLOSE-TEMPORARY-DOCUMENT 会把打开前的布局装回来，包括
+    ;; `:OLD-EDITOR-VISIBLE`。先 `SET-EDITOR-VISIBLE` 再关页，从「只聊天 → dired 页 →
+    ;; C-x C-f 开文件」这条路上，关页会把编辑区重新藏起来，文件装进看不见的窗格。
+    (when (and (not (base:directory-pathname-p path))
+               (fboundp 'temporary-document-open-p)
+               (temporary-document-open-p frame))
+      (close-temporary-document frame))
     ;; 开窗默认只显示聊天面板；C-x C-f / C-M-o / dired 打开文件时必须把编辑区
     ;; 放出来，否则文件被装进一个看不见的窗格（2026-11-16 GUI 审查 §1.2）。
     (when (and (typep frame 'eikonal)
                (not (frame-editor-visible-p frame)))
       (set-editor-visible frame t))
-    ;; 从 dired/临时页打开一个**文件**：先关掉临时页，恢复原来的 session 和布局，
-    ;; 否则文件会顶掉临时页，但临时页状态还挂着，下一次 Esc 又把文件换回去。
-    (when (and (not (base:directory-pathname-p path))
-               (fboundp 'temporary-document-open-p)
-               (temporary-document-open-p frame))
-      (close-temporary-document frame))
     ;; 已注册的 tree 文档内容真相是 document tree：先走 document surface，
     ;; 不造普通文本标签页。核心不知道具体后缀；`.eikon` 由 eikon 包注册。
     (when (and (not (base:directory-pathname-p path))

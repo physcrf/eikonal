@@ -319,6 +319,91 @@
     (sleep 0.3)
     (ignore-errors (uiop:delete-directory-tree root :validate t))))
 
+
+;;; ---------------------------------------------------------------------------
+;;; 主 frame 里的 dired 临时页：按键必须落到 dired-table
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 2026-11-16 回归：dired-mode 起初没有 :command-table，而按键分派只读
+;;; FIND-APPLICABLE-COMMAND-TABLE → FOCUS-TARGET，不读 FRAME-COMMAND-TABLE。
+;;; 页面于是落到 MAIN-LINE-VIEW-TABLE：RET / s / q / n 全无绑定 —— 只查表对象
+;;; 的审计（上面那些）看不见，必须按「页面 + applicable table」验。
+(defun page-keystroke-command (table keystroke &key (depth 0))
+  "TABLE（含继承）里 KEYSTROKE 绑的命令名；只看 :COMMAND 项。"
+  (let ((found nil)
+        (tbl (eikonal.clim:find-command-table table)))
+    (when (and tbl (< depth 8))
+      (eikonal.clim:map-over-command-table-keystrokes
+       (lambda (menu-name keystroke* item)
+         (declare (ignore menu-name))
+         (when (equal keystroke keystroke*)
+           (setf found (and (eq (eikonal.clim:command-menu-item-type item) :command)
+                            (first (eikonal.clim:command-menu-item-value item))))))
+       tbl)
+      (or found
+          (loop for parent in (ignore-errors
+                                (eikonal.clim:command-table-inherit-from tbl))
+                thereis (page-keystroke-command parent keystroke
+                                                :depth (1+ depth)))))))
+
+(let* ((root (merge-pathnames "eikonal-dired-page/"
+                              (uiop:temporary-directory)))
+       (file (merge-pathnames "note.txt" root))
+       (frame nil))
+  (ignore-errors (uiop:delete-directory-tree root :validate t))
+  (ensure-directories-exist root)
+  (write-file file "hello")
+  (unwind-protect
+       (progn
+         (setf frame (eikonal.clim:make-application-frame
+                      'eikonal.editor.base::eikonal))
+         (eikonal.clim.sys:make-process
+          (lambda () (eikonal.clim:run-frame-top-level frame))
+          :name "dired page audit")
+         (wait-until (lambda () (ignore-errors (eikonal.clim:frame-panes frame))))
+         (wait-until (lambda ()
+                       (member (ignore-errors (eikonal.clim:frame-state frame))
+                               '(:enabled :shrunk)))
+                     :seconds 15)
+         (sleep 0.3)
+         (let ((eikonal.clim:*application-frame* frame))
+           ;; 默认是「只聊天」；dired 页从这里打开，关闭时得快照还原。
+           (eikonal.editor.base::set-editor-visible frame nil)
+           (eikonal.editor.base::open-path (namestring root))
+           (sleep 0.3)
+           (let* ((table (eikonal.esclados.frame:find-applicable-command-table
+                          frame))
+                  (name (eikonal.clim::command-table-name table)))
+             (check "主 frame 的 dired 页：applicable table 是 dired-table"
+                    (eq name 'eikonal.editor.base::dired-table)
+                    (format nil "table=~s" name))
+             (check "页面里 RET 绑到 com-dired-visit"
+                    (eq (page-keystroke-command table '(#\Return))
+                        'eikonal.editor.base::com-dired-visit)
+                    (format nil "RET=~s"
+                            (page-keystroke-command table '(#\Return))))
+             (check "页面里 s / q 落在 dired 命令上"
+                    (and (eq (page-keystroke-command table '(#\s))
+                             'eikonal.editor.base::com-dired-sort)
+                         (eq (page-keystroke-command table '(#\q))
+                             'eikonal.editor.base::com-dired-quit))
+                    (format nil "s=~s q=~s"
+                            (page-keystroke-command table '(#\s))
+                            (page-keystroke-command table '(#\q)))))
+           ;; 从临时页里打开一个**文件**：先关页（快照 = 只聊天）再放编辑区；
+           ;; 顺序反了，文件会装进看不见的窗格。
+           (eikonal.editor.base::open-path (namestring file))
+           (sleep 0.2)
+           (check "从 dired 页打开文件后：临时页关掉、编辑区可见"
+                  (and (not (eikonal.editor.base::temporary-document-open-p frame))
+                       (eikonal.editor.base::frame-editor-visible-p frame))
+                  (format nil "page=~s editor=~s"
+                          (eikonal.editor.base::temporary-document-open-p frame)
+                          (eikonal.editor.base::frame-editor-visible-p frame)))))
+    (ignore-errors (eikonal.clim:frame-exit frame))
+    (sleep 0.3)
+    (ignore-errors (uiop:delete-directory-tree root :validate t))))
+
 (unless (report-audit :label "检查") (uiop:quit 1))
 (format t "@@@ DIRED-OK~%")
 (finish-output)

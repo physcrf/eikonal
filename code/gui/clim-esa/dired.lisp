@@ -45,7 +45,12 @@
 
 (base:define-mode dired-mode
     (:description "Dired" :lighter "Dired"
-     :documentation "目录浏览模式：一行一个条目，RET 打开、按键做文件操作。")
+     :documentation "目录浏览模式：一行一个条目，RET 打开、按键做文件操作。"
+     ;; 模式自带命令表：按键分派走 FOCUS-TARGET 的「session 模式表」这一支
+     ;; （见 FOCUS-TARGET.LISP 的 %FOCUS-TARGET-EDITOR-TABLE），不读 FRAME-COMMAND-TABLE。
+     ;; 少了它，主 frame 里的 dired 临时页会落到 MAIN-LINE-VIEW-TABLE：RET/s/q/n 全无绑定
+     ;; （2026-11-16 实测；独立 document-editor 有 :command-table 覆盖项，所以没暴露）。
+     :command-table 'dired-table)
   nil)
 
 (defmethod base:mode-document-capabilities ((mode dired-mode))
@@ -185,10 +190,6 @@
            (dired-goto-name frame fresh name)))
         fresh))))
 
-(defun dired-refresh (frame)
-  "重列当前目录（沿用显示状态与光标所在条目）。"
-  (dired-rebuild frame))
-
 (defun dired-move-to-entry (frame delta)
   "把光标移到当前条目往上/下 DELTA 条（越界夹住）。"
   (let* ((dired (dired-current))
@@ -250,7 +251,7 @@
                           :command-table dired-table)
     ()
   "重新读目录，保留光标/滚动/排序与显示开关。"
-  (dired-refresh eikonal.clim:*application-frame*))
+  (dired-rebuild eikonal.clim:*application-frame*))
 
 (define-internal-command (com-dired-quit
                           :name "Quit dired"

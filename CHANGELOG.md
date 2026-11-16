@@ -5,6 +5,20 @@
 
 ## 未发布
 
+- **主 frame 的 dired 整页按键落在 dired-table**（2026-11-16 收尾）：`dired-mode` 没有
+  `:command-table`，而按键分派只读 `FIND-APPLICABLE-COMMAND-TABLE → FOCUS-TARGET`，不读
+  `FRAME-COMMAND-TABLE`；主 frame 的只读页面因此落到 `MAIN-LINE-VIEW-TABLE`，RET / s / q / n
+  全无绑定（实测 applicable-table = MAIN-LINE-VIEW-TABLE）。给模式挂上
+  `:command-table 'dired-table`；独立 document-editor 本来有覆盖项，所以之前没暴露。顺手
+  去掉 `DIRED-REFRESH` 这层空转包装（`COM-DIRED-REFRESH` 直接调 `DIRED-REBUILD`）。
+  自检：`check-dired` 38→42（页面 applicable table、RET→com-dired-visit、s/q 到位、从页面
+  开文件后页面关闭且编辑区可见）。
+
+- **从临时页打开文件：先关页再放编辑区**：`OPEN-PATH` 原来先 `SET-EDITOR-VISIBLE` 再
+  `CLOSE-TEMPORARY-DOCUMENT`；关页会用打开前的快照把编辑区重新藏起来，文件装进看不见的
+  窗格（§1.2 的同一个病，只在「只聊天 → dired 页 → C-x C-f」这条路上）。调换顺序，并把
+  「页面关闭 + 编辑区可见」写进 `check-dired` 的同一条用例。
+
 - **对话清单表头对齐**（用户 2026-11-16「清单上面内容没有对齐」）：加了折叠标记之后行首
   多出两列，表头还按老样子只缩进 2 格 —— 整条表头比数据行左移 2 列。现在两行都由
   `CHATS-ROW-PREFIX`（`▸ ` + 当前标记）和一组 `+CHATS-*-WIDTH+` 宽度拼出来：工作区 /
