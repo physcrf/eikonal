@@ -56,7 +56,7 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
 ```
 
 2026-11-16 最新一次（GUI 显示审查修复后）：`./dev/check-all.sh --full` →
-**143/143 CHECK-ALL-OK**（12:18:19–12:21:40，201s，0 失败 0 重跑；`check-chat-surface` 128、
+**143/143 CHECK-ALL-OK**（12:18:19–12:21:40，201s，0 失败 0 重跑；`check-chat-surface` 130、
 `check-typesetting-blocks` 36、`check-main-surface` 121、`check-visual-baseline` 31）。
 更早的 11-15 / 11-14 运行记录不再抄进本文：逐日验证见
 [history/2026-11-verification-log.md](history/2026-11-verification-log.md) 与
@@ -77,7 +77,7 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
 | --- | --- | --- |
 | 核心编辑 / 光标 / 布局 | ✅ | 按行实测、软换行、局部重绘 |
 | 源码文档空行 | ✅ | 空行占一行、光标可落在空行；聊天摊平投影仍按消息间距（节点带 `:MESSAGE`），不因排版改动多出空行；`check-typeset-surface` 35 项 |
-| GUI 显示几何 | ✅ | chat 转录 surface 跟随 chat 列宽/窗口缩放；编辑区开合与 `C-x C-f` 不再把内容装进看不见的窗格；tree 文档 info 条显示路径/模式；宽表按可用宽压缩折行，表头有底色/粗体；`check-chat-surface` 128 项 |
+| GUI 显示几何 | ✅ | chat 转录 surface 跟随 chat 列宽/窗口缩放；编辑区开合与 `C-x C-f` 不再把内容装进看不见的窗格；tree 文档 info 条显示路径/模式；宽表按可用宽压缩折行，表头有底色/粗体；`check-chat-surface` 130 项 |
 | Markdown 块排版 | ✅ | 列表 marker（`• `/`1. `/`☑ `/`☐ `，嵌套按 `:INDENT` 列数换算像素）、`---` 水平线、引用/代码块横向缩进、代码卡 18px 抬头让位；`check-typesetting-blocks` 36 项 |
 | major / minor / global minor 模式 | ✅ | 命令表 / 变量 / 钩子 / 自动选模式 |
 | 命令层 | ✅ | 用户命令 / 内部命令可见性已接入；find-file、undo/redo、C-h 一族、包/主题、isearch/query-replace、文件/窗口开关、kill-ring/document 入口、聊天用户动作、save-buffer/M-x/注释/补全入口已迁移，核心 legacy 已清零，DEFINE-COMMAND 默认 internal；Markdown/image/rich-text/math 包均已迁移 |

@@ -83,6 +83,18 @@ FIND-PACKAGE 兜住 —— 否则启动第一下就崩（用户 2026-10-26 报
   (redisplay-frame-overlays frame)
   frame)
 
+(defmethod eikonal.clim:redisplay-frame-pane :around ((frame eikonal) pane
+                                                       &rest args &key &allow-other-keys)
+  "**不重画已经离开布局的窗格**：`SHEET-GRAFTED-P` 为假时 `TEXT-METRICS` 会直接
+报「Sheet ... is not grafted」，一条命令就崩在重画里。聊天列被收起来（`SET-CHAT-VISIBLE
+NIL` 把整列从窗格树上摘掉）之后，任何「刷新输入框/对话区/状态行」的路径都会撞上它 ——
+比如收起聊天列时切会话（`SHOW-CHAT-SESSION` → `CHAT-INPUT-INVALIDATE`），或者清单这种
+占满整页、聊天列一直收着的视图（用户 2026-11-16 报）。
+重画一块看不见的窗格本来也没有意义：等它接回布局时自然会画。"
+  (if (and pane (not (eikonal.clim:sheet-grafted-p pane)))
+      nil
+      (apply #'call-next-method frame pane args)))
+
 (defmethod eikonal.clim:redisplay-frame-pane :after ((frame eikonal) pane
                                                       &key force-p)
   (declare (ignore force-p))

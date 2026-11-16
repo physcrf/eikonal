@@ -5,6 +5,26 @@
 
 ## 未发布
 
+- **对话清单改成一次性整页窗口**（用户 2026-11-16）：
+  - `C-x l` / `M-x list-chats` 打开时把**聊天列收起、清单铺满整页**，并把焦点交给清单；
+    以前它只是编辑区里一块普通缓冲区，聊天列还在、字（和 `q`）仍归聊天输入框，于是
+    光标不动、`q` 关掉的也不是清单。
+  - **一次性**：`q` / `Esc` 关掉就销毁这份 `*Chats*`，并还原打开前的布局（聊天列回来、
+    编辑区回到原来那一页）。顺序是先还原布局再 `CLOSE-BUFFER`，否则会先闪一下编辑区
+    （帮助页踩过同一个坑）。
+  - **能选**：`chats-table` 继承 `document-surface-table` —— 方向键 / `PageUp` /
+    `PageDown` / `Home` / `End` 移光标，`RET` 打开光标那条；`Esc` 在该表里改回「关清单」
+    （父表那两个键是关窗/退出）。
+  - 顺带修一条会让上面这条路崩掉的既有缺陷：**窗格已经离开布局（聊天列收起）时重画
+    它**会在 `TEXT-METRICS` 里报「Sheet ... is not grafted」。`REDISPLAY-FRAME-PANE`
+    现在对 `EIKONAL` frame 加 `:around`：没 graft 的窗格直接跳过（看不见的窗格重画
+    本来也没意义）。
+  - 自检：`check-chat-list` 34→39（整页 / 焦点 / 方向键选中 / `q` 销毁并还原；
+    另有一条独立检查用真实按键走 `C-x l`）；`check-help` / `check-chat-surface` /
+    `check-main-surface` / `check-window-switch` 各自 0 失败；style / doc-facts /
+    file-size / error-swallowing 四个秒级棘轮全绿。**按 2026-11-16 的规矩未跑门禁**
+    （开发期改内容不跑 `check-all.sh`）。
+
 - **翻页不再把光标留在原处；思考时移光标不再排队**（用户 2026-11-16 报三处）：
   - **翻页只滚视图、不动光标**：`PageUp` / `PageDown` 到顶之后光标还留在原处，下一次
     方向键的 `ENSURE-CARET-VISIBLE` 把视图整个拽回光标 —— 看上去就是「翻到顶了，再按

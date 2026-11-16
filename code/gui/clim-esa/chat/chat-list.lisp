@@ -20,8 +20,11 @@
 
 (cl:in-package #:eikonal.editor.base)
 
+;;; 清单里**要能移光标选**（用户 2026-11-16 要求）：继承只读 surface 那张表，
+;;; 方向键 / PageUp / PageDown / Home / End 才有落点；`q` / `Esc` 在本表里改回
+;;; 「关清单」（父表那两个键是关窗/退出，清单是**一次性整页视图**，关掉就该销毁）。
 (eikonal.clim:define-command-table chats-table
-  :inherit-from (global-table))
+  :inherit-from (document-surface-table))
 
 ;; DEFINE-MODE 的 :COMMAND-TABLE 是符号求值后再引用；给它一个同名变量。
 (defparameter chats-table 'chats-table)
@@ -235,12 +238,58 @@ DOCUMENT/TRANSACTION.LISP），所以外层事务不是清单自己时就先挂�
         (base:enable-minor-mode buffer base:read-only-mode)
         buffer)))
 
-(defun chats-show (&optional (frame eikonal.clim:*application-frame*))
-  "打开对话清单（M-x list-chats / C-x l）。
+;;; ---------------------------------------------------------------------------
+;;; 一次性整页窗口
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 用户 2026-11-16：清单应该是**一次性窗口，占满整页，关掉就销毁**，光标能移着选。
+;;; 以前它只是编辑区里的一块普通缓冲区：聊天列还在，字（以及 q）仍归聊天输入框，
+;;; 所以光标不动、q 关掉的也不是清单。
+;;;
+;;; 打开：收起聊天列、放出编辑区、把焦点交给清单，并记下打开前的布局；
+;;; 关闭（q / Esc）：先还原布局再 CLOSE-BUFFER —— 反过来的话用户会先看到编辑区、等
+;;; 布局还原才回到聊天列（帮助页踩过同一个坑，见 *PENDING-HELP-QUIT*）。
 
-清单开在**编辑区**：编辑区收着就先把它放出来（和 `C-x e` 一样），再把 `*Chats*` 切到
-那块窗格。范围默认「本工作区」—— 当前标签页的锚点目录。
-"
+(defun chats-layout-state (buffer)
+  "(CHAT-VISIBLE EDITOR-VISIBLE 替换缓冲区)；不是本函数记的就给 NIL。"
+  (base:buffer-local-value buffer :chats-layout nil))
+
+(defun (setf chats-layout-state) (state buffer)
+  (setf (base:buffer-local-value buffer :chats-layout) state))
+
+(defun chats-enter-full-page (frame buffer)
+  "让清单占满整页：收起聊天列、放出编辑区、焦点交给清单；返回 BUFFER。
+
+只在第一次进入时记布局：重复 C-x l 不该把「已经收起的聊天列」记成原状。"
+  (unless (chats-layout-state buffer)
+    (let ((window (with-noted-errors ("chats-enter-full-page:editor-window")
+                    (editor-window frame))))
+      (setf (chats-layout-state buffer)
+            (list (frame-chat-visible-p frame)
+                  (frame-editor-visible-p frame)
+                  (and window (buffer-of-pane window))))))
+  (set-chat-visible frame nil)
+  (set-editor-visible frame t)
+  ;; 焦点必须交给清单：否则方向键和 q 都落在聊天输入框上（光标不动、q 关错缓冲区）。
+  (setf (focus-target frame) :editor)
+  buffer)
+
+(defun chats-leave-full-page (frame buffer)
+  "还原打开前的布局；返回该换回去的缓冲区（可能 NIL）。"
+  (let ((state (chats-layout-state buffer)))
+    (when state
+      (destructuring-bind (chat-visible editor-visible replacement) state
+        (setf (chats-layout-state buffer) nil)
+        (set-chat-visible frame chat-visible)
+        (set-editor-visible frame editor-visible)
+        replacement))))
+
+(defun chats-show (&optional (frame eikonal.clim:*application-frame*))
+  "打开对话清单（M-x list-chats / C-x l）：**一次性整页窗口**。
+
+整页：聊天列收起、清单铺满；一次性：`q` / `Esc` 关掉就销毁这份缓冲区，并还原
+打开前的布局。光标用方向键 / PageUp / PageDown / Home / End 移，`RET` 打开光标那条。
+范围默认「本工作区」—— 当前标签页的锚点目录。"
   (unless (typep frame 'eikonal)
     (return-from chats-show nil))
   (let* ((page (editor-page-buffer frame))
@@ -249,10 +298,10 @@ DOCUMENT/TRANSACTION.LISP），所以外层事务不是清单自己时就先挂�
          (buffer (ensure-chats-buffer frame)))
     (setf (chats-list-anchor buffer) anchor)
     ;; 面板跟着锚点走：清单自己的锚点就是它盯着的工作区（见 BUFFER-ANCHOR 的覆盖）。
-    (unless (frame-editor-visible-p frame)
-      (set-editor-visible frame t))
+    (chats-enter-full-page frame buffer)
     (chats-render buffer)
     (show-buffer buffer frame)
+    (setf (focus-target frame) :editor)
     (mini:display-message
-     "对话清单：RET 打开 · n 新建 · r 重命名 · a 归档 · d 删除 · u 恢复 · TAB 范围 · g 刷新 · q 退出")
+     "对话清单：↑↓ 选 · RET 打开 · n 新建 · r 重命名 · a 归档 · d 删除 · u 恢复 · TAB 范围 · g 刷新 · q 关闭")
     buffer))

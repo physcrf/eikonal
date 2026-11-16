@@ -49,6 +49,15 @@
 (defun push-control (frame char)
   (push-key frame char eikonal.clim.internals::+control-key+))
 
+(defun push-named-key (frame name)
+  "方向键这类**只有键名、没有字符**的键（SDL2 不发文本输入）。"
+  (eikonal.clim:distribute-event
+   (eikonal.clim:find-port)
+   (make-instance 'eikonal.clim:key-press-event
+                  :sheet (eikonal.clim:frame-top-level-sheet frame)
+                  :x 0 :y 0 :modifier-state 0
+                  :key-name name :key-character nil)))
+
 (let* ((frame (eikonal.clim:make-application-frame 'eikonal.editor.base::eikonal)))
   (eikonal.clim.sys:make-process (lambda () (eikonal.clim:run-frame-top-level frame))
                                  :name "chat list audit")
@@ -263,6 +272,31 @@
                (check "n 新建：清单标题写「（空对话）」"
                       (search "（空对话）" (eikonal.base:buffer-text buffer)))
                (eikonal.chat:chat-session-set-folder new :trash))
+             ;; ---- 一次性整页窗口（用户 2026-11-16） --------------------
+             (check "清单打开时聊天列收起（整页）"
+                    (not (eikonal.editor.base::frame-chat-visible-p frame)))
+             (check "清单打开时焦点在清单上（方向键 / q 归它）"
+                    (eq (eikonal.editor.base::focus-target-kind
+                         (eikonal.editor.base::focus-target frame))
+                        :editor)
+                    (format nil "kind=~s"
+                            (eikonal.editor.base::focus-target-kind
+                             (eikonal.editor.base::focus-target frame))))
+             (eikonal.text.editing:move-cursor-to-line
+              (eikonal.text.editing:point buffer) 0 0)
+             (push-named-key frame :down)
+             (sleep 0.4)
+             (check "方向键把光标移到第一条对话上（能选）"
+                    (not (null (eikonal.editor.base::chats-current-session buffer)))
+                    (format nil "line=~s current=~s"
+                            (eikonal.editor.base::current-line-number buffer)
+                            (eikonal.editor.base::chats-current-session buffer)))
+             (push-key frame #\q)
+             (sleep 0.5)
+             (check "q 关闭：一次性缓冲区销毁（frame 里找不到）"
+                    (null (eikonal.editor.base::find-chats-buffer frame)))
+             (check "q 关闭：聊天列还原"
+                    (eikonal.editor.base::frame-chat-visible-p frame))
              ;; 收尾：把测试会话移出正常清单，别留在状态目录里
              (dolist (session (list a1 a2 b1))
                (eikonal.chat:chat-session-set-folder session :trash))))
