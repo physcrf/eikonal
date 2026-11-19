@@ -87,3 +87,6 @@ python3 dev/tools/nightly-gate.py --status
 - 2026-11-19 后续：`runtime-recovery` 冷启动两个完整 SBCL，私有 fasl 未热时
   direct poison 实测 5m；热缓存 1m23 通过。已把该审计超时单独放宽到 900s
   （`EIKONAL_RUNTIME_RECOVERY_TIMEOUT`，提交 `75ae9571`）。
+- 14:43 再跑 full：structure 立即红在文件大小棘轮，
+  `code/gui/clim-esa/chat/chat-surface-support.lisp` 26 defs > 25 且不在 allowlist；
+  这是并发未提交改动，full 未开始。没有覆盖该文件。
