@@ -111,6 +111,17 @@
            (null recorded)
            (format nil "recorded=~s" recorded)))
 
+  ;; 悬停高亮：块（表格行/代码卡/引用）不做 CLIM 的默认描框 —— 表格行挨得紧，描出来
+  ;; 看着就是「上一行亮了」（用户 2026-11-19）。判断走同一处策略（见 GUI-COMMANDS）。
+  (check "块 presentation 不做悬停高亮"
+         (eikonal.editor.base::%presentation-highlight-suppressed-p
+          'eikonal.editor.base::document-block-path))
+  (check "文本区的 BLANK-AREA 仍然被吃掉"
+         (eikonal.editor.base::%presentation-highlight-suppressed-p
+          'eikonal.clim:blank-area))
+  (check "别的类型（行内对象等）不受影响"
+         (not (eikonal.editor.base::%presentation-highlight-suppressed-p 't)))
+
   (check "block-node-for-path：路径解析回同一个块"
          (eq (eikonal.document:document-node-at document block-index)
              (eikonal.editor.base::block-node-for-path

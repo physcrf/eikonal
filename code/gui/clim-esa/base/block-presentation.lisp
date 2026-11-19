@@ -16,6 +16,10 @@
 ;; block-box（path/kind/几何），没有节点；translator 用当前 document 把它解析成节点再
 ;; 交给命令（见 document-block-actions.lisp）。与 G2a 的路径参数是同一个指称。
 
+;;; 悬停高亮在 GUI-COMMANDS.LISP 的 `HIGHLIGHT-OUTPUT-RECORD :AROUND` 里统一吃掉：
+;;; 表格每行/每格都是一条 presentation，默认高亮描出来的黑框会落在相邻一行上
+;;; （用户 2026-11-19）。这里只负责记录，供右键/块命令指认。
+
 (defun present-block-path (path stream x1 y1 x2 y2)
   "把块 PATH 记成 presentation；只记框（不重放绘制），供命令/右键指认。"
   (when (and (eikonal.clim:output-recording-stream-p stream)
