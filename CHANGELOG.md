@@ -5,6 +5,20 @@
 
 ## 未发布
 
+- **开发环路接回活镜像**（DL1，2026-11-19）：新增 `./run.sh --dev` 与
+  `dev/repl.sh`，改完函数体不用重启窗口。
+  - D0 `:eval-frame`：GUI 造 frame 时登记（socket 线程读不到
+    `*application-frame*`），绑定后交给 frame 线程求值；无 frame 明确失败。
+    离屏窗实测 10 次往返中位 5–43ms。
+  - D1 `:screenshot`：frame 线程拷贝 mirror，frame 外写 PPM；客户端 `--snap`
+    调 ImageMagick 转 PNG（没有就留 PPM）。
+  - D2 `input-trace.lisp`：每 frame 默认 256 条事件环（时间/类型/坐标/焦点/
+    文档命中），`:trace` 与 `--trace` 回看；只存内存，不记按键内容。
+  - D3/D4 审计侧：断言失败/超时把 buffer、焦点、事件环、截图落到
+    `dev/audits/_failure-<name>/`；单审计默认超时 180s，输出 start/end/耗时。
+  自检：`check-eval-frame` 14 项、`check-eval-socket` 24 项全绿；`make style`、
+  `check-audit-contract`、`check-doc-facts` 绿。
+
 - **表格行的悬停黑框不再落到相邻行**（用户 2026-11-19「鼠标指到 notes.md 那一行，起
   一个黑框的是 *scratch* 那一行」）：表格每行/每格都是一条 `DOCUMENT-BLOCK-PATH`
   presentation，CLIM 的默认悬停高亮会在命中记录的矩形上描一圈前景色。聊天面板不在

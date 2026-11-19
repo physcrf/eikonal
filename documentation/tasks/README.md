@@ -32,13 +32,13 @@
 
 ## 1. 当前任务
 
-队列只放「下一步能开工」的窗口；**当前没有进行中的窗口**，队列里有一个 design 任务
-（DL1，未开工）。阶段与判据归 [../platform-roadmap.md](../platform-roadmap.md)（原平台
+队列只放「下一步能开工」的窗口；**DL1 已开工（in-progress）**：D0–D5 落地，
+等 11-19 四个现象用真实窗口回放。阶段与判据归 [../platform-roadmap.md](../platform-roadmap.md)（原平台
 路线，已降级为个人排序），缺口归 [../status.md](../status.md) §3。
 
 | 序号 | 窗口 | 状态 | 出口判据 | 文件所有权 |
 | --- | --- | --- | --- | --- |
-| DL1 | [把 image/eval 接回开发环路](DL1-dev-loop.md) | design | 活窗口 eval < 200ms；11-19 四个现象回放中位 ≤ 5 分钟 | eval-socket / gui-commands / eval / input-trace / dev/repl.sh / run.sh / dev/README |
+| DL1 | [把 image/eval 接回开发环路](DL1-dev-loop.md) | in-progress | 活窗口 eval < 200ms；11-19 四个现象回放中位 ≤ 5 分钟 | eval-socket / gui-commands / eval / input-trace / dev/repl.sh / run.sh / dev/README |
 
 ### 1.1 窗口规则
 

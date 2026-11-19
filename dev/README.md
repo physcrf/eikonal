@@ -15,9 +15,26 @@ README.md        这份文件：目录、**约定与坑**、怎么跑
 [documentation/history/2026-11-eval.tar.gz](../documentation/history/2026-11-eval.tar.gz)
 （Tier B 自省问答，当前不在门禁）。
 
-改完代码就重启：`./run.sh` 起一个新镜像。`dev/reload.sh` 与 `dev/self-dev/`
-（热加载通道、人机结对自修改循环）已于 2026-11-04 删除——作者实际更习惯每次重启，
-少一套常驻状态和一条要维护的旁路。
+### 开发环路（DL1，2026-11-19 起）
+
+**改完先 repl，不重启。** 窗口用 `--dev` 起一次，之后改函数体/命令实现都在活镜像里
+验证：
+
+```sh
+./run.sh --dev                     # 开 eval socket + live 提升；日用默认关
+./dev/repl.sh '(+ 1 2)'            # 在正在跑的 frame 线程里求值 -> 3
+./dev/repl.sh --snap /tmp/a.png    # 活窗口截图（服务端写 PPM，客户端转 PNG）
+./dev/repl.sh --trace 20           # 最近输入事件 / 焦点迁移
+./dev/repl.sh --child '(sleep 2)'  # 超过一秒的活交给子镜像，别冻 UI
+```
+
+- `--dev` 只是这次进程的开关（`EIKONAL_REPL_SOCKET=1`、`EIKONAL_REPL_LIVE=1`），
+  不写进默认值；
+- 只改函数体：repl 一次即可；改宏/包/`eikonal.editor.asd`/类或槽：重启；
+- `:eval-frame` 在 frame 线程跑，只做秒级探针；忙时客户端原样收到「编辑器正忙」；
+- 事件环只存内存、不记按键内容；截图路径由客户端给。
+- `dev/reload.sh` 与 `dev/self-dev/`（热加载通道、人机结对自修改循环）已于
+  2026-11-04 删除；现在的「热」是**同一个进程里的 eval**，不是重载源码。
 
 审计和演示都自己做 ASDF 输出重定向（fasl 进本 checkout 的 `_eikonal-fasl/`），
 不会写 `~/.cache/common-lisp`。

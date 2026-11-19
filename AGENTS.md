@@ -28,6 +28,23 @@
   时跑（见下面「门禁」§0），不再作为每次提交的默认动作。
 - 不接受就继续改或 `git revert`，不靠「先留着等评审」。
 
+## 开发环路（DL1，2026-11-19 起）
+
+**改完先 repl，不重启。** 只有结构改动才值得重启：
+
+```sh
+./run.sh --dev                     # 开 eval socket + live 提升（日用默认关）
+./dev/repl.sh '(+ 1 2)'            # 在正在跑的 frame 线程里 eval
+./dev/repl.sh --snap /tmp/a.png    # 活窗口截图
+./dev/repl.sh --trace 20           # 最近输入事件 + 焦点迁移
+```
+
+- 只改函数体 / 命令实现：`./dev/repl.sh` 之后接着改，不用重开窗口；
+- 改宏、包、`eikonal.editor.asd`、类/槽/加载顺序：重启（活镜像里旧定义不会自动换）；
+- `:eval-frame` 跑在 frame 线程，只做**秒级**探针；超过 1 秒的活走
+  `./dev/repl.sh --child '...'` 或 `:eval-live`；
+- socket 不是日用默认，只由 `--dev` 打开；别把它写回默认值。
+
 ## 门禁（dev/check-all.sh）
 
 ### 0. 什么时候跑门禁（2026-11-16 起，开发期一直有效）

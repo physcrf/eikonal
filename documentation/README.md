@@ -84,7 +84,7 @@
 
 ### 当前任务（待开工/进行中）
 
-当前没有进行中的窗口；队列里有一个 design 任务 **DL1**（把 RP1 的 eval 面接回开发
+当前窗口是 **DL1**（in-progress：D0–D5 已落地，等四个现象回放；把 RP1 的 eval 面接回开发
 环路：活窗口 eval、截图、事件环、失败现场），文件在
 [tasks/DL1-dev-loop.md](tasks/DL1-dev-loop.md)。队列与规则见
 [tasks/README.md](tasks/README.md) §1，能力现状、缺口与门禁/工具数一律以

@@ -1,6 +1,6 @@
 # DL1 — 把 image/eval 接回开发环路
 
-> 状态：**design**；2026-11-19 建立，未开工。
+> 状态：**in-progress**；2026-11-19 开工，D0–D5 已落地，等四个现象回放。
 > 最后核对：2026-11-19。
 > 上位：RP1（已归档，[2026-11-RP1-repl-image.md](../archive/2026-11-RP1-repl-image.md)）；
 > [architecture.md](../architecture.md) §1.0（个人工作室）、§1.4（验收靠试用）。
@@ -138,4 +138,51 @@ scratch 默认格式。每个记录「看到现象 → 定位到行」的耗时�
 
 ## 结果
 
-（完成后填：改了哪些文件、跑过哪些命令、数字、遗留。）
+2026-11-19 开工，D0–D5 全部落地；代码与单审计证据如下。
+
+**改了哪些文件**
+
+- `code/gui/clim-esa/eval-socket.lisp`：`*eval-frames*` + 锁、`register-eval-frame` /
+  `unregister-eval-frame` / `eval-target-frame`；`:eval-frame`、`:screenshot`、`:trace`
+  三个 op；响应打印不再绑 `*print-readably*`（SBCL 会把 base-string 打成
+  `#A((N) BASE-CHAR . "...")`，客户端读不回来）。
+- `code/gui/clim-esa/gui-commands.lisp`：造 frame 后登记，退出时注销。
+- `code/gui/clim-esa/eval.lisp`：`:frame` 的 15 秒写死改成 `:timeout` 入参。
+- `code/gui/clim-esa/input-trace.lisp`（新增）：每 frame 默认 256 条事件环，记
+  时间/类型/坐标/焦点/文档命中；指针 motion 按 2px/100ms 节流；按键只记类型。
+- `code/gui/clim-esa/focus-target.lisp`：焦点迁移记一条 `:transition`。
+- `code/gui/clim-esa/eikonal.editor.asd`：注册 `input-trace`。
+- `run.sh`：`--dev`（socket + live 提升只在这个开关下开）。
+- `dev/repl.sh`、`dev/tools/repl-client.py`（新增）：默认 `:eval-frame`，`--snap`、
+  `--trace`、`--ping`、`--image-status`、`--child`、`--live`；PPM→PNG 在客户端。
+- `dev/audits/check-eval-frame.lisp`（新增）、`check-eval-socket.lisp`（扩）、
+  `manifest.sexp`、`README.md`：活窗口/无 frame/截图/事件环断言。
+- `dev/audits/audit-support.lisp`：失败 dump（state.sexp / trace.sexp / buffer.txt /
+  screenshot.*），看门狗在 `EIKONAL_AUDIT_TIMEOUT` 前 15 秒 dump。
+- `dev/check-all.sh`：单审计默认超时 300→180（`EIKONAL_AUDIT_TIMEOUT` 可调；
+  self-hosting / runtime-recovery 仍 900），逐审计 start/end/duration 行，并把
+  timeout 与名字传给子进程供 dump 用。
+- `AGENTS.md`、`dev/README.md`、`CHANGELOG.md`：开发环路一节。
+
+**跑过哪些命令 / 数字**
+
+- `check-eval-frame`（离屏 SDL，真 frame，**手动跑**）：14 项全绿；10 次 `:eval-frame` 往返
+  中位 5–43ms（多次运行，要求 < 200ms）；`:screenshot` PPM 头/尺寸、`:trace`
+  坐标/焦点/迁移、无 frame 失败、注销失败均覆盖。该审计还实跑
+  `dev/repl.sh '(+ 40 2)'` → `42`、`--snap` 出 1120×910 PNG、`--trace 3` 出事件行。
+- `check-eval-socket`：24 项全绿（原 21 项 + 无 frame 的 eval-frame/screenshot/trace）。
+- `check-audit-contract`：12 项全绿；`make style`、`check-doc-facts.py` 绿。
+- 失败 dump 用临时 frame 实测：`_failure-<name>/` 有 state.sexp、trace.sexp、
+  buffer.txt、screenshot.png。
+- 按 2026-11-16 的规矩**没跑** `./dev/check-all.sh` 的任何 scope。因此
+  `check-eval-frame` 暂未写进 `check-all.sh`（加进去会把门禁计数从 143 抬到 144，
+  而文档事实要求 status.md 出现一次真实的 `144/144 CHECK-ALL-OK`）；等用户明确说
+  跑门禁、`--full` 真正绿了再补 `run_audit` 行与 manifest 映射。
+
+**遗留 / 待验收**
+
+- §5 的四个现象回放（hover 描错行、Esc 叫回输入框、new-chat 静默失效、scratch
+  默认格式）还没请人用真实窗口记时间；需要「中位 ≤ 5 分钟、至少两个全程不重启」
+  才能把状态改成 completed。
+- 事件环只在内存、按 frame 索引；多窗口 v1 取最后注册的 frame，未加 `:frame` id。
+- `check-main-surface` 的独立回归不在本任务内（见 §7）。
