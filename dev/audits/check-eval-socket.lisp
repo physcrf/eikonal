@@ -72,6 +72,19 @@
                 (and (eq (getf row :status) :failed)
                      (stringp (getf row :error))
                      (plusp (length (getf row :error))))))
+       ;; DL1：活窗口那几个 op 在没有 frame 时也必须明确失败，不能悄悄改到别处。
+       (check "无 frame 时 :eval-frame 明确失败"
+              (let ((row (socket-request '(:op :eval-frame :form "(+ 1 2)"))))
+                (and (eq (getf row :status) :failed)
+                     (search "no live frame" (getf row :error)))))
+       (check "无 frame 时 :screenshot 明确失败"
+              (let ((row (socket-request '(:op :screenshot))))
+                (and (eq (getf row :status) :failed)
+                     (search "no live frame" (getf row :error)))))
+       (check "无 frame 时 :trace 明确失败"
+              (let ((row (socket-request '(:op :trace :limit 5))))
+                (and (eq (getf row :status) :failed)
+                     (search "no live frame" (getf row :error)))))
        (let ((slow-result nil)
              (id "slow-eval"))
          (let ((client

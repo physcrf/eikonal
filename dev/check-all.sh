@@ -462,6 +462,9 @@ if [ "$full" = 1 ]; then
             echo "--- 注意：$name 首次失败、重跑通过（记 :retried $retried）---" >&2
         fi
         report_entries+=("(:name \"$name\" :status $status :exit $code :duration-ms $duration :checks ${checks:-nil} :failures ${failures:-0} :retried $retried)")
+        # DL1 D4：一行结束/耗时。start 行在 RUN_AUDIT 里；并行时先后交错，但每个
+        # 审计各有一对，能直接看出「卡在谁身上」。
+        say "=== audit end: $name status=$status exit=$code duration=${duration}ms retried=$retried ==="
     }
 
     # 这些审计不能并行：self-hosting 改源码、runtime-recovery 是破坏性 bash、
@@ -477,6 +480,15 @@ if [ "$full" = 1 ]; then
         esac
     }
 
+    # DL1 D4：单审计挂起上限默认 180s（EIKONAL_AUDIT_TIMEOUT 可调）。两个例外
+    # 保留 900s：self-hosting 重编译 fasl、runtime-recovery 冷启动两个完整 SBCL。
+    audit_timeout_for() {
+        local name=$1 value="${EIKONAL_AUDIT_TIMEOUT:-180}"
+        [ "$name" = self-hosting ] && value="${EIKONAL_SELF_HOSTING_TIMEOUT:-900}"
+        [ "$name" = runtime-recovery ] && value="${EIKONAL_RUNTIME_RECOVERY_TIMEOUT:-900}"
+        printf '%s' "$value"
+    }
+
     run_serial_audit() {
         local name=$1
         shift
@@ -486,17 +498,19 @@ if [ "$full" = 1 ]; then
         local fasl_dir
         fasl_dir=$(private_fasl_for "$name")
         local -a fasl_env=("EIKONAL_FASL_DIR=$fasl_dir")
-        local audit_timeout="${EIKONAL_AUDIT_TIMEOUT:-300}"
-        [ "$name" = self-hosting ] && audit_timeout="${EIKONAL_SELF_HOSTING_TIMEOUT:-900}"
-        # runtime-recovery 会冷启动两个完整 SBCL；私有 fasl 未热时可能超过 300s。
-        [ "$name" = runtime-recovery ] && audit_timeout="${EIKONAL_RUNTIME_RECOVERY_TIMEOUT:-900}"
+        local audit_timeout
+        audit_timeout=$(audit_timeout_for "$name")
         # SDL2/CLIM 的离屏 teardown 偶尔在全部断言通过后 abort（C 侧 double-free，
         # 不是断言失败）。退出码失败重跑一次；断言失败不重跑。
         while :; do
             attempts=$((attempts + 1))
             started_at=$(date +%s%N)
+            # EIKONAL_AUDIT_TIMEOUT / EIKONAL_AUDIT_NAME 也传给审计进程：
+            # audit-support 的看门狗据此在 timeout 杀掉之前 dump 现场（DL1 D3）。
             out=$( cd "$eikonal/dev/audits" && \
                    env "${fasl_env[@]}" EIKONAL_STATE_DIR="$audit_state/" \
+                   EIKONAL_AUDIT_TIMEOUT="$audit_timeout" \
+                   EIKONAL_AUDIT_NAME="$name" \
                    timeout "$audit_timeout" "${cmd[@]}" 2>&1 ) && code=0 || code=$?
             ended_at=$(date +%s%N)
             printf '%s\n' "$out" | grep -E '@@@' | tail -n 5 || true
@@ -523,9 +537,10 @@ if [ "$full" = 1 ]; then
     running=0
 
     launch_queued() {
-        local idx=$1 name=${queue_names[$idx]} dir fasl_dir
+        local idx=$1 name=${queue_names[$idx]} dir fasl_dir audit_timeout
         dir=$(mktemp -d "$audit_state/job.XXXXXX")
         fasl_dir=$(private_fasl_for "$name")
+        audit_timeout=$(audit_timeout_for "$name")
         slot_dir[$idx]=$dir
         slot_name[$idx]=$name
         slot_fasl[$idx]=$fasl_dir
@@ -533,7 +548,8 @@ if [ "$full" = 1 ]; then
             date +%s%N > "$dir/start"
             cd "$eikonal/dev/audits" || { echo 1 > "$dir/code"; exit 0; }
             EIKONAL_FASL_DIR="$fasl_dir" EIKONAL_STATE_DIR="$dir/" \
-                timeout "${EIKONAL_AUDIT_TIMEOUT:-300}" \
+                EIKONAL_AUDIT_TIMEOUT="$audit_timeout" EIKONAL_AUDIT_NAME="$name" \
+                timeout "$audit_timeout" \
                 bash -c "${queue_cmds[$idx]}" > "$dir/out" 2>&1
             echo $? > "$dir/code"
             date +%s%N > "$dir/end"
@@ -563,9 +579,12 @@ if [ "$full" = 1 ]; then
             echo "--- $name exit $code；重跑（1/1）---" >&2
             mkdir -p "$dir/retry"
             started_at=$(date +%s%N)
+            local retry_timeout
+            retry_timeout=$(audit_timeout_for "$name")
             out=$( cd "$eikonal/dev/audits" && \
                    EIKONAL_FASL_DIR="$fasl_dir" EIKONAL_STATE_DIR="$dir/retry/" \
-                   timeout "${EIKONAL_AUDIT_TIMEOUT:-300}" \
+                   EIKONAL_AUDIT_TIMEOUT="$retry_timeout" EIKONAL_AUDIT_NAME="$name" \
+                   timeout "$retry_timeout" \
                    bash -c "${queue_cmds[$idx]}" 2>&1 ) && code=0 || code=$?
             ended_at=$(date +%s%N)
             printf '%s\n' "$out" | grep -E '@@@' | tail -n 5 || true
@@ -705,6 +724,8 @@ if [ "$full" = 1 ]; then
               EIKONAL_GROUP_FILES="$files" \
               EIKONAL_FASL_DIR="$fasl_dir" \
               EIKONAL_STATE_DIR="$dir/" \
+              EIKONAL_AUDIT_TIMEOUT="${EIKONAL_GROUP_TIMEOUT:-600}" \
+              EIKONAL_AUDIT_NAME="group-$group" \
               timeout "${EIKONAL_GROUP_TIMEOUT:-600}" \
               sbcl --core "$core_path" --non-interactive --load ../grouped-audits.lisp ) > "$dir/out" 2>&1
         else
@@ -712,6 +733,8 @@ if [ "$full" = 1 ]; then
               EIKONAL_GROUP_FILES="$files" \
               EIKONAL_FASL_DIR="$fasl_dir" \
               EIKONAL_STATE_DIR="$dir/" \
+              EIKONAL_AUDIT_TIMEOUT="${EIKONAL_GROUP_TIMEOUT:-600}" \
+              EIKONAL_AUDIT_NAME="group-$group" \
               timeout "${EIKONAL_GROUP_TIMEOUT:-600}" \
               sbcl --non-interactive --load ../grouped-audits.lisp ) > "$dir/out" 2>&1
         fi
