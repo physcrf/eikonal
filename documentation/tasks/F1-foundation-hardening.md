@@ -84,3 +84,6 @@ python3 dev/tools/nightly-gate.py --status
 - 同时主工作区有并发未提交改动（scratch/eikon、chat 等），full 不是稳定树。
 - 阻塞：`runtime-recovery` 在当前环境会挂到 300s；旧报告与实际 143 项不一致；
   nightly 仍无报告。下次先在干净 HEAD 上单独定位 `runtime-recovery`，再重跑 full。
+- 2026-11-19 后续：`runtime-recovery` 冷启动两个完整 SBCL，私有 fasl 未热时
+  direct poison 实测 5m；热缓存 1m23 通过。已把该审计超时单独放宽到 900s
+  （`EIKONAL_RUNTIME_RECOVERY_TIMEOUT`，提交 `75ae9571`）。
