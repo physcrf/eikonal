@@ -73,3 +73,14 @@ python3 dev/tools/nightly-gate.py --status
 - nightly：1/7（11-14 已归档，`:retried 0`）。
 - 冻结面变更：0（本日改动集中在关闭确认/自动保存/测试/文档）。
 - 数据丢失事故：0。
+
+### 2026-11-19（第 2 周，未完成）
+
+- `make foundation-status`：gate 报告仍是旧的 `exit=1`、`selected=136/136`、
+  `retried=2`；nightly `0/7`；mutation **36/36**；冻结面 churn 4 个提交。
+- 在干净 HEAD（`d91490ea`）worktree 上补了文档/报告自举修复后，structure 通过；
+  但 full 在 **3/143 `runtime-recovery`** 处 300s 超时并重跑，没有生成
+  `gate-report-full.sexp`，因此本周没有可写入的绿结果。
+- 同时主工作区有并发未提交改动（scratch/eikon、chat 等），full 不是稳定树。
+- 阻塞：`runtime-recovery` 在当前环境会挂到 300s；旧报告与实际 143 项不一致；
+  nightly 仍无报告。下次先在干净 HEAD 上单独定位 `runtime-recovery`，再重跑 full。
