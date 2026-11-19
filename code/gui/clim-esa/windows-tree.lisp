@@ -87,6 +87,10 @@
     (sync-pane-widths frame width))
   (layout-after-change frame :refresh-panes refresh-panes)
   (refresh-ai-status-bar frame)
+  ;; DL1 D2：surface 显/隐记一条（hover 命中会随布局变化）。
+  (when (fboundp 'note-input-trace-transition)
+    (note-input-trace-transition frame :surface
+                                 :detail (list :chat-visible visible)))
   visible)
 
 (defun set-editor-visible (frame visible &key (refresh-panes t))
@@ -119,6 +123,10 @@ CARET-SHOWN-P），于是字继续被面板吞掉。"
   ;; 顶栏的显示内容也跟着编辑区开合变（展开时只留身份，见 AI-STATUS-BAR.LISP）；
   ;; 布局那一趟已经整帧重画过，这里再显式刷一下，免得增量重画把顶栏漏掉。
   (refresh-ai-status-bar frame)
+  ;; DL1 D2：同 SET-CHAT-VISIBLE，surface 开合记一条。
+  (when (fboundp 'note-input-trace-transition)
+    (note-input-trace-transition frame :surface
+                                 :detail (list :editor-visible visible)))
   visible)
 
 (defun layout-after-change (frame &key (refresh-panes t))

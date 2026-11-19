@@ -151,6 +151,9 @@ scratch 默认格式。每个记录「看到现象 → 定位到行」的耗时�
 - `code/gui/clim-esa/input-trace.lisp`（新增）：每 frame 默认 256 条事件环，记
   时间/类型/坐标/焦点/文档命中；指针 motion 按 2px/100ms 节流；按键只记类型。
 - `code/gui/clim-esa/focus-target.lisp`：焦点迁移记一条 `:transition`。
+- `code/gui/clim-esa/chat/chat-composer-state.lisp`、`chat/chat-commands.lisp`、
+  `windows-tree.lisp`：composer 收起/展开、切会话、聊天列/编辑区开合各记一条
+  `:transition`。
 - `code/gui/clim-esa/eikonal.editor.asd`：注册 `input-trace`。
 - `run.sh`：`--dev`（socket + live 提升只在这个开关下开）。
 - `dev/repl.sh`、`dev/tools/repl-client.py`（新增）：默认 `:eval-frame`，`--snap`、

@@ -13,7 +13,8 @@
   - D1 `:screenshot`：frame 线程拷贝 mirror，frame 外写 PPM；客户端 `--snap`
     调 ImageMagick 转 PNG（没有就留 PPM）。
   - D2 `input-trace.lisp`：每 frame 默认 256 条事件环（时间/类型/坐标/焦点/
-    文档命中），`:trace` 与 `--trace` 回看；只存内存，不记按键内容。
+    文档命中），`:trace` 与 `--trace` 回看；焦点、composer 收起/展开、切会话、
+    surface 开合各记一条迁移；只存内存，不记按键内容。
   - D3/D4 审计侧：断言失败/超时把 buffer、焦点、事件环、截图落到
     `dev/audits/_failure-<name>/`；单审计默认超时 180s，输出 start/end/耗时。
   自检：`check-eval-frame` 14 项、`check-eval-socket` 24 项全绿；`make style`、

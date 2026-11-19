@@ -23,7 +23,11 @@
     (when changed (chat-goal-cancel-if-active frame) (chat-input-swap-session-draft frame session))
     (setf (frame-chat-session frame) session)
     (when changed
-      (reset-chat-input-history frame))
+      (reset-chat-input-history frame)
+      ;; DL1 D2：surface 切会话记一条，回放时能对上「哪一刻换了面板」。
+      (when (fboundp 'note-input-trace-transition)
+        (note-input-trace-transition frame :session
+                                     :detail (list :changed t))))
     ;; 换了会话才重画：还是同一条会话时，面板上已经画着同一段对话，
     ;; SHOW-BUFFER 切到 `*chat-transcript*` 之类不该把整段几千条消息重放一遍
     ;; （实测 4000 条要 5.5 秒，C-c C-t 的时间大半花在这里）。
