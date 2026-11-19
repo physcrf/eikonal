@@ -35,6 +35,8 @@
    #:text-buffer
    #:make-empty-text-buffer
    #:make-text-buffer-from-string
+   ;; 默认 scratch：空缓冲区，外部表示记成 :DOCUMENT（eikon 页面）。
+   #:make-scratch-buffer
    #:text-buffer-from-stream
    #:fill-text-buffer-from-stream
    ;; Decorations: attributes attached to a span of the buffer (see
@@ -215,6 +217,10 @@
    #:session-backend
    #:session-view-state
    #:session-read-only-p
+   ;; 页面身份：这一页背后的文件/目录（见 DOCUMENT-SESSION.LISP 末节）。
+   #:document-pathname
+   #:document-chat-anchor-override
+   #:session-pathname
    #:session-edit
    #:session-undo
    #:session-redo

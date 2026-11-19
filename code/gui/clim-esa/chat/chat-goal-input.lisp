@@ -34,7 +34,7 @@
       (mini:display-message "没有可用的会话")
       (return-from chat-goal-begin-edit nil))
     (if (chat-goal-input-mode-p frame)
-        (chat-input-focus frame)
+        (chat-input-start-typing frame)
         (let ((draft (base:buffer-text buffer))
               (goal (getf (chat-goal-status frame) :goal)))
           ;; 先改正文，成功后再写 frame 槽：跨 document / 只读等失败时不能留下
@@ -44,7 +44,7 @@
                                frame)
           (setf (frame-chat-input-intent-draft frame) draft
                 (frame-chat-input-intent frame) :goal)
-          (chat-input-focus frame)
+          (chat-input-start-typing frame)
           (chat-input-refresh-full frame)
           (mini:display-message "输入目标，回车确认，Esc 取消")))
     buffer))
@@ -72,7 +72,7 @@
       (when buffer
         (chat-goal-input-restore-draft buffer frame))
       (when focus
-        (chat-input-focus frame))
+        (chat-input-start-typing frame))
       (mini:display-message "取消目标编辑")))
   t)
 
@@ -100,6 +100,6 @@
                          :objective trimmed))))
          (when ok
            (chat-goal-input-restore-draft buffer frame)
-           (chat-input-focus frame))
+           (chat-input-start-typing frame))
          ok)))))
 

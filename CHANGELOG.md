@@ -5,6 +5,75 @@
 
 ## 未发布
 
+- **表格行的悬停黑框不再落到相邻行**（用户 2026-11-19「鼠标指到 notes.md 那一行，起
+  一个黑框的是 *scratch* 那一行」）：表格每行/每格都是一条 `DOCUMENT-BLOCK-PATH`
+  presentation，CLIM 的默认悬停高亮会在命中记录的矩形上描一圈前景色。聊天面板不在
+  窗口原点（AI 状态栏在它上面），而悬停命中拿**窗口坐标**去查窗格自己的输出记录 ——
+  两套坐标差着窗格的位置/滚动量，指到的那一行就描成了相邻一行。
+  - 策略收口：新增 `%PRESENTATION-HIGHLIGHT-SUPPRESSED-P`，把 `DOCUMENT-BLOCK-PATH`
+    与 `BLANK-AREA` 一起挡掉（聊天消息早有自己的「不做悬停高亮」）。文本区与表格本来
+    就不需要悬停描框；右键/块命令仍按记录指认，不受影响。
+  - **没动 eikonal.clim**：`FRAME-INPUT-CONTEXT-WAIT-HANDLER` 用
+    `DEVICE-EVENT-X/Y` 查窗格记录这个病根还在，影响所有不在窗口原点的 presentation
+    （聊天里代码卡的右键指认同理）—— 那一层要单独在 CLIM 里改并加回归。
+  自检：`check-block-arguments` 17→20（块不做悬停高亮、BLANK-AREA 仍被吃掉、别的类型
+  不受影响）。
+
+- **当前页面是 `.md` / `.eikon` 树文档时 new-chat 不再静默失效**（用户 2026-11-19
+  「执行了 new-chat，没有出现新的对话窗口」）：`C-x n` 原来只问
+  `EDITOR-PAGE-BUFFER` 拿锚点，而树文档在总编辑区里不是缓冲区 —— 拿不到就提示一句
+  「没有可用的标签页」然后什么都不做（M-x 之后那句提示还会被命令名覆盖，看起来就是
+  完全没反应）。新增 **`FRAME-CHAT-ANCHOR`** 统一回答「面板该盯哪个工作区」：缓冲区
+  页面 → 它自己的锚点；树文档 → 文档路径算出的锚点；都没有 → 面板当前会话的锚点，
+  再退回进程当前目录。
+  - `COM-NEW-CHAT`、`REFRESH-CHAT-PANEL`、`CHAT-SWITCH-MINIBUFFER`、`CHATS-SHOW`
+    都改走它，不再各自判断「有没有标签页」。
+  自检：`check-chat-composer-bar` 35→39（树文档上 `EDITOR-PAGE-BUFFER` 为 NIL、
+  `FRAME-CHAT-ANCHOR` 按路径算锚点、`new-chat` 真的换会话、新会话还在同一工作区）。
+
+- **思考时按 Esc 不再把收起的输入框叫回来**（用户 2026-11-19「在思考的时候如果按 ESC
+  打开了编辑面板，输入框就会重新出现」）：回合在跑时输入卡片是收着的（任务条占位，或
+  整块消失把地方还给对话区），焦点落在对话区；原来那里的 Esc 走 `CHAT-INPUT-FOCUS`，
+  而它把「聚焦」和「展开」绑在一起，一调就把卡片展开回三行。
+  - 拆开两个入口：`CHAT-INPUT-FOCUS` = 导航（**收着时拒绝聚焦、返回 NIL**，判断用新增的
+    `CHAT-COMPOSER-INPUT-HIDDEN-P`，与 `COMPOSE-SPACE` 同一个答案）；
+    `CHAT-INPUT-START-TYPING` = 「我要打字」（点卡片 / 点任务条 / C-M-R / M-方向键 /
+    目标编辑 / 回合结束恢复，行为不变）。
+  - Esc 的对话区分支改成问这个入口：聚焦成功就是「回输入框」，被拒绝就落到
+    `ESCAPE-SHOW-EDITOR-PANEL`（按需打开编辑区、焦点交回编辑器，**不碰输入卡片**；
+    编辑区已经开着就只交焦点）。
+  自检：`check-chat-composer-bar` 新增 8 条（卡片收着/焦点在对话区、`CHAT-INPUT-FOCUS`
+  拒绝且不展开、`START-TYPING` 仍能展开、Esc 落点、编辑区打开、卡片与任务条原样、
+  焦点回编辑区）。
+
+- **默认 scratch 用 eikon 格式**（用户 2026-11-19「默认的scratch应该eikon格式」）：
+  `MAKE-SCRATCH-BUFFER` 造的空缓冲区把外部表示记成 `:DOCUMENT`。临时缓冲区盘上没有
+  后缀可问，但内容就是 document 节点树 —— AI/平台查询问 `:format` 时按 eikon 页面读它，
+  存成 `.eikon` 时行内对象原样带走；真存成 `.txt` 时 `WRITE-BUFFER-TO-PATH` 仍按后缀
+  改回 `:TEXT`。开窗那块空 scratch 与 `C-M-N` / `M-x new buffer` 共用这个造法
+  （`BUFFER-SWITCH.LISP` 的 `MAKE-NEW-BUFFER` 与 `GUI.LISP` 的 window 窗格）。
+  自检：`check-buffer-switch` 47→52（scratch / make-new-buffer 的格式、空正文、无路径）。
+
+- **页面身份 / run 内编辑 / 交互状态三处结构收口**（不新增用户可见功能）：
+  - `document-session` 增加 `SESSION-PATHNAME`（`DOCUMENT-PATHNAME` 的 session 版）：
+    「这一页是哪个文件」只有一条出处；`FRAME-CHAT-ANCHOR` 不再对 tree document /
+    buffer 分别 TYPECASE，`*Chats*` 的 `:CHAT-ANCHOR` 覆盖与自动保存也走同一处。
+  - `SIMPLE-DOCUMENT` 接受 text-run 内部的位置：拆 run 与注解重映射下沉到
+    `simple-document-edit.lisp`，`document-session-tree` 只留 tree 自己的换行拆分 /
+    块边界 codec / 块内编辑（566 → 348 行）。一次编辑仍是一个事务、一条撤销。
+  - `chat-layout` 快照 + `CHAT-LAYOUT-TRANSITION`：读（`CHAT-COMPOSER-INPUT-HIDDEN-P`
+    与 `CHAT-INPUT-FOCUSED-P` 都由快照派生）与写（`:START-TYPING` / `:SHOW-EDITOR`
+    两个转移）各只有一个入口，Esc 不再用命令返回值当分支。
+  自检：`check-document-model` / `check-document-paths` / `check-document-capabilities` /
+  `check-block-edit-fuzz` / `check-chat-composer-bar` / `check-chat-list` 全绿；
+  style / file-size / doc-facts / retired-terms / error-swallowing 全绿。
+
+- **退役的 `register-document-format` 关键字 `:legacy` 留了告警窗口**（跨仓兼容面）：
+  2026-11-14 退役 `.eik` 时删掉 `:legacy`，但 `eikonal.markdown` 一直传到 2026-11-19，
+  被一次清缓存重编译才炸出来（旧 fasl × 新核心 = `UNKNOWN-KEYWORD`）。现在再传 `:legacy`
+  只 warning、值忽略，旧扩展加载不再硬崩；下一个小版本删掉这个形参。
+  自检：`check-document-format-retire` 新增 2 条（接受 `:legacy` 并 warning、格式仍可查）。
+
 - **系统剪贴板接上 C-y / C-M-y，Wayland 默认走 XWayland**（用户 2026-11-17「yank 粘不了
   系统剪贴板，kill ring 也进不了系统剪贴板」）：
   - `C-y` 先看系统剪贴板：里面有「kill ring 环顶没有」的文本（在别的程序里刚复制）就直接

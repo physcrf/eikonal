@@ -207,6 +207,8 @@ agent 侧的自省规划见 eikonal.harness 的 `docs/platform-introspection-pla
 - 存储是 **document 节点树**：`.txt` / scratch 走 `text-buffer`（行级节点 + 增量行
   索引，一个 item 可以是字符或对象），`.md` / `.eikon` 直接用 tree document；
   `eikonal.typesetting` 排盒，`document-surface-pane` 负责绘制、光标、选区与命中。
+  默认 scratch **是 eikon 格式**：`make-scratch-buffer` 把它的外部表示记成
+  `:document`（盘上还没有后缀可问，但内容就是页面，存成 `.eikon` 时对象原样带走）。
 - 没有 Cluffer，也没有 buffer→document 的 adapter；命令只改 document。
 - T8 之后没有独立的语法 view/analyzer 层；`:view-class` / `:view-maker` /
   `:analyzer-class` 已从模式定义中删除，编辑面由 document surface 承担。

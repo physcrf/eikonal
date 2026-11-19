@@ -246,9 +246,12 @@ AUTOSAVE-FORGET-SAVED-BUFFER 删。"
   "给一个 tree document session 拍快照；不是带文件的可编辑 tree 就返 NIL。"
   (let* ((document (with-noted-errors ("autosave-session:document")
                         (base:session-document session)))
+         ;; 路径问 session 的身份入口（BASE:SESSION-PATHNAME），不再直接
+         ;; 读 TREE-DOCUMENT-PATH：快照只给 tree 文档拍，但「这一页是哪个
+         ;; 文件」只有一个出处。
          (path (and (typep document 'base:tree-document)
                     (with-noted-errors ("autosave-session:path")
-                      (base:tree-document-path document)))))
+                      (base:session-pathname session)))))
     (when (and path
                (not (with-noted-errors ("autosave-session:read-only")
                    (base:session-read-only-p session)))

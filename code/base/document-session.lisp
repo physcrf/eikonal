@@ -210,3 +210,40 @@ CAPABILITY 是 `:DOCUMENT.READ-ONLY`，其余是操作或节点真正需要的�
              :capability (or (and node (document-node-capability node))
                              (document-operation-capability operation))))
     t))
+
+;;; ---------------------------------------------------------------------------
+;;; 页面身份：这一页背后的文件/目录
+;;;
+;;; 「这一页是哪个文件」以前每个消费者自己问具体 document 类型（tree document 的
+;;; TREE-DOCUMENT-PATH、buffer 的 BUFFER-FILEPATH），于是聊天锚点、自动保存、平台
+;;; 自省各写一份 TYPECASE —— 漏一支就出「树文档上 C-x n 静默失效」那一类 bug
+;;; （用户 2026-11-19）。现在身份只有一条出处：DOCUMENT-PATHNAME 答 document 背后
+;;; 的路径，SESSION-PATHNAME 转一层给 session；显式覆盖（`*Chats*` 的
+;;; `:CHAT-ANCHOR`）走 DOCUMENT-CHAT-ANCHOR-OVERRIDE。
+;;;
+;;; 没有路径的页面（builder 的聊天转录/帮助、没落过盘的 scratch）一律答 NIL，
+;;; 由调用方决定回落 —— 这里不编一个路径出来。
+;;; ---------------------------------------------------------------------------
+
+(defgeneric document-pathname (document)
+  (:documentation
+   "DOCUMENT 背后的文件/目录路径；没有路径（builder 页面、没落过盘的缓冲区）答 NIL。")
+  (:method ((document t)) nil))
+
+(defmethod document-pathname ((document buffer))
+  "缓冲区答它的 FILEPATH：目录标签页也是目录路径（不是「没有文件」）。"
+  (buffer-filepath document))
+
+(defgeneric document-chat-anchor-override (document)
+  (:documentation
+   "这一页显式声明的 AI 锚点；目前只有缓冲区的 `:CHAT-ANCHOR` 本地值（`*Chats*` 用它）。")
+  (:method ((document t)) nil))
+
+(defmethod document-chat-anchor-override ((document buffer))
+  (buffer-local-value document :chat-anchor))
+
+(defgeneric session-pathname (session)
+  (:documentation
+   "SESSION 背后的文件/目录路径；等价于对它的 document 问 DOCUMENT-PATHNAME。")
+  (:method ((session document-session))
+    (document-pathname (session-document session))))

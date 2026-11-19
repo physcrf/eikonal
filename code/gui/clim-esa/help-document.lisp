@@ -242,7 +242,7 @@ RETURN-BUFFER 是打开帮助前编辑区显示的那块缓冲区：q / ESC 关�
 
 布局那一步（SET-EDITOR-VISIBLE / SET-CHAT-VISIBLE）本来就会整块重画聊天列，焦点
 标记只要在那之前设好，输入框光标就会跟着那一趟画出来。之前这里还调
-CHAT-INPUT-FOCUS / CHAT-TRANSCRIPT-BUFFER-FOCUS 各来一次 REDISPLAY-FRAME-PANES，
+CHAT-INPUT-START-TYPING / CHAT-TRANSCRIPT-BUFFER-FOCUS 各来一次 REDISPLAY-FRAME-PANES，
 q 返回要重画三四遍，所以卡。"
   (destructuring-bind (frame chat-visible editor-visible
                        &optional focus fast return-buffer)

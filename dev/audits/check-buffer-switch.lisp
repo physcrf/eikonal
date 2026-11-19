@@ -251,4 +251,23 @@
     (check "总开关 NIL 时旁路确认"
            (eq t (eikonal.editor.base::confirm-kill-modified-buffer buffer nil)))))
 
+;;; ---------------------------------------------------------------------------
+;;; 默认 scratch 是 eikon 格式（外部表示 :document）
+;;; ---------------------------------------------------------------------------
+;;; 临时缓冲区没有盘上后缀可问，但内容是 document 节点树；外部表示记成 :document，
+;;; AI/平台查询与存盘才按 eikon 页面看它，而不是按纯文本。
+(let ((buffer (eikonal.base:make-scratch-buffer)))
+  (check "MAKE-SCRATCH-BUFFER 记成 :document"
+         (eq :document (eikonal.base:buffer-file-format buffer)))
+  (check "默认 scratch 是空的"
+         (zerop (eikonal.document:document-node-count buffer)))
+  (check "默认 scratch 没有文件路径"
+         (null (eikonal.base:buffer-filepath buffer))))
+
+(let ((buffer (eikonal.editor.base::make-new-buffer nil)))
+  (check "MAKE-NEW-BUFFER 造的也是 eikon 格式"
+         (eq :document (eikonal.base:buffer-file-format buffer)))
+  (check "MAKE-NEW-BUFFER 默认名字仍是 *scratch*"
+         (string= "*scratch*" (eikonal.esclados.utils:name buffer))))
+
 (unless (report-audit) (uiop:quit 1))

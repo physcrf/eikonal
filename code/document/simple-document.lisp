@@ -6,11 +6,12 @@
 ;;; memory (a help page, a chat transcript, a fragment assembled elsewhere) can
 ;;; build one directly.
 ;;;
-;;; Node insertion and deletion work on whole nodes between two boundaries.
-;;; Text-run interiors are handled by slicing (see SLICE-NODES), which copies,
-;;; so there is no need for a split primitive with its own coordinate
-;;; arithmetic.  Empty text runs are dropped when a document is built: a run with
-;;; no characters has no gap inside it, and every position has to be a gap.
+;;; Node insertion and deletion accept any gap the protocol allows, including
+;;; one inside a text run: the run is sliced into prefix/suffix and the
+;;; annotations are remapped with the run-aware rule (see
+;;; SIMPLE-DOCUMENT-EDIT.LISP).  Empty text runs are dropped when a document
+;;; is built: a run with no characters has no gap inside it, and every position
+;;; has to be a gap.
 (cl:in-package #:eikonal.document)
 
 (defclass simple-document (document)
@@ -213,83 +214,6 @@ caller (or the undo layer) knows what it inserted."
         (make-document-range (make-document-position start 0)
                              (make-document-position end 0)))))
     removed))
-
-;;; ---------------------------------------------------------------------------
-;;; Editing (transactional)
-;;; ---------------------------------------------------------------------------
-
-(defmethod document-insert ((document simple-document) position nodes)
-  "Insert NODES before the node at POSITION's index.  The new nodes become one
-contiguous run of nodes there, and annotations move as ANNOTATION-MAPPING says:
-text inserted inside a span joins it, text inserted at either end stays
-outside.
-
-The edit is one transaction (one revision, one listener call, one undo step)
-even when the caller did not open one.  Inserting no nodes is a no-op: it opens
-no transaction, so it neither pollutes undo nor clears redo."
-  (let* ((index (check-node-boundary document position))
-         (new (coerce (normalize-document-nodes nodes) 'vector))
-         (count (length new)))
-    (if (zerop count)
-        (make-document-position index 0)
-        (with-document-edit (document)
-          (%simple-insert-at document index new)
-          (document-note-edit
-           document
-           (make-document-edit :kind :insert
-                               :start index
-                               :end (+ index count)
-                               :nodes (coerce new 'list)))
-          (make-document-position (+ index count) 0)))))
-
-(defmethod document-delete ((document simple-document) range)
-  "Delete the whole nodes in RANGE, whose endpoints must be boundaries.  An
-empty range is a no-op: no transaction, no revision, no undo step."
-  (let* ((start (document-range-start range))
-         (end (document-range-end range))
-         (start-index (check-node-boundary document start))
-         (end-index (check-node-boundary document end)))
-    (when (> start-index end-index)
-      (error 'document-boundary-error :document document :position start))
-    (if (= start-index end-index)
-        (make-document-position start-index 0)
-        (with-document-edit (document)
-          (let ((removed (%simple-delete-at document start-index end-index)))
-            (document-note-edit
-             document
-             (make-document-edit :kind :delete
-                                 :start start-index
-                                 :end end-index
-                                 :removed (coerce removed 'list)))
-            (make-document-position start-index 0))))))
-
-(defmethod document-replace ((document simple-document) range nodes)
-  "Replace the whole nodes in RANGE with NODES.  Annotations map through the
-deletion and then through the insertion, the same order a region replacement in
-the buffer applies them.
-
-Only a non-empty deletion or a non-empty insertion is an edit.  Replacing an
-empty range with no nodes is a no-op, with no transaction and no history."
-  (let* ((start (document-range-start range))
-         (end (document-range-end range))
-         (start-index (check-node-boundary document start))
-         (end-index (check-node-boundary document end)))
-    (when (> start-index end-index)
-      (error 'document-boundary-error :document document :position start))
-    (let ((new (coerce (normalize-document-nodes nodes) 'vector)))
-      (if (and (= start-index end-index) (zerop (length new)))
-          (make-document-position start-index 0)
-          (with-document-edit (document)
-            (let ((removed (%simple-delete-at document start-index end-index)))
-              (%simple-insert-at document start-index new)
-              (document-note-edit
-               document
-               (make-document-edit :kind :replace
-                                   :start start-index
-                                   :end end-index
-                                   :nodes (coerce new 'list)
-                                   :removed (coerce removed 'list)))
-              (make-document-position (+ start-index (length new)) 0)))))))
 
 (defun sync-document-nodes (document nodes)
   "Make DOCUMENT hold NODES, replacing only the non-EQ head/tail difference.

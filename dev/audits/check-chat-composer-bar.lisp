@@ -9,8 +9,15 @@
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 (load (merge-pathnames "audit-gui.lisp" *load-truename*))
 (load (merge-pathnames "audit-support.lisp" *load-truename*))
-(setf (uiop:getenv "EIKONAL_STATE_DIR")
-      "/tmp/eikonal-chat-composer-bar-audit/state/")
+(let* ((root "/tmp/eikonal-chat-composer-bar-audit/")
+       (root (uiop:ensure-directory-pathname root))
+       (state (merge-pathnames "state/" root)))
+  ;; 每次从空状态开始：上一轮留下的会话（可能是 :running 的回合）会让
+  ;; new-chat 拒绝换会话，审计于是随机红。产品侧的恢复重置另算，这里先保证
+  ;; 审计读到的起点是确定的。
+  (ignore-errors (uiop:delete-directory-tree root :validate t))
+  (ensure-directories-exist state)
+  (setf (uiop:getenv "EIKONAL_STATE_DIR") (namestring state)))
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.editor" :silent t)
   (ql:quickload "eikonal.chat" :silent t)
@@ -222,7 +229,7 @@
          (check "回合结束：任务条让位（不再画在卡片里）"
                 (not (eikonal.editor.base::chat-task-bar-visible-p frame)))
 
-         ;; ---- 4.1 再收起，点条上非按钮处展开（CHAT-INPUT-FOCUS） -----------
+         ;; ---- 4.1 再收起，点条上非按钮处展开（CHAT-INPUT-START-TYPING） ------
          (eikonal.editor.base::chat-composer-collapse frame)
          (settle)
          (check "再收起：卡片回到一行 + 任务条"
@@ -352,6 +359,147 @@
                       :transcript))
            (check "没有任务时：点对话区不会把卡片变回来（还是收起）"
                   (not (eikonal.editor.base::frame-chat-composer-expanded-p frame)))))
+
+         ;; ---- 6. 思考时按 Esc：开编辑区，但不能把收起的输入框叫回来 ----------
+         ;; 用户 2026-11-19：「思考的时候按 ESC 打开了编辑面板，输入框就会重新出现」。
+         ;; 回合在跑时卡片收着、焦点在对话区；Esc 以前走 CHAT-INPUT-FOCUS，把卡片
+         ;; 展开回三行。现在只开编辑区，卡片原样收着。
+         (let ((backend (make-instance 'gated-goal-backend)))
+           (attach frame (open-session frame backend "再想一会儿"))
+           (setf (eikonal.editor.base::frame-chat-status-cache frame) nil)
+           (eikonal.editor.base::chat-input-focus frame)
+           (eikonal.editor.base::chat-input-set-text
+            (eikonal.editor.base::frame-chat-input-buffer frame) "再想一会儿")
+           (eikonal.editor.base::chat-input-send frame)
+           (settle)
+           (check "思考时：卡片收着、输入框 0 行"
+                  (and (not (eikonal.editor.base::frame-chat-composer-expanded-p frame))
+                       (zerop (round (input-height frame))))
+                  (format nil "输入区 ~,1f px" (input-height frame)))
+           (check "思考时：焦点在对话区"
+                  (eq (eikonal.editor.base::focus-target-kind
+                       (eikonal.editor.base::focus-target frame))
+                      :transcript))
+           ;; 统一入口：CHAT-INPUT-FOCUS 只管聚焦、不展开；卡片收着时拒绝（返回 NIL），
+           ;; 也不抢焦点。想打字的路走 CHAT-INPUT-START-TYPING（点卡片 / M-方向键）。
+           (check "思考时：CHAT-INPUT-FOCUS 拒绝聚焦，也不展开卡片"
+                  (and (null (eikonal.editor.base::chat-input-focus frame))
+                       (not (eikonal.editor.base::frame-chat-composer-expanded-p frame))
+                       (zerop (round (input-height frame)))
+                       (eq (eikonal.editor.base::focus-target-kind
+                            (eikonal.editor.base::focus-target frame))
+                           :transcript))
+                  (format nil "卡片高 ~,1f，输入区 ~,1f"
+                          (composer-height frame) (input-height frame)))
+           (check "想打字的路仍然能展开卡片"
+                  (progn (eikonal.editor.base::chat-input-start-typing frame)
+                         (settle)
+                         (and (eikonal.editor.base::frame-chat-composer-expanded-p frame)
+                              (eq (eikonal.editor.base::focus-target-kind
+                                   (eikonal.editor.base::focus-target frame))
+                                  :input))))
+           (check "布局快照：开始打字之后输入框可聚焦"
+                  (eikonal.editor.base::chat-layout-input-focusable-p frame)
+                  (format nil "~s" (eikonal.editor.base::chat-layout frame)))
+           ;; 回到「思考中」的状态，接着验 Esc 的落点。
+           (eikonal.editor.base::chat-composer-collapse frame)
+           (settle)
+           (let ((command (eikonal.editor.base::focus-escape frame)))
+             (check "思考时 Esc：落点是开编辑区，不是聚焦输入框"
+                    (eq command 'eikonal.editor.base::escape-show-editor-panel)
+                    (format nil "~s" command))
+             (check "思考时 Esc：编辑区打开"
+                    (eikonal.editor.base::frame-editor-visible-p frame))
+             (check "思考时 Esc：输入卡片仍收着（没有被叫回来）"
+                    (and (not (eikonal.editor.base::frame-chat-composer-expanded-p frame))
+                         (zerop (round (input-height frame)))
+                         (eikonal.editor.base::chat-task-bar-visible-p frame))
+                    (format nil "卡片高 ~,1f，输入区 ~,1f"
+                            (composer-height frame) (input-height frame)))
+             (check "思考时 Esc：焦点交给编辑区"
+                    (eq (eikonal.editor.base::focus-target-kind
+                         (eikonal.editor.base::focus-target frame))
+                        :editor)))
+           ;; 状态只有一个拥有者：兼容谓词与快照必须同源，转移必须幂等。
+           (check "布局快照与 CHAT-COMPOSER-INPUT-HIDDEN-P 同源"
+                  (eq (eikonal.editor.base::chat-layout-input-hidden
+                       (eikonal.editor.base::chat-layout frame))
+                      (eikonal.editor.base::chat-composer-input-hidden-p frame)))
+           (check "布局快照的 FOCUS 就是 CHAT-INPUT-FOCUSED-P"
+                  (eq (eikonal.editor.base::chat-input-focused-p frame)
+                      (eq (eikonal.editor.base::chat-layout-focus
+                           (eikonal.editor.base::chat-layout frame))
+                          :input)))
+           (check "布局转移 :show-editor 幂等（编辑区已经开着）"
+                  (progn
+                    (eikonal.editor.base::chat-layout-transition frame :show-editor)
+                    (eikonal.editor.base::frame-editor-visible-p frame)))
+           ;; 布局快照：Esc 那个判断现在来自 CHAT-LAYOUT-INPUT-FOCUSABLE-P，
+           ;; 审计直接看快照，不靠命令返回值反推。
+           (check "布局快照：思考时输入框不可聚焦"
+                  (not (eikonal.editor.base::chat-layout-input-focusable-p frame)))
+           (check "布局快照：卡片收着 + 输入 0 行 + 焦点在编辑区"
+                  (let ((layout (eikonal.editor.base::chat-layout frame)))
+                    (and (eikonal.editor.base::chat-layout-visible layout)
+                         (not (eikonal.editor.base::chat-layout-composer-expanded layout))
+                         (eikonal.editor.base::chat-layout-input-hidden layout)
+                         (eq (eikonal.editor.base::chat-layout-focus layout) :editor)
+                         (eikonal.editor.base::chat-layout-editor-visible layout)))
+                  (format nil "~s" (eikonal.editor.base::chat-layout frame)))
+           ;; 放行这一回合：frame 退出时不能还挂着一个阻塞在 SEND 里的回合线程。
+           (setf (gated-open backend) t)
+           (wait-until (lambda ()
+                         (eq (eikonal.chat:chat-session-state
+                              (eikonal.editor.base::frame-chat-session frame))
+                             :idle))
+                       :seconds 10)
+           (settle))
+
+
+         ;; ---- 7. 当前页面是 tree document 时 new-chat 也要开新对话 ------------
+         ;; 用户 2026-11-19：「执行了 new-chat，没有出现新的对话窗口」——当时编辑区
+         ;; 是一份 `.md` 树文档，EDITOR-PAGE-BUFFER 是 NIL，命令原就此打住（提示还被
+         ;; M-x 的「命令名」覆盖掉）。锚点改走 FRAME-CHAT-ANCHOR：tree 文档按自己的
+         ;; 路径算。
+         (let* ((subdir (merge-pathnames "tree-page/" (uiop:temporary-directory)))
+                (path (merge-pathnames "notes.md" subdir)))
+           (ensure-directories-exist path)
+           (with-open-file (out path :direction :output :if-exists :supersede
+                                   :external-format :utf-8)
+             (write-string "# hi~%" out))
+           (unwind-protect
+                (let* ((document (eikonal.base:make-tree-document :path path))
+                       (session (eikonal.base:make-document-session
+                                 document :backend :tree))
+                       (pane (eikonal.editor.base::editor-window frame)))
+                  (eikonal.editor.base::install-main-document-surface
+                   frame pane session)
+                  (settle)
+                  (check "当前页面是 tree document 时 EDITOR-PAGE-BUFFER 是 NIL"
+                         (null (eikonal.editor.base::editor-page-buffer frame)))
+                  (check "FRAME-CHAT-ANCHOR 从 tree 文档的路径算出锚点"
+                         (equal (eikonal.editor.base::frame-chat-anchor frame)
+                                (eikonal.chat:chat-anchor-for-path path :file))
+                         (format nil "~s"
+                                 (eikonal.editor.base::frame-chat-anchor frame)))
+                  (let ((before (eikonal.editor.base::frame-chat-session frame)))
+                    (eikonal.clim:execute-frame-command
+                     frame '(eikonal.editor.base::new-chat))
+                    (settle)
+                    (let ((after (eikonal.editor.base::frame-chat-session frame)))
+                      (check "tree 文档上 new-chat 真的换了会话"
+                             (and after (not (eq after before)))
+                             (format nil "~s -> ~s"
+                                     (and before (eikonal.chat:chat-session-id before))
+                                     (and after (eikonal.chat:chat-session-id after))))
+                      (check "新会话还在同一个工作区"
+                             (equal (eikonal.chat:chat-session-anchor after)
+                                    (eikonal.chat:chat-anchor-for-path path :file))
+                             (format nil "~s"
+                                     (eikonal.chat:chat-session-anchor after))))))
+             (ignore-errors (uiop:delete-directory-tree subdir :validate t))))
+
+
     (ignore-errors (eikonal.clim:frame-exit frame))))
 
 (report-audit :label "输入卡片收起 / 任务条")

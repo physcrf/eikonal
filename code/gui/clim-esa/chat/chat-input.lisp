@@ -367,7 +367,7 @@ Shift 不算：Shift+A / 中文全角括号仍然是可以输入的字符。Cont
 ;;;
 ;;; 它**不是**「先起个提示、再等一行」的迷你缓冲，也没有另一个模式开关：输入框自己就是
 ;;; 一块文本窗格加一个缓冲区。「打进哪个光标、按键查哪张表」只由**当前窗格**一件事决定
-;;; （见 GUI.LISP 的 PRESENT-WINDOW 与下面的 CHAT-INPUT-FOCUS）—— 于是插入、退格、
+;;; （见 GUI.LISP 的 PRESENT-WINDOW 与下面的 CHAT-INPUT-START-TYPING）—— 于是插入、退格、
 ;;; 移动、多行、C-k 全都走编辑器现成那套命令，这里一个字都不用另写。
 ;;;
 ;;; 输入框那个缓冲区带 `CHAT-INPUT-MODE`（见文件末尾），于是按键查的是 CHAT-INPUT-TABLE：
@@ -377,23 +377,35 @@ Shift 不算：Shift+A / 中文全角括号仍然是可以输入的字符。Cont
 ;;; 它在面板里占三行，前面那条 12 像素的窄边与编辑窗格一样（底色的一条空白，
 ;;; 见 MAKE-GUTTER-PANE）；正文从那条窄边右边 6 像素的内边距起，没有提示符。
 
-(defun chat-input-focus (frame)
-  "把字交给输入框：PRESENT-WINDOW 从此指向它（见 GUI.LISP 的同名方法）。
+(defun chat-input-start-typing (frame)
+  "把字交给输入框，必要时先把它放出来：「我要打字」的动作。
+
+聊天列被 Escape 收起时先放回来（否则 PRESENT-WINDOW 仍指向编辑区，标记设了也打不进
+去）；收着的卡片展开回三行。点卡片 / 点任务条 / C-M-R / M-方向键 / 目标编辑 / 回合
+结束恢复都走这里。
 
 顺带把**输出面板的焦点**摘掉（两者互斥）：面板上那根光标由 CHAT.LISP 画，不摘的话
 一次 POST 之后输入框与面板各亮一根，看不出字会打到哪里。"
-  ;; 聊天列被 Escape 收起来时，任何「把字交给输入框」的路径都先把它放回来，
-  ;; 否则 PRESENT-WINDOW 仍然指向编辑区，标记设了也打不进去。
-  (when (and (typep frame 'eikonal)
-             (not (frame-chat-visible-p frame)))
-    (set-chat-visible frame t))
-  ;; 收着的卡片先展开回三行：点任务条 / C-M-R / 点单行输入框都是「我要打字」。
-  (chat-composer-set-expanded frame t)
   (let ((old (focus-target-caret-pane (focus-target frame))))
-    (setf (focus-target frame) :input)
+    ;; 状态推进只有这一个入口（放回聊天列 → 展开 → 焦点），见 CHAT-LAYOUT-TRANSITION。
+    (chat-layout-transition frame :start-typing)
     ;; 只重画旧光标窗格、输入框与模式行；不再整帧重放（CH1-C）。
     (chat-input-invalidate frame :mode :focus :old-caret-pane old)
     (chat-input-after-edit frame)))
+
+(defun chat-input-focus (frame)
+  "把焦点交给输入框，**只在它现在收得了字时**；收着（0 行）就什么都不做，返回 NIL。
+
+回合在跑时输入卡片是收着的（任务条占位，或整块消失把地方还给对话区）：这是**导航**
+路径（Esc、面板回输入框）该用的入口，它们不能把刚收起的卡片又展开回来。想打字的
+路走 CHAT-INPUT-START-TYPING。
+
+两个入口分开，是因为「聚焦」和「展开」是两件事：以前合成一个 CHAT-INPUT-FOCUS，
+导航路径一调就把卡片展开回三行 —— 用户 2026-11-19 报的「思考时按 Esc，输入框又冒
+出来」。判断用 CHAT-COMPOSER-INPUT-HIDDEN-P，和布局是同一个答案。"
+  (when (chat-layout-input-focusable-p frame)
+    (chat-input-start-typing frame)
+    t))
 
 (defun chat-input-leave (frame)
   "交回编辑器：字再打进编辑窗格那块缓冲区（点编辑区也一样）。
@@ -571,7 +583,7 @@ DIRECTION 是 `:previous`（C-上）或 `:next`（C-下）。光标落在新内�
             ;; 刚发的这条立刻能翻到。
             (reset-chat-input-history frame))
           (when buffer
-            ;; 不调 CHAT-INPUT-FOCUS（它整帧重放，长会话下回车要 4 秒）；只立焦点标记。
+            ;; 不调 CHAT-INPUT-START-TYPING（它整帧重放，长会话下回车要 4 秒）；只立焦点标记。
             ;; **两个标记必须一起写**：状态行「↑」直接执行 COM-CHAT-SEND 时焦点可能还在
             ;; 对话区，只立 INPUT-ACTIVE 会留下两个都为 T 的中间态，发完字仍打进对话区。
             (setf (focus-target frame) :input))
@@ -612,10 +624,10 @@ DIRECTION 是 `:previous`（C-上）或 `:next`（C-下）。光标落在新内�
 **必须 CALL-NEXT-METHOD**：DOCUMENT-SURFACE-PANE 的点击方法做的是命中测试 +
 DOCUMENT-SURFACE-SET-CARET；这里原来只有 CHAT-INPUT-FOCUS，于是点输入框只换焦点、
 光标永远停在原处（用户 2026-11-01 报「鼠标点不进聊天框、光标在聊天框里动不了」）。
-先移光标再聚焦：聚焦最后做，CHAT-INPUT-FOCUS 会把输入框整块重画一次，刚点的位置
+先移光标再聚焦：聚焦最后做，CHAT-INPUT-START-TYPING 会把输入框整块重画一次，刚点的位置
 立刻看得见。"
   (call-next-method)
-  (chat-input-focus (eikonal.clim:pane-frame pane)))
+  (chat-input-start-typing (eikonal.clim:pane-frame pane)))
 
 (defmethod eikonal.clim:handle-event :before
     ((pane document-surface-pane) (event eikonal.clim:pointer-button-press-event))
@@ -741,7 +753,7 @@ QUEUE-CHAT-REFRESH 的 FULL）：那改的是已经画好的那一行的字，�
     (when (typep frame 'eikonal)
       (chat-composer-set-expanded frame t)
       (when (eq (focus-target-kind (focus-target frame)) :transcript)
-        (chat-input-focus frame)))))
+        (chat-input-start-typing frame)))))
 
 (eikonal.editor.base:define-internal-command (com-chat-store-error :name "Report a chat store error"
                                                       :command-table global-table)

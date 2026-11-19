@@ -11,7 +11,15 @@
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 (load (merge-pathnames "audit-gui.lisp" *load-truename*))
 (load (merge-pathnames "audit-support.lisp" *load-truename*))
-(setf (uiop:getenv "EIKONAL_STATE_DIR") "/tmp/eikonal-chat-list-audit/state/")
+(let* ((root "/tmp/eikonal-chat-list-audit/")
+       (root (uiop:ensure-directory-pathname root))
+       (state (merge-pathnames "state/" root)))
+  ;; 每次从空状态开始：上一轮留下的会话（可能是 :running 的回合）会让
+  ;; new-chat 拒绝换会话，审计于是随机红。产品侧的恢复重置另算，这里先保证
+  ;; 审计读到的起点是确定的。
+  (ignore-errors (uiop:delete-directory-tree root :validate t))
+  (ensure-directories-exist state)
+  (setf (uiop:getenv "EIKONAL_STATE_DIR") (namestring state)))
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.editor" :silent t)
   (ql:quickload "eikonal.chat" :silent t)

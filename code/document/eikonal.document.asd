@@ -28,6 +28,9 @@
                ;; 事务：document 的每次编辑都是一个事务（见 TRANSACTION.LISP）。
                (:file "transaction")
                (:file "simple-document")
+               ;; 编辑方法（run 内位置、注解重映射）：从 simple-document 拆出，
+               ;; 让那个文件只留存储与原语（文件大小棘轮）。
+               (:file "simple-document-edit")
                ;; 树文档的「源码感知文本插入」钩子（从 simple-document 拆出）。
                (:file "tree-insert-protocol")
                ;; 变更通知（NOTE-DOCUMENT-CHANGE）从 SIMPLE-DOCUMENT 拆出来：

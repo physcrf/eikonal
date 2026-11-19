@@ -323,9 +323,7 @@ DOCUMENT/TRANSACTION.LISP），所以外层事务不是清单自己时就先挂�
 范围默认「本工作区」—— 当前标签页的锚点目录。"
   (unless (typep frame 'eikonal)
     (return-from chats-show nil))
-  (let* ((page (editor-page-buffer frame))
-         (anchor (or (and page (buffer-anchor page))
-                     (uiop:ensure-directory-pathname (uiop:getcwd))))
+  (let* ((anchor (frame-chat-anchor frame))
          (buffer (ensure-chats-buffer frame)))
     (setf (chats-list-anchor buffer) anchor)
     ;; 面板跟着锚点走：清单自己的锚点就是它盯着的工作区（见 BUFFER-ANCHOR 的覆盖）。

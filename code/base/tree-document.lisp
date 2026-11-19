@@ -39,12 +39,22 @@ READER 收 PATH，返回一个 TREE-DOCUMENT；WRITER 收 DOCUMENT 与 STREAM；
 
 (defun register-document-format (name &key types mode reader writer serializer
                                           form-function suggested-extension
-                                          (description ""))
+                                          (description "")
+                                          (legacy nil legacy-supplied-p))
   "登记一个文档格式 NAME，后缀 TYPES；返回格式对象。
 
 同时把每个后缀登记成 FILE-IO 的 `:DOCUMENT` 外部表示，于是打开/保存分派仍走同一张
 表。必需 READER 与 WRITER；SERIALIZER 给 line view 的只读源码，FORM-FUNCTION 给
-「改没改」比较（缺省用 WRITER 写出的字符串比较，代价高但可用）。"
+「改没改」比较（缺省用 WRITER 写出的字符串比较，代价高但可用）。
+
+`:LEGACY` 是已退役的关键字（不再使用）：2026-11-14 退役 `.eik` 时删掉，但
+`eikonal.markdown` 一直还在传，直到 2026-11-19 清缓存重编译才炸（旧 fasl + 新核心
+= UNKNOWN-KEYWORD）。跨仓链接没有版本协商，所以这里留一个**告警窗口**：传了就
+warning、值忽略，旧扩展加载时不硬崩；下一个小版本再删。新的调用一律不要再写它。"
+  (declare (ignore legacy))
+  (when legacy-supplied-p
+    (warn "REGISTER-DOCUMENT-FORMAT 的 :LEGACY 已退役（~a 还在传）：`.eik` 不再是页面格式，请删掉这个参数。"
+          name))
   (unless (and reader writer)
     (error "文档格式 ~a 需要 reader 与 writer。" name))
   (let* ((types (mapcar (lambda (type)
@@ -138,6 +148,10 @@ READER 收 PATH，返回一个 TREE-DOCUMENT；WRITER 收 DOCUMENT 与 STREAM；
   (:documentation
    "文件页面的通用树：节点/事务/撤销（SIMPLE-DOCUMENT）加上路径、只读标志、格式和
 落盘快照。`.eikon` 的 EIKON-DOCUMENT 是它的子类；核心不引用具体子类。"))
+
+(defmethod document-pathname ((document tree-document))
+  "树文档答它自己的 PATH（`.md` / `.eikon` 页面文件）；临时页面 NIL。"
+  (tree-document-path document))
 
 (defun make-tree-document (&key nodes annotations path read-only format)
   "造一个 TREE-DOCUMENT；具体格式包应该给自己的子类造实例。

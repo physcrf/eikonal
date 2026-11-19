@@ -270,16 +270,66 @@
   (eikonal.document:document-insert document (pos 0 0)
                                     (list (eikonal.document:make-text-run "Z")))
   (check "移除监听者后不再通知" (= calls 1))
-  (check "插入位置不是节点边界时报错"
+  ;; 2026-11-19：SIMPLE-DOCUMENT 现在接受 run 内部的位置（拆 run + 按 run 内规则
+  ;; 重映射注解），与 TEXT-DOCUMENT 同一份契约；越界才报边界错误。
+  (check "run 内插入拆成 prefix + 新节点 + suffix"
+         (let* ((split (eikonal.document:document-from-elements (list "ab")))
+                (after (eikonal.document:document-insert
+                        split (pos 0 1)
+                        (list (eikonal.document:make-text-run "!")))))
+           (and (eikonal.document:position= after (pos 2 0))
+                (string= (plain-of split) "a!b")
+                (= (eikonal.document:document-node-count split) 3))))
+  (check "run 内越界位置仍然报边界错误"
          (boundary-error-p (lambda ()
                              (eikonal.document:document-insert
-                              document (pos 0 1)
+                              (eikonal.document:document-from-elements (list "ab"))
+                              (pos 0 5)
                               (list (eikonal.document:make-text-run "!"))))))
   (check "插入空节点表是合法的空操作"
          (progn (eikonal.document:document-insert document (pos 0 0) '())
                 (= (eikonal.document:document-node-count document) 4))))
 
 ;;; 注解跟着编辑走。
+
+;;; 2026-11-19：run 内部的编辑（不再由 session 拆 run）也要保住跨 run 的注解。
+
+(let* ((document (eikonal.document:document-from-elements (list "abcdef")))
+       (annotation (eikonal.document:make-annotation
+                    (pos 0 1) (pos 0 4) '(:ink :red))))
+  (eikonal.document:document-add-annotation document annotation)
+  (eikonal.document:document-insert document (pos 0 2)
+                                    (list (eikonal.document:make-text-run "XY")))
+  (let ((moved (annotation-at document)))
+    (check "run 内插入：起点不动"
+           (eikonal.document:position= (eikonal.document:annotation-start moved)
+                                       (pos 0 1)))
+    ;; 插入把 run 拆成 "ab" / "XY" / "cdef"：原终点（offset 4）落到 suffix 的
+    ;; offset 2 —— 语义上仍在 "c" 之后、"d" 之前。
+    (check "run 内插入：终点落在拆出来的 suffix 里"
+           (eikonal.document:position= (eikonal.document:annotation-end moved)
+                                       (pos 2 2)))
+    (check "run 内插入：注解属性保留"
+           (equal (eikonal.document:annotation-attributes moved) '(:ink :red)))))
+
+;;; run 内删除：同一份契约（插完之后 run 已被拆开，删除单独用一份新文档验）。
+
+(let* ((document (eikonal.document:document-from-elements (list "abcdef")))
+       (annotation (eikonal.document:make-annotation
+                    (pos 0 1) (pos 0 4) '(:ink :red))))
+  (eikonal.document:document-add-annotation document annotation)
+  (eikonal.document:document-delete
+   document
+   (eikonal.document:make-document-range (pos 0 2) (pos 0 3)))
+  (let ((shrunk (annotation-at document)))
+    (check "run 内删除：正文少一个字符"
+           (string= (plain-of document) "abdef"))
+    (check "run 内删除：起点不动"
+           (eikonal.document:position= (eikonal.document:annotation-start shrunk)
+                                       (pos 0 1)))
+    (check "run 内删除：终点前移"
+           (eikonal.document:position= (eikonal.document:annotation-end shrunk)
+                                       (pos 0 3)))))
 
 (let* ((document (eikonal.document:document-from-elements
                   (list "ab" :line "cd")))

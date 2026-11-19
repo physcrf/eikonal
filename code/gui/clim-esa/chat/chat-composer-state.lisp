@@ -12,6 +12,7 @@
 ;; 输入框的聚焦在 CHAT-INPUT 里、对话区聚焦在 CHAT-SURFACE-SUPPORT 里（本文件之后
 ;; 加载）：点任务条展开时用前者，任务条占住输入框时把焦点交给后者。
 (declaim (ftype (function (t) t) chat-input-focus)
+         (ftype (function (t) t) chat-input-start-typing)
          (ftype (function (t) t) chat-transcript-buffer-focus))
 
 ;;; ---------------------------------------------------------------------------
@@ -130,5 +131,5 @@ HANDLE-EVENT 能接到整条任务条上的点击；展开之后点卡片留白�
         (:resume (chat-goal-action frame :resume))
         (:edit (chat-goal-edit frame))
         (:clear (chat-goal-action frame :clear))
-        (t (chat-input-focus frame))))
+        (t (chat-input-start-typing frame))))
     nil))

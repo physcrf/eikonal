@@ -9,12 +9,24 @@
 ;;; 两种形状都绑。
 (cl:in-package #:eikonal.editor.base)
 
+(defun escape-show-editor-panel (frame)
+  "回合在跑、输入卡片收着时的 Esc：把编辑区开出来，**不**叫醒输入框。
+
+输入框此刻是 0 行（见 CHAT-COMPOSER-INPUT-HIDDEN-P），`CHAT-INPUT-FOCUS` 在那种状态
+拒绝聚焦（也不展开卡片）；这里按需打开编辑区、把焦点交回编辑器。已经开着就只交焦点
+—— Esc 不在这一支里收起编辑区（那是输入框里 Esc 的事，见 CHAT-INPUT-TOGGLE-EDITOR）。"
+  ;; 打开编辑区是布局转移；焦点与重画交给 CHAT-INPUT-LEAVE（它要旧焦点窗格）。
+  (chat-layout-transition frame :show-editor)
+  (chat-input-leave frame)
+  frame)
+
 (defun focus-escape (frame)
   "按当前焦点给 Esc 一个落点；返回实际执行的命令符号（给审计看）。
 
-顺序是**模态优先**：补全/帮助/临时窗口先收；然后是聊天焦点（转录区 → 输入框）；
-最后才是编辑区（line view → 可编辑 surface，编辑面板 → 收聊天列，不自动放回）。这样
-Esc 永远只处理「最上面那一层」，不会从输入框一步退到 frame-exit。"
+顺序是**模态优先**：补全/帮助/临时窗口先收；然后是聊天焦点（转录区 → 输入框；回合
+在跑、输入框收着时 CHAT-INPUT-FOCUS 拒绝，就落到编辑区）；最后才是编辑区
+（line view → 可编辑 surface，编辑面板 → 收聊天列，不自动放回）。这样 Esc 永远只处理
+「最上面那一层」，不会从输入框一步退到 frame-exit。"
   (cond
     ((null frame)
      (mini:display-message "Esc：没有活动窗口")
@@ -42,8 +54,16 @@ Esc 永远只处理「最上面那一层」，不会从输入框一步退到 fra
           (close-temporary-page frame)
           'close-temporary-page)
          (:chat-transcript
-          (com-chat-focus-input)
-          'com-chat-focus-input)
+          ;; 回输入框是**导航**：CHAT-INPUT-FOCUS 只管聚焦、不展开卡片，卡片收着
+          ;; （回合在跑）时它返回 NIL。那时 Esc 落到「打开编辑区」—— 和输入框里按
+          ;; Esc 是同一个方向，也不把刚收起的输入框叫回来（用户 2026-11-19）。
+          (if (chat-layout-input-focusable-p frame)
+              (progn
+                (com-chat-focus-input)
+                'com-chat-focus-input)
+              (progn
+                (escape-show-editor-panel frame)
+                'escape-show-editor-panel)))
          (:chat-input
           (com-chat-toggle-editor)
           'com-chat-toggle-editor)

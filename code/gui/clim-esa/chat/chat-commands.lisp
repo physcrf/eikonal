@@ -49,15 +49,12 @@
   ;; 直接报「invalid number of arguments: 1」，窗口还没显示就整个崩掉。frame 自己就是
   ;; esclados 实例，直接问它。
   (when (typep frame 'eikonal)
-    ;; 同样问编辑区那一块（见 EDITOR-PAGE-BUFFER）：字在输入框里时，面板该显示的还是
-    ;; 那块页面所属的会话。布局刚起、编辑窗格还没挂上时没有页面缓冲区，就退回进程当前
-    ;; 目录 —— 否则 frame 会停在「没有会话」，info 只能写「写一条给 AI」，顶栏也没有
-    ;; 身份。退回目录仍然走 CHAT-SESSION-FOR-ANCHOR，和正常标签页是同一条会话。
-    (let* ((buffer (editor-page-buffer frame))
-           (anchor (if buffer
-                       (buffer-anchor buffer)
-                       (uiop:ensure-directory-pathname (uiop:getcwd)))))
-      (show-chat-session frame (eikonal.chat:chat-session-for-anchor anchor)))))
+    ;; 锚点只算一处（FRAME-CHAT-ANCHOR）：缓冲区标签页、`.md`/`.eikon` 的 tree 文档、
+    ;; 布局刚起时没有页面 —— 三种都回答，面板不会因为「当前页面不是缓冲区」停在没有
+    ;; 会话上（info 写「写一条给 AI」、顶栏没有身份就是这条）。
+    (show-chat-session frame
+                       (eikonal.chat:chat-session-for-anchor
+                        (frame-chat-anchor frame)))))
 
 (defun chat-transcript-header (session)
   "The transcript snapshot's opening line (the anchor, when there is one)."
@@ -319,7 +316,7 @@ not recorded (the transcript buffer is read-only, so there is nothing to undo).
   (let ((frame eikonal.clim:*application-frame*))
     (if (null (frame-chat-session frame))
         (mini:display-message "还没有对话：C-M-O 先打开一个目录或文件")
-        (chat-input-focus frame))))
+        (chat-input-start-typing frame))))
 
 (eikonal.editor.base:define-internal-command (com-chat-scroll-to-bottom
                                 :name "Scroll the chat panel to the bottom"
@@ -380,16 +377,20 @@ not recorded (the transcript buffer is read-only, so there is nothing to undo).
 
 (eikonal.editor.base:define-internal-command (com-new-chat :name "Start a new chat"
                                            :command-table global-table) ()
-  "为当前标签页的目录开一条**新对话**：面板清空，模型侧的上下文从头开始（M-x 里叫
+  "为当前页面所在的工作区开一条**新对话**：面板清空，模型侧的上下文从头开始（M-x 里叫
 \"Start a new chat\"，也可按 C-x n）。
+
+锚点走 FRAME-CHAT-ANCHOR：缓冲区标签页按文件/目录算，`.md`/`.eikon` 的 tree 文档按
+它自己的路径算 —— 以前这里只问 `EDITOR-PAGE-BUFFER`，tree 文档上是 NIL，命令就只提示
+一句「没有可用的标签页」然后什么都不做（用户 2026-11-19：「执行了 new-chat，没有出现
+新的对话窗口」）。
 
 旧的那条对话不删，仍留在登记表里（照常落盘，见 CHAT 的 NEW-CHAT-SESSION）；上一回合还在
 跑时不开，提示等它答完。"
-  (let* ((frame eikonal.clim:*application-frame*)
-         (buffer (and (typep frame 'eikonal) (editor-page-buffer frame))))
-    (if (null buffer)
-        (mini:display-message "没有可用的标签页，开不了新对话")
-        (let ((session (eikonal.chat:new-chat-session (buffer-anchor buffer))))
+  (let ((frame eikonal.clim:*application-frame*))
+    (if (not (typep frame 'eikonal))
+        (mini:display-message "没有可用的窗口，开不了新对话")
+        (let ((session (eikonal.chat:new-chat-session (frame-chat-anchor frame))))
           (if (null session)
               (mini:display-message "上一回合还在跑，等它答完再开新对话")
               (progn
@@ -700,7 +701,10 @@ C-c C-w 因此复制整条消息，而不是光标所在的那一个 run。"
                                               :name "Focus the chat input"
                                               :command-table chat-surface-table)
     ()
-  "把焦点交回聊天输入框（面板里的 Escape）。"
+  "把焦点交回聊天输入框（面板里的 Escape）；输入卡片收着时**不**展开，返回 NIL。
+
+回合在跑时卡片是收着的（任务条占位 / 整块消失），这是导航路径：要打字走
+CHAT-INPUT-START-TYPING（点卡片 / M-方向键 / C-M-R 都走那条）。"
   (let ((frame eikonal.clim:*application-frame*))
     (when (typep frame 'eikonal)
       (chat-input-focus frame))))
@@ -730,7 +734,7 @@ C-c C-w 因此复制整条消息，而不是光标所在的那一个 run。"
   "把焦点交给聊天输入框（M-x 用；编辑区里的 Escape 现在管聊天面板的开/收）。"
   (let ((frame eikonal.clim:*application-frame*))
     (when (typep frame 'eikonal)
-      (chat-input-focus frame))))
+      (chat-input-start-typing frame))))
 
 (eikonal.editor.base:define-internal-command (com-toggle-chat-panel
                               :name "Toggle the chat panel (Escape)"
@@ -768,7 +772,7 @@ C-c C-w 因此复制整条消息，而不是光标所在的那一个 run。"
 ;;;
 ;;; 「编辑区 -> M-上 -> 写一句 -> 回车 -> M-下 -> 接着编辑」因此是一条闭环；聊天面板内部
 ;;; 的上下也是一条：输入框 M-上 看对话、对话区 M-下 回输入框。Escape / C-c C-p 那条老路
-;;; 一个字没动（见 CHAT-INPUT-FOCUS 与 COM-CHAT-TRANSCRIPT-LEAVE）。
+;;; 一个字没动（见 CHAT-INPUT-START-TYPING 与 COM-CHAT-TRANSCRIPT-LEAVE）。
 ;;;
 ;;; 键名用 `(:up :meta)` 这种写法：SDL2 把箭头报成**键名**（:UP），不是 #\Up 字符（同
 ;;; MOTION-TABLE 里的说明）。`TBL:SET-KEY` 还会顺带补上 ESC 前缀那一串，终端里送
@@ -786,11 +790,13 @@ C-c C-w 因此复制整条消息，而不是光标所在的那一个 run。"
              nil)))
 
 (defun chat-input-focused-p (frame)
-  "字是不是已经打在聊天输入框里（只看 FOCUS-TARGET 的 KIND，见 FOCUS-TARGET.LISP）。
+  "字是不是已经打在聊天输入框里（答案来自布局快照的 FOCUS，见 CHAT-LAYOUT-STATE）。
 
 编辑区收着时焦点 KIND 也是 :INPUT（输入框是唯一可见的收字窗格）；以前这里靠
-「PRESENT-WINDOW 是不是输入框」补一条，现在那两种情形已经在焦点对象里合成一个答案。"
-  (eq (focus-target-kind (focus-target frame)) :input))
+「PRESENT-WINDOW 是不是输入框」补一条，现在那两种情形已经在焦点对象里合成一个答案。
+"
+  (let ((layout (chat-layout frame)))
+    (and layout (eq (chat-layout-focus layout) :input))))
 
 (defun window-focus-up (frame)
   "M-上：进聊天；已经在输入框就上到对话区。"
@@ -799,12 +805,12 @@ C-c C-w 因此复制整条消息，而不是光标所在的那一个 run。"
          (and (frame-chat-session frame)
               (chat-transcript-buffer-shown-p frame)
               (chat-transcript-buffer-focus frame)))
-        (t (chat-input-focus frame) t)))
+        (t (chat-input-start-typing frame) t)))
 
 (defun window-focus-down (frame)
   "M-下：对话区 -> 输入框，输入框 -> 编辑区。"
   (cond ((frame-chat-transcript-active frame)
-         (chat-input-focus frame)
+         (chat-input-start-typing frame)
          t)
         ((chat-input-focused-p frame)
          (focus-editor-area frame))
@@ -815,7 +821,7 @@ C-c C-w 因此复制整条消息，而不是光标所在的那一个 run。"
   (cond ((or (frame-chat-transcript-active frame)
              (chat-input-focused-p frame))
          nil)
-        (t (chat-input-focus frame) t)))
+        (t (chat-input-start-typing frame) t)))
 
 (defun window-focus-right (frame)
   "M-右：回右边的编辑区。"
@@ -896,7 +902,7 @@ C-c C-w 因此复制整条消息，而不是光标所在的那一个 run。"
                  ;; 聊天 surface 的折叠/跟底自己已经重画了那块窗格。
                  com-chat-surface-toggle-fold
                  com-chat-surface-follow
-                 ;; M-方向键换焦点：两条路各自已经做完整帧重画（CHAT-INPUT-FOCUS /
+                 ;; M-方向键换焦点：两条路各自已经做完整帧重画（CHAT-INPUT-START-TYPING /
                  ;; CHAT-INPUT-LEAVE / CHAT-TRANSCRIPT-BUFFER-FOCUS），命令边界再来一遍
                  ;; 只会让「按一下 M-上」多花一次整帧重放。
                  com-window-focus-up

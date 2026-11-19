@@ -25,6 +25,27 @@
               (null (eikonal.base:document-format-for-type
                      "audit-retire-format")))))
 
+;;; 2026-11-19：退役关键字给一个告警窗口（跨仓链接没有版本协商，旧扩展不能硬崩）。
+
+(let ((warned nil))
+  (handler-bind ((warning (lambda (condition)
+                            (setf warned t)
+                            (muffle-warning condition))))
+    (let ((format (eikonal.base:register-document-format
+                   :audit-legacy-format
+                   :types "audit-legacy-format"
+                   :legacy t
+                   :reader (lambda (path) (declare (ignore path)) nil)
+                   :writer (lambda (document stream)
+                             (declare (ignore document stream))
+                             nil))))
+      (check "退役关键字 :legacy 仍被接受，并给出 warning"
+             (and format warned))
+      (check "带 :legacy 登记的格式照常可查"
+             (not (null (eikonal.base:document-format-for-type
+                         "audit-legacy-format"))))
+      (eikonal.base:unregister-document-format "audit-legacy-format"))))
+
 (report-audit :label "document-format 退役")
 (if (zerop *failures*)
     (progn (format t "~&@@@ DOCUMENT-FORMAT-RETIRE-OK~%") (uiop:quit 0))

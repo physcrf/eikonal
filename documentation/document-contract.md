@@ -114,8 +114,11 @@ raw 写」升级成「静态扫 + 运行时逐条数事务」。
 
 - `text-document` / `text-buffer`：行级节点 + 增量 line-start 索引；**位置可以落在
   text-run 内部**（光标就在那里），行内位置翻译成行编辑；纯文本写出按行补换行。
-- `simple-document` / tree document：整节点边界，块与行内对象都是节点；`.md` /
-  `.eikon` 用它。位置落在非文本节点上时 offset 必须为 0（`document-boundary-error`）。
+- `simple-document` / tree document：块与行内对象都是节点；`.md` / `.eikon` 用它。
+  位置可以落在 `text-run` 内部（与 text-buffer 同一份契约）：编辑层把 run 拆成
+  prefix/suffix 再替换，并按 run 内规则重映射注解（见 `simple-document.lisp` 的
+  `%simple-insert-in-run` / `%simple-delete-span`）。位置落在非文本节点上时 offset
+  必须为 0，越界仍报 `document-boundary-error`。
 
 两者都必须实现：
 

@@ -92,11 +92,10 @@
 面板永远跟着当前标签页走，切的是「这个目录的当前会话」，同目录别的标签页也会看到它。
 "
   (let* ((frame eikonal.clim:*application-frame*)
-         (buffer (and (typep frame 'eikonal) (editor-page-buffer frame))))
-    (if (null buffer)
-        (mini:display-message "没有可用的标签页，切不了对话")
-        (let* ((anchor (buffer-anchor buffer))
-               (sessions (eikonal.chat:chat-workspace-sessions anchor))
+         (anchor (and (typep frame 'eikonal) (frame-chat-anchor frame))))
+    (if (null anchor)
+        (mini:display-message "没有可用的窗口，切不了对话")
+        (let* ((sessions (eikonal.chat:chat-workspace-sessions anchor))
                (current (eikonal.chat:find-chat-session anchor))
                (labels (loop for session in sessions
                              for index from 0

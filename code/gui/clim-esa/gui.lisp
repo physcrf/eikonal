@@ -574,7 +574,10 @@ WINDOW-BUFFER（2026-11-16 GUI 审查 §1.3）。"
     ;; T8d：主窗格**从创建起就是 document surface**（空 scratch 缓冲区、可编辑
     ;; session），不再有「text-pane + fundamental 视图」这一层。gutter 由 surface
     ;; 自己的页边距代替；滚动仍交给 scroller。
-    (let* ((buffer (base:make-text-buffer-from-string ""))
+    ;;
+    ;; 空 scratch 走 MAKE-SCRATCH-BUFFER：外部表示是 `:DOCUMENT`（eikon 页面），
+    ;; 与 MAKE-NEW-BUFFER 造的临时缓冲区一致（见 buffer-switch.lisp）。
+    (let* ((buffer (base:make-scratch-buffer))
            (pane (eikonal.clim:make-pane 'document-surface-pane
                                          :name 'stuff
                                          :display-function 'document-surface-display

@@ -146,6 +146,12 @@
                ;; 流式刷新让路（输入优先）的判定与补拍；surface-support 要用。
                (:file "chat/chat-live-throttle")
                (:file "chat/chat-surface-support")
+               ;; 聊天锚点：这一页挂哪个工作区。身份来自 session 的路径
+               ;; （code/base/document-session.lisp 的 DOCUMENT-PATHNAME），
+               ;; 不再按 document 类型分支。
+               (:file "chat/chat-anchor")
+               ;; 布局/焦点状态快照与「输入框现在收得了字吗」的唯一判断。
+               (:file "chat/chat-layout-state")
                ;; 用户消息 / 实时思考 / Markdown / 代码块 / 标题，见 chat-render.lisp
                (:file "chat/chat-render")
                ;; 缓冲区窗格的富文本视图：把对话排成带样式的行（Markdown、代码卡、

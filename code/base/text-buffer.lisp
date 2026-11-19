@@ -58,6 +58,20 @@ DOCUMENT-CURSOR（见 DOCUMENT-CURSOR.LISP）。site 懒建：TEXT-DOCUMENT 的
     (setf (buffer-mode buffer) mode)
     buffer))
 
+(defun make-scratch-buffer ()
+  "一块空的临时缓冲区（默认的 *scratch*）。
+
+**外部表示记成 `:DOCUMENT`（eikon 页面）**：临时缓冲区盘上没有后缀可问，但它装的就是
+document 节点树 —— 存成 `.eikon` 时行内对象原样带走，AI/平台查询问 `:format` 时也按
+页面读它，而不是当成纯文本。没写过盘的缓冲区本来就没有别的格式可记（见 BUFFER 的
+`%file-format`）；真存成 `.txt` 时 WRITE-BUFFER-TO-PATH 会按后缀把它改回 `:TEXT`。
+
+不是所有空缓冲区都走这里：聊天输入框、帮助、transcript 各有自己的造法与格式。
+"
+  (let ((buffer (make-text-buffer-from-string "")))
+    (setf (buffer-file-format buffer) :document)
+    buffer))
+
 (defun fill-text-buffer-from-stream (buffer stream)
   "Replace BUFFER's contents with the characters of STREAM.
 
