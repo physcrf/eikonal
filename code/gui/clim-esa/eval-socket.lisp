@@ -5,9 +5,16 @@
 ;;; sexp and one response sexp per connection; the socket file is 0600.
 ;;;
 ;;; Ops: (:op :ping), (:op :image-status), (:op :eval :form "..." :profile
-;;; "core"|"workspace" :package "..." :timeout 60 :restart "retry"), and
-;;; (:op :inspect :target :buffer|:decoration|:message ...) through the frame.
-;;; :cancel and the shared eval log are not implemented in this slice.
+;;; "core"|"workspace" :package "..." :timeout 60 :restart "retry"),
+;;; (:op :eval-frame ...) on the live frame thread, (:op :screenshot :path
+;;; "..."), (:op :trace :limit 20), and (:op :inspect :target ...) through the
+;;; frame.
+;;;
+;;; The live window is not found through EIKONAL.CLIM:*APPLICATION-FRAME* on
+;;; this thread: that variable is bound by the command loop, not by the
+;;; application.  GUI-COMMANDS registers the frame here after creating it, and
+;;; :EVAL-FRAME binds the variable on the socket thread before handing the form
+;;; to the frame thread (see EVAL.LISP's :FRAME branch).
 (cl:in-package #:eikonal.editor.base)
 
 (require :sb-bsd-sockets)
@@ -21,6 +28,51 @@
   "Acceptor thread, or NIL.")
 (defvar *eval-socket-token* nil
   "Required request token when EIKONAL_REPL_TOKEN is on; NIL means no token.")
+
+(defvar *eval-frames* '()
+  "Live EIKONAL frames, newest first; see REGISTER-EVAL-FRAME.
+The socket thread cannot read EIKONAL.CLIM:*APPLICATION-FRAME* (that variable is
+bound by the command loop, not by the application), so the GUI has to leave a
+pointer to the window here.")
+(defvar *eval-frames-lock* (eikonal.clim.sys:make-lock "eikonal eval frames")
+  "Guards *EVAL-FRAMES*; registration happens on the frame thread, reads on the
+socket thread.")
+
+(defun register-eval-frame (frame)
+  "Record FRAME as a live eval/screenshot target; answer FRAME.
+Registration is idempotent: a frame is moved to the front instead of appearing
+twice."
+  (when frame
+    (eikonal.clim.sys:with-lock-held (*eval-frames-lock*)
+      (setf *eval-frames* (cons frame (remove frame *eval-frames* :test #'eq)))))
+  frame)
+
+(defun unregister-eval-frame (frame)
+  "Forget FRAME; answer T when it was registered."
+  (when frame
+    (eikonal.clim.sys:with-lock-held (*eval-frames-lock*)
+      (let ((before *eval-frames*))
+        (setf *eval-frames* (remove frame before :test #'eq))
+        (not (eq before *eval-frames*))))))
+
+(defun eval-target-frame ()
+  "The frame socket eval/screenshot should use.
+
+v1 takes the newest registered enabled frame (multi-window keeps working; a
+later slice can add an explicit :frame id).  When nothing is registered, fall
+back to EIKONAL.CLIM:*APPLICATION-FRAME* if that happens to be a live eikonal
+frame, so callers running on the frame thread behave as before."
+  (labels ((live-p (frame)
+             (and (typep frame 'eikonal)
+                  (eq (handler-case (eikonal.clim:frame-state frame)
+                        (error () nil))
+                      :enabled))))
+    (or (let ((frames (eikonal.clim.sys:with-lock-held (*eval-frames-lock*)
+                        (copy-list *eval-frames*))))
+          (find-if #'live-p frames))
+        (let ((frame (and (boundp 'eikonal.clim:*application-frame*)
+                          (symbol-value 'eikonal.clim:*application-frame*))))
+          (and (live-p frame) frame)))))
 
 (defun eval-socket-path ()
   "Default socket path in the editor state directory."
@@ -58,6 +110,75 @@
   (let ((value (uiop:getenv "EIKONAL_REPL_SOCKET")))
     (and value (plusp (length value)) (not (string= value "0")) t)))
 
+;;; ---------------------------------------------------------------------------
+;;; Screenshot: copy the mirror on the frame thread, write the PPM on this one
+;;; ---------------------------------------------------------------------------
+
+(defparameter *screenshot-format* :ppm
+  "Server-side screenshot format.  PPM needs no external library; the client
+turns it into PNG (see dev/tools/repl-client.py --snap).")
+
+(defun %copy-frame-mirror (frame)
+  "Copy FRAME's last mirror into a fresh array; answer (:WIDTH :HEIGHT :PIXELS).
+
+Runs on the frame thread.  The mirror image is owned by the backend and may be
+replaced while this thread is copying, so the socket never reads it directly."
+  (eikonal.clim:redisplay-frame-panes frame :force-p t)
+  (let* ((top (eikonal.clim:frame-top-level-sheet frame))
+         (mirror (or (eikonal.clim:sheet-direct-mirror top)
+                     (eikonal.clim:sheet-mirrored-ancestor top)))
+         (image (and mirror (eikonal.clim.render:image-mirror-image mirror))))
+    (unless image
+      (error "no mirror image for ~s (window not painted yet?)" frame))
+    (let* ((array (climi::pattern-array image))
+           (width (climi::pattern-width image))
+           (height (climi::pattern-height image))
+           (copy (make-array (list height width))))
+      (dotimes (y height)
+        (dotimes (x width)
+          (setf (aref copy y x) (aref array y x))))
+      (list :width width :height height :pixels copy))))
+
+(defun write-mirror-ppm (snapshot path)
+  "Write SNAPSHOT (from %COPY-FRAME-MIRROR) as a binary PPM at PATH."
+  (let ((pixels (getf snapshot :pixels))
+        (width (getf snapshot :width))
+        (height (getf snapshot :height)))
+    (ensure-directories-exist (uiop:pathname-directory-pathname path))
+    (with-open-file (out path :direction :output :if-exists :supersede
+                              :element-type '(unsigned-byte 8))
+      (flet ((put-string (string)
+               (map nil (lambda (character)
+                          (write-byte (char-code character) out))
+                    string)))
+        (put-string (format nil "P6~%~a ~a~%255~%" width height)))
+      (dotimes (y height)
+        (dotimes (x width)
+          (let ((pixel (aref pixels y x)))
+            (write-byte (ldb (byte 8 16) pixel) out)
+            (write-byte (ldb (byte 8 8) pixel) out)
+            (write-byte (ldb (byte 8 0) pixel) out)))))
+    path))
+
+(defun default-screenshot-path ()
+  (merge-pathnames (format nil "screenshot-~d.ppm" (get-universal-time))
+                   (eikonal.chat:chat-state-directory)))
+
+(defun frame-screenshot (frame &key path)
+  "Capture FRAME and write a PPM; answer (:PATH :WIDTH :HEIGHT :FORMAT).
+
+The copy happens on the frame thread (pixels are not safe to touch from the
+socket thread); the file write happens afterwards on the caller."
+  (let* ((path (uiop:ensure-pathname (or path (default-screenshot-path))))
+         (snapshot (editor-call-on-frame frame
+                                         (lambda () (%copy-frame-mirror frame))
+                                         :seconds 10)))
+    (write-mirror-ppm snapshot path)
+    (list :path (namestring path)
+          :width (getf snapshot :width)
+          :height (getf snapshot :height)
+          :format *screenshot-format*)))
+
 (defun handle-eval-socket-request (request)
   "Answer the response plist for one request; errors become a failed plist."
   (handler-case
@@ -71,6 +192,39 @@
                                 :package (getf request :package)
                                 :timeout (getf request :timeout)
                                 :restart (getf request :restart))))
+        (:eval-frame
+         ;; RP1 A5 / DL1 D0: evaluate in the user's live window.  EVAL-FORM's
+         ;; :frame branch reads EIKONAL.CLIM:*APPLICATION-FRAME* on the calling
+         ;; thread; bind it here, because this thread has no command loop.
+         (let ((frame (eval-target-frame)))
+           (if (null frame)
+               (list :status :failed
+                     :error "no live frame for :eval-frame (start with run.sh --dev)")
+               (let ((timeout (or (getf request :timeout) 5)))
+                 (let ((eikonal.clim:*application-frame* frame))
+                   (eval-result-plist
+                    (eval-string (getf request :form)
+                                 :source :frame
+                                 :caller :agent
+                                 :thread :frame
+                                 :package (or (getf request :package) *package*)
+                                 :timeout timeout
+                                 :restart (getf request :restart))))))))
+        (:screenshot
+         (let ((frame (eval-target-frame)))
+           (if (null frame)
+               (list :status :failed
+                     :error "no live frame for :screenshot (start with run.sh --dev)")
+               (append (list :status :ok)
+                       (frame-screenshot frame :path (getf request :path))))))
+        (:trace
+         (let ((frame (eval-target-frame)))
+           (if (null frame)
+               (list :status :failed :error "no live frame for :trace")
+               (list :status :ok
+                     :frame (princ-to-string frame)
+                     :entries (input-trace-entries
+                               frame :limit (or (getf request :limit) 20))))))
         (:cancel
          (let ((id (getf request :id)))
            (if (cancel-eval-child id)
@@ -97,8 +251,7 @@
                            :package (or (getf request :package) *package*)
                            :restart (getf request :restart)))))
         (:inspect
-         (let ((frame (and (boundp 'eikonal.clim:*application-frame*)
-                           (symbol-value 'eikonal.clim:*application-frame*))))
+         (let ((frame (eval-target-frame)))
            (if (null frame)
                (list :status :failed :error "no frame for :inspect")
                (append (list :status :ok)
@@ -133,7 +286,11 @@
                            (list :status :failed :error "unauthorized"))
                           (t (handle-eval-socket-request request))))
                   (response (list* :version 1 body)))
-             (let ((*print-circle* t) (*print-readably* t))
+             ;; Do not bind *PRINT-READABLY*: SBCL prints SIMPLE-BASE-STRINGs
+             ;; as #A((N) BASE-CHAR . "...") when it is true, which is readable
+             ;; Lisp but needlessly awkward for a one-line wire protocol.
+             (let ((*print-circle* t) (*print-readably* nil)
+                   (*print-escape* t) (*print-pretty* nil))
                (write response :stream stream)
                (terpri stream))
              (force-output stream)))

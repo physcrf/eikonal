@@ -263,15 +263,24 @@ invalidate 调用，漏一处就回到「四个答案」。"
 (defun (setf focus-target) (kind frame)
   "把焦点切到 KIND（:EDITOR / :INPUT / :TRANSCRIPT），返回 KIND。
 
+DL1 D2：焦点迁移记进 INPUT-TRACE（如果那一层已加载），hover/焦点类 bug 能回看
+「什么时候、从谁、到谁」；不记按键内容。
+
 旧代码仍可写 FRAME-CHAT-INPUT-ACTIVE / FRAME-CHAT-TRANSCRIPT-ACTIVE；这两个访问器
 （见 GUI.LISP）也落到同一个 FRAME-CHAT-FOCUS 槽。"
   (when (typep frame 'eikonal)
-    (setf (frame-chat-focus frame)
-          (case kind
-            ((:editor nil) nil)
-            (:input :input)
-            (:transcript :transcript)
-            (t (error "未知的焦点种类：~s" kind))))
+    (let ((before (frame-chat-focus frame)))
+      (setf (frame-chat-focus frame)
+            (case kind
+              ((:editor nil) nil)
+              (:input :input)
+              (:transcript :transcript)
+              (t (error "未知的焦点种类：~s" kind))))
+      (when (and (fboundp 'note-input-trace-transition)
+                 (not (eq before (frame-chat-focus frame))))
+        (note-input-trace-transition frame :focus
+                                     :detail (list :from before
+                                                   :to (frame-chat-focus frame)))))
     (when (eq kind :editor)
       (%focus-target-sync-editor-point frame)))
   kind)

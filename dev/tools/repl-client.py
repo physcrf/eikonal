@@ -1,0 +1,429 @@
+#!/usr/bin/env python3
+"""repl-client.py --- talk to a running Eikonal instance (DL1 D0/D1/D2).
+
+The editor starts a Unix socket only with ``./run.sh --dev`` (or
+``EIKONAL_REPL_SOCKET=1``).  This client sends one request sexp and reads one
+response sexp:
+
+    ./dev/repl.sh '(+ 1 2)'                 # eval in the live frame -> 3
+    ./dev/repl.sh --snap /tmp/a.png         # screenshot the live window
+    ./dev/repl.sh --trace 20                # last 20 input events
+    ./dev/repl.sh --ping / --image-status
+
+The server writes a PPM for screenshots (no image library in the editor); this
+client converts it to PNG with ImageMagick when the target ends in .png.
+"""
+
+from __future__ import annotations
+
+import argparse
+import os
+import re
+import socket
+import subprocess
+import sys
+import time
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+SOCKET_NAME = "repl.sock"
+TOKEN_NAME = "repl.token"
+
+
+# ---------------------------------------------------------------------------
+# a tiny Lisp reader for the response plist (keywords, strings, numbers, lists)
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class Keyword:
+    name: str
+
+    def __repr__(self) -> str:
+        return f":{self.name.upper()}"
+
+
+@dataclass(frozen=True)
+class Symbol:
+    name: str
+
+    def __repr__(self) -> str:
+        return self.name
+
+
+class Reader:
+    def __init__(self, text: str):
+        self.text = text
+        self.i = 0
+
+    def skip(self) -> None:
+        while self.i < len(self.text):
+            c = self.text[self.i]
+            if c.isspace():
+                self.i += 1
+            elif c == ";":
+                while self.i < len(self.text) and self.text[self.i] != "\n":
+                    self.i += 1
+            else:
+                return
+
+    def read(self) -> Any:
+        self.skip()
+        if self.i >= len(self.text):
+            raise EOFError("empty response")
+        c = self.text[self.i]
+        if c == "(":
+            return self.read_list()
+        if c == '"':
+            return self.read_string()
+        if c == "'":
+            self.i += 1
+            return [Symbol("QUOTE"), self.read()]
+        if c == "#":
+            return self.read_dispatch()
+        return self.read_token()
+
+    def read_list(self) -> list:
+        assert self.text[self.i] == "("
+        self.i += 1
+        items: list = []
+        while True:
+            self.skip()
+            if self.i >= len(self.text):
+                raise EOFError("unterminated list")
+            if self.text[self.i] == ")":
+                self.i += 1
+                return items
+            items.append(self.read())
+
+    def read_string(self) -> str:
+        assert self.text[self.i] == '"'
+        self.i += 1
+        out = []
+        while self.i < len(self.text):
+            c = self.text[self.i]
+            if c == "\\":
+                self.i += 1
+                if self.i >= len(self.text):
+                    break
+                escaped = self.text[self.i]
+                out.append({"n": "\n", "t": "\t", "r": "\r"}.get(escaped, escaped))
+                self.i += 1
+            elif c == '"':
+                self.i += 1
+                return "".join(out)
+            else:
+                out.append(c)
+                self.i += 1
+        raise EOFError("unterminated string")
+
+    def read_dispatch(self) -> Any:
+        assert self.text[self.i] == "#"
+        start = self.i
+        self.i += 1
+        if self.i >= len(self.text):
+            return Symbol("#")
+        kind = self.text[self.i]
+        if kind == "\\":
+            self.i += 1
+            begin = self.i
+            while self.i < len(self.text) and not self.text[self.i].isspace():
+                self.i += 1
+            return Symbol(self.text[begin:self.i])
+        if kind == "<":
+            depth = 0
+            while self.i < len(self.text):
+                if self.text[self.i] == "<":
+                    depth += 1
+                elif self.text[self.i] == ">":
+                    depth -= 1
+                    self.i += 1
+                    if depth == 0:
+                        return Symbol(self.text[start:self.i])
+                self.i += 1
+            return Symbol(self.text[start:])
+        if kind == "(":
+            return self.read_list()  # vector: keep values
+        # Unknown dispatch: consume one token after '#'.
+        return self.read_token()
+
+    def read_token(self) -> Any:
+        begin = self.i
+        while self.i < len(self.text) and not self.text[self.i].isspace() and self.text[self.i] not in '()"':
+            self.i += 1
+        token = self.text[begin:self.i]
+        if not token:
+            self.i += 1
+            return Symbol("?")
+        if token.startswith(":"):
+            return Keyword(token[1:].upper())
+        upper = token.upper()
+        if upper == "NIL":
+            return None
+        if upper == "T":
+            return True
+        if re.fullmatch(r"[+-]?\d+", token):
+            return int(token)
+        if re.fullmatch(r"[+-]?\d+\.\d*", token):
+            return float(token)
+        if re.fullmatch(r"[+-]?\d+/\d+", token):
+            num, den = token.split("/")
+            return int(num) / int(den)
+        return Symbol(token)
+
+
+def getf(plist: Any, key: str, default: Any = None) -> Any:
+    """Return KEY from a Lisp plist (keyword names are case-insensitive)."""
+    if not isinstance(plist, list):
+        return default
+    wanted = key.upper()
+    for i in range(0, len(plist) - 1, 2):
+        item = plist[i]
+        if isinstance(item, Keyword) and item.name.upper() == wanted:
+            return plist[i + 1]
+    return default
+
+
+# ---------------------------------------------------------------------------
+# connection
+# ---------------------------------------------------------------------------
+
+
+def state_directory() -> Path:
+    env = os.environ.get("EIKONAL_STATE_DIR")
+    if env:
+        return Path(env).expanduser()
+    return Path.home() / ".eikonal.d"
+
+
+def socket_path(explicit: str | None) -> Path:
+    if explicit:
+        return Path(explicit).expanduser()
+    env = os.environ.get("EIKONAL_REPL_SOCKET_PATH")
+    if env:
+        return Path(env).expanduser()
+    return state_directory() / SOCKET_NAME
+
+
+def token() -> str | None:
+    path = state_directory() / TOKEN_NAME
+    try:
+        return path.read_text(encoding="utf-8").strip()
+    except OSError:
+        return None
+
+
+def lisp_string(value: str) -> str:
+    escaped = value.replace("\\", "\\\\").replace('"', '\\"')
+    return f'"{escaped}"'
+
+
+def request_text(fields: list[tuple[str, Any]]) -> str:
+    parts = ["("]
+    for key, value in fields:
+        parts.append(f":{key} ")
+        if isinstance(value, Keyword):
+            parts.append(f":{value.name}")
+        elif isinstance(value, str):
+            parts.append(lisp_string(value))
+        elif value is True:
+            parts.append("t")
+        elif value is False or value is None:
+            parts.append("nil")
+        else:
+            parts.append(str(value))
+        parts.append(" ")
+    parts.append(")")
+    return "".join(parts)
+
+
+def send(path: Path, request: str, timeout: float) -> list:
+    sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    sock.settimeout(timeout)
+    sock.connect(str(path))
+    try:
+        sock.sendall((request + "\n").encode("utf-8"))
+        chunks = []
+        while True:
+            chunk = sock.recv(65536)
+            if not chunk:
+                break
+            chunks.append(chunk)
+    finally:
+        sock.close()
+    text = b"".join(chunks).decode("utf-8", "replace")
+    return Reader(text).read()
+
+
+# ---------------------------------------------------------------------------
+# commands
+# ---------------------------------------------------------------------------
+
+
+def condition_message(response: list) -> str:
+    condition = getf(response, "condition")
+    message = getf(condition, "message") if condition else None
+    return message or getf(response, "error") or "eval failed"
+
+
+def print_eval(response: list) -> int:
+    status = getf(response, "status")
+    output = getf(response, "output") or ""
+    if output:
+        sys.stdout.write(output)
+    printed = getf(response, "printed") or ""
+    if status == Keyword("OK"):
+        print(printed if printed else "OK")
+        return 0
+    print(f"eval failed: {condition_message(response)}", file=sys.stderr)
+    if os.environ.get("REPL_DEBUG"):
+        print(f"@@@ raw response: {response!r}", file=sys.stderr)
+    return 1
+
+
+def convert_to_png(ppm: Path, target: Path) -> Path:
+    convert = None
+    for candidate in ("magick", "convert"):
+        try:
+            subprocess.run([candidate, "-version"], check=True,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            convert = candidate
+            break
+        except (OSError, subprocess.CalledProcessError):
+            continue
+    if convert is None:
+        print(f"@@@ no ImageMagick; PPM kept at {ppm}", file=sys.stderr)
+        return ppm
+    subprocess.run([convert, str(ppm), str(target)], check=True)
+    ppm.unlink(missing_ok=True)
+    return target
+
+
+def screenshot(path: Path) -> int:
+    want_png = path.suffix.lower() == ".png"
+    server_path = path.with_suffix(".ppm") if want_png else path
+    response = send(socket_path(args.socket),
+                    request_text([("op", Keyword("SCREENSHOT")),
+                                  ("path", str(server_path))]),
+                    args.timeout + 10)
+    if getf(response, "status") != Keyword("OK"):
+        print(f"screenshot failed: {getf(response, 'error')}", file=sys.stderr)
+        return 1
+    produced = Path(getf(response, "path"))
+    if want_png:
+        produced = convert_to_png(produced, path)
+    print(f"{produced} ({getf(response, 'width')}x{getf(response, 'height')})")
+    return 0
+
+
+def format_trace(response: list) -> int:
+    entries = getf(response, "entries") or []
+    for entry in entries:
+        at = getf(entry, "at")
+        kind = getf(entry, "type")
+        x = getf(entry, "x")
+        y = getf(entry, "y")
+        focus = getf(entry, "focus")
+        focus_kind = getf(focus, "kind") if focus else None
+        owner = getf(focus, "owner") if focus else None
+        detail = getf(entry, "detail")
+        hit = ""
+        if isinstance(detail, list):
+            index = getf(detail, "index")
+            offset = getf(detail, "offset")
+            path = getf(detail, "path")
+            if index is not None or offset is not None:
+                hit = f" index={index} offset={offset}"
+            if path is not None:
+                hit += f" path={path}"
+        where = "" if x is None else f" @{x},{y}"
+        print(f"{at} {kind}{where} focus={focus_kind}/{owner}{hit}")
+    return 0
+
+
+def main(argv: list[str]) -> int:
+    global args
+    parser = argparse.ArgumentParser(description="Talk to a running Eikonal (run.sh --dev).")
+    parser.add_argument("form", nargs="?", help="one Lisp form to eval in the live frame")
+    parser.add_argument("--socket", help="socket path (default: <state>/repl.sock)")
+    parser.add_argument("--timeout", type=float, default=5.0, help="eval timeout in seconds (default 5)")
+    parser.add_argument("--package", help="package for the eval (default: live *package*)")
+    parser.add_argument("--snap", metavar="PATH", help="screenshot the live window to PATH (.png or .ppm)")
+    parser.add_argument("--trace", nargs="?", const=20, type=int, metavar="N",
+                        help="show the last N input events (default 20)")
+    parser.add_argument("--ping", action="store_true", help="check the socket")
+    parser.add_argument("--image-status", action="store_true", help="print image-status")
+    parser.add_argument("--child", action="store_true", help="evaluate in a child image instead of the live frame")
+    parser.add_argument("--live", action="store_true", help="promote into the live image on the worker thread")
+    parser.add_argument("--time", action="store_true", help="print elapsed milliseconds to stderr")
+    args = parser.parse_args(argv)
+
+    path = socket_path(args.socket)
+    if not path.exists():
+        print(f"@@@ no eval socket at {path}", file=sys.stderr)
+        print("@@@ start the editor with ./run.sh --dev", file=sys.stderr)
+        return 2
+
+    started = time.monotonic()
+    try:
+        if args.snap:
+            code = screenshot(Path(args.snap).expanduser())
+        elif args.trace is not None:
+            response = send(path, request_text([("op", Keyword("TRACE")),
+                                                ("limit", args.trace)]),
+                            args.timeout + 10)
+            code = 0 if getf(response, "status") == Keyword("OK") else 1
+            if code == 0:
+                code = format_trace(response)
+            else:
+                print(f"trace failed: {getf(response, 'error')}", file=sys.stderr)
+        elif args.ping:
+            response = send(path, request_text([("op", Keyword("PING"))]), args.timeout)
+            code = 0 if getf(response, "status") == Keyword("OK") else 1
+            if code == 0:
+                print("pong")
+            else:
+                print(f"ping failed: {getf(response, 'error')}", file=sys.stderr)
+        elif args.image_status:
+            response = send(path, request_text([("op", Keyword("IMAGE-STATUS"))]), args.timeout)
+            code = 0 if getf(response, "status") == Keyword("OK") else 1
+            if code == 0:
+                image = getf(response, "image")
+                print(f"core={getf(image, 'core')} stale={getf(image, 'stale')} "
+                      f"generation={getf(image, 'generation')}")
+            else:
+                print(f"image-status failed: {getf(response, 'error')}", file=sys.stderr)
+        elif args.form is None:
+            parser.error("give a form, --snap, --trace, --ping or --image-status")
+            return 2
+        else:
+            fields: list[tuple[str, Any]] = []
+            if args.child:
+                fields.append(("op", Keyword("EVAL")))
+                fields.append(("form", args.form))
+                fields.append(("profile", "core"))
+            elif args.live:
+                fields.append(("op", Keyword("EVAL-LIVE")))
+                fields.append(("form", args.form))
+            else:
+                fields.append(("op", Keyword("EVAL-FRAME")))
+                fields.append(("form", args.form))
+            fields.append(("timeout", args.timeout))
+            if args.package:
+                fields.append(("package", args.package))
+            current_token = token()
+            if current_token:
+                fields.append(("token", current_token))
+            response = send(path, request_text(fields), args.timeout + 10)
+            code = print_eval(response)
+    except (OSError, EOFError) as error:
+        print(f"@@@ socket error: {error}", file=sys.stderr)
+        return 2
+    if args.time:
+        print(f"@@@ {int((time.monotonic() - started) * 1000)}ms", file=sys.stderr)
+    return code
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

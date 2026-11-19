@@ -12,6 +12,8 @@
 #   ./run.sh --core                   # 从 _eikonal-fasl/eikonal.core 启动（先预检；过期回退源码）
 #                                      # 先跑 sbcl --non-interactive --load dev/make-core.lisp
 #   ./run.sh --source                 # 强制源码（默认就是源码）
+#   ./run.sh --dev                    # 开发环路：开 eval socket + live 提升，
+#                                      # 配 dev/repl.sh 在活窗口里 eval/截图/看 trace
 #   EIKONAL_CORE=0 ./run.sh --core    # 关掉 core，走源码
 #   EIKONAL_CORE=/path ./run.sh --core # 换一个 core 文件
 #   EIKONAL_USERINIT=1 ./run.sh       # 保留读 ~/.sbclrc（默认 --no-userinit，由 bootstrap 加载 quicklisp）
@@ -69,13 +71,22 @@ default_core="$here/_eikonal-fasl/eikonal.core"
 # 预检失败（过期/没有 meta/损坏）就打印一行原因回退源码——不静默使用旧 image。
 # `--source` 强制源码；`EIKONAL_CORE=0` 同效；`EIKONAL_CORE=/path` 覆盖 core 路径。
 core_requested=0
+dev_mode=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --core) core_requested=1; shift ;;
     --source) core_requested=0; shift ;;
+    --dev) dev_mode=1; shift ;;
     *) break ;;
   esac
 done
+
+# DL1：开发环路开关。socket 与 live 提升都不在日用默认开，只有 --dev 显式要求。
+if [ "$dev_mode" = 1 ]; then
+  EIKONAL_REPL_SOCKET=1
+  EIKONAL_REPL_LIVE=1
+  export EIKONAL_REPL_SOCKET EIKONAL_REPL_LIVE
+fi
 
 core_is_stale_reason=""
 core=""

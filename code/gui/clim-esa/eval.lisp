@@ -323,7 +323,10 @@ The agent defaults to :CHILD; human callers default to :WORKER.  A requested
                  (editor-call-on-frame
                   frame
                   (lambda () (%eval-form-now form check source package restart))
-                  :seconds 15)
+                  ;; DL1 D0: the frame handoff timeout is the request's, not a
+                  ;; hardcoded 15s.  Keep the same default so existing callers
+                  ;; (C-M-x, :inspect) do not change behaviour.
+                  :seconds (or timeout 15))
                ;; EDITOR-CALL-ON-FRAME signals when the application has no
                ;; enabled frame (headless audit, boot window).  Turn that into
                ;; an EVAL-DENIED result; the agent must not get a raw condition

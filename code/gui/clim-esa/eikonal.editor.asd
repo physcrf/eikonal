@@ -65,6 +65,9 @@
                (:file "gui-events")
                (:file "gui-frame")
                (:file "gui-commands")
+               ;; DL1 D2：最近 N 次输入事件 + 焦点/状态迁移的环形记录（只在内存）。
+               ;; 接在 FOCUS-TARGET 与 GUI 之后：条目要读焦点对象与 frame 槽。
+               (:file "input-trace")
                ;; 只读的 document 窗口：把 buffer/document 按节点画出来（M-x
                ;; show-document-window），见 document-window.lisp。
                (:file "document-window")
