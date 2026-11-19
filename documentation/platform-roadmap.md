@@ -229,7 +229,7 @@ Cut 0–5 定义 eikonal 的切断与删除，harness 的四个 `plist → 对�
 移植代码的去向，两者在 capability / outcome 词汇上对齐。本文不改 P0–P4；Cut 1 的
 1a/1b/1c 已由 UD1 完成（2026-11-05），1d（line view 只读）已于 2026-11-06 W2 完成，Cut 2 已收口；Cut 3 的 3a/3b/3c 与 Cut 4 已于 2026-11-07 全部落地（分组 runner、
 生成式 API、事件日志投影）；Cut 5 的指标在 2026-11-07 全绿（eikonal 当时 `--full` 127/127；
-当前数字以 [status.md](status.md) §1 与 `dev/gate-report-full.sexp` 为准），发布待定。
+当前数字以 [status.md](status.md) §1 与本地 full 报告为准），发布待定。
 
 ## 4. 与 0.2.0 的关系
 

@@ -60,7 +60,7 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
 `check-typesetting-blocks` 44、`check-main-surface` 145、`check-visual-baseline` 31）。
 更早的 11-15 / 11-14 运行记录不再抄进本文：逐日验证见
 [history/2026-11-verification-log.md](history/2026-11-verification-log.md) 与
-[CHANGELOG.md](../CHANGELOG.md)；当前数字以 `dev/gate-report-full.sexp` 为准。
+[CHANGELOG.md](../CHANGELOG.md)；当前数字以本地 full 报告为准。
 `make packages` / `make workspace` 的最近结果见发布说明与 `dev/.gate.log`。
 
 逐日验证记录（2026-11-02～2026-11-10，含每次审计数、耗时与已知红）已归档：
@@ -285,7 +285,7 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
   调用；已迁包的审计在各自包仓。索引见 `dev/audits/README.md`。
 - 审计门禁：每个脚本 300s 超时（`EIKONAL_AUDIT_TIMEOUT` 可调）、状态目录指向临时
   目录、失败判据覆盖 `@@@ 失败` / `@@@ 出错` / `*-FAILED`；退出码失败自动重跑一次
-  （`EIKONAL_AUDIT_RETRIES`，断言失败不重跑；重跑次数写进 `gate-report.sexp` 的
+  （`EIKONAL_AUDIT_RETRIES`，断言失败不重跑；重跑次数写进本地 gate 报告的
   `:retried`，重跑通过不再等于「一次就绿」）；`check-font-metrics` /
   `check-glyph-dump` 已有断言并在 `--full` 里，数量会变，以输出为准。
   结构段跑两条只减不增的棘轮：`tools/check-file-size.py`（文件大小）与
@@ -297,7 +297,7 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
 - **按改动选审计（Cut 3a 第一片，2026-11-06）**：`dev/check-all.sh --changed` 用
   `dev/audits/manifest.sexp` 把 `git diff`（含未跟踪文件）映到 10 条承重审计；
   没有命中的改动打印原因并回落 `--full`。每次门禁把
-  `name/exit/duration/checks/failures` 写进 `dev/gate-report.sexp`（本地产物，
+  `name/exit/duration/checks/failures` 写进本地 gate 报告（本地产物，
   不入库）；`check-audit-contract` 保证 manifest 覆盖每个门禁审计。
 - 离屏 GUI 审计的 teardown 竞态：菜单子菜单 / 菜单按钮在 ungraft 后不再重画，
   `repaint-sheet` 要求 PORT 还在，并在检查与绘制之间按 "is not grafted" 放弃本次重画；
@@ -316,8 +316,6 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
 
 ## 4. 下一步
 
-- **基础加固/浸泡**：见 [tasks/F1-foundation-hardening.md](tasks/F1-foundation-hardening.md)
-  （7 天 nightly、4 周冻结面 0 语义迁移、无数据丢失；2026-11-14 起）。
 - **当前缺口**：以本文 §3 为准，不再单独维护缺口队列。UD1 / WB1 / DS1 / CL1 均已收口，
   任务文件在 [archive/](archive/README.md)。
 - **P2 判据（2026-11-06 换口径）**：Tier B core 45/45、加难集 36/36 都饱和，pass@1

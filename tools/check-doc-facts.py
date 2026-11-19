@@ -118,14 +118,6 @@ def runtime_api():
                     f"行内 v{stale.group(1)}，实际 v{current}"
                 )
 
-    f1 = read("documentation/tasks/F1-foundation-hardening.md")
-    for match in re.finditer(r"运行时 API \*\*v?(\d+)\*\*", f1):
-        if int(match.group(1)) != current:
-            add(
-                "documentation/tasks/F1-foundation-hardening.md 的运行时 API 过期："
-                f"文档 {match.group(1)}，实际 {current}"
-            )
-
     stale = re.search(r"HEAD 的运行时自省 E0–E6 已升到 (\d+)", status)
     if stale and int(stale.group(1)) != current:
         add(
@@ -283,16 +275,6 @@ def status_api_surface():
             "documentation/status.md 的 API 面过期："
             f"文档 {actual}，api-stability.md {expected}"
         )
-    f1 = read("documentation/tasks/F1-foundation-hardening.md")
-    f1_exports = re.search(r"导出 \*\*(\d+)\*\*", f1)
-    if not f1_exports:
-        add("documentation/tasks/F1-foundation-hardening.md：找不到当前导出数")
-    elif int(f1_exports.group(1)) != expected[0]:
-        add(
-            "documentation/tasks/F1-foundation-hardening.md 的导出数过期："
-            f"文档 {f1_exports.group(1)}，api-stability.md {expected[0]}"
-        )
-
 
 def package_api_versions(current):
     manifests = sorted(SIBLINGS.glob("eikonal.*/eikonal-package.sexp"))
@@ -409,8 +391,7 @@ def mutation_counts():
         return
     expected = (int(match.group(1)), int(match.group(2)))
     for path in ("documentation/status.md",
-                 "documentation/engineering-roadmap.md",
-                 "documentation/tasks/F1-foundation-hardening.md"):
+                 "documentation/engineering-roadmap.md"):
         text = read(path)
         for hit in re.finditer(r"(\d+)/(\d+)\*{0,2}\s*变红", text):
             actual = (int(hit.group(1)), int(hit.group(2)))
@@ -496,8 +477,7 @@ def nested_index_coverage():
 def named_audit_counts():
     """当前文档里点名的 check-main-surface 项数必须等于脚本里的 (check ...) 数。"""
     actual = len(re.findall(r"\(check\s", read("dev/audits/check-main-surface.lisp")))
-    for path in ("documentation/autosave.md",
-                 "documentation/tasks/F1-foundation-hardening.md"):
+    for path in ("documentation/autosave.md",):
         text = read(path)
         matches = re.findall(r"`check-main-surface`[^\n]{0,24}?(\d+) 项", text)
         if not matches:
@@ -721,12 +701,8 @@ def runtime_audit_counts():
     # gate-report.sexp 每次运行都会被重写（--changed / --only 也是）；稳定副本
     # 只由成功的 full 运行更新，优先用它和文档计数对账。
     report = ROOT / "dev" / "gate-report-full.sexp"
+    # 冷 checkout / 首次 full 之前没有稳定副本；此时跳过计数对账，让 full 先跑出报告。
     if not report.is_file():
-        report = ROOT / "dev" / "gate-report.sexp"
-        if not report.is_file() or not re.search(r':args "--full', report.read_text(encoding="utf-8")):
-            reports = sorted((ROOT / "dev" / "reports").glob("*.sexp"), key=lambda p: p.stat().st_mtime)
-            report = reports[-1] if reports else None
-    if report is None or not report.is_file():
         return
     text = report.read_text(encoding="utf-8")
     checks = {
@@ -759,9 +735,6 @@ def full_gate_claims():
     status = read("documentation/status.md")
     if f"**{gate}/{gate} CHECK-ALL-OK**" not in status:
         add(f"documentation/status.md 的 full gate 不是 {gate}/{gate}")
-    f1 = read("documentation/tasks/F1-foundation-hardening.md")
-    if f"full {gate}/{gate}" not in f1:
-        add(f"documentation/tasks/F1-foundation-hardening.md 的 full gate 不是 {gate}/{gate}")
 
 
 def doc_index():
@@ -959,7 +932,7 @@ def latest_gate_run():
     """status.md 的「最后核对」、门禁参数与 full 报告必须是同一次运行。"""
     report = ROOT / "dev" / "gate-report-full.sexp"
     if not report.is_file():
-        add("找不到 dev/gate-report-full.sexp，无法对账 status.md 的最近门禁")
+        # 首次 full 之前允许没有稳定副本；full 成功后 check-all 会生成它。
         return
     text = report.read_text(encoding="utf-8")
     started = re.search(r':started "([^"]+)"', text)

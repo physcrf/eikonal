@@ -32,13 +32,12 @@
 
 ## 1. 当前任务
 
-队列只放「下一步能开工」的窗口；阶段与判据归
+队列只放「下一步能开工」的窗口；**当前没有进行中的任务窗口**。阶段与判据归
 [../platform-roadmap.md](../platform-roadmap.md)（原平台路线，已降级为个人排序），
 缺口归 [../status.md](../status.md) §3。
 
 | 序号 | 窗口 | 状态 | 出口判据 | 文件所有权 |
 | --- | --- | --- | --- | --- |
-| [F1](F1-foundation-hardening.md) | 基础加固与 4 周浸泡：关闭确认/树 autosave/变异/gate 可靠性 | in-progress | 7 天 nightly、4 周冻结面 0 语义迁移、无数据丢失；见文件 §4 | `code/gui/clim-esa/autosave.lisp`、`buffer-switch.lisp`、`dev/audits/`、本文件 |
 
 ### 1.1 窗口规则
 

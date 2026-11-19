@@ -17,8 +17,7 @@
 > **事实来源**：可数的当前事实（工具数 / API / 审计数 / 导出 / `ignore-errors`）由
 > [../tools/check-doc-facts.py](../tools/check-doc-facts.py) 在结构门禁里对账；
 > `status.md` 的「最后核对」、最近门禁参数与 143/143 还会和
-> `dev/gate-report-full.sexp` 对账（改状态里的最近一次运行，必须同时留下成功的 full
-> 报告）。单独对账用 `make docs`（事实/链接/退役术语；全量门禁也跑）。易变的运行
+> 本地 full 报告对账（改状态里的最近一次运行，必须同时留下成功的 full 报告）。单独对账用 `make docs`（事实/链接/退役术语；全量门禁也跑）。易变的运行
 > 计数（连续绿天数、单次审计 checks）不写死，写“以脚本输出为准”。
 > 0.2.0 与 0.3.x 的已完计划（T8、0.2.0 规划、迁移后缺口队列、LF1/ED1/EC1）统一在归档。
 
@@ -85,7 +84,7 @@
 
 ### 当前任务（待开工/进行中）
 
-当前只剩 **F1**（基础加固与 4 周浸泡），队列与规则见 [tasks/README.md](tasks/README.md) §1；
+当前没有进行中的任务窗口；队列与规则见 [tasks/README.md](tasks/README.md) §1，
 能力现状、缺口与门禁/工具数一律以 [status.md](status.md) §1/§3 为准，阶段顺序归
 [engineering-roadmap.md](engineering-roadmap.md)（Q2 只剩 B4 连续绿是墙钟项）。
 
@@ -124,7 +123,7 @@ agent 的 eval/test 闭环、宿主 Lisp 模式、门禁与启动速度、live �
 - **单一事实源**：能力/缺口/门禁数只在 [status.md](status.md)；变更只在
   [../CHANGELOG.md](../CHANGELOG.md)；教程只在 [extending.md](extending.md)。
   其他文档不复制「143/143」「N 项审计」这类易变数字，写「以 `make docs` /
-  `dev/gate-report-full.sexp` 为准」。
+  本地 full 报告为准」。
 - **归档只读**：`archive/`、`history/`、`releases/`、`tasks/` 的每份 `.md` 必须进各自
   `README.md`；主索引只给入口。归档文档不改写，事实修正写回当前文档。
 - **自动对账**：`make docs` 校验状态头、索引覆盖、API/包/审计计数、链接与退役术语；
