@@ -488,6 +488,8 @@ if [ "$full" = 1 ]; then
         local -a fasl_env=("EIKONAL_FASL_DIR=$fasl_dir")
         local audit_timeout="${EIKONAL_AUDIT_TIMEOUT:-300}"
         [ "$name" = self-hosting ] && audit_timeout="${EIKONAL_SELF_HOSTING_TIMEOUT:-900}"
+        # runtime-recovery 会冷启动两个完整 SBCL；私有 fasl 未热时可能超过 300s。
+        [ "$name" = runtime-recovery ] && audit_timeout="${EIKONAL_RUNTIME_RECOVERY_TIMEOUT:-900}"
         # SDL2/CLIM 的离屏 teardown 偶尔在全部断言通过后 abort（C 侧 double-free，
         # 不是断言失败）。退出码失败重跑一次；断言失败不重跑。
         while :; do
