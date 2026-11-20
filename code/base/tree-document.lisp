@@ -222,6 +222,8 @@ SIMPLE-DOCUMENT 的构造器也强制同一条不变量（子类直接 MAKE-INST
   (let* ((path (or path (tree-document-path document)))
          (path (and path (pathname path)))
          (format (and path (document-format-for-path path))))
+    (when (tree-document-read-only-p document)
+      (error "~a 是只读文档，不能保存。" (or path (tree-document-path document))))
     (unless path
       (error "这个 tree document 没有保存路径。"))
     (unless format

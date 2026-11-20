@@ -217,6 +217,8 @@
    #:session-backend
    #:session-view-state
    #:session-read-only-p
+   #:page-read-only-p
+   #:page-read-only-reason
    ;; 页面身份：这一页背后的文件/目录（见 DOCUMENT-SESSION.LISP 末节）。
    #:document-pathname
    #:document-chat-anchor-override

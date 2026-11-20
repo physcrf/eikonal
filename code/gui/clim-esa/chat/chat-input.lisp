@@ -536,7 +536,7 @@ DIRECTION 是 `:previous`（C-上）或 `:next`（C-下）。光标落在新内�
   ;; 任务条要**立刻**出现，不能等下一拍 tick，否则先按「什么都没有」收起、焦点也按
   ;; 那个判断走，下一秒才补上任务条。
   (chat-task-bar-model frame)
-  (let ((changed (chat-composer-set-expanded frame nil)))
+  (let ((changed (chat-layout-transition frame :stop-typing)))
     ;; 已经收着时 SET-EXPANDED 不会再重排，可「一行 → 0 行」的差别必须自己排。
     (unless changed
       (chat-composer-relayout frame))
@@ -678,7 +678,7 @@ QUEUE-CHAT-REFRESH 的 FULL）：那改的是已经画好的那一行的字，�
 "
   (let ((frame eikonal.clim:*application-frame*))
     (when (typep frame 'eikonal)
-      (chat-composer-set-expanded frame t)
+      (chat-layout-transition frame :restore)
       (when (eq (focus-target-kind (focus-target frame)) :transcript)
         (chat-input-start-typing frame)))))
 

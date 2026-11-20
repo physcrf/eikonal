@@ -157,8 +157,8 @@
              (check "清单开在编辑区（原来收着就先放出来）"
                     (eikonal.editor.base::frame-editor-visible-p frame))
              (check "清单缓冲区的锚点就是这个工作区"
-                    (equal (eikonal.editor.base::buffer-anchor buffer) *workspace-a*)
-                    (format nil "~s" (eikonal.editor.base::buffer-anchor buffer)))
+                    (equal (eikonal.editor.base::anchor-for-document buffer) *workspace-a*)
+                    (format nil "~s" (eikonal.editor.base::anchor-for-document buffer)))
              (let ((lines (remove "" (chats-lines buffer) :test #'string=))
                    (sessions (eikonal.editor.base::chats-sessions buffer)))
                (check "表头 + 本工作区两行（别的工作区不进来）"
@@ -222,7 +222,7 @@
              (check "打开一条：它成为这个工作区的当前会话"
                     (eq (eikonal.chat:find-chat-session *workspace-a*) a2))
              (check "打开一条：清单记住它的锚点"
-                    (equal (eikonal.editor.base::buffer-anchor buffer) *workspace-a*))
+                    (equal (eikonal.editor.base::anchor-for-document buffer) *workspace-a*))
              ;; 用户 2026-11-16：RET 之后**直接进那条对话** —— 清单这块临时窗口连同
              ;; 它的缓冲区一起销毁，聊天列回来。
              (check "RET 之后清单窗口关闭（直接进对话）"

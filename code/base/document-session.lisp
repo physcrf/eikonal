@@ -178,28 +178,61 @@ MODE 缺省取 `BUFFER-MODE`；没有模式时是 fundamental。缓冲区本来�
 只读面板也要能选区和复制；`MODE-DOCUMENT-EDITABLE-P` 不该把这两种操作也挡掉。"
   (member operation '(:select :copy) :test #'eq))
 
+(defun page-read-only-reason
+    (session &optional (document (and session (session-document session))))
+  "SESSION 这一页为什么只读：`:SESSION` / `:DOCUMENT` / NIL。
+
+这一页是否只读只有这一个答案：session 上的标志（打开时给的只读 header、命令层显式
+设的）与 **document 自己的**只读标志（buffer 的 minor mode / tree document 的 header）
+都算。document 标志是共享真相 —— C-x C-q 在一个窗格里翻转后，同一 document 的另一个
+session 也立刻看到，不再各自抄一份快照（2026-11-21）。
+
+`MAKE-READ-ONLY-SESSION`（line view）只设 session 标志、不动 document；那种显示用的
+只读视图也因此答 `:SESSION`，与底层页面是否可写无关。
+"
+  (cond
+    ((and session (session-read-only-p session)) :session)
+    ((typep document 'tree-document)
+     (and (tree-document-read-only-p document) :document))
+    ((typep document 'buffer)
+     (and (buffer-read-only-p document) :document))
+    (t nil)))
+
+(defun page-read-only-p
+    (session &optional (document (and session (session-document session))))
+  "SESSION 这一页现在是不是只读（见 PAGE-READ-ONLY-REASON）。"
+  (and (page-read-only-reason session document) t))
+
 (defun ensure-document-editable (session operation &key node)
   "确认 SESSION 现在允许写 OPERATION：只读状态与 mode 可编辑性两道门。
 
 `:SELECT` / `:COPY` 不改变 document，不受这两道门限制。这个函数不打开事务，所以它
 报错时 document 一定没变。`SESSION-EDIT` 的每个写操作都要先过这里；`INSERT-NODES`
-可以跳过逐节点的 mode 能力检查，但不能跳过只读。"
+可以跳过逐节点的 mode 能力检查，但不能跳过只读。
+
+只读判定走 PAGE-READ-ONLY-P：session 标志与 document 标志一起看，不再只认建 session
+时的快照。"
   (let ((mode (session-mode session)))
-    (unless (or (document-operation-read-only-p operation)
-                (and (not (session-read-only-p session))
-                     (mode-document-editable-p mode)))
-      ;; 只读是「这一层不让写」，不是 mode 的能力边界：给一个显式的恢复项
-      ;; `:allow-once`，人/agent 决定这次是否按可编辑处理。mode 能力检查（见
-      ;; ENSURE-DOCUMENT-OPERATION）没有恢复项 —— 那是边界，不是状态。
-      (restart-case
-          (error 'document-operation-not-allowed
-                 :mode mode
-                 :operation operation
-                 :node node
-                 :capability :document.read-only)
-        (:allow-once ()
-          :report "这一次按可编辑处理（绕过只读状态）"
-          nil)))
+    (unless (document-operation-read-only-p operation)
+      (when (page-read-only-p session)
+        ;; 只读是「这一层不让写」，不是 mode 的能力边界：给一个显式的恢复项
+        ;; `:allow-once`，人/agent 决定这次是否按可编辑处理。mode 能力检查（见
+        ;; ENSURE-DOCUMENT-OPERATION）没有恢复项 —— 那是边界，不是状态。
+        (restart-case
+            (error 'document-operation-not-allowed
+                   :mode mode
+                   :operation operation
+                   :node node
+                   :capability :document.read-only)
+          (:allow-once ()
+            :report "这一次按可编辑处理（绕过只读状态）"
+            nil)))
+      (unless (mode-document-editable-p mode)
+        (error 'document-operation-not-allowed
+               :mode mode
+               :operation operation
+               :node node
+               :capability :document.read-only)))
     t))
 
 (defun ensure-document-operation (session operation &key node)

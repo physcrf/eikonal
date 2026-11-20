@@ -295,6 +295,9 @@ OWNER 标成 SESSION，SESSION-UNDO 据此判断能不能撤全局栈顶。"
         undone))))
 
 (defmethod session-redo ((session document-session))
+  ;; 只读时允许撤销（回退不是新写），但不允许重做 —— 那会把内容重新写进只读页。
+  (when (page-read-only-p session)
+    (return-from session-redo nil))
   (let* ((document (session-document session))
          (transaction (%document-top-redo-transaction document)))
     (when (%session-owns-transaction-p session transaction)

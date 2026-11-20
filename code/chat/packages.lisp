@@ -237,6 +237,7 @@
    #:editor-buffers
    #:editor-buffer
    #:editor-current-buffer
+   #:editor-current-page
    #:editor-query
    #:editor-replace-text
    #:register-chat-backend

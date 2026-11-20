@@ -58,6 +58,33 @@ PAGE 可以是缓冲区，也可以是 `.md` / `.eikon` 的 tree document。
   (let ((session (editor-page-session frame)))
     (and session (base:session-document session))))
 
+(defun editor-page-description (frame)
+  "当前编辑页的描述：`(:NAME :PATH :KIND :FORMAT :MODIFIED)`。
+
+给聊天 surface 用：`EDITOR-BUFFERS` 只列缓冲区，tree 页面不在里面；模型仍然需要知道
+「现在编辑的是哪个页面」。NAME 取路径的文件名，PATH 是完整路径，KIND 是 `:BUFFER` /
+`:DOCUMENT`。
+"
+  (let ((session (editor-page-session frame)))
+    (when session
+      (let* ((document (base:session-document session))
+             (path (base:session-pathname session))
+             (tree-p (typep document 'base:tree-document)))
+        (list :name (or (and path (file-namestring path)) "未命名页面")
+              :path (and path (namestring path))
+              :kind (if tree-p :document :buffer)
+              :format (if tree-p
+                          (with-noted-errors ("editor-page-description:format")
+                            (base:document-format-name
+                             (base:tree-document-format document)))
+                          (with-noted-errors ("editor-page-description:format")
+                            (base:buffer-file-format document)))
+              :modified (if tree-p
+                            (with-noted-errors ("editor-page-description:modified")
+                              (base:tree-document-modified-p document))
+                            (with-noted-errors ("editor-page-description:modified")
+                              (base:buffer-modified-p document))))))))
+
 (defun buffer-object-bearing-p (buffer)
   "BUFFER 里有没有公式/富文本/图片这类非纯文本元素。
 只决定随回合发给模型用原文还是 DOCUMENT-FORM。"
@@ -84,6 +111,18 @@ PAGE 可以是缓冲区，也可以是 `.md` / `.eikon` 的 tree document。
           (prin1 (base:document-form (base:document-of-buffer buffer)) out)))
       (base:buffer-text buffer)))
 
+(defun %page-context-session (frame)
+  "随回合附正文用哪个 session：line view 时是**原来的编辑 session**。
+
+line view 用一个只读 wrapper session 显示同一份 document（`MAKE-READ-ONLY-SESSION`），
+它的 mode 是 `read-only-document-mode`，`SESSION-SERIALIZE` 因此退化成纯文本。附件要
+的是编辑页的 codec，不是显示用的只读 mode（2026-11-21）。
+"
+  (or (and (fboundp 'frame-main-surface-line-view-p)
+           (funcall 'frame-main-surface-line-view-p frame)
+           (funcall 'frame-main-surface-original-session frame))
+      (editor-page-session frame)))
+
 (defun current-page-context (frame)
   "当前页面那一块要随回合带给 AI 的正文；不该附就给 NIL。
 
@@ -94,7 +133,7 @@ PAGE 可以是缓冲区，也可以是 `.md` / `.eikon` 的 tree document。
   ;;
   ;; `.md` / `.eikon` 是 tree document，不是缓冲区；这里以前只问
   ;; EDITOR-PAGE-BUFFER，于是打开树文档时 AI 永远拿不到当前页面（按盘上旧内容答）。
-  (let* ((session (editor-page-session frame))
+  (let* ((session (%page-context-session frame))
          (document (and session (base:session-document session))))
     (cond
       ((typep document 'base:buffer)

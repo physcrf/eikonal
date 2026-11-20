@@ -561,6 +561,68 @@
          (string= (text-of buffer) "X# Title")))
 
 ;;; ---------------------------------------------------------------------------
+;;; 只读的单一答案（2026-11-21）
+;;;
+;;; 以前 session 建好时把 buffer 只读拍一份快照，之后只查快照；tree 的多个窗格也各
+;;; 抄一份。PAGE-READ-ONLY-P 改成 session 标志 + document 标志一起看，下面钉住三条。
+;;; ---------------------------------------------------------------------------
+
+;; 1. session 建好之后 buffer 才变只读：不能因为快照是 false 就放行。
+(let* ((buffer (make-buffer "abc"))
+       (session (eikonal.base:make-buffer-document-session
+                 buffer :mode audit-text-mode)))
+  (setf (eikonal.base:buffer-read-only-p buffer) t)
+  (check "session 建好之后 buffer 才只读，编辑仍被拒绝"
+         (not (null
+               (not-allowed-condition
+                (lambda ()
+                  (eikonal.base:session-edit
+                   session :insert-text
+                   :range (r (p 0 0) (p 0 0)) :nodes "X"))))))
+  (check "被拒绝后正文不变" (string= (text-of buffer) "abc")))
+
+;; 2. 同一 tree document 的两个 session：只读属于 document，不按窗格分叉。
+(let* ((document (eikonal.base:make-tree-document
+                                     :nodes (list (eikonal.document:make-text-run "abc"))))
+       (s1 (eikonal.base:make-document-session
+            document :mode audit-text-mode :backend :tree))
+       (s2 (eikonal.base:make-document-session
+            document :mode audit-text-mode :backend :tree)))
+  (setf (eikonal.base:tree-document-read-only-p document) t)
+  (flet ((refused (session)
+           (handler-case
+               (progn (eikonal.base:session-edit
+                       session :insert-text
+                       :range (r (p 0 0) (p 0 0)) :nodes "X")
+                      nil)
+             (error () t))))
+    (check "tree 只读：第一个 session 拒绝" (refused s1))
+    (check "tree 只读：第二个 session 也拒绝（共享 document 标志）"
+           (refused s2))
+    (check "两次拒绝后正文不变"
+           (string= (eikonal.document:document-plain-text document) "abc"))
+    (setf (eikonal.base:tree-document-read-only-p document) nil)
+    (check "解除只读后第一个 session 能写"
+           (progn (eikonal.base:session-edit
+                   s1 :insert-text :range (r (p 0 0) (p 0 0)) :nodes "X")
+                  (string= (eikonal.document:document-plain-text document)
+                           "Xabc")))))
+
+;; 3. 撤销允许、重做拒绝：回退不是新写，重做会往只读页面里写字。
+(let* ((buffer (make-buffer "abc"))
+       (session (eikonal.base:make-buffer-document-session
+                 buffer :mode audit-text-mode)))
+  (eikonal.base:session-edit session :insert-text
+                             :range (r (p 0 0) (p 0 0)) :nodes "X")
+  (setf (eikonal.base:buffer-read-only-p buffer) t)
+  (check "只读页面仍可撤销（回退不是新写）"
+         (and (eikonal.base:session-undo session)
+              (string= (text-of buffer) "abc")))
+  (check "只读页面拒绝重做"
+         (null (eikonal.base:session-redo session)))
+  (check "拒绝重做后正文不变" (string= (text-of buffer) "abc")))
+
+;;; ---------------------------------------------------------------------------
 ;;; 汇总
 ;;; ---------------------------------------------------------------------------
 

@@ -16,17 +16,23 @@
 
 (defstruct (editor-bridge
              (:constructor make-editor-bridge
-                 (&key list-buffers read-buffer current-buffer replace-text edit
-                       query)))
+                 (&key list-buffers read-buffer current-buffer current-page
+                       replace-text edit query)))
   "界面层填的函数；见 EDITOR-BUFFERS / EDITOR-BUFFER / EDITOR-EDIT.
 
 EDIT 是写入口：参数 (DESIGNATOR EXPECT-REVISION OPS)，返回结果 plist；它必须在
 frame 线程上做（undo、装饰、重画），界面层自己负责把调用送过去并等完成，聊天层
 只转交。REPLACE-TEXT 是旧入口的兼容包装，内部也走 EDIT。
+
+CURRENT-PAGE 回答当前**编辑页**（缓冲区或 `.md`/`.eikon` 的 tree document）：
+(:NAME :PATH :KIND :FORMAT :MODIFIED)。它的存在是因为 EDITOR-BUFFERS 只列缓冲区，
+tree 页面在列表里看不见；模型需要知道「现在编辑的是哪个页面」，不能只靠缓冲区列表
+（2026-11-21）。
 "
   (list-buffers nil)
   (read-buffer nil)
   (current-buffer nil)
+  (current-page nil)
   (replace-text nil)
   (edit nil)
   (query nil))
@@ -83,6 +89,16 @@ BUFFER-AI-TEXT）。
   (let ((bridge (editor-bridge-for-session session)))
     (and bridge (editor-bridge-current-buffer bridge)
          (funcall (editor-bridge-current-buffer bridge)))))
+
+(defun editor-current-page (&optional session)
+  "当前编辑页的描述（缓冲区或 tree document）；没有界面时给 NIL。
+
+返回 `(:NAME :PATH :KIND :FORMAT :MODIFIED)`。KIND 是 `:BUFFER` 或 `:DOCUMENT`；
+`EDITOR-BUFFERS` 只列缓冲区，tree 页面只能从这里看到（见 HARNESS-SURFACE 的提示词）。
+"
+  (let ((bridge (editor-bridge-for-session session)))
+    (and bridge (editor-bridge-current-page bridge)
+         (funcall (editor-bridge-current-page bridge)))))
 
 (defun editor-query (op args &optional session)
   "向当前窗口发一次平台查询；OP 是关键字，ARGS 是 plist。

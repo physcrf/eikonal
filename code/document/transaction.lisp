@@ -115,7 +115,7 @@ it and undo/rollback put it back; the document core never looks inside.")
    ;; the per-document stack is shared, and only its owner may walk it back.
    ;; Consecutive typing is merged by the buffer's commit, which keeps the first
    ;; transaction as the entry; its owner therefore stays the typing session.
-   (owner :initform nil :accessor document-transaction-owner)
+   (owner :initarg :owner :initform nil :accessor document-transaction-owner)
    ;; T for transactions created by a typing/amalgamating command; the commit
    ;; may merge consecutive ones into a single undo entry.
    (amalgamate-p :initarg :amalgamate-p :initform nil
@@ -226,19 +226,32 @@ Passing it makes the contract checkable instead of comment-only."
     (funcall function)))
 
 (defun call-with-document-command-transaction (document function &key amalgamate
-                                                                    commit-on-error)
+                                                                    commit-on-error
+                                                                    owner)
   "Run FUNCTION in a transaction that commits on normal return.
 
 The command loop uses this: a command's document edits become one transaction
 (one notification, one undo entry).  If the body signals, COMMIT-ON-ERROR
 decides: true leaves the half-done edits and commits them (they become one undo
 entry, so C-_ still takes them back); false rolls the document back, so an
-error never leaves uncommitted edits outside the undo history."
+error never leaves uncommitted edits outside the undo history.
+
+OWNER is the document session that should be allowed to undo/redo the entry
+(SESSION-UNDO only walks entries it owns).  A command that edits through a
+session must pass it, or C-_ will skip its own edit (2026-11-21)."
   (if (current-document-transaction document)
-      (funcall function)
+      (progn
+        (when (and owner
+                   (null (document-transaction-owner
+                          (current-document-transaction document))))
+          (setf (document-transaction-owner
+                 (current-document-transaction document))
+                owner))
+        (funcall function))
       (let ((transaction (make-instance 'document-transaction
                                         :document document
                                         :amalgamate-p amalgamate
+                                        :owner owner
                                         :annotations-before
                                         (document-change-state document))))
         (let ((*document-transaction* transaction)

@@ -110,7 +110,8 @@
        (check "cancel 未知 id 明确失败"
               (let ((row (socket-request '(:op :cancel :id "nope"))))
                 (eq (getf row :status) :failed)))
-       (let ((saved (uiop:getenv "EIKONAL_REPL_LIVE")))
+       (let ((saved (uiop:getenv "EIKONAL_REPL_LIVE"))
+             (saved-write (uiop:getenv "EIKONAL_AGENT_RUNTIME_WRITE")))
          (unwind-protect
               (progn
                 (sb-posix:setenv "EIKONAL_REPL_LIVE" "0" 1)
@@ -119,6 +120,13 @@
                          (and (eq (getf row :status) :failed)
                               (search "disabled" (getf row :error)))))
                 (sb-posix:setenv "EIKONAL_REPL_LIVE" "1" 1)
+                ;; 2026-11-21：live 提升与镜像内写工具共用部署闸。
+                (sb-posix:setenv "EIKONAL_AGENT_RUNTIME_WRITE" "0" 1)
+                (check "live 提升要运行时写闸"
+                       (let ((row (socket-request '(:op :eval-live :form "(+ 1 2)"))))
+                         (and (eq (getf row :status) :failed)
+                              (search "RUNTIME_WRITE" (getf row :error)))))
+                (sb-posix:setenv "EIKONAL_AGENT_RUNTIME_WRITE" "1" 1)
                 (check "live 提升执行 form"
                        (let ((row (socket-request '(:op :eval-live :form "(+ 1 2)"))))
                          (and (eq (getf row :status) :ok)
@@ -129,7 +137,8 @@
                          (and (eq (getf row :status) :failed)
                               (search "live-boom"
                                       (getf (getf row :condition) :message))))))
-           (sb-posix:setenv "EIKONAL_REPL_LIVE" (or saved "") 1)))
+           (sb-posix:setenv "EIKONAL_REPL_LIVE" (or saved "") 1)
+           (sb-posix:setenv "EIKONAL_AGENT_RUNTIME_WRITE" (or saved-write "") 1)))
        (check "EIKONAL_REPL_SOCKET 默认关"
               (let ((saved (uiop:getenv "EIKONAL_REPL_SOCKET")))
                 (unwind-protect

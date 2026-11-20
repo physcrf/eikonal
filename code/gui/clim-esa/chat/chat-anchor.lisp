@@ -22,15 +22,6 @@
               path
               (if (base:directory-pathname-p path) :directory :file))))))
 
-(defun buffer-anchor (buffer)
-  "BUFFER 这个标签页的 AI 锚点（旧入口，保留给清单与审计）。
-
-没有路径的临时缓冲区（`*scratch*`、聊天输入框）挂在进程当前目录下 —— 这是
-「没有身份」时唯一说得通的回落，不再从缓冲区的对象猜。
-"
-  (or (anchor-for-document buffer)
-      (uiop:ensure-directory-pathname (uiop:getcwd))))
-
 (defun session-chat-anchor (session)
   "SESSION 这一页的锚点；缓冲区没有路径时保持旧行为（挂进程当前目录）。
 

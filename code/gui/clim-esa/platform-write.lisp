@@ -258,20 +258,25 @@ in this image before the process is spawned."
                            :test #'string=))
           (error "RUNTIME_COMPILE_REFUSED: 不能重定义运行时写闸门 ~s" name))))))
 
-(defun platform-lisp-load-file (file)
-  "把一份 eikonal 源文件装进当前 image；调用方必须先过部署闸与审批。
+(defun %load-file-into-image (file &key (require-repo t))
+  "把一份 .lisp 源文件逐条判、逐条装进当前 image（LOAD-FILE 的唯一实现）。
 
-只允许装 eikonal 仓库里的 .lisp 文件，且顶层只能出现 +PLATFORM-LOAD-FILE-OPERATORS+
-里那些算子。返回 (:file :forms :operators :definitions :generation)。"
+REQUIRE-REPO 为真时只允许 eikonal 仓库里的文件（镜像内 agent 工具）；socket 的
+`--load` 是显式开发通道，允许仓库外的探针文件，但同样要过运行时写闸与顶层算子
+白名单（见 +PLATFORM-LOAD-FILE-OPERATORS+）。"
   (unless (platform-lisp-write-enabled-p)
     (error "RUNTIME_COMPILE_REFUSED: 运行时写没有开启（EIKONAL_AGENT_RUNTIME_WRITE）"))
-  (let* ((root (platform-eikonal-root))
-         (path (and (stringp file)
-                    (ignore-errors (uiop:parse-native-namestring file))))
+  (let* ((root (and require-repo (platform-eikonal-root)))
+         ;; 调用方可能给字符串（工具参数）或 pathname（socket 的 :load-file 已在
+         ;; EVAL-LOAD-FILE 里 ensure-pathname 过）。两种都收（2026-11-21）。
+         (path (cond ((stringp file)
+                      (ignore-errors (uiop:parse-native-namestring file)))
+                     ((pathnamep file) file)
+                     (t nil)))
          (truename (and path (uiop:probe-file* path))))
     (unless truename
       (error "RUNTIME_COMPILE_REFUSED: 找不到要装载的文件 ~s" file))
-    (unless (and root (uiop:subpathp truename root))
+    (when (and require-repo (not (and root (uiop:subpathp truename root))))
       (error "RUNTIME_COMPILE_REFUSED: 只允许装载 eikonal 仓库里的文件，~a 不在 ~a 底下"
              truename root))
     (unless (string-equal "lisp" (or (pathname-type truename) ""))
@@ -303,6 +308,13 @@ in this image before the process is spawned."
             :operators (nreverse operators)
             :definitions (nreverse definitions)
             :generation (platform-note-image-load :file (namestring truename))))))
+
+(defun platform-lisp-load-file (file)
+  "镜像内 agent 的 LOAD-FILE：只装 eikonal 仓库里的 .lisp，顶层算子受白名单限制。
+
+调用方必须先过部署闸与审批；实现与 socket 的 `--load` 共用 %LOAD-FILE-INTO-IMAGE。
+返回 (:file :forms :operators :definitions :generation)。"
+  (%load-file-into-image file :require-repo t))
 
 (defun platform-write-query (op args)
   (case op

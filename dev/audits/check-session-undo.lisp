@@ -120,6 +120,42 @@
          (text-of buffer)))
 
 ;;; ---------------------------------------------------------------------------
+;;; 4. 命令层写路径（agent 的 EDITOR-EDIT）也要记成 session 的
+;;;
+;;; 2026-11-21：EDITOR-APPLY-EDIT 用 CALL-WITH-DOCUMENT-COMMAND-TRANSACTION
+;;; 开事务却没给 owner，条目进了 document 栈但 SESSION-UNDO 拒撤 —— C-_ 对
+;;; agent 的改动像没反应，还会挡住更早的条目。
+;;; ---------------------------------------------------------------------------
+
+(let* ((buffer (make-buffer "abc"))
+       (session (eikonal.base:make-buffer-document-session buffer :mode nil)))
+  (eikonal.document:call-with-document-command-transaction
+   buffer
+   (lambda ()
+     (eikonal.document:document-insert
+      buffer (eikonal.document:make-document-position 0 0)
+      (list (eikonal.document:make-text-run "X"))))
+   :commit-on-error nil
+   :owner session)
+  (check "命令事务带 owner 时 session-undo 能撤（EDITOR-EDIT 路径）"
+         (and (eikonal.base:session-undo session)
+              (string= "abc" (text-of buffer)))
+         (text-of buffer)))
+
+;; 没有 owner 的命令事务仍然不被 session 撤销：这是「别的窗格/脚本改的，
+;; 本 session 不越过它」的保护，不是漏。
+(let* ((buffer (make-buffer "abc"))
+       (session (eikonal.base:make-buffer-document-session buffer :mode nil)))
+  (run-command buffer
+               (lambda ()
+                 (eikonal.document:document-insert
+                  buffer (eikonal.document:make-document-position 0 0)
+                  (list (eikonal.document:make-text-run "Y")))))
+  (check "没有 owner 的命令事务不被 session 撤销"
+         (null (eikonal.base:session-undo session))
+         (text-of buffer)))
+
+;;; ---------------------------------------------------------------------------
 ;;; 汇总
 ;;; ---------------------------------------------------------------------------
 

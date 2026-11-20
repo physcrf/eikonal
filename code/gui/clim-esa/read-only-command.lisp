@@ -4,21 +4,15 @@
 (defun toggle-session-read-only (session)
   "翻转 SESSION 这一页的只读状态；返回新的只读值。
 
-`.md` / `.eikon` 的只读在 session + tree document 上，不在缓冲区上；普通缓冲区仍在
-`READ-ONLY-MODE` 上。两边都要更新：`SESSION-EDIT` 先看 session 的快照，只改 buffer
-的 minor mode 会让「打开时只读、C-x C-q 解除」之后仍写不进去。
+`.md` / `.eikon` 的只读在 tree document（共享）与 session 上；普通缓冲区在
+`READ-ONLY-MODE` 上。两边都要写：`PAGE-READ-ONLY-P` 两个来源都看，只改一边会让
+「打开时只读、C-x C-q 解除」之后仍写不进去。
+
+同一 document 的多个窗格共享 document 标志，所以翻转一次，别的窗格立刻看到；
+不需要逐个 session 抄一遍（2026-11-21）。
 "
   (let* ((document (base:session-document session))
-         ;; session 与 document 上的标志可能不同步（会话先建、buffer 后来才设只读；
-         ;; 或 tree document 的 header 与 session 分开设过）。任一说「只读」就按只读
-         ;; 算，翻转后两边一起写，下一次 SESSION-EDIT 看到的才是真状态。
-         (current (or (base:session-read-only-p session)
-                      (cond
-                        ((typep document 'base:tree-document)
-                         (base:tree-document-read-only-p document))
-                        ((typep document 'base:buffer)
-                         (base:buffer-read-only-p document)))))
-         (read-only (not current)))
+         (read-only (not (base:page-read-only-p session))))
     (cond
       ((typep document 'base:tree-document)
        (setf (base:tree-document-read-only-p document) read-only))
@@ -44,6 +38,13 @@
       ((and session (or (typep document 'base:tree-document)
                         (typep document 'base:buffer)))
        (let ((read-only (toggle-session-read-only session)))
+         ;; line view：SESSION 是显示用的只读 wrapper，原编辑 session 还挂在 frame 上。
+         ;; 不一起翻，切回 surface 时原 session 的旧标志会把页面又变回只读。
+         (let ((original (and (fboundp 'frame-main-surface-original-session)
+                              (funcall 'frame-main-surface-original-session
+                                       eikonal.clim:*application-frame*))))
+           (when (and original (not (eq original session)))
+             (setf (base:session-read-only-p original) read-only)))
          (mini:display-message "~a：~:[可写~;只读~]"
                                (or (and (typep document 'base:tree-document)
                                         (base:document-pathname document))

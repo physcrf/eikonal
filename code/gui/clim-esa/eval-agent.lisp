@@ -276,22 +276,47 @@ reads its unqualified symbols where the caller asked."
       (documentation symbol 'structure)))
 
 (defun describe-symbol (name &optional package)
-  "DESCRIBE the symbol named NAME; answer a plist with the text."
-  (let ((symbol (resolve-symbol name package)))
+  "DESCRIBE the symbol named NAME; answer a plist with the text and the fields.
+
+这是 describe 的唯一实现：socket `:describe` 与平台 `:lisp-describe` 都读它。
+`:NAME` 带包（`PKG::NAME`），`:SIMPLE-NAME` 是裸名；`:VALUE` / `:ARGLIST` /
+`:SOURCE` / `:SERIALIZABLE` 给工具面用（2026-11-21 起平台那份不再自己算一遍）。
+"
+  (let* ((symbol (resolve-symbol name package))
+         (home (and symbol (symbol-package symbol))))
     (if (null symbol)
         (list :status :failed :error (format nil "no such symbol: ~a" name))
-        (list :status :ok
-              :name (format nil "~a::~a"
-                            (let ((home (or (symbol-package symbol)
-                                            (find-package package))))
-                              (if home (package-name home) "NIL"))
-                            (symbol-name symbol))
-              :kind (symbol-kind symbol)
-              :bound (and (boundp symbol) t)
-              :fbound (and (fboundp symbol) t)
-              :documentation (symbol-documentation symbol)
-              :text (with-output-to-string (stream)
-                      (describe symbol stream))))))
+        (let* ((kind (symbol-kind symbol))
+               (arglist (and (member kind '(:function :macro :generic-function))
+                             (with-noted-errors ("describe-symbol:arglist")
+                               (getf (platform-lisp-arglist (symbol-name symbol))
+                                     :arglist)))))
+          (multiple-value-bind (path offset line)
+              (with-noted-errors ("describe-symbol:source")
+                (help-symbol-source-info symbol :kind :any))
+            (declare (ignore offset))
+            (list :status :ok
+                  :name (format nil "~a::~a"
+                                (if home (package-name home) "NIL")
+                                (symbol-name symbol))
+                  :simple-name (string-downcase (symbol-name symbol))
+                  :package (if home (package-name home) "NIL")
+                  :kind kind
+                  :bound (and (boundp symbol) t)
+                  :fbound (and (fboundp symbol) t)
+                  :value (when (boundp symbol)
+                           (with-noted-errors ("describe-symbol:value")
+                             (platform-runtime-print (symbol-value symbol) 500)))
+                  :documentation (symbol-documentation symbol)
+                  :arglist arglist
+                  :source (when path
+                            (list :path (namestring path) :line line))
+                  :serializable (and (boundp symbol)
+                                     (with-noted-errors ("describe-symbol:serializable")
+                                       (typep (symbol-value symbol)
+                                              '(or number string symbol list))))
+                  :text (with-output-to-string (stream)
+                          (describe symbol stream))))))))
 
 (defun apropos-symbols (pattern &optional package (limit 50))
   "APROPOS-LIST as structured rows."
@@ -388,12 +413,14 @@ reads its unqualified symbols where the caller asked."
 ;;; In-process agent surface (same core as the socket ops)
 ;;; ---------------------------------------------------------------------------
 
-(defun %agent-compile-file (file &optional package)
-  "COMPILE-FILE for the in-process agent: eikonal checkout only, write gate on.
+(defun %agent-compile-file (file &optional package &key load)
+  "COMPILE-FILE for the agent surface: eikonal checkout only, write gate on.
 
 COMPILE-FILE can run compile-time EVAL-WHEN forms, so it is a write-class
-operation even though it does not load the fasl.  The socket path keeps its
-broader local-dev behaviour; the in-process tool is the gated one."
+operation even when LOAD is NIL.  The socket ops and the in-process tools both
+come through here; the socket may also ask for LOAD (the --compile-load path),
+the in-process tool never does (loading is the separate gated LISP-LOAD-FILE).
+"
   (unless (platform-lisp-write-enabled-p)
     (error "RUNTIME_COMPILE_REFUSED: 运行时写没有开启（EIKONAL_AGENT_RUNTIME_WRITE）"))
   (let* ((path (handler-case (uiop:ensure-pathname file) (error () nil)))
@@ -401,7 +428,7 @@ broader local-dev behaviour; the in-process tool is the gated one."
          (root (platform-eikonal-root)))
     (unless (and truename root (uiop:subpathp truename root))
       (error "RUNTIME_COMPILE_REFUSED: 只允许编译 eikonal 仓库里的文件，~a" file))
-    (eval-compile-file truename :package package)))
+    (eval-compile-file truename :package package :load load)))
 
 (defmethod platform-agent-query (op args)
   "PLATFORM-QUERY method for the in-process agent tools.

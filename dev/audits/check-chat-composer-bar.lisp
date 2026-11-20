@@ -92,6 +92,17 @@
 (defun settle ()
   (sleep 0.25))
 
+(defun wait-until (predicate &key (seconds 5))
+  "Poll PREDICATE until it is true; the frame runs on its own thread.
+
+EXECUTE-FRAME-COMMAND from the audit thread only *enqueues* the command; a plain
+SLEEP is not a synchronization point (2026-11-21: the tree-page new-chat check
+was reading the slot before the frame had run the command, which looked like a
+product regression)."
+  (loop repeat (round (* seconds 20))
+        when (funcall predicate) return t
+        do (sleep 0.05)))
+
 (let* ((frame (eikonal.clim:make-application-frame 'eikonal.editor.base::eikonal))
        (goal-backend (make-instance 'gated-goal-backend))
        (echo-backend (make-instance 'eikonal.chat::echo-chat-backend)))
@@ -401,6 +412,15 @@
            (check "布局快照：开始打字之后输入框可聚焦"
                   (eikonal.editor.base::chat-layout-input-focusable-p frame)
                   (format nil "~s" (eikonal.editor.base::chat-layout frame)))
+           ;; 卡片的展开/收起只有 CHAT-LAYOUT-TRANSITION 一个写口。
+           (check "布局转移 :stop-typing 收起卡片"
+                  (progn
+                    (eikonal.editor.base::chat-layout-transition frame :stop-typing)
+                    (not (eikonal.editor.base::frame-chat-composer-expanded-p frame))))
+           (check "布局转移 :restore 放回卡片"
+                  (progn
+                    (eikonal.editor.base::chat-layout-transition frame :restore)
+                    (eikonal.editor.base::frame-chat-composer-expanded-p frame)))
            ;; 回到「思考中」的状态，接着验 Esc 的落点。
            (eikonal.editor.base::chat-composer-collapse frame)
            (settle)
@@ -485,7 +505,11 @@
                   (let ((before (eikonal.editor.base::frame-chat-session frame)))
                     (eikonal.clim:execute-frame-command
                      frame '(eikonal.editor.base::new-chat))
-                    (settle)
+                    (wait-until (lambda ()
+                                  (not (eq (eikonal.editor.base::frame-chat-session
+                                            frame)
+                                           before)))
+                                :seconds 5)
                     (let ((after (eikonal.editor.base::frame-chat-session frame)))
                       (check "tree 文档上 new-chat 真的换了会话"
                              (and after (not (eq after before)))

@@ -259,6 +259,19 @@
                            :end (eikonal.document:make-document-position 2 0)))))
             "OBJECT_IN_RANGE"))))
 
+;;; 文档写的是 `(INDEX . OFFSET)`，点对必须和 `(INDEX OFFSET)` / 向量一样能读；
+;;; 2026-11-21 之前 `%EDITOR-EDIT-POSITION` 用 SECOND 取点对的 CDR，直接 type error。
+(let ((document (eikonal.document:make-text-document "abc")))
+  (check "点对 (index . offset) 是合法位置"
+         (handler-case
+             (progn
+               (eikonal.editor.base::editor-apply-edit
+                document (eikonal.document:document-revision document)
+                (list (list :op :insert :at (cons 0 0) :text "X")))
+               (string= "Xabc" (eikonal.document:document-plain-text document)))
+           (error () nil))
+         (eikonal.document:document-plain-text document)))
+
 ;;; ---------------------------------------------------------------------------
 ;;; 6. 只读缓冲区 → READ_ONLY_BUFFER，无副作用
 ;;; ---------------------------------------------------------------------------

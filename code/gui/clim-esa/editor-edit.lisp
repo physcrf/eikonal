@@ -77,7 +77,12 @@ line and resets the column.
   "VALUE as a DOCUMENT-POSITION: (INDEX . OFFSET), (INDEX OFFSET), or the struct."
   (cond
     ((typep value 'eikonal.document:document-position) value)
+    ;; 点对 (INDEX . OFFSET)：文档里写的就是这个形状；SECOND 不能用在点对上
+    ;; （会去 CAR 一个整数），所以先认 CDR。
     ((and (consp value)
+          (integerp (car value)) (integerp (cdr value)))
+     (eikonal.document:make-document-position (car value) (cdr value)))
+    ((and (listp value) (= 2 (length value))
           (integerp (first value)) (integerp (second value)))
      (eikonal.document:make-document-position (first value) (second value)))
     ((and (vectorp value) (= 2 (length value))

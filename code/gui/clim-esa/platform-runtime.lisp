@@ -63,29 +63,21 @@
                         (sb-introspect:function-lambda-list thing)))))))
 
 (defun platform-lisp-describe (name)
-  "一个符号能说的：类型、值、文档、arglist、定义位置。"
-  (let* ((symbol (platform-runtime-symbol name))
-         (kind (and symbol (platform-lisp-kind symbol))))
-    (when symbol
-      (multiple-value-bind (path offset line)
-          (with-noted-errors ("platform-lisp-describe:71") (help-symbol-source-info symbol :kind :any))
-        (declare (ignore offset))
-        (list :name (string-downcase (symbol-name symbol))
-              :package (package-name (symbol-package symbol))
-              :kind kind
-              :value (when (boundp symbol)
-                       (platform-runtime-print (symbol-value symbol) 500))
-              :documentation (or (with-noted-errors ("platform-lisp-describe:78") (documentation symbol 'function))
-                                 (with-noted-errors ("platform-lisp-describe:79") (documentation symbol 'variable))
-                                 (with-noted-errors ("platform-lisp-describe:80") (documentation symbol 'type)))
-              :arglist (and (member kind '(:function :macro))
-                            (getf (platform-lisp-arglist name) :arglist))
-              :source (when path
-                        (list :path (namestring path) :line line))
-              :serializable (and (boundp symbol)
-                                 (with-noted-errors ("platform-lisp-describe:86")
-                                   (typep (symbol-value symbol)
-                                          '(or number string symbol list)))))))))
+  "一个符号能说的：类型、值、文档、arglist、定义位置。
+
+唯一实现在 EVAL-AGENT 的 DESCRIBE-SYMBOL（socket `:describe` 读同一份）；这里只做
+工具面的字段适配：`:NAME` 用裸名（小写），字段名与旧输出保持一致（2026-11-21）。
+"
+  (let ((row (describe-symbol name)))
+    (when (and row (eq (getf row :status) :ok))
+      (list :name (getf row :simple-name)
+            :package (getf row :package)
+            :kind (getf row :kind)
+            :value (getf row :value)
+            :documentation (getf row :documentation)
+            :arglist (getf row :arglist)
+            :source (getf row :source)
+            :serializable (getf row :serializable)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; callers
@@ -151,15 +143,19 @@
 (defun platform-lisp-macroexpand (form &key (all t))
   "把 FORM（字符串）读成 Lisp 形式并展开；只读，不改定义。
 
-ALL 为真用 MACROEXPAND（反复展开），否则 MACROEXPAND-1。"
+唯一实现在 EVAL-AGENT 的 MACROEXPAND-SOURCE（socket `:macroexpand` 读同一份）；
+这里按 ALL 选一步还是全展开，字段名与旧输出保持一致（2026-11-21）。
+"
   (when (platform-runtime-available-p)
-    (let ((object (read-command-argument form)))
-      (when object
-        (multiple-value-bind (expanded expanded-p)
-            (if all (macroexpand object) (macroexpand-1 object))
-          (list :form (platform-runtime-print object 1000)
-                :expanded (platform-runtime-print expanded)
-                :expanded-p (not (null expanded-p))))))))
+    (let ((row (macroexpand-source form)))
+      (when (and row (eq (getf row :status) :ok))
+        (list :form (getf row :form)
+              :expanded (if all
+                            (getf row :fully-expanded)
+                            (getf row :expanded))
+              :expanded-p (if all
+                              (getf row :fully-expanded-p)
+                              (getf row :expanded-p)))))))
 
 (defun platform-lisp-class (name)
   "类、父类、槽与文档。"

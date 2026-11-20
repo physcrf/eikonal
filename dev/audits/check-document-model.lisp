@@ -290,6 +290,29 @@
          (progn (eikonal.document:document-insert document (pos 0 0) '())
                 (= (eikonal.document:document-node-count document) 4))))
 
+;;; 倒置区间：同一 run 内 start-offset > end-offset 必须拒绝。
+;;; 2026-11-20 开放 run 内位置后，只比较 index 会把中间那段复制一遍
+;;; （"abcdef" 删 (0,3)..(0,0) 得到 "abcabcdef"），这是静默数据损坏。
+(let ((document (eikonal.document:document-from-elements (list "abcdef"))))
+  (check "run 内倒置删除区间报边界错误"
+         (boundary-error-p
+          (lambda ()
+            (eikonal.document:document-delete
+             document
+             (eikonal.document:make-document-range (pos 0 3) (pos 0 0))))))
+  (check "倒置删除被拒绝后正文不变"
+         (string= (plain-of document) "abcdef")))
+(let ((document (eikonal.document:document-from-elements (list "abcdef"))))
+  (check "run 内倒置替换区间报边界错误"
+         (boundary-error-p
+          (lambda ()
+            (eikonal.document:document-replace
+             document
+             (eikonal.document:make-document-range (pos 0 3) (pos 0 0))
+             (list (eikonal.document:make-text-run "X"))))))
+  (check "倒置替换被拒绝后正文不变"
+         (string= (plain-of document) "abcdef")))
+
 ;;; 注解跟着编辑走。
 
 ;;; 2026-11-19：run 内部的编辑（不再由 session 拆 run）也要保住跨 run 的注解。

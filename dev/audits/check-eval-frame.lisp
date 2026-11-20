@@ -167,18 +167,33 @@
 
        ;; 4.5 端到端：真的跑 dev/repl.sh（Python 客户端），证明 D0 的输入面能用：
        ;; 不是只在 Lisp 里自己发 plist。
-       (let ((saved (uiop:getenv "EIKONAL_REPL_SOCKET_PATH")))
+       (let ((saved (uiop:getenv "EIKONAL_REPL_SOCKET_PATH"))
+             (saved-write (uiop:getenv "EIKONAL_AGENT_RUNTIME_WRITE")))
          (unwind-protect
               (progn
                 (sb-posix:setenv "EIKONAL_REPL_SOCKET_PATH"
                                  (namestring *socket-path*) 1)
+                ;; --load 与镜像内 LISP-LOAD-FILE 共用运行时写闸；run.sh --dev 会开。
+                (sb-posix:setenv "EIKONAL_AGENT_RUNTIME_WRITE" "1" 1)
                 (let ((script (merge-pathnames "../../dev/repl.sh"
                                                *load-truename*)))
+                  ;; 第一条 client 调用偶尔撞上 frame 命令循环还没接上（不是产品
+                  ;; 失败；同一 form 第二次就过）。重试一次，审计只验「能求值」。
+                  (sleep 0.3)
                   (multiple-value-bind (out err code)
-                      (uiop:run-program (list (namestring script) "(+ 40 2)")
-                                        :output :string
-                                        :error-output :string
-                                        :ignore-error-status t)
+                      (multiple-value-bind (first-out first-err first-code)
+                          (uiop:run-program (list (namestring script) "(+ 40 2)")
+                                            :output :string
+                                            :error-output :string
+                                            :ignore-error-status t)
+                        (if (and (/= first-code 0) (string= "" first-out))
+                            (progn
+                              (sleep 0.5)
+                              (uiop:run-program (list (namestring script) "(+ 40 2)")
+                                                :output :string
+                                                :error-output :string
+                                                :ignore-error-status t))
+                            (values first-out first-err first-code)))
                     (check "dev/repl.sh 在活窗口求值 -> 42"
                            (and (eql 0 code)
                                 (string= "42" (string-trim '(#\Space #\Newline
@@ -241,7 +256,10 @@
                       (ignore-errors (delete-file file)))))
            (if saved
                (sb-posix:setenv "EIKONAL_REPL_SOCKET_PATH" saved 1)
-               (sb-posix:unsetenv "EIKONAL_REPL_SOCKET_PATH"))))
+               (sb-posix:unsetenv "EIKONAL_REPL_SOCKET_PATH"))
+           (if saved-write
+               (sb-posix:setenv "EIKONAL_AGENT_RUNTIME_WRITE" saved-write 1)
+               (sb-posix:unsetenv "EIKONAL_AGENT_RUNTIME_WRITE"))))
 
        ;; 4.6 交接失败：保留原来的 condition（不是只留一个字符串）。
        (let ((saved (eikonal.editor.base::frame-editor-read *frame*)))

@@ -42,11 +42,28 @@ CONTEXT 是 system prompt 的装配 plist（`:AGENT' / `:SCOPE' / …）。没�
          ;; 当前缓冲区可能很大，PROMPT 装配在后台线程上跑，没必要为了一个名字把正文
          ;; 再算一遍（EDITOR-CURRENT-BUFFER 会做 BUFFER-AI-TEXT）。
          (buffers (ignore-errors (chat:editor-buffers session)))
+         (page (handler-case (chat:editor-current-page session)
+                   (error (condition)
+                     (declare (ignore condition))
+                     nil)))
          (current (find-if (lambda (buffer) (getf buffer :current)) buffers)))
     (with-output-to-string (out)
       (write-string +eikonal-surface-intro+ out)
       (write-char #\Newline out)
       (cond
+        ;; tree 页面（`.md` / `.eikon`）不是缓冲区，EDITOR-BUFFERS 看不见它；
+        ;; 只报缓冲区会让模型以为「没有当前页」，却又用 EDITOR-EDIT 改到它。
+        ((and page (eq (getf page :kind) :document))
+         (format out "The current page is ~a~@[ (~a)~]~:[~;, and it has unsaved edits~] — a ~
+document page, not a buffer.~
+~%The user's current page text is attached to their message when it differs from disk. ~
+Use page-root to read it and editor-edit (no target) to edit it through the editor's ~
+undo; EDITOR-BUFFERS lists buffers only (~d open). The fs tools read and write disk, ~
+so they do not see unsaved edits.~%"
+                 (or (getf page :name) "(unnamed)")
+                 (getf page :path)
+                 (getf page :modified)
+                 (length buffers)))
         (current
          (format out "The current buffer is ~a~@[ (~a)~]~:[~;, and it has unsaved edits~]. ~
 There ~a ~d buffer~:p open in the editor.~

@@ -120,6 +120,12 @@ Both keep buffer/frame state on FRAME's thread.
                           (when buffer
                             (append (editor-buffer-description buffer frame)
                                     (list :text (buffer-ai-text buffer))))))))
+   ;; tree 页面不是缓冲区：EDITOR-BUFFERS 只能列缓冲区，模型另从这一格看到
+   ;; 「当前编辑页」是谁（见 HARNESS-SURFACE 的提示词与 CHAT-PAGE）。
+   :current-page (lambda ()
+                   (editor-call-on-frame
+                    frame
+                    (lambda () (editor-page-description frame))))
    :replace-text (lambda (designator old new)
                    (editor-replace-text-in-frame designator old new frame))
    :edit (lambda (designator revision ops)

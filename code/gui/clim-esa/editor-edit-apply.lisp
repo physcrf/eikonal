@@ -210,17 +210,16 @@ insertion point before the inserted text (the agent must not grab the cursor).
     (t "文档")))
 
 (defun %ensure-editor-edit-writable (document session)
-  (when (and (typep document 'base:buffer)
-             (base:buffer-read-only-p document))
-    (editor-edit-fail "READ_ONLY_BUFFER" "~a 是只读缓冲区。"
-                      (%editor-document-name document)))
-  (when (and (typep document 'base:tree-document)
-             (base:tree-document-read-only-p document))
-    (editor-edit-fail "READ_ONLY_BUFFER" "~a 是只读文档。"
-                      (%editor-document-name document)))
-  (when (and session (base:session-read-only-p session))
-    (editor-edit-fail "READ_ONLY_BUFFER" "~a 所在的页面是只读的。"
-                      (%editor-document-name document)))
+  "EDITOR-EDIT 的只读门：与 SESSION-EDIT 共用 BASE:PAGE-READ-ONLY-P。
+
+这里不再分别查 buffer / tree / session 三个标志：同一个页面在三处必须给出同一个答案
+（2026-11-21）。编辑器的错误码仍是 READ_ONLY_BUFFER，agent 侧协议不变。
+"
+  (let ((reason (base:page-read-only-reason session document)))
+    (when reason
+      (editor-edit-fail "READ_ONLY_BUFFER"
+                        "~a 是只读的（~(~a~)）。"
+                        (%editor-document-name document) reason)))
   t)
 
 (defun %editor-edit-op-report (op)
@@ -259,6 +258,12 @@ codes when refused.  An error inside the transaction rolls the whole batch back
       (eikonal.document:call-with-document-command-transaction
        document
        (lambda ()
+         ;; 事务归属与光标快照：C-_ 只撤 owner 是本 session 的条目，编辑器
+         ;; agent 的这批改动也必须记成 SESSION 的（见 SESSION-UNDO）。
+         (let ((transaction (eikonal.document:current-document-transaction document)))
+           (when (and transaction state caret)
+             (setf (eikonal.document:document-transaction-caret-before transaction)
+                   caret)))
          (dolist (op (reverse prepared))
            (let* ((start (editor-edit-op-start op))
                   (end (editor-edit-op-end op))
@@ -297,8 +302,13 @@ codes when refused.  An error inside the transaction rolls the whole batch back
                              (eikonal.document:make-document-range mapped-start mapped-end)))))
                (when mark
                  (setf mark (%editor-map-edit-position
-                             document mark mark-flat start end delta)))))))
-       :commit-on-error nil)
+                             document mark mark-flat start end delta))))))
+         (let ((transaction (eikonal.document:current-document-transaction document)))
+           (when (and transaction state)
+             (setf (eikonal.document:document-transaction-caret-after transaction)
+                   (base:view-state-caret state)))))
+       :commit-on-error nil
+       :owner (and state session))
       (when state
         (eikonal.base::%session-note-caret
          session (canonical-document-position document caret))

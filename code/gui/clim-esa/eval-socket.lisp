@@ -185,13 +185,27 @@ socket thread); the file write happens afterwards on the caller."
           :height (getf snapshot :height)
           :format *screenshot-format*)))
 
+(defun %socket-load-file (path)
+  "The gated loader behind `--load`; shares %LOAD-FILE-INTO-IMAGE with the tool.
+
+The runtime-write gate and the top-level operator whitelist both apply.  The
+socket is the explicit development channel, so it accepts probe files outside
+the checkout (the in-image tool still requires the repo).  Answers T on success,
+keeping `--load`'s old output.
+"
+  (%load-file-into-image path :require-repo nil)
+  t)
+
 (defun eval-load-file (path &key (source :frame) (caller :agent)
                                   (package *package*) (timeout 60))
   "Load PATH in the live frame and answer an EVAL-RESULT.
 
 This is the multi-definition version of a repl probe: a file that changes
 several functions is loaded (and compiled by SBCL) instead of pasted as one
-progn.  The load runs on the frame thread, so TIMEOUT bounds the handoff."
+progn.  The load runs on the frame thread, so TIMEOUT bounds the handoff.
+
+The loader is the same gated one the in-image tool uses (%LOAD-FILE-INTO-IMAGE):
+runtime-write gate plus the top-level operator whitelist."
   (let ((path (handler-case (uiop:ensure-pathname path) (error () nil))))
     (cond
       ((null path)
@@ -203,7 +217,7 @@ progn.  The load runs on the frame thread, so TIMEOUT bounds the handoff."
                                       :reason (format nil "no such file: ~a" path))
                       :form (list 'load path) :source source))
       (t
-       (eval-form (list 'load path)
+       (eval-form (list '%socket-load-file path)
                   :source source :caller caller :package package
                   :thread :frame :timeout timeout)))))
 
@@ -281,10 +295,13 @@ progn.  The load runs on the frame thread, so TIMEOUT bounds the handoff."
         (:compile-file
          ;; DL1 follow-up: structured compiler diagnostics.  Runs on this
          ;; connection thread (no frame needed), so it does not freeze the UI.
+         ;; Same gate as the in-image tool: runtime code writes must be enabled
+         ;; (run.sh --dev does), and only eikonal checkout files may compile.
+         ;; The socket is not a back door around it.
          (let* ((path (getf request :path))
-                (result (eval-compile-file path
-                                           :load (getf request :load)
-                                           :package (request-package request))))
+                (result (%agent-compile-file path
+                                             (request-package request)
+                                             :load (getf request :load))))
            (note-request-session request
                                  (format nil "(compile-file ~s)" path)
                                  result)))
@@ -340,18 +357,25 @@ progn.  The load runs on the frame thread, so TIMEOUT bounds the handoff."
          ;; Promote a form verified in a child into the live image.  Opt-in:
          ;; live eval can change global state.  It runs on the worker thread;
          ;; pure expressions are safe, buffer edits should still use commands.
-         (if (not (eval-live-enabled-p))
-             (list :status :failed
-                   :error "live promotion disabled (set EIKONAL_REPL_LIVE=1)")
-             (note-request-session
-              request (getf request :form)
-              (eval-result-plist
-               (eval-string (getf request :form)
-                            :source :live
-                            :caller :agent
-                            :thread :worker
-                            :package (request-package request)
-                            :restart (getf request :restart))))))
+         ;; Same deployment gate as the in-image write tools: run.sh --dev turns
+         ;; runtime writes on; EIKONAL_REPL_LIVE=1 alone is no longer gate-free.
+         (cond
+           ((not (eval-live-enabled-p))
+            (list :status :failed
+                  :error "live promotion disabled (set EIKONAL_REPL_LIVE=1)"))
+           ((not (platform-lisp-write-enabled-p))
+            (list :status :failed
+                  :error "live promotion needs EIKONAL_AGENT_RUNTIME_WRITE=1 (run.sh --dev sets it)"))
+           (t
+            (note-request-session
+             request (getf request :form)
+             (eval-result-plist
+              (eval-string (getf request :form)
+                           :source :live
+                           :caller :agent
+                           :thread :worker
+                           :package (request-package request)
+                           :restart (getf request :restart)))))))
         (:inspect
          (let ((frame (eval-target-frame)))
            (if (null frame)

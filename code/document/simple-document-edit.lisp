@@ -332,7 +332,9 @@ An empty range is a no-op: no transaction, no revision, no undo step."
       (%edit-position document (document-range-start range))
     (multiple-value-bind (end-index end-offset)
         (%edit-position document (document-range-end range))
-      (when (> start-index end-index)
+      (when (or (> start-index end-index)
+                (and (= start-index end-index)
+                     (> start-offset end-offset)))
         (error 'document-boundary-error
                :document document :position (document-range-start range)))
       (cond
@@ -368,7 +370,9 @@ history."
       (%edit-position document (document-range-start range))
     (multiple-value-bind (end-index end-offset)
         (%edit-position document (document-range-end range))
-      (when (> start-index end-index)
+      (when (or (> start-index end-index)
+                (and (= start-index end-index)
+                     (> start-offset end-offset)))
         (error 'document-boundary-error
                :document document :position (document-range-start range)))
       (let ((new (coerce (normalize-document-nodes nodes) 'vector)))

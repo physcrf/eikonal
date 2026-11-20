@@ -59,6 +59,7 @@
   (let ((layout (chat-layout frame)))
     (and layout
          (chat-layout-visible layout)
+         (chat-layout-composer-expanded layout)
          (not (chat-layout-input-hidden layout))
          t)))
 
@@ -84,5 +85,11 @@
      (unless (frame-editor-visible-p frame)
        (set-editor-visible frame t))
      t)
+    ;; 卡片收起/放回也走这里：返回 SET-EXPANDED 的「有没有变」，调用方据此决定
+    ;; 要不要补一次重排（见 COM-CHAT-COMPOSER-HIDE）。
+    (:stop-typing
+     (chat-composer-set-expanded frame nil))
+    (:restore
+     (chat-composer-set-expanded frame t))
     (t
      (error "未知的聊天布局转移：~s" transition))))
