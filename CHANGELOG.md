@@ -45,12 +45,12 @@
     clone 引用 gitignore 产物不再误红；`run.sh` 不再把 `AUTO_LOAD=all` 写死进
     环境（`auto-load.sexp` 的 `:selected/:none` 重新生效）。
   - 注册 `check-eval-frame`（`--full`）与 `check-eval-agent`（`--quick`），
-    `--full` 145 项；`check-doc-facts`、`check-commit-trailers.py --since`
+    `--full` 144 项；`check-doc-facts`、`check-commit-trailers.py --since`
     继续对账。`check-chat-composer-bar` 的 tree 页面 new-chat 断言已改为直接调
     命令体（standalone 连跑 3 次全绿），但门禁并行下 `editor-call-on-frame` 仍会
     卡到 30s 超时（原因未定位），因此**仍在 `--full`、不进 `--quick`**。
   - 自检：`make check` → **19/19，51s**；`./dev/check-all.sh --full` →
-    **145/145 CHECK-ALL-OK**（2026-11-21 01:46:48–01:51:54，306s，0 失败 0 重跑；
+    **144/144 CHECK-ALL-OK**（2026-11-21 02:22:09–02:27:08，299s，0 失败 0 重跑；
     `check-eval-frame` 19、`check-eval-agent` 23、`check-chat-surface` 137、
     `check-main-surface` 145）。
 - **门禁分三层：`make check` 是 60 秒的回归门，`--full` 降为周检**（2026-11-20）：

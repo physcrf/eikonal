@@ -74,7 +74,7 @@ EIKONAL_FASL_DIR=/tmp/eikonal-fasl-T3 EIKONAL_RUN=0 ./run.sh
 
 ```sh
 make check                      # 日常回归门：style + typesetting + 闭包/构建 + 19 个核心审计
-make audit-weekly               # 周检/发版：--full 全量（145 项），记账类算红
+make audit-weekly               # 周检/发版：--full 全量（144 项），记账类算红
 make docs                       # 只跑文档事实/链接/退役术语对账
 make workspace                  # 另跑 harness 全量伞（跨仓集成）
 ```
@@ -88,10 +88,10 @@ Quicklisp 与 workspace 扫描）；core 缺失或 stale 时打印 `CORE-OFF` �
 源码。白名单是逐审计对拍得到的（源码/core 的 `@@@ 通过` 数一致），不是自动推断；
 改审计或重建 core 后用 `dev/probe-core-safe.py` 重新生成。默认仍走源码。
 2026-11-16 warm、`--jobs 4`：源码 377s，0 失败；默认 `--jobs 8` 在本机两个
-raster/window 审计上卡过，同批审计 `--jobs 4` 与单跑均绿。`--core` 命中 120/145、
+raster/window 审计上卡过，同批审计 `--jobs 4` 与单跑均绿。`--core` 命中 120/144、
 **170–173s**（2026-11-14 数，未重跑）。
 `--fast` 再跳过 `dev/audits/slow-edge.txt` 里的 11 个慢/边缘审计（长 GUI、
-看门狗、fuzz、恢复脚本），保留 134/145，约 **131s**；`--full` 与显式 `--only`
+看门狗、fuzz、恢复脚本），保留 133/144，约 **131s**；`--full` 与显式 `--only`
 仍然跑全部，文件不删。
 
 小改动不必跑全量：`./dev/check-all.sh --only 'chat-*,layout-*'` 只跑匹配的审计

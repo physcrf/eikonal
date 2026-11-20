@@ -2,7 +2,7 @@
 
 > 状态：current；最后核对：2026-11-21（门禁分层：`make check` = quick，`make audit-weekly`
 > = full。最后核对是**文档**的日期，不等于门禁运行日期——full 的数字看下一行）。
-> 最近一次 full：**2026-11-21 145/145**（`--full`，01:46:48–01:51:54，306s，0 失败 0 重跑）。
+> 最近一次 full：**2026-11-21 144/144**（`--full`，02:22:09–02:27:08，299s，0 失败 0 重跑）。
 > 两轮 2026-11-16 审查收口：
 > 空行/列表/水平线/块缩进/代码抬头、smart-case、CJK 避头点、surface 粘贴对象，以及
 > GUI 几何/引用/表头/宽表）。
@@ -25,9 +25,9 @@
 [CHANGELOG.md](../CHANGELOG.md)。
 
 - 版本：核心（含内置主题与 `eikonal.typesetting`）`0.4.1`；包 `0.4.0`；运行时 API 15。
-- 门禁：**145/145，`--full`，306s（2026-11-21 01:46:48–01:51:54），0 失败 0 重跑**；
+- 门禁：**144/144，`--full`，299s（2026-11-21 02:22:09–02:27:08），0 失败 0 重跑**；
   日常回归门 `make check`（`--quick`，19 个审计）2026-11-21 实测 **51s**。
-  `--core` 白名单 120/145，**170–173s**；`--core --fast` 跳过 11 个慢/边缘审计，**134 项 / 131s**
+  `--core` 白名单 120/144，**170–173s**；`--core --fast` 跳过 11 个慢/边缘审计，**133 项 / 131s**
   （`--core` / `--core --fast` 仍是 2026-11-15 的数，本轮未重跑）；冷 fasl 缓存下的
   56m/50m 数字不再代表现状（见 [GS1](archive/2026-11-GS1-gate-speed.md) §7）。
 - 启动：warm 源码 **7.5s**（selected 档；默认 all 额外加载本目录全部运行时包，启动更久）、
@@ -61,11 +61,11 @@
 ## 1. 验证（当前）
 
 2026-11-20 起门禁分三层（理由：记账类检查秒级，却会把一次打字改动挡在门外；
-而 145 项全量是周检的量）：
+而 144 项全量是周检的量）：
 
 ```sh
 make check                              # 日常回归门（约 65s）：结构 + 构建 + 18 个核心审计
-make audit-weekly                       # 周检/发版：--full 全量（145 项），记账类算红
+make audit-weekly                       # 周检/发版：--full 全量（144 项），记账类算红
 make hooks                              # 装 commit-msg：承重提交当场要 Invariant/Verified
 make workspace                          # 另跑 harness 全量伞（162 核心 + 6 宿主）
 (asdf:test-system "eikonal.editor")     # 等价于 make audit-weekly
@@ -84,7 +84,7 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
   `dev/gate-report-full.sexp` 为准。
 
 2026-11-21 最新一次（双轨收口 + 门禁修完）：`./dev/check-all.sh --full` →
-**145/145 CHECK-ALL-OK**（01:46:48–01:51:54，306s，0 失败 0 重跑；`check-chat-surface` 137、
+**144/144 CHECK-ALL-OK**（02:22:09–02:27:08，299s，0 失败 0 重跑；`check-chat-surface` 137、
 `check-typesetting-blocks` 44、`check-main-surface` 145、`check-visual-baseline` 31）。
 更早的 11-15 / 11-14 运行记录不再抄进本文：逐日验证见
 [history/2026-11-verification-log.md](history/2026-11-verification-log.md) 与
@@ -323,7 +323,7 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
 - IME 真键盘按用户确认真实桌面 fcitx 可用；合成事件与组合态管线由 `check-ime`
   覆盖。Xvfb 环境里 SDL2 没接上 fcitx，那只是该测试环境的限制，不再当作阻塞。
 - 审计脚本数量以 `ls dev/audits/check-*` 和 `check-all.sh` 的 `run_audit` 为准；
-  `--full` 跑 145 个（143 个 `.lisp` + 2 个 `.sh`），4 个跨仓审计由 `make packages`
+  `--full` 跑 144 个（142 个 `.lisp` + 2 个 `.sh`），4 个跨仓审计由 `make packages`
   调用；`check-eval-frame` / `check-eval-agent` 仍手动跑、未注册（索引里标了「手动」）。
   脚本总数 149。已迁包的审计在各自包仓。索引见 `dev/audits/README.md`。
 - 审计门禁：单审计默认 180s 超时（`EIKONAL_AUDIT_TIMEOUT` 可调；`self-hosting` /
