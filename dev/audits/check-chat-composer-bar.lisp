@@ -495,6 +495,17 @@ product regression)."
                   (eikonal.editor.base::install-main-document-surface
                    frame pane session)
                   (settle)
+                  ;; NEW-CHAT-SESSION 在锚点当前会话 :running 时按设计返回 NIL；
+                  ;; 前面的回声回合可能还没收尾（tree 页面的锚点会继承上级目录）。
+                  ;; 先等它空闲，否则这不是在测 NEW-CHAT（2026-11-21）。
+                  (wait-until
+                   (lambda ()
+                     (let ((existing (eikonal.chat:find-chat-session
+                                      (eikonal.chat:chat-anchor-for-path path :file))))
+                       (or (null existing)
+                           (not (eq (eikonal.chat:chat-session-state existing)
+                                    :running)))))
+                   :seconds 10)
                   (check "当前页面是 tree document 时 EDITOR-PAGE-BUFFER 是 NIL"
                          (null (eikonal.editor.base::editor-page-buffer frame)))
                   (check "FRAME-CHAT-ANCHOR 从 tree 文档的路径算出锚点"
@@ -509,7 +520,7 @@ product regression)."
                                   (not (eq (eikonal.editor.base::frame-chat-session
                                             frame)
                                            before)))
-                                :seconds 5)
+                                :seconds 10)
                     (let ((after (eikonal.editor.base::frame-chat-session frame)))
                       (check "tree 文档上 new-chat 真的换了会话"
                              (and after (not (eq after before)))
