@@ -52,13 +52,18 @@ run.sh 走 --no-userinit，所以这里的 home 说了算；审计脚本仍由 .
 home，那种情况下上面的加载段是 no-op。")
 
 (defparameter *checkout*
-  (merge-pathnames "../" (directory-namestring *load-truename*))
+  ;; TRUENAME 把 `dev/../` 归一化：否则 PARENT-DIRECTORY-PATHNAME 会造出
+  ;; 一个没有 namestring 的 pathname，SOURCE-REGISTRY 静默少掉整个工作区。
+  (uiop:ensure-directory-pathname
+   (truename (merge-pathnames "../" (directory-namestring *load-truename*))))
   "本 checkout 的根（bootstrap.lisp 在 dev/ 下面）。")
 (defparameter *workspace*
   (let ((override (uiop:getenv "EIKONAL_WORKSPACE")))
     (if (and override (plusp (length override)))
-        (uiop:ensure-directory-pathname override)
-        (uiop:pathname-parent-directory-pathname *checkout*)))
+        (uiop:ensure-directory-pathname
+         (truename (uiop:ensure-directory-pathname override)))
+        (uiop:ensure-directory-pathname
+         (uiop:pathname-parent-directory-pathname *checkout*))))
   "与 checkout 并列的那个工作区（eikonal.clim / eikonal.harness 都在这里；SDL2 绑定在 eikonal.clim 的 sdl2/）。
 **从 *CHECKOUT* 推出来**，不再写死 /home/crf/...：换机器、换 checkout 位置不用改文件。
 EIKONAL_WORKSPACE 非空时用它：`dev/mutation-check.sh` 把 checkout 放进
@@ -85,14 +90,32 @@ EIKONAL_WORKSPACE 非空时用它：`dev/mutation-check.sh` 把 checkout 放进
 产物），它和同级 checkout 有**同名系统**；整棵树扫下去会先命中旧归档 —— 2026-11-04
 实测：`eikonal.markdown` 被解析到 `dist/archive/markdown-0.1.0/`，聊天呈现审计因此
 找不到新函数。按目录精确注册，dist/ 就被排除在外了。"
-  (let ((result '()))
-    (labels ((walk (directory)
-               (dolist (sub (uiop:subdirectories directory))
-                 (let ((name (car (last (pathname-directory sub)))))
-                   (unless (member name ignored :test #'string-equal)
-                     (when (directory (merge-pathnames "*.asd" sub))
-                       (pushnew sub result :test #'equal))
-                     (walk sub))))))
+  (let ((result '())
+        ;; 真实目录 -> 已访问。符号链接可能把 `.quicklisp` 指回工作区本身
+        ;; （本机 `.scratch-home/.quicklisp -> /home/crf/.quicklisp`），
+        ;; 不按真实路径去重就会无限递归，启动从 7 秒变成 90 秒以上。
+        (seen (make-hash-table :test #'equal)))
+    (labels ((scratch-directory-name-p (name)
+               (and (>= (length name) 8)
+                    (string= name ".scratch-" :end1 8)))
+             (walk (directory)
+               (let ((truename (handler-case (truename directory)
+                                 (error () nil))))
+                 (when (and truename (not (gethash truename seen)))
+                   (setf (gethash truename seen) t)
+                   (dolist (sub (uiop:subdirectories directory))
+                     (let ((name (car (last (pathname-directory sub)))))
+                       (unless (or (member name ignored :test #'string-equal)
+                                   (scratch-directory-name-p name))
+                         (let ((sub-truename (handler-case (truename sub)
+                                               (error () nil))))
+                           ;; 不跟到 ROOT 外面的符号链接：那可能是整个 ~/.quicklisp，
+                           ;; 扫进来既慢又会把别的 checkout 的同名系统排到前面。
+                           (when (and sub-truename
+                                      (uiop:subpathp sub-truename root))
+                             (when (directory (merge-pathnames "*.asd" sub))
+                               (pushnew sub result :test #'equal))
+                             (walk sub))))))))))
       (when (directory (merge-pathnames "*.asd" root))
         (pushnew root result :test #'equal))
       (walk root))

@@ -9,9 +9,10 @@
 #   EIKONAL_PACKAGES=0 ./run.sh       # 不加载包系统/任何包
 #   EIKONAL_PACKAGE_AUTO_LOAD=none ./run.sh
 #   EIKONAL_PACKAGE_AUTO_LOAD=selected ./run.sh
-#   ./run.sh --core                   # 从 _eikonal-fasl/eikonal.core 启动（先预检；过期回退源码）
+#   ./run.sh                          # 默认：core 新鲜就用 core，否则回退源码
+#   ./run.sh --core                   # 强制从 _eikonal-fasl/eikonal.core 启动（没有就报错）；
 #                                      # 先跑 sbcl --non-interactive --load dev/make-core.lisp
-#   ./run.sh --source                 # 强制源码（默认就是源码）
+#   ./run.sh --source                 # 强制源码
 #   ./run.sh --dev                    # 开发环路：开 eval socket + live 提升，
 #                                      # 配 dev/repl.sh 在活窗口里 eval/截图/看 trace
 #   EIKONAL_CORE=0 ./run.sh --core    # 关掉 core，走源码
@@ -38,11 +39,11 @@ fi
 : "${EIKONAL_RUN:=1}"
 : "${EIKONAL_CHAT:=1}"
 : "${EIKONAL_CHAT_PROFILE:=standard}"
-# 包系统默认开：本目录（EIKONAL_DIRECTORY）下所有带 eikonal-package.sexp 的
-# eikonal.* 运行时包都自动加载；:all 会递归满足 :requires。退出开关：
-#   EIKONAL_PACKAGES=0 / EIKONAL_PACKAGE_AUTO_LOAD=none
+# 包系统默认开；自动加载只装 selected 里显式选中的包（包系统自己的默认）。
+# `:all` 会递归加载本目录下所有运行时包 + :requires，冷启动会多几十秒；需要时显式开：
+#   EIKONAL_PACKAGE_AUTO_LOAD=all ./run.sh
 : "${EIKONAL_PACKAGES:=1}"
-: "${EIKONAL_PACKAGE_AUTO_LOAD:=all}"
+: "${EIKONAL_PACKAGE_AUTO_LOAD:=selected}"
 export EIKONAL_RUN EIKONAL_CHAT EIKONAL_CHAT_PROFILE
 export EIKONAL_PACKAGES EIKONAL_PACKAGE_AUTO_LOAD
 
@@ -66,16 +67,15 @@ mkdir -p "$here/_eikonal-fasl"
 
 default_core="$here/_eikonal-fasl/eikonal.core"
 
-# 源码是真相，core 只是缓存；默认永远走源码。`--core` 显式要求从 dump 的镜像
-# 启动（dev/make-core.lisp），但要先过一道预检：core 能恢复、且和当前源码一致。
-# 预检失败（过期/没有 meta/损坏）就打印一行原因回退源码——不静默使用旧 image。
-# `--source` 强制源码；`EIKONAL_CORE=0` 同效；`EIKONAL_CORE=/path` 覆盖 core 路径。
-core_requested=0
+# 源码是真相，core 只是缓存。默认 AUTO：core 存在且预检通过就用它（warm 3.5s），
+# 否则回退源码（warm 约 7–10s）。`--core` 强制要求 core，`--source` 强制源码；
+# `EIKONAL_CORE=0` 全局关 core，`EIKONAL_CORE=/path` 换路径。
+core_mode=auto
 dev_mode=0
 while [ $# -gt 0 ]; do
   case "$1" in
-    --core) core_requested=1; shift ;;
-    --source) core_requested=0; shift ;;
+    --core) core_mode=core; shift ;;
+    --source) core_mode=source; shift ;;
     --dev) dev_mode=1; shift ;;
     *) break ;;
   esac
@@ -90,18 +90,30 @@ fi
 
 core_is_stale_reason=""
 core=""
-if [ "$core_requested" = 1 ]; then
-  if [ "${EIKONAL_CORE:-}" = 0 ]; then
-    core_is_stale_reason="EIKONAL_CORE=0"
-  else
-    core=${EIKONAL_CORE:-$default_core}
-    if [ ! -f "$core" ]; then
-      echo "没有 core：$core" >&2
-      echo "先跑 sbcl --non-interactive --load dev/make-core.lisp，或加 --source" >&2
-      exit 1
+case "$core_mode" in
+  source) ;;
+  core)
+    if [ "${EIKONAL_CORE:-}" = 0 ]; then
+      core_is_stale_reason="EIKONAL_CORE=0"
+    else
+      core=${EIKONAL_CORE:-$default_core}
+      if [ ! -f "$core" ]; then
+        echo "没有 core：$core" >&2
+        echo "先跑 sbcl --non-interactive --load dev/make-core.lisp，或加 --source" >&2
+        exit 1
+      fi
     fi
-  fi
-fi
+    ;;
+  auto)
+    if [ "${EIKONAL_CORE:-}" = 0 ]; then
+      :
+    elif [ -n "${EIKONAL_CORE:-}" ] && [ -f "${EIKONAL_CORE}" ]; then
+      core=$EIKONAL_CORE
+    elif [ -f "$default_core" ]; then
+      core=$default_core
+    fi
+    ;;
+esac
 
 # 源码比 core 新的文件（返回 0 = 有）。core 含 eikonal 与 eikonal.clim 的编译产物，
 # 两边都要看；image-status 的 source hash 只覆盖 eikonal，clim 靠 mtime 兜。
@@ -156,7 +168,8 @@ else
   # 明确告诉 run.lisp / bootstrap「这次不是 core」：用户可能仍带着
   # EIKONAL_CORE=<path>（给 child 用的），不能让它误以为 bootstrap 已跑过。
   export EIKONAL_LAUNCH_CORE=0
-  if [ "$core_requested" = 1 ]; then
+  # AUTO 下过期是常态（改源码后 core 没重建），静默回退；显式 --core 才报原因。
+  if [ "$core_mode" = core ]; then
     if [ "$core_is_stale_reason" = "EIKONAL_CORE=0" ]; then
       echo "=== CORE-OFF: EIKONAL_CORE=0；改用源码 ===" >&2
     else
