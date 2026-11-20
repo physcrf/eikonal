@@ -17,6 +17,10 @@
     surface 开合各记一条迁移；只存内存，不记按键内容。
   - D3/D4 审计侧：断言失败/超时把 buffer、焦点、事件环、截图落到
     `dev/audits/_failure-<name>/`；单审计默认超时 180s，输出 start/end/耗时。
+  - 补强（同日晚）：事件环条目改成 `input-trace-entry` struct + 固定向量环；注销
+    frame 时清空（原实现会漏 frame）；新增 `:load-file` / `--load` 在活 frame 里
+    load 多定义文件；frame 交接失败保留 `EVAL_FRAME_ERROR` 与原 `:cause`；协议恢复
+    `*print-readably*` 打印，客户端 reader 支持 SBCL 的 `#A`/`#P` 形式。
   自检：`check-eval-frame` 14 项、`check-eval-socket` 24 项全绿；`make style`、
   `check-audit-contract`、`check-doc-facts` 绿。
 

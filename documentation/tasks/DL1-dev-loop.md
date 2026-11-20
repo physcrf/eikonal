@@ -143,13 +143,16 @@ scratch 默认格式。每个记录「看到现象 → 定位到行」的耗时�
 **改了哪些文件**
 
 - `code/gui/clim-esa/eval-socket.lisp`：`*eval-frames*` + 锁、`register-eval-frame` /
-  `unregister-eval-frame` / `eval-target-frame`；`:eval-frame`、`:screenshot`、`:trace`
-  三个 op；响应打印不再绑 `*print-readably*`（SBCL 会把 base-string 打成
-  `#A((N) BASE-CHAR . "...")`，客户端读不回来）。
+  `unregister-eval-frame` / `eval-target-frame`；`:eval-frame`、`:load-file`、
+  `:screenshot`、`:trace` 四个 op；注销 frame 时清空事件环；响应打印恢复
+  `*print-readably*`（客户端 reader 负责 SBCL 的 `#A`/`#P` 形式）。
 - `code/gui/clim-esa/gui-commands.lisp`：造 frame 后登记，退出时注销。
-- `code/gui/clim-esa/eval.lisp`：`:frame` 的 15 秒写死改成 `:timeout` 入参。
-- `code/gui/clim-esa/input-trace.lisp`（新增）：每 frame 默认 256 条事件环，记
-  时间/类型/坐标/焦点/文档命中；指针 motion 按 2px/100ms 节流；按键只记类型。
+- `code/gui/clim-esa/eval.lisp`：`:frame` 的 15 秒写死改成 `:timeout` 入参；
+  新增 `eval-load-file`，交接失败用 `EVAL_FRAME_ERROR` 保留原始 condition
+  （wire 带 `:cause`）。
+- `code/gui/clim-esa/input-trace.lisp`（新增）：每 frame 默认 256 条的固定向量环，
+  条目是 `input-trace-entry` struct，记时间/类型/坐标/焦点/文档命中；指针 motion
+  按 2px/100ms 节流；按键只记类型。
 - `code/gui/clim-esa/focus-target.lisp`：焦点迁移记一条 `:transition`。
 - `code/gui/clim-esa/chat/chat-composer-state.lisp`、`chat/chat-commands.lisp`、
   `windows-tree.lisp`：composer 收起/展开、切会话、聊天列/编辑区开合各记一条
@@ -157,7 +160,8 @@ scratch 默认格式。每个记录「看到现象 → 定位到行」的耗时�
 - `code/gui/clim-esa/eikonal.editor.asd`：注册 `input-trace`。
 - `run.sh`：`--dev`（socket + live 提升只在这个开关下开）。
 - `dev/repl.sh`、`dev/tools/repl-client.py`（新增）：默认 `:eval-frame`，`--snap`、
-  `--trace`、`--ping`、`--image-status`、`--child`、`--live`；PPM→PNG 在客户端。
+  `--trace`、`--load`、`--ping`、`--image-status`、`--child`、`--live`；客户端
+  reader 支持 `#A`/`#P`，PPM→PNG 也在客户端。
 - `dev/audits/check-eval-frame.lisp`（新增）、`check-eval-socket.lisp`（扩）、
   `manifest.sexp`、`README.md`：活窗口/无 frame/截图/事件环断言。
 - `dev/audits/audit-support.lisp`：失败 dump（state.sexp / trace.sexp / buffer.txt /
@@ -169,10 +173,11 @@ scratch 默认格式。每个记录「看到现象 → 定位到行」的耗时�
 
 **跑过哪些命令 / 数字**
 
-- `check-eval-frame`（离屏 SDL，真 frame，**手动跑**）：14 项全绿；10 次 `:eval-frame` 往返
-  中位 5–43ms（多次运行，要求 < 200ms）；`:screenshot` PPM 头/尺寸、`:trace`
-  坐标/焦点/迁移、无 frame 失败、注销失败均覆盖。该审计还实跑
-  `dev/repl.sh '(+ 40 2)'` → `42`、`--snap` 出 1120×910 PNG、`--trace 3` 出事件行。
+- `check-eval-frame`（离屏 SDL，真 frame，**手动跑**）：18 项全绿；10 次 `:eval-frame`
+  往返中位 5–43ms（多次运行，要求 < 200ms）；`:screenshot` PPM 头/尺寸、`:trace`
+  坐标/焦点/迁移、无 frame 失败、注销清空事件环、交接失败带原始 condition 均覆盖。
+  该审计还实跑 `dev/repl.sh '(+ 40 2)'` → `42`、`--snap` 出 1120×910 PNG、
+  `--trace 3` 出事件行、`--load` 后 eval 到 `:LOADED`。
 - `check-eval-socket`：24 项全绿（原 21 项 + 无 frame 的 eval-frame/screenshot/trace）。
 - `check-audit-contract`：12 项全绿；`make style`、`check-doc-facts.py` 绿。
 - 失败 dump 用临时 frame 实测：`_failure-<name>/` 有 state.sexp、trace.sexp、

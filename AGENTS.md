@@ -37,12 +37,13 @@
 ./dev/repl.sh '(+ 1 2)'            # 在正在跑的 frame 线程里 eval
 ./dev/repl.sh --snap /tmp/a.png    # 活窗口截图
 ./dev/repl.sh --trace 20           # 最近输入事件 + 焦点迁移
+./dev/repl.sh --load path/to/file.lisp  # 在活 frame 里 load 多定义文件
 ```
 
 - 只改函数体 / 命令实现：`./dev/repl.sh` 之后接着改，不用重开窗口；
 - 改宏、包、`eikonal.editor.asd`、类/槽/加载顺序：重启（活镜像里旧定义不会自动换）；
 - `:eval-frame` 跑在 frame 线程，只做**秒级**探针；超过 1 秒的活走
-  `./dev/repl.sh --child '...'` 或 `:eval-live`；
+  `./dev/repl.sh --child '...'` 或 `:eval-live`；改整个文件用 `--load`（默认 60 秒）；
 - socket 不是日用默认，只由 `--dev` 打开；别把它写回默认值。
 
 ## 门禁（dev/check-all.sh）

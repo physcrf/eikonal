@@ -25,13 +25,17 @@ README.md        这份文件：目录、**约定与坑**、怎么跑
 ./dev/repl.sh '(+ 1 2)'            # 在正在跑的 frame 线程里求值 -> 3
 ./dev/repl.sh --snap /tmp/a.png    # 活窗口截图（服务端写 PPM，客户端转 PNG）
 ./dev/repl.sh --trace 20           # 最近输入事件 / 焦点迁移
+./dev/repl.sh --load path/to/file.lisp  # 在活 frame 里 load 多定义文件
 ./dev/repl.sh --child '(sleep 2)'  # 超过一秒的活交给子镜像，别冻 UI
 ```
 
 - `--dev` 只是这次进程的开关（`EIKONAL_REPL_SOCKET=1`、`EIKONAL_REPL_LIVE=1`），
   不写进默认值；
 - 只改函数体：repl 一次即可；改宏/包/`eikonal.editor.asd`/类或槽：重启；
-- `:eval-frame` 在 frame 线程跑，只做秒级探针；忙时客户端原样收到「编辑器正忙」；
+- `:eval-frame` 在 frame 线程跑，只做秒级探针；忙时客户端原样收到「编辑器正忙」，
+  结果里的 `:condition` 带 `EVAL_FRAME_ERROR` 和原始 `:cause`；
+- 改整个文件用 `--load`（默认 60 秒）：它在 frame 线程 `load`，多 defun 不用粘
+  progn；事件环条目用 `defstruct`，注销窗口时清空；
 - 事件环只存内存、不记按键内容；截图路径由客户端给。
 - `dev/reload.sh` 与 `dev/self-dev/`（热加载通道、人机结对自修改循环）已于
   2026-11-04 删除；现在的「热」是**同一个进程里的 eval**，不是重载源码。
