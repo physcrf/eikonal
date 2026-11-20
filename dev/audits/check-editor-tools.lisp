@@ -58,6 +58,12 @@
        (check "editor-write 已从工具面移除"
               (null (eikonal.harness.core.tools:tool-runtime-get
                      *registry* "editor-write" nil)))
+       ;; DL1 后续：镜像内开发工具与 socket 共用 EVAL-AGENT 核心。
+       (dolist (name '("lisp-compile-file" "lisp-apropos"
+                       "lisp-find-definition" "lisp-disassemble"))
+         (check (format nil "~a 注册进了工具运行时" name)
+                (not (null (eikonal.harness.core.tools:tool-runtime-get
+                            *registry* name nil)))))
        (let ((buffer (eikonal.base:make-empty-standard-buffer)))
          (eikonal.editor.base:insert-document buffer (list "hello world"))
          (check "纯文本替换成功"

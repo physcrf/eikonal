@@ -22,7 +22,10 @@
 (defparameter *socket-path*
   (merge-pathnames "eikonal-eval-agent.sock" (uiop:temporary-directory)))
 (defparameter *source-path*
-  (merge-pathnames "eikonal-dl1-agent-probe.lisp" (uiop:temporary-directory)))
+  ;; 必须在 eikonal checkout 里：镜像内 :lisp-compile-file 只允许编译仓库文件。
+  (merge-pathnames "eikonal-dl1-agent-probe.lisp"
+                   (uiop:pathname-directory-pathname *load-truename*)))
+(sb-posix:setenv "EIKONAL_AGENT_RUNTIME_WRITE" "1" 1)
 
 (defun socket-request (request)
   (let ((socket (make-instance 'sb-bsd-sockets:local-socket :type :stream)))
@@ -74,6 +77,46 @@
                   (and definition
                        (eq (getf definition :type) :defun)
                        (eql 1 (getf definition :line))))))
+
+       ;; 1.5 镜像内平台查询：与 socket 共用 EVAL-AGENT 核心
+       (check "platform :lisp-compile-file 返回警告/定义"
+              (let ((row (eikonal.editor.base::platform-query
+                          :lisp-compile-file
+                          (list :file (namestring *source-path*)))))
+                (and (eq (getf row :status) :ok)
+                     (plusp (length (getf row :warnings)))
+                     (find "DL1-AGENT-PROBE" (getf row :definitions)
+                           :key (lambda (item) (getf item :name))
+                           :test #'string=))))
+       (check "platform :lisp-apropos / :lisp-find-definition / :lisp-disassemble"
+              (and (find "MACROEXPAND"
+                         (getf (eikonal.editor.base::platform-query
+                                :lisp-apropos
+                                (list :pattern "macroexpand" :package "CL"))
+                               :symbols)
+                         :key (lambda (item) (getf item :name))
+                         :test #'string=)
+                   (search "eval.lisp"
+                           (getf (eikonal.editor.base::platform-query
+                                  :lisp-find-definition
+                                  (list :name "eikonal.editor.base:eval-string"))
+                                 :path))
+                   (plusp (length
+                           (getf (eikonal.editor.base::platform-query
+                                  :lisp-disassemble
+                                  (list :name "eikonal.editor.base:eval-result-summary"))
+                                 :text)))))
+       (let ((saved (uiop:getenv "EIKONAL_AGENT_RUNTIME_WRITE")))
+         (unwind-protect
+              (progn
+                (sb-posix:setenv "EIKONAL_AGENT_RUNTIME_WRITE" "1" 1)
+                (check "镜像内 %platform-lisp-eval 支持 package"
+                       (let ((row (eikonal.editor.base::%platform-lisp-eval
+                                   "(package-name *package*)" nil
+                                   :package "CL" :approval :none)))
+                         (and (eq (getf row :status) :ok)
+                              (search "COMMON-LISP" (getf row :printed))))))
+           (sb-posix:setenv "EIKONAL_AGENT_RUNTIME_WRITE" (or saved "") 1)))
 
        ;; 2. describe / apropos / macroexpand / find-definition / disassemble
        (check ":describe 给出 CAR 的文档"
