@@ -382,7 +382,7 @@ harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标 
   时按档裁**运行时工具面**（代码里仍叫 platform 工具）（默认 `editor-act`；空/未设也是它；非法值报错）。
   - `editor-read` 11 个只读编辑器工具；`editor-act` 15 个（+ edit/call-command/undo/redo）；
     `runtime-read` 21 个（11 + 7 个只读 `lisp-*` + `image-status` + `inspect` + `eval-log`，**没有** `editor-edit`）；
-    `runtime-dev` 34 个（显式开启；`lisp-eval` / `eval-batch` / `lisp-load-*` / `lisp-compile`
+    `runtime-dev` 38 个（显式开启；`lisp-eval` / `eval-batch` / `lisp-load-*` / `lisp-compile`
     默认逐次审批，选中「本会话内允许」后本会话不再问；`run-audit` 在 child 里跑审计）。
   - **模式是部署级**：一个工作目录一棵树，改环境变量对已经装好的树不生效——要关掉 agent、
     等树回收或显式拆树之后重新装树。模式不是沙箱：harness 自带的 `bash` / `read` /

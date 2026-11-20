@@ -180,9 +180,13 @@ scratch 默认格式。每个记录「看到现象 → 定位到行」的耗时�
   `:eval` 的结果记进 session；客户端增加 `--compile`、`--compile-load`、
   `--describe`、`--apropos`、`--macroexpand`、`--find-definition`、`--disassemble`、
   `--history`、`--show-session`、`--session`、`--restart`、`--json`。
-- `check-eval-agent`（headless）：19 项全绿，含编译警告/定义/加载、五类内省、
-  session 跨调用 package、客户端 `--compile --json` / `--describe` / `--macroexpand`
-  / `--find-definition` / `--history` / `--json`。
+- 同一套核心回流到镜像内：`platform-agent-query` 暴露 `:lisp-compile-file` /
+  `:lisp-apropos` / `:lisp-find-definition` / `:lisp-disassemble`；harness 注册
+  `lisp-compile-file` / `lisp-apropos` / `lisp-find-definition` / `lisp-disassemble`
+  四个工具；`lisp-eval` 加 `package` 参数。主 AI 环路因此不经过 socket。
+- `check-eval-agent`（headless）：22 项全绿，含编译警告/定义/加载、五类内省、
+  session 跨调用 package、镜像内 platform 查询、客户端 `--compile --json` /
+  `--describe` / `--macroexpand` / `--find-definition` / `--history` / `--json`。
 
 **跑过哪些命令 / 数字**
 
@@ -192,7 +196,8 @@ scratch 默认格式。每个记录「看到现象 → 定位到行」的耗时�
   该审计还实跑 `dev/repl.sh '(+ 40 2)'` → `42`、`--snap` 出 1120×910 PNG、
   `--trace 3` 出事件行、`--load` 后 eval 到 `:LOADED`。
 - `check-eval-socket`：24 项全绿（原 21 项 + 无 frame 的 eval-frame/screenshot/trace）；
-  `check-eval-agent`：19 项全绿；`check-eval-protocol` 31、`check-eval-log` 10 项全绿。
+  `check-eval-agent`：22 项全绿；`check-eval-protocol` 31、`check-eval-log` 10 项全绿；
+  `check-editor-tools` 38、`check-action-space` 266、`check-chat-harness` 68 项全绿。
 - `check-audit-contract`：12 项全绿；`make style`、`check-doc-facts.py` 绿。
 - 失败 dump 用临时 frame 实测：`_failure-<name>/` 有 state.sexp、trace.sexp、
   buffer.txt、screenshot.png。

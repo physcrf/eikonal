@@ -30,8 +30,12 @@
     `--find-definition` / `--disassemble`。
   - session：`--session` 记住 package 与 eval 历史（`:history`）；`--json` 给脚本
     消费；`--restart NAME` 在报错时调用 restart。
-  - `check-eval-agent` 19 项全绿（headless，含客户端 `--compile --json` / `--describe` /
-    `--macroexpand` / `--history`）。
+  - 同一套核心回流到镜像内：新增 `platform-agent-query` 的 `:lisp-compile-file` /
+    `:lisp-apropos` / `:lisp-find-definition` / `:lisp-disassemble`，harness 注册
+    `lisp-compile-file` / `lisp-apropos` / `lisp-find-definition` / `lisp-disassemble`
+    四个工具；`lisp-eval` 加 `package` 参数。主 AI 环路不再需要 socket。
+  - `check-eval-agent` 22 项全绿（headless，含镜像内 platform 查询与客户端
+    `--compile --json` / `--describe` / `--macroexpand` / `--history`）。
   自检：`check-eval-frame` 14 项、`check-eval-socket` 24 项全绿；`make style`、
   `check-audit-contract`、`check-doc-facts` 绿。
 

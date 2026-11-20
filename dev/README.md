@@ -41,6 +41,9 @@ README.md        这份文件：目录、**约定与坑**、怎么跑
   结果里的 `:condition` 带 `EVAL_FRAME_ERROR` 和原始 `:cause`；
 - 改整个文件用 `--load`（默认 60 秒）：它在 frame 线程 `load`，多 defun 不用粘
   progn；`--compile` 在连接线程编译，回 warning/定义，`--compile-load` 才加载；
+- **主环路在镜像内**：agent 工具 `lisp-eval` / `lisp-compile-file` / `lisp-apropos` /
+  `lisp-find-definition` / `lisp-disassemble` 直接走 `platform-query`，不经过 socket；
+  `dev/repl.sh` 只用于外部 shell、审计、镜像半坏时；
 - `--session` 默认 `default`，服务端记住上次 package 与 eval 历史（`--history`）；
   `--json` 输出结构化响应，`--restart NAME` 在 form 报错时调用 restart；
 - 不确定符号/宏/定义时先 `--describe` / `--apropos` / `--macroexpand` /

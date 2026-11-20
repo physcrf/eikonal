@@ -53,6 +53,9 @@
   `--find-definition` / `--disassemble`；
 - `--session`（默认 `default`）会记住上次的 package 与 eval 历史；`--json` 给脚本
   消费，`--restart NAME` 在 form 报错时调用指定 restart；
+- **主环路在镜像内**：agent 的 `lisp-eval` / `lisp-compile-file` / `lisp-apropos` /
+  `lisp-find-definition` / `lisp-disassemble` 直接走 `platform-query`，不经过 socket；
+  `dev/repl.sh` 只服务外部 shell、审计和镜像半坏时的抢救。
 - socket 不是日用默认，只由 `--dev` 打开；别把它写回默认值。
 
 ## 门禁（dev/check-all.sh）
