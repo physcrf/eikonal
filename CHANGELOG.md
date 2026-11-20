@@ -5,12 +5,13 @@
 
 ## 未发布
 
-- **默认启动变快**（2026-11-20）：本机 `EIKONAL_RUN=0 ./run.sh` 从 **54.6s**
-  降到 **10.0s**（同样的 warm fasl，源码模式）。
+- **默认启动变快**（2026-11-20）：开窗源码启动从 **54.6s** 降到 **约 9.4s**；
+  `EIKONAL_RUN=0` 在 core 新鲜时约 **4.9s**（同样的 warm fasl）。
   - `run.sh` 默认 `EIKONAL_PACKAGE_AUTO_LOAD=selected`（包系统自己的默认），
     `:all` 改为显式开关；`:all` 会递归加载工作区所有运行时包，冷启动多几十秒。
-  - `run.sh` 默认 core **AUTO**：core 存在且预检通过就用（warm 约 3.5s），
-    过期/缺失静默回退源码；`--core` 强制、`--source` 强制源码。
+  - `run.sh` 的 core AUTO 只用于 `EIKONAL_RUN=0`；开窗一律源码。core 与 SDL/CLIM
+    frame 的 foreign 指针不兼容，恢复后开窗会 MEMORY-FAULT（2026-11-20 实测），
+    `--core` 开窗会提示并回退源码。
   - `dev/bootstrap-body.lisp` 的 `asd-directories` 按真实路径去重并跳过工作区外的
     符号链接；本机 `.scratch-home/.quicklisp -> /home/crf/.quicklisp` 原本会让扫描
     递归，单 bootstrap 就 90s。

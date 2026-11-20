@@ -373,8 +373,9 @@ PPM 是中间产物（一张 6MB），不入库；`snapshots/` 只留**文档真
 ### 启动（run.sh）
 
 ```sh
-./run.sh                      # AUTO：core 新鲜就用（warm 约 3.5s），否则源码（约 7–10s）
-./run.sh --core               # 强制 core；过期/损坏回退源码并打印原因
+./run.sh                      # 开窗：一律源码（约 9–10s）；core 与 SDL frame 不安全
+EIKONAL_RUN=0 ./run.sh        # 只构建/加载检查：core 新鲜时用 core（约 5s）
+./run.sh --core               # 仅 headless 有意义；开窗会回退源码并提示
 ./run.sh --source             # 强制源码
 ./dev/startup-matrix.sh       # warm 矩阵；--cold 另测一次冷编译
 ```
