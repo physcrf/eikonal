@@ -203,6 +203,20 @@ progn.  The load runs on the frame thread, so TIMEOUT bounds the handoff."
                   :source source :caller caller :package package
                   :thread :frame :timeout timeout)))))
 
+(defun request-package (request)
+  "Package for this request: explicit, else the session's saved package, else live."
+  (or (getf request :package)
+      (let ((session (getf request :session)))
+        (and session (eval-session-package-name session)))
+      *package*))
+
+(defun note-request-session (request form result)
+  "Record RESULT on the request's session (when it names one); answer RESULT."
+  (let ((session (getf request :session)))
+    (when session
+      (note-eval-session session (request-package request) form result)))
+  result)
+
 (defun handle-eval-socket-request (request)
   "Answer the response plist for one request; errors become a failed plist."
   (handler-case
@@ -211,11 +225,14 @@ progn.  The load runs on the frame thread, so TIMEOUT bounds the handoff."
         (:image-status (list :status :ok :image (image-status)))
         (:eval
          (let ((*eval-child-request-id* (getf request :id)))
-           (platform-eval-child (getf request :form)
-                                :profile (getf request :profile)
-                                :package (getf request :package)
-                                :timeout (getf request :timeout)
-                                :restart (getf request :restart))))
+           (note-request-session
+            request (getf request :form)
+            (platform-eval-child (getf request :form)
+                                 :profile (getf request :profile)
+                                 :package (or (getf request :package)
+                                              (request-package request))
+                                 :timeout (getf request :timeout)
+                                 :restart (getf request :restart)))))
         (:eval-frame
          ;; RP1 A5 / DL1 D0: evaluate in the user's live window.  EVAL-FORM's
          ;; :frame branch reads EIKONAL.CLIM:*APPLICATION-FRAME* on the calling
@@ -224,16 +241,19 @@ progn.  The load runs on the frame thread, so TIMEOUT bounds the handoff."
            (if (null frame)
                (list :status :failed
                      :error "no live frame for :eval-frame (start with run.sh --dev)")
-               (let ((timeout (or (getf request :timeout) 5)))
+               (let ((timeout (or (getf request :timeout) 5))
+                     (package (request-package request)))
                  (let ((eikonal.clim:*application-frame* frame))
-                   (eval-result-plist
-                    (eval-string (getf request :form)
-                                 :source :frame
-                                 :caller :agent
-                                 :thread :frame
-                                 :package (or (getf request :package) *package*)
-                                 :timeout timeout
-                                 :restart (getf request :restart))))))))
+                   (note-request-session
+                    request (getf request :form)
+                    (eval-result-plist
+                     (eval-string (getf request :form)
+                                  :source :frame
+                                  :caller :agent
+                                  :thread :frame
+                                  :package package
+                                  :timeout timeout
+                                  :restart (getf request :restart)))))))))
         (:load-file
          ;; DL1 D2+: load a file in the live frame.  `load` compiles/evaluates
          ;; on the frame thread; the request timeout is the handoff budget, so
@@ -242,14 +262,50 @@ progn.  The load runs on the frame thread, so TIMEOUT bounds the handoff."
            (if (null frame)
                (list :status :failed
                      :error "no live frame for :load-file (start with run.sh --dev)")
-               (let ((timeout (or (getf request :timeout) 60)))
+               (let ((timeout (or (getf request :timeout) 60))
+                     (path (getf request :path))
+                     (package (request-package request)))
                  (let ((eikonal.clim:*application-frame* frame))
-                   (eval-result-plist
-                    (eval-load-file (getf request :path)
-                                    :source :frame
-                                    :caller :agent
-                                    :package (or (getf request :package) *package*)
-                                    :timeout timeout)))))))
+                   (note-request-session
+                    request (format nil "(load ~s)" path)
+                    (eval-result-plist
+                     (eval-load-file path
+                                     :source :frame
+                                     :caller :agent
+                                     :package package
+                                     :timeout timeout))))))))
+        (:compile-file
+         ;; DL1 follow-up: structured compiler diagnostics.  Runs on this
+         ;; connection thread (no frame needed), so it does not freeze the UI.
+         (let* ((path (getf request :path))
+                (result (eval-compile-file path
+                                           :load (getf request :load)
+                                           :package (request-package request))))
+           (note-request-session request
+                                 (format nil "(compile-file ~s)" path)
+                                 result)))
+        (:describe
+         (describe-symbol (getf request :name) (request-package request)))
+        (:apropos
+         (apropos-symbols (getf request :pattern) (request-package request)
+                          (or (getf request :limit) 50)))
+        (:macroexpand
+         (macroexpand-source (getf request :form) (request-package request)))
+        (:find-definition
+         (find-definition-source (getf request :name) (request-package request)))
+        (:disassemble
+         (disassemble-symbol (getf request :name) (request-package request)))
+        (:session
+         (append (list :status :ok)
+                 (eval-session-plist (or (getf request :session) "default"))))
+        (:history
+         (let ((session (getf request :session)))
+           (if (null session)
+               (list :status :failed :error ":history needs :session")
+               (list :status :ok
+                     :session (eval-session-plist session)
+                     :entries (eval-session-history-entries
+                               session :limit (or (getf request :limit) 20))))))
         (:screenshot
          (let ((frame (eval-target-frame)))
            (if (null frame)
@@ -283,13 +339,15 @@ progn.  The load runs on the frame thread, so TIMEOUT bounds the handoff."
          (if (not (eval-live-enabled-p))
              (list :status :failed
                    :error "live promotion disabled (set EIKONAL_REPL_LIVE=1)")
-             (eval-result-plist
-              (eval-string (getf request :form)
-                           :source :live
-                           :caller :agent
-                           :thread :worker
-                           :package (or (getf request :package) *package*)
-                           :restart (getf request :restart)))))
+             (note-request-session
+              request (getf request :form)
+              (eval-result-plist
+               (eval-string (getf request :form)
+                            :source :live
+                            :caller :agent
+                            :thread :worker
+                            :package (request-package request)
+                            :restart (getf request :restart))))))
         (:inspect
          (let ((frame (eval-target-frame)))
            (if (null frame)
