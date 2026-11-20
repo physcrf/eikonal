@@ -5,6 +5,14 @@
 
 ## 未发布
 
+- **Eikonal 聊天能看到启动时的 *scratch***（2026-11-20）：`*scratch*` 在
+  `show-buffer` 之前没进 `frame-buffer-order`，`editor-buffers` 因此返回 NIL，
+  聊天 surface 误报「没有编辑器桥」，模型只能说只能读文件系统。`frame:buffers`
+  现在把当前编辑页补进列表；surface 也区分「桥在但还没有 buffer」与「没有桥」。
+  - 同时去掉 `:screenshot` 在 frame 线程里的嵌套 `redisplay-frame-panes`：它会留下
+    active output record，下一条 frame 命令偶发 CLIM `OUTPUT-RECORD-COUNT` 断言。
+  - `check-eval-frame` 19 项（新增 scratch 列表回归）。
+
 - **默认启动变快**（2026-11-20）：开窗源码启动从 **54.6s** 降到 **约 9.4s**；
   `EIKONAL_RUN=0` 在 core 新鲜时约 **4.9s**（同样的 warm fasl）。
   - `run.sh` 默认 `EIKONAL_PACKAGE_AUTO_LOAD=selected`（包系统自己的默认），

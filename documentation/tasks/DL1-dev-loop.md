@@ -190,7 +190,7 @@ scratch 默认格式。每个记录「看到现象 → 定位到行」的耗时�
 
 **跑过哪些命令 / 数字**
 
-- `check-eval-frame`（离屏 SDL，真 frame，**手动跑**）：18 项全绿；10 次 `:eval-frame`
+- `check-eval-frame`（离屏 SDL，真 frame，**手动跑**）：19 项全绿；10 次 `:eval-frame`
   往返中位 5–43ms（多次运行，要求 < 200ms）；`:screenshot` PPM 头/尺寸、`:trace`
   坐标/焦点/迁移、无 frame 失败、注销清空事件环、交接失败带原始 condition 均覆盖。
   该审计还实跑 `dev/repl.sh '(+ 40 2)'` → `42`、`--snap` 出 1120×910 PNG、
