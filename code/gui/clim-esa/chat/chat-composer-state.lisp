@@ -29,11 +29,11 @@
 (defun chat-composer-relayout (frame)
   "卡片高度 / 输入区行数变了：清掉尺寸缓存，让聊天列重新排一次。
 
-`:RESIZE-FRAME T` 只负责把这次尺寸变化一路传到顶层（逐级清掉空间要求缓存），**不会**
-保证立刻摆一遍（实测收起之后 COMPOSE-SPACE 已经报 38，窗格还在 88 上）：真正重排的
-是下面那一次 `ALLOCATE-SPACE` —— 只排聊天这一列，因为列的**高度**没变（顶栏/底栏都
-不动），变的只是列内三块怎么分。空出来的两行由对话区（转录 scroller 的 max-height
-是 `+FILL+`）接走，对话区因此变高、输入卡片变矮。"
+`:RESIZE-FRAME` **必须为 NIL**：T 会让 CLIM 一路走到 TOP-LEVEL-SHEET-PANE 的
+`LAYOUT-FRAME`（无尺寸），也就是请窗口管理器按空间要求重设**整个窗口**；用户看到
+「发消息后窗口突然变高、内容留在下面」。真正重排的是下面那一次 `ALLOCATE-SPACE`：
+只排聊天这一列，因为列的高度没变（顶栏/底栏都不动），变的只是列内三块怎么分。
+空出来的两行由对话区（转录 scroller 的 max-height 是 `+FILL+`）接走。"
   (let ((composer (frame-chat-composer frame))
         (rack (frame-chat-rack frame)))
     (when (and composer (eikonal.clim:sheet-grafted-p composer))
@@ -45,7 +45,7 @@
       ;; 列的**高度**没变（顶栏/底栏都不动），变的只是列内三块怎么分：直接按当前
       ;; 矩形重排这一列，腾出来的两行由对话区接走。
       (with-noted-errors ("chat-composer-relayout:181")
-        (eikonal.clim:change-space-requirements composer :resize-frame t))
+        (eikonal.clim:change-space-requirements composer :resize-frame nil))
       (when rack
         (multiple-value-bind (width height)
             (eikonal.clim:bounding-rectangle-size

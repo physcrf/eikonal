@@ -5,6 +5,15 @@
 
 ## 未发布
 
+- **发送消息后窗口不再突然变高**（2026-11-20）：输入卡片收起走
+  `change-space-requirements ... :resize-frame t`；CLIM 会一路走到
+  `TOP-LEVEL-SHEET-PANE` 的 `LAYOUT-FRAME`（无尺寸），也就是请窗口管理器按空间
+  要求重设**整个窗口**。用户看到「发完消息窗口变高、内容留在下面，状态栏也一起被
+  留在旧位置」；本机实测窗口从 910 变成 1293。
+  - 改成 `:resize-frame nil`，仍按当前聊天列矩形手工 `ALLOCATE-SPACE`；离屏几何
+    验证 composer 88→0、转录 698→782、窗口尺寸不变。
+  - `check-chat-composer-bar` 54 项、`check-eval-frame` 19 项全绿。
+
 - **Eikonal 聊天能看到启动时的 *scratch***（2026-11-20）：`*scratch*` 在
   `show-buffer` 之前没进 `frame-buffer-order`，`editor-buffers` 因此返回 NIL，
   聊天 surface 误报「没有编辑器桥」，模型只能说只能读文件系统。`frame:buffers`
