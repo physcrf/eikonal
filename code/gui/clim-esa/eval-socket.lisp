@@ -53,6 +53,8 @@ twice."
     (eikonal.clim.sys:with-lock-held (*eval-frames-lock*)
       (let ((before *eval-frames*))
         (setf *eval-frames* (remove frame before :test #'eq))
+        (when (fboundp 'clear-input-trace)
+          (clear-input-trace frame))
         (not (eq before *eval-frames*))))))
 
 (defun eval-target-frame ()
@@ -179,6 +181,28 @@ socket thread); the file write happens afterwards on the caller."
           :height (getf snapshot :height)
           :format *screenshot-format*)))
 
+(defun eval-load-file (path &key (source :frame) (caller :agent)
+                                  (package *package*) (timeout 60))
+  "Load PATH in the live frame and answer an EVAL-RESULT.
+
+This is the multi-definition version of a repl probe: a file that changes
+several functions is loaded (and compiled by SBCL) instead of pasted as one
+progn.  The load runs on the frame thread, so TIMEOUT bounds the handoff."
+  (let ((path (handler-case (uiop:ensure-pathname path) (error () nil))))
+    (cond
+      ((null path)
+       (%eval-failure (make-condition 'eval-denied
+                                      :reason "load-file needs a path")
+                      :form '(load) :source source))
+      ((not (probe-file path))
+       (%eval-failure (make-condition 'eval-denied
+                                      :reason (format nil "no such file: ~a" path))
+                      :form (list 'load path) :source source))
+      (t
+       (eval-form (list 'load path)
+                  :source source :caller caller :package package
+                  :thread :frame :timeout timeout)))))
+
 (defun handle-eval-socket-request (request)
   "Answer the response plist for one request; errors become a failed plist."
   (handler-case
@@ -210,6 +234,22 @@ socket thread); the file write happens afterwards on the caller."
                                  :package (or (getf request :package) *package*)
                                  :timeout timeout
                                  :restart (getf request :restart))))))))
+        (:load-file
+         ;; DL1 D2+: load a file in the live frame.  `load` compiles/evaluates
+         ;; on the frame thread; the request timeout is the handoff budget, so
+         ;; --load defaults larger than a single-form probe.
+         (let ((frame (eval-target-frame)))
+           (if (null frame)
+               (list :status :failed
+                     :error "no live frame for :load-file (start with run.sh --dev)")
+               (let ((timeout (or (getf request :timeout) 60)))
+                 (let ((eikonal.clim:*application-frame* frame))
+                   (eval-result-plist
+                    (eval-load-file (getf request :path)
+                                    :source :frame
+                                    :caller :agent
+                                    :package (or (getf request :package) *package*)
+                                    :timeout timeout)))))))
         (:screenshot
          (let ((frame (eval-target-frame)))
            (if (null frame)
@@ -223,7 +263,7 @@ socket thread); the file write happens afterwards on the caller."
                (list :status :failed :error "no live frame for :trace")
                (list :status :ok
                      :frame (princ-to-string frame)
-                     :entries (input-trace-entries
+                     :entries (input-trace-entries-plist
                                frame :limit (or (getf request :limit) 20))))))
         (:cancel
          (let ((id (getf request :id)))
@@ -286,10 +326,9 @@ socket thread); the file write happens afterwards on the caller."
                            (list :status :failed :error "unauthorized"))
                           (t (handle-eval-socket-request request))))
                   (response (list* :version 1 body)))
-             ;; Do not bind *PRINT-READABLY*: SBCL prints SIMPLE-BASE-STRINGs
-             ;; as #A((N) BASE-CHAR . "...") when it is true, which is readable
-             ;; Lisp but needlessly awkward for a one-line wire protocol.
-             (let ((*print-circle* t) (*print-readably* nil)
+             ;; The wire is Lisp data: print readably and let the client use a
+             ;; real reader (it handles SBCL's #A base-string form).
+             (let ((*print-circle* t) (*print-readably* t)
                    (*print-escape* t) (*print-pretty* nil))
                (write response :stream stream)
                (terpri stream))

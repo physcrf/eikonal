@@ -74,6 +74,18 @@ Declared here, before those callers compile, so the binding is dynamic.")
              (format stream "Eval denied: ~a" (eval-denied-reason condition))))
   (:documentation "Approval or policy refused the request."))
 
+(define-condition eval-frame-error (eval-error)
+  ((reason :initarg :reason :initform "frame eval failed"
+           :reader eval-frame-error-reason)
+   (cause :initarg :cause :initform nil :reader eval-frame-error-cause))
+  (:report (lambda (condition stream)
+             (format stream "Frame eval failed: ~a"
+                     (eval-frame-error-reason condition))))
+  (:documentation "The frame handoff itself failed (timeout, busy, no process).
+
+CAUSE keeps the original condition so the wire result can say what really
+happened instead of flattening it to one string."))
+
 (defstruct (eval-request
              (:constructor make-eval-request
                  (&key form source caller package readtable buffer mode thread
@@ -173,6 +185,7 @@ Declared here, before those callers compile, so the binding is dynamic.")
     ((typep condition 'eval-child-not-implemented) "CHILD_EVAL_NOT_IMPLEMENTED")
     ((typep condition 'eval-timeout) "EVAL_TIMEOUT")
     ((typep condition 'eval-child-error) "EVAL_CHILD_ERROR")
+    ((typep condition 'eval-frame-error) "EVAL_FRAME_ERROR")
     ((typep condition 'eval-denied) "EVAL_DENIED")
     (t
      (let ((code (base:with-optional-value (command-condition-code condition))))
@@ -186,7 +199,11 @@ Declared here, before those callers compile, so the binding is dynamic.")
         :message (princ-to-string condition)
         :code (%eval-condition-code condition)
         :position (and (typep condition 'eval-read-error)
-                       (eval-read-error-position condition))))
+                       (eval-read-error-position condition))
+        :cause (let ((cause (and (typep condition 'eval-frame-error)
+                                 (eval-frame-error-cause condition))))
+                 (when (and cause (typep cause 'condition))
+                   (%eval-condition-plist cause)))))
 
 (defun %eval-condition-wire (condition)
   "A condition object from this image or an already-serialized child plist."
@@ -318,7 +335,9 @@ The agent defaults to :CHILD; human callers default to :WORKER.  A requested
       (:frame
        (let ((frame (and (boundp 'eikonal.clim:*application-frame*)
                          (symbol-value 'eikonal.clim:*application-frame*))))
-         (if frame
+         ;; Headless audits bind *APPLICATION-FRAME* to a default application,
+         ;; not an EIKONAL frame; that is "no frame", not a handoff failure.
+         (if (and frame (typep frame 'eikonal))
              (handler-case
                  (editor-call-on-frame
                   frame
@@ -333,8 +352,9 @@ The agent defaults to :CHILD; human callers default to :WORKER.  A requested
                ;; from a thread handoff.
                (error (condition)
                  (%eval-failure
-                  (make-condition 'eval-denied
-                                  :reason (princ-to-string condition))
+                  (make-condition 'eval-frame-error
+                                  :reason (princ-to-string condition)
+                                  :cause condition)
                   :form form :source source)))
              (%eval-failure (make-condition 'eval-denied
                                             :reason "no frame for :frame eval")
@@ -445,16 +465,3 @@ errors too, so callers never need to catch a reader condition separately."
                    (platform-runtime-print (eval-result-form result) 500))
         :batch (and (eval-result-batch result)
                     (mapcar #'eval-result-plist (eval-result-batch result)))))
-
-(defun eval-result-summary (result)
-  "One line for a human-facing pane; agent tools use EVAL-RESULT-PLIST."
-  (case (eval-result-status result)
-    (:ok (if (plusp (length (eval-result-printed result)))
-             (eval-result-printed result)
-             "OK"))
-    (:failed
-     (let ((condition (%eval-condition-wire (eval-result-condition result))))
-       (format nil "~a: ~a"
-               (getf condition :code)
-               (getf condition :message))))
-    (otherwise (string-downcase (symbol-name (eval-result-status result))))))

@@ -24,7 +24,6 @@
     (setf (frame-chat-session frame) session)
     (when changed
       (reset-chat-input-history frame)
-      ;; DL1 D2：surface 切会话记一条，回放时能对上「哪一刻换了面板」。
       (when (fboundp 'note-input-trace-transition)
         (note-input-trace-transition frame :session
                                      :detail (list :changed t))))

@@ -12,7 +12,7 @@
 (cl:in-package #:eikonal.editor.base)
 
 ;;; ---------------------------------------------------------------------------
-;;; Ring per frame
+;;; Entries and the per-frame ring
 ;;; ---------------------------------------------------------------------------
 
 (defparameter *input-trace-size* 256
@@ -29,12 +29,80 @@
   (let ((value (uiop:getenv "EIKONAL_INPUT_TRACE")))
     (not (and value (plusp (length value)) (string= value "0")))))
 
+(defstruct (input-trace-entry
+             (:constructor make-input-trace-entry
+                 (&key at ms type sheet x y focus chat-focus detail)))
+  "One recorded input event; accessors are the read side of the ring.
+
+AT is universal time, MS is the internal-time millisecond stamp used to order
+events without a wall-clock jump."
+  (at 0 :type integer)
+  (ms 0 :type integer)
+  (type nil :type symbol)
+  (sheet nil)
+  (x nil)
+  (y nil)
+  (focus nil)
+  (chat-focus nil)
+  (detail nil))
+
+(defmethod print-object ((entry input-trace-entry) stream)
+  (print-unreadable-object (entry stream :type t)
+    (format stream "~a~@[ @~a,~a~]~@[ ~a~]"
+            (input-trace-entry-type entry)
+            (input-trace-entry-x entry)
+            (input-trace-entry-y entry)
+            (input-trace-entry-detail entry))))
+
+(defstruct (input-trace-ring (:constructor %make-input-trace-ring))
+  "Fixed-size vector ring; START is the oldest slot once COUNT = LIMIT."
+  (limit 256 :type fixnum)
+  (entries (make-array 256 :initial-element nil))
+  (start 0 :type fixnum)
+  (count 0 :type fixnum))
+
+(defun make-input-trace-ring (&optional (limit (input-trace-size)))
+  (%make-input-trace-ring :limit limit
+                          :entries (make-array limit :initial-element nil)))
+
+(defun %ring-push (ring entry)
+  "Add ENTRY, overwriting the oldest once the ring is full."
+  (let* ((limit (input-trace-ring-limit ring))
+         (entries (input-trace-ring-entries ring))
+         (count (input-trace-ring-count ring))
+         (start (input-trace-ring-start ring)))
+    (if (< count limit)
+        (progn
+          (setf (aref entries (mod (+ start count) limit)) entry)
+          (incf (input-trace-ring-count ring)))
+        (progn
+          (setf (aref entries start) entry)
+          (setf (input-trace-ring-start ring) (mod (1+ start) limit))))
+    entry))
+
+(defun %ring-list (ring limit)
+  "Newest-first entries, at most LIMIT."
+  (let* ((count (input-trace-ring-count ring))
+         (start (input-trace-ring-start ring))
+         (entries (input-trace-ring-entries ring))
+         (size (min limit count)))
+    (loop for i from 0 below size
+          for index = (mod (+ start (- count 1 i)) (input-trace-ring-limit ring))
+          collect (aref entries index))))
+
 (defvar *input-traces* (make-hash-table :test #'eq)
-  "frame -> newest-first list of trace entries; bounded by INPUT-TRACE-SIZE.")
+  "frame -> INPUT-TRACE-RING.")
 (defvar *input-trace-lock* (eikonal.clim.sys:make-lock "eikonal input trace")
   "One lock for all frames; appends are short and readers copy out.")
 (defvar *input-trace-motion-last* (make-hash-table :test #'eq)
-  "frame -> (:AT MS :X X :Y Y :SHEET sheet) for motion throttling.")
+  "frame -> INPUT-TRACE-MOTION, for motion throttling.")
+
+(defstruct (input-trace-motion (:constructor make-input-trace-motion
+                                             (&key at x y sheet)))
+  (at 0 :type integer)
+  (x 0 :type integer)
+  (y 0 :type integer)
+  (sheet nil))
 
 (defun %input-trace-now-ms ()
   (round (* 1000 (/ (get-internal-real-time)
@@ -45,8 +113,7 @@
 
 Tracing is an observability side channel: a missing frame slot or a layout that
 is still being built must never turn a key press into an error.  This is the one
-place that swallows; callers stay readable.
-"
+place that swallows; callers stay readable."
   `(handler-case (progn ,@body) (error () nil)))
 
 (defun %input-trace-frame (sheet)
@@ -63,38 +130,55 @@ while waiting for input, so fall back to that."
 (defun record-input-trace (frame type &key sheet x y detail)
   "Prepend one event to FRAME's ring; answer the entry (or NIL when off)."
   (when (and frame (input-trace-enabled-p))
-    (let ((entry (list :at (get-universal-time)
-                       :ms (%input-trace-now-ms)
-                       :type type
-                       :sheet (and sheet (class-name (class-of sheet)))
-                       :x x
-                       :y y
-                       :focus (with-input-trace-guard
-                                (let ((target (focus-target frame)))
-                                  (list :kind (focus-target-kind target)
-                                        :owner (focus-target-owner target)
-                                        :pane (and (focus-target-pane target)
-                                                   (class-name
-                                                    (class-of (focus-target-pane target)))))))
-                       :chat-focus (with-input-trace-guard (frame-chat-focus frame))
-                       :detail detail)))
+    (let ((entry (make-input-trace-entry
+                  :at (get-universal-time)
+                  :ms (%input-trace-now-ms)
+                  :type type
+                  :sheet (and sheet (class-name (class-of sheet)))
+                  :x x
+                  :y y
+                  :focus (with-input-trace-guard
+                           (let ((target (focus-target frame)))
+                             (list :kind (focus-target-kind target)
+                                   :owner (focus-target-owner target)
+                                   :pane (and (focus-target-pane target)
+                                              (class-name
+                                               (class-of (focus-target-pane target)))))))
+                  :chat-focus (with-input-trace-guard (frame-chat-focus frame))
+                  :detail detail)))
       (eikonal.clim.sys:with-lock-held (*input-trace-lock*)
-        (let* ((limit (input-trace-size))
-               (ring (cons entry (gethash frame *input-traces*))))
-          (setf (gethash frame *input-traces*)
-                (if (> (length ring) limit)
-                    (subseq ring 0 limit)
-                    ring))))
+        (let ((ring (or (gethash frame *input-traces*)
+                        (setf (gethash frame *input-traces*)
+                              (make-input-trace-ring)))))
+          (%ring-push ring entry)))
       entry)))
 
+(defun input-trace-entry-plist (entry)
+  "The wire/dump shape of one entry; structs do not leak into the protocol."
+  (list :at (input-trace-entry-at entry)
+        :ms (input-trace-entry-ms entry)
+        :type (input-trace-entry-type entry)
+        :sheet (input-trace-entry-sheet entry)
+        :x (input-trace-entry-x entry)
+        :y (input-trace-entry-y entry)
+        :focus (input-trace-entry-focus entry)
+        :chat-focus (input-trace-entry-chat-focus entry)
+        :detail (input-trace-entry-detail entry)))
+
 (defun input-trace-entries (frame &key (limit 20))
-  "Newest-first trace entries for FRAME, at most LIMIT."
+  "Newest-first INPUT-TRACE-ENTRY structs for FRAME, at most LIMIT."
   (when frame
     (eikonal.clim.sys:with-lock-held (*input-trace-lock*)
       (let ((ring (gethash frame *input-traces*)))
-        (if limit (subseq ring 0 (min limit (length ring))) ring)))))
+        (when ring
+          (%ring-list ring (or limit (input-trace-ring-limit ring))))))))
+
+(defun input-trace-entries-plist (frame &key (limit 20))
+  "Newest-first plists, for the socket and the failure dump."
+  (mapcar #'input-trace-entry-plist (input-trace-entries frame :limit limit)))
 
 (defun clear-input-trace (frame)
+  "Forget FRAME's ring and motion throttle; called when a frame is unregistered."
   (eikonal.clim.sys:with-lock-held (*input-trace-lock*)
     (remhash frame *input-traces*)
     (remhash frame *input-trace-motion-last*))
@@ -137,10 +221,10 @@ Pointer motion is continuous; keeping every sample would flush the ring in one
 gesture.  Two pixels is the smallest movement a hover hit test can care about."
   (let ((last (gethash frame *input-trace-motion-last*)))
     (or (null last)
-        (not (eq (getf last :sheet) sheet))
-        (>= (abs (- x (getf last :x))) 2)
-        (>= (abs (- y (getf last :y))) 2)
-        (>= (- (%input-trace-now-ms) (getf last :at 0)) 100))))
+        (not (eq (input-trace-motion-sheet last) sheet))
+        (>= (abs (- x (input-trace-motion-x last))) 2)
+        (>= (abs (- y (input-trace-motion-y last))) 2)
+        (>= (- (%input-trace-now-ms) (input-trace-motion-at last)) 100))))
 
 (defun %input-trace-pointer (sheet event type)
   (let* ((frame (%input-trace-frame sheet))
@@ -150,7 +234,8 @@ gesture.  Two pixels is the smallest movement a hover hit test can care about."
       (if (eq type :motion)
           (when (%input-trace-motion-interesting-p frame sheet x y)
             (setf (gethash frame *input-trace-motion-last*)
-                  (list :at (%input-trace-now-ms) :x x :y y :sheet sheet))
+                  (make-input-trace-motion :at (%input-trace-now-ms)
+                                           :x x :y y :sheet sheet))
             (record-input-trace frame :motion
                                 :sheet sheet :x x :y y
                                 :detail (%input-trace-hit sheet x y)))

@@ -52,6 +52,15 @@ class Symbol:
         return self.name
 
 
+@dataclass(frozen=True)
+class DottedList:
+    items: list
+    tail: Any
+
+    def __repr__(self) -> str:
+        return f"({self.items!r} . {self.tail!r})"
+
+
 class Reader:
     def __init__(self, text: str):
         self.text = text
@@ -95,6 +104,19 @@ class Reader:
             if self.text[self.i] == ")":
                 self.i += 1
                 return items
+            # `(a . b)` / `#A((24) BASE-CHAR . "...")`: SBCL uses dotted lists
+            # for the readable base-string form, so the reader must know `.'.
+            if (self.text[self.i] == "."
+                    and (self.i + 1 >= len(self.text)
+                         or self.text[self.i + 1].isspace()
+                         or self.text[self.i + 1] == "("
+                         or self.text[self.i + 1] == ")")):
+                self.i += 1
+                tail = self.read()
+                self.skip()
+                if self.i < len(self.text) and self.text[self.i] == ")":
+                    self.i += 1
+                return DottedList(items, tail)
             items.append(self.read())
 
     def read_string(self) -> str:
@@ -125,6 +147,22 @@ class Reader:
         if self.i >= len(self.text):
             return Symbol("#")
         kind = self.text[self.i]
+        if kind == "A":
+            # SBCL prints SIMPLE-BASE-STRINGs as #A((N) BASE-CHAR . "...") when
+            # *PRINT-READABLY* is true; unwrap to the string itself.
+            self.i += 1
+            payload = self.read()
+            return self.unwrap_array(payload)
+        if kind == "P":
+            # #P"..." -- a pathname; the protocol uses namestrings elsewhere.
+            self.i += 1
+            payload = self.read()
+            return payload if isinstance(payload, str) else str(payload)
+        if kind == "S":
+            self.i += 1
+            return self.read()
+        if kind == "(":
+            return self.read_list()
         if kind == "\\":
             self.i += 1
             begin = self.i
@@ -143,10 +181,27 @@ class Reader:
                         return Symbol(self.text[start:self.i])
                 self.i += 1
             return Symbol(self.text[start:])
-        if kind == "(":
-            return self.read_list()  # vector: keep values
         # Unknown dispatch: consume one token after '#'.
         return self.read_token()
+
+    @staticmethod
+    def unwrap_array(payload: Any) -> Any:
+        if isinstance(payload, DottedList):
+            tail = payload.tail
+            if isinstance(tail, str):
+                return tail
+            if isinstance(tail, list):
+                return "".join(chr(item) if isinstance(item, int) else str(item)
+                               for item in tail)
+            return payload
+        if isinstance(payload, str):
+            return payload
+        if isinstance(payload, list):
+            if all(isinstance(item, int) for item in payload):
+                return "".join(chr(item) for item in payload)
+            if all(isinstance(item, str) for item in payload):
+                return "".join(payload)
+        return payload
 
     def read_token(self) -> Any:
         begin = self.i
@@ -350,6 +405,10 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--timeout", type=float, default=5.0, help="eval timeout in seconds (default 5)")
     parser.add_argument("--package", help="package for the eval (default: live *package*)")
     parser.add_argument("--snap", metavar="PATH", help="screenshot the live window to PATH (.png or .ppm)")
+    parser.add_argument("--load", metavar="PATH",
+                        help="load a Lisp file in the live frame (multi-definition repl)")
+    parser.add_argument("--load-timeout", type=float, default=60.0,
+                        help="load handoff budget in seconds (default 60)")
     parser.add_argument("--trace", nargs="?", const=20, type=int, metavar="N",
                         help="show the last N input events (default 20)")
     parser.add_argument("--ping", action="store_true", help="check the socket")
@@ -394,8 +453,29 @@ def main(argv: list[str]) -> int:
                       f"generation={getf(image, 'generation')}")
             else:
                 print(f"image-status failed: {getf(response, 'error')}", file=sys.stderr)
+        elif args.load is not None:
+            if args.form is not None:
+                parser.error("give either a form or --load, not both")
+                return 2
+            if args.child or args.live:
+                parser.error("--load always runs in the live frame")
+                return 2
+            load_path = Path(args.load).expanduser().resolve()
+            if not load_path.is_file():
+                print(f"@@@ no such file: {load_path}", file=sys.stderr)
+                return 2
+            fields = [("op", Keyword("LOAD-FILE")),
+                      ("path", str(load_path)),
+                      ("timeout", args.load_timeout)]
+            if args.package:
+                fields.append(("package", args.package))
+            current_token = token()
+            if current_token:
+                fields.append(("token", current_token))
+            response = send(path, request_text(fields), args.load_timeout + 15)
+            code = print_eval(response)
         elif args.form is None:
-            parser.error("give a form, --snap, --trace, --ping or --image-status")
+            parser.error("give a form, --load, --snap, --trace, --ping or --image-status")
             return 2
         else:
             fields: list[tuple[str, Any]] = []

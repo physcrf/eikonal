@@ -1,6 +1,20 @@
 ;;; EVAL-RESULTS --- *Lisp* result buffer, formatting and last-error views.
 (cl:in-package #:eikonal.editor.base)
 
+(defun eval-result-summary (result)
+  "One line for a human-facing pane; agent tools use EVAL-RESULT-PLIST."
+  (case (eval-result-status result)
+    (:ok (if (plusp (length (eval-result-printed result)))
+             (eval-result-printed result)
+             "OK"))
+    (:failed
+     (let ((condition (%eval-condition-wire (eval-result-condition result))))
+       (format nil "~a: ~a"
+               (getf condition :code)
+               (getf condition :message))))
+    (otherwise (string-downcase (symbol-name (eval-result-status result))))))
+
+
 (defvar *eval-result-history* ""
   "Text accumulated in the *Lisp* result buffer (A4 will replace this with a
 proper REPL buffer; the command path already feeds it).")
