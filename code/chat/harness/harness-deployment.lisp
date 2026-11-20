@@ -169,6 +169,7 @@ Eikonal 没有按会话切权限的界面，配置（`DSH_PERMISSION_MODE' / `:C
 之后再开（同一进程里关过、或编辑器重启）：先按那个 id 续，续不上才新建并换 id。
 standard 档的树才有持久化；minimal 档每次都是新会话（见 PERSISTED-PROFILE-P）。
 两条路都记下 harness 交回的拆解函数（第三个值），关会话时用它真正把 agent 拆掉。"
+  (with-deployment-output-suppressed
   (let* ((deployment (ensure-harness-deployment backend session))
          (ctx (getf deployment :ctx))
          (config (getf deployment :config)))
@@ -199,7 +200,7 @@ standard 档的树才有持久化；minimal 档每次都是新会话（见 PERSI
       ;; agent 已经记进 AGENTS 表（或者这次打开失败）：无论哪条路，「正在打开」这个短
       ;; 引用都要放掉，否则回收线程会永远以为这棵树有人在用。之后这棵树由 AGENTS 表
       ;; 本身证明「还在用」（见 WORKSPACE-HAS-AGENT-P）。
-      (release-harness-deployment backend deployment))))
+      (release-harness-deployment backend deployment)))))
 
 (defmethod chat:chat-backend-close ((backend harness.chat.backend) session)
   "释放 SESSION 的那条 agent（开新对话后旧会话不再用它）；工作目录那棵树是共享的，不拆。
