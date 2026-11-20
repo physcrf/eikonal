@@ -67,9 +67,10 @@ mkdir -p "$here/_eikonal-fasl"
 
 default_core="$here/_eikonal-fasl/eikonal.core"
 
-# 源码是真相，core 只是缓存。默认 AUTO：core 存在且预检通过就用它（warm 3.5s），
-# 否则回退源码（warm 约 7–10s）。`--core` 强制要求 core，`--source` 强制源码；
-# `EIKONAL_CORE=0` 全局关 core，`EIKONAL_CORE=/path` 换路径。
+# 源码是真相，core 只是缓存。EIKONAL_RUN=0（只构建/子进程）默认 AUTO：core 存在且
+# 预检通过就用它，否则回退源码；开窗（EIKONAL_RUN=1）一律源码，见下面的 CORE-UNSAFE。
+# `--core` 强制要求 core，`--source` 强制源码；`EIKONAL_CORE=0` 关 core，
+# `EIKONAL_CORE=/path` 换路径。
 core_mode=auto
 dev_mode=0
 while [ $# -gt 0 ]; do
@@ -80,6 +81,16 @@ while [ $# -gt 0 ]; do
     *) break ;;
   esac
 done
+
+# core 与 SDL/CLIM frame 不安全：core 里的 foreign 指针（SDL_atomic_t）不随
+# dump 保留，恢复后开窗会在 SDL_AtomicAdd 上 MEMORY-FAULT。core 只用于不开窗的
+# EIKONAL_RUN=0（构建/子进程）；显式 --core 开窗也回退源码并说明。
+if [ "$core_mode" != source ] && [ "${EIKONAL_RUN}" = 1 ]; then
+  if [ "$core_mode" = core ]; then
+    echo "=== CORE-UNSAFE: core 与 SDL frame 不兼容（已知 foreign 指针崩溃）；改用源码 ===" >&2
+  fi
+  core_mode=source
+fi
 
 # DL1：开发环路开关。socket 与 live 提升都不在日用默认开，只有 --dev 显式要求。
 if [ "$dev_mode" = 1 ]; then
