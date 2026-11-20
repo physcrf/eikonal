@@ -38,12 +38,21 @@
 ./dev/repl.sh --snap /tmp/a.png    # 活窗口截图
 ./dev/repl.sh --trace 20           # 最近输入事件 + 焦点迁移
 ./dev/repl.sh --load path/to/file.lisp  # 在活 frame 里 load 多定义文件
+./dev/repl.sh --compile path/to/file.lisp  # 编译诊断：warning/定义/可选 --compile-load
+./dev/repl.sh --describe 'frame-chat-anchor'  # 问镜像要文档/类型
+./dev/repl.sh --macroexpand '(when t 1)'      # 看宏展开
+./dev/repl.sh --history                       # 本 session 的 eval 记录
 ```
 
 - 只改函数体 / 命令实现：`./dev/repl.sh` 之后接着改，不用重开窗口；
 - 改宏、包、`eikonal.editor.asd`、类/槽/加载顺序：重启（活镜像里旧定义不会自动换）；
 - `:eval-frame` 跑在 frame 线程，只做**秒级**探针；超过 1 秒的活走
   `./dev/repl.sh --child '...'` 或 `:eval-live`；改整个文件用 `--load`（默认 60 秒）；
+- 改完一个文件先 `--compile` 看 warning/定义，再 `--load`；别把 warning 当噪音。
+- 不确定符号/宏/定义位置时先问镜像：`--describe` / `--apropos` / `--macroexpand` /
+  `--find-definition` / `--disassemble`；
+- `--session`（默认 `default`）会记住上次的 package 与 eval 历史；`--json` 给脚本
+  消费，`--restart NAME` 在 form 报错时调用指定 restart；
 - socket 不是日用默认，只由 `--dev` 打开；别把它写回默认值。
 
 ## 门禁（dev/check-all.sh）

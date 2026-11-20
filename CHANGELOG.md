@@ -21,6 +21,17 @@
     frame 时清空（原实现会漏 frame）；新增 `:load-file` / `--load` 在活 frame 里
     load 多定义文件；frame 交接失败保留 `EVAL_FRAME_ERROR` 与原 `:cause`；协议恢复
     `*print-readably*` 打印，客户端 reader 支持 SBCL 的 `#A`/`#P` 形式。
+- **AI 开发面**（2026-11-20，DL1 后续）：写代码的主力是 AI，socket 从「只能 eval」
+  扩成「能编译、能问、能记住上下文」。
+  - `:compile-file`：warning 列表、源文件顶层定义（类型/行号）、可选加载，返回
+    `:warnings` / `:definitions` / `:loaded` / `:duration-ms`。
+  - 内省：`:describe` / `:apropos` / `:macroexpand` / `:find-definition` /
+    `:disassemble`，客户端对应 `--describe` / `--apropos` / `--macroexpand` /
+    `--find-definition` / `--disassemble`。
+  - session：`--session` 记住 package 与 eval 历史（`:history`）；`--json` 给脚本
+    消费；`--restart NAME` 在报错时调用 restart。
+  - `check-eval-agent` 19 项全绿（headless，含客户端 `--compile --json` / `--describe` /
+    `--macroexpand` / `--history`）。
   自检：`check-eval-frame` 14 项、`check-eval-socket` 24 项全绿；`make style`、
   `check-audit-contract`、`check-doc-facts` 绿。
 

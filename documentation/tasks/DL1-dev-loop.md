@@ -171,6 +171,19 @@ scratch 默认格式。每个记录「看到现象 → 定位到行」的耗时�
   timeout 与名字传给子进程供 dump 用。
 - `AGENTS.md`、`dev/README.md`、`CHANGELOG.md`：开发环路一节。
 
+**2026-11-20 后续：AI 开发面**
+
+- `code/gui/clim-esa/eval-agent.lisp`（新增）：`:compile-file` 结构化诊断（warning /
+  定义 / 可选 load）、`describe` / `apropos` / `macroexpand` / `find-definition` /
+  `disassemble`、按 session 保存 package 与 eval 历史。
+- `eval-socket.lisp` 增加对应 op，并把 `:eval-frame` / `:load-file` / `:eval-live` /
+  `:eval` 的结果记进 session；客户端增加 `--compile`、`--compile-load`、
+  `--describe`、`--apropos`、`--macroexpand`、`--find-definition`、`--disassemble`、
+  `--history`、`--show-session`、`--session`、`--restart`、`--json`。
+- `check-eval-agent`（headless）：19 项全绿，含编译警告/定义/加载、五类内省、
+  session 跨调用 package、客户端 `--compile --json` / `--describe` / `--macroexpand`
+  / `--find-definition` / `--history` / `--json`。
+
 **跑过哪些命令 / 数字**
 
 - `check-eval-frame`（离屏 SDL，真 frame，**手动跑**）：18 项全绿；10 次 `:eval-frame`
@@ -178,7 +191,8 @@ scratch 默认格式。每个记录「看到现象 → 定位到行」的耗时�
   坐标/焦点/迁移、无 frame 失败、注销清空事件环、交接失败带原始 condition 均覆盖。
   该审计还实跑 `dev/repl.sh '(+ 40 2)'` → `42`、`--snap` 出 1120×910 PNG、
   `--trace 3` 出事件行、`--load` 后 eval 到 `:LOADED`。
-- `check-eval-socket`：24 项全绿（原 21 项 + 无 frame 的 eval-frame/screenshot/trace）。
+- `check-eval-socket`：24 项全绿（原 21 项 + 无 frame 的 eval-frame/screenshot/trace）；
+  `check-eval-agent`：19 项全绿；`check-eval-protocol` 31、`check-eval-log` 10 项全绿。
 - `check-audit-contract`：12 项全绿；`make style`、`check-doc-facts.py` 绿。
 - 失败 dump 用临时 frame 实测：`_failure-<name>/` 有 state.sexp、trace.sexp、
   buffer.txt、screenshot.png。
