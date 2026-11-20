@@ -125,8 +125,9 @@ runner 逐个 LOAD 成员时也是各自的名字。"
           :current-buffer (%audit-buffer-plist (%audit-current-buffer frame))
           :trace (and frame
                       (ignore-errors
-                        (funcall (find-symbol "INPUT-TRACE-ENTRIES"
-                                              base)
+                        (funcall (or (find-symbol "INPUT-TRACE-ENTRIES-PLIST"
+                                                  base)
+                                     (find-symbol "INPUT-TRACE-ENTRIES" base))
                                  frame :limit 50))))))
 
 (defun %write-sexp (path value)

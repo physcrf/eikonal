@@ -197,13 +197,59 @@
                            (and (eql 0 code)
                                 (plusp (length (string-trim '(#\Space #\Newline)
                                                             out))))
-                           (format nil "exit=~a out=~s err=~s" code out err))))
+                           (format nil "exit=~a out=~s err=~s" code out err)))
+                  ;; D2+：--load 在活 frame 里 load 多定义文件，再 eval 验证。
+                  (let ((file (merge-pathnames "eikonal-dl1-load.lisp"
+                                               (uiop:temporary-directory))))
+                    (with-open-file (out file :direction :output
+                                              :if-exists :supersede
+                                              :external-format :utf-8)
+                      (write-string "(defun eikonal-dl1-load-probe () :loaded)" out))
+                    (unwind-protect
+                         (progn
+                           (multiple-value-bind (out err code)
+                               (uiop:run-program
+                                (list (namestring script) "--load" (namestring file))
+                                :output :string :error-output :string
+                                :ignore-error-status t)
+                             (check "dev/repl.sh --load 在活窗口 load 文件"
+                                    (and (eql 0 code)
+                                         (string= "T"
+                                                  (string-trim '(#\Space #\Newline)
+                                                               out)))
+                                    (format nil "exit=~a out=~s err=~s" code out err)))
+                           (check "--load 之后的定义能 eval-frame 调用"
+                                  (let ((row (socket-request
+                                              '(:op :eval-frame
+                                                :form "(eikonal-dl1-load-probe)"))))
+                                    (and (eq (getf row :status) :ok)
+                                         (search "LOADED" (getf row :printed))))))
+                      (ignore-errors (delete-file file)))))
            (if saved
                (sb-posix:setenv "EIKONAL_REPL_SOCKET_PATH" saved 1)
                (sb-posix:unsetenv "EIKONAL_REPL_SOCKET_PATH"))))
 
+       ;; 4.6 交接失败：保留原来的 condition（不是只留一个字符串）。
+       (let ((saved (eikonal.editor.base::frame-editor-read *frame*)))
+         (unwind-protect
+              (progn
+                (setf (eikonal.editor.base::frame-editor-read *frame*) t)
+                (check "frame 交接失败带 EVAL_FRAME_ERROR 与原条件"
+                       (let* ((row (socket-request
+                                    '(:op :eval-frame :form "(+ 1 2)")))
+                              (condition (getf row :condition))
+                              (cause (getf condition :cause)))
+                         (and (eq (getf row :status) :failed)
+                              (string= "EVAL_FRAME_ERROR"
+                                       (getf condition :code))
+                              cause
+                              (getf cause :message)))))
+           (setf (eikonal.editor.base::frame-editor-read *frame*) saved)))
+
        ;; 5. 注销后立即回到「没有 frame」。
        (eikonal.editor.base::unregister-eval-frame *frame*)
+       (check "注销 frame 时清空事件环"
+              (null (eikonal.editor.base::input-trace-entries *frame*)))
        (check "注销 frame 后 :eval-frame 失败"
               (let ((row (socket-request '(:op :eval-frame :form "(+ 1 2)"))))
                 (eq (getf row :status) :failed)))
