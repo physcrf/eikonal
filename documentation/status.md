@@ -48,7 +48,8 @@
 | 包与扩展 | 清单/版本/依赖/安装、`eikonal.api` 分层、九个包 | LSP；个人包文档与索引 |
 | 应用 | typeset、chat、dired、eikon、image、link | 0.2.0 已收口；后续按 §3 缺口 |
 
-2026-11-20：默认包加载改为 `AUTO_LOAD=all`（本目录全部运行时包）；tree 页面并入
+2026-11-20：窗口标题固定回 `Eikonal`（不再带 git hash）；默认包加载改为
+`AUTO_LOAD=all`（本目录全部运行时包）；tree 页面并入
 「当前页面」（聊天正文、M-x `save-buffer` / `write-file`、`C-x C-q`、平台 page-root/
 条件），`SESSION-EDIT :INSERT-NODES` 补上只读门，代码块行首回车光标与带注解粘贴的
 注解位置/撤销收口；单审计全绿，未跑全量门禁，详见 [CHANGELOG.md](../CHANGELOG.md)。
