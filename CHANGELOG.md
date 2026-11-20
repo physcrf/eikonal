@@ -50,7 +50,7 @@
     命令体（standalone 连跑 3 次全绿），但门禁并行下 `editor-call-on-frame` 仍会
     卡到 30s 超时（原因未定位），因此**仍在 `--full`、不进 `--quick`**。
   - 自检：`make check` → **19/19，51s**；`./dev/check-all.sh --full` →
-    **144/144 CHECK-ALL-OK**（2026-11-21 02:22:09–02:27:08，299s，0 失败 0 重跑；
+    **144/144 CHECK-ALL-OK**（2026-11-21 02:27:41–02:32:39，298s，0 失败 0 重跑；
     `check-eval-frame` 19、`check-eval-agent` 23、`check-chat-surface` 137、
     `check-main-surface` 145）。
 - **门禁分三层：`make check` 是 60 秒的回归门，`--full` 降为周检**（2026-11-20）：

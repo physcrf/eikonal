@@ -2,7 +2,7 @@
 
 > 状态：current；最后核对：2026-11-21（门禁分层：`make check` = quick，`make audit-weekly`
 > = full。最后核对是**文档**的日期，不等于门禁运行日期——full 的数字看下一行）。
-> 最近一次 full：**2026-11-21 144/144**（`--full`，02:22:09–02:27:08，299s，0 失败 0 重跑）。
+> 最近一次 full：**2026-11-21 144/144**（`--full`，02:27:41–02:32:39，298s，0 失败 0 重跑）。
 > 两轮 2026-11-16 审查收口：
 > 空行/列表/水平线/块缩进/代码抬头、smart-case、CJK 避头点、surface 粘贴对象，以及
 > GUI 几何/引用/表头/宽表）。
@@ -84,7 +84,7 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
   `dev/gate-report-full.sexp` 为准。
 
 2026-11-21 最新一次（双轨收口 + 门禁修完）：`./dev/check-all.sh --full` →
-**144/144 CHECK-ALL-OK**（02:22:09–02:27:08，299s，0 失败 0 重跑；`check-chat-surface` 137、
+**144/144 CHECK-ALL-OK**（02:27:41–02:32:39，298s，0 失败 0 重跑；`check-chat-surface` 137、
 `check-typesetting-blocks` 44、`check-main-surface` 145、`check-visual-baseline` 31）。
 更早的 11-15 / 11-14 运行记录不再抄进本文：逐日验证见
 [history/2026-11-verification-log.md](history/2026-11-verification-log.md) 与
