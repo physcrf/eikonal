@@ -2,6 +2,17 @@
 ;;; 文件头、档位与装树入口见 HARNESS-BACKEND.LISP。
 (cl:in-package #:eikonal.chat.harness)
 
+(defmacro with-deployment-output-suppressed (&body body)
+  "Run BODY with stdout/stderr discarded.
+
+Boot/quickload can print `; compiling file' lines.  In the window process
+`*STANDARD-OUTPUT*` may be the CLIM pane, so those lines would be recorded as
+UI content.  Compiler errors still signal; only progress noise is dropped."
+  `(let ((*standard-output* (make-broadcast-stream))
+         (*error-output* (make-broadcast-stream))
+         (*trace-output* (make-broadcast-stream)))
+     ,@body))
+
 (defun ensure-harness-deployment (backend session &key (hold t))
   "确保 BACKEND 有驱动 SESSION 工作目录的那棵树，返回它的 deployment plist。
 
@@ -27,6 +38,7 @@ disposer**（standard 档才有，见上一节）、**eikonal 界面上下文的
     ;; 的窗口里把树拆走。装树要读配置、起服务，可能好几秒；这把锁**只挡别的 deployment
     ;; 操作**，不挡 AGENTS 表的读写（那是另一把锁）—— 否则状态栏每 0.25 秒的
     ;; CHAT-BACKEND-STATUS 会在首次发送时卡在装树上，窗口不重画、C-c C-c 也进不来。
+    (with-deployment-output-suppressed
     (bt:with-lock-held ((harness.chat.backend.deployment-lock backend))
       (let ((existing (gethash workspace deployments)))
         (if existing
@@ -43,14 +55,8 @@ disposer**（standard 档才有，见上一节）、**eikonal 界面上下文的
                    (config (if (eq profile :standard)
                                (install-delegation-rows config)
                                config)))
-              ;; 开树会 quickload/编译 harness 的依赖；如果在 frame 线程或继承
-              ;; 了 CLIM pane 的 stdout 上跑，ASDF 的 `; compiling file` 会画进
-              ;; 聊天/编辑面板。部署的进度不是 UI 内容：统一丢到空 stream。
               (multiple-value-bind (ctx path)
-                  (let ((*standard-output* (make-broadcast-stream))
-                        (*error-output* (make-broadcast-stream))
-                        (*trace-output* (make-broadcast-stream)))
-                    (harness.driver.boot-tree profile config))
+                  (harness.driver.boot-tree profile config)
                 ;; 装树之后的工具/监听/answerer 任一步出错，都要把那棵树拆掉；否则
                 ;; 它没进 DEPLOYMENTS 表，回收线程永远看不到，进程里就漏一棵树。
                 (let ((deployment nil))
@@ -79,7 +85,7 @@ disposer**（standard 档才有，见上一节）、**eikonal 界面上下文的
                     (unless deployment
                       (handler-case
                           (harness.driver.dispose-tree profile ctx path)
-                        (error () nil))))))))))))
+                        (error () nil)))))))))))))
 
 (defun release-harness-deployment (backend deployment)
   "放掉 ENSURE-DSH-DEPLOYMENT 拿的那一个 :OPENING 引用；幂等，deployment 已拆也安全。"

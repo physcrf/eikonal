@@ -118,6 +118,15 @@
                               (search "COMMON-LISP" (getf row :printed))))))
            (sb-posix:setenv "EIKONAL_AGENT_RUNTIME_WRITE" (or saved "") 1)))
 
+       (check "空列表时 EDITOR-BUFFERS 补当前页"
+              (let ((eikonal.chat:*editor-bridge*
+                      (eikonal.chat:make-editor-bridge
+                       :list-buffers (lambda () nil)
+                       :current-buffer (lambda ()
+                                         (list :name "*scratch*" :current t)))))
+                (equal '((:name "*scratch*" :current t))
+                       (eikonal.chat:editor-buffers))))
+
        ;; 2. describe / apropos / macroexpand / find-definition / disassemble
        (check ":describe 给出 CAR 的文档"
               (let ((row (socket-request '(:op :describe :name "car" :package "CL"))))

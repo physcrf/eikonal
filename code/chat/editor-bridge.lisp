@@ -55,10 +55,17 @@ EDITOR-BUFFERS / EDITOR-READ 等按会话找到正确的窗口。NIL 或返回 N
   "所有打开的缓冲区，每项是 `(:NAME … :PATH … :MODIFIED … :FORMAT … :CURRENT …)`。
 
 没有界面时给 NIL；给了 SESSION 就按它选窗口（多 frame）。
+
+列表为空但 CURRENT-BUFFER 有值时补上当前页：启动时的 *scratch* 曾经不在
+frame-buffer-order 里，列表因此是 NIL，聊天 surface 误报“没有编辑器桥”。
 "
-  (let ((bridge (editor-bridge-for-session session)))
-    (and bridge (editor-bridge-list-buffers bridge)
-         (funcall (editor-bridge-list-buffers bridge)))))
+  (let* ((bridge (editor-bridge-for-session session))
+         (buffers (and bridge (editor-bridge-list-buffers bridge)
+                       (funcall (editor-bridge-list-buffers bridge)))))
+    (or buffers
+        (let ((current (and bridge (editor-bridge-current-buffer bridge)
+                            (funcall (editor-bridge-current-buffer bridge)))))
+          (and current (list current))))))
 
 (defun editor-buffer (designator &optional session)
   "按名字或路径取一个打开的缓冲区，返回 `(:NAME … :PATH … :TEXT … :MODIFIED …)`。
