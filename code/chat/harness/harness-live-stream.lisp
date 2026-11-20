@@ -305,6 +305,24 @@ agent 的事件听不到。**按 SESSION 再滤一道**：同一个 scope 里可
     (values result emitted messages)))
 
 
+(defun %strip-asdf-progress (text)
+  "Drop ASDF/COMPILE-FILE progress lines from a tool result shown in chat.
+
+The model still gets the raw result through the tool; this is the transcript
+rendering boundary.  Compiler warnings/errors do not match these prefixes and
+stay visible."
+  (if (not (and (stringp text)
+                (or (search "; compiling file" text)
+                    (search "; compilation finished" text))))
+      text
+      (with-output-to-string (out)
+        (dolist (line (uiop:split-string text :separator '(#\Newline)))
+          (unless (or (search "; compiling file" line)
+                      (search "; compilation finished" line)
+                      (and (search "; wrote " line)
+                           (search ".fasl" line)))
+            (write-line line out))))))
+
 (defun transcript-row-message (row &key tool-name)
   "把 harness 回合记录里的一行翻成一条聊天消息。
 
@@ -330,7 +348,7 @@ EMIT-TURN-ROWS）：面板照它挑图标与标题（见 CHAT-MESSAGE-DISPLAY-CA
                              ;; （见 CHAT-MESSAGE-DISPLAY-CATEGORY）。
                              :tool-name (or tool-name (getf row :name))))
     (:tool-result
-     (chat:make-chat-message :assistant (getf row :text)
+     (chat:make-chat-message :assistant (%strip-asdf-progress (getf row :text))
                              :kind :tool-result
                              :error-p (and (getf row :is-error) t)
                              ;; 结果这行自己不带名字（见 TURN-TRANSCRIPT），由调用方从上一条

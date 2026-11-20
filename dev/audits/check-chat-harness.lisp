@@ -790,6 +790,16 @@ USAGE 是这条回复报的用量样本，默认只有输入与输出两项 —�
            (and error-p (search "回合还在跑" text))
            text)))
 
+(let ((stripped
+        (eikonal.chat.harness::%strip-asdf-progress
+         (format nil "; compiling file ~s~%; wrote /tmp/x.fasl~%; compilation finished~%WARNING: real warning~%"
+                 "/tmp/x.lisp"))))
+  (check "工具结果不把 ASDF 编译进度显示到聊天"
+         (and (not (search "compiling" stripped))
+              (not (search "wrote" stripped))
+              (search "WARNING: real warning" stripped))
+         stripped))
+
 (format t "~&@@@ 通过 ~a，失败数 = ~a~%@@@ DONE~%" (- *checks* *failures*) *failures*)
 (finish-output)
 ;; 有失败就非零退出：CHECK-ALL 只看退出码。

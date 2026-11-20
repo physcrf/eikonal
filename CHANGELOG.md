@@ -5,6 +5,11 @@
 
 ## 未发布
 
+- **聊天不再显示 ASDF 编译进度**（2026-11-20）：工具结果在聊天里显示前过滤
+  `; compiling file` / `; wrote *.fasl` / `; compilation finished` 三类进度行；
+  真正的 compiler warning/error 不匹配这些前缀，仍然显示。模型拿到的原始工具结果
+  不变，只收口 UI 渲染。`check-chat-harness` 69 项（新增一条过滤断言）。
+
 - **发送消息后窗口不再突然变高**（2026-11-20）：输入卡片收起走
   `change-space-requirements ... :resize-frame t`；CLIM 会一路走到
   `TOP-LEVEL-SHEET-PANE` 的 `LAYOUT-FRAME`（无尺寸），也就是请窗口管理器按空间
