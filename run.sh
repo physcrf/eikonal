@@ -22,6 +22,11 @@
 #                                      # 0.8 = 21px / 1280x1040；1.0 = 原来的 26px / 1600x1300。
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
+# 窗口标题带 git HEAD：重启后一眼能看出跑的是不是当前源码（旧进程/旧 core 的窗口
+# 标题不会带新 hash；排查“改了没生效”时先看这里）。
+build_id=$(git -C "$here" rev-parse --short HEAD 2>/dev/null || true)
+: "${EIKONAL_BUILD_ID:=$build_id}"
+export EIKONAL_BUILD_ID
 : "${DISPLAY:=:0}"
 export DISPLAY
 

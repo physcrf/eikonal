@@ -5,6 +5,10 @@
 
 ## 未发布
 
+- **窗口标题带 git HEAD**（2026-11-20）：`run.sh` 导出 `EIKONAL_BUILD_ID`，
+  窗口标题显示 `Eikonal <短 hash>`。排查“改了没生效/旧进程”时先看标题；旧进程
+  的标题不会带新 hash。
+
 - **聊天不再显示 ASDF 编译进度**（2026-11-20）：工具结果**和最终正文**在聊天里
   显示前过滤 `; compiling file` / `; wrote *.fasl` / `; compilation finished`
   三类进度行；真正的 compiler warning/error 不匹配这些前缀，仍然显示。模型拿到的
