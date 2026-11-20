@@ -109,7 +109,7 @@ whitespace is allowed; a second form is refused rather than silently ignored."
           (error "RUNTIME_COMPILE_REFUSED: 一次只读一个 form：~s" string)))
       form)))
 
-(defun %platform-lisp-eval (form-string restart &key (approval :ask))
+(defun %platform-lisp-eval (form-string restart &key (approval :ask) package)
   "PLATFORM-LISP-EVAL plus the :RESTART plumbing (kept out of the API surface).
 
 APPROVAL is the approval kind recorded in the eval log: :ASK for a per-call
@@ -123,6 +123,9 @@ approval, :SESSION when a session grant let the call through (LV1)."
                   :caller :agent
                   :thread :worker
                   :policy :live
+                  :package (or (and (stringp package) (plusp (length package))
+                                    (find-package package))
+                               *package*)
                   :approval approval
                   :read-eval nil
                   :restart restart
@@ -306,7 +309,8 @@ in this image before the process is spawned."
     (:lisp-compile (platform-lisp-compile (getf args :form)))
     ((:eval :lisp-eval) (%platform-lisp-eval (getf args :form)
                                              (getf args :restart)
-                                             :approval (or (getf args :approval) :ask)))
+                                             :approval (or (getf args :approval) :ask)
+                                             :package (getf args :package)))
     (:eval-batch (platform-lisp-eval-batch (getf args :forms)
                                            :package (getf args :package)
                                            :timeout (or (getf args :timeout) 15)

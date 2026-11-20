@@ -170,6 +170,11 @@ not a package."
   "OP 是否必须在 frame 线程上执行（见 +PLATFORM-FRAME-LOCAL-OPS+）。"
   (member op +platform-frame-local-ops+ :test #'eq))
 
+(defgeneric platform-agent-query (op args)
+  (:documentation "DL1 后续：镜像内 agent 的编译/内省查询。
+
+EVAL-AGENT 定义方法；放在泛型里，PLATFORM-QUERY 编译时不需要 EVAL-AGENT 先加载。"))
+
 (defun platform-query (op args &optional frame)
   "平台查询的分派入口。OP 是关键字，ARGS 是 plist。
 
@@ -223,4 +228,6 @@ not a package."
        ((:eval :eval-batch :lisp-compile :lisp-eval :lisp-load-system :lisp-load-file)
         (platform-write-query op args))
        ((:lisp-build :lisp-generation) (platform-self-query op args))
+       ((:lisp-compile-file :lisp-apropos :lisp-find-definition :lisp-disassemble)
+        (platform-agent-query op args))
        (otherwise (error "未知的平台查询：~s" op))))))

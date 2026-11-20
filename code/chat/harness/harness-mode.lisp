@@ -5,13 +5,14 @@
 ;;;
 ;;;   :editor-read   11 个只读编辑器工具
 ;;;   :editor-act    15 = 上面 11 + edit / call-command / undo / redo（默认）
-;;;   :runtime-read  21 = 上面 11 + 10 个只读工具（7 个 lisp-* + image-status
-;;;                  + inspect + eval-log；**不含** editor-edit）
-;;;   :runtime-dev   34 = editor-act ∪ runtime-read ∪ 9 个写/审计工具（含 eval-batch）
+;;;   :runtime-read  24 = 上面 11 + 13 个只读工具（10 个 lisp-* + image-status
+;;;                  + inspect + eval-log；**不含** editor-edit 与 lisp-compile-file）
+;;;   :runtime-dev   38 = editor-act ∪ runtime-read ∪ 10 个写/审计工具（含 eval-batch
+;;;                  与可能执行编译期 eval-when 的 lisp-compile-file）
 ;;;
 ;;; 裁剪用 `tool-runtime-restrict` 的 `:deny`，**不用 `:allow`**：allow 是白名单，
 ;;; 会把 harness 自带的 bash / read / write / web_fetch 一并藏掉。deny 的基数是
-;;; `%install-editor-tools` **实际注册成功**的名字，不是硬编码的 27 个——桥没装时
+;;; `%install-editor-tools` **实际注册成功**的名字，不是硬编码的 38 个——桥没装时
 ;;; 名字本来就不在表里，硬编码的名单会让 restrict 报 restrict-unknown-global-tools。
 ;;;
 ;;; 限制挂在树根的 `agent/created` 监听上，而不是只限制主 agent：
@@ -54,14 +55,16 @@
 (defparameter +action-space-runtime-read-extra-tools+
   '("lisp-describe" "lisp-arglist" "lisp-callers" "lisp-macroexpand"
     "lisp-class" "lisp-system" "lisp-generation" "image-status" "inspect"
-    "eval-log")
-  "`:runtime-read` 在只读集之外多出来的 10 个只读工具（7 个 lisp-* +
-image-status + inspect + eval-log）。")
+    "eval-log"
+    "lisp-apropos" "lisp-find-definition" "lisp-disassemble")
+  "`:runtime-read` 在只读集之外多出来的 13 个只读工具（10 个 lisp-* +
+image-status + inspect + eval-log）。`lisp-compile-file` 可能执行编译期
+`eval-when`，按写工具放在 `:runtime-dev`。")
 
 (defparameter +action-space-runtime-dev-extra-tools+
   '("lisp-compile" "lisp-eval" "eval-batch" "lisp-load-system" "lisp-load-file"
-    "lisp-build" "run-audit" "run-test" "eval")
-  "`:runtime-dev` 在 editor-act ∪ runtime-read 之外多出来的 9 个写/审计工具。")
+    "lisp-build" "run-audit" "run-test" "eval" "lisp-compile-file")
+  "`:runtime-dev` 在 editor-act ∪ runtime-read 之外多出来的 10 个写/审计工具。")
 
 (defparameter +action-space-labels+
   '((:editor-read . "read")

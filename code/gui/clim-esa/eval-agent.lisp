@@ -377,3 +377,42 @@ fasl is loaded after a successful compile, and PACKAGE is bound while loading."
                    :truncated (> (length text) 20000)))
          (error (condition)
            (list :status :failed :error (princ-to-string condition))))))))
+
+;;; ---------------------------------------------------------------------------
+;;; In-process agent surface (same core as the socket ops)
+;;; ---------------------------------------------------------------------------
+
+(defun %agent-compile-file (file &optional package)
+  "COMPILE-FILE for the in-process agent: eikonal checkout only, write gate on.
+
+COMPILE-FILE can run compile-time EVAL-WHEN forms, so it is a write-class
+operation even though it does not load the fasl.  The socket path keeps its
+broader local-dev behaviour; the in-process tool is the gated one."
+  (unless (platform-lisp-write-enabled-p)
+    (error "RUNTIME_COMPILE_REFUSED: 运行时写没有开启（EIKONAL_AGENT_RUNTIME_WRITE）"))
+  (let* ((path (handler-case (uiop:ensure-pathname file) (error () nil)))
+         (truename (and path (uiop:probe-file* path)))
+         (root (platform-eikonal-root)))
+    (unless (and truename root (uiop:subpathp truename root))
+      (error "RUNTIME_COMPILE_REFUSED: 只允许编译 eikonal 仓库里的文件，~a" file))
+    (eval-compile-file truename :package package)))
+
+(defmethod platform-agent-query (op args)
+  "PLATFORM-QUERY method for the in-process agent tools.
+
+The socket ops and these tools call the same functions; there is one
+implementation and two adapters.  COMPILE-FILE here never loads: loading is the
+gated LISP-LOAD-FILE path, not a read-only compile."
+  (case op
+    (:lisp-compile-file
+     (%agent-compile-file (getf args :file) (getf args :package)))
+    (:lisp-apropos
+     (apropos-symbols (getf args :pattern)
+                      (getf args :package)
+                      (or (getf args :limit) 50)))
+    (:lisp-find-definition
+     (find-definition-source (getf args :name) (getf args :package)))
+    (:lisp-disassemble
+     (disassemble-symbol (getf args :name) (getf args :package)))
+    (otherwise
+     (error "未知的 agent 查询：~s" op))))

@@ -10,7 +10,6 @@
   (unless (and (realp value) (= value (round value)))
     (error "INVALID_RANGE: ~a 必须是整数。" key))
   (round value))
-
 (defun %editor-edit-position (value key)
   (unless (and (vectorp value) (= 2 (length value))
                (every (lambda (number)
@@ -641,12 +640,14 @@ EIKONAL_AGENT_RUNTIME_WRITE)."
                       "description" "Form to evaluate.")
                 "restart"
                 (list "type" "string"
-                      "description" "Restart name to invoke on the first error (e.g. retry)."))
+                      "description" "Restart name to invoke on the first error (e.g. retry).")
+                "package" (list "type" "string" "description" "Package (default CL-USER)."))
           (lambda (args exec)
             (let* ((restart (%editor-arg args "restart"))
                    (row (%platform-query :lisp-eval
                                          (list :form (%editor-arg args "form")
                                                :restart (and (plusp (length restart)) restart)
+                                               :package (%editor-arg args "package")
                                                :approval (live-write-approval-kind exec))
                                          exec)))
               ;; EP1 A0: the result is a stable plist, not a prose line.  Keep
@@ -759,41 +760,3 @@ dirty state. FULL also lists nodes (up to LIMIT)."
                                         (list :full (and present (not (null full)))
                                               :limit limit)
                                         exec))))))))))))
-
-(defun %install-editor-tools (ctx)
-  "Register the editor tools, containing a failure so it cannot take the tree down.
-
-Answers the names that **actually** registered, in registration order. That list is
-the base of the action-space deny set (see ACTION-SPACE-DENY): a name that failed
-to register must not enter it, because TOOL-RUNTIME-RESTRICT refuses a deny naming
-a tool it cannot see and would then fail every agent creation.
-
-**Register the platform tools before any agent is created.** The mode restriction
-is installed on the tree's `agent/created` listener and only subtracts from this
-list, so a platform tool registered later is not denied — a known fail-open edge,
-pinned by `check-action-space`."
-  (let ((registered '()))
-    (handler-case
-        (let ((registry
-                (cordis:context-get
-                 ctx eikonal.harness.core.tools:+tool-runtime-service-name+)))
-          (dolist (definition (register-editor-tools ctx))
-            ;; 定义是按线格式的字符串键存的；GETF 用 EQ 比较字符串，拿不到名字，
-            ;; 所以走 wire-object 读取器（与工具注册表自己读名字用的是同一个）。
-            (let ((name (nth-value
-                         0 (eikonal.harness.util.json:json-object-field
-                            definition "name"))))
-              (handler-case
-                  (progn
-                    (eikonal.harness.core.tools:tool-runtime-register
-                     registry ctx definition)
-                    (push name registered))
-                (error (condition)
-                  (warn "编辑器工具 ~a 没注册上（模式表里不会 deny 这个名字）：~a"
-                        name condition)))))
-          (when (chat:editor-bridge-active-p)
-            (cordis:context-on ctx 'tools/pre-execute #'%editor-command-gate :prepend t)))
-      (error (condition)
-        (warn "编辑器工具没注册上（聊天照常）：~a" condition)))
-    (nreverse registered)))
-

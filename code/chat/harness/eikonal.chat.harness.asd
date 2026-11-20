@@ -72,6 +72,10 @@
                ;; 800 行的文件预算；它用 %EDITOR-TOOL / %PLATFORM-ARG-VALUE。
                (:file "harness-eval-batch")
                (:file "harness-tool-registration")
+               ;; DL1 后续：镜像内 agent 的 compile-file/apropos/find-definition/
+               ;; disassemble 工具；接在 TOOL-REGISTRATION 之后，用 %EDITOR-TOOL
+               ;; 与 %PLATFORM-QUERY。
+               (:file "harness-devtools")
                (:file "harness-deployment")
                (:file "harness-live-poll")
                (:file "harness-live-stream")
