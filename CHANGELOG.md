@@ -5,6 +5,12 @@
 
 ## 未发布
 
+- **首次开 harness 树不再把 ASDF 编译输出画进聊天面板**（2026-11-20）：
+  第一个回合才 boot harness deployment，`quickload` 的 `; compiling file ...` 会
+  顺着窗口进程的 stdout 进到 CLIM pane，界面被 fasl 行冲掉、状态栏被挤到中间。
+  回合线程和 `ensure-harness-deployment` 的 boot 都改绑到空 broadcast stream；
+  编译进度不再属于 UI。
+
 - **窗口标题带 git HEAD**（2026-11-20）：`run.sh` 导出 `EIKONAL_BUILD_ID`，
   窗口标题显示 `Eikonal <短 hash>`。排查“改了没生效/旧进程”时先看标题；旧进程
   的标题不会带新 hash。

@@ -880,6 +880,12 @@ EXECUTE-FRAME-COMMAND 会排队，由命令循环接走，见 QUESTIONS.LISP 里
                      (setf (eikonal.chat:chat-session-turn-thread session)
                            (eikonal.clim.sys:make-process
                             (lambda ()
+                              ;; 回合线程不能继承父线程的窗口 stream：第一次开树时
+                              ;; ASDF 的编译输出会被写进聊天面板（用户看到的
+                              ;; “fasl 编译信息把界面冲掉”）。输出归终端。
+                              ;; 别让 ASDF 编译输出画进 pane。
+                              (let ((*standard-output* (make-broadcast-stream))
+                                    (*error-output* (make-broadcast-stream)))
                               ;; 先拿登记锁再写：父线程在创建线程时也持这把锁并先写好
                               ;; TURN-THREAD，子线程会在这里等一拍，不会抢在登记之前开跑。
                               (eikonal.clim.sys:with-lock-held (*chat-registry-lock*)
@@ -914,7 +920,7 @@ EXECUTE-FRAME-COMMAND 会排队，由命令循环接走，见 QUESTIONS.LISP 里
                                 ;; 回合结束：把收起的输入卡片放回来（用户 2026-11-15 要
                                 ;; 「结束之后恢复完全」）。同样交给 frame 线程执行。
                                 (eikonal.clim:execute-frame-command
-                                 frame '(com-chat-composer-restore))))
+                                 frame '(com-chat-composer-restore)))))
                             :name "eikonal chat turn")))
                    t)
                (error (condition)

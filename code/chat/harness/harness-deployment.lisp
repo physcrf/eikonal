@@ -43,7 +43,14 @@ disposer**（standard 档才有，见上一节）、**eikonal 界面上下文的
                    (config (if (eq profile :standard)
                                (install-delegation-rows config)
                                config)))
-              (multiple-value-bind (ctx path) (harness.driver.boot-tree profile config)
+              ;; 开树会 quickload/编译 harness 的依赖；如果在 frame 线程或继承
+              ;; 了 CLIM pane 的 stdout 上跑，ASDF 的 `; compiling file` 会画进
+              ;; 聊天/编辑面板。部署的进度不是 UI 内容：统一丢到空 stream。
+              (multiple-value-bind (ctx path)
+                  (let ((*standard-output* (make-broadcast-stream))
+                        (*error-output* (make-broadcast-stream))
+                        (*trace-output* (make-broadcast-stream)))
+                    (harness.driver.boot-tree profile config))
                 ;; 装树之后的工具/监听/answerer 任一步出错，都要把那棵树拆掉；否则
                 ;; 它没进 DEPLOYMENTS 表，回收线程永远看不到，进程里就漏一棵树。
                 (let ((deployment nil))
