@@ -250,7 +250,11 @@ reads its unqualified symbols where the caller asked."
       ((not (find #\: name))
        (multiple-value-bind (symbol status)
            (find-symbol (string-upcase name) package)
-         (and status symbol)))
+         ;; 裸名先认调用方包；找不到再按 M-x/编辑器包的显示名找（与平台查询的
+         ;; HELP-FIND-SYMBOL 同一套，2026-11-21）。socket 的 --describe 因此也能
+         ;; 查编辑器函数，不要求调用方先给包。
+         (or (and status symbol)
+             (help-find-symbol name :kind :any))))
       (t
        (handler-case
            (multiple-value-bind (object position)

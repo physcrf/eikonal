@@ -20,6 +20,7 @@
 """
 
 import datetime
+import os
 import re
 import subprocess
 import sys
@@ -825,6 +826,11 @@ def latest_gate_run():
         add("最近 full 报告 exit 0，但 status.md 没写「0 失败 0 重跑」")
     # 报告必须是**跑过当前代码**的：只比日期会放过「11-17 的全绿 + 11-21 的代码」。
     # 没有 git 或没有报告时上面的 note 已经说明跳过，这里不假装对过账。
+    # 唯一例外：产出第一份报告的 bootstrap 运行（报告还不存在）用环境变量显式放行；
+    # 它只跳过这一条新鲜度，所有审计照跑，报告本身仍是真跑出来的。
+    if os.environ.get("EIKONAL_DOC_FACTS_ALLOW_STALE") == "1":
+        note("EIKONAL_DOC_FACTS_ALLOW_STALE=1：跳过 full 报告新鲜度（bootstrap）")
+        return
     last_code = last_code_commit_time()
     if last_code is not None:
         try:

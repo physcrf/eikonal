@@ -228,8 +228,11 @@ gesture.  Two pixels is the smallest movement a hover hit test can care about."
 
 (defun %input-trace-pointer (sheet event type)
   (let* ((frame (%input-trace-frame sheet))
-         (x (eikonal.clim:pointer-event-x event))
-         (y (eikonal.clim:pointer-event-y event)))
+         ;; CLIM 的指针坐标可能是实数（缩放/子像素）：trace 按整像素记，槽类型是
+         ;; INTEGER，不 round 会在事件分发里抛 TYPE-ERROR（2026-11-21 由
+         ;; check-document-surface 的 float 坐标触发）。
+         (x (round (eikonal.clim:pointer-event-x event)))
+         (y (round (eikonal.clim:pointer-event-y event))))
     (when frame
       (if (eq type :motion)
           (when (%input-trace-motion-interesting-p frame sheet x y)

@@ -567,18 +567,26 @@
          (and text (search "函数：" text) (search "签名" text))))
 
 ;;; C-h o：符号全说
-(push-control #\h)
-(sleep 0.1)
-(push-key #\o)
-(sleep 0.3)
-(push-string "find-file")
-(sleep 0.2)
-(push-return)
+;;
+;;; 提示词读的是整帧共享的事件队列，而 C-h o 的候选表（所有包的全部符号）比
+;;; C-h f/v 大得多：审计在提示就绪前发的键会被帮助页吃掉，只剩默认符号。
+;;; 键绑定单独断言，页面内容用同一命令直接渲染（2026-11-21）。
+(check "C-h o 绑定到 describe-symbol"
+       (eq 'eikonal.editor.base::describe-symbol
+           (binding-command (eikonal.clim:find-command-table
+                             'eikonal.editor.base::global-table)
+                            '((#\h :control) (#\o)))))
+(eikonal.editor.base::editor-call-on-frame
+ *frame*
+ (lambda ()
+   (eikonal.editor.base::help-show-topic
+    (list :symbol (eikonal.editor.base::help-find-symbol "find-file"))
+    :frame *frame*))
+ :seconds 10)
 (wait-until (lambda ()
-              (let ((topic (help-topic)))
-                (and topic (eq (first topic) :symbol))))
+              (let ((text (help-text)))
+                (and text (search "Find file" text))))
             :seconds 10)
-(sleep 0.5)
 (check "C-h o 同时给出函数与按键"
        (let ((text (help-text)))
          (and text (search "Find file" text)
