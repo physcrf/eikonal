@@ -98,9 +98,10 @@
 
 以 `check-api-surface` 的输出为准（表是权威）：**361 个导出，共享面 121、
 实验面 82、内部面 158**；另有 **160 个 `:private` 不导出**（2026-11-14；`.eik` legacy 导出退役后 360，加 `INLINE-OBJECT-MOVE` 后 361；C1b 第二片时是 354 / 109 / 82 / 163，C1a 前是 492 / 92 / 85 / 315）。
-签名基线：`dev/audits/api-surface.sexp`（361 / `A7BFFEBD1B4AF7AA`）。
-2026-11-14 加 `CLOSE-BUFFER :CONFIRM` 后重写；加 `INLINE-OBJECT-MOVE`
-（internal）后分层表版本 14 → 15，签名基线随之重写。
+签名基线：`dev/audits/api-surface.sexp`（361 / `D49D5BCB1FE85CA5`）。
+2026-11-20 因 `register-document-format` 加 `:legacy`（internal，arglist 变化）
+重写；导出条数不变（361）。此前 2026-11-14 加 `CLOSE-BUFFER :CONFIRM` 后重写；
+加 `INLINE-OBJECT-MOVE`（internal）后分层表版本 14 → 15，签名基线随之重写。
 
 需要逐符号时：
 

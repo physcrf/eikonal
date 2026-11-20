@@ -1,0 +1,51 @@
+; quick-core.txt —— `dev/check-all.sh --quick`（默认 make check）跑的核心审计。
+;
+; 选法不是「重要的都放进来」，而是两条判据，缺一不可：
+;
+;   1. 最近 30 天在 dev/.gate.log 里真的失败过（抓过 bug），或
+;   2. 保护 2026-11-19/20 改动面（document 编辑 / tree 页面 / chat surface /
+;      eval+agent 工具面）的不变量。
+;
+; 目标是 60s 上下（2026-11-20 实测 65s）。所以：慢且从不失败的大审计（command-outcome 67s、
+; main-surface 59s、document-surface 49s、chat-stall 30s……）留在 --full，
+; 由 `make audit-weekly` 跑；记账类（style / file-size / doc-facts / trailers）
+; 在 --quick 里只警告，不阻断——它们秒级，但不该把一个打字改动挡在门外。
+;
+; 加审计的规矩：只从 check-all.sh 已注册的 run_audit 名字里选；加进来导致
+; 墙钟超过 60s 就先挪出一个更慢的。`tools/check-doc-facts.py` 会核对这里的
+; 名字确实注册过、且 README 的计数一致。
+
+; --- 门禁/导出面（api-surface 历史上红过 8 次，5.9s，全仓最划算的一条）
+audit-contract
+api-surface
+
+; --- 平台/工具面（action-space 4 次；editor-tools 覆盖 agent 的 editor-* 入口）
+action-space
+editor-tools
+
+; --- eval / socket / agent（这两天的 DL1 面，全在门禁外过）
+eval-protocol
+eval-socket
+eval-log
+
+; --- document 协议与编辑（document-delete/read-only/undo 的主战场）
+document-model
+document-capabilities
+tree-annotations
+tree-editing
+buffer-switch
+document-format-retire
+
+; --- chat surface（11-19/20 报障最密集的一块）
+chat-harness
+chat-send
+chat-list
+
+; chat-composer-bar 2026-11-20 暂不进 quick：tree 文档页面上 new-chat 的断言
+; 是真回归（直接调 new-chat-session 能建新会话，经 execute-frame-command 后
+; frame-chat-session 不变），3 次里约 2 次红，会让日常门禁变成抛硬币。
+; 它仍在 --full 里；修好这条再放回来。
+
+; --- SBCL 侧内省（inspector 6 次、debugger 5 次，都在 7s 内）
+inspector
+debugger

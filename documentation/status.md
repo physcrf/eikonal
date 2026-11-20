@@ -1,9 +1,11 @@
 # 当前状态
 
-> 状态：current；最后核对：2026-11-20（本轮 tree 页面/只读/粘贴修补；全量门禁数字仍是
-> 2026-11-16 的 143/143。两轮 2026-11-16 审查收口：
+> 状态：current；最后核对：2026-11-20（门禁分层：`make check` = quick，`make audit-weekly`
+> = full。最后核对是**文档**的日期，不等于门禁运行日期——full 的数字看下一行）。
+> 最近一次 full：**2026-11-17 143/143**（`--full`，08:23:04–08:27:34，270s，0 失败 0 重跑）。
+> 两轮 2026-11-16 审查收口：
 > 空行/列表/水平线/块缩进/代码抬头、smart-case、CJK 避头点、surface 粘贴对象，以及
-> GUI 几何/引用/表头/宽表；门禁 `--full` 143/143）。
+> GUI 几何/引用/表头/宽表）。
 > **本文是状态的唯一事实源**：能力矩阵、已知缺口、当前验证结果只在这里维护。
 > 逐日验证记录归档在 [history/2026-11-verification-log.md](history/2026-11-verification-log.md)；
 > 其他文档只写设计与做法，不复制状态表。
@@ -57,12 +59,28 @@
 
 ## 1. 验证（当前）
 
+2026-11-20 起门禁分三层（理由：记账类检查秒级，却会把一次打字改动挡在门外；
+而 143 项全量是周检的量）：
+
 ```sh
-make check                              # style + typesetting 测试 + 闭包：结构 + 构建
-make audit                              # 另跑全部 headless 审计（数量以输出为准）
+make check                              # 日常回归门（约 65s）：结构 + 构建 + 19 个核心审计
+make audit-weekly                       # 周检/发版：--full 全量（143 项），记账类算红
+make hooks                              # 装 commit-msg：承重提交当场要 Invariant/Verified
 make workspace                          # 另跑 harness 全量伞（162 核心 + 6 宿主）
-(asdf:test-system "eikonal.editor")     # 等价于 make audit
+(asdf:test-system "eikonal.editor")     # 等价于 make audit-weekly
 ```
+
+- `make check` 的审计名单在 `dev/audits/quick-core.txt`：只收「最近 30 天失败过」和
+  「保护当前改动面」的，2026-11-20 实测约 65s。慢且从不失败的界面大审计（`command-outcome`
+  67s、`main-surface` 59s、`document-surface` 49s…）只在周检里跑。
+- 记账类（style / file-size / 吞错 / 名字冲突 / commit trailer / doc-facts / 链接 /
+  退役词 / api-manifest）在 quick 里**只警告**；周检才把账当红。trailer 由
+  `make hooks` 在写提交时强制，不再用「最近 20 个承重提交缺 ≤ 2」卡住结构段。
+- `--advisory` 可让结构段全部只警告（排查用）；`--full` 仍是原来的全量语义。
+- 2026-11-20 实测：`make check` **约 65s**，18 个审计里 18 绿；
+  `check-chat-composer-bar` 红——tree 文档页面上 `new-chat` 的真实回归（直接调
+  `new-chat-session` 能建新会话，经 `execute-frame-command` 后 `frame-chat-session`
+  不变），不是测试抖动，见 [CHANGELOG.md](../CHANGELOG.md) 同日条目。
 
 2026-11-17 最新一次（两轮审查收口 + 剪贴板修复后）：`./dev/check-all.sh --full` →
 **143/143 CHECK-ALL-OK**（08:23:04–08:27:34，270s，0 失败 0 重跑；`check-chat-surface` 137、

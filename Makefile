@@ -1,13 +1,23 @@
 # Convenience entry points.  The real gate is dev/check-all.sh; this file only
 # gives humans and local hooks one command per scope.
+#
+# 2026-11-20 起分三层：
+#   make check        日常回归门（约 65s）：结构 + 构建 + quick-core.txt 的审计；
+#                     记账类（style/棘轮/trailer/doc-facts）只警告。
+#   make audit-weekly 周检/发版：--full 全量（143 项），记账类也算红。
+#   make hooks        装 commit-msg 钩子，把 Invariant/Verified 挪到写提交时强制。
 
 SHELL := /bin/bash
 
-.PHONY: check docs audit audit-only gate-status test test-fast workspace packages typesetting-test style size swallowing collisions invariants clean archive release-check release-facts
+.PHONY: check check-quick docs audit audit-weekly audit-only gate-status test test-fast test-full workspace packages typesetting-test style size swallowing collisions invariants hooks clean archive release-check release-facts
 
-# Fast: style + eikonal dependency closure + build.
 check: style typesetting-test
-	./dev/check-all.sh
+	./dev/check-all.sh --quick
+
+check-quick: check
+
+# 周检/发版前的全量门禁；`make test` 保留为它的别名（老习惯）。
+audit-weekly: audit
 
 # Documentation drift checks (also run by the full gate).
 docs:
@@ -37,6 +47,11 @@ packages:
 
 style:
 	python3 tools/check-style.py --tracked
+
+# 装 git 钩子（commit-msg）：承重提交缺 Invariant/Verified 时在写提交那一刻
+# 就拒绝，而不是等三天后的门禁。装一次即可，钩子是仓库内的脚本。
+hooks:
+	./dev/install-hooks.sh
 
 # LF1 文件大小 ratchet（Phase 5）：allowlist 只减不增。`check` 经
 # dev/check-all.sh 已经跑到它；这个目标用来单独跑。
@@ -73,7 +88,9 @@ typesetting-test:
 		--eval '(load "dev/bootstrap.lisp")' \
 		--eval '(asdf:test-system "eikonal.typesetting")'
 
+# `make test` 是周检（--full）的别名；日常请用 `make check`。
 test: audit
+test-full: audit
 
 # Build the six-package archive against this checkout and install it in a
 # throwaway Quicklisp prefix (dev/build-package-archive.sh).

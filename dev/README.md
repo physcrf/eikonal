@@ -65,23 +65,22 @@ EIKONAL_FASL_DIR=/tmp/eikonal-fasl-T3 EIKONAL_RUN=0 ./run.sh
 `EIKONAL_FASL_DIR` 非空时同时作为 ASDF 输出目录与 `user-cache` 根；不设时仍用
 `_eikonal-fasl/`。
 
-> **2026-11-16 起的开发期规则**：迭代期间**不跑门禁**——`./dev/check-all.sh` 的
-> 任何 scope（`--full` / `--only` / `--changed`）都只在用户明确说「跑门禁」或最终
-> 检查时跑。日常自检用秒级档：`make style`、`python3 tools/check-doc-facts.py`、
-> `tools/check-file-size.py`、`tools/check-error-swallowing.py`；要行为验证就跑**单个**
-> `sbcl --non-interactive --load dev/audits/check-<名字>.lisp`。规则原文见
-> [`../AGENTS.md`](../AGENTS.md) §0。
+> **2026-11-20 起的开发期规则**：一个连贯改动做完跑 `make check`（`--quick`，约 65s）；
+> `--full` 是周检，不随手动。`--quick` 的 18 个审计在 `dev/audits/quick-core.txt`：
+> 只收最近 30 天失败过的 + 保护当前改动面的。记账类（style/棘轮/trailer/doc-facts）
+> 在 quick 里只警告，周检才当红。规则原文见 [`../AGENTS.md`](../AGENTS.md) §0。
 
-门禁有三个 scope，按需选择：
+门禁分三层，按需选择：
 
 ```sh
-make check                      # style + typesetting + 文档事实 + 闭包/无窗构建
+make check                      # 日常回归门：style + typesetting + 闭包/构建 + 19 个核心审计
+make audit-weekly               # 周检/发版：--full 全量（143 项），记账类算红
 make docs                       # 只跑文档事实/链接/退役术语对账
-make audit                      # 另跑全部 headless 审计（数量见 --list 末行）
 make workspace                  # 另跑 harness 全量伞（跨仓集成）
 ```
 
-等价的脚本入口是 `./dev/check-all.sh`、`--full`、`--workspace`。
+等价的脚本入口是 `./dev/check-all.sh`、`--quick`、`--full`、`--workspace`；
+`--advisory` 让结构/记账类只警告（排查用）。
 
 `./dev/check-all.sh --core` 让 `dev/audits/core-safe.txt` 里列出的审计从
 `_eikonal-fasl/eikonal.core` 启动（`sbcl --core ...`，`bootstrap-body` 跳过
@@ -353,7 +352,7 @@ PPM 是中间产物（一张 6MB），不入库；`snapshots/` 只留**文档真
 | 10 | 新导出的符号必须进 `code/api/surface.lisp` 的分层表 | `check-api-surface` 红，而且导出面会悄悄变宽 |
 | 11 | 加 `ignore-errors` 先想清楚能不能不吞：门禁的 per-file 棘轮只减不增 | `tools/check-error-swallowing.py` 红；真要吞就 `--write --allow-new` 并在提交信息写理由 |
 | 12 | 改纯层（`eikonal.document` / `eikonal.typesetting`）先跑 `make test-fast` | 等到 `--full` 才发现，反馈从 2 秒变 7 分钟 |
-| 13 | 承重提交在信息里写 `Invariant:` / `Verified:` 两行，按 `dev/review-invariants.md` 过一遍 | `tools/check-commit-trailers.py` 会统计；窗口滚干净后转成门禁红 |
+| 13 | 承重提交在信息里写 `Invariant:` / `Verified:` 两行，按 `dev/review-invariants.md` 过一遍 | `make hooks` 装的 commit-msg 会当场拒绝；门禁里的 `check-commit-trailers` 只统计历史缺口（只告警） |
 | 14 | 同名的宏与函数/泛型不能共存；`defvar`/`defparameter` 不能重复定义（`tools/check-name-collisions.py`） | 后加载的定义会覆盖先前的；2026-11-11 的 `platform-query` 事故与 `+package-manifest-name+` 重复 |
 | 11 | 审计里的随机要用固定 seed，不用 `*random-state*` 默认态 | flake 无法复现，最后只能 skip —— 等于没写 |
 | 12 | 时序/帧测试用 `wait-until` 轮询，不 sleep 固定时长 | 慢机器上偶发红，快机器上装死 |

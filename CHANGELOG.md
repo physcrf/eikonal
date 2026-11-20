@@ -5,6 +5,39 @@
 
 ## 未发布
 
+- **门禁分三层：`make check` 是 60 秒的回归门，`--full` 降为周检**（2026-11-20）：
+  原因是门禁的成本与收益反了——`dev/.gate.log` 里抓过失败的全是 2–12 秒的审计
+  （`api-surface` 5.9s/8 次、`inspector` 6.6s/6 次…），而最慢的 3 个（`command-outcome`
+  67s、`main-surface` 59s、`document-surface` 49s）合计 175s 几乎从不失败；把整条门禁
+  弄红的 `commit trailers` / `doc-facts` / `file-size` 加起来只有 2 秒。
+  - 新增 `--quick`（默认 `make check`）：结构 + 构建 + `dev/audits/quick-core.txt`
+    的 18 个审计，2026-11-20 实测约 65s；`--advisory` 让结构/记账类只警告。
+  - 记账类（style / file-size / 吞错 / 名字冲突 / trailer / doc-facts / 链接 / 退役词 /
+    api-manifest）在 `--quick` 里只警告；`--full`（`make audit-weekly`）仍把它们当红。
+  - `commit trailers` 门禁从 `--strict` 恢复为只告警；新提交改由
+    `dev/hooks/commit-msg`（`make hooks`）在写提交时强制，规则表抽到
+    `tools/commit_rules.py` 供两边共用。历史窗口的 11 条缺口随滚动消失，不再
+    用「最近 20 个缺 ≤ 2」把整条门禁卡在结构段。
+  - `check-doc-facts` 不再把 status 的「最后核对」绑死 full 报告日期，也不再要求
+    status 出现 `**<当前注册数>/<当前注册数> CHECK-ALL-OK**`（这条把「加一个审计」
+    变成文档债，DL1 的新审计因此故意不进 check-all.sh）。改为对账显式的
+    「最近一次 full：**YYYY-MM-DD N/N**」一行；没有本地产物时输出「提示」而不是
+    静默跳过。
+  - 新增 `dev/audits/quick-core.txt`、`--quick` 的独立报告 `dev/gate-report-quick.sexp`
+    （不覆盖 `gate-report.sexp` / `gate-report-full.sexp`）。
+  - 顺带修了两个把门禁拖慢/弄脏的 bug：① `platform-self.lisp` 的备份/还原写在
+    `run_audit` 外面，`--only` 也会 `cp` 一次源码、刷新 mtime，ASDF 下一轮认为
+    platform-self 之后的 26 个 fasl 过期（每次门禁重编译）。现在只在 self-hosting
+    被选中时执行，且用 `cp -p` 保留 mtime。② 每个审计的私有 fasl 树只复制了
+    `user-cache/`，workspace 源码的 fasl（`eikonal/`、`eikonal.clim/`、
+    `eikonal.harness/`…约 40MB）都缺，导致**每个审计**把编辑器整棵树重编一遍——
+    一个 6s 的审计变成 60s，`--quick` 的 60s 目标就是被它吃掉的。现在镜像整个
+    fasl 根（hardlink）。修完 `--quick`：2m57s → **约 65s**。
+  - `check-chat-composer-bar` 在 tree 文档页面上 `new-chat` 的断言自 11-19 起是
+    真实回归（不是测试抖动）：直接调 `new-chat-session` 能建新会话，但经
+    `execute-frame-command` 后 `frame-chat-session` 不变；先修成等待回合收尾 +
+    轮询仍失败，已按「新门禁第一仗」记录，待修。
+
 - **窗口标题恢复为 `Eikonal`**（2026-11-20）：不再显示 run.sh 拼进去的短 git hash；
   `EIKONAL_BUILD_ID` 的导出与 `:PRETTY-NAME` 里的拼接一并删除。确认当前源码版本改看
   `M-x image-status` 或进程命令行。上一条「窗口标题带 git HEAD」的说明至此失效。

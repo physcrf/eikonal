@@ -80,4 +80,9 @@ __pycache__/
 /dev/gate-report-full.sexp
 /dev/gate-report-full.sexp.tmp
 /dev/gate-report.nested.sexp
+# --quick 的独立报告（2026-11-20）：与 gate-report.sexp 同理，本地产物。
+/dev/gate-report-quick.sexp
 /dev/gate-report.sexp.tmp
+# 审计失败现场（DL1 D3：state.sexp / trace.sexp / buffer.txt / screenshot.png）。
+# 落盘有用，但不该进工作树（里面可能有用户 buffer 正文）；旧现场也不自动清。
+/dev/audits/_failure-*/

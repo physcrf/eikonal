@@ -78,7 +78,12 @@ def tracked_files():
 
 
 def find_term(text, term):
-    """术语的第一次出现；跳过符号名内部的匹配（MAKE-EMPTY-STANDARD-BUFFER）。"""
+    """术语的第一次出现；跳过符号名内部的匹配（MAKE-EMPTY-STANDARD-BUFFER）。
+
+    `.` 也算词内：退役的是 `dev/repl/` 这个 FIFO 旁路，而 `dev/repl.sh` 是
+    2026-11-19 起的现役入口（DL1）。2026-11-20 的 input-trace.lisp 注释提到
+    `DEV/REPL.SH --trace`，曾被 `dev/repl` 规则误判成退役名。
+    """
     lowered = text.lower()
     start = 0
     while True:
@@ -87,7 +92,7 @@ def find_term(text, term):
             return -1
         before = text[index - 1] if index else ""
         after = text[index + len(term)] if index + len(term) < len(text) else ""
-        if before not in "-_" and after not in "-_":
+        if before not in "-_" and after not in "-_.":
             return index
         start = index + 1
 

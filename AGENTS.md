@@ -60,20 +60,25 @@
 
 ## 门禁（dev/check-all.sh）
 
-### 0. 什么时候跑门禁（2026-11-16 起，开发期一直有效）
+### 0. 什么时候跑门禁（2026-11-20 起）
 
-**改内容不跑门禁。** 用户 2026-11-16 定的规矩，eikonal 开发期间一直照此执行：
+**一个连贯改动做完跑 `make check`（约 65s）；`--full` 是周检，不随手动。**
 
-- `./dev/check-all.sh` 的**任何** scope（`--full` / `--only` / `--changed`）都不跑；
-  也不要为了"确认没弄坏"去起一轮。只有用户明确说「跑门禁」时才跑。
-- 自检用**秒级**那一档，挑一两个就够：`make style`（`tools/check-style.py --tracked`）、
-  `python3 tools/check-doc-facts.py`、`tools/check-file-size.py`、
-  `tools/check-error-swallowing.py`。需要行为验证就跑**单个**审计：
-  `sbcl --non-interactive --load dev/audits/check-<名字>.lisp`（几十秒，不占门禁锁）。
-- 为什么：门禁三四分钟起步，一轮迭代改十几次就是白等半小时；中间几轮的数字没人看，
-  而真正会红的往往是那四个秒级棘轮（行宽/括号、文档计数、文件大小、吞错）。
+- `make check` = `dev/check-all.sh --quick`：结构 + 构建 + `dev/audits/quick-core.txt`
+  的 18 个审计。它就是为了让「确认没弄坏」这件事便宜到可以顺手跑，才从 143 项里
+  裁出来的——所以**该跑就跑**，不用等用户开口。
+- 记账类（style / 棘轮 / trailer / doc-facts）在 `--quick` 里只警告：红了不挡你，
+  但别当成绿；周检会把它们当红。
+- `--full`（`make audit-weekly`）/ `--workspace` / `--only` 仍然只在周检、发版前
+  或用户明确说「跑门禁」时才跑。`--full` 三四分钟起步，一轮迭代改十几次就是白等。
+- 改一个函数想立刻要行为反馈，仍可以只跑**单个**审计：
+  `sbcl --non-interactive --load dev/audits/check-<名字>.lisp`（不占门禁锁）。
+- 为什么是 18 个而不是 143 个：`dev/.gate.log` 里抓过失败的全是 2–12 秒的审计；
+  最慢的 3 个（67s / 59s / 49s）几乎从不失败。名单和选法见
+  `dev/audits/quick-core.txt` 的头注释。
 - 门禁是**交付证据**，不是每步的编译按钮：真跑过时才在提交信息里写它的数字；
-  没跑就写「按 2026-11-16 的规矩未跑门禁，只跑了 check-a / check-b」。
+  没跑就写「未跑门禁，只跑了 check-a / check-b」。**虚报门禁绿比不跑更糟**——
+  2026-11-19/20 有四条提交写了「doc-facts 绿」，而它从同一条提交起就是红的。
 
 ### 1. 永远不要把门禁接进 `| tail`
 
@@ -114,10 +119,10 @@ dev/gate-status.sh              # 或在脚本里：flock -n .eikonal-gate.lock 
 
 | 改动 | 命令 | 量级 |
 |---|---|---|
+| **日常回归（默认）** | `make check` / `./dev/check-all.sh --quick` | 结构 + 构建 + 18 个核心审计，约 65s |
 | 按改动选审计 | `./dev/check-all.sh --changed` | 0–几条，秒级到几分钟 |
-| 日常小改 | `./dev/check-all.sh` | 结构 + 构建，几分钟 |
 | 只跑相关审计 | `./dev/check-all.sh --only 'chat-*,layout-*'` | 每个审计 20–40 秒 |
-| 合并 / 发版前 | `./dev/check-all.sh --full` | 全部审计（数量以 `--list` 为准），默认分组 + 并行（min(nproc,8)），约 3.5–4 分钟（串行审计先跑、group 与审计重叠，见 check-all 注释；冷编译更久） |
+| 周检 / 合并 / 发版前 | `make audit-weekly` / `./dev/check-all.sh --full` | 全部审计（数量以 `--list` 为准），默认分组 + 并行（min(nproc,8)），约 3.5–4 分钟（串行审计先跑、group 与审计重叠，见 check-all 注释；冷编译更久） |
 | 跨仓集成 | `./dev/check-all.sh --workspace` | 更久，另加载 harness 全量伞 |
 
 `./dev/check-all.sh --list` 列出所有审计名，`--list --only 'chat-*'` 预览筛选

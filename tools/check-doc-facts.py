@@ -19,6 +19,7 @@
 运行时 API、清单 API 版本、package-index 表格不动），改完再跑一遍确认收敛。
 """
 
+import datetime
 import re
 import sys
 from pathlib import Path
@@ -36,6 +37,19 @@ def read(path):
 
 def add(message):
     issues.append(message)
+
+
+def note(message):
+    """不判红的提示：对账所需的本地产物（full 报告）不在时用。"""
+    print(f"@@@ 提示 {message}", file=sys.stderr)
+
+
+STATUS_FULL_RE = re.compile(
+    r"最近一次 full：\*\*(\d{4}-\d{2}-\d{2}) (\d+)/(\d+)\*\*")
+
+
+def status_full_claim():
+    return STATUS_FULL_RE.search(read("documentation/status.md"))
 
 
 def audit_counts():
@@ -730,11 +744,89 @@ def runtime_audit_counts():
 
 
 def full_gate_claims():
-    """当前文档里的 full gate N/N 必须等于 check-all 注册的审计数。"""
-    gate = len(re.findall(r"^\s+run_audit\s+\S+", read("dev/check-all.sh"), re.M))
+    """full 的数字必须是「某一次真实运行」，不是注册表里的当前条数。
+
+    2026-11-20 前这里要求 status 出现 `**<当前注册数>/<当前注册数> CHECK-ALL-OK**`。
+    那条判据把「加一个审计」变成了文档债：DL1 的两个新审计因此故意不进
+    check-all.sh（见 tasks/DL1-dev-loop.md）。现在改成对账「最近一次 full」：
+    加审计不必先伪造一次全绿，而虚报一次不存在的 full 仍然会被抓住。
+    """
+    claim = status_full_claim()
+    if claim is None:
+        add("documentation/status.md 没有「最近一次 full：**YYYY-MM-DD N/N**」一行")
+        return
+    date, ok, total = claim.group(1), int(claim.group(2)), int(claim.group(3))
+    if ok != total:
+        add(f"documentation/status.md 的「最近一次 full」不是 N/N：{ok}/{total}")
+    try:
+        age = (datetime.date.today() - datetime.date.fromisoformat(date)).days
+    except ValueError:
+        add(f"documentation/status.md 的「最近一次 full」日期读不出：{date}")
+        return
+    if age > 14:
+        note(f"「最近一次 full」是 {date}（{age} 天前）；跑一次 --full 再更新")
+
+
+def latest_gate_run():
+    """status 声明的 last full 与 gate-report-full.sexp 必须是同一次运行。"""
+    claim = status_full_claim()
+    if claim is None:
+        return
+    report = ROOT / "dev" / "gate-report-full.sexp"
+    if not report.is_file():
+        # 干净 clone 没有 guide 产物（gitignore）；不能因此判红，但也不能装作对过账。
+        note("没有 dev/gate-report-full.sexp（gitignore）——本次跳过 full 对账；"
+             "`--full` 成功后会生成稳定副本")
+        return
+    text = report.read_text(encoding="utf-8")
+    started = re.search(r':started "([^"]+)"', text)
+    selected = re.search(r":selected (\d+)", text)
+    total = re.search(r":total (\d+)", text)
+    exit_code = re.search(r":exit (\d+)", text)
+    args = re.search(r':args "([^"]*)"', text)
+    if not (started and selected and total and exit_code and args):
+        add("dev/gate-report-full.sexp 读不出 started/selected/total/exit/args")
+        return
     status = read("documentation/status.md")
-    if f"**{gate}/{gate} CHECK-ALL-OK**" not in status:
-        add(f"documentation/status.md 的 full gate 不是 {gate}/{gate}")
+    date = started.group(1)[:10]
+    if claim.group(1) != date:
+        add(f"documentation/status.md 的「最近一次 full」是 {claim.group(1)}，"
+            f"报告是 {date}")
+    claimed = (int(claim.group(2)), int(claim.group(3)))
+    actual = (int(selected.group(1)), int(total.group(1)))
+    if claimed != actual:
+        add("documentation/status.md 的「最近一次 full」计数与报告不符："
+            f"文档 {claimed[0]}/{claimed[1]}，报告 {actual[0]}/{actual[1]}")
+    if f"`{args.group(1)}`" not in status:
+        add(f"documentation/status.md 没写最近 full 报告的门禁参数 `{args.group(1)}`")
+    if exit_code.group(1) == "0" and "0 失败 0 重跑" not in status:
+        add("最近 full 报告 exit 0，但 status.md 没写「0 失败 0 重跑」")
+
+
+def quick_gate():
+    """quick-core.txt 必须是已注册的审计，README 的 --quick 计数要一致。"""
+    registered = set(re.findall(r"^\s+run_audit\s+(\S+)",
+                                read("dev/check-all.sh"), re.M))
+    names = []
+    for line in read("dev/audits/quick-core.txt").splitlines():
+        line = line.strip()
+        if not line or line.startswith(";"):
+            continue
+        names.append(line)
+    if len(names) != len(set(names)):
+        add("dev/audits/quick-core.txt：有重复审计")
+    for name in names:
+        if name not in registered:
+            add(f"dev/audits/quick-core.txt：{name} 不是 check-all.sh 注册的审计")
+    if not names:
+        add("dev/audits/quick-core.txt：名单是空的，--quick 会什么都不跑")
+    readme = read("dev/audits/README.md")
+    match = re.search(r"`--quick` 跑 (\d+) 个核心审计（`quick-core\.txt`）", readme)
+    if not match:
+        add("dev/audits/README.md：找不到 --quick 计数行")
+    elif int(match.group(1)) != len(names):
+        add(f"dev/audits/README.md 的 --quick 计数过期：文档 {match.group(1)}，"
+            f"实际 {len(names)} 条")
 
 
 def doc_index():
@@ -928,33 +1020,6 @@ def fast_gate():
         )
 
 
-def latest_gate_run():
-    """status.md 的「最后核对」、门禁参数与 full 报告必须是同一次运行。"""
-    report = ROOT / "dev" / "gate-report-full.sexp"
-    if not report.is_file():
-        # 首次 full 之前允许没有稳定副本；full 成功后 check-all 会生成它。
-        return
-    text = report.read_text(encoding="utf-8")
-    started = re.search(r':started "([^"]+)"', text)
-    selected = re.search(r":selected (\d+)", text)
-    exit_code = re.search(r":exit (\d+)", text)
-    args = re.search(r':args "([^"]*)"', text)
-    if not (started and selected and exit_code and args):
-        add("dev/gate-report-full.sexp 读不出 started/selected/exit/args")
-        return
-    status = read("documentation/status.md")
-    date = started.group(1)[:10]
-    count = int(selected.group(1))
-    if f"最后核对：{date}" not in status:
-        add(f"documentation/status.md 的「最后核对」不是最近 full 报告的 {date}")
-    if f"`{args.group(1)}`" not in status:
-        add(f"documentation/status.md 没写最近 full 报告的门禁参数 `{args.group(1)}`")
-    if f"**{count}/{count}" not in status:
-        add(f"documentation/status.md 没写最近 full 报告的 {count}/{count}")
-    if exit_code.group(1) == "0" and "0 失败 0 重跑" not in status:
-        add("最近 full 报告 exit 0，但 status.md 没写「0 失败 0 重跑」")
-
-
 def main():
     if "--fix" in sys.argv:
         fix_counts(None)
@@ -987,6 +1052,7 @@ def main():
     markdown_test_counts()
     runtime_audit_counts()
     full_gate_claims()
+    quick_gate()
     latest_gate_run()
     doc_index()
     fast_gate()
