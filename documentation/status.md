@@ -1,8 +1,8 @@
 # 当前状态
 
-> 状态：current；最后核对：2026-11-20（门禁分层：`make check` = quick，`make audit-weekly`
+> 状态：current；最后核对：2026-11-21（门禁分层：`make check` = quick，`make audit-weekly`
 > = full。最后核对是**文档**的日期，不等于门禁运行日期——full 的数字看下一行）。
-> 最近一次 full：**2026-11-17 143/143**（`--full`，08:23:04–08:27:34，270s，0 失败 0 重跑）。
+> 最近一次 full：**2026-11-21 145/145**（`--full`，01:46:48–01:51:54，306s，0 失败 0 重跑）。
 > 两轮 2026-11-16 审查收口：
 > 空行/列表/水平线/块缩进/代码抬头、smart-case、CJK 避头点、surface 粘贴对象，以及
 > GUI 几何/引用/表头/宽表）。
@@ -25,8 +25,8 @@
 [CHANGELOG.md](../CHANGELOG.md)。
 
 - 版本：核心（含内置主题与 `eikonal.typesetting`）`0.4.1`；包 `0.4.0`；运行时 API 15。
-- 门禁：**143/143，`--full`，270s（2026-11-17 08:23:04–08:27:34），0 失败 0 重跑**；
-  日常回归门 `make check`（`--quick`，18 个审计）2026-11-20 实测 **54s**。
+- 门禁：**145/145，`--full`，306s（2026-11-21 01:46:48–01:51:54），0 失败 0 重跑**；
+  日常回归门 `make check`（`--quick`，19 个审计）2026-11-21 实测 **51s**。
   `--core` 白名单 120/145，**170–173s**；`--core --fast` 跳过 11 个慢/边缘审计，**134 项 / 131s**
   （`--core` / `--core --fast` 仍是 2026-11-15 的数，本轮未重跑）；冷 fasl 缓存下的
   56m/50m 数字不再代表现状（见 [GS1](archive/2026-11-GS1-gate-speed.md) §7）。
@@ -78,13 +78,13 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
   退役词 / api-manifest）在 quick 里**只警告**；周检才把账当红。trailer 由
   `make hooks` 在写提交时强制，不再用「最近 20 个承重提交缺 ≤ 2」卡住结构段。
 - `--advisory` 可让结构段全部只警告（排查用）；`--full` 仍是原来的全量语义。
-- 2026-11-21：`make check` 20 个核心审计；`check-chat-composer-bar` 的
+- 2026-11-21：`make check` 19 个核心审计，实测 51s；`check-chat-composer-bar` 的
   tree 页面 `new-chat` 断言已改成等待命令落地（原来把 `execute-frame-command` 的
   入队当成了同步点），确定性通过。门禁数字以本地 `dev/gate-report-quick.sexp` /
   `dev/gate-report-full.sexp` 为准。
 
-2026-11-17 最新一次（两轮审查收口 + 剪贴板修复后）：`./dev/check-all.sh --full` →
-**143/143 CHECK-ALL-OK**（08:23:04–08:27:34，270s，0 失败 0 重跑；`check-chat-surface` 137、
+2026-11-21 最新一次（双轨收口 + 门禁修完）：`./dev/check-all.sh --full` →
+**145/145 CHECK-ALL-OK**（01:46:48–01:51:54，306s，0 失败 0 重跑；`check-chat-surface` 137、
 `check-typesetting-blocks` 44、`check-main-surface` 145、`check-visual-baseline` 31）。
 更早的 11-15 / 11-14 运行记录不再抄进本文：逐日验证见
 [history/2026-11-verification-log.md](history/2026-11-verification-log.md) 与

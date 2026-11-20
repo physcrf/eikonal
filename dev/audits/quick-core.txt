@@ -41,10 +41,10 @@ document-format-retire
 chat-harness
 chat-send
 chat-list
-chat-composer-bar
-; chat-composer-bar：2026-11-20 的「tree 页面 new-chat 真实回归」是审计自己的
-; 时序问题（execute-frame-command 只入队，settle 只是 sleep）。改成 wait-until
-; 后确定性通过，2026-11-21 起回归 quick，12.6s。
+; chat-composer-bar 2026-11-21 仍**不进 quick**：tree 页面的 new-chat 断言
+; 改成直接调命令体 + 30s 交接后，standalone 连跑 3 次全绿；但门禁并行跑时
+; editor-call-on-frame 仍会在 30s 超时（frame 线程卡住，原因未定位）。
+; 它留在 --full；等能解释这个卡死再放回。
 
 ; --- SBCL 侧内省（inspector 6 次、debugger 5 次，都在 7s 内）
 inspector

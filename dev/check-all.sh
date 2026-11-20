@@ -613,6 +613,7 @@ if [ "$full" = 1 ]; then
             # audit-support 的看门狗据此在 timeout 杀掉之前 dump 现场（DL1 D3）。
             out=$( cd "$eikonal/dev/audits" && \
                    env "${fasl_env[@]}" EIKONAL_STATE_DIR="$audit_state/" \
+                   EIKONAL_GATE_LOCK_HELD=1 \
                    EIKONAL_AUDIT_TIMEOUT="$audit_timeout" \
                    EIKONAL_AUDIT_NAME="$name" \
                    timeout "$audit_timeout" "${cmd[@]}" 2>&1 ) && code=0 || code=$?
@@ -652,6 +653,7 @@ if [ "$full" = 1 ]; then
             date +%s%N > "$dir/start"
             cd "$eikonal/dev/audits" || { echo 1 > "$dir/code"; exit 0; }
             EIKONAL_FASL_DIR="$fasl_dir" EIKONAL_STATE_DIR="$dir/" \
+                EIKONAL_GATE_LOCK_HELD=1 \
                 EIKONAL_AUDIT_TIMEOUT="$audit_timeout" EIKONAL_AUDIT_NAME="$name" \
                 timeout "$audit_timeout" \
                 bash -c "${queue_cmds[$idx]}" > "$dir/out" 2>&1
@@ -687,6 +689,7 @@ if [ "$full" = 1 ]; then
             retry_timeout=$(audit_timeout_for "$name")
             out=$( cd "$eikonal/dev/audits" && \
                    EIKONAL_FASL_DIR="$fasl_dir" EIKONAL_STATE_DIR="$dir/retry/" \
+                   EIKONAL_GATE_LOCK_HELD=1 \
                    EIKONAL_AUDIT_TIMEOUT="$retry_timeout" EIKONAL_AUDIT_NAME="$name" \
                    timeout "$retry_timeout" \
                    bash -c "${queue_cmds[$idx]}" 2>&1 ) && code=0 || code=$?

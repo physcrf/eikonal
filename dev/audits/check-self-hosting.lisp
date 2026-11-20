@@ -38,8 +38,8 @@
                              :directory (namestring (eikonal.editor.base::platform-eikonal-root))
                              :output :string :error-output :string
                              :ignore-error-status t)
-         (declare (ignore out err))
-         (check "回归：make check 通过" (eql 0 code) code)))
+         (check "回归：make check 通过" (eql 0 code)
+                (format nil "exit=~a~%out=~a~%err=~a" code out err))))
   (with-open-file (out *target* :direction :output :if-exists :supersede)
     (write-string *original* out))
   ;; SB-POSIX:UTIME 收的是 epoch 秒；FILE-WRITE-DATE 是 universal time。

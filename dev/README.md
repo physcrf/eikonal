@@ -66,7 +66,7 @@ EIKONAL_FASL_DIR=/tmp/eikonal-fasl-T3 EIKONAL_RUN=0 ./run.sh
 `_eikonal-fasl/`。
 
 > **2026-11-20 起的开发期规则**：一个连贯改动做完跑 `make check`（`--quick`，约 65s）；
-> `--full` 是周检，不随手动。`--quick` 的 20 个审计在 `dev/audits/quick-core.txt`：
+> `--full` 是周检，不随手动。`--quick` 的 19 个审计在 `dev/audits/quick-core.txt`：
 > 只收最近 30 天失败过的 + 保护当前改动面的。记账类（style/棘轮/trailer/doc-facts）
 > 在 quick 里只警告，周检才当红。规则原文见 [`../AGENTS.md`](../AGENTS.md) §0。
 

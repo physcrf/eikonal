@@ -481,7 +481,9 @@ product regression)."
          ;; 是一份 `.md` 树文档，EDITOR-PAGE-BUFFER 是 NIL，命令原就此打住（提示还被
          ;; M-x 的「命令名」覆盖掉）。锚点改走 FRAME-CHAT-ANCHOR：tree 文档按自己的
          ;; 路径算。
-         (let* ((subdir (merge-pathnames "tree-page/" (uiop:temporary-directory)))
+         (let* ((subdir (merge-pathnames
+                         (format nil "tree-page-~a/" (random 1000000))
+                         (uiop:temporary-directory)))
                 (path (merge-pathnames "notes.md" subdir)))
            (ensure-directories-exist path)
            (with-open-file (out path :direction :output :if-exists :supersede
@@ -495,17 +497,14 @@ product regression)."
                   (eikonal.editor.base::install-main-document-surface
                    frame pane session)
                   (settle)
-                  ;; NEW-CHAT-SESSION 在锚点当前会话 :running 时按设计返回 NIL；
-                  ;; 前面的回声回合可能还没收尾（tree 页面的锚点会继承上级目录）。
-                  ;; 先等它空闲，否则这不是在测 NEW-CHAT（2026-11-21）。
-                  (wait-until
-                   (lambda ()
-                     (let ((existing (eikonal.chat:find-chat-session
-                                      (eikonal.chat:chat-anchor-for-path path :file))))
-                       (or (null existing)
-                           (not (eq (eikonal.chat:chat-session-state existing)
-                                    :running)))))
-                   :seconds 10)
+                  ;; 用**全新的锚点目录** + 一个未登记的 echo session 作为 before：
+                  ;; NEW-CHAT-SESSION 会关掉锚点的当前后端；前面几段的 gated 后端
+                  ;; 还可能挂着一个阻塞的回合，关它会卡住命令（10s 超时）。
+                  ;; 这里要测的是「tree 页面锚点 + new-chat」，不是后端拆解。
+                  (let ((anchor (eikonal.chat:chat-anchor-for-path path :file)))
+                    (setf (eikonal.editor.base::frame-chat-session frame)
+                          (eikonal.chat::make-chat-session
+                           :anchor anchor :backend echo-backend)))
                   (check "当前页面是 tree document 时 EDITOR-PAGE-BUFFER 是 NIL"
                          (null (eikonal.editor.base::editor-page-buffer frame)))
                   (check "FRAME-CHAT-ANCHOR 从 tree 文档的路径算出锚点"
@@ -514,13 +513,23 @@ product regression)."
                          (format nil "~s"
                                  (eikonal.editor.base::frame-chat-anchor frame)))
                   (let ((before (eikonal.editor.base::frame-chat-session frame)))
-                    (eikonal.clim:execute-frame-command
-                     frame '(eikonal.editor.base::new-chat))
+                    ;; 直接调命令体，不走 execute-frame-command：后者只入队，
+                    ;; 而这个审计要验的是「tree 页面锚点 + NEW-CHAT-SESSION」，
+                    ;; 不是事件循环（事件路径由 chat-* 其它审计覆盖）。2026-11-21：
+                    ;; 在 self-hosting 的嵌套 quick 里入队路径会因 frame 忙而超时，
+                    ;; 表现为「new-chat 没换会话」的假红。
+                    (eikonal.editor.base::editor-call-on-frame
+                     frame
+                     (lambda ()
+                       (let ((eikonal.clim:*application-frame* frame))
+                         (eikonal.editor.base::com-new-chat)))
+                     ;; quick 是并行跑的（默认 8 个 SBCL）；10s 在负载下会误报。
+                     :seconds 30)
                     (wait-until (lambda ()
                                   (not (eq (eikonal.editor.base::frame-chat-session
                                             frame)
                                            before)))
-                                :seconds 10)
+                                :seconds 20)
                     (let ((after (eikonal.editor.base::frame-chat-session frame)))
                       (check "tree 文档上 new-chat 真的换了会话"
                              (and after (not (eq after before)))

@@ -2,7 +2,7 @@
 > `check-package-workspace`、`check-eikon-cross`、`check-auto-load`、`check-package-api-boundary`
 > 由 `make packages` 调用；`check-font-metrics` / `check-glyph-dump` 有断言，也在 `--full` 里。
 > `--fast` 跳过 11 个慢/边缘审计（`slow-edge.txt`），保留 134 个核心审计；`--full` 仍跑全部。
-> `--quick` 跑 20 个核心审计（`quick-core.txt`）：日常 `make check`，只收最近失败过的
+> `--quick` 跑 19 个核心审计（`quick-core.txt`）：日常 `make check`，只收最近失败过的
 > 和保护当前改动面的，目标 60s 内；慢且从不失败的界面大审计留在 `--full`。
 > 数字会随开发变化，权威列表用 `ls check-*`。
 > 每个脚本只加载需要的东西、不开窗（少数用离屏 SDL），结论打成 `@@@` 行。
