@@ -7,8 +7,8 @@
 ;;; A decoration is a span of (line, column) positions, so editing the text moves
 ;;; it.  The mapping functions below cover single-item insertion and deletion,
 ;;; string / multi-line insertion, region deletion, and line split / join.  The
-;;; editing commands reach them through the document adapter; a caller that
-;;; maintains its own spans can use the same arithmetic.
+;;; document 事务（与 text-buffer-decorations.lisp）维护它们；自己维护 span 的调用方
+;;; 可以用同一套算术。DS1 P4 之后不再有 document adapter。
 
 (defun adjust-decorations-for-insertion (buffer line-number column count)
   "Move and grow the decorations of LINE-NUMBER as COUNT items are inserted at

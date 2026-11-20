@@ -10,7 +10,7 @@
 import re
 
 # 承重路径：改到这些地方的提交要写 Invariant/Verified。判据见
-# dev/review-invariants.md 与 engineering-roadmap.md §5 C3。
+# dev/review-invariants.md 与 engineering-roadmap.md §2（C3）。
 HEAVY_PREFIXES = (
     "code/document/",
     "code/typesetting/",

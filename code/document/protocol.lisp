@@ -17,17 +17,17 @@
 ;;; LINE-BREAK or an INLINE-OBJECT is a DOCUMENT-BOUNDARY-ERROR.  This is what
 ;;; keeps range slicing and annotation mapping unambiguous.
 ;;;
-;;; The sequence is append-only in the small: DOCUMENT-INSERT, -DELETE and
-;;; -REPLACE work on whole nodes between two boundaries.  Splitting a text run
-;;; inside a fragment is a copy operation (SLICE-NODES in FRAGMENT.LISP), not a
-;;; mutation, so the protocol needs no "split node" primitive with its own
-;;; position arithmetic.
+;;; Positions are gaps between nodes, but a position may also carry an offset
+;;; inside a TEXT-RUN (2026-11-19).  DOCUMENT-INSERT / -DELETE / -REPLACE accept
+;;; those in-run offsets and SIMPLE-DOCUMENT splits / joins the run itself
+;;; (SIMPLE-DOCUMENT-EDIT.LISP) — callers never compute prefix/suffix runs.
+;;; SLICE-NODES in FRAGMENT.LISP still copies; it is not a mutation.
 ;;;
 ;;; Editing a node sequence is the job of the document that owns the nodes
-;;; (SIMPLE-DOCUMENT), or of a buffer answering the write half of this protocol
-;;; (DOCUMENT-INSERT / -DELETE / -REPLACE in EIKONAL.BASE's adapter).  The
-;;; default mutation methods below say that a projection which cannot be written
-;;; signals DOCUMENT-IMMUTABLE-ERROR instead of silently doing nothing.
+;;; (SIMPLE-DOCUMENT) or of a buffer answering the write half of this protocol
+;;; (DOCUMENT-INSERT / -DELETE / -REPLACE).  The default mutation methods below
+;;; say that a projection which cannot be written signals DOCUMENT-IMMUTABLE-ERROR
+;;; instead of silently doing nothing.
 (cl:in-package #:eikonal.document)
 
 ;;; ---------------------------------------------------------------------------

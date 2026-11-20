@@ -1,6 +1,7 @@
 # Document 契约（目标 A → D）
 
-> 状态：current；最后核对：2026-11-16（文档对齐；DS1 P4 收口内容不变）。
+> 状态：current；最后核对：2026-11-20（写路径补上撤销/重做与兼容原语的例外；
+> run 内编辑归 document 层；DS1 P4 收口内容不变）。
 > **目标 D（当前实现）**：document 节点树是唯一存储；纯文本是只有 `text-run` /
 > `line-break` 的退化 document（`text-buffer`），对象页面/Markdown 是 tree document。
 > 旧的 Cluffer、`standard-buffer`、`document-adapter`、`stealth-mixin` 已在 DS1 P4
@@ -43,9 +44,11 @@ buffer→document 的适配层。
    `call-with-document-command-transaction` 包住命令；命令里的
    `document-insert/delete/replace` 都进同一事务。
 2. **命令只走 document 协议。** 不直接调用 editor 的原始 item 写；需要能力检查时走
-   `session-edit`（模式允许什么操作由它判断）。所有写操作——包括 `:INSERT-NODES`
-   的粘贴——先过只读与 mode 可编辑门；`:INSERT-NODES` 可以跳过逐节点能力，但不能
-   跳过只读。
+   `session-edit`（模式允许什么操作由它判断）。**命令写路径**——包括
+   `:INSERT-NODES` 的粘贴——先过只读与 mode 可编辑门；`:INSERT-NODES` 可以跳过
+   逐节点能力，但不能跳过只读。例外（已知缺口，见 [status.md](status.md) §3）：
+   撤销/重做（`session-undo` / `session-redo`）与 `document-editor-*` 兼容原语
+   直接走 document 层，不再过这道门。
 3. **正文只有一个写者。** `document-insert` / `document-delete` /
    `document-replace`；`text-buffer` 的行索引在 document 编辑后增量维护，没有中间
    adapter。

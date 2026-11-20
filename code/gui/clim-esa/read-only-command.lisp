@@ -64,6 +64,6 @@
                  :command-table global-table
                  :safety :write :approval :never :undo-group nil
                  :agent-callable :yes) ()
-  "用户入口：在当前缓冲区上开/关只读。")
+  "用户入口：在当前页面（session 的缓冲区或 tree document）上开/关只读。")
 
 (tbl:set-key 'toggle-read-only 'global-table '((#\x :control) (#\q :control)))

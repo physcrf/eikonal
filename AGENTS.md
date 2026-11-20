@@ -82,7 +82,7 @@
 
 ### 1. 永远不要把门禁接进 `| tail`
 
-门禁要跑十几分钟，`./dev/check-all.sh --full 2>&1 | tail -40` 会把输出**全部
+`--full` 要跑几分钟（约 4.5 分钟，冷 fasl 更久），`./dev/check-all.sh --full 2>&1 | tail -40` 会把输出**全部
 缓冲**，跑到一半一个字节都不吐。后台 job 的 `job_output` 于是只会反复返回
 `(no new output) / [status: running]`——在 GUI 上和"卡死"没有区别。
 

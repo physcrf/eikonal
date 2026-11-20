@@ -94,9 +94,9 @@ dsh web composer 用 `--dsw-radius-lg: 16px`；这里取 12 —— 用户 2026-1
 太圆了，要「稍微收一点」。只有一个常数，再收/再放都改这里。")
 
 
-;;; 卡片的高度只有两档：展开（三行输入，`*CHAT-INPUT-HEIGHT*`）与收起（一行）。
-;;; 收起的这一行要么是单行输入框，要么被任务条占住 —— 高度一样，里面放的东西不同
-;;; （见 CHAT-TASK-BAR.LISP 与 CHAT-COMPOSER-INPUT-LINES）。
+;;; 卡片高度三档：展开（三行输入，`*CHAT-INPUT-HEIGHT*`）、收起占一行（任务条或没发
+;;; 出去的草稿）、收起 0 行（整块消失，见 CHAT-COMPOSER-COLLAPSED-ROWS）。一行时
+;;; 里面放的是单行输入框还是任务条由 CHAT-TASK-BAR.LISP 决定。
 (defparameter +chat-composer-collapsed-height+
   (+ *status-pane-height* (round (* 18 *ui-scale*)))
   "收起时卡片的高度：一行字 + 卡片上下各 8 像素留白 + 2 像素边框。

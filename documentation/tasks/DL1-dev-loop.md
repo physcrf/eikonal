@@ -1,7 +1,7 @@
 # DL1 — 把 image/eval 接回开发环路
 
 > 状态：**in-progress**；2026-11-19 开工，D0–D5 已落地，等四个现象回放。
-> 最后核对：2026-11-19。
+> 最后核对：2026-11-20（正文含 11-20 的 AI 开发面；验收仍未完成）。
 > 上位：RP1（已归档，[2026-11-RP1-repl-image.md](../archive/2026-11-RP1-repl-image.md)）；
 > [architecture.md](../architecture.md) §1.0（个人工作室）、§1.4（验收靠试用）。
 > 相关：[status.md](../status.md) §3、[tasks/README.md](README.md)、
@@ -186,7 +186,7 @@ scratch 默认格式。每个记录「看到现象 → 定位到行」的耗时�
   四个工具；`lisp-eval` 加 `package` 参数。主 AI 环路因此不经过 socket。
 - `eval-compile-file` 的 `:package` 在编译/加载时绑定 `*package*`（文件没有
   `in-package` 时按调用方给的包读）；`:compile-file` 与镜像内 `lisp-compile-file` 都使用它。
-- `check-eval-agent`（headless）：22 项全绿，含编译警告/定义/加载、五类内省、
+- `check-eval-agent`（headless）：23 项全绿，含编译警告/定义/加载、五类内省、
   session 跨调用 package、镜像内 platform 查询、客户端 `--compile --json` /
   `--describe` / `--macroexpand` / `--find-definition` / `--history` / `--json`。
 
@@ -198,20 +198,22 @@ scratch 默认格式。每个记录「看到现象 → 定位到行」的耗时�
   该审计还实跑 `dev/repl.sh '(+ 40 2)'` → `42`、`--snap` 出 1120×910 PNG、
   `--trace 3` 出事件行、`--load` 后 eval 到 `:LOADED`。
 - `check-eval-socket`：24 项全绿（原 21 项 + 无 frame 的 eval-frame/screenshot/trace）；
-  `check-eval-agent`：22 项全绿；`check-eval-protocol` 31、`check-eval-log` 10 项全绿；
+  `check-eval-agent`：23 项全绿；`check-eval-protocol` 31、`check-eval-log` 10 项全绿；
   `check-editor-tools` 38、`check-action-space` 266、`check-chat-harness` 68 项全绿。
 - `check-audit-contract`：12 项全绿；`make style`、`check-doc-facts.py` 绿。
 - 失败 dump 用临时 frame 实测：`_failure-<name>/` 有 state.sexp、trace.sexp、
   buffer.txt、screenshot.png。
-- 按 2026-11-16 的规矩**没跑** `./dev/check-all.sh` 的任何 scope。因此
-  `check-eval-frame` 暂未写进 `check-all.sh`（加进去会把门禁计数从 143 抬到 144，
-  而文档事实要求 status.md 出现一次真实的 `144/144 CHECK-ALL-OK`）；等用户明确说
-  跑门禁、`--full` 真正绿了再补 `run_audit` 行与 manifest 映射。
+- 当时（11-19/20）**没跑** `./dev/check-all.sh` 的任何 scope，所以两个新审计还没
+  注册进 `check-all.sh`。2026-11-20 已把「文档要求当前注册数的 N/N」那条去掉
+  （改为对账显式的「最近一次 full」），加审计不再需要先伪造一次全绿；但注册仍要等
+  一次真实的 `--full` 连同 `run_audit` 行、`manifest.sexp` 映射一起加。
 
 **遗留 / 待验收**
 
 - §5 的四个现象回放（hover 描错行、Esc 叫回输入框、new-chat 静默失效、scratch
-  默认格式）还没请人用真实窗口记时间；需要「中位 ≤ 5 分钟、至少两个全程不重启」
-  才能把状态改成 completed。
+  默认格式）已不可原样执行：前三个在 11-19 当天被 `c2a8e2cf` / `cc233a1d` 修掉，
+  工具（D0–D2）到 `f68f622a` 才落地。判据需要改成合成 bug 或回退某 commit 再测；
+  在此之前状态保持 in-progress。另外 `new-chat` 在 tree 页面上的回归仍在
+  （`check-chat-composer-bar` 时红，见 status.md §3.1）。
 - 事件环只在内存、按 frame 索引；多窗口 v1 取最后注册的 frame，未加 `:frame` id。
 - `check-main-surface` 的独立回归不在本任务内（见 §7）。

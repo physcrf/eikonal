@@ -66,4 +66,4 @@
 | 2026-11-11 | 建清单；`check-commit-trailers.py` 先告警 | 基线统计见脚本输出 | 本文件 + roadmap C3 |
 
 > 表格只记「抽查过哪些承重提交、结论是什么」；判据是「最近 20 个承重提交缺
-> trailer 的 ≤ 2」（engineering-roadmap.md §5 C3）。
+> trailer 的 ≤ 2」（engineering-roadmap.md §2 的 C3；§5 是「与 Q1 的关系」）。

@@ -1,8 +1,9 @@
 ;;; 审计：tree backend 在 run 内部编辑时注解跟着走。
 ;;;
-;;; DOCUMENT-DELETE / -REPLACE 只认整节点边界，TREE backend 用「拆 run + 整节点替换」
-;;; 来做 run 内编辑。整节点替换的注解映射只看节点下标，会把覆盖该 run 的注解折叠掉；
-;;; 这里逐条对 **buffer backend**（装饰算术是正确的）比：正文与注解覆盖的文本都要一致。
+;;; 2026-11-20 起 DOCUMENT-DELETE / -REPLACE 接受 run 内位置（document 层拆 run）；
+;;; TREE backend 仍按「拆 run + 整节点替换」落到块节点上。整节点替换的注解映射只看
+;;; 节点下标，会把覆盖该 run 的注解折叠掉；这里逐条对 **buffer backend** 比：正文与
+;;; 注解覆盖的文本都要一致。
 ;;;
 ;;;   sbcl --non-interactive --load check-tree-annotations.lisp
 (cl:in-package #:cl-user)

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """File-size ratchet for `code/**.lisp` (LF1 Phase 5).
 
-Rules (see documentation/tasks/LF1-large-file-split.md §8):
+Rules (LF1 已归档；现行规则见 tools/file-size-allowlist.txt 的头注释与
+documentation/archive/README.md 里的 LF1 条目):
 
 1. `tools/file-size-allowlist.txt` lists every file that is currently over the
    limits (or is a known exception), with its `max-lines max-defs`.

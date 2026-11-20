@@ -10,7 +10,8 @@
 ;;;
 ;;; 两条门槛，缺一不附：
 ;;;
-;;;   1. **只有当前页面**（PRESENT-BUFFER）那一块。别的标签页的正文一律不传给 AI ——
+;;;   1. **只有当前页面**（EDITOR-WINDOW / SESSION-DOCUMENT，buffer 与 tree 页面
+;;;      同一个入口）那一块。别的标签页的正文一律不传给 AI ——
 ;;;      会话有可能被好几块标签页共用（挂在同一个锚点目录下），但那不代表它们的正文该
 ;;;      一起送出去。
 ;;;   2. 只有**跟盘上那份不一样**的（BUFFER-MODIFIED-P / TREE-DOCUMENT-MODIFIED-P）：

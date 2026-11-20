@@ -36,8 +36,8 @@
       (is (not (range-empty-p (make-document-range start middle)))))))
 
 (test insert-and-delete
-  ;; document 的插入/删除位置是**节点边界**（不是任意字符偏移）：
-  ;; 追加到 end position，删除按整节点 range。
+  ;; 这里只碰节点边界：追加到 end position，删除按整节点 range。run 内的
+  ;; 任意偏移由 DOCUMENT-INSERT/-DELETE 自己拆 run（见 simple-document-edit.lisp）。
   (let ((document (doc "ac")))
     (document-insert document (document-end-position document)
                      (list (make-text-run "b")))

@@ -32,10 +32,10 @@
    ;; Bumped when a controlled writer (the chat transcript mirror) replaces the
    ;; whole contents; analyzers compare it to know their cache is stale.
    (%change-generation :initform 0 :accessor buffer-change-generation)
-   ;; A read-only buffer still records and shows text; it refuses the editing
-   ;; entry points (typing, delete commands, undo/redo).  Direct document writes
-   ;; from extensions bypass this by design: the flag is the UI contract, not a
-   ;; capability the buffer can enforce against its own implementation.
+   ;; A read-only buffer still records and shows text; typing/delete commands are
+   ;; refused at the session-edit gate.  undo/redo and direct document writes from
+   ;; extensions bypass that gate (known gap, status.md §3.1): the flag is a UI
+   ;; contract, not something the storage can enforce against its own writer.
    (%read-only-p :initform nil :accessor buffer-read-only-p)
    ;; Display hint: the buffer holds a long, uniformly laid-out transcript.  The
    ;; view may skip measuring every line up front and only measure what it draws

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# The eikonal gate.  Two scopes, so a sibling checkout cannot hide an
-# eikonal regression (or the other way around):
+# The eikonal gate.  Three tiers since 2026-11-20 (--quick / default / --full),
+# plus the cross-checkout scopes:
+#   每次提交前 `make check`（--quick）；周检 `make audit-weekly`（--full）。
 #
 #   dev/check-all.sh --quick      默认 `make check`：结构 + 构建 + quick-core.txt
 #                                 的 18 个审计（2026-11-20 实测约 65s）。记账类检查只警告。

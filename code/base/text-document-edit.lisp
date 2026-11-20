@@ -1,9 +1,9 @@
 ;;; TEXT-DOCUMENT-EDIT：把光标位置的文本编辑翻译成「改哪几行」（DS1 P1）。
 ;;;
-;;; document 协议的写原语按**整节点**工作（SIMPLE-DOCUMENT 的边界检查），但光标
-;;; 编辑落在 text-run 内部。backend 自己把位置换算成 (行, 列)，改对应行，再把节点
-;;; 换回去；节点形状保持「每行一个 text-run + 行间 line-break」，与 buffer 的投影
-;;; 逐项一致。
+;;; document 协议的写原语接受 run 内位置（SIMPLE-DOCUMENT 自己拆 run，见
+;;; simple-document-edit.lisp）；这里的 backend 负责把 (行, 列) 与位置互相换算，
+;;; 改对应行，再把节点换回去；节点形状保持「每行一个 text-run + 行间 line-break」，
+;;; 与 buffer 的投影逐项一致。
 ;;;
 ;;; 注解按 (行, 列) 映射，直接复用 buffer 装饰用的两个函数
 ;;; MAP-POSITION-AFTER-STRING-INSERTION / MAP-POSITION-AFTER-REGION-DELETION：

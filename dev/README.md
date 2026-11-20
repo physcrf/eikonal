@@ -130,8 +130,9 @@ EIKONAL_REPRO_DUMP=1 ./dev/repro-shot fence   # 附带每行的 y/高度/首节�
 
 > 2026-11-04 起 `dev/repl/` 已整体删除（`eikonal-tools.lisp`、`eikonal-init.lisp`、
 > `repl-eval.sh`、`eikonal-repl-up.sh`、`close-stray-windows.py`、`x-test-input.py`
-> 都在里面）。下面提到这些名字，是在讲当时的排查过程，不是现在的操作步骤；现行入口
-> 只有 `./run.sh` 与 `dev/audits/*`。
+> 都在里面）。下面提到这些名字，是在讲当时的排查过程，不是现在的操作步骤；现行入口是
+> `./run.sh`（`--dev` 开 eval socket）与 `./dev/repl.sh`（DL1，2026-11-19 起），
+> 旧的逐行 FIFO 目录 `dev/repl/` 仍然已删。
 
 
 这些都是真踩过的，按「违反后会看到什么症状」排。
@@ -316,7 +317,8 @@ PPM 是中间产物（一张 6MB），不入库；`snapshots/` 只留**文档真
 ### 7.5 REPL 通道（`dev/repl/`，2026-11-04 已删除）
 
 原来的逐行 FIFO 通道（`repl-eval.sh` / `eikonal-repl-up.sh` / `eikonal-tools.lisp`）
-已随 `dev/repl/` 删除，作者改成「改完重启」。这一节不再给操作步骤；两条仍然通用的
+已随 `dev/repl/` 删除；2026-11-19 起的新环路是「改完先 `./dev/repl.sh`，结构改动才
+重启」（见 AGENTS.md 的开发环路）。这一节不再给操作步骤；两条仍然通用的
 教训留在 git 历史里：
 
 - 逐行 FIFO 会**静默截断**长表达式：reader 卡在半个 form 上，看起来像「REPL 没反应」。
@@ -342,7 +344,7 @@ PPM 是中间产物（一张 6MB），不入库；`snapshots/` 只留**文档真
 |---|---|---|
 | 1 | 新审计必须打 `@@@` 行，失败时非零退出 | `check-audit-contract` 直接红；更糟的是审计红了门禁还绿 |
 | 2 | 新审计文件头写「回答什么问题、哪条断言曾在哪个 bug 上红过」 | 半年后没人知道这个审计在防什么，删也不敢删 |
-| 3 | 跑门禁不要接 `\| tail`，后台跑 + `dev/gate-status.sh` 轮询 | 输出全被缓冲，15 分钟的门禁看起来像卡死 |
+| 3 | 跑门禁不要接 `\| tail`，后台跑 + `dev/gate-status.sh` 轮询 | 输出全被缓冲，几分钟的门禁看起来像卡死 |
 | 4 | 同一工作区同一时间只跑一个门禁（flock） | 两个门禁互相盲等，谁也跑不完 |
 | 5 | 多窗口并行构建时各自设 `EIKONAL_FASL_DIR` | 抢同一个 `_eikonal-fasl/`，fasl 互相覆盖 |
 | 6 | 大文件只减不增：改完跑 `tools/check-file-size.py` | LF1 ratchet 失败；文件继续长，没人再敢拆 |

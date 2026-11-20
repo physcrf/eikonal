@@ -25,7 +25,8 @@
 [CHANGELOG.md](../CHANGELOG.md)。
 
 - 版本：核心（含内置主题与 `eikonal.typesetting`）`0.4.1`；包 `0.4.0`；运行时 API 15。
-- 门禁：**143/143，`--full`，3m21s（2026-11-16 12:18:19–12:21:40），0 失败 0 重跑**；
+- 门禁：**143/143，`--full`，270s（2026-11-17 08:23:04–08:27:34），0 失败 0 重跑**；
+  日常回归门 `make check`（`--quick`，18 个审计）2026-11-20 实测 **54s**。
   `--core` 白名单 120/143，**170–173s**；`--core --fast` 跳过 11 个慢/边缘审计，**132 项 / 131s**
   （`--core` / `--core --fast` 仍是 2026-11-15 的数，本轮未重跑）；冷 fasl 缓存下的
   56m/50m 数字不再代表现状（见 [GS1](archive/2026-11-GS1-gate-speed.md) §7）。
@@ -45,7 +46,7 @@
 | 层 | 已有 | 缺口（个人工作流；[platform-roadmap.md](platform-roadmap.md) 已降级为排序参考） |
 | --- | --- | --- |
 | 命令层 | 用户/内部命令可见性迁移完成；命令元数据（`:safety` / `:undo-group` / `:approval` / `:agent-callable`）与 `call-command` 公共入口随 0.3.1 收口；M-x 与帮助只列用户命令 | 无（0.3.1 已收口）；白名单扩容按需 |
-| 自省 | `C-h` 全套 + `help-data`；agent 侧 38 个平台工具与 help 同源（四档 11/15/24/38；默认 `editor-act` 15 个可见）；失败结果带结构化 backtrace/restarts，`inspect` 覆盖 buffer/decoration/message，`:restart` 可调用（A2），API 15 | 写面默认关；live 写逐次审批，可授会话级 grant（LV1，关会话/撤销即失效）；默认 `editor-act` 的 `editor-edit` 直接改缓冲区；宿主运行时写按需开；命令调用限 14 条白名单 |
+| 自省 | `C-h` 全套 + `help-data`；agent 侧 38 个平台工具与 help 同源（四档 11/15/24/38；默认 `editor-act` 15 个可见）；失败结果带结构化 backtrace/restarts，`inspect` 覆盖 buffer/decoration/message，`:restart` 可调用（A2），API 15 | 写面默认关；live 写逐次审批，可授会话级 grant（LV1，关会话/撤销即失效）；默认 `editor-act` 的 `editor-edit` 直接改当前页面（缓冲区或 tree document 的单行 run）；宿主运行时写按需开；命令可调用性读命令元数据（现有 14 条声明 `:agent-callable`），无核心白名单 |
 | 会话 | 每目录/文件一条 AI 会话；同工作区多条对话用 `C-x l` 切换（落盘按工作区分层）；harness 为可选同进程后端 | 权限与审批收口、评测（P2；EV1 判据未满足） |
 | 包与扩展 | 清单/版本/依赖/安装、`eikonal.api` 分层、九个包 | LSP；个人包文档与索引 |
 | 应用 | typeset、chat、dired、eikon、image、link | 0.2.0 已收口；后续按 §3 缺口 |
@@ -63,7 +64,7 @@
 而 143 项全量是周检的量）：
 
 ```sh
-make check                              # 日常回归门（约 65s）：结构 + 构建 + 19 个核心审计
+make check                              # 日常回归门（约 65s）：结构 + 构建 + 18 个核心审计
 make audit-weekly                       # 周检/发版：--full 全量（143 项），记账类算红
 make hooks                              # 装 commit-msg：承重提交当场要 Invariant/Verified
 make workspace                          # 另跑 harness 全量伞（162 核心 + 6 宿主）
@@ -196,6 +197,12 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
 - 表达式/大小写结构变换、transpose、`extract-as-function` 已随语言支持层删除
   （0.4.0）。编辑器工具的**多行**局部替换走 `editor-edit`：一次调用一个 document
   事务、一条撤销，对象/树边界在 apply 时检查（见 `editor-edit.lisp`）。
+- 2026-11-19/20 收口后的新缺口：① tree 文档页面上 `new-chat` 经
+  `execute-frame-command` 后 `frame-chat-session` 不变（直接调 `new-chat-session`
+  能建新会话），`check-chat-composer-bar` 因此时红，已暂移出 `--quick`、仍在
+  `--full`；② 撤销/重做不过只读门（`session-undo` / `session-redo` 没有
+  `ensure-document-editable`）；③ 独立 tree 窗口里 `C-x C-q` 解除只读后命令表没
+  重同步，仍打不了字。
 - 直接编辑（不在命令里）与跨缓冲区编辑不再是旁路：每次编辑自成 document 事务
   （`with-document-edit`），撤销覆盖；它们没有命令级分组，跨缓冲区原子编辑明确不做。
   Q1-C2 已把派生缓冲区的原生写收成 `code/base/derived-buffer.lisp` 的显式 API。
@@ -317,8 +324,10 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
   覆盖。Xvfb 环境里 SDL2 没接上 fcitx，那只是该测试环境的限制，不再当作阻塞。
 - 审计脚本数量以 `ls dev/audits/check-*` 和 `check-all.sh` 的 `run_audit` 为准；
   `--full` 跑 143 个（141 个 `.lisp` + 2 个 `.sh`），4 个跨仓审计由 `make packages`
-  调用；已迁包的审计在各自包仓。索引见 `dev/audits/README.md`。
-- 审计门禁：每个脚本 300s 超时（`EIKONAL_AUDIT_TIMEOUT` 可调）、状态目录指向临时
+  调用；`check-eval-frame` / `check-eval-agent` 仍手动跑、未注册（索引里标了「手动」）。
+  脚本总数 149。已迁包的审计在各自包仓。索引见 `dev/audits/README.md`。
+- 审计门禁：单审计默认 180s 超时（`EIKONAL_AUDIT_TIMEOUT` 可调；`self-hosting` /
+  `runtime-recovery` 各 900s；分组 600s）、状态目录指向临时
   目录、失败判据覆盖 `@@@ 失败` / `@@@ 出错` / `*-FAILED`；退出码失败自动重跑一次
   （`EIKONAL_AUDIT_RETRIES`，断言失败不重跑；重跑次数写进本地 gate 报告的
   `:retried`，重跑通过不再等于「一次就绿」）；`check-font-metrics` /
@@ -330,7 +339,7 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
   夜间门禁 `dev/tools/nightly-gate.py --once` 把 `gate-report` 按日期存到
   `dev/reports/`（本地产物），`--status` 看连续绿天数。
 - **按改动选审计（Cut 3a 第一片，2026-11-06）**：`dev/check-all.sh --changed` 用
-  `dev/audits/manifest.sexp` 把 `git diff`（含未跟踪文件）映到 10 条承重审计；
+  `dev/audits/manifest.sexp` 把 `git diff`（含未跟踪文件）映到 20 条承重审计；
   没有命中的改动打印原因并回落 `--full`。每次门禁把
   `name/exit/duration/checks/failures` 写进本地 gate 报告（本地产物，
   不入库）；`check-audit-contract` 保证 manifest 覆盖每个门禁审计。
@@ -338,7 +347,7 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
   `repaint-sheet` 要求 PORT 还在，并在检查与绘制之间按 "is not grafted" 放弃本次重画；
   SDL2 的 `*user-events*` 哈希加锁（eikonal.clim `b610e55`、`e539f11`、`59303d9`）。
   2026-11-11 实测 `check-document-surface` 连跑 20/20、`check-main-surface` 5/5 通过。若再遇 teardown
-  卡死，门禁仍有 300s 超时 + 重跑兜底；失败完整输出写到
+  卡死，门禁仍有 180s 超时（例外 900s）+ 重跑兜底；失败完整输出写到
   `dev/audits/_failure-<name>.log`。`check-main-surface` 不再在 teardown 里
   `DESTROY-THREAD`（等 frame 线程自己退出），此前约 1/5 的 SDL2 C 侧 double-free
   不再出现。

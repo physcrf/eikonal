@@ -48,8 +48,8 @@ L0 内核     document · mode · command · transaction/undo · surface
   `describe-symbol` / `where-is` / `apropos-command` / `describe-mode`（见
   [help-system.md](help-system.md)）。0.3.1 已把数据层抽成 `help-data`，agent 工具与
   help 渲染同源；剩余缺口见 [status.md](status.md) §3。
-- **agent 侧已有 20+ 个工具**（0.3.1，清单见 [status.md](status.md) §0.1）：最初的
-  `editor-buffers` / `editor-read` / `editor-write` 仍在；查询、命令调用、undo/redo、
+- **agent 侧已有 38 个工具**（2026-11-20，四档见 status.md §0.1）：最初的
+  `editor-buffers` / `editor-read` / `editor-edit`（原 `editor-write`）仍在；查询、命令调用、undo/redo、
   产物观察（`editor-page`）与只读运行时工具都已接入，写面默认关闭。命令、选区、模式、
   document 结构查询与 `C-h` 已同源；剩余缺口见 [status.md](status.md) §3。
 - **会话**：每个目录/文件对象挂一条 AI 会话，聊天是语言中立的后端协议，harness 是

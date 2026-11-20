@@ -2,7 +2,7 @@
 """承重提交的「不变量 + 验证」trailer 检查（Q2-C3）。
 
 风格有 check-style.py，行为有门禁；缺的是「这次改动碰了哪条不变量」的复核记录。
-规则见 dev/review-invariants.md 与 engineering-roadmap.md §5 C3：
+规则见 dev/review-invariants.md 与 engineering-roadmap.md §2（C3）：
 
   * 承重提交 = 改到 document / 事务 / 缓存 / 绘制 / 门禁 / API 的提交；
   * 每条承重提交的信息里要有 `Invariant:` 和 `Verified:` 两行（也认中文

@@ -1,4 +1,4 @@
-> 2026-11-16。共 147 个 `check-*.lisp` + 2 个 `check-*.sh`；`--full` 跑其中 143 个核心审计，
+> 2026-11-20。共 147 个 `check-*.lisp` + 2 个 `check-*.sh`；`--full` 跑其中 143 个核心审计，
 > `check-package-workspace`、`check-eikon-cross`、`check-auto-load`、`check-package-api-boundary`
 > 由 `make packages` 调用；`check-font-metrics` / `check-glyph-dump` 有断言，也在 `--full` 里。
 > `--fast` 跳过 11 个慢/边缘审计（`slow-edge.txt`），保留 132 个核心审计；`--full` 仍跑全部。
@@ -32,7 +32,7 @@ sbcl --non-interactive --load check-document-model.lisp
 ../../dev/check-all.sh --changed=v0.4.1     # 与某个 tag/commit 比
 ```
 
-目前只映射了 10 条承重审计；改动没有命中任何映射时，脚本会打印未映射的文件并
+目前只映射了 20 条承重审计；改动没有命中任何映射时，脚本会打印未映射的文件并
 回落 `--full`（宁慢勿漏）。每次门禁（含非 `--full`）都会把每个审计的
 `name/exit/duration/checks/failures` 写进 `dev/gate-report.sexp`，失败也写，
 原子替换；该文件是 gitignore 的本地产物。成功的 `--full` 另存
@@ -86,7 +86,7 @@ sbcl --non-interactive --load check-document-model.lisp
 | `check-chat-stream` | 流式追加 |
 | `check-chat-summary` | 会话摘要 |
 | `check-chat-presentation` | 聊天主题化外观：气泡/代码卡/表格/右对齐/代码卡复制命中区；滚动可见性、代码卡分组、CJK 表格、Markdown 样式 |
-| `check-chat-composer-bar` | 输入卡片收起/展开与任务条：两档高度、目标/待办/计划三条分支、动作命中区与点击、无任务时单行输入 |
+| `check-chat-composer-bar` | 输入卡片收起/展开与任务条：三档高度（三行 / 一行 / 0 行）、目标/待办/计划三条分支、动作命中区与点击 |
 | `check-chat-list` | 对话清单 `*Chats*`：表头与行、行↔会话、按最后活动排序、当前标记、归档/软删除/恢复、TAB 范围、缓冲区别名锚点 |
 | `check-chat-replay` | 真实会话回放：20 段本地 fixture 的 message-node 投影、折叠切项、光标反查（Q1-A5） |
 | `check-chat-surface` | 主聊天面板 surface 默认开、唯一视图、跟底 |
@@ -122,9 +122,9 @@ sbcl --non-interactive --load check-document-model.lisp
 | `check-extended-command-fallback` | 没有 smex 时 M-x 回落：命令名/按键、TAB、RET、C-g、provider 注册/摘除（离屏） |
 | `check-file-io` | 文件读写、编码、备份、只读/修改状态 |
 | `check-fold` | 核心折叠机制：`fold-state` 状态、全展/全收、`fold-group-adjacent` 相邻分组 |
-| `check-font-metrics` | 字体度量打印（**无断言**，人工看输出） |
+| `check-font-metrics` | 字体度量打印 + 数值范围（4 项断言；`--full` 里跑） |
 | `check-foreign-objects` | 缺包占位：按顶层形式读取、逐字保存、嵌套/值位置、核心不注册具体后缀 |
-| `check-glyph-dump` | 字形/度量 dump（**无断言**，人工看输出） |
+| `check-glyph-dump` | 字形/度量 dump 非空（1 项断言；`--full` 里跑） |
 | `check-help` | 帮助渲染/链接/整窗布局/只读 document session 文档视图 |
 | `check-ime` | 输入法 committed text 与组合态管线（合成，不启动真 IME） |
 | `check-info` | 最小 Info 阅读器（素材解析/菜单/索引/q） |

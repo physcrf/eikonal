@@ -1,7 +1,7 @@
 # 文档模型（Document Model）
 
-> 状态：current；最后核对：2026-11-10（DS1 P4 完成：Cluffer / standard-buffer /
-> document-adapter 已删，document 节点树是唯一存储）。
+> 状态：current；最后核对：2026-11-20（DS1 P4 完成后的编辑面收口：run 内编辑
+> 下沉到 document 层、注解随编辑平移、粘贴与注解同事务；节点树仍是唯一存储）。
 
 > 2026-11-02：目标 A（document 是唯一编辑契约，Cluffer 是私有存储）的写路径、
 > 属性权威与迁移阶段见 [document-contract.md](document-contract.md)；本文继续描述
@@ -95,7 +95,9 @@
 
 节点协议：`node-kind` / `node-children` / `node-text` / `node-object` /
 `node-attributes` / `node-with-attributes` / `node-equal` / `node-plain-text`。
-`slice-nodes` 复制节点；编辑只接受节点边界，不引入「拆节点」的坐标算术。
+`slice-nodes` 复制节点。编辑位置是 `(节点索引, run 内偏移)` 的缝隙；run 内
+插入/删除由 **document 层**拆分 run（`simple-document-edit.lisp`），调用方只给
+位置，不自己算「拆成 prefix/suffix」——那是 11-19 收口前的做法。
 
 ### 2.3 对象 kind
 
@@ -163,9 +165,10 @@ annotation 是「文档范围内的属性」，与 Emacs text properties 类似�
   空节点的 replace 都不开事务、不前进 revision、不通知、不进 undo，也不清 redo。
 - 命令级事务把 document 的原始编辑（insert/delete/replace、注解）的逆操作记进同一个
   事务；成功提交，**出错也提交已完成部分**（`COMMIT-ON-ERROR`），保证部分编辑仍可撤销。
-- 所有写操作（含 `:INSERT-NODES` 的粘贴）先过 `SESSION-EDIT` 的只读 / mode 可编辑门；
-  `:INSERT-NODES` 只跳过逐节点能力，不跳过只读。粘贴的正文与注解在同一事务里，
-  `C-_` 一次撤掉两者。
+- **命令写路径**（含 `:INSERT-NODES` 的粘贴）先过 `SESSION-EDIT` 的只读 / mode 可编辑
+  门；`:INSERT-NODES` 只跳过逐节点能力，不跳过只读。粘贴的正文与注解在同一事务里，
+  `C-_` 一次撤掉两者。例外（已知缺口，见 [status.md](status.md) §3.1）：撤销/重做
+  与 `document-editor-*` 兼容原语直接走 document 层。
 - 连续打字的命令在 document 撤销栈里合并；两个打字命令（`COM-INSERT-ITEM` /
   `COM-DOCUMENT-EDITOR-INSERT`）都算，换行不算。`C-_` / `C-?` 只走
   `DOCUMENT-UNDO` / `REDO`（没有第二套历史）。

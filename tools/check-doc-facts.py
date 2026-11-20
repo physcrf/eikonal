@@ -829,6 +829,61 @@ def quick_gate():
             f"实际 {len(names)} 条")
 
 
+def manifest_mapping_count():
+    """dev/audits/README.md 的「只映射了 N 条」必须等于 manifest.sexp 的条目数。"""
+    count = len(re.findall(r"^\s*\(:name ", read("dev/audits/manifest.sexp"), re.M))
+    readme = read("dev/audits/README.md")
+    match = re.search(r"目前只映射了 (\d+) 条承重审计", readme)
+    if not match:
+        add("dev/audits/README.md 找不到「目前只映射了 N 条承重审计」")
+    elif int(match.group(1)) != count:
+        add(f"dev/audits/README.md 的映射条数过期：文档 {match.group(1)}，"
+            f"manifest.sexp {count}")
+
+
+def audit_timeouts():
+    """status.md 写的单审计/例外/分组超时必须等于 check-all.sh 的默认值。"""
+    gate = read("dev/check-all.sh")
+    found = {}
+    for key, env in (("single", "EIKONAL_AUDIT_TIMEOUT"),
+                     ("self", "EIKONAL_SELF_HOSTING_TIMEOUT"),
+                     ("recovery", "EIKONAL_RUNTIME_RECOVERY_TIMEOUT"),
+                     ("group", "EIKONAL_GROUP_TIMEOUT")):
+        match = re.search(env + r":-(\d+)", gate)
+        if not match:
+            add(f"dev/check-all.sh 里找不到 {env} 的默认值")
+        else:
+            found[key] = match.group(1)
+    if len(found) < 4:
+        return
+    status = read("documentation/status.md")
+    if f"单审计默认 {found['single']}s 超时" not in status:
+        add(f"documentation/status.md 没写「单审计默认 {found['single']}s 超时」")
+    if found["self"] != found["recovery"]:
+        add("check-all.sh 的 self-hosting / runtime-recovery 超时不一致，"
+            "文档里的「各 Ns」无法表达")
+    elif f"各 {found['self']}s" not in status:
+        add(f"documentation/status.md 没写 self-hosting/runtime-recovery「各 {found['self']}s」")
+    if f"分组 {found['group']}s" not in status:
+        add(f"documentation/status.md 没写「分组 {found['group']}s」超时")
+
+
+def no_assertion_rows():
+    """README 标「无断言」的审计，脚本里不能有 (check ...)；反之会误导人跳过它。"""
+    readme = read("dev/audits/README.md")
+    for line in readme.splitlines():
+        match = re.match(r"\|\s*`check-([a-z0-9-]+)`\s*\|", line)
+        if not match or "无断言" not in line:
+            continue
+        path = AUDITS / f"check-{match.group(1)}.lisp"
+        if not path.is_file():
+            continue
+        text = path.read_text(encoding="utf-8", errors="replace")
+        if re.search(r"\(check\s", text):
+            add(f"dev/audits/README.md: check-{match.group(1)} 标了「无断言」，"
+                "脚本里却有 (check ...)")
+
+
 def doc_index():
     """当前 documentation/*.md 必须在文档索引里出现，避免孤儿文档。"""
     readme = read("documentation/README.md")
@@ -1053,6 +1108,9 @@ def main():
     runtime_audit_counts()
     full_gate_claims()
     quick_gate()
+    manifest_mapping_count()
+    audit_timeouts()
+    no_assertion_rows()
     latest_gate_run()
     doc_index()
     fast_gate()
