@@ -27,7 +27,7 @@
 - 安装事务：先复制到暂存目录并校验，全部成功才移入最终目录；失败回滚；
 - 已安装表以目录为准；`selected.sexp` 记用户显式安装的包；
 - `package-lock.sexp` 记已安装快照；安装/升级/删除后原子刷新，启动时只报告漂移；
-- 启动时可配置地自动加载 `:none` / `:selected` / `:all`（`auto-load.sexp`）；
+- 启动时默认自动加载 `:all`（本目录所有运行时包），也可配置为 `:none` / `:selected`（`auto-load.sexp`）；
 - 运行时包和主题包都能装；主题包安装后 `load-theme` 立刻能看见；
 - `M-x list-packages` 打开可标记的包菜单，支持批量安装/删除/升级；
 - `M-x install-package` / `load-package` / `unload-package` / `delete-installed-package` /
@@ -320,12 +320,13 @@ selected 列表，最后抛 `package-install-error`。
 1. `package-initialize` 扫描安装目录并登记 ASDF/运行时清单；
 2. `package-check-lock` 核对锁文件：缺锁提示未生成；版本/依赖/系统漂移、缺包与
    禁用包写 `WARNING` 行，但不阻断启动（见 §8.1）；
-3. 读 `auto-load.sexp` 的 `:mode`（默认 `:selected`），或由
+3. 读 `auto-load.sexp` 的 `:mode`（默认 `:all`），或由
    `EIKONAL_PACKAGE_AUTO_LOAD=none|selected|all` 临时覆盖；`run.sh` 默认
-   `selected`（`:all` 递归加载所有运行时包，冷启动会多几十秒，按需显式开），
+   `all`（递归加载 `EIKONAL_DIRECTORY` / `EIKONAL_PACKAGE_PATH` 下所有运行时包，
+   冷启动会多几十秒；`selected` 只装显式选中的包，`none` 退出），
    `EIKONAL_PACKAGE_PATH` 默认指向 `EIKONAL_DIRECTORY`；
-4. `:selected` 加载 `selected.sexp` 里的包，`:all` 加载所有已安装运行时包 +
-   本目录/`EIKONAL_PACKAGE_PATH` 里发现的运行时包，`:none` 只初始化；每个包都会先
+4. `:selected` 加载 `selected.sexp` 里的包，`:all` 加载所有已发现运行时包（含同级
+   checkout 与 `EIKONAL_PACKAGE_PATH` 里的包），`:none` 只初始化；每个包都会先
    递归加载它的 `:requires`，所以 selected 里的 `eikon` 会带出 `link/math/image`；
 5. 被禁用的包（`runtime-packages.sexp`）永远跳过；单个包失败只 warn。
 

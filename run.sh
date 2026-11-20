@@ -9,6 +9,7 @@
 #   EIKONAL_PACKAGES=0 ./run.sh       # 不加载包系统/任何包
 #   EIKONAL_PACKAGE_AUTO_LOAD=none ./run.sh
 #   EIKONAL_PACKAGE_AUTO_LOAD=selected ./run.sh
+#   EIKONAL_PACKAGE_AUTO_LOAD=all ./run.sh   # 默认：本目录所有运行时包
 #   ./run.sh                          # 默认：core 新鲜就用 core，否则回退源码
 #   ./run.sh --core                   # 强制从 _eikonal-fasl/eikonal.core 启动（没有就报错）；
 #                                      # 先跑 sbcl --non-interactive --load dev/make-core.lisp
@@ -44,11 +45,13 @@ fi
 : "${EIKONAL_RUN:=1}"
 : "${EIKONAL_CHAT:=1}"
 : "${EIKONAL_CHAT_PROFILE:=standard}"
-# 包系统默认开；自动加载只装 selected 里显式选中的包（包系统自己的默认）。
-# `:all` 会递归加载本目录下所有运行时包 + :requires，冷启动会多几十秒；需要时显式开：
-#   EIKONAL_PACKAGE_AUTO_LOAD=all ./run.sh
+# 包系统默认开，自动加载模式默认 all：本目录（EIKONAL_DIRECTORY / EIKONAL_PACKAGE_PATH）
+# 下所有带清单的运行时包 + 递归 :requires 都装进来。冷启动会多几十秒；要更快或只装
+# selected 里显式选中的包，显式覆盖：
+#   EIKONAL_PACKAGE_AUTO_LOAD=selected ./run.sh
+#   EIKONAL_PACKAGE_AUTO_LOAD=none ./run.sh
 : "${EIKONAL_PACKAGES:=1}"
-: "${EIKONAL_PACKAGE_AUTO_LOAD:=selected}"
+: "${EIKONAL_PACKAGE_AUTO_LOAD:=all}"
 export EIKONAL_RUN EIKONAL_CHAT EIKONAL_CHAT_PROFILE
 export EIKONAL_PACKAGES EIKONAL_PACKAGE_AUTO_LOAD
 

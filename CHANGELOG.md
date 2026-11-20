@@ -5,6 +5,14 @@
 
 ## 未发布
 
+- **默认包加载改为 all**（2026-11-20）：`run.sh` 默认 `EIKONAL_PACKAGE_AUTO_LOAD=all`，
+  把 `EIKONAL_DIRECTORY` / `EIKONAL_PACKAGE_PATH` 下所有带清单的运行时包
+  （markdown/math/image/link/smex/eikon/latex/ebib/pdf）递归加载；`selected` / `none`
+  仍可显式覆盖。冷启动会多加载这些系统；`EIKONAL_RUN=0` 只做构建/加载校验，不受影响。
+  文档同步 README、package-system、status、image、architecture 与 auto-load 审计注释。
+  自检：`./run.sh`（离屏）启动输出 `PACKAGES-STARTUP mode=ALL loaded=9`；
+  `check-auto-load` 的 selected/all/none 分支仍按显式模式运行。
+
 - **tree 页面 / 只读 / 粘贴 / 代码块光标的一组收口**（2026-11-20）：
   - `SESSION-EDIT` 的 `:INSERT-NODES` 不再绕过只读与 mode 可编辑门。粘贴到只读
     `.eikon` 页面现在报 `:DOCUMENT.READ-ONLY`，正文不动；逐节点能力仍可按操作跳过。
@@ -66,6 +74,7 @@
   `EIKONAL_RUN=0` 在 core 新鲜时约 **4.9s**（同样的 warm fasl）。
   - `run.sh` 默认 `EIKONAL_PACKAGE_AUTO_LOAD=selected`（包系统自己的默认），
     `:all` 改为显式开关；`:all` 会递归加载工作区所有运行时包，冷启动多几十秒。
+    （2026-11-20 晚些按用户要求把默认改回 `all`，见顶部条目。）
   - `run.sh` 的 core AUTO 只用于 `EIKONAL_RUN=0`；开窗一律源码。core 与 SDL/CLIM
     frame 的 foreign 指针不兼容，恢复后开窗会 MEMORY-FAULT（2026-11-20 实测），
     `--core` 开窗会提示并回退源码。

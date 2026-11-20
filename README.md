@@ -19,17 +19,17 @@ GUI 只是它的投影；设计目标上，`.md` / `.eikon` 是同一套 documen
 SDL2 运行库（Debian：`sudo apt-get install libsdl2-dev`）。
 
 ```sh
-./run.sh                          # 开窗 + harness 标准档 + selected 包（默认，源码）
+./run.sh                          # 开窗 + harness 标准档 + 本目录全部运行时包（默认，源码）
 EIKONAL_RUN=0 ./run.sh            # 只构建与加载校验，不开窗
 EIKONAL_PACKAGES=0 ./run.sh       # 完全不加载包系统/任何包
-EIKONAL_PACKAGE_AUTO_LOAD=all ./run.sh  # 递归加载所有运行时包（冷启动慢，按需开）
+EIKONAL_PACKAGE_AUTO_LOAD=selected ./run.sh  # 只加载 selected.sexp（更快）
 EIKONAL_CHAT=0 ./run.sh           # 不加载聊天后端
 EIKONAL_CHAT_PROFILE=minimal ./run.sh
 EIKONAL_DIRECTORY=/tmp ./run.sh   # 换默认目录（默认是工作区根）
 ./run.sh --core                   # 仅建议给 EIKONAL_RUN=0；开窗会因 SDL foreign 指针回退源码
                                   # 先跑 sbcl --non-interactive --load dev/make-core.lisp
                                   # 会先预检；core 过期/损坏则打印原因并回退源码
-./run.sh --source                 # 强制源码（warm 约 7–10s）
+./run.sh --source                 # 强制源码（selected 档 warm 约 7–10s；默认 all 更久）
 ```
 
 `EIKONAL_RUN` / `EIKONAL_CHAT` / `EIKONAL_CHAT_PROFILE` / `EIKONAL_PACKAGE_AUTO_LOAD`
@@ -72,13 +72,15 @@ AUTO core（core 新鲜才用），**开窗一律源码**——core 与 SDL/CLIM
 初始化/清理）是另一层。归档只支持本地目录（内置归档只含 `code/themes/`，另有用户归档与
 `EIKONAL_PACKAGE_ARCHIVE_PATH`）；安装目录是 `~/.eikonal.d/packages/<名字>-<版本>/`。
 
-默认启动加载包运行时并按 `EIKONAL_DIRECTORY` 发现带 `eikonal-package.sexp` 的
-`eikonal.*` 包，递归满足依赖。开关：
+默认 `AUTO_LOAD=all`：按 `EIKONAL_DIRECTORY` / `EIKONAL_PACKAGE_PATH` 发现所有带
+`eikonal-package.sexp` 的 `eikonal.*` 包，递归满足依赖并全部加载。冷启动会多几十秒；
+只想要 selected 或完全不加载时显式覆盖：
 
 ```sh
 EIKONAL_PACKAGES=0 ./run.sh                 # 包系统都不加载
 EIKONAL_PACKAGE_AUTO_LOAD=none ./run.sh     # 加载包系统，但不自动加载包
-EIKONAL_PACKAGE_AUTO_LOAD=selected ./run.sh # 只加载 selected.sexp
+EIKONAL_PACKAGE_AUTO_LOAD=selected ./run.sh # 只加载 selected.sexp（更快）
+EIKONAL_PACKAGE_AUTO_LOAD=all ./run.sh      # 默认：本目录所有运行时包
 EIKONAL_PACKAGE_PATH=/some/dir ./run.sh     # 换包发现目录
 ```
 

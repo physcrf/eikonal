@@ -1,4 +1,4 @@
-;;; 默认包自动加载：selected 只带依赖，all 发现本目录运行时包，禁用跳过。
+;;; 包自动加载：all 发现本目录运行时包（默认档），selected 只带依赖，禁用跳过。
 ;;; 不进核心 --full；由 make packages 在跨包审计后调用。
 (cl:in-package #:cl-user)
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))

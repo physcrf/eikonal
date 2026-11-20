@@ -384,7 +384,7 @@ ASDF，也不接管编译：
 - 安装先复制到暂存目录并校验，全部成功才移入
   `~/.eikonal.d/packages/<name>-<version>/`，失败回滚；
 - 装完登记 ASDF `.asd` 与运行时清单，但包仍是 `:declared`，要 `package-load` 才加载；
-- 启动时可按 `auto-load.sexp` 的 `:none` / `:selected` / `:all` 自动加载；
+- 启动时默认 `:all`（本目录所有运行时包），也可按 `auto-load.sexp` 的 `:none` / `:selected` 自动加载；
 - `M-x list-packages` 是可标记包菜单，支持批量安装/删除/升级；
 - 删除拒绝有依赖者的包，且只摘注册与安装目录（ASDF 没有 unload）。
 

@@ -1,14 +1,15 @@
 ;;; 启动时的包初始化与自动加载。
 ;;;
-;;; 默认只加载 selected 里显式安装、且没有被禁用的运行时包。模式可配置为
-;;; :none / :selected / :all，落在 <package-directory>/auto-load.sexp。
+;;; 默认加载所有已发现的运行时包（:all）；也可配置为 :none / :selected，
+;;; 落在 <package-directory>/auto-load.sexp。
 (cl:in-package #:eikonal.package)
 
-(defparameter *package-auto-load-mode* :selected
+(defparameter *package-auto-load-mode* :all
   "启动时自动加载哪些包：:none / :selected / :all。
 
-:selected 只加载 `*PACKAGE-SELECTED-PACKAGES*` 里的显式安装包；:all 加载所有已安装的
-运行时包；:none 只做 package-initialize。禁用状态仍然优先。")
+默认 :all：加载所有已发现的运行时包（含 EIKONAL_DIRECTORY / EIKONAL_PACKAGE_PATH 下的
+同级 checkout），并递归满足 :requires；:selected 只加载 `*PACKAGE-SELECTED-PACKAGES*`
+里的显式安装包；:none 只做 package-initialize。禁用状态仍然优先。")
 
 (defparameter *package-auto-load-state-loaded-p* nil)
 
@@ -112,7 +113,7 @@
   "启动入口：初始化已安装表，再按配置自动加载包。
 
 由编辑器启动时在装载 init-file 之后调用；包系统没被加载时不会被调用。
-环境变量 `EIKONAL_PACKAGE_AUTO_LOAD` 可临时覆盖 :none/:selected/:all。
+默认模式是 :all；环境变量 `EIKONAL_PACKAGE_AUTO_LOAD` 可临时覆盖 :none/:selected/:all。
 "
   (when *package-startup-done-p*
     (return-from package-startup nil))
