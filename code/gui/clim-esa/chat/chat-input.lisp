@@ -1,4 +1,4 @@
-;;; 聊天输入：当前页面正文、读一行、输入框、输入历史与发送。
+;;; 聊天输入：读一行、输入框、输入历史与发送（当前页面正文见 CHAT-PAGE）。
 ;;;
 ;;; 从 chat.lisp 拆出来：输入走编辑器现成的命令循环，和对话排版是两件事。
 ;;; 状态行 / 排队刷新在 chat-status.lisp、命令表在 chat-commands.lisp，本文件先声明
@@ -12,79 +12,6 @@
          ;; 定义在 CHAT-COMMANDS.LISP（本文件之后加载），汉字/IME 输入的路要用它
          ;; 判断「字现在该给输入框还是编辑区」。
          (ftype (function (t) t) chat-input-focused-p))
-
-;;; ---------------------------------------------------------------------------
-;;; 当前页面的正文：随回合带给 AI 的那一块
-;;; ---------------------------------------------------------------------------
-;;;
-;;; 两条门槛，缺一不附：
-;;;
-;;;   1. **只有当前页面**（PRESENT-BUFFER）那一块。别的标签页的正文一律不传给 AI ——
-;;;      会话有可能被好几块标签页共用（挂在同一个锚点目录下），但那不代表它们的正文该
-;;;      一起送出去。
-;;;   2. 只有**跟盘上那份不一样**的（BUFFER-MODIFIED-P）：还没落盘的临时缓冲区，或者
-;;;      打开的文件改了还没保存。刚落盘的文件不附 —— AI 的工作目录就是它的锚点目录，
-;;;      要看那份就自己去读（`cat`）；附一份一样的只是白占地方。改了就必须附，否则 AI
-;;;      按盘上那份旧的回答，等于骗人。
-;;;
-;;; 空白正文也不附。附上去之后由 CHAT 的 CHAT-ATTACH-CONTEXT 去重（同一段不重复堆进
-;;; 会话历史）。
-
-(defun current-page-label (buffer)
-  "这一段正文在给模型的那句话里叫什么：缓冲区名字；有改动而盘上还是旧的，就点明
-「还没保存」—— 不然模型会以为自己看到的就是盘上那份。"
-  (let ((name (utils:name buffer)))
-    (if (buffer-file buffer)
-        (format nil "~a，改动还没保存" name)
-        name)))
-
-(defun editor-page-buffer (frame)
-  "编辑器那一块当前页面的缓冲区：**聊天输入框不算**（见 GUI.LISP 的 EDITOR-WINDOW）。
-
-「随回合带给 AI 的正文」「面板跟着哪个标签页」问的都是它 —— 人把字交给输入框之后，
-这两件事不该跟着变。"
-  (let ((window (editor-window frame)))
-    (and window (buffer-of-pane window))))
-
-(defun buffer-object-bearing-p (buffer)
-  "BUFFER 里有没有公式/富文本/图片这类非纯文本元素。
-只决定随回合发给模型用原文还是 DOCUMENT-FORM。"
-
-  (if (typep buffer 'eikonal.document:document)
-      (base:text-document-has-objects-p buffer)
-      (some (lambda (element)
-              (not (or (stringp element) (eq element :line))))
-            (base:document-of-buffer buffer))))
-
-(defun buffer-ai-text (buffer)
-  "把 BUFFER 的正文写成模型能理解的一段文本。
-
-纯文本给原文；含对象时给 `.eikon` 的可运行形式（带包名的真构造函数 + 真参数），
-与存盘用的是同一个 DOCUMENT-FORM —— 模型因此看得到 `(make-rich-text "bold" :ink …)`
-或 `(make-math-formula '(= x 1))`，而不是 `#<FORMULA …>`。
-"
-  (if (buffer-object-bearing-p buffer)
-      (with-output-to-string (out)
-        (let ((*package* (find-package '#:cl-user))
-              (*print-readably* t)
-              (*print-pretty* t)
-              (*print-case* :downcase))
-          (prin1 (base:document-form (base:document-of-buffer buffer)) out)))
-      (base:buffer-text buffer)))
-
-(defun current-page-context (frame)
-  "当前页面那一块要随回合带给 AI 的正文；不该附就给 NIL。
-
-返回两个值：正文与它的名字（写在给模型的那句话里）。判定见本节开头那两条门槛。"
-  ;; **问编辑器那一块，不问 PRESENT-WINDOW**：发送那一刻字正打在输入框里，当前窗格是
-  ;; 输入框，而它不是我正在编辑的那个页面 —— 那正是我发出去的这句话本身。所以页面
-  ;; 指的是编辑区那一块（见 GUI.LISP 的 EDITOR-WINDOW）。
-  (let ((buffer (editor-page-buffer frame)))
-    (when (and buffer
-               (base:buffer-modified-p buffer))
-      (let ((text (buffer-ai-text buffer)))
-        (when (plusp (length (string-trim '(#\Space #\Tab #\Newline #\Return) text)))
-          (values text (current-page-label buffer)))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 读一行、发出去

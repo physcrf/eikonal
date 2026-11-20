@@ -33,7 +33,7 @@
   "document 能力的全部关键字；见 `+DOCUMENT-OPERATION-CAPABILITIES+`。
 
 能力用关键字表示，surface 与命令只问关键字，不认具体 mode 类，于是 text / markdown
-/ eik 三档可以只在能力集合上不同。")
+/ eikon 三档可以只在能力集合上不同。")
 
 (defparameter +default-document-capabilities+
   '(:text.edit :selection :copy)
@@ -109,7 +109,7 @@ core 只知道通用的 `:INLINE.OBJECT`，不再硬编码 :LINK / :IMAGE。"
   (:documentation
    "按 MODE 把 SOURCE 解析成 document；PATH 给需要看后缀/目录的 codec。
 
-默认是纯文本：文本 run + line-break。markdown / eik 特化它。"))
+默认是纯文本：文本 run + line-break。markdown / eikon 特化它。"))
 
 (defgeneric mode-serialize-document (mode document &key path)
   (:documentation

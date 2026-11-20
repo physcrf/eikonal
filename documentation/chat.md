@@ -33,6 +33,9 @@
   `C-x l` 列出并切回任意一条（见 §2.1）。
 - 会话落盘在状态目录（`EIKONAL_STATE_DIR`），**按工作区分层**（见 §2.2）。
 - 随回合带给模型的只有**当前页面正文**，且只在它跟盘上那份不一样时带；别的标签页不传。
+  当前页面可以是缓冲区，也可以是 `.md` / `.eikon` 的 tree document：`CURRENT-PAGE-CONTEXT`
+  从编辑区的 session 取文档，树文档走 mode codec（`SESSION-SERIALIZE`）序列化，不再只问
+  `EDITOR-PAGE-BUFFER`。
 
 ### 2.1 一个工作区挂一串对话
 
@@ -381,9 +384,11 @@ harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标 
 - `EIKONAL_CHAT_MODE=editor-read|editor-act|runtime-read|runtime-dev`：动作空间档，装树
   时按档裁**运行时工具面**（代码里仍叫 platform 工具）（默认 `editor-act`；空/未设也是它；非法值报错）。
   - `editor-read` 11 个只读编辑器工具；`editor-act` 15 个（+ edit/call-command/undo/redo）；
-    `runtime-read` 21 个（11 + 7 个只读 `lisp-*` + `image-status` + `inspect` + `eval-log`，**没有** `editor-edit`）；
-    `runtime-dev` 38 个（显式开启；`lisp-eval` / `eval-batch` / `lisp-load-*` / `lisp-compile`
-    默认逐次审批，选中「本会话内允许」后本会话不再问；`run-audit` 在 child 里跑审计）。
+    `runtime-read` 24 个（11 + 13 个只读工具：10 个 `lisp-*` + `image-status` + `inspect` +
+    `eval-log`；**没有** `editor-edit` 与 `lisp-compile-file`）；
+    `runtime-dev` 38 个（显式开启；`lisp-eval` / `eval-batch` / `lisp-load-*` /
+    `lisp-compile` / `lisp-compile-file` 默认逐次审批，选中「本会话内允许」后本会话
+    不再问；`run-audit` 在 child 里跑审计）。
   - **模式是部署级**：一个工作目录一棵树，改环境变量对已经装好的树不生效——要关掉 agent、
     等树回收或显式拆树之后重新装树。模式不是沙箱：harness 自带的 `bash` / `read` /
     `write` 仍在，写边界仍是沙箱与审批。

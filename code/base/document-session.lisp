@@ -116,7 +116,7 @@ NIL，界面层给 document-surface-pane 加方法。")
 (defclass document-session ()
   ((%document :initarg :document :reader session-document)
    (%mode :initarg :mode :initform nil :reader session-mode)
-   ;; :BUFFER = 缓冲区是源码真相（txt/md）；:TREE = document 是真相（eik）；
+   ;; :BUFFER = 缓冲区是源码真相（txt/md）；:TREE = document 是真相（.md/.eikon）；
    ;; :BUILDER = 只读的会话/帮助/转录文档。
    (%backend :initarg :backend :initform :tree
              :type (member :buffer :tree :builder)
@@ -177,22 +177,19 @@ MODE 缺省取 `BUFFER-MODE`；没有模式时是 fundamental。缓冲区本来�
 只读面板也要能选区和复制；`MODE-DOCUMENT-EDITABLE-P` 不该把这两种操作也挡掉。"
   (member operation '(:select :copy) :test #'eq))
 
-(defun ensure-document-operation (session operation &key node)
-  "确认 SESSION 的 mode 允许 OPERATION（给了 NODE 时也允许这个节点）。
+(defun ensure-document-editable (session operation &key node)
+  "确认 SESSION 现在允许写 OPERATION：只读状态与 mode 可编辑性两道门。
 
-先看只读，再看能力，两种拒绝都报 `DOCUMENT-OPERATION-NOT-ALLOWED`：只读的
-CAPABILITY 是 `:DOCUMENT.READ-ONLY`，其余是操作或节点真正需要的能力。这个函数
-不打开事务，所以它报错时 document 一定没变。
-
-`:SELECT` / `:COPY` 不改变 document，只受能力集合约束，不受“可编辑”门限制 ——
-否则只读面板既不能选也不能复制，与 roadmap §3.1 矛盾。"
+`:SELECT` / `:COPY` 不改变 document，不受这两道门限制。这个函数不打开事务，所以它
+报错时 document 一定没变。`SESSION-EDIT` 的每个写操作都要先过这里；`INSERT-NODES`
+可以跳过逐节点的 mode 能力检查，但不能跳过只读。"
   (let ((mode (session-mode session)))
     (unless (or (document-operation-read-only-p operation)
                 (and (not (session-read-only-p session))
                      (mode-document-editable-p mode)))
       ;; 只读是「这一层不让写」，不是 mode 的能力边界：给一个显式的恢复项
-      ;; `:allow-once`，人/agent 决定这次是否按可编辑处理。mode 能力检查（下面那条）
-      ;; 没有恢复项 —— 那是边界，不是状态。
+      ;; `:allow-once`，人/agent 决定这次是否按可编辑处理。mode 能力检查（见
+      ;; ENSURE-DOCUMENT-OPERATION）没有恢复项 —— 那是边界，不是状态。
       (restart-case
           (error 'document-operation-not-allowed
                  :mode mode
@@ -202,6 +199,19 @@ CAPABILITY 是 `:DOCUMENT.READ-ONLY`，其余是操作或节点真正需要的�
         (:allow-once ()
           :report "这一次按可编辑处理（绕过只读状态）"
           nil)))
+    t))
+
+(defun ensure-document-operation (session operation &key node)
+  "确认 SESSION 的 mode 允许 OPERATION（给了 NODE 时也允许这个节点）。
+
+先看只读，再看能力，两种拒绝都报 `DOCUMENT-OPERATION-NOT-ALLOWED`：只读的
+CAPABILITY 是 `:DOCUMENT.READ-ONLY`，其余是操作或节点真正需要的能力。这个函数
+不打开事务，所以它报错时 document 一定没变。
+
+`:SELECT` / `:COPY` 不改变 document，只受能力集合约束，不受“可编辑”门限制 ——
+否则只读面板既不能选也不能复制，与 roadmap §3.1 矛盾。"
+  (ensure-document-editable session operation :node node)
+  (let ((mode (session-mode session)))
     (unless (mode-allows-operation-p mode operation :node node)
       (error 'document-operation-not-allowed
              :mode mode

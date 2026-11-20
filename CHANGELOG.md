@@ -5,6 +5,25 @@
 
 ## 未发布
 
+- **tree 页面 / 只读 / 粘贴 / 代码块光标的一组收口**（2026-11-20）：
+  - `SESSION-EDIT` 的 `:INSERT-NODES` 不再绕过只读与 mode 可编辑门。粘贴到只读
+    `.eikon` 页面现在报 `:DOCUMENT.READ-ONLY`，正文不动；逐节点能力仍可按操作跳过。
+  - `.md` / `.eikon` tree document 重新进入「当前页面」：聊天随回合附正文、M-x
+    `save-buffer` / `write-file`、`C-x C-q`、平台 `page-root` / 「页面有文件」条件
+    都走 session，不再只问 buffer。`CURRENT-PAGE-CONTEXT` 用 mode codec 序列化树文档；
+    M-x 保存与 `C-x C-s` 走同一条 `com-document-editor-save`。
+  - 代码块行首回车的光标按清理后的子节点表算，不再落到上一行行尾。
+  - 带注解片段的粘贴在插入的同一事务里投影注解；`C-_` 一次撤掉正文与样式，run 内/
+    行尾插入不再把注解贴到行首。
+  - `eval-compile-file` 的 `:package` 真正绑定到编译/加载；`audit-support` 失败现场
+    dump 的 `FOCUS-TARGET` 调用补上 `funcall`。
+  - 自检（按 2026-11-16 的规矩未跑全量门禁）：`EIKONAL_RUN=0 ./run.sh` → BUILD-OK；
+    `check-document-model` 229、`check-document-capabilities` 91、
+    `check-block-edit-fuzz` 109、`check-kill-ring` 87、`check-chat` 72、
+    `check-chat-input` 77、`check-chat-composer-bar` 54、`check-main-surface` 145、
+    `check-eval-agent` 23、`check-document-editor-window` 21 全绿；
+    style / file-size / error-swallowing / doc-facts 绿。
+
 - **首次开 harness 树不再把 ASDF 编译输出画进聊天面板**（2026-11-20）：
   第一个回合才 boot harness deployment，`quickload` 的 `; compiling file ...` 会
   顺着窗口进程的 stdout 进到 CLIM pane，界面被 fasl 行冲掉、状态栏被挤到中间。

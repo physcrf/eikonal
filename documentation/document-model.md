@@ -163,6 +163,9 @@ annotation 是「文档范围内的属性」，与 Emacs text properties 类似�
   空节点的 replace 都不开事务、不前进 revision、不通知、不进 undo，也不清 redo。
 - 命令级事务把 document 的原始编辑（insert/delete/replace、注解）的逆操作记进同一个
   事务；成功提交，**出错也提交已完成部分**（`COMMIT-ON-ERROR`），保证部分编辑仍可撤销。
+- 所有写操作（含 `:INSERT-NODES` 的粘贴）先过 `SESSION-EDIT` 的只读 / mode 可编辑门；
+  `:INSERT-NODES` 只跳过逐节点能力，不跳过只读。粘贴的正文与注解在同一事务里，
+  `C-_` 一次撤掉两者。
 - 连续打字的命令在 document 撤销栈里合并；两个打字命令（`COM-INSERT-ITEM` /
   `COM-DOCUMENT-EDITOR-INSERT`）都算，换行不算。`C-_` / `C-?` 只走
   `DOCUMENT-UNDO` / `REDO`（没有第二套历史）。
@@ -213,6 +216,8 @@ annotation 是「文档范围内的属性」，与 Emacs text properties 类似�
 - `C-c C-y` 打开查看器，点来源跳回原缓冲区/模式/位置。
 - 系统剪贴板仍只走纯文本；`C-M-y` 把系统剪贴板的纯文本粘到**当前编辑面**（tree / buffer 都走
   session，只读面拒绝），`C-y` 在环里没有「别处刚复制」的文本时也优先用系统剪贴板（2026-11-17）。
+- `C-y` 的片段粘贴保留节点与注解：tree backend 按 `session-edit` 返回的插入路径/偏移
+  平移注解，run 内与行尾插入都不再贴到行首；插入与注解同一事务，`C-_` 一次撤。
 
 ## 4. GUI / Renderer
 

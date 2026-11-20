@@ -43,7 +43,9 @@ buffer→document 的适配层。
    `call-with-document-command-transaction` 包住命令；命令里的
    `document-insert/delete/replace` 都进同一事务。
 2. **命令只走 document 协议。** 不直接调用 editor 的原始 item 写；需要能力检查时走
-   `session-edit`（模式允许什么操作由它判断）。
+   `session-edit`（模式允许什么操作由它判断）。所有写操作——包括 `:INSERT-NODES`
+   的粘贴——先过只读与 mode 可编辑门；`:INSERT-NODES` 可以跳过逐节点能力，但不能
+   跳过只读。
 3. **正文只有一个写者。** `document-insert` / `document-delete` /
    `document-replace`；`text-buffer` 的行索引在 document 编辑后增量维护，没有中间
    adapter。
@@ -116,7 +118,7 @@ raw 写」升级成「静态扫 + 运行时逐条数事务」。
   text-run 内部**（光标就在那里），行内位置翻译成行编辑；纯文本写出按行补换行。
 - `simple-document` / tree document：块与行内对象都是节点；`.md` / `.eikon` 用它。
   位置可以落在 `text-run` 内部（与 text-buffer 同一份契约）：编辑层把 run 拆成
-  prefix/suffix 再替换，并按 run 内规则重映射注解（见 `simple-document.lisp` 的
+  prefix/suffix 再替换，并按 run 内规则重映射注解（见 `simple-document-edit.lisp` 的
   `%simple-insert-in-run` / `%simple-delete-span`）。位置落在非文本节点上时 offset
   必须为 0，越界仍报 `document-boundary-error`。
 

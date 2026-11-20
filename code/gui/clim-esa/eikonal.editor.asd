@@ -158,7 +158,9 @@
                ;; 用户消息 / 实时思考 / Markdown / 代码块 / 标题，见 chat-render.lisp
                (:file "chat/chat-render")
                ;; 缓冲区窗格的富文本视图：把对话排成带样式的行（Markdown、代码卡、
-               ;; 当前页面正文、读一行、输入框、历史与发送，见 chat-input.lisp
+               ;; 当前页面正文（buffer 或 tree document），从 chat-input 拆出。
+               (:file "chat/chat-page")
+               ;; 读一行、输入框、历史与发送，见 chat-input.lisp
                (:file "chat/chat-input")
                ;; 输入框的失效接口（:line / :text / :focus），从 chat-input 拆出（ratchet）。
                (:file "chat/chat-input-invalidate")

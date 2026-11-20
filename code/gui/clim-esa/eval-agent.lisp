@@ -157,8 +157,9 @@ so names after it intern where the file says they do."
 Warnings are collected as (:CLASS :MESSAGE :SEVERITY) entries instead of
 landing on a terminal an agent cannot see.  DEFINITIONS is scanned from the
 source, so it is available even when compilation fails.  When LOAD is true the
-fasl is loaded after a successful compile, and PACKAGE is bound while loading."
-  (declare (ignore package))
+fasl is loaded after a successful compile.  PACKAGE is bound as the reader's
+package for the compile (and for the load), so a file without IN-PACKAGE still
+reads its unqualified symbols where the caller asked."
   (let ((path (handler-case (uiop:ensure-pathname path) (error () nil)))
         (start (get-internal-real-time))
         (warnings '())
@@ -199,6 +200,8 @@ fasl is loaded after a successful compile, and PACKAGE is bound while loading."
                        (with-output-to-string (stream)
                          (let ((*standard-output* stream)
                                (*error-output* stream)
+                               (*package* (or (and package (find-package package))
+                                              *package*))
                                (*compile-verbose* nil)
                                (*compile-print* nil))
                            (handler-bind
@@ -220,7 +223,10 @@ fasl is loaded after a successful compile, and PACKAGE is bound while loading."
                                      warnings-p compile-warnings-p
                                      failure-p compile-failure-p)
                                (when (and load fasl-path (not failure-p))
-                                 (load fasl-path :external-format :utf-8)
+                                 (let ((*package* (or (and package
+                                                          (find-package package))
+                                                      *package*)))
+                                   (load fasl-path :external-format :utf-8))
                                  (setf loaded t)))))))
                  (finish (if failure-p :failed :ok)
                          :warnings-p (and warnings-p t)

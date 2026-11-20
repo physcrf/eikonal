@@ -184,6 +184,8 @@ scratch 默认格式。每个记录「看到现象 → 定位到行」的耗时�
   `:lisp-apropos` / `:lisp-find-definition` / `:lisp-disassemble`；harness 注册
   `lisp-compile-file` / `lisp-apropos` / `lisp-find-definition` / `lisp-disassemble`
   四个工具；`lisp-eval` 加 `package` 参数。主 AI 环路因此不经过 socket。
+- `eval-compile-file` 的 `:package` 在编译/加载时绑定 `*package*`（文件没有
+  `in-package` 时按调用方给的包读）；`:compile-file` 与镜像内 `lisp-compile-file` 都使用它。
 - `check-eval-agent`（headless）：22 项全绿，含编译警告/定义/加载、五类内省、
   session 跨调用 package、镜像内 platform 查询、客户端 `--compile --json` /
   `--describe` / `--macroexpand` / `--find-definition` / `--history` / `--json`。

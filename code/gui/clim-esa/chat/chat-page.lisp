@@ -1,0 +1,115 @@
+;;; CHAT-PAGE --- 当前页面正文（随回合带给 AI）。
+;;;
+;;; 从 CHAT-INPUT 拆出（文件大小 ratchet）：页面可以是 BUFFER，也可以是 `.md` /
+;;; `.eikon` 的 TREE-DOCUMENT；判断只有一个入口 EDITOR-PAGE-SESSION。
+(cl:in-package #:eikonal.editor.base)
+
+;;; ---------------------------------------------------------------------------
+;;; 当前页面的正文：随回合带给 AI 的那一块
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 两条门槛，缺一不附：
+;;;
+;;;   1. **只有当前页面**（PRESENT-BUFFER）那一块。别的标签页的正文一律不传给 AI ——
+;;;      会话有可能被好几块标签页共用（挂在同一个锚点目录下），但那不代表它们的正文该
+;;;      一起送出去。
+;;;   2. 只有**跟盘上那份不一样**的（BUFFER-MODIFIED-P / TREE-DOCUMENT-MODIFIED-P）：
+;;;      还没落盘的临时缓冲区，或者打开的文件改了还没保存。刚落盘的文件不附 ——
+;;;      AI 的工作目录就是它的锚点目录，
+;;;      要看那份就自己去读（`cat`）；附一份一样的只是白占地方。改了就必须附，否则 AI
+;;;      按盘上那份旧的回答，等于骗人。
+;;;
+;;; 空白正文也不附。附上去之后由 CHAT 的 CHAT-ATTACH-CONTEXT 去重（同一段不重复堆进
+;;; 会话历史）。
+
+(defun current-page-label (page)
+  "这一段正文在给模型的那句话里叫什么：页面名字；有改动而盘上还是旧的，就点明
+「还没保存」—— 不然模型会以为自己看到的就是盘上那份。
+
+PAGE 可以是缓冲区，也可以是 `.md` / `.eikon` 的 tree document。
+"
+  (cond
+    ((typep page 'base:tree-document)
+     (format nil "~a，改动还没保存"
+             (or (base:document-pathname page) "未命名文档")))
+    (t
+     (let ((name (utils:name page)))
+       (if (buffer-file page)
+           (format nil "~a，改动还没保存" name)
+           name)))))
+
+(defun editor-page-buffer (frame)
+  "编辑器那一块当前页面的缓冲区：**聊天输入框不算**（见 GUI.LISP 的 EDITOR-WINDOW）。
+
+没有缓冲区时（`.md` / `.eikon` 的 tree 页面）给 NIL；需要页面本身时用
+`EDITOR-PAGE-SESSION` / `EDITOR-PAGE-DOCUMENT`，不要再从这个名字推断「没有页面」。
+"
+  (let ((window (editor-window frame)))
+    (and window (buffer-of-pane window))))
+
+(defun editor-page-session (frame)
+  "编辑器那一块当前页面的 session（tree document 或 buffer）；没有给 NIL。"
+  (let ((window (editor-window frame)))
+    (and window (document-surface-session window))))
+
+(defun editor-page-document (frame)
+  "编辑器那一块当前页面的 document（tree document 或 buffer）；没有给 NIL。"
+  (let ((session (editor-page-session frame)))
+    (and session (base:session-document session))))
+
+(defun buffer-object-bearing-p (buffer)
+  "BUFFER 里有没有公式/富文本/图片这类非纯文本元素。
+只决定随回合发给模型用原文还是 DOCUMENT-FORM。"
+
+  (if (typep buffer 'eikonal.document:document)
+      (base:text-document-has-objects-p buffer)
+      (some (lambda (element)
+              (not (or (stringp element) (eq element :line))))
+            (base:document-of-buffer buffer))))
+
+(defun buffer-ai-text (buffer)
+  "把 BUFFER 的正文写成模型能理解的一段文本。
+
+纯文本给原文；含对象时给 `.eikon` 的可运行形式（带包名的真构造函数 + 真参数），
+与存盘用的是同一个 DOCUMENT-FORM —— 模型因此看得到 `(make-rich-text "bold" :ink …)`
+或 `(make-math-formula '(= x 1))`，而不是 `#<FORMULA …>`。
+"
+  (if (buffer-object-bearing-p buffer)
+      (with-output-to-string (out)
+        (let ((*package* (find-package '#:cl-user))
+              (*print-readably* t)
+              (*print-pretty* t)
+              (*print-case* :downcase))
+          (prin1 (base:document-form (base:document-of-buffer buffer)) out)))
+      (base:buffer-text buffer)))
+
+(defun current-page-context (frame)
+  "当前页面那一块要随回合带给 AI 的正文；不该附就给 NIL。
+
+返回两个值：正文与它的名字（写在给模型的那句话里）。判定见本节开头那两条门槛。"
+  ;; **问编辑器那一块，不问 PRESENT-WINDOW**：发送那一刻字正打在输入框里，当前窗格是
+  ;; 输入框，而它不是我正在编辑的那个页面 —— 那正是我发出去的这句话本身。所以页面
+  ;; 指的是编辑区那一块（见 GUI.LISP 的 EDITOR-WINDOW）。
+  ;;
+  ;; `.md` / `.eikon` 是 tree document，不是缓冲区；这里以前只问
+  ;; EDITOR-PAGE-BUFFER，于是打开树文档时 AI 永远拿不到当前页面（按盘上旧内容答）。
+  (let* ((session (editor-page-session frame))
+         (document (and session (base:session-document session))))
+    (cond
+      ((typep document 'base:buffer)
+       (when (base:buffer-modified-p document)
+         (let ((text (buffer-ai-text document)))
+           (when (plusp (length (string-trim '(#\Space #\Tab #\Newline #\Return)
+                                             text)))
+             (values text (current-page-label document))))))
+      ((typep document 'base:tree-document)
+       (when (with-noted-errors ("current-page-context:modified")
+               (base:tree-document-modified-p document))
+         (let ((text (with-noted-errors ("current-page-context:serialize")
+                       (base:session-serialize session))))
+           (when (and text
+                      (plusp (length (string-trim '(#\Space #\Tab #\Newline #\Return)
+                                                  text))))
+             (values text (current-page-label document))))))
+      (t nil))))
+

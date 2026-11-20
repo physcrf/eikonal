@@ -143,9 +143,11 @@ OWNER 标成 SESSION，SESSION-UNDO 据此判断能不能撤全局栈顶。"
                          &key range nodes attributes)
   (declare (ignore attributes))
   ;; 能力检查在最前：被拒绝的操作连位置都不读，更不会打开事务。
-  ;; :INSERT-NODES 逐节点检查能力（文本/块/对象的操作各不相同）。
-  (unless (eq operation :insert-nodes)
-    (ensure-document-operation session operation))
+  ;; :INSERT-NODES 逐节点检查能力（文本/块/对象的操作各不相同），但只读与
+  ;; mode 可编辑性不能跳过 —— 粘贴是写操作，只读页面也必须拒绝。
+  (if (eq operation :insert-nodes)
+      (ensure-document-editable session operation)
+      (ensure-document-operation session operation))
   (unless (member operation '(:insert-text :delete-text :replace-text
                               :insert-object :insert-block :insert-nodes)
                   :test #'eq)

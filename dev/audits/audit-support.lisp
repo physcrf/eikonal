@@ -100,7 +100,8 @@ runner 逐个 LOAD 成员时也是各自的名字。"
                                              frame)))
           :focus (and frame
                       (ignore-errors
-                        (let* ((target ((find-symbol "FOCUS-TARGET" base) frame))
+                        (let* ((target (funcall (find-symbol "FOCUS-TARGET" base)
+                                                frame))
                                (kind (find-symbol "FOCUS-TARGET-KIND" base))
                                (owner (find-symbol "FOCUS-TARGET-OWNER" base))
                                (pane (find-symbol "FOCUS-TARGET-PANE" base)))

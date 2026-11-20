@@ -103,7 +103,7 @@
 | `toggle-editor` / `toggle-read-only` / `toggle-chat-panel` | `com-toggle-*` | `C-x e` / `C-x C-q` / `ESC` |
 | `return-main-surface` / `toggle-main-document-surface` / `main-line-view-resume-editing` | `com-return-main-surface` / `com-toggle-main-document-surface` / `com-main-line-view-resume-editing` | `C-c C-r` / `C-x C-v` / `ESC`（line view 回 surface；surface 里 `ESC` 是 `toggle-chat-panel`） |
 | `set-font-size` | `com-set-font-size` | `C-+` / `C--` / `C-0` |
-| `save-buffer` | `com-save-buffer` | `C-x C-s`（普通函数改名为 `save-buffer-file`） |
+| `save-buffer` | `com-save-buffer` / `com-document-editor-save` | `C-x C-s`（M-x 省略 `:buffer` 时按主编辑区 session 分派；普通函数改名为 `save-buffer-file`） |
 | `execute-extended-command` | `com-execute-extended-command` | `M-x` |
 | `chat-transcript-buffer` / `new-chat` / `chat-interrupt` … | `com-chat-*` | `C-c C-t` / `C-x n` / `C-c C-c` |
 | `list-chats` | `com-list-chats` | `C-x l`（临时窗口：整页、`q`/`Esc` 关闭即销毁） |
@@ -119,6 +119,11 @@
 | `insert-formula` / `formula-next-empty-slot` / `formula-exit` / `formula-complete-symbol` | 包命令（`eikonal.math`） | `.eikon` `C-c C-m` / `Tab` / `C-c C-]` / `C-c C-\` |
 | `formula-mark-subexpression` / `formula-select-parent` / `formula-add-selection` / `formula-copy-subexpression` / `formula-cut-subexpression` / `formula-paste-subexpression` | 包命令（`eikonal.math`） | `C-c C-@` / `C-c C-A` / `C-c C-+` / `C-c C-a` / `C-c C-x` / `C-c C-v` |
 | `formula-insert-template` / `formula-choose-template` / `formula-insert-symbol` / `formula-choose-symbol` | 包命令（`eikonal.math`） | `C-c C-;` / `C-c C-}` / `C-c C-'` / `C-c C-|` |
+
+`save-buffer` / `write-file` / `toggle-read-only` 的 M-x 入口都按**当前页面**分派：
+省略 `:buffer` 时问主编辑区的 session，`.md` / `.eikon` 的 tree document 与普通缓冲区
+走同一条；显式给 `:buffer` 的脚本/agent 调用仍只作用于那块缓冲区。`C-x C-q` 同时翻
+session 与 tree document / buffer 的只读标志，避免「buffer 已可写、session 还只读」。
 
 这些命令的 M-x 名字、C-h 显示名、按键都已经指向用户命令；旧 `com-*` 仍在镜像里，
 但已标为 `:internal`，用户入口不再列出。

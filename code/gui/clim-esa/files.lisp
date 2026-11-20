@@ -576,10 +576,16 @@ MAKE-FILE-BUFFER，正文是真读进来的。"
                                                        :command-table global-table
                                                        :safety :write :approval :never
                                                        :undo-group nil :agent-callable :conditional
-                                                       :condition "缓冲区必须已有文件")
-    (&key (buffer 'buffer :default (current-buffer)))
-  "用户入口：把当前缓冲区存回它的文件（C-x C-s）。"
-  (com-save-buffer :buffer buffer))
+                                                       :condition "当前页面必须已有文件")
+    (&key (buffer 'buffer :default nil))
+  "用户入口：把当前页面存回它的文件（C-x C-s）。
+
+不给 BUFFER 时问主编辑区的 session，所以 `.md` / `.eikon` 树文档与普通缓冲区走同一
+条；显式给 BUFFER 的 agent/脚本调用仍只作用于那块缓冲区。
+"
+  (if buffer
+      (com-save-buffer :buffer buffer)
+      (com-document-editor-save)))
 
 (define-buffer-command (com-write-file global-table :name "Write file") ()
   "问一个路径把当前缓冲区存过去（另存为，C-x C-w）。"
@@ -591,9 +597,11 @@ MAKE-FILE-BUFFER，正文是真读进来的。"
 
 (eikonal.editor.base:define-user-command (write-file :name "Write file"
                                                        :command-table global-table)
-    (&key (buffer 'buffer :default (current-buffer)))
-  "用户入口：把当前缓冲区另存为（C-x C-w）。"
-  (com-write-file :buffer buffer))
+    (&key (buffer 'buffer :default nil))
+  "用户入口：把当前页面另存为（C-x C-w）；tree document 与缓冲区统一走 session。"
+  (if buffer
+      (com-write-file :buffer buffer)
+      (com-document-editor-write-file)))
 
 ;;; C-x C-f 找文件、C-x C-s 保存、C-x C-w 另存为（Emacs 的老键），C-M-O 打开对象
 ;;; （老规矩：目录与文件同一个入口）。C-x 那一族是**两个手势**，所以直接用 TBL:SET-KEY

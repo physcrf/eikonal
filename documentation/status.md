@@ -1,6 +1,7 @@
 # 当前状态
 
-> 状态：current；最后核对：2026-11-17（0.4.1 已发布；两轮 2026-11-16 审查收口：
+> 状态：current；最后核对：2026-11-20（本轮 tree 页面/只读/粘贴修补；全量门禁数字仍是
+> 2026-11-16 的 143/143。两轮 2026-11-16 审查收口：
 > 空行/列表/水平线/块缩进/代码抬头、smart-case、CJK 避头点、surface 粘贴对象，以及
 > GUI 几何/引用/表头/宽表；门禁 `--full` 143/143）。
 > **本文是状态的唯一事实源**：能力矩阵、已知缺口、当前验证结果只在这里维护。
@@ -45,6 +46,12 @@
 | 会话 | 每目录/文件一条 AI 会话；同工作区多条对话用 `C-x l` 切换（落盘按工作区分层）；harness 为可选同进程后端 | 权限与审批收口、评测（P2；EV1 判据未满足） |
 | 包与扩展 | 清单/版本/依赖/安装、`eikonal.api` 分层、九个包 | LSP；个人包文档与索引 |
 | 应用 | typeset、chat、dired、eikon、image、link | 0.2.0 已收口；后续按 §3 缺口 |
+
+2026-11-20：tree 页面并入「当前页面」（聊天正文、M-x `save-buffer` / `write-file`、
+`C-x C-q`、平台 page-root/条件），`SESSION-EDIT :INSERT-NODES` 补上只读门，代码块行首
+回车光标与带注解粘贴的注解位置/撤销收口；单审计全绿，未跑全量门禁，详见
+[CHANGELOG.md](../CHANGELOG.md)。块内编辑保留注解/对象、`editor-buffers` 等剩余
+buffer-only 入口仍是 §3.1 的缺口。
 
 ## 1. 验证（当前）
 
@@ -201,6 +208,14 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
   颜色走 `link` face，`M-n`/`M-p` 导航，每窗后退/前进历史（`link-back`/`link-forward`）。
   见
   [link-system.md](link-system.md)。
+
+- **块内编辑仍会丢注解/属性**（2026-11-20 记录）：heading / list / table / code 的 run
+  内编辑通过「重建块 → 替换顶层节点」实现，块里的 `:PRESENTATION` 注解（`.eikon` 富文本）
+  和插入节点的 attrs/行内对象不会保留；表格跨格编辑还会留下空 `text-run`。修复要动
+  document 写路径与撤销语义，单独排期。
+- **页面身份的剩余 buffer-only 入口**：`editor-buffers` / `editor-read` /
+  `platform-selection` 的 `:buffer` 仍只认 buffer，tree 页面不会出现在 AI 的 buffer
+  列表里；聊天正文、M-x 保存、`C-x C-q`、平台 root/条件已改走 session。
 
 ### 3.2 聊天
 

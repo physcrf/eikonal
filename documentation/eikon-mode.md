@@ -37,6 +37,7 @@ mode / capabilities / view。
 - 块：`:block` 页面元素，block kind/children/attrs 在节点上；
 - 版本：v3 只新增对象/嵌入语义；v1 / v2 页面照读；
 - 只读：`;;; eikonal-read-only: t` 进 session 的只读门，不靠 mode 能力猜测；
+  `C-x C-q` 同时翻 session 与 tree document 的只读标志（打开时只读的页面可以解除）；
 - 原子写：同目录临时文件 + rename，保留权限位与符号链接；写失败旧文件不动。
 
 **旧 `.eik` 后缀已于 2026-11-14 退役**：不再登记为文档格式，不再有只读 legacy 分支。

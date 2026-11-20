@@ -14,7 +14,7 @@
              :reader text-document-has-objects-document))
   (:report
    (lambda (condition stream)
-     (format stream "纯文本文档里有行内对象或块，不能写成 .txt；请切到 eik mode。~@[（~a）~]"
+     (format stream "纯文本文档里有行内对象或块，不能写成 .txt；请切到 eikon mode。~@[（~a）~]"
              (text-document-has-objects-document condition))))
   (:documentation
    "text-mode 的缓冲区含非文本节点时发出：进入模式时只读，存盘时直接拒绝。"))
@@ -59,7 +59,7 @@
       (setf (buffer-read-only-p buffer) t
             (text-mode-state-forced-read-only-p state) t))
     (report-mode-error
-     "text-mode：缓冲区含行内对象或块；已设为只读，需要 eik mode 才能编辑/保存。"))
+     "text-mode：缓冲区含行内对象或块；已设为只读，需要 eikon mode 才能编辑/保存。"))
   nil)
 
 (defmethod mode-leave ((mode text-mode) buffer state)
@@ -70,7 +70,7 @@
   nil)
 
 (defun text-mode-before-save (buffer path)
-  "纯文本存盘前再查一遍：对象/块只能进 eik 文档，不能静默写成字符串。"
+  "纯文本存盘前再查一遍：对象/块只能进 `.eikon` 页面（tree document），不能静默写成字符串。"
   (declare (ignore path))
   (when (and (eq (buffer-mode buffer) text-mode)
              (text-document-has-objects-p buffer))

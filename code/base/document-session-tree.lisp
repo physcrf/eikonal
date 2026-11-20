@@ -1,14 +1,14 @@
-;;; tree backend：SIMPLE-DOCUMENT 的写路径与 run 内编辑的注解平移。
-;;; 位置规范化见 DOCUMENT-SESSION-POSITIONS.LISP。
+;;; tree backend 的写路径：换行拆分、块边界 codec、块内编辑。
+;;; run 内位置与注解平移已下沉到 DOCUMENT（SIMPLE-DOCUMENT-EDIT.LISP）；位置规范化见
+;;; DOCUMENT-SESSION-POSITIONS.LISP。
 (cl:in-package #:eikonal.base)
 
 ;;; ---------------------------------------------------------------------------
 ;;; tree backend：SIMPLE-DOCUMENT 的写路径
 ;;;
-;;; SIMPLE-DOCUMENT 的 insert/delete/replace 只收整节点边界，而 document position
-;;; 允许落在 text-run 内部。这里把内部位置拆成前后两个 run，再调用整节点的替换；
-;;; 于是 caret 的 `(节点下标, run 内偏移)` 在 tree backend 上也能编辑，不必让每个
-;;; 命令自己拼节点。
+;;; 顶层 run 内的切分与注解重映射由 DOCUMENT-INSERT/-DELETE/-REPLACE 负责；这里只
+;;; 补 tree 自己的三件事：把带换行的 TEXT 拆成一行一个节点、块边界的 codec 插入、
+;;; 块内（嵌套路径）的重建。命令层因此不用再区分整节点与 run 内两种粒度。
 ;;; ---------------------------------------------------------------------------
 
 (defun %text-run-with-attributes (text node)
@@ -16,26 +16,11 @@
   (doc:make-text-run text :attributes (doc:node-attributes node)))
 
 ;;; ---------------------------------------------------------------------------
-;;; tree backend：run 内编辑时的注解平移
-;;;
-;;; DOCUMENT-REPLACE / -DELETE 只认整节点边界（SIMPLE-DOCUMENT 的 check-node-boundary），
-;;; 所以这里把 run 拆成 prefix/nodes/suffix、以整节点替换来做 run 内编辑。问题是
-;;; SIMPLE-DOCUMENT 的注解映射只看节点下标：整节点替换会把覆盖该 run 的注解折叠成空
-;;; （map-position-after-deletion 的第三支），于是「在粗体/链接 span 里打一个字」会
-;;; 丢掉整个 span，而 buffer backend 上同样的编辑是对的。
-;;;
-;;; 这里在替换/删除**之前**记下注解，按 run 内偏移重新算一遍再写回去。规则与
-;;; document 层的 map-annotation-after-insertion / -deletion 一致：
-;;;   * 在 span 起点插入时，起点让到插入内容之后；在终点插入时，终点不动；
-;;;   * 删除只让 span 收缩/截断，span 里被删掉的部分并到删除点。
-;;; 写回发生在同一个事务里，提交快照因此拿到的是新注解；撤销仍按事务快照恢复。
-;;; ---------------------------------------------------------------------------
-
-;;; ---------------------------------------------------------------------------
 ;;; 块内（嵌套路径）编辑：改 run → 重建块 → 替换顶层节点
 ;;;
-;;; 块节点不可变，改里面的 run 就得克隆整条祖先链。目前只支持**同一个 run 内**的
-;;; 插入/删除/替换；跨 run、跨单元格的编辑报错（Stage 4.3 的选区跨格编辑以后再接）。
+;;; 块节点不可变，改里面的 run 就得克隆整条祖先链。同一 run 内的替换走
+;;; %TREE-BLOCK-EDIT-RUN；代码块的跨行编辑、表格的跨格编辑各有一个专门分支（见下）。
+;;; 其他块（heading / list / quote）的跨 run 编辑仍报错：要等 Stage 4.3 的跨格选区。
 ;;; ---------------------------------------------------------------------------
 
 (defun %nested-position-p (position)
@@ -138,28 +123,42 @@
                              (doc:document-position-offset start)))
              (suffix (subseq (doc:node-text end-node)
                              (doc:document-position-offset end)))
-             (inserted (mapcar (lambda (node)
-                                 (case (doc:node-kind node)
-                                   (:text (doc:make-text-run (doc:node-text node)))
-                                   (:line-break (doc:make-line-break))
-                                   (t (error "块内编辑不支持 ~s 节点。"
-                                             (doc:node-kind node)))))
-                               nodes))
+             (prefix-node (when (plusp (length prefix))
+                            (%text-run-with-attributes prefix start-node)))
+             (suffix-node (when (plusp (length suffix))
+                            (%text-run-with-attributes suffix end-node)))
+             (inserted (%clean-block-children
+                        (mapcar (lambda (node)
+                                  (case (doc:node-kind node)
+                                    (:text (doc:make-text-run (doc:node-text node)))
+                                    (:line-break (doc:make-line-break))
+                                    (t (error "块内编辑不支持 ~s 节点。"
+                                              (doc:node-kind node)))))
+                                nodes)))
+             (head (%clean-block-children
+                    (append (subseq children 0 s)
+                            (when prefix-node (list prefix-node)))))
              (new-children
                (%clean-block-children
-                (append (subseq children 0 s)
-                        (list (%text-run-with-attributes prefix start-node))
+                (append head
                         inserted
-                        (list (%text-run-with-attributes suffix end-node))
+                        (when suffix-node (list suffix-node))
                         (subseq children (1+ e)))))
              (new-block (doc:make-block :code new-children
                                         :attributes (doc:node-attributes block)))
              (last-insert (car (last inserted)))
-             (caret-index (if inserted
-                              (min (+ s 1 (length inserted))
-                                   (max 0 (1- (length new-children))))
-                              (min s (max 0 (1- (length new-children))))))
-             (caret-offset (cond ((null inserted) (length prefix))
+             ;; 光标必须按**清理过**的 new-children 算：prefix 为空时它不在表里，
+             ;; 插入内容整体前移一格；按原 s 算会把光标多推一行（2026-11-20 实测：
+             ;; 代码块行首回车，光标落到上一行行尾）。
+             (caret-index (cond ((null inserted)
+                                 (if prefix-node
+                                     (1- (length head))
+                                     (length head)))
+                                ((eq (doc:node-kind last-insert) :text)
+                                 (1- (+ (length head) (length inserted))))
+                                (t (+ (length head) (length inserted)))))
+             (caret-offset (cond ((null inserted)
+                                  (if prefix-node (length prefix) 0))
                                  ((eq (doc:node-kind last-insert) :text)
                                   (length (doc:node-text last-insert)))
                                  (t 0))))
