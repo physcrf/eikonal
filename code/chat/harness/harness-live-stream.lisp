@@ -323,6 +323,18 @@ stay visible."
                            (search ".fasl" line)))
             (write-line line out))))))
 
+(defun %display-compile-text (text)
+  "Strip ASDF progress from any transcript text; keep warnings/errors and prose.
+
+Applied to tool results and ordinary assistant text: a model that pasted a
+build log into its answer should not fill the chat with `; compiling file`."
+  (let ((stripped (%strip-asdf-progress text)))
+    (if (and (stringp text)
+             (plusp (length text))
+             (zerop (length (string-trim '(#\Space #\Tab #\Newline) stripped))))
+        "(ASDF compile output omitted)"
+        stripped)))
+
 (defun transcript-row-message (row &key tool-name)
   "把 harness 回合记录里的一行翻成一条聊天消息。
 
@@ -336,7 +348,7 @@ EMIT-TURN-ROWS）：面板照它挑图标与标题（见 CHAT-MESSAGE-DISPLAY-CA
     (:reasoning
      (chat:make-chat-message :assistant (getf row :text) :kind :reasoning))
     (:text
-     (chat:make-chat-message :assistant (getf row :text)
+     (chat:make-chat-message :assistant (%display-compile-text (getf row :text))
                              :final-p (and (getf row :final) t)))
     (:tool-call
      (chat:make-chat-message :assistant
@@ -348,7 +360,7 @@ EMIT-TURN-ROWS）：面板照它挑图标与标题（见 CHAT-MESSAGE-DISPLAY-CA
                              ;; （见 CHAT-MESSAGE-DISPLAY-CATEGORY）。
                              :tool-name (or tool-name (getf row :name))))
     (:tool-result
-     (chat:make-chat-message :assistant (%strip-asdf-progress (getf row :text))
+     (chat:make-chat-message :assistant (%display-compile-text (getf row :text))
                              :kind :tool-result
                              :error-p (and (getf row :is-error) t)
                              ;; 结果这行自己不带名字（见 TURN-TRANSCRIPT），由调用方从上一条

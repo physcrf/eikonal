@@ -5,10 +5,13 @@
 
 ## 未发布
 
-- **聊天不再显示 ASDF 编译进度**（2026-11-20）：工具结果在聊天里显示前过滤
-  `; compiling file` / `; wrote *.fasl` / `; compilation finished` 三类进度行；
-  真正的 compiler warning/error 不匹配这些前缀，仍然显示。模型拿到的原始工具结果
-  不变，只收口 UI 渲染。`check-chat-harness` 69 项（新增一条过滤断言）。
+- **聊天不再显示 ASDF 编译进度**（2026-11-20）：工具结果**和最终正文**在聊天里
+  显示前过滤 `; compiling file` / `; wrote *.fasl` / `; compilation finished`
+  三类进度行；真正的 compiler warning/error 不匹配这些前缀，仍然显示。模型拿到的
+  原始结果不变，只收口 UI 渲染。`check-chat-harness` 69 项。
+- **image 包的重复声明警告不再刷屏**（2026-11-20）：`eikonal.image` 在清单和
+  `image.lisp` 各声明一次（后者补 `:commands`）是正常结构；`register-runtime-package`
+  只在版本或 `:systems` 真不一致时才警告。
 
 - **发送消息后窗口不再突然变高**（2026-11-20）：输入卡片收起走
   `change-space-requirements ... :resize-frame t`；CLIM 会一路走到
