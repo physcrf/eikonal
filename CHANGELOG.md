@@ -5,6 +5,10 @@
 
 ## 未发布
 
+- **窗口标题恢复为 `Eikonal`**（2026-11-20）：不再显示 run.sh 拼进去的短 git hash；
+  `EIKONAL_BUILD_ID` 的导出与 `:PRETTY-NAME` 里的拼接一并删除。确认当前源码版本改看
+  `M-x image-status` 或进程命令行。上一条「窗口标题带 git HEAD」的说明至此失效。
+
 - **默认包加载改为 all**（2026-11-20）：`run.sh` 默认 `EIKONAL_PACKAGE_AUTO_LOAD=all`，
   把 `EIKONAL_DIRECTORY` / `EIKONAL_PACKAGE_PATH` 下所有带清单的运行时包
   （markdown/math/image/link/smex/eikon/latex/ebib/pdf）递归加载；`selected` / `none`
@@ -41,9 +45,9 @@
 - `EDITOR-BUFFERS` 列表为空时补上 `CURRENT-BUFFER`：即使 `frame-buffer-order`
   里没有当前页，聊天 surface 和 `editor-buffers` 也至少能看到 *scratch*。
 
-- **窗口标题带 git HEAD**（2026-11-20）：`run.sh` 导出 `EIKONAL_BUILD_ID`，
-  窗口标题显示 `Eikonal <短 hash>`。排查“改了没生效/旧进程”时先看标题；旧进程
-  的标题不会带新 hash。
+- **窗口标题带 git HEAD**（2026-11-20，**当晚已撤回**）：`run.sh` 导出
+  `EIKONAL_BUILD_ID`，窗口标题显示 `Eikonal <短 hash>`。现已恢复为固定 `Eikonal`，
+  见顶部条目。
 
 - **聊天不再显示 ASDF 编译进度**（2026-11-20）：工具结果**和最终正文**在聊天里
   显示前过滤 `; compiling file` / `; wrote *.fasl` / `; compilation finished`

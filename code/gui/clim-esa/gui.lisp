@@ -548,11 +548,9 @@ WINDOW-BUFFER（2026-11-16 GUI 审查 §1.3）。"
    (editor-read :accessor frame-editor-read :initform nil
                 :documentation "PENDING-EDITOR-READ，或 NIL。"))
   ;; 应用名（窗口标题、窗口管理器里的名字）：默认取 frame 类名 EIKONAL → "Eikonal"，
-  ;; 这里显式改成 eikonal。
-  ;; 窗口标题带上 run.sh 传进来的 git HEAD；没有就仍叫 Eikonal。排查旧进程时先看标题。
-  (:pretty-name (format nil "Eikonal~@[ ~a~]"
-                        (let ((id (uiop:getenv "EIKONAL_BUILD_ID")))
-                          (and id (plusp (length id)) id))))
+  ;; 这里显式写成 Eikonal。标题不再带 git hash；要确认跑的是哪份源码，看状态目录/进程
+  ;; 命令行或 `M-x image-status`，不要靠窗口标题。
+  (:pretty-name "Eikonal")
   ;; 聊天列顶上那条不再是菜单栏：用户 2026-10-22 要把它换成 AI 状态栏（身份 / 模式 /
   ;; 模型 / 子代理 / 后台任务 / 回合状态，见 AI-STATUS-BAR.LISP）。所以这里是 NIL，
   ;; 不要再给 BUFFER-MENU 之类填菜单。缓冲区切换仍有 C-x b、C-M-N / C-M-W、C-x C-f
