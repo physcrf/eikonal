@@ -5,6 +5,48 @@
 
 ## 未发布
 
+- **双轨收口 + 门禁可信度**（2026-11-21）：把两天改动里「同一问题有多个答案」的
+  入口收掉，并修掉门禁自己吞掉构建失败、full 证据过期仍算绿的问题。
+  - **只读只有一条答案**：新增 `PAGE-READ-ONLY-P` / `PAGE-READ-ONLY-REASON`
+    （session 标志 + document 标志一起看），`ENSURE-DOCUMENT-EDITABLE`、
+    `EDITOR-EDIT` 的只读门、`C-x C-q` 全部改读它。session 建好之后 buffer/tree
+    才只读、同一 tree 的两个窗格、line view 的只读 wrapper 不再各自一套判断。
+    撤销按策略允许（回退不是新写），**重做与 tree 存盘在只读时拒绝**
+    （`TREE-DOCUMENT-SAVE` 补门）。
+  - **事务归属**：`CALL-WITH-DOCUMENT-COMMAND-TRANSACTION` 新增 `:owner`；
+    `EDITOR-APPLY-EDIT`（agent 的 `editor-edit`）把事务记成在该页面的 session 的，
+    并在事务内记 caret-before/after。此前 agent 改完 `C-_` 无反应，还会挡住更早的
+    撤销条目。补 `check-session-undo` 的 owner 断言与 `check-platform-edit` 的
+    点对位置断言。
+  - **当前页**：编辑器桥新增 `CURRENT-PAGE`（`EDITOR-CURRENT-PAGE`），聊天
+    提示词在 tree 页面上不再说「none is current」；`CURRENT-PAGE-CONTEXT` 在
+    line view 用原来的编辑 session（不是只读 wrapper），`.md`/`.eikon` 附件不再
+    退化成纯文本。删掉无生产调用的 `BUFFER-ANCHOR`，清单审计改走
+    `ANCHOR-FOR-DOCUMENT`。
+  - **eval 闸门单入口**：socket 的 `:compile-file` / `:load-file` / `:eval-live`
+    与镜像内工具共用 `%AGENT-COMPILE-FILE` / `%LOAD-FILE-INTO-IMAGE` /
+    部署闸；`run.sh --dev` 显式打开 `EIKONAL_AGENT_RUNTIME_WRITE`，单独设
+    `EIKONAL_REPL_LIVE=1` 不再等于无闸活求值。`describe` / `macroexpand` 只留
+    `EVAL-AGENT` 一份实现，平台查询做字段适配。
+  - **数据损坏两处**：`DOCUMENT-DELETE/REPLACE` 的倒置区间（同一 run 内
+    start-offset > end-offset）现在报边界错误，不再把中间那段复制一遍
+    （`"abcdef"` 删 (0,3)..(0,0) 曾得到 `"abcabcdef"`）；`%EDITOR-EDIT-POSITION`
+    真正接受文档写的 `(INDEX . OFFSET)` 点对（此前用 `SECOND` 取 CDR 直接
+    type error）。
+  - **聊天布局**：卡片的展开/收起补 `:stop-typing` / `:restore` 两个转移，生产
+    代码不再直接调 `CHAT-COMPOSER-SET-EXPANDED`；`CHAT-LAYOUT-INPUT-FOCUSABLE-P`
+    按文档补上 `composer-expanded` 判据。`check-chat-composer-bar` 的 tree 页面
+    `new-chat` 断言改成 wait-until（`execute-frame-command` 只入队，原来的
+    `settle` 是 `sleep`），确定性通过并回归 `--quick`。
+  - **门禁**：`editor-build` 用 `bash -o pipefail -c`，构建失败不再被 `tail`
+    吃掉；`make check` 不再把 `style` 挂成阻断前置（它在 check-all 里是
+    advisory），`check-commit-trailers.py` 新增 `--since`，`--full` 只判钩子装好
+    之后的新账；`check-doc-facts` 要求 full 报告不早于最后一次代码提交，干净
+    clone 引用 gitignore 产物不再误红；`run.sh` 不再把 `AUTO_LOAD=all` 写死进
+    环境（`auto-load.sexp` 的 `:selected/:none` 重新生效）。
+  - 注册 `check-eval-frame`（`--full`）与 `check-eval-agent`（`--quick`），
+    `--full` 145 项；`check-doc-facts`、`check-commit-trailers.py --since`
+    继续对账。
 - **门禁分三层：`make check` 是 60 秒的回归门，`--full` 降为周检**（2026-11-20）：
   原因是门禁的成本与收益反了——`dev/.gate.log` 里抓过失败的全是 2–12 秒的审计
   （`api-surface` 5.9s/8 次、`inspector` 6.6s/6 次…），而最慢的 3 个（`command-outcome`

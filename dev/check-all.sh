@@ -452,9 +452,13 @@ structure_step advisory name-collisions \
 # Q2-C3：承重提交的 Invariant/Verified trailer。只统计、不判红：历史窗口里有
 # 11 条旧提交缺 trailer，--strict 会把整条门禁卡在结构段。新提交由
 # dev/hooks/commit-msg 在写提交时强制（make hooks），历史缺口随窗口滚动清掉。
-# 这里不打「ok」——它退出码恒 0，打 ok 会被误读成「账平了」。
-say "--- 承重提交 trailer（只告警；新提交由 make hooks 强制）"
-python3 "$eikonal/tools/check-commit-trailers.py" || true
+# 历史窗口里的 11 条缺口是钩子装好之前的老账，`--since` 把它们排除；钩子装好之后
+# 的新提交缺 trailer，full 仍然判红（quick 只警告）。这样既不再用老账卡门禁，也
+# 不会让「周检收账」变成一句空话（2026-11-21）。
+say "--- 承重提交 trailer（quick 只告警；full 判钩子安装后的新账）"
+structure_step advisory commit-trailers \
+    python3 "$eikonal/tools/check-commit-trailers.py" --strict \
+    --since 2026-11-20T23:14:00
 # 依赖闭包 + 窄 chat 后端能不能装起来：这是 `--quick` 也阻断的底线。
 structure_step blocking structure \
     env -C "$eikonal" sbcl --non-interactive --load "$here/check-structure.lisp"
@@ -476,8 +480,10 @@ if [ "${#structure_failures[@]}" -gt 0 ]; then
 fi
 
 say "=== 2/2 editor build (no window) ==="
+# `-o pipefail` 必须显式带进子 shell：外层 SET -O PIPEFAIL 不传给 BASH -C，
+# 少了它 RUN.SH 的失败退出码会被 TAIL 吃掉，构建坏了这一步照样报 ok（2026-11-21）。
 structure_step blocking editor-build \
-    bash -c 'cd "$1" && EIKONAL_PACKAGES=0 EIKONAL_PACKAGE_AUTO_LOAD=none EIKONAL_RUN=0 ./run.sh | tail -n 4' _ "$eikonal"
+    bash -o pipefail -c 'cd "$1" && EIKONAL_PACKAGES=0 EIKONAL_PACKAGE_AUTO_LOAD=none EIKONAL_RUN=0 ./run.sh | tail -n 4' _ "$eikonal"
 
 if [ "$workspace_check" = 1 ]; then
     say "=== workspace: harness umbrella freshness ==="
@@ -1126,7 +1132,12 @@ if [ "$full" = 1 ]; then
         sbcl --non-interactive --load check-inspector.lisp
     run_audit debugger sbcl --non-interactive --load check-debugger.lisp
     run_audit eval-socket sbcl --non-interactive --load check-eval-socket.lisp
+    # DL1 D0/D1/D2：活窗口事务交接、截图、事件环（2026-11-21 起注册）。
+    run_audit eval-frame env SDL_VIDEODRIVER=offscreen \
+        sbcl --non-interactive --load check-eval-frame.lisp
     run_audit eval-log sbcl --non-interactive --load check-eval-log.lisp
+    # DL1 后续：socket 的编译/内省/session 面（headless，注册后进 --quick）。
+    run_audit eval-agent sbcl --non-interactive --load check-eval-agent.lisp
     # LM1 L0：宿主 Lisp 模式随核心（package / eval / defun bounds）。
     run_audit lisp-mode sbcl --non-interactive --load check-lisp-mode.lisp
     # Q1-B4：工具链版本快照（只报告；差异不判红，缺基线才失败）。

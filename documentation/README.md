@@ -17,7 +17,7 @@
 > **事实来源**：可数的当前事实（工具数 / API / 审计数 / 导出 / `ignore-errors`）由
 > [../tools/check-doc-facts.py](../tools/check-doc-facts.py) 在结构门禁里对账。
 > full 的数字写成显式一行「最近一次 full：**YYYY-MM-DD N/N**」：日期与计数和
-> 本地 `dev/gate-report-full.sexp` 对账；没有那份本地产物时打提示、不静默跳过。
+> 本地 dev/gate-report-full.sexp 对账；没有那份本地产物时打提示、不静默跳过。
 > 文档的「最后核对」只是这一页的编辑日，**不再**和 full 报告日期绑死。
 > 单独对账用 `make docs`（事实/链接/退役术语；全量门禁也跑）。易变的运行
 > 计数（连续绿天数、单次审计 checks）不写死，写“以脚本输出为准”。

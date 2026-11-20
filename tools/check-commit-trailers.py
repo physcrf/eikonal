@@ -40,8 +40,11 @@ def git(*args):
     return result.stdout
 
 
-def commits(limit):
-    for line in git("log", f"-n{limit}", "--format=%H").splitlines():
+def commits(limit, since=None):
+    args = ["log", f"-n{limit}", "--format=%H"]
+    if since:
+        args.append(f"--since={since}")
+    for line in git(*args).splitlines():
         yield line.strip()
 
 
@@ -83,13 +86,15 @@ def main():
                         help="最多往下翻多少个提交去找承重提交（默认 400）")
     parser.add_argument("--all", action="store_true",
                         help="不按承重路径过滤，检查所有提交")
+    parser.add_argument("--since", metavar="DATE",
+                        help="只看 DATE 之后的提交（钩子安装后立的新账）")
     args = parser.parse_args()
 
     checked = 0
     missing = []
     removals = 0
     removal_missing = []
-    for sha in commits(args.scan):
+    for sha in commits(args.scan, args.since):
         files = changed_files(sha)
         if not args.all and not heavy(files):
             continue

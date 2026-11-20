@@ -1,8 +1,8 @@
-> 2026-11-20。共 147 个 `check-*.lisp` + 2 个 `check-*.sh`；`--full` 跑其中 143 个核心审计，
+> 2026-11-20。共 147 个 `check-*.lisp` + 2 个 `check-*.sh`；`--full` 跑其中 145 个核心审计，
 > `check-package-workspace`、`check-eikon-cross`、`check-auto-load`、`check-package-api-boundary`
 > 由 `make packages` 调用；`check-font-metrics` / `check-glyph-dump` 有断言，也在 `--full` 里。
-> `--fast` 跳过 11 个慢/边缘审计（`slow-edge.txt`），保留 132 个核心审计；`--full` 仍跑全部。
-> `--quick` 跑 18 个核心审计（`quick-core.txt`）：日常 `make check`，只收最近失败过的
+> `--fast` 跳过 11 个慢/边缘审计（`slow-edge.txt`），保留 134 个核心审计；`--full` 仍跑全部。
+> `--quick` 跑 20 个核心审计（`quick-core.txt`）：日常 `make check`，只收最近失败过的
 > 和保护当前改动面的，目标 60s 内；慢且从不失败的界面大审计留在 `--full`。
 > 数字会随开发变化，权威列表用 `ls check-*`。
 > 每个脚本只加载需要的东西、不开窗（少数用离屏 SDL），结论打成 `@@@` 行。
@@ -21,7 +21,7 @@ sbcl --non-interactive --load check-document-model.lisp
 
 ```sh
 ../../dev/check-all.sh --full       # 跑核心审计（除 3 个跨仓审计）
-../../dev/check-all.sh --quick      # 日常回归门：结构 + 构建 + quick-core.txt（<60s）
+../../dev/check-all.sh --quick      # 日常回归门：结构 + 构建 + quick-core.txt（约 65s）
 ../../dev/check-all.sh --advisory   # 结构/记账类只警告，排查用
 ```
 
@@ -45,7 +45,7 @@ sbcl --non-interactive --load check-document-model.lisp
 表里加一行。承重审计再在 `manifest.sexp` 的 `:audits` 里加路径映射；其余自动算
 未映射（`--changed` 会回落 `--full`）。三处对不上会被 `check-audit-contract` 拦下。
 
-## 审计索引（149 个脚本；`--full` 跑 143 个）
+## 审计索引（149 个脚本；`--full` 跑 145 个）
 
 | 审计 | 覆盖 |
 | --- | --- |
@@ -166,8 +166,8 @@ sbcl --non-interactive --load check-document-model.lisp
 | `check-inspector` | RP1 A2：`inspect-object` 的 buffer/decoration/chat message/普通值形状，平台 `:inspect` 分派与 frame 局部标记 |
 | `check-debugger` | RP1 A4：`*Debugger*` 事后文本（condition/restarts/backtrace/form）、retry 整个 form、三个命令注册 |
 | `check-eval-socket` | RP1 A5：本地 eval socket（:ping/:image-status/:eval/未知 op/无 frame inspect/eval-frame/screenshot/trace）、0600、开关与 stop |
-| `check-eval-frame` | DL1 D0/D1/D2：活窗口 `:eval-frame`（含 < 200ms 往返）、`:screenshot` 落 PPM、`:trace` 记坐标/焦点/迁移；无 frame 明确失败。**手动跑，未注册进 check-all**（加进去要一次真实 full 才能更新计数） |
-| `check-eval-agent` | DL1 后续：`:compile-file` 警告/定义/可选 load、describe/apropos/macroexpand/find-definition/disassemble、session package/history、客户端 `--compile`/`--json`。**手动跑，未注册进 check-all** |
+| `check-eval-frame` | DL1 D0/D1/D2：活窗口 `:eval-frame`（含 < 200ms 往返）、`:screenshot` 落 PPM、`:trace` 记坐标/焦点/迁移；无 frame 明确失败。2026-11-21 注册进 `--full` |
+| `check-eval-agent` | DL1 后续：`:compile-file` 警告/定义/可选 load、describe/apropos/macroexpand/find-definition/disassemble、session package/history、客户端 `--compile`/`--json`。2026-11-21 注册，进 `--quick` |
 | `check-eval-log` | RP1 A5：共享 eval log（ok/失败/batch/关闭不写/socket :eval-log 读回） |
 | `check-render-nodes` | `node-metrics` / `render-node` / surface 绘制（`draw-document` 已删） |
 | `check-revision-keys` | `document-revision` 使用点分类（Q2-A2）：code/ 里每个使用点都在 `revision-keys.sexp` 登记 `:rev`/`:epoch`/`:test`；`:epoch` 处必须真用 `document-edit-epoch`，`:test` 只在 test/ 下 |

@@ -21,6 +21,7 @@
 
 import datetime
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -767,6 +768,27 @@ def full_gate_claims():
         note(f"「最近一次 full」是 {date}（{age} 天前）；跑一次 --full 再更新")
 
 
+def last_code_commit_time():
+    """最后一次改到代码/门禁/构建入口的提交时间；对账「full 是不是跑过这份代码」。
+
+    文档提交不算：只改 status/CHANGELOG 不该逼着重跑 full。干净 clone 没有 .git 时
+    返回 NIL，调用方跳过。
+    """
+    try:
+        out = subprocess.run(
+            ["git", "-C", str(ROOT), "log", "-1", "--format=%cI", "--",
+             "code", "dev", "tools", "Makefile", "run.sh", "run.lisp"],
+            capture_output=True, text=True, check=False)
+    except OSError:
+        return None
+    if out.returncode != 0 or not out.stdout.strip():
+        return None
+    try:
+        return datetime.datetime.fromisoformat(out.stdout.strip())
+    except ValueError:
+        return None
+
+
 def latest_gate_run():
     """status 声明的 last full 与 gate-report-full.sexp 必须是同一次运行。"""
     claim = status_full_claim()
@@ -801,6 +823,19 @@ def latest_gate_run():
         add(f"documentation/status.md 没写最近 full 报告的门禁参数 `{args.group(1)}`")
     if exit_code.group(1) == "0" and "0 失败 0 重跑" not in status:
         add("最近 full 报告 exit 0，但 status.md 没写「0 失败 0 重跑」")
+    # 报告必须是**跑过当前代码**的：只比日期会放过「11-17 的全绿 + 11-21 的代码」。
+    # 没有 git 或没有报告时上面的 note 已经说明跳过，这里不假装对过账。
+    last_code = last_code_commit_time()
+    if last_code is not None:
+        try:
+            started_at = datetime.datetime.fromisoformat(started.group(1))
+        except ValueError:
+            add(f"dev/gate-report-full.sexp 的 started 读不出：{started.group(1)}")
+        else:
+            if started_at < last_code:
+                add("最近 full 报告早于最后一次代码提交（"
+                    f"报告 {started.group(1)[:19]}，代码 {last_code.isoformat()[:19]}）；"
+                    "跑一次 --full 再更新 status")
 
 
 def quick_gate():

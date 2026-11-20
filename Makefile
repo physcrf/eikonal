@@ -11,7 +11,9 @@ SHELL := /bin/bash
 
 .PHONY: check check-quick docs audit audit-weekly audit-only gate-status test test-fast test-full workspace packages typesetting-test style size swallowing collisions invariants hooks clean archive release-check release-facts
 
-check: style typesetting-test
+# STYLE 在 check-all 里是 advisory（--quick 只警告）；不要再挂成 make 的前置，
+# 否则它一红就轮不到 check-all 的快速门（2026-11-21）。
+check: typesetting-test
 	./dev/check-all.sh --quick
 
 check-quick: check

@@ -27,7 +27,7 @@
 - 版本：核心（含内置主题与 `eikonal.typesetting`）`0.4.1`；包 `0.4.0`；运行时 API 15。
 - 门禁：**143/143，`--full`，270s（2026-11-17 08:23:04–08:27:34），0 失败 0 重跑**；
   日常回归门 `make check`（`--quick`，18 个审计）2026-11-20 实测 **54s**。
-  `--core` 白名单 120/143，**170–173s**；`--core --fast` 跳过 11 个慢/边缘审计，**132 项 / 131s**
+  `--core` 白名单 120/145，**170–173s**；`--core --fast` 跳过 11 个慢/边缘审计，**134 项 / 131s**
   （`--core` / `--core --fast` 仍是 2026-11-15 的数，本轮未重跑）；冷 fasl 缓存下的
   56m/50m 数字不再代表现状（见 [GS1](archive/2026-11-GS1-gate-speed.md) §7）。
 - 启动：warm 源码 **7.5s**（selected 档；默认 all 额外加载本目录全部运行时包，启动更久）、
@@ -61,11 +61,11 @@
 ## 1. 验证（当前）
 
 2026-11-20 起门禁分三层（理由：记账类检查秒级，却会把一次打字改动挡在门外；
-而 143 项全量是周检的量）：
+而 145 项全量是周检的量）：
 
 ```sh
 make check                              # 日常回归门（约 65s）：结构 + 构建 + 18 个核心审计
-make audit-weekly                       # 周检/发版：--full 全量（143 项），记账类算红
+make audit-weekly                       # 周检/发版：--full 全量（145 项），记账类算红
 make hooks                              # 装 commit-msg：承重提交当场要 Invariant/Verified
 make workspace                          # 另跑 harness 全量伞（162 核心 + 6 宿主）
 (asdf:test-system "eikonal.editor")     # 等价于 make audit-weekly
@@ -78,10 +78,10 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
   退役词 / api-manifest）在 quick 里**只警告**；周检才把账当红。trailer 由
   `make hooks` 在写提交时强制，不再用「最近 20 个承重提交缺 ≤ 2」卡住结构段。
 - `--advisory` 可让结构段全部只警告（排查用）；`--full` 仍是原来的全量语义。
-- 2026-11-20 实测：`make check` **约 65s**，18 个审计里 18 绿；
-  `check-chat-composer-bar` 红——tree 文档页面上 `new-chat` 的真实回归（直接调
-  `new-chat-session` 能建新会话，经 `execute-frame-command` 后 `frame-chat-session`
-  不变），不是测试抖动，见 [CHANGELOG.md](../CHANGELOG.md) 同日条目。
+- 2026-11-21：`make check` 20 个核心审计；`check-chat-composer-bar` 的
+  tree 页面 `new-chat` 断言已改成等待命令落地（原来把 `execute-frame-command` 的
+  入队当成了同步点），确定性通过。门禁数字以本地 `dev/gate-report-quick.sexp` /
+  `dev/gate-report-full.sexp` 为准。
 
 2026-11-17 最新一次（两轮审查收口 + 剪贴板修复后）：`./dev/check-all.sh --full` →
 **143/143 CHECK-ALL-OK**（08:23:04–08:27:34，270s，0 失败 0 重跑；`check-chat-surface` 137、
@@ -197,12 +197,12 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
 - 表达式/大小写结构变换、transpose、`extract-as-function` 已随语言支持层删除
   （0.4.0）。编辑器工具的**多行**局部替换走 `editor-edit`：一次调用一个 document
   事务、一条撤销，对象/树边界在 apply 时检查（见 `editor-edit.lisp`）。
-- 2026-11-19/20 收口后的新缺口：① tree 文档页面上 `new-chat` 经
-  `execute-frame-command` 后 `frame-chat-session` 不变（直接调 `new-chat-session`
-  能建新会话），`check-chat-composer-bar` 因此时红，已暂移出 `--quick`、仍在
-  `--full`；② 撤销/重做不过只读门（`session-undo` / `session-redo` 没有
-  `ensure-document-editable`）；③ 独立 tree 窗口里 `C-x C-q` 解除只读后命令表没
-  重同步，仍打不了字。
+- 2026-11-21 收口：① tree 文档页面上 `new-chat` 的「会话不变」是**审计时序**
+  （`execute-frame-command` 只入队，`settle` 只是 `sleep`），`check-chat-composer-bar`
+  改成 wait-until 后确定性通过，已回归 `--quick`；② 只读收成一个答案
+  `PAGE-READ-ONLY-P`（session + document 两个来源），撤销允许（回退不是新写）、
+  重做与 tree 存盘拒绝；③ 独立 tree 窗口里 `C-x C-q` 解除只读后命令表没重同步，
+  仍打不了字（未修）。
 - 直接编辑（不在命令里）与跨缓冲区编辑不再是旁路：每次编辑自成 document 事务
   （`with-document-edit`），撤销覆盖；它们没有命令级分组，跨缓冲区原子编辑明确不做。
   Q1-C2 已把派生缓冲区的原生写收成 `code/base/derived-buffer.lisp` 的显式 API。
@@ -323,7 +323,7 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
 - IME 真键盘按用户确认真实桌面 fcitx 可用；合成事件与组合态管线由 `check-ime`
   覆盖。Xvfb 环境里 SDL2 没接上 fcitx，那只是该测试环境的限制，不再当作阻塞。
 - 审计脚本数量以 `ls dev/audits/check-*` 和 `check-all.sh` 的 `run_audit` 为准；
-  `--full` 跑 143 个（141 个 `.lisp` + 2 个 `.sh`），4 个跨仓审计由 `make packages`
+  `--full` 跑 145 个（143 个 `.lisp` + 2 个 `.sh`），4 个跨仓审计由 `make packages`
   调用；`check-eval-frame` / `check-eval-agent` 仍手动跑、未注册（索引里标了「手动」）。
   脚本总数 149。已迁包的审计在各自包仓。索引见 `dev/audits/README.md`。
 - 审计门禁：单审计默认 180s 超时（`EIKONAL_AUDIT_TIMEOUT` 可调；`self-hosting` /

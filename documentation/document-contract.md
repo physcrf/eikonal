@@ -46,9 +46,10 @@ buffer→document 的适配层。
 2. **命令只走 document 协议。** 不直接调用 editor 的原始 item 写；需要能力检查时走
    `session-edit`（模式允许什么操作由它判断）。**命令写路径**——包括
    `:INSERT-NODES` 的粘贴——先过只读与 mode 可编辑门；`:INSERT-NODES` 可以跳过
-   逐节点能力，但不能跳过只读。例外（已知缺口，见 [status.md](status.md) §3）：
-   撤销/重做（`session-undo` / `session-redo`）与 `document-editor-*` 兼容原语
-   直接走 document 层，不再过这道门。
+   逐节点能力，但不能跳过只读。只读的单一答案是 `PAGE-READ-ONLY-P`（session 标志
+   与 document 标志一起看，2026-11-21）。撤销按策略允许（回退不是新写），重做与
+   tree 存盘在只读时拒绝。`document-editor-*` 兼容原语仍直接走 document 层，是
+   已知缺口（见 [status.md](status.md) §3）。
 3. **正文只有一个写者。** `document-insert` / `document-delete` /
    `document-replace`；`text-buffer` 的行索引在 document 编辑后增量维护，没有中间
    adapter。

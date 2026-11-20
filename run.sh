@@ -9,7 +9,7 @@
 #   EIKONAL_PACKAGES=0 ./run.sh       # 不加载包系统/任何包
 #   EIKONAL_PACKAGE_AUTO_LOAD=none ./run.sh
 #   EIKONAL_PACKAGE_AUTO_LOAD=selected ./run.sh
-#   EIKONAL_PACKAGE_AUTO_LOAD=all ./run.sh   # 默认：本目录所有运行时包
+#   EIKONAL_PACKAGE_AUTO_LOAD=all ./run.sh   # 显式覆盖 auto-load.sexp（缺省已是 :all）
 #   ./run.sh                          # 默认：core 新鲜就用 core，否则回退源码
 #   ./run.sh --core                   # 强制从 _eikonal-fasl/eikonal.core 启动（没有就报错）；
 #                                      # 先跑 sbcl --non-interactive --load dev/make-core.lisp
@@ -42,13 +42,14 @@ fi
 : "${EIKONAL_RUN:=1}"
 : "${EIKONAL_CHAT:=1}"
 : "${EIKONAL_CHAT_PROFILE:=standard}"
-# 包系统默认开，自动加载模式默认 all：本目录（EIKONAL_DIRECTORY / EIKONAL_PACKAGE_PATH）
-# 下所有带清单的运行时包 + 递归 :requires 都装进来。冷启动会多几十秒；要更快或只装
-# selected 里显式选中的包，显式覆盖：
+# 包系统默认开；自动加载模式由包系统自己决定（缺省 :all，可被 <package-directory>/
+# auto-load.sexp 覆盖）。RUN.SH 不再把 all 写死进环境：写死会让 `M-x
+# set-package-auto-load-mode` 落盘的 :selected/:none 在下一次启动时被环境变量压掉
+# （2026-11-21）。要临时覆盖再显式给环境变量：
 #   EIKONAL_PACKAGE_AUTO_LOAD=selected ./run.sh
 #   EIKONAL_PACKAGE_AUTO_LOAD=none ./run.sh
 : "${EIKONAL_PACKAGES:=1}"
-: "${EIKONAL_PACKAGE_AUTO_LOAD:=all}"
+: "${EIKONAL_PACKAGE_AUTO_LOAD:=}"
 export EIKONAL_RUN EIKONAL_CHAT EIKONAL_CHAT_PROFILE
 export EIKONAL_PACKAGES EIKONAL_PACKAGE_AUTO_LOAD
 
@@ -98,10 +99,14 @@ if [ "$core_mode" != source ] && [ "${EIKONAL_RUN}" = 1 ]; then
 fi
 
 # DL1：开发环路开关。socket 与 live 提升都不在日用默认开，只有 --dev 显式要求。
+# --dev 同时开启运行时写闸（EIKONAL_AGENT_RUNTIME_WRITE）：socket 的 :compile-file /
+# :load-file / :eval-live 与镜像内 agent 工具因此走同一条闸门，不再是「门在内侧、
+# socket 是后门」。单独设 EIKONAL_REPL_SOCKET=1 只开通道，写操作仍要这个变量。
 if [ "$dev_mode" = 1 ]; then
   EIKONAL_REPL_SOCKET=1
   EIKONAL_REPL_LIVE=1
-  export EIKONAL_REPL_SOCKET EIKONAL_REPL_LIVE
+  EIKONAL_AGENT_RUNTIME_WRITE=1
+  export EIKONAL_REPL_SOCKET EIKONAL_REPL_LIVE EIKONAL_AGENT_RUNTIME_WRITE
 fi
 
 core_is_stale_reason=""

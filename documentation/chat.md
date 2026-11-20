@@ -42,8 +42,9 @@
 工作区就是锚点目录。`C-x n` 在这个目录下开新对话时，旧的那条不删，仍留在登记表里、
 照常落盘。当前页面是 `.md` / `.eikon` 的树文档时，锚点按它自己的路径算
 （`FRAME-CHAT-ANCHOR`）—— 树文档不是缓冲区，`C-x n` 不能因为问不到缓冲区就什么都不做。
-锚点这条 11-19 已修；但切会话本身在 tree 页面上仍有时失效（`execute-frame-command`
-后 `frame-chat-session` 不变，见 [status.md](status.md) §3.1 的已知回归）。
+锚点这条 11-19 已修；2026-11-21 起 tree 页面上的新对话也有回归断言：
+`check-chat-composer-bar` 等到命令真正落地再读 `frame-chat-session`（原来把
+`execute-frame-command` 的入队当成同步点，红是审计自己的时序）。
 
 **对话清单 `*Chats*`**（`M-x list-chats` / `C-x l`）是一块**临时窗口**（`TEMPORARY-WINDOW.LISP`
 的通用概念，清单是第一个用户）：打开时把聊天列收起、清单铺满整页，焦点交给清单（方向键 /
