@@ -125,7 +125,11 @@ turns it into PNG (see dev/tools/repl-client.py --snap).")
 
 Runs on the frame thread.  The mirror image is owned by the backend and may be
 replaced while this thread is copying, so the socket never reads it directly."
-  (eikonal.clim:redisplay-frame-panes frame :force-p t)
+  ;; Do NOT redisplay here: this runs inside COM-EDITOR-BRIDGE-READ, and a
+  ;; nested frame redisplay leaves a CLIM output record active (the next
+  ;; command then dies on OUTPUT-RECORD-COUNT / ZEROP).  The mirror already
+  ;; holds the last painted frame; the initial wait in the audit covers the
+  ;; not-yet-painted case.
   (let* ((top (eikonal.clim:frame-top-level-sheet frame))
          (mirror (or (eikonal.clim:sheet-direct-mirror top)
                      (eikonal.clim:sheet-mirrored-ancestor top)))

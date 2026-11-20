@@ -78,6 +78,14 @@
 
        (check "frame 已画出 mirror"
               (wait-until #'top-level-mirror-ready-p :seconds 20))
+       (check "启动时 frame:buffers 包含当前 *scratch*（bridge 不误报无桥）"
+              (let ((buffers (eikonal.esclados.frame:buffers *frame*)))
+                (and buffers
+                     (find "*scratch*" buffers
+                           :key (lambda (buffer)
+                                  (ignore-errors
+                                    (eikonal.esclados.utils:name buffer)))
+                           :test #'equal))))
 
        ;; 2. 在活 frame 线程里求值：*application-frame* 必须就是那个窗口。
        (check ":eval-frame 在活 frame 里求值"
@@ -132,7 +140,13 @@
           pane
           (make-instance 'eikonal.clim:pointer-motion-event
                          :sheet pane :pointer pointer :x 24 :y 18))
-         (setf (eikonal.editor.base::focus-target *frame*) :input))
+         ;; 焦点切换会触发局部重画，必须在 frame 线程上做；从审计主线程直接 setf
+         ;; 会在 CLIM 里留下 active output record，紧接着的 :eval-frame 偶发
+         ;; OUTPUT-RECORD-COUNT 断言。
+         (eikonal.editor.base::editor-call-on-frame
+          *frame*
+          (lambda ()
+            (setf (eikonal.editor.base::focus-target *frame*) :input))))
        (let* ((row (socket-request '(:op :trace :limit 10)))
               (entries (getf row :entries)))
          (check ":trace 返回事件"

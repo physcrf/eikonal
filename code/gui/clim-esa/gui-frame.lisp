@@ -44,11 +44,20 @@
   ;; 于是每切一次缓冲区，那个标签就跳到最前面（浏览器不这样）。
   ;;
   ;; **输入框那块要排掉**：它是面板的一部分，不是标签页、没有对象、也不该被存盘。
-  (remove-duplicates
-   (remove-if (lambda (buffer)
-                (eq buffer (frame-chat-input-buffer frame)))
-              (frame-buffer-order frame))
-   :test #'eq :from-end t))
+  ;;
+  ;; 当前编辑页缓冲区即使还没进 buffer-order 也要出现：启动时的 *scratch* 就是
+  ;; 这样（gui.lisp 造了它，show-buffer 之前 order 还是空）。不补这一条，
+  ;; editor-buffers 返回 NIL，聊天 surface 会误报“没有编辑器桥”。
+  (let* ((current (handler-case (editor-page-buffer frame) (error () nil)))
+         (order (frame-buffer-order frame))
+         (order (if (and current (not (member current order :test #'eq)))
+                    (cons current order)
+                    order)))
+    (remove-duplicates
+     (remove-if (lambda (buffer)
+                  (eq buffer (frame-chat-input-buffer frame)))
+                order)
+     :test #'eq :from-end t)))
 
 (defun editor-buffer-description (buffer frame)
   "One open buffer as the editor bridge describes it (see EIKONAL.CHAT).

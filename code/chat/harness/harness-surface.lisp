@@ -66,11 +66,16 @@ The fs tools read and write disk, so they do not see unsaved edits.~%"
                  (if (= (length buffers) 1) "is" "are")
                  (length buffers)))
         (t
-         (format out
-                 (concatenate
-                  'string
-                  "No editor bridge is attached in this session, so no live buffer or "
-                  "unsaved edit is visible; only the filesystem tools are available.~%")))))))
+         (format out "~a"
+                 (if (chat:editor-bridge-active-p)
+                     (concatenate
+                      'string
+                      "An editor bridge is attached, but no editable buffers are open yet. ~
+Use editor-buffers after opening one; the fs tools only see disk.~%")
+                     (concatenate
+                      'string
+                      "No editor bridge is attached in this session, so no live buffer or ~
+unsaved edit is visible; only the filesystem tools are available.~%"))))))))
 
 (defun register-eikonal-surface (ctx)
   "在树 CTX 上挂 `app:eikonal-surface'，返回它的 disposer；没有 system-prompt 服务就给 NIL。
