@@ -321,8 +321,9 @@ selected 列表，最后抛 `package-install-error`。
 2. `package-check-lock` 核对锁文件：缺锁提示未生成；版本/依赖/系统漂移、缺包与
    禁用包写 `WARNING` 行，但不阻断启动（见 §8.1）；
 3. 读 `auto-load.sexp` 的 `:mode`（默认 `:selected`），或由
-   `EIKONAL_PACKAGE_AUTO_LOAD=none|selected|all` 临时覆盖；默认 `run.sh` 设成
-   `all`，`EIKONAL_PACKAGE_PATH` 默认指向 `EIKONAL_DIRECTORY`；
+   `EIKONAL_PACKAGE_AUTO_LOAD=none|selected|all` 临时覆盖；`run.sh` 默认
+   `selected`（`:all` 递归加载所有运行时包，冷启动会多几十秒，按需显式开），
+   `EIKONAL_PACKAGE_PATH` 默认指向 `EIKONAL_DIRECTORY`；
 4. `:selected` 加载 `selected.sexp` 里的包，`:all` 加载所有已安装运行时包 +
    本目录/`EIKONAL_PACKAGE_PATH` 里发现的运行时包，`:none` 只初始化；每个包都会先
    递归加载它的 `:requires`，所以 selected 里的 `eikon` 会带出 `link/math/image`；

@@ -19,20 +19,22 @@ GUI 只是它的投影；设计目标上，`.md` / `.eikon` 是同一套 documen
 SDL2 运行库（Debian：`sudo apt-get install libsdl2-dev`）。
 
 ```sh
-./run.sh                          # 开窗 + harness 标准档 + 本目录包（默认）
+./run.sh                          # 开窗 + harness 标准档 + selected 包（默认）
 EIKONAL_RUN=0 ./run.sh            # 只构建与加载校验，不开窗
 EIKONAL_PACKAGES=0 ./run.sh       # 完全不加载包系统/任何包
+EIKONAL_PACKAGE_AUTO_LOAD=all ./run.sh  # 递归加载所有运行时包（冷启动慢，按需开）
 EIKONAL_CHAT=0 ./run.sh           # 不加载聊天后端
 EIKONAL_CHAT_PROFILE=minimal ./run.sh
 EIKONAL_DIRECTORY=/tmp ./run.sh   # 换默认目录（默认是工作区根）
-./run.sh --core                   # 从 _eikonal-fasl/eikonal.core 启动（warm 约 3.5s）
+./run.sh --core                   # 强制 core；默认 AUTO：core 新鲜就用（warm 约 3.5s）
                                   # 先跑 sbcl --non-interactive --load dev/make-core.lisp
                                   # 会先预检；core 过期/损坏则打印原因并回退源码
-./run.sh --source                 # 强制源码（默认就是源码；warm 约 7.5s）
+./run.sh --source                 # 强制源码（warm 约 7–10s）
 ```
 
-`EIKONAL_RUN` / `EIKONAL_CHAT` / `EIKONAL_CHAT_PROFILE` 的默认值在 `run.sh` 顶部；
-编译产物写到 `_eikonal-fasl/`。`--core` 只在 core 与源码一致时使用：改了 `code/` 或
+`EIKONAL_RUN` / `EIKONAL_CHAT` / `EIKONAL_CHAT_PROFILE` / `EIKONAL_PACKAGE_AUTO_LOAD`
+的默认值在 `run.sh` 顶部；编译产物写到 `_eikonal-fasl/`。默认 AUTO 只在 core 与
+源码一致时使用 core，否则回退源码；改了 `code/` 或
 `../eikonal.clim` 后要重新 `make-core`，否则会自动走源码。启动矩阵见
 `./dev/startup-matrix.sh`，细节见 [ST1](documentation/archive/2026-11-ST1-startup-fast.md)。
 

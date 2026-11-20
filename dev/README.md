@@ -373,8 +373,8 @@ PPM 是中间产物（一张 6MB），不入库；`snapshots/` 只留**文档真
 ### 启动（run.sh）
 
 ```sh
-./run.sh                      # 默认源码；warm 约 7.5s（9 包 + chat）
-./run.sh --core               # warm 约 3.5s；先预检，过期/损坏回退源码并打印原因
+./run.sh                      # AUTO：core 新鲜就用（warm 约 3.5s），否则源码（约 7–10s）
+./run.sh --core               # 强制 core；过期/损坏回退源码并打印原因
 ./run.sh --source             # 强制源码
 ./dev/startup-matrix.sh       # warm 矩阵；--cold 另测一次冷编译
 ```

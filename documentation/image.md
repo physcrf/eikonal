@@ -39,7 +39,7 @@
 
 | 层 | 是否默认加载 | 作用 |
 | --- | --- | --- |
-| `eikonal.image` | **是**：`run.sh` 默认 `EIKONAL_PACKAGES=1` / `AUTO_LOAD=all`，清单是 `:kind :runtime` | 图片对象、命令、`.eikon` 形式 |
+| `eikonal.image` | 取决于 selected：`run.sh` 默认 `AUTO_LOAD=selected`；显式 `AUTO_LOAD=all` 或把 `eikon`/`image` 选进 selected 时加载 | 图片对象、命令、`.eikon` 形式 |
 | `eikonal.clim.bitmaps`（opticl） | 否（不在默认构建），但**首次解码时自动 `asdf:load-system` 一次** | 位图解码（PNG/JPEG/…） |
 
 普通 `./run.sh` 下 image 包已经在；bitmaps 缺省不在镜像里，第一次画位图时按需加载，
