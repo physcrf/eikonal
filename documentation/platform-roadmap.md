@@ -136,7 +136,7 @@ P2 是第一条按这个格式重写的判据（见下）。P0/P1 已完成，�
   崩溃/挂死处理，attached 还无法强杀；等宿主这条被评测证明有用、且有真实需求再另立提案。
 - 边界修正：**进程隔离不是安全边界**。宿主 image 就是用户自己的 image，真正约束 agent 的是
   动作空间、审批、undo 与文件围栏；eval 的 deadline 是协作式的，不是硬超时。
-- 判据（2026-11-06 换口径，依据 [EV1](archive/2026-11-EV1-eval-harder.md) §1.8）：
+- 判据（2026-11-06 换口径，依据 [EV1](archive/2026-11-archive-batch2.tar.gz) §1.8）：
   **不用 pass@1**。Tier B 已饱和（core 45/45、hard 36/36），降为回归套件；改用四个
   非通过率指标，基线取 2026-11-06 的 HEAD 实录，比较窗口为一个版本：
   - 回合数：同一任务的中位回合数；
@@ -202,7 +202,7 @@ P0–P4 是能力阶段；Q1 是横切线，只补「门禁能不能证伪、项
 - **P3 已取消**；Q1-B 的冷启动脚本与卡点记录只作个人包演练（B7 测「新 agent 按文档
   写最小包」），不再作为对外生态判据。
 - **L0**：[roadmap.md](roadmap.md) 不变量 3 的已知例外由 Q1-C2 收口。
-- **P2**：评测饱和归 [EV1](archive/2026-11-EV1-eval-harder.md)；Q1-A5 的真实会话回放可作为
+- **P2**：评测饱和归 [EV1](archive/2026-11-archive-batch2.tar.gz)；Q1-A5 的真实会话回放可作为
   EV1「真实失败案例」的素材来源，不在 Q1 内建评测任务。
 
 Q1 不排在 P2/P3 之前，也不阻塞它们；按窗口穿插，判据见
@@ -218,11 +218,11 @@ Q1 不排在 P2/P3 之前，也不阻塞它们；按窗口穿插，判据见
 L0 的内容模型已收口：`.md` / `.eikon` 同一棵 document 树、块是一等节点、位置是路径、
 Markdown 源保真 codec。`document-position` 的路径化（Stage 1）与 `.md` 树文档
 （Stage 2–4）都已落地；收口期间的窗口约束（不要和 WB1 的 Stage 2 同窗口改位置代码）
-已随 [WB1](archive/2026-11-WB1-word-boundary.md) 完成而失效。
+已随 [WB1](archive/2026-11-archive-batch2.tar.gz) 完成而失效。
 
 ### 横切：再奠基（跨仓，不新增阶段）
 
-> 状态：current（2026-11-07：Cut 0–4、3b/3c 与 P0/P1/P2 已收口；Cut 5 指标全绿）。见 [refoundation-roadmap.md](archive/2026-11-refoundation-roadmap.md)。
+> 状态：current（2026-11-07：Cut 0–4、3b/3c 与 P0/P1/P2 已收口；Cut 5 指标全绿）。见 [refoundation-roadmap.md](archive/2026-11-archive-batch2.tar.gz)。
 
 eikonal 的三条语义主干（内容 / 控制 / 验证）与 harness 的 Lisp 化放在同一条时间轴上：
 Cut 0–5 定义 eikonal 的切断与删除，harness 的四个 `plist → 对象` 切换与四桶分类定义

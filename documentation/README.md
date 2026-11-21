@@ -1,6 +1,6 @@
 # eikonal 文档索引
 
-> 2026-11-16（全量审查 21 条收口后对账）。**先看定位，再看状态，最后按角色选文档。**
+> 2026-11-21（DL1 归档、旧归档/历史打包后对账）。**先看定位，再看状态，最后按角色选文档。**
 > 定位：eikonal 是**个人工作室**：作者 = 唯一用户 = 唯一维护者，不是对外平台
 > （[architecture.md §1.0](architecture.md) / §1.4）。历史阶段参考
 > [platform-roadmap.md](platform-roadmap.md)（2026-11-07 降级为个人排序）。
@@ -86,23 +86,26 @@
 
 ### 当前任务（待开工/进行中）
 
-当前窗口是 **DL1**（in-progress：D0–D5 已落地，等四个现象回放；把 RP1 的 eval 面接回开发
-环路：活窗口 eval、截图、事件环、失败现场），文件在
-[tasks/DL1-dev-loop.md](tasks/DL1-dev-loop.md)。队列与规则见
+**当前没有进行中的窗口。** DL1（把 RP1 的 eval 面接回开发环路：活窗口 eval、截图、
+事件环、失败现场）已于 2026-11-21 归档：D0–D5 落地，`check-eval-frame`（22）与
+`check-eval-agent`（25）进门禁，`dev/repl.sh` 端到端跑通；原 §5 的四个现象回放
+判据当天已被 `c2a8e2cf` / `cc233a1d` 修掉，不再作为阻塞。文件在
+[archive/2026-11-DL1-dev-loop.md](archive/2026-11-DL1-dev-loop.md)。队列与规则见
 [tasks/README.md](tasks/README.md) §1，能力现状、缺口与门禁/工具数一律以
 [status.md](status.md) §1/§3 为准，阶段顺序归
 [engineering-roadmap.md](engineering-roadmap.md)（Q2 只剩 B4 连续绿是墙钟项）。
 
-2026-11-12 至 11-14 的 **EP1 / RP1 / LM1 / GS1 / ST1 / LV1** 均已完成并归档：eval 协议、
-agent 的 eval/test 闭环、宿主 Lisp 模式、门禁与启动速度、live 会话式连续写。每份的当时目标、
-验收证据与现行替代见 [archive/README.md](archive/README.md)；主索引不再复述它们的数字，
-避免与 status 两处漂移。
+2026-11-21 归档 **DL1**；2026-11-12 至 11-14 的 **EP1 / RP1 / LM1 / GS1 / ST1 / LV1**
+均已完成并归档：eval 协议、agent 的 eval/test 闭环、宿主 Lisp 模式、门禁与启动速度、
+live 会话式连续写。每份的当时目标、验收证据与现行替代见
+[archive/README.md](archive/README.md)；主索引不再复述它们的数字，避免与 status 两处漂移。
 
 ### 已归档（只读引用）
 
 完整索引与「当时是什么 / 归档原因 / 现行替代」在 [archive/README.md](archive/README.md)：
-2026-11 的 UD1 / WB1 / EV1 / Q1、W1–W4 / LP1、DS1 / CL1、再奠基路线，
-以及本轮新增的 EP1 / RP1 / LM1 / GS1 / ST1 / LV1。Q1 的三份产出也列在那里。
+2026-11 的 DL1、UD1、Q1 工程健康总报告、EP1 / RP1 / LM1 / GS1 / ST1 / LV1、
+refoundation、WB1 与 decisions 可读；更早的 CL1/DS1、W1–W4、LP1、CH1 等 18 份已打进
+`archive/2026-11-archive-batch2.tar.gz`，索引仍在本页。
 
 ## 仓库级
 

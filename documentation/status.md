@@ -34,7 +34,7 @@
   `--core` **3.5s**；`--core` 过预检（core 恢复 + `image-status`
   + clim mtime），过期/损坏回退源码（见 [ST1](archive/2026-11-ST1-startup-fast.md)）。
 - 包测试与边界：`check-package-repos.sh` exit 0（2026-11-14；九包 + 边界 + workspace + 跨包 + auto-load 全过）。
-- CL1 细节见 [archive/2026-11-CL1-remove-cluffer-from-clim.md](archive/2026-11-CL1-remove-cluffer-from-clim.md)；
+- CL1 细节见 [CL1 原文（batch2 包内）](archive/2026-11-archive-batch2.tar.gz)；
   0.2.0/拆包等历史见 [CHANGELOG.md](../CHANGELOG.md) 与 [archive/README.md](archive/README.md)。
 
 ### 0.1 工作台视角（摘要）
@@ -322,7 +322,7 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
 - CLIM input editor 已不依赖 Cluffer（CL1，2026-11-10）：Edward 改用树内
   `eikonal.clim.line-buffer`，同级 `../cluffer` 已删；dired/rich-text 的 8 处旧
   `ACCEPT` 换成 `read-minibuffer-line`。细节见
-  [archive/2026-11-CL1-remove-cluffer-from-clim.md](archive/2026-11-CL1-remove-cluffer-from-clim.md)。
+  [CL1 原文（batch2 包内）](archive/2026-11-archive-batch2.tar.gz)。
 - IME 真键盘按用户确认真实桌面 fcitx 可用；合成事件与组合态管线由 `check-ime`
   覆盖。Xvfb 环境里 SDL2 没接上 fcitx，那只是该测试环境的限制，不再当作阻塞。
 - 审计脚本数量以 `ls dev/audits/check-*` 和 `check-all.sh` 的 `run_audit` 为准；
@@ -367,7 +367,7 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
 - **当前缺口**：以本文 §3 为准，不再单独维护缺口队列。UD1 / WB1 / DS1 / CL1 均已收口，
   任务文件在 [archive/](archive/README.md)。
 - **P2 判据（2026-11-06 换口径）**：Tier B core 45/45、加难集 36/36 都饱和，pass@1
-  不可用（[EV1](archive/2026-11-EV1-eval-harder.md) §1.8）；改用四个非通过率指标
+  不可用（[EV1（batch2 包内）](archive/2026-11-archive-batch2.tar.gz) §1.8）；改用四个非通过率指标
   （回合数 / 墙钟 / 工具错误率 / 人工干预次数），下一步是基线测量，见
   [platform-roadmap.md](platform-roadmap.md) §P2。
 - **工程健康 Q2**：Q2-A/B/C 已收口，只剩 B4 连续 7 天（[engineering-roadmap.md](engineering-roadmap.md)）。

@@ -169,7 +169,7 @@ G3 要治的「缓存键越堆越多」。
 哪些情况 CLIM 做不了）；并据此决定 G3 是「用 CLIM」还是「自建 displayer」。
 
 **切片记录（✅ 2026-11-11）**：
-[archive/2026-11-G3s-incremental-spike.md](archive/2026-11-G3s-incremental-spike.md)。
+[archive/2026-11-archive-batch2.tar.gz](archive/2026-11-archive-batch2.tar.gz)。
 现状：45 处 `redisplay-frame-pane` 里 42 处 `:force-p t`，只有 info/ai-status 用
 增量；document surface 靠 clip band + 矩形裁剪，20k 行只画视口 61ms、缓存命中 0ms。
 结论：版面已经很便宜，贵的是「画」；只对表格块做一次切片，**每步降不到 30% 就
@@ -230,7 +230,7 @@ buffer id；聊天结果节点渲染成可点的 presentation。**判据**：age
 `:agent-callable :yes`；`check-block-arguments` 断言 agent 传路径字符串时解析回
 **同一个块**（17 项）。鼠标右键、`C-h .`、M-x、agent 四条入口对同一个块给出同一
 参数类型——判据里的「三端同参」在块这一层已成立。**还没做**：表格 cell（受树模型限制）、聊天结果里的可点 presentation（跨仓 harness，
-设计笔记见 [archive/2026-11-G5-agent-presentation-notes.md](archive/2026-11-G5-agent-presentation-notes.md)：
+设计笔记见 [archive/2026-11-archive-batch2.tar.gz](archive/2026-11-archive-batch2.tar.gz)：
 推荐 `editor-bridge` 的显式 `present` 动作，而不是给所有工具结果加结构化路径）。
 
 **跨仓**：`editor-bridge` 与工具结果在 `eikonal.harness` 一侧，本项是跨仓任务；

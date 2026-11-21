@@ -3,16 +3,16 @@
 > 状态：archive；2026-11-10 从 [status.md](../status.md) §3.1 拆出，保留原文。
 > 记录 document 单一存储（DS1）、词边界（WB1）、统一 document 模型（UD1）的
 > 收口过程、基准与判据；当前状态与残余缺口见 [status.md](../status.md) §3.1。
-> 任务/判据正文在 [DS1](../archive/2026-11-DS1-single-storage.md)、
+> 任务/判据正文在 [DS1](../archive/2026-11-archive-batch2.tar.gz)、
 > [UD1](../archive/2026-11-UD1-unified-document.md)、
-> [WB1](../archive/2026-11-WB1-word-boundary.md)。
+> [WB1](../archive/2026-11-archive-batch2.tar.gz)。
 
 - **单一存储（DS1，已完成 2026-11-10）**：目标 D 已由 G0 决策立项
   （[document-contract.md](../document-contract.md) §6.1）：去掉 cluffer，document
   节点树做唯一存储；P0–P4 全部落地，cluffer / standard-buffer / document-adapter /
   document-edits / stealth-mixin 均已删，门禁 127/127。下面是收口过程记录。
   P0 已完成：cluffer 基线、调用点盘点、决策修订（见
-  [DS1](../archive/2026-11-DS1-single-storage.md) §5/§6.1）。P1 已完成：`text-document`
+  [DS1](../archive/2026-11-archive-batch2.tar.gz) §5/§6.1）。P1 已完成：`text-document`
   backend（行级存储 + 行索引 + interior 文本编辑）与 413 项 conformance 全绿，
   G1 通过；100k 行基准（打开 24ms、插入 10.6ms、RSS 500MB、启动 2.9s）优于
   cluffer 基线。P2 第一片（2026-11-09）：后端中立访问器
@@ -59,7 +59,7 @@
   组合字符/emoji 不拆簇），document/buffer 两个适配器。Stage 3 的 `:code` / `:path` /
   `:cell` provider 与 Markdown 围栏切 `:code` 已落地；Stage 4 的 mode provider 与
   `:subword` 已落地，具体语言分词器包按文档口径留在独立包。**剩余**：20k 行单次
-  C-右的性能预算未做（见 [WB1](../archive/2026-11-WB1-word-boundary.md) §10.4）。
+  C-右的性能预算未做（见 [WB1](../archive/2026-11-archive-batch2.tar.gz) §10.4）。
 
 - **统一 document 模型（UD1，已完成，2026-11-05）**：Stage 0–5 全部落地。
   - 位置：`document-position` = 路径 + 偏移（扁平构造只作兼容），layout 盒、caret、

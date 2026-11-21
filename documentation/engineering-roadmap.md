@@ -61,7 +61,7 @@ Q3 的候选（编辑面，Genera 线）在 [editing-roadmap.md](editing-roadmap
 ### 2.2 进展与实施记录
 
 2026-11-10/11 的逐项进展、Q2-A/B/C 的动作/判据/基线与收口细节已移到
-[history/2026-11-q2-details.md](history/2026-11-q2-details.md)。当前只剩 B4。
+[history/2026-11-history-docs.tar.gz](history/2026-11-history-docs.tar.gz)。当前只剩 B4。
 
 ### 2.3 Q2 收口盘点（2026-11-11）
 
@@ -92,7 +92,7 @@ Q3 的候选（编辑面，Genera 线）在 [editing-roadmap.md](editing-roadmap
 ## 3. B4：连续 7 天（唯一开放项）
 
 A1–A4、B1–B3、C1–C4 的详细动作、判据与基线在
-[history/2026-11-q2-details.md](history/2026-11-q2-details.md)；结果见 §2.3 的盘点。
+[history/2026-11-history-docs.tar.gz](history/2026-11-history-docs.tar.gz)；结果见 §2.3 的盘点。
 
 - **机制**：`dev/tools/nightly-gate.py --once` 跑 `--full --jobs 1`，把
   `gate-report.sexp` 按日期存到 `dev/reports/<date>.sexp`；红了自动写

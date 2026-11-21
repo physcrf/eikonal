@@ -1,9 +1,9 @@
 # 任务与并行窗口
 
-> 状态：current；最后核对：2026-11-20。当前门禁、工具数、启动/审计时长以
+> 状态：current；最后核对：2026-11-21。当前门禁、工具数、启动/审计时长以
 > [../status.md](../status.md) §1 与 `dev/gate-report.sexp` 的输出为准；本文件只维护
 > 窗口与规则，不复制这些数字，避免两处漂移。
-> 已完成并归档：EP1 / RP1 / LM1 / GS1 / ST1 / LV1；每份的当时目标、证据与现行替代见
+> 已完成并归档：DL1 / EP1 / RP1 / LM1 / GS1 / ST1 / LV1；每份的当时目标、证据与现行替代见
 > [../archive/README.md](../archive/README.md)。
 > AM1 动作空间模式的跨仓文档在
 > [`eikonal.harness/docs/action-space-modes-plan.md`](../../../eikonal.harness/docs/action-space-modes-plan.md)。
@@ -27,20 +27,23 @@
    - 完成后在文件末尾的 **结果** 一节写清改了哪些文件、跑过哪些命令、数字与遗留。
 3. 拿不准就把问题写进结果的「阻塞」，不要动共享文件。
 4. 任务完成后：把文件移进 [../archive/](../archive/README.md)，更新归档索引，再从
-   [../README.md](../README.md) 的「任务与验证」段里移除。较大的批次直接追加到
-   `2026-11-archive-docs.tar.gz`。
+   [../README.md](../README.md) 的「任务与验证」段里移除。较大的批次追加到对应的
+  `.tar.gz`（2026-11-21 的批次见 `2026-11-archive-batch2.tar.gz`）。
 
 ## 1. 当前任务
 
-队列只放「下一步能开工」的窗口；**DL1 已开工（in-progress）**：D0–D5 落地。
-注意：11-19 那四个现象当天已被 `c2a8e2cf` / `cc233a1d` 修掉，工具到位时已无法
-原样回放；§5 的判据要么改成合成 bug，要么改成回退某个 commit 再测（待重写，
-见任务文件「遗留」）。阶段与判据归 [../platform-roadmap.md](../platform-roadmap.md)（原平台
-路线，已降级为个人排序），缺口归 [../status.md](../status.md) §3。
+**当前没有进行中的窗口。** DL1（把 image/eval 接回开发环路）已于 2026-11-21 归档：
+D0–D5 落地，`check-eval-frame`（22）与 `check-eval-agent`（25）进门禁，`dev/repl.sh`
+端到端跑通；原 §5 的四个现象回放判据当天已被 `c2a8e2cf` / `cc233a1d` 修掉，不再
+作为阻塞。文件在 [../archive/2026-11-DL1-dev-loop.md](../archive/2026-11-DL1-dev-loop.md)。
+
+阶段与判据归 [../platform-roadmap.md](../platform-roadmap.md)（原平台路线，已降级为
+个人排序），缺口归 [../status.md](../status.md) §3。开新窗口时在本文件建
+`<任务号>-<短名>.md`，并回填下表；完成后移进归档。
 
 | 序号 | 窗口 | 状态 | 出口判据 | 文件所有权 |
 | --- | --- | --- | --- | --- |
-| DL1 | [把 image/eval 接回开发环路](DL1-dev-loop.md) | in-progress | 活窗口 eval < 200ms；11-19 四个现象回放中位 ≤ 5 分钟 | eval-socket / gui-commands / eval / input-trace / dev/repl.sh / run.sh / dev/README |
+| — | （无进行中窗口） | — | — | — |
 
 ### 1.1 窗口规则
 
@@ -54,8 +57,9 @@
 ## 2. 已归档（只读引用）
 
 完整索引（每份文档的「当时是什么 / 归档原因 / 现行替代」）在
-[../archive/README.md](../archive/README.md)，包括 2026-11-12 之后的
-EP1/RP1/LM1/GS1/ST1/LV1，以及更早的 UD1 / WB1 / EV1 / Q1、W1–W4、LP1、DS1 / CL1。
+[../archive/README.md](../archive/README.md)，包括 2026-11-21 归档的
+DL1，2026-11-12 之后的 EP1/RP1/LM1/GS1/ST1/LV1，以及更早的
+UD1 / WB1 / EV1 / Q1、W1–W4、LP1、DS1 / CL1。
 
 归档文档只读：引用结论时以原文的「结果」一节为准，当前事实以
 [../status.md](../status.md) 为准。

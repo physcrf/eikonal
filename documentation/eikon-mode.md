@@ -3,7 +3,7 @@
 > 状态：current；最后核对：2026-11-14（旧 `.eik` 后缀退役）。
 > 实现：`../eikonal.eikon/`（普通运行时包）；核心只保留 document / session /
 > 页面 codec 框架与文档格式注册表。
-> 历史规划见 [archive/2026-11-eikon-mode-plan.md](archive/2026-11-eikon-mode-plan.md)。
+> 历史规划见 [archive/2026-11-archive-batch2.tar.gz](archive/2026-11-archive-batch2.tar.gz)。
 
 ## 0. 一句话
 
@@ -138,4 +138,4 @@ math 的退出（把光标放到公式后）；不在公式里才是插入
 - [document-contract.md](document-contract.md)：写路径与唯一真相
 - [mode-system.md](mode-system.md)：mode / capabilities / session
 - [package-index.md](package-index.md)：九个可安装包
-- [archive/2026-11-eikon-mode-plan.md](archive/2026-11-eikon-mode-plan.md)：P2.6 历史规划
+- [archive/2026-11-archive-batch2.tar.gz](archive/2026-11-archive-batch2.tar.gz)：P2.6 历史规划

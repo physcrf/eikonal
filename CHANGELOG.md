@@ -1,10 +1,15 @@
 # 变更记录
 
 > 2026-11-04 及以前的逐条记录已拆到
-> [history/2026-09-to-0.3.1-changelog.md](documentation/history/2026-09-to-0.3.1-changelog.md)。
+> [history/2026-11-history-docs.tar.gz](documentation/history/2026-11-history-docs.tar.gz)。
 
 ## 未发布
 
+- **Esc 开/收聊天列修回闭环**（2026-11-21）：`COM-TOGGLE-CHAT-PANEL` 在聊天列已收起时
+  现在把它放回来（此前第二下 Esc 是空转，只能靠 `M-左` 回来）。放回**只还宽度**：
+  焦点留在编辑区、输入卡片不展开 —— 2026-11-16「别把光标塞进聊天框」与 2026-11-19
+  「别把收起的卡片叫回来」仍然成立。`check-chat-surface` 补「放回来 / 第三下再收」
+  两项，`check-main-surface` 的 Esc 序列改成 开 → 收 → 开。
 - **审查收口：交接 deadline / agent 事务归属 / eval 闸门**（2026-11-21，第二轮）：
   - `EDITOR-CALL-ON-FRAME` 的 `:seconds` 改成墙钟 deadline；`COM-EDITOR-BRIDGE-READ`
     在锁外跑 thunk、只在发布结果时上锁；`FRAME-EDITOR-READ` 的抢占/清空加锁，
@@ -1575,7 +1580,7 @@ hi ````；连续撤销后字节回原文。
   库内部路径。
 - **门禁**：新增 `check-word-motion` 75 项（`--full` 113 → 114）；
   `check-document-editor-window` 增加 5 项（16 → 21）。任务文档见
-  [WB1](documentation/archive/2026-11-WB1-word-boundary.md)。
+  [WB1](documentation/archive/2026-11-archive-batch2.tar.gz)。
 
 ## 2026-11-05 — 行内代码 chip 降高、改圆角
 

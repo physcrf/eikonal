@@ -1,10 +1,12 @@
 # DL1 — 把 image/eval 接回开发环路
 
-> 状态：**in-progress**；2026-11-19 开工，D0–D5 已落地，等四个现象回放。
-> 最后核对：2026-11-20（正文含 11-20 的 AI 开发面；验收仍未完成）。
+> 状态：**completed / 归档**；2026-11-19 开工，D0–D5 已落地；2026-11-21 归档。
+> 原 §5 的四个现象回放判据已被 `c2a8e2cf` / `cc233a1d` 修掉，无法原样回放；验收改为
+> `check-eval-frame` 22、`check-eval-agent` 25 与 `dev/repl.sh` 端到端（见文末结果）。
+> 最后核对：2026-11-21。
 > 上位：RP1（已归档，[2026-11-RP1-repl-image.md](../archive/2026-11-RP1-repl-image.md)）；
 > [architecture.md](../architecture.md) §1.0（个人工作室）、§1.4（验收靠试用）。
-> 相关：[status.md](../status.md) §3、[tasks/README.md](README.md)、
+> 相关：[status.md](../status.md) §3、[tasks/README.md](../tasks/README.md)、
 > [dev/README.md](../../dev/README.md)。
 
 ## 0. 一句话
@@ -213,7 +215,14 @@ scratch 默认格式。每个记录「看到现象 → 定位到行」的耗时�
 - §5 的四个现象回放（hover 描错行、Esc 叫回输入框、new-chat 静默失效、scratch
   默认格式）已不可原样执行：前三个在 11-19 当天被 `c2a8e2cf` / `cc233a1d` 修掉，
   工具（D0–D2）到 `f68f622a` 才落地。判据需要改成合成 bug 或回退某 commit 再测；
-  在此之前状态保持 in-progress。另外 `new-chat` 在 tree 页面上的回归仍在
-  （`check-chat-composer-bar` 时红，见 status.md §3.1）。
+  2026-11-21 不再等这条回放，直接归档。`new-chat` 的 tree 页面回归已拆到
+  `check-chat-composer-tree-page`（4 项，进 quick）。
 - 事件环只在内存、按 frame 索引；多窗口 v1 取最后注册的 frame，未加 `:frame` id。
 - `check-main-surface` 的独立回归不在本任务内（见 §7）。
+
+
+## 归档说明（2026-11-21）
+
+D0–D5 已全部落地并进门禁：`check-eval-frame`（22 项，`--full`）、`check-eval-agent`
+（25 项，`--quick`），`dev/repl.sh` 的 eval/截图/trace/load 在 `check-eval-frame` 里端到端
+跑通。原 §5 的四个现象回放无法原样执行（当天已修），不再作为阻塞判据。

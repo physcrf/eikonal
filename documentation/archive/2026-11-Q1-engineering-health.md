@@ -1,6 +1,8 @@
 # Q1 — 工程健康度：让门禁能证伪、让项目能续上
 
 > 状态：**工作项全部完成（2026-11-05 收口）**。
+> 2026-11-21：A1/B6/B7 三份产出与 EV1 已并入
+> [2026-11-archive-batch2.tar.gz](2026-11-archive-batch2.tar.gz)，本文的引用指向该包。
 > A1–A7、B1–B7、C1（含第二切片）、C2（含派生写 API）、D1–D4 全部落地；A1 的 12 个
 > 升级候选 11 落地、1 由 A3 覆盖；变异 30/30；`--full` 门禁 113 审计全绿。
 > 容器实测（B1）已按 2026-11-05 的决定**移出总验收**（本机无容器运行时、无用户
@@ -22,7 +24,7 @@
 | 观察 | 事实 | 出处 |
 | --- | --- | --- |
 | 审计多，发现力弱 | 111 个 `check-*.lisp`，`--full` 跑 106 个；最近的 CHANGELOG 条目几乎全是「用户报」的 UI bug | `dev/audits/`、[CHANGELOG](../../CHANGELOG.md) |
-| 评测饱和 | Tier B core 45/45，加难集 hard 7/7，对 deepseek-flash 无区分度 | [EV1](2026-11-EV1-eval-harder.md) §1.5 |
+| 评测饱和 | Tier B core 45/45，加难集 hard 7/7，对 deepseek-flash 无区分度 | [EV1](2026-11-archive-batch2.tar.gz) §1.5 |
 | 两条架构缝 | 软换行仍是 Cluffer 行粒度；直接编辑/跨缓冲区仍绕过 document 事务 | [status.md](../status.md) §3.1 |
 | 文档会漂移 | STYLE.md 写「结构类 0」，实跑 `tools/check-style.py` 是 6 个文件 16 处 | 本任务 §2-D1 |
 | 规模与连续性 | 主体 96k 行、CLIM fork 87k、harness 327k；1 作者、826 提交、0 CI | `wc -l`、`git shortlog` |
@@ -64,7 +66,7 @@ Q1 只解决后者；前者（安全、API）另立任务。
 - **不新增**「只断言符号存在」的审计。每个新审计文件头必须写「回答什么问题、
   哪条断言曾在哪个 bug 上红过」。
 - A5 的回放素材只在本地生成（`dev/fixtures/` 进 `.gitignore`），不把真实会话提交。
-- A5 里确认的历史失败会话，按 [EV1](2026-11-EV1-eval-harder.md) §1.5 的首选路线交给 EV1
+- A5 里确认的历史失败会话，按 [EV1](2026-11-archive-batch2.tar.gz) §1.5 的首选路线交给 EV1
   做评测任务，不在 Q1 内建评测集。
 
 ### Q1-B 冷启动与连续性（P0，约 4.5 窗口）
@@ -141,7 +143,7 @@ C2 不做跨缓冲区原子编辑（明确维持现状），只要求单缓冲�
 - **评审第 6 条（API 面收缩）**：493 导出、v13 冻结的成本另立任务；Q1 只保证
   `check-api-surface` 不继续变红。
 - **CI**：维持 [architecture.md §1.4](../architecture.md) 的本地门禁，不接 GitHub Actions。
-- **EV1 的 agent 评测加难**：归 [EV1](2026-11-EV1-eval-harder.md)，Q1 不重复造任务。
+- **EV1 的 agent 评测加难**：归 [EV1](2026-11-archive-batch2.tar.gz)，Q1 不重复造任务。
 - **不为了「更保险」把 `--full` 接进日常提交**：日常仍是 `make check`，Q1 的新增
   慢测试进 `--full` 或每周任务。
 
@@ -201,11 +203,11 @@ C2 不做跨缓冲区原子编辑（明确维持现状），只要求单缓冲�
 
 **盘点类产出**（只读分析，子窗口完成）：
 
-- `documentation/archive/2026-11-Q1-A1-audit-inventory.md`：20 个审计按四类打标 +
+- `documentation/archive/2026-11-archive-batch2.tar.gz`：20 个审计按四类打标 +
   **12 个升级候选**（每个含行为级替代方案）。关键发现：`layout-authority` 7/7 全是
   `file-contains-p`；`keybindings` 有 4 处只 `format` 不 `check`（失败不影响退出码）；
   `help` 约 24/65 是子串搜索。
-- `documentation/archive/2026-11-Q1-B6-inventory.md`：16 个候选（6 个建议删、2 个标废弃、8 个保留），
+- `documentation/archive/2026-11-archive-batch2.tar.gz`：16 个候选（6 个建议删、2 个标废弃、8 个保留），
   以及 3 个「看似没人用其实不能删」的陷阱（`eikonal.chat.harness`、`eikonal.test`、
   `eikonal.typesetting` 的 `::` 协议）。
 
@@ -245,7 +247,7 @@ python3 tools/check-doc-facts.py                         → 通过（计数 113
    `EIKONAL_VISUAL_STRICT=0` 时跨机器只报数。实测「换掉一张基线」→ 2.76% 差异 → 审计红。
 4. ~~B7 第三方视角演练~~：已做 —— 新 agent 只读 5 篇文档 + 2 份清单样例，**0 个核心
    源码文件**，写出可 `asdf:load-system` 的最小包（17 项注册自检 + `package-install`
-   + `package-load` 全绿），5 个卡点，报告 `documentation/archive/2026-11-Q1-B7-drill.md`。
+   + `package-load` 全绿），5 个卡点，报告 `documentation/archive/2026-11-archive-batch2.tar.gz`。
    5 个卡点的回填见报告末尾：`extending.md` 的「只依赖 api」示例与
    `define-minor-mode`/`register-document-format` 的层级冲突是**文档问题**，已记进
    §7.3 第 9 条；`package-install` 返回旧描述符是**真 bug**，另立。
