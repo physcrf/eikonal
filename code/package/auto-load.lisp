@@ -112,8 +112,10 @@
 (defun package-startup ()
   "启动入口：初始化已安装表，再按配置自动加载包。
 
-由编辑器启动时在装载 init-file 之后调用；包系统没被加载时不会被调用。
-默认模式是 :all；环境变量 `EIKONAL_PACKAGE_AUTO_LOAD` 可临时覆盖 :none/:selected/:all。
+由编辑器开窗时在装载 init-file 之后调用（RUN-PACKAGE-STARTUP）；包系统没被加载
+时不会被调用。`EIKONAL_RUN=0` 的 headless 构建只加载系统，不跑这里。
+默认模式是 :all（会执行工作区里发现的包代码，工作区需可信）；环境变量
+`EIKONAL_PACKAGE_AUTO_LOAD` 可临时覆盖 :none/:selected/:all。
 "
   (when *package-startup-done-p*
     (return-from package-startup nil))

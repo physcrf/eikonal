@@ -301,6 +301,22 @@
          (string= before (serialize document))
          (format nil "~s" (serialize document))))
 
+;;; 只读 session 的 tree 另存：session 标志只读、document 不读，也要拒绝。
+(let* ((path (merge-pathnames "tree-editing-read-only-save.md"
+                              (uiop:temporary-directory)))
+       (document (parse-tree "# hi"))
+       (session (make-session document)))
+  (setf (eikonal.base:tree-document-path document) path)
+  (setf (eikonal.base:session-read-only-p session) t)
+  (check "只读 session 的 tree 另存被拒绝"
+         (handler-case
+             (progn
+               (eikonal.editor.base::document-surface-write-file session path)
+               nil)
+           (error () t)))
+  (check "拒绝后没有写出文件" (not (probe-file path)))
+  (ignore-errors (delete-file path)))
+
 (unless (report-audit :label "树文档编辑检查") (uiop:quit 1))
 (format t "@@@ TREE-EDITING-OK~%")
 (finish-output)

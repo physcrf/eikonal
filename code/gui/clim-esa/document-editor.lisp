@@ -611,6 +611,16 @@ buffer 建 `:buffer` session（源码真相），document 建 `:tree` session。
 
 ;;; 编辑表在只读表的基础上加文本编辑键；只读 session 的 frame 用只读表，所以这些
 ;;; 绑定根本不在它的命令表里。
+(defun %ensure-page-saveable (session document)
+  "树文档存盘前的只读门：PAGE-READ-ONLY-P 同时看 session 与 document 标志。
+
+`TREE-DOCUMENT-SAVE` 自己只查 document 标志；line view / 文件权限这类「session
+只读」的页面以前仍能另存（2026-11-21）。
+"
+  (when (base:page-read-only-p session document)
+    (error "~a 是只读页面，不能保存。"
+           (or (base:tree-document-path document) "文档"))))
+
 (define-internal-command (com-document-editor-save
                           :name "Save document"
                           :command-table document-editor)
@@ -624,7 +634,8 @@ buffer 建 `:buffer` session（源码真相），document 建 `:tree` session。
         (cond
           ((typep document 'base:tree-document)
            (handler-case
-               (let ((path (base:tree-document-save document)))
+               (let ((path (progn (%ensure-page-saveable session document)
+                                  (base:tree-document-save document))))
                  (document-surface-refresh frame)
                  (mini:display-message "已保存：~a" (namestring path)))
              (error (condition)
@@ -653,6 +664,7 @@ C-x C-w 的公共部分：命令层只负责读路径，写盘与名字由这里
        (write-buffer-to-path document path)
        path)
       ((typep document 'base:tree-document)
+       (%ensure-page-saveable session document)
        (base:tree-document-save document path)
        path)
       (t nil))))
