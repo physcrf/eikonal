@@ -227,7 +227,11 @@ surface。只按 CURRENT-WINDOW 找会漏掉对话区：焦点在对话区时 PR
 
 (defun %document-surface-session-editable-p (session)
   (and session
-       (not (base:session-read-only-p session))
+       ;; PAGE-READ-ONLY-P 才是「这一页能不能写」的唯一答案：session 标志和
+       ;; document 标志一起看。以前只查 session 标志，M-x refresh-read-only /
+       ;; read-only-mode / 另一个窗格 C-x C-q 之后仍会选中可编辑表，
+       ;; 每次按键都走到 SESSION-EDIT 才报错（2026-11-21）。
+       (not (base:page-read-only-p session))
        (let ((mode (base:session-mode session)))
          (and (base:mode-document-editable-p mode)
               (base:mode-allows-operation-p mode :insert-text)))))

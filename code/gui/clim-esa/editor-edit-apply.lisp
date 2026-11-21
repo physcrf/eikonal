@@ -304,11 +304,18 @@ codes when refused.  An error inside the transaction rolls the whole batch back
                  (setf mark (%editor-map-edit-position
                              document mark mark-flat start end delta))))))
          (let ((transaction (eikonal.document:current-document-transaction document)))
-           (when (and transaction state)
+           (when (and transaction state caret)
+             ;; CARET 是已经映射过的编辑后位置。view state 要等事务结束才写回，
+             ;; 这里读 (VIEW-STATE-CARET STATE) 只会拿到编辑前的位置，
+             ;; SESSION-REDO 会把光标放错（2026-11-21）。
              (setf (eikonal.document:document-transaction-caret-after transaction)
-                   (base:view-state-caret state)))))
+                   (canonical-document-position document caret)))))
        :commit-on-error nil
-       :owner (and state session))
+       ;; 工具编辑在当前页时归当前 session；否则目标可能是「打开着但没显示」的
+       ;; buffer，没有活 session 可记，就标 :TOOL。SESSION-UNDO 接受同一 document
+       ;; 上的任意 session，agent 的改动因此仍可撤，而不是留一条无主事务堵在栈顶
+       ;; （2026-11-21）。
+       :owner (or session :tool))
       (when state
         (eikonal.base::%session-note-caret
          session (canonical-document-position document caret))

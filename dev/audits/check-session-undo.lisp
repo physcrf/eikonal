@@ -155,6 +155,50 @@
          (null (eikonal.base:session-undo session))
          (text-of buffer)))
 
+;; :TOOL 事务：agent 改的是「打开着但当前没显示」的 buffer，没有活 session 可归属。
+;; 它仍要能被同一 document 的 session 撤销，否则会卡在栈顶挡住更早的历史。
+(let* ((buffer (make-buffer "abc"))
+       (session (eikonal.base:make-buffer-document-session buffer :mode nil)))
+  (eikonal.document:call-with-document-command-transaction
+   buffer
+   (lambda ()
+     (eikonal.document:document-insert
+      buffer (eikonal.document:make-document-position 0 0)
+      (list (eikonal.document:make-text-run "Z"))))
+   :commit-on-error nil
+   :owner :tool)
+  (check ":tool 事务由同一 document 的 session 撤销（agent 改非当前页）"
+         (and (eikonal.base:session-undo session)
+              (string= "abc" (text-of buffer)))
+         (text-of buffer)))
+
+;; agent edit 的事务同时要记下**编辑后**的 caret：SESSION-REDO 用它恢复光标。
+;; 2026-11-21 之前这里读的是 view-state 里的旧值，undo+redo 会把光标放回编辑前。
+(let* ((buffer (make-buffer "abc"))
+       (session (eikonal.base:make-buffer-document-session buffer :mode nil))
+       (state (eikonal.base:session-view-state session)))
+  (setf (eikonal.base:view-state-caret state)
+        (eikonal.document:make-document-position 0 1))
+  (eikonal.editor.base::editor-apply-edit
+   buffer (eikonal.document:document-revision buffer)
+   (list (list :op :insert :at (cons 0 0) :text "XY"))
+   :session session)
+  (let* ((transaction
+           (eikonal.document:document-top-undo-transaction buffer))
+         (after (and transaction
+                     (eikonal.document:document-transaction-caret-after
+                      transaction)))
+         (caret (eikonal.base:view-state-caret state)))
+    ;; 文本缓冲区把 "XY" 插进同一行：caret 从 (0 1) 移到 (0 3)，不是回到 (0 1)。
+    (check "agent edit 的 caret-after 是编辑后位置"
+           (and after caret
+                (= (eikonal.document:document-position-index after)
+                   (eikonal.document:document-position-index caret))
+                (= (eikonal.document:document-position-offset after)
+                   (eikonal.document:document-position-offset caret))
+                (= 3 (eikonal.document:document-position-offset after)))
+           (format nil "after=~s caret=~s" after caret))))
+
 ;;; ---------------------------------------------------------------------------
 ;;; 汇总
 ;;; ---------------------------------------------------------------------------

@@ -23,6 +23,10 @@
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.editor" :silent t))
 
+;; This audit drives the --dev channel; :eval-frame is write-class since
+;; 2026-11-21 and needs the deployment gate.  The gate-off case is asserted below.
+(sb-posix:setenv "EIKONAL_AGENT_RUNTIME_WRITE" "1" 1)
+
 (defparameter *socket-path*
   (merge-pathnames "eikonal-eval-frame.sock" (uiop:temporary-directory)))
 (defparameter *ppm-path*
@@ -86,6 +90,40 @@
                                   (ignore-errors
                                     (eikonal.esclados.utils:name buffer)))
                            :test #'equal))))
+
+       ;; 1.4 运行时写闸关着时，:eval-frame 必须拒绝；只开 socket 不是后门。
+       (let ((saved (uiop:getenv "EIKONAL_AGENT_RUNTIME_WRITE")))
+         (unwind-protect
+              (progn
+                (sb-posix:unsetenv "EIKONAL_AGENT_RUNTIME_WRITE")
+                (check ":eval-frame 没开运行时写闸时拒绝"
+                       (let ((row (socket-request
+                                   '(:op :eval-frame :form "(+ 1 2)"))))
+                         (and (eq (getf row :status) :failed)
+                              (search "EIKONAL_AGENT_RUNTIME_WRITE"
+                                      (getf row :error))))))
+           (if (and saved (plusp (length saved)))
+               (sb-posix:setenv "EIKONAL_AGENT_RUNTIME_WRITE" saved 1)
+               (sb-posix:unsetenv "EIKONAL_AGENT_RUNTIME_WRITE"))))
+
+       ;; 1.5 交接 deadline 是墙钟，不是循环次数：frame 线程里的 thunk 超过
+       ;; SECONDS 时必须按时报错；超时后 slot 要释放，下一次交接仍可用。
+       ;; 2026-11-21：bridge 曾持 pending 锁跑 thunk，等待方拿不到锁，:seconds 形同虚设。
+       (check "editor-call-on-frame 到点报错（不等 thunk 结束）"
+              (let ((started (get-internal-real-time)))
+                (handler-case
+                    (progn
+                      (eikonal.editor.base::editor-call-on-frame
+                       *frame* (lambda () (sleep 1.0) :late) :seconds 0.2)
+                      nil)
+                  (error (condition)
+                    (and (search "没有完成这次读取" (princ-to-string condition))
+                         (< (/ (- (get-internal-real-time) started)
+                               internal-time-units-per-second)
+                            0.8))))))
+       (check "超时后 slot 已释放，下一次交接可用"
+              (eq :ok (eikonal.editor.base::editor-call-on-frame
+                       *frame* (lambda () :ok) :seconds 5)))
 
        ;; 2. 在活 frame 线程里求值：*application-frame* 必须就是那个窗口。
        (check ":eval-frame 在活 frame 里求值"

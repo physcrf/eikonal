@@ -258,6 +258,21 @@ in this image before the process is spawned."
                            :test #'string=))
           (error "RUNTIME_COMPILE_REFUSED: 不能重定义运行时写闸门 ~s" name))))))
 
+(defun %load-file-check-source (path)
+  "Apply the file-level operator whitelist to every top-level form in PATH.
+
+Used by --compile-load before COMPILE-FILE so a class/structure/EVAL-WHEN file
+cannot execute compile-time code and then be refused only at load time; the
+compile path and the load path must see the same whitelist.
+"
+  (with-open-file (in path :direction :input :external-format :utf-8)
+    (let ((*read-eval* nil)
+          (*package* (find-package :cl-user)))
+      (loop for form = (read in nil :eof)
+            until (eq form :eof)
+            do (%load-file-check-form path form))))
+  t)
+
 (defun %load-file-into-image (file &key (require-repo t))
   "把一份 .lisp 源文件逐条判、逐条装进当前 image（LOAD-FILE 的唯一实现）。
 

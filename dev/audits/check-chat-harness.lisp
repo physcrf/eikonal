@@ -800,6 +800,27 @@ USAGE 是这条回复报的用量样本，默认只有输入与输出两项 —�
               (search "WARNING: real warning" stripped))
          stripped))
 
+;; 2026-11-21：过滤按行首锚定，且 `; wrote ... .fasl` 单独出现也要被认出来。
+(let ((stripped
+        (eikonal.chat.harness::%strip-asdf-progress
+         "build log says ; compiling file foo.lisp is how ASDF reports it")))
+  (check "正文中间提到 compiling file 不被删"
+         (search "build log says" stripped)
+         stripped))
+(let ((stripped (eikonal.chat.harness::%strip-asdf-progress
+                 "  ; compiling file /tmp/z.lisp
+keep me
+")))
+  (check "缩进的进度行按行首过滤"
+         (and (not (search "compiling file" stripped))
+              (search "keep me" stripped))
+         stripped))
+(let ((stripped (eikonal.chat.harness::%strip-asdf-progress
+                 "; wrote /tmp/y.fasl")))
+  (check "只有 ; wrote 行也被过滤"
+         (not (search "wrote" stripped))
+         stripped))
+
 (format t "~&@@@ 通过 ~a，失败数 = ~a~%@@@ DONE~%" (- *checks* *failures*) *failures*)
 (finish-output)
 ;; 有失败就非零退出：CHECK-ALL 只看退出码。

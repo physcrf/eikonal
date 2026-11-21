@@ -19,10 +19,11 @@
   "Default number of events kept per frame; EIKONAL_INPUT_TRACE_SIZE overrides.")
 
 (defun input-trace-size ()
-  (or (let ((value (uiop:getenv "EIKONAL_INPUT_TRACE_SIZE")))
-        (and value (plusp (length value))
-             (handler-case (parse-integer value :junk-allowed t) (error () nil))))
-      *input-trace-size*))
+  (let ((value (uiop:getenv "EIKONAL_INPUT_TRACE_SIZE")))
+    (max 1
+         (or (and value (plusp (length value))
+                  (handler-case (parse-integer value :junk-allowed t) (error () nil)))
+             *input-trace-size*))))
 
 (defun input-trace-enabled-p ()
   "EIKONAL_INPUT_TRACE: unset/empty means on; 0 turns the ring off."
@@ -96,6 +97,10 @@ events without a wall-clock jump."
   "One lock for all frames; appends are short and readers copy out.")
 (defvar *input-trace-motion-last* (make-hash-table :test #'eq)
   "frame -> INPUT-TRACE-MOTION, for motion throttling.")
+(defvar *input-trace-motion-lock*
+  (eikonal.clim.sys:make-lock "eikonal input trace motion")
+  "Guards *INPUT-TRACE-MOTION-LAST*; separate from the ring lock so a motion
+  sample can decide and publish without nesting two locks.")
 
 (defstruct (input-trace-motion (:constructor make-input-trace-motion
                                              (&key at x y sheet)))
@@ -180,7 +185,8 @@ while waiting for input, so fall back to that."
 (defun clear-input-trace (frame)
   "Forget FRAME's ring and motion throttle; called when a frame is unregistered."
   (eikonal.clim.sys:with-lock-held (*input-trace-lock*)
-    (remhash frame *input-traces*)
+    (remhash frame *input-traces*))
+  (eikonal.clim.sys:with-lock-held (*input-trace-motion-lock*)
     (remhash frame *input-trace-motion-last*))
   t)
 
@@ -214,17 +220,25 @@ paint code."
 ;;; Event hooks
 ;;; ---------------------------------------------------------------------------
 
-(defun %input-trace-motion-interesting-p (frame sheet x y)
-  "Record motion when the pane or the coarse pixel cell changed.
+(defun %input-trace-note-motion (frame sheet x y)
+  "Publish a new motion sample for FRAME when it differs enough; answer T when
+the caller should also append a ring entry.
 
-Pointer motion is continuous; keeping every sample would flush the ring in one
-gesture.  Two pixels is the smallest movement a hover hit test can care about."
-  (let ((last (gethash frame *input-trace-motion-last*)))
-    (or (null last)
-        (not (eq (input-trace-motion-sheet last) sheet))
-        (>= (abs (- x (input-trace-motion-x last))) 2)
-        (>= (abs (- y (input-trace-motion-y last))) 2)
-        (>= (- (%input-trace-now-ms) (input-trace-motion-at last)) 100))))
+Read and write share *INPUT-TRACE-MOTION-LOCK*: two frames' event loops would
+otherwise mutate one hash table concurrently (SBCL hash tables are not safe for
+concurrent writes).
+"
+  (eikonal.clim.sys:with-lock-held (*input-trace-motion-lock*)
+    (let ((last (gethash frame *input-trace-motion-last*)))
+      (when (or (null last)
+                (not (eq (input-trace-motion-sheet last) sheet))
+                (>= (abs (- x (input-trace-motion-x last))) 2)
+                (>= (abs (- y (input-trace-motion-y last))) 2)
+                (>= (- (%input-trace-now-ms) (input-trace-motion-at last)) 100))
+        (setf (gethash frame *input-trace-motion-last*)
+              (make-input-trace-motion :at (%input-trace-now-ms)
+                                       :x x :y y :sheet sheet))
+        t))))
 
 (defun %input-trace-pointer (sheet event type)
   (let* ((frame (%input-trace-frame sheet))
@@ -235,10 +249,7 @@ gesture.  Two pixels is the smallest movement a hover hit test can care about."
          (y (round (eikonal.clim:pointer-event-y event))))
     (when frame
       (if (eq type :motion)
-          (when (%input-trace-motion-interesting-p frame sheet x y)
-            (setf (gethash frame *input-trace-motion-last*)
-                  (make-input-trace-motion :at (%input-trace-now-ms)
-                                           :x x :y y :sheet sheet))
+          (when (%input-trace-note-motion frame sheet x y)
             (record-input-trace frame :motion
                                 :sheet sheet :x x :y y
                                 :detail (%input-trace-hit sheet x y)))

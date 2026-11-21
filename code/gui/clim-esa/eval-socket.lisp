@@ -255,23 +255,33 @@ runtime-write gate plus the top-level operator whitelist."
          ;; RP1 A5 / DL1 D0: evaluate in the user's live window.  EVAL-FORM's
          ;; :frame branch reads EIKONAL.CLIM:*APPLICATION-FRAME* on the calling
          ;; thread; bind it here, because this thread has no command loop.
+         ;;
+         ;; Live frame eval is a write-class operation (it can DEFUN/SETF/LOAD on
+         ;; the frame thread), so it goes through the same deployment gate as
+         ;; :eval-live and :load-file.  run.sh --dev turns it on; setting
+         ;; EIKONAL_REPL_SOCKET alone must only open the channel (2026-11-21).
          (let ((frame (eval-target-frame)))
-           (if (null frame)
-               (list :status :failed
-                     :error "no live frame for :eval-frame (start with run.sh --dev)")
-               (let ((timeout (or (getf request :timeout) 5))
-                     (package (request-package request)))
-                 (let ((eikonal.clim:*application-frame* frame))
-                   (note-request-session
-                    request (getf request :form)
-                    (eval-result-plist
-                     (eval-string (getf request :form)
-                                  :source :frame
-                                  :caller :agent
-                                  :thread :frame
-                                  :package package
-                                  :timeout timeout
-                                  :restart (getf request :restart)))))))))
+           (cond
+             ((null frame)
+              (list :status :failed
+                    :error "no live frame for :eval-frame (start with run.sh --dev)"))
+             ((not (platform-lisp-write-enabled-p))
+              (list :status :failed
+                    :error "live frame eval needs EIKONAL_AGENT_RUNTIME_WRITE=1 (run.sh --dev sets it)"))
+             (t
+              (let ((timeout (or (getf request :timeout) 5))
+                    (package (request-package request)))
+                (let ((eikonal.clim:*application-frame* frame))
+                  (note-request-session
+                   request (getf request :form)
+                   (eval-result-plist
+                    (eval-string (getf request :form)
+                                 :source :frame
+                                 :caller :agent
+                                 :thread :frame
+                                 :package package
+                                 :timeout timeout
+                                 :restart (getf request :restart))))))))))
         (:load-file
          ;; DL1 D2+: load a file in the live frame.  `load` compiles/evaluates
          ;; on the frame thread; the request timeout is the handoff budget, so

@@ -579,6 +579,10 @@
                   (eikonal.base:session-edit
                    session :insert-text
                    :range (r (p 0 0) (p 0 0)) :nodes "X"))))))
+  ;; 命令表选可编辑表也走同一个答案：否则只读 buffer 仍进编辑表，按键一路走到
+  ;; SESSION-EDIT 才报错（2026-11-21）。
+  (check "surface 的 editable 判定也看 document 只读"
+         (null (eikonal.editor.base::%document-surface-session-editable-p session)))
   (check "被拒绝后正文不变" (string= (text-of buffer) "abc")))
 
 ;; 2. 同一 tree document 的两个 session：只读属于 document，不按窗格分叉。

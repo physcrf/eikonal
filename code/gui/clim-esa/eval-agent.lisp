@@ -432,6 +432,10 @@ the in-process tool never does (loading is the separate gated LISP-LOAD-FILE).
          (root (platform-eikonal-root)))
     (unless (and truename root (uiop:subpathp truename root))
       (error "RUNTIME_COMPILE_REFUSED: 只允许编译 eikonal 仓库里的文件，~a" file))
+    ;; --compile-load must not become a second, unwhitelisted loader: apply the
+    ;; same top-level operator check before COMPILE-FILE runs EVAL-WHEN.
+    (when load
+      (%load-file-check-source truename))
     (eval-compile-file truename :package package :load load)))
 
 (defmethod platform-agent-query (op args)

@@ -95,9 +95,16 @@
 
 Sessions only walk back entries **they produced**: the undo stack is per document,
 and a second pane showing the same document must not undo the first pane's edit.
-Ownership is stamped on the transaction by %WITH-SESSION-TRANSACTION."
+Ownership is stamped on the transaction by %WITH-SESSION-TRANSACTION.
+
+A :TOOL-owned transaction is the exception: the agent edited an open but not
+currently displayed buffer, so there is no page session to stamp.  The edit is
+document-scoped; whichever session shows that document may undo it (otherwise the
+entry is stuck at the top of the stack and blocks earlier history, 2026-11-21)."
   (and transaction
-       (eq (doc:document-transaction-owner transaction) session)))
+       (let ((owner (doc:document-transaction-owner transaction)))
+         (or (eq owner session)
+             (eq owner :tool)))))
 
 (defun %stamp-session-transaction (session document)
   "Mark DOCUMENT's open transaction as SESSION's, unless someone already did.

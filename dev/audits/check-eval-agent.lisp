@@ -25,6 +25,9 @@
   ;; 必须在 eikonal checkout 里：镜像内 :lisp-compile-file 只允许编译仓库文件。
   (merge-pathnames "eikonal-dl1-agent-probe.lisp"
                    (uiop:pathname-directory-pathname *load-truename*)))
+(defparameter *forbidden-path*
+  (merge-pathnames "eikonal-dl1-forbidden.lisp"
+                   (uiop:pathname-directory-pathname *load-truename*)))
 (sb-posix:setenv "EIKONAL_AGENT_RUNTIME_WRITE" "1" 1)
 
 (defun socket-request (request)
@@ -77,6 +80,22 @@
                   (and definition
                        (eq (getf definition :type) :defun)
                        (eql 1 (getf definition :line))))))
+
+       ;; 1.6 --compile-load 与 --load 共用顶层算子白名单：类/结构不能借
+       ;; :compile-file :load 钻进活镜像（2026-11-21）。
+       (with-open-file (out *forbidden-path* :direction :output
+                                          :if-exists :supersede
+                                          :external-format :utf-8)
+         (write-string "(defclass dl1-forbidden () ())" out))
+       (let ((row (socket-request
+                   (list :op :compile-file :path (namestring *forbidden-path*)
+                         :load t :session "audit"))))
+         (check "compile-load 拒绝白名单外的顶层算子"
+                (and (eq (getf row :status) :failed)
+                     (search "RUNTIME_COMPILE_REFUSED" (getf row :error)))
+                (format nil "~s" row))
+         (check "被拒绝的类没有被定义"
+                (not (find-class 'dl1-forbidden nil))))
 
        ;; 1.5 镜像内平台查询：与 socket 共用 EVAL-AGENT 核心
        (check "platform :lisp-compile-file 返回警告/定义"
@@ -234,7 +253,9 @@
                 (format nil "exit=~a err=~s" code err))))
   (eikonal.editor.base::stop-eval-socket)
   (when (probe-file *source-path*)
-    (ignore-errors (delete-file *source-path*))))
+    (ignore-errors (delete-file *source-path*)))
+  (when (probe-file *forbidden-path*)
+    (ignore-errors (delete-file *forbidden-path*))))
 
 (check "stop 之后 socket 文件被删掉" (not (probe-file *socket-path*)))
 

@@ -305,6 +305,26 @@ agent 的事件听不到。**按 SESSION 再滤一道**：同一个 scope 里可
     (values result emitted messages)))
 
 
+(defun %asdf-progress-prefix-p (prefix line)
+  "LINE starts with PREFIX (after optional indentation)."
+  (let ((n (length prefix)))
+    (and (<= n (length line))
+         (string= prefix line :end2 n))))
+
+(defun %asdf-progress-line-p (line)
+  "Is LINE one of ASDF/COMPILE-FILE's progress lines?
+
+Anchored to the start of the (trimmed) line: a sentence or source comment that
+merely mentions `; compiling file` must survive in the transcript.  A
+`; wrote ... .fasl` line counts even when it is the only progress line, which
+the old outer guard missed (2026-11-21).
+"
+  (let ((line (string-left-trim '(#\Space #\Tab) line)))
+    (or (%asdf-progress-prefix-p "; compiling file" line)
+        (%asdf-progress-prefix-p "; compilation finished" line)
+        (and (%asdf-progress-prefix-p "; wrote " line)
+             (search ".fasl" line)))))
+
 (defun %strip-asdf-progress (text)
   "Drop ASDF/COMPILE-FILE progress lines from a tool result shown in chat.
 
@@ -312,15 +332,12 @@ The model still gets the raw result through the tool; this is the transcript
 rendering boundary.  Compiler warnings/errors do not match these prefixes and
 stay visible."
   (if (not (and (stringp text)
-                (or (search "; compiling file" text)
-                    (search "; compilation finished" text))))
+                (some #'%asdf-progress-line-p
+                      (uiop:split-string text :separator '(#\Newline)))))
       text
       (with-output-to-string (out)
         (dolist (line (uiop:split-string text :separator '(#\Newline)))
-          (unless (or (search "; compiling file" line)
-                      (search "; compilation finished" line)
-                      (and (search "; wrote " line)
-                           (search ".fasl" line)))
+          (unless (%asdf-progress-line-p line)
             (write-line line out))))))
 
 (defun %display-compile-text (text)
