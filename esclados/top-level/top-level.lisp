@@ -8,6 +8,19 @@
        partial-command-parser
        prompt))
 
+(defgeneric frame-standard-output-stream (frame)
+  (:documentation
+   "命令循环把 `*standard-output*` 绑到哪个流。
+
+   默认就是 `FRAME-STANDARD-OUTPUT`（没有就退到别的窗格）。**帧可以覆盖它**：eikonal
+   的窗口里没有任何东西该被 `FORMAT T` 画出来，它把这一格换成一丢弃流，见
+   EIKONAL.EDITOR.BASE 的 FRAME-STANDARD-OUTPUT-STREAM 方法。"))
+
+(defmethod frame-standard-output-stream ((frame eikonal.clim:application-frame))
+  (or (eikonal.clim:frame-standard-output frame)
+      (ignore-errors (car (frame:windows frame)))
+      (eikonal.clim:frame-standard-input frame)))
+
 (setf (documentation 'top-level 'function)
       (format nil "Run a top-level loop for `frame', reading gestures~@
                    and invoking the appropriate commands."))
@@ -30,9 +43,7 @@
                  (,prompt "Extended Command: "))
      ,(let ((frame (utils:unlisted frame)))
         `(with-accessors ((windows frame:windows)) ,frame
-           (let ((*standard-output* (or (eikonal.clim:frame-standard-output ,frame)
-                                        (car windows)
-                                        (eikonal.clim:frame-standard-input ,frame)))
+           (let ((*standard-output* (frame-standard-output-stream ,frame))
                  (*standard-input* (eikonal.clim:frame-standard-input ,frame))
                  (mini:*minibuffer* (frame:minibuffer ,frame))
                  (*print-pretty* nil)

@@ -23,7 +23,8 @@
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.editor" :silent t))
 
-;; This audit drives the --dev channel; :eval-frame is write-class since
+;; This audit drives the eval channel (run.sh 默认带 --dev，自 2026-11-21);
+;; :eval-frame is write-class since
 ;; 2026-11-21 and needs the deployment gate.  The gate-off case is asserted below.
 (sb-posix:setenv "EIKONAL_AGENT_RUNTIME_WRITE" "1" 1)
 
@@ -124,6 +125,29 @@
        (check "超时后 slot 已释放，下一次交接可用"
               (eq :ok (eikonal.editor.base::editor-call-on-frame
                        *frame* (lambda () :ok) :seconds 5)))
+
+       ;; 1.6 命令循环的 *STANDARD-OUTPUT* 不能是窗格（2026-11-21）。
+       ;; CLIM 生成窗格时把 FRAME-STANDARD-OUTPUT 指到布局里第一个 application-pane
+       ;; （AI 状态栏）；命令循环若照它绑，帧线程上任何 FORMAT —— ASDF 的
+       ;; `; compiling file` / `; wrote ... .fasl` 尤其多 —— 都会画满整幅窗口
+       ;; （用户报的「输入任务之后整个界面输出成 fasl 编译信息」）。
+       (check "帧线程的 *STANDARD-OUTPUT* 不是窗格"
+              (eikonal.editor.base::editor-call-on-frame
+               *frame*
+               (lambda () (not (typep *standard-output* 'eikonal.clim:sheet)))
+               :seconds 5))
+       (check "帧线程 FORMAT T 能写但不落到任何窗格"
+              (handler-case
+                  (progn
+                    (eikonal.editor.base::editor-call-on-frame
+                     *frame*
+                     (lambda ()
+                       (format t "; compiling file /tmp/audit-probe.lisp~%")
+                       (format t "; wrote /tmp/audit-probe.fasl~%")
+                       (finish-output))
+                     :seconds 5)
+                    t)
+                (error () nil)))
 
        ;; 2. 在活 frame 线程里求值：*application-frame* 必须就是那个窗口。
        (check ":eval-frame 在活 frame 里求值"

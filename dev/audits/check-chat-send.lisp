@@ -27,6 +27,21 @@
 (wait-until (lambda () (typep *frame* 'eikonal.clim:application-frame)) :seconds 30)
 (sleep 2)
 
+;; 2026-11-21：帧线程的 *STANDARD-OUTPUT* 不能是窗格。CLIM 把它指到布局里第一个
+;; application-pane（AI 状态栏），命令循环照绑的话，帧线程上任何 FORMAT —— ASDF 的
+;; `; compiling file` / `; wrote ... .fasl` 尤其多 —— 会铺满整幅窗口：用户报的
+;; 「输入任务之后整个界面输出成 fasl 编译信息」。
+(check "帧线程的 *STANDARD-OUTPUT* 不是窗格、写它不报错"
+       (handler-case
+           (eikonal.editor.base::editor-call-on-frame
+            *frame*
+            (lambda ()
+              (format t "; compiling file /tmp/audit-probe.lisp~%")
+              (finish-output)
+              (not (typep *standard-output* 'eikonal.clim:sheet)))
+            :seconds 5)
+         (error () nil)))
+
 (defun push-key (char &optional (modifier-state 0))
   (eikonal.clim:distribute-event
    (eikonal.clim:find-port)

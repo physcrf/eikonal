@@ -13,18 +13,34 @@
     (when window
       (move-cursor-to-viewport window))))
 
+(defvar *frame-output-sink* nil
+  "帧的 `*standard-output*` 丢弃流；见下面的 FRAME-STANDARD-OUTPUT-STREAM 方法。
+
+一个进程只开一扇窗（见 `EIKONAL` 的构造），所以这里直接用全局流就够，不必按 frame
+各存一份；真要多窗再挪进 frame 槽。")
+
+(defmethod top:frame-standard-output-stream ((frame eikonal))
+  "eikonal 的命令循环不往任何窗格写 `*standard-output*`。
+
+CLIM 的 GENERATE-PANES 会把 FRAME-STANDARD-OUTPUT 设成布局里第一个
+application-pane（本窗口实测是 AI 状态栏）。如果命令循环照它绑 `*standard-output*`，
+帧线程上任何一句 FORMAT —— ASDF 的 `; compiling file` / `; wrote ... .fasl` 尤其多 ——
+都会被这块**上屏**窗格记成输出记录画出来，铺满整幅窗口：用户 2026-11-21 报的「输入任务
+之后整个界面输出成 fasl 编译信息」，以及 2026-11-20 那几轮「绑了 stream 还在冒 fasl
+行」，根因都是这一格。
+
+换成空 broadcast stream 后，帧线程的 STDOUT 没有任何地方可画。注意**不能**换成一块
+没 graft 的 APPLICATION-PANE：往没 graft 的 sheet 写会直接 `Sheet ... is not grafted`
+（2026-11-21 离屏实测），那比画花更糟。真正的诊断请走 `*error-output*`（终端）或
+EVAL-LOG。"
+  (or *frame-output-sink*
+      (setf *frame-output-sink* (make-broadcast-stream))))
+
 (defmethod eikonal.clim:adopt-frame :after (frame-manager (frame eikonal))
   (declare (ignore frame-manager))
   ;; 记成「最近接管的窗口」：模型向人提问时（见 QUESTIONS.LISP）按会话找不到窗口就回落
   ;; 到它。
   (note-chat-frame frame)
-  ;; T8d：主窗格是 document surface，**不是输出流**。帧的标准输出要单独有一块真的
-  ;; 流窗格（提示/消息的输出目标），否则 CLIM 会拿 surface 当输出窗格去录/重放，
-  ;; 在 (SETF GRAPHICS-STATE) 上撞 NIL。这块窗格不挂进布局，只做输出目标。
-  (unless (eikonal.clim:frame-standard-output frame)
-    (setf (eikonal.clim:frame-standard-output frame)
-          (eikonal.clim:make-pane 'eikonal.clim:application-pane
-                                  :width 1 :height 1)))
   ;; **先把宽度要求按初始状态对齐**（编辑区默认收着）：不然 split rack 还带着
   ;; MAKE-PANE 时给的 *EDITOR-PANE-WIDTH* / 孩子最小宽，布局会把它撑到 309 宽放在
   ;; 窗口右缘外，整棵树的最小宽也跟着变大（帮助整窗时尤其明显）。

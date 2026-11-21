@@ -9,4 +9,5 @@
                     (#:cmp #:eikonal.esclados.command-parser))
   (:export
    #:*extended-command-prompt*
+   #:frame-standard-output-stream
    #:top-level))

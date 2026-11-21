@@ -23,7 +23,10 @@
 
 (defun %editor-tool-render (args value)
   (declare (ignore args))
-  (vector (list :type :text :text (or (getf value "text") ""))))
+  (vector (list :type :text
+                :text (or (nth-value 0 (eikonal.harness.util.json:json-object-field
+                                        value "text"))
+                          ""))))
 
 (defun %editor-session (exec)
   "The chat session the tool call belongs to, or NIL for a direct caller."

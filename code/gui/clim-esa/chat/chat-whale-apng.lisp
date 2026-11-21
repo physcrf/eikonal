@@ -30,14 +30,24 @@
                                    +chat-whale-apng-relative-path+)))
 
 (defun chat-whale-apng-ready-p ()
-  "能加载 EIKONAL.IMAGE 且资源在时真；否则退回向量帧。"
+  "能加载 EIKONAL.IMAGE 且资源在时真；否则退回向量帧。
+
+**这一段跑在帧线程上**（状态行重画）。第一次进入 :RUNNING 时若 eikonal.image 还没装，
+`ASDF:LOAD-SYSTEM` 会把 `; compiling file ...` 打出来；命令循环的 stdout 虽然已经不指向
+窗格（见 GUI-EVENTS 的 FRAME-STANDARD-OUTPUT-STREAM），这里仍把这一趟的输出掐掉：
+它是状态行的一帧，不该因为选装的包把首回合卡住或留下任何编译行。"
   (when (eq *chat-whale-apng-state* :unknown)
     (let ((path (chat-whale-apng-pathname)))
       (setf *chat-whale-apng-state*
             (if (and path
                      (probe-file path)
                      (handler-case
-                         (progn (asdf:load-system "eikonal.image") t)
+                         (progn
+                           (let ((*standard-output* (make-broadcast-stream))
+                                 (*error-output* (make-broadcast-stream))
+                                 (*trace-output* (make-broadcast-stream)))
+                             (asdf:load-system "eikonal.image"))
+                           t)
                        (error () nil))
                      (fboundp (%chat-whale-image-symbol "DECODE-APNG-FILE")))
                 :ready

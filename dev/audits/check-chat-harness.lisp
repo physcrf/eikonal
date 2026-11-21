@@ -821,6 +821,19 @@ keep me
          (not (search "wrote" stripped))
          stripped))
 
+;; 2026-11-21：工具结果的值是**字符串键**的 plist（`("text" …)`），渲染必须用
+;; JSON-OBJECT-FIELD（EQUAL）。旧代码用 GETF（EQL）：`"text"` 字面量在
+;; harness-tool-registration.lisp 与 harness-editor-tools.lisp 里是两个不同的字符串
+;; 对象，跨编译单元不相 eql —— 于是凡走 %EDITOR-TOOL 的工具（status 记 38 个平台
+;; 工具：editor-* / lisp-* / run-audit / run-test / lisp-build / workflow …）都给模型
+;; 交空结果。用户 2026-11-21 的会话里 agent 两次报「编辑器工具全部返回空」，就是它。
+(let ((block (aref (eikonal.chat.harness::%editor-tool-render
+                    nil (list "text" "hello"))
+                   0)))
+  (check "工具结果渲染读字符串键（GETF 会丢成空串）"
+         (string= "hello" (getf block :text))
+         (format nil "~s" block)))
+
 (format t "~&@@@ 通过 ~a，失败数 = ~a~%@@@ DONE~%" (- *checks* *failures*) *failures*)
 (finish-output)
 ;; 有失败就非零退出：CHECK-ALL 只看退出码。

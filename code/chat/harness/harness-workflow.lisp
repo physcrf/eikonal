@@ -158,7 +158,11 @@
                             :render (lambda (arguments value)
                                       (declare (ignore arguments))
                                       (vector (list :type :text
-                                                    :text (or (getf value "text") "")))))
+                                                    :text (or (nth-value
+                                                               0
+                                                               (eikonal.harness.util.json:json-object-field
+                                                                value "text"))
+                                                              "")))))
               :execute (lambda (arguments exec)
                          (list "text" (run-workflow arguments exec)))))))))
 
