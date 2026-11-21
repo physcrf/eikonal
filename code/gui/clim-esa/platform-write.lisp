@@ -12,6 +12,8 @@
 ;;;     且不能重定义闸门自身；
 ;;; 静态检查只防手滑，不防 (funcall (intern ...)) 之类的绕过——真正的边界是默认关闭
 ;;; 与审批；出事的兜底是重启 image（不做硬超时）。
+;;; 代码默认仍是关；run.sh 自 2026-11-21 起默认设 EIKONAL_AGENT_RUNTIME_WRITE=1
+;;; （自开发回路，--no-dev / EIKONAL_DEV=0 关），所以日常开窗即带写闸与 runtime-dev。
 
 (cl:in-package #:eikonal.editor.base)
 

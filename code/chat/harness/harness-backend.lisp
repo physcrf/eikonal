@@ -86,8 +86,9 @@
    (%profile :initarg :profile :initform (chat-profile-from-environment)
              :reader harness.chat.backend.profile)
    ;; 动作空间模式（AM1，EIKONAL_CHAT_MODE）：部署级，一个工作目录一棵树用同一个档。
-   ;; 不给就按环境变量定，默认 :editor-act；装树时挂着它裁每个 agent 的平台工具面
-   ;; （见 HARNESS-MODE.LISP）。和 PROFILE 一样只在后端造出来时读一次。
+   ;; 不给就按环境变量定，代码默认 :editor-act（run.sh 自 2026-11-21 起默认传
+   ;; runtime-dev）；装树时挂着它裁每个 agent 的平台工具面（见 HARNESS-MODE.LISP）。
+   ;; 和 PROFILE 一样只在后端造出来时读一次。
    (%action-space :initarg :action-space :initform (action-space-from-environment)
                   :reader harness.chat.backend.action-space)
    (%deployments :initform (make-hash-table :test #'equal)

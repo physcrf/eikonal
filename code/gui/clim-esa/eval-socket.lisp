@@ -1,8 +1,10 @@
 ;;; EVAL-SOCKET --- local eval socket for external clients (RP1 A5, first slice).
 ;;;
-;;; Off by default; EIKONAL_REPL_SOCKET=1 (or any non-empty value but "0") makes
-;;; the editor start a Unix domain socket in the state directory.  One request
-;;; sexp and one response sexp per connection; the socket file is 0600.
+;;; The code default is off: EIKONAL_REPL_SOCKET=1 (or any non-empty value but
+;;; "0") makes the editor start a Unix domain socket in the state directory.
+;;; `run.sh` has set it by default since 2026-11-21 (self-development loop;
+;;; --no-dev / EIKONAL_DEV=0 turn it off).  One request sexp and one response
+;;; sexp per connection; the socket file is 0600.
 ;;;
 ;;; Ops: (:op :ping), (:op :image-status), (:op :eval :form "..." :profile
 ;;; "core"|"workspace" :package "..." :timeout 60 :restart "retry"),
@@ -108,7 +110,10 @@ frame, so callers running on the frame thread behave as before."
     (and value (plusp (length value)) (not (string= value "0")) t)))
 
 (defun eval-socket-enabled-p ()
-  "EIKONAL_REPL_SOCKET: unset/empty/0 means off; anything else means on."
+  "EIKONAL_REPL_SOCKET: unset/empty/0 means off; anything else means on.
+
+This is the code default; run.sh has set EIKONAL_REPL_SOCKET=1 by default
+since 2026-11-21 (self-development loop), --no-dev turns it off."
   (let ((value (uiop:getenv "EIKONAL_REPL_SOCKET")))
     (and value (plusp (length value)) (not (string= value "0")) t)))
 

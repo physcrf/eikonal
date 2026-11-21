@@ -40,7 +40,8 @@
 (defparameter +action-space-default+ :editor-act
   "默认档：EIKONAL_CHAT_MODE 没设或为空时用它。
 
-默认档是产品决定（契约 §2 规则 1）：今天是 editor-act，不顺手改成 runtime-read。")
+默认档是产品决定（契约 §2 规则 1）：代码默认是 editor-act，不顺手改成 runtime-read。
+run.sh 自 2026-11-21 起默认传 runtime-dev（自开发回路，--no-dev 回 editor-act）。")
 
 (defparameter +action-space-editor-read-tools+
   '("editor-buffers" "editor-read" "editor-commands" "editor-command"

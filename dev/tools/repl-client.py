@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """repl-client.py --- talk to a running Eikonal instance (DL1 D0/D1/D2).
 
-The editor starts a Unix socket only with ``./run.sh --dev`` (or
-``EIKONAL_REPL_SOCKET=1``).  This client sends one request sexp and reads one
-response sexp:
+The editor starts a Unix socket with ``./run.sh`` (2026-11-21 起默认带自开发回路；
+``--no-dev`` / ``EIKONAL_DEV=0`` 关掉，或 ``EIKONAL_REPL_SOCKET=1`` 单独开)。This
+client sends one request sexp and reads one response sexp:
 
     ./dev/repl.sh '(+ 1 2)'                 # eval in the live frame -> 3
     ./dev/repl.sh --snap /tmp/a.png         # screenshot the live window

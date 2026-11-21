@@ -1,7 +1,11 @@
 #!/bin/sh
 # Build eikonal against the local CLIM checkout.
 #
-#   ./run.sh                          # 开窗 + harness 标准档（默认）
+#   ./run.sh                          # 默认：开窗 + harness 标准档 + 自开发回路
+#                                     #   == EIKONAL_CHAT_MODE=runtime-dev ./run.sh --dev
+#   ./run.sh --no-dev                 # 关自开发回路（socket / live 提升 / 运行时写；
+#                                     #   动作空间回 editor-act）
+#   EIKONAL_DEV=0 ./run.sh            # 同上，环境变量写法
 #   EIKONAL_RUN=0 ./run.sh            # 只做构建与加载检查，不开窗
 #   EIKONAL_CHAT=0 ./run.sh           # 完全不加载聊天后端
 #   EIKONAL_CHAT_PROFILE=minimal ./run.sh
@@ -14,8 +18,7 @@
 #   ./run.sh --core                   # headless 强制 core（缺失就报错）；开窗会先打印
 #                                      # CORE-UNSAFE 再回退源码（core 与 SDL frame 不兼容）
 #   ./run.sh --source                 # 强制源码
-#   ./run.sh --dev                    # 开发环路：开 eval socket + live 提升，
-#                                      # 配 dev/repl.sh 在活窗口里 eval/截图/看 trace
+#   ./run.sh --dev                    # 显式要求自开发回路（默认已开，幂等）
 #   EIKONAL_CORE=0 ./run.sh --core    # 关掉 core，走源码
 #   EIKONAL_CORE=/path ./run.sh --core # 换一个 core 文件
 #   EIKONAL_USERINIT=1 ./run.sh       # 保留读 ~/.sbclrc（默认 --no-userinit，由 bootstrap 加载 quicklisp）
@@ -78,12 +81,19 @@ default_core="$here/_eikonal-fasl/eikonal.core"
 # `--core` 强制要求 core，`--source` 强制源码；`EIKONAL_CORE=0` 关 core，
 # `EIKONAL_CORE=/path` 换路径。
 core_mode=auto
-dev_mode=0
+# 自开发回路默认开（2026-11-21 用户要求）：./run.sh 等价于
+#   EIKONAL_CHAT_MODE=runtime-dev ./run.sh --dev
+# 关掉用 --no-dev 或 EIKONAL_DEV=0（环境变量先读，命令行 --dev/--no-dev 再覆盖）。
+case "${EIKONAL_DEV:-1}" in
+  0|no|off|false) dev_mode=0 ;;
+  *) dev_mode=1 ;;
+esac
 while [ $# -gt 0 ]; do
   case "$1" in
     --core) core_mode=core; shift ;;
     --source) core_mode=source; shift ;;
     --dev) dev_mode=1; shift ;;
+    --no-dev) dev_mode=0; shift ;;
     *) break ;;
   esac
 done
@@ -98,16 +108,22 @@ if [ "$core_mode" != source ] && [ "${EIKONAL_RUN}" = 1 ]; then
   core_mode=source
 fi
 
-# DL1：开发环路开关。socket 与 live 提升都不在日用默认开，只有 --dev 显式要求。
-# --dev 同时开启运行时写闸（EIKONAL_AGENT_RUNTIME_WRITE）：socket 的 :compile-file /
+# DL1：自开发回路。2026-11-21 起**默认开**（用户要求：`./run.sh` ==
+# `EIKONAL_CHAT_MODE=runtime-dev ./run.sh --dev`）；`--no-dev` / `EIKONAL_DEV=0` 关掉。
+# 开的时候同时开运行时写闸（EIKONAL_AGENT_RUNTIME_WRITE）：socket 的 :compile-file /
 # :load-file / :eval-live 与镜像内 agent 工具因此走同一条闸门，不再是「门在内侧、
-# socket 是后门」。单独设 EIKONAL_REPL_SOCKET=1 只开通道，写操作仍要这个变量。
+# socket 是后门」。显式设成 0 的变量保持 0（下面用 :=，不覆盖调用方）。
 if [ "$dev_mode" = 1 ]; then
-  EIKONAL_REPL_SOCKET=1
-  EIKONAL_REPL_LIVE=1
-  EIKONAL_AGENT_RUNTIME_WRITE=1
-  export EIKONAL_REPL_SOCKET EIKONAL_REPL_LIVE EIKONAL_AGENT_RUNTIME_WRITE
+  : "${EIKONAL_REPL_SOCKET:=1}"
+  : "${EIKONAL_REPL_LIVE:=1}"
+  : "${EIKONAL_AGENT_RUNTIME_WRITE:=1}"
+  : "${EIKONAL_CHAT_MODE:=runtime-dev}"
+else
+  # 关掉自开发回路时，动作空间回到产品默认档；显式给的值仍然照用。
+  : "${EIKONAL_CHAT_MODE:=editor-act}"
 fi
+export EIKONAL_REPL_SOCKET EIKONAL_REPL_LIVE EIKONAL_AGENT_RUNTIME_WRITE
+export EIKONAL_CHAT_MODE
 
 core_is_stale_reason=""
 core=""

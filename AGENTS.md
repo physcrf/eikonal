@@ -33,7 +33,9 @@
 **改完先 repl，不重启。** 只有结构改动才值得重启：
 
 ```sh
-./run.sh --dev                     # 开 eval socket + live 提升（日用默认关）
+./run.sh                           # 默认：自开发回路（2026-11-21 起 = --dev + runtime-dev）
+./run.sh --dev                     # 显式要求（默认已开，幂等）
+./run.sh --no-dev                  # 关掉：socket / live 提升 / 运行时写；档回 editor-act
 ./dev/repl.sh '(+ 1 2)'            # 在正在跑的 frame 线程里 eval
 ./dev/repl.sh --snap /tmp/a.png    # 活窗口截图
 ./dev/repl.sh --trace 20           # 最近输入事件 + 焦点迁移
@@ -56,7 +58,9 @@
 - **主环路在镜像内**：agent 的 `lisp-eval` / `lisp-compile-file` / `lisp-apropos` /
   `lisp-find-definition` / `lisp-disassemble` 直接走 `platform-query`，不经过 socket；
   `dev/repl.sh` 只服务外部 shell、审计和镜像半坏时的抢救。
-- socket 不是日用默认，只由 `--dev` 打开；别把它写回默认值。
+- 2026-11-21 起 `run.sh` **默认开自开发回路**（`--dev` + `runtime-dev` 档，用户要求）；
+  关掉用 `--no-dev` / `EIKONAL_DEV=0`。**代码里的** `eval-socket-enabled-p` 与运行时写闸
+  仍然默认关：开关只属于 `run.sh`，别把默认值改到代码里。
 
 ## 门禁（dev/check-all.sh）
 

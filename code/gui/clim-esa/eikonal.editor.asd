@@ -285,7 +285,8 @@
                (:file "eval-log")
                ;; DL1 后续：AI 开发面——编译诊断、内省、会话（socket 之前加载）。
                (:file "eval-agent")
-               ;; RP1 A5 第一片：本地 eval socket（默认关，EIKONAL_REPL_SOCKET=1 开）。
+               ;; RP1 A5 第一片：本地 eval socket（代码默认关，EIKONAL_REPL_SOCKET=1 开；
+               ;; run.sh 自 2026-11-21 起默认设 EIKONAL_REPL_SOCKET=1）。
                ;; 接在 platform-write / platform-command / image / eval-agent 之后。
                (:file "eval-socket")
                ;; 主题界面（M-x list-themes / load-theme / disable-theme /

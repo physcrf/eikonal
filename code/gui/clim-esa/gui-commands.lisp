@@ -56,7 +56,8 @@ FIND-PACKAGE 兜住 —— 否则启动第一下就崩（用户 2026-10-26 报
       ;; 所以造好 frame 就登记；退出时在 unwind-protect 里注销。
       (when (fboundp 'register-eval-frame)
         (register-eval-frame frame))
-      ;; RP1 A5：本地 eval socket 默认关；EIKONAL_REPL_SOCKET=1 才起。
+      ;; RP1 A5：本地 eval socket **代码**默认关；run.sh 自 2026-11-21 起默认
+      ;; 设 EIKONAL_REPL_SOCKET=1（自开发回路；--no-dev / EIKONAL_DEV=0 关）。
       (when (fboundp 'maybe-start-eval-socket)
         (maybe-start-eval-socket))
       (flet ((run ()

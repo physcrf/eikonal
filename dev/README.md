@@ -17,11 +17,12 @@ README.md        这份文件：目录、**约定与坑**、怎么跑
 
 ### 开发环路（DL1，2026-11-19 起）
 
-**改完先 repl，不重启。** 窗口用 `--dev` 起一次，之后改函数体/命令实现都在活镜像里
-验证：
+**改完先 repl，不重启。** 2026-11-21 起 `./run.sh` 默认就带自开发回路（= `--dev` +
+`runtime-dev` 档），之后改函数体/命令实现都在活镜像里验证：
 
 ```sh
-./run.sh --dev                     # 开 eval socket + live 提升；日用默认关
+./run.sh                           # 默认：开窗 + 自开发回路（socket / live / 运行时写）
+./run.sh --no-dev                  # 关掉自开发回路（档回 editor-act）
 ./dev/repl.sh '(+ 1 2)'            # 在正在跑的 frame 线程里求值 -> 3
 ./dev/repl.sh --snap /tmp/a.png    # 活窗口截图（服务端写 PPM，客户端转 PNG）
 ./dev/repl.sh --trace 20           # 最近输入事件 / 焦点迁移
@@ -34,8 +35,10 @@ README.md        这份文件：目录、**约定与坑**、怎么跑
 ./dev/repl.sh --child '(sleep 2)'  # 超过一秒的活交给子镜像，别冻 UI
 ```
 
-- `--dev` 只是这次进程的开关（`EIKONAL_REPL_SOCKET=1`、`EIKONAL_REPL_LIVE=1`），
-  不写进默认值；
+- 自开发回路由 `run.sh` 默认打开（`EIKONAL_REPL_SOCKET=1`、`EIKONAL_REPL_LIVE=1`、
+  `EIKONAL_AGENT_RUNTIME_WRITE=1`、`EIKONAL_CHAT_MODE=runtime-dev`）；`--no-dev` /
+  `EIKONAL_DEV=0` 整体关掉，也可以单独设某一项为 0（例如只想关 socket：
+  `EIKONAL_REPL_SOCKET=0 ./run.sh`）；
 - 只改函数体：repl 一次即可；改宏/包/`eikonal.editor.asd`/类或槽：重启；
 - `:eval-frame` 在 frame 线程跑，只做秒级探针；忙时客户端原样收到「编辑器正忙」，
   结果里的 `:condition` 带 `EVAL_FRAME_ERROR` 和原始 `:cause`；
@@ -131,7 +134,7 @@ EIKONAL_REPRO_DUMP=1 ./dev/repro-shot fence   # 附带每行的 y/高度/首节�
 > 2026-11-04 起 `dev/repl/` 已整体删除（`eikonal-tools.lisp`、`eikonal-init.lisp`、
 > `repl-eval.sh`、`eikonal-repl-up.sh`、`close-stray-windows.py`、`x-test-input.py`
 > 都在里面）。下面提到这些名字，是在讲当时的排查过程，不是现在的操作步骤；现行入口是
-> `./run.sh`（`--dev` 开 eval socket）与 `./dev/repl.sh`（DL1，2026-11-19 起），
+> `./run.sh`（默认开 eval socket）与 `./dev/repl.sh`（DL1，2026-11-19 起），
 > 旧的逐行 FIFO 目录 `dev/repl/` 仍然已删。
 
 
