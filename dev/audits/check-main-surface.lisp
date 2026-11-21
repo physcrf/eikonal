@@ -1377,7 +1377,7 @@
                                   end)
                           (format nil "caret=~s"
                                   (eikonal.editor.base:document-surface-caret pane)))))))))
-    ;; Esc 序列：编辑 -> 收聊天列 -> 保持收起，不退出 frame。
+    ;; Esc 序列：编辑 -> 收聊天列 -> 放回来 -> 再收，全程不退出 frame。
     (let ((eikonal.clim:*application-frame* frame))
       (eikonal.editor.base::set-editor-visible frame t)
       (sleep 0.2)
@@ -1388,8 +1388,8 @@
              (format nil "chat=~s"
                      (eikonal.editor.base::frame-chat-visible-p frame)))
       (eikonal.editor.base::com-focus-escape)
-      (check "Esc 序列第 2 下：聊天列保持收起、焦点不跳"
-             (and (not (eikonal.editor.base::frame-chat-visible-p frame))
+      (check "Esc 序列第 2 下：聊天列放回来、焦点不跳"
+             (and (eikonal.editor.base::frame-chat-visible-p frame)
                   (eq (eikonal.editor.base::focus-target-kind
                        (eikonal.editor.base::focus-target frame))
                       :editor))

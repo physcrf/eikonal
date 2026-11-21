@@ -1201,9 +1201,8 @@
                     (not (null (eikonal.editor.base::window-buffer
                                 (eikonal.editor.base::editor-window frame))))))
         (ignore-errors (delete-file path))))
-      ;;; 用户 2026-11-16：思考时按 Escape 想「唤起编辑面板、焦点过去」，结果第二次 Escape
-      ;;; 把聊天列/输入框又调回来、字也被塞进输入框。现在 Escape 只收起聊天列、焦点留在
-      ;;; 编辑区；聊天列已收起时再按不抢焦点。
+      ;;; 用户 2026-11-21：编辑区里的 Escape 要能把聊天列再叫回来（之前第二下是空转，
+      ;;; 只能靠 M-左）。叫回来仍不许抢焦点、不许展开输入卡片（用户 2026-11-16/19）。
       (let ((eikonal.clim:*application-frame* frame))
         (eikonal.editor.base::set-chat-visible frame t)
         (sleep 0.3)
@@ -1217,14 +1216,26 @@
                        (eikonal.editor.base::frame-chat-visible-p frame)
                        (eikonal.editor.base::focus-target-kind
                         (eikonal.editor.base::focus-target frame))))
-        (check "聊天列已收起时再按 Esc：焦点仍不跳进输入框"
+        (let ((expanded (eikonal.editor.base::frame-chat-composer-expanded-p frame)))
+          (check "聊天列已收起时再按 Esc：聊天列放回来、焦点与输入卡片都不动"
+                 (progn (eikonal.editor.base::com-focus-escape)
+                        (and (eikonal.editor.base::frame-chat-visible-p frame)
+                             (eq (eikonal.editor.base::focus-target-kind
+                                  (eikonal.editor.base::focus-target frame))
+                                 :editor)
+                             (eq (eikonal.editor.base::frame-chat-composer-expanded-p frame)
+                                 expanded)))
+                 (format nil "chat=~s focus=~s expanded=~s->~s"
+                         (eikonal.editor.base::frame-chat-visible-p frame)
+                         (eikonal.editor.base::focus-target-kind
+                          (eikonal.editor.base::focus-target frame))
+                         expanded
+                         (eikonal.editor.base::frame-chat-composer-expanded-p frame))))
+        (check "第三次 Esc 再收起：开/收是闭环"
                (progn (eikonal.editor.base::com-focus-escape)
-                      (eq (eikonal.editor.base::focus-target-kind
-                           (eikonal.editor.base::focus-target frame))
-                          :editor))
-               (format nil "focus=~s"
-                       (eikonal.editor.base::focus-target-kind
-                        (eikonal.editor.base::focus-target frame)))))
+                      (not (eikonal.editor.base::frame-chat-visible-p frame)))
+               (format nil "chat=~s"
+                       (eikonal.editor.base::frame-chat-visible-p frame))))
     (ignore-errors (eikonal.clim:frame-exit frame))
     (sleep 0.3)))
 

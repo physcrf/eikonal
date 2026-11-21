@@ -1,7 +1,7 @@
 # 交互状态：焦点、光标、临时窗口
 
 > 状态：design（2026-11-16 开；Esc 已收口到 `COM-FOCUS-ESCAPE`，owner 栈与光标
-> 单一真相待迁移）；最后核对：2026-11-16。
+> 单一真相待迁移）；最后核对：2026-11-21（Esc 开/收聊天列闭环）。
 > 相关：[architecture.md](architecture.md) §2、[mode-system.md](mode-system.md)、
 > [chat.md](chat.md) §3、[document-contract.md](document-contract.md) §6。
 
@@ -63,7 +63,7 @@ focus-owner
 
 | owner | 命令表 | Esc | 关闭时 |
 | --- | --- | --- | --- |
-| editor surface | 模式表 / main-document-surface-table | 收聊天列（不自动放回） | 不销毁 |
+| editor surface | 模式表 / main-document-surface-table | 开/收聊天列（焦点不跟着走） | 不销毁 |
 | line view | main-line-view-table | 回可编辑 surface | 不销毁 |
 | chat input | chat-input-table | 目标编辑取消，否则开/收编辑区 | 不销毁 |
 | chat transcript | chat-surface-table | 回输入框（回合在跑、输入框收着时 → 打开编辑区） | 不销毁 |
@@ -95,7 +95,7 @@ focus-owner
 5. 聊天输入框 → 目标编辑取消，否则开/收编辑区；
 6. line view → 可编辑 surface；
 7. 独立 document 窗口 → 关窗；
-8. 主编辑区 surface → 收聊天列（不自动放回；重新打开走 C-c C-p / M-左）；
+8. 主编辑区 surface → 开/收聊天列（放回来只还宽度，不抢焦点、不展开输入卡片）；
 9. 其余 → 只提示，不 `frame-exit`。
 
 **任何编辑区/聊天表都不再直接绑 `COM-DOCUMENT-SURFACE-QUIT`。**

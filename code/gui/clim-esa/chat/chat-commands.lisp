@@ -742,13 +742,11 @@ CHAT-INPUT-START-TYPING（点卡片 / M-方向键 / C-M-R 都走那条）。"
 (eikonal.editor.base:define-internal-command (com-toggle-chat-panel
                               :name "Toggle the chat panel (Escape)"
                               :command-table global-table) ()
-  "编辑区里按 Escape：收起聊天面板，焦点留在编辑区。
-
-收起后再按 **不放回来**（用户 2026-11-16）：Escape 是「回编辑面板」，不能反手把光标塞进
-聊天框；重新打开走 `M-左`/`C-c C-p`/点输入框。"
+  "编辑区里按 Escape：开/收聊天列，焦点始终留在编辑区。放回来**只还宽度**：不抢焦点、
+不展开输入卡片（那两件走 `M-左`/`C-c C-p`/点输入框；用户 2026-11-16/19/21）。"
   (let ((frame eikonal.clim:*application-frame*))
     (when (typep frame 'eikonal)
-      (when (frame-chat-visible-p frame) (set-chat-visible frame nil))
+      (set-chat-visible frame (not (frame-chat-visible-p frame)))
       (unless (frame-editor-visible-p frame) (set-editor-visible frame t))
       (setf (focus-target frame) :editor))))
 
