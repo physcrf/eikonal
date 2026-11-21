@@ -65,7 +65,7 @@
     撞上 frame 忙，门禁传 `EIKONAL_COMPOSER_TREE_PAGE=0` 跳过，standalone 默认
     56 项全跑。
   - 自检：`make check` → **20/20，56s**；`./dev/check-all.sh --full` →
-    **145/145 CHECK-ALL-OK**（2026-11-21 08:21:24–08:26:32，308s，0 失败 0 重跑；
+    **145/145 CHECK-ALL-OK**（2026-11-21 08:28:22–08:33:40，318s，0 失败 0 重跑；
     `check-eval-frame` 22、`check-eval-agent` 25、`check-chat-surface` 137、
     `check-main-surface` 145）。
 - **门禁分三层：`make check` 是 60 秒的回归门，`--full` 降为周检**（2026-11-20）：
