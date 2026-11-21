@@ -4,7 +4,7 @@
 # 2026-11-20 起分三层：
 #   make check        日常回归门（约 65s）：结构 + 构建 + quick-core.txt 的审计；
 #                     记账类（style/棘轮/trailer/doc-facts）只警告。
-#   make audit-weekly 周检/发版：--full 全量（143 项），记账类也算红。
+#   make audit-weekly 周检/发版：--full 全量（145 项），记账类也算红。
 #   make hooks        装 commit-msg 钩子，把 Invariant/Verified 挪到写提交时强制。
 
 SHELL := /bin/bash

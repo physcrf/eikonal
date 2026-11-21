@@ -10,9 +10,9 @@
 #   EIKONAL_PACKAGE_AUTO_LOAD=none ./run.sh
 #   EIKONAL_PACKAGE_AUTO_LOAD=selected ./run.sh
 #   EIKONAL_PACKAGE_AUTO_LOAD=all ./run.sh   # 显式覆盖 auto-load.sexp（缺省已是 :all）
-#   ./run.sh                          # 默认：core 新鲜就用 core，否则回退源码
-#   ./run.sh --core                   # 强制从 _eikonal-fasl/eikonal.core 启动（没有就报错）；
-#                                      # 先跑 sbcl --non-interactive --load dev/make-core.lisp
+#   EIKONAL_RUN=0 ./run.sh            # headless：core 新鲜就用 core，否则回退源码
+#   ./run.sh --core                   # headless 强制 core（缺失就报错）；开窗会先打印
+#                                      # CORE-UNSAFE 再回退源码（core 与 SDL frame 不兼容）
 #   ./run.sh --source                 # 强制源码
 #   ./run.sh --dev                    # 开发环路：开 eval socket + live 提升，
 #                                      # 配 dev/repl.sh 在活窗口里 eval/截图/看 trace

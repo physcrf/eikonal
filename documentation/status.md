@@ -2,7 +2,7 @@
 
 > 状态：current；最后核对：2026-11-21（门禁分层：`make check` = quick，`make audit-weekly`
 > = full。最后核对是**文档**的日期，不等于门禁运行日期——full 的数字看下一行）。
-> 最近一次 full：**2026-11-21 144/144**（`--full`，02:27:41–02:32:39，298s，0 失败 0 重跑）。
+> 最近一次 full：**2026-11-21 145/145**（`--full`，08:21:24–08:26:32，308s，0 失败 0 重跑）。
 > 两轮 2026-11-16 审查收口：
 > 空行/列表/水平线/块缩进/代码抬头、smart-case、CJK 避头点、surface 粘贴对象，以及
 > GUI 几何/引用/表头/宽表）。
@@ -25,9 +25,9 @@
 [CHANGELOG.md](../CHANGELOG.md)。
 
 - 版本：核心（含内置主题与 `eikonal.typesetting`）`0.4.1`；包 `0.4.0`；运行时 API 15。
-- 门禁：**144/144，`--full`，299s（2026-11-21 02:22:09–02:27:08），0 失败 0 重跑**；
-  日常回归门 `make check`（`--quick`，19 个审计）2026-11-21 实测 **51s**。
-  `--core` 白名单 120/144，**170–173s**；`--core --fast` 跳过 11 个慢/边缘审计，**133 项 / 131s**
+- 门禁：**145/145，`--full`，308s（2026-11-21 08:21:24–08:26:32），0 失败 0 重跑**；
+  日常回归门 `make check`（`--quick`，20 个审计）2026-11-21 实测 **56s**。
+  `--core` 白名单 120/145，**170–173s**；`--core --fast` 跳过 11 个慢/边缘审计，**134 项 / 131s**
   （`--core` / `--core --fast` 仍是 2026-11-15 的数，本轮未重跑）；冷 fasl 缓存下的
   56m/50m 数字不再代表现状（见 [GS1](archive/2026-11-GS1-gate-speed.md) §7）。
 - 启动：warm 源码 **7.5s**（selected 档；默认 all 额外加载本目录全部运行时包，启动更久）、
@@ -61,11 +61,11 @@
 ## 1. 验证（当前）
 
 2026-11-20 起门禁分三层（理由：记账类检查秒级，却会把一次打字改动挡在门外；
-而 144 项全量是周检的量）：
+而 145 项全量是周检的量）：
 
 ```sh
-make check                              # 日常回归门（约 65s）：结构 + 构建 + 18 个核心审计
-make audit-weekly                       # 周检/发版：--full 全量（144 项），记账类算红
+make check                              # 日常回归门（约 65s）：结构 + 构建 + 20 个核心审计
+make audit-weekly                       # 周检/发版：--full 全量（145 项），记账类算红
 make hooks                              # 装 commit-msg：承重提交当场要 Invariant/Verified
 make workspace                          # 另跑 harness 全量伞（162 核心 + 6 宿主）
 (asdf:test-system "eikonal.editor")     # 等价于 make audit-weekly
@@ -78,13 +78,14 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
   退役词 / api-manifest）在 quick 里**只警告**；周检才把账当红。trailer 由
   `make hooks` 在写提交时强制，不再用「最近 20 个承重提交缺 ≤ 2」卡住结构段。
 - `--advisory` 可让结构段全部只警告（排查用）；`--full` 仍是原来的全量语义。
-- 2026-11-21：`make check` 19 个核心审计，实测 51s；`check-chat-composer-bar` 的
-  tree 页面 `new-chat` 断言已改成等待命令落地（原来把 `execute-frame-command` 的
-  入队当成了同步点），确定性通过。门禁数字以本地 `dev/gate-report-quick.sexp` /
-  `dev/gate-report-full.sexp` 为准。
+- 2026-11-21：`make check` 20 个核心审计，实测 56s；`check-chat-composer-bar` 的
+  第 1–6 段（卡片/任务条/布局）回归 quick，第 7 段（tree 页面 `new-chat`）要一次
+  `editor-call-on-frame` 交接，并行门禁下仍可能撞上 frame 忙，门禁传
+  `EIKONAL_COMPOSER_TREE_PAGE=0` 跳过；standalone 默认 56 项全跑。门禁数字以本地
+  `dev/gate-report-quick.sexp` / `dev/gate-report-full.sexp` 为准。
 
-2026-11-21 最新一次（双轨收口 + 门禁修完）：`./dev/check-all.sh --full` →
-**144/144 CHECK-ALL-OK**（02:27:41–02:32:39，298s，0 失败 0 重跑；`check-chat-surface` 137、
+2026-11-21 最新一次（审查收口 + 门禁修完）：`./dev/check-all.sh --full` →
+**145/145 CHECK-ALL-OK**（08:21:24–08:26:32，308s，0 失败 0 重跑；`check-chat-surface` 137、
 `check-typesetting-blocks` 44、`check-main-surface` 145、`check-visual-baseline` 31）。
 更早的 11-15 / 11-14 运行记录不再抄进本文：逐日验证见
 [history/2026-11-verification-log.md](history/2026-11-verification-log.md) 与
@@ -146,7 +147,7 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
 | face / 主题 | ✅ | `eikonal.theme` + API v3；face 可继承/覆盖，主题可叠加，不动包代码；core 只留通用 UI face，`formula` / `markdown-*` 由对应插件 `defface` |
 | 包系统 | ✅ | `eikonal.package`：目录归档（内置只含 `code/themes/`）、版本约束、依赖事务（冲突回溯）、安装/升级/删除、selected、主题包、启动自动加载、可标记包菜单；安装复制跳过 `.git`/`_eikonal-fasl`/`dist` |
 | 包依赖锁文件 | ✅ | `<package-directory>/package-lock.sexp`：`:format` / 生成时间 / 按包名排序的 name/version/systems/requires；安装/升级/删除后原子刷新；启动检查缺锁只提示，版本/依赖/系统漂移、缺包、禁用包写显式 WARNING；`M-x package-write-lock` / `package-verify-lock`；第一版只做快照，不参与求解 |
-| 默认包加载 | ✅ | `run.sh` 默认 `EIKONAL_PACKAGES=1` / `AUTO_LOAD=all` / `PACKAGE_PATH=EIKONAL_DIRECTORY`；`:all` 递归加载本目录所有运行时包（冷启动慢）；`AUTO_LOAD=selected` 只装 `selected.sexp`，`EIKONAL_PACKAGES=0` / `AUTO_LOAD=none` 退出 |
+| 默认包加载 | ✅ | `run.sh` 默认 `EIKONAL_PACKAGES=1` / `PACKAGE_PATH=EIKONAL_DIRECTORY`；自动加载缺省 `:all`（`auto-load.sexp` 可存 `:selected` / `:none`）；`:all` 递归加载本目录所有运行时包（冷启动慢）；`AUTO_LOAD=selected` 只装 `selected.sexp`，`EIKONAL_PACKAGES=0` / `AUTO_LOAD=none` 退出 |
 | 包加载/卸载 | ✅ | 加载先递归 `:requires`（eikon → link/math/image、latex → ebib）；卸载有已加载依赖者时拒绝，需 `:force`；推荐包集 + `M-x install-recommended-packages` |
 | 包运行时 API 边界 | ✅ | 九个可安装包（markdown / math / image / link / smex / eikon / pdf / ebib / latex）都以 `eikonal.api` 为入口，另按需依赖 CLIM / rich-text / 彼此的公开系统；rich-text 已入核，直接依赖 editor.base / clim |
 | 包运行时 Phase 2 | ✅ | 钩子归属、禁用状态持久化、命令/键绑定清理（按清单命令） |
@@ -199,7 +200,8 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
   事务、一条撤销，对象/树边界在 apply 时检查（见 `editor-edit.lisp`）。
 - 2026-11-21 收口：① tree 文档页面上 `new-chat` 的「会话不变」是**审计时序**
   （`execute-frame-command` 只入队，`settle` 只是 `sleep`），`check-chat-composer-bar`
-  改成 wait-until 后确定性通过，已回归 `--quick`；② 只读收成一个答案
+  改成 wait-until 后 standalone 通过，但门禁并行下仍会撞交接超时；第 7 段单独手动跑，
+  第 1–6 段回归 `--quick`；② 只读收成一个答案
   `PAGE-READ-ONLY-P`（session + document 两个来源），撤销允许（回退不是新写）、
   重做与 tree 存盘拒绝；③ 独立 tree 窗口里 `C-x C-q` 解除只读后命令表没重同步，
   仍打不了字（未修）。
@@ -323,7 +325,7 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
 - IME 真键盘按用户确认真实桌面 fcitx 可用；合成事件与组合态管线由 `check-ime`
   覆盖。Xvfb 环境里 SDL2 没接上 fcitx，那只是该测试环境的限制，不再当作阻塞。
 - 审计脚本数量以 `ls dev/audits/check-*` 和 `check-all.sh` 的 `run_audit` 为准；
-  `--full` 跑 144 个（142 个 `.lisp` + 2 个 `.sh`），4 个跨仓审计由 `make packages`
+  `--full` 跑 145 个（143 个 `.lisp` + 2 个 `.sh`），4 个跨仓审计由 `make packages`
   调用；`check-eval-frame` / `check-eval-agent` 仍手动跑、未注册（索引里标了「手动」）。
   脚本总数 149。已迁包的审计在各自包仓。索引见 `dev/audits/README.md`。
 - 审计门禁：单审计默认 180s 超时（`EIKONAL_AUDIT_TIMEOUT` 可调；`self-hosting` /

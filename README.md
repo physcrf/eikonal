@@ -72,15 +72,16 @@ AUTO core（core 新鲜才用），**开窗一律源码**——core 与 SDL/CLIM
 初始化/清理）是另一层。归档只支持本地目录（内置归档只含 `code/themes/`，另有用户归档与
 `EIKONAL_PACKAGE_ARCHIVE_PATH`）；安装目录是 `~/.eikonal.d/packages/<名字>-<版本>/`。
 
-默认 `AUTO_LOAD=all`：按 `EIKONAL_DIRECTORY` / `EIKONAL_PACKAGE_PATH` 发现所有带
-`eikonal-package.sexp` 的 `eikonal.*` 包，递归满足依赖并全部加载。冷启动会多几十秒；
+包系统内置缺省 `:all`：按 `EIKONAL_DIRECTORY` / `EIKONAL_PACKAGE_PATH` 发现所有带
+`eikonal-package.sexp` 的 `eikonal.*` 包，递归满足依赖并全部加载；`auto-load.sexp` 里
+存过 `:selected` / `:none` 就以文件为准（`run.sh` 不再写死环境变量）。冷启动会多几十秒；
 只想要 selected 或完全不加载时显式覆盖：
 
 ```sh
 EIKONAL_PACKAGES=0 ./run.sh                 # 包系统都不加载
 EIKONAL_PACKAGE_AUTO_LOAD=none ./run.sh     # 加载包系统，但不自动加载包
 EIKONAL_PACKAGE_AUTO_LOAD=selected ./run.sh # 只加载 selected.sexp（更快）
-EIKONAL_PACKAGE_AUTO_LOAD=all ./run.sh      # 默认：本目录所有运行时包
+EIKONAL_PACKAGE_AUTO_LOAD=all ./run.sh      # 显式覆盖 auto-load.sexp：本目录所有运行时包
 EIKONAL_PACKAGE_PATH=/some/dir ./run.sh     # 换包发现目录
 ```
 

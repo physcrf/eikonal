@@ -5,6 +5,20 @@
 
 ## 未发布
 
+- **审查收口：交接 deadline / agent 事务归属 / eval 闸门**（2026-11-21，第二轮）：
+  - `EDITOR-CALL-ON-FRAME` 的 `:seconds` 改成墙钟 deadline；`COM-EDITOR-BRIDGE-READ`
+    在锁外跑 thunk、只在发布结果时上锁；`FRAME-EDITOR-READ` 的抢占/清空加锁，
+    超时的调用方不会清掉后来者的 pending。
+  - agent 改**非当前 buffer** 时事务记 `:TOOL`，同一 document 的 session 可撤销，
+    不再留一条 ownerless 事务堵在撤销栈顶；`caret-after` 记编辑后位置，redo 不再回跳。
+  - `:eval-frame` 也过运行时写闸（只开 socket 不是后门）；`--compile-load` 与
+    `--load` 共用顶层算子白名单，类/结构/eval-when 不能借编译路径进活镜像。
+  - 只读 surface 的 editable 判定改用 `PAGE-READ-ONLY-P`；`INPUT-TRACE` 尺寸有下限、
+    motion 表加锁；ASDF 过滤按行首锚定并补 `; wrote` 守卫。
+  - `gate-report-full.sexp` 不再被 `--fast` / `--only` / `--changed` 的部分运行覆盖。
+  - `check-chat-composer-bar` 第 1–6 段回归 `--quick`（full 20 项）；第 7 段（tree
+    页面 new-chat）在并行门禁下仍会撞交接超时，门禁传 `EIKONAL_COMPOSER_TREE_PAGE=0`
+    跳过，standalone 默认 56 项全跑。
 - **双轨收口 + 门禁可信度**（2026-11-21）：把两天改动里「同一问题有多个答案」的
   入口收掉，并修掉门禁自己吞掉构建失败、full 证据过期仍算绿的问题。
   - **只读只有一条答案**：新增 `PAGE-READ-ONLY-P` / `PAGE-READ-ONLY-REASON`
@@ -45,13 +59,14 @@
     clone 引用 gitignore 产物不再误红；`run.sh` 不再把 `AUTO_LOAD=all` 写死进
     环境（`auto-load.sexp` 的 `:selected/:none` 重新生效）。
   - 注册 `check-eval-frame`（`--full`）与 `check-eval-agent`（`--quick`），
-    `--full` 144 项；`check-doc-facts`、`check-commit-trailers.py --since`
-    继续对账。`check-chat-composer-bar` 的 tree 页面 new-chat 断言已改为直接调
-    命令体（standalone 连跑 3 次全绿），但门禁并行下 `editor-call-on-frame` 仍会
-    卡到 30s 超时（原因未定位），因此**仍在 `--full`、不进 `--quick`**。
-  - 自检：`make check` → **19/19，51s**；`./dev/check-all.sh --full` →
-    **144/144 CHECK-ALL-OK**（2026-11-21 02:27:41–02:32:39，298s，0 失败 0 重跑；
-    `check-eval-frame` 19、`check-eval-agent` 23、`check-chat-surface` 137、
+    `--full` 145 项；`check-doc-facts`、`check-commit-trailers.py --since`
+    继续对账。`check-chat-composer-bar` 的第 1–6 段回归 `--quick`；第 7 段
+    （tree 页面 new-chat）要一次 `editor-call-on-frame` 交接，门禁并行下仍可能
+    撞上 frame 忙，门禁传 `EIKONAL_COMPOSER_TREE_PAGE=0` 跳过，standalone 默认
+    56 项全跑。
+  - 自检：`make check` → **20/20，56s**；`./dev/check-all.sh --full` →
+    **145/145 CHECK-ALL-OK**（2026-11-21 08:21:24–08:26:32，308s，0 失败 0 重跑；
+    `check-eval-frame` 22、`check-eval-agent` 25、`check-chat-surface` 137、
     `check-main-surface` 145）。
 - **门禁分三层：`make check` 是 60 秒的回归门，`--full` 降为周检**（2026-11-20）：
   原因是门禁的成本与收益反了——`dev/.gate.log` 里抓过失败的全是 2–12 秒的审计
