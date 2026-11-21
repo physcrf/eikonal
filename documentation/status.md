@@ -2,7 +2,7 @@
 
 > 状态：current；最后核对：2026-11-21（门禁分层：`make check` = quick，`make audit-weekly`
 > = full。最后核对是**文档**的日期，不等于门禁运行日期——full 的数字看下一行）。
-> 最近一次 full：**2026-11-21 146/146**（`--full`，08:47:02–08:52:06，304s，0 失败 0 重跑）。
+> 最近一次 full：**2026-11-21 146/146**（`--full`，13:17:57–13:23:00，303s，0 失败 0 重跑）。
 > 两轮 2026-11-16 审查收口：
 > 空行/列表/水平线/块缩进/代码抬头、smart-case、CJK 避头点、surface 粘贴对象，以及
 > GUI 几何/引用/表头/宽表）。
@@ -25,8 +25,8 @@
 [CHANGELOG.md](../CHANGELOG.md)。
 
 - 版本：核心（含内置主题与 `eikonal.typesetting`）`0.4.1`；包 `0.4.0`；运行时 API 15。
-- 门禁：**146/146，`--full`，304s（2026-11-21 08:47:02–08:52:06），0 失败 0 重跑**；
-  日常回归门 `make check`（`--quick`，21 个审计）2026-11-21 实测 **60s**。
+- 门禁：**146/146，`--full`，303s（2026-11-21 13:17:57–13:23:00），0 失败 0 重跑**；
+  日常回归门 `make check`（`--quick`，21 个审计）2026-11-21 实测 **56s**（13:14:05–13:15:01）。
   `--core` 白名单 120/146，**170–173s**；`--core --fast` 跳过 11 个慢/边缘审计，**135 项 / 131s**
   （`--core` / `--core --fast` 仍是 2026-11-15 的数，本轮未重跑）；冷 fasl 缓存下的
   56m/50m 数字不再代表现状（见 [GS1](archive/2026-11-GS1-gate-speed.md) §7）。
@@ -46,7 +46,7 @@
 | 层 | 已有 | 缺口（个人工作流；[platform-roadmap.md](platform-roadmap.md) 已降级为排序参考） |
 | --- | --- | --- |
 | 命令层 | 用户/内部命令可见性迁移完成；命令元数据（`:safety` / `:undo-group` / `:approval` / `:agent-callable`）与 `call-command` 公共入口随 0.3.1 收口；M-x 与帮助只列用户命令 | 无（0.3.1 已收口）；白名单扩容按需 |
-| 自省 | `C-h` 全套 + `help-data`；agent 侧 38 个平台工具与 help 同源（四档 11/15/24/38；默认 `editor-act` 15 个可见）；失败结果带结构化 backtrace/restarts，`inspect` 覆盖 buffer/decoration/message，`:restart` 可调用（A2），API 15 | 写面默认关；live 写逐次审批，可授会话级 grant（LV1，关会话/撤销即失效）；默认 `editor-act` 的 `editor-edit` 直接改当前页面（缓冲区或 tree document 的单行 run）；宿主运行时写按需开；命令可调用性读命令元数据（现有 14 条声明 `:agent-callable`），无核心白名单 |
+| 自省 | `C-h` 全套 + `help-data`；agent 侧 38 个平台工具与 help 同源（四档 11/15/24/38；后端默认 `editor-act`，`run.sh` 2026-11-21 起默认 `runtime-dev` 38 个）；失败结果带结构化 backtrace/restarts，`inspect` 覆盖 buffer/decoration/message，`:restart` 可调用（A2），API 15 | 写闸代码默认关、`run.sh` 2026-11-21 起默认开（自开发回路，`--no-dev` 关）；live 写逐次审批，可授会话级 grant（LV1，关会话/撤销即失效）；默认 `editor-act` 的 `editor-edit` 直接改当前页面（缓冲区或 tree document 的单行 run）；宿主运行时写随 `run.sh` 默认开；命令可调用性读命令元数据（现有 14 条声明 `:agent-callable`），无核心白名单 |
 | 会话 | 每目录/文件一条 AI 会话；同工作区多条对话用 `C-x l` 切换（落盘按工作区分层）；harness 为可选同进程后端 | 权限与审批收口、评测（P2；EV1 判据未满足） |
 | 包与扩展 | 清单/版本/依赖/安装、`eikonal.api` 分层、九个包 | LSP；个人包文档与索引 |
 | 应用 | typeset、chat、dired、eikon、image、link | 0.2.0 已收口；后续按 §3 缺口 |
@@ -84,8 +84,8 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
   前面 UI 操作影响。门禁数字以本地 `dev/gate-report-quick.sexp` /
   `dev/gate-report-full.sexp` 为准。
 
-2026-11-21 最新一次（审查收口 + 门禁修完）：`./dev/check-all.sh --full` →
-**146/146 CHECK-ALL-OK**（08:47:02–08:52:06，304s，0 失败 0 重跑；`check-chat-surface` 137、
+2026-11-21 最新一次（自开发回路 + 文档对齐后的收口）：`./dev/check-all.sh --full` →
+**146/146 CHECK-ALL-OK**（13:17:57–13:23:00，303s，0 失败 0 重跑；`check-chat-surface` 138、
 `check-typesetting-blocks` 44、`check-main-surface` 145、`check-visual-baseline` 31）。
 更早的 11-15 / 11-14 运行记录不再抄进本文：逐日验证见
 [history/2026-11-verification-log.md](history/2026-11-verification-log.md) 与
@@ -106,7 +106,7 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
 | --- | --- | --- |
 | 核心编辑 / 光标 / 布局 | ✅ | 按行实测、软换行、局部重绘 |
 | 源码文档空行 | ✅ | 空行占一行、光标可落在空行；聊天摊平投影仍按消息间距（节点带 `:MESSAGE`），不因排版改动多出空行；`check-typeset-surface` 35 项 |
-| GUI 显示几何 | ✅ | chat 转录 surface 跟随 chat 列宽/窗口缩放；编辑区开合与 `C-x C-f` 不再把内容装进看不见的窗格；tree 文档 info 条显示路径/模式；宽表按可用宽压缩折行，表头有底色/粗体；`check-chat-surface` 137 项 |
+| GUI 显示几何 | ✅ | chat 转录 surface 跟随 chat 列宽/窗口缩放；编辑区开合与 `C-x C-f` 不再把内容装进看不见的窗格；tree 文档 info 条显示路径/模式；宽表按可用宽压缩折行，表头有底色/粗体；`check-chat-surface` 138 项 |
 | Markdown 块排版 | ✅ | 列表 marker（`• `/`1. `/`☑ `/`☐ `，嵌套按 `:INDENT` 列数换算像素）、`---` 水平线、引用/代码块横向缩进、代码卡 18px 抬头让位；`check-typesetting-blocks` 44 项 |
 | major / minor / global minor 模式 | ✅ | 命令表 / 变量 / 钩子 / 自动选模式 |
 | 命令层 | ✅ | 用户命令 / 内部命令可见性已接入；find-file、undo/redo、C-h 一族、包/主题、isearch/query-replace、文件/窗口开关、kill-ring/document 入口、聊天用户动作、save-buffer/M-x/注释/补全入口已迁移，核心 legacy 已清零，DEFINE-COMMAND 默认 internal；Markdown/image/rich-text/math 包均已迁移 |
@@ -126,7 +126,7 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
 | 帮助 `C-h` | ✅ | 帮助缓冲区、链接、apropos、lossage；M-. 跳定义、M-? 列引用（xref v1，`check-xref`）；Info 阅读器未做 |
 | 多窗口 / 分区 | ✅ | 分/合窗格、窗口位置 |
 | 键盘宏 | ✅ | `C-x (` / `C-x )` / `C-x C-k`；命令复用 esclados |
-| 聊天 / harness | ✅ | 流式、Markdown、折叠、问答、打断、落盘、minimal/standard 两档、动作空间四档（`EIKONAL_CHAT_MODE`，默认 `editor-act`，部署级）；顶栏显示目标 / 计划模式 / 待办短标签，操作走 `M-x goal` 等命令与 `C-c a` 前缀键（`check-chat-goal`）；折叠直接用 `eikonal.fold`，跑着时的鲸鱼直接用 `eikonal.image` 播 `running-whale.png`（无 image 包时退回向量帧）；外观走可加载的 `eikonal-chat-dsh` 主题（不加载则纯文本） |
+| 聊天 / harness | ✅ | 流式、Markdown、折叠、问答、打断、落盘、minimal/standard 两档、动作空间四档（`EIKONAL_CHAT_MODE`，后端默认 `editor-act`、`run.sh` 默认 `runtime-dev`，部署级）；顶栏显示目标 / 计划模式 / 待办短标签，操作走 `M-x goal` 等命令与 `C-c a` 前缀键（`check-chat-goal`）；折叠直接用 `eikonal.fold`，跑着时的鲸鱼直接用 `eikonal.image` 播 `running-whale.png`（无 image 包时退回向量帧）；外观走可加载的 `eikonal-chat-dsh` 主题（不加载则纯文本） |
 | 折叠机制 | ✅ | 核心系统 `eikonal.fold`（`code/fold/`）：`fold-state` 展开状态 + `fold-group-adjacent` 相邻分组；聊天策略/界面适配分层；`check-fold` 31 项 |
 | 聊天节点坐标 | ✅ | document 模式折叠/选择/光标统一 `(消息下标 . 偏移)`；折叠行偏移 -1 |
 | 图片缓存/格式 | 🟡 | P0–P5 完成：懒加载 bitmaps、显式 `:format`、文件头 sniff、失败原因、文件/像素上限、缓存字节预算、16 位/浮点归一化、`width`/`max-width` 与 `insert-image`、`image-open` 只读查看器、alt 可撤销；SVG 后端（固有尺寸 + `rsvg-convert`）、聊天图片按会话锚点解析（`eikonal.image` `333fd8f`、`eikonal.clim` `b1b99a1`）、页宽自适应与异步解码（I5，0.2.0）；**APNG 文档内播放**（0.3.0）：chunk 解析、帧重建/合成、播放时钟、surface/document window 区域重绘、暂停/重播、缓存与预算、降级；缩略图重采样、GIF/WebP 动画、系统剪贴板贴图/拖放未做（见 [image.md](image.md)） |

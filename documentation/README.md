@@ -87,7 +87,7 @@
 ### 当前任务（待开工/进行中）
 
 **当前没有进行中的窗口。** DL1（把 RP1 的 eval 面接回开发环路：活窗口 eval、截图、
-事件环、失败现场）已于 2026-11-21 归档：D0–D5 落地，`check-eval-frame`（22）与
+事件环、失败现场）已于 2026-11-21 归档：D0–D5 落地，`check-eval-frame` 与
 `check-eval-agent`（25）进门禁，`dev/repl.sh` 端到端跑通；原 §5 的四个现象回放
 判据当天已被 `c2a8e2cf` / `cc233a1d` 修掉，不再作为阻塞。文件在
 [archive/2026-11-DL1-dev-loop.md](archive/2026-11-DL1-dev-loop.md)。队列与规则见
@@ -105,7 +105,8 @@ live 会话式连续写。每份的当时目标、验收证据与现行替代见
 完整索引与「当时是什么 / 归档原因 / 现行替代」在 [archive/README.md](archive/README.md)：
 2026-11 的 DL1、UD1、Q1 工程健康总报告、EP1 / RP1 / LM1 / GS1 / ST1 / LV1、
 refoundation、WB1 与 decisions 可读；更早的 CL1/DS1、W1–W4、LP1、CH1 等 18 份已打进
-`archive/2026-11-archive-batch2.tar.gz`，索引仍在本页。
+`archive/2026-11-archive-batch2.tar.gz`，索引仍在本页；2026-11 的 5 份代码审查报告
+打包在 `archive/2026-11-archive-reviews.tar.gz`（索引同样在 archive/README.md）。
 
 ## 仓库级
 

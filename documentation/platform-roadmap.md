@@ -1,6 +1,6 @@
 # 工作台路线（原平台路线）
 
-> 状态：reframed；最后核对：2026-11-16（文档对齐；定位与阶段判据不变）。[architecture.md §1.0](architecture.md) 已把定位
+> 状态：reframed；最后核对：2026-11-21（文档对齐；`run.sh` 默认 `runtime-dev` 口径；定位与阶段判据不变）。[architecture.md §1.0](architecture.md) 已把定位
 > 改为「个人工作室，不是平台」；本文不再是对外平台计划。P3 的第三方生态 / API 冻结
 > 取消，P0/P1/P2/P4 只作为个人工作台的功能排序与判据参考。能力事实仍以
 > [status.md](status.md) 为准。
@@ -36,7 +36,7 @@ L0 内核     document · mode · command · transaction/undo · surface
 | 层 | 已有 | 缺口 |
 | --- | --- | --- |
 | L0 内核 | document 节点/事务、mode、command 可见性、typeset surface | 严格乱序 undo（K3）；UD1 已收口（块/路径/源保真，2026-11-05） |
-| L1 服务 | `C-h` 全套、`help-data`、每目录/文件会话、包运行时、主题、20+ 个 agent 工具（写默认关） | 无（0.3.1 已收口）；写面默认关与 eval 审批见 P2 |
+| L1 服务 | `C-h` 全套、`help-data`、每目录/文件会话、包运行时、主题、38 个 agent 工具（写闸代码默认关、run.sh 默认开） | 无（0.3.1 已收口）；写面默认关与 eval 审批见 P2 |
 | L2 应用 | typeset、chat surface、dired、eikon、image、link、formula | 0.2.0 已收口；剩余见 [status.md](status.md) §3 |
 | L3 扩展 | 清单/版本/依赖/安装、API version、九包；xref 定义/引用跳转（M-. / M-?，含 11 个 checkout） | LSP、完整 Info；个人包文档与索引；不做第三方生态 / API 冻结 |
 
@@ -50,7 +50,8 @@ L0 内核     document · mode · command · transaction/undo · surface
   help 渲染同源；剩余缺口见 [status.md](status.md) §3。
 - **agent 侧已有 38 个工具**（2026-11-20，四档见 status.md §0.1）：最初的
   `editor-buffers` / `editor-read` / `editor-edit`（原 `editor-write`）仍在；查询、命令调用、undo/redo、
-  产物观察（`editor-page`）与只读运行时工具都已接入，写面默认关闭。命令、选区、模式、
+  产物观察（`editor-page`）与只读运行时工具都已接入；写闸代码默认关，run.sh 自
+  2026-11-21 起默认开（自开发回路）。命令、选区、模式、
   document 结构查询与 `C-h` 已同源；剩余缺口见 [status.md](status.md) §3。
 - **会话**：每个目录/文件对象挂一条 AI 会话，聊天是语言中立的后端协议，harness 是
   可选同进程后端。
@@ -150,8 +151,8 @@ P2 是第一条按这个格式重写的判据（见下）。P0/P1 已完成，�
 - 注入测试（恶意 form、死循环、巨输出、破坏性命令）全部被拦或受限；任何一次
   `eval` 事故都能靠重启恢复。
 - 细节见 harness 仓 `docs/platform-introspection-plan.md`（v2）；本文只定边界。
-- **动作空间四档已实现**（AM1，2026-11-02）：`EIKONAL_CHAT_MODE` 选档（默认
-  `:editor-act`），按 agent 作用域 deny 裁剪；结果与遗留见 harness 仓
+- **动作空间四档已实现**（AM1，2026-11-02）：`EIKONAL_CHAT_MODE` 选档（代码默认
+  `:editor-act`；`run.sh` 2026-11-21 起默认 `:runtime-dev`），按 agent 作用域 deny 裁剪；结果与遗留见 harness 仓
   [`action-space-modes-plan.md`](../../eikonal.harness/docs/action-space-modes-plan.md) §10。
 - **直接改文档已有原语**（ED1，2026-11-02）：`editor-edit` 按 document 位置 + revision
   校验 + 目标缓冲区事务；见 [ED1（归档包）](archive/2026-11-archive-docs.tar.gz)。

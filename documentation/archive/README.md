@@ -9,7 +9,9 @@
 > LF1/ED1/EC1、包迁移/富文本/smex 与 `tasks/DM1`）与
 > [2026-11-archive-batch2.tar.gz](2026-11-archive-batch2.tar.gz)（2026-11-21 打包的
 > CL1/DS1/EV1/LP1/Q1 产出、W1–W4、CH1、LM1-foundation、chat-ui-audit、
-> eikon-mode-plan 与三份设计笔记，共 18 份）。
+> eikon-mode-plan 与三份设计笔记，共 18 份）与
+> [2026-11-archive-reviews.tar.gz](2026-11-archive-reviews.tar.gz)（2026-11-21 打包的
+> 5 份 eikonal 代码审查报告，2026-11-15 至 2026-11-21）。
 > 2026-11-14 之后的 EP1/RP1/LM1/GS1/ST1/LV1、UD1、Q1 工程健康总报告、refoundation、
 > WB1、decisions 与 document-migration 仍保留为可读 `.md`，索引在本页。
 > **2026-11-06**：`tasks/` 里已收口的 UD1 / WB1 / EV1 / Q1 与 Q1 的三份产出移入本目录，
@@ -103,10 +105,26 @@ document-first 迁移的索引与压缩包仍单独保留：
 | [2026-11-G5-agent-presentation-notes.md](2026-11-archive-batch2.tar.gz) | G5 剩余部分：agent 结果里可点 presentation 的三个方向与代价 | 只做到设计笔记，未实施；G5 仍按 editing-roadmap 排期 | [../editing-roadmap.md](../editing-roadmap.md) G5 |
 | [2026-11-swallow-rationale.md](2026-11-archive-batch2.tar.gz) | B1 停点：剩下 `ignore-errors` 的分类保留理由与新增代码规则 | 数值已随清理变化，保留理由仍作为当时的分类依据 | [../../dev/README.md](../../dev/README.md)、[../../tools/check-error-swallowing.py](../../tools/check-error-swallowing.py) |
 
+
+## 代码审查报告（打包）
+
+工作区根目录散落的 `eikonal-review-*.md` 于 2026-11-21 统一打包；解包后文件名不变。
+报告是**当时的审查现场**，结论以现行 [../status.md](../status.md) 与
+[../../CHANGELOG.md](../../CHANGELOG.md) 为准。
+
+| 文档（压缩包内） | 当时是什么 | 归档原因 | 现行替代 |
+| --- | --- | --- | --- |
+| [eikonal-review-2026-11-15.md](2026-11-archive-reviews.tar.gz) | 代码审查（HEAD `e0a76aa5`）：架构/门禁基线；指出 `check-chat-list.lisp` 多余右括号导致门禁红 | 问题已修，报告只读 | [../../CHANGELOG.md](../../CHANGELOG.md)「全量审查修复」、[../status.md](../status.md) |
+| [eikonal-review-2026-11-15-round2.md](2026-11-archive-reviews.tar.gz) | 第二轮审计（HEAD `fa724035`）：输入事务/回滚、`C-x l` 挂起等 | 修复已合入 | [../../CHANGELOG.md](../../CHANGELOG.md)「第二轮审查修复」 |
+| [eikonal-review-2026-11-16-full.md](2026-11-archive-reviews.tar.gz) | 全量审查（HEAD `ac8da148`，143/143）：代码、文档与门禁 | 只读 | [../status.md](../status.md) |
+| [eikonal-review-2026-11-16-gui.md](2026-11-archive-reviews.tar.gz) | GUI 显示审查（HEAD `9b6aea5c`）：真实离屏 frame 的几何/排版问题 | 多数在门禁覆盖之外，留作现场 | [../status.md](../status.md) §3 |
+| [eikonal-review-2026-11-21.md](2026-11-archive-reviews.tar.gz) | 最近一周审查（HEAD `035625d3`，254 个提交） | 只读 | [../status.md](../status.md)、[../../CHANGELOG.md](../../CHANGELOG.md) |
+
 ## 使用约定
 
 - 不要在归档文档里改内容；要修正事实，请改当前文档，并在提交信息里说明。
 - 需要引用 tarball 里的结论时，先解包（文档名与归档时一致）；本页链接指向对应 `.tar.gz`。
   本目录保留的 `.md` 直接可读。
 - 新归档文件名加 `YYYY-MM-` 前缀，并在上表补一行；较大的批次追加到 tarball，
-  本页只保留索引与文件名。
+  本页只保留索引与文件名。代码审查报告也一样：打包进 `2026-11-archive-reviews.tar.gz`
+  这类批次包，不留在工作区根目录。

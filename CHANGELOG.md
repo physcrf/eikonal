@@ -5,11 +5,53 @@
 
 ## 未发布
 
+- **归档 2026-11 的 5 份代码审查报告**（2026-11-21）：工作区根目录的
+  `eikonal-review-2026-11-15.md` / `-15-round2.md` / `-16-full.md` / `-16-gui.md` /
+  `-21.md` 打包进 `documentation/archive/2026-11-archive-reviews.tar.gz`（解包后
+  文件名不变，与归档前逐字节一致），索引在 `documentation/archive/README.md`；
+  根目录不再保留散落的 review 文件。归档只读，结论以 status / CHANGELOG 为准。
+- **`run.sh` 默认就是自开发回路**（2026-11-21，用户要求）：`./run.sh` 现在等价于
+  `EIKONAL_CHAT_MODE=runtime-dev ./run.sh --dev` —— 开窗即开 eval socket、live 提升、
+  运行时写闸，动作空间默认 `runtime-dev`（38 个平台工具，含 `lisp-eval` /
+  `lisp-compile-file` / `load-file` / `run-audit`）。`dev/repl.sh` 因此开窗即可用。
+  关掉用 `--no-dev` 或 `EIKONAL_DEV=0`（档回 `editor-act`）；单项仍可覆盖
+  （`EIKONAL_REPL_SOCKET=0` / `EIKONAL_AGENT_RUNTIME_WRITE=0` /
+  `EIKONAL_CHAT_MODE=editor-act`）。**代码默认值没动**：`eval-socket-enabled-p` 与写闸
+  仍是 unset=off，开关只属于 `run.sh`；AGENTS / README / dev/README / chat.md /
+  status 的口径已对齐。
+- **镜像内工具不再给模型交空结果**（2026-11-21）：所有走 `%EDITOR-TOOL` 的工具
+  （`editor-*`、`lisp-*`、`run-audit` / `run-test` / `lisp-build`、`workflow` …）
+  的渲染器把结果当成字符串键 plist 读，却用了 `GETF`（EQL）：`"text"` 字面量在
+  `harness-tool-registration.lisp` 与 `harness-editor-tools.lisp` 里是两个不同的
+  字符串对象，跨编译单元不 eql，于是 `(getf value "text")` 永远 NIL，工具结果一律
+  变成空内容块。模型那边看到的是「工具调用成功、输出为空」——2026-11-02 拆文件
+  （`114140cf`）起就是这样，用户 11-21 的会话里 agent 两次报「编辑器工具全部返回空」。
+  改用 `JSON-OBJECT-FIELD`（EQUAL）；`workflow` 的内联渲染器同样修掉。
+  `check-chat-harness` 补一条字符串键渲染回归（73 项）。**这一处 11-02 起就红，
+  但所有审计都只断言 execute 层，没断言渲染出的内容块，所以一直没人看见。**
+- **帧线程的 STDOUT 不再画到窗口上（fasl 编译信息铺满界面）**（2026-11-21）：根因不在
+  ASDF（前几轮把 boot / deployment / 工具结果都堵过一遍，还是会冒），而在命令循环绑
+  `*standard-output*` 的那一格。CLIM 的 `GENERATE-PANES` 会把 `FRAME-STANDARD-OUTPUT`
+  设成布局里**第一个 application-pane**（实测是 AI 状态栏）；`T8D` 那块「没挂进布局的
+  1x1 流窗格」因为写在 `UNLESS` 后面，永远没被设上（`update-frame-pane-lists` 已经先
+  填过了）。于是帧线程上任何一句 `FORMAT` —— ASDF 的 `; compiling file` /
+  `; wrote ... .fasl`、工具在 frame 线程上 load/compile、第三方库的进度行 —— 都被记成
+  输出记录，铺满整幅窗口。
+  - `ESCLADOS` 的命令循环改用新的 `FRAME-STANDARD-OUTPUT-STREAM` 取流；eikonal 覆盖成
+    一支空 broadcast stream：帧线程的 stdout 既不上屏、也不报错。**不能**换成没 graft
+    的 application-pane —— 往没 graft 的 sheet 写会直接 `Sheet ... is not grafted`
+    （离屏实测），比画花更糟。
+  - `check-eval-frame` 补「帧线程的 `*STANDARD-OUTPUT*` 不是窗格」「FORMAT T 能写但不
+    落到窗格」；`check-chat-send`（quick）补同一条，守住「输入任务」这条路。
+  - 离屏复现：帧线程打 40 行 `; compiling file`，修前整窗 1120×910 全是编译行，修后
+    前后两帧像素完全一致。`check-eval-frame` 24 项、`check-chat-send` 6 项全绿；
+    `--quick` 21/21（09:44:15–09:45:14，59s）。
 - **Esc 开/收聊天列修回闭环**（2026-11-21）：`COM-TOGGLE-CHAT-PANEL` 在聊天列已收起时
   现在把它放回来（此前第二下 Esc 是空转，只能靠 `M-左` 回来）。放回**只还宽度**：
   焦点留在编辑区、输入卡片不展开 —— 2026-11-16「别把光标塞进聊天框」与 2026-11-19
-  「别把收起的卡片叫回来」仍然成立。`check-chat-surface` 补「放回来 / 第三下再收」
-  两项，`check-main-surface` 的 Esc 序列改成 开 → 收 → 开。
+  「别把收起的卡片叫回来」仍然成立。`check-chat-surface` 的「再按 Esc」一项改成
+  「放回来 + 焦点/卡片不动」并补「第三下再收」；`check-main-surface` 的 Esc 序列
+  改成 开 → 收 → 开。
 - **审查收口：交接 deadline / agent 事务归属 / eval 闸门**（2026-11-21，第二轮）：
   - `EDITOR-CALL-ON-FRAME` 的 `:seconds` 改成墙钟 deadline；`COM-EDITOR-BRIDGE-READ`
     在锁外跑 thunk、只在发布结果时上锁；`FRAME-EDITOR-READ` 的抢占/清空加锁，

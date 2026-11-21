@@ -1,6 +1,7 @@
 # 聊天
 
-> 状态：current；最后核对：2026-11-16（对话按工作区落盘、`C-x l`；UD1 聊天块节点对齐；
+> 状态：current；最后核对：2026-11-21（Esc 开/收聊天列闭环；`run.sh` 默认
+> `runtime-dev` 的动作空间口径；对话按工作区落盘、`C-x l`；UD1 聊天块节点对齐；
 > GUI 显示审查：surface 宽度跟随 chat 列、引用/水平线/表头块化）。
 
 > 2026-10-25。聊天模型、窗格、后端与按键。迁移设计稿归档在
@@ -288,9 +289,9 @@
   人已经把字交给编辑区时不抢焦点）。点卡片 / 点任务条 / 按 `C-M-R` 也能展回来。
   输入框里有没发出去的草稿时收起会留一行（草稿不能藏进零行的窗格）。
   `Escape` 开/收编辑区；回合在跑、输入框收着时，对话区里的 `Escape` 也把编辑区开出来、
-  焦点交过去（**不会把刚收起的输入框叫回来**，用户 2026-11-19）；编辑区里 `Escape` 收起
-  聊天面板、焦点留在编辑区（**再按一次不会把面板/输入框放回来**，放回来走 `M-左` /
-  `C-c C-p` / 点输入框，用户 2026-11-16），
+  焦点交过去（**不会把刚收起的输入框叫回来**，用户 2026-11-19）；编辑区里 `Escape` 开/收
+  聊天面板、焦点始终留在编辑区（**只还宽度**：不把光标塞进输入框、也不展开输入卡片，
+  用户 2026-11-16 / 2026-11-21），
   line view 里 `Escape` 回到可编辑 surface（**任何一级都不退出 eikonal**，见
   `mode-system.md`）；`M-方向键` 在输入框、对话区、编辑区之间搬焦点。对话区里
   `PageUp` / `PageDown` 和滚轮一样**停跟底**（否则下一片流式会把视图拽回最新一条），
@@ -377,7 +378,9 @@ harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标 
   goal-round-driver；回合结束后可自动继续。
 - **迁移（AM1，2026-11-02）**：以前任何会话都看得见全部平台工具；现在默认
   `editor-act` 下所有 `lisp-*` / `eval` / 审计工具**不可见**（按名字调用得
-  `UNKNOWN_TOOL`）。要在聊天里用 `lisp-describe` / `arglist` 等诊断，设
+  `UNKNOWN_TOOL`）。2026-11-21 起 `run.sh` 默认按 `runtime-dev` 建树（自开发回路，
+  `--no-dev` 回 `editor-act`）；直接跑后端、不设 `EIKONAL_CHAT_MODE` 时仍是
+  `editor-act`。要在聊天里用 `lisp-describe` / `arglist` 等诊断，设
   `EIKONAL_CHAT_MODE=runtime-read`（只读档，不能改缓冲区）；要执行
   `lisp-eval` / `eval-batch` / `compile` / `load-*`，设 `runtime-dev`（live 写默认逐次
   审批，可授会话级 grant）。状态栏数据带短标签 `read` / `act` / `rread` / `rdev`，
@@ -385,7 +388,8 @@ harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标 
 - 凭据：进程环境 > `~/.dsh/.credentials.json` > `<cwd>/.env` > `~/.dsh/.env`；
   `~/.eikonal.d/config.lisp` 可以 `(setf (uiop:getenv "DEEPSEEK_API_KEY") "…")`。
 - `EIKONAL_CHAT_MODE=editor-read|editor-act|runtime-read|runtime-dev`：动作空间档，装树
-  时按档裁**运行时工具面**（代码里仍叫 platform 工具）（默认 `editor-act`；空/未设也是它；非法值报错）。
+  时按档裁**运行时工具面**（代码里仍叫 platform 工具）（后端默认 `editor-act`；空/未设
+  也是它；非法值报错。`run.sh` 自 2026-11-21 起默认传 `runtime-dev`）。
   - `editor-read` 11 个只读编辑器工具；`editor-act` 15 个（+ edit/call-command/undo/redo）；
     `runtime-read` 24 个（11 + 13 个只读工具：10 个 `lisp-*` + `image-status` + `inspect` +
     `eval-log`；**没有** `editor-edit` 与 `lisp-compile-file`）；

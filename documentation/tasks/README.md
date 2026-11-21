@@ -33,7 +33,7 @@
 ## 1. 当前任务
 
 **当前没有进行中的窗口。** DL1（把 image/eval 接回开发环路）已于 2026-11-21 归档：
-D0–D5 落地，`check-eval-frame`（22）与 `check-eval-agent`（25）进门禁，`dev/repl.sh`
+D0–D5 落地，`check-eval-frame` 与 `check-eval-agent` 进门禁，`dev/repl.sh`
 端到端跑通；原 §5 的四个现象回放判据当天已被 `c2a8e2cf` / `cc233a1d` 修掉，不再
 作为阻塞。文件在 [../archive/2026-11-DL1-dev-loop.md](../archive/2026-11-DL1-dev-loop.md)。
 
