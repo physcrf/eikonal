@@ -64,7 +64,7 @@
     `check-chat-composer-tree-page`（tree 页面 new-chat）都回归 `--quick`；
     后者用全新 frame + 一次 frame 线程交接，不再受前面 UI 操作影响。
   - 自检：`make check` → **21/21，57s**；`./dev/check-all.sh --full` →
-    **146/146 CHECK-ALL-OK**（2026-11-21 08:41:20–08:46:29，309s，0 失败 0 重跑；
+    **146/146 CHECK-ALL-OK**（2026-11-21 08:47:02–08:52:06，304s，0 失败 0 重跑；
     `check-eval-frame` 22、`check-eval-agent` 25、`check-chat-surface` 137、
     `check-main-surface` 145）。
 - **门禁分三层：`make check` 是 60 秒的回归门，`--full` 降为周检**（2026-11-20）：
