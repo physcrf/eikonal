@@ -16,9 +16,9 @@
   - 只读 surface 的 editable 判定改用 `PAGE-READ-ONLY-P`；`INPUT-TRACE` 尺寸有下限、
     motion 表加锁；ASDF 过滤按行首锚定并补 `; wrote` 守卫。
   - `gate-report-full.sexp` 不再被 `--fast` / `--only` / `--changed` 的部分运行覆盖。
-  - `check-chat-composer-bar` 第 1–6 段回归 `--quick`（full 20 项）；第 7 段（tree
-    页面 new-chat）在并行门禁下仍会撞交接超时，门禁传 `EIKONAL_COMPOSER_TREE_PAGE=0`
-    跳过，standalone 默认 56 项全跑。
+  - `check-chat-composer-bar` 第 1–6 段（52 项）与拆出来的
+    `check-chat-composer-tree-page`（tree 页面 new-chat，4 项）都回归 `--quick`；
+    后者用全新 frame + 一次 frame 线程交接，不再受前面 UI 操作影响。
 - **双轨收口 + 门禁可信度**（2026-11-21）：把两天改动里「同一问题有多个答案」的
   入口收掉，并修掉门禁自己吞掉构建失败、full 证据过期仍算绿的问题。
   - **只读只有一条答案**：新增 `PAGE-READ-ONLY-P` / `PAGE-READ-ONLY-REASON`
@@ -59,13 +59,12 @@
     clone 引用 gitignore 产物不再误红；`run.sh` 不再把 `AUTO_LOAD=all` 写死进
     环境（`auto-load.sexp` 的 `:selected/:none` 重新生效）。
   - 注册 `check-eval-frame`（`--full`）与 `check-eval-agent`（`--quick`），
-    `--full` 145 项；`check-doc-facts`、`check-commit-trailers.py --since`
-    继续对账。`check-chat-composer-bar` 的第 1–6 段回归 `--quick`；第 7 段
-    （tree 页面 new-chat）要一次 `editor-call-on-frame` 交接，门禁并行下仍可能
-    撞上 frame 忙，门禁传 `EIKONAL_COMPOSER_TREE_PAGE=0` 跳过，standalone 默认
-    56 项全跑。
-  - 自检：`make check` → **20/20，56s**；`./dev/check-all.sh --full` →
-    **145/145 CHECK-ALL-OK**（2026-11-21 08:28:22–08:33:40，318s，0 失败 0 重跑；
+    `--full` 146 项；`check-doc-facts`、`check-commit-trailers.py --since`
+    继续对账。`check-chat-composer-bar` 的第 1–6 段与新的
+    `check-chat-composer-tree-page`（tree 页面 new-chat）都回归 `--quick`；
+    后者用全新 frame + 一次 frame 线程交接，不再受前面 UI 操作影响。
+  - 自检：`make check` → **21/21，57s**；`./dev/check-all.sh --full` →
+    **146/146 CHECK-ALL-OK**（2026-11-21 08:41:20–08:46:29，309s，0 失败 0 重跑；
     `check-eval-frame` 22、`check-eval-agent` 25、`check-chat-surface` 137、
     `check-main-surface` 145）。
 - **门禁分三层：`make check` 是 60 秒的回归门，`--full` 降为周检**（2026-11-20）：

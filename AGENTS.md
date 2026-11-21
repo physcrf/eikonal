@@ -65,7 +65,7 @@
 **一个连贯改动做完跑 `make check`（约 65s）；`--full` 是周检，不随手动。**
 
 - `make check` = `dev/check-all.sh --quick`：结构 + 构建 + `dev/audits/quick-core.txt`
-  的 20 个审计。它就是为了让「确认没弄坏」这件事便宜到可以顺手跑，才从 145 项里
+  的 21 个审计。它就是为了让「确认没弄坏」这件事便宜到可以顺手跑，才从 146 项里
   裁出来的——所以**该跑就跑**，不用等用户开口。
 - 记账类（style / 棘轮 / trailer / doc-facts）在 `--quick` 里只警告：红了不挡你，
   但别当成绿；周检会把它们当红。
@@ -73,7 +73,7 @@
   或用户明确说「跑门禁」时才跑。`--full` 三四分钟起步，一轮迭代改十几次就是白等。
 - 改一个函数想立刻要行为反馈，仍可以只跑**单个**审计：
   `sbcl --non-interactive --load dev/audits/check-<名字>.lisp`（不占门禁锁）。
-- 为什么是 20 个而不是 145 个：`dev/.gate.log` 里抓过失败的全是 2–12 秒的审计；
+- 为什么是 21 个而不是 146 个：`dev/.gate.log` 里抓过失败的全是 2–12 秒的审计；
   最慢的 3 个（67s / 59s / 49s）几乎从不失败。名单和选法见
   `dev/audits/quick-core.txt` 的头注释。
 - 门禁是**交付证据**，不是每步的编译按钮：真跑过时才在提交信息里写它的数字；
@@ -119,7 +119,7 @@ dev/gate-status.sh              # 或在脚本里：flock -n .eikonal-gate.lock 
 
 | 改动 | 命令 | 量级 |
 |---|---|---|
-| **日常回归（默认）** | `make check` / `./dev/check-all.sh --quick` | 结构 + 构建 + 20 个核心审计，约 56–70s |
+| **日常回归（默认）** | `make check` / `./dev/check-all.sh --quick` | 结构 + 构建 + 21 个核心审计，约 60–75s |
 | 按改动选审计 | `./dev/check-all.sh --changed` | 0–几条，秒级到几分钟 |
 | 只跑相关审计 | `./dev/check-all.sh --only 'chat-*,layout-*'` | 每个审计 20–40 秒 |
 | 周检 / 合并 / 发版前 | `make audit-weekly` / `./dev/check-all.sh --full` | 全部审计（数量以 `--list` 为准），默认分组 + 并行（min(nproc,8)），约 3.5–4 分钟（串行审计先跑、group 与审计重叠，见 check-all 注释；冷编译更久） |

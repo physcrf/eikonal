@@ -74,7 +74,9 @@ AUTO core（core 新鲜才用），**开窗一律源码**——core 与 SDL/CLIM
 
 包系统内置缺省 `:all`：按 `EIKONAL_DIRECTORY` / `EIKONAL_PACKAGE_PATH` 发现所有带
 `eikonal-package.sexp` 的 `eikonal.*` 包，递归满足依赖并全部加载；`auto-load.sexp` 里
-存过 `:selected` / `:none` 就以文件为准（`run.sh` 不再写死环境变量）。冷启动会多几十秒；
+存过 `:selected` / `:none` 就以文件为准（`run.sh` 不再写死环境变量）。`:all` 在开窗启动时
+会执行这些包的系统代码，工作区里的包必须可信；`EIKONAL_RUN=0` 的 headless 构建不跑包
+自动加载。冷启动会多几十秒；
 只想要 selected 或完全不加载时显式覆盖：
 
 ```sh
