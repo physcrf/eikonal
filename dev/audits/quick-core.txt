@@ -41,10 +41,10 @@ document-format-retire
 chat-harness
 chat-send
 chat-list
-; 2026-11-21：tree 页面的 install/换会话/new-chat 原来在审计线程做，用 sleep 当
-; 同步；并行门禁下 frame 会卡在 redisplay，下一次交接超时。收进一个 frame 线程
-; thunk 后 standalone 连跑 3 次、quick 并行都通过，故回归 quick（约 +13s）。
+; 2026-11-21：tree 页面的 new-chat 单独一条（全新 frame + 一次 frame 线程交接），
+; 不再塞在 composer-bar 的后半段里受前面 UI 操作影响。
 chat-composer-bar
+chat-composer-tree-page
 
 ; --- SBCL 侧内省（inspector 6 次、debugger 5 次，都在 7s 内）
 inspector

@@ -4,7 +4,7 @@
 #   每次提交前 `make check`（--quick）；周检 `make audit-weekly`（--full）。
 #
 #   dev/check-all.sh --quick      默认 `make check`：结构 + 构建 + quick-core.txt
-#                                 的 20 个审计（2026-11-21 实测约 56s）。记账类检查只警告。
+#                                 的 21 个审计（2026-11-21 实测约 60s）。记账类检查只警告。
 #   dev/check-all.sh              eikonal dependency closure + editor build
 #   dev/check-all.sh --full       also runs the headless audits（`make audit-weekly`）
 #   dev/check-all.sh --advisory   结构/记账类失败只警告、不阻断（排查用）
@@ -45,7 +45,7 @@
 #
 # 三层（2026-11-20 起；理由见 CHANGELOG 同日条目与 documentation/status.md §4）：
 #   --quick   每次提交前的回归门：结构 + 构建 + quick-core.txt，实测约 65s。
-#   --full    周检（make audit-weekly）。145 项，慢的界面审计都留在这里。
+#   --full    周检（make audit-weekly）。146 项，慢的界面审计都留在这里。
 #   记账类（style/file-size/吞错/名字冲突/commit trailer/doc-facts/链接/退役词/
 #   api-manifest）在 --quick 里只警告不阻断：它们秒级，但把一次打字改动挡在门外
 #   的代价远大于收益。trailer 改由 dev/hooks/commit-msg 在写提交时强制。
@@ -1105,12 +1105,12 @@ if [ "$full" = 1 ]; then
     run_audit chat-presentation sbcl --non-interactive \
         --load check-chat-presentation.lisp
     # 输入卡片收起 / 任务条（目标/计划/待办 + 图标动作），见 CHAT-TASK-BAR.LISP。
-    # 2026-11-21：第 1–6 段进 quick。第 7 段（tree 页面 new-chat）要一次
-    # editor-call-on-frame 交接；并行门禁下 frame 仍可能忙在 layout/redisplay，
-    # 30s 超时不是产品断言，故门禁传 0 跳过；standalone 默认跑全部 56 项。
+    # 卡片/任务条/布局（第 1–6 段，52 项）。
     run_audit chat-composer-bar env SDL_VIDEODRIVER=offscreen \
-        EIKONAL_COMPOSER_TREE_PAGE=0 \
         sbcl --non-interactive --load check-chat-composer-bar.lisp
+    # tree 页面上的 new-chat：全新 frame + 一次 frame 线程交接，独立一条。
+    run_audit chat-composer-tree-page env SDL_VIDEODRIVER=offscreen \
+        sbcl --non-interactive --load check-chat-composer-tree-page.lisp
     # 对话清单 *Chats*：列表 / 行↔会话 / 切·新·重命名·归档·软删除·恢复 / 范围。
     run_audit chat-list env SDL_VIDEODRIVER=offscreen \
         sbcl --non-interactive --load check-chat-list.lisp

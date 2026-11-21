@@ -58,12 +58,6 @@
   (loop until (gated-open backend) do (sleep 0.02))
   (call-next-method backend session prompt :on-message on-message))
 
-(defparameter *tree-page-section-p*
-  (not (string= "0" (or (uiop:getenv "EIKONAL_COMPOSER_TREE_PAGE") "")))
-  "是否跑第 7 段（tree 页面 + new-chat）。门禁传 EIKONAL_COMPOSER_TREE_PAGE=0：
-这一段要一次 editor-call-on-frame 交接，并行门禁下 frame 仍可能忙在 layout/
-redisplay，30s 超时不是产品断言。standalone 默认跑全部 56 项（2026-11-21）。")
-
 (defun composer (frame) (eikonal.editor.base::frame-chat-composer frame))
 
 (defun composer-height (frame)
@@ -102,9 +96,8 @@ redisplay，30s 超时不是产品断言。standalone 默认跑全部 56 项（2
   "Poll PREDICATE until it is true; the frame runs on its own thread.
 
 EXECUTE-FRAME-COMMAND from the audit thread only *enqueues* the command; a plain
-SLEEP is not a synchronization point (2026-11-21: the tree-page new-chat check
-was reading the slot before the frame had run the command, which looked like a
-product regression)."
+SLEEP is not a synchronization point.  The tree-page new-chat case lives in
+CHECK-CHAT-COMPOSER-TREE-PAGE.LISP (a fresh frame, one handoff)."
   (loop repeat (round (* seconds 20))
         when (funcall predicate) return t
         do (sleep 0.05)))
@@ -480,68 +473,6 @@ product regression)."
                              :idle))
                        :seconds 10)
            (settle))
-
-
-         ;; ---- 7. 当前页面是 tree document 时 new-chat 也要开新对话 ------------
-         ;; 用户 2026-11-19：「执行了 new-chat，没有出现新的对话窗口」——当时编辑区
-         ;; 是一份 `.md` 树文档，EDITOR-PAGE-BUFFER 是 NIL，命令原就此打住（提示还被
-         ;; M-x 的「命令名」覆盖掉）。锚点改走 FRAME-CHAT-ANCHOR：tree 文档按自己的
-         ;; 路径算。
-         (when *tree-page-section-p*
-          (let* ((subdir (merge-pathnames
-                         (format nil "tree-page-~a/" (random 1000000))
-                         (uiop:temporary-directory)))
-                (path (merge-pathnames "notes.md" subdir)))
-           (ensure-directories-exist path)
-           (with-open-file (out path :direction :output :if-exists :supersede
-                                   :external-format :utf-8)
-             (write-string "# hi~%" out))
-           (unwind-protect
-                (let ((before
-                        (eikonal.editor.base::editor-call-on-frame
-                         frame
-                         (lambda ()
-                           (let* ((document (eikonal.base:make-tree-document :path path))
-                                  (session (eikonal.base:make-document-session
-                                            document :backend :tree))
-                                  (pane (eikonal.editor.base::editor-window frame))
-                                  (anchor (eikonal.chat:chat-anchor-for-path path :file))
-                                  (new (eikonal.chat::make-chat-session
-                                        :anchor anchor :backend echo-backend)))
-                             ;; install、换会话、NEW-CHAT 都是 UI 工作：放进同一个
-                             ;; frame 线程 thunk，不再从审计线程直接改 surface 再用
-                             ;; sleep 当同步（2026-11-21）。
-                             (eikonal.editor.base::install-main-document-surface
-                              frame pane session)
-                             (setf (eikonal.editor.base::frame-chat-session frame) new)
-                             (let ((eikonal.clim:*application-frame* frame))
-                               (eikonal.editor.base::com-new-chat))
-                             new))
-                         :seconds 30)))
-                  (check "当前页面是 tree document 时 EDITOR-PAGE-BUFFER 是 NIL"
-                         (null (eikonal.editor.base::editor-page-buffer frame)))
-                  (check "FRAME-CHAT-ANCHOR 从 tree 文档的路径算出锚点"
-                         (equal (eikonal.editor.base::frame-chat-anchor frame)
-                                (eikonal.chat:chat-anchor-for-path path :file))
-                         (format nil "~s"
-                                 (eikonal.editor.base::frame-chat-anchor frame)))
-                  (wait-until (lambda ()
-                                (not (eq (eikonal.editor.base::frame-chat-session
-                                          frame)
-                                         before)))
-                              :seconds 20)
-                  (let ((after (eikonal.editor.base::frame-chat-session frame)))
-                    (check "tree 文档上 new-chat 真的换了会话"
-                           (and after (not (eq after before)))
-                           (format nil "~s -> ~s"
-                                   (and before (eikonal.chat:chat-session-id before))
-                                   (and after (eikonal.chat:chat-session-id after))))
-                    (check "新会话还在同一个工作区"
-                           (equal (eikonal.chat:chat-session-anchor after)
-                                  (eikonal.chat:chat-anchor-for-path path :file))
-                           (format nil "~s"
-                                   (eikonal.chat:chat-session-anchor after)))))
-             (ignore-errors (uiop:delete-directory-tree subdir :validate t)))))
 
 
     (ignore-errors (eikonal.clim:frame-exit frame))))
