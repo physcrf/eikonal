@@ -1,8 +1,8 @@
-> 2026-11-20。共 147 个 `check-*.lisp` + 2 个 `check-*.sh`；`--full` 跑其中 144 个核心审计，
+> 2026-11-21。共 147 个 `check-*.lisp` + 2 个 `check-*.sh`；`--full` 跑其中 145 个核心审计，
 > `check-package-workspace`、`check-eikon-cross`、`check-auto-load`、`check-package-api-boundary`
 > 由 `make packages` 调用；`check-font-metrics` / `check-glyph-dump` 有断言，也在 `--full` 里。
-> `--fast` 跳过 11 个慢/边缘审计（`slow-edge.txt`），保留 133 个核心审计；`--full` 仍跑全部。
-> `--quick` 跑 19 个核心审计（`quick-core.txt`）：日常 `make check`，只收最近失败过的
+> `--fast` 跳过 11 个慢/边缘审计（`slow-edge.txt`），保留 134 个核心审计；`--full` 仍跑全部。
+> `--quick` 跑 20 个核心审计（`quick-core.txt`）：日常 `make check`，只收最近失败过的
 > 和保护当前改动面的，目标 60s 内；慢且从不失败的界面大审计留在 `--full`。
 > 数字会随开发变化，权威列表用 `ls check-*`。
 > 每个脚本只加载需要的东西、不开窗（少数用离屏 SDL），结论打成 `@@@` 行。
@@ -45,7 +45,7 @@ sbcl --non-interactive --load check-document-model.lisp
 表里加一行。承重审计再在 `manifest.sexp` 的 `:audits` 里加路径映射；其余自动算
 未映射（`--changed` 会回落 `--full`）。三处对不上会被 `check-audit-contract` 拦下。
 
-## 审计索引（149 个脚本；`--full` 跑 144 个）
+## 审计索引（149 个脚本；`--full` 跑 145 个）
 
 | 审计 | 覆盖 |
 | --- | --- |
@@ -86,7 +86,7 @@ sbcl --non-interactive --load check-document-model.lisp
 | `check-chat-stream` | 流式追加 |
 | `check-chat-summary` | 会话摘要 |
 | `check-chat-presentation` | 聊天主题化外观：气泡/代码卡/表格/右对齐/代码卡复制命中区；滚动可见性、代码卡分组、CJK 表格、Markdown 样式 |
-| `check-chat-composer-bar` | 输入卡片收起/展开与任务条：三档高度（三行 / 一行 / 0 行）、目标/待办/计划三条分支、动作命中区与点击  **手动跑，未注册（门禁里交接卡死，standalone 全绿）** |
+| `check-chat-composer-bar` | 输入卡片收起/展开与任务条：三档高度（三行 / 一行 / 0 行）、目标/待办/计划三条分支、动作命中区与点击；第 1–6 段进 quick/full。第 7 段（tree 页面 new-chat）需 `EIKONAL_COMPOSER_TREE_PAGE=1` 手动跑：并行门禁下交接仍可能撞上 frame 忙（2026-11-21） |
 | `check-chat-list` | 对话清单 `*Chats*`：表头与行、行↔会话、按最后活动排序、当前标记、归档/软删除/恢复、TAB 范围、缓冲区别名锚点 |
 | `check-chat-replay` | 真实会话回放：20 段本地 fixture 的 message-node 投影、折叠切项、光标反查（Q1-A5） |
 | `check-chat-surface` | 主聊天面板 surface 默认开、唯一视图、跟底 |

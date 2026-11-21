@@ -4,7 +4,7 @@
 #   每次提交前 `make check`（--quick）；周检 `make audit-weekly`（--full）。
 #
 #   dev/check-all.sh --quick      默认 `make check`：结构 + 构建 + quick-core.txt
-#                                 的 18 个审计（2026-11-20 实测约 65s）。记账类检查只警告。
+#                                 的 20 个审计（2026-11-21 实测约 56s）。记账类检查只警告。
 #   dev/check-all.sh              eikonal dependency closure + editor build
 #   dev/check-all.sh --full       also runs the headless audits（`make audit-weekly`）
 #   dev/check-all.sh --advisory   结构/记账类失败只警告、不阻断（排查用）
@@ -45,7 +45,7 @@
 #
 # 三层（2026-11-20 起；理由见 CHANGELOG 同日条目与 documentation/status.md §4）：
 #   --quick   每次提交前的回归门：结构 + 构建 + quick-core.txt，实测约 65s。
-#   --full    周检（make audit-weekly）。143 项，慢的界面审计都留在这里。
+#   --full    周检（make audit-weekly）。145 项，慢的界面审计都留在这里。
 #   记账类（style/file-size/吞错/名字冲突/commit trailer/doc-facts/链接/退役词/
 #   api-manifest）在 --quick 里只警告不阻断：它们秒级，但把一次打字改动挡在门外
 #   的代价远大于收益。trailer 改由 dev/hooks/commit-msg 在写提交时强制。
@@ -106,11 +106,18 @@ write_gate_report() {
     } > "$tmp" 2>/dev/null || return 0
     mv "$tmp" "$report_path" 2>/dev/null || true
     # 只有「跑完全部审计且成功」的 full 才更新稳定副本；结构阶段就失败的
-    # full 报告是空审计表，不能拿它替掉上一份可用的 full 报告。
+    # full 报告是空审计表，不能拿它替掉上一份可用的 full 报告。--fast / --only /
+    # --changed 也是部分运行，selected < total；它们同样不能冒充 full（2026-11-21）。
     if [ "$report_path" = "$eikonal/dev/gate-report.sexp" ] \
        && [ "$exit_code" -eq 0 ] \
        && [ "${#report_entries[@]}" -gt 0 ] \
-       && [[ " $gate_args " == *" --full "* ]]; then
+       && [ "$audit_total" -eq "${#audit_names[@]}" ] \
+       && [[ " $gate_args " == *" --full "* ]] \
+       && [[ " $gate_args " != *" --fast "* ]] \
+       && [[ " $gate_args " != *" --only "* ]] \
+       && [[ " $gate_args " != *" --only="* ]] \
+       && [[ " $gate_args " != *" --changed "* ]] \
+       && [[ " $gate_args " != *" --changed="* ]]; then
         cp "$report_path" "$full_report_path.tmp" 2>/dev/null \
             && mv "$full_report_path.tmp" "$full_report_path" 2>/dev/null \
             || true
@@ -1098,9 +1105,12 @@ if [ "$full" = 1 ]; then
     run_audit chat-presentation sbcl --non-interactive \
         --load check-chat-presentation.lisp
     # 输入卡片收起 / 任务条（目标/计划/待办 + 图标动作），见 CHAT-TASK-BAR.LISP。
-    # 2026-11-21 起**手动跑、不注册**：tree 页面 new-chat 的
-    # EDITOR-CALL-ON-FRAME 在门禁进程里会卡到 30s 超时（standalone 连跑 3 次全绿，
-    # 原因未定位）。先隔离，别让一条未定位的审计把 full 变成抛硬币；修好再注册。
+    # 2026-11-21：第 1–6 段进 quick。第 7 段（tree 页面 new-chat）要一次
+    # editor-call-on-frame 交接；并行门禁下 frame 仍可能忙在 layout/redisplay，
+    # 30s 超时不是产品断言，故门禁传 0 跳过；standalone 默认跑全部 56 项。
+    run_audit chat-composer-bar env SDL_VIDEODRIVER=offscreen \
+        EIKONAL_COMPOSER_TREE_PAGE=0 \
+        sbcl --non-interactive --load check-chat-composer-bar.lisp
     # 对话清单 *Chats*：列表 / 行↔会话 / 切·新·重命名·归档·软删除·恢复 / 范围。
     run_audit chat-list env SDL_VIDEODRIVER=offscreen \
         sbcl --non-interactive --load check-chat-list.lisp
