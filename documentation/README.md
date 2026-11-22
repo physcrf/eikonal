@@ -86,7 +86,18 @@
 
 ### 当前任务（待开工/进行中）
 
-**当前没有进行中的窗口。** DL1（把 RP1 的 eval 面接回开发环路：活窗口 eval、截图、
+**GC1（in-progress）**：收口当前 GUI/公式批次 —— 三仓未提交改动、file-size
+棘轮、full 报告新鲜度先落地，恢复一次真正跑过当前代码的 full 绿；新功能与新的 GUI
+修复排在它之后。范围、阶段与验收见
+[tasks/GC1-gui-batch-closeout.md](tasks/GC1-gui-batch-closeout.md)。
+
+**UD2（design，未开工）**：buffer 与 tree 两种存储对同一份 `.eikon` 页面要投影出同一种
+document 形状，命令层不再按后端分支；范围、阶段与验收见
+[tasks/UD2-buffer-tree-parity.md](tasks/UD2-buffer-tree-parity.md)。前置的行内对象协议
+收口已于 2026-11-22 落地。
+
+**当前没有已确认的 in-progress 窗口**；工作树里的 GUI/公式批次归 GC1 收口。
+DL1（把 RP1 的 eval 面接回开发环路：活窗口 eval、截图、
 事件环、失败现场）已于 2026-11-21 归档：D0–D5 落地，`check-eval-frame` 与
 `check-eval-agent`（25）进门禁，`dev/repl.sh` 端到端跑通；原 §5 的四个现象回放
 判据当天已被 `c2a8e2cf` / `cc233a1d` 修掉，不再作为阻塞。文件在

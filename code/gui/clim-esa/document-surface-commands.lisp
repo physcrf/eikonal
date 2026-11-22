@@ -3,23 +3,35 @@
 (cl:in-package #:eikonal.editor.base)
 
 (defun document-surface-inline-object-at-caret (pane)
-  "PANE 光标处的行内对象及其节点；不是行内对象就给 NIL。"
+  "PANE 光标处的行内对象及其节点；不是行内对象就给 NIL。
+
+解析本身在 `INLINE-OBJECT-AT-POSITION`（行内对象协议的公共入口，跟 session 后端
+无关）；这里只把「窗格光标 + session 文档」翻成它要的两个参数。"
   (let* ((session (and pane (document-surface-session pane)))
          (document (and session (base:session-document session)))
          (caret (and session
                      (base:view-state-caret (base:session-view-state session)))))
-    (when (and document caret)
-      (let* ((index (eikonal.document:document-position-index caret))
-             (count (eikonal.document:document-node-count document)))
-        (when (< -1 index count)
-          (let ((node (eikonal.document:document-node-at document index)))
-            (when (eq (eikonal.document:node-kind node) :inline-object)
-              (values (eikonal.document:node-object node) node))))))))
+    (and document caret
+         (inline-object-at-position document caret))))
 
 (defun document-surface-move-caret-with-object (pane direction)
-  "让行内对象先吃方向键；没吃才移动文本光标。"
+  "让行内对象先吃方向键；没吃才移动文本光标，落到对象上时让它接管。"
   (unless (document-surface-try-inline-object-move pane direction)
-    (document-surface-move-caret pane direction)))
+    (document-surface-move-caret pane direction)
+    (document-surface-try-inline-object-enter pane direction)))
+
+(defun document-surface-try-inline-object-enter (pane direction)
+  "光标刚落到行内对象上时让它接管；吃掉时返回 T。
+
+公式拿它实现「按方向键进入公式区域」（用户 2026-11-22）：光标从左边进来就落在第一个
+格，从右边进来就落在最后一个格；离开仍由公式自己的边到边退出负责。链接/图片/嵌入文档
+的默认实现什么都不做，仍是一个整体。"
+  (multiple-value-bind (object node) (document-surface-inline-object-at-caret pane)
+    (when (and object node
+               (document-surface-object-editable-p pane node)
+               (inline-object-enter object direction))
+      (document-surface-refresh pane)
+      t)))
 
 (defun document-surface-try-inline-object-move (pane direction)
   "让 PANE 光标处的行内对象吃掉方向键；吃掉时返回 T。
@@ -81,7 +93,6 @@ session，不要求 pane 已经存在。只在 frame run 之前调用：已经 g
                   (%document-surface-command-table-designator-for-session
                    session))))))
   frame)
-
 
 (define-internal-command (com-document-surface-quit
                           :name "Quit document surface"

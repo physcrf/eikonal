@@ -5,6 +5,35 @@
 
 ## 未发布
 
+- **UD2 任务：buffer / tree 存储对偶**（2026-11-22，design，未开工）：把「两种存储、
+  一种形状」写成可开工的任务文件——现状对照表、四条出口判据（同形状 / 命令不分后端 /
+  往返稳定 / 一套审计）、S1–S5 阶段、两条新审计（`check-document-shape`、
+  `check-eikon-roundtrip`）、风险与「不做」。见
+  `documentation/tasks/UD2-buffer-tree-parity.md`，已登记进 `tasks/README.md` §1 与
+  `documentation/README.md` 的当前任务段。
+- **行内对象协议收成一组入口**（2026-11-22）：插入字符、退格/删除、Enter 三个编辑动作，
+  现在都先问「光标处的行内对象」，两条前端不再各写一套：
+  - `INLINE-OBJECT-AT-POSITION`（document + position）是唯一的解析点，跟 `:buffer` /
+    `:tree` 后端无关；文档面的 `DOCUMENT-SURFACE-INLINE-OBJECT-AT-CARET` 只是它的窗格包装。
+  - 文档面三个编辑命令统一走 `DOCUMENT-SURFACE-TRY-INLINE-OBJECT-{INSERT,DELETE,NEWLINE}`，
+    `document-editor.lisp` 里四处「找对象 + 判可编辑 + 刷新」的重复段消掉。
+  - 缓冲区那条前端（`COM-INSERT-ITEM`）的 Enter 以前根本不问对象，现在也走
+    `INLINE-OBJECT-NEWLINE`：两条路的规则变成同一句「改动光标处内容的键先给对象机会」。
+  - 今天早些时候那两个 bug（第二个字符变成正文、换行插到公式前面）就是这条规则存在两遍
+    造成的；现在写在 `documentation/extension-protocol.md` 里一处。
+  - 自检：eikon 82/23、main-surface 151、chat-input 全绿。
+- **公式里按 Enter 不再把公式顶到下一行**（2026-11-22，用户贴的 scratch 内容
+  `(document :line (formula …) :line :line)`）：文档模型本身没问题（`:line` 就是正常的
+  换行节点），问题在 `COM-DOCUMENT-EDITOR-NEWLINE` —— 它不看光标下的行内对象，直接把
+  line-break 插在光标处；光标正停在公式节点上，于是换行插到了公式**前面**，公式被顶到
+  下一行，页面里就多出一个前导 `:line`。新增 `INLINE-OBJECT-NEWLINE` 协议（默认不处理，
+  链接/图片照旧）；公式实现成「结束编辑、把光标交到自己后面」，换行因此落在公式之后。
+  `check-eikon-surface` 23 项（+1：Enter 落在公式之后；去掉协议调用时这一项会红）。
+- **API 面：两个行内对象按键协议进导出表**（2026-11-22）：`INLINE-OBJECT-ENTER`
+  归 `:stable`（math 与 eikon 共用），`INLINE-OBJECT-NEWLINE` 归 `:internal`（仅
+  math）；导出面 361 → 363（122 / 82 / 159），分层表版本 15 → 16，签名基线重写为
+  `06FD1F71C54E10FF`。
+
 - **独立 tree 窗口 C-x C-q 后命令表跟着换**（2026-11-22，用户报「解除只读后仍打不了字」）：
   `COM-TOGGLE-READ-ONLY` 翻完只读后按窗格能力重选
   `document-surface-table` / `document-editor`，不再停在只读表；顺带修掉
@@ -12,7 +41,37 @@
   `NO-APPLICABLE-METHOD`（只有 `eikonal` 主窗格才有 line view 原 session）。
   `check-main-surface` 加 6 项（145 → 151）：读→写、写→读两个方向都验命令表与
   `document-surface-editable-p`。
-
+- **公式里连打第二个字符跑到正文、删掉重来会「接上」**（2026-11-22，用户报）：两个根因，
+  都在提交那一步：
+  - `FORMULA-COMMIT-EDIT` 用 `SESSION-EDIT` 替换节点，事务把 view-state 光标挪到了替换
+    区间**之后**（`%SESSION-NOTE-EDIT` 的「编辑后位置」），于是下一次按键在光标处找不到
+    行内对象，字符就当成正文插到公式后面 —— 看起来像「只有第一个字符进了数学模式」。
+    现在替换完把光标放回新节点上。
+  - 编辑状态按**节点下标**重对对象（`FORMULA-EDIT-STATE-FORMULA`），所以删掉公式再在
+    同一位置 `C-m` 插一个新的，会被认成「还是那一个」，上一轮没提交的键入串接上
+    （`f` → 删 → `C-m` → `f` 打成 `ff`）。清键入串收成 `FORMULA-EDITOR-RESET-RUN`，
+    插入新公式 / 方向键进入时显式调一次。
+  - 自检：`check-eikon-surface` 22（+1：连打两个字符都进公式、光标不离开节点）、
+    `check-eikon-mode` 82（+1：新公式不继承上一轮的键入串）。两条都先确认过「去掉修复
+    就红」。
+- **行内数学区域：进得去、出得来、看得见**（2026-11-22，用户：「按下 c-m 之后应该是在
+  行内开一个小区域，在里面以数学模式输入，就像 texmacs 那样」）：
+  - **看得见**：空公式（根上的 `(EMPTY)`）的盒从 0.5em×0.3em 撑到 1.2em×0.7em，聚焦
+    时铺一层主题 region 底色 + 原来的焦点框。以前空槽没有字形、盒又小，焦点框只有几个
+    像素，看起来像「什么都没开」；版面上现在也真的让出这块宽度，后面的字不会压上来。
+  - **进得去**：新增 `INLINE-OBJECT-ENTER` 协议（默认什么都不做，链接/图片/嵌入文档仍是
+    一个整体）；公式从左边进来落第一个格、从右边进来落最后一个格。文档面在方向键移动
+    光标落到行内对象上之后问它。
+  - **出得来**：公式里再按 `C-m` 退出到公式末尾（以前只提示「已经在公式输入里」）。
+  - 自检：`check-formula-input` 249（+2：协议、空盒大小）、`check-eikon-surface` 21
+    （+2：`C-m` 退出、方向键进入）；math 全套 FiveAM 639 项仍绿。
+- **聊天面板里的 Esc 也能收掉编辑区**（2026-11-22，用户：「思考过程中，唤起编辑面板之后，
+  在聊天面板按 ESC 无法关闭编辑面板」）：卡片收着（回合在跑）时，对话区的 Esc 原来只会
+  「开编辑区」，于是从编辑区按 `M-左` 回到对话区之后就再也关不掉，非得回到输入框。现在
+  那一支走 `CHAT-LAYOUT-INTENT :TOGGLE-EDITOR`：**收着就开、开着就收**（和输入框里的
+  Esc 是同一个意图）；输入框收得了字时仍是「回输入框」的导航。`ESCAPE-SHOW-EDITOR-PANEL`
+  删掉（没有第二个调用点了）。`check-chat-composer-bar` 53 项（+1：对话区按 Esc 收掉
+  编辑区）。
 - **scratch 的模式跟着格式走：`eikon-mode`**（2026-11-22，用户：「scratch 的模式不是
   已经默认为 eikon 了吗？为什么还是 fundamental」）：11-19 只把外部表示改成
   `:DOCUMENT`，模式那半边没跟上 —— 开窗的 `*scratch*` 把 `text-mode` **写进 session**、
@@ -22,6 +81,16 @@
   `EIKONAL_PACKAGES=0` 时 `text-mode`），开窗的 `*scratch*` 与 `C-M-N` / `M-x
   new buffer` 共用；`BUFFER-MODE` 与 session 是同一个模式。`check-buffer-switch`
   54 项（+2：模式等于默认值、info 行不再是 fundamental）。
+- **`C-m` / `C-M` 插入行内 / display 公式**（2026-11-22，用户：「按下 c-m 之后应该是在
+  行内开一个小区域」）：`eikonal.eikon` 新增 `eikon-insert-inline-formula`（`C-m`）与
+  `eikon-insert-display-formula`（`C-M` = Ctrl+Shift+m），同一个
+  `INSERT-FORMULA-AT-CARET :STYLE` 路径，只差公式对象的 TeX 样式；两者都仍是
+  `inline-object` 节点、都直接进入公式输入，且只在 eikon 模式的文档 surface 上生效。
+  `C-M` 用 `(#\m :control :shift)` 绑定（SDL2 报 :M + :SHIFT，不能写大写 `#\M`）。
+  公式里再按 `C-m` 退出、光标落在公式末尾。`check-eikon-surface` 23、`check-eikon-mode` 82。
+- **模式名显示成 `eikon`**（2026-11-22，用户：「右下角显示 eikon 就行」）：`eikon-mode` 的
+  `:DESCRIPTION` 从 "eikonal document" 改成 "eikon" —— 底部 info 行、帮助、平台自述读的都是它；
+  `:LIGHTER` 仍是 `EIK`，模式列表那边不变。
 - **聊天身份（persona）可按会话选、按页面推**（2026-11-22）：新增 `M-x chat-persona`
   （`auto` / `lisp-master` / `writing` / `math` / `mathematician` /
   `theoretical-physicist` / `research` / `general`；含「数学家」「理论物理学家」中文别名）。显式选择

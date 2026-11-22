@@ -32,7 +32,17 @@
 
 ## 1. 当前任务
 
-**当前没有进行中的窗口。** DL1（把 image/eval 接回开发环路）已于 2026-11-21 归档：
+**GC1 已开工**（in-progress）：收口当前 GUI/公式批次 —— 三仓未提交改动、
+file-size 棘轮、full 报告新鲜度都要先落地，恢复一次真正跑过当前代码的 146/146；
+见 [GC1-gui-batch-closeout.md](GC1-gui-batch-closeout.md)。**新功能/新 GUI 修复排在
+GC1 之后**；开工前必须先确认写入者唯一（工作树里另有一批未提交改动，见 GC1 §1.2）。
+
+**UD2 已登记、未开工**（design）：buffer 与 tree 两种存储对同一份页面要投影出同一种
+document 形状，命令层不再按后端分支；见 [UD2-buffer-tree-parity.md](UD2-buffer-tree-parity.md)。
+它的前置 UD2-S0（行内对象协议收口）已于 2026-11-22 落地，不在任务文件里单独占窗口。
+
+**当前没有已确认的 in-progress 窗口。** 工作树里的 GUI/公式批次归 GC1 收口，
+不会另开并行窗口。DL1（把 image/eval 接回开发环路）已于 2026-11-21 归档：
 D0–D5 落地，`check-eval-frame` 与 `check-eval-agent` 进门禁，`dev/repl.sh`
 端到端跑通；原 §5 的四个现象回放判据当天已被 `c2a8e2cf` / `cc233a1d` 修掉，不再
 作为阻塞。文件在 [../archive/2026-11-DL1-dev-loop.md](../archive/2026-11-DL1-dev-loop.md)。
@@ -43,7 +53,8 @@ D0–D5 落地，`check-eval-frame` 与 `check-eval-agent` 进门禁，`dev/repl
 
 | 序号 | 窗口 | 状态 | 出口判据 | 文件所有权 |
 | --- | --- | --- | --- | --- |
-| — | （无进行中窗口） | — | — | — |
+| GC1 | GUI/公式批次收口 + full 门禁 | in-progress | [GC1](GC1-gui-batch-closeout.md) §2 的六条 | `code/gui/clim-esa/inline-object*`、`document*`、`code/api/*`、`tools/file-size-allowlist.txt`（只下调）、三仓收口提交；同一时间一个写入者 |
+| UD2 | buffer / tree 存储对偶 | design | [UD2](UD2-buffer-tree-parity.md) §2 的四条 | `code/document/*`、`eikonal.eikon/*`、`code/gui/clim-esa/document-surface*`；同一时间一个窗口 |
 
 ### 1.1 窗口规则
 

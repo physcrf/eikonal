@@ -75,31 +75,6 @@ pane resolves the object from the layout instead.")
     (declare (ignore object pane line column x y))
     nil))
 
-(defgeneric inline-object-insert-character (object character)
-  (:documentation
-   "Let OBJECT consume CHARACTER typed at its item, before the buffer inserts it.
-
-The editor's character commands call this for the object at point; returning true
-means the object handled the key (a focused formula replacing/typing into the
-selected cell), NIL means the ordinary buffer insert runs.  The default does not
-consume anything.")
-  (:method ((object t) character)
-    (declare (ignore object character))
-    nil))
-
-(defgeneric inline-object-delete (object direction)
-  (:documentation
-   "Let OBJECT consume a plain item delete at its item.
-
-DIRECTION is :BACKWARD for Backspace and :FORWARD for Delete.  Returning true
-means the object handled the key (a focused formula deleting its selected cell),
-NIL leaves the ordinary buffer delete.  The object should consume the key even
-when it decides to do nothing, so Backspace on a formula's root does not delete
-the formula item itself.")
-  (:method ((object t) direction)
-    (declare (ignore object direction))
-    nil))
-
 (defgeneric inline-object-undo (object)
   (:documentation
    "Undo the object's own last edit, before the buffer's undo history.

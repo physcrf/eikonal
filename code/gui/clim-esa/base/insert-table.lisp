@@ -18,20 +18,25 @@
 (eikonal.editor.base:define-command (com-insert-item :name          t
                                       :command-table ascii-insert-table)
     ((item 'character))
-  (let* ((buffer (current-buffer)))
+  (let* ((buffer (current-buffer))
+         (newline-p (member item '(#\Newline #\Return))))
     (base:check-buffer-writable buffer)
-    (let ((object (and (not (member item '(#\Newline #\Return)))
-                       (item-at-point buffer))))
-      ;; A focused object (a formula's structural editor) gets the character
-      ;; before the buffer does; a newline still ends the line.
+    ;; 行内对象协议：任何改动光标处内容的键都先问对象。字符走
+    ;; INLINE-OBJECT-INSERT-CHARACTER；Enter 走 INLINE-OBJECT-NEWLINE（公式收尾、
+    ;; 把光标交到自己后面），换行仍由下面插。文档面那三条命令走的是同一组判断
+    ;; （见 DOCUMENT-SURFACE-TRY-INLINE-OBJECT-*），两条前端不再各写一套。
+    (let ((object (and (not newline-p) (item-at-point buffer))))
       (when (and object (inline-object-insert-character object item))
         (when eikonal.clim:*application-frame*
           (refresh-current-pane eikonal.clim:*application-frame*))
-        (return-from com-insert-item (values)))
-      (let ((node (if (member item '(#\Newline #\Return))
-                      (eikonal.document:make-line-break)
-                      (eikonal.document:make-text-run (string item)))))
-        (insert-node-at-point buffer node)))))
+        (return-from com-insert-item (values))))
+    (when newline-p
+      (let ((object (item-at-point buffer)))
+        (when object (inline-object-newline object))))
+    (insert-node-at-point buffer
+                          (if newline-p
+                              (eikonal.document:make-line-break)
+                              (eikonal.document:make-text-run (string item))))))
 
 (loop for i from 32 to 126
       for char = (code-char i)

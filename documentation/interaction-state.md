@@ -66,7 +66,7 @@ focus-owner
 | editor surface | 模式表 / main-document-surface-table | 开/收聊天列（放回时光标进聊天） | 不销毁 |
 | line view | main-line-view-table | 回可编辑 surface | 不销毁 |
 | chat input | chat-input-table | 目标编辑取消，否则开/收编辑区 | 不销毁 |
-| chat transcript | chat-surface-table | 回输入框（回合在跑、输入框收着时 → 打开编辑区） | 不销毁 |
+| chat transcript | chat-surface-table | 回输入框（回合在跑、输入框收着时 → 开/收编辑区） | 不销毁 |
 | temporary（list-chats / dired 页） | chats-table / dired-table（模式表） | 关闭并销毁 | 还原布局与焦点，丢弃页面 |
 | help | help-table | 关帮助 | 还原布局 |
 | completion | completion-table | 取消补全 | 收会话 |
@@ -119,7 +119,9 @@ focus-owner
 2. 帮助占满窗口 → 关帮助；
 3. 临时窗口（list-chats）→ 关闭并销毁；
 4. 聊天转录区 → 输入框（`CHAT-INPUT-FOCUS` 只管聚焦、不展开卡片，收着时拒绝并返回
-   NIL，那时落到「打开编辑区」；想打字的入口走 `CHAT-INPUT-START-TYPING`）；
+   NIL）；输入框收着（回合在跑）时这一层没了，那一支改成**开/收编辑区**（`TOGGLE-EDITOR`：
+   收着就开、开着就收 —— 用户 2026-11-22 报「在聊天面板里按 Esc 关不掉编辑区」）；
+   想打字的入口走 `CHAT-INPUT-START-TYPING`）；
 5. 聊天输入框 → 目标编辑取消，否则开/收编辑区；
 6. line view → 可编辑 surface；
 7. 独立 document 窗口 → 关窗；

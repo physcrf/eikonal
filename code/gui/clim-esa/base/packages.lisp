@@ -143,8 +143,11 @@
    #:inline-object-sub-box-source-at
    #:inline-object-click
    #:inline-object-insert-character
+   #:inline-object-newline
+   #:inline-object-at-position
    #:inline-object-delete
    #:inline-object-move
+   #:inline-object-enter
    #:inline-object-undo
    #:inline-object-redo
    #:animated-inline-object-p

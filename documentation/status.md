@@ -79,14 +79,14 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
   `make hooks` 在写提交时强制，不再用「最近 20 个承重提交缺 ≤ 2」卡住结构段。
 - `--advisory` 可让结构段全部只警告（排查用）；`--full` 仍是原来的全量语义。
 - 2026-11-21：`make check` 21 个核心审计，实测 54–60s；`check-chat-composer-bar`
-  （卡片/任务条/布局，52 项）与拆出来的 `check-chat-composer-tree-page`（tree 页面
+  （卡片/任务条/布局，53 项）与拆出来的 `check-chat-composer-tree-page`（tree 页面
   `new-chat`，4 项）都回归 quick：后者用全新 frame + 一次 frame 线程交接，不再受
   前面 UI 操作影响。门禁数字以本地 `dev/gate-report-quick.sexp` /
   `dev/gate-report-full.sexp` 为准。
 
 2026-11-22 最新一次（persona + 布局/焦点 + scratch 模式收口）：`./dev/check-all.sh --full` →
 **146/146 CHECK-ALL-OK**（18:18:13–18:23:15，302s，0 失败 0 重跑；`check-chat-surface` 149、
-`check-typesetting-blocks` 44、`check-main-surface` 145、`check-visual-baseline` 31）。
+`check-typesetting-blocks` 44、`check-main-surface` 151、`check-visual-baseline` 31）。
 更早的 11-15 / 11-14 运行记录不再抄进本文：逐日验证见
 [history/2026-11-verification-log.md](history/2026-11-verification-log.md) 与
 [CHANGELOG.md](../CHANGELOG.md)；当前数字以本地 full 报告为准。
@@ -204,8 +204,9 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
   `check-chat-composer-tree-page`（全新 frame + 一次交接），第 1–6 段与它都回归
   `--quick`；② 只读收成一个答案
   `PAGE-READ-ONLY-P`（session + document 两个来源），撤销允许（回退不是新写）、
-  重做与 tree 存盘拒绝；③ 独立 tree 窗口里 `C-x C-q` 解除只读后命令表没重同步，
-  仍打不了字（未修）。
+  重做与 tree 存盘拒绝；③ 独立 tree 窗口里 `C-x C-q` 解除只读后命令表没重同步、仍打不了字
+  （2026-11-22 已修：`d0b8b8ce`；`check-main-surface` 145 → 151，读→写/写→读
+  两个方向都验命令表与 `document-surface-editable-p`）。
 - 直接编辑（不在命令里）与跨缓冲区编辑不再是旁路：每次编辑自成 document 事务
   （`with-document-edit`），撤销覆盖；它们没有命令级分组，跨缓冲区原子编辑明确不做。
   Q1-C2 已把派生缓冲区的原生写收成 `code/base/derived-buffer.lisp` 的显式 API。
@@ -223,8 +224,8 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
   重音/`sum`/`prod`/`int`/`sin` 等函数变模板并进第一个空槽，`C-c C-\` 符号名补全，
   `\alpha` 和 `...` 也认；普通方向键按子盒中心走子式；文档 undo 删掉插入的
   公式后编辑状态不再抓着缓存对象。
-  `check-formula-input` 247 项、`check-eikon-mode` 75 项、
-  `check-eikon-surface` 19 项。真实 surface 会刷新带选区的公式（高亮不报错）；块内公式也走 object-edit，document undo/redo 保持公式对象身份。
+  `check-formula-input` 249 项、`check-eikon-mode` 82 项、
+  `check-eikon-surface` 23 项。真实 surface 会刷新带选区的公式（高亮不报错）；块内公式也走 object-edit，document undo/redo 保持公式对象身份。
   仍未做：符号补全浮层、图形模板调色板、
   矩阵/定界符向导、跨层的多父选区。键入/结构命令出错会回滚 undo/redo 并清掉半途状态；
   文本叶连续插入已按一段 undo 合并；结构命令各自一条。`.eikon` 里 math 的键位由 eikon 在公式输入中
@@ -278,8 +279,8 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
 
 ### 3.3 包与运行时
 
-- `eikonal.api` 是插件入口，运行时 API **15**；当前 **361** 导出 = stable 121 /
-  experimental 82 / internal 158，另有 **160** 个 `:private` 不导出。`api-manifest.sexp`
+- `eikonal.api` 是插件入口，运行时 API **15**；当前 **363** 导出 = stable 122 /
+  experimental 82 / internal 159，另有 **159** 个 `:private` 不导出。`api-manifest.sexp`
   是唯一手写来源，`packages.lisp` 的 `:export` 由它生成，`check-api-surface` 对账；
   规则与版本史见 [api-stability.md](api-stability.md)。九个包清单统一要求 API 13。
   清单 API 版本：markdown/math/image/link/pdf/smex/eikon/latex/ebib 13。
@@ -374,8 +375,8 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
   编辑面 Q3 已拆到 [editing-roadmap.md](editing-roadmap.md)；G3s 的 CLIM 增量重画
   spike 在 Q2-A2 之后。
 - **不排期**：LSP、严格乱序 undo、HTTP 归档/签名；需要时单独立项。
-- **API 面**：`eikonal.api` 导出 361 个符号（121 / 82 / 158，见
-  [api-stability.md](api-stability.md)），另有 160 个 `:private` 不导出；运行时 API **15**。
+- **API 面**：`eikonal.api` 导出 363 个符号（122 / 82 / 159，见
+  [api-stability.md](api-stability.md)），另有 159 个 `:private` 不导出；运行时 API **15**。
 
 ## 5. 相关文档
 

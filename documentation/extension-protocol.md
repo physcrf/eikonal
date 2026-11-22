@@ -202,9 +202,18 @@ api:inline-object-presentation-type
 api:inline-object-click
 api:inline-object-insert-character
 api:inline-object-delete
+api:inline-object-newline
+api:inline-object-move
+api:inline-object-enter
 api:inline-object-undo
 api:inline-object-redo
 ```
+
+**规则只有一条**：任何会改动「光标处」内容的编辑动作（插入字符、退格/删除、Enter）都
+先问对象——对象吃掉就按它的来，没吃才执行文本编辑。解析对象是 `INLINE-OBJECT-AT-POSITION`
+（document + position，跟后端无关），调用点是文档面的
+`DOCUMENT-SURFACE-TRY-INLINE-OBJECT-*` 与缓冲区那条 `COM-INSERT-ITEM`。2026-11-22 之前
+这两条前端各写一套，Newline 一处漏问，换行就插到了公式前面。
 
 core 的 `:inline-object` 节点只做转发（[renderer.lisp](../code/gui/clim-esa/base/renderer.lisp#L143-L155)、
 [typeset-paint.lisp](../code/gui/clim-esa/base/typeset-paint.lisp#L62-L100)）。

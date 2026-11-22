@@ -43,6 +43,10 @@
                (:file "document-surface-hit-test")
                (:file "document-surface-paging")
                (:file "document-surface-commands")
+               ;; 行内对象的编辑键入口（插入/退格/Enter）单独成文件：
+               ;; 三个函数共用 `DOCUMENT-SURFACE-INLINE-OBJECT-AT-CARET`，
+               ;; 不再把 DOCUMENT-SURFACE-COMMANDS 推过 25 defs。
+               (:file "document-surface-object-input")
                (:file "document-surface-motion")
                ;; 词位移命令入口（WB1 Stage 2）：C-左/右、C-S-左/右、M-@ 与 M-d/M-BS 共用
                ;; `NEXT-WORD-BOUNDARY`；判定在 BASE/WORD-BOUNDARY.LISP。

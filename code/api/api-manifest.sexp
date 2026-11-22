@@ -205,8 +205,10 @@
   page-y1
   inline-object-click
   inline-object-insert-character
+  inline-object-newline
   inline-object-delete
   inline-object-move
+  inline-object-enter
   inline-object-undo
   inline-object-redo
   draw-inline-object

@@ -443,16 +443,6 @@ buffer 建 `:buffer` session（源码真相），document 建 `:tree` session。
   (document-surface-ensure-caret-visible pane)
   (document-surface-refresh pane))
 
-(defun %document-editor-object-at-caret (pane session)
-  "光标所在节点如果是行内对象，返回 (values OBJECT NODE)；否则 NIL。"
-  (let* ((document (base:session-document session))
-         (caret (document-surface-caret pane))
-         (index (eikonal.document:document-position-index caret))
-         (count (eikonal.document:document-node-count document)))
-    (when (< index count)
-      (let ((node (eikonal.document:document-node-at document index)))
-        (when (typep node 'eikonal.document:inline-object)
-          (values (eikonal.document:node-object node) node))))))
 
 (define-internal-command (com-document-editor-insert
                           :name "Insert character in document"
@@ -462,21 +452,13 @@ buffer 建 `:buffer` session（源码真相），document 建 `:tree` session。
       (%document-editor-session-and-pane)
     (declare (ignore frame))
     (when (and pane session (document-surface-editable-p pane))
-      (multiple-value-bind (object node)
-          (%document-editor-object-at-caret pane session)
-        (if (and object node
-                 (document-surface-object-editable-p pane node)
-                 (inline-object-insert-character object character))
-            (progn
-              ;; 对象原地改了自己；document revision 不动，手动丢布局缓存。
-              (document-surface-invalidate-layout pane)
-              (document-surface-refresh pane))
-            (let ((position (document-surface-caret pane)))
-              (base:session-edit
-               session :insert-text
-               :range (eikonal.document:make-document-range position position)
-               :nodes (string character))
-              (%document-editor-after-edit pane)))))))
+      (unless (document-surface-try-inline-object-insert pane character)
+        (let ((position (document-surface-caret pane)))
+          (base:session-edit
+           session :insert-text
+           :range (eikonal.document:make-document-range position position)
+           :nodes (string character))
+          (%document-editor-after-edit pane))))))
 
 (define-internal-command (com-document-editor-backspace
                           :name "Backspace in document"
@@ -486,15 +468,8 @@ buffer 建 `:buffer` session（源码真相），document 建 `:tree` session。
       (%document-editor-session-and-pane)
     (declare (ignore frame))
     (when (and pane session (document-surface-editable-p pane))
-      (multiple-value-bind (object node)
-          (%document-editor-object-at-caret pane session)
-        (if (and object node
-                 (document-surface-object-editable-p pane node)
-                 (inline-object-delete object :backward))
-            (progn
-              (document-surface-invalidate-layout pane)
-              (document-surface-refresh pane))
-            (let ((position (document-surface-caret pane)))
+      (unless (document-surface-try-inline-object-delete pane :backward)
+        (let ((position (document-surface-caret pane)))
               (if (> (length (eikonal.document:document-position-path position)) 1)
                   ;; 块内光标：邻居要按路径算（光标移动自己就懂路径），不能拿顶层
                   ;; index 去算扁平邻居，否则会拼出跨块区间。
@@ -522,7 +497,7 @@ buffer 建 `:buffer` session（源码真相），document 建 `:tree` session。
                                  (%document-editor-position previous-index
                                                             previous-offset)
                                  position))
-                        (%document-editor-after-edit pane)))))))))))
+                        (%document-editor-after-edit pane))))))))))
 
 (define-internal-command (com-document-editor-delete
                           :name "Delete in document"
@@ -532,15 +507,8 @@ buffer 建 `:buffer` session（源码真相），document 建 `:tree` session。
       (%document-editor-session-and-pane)
     (declare (ignore frame))
     (when (and pane session (document-surface-editable-p pane))
-      (multiple-value-bind (object node)
-          (%document-editor-object-at-caret pane session)
-        (if (and object node
-                 (document-surface-object-editable-p pane node)
-                 (inline-object-delete object :forward))
-            (progn
-              (document-surface-invalidate-layout pane)
-              (document-surface-refresh pane))
-            (let ((position (document-surface-caret pane)))
+      (unless (document-surface-try-inline-object-delete pane :forward)
+        (let ((position (document-surface-caret pane)))
               (if (> (length (eikonal.document:document-position-path position)) 1)
                   (progn
                     (document-surface-move-caret pane :right)
@@ -565,7 +533,7 @@ buffer 建 `:buffer` session（源码真相），document 建 `:tree` session。
                                  position
                                  (%document-editor-position next-index
                                                             next-offset)))
-                        (%document-editor-after-edit pane)))))))))))
+                        (%document-editor-after-edit pane))))))))))
 
 (define-internal-command (com-document-editor-left
                           :name "Document caret left"
@@ -702,6 +670,9 @@ C-x C-w 的公共部分：命令层只负责读路径，写盘与名字由这里
       (%document-editor-session-and-pane)
     (declare (ignore frame))
     (when (and pane session (document-surface-editable-p pane))
+      ;; 光标在行内对象上时先让对象处理 Enter：公式会收尾并把光标交到自己后面，
+      ;; 换行才落在公式之后（用户 2026-11-22）。
+      (document-surface-try-inline-object-newline pane)
       (let ((caret (document-surface-caret pane)))
         (base:session-edit
          session :insert-text

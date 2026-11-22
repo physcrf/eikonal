@@ -424,8 +424,8 @@ CHECK-CHAT-COMPOSER-TREE-PAGE.LISP (a fresh frame, one handoff)."
            (eikonal.editor.base::chat-composer-collapse frame)
            (settle)
            (let ((command (eikonal.editor.base::focus-escape frame)))
-             (check "思考时 Esc：落点是开编辑区，不是聚焦输入框"
-                    (eq command 'eikonal.editor.base::escape-show-editor-panel)
+             (check "思考时 Esc：落点是开/收编辑区，不是聚焦输入框"
+                    (eq command 'eikonal.editor.base::com-chat-toggle-editor)
                     (format nil "~s" command))
              (check "思考时 Esc：编辑区打开"
                     (eikonal.editor.base::frame-editor-visible-p frame))
@@ -439,6 +439,18 @@ CHECK-CHAT-COMPOSER-TREE-PAGE.LISP (a fresh frame, one handoff)."
                     (eq (eikonal.editor.base::focus-target-kind
                          (eikonal.editor.base::focus-target frame))
                         :editor)))
+           ;; 用户 2026-11-22：从编辑区回聊天（M-左 → 对话区，卡片仍收着）再按 Esc，应当
+           ;; 收掉编辑区；以前这一支只会「开」，于是在聊天面板里关不掉。
+           (eikonal.editor.base::chat-layout-intent frame :to-chat)
+           (let ((command (eikonal.editor.base::focus-escape frame)))
+             (check "思考时在对话区按 Esc：收掉编辑区"
+                    (and (eq command 'eikonal.editor.base::com-chat-toggle-editor)
+                         (not (eikonal.editor.base::frame-editor-visible-p frame)))
+                    (format nil "~s editor=~s" command
+                            (eikonal.editor.base::frame-editor-visible-p frame))))
+           ;; 后面的检查按「编辑区开着、焦点在编辑区」写：放回去。
+           (eikonal.editor.base::chat-layout-intent frame :to-editor)
+           (settle)
            ;; 状态只有一个拥有者：兼容谓词与快照必须同源，转移必须幂等。
            (check "布局快照与 CHAT-COMPOSER-INPUT-HIDDEN-P 同源"
                   (eq (eikonal.editor.base::chat-layout-input-hidden

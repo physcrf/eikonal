@@ -1,0 +1,86 @@
+;;; 行内对象的按键协议：插入字符、退格/删除、Enter，以及方向键进出。
+;;;
+;;; 单独成文件是为了不把 INLINE-OBJECT.LISP 推过它的 file-size 预算；度量/绘制
+;;; 与按键协议本来是两件事。解析对象按 document position，跟 :buffer / :tree
+;;; 两种后端无关（见 INLINE-OBJECT-AT-POSITION）。
+
+(cl:in-package #:eikonal.editor.base)
+
+(defgeneric inline-object-move (object direction)
+  (:documentation
+   "Let OBJECT consume a caret move at its item.
+
+DIRECTION is :LEFT, :RIGHT, :UP or :DOWN.  Returning true means OBJECT moved its
+own focus (a focused formula moving between subexpressions) and the document
+caret must stay on the item; NIL lets the ordinary caret motion run.  The
+default does not consume the key.")
+  (:method ((object t) direction)
+    (declare (ignore object direction))
+    nil))
+
+(defgeneric inline-object-enter (object direction)
+  (:documentation
+   "Let OBJECT take a caret that just landed on it; NIL leaves the item alone.
+
+DIRECTION is the arrow that moved the caret onto the item (:LEFT / :RIGHT /
+:UP / :DOWN).  A formula focuses the cell at the edge the caret came from, so
+typing continues in math instead of the caret walking through the object.
+Links, images and embedded documents stay one item: the default does nothing.")
+  (:method ((object t) direction)
+    (declare (ignore object direction))
+    nil))
+
+(defgeneric inline-object-newline (object)
+  (:documentation
+   "Let OBJECT handle Enter typed at its item, before the document breaks the line.
+
+Returning true means the object handled the key (a focused formula finishes
+editing and moves the document caret past itself, so the break lands *after* the
+formula); NIL leaves COM-DOCUMENT-EDITOR-NEWLINE inserting the break at the
+caret.  Without this, Enter on a focused formula inserted a line-break **before**
+the object and left the formula on the next line (user 2026-11-22).")
+  (:method ((object t))
+    (declare (ignore object))
+    nil))
+
+;;; 行内对象协议：插入、退格/删除、换行都先问对象；定位见 INLINE-OBJECT-AT-POSITION。
+
+(defgeneric inline-object-insert-character (object character)
+  (:documentation
+   "Let OBJECT consume CHARACTER typed at its item, before the buffer inserts it.
+
+The editor's character commands call this for the object at point; returning true
+means the object handled the key (a focused formula replacing/typing into the
+selected cell), NIL means the ordinary buffer insert runs.  The default does not
+consume anything.")
+  (:method ((object t) character)
+    (declare (ignore object character))
+    nil))
+
+(defgeneric inline-object-delete (object direction)
+  (:documentation
+   "Let OBJECT consume a plain item delete at its item.
+
+DIRECTION is :BACKWARD for Backspace and :FORWARD for Delete.  Returning true
+means the object handled the key (a focused formula deleting its selected cell),
+NIL leaves the ordinary buffer delete.  The object should consume the key even
+when it decides to do nothing, so Backspace on a formula's root does not delete
+the formula item itself.")
+  (:method ((object t) direction)
+    (declare (ignore object direction))
+    nil))
+
+;;; 行内对象协议：插入、退格/删除、换行都先问对象；定位见 INLINE-OBJECT-AT-POSITION。
+
+(defun inline-object-at-position (document position)
+  "POSITION 处若是行内对象，返回 (values OBJECT NODE)；否则 NIL。
+
+文档面（tree 与 buffer 两种 session）共用这一个解析：节点的 :INLINE-OBJECT 种类与
+后端无关，光标是 document position（块内光标也带路径）。
+"
+  (let* ((index (eikonal.document:document-position-index position))
+         (count (eikonal.document:document-node-count document)))
+    (when (< -1 index count)
+      (let ((node (eikonal.document:document-node-at document index)))
+        (when (eq (eikonal.document:node-kind node) :inline-object)
+          (values (eikonal.document:node-object node) node))))))
