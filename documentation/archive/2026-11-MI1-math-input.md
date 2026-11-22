@@ -1,6 +1,6 @@
 # MI1 · 数学输入层：从字符串解析器到 TeXmacs 式结构编辑
 
-> 状态：**design**（2026-11-22 登记，未开工）。开工前先读
+> 状态：**completed**（2026-11-23；M0–M5 落地，结果见 §7）。开工前先读
 > [README.md](README.md) §0 与 §1.1 的规则。
 >
 > 依据：2026-11-22 的逐字符 headless 探针与代码审查。**用户校正**：TeXmacs 里
@@ -136,5 +136,83 @@ full `146/146`（审计数会随新增项变化，以 `--list` 为准）。
 
 ## 7. 结果
 
-（未开工。M0 完成后先在这里写「键 → 行为」实测表；实现后写：改了哪些文件、
-新增审计、延迟数字、遗留与阻塞。）
+### 7.0 M0 键位/行为对照（TeXmacs 2.1.4 源码实测）
+
+没有可运行的 TeXmacs 桌面，但本机可以下载并解包发行版的数据包；下表逐条来自
+`texmacs-base 1:2.1.4+ds-3`（`/usr/share/texmacs/progs/…`）的**源码**，不是印象：
+
+| 键 | TeXmacs 2.1.4 行为 | 出处 | eikonal MI1 决定 |
+| --- | --- | --- | --- |
+| `M-f` | 把选区/当前子式包成分数；再按 var 依次变 tfrac/dfrac/frac*/cfrac | `math/math-kbd.scm:142-146` | 绑 `M-f` = FRAC 包装 + 焦点分母；不做 tfrac 链 |
+| `M-s` | 平方根；`M-s var` 带次数 | `math/math-kbd.scm:147-148` | 绑 `M-s` = SQRT 包装 |
+| `M-n` | 一元负号 `make-neg` | `math/math-kbd.scm:149` | 不绑（`-` 键入已得一元负号；`M-n` 留给行移动） |
+| `^` / `_` | `make-script` 右上/右下；有选区时把选区当底 | `math/math-kbd.scm:136-141` | 键入解析成 SUP/SUB；选区改为 wrap |
+| `(` `[` `{` `|` | 数学里默认自动配对：开定界符插空结构、闭定界符在配对边界移出、选区被包 | `math/math-kbd.scm:512-545`、`utils/edit/auto-close.scm`、`math/math-edit.scm:635` | `(`/`[`/`|` 自动配对；`{…}` 在 eikonal 里是**分组**，前缀 `{a+b` 投影成内部式子；`2(` 隐式乘法 |
+| `||` | `| |` 升级成范数 `<||>` | `math/math-kbd.scm:534-535` | `||x||` 两次竖线升级成 `:double-bar`，收尾也要两条 |
+| `$` | 数学 ↔ 文本开关 | `math/math-kbd.scm:109-110` | 不绑（eikonal 用 `C-m` 插入公式；文本用 `text` 模板） |
+| Esc | **Meta 前缀**（`escape` → `M-`） | `texmacs/keyboard/prefix-kbd.scm:49-55` | 公式焦点下 Esc 退出公式（eikonal 约定，与 TeXmacs 不同：eikonal 没有 Meta 前缀表） |
+| Backspace / Delete | `kbd-remove` 向左/向右删；结构内先删结构 | `generic/generic-kbd.scm:65-66`、`generic/generic-edit.scm:191-196` | Backspace 清当前格；Delete 前向删（M3） |
+| Tab / Shift-Tab | `kbd-variant` 下一个/上一个变体 | `generic/generic-kbd.scm:54-55` | 不绑公式（空槽跳转仍是 `C-c C-n` / `C-c C-p`） |
+| 方向键 / Shift+方向键 | `kbd-left/right/up/down`；Shift 扩选 | `generic/generic-kbd.scm:67-80` | 公式内按盒移动；Shift+方向键扩结构选区（M3） |
+
+### 7.1 实现与验收（2026-11-23）
+
+**M1 部分结构 + 显式结构命令**：`eikonal.math/typed-input.lisp` 新增
+`FORMULA-PARSE-PARTIAL-STRING`：完整解析失败时，末尾的二元运算符
+（`+ - * / ^ _ = < > <= >= != ->`）变成带 `(EMPTY)` 的结构，未闭合的
+`(`/`[`/`|` 变成 FENCE，`{` 是透明分组；**不再**回落 `(TEXT "…")`。
+`FORMULA-TYPED-VALUE` 的顺序是完整解析 → 部分结构 → 标识符 → 数字 → NIL
+（NIL 表示键入串继续挂起，不写文档）。`M-f`/`M-s` 绑到
+`FORMULA-FRACTION`/`FORMULA-SQUARE-ROOT`，语义与 TeXmacs 一致（包选区/当前子式，
+焦点进分母/被开方数）。选区 + `^` `_` `/` `+` `-` `*` 与开定界符走
+`FORMULA-EDITOR-WRAP-SELECTION*`，不再把 `(TEXT "^")` 写进第一格。
+
+**M2 名字与补全**：parser 的未知多字母名从 `(TEXT …)` 改成数学标识符
+（`FOO`/`AB`/`THETA`），符号表优先；`FORMULA-TYPED-TEMPLATE-DEFERRED-P` 仍管模板前缀。
+补全候选仍是 `C-c C-\` + 状态行的 `FORMULA-COMPLETION-HINT`（`the` →
+`therefore | Theta | theta`）；**没有做悬浮候选框**（见 §7.2 遗留）。
+
+**M3 光标/选区/按键**：`INLINE-OBJECT-DELETE` 按 `:forward`/`:backward` 分派，
+`FORMULA-EDITOR-FORWARD-DELETE` 删右侧字符；复合格上键入走
+`FORMULA-EDITOR-APPEND-FACTOR`（`(* (FRAC a b) c)`），不再吞键；`Shift+方向键` 通过新的
+`INLINE-OBJECT-EXTEND-SELECTION` 扩结构选区；`Esc` 通过
+`REGISTER-FOCUS-ESCAPE-HANDLER` 在公式焦点下先退出公式。
+
+**M4 性能**：`math-noads` 的线性符号表查找换成哈希
+（`*KNOWN-SYMBOL-NAME-TABLE*`、`*SYMBOL-ENTRIES-BY-NAME*`、
+`*SYMBOLS-UNICODE-BY-NAME*`），`operator-noads` / `binary-function-noads` 的
+`(append noads …)` 换成尾指针（原来是 O(n²)）。500 节点击键：
+
+| 节点 | mean | p50 | p95 | max |
+| --- | --- | --- | --- | --- |
+| 50 | 0.23–0.40ms | 0–0ms | 1ms | 1ms |
+| 200 | 0.95–2.83ms | 1–2ms | 1–2ms | 7–36ms |
+| 500 | **3.2–4.7ms** | 2–4ms | **3–6ms** | 14–34ms |
+| 1000 | 4.65ms | 4ms | 12ms | 12ms |
+
+优化前 500 节点 p95 约 **59ms**；门槛（p95 < 16ms/键）在
+`check-formula-typing-perf` 里。
+
+**M5 收口**：三条新审计进 `dev/check-all.sh --full`（`formula-partial-input` 26 项、
+`formula-caret-selection` 12 项、`formula-typing-perf` 4 项）；包侧新增
+`check-formula-partial-input`（30）、`check-formula-identifiers`（14）、
+`check-formula-caret-selection`（13）、`check-formula-typing-perf`（8）。
+`eikonal.math make test` 全过：formula-input 249、structure 79、click 37、nodes 39、
+partial 30、identifiers 14、caret 13、perf 8、forms 204、objects 63；
+`eikonal.eikon make test` 20 / 82 / 23。
+
+**改动的文件**：`eikonal.math/{structure,typed-input(new),math-objects,noads,unicode,packages}.lisp`、
+`eikonal.math/tests/*`；核心 `code/gui/clim-esa/{base/inline-object-keys,base/packages,
+document-surface-commands,escape-command}.lisp`、`code/api/{packages.api-manifest,surface}.lisp`；
+`eikonal.eikon/tests/check-eikon-surface.lisp`（两条旧 TEXT 期望改成标识符）。
+
+### 7.2 遗留（明确未做 / 边界）
+
+- **悬浮候选框**：候选在状态行（`FORMULA-COMPLETION-HINT`），没有像缓冲区补全那样的
+  浮层。原因：公式的绘制/命中在 typeset 盒里，做浮层要新的 overlay pane 与盒坐标接线；
+  本轮先把候选表/前缀延迟/循环选择做对。需求仍成立，记为下一窗口。
+- **Tab 空槽跳转**：TeXmacs 的 Tab 是变体切换；eikonal 公式仍用 `C-c C-n`/`C-c C-p`，
+  不复用 Tab（`Tab` 在文档面是缩进/补全）。
+- **`M-n` 一元负号**：不绑，避免与行移动冲突；`-` 键入已给一元负号。
+- **跨 text/公式边界的完整选区**：仍是 §3 的不做项。
+- **部分结构的持久化**：写入文档的仍是完整表达式/`(EMPTY)`；键入串只在编辑期存在。

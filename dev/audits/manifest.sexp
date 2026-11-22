@@ -18,6 +18,33 @@
            "code/base/file-io.lisp"
            "code/base/file-io-write.lisp")
    )
+  (:name formula-partial-input
+   :reason "MI1：部分结构、自动配对、选区 wrap、标识符"
+   :paths (
+           "eikonal.math/structure.lisp"
+           "eikonal.math/typed-input.lisp"
+           "eikonal.math/math-objects.lisp"
+           "eikonal.math/noads.lisp"
+           "eikonal.math/unicode.lisp")
+   )
+  (:name formula-caret-selection
+   :reason "MI1：公式内 Delete/复合格/Shift 扩选/Esc"
+   :paths (
+           "eikonal.math/typed-input.lisp"
+           "eikonal.math/input-mode.lisp"
+           "eikonal.math/structure.lisp"
+           "code/gui/clim-esa/escape-command.lisp"
+           "code/gui/clim-esa/document-surface-commands.lisp")
+   )
+  (:name formula-typing-perf
+   :reason "MI1 M4：击键延迟门槛"
+   :paths (
+           "eikonal.math/structure.lisp"
+           "eikonal.math/typed-input.lisp"
+           "eikonal.math/math-objects.lisp"
+           "eikonal.math/noads.lisp"
+           "eikonal.math/unicode.lisp")
+   )
   (:name document-shape
    :reason "UD2：buffer/tree 后端的 document 形状对偶与块边界"
    :paths (

@@ -1,10 +1,11 @@
 # 当前状态
 
-> 状态：current；最后核对：2026-11-22（UD2 buffer/tree 形状对偶；行内对象编辑协议收口、
-> 公式 Enter/样式、C-m/C-M 与 API v16；身份 persona 可按会话选/按页面推；门禁分层：
+> 状态：current；最后核对：2026-11-23（MI1 数学输入层；UD2 buffer/tree 形状对偶；
+> 行内对象编辑协议收口、
+> 公式 Enter/样式、C-m/C-M、MI1 数学输入与 API v17；身份 persona 可按会话选/按页面推；门禁分层：
 > `make check` = quick，
 > `make audit-weekly` = full。最后核对是**文档**的日期，不等于门禁运行日期——full 的数字看下一行）。
-> 最近一次 full：**2026-11-22 148/148**（`--full`，23:46:11–23:51:19，308s，0 失败 0 重跑）。
+> 最近一次 full：**2026-11-23 151/151**（`--full`，00:13:19–00:18:31，312s，0 失败 0 重跑）。
 > 两轮 2026-11-16 审查收口：
 > 空行/列表/水平线/块缩进/代码抬头、smart-case、CJK 避头点、surface 粘贴对象，以及
 > GUI 几何/引用/表头/宽表）。
@@ -27,11 +28,14 @@
 [CHANGELOG.md](../CHANGELOG.md)。
 
 - 版本：核心（含内置主题与 `eikonal.typesetting`）`0.4.1`；包 `0.4.0`；运行时 API 15。
-- 门禁：**148/148，`--full`，308s（2026-11-22 23:46:11–23:51:19），0 失败 0 重跑**；
+- 门禁：**151/151，`--full`，312s（2026-11-23 00:13:19–00:18:31），0 失败 0 重跑**；
   日常回归门 `make check`（`--quick`，21 个审计）2026-11-22 实测 **57s**（20:18:56–20:19:53）。
-  `--core` 白名单 120/148，**170–173s**；`--core --fast` 跳过 11 个慢/边缘审计，**137 项 / 131s**
+  `--core` 白名单 120/151，**170–173s**；`--core --fast` 跳过 11 个慢/边缘审计，**140 项 / 131s**
   （`--core` / `--core --fast` 仍是 2026-11-15 的数，本轮未重跑）；冷 fasl 缓存下的
   56m/50m 数字不再代表现状（见 [GS1](archive/2026-11-GS1-gate-speed.md) §7）。
+- MI1（2026-11-23）：部分结构/自动配对/标识符/M-f/M-s、Delete 方向、Shift 扩选与 Esc；
+  500 节点击键 p95 约 3–6ms（门槛 16ms）。核心新审计 `formula-partial-input`（26）、
+  `formula-caret-selection`（12）、`formula-typing-perf`（4）进 `--full`；包侧四份新测试。
 - UD2（2026-11-22）：`check-document-shape`（32 项）与 `check-eikon-roundtrip`（16 项）
   进 `--full`；`code/gui` 里 `tree-document` 的命中 69 → 35（剩下是开窗/存盘/投影
   边界）；`write-document-to-stream` 的页面投影与 eikon 的 codec 现在同一个实现。
@@ -285,8 +289,8 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
 
 ### 3.3 包与运行时
 
-- `eikonal.api` 是插件入口，运行时 API **15**；当前 **363** 导出 = stable 122 /
-  experimental 82 / internal 159，另有 **159** 个 `:private` 不导出。`api-manifest.sexp`
+- `eikonal.api` 是插件入口，运行时 API **15**；当前 **364** 导出 = stable 122 /
+  experimental 82 / internal 160，另有 **159** 个 `:private` 不导出。`api-manifest.sexp`
   是唯一手写来源，`packages.lisp` 的 `:export` 由它生成，`check-api-surface` 对账；
   规则与版本史见 [api-stability.md](api-stability.md)。九个包清单统一要求 API 13。
   清单 API 版本：markdown/math/image/link/pdf/smex/eikon/latex/ebib 13。
@@ -333,7 +337,7 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
 - IME 真键盘按用户确认真实桌面 fcitx 可用；合成事件与组合态管线由 `check-ime`
   覆盖。Xvfb 环境里 SDL2 没接上 fcitx，那只是该测试环境的限制，不再当作阻塞。
 - 审计脚本数量以 `ls dev/audits/check-*` 和 `check-all.sh` 的 `run_audit` 为准；
-  `--full` 跑 148 个（146 个 `.lisp` + 2 个 `.sh`），4 个跨仓审计由 `make packages`
+  `--full` 跑 151 个（149 个 `.lisp` + 2 个 `.sh`），4 个跨仓审计由 `make packages`
   调用；`check-eval-frame`（`--full`）与 `check-eval-agent`（`--quick`）已注册；
   `check-chat-composer-tree-page` 覆盖 tree 页面 `new-chat`。
   脚本总数 149。已迁包的审计在各自包仓。索引见 `dev/audits/README.md`。
@@ -381,7 +385,7 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
   编辑面 Q3 已拆到 [editing-roadmap.md](editing-roadmap.md)；G3s 的 CLIM 增量重画
   spike 在 Q2-A2 之后。
 - **不排期**：LSP、严格乱序 undo、HTTP 归档/签名；需要时单独立项。
-- **API 面**：`eikonal.api` 导出 363 个符号（122 / 82 / 159，见
+- **API 面**：`eikonal.api` 导出 364 个符号（122 / 82 / 160，见
   [api-stability.md](api-stability.md)），另有 159 个 `:private` 不导出；运行时 API **15**。
 
 ## 5. 相关文档

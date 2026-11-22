@@ -9,6 +9,31 @@
 ;;; 两种形状都绑。
 (cl:in-package #:eikonal.editor.base)
 
+(defvar *focus-escape-handlers* '()
+  "Package escape handlers, run before the built-in focus routing.
+
+Each handler is a function of no arguments that either handles the current Esc
+itself (returning the command symbol it ran) or returns NIL to let the built-in
+routing continue.  A package registers one instead of the core knowing about
+it: `eikonal.math` uses this to leave a focused formula first (MI1).")
+
+(defun register-focus-escape-handler (function)
+  "Register FUNCTION as a package Esc handler; returns FUNCTION."
+  (pushnew function *focus-escape-handlers* :test #'eq)
+  function)
+
+(defun unregister-focus-escape-handler (function)
+  (setf *focus-escape-handlers* (remove function *focus-escape-handlers*))
+  function)
+
+(defun run-focus-escape-handlers ()
+  "Run the registered handlers in order; the first non-NIL result wins."
+  (loop for handler in *focus-escape-handlers*
+        for result = (with-noted-errors ("focus-escape-handler")
+                       (funcall handler))
+        when result
+          return result))
+
 (defun focus-escape (frame)
   "按当前焦点给 Esc 一个落点；返回实际执行的命令符号（给审计看）。
 
@@ -57,24 +82,25 @@
           (chat-layout-intent frame :toggle-editor)
           'com-chat-toggle-editor)
          (t
-          (cond
-            ;; 帮助页显示在普通缓冲区里（没占满窗口）时，owner 仍是 :EDITOR。
-            ((typep (current-buffer) 'help-buffer)
-             (com-help-quit)
-             'com-help-quit)
-            ((and (chats-buffer-p (current-buffer))
-                  (chats-frame))
-             (com-chats-quit)
-             'com-chats-quit)
-            ((frame-main-surface-line-view-p frame)
-             (open-main-document-surface frame)
-             'main-line-view-resume-editing)
-            ((typep frame 'document-editor)
-             (com-document-surface-quit)
-             'com-document-surface-quit)
-            (t
-             (chat-layout-intent frame :toggle-chat)
-             'toggle-chat-panel))))))))
+          (or (run-focus-escape-handlers)
+              (cond
+                ;; 帮助页显示在普通缓冲区里（没占满窗口）时，owner 仍是 :EDITOR。
+                ((typep (current-buffer) 'help-buffer)
+                 (com-help-quit)
+                 'com-help-quit)
+                ((and (chats-buffer-p (current-buffer))
+                      (chats-frame))
+                 (com-chats-quit)
+                 'com-chats-quit)
+                ((frame-main-surface-line-view-p frame)
+                 (open-main-document-surface frame)
+                 'main-line-view-resume-editing)
+                ((typep frame 'document-editor)
+                 (com-document-surface-quit)
+                 'com-document-surface-quit)
+                (t
+                 (chat-layout-intent frame :toggle-chat)
+                 'toggle-chat-panel)))))))))
 
 (define-internal-command (com-focus-escape
                           :name "Escape: act on the current focus"

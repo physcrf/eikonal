@@ -208,6 +208,7 @@
   inline-object-newline
   inline-object-delete
   inline-object-move
+  inline-object-extend-selection
   inline-object-enter
   inline-object-undo
   inline-object-redo

@@ -5,6 +5,22 @@
 
 ## 未发布
 
+- **MI1 完成：数学输入层从字符串解析器改为 TeXmacs 式结构编辑**（2026-11-23）：
+  - 部分结构：`a+`/`x^`/`a/`/`(a+b` 等前缀变成带 `(EMPTY)` 的结构，不再落成
+    `(TEXT "…")`；`(`/`[`/`|` 自动配对（`||x||` 是范数，`2(` 是隐式乘法，`{…}` 仍是分组），
+    `M-f`/`M-s` 是 TeXmacs 的分数/根号入口。
+  - 名字：连续字母是数学标识符（`FOO`/`AB`），符号表优先；模板前缀延迟保留；补全提示
+    在状态行（悬浮候选框仍是遗留）。
+  - 按键：Delete 前向删、复合格上打字追加因子、Shift+方向键扩结构选区、公式焦点下
+    Esc 退出公式。
+  - 性能：符号表查找换哈希、noad 列表构造去掉 O(n²)；500 节点击键 p95 从 ~59ms 降到
+    ~3–6ms，门槛进 `check-formula-typing-perf`。
+  - API：`INLINE-OBJECT-EXTEND-SELECTION` 进内部面；导出 363 → 364
+    （122 / 82 / 160），分层表 v16 → v17，签名基线 `9D3FBFD0420B2190`。
+  - 审计：核心 `formula-partial-input`（26）、`formula-caret-selection`（12）、
+    `formula-typing-perf`（4）进 `--full`；包侧新增四份测试。
+  - 详见 `documentation/tasks/MI1-math-input.md` §7。
+
 - **UD2 完成：buffer / tree 两种存储投影同一种形状**（2026-11-22）：页面元素 ↔ 节点
   收成一套映射（`code/base/file-io-page-codec.lisp`），`EIKONAL.DOCUMENT:DOCUMENT-SHAPE`
   给出存储无关的规范投影。块只允许 tree/simple-document；把块页面插进 text-buffer 由

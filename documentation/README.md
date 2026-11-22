@@ -96,9 +96,10 @@ full 真跑过当前代码（146/146，307s，0 重跑）；归档前 quick 21/2
 （`check-document-shape` / `check-eikon-roundtrip`）已进场。结果见
 [archive/2026-11-UD2-buffer-tree-parity.md](archive/2026-11-UD2-buffer-tree-parity.md) §7.1。
 
-**MI1（design，未开工）**：数学输入层从「完整字符串解析器」改为部分结构 + 显式结构
-命令 + 增量编辑；TeXmacs 的分数入口是 `M-f`（不是 `a/`）。范围、阶段与验收见
-[tasks/MI1-math-input.md](tasks/MI1-math-input.md)。
+**MI1（已归档，2026-11-23）**：数学输入层从「完整字符串解析器」改为部分结构 +
+显式结构命令 + 增量编辑；`M-f`/`M-s` 是 TeXmacs 的分数/根号入口，连续字母是标识符，
+500 节点击键 p95 约 3–6ms。范围、键位实测表（TeXmacs 2.1.4 源码）与结果见
+[archive/2026-11-MI1-math-input.md](archive/2026-11-MI1-math-input.md) §7。
 
 **当前没有已确认的 in-progress 窗口**；UD2 与 MI1 按顺序单窗口开。
 DL1（把 RP1 的 eval 面接回开发环路：活窗口 eval、截图、

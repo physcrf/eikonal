@@ -45,6 +45,18 @@
       (document-surface-refresh pane)
       t)))
 
+(defun document-surface-try-inline-object-extend-selection (pane direction)
+  "让 PANE 光标处的行内对象吃掉 Shift+方向键；吃掉时返回 T。
+
+公式用它把结构选区从当前格延伸一格（MI1 M3）；没有对象的页面仍走普通 document
+选区。"
+  (multiple-value-bind (object node) (document-surface-inline-object-at-caret pane)
+    (when (and object node
+               (document-surface-object-editable-p pane node)
+               (inline-object-extend-selection object direction))
+      (document-surface-refresh pane)
+      t)))
+
 (defun document-surface-open-link-at-point (&optional (pane (document-surface-current-pane)))
   "打开 PANE 光标处的链接/对象；没有 pane 或没有链接给 NIL。"
   (let* ((session (and pane (document-surface-session pane)))
@@ -199,9 +211,10 @@ session，不要求 pane 已经存在。只在 frame run 之前调用：已经 g
 补锚点、走已有的移动命令（它同时负责软换行边界与只重画选区/光标）。"
   (let ((pane (document-surface-current-pane)))
     (when pane
-      (unless (document-surface-mark pane)
-        (document-surface-set-mark pane))
-      (document-surface-move-caret pane direction))))
+      (unless (document-surface-try-inline-object-extend-selection pane direction)
+        (unless (document-surface-mark pane)
+          (document-surface-set-mark pane))
+        (document-surface-move-caret pane direction)))))
 
 (define-internal-command (com-document-surface-set-mark
                           :name "Set document selection mark"

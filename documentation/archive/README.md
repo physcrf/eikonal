@@ -24,8 +24,8 @@
 > `ignore-errors` 保留理由补进本页；内容不改，只补索引与现行替代。
 > **2026-11-21**：DL1 归档（D0–D5 完成，原 §5 四个现象回放判据已无法原样执行）；
 > 同时把 11-14 之前的旧任务文档打包进 `2026-11-archive-batch2.tar.gz`，本页只保留索引。
-> **2026-11-22**：GC1（GUI/公式批次收口）与 UD2（buffer/tree 存储对偶）归档；
-> `tasks/` 只剩 MI1 一份 design。
+> **2026-11-22**：GC1（GUI/公式批次收口）与 UD2（buffer/tree 存储对偶）归档。
+> **2026-11-23**：MI1（数学输入层）归档；`tasks/` 队列清空。
 
 ## 为什么归档
 
@@ -71,6 +71,7 @@
 | [2026-11-GS1-gate-speed.md](2026-11-GS1-gate-speed.md) | 门禁速度与全量回归：56 分钟 → 3.5–4 分钟、分组/并行、失败与环境账 | 完成（2026-11-13），2026-11-14 归档 | [../status.md](../status.md) §1、[../../dev/README.md](../../dev/README.md) |
 | [2026-11-ST1-startup-fast.md](2026-11-ST1-startup-fast.md) | 交互启动速度：warm 源码 vs core、`--core` 预检 + 回退、Quicklisp 单次加载 | 完成（2026-11-13），2026-11-14 归档 | [../status.md](../status.md) §1、[../../dev/README.md](../../dev/README.md) |
 | [2026-11-LV1-live-session.md](2026-11-LV1-live-session.md) | live 会话式连续写：会话级审批 grant、`eval-batch`、`:approval :session`、撤销/状态栏 | 完成（2026-11-14），同日归档 | [../status.md](../status.md) §3、[../chat.md](../chat.md) §5 |
+| [2026-11-MI1-math-input.md](2026-11-MI1-math-input.md) | 数学输入层：部分结构、自动配对、标识符、M-f/M-s、Delete/Shift/Esc、击键性能门槛 | 完成（2026-11-23，full 151/151 后归档） | [../status.md](../status.md)、[../../../eikonal.math/docs/math-editing-roadmap.md](../../../eikonal.math/docs/math-editing-roadmap.md) |
 | [2026-11-UD2-buffer-tree-parity.md](2026-11-UD2-buffer-tree-parity.md) | buffer/tree 存储对偶：页面元素 ↔ 节点一套映射、`DOCUMENT-SHAPE`、块的能力边界、命令层去后端分支、两条新审计 | 完成（2026-11-22，full 148/148 后归档） | [../document-model.md](../document-model.md) §2.1.1、[../architecture.md](../architecture.md) §3.1、[../../CHANGELOG.md](../../CHANGELOG.md) |
 | [2026-11-GC1-gui-batch-closeout.md](2026-11-GC1-gui-batch-closeout.md) | GUI/公式批次收口：三仓提交、file-size 棘轮恢复、full 跑过当前代码、GUI 修复带同源断言 | 完成（2026-11-22，quick 21/21 + 真实窗口冒烟后归档） | [../../CHANGELOG.md](../../CHANGELOG.md)、[../status.md](../status.md) §1、[../document-model.md](../document-model.md) |
 | [2026-11-DL1-dev-loop.md](2026-11-DL1-dev-loop.md) | 把 image/eval 接回开发环路：frame eval、截图、事件环、失败现场、超时治理、repl 环路 | 完成（D0–D5，2026-11-21 归档；原 §5 回放判据已被当天的修复取代） | [../../dev/README.md](../../dev/README.md)、[../status.md](../status.md) §1 |

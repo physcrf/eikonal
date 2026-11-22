@@ -18,6 +18,18 @@ default does not consume the key.")
     (declare (ignore object direction))
     nil))
 
+(defgeneric inline-object-extend-selection (object direction)
+  (:documentation
+   "Let OBJECT consume a Shift+arrow selection extension at its item.
+
+DIRECTION is :LEFT, :RIGHT, :UP or :DOWN.  A focused formula marks the current
+cell as the anchor on the first Shift+arrow and then moves its own focus, so the
+anchor..focus range becomes the structural selection.  Returning true means the
+object handled the key; NIL lets the ordinary document selection run.")
+  (:method ((object t) direction)
+    (declare (ignore object direction))
+    nil))
+
 (defgeneric inline-object-enter (object direction)
   (:documentation
    "Let OBJECT take a caret that just landed on it; NIL leaves the item alone.

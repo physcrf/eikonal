@@ -1034,6 +1034,15 @@ if [ "$full" = 1 ]; then
     run_audit image-animation-surface env SDL_VIDEODRIVER=offscreen \
         sbcl --non-interactive --load check-image-animation-surface.lisp
     run_audit document-model sbcl --non-interactive --load check-document-model.lisp
+    # MI1：数学输入的部分结构/自动配对/标识符/结构键（部分结构与标识符是刻意的新行为）。
+    run_audit formula-partial-input sbcl --non-interactive \
+        --load check-formula-partial-input.lisp
+    # MI1：公式内 Delete 方向、复合格追加因子、Shift 扩选与 Esc。
+    run_audit formula-caret-selection sbcl --non-interactive \
+        --load check-formula-caret-selection.lisp
+    # MI1：500 节点内击键 p95 < 16ms（M4 的性能门槛）。
+    run_audit formula-typing-perf sbcl --non-interactive \
+        --load check-formula-typing-perf.lisp
     # UD2：同一页面在 buffer/tree 两种后端的 document 形状对照（相邻 run 合并、
     # 块只允许 tree、codec 拒绝要明确）。
     run_audit document-shape sbcl --non-interactive --load check-document-shape.lisp

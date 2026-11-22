@@ -43,14 +43,15 @@ file-size 棘轮恢复、full 真跑过当前代码（146/146，307s，0 重跑�
 （`check-document-shape` 32 项、`check-eikon-roundtrip` 16 项）已进场。结果见
 [../archive/2026-11-UD2-buffer-tree-parity.md](../archive/2026-11-UD2-buffer-tree-parity.md) §7.1。
 
-**MI1 已登记、未开工**（design）：数学输入层从「字符串解析器」改为「部分结构 +
-显式结构命令 + 增量编辑」；TeXmacs 的分数入口是 `M-f`，不是 `a/`。见
-[MI1-math-input.md](MI1-math-input.md)；它接续
+**MI1 已归档**（2026-11-23，full 151/151 后）：数学输入层从「字符串解析器」改为
+「部分结构 + 显式结构命令 + 增量编辑」；`M-f`/`M-s`、自动配对、标识符、按键与性能
+门槛都落地。键位实测表（TeXmacs 2.1.4 源码）与结果见
+[../archive/2026-11-MI1-math-input.md](../archive/2026-11-MI1-math-input.md) §7；它接续
 [eikonal.math/docs/math-editing-roadmap.md](../../../eikonal.math/docs/math-editing-roadmap.md)
-的 P4，但键位行为以 MI1 §4 M0 的实测表为准。
+的 P4。
 
-**当前没有已确认的 in-progress 窗口。** MI1 还是 design，单窗口开；一次只让一个窗口
-改它拥有的文件。DL1（把 image/eval 接回开发环路）已于 2026-11-21 归档：
+**当前队列为空**：GC1 / UD2 / MI1 都已归档，没有已确认的 in-progress 窗口。新任务按
+§0 的流程新建文件并回填下表；一次只让一个窗口改它拥有的文件。DL1（把 image/eval 接回开发环路）已于 2026-11-21 归档：
 D0–D5 落地，`check-eval-frame` 与 `check-eval-agent` 进门禁，`dev/repl.sh`
 端到端跑通；原 §5 的四个现象回放判据当天已被 `c2a8e2cf` / `cc233a1d` 修掉，不再
 作为阻塞。文件在 [../archive/2026-11-DL1-dev-loop.md](../archive/2026-11-DL1-dev-loop.md)。
@@ -61,7 +62,6 @@ D0–D5 落地，`check-eval-frame` 与 `check-eval-agent` 进门禁，`dev/repl
 
 | 序号 | 窗口 | 状态 | 出口判据 | 文件所有权 |
 | --- | --- | --- | --- | --- |
-| MI1 | 数学输入层（TeXmacs 式） | design（未开工） | [MI1](MI1-math-input.md) §2 的八条 | `eikonal.math/{structure,input-mode,formula,formula-nodes}.lisp`、`eikonal.math/tests/*`、`eikonal.eikon/commands.lisp`、`code/gui/clim-esa/document*`（Esc/Delete/选区）；同一时间一个窗口 |
 
 ### 1.1 窗口规则
 
