@@ -62,6 +62,8 @@
                ;; gate 都引用它，所以排在它们之前。
                (:file "harness-live-grant")
                (:file "harness-backend")
+               ;; 身份（persona）的按 agent 遮蔽：LIVE-STREAM 每回合调用。
+               (:file "harness-persona")
                (:file "harness-delegation")
                (:file "harness-workflow")
                (:file "harness-surface")

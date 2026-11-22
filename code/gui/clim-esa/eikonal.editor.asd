@@ -174,6 +174,8 @@
                (:file "chat/chat-status")
                ;; 命令表与按键，见 chat-commands.lisp。放在 status 之后：命令会调状态函数。
                (:file "chat/chat-commands")
+               ;; 身份选择命令（M-x chat-persona）：从 chat-commands 拆出（文件大小棘轮）。
+               (:file "chat/chat-persona-commands")
                ;; 在工作区里切换对话（C-x l）：从 chat-commands 拆出（文件大小 ratchet）。
                (:file "chat/chat-switch")
                ;; 对话清单 *Chats*（M-x list-chats / C-x l）：模式 + 渲染 + 行↔会话，

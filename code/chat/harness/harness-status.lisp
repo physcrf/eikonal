@@ -140,6 +140,9 @@ SESSION 是 harness 的 agent 会话，MARK 是回合开始前的事件条数：
 ;;; 「prompt 里面给 AI 的身份提示词」就是它；eikonal 的缺省值是
 ;;; +EIKONAL-PERSONA-PREFIX+（英文原文「You are a Lisp master.」）。
 
+(defvar *status-identity-lock* (bt:make-lock "eikonal chat identity")
+  "护 *STATUS-IDENTITY-CACHE*：frame 线程读/写，回合线程换身份时失效。")
+
 (defvar *status-identity-cache* (make-hash-table :test #'eq :weakness :key)
   "会话 → 身份短标签。persona 在一个会话里不变；ASSEMBLE 要跑一遍 prompt provider，
 只在该会话第一次有 agent 时算一次。")
@@ -164,6 +167,9 @@ eikonal 的缺省人设「You are a Lisp master.」因此显示成「Lisp master
 再截到 16 个字，状态栏就在回合开始、agent 建出来那一秒从「助手」跳成一句英文残句
 「coding agent pow…」。模型名另有地方显示（窗口底下那条 info 行），身份这里只留人设；
 通用人设没有可显示的名字，就用回退值。"
+  ;; 登记过的身份直接给短标签（writing / math / …），不必被 16 字截断。
+  (let ((known (eikonal.chat:chat-persona-label-for-prefix text)))
+    (when known (return-from status-identity-label known)))
   (let* ((lines (uiop:split-string text :separator '(#\Newline)))
          (line (or (find-if (lambda (line)
                               (plusp (length (string-trim '(#\Space #\Tab #\Return) line))))
@@ -188,15 +194,20 @@ eikonal 的缺省人设「You are a Lisp master.」因此显示成「Lisp master
            (concatenate 'string (subseq line 0 16) "…"))
           (t line))))
 
-(defun status-persona-text (ctx)
-  "从树的 system prompt 里取 persona 前缀那一段的第一行；没有就给 NIL。"
+(defun status-persona-text (ctx &optional agent)
+  "从树的 system prompt 里取 persona 前缀那一段的第一行；没有就给 NIL。
+
+必须带 AGENT（调用方 STATUS-IDENTITY 有）：身份 section 是**按 agent 作用域**注册的
+（见 HARNESS-PERSONA），而 SYSTEM-PROMPT-ASSEMBLE 只合并 `:SCOPE' 那条链；不传 scope
+时读到的是全局的部署 persona，状态栏会永远显示部署默认。"
   (let ((prompts (ignore-errors
                    (cordis:context-get
                     ctx eikonal.harness.core.system-prompt:+system-prompt-service-name+))))
     (when prompts
       (let* ((assembly (ignore-errors
                          (eikonal.harness.core.system-prompt:system-prompt-assemble
-                          prompts ctx)))
+                          prompts ctx
+                          (when agent (list :agent agent :scope agent)))))
              (sections (and assembly (getf assembly :sections)))
              (text nil))
         (when sections
@@ -209,19 +220,20 @@ eikonal 的缺省人设「You are a Lisp master.」因此显示成「Lisp master
 
 (defun status-identity (backend session)
   "这一条会话的身份：persona 第一行 > 会话头里的 agent preset > 助手。"
+  (bt:with-lock-held (*status-identity-lock*)
   (or (gethash session *status-identity-cache*)
       (let* ((agent (backend-agent backend session))
              (harness-session
                (and agent (eikonal.harness.core.agent:agent-session agent)))
              (ctx (and agent (eikonal.harness.core.agent:agent-ctx agent)))
-             (persona (and ctx (status-persona-text ctx)))
+             (persona (and ctx (status-persona-text ctx agent)))
              (preset (and harness-session
                           (eikonal.harness.core.session:session-header-agent-preset
                            (eikonal.harness.core.session:session-header harness-session))))
              (identity (or persona preset "助手")))
         (when (and agent harness-session)
           (setf (gethash session *status-identity-cache*) identity))
-        identity)))
+        identity))))
 
 (defun status-running-jobs (harness-session)
   "会话事件里还没收尾的后台任务数。"

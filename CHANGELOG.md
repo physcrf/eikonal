@@ -5,6 +5,54 @@
 
 ## 未发布
 
+- **scratch 的模式跟着格式走：`eikon-mode`**（2026-11-22，用户：「scratch 的模式不是
+  已经默认为 eikon 了吗？为什么还是 fundamental」）：11-19 只把外部表示改成
+  `:DOCUMENT`，模式那半边没跟上 —— 开窗的 `*scratch*` 把 `text-mode` **写进 session**、
+  而 `BUFFER-MODE`（info 行读的那个）是 NIL，于是底部一直回落到 `fundamental`，
+  `C-m` / eikon 的块命令也不认它。现在 `MAKE-SCRATCH-BUFFER` 收 `:MODE`，
+  `DEFAULT-SCRATCH-MODE` 在 eikon 包登记时给 `eikon-mode`（核心单独跑 / 审计 /
+  `EIKONAL_PACKAGES=0` 时 `text-mode`），开窗的 `*scratch*` 与 `C-M-N` / `M-x
+  new buffer` 共用；`BUFFER-MODE` 与 session 是同一个模式。`check-buffer-switch`
+  54 项（+2：模式等于默认值、info 行不再是 fundamental）。
+- **聊天身份（persona）可按会话选、按页面推**（2026-11-22）：新增 `M-x chat-persona`
+  （`auto` / `lisp-master` / `writing` / `math` / `mathematician` /
+  `theoretical-physicist` / `research` / `general`；含「数学家」「理论物理学家」中文别名）。显式选择
+  落盘、优先于 `auto`；`auto` 按发送那一刻的编辑页推（`*.lisp` → Lisp master，
+  `*.md`/`.eikon` → writing，`*.tex`/`*.pdf`/eikonal.latex|pdf|math → math），推不出
+  回部署默认。身份是闭集，只换 `deployment:persona-prefix` 的文本（按 agent 作用域
+  遮蔽，不改工具面/动作空间），用户输入不能直接改写 persona。
+  - `check-chat` 补注册表/名字解析/路径映射/落盘往返（79 项）；`check-chat-harness`
+    补「显式 > 页面 > 部署默认」的 prompt 影子（76 项）。
+- **Esc 放回聊天列时，光标跟着进聊天**（2026-11-21，用户）：编辑区里 `Escape` 把聊天列
+  放回来之后焦点不再留在编辑区 —— 走 `:TO-CHAT` 的落点：输入框收得了字就去输入框，
+  收着（回合在跑）就去对话区；收起时仍回编辑区。取代当天早些时候「只还宽度」的口径。
+  设计表（`interaction-state.md` §2.1）、`CHAT-LAYOUT-STATE` 的 `:TOGGLE-CHAT`、
+  `check-chat-surface` 与 `check-main-surface` 的 Esc 断言同步改过（光标进聊天之后那一
+  下 Esc 归聊天那一层，面板不会被立刻又收掉）。
+
+- **聊天面板布局收成一台状态机**（2026-11-21，用户：「像拼凑的」）：四个量（聊天列 /
+  编辑区 / 输入卡片 / 焦点）现在只有一个写入口 `CHAT-LAYOUT-INTENT`，七个意图
+  `:TYPE` / `:TO-CHAT` / `:TO-TRANSCRIPT` / `:TO-EDITOR` / `:TOGGLE-EDITOR` /
+  `:TOGGLE-CHAT` / `:TURN-END`；九个入口（Esc 三条、M-方向键四条、`C-c C-p`、点卡片、
+  `C-M-R`、回合结束）全部改成一行映射，不再各自拼 setter。
+  **导航永不展开卡片**（用户 2026-11-21 选 A）：思考中 `M-左` 是把面板放回来、光标进
+  对话区；想打字走点卡片 / `C-M-R`（`:TYPE`）。`M-右` 也会把收起的编辑区放回来（以前
+  只提示 `C-x e`）。表与三条不变量见 `interaction-state.md` §2.1；`check-chat-surface`
+  149 项（+10，「意图 × 起始状态」矩阵）。顺带把 `CHAT-PANE-LIVE-P` 收成「窗格在不在
+  布局里」的唯一判断（not grafted 那一族都问它）。
+- **聊天列收起时刷新不再报 `not grafted`**（2026-11-21）：`SET-CHAT-VISIBLE NIL` 把聊天列
+  整列摘下窗格树之后，`CHAT-FIT-PROCESS-SUMMARY` 量摘要宽度、
+  `CHAT-TRANSCRIPT-SURFACE-SCROLL-BOTTOM` 取 layout 都会撞上 CLIM 的
+  `Sheet ... is not grafted`，终端因此出现两行「出错」（用户报）。两处都先问
+  `SHEET-GRAFTED-P`：量不了就原样返回 TEXT、跟底直接给 NIL，接回布局后的下一次刷新
+  再算。`check-chat-surface` 139 项（+1：先摘列，再刷新/跟底/量摘要，断言不记
+  `*NOTED-ERROR-SITES*`；去掉守卫时这一项会红）。
+- **eikon 模式：`C-m` / `C-M` 插入公式**（2026-11-21）：`C-m` 插行内公式
+  （`:style :inline`），`C-M`（Ctrl+Shift+m）插 display 公式（`:style :display`），
+  两者都直接进入 math 输入，现有 `C-c C-m` 不动。`EIKONAL.MATH:INSERT-FORMULA-AT-CARET`
+  因此多一个 `:style` 参数（缺省 `:display`，老调用行为不变）；两个键只在 eikon
+  模式的文档 surface 上生效。顺带修 `COMMAND-GESTURE-STRING`：多修饰手势原来拼成
+  `CS-m`，现在写 `C-S-m`（M-x/补全里才读得出来）。`check-eikon-mode` 81 项（+5）。
 - **归档 2026-11 的 5 份代码审查报告**（2026-11-21）：工作区根目录的
   `eikonal-review-2026-11-15.md` / `-15-round2.md` / `-16-full.md` / `-16-gui.md` /
   `-21.md` 打包进 `documentation/archive/2026-11-archive-reviews.tar.gz`（解包后

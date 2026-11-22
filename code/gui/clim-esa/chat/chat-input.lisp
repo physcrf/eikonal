@@ -542,7 +542,7 @@ DIRECTION 是 `:previous`（C-上）或 `:next`（C-下）。光标落在新内�
       (chat-composer-relayout frame))
     (let ((composer (frame-chat-composer frame)))
       (when (and composer (zerop (chat-composer-input-lines composer)))
-        (chat-transcript-buffer-focus frame)))))
+        (chat-layout-intent frame :to-transcript)))))
 
 (defmethod eikonal.clim:handle-event ((pane chat-input-pane)
                                       (event eikonal.clim:pointer-button-press-event))
@@ -676,11 +676,7 @@ QUEUE-CHAT-REFRESH 的 FULL）：那改的是已经画好的那一行的字，�
 **人已经把字交给编辑区时不抢焦点**：回合期间去改代码，回来时卡片照样放回来，但焦点
 留在编辑器里 —— 自动抢焦点会把人正在敲的字打断。
 "
-  (let ((frame eikonal.clim:*application-frame*))
-    (when (typep frame 'eikonal)
-      (chat-layout-transition frame :restore)
-      (when (eq (focus-target-kind (focus-target frame)) :transcript)
-        (chat-input-start-typing frame)))))
+  (chat-layout-intent eikonal.clim:*application-frame* :turn-end))
 
 (eikonal.editor.base:define-internal-command (com-chat-store-error :name "Report a chat store error"
                                                       :command-table global-table)
@@ -778,6 +774,9 @@ EXECUTE-FRAME-COMMAND 会排队，由命令循环接走，见 QUESTIONS.LISP 里
 拒绝重入）—— 调用方据此把输入框里的字留住，不要让它们被悄悄吞掉。"
   (let ((session (frame-chat-session frame)))
     (when session
+      ;; 这一回合的 auto 身份按发送那一刻的编辑页算；显式选择在 persona 槽里，优先于它。
+      (setf (eikonal.chat:chat-session-page-persona session)
+            (current-page-persona frame))
       (multiple-value-bind (context label) (current-page-context frame)
         (let ((prompt (eikonal.chat:chat-begin-turn session text)))
           (cond

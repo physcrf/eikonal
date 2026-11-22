@@ -81,7 +81,13 @@
    (%last-active-at :initform nil :accessor chat-session-last-active-at)
    ;; 放在哪个「文件夹」：:INBOX（正常）/ :ARCHIVED（归档）/ :TRASH（软删除）。
    ;; **只改这个键，不动磁盘文件** —— 恢复就是再改回来，不用 rename、也不会读漏。
-   (%folder :initform :inbox :accessor chat-session-folder))
+   (%folder :initform :inbox :accessor chat-session-folder)
+   ;; 身份（persona，见 PERSONA.LISP）：用户显式选的闭集关键字；NIL = auto
+   ;; （按当前页面推，推不出用部署默认）。**落盘**：同一条对话重开还用它。
+   (%persona :initarg :persona :initform nil :accessor chat-session-persona)
+   ;; 发送那一刻按当前页面推出的默认身份；auto 时才被采用。**短暂**，不落盘：
+   ;; 页面是编辑器的现场，重启后由下一次发送重新算。
+   (%page-persona :initform nil :accessor chat-session-page-persona))
   (:documentation "一次对话：消息、它管着哪个目录（锚点）、后端，以及它现在的状态。
 
 ANCHOR 是一个目录 pathname —— 后端拿它当 cwd。同一个锚点共享同一条**当前**会话（见
@@ -120,7 +126,8 @@ sort in creation order (the loader's oldest-first registration depends on it).")
           (incf *chat-session-id-counter*)
           (random 1000000)))
 
-(defun make-chat-session (&key anchor backend id title created-at last-active-at folder)
+(defun make-chat-session (&key anchor backend id title created-at last-active-at folder
+                               persona)
   "造一次对话。BACKEND 不给就用 DEFAULT-CHAT-BACKEND。
 
 TITLE / CREATED-AT / LAST-ACTIVE-AT / FOLDER 是对话管理用的元数据（见 *Chats* 列表，
@@ -136,7 +143,9 @@ MAKE-CHAT-SESSION 这条不登记的路，是给审计和临时会话用的（�
                                 :backend (or backend (default-chat-backend)))))
     (setf (chat-session-title session) title
           (chat-session-last-active-at session) last-active-at
-          (chat-session-folder session) (or folder :inbox))
+          (chat-session-folder session) (or folder :inbox)
+          (chat-session-persona session)
+          (and (chat-persona-p persona) persona))
     (when created-at (setf (chat-session-created-at session) created-at))
     session))
 

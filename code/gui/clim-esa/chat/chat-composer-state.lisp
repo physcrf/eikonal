@@ -11,9 +11,12 @@
 
 ;; 输入框的聚焦在 CHAT-INPUT 里、对话区聚焦在 CHAT-SURFACE-SUPPORT 里（本文件之后
 ;; 加载）：点任务条展开时用前者，任务条占住输入框时把焦点交给后者。
+;; `CHAT-LAYOUT-INTENT` 在 CHAT-LAYOUT-STATE 里（本文件之后）：卡片上的点击与任务条抢
+;; 焦点都翻成意图，别在这里自己拼 setter。
 (declaim (ftype (function (t) t) chat-input-focus)
          (ftype (function (t) t) chat-input-start-typing)
-         (ftype (function (t) t) chat-transcript-buffer-focus))
+         (ftype (function (t) t) chat-transcript-buffer-focus)
+         (ftype (function (t t) t) chat-layout-intent))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 收起 / 展开
@@ -97,7 +100,7 @@
               (when (and shown
                          (eq (focus-target-kind (focus-target frame)) :input))
                 (with-noted-errors ("refresh-chat-task-bar:227")
-                  (chat-transcript-buffer-focus frame)))))))))
+                  (chat-layout-intent frame :to-transcript)))))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 点卡片：动作按钮 / 展开输入框
@@ -135,5 +138,5 @@ HANDLE-EVENT 能接到整条任务条上的点击；展开之后点卡片留白�
         (:resume (chat-goal-action frame :resume))
         (:edit (chat-goal-edit frame))
         (:clear (chat-goal-action frame :clear))
-        (t (chat-input-start-typing frame))))
+        (t (chat-layout-intent frame :type))))
     nil))

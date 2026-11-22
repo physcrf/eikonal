@@ -68,12 +68,16 @@ disposer**（standard 档才有，见上一节）、**eikonal 界面上下文的
                                 ;; 每个 agent 的平台工具面（见 HARNESS-MODE.LISP）。
                                 (action-space-guard
                                   (install-action-space-restriction
-                                   ctx action-space tool-names)))
+                                   ctx action-space tool-names))
+                                ;; 身份（persona）的按 agent 影子：必须在任何 agent 创建
+                                ;; 之前挂上（见 HARNESS-PERSONA）。
+                                (persona-guard (install-persona-shadow backend ctx)))
                            (setf deployment
                                  (list :ctx ctx :config config :path path :profile profile
                                        :action-space action-space
                                        :tool-names tool-names
                                        :action-space-guard action-space-guard
+                                       :persona-guard persona-guard
                                        :last-used (get-universal-time)
                                        :opening (if hold 1 0)
                                        :answerer (register-user-question-answerer backend ctx)

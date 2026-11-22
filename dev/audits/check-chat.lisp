@@ -430,6 +430,68 @@
               (error () t)))
        "role/text 给错的值都要报错")
 
+;;; ---------------------------------------------------------------------------
+;;; 身份（persona）闭集与按页面推默认
+;;; ---------------------------------------------------------------------------
+
+(check "persona 候选是 auto + 七档"
+       (equal (eikonal.chat:chat-persona-names)
+              '("auto" "lisp-master" "writing" "math" "mathematician"
+                "theoretical-physicist" "research" "general"))
+       (format nil "~s" (eikonal.chat:chat-persona-names)))
+
+(check "persona 名字/前缀/短标签一致"
+       (and (string= "You are a Lisp master."
+                     (eikonal.chat:chat-persona-prefix :lisp-master))
+            (string= "Lisp master" (eikonal.chat:chat-persona-label :lisp-master))
+            (string= "Lisp master"
+                     (eikonal.chat:chat-persona-label-for-prefix
+                      "You are a Lisp master."))
+            (not (eikonal.chat:chat-persona-p :nope))))
+
+(check "新增数学家/理论物理学家：名字、前缀、中文别名"
+       (and (string= "You are a mathematician."
+                     (eikonal.chat:chat-persona-prefix :mathematician))
+            (string= "mathematician"
+                     (eikonal.chat:chat-persona-label :mathematician))
+            (string= "You are a theoretical physicist."
+                     (eikonal.chat:chat-persona-prefix :theoretical-physicist))
+            (eq :mathematician (eikonal.chat:chat-persona-from-name "数学家"))
+            (eq :theoretical-physicist
+                (eikonal.chat:chat-persona-from-name "理论物理学家"))))
+
+(check "persona 名字解析：auto/已知/未知"
+       (and (null (eikonal.chat:chat-persona-from-name "auto"))
+            (null (eikonal.chat:chat-persona-from-name "   "))
+            (eq :writing (eikonal.chat:chat-persona-from-name "Writing"))
+            (eq :unknown (eikonal.chat:chat-persona-from-name "pirate"))))
+
+(check "按路径推身份：lisp / 文档 / 数学 / 未知 / 无页面"
+       (and (eq :lisp-master
+                (eikonal.chat:chat-persona-for-path "/x/eikonal/code/foo.lisp"))
+            (eq :writing
+                (eikonal.chat:chat-persona-for-path "/x/notes/plan.md"))
+            (eq :math
+                (eikonal.chat:chat-persona-for-path "/x/paper/main.tex"))
+            (eq :math
+                (eikonal.chat:chat-persona-for-path
+                 "/x/eikonal.latex/style.css"))
+            (null (eikonal.chat:chat-persona-for-path "/x/data.bin"))
+            (null (eikonal.chat:chat-persona-for-path nil))))
+
+(let ((session (eikonal.chat:make-chat-session :anchor #p"/tmp/eikonal-chat-audit/persona/")))
+  (check "新会话身份默认 auto（NIL）"
+         (null (eikonal.chat:chat-session-persona session)))
+  (setf (eikonal.chat:chat-session-persona session) :writing)
+  (let* ((plist (eikonal.chat::chat-session-plist session))
+         (back (eikonal.chat::chat-session-from-plist plist)))
+    (check "显式身份落盘后读回还是它"
+           (eq :writing (eikonal.chat:chat-session-persona back))
+           (format nil "~s" (getf plist :persona))))
+  (setf (eikonal.chat:chat-session-persona session) nil)
+  (check "auto 不写进落盘记录（旧文件不会被改成另一个人）"
+         (null (getf (eikonal.chat::chat-session-plist session) :persona))))
+
 (format t "~&@@@ 通过 ~a，失败数 = ~a~%@@@ DONE~%" (- *checks* *failures*) *failures*)
 (finish-output)
 ;; 有失败就非零退出：CHECK-ALL 只看退出码。

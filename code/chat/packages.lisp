@@ -58,6 +58,15 @@
    #:chat-flat-message-at-position
    #:chat-flat-message-at-offset
    #:chat-session-markdown
+   ;; 身份（persona）：闭集、名字/前缀/标签，以及按页面路径推默认。
+   #:chat-persona-p
+   #:chat-persona-name
+   #:chat-persona-prefix
+   #:chat-persona-label
+   #:chat-persona-label-for-prefix
+   #:chat-persona-names
+   #:chat-persona-from-name
+   #:chat-persona-for-path
    ;; 一次对话
    #:chat-session
    #:chat-session-id
@@ -79,6 +88,9 @@
    #:switch-chat-session
    ;; 对话管理（*Chats* 列表）：标题 / 创建 / 最后活动 / 文件夹，以及按文件夹过滤的清单
    #:chat-session-title
+   ;; 这一条对话的身份：显式选择（NIL = auto）与发送那一刻按页面推出的默认。
+   #:chat-session-persona
+   #:chat-session-page-persona
    #:chat-session-created-at
    #:chat-session-last-active-at
    #:chat-session-folder

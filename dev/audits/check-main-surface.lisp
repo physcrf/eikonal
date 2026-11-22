@@ -1388,11 +1388,11 @@
              (format nil "chat=~s"
                      (eikonal.editor.base::frame-chat-visible-p frame)))
       (eikonal.editor.base::com-focus-escape)
-      (check "Esc 序列第 2 下：聊天列放回来、焦点不跳"
+      (check "Esc 序列第 2 下：聊天列放回来、光标进聊天"
              (and (eikonal.editor.base::frame-chat-visible-p frame)
-                  (eq (eikonal.editor.base::focus-target-kind
-                       (eikonal.editor.base::focus-target frame))
-                      :editor))
+                  (member (eikonal.editor.base::focus-target-kind
+                           (eikonal.editor.base::focus-target frame))
+                          '(:input :transcript)))
              (format nil "chat=~s focus=~s"
                      (eikonal.editor.base::frame-chat-visible-p frame)
                      (eikonal.editor.base::focus-target-kind

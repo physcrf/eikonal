@@ -577,16 +577,16 @@ WINDOW-BUFFER（2026-11-16 GUI 审查 §1.3）。"
     ;; 自己的页边距代替；滚动仍交给 scroller。
     ;;
     ;; 空 scratch 走 MAKE-SCRATCH-BUFFER：外部表示是 `:DOCUMENT`（eikon 页面），
-    ;; 与 MAKE-NEW-BUFFER 造的临时缓冲区一致（见 buffer-switch.lisp）。
-    (let* ((buffer (base:make-scratch-buffer))
+    ;; 与 MAKE-NEW-BUFFER 造的临时缓冲区一致（见 buffer-switch.lisp）。模式也跟着
+    ;; 格式走（DEFAULT-SCRATCH-MODE）：eikon 包在就是 eikon-mode，否则 text-mode。
+    (let* ((buffer (base:make-scratch-buffer :mode (default-scratch-mode)))
            (pane (eikonal.clim:make-pane 'document-surface-pane
                                          :name 'stuff
                                          :display-function 'document-surface-display
                                          :width eikonal.clim:+fill+
                                          :height eikonal.clim:+fill+)))
-      ;; scratch 缓冲区没有模式；主窗格要能编辑，显式给 text-mode。
-      (let ((session (eikonal.base:make-buffer-document-session
-                      buffer :mode (eikonal.base:find-mode "text-mode"))))
+      ;; 模式已经在 buffer 上（info 行读的就是 BUFFER-MODE），session 沿用同一个。
+      (let ((session (eikonal.base:make-buffer-document-session buffer)))
         (setf (eikonal.editor.base:document-surface-session pane) session))
       (setf (frame:windows eikonal.clim:*application-frame*) (list pane))
       (let ((rack (eikonal.clim:make-pane 'hrack-pane :width *editor-pane-width*))

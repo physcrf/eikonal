@@ -85,6 +85,16 @@ PAGE 可以是缓冲区，也可以是 `.md` / `.eikon` 的 tree document。
                             (with-noted-errors ("editor-page-description:modified")
                               (base:buffer-modified-p document))))))))
 
+(defun current-page-persona (frame)
+  "按当前编辑页推一个默认身份（见 EIKONAL.CHAT 的 CHAT-PERSONA-FOR-PATH）。
+
+只看页面路径/格式，不看用户输入：`*.lisp` → Lisp master，`*.md` / `.eikon` → 写作，
+`*.tex` / `*.pdf` → 数学排版；没有页面或推不出给 NIL（交给部署默认，当前是 Lisp master）。
+"
+  (let ((description (editor-page-description frame)))
+    (eikonal.chat:chat-persona-for-path (getf description :path)
+                                        :format (getf description :format))))
+
 (defun buffer-object-bearing-p (buffer)
   "BUFFER 里有没有公式/富文本/图片这类非纯文本元素。
 只决定随回合发给模型用原文还是 DOCUMENT-FORM。"

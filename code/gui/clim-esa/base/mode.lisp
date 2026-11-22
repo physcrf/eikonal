@@ -70,3 +70,21 @@
                 (base:buffer-command-table-generation buffer)
                 base:*command-table-generation*)
           table))))
+
+;;; ---------------------------------------------------------------------------
+;;; 没有文件后缀可问的新缓冲区用什么模式
+;;; ---------------------------------------------------------------------------
+
+(defun default-scratch-mode ()
+  "新临时缓冲区（开窗的 `*scratch*`、`C-M-N` / `M-x new buffer`）的主模式。
+
+`MAKE-SCRATCH-BUFFER` 把外部表示记成 `:DOCUMENT`（eikon 页面），模式跟着它走：运行时的
+eikon 包登记了 `eikon-mode` 就用它；没登记（只跑核心、审计、`EIKONAL_PACKAGES=0`）
+退回 `text-mode`。没有文件后缀可问，所以 **格式是页面、模式就得是页面的模式** ——
+不然 info 行写 `fundamental`、`C-m` / eikon 的块命令在这块缓冲区上都不认它
+（用户 2026-11-21 报）。
+
+调用方要把结果传进 `MAKE-SCRATCH-BUFFER :MODE`：底部 info 行读的是 `BUFFER-MODE`，
+只给 session 设模式会让那一行仍是 fundamental。"
+  (or (base:find-mode "eikon-mode")
+      (base:find-mode "text-mode")))

@@ -449,9 +449,9 @@ CHECK-CHAT-COMPOSER-TREE-PAGE.LISP (a fresh frame, one handoff)."
                       (eq (eikonal.editor.base::chat-layout-focus
                            (eikonal.editor.base::chat-layout frame))
                           :input)))
-           (check "布局转移 :show-editor 幂等（编辑区已经开着）"
+           (check "意图 :TO-EDITOR 幂等（编辑区已经开着）"
                   (progn
-                    (eikonal.editor.base::chat-layout-transition frame :show-editor)
+                    (eikonal.editor.base::chat-layout-intent frame :to-editor)
                     (eikonal.editor.base::frame-editor-visible-p frame)))
            ;; 布局快照：Esc 那个判断现在来自 CHAT-LAYOUT-INPUT-FOCUSABLE-P，
            ;; 审计直接看快照，不靠命令返回值反推。

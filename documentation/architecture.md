@@ -1,6 +1,6 @@
 # 架构与决策
 
-> 状态：current；最后核对：2026-11-10（术语对齐：fundamental-view/行缓存已删；mode 不再选视图）。
+> 状态：current；最后核对：2026-11-22（scratch 模式跟格式走：eikon-mode / text-mode）。
 
 > 2026-11-10。§2.1 层表与 §3.3 模式职责对齐当前实现：`eikonal.editor.fundamental-view`
 > 与行缓存已随 T8 删除；显示一律走 document surface，mode 只决定能力/命令。
@@ -209,6 +209,10 @@ agent 侧的自省规划见 eikonal.harness 的 `docs/platform-introspection-pla
   `eikonal.typesetting` 排盒，`document-surface-pane` 负责绘制、光标、选区与命中。
   默认 scratch **是 eikon 格式**：`make-scratch-buffer` 把它的外部表示记成
   `:document`（盘上还没有后缀可问，但内容就是页面，存成 `.eikon` 时对象原样带走）。
+  **模式跟着格式走**：`DEFAULT-SCRATCH-MODE` 在 eikon 包登记时给 `eikon-mode`（没有该
+  包就 `text-mode`），写进 `BUFFER-MODE`；开窗的 `*scratch*` 与 `C-M-N` 共用它，底部
+  info 行与 session 因此读到同一个模式（2026-11-21 前只改格式，模式那半边没跟上，
+  info 行一直回落到 `fundamental`）。
 - 没有 Cluffer，也没有 buffer→document 的 adapter；命令只改 document。
 - T8 之后没有独立的语法 view/analyzer 层；`:view-class` / `:view-maker` /
   `:analyzer-class` 已从模式定义中删除，编辑面由 document surface 承担。

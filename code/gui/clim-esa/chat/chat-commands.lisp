@@ -319,7 +319,7 @@ not recorded (the transcript buffer is read-only, so there is nothing to undo).
   (let ((frame eikonal.clim:*application-frame*))
     (if (null (frame-chat-session frame))
         (mini:display-message "还没有对话：C-M-O 先打开一个目录或文件")
-        (chat-input-start-typing frame))))
+        (chat-layout-intent frame :type))))
 
 (eikonal.editor.base:define-internal-command (com-chat-scroll-to-bottom
                                 :name "Scroll the chat panel to the bottom"
@@ -706,11 +706,11 @@ C-c C-w 因此复制整条消息，而不是光标所在的那一个 run。"
     ()
   "把焦点交回聊天输入框（面板里的 Escape）；输入卡片收着时**不**展开，返回 NIL。
 
-回合在跑时卡片是收着的（任务条占位 / 整块消失），这是导航路径：要打字走
-CHAT-INPUT-START-TYPING（点卡片 / M-方向键 / C-M-R 都走那条）。"
+回合在跑时卡片是收着的（任务条占位 / 整块消失），这是导航路径（`:TO-CHAT`）；要打字
+走 `:TYPE`（点卡片 / C-M-R）。"
   (let ((frame eikonal.clim:*application-frame*))
     (when (typep frame 'eikonal)
-      (chat-input-focus frame))))
+      (chat-layout-intent frame :to-chat))))
 
 
 ;;; 输出面板 / 输入框之间那道门：C-c C-p 去面板（p = panel），面板里 Escape / C-M-R 回
@@ -722,7 +722,7 @@ CHAT-INPUT-START-TYPING（点卡片 / M-方向键 / C-M-R 都走那条）。"
   (let ((frame eikonal.clim:*application-frame*))
     (if (and (typep frame 'eikonal)
              (chat-transcript-buffer-shown-p frame))
-        (chat-transcript-buffer-focus frame)
+        (chat-layout-intent frame :to-transcript)
         (mini:display-message "还没有对话面板"))))
 
 (tbl:set-key 'chat-focus-transcript 'global-table '((#\c :control) (#\p :control)))
@@ -737,18 +737,14 @@ CHAT-INPUT-START-TYPING（点卡片 / M-方向键 / C-M-R 都走那条）。"
   "把焦点交给聊天输入框（M-x 用；编辑区里的 Escape 现在管聊天面板的开/收）。"
   (let ((frame eikonal.clim:*application-frame*))
     (when (typep frame 'eikonal)
-      (chat-input-start-typing frame))))
+      (chat-layout-intent frame :type))))
 
 (eikonal.editor.base:define-internal-command (com-toggle-chat-panel
                               :name "Toggle the chat panel (Escape)"
                               :command-table global-table) ()
-  "编辑区里按 Escape：开/收聊天列，焦点始终留在编辑区。放回来**只还宽度**：不抢焦点、
-不展开输入卡片（那两件走 `M-左`/`C-c C-p`/点输入框；用户 2026-11-16/19/21）。"
-  (let ((frame eikonal.clim:*application-frame*))
-    (when (typep frame 'eikonal)
-      (set-chat-visible frame (not (frame-chat-visible-p frame)))
-      (unless (frame-editor-visible-p frame) (set-editor-visible frame t))
-      (setf (focus-target frame) :editor))))
+  "编辑区里按 Escape：开/收聊天列。放回来时**光标跟着进聊天**（收得了字就输入框，
+收着就给对话区）；收起时焦点留在编辑区。都不展开输入卡片（用户 2026-11-16/19/21）。"
+  (chat-layout-intent eikonal.clim:*application-frame* :toggle-chat))
 
 (eikonal.editor.base:define-user-command (toggle-chat-panel :from com-toggle-chat-panel
                                               :name "Toggle the chat panel (Escape)"
@@ -780,15 +776,11 @@ CHAT-INPUT-START-TYPING（点卡片 / M-方向键 / C-M-R 都走那条）。"
 ;;; ESC ↑ 也认。
 
 (defun focus-editor-area (frame)
-  "把字交回编辑区，返回 T；编辑区收着时只提示，返回 NIL。
+  "把字交回编辑区（收着就先放回来），返回 T。
 
-**收着时不能假装切过去**：`FRAME:PRESENT-WINDOW` 在 `EDITOR-VISIBLE-P` 为 NIL 时本来就
-指向输入框（见 GUI.LISP），清掉焦点标记画面一个字都不会变，按 M-下 会像「坏了」。
-提示 C-x e 才是可操作的下一步。"
-  (if (frame-editor-visible-p frame)
-      (progn (chat-input-leave frame) t)
-      (progn (mini:display-message "编辑区收着：C-x e 先把它开出来")
-             nil)))
+以前这里「编辑区收着时只提示 C-x e」，和 M-左 那边「聊天列收着就放回来」不对称；
+现在两边都走 `CHAT-LAYOUT-INTENT`：M-右 也会把编辑区放回来（2026-11-21）。"
+  (chat-layout-intent frame :to-editor))
 
 (defun chat-input-focused-p (frame)
   "字是不是已经打在聊天输入框里（答案来自布局快照的 FOCUS，见 CHAT-LAYOUT-STATE）。
@@ -799,36 +791,37 @@ CHAT-INPUT-START-TYPING（点卡片 / M-方向键 / C-M-R 都走那条）。"
   (let ((layout (chat-layout frame)))
     (and layout (eq (chat-layout-focus layout) :input))))
 
+;;; M-方向键：**导航**。只搬焦点、把需要的列放回来，**不展开输入卡片**（用户 2026-11-21）：
+;;; 想打字走点卡片 / C-M-R（`:TYPE`）。焦点落点见 CHAT-LAYOUT-INTENT 的表。
+
 (defun window-focus-up (frame)
-  "M-上：进聊天；已经在输入框就上到对话区。"
+  "M-上：编辑区 -> 聊天（能收字就输入框，否则对话区）；已经在输入框就上到对话区。"
   (cond ((frame-chat-transcript-active frame) nil)
         ((chat-input-focused-p frame)
-         (and (frame-chat-session frame)
-              (chat-transcript-buffer-shown-p frame)
-              (chat-transcript-buffer-focus frame)))
-        (t (chat-input-start-typing frame) t)))
+         (chat-layout-intent frame :to-transcript))
+        (t (chat-layout-intent frame :to-chat))))
 
 (defun window-focus-down (frame)
-  "M-下：对话区 -> 输入框，输入框 -> 编辑区。"
+  "M-下：对话区 -> 输入框（收着时留在对话区）；输入框 -> 编辑区。"
   (cond ((frame-chat-transcript-active frame)
-         (chat-input-start-typing frame)
+         (chat-layout-intent frame :to-chat)
          t)
         ((chat-input-focused-p frame)
-         (focus-editor-area frame))
+         (chat-layout-intent frame :to-editor))
         (t nil)))
 
 (defun window-focus-left (frame)
-  "M-左：去左边的聊天面板（编辑区 -> 输入框）。"
+  "M-左：去聊天面板（列收着就放回来，焦点交给收得了字的那块）。"
   (cond ((or (frame-chat-transcript-active frame)
              (chat-input-focused-p frame))
          nil)
-        (t (chat-input-start-typing frame) t)))
+        (t (chat-layout-intent frame :to-chat))))
 
 (defun window-focus-right (frame)
-  "M-右：回右边的编辑区。"
+  "M-右：回编辑区（编辑区收着就放回来）。"
   (cond ((or (frame-chat-transcript-active frame)
              (chat-input-focused-p frame))
-         (focus-editor-area frame))
+         (chat-layout-intent frame :to-editor))
         (t nil)))
 
 (eikonal.editor.base:define-command (com-window-focus-up

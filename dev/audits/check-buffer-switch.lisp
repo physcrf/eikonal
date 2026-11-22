@@ -268,6 +268,18 @@
   (check "MAKE-NEW-BUFFER 造的也是 eikon 格式"
          (eq :document (eikonal.base:buffer-file-format buffer)))
   (check "MAKE-NEW-BUFFER 默认名字仍是 *scratch*"
-         (string= "*scratch*" (eikonal.esclados.utils:name buffer))))
+         (string= "*scratch*" (eikonal.esclados.utils:name buffer)))
+  ;; 用户 2026-11-21：scratch 的格式是 eikon 页面，模式也要跟着走 —— 以前只给了格式，
+  ;; BUFFER-MODE 是 NIL，底部 info 行就回落到 "fundamental"。
+  (check "MAKE-NEW-BUFFER 的模式就是 DEFAULT-SCRATCH-MODE"
+         (eq (eikonal.base:buffer-mode buffer)
+             (eikonal.editor.base::default-scratch-mode))
+         (format nil "~s" (eikonal.base:buffer-mode buffer)))
+  (check "MAKE-NEW-BUFFER 的 info 行不再显示 fundamental"
+         (not (string= "fundamental"
+                       (eikonal.editor.base::buffer-mode-label
+                        buffer "fundamental")))
+         (format nil "~s"
+                 (eikonal.editor.base::buffer-mode-label buffer "fundamental"))))
 
 (unless (report-audit) (uiop:quit 1))

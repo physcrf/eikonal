@@ -19,6 +19,8 @@
   :components ((:file "packages")
                (:file "chat")
                (:file "message")
+               ;; 身份（persona）闭集与按页面推默认：纯数据，不依赖会话/后端。
+               (:file "persona")
                ;; 追加事件日志（Cut 4）：SESSION 的 %EVENT-LOG 与投影都靠它。
                (:file "event-log")
                (:file "session")

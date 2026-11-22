@@ -1,6 +1,6 @@
 # eikon 模式（`.eikon` 全量文档）
 
-> 状态：current；最后核对：2026-11-14（旧 `.eik` 后缀退役）。
+> 状态：current；最后核对：2026-11-22（`C-m` / `C-M` 插入行内/display 公式）。
 > 实现：`../eikonal.eikon/`（普通运行时包）；核心只保留 document / session /
 > 页面 codec 框架与文档格式注册表。
 > 历史规划见 [archive/2026-11-archive-batch2.tar.gz](archive/2026-11-archive-batch2.tar.gz)。
@@ -75,6 +75,8 @@ mode / capabilities / view。
 
 | 键 | 命令 |
 | --- | --- |
+| `C-m` | 插入行内公式（`:style :inline`）并进入输入（math） |
+| `C-M` | 插入 display 公式（`:style :display`）并进入输入（math） |
 | `C-c C-m` | 插入空公式并进入输入（math） |
 | `Tab` / `Shift-Tab` | 公式输入中跳到下/上一个空槽 |
 | `C-c C-]` | 退出公式输入（光标放到公式后） |
@@ -96,6 +98,11 @@ mode / capabilities / view。
 | `C-c C-h/j/q/k` | 标题/列表/引用/代码 |
 | `C-x C-s` | 保存 `.eikon` |
 | `C-x C-v` | line view ↔ surface |
+
+`C-m` / `C-M` 是同一个插入路径（`EIKONAL.MATH:INSERT-FORMULA-AT-CARET`）的两个
+数学样式：`C-m` 走 `:style :inline`（TeX 文本样式：小一号、上下标贴边），`C-M`
+（Ctrl+Shift+m）走 `:style :display`。两者都仍是一个 `inline-object` 节点、都直接
+进入公式输入；只在 eikon 模式的文档 surface 上生效，别的模式/窗格里这两个键不动。
 
 公式输入中普通方向键按子盒中心在子式之间走（到边退出公式）；`(TEXT "...")`
 叶内左右按字符走，可直接插入/退格；连续插入合并成一条 undo。`C-c C-q` 先执行

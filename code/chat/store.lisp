@@ -129,6 +129,9 @@ MAKE-CHAT-MESSAGE 的默认）—— 旧会话里没有「中间叙述」这个�
                   (list :title (chat-session-title session)))
                 (unless (eq (chat-session-folder session) :inbox)
                   (list :folder (chat-session-folder session)))
+                ;; 显式选的身份要跨重启保留；auto（NIL）不写，部署/页面默认重新算。
+                (when (chat-session-persona session)
+                  (list :persona (chat-session-persona session)))
                 (list :messages
                       (mapcar #'chat-message-plist (chat-session-messages session))))))
 
@@ -155,6 +158,7 @@ MAKE-CHAT-MESSAGE 的默认）—— 旧会话里没有「中间叙述」这个�
                                  (default-chat-backend))
                     :title (getf plist :title)
                     :folder (or (getf plist :folder) :inbox)
+                    :persona (getf plist :persona)
                     :created-at (getf plist :created-at)
                     :last-active-at (getf plist :last-active-at))))
     (setf (%chat-message-list session)

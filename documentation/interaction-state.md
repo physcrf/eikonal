@@ -1,7 +1,7 @@
 # 交互状态：焦点、光标、临时窗口
 
 > 状态：design（2026-11-16 开；Esc 已收口到 `COM-FOCUS-ESCAPE`，owner 栈与光标
-> 单一真相待迁移）；最后核对：2026-11-21（Esc 开/收聊天列闭环）。
+> 单一真相待迁移）；最后核对：2026-11-22（Esc/布局意图表、开/收聊天列闭环）。
 > 相关：[architecture.md](architecture.md) §2、[mode-system.md](mode-system.md)、
 > [chat.md](chat.md) §3、[document-contract.md](document-contract.md) §6。
 
@@ -63,7 +63,7 @@ focus-owner
 
 | owner | 命令表 | Esc | 关闭时 |
 | --- | --- | --- | --- |
-| editor surface | 模式表 / main-document-surface-table | 开/收聊天列（焦点不跟着走） | 不销毁 |
+| editor surface | 模式表 / main-document-surface-table | 开/收聊天列（放回时光标进聊天） | 不销毁 |
 | line view | main-line-view-table | 回可编辑 surface | 不销毁 |
 | chat input | chat-input-table | 目标编辑取消，否则开/收编辑区 | 不销毁 |
 | chat transcript | chat-surface-table | 回输入框（回合在跑、输入框收着时 → 打开编辑区） | 不销毁 |
@@ -72,6 +72,34 @@ focus-owner
 | completion | completion-table | 取消补全 | 收会话 |
 | question | 问答专用表 | 取消/回退 | 清卡片 |
 | minibuffer | 标准输入 | 取消读行 | 不关 frame |
+
+### 2.1 聊天面板的布局状态机（2026-11-21 收口）
+
+面板由 **4 个量**描述：聊天列可见、编辑区可见、输入卡片展开/收起、焦点归谁。它们只有
+一个写入口 `CHAT-LAYOUT-INTENT`（`code/gui/clim-esa/chat/chat-layout-state.lisp`），
+用户动作先翻成一个意图：
+
+| 意图 | 谁按 | 聊天列 | 编辑区 | 卡片 | 焦点 |
+| --- | --- | --- | --- | --- | --- |
+| `:TYPE` | 点卡片/输入框、`C-M-R`、目标编辑、`M-x` | 放回 | 不动 | 展开 | 输入框 |
+| `:TO-CHAT` | `M-左`、`M-上`（编辑区） | 放回 | 不动 | 不动 | 能收字的那个（收着就给对话区） |
+| `:TO-TRANSCRIPT` | `C-c C-p`、`Shift-Tab`、`M-上`（输入框） | 放回 | 不动 | 不动 | 对话区 |
+| `:TO-EDITOR` | `M-右`、`M-下`（输入框）、Esc（对话区·输入收着） | 不动 | 放回 | 不动 | 编辑区 |
+| `:TOGGLE-EDITOR` | Esc（输入框） | 放回 | 开/收 | 不动 | 开：编辑区；收：留原处 |
+| `:TOGGLE-CHAT` | Esc（编辑区） | 开/收 | 保证开 | 不动 | 放回：进聊天（收着就给对话区）；收起：编辑区 |
+| `:TURN-END` | 回合结束 | 不动 | 不动 | 展开 | 在对话区才给输入框 |
+
+三条不变量（`check-chat-surface` 里按「意图 × 起始状态」逐条验）：
+
+1. 两列不能都不可见；
+2. 焦点永不落在不可见 / 0 行的窗格上；
+3. **卡片只因 `:TYPE` 展开** —— 导航永不展开（用户 2026-11-21：思考中按 `M-左` 得到
+   「面板回来、光标在对话区」，不是「输入框又冒出来」）。
+
+`C-x e` 只改布局、不搬焦点，是有意的例外（开着编辑器继续在聊天里打字）；`Esc`（输入框）
+才是「开编辑区、字交过去」。临时页/帮助占满窗口时各自保存、还原这两个可见量，仍是它们的
+责任，不经过意图表。
+
 
 ## 3. 光标：一个 position
 
@@ -95,7 +123,8 @@ focus-owner
 5. 聊天输入框 → 目标编辑取消，否则开/收编辑区；
 6. line view → 可编辑 surface；
 7. 独立 document 窗口 → 关窗；
-8. 主编辑区 surface → 开/收聊天列（放回来只还宽度，不抢焦点、不展开输入卡片）；
+8. 主编辑区 surface → 开/收聊天列（放回时光标进聊天：输入框收得了字就给它，否则给
+   对话区；收起时回编辑区。都不展开输入卡片）；
 9. 其余 → 只提示，不 `frame-exit`。
 
 **任何编辑区/聊天表都不再直接绑 `COM-DOCUMENT-SURFACE-QUIT`。**

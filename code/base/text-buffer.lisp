@@ -58,7 +58,7 @@ DOCUMENT-CURSOR（见 DOCUMENT-CURSOR.LISP）。site 懒建：TEXT-DOCUMENT 的
     (setf (buffer-mode buffer) mode)
     buffer))
 
-(defun make-scratch-buffer ()
+(defun make-scratch-buffer (&key mode)
   "一块空的临时缓冲区（默认的 *scratch*）。
 
 **外部表示记成 `:DOCUMENT`（eikon 页面）**：临时缓冲区盘上没有后缀可问，但它装的就是
@@ -66,9 +66,13 @@ document 节点树 —— 存成 `.eikon` 时行内对象原样带走，AI/平�
 页面读它，而不是当成纯文本。没写过盘的缓冲区本来就没有别的格式可记（见 BUFFER 的
 `%file-format`）；真存成 `.txt` 时 WRITE-BUFFER-TO-PATH 会按后缀把它改回 `:TEXT`。
 
+MODE 是主模式（写进 BUFFER-MODE，底部 info 行读的就是它）。调用方给
+`DEFAULT-SCRATCH-MODE` 的结果 —— 这边不认识 eikon 包，只收一个模式对象；不给就是
+原来的「没有模式」（info 行会显示 fundamental 这个回落名）。
+
 不是所有空缓冲区都走这里：聊天输入框、帮助、transcript 各有自己的造法与格式。
 "
-  (let ((buffer (make-text-buffer-from-string "")))
+  (let ((buffer (make-text-buffer-from-string "" :mode mode)))
     (setf (buffer-file-format buffer) :document)
     buffer))
 

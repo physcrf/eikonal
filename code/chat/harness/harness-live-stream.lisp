@@ -22,6 +22,9 @@ RUN-TURN-STREAMING 交回，这里按同一顺序补。
     (unless agent
       (chat:chat-backend-open backend session)
       (setf agent (backend-agent backend session)))
+    ;; 身份（persona）在每回合开始前落定：显式选择 > 当前页面 > 部署默认。换值时它会
+    ;; 失效状态栏缓存；agent 的 prompt 里那段 section 读的是同一张表。
+    (apply-session-persona backend session agent)
     (let* ((before (eikonal.harness.core.agent:agent-session agent))
            ;; 稳定游标：事件条数（同时用作 turn-transcript 的 :SINCE-SEQ 与用量折算的
            ;; MARK）。以前这里用派生消息条数，compaction 在回合中途替换 surface 后下标

@@ -436,6 +436,35 @@ USAGE 是这条回复报的用量样本，默认只有输入与输出两项 —�
                    (eikonal.chat.harness::backend-agent *standard-backend* *standard-session*))
                   0)))))
 
+;;; ---------------------------------------------------------------------------
+;;; 身份（persona）：显式 > 当前页面 > 部署默认，走 agent 作用域的 section 影子
+;;; ---------------------------------------------------------------------------
+
+(let* ((backend *standard-backend*)
+       (session *standard-session*)
+       (agent (eikonal.chat.harness::backend-agent backend session))
+       (ctx (and agent (eikonal.harness.core.agent:agent-ctx agent))))
+  (when (and agent ctx)
+    (setf (eikonal.chat:chat-session-persona session) :writing)
+    (eikonal.chat.harness::apply-session-persona backend session agent)
+    (check "显式身份写进 agent 的 persona section"
+           (string= "writing"
+                    (eikonal.chat.harness::status-persona-text ctx agent))
+           (eikonal.chat.harness::status-persona-text ctx agent))
+    (setf (eikonal.chat:chat-session-persona session) nil
+          (eikonal.chat:chat-session-page-persona session) :math)
+    (eikonal.chat.harness::apply-session-persona backend session agent)
+    (check "没有显式选择时按当前页面推身份"
+           (string= "math"
+                    (eikonal.chat.harness::status-persona-text ctx agent))
+           (eikonal.chat.harness::status-persona-text ctx agent))
+    (setf (eikonal.chat:chat-session-page-persona session) nil)
+    (eikonal.chat.harness::apply-session-persona backend session agent)
+    (check "都推不出时回部署默认（Lisp master）"
+           (string= "Lisp master"
+                    (eikonal.chat.harness::status-persona-text ctx agent))
+           (eikonal.chat.harness::status-persona-text ctx agent))))
+
 (eikonal.chat.harness:harness.chat.backend.stop *standard-backend*)
 (check "standard 档拆过之后 deployment 表空了"
        (zerop (hash-table-count

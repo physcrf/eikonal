@@ -1116,6 +1116,23 @@ def fast_gate():
         )
 
 
+def persona_docs():
+    """chat.md 的身份清单必须覆盖 persona 注册表里的每个名字。
+
+    身份是闭集，新增一档很容易忘记改文档；这里用源码里的 `(:keyword "name"` 对账，
+    防「代码有、文档没有」的漂移。
+    """
+    source = read("code/chat/persona.lisp")
+    names = re.findall(r'\(:([a-z0-9-]+)\s+"([a-z0-9-]+)"', source)
+    if not names:
+        add("code/chat/persona.lisp：读不出 +CHAT-PERSONAS+ 的身份名")
+        return
+    chat = read("documentation/chat.md")
+    for _key, name in names:
+        if f"`{name}`" not in chat:
+            add(f"documentation/chat.md：缺少 persona `{name}`（注册表里有）")
+
+
 def main():
     if "--fix" in sys.argv:
         fix_counts(None)
@@ -1134,6 +1151,7 @@ def main():
     doc_code_paths()
     doc_headers()
     chat_goal_counts()
+    persona_docs()
     named_audit_counts()
     mutation_counts()
     manifest_version_history(current)

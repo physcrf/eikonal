@@ -56,28 +56,34 @@
 
   不能按「字数 = 剩余像素 / 一个字符宽」算：中英文混排时汉字是两格，按 ASCII 宽去算会
   长出一倍，整行折到第二行去。这里直接量宽度（二分找最长放得下的前缀），标题那一截
-  （图标 + 「思考」 + 耗时）先让出来。"
-  (let ((available (with-noted-errors ("chat-fit-process-summary:56") (document-surface-wrap-width pane))))
-    (if (null available)
-        text
-        (let* ((prefix (format nil " ~a~@[  ~,1fs~] · "
-                               (eikonal.chat::chat-process-title message)
-                               (eikonal.chat:chat-message-duration message)))
-               (width (lambda (string)
-                        (or (with-noted-errors ("chat-fit-process-summary:63")
-                              (eikonal.clim:stream-string-width pane string))
-                            0)))
-               ;; 图标与行尾留一点余量，免得最后一个字正好压到边界上。
-               (room (- available (funcall width prefix) 28)))
-          (if (or (<= room 0) (<= (funcall width text) room))
-              text
-              (let ((low 0) (high (length text)))
-                (loop while (< low high)
-                      for middle = (ceiling (+ low high) 2)
-                      do (if (<= (funcall width (subseq text 0 middle)) room)
-                             (setf low middle)
-                             (setf high (1- middle))))
-                (concatenate 'string (subseq text 0 (max 1 (1- low))) "…")))))))
+  （图标 + 「思考」 + 耗时）先让出来。
+
+  **PANE 没接在布局里就原样返回 TEXT**：聊天列收起时整列被摘下窗格树（见
+  DETACH-CHAT-COLUMN），`STREAM-STRING-WIDTH` 会报 `Sheet ... is not grafted`
+  （用户 2026-11-21 在终端见过）。接回布局后的下一次刷新再截。"
+  (if (not (and pane (eikonal.clim:sheet-grafted-p pane)))
+      text
+      (let ((available (with-noted-errors ("chat-fit-process-summary:56") (document-surface-wrap-width pane))))
+        (if (null available)
+            text
+            (let* ((prefix (format nil " ~a~@[  ~,1fs~] · "
+                                   (eikonal.chat::chat-process-title message)
+                                   (eikonal.chat:chat-message-duration message)))
+                   (width (lambda (string)
+                            (or (with-noted-errors ("chat-fit-process-summary:63")
+                                  (eikonal.clim:stream-string-width pane string))
+                                0)))
+                   ;; 图标与行尾留一点余量，免得最后一个字正好压到边界上。
+                   (room (- available (funcall width prefix) 28)))
+              (if (or (<= room 0) (<= (funcall width text) room))
+                  text
+                  (let ((low 0) (high (length text)))
+                    (loop while (< low high)
+                          for middle = (ceiling (+ low high) 2)
+                          do (if (<= (funcall width (subseq text 0 middle)) room)
+                                 (setf low middle)
+                                 (setf high (1- middle))))
+                    (concatenate 'string (subseq text 0 (max 1 (1- low))) "…"))))))))
 
 (defun chat-session-document-for-display (session &key pane flat document extra-nodes)
   "把「面板怎么看会话」这几个绑定套上再投影：折叠状态、次要信息墨色、摘要截断宽度。
@@ -252,19 +258,23 @@ SKIP-GROUP-HEADER 为真时跳过打头的 `:GROUP-HEADER` 行（展开的过程
       t)))
 
 (defun chat-transcript-surface-scroll-bottom (pane)
-  "把聊天 surface 的滚动量放到内容底部（按已量出的 layout）。"
-  (let* ((layout (with-noted-errors ("chat-transcript-surface-scroll-bottom:231") (document-surface-layout pane)))
-         (content (and layout (document-surface-content-height-for layout)))
-         (pane-height (or (with-noted-errors ("chat-transcript-surface-scroll-bottom:233")
-                            (round (eikonal.clim:bounding-rectangle-height pane)))
-                          0))
-         (limit (and content (max 0 (- content pane-height)))))
-    (when limit
-      (let* ((session (document-surface-session pane))
-             (state (and session (eikonal.base:session-view-state session))))
-        (when state
-          (setf (eikonal.base:view-state-scroll state) limit))))
-    limit))
+  "把聊天 surface 的滚动量放到内容底部（按已量出的 layout）。
+
+  PANE 不在布局里时给 NIL：聊天列收起后整列被摘下窗格树，`DOCUMENT-SURFACE-LAYOUT`
+  要走窗格的 medium，会报 `Sheet ... is not grafted`（用户 2026-11-21）。"
+  (when (and pane (eikonal.clim:sheet-grafted-p pane))
+    (let* ((layout (with-noted-errors ("chat-transcript-surface-scroll-bottom:231") (document-surface-layout pane)))
+           (content (and layout (document-surface-content-height-for layout)))
+           (pane-height (or (with-noted-errors ("chat-transcript-surface-scroll-bottom:233")
+                              (round (eikonal.clim:bounding-rectangle-height pane)))
+                            0))
+           (limit (and content (max 0 (- content pane-height)))))
+      (when limit
+        (let* ((session (document-surface-session pane))
+               (state (and session (eikonal.base:session-view-state session))))
+          (when state
+            (setf (eikonal.base:view-state-scroll state) limit))))
+      limit)))
 
 (defun chat-scroll-transcript-to-bottom (frame)
   "把聊天面板回到最新一条（状态行 `↓` / `C-c C-e` / M-x 命令共用）。

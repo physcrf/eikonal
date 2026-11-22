@@ -1,6 +1,6 @@
 # 聊天
 
-> 状态：current；最后核对：2026-11-21（Esc 开/收聊天列闭环；`run.sh` 默认
+> 状态：current；最后核对：2026-11-22（身份 persona 可按会话选、按页面推；Esc 开/收聊天列闭环；`run.sh` 默认
 > `runtime-dev` 的动作空间口径；对话按工作区落盘、`C-x l`；UD1 聊天块节点对齐；
 > GUI 显示审查：surface 宽度跟随 chat 列、引用/水平线/表头块化）。
 
@@ -290,10 +290,13 @@
   输入框里有没发出去的草稿时收起会留一行（草稿不能藏进零行的窗格）。
   `Escape` 开/收编辑区；回合在跑、输入框收着时，对话区里的 `Escape` 也把编辑区开出来、
   焦点交过去（**不会把刚收起的输入框叫回来**，用户 2026-11-19）；编辑区里 `Escape` 开/收
-  聊天面板、焦点始终留在编辑区（**只还宽度**：不把光标塞进输入框、也不展开输入卡片，
-  用户 2026-11-16 / 2026-11-21），
+  聊天面板；**放回来时光标跟着进聊天**（输入框收得了字就给它，收着就给对话区），收起时
+  焦点回编辑区；两种情况都不展开输入卡片（用户 2026-11-16 / 2026-11-21），
   line view 里 `Escape` 回到可编辑 surface（**任何一级都不退出 eikonal**，见
-  `mode-system.md`）；`M-方向键` 在输入框、对话区、编辑区之间搬焦点。对话区里
+  `mode-system.md`）；`M-方向键` 在输入框、对话区、编辑区之间搬焦点，**只导航、不展开
+  卡片**（用户 2026-11-21）：思考中按 `M-左` 是把面板放回来、光标进对话区，要打字走点卡片
+  或 `C-M-R`。四个量、七个意图的完整表见 `interaction-state.md` §2.1（唯一写入口
+  `CHAT-LAYOUT-INTENT`）。对话区里
   `PageUp` / `PageDown` 和滚轮一样**停跟底**（否则下一片流式会把视图拽回最新一条），
   且翻页带着光标一起走。
 - 顶部是 **AI 状态栏**（身份 / 模式 / 动作空间 / live 写授权 / 子代理 / 后台任务），替代菜单栏；
@@ -385,6 +388,15 @@ harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标 
   `lisp-eval` / `eval-batch` / `compile` / `load-*`，设 `runtime-dev`（live 写默认逐次
   审批，可授会话级 grant）。状态栏数据带短标签 `read` / `act` / `rread` / `rdev`，
   有授权时另有一个 `live`。
+- **身份（persona，2026-11-22）**：每条对话可用 `M-x chat-persona` 选 `auto` 或
+  `lisp-master` / `writing` / `math` / `mathematician` / `theoretical-physicist` /
+  `research` / `general`；显式选择落盘，优先于
+  `auto`。`auto` 按发送那一刻的编辑页推：`*.lisp` / `.asd` → `lisp-master`；
+  `*.md` / `.eikon` / `documentation/` → `writing`；`*.tex` / `.pdf` /
+  `eikonal.latex|pdf|math` → `math`；推不出用部署默认（当前 `Lisp master`）。
+  身份是**闭集**，只换 `deployment:persona-prefix` 一段的文本（agent 作用域遮蔽，
+  不改工具面/动作空间）；用户输入不会直接改写 persona（防提示注入）。状态栏显示
+  短标签（`Lisp master` / `writing` / `math` / …）。
 - 凭据：进程环境 > `~/.dsh/.credentials.json` > `<cwd>/.env` > `~/.dsh/.env`；
   `~/.eikonal.d/config.lisp` 可以 `(setf (uiop:getenv "DEEPSEEK_API_KEY") "…")`。
 - `EIKONAL_CHAT_MODE=editor-read|editor-act|runtime-read|runtime-dev`：动作空间档，装树

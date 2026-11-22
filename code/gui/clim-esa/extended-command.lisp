@@ -132,7 +132,9 @@ CLIM 的命令符号按惯例带 `com-` 前缀（`COM-SAVE-BUFFER`），菜单 /
                            when name collect name))
              (key-string (command-keystroke-string key)))
         (if prefix
-            (format nil "~{~a~}-~a" prefix key-string)
+            ;; 多个修饰键之间要有 `-`：C-m 是 `C-m`，Ctrl+Shift+m 是 `C-S-m`
+            ;; （以前拼成 `CS-m`，多修饰的手势在 M-x / 补全里读不出来）。
+            (format nil "~{~a~^-~}-~a" prefix key-string)
             key-string))
       (command-keystroke-string gesture)))
 

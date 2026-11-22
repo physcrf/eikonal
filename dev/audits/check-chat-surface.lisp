@@ -1217,25 +1217,114 @@
                        (eikonal.editor.base::focus-target-kind
                         (eikonal.editor.base::focus-target frame))))
         (let ((expanded (eikonal.editor.base::frame-chat-composer-expanded-p frame)))
-          (check "聊天列已收起时再按 Esc：聊天列放回来、焦点与输入卡片都不动"
+          (check "聊天列已收起时再按 Esc：聊天列放回来、光标进聊天、输入卡片不动"
                  (progn (eikonal.editor.base::com-focus-escape)
-                        (and (eikonal.editor.base::frame-chat-visible-p frame)
-                             (eq (eikonal.editor.base::focus-target-kind
-                                  (eikonal.editor.base::focus-target frame))
-                                 :editor)
-                             (eq (eikonal.editor.base::frame-chat-composer-expanded-p frame)
-                                 expanded)))
+                        (let ((focus (eikonal.editor.base::focus-target-kind
+                                      (eikonal.editor.base::focus-target frame))))
+                          (and (eikonal.editor.base::frame-chat-visible-p frame)
+                               (member focus '(:input :transcript))
+                               (eq (eikonal.editor.base::frame-chat-composer-expanded-p frame)
+                                   expanded))))
                  (format nil "chat=~s focus=~s expanded=~s->~s"
                          (eikonal.editor.base::frame-chat-visible-p frame)
                          (eikonal.editor.base::focus-target-kind
                           (eikonal.editor.base::focus-target frame))
                          expanded
                          (eikonal.editor.base::frame-chat-composer-expanded-p frame))))
-        (check "第三次 Esc 再收起：开/收是闭环"
+        ;; 光标已经进了聊天：这一下 Esc 归聊天那一层（输入框 → 开编辑区 / 对话区 → 回
+        ;; 输入框），不该再把面板收掉 —— 否则「放回来」会立刻被下一下撤掉。
+        (check "光标进聊天后的一下 Esc：走聊天那一层，面板仍开着"
                (progn (eikonal.editor.base::com-focus-escape)
-                      (not (eikonal.editor.base::frame-chat-visible-p frame)))
-               (format nil "chat=~s"
-                       (eikonal.editor.base::frame-chat-visible-p frame))))
+                      (eikonal.editor.base::frame-chat-visible-p frame))
+               (format nil "chat=~s focus=~s"
+                       (eikonal.editor.base::frame-chat-visible-p frame)
+                       (eikonal.editor.base::focus-target-kind
+                        (eikonal.editor.base::focus-target frame))))
+        ;;; 用户 2026-11-21：聊天列收起后整列被摘下窗格树（Sheet ... is not grafted）。
+        ;;; 刷新、跟底、量摘要都要安静地跳过，不能在终端留一行「出错」。
+        (let ((pane (eikonal.editor.base::frame-chat-transcript-surface-pane frame))
+              (sites eikonal.editor.base::*noted-error-sites*))
+          (eikonal.editor.base::set-chat-visible frame nil)
+          (sleep 0.3)
+          (remhash "chat-transcript-surface-scroll-bottom:231" sites)
+          (remhash "chat-fit-process-summary:63" sites)
+          (eikonal.editor.base::chat-transcript-surface-refresh frame)
+          (eikonal.editor.base::chat-transcript-surface-scroll-bottom pane)
+          (eikonal.editor.base::chat-fit-process-summary
+           pane
+           (eikonal.chat:make-chat-message :assistant "过程" :kind :reasoning
+                                           :duration 1.5)
+           "一段很长很长很长很长的过程摘要文本")
+          (check "聊天列收起时刷新/跟底/量摘要不报 not grafted"
+                 (and (not (eikonal.clim:sheet-grafted-p pane))
+                      (not (gethash "chat-transcript-surface-scroll-bottom:231" sites))
+                      (not (gethash "chat-fit-process-summary:63" sites)))
+                 (format nil "grafted=~s sites=~s"
+                         (eikonal.clim:sheet-grafted-p pane)
+                         (loop for key being the hash-keys of sites collect key))))
+        ;;; 布局状态机：意图 × 起始状态（表见 CHAT-LAYOUT-STATE 文件头；用户 2026-11-21
+        ;;; 定的主设计）。这里直接推意图，读回四个量。
+        (flet ((snapshot ()
+                 (let ((layout (eikonal.editor.base::chat-layout frame)))
+                   (list :chat (eikonal.editor.base::chat-layout-visible layout)
+                         :editor (eikonal.editor.base::chat-layout-editor-visible layout)
+                         :card (eikonal.editor.base::chat-layout-composer-expanded layout)
+                         :focus (eikonal.editor.base::chat-layout-focus layout))))
+               (thinking! ()
+                 ;; 「思考中」：两列都在、卡片收着、焦点在编辑区。
+                 (eikonal.editor.base::set-chat-visible frame t)
+                 (eikonal.editor.base::set-editor-visible frame t)
+                 (eikonal.editor.base::chat-composer-set-expanded frame nil)
+                 (setf (eikonal.editor.base::focus-target frame) :editor)
+                 (sleep 0.2)))
+          (thinking!)
+          (eikonal.editor.base::chat-layout-intent frame :to-chat)
+          (check "意图 :TO-CHAT（思考中）：焦点进对话区、卡片不展开"
+                 (equal (snapshot) '(:chat t :editor t :card nil :focus :transcript))
+                 (format nil "~s" (snapshot)))
+          (eikonal.editor.base::chat-layout-intent frame :type)
+          (check "意图 :TYPE：卡片展开、焦点给输入框"
+                 (equal (snapshot) '(:chat t :editor t :card t :focus :input))
+                 (format nil "~s" (snapshot)))
+          (thinking!)
+          (eikonal.editor.base::set-chat-visible frame nil)
+          (eikonal.editor.base::chat-layout-intent frame :to-chat)
+          (check "意图 :TO-CHAT（列收着）：列回来、焦点进对话区"
+                 (equal (snapshot) '(:chat t :editor t :card nil :focus :transcript))
+                 (format nil "~s" (snapshot)))
+          (eikonal.editor.base::set-editor-visible frame nil)
+          (eikonal.editor.base::chat-layout-intent frame :to-editor)
+          (check "意图 :TO-EDITOR（编辑区收着）：放回来并聚焦"
+                 (equal (snapshot) '(:chat t :editor t :card nil :focus :editor))
+                 (format nil "~s" (snapshot)))
+          (eikonal.editor.base::chat-layout-intent frame :toggle-chat)
+          (check "意图 :TOGGLE-CHAT 第一下：列收起、焦点编辑区"
+                 (equal (snapshot) '(:chat nil :editor t :card nil :focus :editor))
+                 (format nil "~s" (snapshot)))
+          (eikonal.editor.base::chat-layout-intent frame :toggle-chat)
+          (check "意图 :TOGGLE-CHAT 第二下：列回来、卡片仍收着、光标进对话区"
+                 (equal (snapshot) '(:chat t :editor t :card nil :focus :transcript))
+                 (format nil "~s" (snapshot)))
+          (eikonal.editor.base::chat-layout-intent frame :type)
+          (eikonal.editor.base::chat-layout-intent frame :toggle-editor)
+          (check "意图 :TOGGLE-EDITOR 第一下：编辑区收起、焦点留输入框"
+                 (equal (snapshot) '(:chat t :editor nil :card t :focus :input))
+                 (format nil "~s" (snapshot)))
+          (eikonal.editor.base::chat-layout-intent frame :toggle-editor)
+          (check "意图 :TOGGLE-EDITOR 第二下：编辑区回来、焦点编辑区"
+                 (equal (snapshot) '(:chat t :editor t :card t :focus :editor))
+                 (format nil "~s" (snapshot)))
+          (thinking!)
+          (eikonal.editor.base::chat-layout-intent frame :turn-end)
+          (check "意图 :TURN-END（人在编辑区）：卡片展开、不抢焦点"
+                 (equal (snapshot) '(:chat t :editor t :card t :focus :editor))
+                 (format nil "~s" (snapshot)))
+          (eikonal.editor.base::chat-composer-set-expanded frame nil)
+          (setf (eikonal.editor.base::focus-target frame) :transcript)
+          (eikonal.editor.base::chat-layout-intent frame :turn-end)
+          (check "意图 :TURN-END（人在对话区）：卡片展开、手回输入框"
+                 (equal (snapshot) '(:chat t :editor t :card t :focus :input))
+                 (format nil "~s" (snapshot)))))
     (ignore-errors (eikonal.clim:frame-exit frame))
     (sleep 0.3)))
 
