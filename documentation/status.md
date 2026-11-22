@@ -2,8 +2,7 @@
 
 > 状态：current；最后核对：2026-11-22（身份 persona 可按会话选/按页面推；门禁分层：`make check` = quick，`make audit-weekly`
 > = full。最后核对是**文档**的日期，不等于门禁运行日期——full 的数字看下一行）。
-> 最近一次 full：**2026-11-22 146/146**（`--full`，18:08:05–18:13:14，309s，0 失败 1 重跑；
-> `check-eval-frame` 首次抖动、重跑通过）。
+> 最近一次 full：**2026-11-22 146/146**（`--full`，18:18:13–18:23:15，302s，0 失败 0 重跑）。
 > 两轮 2026-11-16 审查收口：
 > 空行/列表/水平线/块缩进/代码抬头、smart-case、CJK 避头点、surface 粘贴对象，以及
 > GUI 几何/引用/表头/宽表）。
@@ -26,7 +25,7 @@
 [CHANGELOG.md](../CHANGELOG.md)。
 
 - 版本：核心（含内置主题与 `eikonal.typesetting`）`0.4.1`；包 `0.4.0`；运行时 API 15。
-- 门禁：**146/146，`--full`，309s（2026-11-22 18:08:05–18:13:14），0 失败 1 重跑**；
+- 门禁：**146/146，`--full`，302s（2026-11-22 18:18:13–18:23:15），0 失败 0 重跑**；
   日常回归门 `make check`（`--quick`，21 个审计）2026-11-22 实测 **53s**（18:06:40–18:07:33）。
   `--core` 白名单 120/146，**170–173s**；`--core --fast` 跳过 11 个慢/边缘审计，**135 项 / 131s**
   （`--core` / `--core --fast` 仍是 2026-11-15 的数，本轮未重跑）；冷 fasl 缓存下的
@@ -86,7 +85,7 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
   `dev/gate-report-full.sexp` 为准。
 
 2026-11-22 最新一次（persona + 布局/焦点 + scratch 模式收口）：`./dev/check-all.sh --full` →
-**146/146 CHECK-ALL-OK**（18:08:05–18:13:14，309s，0 失败 1 重跑；`check-chat-surface` 149、
+**146/146 CHECK-ALL-OK**（18:18:13–18:23:15，302s，0 失败 0 重跑；`check-chat-surface` 149、
 `check-typesetting-blocks` 44、`check-main-surface` 145、`check-visual-baseline` 31）。
 更早的 11-15 / 11-14 运行记录不再抄进本文：逐日验证见
 [history/2026-11-verification-log.md](history/2026-11-verification-log.md) 与
