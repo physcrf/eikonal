@@ -822,8 +822,10 @@ def latest_gate_run():
             f"文档 {claimed[0]}/{claimed[1]}，报告 {actual[0]}/{actual[1]}")
     if f"`{args.group(1)}`" not in status:
         add(f"documentation/status.md 没写最近 full 报告的门禁参数 `{args.group(1)}`")
-    if exit_code.group(1) == "0" and "0 失败 0 重跑" not in status:
-        add("最近 full 报告 exit 0，但 status.md 没写「0 失败 0 重跑」")
+    retried = sum(int(n) for n in re.findall(r":retried (\d+)", text))
+    if exit_code.group(1) == "0" and f"0 失败 {retried} 重跑" not in status:
+        add(f"最近 full 报告 exit 0，但 status.md 没写「0 失败 {retried} 重跑」"
+            f"（报告里 :retried 合计 {retried}）")
     # 报告必须是**跑过当前代码**的：只比日期会放过「11-17 的全绿 + 11-21 的代码」。
     # 没有 git 或没有报告时上面的 note 已经说明跳过，这里不假装对过账。
     # 唯一例外：产出第一份报告的 bootstrap 运行（报告还不存在）用环境变量显式放行；

@@ -2,7 +2,8 @@
 
 > 状态：current；最后核对：2026-11-22（身份 persona 可按会话选/按页面推；门禁分层：`make check` = quick，`make audit-weekly`
 > = full。最后核对是**文档**的日期，不等于门禁运行日期——full 的数字看下一行）。
-> 最近一次 full：**2026-11-21 146/146**（`--full`，13:17:57–13:23:00，303s，0 失败 0 重跑）。
+> 最近一次 full：**2026-11-22 146/146**（`--full`，18:08:05–18:13:14，309s，0 失败 1 重跑；
+> `check-eval-frame` 首次抖动、重跑通过）。
 > 两轮 2026-11-16 审查收口：
 > 空行/列表/水平线/块缩进/代码抬头、smart-case、CJK 避头点、surface 粘贴对象，以及
 > GUI 几何/引用/表头/宽表）。
@@ -25,8 +26,8 @@
 [CHANGELOG.md](../CHANGELOG.md)。
 
 - 版本：核心（含内置主题与 `eikonal.typesetting`）`0.4.1`；包 `0.4.0`；运行时 API 15。
-- 门禁：**146/146，`--full`，303s（2026-11-21 13:17:57–13:23:00），0 失败 0 重跑**；
-  日常回归门 `make check`（`--quick`，21 个审计）2026-11-21 实测 **56s**（13:14:05–13:15:01）。
+- 门禁：**146/146，`--full`，309s（2026-11-22 18:08:05–18:13:14），0 失败 1 重跑**；
+  日常回归门 `make check`（`--quick`，21 个审计）2026-11-22 实测 **53s**（18:06:40–18:07:33）。
   `--core` 白名单 120/146，**170–173s**；`--core --fast` 跳过 11 个慢/边缘审计，**135 项 / 131s**
   （`--core` / `--core --fast` 仍是 2026-11-15 的数，本轮未重跑）；冷 fasl 缓存下的
   56m/50m 数字不再代表现状（见 [GS1](archive/2026-11-GS1-gate-speed.md) §7）。
@@ -84,8 +85,8 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
   前面 UI 操作影响。门禁数字以本地 `dev/gate-report-quick.sexp` /
   `dev/gate-report-full.sexp` 为准。
 
-2026-11-21 最新一次（自开发回路 + 文档对齐后的收口）：`./dev/check-all.sh --full` →
-**146/146 CHECK-ALL-OK**（13:17:57–13:23:00，303s，0 失败 0 重跑；`check-chat-surface` 138、
+2026-11-22 最新一次（persona + 布局/焦点 + scratch 模式收口）：`./dev/check-all.sh --full` →
+**146/146 CHECK-ALL-OK**（18:08:05–18:13:14，309s，0 失败 1 重跑；`check-chat-surface` 149、
 `check-typesetting-blocks` 44、`check-main-surface` 145、`check-visual-baseline` 31）。
 更早的 11-15 / 11-14 运行记录不再抄进本文：逐日验证见
 [history/2026-11-verification-log.md](history/2026-11-verification-log.md) 与
@@ -106,7 +107,7 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
 | --- | --- | --- |
 | 核心编辑 / 光标 / 布局 | ✅ | 按行实测、软换行、局部重绘 |
 | 源码文档空行 | ✅ | 空行占一行、光标可落在空行；聊天摊平投影仍按消息间距（节点带 `:MESSAGE`），不因排版改动多出空行；`check-typeset-surface` 35 项 |
-| GUI 显示几何 | ✅ | chat 转录 surface 跟随 chat 列宽/窗口缩放；编辑区开合与 `C-x C-f` 不再把内容装进看不见的窗格；tree 文档 info 条显示路径/模式；宽表按可用宽压缩折行，表头有底色/粗体；`check-chat-surface` 138 项 |
+| GUI 显示几何 | ✅ | chat 转录 surface 跟随 chat 列宽/窗口缩放；编辑区开合与 `C-x C-f` 不再把内容装进看不见的窗格；tree 文档 info 条显示路径/模式；宽表按可用宽压缩折行，表头有底色/粗体；`check-chat-surface` 149 项 |
 | Markdown 块排版 | ✅ | 列表 marker（`• `/`1. `/`☑ `/`☐ `，嵌套按 `:INDENT` 列数换算像素）、`---` 水平线、引用/代码块横向缩进、代码卡 18px 抬头让位；`check-typesetting-blocks` 44 项 |
 | major / minor / global minor 模式 | ✅ | 命令表 / 变量 / 钩子 / 自动选模式 |
 | 命令层 | ✅ | 用户命令 / 内部命令可见性已接入；find-file、undo/redo、C-h 一族、包/主题、isearch/query-replace、文件/窗口开关、kill-ring/document 入口、聊天用户动作、save-buffer/M-x/注释/补全入口已迁移，核心 legacy 已清零，DEFINE-COMMAND 默认 internal；Markdown/image/rich-text/math 包均已迁移 |
