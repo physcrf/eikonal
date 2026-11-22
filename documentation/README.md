@@ -101,7 +101,7 @@ full 真跑过当前代码（146/146，307s，0 重跑）；归档前 quick 21/2
 500 节点击键 p95 约 3–6ms。范围、键位实测表（TeXmacs 2.1.4 源码）与结果见
 [archive/2026-11-MI1-math-input.md](archive/2026-11-MI1-math-input.md) §7。
 
-**当前没有已确认的 in-progress 窗口**；UD2 与 MI1 按顺序单窗口开。
+**当前队列为空**：GC1 / UD2 / MI1 都已归档，没有已确认的 in-progress 窗口。
 DL1（把 RP1 的 eval 面接回开发环路：活窗口 eval、截图、
 事件环、失败现场）已于 2026-11-21 归档：D0–D5 落地，`check-eval-frame` 与
 `check-eval-agent`（25）进门禁，`dev/repl.sh` 端到端跑通；原 §5 的四个现象回放
