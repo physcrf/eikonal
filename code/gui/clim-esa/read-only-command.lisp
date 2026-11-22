@@ -37,14 +37,21 @@
     (cond
       ((and session (or (typep document 'base:tree-document)
                         (typep document 'base:buffer)))
-       (let ((read-only (toggle-session-read-only session)))
+       (let* ((frame eikonal.clim:*application-frame*)
+              (read-only (toggle-session-read-only session)))
          ;; line view：SESSION 是显示用的只读 wrapper，原编辑 session 还挂在 frame 上。
          ;; 不一起翻，切回 surface 时原 session 的旧标志会把页面又变回只读。
-         (let ((original (and (fboundp 'frame-main-surface-original-session)
-                              (funcall 'frame-main-surface-original-session
-                                       eikonal.clim:*application-frame*))))
-           (when (and original (not (eq original session)))
-             (setf (base:session-read-only-p original) read-only)))
+         ;; 独立 tree frame（document-editor）没有 main-surface 原 session，别对它调用。
+         (when (typep frame 'eikonal)
+           (let ((original (frame-main-surface-original-session frame)))
+             (when (and original (not (eq original session)))
+               (setf (base:session-read-only-p original) read-only))))
+         ;; 只读表/编辑表是按能力选的：翻转后必须重选，否则独立 tree 窗口
+         ;; 解除只读仍停在 document-surface-table，按键一个都进不来（2026-11-22）。
+         (let ((pane (document-surface-pane-of-frame frame)))
+           (when (and pane (eikonal.clim:sheet-grafted-p pane))
+             (with-noted-errors ("toggle-read-only:sync-command-table")
+               (document-surface-sync-command-table frame))))
          (mini:display-message "~a：~:[可写~;只读~]"
                                (or (and (typep document 'base:tree-document)
                                         (base:document-pathname document))

@@ -1424,6 +1424,62 @@
            (format nil "width=~s char=~s" width char))))
 
 ;;; ---------------------------------------------------------------------------
+;;; 12. 独立 tree frame：C-x C-q 后命令表要跟着换（2026-11-22 用户报「仍打不了字」）
+;;; ---------------------------------------------------------------------------
+
+(let* ((path (merge-pathnames "eikonal-tree-read-only.eikon"
+                              (uiop:temporary-directory)))
+       (document (eikonal.base:make-tree-document
+                  :nodes (list (eikonal.document:make-text-run "ro"))
+                  :path path
+                  :read-only t))
+       (session (eikonal.base:make-document-session
+                 document
+                 :mode (eikonal.base:find-mode "eikon-mode")
+                 :backend :tree
+                 :read-only t))
+       (frame (eikonal.editor.base:open-document-session session :title "ro")))
+  (unwind-protect
+       (progn
+         (wait-until (lambda ()
+                       (let ((pane (and frame
+                                        (eikonal.editor.base:document-surface-pane-of-frame
+                                         frame))))
+                         (and pane
+                              (eikonal.editor.base:document-surface-session pane))))
+                     :seconds 15)
+         (let ((pane (eikonal.editor.base:document-surface-pane-of-frame frame)))
+           (check "只读 tree frame 选只读命令表"
+                  (eq (eikonal.clim:frame-command-table frame)
+                      'eikonal.editor.base:document-surface-table)
+                  (format nil "table=~s" (eikonal.clim:frame-command-table frame)))
+           (check "只读 tree frame 的 surface 不可编辑"
+                  (not (eikonal.editor.base:document-surface-editable-p pane)))
+           (let ((eikonal.clim:*application-frame* frame))
+             (eikonal.editor.base::com-toggle-read-only))
+           (check "C-x C-q 后命令表切到编辑表"
+                  (eq (eikonal.clim:frame-command-table frame)
+                      'eikonal.editor.base::document-editor)
+                  (format nil "table=~s ro=~s"
+                          (eikonal.clim:frame-command-table frame)
+                          (eikonal.base:session-read-only-p session)))
+           (check "C-x C-q 后 surface 可编辑"
+                  (eikonal.editor.base:document-surface-editable-p pane))
+           ;; 再翻回去：命令表要跟着切回只读，别只修一个方向。
+           (let ((eikonal.clim:*application-frame* frame))
+             (eikonal.editor.base::com-toggle-read-only))
+           (check "再按 C-x C-q 后命令表切回只读表"
+                  (eq (eikonal.clim:frame-command-table frame)
+                      'eikonal.editor.base:document-surface-table)
+                  (format nil "table=~s ro=~s"
+                          (eikonal.clim:frame-command-table frame)
+                          (eikonal.base:session-read-only-p session)))
+           (check "再按 C-x C-q 后 surface 不可编辑"
+                  (not (eikonal.editor.base:document-surface-editable-p pane)))))
+    (ignore-errors (eikonal.clim:frame-exit frame))
+    (sleep 0.5)))
+
+;;; ---------------------------------------------------------------------------
 ;;; 汇总
 ;;; ---------------------------------------------------------------------------
 

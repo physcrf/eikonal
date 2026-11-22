@@ -5,6 +5,14 @@
 
 ## 未发布
 
+- **独立 tree 窗口 C-x C-q 后命令表跟着换**（2026-11-22，用户报「解除只读后仍打不了字」）：
+  `COM-TOGGLE-READ-ONLY` 翻完只读后按窗格能力重选
+  `document-surface-table` / `document-editor`，不再停在只读表；顺带修掉
+  `DOCUMENT-EDITOR` frame 上调用 `FRAME-MAIN-SURFACE-ORIGINAL-SESSION` 的
+  `NO-APPLICABLE-METHOD`（只有 `eikonal` 主窗格才有 line view 原 session）。
+  `check-main-surface` 加 6 项（145 → 151）：读→写、写→读两个方向都验命令表与
+  `document-surface-editable-p`。
+
 - **scratch 的模式跟着格式走：`eikon-mode`**（2026-11-22，用户：「scratch 的模式不是
   已经默认为 eikon 了吗？为什么还是 fundamental」）：11-19 只把外部表示改成
   `:DOCUMENT`，模式那半边没跟上 —— 开窗的 `*scratch*` 把 `text-mode` **写进 session**、
