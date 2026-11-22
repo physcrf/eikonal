@@ -86,17 +86,21 @@
 
 ### 当前任务（待开工/进行中）
 
-**GC1（completed，待验收/归档）**：当前 GUI/公式批次已收口 —— 三仓提交、file-size
-棘轮恢复、full 真跑过当前代码（146/146，307s，0 重跑）；新功能与新的 GUI 修复可以
-开新窗口。范围、结果与验收见
-[tasks/GC1-gui-batch-closeout.md](tasks/GC1-gui-batch-closeout.md)。
+**GC1（已归档，2026-11-22）**：GUI/公式批次收口 —— 三仓提交、file-size 棘轮恢复、
+full 真跑过当前代码（146/146，307s，0 重跑）；归档前 quick 21/21 复绿、真实窗口起窗
+冒烟通过。范围、结果与验收见
+[archive/2026-11-GC1-gui-batch-closeout.md](archive/2026-11-GC1-gui-batch-closeout.md)。
 
 **UD2（design，未开工）**：buffer 与 tree 两种存储对同一份 `.eikon` 页面要投影出同一种
 document 形状，命令层不再按后端分支；范围、阶段与验收见
 [tasks/UD2-buffer-tree-parity.md](tasks/UD2-buffer-tree-parity.md)。前置的行内对象协议
 收口已于 2026-11-22 落地。
 
-**当前没有已确认的 in-progress 窗口**；工作树里的 GUI/公式批次归 GC1 收口。
+**MI1（design，未开工）**：数学输入层从「完整字符串解析器」改为部分结构 + 显式结构
+命令 + 增量编辑；TeXmacs 的分数入口是 `M-f`（不是 `a/`）。范围、阶段与验收见
+[tasks/MI1-math-input.md](tasks/MI1-math-input.md)。
+
+**当前没有已确认的 in-progress 窗口**；UD2 与 MI1 按顺序单窗口开。
 DL1（把 RP1 的 eval 面接回开发环路：活窗口 eval、截图、
 事件环、失败现场）已于 2026-11-21 归档：D0–D5 落地，`check-eval-frame` 与
 `check-eval-agent`（25）进门禁，`dev/repl.sh` 端到端跑通；原 §5 的四个现象回放

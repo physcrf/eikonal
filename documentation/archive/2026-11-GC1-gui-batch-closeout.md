@@ -162,4 +162,19 @@ cd eikonal.eikon && sbcl --non-interactive --load tests/check-eikon-mode.lisp
 - `eikonal.math` `95ef0f0`（公式光标回节点、reset-run、空公式盒、:style）；
 - `eikonal.eikon` `2f2ea2c`（C-m/C-M、模式名、测试）。
 
-遗留：真实窗口验收；验收通过后把本文件移进 `documentation/archive/` 并更新索引。
+验收与归档（2026-11-22 23:33）：
+
+- full 报告 `dev/gate-report-full.sexp` 的 `:started 2026-11-22T20:21:58+08:00`
+  晚于最后一次代码提交 `6e28849f`（20:21:51），确认 full 跑过当前代码；
+  其后只有 `517fd73e` 与本归档的文档改动，`doc-facts` 的新鲜度判据按「代码提交」算，
+  不需要重跑 full。
+- 真实窗口冒烟：`EIKONAL_STATE_DIR=<workspace> ./run.sh` 起窗成功（warm 源码 +
+  九包，日志到 `Window shown`）；`dev/tools/repl-client.py --ping` 回 `pong`，
+  `--snap` 得到 1120x910 的窗口截图，编辑区/聊天区/状态栏都正常渲染。
+- 归档前复跑 `make check` 的等价命令：`./dev/check-all.sh --quick`，
+  21/21 审计全绿（23:32:08–23:33:02，54s，`=== CHECK-ALL-OK ===`）；
+  style / file-size / error-swallowing / doc-facts / doc-links / retired-terms /
+  api-manifest（363 = 122 / 82 / 159）全部 ok。
+- 三仓在归档提交后干净；GC1 的剩余项（真实窗口验收）以这次冒烟代替，不再单独占窗口。
+- 本文件已移入 `documentation/archive/2026-11-GC1-gui-batch-closeout.md`，索引见
+  [../archive/README.md](../archive/README.md)。
