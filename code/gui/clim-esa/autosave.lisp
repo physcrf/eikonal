@@ -249,13 +249,14 @@ AUTOSAVE-FORGET-SAVED-BUFFER 删。"
          ;; 路径问 session 的身份入口（BASE:SESSION-PATHNAME），不再直接
          ;; 读 TREE-DOCUMENT-PATH：快照只给 tree 文档拍，但「这一页是哪个
          ;; 文件」只有一个出处。
-         (path (and (typep document 'base:tree-document)
+         (path (and (base:document-saveable-p document)
+                    (not (typep document 'base:buffer))
                     (with-noted-errors ("autosave-session:path")
                       (base:session-pathname session)))))
     (when (and path
                (not (with-noted-errors ("autosave-session:read-only")
                    (base:session-read-only-p session)))
-               (base:tree-document-modified-p document)
+               (base:document-modified-p document)
                (/= (eikonal.document:document-revision document)
                    (gethash (namestring path) *autosave-revisions* 0)))
       (handler-case

@@ -1034,6 +1034,11 @@ if [ "$full" = 1 ]; then
     run_audit image-animation-surface env SDL_VIDEODRIVER=offscreen \
         sbcl --non-interactive --load check-image-animation-surface.lisp
     run_audit document-model sbcl --non-interactive --load check-document-model.lisp
+    # UD2：同一页面在 buffer/tree 两种后端的 document 形状对照（相邻 run 合并、
+    # 块只允许 tree、codec 拒绝要明确）。
+    run_audit document-shape sbcl --non-interactive --load check-document-shape.lisp
+    # UD2：scratch → .eikon → 重开 → 再存，字节稳定（空行/行内对象/块/只读 header）。
+    run_audit eikon-roundtrip sbcl --non-interactive --load check-eikon-roundtrip.lisp
     # DS1 P3：text-document 作存储时 buffer 层的语义（建/填/写/session/只读）。
     run_audit text-buffer sbcl --non-interactive --load check-text-buffer.lisp
     # DS1 P3/P4：存储边界（GUI 不碰 cluffer；base 白名单；text-editing c: 只减不增）。

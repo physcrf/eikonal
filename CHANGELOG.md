@@ -5,12 +5,17 @@
 
 ## 未发布
 
-- **UD2 任务：buffer / tree 存储对偶**（2026-11-22，design，未开工）：把「两种存储、
-  一种形状」写成可开工的任务文件——现状对照表、四条出口判据（同形状 / 命令不分后端 /
-  往返稳定 / 一套审计）、S1–S5 阶段、两条新审计（`check-document-shape`、
-  `check-eikon-roundtrip`）、风险与「不做」。见
-  `documentation/tasks/UD2-buffer-tree-parity.md`，已登记进 `tasks/README.md` §1 与
-  `documentation/README.md` 的当前任务段。
+- **UD2 完成：buffer / tree 两种存储投影同一种形状**（2026-11-22）：页面元素 ↔ 节点
+  收成一套映射（`code/base/file-io-page-codec.lisp`），`EIKONAL.DOCUMENT:DOCUMENT-SHAPE`
+  给出存储无关的规范投影。块只允许 tree/simple-document；把块页面插进 text-buffer 由
+  页面 codec 报 `DOCUMENT-PAGE-INCOMPATIBLE`（插入前拒绝，缓冲区不变）。命令层新增
+  `DOCUMENT-MODIFIED-P` / `DOCUMENT-READ-ONLY` / `DOCUMENT-SAVEABLE-P` /
+  `DOCUMENT-SAVE` / `DOCUMENT-FORMAT-LABEL` 五个后端无关泛函数，`code/gui` 里
+  `tree-document` 的命中 69 → 35，剩下都是开窗/存盘/投影边界。两条新审计进场：
+  `check-document-shape`（32 项）、`check-eikon-roundtrip`（16 项，scratch → `.eikon`
+  → 重开 → 再存字节稳定，覆盖空行/行内对象/块/只读 header）。`--full` 146 → 148。
+  详见 `documentation/tasks/UD2-buffer-tree-parity.md` §7.1 与
+  `documentation/document-model.md` §2.1.1。
 - **行内对象协议收成一组入口**（2026-11-22）：插入字符、退格/删除、Enter 三个编辑动作，
   现在都先问「光标处的行内对象」，两条前端不再各写一套：
   - `INLINE-OBJECT-AT-POSITION`（document + position）是唯一的解析点，跟 `:buffer` /

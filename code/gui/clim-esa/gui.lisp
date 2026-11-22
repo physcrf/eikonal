@@ -190,8 +190,8 @@ WINDOW-BUFFER（2026-11-16 GUI 审查 §1.3）。"
       (cond
         ((or (null window) (not (frame-editor-visible-p frame)))
          (values nil nil))
-        ((typep document 'base:tree-document)
-         (let* ((path (base:tree-document-path document))
+        ((and document (not (typep document 'base:buffer)))
+         (let* ((path (base:document-pathname document))
                 (left (format nil " ~a"
                               (if path
                                   (display-directory-name path)

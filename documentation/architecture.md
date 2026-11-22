@@ -213,6 +213,12 @@ agent 侧的自省规划见 eikonal.harness 的 `docs/platform-introspection-pla
   包就 `text-mode`），写进 `BUFFER-MODE`；开窗的 `*scratch*` 与 `C-M-N` 共用它，底部
   info 行与 session 因此读到同一个模式（2026-11-21 前只改格式，模式那半边没跟上，
   info 行一直回落到 `fundamental`）。
+- **两种存储、一种形状**（UD2，2026-11-22）：`text-buffer` 与 `tree-document` 的页面
+  元素 ↔ 节点只有一套映射（`code/base/file-io-page-codec.lisp`），形状由
+  `DOCUMENT-SHAPE` 规范投影；命令层用 `DOCUMENT-MODIFIED-P` / `DOCUMENT-READ-ONLY` /
+  `DOCUMENT-SAVE` 等泛函数，不再写 `(typep document 'tree-document)`。块只允许
+  tree/simple-document，插进 text-buffer 由页面 codec 明确拒绝
+  （`DOCUMENT-PAGE-INCOMPATIBLE`）。见 [document-model.md](document-model.md) §2.1.1。
 - 没有 Cluffer，也没有 buffer→document 的 adapter；命令只改 document。
 - T8 之后没有独立的语法 view/analyzer 层；`:view-class` / `:view-maker` /
   `:analyzer-class` 已从模式定义中删除，编辑面由 document surface 承担。

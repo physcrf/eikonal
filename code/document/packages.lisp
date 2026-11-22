@@ -63,6 +63,7 @@
    #:block
    #:make-block
    #:make-node-from-element
+   #:document-shape
    ;; The document protocol: a sequence of nodes plus annotations.
    #:document
    #:document-node-count

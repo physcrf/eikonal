@@ -242,3 +242,28 @@ SIMPLE-DOCUMENT 的构造器也强制同一条不变量（子类直接 MAKE-INST
 
 写新文件成功之前，旧文件和当前路径都不动。"
   (tree-document-save document path))
+
+;;; ---------------------------------------------------------------------------
+;;; 后端无关的 document 操作（UD2）：tree 一侧的方法
+;;; ---------------------------------------------------------------------------
+
+(defmethod document-modified-p ((document tree-document))
+  (tree-document-modified-p document))
+
+(defmethod document-read-only ((document tree-document))
+  (tree-document-read-only-p document))
+
+(defmethod (setf document-read-only) (value (document tree-document))
+  (setf (tree-document-read-only-p document) (and value t)))
+
+(defmethod document-saveable-p ((document tree-document))
+  ;; 有格式/路径是**保存时**才需要的条件；这里答的是「这类 document 有保存这件事」。
+  ;; 具体文件能不能写由 TREE-DOCUMENT-SAVE 的门（格式、只读、路径）决定。
+  t)
+
+(defmethod document-save ((document tree-document) &optional path)
+  (tree-document-save document path))
+
+(defmethod document-format-label ((document tree-document))
+  (let ((format (tree-document-format document)))
+    (and format (document-format-name format))))

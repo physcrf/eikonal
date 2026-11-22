@@ -1,7 +1,8 @@
 # 当前状态
 
-> 状态：current；最后核对：2026-11-22（行内对象编辑协议收口、公式 Enter/样式、C-m/C-M
-> 与 API v16；身份 persona 可按会话选/按页面推；门禁分层：`make check` = quick，
+> 状态：current；最后核对：2026-11-22（UD2 buffer/tree 形状对偶；行内对象编辑协议收口、
+> 公式 Enter/样式、C-m/C-M 与 API v16；身份 persona 可按会话选/按页面推；门禁分层：
+> `make check` = quick，
 > `make audit-weekly` = full。最后核对是**文档**的日期，不等于门禁运行日期——full 的数字看下一行）。
 > 最近一次 full：**2026-11-22 146/146**（`--full`，20:21:58–20:27:05，307s，0 失败 0 重跑）。
 > 两轮 2026-11-16 审查收口：
@@ -28,9 +29,12 @@
 - 版本：核心（含内置主题与 `eikonal.typesetting`）`0.4.1`；包 `0.4.0`；运行时 API 15。
 - 门禁：**146/146，`--full`，302s（2026-11-22 18:18:13–18:23:15），0 失败 0 重跑**；
   日常回归门 `make check`（`--quick`，21 个审计）2026-11-22 实测 **57s**（20:18:56–20:19:53）。
-  `--core` 白名单 120/146，**170–173s**；`--core --fast` 跳过 11 个慢/边缘审计，**135 项 / 131s**
+  `--core` 白名单 120/148，**170–173s**；`--core --fast` 跳过 11 个慢/边缘审计，**137 项 / 131s**
   （`--core` / `--core --fast` 仍是 2026-11-15 的数，本轮未重跑）；冷 fasl 缓存下的
   56m/50m 数字不再代表现状（见 [GS1](archive/2026-11-GS1-gate-speed.md) §7）。
+- UD2（2026-11-22）：`check-document-shape`（32 项）与 `check-eikon-roundtrip`（16 项）
+  进 `--full`；`code/gui` 里 `tree-document` 的命中 69 → 35（剩下是开窗/存盘/投影
+  边界）；`write-document-to-stream` 的页面投影与 eikon 的 codec 现在同一个实现。
 - 启动：warm 源码 **7.5s**（selected 档；默认 all 额外加载本目录全部运行时包，启动更久）、
   `--core` **3.5s**；`--core` 过预检（core 恢复 + `image-status`
   + clim mtime），过期/损坏回退源码（见 [ST1](archive/2026-11-ST1-startup-fast.md)）。
@@ -329,7 +333,7 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
 - IME 真键盘按用户确认真实桌面 fcitx 可用；合成事件与组合态管线由 `check-ime`
   覆盖。Xvfb 环境里 SDL2 没接上 fcitx，那只是该测试环境的限制，不再当作阻塞。
 - 审计脚本数量以 `ls dev/audits/check-*` 和 `check-all.sh` 的 `run_audit` 为准；
-  `--full` 跑 146 个（144 个 `.lisp` + 2 个 `.sh`），4 个跨仓审计由 `make packages`
+  `--full` 跑 148 个（146 个 `.lisp` + 2 个 `.sh`），4 个跨仓审计由 `make packages`
   调用；`check-eval-frame`（`--full`）与 `check-eval-agent`（`--quick`）已注册；
   `check-chat-composer-tree-page` 覆盖 tree 页面 `new-chat`。
   脚本总数 149。已迁包的审计在各自包仓。索引见 `dev/audits/README.md`。

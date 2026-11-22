@@ -29,15 +29,11 @@
 
 PAGE 可以是缓冲区，也可以是 `.md` / `.eikon` 的 tree document。
 "
-  (cond
-    ((typep page 'base:tree-document)
-     (format nil "~a，改动还没保存"
-             (or (base:document-pathname page) "未命名文档")))
-    (t
-     (let ((name (utils:name page)))
-       (if (buffer-file page)
-           (format nil "~a，改动还没保存" name)
-           name)))))
+  (let ((name (or (base:document-pathname page)
+                  (with-noted-errors ("current-page-label:name")
+                    (utils:name page))
+                  "未命名文档")))
+    (format nil "~a，改动还没保存" name)))
 
 (defun editor-page-buffer (frame)
   "编辑器那一块当前页面的缓冲区：**聊天输入框不算**（见 GUI.LISP 的 EDITOR-WINDOW）。
@@ -68,22 +64,14 @@ PAGE 可以是缓冲区，也可以是 `.md` / `.eikon` 的 tree document。
   (let ((session (editor-page-session frame)))
     (when session
       (let* ((document (base:session-document session))
-             (path (base:session-pathname session))
-             (tree-p (typep document 'base:tree-document)))
+             (path (base:session-pathname session)))
         (list :name (or (and path (file-namestring path)) "未命名页面")
               :path (and path (namestring path))
-              :kind (if tree-p :document :buffer)
-              :format (if tree-p
-                          (with-noted-errors ("editor-page-description:format")
-                            (base:document-format-name
-                             (base:tree-document-format document)))
-                          (with-noted-errors ("editor-page-description:format")
-                            (base:buffer-file-format document)))
-              :modified (if tree-p
-                            (with-noted-errors ("editor-page-description:modified")
-                              (base:tree-document-modified-p document))
-                            (with-noted-errors ("editor-page-description:modified")
-                              (base:buffer-modified-p document))))))))
+              :kind (if (eq (base:session-backend session) :buffer) :buffer :document)
+              :format (with-noted-errors ("editor-page-description:format")
+                        (base:document-format-label document))
+              :modified (with-noted-errors ("editor-page-description:modified")
+                          (base:document-modified-p document)))))))
 
 (defun current-page-persona (frame)
   "按当前编辑页推一个默认身份（见 EIKONAL.CHAT 的 CHAT-PERSONA-FOR-PATH）。
@@ -147,14 +135,14 @@ line view 用一个只读 wrapper session 显示同一份 document（`MAKE-READ-
          (document (and session (base:session-document session))))
     (cond
       ((typep document 'base:buffer)
-       (when (base:buffer-modified-p document)
+       (when (base:document-modified-p document)
          (let ((text (buffer-ai-text document)))
            (when (plusp (length (string-trim '(#\Space #\Tab #\Newline #\Return)
                                              text)))
              (values text (current-page-label document))))))
-      ((typep document 'base:tree-document)
+      (document
        (when (with-noted-errors ("current-page-context:modified")
-               (base:tree-document-modified-p document))
+               (base:document-modified-p document))
          (let ((text (with-noted-errors ("current-page-context:serialize")
                        (base:session-serialize session))))
            (when (and text

@@ -960,7 +960,7 @@ def fix_counts(files):
     status = status_path.read_text(encoding="utf-8")
     new_status = re.sub(
         r"`--full` 跑 \d+ 个（\d+ 个 `\.lisp` \+ \d+ 个 `\.sh`）",
-        f"`--full` 跑 {gate} 个（{lisp - 3} 个 `.lisp` + {shell} 个 `.sh`）",
+        f"`--full` 跑 {gate} 个（{gate - shell} 个 `.lisp` + {shell} 个 `.sh`）",
         status)
     if new_status != status:
         status_path.write_text(new_status, encoding="utf-8")

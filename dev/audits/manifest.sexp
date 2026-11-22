@@ -18,6 +18,21 @@
            "code/base/file-io.lisp"
            "code/base/file-io-write.lisp")
    )
+  (:name document-shape
+   :reason "UD2：buffer/tree 后端的 document 形状对偶与块边界"
+   :paths (
+           "code/base/file-io-page.lisp"
+           "code/document/protocol-nodes.lisp"
+           "eikonal.eikon/node.lisp"
+           "eikonal.eikon/eikonal-document.lisp")
+   )
+  (:name eikon-roundtrip
+   :reason "UD2：scratch → .eikon → 重开 → 再存字节稳定"
+   :paths (
+           "code/base/file-io-page.lisp"
+           "code/base/file-io-write.lisp"
+           "eikonal.eikon/")
+   )
   (:name storage-boundary
    :reason "DS1 P4 后：GUI/base 零 cluffer 引用、text-editing 的 c: 上限为 0"
    :paths (

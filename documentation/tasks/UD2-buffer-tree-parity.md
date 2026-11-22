@@ -1,7 +1,8 @@
 # UD2 · buffer 与 tree 的存储对偶
 
-> 状态：**design**（2026-11-22 开，未开工）。UD1 的直接后继；前置工作
-> 「行内对象协议收口」已于 2026-11-22 完成（见 CHANGELOG 同日条目）。
+> 状态：**completed**（2026-11-22 完成；S1–S5 落地，两条新审计进场，结果见 §7.1）。
+> UD1 的直接后继；前置工作「行内对象协议收口」已于 2026-11-22 完成
+> （见 CHANGELOG 同日条目）。
 > 开窗口前先读 [../tasks/README.md](README.md) §0 与 §1.1 的规则。
 
 ## 1. 问题
@@ -86,3 +87,49 @@
 ## 7. 结果
 
 （未开工。开工后在这里写：改了哪些文件、跑过哪些命令与数字、遗留与阻塞。）
+
+### 7.1 结果（2026-11-22）
+
+**完成**。四条出口判据逐条：
+
+1. **同形状**：`EIKONAL.DOCUMENT:DOCUMENT-SHAPE` 是存储无关的规范投影
+   （合并相邻 text-run、富文本并进文本段、块递归、未知 kind 如实报出）。同一份扁平
+   页面在 tree 与 buffer 后端形状相等；块页面只有 tree 合法，buffer 由页面 codec
+   以 `BASE:DOCUMENT-PAGE-INCOMPATIBLE` 明确拒绝。审计
+   `check-document-shape`（32 项）覆盖空页面、相邻字符串、行首/行尾空行、只有换行、
+   行内公式、空字符串元素、富文本、块、嵌套块、codec 往返。
+2. **命令不分后端**：新增五个泛函数，命令层只问它们：
+   `DOCUMENT-MODIFIED-P` / `DOCUMENT-READ-ONLY`（含 setf）/
+   `DOCUMENT-SAVEABLE-P` / `DOCUMENT-SAVE` / `DOCUMENT-FORMAT-LABEL`。
+   `code/gui` 里 `tree-document` 的命中 **69 → 35**；剩下的是开窗/存盘/投影边界：
+   `files.lisp` 的 `open-tree-document-path` / `tree-document-load` /
+   `tree-document-format-p`、`main-surface.lisp` 的打开分派、`temporary-window.lisp`
+   的临时页状态、`gui.lisp` 的 `frame-main-surface-tree-document` 槽，以及
+   `editor-edit-apply.lisp` 的两处 `%tree-document-insert/replace`（tree 写路径保留
+   属性/注解的内部实现，不是命令分派）。`dired.lisp` / `autosave.lisp` 只剩
+   路径/快照边界的注释与调用。
+3. **往返稳定**：`check-eikon-roundtrip`（16 项）跑 scratch → `.eikon` → 重开（tree）
+   → 再存：字节级相同；覆盖行首/行尾空行、行内公式、纯文本、块页面、只读 header，
+   并断言重开后形状不变。
+4. **一套审计**：两条新审计已进 `dev/check-all.sh`（`--full` 148 项）、
+   `dev/audits/README.md` 索引与 `manifest.sexp` 映射；`check-document-model`、
+   `check-tree-editing`、eikon `make test`（20 / 82 / 23）保持绿。
+
+实现落点：
+
+- `code/base/file-io-page-codec.lisp`（新）：页面元素 ↔ 节点的唯一映射，
+  `DOCUMENT-BLOCK-CAPABLE-P`、`DOCUMENT-PAGE-INCOMPATIBLE` 明确拒绝；
+  `FILE-IO-PAGE.LISP` 的 `FRAGMENT-DOCUMENT-ELEMENTS` 改走同一分派。
+- `code/base/document-backend.lisp`（新）：五个后端无关泛函数 + buffer 方法；
+  tree 方法在 `TREE-DOCUMENT.LISP`。
+- `eikonal.eikon/node.lisp`：删掉本包重复的桥，转发到核心；`eikon-document-form`
+  走 `BASE:DOCUMENT-PAGE-FORM`。
+- `code/rich-text/rich-text.lisp`：补 `DOCUMENT-OBJECT-PLAIN-TEXT`，
+  富文本在形状里与文本同形。
+- `code/base/file-io-write.lisp`：`DOCUMENT-SAVE` 的 buffer 方法（原
+  `WRITE-BUFFER-TO-PATH` 的语义）。
+- 拆文件是 file-size 棘轮要求：`document-session.lisp` 21 defs、
+  `file-io-page.lisp` 17 defs，新文件分别 11 / 12 defs，均 ≤25。
+
+遗留（明确不做，见 §3）：没有合并 `text-buffer` 与 `tree-document` 两个类；
+`DOCUMENT-POSITION` 未动；富文本的属性（粗体/颜色）不参与形状比较，形状只比内容。

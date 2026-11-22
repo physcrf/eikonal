@@ -14,12 +14,12 @@
   (let* ((document (base:session-document session))
          (read-only (not (base:page-read-only-p session))))
     (cond
-      ((typep document 'base:tree-document)
-       (setf (base:tree-document-read-only-p document) read-only))
       ((typep document 'base:buffer)
        (unless (eq read-only (base:buffer-read-only-p document))
          (base:toggle-minor-mode document base:read-only-mode))
-       (setf (base:buffer-read-only-p document) read-only))
+       (setf (base:document-read-only document) read-only))
+      ((base:document-saveable-p document)
+       (setf (base:document-read-only document) read-only))
       (t
        (error "这一页没有可翻转的只读状态：~a" (type-of document))))
     (setf (base:session-read-only-p session) read-only)
@@ -35,8 +35,7 @@
          (buffer (or (and (typep document 'base:buffer) document)
                      (current-buffer))))
     (cond
-      ((and session (or (typep document 'base:tree-document)
-                        (typep document 'base:buffer)))
+      ((and session (base:document-saveable-p document))
        (let* ((frame eikonal.clim:*application-frame*)
               (read-only (toggle-session-read-only session)))
          ;; line view：SESSION 是显示用的只读 wrapper，原编辑 session 还挂在 frame 上。
@@ -53,8 +52,7 @@
              (with-noted-errors ("toggle-read-only:sync-command-table")
                (document-surface-sync-command-table frame))))
          (mini:display-message "~a：~:[可写~;只读~]"
-                               (or (and (typep document 'base:tree-document)
-                                        (base:document-pathname document))
+                               (or (base:document-pathname document)
                                    (and buffer
                                         (handler-case (utils:name buffer)
                                           (error () nil)))

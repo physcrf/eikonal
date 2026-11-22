@@ -85,25 +85,14 @@ RICH-TEXT 对象。保存时不能把这个对象原样写出去：用户可能�
 这是 **document 层**的序列化，不是某个存储后端的：节点给出文本与行内对象，扩展认领
 （:PRESENTATION）的注解合回扩展自己的对象。纯文本缓冲区没有这种注解，于是就是退化的
 document —— 只有文本 run 与它们之间的 `:LINE`。扩展不认领的注解（语法颜色、诊断）
-是视图状态，不写出去。"
-  (let ((elements '())
-        (annotations (doc:document-fragment-annotations fragment)))
-    (labels ((emit (element)
-               (push element elements)))
-      (loop for node in (doc:document-fragment-nodes fragment)
-            for index from 0
-            do (case (doc:node-kind node)
-                 (:text
-                  ;; %TEXT-RUN-ELEMENTS already answers in document order; ELEMENTS
-                  ;; is the reversed accumulator NREVERSE turns around at the end,
-                  ;; so push them in that same order.
-                  (dolist (element (%text-run-elements node index annotations))
-                    (emit element)))
-                 (:line-break (emit :line))
-                 (:inline-object (emit (doc:node-object node)))
-                 (t (error "写不进 .eikon 的节点类型：~s。"
-                           (doc:node-kind node))))))
-    (nreverse elements)))
+是视图状态，不写出去。
+
+块节点也走同一条投影（见 DOCUMENT-NODE-PAGE-ELEMENTS）：块内没有注解位置，文本直接
+成字符串。所以片段里有块时不再报错。"
+  (let ((annotations (doc:document-fragment-annotations fragment)))
+    (loop for node in (doc:document-fragment-nodes fragment)
+          for index from 0
+          append (document-node-page-elements node index annotations))))
 
 (defun text-run-elements (node index annotations)
   "一个 text-run 顶层节点的页面元素；富文本把 :PRESENTATION 合回对象。
@@ -232,4 +221,3 @@ MAKE-BLOCK-PAGE 构造，其余是对象，交给 DOCUMENT-VALUE-FORM。"
 DOCUMENT 是一串文档元素（DOCUMENT-OF-BUFFER 的返回值）。写进文件的是它，比「改没改」
 用的也是它 —— 所以「同一份正文 → 同一个形式」这件事由它保证。"
   (cons 'document (mapcar #'element-form document)))
-

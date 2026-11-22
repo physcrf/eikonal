@@ -123,3 +123,67 @@ bridge between the page format (EIKONAL.BASE:document) and the node sequence."
         ((eq element :line) (make-line-break))
         (t (make-inline-object element))))
 
+
+;;; ---------------------------------------------------------------------------
+;;; 形状（UD2）：存储无关的规范投影
+;;; ---------------------------------------------------------------------------
+
+(defun document-shape (document)
+  "A storage-independent canonical shape for DOCUMENT.
+
+The answer is a list of node descriptors in document order:
+
+  (:text \"…\")                    one text segment; adjacent text runs merge
+  :line-break                     a line break
+  (:inline-object KIND)           an inline object, by registered kind
+  (:block KIND (CHILD…))          a block with the same shape for its children
+
+JSON-serializable and EQUAL-comparable, so an audit can compare the SAME page
+read through different storage backends (`text-buffer` vs `tree-document`).
+Merging adjacent text runs is part of the normalization: storage is allowed to
+split a paragraph into several runs, and that is not a shape difference.  Empty
+runs never appear (the document constructor drops them)."
+  (labels ((walk (nodes)
+             (let ((parts '())
+                   (pending ""))
+               (labels ((flush-text ()
+                          (when (plusp (length pending))
+                            (push (list :text pending) parts)
+                            (setf pending ""))))
+                 (dolist (node nodes)
+                   (let ((kind (node-kind node)))
+                     (cond
+                       ((eq kind :text)
+                        (setf pending
+                              (concatenate 'string pending (node-text node))))
+                       ((and (eq kind :inline-object)
+                             (eq (document-object-kind (node-object node))
+                                 :rich-text))
+                        ;; Rich text's CONTENT is just text: the tree backend
+                        ;; stores it as an object, the buffer backend as
+                        ;; characters + :PRESENTATION.  Shape compares content,
+                        ;; not storage, so it joins the adjacent text segment.
+                        (setf pending
+                              (concatenate 'string pending
+                                           (document-object-plain-text
+                                            (node-object node)))))
+                       (t
+                        (flush-text)
+                        (case kind
+                          (:line-break (push :line-break parts))
+                          (:inline-object
+                           (push (list :inline-object
+                                       (document-object-kind (node-object node)))
+                                 parts))
+                          (:block
+                           (push (list :block
+                                       (node-block-kind node)
+                                       (walk (node-children node)))
+                                 parts))
+                          (t
+                           ;; Report unknown kinds too; otherwise a storage
+                           ;; difference would be silently swallowed.
+                           (push (list kind) parts)))))))
+                 (flush-text)
+                 (nreverse parts)))))
+    (walk (coerce (document-nodes document) 'list))))

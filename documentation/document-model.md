@@ -82,6 +82,25 @@
   插入/删除/替换直接落到 document 事务，没有第二层适配。tree document（`.md` /
   `.eikon`）同样是节点即存储。
 
+#### 2.1.1 两种存储，一种形状（UD2，2026-11-22）
+
+| 问题 | 唯一答案 |
+| --- | --- |
+| 「这一页有没有块」 | `DOCUMENT-BLOCK-CAPABLE-P`：`text-document` / `text-buffer` 不能放块；`tree-document` / `simple-document` 能 |
+| 页面装不下时怎么办 | 页面 codec 报 `DOCUMENT-PAGE-INCOMPATIBLE`，在插入之前拒绝，缓冲区一个节点都不动 |
+| 页面元素 ↔ 节点 | `DOCUMENT-NODE-FROM-PAGE-ELEMENT` / `DOCUMENT-NODE-PAGE-ELEMENTS`（`code/base/file-io-page-codec.lisp`）；eikon 包不再有自己的桥 |
+| 形状怎么比 | `EIKONAL.DOCUMENT:DOCUMENT-SHAPE`：合并相邻 text-run、富文本并进文本段、块递归、未知 kind 如实报出 |
+| 改没改 / 只读 / 存盘 / 格式名 | `DOCUMENT-MODIFIED-P` / `DOCUMENT-READ-ONLY` / `DOCUMENT-SAVEABLE-P` / `DOCUMENT-SAVE` / `DOCUMENT-FORMAT-LABEL`；命令层不问具体类 |
+
+**「行」只有一个定义**：`line-break` 是唯一换行节点。`text-buffer` 的行索引是
+**视图/定位用的缓存**（一个缓存行 = 相邻文本 run 之间最多一个 `line-break`），
+不是第二个内容真相；`.eikon` 页面里的 `:LINE` 就是 `line-break` 的序列化。
+行内对象、块（在支持块的存储里）都不改变这条定义。
+
+**同形状的边界**：形状只比内容（节点种类、顺序、文本；对象只比 kind），
+不比属性（富文本的 `:BOLD`、公式的 `:STYLE` 不参与）。块页面只有 tree 合法；
+把块页面插进 text-buffer 是**明确拒绝**，不是「悄悄摊平」。
+
 ### 2.2 节点
 
 节点类型：

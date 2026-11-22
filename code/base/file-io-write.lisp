@@ -103,3 +103,33 @@ untouched."
       (error (condition)
         (ignore-errors (delete-file temporary))
         (error condition)))))
+
+;;; ---------------------------------------------------------------------------
+;;; 后端无关的保存（UD2）：buffer 一侧的方法
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 这一段原来长在界面层的 WRITE-BUFFER-TO-PATH 里；命令层为了同时保存 tree 与
+;;; buffer 写了两支 TYPEP。语义（钩子、原子写、写盘时间、改动归零）与那里一样，
+;;; 只是现在由 `DOCUMENT-SAVE` 统一分派。
+
+(defun %write-buffer-document-to-stream (buffer path stream)
+  "把 BUFFER 按 PATH 的后缀选定的格式写进 STREAM。编码失败在关流之前抛。"
+  (if (eq (file-format-for-path path) :document)
+      (write-document-to-stream buffer stream)
+      (write-buffer-to-stream buffer stream)))
+
+(defmethod document-save ((document buffer) &optional path)
+  (let ((path (pathname (or path (buffer-filepath document)))))
+    (unless path
+      (error "这个缓冲区没有保存路径。"))
+    (run-hook-for-buffer before-save-hook document document path)
+    (call-with-atomic-output-file
+     path
+     (lambda (out) (%write-buffer-document-to-stream document path out)))
+    (setf (buffer-filepath document) path
+          (buffer-file-write-time document) (file-write-date path)
+          (buffer-file-saved-p document) t
+          (buffer-file-format document) (file-format-for-path path))
+    (note-buffer-saved document)
+    (run-hook-for-buffer after-save-hook document document path)
+    path))

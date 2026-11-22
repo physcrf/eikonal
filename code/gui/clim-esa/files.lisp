@@ -269,8 +269,8 @@ AI 工具或别的编辑器改了盘上的文件时，这里为真；保存前�
   ;; 走「重新装一次」：新 document、干净撤销历史、光标回开头。
   (let* ((session (handler-case (current-document-session) (error () nil)))
          (document (and session (base:session-document session))))
-    (when (and document (typep document 'base:tree-document))
-      (let ((path (base:tree-document-path document)))
+    (when (and document (not (typep document 'base:buffer)))
+      (let ((path (base:document-pathname document)))
         (cond
           ((null path)
            (mini:display-message "这份文档没有对应的文件"))
@@ -381,7 +381,7 @@ MAKE-FILE-BUFFER，正文是真读进来的。"
 
 (defun tree-document-session-read-only-p (path document)
   "打开 tree 文档时的只读门：页面 header 或文件权限。"
-  (or (base:tree-document-read-only-p document)
+  (or (base:document-read-only document)
       (not (file-writable-p path))))
 
 (defun open-tree-document-path (path)

@@ -38,9 +38,10 @@ file-size 棘轮恢复、full 真跑过当前代码（146/146，307s，0 重跑�
 [../archive/2026-11-GC1-gui-batch-closeout.md](../archive/2026-11-GC1-gui-batch-closeout.md)
 §7。**新功能/新 GUI 修复可以排在 GC1 之后开窗**；同一时间仍只让一个窗口改它拥有的文件。
 
-**UD2 已登记、未开工**（design）：buffer 与 tree 两种存储对同一份页面要投影出同一种
-document 形状，命令层不再按后端分支；见 [UD2-buffer-tree-parity.md](UD2-buffer-tree-parity.md)。
-它的前置 UD2-S0（行内对象协议收口）已于 2026-11-22 落地，不在任务文件里单独占窗口。
+**UD2 已完成**（completed，2026-11-22，待 full 复跑后归档）：buffer 与 tree 两种存储
+对同一份页面投影出同一种 document 形状，命令层不再按后端分支；两条新审计
+（`check-document-shape` 32 项、`check-eikon-roundtrip` 16 项）已进场。结果见
+[UD2-buffer-tree-parity.md](UD2-buffer-tree-parity.md) §7.1。
 
 **MI1 已登记、未开工**（design）：数学输入层从「字符串解析器」改为「部分结构 +
 显式结构命令 + 增量编辑」；TeXmacs 的分数入口是 `M-f`，不是 `a/`。见
@@ -60,7 +61,7 @@ D0–D5 落地，`check-eval-frame` 与 `check-eval-agent` 进门禁，`dev/repl
 
 | 序号 | 窗口 | 状态 | 出口判据 | 文件所有权 |
 | --- | --- | --- | --- | --- |
-| UD2 | buffer / tree 存储对偶 | design | [UD2](UD2-buffer-tree-parity.md) §2 的四条 | `code/document/*`、`eikonal.eikon/*`、`code/gui/clim-esa/document-surface*`；同一时间一个窗口 |
+| UD2 | buffer / tree 存储对偶 | completed（待 full/归档） | [UD2](UD2-buffer-tree-parity.md) §2 的四条 | `code/document/*`、`eikonal.eikon/*`、`code/gui/clim-esa/document-surface*`；同一时间一个窗口 |
 | MI1 | 数学输入层（TeXmacs 式） | design（未开工） | [MI1](MI1-math-input.md) §2 的八条 | `eikonal.math/{structure,input-mode,formula,formula-nodes}.lisp`、`eikonal.math/tests/*`、`eikonal.eikon/commands.lisp`、`code/gui/clim-esa/document*`（Esc/Delete/选区）；同一时间一个窗口 |
 
 ### 1.1 窗口规则

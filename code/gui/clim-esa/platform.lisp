@@ -201,11 +201,8 @@ BUFFER 用页面形式跟落盘那份比（`BUFFER-MODIFIED-P`）；tree documen
 以前这里只调 `BUFFER-MODIFIED-P`：它只接受 buffer，tree document 进来会报错，又被
 `IGNORE-ERRORS` 吞成 NIL —— `editor-document` 工具于是对 `.eikon` 页面永远报「未保存
 NIL」，哪怕刚改过。"
-  (cond ((typep document 'base:buffer)
-         (not (null (with-noted-errors ("platform-document-modified-p:204") (base:buffer-modified-p document)))))
-        ((typep document 'base:tree-document)
-         (not (null (with-noted-errors ("platform-document-modified-p:206") (base:tree-document-modified-p document)))))
-        (t nil)))
+  (not (null (with-noted-errors ("platform-document-modified-p:204")
+               (base:document-modified-p document)))))
 
 (defun platform-document-summary (document &key (full nil) (limit 200))
   "DOCUMENT 的摘要：节点数、按 kind 的计数、对象数、revision、脏标记。

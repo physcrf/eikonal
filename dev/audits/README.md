@@ -1,7 +1,7 @@
-> 2026-11-21。共 148 个 `check-*.lisp` + 2 个 `check-*.sh`；`--full` 跑其中 146 个核心审计，
+> 2026-11-21。共 150 个 `check-*.lisp` + 2 个 `check-*.sh`；`--full` 跑其中 148 个核心审计，
 > `check-package-workspace`、`check-eikon-cross`、`check-auto-load`、`check-package-api-boundary`
 > 由 `make packages` 调用；`check-font-metrics` / `check-glyph-dump` 有断言，也在 `--full` 里。
-> `--fast` 跳过 11 个慢/边缘审计（`slow-edge.txt`），保留 135 个核心审计；`--full` 仍跑全部。
+> `--fast` 跳过 11 个慢/边缘审计（`slow-edge.txt`），保留 137 个核心审计；`--full` 仍跑全部。
 > `--quick` 跑 21 个核心审计（`quick-core.txt`）：日常 `make check`，只收最近失败过的
 > 和保护当前改动面的，目标 60s 内；慢且从不失败的界面大审计留在 `--full`。
 > 数字会随开发变化，权威列表用 `ls check-*`。
@@ -32,7 +32,7 @@ sbcl --non-interactive --load check-document-model.lisp
 ../../dev/check-all.sh --changed=v0.4.1     # 与某个 tag/commit 比
 ```
 
-目前只映射了 20 条承重审计；改动没有命中任何映射时，脚本会打印未映射的文件并
+目前只映射了 22 条承重审计；改动没有命中任何映射时，脚本会打印未映射的文件并
 回落 `--full`（宁慢勿漏）。每次门禁（含非 `--full`）都会把每个审计的
 `name/exit/duration/checks/failures` 写进 `dev/gate-report.sexp`，失败也写，
 原子替换；该文件是 gitignore 的本地产物。成功的 `--full` 另存
@@ -45,7 +45,7 @@ sbcl --non-interactive --load check-document-model.lisp
 表里加一行。承重审计再在 `manifest.sexp` 的 `:audits` 里加路径映射；其余自动算
 未映射（`--changed` 会回落 `--full`）。三处对不上会被 `check-audit-contract` 拦下。
 
-## 审计索引（150 个脚本；`--full` 跑 146 个）
+## 审计索引（152 个脚本；`--full` 跑 148 个）
 
 | 审计 | 覆盖 |
 | --- | --- |
@@ -104,6 +104,8 @@ sbcl --non-interactive --load check-document-model.lisp
 | `check-document-page` | `.eikon` 页面序列化、富文本/公式/图片往返 |
 | `check-document-format-retire` | 包退役时按登记包摘掉 document-format |
 | `check-document-model` | 节点/位置/范围/注解/片段、缓冲区投影与写路径 |
+| `check-document-shape` | UD2：同一页面在 buffer/tree 后端的 `DOCUMENT-SHAPE` 对照；块只允许 tree、codec 明确拒绝；codec 往返同形 |
+| `check-eikon-roundtrip` | UD2：scratch → `.eikon` → 重开 → 再存字节稳定；空行/行内对象/块/只读 header |
 | `check-storage-boundary` | DS1 存储边界：GUI/base 零 cluffer 引用、text-editing 的 `c:` 上限为 0 |
 | `check-text-buffer` | DS1 P3：text-document 作存储的 buffer：建/填/写、modified、session 编辑/undo/redo、只读、元数据、对象报错、text.editing point/mark、100k 行 |
 | `check-edit-fuzz` | 离屏 surface 随机编辑 fuzz：10k 事件 × 3 seed 无未处理条件、存盘/重载逐字节一致（Q1-A4） |

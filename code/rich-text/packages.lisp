@@ -45,7 +45,8 @@
                 #:buffer-line-width)
 
   (:import-from #:eikonal.document
-                #:rich-text-object)
+                #:rich-text-object
+                #:document-object-plain-text)
 
   (:export
    #:insert-document-object
@@ -60,6 +61,7 @@
    #:inline-object-p
    #:inline-object-metrics
    #:draw-inline-object
+   #:document-object-plain-text
    #:add-decoration
    #:buffer-decorations
    #:decoration-attributes

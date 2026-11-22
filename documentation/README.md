@@ -91,10 +91,10 @@ full 真跑过当前代码（146/146，307s，0 重跑）；归档前 quick 21/2
 冒烟通过。范围、结果与验收见
 [archive/2026-11-GC1-gui-batch-closeout.md](archive/2026-11-GC1-gui-batch-closeout.md)。
 
-**UD2（design，未开工）**：buffer 与 tree 两种存储对同一份 `.eikon` 页面要投影出同一种
-document 形状，命令层不再按后端分支；范围、阶段与验收见
-[tasks/UD2-buffer-tree-parity.md](tasks/UD2-buffer-tree-parity.md)。前置的行内对象协议
-收口已于 2026-11-22 落地。
+**UD2（completed，2026-11-22）**：buffer 与 tree 两种存储对同一份 `.eikon` 页面投影出
+同一种 document 形状，命令层不再按后端分支；页面元素 ↔ 节点一套映射，两条新审计
+（`check-document-shape` / `check-eikon-roundtrip`）已进场。结果见
+[tasks/UD2-buffer-tree-parity.md](tasks/UD2-buffer-tree-parity.md) §7.1。
 
 **MI1（design，未开工）**：数学输入层从「完整字符串解析器」改为部分结构 + 显式结构
 命令 + 增量编辑；TeXmacs 的分数入口是 `M-f`（不是 `a/`）。范围、阶段与验收见

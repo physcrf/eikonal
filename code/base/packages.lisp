@@ -184,6 +184,19 @@
    #:tree-document-save-as
    #:make-block-page
    #:block-page-element-p
+   #:page-elements-with-blocks-p
+   ;; UD2 unified page codec: one mapping between page elements and nodes.
+   #:document-node-from-page-element
+   #:document-nodes-from-page-elements
+   #:document-from-page
+   #:document-node-page-elements
+   #:document-block-child-elements
+   #:document-page-elements
+   #:document-page-form
+   #:document-block-capable-p
+   #:document-accepts-page-elements-p
+   #:ensure-document-accepts-page-elements
+   #:document-page-incompatible
    ;; Public page-codec surface (the eikon package uses it for its own format):
    #:make-document-page
    #:document-elements
@@ -223,6 +236,12 @@
    #:document-pathname
    #:document-chat-anchor-override
    #:session-pathname
+   ;; UD2: backend-independent document operations (modified/read-only/save/format).
+   #:document-modified-p
+   #:document-read-only
+   #:document-saveable-p
+   #:document-save
+   #:document-format-label
    #:session-edit
    #:session-undo
    #:session-redo

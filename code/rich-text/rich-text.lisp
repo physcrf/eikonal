@@ -12,6 +12,10 @@
 one is the characters plus a decoration over them; this is the object a document
 is written with and the object a command points at."))
 
+(defmethod api:document-object-plain-text ((object rich-text))
+  "富文本的文本投影就是它自己的字符；`:TEXT` 与富文本在 document 形状里因此同形。"
+  (rich-text-text object))
+
 (defmethod print-object ((object rich-text) stream)
   (print-unreadable-object (object stream :type t)
     (format stream "~s~@[ ~s~]"

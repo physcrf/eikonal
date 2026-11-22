@@ -9,6 +9,8 @@
                ;; DOCUMENT-OPERATION-NOT-ALLOWED 要继承它，所以排在前面。
                (:file "conditions")
                (:file "buffer")
+               ;; UD2: backend-independent document operations (size-ratchet split).
+               (:file "document-backend")
                ;; 定义来源：模式/扩展的注册表要记「这个定义从哪来」。
                (:file "source")
                ;; 钩子：模式钩子、minor 开关钩子都建在它上面，所以排在 MODE 前面。
@@ -83,6 +85,8 @@
                ;; 文件的读与写：正文怎么取、改没改，以及页面（:DOCUMENT）的编解码。
                (:file "file-io")
                (:file "file-io-page")
+               ;; UD2: page elements <-> nodes, one mapping (size-ratchet split).
+               (:file "file-io-page-codec")
                (:file "file-io-scan")
                (:file "file-io-foreign")
                (:file "file-io-read")

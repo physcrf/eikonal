@@ -107,6 +107,10 @@ A string may itself contain line breaks; those count as lines too (see
 INSERT-CHARACTERS), so the first value is the number of visual lines the caller
 added, not just the number of `:line` elements."
   (base:check-buffer-writable buffer)
+  ;; UD2: the page codec's capability gate.  A text-buffer's line index only knows
+  ;; text runs and line breaks, so it cannot hold a block; reject that here instead
+  ;; of letting BLOCK fall into a generic "no method" error with no restart.
+  (base:ensure-document-accepts-page-elements buffer objects)
   (let ((cursor (or cursor (eikonal.text.editing:point buffer)))
         (lines 0)
         (objects-count 0))

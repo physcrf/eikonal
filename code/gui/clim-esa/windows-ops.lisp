@@ -25,8 +25,7 @@
 T8d-2：新块**直接**造 surface（不再先造 text-pane + fundamental 视图再换掉）。"
   (let* ((old-session (document-surface-session window))
          (document (and old-session (base:session-document old-session))))
-    (unless (or (and document (typep document 'base:buffer))
-                (typep document 'base:tree-document))
+    (unless (and document (base:document-saveable-p document))
       (mini:display-message "这块 surface 没有可复制的 document")
       (return-from split-surface-window nil))
     (let* ((rack (frame-split-rack frame))

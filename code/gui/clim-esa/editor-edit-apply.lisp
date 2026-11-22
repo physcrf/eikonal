@@ -204,10 +204,10 @@ insertion point before the inserted text (the agent must not grab the cursor).
   (cond
     ((typep document 'base:buffer)
      (or (with-noted-errors ("%editor-document-name:189") (utils:name document)) "未命名缓冲区"))
-    ((typep document 'base:tree-document)
-     (let ((path (with-noted-errors ("%editor-document-name:191") (base:tree-document-path document))))
-       (if path (namestring path) "未命名文档")))
-    (t "文档")))
+    (t
+     (let ((path (with-noted-errors ("%editor-document-name:191")
+                   (base:document-pathname document))))
+       (if path (namestring path) "未命名文档")))))
 
 (defun %ensure-editor-edit-writable (document session)
   "EDITOR-EDIT 的只读门：与 SESSION-EDIT 共用 BASE:PAGE-READ-ONLY-P。
@@ -329,20 +329,18 @@ codes when refused.  An error inside the transaction rolls the whole batch back
               :ops (mapcar #'%editor-edit-op-report prepared)
               :undo-count 1
               :target :document
-              :modified (if (typep document 'base:tree-document)
-                            (not (null (with-noted-errors ("editor-apply-edit:298")
-                                         (base:tree-document-modified-p document))))
-                            (not (null (with-noted-errors ("editor-apply-edit:300")
-                                         (base:buffer-modified-p document))))))))))
+              :modified (not (null (with-noted-errors ("editor-apply-edit:298")
+                                    (base:document-modified-p document)))))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Target resolution: a buffer name/path, a tree document path, or the current page
 ;;; ---------------------------------------------------------------------------
 
-(defun %frame-tree-documents (frame)
+(defun %frame-page-documents (frame)
+  "FRAME 里能按路径指认的页面（tree document 与已落盘的缓冲区）。"
   (let ((documents '()))
     (flet ((add (document)
-             (when (typep document 'base:tree-document)
+             (when (base:document-saveable-p document)
                (pushnew document documents :test #'eq))))
       (add (with-noted-errors ("%frame-tree-documents:312") (frame-main-surface-tree-document frame)))
       (dolist (pane (cons (with-noted-errors ("%frame-tree-documents:313") (frame-main-surface-pane frame))
@@ -372,10 +370,10 @@ current editor page.  The chat input buffer is never a target.
      (or (and frame (editor-buffer-by-designator designator frame))
          (find-if (lambda (document)
                     (let ((path (with-noted-errors ("editor-edit-target:339")
-                                  (base:tree-document-path document))))
+                                  (base:document-pathname document))))
                       (and path
                            (or (string= designator (namestring path))
                                (string= designator (file-namestring path))))))
-                  (%frame-tree-documents frame))))
+                  (%frame-page-documents frame))))
     (t nil)))
 

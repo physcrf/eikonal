@@ -587,7 +587,7 @@ buffer 建 `:buffer` session（源码真相），document 建 `:tree` session。
 "
   (when (base:page-read-only-p session document)
     (error "~a 是只读页面，不能保存。"
-           (or (base:tree-document-path document) "文档"))))
+           (or (base:document-pathname document) "文档"))))
 
 (define-internal-command (com-document-editor-save
                           :name "Save document"
@@ -600,17 +600,17 @@ buffer 建 `:buffer` session（源码真相），document 建 `:tree` session。
     (when session
       (let ((document (base:session-document session)))
         (cond
-          ((typep document 'base:tree-document)
+          ((typep document 'base:buffer)
            (handler-case
-               (let ((path (progn (%ensure-page-saveable session document)
-                                  (base:tree-document-save document))))
+               (let ((path (save-buffer-file document)))
                  (document-surface-refresh frame)
                  (mini:display-message "已保存：~a" (namestring path)))
              (error (condition)
                (mini:display-message "存不了：~a" condition))))
-          ((typep document 'base:buffer)
+          ((base:document-saveable-p document)
            (handler-case
-               (let ((path (save-buffer-file document)))
+               (let ((path (progn (%ensure-page-saveable session document)
+                                  (base:document-save document))))
                  (document-surface-refresh frame)
                  (mini:display-message "已保存：~a" (namestring path)))
              (error (condition)
@@ -629,11 +629,11 @@ C-x C-w 的公共部分：命令层只负责读路径，写盘与名字由这里
   (let ((document (and session (base:session-document session))))
     (cond
       ((typep document 'base:buffer)
-       (write-buffer-to-path document path)
+       (base:document-save document path)
        path)
-      ((typep document 'base:tree-document)
+      ((base:document-saveable-p document)
        (%ensure-page-saveable session document)
-       (base:tree-document-save document path)
+       (base:document-save document path)
        path)
       (t nil))))
 
