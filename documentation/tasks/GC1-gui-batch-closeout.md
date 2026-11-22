@@ -1,6 +1,6 @@
 # GC1 · 开工前收口：GUI/公式批次与 full 门禁
 
-> 状态：**in-progress**（2026-11-22 开工；收口中，full 跑完后在 §7 写结果）。
+> 状态：**completed**（2026-11-22 完成，待真实窗口验收后归档）。
 > 这是「加功能 / 修 GUI bug」之前的收口窗口：先把当前三仓未提交的 GUI/公式批次落地、把 full 门禁恢复成真正跑过当前
 > 代码的绿，再开新窗口。开工前先读 [README.md](README.md) §0 与 §1.1 的规则。
 >
@@ -135,5 +135,31 @@ cd eikonal.eikon && sbcl --non-interactive --load tests/check-eikon-mode.lisp
 
 ## 7. 结果
 
-（未开工。开工后在下面写：收口前 `git diff --stat`、拆了哪些文件、full 的
-started/finished/selected/retried、三仓提交号、遗留与阻塞。）
+**已完成（2026-11-22）**。实际与登记方案的差异：`inline-object-move.lisp` 直接改名为
+`inline-object-keys.lisp`；文档面三个编辑键 helper 拆到 `document-surface-object-input.lisp`。
+
+拆文件（同一提交下调 allowlist，不抬上限）：
+
+- `inline-object.lisp` 320 行 / 32 defs -> **280 / 29**（allowlist 305/31 -> 280/29）；
+- `document-editor.lisp` **762 / 53**（allowlist 798/54 -> 762/53）；
+- `document-surface-commands.lisp` 27 defs -> **24**；新增
+  `document-surface-object-input.lisp`（3 defs）；keys 文件 6 defs。
+
+门禁与测试：
+
+- quick：**21/21**（20:18:56–20:19:53，57s，CHECK-ALL-OK）；
+- full：**146/146**（20:21:58–20:27:05，307s，0 失败 0 重跑）；
+  `doc-facts` 在不带 `EIKONAL_DOC_FACTS_ALLOW_STALE` 的情况下通过；
+- `check-style` 497 文件 0 问题；`file-size` OK（319 文件 / 7 allowlist）；
+  `api-manifest` 363（122/82/159）；
+- math `make test` 全过：`check-formula-input` 249、FiveAM 639；
+- eikon `make test` 全过：`check-eikon-format` 20、`check-eikon-mode` 82、
+  `check-eikon-surface` 23。
+
+三仓提交：
+
+- `eikonal` `6e28849f`（行内对象编辑协议、Enter、API v16、文档/任务）；
+- `eikonal.math` `95ef0f0`（公式光标回节点、reset-run、空公式盒、:style）；
+- `eikonal.eikon` `2f2ea2c`（C-m/C-M、模式名、测试）。
+
+遗留：真实窗口验收；验收通过后把本文件移进 `documentation/archive/` 并更新索引。

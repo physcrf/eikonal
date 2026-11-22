@@ -86,9 +86,9 @@
 
 ### 当前任务（待开工/进行中）
 
-**GC1（in-progress）**：收口当前 GUI/公式批次 —— 三仓未提交改动、file-size
-棘轮、full 报告新鲜度先落地，恢复一次真正跑过当前代码的 full 绿；新功能与新的 GUI
-修复排在它之后。范围、阶段与验收见
+**GC1（completed，待验收/归档）**：当前 GUI/公式批次已收口 —— 三仓提交、file-size
+棘轮恢复、full 真跑过当前代码（146/146，307s，0 重跑）；新功能与新的 GUI 修复可以
+开新窗口。范围、结果与验收见
 [tasks/GC1-gui-batch-closeout.md](tasks/GC1-gui-batch-closeout.md)。
 
 **UD2（design，未开工）**：buffer 与 tree 两种存储对同一份 `.eikon` 页面要投影出同一种
