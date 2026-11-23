@@ -5,6 +5,11 @@
 
 ## 未发布
 
+- **字符范围进 kill ring**（2026-11-23）：新增稳定面 `CLIPBOARD-PUSH-TEXT`；
+  math 的字符范围 copy/cut 在写私有文本剪贴板之外，把子串推进 kill ring，
+  文档 C-y 因此能粘出这段普通文本。
+- API 导出 371 → 372（130 / 82 / 160），分层表 v24，基线
+  `294C6A574D98064E`。
 - **document-position 内部坐标**（2026-11-23）：位置结构增加可选 `internal`
   （非负整数向量）。core 只负责相等/排序与传递，不理解段含义；公式把
   `path + offset` 编码进去。新增 `MAKE-DOCUMENT-POSITION` 的第三个可选参数与

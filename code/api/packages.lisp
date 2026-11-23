@@ -157,6 +157,7 @@
                 #:clipboard-current-inline-objects
                 #:clipboard-current-text
                 #:clipboard-push-inline-object
+                #:clipboard-push-text
                 #:kill-ring-origin
                 #:kill-ring-origin-p
                 #:make-kill-ring-origin
@@ -710,6 +711,7 @@
    #:clipboard-current-inline-objects
    #:clipboard-current-text
    #:clipboard-push-inline-object
+   #:clipboard-push-text
    #:insert-document
    #:buffer-text
    #:buffer-local-value

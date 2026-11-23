@@ -141,6 +141,7 @@
   clipboard-current-inline-objects
   clipboard-current-text
   clipboard-push-inline-object
+  clipboard-push-text
   insert-document
   buffer-text
   buffer-local-value

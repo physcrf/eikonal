@@ -153,6 +153,14 @@ itself, and CLIPBOARD-CURRENT-INLINE-OBJECTS can hand it back to the package."
     :nodes (list (doc:make-inline-object object))))
   object)
 
+(defun clipboard-push-text (text)
+  "Put TEXT on the kill ring as a text fragment; return TEXT.
+
+The text half of the clipboard bridge: a package that copied a character range
+can publish it for ordinary yank, not only keep it in a private clipboard."
+  (kill-ring-push text)
+  text)
+
 (defun clipboard-current-text (&optional (index 0))
   "The plain-text projection of kill-ring entry INDEX, or NIL.
 
