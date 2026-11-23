@@ -1,7 +1,7 @@
 # 链接系统（打开 / 跟随 / 编辑）设计与规划
 
-> 状态：P0–P2、P3（eikon 侧）、P4（导航/历史）已落地；Markdown 编辑链接与 face 收口
-> 未完成。最后核对：2026-11-12（§1 的旧 transcript 行按删除后修正）。
+> 状态：current（P0–P2、P3 eikon 侧、P4 导航/历史已落地；Markdown 编辑链接与 face
+> 收口未完成）。最后核对：2026-11-12（§1 的旧 transcript 行按删除后修正）。
 > 本文是链接系统的规划稿：现状、缺口、目标行为、分阶段落地与验收。
 > 当前能力与已知缺口以 [status.md](status.md) 为准；本文描述“要变成什么样”。
 > 相邻设计见 [document-model.md](document-model.md)（`link-object`）、

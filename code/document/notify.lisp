@@ -11,16 +11,17 @@
   (:method ((document t)) t))
 
 (defun note-document-change (document)
-  "Bump DOCUMENT's revision and tell its listeners.  Called once per edit, after
+  "Bump DOCUMENT's revision and tell its listeners.  Called once per commit, after
 the nodes and annotations are in place.
 
 A listener that signals does not fail the edit: the edit has already been applied
 and its undo entry recorded, so propagating would tell the caller “nothing
 changed” when it did.  The error is reported on *ERROR-OUTPUT* and the remaining
 listeners still run - otherwise one broken listener silently stops every later
-view from updating.  (Reentrancy has the same shape: a listener that tries to
-undo or open another transaction signals DOCUMENT-TRANSACTION-ERROR, which is
-reported and ignored the same way.)"
+view from updating.  (Reentrancy: a listener that tries to undo signals a plain
+error because the transaction is still open; opening a transaction on another
+document signals DOCUMENT-TRANSACTION-ERROR.  Both are reported and ignored the
+same way.)"
   (incf (document-revision document))
   (notify-document-listeners document))
 

@@ -313,7 +313,7 @@ kind 由对应包在加载时登记。
 
 ### 4.1 为什么是包
 
-核心只带 fundamental 视图与通用命令表；语言、对象类型和上层功能都可能拖进大批依赖。
+核心只带 document surface（text-buffer / tree document）与通用命令表；语言、对象类型和上层功能都可能拖进大批依赖。
 把「核心」与「某门语言/某类对象」分开，核心才能保持小、可构建、可审计。
 
 用户可见的单位是 **package**（和 Emacs 一样）：它有名字、版本、依赖、归档和安装目录。
@@ -373,9 +373,8 @@ kind 由对应包在加载时登记。
 都声明 `eikonal.api`；rich-text 已入核，直接依赖 editor.base / clim。公共 API
 已导出 inline-object、decoration、document 模型与 renderer 协议。
 
-**边界现状（2026-11-08）**：九个包的 `eikonal.base::` / `eikonal.editor.base::`
-双冒号为 0；单冒号只余 2 处放行的 `eikonal.base:document`（同名例外）。
-`check-package-api-boundary` 全绿（2026-11-08），`make packages` 全绿。
+**边界现状（2026-11-23）**：跨仓 `check-package-api-boundary` 已退役，`make packages`
+不再检查九个包的 `::`；测试里仍有 7 处 `eikonal.*.base::` 作为已知债保留。
 markdown 等包直接使用 `eikonal.document` 是 document 协议依赖，不算内部边界。
 
 **分层按个人工作室口径（2026-11-07 收缩）**：`:stable` 只覆盖被两个以上包共用、
@@ -421,7 +420,7 @@ ASDF，也不接管编译：
 | document 是唯一内容真相，GUI 是投影 | 对象、注解、顺序只有一份；面板只做 view + 命令 |
 | 格式是 codec，mode 是能力 | 在目标上，`.md` / `.eikon` 解析到同一套模型；不再为格式造第二套模型 |
 | kill ring 存 document-fragment | 连续节点 + 注解才是「复制一段文档」；纯文本只是投影 |
-| 先用适配器迁移 Cluffer/decorations | 不一次性重写编辑命令；每阶段保持审计通过 |
+| 先用适配器迁移 Cluffer/decorations（历史，DS1 P4 已删适配层） | 不一次性重写编辑命令；每阶段保持审计通过 |
 | 包用目录 + 清单 + ASDF | 清单可枚举/可审计，加载仍走成熟的 ASDF |
 | 包管理器只做分发层 | 版本/依赖/安装是 ASDF 不回答的问题；编译与加载仍交给成熟工具 |
 | 主题只做 face/变量，不做完整 UI | 绘制点按需接线；不为了“换肤”重写所有面板 |

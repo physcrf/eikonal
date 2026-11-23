@@ -368,7 +368,7 @@ demo-theme-1.0.0/
 | `M-x refresh-package-contents` | 重扫归档 |
 | `M-x install-package` | 读包名，装依赖，进 selected |
 | `M-x load-package` | 激活已安装/内置包（安装与加载分开） |
-| `M-x unload-package` | 摘运行时注册；有已加载的依赖者时拒绝（需 `:force`） |
+| `M-x unload-package` | 摘运行时注册；有已加载的依赖者时拒绝。M-x 入口不带 `:force`；要强制卸载用 Lisp 函数 `package-unload ... :force t` |
 | `M-x install-recommended-packages` | 安装 markdown/math/image/link/smex/eikon 推荐集 |
 | `M-x delete-installed-package` | 删除已安装包；有依赖者时拒绝 |
 | `M-x upgrade-package` | 升到归档最高版本 |

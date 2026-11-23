@@ -18,7 +18,8 @@
 - `focus-target.lisp`：`FOCUS-TARGET` 一次算出 KIND / PANE / PRESENT-PANE / COMMAND-TABLE /
   CARET-PANE / BUFFER / OWNER，其它访问器从它派生。**已经收掉了四处各自 `cond` 的旧写法。**
   OWNER 是 `:EDITOR` / `:CHAT-INPUT` / `:CHAT-TRANSCRIPT` / `:TEMPORARY` / `:HELP` /
-  `:COMPLETION`，`COM-FOCUS-ESCAPE` 只按它分派。临时窗口/帮助已经走
+  `:COMPLETION`，`COM-FOCUS-ESCAPE` 只按它分派；包级 handler 可在内置分派前拦截
+  （见 §4）。临时窗口/帮助已经走
   `PUSH-FOCUS-OWNER` / `POP-FOCUS-OWNER` 的显式栈；聊天焦点/补全仍由
   `FRAME-CHAT-FOCUS` 与浮层标志推导，尚未全部栈化。
 - `overlay-layer.lisp`：补全/帮助等逻辑浮层的 z-order 与 modal 焦点回退。
@@ -113,7 +114,11 @@ focus-owner
 
 ## 4. Esc 的优先级（已落地）
 
-`COM-FOCUS-ESCAPE` 按这个顺序，前一层存在就不落到下一层：
+`COM-FOCUS-ESCAPE` 按这个顺序，前一层存在就不落到下一层。
+**先跑包级 handler**：`*FOCUS-ESCAPE-HANDLERS*`（`REGISTER-FOCUS-ESCAPE-HANDLER`）
+在 `:EDITOR` 兜底分支里先于下面的内置顺序执行；返回非 NIL 就结束。公式焦点下
+math 注册的 handler 会先“离开公式”，所以第 8 层“编辑区 → 开/收聊天列”在公式里
+会被顶掉。
 
 1. 补全会话 → 取消补全；
 2. 帮助占满窗口 → 关帮助；

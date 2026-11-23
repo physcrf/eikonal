@@ -56,7 +56,9 @@
                (if mode (mode-name mode) "fundamental")
                (document-operation-unsupported-operation condition)))))
   (:documentation
-   "mode 允许、但这一阶段的 SESSION-EDIT 还没实现的操作（Phase A 只有文本操作）。
+   "mode 允许、但当前 session/backend 还没实现的操作。
+
+保留给未来的 backend 与少数未接的兼容操作；不是“Phase A 只有文本”那个早期状态。
 
 继承 EIKONAL.ERROR，于是命令循环会把它显示成一条消息，而不是让窗口卡住。"))
 

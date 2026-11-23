@@ -1,6 +1,6 @@
 # 软换行：断行机会在布局层，不在 document（C1 设计）
 
-> 状态：设计 + 第一/第二切片 + 视觉行命令（C-a / C-e / C-k）；CJK 禁则已落地。
+> 状态：design（第一/第二切片 + 视觉行命令 `C-a` / `C-e` / `C-k` 已落地；CJK 禁则已落地）。
 > 最后核对：2026-11-16。
 > 上位：[document-contract.md §6](document-contract.md)（「一行 = 一个节点」是**永久
 > 边界**）、[status.md §3.1](status.md)。

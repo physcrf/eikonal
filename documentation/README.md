@@ -1,6 +1,6 @@
 # eikonal 文档索引
 
-> 2026-11-21（DL1 归档、旧归档/历史打包后对账）。**先看定位，再看状态，最后按角色选文档。**
+> 2026-11-23（状态/索引/链接对齐；DL1 归档、旧归档/历史打包后对账）。**先看定位，再看状态，最后按角色选文档。**
 > 定位：eikonal 是**个人工作室**：作者 = 唯一用户 = 唯一维护者，不是对外平台
 > （[architecture.md §1.0](architecture.md) / §1.4）。历史阶段参考
 > [platform-roadmap.md](platform-roadmap.md)（2026-11-07 降级为个人排序）。
@@ -14,13 +14,11 @@
 > 主索引只列**当前有效**的文档；完成或过时的计划统一在
 > [archive/](archive/README.md)，更早的历史材料在 [history/](history/README.md)。
 >
-> **事实来源**：可数的当前事实（工具数 / API / 审计数 / 导出 / `ignore-errors`）由
-> [../tools/check-doc-facts.py](../tools/check-doc-facts.py) 在结构门禁里对账。
-> full 的数字写成显式一行「最近一次 full：**YYYY-MM-DD N/N**」：日期与计数和
-> 本地 dev/gate-report-full.sexp 对账；没有那份本地产物时打提示、不静默跳过。
-> 文档的「最后核对」只是这一页的编辑日，**不再**和 full 报告日期绑死。
-> 单独对账用 `make docs`（事实/链接/退役术语；全量门禁也跑）。易变的运行
-> 计数（连续绿天数、单次审计 checks）不写死，写“以脚本输出为准”。
+> **事实来源**：2026-11-23 起不再用 `check-doc-facts` 把计数/版本手抄进文档并对账；
+> 易变事实（工具数 / API / 审计数 / 导出）以源码与本地 `dev/gate-report*.sexp` 为准。
+> 文档的「最后核对」是这一页的编辑日；「最近一次 full」只在状态页保留一行，且不再
+> 和 full 报告日期绑死。手动跑 `make docs` 只检查链接与退役术语。易变的运行计数
+> （连续绿天数、单次审计 checks）不写死，写“以脚本输出为准”。
 > 0.2.0 与 0.3.x 的已完计划（T8、0.2.0 规划、迁移后缺口队列、LF1/ED1/EC1）统一在归档。
 
 ## 我该读哪篇
@@ -75,7 +73,7 @@
 | [dired.md](dired.md) | dired 目录编辑器：数据模型、键位、文件操作与阶段 | current |
 | [eikon-mode.md](eikon-mode.md) | `.eikon` 全量文档模式、格式 v3、嵌入文档；旧 `.eik` 已退役 | current |
 | [image.md](image.md) | 图片对象、位图/SVG 后端、缓存/尺寸/插入与 PDF 边界 | design（P0–P5 已落地，PDF 边界仍设计） |
-| [link-system.md](link-system.md) | 链接对象/文本链接、打开入口、点击/跟随、编辑与主题 | current |
+| [link-system.md](link-system.md) | 链接对象/文本链接、打开入口、点击/跟随、编辑与主题 | current（P0–P4 已落地；Markdown 编辑链接与 face 收口未完成） |
 | [soft-wrap.md](soft-wrap.md) | 软换行：断行机会、贪心规则、与行粒度的边界 | design（前两个切片已落地） |
 | [autosave.md](autosave.md) | 自动保存与崩溃恢复：范围、快照格式、恢复命令、边界 | current |
 | [formula-nodes.md](formula-nodes.md) | K1 公式节点写路径：设计与落地规划 | design（K1a–K1d 已落地，L5 另立） |
@@ -84,10 +82,10 @@
 
 任务状态与窗口规则见 [tasks/README.md](tasks/README.md)；这里只列入口。
 
-### 当前任务（待开工/进行中）
+### 最近任务（均已归档）
 
 **GC1（已归档，2026-11-22）**：GUI/公式批次收口 —— 三仓提交、file-size 棘轮恢复、
-full 真跑过当前代码（146/146，307s，0 重跑）；归档前 quick 21/21 复绿、真实窗口起窗
+full 当时 146/146（307s，0 重跑）；归档前旧 quick 21/21 复绿、真实窗口起窗
 冒烟通过。范围、结果与验收见
 [archive/2026-11-GC1-gui-batch-closeout.md](archive/2026-11-GC1-gui-batch-closeout.md)。
 

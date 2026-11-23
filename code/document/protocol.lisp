@@ -13,9 +13,11 @@
 ;;; OFFSET of node INDEX.  The gap at the end of a text run is written as the
 ;;; next node with offset 0, so the same gap has exactly one spelling: offsets
 ;;; are 0 <= OFFSET < length for a text run and always 0 for every other node
-;;; type.  Only TEXT-RUN nodes can be entered at all; a position inside a
-;;; LINE-BREAK or an INLINE-OBJECT is a DOCUMENT-BOUNDARY-ERROR.  This is what
-;;; keeps range slicing and annotation mapping unambiguous.
+;;; type.  Only TEXT-RUN nodes can be entered by INDEX+OFFSET; a position inside
+;;; a LINE-BREAK is a DOCUMENT-BOUNDARY-ERROR.  An INLINE-OBJECT may carry the
+;;; optional INTERNAL vector instead (2026-11-23): CORE only compares it, the
+;;; object interprets it.  This is what keeps range slicing and annotation
+;;; mapping unambiguous.
 ;;;
 ;;; Positions are gaps between nodes, but a position may also carry an offset
 ;;; inside a TEXT-RUN (2026-11-19).  DOCUMENT-INSERT / -DELETE / -REPLACE accept

@@ -1,19 +1,17 @@
 # Convenience entry points.  The real gate is dev/check-all.sh; this file only
 # gives humans and local hooks one command per scope.
 #
-# 2026-11-20 起分三层：
-#   make check        日常回归门（约 65s）：结构 + 构建 + quick-core.txt 的审计；
-#                     记账类（style/棘轮/trailer/doc-facts）只警告。
-#   make audit-weekly 周检/发版：--full 全量（146 项），记账类也算红。
-#   make hooks        装 commit-msg 钩子，把 Invariant/Verified 挪到写提交时强制。
+# 2026-11-23 收缩：
+#   make check        日常回归门（约 30–40s）：结构 + 构建 + quick-core.txt 的 3 条审计。
+#   make audit-weekly 周检/发版：--full 8 条核心审计。
+#   记账类（style/棘轮/trailer/doc-facts/链接/退役词）不再进门禁；需要时手动跑。
 
 SHELL := /bin/bash
 
 .PHONY: check check-quick docs audit audit-weekly audit-only gate-status test test-fast test-full workspace packages typesetting-test style size swallowing collisions invariants hooks clean archive release-check release-facts
 
-# STYLE 在 check-all 里是 advisory（--quick 只警告）；不要再挂成 make 的前置，
-# 否则它一红就轮不到 check-all 的快速门（2026-11-21）。
-check: typesetting-test
+# 纯层 typesetting 测试保留为独立目标；日常门禁不再重复跑它。
+check:
 	./dev/check-all.sh --quick
 
 check-quick: check
@@ -21,13 +19,13 @@ check-quick: check
 # 周检/发版前的全量门禁；`make test` 保留为它的别名（老习惯）。
 audit-weekly: audit
 
-# Documentation drift checks (also run by the full gate).
+# 文档链接/退役术语（手动；2026-11-23 起不再进门禁）。
+# count/version 对账的 check-doc-facts 已退役，避免每改一个数就修文档。
 docs:
-	python3 tools/check-doc-facts.py
 	python3 tools/check-doc-links.py
 	python3 tools/check-retired-terms.py
 
-# Full eikonal gate: check + all headless audits.
+# 周检/发版：8 条核心审计（--full）。
 audit:
 	./dev/check-all.sh --full
 

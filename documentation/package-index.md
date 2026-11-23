@@ -1,8 +1,7 @@
 # 包索引（九个同级 checkout）
 
-> 状态：current；最后核对：2026-11-23（九个包清单统一升到 0.8.0）。这张表**由清单驱动**：数据来自 `../eikonal.<名字>/eikonal-package.sexp`，
-> `tools/check-doc-facts.py` 会核对包名、目录、版本、API、系统与入口系统——改清单忘了
-> 改表会红。怎么写一个新包见 [extending.md](extending.md)；安装/运行时/归档见
+> 状态：current；最后核对：2026-11-23（九个包清单统一升到 0.8.0）。这张表**由清单驱动**：数据来自 `../eikonal.<名字>/eikonal-package.sexp`。
+> 2026-11-23 起 `check-doc-facts` 退役，表与清单手工对账——改清单记得改表。怎么写一个新包见 [extending.md](extending.md)；安装/运行时/归档见
 > [package-system.md](package-system.md)。
 
 **宿主 Lisp 模式不在本表**：`eikonal.lisp-mode` 是核心自带的系统（`code/lisp-mode/`），
@@ -27,16 +26,15 @@
 - **API**：包要求的最小运行时 API（清单 `:api-version`）。运行时 API 当前是 15
   （[status.md](status.md) §3.3）。比运行时大的清单会被拒绝加载。
 - **系统 / 入口系统**：`ebib` 是两个系统（核心 + UI），入口是 UI；其余包一个系统。
-- 九个包都以 `eikonal.api` 为入口；`eikonal.base::` / `eikonal.editor.base::`
-  双冒号为 0，单冒号只余 2 处放行的 `eikonal.base:document`（同名例外）；
-  `check-package-api-boundary` 全绿；document 节点协议直接
-  使用 `eikonal.document`（协议层，不算内部边界）；`.asd` 不再依赖
+- 九个包都以 `eikonal.api` 为入口。跨仓 `check-package-api-boundary` 已退役
+  （2026-11-23）；测试里仍有 7 处 `eikonal.*.base::` 作为已知债保留。document 节点
+  协议直接使用 `eikonal.document`（协议层，不算内部边界）；`.asd` 不再依赖
   `eikonal.base` / `eikonal.editor.base`。
 
 ## 门禁与安装
 
 ```sh
-make packages          # 九个包的测试 + check-package-api-boundary + 跨仓审计
+make packages          # 九个包的测试 + 跨仓审计
 ```
 
 安装位置：同级 checkout 默认**不加载**；包管理器安装到

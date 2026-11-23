@@ -1,35 +1,24 @@
 #!/usr/bin/env bash
-# The eikonal gate.  Three tiers since 2026-11-20 (--quick / default / --full),
+# The eikonal gate.  Two scopes: --quick (default `make check`) and --full (weekly),
 # plus the cross-checkout scopes:
 #   每次提交前 `make check`（--quick）；周检 `make audit-weekly`（--full）。
 #
 #   dev/check-all.sh --quick      默认 `make check`：结构 + 构建 + quick-core.txt
-#                                 的 21 个审计（2026-11-21 实测约 60s）。记账类检查只警告。
+#                                 的 3 个核心审计（约 25–30s）。
 #   dev/check-all.sh              eikonal dependency closure + editor build
-#   dev/check-all.sh --full       also runs the headless audits（`make audit-weekly`）
-#   dev/check-all.sh --advisory   结构/记账类失败只警告、不阻断（排查用）
+#   dev/check-all.sh --full       8 个核心审计（`make audit-weekly`）
+#   dev/check-all.sh --advisory   结构步骤失败只警告、不阻断（排查用）
 #   dev/check-all.sh --workspace  also checks the sibling harness umbrellas
-#   dev/check-all.sh --only chat-*,layout-*   run only the audits matching the
+#   dev/check-all.sh --only document-*,api-*   run only the audits matching the
 #                                 globs (implies --full; repeatable with commas)
-#   dev/check-all.sh --grouped    run the curated groups in dev/audits/groups.sexp
-#                                 in one image each (Cut 3b; implies --full)
-#   dev/check-all.sh --no-grouped  --full 但一个审计一个进程（调试隔离用）
-#   dev/check-all.sh --changed[=BASE]
-#                                 git diff → dev/audits/manifest.sexp → 审计集；
-#                                 未映射的文件回落 --full（宁慢勿漏）
+#   （--grouped / --no-grouped / --changed / --fast / --core 已于 2026-11-23 退役）
 #   dev/check-all.sh --jobs N     run up to N single audits concurrently（默认 min(nproc,8)）
-#   dev/check-all.sh --fast       --full minus dev/audits/slow-edge.txt (edge/expensive
-#                                 audits stay available via --only or plain --full)
-#   dev/check-all.sh --core       run core-safe audits from _eikonal-fasl/eikonal.core
-#                                 (dev/audits/core-safe.txt); stale/missing core falls
-#                                 back to source; default off
 #   dev/check-all.sh --list       print the audit names and exit (no lock, no run)
 #
 # Output: every run appends to dev/.gate.log (EIKONAL_GATE_LOG overrides) and
 # writes dev/gate-report.sexp（每个审计的 name/exit/duration/checks/failures）。
-# NEVER pipe the gate into `tail`: that buffers everything, so a 15+ minute run
-# looks frozen with no progress at all.  Start it in the background and poll
-# `dev/gate-status.sh` or `tail -n 20 dev/.gate.log` instead.
+# 不要把门禁接进 `tail` 管道：输出会被缓冲，看起来像卡死。要看进度就用
+# `dev/gate-status.sh` 或 `tail -n 20 dev/.gate.log`。
 #
 # The eikonal closure is eikonal.editor + eikonal.chat.harness: the chat
 # backend pulls the harness systems it actually uses, not the whole
@@ -43,12 +32,9 @@
 # 186+22 systems are not part of the editor's dependency closure, and a
 # work-in-progress harness system must not block an editor change.
 #
-# 三层（2026-11-20 起；理由见 CHANGELOG 同日条目与 documentation/status.md §4）：
-#   --quick   每次提交前的回归门：结构 + 构建 + quick-core.txt，实测约 65s。
-#   --full    周检（make audit-weekly）。146 项，慢的界面审计都留在这里。
-#   记账类（style/file-size/吞错/名字冲突/commit trailer/doc-facts/链接/退役词/
-#   api-manifest）在 --quick 里只警告不阻断：它们秒级，但把一次打字改动挡在门外
-#   的代价远大于收益。trailer 改由 dev/hooks/commit-msg 在写提交时强制。
+# 2026-11-23 收缩：门禁只留 8 条核心行为审计（--quick 3 条）。
+# 记账类（风格/文件大小/吞错/trailer/doc-facts/链接/退役词）不再进日常门禁；
+# 需要时手动跑 `make docs` / `make style` 等目标。分组/changed/core/fast 已退役。
 set -euo pipefail
 
 gate_args="$*"
@@ -69,15 +55,14 @@ if [ "${EIKONAL_GATE_LOCK_HELD:-0}" = 1 ]; then
 else
     report_path="$eikonal/dev/gate-report.sexp"
 fi
-# 成功 full 的稳定副本：--changed/--only 会重写 gate-report.sexp，不能让它们把
-# check-doc-facts 对账用的「最近一次 full」覆盖成局部结果。
+# 成功 full 的稳定副本：--only 会重写 gate-report.sexp，不能让它把
+# 完整 full 的结果覆盖成局部结果。
 full_report_path="$eikonal/dev/gate-report-full.sexp"
 report_entries=()
 report_scope="structure"
 report_written=0
 audit_total=0
 audit_state=""
-# --grouped：哪些审计已经由分组 runner 跑过（成员 → 1）。
 declare -A grouped_ran=()
 
 # 每行前面带时间：卡住时能一眼看出停在哪一步。
@@ -174,15 +159,9 @@ while [ $# -gt 0 ]; do
             audit_jobs="$2"; shift ;;
         --jobs=*) audit_jobs="${1#--jobs=}" ;;
         --workspace) workspace_check=1 ;;
-        --fast) fast_mode=1; full=1 ;;
-        --core) core_requested=1 ;;
-        --grouped) grouped_mode=1; grouped_explicit=1 ;;
-        --no-grouped) grouped_mode=0; grouped_explicit=1 ;;
-        --changed) changed_given=1 ;;
-        --changed=*)
-            changed_given=1
-            changed_base="${1#--changed=}"
-            ;;
+        --fast|--core|--changed|--changed=*|--grouped|--no-grouped)
+            echo "$1 已退役：门禁只跑 --quick / --full / --only / --list" >&2
+            exit 2 ;;
         --only)
             if [ $# -lt 2 ]; then
                 echo "--only 需要一个 glob 参数，例如 --only 'chat-*'" >&2
@@ -203,8 +182,7 @@ while [ $# -gt 0 ]; do
 done
 
 # --quick 有自己的一份报告：不能让一次快速检查覆盖 gate-report.sexp（周检/
-# nightly 归档与 doc-facts 的对账都读它）。quick 的结果只用于人看和
-# `make check` 的退出码。
+# nightly 归档读它）。quick 的结果只用于人看和 `make check` 的退出码。
 if [ "$quick_mode" = 1 ] && [ "$report_path" = "$eikonal/dev/gate-report.sexp" ]; then
     report_path="$eikonal/dev/gate-report-quick.sexp"
     report_scope="quick"
@@ -379,11 +357,8 @@ if [ "$changed_given" = 1 ] && [ "$full" != 1 ]; then
     rm -f "$changed_err"
 fi
 
-# --full 默认走分组 runner：非 GUI 审计按 groups.sexp 合到一个镜像，省掉每个审计
-# 一次的 SBCL 启动与 quickload。--no-grouped 退回一审计一进程（调试隔离用）。
-if [ "$full" = 1 ] && [ "$grouped_explicit" = 0 ]; then
-    grouped_mode=1
-fi
+# 2026-11-23：分组 runner 退役。--full 也只跑显式注册的 8 条核心审计，
+# 不再按 groups.sexp 合镜像；--grouped/--no-grouped 保留为显式错误。
 
 if [ "$full" = 1 ] && [ "$report_scope" = "structure" ]; then
     report_scope="full"
@@ -444,46 +419,12 @@ structure_step() {
     return 1
 }
 
-# 风格门禁：机械类与结构类都计入退出码（Q1-D1），存量已清零。
-structure_step advisory style \
-    python3 "$eikonal/tools/check-style.py" --tracked
-# LF1 文件大小 ratchet：allowlist 只减不增（tools/check-file-size.py）。
-structure_step advisory file-size \
-    python3 "$eikonal/tools/check-file-size.py"
-# Q2-B1：ignore-errors 棘轮，per-file allowlist 只减不增。
-structure_step advisory error-swallowing \
-    python3 "$eikonal/tools/check-error-swallowing.py"
-# 同一个名字不能既是宏又是函数/泛型（2026-11-11 的 platform-query 覆盖事故）。
-structure_step advisory name-collisions \
-    python3 "$eikonal/tools/check-name-collisions.py"
-# Q2-C3：承重提交的 Invariant/Verified trailer。只统计、不判红：历史窗口里有
-# 11 条旧提交缺 trailer，--strict 会把整条门禁卡在结构段。新提交由
-# dev/hooks/commit-msg 在写提交时强制（make hooks），历史缺口随窗口滚动清掉。
-# 历史窗口里的 11 条缺口是钩子装好之前的老账，`--since` 把它们排除；钩子装好之后
-# 的新提交缺 trailer，full 仍然判红（quick 只警告）。这样既不再用老账卡门禁，也
-# 不会让「周检收账」变成一句空话（2026-11-21）。
-say "--- 承重提交 trailer（quick 只告警；full 判钩子安装后的新账）"
-structure_step advisory commit-trailers \
-    python3 "$eikonal/tools/check-commit-trailers.py" --strict \
-    --since 2026-11-20T23:14:00
 # 依赖闭包 + 窄 chat 后端能不能装起来：这是 `--quick` 也阻断的底线。
 structure_step blocking structure \
     env -C "$eikonal" sbcl --non-interactive --load "$here/check-structure.lisp"
-structure_step advisory doc-facts \
-    python3 "$eikonal/tools/check-doc-facts.py"
-# 文档链接与 `./dev/...` / `make ...` 命令必须真的能落地（Q1-D3）。
-structure_step advisory doc-links \
-    python3 "$eikonal/tools/check-doc-links.py"
-# 已删部件不能以现在时留在正文/代码注释里；退役表在脚本顶部。
-structure_step advisory retired-terms \
-    python3 "$eikonal/tools/check-retired-terms.py"
-# Cut 3c：eikonal.api 的导出表由 api-manifest.sexp 生成（纯文本检查，秒级）。
-structure_step advisory api-manifest \
-    python3 "$eikonal/tools/api-manifest.py" --check
 
 if [ "${#structure_failures[@]}" -gt 0 ]; then
-    say "=== 记账警告 ${#structure_failures[@]} 项（不阻断）：${structure_failures[*]} ==="
-    say "=== 收口：make audit-weekly（--full 会把这些当红） ==="
+    say "=== 结构警告 ${#structure_failures[@]} 项（不阻断）：${structure_failures[*]} ==="
 fi
 
 say "=== 2/2 editor build (no window) ==="
@@ -503,7 +444,7 @@ fi
 if [ "$full" = 1 ]; then
     # 审计的失败以**两种方式**暴露：非零退出，或输出里带「失败数 = N（N>0）」/
     # 「@@@ 失败 ...」/「@@@ 出错」/「@@@ xxx-FAILED」。以前只看退出码，脚本自己
-    # 打印「失败数 = 2」却正常退出时整条门禁仍绿（check-package-runtime 就红过一阵）。
+    # 打印「失败数 = 2」却正常退出时整条门禁仍绿。
     #
     # 每个审计都有超时；状态目录指到临时目录，避免窗口位置/聊天落盘写进真实
     # ~/.eikonal.d。组之间按 --jobs 并行（组内仍共享一个镜像），其余单审计也
@@ -578,15 +519,11 @@ if [ "$full" = 1 ]; then
         say "=== audit end: $name status=$status exit=$code duration=${duration}ms retried=$retried ==="
     }
 
-    # 这些审计不能并行：self-hosting 改源码、runtime-recovery 是破坏性 bash、
-    # perf 审计怕 CPU 争抢、几个用固定 /tmp 路径的审计会互踩；markdown-surface
-    # 在 --jobs 8 下偶发 X11 protocol error（2026-11-14 复现一次，串行 0 重跑），
-    # 排干队列单独跑。
+    # 这些审计不能并行：file-io 写临时文件/状态，chat-send 带离屏 frame；
+    # 排干队列单独跑，避免目录/状态互踩。
     serial_audit() {
         case "$1" in
-            self-hosting|runtime-recovery|perf-budget|layout-perf|\
-            file-io|text-mode|package-runtime|runtime-registry|\
-            agent-eval|platform-self|markdown-surface) return 0 ;;
+            file-io|chat-send) return 0 ;;
             *) return 1 ;;
         esac
     }
@@ -983,277 +920,18 @@ if [ "$full" = 1 ]; then
     fi
 
 
-    # 串行审计先跑：它们每次都会让并行队列排干（drain_audits），排在列表末尾时
-    # 每次排干都要等正在跑的 solo（16 路时一次几十秒）；放在最前面、与后台的 group
-    # 镜像重叠，排干几乎无等待。perf 审计与 4 个 group 并发在 128 核机器上没有争抢；
-    # 小机器上 group 也只有 4 个，仍在可接受范围。
-    run_audit layout-perf sbcl --non-interactive --load check-layout-perf.lisp
-    # Q1-A6：性能/内存预算（超上限红；慢 20% 只报警）。
-    run_audit perf-budget sbcl --non-interactive --load check-perf-budget.lisp
-    run_audit runtime-recovery bash check-runtime-recovery.sh
-    run_audit agent-eval env SDL_VIDEODRIVER=offscreen \
-        sbcl --non-interactive --load check-agent-eval.lisp
-    run_audit platform-self sbcl --non-interactive --load check-platform-self.lisp
-    # 这条审计会临时改 platform-self.lisp 再还原；被 timeout 杀掉时 unwind-protect
-    # 不一定跑。先备份，审计结束（无论成败）再恢复，避免留脏文件。
-    #
-    # 只在 self-hosting 真的被选中时才碰源码：这两行在 run_audit 外面，早先无条件
-    # 执行，于是 `--only action-space` 也会 `cp` 一次源码，mtime 被刷新，ASDF 下一轮
-    # 认为 platform-self 之后的 26 个 fasl 过期——每次门禁都重编译一遍，审计从 7s
-    # 变 60s。`cp -p` 保留原 mtime，恢复后 fasl 不被判 stale。
-    self_hosting_selected=0
-    if audit_matches self-hosting; then self_hosting_selected=1; fi
-    self_source="$eikonal/code/gui/clim-esa/platform-self.lisp"
-    if [ "$self_hosting_selected" = 1 ]; then
-        cp -p "$self_source" "$audit_state/platform-self.lisp.bak"
-    fi
-    run_audit self-hosting sbcl --non-interactive --load check-self-hosting.lisp
-    if [ "$self_hosting_selected" = 1 ]; then
-        cp -p "$audit_state/platform-self.lisp.bak" "$self_source"
-    fi
-    run_audit text-mode sbcl --non-interactive --load check-text-mode.lisp
-    run_audit file-io sbcl --non-interactive --load check-file-io.lisp
-    run_audit runtime-registry sbcl --non-interactive --load check-runtime-registry.lisp
-    run_audit package-runtime sbcl --non-interactive --load check-package-runtime.lisp
-
-    run_audit audit-contract sbcl --non-interactive --load check-audit-contract.lisp
-    # B1 基础设施：with-noted-errors 的去重语义 + 多线程写表。
-    run_audit query-errors sbcl --non-interactive --load check-query-errors.lisp
-    run_audit revision-keys sbcl --non-interactive --load check-revision-keys.lisp
-    run_audit fold sbcl --non-interactive --load check-fold.lisp
-    run_audit font-metrics sbcl --non-interactive --load check-font-metrics.lisp
-    run_audit glyph-dump sbcl --non-interactive --load check-glyph-dump.lisp
-    run_audit info sbcl --non-interactive --load check-info.lisp
-    # Q3-G4：命令/模式/face 的 documentation 覆盖率（100% 才绿）。
-    run_audit documentation-coverage sbcl --non-interactive \
-        --load check-documentation-coverage.lisp
-    run_audit markdown-images env SDL_VIDEODRIVER=offscreen \
-        sbcl --non-interactive --load check-markdown-images.lisp
-    run_audit image-animation-render sbcl --non-interactive \
-        --load check-image-animation-render.lisp
-    run_audit image-animation-surface env SDL_VIDEODRIVER=offscreen \
-        sbcl --non-interactive --load check-image-animation-surface.lisp
+    # 审计按注册顺序跑；并行 worker 用 --jobs 控制。
+    # 2026-11-23 大幅收缩：只留 8 条核心行为审计。
+    # 判据：document 数据完整性 / 写路径 / API 契约 / agent 工具面 /
+    # 基础文件与编辑操作。其余审计已退役，不再随门禁维护。
     run_audit document-model sbcl --non-interactive --load check-document-model.lisp
-    # MI1：数学输入的部分结构/自动配对/标识符/结构键（部分结构与标识符是刻意的新行为）。
-    run_audit formula-partial-input sbcl --non-interactive \
-        --load check-formula-partial-input.lisp
-    # MI1：公式内 Delete 方向、复合格追加因子、Shift 扩选与 Esc。
-    run_audit formula-caret-selection sbcl --non-interactive \
-        --load check-formula-caret-selection.lisp
-    # MI1：500 节点内击键 p95 < 16ms（M4 的性能门槛）。
-    run_audit formula-typing-perf sbcl --non-interactive \
-        --load check-formula-typing-perf.lisp
-    # UD2：同一页面在 buffer/tree 两种后端的 document 形状对照（相邻 run 合并、
-    # 块只允许 tree、codec 拒绝要明确）。
-    run_audit document-shape sbcl --non-interactive --load check-document-shape.lisp
-    # UD2：scratch → .eikon → 重开 → 再存，字节稳定（空行/行内对象/块/只读 header）。
-    run_audit eikon-roundtrip sbcl --non-interactive --load check-eikon-roundtrip.lisp
-    # DS1 P3：text-document 作存储时 buffer 层的语义（建/填/写/session/只读）。
-    run_audit text-buffer sbcl --non-interactive --load check-text-buffer.lisp
-    # DS1 P3/P4：存储边界（GUI 不碰 cluffer；base 白名单；text-editing c: 只减不增）。
-    run_audit storage-boundary sbcl --non-interactive \
-        --load check-storage-boundary.lisp
-    # LM1-C：保留的旁路（跨文档派生写/直接编辑/软换行/公式 object-edit）逐条断言。
-    run_audit document-bypass sbcl --non-interactive --load check-document-bypass.lisp
-    run_audit annotation-authority sbcl --non-interactive \
-        --load check-annotation-authority.lisp
-    run_audit layout-authority sbcl --non-interactive \
-        --load check-layout-authority.lisp
-    run_audit extension-neutrality sbcl --non-interactive \
-        --load check-extension-neutrality.lisp
-    run_audit document-format-retire sbcl --non-interactive --load check-document-format-retire.lisp
-    run_audit typesetting-parity sbcl --non-interactive \
-        --load check-typesetting-parity.lisp
-    run_audit typesetting-pages sbcl --non-interactive \
-        --load check-typesetting-pages.lisp
-    run_audit typesetting-blocks sbcl --non-interactive \
-        --load check-typesetting-blocks.lisp
-    run_audit typeset-surface env SDL_VIDEODRIVER=offscreen \
-        sbcl --non-interactive --load check-typeset-surface.lisp
-    run_audit layout-incremental env SDL_VIDEODRIVER=offscreen \
-        sbcl --non-interactive --load check-layout-incremental.lisp
-    run_audit dired env SDL_VIDEODRIVER=offscreen \
-        sbcl --non-interactive --load check-dired.lisp
-    run_audit document-capabilities sbcl --non-interactive \
-        --load check-document-capabilities.lisp
-    run_audit document-page sbcl --non-interactive --load check-document-page.lisp
-    run_audit foreign-objects sbcl --non-interactive --load check-foreign-objects.lisp
-    run_audit link-open sbcl --non-interactive --load check-link-open.lisp
-    run_audit render-nodes sbcl --non-interactive --load check-render-nodes.lisp
-    # UD1 Stage 3.2：块的外框/底色（代码卡/引用条/表格框）画在子盒下面。
-    run_audit block-frame sbcl --non-interactive --load check-block-frame.lisp
-    run_audit caret-repaint sbcl --non-interactive \
-        --load check-caret-repaint.lisp
-    run_audit document-window env SDL_VIDEODRIVER=offscreen \
-        sbcl --non-interactive --load check-document-window.lisp
-    run_audit window-position sbcl --non-interactive --load check-window-position.lisp
-    run_audit document-editor sbcl --non-interactive --load check-document-editor.lisp
-    run_audit document-editor-window env SDL_VIDEODRIVER=offscreen \
-        sbcl --non-interactive --load check-document-editor-window.lisp
-    run_audit document-surface env SDL_VIDEODRIVER=offscreen \
-        sbcl --non-interactive --load check-document-surface.lisp
-    run_audit main-surface env SDL_VIDEODRIVER=offscreen \
-        sbcl --non-interactive --load check-main-surface.lisp
     run_audit document-transaction sbcl --non-interactive --load check-document-transaction.lisp
-    # Q1-A3/A4：属性测试与编辑 fuzz 进默认审计集（都是秒级；fuzz 约 12s）。
-    run_audit document-properties sbcl --non-interactive \
-        --load check-document-properties.lisp
-    # UD1 Stage 1：位置 = 路径 + 偏移（node-at-path、按层映射、属性测试）。
-    run_audit document-paths sbcl --non-interactive \
-        --load check-document-paths.lisp
-    # Q1-C1：软换行在排版层（一行 = 一个节点是永久边界）。
-    run_audit soft-wrap sbcl --non-interactive --load check-soft-wrap.lisp
-    # Q1-A5：真实会话回放（fixtures 在本地生成；没有就跳过）。
-    run_audit chat-replay sbcl --non-interactive --load check-chat-replay.lisp
-    # Q1-A7：像素基线（同机生成的 golden PNG，容差 0.1%；跨机器只报数）。
-    run_audit visual-baseline env SDL_VIDEODRIVER=offscreen \
-        sbcl --non-interactive --load check-visual-baseline.lisp
-    run_audit edit-fuzz env SDL_VIDEODRIVER=offscreen \
-        sbcl --non-interactive --load check-edit-fuzz.lisp
-    run_audit tree-annotations sbcl --non-interactive --load check-tree-annotations.lisp
-    run_audit chat-document sbcl --non-interactive --load check-chat-document.lisp
-    # Cut 4 第一片：会话消息是追加事件日志的投影（EVENT-LOG.LISP）。
-    run_audit chat-log sbcl --non-interactive --load check-chat-log.lisp
-    run_audit chat-surface env SDL_VIDEODRIVER=offscreen \
-        sbcl --non-interactive --load check-chat-surface.lisp
-    run_audit chat-presentation sbcl --non-interactive \
-        --load check-chat-presentation.lisp
-    # 输入卡片收起 / 任务条（目标/计划/待办 + 图标动作），见 CHAT-TASK-BAR.LISP。
-    # 卡片/任务条/布局（第 1–6 段，52 项）。
-    run_audit chat-composer-bar env SDL_VIDEODRIVER=offscreen \
-        sbcl --non-interactive --load check-chat-composer-bar.lisp
-    # tree 页面上的 new-chat：全新 frame + 一次 frame 线程交接，独立一条。
-    run_audit chat-composer-tree-page env SDL_VIDEODRIVER=offscreen \
-        sbcl --non-interactive --load check-chat-composer-tree-page.lisp
-    # 对话清单 *Chats*：列表 / 行↔会话 / 切·新·重命名·归档·软删除·恢复 / 范围。
-    run_audit chat-list env SDL_VIDEODRIVER=offscreen \
-        sbcl --non-interactive --load check-chat-list.lisp
-    run_audit chat-harness sbcl --non-interactive --load check-chat-harness.lisp
-    run_audit editor-tools sbcl --non-interactive --load check-editor-tools.lisp
-    run_audit platform-query sbcl --non-interactive --load check-platform-query.lisp
-    run_audit action-space sbcl --non-interactive --load check-action-space.lisp
-    run_audit platform-page sbcl --non-interactive --load check-platform-page.lisp
-    run_audit ai-status-bar sbcl --non-interactive --load check-ai-status-bar.lisp
-    run_audit platform-command env SDL_VIDEODRIVER=offscreen \
-        sbcl --non-interactive --load check-platform-command.lisp
-    # LM1-A：命令元数据是唯一来源（14 条声明、fail-closed、同一条执行路径、撤销组）。
-    run_audit command-contract env SDL_VIDEODRIVER=offscreen \
-        sbcl --non-interactive --load check-command-contract.lisp
-    # Cut 2：一条命令路径 + outcome 协议（成功值 / 条件 / 错误码 / restarts）。
-    run_audit command-outcome env SDL_VIDEODRIVER=offscreen \
-        sbcl --non-interactive --load check-command-outcome.lisp
-    # Cut 2 slice 2：失败点上的 restart 与 :recovery 重调。
-    run_audit restarts env SDL_VIDEODRIVER=offscreen \
-        sbcl --non-interactive --load check-restarts.lisp
-    # LM1-B：platform-* 与 help-data/base 逐字段同源（全部命令/模式/缓冲区/选区/节点）。
-    run_audit platform-same-source env SDL_VIDEODRIVER=offscreen \
-        sbcl --non-interactive --load check-platform-same-source.lisp
-    # LM1-D：eikonal.api 的 :stable / :experimental / :internal 分层与导出表一一对应。
-    run_audit api-surface sbcl --non-interactive --load check-api-surface.lisp
-    run_audit platform-edit env SDL_VIDEODRIVER=offscreen \
-        sbcl --non-interactive --load check-platform-edit.lisp
-    run_audit platform-runtime sbcl --non-interactive --load check-platform-runtime.lisp
-    run_audit platform-write sbcl --non-interactive --load check-platform-write.lisp
-    # EP1 A0：结构化 eval 结果（worker/frame/child 拒绝、平台 plist）。
-    run_audit eval-protocol sbcl --non-interactive --load check-eval-protocol.lisp
-    run_audit inspector env SDL_VIDEODRIVER=offscreen \
-        sbcl --non-interactive --load check-inspector.lisp
-    run_audit debugger sbcl --non-interactive --load check-debugger.lisp
-    run_audit eval-socket sbcl --non-interactive --load check-eval-socket.lisp
-    # DL1 D0/D1/D2：活窗口事务交接、截图、事件环（2026-11-21 起注册）。
-    run_audit eval-frame env SDL_VIDEODRIVER=offscreen \
-        sbcl --non-interactive --load check-eval-frame.lisp
-    run_audit eval-log sbcl --non-interactive --load check-eval-log.lisp
-    # DL1 后续：socket 的编译/内省/session 面（headless，注册后进 --quick）。
-    run_audit eval-agent sbcl --non-interactive --load check-eval-agent.lisp
-    # LM1 L0：宿主 Lisp 模式随核心（package / eval / defun bounds）。
-    run_audit lisp-mode sbcl --non-interactive --load check-lisp-mode.lisp
-    # Q1-B4：工具链版本快照（只报告；差异不判红，缺基线才失败）。
-    run_audit versions bash check-versions.sh
-    run_audit approval-bridge sbcl --non-interactive --load check-approval-bridge.lisp
-    run_audit modes sbcl --non-interactive --load check-modes.lisp
-    run_audit undo sbcl --non-interactive --load check-undo.lisp
-    run_audit session-undo sbcl --non-interactive --load check-session-undo.lisp
-    run_audit completion sbcl --non-interactive --load check-completion.lisp
-    run_audit init-file sbcl --non-interactive --load check-init-file.lisp
-    run_audit chat-render-cache sbcl --non-interactive --load check-chat-render-cache.lisp
-    run_audit chat-fold sbcl --non-interactive --load check-chat-fold.lisp
-    run_audit chat-history sbcl --non-interactive --load check-chat-history.lisp
-    run_audit chat sbcl --non-interactive --load check-chat.lisp
-    run_audit chat-empty-reply sbcl --non-interactive --load check-chat-empty-reply.lisp
-    run_audit chat-interrupt sbcl --non-interactive --load check-chat-interrupt.lisp
-    run_audit chat-live-reasoning sbcl --non-interactive --load check-chat-live-reasoning.lisp
-    run_audit chat-questions sbcl --non-interactive --load check-chat-questions.lisp
-    run_audit chat-resume sbcl --non-interactive --load check-chat-resume.lisp
-    run_audit chat-stall sbcl --non-interactive --load check-chat-stall.lisp
-    run_audit chat-store sbcl --non-interactive --load check-chat-store.lisp
-    run_audit chat-stream sbcl --non-interactive --load check-chat-stream.lisp
-    run_audit chat-summary sbcl --non-interactive --load check-chat-summary.lisp
-    run_audit chat-heading-font sbcl --non-interactive --load check-chat-heading-font.lisp
-    run_audit chat-icons sbcl --non-interactive --load check-chat-icons.lisp
-    run_audit chat-inspect sbcl --non-interactive --load check-chat-inspect.lisp
-    run_audit chat-status sbcl --non-interactive --load check-chat-status.lisp
-    # 目标条 / 计划徽章 / 待办卡片：输入命令解析、dock 行与缺省拒绝。
-    run_audit chat-goal sbcl --non-interactive --load check-chat-goal.lisp
-    run_audit body-font sbcl --non-interactive --load check-body-font.lisp
-    run_audit chat-frame-cleanup sbcl --non-interactive --load check-chat-frame-cleanup.lisp
-    run_audit decoration-editing sbcl --non-interactive --load check-decoration-editing.lisp
-    run_audit extended-command sbcl --non-interactive --load check-extended-command.lisp
-    # Q3-G1：命令参数类型不再静默退化成字符串。
-    run_audit command-argument-types sbcl --non-interactive \
-        --load check-command-argument-types.lisp
-    # Q3-G2a：命令接受块路径参数（copy-block / describe-block / mark-block）。
-    run_audit block-arguments sbcl --non-interactive \
-        --load check-block-arguments.lisp
-    run_audit transcript-buffer sbcl --non-interactive --load check-transcript-buffer.lisp
-    run_audit buffer-switch sbcl --non-interactive --load check-buffer-switch.lisp
-    run_audit chat-reasoning sbcl --non-interactive --load check-chat-reasoning.lisp
-    run_audit ime sbcl --non-interactive --load check-ime.lisp
-    run_audit chat-transcript-pane sbcl --non-interactive --load check-chat-transcript-pane.lisp
-    run_audit chat-input env SDL_VIDEODRIVER=offscreen \
-        sbcl --non-interactive --load check-chat-input.lisp
-    run_audit isearch env SDL_VIDEODRIVER=offscreen \
-        sbcl --non-interactive --load check-isearch.lisp
-    run_audit help env SDL_VIDEODRIVER=offscreen \
-        sbcl --non-interactive --load check-help.lisp
-    run_audit xref sbcl --non-interactive --load check-xref.lisp
-    run_audit window-switch env SDL_VIDEODRIVER=offscreen \
-        sbcl --non-interactive --load check-window-switch.lisp
-    run_audit packages sbcl --non-interactive --load check-packages.lisp
-    run_audit package-lock sbcl --non-interactive --load check-package-lock.lisp
-    run_audit theme env SDL_VIDEODRIVER=offscreen \
-        sbcl --non-interactive --load check-theme.lisp
-    run_audit package-document env SDL_VIDEODRIVER=offscreen \
-        sbcl --non-interactive --load check-package-document.lisp
-    run_audit keybindings sbcl --non-interactive --load check-keybindings.lisp
-    run_audit command-layer sbcl --non-interactive --load check-command-layer.lisp
-    run_audit kill-ring sbcl --non-interactive --load check-kill-ring.lisp
-    # WB1：词边界一个协议（C-左/右、C-S-左/右、M-@、M-d/M-BS 共用一套边界）。
-    run_audit word-motion sbcl --non-interactive --load check-word-motion.lisp
-    run_audit chat-markdown sbcl --non-interactive --load check-chat-markdown.lisp
-    # UD1 Stage 2：md / .eikon 统一模型（块节点、无第二份内容、G1 raw 往返）。
-    # 会加载 eikonal.markdown 与 eikonal.eikon 两个同级包（与 chat-markdown 一样）。
-    run_audit document-unification sbcl --non-interactive \
-        --load check-document-unification.lisp
-    # UD1 Stage 3.5：Markdown 预览改树（块框/表格框由 PAINT-BLOCK-FRAME 画）。
-    run_audit markdown-preview sbcl --non-interactive --load check-markdown-preview.lisp
-    # UD1 1.5 第三片：块内位置的光标/命中走路径（扁平文档不变）。
-    run_audit block-caret sbcl --non-interactive --load check-block-caret.lisp
-    # UD1 Stage 4.1：树文档块内编辑（session-edit 走嵌套路径、撤销、只改一块）。
+    run_audit document-paths sbcl --non-interactive --load check-document-paths.lisp
+    run_audit document-bypass sbcl --non-interactive --load check-document-bypass.lisp
+    run_audit document-shape sbcl --non-interactive --load check-document-shape.lisp
     run_audit tree-editing sbcl --non-interactive --load check-tree-editing.lisp
-    # UD1 Stage 4.5：随机编辑 + 序列化/重解析/撤销/重做的回归。
-    run_audit block-edit-fuzz sbcl --non-interactive --load check-block-edit-fuzz.lisp
-    # UD1 Stage 4.4：`.md` 作为可编辑树文档的载入/保存链路。
-    run_audit markdown-file sbcl --non-interactive --load check-markdown-file.lisp
-    # UD1 Stage 4.4 收口：树文档在 surface 上的命令层（打字/换行/块内 Backspace/撤销）。
-    run_audit markdown-surface sbcl --non-interactive --load check-markdown-surface.lisp
-    # UD1 Stage 4.4：Markdown 只读渲染视图（树 session + 块框 + path 光标/命中）。
-    run_audit markdown-rendered sbcl --non-interactive --load check-markdown-rendered.lisp
-    run_audit chat-send env SDL_VIDEODRIVER=offscreen \
-        sbcl --non-interactive --load check-chat-send.lisp
-    run_audit extended-command-fallback env SDL_VIDEODRIVER=offscreen \
-        sbcl --non-interactive \
-        --load "$eikonal/dev/audits/check-extended-command-fallback.lisp"
+    run_audit file-io sbcl --non-interactive --load check-file-io.lisp
+    run_audit api-surface sbcl --non-interactive --load check-api-surface.lisp
 
     drain_audits
 

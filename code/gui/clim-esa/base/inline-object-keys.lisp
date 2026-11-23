@@ -42,6 +42,18 @@ Links, images and embedded documents stay one item: the default does nothing.")
     (declare (ignore object direction))
     nil))
 
+(defgeneric inline-object-caret-p (object pane)
+  (:documentation
+   "Does OBJECT draw its own caret in PANE?
+
+Returning true makes DOCUMENT-SURFACE-DRAW-CARET skip the surface's solid block:
+a focused formula draws its own narrow structural caret, so the block would sit
+on top of it (user 2026-11-22).  Images, links and non-editing formulas keep the
+default NIL and get the ordinary block.")
+  (:method ((object t) pane)
+    (declare (ignore object pane))
+    nil))
+
 (defgeneric inline-object-newline (object)
   (:documentation
    "Let OBJECT handle Enter typed at its item, before the document breaks the line.

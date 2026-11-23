@@ -8,7 +8,7 @@
 ;;;    :systems ("eikonal.demo") :themes ("demo-theme")
 ;;;    :modes ("demo-mode") :file-types ("demo"))
 ;;;
-;;; 没有 :KIND 时按内容推断：有 systems 就是 :PLUGIN，有 themes 就是 :THEME，两者都有
+;;; 没有 :KIND 时按内容推断：有 systems 就是 :RUNTIME，有 themes 就是 :THEME，两者都有
 ;;; 就是 :BUNDLE，都没有就是 :DATA。发现阶段只读元数据，不加载代码。
 (cl:in-package #:eikonal.package)
 

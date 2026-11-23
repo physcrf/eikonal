@@ -36,7 +36,7 @@
 
 (defgeneric document-saveable-p (document)
   (:documentation
-   "DOCUMENT 能不能存成文件（buffer 需要路径，tree 需要已注册格式）。")
+   "DOCUMENT 这类对象有没有保存操作；具体路径/格式由 DOCUMENT-SAVE 检查。")
   (:method ((document t))
     (declare (ignore document))
     nil))

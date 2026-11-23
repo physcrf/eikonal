@@ -14,7 +14,7 @@ with the design sizes plain TeX uses (10pt = 655360sp, 7pt = 458752sp,
 5pt = 327680sp).  That is exactly the convention of the engine's own tables
 (cmr7 char 0: 0.706353 * 458752 = 324040, which is what mock-font.lisp says).
 
-Usage:  python3 generate-cm-metrics.py --out ../eikonal/code/extensions/math/cm-metrics.lisp
+Usage:  python3 generate-cm-metrics.py --out ../eikonal.math/cm-metrics.lisp
 """
 
 import argparse

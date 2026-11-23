@@ -607,12 +607,6 @@ DOCUMENT-SURFACE-SET-CARET；这里原来只有 CHAT-INPUT-FOCUS，于是点输�
       ;; document，而命令事务开在当前缓冲区（输入框）上，于是当场报「另有一个
       ;; document 事务正在运行」，中文一个字都进不去（用户 2026-11-01 报的）。
       ;;
-      ;; **输入框里走 COM-CHAT-INPUT-INSERT，不能走 COM-INSERT-ITEM**：后者只把字
-      ;; 插进缓冲区光标，不更新输入框 surface 的 view-state 光标、也不
-      ;; 重画输入框；表现是中文提交后屏幕不更新、必得再按一个空格（空格走
-      ;; COM-CHAT-INPUT-INSERT）才一起显出来，而且方块光标还停在第一个字上
-      ;; （用户 2026-11-01 报的）。COM-CHAT-INPUT-INSERT 走 SESSION-EDIT，插完把
-      ;; 光标放到新字后面并重画输入框。
       ;; 输入框与编辑区共用同一条插入命令：它作用于**焦点 pane**（
       ;; DOCUMENT-SURFACE-CURRENT-PANE 先问焦点），所以汉字/IME 提交的字也会
       ;; 落进当前输入框，不再需要一份 chat 专用实现。

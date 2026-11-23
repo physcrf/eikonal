@@ -3,7 +3,8 @@
 > 2026-11-23：当前 `check-formula-nodes` 59 项、`check-formula-input` 282 项。
 > 下面各阶段记的 18/24/39 是写作当时的数字，保留为历史。
 
-> 状态：design；最后核对：2026-11-06（UD1 路径位置已落地；§1「现在」、§2.3、§3.5 与测试条数按代码核对）。
+> 状态：design；最后核对：2026-11-23（§1「现在」按 MI1/object-edit 现状核对；
+> UD1 路径位置已落地；§2.3、§3.5 与测试条数按代码核对）。
 > 相关：[status.md](status.md) §3.1「直接编辑的下一层」、
 > [迁移期规划（归档）](archive/2026-10-document-migration.md) 的 K1/L5、
 > [迁移后缺口队列（归档包）](archive/2026-11-archive-docs.tar.gz)。
@@ -22,12 +23,14 @@
 - `eikonal.math:formula` 通过 `api:document-object-kind` 回答 `:math-formula`；
   kind 由 math 包加载时注册，文档里包在 `doc:inline-object` 节点里（一个节点、一个盒）。
 - 公式内容存在 `formula-expression`（数学树），排版成 TeX box 存在 `formula-box`。
-- 有 document session 时，结构编辑走**值式提交 + 换节点**：`formula-commit-edit` 排
+- 有 document session 时：**打字**走原地 object-edit（`NOTE-DOCUMENT-OBJECT-EDIT`，
+  `:key` 合并连续键入）；**结构命令**走值式提交 + 换节点：`formula-commit-edit` 排
   新对象、`session-edit :insert-object` 换掉旧节点，旧对象不改（见 §3.6b/§3.8）。
-  只有**没有 session** 的预览/测试路径才回落到 `formula-note-object-edit` 的
-  object-edit 闭包。
-- 因此：document 位置只能指到「整个公式」，选区/光标进不了子式；公式内部不可拆，但
-  整盒可以是一个**断点单元**（K1c-1，窄宽度下会断行）；子式参与断行（L5）仍未做。
+  只有**没有 session** 的预览/测试路径才整体回落到 object-edit 闭包。
+- 因此：document 位置仍只指到「整个公式」；公式内的光标/结构选区由 math 的
+  edit-state path/offset 表达（MI1 M3，`INLINE-OBJECT-EXTEND-SELECTION`），不是
+  document 位置。整盒可以是一个**断点单元**（K1c-1，窄宽度下会断行）；子式参与
+  断行（L5）仍未做。
 
 ## 2. 目标模型
 
@@ -226,7 +229,7 @@ core 新增 `INLINE-OBJECT-TYPESET-BOX (object &key stream width)`（`editor.bas
 
 - `check-typesetting-parity` 11 项：hbox 宽=子盒宽和、子盒 x 累加、高/深取最大；
   vbox 高=子盒高和、宽取最大、子盒 x 归零；
-- `check-package-runtime` 143 项：API 确实导出这四个名字。
+- 旧 `check-package-runtime` 143 项（2026-11-23 退役）：API 确实导出这四个名字。
 
 下一步（K1c-2b 第 2 步）：math 把 TeX 盒树转成带子式路径的子盒树，作为
 `INLINE-OBJECT-TYPESET-BOX` 的返回值；core 的绘制/命中再按子盒递归。**在那之前，
@@ -296,24 +299,6 @@ core 新增两个通用原语（`eikonal.editor.base`，经 `eikonal.api` 导出
   子盒命中原语都在。剩下的「断行时把子式当独立单元（L5）」**单列**，不在 LM1 范围；
   当前行为是公式在版面上仍按整盒断行。结论：收口，不再挂「未做」。
 
-## 4. 风险与对策
-
-- **往返保真**：公式子树 → TeXmacs/Markdown 序列化必须逐字回写未改部分。对策：根节点
-  保留原文，只有被事务改到的子式重新生成；在 `eikonal.math/tests/` 增一条子式往返
-  用例（未改子式逐字相等）。
-- **缓存失效**：节点身份变化会让段落缓存整体失效。对策：未改动子式保持 `eq`，
-  事务只替换被编辑路径上的节点。
-- **缺包降级**：`.eikon` 里的公式在没装 `eikonal.math` 时仍是 `:FOREIGN` 占位；
-  K1 不影响这条路径。
-- **性能**：公式子树节点化后节点数变多。对策：`check-layout-perf` 已有 20k 行门禁，
-  K1c 加一条含公式的用例。
-
-## 5. 不做
-
-- 不做公式的富文本注解（颜色/字体）进节点；颜色仍由 `formula-ink` 在盒上表达。
-- 不做跨公式的自动编号/引用（留给 `eikonal.math` 的编号层）。
-- 不在本项里改 TeX 排版算法；K1 只改「文档怎么表示公式」。
-
 ### 3.13 提交路径与标识符：现状与待决（2026-11-23）
 
 **提交路径（当前有意保留两条）**
@@ -341,3 +326,22 @@ core 新增两个通用原语（`eikonal.editor.base`，经 `eikonal.api` 导出
 
 **待决**：A/B/C 与标识符方向需要产品取舍；在决定前不启动会改 K1 语义或 `.eikon`
 兼容性的重构。
+
+## 4. 风险与对策
+
+- **往返保真**：公式子树 → TeXmacs/Markdown 序列化必须逐字回写未改部分。对策：根节点
+  保留原文，只有被事务改到的子式重新生成；在 `eikonal.math/tests/` 增一条子式往返
+  用例（未改子式逐字相等）。
+- **缓存失效**：节点身份变化会让段落缓存整体失效。对策：未改动子式保持 `eq`，
+  事务只替换被编辑路径上的节点；2026-11-23 起段落缓存还按节点/对象编辑指纹只失效
+  被改对象所在段。
+- **缺包降级**：`.eikon` 里的公式在没装 `eikonal.math` 时仍是 `:FOREIGN` 占位；
+  K1 不影响这条路径。
+- **性能**：公式子树节点化后节点数变多。对策：`check-layout-perf` 已有 20k 行门禁，
+  K1c 加一条含公式的用例。
+
+## 5. 不做
+
+- 不做公式的富文本注解（颜色/字体）进节点；颜色仍由 `formula-ink` 在盒上表达。
+- 不做跨公式的自动编号/引用（留给 `eikonal.math` 的编号层）。
+- 不在本项里改 TeX 排版算法；K1 只改「文档怎么表示公式」。

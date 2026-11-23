@@ -1,6 +1,6 @@
 # Document 契约（目标 A → D）
 
-> 状态：current；最后核对：2026-11-20（写路径补上撤销/重做与兼容原语的例外；
+> 状态：current；最后核对：2026-11-23（写路径补上原地对象编辑与第二条 raw 写；
 > run 内编辑归 document 层；DS1 P4 收口内容不变）。
 > **目标 D（当前实现）**：document 节点树是唯一存储；纯文本是只有 `text-run` /
 > `line-break` 的退化 document（`text-buffer`），对象页面/Markdown 是 tree document。
@@ -53,10 +53,13 @@ buffer→document 的适配层。
 3. **正文只有一个写者。** `document-insert` / `document-delete` /
    `document-replace`；`text-buffer` 的行索引在 document 编辑后增量维护，没有中间
    adapter。
-4. **白名单只减不增。** 目前只允许一处 raw 写：
+4. **白名单只减不增。** 按 T7 表，目前允许两条 raw 写：
    - `code/base/derived-buffer.lisp`：派生只读 transcript 的整体重建原语
      （`clear-buffer-text` / `truncate-buffer-at`；chat 侧不再直接写），
      撤销被显式关掉，不是用户正文。
+   - `code/base/document-cursor-edit.lisp`：text-document 后端的 text.editing
+     方法定义（`insert-items` / `delete-item-*`）；扫描器按方法名命中，显式登记，
+     写的是 document 协议。
 
    `dev/audits/check-command-layer.lisp` 的 T7 静态扫描钉住
    `code/gui` + `code/base` 的白名单；新增 raw 写必须同时改白名单并写理由。读盘不再走
@@ -93,18 +96,19 @@ raw 写」升级成「静态扫 + 运行时逐条数事务」。
 | 2 | 命令外直接写 | `document-insert` / `-delete` / `-replace` | 是（自己开事务） | 同上 |
 | 3 | 注解写入 | `document-add-annotation` / `document-clear-annotations` | 是 | 同上（`simple-document` 上 revision 也 +1） |
 | 4 | 跨 document 写 | 在别的文档事务开着时 | **拒绝**（`document-transaction-error`，永久边界） | `check-document-bypass`：B 的正文与 revision 都不动、A 的 revision 不动 |
-| 5 | 公式多行替换 | `with-formula-edit` / 公式结构编辑的 text.editing 直驱 | 是（命令级事务记逆操作）；**不是** document 节点写路径 | `check-formula-nodes`（包仓库）+ K1d 的 object-edit 回落断言 |
-| 6 | 测试与探针直接改 buffer | `check-*` 里的 `fill-text-buffer-from-stream` 等 | 否（读入不算编辑） | 各审计自己清历史（`document-clear-undo-history`） |
+| 5 | 公式结构编辑 | `formula-commit-edit` / `session-edit :insert-object` | 是（值式 draft + 换节点，document 节点写路径） | `check-formula-nodes` / `check-formula-undo`（包仓库） |
+| 6 | 公式打字（原地 object-edit） | `NOTE-DOCUMENT-OBJECT-EDIT`（revert/redo 闭包，`:key` 合并，可带 `:node-index`） | 是（命令事务内的对象编辑）；**不是**节点写路径 | `check-formula-inline` / `check-formula-undo`（包仓库） |
+| 7 | 测试与探针直接改 buffer | `check-*` 里的 `fill-text-buffer-from-stream` 等 | 否（读入不算编辑） | 各审计自己清历史（`document-clear-undo-history`） |
 
 **例外白名单**（只减不增，`check-command-layer` 的 T7 `*t7-write-whitelist*` 是唯一来源）：
 
 | 文件 | 上限 | 为什么 |
 | --- | --- | --- |
 | `code/base/derived-buffer.lisp` | 4 | 派生 transcript 重建：撤销被显式关掉，不是用户正文；C2 收成一处显式 API |
+| `code/base/document-cursor-edit.lisp` | — | text-document 的 text.editing 方法定义；扫描器按方法名命中，显式登记 |
 
-**C3（公式多行替换）归入本表第 5 行**，不单列：它验证的是「同一操作走节点写路径与
-旧路径结果逐字节一致」（K1a–K1d 的对拍），而**写路径归属**就是第 5 行说的「命令级
-事务、非 document 节点写路径」。真正要补的对照测试在公式包里，不在核心。
+**C3（公式多行替换）已拆成两行**：结构编辑归第 5 行（换节点），打字归第 6 行
+（原地 object-edit）。真正要补的对照测试在公式包里，不在核心。
 
 ## 3. 属性权威
 
@@ -233,5 +237,4 @@ P0 的 conformance 套件与基准脚本保留，作为下一次决策的证据�
 
 - 模型：[document-model.md](document-model.md)
 - 状态：[status.md](status.md)
-- 审计：[check-storage-boundary.lisp](../dev/audits/check-storage-boundary.lisp)（退役后 Cluffer 零引用）、
-  [check-document-bypass.lisp](../dev/audits/check-document-bypass.lisp)（运行时写路径）
+- 审计：[check-document-bypass.lisp](../dev/audits/check-document-bypass.lisp)（运行时写路径）

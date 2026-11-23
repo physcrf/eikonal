@@ -113,7 +113,7 @@ light/dark/contrast，启动时 `EIKONAL_THEME=eikonal-dark ./run.sh`，开窗�
 | [`utilities/print-items/`](utilities/print-items) | 对象摘要打印（收编） |
 | [`dev/`](dev) | 审计、REPL 探针、截图、构建脚本 |
 | [`documentation/`](documentation) | 设计与状态文档 |
-| [`tools/`](tools) | 风格检查器 |
+| [`tools/`](tools) | 文档/API/风格/发布事实等检查脚本 |
 
 同级 checkout 不在本仓：`../eikonal.clim/`（CLIM fork + `sdl2/`）与
 `../eikonal.harness/`（默认聊天后端）；包仓库见 [package-index.md](documentation/package-index.md)。
@@ -123,20 +123,20 @@ light/dark/contrast，启动时 `EIKONAL_THEME=eikonal-dark ./run.sh`，开窗�
 ## 验证
 
 ```sh
-make check                         # style + typesetting 测试 + 闭包/无窗构建
-make docs                          # 文档事实/链接/退役术语对账（全量门禁也跑）
-make audit                         # 另跑全部 headless 审计
+make check                         # 结构 + 构建 + 3 条核心审计（--quick，约 30–40s）
+make docs                          # 手动：文档链接 + 退役术语（不再查计数）
+make audit                         # 周检：8 条核心审计（--full）
 make workspace                     # harness 全量伞（跨仓集成）
 make packages                      # 同级包仓库逐个测试 + 自动加载
 make release-check                 # 发布前全部检查
 ```
 
-**开发迭代期间不跑门禁**：`./dev/check-all.sh` 的任何 scope 只在用户明确要求或
-最终检查时跑；日常用上述 `make docs` / 单审计 / 秒级棘轮。规则见
-[`AGENTS.md`](AGENTS.md) §0。
+**连贯改动做完跑 `make check`**（`--quick`，3 条核心审计）：它便宜到可以顺手跑，
+不用等用户开口。`--full` / `--workspace` 只在周检、发版或用户明确要求时跑；
+开发迭代期间不必每一步都跑全量。规则见 [`AGENTS.md`](AGENTS.md) §0。
 
 等价脚本入口是 `./dev/check-all.sh` / `--full` / `--workspace`；按改动选审计用
-`--changed`（`git diff` → `dev/audits/manifest.sexp`，未映射回落 `--full`）。
+`--only 'document-*,api-*'`。`--changed` / `--core` / `--fast` 已退役。
 ASDF 用户可以
 `(asdf:test-system "eikonal.editor")`。当前结果见 [status.md](documentation/status.md)，
 审计清单见 [dev/audits/README.md](dev/audits/README.md);结论以脚本的 `@@@` 行为准。

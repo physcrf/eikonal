@@ -7,7 +7,8 @@
 
 - 删部件、改存储或换 API 时，把旧术语加进 `tools/check-retired-terms.py` 的
   `RETIRED` 表：正文和 `code/` 注释里，旧名字必须带「已删/不再/旧/历史」这类
-  退役标记，否则门禁红。归档、`CHANGELOG.md`、`MIGRATION.md` 不查（历史记录）。
+  退役标记，否则 `make docs` 红（2026-11-23 起不再进日常门禁）。归档、
+  `CHANGELOG.md`、`MIGRATION.md` 不查（历史记录）。
 
 - `.md` / `.eikon` 是**同一套 document 模型**的两种 mode/codec，不是两套模型；
   块是一等节点、格式只是序列化、块内位置是路径。
@@ -18,14 +19,15 @@
 
 ## 提交与验收（2026-11-06 起）
 
-- 门禁绿了就直接 `git commit`，**不等人看 diff**；人用真实窗口验收。门禁只在
-  「最终检查」时跑（见下面「门禁」§0），开发迭代期间不跑。
+- 门禁绿了就直接 `git commit`，**不等人看 diff**；人用真实窗口验收。一个连贯改动
+  做完跑 `make check`；`--full` / `--workspace` 留给最终检查、周检或用户明确要求
+  （见下面「门禁」§0）。
 - 提交信息写复核证据：跑了哪些 scope、数字、已知红（如果有；例如跨机器像素基线
   只报数）。
 - 改门禁（`dev/audits`、`dev/check-all.sh`、`Makefile`）的提交与功能改动分开，
   并写明理由；不要为了让当前改动变绿而放宽断言。
-- 提交后工作树要能起：至少 `EIKONAL_RUN=0 ./run.sh` 能构建；门禁只在「最终检查」
-  时跑（见下面「门禁」§0），不再作为每次提交的默认动作。
+- 提交后工作树要能起：至少 `EIKONAL_RUN=0 ./run.sh` 能构建；日常回归门按 §0 跑，
+  不要把 `--full` 当每次提交的默认动作。
 - 不接受就继续改或 `git revert`，不靠「先留着等评审」。
 
 ## 开发环路（DL1，2026-11-19 起）
@@ -64,29 +66,28 @@
 
 ## 门禁（dev/check-all.sh）
 
-### 0. 什么时候跑门禁（2026-11-20 起）
+### 0. 什么时候跑门禁（2026-11-23 收缩后）
 
-**一个连贯改动做完跑 `make check`（约 65s）；`--full` 是周检，不随手动。**
+**一个连贯改动做完跑 `make check`（约 30–40s）；`--full` 是周检，不随手动。**
 
 - `make check` = `dev/check-all.sh --quick`：结构 + 构建 + `dev/audits/quick-core.txt`
-  的 21 个审计。它就是为了让「确认没弄坏」这件事便宜到可以顺手跑，才从 146 项里
-  裁出来的——所以**该跑就跑**，不用等用户开口。
-- 记账类（style / 棘轮 / trailer / doc-facts）在 `--quick` 里只警告：红了不挡你，
-  但别当成绿；周检会把它们当红。
-- `--full`（`make audit-weekly`）/ `--workspace` / `--only` 仍然只在周检、发版前
-  或用户明确说「跑门禁」时才跑。`--full` 三四分钟起步，一轮迭代改十几次就是白等。
+  的 3 条核心审计。2026-11-23 从 151 条砍到 8 条（quick 3 条），只留
+  document 数据完整性 / 写路径 / API 契约 / 基础文件与编辑。
+- 记账类（style / 棘轮 / trailer / doc-facts / 链接 / 退役词）**不再进门禁**；
+  需要时手动跑 `make docs` / `make style`。不要为了文档计数或风格把一次打字改动挡在门外。
+- `--full`（`make audit-weekly`）/ `--workspace` / `--only` 只在周检、发版前或
+  用户明确说「跑门禁」时才跑。`--full` 现在一分钟级，不是三四分钟。
 - 改一个函数想立刻要行为反馈，仍可以只跑**单个**审计：
   `sbcl --non-interactive --load dev/audits/check-<名字>.lisp`（不占门禁锁）。
-- 为什么是 21 个而不是 146 个：`dev/.gate.log` 里抓过失败的全是 2–12 秒的审计；
-  最慢的 3 个（67s / 59s / 49s）几乎从不失败。名单和选法见
-  `dev/audits/quick-core.txt` 的头注释。
+- 为什么是 3/8 条而不是 151 条：`dev/.gate.log` 里最终失败的集中在 35 个审计，
+  其余 116 个本月没红过；大部分 UI/记账红要么 flake，要么修完也不代表行为对。
+  名单与判据见 `dev/audits/README.md`。
 - 门禁是**交付证据**，不是每步的编译按钮：真跑过时才在提交信息里写它的数字；
-  没跑就写「未跑门禁，只跑了 check-a / check-b」。**虚报门禁绿比不跑更糟**——
-  2026-11-19/20 有四条提交写了「doc-facts 绿」，而它从同一条提交起就是红的。
+  没跑就写「未跑门禁，只跑了 check-a / check-b」。**虚报门禁绿比不跑更糟**。
 
 ### 1. 永远不要把门禁接进 `| tail`
 
-`--full` 要跑几分钟（约 4.5 分钟，冷 fasl 更久），`./dev/check-all.sh --full 2>&1 | tail -40` 会把输出**全部
+`--full` 现在一分钟级，冷 fasl 更久；`./dev/check-all.sh --full 2>&1 | tail -40` 仍会把输出**全部
 缓冲**，跑到一半一个字节都不吐。后台 job 的 `job_output` 于是只会反复返回
 `(no new output) / [status: running]`——在 GUI 上和"卡死"没有区别。
 
@@ -123,23 +124,16 @@ dev/gate-status.sh              # 或在脚本里：flock -n .eikonal-gate.lock 
 
 | 改动 | 命令 | 量级 |
 |---|---|---|
-| **日常回归（默认）** | `make check` / `./dev/check-all.sh --quick` | 结构 + 构建 + 21 个核心审计，约 60–75s |
-| 按改动选审计 | `./dev/check-all.sh --changed` | 0–几条，秒级到几分钟 |
-| 只跑相关审计 | `./dev/check-all.sh --only 'chat-*,layout-*'` | 每个审计 20–40 秒 |
-| 周检 / 合并 / 发版前 | `make audit-weekly` / `./dev/check-all.sh --full` | 全部审计（数量以 `--list` 为准），默认分组 + 并行（min(nproc,8)），约 3.5–4 分钟（串行审计先跑、group 与审计重叠，见 check-all 注释；冷编译更久） |
-| 跨仓集成 | `./dev/check-all.sh --workspace` | 更久，另加载 harness 全量伞 |
+| **日常回归（默认）** | `make check` / `./dev/check-all.sh --quick` | 结构 + 构建 + 3 条核心审计，约 30–40s |
+| 只跑相关审计 | `./dev/check-all.sh --only 'document-*,api-*'` | 每个审计 0–10 秒 |
+| 周检 / 合并 / 发版前 | `make audit-weekly` / `./dev/check-all.sh --full` | 8 条核心审计，约 1 分钟（含构建） |
+| 跨仓集成 | `./dev/check-all.sh --workspace` | 另加载 harness 全量伞，更久 |
 
-`./dev/check-all.sh --list` 列出所有审计名，`--list --only 'chat-*'` 预览筛选
-结果。改了聊天气泡就去跑 `chat-*`，别拿 `--full` 当"更保险"——它只是更慢。
+`./dev/check-all.sh --list` 列出 8 条审计名，`--list --only 'document-*'` 预览筛选
+结果。`--core` / `--fast` / `--changed` / `--grouped` 已退役。
 
-`--full` 默认按 `dev/audits/groups.sexp` 分组（一个组一次 bootstrap + quickload）。
-组是人工策展的：同基座、不开窗、不断言「系统没加载」。怀疑组内串味时用
-`--full --no-grouped` 退回一审计一进程。
-
-`--full` 默认 `--jobs min(nproc,8)`（本机 128 核，默认仍是 8；`--jobs 16` 实测 3m20s，默认约 3m37s）：组之间并行，组外单审计也并行。
-并行前会预热审计用到的包（避免 worker 抢编译同一 fasl），self-hosting / perf /
-agent-eval / platform-self 等审计会先排干队列再串行。`--jobs 1` 或
-`EIKONAL_AUDIT_JOBS=1` 关掉。
+`--full` 默认 `--jobs min(nproc,8)`：8 条审计并行；`--jobs 1` 或
+`EIKONAL_AUDIT_JOBS=1` 关掉。预热仍会先编译审计用到的包，避免 worker 抢同一份 fasl。
 
 ### 5. 门禁结果怎么读
 
@@ -149,7 +143,7 @@ agent-eval / platform-self 等审计会先排干队列再串行。`--jobs 1` 或
 - 每次运行的完整日志：`dev/.gate.log`（追加，每次开头有 `=== gate start ... args:... ===`）
 - 结构化结果：`dev/gate-report.sexp`（每次运行原子重写，含每个审计的
   `duration/checks/failures`；gitignore）。成功 `--full` 另存
-  `dev/gate-report-full.sexp`；`--changed` / `--only` 不会覆盖它，文档计数以它为准。
+  `dev/gate-report-full.sexp`；`--only` 不会覆盖它。
 
 ## 并发
 

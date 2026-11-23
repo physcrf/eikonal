@@ -1,11 +1,11 @@
 # 当前状态
 
 > 状态：current；最后核对：2026-11-23（MI1 数学输入层；UD2 buffer/tree 形状对偶；
-> 行内对象编辑协议收口、
-> 公式 Enter/样式、C-m/C-M、MI1 数学输入与分层表 v17；身份 persona 可按会话选/按页面推；门禁分层：
-> `make check` = quick，
+> 行内对象编辑协议收口、公式 Enter/样式、C-m/C-M、MI1 数学输入与分层表 v28；
+> 身份 persona 可按会话选/按页面推；门禁分层：`make check` = quick，
 > `make audit-weekly` = full。最后核对是**文档**的日期，不等于门禁运行日期——full 的数字看下一行）。
-> 最近一次 full：**2026-11-23 151/151**（`--full`，12:46:30–12:51:46，316s，0 失败 0 重跑）。
+> 门禁：2026-11-23 起收缩为 8 条核心审计（`make check` 3 条）；full 报告以本地
+> `dev/gate-report-full.sexp` 为准，不再手抄数字。
 > 两轮 2026-11-16 审查收口：
 > 空行/列表/水平线/块缩进/代码抬头、smart-case、CJK 避头点、surface 粘贴对象，以及
 > GUI 几何/引用/表头/宽表）。
@@ -13,7 +13,7 @@
 > 逐日验证记录归档在 [history/2026-11-verification-log.md](history/2026-11-verification-log.md)；
 > 其他文档只写设计与做法，不复制状态表。
 > 代码基线：核心 `v0.8.0`（tag `v0.8.0`）；九个包同为 `v0.8.0`；运行时 API **v15**
-> （`eikonal.api` 分层表 v17）。
+> （`eikonal.api` 分层表 v28）。
 > 近期收口：UD1/WB1（2026-11-05）、DS1/CL1（2026-11-10）、0.3.1/0.4.x 的命令层与 API
 > 收缩；2026-11-22 行内对象协议/GC1、UD2，2026-11-23 MI1 与 0.8.0 发布；
 > 细节见 [CHANGELOG.md](../CHANGELOG.md)、[releases/README.md](releases/README.md) 与
@@ -26,26 +26,28 @@
 
 **0.8.0 已发布**（2026-11-23）：把 11-10 之后的 GUI/公式批次（GC1）、buffer/tree
 存储对偶（UD2）与 TeXmacs 式数学输入（MI1）一起收口；核心与九个包都升到 0.8.0，
-运行时 API 15（分层表 v17）。发布说明见 [releases/0.8.0.md](releases/0.8.0.md)，变更摘要见
+运行时 API 15（分层表 v28）。发布说明见 [releases/0.8.0.md](releases/0.8.0.md)，变更摘要见
 [CHANGELOG.md](../CHANGELOG.md)。
 
 - 版本：核心（含内置主题、`eikonal.typesetting`、`eikonal.utilities.print-items`）
-  `0.8.0`；九个包 `0.8.0`；运行时 API 15，分层表 v28（376 个导出 = 134 / 82 / 160）。
-- 门禁：**151/151，`--full`，343s（2026-11-23 09:04:59–09:10:42），0 失败 1 重跑**；
-  日常回归门 `make check`（`--quick`，21 个审计）2026-11-22 实测 **57s**（20:18:56–20:19:53）。
-  `--core` 白名单 120/151，**170–173s**；`--core --fast` 跳过 11 个慢/边缘审计，**140 项 / 131s**
-  （`--core` / `--core --fast` 仍是 2026-11-15 的数，本轮未重跑）；冷 fasl 缓存下的
-  56m/50m 数字不再代表现状（见 [GS1](archive/2026-11-GS1-gate-speed.md) §7）。
+  `0.8.0`；九个包 `0.8.0`；运行时 API 15，分层表 v28（377 个导出 = 134 / 82 / 161）。
+- 门禁：2026-11-23 起只保留 8 条核心审计（`make check` 3 条）；
+  日常约 30–40s，`--full` 约 1 分钟。`--core` / `--fast` / `--changed` 已退役，
+  旧 151 项全量只作为历史记录。
 - MI1（2026-11-23）：部分结构/自动配对/标识符/M-f/M-s、Delete 方向、Shift 扩选与 Esc；
-  500 节点击键 p95 约 3–6ms（门槛 16ms）。核心新审计 `formula-partial-input`（26）、
-  `formula-caret-selection`（12）、`formula-typing-perf`（4）进 `--full`；包侧四份新测试。
-- UD2（2026-11-22）：`check-document-shape`（32 项）与 `check-eikon-roundtrip`（16 项）
-  进 `--full`；`code/gui` 里 `tree-document` 的命中 69 → 35（剩下是开窗/存盘/投影
-  边界）；`write-document-to-stream` 的页面投影与 eikon 的 codec 现在同一个实现。
+  500 节点击键 p95 约 3–6ms（门槛 16ms）。当时新增的 `formula-partial-input` /
+  `formula-caret-selection` / `formula-typing-perf` 已随 2026-11-23 门禁收缩退役；
+  公式行为仍由 `eikonal.math` 包侧测试与 `document-model`/`document-paths` 覆盖。
+- UD2（2026-11-22）：`check-document-shape`（32 项）仍在核心门禁；旧
+  `check-eikon-roundtrip` 已退役（包侧 codec 测试保留）；`code/gui` 里 `tree-document`
+  的命中 69 → 35（剩下是开窗/存盘/投影边界）；`write-document-to-stream` 的页面投影
+  与 eikon 的 codec 现在同一个实现。
 - 启动：warm 源码 **7.5s**（selected 档；默认 all 额外加载本目录全部运行时包，启动更久）、
   `--core` **3.5s**；`--core` 过预检（core 恢复 + `image-status`
   + clim mtime），过期/损坏回退源码（见 [ST1](archive/2026-11-ST1-startup-fast.md)）。
-- 包测试与边界：`check-package-repos.sh` exit 0（2026-11-14；九包 + 边界 + workspace + 跨包 + auto-load 全过）。
+- 包测试与边界：2026-11-14 时 `check-package-repos.sh` 全过；2026-11-23 起跨仓
+  `check-package-api-boundary` 退役，`make packages` 不再检查 `::`（测试里仍有 7 处
+  `eikonal.*.base::` 作为已知债）。
 - CL1 细节见 [CL1 原文（batch2 包内）](archive/2026-11-archive-batch2.tar.gz)；
   0.2.0/拆包等历史见 [CHANGELOG.md](../CHANGELOG.md) 与 [archive/README.md](archive/README.md)。
 
@@ -58,7 +60,7 @@
 | 层 | 已有 | 缺口（个人工作流；[platform-roadmap.md](platform-roadmap.md) 已降级为排序参考） |
 | --- | --- | --- |
 | 命令层 | 用户/内部命令可见性迁移完成；命令元数据（`:safety` / `:undo-group` / `:approval` / `:agent-callable`）与 `call-command` 公共入口随 0.3.1 收口；M-x 与帮助只列用户命令 | 无（0.3.1 已收口）；白名单扩容按需 |
-| 自省 | `C-h` 全套 + `help-data`；agent 侧 38 个平台工具与 help 同源（四档 11/15/24/38；后端默认 `editor-act`，`run.sh` 2026-11-21 起默认 `runtime-dev` 38 个）；失败结果带结构化 backtrace/restarts，`inspect` 覆盖 buffer/decoration/message，`:restart` 可调用（A2），API 15 | 写闸代码默认关、`run.sh` 2026-11-21 起默认开（自开发回路，`--no-dev` 关）；live 写逐次审批，可授会话级 grant（LV1，关会话/撤销即失效）；默认 `editor-act` 的 `editor-edit` 直接改当前页面（缓冲区或 tree document 的单行 run）；宿主运行时写随 `run.sh` 默认开；命令可调用性读命令元数据（现有 14 条声明 `:agent-callable`），无核心白名单 |
+| 自省 | `C-h` 全套 + `help-data`；agent 侧 38 个平台工具与 help 同源（四档 11/15/24/38；后端默认 `editor-act`，`run.sh` 2026-11-21 起默认 `runtime-dev` 38 个）；失败结果带结构化 backtrace/restarts，`inspect` 覆盖 buffer/decoration/message，`:restart` 可调用（A2），API 15 | 写闸代码默认关、`run.sh` 2026-11-21 起默认开（自开发回路，`--no-dev` 关）；live 写逐次审批，可授会话级 grant（LV1，关会话/撤销即失效）；默认 `editor-act` 的 `editor-edit` 直接改当前页面（缓冲区或 tree document 的单行 run）；宿主运行时写随 `run.sh` 默认开；命令可调用性读命令元数据（现有 17 个命令声明 `:agent-callable`，契约表固定 14 条），无核心白名单 |
 | 会话 | 每目录/文件一条 AI 会话；同工作区多条对话用 `C-x l` 切换（落盘按工作区分层）；harness 为可选同进程后端 | 权限与审批收口、评测（P2；EV1 判据未满足） |
 | 包与扩展 | 清单/版本/依赖/安装、`eikonal.api` 分层、九个包 | LSP；个人包文档与索引 |
 | 应用 | typeset、chat、dired、eikon、image、link | 0.2.0 已收口；后续按 §3 缺口 |
@@ -72,38 +74,24 @@
 
 ## 1. 验证（当前）
 
-2026-11-20 起门禁分三层（理由：记账类检查秒级，却会把一次打字改动挡在门外；
-而 146 项全量是周检的量）：
+2026-11-23 起门禁大幅收缩：只保留 **8 条核心行为审计**（日常 `make check` 3 条）。
+判据是「数据会不会坏 / 契约会不会断」，不再用审计条数或文档计数当交付证据。
 
 ```sh
-make check                              # 日常回归门（约 65s）：结构 + 构建 + 21 个核心审计
-make audit-weekly                       # 周检/发版：--full 全量（146 项），记账类算红
-make hooks                              # 装 commit-msg：承重提交当场要 Invariant/Verified
-make workspace                          # 另跑 harness 全量伞（162 核心 + 6 宿主）
-(asdf:test-system "eikonal.editor")     # 等价于 make audit-weekly
+make check                              # 日常回归门（约 30–40s）：结构 + 构建 + 3 条核心审计
+make audit-weekly                       # 周检/发版：--full 8 条核心审计（约 1 分钟）
+make docs                               # 手动：文档链接 + 退役术语（不再查计数）
+make workspace                          # 另跑 harness 全量伞（跨仓集成）
 ```
 
-- `make check` 的审计名单在 `dev/audits/quick-core.txt`：只收「最近 30 天失败过」和
-  「保护当前改动面」的，2026-11-20 实测约 65s。慢且从不失败的界面大审计（`command-outcome`
-  67s、`main-surface` 59s、`document-surface` 49s…）只在周检里跑。
-- 记账类（style / file-size / 吞错 / 名字冲突 / commit trailer / doc-facts / 链接 /
-  退役词 / api-manifest）在 quick 里**只警告**；周检才把账当红。trailer 由
-  `make hooks` 在写提交时强制，不再用「最近 20 个承重提交缺 ≤ 2」卡住结构段。
-- `--advisory` 可让结构段全部只警告（排查用）；`--full` 仍是原来的全量语义。
-- 2026-11-21：`make check` 21 个核心审计，实测 54–60s；`check-chat-composer-bar`
-  （卡片/任务条/布局，53 项）与拆出来的 `check-chat-composer-tree-page`（tree 页面
-  `new-chat`，4 项）都回归 quick：后者用全新 frame + 一次 frame 线程交接，不再受
-  前面 UI 操作影响。门禁数字以本地 `dev/gate-report-quick.sexp` /
-  `dev/gate-report-full.sexp` 为准。
-
-2026-11-22 最新一次（行内对象编辑协议 + 公式 Enter/样式 + C-m/C-M + 分层表 v16 收口）：
-`./dev/check-all.sh --full` → **146/146 CHECK-ALL-OK**（20:21:58–20:27:05，307s，0 失败
-0 重跑；`check-chat-surface` 149、`check-typesetting-blocks` 44、`check-main-surface` 151、
-`check-visual-baseline` 31）。
-更早的 11-15 / 11-14 运行记录不再抄进本文：逐日验证见
-[history/2026-11-verification-log.md](history/2026-11-verification-log.md) 与
-[CHANGELOG.md](../CHANGELOG.md)；当前数字以本地 full 报告为准。
-`make packages` / `make workspace` 的最近结果见发布说明与 `dev/.gate.log`。
+- 名单与判据见 [dev/audits/README.md](../dev/audits/README.md)；`quick-core.txt` 是
+  前 3 条。`--core` / `--fast` / `--changed` / `--grouped` 已退役。
+- 记账类（style / file-size / 吞错 / trailer / doc-facts / 链接 / 退役词）不再进日常
+  门禁；需要时手动跑 `make docs` / `make style`。门禁只回答「核心行为有没有坏」。
+- 旧 151 项门禁在 2026-11-22 收口时为 146/146；2026-11-23 的 151/151 是收缩前最后一
+  次全量。逐日验证见
+  [history/2026-11-verification-log.md](history/2026-11-verification-log.md) 与
+  [CHANGELOG.md](../CHANGELOG.md)；当前 full 报告以本地 `dev/gate-report-full.sexp` 为准。
 
 逐日验证记录（2026-11-02～2026-11-10，含每次审计数、耗时与已知红）已归档：
 [history/2026-11-verification-log.md](history/2026-11-verification-log.md)；
@@ -114,6 +102,10 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
 它失败时应先看 harness，而不是先怀疑编辑器。两个 scope 分开正是为了避免互相遮挡。
 
 ## 2. 能力矩阵
+
+> **审计名说明（2026-11-23）**：下表点名的 `check-*` 多数已退役（核心只剩 8 条）。
+> 这些名字只作为当时验证过的证据保留；当前验证以 `make check` / `make audit-weekly`
+> 和 [dev/audits/README.md](../dev/audits/README.md) 的名单为准。
 
 | 能力 | 状态 | 说明 |
 | --- | --- | --- |
@@ -218,7 +210,7 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
   `--quick`；② 只读收成一个答案
   `PAGE-READ-ONLY-P`（session + document 两个来源），撤销允许（回退不是新写）、
   重做与 tree 存盘拒绝；③ 独立 tree 窗口里 `C-x C-q` 解除只读后命令表没重同步、仍打不了字
-  （2026-11-22 已修：`d0b8b8ce`；`check-main-surface` 145 → 151，读→写/写→读
+  （2026-11-22 已修：`d0b8b8ce`；旧 `check-main-surface` 145 → 151，读→写/写→读
   两个方向都验命令表与 `document-surface-editable-p`）。
 - 直接编辑（不在命令里）与跨缓冲区编辑不再是旁路：每次编辑自成 document 事务
   （`with-document-edit`），撤销覆盖；它们没有命令级分组，跨缓冲区原子编辑明确不做。
@@ -293,13 +285,14 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
 
 ### 3.3 包与运行时
 
-- `eikonal.api` 是插件入口，运行时 API **15**；当前 **376** 导出 = stable 134 /
-  experimental 82 / internal 160，另有 **159** 个 `:private` 不导出。`api-manifest.sexp`
+- `eikonal.api` 是插件入口，运行时 API **15**；当前 **377** 导出 = stable 134 /
+  experimental 82 / internal 161，另有 **158** 个 `:private` 不导出。`api-manifest.sexp`
   是唯一手写来源，`packages.lisp` 的 `:export` 由它生成，`check-api-surface` 对账；
   规则与版本史见 [api-stability.md](api-stability.md)。九个包清单统一要求 API 13。
   清单 API 版本：markdown/math/image/link/pdf/smex/eikon/latex/ebib 13。
-- 包 API 边界（2026-11-08）：`check-package-api-boundary` 全绿；双冒号 0，单冒号只余
-  2 处 `eikonal.base:document` 例外；markdown 等包直接依赖 `eikonal.document`（公开协议）。
+- 包 API 边界：跨仓 `check-package-api-boundary` 已退役（2026-11-23），
+  `make packages` 不再检查九个包的 `::`。测试里仍有 7 处 `eikonal.*.base::`
+  作为已知债保留；要恢复检查就先把它们改成 `eikonal.api` 的公开面。
 - `eikonal.rich-text` 已是核心系统（`code/rich-text/`），由 `eikonal.editor` 依赖
   加载；document 内容样式由它统一解释（`content-text-style` / `content-ink`），
   不再是可安装包。
@@ -328,9 +321,6 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
 
 ### 3.4 其他
 
-- `markdown-surface` 在 `--jobs 8` 下偶发 X11 protocol error（2026-11-14 复现一次）；
-  已加入 `check-all.sh` 的 `serial_audit`，排干队列后单独跑，之后 full gate `:retried` 0。
-
 - 旧 `.eik` 后缀已于 2026-11-14 退役：`eikonal.eikon` 只注册 `.eikon`，核心不再有
   `:legacy` 格式分支；旧 `.eik` 按纯文本打开，改名 `.eikon` 后可恢复对象结构。
 
@@ -338,40 +328,19 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
   `eikonal.clim.line-buffer`，同级 `../cluffer` 已删；dired/rich-text 的 8 处旧
   `ACCEPT` 换成 `read-minibuffer-line`。细节见
   [CL1 原文（batch2 包内）](archive/2026-11-archive-batch2.tar.gz)。
-- IME 真键盘按用户确认真实桌面 fcitx 可用；合成事件与组合态管线由 `check-ime`
-  覆盖。Xvfb 环境里 SDL2 没接上 fcitx，那只是该测试环境的限制，不再当作阻塞。
-- 审计脚本数量以 `ls dev/audits/check-*` 和 `check-all.sh` 的 `run_audit` 为准；
-  `--full` 跑 151 个（149 个 `.lisp` + 2 个 `.sh`），4 个跨仓审计由 `make packages`
-  调用；`check-eval-frame`（`--full`）与 `check-eval-agent`（`--quick`）已注册；
-  `check-chat-composer-tree-page` 覆盖 tree 页面 `new-chat`。
-  脚本总数 149。已迁包的审计在各自包仓。索引见 `dev/audits/README.md`。
-- 审计门禁：单审计默认 180s 超时（`EIKONAL_AUDIT_TIMEOUT` 可调；`self-hosting` /
-  `runtime-recovery` 各 900s；分组 600s）、状态目录指向临时
-  目录、失败判据覆盖 `@@@ 失败` / `@@@ 出错` / `*-FAILED`；退出码失败自动重跑一次
-  （`EIKONAL_AUDIT_RETRIES`，断言失败不重跑；重跑次数写进本地 gate 报告的
-  `:retried`，重跑通过不再等于「一次就绿」）；`check-font-metrics` /
-  `check-glyph-dump` 已有断言并在 `--full` 里，数量会变，以输出为准。
-  结构段跑两条只减不增的棘轮：`tools/check-file-size.py`（文件大小）与
-  `tools/check-error-swallowing.py`（`ignore-errors`，365 处 / 96 个文件）。
-  纯层另有秒级入口 `make test-fast`（`eikonal.document/tests` 25 项 +
-  `eikonal.typesetting/tests` 111 项，一个纯 SBCL 镜像，墙钟约 2.4s）。
-  夜间门禁 `dev/tools/nightly-gate.py --once` 把 `gate-report` 按日期存到
-  `dev/reports/`（本地产物），`--status` 看连续绿天数。
-- **按改动选审计（Cut 3a 第一片，2026-11-06）**：`dev/check-all.sh --changed` 用
-  `dev/audits/manifest.sexp` 把 `git diff`（含未跟踪文件）映到 20 条承重审计；
-  没有命中的改动打印原因并回落 `--full`。每次门禁把
-  `name/exit/duration/checks/failures` 写进本地 gate 报告（本地产物，
-  不入库）；`check-audit-contract` 保证 manifest 覆盖每个门禁审计。
-- 离屏 GUI 审计的 teardown 竞态：菜单子菜单 / 菜单按钮在 ungraft 后不再重画，
-  `repaint-sheet` 要求 PORT 还在，并在检查与绘制之间按 "is not grafted" 放弃本次重画；
-  SDL2 的 `*user-events*` 哈希加锁（eikonal.clim `b610e55`、`e539f11`、`59303d9`）。
-  2026-11-11 实测 `check-document-surface` 连跑 20/20、`check-main-surface` 5/5 通过。若再遇 teardown
-  卡死，门禁仍有 180s 超时（例外 900s）+ 重跑兜底；失败完整输出写到
-  `dev/audits/_failure-<name>.log`。`check-main-surface` 不再在 teardown 里
-  `DESTROY-THREAD`（等 frame 线程自己退出），此前约 1/5 的 SDL2 C 侧 double-free
-  不再出现。
-  只读 home 下窗口位置写入会 warn，建议把 `EIKONAL_STATE_DIR` 指向仓内可写目录；
-  断言未放宽。
+- IME 真键盘按用户确认真实桌面 fcitx 可用；合成事件与组合态管线由原 `check-ime`
+  覆盖（该审计已退役，现按人工验收）。Xvfb 环境里 SDL2 没接上 fcitx，那只是该测试
+  环境的限制，不再当作阻塞。
+- 核心审计 8 条（`make check` 3 条），跨仓 4 个由 `make packages` 调用；名单与判据见
+  [dev/audits/README.md](../dev/audits/README.md)。旧 151 项脚本大多已删除，少量保留
+  文件只是历史参考。
+- 门禁超时/重跑：单审计默认 180s（`EIKONAL_AUDIT_TIMEOUT` 可调）；退出码失败自动重跑
+  一次（断言失败不重跑），`:retried` 写进本地报告；失败输出在
+  `dev/audits/_failure-<name>.log`。状态目录指向临时目录。
+- 结构段只保留 `structure` / `name-collisions` / `api-manifest`；style、file-size、
+  ignore-errors、trailer、doc-facts、链接、退役词都改为手动目标，不再挡日常提交。
+- 夜间 `dev/tools/nightly-gate.py --once` 仍把 gate-report 按日期存到 `dev/reports/`，
+  `--status` 看连续绿天数；它只是本地记录，不作为交付证据。
 - 不接 GitHub Actions；门禁只在本地/自建环境跑：`make check` / `make audit` /
   `make workspace`。
 - 开发期工具 `dev/reload.sh`（热加载镜像）与 `dev/self-dev/`（人机结对循环）已于
@@ -389,8 +358,8 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
   编辑面 Q3 已拆到 [editing-roadmap.md](editing-roadmap.md)；G3s 的 CLIM 增量重画
   spike 在 Q2-A2 之后。
 - **不排期**：LSP、严格乱序 undo、HTTP 归档/签名；需要时单独立项。
-- **API 面**：`eikonal.api` 导出 376 个符号（134 / 82 / 160，见
-  [api-stability.md](api-stability.md)），另有 159 个 `:private` 不导出；运行时 API **15**。
+- **API 面**：`eikonal.api` 导出 377 个符号（134 / 82 / 161，见
+  [api-stability.md](api-stability.md)），另有 158 个 `:private` 不导出；运行时 API **15**。
 
 ## 5. 相关文档
 

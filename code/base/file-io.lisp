@@ -15,7 +15,8 @@
 ;;;     :line
 ;;;     (eikonal.math:make-math-formula '(= x 1)))
 ;;;
-;;; 元素只有三类：字符串（文本）、`:LINE`（换行）、对象。对象的写法由**它的类的
+;;; 元素有四类：字符串（文本）、`:LINE`（换行）、块页面元素 `(:block :kind …)`（v2 起）、
+;;; 对象。对象的写法由**它的类的
 ;;; MAKE-LOAD-FORM** 给出 —— 那是 CL 标准的「这个对象写下来该用什么形式造回来」机制
 ;;; （`compile-file` 也用同一个方法），所以扩展只要给公式、富文本写一个方法，文件里
 ;;; 就是 `(eikonal.math:make-math-formula '(= x 1))` 这个样子：**真正的构造函数名
@@ -23,7 +24,8 @@
 ;;;
 ;;; **这是可执行文件。** 读的一侧就是求值（LOAD-DOCUMENT-FROM-STREAM 读一个形式、
 ;;; 求值一个形式，与 LOAD 一样把 `*PACKAGE*` 绑在 CL-USER 上，返回**最后一个**形式的
-;;; 值），所以里面的 `#.`、任何函数调用都会跑 —— 和打开一个 `.lisp` 文件是一个道理，
+;;; 值），所以里面的顶层函数调用都会跑；`#.` 在读阶段被 `*READ-EVAL*` NIL 拒绝 ——
+;;; 和打开一个 `.lisp` 文件是一个道理，
 ;;; 只该打开信得过的文件。相应地，文件里也可以有别的形式（`(in-package …)` 之类），
 ;;; 只要**最后一个**形式给出页面。写出去的这一份只有一个形式，就不必操这个心。
 ;;;
@@ -109,7 +111,7 @@ UTF-8 纯文本，没登记的后缀也按纯文本。扩展可以 `REGISTER-FIL
 (defclass document ()
   ((%elements :initarg :elements :reader document-elements)
    (%read-only-p :initform nil :accessor document-read-only-p))
-  (:documentation "一个页面：一串文档对象（字符串、`:LINE`、行内对象）。
+  (:documentation "一个页面：一串文档对象（字符串、`:LINE`、块页面元素、行内对象）。
 
 `.eikon` 文件跑完给出的就是它（见 LOAD-DOCUMENT-FROM-STREAM），插进缓冲区那一步交给
 界面的 INSERT-DOCUMENT（吃的是 DOCUMENT-ELEMENTS）。"))

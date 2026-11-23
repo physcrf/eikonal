@@ -4,8 +4,8 @@
 ;;; buffer, e.g. text style or foreground/background ink; the buffer content is
 ;;; the document's node sequence, and attributes are merely read later by views
 ;;; and extensions.
-;;; This file also adjusts those spans after edits (insert/delete, split/join
-;;; lines).
+;;; This file stores and queries decorations; span adjustment after edits
+;;; (insert/delete, split/join lines) lives in DECORATIONS-EDIT.LISP.
 (cl:in-package #:eikonal.base)
 
 ;;; Decorations: attributes attached to a span of the buffer.

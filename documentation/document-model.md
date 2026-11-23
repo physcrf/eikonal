@@ -1,7 +1,8 @@
 # 文档模型（Document Model）
 
-> 状态：current；最后核对：2026-11-20（DS1 P4 完成后的编辑面收口：run 内编辑
-> 下沉到 document 层、注解随编辑平移、粘贴与注解同事务；节点树仍是唯一存储）。
+> 状态：current；最后核对：2026-11-23（补充原地对象编辑与 object-edit 两个缓存计数；
+> DS1 P4 后的编辑面收口：run 内编辑下沉到 document 层、注解随编辑平移、粘贴与注解同事务；
+> 节点树仍是唯一存储）。
 
 > 2026-11-02：目标 A（document 是唯一编辑契约，Cluffer 是私有存储）的写路径、
 > 属性权威与迁移阶段见 [document-contract.md](document-contract.md)；本文继续描述
@@ -76,7 +77,9 @@
 ### 2.1 Document 与 Buffer
 
 - `document`：持久的节点序列，有 `revision`（事务提交时前进）与变更通知；
-  另有 `document-edit-epoch`（每记录一次编辑就前进，供事务内的版面/命中缓存使用）。
+  另有 `document-edit-epoch`（每记录一次编辑就前进，供事务内的版面/命中缓存使用）、
+  `document-object-edit-epoch`（原地对象编辑时前进）与按节点的
+  `document-object-node-revision`（段落缓存只失效被改对象的段）。
 - `buffer`：一个编辑会话/句柄，指向 document，并附带模式、撤销上下文等。
 - `text-buffer` 自己就是 `text-document`（正文存在节点向量里，行索引增量维护）：
   插入/删除/替换直接落到 document 事务，没有第二层适配。tree document（`.md` /
@@ -145,6 +148,9 @@ Markdown 等语法包也不直接依赖对象插件：它把 `$...$` / 图片 / 
 - run 的末尾写成下一个节点的 `(索引+1, 0)`，于是同一个缝隙只有一种写法，切片和注解
   定位没有歧义。
 - 区间是半开 `[start, end)`；`document-range` + `make-document-range`。
+- **对象内部坐标（2026-11-23）**：位置还可带可选的 `internal`（非负整数向量）。
+  core 只把它纳入相等/排序，不解释每段含义；公式用它表达子式内部位置。带 `internal`
+  的 inline-object 位置是合法的，不再一律报 boundary error。
 - 编辑后位置/区间的平移由 `map-position-after-insertion` 等函数处理。
 - **已实现（UD1 Stage 1）**：位置是**路径 + offset**，路径从根到容器逐层取 child
   index，块内（表格单元格、代码行）可寻址。扁平 `(index . offset)` 只作构造兼容；
@@ -184,6 +190,11 @@ annotation 是「文档范围内的属性」，与 Emacs text properties 类似�
   空节点的 replace 都不开事务、不前进 revision、不通知、不进 undo，也不清 redo。
 - 命令级事务把 document 的原始编辑（insert/delete/replace、注解）的逆操作记进同一个
   事务；成功提交，**出错也提交已完成部分**（`COMMIT-ON-ERROR`），保证部分编辑仍可撤销。
+- 与节点编辑并列的另一种 edit 是**原地对象编辑**（`document-object-edit`）：它记
+  revert/redo 闭包而不是节点下标。`NOTE-DOCUMENT-OBJECT-EDIT` 的 `:key` 把连续键入
+  合并成一条撤销，`NODE-INDEX` 让段落缓存只失效该节点；NIL revert/redo 是“只失效
+  缓存、不记编辑”的 cache-only 形态。对象本身 EQ 不变，节点表看不出盒已变，所以
+  不能只靠 revision 判断。
 - **命令写路径**（含 `:INSERT-NODES` 的粘贴）先过 `SESSION-EDIT` 的只读 / mode 可编辑
   门；`:INSERT-NODES` 只跳过逐节点能力，不跳过只读。粘贴的正文与注解在同一事务里，
   `C-_` 一次撤掉两者。例外（已知缺口，见 [status.md](status.md) §3.1）：撤销/重做
@@ -208,17 +219,20 @@ annotation 是「文档范围内的属性」，与 Emacs text properties 类似�
 - 命令外的直接编辑由 document 自己开事务并记一条撤销；跨缓冲区编辑仍被拒绝
   （单文档事务是永久边界）。
 
-### 2.8 缓存键：revision 还是 edit-epoch
+### 2.8 缓存键：revision、edit-epoch 与对象指纹
 
-两个计数器都在 document 上，语义不同（定义见 §2.1）：
+两组计数器都在 document 上，语义不同（定义见 §2.1）：
 
 | 计数 | 何时前进 | 用途 |
 | --- | --- | --- |
 | `document-revision` | 事务**提交**时 | 对外的内容版本：CAS（`editor-edit` 的 `expect-revision`）、落盘/自动保存、自省快照 |
 | `document-edit-epoch` | 每记录一次编辑就前进（事务内也动） | 绘制与派生视图的缓存键：版面、排版、窗口自动重画 |
+| `document-object-edit-epoch` | 原地对象编辑时（`NOTE-DOCUMENT-OBJECT-EDIT`） | 含行内对象的段落缓存：对象 EQ 不变，节点表看不出盒已变 |
+| `document-object-node-revision` | 按节点（EQ）递增 | 知道是哪个节点时只失效该段；不知道节点才退回文档级 object epoch |
 
-**规则**：画图/派生视图看 epoch，其余看 revision。事务里的编辑在提交前 revision
-不动，用 revision 当绘制缓存键就会画旧版面（`1731600e` 的输入框 bug）。
+**规则**：画图/派生视图看 edit-epoch；含行内对象的段落额外看对象指纹；其余看
+revision。事务里的编辑在提交前 revision 不动，用 revision 当绘制缓存键就会画旧版面
+（`1731600e` 的输入框 bug）。
 
 `document-window` 的自动重画 tick 用 epoch（2026-11-10，Q2-A2）：命令体里的事务内
 编辑也要跟随；`check-document-window` 的「事务内编辑窗口也跟随」是这条的回归检查
@@ -227,9 +241,13 @@ annotation 是「文档范围内的属性」，与 Emacs text properties 类似�
 **执行**：`dev/audits/revision-keys.sexp` 是 `code/` 里 `document-revision` 使用点的
 分类表（`:rev` / `:epoch` / `:test`）；`check-revision-keys` 保证新增使用点必须登记、
 `:epoch` 的条目真的引用 `document-edit-epoch`、`:test` 只出现在 `test/` 下。
+**它不覆盖后两个对象计数**：对象编辑的失效由排版/公式审计
+（`code/typesetting/test/incremental.lisp` 与 MI1 相关测试）覆盖。
 
-**边界**：改注解只通知、不动内容版本，所以注解不进 revision；版面缓存另加注解指纹
-（`annotation-key`），不靠这两个计数。
+**边界**：改 `text-buffer` 的 decorations 只通知、不动内容 revision
+（`document-annotation-change-bumps-revision-p` 返回 NIL），所以这类注解不进 revision；
+`simple-document` / tree document 的注解写入在提交时会走 `note-document-change` 并前进
+revision。版面缓存另加注解指纹（`annotation-key`），不靠这些计数。
 
 ## 3. Kill ring
 

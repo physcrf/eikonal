@@ -8,8 +8,8 @@
 > 本文只写**要做什么、判据、顺序**；能力事实归 [status.md](status.md)，编辑面骨架归
 > [roadmap.md](roadmap.md)，编辑面 Q3（Genera 线）归
 > [editing-roadmap.md](editing-roadmap.md)。数字是建立时（2026-11-10）的实测，
-> 权威值以脚本输出为准；审计计数由 `tools/check-doc-facts.py` 在
-> `dev/audits/README.md` 与 [status.md](status.md) 里守。
+> 权威值以脚本输出为准；审计计数不再自动对账（2026-11-23 起
+> `check-doc-facts` 退役），以源码与本地报告为准。
 
 ## 0. 一句话
 

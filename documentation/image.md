@@ -19,7 +19,8 @@
 > 栅格化（目标宽 ≤4096、20s 超时、缺工具占位）。P4 部分完成（`333fd8f`、
 > `d783181`）：聊天 Markdown 图片按会话锚点解析相对路径（`*IMAGE-BASE-DIRECTORY*`）；
 > 页宽自适应（`ac7b4b3`、`6184f16`）：没写 `:width`/`:max-width` 时按栏宽等比缩小，
-> 量盒与画盒用同一宽度。预缩放缓存、异步解码、剪贴板/拖放仍未做。
+> 量盒与画盒用同一宽度。预缩放缓存/缩略图重采样、剪贴板/拖放仍未做；大图异步解码
+> 已落地（`image-object-start-async-decode`，APNG 绘制路径会自动走）。
 
 ## 1. 现状（2026-10-27）
 
@@ -31,7 +32,9 @@
 - **延迟解码**：第一次度量/绘制才读文件；缺 reader/缺图时画 160×100 占位框。
 - `.eikon` round-trip：路径/字节、`alt`、候选列表都能存回；`make-load-form` 只存引用。
 - 命令（image 包加载后）：`edit-image-alt-at-point`（`C-c C-i`）、`edit-image-alt`、
-  `reload-image`（`C-c C-d`）。
+  `reload-image`（`C-c C-d`）。**eikon 包后加载时会覆盖这两个键**：`C-c C-i` 变成
+  `eikon-insert-image`，`C-c C-d` 变成 `eikon-insert-document`；默认 `:all` 启动下
+  这两个键不再编辑 alt / reload。
 - 显示路径是 CLIM `image-pattern` + `draw-pattern*`；离屏渲染（`eikonal.clim.raster-image`）
   也走同一套，审计可验像素。
 
@@ -239,10 +242,13 @@ tests/（eikonal.image）
 
 PDF 是多页文档，不是图片格式；渲染/缓存/页语义归工作区的 `eikonal.pdf`。
 
-- **已落地**：`eikonal.pdf` 的 `pdf-image` 引用对象（`path / page / dpi` +
-  `%page-object / %error`），懒渲染、缺后端占位、`make-load-form` 只存引用。
-- 未做：`M-x pdf-insert-page` 这类插入命令（pdf 仓目前没有任何命令定义），
-  以及「源文件变了自动重开」的 sync——`pdf-document-source-changed-p` 不存在。
+- 已落地：`eikonal.pdf` 的 `pdf-image` 引用对象（`path / page / dpi` +
+  `%page-object / %error`），懒渲染、缺后端占位、`make-load-form` 只存引用；
+  `pdf-open` / `pdf-next-page` / `pdf-goto-page` / `pdf-zoom-*` / `pdf-reload` 等命令
+  （`eikonal.pdf/commands.lisp`），以及 `pdf-document-source-changed-p`
+  （`backend.lisp:95` / `document.lisp:163`，重开同一文件时会用）。
+- 未做：`M-x pdf-insert-page` 这类把页面插进文档的入口，以及源文件变化后的自动轮询
+  重开（检测函数已有，缺的是定时/sync 接线）。
 - `.eikon` 里出现 `eikonal.pdf:make-pdf-image`，打开文档需要 pdf 包；建议把 `eikonal.pdf`
   变成内置/可安装包。
 - 若要求“没有 pdf 包也能打开 `.eikon`（只占位）”，改用 image 的 `:page/:dpi` + 渲染 hook；

@@ -4,8 +4,8 @@
 ;;; COMMAND-SOURCE 注册表），跳转复用 HELP-OPEN-SOURCE（打开文件 + 把光标放到行）。
 ;;; 与 C-h f 的「定义于」是同一份来源，不另建一套索引。
 ;;;
-;;; v1 只做定义；引用（M-?）还没做：它要扫工作区源码，先得定「扫哪些根、多深」，
-;;; 见 documentation/platform-roadmap.md 的 P3。
+;;; M-. 跳定义；M-? 找引用（v2）。引用扫描已加载系统的 ASDF 组件与同级
+;;; checkout，见 XREF-DATA.LISP；不再只是 P3 的计划。
 (cl:in-package #:eikonal.editor.base)
 
 (defun xref-definition (symbol)

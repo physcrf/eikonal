@@ -163,18 +163,11 @@ DIRECTION is :forward (down) or :backward (up)."
 ;;; Cursor commands TODO: different table
 
 (defun pointer-event-view (event)
-  "The eikonal view of the pane a pointer EVENT was delivered to, or NIL.
-
-A pointer event goes to the innermost sheet under the pointer, which is the text
-pane for a click on the text and the menu bar, the left gutter, the info pane or
-the minibuffer for a click anywhere else.  Those panes are ordinary CLIM panes
-whose default view is +TEXTUAL-VIEW+, and VIEW-POSITION-AT-PIXEL has no method
-for it: the error escaped the command loop and the window froze for good (see the
-ERROR clause of TOP-LEVEL).  A click that is not on the text has nothing to
-point at, so answer NIL and let the caller do nothing."
-  (when event
-    ;; T8d-3：视图层已删除，文本区不再有 presentation 可点。
-    nil))
+  "Always NIL now: the eikonal view layer was deleted (T8d-3), so a pointer event
+has no view to map to.  COM-ADD-CURSOR-AT-POINTER and the C-S-mouse-1 gesture are
+kept but do nothing until multi-cursor pointer support is reconnected."
+  (declare (ignore event))
+  nil)
 
 (define-motion-command com-add-cursor (&key (unit      'unit)
                                             (direction 'direction))

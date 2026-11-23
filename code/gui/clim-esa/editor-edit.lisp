@@ -6,8 +6,9 @@
 ;;; transactions and target resolution live in editor-edit-apply.lisp; the
 ;;; frame-thread handoff and the command entry points stay in editor-tools.lisp.
 ;;; One call = one document transaction = one undo entry; object (formula, rich
-;;; text, image) and tree document boundaries are checked at APPLY time: v1 only
-;;; allows a pure character run within one line / within one text node.
+;;; text, image) and tree document boundaries are checked at APPLY time: a pure
+;;; text buffer (text-document) may span lines/nodes; a tree document is limited
+;;; to one text node and rejects ranges containing object nodes.
 (cl:in-package #:eikonal.editor.base)
 (define-condition editor-edit-error (eikonal.base:eikonal.error)
   ((code :initarg :code :reader editor-edit-error-code)

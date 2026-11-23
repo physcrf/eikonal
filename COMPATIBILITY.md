@@ -3,17 +3,17 @@
 > 2026-11-23。三份 checkout 通过 ASDF 源码树互相发现，没有自动版本约束；
 > 这张表是人工核对过的组合。换任一 checkout 后请重跑门禁。
 > 当前发布基线是 **0.8.0**（tag `v0.8.0`，核心与九个包同版本，运行时 API **15**，
-> `eikonal.api` 分层表 v17）；
-> 上一发布是 0.4.1（tag `v0.4.1`，运行时 API 15）。0.8.0 的验证是本 checkout 的
-> `--full` **151/151**（2026-11-23 09:04:59–09:10:42，343s，0 失败 1 重跑），
+> 0.8.0 时 `eikonal.api` 分层表 v17；HEAD 已是 v28，见 `code/api/surface.lisp`）；
+> 上一发布是 0.4.1（tag `v0.4.1`，运行时 API 15）。0.8.0 发布时的验证是本 checkout 的
+> `--full` **151/151**（2026-11-23 09:04:59–09:10:42，343s，0 失败 1 重跑；这是
+> 收缩前旧 151 项门禁的记录），
 > 九个包各自 `make test`，跨仓 `make packages` 另跑。下表是
 > 2026-11-23 按 `eikonal` 基线 `d08e1ec4`（0.8.0 内容）与 `eikonal.clim`
 > `58e5433` 核对过的组合。CL1 之后 `eikonal.clim` 改用树内
 > `eikonal.clim.line-buffer`，不再需要同级 `../cluffer` checkout。
 > 2026-11-13：`eikonal.clim` 修 core 恢复后的 foreign 指针（`58e5433`，core + 开窗
 > 不再 `MEMORY-FAULT`）；eikonal 侧无 API 变化，运行时 API 仍是 15。
-> 运行时 API 仍是 15。API 15 的边界检查见
-> `dev/audits/check-package-api-boundary.lisp`。
+> 运行时 API 仍是 15。跨仓 API 边界检查已于 2026-11-23 退役。
 >
 > 2026-11-02：按 [architecture.md §1.4](documentation/architecture.md) 的开发模型，
 > `eikonal.clim` 与 SDL2 绑定按 vendored 依赖处理：**不追上游合并**；下表里的
@@ -25,7 +25,7 @@
 | --- | --- | --- | --- |
 | `eikonal/` | `eikonal.*` | 编辑器、包、文档 | `d08e1ec4`（0.8.0 内容，验证于 2026-11-23） |
 | `eikonal.clim/` | `eikonal.clim*`、`eikonal.sdl2` | CLIM fork、SDL2 后端与绑定 | `58e5433` |
-| `eikonal.harness/` | `eikonal.harness.*` | 模型 / 工具 / 回合运行时 | `03aeec6` |
+| `eikonal.harness/` | `eikonal.harness.*` | 模型 / 工具 / 回合运行时 | `03aeec6`（2026-10-31 核对基线；当前 checkout 已是 `80bb4df`，换版本后需重跑 `--workspace`） |
 
 `eikonal.clim` 是必需品；`eikonal.harness` 在默认 `EIKONAL_CHAT=1` 时是必需品，
 `EIKONAL_CHAT=0` 时可以缺席。SDL2 绑定在 `eikonal.clim/sdl2/`，没有独立的 `sdl2/`
@@ -38,10 +38,9 @@ checkout。
 `sbcl --load tests/*.lisp`，再接跨仓审计。0.4.x 的运行时 API 15（0.2.1 处是 11，0.2.0 处是 9）；**九个包的清单统一要求 13**（v12 之前
 math/image/link/markdown/pdf 是 11，smex/eikon 5，latex/ebib 3）。v12 加的是
 窗口/缓冲区原语与 `make-editor-frame` / `extended-command-history`；v13 把包侧剩下的
-单冒号引用收进契约面（模式/钩子/surface/typeset 协议）。截至 2026-11-08，
-九个包的 `eikonal.base::` / `eikonal.editor.base::` 双冒号为 0；单冒号只余 2 处
-放行的 `eikonal.base:document`（同名例外）。`check-package-api-boundary`
-**97/97** 通过，`make packages` 全绿。markdown 等包
+单冒号引用收进契约面（模式/钩子/surface/typeset 协议）。跨仓
+`check-package-api-boundary` 已于 2026-11-23 退役；测试里仍有 7 处
+`eikonal.*.base::` 作为已知债保留，`make packages` 不再挡它们。markdown 等包
 直接使用 `eikonal.document` 是 document 协议依赖，不算内部边界；asd 不再依赖
 `eikonal.base`。
 
@@ -50,7 +49,7 @@ math/image/link/markdown/pdf 是 11，smex/eikon 5，latex/ebib 3）。v12 加�
 | 命令 | 加载什么 | 失败意味着 |
 | --- | --- | --- |
 | `make check` / `./dev/check-all.sh` | `eikonal.editor` + `eikonal.chat.harness` | eikonal 或其直接依赖坏了 |
-| `make audit` / `--full` | 上面的闭包 + 可自动化的 headless 审计（`make packages` 另跑 3 个跨仓审计；2 个纯打印诊断手动跑） | eikonal 行为回归 |
+| `make audit` / `--full` | 上面的闭包 + 可自动化的 headless 审计（`make packages` 另跑 3 个跨仓审计） | eikonal 行为回归 |
 | `make workspace` / `--workspace` | 上面 + 整个 `eikonal.harness` 核心/宿主伞 | harness 或其集成坏了 |
 
 `eikonal.chat.harness` 显式列出它用到的 harness 系统（约 30 个），不依赖
@@ -64,8 +63,8 @@ math/image/link/markdown/pdf 是 11，smex/eikon 5，latex/ebib 3）。v12 加�
 surface/typeset 协议（`set-buffer-mode`、`document-surface-pane/session/table`、
 `make-clim-metrics`、`paint-typeset-layout`、`typeset-object-box`、
 `typeset-object-box-children`、`present-inline-object`、`animated-inline-object-*`）。
-九个包的清单与包内 `define-runtime-package` 都要求 13，包侧两种冒号都归零，
-`check-package-api-boundary` 两种冒号都扫。v12 核心配 v13 包会被清单门禁拒绝
+九个包的清单与包内 `define-runtime-package` 都要求 13，包侧两种冒号都归零
+（当时由 `check-package-api-boundary` 扫；该审计 2026-11-23 退役）。v12 核心配 v13 包会被清单门禁拒绝
 （要求 13 > 支持 12）。
 
 **API 升版（2026-11-02，EC1）**：运行时 API 升到 **12**。新增窗口/缓冲区原语

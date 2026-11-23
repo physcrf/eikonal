@@ -173,11 +173,11 @@ text-run 内偏移；OBJECT 是行内对象；BLOCK 的 ASCENT 是整块高度�
 
 (defgeneric document-surface-focus-pane (frame)
   (:documentation
-   "FRAME 里**字现在打给谁**的那块 document surface；不是 surface 就给 NIL。
+   "FRAME 里焦点所在的 document surface；不是 surface 就给 NIL。
 
-   默认方法给 NIL；EIKONAL frame 在 GUI.LISP 里补一条（它知道聊天输入框、聊天对话区
-   那几块窗格和焦点开关）。命令按**焦点**找窗格，不按「哪块是主窗格」—— 聊天对话区、
-   聊天输入框、帮助页都可能拿走按键，而主 surface 这时可能根本看不见。")
+   默认方法给 NIL；EIKONAL frame 在 GUI-FRAME.LISP 里补一条（它知道聊天输入框、
+   聊天对话区那几块窗格和焦点开关）。命令按**焦点**找窗格，不按“哪块是主窗格”；
+   对话区拿到焦点时返回对话区，和 PRESENT-PANE 不是同一个概念。")
   (:method ((frame t))
     (declare (ignore frame))
     nil))

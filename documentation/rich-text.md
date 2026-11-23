@@ -47,8 +47,9 @@ text-buffer / document  一行 = 节点序列（节点可以是字符 run、断�
 - decoration = 半开区间 `[start, end)`（行/列）+ plist；**新的覆盖旧的**。
 - 框架认识的属性：`:text-style`、`:ink`、`:background-ink`、`:presentation`；
   其余原样携带（链接、拼写状态、来源信息……）。
-- `decorated-buffer-mixin` 挂在 `text-buffer` 上；每次增删记录**最小受影响行**，
-  显示层据此只重算/重画受影响的部分。
+- `decorated-buffer-mixin` 挂在 `text-buffer` 上；每次增删记录**最小受影响行**。
+  记录侧存在，但 `consume-decoration-change` 目前在 `code/` 里没有消费者：surface 在
+  注解指纹变化时整篇重排（见 §6「装饰失效粒度」）。
 - API：`add-decoration`、`clear-decorations`、`line-decoration-list`、
   `decoration-attributes-at`、`decoration-covers-p`，以及插入/删除/切行/并行的平移函数。
 

@@ -1,4 +1,4 @@
-;;; 页面 codec 的节点侧（UD2）：页面元素 ↔ 节点只有一套映射。
+;;; 页面 codec 的节点侧（UD2）：页面元素 ↔ 节点的规范映射。
 ;;;
 ;;; 这一节从 FILE-IO-PAGE.LISP 拆出来，只是为了文件大小棘轮；语义与那里同属页面
 ;;; codec。CL 里函数调用在运行时解析，所以 FRAGMENT-DOCUMENT-ELEMENTS 在另一个文件里
@@ -6,18 +6,19 @@
 (cl:in-package #:eikonal.base)
 
 ;;; ---------------------------------------------------------------------------
-;;; UD2：页面元素 ↔ 节点只有一套映射
+;;; UD2：页面元素 ↔ 节点的规范映射
 ;;; ---------------------------------------------------------------------------
 ;;;
 ;;; 以前这条映射有两个入口：核心的 `DOC:MAKE-NODE-FROM-ELEMENT`（字符串 / :LINE /
 ;;; 对象）和 eikon 包的 `EIKON-NODE-FROM-ELEMENT`（多认块）。于是「读页面」在 tree
-;;; 后端和 buffer 后端可以给出不同的节点序列。现在只有下面这一套：
+;;; 后端和 buffer 后端可以给出不同的节点序列。现在的规范路径是下面这一套：
 ;;;
 ;;;   页面元素 --DOCUMENT-NODE-FROM-PAGE-ELEMENT--> 节点
 ;;;   节点     --DOCUMENT-NODE-PAGE-ELEMENTS------> 页面元素
 ;;;
 ;;; `eikonal.eikon` 的 codec 直接调它们；`.eikon` 的 reader/writer、scratch 的存盘、
-;;; 页面形状审计都走同一条路。
+;;; 页面形状审计都走同一条路。核心仍保留 `DOC:MAKE-NODE-FROM-ELEMENT` 作为
+;;; **不认块的兼容入口**（`document-from-elements` 还在用）；新代码不要用它。
 
 (define-condition document-page-incompatible (eikonal.error)
   ((document :initarg :document :initform nil

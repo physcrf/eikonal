@@ -200,12 +200,22 @@ keeps the text before/after (and between) them."
     (or (not (typep frame 'eikonal))
         (eq pane (focus-target-caret-pane (focus-target frame))))))
 
+(declaim (ftype (function (t) t) document-surface-inline-object-at-caret))
+
 (defun document-surface-draw-caret (pane layout draw-y)
   "画光标；输入法正在输入时画 preedit，并告诉 port 候选框该贴在哪。
 
 可用状态下的光标是**实心方块 + 反白字**（主题 `cursor' face 的背景/前景），不是
 2px 竖条：这块 surface 现在同时是主编区、聊天输入框和对话区，用户一直用的是方块
 光标；主题 face 也是按「背景=光标块」定义的。"
+  ;; 行内对象自己在画光标时（聚焦的公式画一条窄的结构光标），surface 这块实心方块会
+  ;; 正好压在它和对象第一个字上 —— 用户看到的是「光标不跟着移动、盖住下面的字符」
+  ;; （2026-11-22）。对象没有自己的光标（图片/链接/没在编辑的公式）时照旧画方块。
+  (multiple-value-bind (object node)
+      (document-surface-inline-object-at-caret pane)
+    (declare (ignore node))
+    (when (and object (inline-object-caret-p object pane))
+      (return-from document-surface-draw-caret nil)))
   (let ((caret (document-surface-caret pane)))
     (when caret
       (let ((index (eikonal.document:document-position-index caret))

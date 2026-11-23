@@ -1,14 +1,18 @@
 ;;; Document transactions: the unit of change every edit goes through.
 ;;;
 ;;; The plan (documentation/document-model.md section 2.7) makes every edit a
-;;; transaction: an insert, a delete or a replace, plus a commit that notifies
+;;; transaction: node edits (insert/delete/replace) and in-place object edits,
+;;; plus a commit that notifies
 ;;; listeners once and a rollback that puts the document back.  The transaction
 ;;; itself is a value: it records the edits so the undo stack (UNDO.LISP) can
 ;;; apply them backwards later.
 ;;;
-;;; An EDIT records node indices, not document positions: inverse application
+;;; An EDIT normally records node indices, not document positions: inverse application
 ;;; happens in reverse order, so by the time an edit is undone every later edit
 ;;; has already been reverted and the indices are the ones the edit saw.
+;;; A DOCUMENT-OBJECT-EDIT is the exception: it records revert/redo closures
+;;; (plus an optional KEY so consecutive typing coalesces into one undo step),
+;;; because an in-place object edit does not change the node vector.
 ;;;
 ;;;   :insert   START, END = START + length(NODES); NODES inserted
 ;;;   :delete   START, END; REMOVED holds what was there

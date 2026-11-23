@@ -120,9 +120,10 @@
 | `formula-mark-subexpression` / `formula-select-parent` / `formula-add-selection` / `formula-copy-subexpression` / `formula-cut-subexpression` / `formula-paste-subexpression` | 包命令（`eikonal.math`） | `C-c C-@` / `C-c C-A` / `C-c C-+` / `C-c C-a` / `C-c C-x` / `C-c C-v` |
 | `formula-insert-template` / `formula-choose-template` / `formula-insert-symbol` / `formula-choose-symbol` | 包命令（`eikonal.math`） | `C-c C-;` / `C-c C-}` / `C-c C-'` / `C-c C-|` |
 
-`save-buffer` / `write-file` / `toggle-read-only` 的 M-x 入口都按**当前页面**分派：
-省略 `:buffer` 时问主编辑区的 session，`.md` / `.eikon` 的 tree document 与普通缓冲区
-走同一条；显式给 `:buffer` 的脚本/agent 调用仍只作用于那块缓冲区。`C-x C-q` 同时翻
+`save-buffer` / `write-file` 的 M-x 入口都按**当前页面**分派：省略 `:buffer` 时问主
+编辑区的 session，`.md` / `.eikon` 的 tree document 与普通缓冲区走同一条；显式给
+`:buffer` 的脚本/agent 调用仍只作用于那块缓冲区。`toggle-read-only` 没有参数，总是
+作用于当前页面。`C-x C-q` 同时翻
 session 与 tree document / buffer 的只读标志，避免「buffer 已可写、session 还只读」。
 
 这些命令的 M-x 名字、C-h 显示名、按键都已经指向用户命令；旧 `com-*` 仍在镜像里，
@@ -174,7 +175,7 @@ session 与 tree document / buffer 的只读标志，避免「buffer 已可写�
   报 `COMMAND_NOT_AGENT_CALLABLE` / `COMMAND_ARGS_UNSUPPORTED`，不会「先跑再说」。
 
 包作者用法见 [extending.md](extending.md)；审计是
-`dev/audits/check-command-contract.lisp`（14 条声明、fail-closed、M-x 与运行时同一条
+`dev/audits/check-command-contract.lisp`（固定断言 14 条命令声明、fail-closed、M-x 与运行时同一条
 `execute-frame-command` 路径、撤销组）。
 
 ### 6.1 命令结果（Cut 2）
@@ -210,7 +211,8 @@ session 与 tree document / buffer 的只读标志，避免「buffer 已可写�
 
 - 核心 legacy 已清零；Markdown / image / rich-text / math 包的命令也已迁到用户层；
 - 其余包仍要按同一约定（`define-user-command` / `define-internal-command`）迁移；
-- 只有 14 条命令声明了 agent 可调用的元数据；其余用户命令保持 fail-closed，
+- 17 个命令声明了 agent 可调用的元数据（`check-command-contract` 固定断言其中 14 条）；
+  其余用户命令保持 fail-closed，
   要放开就在命令定义处加声明（不是改核心表）；
 - `DEFINE-MODE :keys` 还没有强制用户命令校验；
 - `eikonal.api` 已导出 `define-user-command` / `bind-user-key` / `user-command-p`；

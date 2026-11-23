@@ -5,6 +5,23 @@
 
 ## 未发布
 
+- **公式里打字时，光标真的跟着走**（2026-11-22，用户：「光标不跟着移动，并且是覆盖住
+  下面的字符」）：结构光标的位置原来只看「焦点格」——根格（一直打下去的那个格子）的
+  source box 就是整条公式的 box，于是光标钉在公式最左边、正好压在第一个字上，看起来
+  就是不动 + 盖字。现在 `FORMULA-CARET-CELL-X` 把规则写死成一条：**正在往里打的格
+  （原子，或键入串非空的结构）光标在格的右沿**（跟着内容往右长），只是导航进去的结构格
+  仍在第一子式之前，文本叶按 offset 插值。`check-formula-input` 287 项（+4：原子格 /
+  键入中的结构格 / 导航进的结构格 / 文本叶插值）。
+
+- **数学模式的光标：窄、跟手，不再盖住字符**（2026-11-22，用户：「数学模式里面，光标不
+  跟着移动，并且是覆盖住下面的字符；光标的宽度改成窄光标」）：聚焦公式本来会画一条 1px
+  的结构光标，但 document surface 还会在行内对象上再画一个**空格宽的实心方块**
+  （`DOCUMENT-SURFACE-DRAW-CARET`），方块正好压在那条窄光标和公式第一个字上 —— 看起来
+  就是「光标不动、盖住字符」。新增 `INLINE-OBJECT-CARET-P` 协议：对象自己画光标时
+  surface 不画方块（图片/链接/没在编辑的公式照旧画）。公式那条光标从 `draw-line*` 改成
+  1px 实心矩形，宽度与行宽/字宽无关。`check-formula-input` 283 项（+1：协议存在），
+  `check-main-surface` 151、`check-chat-surface` 149、eikon 82/24、math 全套仍绿。
+  导出 376 → 377（134 / 82 / 161），分层表仍 v28，签名基线 `CF9C57DF16E66147`。
 - **撤销/重做后的公式布局失效**（2026-11-23）：`NOTE-DOCUMENT-OBJECT-EDIT` 在
   `REVERT`/`REDO` 为 NIL 时只推进对象编辑指纹、不记编辑；公式 undo/redo 闭包
   retypeset 后调用它，撤销后版面不会复用旧盒。同时离开公式后的 undo 不再因
@@ -110,7 +127,7 @@
     （122 / 82 / 160），分层表 v16 → v17，签名基线 `9D3FBFD0420B2190`。
   - 审计：核心 `formula-partial-input`（26）、`formula-caret-selection`（12）、
     `formula-typing-perf`（4）进 `--full`；包侧新增四份测试。
-  - 详见 `documentation/tasks/MI1-math-input.md` §7。
+  - 详见 `documentation/archive/2026-11-MI1-math-input.md` §7。
 
 - **UD2 完成：buffer / tree 两种存储投影同一种形状**（2026-11-22）：页面元素 ↔ 节点
   收成一套映射（`code/base/file-io-page-codec.lisp`），`EIKONAL.DOCUMENT:DOCUMENT-SHAPE`
@@ -121,7 +138,7 @@
   `tree-document` 的命中 69 → 35，剩下都是开窗/存盘/投影边界。两条新审计进场：
   `check-document-shape`（32 项）、`check-eikon-roundtrip`（16 项，scratch → `.eikon`
   → 重开 → 再存字节稳定，覆盖空行/行内对象/块/只读 header）。`--full` 146 → 148。
-  详见 `documentation/tasks/UD2-buffer-tree-parity.md` §7.1 与
+  详见 `documentation/archive/2026-11-UD2-buffer-tree-parity.md` §7.1 与
   `documentation/document-model.md` §2.1.1。
 - **行内对象协议收成一组入口**（2026-11-22）：插入字符、退格/删除、Enter 三个编辑动作，
   现在都先问「光标处的行内对象」，两条前端不再各写一套：

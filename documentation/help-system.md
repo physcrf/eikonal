@@ -58,7 +58,8 @@ document surface 上，方向键/翻页走 `COM-DOCUMENT-SURFACE-*`，移动的�
 **2026-10-25 起帮助默认在当前页打开，不再弹新窗口**：`*HELP-DOCUMENT-VIEW-P*` 初值是
 NIL（`help.lisp`），`HELP-SHOW-TOPIC` 直接 `SHOW-BUFFER` 切到只读的 `*Help*` 页
 （`q` / `ESC` 关闭它并回到打开前的页面）；`C-h` 的命令、链接与 `l` / `r` 历史都在这一页里工作。
-独立的 document 窗口只在显式 `M-x show help as document` 时打开，帮助页里不再绑
+独立的 document 窗口目前只能从内部命令 `com-show-help-document` 打开；它没有用户
+命令包装，所以 `M-x` 里没有入口。帮助页里不再绑
 `C-c C-h`。审计/测试可以绑定 `*HELP-DOCUMENT-VIEW-P*` 为 T 来验 document 路径。
 `HELP-SHOW-TOPIC` 在默认（非 document）路径下让帮助页**替换整个窗口**：收起聊天列，
 编辑区占满；同时记下打开前的聊天/编辑布局和**打开前编辑区里的那块缓冲区**。帮助页不再

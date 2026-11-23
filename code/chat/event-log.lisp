@@ -24,8 +24,10 @@
 (defstruct (chat-event (:constructor %make-chat-event (seq type payload)))
   "日志里的一条事件。
 
-TYPE 是关键字（当前只有 `:MESSAGE`；未知类型允许存在，投影时忽略 —— 这是前向兼容
-的口子）。PAYLOAD 对 `:MESSAGE` 是 `CHAT-MESSAGE`。SEQ 从 1 开始、连续、只增。"
+TYPE 是关键字（`:MESSAGE` 与四种流式分片 `:REASONING-DELTA` / `:ANSWER-DELTA` /
+`:REASONING-END` / `:ANSWER-END`；`CHAT-LOG-PROJECT` 只投影 `:MESSAGE`。未知类型允许
+存在，投影时忽略 —— 这是前向兼容的口子）。PAYLOAD 对 `:MESSAGE` 是 `CHAT-MESSAGE`。
+SEQ 从 1 开始、连续、只增。"
   (seq 0 :type fixnum :read-only t)
   (type :message :type keyword :read-only t)
   (payload nil :read-only t))

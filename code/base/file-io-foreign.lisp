@@ -265,7 +265,8 @@
   "把 TEXT 里的缺包 token 换成占位符号，绑定成 FOREIGN-OBJECT，再求值改写后的形式。
 
 占位符号与绑定只在这一次读取期间存在；读完就摘掉，不污染 EIKONAL.FOREIGN。
-绑定在读之前完成：`#.` 会在读阶段调用符号，那时也得有绑定。"
+绑定在读之前完成：占位符号要在 `EVAL` 解析调用位置/值位置之前就绪；`#.` 已由
+`*READ-EVAL*` NIL 关掉，不会在读阶段执行。"
   (let* ((substitutions (%foreign-substitutions text))
          (rewritten (%rewrite-source text substitutions))
          (symbols '()))

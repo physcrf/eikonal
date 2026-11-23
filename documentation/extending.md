@@ -23,8 +23,8 @@
 
 语言包与 `eikonal/` 同级 checkout（`../eikonal.<名字>/`，默认不加载）；包管理器安装的放
 `~/.eikonal.d/packages/<名字>-<版本>/`；`EIKONAL_PACKAGE_PATH` 可追加目录。
-九个现有包的版本/API/系统/模式一览见 [package-index.md](package-index.md)（由清单驱动，
-`check-doc-facts` 会核对）。
+九个现有包的版本/API/系统/模式一览见 [package-index.md](package-index.md)（手工与
+清单对账；改清单记得改表）。
 
 ---
 
@@ -403,5 +403,5 @@ sbcl --non-interactive --load check-my-lang.lisp
 [`dev/audits/README.md`](../dev/audits/README.md) 的索引，必要时接进
 [`dev/check-all.sh`](../dev/check-all.sh) 的 `--full`。
 
-模式/文件类型/API 契约的公共检查在 `check-modes.lisp` 与 `check-package-runtime.lisp`；
+模式/文件类型/API 契约的公共检查在 `check-document-model` / `check-api-surface` 与 `make packages`；
 改 API 导出时先跑后者。

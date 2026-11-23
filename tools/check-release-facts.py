@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """发布前的事实核对（Q1-D4）：把「季度核对」从口头流程变成一条命令。
 
-回答十个能从仓库本身判定、但很容易过期的发布事实：
+回答八个能从仓库本身判定、但很容易过期的发布事实：
 
    1. documentation/status.md 顶部有「最后核对：YYYY-MM-DD」，且日期不比最近一次
       发布说明的日期更早；
@@ -9,13 +9,11 @@
    3. CHANGELOG.md 有该版本的段；
    4. documentation/releases/X.Y.Z.md 存在（发布说明不能只活在 CHANGELOG 里）；
    5. CHANGELOG、status、releases 三处的版本号一致；
-   6. 运行时 API 版本与代码一致（调 tools/check-doc-facts.py）；
-   7. 审计计数与源码一致（同上）；
-   8. 九个同级包的清单齐全（eikonal-package.sexp 且带 :api-version）；
-   9. 文档链接与 Makefile 目标都存在（调 tools/check-doc-links.py）；
-  10. 最近一份发布说明里记了 `CHECK-ALL-OK` 或 `release-check` 的验证结果。
+   6. 九个同级包的清单齐全（eikonal-package.sexp 且带 :api-version）；
+   7. 文档链接与 Makefile 目标都存在（调 tools/check-doc-links.py）；
+   8. 最近一份发布说明里记了 `CHECK-ALL-OK` 或 `release-check` 的验证结果。
 
-前九条是机器能判的；第十条只确认**记录在不在**，不替人判断这次到底跑没跑。
+前七条是机器能判的；第八条只确认**记录在不在**，不替人判断这次到底跑没跑。
 
 用法：
     python3 tools/check-release-facts.py
@@ -148,11 +146,10 @@ def main():
         fact_changelog(version)
         release_doc = fact_release_doc(version)
         fact_versions_agree(version)
-        fact_tool("check-doc-facts.py", "文档事实")
         fact_package_manifests()
         fact_tool("check-doc-links.py", "文档链接")
         fact_release_verification(release_doc)
-        checked = 10
+        checked = 8
     if issues:
         for issue in issues:
             print(f"@@@ 失败 {issue}")

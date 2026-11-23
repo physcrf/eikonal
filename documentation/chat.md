@@ -138,8 +138,8 @@
 - **流式正文就地长**：模型正在生成的思考/回答各投影成一条带 `:LIVE` 的节点接在末尾
   （`CHAT-SESSION-LIVE-REASONING` / `CHAT-SESSION-LIVE-ANSWER`，不写进会话、不落盘）；
   那口钟**每 50ms** 核对一次实时槽长度，变了就排一次重画，重画本身按 60ms 限流
-  （`+CHAT-LIVE-REFRESH-INTERVAL+`，见 `REFRESH-LIVE-REASONING`）；输入框或对话区刚被
-  编辑/移过光标后的 0.4 秒内降到 250ms，先让光标与打字走
+  （`+CHAT-LIVE-REFRESH-INTERVAL+`，见 `REFRESH-LIVE-REASONING`）；任何窗格（含编辑区）
+  刚被编辑/移过光标后的 0.4 秒内降到 250ms，先让光标与打字走
   （`+CHAT-LIVE-REFRESH-CARET-BUSY-INTERVAL+` / `+CHAT-LIVE-REFRESH-CARET-BUSY-WINDOW+`），
   手停下来立刻恢复 60ms。一步落盘后实时节点换成正式消息（带时间行），正文不重复。
   实时思考默认**收成一行**，摘要取最新一条非空行、每个刷新跟着走；点开才按行铺开全文
@@ -182,7 +182,7 @@
 
 - `↑`/`↓` 逐行、`←`/`→` 逐字；`Shift+方向键` 扩展选区，
   鼠标左键落光标、拖动选字。
-- `C-c C-w` 复制选区（无选区复制当前行），`C-x h` 全选，`Tab` 翻光标下的折叠，
+- `C-c C-w` 复制选区（无选区复制整条消息），`C-x h` 全选，`Tab` 翻光标下的折叠，
   `Escape` 先取消选区、没有选区时回输入框。
 - `C-s` / `C-r` 字面量增量搜索：输入框有字搜输入框，空着搜对话历史；document 模式下
   选中命中的消息并高亮子串。
@@ -407,13 +407,14 @@ harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标 
     `runtime-read` 24 个（11 + 13 个只读工具：10 个 `lisp-*` + `image-status` + `inspect` +
     `eval-log`；**没有** `editor-edit` 与 `lisp-compile-file`）；
     `runtime-dev` 38 个（显式开启；`lisp-eval` / `eval-batch` / `lisp-load-*` /
-    `lisp-compile` / `lisp-compile-file` 默认逐次审批，选中「本会话内允许」后本会话
-    不再问；`run-audit` 在 child 里跑审计）。
+    `lisp-compile` 默认逐次审批，选中「本会话内允许」后本会话不再问；
+    `lisp-compile-file` 不在会话级 grant 表里，仍逐次问；`run-audit` 在 child 里跑审计）。
   - **模式是部署级**：一个工作目录一棵树，改环境变量对已经装好的树不生效——要关掉 agent、
     等树回收或显式拆树之后重新装树。模式不是沙箱：harness 自带的 `bash` / `read` /
     `write` 仍在，写边界仍是沙箱与审批。
-  - 默认档里的缓冲区写工具是 `editor-edit`（审批 `:never`）与 `editor-call-command` 的
-    14 条白名单；`lisp-*` 写默认逐次审批，可授予会话级 grant；`revert-buffer` 始终逐次。
+  - 默认档里的缓冲区写工具是 `editor-edit`（审批 `:never`）与 `editor-call-command`
+    （按命令元数据放行：`:agent-callable` / `:approval`，未声明即拒绝）；
+    `lisp-*` 写默认逐次审批，可授予会话级 grant；`revert-buffer` 始终逐次。
 - 会话按 harness session id 续聊；空闲树可回收；关会话时拆 agent；回合在后台线程跑，
   0.3 秒轮询落盘行；看门狗检测停滞。
 
@@ -428,7 +429,7 @@ harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标 
 | `C-Backspace` / `M-Backspace` | 删前一个词 |
 | `Shift-C-Backspace` / `Shift-M-Backspace` | 删当前整行 |
 | `C-c C-p` | 聚焦对话区 |
-| `C-c C-w` | 复制选区/当前行 |
+| `C-c C-w` | 复制选区/整条消息 |
 | `C-x h` | 全选对话 |
 | `Tab` | 翻当前折叠 |
 | `C-x t` | 全部展开/收起 |

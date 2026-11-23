@@ -179,7 +179,7 @@ surface 类。
 ### 4.4 Session API
 
 `document-session` 是 surface 和 backend 之间唯一的一层：
-`document + mode + backend（:buffer / :tree / :builder）+ view-state + 本地 undo 栈`。
+`document + mode + backend（:buffer / :tree / :builder）+ view-state + document 事务（owner 归属）`。
 
 `session-edit` 的顺序固定：
 

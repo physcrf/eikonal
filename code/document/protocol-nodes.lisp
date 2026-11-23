@@ -81,9 +81,9 @@ view."))
   "An INLINE-OBJECT node wrapping OBJECT."
   (make-instance 'inline-object :object object :attributes attributes))
 
-;;; A block: a nested sequence with its own kind.  Lists, quotes and tables come
-;;; later; the node is here now so the protocol does not have to grow a new
-;;; shape when they do.
+;;; A block: a nested sequence with its own kind.  Heading/list/quote/code/table
+;;; are already in use; the node shape stays generic so new kinds need no new
+;;; protocol shape.
 
 (defclass block (node)
   ((%block-kind :initarg :block-kind :initform nil :reader node-block-kind)

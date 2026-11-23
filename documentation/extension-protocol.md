@@ -205,6 +205,7 @@ api:inline-object-delete
 api:inline-object-newline
 api:inline-object-move
 api:inline-object-enter
+api:inline-object-caret-p
 api:inline-object-undo
 api:inline-object-redo
 ```
@@ -484,7 +485,7 @@ eikon 的 kind 撤登记、`document-node-capability` 里硬编码的 `:link` / 
   `:image`，加 teardown。
 - pdf：`pdf-page` 不再继承 core `image-object`；定义自己的类/kind，或明确它只是
   内部渲染对象。
-- 更新测试：`check-document-model`、`check-package-runtime`、各插件对象测试。
+- 更新测试：`check-document-model`、各插件对象测试。
 
 **验收**
 
@@ -669,7 +670,7 @@ find-platform-provider
 
 - `make check`、`make audit`；
 - 各插件 `make test`（math/image/markdown/link/eikon/latex/ebib/pdf/smex）；
-- 跨仓 `make packages` / `check-package-runtime`；
+- 跨仓 `make packages`；
 - `.eikon` 往返审计；
 - 主题切换与未知 face 审计。
 

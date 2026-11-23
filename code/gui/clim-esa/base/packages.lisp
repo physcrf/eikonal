@@ -144,6 +144,7 @@
    #:inline-object-click
    #:inline-object-insert-character
    #:inline-object-newline
+   #:inline-object-caret-p
    #:inline-object-at-position
    #:inline-object-delete
    #:inline-object-move

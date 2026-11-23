@@ -249,7 +249,8 @@ KIND 只为签名与审计保留（历史上按焦点区分过：编辑区里移
 
 (defun refresh-chat-transcript-live (frame)
   "新内容到了：重画聊天 surface（跟底由调用方决定），**限流**到
-`CHAT-LIVE-REFRESH-INTERVAL` 一次（聊天面板拿着焦点时更慢）。
+`CHAT-LIVE-REFRESH-INTERVAL` 一次；刚有人动光标/打字时降到
+`+CHAT-LIVE-REFRESH-CARET-BUSY-INTERVAL+`（不按焦点区分）。
 
 流式生成时每个 chunk 都会排一条 `COM-CHAT-REFRESH`，而一次刷新是整段重排（长会话近千
 行、几十毫秒）。不限流的话 frame 线程被这些重排占满，按键（包括 `M-x`）排不上队 ——

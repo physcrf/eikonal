@@ -5,7 +5,7 @@
 ;;;
 ;;; `:text` 缓冲区存 `BUFFER-TEXT`；`:document` 缓冲区（`.md` 树文档、`.eikon` 页面）
 ;;; 走 `MODE-SERIALIZE-DOCUMENT`，保住 raw span / 对象。无文件、只读、未修改的缓冲区跳过。
-;;; 文件格式是六行头 + 原文（v2 五行、v1 三行仍可读）：
+;;; 文件格式是五行头 + 原文（v2 四行、v1 三行仍可读）：
 ;;;
 ;;;   ;;; eikonal-autosave v3
 ;;;   ;;; path: /abs/file

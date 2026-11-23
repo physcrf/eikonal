@@ -68,42 +68,28 @@ EIKONAL_FASL_DIR=/tmp/eikonal-fasl-T3 EIKONAL_RUN=0 ./run.sh
 `EIKONAL_FASL_DIR` 非空时同时作为 ASDF 输出目录与 `user-cache` 根；不设时仍用
 `_eikonal-fasl/`。
 
-> **2026-11-20 起的开发期规则**：一个连贯改动做完跑 `make check`（`--quick`，约 65s）；
-> `--full` 是周检，不随手动。`--quick` 的 21 个审计在 `dev/audits/quick-core.txt`：
-> 只收最近 30 天失败过的 + 保护当前改动面的。记账类（style/棘轮/trailer/doc-facts）
-> 在 quick 里只警告，周检才当红。规则原文见 [`../AGENTS.md`](../AGENTS.md) §0。
+> **2026-11-23 起的开发期规则**：一个连贯改动做完跑 `make check`（`--quick`，
+> 3 条核心审计，约 30s）；`--full` 是周检（8 条），不随手动。记账类
+> （style/棘轮/trailer/doc-facts/链接/退役词）不再进门禁，需要时单独跑
+> `make docs` / `make style`。规则原文见 [`../AGENTS.md`](../AGENTS.md) §0。
 
-门禁分三层，按需选择：
+门禁只有两层，按需选择：
 
 ```sh
-make check                      # 日常回归门：style + typesetting + 闭包/构建 + 21 个核心审计
-make audit-weekly               # 周检/发版：--full 全量（146 项），记账类算红
-make docs                       # 只跑文档事实/链接/退役术语对账
+make check                      # 日常回归门：结构 + 构建 + 3 条核心审计
+make audit-weekly               # 周检/发版：--full 8 条核心审计
+make docs                       # 手动：文档链接 + 退役术语（不再查计数）
 make workspace                  # 另跑 harness 全量伞（跨仓集成）
 ```
 
 等价的脚本入口是 `./dev/check-all.sh`、`--quick`、`--full`、`--workspace`；
-`--advisory` 让结构/记账类只警告（排查用）。
+`--advisory` 让结构步骤只警告（排查用）。`--core` / `--fast` / `--changed` /
+`--grouped` 已于 2026-11-23 退役。
 
-`./dev/check-all.sh --core` 让 `dev/audits/core-safe.txt` 里列出的审计从
-`_eikonal-fasl/eikonal.core` 启动（`sbcl --core ...`，`bootstrap-body` 跳过
-Quicklisp 与 workspace 扫描）；core 缺失或 stale 时打印 `CORE-OFF` 并全部回退
-源码。白名单是逐审计对拍得到的（源码/core 的 `@@@ 通过` 数一致），不是自动推断；
-改审计或重建 core 后用 `dev/probe-core-safe.py` 重新生成。默认仍走源码。
-2026-11-16 warm、`--jobs 4`：源码 377s，0 失败；默认 `--jobs 8` 在本机两个
-raster/window 审计上卡过，同批审计 `--jobs 4` 与单跑均绿。`--core` 命中 120/151、
-**170–173s**（2026-11-14 数，未重跑）。
-`--fast` 再跳过 `dev/audits/slow-edge.txt` 里的 11 个慢/边缘审计（长 GUI、
-看门狗、fuzz、恢复脚本），保留 140/151，约 **131s**；`--full` 与显式 `--only`
-仍然跑全部，文件不删。
-
-小改动不必跑全量：`./dev/check-all.sh --only 'chat-*,layout-*'` 只跑匹配的审计
-（自动带 `--full`），`./dev/check-all.sh --list` 先列出审计名。
-`./dev/check-all.sh --changed` 用 `dev/audits/manifest.sexp` 按 `git diff` 选审计；
-没映射的改动会打印文件并回落 `--full`。每次门禁把逐审计的
-`name/exit/duration/checks/failures` 写进 `dev/gate-report.sexp`（gitignore）；跑完的
-成功 `--full` 另存一份稳定的 `dev/gate-report-full.sexp`，`check-doc-facts` 用它和
-文档里的审计计数对账（`--changed` / `--only` 不会覆盖这份）。
+小改动不必跑全量：`./dev/check-all.sh --only 'document-*,api-*'` 只跑匹配的审计，
+`./dev/check-all.sh --list` 先列出审计名。每次门禁把逐审计的
+`name/exit/duration/checks/failures` 写进 `dev/gate-report.sexp`（gitignore）；成功的
+完整 `--full` 另存 `dev/gate-report-full.sexp`，只作为本地记录。
 
 **跑门禁不要接 `| tail`**：那会把输出全缓冲，跑到一半什么都看不到。门禁自己会
 把整条输出追加进 `dev/.gate.log`，进度用 `./dev/gate-status.sh` 看（锁、i/N 进度、
@@ -252,7 +238,7 @@ EIKONAL_REPRO_DUMP=1 ./dev/repro-shot fence   # 附带每行的 y/高度/首节�
 `clim:find-pane-named` 是**符号同一性**匹配：窗格建的时候用的是建它那个包里的符号
 （比如 frame 的 `status`），测试里写 `'status` 是 CL-USER 的同名符号，找不到。按类型在
 sheet 树里找（`clim:map-over-sheets` + `typep`）；GUI 审计里的 `push-key` 就是这么
-找窗格的（如 `dev/audits/check-window-switch.lisp`）。
+找窗格的（如 `dev/audits/check-buffer-switch.lisp`）。
 
 ### 6. 合成输入
 
@@ -352,10 +338,10 @@ PPM 是中间产物（一张 6MB），不入库；`snapshots/` 只留**文档真
 | 5 | 多窗口并行构建时各自设 `EIKONAL_FASL_DIR` | 抢同一个 `_eikonal-fasl/`，fasl 互相覆盖 |
 | 6 | 大文件只减不增：改完跑 `tools/check-file-size.py` | LF1 ratchet 失败；文件继续长，没人再敢拆 |
 | 7 | 一个文件里的注释语言要统一（`check-style.py` 结构类现在计入退出码） | 结构类欠账回潮，`--tracked` 一夜变红 |
-| 8 | 新增可安装包必须带 `eikonal-package.sexp` 和 `:api-version` | `check-doc-facts` / `package-index` 红，包也装不上 |
+| 8 | 新增可安装包必须带 `eikonal-package.sexp` 和 `:api-version` | package-index 与实际清单对不上；包也可能装不上 |
 | 9 | `eikonal.api` 的共享面只增不删；单包私有面在 `internal`，不承诺 | 两个包共用一个 internal 时审计会红；真删导出先确认没有第二个使用者 |
 | 10 | 新导出的符号必须进 `code/api/surface.lisp` 的分层表 | `check-api-surface` 红，而且导出面会悄悄变宽 |
-| 11 | 加 `ignore-errors` 先想清楚能不能不吞：门禁的 per-file 棘轮只减不增 | `tools/check-error-swallowing.py` 红；真要吞就 `--write --allow-new` 并在提交信息写理由 |
+| 11 | 加 `ignore-errors` 先想清楚能不能不吞 | `make swallowing` 可查（已不进门禁）；真要吞就在提交信息写理由 |
 | 12 | 改纯层（`eikonal.document` / `eikonal.typesetting`）先跑 `make test-fast` | 等到 `--full` 才发现，反馈从 2 秒变 7 分钟 |
 | 13 | 承重提交在信息里写 `Invariant:` / `Verified:` 两行，按 `dev/review-invariants.md` 过一遍 | `make hooks` 装的 commit-msg 会当场拒绝；门禁里的 `check-commit-trailers` 只统计历史缺口（只告警） |
 | 14 | 同名的宏与函数/泛型不能共存；`defvar`/`defparameter` 不能重复定义（`tools/check-name-collisions.py`） | 后加载的定义会覆盖先前的；2026-11-11 的 `platform-query` 事故与 `+package-manifest-name+` 重复 |
@@ -365,8 +351,8 @@ PPM 是中间产物（一张 6MB），不入库；`snapshots/` 只留**文档真
 | 14 | 写盘只走 `write-buffer-to-path`（临时文件 + rename） | 中途出错把旧文件截断（2026-10-31 真的写没过一个 208 字节的 `.eik`） |
 | 15 | 打开着的 document 事务里不许撤销 | `document-undo` 直接报错：撤销会破坏正在记录的历史 |
 | 16 | 在别的 document 事务开着时改派生文档，必须 `call-with-document-transaction-suspended` | 触发「事务不能跨 document 嵌套」，字留在输入框、屏幕没反应（2026-11-01） |
-| 17 | 文档里的数字（审计数、API 版本、包版本）由 `tools/check-doc-facts.py` 校验，改代码顺手跑它 | 门禁红；或者数字悄悄过期，读到的人按错的数做判断 |
-| 18 | 文档里的相对链接与 `./dev/...` / `make ...` 必须存在（`tools/check-doc-links.py`） | 新窗口照文档跑第一条命令就断在那里 |
+| 17 | 文档里的数字不再自动校验；API/包版本以 `surface.lisp` / `eikonal-package.sexp` 为准 | 数字悄悄过期，读到的人按错的数做判断 |
+| 18 | 文档里的相对链接与 `./dev/...` / `make ...` 必须存在（手动 `make docs`） | 新窗口照文档跑第一条命令就断在那里 |
 | 19 | 提交只 `git add` 自己改的文件，禁止 `git add -A` | 把别人的半成品一起提交，回滚时牵连一片 |
 | 20 | 修 bug 前先写一个能红的断言（审计断言或 `dev/audits/mutation-seeds.sexp` 的种子） | 回归没人拦，同一个坑踩第二次 |
 
@@ -404,33 +390,9 @@ for f in check-rich-text-framework check-rich-text \
 done
 ```
 
-### 分组审计（Cut 3b，`--full` 默认）
-
-```sh
-./dev/check-all.sh --full                       # 全量，能进组的进组（默认）
-./dev/check-all.sh --full --no-grouped          # 全量，一审计一进程（排查污染用）
-./dev/check-all.sh --grouped --only 'document-*' # 只跑选中集合（组员全选中才成组）
-```
-
-`dev/grouped-audits.lisp` 在一个镜像里顺序 load 组内审计，省掉每个审计一次的
-SBCL 启动与 quickload；`dev/audits/groups.sexp` 是**人工策展**的成员表
-（`dev/grouped-audits.py` 供 shell 读取）。2026-11-13：5 组 50 个审计
-（document-core 14、typesetting 4、chat-model 6、eval-core 10、
-editor-core 16，含 `check-lisp-mode`），每组都用 `--no-grouped` 对拍过，
-逐项 checks 一致、0 失败。
-
-2026-11-13 起 `dev/bootstrap.lisp` 幂等：第一次 load 走
-`dev/bootstrap-body.lisp`，之后同一镜像里的审计脚本再 load 只做 no-op。分组
-runner 只付费一次 bootstrap；`editor-core` 16 个审计实测 **1m50s**（热 fasl，
-0 失败），此前每个审计各自 bootstrap 约 80s。全量 127/127、14m53s 的旧数字是
-幂等 bootstrap 之前的数据，不再代表当前门禁。
-
-进组条件：只依赖同一个基座系统、不断言「某系统没有加载」、不需要窗口或特殊
-环境变量。带窗口（SDL/CLIM）的审计不进组——一次 teardown 崩溃会带走整组。
-
 ### 并行审计（`--jobs`，默认 min(nproc,8)）
 
-组之间也并行（每组仍是独立镜像）；组外单审计用同一个 worker 池并发：
+核心审计用同一个 worker 池并发：
 
 ```sh
 ./dev/check-all.sh --full --jobs 8    # 默认（min(nproc,8)）
@@ -441,29 +403,17 @@ runner 只付费一次 bootstrap；`editor-core` 16 个审计实测 **1m50s**（
 - 并行前先预热审计会用到的包（`eikonal.api` / `chat.harness` / markdown /
   eikon / image / link / math / pdf / smex）的 fasl，避免多个 worker 同时编译
   同一个系统、输的一方 load 到半成品（`COMMAND-ALREADY-PRESENT`）；
-- 串行名单：`self-hosting`、`runtime-recovery`、`perf-budget`、`layout-perf`、
-  `file-io`、`text-mode`、`package-runtime`、`runtime-registry`、`agent-eval`、
-  `platform-self`。跑到它们时先排干队列：`self-hosting` 会重编译 fasl，perf
-  审计怕 CPU 争抢；
+- 串行名单：`file-io`、`package-runtime`（写状态/怕抢 fasl）。
 - 退出码失败仍重跑一次；第一次的输出留在
   `dev/audits/_failure-<name>.first.log`，重跑成功也不丢现场。
 
-2026-11-10 实测：`--full`（8 路）**127/127 CHECK-ALL-OK**，
-21:52:58→21:59:23（**6m25s**，热缓存，0 次重跑；另一次 8 路 6m19s）；4 路 6m57s；分组串行基线 14m53s。
-
-组内审计的 `sb-ext:exit` / `uiop:quit` 在 runner 里被换成组内 throw；某个成员
-失败只结束它自己。组进程崩掉时，没有留下 `@@@ GROUP-RESULT` 的成员按失败记，
-不会静默漏审计。新增组：在 `groups.sexp` 加 `:name` / `:audits`，先手工跑一遍
-确认逐项数字与单独跑一致。
 
 ---
 
 ## 三、audits/ — 审计清单
 
-每个脚本的文件头写明它回答的问题与断言数；全量列表就是 `ls audits/check-*`
-（数量以它为准）。分组、是否进门禁、最近验证日期见
-[`audits/README.md`](audits/README.md)。`--full` 跑全部门禁审计（以 `--list` 为准）；
-（数字由 `python3 tools/check-doc-facts.py` 校验，改完审计顺手跑它。）
+2026-11-23 起核心只保留 8 条（`make check` 3 条），其余脚本已退役/删除。
+名单、判据与新增审计的规矩见 [`audits/README.md`](audits/README.md)。
 `audits/audit-support.lisp` 是共用的 `check` 与汇总，`audits/audit-gui.lisp` 是
 GUI 审计共用的 `wait-until`，`audits/audit-tools.lisp` 负责命令表按键 dump。
 跑单个：`sbcl --non-interactive --load check-undo.lisp`。
@@ -505,4 +455,4 @@ GUI 审计共用的 `wait-until`，`audits/audit-tools.lisp` 负责命令表按�
 - `nightly-gate.py`：夜间跑一次 `--full`，`gate-report` 按日期存到 `dev/reports/`，
   红了自动写 `<date>.note.md`；`--status` 看连续绿天数（Q2-B4 判据 7 天）。
   `install-nightly.sh` 把它交给 systemd user timer 或 crontab（默认 03:30）。
-- 字形/字体渲染用 `dev/audits/check-glyph-dump.lisp`。
+- 字形/字体渲染用 `dev/repro-shot` 出图对照。

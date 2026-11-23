@@ -2,8 +2,8 @@
 
 > 状态：current；最后核对：2026-11-14（`.md` / `.eikon` 树文档纳入；`.eik` 已退役）。
 > 实现：[code/gui/clim-esa/autosave.lisp](../code/gui/clim-esa/autosave.lisp)；
-> 审计：[dev/audits/check-main-surface.lisp](../dev/audits/check-main-surface.lisp) §9、
-> [dev/audits/check-buffer-switch.lisp](../dev/audits/check-buffer-switch.lisp) §6。
+> 审计：旧 `check-main-surface` §9 已退役；当前核心名单见
+> [dev/audits/README.md](../dev/audits/README.md)。
 
 ## 它解决什么
 
@@ -41,7 +41,7 @@
 **刻意不放 `~/.eikonal.d/`**：那里常被软链到同步盘（本机是 Nutstore），每 30 秒改
 一份草稿会把云同步也带着跑；草稿是缓存，不是长期状态。
 
-一个快照一个文件，六行头 + 原文：
+一个快照一个文件，五行头 + 原文：
 
 ```
 ;;; eikonal-autosave v3
@@ -52,7 +52,7 @@
 <原文>
 ```
 
-- v1（三行头，没有 `format`）和 v2（五行头，没有 `file-write-time`）仍可读；
+- v1（三行头，没有 `format`）和 v2（四行头，没有 `file-write-time`）仍可读；
   v1 按 `:text` 处理。
 - `format` 是 `TEXT` 或 `DOCUMENT`；读侧解析成 `:text` / `:document`。
 - `file-write-time` 是拍快照时缓冲区记的「盘上那份」写盘时间（未知写 0，读回退回
@@ -102,7 +102,7 @@
 
 ## 验证
 
-- `check-main-surface` §9（121 → 151 项）：text 快照写出/读回/恢复/保存后删除（含
+- 旧 `check-main-surface` §9（121 → 151 项；该审计已退役）：text 快照写出/读回/恢复/保存后删除（含
   `file-write-time` 基准）；tree session
   的 `:document` 快照、`format` 头、源文本、sidecar 写出与逐字内容；
   以及 sidecar → 独立 tree frame 的 end-to-end 恢复（快照在打开后删除）；未修改/无文件

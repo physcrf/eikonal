@@ -127,7 +127,7 @@ AVAILABLE 为 NIL（页区还没量出来）就用最大档。
   "底下那行状态写什么。**纯函数**，审计直接调它。
 
 - 没有会话、或者一次回合都还没跑过 → 空串（那行就空着）；
-- 回合跑着 → `深度求索中，用时 12.3 秒'（每半秒重算一次，所以数字是走的；文案照 dsh web
+- 回合跑着 → `深度求索中，用时 12.3 秒'（每 0.25 秒重算一次，所以数字是走的；文案照 dsh web
   的 `chat.deepDivingFor`）；已经按过 C-c C-c 请求打断就写 `打断中…… 12.3 秒'（见
   CHAT-INTERRUPT-TURN 与那个记号）；
 - 跑完 → `输入 … / 输出 … / 合计 …，用时 45.6 秒'；后端没报用量就只写用时。收尾后那行
@@ -335,7 +335,7 @@ APNG 是 60 帧、每帧 1/20 秒、3 秒一轮，所以帧号就是「过了几
        (with-noted-errors ("chat-status-pane-height:335") (round (eikonal.clim:bounding-rectangle-height pane)))))
 
 (defun refresh-chat-status (frame)
-  "让底下那行状态重画一次（回合跑着时每半秒调一次，见 START-CHAT-CLOCK）。
+  "让底下那行状态重画一次（回合跑着时每 0.25 秒调一次，见 START-CHAT-CLOCK）。
 
 与对话区用**同一把锁**：两块窗格整段重放的道理一样，跨线程撞上一样会把内容画成几份。
 

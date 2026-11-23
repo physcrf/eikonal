@@ -158,7 +158,7 @@ face 的 defface 默认规格
 1. 按 `default` face 的背景亮度重设 `*theme-display-background*`；
 2. 递归遍历 frame 的所有窗格（包括 rack 里的叶子窗格），设 `pane-background` 与
    medium 的前景/背景；
-3. 丢掉 fundamental view 的布局缓存（字体/行高可能变了）；
+3. 丢掉 document surface 的版面缓存（字体/行高可能变了）；
 4. 强制重画所有窗格。
 
 ### 5.3 已经接线的 face

@@ -7,7 +7,7 @@
 ;;; 本文件只加三件事：
 ;;;
 ;;;   1. 从字符串/流建 document、写回流（P3 的 FILL-BUFFER-FROM-STREAM 会用它）；
-;;;   2. 行索引：line-start 向量 + 版本号，让 (行, 列) ↔ document position 是
+;;;   2. 行索引：line-start 向量，让 (行, 列) ↔ document position 是
 ;;;      「二分找行 + 行内节点」而不是每次扫全篇（adapter 的 %BUFFER-LINE-NODE-STARTS
 ;;;      是同类预计算；这里把它留在 backend 自己身上）；
 ;;;   3. 编辑/撤销/回滚后让行索引失效——节点是原地向量替换，索引不能跟着猜。
@@ -99,7 +99,7 @@ line with the same index as the end)."
 
 缓存**不按 REVISION**：编辑路径自己维护它（整行替换后增量更新，其它写路径在
 :after 里置 NIL）。这样一次单行编辑不用重扫 20 万节点；代价是新增写路径必须记得
-失效，见文件末尾的 :after 方法。"
+失效，见 TEXT-DOCUMENT-EDIT.LISP 里的 :after 方法。"
   (or (%text-document-line-starts document)
       (setf (%text-document-line-starts document)
             (%compute-line-starts document))))

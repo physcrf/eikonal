@@ -21,7 +21,7 @@ Three kinds of entry come out:
 Sources: TeXmacs's tmuniversaltounicode.scm and its alias tables (name ->
 codepoint), and the cmaps of the two display fonts (which one has the glyph).
 
-Usage:  python3 generate-symbols-unicode.py --out ../eikonal/code/extensions/math/symbols-unicode.lisp
+Usage:  python3 generate-symbols-unicode.py --out ../eikonal.math/symbols-unicode.lisp
 """
 
 import argparse

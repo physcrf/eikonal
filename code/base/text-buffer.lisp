@@ -1,4 +1,4 @@
-;;; TEXT-BUFFER：正文存在 TEXT-DOCUMENT 里的缓冲区（DS1 P3 的第一步）。
+;;; TEXT-BUFFER：正文存在 TEXT-DOCUMENT 里的缓冲区（DS1 P4 后的生产实现）。
 ;;;
 ;;; standard-buffer 已删；text-buffer 就是缓冲区本身（document 存储）。
 ;;; 目标形态：document 是唯一存储，buffer 只带会话需要的元数据（只读、改动标记、
@@ -10,9 +10,8 @@
 ;;;   BUFFER         只读/改动/文件格式/lazy-layout/properties（base 的元数据）
 ;;;   MODE-MIXIN     每缓冲区模式（会话要它）
 ;;;
-;;; 本步只保证 headless 可用：建缓冲区、填/写文本、session-edit、undo/redo、
-;;; 只读拒绝、改动标记、文档形式；界面/文件 IO 都走它；
-;;; 切换在 P3 后续完成，届时按审计结果补 buffer/光标层的缺口。
+;;; 现在是 GUI/文件 IO 的生产缓冲区：建缓冲区、填/写文本、session-edit、undo/redo、
+;;; 只读拒绝、改动标记、文档形式都走它；P3 的迁移叙述已结束（standard-buffer 已删）。
 (cl:in-package #:eikonal.base)
 
 (defclass text-buffer (text-document
@@ -29,8 +28,9 @@
 EDIT:POINT / MARK / INSERT-ITEMS / MOVE-CURSOR-TO-LINE 直接可用；point 是
 DOCUMENT-CURSOR（见 DOCUMENT-CURSOR.LISP）。site 懒建：TEXT-DOCUMENT 的
 `initialize-instance :after` 要把 :nodes 变成向量，site 太早建会在节点还是 list 时
-去算行索引（实测 TYPE-ERROR）。decorations 不在这里：document 的 annotations 才是
-正文属性，view cache 走 document 协议。"))
+去算行索引（实测 TYPE-ERROR）。decorations 是正文属性的存储（继承自
+DECORATED-BUFFER-MIXIN）；document 的 annotations 是它上面的协议投影，见
+TEXT-BUFFER-DECORATIONS.LISP。"))
 
 (defun text-buffer-site (buffer)
   "BUFFER 的 SITE；第一次访问时建（此时 document 已初始化完）。"

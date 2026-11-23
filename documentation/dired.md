@@ -64,7 +64,7 @@
 
 ### 2.1 与现有实现对齐
 
-- [packages.lisp:167](../code/gui/clim-esa/packages.lisp#L167) 的 `package-menu-mode`
+- [packages-menu.lisp:25](../code/gui/clim-esa/packages-menu.lisp#L25) 的 `package-menu-mode`
   已经证明“只读文本列表 + 标记 + `x` 执行 + `g` 刷新”这套在行视图里成立。
 - [help-document.lisp:19](../code/gui/clim-esa/help-document.lisp#L19) 的 `help-buffer` 证明了
   自定义 buffer 类、只读渲染、`*ALLOW-READ-ONLY-EDIT*` / `with-undo-suppressed`
@@ -80,7 +80,7 @@
 
 ### 2.3 一个必须绕开的性能陷阱
 
-[decorations.lisp:151](../code/base/decorations.lisp#L151) 的 `line-decoration-list`
+[decorations.lisp:156](../code/base/decorations.lisp#L156) 的 `line-decoration-list`
 **每行都扫描全部 decoration**。如果给 1 万个条目每行加两个 decoration，布局就是
 O(n²)。所以：
 
@@ -92,9 +92,9 @@ O(n²)。所以：
 
 > **2026-10-31 更新**：dired 现在显示 document surface，旧 `dired-view` /
 > `fundamental-view` 已随 T8 删除。行宽由
-> [document-surface.lisp:166](../code/gui/clim-esa/document-surface.lisp#L166) 的
+> [document-surface.lisp:245](../code/gui/clim-esa/document-surface.lisp#L245) 的
 > `document-surface-wrap-width` 决定，折行策略由同文件开头的
-> `*document-surface-line-break*` 控制（默认 `:greedy`，会折行）。dired 的“每条目一行”
+> `*document-surface-line-break*`（[document-surface.lisp:27](../code/gui/clim-esa/document-surface.lisp#L27)）控制（默认 `:greedy`，会折行）。dired 的“每条目一行”
 > 目前靠节点里显式 `line-break` 保证条目结构；长文件名在窄窗格里仍会折行，真正的
 > no-wrap 留给 P3。当时的 fundamental view 方案见 git 历史与
 > [T8 删除旧栈（归档包）](archive/2026-11-archive-docs.tar.gz)。
@@ -216,8 +216,8 @@ surface 在窗格边缘裁剪；没有横向滚动，表头给完整路径。
 | 键 | 命令 | 说明 |
 | --- | --- | --- |
 | `C-x d` | `dired` | 问目录，默认 cwd |
-| `C-x C-d` | `dired` | Emacs `list-directory` 的别名 |
-| `C-x C-j` | `dired-jump` | 文件缓冲区 → 父目录并落在该文件；dired 里 → 上一层并落在当前目录 |
+| `C-x C-d` | `open-buffer-document-surface` | 把当前缓冲区开进 document surface；`main-surface` 加载后覆盖了旧的 dired 绑定 |
+| `C-x j` | `dired-jump` | 文件缓冲区 → 父目录并落在该文件；dired 里 → 上一层并落在当前目录（`C-x C-j` 没有绑定） |
 | `C-x C-f` | 现有 `open-path` | 打开目录时改为进 dired（不再造锚点标签页） |
 
 ### 6.2 dired 内
@@ -226,8 +226,8 @@ surface 在窗格边缘裁剪；没有横向滚动，表头给完整路径。
 
 | 键 | 行为 |
 | --- | --- |
-| `RET` | 目录 → 进入（替换当前临时页）；文件 → 关闭临时页后 `open-path`；坏链接 → 提示 |
-| `^` | 上一层，并把光标落在刚才那个子目录上 |
+| `RET` | 目录 → 打开独立 dired frame（`open-dired`）；文件 → `open-path`；坏链接 → 提示 |
+| `^` | 上一层，并把光标落在刚才那个子目录上（同样走 `open-dired`；临时页入口只在 `dired`/`open-path` 时用） |
 | `n` / `p`，`↓` / `↑` | 下一条 / 上一条（逻辑行） |
 | `q` | 关闭临时页（独立 document-editor 入口则关窗） |
 | `g` | 重新读目录，保留光标所在条目与仍存在的标记 |
@@ -348,7 +348,7 @@ surface 在窗格边缘裁剪；没有横向滚动，表头给完整路径。
 - 更新 [status.md](status.md) 能力矩阵：新增 Dired 一行；缺口里写 wdired、回收站、
   异步、鼠标等。
 - 更新 `CHANGELOG.md`：用户可见变化与按键。
-- 如果新增/修改 `eikonal.api` 导出，先跑 `check-package-runtime`；本规划不打算动 API。
+- 如果新增/修改 `eikonal.api` 导出，先跑 `make check`（`api-surface` / `api-manifest`）；本规划不打算动 API。
 
 ## 12. 风险与限制
 
@@ -373,11 +373,11 @@ surface 在窗格边缘裁剪；没有横向滚动，表头给完整路径。
 
 ## 14. 参考
 
-- [files.lisp:354](../code/gui/clim-esa/files.lisp#L354) `open-path`
-- [files.lisp:268](../code/gui/clim-esa/files.lisp#L268) `make-anchor-buffer`
-- [packages.lisp:167](../code/gui/clim-esa/packages.lisp#L167) `package-menu-mode`
+- [files.lisp:449](../code/gui/clim-esa/files.lisp#L449) `open-path`
+- [files.lisp:331](../code/gui/clim-esa/files.lisp#L331) `make-anchor-buffer`
+- [packages-menu.lisp:25](../code/gui/clim-esa/packages-menu.lisp#L25) `package-menu-mode`
 - [help-document.lisp:19](../code/gui/clim-esa/help-document.lisp#L19) `help-buffer`
-- [decoration 的逐行扫描](../code/base/decorations.lisp#L151)
-- [surface 的行宽与折行](../code/gui/clim-esa/document-surface.lisp#L166)
-- [折行策略 `*document-surface-line-break*`](../code/gui/clim-esa/document-surface.lisp#L16)
+- [decoration 的逐行扫描](../code/base/decorations.lisp#L156)
+- [surface 的行宽与折行](../code/gui/clim-esa/document-surface.lisp#L245)
+- [折行策略 `*document-surface-line-break*`](../code/gui/clim-esa/document-surface.lisp#L27)
 - [模式系统的定义形式](mode-system.md)
