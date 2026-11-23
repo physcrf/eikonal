@@ -5,7 +5,7 @@
 > 公式 Enter/样式、C-m/C-M、MI1 数学输入与分层表 v17；身份 persona 可按会话选/按页面推；门禁分层：
 > `make check` = quick，
 > `make audit-weekly` = full。最后核对是**文档**的日期，不等于门禁运行日期——full 的数字看下一行）。
-> 最近一次 full：**2026-11-23 151/151**（`--full`，12:38:51–12:44:06，315s，0 失败 0 重跑）。
+> 最近一次 full：**2026-11-23 151/151**（`--full`，12:46:30–12:51:46，316s，0 失败 0 重跑）。
 > 两轮 2026-11-16 审查收口：
 > 空行/列表/水平线/块缩进/代码抬头、smart-case、CJK 避头点、surface 粘贴对象，以及
 > GUI 几何/引用/表头/宽表）。
@@ -237,7 +237,7 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
   重音/`sum`/`prod`/`int`/`sin` 等函数变模板并进第一个空槽，`C-c C-\` 符号名补全，
   `\alpha` 和 `...` 也认；普通方向键按子盒中心走子式；文档 undo 删掉插入的
   公式后编辑状态不再抓着缓存对象。
-  `check-formula-input` 282 项、`check-formula-nodes` 57 项、`check-formula-click`
+  `check-formula-input` 282 项、`check-formula-nodes` 59 项、`check-formula-click`
   45 项、`check-math-objects` 70 项、`check-eikon-mode` 82 项、
   `check-eikon-surface` 24 项。真实 surface 会刷新带选区的公式（高亮不报错）；块内公式也走 object-edit，document undo/redo 保持公式对象身份。
   仍未做：符号补全浮层、图形模板调色板、
