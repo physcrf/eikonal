@@ -228,6 +228,68 @@ GUI 以前自己算扁平偏移/行列；undo/redo 等非 GUI 路径不会经过
         (eikonal.document:make-document-range start end)
         (eikonal.document:make-document-range end start))))
 
+(defun document-copy-fragment-for-range (document range)
+  "The copy value for RANGE: a string, a fragment, or the whole-node fallback.
+
+When an endpoint lies inside an inline object, ask the object to clip that side
+and combine it with the text/nodes around it.  A compound formula path returns
+NIL from the object, and the caller falls back to the ordinary fragment so a
+mixed selection never silently loses content."
+  (let* ((start (eikonal.document:document-range-start range))
+         (end (eikonal.document:document-range-end range))
+         (start-internal (and start (eikonal.document:document-position-internal start)))
+         (end-internal (and end (eikonal.document:document-position-internal end)))
+         (start-index (and start (eikonal.document:document-position-index start)))
+         (end-index (and end (eikonal.document:document-position-index end)))
+         (nodes (eikonal.document:document-nodes document)))
+    (cond
+      ((and start-internal end-internal (= start-index end-index))
+       (let* ((node (nth start-index nodes))
+              (object (and (eq (eikonal.document:node-kind node) :inline-object)
+                           (eikonal.document:node-object node)))
+              (copy (and object
+                         (inline-object-copy-object
+                          object start-internal end-internal))))
+         (cond ((stringp copy) copy)
+               (copy (eikonal.document:make-document-fragment
+                      :nodes (list (eikonal.document:make-inline-object copy))))
+               (t (eikonal.document:document-fragment document range)))))
+      ((or start-internal end-internal)
+       (let* ((start-node (nth start-index nodes))
+              (end-node (nth end-index nodes))
+              (start-value
+                (if start-internal
+                    (let* ((object (eikonal.document:node-object start-node))
+                           (copy (inline-object-copy-object object start-internal nil)))
+                      (cond ((stringp copy) (list (eikonal.document:make-text-run copy)))
+                            (copy (list (eikonal.document:make-inline-object copy)))
+                            (t nil)))
+                    (let ((text (eikonal.document:node-text start-node)))
+                      (when (> (length text) (eikonal.document:document-position-offset start))
+                        (list (eikonal.document:make-text-run
+                               (subseq text (eikonal.document:document-position-offset start))
+                               :attributes (eikonal.document:node-attributes start-node)))))))
+              (end-value
+                (if end-internal
+                    (let* ((object (eikonal.document:node-object end-node))
+                           (copy (inline-object-copy-object object nil end-internal)))
+                      (cond ((stringp copy) (list (eikonal.document:make-text-run copy)))
+                            (copy (list (eikonal.document:make-inline-object copy)))
+                            (t nil)))
+                    (let ((text (eikonal.document:node-text end-node))
+                          (offset (eikonal.document:document-position-offset end)))
+                      (when (plusp offset)
+                        (list (eikonal.document:make-text-run
+                               (subseq text 0 (min offset (length text)))
+                               :attributes (eikonal.document:node-attributes end-node))))))))
+         (if (or (null start-value) (null end-value))
+             (eikonal.document:document-fragment document range)
+             (eikonal.document:make-document-fragment
+              :nodes (append start-value
+                             (subseq nodes (1+ start-index) end-index)
+                             end-value)))))
+      (t (eikonal.document:document-fragment document range)))))
+
 (defun document-surface-copy (pane)
   "把当前选区复制成 document fragment 并放入 kill ring；没有选区给 NIL。
 
@@ -268,7 +330,7 @@ GUI 以前自己算扁平偏移/行列；undo/redo 等非 GUI 路径不会经过
                 (eikonal.document:make-document-fragment
                  :nodes (list (eikonal.document:make-inline-object copy))))
                (return-from document-surface-copy (base:kill-ring-current))))))
-        (let ((fragment (eikonal.document:document-fragment document normalized)))
-          (base:kill-ring-push fragment)
-          fragment)))))
+        (let ((value (document-copy-fragment-for-range document normalized)))
+          (base:kill-ring-push value)
+          value)))))
 
