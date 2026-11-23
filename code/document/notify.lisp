@@ -15,8 +15,8 @@
 the nodes and annotations are in place.
 
 A listener that signals does not fail the edit: the edit has already been applied
-and its undo entry recorded, so propagating would tell the caller "nothing
-changed" when it did.  The error is reported on *ERROR-OUTPUT* and the remaining
+and its undo entry recorded, so propagating would tell the caller “nothing
+changed” when it did.  The error is reported on *ERROR-OUTPUT* and the remaining
 listeners still run - otherwise one broken listener silently stops every later
 view from updating.  (Reentrancy has the same shape: a listener that tries to
 undo or open another transaction signals DOCUMENT-TRANSACTION-ERROR, which is

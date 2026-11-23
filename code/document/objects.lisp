@@ -209,3 +209,27 @@ reusing their cached lines.")
 
 (defmethod note-document-object-edit-epoch ((document document))
   (incf (slot-value document '%object-edit-epoch)))
+
+(defgeneric document-object-node-revision (document node)
+  (:documentation
+   "The in-place edit counter of NODE in DOCUMENT (0 when never edited).
+
+Paragraph keys use it to invalidate only the paragraph that contains the object
+whose box changed, unlike the document-wide object-edit epoch used when a caller
+cannot name the node.")
+  (:method ((document t) node)
+    (declare (ignore document node))
+    0))
+
+(defgeneric note-document-object-node-edit (document node)
+  (:documentation
+   "Advance NODE's in-place edit counter; not part of the public protocol.")
+  (:method ((document t) node)
+    (declare (ignore document node))
+    document))
+
+(defmethod document-object-node-revision ((document document) node)
+  (gethash node (slot-value document '%object-edit-revisions) 0))
+
+(defmethod note-document-object-node-edit ((document document) node)
+  (incf (gethash node (slot-value document '%object-edit-revisions) 0)))

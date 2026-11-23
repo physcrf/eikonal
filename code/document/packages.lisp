@@ -77,6 +77,7 @@
    #:document-revision
    #:document-edit-epoch
    #:document-object-edit-epoch
+   #:document-object-node-revision
    #:document-insert
    #:document-delete
    #:document-replace

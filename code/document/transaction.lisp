@@ -79,13 +79,15 @@ amalgamation, so a typing run is one revert/redo instead of one per character."
 
 (declaim (ftype (function (&optional t) t) current-document-transaction))
 
-(defun note-document-object-edit (document revert redo &key key)
+(defun note-document-object-edit (document revert redo &key key node-index)
   "Record an in-place object change in DOCUMENT's open transaction.
 
 When KEY is non-NIL and the newest edit of the open transaction is an object
 edit with the same KEY, keep its REVERT and replace only its REDO: the whole
 run stays one undo step, and undo retypesets the object once instead of once per
-keystroke.
+keystroke.  NODE-INDEX names the edited node when the caller knows it; the
+paragraph cache then invalidates only that node's paragraph.  Without it the
+document-wide object epoch is advanced instead.
 
 Answers true when a transaction was open (the normal command context); NIL is
 fine outside one, e.g. an audit calling an editor function directly."
@@ -101,7 +103,15 @@ fine outside one, e.g. an audit calling an editor function directly."
             (push (make-keyed-document-object-edit revert redo key)
                   (document-transaction-edits transaction))))
       (note-document-edit-epoch document)
-      (note-document-object-edit-epoch document)
+      (let ((node (and (integerp node-index)
+                       (<= 0 node-index)
+                       (< node-index (document-node-count document))
+                       (document-node-at document node-index))))
+        (if (and node (eq (node-kind node) :inline-object))
+            (note-document-object-node-edit document node)
+            ;; 调用方点不出节点（预览、外部插入、下标失效）：退回文档级 epoch，
+            ;; 所有含行内对象的段落一起失效，宁慢勿脏。
+            (note-document-object-edit-epoch document)))
       t)))
 
 (defun merge-amalgamated-edits (new-edits old-edits)

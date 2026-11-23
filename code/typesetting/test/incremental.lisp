@@ -93,6 +93,36 @@
                    (first (line-box-boxes (aref second-lines 1))))))
       (is (eq text-b (first (line-box-boxes (aref second-lines 2))))))))
 
+(test inline-object-edit-invalidates-only-its-paragraph
+  (let* ((document (eikonal.document:make-simple-document
+                    :nodes (list (eikonal.document:make-text-run "a")
+                                 (eikonal.document:make-line-break)
+                                 (eikonal.document:make-inline-object 42)
+                                 (eikonal.document:make-line-break)
+                                 (eikonal.document:make-inline-object 43)
+                                 (eikonal.document:make-line-break)
+                                 (eikonal.document:make-text-run "b"))))
+         (metrics (make-fixed-metrics))
+         (first (typeset-document document metrics :width 200))
+         (first-lines (layout-lines first))
+         (text-a (first (line-box-boxes (aref first-lines 0))))
+         (object-42 (first (line-box-boxes (aref first-lines 1))))
+         (object-43 (first (line-box-boxes (aref first-lines 2))))
+         (text-b (first (line-box-boxes (aref first-lines 3)))))
+    (is (= 4 (length first-lines)))
+    ;; 只点名下标 2 的那个对象：另一个对象段与正文段必须复用。
+    (eikonal.document:with-document-transaction (document)
+      (eikonal.document:note-document-object-edit
+       document (lambda () nil) (lambda () nil)
+       :key (list :object-42) :node-index 2))
+    (let* ((second (typeset-document document metrics :width 200))
+           (second-lines (layout-lines second)))
+      (is (eq text-a (first (line-box-boxes (aref second-lines 0)))))
+      (is (not (eq object-42
+                   (first (line-box-boxes (aref second-lines 1))))))
+      (is (eq object-43 (first (line-box-boxes (aref second-lines 2)))))
+      (is (eq text-b (first (line-box-boxes (aref second-lines 3))))))))
+
 (test random-edits-match-fresh
   (let* ((text (with-output-to-string (out)
                  (loop for i below 20

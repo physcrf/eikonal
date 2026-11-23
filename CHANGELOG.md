@@ -5,6 +5,11 @@
 
 ## 未发布
 
+- **按节点失效的段落缓存**（2026-11-23）：`NOTE-DOCUMENT-OBJECT-EDIT` 增加可选
+  `:NODE-INDEX`。行内对象原地编辑只让该节点所在段落失效，文档里其他含行内对象的
+  段落继续复用；`DOCUMENT-OBJECT-NODE-REVISION` 按节点身份计数，上方插入节点不会
+  串味。不传 `:NODE-INDEX` 时退回文档级 object epoch。导出数仍 376，签名基线
+  `ACC4622D8C9A2E08`。
 - **行内对象原地编辑的增量排版**（2026-11-23）：document 增加
   `DOCUMENT-OBJECT-EDIT-EPOCH`，`NOTE-DOCUMENT-OBJECT-EDIT` 推进它；段落缓存键
   对含行内对象的段落带上这个 epoch。公式原地重排后只重排所在段落，正文段落继续

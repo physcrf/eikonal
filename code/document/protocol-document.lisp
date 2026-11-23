@@ -8,7 +8,10 @@
 
 (defclass document ()
   ((%edit-epoch :initform 0)
-   (%object-edit-epoch :initform 0))
+   (%object-edit-epoch :initform 0)
+   ;; 行内对象节点（EQ）-> 该对象的原地编辑计数。按节点而不是下标存：上方插入
+   ;; 节点后下标会移，节点身份不会。
+   (%object-edit-revisions :initform (make-hash-table :test #'eq :weakness :key)))
   (:documentation
    "Base class for a sequence that owns its nodes and can be edited through the
 protocol.  TEXT-BUFFER is one of these; a read-only projection may answer only
