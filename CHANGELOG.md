@@ -107,6 +107,24 @@
   lambda list 是 `(direction)`，特化却写成 `(:direction :forward)`，冷编译会因
   arity 警告失败。改成位置参数 `(:forward)` / `(:backward)`，冷构建恢复。
 
+- **CP1：节点 → presentation 脊柱 + accept**（2026-11-23）：新增 CLIM-free 的
+  `eikonal.presentation`（`presentation-handle` = document/path/edit-epoch/kind，
+  `node-presentation-kind`/`parameters`，可扩展 kind 表）与 editor.base 的 CLIM 胶水。
+  绘制按可见文本盒/对象盒/块盒/单元格各记一条 `:single-box` presentation（不按字符），
+  object 是 handle；编辑/undo 后旧 handle 失效。P1 的 `accept-presentation` 支持下一次
+  点击、键盘路径/类型名、Esc/C-g、类型不匹配拒绝与候选高亮；`read-command-arguments`
+  的 block/table-cell 等节点参数走 accept，保留旧文本回落。`describe-block` 与
+  `table-insert-row` 两个用例在真实窗口验证。`check-presentation` 48 项。
+
+- **CP2：结构化文本 presentation + 编辑命令**（2026-11-23）：新增
+  list-item/code-block/quote/link 类型；标题 promote/demote/set-level、列表
+  indent/outdent、块 move up/down、代码语言 set/clear、表格插删行/列与排序、
+  link-open（M-x/右键 translator/M-<方向键>）。Markdown codec 识别
+  `:EDITED`/`:ATTRIBUTES-EDITED`，围栏代码记录 fence char/run/span 并按 `:LANGUAGE`
+  写回；空行插入、标题级别、列表缩进、代码语言都能存回原文。修
+  `*PRESENTATION-DOCUMENT*` 把 `T` 当 document 的绑定错误。`check-structured-presentation`
+  31 项；Markdown tree/spans/rewrite/table/markdown 测试 67/176/49/42/49 全绿。
+
 ## 2026-11-23 — 0.8.0：GC1 行内对象批次、UD2 存储对偶、MI1 数学输入
 
 0.8.0 发布说明见 [documentation/releases/0.8.0.md](documentation/releases/0.8.0.md)。

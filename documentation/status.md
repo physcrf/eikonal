@@ -38,6 +38,14 @@
   500 节点击键 p95 约 3–6ms（门槛 16ms）。当时新增的 `formula-partial-input` /
   `formula-caret-selection` / `formula-typing-perf` 已随 2026-11-23 门禁收缩退役；
   公式行为仍由 `eikonal.math` 包侧测试与 `document-model`/`document-paths` 覆盖。
+- CP1/CP2（2026-11-23）：新增 `eikonal.presentation` 节点 → presentation 脊柱
+  （handle/kind/可见盒 record，CLIM-free）与 accept（点击/键盘路径/Esc/候选高亮）；
+  structured text 细分 list-item/code-block/quote/link，落地标题升降、列表缩进、块移动、
+  代码语言、表格行列/排序、link-open，并修 Markdown 属性编辑/围栏代码的写回。
+  `check-presentation` 48 项、`check-structured-presentation` 31 项（均手动）；
+  Markdown 写回测试 49 项；quick/full 均 `CHECK-ALL-OK`。归档见
+  [archive/2026-11-CP1-clim-presentation.md](archive/2026-11-CP1-clim-presentation.md)、
+  [archive/2026-11-CP2-structured-text.md](archive/2026-11-CP2-structured-text.md)。
 - UD2（2026-11-22）：`check-document-shape`（32 项）仍在核心门禁；旧
   `check-eikon-roundtrip` 已退役（包侧 codec 测试保留）；`code/gui` 里 `tree-document`
   的命中 69 → 35（剩下是开窗/存盘/投影边界）；`write-document-to-stream` 的页面投影

@@ -224,6 +224,5 @@ document（纯 Lisp 节点树，CLIM-free）
   `table-insert-row` 一个 typed-arg 用例。
 - **P3 公式（CP3）**：`math-formula` / `formula-subexpression` / `formula-operator`
   kind、source box 记录、子式 accept；本任务只验证了通用 inline-object 记录路径。
-- **P4 文档收口**：`status.md` / `CHANGELOG.md` 的 CP1 条目尚未提交——工作树里已有
-  另一窗口的 API/CHANGELOG 未提交改动；P2/P3 收口时一起补。`check-presentation` 按
-  现行门禁政策先手动跑，未进 8 条核心名单。
+- **P4 文档收口（2026-11-23 补）**：`status.md` §0 与 `CHANGELOG.md`「未发布」已补
+  CP1/CP2 条目；`check-presentation` 按现行门禁政策先手动跑，未进 8 条核心名单。
