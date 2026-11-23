@@ -208,6 +208,7 @@
   page-y0
   page-y1
   inline-object-click
+  inline-object-copy-object
   inline-object-insert-character
   inline-object-newline
   inline-object-delete

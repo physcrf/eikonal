@@ -5,6 +5,13 @@
 
 ## 未发布
 
+- **行内对象内部选区进文档 copy**（2026-11-23）：新增稳定面
+  `INLINE-OBJECT-COPY-OBJECT`。文档的 C-c C-w / 无选区复制现在先问光标处的
+  行内对象；公式有结构选区时返回一个**新的公式对象**（不是文档节点），由核心包成
+  one-node fragment 放进 kill ring。于是从文档级命令也能复制公式子式，而不只是
+  复制整条公式。
+- API 导出 368 → 369（127 / 82 / 160），分层表 v21，签名基线
+  `F59DA36BCC2BFFAF`。
 - **剪贴板桥**（2026-11-23）：新增稳定面 `CLIPBOARD-PUSH-INLINE-OBJECT` /
   `CLIPBOARD-CURRENT-INLINE-OBJECTS`。math 的 copy/cut 除了写自己的结构剪贴板，
   还把子式作为一条 inline-object 片段放进 kill ring；公式 paste 在 view 剪贴板为空

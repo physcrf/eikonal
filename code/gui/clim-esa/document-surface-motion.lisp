@@ -317,6 +317,20 @@ surface 上一条消息是一个 block 节点；聊天面板因此可以「复�
     (when session
       (let ((range (and state (base:view-state-selection state))))
         (when (or (null range) (eikonal.document:range-empty-p range))
+          ;; An inline object may have an internal selection even though the
+          ;; document has none (a formula with a marked subexpression).  Ask it
+          ;; before falling back to "copy the whole node".
+          (multiple-value-bind (object node)
+              (document-surface-inline-object-at-caret pane)
+            (declare (ignore node))
+            (when object
+              (let ((copy (ignore-errors (inline-object-copy-object object))))
+                (when copy
+                  (base:kill-ring-push
+                   (eikonal.document:make-document-fragment
+                    :nodes (list (eikonal.document:make-inline-object copy))))
+                  (return-from document-surface-copy-selection-or-node
+                    (base:kill-ring-current))))))
           (setf range (document-surface-unit-range pane))
           (when range
             (document-surface-set-selection pane range)))

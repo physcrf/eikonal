@@ -152,6 +152,7 @@
    #:register-focus-escape-handler
    #:unregister-focus-escape-handler
    #:inline-object-enter
+   #:inline-object-copy-object
    #:inline-object-undo
    #:inline-object-redo
    #:animated-inline-object-p
