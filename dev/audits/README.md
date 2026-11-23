@@ -33,6 +33,17 @@ make audit-weekly                   # 8 条核心，周检/发版
 sbcl --non-interactive --load dev/audits/check-document-model.lisp
 ```
 
+## 手动审计（不进核心门禁）
+
+- `check-presentation`（CP1 P0/P1）：节点 kind -> CLIM 类型、handle 失效（编辑/undo）、
+  可见盒 record 数、点击路径模拟、stale handle 拒绝，以及 500 节/宽表的记录与耗时
+  数字。尚未进 8 条核心门禁：它保护的是新脊柱的契约，等 P2/P3 的 translator/公式
+  类型落地后，再按「抓到真实回归」的标准评估是否进场。
+
+```sh
+sbcl --non-interactive --load dev/audits/check-presentation.lisp
+```
+
 ## 跨仓审计（不在核心门禁）
 
 `make packages` 仍调用这三个，它们不属于上面的 8 条：

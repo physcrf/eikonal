@@ -363,8 +363,18 @@ QUERY 同时按显示名和 Emacs 函数名做前缀匹配；结果按共享历�
   "逐个读 COMMAND 的必填参数（在 PANE 上提示）。
 
 返回（参数表，取消了吗）：任何一步 Escape / 解析失败都当整条命令取消，参数表为 NIL。
-没有必填参数时参数表是空表、第二个值是 NIL。"
-  (let ((args '()))
+没有必填参数时参数表是空表、第二个值是 NIL。
+
+BLOCK / TABLE-CELL / DOCUMENT-NODE / TEXT-RUN / INLINE-OBJECT 这类节点参数走
+`ACCEPT-PRESENTATION`：M-x 要用户点一个对象（或输入路径/名字），而不是把字符串
+硬塞给期待节点的命令。接受路径不可用（没有编辑区窗格、headless frame）时仍回落到
+原来的文本读法，所以审计/脚本行为不变。"
+  (let* ((frame (ignore-errors (eikonal.clim:pane-frame pane)))
+         (target-pane (and frame (presentation-accept-target-pane frame)))
+         (target-document (and target-pane
+                               (let ((session (document-surface-session target-pane)))
+                                 (and session (base:session-document session)))))
+         (args '()))
     (dolist (arg (command-required-args command) (values (nreverse args) nil))
       (destructuring-bind (name ptype &rest options) arg
         (let* ((type (eval ptype))
@@ -374,27 +384,41 @@ QUERY 同时按显示名和 Emacs 函数名做前缀匹配；结果按共享历�
                (prompt (format nil "~a~@[（默认 ~a）~]: "
                                (string-capitalize (string name))
                                (and default (princ-to-string default)))))
-          (multiple-value-bind (line cancelled-p)
-              (read-minibuffer-line
-               pane prompt
-               :default (and default (princ-to-string default))
-               :completions (command-argument-completions type))
-            (when cancelled-p
-              (return-from read-command-arguments (values nil t)))
-            (handler-case
-                (push (parse-command-argument
-                       type line default
-                       :document (when (typep pane 'document-surface-pane)
-                                   (base:session-document
-                                    (document-surface-session pane)))
-                       :frame (when (typep pane 'document-surface-pane)
-                                (eikonal.clim:pane-frame pane)))
-                      args)
-              (error (condition)
-                (eikonal.clim:beep)
-                (mini:display-message "~a" condition)
-                (return-from read-command-arguments (values nil t))))))))))
-
+          (multiple-value-bind (accepted cancelled-p available-p)
+              (if frame
+                  (read-presentation-argument
+                   frame type
+                   (format nil "~a~@[（默认 ~a）~]"
+                           (string-capitalize (string name))
+                           (and default (princ-to-string default))))
+                  (values nil nil nil))
+            (cond
+              ((not available-p)
+               ;; 旧文本读法：接受路径没接上时仍能跑（block 走路径解析）。
+               (multiple-value-bind (line cancelled-p)
+                   (read-minibuffer-line
+                    pane prompt
+                    :default (and default (princ-to-string default))
+                    :completions (command-argument-completions type))
+                 (when cancelled-p
+                   (return-from read-command-arguments (values nil t)))
+                 (handler-case
+                     (push (parse-command-argument
+                            type line default
+                            :document (or target-document
+                                          (when (typep pane 'document-surface-pane)
+                                            (base:session-document
+                                             (document-surface-session pane))))
+                            :frame frame)
+                           args)
+                   (error (condition)
+                     (eikonal.clim:beep)
+                     (mini:display-message "~a" condition)
+                     (return-from read-command-arguments (values nil t))))))
+              (cancelled-p
+               (return-from read-command-arguments (values nil t)))
+              (t
+               (push accepted args)))))))))
 ;;; ---------------------------------------------------------------------------
 ;;; 命令
 ;;; ---------------------------------------------------------------------------

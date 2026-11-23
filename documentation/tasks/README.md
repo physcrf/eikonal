@@ -3,8 +3,8 @@
 > 状态：current；最后核对：2026-11-23。当前门禁、工具数、启动/审计时长以
 > [../status.md](../status.md) §1 与 `dev/gate-report.sexp` 的输出为准；本文件只维护
 > 窗口与规则，不复制这些数字，避免两处漂移。
-> 已完成并归档：DL1 / EP1 / RP1 / LM1 / GS1 / ST1 / LV1；每份的当时目标、证据与现行替代见
-> [../archive/README.md](../archive/README.md)。
+> 已完成并归档：DL1 / EP1 / RP1 / LM1 / GS1 / ST1 / LV1 / CP1；每份的当时目标、证据与
+> 现行替代见 [../archive/README.md](../archive/README.md)。
 > AM1 动作空间模式的跨仓文档在
 > [`eikonal.harness/docs/action-space-modes-plan.md`](../../../eikonal.harness/docs/action-space-modes-plan.md)。
 
@@ -50,10 +50,14 @@ file-size 棘轮恢复、full 当时 146/146（307s，0 重跑）；归档前 qu
 [eikonal.math/docs/math-editing-roadmap.md](../../../eikonal.math/docs/math-editing-roadmap.md)
 的 P4。
 
-**当前队列：CP1（design，未开工）**。CLIM presentation 脊柱：节点 → presentation +
-accept；第一窗口只做 P0 脊柱与 P1 accept，公式/结构化文本另开窗口。见
-[CP1-clim-presentation.md](CP1-clim-presentation.md)。GC1 / UD2 / MI1 都已归档；
-新任务按 §0 的流程新建文件并回填下表；一次只让一个窗口改它拥有的文件。
+**当前队列：空**。CP1（CLIM presentation 脊柱，P0 脊柱 + P1 accept）已于 2026-11-23
+归档，见 [../archive/2026-11-CP1-clim-presentation.md](../archive/2026-11-CP1-clim-presentation.md)；
+P2 结构化文本 / P3 公式 / P4 文档收口拆到后续 CP2/CP3 任务，尚未建窗口。GC1 / UD2 / MI1
+都已归档；新任务按 §0 的流程新建文件并回填下表；一次只让一个窗口改它拥有的文件。
+
+CP1（CLIM presentation 脊柱）已于 2026-11-23 归档：P0 的 handle/kind/record 与 P1 的
+accept（点击/键盘路径/Esc/候选高亮）落地，`describe-block` 与 `table-insert-row` 两个
+用例在真实窗口验证；`check-presentation` 手动审计 48 项。P2/P3/P4 见归档文 §9.3。
 
 DL1（把 image/eval 接回开发环路）已于 2026-11-21 归档：
 D0–D5 落地，`check-eval-frame` 与 `check-eval-agent` 进门禁，`dev/repl.sh`
@@ -66,7 +70,7 @@ D0–D5 落地，`check-eval-frame` 与 `check-eval-agent` 进门禁，`dev/repl
 
 | 序号 | 窗口 | 状态 | 出口判据 | 文件所有权 |
 | --- | --- | --- | --- | --- |
-| CP1 | CLIM presentation：节点 → presentation + accept | design | 见 [CP1-clim-presentation.md](CP1-clim-presentation.md) §2 | 见文件 §6 |
+| — | （空） | — | — | — |
 
 ### 1.1 窗口规则
 

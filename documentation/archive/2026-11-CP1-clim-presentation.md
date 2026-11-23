@@ -1,7 +1,7 @@
 # CP1 · CLIM presentation 脊柱：节点 → presentation + accept
 
-> 状态：**design**（2026-11-23，规划完成，未开工）。开工前先读
-> [README.md](README.md) §0 与 §1.1 的窗口规则。
+> 状态：**completed**（2026-11-23）。P0 脊柱与 P1 accept 已落地并验证；P2 结构化文本
+> / P3 公式 / P4 全量收口拆到后续 CP2/CP3 任务。归档于 2026-11-23。
 >
 > 依据：2026-11-23 关于「document 是 Lisp 对象序列，节点可以有 presentation」的讨论，
 > 以及对 `document-surface` / `extended-command` / `eval-results` / `eikonal.clim`
@@ -158,4 +158,72 @@ document（纯 Lisp 节点树，CLIM-free）
 
 ## 9. 结果
 
-（未开工。）
+（2026-11-23，P0+P1 第一窗口。）
+
+### 9.1 落地
+
+- **新系统 `eikonal.presentation`（CLIM-free）**：`code/presentation/`。
+  - `presentation-handle` 是 `(document path revision kind)`；`revision` 用
+    `document-edit-epoch`（编辑/undo 立即前进，不等事务提交），`valid-p` / `resolve`
+    会校验路径、kind 与 revision。旧 handle 在任何编辑/undo 后失效，路径被新节点占用
+    也不会解析到新节点。
+  - `node-presentation-kind` / `node-presentation-parameters`：文本、行内对象、标题、
+    表格单元格、其他块分别给 `:text-run` / `:inline-object` / `:heading` /
+    `:table-cell` / `:block`；kind 表可扩展，包可登记新 kind 与 CLIM 类型。
+  - 六个默认 kind 映射到 `eikonal.presentation.types` 的符号；CLIM 类型在
+    `eikonal.editor.base` 的 glue 里定义。
+- **CLIM glue（`code/gui/clim-esa/base/presentation.lisp`）**：
+  - 绘制每个可见盒段时记一条 `:single-box` presentation，object 是 handle；
+    粒度为文本盒/对象盒/块盒/单元格，**不按字符记**。同一节点的多个盒段共用 handle
+    （每次绘制一个 handle 缓存）。
+  - accept 状态协议、候选段缓存、`paint-presentation-candidates`（蓝色候选框，不是
+    CLIM 默认黑框）与 `presentation-accept-click` 的通用入口。
+- **P1 accept（`code/gui/clim-esa/presentation-accept.lisp`）**：
+  - `accept-presentation`：pending kind + 下一次左键点击；点击走版面路径，从最深路径
+    往外找第一个 kind 匹配的祖先（所以 `block` 能接受标题/单元格，`table-cell` 只
+    接受单元格）；类型不匹配 beep 并保持 pending。
+  - 键盘回落：在迷你缓冲输入路径（`1.0` / `1/0`）或类型名；`Esc` / `C-g` 取消；
+    Tab 在只有一个候选时直接接受。点击与键盘两条路返回同一种 handle。
+  - `read-command-arguments` 遇到节点 presentation 类型（`block` / `table-cell` /
+    `document-node` / `text-run` / `inline-object`）走 accept；没有编辑区窗格或不是
+    节点类型时仍回落到原来的文本读法。
+  - 两个真实用例：`describe-block`（M-x + 右键 translator 同一条命令）与新建的
+    `table-insert-row`（`code/gui/clim-esa/document-table-actions.lisp`，M-x 点
+    单元格 / 右键 translator 同一条命令）。
+- **记录位置**：`typeset-paint` 的 text/object/block 三个绘制方法；块记录不依赖
+  `*paint-block-frames*` 开关。`document-window` 也传入 source document；聊天转录有
+  自己的背景绘制器，不参与节点 presentation，避免把聊天整段重画变成 record 生成器。
+- **审计**：`dev/audits/check-presentation.lisp`（手动，未进 8 条核心门禁，理由见
+  `dev/audits/README.md`）。
+
+### 9.2 验证
+
+- `make check`（quick）：结构 22 项 + 3 条核心审计，`=== CHECK-ALL-OK ===`。
+- `./dev/check-all.sh --full`：8/8 核心审计（document-model、document-transaction、
+  document-paths、document-bypass、document-shape、tree-editing、file-io、api-surface），
+  `=== CHECK-ALL-OK ===`。
+- `check-presentation`：48 项，0 失败，`@@@ PRESENTATION-OK`。
+  数字（本机，记录流为 offscreen raster，可见区 900x700）：
+  - 500 节（每节标题 + 正文 + 一个行内对象盒，共 2001 节点）：节点记录 320 条 /
+    段 320 个 / distinct handle 64 个；整帧绘制 56ms；局部重绘（50px 带、不记录）
+    中位数 6ms；一次记录绘制 consed 约 25.5MB。
+  - 40x12 宽表：节点记录 961 条，整帧 41ms，consed 约 16.1MB。
+  - 记录数与段数一致；标题/文本/行内对象/表格单元格都有记录；没有按字符记录。
+- 真实窗口（`run.sh`，writable `EIKONAL_STATE_DIR`）：
+  - 点标题文字（pane (13,13)）→ heading handle；点单元格（pane (13,65)）→ cell
+    handle；`table-insert-row` 行数 2→3，undo 后 3→2（截图确认空行/消息）。
+  - pending accept 时候选单元格有蓝色候选框；`Esc` 取消（`cancelled=T`）；键盘输入
+    `0` + Return 解析到 heading；M-x `describe-block` + 键盘路径执行成功。
+  - 注：frame 的 Eval socket 需要把 `EIKONAL_STATE_DIR` 指到 workspace 内，否则
+    sandbox 下 socket bind 会报 read-only file system。
+
+### 9.3 遗留
+
+- **P2 结构化文本（CP2）**：heading/list-item/table-cell/code-block/quote/link 的
+  translator 与 promote/demote/move/fold 等命令；本任务只落下 `table-cell` 的
+  `table-insert-row` 一个 typed-arg 用例。
+- **P3 公式（CP3）**：`math-formula` / `formula-subexpression` / `formula-operator`
+  kind、source box 记录、子式 accept；本任务只验证了通用 inline-object 记录路径。
+- **P4 文档收口**：`status.md` / `CHANGELOG.md` 的 CP1 条目尚未提交——工作树里已有
+  另一窗口的 API/CHANGELOG 未提交改动；P2/P3 收口时一起补。`check-presentation` 按
+  现行门禁政策先手动跑，未进 8 条核心名单。

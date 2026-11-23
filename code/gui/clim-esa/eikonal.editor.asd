@@ -90,6 +90,9 @@
                ;; Tab/Shift-Tab 换格：要在 DOCUMENT-EDITOR 之后（命令表与 session 取用都在那）。
                (:file "document-surface-table-navigation")
                (:file "document-block-actions")
+               ;; P1 typed-argument 用例：table-insert-row 收一个 TABLE-CELL
+               ;; presentation 参数（M-x 点单元格 / 右键 translator 同一条命令）。
+               (:file "document-table-actions")
                ;; C-k 按视觉行杀（从 document-editor 拆出，见文件头）。
                (:file "document-editor-kill")
                ;; 共享文本编辑命令/键位（M-d / M-BS 与整张 text-editing-table 的绑定）。
@@ -168,6 +171,10 @@
                (:file "chat/chat-page")
                ;; 读一行、输入框、历史与发送，见 chat-input.lisp
                (:file "chat/chat-input")
+               ;; CP1 P1：pending presentation accept（点击/键盘路径）+ 候选高亮。
+               ;; 放在 CHAT-INPUT 之后：它复用那里的 GESTURE-CHAR-OR-KEY-NAME /
+               ;; GESTURE-CONTROL-KEY-P；早于 EXTENDED-COMMAND-READ（参数读取调用它）。
+               (:file "presentation-accept")
                ;; 输入框的失效接口（:line / :text / :focus），从 chat-input 拆出（ratchet）。
                (:file "chat/chat-input-invalidate")
                ;; 切会话时的输入框草稿（从 chat-input 拆出，ratchet）。

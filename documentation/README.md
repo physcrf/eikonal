@@ -82,14 +82,17 @@
 
 任务状态与窗口规则见 [tasks/README.md](tasks/README.md)；这里只列入口。
 
-### 当前任务（design）
+### 当前任务
 
-**CP1（design，未开工）**：CLIM presentation 脊柱 —— 节点 → presentation 的通用投影 +
-`accept` 命令参数；第一窗口只做 P0（handle/type/投影）与 P1（accept），公式与结构化
-文本另开窗口。范围、出口判据与文件所有权见
-[tasks/CP1-clim-presentation.md](tasks/CP1-clim-presentation.md)。
+（空。CP1 已归档；P2/P3/P4 拆到后续 CP2/CP3。）
 
 ### 最近任务（均已归档）
+
+**CP1（已归档，2026-11-23）**：CLIM presentation 脊柱的 P0（handle/kind/可见盒 record）
+与 P1（accept：点击/键盘路径/Esc/候选高亮）；`describe-block` 与新建的
+`table-insert-row` 两个 typed-arg 用例在真实窗口验证，`check-presentation` 48 项。
+P2 结构化文本 / P3 公式 / P4 文档收口见归档文 §9.3。范围、结果与验收见
+[archive/2026-11-CP1-clim-presentation.md](archive/2026-11-CP1-clim-presentation.md)。
 
 **GC1（已归档，2026-11-22）**：GUI/公式批次收口 —— 三仓提交、file-size 棘轮恢复、
 full 当时 146/146（307s，0 重跑）；归档前旧 quick 21/21 复绿、真实窗口起窗

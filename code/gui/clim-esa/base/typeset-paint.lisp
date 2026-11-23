@@ -149,6 +149,15 @@ X 是从对象左缘起、Y 是从对象顶部起（与 `INLINE-OBJECT-CLICK` �
                  :width (eikonal.typesetting:box-width box)
                  :ascent (eikonal.typesetting:box-height box)
                  :descent (eikonal.typesetting:box-depth box))
+    ;; One record per painted text box, never one per character.  The box may
+    ;; be a wrapped line of a longer run; all its boxes share one handle (the
+    ;; path is the node, the handle cache is per paint).
+    (present-node-segment stream
+                          (eikonal.typesetting:text-box-path box)
+                          :text-run
+                          x (- baseline (eikonal.typesetting:box-height box))
+                          (+ x (eikonal.typesetting:box-width box))
+                          (+ baseline (eikonal.typesetting:box-depth box)))
     box))
 
 (defmethod eikonal.typesetting:paint-box
@@ -163,6 +172,15 @@ X 是从对象左缘起、Y 是从对象顶部起（与 `INLINE-OBJECT-CLICK` �
        (render-inline-object (typeset-object-box-object box)
                              stream x baseline
                              (eikonal.typesetting:box-height box))))
+    ;; The object box's SOURCE is the node path (set by %BOXES-FOR-NODES); the
+    ;; object itself may be shared by several nodes, so the record's object is a
+    ;; handle, not the formula/image object.
+    (let ((path (eikonal.typesetting:box-source box)))
+      (when (and (vectorp path) (plusp (length path)))
+        (present-node-segment stream path :inline-object
+                              x (- baseline (eikonal.typesetting:box-height box))
+                              (+ x (eikonal.typesetting:box-width box))
+                              (+ baseline (eikonal.typesetting:box-depth box)))))
     (note-painted-inline-object
      (typeset-object-box-object box)
      x (- baseline (eikonal.typesetting:box-height box))
@@ -230,6 +248,21 @@ X 是从对象左缘起、Y 是从对象顶部起（与 `INLINE-OBJECT-CLICK` �
 
 `*PAINT-BLOCK-FRAMES*` 为 NIL 时只画子盒（聊天有自己那层卡片/表格框）。
 "
+  ;; 块段先记 presentation（与框是否绘制无关）：标题/表格单元格命令要指认整块，
+  ;; 不依赖 `*PAINT-BLOCK-FRAMES*` 的开关。
+  (let* ((stream (typeset-painter-stream painter))
+         (x (typeset-painter-x painter))
+         (y (typeset-painter-y painter))
+         (width (eikonal.typesetting:box-width box))
+         (height (+ (eikonal.typesetting:box-height box)
+                    (eikonal.typesetting:box-depth box))))
+    (let ((kind (block-presentation-kind
+                 (eikonal.typesetting:block-box-kind box))))
+      (when (and kind (plusp width) (plusp height))
+        (present-node-segment stream
+                              (eikonal.typesetting:block-box-path box)
+                              kind
+                              x y (+ x width) (+ y height)))))
   (when (eikonal.typesetting:block-frame-paint-enabled-p
          (eikonal.typesetting:block-box-kind box))
     (eikonal.typesetting:paint-block-frame painter box))
@@ -283,11 +316,17 @@ CLIP-Y0/CLIP-Y1 是 layout 坐标（line-box-y）的可见区间：给了就跳�
 只画视口里的盒。NIL 表示不裁（基准/快照用）。OBJECT-SINK 非空时，每画一个行内
 对象就用 (OBJECT X1 Y1 X2 Y2) 调一次，收集这一屏真正画到的对象。
 
+`*PRESENTATION-DOCUMENT*` 非空时，绘制过程按节点盒记 CLIM presentation（对象是
+EIKONAL.PRESENTATION:PRESENTATION-HANDLE）。聊天投影、离屏图像不绑它，就不记，
+也不会为 presentation 付任何代价。
+
 WHOLE-LINES 为真时**跨过 CLIP-Y1 的行整行不画**：聊天转录的底边紧贴着状态行，压进
 下边距的半行会被窗格裁掉、只剩顶上几像素 —— 看上去就是「末行下面一条很细的残线」
 （用户 2026-10-26 报过一次，2026-11-04 又见）。下边距因此永远是白的。编辑区不要这条：
 滚动时下沿露出半行是正常的。"
-  (let ((*inline-object-paint-sink* object-sink))
+  (let ((*inline-object-paint-sink* object-sink)
+        (*presentation-handle-cache*
+          (and *presentation-document* (make-hash-table :test #'equalp))))
     (loop for line across (eikonal.typesetting:layout-lines layout)
         for line-y = (eikonal.typesetting:line-box-y line)
         when (%paint-line-p line clip-y0 clip-y1 whole-lines)

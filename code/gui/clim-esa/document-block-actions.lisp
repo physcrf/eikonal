@@ -41,22 +41,10 @@
 ;;; 块路径参数（Q3-G2a）：命令直接收一个块对象
 ;;; ---------------------------------------------------------------------------
 ;;;
-;;; `(block 'block :prompt "block path")` 的字符串由 `PARSE-COMMAND-ARGUMENT` 按
-;;; document 解析：路径段是顶层/嵌套子节点下标（"1" / "1.0"）。解析失败在迷你缓冲
-;;; 里报出诊断并取消整条命令，不会把字符串硬塞给期待块对象的命令。
-
-(defun block-node-for-path (path &optional document)
-  "PATH（vector，如 #(1) / #(1 0)）在当前会话的 document 里对应的块节点。
-
-M-x 的 `(block 'block ...)`、右键 translator 与 mark-block 都从这里解析，保证
-「同一个路径指同一个块」。不是块节点、或路径不存在，都给出诊断。"
-  (let* ((document (or document
-                       (nth-value 2 (%document-editor-session-and-pane))))
-         (node (or (eikonal.document:document-node-at-path document path)
-                   (error "块路径 ~a 没有节点" path))))
-    (unless (eq (eikonal.document:node-kind node) :block)
-      (error "~a 不是块节点（kind 是 ~a）" path (eikonal.document:node-kind node)))
-    node))
+;;; `(block 'block :prompt "block path")` 的 M-x 参数走 `ACCEPT-PRESENTATION`
+;;; （点块，或输入路径/类型名）。没有编辑区窗格时回落到
+;;; `PARSE-COMMAND-ARGUMENT`：路径段是顶层/嵌套子节点下标（"1" / "1.0"），解析
+;;; 失败在迷你缓冲里报诊断并取消整条命令，不会把字符串硬塞给期待块对象的命令。
 
 (define-user-command (copy-block :name "Copy block"
                       :command-table global-table
@@ -104,19 +92,16 @@ M-x 的 `(block 'block ...)`、右键 translator 与 mark-block 都从这里解�
         (document-surface-refresh pane)
         (mini:display-message "已选中块（~d 字符）" (length text))))))
 
-;;; 右键块 → describe-block（G2b 第一片）：presentation 的对象是路径，translator
-;;; 用当前会话的 document 解析成节点再交给命令，和 M-x 的"块路径"是同一个指称。
+;;; 右键块 → describe-block（G2b 第一片）：presentation 的对象是节点 handle，
+;;; translator 用同一个 PRESENTATION-ARGUMENT-VALUE（M-x 的 accept 也走它）把它
+;;; 解析成块节点。右键和 M-x 因此是同一个命令、同一种指称。
 (eikonal.clim:define-presentation-to-command-translator
-    document-block->describe-block
-    (document-block-path describe-block global-table
+    document-node->describe-block
+    (eikonal.presentation.types:block describe-block global-table
      :gesture :menu :priority 1)
-    (path)
+    (handle)
   "右键一个块：用 describe-block 报它的信息。"
-  (multiple-value-bind (frame pane session)
-      (%document-editor-session-and-pane)
-    (declare (ignore frame pane))
-    (declare (ignore session))
-    (list (block-node-for-path path))))
+  (list (presentation-argument-value handle 'block)))
 
 ;;; 键盘：C-h . 报**光标所在块**的信息（与右键、M-x 同一个命令语义）。
 ;;;

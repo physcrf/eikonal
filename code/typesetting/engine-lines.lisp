@@ -94,7 +94,11 @@
                (:inline-object
                 (let ((box (typeset-node node context)))
                   ;; 对象盒也记住节点下标：命中/选区不再按对象身份反查（同一对象可挂多个节点）。
-                  (setf (box-node-index box) node-index)
+                  ;; 同时把完整路径放进 BOX-SOURCE：绘制时按它记节点 presentation
+                  ;; （对象盒没有 TEXT-BOX-PATH 那种槽；SOURCE 对顶层对象盒没有别的含义）。
+                  (setf (box-node-index box) node-index
+                        (box-source box) (concatenate 'vector base-path
+                                                      (vector node-index)))
                   (push box boxes)))
                (t
                 (error "段落里出现 ~s 节点。" (doc:node-kind node)))))

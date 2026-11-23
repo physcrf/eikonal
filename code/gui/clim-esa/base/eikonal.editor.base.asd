@@ -2,6 +2,8 @@
   :license "BSD"
   :depends-on ("eikonal.clim"
                "eikonal.base"
+               ;; Node -> presentation projection (handles/kinds, CLIM-free).
+               "eikonal.presentation"
                "eikonal.typesetting"
                ;; 命名 face / 主题系统：编辑器只消费 face，不定义主题文件。
                "eikonal.theme"
@@ -48,6 +50,10 @@
                (:file "renderer")
                ;; 按 document 节点量版面：文本框/对象框/块框与像素 ↔ 节点位置。
                (:file "typeset-metrics")
+               ;; 节点 -> presentation 的 CLIM 胶水：六个默认呈现类型、每段盒的
+               ;; :SINGLE-BOX record、accept 状态协议与候选缓存。必须在 TYPESET-PAINT
+               ;; 之前：绘制时调 PRESENT-NODE-SEGMENT。
+               (:file "presentation")
                (:file "typeset-paint")
                ;; 块的外框/底色（UD1 Stage 3.2）：要晚于 TYPESET-PAINTER 的定义。
                (:file "block-presentation")

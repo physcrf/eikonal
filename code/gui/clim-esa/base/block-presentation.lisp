@@ -11,22 +11,9 @@
 ;;; 所以「聊天视觉不变」不需要动 chat-presentation。
 (cl:in-package #:eikonal.editor.base)
 
-(eikonal.clim:define-presentation-type document-block-path () :inherit-from t)
-;; 块的 presentation：对象是路径 vector（"1" / "1.0"），不是节点对象 —— 排版层只有
-;; block-box（path/kind/几何），没有节点；translator 用当前 document 把它解析成节点再
-;; 交给命令（见 document-block-actions.lisp）。与 G2a 的路径参数是同一个指称。
-
-;;; 悬停高亮在 GUI-COMMANDS.LISP 的 `HIGHLIGHT-OUTPUT-RECORD :AROUND` 里统一吃掉：
-;;; 表格每行/每格都是一条 presentation，默认高亮描出来的黑框会落在相邻一行上
-;;; （用户 2026-11-19）。这里只负责记录，供右键/块命令指认。
-
-(defun present-block-path (path stream x1 y1 x2 y2)
-  "把块 PATH 记成 presentation；只记框（不重放绘制），供命令/右键指认。"
-  (when (and (eikonal.clim:output-recording-stream-p stream)
-             (eikonal.clim:stream-recording-p stream))
-    (eikonal.clim:with-output-as-presentation
-        (stream path 'document-block-path :single-box t)
-      (outline-with-background stream x1 y1 x2 y2))))
+;;; 块的 presentation 记录不在这一层：`PAINT-BOX` 的 block-box 方法按块的
+;;; LEVEL/CELL 记录节点 handle（见 PRESENTATION.LISP），与框是否绘制无关。
+;;; 这里只负责画框。
 
 (defun block-frame-ink (face attribute fallback)
   "取 FACE 的 ATTRIBUTE 颜色；没有主题/face 时用 FALLBACK。"
@@ -64,9 +51,6 @@
          (kind (eikonal.typesetting:block-box-kind box))
          (radius 6))
     (when (and (plusp width) (plusp height))
-      ;; 先记 presentation（框的位置），再画：命令指认的是路径，绘制不依赖记录。
-      (present-block-path (eikonal.typesetting:block-box-path box)
-                          stream x1 y1 x2 y2)
       (case kind
         (:code
          (%block-frame-fill-rounded

@@ -34,6 +34,14 @@
   (let* ((button (ignore-errors (eikonal.clim:pointer-event-button event)))
          (shift (logtest (eikonal.clim:event-modifier-state event)
                          eikonal.clim.internals::+shift-key+)))
+    ;; A pending ACCEPT owns the next click.  Consume any button: a wrong-kind
+    ;; click while waiting for an object must not move the caret or start a
+    ;; selection, and a right-click must not open a translator menu.
+    (when (presentation-accept-active-p pane)
+      (presentation-accept-click pane
+                                 (eikonal.clim:pointer-event-x event)
+                                 (eikonal.clim:pointer-event-y event))
+      (return-from eikonal.clim:handle-event t))
     (when (or (null button)
               (= button eikonal.clim:+pointer-left-button+))
       (document-surface-click pane

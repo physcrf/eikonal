@@ -326,7 +326,15 @@ keeps the text before/after (and between) them."
             (let ((eikonal.typesetting:*paint-block-frames*
                     (if (document-surface-background-painter pane)
                         (document-surface-block-frame-kinds pane)
-                        t)))
+                        t))
+                  (*presentation-segments* nil)
+                  (*collect-presentation-segments-p* t)
+                  ;; 只有记录的整帧才给绘制层文档（才能记 presentation）；局部重绘
+                  ;; （:record nil）不记，accept 缓存也不该被它覆盖。聊天转录有自己的
+                  ;; 背景绘制器，不参与节点 presentation（它已有自己的对象记录）。
+                  (*presentation-document*
+                    (and (null band) document
+                         (null (document-surface-background-painter pane)))))
               (paint-typeset-layout
                layout pane
                :x +document-surface-inset+
@@ -342,7 +350,17 @@ keeps the text before/after (and between) them."
                    (push (list object x1 y1 x2 y2
                                (animated-inline-object-frame-token object))
                          animated))))
-                (setf (document-surface-animation-objects pane) (nreverse animated))))
+              (when (and (null band) document
+                         (eikonal.clim:output-recording-stream-p pane)
+                         (eikonal.clim:stream-recording-p pane))
+                (note-pane-presentation-segments
+                 pane (nreverse *presentation-segments*)))
+              (setf (document-surface-animation-objects pane) (nreverse animated)))
+            ;; accept 的候选高亮：画在正文之上、光标之下。局部重绘时也画一遍（介质
+            ;; 已裁到坏掉的那几块，只有重叠部分会落笔），否则动画/光标引起的局部
+            ;; 重绘会把那一小块的候选框擦掉。
+            (when (presentation-accept-active-p pane)
+              (paint-presentation-candidates pane layout draw-y)))
           ;; 前景层：右侧时间、过程行图标这类不参与排版的装饰。
           (let ((painter (document-surface-foreground-painter pane)))
             (when painter

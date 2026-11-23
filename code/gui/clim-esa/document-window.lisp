@@ -66,7 +66,8 @@
                                      (round (eikonal.clim:bounding-rectangle-height
                                              pane)))
                                    0)))
-             (let ((animated '()))
+             (let ((animated '())
+                   (eikonal.editor.base::*presentation-document* source))
                (eikonal.editor.base:paint-typeset-layout
                 layout pane
                 :x +document-window-inset+
@@ -81,11 +82,11 @@
                                  object))
                           animated))))
                (setf (document-window-pane-animation-objects pane)
-                     (nreverse animated))))
+                     (nreverse animated)))
             (setf (document-window-pane-typeset-layout pane) layout)
             (values (eikonal.typesetting:layout-width layout)
                     (eikonal.typesetting:layout-height layout)
-                    nil nil))
+                    nil nil)))
         (declare (ignore width block-boxes))
         (setf (document-window-pane-content-height pane) height
               (document-window-pane-text-boxes pane) text-boxes)
