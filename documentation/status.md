@@ -30,7 +30,7 @@
 [CHANGELOG.md](../CHANGELOG.md)。
 
 - 版本：核心（含内置主题、`eikonal.typesetting`、`eikonal.utilities.print-items`）
-  `0.8.0`；九个包 `0.8.0`；运行时 API 15，分层表 v17（364 个导出 = 122 / 82 / 160）。
+  `0.8.0`；九个包 `0.8.0`；运行时 API 15，分层表 v20（368 个导出 = 126 / 82 / 160）。
 - 门禁：**151/151，`--full`，343s（2026-11-23 09:04:59–09:10:42），0 失败 1 重跑**；
   日常回归门 `make check`（`--quick`，21 个审计）2026-11-22 实测 **57s**（20:18:56–20:19:53）。
   `--core` 白名单 120/151，**170–173s**；`--core --fast` 跳过 11 个慢/边缘审计，**140 项 / 131s**
@@ -237,8 +237,8 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
   重音/`sum`/`prod`/`int`/`sin` 等函数变模板并进第一个空槽，`C-c C-\` 符号名补全，
   `\alpha` 和 `...` 也认；普通方向键按子盒中心走子式；文档 undo 删掉插入的
   公式后编辑状态不再抓着缓存对象。
-  `check-formula-input` 259 项、`check-formula-nodes` 47 项、`check-eikon-mode` 82 项、
-  `check-eikon-surface` 23 项。真实 surface 会刷新带选区的公式（高亮不报错）；块内公式也走 object-edit，document undo/redo 保持公式对象身份。
+  `check-formula-input` 264 项、`check-formula-nodes` 47 项、`check-formula-click`
+  44 项、`check-eikon-mode` 82 项、`check-eikon-surface` 23 项。真实 surface 会刷新带选区的公式（高亮不报错）；块内公式也走 object-edit，document undo/redo 保持公式对象身份。
   仍未做：符号补全浮层、图形模板调色板、
   矩阵/定界符向导、跨层的多父选区。键入/结构命令出错会回滚 undo/redo 并清掉半途状态；
   文本叶连续插入已按一段 undo 合并；结构命令各自一条。`.eikon` 里 math 的键位由 eikon 在公式输入中
@@ -292,7 +292,7 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
 
 ### 3.3 包与运行时
 
-- `eikonal.api` 是插件入口，运行时 API **15**；当前 **364** 导出 = stable 122 /
+- `eikonal.api` 是插件入口，运行时 API **15**；当前 **368** 导出 = stable 126 /
   experimental 82 / internal 160，另有 **159** 个 `:private` 不导出。`api-manifest.sexp`
   是唯一手写来源，`packages.lisp` 的 `:export` 由它生成，`check-api-surface` 对账；
   规则与版本史见 [api-stability.md](api-stability.md)。九个包清单统一要求 API 13。
@@ -388,7 +388,7 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
   编辑面 Q3 已拆到 [editing-roadmap.md](editing-roadmap.md)；G3s 的 CLIM 增量重画
   spike 在 Q2-A2 之后。
 - **不排期**：LSP、严格乱序 undo、HTTP 归档/签名；需要时单独立项。
-- **API 面**：`eikonal.api` 导出 364 个符号（122 / 82 / 160，见
+- **API 面**：`eikonal.api` 导出 368 个符号（126 / 82 / 160，见
   [api-stability.md](api-stability.md)），另有 159 个 `:private` 不导出；运行时 API **15**。
 
 ## 5. 相关文档

@@ -85,6 +85,8 @@
                (:file "document-yank")
                ;; show-document-editor），见 document-editor.lisp。
                (:file "document-editor")
+               ;; 对外暴露 document-editor 的命令表对象（math 做子表用）。
+               (:file "document-editor-table")
                ;; Tab/Shift-Tab 换格：要在 DOCUMENT-EDITOR 之后（命令表与 session 取用都在那）。
                (:file "document-surface-table-navigation")
                (:file "document-block-actions")
