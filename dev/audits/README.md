@@ -59,6 +59,14 @@ sbcl --non-interactive --load dev/audits/check-structured-presentation.lisp
 sbcl --non-interactive --load dev/audits/check-block-fold.lisp
 ```
 
+- `check-formula-presentation`（CP3 P0/P1）：公式 source box 的 presentation 记录、
+  子式 internal path、handle/kind/type、公式盒几何、formula-copy；算子标注未做（CP3b）。
+  手动跑：
+
+```sh
+sbcl --non-interactive --load dev/audits/check-formula-presentation.lisp
+```
+
 ## 跨仓审计（不在核心门禁）
 
 `make packages` 仍调用这三个，它们不属于上面的 8 条：

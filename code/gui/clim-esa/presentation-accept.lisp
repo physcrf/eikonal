@@ -54,6 +54,53 @@ testable answer (see CHECK-PRESENTATION)."
 ;;; Click resolution
 ;;; ---------------------------------------------------------------------------
 
+(defun presentation-accept-object-click (pane x y content-y layout document kind)
+  "对象内部 kind（公式子式/算子）的点击：优先用上一帧记录的段矩形。
+
+段缓存里的 X1/Y1/X2/Y2 已经是 pane 坐标，handle 也带着 :INTERNAL-PATH；
+这比再按对象盒的局部坐标猜一遍可靠。公式整体（:MATH-FORMULA）只接受整条公式
+的段，不会把子式段当成整条公式。"
+  (let ((found nil))
+    ;; 段缓存是 pane 坐标；对象盒回退用 content-y（layout 坐标）。
+    (dolist (segment (pane-presentation-segments pane))
+      (destructuring-bind (segment-kind handle x1 y1 x2 y2) segment
+        (when (and (<= x1 x) (<= x x2) (<= y1 y) (<= y y2))
+          (setf found
+                (cond
+                  ((eq kind :math-formula)
+                   (and (eq segment-kind :math-formula) handle))
+                  ((eikonal.presentation:presentation-kind-subtype-p
+                    segment-kind kind)
+                   handle)))
+          (when found (return)))))
+    (or found
+        ;; 段缓存可能还没有（例如刚 set session 没画过）：退回对象盒 + 子盒命中。
+        (multiple-value-bind (box object index)
+            (document-surface-object-box-at-pixel layout x content-y document)
+          (when box
+            (let* ((local-x (- x (document-layout-box-x box)))
+                   (local-y (- content-y (document-layout-box-y box)))
+                   (source (ignore-errors
+                            (inline-object-sub-box-source-at object local-x local-y
+                                                             :stream pane)))
+                   (actual (and source
+                                (eikonal.presentation:inline-object-sub-box-presentation-kind
+                                 object source))))
+              (cond
+                ((and actual
+                      (eikonal.presentation:presentation-kind-subtype-p actual kind))
+                 (eikonal.presentation:make-presentation-handle
+                  document (vector index)
+                  (eikonal.presentation:document-presentation-revision document)
+                  actual
+                  :parameters (list :internal-path source)))
+                ((eq kind :math-formula)
+                 (eikonal.presentation:make-presentation-handle
+                  document (vector index)
+                  (eikonal.presentation:document-presentation-revision document)
+                  :math-formula))
+                (t nil))))))))
+
 (defmethod presentation-accept-click ((pane document-surface-pane) x y)
   "Resolve a click on PANE while an accept is pending.
 
@@ -75,27 +122,34 @@ a selection underneath the pending accept."
            ;; layout-y = pane-y - INSET + SCROLL.  Writing (INSET + SCROLL) here
            ;; is off by 2*SCROLL once the document is scrolled.
            (let* ((content-y (presentation-accept-content-y y scroll))
+                  (kind (presentation-accept-state-kind state))
                   (layout-x (- x +document-surface-inset+)))
-             (multiple-value-bind (path offset)
-                 (eikonal.typesetting:layout-path-at layout layout-x content-y)
-               (declare (ignore offset))
-               (let ((handle (and path
-                                  (presentation-handle-at-layout-path
-                                   document path
-                                   (presentation-accept-state-kind state)))))
-                 (cond
-                   (handle
-                    (setf (presentation-accept-state-result state) handle))
-                   (path
-                    (eikonal.clim:beep)
-                    (mini:display-message "这里不是 ~a。"
-                                          (presentation-kind-label
-                                           (presentation-accept-state-kind state))))
-                   (t
-                    (eikonal.clim:beep)
-                    (mini:display-message "请点一个 ~a。"
-                                          (presentation-kind-label
-                                           (presentation-accept-state-kind state)))))))))))
+             (if (eikonal.presentation:presentation-kind-object-internal-p kind)
+                 (let ((handle (presentation-accept-object-click
+                                pane x y content-y layout document kind)))
+                   (if handle
+                       (setf (presentation-accept-state-result state) handle)
+                       (progn
+                         (eikonal.clim:beep)
+                         (mini:display-message "这里不是 ~a。"
+                                               (presentation-kind-label kind)))))
+                 (multiple-value-bind (path offset)
+                     (eikonal.typesetting:layout-path-at layout layout-x content-y)
+                   (declare (ignore offset))
+                   (let ((handle (and path
+                                      (presentation-handle-at-layout-path
+                                       document path kind))))
+                     (cond
+                       (handle
+                        (setf (presentation-accept-state-result state) handle))
+                       (path
+                        (eikonal.clim:beep)
+                        (mini:display-message "这里不是 ~a。"
+                                              (presentation-kind-label kind)))
+                       (t
+                        (eikonal.clim:beep)
+                        (mini:display-message "请点一个 ~a。"
+                                              (presentation-kind-label kind)))))))))))
       t)))
 
 ;;; ---------------------------------------------------------------------------

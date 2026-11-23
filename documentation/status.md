@@ -30,7 +30,7 @@
 [CHANGELOG.md](../CHANGELOG.md)。
 
 - 版本：核心（含内置主题、`eikonal.typesetting`、`eikonal.utilities.print-items`）
-  `0.8.0`；九个包 `0.8.0`；运行时 API 15，分层表 v28（377 个导出 = 134 / 82 / 161）。
+  `0.8.0`；九个包 `0.8.0`；运行时 API 15，分层表 v29（380 个导出 = 138 / 82 / 160）。
 - 门禁：2026-11-23 起只保留 8 条核心审计（`make check` 3 条）；
   日常约 30–40s，`--full` 约 1 分钟。`--core` / `--fast` / `--changed` 已退役，
   旧 151 项全量只作为历史记录。
@@ -45,7 +45,10 @@
   `check-presentation` 48 项、`check-structured-presentation` 31 项（均手动）；
   Markdown 写回测试 49 项；quick/full 均 `CHECK-ALL-OK`。CP2b 已补 heading/list-item
   折叠（view-state + layout 跳过 + 光标自动展开 + `C-c TAB`），`check-block-fold` 12 项。
-  归档见 [archive/2026-11-CP1-clim-presentation.md](archive/2026-11-CP1-clim-presentation.md)、
+  CP3 P0/P1 也已落地：公式 source box 投影成 `math-formula`/`formula-subexpression`
+  presentation，子式点击 accept 与 `formula-describe`/`formula-copy` 可用；
+  `check-formula-presentation` 14 项；wrap/replace 与算子标注留给 CP3b。归档见
+  [archive/2026-11-CP1-clim-presentation.md](archive/2026-11-CP1-clim-presentation.md)、
   [archive/2026-11-CP2-structured-text.md](archive/2026-11-CP2-structured-text.md)、
   [archive/2026-11-CP2b-block-fold.md](archive/2026-11-CP2b-block-fold.md)。
 - UD2（2026-11-22）：`check-document-shape`（32 项）仍在核心门禁；旧
@@ -295,7 +298,7 @@ make workspace                          # 另跑 harness 全量伞（跨仓集�
 
 ### 3.3 包与运行时
 
-- `eikonal.api` 是插件入口，运行时 API **15**；当前 **377** 导出 = stable 134 /
+- `eikonal.api` 是插件入口，运行时 API **15**；当前 **380** 导出 = stable 138 /
   experimental 82 / internal 161，另有 **158** 个 `:private` 不导出。`api-manifest.sexp`
   是唯一手写来源，`packages.lisp` 的 `:export` 由它生成，`check-api-surface` 对账；
   规则与版本史见 [api-stability.md](api-stability.md)。九个包清单统一要求 API 13。
@@ -368,7 +371,7 @@ make workspace                          # 另跑 harness 全量伞（跨仓集�
   编辑面 Q3 已拆到 [editing-roadmap.md](editing-roadmap.md)；G3s 的 CLIM 增量重画
   spike 在 Q2-A2 之后。
 - **不排期**：LSP、严格乱序 undo、HTTP 归档/签名；需要时单独立项。
-- **API 面**：`eikonal.api` 导出 377 个符号（134 / 82 / 161，见
+- **API 面**：`eikonal.api` 导出 380 个符号（138 / 82 / 160，见
   [api-stability.md](api-stability.md)），另有 158 个 `:private` 不导出；运行时 API **15**。
 
 ## 5. 相关文档

@@ -58,6 +58,16 @@ node's kind exactly; use PRESENTATION-KIND-SUBTYPE-P for accept matching."
            actual
            :parameters (node-presentation-parameters node)))))))
 
+(defgeneric presentation-handle-kind-valid-p (handle node)
+  (:documentation
+   "HANDLE 的 KIND 是否匹配 NODE。
+
+默认要求 exact；包（公式）可以特化，让 `formula-subexpression` handle 仍然按
+document path 解析到 inline-object 节点，具体子式路径放在 handle 参数里。")
+  (:method ((handle presentation-handle) (node t))
+    (eq (presentation-handle-kind handle)
+        (node-presentation-kind node))))
+
 (defun presentation-handle-resolve (handle)
   "The node HANDLE still names, or NIL when it is stale or malformed.
 
@@ -74,7 +84,7 @@ using this function."
           (when (and node
                      (= (presentation-handle-revision handle)
                         (document-presentation-revision document))
-                     (eq (node-presentation-kind node) kind))
+                     (presentation-handle-kind-valid-p handle node))
             node))))))
 
 (defun presentation-handle-valid-p (handle)

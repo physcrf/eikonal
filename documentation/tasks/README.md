@@ -50,10 +50,11 @@ file-size 棘轮恢复、full 当时 146/146（307s，0 重跑）；归档前 qu
 [eikonal.math/docs/math-editing-roadmap.md](../../../eikonal.math/docs/math-editing-roadmap.md)
 的 P4。
 
-**当前队列：CP3（design）**。公式 presentation：source box → 子式 handle + accept；
-`math-formula` / `formula-subexpression` / `formula-operator`、formula-describe/copy、
-wrap/replace 与子式 accept。见 [CP3-formula-presentation.md](CP3-formula-presentation.md)。
-CP2b/CP2/CP1 都已归档；开始前先确认 `eikonal.math` 工作树（当前有未提交改动）。
+**当前队列：CP3（in-progress，P0/P1 完成）**。公式 presentation：source box →
+子式 handle + 点击 accept、formula-describe/copy 已落地；wrap/replace 与算子标注
+留给 CP3b。见 [CP3-formula-presentation.md](CP3-formula-presentation.md)。
+CP2b/CP2/CP1 都已归档；`eikonal.math` 工作树仍有未提交改动，只加新
+`presentation.lisp` 与 ASD 登记。
 GC1 / UD2 / MI1 都已归档；新任务按 §0 的流程新建文件并回填下表；一次只让一个窗口改
 它拥有的文件。
 
@@ -79,7 +80,7 @@ D0–D5 落地，`check-eval-frame` 与 `check-eval-agent` 进门禁，`dev/repl
 
 | 序号 | 窗口 | 状态 | 出口判据 | 文件所有权 |
 | --- | --- | --- | --- | --- |
-| CP3 | 公式 presentation：source box → 子式 handle + accept | design | 见 [CP3-formula-presentation.md](CP3-formula-presentation.md) §1 | 见文件 §4 |
+| CP3 | 公式 presentation：source box → 子式 handle + accept | in-progress（P0/P1） | 见 [CP3-formula-presentation.md](CP3-formula-presentation.md) §1 | 见文件 §4 |
 
 ### 1.1 窗口规则
 

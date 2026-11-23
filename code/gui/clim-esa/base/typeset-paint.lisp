@@ -160,6 +160,29 @@ X 是从对象左缘起、Y 是从对象顶部起（与 `INLINE-OBJECT-CLICK` �
                           (+ baseline (eikonal.typesetting:box-depth box)))
     box))
 
+(defun present-object-sub-boxes (stream object node-path x baseline box)
+  "记录 OBJECT 的子盒 presentation（公式子式/算子）。
+
+CHILD 的几何是相对对象左缘/基线的；NODE-PATH 指向 document 里的 inline-object
+节点，子式路径放进 handle 的 :INTERNAL-PATH 参数。没有 kind/type 的子盒跳过。"
+  (dolist (child (typeset-object-box-children box))
+    (let ((source (eikonal.typesetting:box-source child)))
+      (when source
+        (let ((kind (eikonal.presentation:inline-object-sub-box-presentation-kind
+                     object source)))
+          (when kind
+            (let ((type (eikonal.presentation:presentation-type-for-kind kind)))
+              (when type
+                (present-node-segment
+                 stream node-path kind
+                 (+ x (eikonal.typesetting:box-x child))
+                 (- baseline (eikonal.typesetting:box-height child))
+                 (+ x (eikonal.typesetting:box-x child)
+                    (eikonal.typesetting:box-width child))
+                 (+ baseline (eikonal.typesetting:box-depth child))
+                 :presentation-type type
+                 :parameters (list :internal-path source))))))))))
+
 (defmethod eikonal.typesetting:paint-box
     ((painter typeset-painter) (box typeset-object-box))
   (let* ((stream (typeset-painter-stream painter))
@@ -175,17 +198,18 @@ X 是从对象左缘起、Y 是从对象顶部起（与 `INLINE-OBJECT-CLICK` �
     ;; The object box's SOURCE is the node path (set by %BOXES-FOR-NODES); the
     ;; object itself may be shared by several nodes, so the record's object is a
     ;; handle, not the formula/image object.
-    (let ((path (eikonal.typesetting:box-source box)))
+    (let* ((object (typeset-object-box-object box))
+           (path (eikonal.typesetting:box-source box)))
       (when (and (vectorp path) (plusp (length path)))
-        (present-node-segment
-         stream path
-         (if (eq :link (eikonal.document:document-object-kind
-                        (typeset-object-box-object box)))
-             :link
-             :inline-object)
-         x (- baseline (eikonal.typesetting:box-height box))
-         (+ x (eikonal.typesetting:box-width box))
-         (+ baseline (eikonal.typesetting:box-depth box)))))
+        (let ((kind (eikonal.presentation:inline-object-presentation-kind object)))
+          (present-node-segment
+           stream path kind
+           x (- baseline (eikonal.typesetting:box-height box))
+           (+ x (eikonal.typesetting:box-width box))
+           (+ baseline (eikonal.typesetting:box-depth box)))
+          ;; 对象自己的子盒（公式子式）：只记录，不重放绘制；每条 presentation
+          ;; 的 object 仍是 handle，具体子式路径在 :INTERNAL-PATH 参数里。
+          (present-object-sub-boxes stream object path x baseline box))))
     (note-painted-inline-object
      (typeset-object-box-object box)
      x (- baseline (eikonal.typesetting:box-height box))

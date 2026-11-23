@@ -132,6 +132,15 @@
   展开；`C-c TAB` 切换，M-x 有 `block-toggle-fold`/`block-fold-all`/`block-unfold-all`，
   折叠块右侧画 `…`。`check-block-fold` 12 项。
 
+- **CP3 P0/P1：公式 source box → presentation**（2026-11-23）：新增
+  `presentation-handle-kind-valid-p` 与 `inline-object-presentation-kind` /
+  `inline-object-sub-box-presentation-kind` 协议；对象盒绘制后按 `BOX-SOURCE`
+  逐条记子式 presentation，handle 的 `:INTERNAL-PATH` 指向公式路径。对象内部
+  accept 先查上一帧段矩形（pane 坐标），点击分子/分母直接得到子式 handle。
+  `eikonal.math` 新增 `formula-subexpression` / `formula-operator` 类型与
+  `formula-describe` / `formula-copy-subexpression-at`（右键 translator 同命令）；
+  算子的 source box 标注与 wrap/replace 留给 CP3b。`check-formula-presentation` 14 项。
+
 ## 2026-11-23 — 0.8.0：GC1 行内对象批次、UD2 存储对偶、MI1 数学输入
 
 0.8.0 发布说明见 [documentation/releases/0.8.0.md](documentation/releases/0.8.0.md)。

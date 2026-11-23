@@ -46,18 +46,22 @@
    #:presentation-handle-parameters
    #:presentation-handle-valid-p
    #:presentation-handle-resolve
+   #:presentation-handle-kind-valid-p
    #:presentation-handle-at-path
    #:document-presentation-revision
    ;; The node protocol: what a node is called and what describes it.  Packages
    ;; may specialize NODE-PRESENTATION-KIND for their own node classes.
    #:node-presentation-kind
    #:node-presentation-parameters
+   #:inline-object-presentation-kind
+   #:inline-object-sub-box-presentation-kind
    ;; Kind table: punctuation-free symbols in, presentation-type symbols out.
    #:presentation-kind
    #:presentation-kind-p
    #:presentation-kind-type
    #:presentation-kind-supertype
    #:presentation-kind-subtype-p
+   #:presentation-kind-object-internal-p
    #:presentation-kind-for-type
    #:presentation-type-for-kind
    #:register-presentation-kind

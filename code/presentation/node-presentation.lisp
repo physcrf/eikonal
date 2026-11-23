@@ -63,6 +63,23 @@
 ;;; Node -> kind
 ;;; ---------------------------------------------------------------------------
 
+(defgeneric inline-object-presentation-kind (object)
+  (:documentation
+   "行内 OBJECT 投影成哪种 kind；默认 link/inline-object，公式包特化为 :math-formula。")
+  (:method ((object t))
+    (if (eq :link (eikonal.document:document-object-kind object))
+        :link
+        :inline-object)))
+
+(defgeneric inline-object-sub-box-presentation-kind (object source)
+  (:documentation
+   "行内 OBJECT 的 SOURCE 子盒投影成哪种 kind，或 NIL（不投影）。
+
+公式包用 :formula-subexpression / :formula-operator；默认不投影子盒。")
+  (:method ((object t) source)
+    (declare (ignore object source))
+    nil))
+
 (defgeneric node-presentation-kind (node)
   (:documentation
    "The presentation kind of NODE (a keyword registered above).
@@ -81,10 +98,8 @@ REGISTER-PRESENTATION-KIND with the matching CLIM type.  The default answers
     (declare (ignore node))
     :document-node)
   (:method ((node eikonal.document:inline-object))
-    (if (eq :link (eikonal.document:document-object-kind
-                   (eikonal.document:node-object node)))
-        :link
-        :inline-object))
+    ;; 对象包可以特化 INLINE-OBJECT-PRESENTATION-KIND（公式 → :MATH-FORMULA）。
+    (inline-object-presentation-kind (eikonal.document:node-object node)))
   (:method ((node eikonal.document:block))
     (case (eikonal.document:node-block-kind node)
       (:heading :heading)

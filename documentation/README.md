@@ -84,10 +84,9 @@
 
 ### 当前任务
 
-**CP3（design）**：公式 presentation —— source box → 子式 handle + accept；
-`math-formula` / `formula-subexpression` / `formula-operator`、formula-describe/copy、
-wrap/replace 与子式 accept。范围与风险见
-[tasks/CP3-formula-presentation.md](tasks/CP3-formula-presentation.md)。
+**CP3（in-progress，P0/P1）**：公式 presentation —— source box → 子式 handle +
+点击 accept、formula-describe/copy 已落地；wrap/replace 与算子标注留给 CP3b。
+范围与风险见 [tasks/CP3-formula-presentation.md](tasks/CP3-formula-presentation.md)。
 
 ### 最近任务（均已归档）
 

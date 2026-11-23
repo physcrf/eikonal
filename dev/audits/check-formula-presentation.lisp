@@ -1,0 +1,144 @@
+;;; 审计：CP3 公式 presentation（P0/P1：子式记录、handle、describe/copy）。
+;;;
+;;;   sbcl --non-interactive --load dev/audits/check-formula-presentation.lisp
+(cl:in-package #:cl-user)
+
+(load (merge-pathnames "../bootstrap.lisp" *load-truename*))
+(load (merge-pathnames "audit-support.lisp" *load-truename*))
+
+(handler-bind ((warning #'muffle-warning))
+  (ql:quickload "eikonal.editor" :silent t)
+  (ql:quickload "eikonal.math" :silent t)
+  (ql:quickload "eikonal.clim.raster-image" :silent t))
+
+(defun make-formula-document ()
+  (let ((*package* (find-package :eikonal.math)))
+    (eikonal.document:make-simple-document
+     :nodes (list (eikonal.document:make-text-run "before ")
+                  (eikonal.document:make-inline-object
+                   (eikonal.math:make-math-formula
+                    (read-from-string "(frac (+ x 1) y)")))
+                  (eikonal.document:make-line-break)))))
+
+(defun collect-segments (document)
+  (let (layout segments)
+    (eikonal.clim.extensions:with-output-to-drawing-stream
+        (stream :raster :pattern :width 600 :height 300 :recording-p t)
+      (let* ((metrics (eikonal.editor.base:make-clim-metrics stream))
+             (eikonal.editor.base::*document-surface-style-stream* stream))
+        (setf layout (eikonal.typesetting:typeset-document
+                      document metrics :width 560
+                      :style-context
+                      #'eikonal.editor.base::document-surface-style-context))
+        (let ((eikonal.editor.base::*presentation-segments* nil)
+              (eikonal.editor.base::*collect-presentation-segments-p* t)
+              (eikonal.editor.base::*presentation-document* document)
+              (eikonal.editor.base::*presentation-handle-cache*
+                (make-hash-table :test #'equalp)))
+          (eikonal.editor.base:paint-typeset-layout layout stream :x 12 :y 20)
+          (setf segments (nreverse eikonal.editor.base::*presentation-segments*)))))
+    (values segments layout)))
+
+(let* ((document (make-formula-document))
+       (segments nil)
+       (layout nil))
+  (multiple-value-setq (segments layout) (collect-segments document))
+  (let* ((formula-segments (remove-if-not (lambda (s) (eq (first s) :math-formula))
+                                          segments))
+         (sub-segments (remove-if-not (lambda (s) (eq (first s) :formula-subexpression))
+                                      segments))
+         (operator-segments (remove-if-not (lambda (s) (eq (first s) :formula-operator))
+                                           segments))
+         (paths (mapcar (lambda (s)
+                          (getf (eikonal.presentation:presentation-handle-parameters
+                                 (second s))
+                                :internal-path))
+                        sub-segments)))
+    (check "公式整体只记一条 :math-formula" (= 1 (length formula-segments)))
+    (check "公式整体路径是 document 的 #(1)"
+           (equalp #(1) (eikonal.presentation:presentation-handle-path
+                         (second (first formula-segments)))))
+    (check "子式记录 4 条（frac 分子/分子两项/分母）"
+           (= 4 (length sub-segments))
+           (format nil "paths=~s" paths))
+    (check "子式 internal path 与表达式结构一致"
+           (equal (sort (copy-list paths) #'< :key #'length)
+                  '((0) (1) (0 0) (0 1))))
+    (check "每条子式 handle 都能解析到 inline-object"
+           (every (lambda (s)
+                    (eikonal.presentation:presentation-handle-resolve (second s)))
+                  sub-segments))
+    (check "子式 handle 的 kind 是 :formula-subexpression"
+           (every (lambda (s)
+                    (eq :formula-subexpression
+                        (eikonal.presentation:presentation-handle-kind (second s))))
+                  sub-segments))
+    (check "子式 kind 已登记类型并能做 CLIM 子类型判断"
+           (and (eq 'eikonal.math::formula-subexpression
+                    (eikonal.presentation:presentation-type-for-kind
+                     :formula-subexpression))
+                (eikonal.presentation:presentation-kind-subtype-p
+                 :formula-subexpression :math-formula)
+                (eikonal.presentation:presentation-kind-subtype-p
+                 :formula-operator :formula-subexpression)))
+    (check "对象内部 kind 被标成 object-internal"
+           (and (eikonal.presentation:presentation-kind-object-internal-p
+                 :formula-subexpression)
+                (eikonal.presentation:presentation-kind-object-internal-p
+                 :formula-operator)
+                (not (eikonal.presentation:presentation-kind-object-internal-p
+                      :math-formula))))
+    (check "inline-object 节点的 presentation kind 是 :math-formula"
+           (eq :math-formula
+               (eikonal.presentation:node-presentation-kind
+                (eikonal.document:document-node-at document 1))))
+    (check "公式子盒几何都在公式盒矩形内"
+           (let* ((formula (second (first formula-segments)))
+                  (fx1 (third (first formula-segments)))
+                  (fy1 (fourth (first formula-segments)))
+                  (fx2 (fifth (first formula-segments)))
+                  (fy2 (sixth (first formula-segments))))
+             (declare (ignore formula))
+             (every (lambda (s)
+                      (and (<= fx1 (third s)) (<= (fifth s) fx2)
+                           (<= fy1 (fourth s)) (<= (sixth s) fy2)))
+                    sub-segments)))
+    (check "当前没有 :formula-operator source box（CP3b）"
+           (zerop (length operator-segments)))
+    (check "子式路径 (0) 的值是 (+ x 1)"
+           (let ((handle (second (find-if
+                                  (lambda (s)
+                                    (equal (getf
+                                            (eikonal.presentation:presentation-handle-parameters
+                                             (second s))
+                                            :internal-path)
+                                           '(0)))
+                                  sub-segments))))
+             (let* ((node (eikonal.presentation:presentation-handle-resolve handle))
+                    (formula (eikonal.document:node-object node))
+                    (value (eikonal.math::formula-path-value
+                            (eikonal.math:formula-expression formula) '(0))))
+               (and (consp value) (eq '+ (first value))))))
+    (check "formula-copy-subexpression-at 把表达式放进 kill ring"
+           (let* ((handle (second (first sub-segments)))
+                  (node (eikonal.presentation:presentation-handle-resolve handle))
+                  (target (list :node node :handle handle
+                                :internal-path
+                                (getf (eikonal.presentation:presentation-handle-parameters
+                                       handle)
+                                      :internal-path))))
+             (eikonal.math::formula-copy-subexpression-at target)
+             (let ((text (eikonal.api:clipboard-current-text)))
+               (and (stringp text) (search "X" text)))))
+    (check "公式盒参与版面（不是纯文本）"
+           (let ((box (find-if (lambda (b)
+                                 (typep b 'eikonal.editor.base::typeset-object-box))
+                               (eikonal.typesetting:line-box-boxes
+                                (aref (eikonal.typesetting:layout-lines layout) 0)))))
+             (and box (typep (eikonal.editor.base::typeset-object-box-object box)
+                             'eikonal.math:formula))))))
+
+(report-audit :label "formula presentation 检查")
+(if (zerop *failures*)
+    (progn (format t "~&@@@ FORMULA-PRESENTATION-OK~%") (uiop:quit 0))
+    (progn (format t "~&@@@ FORMULA-PRESENTATION-FAILED~%") (uiop:quit 1)))

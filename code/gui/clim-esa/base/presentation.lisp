@@ -101,7 +101,7 @@ Only a recording paint fills it; partial repaints do not.")
                    (eikonal.presentation:document-presentation-revision document)
                    kind))))))
 
-(defun present-node-segment (stream path kind x1 y1 x2 y2 &key parameters)
+(defun present-node-segment (stream path kind x1 y1 x2 y2 &key parameters presentation-type)
   "Record one :SINGLE-BOX presentation for the node at PATH over the given box.
 
 PATH is the node's child-index chain; KIND is its NODE-PRESENTATION-KIND.  The
@@ -121,7 +121,8 @@ Returns the handle, or NIL when nothing was recorded."
                         (eikonal.presentation:document-presentation-revision document)
                         kind :parameters parameters)
                        (presentation-segment-handle-cached document path kind)))
-           (type (or (eikonal.presentation:presentation-type-for-kind kind)
+           (type (or presentation-type
+                     (eikonal.presentation:presentation-type-for-kind kind)
                      'eikonal.presentation.types:document-node)))
       (eikonal.clim:with-output-as-presentation
           (stream handle type :single-box t)
@@ -238,9 +239,16 @@ at the old path."
          (node (eikonal.presentation:presentation-handle-resolve handle)))
     (unless node
       (error "presentation handle 已失效（文档改过了）；请重新指认对象。"))
-    (if (eq kind :inline-object)
-        (eikonal.document:node-object node)
-        node)))
+    (cond
+      ((eq kind :inline-object)
+       (eikonal.document:node-object node))
+      ((eikonal.presentation:presentation-kind-object-internal-p kind)
+       (list :node node
+             :handle handle
+             :internal-path (getf (eikonal.presentation:presentation-handle-parameters
+                                   handle)
+                                  :internal-path)))
+      (t node))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Command argument plumbing

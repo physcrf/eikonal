@@ -16,6 +16,10 @@ kind a pending accept can also match (HEADING and TABLE-CELL are BLOCKs)."
   (kind nil :type symbol :read-only t)
   (type nil :type symbol :read-only t)
   (supertype nil :type (or null symbol) :read-only t)
+  ;; 对象内部 kind（公式子式/算子）：document 路径只到 inline-object，具体子式靠
+  ;; handle 的 :INTERNAL-PATH 参数。ACCEPT 的点击路径要按对象盒找，而不是按
+  ;; document 路径前缀找。
+  (object-internal nil :read-only t)
   (documentation nil :read-only t))
 
 (defvar *presentation-kinds* (make-hash-table :test #'eq)
@@ -53,7 +57,7 @@ own PRESENTATION-SUBTYPEP so a headless audit can test it."
   (let ((type (presentation-kind-type kind)))
     (string-downcase (if type (symbol-name type) (symbol-name kind)))))
 
-(defun register-presentation-kind (kind type &key supertype documentation)
+(defun register-presentation-kind (kind type &key supertype object-internal documentation)
   "Register KIND -> TYPE (a presentation-type symbol), replacing an old row.
 
 SUPERTYPE is another kind this one is a subtype of; it must already be
@@ -71,6 +75,7 @@ the previous row, if any."
     (setf (gethash kind *presentation-kinds*)
           (%make-presentation-kind :kind kind :type type
                                    :supertype supertype
+                                   :object-internal object-internal
                                    :documentation documentation))
     old))
 
@@ -83,6 +88,11 @@ own -- the hierarchy is small and intentionally not a graph."
   (let ((present (nth-value 1 (gethash kind *presentation-kinds*))))
     (remhash kind *presentation-kinds*)
     present))
+
+(defun presentation-kind-object-internal-p (kind)
+  "KIND 是对象内部子式（公式子式/算子）吗？"
+  (let ((row (presentation-kind kind)))
+    (and row (presentation-kind-row-object-internal row) t)))
 
 (defun presentation-type-for-kind (kind)
   "The presentation-type symbol KIND records as, or NIL when unregistered."
