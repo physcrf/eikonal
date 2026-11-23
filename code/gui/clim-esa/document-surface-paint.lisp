@@ -10,6 +10,34 @@
   (or (with-noted-errors ("document-surface-selection-ink:10") (theme:face-ink :region :background nil))
       +document-surface-selection-ink+))
 
+(defun document-selection-text-range (document range)
+  "RANGE clipped to its ordinary text portion, or NIL when none is left.
+
+Inline-object endpoints are drawn by the object itself; the document surface
+must not paint the whole node under it.  This drops the object endpoints and
+keeps the text before/after (and between) them."
+  (let* ((start (eikonal.document:document-range-start range))
+         (end (eikonal.document:document-range-end range)))
+    (when (and start end)
+      (let* ((start-internal (eikonal.document:document-position-internal start))
+             (end-internal (eikonal.document:document-position-internal end))
+             (start-index (eikonal.document:document-position-index start))
+             (end-index (eikonal.document:document-position-index end))
+             (text-start (if start-internal
+                             (eikonal.document:make-document-position
+                              (1+ start-index) 0)
+                             start))
+             (text-end (if end-internal
+                           (eikonal.document:make-document-position end-index 0)
+                           end)))
+        (when (or (< (eikonal.document:document-position-index text-start)
+                     (eikonal.document:document-position-index text-end))
+                  (and (= (eikonal.document:document-position-index text-start)
+                          (eikonal.document:document-position-index text-end))
+                       (< (eikonal.document:document-position-offset text-start)
+                          (eikonal.document:document-position-offset text-end))))
+          (eikonal.document:make-document-range text-start text-end))))))
+
 (defun document-surface-draw-selection (pane layout draw-y)
   "在 (X, Y) 之前把选区的底色画在文字下面。"
   (let* ((session (document-surface-session pane))
@@ -17,18 +45,15 @@
                      (base:view-state-selection
                       (base:session-view-state session)))))
     (when (and range (not (eikonal.document:range-empty-p range)))
-      (let* ((start (eikonal.document:document-range-start range))
-             (end (eikonal.document:document-range-end range))
-             (internal (and start end
-                            (eikonal.document:document-position-internal start)
-                            (eikonal.document:document-position-internal end)
-                            (= (eikonal.document:document-position-index start)
-                               (eikonal.document:document-position-index end)))))
-        ;; 行内对象内部的选区由对象自己画（精确到子式/字符）；这里再铺一层
-        ;; 整节点底色只会把公式盖住。
-        (unless internal
+      (let* ((document (and session (base:session-document session)))
+             (text-range (and document
+                              (document-selection-text-range document range))))
+        ;; 对象内部端点由对象自己画；这里只铺普通文本那几段，避免整条公式
+        ;; 被一层节点底色盖住。
+        (when text-range
           (let ((ink (document-surface-selection-ink)))
-            (dolist (rect (eikonal.typesetting:layout-selection-rects layout range))
+            (dolist (rect (eikonal.typesetting:layout-selection-rects
+                           layout text-range))
               (destructuring-bind (x y width height) rect
                 (eikonal.clim:draw-rectangle* pane
                                               (+ x +document-surface-inset+)
