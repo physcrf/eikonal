@@ -260,6 +260,7 @@
   inline-resolver
   call-inline-resolver
   register-document-object-kind
+  register-focus-escape-handler
   unregister-document-object-kind
   document
   document-node-count

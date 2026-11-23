@@ -5,6 +5,11 @@
 
 ## 未发布
 
+- **焦点 Esc 钩子进 API**（2026-11-23）：`REGISTER-FOCUS-ESCAPE-HANDLER` 成为稳定
+  面；math 不再直接引用 `eikonal.editor.base`，源码只剩 `eikonal.api` + `eikonal.clim`
+  的公共依赖。
+- API 导出 372 → 373（131 / 82 / 160），分层表 v25，基线
+  `5A02336D3243E483`。
 - **字符范围进 kill ring**（2026-11-23）：新增稳定面 `CLIPBOARD-PUSH-TEXT`；
   math 的字符范围 copy/cut 在写私有文本剪贴板之外，把子串推进 kill ring，
   文档 C-y 因此能粘出这段普通文本。

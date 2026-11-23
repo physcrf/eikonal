@@ -335,6 +335,7 @@
                 #:open-path
                 #:document-surface-sync-command-table
                 #:document-editor-command-table
+                #:register-focus-escape-handler
                 #:current-buffer
                 #:current-line-number
                 #:current-column
@@ -830,6 +831,7 @@
    #:inline-resolver
    #:call-inline-resolver
    #:register-document-object-kind
+   #:register-focus-escape-handler
    #:unregister-document-object-kind
    #:document
    #:document-node-count
