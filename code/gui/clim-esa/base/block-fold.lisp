@@ -141,25 +141,29 @@ KEY 是给版面缓存用的指纹。"
 
 (defun block-fold-unfold-position (session position)
   "光标移到 POSITION 时，展开覆盖它顶层下标的折叠；返回是否改了状态。"
-  (let* ((document (base:session-document session))
-         (path (eikonal.document:document-position-path position))
-         (index (and path (plusp (length path)) (aref path 0)))
-         (state (block-fold-state session))
-         (changed nil))
-    (when (and document index)
-      (loop
-        (let* ((ranges (block-fold-ranges document state))
-               (covering (find-if (lambda (range)
-                                    (destructuring-bind (start end key) range
-                                      (declare (ignore key))
-                                      (<= start index (1- end))))
-                                  ranges)))
-          (unless covering (return))
-          (destructuring-bind (start end key) covering
-            (declare (ignore start end))
-            (setf (eikonal.fold:fold-expanded-p state key) nil
-                  changed t)))))
-    changed))
+  (let ((state (block-fold-state session)))
+    ;; 没有折叠时不要为每次光标移动扫描整篇文档。
+    (when (null (eikonal.fold:fold-expanded-keys state))
+      (return-from block-fold-unfold-position nil))
+    (let* ((document (base:session-document session))
+           (path (eikonal.document:document-position-path position))
+           (index (and path (plusp (length path)) (aref path 0)))
+           (changed nil))
+      (when (and document index)
+        (loop
+          (let* ((ranges (block-fold-ranges document state))
+                 (covering
+                   (find-if (lambda (range)
+                              (destructuring-bind (start end key) range
+                                (declare (ignore key))
+                                (<= start index (1- end))))
+                            ranges)))
+            (unless covering (return))
+            (destructuring-bind (start end key) covering
+              (declare (ignore start end))
+              (setf (eikonal.fold:fold-expanded-p state key) nil
+                    changed t)))))
+      changed)))
 
 (defun block-fold-foldable-blocks (document)
   (remove-if-not #'block-foldable-p

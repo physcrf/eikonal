@@ -162,6 +162,31 @@
                              'eikonal.math:formula))))))
 
 ;; ---------------------------------------------------------------------------
+;; 安全/失效：不存在的子式路径不能被接受
+(let* ((*package* (find-package :eikonal.math))
+       (document (make-formula-document))
+       (node (eikonal.document:document-node-at document 1))
+       (formula (eikonal.document:node-object node)))
+  (check "不存在的子式路径不投影 kind"
+         (null (eikonal.presentation:inline-object-sub-box-presentation-kind
+                formula '(99))))
+  (multiple-value-bind (handle message)
+      (eikonal.editor.base::%accept-object-internal-handle
+       document "1:99" :formula-subexpression)
+    (check "键盘输入不存在的子式路径被拒绝"
+           (and (null handle) (stringp message)))))
+
+;; 安全：replace 的 Lisp 字符串不能执行 #.
+(let* ((*package* (find-package :eikonal.math))
+       (document (make-formula-document))
+       (node (eikonal.document:document-node-at document 1))
+       (target (list :node node :internal-path '(0))))
+  (check "formula-replace 不执行 #."
+         (handler-case
+             (progn (eikonal.math::formula-replace target "#.(+ 1 2)")
+                    nil)
+           (error () t))))
+
 ;; CP3c：函数名算子（sin）也来自额外盒协议
 (let ((*package* (find-package :eikonal.math)))
   (let* ((formula (eikonal.math:make-math-formula

@@ -64,7 +64,8 @@ testable answer (see CHECK-PRESENTATION)."
     ;; 段缓存是 pane 坐标；对象盒回退用 content-y（layout 坐标）。
     (dolist (segment (pane-presentation-segments pane))
       (destructuring-bind (segment-kind handle x1 y1 x2 y2) segment
-        (when (and (<= x1 x) (<= x x2) (<= y1 y) (<= y y2))
+        (when (and (<= x1 x) (<= x x2) (<= y1 y) (<= y y2)
+                   (eikonal.presentation:presentation-handle-valid-p handle))
           (setf found
                 (cond
                   ((eq kind :math-formula)
@@ -74,32 +75,18 @@ testable answer (see CHECK-PRESENTATION)."
                    handle)))
           (when found (return)))))
     (or found
-        ;; 段缓存可能还没有（例如刚 set session 没画过）：退回对象盒 + 子盒命中。
-        (multiple-value-bind (box object index)
-            (document-surface-object-box-at-pixel layout x content-y document)
-          (when box
-            (let* ((local-x (- x (document-layout-box-x box)))
-                   (local-y (- content-y (document-layout-box-y box)))
-                   (source (ignore-errors
-                            (inline-object-sub-box-source-at object local-x local-y
-                                                             :stream pane)))
-                   (actual (and source
-                                (eikonal.presentation:inline-object-sub-box-presentation-kind
-                                 object source))))
-              (cond
-                ((and actual
-                      (eikonal.presentation:presentation-kind-subtype-p actual kind))
+        ;; 段缓存可能还没有（例如刚 set session 没画过）：只接受整条公式。
+        ;; 子式/算子需要段矩形；对象盒的局部 y 在 line-top 和 baseline 之间没有
+        ;; 可靠换算，猜一个不如明确拒绝。
+        (and (eq kind :math-formula)
+             (multiple-value-bind (box object index)
+                 (document-surface-object-box-at-pixel layout x content-y document)
+               (declare (ignore object))
+               (when box
                  (eikonal.presentation:make-presentation-handle
                   document (vector index)
                   (eikonal.presentation:document-presentation-revision document)
-                  actual
-                  :parameters (list :internal-path source)))
-                ((eq kind :math-formula)
-                 (eikonal.presentation:make-presentation-handle
-                  document (vector index)
-                  (eikonal.presentation:document-presentation-revision document)
-                  :math-formula))
-                (t nil))))))))
+                  :math-formula)))))))
 
 (defmethod presentation-accept-click ((pane document-surface-pane) x y)
   "Resolve a click on PANE while an accept is pending.
@@ -204,8 +191,11 @@ CLIM's default hover highlight is suppressed for node types (see GUI-COMMANDS)."
                          :test #'string=)))
       (when parts
         (mapcar (lambda (part)
-                  (or (parse-integer part :junk-allowed t)
-                      (error "读不出子式路径 ~a。" text)))
+                  (multiple-value-bind (value end)
+                      (parse-integer part :junk-allowed t)
+                    (unless (and value (= end (length part)))
+                      (error "读不出子式路径 ~a。" text))
+                    value))
                 parts)))))
 
 (defun %accept-object-internal-handle (document text kind)
@@ -241,6 +231,8 @@ CLIM's default hover highlight is suppressed for node types (see GUI-COMMANDS)."
                     nil))
            ((null internal)
             (values nil "缺少子式路径。"))
+           ((eq kind :math-formula)
+            (values nil "公式整体不接收子式路径；只输文档路径。"))
            (t
             (let* ((object (eikonal.document:node-object node))
                    (actual (eikonal.presentation:inline-object-sub-box-presentation-kind

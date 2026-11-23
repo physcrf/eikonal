@@ -67,7 +67,7 @@
 
 | 文档 | 当时是什么 | 归档原因 | 现行替代 |
 | --- | --- | --- | --- |
-| [2026-11-CP3-formula-presentation.md](2026-11-CP3-formula-presentation.md) | 公式 presentation：source box → 子式/算子 handle、点击/键盘 accept、describe/copy、wrap/replace（含 undo）、算子字形投影 | 完成（2026-11-24；quick/full 绿、`check-formula-presentation` 22 项、真实窗口子式与算子点击/编辑/undo） | [../status.md](../status.md)、[../tasks/README.md](../tasks/README.md)；队列已空 |
+| [2026-11-CP3-formula-presentation.md](2026-11-CP3-formula-presentation.md) | 公式 presentation：source box → 子式/算子 handle、点击/键盘 accept、describe/copy、wrap/replace（含 undo）、算子字形投影 | 完成（2026-11-24；quick/full 绿、`check-formula-presentation` 25 项、真实窗口子式与算子点击/编辑/undo） | [../status.md](../status.md)、[../tasks/README.md](../tasks/README.md)；队列已空 |
 | [2026-11-CP2b-block-fold.md](2026-11-CP2b-block-fold.md) | 结构化文本折叠：heading/list-item 的 view-state 状态、layout 隐藏节点、光标自动展开、`C-c TAB`/M-x 与 `…` 标记 | 完成（2026-11-23；quick/full 绿、`check-block-fold` 12 项、真实窗口折叠/展开） | [../status.md](../status.md)、[../tasks/README.md](../tasks/README.md)；公式 presentation 仍是 CP3 |
 | [2026-11-CP2-structured-text.md](2026-11-CP2-structured-text.md) | 结构化文本 presentation：list-item/code-block/quote/link 类型，标题升降、列表缩进、块移动、代码语言、表格行列/排序、link-open 与 Markdown 属性编辑写回 | 完成（2026-11-23，P0–P2；quick/full 绿、真实窗口命令、两份 presentation 审计与 markdown 49 项写回测试） | [../status.md](../status.md)、[../tasks/README.md](../tasks/README.md)；P3 折叠拆到 CP2b |
 | [2026-11-CP1-clim-presentation.md](2026-11-CP1-clim-presentation.md) | CLIM presentation 脊柱：节点 → presentation 的 handle/kind/可见盒 record，以及 P1 的 accept（点击/键盘路径/Esc/候选高亮） | 完成（2026-11-23，P0+P1；quick/full 绿、真实窗口 accept+undo、`check-presentation` 48 项） | [../status.md](../status.md)、[../tasks/README.md](../tasks/README.md)；P2 结构化文本 / P3 公式 / P4 文档收口见归档文 §9.3 |

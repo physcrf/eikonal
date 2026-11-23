@@ -165,6 +165,11 @@ X 是从对象左缘起、Y 是从对象顶部起（与 `INLINE-OBJECT-CLICK` �
 
 CHILD 的几何是相对对象左缘/基线的；NODE-PATH 指向 document 里的 inline-object
 节点，子式路径放进 handle 的 :INTERNAL-PATH 参数。没有 kind/type 的子盒跳过。"
+  ;; 不在 presentation 记录上下文里时，别为每个公式遍历子盒/算子盒。
+  (unless (and *presentation-document*
+               (eikonal.clim:output-recording-stream-p stream)
+               (eikonal.clim:stream-recording-p stream))
+    (return-from present-object-sub-boxes nil))
   (dolist (child (typeset-object-box-children box))
     (let ((source (eikonal.typesetting:box-source child)))
       (when source

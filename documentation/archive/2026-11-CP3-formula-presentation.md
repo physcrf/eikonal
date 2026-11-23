@@ -112,7 +112,7 @@
 
 ### 5.4 验证
 
-- `check-formula-presentation` 22/22，`@@@ FORMULA-PRESENTATION-OK`：
+- `check-formula-presentation` 25/25，`@@@ FORMULA-PRESENTATION-OK`：
   公式整体 1 条 `:math-formula`；4 条子式 `(0) (0 0) (0 1) (1)`；
   handle 全部解析；kind/type/object-internal 正确；子盒几何在公式盒内；
   路径 `(0)` 的值是 `(+ x 1)`；`formula-copy` 进 kill ring。

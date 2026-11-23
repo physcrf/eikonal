@@ -139,14 +139,11 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
       (let* ((revision (eikonal.document:document-revision document))
              (width (document-surface-wrap-width pane))
              (annotation-key (%document-surface-annotation-key document))
-             (hidden-nodes nil)
-             (hidden-key nil)
-             (hidden-p nil))
-        (when session
-          (multiple-value-setq (hidden-nodes hidden-key)
-            (block-fold-hidden-nodes document (block-fold-state session)))
-          (when (plusp (hash-table-count hidden-nodes))
-            (setf hidden-p (lambda (node) (gethash node hidden-nodes)))))
+             (fold-state (and session (block-fold-state session)))
+             ;; 缓存命中时只算折叠指纹，不扫整篇文档建隐藏表。
+             (hidden-key (if fold-state
+                             (block-fold-hidden-key fold-state)
+                             "")))
         (if (and (document-surface-pane-layout pane)
                  (eq document (slot-value pane 'layout-document))
                  (eql revision (slot-value pane 'layout-revision))
@@ -170,7 +167,16 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
                    (*document-surface-style-base-context*
                      (make-render-context
                       :text-style (document-surface-base-text-style stream)))
+                   (hidden-nodes nil)
+                   (hidden-p nil)
                    (layout
+                     (progn
+                       (when fold-state
+                         (multiple-value-setq (hidden-nodes hidden-key)
+                           (block-fold-hidden-nodes document fold-state))
+                         (when (plusp (hash-table-count hidden-nodes))
+                           (setf hidden-p
+                                 (lambda (node) (gethash node hidden-nodes)))))
                      (let ((eikonal.typesetting:*typeset-hidden-node-p* hidden-p)
                            (eikonal.typesetting:*typeset-hidden-key* hidden-key))
                        (eikonal.typesetting:typeset-document
@@ -181,7 +187,7 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
                         :line-break *document-surface-line-break*
                         :justify *document-surface-justify-p*
                         :cjk-spacing *document-surface-cjk-spacing-p*
-                        :paragraph-style (document-surface-paragraph-style pane)))))
+                        :paragraph-style (document-surface-paragraph-style pane))))))
               (setf (document-surface-pane-layout pane) layout
                     ;; 文档/宽度/注解变了：旧的软换行边界可能已经不在，别把上一版的
                     ;; 「下一行行首」一侧带过来（编辑后光标应回到默认的上一行行尾）。

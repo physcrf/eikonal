@@ -143,7 +143,7 @@
   `session-undo`，键盘子式路径是 `文档路径:子式路径`（如 `1:0.0`）。CP3c 新增
   `inline-object-extra-presentation-boxes`：在 TeX 盒树里识别 `sin` 这类函数名和
   `+` 这类 CHAR 算子，记成 `formula-operator`（`:internal-path (路径 :operator)`、
-  `:operator` 名字）；结构算子不投影。`check-formula-presentation` 22 项。
+  `:operator` 名字）；结构算子不投影。`check-formula-presentation` 25 项。
 
 ## 2026-11-23 — 0.8.0：GC1 行内对象批次、UD2 存储对偶、MI1 数学输入
 

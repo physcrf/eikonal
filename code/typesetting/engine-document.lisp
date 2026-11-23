@@ -202,7 +202,7 @@ HIDDEN-NODE-P 非空。"
   (if (typep paragraph 'empty-paragraph)
       (let ((index (empty-paragraph-index paragraph)))
         (and (< index (length nodes))
-             (funcall hidden-node-p (nth index nodes))))
+             (funcall hidden-node-p (aref nodes index))))
       (funcall hidden-node-p (first paragraph))))
 
 (defun %typeset-document (document metrics width style-context line-break justify
@@ -216,10 +216,13 @@ HIDDEN-NODE-P 非空。"
                              (getf (doc:node-attributes node) :message))
                            nodes))))
          (paragraphs (%paragraphs nodes))
-         (paragraphs (if *typeset-hidden-node-p*
+         (hidden-node-vector
+           (and *typeset-hidden-node-p* (coerce nodes 'vector)))
+         (paragraphs (if hidden-node-vector
                         (remove-if (lambda (paragraph)
-                                     (%hidden-paragraph-p paragraph nodes
-                                                          *typeset-hidden-node-p*))
+                                     (%hidden-paragraph-p
+                                      paragraph hidden-node-vector
+                                      *typeset-hidden-node-p*))
                                    paragraphs)
                         paragraphs))
          (node-indices (make-hash-table :test #'eq))
