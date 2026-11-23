@@ -139,6 +139,7 @@
   add-decoration
   clear-decorations
   clipboard-current-inline-objects
+  clipboard-current-text
   clipboard-push-inline-object
   insert-document
   buffer-text

@@ -153,6 +153,14 @@ itself, and CLIPBOARD-CURRENT-INLINE-OBJECTS can hand it back to the package."
     :nodes (list (doc:make-inline-object object))))
   object)
 
+(defun clipboard-current-text (&optional (index 0))
+  "The plain-text projection of kill-ring entry INDEX, or NIL.
+
+This is the text half of the clipboard bridge: a package that wants to paste
+ordinary text into its own object reads this, while CLIPBOARD-CURRENT-INLINE-
+OBJECTS serves structural objects."
+  (kill-ring-current-text index))
+
 (defun clipboard-current-inline-objects (&optional (index 0))
   "The inline objects in kill-ring entry INDEX, in order; NIL when none.
 

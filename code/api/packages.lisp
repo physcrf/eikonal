@@ -155,6 +155,7 @@
                 #:insert-fragment
                 ;; kill 的来源（v2，增补）：片段从哪来，以及跳回它的界面钩子。
                 #:clipboard-current-inline-objects
+                #:clipboard-current-text
                 #:clipboard-push-inline-object
                 #:kill-ring-origin
                 #:kill-ring-origin-p
@@ -706,6 +707,7 @@
    #:add-decoration
    #:clear-decorations
    #:clipboard-current-inline-objects
+   #:clipboard-current-text
    #:clipboard-push-inline-object
    #:insert-document
    #:buffer-text
