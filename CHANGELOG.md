@@ -5,6 +5,10 @@
 
 ## 未发布
 
+- **撤销/重做后的公式布局失效**（2026-11-23）：`NOTE-DOCUMENT-OBJECT-EDIT` 在
+  `REVERT`/`REDO` 为 NIL 时只推进对象编辑指纹、不记编辑；公式 undo/redo 闭包
+  retypeset 后调用它，撤销后版面不会复用旧盒。同时离开公式后的 undo 不再因
+  编辑状态已清空而报“没有活动的公式结构编辑”。
 - **按节点失效的段落缓存**（2026-11-23）：`NOTE-DOCUMENT-OBJECT-EDIT` 增加可选
   `:NODE-INDEX`。行内对象原地编辑只让该节点所在段落失效，文档里其他含行内对象的
   段落继续复用；`DOCUMENT-OBJECT-NODE-REVISION` 按节点身份计数，上方插入节点不会

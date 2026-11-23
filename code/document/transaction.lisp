@@ -87,12 +87,15 @@ edit with the same KEY, keep its REVERT and replace only its REDO: the whole
 run stays one undo step, and undo retypesets the object once instead of once per
 keystroke.  NODE-INDEX names the edited node when the caller knows it; the
 paragraph cache then invalidates only that node's paragraph.  Without it the
-document-wide object epoch is advanced instead.
+document-wide object epoch is advanced instead.  NIL REVERT and REDO means
+"cache only": advance the layout fingerprint without recording an edit.
 
 Answers true when a transaction was open (the normal command context); NIL is
 fine outside one, e.g. an audit calling an editor function directly."
   (let ((transaction (current-document-transaction document)))
-    (when transaction
+    ;; NIL REVERT/REDO is the cache-only spelling: invalidate layout (undo/redo
+    ;; retypesets an object in place) but record no edit.
+    (when (and transaction (or revert redo))
       (let ((top (first (document-transaction-edits transaction))))
         (if (and key
                  (document-object-edit-p top)
@@ -101,18 +104,18 @@ fine outside one, e.g. an audit calling an editor function directly."
                   (make-keyed-document-object-edit
                    (document-object-edit-revert top) redo key))
             (push (make-keyed-document-object-edit revert redo key)
-                  (document-transaction-edits transaction))))
-      (note-document-edit-epoch document)
-      (let ((node (and (integerp node-index)
-                       (<= 0 node-index)
-                       (< node-index (document-node-count document))
-                       (document-node-at document node-index))))
-        (if (and node (eq (node-kind node) :inline-object))
-            (note-document-object-node-edit document node)
-            ;; 调用方点不出节点（预览、外部插入、下标失效）：退回文档级 epoch，
-            ;; 所有含行内对象的段落一起失效，宁慢勿脏。
-            (note-document-object-edit-epoch document)))
-      t)))
+                  (document-transaction-edits transaction)))))
+    (note-document-edit-epoch document)
+    (let ((node (and (integerp node-index)
+                     (<= 0 node-index)
+                     (< node-index (document-node-count document))
+                     (document-node-at document node-index))))
+      (if (and node (eq (node-kind node) :inline-object))
+          (note-document-object-node-edit document node)
+          ;; 调用方点不出节点（预览、外部插入、下标失效）：退回文档级 epoch，
+          ;; 所有含行内对象的段落一起失效，宁慢勿脏。
+          (note-document-object-edit-epoch document)))
+    (not (null transaction))))
 
 (defun merge-amalgamated-edits (new-edits old-edits)
   "NEW-EDITS followed by OLD-EDITS, coalescing the boundary object edits.
