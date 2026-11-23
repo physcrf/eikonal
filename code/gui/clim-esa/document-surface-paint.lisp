@@ -17,15 +17,25 @@
                      (base:view-state-selection
                       (base:session-view-state session)))))
     (when (and range (not (eikonal.document:range-empty-p range)))
-      (let ((ink (document-surface-selection-ink)))
-        (dolist (rect (eikonal.typesetting:layout-selection-rects layout range))
-          (destructuring-bind (x y width height) rect
-            (eikonal.clim:draw-rectangle* pane
-                                          (+ x +document-surface-inset+)
-                                          (+ y draw-y)
-                                          (+ x +document-surface-inset+ width)
-                                          (+ y draw-y height)
-                                          :filled t :ink ink)))))))
+      (let* ((start (eikonal.document:document-range-start range))
+             (end (eikonal.document:document-range-end range))
+             (internal (and start end
+                            (eikonal.document:document-position-internal start)
+                            (eikonal.document:document-position-internal end)
+                            (= (eikonal.document:document-position-index start)
+                               (eikonal.document:document-position-index end)))))
+        ;; 行内对象内部的选区由对象自己画（精确到子式/字符）；这里再铺一层
+        ;; 整节点底色只会把公式盖住。
+        (unless internal
+          (let ((ink (document-surface-selection-ink)))
+            (dolist (rect (eikonal.typesetting:layout-selection-rects layout range))
+              (destructuring-bind (x y width height) rect
+                (eikonal.clim:draw-rectangle* pane
+                                              (+ x +document-surface-inset+)
+                                              (+ y draw-y)
+                                              (+ x +document-surface-inset+ width)
+                                              (+ y draw-y height)
+                                              :filled t :ink ink)))))))))
 
 (defun %document-surface-text-editing (pane)
   "输入法正在组合的 (values TEXT CARET)；没有就 NIL。"
