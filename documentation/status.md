@@ -237,7 +237,7 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
   重音/`sum`/`prod`/`int`/`sin` 等函数变模板并进第一个空槽，`C-c C-\` 符号名补全，
   `\alpha` 和 `...` 也认；普通方向键按子盒中心走子式；文档 undo 删掉插入的
   公式后编辑状态不再抓着缓存对象。
-  `check-formula-input` 275 项、`check-formula-nodes` 50 项、`check-formula-click`
+  `check-formula-input` 280 项、`check-formula-nodes` 51 项、`check-formula-click`
   45 项、`check-math-objects` 70 项、`check-eikon-mode` 82 项、
   `check-eikon-surface` 23 项。真实 surface 会刷新带选区的公式（高亮不报错）；块内公式也走 object-edit，document undo/redo 保持公式对象身份。
   仍未做：符号补全浮层、图形模板调色板、
