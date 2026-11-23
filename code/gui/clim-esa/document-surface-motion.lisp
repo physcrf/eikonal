@@ -324,7 +324,7 @@ surface 上一条消息是一个 block 节点；聊天面板因此可以「复�
               (document-surface-inline-object-at-caret pane)
             (declare (ignore node))
             (when object
-              (let ((copy (ignore-errors (inline-object-copy-object object))))
+              (let ((copy (inline-object-copy-object object)))
                 (when copy
                   (base:kill-ring-push
                    (eikonal.document:make-document-fragment

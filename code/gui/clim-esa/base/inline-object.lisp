@@ -75,18 +75,6 @@ pane resolves the object from the layout instead.")
     (declare (ignore object pane line column x y))
     nil))
 
-(defgeneric inline-object-copy-object (object)
-  (:documentation
-   "The object a document-level copy should put on the kill ring, or NIL.
-
-An object with an internal selection (a formula with a marked subexpression)
-returns a fresh object for that selection; the document copy command wraps it in
-a one-node fragment.  NIL means \"copy the whole node\" as before.  The object
-must not be the one in the document: a copy is a new value, not an alias.")
-  (:method ((object t))
-    (declare (ignore object))
-    nil))
-
 (defgeneric inline-object-undo (object)
   (:documentation
    "Undo the object's own last edit, before the buffer's undo history.
