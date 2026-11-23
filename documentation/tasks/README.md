@@ -30,7 +30,7 @@
    [../README.md](../README.md) 的「任务与验证」段里移除。较大的批次追加到对应的
   `.tar.gz`（2026-11-21 的批次见 `2026-11-archive-batch2.tar.gz`）。
 
-## 1. 最近任务（均已归档）
+## 1. 任务队列与最近任务
 
 **GC1 已归档**（2026-11-22，真实窗口冒烟通过）：GUI/公式批次收口完成 —— 三仓提交、
 file-size 棘轮恢复、full 当时 146/146（307s，0 重跑）；归档前 quick
@@ -50,8 +50,12 @@ file-size 棘轮恢复、full 当时 146/146（307s，0 重跑）；归档前 qu
 [eikonal.math/docs/math-editing-roadmap.md](../../../eikonal.math/docs/math-editing-roadmap.md)
 的 P4。
 
-**当前队列为空**：GC1 / UD2 / MI1 都已归档，没有已确认的 in-progress 窗口。新任务按
-§0 的流程新建文件并回填下表；一次只让一个窗口改它拥有的文件。DL1（把 image/eval 接回开发环路）已于 2026-11-21 归档：
+**当前队列：CP1（design，未开工）**。CLIM presentation 脊柱：节点 → presentation +
+accept；第一窗口只做 P0 脊柱与 P1 accept，公式/结构化文本另开窗口。见
+[CP1-clim-presentation.md](CP1-clim-presentation.md)。GC1 / UD2 / MI1 都已归档；
+新任务按 §0 的流程新建文件并回填下表；一次只让一个窗口改它拥有的文件。
+
+DL1（把 image/eval 接回开发环路）已于 2026-11-21 归档：
 D0–D5 落地，`check-eval-frame` 与 `check-eval-agent` 进门禁，`dev/repl.sh`
 端到端跑通；原 §5 的四个现象回放判据当天已被 `c2a8e2cf` / `cc233a1d` 修掉，不再
 作为阻塞。文件在 [../archive/2026-11-DL1-dev-loop.md](../archive/2026-11-DL1-dev-loop.md)。
@@ -62,6 +66,7 @@ D0–D5 落地，`check-eval-frame` 与 `check-eval-agent` 进门禁，`dev/repl
 
 | 序号 | 窗口 | 状态 | 出口判据 | 文件所有权 |
 | --- | --- | --- | --- | --- |
+| CP1 | CLIM presentation：节点 → presentation + accept | design | 见 [CP1-clim-presentation.md](CP1-clim-presentation.md) §2 | 见文件 §6 |
 
 ### 1.1 窗口规则
 

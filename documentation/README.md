@@ -82,6 +82,13 @@
 
 任务状态与窗口规则见 [tasks/README.md](tasks/README.md)；这里只列入口。
 
+### 当前任务（design）
+
+**CP1（design，未开工）**：CLIM presentation 脊柱 —— 节点 → presentation 的通用投影 +
+`accept` 命令参数；第一窗口只做 P0（handle/type/投影）与 P1（accept），公式与结构化
+文本另开窗口。范围、出口判据与文件所有权见
+[tasks/CP1-clim-presentation.md](tasks/CP1-clim-presentation.md)。
+
 ### 最近任务（均已归档）
 
 **GC1（已归档，2026-11-22）**：GUI/公式批次收口 —— 三仓提交、file-size 棘轮恢复、
@@ -99,7 +106,7 @@ full 当时 146/146（307s，0 重跑）；归档前旧 quick 21/21 复绿、真
 500 节点击键 p95 约 3–6ms。范围、键位实测表（TeXmacs 2.1.4 源码）与结果见
 [archive/2026-11-MI1-math-input.md](archive/2026-11-MI1-math-input.md) §7。
 
-**当前队列为空**：GC1 / UD2 / MI1 都已归档，没有已确认的 in-progress 窗口。
+GC1 / UD2 / MI1 都已归档，没有正在改文件的窗口。
 DL1（把 RP1 的 eval 面接回开发环路：活窗口 eval、截图、
 事件环、失败现场）已于 2026-11-21 归档：D0–D5 落地，`check-eval-frame` 与
 `check-eval-agent`（25）进门禁，`dev/repl.sh` 端到端跑通；原 §5 的四个现象回放
