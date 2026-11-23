@@ -50,11 +50,12 @@ file-size 棘轮恢复、full 当时 146/146（307s，0 重跑）；归档前 qu
 [eikonal.math/docs/math-editing-roadmap.md](../../../eikonal.math/docs/math-editing-roadmap.md)
 的 P4。
 
-**当前队列：空**。CP2b（结构化文本折叠）已于 2026-11-23 归档：heading/list-item 的
-view-state 折叠、layout 跳过隐藏节点、光标自动展开、`C-c TAB`/M-x 与 `…` 标记；见
-[../archive/2026-11-CP2b-block-fold.md](../archive/2026-11-CP2b-block-fold.md)。CP2 与
-CP1 都已归档；公式 presentation 仍是后续 CP3。GC1 / UD2 / MI1 都已归档；新任务按 §0
-的流程新建文件并回填下表；一次只让一个窗口改它拥有的文件。
+**当前队列：CP3（design）**。公式 presentation：source box → 子式 handle + accept；
+`math-formula` / `formula-subexpression` / `formula-operator`、formula-describe/copy、
+wrap/replace 与子式 accept。见 [CP3-formula-presentation.md](CP3-formula-presentation.md)。
+CP2b/CP2/CP1 都已归档；开始前先确认 `eikonal.math` 工作树（当前有未提交改动）。
+GC1 / UD2 / MI1 都已归档；新任务按 §0 的流程新建文件并回填下表；一次只让一个窗口改
+它拥有的文件。
 
 CP2b（结构化文本折叠）已于 2026-11-23 归档：heading/list-item 折叠、layout 跳过、
 光标自动展开、`C-c TAB` 与 `…` 标记；`check-block-fold` 12 项，真实窗口验证。
@@ -78,7 +79,7 @@ D0–D5 落地，`check-eval-frame` 与 `check-eval-agent` 进门禁，`dev/repl
 
 | 序号 | 窗口 | 状态 | 出口判据 | 文件所有权 |
 | --- | --- | --- | --- | --- |
-| — | （空） | — | — | — |
+| CP3 | 公式 presentation：source box → 子式 handle + accept | design | 见 [CP3-formula-presentation.md](CP3-formula-presentation.md) §1 | 见文件 §4 |
 
 ### 1.1 窗口规则
 
