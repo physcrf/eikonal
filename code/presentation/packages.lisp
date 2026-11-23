@@ -55,6 +55,7 @@
    #:node-presentation-parameters
    #:inline-object-presentation-kind
    #:inline-object-sub-box-presentation-kind
+   #:inline-object-extra-presentation-boxes
    ;; Kind table: punctuation-free symbols in, presentation-type symbols out.
    #:presentation-kind
    #:presentation-kind-p

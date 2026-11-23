@@ -104,8 +104,30 @@
                       (and (<= fx1 (third s)) (<= (fifth s) fx2)
                            (<= fy1 (fourth s)) (<= (sixth s) fy2)))
                     sub-segments)))
-    (check "当前没有 :formula-operator source box（CP3c）"
-           (zerop (length operator-segments)))
+    (check "分子里的 + 被识别成 :formula-operator"
+           (let ((segment (first operator-segments)))
+             (and (= 1 (length operator-segments))
+                  segment
+                  (equal '(0 :operator) (getf
+                                       (eikonal.presentation:presentation-handle-parameters
+                                        (second segment))
+                                       :internal-path))
+                  (string= "+" (getf
+                                (eikonal.presentation:presentation-handle-parameters
+                                 (second segment))
+                                :operator)))))
+    (check "算子 handle 解析到 inline-object，类型是 formula-operator"
+           (let* ((handle (second (first operator-segments)))
+                  (node (eikonal.presentation:presentation-handle-resolve handle)))
+             (and node
+                  (eq :formula-operator
+                      (eikonal.presentation:presentation-handle-kind handle))
+                  (eq 'eikonal.math::formula-operator
+                      (eikonal.presentation:presentation-type-for-kind
+                       :formula-operator)))))
+    (check "算子段有正的高度（CHAR 用字体度量，不是 0）"
+           (let ((segment (first operator-segments)))
+             (> (- (sixth segment) (fourth segment)) 0)))
     (check "子式路径 (0) 的值是 (+ x 1)"
            (let ((handle (second (find-if
                                   (lambda (s)
@@ -140,6 +162,20 @@
                              'eikonal.math:formula))))))
 
 ;; ---------------------------------------------------------------------------
+;; CP3c：函数名算子（sin）也来自额外盒协议
+(let ((*package* (find-package :eikonal.math)))
+  (let* ((formula (eikonal.math:make-math-formula
+                   (read-from-string "(sin x)")))
+         (boxes (eikonal.presentation:inline-object-extra-presentation-boxes
+                 formula)))
+    (check "sin 作为 :formula-operator 被识别，路径是 (:OPERATOR)"
+           (let ((entry (first boxes)))
+             (and (= 1 (length boxes))
+                  (eq :formula-operator (getf entry :kind))
+                  (equal '(:operator) (getf entry :source))
+                  (string= "sin" (getf (getf entry :parameters) :operator))
+                  (> (eikonal.typesetting:box-width (getf entry :box)) 0))))))
+
 ;; P2：wrap / replace / undo（headless session）
 ;; ---------------------------------------------------------------------------
 

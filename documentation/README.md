@@ -84,12 +84,14 @@
 
 ### 当前任务
 
-**CP3（in-progress，P0/P1/P2）**：公式 presentation —— source box → 子式 handle +
-点击/键盘 accept、formula-describe/copy、wrap/replace（含 undo）已落地；算子标注
-留给 CP3c。
-范围与风险见 [tasks/CP3-formula-presentation.md](tasks/CP3-formula-presentation.md)。
+（空。CP3 已归档；`tasks/` 队列再次清空。）
 
 ### 最近任务（均已归档）
+
+**CP3（已归档，2026-11-24）**：公式 presentation —— source box → 子式/算子
+handle、点击/键盘 accept、formula-describe/copy、wrap/replace（含 undo）、算子
+字形投影。`check-formula-presentation` 22 项，真实窗口验证。见
+[archive/2026-11-CP3-formula-presentation.md](archive/2026-11-CP3-formula-presentation.md)。
 
 **CP2b（已归档，2026-11-23）**：结构化文本折叠（heading / list-item）——view-state
 折叠、layout 跳过隐藏节点、光标自动展开、`C-c TAB`/M-x 与 `…` 标记。

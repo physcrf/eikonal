@@ -243,11 +243,12 @@ at the old path."
       ((eq kind :inline-object)
        (eikonal.document:node-object node))
       ((eikonal.presentation:presentation-kind-object-internal-p kind)
-       (list :node node
-             :handle handle
-             :internal-path (getf (eikonal.presentation:presentation-handle-parameters
-                                   handle)
-                                  :internal-path)))
+       (let ((parameters
+               (eikonal.presentation:presentation-handle-parameters handle)))
+         (list :node node
+               :handle handle
+               :internal-path (getf parameters :internal-path)
+               :operator (getf parameters :operator))))
       (t node))))
 
 ;;; ---------------------------------------------------------------------------

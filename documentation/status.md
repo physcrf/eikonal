@@ -46,9 +46,8 @@
   Markdown 写回测试 49 项；quick/full 均 `CHECK-ALL-OK`。CP2b 已补 heading/list-item
   折叠（view-state + layout 跳过 + 光标自动展开 + `C-c TAB`），`check-block-fold` 12 项。
   CP3 P0/P1 也已落地：公式 source box 投影成 `math-formula`/`formula-subexpression`
-  presentation，子式点击/键盘 accept、`formula-describe`/`formula-copy` 与
-  wrap/replace（含 undo）可用；`check-formula-presentation` 19 项；算子 source box
-  标注留给 CP3c。归档见
+  presentation，子式/算子点击与键盘 accept、`formula-describe`/`formula-copy`、
+  wrap/replace（含 undo）可用；`check-formula-presentation` 22 项。归档见
   [archive/2026-11-CP1-clim-presentation.md](archive/2026-11-CP1-clim-presentation.md)、
   [archive/2026-11-CP2-structured-text.md](archive/2026-11-CP2-structured-text.md)、
   [archive/2026-11-CP2b-block-fold.md](archive/2026-11-CP2b-block-fold.md)。

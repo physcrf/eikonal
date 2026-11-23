@@ -181,7 +181,25 @@ CHILD 的几何是相对对象左缘/基线的；NODE-PATH 指向 document 里�
                     (eikonal.typesetting:box-width child))
                  (+ baseline (eikonal.typesetting:box-depth child))
                  :presentation-type type
-                 :parameters (list :internal-path source))))))))))
+                 :parameters (list :internal-path source)))))))))
+  ;; 没有 BOX-SOURCE 的额外盒（公式算子）：由对象自己的协议给出。
+  (dolist (entry (eikonal.presentation:inline-object-extra-presentation-boxes
+                  object :stream stream))
+    (let ((kind (getf entry :kind))
+          (source (getf entry :source))
+          (child (getf entry :box))
+          (parameters (getf entry :parameters)))
+      (let ((type (eikonal.presentation:presentation-type-for-kind kind)))
+        (when (and kind source child type)
+          (present-node-segment
+           stream node-path kind
+           (+ x (eikonal.typesetting:box-x child))
+           (- baseline (eikonal.typesetting:box-height child))
+           (+ x (eikonal.typesetting:box-x child)
+              (eikonal.typesetting:box-width child))
+           (+ baseline (eikonal.typesetting:box-depth child))
+           :presentation-type type
+           :parameters (list* :internal-path source parameters)))))))
 
 (defmethod eikonal.typesetting:paint-box
     ((painter typeset-painter) (box typeset-object-box))

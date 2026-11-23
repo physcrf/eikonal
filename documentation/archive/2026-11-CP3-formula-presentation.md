@@ -1,6 +1,6 @@
 # CP3 · 公式 presentation：source box → 子式 handle + accept
 
-> 状态：**in-progress**（2026-11-23，P0/P1/P2 已落地；算子 source box 待做）。接续
+> 状态：**completed**，2026-11-24 归档。P0/P1/P2/CP3c 都已完成。接续
 > [CP1](../archive/2026-11-CP1-clim-presentation.md) 的 P3；CP2/CP2b 已完成。
 >
 > 依据：CP1 的 handle/kind/record 与 accept 已落地；`eikonal.math` 的公式已经有
@@ -112,7 +112,7 @@
 
 ### 5.4 验证
 
-- `check-formula-presentation` 19/19，`@@@ FORMULA-PRESENTATION-OK`：
+- `check-formula-presentation` 22/22，`@@@ FORMULA-PRESENTATION-OK`：
   公式整体 1 条 `:math-formula`；4 条子式 `(0) (0 0) (0 1) (1)`；
   handle 全部解析；kind/type/object-internal 正确；子盒几何在公式盒内；
   路径 `(0)` 的值是 `(+ x 1)`；`formula-copy` 进 kill ring。
@@ -120,14 +120,24 @@
   `presentation-accept-click` 返回 `:formula-subexpression` handle，internal path `(0)`；
   `formula-describe` 显示「子式 0: (+ EIKONAL.MATH::X 1)」；`formula-wrap sqrt`
   后分子变成 `(SQRT (+ x 1))`，`session-undo` 恢复；`formula-replace "(* 2 x)"`
-  后分子变成 `(* 2 x)`，再 undo 恢复；截图确认。
+  后分子变成 `(* 2 x)`，再 undo 恢复。
+- 算子：`(sin (+ x 1))` 的 `sin` 段点击返回 `:formula-operator` handle，
+  `:internal-path (:operator)`、`:operator "sin"`；`formula-describe` 显示
+  「算子: sin」；截图确认。
 - `make check` / `./dev/check-all.sh --full` 均 `CHECK-ALL-OK`；
   `check-presentation` 48、`check-structured-presentation` 31、`check-block-fold` 12 仍绿；
   math 侧 `check-formula-inline` 9/9、`check-math-objects` 70/70。
 
-### 5.5 遗留（CP3c）
+### 5.5 CP3c 算子（已完成）
 
-- `formula-operator` 的 source box 标注：现有 `ANNOTATE-FORMULA-SOURCE-BOXES`
-  只标参数，算子字形没有独立 `BOX-SOURCE`；本窗口没有动 `formula.lisp` 的 WIP，
-  所以 `formula-operator` 类型已登记但还没有记录。
-- `check-formula-presentation` 按现行政策手动跑，未进 8 条核心名单。
+- 新增 `inline-object-extra-presentation-boxes` 协议：对象可以给出没有
+  `BOX-SOURCE` 的额外盒。公式在 `presentation.lisp` 里按 form 头在 TeX 盒树中找
+  算子字形（`sin` 这类 hlist、`+` 这类 CHAR），不修改 `formula.lisp`。
+- 算子记录的 `:internal-path` 是 `(路径 :operator)`，`:operator` 参数保存名字；
+  `formula-operator` handle 能解析到 inline-object，describe/copy 走算子分支；
+  wrap/replace 对算子明确拒绝。
+- 结构算子（frac/sqrt/上下标/矩阵）不投影，因为它们没有独立的字形盒。
+
+### 5.6 遗留
+
+- 无（`check-formula-presentation` 按现行政策手动跑，未进 8 条核心名单）。

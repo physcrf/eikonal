@@ -80,6 +80,16 @@
     (declare (ignore object source))
     nil))
 
+(defgeneric inline-object-extra-presentation-boxes (object &key stream)
+  (:documentation
+   "行内 OBJECT 额外的 presentation 盒（公式算子这类没有 BOX-SOURCE 的盒子）。
+
+返回 plist 列表：`:kind` `:source` `:box` `:parameters`；`:box` 的 x 相对对象左缘，
+高/深相对基线。默认 NIL；公式包用它投影算子字形。")
+  (:method ((object t) &key stream)
+    (declare (ignore object stream))
+    nil))
+
 (defgeneric node-presentation-kind (node)
   (:documentation
    "The presentation kind of NODE (a keyword registered above).

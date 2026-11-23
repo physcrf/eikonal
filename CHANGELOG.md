@@ -139,9 +139,11 @@
   accept 先查上一帧段矩形（pane 坐标），点击分子/分母直接得到子式 handle。
   `eikonal.math` 新增 `formula-subexpression` / `formula-operator` 类型与
   `formula-describe` / `formula-copy-subexpression-at`（右键 translator 同命令）；
-  `formula-wrap` / `formula-replace` 走 in-place 公式事务与 `session-undo`，键盘
-  子式路径是 `文档路径:子式路径`（如 `1:0.0`）。算子的 source box 标注留给 CP3c。
-  `check-formula-presentation` 19 项。
+  `formula-wrap` / `formula-replace` 走 `session-edit :insert-object` 与
+  `session-undo`，键盘子式路径是 `文档路径:子式路径`（如 `1:0.0`）。CP3c 新增
+  `inline-object-extra-presentation-boxes`：在 TeX 盒树里识别 `sin` 这类函数名和
+  `+` 这类 CHAR 算子，记成 `formula-operator`（`:internal-path (路径 :operator)`、
+  `:operator` 名字）；结构算子不投影。`check-formula-presentation` 22 项。
 
 ## 2026-11-23 — 0.8.0：GC1 行内对象批次、UD2 存储对偶、MI1 数学输入
 
