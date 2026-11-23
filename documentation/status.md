@@ -2,7 +2,7 @@
 
 > 状态：current；最后核对：2026-11-23（MI1 数学输入层；UD2 buffer/tree 形状对偶；
 > 行内对象编辑协议收口、
-> 公式 Enter/样式、C-m/C-M、MI1 数学输入与 API v17；身份 persona 可按会话选/按页面推；门禁分层：
+> 公式 Enter/样式、C-m/C-M、MI1 数学输入与分层表 v17；身份 persona 可按会话选/按页面推；门禁分层：
 > `make check` = quick，
 > `make audit-weekly` = full。最后核对是**文档**的日期，不等于门禁运行日期——full 的数字看下一行）。
 > 最近一次 full：**2026-11-23 151/151**（`--full`，00:21:48–00:27:14，326s，0 失败 1 重跑）。
@@ -12,22 +12,25 @@
 > **本文是状态的唯一事实源**：能力矩阵、已知缺口、当前验证结果只在这里维护。
 > 逐日验证记录归档在 [history/2026-11-verification-log.md](history/2026-11-verification-log.md)；
 > 其他文档只写设计与做法，不复制状态表。
-> 代码基线：核心 `v0.4.1`（tag）；九个包仍为 `v0.4.0`；运行时 API **v15**。
+> 代码基线：核心 `v0.8.0`（tag `v0.8.0`）；九个包同为 `v0.8.0`；运行时 API **v15**
+> （`eikonal.api` 分层表 v17）。
 > 近期收口：UD1/WB1（2026-11-05）、DS1/CL1（2026-11-10）、0.3.1/0.4.x 的命令层与 API
-> 收缩；细节见 [CHANGELOG.md](../CHANGELOG.md)、[releases/README.md](releases/README.md) 与
+> 收缩；2026-11-22 行内对象协议/GC1、UD2，2026-11-23 MI1 与 0.8.0 发布；
+> 细节见 [CHANGELOG.md](../CHANGELOG.md)、[releases/README.md](releases/README.md) 与
 > [archive/README.md](archive/README.md)。2026-11-12 对话按工作区分层、`C-x l` 切换；
 > 2026-11-13 GS1/ST1 收口（全量 223–229s、启动 warm 7.5s）；2026-11-16 两轮全量审查
 > 收口（21 条 + GUI 显示 13 条，提交见 CHANGELOG 同日条目）。0.2.0 计划、T8 与迁移期
 > 文档已归档，缺口以本文 §3 为准。
 
-## 0. 一句话（0.4.1）
+## 0. 一句话（0.8.0）
 
-**0.4.1 已发布**（2026-11-10）：CL1 把 `eikonal.clim` 的 Edward input editor 从 Cluffer
-换成树内 `eikonal.clim.line-buffer`，并删掉同级 `../cluffer`；核心 0.4.1，九个包仍
-0.4.0，运行时 API 15。发布说明见 [releases/0.4.1.md](releases/0.4.1.md)，变更摘要见
+**0.8.0 已发布**（2026-11-23）：把 11-10 之后的 GUI/公式批次（GC1）、buffer/tree
+存储对偶（UD2）与 TeXmacs 式数学输入（MI1）一起收口；核心与九个包都升到 0.8.0，
+运行时 API 15（分层表 v17）。发布说明见 [releases/0.8.0.md](releases/0.8.0.md)，变更摘要见
 [CHANGELOG.md](../CHANGELOG.md)。
 
-- 版本：核心（含内置主题与 `eikonal.typesetting`）`0.4.1`；包 `0.4.0`；运行时 API 15。
+- 版本：核心（含内置主题、`eikonal.typesetting`、`eikonal.utilities.print-items`）
+  `0.8.0`；九个包 `0.8.0`；运行时 API 15，分层表 v17（364 个导出 = 122 / 82 / 160）。
 - 门禁：**151/151，`--full`，326s（2026-11-23 00:21:48–00:27:14），0 失败 1 重跑**；
   日常回归门 `make check`（`--quick`，21 个审计）2026-11-22 实测 **57s**（20:18:56–20:19:53）。
   `--core` 白名单 120/151，**170–173s**；`--core --fast` 跳过 11 个慢/边缘审计，**140 项 / 131s**
@@ -93,7 +96,7 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
   前面 UI 操作影响。门禁数字以本地 `dev/gate-report-quick.sexp` /
   `dev/gate-report-full.sexp` 为准。
 
-2026-11-22 最新一次（行内对象编辑协议 + 公式 Enter/样式 + C-m/C-M + API v16 收口）：
+2026-11-22 最新一次（行内对象编辑协议 + 公式 Enter/样式 + C-m/C-M + 分层表 v16 收口）：
 `./dev/check-all.sh --full` → **146/146 CHECK-ALL-OK**（20:21:58–20:27:05，307s，0 失败
 0 重跑；`check-chat-surface` 149、`check-typesetting-blocks` 44、`check-main-surface` 151、
 `check-visual-baseline` 31）。

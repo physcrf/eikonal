@@ -1,11 +1,14 @@
 # 兼容版本与门禁 scope
 
-> 2026-11-10。三份 checkout 通过 ASDF 源码树互相发现，没有自动版本约束；
+> 2026-11-23。三份 checkout 通过 ASDF 源码树互相发现，没有自动版本约束；
 > 这张表是人工核对过的组合。换任一 checkout 后请重跑门禁。
-> 上一发布基线是核心 `v0.4.0`（tag `v0.4.0`，运行时 API 13）；当前版本 **0.4.1**
-> （tag `v0.4.1`，运行时 API **15**，2026-11-12 L1 API 起）。下表是
-> 2026-11-10 按 `eikonal` 基线 `1da45ac2`（0.4.1 内容）与 `eikonal.clim`
-> `b1adb3a` 核对过的组合。CL1 之后 `eikonal.clim` 改用树内
+> 当前发布基线是 **0.8.0**（tag `v0.8.0`，核心与九个包同版本，运行时 API **15**，
+> `eikonal.api` 分层表 v17）；
+> 上一发布是 0.4.1（tag `v0.4.1`，运行时 API 15）。0.8.0 的验证是本 checkout 的
+> `--full` **151/151**（2026-11-23 00:21:48–00:27:14，326s，0 失败 1 重跑），
+> 九个包各自 `make test`，跨仓 `make packages` 另跑。下表是
+> 2026-11-23 按 `eikonal` 基线 `d08e1ec4`（0.8.0 内容）与 `eikonal.clim`
+> `58e5433` 核对过的组合。CL1 之后 `eikonal.clim` 改用树内
 > `eikonal.clim.line-buffer`，不再需要同级 `../cluffer` checkout。
 > 2026-11-13：`eikonal.clim` 修 core 恢复后的 foreign 指针（`58e5433`，core + 开窗
 > 不再 `MEMORY-FAULT`）；eikonal 侧无 API 变化，运行时 API 仍是 15。
@@ -20,7 +23,7 @@
 
 | 目录 | 系统前缀 | 角色 | 本表基线 |
 | --- | --- | --- | --- |
-| `eikonal/` | `eikonal.*` | 编辑器、包、文档 | `1da45ac2`（0.4.1，验证于 2026-11-10） |
+| `eikonal/` | `eikonal.*` | 编辑器、包、文档 | `d08e1ec4`（0.8.0 内容，验证于 2026-11-23） |
 | `eikonal.clim/` | `eikonal.clim*`、`eikonal.sdl2` | CLIM fork、SDL2 后端与绑定 | `58e5433` |
 | `eikonal.harness/` | `eikonal.harness.*` | 模型 / 工具 / 回合运行时 | `03aeec6` |
 

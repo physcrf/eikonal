@@ -5,6 +5,14 @@
 
 ## 未发布
 
+（暂无）
+
+## 2026-11-23 — 0.8.0：GC1 行内对象批次、UD2 存储对偶、MI1 数学输入
+
+0.8.0 发布说明见 [documentation/releases/0.8.0.md](documentation/releases/0.8.0.md)。
+
+- **版本**：核心（含内置主题、`eikonal.typesetting`、`eikonal.utilities.print-items`）
+  与九个同级包都升到 `0.8.0`；运行时 API 15，`eikonal.api` 分层表 17；tag `v0.8.0`。
 - **MI1 完成：数学输入层从字符串解析器改为 TeXmacs 式结构编辑**（2026-11-23）：
   - 部分结构：`a+`/`x^`/`a/`/`(a+b` 等前缀变成带 `(EMPTY)` 的结构，不再落成
     `(TEXT "…")`；`(`/`[`/`|` 自动配对（`||x||` 是范数，`2(` 是隐式乘法，`{…}` 仍是分组），

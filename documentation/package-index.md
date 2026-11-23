@@ -1,6 +1,6 @@
 # 包索引（九个同级 checkout）
 
-> 状态：current；最后核对：2026-11-16（文档对齐；清单数据仍以 2026-11-14 核对为准）。这张表**由清单驱动**：数据来自 `../eikonal.<名字>/eikonal-package.sexp`，
+> 状态：current；最后核对：2026-11-23（九个包清单统一升到 0.8.0）。这张表**由清单驱动**：数据来自 `../eikonal.<名字>/eikonal-package.sexp`，
 > `tools/check-doc-facts.py` 会核对包名、目录、版本、API、系统与入口系统——改清单忘了
 > 改表会红。怎么写一个新包见 [extending.md](extending.md)；安装/运行时/归档见
 > [package-system.md](package-system.md)。
@@ -11,15 +11,15 @@
 
 | 包 | 目录 | 版本 | API | 系统 | 入口系统 | 模式 | 文件类型 | 说明 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| markdown | eikonal.markdown | 0.4.0 | 13 | eikonal.markdown | eikonal.markdown | markdown-mode | md, markdown, mdown, mkd | Markdown 主模式：标题、引用、列表、围栏、表格结构编辑与链接 |
-| math | eikonal.math | 0.4.0 | 13 | eikonal.math | eikonal.math | – | – | TeX 数学排版：公式对象与结构编辑 |
-| image | eikonal.image | 0.4.0 | 13 | eikonal.image | eikonal.image | – | – | 图片对象：按路径延迟解码，缺图占位，SVG/APNG |
-| link | eikonal.link | 0.4.0 | 13 | eikonal.link | eikonal.link | – | – | 链接对象：纯数据、聊天节点与每窗命中状态 |
-| smex | eikonal.smex | 0.4.0 | 13 | eikonal.smex | eikonal.smex | – | – | M-x 增强选择器（fuzzy/历史排序/浮层） |
-| eikon | eikonal.eikon | 0.4.0 | 13 | eikonal.eikon | eikonal.eikon | eikon-mode | eikon | `.eikon` 页面、`eikon-mode`、嵌入文档引用；旧 `.eik` 已退役 |
-| pdf | eikonal.pdf | 0.4.0 | 13 | eikonal.pdf | eikonal.pdf | pdf-mode | – | 只读 PDF 页面查看器（`editor-page` 产物观察） |
-| ebib | eikonal.ebib | 0.4.0 | 13 | eikonal.ebib + eikonal.ebib.ui | eikonal.ebib.ui | ebib-mode, ebib-entry-mode, bibtex-mode | bib | BibTeX/BibLaTeX 数据库管理（核心 + UI 两个系统） |
-| latex | eikonal.latex | 0.4.0 | 13 | eikonal.latex | eikonal.latex | latex-mode | tex, ltx, latex | LaTeX ↔ `.eikon` 无损往返、physics.sty、`.bbl` 生成 |
+| markdown | eikonal.markdown | 0.8.0 | 13 | eikonal.markdown | eikonal.markdown | markdown-mode | md, markdown, mdown, mkd | Markdown 主模式：标题、引用、列表、围栏、表格结构编辑与链接 |
+| math | eikonal.math | 0.8.0 | 13 | eikonal.math | eikonal.math | – | – | TeX 数学排版：公式对象与结构编辑 |
+| image | eikonal.image | 0.8.0 | 13 | eikonal.image | eikonal.image | – | – | 图片对象：按路径延迟解码，缺图占位，SVG/APNG |
+| link | eikonal.link | 0.8.0 | 13 | eikonal.link | eikonal.link | – | – | 链接对象：纯数据、聊天节点与每窗命中状态 |
+| smex | eikonal.smex | 0.8.0 | 13 | eikonal.smex | eikonal.smex | – | – | M-x 增强选择器（fuzzy/历史排序/浮层） |
+| eikon | eikonal.eikon | 0.8.0 | 13 | eikonal.eikon | eikonal.eikon | eikon-mode | eikon | `.eikon` 页面、`eikon-mode`、嵌入文档引用；旧 `.eik` 已退役 |
+| pdf | eikonal.pdf | 0.8.0 | 13 | eikonal.pdf | eikonal.pdf | pdf-mode | – | 只读 PDF 页面查看器（`editor-page` 产物观察） |
+| ebib | eikonal.ebib | 0.8.0 | 13 | eikonal.ebib + eikonal.ebib.ui | eikonal.ebib.ui | ebib-mode, ebib-entry-mode, bibtex-mode | bib | BibTeX/BibLaTeX 数据库管理（核心 + UI 两个系统） |
+| latex | eikonal.latex | 0.8.0 | 13 | eikonal.latex | eikonal.latex | latex-mode | tex, ltx, latex | LaTeX ↔ `.eikon` 无损往返、physics.sty、`.bbl` 生成 |
 
 ## 怎么读
 
