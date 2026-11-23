@@ -286,7 +286,8 @@
                            object))
                    ;; 值位置：符号的值就是占位对象。
                    (setf (symbol-value symbol) object))))
-           (eval (read-from-string rewritten)))
+           (let ((*read-eval* nil))
+             (eval (read-from-string rewritten))))
       (dolist (symbol symbols)
         (when (fboundp symbol) (fmakunbound symbol))
         (when (boundp symbol) (makunbound symbol))))))

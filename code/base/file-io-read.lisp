@@ -43,12 +43,15 @@
 它必须是一个页面（DOCUMENT 的实例）。
 
 与 LOAD 一样：`*PACKAGE*` 绑在 CL-USER 上（所以文件里没限定包名的符号落在 CL-USER），
-`#.` 与任何函数调用都会执行。与 LOAD 的两点不同：不去找同名编译文件，也不打印载入日志。
+顶层形式照常求值。**读时求值 `#.` 被关掉**（`*READ-EVAL*` NIL）：页面仍可执行函数调用，
+但至少不能借 reader 在读取阶段执行代码。与 LOAD 的两点不同：不去找同名编译文件，
+也不打印载入日志。
 
 文件跑完给出的不是一个页面就报错 —— 硬塞进缓冲区只会让人以为读成功了。旧格式（头是
 `:EIKONAL-DOCUMENT` 的那一份）在这里点名说出来，免得它被当代码跑出一个看不懂的错。"
   (let ((read-only-p (check-document-version stream))
         (*package* (find-package '#:cl-user))
+        (*read-eval* nil)
         (value nil)
         (any-p nil))
     ;; 按**顶层形式**读：先截原文，再决定照常 read+eval 还是走缺包占位。这样
