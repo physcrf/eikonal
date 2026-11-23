@@ -5,6 +5,12 @@
 
 ## 未发布
 
+- **document-position 内部坐标**（2026-11-23）：位置结构增加可选 `internal`
+  （非负整数向量）。core 只负责相等/排序与传递，不理解段含义；公式把
+  `path + offset` 编码进去。新增 `MAKE-DOCUMENT-POSITION` 的第三个可选参数与
+  稳定面 `DOCUMENT-POSITION-INTERNAL`。这是混合选择（公式内部 + 相邻文本）的
+  位置前提。
+- API 导出 370 → 371（129 / 82 / 160），分层表 v23，基线 `FD069B81BDEFF648`。
 - **剪贴板文本读取**（2026-11-23）：新增稳定面 `CLIPBOARD-CURRENT-TEXT`，把
   kill ring 顶条的纯文本投影交给包。math 的 paste 在结构对象/私有剪贴板都没有时，
   用同一套 typed parser 解析这段文本（文档里复制 `a+b`，进公式粘贴得到

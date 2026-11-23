@@ -15,7 +15,7 @@
 
 (cl:in-package #:eikonal.api)
 
-(defparameter +api-surface-version+ 22
+(defparameter +api-surface-version+ 23
   "分层表的版本；重新归类或增删条目时 +1。")
 
 
@@ -25,6 +25,13 @@
 Ranges are half-open [START, END); this accessor and MAKE-DOCUMENT-RANGE are the
 pair a package needs to build or take apart one without touching the structure
 representation.")
+
+(setf (documentation 'document-position-internal 'function)
+      "The optional object-internal coordinate of a DOCUMENT-POSITION.
+
+CORE treats it as an ordered integer vector and does not interpret its
+segments; an inline object (a formula) does.  NIL means the position is just
+node + character offset.")
 
 (defparameter *api-surface*
   '((:stable
@@ -39,7 +46,8 @@ representation.")
      DOCUMENT-DELETE DOCUMENT-ELEMENTS DOCUMENT-END-POSITION DOCUMENT-FILE-P
      DOCUMENT-FORM DOCUMENT-NODE-AT DOCUMENT-NODE-COUNT DOCUMENT-OBJECT-KIND
      DOCUMENT-OBJECT-PLAIN-TEXT DOCUMENT-OPERATION-NOT-ALLOWED
-     DOCUMENT-POSITION-INDEX DOCUMENT-RANGE-START DOCUMENT-VALUE-FORM
+     DOCUMENT-POSITION-INDEX DOCUMENT-POSITION-INTERNAL
+     DOCUMENT-RANGE-START DOCUMENT-VALUE-FORM
      DRAW-INLINE-OBJECT
      EDITOR-WINDOW FIND-COMMAND-BY-NAME FIND-MODE FIND-MODE-FOR-PATHNAME
      FUNDAMENTAL-TABLE GLOBAL-TABLE INLINE-OBJECT-CLICK

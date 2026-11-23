@@ -16,21 +16,36 @@
 ;;; ---------------------------------------------------------------------------
 
 (defstruct (document-position
-             (:constructor %make-document-position (path offset))
+             (:constructor %make-document-position (path offset &optional internal))
              (:copier nil))
   ;; 路径永远是 simple-vector；不要原地改它（构造器会拷一份）。
   (path #(0) :type simple-vector)
-  (offset 0 :type (integer 0 *)))
+  (offset 0 :type (integer 0 *))
+  ;; 行内对象内部坐标（可选）。CORE 只把它当成可比较的整数向量，不理解段含义；
+  ;; 行内对象（公式）自己解释。没有它时位置仍是“节点 + 字符偏移”。
+  (internal nil))
 
-(defun make-document-position (index &optional (offset 0))
+(defun %check-position-internal (internal)
+  (when internal
+    (unless (and (vectorp internal)
+                 (every (lambda (item) (and (integerp item) (not (minusp item))))
+                        internal))
+      (error "document-position 的 internal 必须是非负整数向量或 NIL：~s"
+             internal)))
+  internal)
+
+(defun make-document-position (index &optional (offset 0) internal)
   "扁平位置：顶层第 INDEX 个节点里的第 OFFSET 个字符；路径是 `#(INDEX)`。
 
+INTERNAL 是行内对象自己的坐标（可选，非负整数向量）；CORE 不解释它，只参与
+相等/排序，供对象在“节点 + 字符”之外表达内部位置。
 旧调用点（Stage 1 之前的所有代码）继续用它，行为不变。"
   (check-type index (integer 0 *))
   (check-type offset (integer 0 *))
-  (%make-document-position (vector index) offset))
+  (%make-document-position (vector index) offset
+                           (%check-position-internal internal)))
 
-(defun make-document-position-path (path &optional (offset 0))
+(defun make-document-position-path (path &optional (offset 0) internal)
   "路径位置：PATH 是子节点下标向量（非空），OFFSET 是叶节点内的字符偏移。
 
 `#(2)` 等价于 `(MAKE-DOCUMENT-POSITION 2 OFFSET)`；`#(2 0 1 0)` 指第 2 个节点
@@ -45,7 +60,8 @@ OFFSET 必须是 0（由调用方 / `DOCUMENT-POSITION-FROM-PATH` 保证）。"
         (unless (and (integerp index) (not (minusp index)))
           (error "document-position 路径第 ~d 段不是非负整数：~s" depth path))))
     (check-type offset (integer 0 *))
-    (%make-document-position copy offset)))
+    (%make-document-position copy offset
+                             (%check-position-internal internal))))
 
 (defun document-position-index (position)
   "根层下标（路径第一段）。
@@ -60,9 +76,11 @@ OFFSET 必须是 0（由调用方 / `DOCUMENT-POSITION-FROM-PATH` 保证）。"
 
 (defmethod print-object ((position document-position) stream)
   (print-unreadable-object (position stream :type t)
-    (format stream "~{~d~^.~}:~d"
+    (format stream "~{~d~^.~}:~d~@[/~{~d~^.~}~]"
             (coerce (document-position-path position) 'list)
-            (document-position-offset position))))
+            (document-position-offset position)
+            (and (document-position-internal position)
+                 (coerce (document-position-internal position) 'list)))))
 
 ;;; --- 路径小工具 -------------------------------------------------------------
 
@@ -79,14 +97,17 @@ OFFSET 必须是 0（由调用方 / `DOCUMENT-POSITION-FROM-PATH` 保证）。"
     copy))
 
 (defun %position-with-path (position path)
-  (%make-document-position path (document-position-offset position)))
+  (%make-document-position path (document-position-offset position)
+                           (document-position-internal position)))
 
 ;;; --- 比较 -------------------------------------------------------------------
 
 (defun position= (first second)
   "True when FIRST and SECOND name the same gap."
   (and (equalp (document-position-path first) (document-position-path second))
-       (= (document-position-offset first) (document-position-offset second))))
+       (= (document-position-offset first) (document-position-offset second))
+       (equalp (document-position-internal first)
+               (document-position-internal second))))
 
 (defun %path< (first second)
   "路径字典序；一个是另一个的前缀时，短的在前（祖先在子孙之前）。"
@@ -96,15 +117,32 @@ OFFSET 必须是 0（由调用方 / `DOCUMENT-POSITION-FROM-PATH` 保证）。"
            (< (aref first common) (aref second common)))
           (t (< (length first) (length second))))))
 
+(defun %internal< (first second)
+  "Lexicographic order for two optional integer vectors; NIL sorts first."
+  (cond
+    ((and (null first) (null second)) nil)
+    ((null first) t)
+    ((null second) nil)
+    (t
+     (loop for i below (min (length first) (length second))
+           for a = (aref first i)
+           for b = (aref second i)
+           when (/= a b) return (< a b)
+           finally (return (< (length first) (length second)))))))
+
 (defun position< (first second)
   "True when FIRST is strictly before SECOND in document order.
 
-路径相同才比偏移；祖先位置在其子孙之前。"
+路径相同才比偏移与行内坐标；祖先位置在其子孙之前。"
   (let ((first-path (document-position-path first))
         (second-path (document-position-path second)))
     (if (equalp first-path second-path)
-        (< (document-position-offset first)
-           (document-position-offset second))
+        (let ((first-offset (document-position-offset first))
+              (second-offset (document-position-offset second)))
+          (if (= first-offset second-offset)
+              (%internal< (document-position-internal first)
+                          (document-position-internal second))
+              (< first-offset second-offset)))
         (%path< first-path second-path))))
 
 (defun position<= (first second)

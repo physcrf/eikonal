@@ -242,6 +242,7 @@
                 #:document-remove-change-listener
                 #:document-position
                 #:document-position-index
+                #:document-position-internal
                 #:document-position-offset
                 #:make-document-position
                 #:position=
@@ -844,6 +845,7 @@
    #:document-add-change-listener
    #:document-remove-change-listener
    #:document-position-index
+   #:document-position-internal
    #:document-position-offset
    #:make-document-position
    #:document-range-start
