@@ -325,12 +325,17 @@ surface 上一条消息是一个 block 节点；聊天面板因此可以「复�
             (declare (ignore node))
             (when object
               (let ((copy (inline-object-copy-object object)))
-                (when copy
-                  (base:kill-ring-push
-                   (eikonal.document:make-document-fragment
-                    :nodes (list (eikonal.document:make-inline-object copy))))
-                  (return-from document-surface-copy-selection-or-node
-                    (base:kill-ring-current))))))
+                (cond
+                  ((stringp copy)
+                   (base:kill-ring-push copy)
+                   (return-from document-surface-copy-selection-or-node
+                     (base:kill-ring-current)))
+                  (copy
+                   (base:kill-ring-push
+                    (eikonal.document:make-document-fragment
+                     :nodes (list (eikonal.document:make-inline-object copy))))
+                   (return-from document-surface-copy-selection-or-node
+                     (base:kill-ring-current)))))))
           (setf range (document-surface-unit-range pane))
           (when range
             (document-surface-set-selection pane range)))

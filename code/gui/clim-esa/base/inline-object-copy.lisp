@@ -5,12 +5,13 @@
 
 (defgeneric inline-object-copy-object (object)
   (:documentation
-   "The object a document-level copy should put on the kill ring, or NIL.
+   "The value a document-level copy should put on the kill ring, or NIL.
 
-An object with an internal selection (a formula with a marked subexpression)
-returns a fresh object for that selection; the document copy command wraps it in
-a one-node fragment.  NIL means \"copy the whole node\" as before.  The object
-must not be the one in the document: a copy is a new value, not an alias.")
+A structural selection returns a fresh object; the document wraps it in a
+one-node fragment.  A character selection may return a STRING, which the
+document pushes as text.  NIL means \"copy the whole node\" as before.  An
+object returned here must not be the one in the document: a copy is a new value,
+not an alias.")
   (:method ((object t))
     (declare (ignore object))
     nil))
