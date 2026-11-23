@@ -138,6 +138,10 @@ RUN-ATTRIBUTES 追加到每个行内节点上：聊天层靠行属性里的 `:BL
   (let* ((first (first blocks))
          (last (car (last blocks)))
          (language (getf first :language))
+         (fence-character (getf first :fence-character))
+         (fence-run (getf first :fence-run))
+         (fence-start (getf first :fence-start))
+         (fence-end (getf last :fence-end))
          (raw (format nil "~{~a~^~%~}"
                       (mapcar (lambda (block) (getf block :source))
                               blocks)))
@@ -163,6 +167,13 @@ RUN-ATTRIBUTES 追加到每个行内节点上：聊天层靠行属性里的 `:BL
                            :source-end (getf last :source-end)
                            :language language
                            :code-language language
+                           :fenced (getf first :fenced)
+                           :fence-character fence-character
+                           :fence-run fence-run
+                           ;; 围栏本身也在块的源码区间里（改语言/内容时要整体替换）；
+                           ;; 旧 SOURCE-START/END 仍是内容区间，保源码保真测试的口径。
+                           :fence-source-start fence-start
+                           :fence-source-end fence-end
                            ;; 块身份/首末行/块级代码都是内容事实；聊天/呈现层按它们分组。
                            :block-id (markdown-block-id first)
                            :block-kind :code
@@ -437,11 +448,37 @@ RUN-ATTRIBUTES 追加到每个行内节点上：聊天层靠行属性里的 `:BL
                                   raw
                                   (subseq result end)))))))
 
+(defun tree-fenced-raw-p (raw)
+  "RAW 的首行本身就是一个围栏吗？"
+  (and raw
+       (let* ((newline (position #\Newline raw))
+              (first (subseq raw 0 (or newline (length raw)))))
+         (multiple-value-bind (fence-p)
+             (markdown-md-fence-p (markdown-md-trim first))
+           fence-p))))
+
+(defun tree-wrap-code-raw (block content)
+  "把 CONTENT 包进 BLOCK 原来的围栏（语言取块属性）。"
+  (let* ((attributes (eikonal.document:node-attributes block))
+         (character (or (getf attributes :fence-character) #\`))
+         (run (or (getf attributes :fence-run) 3))
+         (language (getf attributes :language))
+         (run (max run (1+ (tree-code-max-fence-run content character))))
+         (fence (make-string run :initial-element character)))
+    (format nil "~a~@[~a~]~%~@[~a~%~]~a"
+            fence
+            (and language (plusp (length language)) language)
+            (and (plusp (length content)) content)
+            fence)))
+
 (defun markdown-tree-rewrite-block (document path new-raw)
   "把 PATH 所指的块的新 raw 记下来（最小重写）；返回 DOCUMENT。
 
 路径必须指向带源码区间的结构块（`:TABLE` / `:CODE` / `:HEADING` / …）。重写不改节点
-树本身 —— 行的换算是 Stage 2.5 的编辑迁移；这里只保证「只改这个块的字节」。"
+树本身 —— 行的换算是 Stage 2.5 的编辑迁移；这里只保证「只改这个块的字节」。
+
+代码块的 span 现在包含围栏；调用方给的是**内容**时自动套回原围栏，已经带围栏的
+raw 原样写。这样显式重写 API 的语义与以前一致（`new-raw` = 内容）。"
   (let* ((node (eikonal.document:document-node-at-path
                 document (coerce path 'simple-vector)))
          (attributes (and node (eikonal.document:node-attributes node)))
@@ -449,6 +486,10 @@ RUN-ATTRIBUTES 追加到每个行内节点上：聊天层靠行属性里的 `:BL
          (end (getf attributes :source-end)))
     (unless (and node (eq :block (eikonal.document:node-kind node)) start end)
       (error "~s 不是带源码区间的 Markdown 块，不能按 span 重写。" path))
+    (when (and (eq (eikonal.document:node-block-kind node) :code)
+               (getf attributes :fenced)
+               (not (tree-fenced-raw-p new-raw)))
+      (setf new-raw (tree-wrap-code-raw node new-raw)))
     (setf (gethash (coerce path 'list)
                    (markdown-tree-document-rewrites document))
           new-raw)
@@ -587,25 +628,71 @@ RUN-ATTRIBUTES 追加到每个行内节点上：聊天层靠行属性里的 `:BL
                      (t (setf ok nil)))))))
       (if ok out nil))))
 
-(defun tree-code-rebuilt-raw (block)
-  "代码块当前子节点文本（逐行拼，行间换行）；缩进代码块每行补四格缩进。
+(defun tree-code-content (block &key indent)
+  "代码块 BLOCK 的子节点 → 文本（行间换行）；INDENT 为真时每行补四格缩进。
 
 缩进代码块的源码缩进不在节点里（子节点是去缩进的行），重建时按 CommonMark 的
 四格缩进写回；空行保持空行，不写尾随空格。
 "
-  (let ((indented (getf (eikonal.document:node-attributes block) :indented)))
-    (with-output-to-string (out)
-      (let ((line-start t))
-        (dolist (child (eikonal.document:node-children block))
-          (case (eikonal.document:node-kind child)
-            (:text (when (and indented line-start
-                              (plusp (length (eikonal.document:node-text child))))
-                     (write-string "    " out))
-                   (write-string (eikonal.document:node-text child) out)
-                   (setf line-start nil))
-            (:line-break (write-char #\Newline out)
-                         (setf line-start t))
-            (t nil)))))))
+  (with-output-to-string (out)
+    (let ((line-start t))
+      (dolist (child (eikonal.document:node-children block))
+        (case (eikonal.document:node-kind child)
+          (:text (when (and indent line-start
+                            (plusp (length (eikonal.document:node-text child))))
+                   (write-string "    " out))
+                 (write-string (eikonal.document:node-text child) out)
+                 (setf line-start nil))
+          (:line-break (write-char #\Newline out)
+                       (setf line-start t))
+          (t nil))))))
+
+(defun tree-code-fence-info (raw)
+  "RAW 的首行是围栏时给 (values CHARACTER RUN LANGUAGE)；不是围栏给 NIL。"
+  (when raw
+    (let* ((newline (position #\Newline raw))
+           (first (subseq raw 0 (or newline (length raw)))))
+      (multiple-value-bind (fence-p language run character)
+          (markdown-md-fence-p (markdown-md-trim first))
+        (when fence-p
+          (values character run language))))))
+
+(defun tree-code-max-fence-run (text character)
+  "TEXT 里以 CHARACTER 开头的最长连续串长度；用来避免内容里的围栏提前收尾。"
+  (loop for line in (uiop:split-string text :separator '(#\Newline))
+        maximize (loop for index from 0 below (length line)
+                       while (char= (char line index) character)
+                       finally (return index))))
+
+(defun tree-code-rebuilt-raw (block)
+  "代码块当前子节点文本；围栏块保留围栏与（可编辑的）info 语言。
+
+缩进代码块每行补四格缩进；围栏块按 `:LANGUAGE` 写 info 串，内容里出现同字符的长围栏时
+把外层围栏加长。空行保持空行，不写尾随空格。
+"
+  (let* ((attributes (eikonal.document:node-attributes block))
+         (indented (getf attributes :indented))
+         (language (getf attributes :language))
+         (raw (getf attributes :raw))
+         (character (getf attributes :fence-character))
+         (run (getf attributes :fence-run)))
+    ;; 解析器把围栏标在块上；旧文档/手工构造的块退回从 RAW 首行猜。
+    (unless character
+      (multiple-value-bind (raw-character raw-run)
+          (tree-code-fence-info raw)
+        (setf character raw-character
+              run raw-run)))
+    (if character
+        (let* ((content (tree-code-content block))
+               (run (max (or run 3)
+                         (1+ (tree-code-max-fence-run content character))))
+               (fence (make-string run :initial-element character)))
+          (format nil "~a~@[~a~]~%~@[~a~%~]~a"
+                  fence
+                  (and language (plusp (length language)) language)
+                  (and (plusp (length content)) content)
+                  fence))
+        (tree-code-content block :indent indented))))
 
 (defun tree-indented-code-raw (block)
   (tree-code-rebuilt-raw block))
@@ -678,9 +765,13 @@ RUN-ATTRIBUTES 追加到每个行内节点上：聊天层靠行属性里的 `:BL
                  (when (and raw plain)
                    (let ((current (tree-nodes-plain
                                    (eikonal.document:node-children node))))
-                     ;; 对齐/列数改动不改变纯文本，但必须重写分隔行。
+                     ;; 对齐/列数改动不改变纯文本，但必须重写分隔行；表格结构命令
+                     ;; 标 `:EDITED`（插/删空行时纯文本也不变），属性命令标
+                     ;; `:ATTRIBUTES-EDITED`。只比纯文本会静默丢掉这些编辑。
                      (unless (and (string= plain current)
-                                  (not (getf attributes :aligns-edited)))
+                                  (not (getf attributes :aligns-edited))
+                                  (not (getf attributes :edited))
+                                  (not (getf attributes :attributes-edited)))
                        (let ((rebuilt (tree-block-rebuilt-raw node)))
                          (unless rebuilt
                            (error "块 ~s 的源码重建未实现，拒绝保存（避免丢编辑）。"
@@ -1231,8 +1322,18 @@ RUN-ATTRIBUTES 追加到每个行内节点上：聊天层靠行属性里的 `:BL
                  (let* ((node (eikonal.document:document-node-at-path
                                document (coerce path 'simple-vector)))
                         (attributes (and node (eikonal.document:node-attributes node)))
-                        (start (getf attributes :source-start))
-                        (end (getf attributes :source-end)))
+                        (fenced-code-p
+                          (and node
+                               (eq (eikonal.document:node-block-kind node) :code)
+                               (getf attributes :fenced)))
+                        (start (if fenced-code-p
+                                   (or (getf attributes :fence-source-start)
+                                       (getf attributes :source-start))
+                                   (getf attributes :source-start)))
+                        (end (if fenced-code-p
+                                 (or (getf attributes :fence-source-end)
+                                     (getf attributes :source-end))
+                                 (getf attributes :source-end))))
                    (unless (and node start end)
                      (error "重写路径 ~s 已经不在文档里。" path))
                    (push (list start end

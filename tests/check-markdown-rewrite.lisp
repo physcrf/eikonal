@@ -294,6 +294,18 @@
                     (eikonal.markdown::markdown-tree-serialize document))
            (format nil "~s" (eikonal.markdown::markdown-tree-serialize document)))))
 
+;; 2026-11-23 回归：插一行**空**单元格时纯文本不变，序列化也必须写回。
+;; 旧同步只比 `:PLAIN`，`:EDITED` 被忽略；内核的 table-insert-row 正好插空行。
+(let* ((document (eikonal.document:document-parse (table-fixture) :markdown))
+       (index (table-index document)))
+  (when index
+    (eikonal.markdown:markdown-tree-insert-table-row document index 1 (list "" ""))
+    (let ((out (eikonal.markdown::markdown-tree-serialize document)))
+      (check "插空行：纯文本没变也要写回"
+             (string= (format nil "| a | bb |~%|---|---|~%|  |  |~%| c | d |~%~%after~%")
+                      out)
+             (format nil "~s" out)))))
+
 ;; 删一行。
 (let* ((document (eikonal.document:document-parse (table-fixture) :markdown))
        (index (table-index document)))
@@ -465,6 +477,52 @@
          (string= (format nil "para~%```~%~%```~%")
                   (eikonal.markdown::markdown-tree-serialize document))
          (format nil "~s" (eikonal.markdown::markdown-tree-serialize document))))
+
+;;; ---------------------------------------------------------------------------
+;;; 10. 属性类结构命令：标题级别 / 列表缩进 / 代码语言写回
+;;; ---------------------------------------------------------------------------
+
+(defun block-of-kind (document kind)
+  (find-if (lambda (node)
+             (and (eq (eikonal.document:node-kind node) :block)
+                  (eq (eikonal.document:node-block-kind node) kind)))
+           (eikonal.document:document-nodes document)))
+
+(defun replace-top-block (document block new-block)
+  (let ((index (position block (eikonal.document:document-nodes document)
+                         :test #'eq)))
+    (eikonal.document:with-document-transaction (document)
+      (eikonal.editor.base::replace-top-level-block document index new-block))))
+
+(let* ((document (eikonal.document:document-parse
+                  (format nil "# A~%~%para~%") :markdown))
+       (heading (block-of-kind document :heading)))
+  (replace-top-block document heading
+                     (eikonal.editor.base::heading-with-level heading 3))
+  (let ((out (eikonal.markdown::markdown-tree-serialize document)))
+    (check "改标题级别：只改这一行"
+           (string= (format nil "### A~%~%para~%") out)
+           (format nil "~s" out))))
+
+(let* ((document (eikonal.document:document-parse
+                  (format nil "- item~%") :markdown))
+       (item (block-of-kind document :list-item)))
+  (replace-top-block document item
+                     (eikonal.editor.base::list-item-with-indent item 2))
+  (let ((out (eikonal.markdown::markdown-tree-serialize document)))
+    (check "列表缩进：写回两格空格"
+           (string= (format nil "  - item~%") out)
+           (format nil "~s" out))))
+
+(let* ((document (eikonal.document:document-parse
+                  (format nil "```lisp~%(a)~%```~%") :markdown))
+       (code (block-of-kind document :code)))
+  (replace-top-block document code
+                     (eikonal.editor.base::code-block-with-language code "python"))
+  (let ((out (eikonal.markdown::markdown-tree-serialize document)))
+    (check "代码语言：围栏 info 串写回"
+           (string= (format nil "```python~%(a)~%```~%") out)
+           (format nil "~s" out))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 报告

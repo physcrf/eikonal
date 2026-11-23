@@ -648,7 +648,16 @@ BLOCKS 已经带 `:SOURCE-START` / `:SOURCE-END`（先标注再合并）；`:SOU
 自己不进结果。表格（表头行 + 对齐分隔行）先认成一块 :TABLE，后面的数据行并进去，直到列数
 不匹配或行里没有 `|` 为止。除此之外逐行成块，空行给 :BLANK（保留段间距）。"
   (let* ((blocks '())
-         (lines (markdown-md-split-lines (or text "")))
+         (source (or text ""))
+         (lines (markdown-md-split-lines source))
+         (line-starts
+           (let ((starts (list 0))
+                 (start 0))
+             (loop for position = (position #\Newline source :start start)
+                   while position
+                   do (push (1+ position) starts)
+                      (setf start (1+ position)))
+             (coerce (nreverse starts) 'vector)))
          (count 0)
          (i 0))
     ;; UTF-8 BOM 是文件前缀，不是正文：分类前摘掉第一行开头的那一个字符，块的 raw
@@ -754,18 +763,33 @@ BLOCKS 已经带 `:SOURCE-START` / `:SOURCE-END`（先标注再合并）；`:SOU
                             blocks)))
                   (progn (push (markdown-md-block (nth i lines)) blocks)
                          (incf i))))
-            (progn
+            (let ((fence-start (aref line-starts i))
+                  (fence-open-source (nth i lines)))
               (incf i)
               (let ((first t))
                 (loop while (< i count) do
                   (if (markdown-md-fence-close-p
                        (markdown-md-trim (nth i lines)) fence-character fence-run)
-                      (progn (incf i) (return))
+                      (let ((fence-end (+ (aref line-starts i)
+                                          (length (nth i lines)))))
+                        ;; 闭合行自己不进内容；但块的源码区间要包住整个围栏，
+                        ;; 否则改 info 串/内容时会在原围栏里再写一份。
+                        (when (and blocks (eq (getf (first blocks) :kind) :code))
+                          (setf (getf (first blocks) :fence-end) fence-end
+                                (getf (first blocks) :fence-close-source)
+                                (nth i lines)))
+                        (incf i)
+                        (return))
                       (progn (push (list :kind :code
                                          :text (nth i lines)
                                          :source (nth i lines)
                                          :language language
-                                         :block-first first)
+                                         :fenced t
+                                         :fence-character fence-character
+                                         :fence-run fence-run
+                                         :block-first first
+                                         :fence-start (and first fence-start)
+                                         :fence-open-source (and first fence-open-source))
                                    blocks)
                              ;; info 串只认首个正文行（闭合行/后续行不给）
                              (setf language nil
