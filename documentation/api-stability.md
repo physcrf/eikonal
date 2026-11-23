@@ -109,7 +109,7 @@
 （internal，仅 math）；2026-11-14 时是 361 / 121 / 82 / 158 + 160 private；
 `.eik` legacy 导出退役后 360，加 `INLINE-OBJECT-MOVE` 后 361；C1b 第二片时是
 354 / 109 / 82 / 163，C1a 前是 492 / 92 / 85 / 315）。
-签名基线：`dev/audits/api-surface.sexp`（376 / `54B7B994526E92C5`）。
+签名基线：`dev/audits/api-surface.sexp`（376 / `26D0A9D0B7E49A1B`）。
 2026-11-23 加 `INLINE-OBJECT-EXTEND-SELECTION`（内部面，MI1 的 Shift 扩选），
 分层表版本 16 → 17；2026-11-22 把两个行内对象按键协议加进导出面，分层表版本 15 → 16 并重写基线；
 2026-11-20 因 `register-document-format` 加 `:legacy`（internal，arglist 变化）

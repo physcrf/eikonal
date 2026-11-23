@@ -129,8 +129,9 @@ something was undone, NIL when the history is empty.")
               ;; 连续打字：新编辑并进上一条，撤销一次撤掉整段输入。
               (progn
                 (setf (document-transaction-edits top)
-                      (append (document-transaction-edits transaction)
-                              (document-transaction-edits top))
+                      (merge-amalgamated-edits
+                       (document-transaction-edits transaction)
+                       (document-transaction-edits top))
                       (document-transaction-annotations-after top)
                       (document-transaction-annotations-after transaction))
                 (unless (document-transaction-caret-before top)

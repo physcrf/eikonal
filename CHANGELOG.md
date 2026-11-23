@@ -5,6 +5,10 @@
 
 ## 未发布
 
+- **object-edit 合并成一步撤销**（2026-11-23）：`NOTE-DOCUMENT-OBJECT-EDIT`
+  增加可选 `:KEY`。同一 key 的连续 object-edit 在事务内与 undo amalgamation
+  时合并成一条：公式连续打字撤销/重做各只重排一次，不再逐键回放。向后兼容，
+  不传 `:KEY` 时行为不变；导出数仍 376，签名基线 `26D0A9D0B7E49A1B`。
 - **混合选区的公式侧高亮**（2026-11-23）：新增稳定面
   `INLINE-OBJECT-SELECT-INTERNAL`。Shift+click 进公式时，文档把内部端点同步给
   公式状态（prefix/suffix/cell），公式画自己那一段；文档只铺普通文本段。

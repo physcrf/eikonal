@@ -56,9 +56,14 @@ Some document content mutates itself rather than being replaced as a node: a
 formula's structural editor retypesets the same FORMULA object.  The document
 core cannot know that object, so the producer supplies two closures; undo calls
 REVERT, redo calls REDO.  Keeping the object identity is the whole point -- the
-buffer item, its point and any editor state stay put."
+buffer item, its point and any editor state stay put.
+
+KEY identifies that object (EQ).  Consecutive edits with the same non-NIL KEY
+are coalesced into one entry by NOTE-DOCUMENT-OBJECT-EDIT and by the undo
+amalgamation, so a typing run is one revert/redo instead of one per character."
   (revert nil :read-only t)
-  (redo nil :read-only t))
+  (redo nil :read-only t)
+  (key nil))
 
 (defmethod print-object ((edit document-object-edit) stream)
   (print-unreadable-object (edit stream :type t)
@@ -66,19 +71,59 @@ buffer item, its point and any editor state stay put."
             (document-object-edit-revert edit)
             (document-object-edit-redo edit))))
 
+(defun make-keyed-document-object-edit (revert redo key)
+  "A DOCUMENT-OBJECT-EDIT carrying KEY; the exported constructor keeps its two keys."
+  (let ((edit (make-document-object-edit :revert revert :redo redo)))
+    (setf (document-object-edit-key edit) key)
+    edit))
+
 (declaim (ftype (function (&optional t) t) current-document-transaction))
 
-(defun note-document-object-edit (document revert redo)
+(defun note-document-object-edit (document revert redo &key key)
   "Record an in-place object change in DOCUMENT's open transaction.
+
+When KEY is non-NIL and the newest edit of the open transaction is an object
+edit with the same KEY, keep its REVERT and replace only its REDO: the whole
+run stays one undo step, and undo retypesets the object once instead of once per
+keystroke.
 
 Answers true when a transaction was open (the normal command context); NIL is
 fine outside one, e.g. an audit calling an editor function directly."
   (let ((transaction (current-document-transaction document)))
     (when transaction
-      (push (make-document-object-edit :revert revert :redo redo)
-            (document-transaction-edits transaction))
+      (let ((top (first (document-transaction-edits transaction))))
+        (if (and key
+                 (document-object-edit-p top)
+                 (eq (document-object-edit-key top) key))
+            (setf (first (document-transaction-edits transaction))
+                  (make-keyed-document-object-edit
+                   (document-object-edit-revert top) redo key))
+            (push (make-keyed-document-object-edit revert redo key)
+                  (document-transaction-edits transaction))))
       (note-document-edit-epoch document)
       t)))
+
+(defun merge-amalgamated-edits (new-edits old-edits)
+  "NEW-EDITS followed by OLD-EDITS, coalescing the boundary object edits.
+
+Both lists are newest first.  Consecutive typing commands each contribute one
+object edit; without this merge the merged transaction would replay one
+revert/redo per keystroke.  The merged entry keeps the older REVERT (the state
+before the run) and the newer REDO (the state after it)."
+  (let ((newest-new (car (last new-edits)))
+        (newest-old (first old-edits)))
+    (if (and (document-object-edit-p newest-new)
+             (document-object-edit-p newest-old)
+             (document-object-edit-key newest-new)
+             (eq (document-object-edit-key newest-new)
+                 (document-object-edit-key newest-old)))
+        (append (butlast new-edits)
+                (list (make-keyed-document-object-edit
+                       (document-object-edit-revert newest-old)
+                       (document-object-edit-redo newest-new)
+                       (document-object-edit-key newest-new)))
+                (rest old-edits))
+        (append new-edits old-edits))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Transactions
