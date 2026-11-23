@@ -142,6 +142,28 @@ supplies the method; EIKONAL.BASE does not know how to switch buffers."))
   "第 INDEX 条片段的第一条来源记录（最近一次 kill 的来源）。"
   (first (kill-ring-current-origins index)))
 
+(defun clipboard-push-inline-object (object)
+  "Put OBJECT in the kill ring as a one-node inline-object fragment.
+
+This is the bridge for packages whose clipboard is structural (math copies a
+subexpression, not a string): a later C-y in a document inserts the object
+itself, and CLIPBOARD-CURRENT-INLINE-OBJECTS can hand it back to the package."
+  (kill-ring-push
+   (doc:make-document-fragment
+    :nodes (list (doc:make-inline-object object))))
+  object)
+
+(defun clipboard-current-inline-objects (&optional (index 0))
+  "The inline objects in kill-ring entry INDEX, in order; NIL when none.
+
+A package reads its own object type out of this (math takes FORMULA objects) and
+falls back to its private clipboard only when the ring has nothing relevant."
+  (let ((fragment (kill-ring-current index)))
+    (when fragment
+      (loop for node in (doc:document-fragment-nodes fragment)
+            when (typep node 'doc:inline-object)
+              collect (doc:node-object node)))))
+
 (defun kill-ring-reset-index ()
   (setf *kill-ring-index* 0)
   (kill-ring-current))

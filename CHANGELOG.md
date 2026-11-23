@@ -5,6 +5,14 @@
 
 ## 未发布
 
+- **剪贴板桥**（2026-11-23）：新增稳定面 `CLIPBOARD-PUSH-INLINE-OBJECT` /
+  `CLIPBOARD-CURRENT-INLINE-OBJECTS`。math 的 copy/cut 除了写自己的结构剪贴板，
+  还把子式作为一条 inline-object 片段放进 kill ring；公式 paste 在 view 剪贴板为空
+  时回落读环。文档里 C-y 因此能粘出公式对象，而不是只拿到文本。
+- **行内对象编辑的版面失效**（2026-11-23）：`DOCUMENT-SURFACE-INVALIDATE-LAYOUT`
+  加 `:KEEP-METRICS`，公式每键重排不再丢整页字符度量缓存；版面/段落缓存照旧重算。
+- API 导出 366 → 368（126 / 82 / 160），分层表 v20，签名基线
+  `E5469B3A11A7576A`。
 - **数学命令表作用域**（2026-11-23）：新增 `SESSION-COMMAND-TABLE-OVERRIDE`（稳定面）
   与 `DOCUMENT-EDITOR-COMMAND-TABLE`（内部面）。焦点在公式里时，焦点解析先问
   session 的覆盖表，返回 `EIKONAL.MATH` 的 `formula-editor-table`（继承

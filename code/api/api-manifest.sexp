@@ -138,6 +138,8 @@
   extended-command-history
   add-decoration
   clear-decorations
+  clipboard-current-inline-objects
+  clipboard-push-inline-object
   insert-document
   buffer-text
   buffer-local-value

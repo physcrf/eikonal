@@ -14,7 +14,7 @@
     (when (and object node
                (document-surface-object-editable-p pane node)
                (inline-object-insert-character object character))
-      (document-surface-invalidate-layout pane)
+      (document-surface-invalidate-layout pane :keep-metrics t)
       (document-surface-refresh pane)
       t)))
 
@@ -24,7 +24,7 @@
     (when (and object node
                (document-surface-object-editable-p pane node)
                (inline-object-delete object direction))
-      (document-surface-invalidate-layout pane)
+      (document-surface-invalidate-layout pane :keep-metrics t)
       (document-surface-refresh pane)
       t)))
 

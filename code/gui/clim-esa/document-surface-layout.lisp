@@ -6,8 +6,12 @@
 ;;; 布局缓存
 ;;; ---------------------------------------------------------------------------
 
-(defun document-surface-invalidate-layout (pane)
-  "丢掉 PANE 的版面缓存；下一次 display / 命中测试重新量。"
+(defun document-surface-invalidate-layout (pane &key keep-metrics)
+  "丢掉 PANE 的版面缓存；下一次 display / 命中测试重新量。
+
+KEEP-METRICS 给“行内对象内容变了、正文字体/字号没变”的编辑用：版面与段落缓存要
+重算，但字符度量（TYPESET-METRICS）可以留着。公式每键都走这条路，丢度量会让整页
+的字符宽度重新问一遍 CLIM。"
   (setf (document-surface-pane-layout pane) nil
         (slot-value pane 'layout-document) nil
         (slot-value pane 'layout-revision) :none
@@ -17,9 +21,11 @@
         (slot-value pane 'layout-typeset-p) nil
         (slot-value pane 'layout-line-break) :none
         (slot-value pane 'layout-justify) :none
-        (slot-value pane 'layout-cjk-spacing) :none
-        ;; 度量缓存也一起丢：字号/字体/主题变了，旧的 metrics 对象会一直量回旧值。
-        (slot-value pane 'typeset-metrics) nil)
+        (slot-value pane 'layout-cjk-spacing) :none)
+  ;; 度量缓存也一起丢：字号/字体/主题变了，旧的 metrics 对象会一直量回旧值。
+  ;; 只改行内对象内容时 KEEP-METRICS 把它留下。
+  (unless keep-metrics
+    (setf (slot-value pane 'typeset-metrics) nil))
   ;; 版面重排/换 session 后旧动画链作废；下一次显示重新登记并排时钟。
   (incf (document-surface-animation-generation pane))
   (setf (document-surface-animation-pending-p pane) nil
