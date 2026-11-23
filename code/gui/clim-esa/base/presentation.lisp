@@ -36,6 +36,18 @@
 (eikonal.clim:define-presentation-type eikonal.presentation.types:inline-object ()
   :inherit-from 'eikonal.presentation.types:document-node)
 
+(eikonal.clim:define-presentation-type eikonal.presentation.types:list-item ()
+  :inherit-from 'eikonal.presentation.types:block)
+
+(eikonal.clim:define-presentation-type eikonal.presentation.types:code-block ()
+  :inherit-from 'eikonal.presentation.types:block)
+
+(eikonal.clim:define-presentation-type eikonal.presentation.types:quote ()
+  :inherit-from 'eikonal.presentation.types:block)
+
+(eikonal.clim:define-presentation-type eikonal.presentation.types:link ()
+  :inherit-from 'eikonal.presentation.types:document-node)
+
 ;;; ---------------------------------------------------------------------------
 ;;; Painting one segment
 ;;; ---------------------------------------------------------------------------
@@ -237,13 +249,17 @@ at the old path."
 (defun block-presentation-kind (block-kind)
   "The presentation kind of a BLOCK-BOX whose BLOCK-KIND is BLOCK-KIND.
 
-HEADING and TABLE-CELL are their own kinds; every other semantic block (code,
-quote, rule, table, list-item) is the generic BLOCK.  :TABLE-ROW is a structural
-container, not a command target: recording one presentation per row would double
-the record count of every table for no accept use, so it answers NIL."
+HEADING, TABLE-CELL, LIST-ITEM, CODE and QUOTE are their own kinds; every other
+semantic block (rule, table, raw) is the generic BLOCK.  :TABLE-ROW is a
+structural container, not a command target: recording one presentation per row
+would double the record count of every table for no accept use, so it answers
+NIL."
   (case block-kind
     (:heading :heading)
     (:table-cell :table-cell)
+    (:list-item :list-item)
+    (:code :code-block)
+    (:quote :quote)
     (:table-row nil)
     (t :block)))
 

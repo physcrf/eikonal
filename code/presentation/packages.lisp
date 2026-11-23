@@ -22,7 +22,11 @@
    #:block
    #:heading
    #:table-cell
-   #:inline-object))
+   #:inline-object
+   #:list-item
+   #:code-block
+   #:quote
+   #:link))
 
 (defpackage #:eikonal.presentation
   (:use #:common-lisp)

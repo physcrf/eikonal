@@ -50,10 +50,16 @@ file-size 棘轮恢复、full 当时 146/146（307s，0 重跑）；归档前 qu
 [eikonal.math/docs/math-editing-roadmap.md](../../../eikonal.math/docs/math-editing-roadmap.md)
 的 P4。
 
-**当前队列：空**。CP1（CLIM presentation 脊柱，P0 脊柱 + P1 accept）已于 2026-11-23
-归档，见 [../archive/2026-11-CP1-clim-presentation.md](../archive/2026-11-CP1-clim-presentation.md)；
-P2 结构化文本 / P3 公式 / P4 文档收口拆到后续 CP2/CP3 任务，尚未建窗口。GC1 / UD2 / MI1
-都已归档；新任务按 §0 的流程新建文件并回填下表；一次只让一个窗口改它拥有的文件。
+**当前队列：空**。CP2（结构化文本 presentation + 编辑命令）已于 2026-11-23 归档：
+heading/list-item/code-block/quote/link 类型，标题升降、列表缩进、块移动、代码语言、
+表格插删行/列与排序、link-open，以及 Markdown 属性编辑写回。见
+[../archive/2026-11-CP2-structured-text.md](../archive/2026-11-CP2-structured-text.md)。
+P3 折叠拆到后续 CP2b，公式 presentation 仍是 CP3。GC1 / UD2 / MI1 都已归档；新任务按
+§0 的流程新建文件并回填下表；一次只让一个窗口改它拥有的文件。
+
+CP2（结构化文本 presentation）已于 2026-11-23 归档：P0–P2 的类型/命令/Markdown 写回
+落地，`check-structured-presentation` 31 项，真实窗口验证标题/列表/代码语言/表格/link；
+P3 折叠见归档文 §5.3。
 
 CP1（CLIM presentation 脊柱）已于 2026-11-23 归档：P0 的 handle/kind/record 与 P1 的
 accept（点击/键盘路径/Esc/候选高亮）落地，`describe-block` 与 `table-insert-row` 两个

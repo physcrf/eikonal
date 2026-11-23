@@ -84,9 +84,15 @@
 
 ### 当前任务
 
-（空。CP1 已归档；P2/P3/P4 拆到后续 CP2/CP3。）
+（空。CP2 已归档；P3 折叠拆到 CP2b，公式 presentation 是后续 CP3。）
 
 ### 最近任务（均已归档）
+
+**CP2（已归档，2026-11-23）**：结构化文本 presentation + 编辑命令 —— heading /
+list-item / code-block / quote / link 类型，标题升降、列表缩进、块移动、代码语言、
+表格插删行/列与排序、link-open，以及 Markdown 属性编辑写回。`check-structured-presentation`
+31 项，Markdown 写回测试 49 项，真实窗口验证。P3 折叠见归档文 §5.3。
+[archive/2026-11-CP2-structured-text.md](archive/2026-11-CP2-structured-text.md)。
 
 **CP1（已归档，2026-11-23）**：CLIM presentation 脊柱的 P0（handle/kind/可见盒 record）
 与 P1（accept：点击/键盘路径/Esc/候选高亮）；`describe-block` 与新建的

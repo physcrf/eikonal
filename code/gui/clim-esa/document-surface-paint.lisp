@@ -333,8 +333,12 @@ keeps the text before/after (and between) them."
                   ;; （:record nil）不记，accept 缓存也不该被它覆盖。聊天转录有自己的
                   ;; 背景绘制器，不参与节点 presentation（它已有自己的对象记录）。
                   (*presentation-document*
-                    (and (null band) document
-                         (null (document-surface-background-painter pane)))))
+                    ;; 最后一项必须是 DOCUMENT：AND 返回最后一个真值，写成
+                    ;; `(and ... document (null painter))` 会把 T 当文档，handle 的
+                    ;; document 就成了 T。
+                    (and (null band)
+                         (null (document-surface-background-painter pane))
+                         document)))
               (paint-typeset-layout
                layout pane
                :x +document-surface-inset+

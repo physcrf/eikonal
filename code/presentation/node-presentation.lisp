@@ -37,7 +37,27 @@
 (register-presentation-kind
  :inline-object 'eikonal.presentation.types:inline-object
  :supertype :document-node
- :documentation "A node wrapping an inline object (formula, image, link).")
+ :documentation "A node wrapping an inline object (formula, image, ...).")
+
+(register-presentation-kind
+ :list-item 'eikonal.presentation.types:list-item
+ :supertype :block
+ :documentation "A :LIST-ITEM block; accepts where a BLOCK is asked for.")
+
+(register-presentation-kind
+ :code-block 'eikonal.presentation.types:code-block
+ :supertype :block
+ :documentation "A :CODE block; accepts where a BLOCK is asked for.")
+
+(register-presentation-kind
+ :quote 'eikonal.presentation.types:quote
+ :supertype :block
+ :documentation "A :QUOTE block; accepts where a BLOCK is asked for.")
+
+(register-presentation-kind
+ :link 'eikonal.presentation.types:link
+ :supertype :document-node
+ :documentation "A link: a text-run with :LINK or an inline object of kind :LINK.")
 
 ;;; ---------------------------------------------------------------------------
 ;;; Node -> kind
@@ -54,18 +74,24 @@ REGISTER-PRESENTATION-KIND with the matching CLIM type.  The default answers
     (declare (ignore node))
     :document-node)
   (:method ((node eikonal.document:text-run))
-    (declare (ignore node))
-    :text-run)
+    (if (getf (eikonal.document:node-attributes node) :link)
+        :link
+        :text-run))
   (:method ((node eikonal.document:line-break))
     (declare (ignore node))
     :document-node)
   (:method ((node eikonal.document:inline-object))
-    (declare (ignore node))
-    :inline-object)
+    (if (eq :link (eikonal.document:document-object-kind
+                   (eikonal.document:node-object node)))
+        :link
+        :inline-object))
   (:method ((node eikonal.document:block))
     (case (eikonal.document:node-block-kind node)
       (:heading :heading)
       (:table-cell :table-cell)
+      (:list-item :list-item)
+      (:code :code-block)
+      (:quote :quote)
       (t :block))))
 
 (defgeneric node-presentation-parameters (node)
@@ -79,7 +105,10 @@ them plain data: they live in the output history with the handle.")
     (declare (ignore node))
     nil)
   (:method ((node eikonal.document:text-run))
-    (list :text-length (length (eikonal.document:node-text node))))
+    (let ((attributes (eikonal.document:node-attributes node)))
+      (append (list :text-length (length (eikonal.document:node-text node)))
+              (when (getf attributes :link)
+                (list :link (getf attributes :link))))))
   (:method ((node eikonal.document:inline-object))
     (let ((object (eikonal.document:node-object node)))
       (list :object-kind (eikonal.document:document-object-kind object))))

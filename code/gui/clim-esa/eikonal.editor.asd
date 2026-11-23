@@ -90,8 +90,11 @@
                ;; Tab/Shift-Tab 换格：要在 DOCUMENT-EDITOR 之后（命令表与 session 取用都在那）。
                (:file "document-surface-table-navigation")
                (:file "document-block-actions")
+               ;; CP2：标题/列表/块移动/代码语言/link-open 命令与 M-<方向键>。
+               (:file "document-structure-actions")
                ;; P1 typed-argument 用例：table-insert-row 收一个 TABLE-CELL
                ;; presentation 参数（M-x 点单元格 / 右键 translator 同一条命令）。
+               ;; 晚于 structure-actions：表格重建共用 PLIST-WITHOUT-KEY。
                (:file "document-table-actions")
                ;; C-k 按视觉行杀（从 document-editor 拆出，见文件头）。
                (:file "document-editor-kill")

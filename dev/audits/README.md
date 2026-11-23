@@ -44,6 +44,14 @@ sbcl --non-interactive --load dev/audits/check-document-model.lisp
 sbcl --non-interactive --load dev/audits/check-presentation.lisp
 ```
 
+- `check-structured-presentation`（CP2）：list-item / code-block / quote / link 的
+  kind 与 CLIM 类型、link 目标、标题升降/列表缩进/块移动/代码语言/表格行列/排序的
+  节点结果与 Markdown 写回、stale link handle。手动跑：
+
+```sh
+sbcl --non-interactive --load dev/audits/check-structured-presentation.lisp
+```
+
 ## 跨仓审计（不在核心门禁）
 
 `make packages` 仍调用这三个，它们不属于上面的 8 条：

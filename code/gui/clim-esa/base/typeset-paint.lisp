@@ -154,7 +154,7 @@ X 是从对象左缘起、Y 是从对象顶部起（与 `INLINE-OBJECT-CLICK` �
     ;; path is the node, the handle cache is per paint).
     (present-node-segment stream
                           (eikonal.typesetting:text-box-path box)
-                          :text-run
+                          (if (getf context :link) :link :text-run)
                           x (- baseline (eikonal.typesetting:box-height box))
                           (+ x (eikonal.typesetting:box-width box))
                           (+ baseline (eikonal.typesetting:box-depth box)))
@@ -177,10 +177,15 @@ X 是从对象左缘起、Y 是从对象顶部起（与 `INLINE-OBJECT-CLICK` �
     ;; handle, not the formula/image object.
     (let ((path (eikonal.typesetting:box-source box)))
       (when (and (vectorp path) (plusp (length path)))
-        (present-node-segment stream path :inline-object
-                              x (- baseline (eikonal.typesetting:box-height box))
-                              (+ x (eikonal.typesetting:box-width box))
-                              (+ baseline (eikonal.typesetting:box-depth box)))))
+        (present-node-segment
+         stream path
+         (if (eq :link (eikonal.document:document-object-kind
+                        (typeset-object-box-object box)))
+             :link
+             :inline-object)
+         x (- baseline (eikonal.typesetting:box-height box))
+         (+ x (eikonal.typesetting:box-width box))
+         (+ baseline (eikonal.typesetting:box-depth box)))))
     (note-painted-inline-object
      (typeset-object-box-object box)
      x (- baseline (eikonal.typesetting:box-height box))

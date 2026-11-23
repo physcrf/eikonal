@@ -143,8 +143,8 @@ NODE-HANDLES-ONLY 时只数对象是 PRESENTATION-HANDLE 的节点记录；行�
          (eq :heading (eikonal.presentation:node-presentation-kind heading)))
   (check "表格单元格是 :TABLE-CELL"
          (eq :table-cell (eikonal.presentation:node-presentation-kind cell)))
-  (check "引用是 :BLOCK"
-         (eq :block (eikonal.presentation:node-presentation-kind quote)))
+  (check "引用是 :QUOTE（CP2 细分）"
+         (eq :quote (eikonal.presentation:node-presentation-kind quote)))
   (check "行内对象是 :INLINE-OBJECT"
          (eq :inline-object (eikonal.presentation:node-presentation-kind object-node)))
   (check "HEADING 是 BLOCK 的子类型"
