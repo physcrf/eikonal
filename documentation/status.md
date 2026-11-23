@@ -146,9 +146,9 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
 | PDF 引用对象 | ✅ | `pdf-image`（path/page/dpi，懒渲染/缺后端占位，`.eikon` 只写引用） |
 | 对象类型（开放） | ✅ | core 内置纯文本 / 富文本 / 缺包占位；图片 / 公式 / 链接 kind 由对应包注册（缺包时落 `:FOREIGN` 占位）；显示、指认、复制粘贴都通 |
 | 内容样式收口 | ✅ | `content-face-*` 统一 help/chat/包列表/补全/状态行；没有第二套内容 `:face`/`:ink`/`:text-style` 表；由 help/chat/包列表/补全/主题审计覆盖 |
-| 公式直接编辑 | 🟡 | 空公式插入、Tab 空槽、子式/字节级键入与退格、常用结构（分式/上下标/根式/矩阵/求和等）、结构选区与 copy/cut/paste、前缀补全与模板菜单已落地；完整清单、限制与命令见 [formula-nodes.md](formula-nodes.md) §3。补全浮层/图形菜单未做 |
-| 公式撤销 | ✅ | `document-undo`/`redo` 优先（连续键入合并）；公式自己的栈只作事务外的回落 |
-| 公式编辑事务 | 🟡 | 公式修改作为 `document-object-edit` 进命令的 document 事务；节点本身仍是原子 item |
+| 公式直接编辑 | 🟡 | 空公式插入、Tab 空槽、子式/字节级键入与退格、常用结构（分式/上下标/根式/矩阵/求和等）、结构选区与 copy/cut/paste、前缀补全与模板菜单已落地；公式键收在 `formula-editor-table`（2026-11-23），公式外不再占 Tab/M-f。完整清单、限制与命令见 [formula-nodes.md](formula-nodes.md) §3。补全浮层/图形菜单未做 |
+| 公式撤销 | ✅ | `document-undo`/`redo` 优先（连续键入按命令事务合并）；公式自己的栈只在没有 session 的回落路径里有效，不是第二条并行历史 |
+| 公式编辑事务 | 🟡 | surface 上公式修改走**节点写路径**（换节点 + document undo；旧对象退回编辑前）；没有 session 的预览/测试才走 object-edit 回落。每键仍换节点，提交粒度和整页失效尚未收口 |
 | 统一 document 模型 | ✅ | 顶层与块级都已收口（[UD1](archive/2026-11-UD1-unified-document.md) Stage 0–5，2026-11-05）：`document-position` = 路径 + 偏移，块/单元格可寻址；`.md` 默认树文档 + raw span 最小重写（未编辑区域逐字节保留）；聊天代码/表格是 block 节点，不再按属性反推；块/单元格可编辑、可撤销。残余：真实窗口的视觉基线（`visual-baseline` 的 12 张已随 chip 改动重建，2026-11-06） |
 | document 节点布局 | ✅ | `eikonal.typesetting` + `document-surface-pane`：盒/行/块、光标、选区、滚动、布局缓存、对象命中；样式按 annotation span 生效；txt/md/eik 默认主编辑区走 surface，line view 可一键回退 |
 | mode document 能力 / session | ✅ | Phase A–F 已接入：能力/操作白名单、`session-edit`、`document-surface-pane`、`text-mode`、`eikon-mode`/tree backend、Markdown 树 session 命令、主编辑区 surface；line view 保留 fallback |
@@ -237,7 +237,7 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
   重音/`sum`/`prod`/`int`/`sin` 等函数变模板并进第一个空槽，`C-c C-\` 符号名补全，
   `\alpha` 和 `...` 也认；普通方向键按子盒中心走子式；文档 undo 删掉插入的
   公式后编辑状态不再抓着缓存对象。
-  `check-formula-input` 249 项、`check-eikon-mode` 82 项、
+  `check-formula-input` 250 项、`check-formula-nodes` 47 项、`check-eikon-mode` 82 项、
   `check-eikon-surface` 23 项。真实 surface 会刷新带选区的公式（高亮不报错）；块内公式也走 object-edit，document undo/redo 保持公式对象身份。
   仍未做：符号补全浮层、图形模板调色板、
   矩阵/定界符向导、跨层的多父选区。键入/结构命令出错会回滚 undo/redo 并清掉半途状态；

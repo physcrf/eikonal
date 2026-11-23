@@ -157,6 +157,19 @@ builder document 用 `:BUILDER`，它的写入口会报 `DOCUMENT-IMMUTABLE-ERRO
                  :view-state (or view-state (make-view-state))
                  :read-only read-only))
 
+(defgeneric session-command-table-override (session)
+  (:documentation
+   "A command table this SESSION wants while its editing context is active.
+
+The document surface normally picks the table from the focused pane, its mode
+and the help/completion overlays.  A package that owns a transient editing
+context (math editing inside a formula is the first user) returns its table
+here; the focus target consults it before the mode table.  NIL means no
+override.  The table may be a designator or a table object.")
+  (:method ((session document-session))
+    (declare (ignore session))
+    nil))
+
 (defun make-buffer-document-session (buffer &key mode)
   "为 BUFFER 造一个 `:BUFFER` backend 的 session。
 

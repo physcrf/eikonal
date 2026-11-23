@@ -39,8 +39,10 @@
                (viewport-page-line-count pane))
             0)))
 (define-command-specializations (motion-table com-scroll-page)
-  (com-scroll-page-down (:direction :forward)  (:page-down))
-  (com-scroll-page-up   (:direction :backward) (:page-up)))
+  ;; COM-SCROLL-PAGE's lambda list is (DIRECTION), not (&key DIRECTION): the
+  ;; specialization passes the value positionally.
+  (com-scroll-page-down (:forward)  (:page-down))
+  (com-scroll-page-up   (:backward) (:page-up)))
 (bind-key 'motion-table '(:next) 'com-scroll-page-down)
 (bind-key 'motion-table '(:prior) 'com-scroll-page-up)
 

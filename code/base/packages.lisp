@@ -248,6 +248,7 @@
    #:session-parse
    #:session-serialize
    #:session-object-at
+   #:session-command-table-override
    #:ensure-document-operation
    #:document-operation-read-only-p
    #:document-view-state

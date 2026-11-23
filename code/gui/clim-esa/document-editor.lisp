@@ -184,6 +184,15 @@ text-run node is inserted.
   (:layouts
    (default editor)))
 
+(defun document-editor-command-table ()
+  "The command table DOCUMENT-EDITOR uses, or NIL when it is not loaded yet.
+
+A package that wants a transient table for an object inside a document surface
+inherits this one instead of guessing at its name or re-binding every document
+key.  NIL lets the caller fall back to GLOBAL-TABLE when the editor core is not
+present (headless package tests)."
+  (eikonal.clim:find-command-table 'document-editor :errorp nil))
+
 (defmethod document-surface-pane-of-frame ((frame document-editor))
   (document-editor-editor-pane frame))
 

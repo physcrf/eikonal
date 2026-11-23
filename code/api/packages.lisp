@@ -98,6 +98,7 @@
                 #:session-parse
                 #:session-serialize
                 #:session-object-at
+                #:session-command-table-override
                 #:ensure-document-operation
                 #:document-operation-read-only-p
                 #:document-view-state
@@ -328,6 +329,7 @@
                 #:editor-state-directory
                 #:open-path
                 #:document-surface-sync-command-table
+                #:document-editor-command-table
                 #:current-buffer
                 #:current-line-number
                 #:current-column
@@ -617,6 +619,8 @@
    #:session-undo
    #:session-redo
    #:session-object-at
+   #:session-command-table-override
+   #:document-editor-command-table
    #:make-view-state
    #:view-state-caret
    #:view-state-package-state

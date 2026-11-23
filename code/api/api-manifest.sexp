@@ -55,6 +55,8 @@
   session-undo
   session-redo
   session-object-at
+  session-command-table-override
+  document-editor-command-table
   make-view-state
   view-state-caret
   view-state-package-state

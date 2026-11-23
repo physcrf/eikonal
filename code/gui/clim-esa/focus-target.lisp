@@ -105,15 +105,25 @@ document-editor 有方法）。"
     (and class (typep frame class))))
 
 (defun %focus-target-editor-table (frame fallback)
-  "编辑区的表：命令表覆盖项 > session 模式表 > 可编辑/只读 surface 表。"
+  "编辑区的表：session 编辑上下文 > 命令表覆盖项 > session 模式表 > surface 表。
+
+公式这类“对象内部的临时编辑上下文”由 session 自己声明要哪张表（见
+SESSION-COMMAND-TABLE-OVERRIDE）；它比模式表更具体，必须在模式表之前问。"
   (let* ((pane (or (with-noted-errors ("%focus-target-editor-table:96") (main-surface-current-pane frame))
                    (with-noted-errors ("%focus-target-editor-table:97") (editor-window frame))))
          (session (and pane (document-surface-session pane)))
          (mode (and session (base:session-mode session)))
          (mode-table (and mode
                           (with-noted-errors ("%focus-target-editor-table:100")
-                            (base:mode-command-table mode)))))
-    (or (and (%focus-target-document-editor-p frame)
+                            (base:mode-command-table mode))))
+         (session-table
+           (and session
+                (with-noted-errors ("%focus-target-editor-table:session")
+                  (let ((override (base:session-command-table-override session)))
+                    (and override
+                         (eikonal.clim:find-command-table override :errorp nil)))))))
+    (or session-table
+        (and (%focus-target-document-editor-p frame)
              (with-noted-errors ("%focus-target-editor-table:101")
                (document-editor-command-table-override frame)))
         (and mode-table

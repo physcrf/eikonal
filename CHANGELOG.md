@@ -5,7 +5,17 @@
 
 ## 未发布
 
-（暂无）
+- **数学命令表作用域**（2026-11-23）：新增 `SESSION-COMMAND-TABLE-OVERRIDE`（稳定面）
+  与 `DOCUMENT-EDITOR-COMMAND-TABLE`（内部面）。焦点在公式里时，焦点解析先问
+  session 的覆盖表，返回 `EIKONAL.MATH` 的 `formula-editor-table`（继承
+  `document-editor`）；退出公式后覆盖消失，恢复普通文档键。
+  math 的 Tab/M-f/C-c C-* 键从 `global-table` 移进这张表：公式外不再被 math 命令
+  截走，也不再靠 eikon 的加载顺序覆盖。
+  API 导出 364 → 366（124 / 82 / 160），分层表 v17 → v19，签名基线
+  `E6BD03C5A7D97120`。
+- **修 `com-scroll-page` 特化的实参形态**（2026-11-23）：`com-scroll-page` 的
+  lambda list 是 `(direction)`，特化却写成 `(:direction :forward)`，冷编译会因
+  arity 警告失败。改成位置参数 `(:forward)` / `(:backward)`，冷构建恢复。
 
 ## 2026-11-23 — 0.8.0：GC1 行内对象批次、UD2 存储对偶、MI1 数学输入
 
