@@ -1,6 +1,6 @@
 # CP3 · 公式 presentation：source box → 子式 handle + accept
 
-> 状态：**in-progress**（2026-11-23，P0/P1 已落地；P2 wrap/replace 与算子标注待做）。接续
+> 状态：**in-progress**（2026-11-23，P0/P1/P2 已落地；算子 source box 待做）。接续
 > [CP1](../archive/2026-11-CP1-clim-presentation.md) 的 P3；CP2/CP2b 已完成。
 >
 > 依据：CP1 的 handle/kind/record 与 accept 已落地；`eikonal.math` 的公式已经有
@@ -102,23 +102,32 @@
 - `formula-operator` 的 source path 还没有标注，当前只出
   `:formula-subexpression`；按设计留给 CP3b，不假装有算子记录。
 
-### 5.3 验证
+### 5.3 P2（已完成）
 
-- `check-formula-presentation` 14/14，`@@@ FORMULA-PRESENTATION-OK`：
+- `formula-wrap`（frac/sup/sub/sqrt）与 `formula-replace`：用 `with-formula-edit
+  :in-place` 提交表达式，命令自己开 document 事务，并把事务 owner 设为当前 session；
+  直接调用也能被 `session-undo` 撤回。
+- 键盘 accept：对象内部 kind 支持 `文档路径:子式路径`（如 `1:0.0`）；公式整体仍可
+  只输 `1`。`%accept-resolve-typed` 对 object-internal kind 走新解析。
+
+### 5.4 验证
+
+- `check-formula-presentation` 19/19，`@@@ FORMULA-PRESENTATION-OK`：
   公式整体 1 条 `:math-formula`；4 条子式 `(0) (0 0) (0 1) (1)`；
   handle 全部解析；kind/type/object-internal 正确；子盒几何在公式盒内；
   路径 `(0)` 的值是 `(+ x 1)`；`formula-copy` 进 kill ring。
 - 真实窗口：公式 `before (frac (+ x 1) y)` 画成公式；点分子段
   `presentation-accept-click` 返回 `:formula-subexpression` handle，internal path `(0)`；
-  `formula-describe` 显示「子式 0: (+ EIKONAL.MATH::X 1)」；截图确认。
+  `formula-describe` 显示「子式 0: (+ EIKONAL.MATH::X 1)」；`formula-wrap sqrt`
+  后分子变成 `(SQRT (+ x 1))`，`session-undo` 恢复；`formula-replace "(* 2 x)"`
+  后分子变成 `(* 2 x)`，再 undo 恢复；截图确认。
 - `make check` / `./dev/check-all.sh --full` 均 `CHECK-ALL-OK`；
   `check-presentation` 48、`check-structured-presentation` 31、`check-block-fold` 12 仍绿；
   math 侧 `check-formula-inline` 9/9、`check-math-objects` 70/70。
 
-### 5.4 遗留（CP3b）
+### 5.5 遗留（CP3c）
 
-- `formula-wrap` / `formula-replace`（需要复用 `with-formula-edit` /
-  `formula-commit-object-edit` 的 document 事务与 undo）。
-- `formula-operator` 的 source box 标注。
-- M-x 键盘接受子式（当前点击可用；键盘路径仍只指 document path）。
+- `formula-operator` 的 source box 标注：现有 `ANNOTATE-FORMULA-SOURCE-BOXES`
+  只标参数，算子字形没有独立 `BOX-SOURCE`；本窗口没有动 `formula.lisp` 的 WIP，
+  所以 `formula-operator` 类型已登记但还没有记录。
 - `check-formula-presentation` 按现行政策手动跑，未进 8 条核心名单。

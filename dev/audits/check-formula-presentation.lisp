@@ -9,6 +9,7 @@
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.editor" :silent t)
   (ql:quickload "eikonal.math" :silent t)
+  (ql:quickload "eikonal.eikon" :silent t)
   (ql:quickload "eikonal.clim.raster-image" :silent t))
 
 (defun make-formula-document ()
@@ -103,7 +104,7 @@
                       (and (<= fx1 (third s)) (<= (fifth s) fx2)
                            (<= fy1 (fourth s)) (<= (sixth s) fy2)))
                     sub-segments)))
-    (check "当前没有 :formula-operator source box（CP3b）"
+    (check "当前没有 :formula-operator source box（CP3c）"
            (zerop (length operator-segments)))
     (check "子式路径 (0) 的值是 (+ x 1)"
            (let ((handle (second (find-if
@@ -137,6 +138,58 @@
                                 (aref (eikonal.typesetting:layout-lines layout) 0)))))
              (and box (typep (eikonal.editor.base::typeset-object-box-object box)
                              'eikonal.math:formula))))))
+
+;; ---------------------------------------------------------------------------
+;; P2：wrap / replace / undo（headless session）
+;; ---------------------------------------------------------------------------
+
+(let* ((document (make-formula-document))
+       (session (eikonal.base:make-document-session
+                 document :backend :tree
+                 :mode (eikonal.base:find-mode "eikon-mode")))
+       (node (eikonal.document:document-node-at document 1))
+       (formula (eikonal.document:node-object node))
+       (path '(0))
+       (before (eikonal.math:formula-expression formula))
+       (current-formula (lambda ()
+                          (eikonal.document:node-object
+                           (eikonal.document:document-node-at document 1))))
+       (wrapped (eikonal.math::formula-presentation-new-expression
+                 formula path :sqrt)))
+  (check "wrap 计算出的新表达式在分子处是 (sqrt (+ x 1))"
+         (let ((numerator (second wrapped)))
+           (and (consp numerator)
+                (string= "SQRT" (symbol-name (first numerator))))))
+  (eikonal.math::formula-presentation-commit nil formula path wrapped
+                                             :session session)
+  (let ((after (eikonal.math:formula-expression (funcall current-formula))))
+    (check "wrap 已写进公式对象"
+           (and (consp after)
+                (string= "SQRT" (symbol-name (first (second after))))))
+    (check "wrap 一个事务能被 session-undo 撤销"
+           (progn
+             (eikonal.api:session-undo session)
+             (equal before
+                    (eikonal.math:formula-expression
+                     (funcall current-formula))))))
+  (let* ((formula (funcall current-formula))
+         (package (eikonal.math::formula-expression-package formula path))
+         (value (let ((*package* package)) (read-from-string "(* 2 x)")))
+         (replaced (eikonal.math::formula-path-replace
+                    (eikonal.math:formula-expression formula) path value)))
+    (eikonal.math::formula-presentation-commit nil formula path replaced
+                                               :session session)
+    (check "replace 已写进公式对象"
+           (let ((after (eikonal.math:formula-expression
+                         (funcall current-formula))))
+             (and (consp after)
+                  (string= "*" (symbol-name (first (second after)))))))
+    (check "replace 能被 session-undo 撤销"
+           (progn
+             (eikonal.api:session-undo session)
+             (equal before
+                    (eikonal.math:formula-expression
+                     (funcall current-formula)))))))
 
 (report-audit :label "formula presentation 检查")
 (if (zerop *failures*)

@@ -197,6 +197,65 @@ CLIM's default hover highlight is suppressed for node types (see GUI-COMMANDS)."
     (finish-output stream)
     (ignore-errors (mini:show-minibuffer-prompt line :pane stream))))
 
+(defun %parse-internal-path-string (text)
+  "把 "0.0" / "0/0" 读成公式内部路径列表；空串 NIL。"
+  (when (and text (plusp (length text)))
+    (let ((parts (remove "" (uiop:split-string text :separator '(#\. #\/))
+                         :test #'string=)))
+      (when parts
+        (mapcar (lambda (part)
+                  (or (parse-integer part :junk-allowed t)
+                      (error "读不出子式路径 ~a。" text)))
+                parts)))))
+
+(defun %accept-object-internal-handle (document text kind)
+  "对象内部 kind 的键盘路径：DOCPATH:INTERNAL，如 1:0.0。
+
+返回 (values HANDLE MESSAGE)。公式整体仍可只输 DOCPATH。"
+  (let ((colon (position #\: text)))
+    (cond
+      ((null colon)
+       (if (eq kind :math-formula)
+           (values (presentation-handle-at-layout-path
+                    document (parse-presentation-path-string text) kind)
+                   nil)
+           (values nil "子式路径要写成 文档路径:子式路径，如 1:0.0。")))
+      (t
+       (let* ((document-path (parse-presentation-path-string
+                              (subseq text 0 colon)))
+              (internal (ignore-errors
+                         (%parse-internal-path-string
+                          (subseq text (1+ colon)))))
+              (node (and document-path
+                         (eikonal.document:document-node-at-path
+                          document document-path))))
+         (cond
+           ((or (null node)
+                (not (eq (eikonal.document:node-kind node) :inline-object)))
+            (values nil (format nil "路径 ~a 不是行内对象。" text)))
+           ((and (eq kind :math-formula) (null internal))
+            (values (eikonal.presentation:make-presentation-handle
+                     document document-path
+                     (eikonal.presentation:document-presentation-revision document)
+                     :math-formula)
+                    nil))
+           ((null internal)
+            (values nil "缺少子式路径。"))
+           (t
+            (let* ((object (eikonal.document:node-object node))
+                   (actual (eikonal.presentation:inline-object-sub-box-presentation-kind
+                            object internal)))
+              (if (and actual
+                       (eikonal.presentation:presentation-kind-subtype-p actual kind))
+                  (values (eikonal.presentation:make-presentation-handle
+                           document document-path
+                           (eikonal.presentation:document-presentation-revision document)
+                           actual :parameters (list :internal-path internal))
+                          nil)
+                  (values nil (format nil "子式 ~a 不是 ~a。"
+                                      (subseq text (1+ colon))
+                                      (presentation-kind-label kind))))))))))))
+
 (defun %accept-handle-for-path (document path kind)
   "A handle for PATH when its node is accepted by KIND, else NIL."
   (presentation-handle-at-layout-path document path kind))
@@ -214,41 +273,40 @@ CLIM's default hover highlight is suppressed for node types (see GUI-COMMANDS)."
     (cond
       ((null document)
        (values nil "这一块还没有文档，没法取对象。"))
-      ;; Empty input with exactly one candidate: picking it is unambiguous, and
-      ;; the usual case (one block under the pointer) should not require typing.
       ((zerop (length text))
        (cond ((= 1 (length candidates)) (values (first candidates) nil))
              ((null candidates) (values nil "没有候选对象；请点一个或输入路径。"))
              (t (values nil (format nil "有 ~d 个候选；请输入路径或名字。"
                                     (length candidates))))))
       (t
-       (let ((path (parse-presentation-path-string text)))
-         (cond
-           (path
-            (let ((handle (%accept-handle-for-path document path kind)))
-              (if handle
-                  (values handle nil)
-                  (values nil (format nil "路径 ~a 不是 ~a。"
-                                      text (presentation-kind-label kind))))))
-           ;; A kind name picks the one candidate of that kind (HEADING, BLOCK,
-           ;; TABLE-CELL, ...); ambiguous names are refused instead of guessed.
-           ((eikonal.presentation:presentation-kind-for-type
-             (intern (string-upcase text) :keyword))
-            (let* ((wanted (eikonal.presentation:presentation-kind-for-type
-                            (intern (string-upcase text) :keyword)))
-                   (matching
-                     (remove-if-not
-                      (lambda (handle)
-                        (eikonal.presentation:presentation-kind-subtype-p
-                         (eikonal.presentation:presentation-handle-kind handle)
-                         wanted))
-                      candidates)))
-              (cond ((= 1 (length matching)) (values (first matching) nil))
-                    ((null matching) (values nil (format nil "没有 ~a 候选。" text)))
-                    (t (values nil (format nil "有 ~d 个 ~a 候选；请输入路径。"
-                                           (length matching) text))))))
-           (t
-            (values nil (format nil "读不出 ~a：输入路径（如 1.0）或类型名。" text)))))))))
+       (if (eikonal.presentation:presentation-kind-object-internal-p kind)
+           (%accept-object-internal-handle document text kind)
+           (let ((path (parse-presentation-path-string text)))
+             (cond
+               (path
+                (let ((handle (%accept-handle-for-path document path kind)))
+                  (if handle
+                      (values handle nil)
+                      (values nil (format nil "路径 ~a 不是 ~a。"
+                                          text (presentation-kind-label kind))))))
+               ((eikonal.presentation:presentation-kind-for-type
+                 (intern (string-upcase text) :keyword))
+                (let* ((wanted (eikonal.presentation:presentation-kind-for-type
+                                (intern (string-upcase text) :keyword)))
+                       (matching
+                         (remove-if-not
+                          (lambda (handle)
+                            (eikonal.presentation:presentation-kind-subtype-p
+                             (eikonal.presentation:presentation-handle-kind handle)
+                             wanted))
+                          candidates)))
+                  (cond ((= 1 (length matching)) (values (first matching) nil))
+                        ((null matching) (values nil (format nil "没有 ~a 候选。" text)))
+                        (t (values nil (format nil "有 ~d 个 ~a 候选；请输入路径。"
+                                               (length matching) text))))))
+               (t
+                (values nil (format nil "读不出 ~a：输入路径（如 1.0）或类型名。"
+                                    text))))))))))
 
 (defun accept-presentation (pane kind &key (prompt nil))
   "Wait for the next accepted presentation on PANE; return (values HANDLE CANCELLED).

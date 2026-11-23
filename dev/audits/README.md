@@ -59,8 +59,9 @@ sbcl --non-interactive --load dev/audits/check-structured-presentation.lisp
 sbcl --non-interactive --load dev/audits/check-block-fold.lisp
 ```
 
-- `check-formula-presentation`（CP3 P0/P1）：公式 source box 的 presentation 记录、
-  子式 internal path、handle/kind/type、公式盒几何、formula-copy；算子标注未做（CP3b）。
+- `check-formula-presentation`（CP3 P0/P1/P2）：公式 source box 的 presentation 记录、
+  子式 internal path、handle/kind/type、公式盒几何、formula-copy、wrap/replace 与
+  session-undo；算子标注未做（CP3c）。
   手动跑：
 
 ```sh

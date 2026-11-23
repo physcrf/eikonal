@@ -84,8 +84,9 @@
 
 ### 当前任务
 
-**CP3（in-progress，P0/P1）**：公式 presentation —— source box → 子式 handle +
-点击 accept、formula-describe/copy 已落地；wrap/replace 与算子标注留给 CP3b。
+**CP3（in-progress，P0/P1/P2）**：公式 presentation —— source box → 子式 handle +
+点击/键盘 accept、formula-describe/copy、wrap/replace（含 undo）已落地；算子标注
+留给 CP3c。
 范围与风险见 [tasks/CP3-formula-presentation.md](tasks/CP3-formula-presentation.md)。
 
 ### 最近任务（均已归档）
