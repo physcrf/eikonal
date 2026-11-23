@@ -5,6 +5,11 @@
 
 ## 未发布
 
+- **公式选区可提升为文档选区**（2026-11-23）：`VIEW-STATE-SELECTION` 从 private
+  升为稳定面；math 新增 M-x `formula-select-document-range`，把当前结构选区设成
+  带内部坐标的 document selection，后续 C-c C-w 走内部裁剪。
+- API 导出 373 → 374（132 / 82 / 160），分层表 v26，基线
+  `489ADF6A60859830`。
 - **内部坐标 copy 裁剪**（2026-11-23）：`INLINE-OBJECT-COPY-OBJECT` 增加可选
   `internal-start/internal-end`；文档 copy 在同一行内对象的内部 range 上把坐标
   交给对象裁剪（字符范围返回字符串），否则仍走整节点 fragment。公式实现解码

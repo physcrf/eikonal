@@ -60,6 +60,7 @@
   make-view-state
   view-state-caret
   view-state-package-state
+  view-state-selection
   view-document-session
   document-operation-not-allowed
   define-command

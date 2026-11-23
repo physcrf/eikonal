@@ -15,7 +15,7 @@
 
 (cl:in-package #:eikonal.api)
 
-(defparameter +api-surface-version+ 25
+(defparameter +api-surface-version+ 26
   "分层表的版本；重新归类或增删条目时 +1。")
 
 
@@ -32,6 +32,9 @@ representation.")
 CORE treats it as an ordered integer vector and does not interpret its
 segments; an inline object (a formula) does.  NIL means the position is just
 node + character offset.")
+
+(setf (documentation 'view-state-selection 'function)
+      "The document selection range of a VIEW-STATE, or NIL when there is none.")
 
 (defparameter *api-surface*
   '((:stable
@@ -71,6 +74,7 @@ node + character offset.")
      SET-BUFFER-MODE SET-FACE-ATTRIBUTE THEME-FACE-INK THEME-FACE-TEXT-STYLE
      UNREGISTER-DOCUMENT-OBJECT-KIND UNREGISTER-INLINE-RESOLVER
      USER-COMMAND-P VIEW-STATE-CARET VIEW-STATE-PACKAGE-STATE
+     VIEW-STATE-SELECTION
      WRITE-DOCUMENT-TO-STREAM
      EVAL-FORM EVAL-STRING EVAL-BATCH EVAL-RESULT-PLIST EVAL-RESULT-SUMMARY
      BUFFER-PACKAGE BUFFER-CHARACTER-OFFSET MODE-EVALUATE MODE-DEFUN-BOUNDS
@@ -212,7 +216,7 @@ node + character offset.")
     TEXT-DOCUMENT-HAS-OBJECTS-P TEXT-MODE TREE-DOCUMENT-COMPARABLE-FORM
     TREE-DOCUMENT-FORMAT-P TREE-DOCUMENT-LOAD TREE-DOCUMENT-MODIFIED-P
     TREE-DOCUMENT-NOTE-SAVED TREE-DOCUMENT-SAVE-AS TREE-DOCUMENT-SAVED-FORM
-    VIEW-STATE-MARK VIEW-STATE-SCROLL VIEW-STATE-SELECTION WITH-DOCUMENT-EDIT))
+    VIEW-STATE-MARK VIEW-STATE-SCROLL WITH-DOCUMENT-EDIT))
   "eikonal.api 的符号分层。键是 :STABLE / :EXPERIMENTAL / :INTERNAL / :PRIVATE。
   :PRIVATE 是不再导出的历史出口：仍在镜像里，但没有任何消费者，也不承诺。")
 
