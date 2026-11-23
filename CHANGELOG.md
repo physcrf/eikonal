@@ -5,6 +5,10 @@
 
 ## 未发布
 
+- **内部坐标 copy 裁剪**（2026-11-23）：`INLINE-OBJECT-COPY-OBJECT` 增加可选
+  `internal-start/internal-end`；文档 copy 在同一行内对象的内部 range 上把坐标
+  交给对象裁剪（字符范围返回字符串），否则仍走整节点 fragment。公式实现解码
+  internal 向量并直接取子串。签名基线更新为 `962BCB79225D3824`（导出数仍 373）。
 - **焦点 Esc 钩子进 API**（2026-11-23）：`REGISTER-FOCUS-ESCAPE-HANDLER` 成为稳定
   面；math 不再直接引用 `eikonal.editor.base`，源码只剩 `eikonal.api` + `eikonal.clim`
   的公共依赖。

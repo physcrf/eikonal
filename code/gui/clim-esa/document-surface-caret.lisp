@@ -238,9 +238,35 @@ GUI 以前自己算扁平偏移/行列；undo/redo 等非 GUI 路径不会经过
     (when (and session range (not (eikonal.document:range-empty-p range)))
       (base:ensure-document-operation session :copy)
       (let* ((document (base:session-document session))
-             (fragment (eikonal.document:document-fragment
-                        document
-                        (%document-surface-normalize-range document range))))
-        (base:kill-ring-push fragment)
-        fragment))))
+             (normalized (%document-surface-normalize-range document range))
+             (start (eikonal.document:document-range-start normalized))
+             (end (eikonal.document:document-range-end normalized))
+             (start-internal (eikonal.document:document-position-internal start))
+             (end-internal (eikonal.document:document-position-internal end)))
+        ;; A selection inside one inline object may have internal endpoints even
+        ;; though the document nodes only see "the whole object".  Ask the object
+        ;; to clip; a string goes to the ring as text, a value as a node fragment.
+        (when (and start-internal end-internal
+                   (= (eikonal.document:document-position-index start)
+                      (eikonal.document:document-position-index end)))
+          (let* ((index (eikonal.document:document-position-index start))
+                 (node (eikonal.document:document-node-at document index))
+                 (object (and (eq (eikonal.document:node-kind node)
+                                  :inline-object)
+                              (eikonal.document:node-object node)))
+                 (copy (and object
+                            (inline-object-copy-object
+                             object start-internal end-internal))))
+            (cond
+              ((stringp copy)
+               (base:kill-ring-push copy)
+               (return-from document-surface-copy (base:kill-ring-current)))
+              (copy
+               (base:kill-ring-push
+                (eikonal.document:make-document-fragment
+                 :nodes (list (eikonal.document:make-inline-object copy))))
+               (return-from document-surface-copy (base:kill-ring-current))))))
+        (let ((fragment (eikonal.document:document-fragment document normalized)))
+          (base:kill-ring-push fragment)
+          fragment)))))
 

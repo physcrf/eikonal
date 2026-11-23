@@ -88,6 +88,7 @@
    ;; index plus an offset inside that node's text run.
    #:document-position
    #:document-position-index
+   #:document-position-internal
    #:document-position-offset
    ;; UD1 Stage 1: a position is a path (child-index chain) plus an offset.
    #:document-position-path

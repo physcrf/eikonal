@@ -3,16 +3,20 @@
 ;;; ratchet.
 (cl:in-package #:eikonal.editor.base)
 
-(defgeneric inline-object-copy-object (object)
+(defgeneric inline-object-copy-object (object &optional internal-start internal-end)
   (:documentation
    "The value a document-level copy should put on the kill ring, or NIL.
+
+INTERNAL-START/INTERNAL-END are the range's object-internal coordinates when the
+document selection lies inside one inline object; an object that understands
+them clips the selection directly instead of consulting its current view state.
 
 A structural selection returns a fresh object; the document wraps it in a
 one-node fragment.  A character selection may return a STRING, which the
 document pushes as text.  NIL means \"copy the whole node\" as before.  An
 object returned here must not be the one in the document: a copy is a new value,
 not an alias.")
-  (:method ((object t))
-    (declare (ignore object))
+  (:method ((object t) &optional internal-start internal-end)
+    (declare (ignore object internal-start internal-end))
     nil))
 
