@@ -5,6 +5,11 @@
 
 ## 未发布
 
+- **混合选区的公式侧高亮**（2026-11-23）：新增稳定面
+  `INLINE-OBJECT-SELECT-INTERNAL`。Shift+click 进公式时，文档把内部端点同步给
+  公式状态（prefix/suffix/cell），公式画自己那一段；文档只铺普通文本段。
+- API 导出 375 → 376（134 / 82 / 160），分层表 v28，基线
+  `54B7B994526E92C5`。
 - **Shift+click 进公式内部**（2026-11-23）：新增稳定面
   `INLINE-OBJECT-POSITION-AT`，把行内对象的局部像素映射成对象内部坐标；文档
   Shift+click 命中公式时，把该坐标放进 document position 的 internal 槽，供

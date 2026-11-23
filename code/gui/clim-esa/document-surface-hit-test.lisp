@@ -218,6 +218,17 @@
                            (internal (and object
                                           (inline-object-position-at
                                            object local-x local-y pane))))
+                      (when (and object internal)
+                        (let* ((mark (document-surface-mark pane))
+                               (mark-index (and mark
+                                                (eikonal.document:document-position-index mark)))
+                               (side (cond ((and mark-index (< mark-index index))
+                                            :prefix)
+                                           ((and mark-index (> mark-index index))
+                                            :suffix)
+                                           (t :cell))))
+                          (inline-object-select-internal
+                           object pane internal side)))
                       (document-surface-set-caret
                        pane (eikonal.document:make-document-position
                              index 0 internal)))

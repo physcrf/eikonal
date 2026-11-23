@@ -213,6 +213,7 @@
   inline-object-click
   inline-object-copy-object
   inline-object-position-at
+  inline-object-select-internal
   inline-object-insert-character
   inline-object-newline
   inline-object-delete

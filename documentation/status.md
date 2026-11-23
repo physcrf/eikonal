@@ -30,7 +30,7 @@
 [CHANGELOG.md](../CHANGELOG.md)。
 
 - 版本：核心（含内置主题、`eikonal.typesetting`、`eikonal.utilities.print-items`）
-  `0.8.0`；九个包 `0.8.0`；运行时 API 15，分层表 v27（375 个导出 = 133 / 82 / 160）。
+  `0.8.0`；九个包 `0.8.0`；运行时 API 15，分层表 v28（376 个导出 = 134 / 82 / 160）。
 - 门禁：**151/151，`--full`，343s（2026-11-23 09:04:59–09:10:42），0 失败 1 重跑**；
   日常回归门 `make check`（`--quick`，21 个审计）2026-11-22 实测 **57s**（20:18:56–20:19:53）。
   `--core` 白名单 120/151，**170–173s**；`--core --fast` 跳过 11 个慢/边缘审计，**140 项 / 131s**
@@ -293,7 +293,7 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
 
 ### 3.3 包与运行时
 
-- `eikonal.api` 是插件入口，运行时 API **15**；当前 **375** 导出 = stable 133 /
+- `eikonal.api` 是插件入口，运行时 API **15**；当前 **376** 导出 = stable 134 /
   experimental 82 / internal 160，另有 **159** 个 `:private` 不导出。`api-manifest.sexp`
   是唯一手写来源，`packages.lisp` 的 `:export` 由它生成，`check-api-surface` 对账；
   规则与版本史见 [api-stability.md](api-stability.md)。九个包清单统一要求 API 13。
@@ -389,7 +389,7 @@ make workspace                          # 另跑 harness 全量伞（162 核心 
   编辑面 Q3 已拆到 [editing-roadmap.md](editing-roadmap.md)；G3s 的 CLIM 增量重画
   spike 在 Q2-A2 之后。
 - **不排期**：LSP、严格乱序 undo、HTTP 归档/签名；需要时单独立项。
-- **API 面**：`eikonal.api` 导出 375 个符号（133 / 82 / 160，见
+- **API 面**：`eikonal.api` 导出 376 个符号（134 / 82 / 160，见
   [api-stability.md](api-stability.md)），另有 159 个 `:private` 不导出；运行时 API **15**。
 
 ## 5. 相关文档

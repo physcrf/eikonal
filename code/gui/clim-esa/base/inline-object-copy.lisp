@@ -32,3 +32,16 @@ can end inside a formula while the rest of the document stays ordinary text.")
   (:method ((object t) x y &optional stream)
     (declare (ignore object x y stream))
     nil))
+
+(defgeneric inline-object-select-internal (object pane internal side)
+  (:documentation
+   "Mirror a mixed document selection's object endpoint into OBJECT.
+
+SIDE is :PREFIX when the document selection starts before OBJECT and ends at
+INTERNAL, :SUFFIX when it starts at INTERNAL and continues after OBJECT, and
+:CELL when both endpoints are inside.  The object updates its own selection
+state so it can draw the formula-side highlight; the document keeps the
+authoritative range.")
+  (:method ((object t) pane internal side)
+    (declare (ignore object pane internal side))
+    nil))
