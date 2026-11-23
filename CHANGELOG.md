@@ -125,6 +125,13 @@
   `*PRESENTATION-DOCUMENT*` 把 `T` 当 document 的绑定错误。`check-structured-presentation`
   31 项；Markdown tree/spans/rewrite/table/markdown 测试 67/176/49/42/49 全绿。
 
+- **CP2b：heading/list-item 折叠**（2026-11-23）：折叠状态放 view state
+  （`eikonal.fold:fold-state`，默认全展开），不写 document、不进 undo。heading 折到
+  下一个同级/更高级标题前，list-item 折到下一个同级/更外层块前；`typeset-document`
+  用动态绑定的 hidden 谓词/指纹跳过隐藏段落，版面缓存按指纹失效。光标落进隐藏区时自动
+  展开；`C-c TAB` 切换，M-x 有 `block-toggle-fold`/`block-fold-all`/`block-unfold-all`，
+  折叠块右侧画 `…`。`check-block-fold` 12 项。
+
 ## 2026-11-23 — 0.8.0：GC1 行内对象批次、UD2 存储对偶、MI1 数学输入
 
 0.8.0 发布说明见 [documentation/releases/0.8.0.md](documentation/releases/0.8.0.md)。

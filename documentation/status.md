@@ -43,9 +43,11 @@
   structured text 细分 list-item/code-block/quote/link，落地标题升降、列表缩进、块移动、
   代码语言、表格行列/排序、link-open，并修 Markdown 属性编辑/围栏代码的写回。
   `check-presentation` 48 项、`check-structured-presentation` 31 项（均手动）；
-  Markdown 写回测试 49 项；quick/full 均 `CHECK-ALL-OK`。归档见
-  [archive/2026-11-CP1-clim-presentation.md](archive/2026-11-CP1-clim-presentation.md)、
-  [archive/2026-11-CP2-structured-text.md](archive/2026-11-CP2-structured-text.md)。
+  Markdown 写回测试 49 项；quick/full 均 `CHECK-ALL-OK`。CP2b 已补 heading/list-item
+  折叠（view-state + layout 跳过 + 光标自动展开 + `C-c TAB`），`check-block-fold` 12 项。
+  归档见 [archive/2026-11-CP1-clim-presentation.md](archive/2026-11-CP1-clim-presentation.md)、
+  [archive/2026-11-CP2-structured-text.md](archive/2026-11-CP2-structured-text.md)、
+  [archive/2026-11-CP2b-block-fold.md](archive/2026-11-CP2b-block-fold.md)。
 - UD2（2026-11-22）：`check-document-shape`（32 项）仍在核心门禁；旧
   `check-eikon-roundtrip` 已退役（包侧 codec 测试保留）；`code/gui` 里 `tree-document`
   的命中 69 → 35（剩下是开窗/存盘/投影边界）；`write-document-to-stream` 的页面投影

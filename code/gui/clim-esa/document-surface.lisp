@@ -75,6 +75,8 @@ text-run 内偏移；OBJECT 是行内对象；BLOCK 的 ASCENT 是整块高度�
    (layout-line-break :initform :none)
    (layout-justify :initform :none)
    (layout-cjk-spacing :initform :none)
+   ;; 折叠状态指纹：隐藏了哪些顶层节点。切折叠只改这个槽 + 版面缓存键，不改文档。
+   (layout-hidden-key :initform :none)
    (typeset-metrics :initform nil)
    (content-height :initform 0 :accessor document-surface-content-height)
    ;; 聊天等专用外观的绘制钩子：正文之前画背景（气泡/卡片/表格框），正文之后画

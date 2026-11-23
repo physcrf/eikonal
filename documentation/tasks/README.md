@@ -50,12 +50,14 @@ file-size 棘轮恢复、full 当时 146/146（307s，0 重跑）；归档前 qu
 [eikonal.math/docs/math-editing-roadmap.md](../../../eikonal.math/docs/math-editing-roadmap.md)
 的 P4。
 
-**当前队列：空**。CP2（结构化文本 presentation + 编辑命令）已于 2026-11-23 归档：
-heading/list-item/code-block/quote/link 类型，标题升降、列表缩进、块移动、代码语言、
-表格插删行/列与排序、link-open，以及 Markdown 属性编辑写回。见
-[../archive/2026-11-CP2-structured-text.md](../archive/2026-11-CP2-structured-text.md)。
-P3 折叠拆到后续 CP2b，公式 presentation 仍是 CP3。GC1 / UD2 / MI1 都已归档；新任务按
-§0 的流程新建文件并回填下表；一次只让一个窗口改它拥有的文件。
+**当前队列：空**。CP2b（结构化文本折叠）已于 2026-11-23 归档：heading/list-item 的
+view-state 折叠、layout 跳过隐藏节点、光标自动展开、`C-c TAB`/M-x 与 `…` 标记；见
+[../archive/2026-11-CP2b-block-fold.md](../archive/2026-11-CP2b-block-fold.md)。CP2 与
+CP1 都已归档；公式 presentation 仍是后续 CP3。GC1 / UD2 / MI1 都已归档；新任务按 §0
+的流程新建文件并回填下表；一次只让一个窗口改它拥有的文件。
+
+CP2b（结构化文本折叠）已于 2026-11-23 归档：heading/list-item 折叠、layout 跳过、
+光标自动展开、`C-c TAB` 与 `…` 标记；`check-block-fold` 12 项，真实窗口验证。
 
 CP2（结构化文本 presentation）已于 2026-11-23 归档：P0–P2 的类型/命令/Markdown 写回
 落地，`check-structured-presentation` 31 项，真实窗口验证标题/列表/代码语言/表格/link；

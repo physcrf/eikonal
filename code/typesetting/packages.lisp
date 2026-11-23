@@ -32,6 +32,8 @@
    #:fixed-metrics #:make-fixed-metrics #:fixed-metrics-p
    #:advances-for-string
    ;; 引擎
+   #:*typeset-hidden-node-p*
+   #:*typeset-hidden-key*
    #:typeset-document #:typeset-node #:typeset-paragraph
    #:*soft-wrap-p*
    #:typeset-context #:typeset-context-metrics #:typeset-context-width

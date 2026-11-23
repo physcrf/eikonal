@@ -130,8 +130,9 @@ heading/list-item 的 fold 需要 editor view state + layout 跳过子块；另�
 
 ### 5.3 遗留
 
-- **P3 折叠**：heading/list-item 的 fold 需要 editor view state + layout 跳过子块，
-  按本文件 §2 拆到后续 CP2b；本窗口没有改排版模型。
+- **P3 折叠**：heading/list-item 的 fold 已由 CP2b 落地（view-state 状态、layout 跳过
+  隐藏节点、光标自动展开、`C-c TAB`），见
+  [2026-11-CP2b-block-fold.md](2026-11-CP2b-block-fold.md)。
 - **P4 文档收口（2026-11-23 补）**：`status.md` §0 与 `CHANGELOG.md`「未发布」已补
   CP1/CP2 条目。
 - `check-structured-presentation` 按现行政策手动跑，未进 8 条核心名单。

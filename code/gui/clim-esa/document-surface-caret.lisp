@@ -165,6 +165,11 @@ GUI 以前自己算扁平偏移/行列；undo/redo 等非 GUI 路径不会经过
                        (canonical-document-position document position)
                        position)))
     (when state
+      ;; 光标不能落进折叠隐藏的块：先展开覆盖它的折叠（只改 view state），
+      ;; 版面缓存跟着失效，下一次 display 重新排。
+      (when (and document position
+                 (block-fold-unfold-position session position))
+        (document-surface-invalidate-layout pane))
       (setf (document-surface-caret-affinity pane) nil
             (base:view-state-caret state) position)
       (%document-surface-sync-buffer-point session position)

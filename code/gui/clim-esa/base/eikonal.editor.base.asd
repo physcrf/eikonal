@@ -2,6 +2,8 @@
   :license "BSD"
   :depends-on ("eikonal.clim"
                "eikonal.base"
+               ;; 折叠状态机制（纯 CL）：编辑器折叠 heading/list-item 的 view state。
+               "eikonal.fold"
                ;; Node -> presentation projection (handles/kinds, CLIM-free).
                "eikonal.presentation"
                "eikonal.typesetting"
@@ -59,6 +61,8 @@
                (:file "block-presentation")
                (:file "ui-scale")
                (:file "with-current-cursor")
+               ;; 结构化文本折叠的纯逻辑：状态/隐藏范围/layout 谓词（无 CLIM）。
+               (:file "block-fold")
                (:file "cursor-visibility")
                ;; Command tables
                (:file "macros")

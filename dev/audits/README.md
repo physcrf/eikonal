@@ -52,6 +52,13 @@ sbcl --non-interactive --load dev/audits/check-presentation.lisp
 sbcl --non-interactive --load dev/audits/check-structured-presentation.lisp
 ```
 
+- `check-block-fold`（CP2b）：heading/list-item 折叠的 view-state 状态、隐藏范围、
+  layout 行数、文档字节不变、光标自动展开。手动跑：
+
+```sh
+sbcl --non-interactive --load dev/audits/check-block-fold.lisp
+```
+
 ## 跨仓审计（不在核心门禁）
 
 `make packages` 仍调用这三个，它们不属于上面的 8 条：

@@ -188,6 +188,23 @@ BASE 是这段首节点在**整个 document** 里的下标。少了它，在上�
     (incf (box-x line) dx))
   line)
 
+(defvar *typeset-hidden-node-p* nil
+  "排版时跳过哪些顶层节点（折叠用）。NIL = 不隐藏；编辑器在调用类型排版前绑定。")
+
+(defvar *typeset-hidden-key* nil
+  "隐藏集合的版面缓存指纹；与 *TYPESET-HIDDEN-NODE-P* 一起由编辑器绑定。")
+
+(defun %hidden-paragraph-p (paragraph nodes hidden-node-p)
+  "PARAGRAPH 是否整体落在折叠隐藏区。
+
+空段落拿它开头的 line-break 节点问；普通段落问第一个节点。调用方已经保证
+HIDDEN-NODE-P 非空。"
+  (if (typep paragraph 'empty-paragraph)
+      (let ((index (empty-paragraph-index paragraph)))
+        (and (< index (length nodes))
+             (funcall hidden-node-p (nth index nodes))))
+      (funcall hidden-node-p (first paragraph))))
+
 (defun %typeset-document (document metrics width style-context line-break justify
                                   cjk-spacing annotations boundaries old
                                   paragraph-style)
@@ -199,6 +216,12 @@ BASE 是这段首节点在**整个 document** 里的下标。少了它，在上�
                              (getf (doc:node-attributes node) :message))
                            nodes))))
          (paragraphs (%paragraphs nodes))
+         (paragraphs (if *typeset-hidden-node-p*
+                        (remove-if (lambda (paragraph)
+                                     (%hidden-paragraph-p paragraph nodes
+                                                          *typeset-hidden-node-p*))
+                                   paragraphs)
+                        paragraphs))
          (node-indices (make-hash-table :test #'eq))
          (old-cache (and old (layout-paragraph-cache old)))
          (new-cache (make-hash-table :test #'equal))
@@ -360,7 +383,7 @@ PARAGRAPH-STYLE 是 `(lambda (nodes width) ...)`，返回这一段的
          (key (list (doc:document-revision document)
                     (doc:document-edit-epoch document) width metrics
                     style-context annotation-key line-break justify cjk-spacing
-                    paragraph-style))
+                    paragraph-style *typeset-hidden-key*))
          (old (gethash document *layouts*)))
     (if (and old (equal key (layout-cache-key old)))
         old

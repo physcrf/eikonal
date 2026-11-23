@@ -84,9 +84,14 @@
 
 ### 当前任务
 
-（空。CP2 已归档；P3 折叠拆到 CP2b，公式 presentation 是后续 CP3。）
+（空。CP2b 已归档；公式 presentation 是后续 CP3。）
 
 ### 最近任务（均已归档）
+
+**CP2b（已归档，2026-11-23）**：结构化文本折叠（heading / list-item）——view-state
+折叠、layout 跳过隐藏节点、光标自动展开、`C-c TAB`/M-x 与 `…` 标记。
+`check-block-fold` 12 项，真实窗口验证。见
+[archive/2026-11-CP2b-block-fold.md](archive/2026-11-CP2b-block-fold.md)。
 
 **CP2（已归档，2026-11-23）**：结构化文本 presentation + 编辑命令 —— heading /
 list-item / code-block / quote / link 类型，标题升降、列表缩进、块移动、代码语言、

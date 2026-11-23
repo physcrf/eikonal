@@ -364,7 +364,9 @@ keeps the text before/after (and between) them."
             ;; 已裁到坏掉的那几块，只有重叠部分会落笔），否则动画/光标引起的局部
             ;; 重绘会把那一小块的候选框擦掉。
             (when (presentation-accept-active-p pane)
-              (paint-presentation-candidates pane layout draw-y)))
+              (paint-presentation-candidates pane layout draw-y))
+            ;; 折叠提示 `…`：只读上一帧的段缓存，不重排、不记录。
+            (ignore-errors (paint-block-fold-indicators pane)))
           ;; 前景层：右侧时间、过程行图标这类不参与排版的装饰。
           (let ((painter (document-surface-foreground-painter pane)))
             (when painter

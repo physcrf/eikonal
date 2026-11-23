@@ -24,7 +24,8 @@ KEEP-METRICS 给“行内对象内容变了、正文字体/字号没变”的编
         (slot-value pane 'layout-typeset-p) nil
         (slot-value pane 'layout-line-break) :none
         (slot-value pane 'layout-justify) :none
-        (slot-value pane 'layout-cjk-spacing) :none)
+        (slot-value pane 'layout-cjk-spacing) :none
+        (slot-value pane 'layout-hidden-key) :none)
   ;; 度量缓存也一起丢：字号/字体/主题变了，旧的 metrics 对象会一直量回旧值。
   ;; 只改行内对象内容时 KEEP-METRICS 把它留下。
   (unless keep-metrics
@@ -137,7 +138,15 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
     (when document
       (let* ((revision (eikonal.document:document-revision document))
              (width (document-surface-wrap-width pane))
-             (annotation-key (%document-surface-annotation-key document)))
+             (annotation-key (%document-surface-annotation-key document))
+             (hidden-nodes nil)
+             (hidden-key nil)
+             (hidden-p nil))
+        (when session
+          (multiple-value-setq (hidden-nodes hidden-key)
+            (block-fold-hidden-nodes document (block-fold-state session)))
+          (when (plusp (hash-table-count hidden-nodes))
+            (setf hidden-p (lambda (node) (gethash node hidden-nodes)))))
         (if (and (document-surface-pane-layout pane)
                  (eq document (slot-value pane 'layout-document))
                  (eql revision (slot-value pane 'layout-revision))
@@ -151,7 +160,9 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
                  (eql *document-surface-justify-p*
                       (slot-value pane 'layout-justify))
                  (eql *document-surface-cjk-spacing-p*
-                      (slot-value pane 'layout-cjk-spacing)))
+                      (slot-value pane 'layout-cjk-spacing))
+                 (equal hidden-key
+                        (slot-value pane 'layout-hidden-key)))
             (document-surface-pane-layout pane)
             (let* ((metrics (document-surface-typeset-metrics pane))
                    (stream (clim-metrics-stream metrics))
@@ -160,15 +171,17 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
                      (make-render-context
                       :text-style (document-surface-base-text-style stream)))
                    (layout
-                     (eikonal.typesetting:typeset-document
-                      document
-                      metrics
-                      :width (or width 800)
-                      :style-context #'document-surface-style-context
-                      :line-break *document-surface-line-break*
-                      :justify *document-surface-justify-p*
-                      :cjk-spacing *document-surface-cjk-spacing-p*
-                      :paragraph-style (document-surface-paragraph-style pane))))
+                     (let ((eikonal.typesetting:*typeset-hidden-node-p* hidden-p)
+                           (eikonal.typesetting:*typeset-hidden-key* hidden-key))
+                       (eikonal.typesetting:typeset-document
+                        document
+                        metrics
+                        :width (or width 800)
+                        :style-context #'document-surface-style-context
+                        :line-break *document-surface-line-break*
+                        :justify *document-surface-justify-p*
+                        :cjk-spacing *document-surface-cjk-spacing-p*
+                        :paragraph-style (document-surface-paragraph-style pane)))))
               (setf (document-surface-pane-layout pane) layout
                     ;; 文档/宽度/注解变了：旧的软换行边界可能已经不在，别把上一版的
                     ;; 「下一行行首」一侧带过来（编辑后光标应回到默认的上一行行尾）。
@@ -185,7 +198,8 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
                     (slot-value pane 'layout-justify)
                     *document-surface-justify-p*
                     (slot-value pane 'layout-cjk-spacing)
-                    *document-surface-cjk-spacing-p*)
+                    *document-surface-cjk-spacing-p*
+                    (slot-value pane 'layout-hidden-key) hidden-key)
               layout))))))
 
 (defun document-surface-content-height-for (layout)
