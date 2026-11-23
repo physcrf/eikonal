@@ -16,10 +16,11 @@ LINE-BREAK 内部的 `(1,1)`）不会躺进 view state 等读侧去猜。"
   (let ((count (eikonal.document:document-node-count document))
         (path (eikonal.document:document-position-path position))
         (index (eikonal.document:document-position-index position))
-        (offset (eikonal.document:document-position-offset position)))
+        (offset (eikonal.document:document-position-offset position))
+        (internal (eikonal.document:document-position-internal position)))
     (cond
       ((> (length path) 1)
-       (eikonal.document:make-document-position-path path (max 0 offset)))
+       (eikonal.document:make-document-position-path path (max 0 offset) internal))
       ((zerop count)
        (eikonal.document:make-document-position 0 0))
       ((>= index count)
@@ -29,8 +30,9 @@ LINE-BREAK 内部的 `(1,1)`）不会躺进 view state 等读侧去猜。"
          (if (eq (eikonal.document:node-kind node) :text)
              (eikonal.document:make-document-position
               index (min (max 0 offset)
-                         (length (eikonal.document:node-text node))))
-             (eikonal.document:make-document-position index 0)))))))
+                         (length (eikonal.document:node-text node)))
+              internal)
+             (eikonal.document:make-document-position index 0 internal)))))))
 
 (defun document-surface-caret (pane)
   "PANE 的光标，折成规范位置；空文档给 (0,0)。

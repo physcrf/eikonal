@@ -358,6 +358,7 @@
                 #:inline-object-sub-box-source-at
                 #:inline-object-click
                 #:inline-object-copy-object
+                #:inline-object-position-at
                 #:inline-object-insert-character
                 #:inline-object-newline
                 #:inline-object-delete
@@ -783,6 +784,7 @@
    #:page-y1
    #:inline-object-click
    #:inline-object-copy-object
+   #:inline-object-position-at
    #:inline-object-insert-character
    #:inline-object-newline
    #:inline-object-delete

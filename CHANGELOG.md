@@ -5,6 +5,12 @@
 
 ## 未发布
 
+- **Shift+click 进公式内部**（2026-11-23）：新增稳定面
+  `INLINE-OBJECT-POSITION-AT`，把行内对象的局部像素映射成对象内部坐标；文档
+  Shift+click 命中公式时，把该坐标放进 document position 的 internal 槽，供
+  混合选区使用。公式实现按最深 source box 取 path，再用字符偏移补 offset。
+- API 导出 374 → 375（133 / 82 / 160），分层表 v27，基线
+  `8C606DC4DE8BC198`。
 - **公式选区可提升为文档选区**（2026-11-23）：`VIEW-STATE-SELECTION` 从 private
   升为稳定面；math 新增 M-x `formula-select-document-range`，把当前结构选区设成
   带内部坐标的 document selection，后续 C-c C-w 走内部裁剪。

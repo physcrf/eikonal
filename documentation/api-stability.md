@@ -3,7 +3,7 @@
 > 状态：current；最后核对：2026-11-23（新增 `SESSION-COMMAND-TABLE-OVERRIDE`、
 > `DOCUMENT-RANGE-START`、`CLIPBOARD-PUSH-INLINE-OBJECT` /
 > `CLIPBOARD-CURRENT-INLINE-OBJECTS` 进共享面，`DOCUMENT-EDITOR-COMMAND-TABLE`
-> 进内部面；导出 364 → 374；`.eik` 退役口径不变）。
+> 进内部面；导出 364 → 375；`.eik` 退役口径不变）。
 > 权威表是 [code/api/surface.lisp](../code/api/surface.lisp)，审计是
 > [dev/audits/check-api-surface.lisp](../dev/audits/check-api-surface.lisp)。
 > 包作者入口仍是 [extending.md](extending.md)。
@@ -99,7 +99,7 @@
 
 ## 5. 当前数字
 
-以 `check-api-surface` 的输出为准（表是权威）：**374 个导出，共享面 132、
+以 `check-api-surface` 的输出为准（表是权威）：**375 个导出，共享面 133、
 实验面 82、内部面 160**；另有 **159 个 `:private` 不导出**（2026-11-23 加
 `SESSION-COMMAND-TABLE-OVERRIDE`、`DOCUMENT-RANGE-START`、两个 clipboard 函数、
 `INLINE-OBJECT-COPY-OBJECT`、`CLIPBOARD-CURRENT-TEXT`、
@@ -109,7 +109,7 @@
 （internal，仅 math）；2026-11-14 时是 361 / 121 / 82 / 158 + 160 private；
 `.eik` legacy 导出退役后 360，加 `INLINE-OBJECT-MOVE` 后 361；C1b 第二片时是
 354 / 109 / 82 / 163，C1a 前是 492 / 92 / 85 / 315）。
-签名基线：`dev/audits/api-surface.sexp`（374 / `489ADF6A60859830`）。
+签名基线：`dev/audits/api-surface.sexp`（375 / `8C606DC4DE8BC198`）。
 2026-11-23 加 `INLINE-OBJECT-EXTEND-SELECTION`（内部面，MI1 的 Shift 扩选），
 分层表版本 16 → 17；2026-11-22 把两个行内对象按键协议加进导出面，分层表版本 15 → 16 并重写基线；
 2026-11-20 因 `register-document-format` 加 `:legacy`（internal，arglist 变化）

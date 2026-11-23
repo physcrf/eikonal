@@ -20,3 +20,15 @@ not an alias.")
     (declare (ignore object internal-start internal-end))
     nil))
 
+
+(defgeneric inline-object-position-at (object x y &optional stream)
+  (:documentation
+   "The object-internal coordinate at pixel (X, Y), or NIL.
+
+X/Y are local to OBJECT's box; STREAM is the drawing stream when metrics depend
+on it.  The document uses this for Shift+click inside an inline object: the
+result is stored in the document position's INTERNAL slot, so a mixed selection
+can end inside a formula while the rest of the document stays ordinary text.")
+  (:method ((object t) x y &optional stream)
+    (declare (ignore object x y stream))
+    nil))

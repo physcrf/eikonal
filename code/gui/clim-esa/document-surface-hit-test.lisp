@@ -213,8 +213,14 @@
                   (setf (document-surface-mark pane)
                         (base:view-state-caret state)))
                 (if shift
-                    (document-surface-set-caret
-                     pane (eikonal.document:make-document-position index 0))
+                    (let* ((local-x (- x (document-layout-box-x box)))
+                           (local-y (- content-y (document-layout-box-y box)))
+                           (internal (and object
+                                          (inline-object-position-at
+                                           object local-x local-y pane))))
+                      (document-surface-set-caret
+                       pane (eikonal.document:make-document-position
+                             index 0 internal)))
                     (progn
                       (setf (document-surface-mark pane) nil)
                       (document-surface-select-object pane index)
