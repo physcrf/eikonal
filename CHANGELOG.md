@@ -5,6 +5,10 @@
 
 ## 未发布
 
+- **行内对象原地编辑的增量排版**（2026-11-23）：document 增加
+  `DOCUMENT-OBJECT-EDIT-EPOCH`，`NOTE-DOCUMENT-OBJECT-EDIT` 推进它；段落缓存键
+  对含行内对象的段落带上这个 epoch。公式原地重排后只重排所在段落，正文段落继续
+  复用；同时修掉“公式变宽/变窄但版面宽度还是旧盒”的缓存复用 bug。
 - **object-edit 合并成一步撤销**（2026-11-23）：`NOTE-DOCUMENT-OBJECT-EDIT`
   增加可选 `:KEY`。同一 key 的连续 object-edit 在事务内与 undo amalgamation
   时合并成一条：公式连续打字撤销/重做各只重排一次，不再逐键回放。向后兼容，

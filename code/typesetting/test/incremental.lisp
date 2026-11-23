@@ -67,6 +67,32 @@
                                               (text-box-string box)
                                               (type-of box)))))))
 
+(test inline-object-edit-invalidates-its-paragraph
+  (let* ((document (eikonal.document:make-simple-document
+                    :nodes (list (eikonal.document:make-text-run "a")
+                                 (eikonal.document:make-line-break)
+                                 (eikonal.document:make-inline-object 42)
+                                 (eikonal.document:make-line-break)
+                                 (eikonal.document:make-text-run "b"))))
+         (metrics (make-fixed-metrics))
+         (first (typeset-document document metrics :width 200))
+         (first-lines (layout-lines first))
+         (text-a (first (line-box-boxes (aref first-lines 0))))
+         (object-box (first (line-box-boxes (aref first-lines 1))))
+         (text-b (first (line-box-boxes (aref first-lines 2)))))
+    (is (= 3 (length first-lines)))
+    ;; 模拟公式原地重排：节点对象与节点列表都不变，只有 object-edit epoch 前进。
+    (eikonal.document:with-document-transaction (document)
+      (eikonal.document:note-document-object-edit
+       document (lambda () nil) (lambda () nil) :key (list :object)))
+    (let* ((second (typeset-document document metrics :width 200))
+           (second-lines (layout-lines second)))
+      (is (not (eq first second)))
+      (is (eq text-a (first (line-box-boxes (aref second-lines 0)))))
+      (is (not (eq object-box
+                   (first (line-box-boxes (aref second-lines 1))))))
+      (is (eq text-b (first (line-box-boxes (aref second-lines 2))))))))
+
 (test random-edits-match-fresh
   (let* ((text (with-output-to-string (out)
                  (loop for i below 20

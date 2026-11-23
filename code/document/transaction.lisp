@@ -101,6 +101,7 @@ fine outside one, e.g. an audit calling an editor function directly."
             (push (make-keyed-document-object-edit revert redo key)
                   (document-transaction-edits transaction))))
       (note-document-edit-epoch document)
+      (note-document-object-edit-epoch document)
       t)))
 
 (defun merge-amalgamated-edits (new-edits old-edits)

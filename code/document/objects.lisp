@@ -181,3 +181,31 @@ REGISTER-DOCUMENT-OBJECT-KIND, together with a method here.")
 (defmethod document-object-kind ((node inline-object))
   (document-object-kind (node-object node)))
 
+
+;;; ---------------------------------------------------------------------------
+;;; In-place object edits
+;;; ---------------------------------------------------------------------------
+
+(defgeneric document-object-edit-epoch (document)
+  (:documentation
+   "A monotonic counter advanced by in-place object edits (NOTE-DOCUMENT-OBJECT-EDIT).
+
+TYPESET-DOCUMENT keys the paragraph cache on it for paragraphs that contain an
+inline object: the node object is EQ across such an edit, so the node list alone
+cannot tell the cache that the object's box changed.  Text-only paragraphs keep
+reusing their cached lines.")
+  (:method ((document t))
+    (declare (ignore document))
+    0))
+
+(defgeneric note-document-object-edit-epoch (document)
+  (:documentation
+   "Advance the in-place object-edit counter; not part of the public protocol.")
+  (:method ((document t))
+    document))
+
+(defmethod document-object-edit-epoch ((document document))
+  (slot-value document '%object-edit-epoch))
+
+(defmethod note-document-object-edit-epoch ((document document))
+  (incf (slot-value document '%object-edit-epoch)))

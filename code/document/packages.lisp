@@ -76,6 +76,7 @@
    #:document-end-position
    #:document-revision
    #:document-edit-epoch
+   #:document-object-edit-epoch
    #:document-insert
    #:document-delete
    #:document-replace

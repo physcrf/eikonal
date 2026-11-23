@@ -91,12 +91,18 @@ adjacent lines and a caret on the blank line was drawn on the previous line.
         (push (make-empty-paragraph (length nodes)) paragraphs))
       (nreverse paragraphs))))
 
-(defun %paragraph-key (width style-context nodes base line-break justify cjk-spacing)
+(defun %paragraph-key (width style-context nodes base line-break justify
+                       cjk-spacing object-epoch)
   "段落缓存键：宽度/样式/节点/段首下标之外，断行与间距开关也必须算进去。
 
 BASE 是这段首节点在**整个 document** 里的下标。少了它，在上方插入节点后段落内容
-不变、下标整体后移，缓存里的行盒仍带旧 NODE-INDEX，光标/命中会错位。"
-  (list width style-context nodes base line-break justify cjk-spacing))
+不变、下标整体后移，缓存里的行盒仍带旧 NODE-INDEX，光标/命中会错位。
+
+OBJECT-EPOCH 只对含行内对象的段落参与：对象原地重排后节点还是 EQ、节点列表不变，
+只看 NODES 会复用旧盒；文本段落不带它，继续命中缓存。"
+  (list width style-context nodes base line-break justify cjk-spacing
+        (and (some (lambda (node) (eq (doc:node-kind node) :inline-object)) nodes)
+             object-epoch)))
 
 (defun %clone-line (line y &optional justify-width)
   "复制一份按 Y 定位的行；JUSTIFY-WIDTH 给了就把空白拉开到该宽度（段末行别传）。"
@@ -178,6 +184,7 @@ BASE 是这段首节点在**整个 document** 里的下标。少了它，在上�
                            nodes))))
          (paragraphs (%paragraphs nodes))
          (node-indices (make-hash-table :test #'eq))
+         (object-epoch (doc:document-object-edit-epoch document))
          (old-cache (and old (layout-paragraph-cache old)))
          (new-cache (make-hash-table :test #'equal))
          (lines '())
@@ -238,7 +245,8 @@ BASE 是这段首节点在**整个 document** 里的下标。少了它，在上�
                              (gethash (first paragraph) node-indices 0)))
                    (key (and (not empty)
                              (%paragraph-key wrap-width style-context paragraph base
-                                             line-break justify cjk-spacing)))
+                                             line-break justify cjk-spacing
+                                             object-epoch)))
                    (cached (and key old-cache (gethash key old-cache)))
                    (paragraph-lines
                      (or cached

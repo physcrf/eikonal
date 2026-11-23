@@ -7,7 +7,8 @@
 ;;; ---------------------------------------------------------------------------
 
 (defclass document ()
-  ((%edit-epoch :initform 0))
+  ((%edit-epoch :initform 0)
+   (%object-edit-epoch :initform 0))
   (:documentation
    "Base class for a sequence that owns its nodes and can be edited through the
 protocol.  TEXT-BUFFER is one of these; a read-only projection may answer only
@@ -148,6 +149,7 @@ editing protocol.")
 
 (defmethod note-document-edit-epoch ((document document))
   (incf (slot-value document '%edit-epoch)))
+
 
 (defgeneric document-insert (document position nodes)
   (:documentation
