@@ -1,7 +1,8 @@
 # 编辑面路线（Q3，Genera 线）
 
-> 状态：design；最后核对：2026-11-25（G6a–G6c 完成、G6d 文件写路径切到
-> canonical、G6e source/document 双模式；G6d raw span 删除与 G6f 收口未完成）。
+> 状态：design；最后核对：2026-11-25（G6 完成：canonical writer、
+> source/document 双模式、raw span 删除与一次性归一化；见
+> [archive/2026-11-G6-format-profile.md](archive/2026-11-G6-format-profile.md)）。
 > 2026-11-10 从 [engineering-roadmap.md](engineering-roadmap.md) 拆出（原 §6）。
 > Q3 是编辑面本身；Q2（验证可信、失败可见、面积机制）在
 > [engineering-roadmap.md](engineering-roadmap.md)，两者共用一条并发预算：一条承重线 +

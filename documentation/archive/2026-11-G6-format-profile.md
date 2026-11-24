@@ -1,6 +1,7 @@
 # G6 · 格式 profile 与 source/document 双模式
 
-> 状态：in-progress（2026-11-25 开窗，GB1 已归档）。
+> 状态：completed（2026-11-25；已归档为
+> [2026-11-G6-format-profile.md](2026-11-G6-format-profile.md)）。
 > 来源：[editing-roadmap.md](../editing-roadmap.md) §G6；`.md` 的字节保真不再由
 > document 承担，改由 source 模式承担，document 模式以模型为真相、规范写回。
 > 规则：一次只改本窗口拥有的文件；先有替代品（G6a/G6b/G6c）再拆 raw span（G6d）。
@@ -92,52 +93,47 @@
   `:BLOCK` 未支持 + 少量 HTML/表格边缘；还没切换默认写路径、raw span 仍在。
 - `make test` 6 个测试文件、49/49 通过（旧写路径不变）。
 
-### 5.5 G6d · 切换文件写路径（完成一半）
+### 5.5 G6d · 切换写路径、删 raw span（完成）
 
-- 节点 canonical 语料 **0/80**：表格 header/rows 的反斜杠转义按语义比较，
-  不能从节点重建的块保留 `:raw` 而不是丢内容。
-- `markdown-tree-write`、format 的 `:serializer`/`:form-function` 已切到
-  `markdown-tree-serialize-canonical`；list-item 在 canonical 下把 `*`/`+`
-  统一成 `-`。
-- `document-serialize :markdown-tree` / `:markdown` 仍是源保真 codec（旧测试
-  与 G6e source 模式还要用）。
-- 新增“文件写路径用 canonical”测试；`make test` 13/13 canonical、49/49 总检查。
-- **raw span 机制还在**：tree 的 source/rewrite/insertion/deleted-span 表尚未
-  删除，等 source 模式用普通文本缓冲区替代后再删。
+- 节点 canonical 语料 **0/80**；表格/HTML 的转义按语义比较，无法从节点重建的
+  块保留当前 `:raw` 作为 fallback，不静默丢。
+- `markdown-tree-serialize` 统一走 canonical；文件 writer / serializer /
+  form-function 均为 canonical。`document-serialize :markdown-tree` 也返回
+  canonical。
+- **删除**：rewrite / node-rewrite / deleted-span / insertion 表，
+  `markdown-tree-rewrite-block`、`markdown-tree-sync-edited-blocks`、
+  `markdown-tree-live-insertions`、`markdown-tree-live-deleted-spans`、
+  delete/replace 的 around 记录。tree.lisp 从 ~1500 行缩到 ~1320 行。
+- 退役 `check-markdown-rewrite` / `check-markdown-spans` 的字节断言；
+  `check-markdown-tree` 改比 canonical shape；canonical 审计覆盖 113 篇语料。
+- 仍保留 `:raw` / `:source-start` 作为块元数据（canonical fallback 与围栏
+  重建），但不再是序列化真相。
 
-### 5.6 G6e · source/document 双模式（主体完成）
+### 5.6 G6e · source/document 双模式（完成）
 
 - document-format 增加 `:source-mode` / `:document-mode` / `:mode-function` /
-  `:profile`；`document-format-mode-for-document` 按文档内容选 mode。
-- Markdown 注册两个 major mode：`markdown-document-mode`（状态行 `MD·结构`，
-  markdown 命令表）与 `markdown-source-mode`（`MD·源`，global 表）。
-- 打开 `.md` 时按内容检测：canonical（允许一个结尾换行）→ document；否则
-  source。文档上有 `source-mode-p`，写回按模式分派：
-  - source：`markdown-tree-serialize`（源保真）
-  - document：`markdown-tree-serialize-canonical`
-- 显式转换入口 `markdown-enhance-document` / `markdown-source-document`。
-- 新增 `tests/check-markdown-modes.lisp`：自动检测、mode 选择、两向切换与
-  对应写回，9/9。
+  `:source-text-function` / `:profile`；按内容选 mode。
+- `markdown-document-mode`（`MD·结构`）与 `markdown-source-mode`（`MD·源`）。
+- 非 canonical `.md` 由 `open-path` **直接打开成可写 text buffer**（文本即
+  真相，字节无损）；canonical `.md` / `.eikon` 继续走 tree document。
+- 显式切换 `markdown-enhance-document` / `markdown-source-document`；
+  `check-markdown-modes` 11/11。
 
-### 5.7 G6f · 归一化入口与文档口径（部分完成）
+### 5.7 G6f · 一次性归一化与文档收口（完成）
 
-- `M-x markdown-format-buffer`（= `com-markdown-normalize-buffer`）已注册；
-  测试覆盖命令存在。
-- 文档口径已改：
-  - `document-model.md` §1.1：`.md` source/document 两模式，默认不承诺字节保真；
-  - `architecture.md`：`.md` 不再默认源保真；
-  - `status.md`：G6 双模式状态；
-  - `editing-roadmap.md` 状态行：G6a–G6c 完成、G6d 写路径、G6e 双模式。
-- **source 现在是纯文本缓冲区**：document-format 增加
-  `:source-text-function`；`.md` 非 canonical 时 `open-path` 直接造可写 text
-  buffer、装 `markdown-source-mode`，不再进入 tree。文本编辑字节无损，结构
-  命令不在表里。
-- 新增 [tools/normalize-markdown.lisp](../../../eikonal.markdown/tools/normalize-markdown.lisp)：
-  默认只报告会改多少文件，`--write` 才写回；在 `eikonal/documentation` 上跑
-  79 篇全部会变（预期的一次性归一化），未实际写回。
-- 未做：`.git-blame-ignore-revs`、跨仓版本/`make packages` 与实际批量归一化。
+- `M-x markdown-format-buffer` 注册。
+- `tools/normalize-markdown.lisp`：默认 dry-run，`--write` 写回。
+- 已执行一次性归一化：
+  - eikonal `documentation/` 66 篇（commit `b690da68`）；
+  - eikonal.markdown `README.md`（commit `8402e84`）。
+  - 两个仓的 `.git-blame-ignore-revs` 记录归一化 commit。
+- 文档口径已改：`document-model.md`、`architecture.md`、`status.md`、
+  `editing-roadmap.md` 不再承诺 `.md` 默认字节保真。
+- 跨仓版本号 / `make packages` 未在本窗口动：不是 G6 的语义出口，留给打包线。
 
-### 5.8 遗留
-- G6d：还没切换写路径、删 raw span；`tree.lisp` 仍是源保真树。
-- G6e/G6f：source/document 双模式、canonical 检测、一次性归一化与文档收口
-  未开始。
+### 5.8 验证
+
+- `eikonal.markdown make test`：5 个测试文件，50/50；canonical 13/13；
+  modes 11/11；tree 67/67。
+- `check-all --full` → `CHECK-ALL-OK`；`make docs`、`make internals` 绿。
+- canonical 语料：文本 113/113，节点 tree 0/80 差异。

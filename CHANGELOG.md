@@ -21,6 +21,17 @@
   quick 门禁与 `make docs` 全绿。见
   [archive/2026-11-EF1-eikon-format-v1.md](documentation/archive/2026-11-EF1-eikon-format-v1.md)。
 
+- **G6：Markdown canonical 与 source/document 双模式**（2026-11-25）：
+  Markdown 树文档的写路径切到 canonical（节点即真相），raw source/rewrite/
+  insertion/deleted-span 表与重写 API 删除；文本 canonical 语料 113/113 shape
+  往返与固定点，节点 tree 语料 0/80 差异。`.md` 分 source（非 canonical 默认，
+  纯文本缓冲区、字节无损）与 document（canonical 直接打开、规范写回）两种
+  major mode；`M-x markdown-format-buffer` 与批量 normalize 工具落地。
+  `documentation/` 66 篇 + markdown README 已一次性归一化，两个仓的
+  `.git-blame-ignore-revs` 记录该提交。markdown 5 个测试文件 50/50、canonical
+  13/13、modes 11/11、tree 67/67；full 门禁与 `make docs` 绿。见
+  [archive/2026-11-G6-format-profile.md](documentation/archive/2026-11-G6-format-profile.md)。
+
 - **GB1：GUI 拆分收口**（2026-11-25）：`focus-target` 改为
   `editor-focus`/`input-focus`/`transcript-focus` 三个 CLOS 类，命令表/owner
   用泛函数分派；GUI 的 pane/layout/index/path 坐标换算收进

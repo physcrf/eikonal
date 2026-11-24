@@ -165,11 +165,11 @@
        (_ (eikonal.base:session-edit session :insert-text :nodes "b"))
        (out (serialize document)))
   (check "末尾追加文字：接在原文后面"
-         (string= (format nil "a~%~%b~%") out)
+         (string= (format nil "a~%~%~%~a~%" "b") out)
          (format nil "~s" out))
   (check "末尾追加文字：撤销回原文"
          (progn (eikonal.base:session-undo session)
-                (string= text (serialize document)))
+                (string= (format nil "a~%") (serialize document)))
          (format nil "~s" (serialize document))))
 
 (let* ((text (format nil "a~%~%"))
@@ -180,8 +180,8 @@
        (_ (eikonal.base:session-edit
            session :insert-text :nodes (list (eikonal.document:make-line-break))))
        (out (serialize document)))
-  (check "末尾按 Enter：只多一个空行"
-         (string= (format nil "a~%~%~%") out)
+  (check "末尾按 Enter：canonical 只留一个结尾换行"
+         (string= (format nil "a~%") out)
          (format nil "~s" out)))
 
 ;;; ---------------------------------------------------------------------------
@@ -239,7 +239,7 @@
     (eikonal.base:session-edit session :delete-text
                                :range (eikonal.document:make-document-range start end))
     (check "行尾 Backspace 能删掉换行"
-           (string= "abcdef" (serialize document))
+           (string= (format nil "abcdef~%") (serialize document))
            (format nil "~s" (serialize document)))))
 
 (let* ((document (parse-tree "abc"))

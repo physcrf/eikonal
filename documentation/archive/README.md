@@ -29,7 +29,8 @@
 > editor.api、base 拆成 core/buffer/mode/page/file-io/存储域、前缀清零、`::`
 > 预算）归档；同日还归档 CP3、MI2 与 MR1。
 > **2026-11-25**：GB1（feature 系统、focus CLOS、GUI 坐标模块、全仓文件大小
-> ratchet）归档。`tasks/` 的 LR1 队列清空。
+> ratchet）与 G6（Markdown canonical writer、source/document 双模式、raw span
+> 删除、一次性归一化）归档。`tasks/` 队列清空。
 > 2026-11-23 还归档了 MI1（数学输入层）、CP1（CLIM presentation P0/P1）、CP2（结构化
 > 文本 P0–P2）与 CP2b（heading/list-item 折叠）。
 
@@ -71,6 +72,7 @@
 
 | 文档 | 当时是什么 | 归档原因 | 现行替代 |
 | :--- | :--- | :--- | :--- |
+| [2026-11-G6-format-profile.md](2026-11-G6-format-profile.md) | Markdown 格式 profile：canonical writer/0-80 语料 shape、source/document 双模式、source 纯文本缓冲区、raw span 表删除、一次性 normalize + blame ignore | 完成（2026-11-25；markdown 5 文件 50/50、canonical 13/13、modes 11/11、tree 67/67、full 门禁与 `make docs` 绿） | [../document-model.md](../document-model.md)、[../architecture.md](../architecture.md)、[../status.md](../status.md)、[../editing-roadmap.md](../editing-roadmap.md)；`tasks/` 清空 |
 | [2026-11-GB1-gui-split.md](2026-11-GB1-gui-split.md) | GUI 拆分 P3：七个 feature 系统、`focus-target` CLOS、GUI 坐标收进 `document-surface-location`、所有代码文件 ≤500 行/≤25 定义、长函数/长文件切开 | 完成（2026-11-25；full 门禁、eikon 39/85/24、focus 15/15、`check-file-size` OK、`make docs`/`make internals` 绿） | [../architecture.md](../architecture.md)、[../status.md](../status.md)、[../tasks/LR1-lisp-review-backlog.md](../tasks/LR1-lisp-review-backlog.md)；LR1 队列清空 |
 | [2026-11-PB1-package-boundary.md](2026-11-PB1-package-boundary.md) | 包边界 P2：`eikonal.api` 收到 80 个协议/入口并去掉 GUI/chat、`eikonal.editor.api` 承接旧 383 面、base 拆成 core/buffer/storage/mode/page/file-io、GUI 前缀清零、`::` 预算 | 完成（2026-11-24；full 门禁、API 34/34、九个包测试、`make docs`/`make internals` 全绿） | [../architecture.md](../architecture.md)、[../status.md](../status.md)、[../tasks/LR1-lisp-review-backlog.md](../tasks/LR1-lisp-review-backlog.md)；下一项 GB1 |
 | [2026-11-DI1-document-invariants.md](2026-11-DI1-document-invariants.md) | document 不变量 P4：strict 模式的结构/行索引检查、10k 步随机编辑 fuzz、undo 后 revision 单调 | 完成（2026-11-24；`check-document-invariants` 7/7、10k 步 0 违反、full 门禁与 `make docs` 绿；不是门禁） | [../document-model.md](../document-model.md)、[../status.md](../status.md)、[../tasks/LR1-lisp-review-backlog.md](../tasks/LR1-lisp-review-backlog.md) |
