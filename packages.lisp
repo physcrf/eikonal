@@ -4,7 +4,7 @@
 ;;; 它是“语言支持 = 插件”的第一个样例。
 (cl:defpackage #:eikonal.markdown
   (:use #:common-lisp)
-  (:import-from #:eikonal.api
+  (:import-from #:eikonal.editor.api
                 #:add-decoration #:add-hook #:annotation
                 #:annotation-attributes #:bind-key #:buffer #:buffer-file
                 #:buffer-line-string #:buffer-local-value #:buffer-text

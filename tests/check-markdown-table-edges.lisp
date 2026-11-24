@@ -24,7 +24,7 @@
   (eikonal.markdown::markdown-table-cell-ranges-in-line line))
 
 (defun make-buffer (text)
-  (let ((buffer (eikonal.api:make-empty-standard-buffer)))
+  (let ((buffer (eikonal.editor.api:make-empty-standard-buffer)))
     (eikonal.text.editing:insert-items
      (eikonal.text.editing:point buffer) text)
     (eikonal.document:document-clear-undo-history buffer)
@@ -32,15 +32,15 @@
 
 (defun make-markdown-buffer (text)
   (let ((buffer (make-buffer text)))
-    (eikonal.api:set-buffer-mode
-     buffer (eikonal.api:find-mode "markdown-mode") nil)
+    (eikonal.editor.api:set-buffer-mode
+     buffer (eikonal.editor.api:find-mode "markdown-mode") nil)
     buffer))
 
-(defun text-of (buffer) (eikonal.api:buffer-text buffer))
+(defun text-of (buffer) (eikonal.editor.api:buffer-text buffer))
 
 (defun move-to (buffer line column)
   (eikonal.text.editing:move-cursor-to-line
-   (eikonal.api:point buffer) line column)
+   (eikonal.editor.api:point buffer) line column)
   buffer)
 
 ;;; ---------------------------------------------------------------------------

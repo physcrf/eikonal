@@ -354,10 +354,10 @@
                      (eikonal.document:make-document-position-path path 0)
                      (eikonal.document:make-document-position-path path
                                                                     (length old-text))))
-             (session (eikonal.api:make-document-session
+             (session (eikonal.editor.api:make-document-session
                        document :mode eikonal.markdown:markdown-mode
                        :backend :tree)))
-        (eikonal.api:session-edit
+        (eikonal.editor.api:session-edit
          session :replace-text :range range
          :nodes (list (eikonal.document:make-text-run
                        new-text

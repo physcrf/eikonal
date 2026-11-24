@@ -70,7 +70,7 @@
                         (getf manifest :hooks))
                 '("MARKDOWN-MODE-HOOK")))
   (check "markdown-mode-hook 已登记"
-         (not (null (eikonal.api:find-hook "markdown-mode-hook"))))
+         (not (null (eikonal.editor.api:find-hook "markdown-mode-hook"))))
   (dolist (command (getf manifest :commands))
     (check (format nil "清单命令 ~a 已定义" command)
            (fboundp (find-symbol (string-upcase (string command))
@@ -78,16 +78,16 @@
 
 (dolist (extension '("md" "markdown" "mdown" "mkd"))
   (check (format nil "文件类型 .~a 映射到 markdown-mode" extension)
-         (eq (eikonal.api:find-mode-for-pathname
+         (eq (eikonal.editor.api:find-mode-for-pathname
               (format nil "example.~a" extension))
-             (eikonal.api:find-mode "markdown-mode"))))
+             (eikonal.editor.api:find-mode "markdown-mode"))))
 
 ;;; WB1 Stage 3：围栏内的词边界 kind（mode 给意见，core 决定怎么切词）。
 
 (let* ((text (format nil "before~%```~%(code)~%```~%after~%"))
-       (mode (eikonal.api:find-mode "markdown-mode"))
+       (mode (eikonal.editor.api:find-mode "markdown-mode"))
        (kind-at (lambda (offset)
-                  (eikonal.api:mode-word-boundary-kind mode nil text offset))))
+                  (eikonal.editor.api:mode-word-boundary-kind mode nil text offset))))
   (check "围栏外的位置 kind 没意见（交给节点类型）"
          (null (funcall kind-at 0)))
   (check "围栏内容行是 :CODE"
@@ -127,49 +127,49 @@
                  (eikonal.clim:text-style-size body))))
 
 (check "模式行短名是 MD"
-       (equal (eikonal.api:mode-lighter
-               (eikonal.api:find-mode "markdown-mode"))
+       (equal (eikonal.editor.api:mode-lighter
+               (eikonal.editor.api:find-mode "markdown-mode"))
               "MD"))
 
-(let ((buffer (eikonal.api:make-empty-standard-buffer)))
+(let ((buffer (eikonal.editor.api:make-empty-standard-buffer)))
   (eikonal.text.editing:insert-items
    (eikonal.text.editing:point buffer) "__bold__")
-  (eikonal.api:set-buffer-mode
-   buffer (eikonal.api:find-mode "markdown-mode") nil)
+  (eikonal.editor.api:set-buffer-mode
+   buffer (eikonal.editor.api:find-mode "markdown-mode") nil)
   (check "进入 Markdown 模式时缓存解析后的 document"
-         (typep (eikonal.api:buffer-local-value buffer :markdown-document)
+         (typep (eikonal.editor.api:buffer-local-value buffer :markdown-document)
                 'eikonal.markdown:markdown-document))
   (eikonal.text.editing:insert-items
    (eikonal.text.editing:point buffer) (format nil "~%more"))
   (eikonal.markdown::markdown-buffer-document buffer)
   (check "正文变化后缓存重新解析"
-         (string= (eikonal.api:buffer-local-value buffer :markdown-source)
+         (string= (eikonal.editor.api:buffer-local-value buffer :markdown-source)
                   (format nil "__bold__~%more"))
-         (format nil "~s" (eikonal.api:buffer-local-value
+         (format nil "~s" (eikonal.editor.api:buffer-local-value
                            buffer :markdown-source))))
 
-(let ((buffer (eikonal.api:make-empty-standard-buffer)))
+(let ((buffer (eikonal.editor.api:make-empty-standard-buffer)))
   (eikonal.text.editing:insert-items
    (eikonal.text.editing:point buffer) "__bold__")
-  (eikonal.api:set-buffer-mode
-   buffer (eikonal.api:find-mode "markdown-mode") nil)
+  (eikonal.editor.api:set-buffer-mode
+   buffer (eikonal.editor.api:find-mode "markdown-mode") nil)
   (eikonal.text.editing:insert-items
    (eikonal.text.editing:point buffer) " tail")
-  (eikonal.api:run-hook-for-buffer eikonal.api:before-save-hook buffer buffer nil)
+  (eikonal.editor.api:run-hook-for-buffer eikonal.editor.api:before-save-hook buffer buffer nil)
   ;; UD1 Stage 2.4：块不是内容真相，保存前不再把块序列化写回缓冲区。
   (check "保存钩子不改缓冲区正文"
-         (string= (eikonal.api:buffer-text buffer) "__bold__ tail")
-         (format nil "~s" (eikonal.api:buffer-text buffer))))
+         (string= (eikonal.editor.api:buffer-text buffer) "__bold__ tail")
+         (format nil "~s" (eikonal.editor.api:buffer-text buffer))))
 
-(let ((buffer (eikonal.api:make-empty-standard-buffer)))
+(let ((buffer (eikonal.editor.api:make-empty-standard-buffer)))
   (eikonal.text.editing:insert-items
    (eikonal.text.editing:point buffer)
    "**bold** *it* `code` [l](u)")
-  (eikonal.api:set-buffer-mode
-   buffer (eikonal.api:find-mode "markdown-mode") nil)
-  (let* ((decorations (eikonal.api:buffer-decorations buffer))
+  (eikonal.editor.api:set-buffer-mode
+   buffer (eikonal.editor.api:find-mode "markdown-mode") nil)
+  (let* ((decorations (eikonal.editor.api:buffer-decorations buffer))
          (faces (mapcar (lambda (decoration)
-                          (getf (eikonal.api:decoration-attributes decoration)
+                          (getf (eikonal.editor.api:decoration-attributes decoration)
                                 :face))
                         decorations)))
     (check "Markdown 行内标记落成带 :FACE 的 decoration"
@@ -179,11 +179,11 @@
                 (member :markdown-link faces))
            (format nil "~d decorations faces=~s" (length decorations) faces))))
 
-(let ((buffer (eikonal.api:make-empty-standard-buffer)))
+(let ((buffer (eikonal.editor.api:make-empty-standard-buffer)))
   (eikonal.text.editing:insert-items
    (eikonal.text.editing:point buffer) "**bold**")
-  (eikonal.api:set-buffer-mode
-   buffer (eikonal.api:find-mode "markdown-mode") nil)
+  (eikonal.editor.api:set-buffer-mode
+   buffer (eikonal.editor.api:find-mode "markdown-mode") nil)
   (let ((annotations (eikonal.document:document-annotations buffer)))
     (check "Markdown decoration 也投影成 document annotation"
            (find-if (lambda (annotation)
@@ -193,11 +193,11 @@
                     annotations)
            (format nil "~d annotations" (length annotations)))))
 
-(let ((buffer (eikonal.api:make-empty-standard-buffer)))
+(let ((buffer (eikonal.editor.api:make-empty-standard-buffer)))
   (eikonal.text.editing:insert-items
    (eikonal.text.editing:point buffer) (format nil "__bold__~%plain"))
-  (eikonal.api:set-buffer-mode
-   buffer (eikonal.api:find-mode "markdown-mode") nil)
+  (eikonal.editor.api:set-buffer-mode
+   buffer (eikonal.editor.api:find-mode "markdown-mode") nil)
   (let ((before (eikonal.markdown::markdown-buffer-blocks buffer)))
     (eikonal.document:document-insert
      buffer
@@ -212,12 +212,12 @@
              (format nil "blocks=~s"
                      (mapcar (lambda (block) (getf block :source)) after)))))
   ;; 保存写的就是缓冲区正文：不再有「块序列化写回」。
-  (eikonal.api:run-hook-for-buffer eikonal.api:before-save-hook buffer buffer nil)
+  (eikonal.editor.api:run-hook-for-buffer eikonal.editor.api:before-save-hook buffer buffer nil)
   (check "保存钩子不改缓冲区正文"
-         (string= (eikonal.api:buffer-text buffer) (format nil "__xbold__~%plain"))
-         (eikonal.api:buffer-text buffer)))
+         (string= (eikonal.editor.api:buffer-text buffer) (format nil "__xbold__~%plain"))
+         (eikonal.editor.api:buffer-text buffer)))
 
-(let ((buffer (eikonal.api:make-empty-standard-buffer)))
+(let ((buffer (eikonal.editor.api:make-empty-standard-buffer)))
   (eikonal.text.editing:insert-items
    (eikonal.text.editing:point buffer) "__bold__")
   (let ((text (eikonal.document:document-plain-text
@@ -227,22 +227,22 @@
                 (not (search "__" text)))
            (format nil "~s" text))))
 
-(let ((buffer (eikonal.api:make-empty-standard-buffer)))
+(let ((buffer (eikonal.editor.api:make-empty-standard-buffer)))
   (eikonal.text.editing:insert-items
    (eikonal.text.editing:point buffer) "- [ ] task")
-  (eikonal.api:set-buffer-mode
-   buffer (eikonal.api:find-mode "markdown-mode") nil)
+  (eikonal.editor.api:set-buffer-mode
+   buffer (eikonal.editor.api:find-mode "markdown-mode") nil)
   (eikonal.markdown::markdown-toggle-task buffer)
   (check "toggle task 把 [ ] 变 [x]"
-         (string= (eikonal.api:buffer-text buffer) "- [x] task")
-         (eikonal.api:buffer-text buffer))
+         (string= (eikonal.editor.api:buffer-text buffer) "- [x] task")
+         (eikonal.editor.api:buffer-text buffer))
   (eikonal.markdown::markdown-toggle-task buffer)
   (check "toggle task 再切回 [ ]"
-         (string= (eikonal.api:buffer-text buffer) "- [ ] task")
-         (eikonal.api:buffer-text buffer)))
+         (string= (eikonal.editor.api:buffer-text buffer) "- [ ] task")
+         (eikonal.editor.api:buffer-text buffer)))
 
 (check "Math 包注册 $...$ resolver"
-       (let* ((document (eikonal.api:document-parse "$(= x 1)$" :markdown))
+       (let* ((document (eikonal.editor.api:document-parse "$(= x 1)$" :markdown))
               (node (find-if (lambda (node)
                                (typep node 'eikonal.document:inline-object))
                              (eikonal.document:document-nodes document))))
@@ -254,7 +254,7 @@
        (fboundp 'eikonal.markdown::com-markdown-preview))
 
 (check "Markdown document 渲染文本不含标记"
-       (let* ((document (eikonal.api:document-parse "__bold__" :markdown))
+       (let* ((document (eikonal.editor.api:document-parse "__bold__" :markdown))
               (text (eikonal.document:document-plain-text document)))
          (and (search "bold" text)
               (not (search "__" text)))))
@@ -262,13 +262,13 @@
 (check "M-x normalize 命令存在"
        (fboundp 'eikonal.markdown::com-markdown-normalize-buffer))
 
-(let ((buffer (eikonal.api:make-empty-standard-buffer)))
+(let ((buffer (eikonal.editor.api:make-empty-standard-buffer)))
   (eikonal.text.editing:insert-items
    (eikonal.text.editing:point buffer) "__bold__")
   (eikonal.markdown::markdown-normalize-buffer buffer)
   (check "Markdown 缓冲区规范化为 **bold**"
-         (string= (eikonal.api:buffer-text buffer) "**bold**")
-         (eikonal.api:buffer-text buffer)))
+         (string= (eikonal.editor.api:buffer-text buffer) "**bold**")
+         (eikonal.editor.api:buffer-text buffer)))
 
 (let* ((directory (merge-pathnames ".test-tmp/" *repo-directory*))
        (path (merge-pathnames "md-image.png" directory)))

@@ -84,7 +84,7 @@
 
 (let ((document (parse-tree (cdr (assoc "标题" *fixtures* :test #'string=)))))
   (check "解析结果是 tree-document"
-         (typep document 'eikonal.api:tree-document)
+         (typep document 'eikonal.editor.api:tree-document)
          (format nil "~s" (type-of document))))
 
 (let* ((text (cdr (assoc "标题" *fixtures* :test #'string=)))

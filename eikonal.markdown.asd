@@ -5,7 +5,8 @@
 (defsystem "eikonal.markdown"
   :license "BSD"
   :description "Markdown major mode for eikonal (package)"
-  :depends-on ("eikonal.api" "eikonal.document" "eikonal.rich-text")
+  :depends-on ("eikonal.api"
+               "eikonal.editor.api" "eikonal.document" "eikonal.rich-text")
   :serial t
   :components ((:file "packages")
                (:file "faces")
