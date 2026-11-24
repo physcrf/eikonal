@@ -9,6 +9,7 @@
                (:file "box")
                (:file "metrics")
                (:file "engine")
+               (:file "engine-text")
                (:file "engine-lines")
                (:file "engine-document")
                (:file "query")

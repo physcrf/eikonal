@@ -46,6 +46,7 @@
                ;; 落盘的磁盘布局（状态目录、工作区目录名、会话文件路径、按目录扫）。
                (:file "workspace")
                (:file "store")
+               (:file "store-load")
                ;; 脏表快照/目录权限：从 STORE 拆出（文件大小 ratchet）。
                (:file "store-dirty")
                (:file "watchdog")))

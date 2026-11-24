@@ -55,6 +55,10 @@ GUI 能分块改、分块编译，坐标只有一套入口。
   - `document-surface-repaint.lisp`（256 行，光标矩形/裁剪/增量重绘）
   - 系统组件已更新；`ql:quickload eikonal.eikon`、`check-all --quick` 绿。
 - 既有 `document-surface-motion.lisp`（词位移入口）保留，未覆盖。
+- `code/chat/store.lisp` 626 行拆成写/保存（454）与读取/迁移（174）。
+- `code/typesetting/engine.lisp` 559 行拆成块/表格/行（453）与 text box/缓存（107）。
+- 现在 `code/**.lisp` 只有两个 defpackage 导出表仍 >500（无法按函数拆，作为
+  GB1 的已知例外）；其余文件全部 ≤500 行。
 - `help-topics.lisp` 521 行拆成 topic 渲染（403）与模式匹配/apropos（120）。
 - `help-buffer-commands.lisp` 514 行拆成链接/历史（292）与日志/document（224）。
 - `eval-socket.lisp` 503 行拆成 socket/请求（407）与监听生命周期（98）。
