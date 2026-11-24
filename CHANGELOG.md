@@ -5,6 +5,18 @@
 
 ## 未发布
 
+- **GUI/聊天交互收口：presentation 覆盖、焦点键、跟底与 eval 审批**（2026-11-24，
+  用户：「对齐文档，提交推送所有改动」）：行内对象改为**先记录 presentation、再画
+  对象**，背景色描边不再压掉公式/图片的 baseline 或 descender（`f(x)=sin x` 底行
+  不再闪没）；光标落在对象前后时用 2px 细线，不再盖住首字形；输入框和对话区的
+  M-↑/↓/←/→ 直接绑定窗口焦点命令，不再被 `DOCUMENT-SURFACE-TABLE` 的块移动键
+  盖住，文档页面自己的块移动保留；编辑区 M-left 回聊天面板；对话区光标离开文末
+  就停跟底，上下移动的落点做单调检查，空行/块起点不再让光标回跳或消失；右移在
+  公式前先交给对象进入第一格，消除“前 ↔ 后”循环。`lisp-eval` / `eval-batch`
+  自本日起免审批并记会话授权，`lisp-compile` / `lisp-load-system` / `lisp-load-file`
+  仍走审批。新增 `check-chat-focus-keys` 13 项、`check-eval-auto-approval` 7 项；
+  `check-formula-presentation` 25 项、`make check` 全绿。
+
 - **MR1：eikonal.math 设计审查收口**（2026-11-24，用户：「检查一下eikonal.math的代码设计」→
   「完成tasks里面的任务」）：P0-A–E 全部修复（结构脚本被排版丢弃、字符范围编辑清空整叶、
   多字符原子 source box 只覆盖首字形、源码标注空洞、嵌套 fence 在 scriptscript 崩溃）；
