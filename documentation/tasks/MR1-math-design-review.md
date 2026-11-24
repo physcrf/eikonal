@@ -1,6 +1,6 @@
 # MR1 · eikonal.math 设计审查：P0 修复与双实现收敛
 
-> 状态：design；登记：2026-11-24。
+> 状态：in-progress（MR1a 已落地，commit `3d02503`；2026-11-24）。
 > 基线：`eikonal.math` HEAD `32871da`（审查期间工作树另有并发未提交改动，见 §8）。
 > 来源：2026-11-24 的只读设计审查（typesetting / 对象与呈现 / 编辑与输入三块 + 跨层）。
 > 审查时 `make test` 全绿（15 个 `check-*.lisp` + typesetting 639 项），但测试覆盖不到
@@ -261,7 +261,47 @@ script/scriptscript 下 fence 的 pdftex 对照与嵌套用例。
 
 ## 9. 结果
 
-（未开工。开工后在此写：改了哪些文件、跑过的命令、新增/变更测试数、遗留。）
+### 9.1 MR1a（2026-11-24，已提交 `3d02503`）
+
+改动：
+
+- `typesetting/mlist.lisp`：新增 `CHECK-SCRIPTS` 标签。`CHECK-DIMENSIONS` 原来
+  位于空脚本判断 + `MAKE-SCRIPTS` 之后，fraction/boxed/wide/cancel/color/
+  overbrace/underbrace/matrix 直接跳过去，脚本被静默丢弃；这些分支改为先过
+  `CHECK-SCRIPTS`。`(sup (frac 1 2) 2)` 从 `484967/865699/449545` 变成
+  `778970/999321/449545`，与 pdftex 显示式 `{1\over2}^2` 一致。
+- `typesetting/math-tree.lisp`：delimited 基座的脚本改挂到包住整组 fence 的
+  `inner_noad`，不再挂在 `left_noad` 上。
+- `typesetting/mlist.lisp`（`make-left-right`）：`cur-size` 改用
+  `math-style-size-code`；原来的公式在 script/scriptscript 得到 4/6，越界
+  `aref`（`x^{y^{\left(z\right)}}` 报 Invalid index 18）。
+- `typesetting/math-font.lisp`：`math-font-for` 对 family（0–3）与 size code
+  （0–2）做范围检查，缺槽报可诊断错误。
+- `typesetting/delim.lisp`：`var-delimiter` 的 axis 改用
+  `math-font-param-at-size`（`S` 是 size code，不是 style）；script/
+  scriptscript 的定界符原先偏高 0.75–1.25pt。
+- `tests/typesetting/bug-regressions.lisp`：新增 B9–B13（fraction/fence 脚本、
+  嵌套 fence 的 script/scriptscript、定界符居中、非法字体槽）；fixtures 增加
+  `typeset-tree-cm`（app 的 `cm-fonts` 路径）。
+
+验证：
+
+```sh
+asdf:test-system "eikonal.math"   # 659/659（原 639 + 20）
+check-math-forms 204/0, check-math-objects 70/0, check-formula-inline 9/0
+```
+
+pdftex 对照值（display style）：`{1\over2}^2` = 778970/999321/449545；
+`\left(x\right)^2` = 1178285/625142/163840；
+`x^{y^{\left(x\right)}}` = 1336744/714127/0；
+`\scriptstyle\left(x\right)` = 706790/344064/114688。
+
+遗留：
+
+- **P0-A 的 app 半边未修**：`math-objects` 的 fence 仍编译成 left...right，
+  `(sup (fence …) 2)` 的脚本挂在 right noad 上仍会被丢；需要像 math-tree 那样
+  包 `inner_noad`。该文件当时有未提交改动，按窗口规则没动，留给 MR1b。
+- P0-B/C/D、P1、P2 均未开始。
 
 审查探针是临时的，位于 `eikonal.math/.dsh-scratch/probe-*.lisp`，不入库；复现命令与
 实测数值以本文 §2 为准。
