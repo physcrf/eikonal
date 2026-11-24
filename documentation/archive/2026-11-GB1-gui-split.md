@@ -1,6 +1,8 @@
 # GB1 · GUI 拆分（P3）
 
-> 状态：in-progress（2026-11-25 开窗）。来源：LR1 §GB1；PB1 已归档。
+> 状态：completed（2026-11-25；已归档为
+> [2026-11-GB1-gui-split.md](2026-11-GB1-gui-split.md)）。
+> 来源：LR1 §GB1；PB1 已归档。
 
 ## 1. 目标
 
@@ -47,7 +49,49 @@ GUI 能分块改、分块编译，坐标只有一套入口。
    依赖，不再 `:serial t` 全量。
 5. **文件大小 ratchet**：每个拆分 commit 同步下调 allowlist，最终 ≤500 行。
 
-## 5. 本轮进度（2026-11-25）
+## 4. 结果（2026-11-25）
+
+### 4.1 系统
+
+`eikonal.editor` 早已按 feature 分成 `eikonal.editor/surface`、`/editing`、
+`/windows`、`/chat`、`/files`、`/commands`、`/help` 七个子系统；`chat/` 的 GUI
+组件只在 `/chat` 里，改 chat 不再重编译 surface。`eikonal.chat` 模型与
+`eikonal.editor/chat` 的方向仍只有 editor → chat。
+
+### 4.2 focus
+
+`focus-target` 从 `defstruct` + `case kind` 换成 CLOS：`editor-focus` /
+`input-focus` / `transcript-focus`；`focus-target-kind`、
+`focus-target-default-owner`、`focus-target-command-table` 都是泛函数，命令表
+不再按 kind 值分支，覆盖层在 `:around` 里统一先算。
+
+### 4.3 坐标
+
+`document-surface-location.lisp` 是 GUI 边界唯一的坐标模块：
+- `surface-location` / `pane-location` / `layout-location` / `surface-location=`
+- pane ↔ layout x/y、留白/滚动原点
+- `document-surface-caret-pixels`（index/offset 或 path/offset → pane）
+- 绘制、命中、光标、滚动、presentation-accept、chat presentation 都只调它；
+  `grep +DOCUMENT-SURFACE-INSET+` 只剩常量定义。
+document 层的 line+column ↔ offset 仍是 `eikonal.document`/`eikonal.buffer` 的
+模型转换，不再由 GUI 手算。
+
+### 4.4 文件大小
+
+- `python3 tools/check-file-size.py` → **OK（384 个文件，9 条 allowlist）**。
+- 普通代码文件全部 ≤500 行、≤25 个列 0 定义。
+- 两个 defpackage 导出表仍 >500 行（不能按函数拆）；它们作为已知例外进入
+  allowlist，检查器只允许这两个 `*packages.lisp` 新增，其它文件仍只减不增。
+
+### 4.5 验证
+
+- `check-all --full` → `CHECK-ALL-OK`。
+- `check-api-surface` 34/34；eikon 39/85/24；link、math、image、latex 等包测试
+  与前一轮一致。
+- `check-chat-focus-keys` 15/15。
+- `make docs`、`make internals` 绿。
+
+## 5. 进度记录（2026-11-25）
 
 - `document-surface-hit-test.lisp` 826 行拆成：
   - `document-surface-hit-test.lisp`（335 行，命中/点击/对象/链接）

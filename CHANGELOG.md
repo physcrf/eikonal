@@ -21,6 +21,16 @@
   quick 门禁与 `make docs` 全绿。见
   [archive/2026-11-EF1-eikon-format-v1.md](documentation/archive/2026-11-EF1-eikon-format-v1.md)。
 
+- **GB1：GUI 拆分收口**（2026-11-25）：`focus-target` 改为
+  `editor-focus`/`input-focus`/`transcript-focus` 三个 CLOS 类，命令表/owner
+  用泛函数分派；GUI 的 pane/layout/index/path 坐标换算收进
+  `document-surface-location.lisp`；`register-editor-tools`、hit-test、
+  chat-commands、chat-input、files、gui、isearch、completion、help/eval 等长
+  文件按族拆开；全仓 `code/**.lisp` 只剩两个不能拆的 defpackage 导出表 >500 行
+  （allowlist 已知例外，其它文件只减不增）。`check-file-size.py` OK，full 门禁、
+  eikon 39/85/24、focus 15/15、`make docs` 全绿。见
+  [archive/2026-11-GB1-gui-split.md](documentation/archive/2026-11-GB1-gui-split.md)。
+
 - **PB1：包边界收口**（2026-11-24）：`eikonal.api` 从 380 收到 **80** 个
   协议/入口（67/5/8），依赖只剩 base/document/theme/package，不再依赖
   editor/chat；新增 `eikonal.editor.api` 承接旧 383 个 GUI/命令/窗口/eval 导出。

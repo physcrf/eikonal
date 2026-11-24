@@ -4,8 +4,8 @@
 > [../status.md](../status.md) §1 与 `dev/gate-report.sexp` 的输出为准；本文件只维护
 > 窗口与规则，不复制这些数字，避免两处漂移。
 > 已完成并归档：DL1 / EP1 / RP1 / LM1 / GS1 / ST1 / LV1 / CP1 / EF1 / ER1 / TD1 /
-> DI1 / PB1；每份的当时目标、证据与现行替代见 [../archive/README.md](../archive/README.md)。
-> 当前只剩 LR1 的 GB1 队列项。
+> DI1 / PB1 / GB1；每份的当时目标、证据与现行替代见
+> [../archive/README.md](../archive/README.md)。LR1 队列已清空，当前没有 in-progress 窗口。
 > AM1 动作空间模式的跨仓文档在
 > [`eikonal.harness/docs/action-space-modes-plan.md`](../../../eikonal.harness/docs/action-space-modes-plan.md)。
 
@@ -56,8 +56,8 @@ file-size 棘轮恢复、full 当时 146/146（307s，0 重跑）；归档前 qu
 `placeholder-object`，删掉手写扫描器与 legacy；39 项格式测试、link/image/math/latex
 测试、quick 门禁与 `make docs` 全绿。见
 [../archive/2026-11-EF1-eikon-format-v1.md](../archive/2026-11-EF1-eikon-format-v1.md)。
-ER1、TD1、DI1 与 PB1（包边界）也已于同日归档；LR1 只剩 GB1（GUI 拆分），
-已按 §1.1 开窗（2026-11-25，[GB1-gui-split.md](GB1-gui-split.md)）。
+ER1、TD1、DI1 与 PB1（包边界）也已于同日归档；GB1（GUI 拆分）于 2026-11-25
+归档。LR1 队列已清空，当前没有 in-progress 窗口。
 
 **2026-11-24 规划**：LR1（Lisp 评价后的 P1–P5 还债队列，design，未开窗）已写入本目录。
 CP3（公式 presentation）已于 2026-11-24 归档：source box →
@@ -104,13 +104,11 @@ D0–D5 落地，`check-eval-frame` 与 `check-eval-agent` 进门禁，`dev/repl
 
 | 序号 | 窗口 | 状态 | 出口判据 | 文件所有权 |
 | --- | --- | --- | --- | --- |
-| GB1 | [GUI 拆分](GB1-gui-split.md) | in-progress | 按 feature 分系统、坐标一套协议、长文件切开 | `code/gui/clim-esa/`、`*.asd` |
-| GB1 | GUI 拆分：按 feature 分系统、统一坐标、切长函数 | in-progress（2026-11-25 开窗；GB1a 先行） | 见 [GB1 §1](GB1-gui-split.md) | 见 [GB1 §5](GB1-gui-split.md) |
 
 ### 1.1 窗口规则
 
-- EF1 / ER1 / TD1 / DI1 / PB1 已归档；LR1 只剩 GB1，已开窗
-  （[GB1-gui-split.md](GB1-gui-split.md)）。同一时间仍只开一个改共享文件的窗口。
+- EF1 / ER1 / TD1 / DI1 / PB1 / GB1 已归档；LR1 队列清空。同一时间仍只开一个
+  改共享文件的窗口。
 - 一次只开一个改 `document-position` 的窗口（UD1 Stage 1 已归档，约束留给后续路径改动）。
 - 每个窗口只改自己拥有的文件，只 `git add` 自己改的文件，禁止 `git add -A`。
 - agent 门禁绿后直接提交，不等人看 diff；验收靠人试用窗口（见

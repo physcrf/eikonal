@@ -94,67 +94,6 @@ LINE-BREAK 内部的 `(1,1)`）不会躺进 view state 等读侧去猜。"
 （用户 2026-11-24：sqrt{ss+2} 从右边退出后光标和 2 挨得太近）。只影响文档边界
 光标，公式内部的结构光标不变。")
 
-(defun document-surface-caret-pixels (pane layout node-index offset
-                                      &optional prefer-next-line position)
-  "光标像素位置（typeset layout）。
-
-PREFER-NEXT-LINE 见 `LAYOUT-CARET`：软换行边界上把光标画到下一行行首。
-
-空文档没有行，LAYOUT-CARET 给 NIL；这里按窗格字体的 ascent/descent 造一个行高，
-否则空缓冲区里根本看不见光标（连点进去都不知道该往哪打字）。"
-  (if (or (null layout)
-          (zerop (length (eikonal.typesetting:layout-lines layout))))
-      (let ((style (with-noted-errors () (eikonal.clim:medium-text-style pane))))
-        (values (document-surface-content-origin-x)
-                0
-                (or (and style
-                         (with-noted-errors ()
-                           (eikonal.clim:text-style-ascent style pane)))
-                    0)
-                (or (and style
-                         (with-noted-errors ()
-                           (eikonal.clim:text-style-descent style pane)))
-                    0)))
-      (let* ((position (or position
-                           (let ((caret (and pane (document-surface-caret pane))))
-                             (and caret
-                                  (= node-index
-                                     (doc:document-position-index caret))
-                                  (= offset
-                                     (doc:document-position-offset caret))
-                                  caret))))
-             (path (and position (doc:document-position-path position)))
-             (nested (and path (> (length path) 1) path))
-             (object-gap
-               (if (and (not nested) (zerop offset) (plusp node-index))
-                   (let* ((session (document-surface-session pane))
-                          (document (and session
-                                         (base:session-document session)))
-                          (count (and document
-                                      (doc:document-node-count
-                                       document))))
-                     (if (and count (< (1- node-index) count)
-                              (eq (doc:node-kind
-                                   (doc:document-node-at
-                                    document (1- node-index)))
-                                  :inline-object))
-                         +inline-object-caret-gap+
-                         0))
-                   0)))
-        (if nested
-            (multiple-value-bind (x y ascent descent)
-                (eikonal.typesetting:layout-path-caret
-                 layout nested offset :prefer-next-line prefer-next-line)
-              (values (and x (document-surface-layout-x->pane-x x))
-                      y ascent descent))
-            (multiple-value-bind (x y ascent descent)
-                (eikonal.typesetting:layout-caret
-                 layout (doc:make-document-position node-index offset)
-                 :prefer-next-line prefer-next-line)
-              (values (and x (document-surface-layout-x->pane-x
-                                  (+ x object-gap)))
-                      y ascent descent))))))
-
 (defun %document-surface-ordered-range (first second)
   (if (doc:position<= first second)
       (doc:make-document-range first second)

@@ -84,3 +84,65 @@ LAYOUT-LOCATION，转换用 SURFACE-LOCATION-TO-PANE / -TO-LAYOUT。"
                (surface-location-x location))
               (document-surface-content-y->pane-y
                (surface-location-y location) scroll)))))
+
+;;; index/offset 或 path/offset → pane 坐标；绘制与命中共用。
+(defun document-surface-caret-pixels (pane layout node-index offset
+                                      &optional prefer-next-line position)
+  "光标像素位置（typeset layout）。
+
+PREFER-NEXT-LINE 见 `LAYOUT-CARET`：软换行边界上把光标画到下一行行首。
+
+空文档没有行，LAYOUT-CARET 给 NIL；这里按窗格字体的 ascent/descent 造一个行高，
+否则空缓冲区里根本看不见光标（连点进去都不知道该往哪打字）。"
+  (if (or (null layout)
+          (zerop (length (eikonal.typesetting:layout-lines layout))))
+      (let ((style (with-noted-errors () (eikonal.clim:medium-text-style pane))))
+        (values (document-surface-content-origin-x)
+                0
+                (or (and style
+                         (with-noted-errors ()
+                           (eikonal.clim:text-style-ascent style pane)))
+                    0)
+                (or (and style
+                         (with-noted-errors ()
+                           (eikonal.clim:text-style-descent style pane)))
+                    0)))
+      (let* ((position (or position
+                           (let ((caret (and pane (document-surface-caret pane))))
+                             (and caret
+                                  (= node-index
+                                     (doc:document-position-index caret))
+                                  (= offset
+                                     (doc:document-position-offset caret))
+                                  caret))))
+             (path (and position (doc:document-position-path position)))
+             (nested (and path (> (length path) 1) path))
+             (object-gap
+               (if (and (not nested) (zerop offset) (plusp node-index))
+                   (let* ((session (document-surface-session pane))
+                          (document (and session
+                                         (base:session-document session)))
+                          (count (and document
+                                      (doc:document-node-count
+                                       document))))
+                     (if (and count (< (1- node-index) count)
+                              (eq (doc:node-kind
+                                   (doc:document-node-at
+                                    document (1- node-index)))
+                                  :inline-object))
+                         +inline-object-caret-gap+
+                         0))
+                   0)))
+        (if nested
+            (multiple-value-bind (x y ascent descent)
+                (eikonal.typesetting:layout-path-caret
+                 layout nested offset :prefer-next-line prefer-next-line)
+              (values (and x (document-surface-layout-x->pane-x x))
+                      y ascent descent))
+            (multiple-value-bind (x y ascent descent)
+                (eikonal.typesetting:layout-caret
+                 layout (doc:make-document-position node-index offset)
+                 :prefer-next-line prefer-next-line)
+              (values (and x (document-surface-layout-x->pane-x
+                                  (+ x object-gap)))
+                      y ascent descent))))))

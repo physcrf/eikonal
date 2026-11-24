@@ -87,7 +87,7 @@
 ;;; 5. 派生旁路显式关撤销：chat transcript 重建。
 (check "chat transcript 重建显式关撤销"
        (file-contains-p (merge-pathnames
-                         "code/gui/clim-esa/chat/chat-commands.lisp" *root*)
+                         "code/gui/clim-esa/chat/chat-commands-transcript.lisp" *root*)
                         "with-undo-suppressed"))
 
 ;;; 6. 文档裁决必须和审计同步（防止文档又写成「待定」）。
