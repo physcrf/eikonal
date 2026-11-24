@@ -84,19 +84,20 @@
 
 ### 当前任务
 
-**MI2（in-progress，2026-11-24）**：数学增量输入引擎，去掉 MI1 每键重解析整串的
-做法；见 [tasks/MI2-math-input-engine.md](tasks/MI2-math-input-engine.md)。
-
-**MR1（design，待 MI2 收口）**：`eikonal.math` 设计审查的 P0 修复（结构上的脚本、
-字符选区编辑、多字符原子 source box、源码标注、嵌套 fence）、P1 双实现收敛与
-P2 质量/测试/文档收口；见
+（无进行中窗口。）**MR1（design）**：`eikonal.math` 设计审查的 P0 修复（结构上的
+脚本、字符选区编辑、多字符原子 source box、源码标注、嵌套 fence）、P1 双实现收敛
+与 P2 质量/测试/文档收口；见
 [tasks/MR1-math-design-review.md](tasks/MR1-math-design-review.md)。
 
 ### 最近任务（均已归档）
 
+**MI2（已归档，2026-11-24）**：数学增量输入引擎，去掉 MI1 每键重解析整串的做法；
+44 项中间态审计、math `make test` 全绿。见
+[archive/2026-11-MI2-incremental-input.md](archive/2026-11-MI2-incremental-input.md)。
+
 **CP3（已归档，2026-11-24）**：公式 presentation —— source box → 子式/算子
 handle、点击/键盘 accept、formula-describe/copy、wrap/replace（含 undo）、算子
-字形投影。`check-formula-presentation` 22 项，真实窗口验证。见
+字形投影。`check-formula-presentation` 25 项，真实窗口验证。见
 [archive/2026-11-CP3-formula-presentation.md](archive/2026-11-CP3-formula-presentation.md)。
 
 **CP2b（已归档，2026-11-23）**：结构化文本折叠（heading / list-item）——view-state

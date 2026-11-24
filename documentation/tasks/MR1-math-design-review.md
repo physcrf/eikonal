@@ -11,7 +11,7 @@
 1. 修掉 §2 的 5 个 P0：结构上的脚本被排版丢弃、字符选区编辑清空整叶、多字符原子
    source box 只覆盖首字形、源码标注空洞、嵌套 fence 在 scriptscript 崩溃。
 2. 每个 P0 都有回归测试：几何数值（pdftex 对照）或可观察的编辑行为，不再只断言 AST。
-3. MI2 归档后收敛 §3 的双实现：唯一输入前端、唯一提交/undo、拆 `formula-edit-state`、
+3. 收敛 §3 的双实现（MI2 已归档，可开窗）：唯一输入前端、唯一提交/undo、拆 `formula-edit-state`、
    `path → box` 单一索引、API 与依赖收口。
 4. 收口 §4 的 P2：错误处理、全局状态、测试基建、文档漂移、生成物与打包卫生；
    不改变用户可见行为。
@@ -20,7 +20,7 @@
 
 - 不重写 TeX 引擎，不改 AST 形式、document position 协议、presentation kind。
 - 不改变用户可见的输入语义（除修 bug）。
-- 不在 MI2 收口前动它拥有的文件（见 §7）。
+- MI2 已归档，其文件可由 MR1b/c 接手；开窗前先确认工作树没有未提交的并发改动。
 - 不顺手做增量排版（P3）；本任务只保证现有整式重排的正确性。
 - P2 不改用户可见行为：只做可验证的错误处理、测试、文档与打包收口。
 
@@ -133,7 +133,7 @@ operator 等）把 path 丢了。它直接影响点击、方向键导航和子�
 `math-font-for` 对 family/size-code 做显式检查并给可诊断错误；补
 script/scriptscript 下 fence 的 pdftex 对照与嵌套用例。
 
-## 3. P1：双实现收敛（MI2 归档后）
+## 3. P1：双实现收敛（MI2 已归档）
 
 1. **唯一输入前端**：整串 parser（`structure.lisp:1007-1244`）与逐键引擎
    （`input-engine.lisp:1088-1293`）并存，粘贴/`formula-editor-type` 仍走旧
@@ -197,14 +197,13 @@ script/scriptscript 下 fence 的 pdftex 对照与嵌套用例。
 
 - **MR1a（typesetting，可立即开）**：A + E。只改 `typesetting/` 与
   `tests/typesetting/`，不依赖 MI2。
-- **MR1b（对象/编辑，等 MI2 归档）**：B + C + D。改 `input-engine.lisp`、
+- **MR1b（对象/编辑，可开窗）**：B + C + D。改 `input-engine.lisp`、
   `typed-input.lisp`、`formula.lisp`、`math-objects.lisp`，新增
   `tests/check-formula-char-range-edit.lisp`、`tests/check-formula-source-boxes.lisp`。
-- **MR1c（收敛，另立窗口）**：§3 的 1/2/3/4/6，等 MI2 归档后开；§3 的 5（渲染
+- **MR1c（收敛，另立窗口）**：§3 的 1/2/3/4/6；§3 的 5（渲染
   分层）、7（性能）另立窗口。
 - **MR1d（P2，部分可立即开）**：§4 的 3（测试基建）/ 4（文档漂移）/ 5（生成物
-  与打包）可并行；§4 的 1（错误处理）/ 2（全局状态）/ 6（拆文件）触碰 MI2 拥有
-  的文件，等 MI2 归档后随 MR1c 做。
+  与打包）可并行；§4 的 1（错误处理）/ 2（全局状态）/ 6（拆文件）随 MR1c 做。
 
 ## 6. 验收
 
@@ -236,29 +235,29 @@ script/scriptscript 下 fence 的 pdftex 对照与嵌套用例。
 | MR1a | `eikonal.math/typesetting/mlist.lisp`、`eikonal.math/typesetting/math-font.lisp`、`eikonal.math/tests/typesetting/bug-regressions.lisp`（必要时 `eikonal.math/tests/typesetting/packages.lisp`、`eikonal.math.asd` 的测试模块） |
 | MR1b | `eikonal.math/input-engine.lisp`、`typed-input.lisp`、`formula.lisp`、`math-objects.lisp`、新增 `tests/check-formula-char-range-edit.lisp`、`tests/check-formula-source-boxes.lisp` |
 | MR1c | `eikonal.math/structure.lisp`、`formula-nodes.lisp`、`packages.lisp`、`presentation.lisp`、`editor-table.lisp`、`eikonal.math.asd`（依赖）、`eikonal.math/README.md` |
-| MR1d | `eikonal.math/metrics.lisp`、`unicode.lisp`、`eikonal.math/README.md`、`docs/*`、新增 `tests/check-*.lisp`、`eikonal/documentation/*`；§4-1/2/6 的 `formula.lisp`/`structure.lisp`/`input-engine.lisp` 改动等 MI2 归档后 |
+| MR1d | `eikonal.math/metrics.lisp`、`unicode.lisp`、`eikonal.math/README.md`、`docs/*`、新增 `tests/check-*.lisp`、`eikonal/documentation/*`；§4-1/2/6 的 `formula.lisp`/`structure.lisp`/`input-engine.lisp` 改动随 MR1c 做 |
 | 索引 | 本文件、`documentation/tasks/README.md`、`documentation/README.md` |
 
 只 `git add` 自己改的文件，禁止 `git add -A`。
 
 ## 8. 阻塞与风险
 
-- **MI2 进行中**：它拥有 `input-engine.lisp`、`structure.lisp`、`typed-input.lisp`、
-  `formula.lisp`、`math-objects.lisp`、`eikonal.math.asd` 与 README；MR1b/c 必须等
-  MI2 归档后再开窗，MR1a 可并行（只碰 typesetting）。
-- **工作树并发改动**：2026-11-24 08:42–08:51 期间，`input-engine.lisp` /
-  `typed-input.lisp` 等出现「字面定界符」实验（`*formula-auto-pair-delimiters-p*`
-  默认 NIL）。审查探针显示该状态下输入 `(` 后公式会被判为不可结构编辑。它与本
-  任务无关，但开窗前需确认它已提交或回退，否则基线会漂移（A 的键入复现也会变成
-  显式 `(sup (fence …) 2)` 形式）。
+- **MI2 已归档（2026-11-24）**：`input-engine.lisp`、`structure.lisp`、
+  `typed-input.lisp`、`formula.lisp`、`math-objects.lisp`、`eikonal.math.asd` 与
+  README 的窗口已关闭，MR1b/c 可接手；开窗前先处理下一条的工作树改动。
+- **工作树并发改动**：归档时（2026-11-24）`input-engine.lisp` / `typed-input.lisp`
+  等仍有「字面定界符」实验的未提交改动（`*formula-auto-pair-delimiters-p*` 默认
+  NIL）。审查探针显示该状态下输入 `(` 后公式会被判为不可结构编辑。它与本任务无关，
+  但开窗前需确认它已提交或回退，否则基线会漂移（A 的键入复现也会变成显式
+  `(sup (fence …) 2)` 形式）。
 - **修 A 会改变盒尺寸**：分式/fence/矩阵上的脚本从「被丢」变成「画出来」，相关
   快照若存在需按 pdftex 更新并在测试注释写明对照值。
 - **pdftex 对照**：修复验收需要 `pdftex`（本机 3.141592653-2.6-1.40.28）；对照值
   写进测试注释，不依赖运行时调用 TeX。
 - **P2 与 MI2 的交叉**：§4-1（错误处理）/ 2（全局状态）/ 6（拆文件）要改
-  `formula.lisp`、`structure.lisp`、`input-engine.lisp`，等 MI2 归档；§4-3/4/5
-  （测试、文档、打包）可并行，但新增 check 文件避免改 MI2 拥有的
-  `check-formula-input.lisp` 等。
+  `formula.lisp`、`structure.lisp`、`input-engine.lisp`；§4-3/4/5（测试、文档、
+  打包）可并行，但新增 check 文件，不改 MI2 已有的 `check-formula-input.lisp`
+  等（除非同一提交说明理由）。
 
 ## 9. 结果
 

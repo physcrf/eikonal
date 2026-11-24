@@ -19,7 +19,8 @@
   新增 `check-formula-typing-engine` 44 项（逐前缀中间态 + 旧 bug 回放）；
   `eikonal.math make test` 全绿（input 344、partial 43、structure 86、click 49、
   undo 11、caret 12、identifiers 29、perf 10、TeX 引擎 639）。任务记录见
-  `documentation/tasks/MI2-math-input-engine.md`。
+  [documentation/archive/2026-11-MI2-incremental-input.md](documentation/archive/2026-11-MI2-incremental-input.md)
+  （2026-11-24 归档）。
 
 - **底栏不再折行 / 撑高**（2026-11-23，用户：「编辑面板打开的时候思考，最下方的状态栏
   高度撑高了，并且看不到状态信息了」）：底部 `info-pane` 和聊天状态行都是固定一行高，
