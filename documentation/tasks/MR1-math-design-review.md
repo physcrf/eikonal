@@ -1,6 +1,6 @@
 # MR1 · eikonal.math 设计审查：P0 修复与双实现收敛
 
-> 状态：in-progress（P0 全部落地；P1.1/P1.2/P1.3/P1.4/P1.5/P1.6 导出护栏/P1.7 已落地；P1.6 完整面与 P2 进行中；2026-11-24）。
+> 状态：in-progress（P0/P1 全部落地；P2 进行中；2026-11-24）。
 > 基线：`eikonal.math` HEAD `32871da`（审查期间工作树另有并发未提交改动，见 §8）。
 > 来源：2026-11-24 的只读设计审查（typesetting / 对象与呈现 / 编辑与输入三块 + 跨层）。
 > 审查时 `make test` 全绿（15 个 `check-*.lisp` + typesetting 639 项），但测试覆盖不到
@@ -504,6 +504,17 @@ identity/路径定位、internal 坐标、结构选区 range、显式换节点�
 仅作文档层排序/相等）；edit-state 的 path/offset 是公式内的局部地址；node index/
 path 只是定位提示；`atom-caret-start-p` 只是 offset 0 的绘制方向，不是坐标。
 P1.4 完成。验证：`make test` 18 个脚本全绿，typesetting 665/665。
+
+### 9.19 P1.6 完成：internal 命名空间（2026-11-24，commit `c0effd1`）
+
+22 个只被实现使用的 symbol（empty slot、structure 字符判定、选区 wrap helper、
+internal path/scale/draw 工具）从 `EIKONAL.MATH` 的导出面移出，import 到
+`EIKONAL.MATH.INTERNAL`；该包在所有实现之后加载，import-from 能看到已存在的符号。
+公共导出 195 → **173**。
+
+`check-api-exports` 现在 4 项：文档化 API 仍 external、MI1 helper 仍 internal、
+导出数 ≤ 173、22 个实现辅助经 internal 包显式可达。加上既有的 ASDF 显式依赖，
+P1.6（internal 包 + 显式依赖 + 导出审计）完成。验证：18 脚本、665 typesetting。
 
 仍未做的 P2：错误处理条件化、全局状态收敛、测试路径去硬编码、README 计数
 （`eikonal.math/README.md` 仍写 639）、版本单一来源、拆文件——多数要碰仍在
