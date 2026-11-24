@@ -5,6 +5,18 @@
 
 ## 未发布
 
+- **MR1：eikonal.math 设计审查收口**（2026-11-24，用户：「检查一下eikonal.math的代码设计」→
+  「完成tasks里面的任务」）：P0-A–E 全部修复（结构脚本被排版丢弃、字符范围编辑清空整叶、
+  多字符原子 source box 只覆盖首字形、源码标注空洞、嵌套 fence 在 scriptscript 崩溃）；
+  P1 双实现收敛（旧整串 parser 退役、粘贴/显式 type/选区键入统一走增量引擎、原地
+  object-edit 单提交路径、`formula-input-context` 拆分、internal 坐标保序、K1a 只读节点树
+  退役、`eikonal.math.internal` 包、173 个公共导出、`formula-sub-boxes` 缓存）；P2 错误
+  条件 `FORMULA-EDIT-ERROR`、document 拒绝 object-edit 时回滚、结构剪贴板单源、document
+  显式传入、测试不再硬编码 eikonal 路径、版本/生成物/CM 字体契约写清。math `make test`
+  18 个 check 脚本全绿、typesetting 665/665，`make docs` 绿。任务归档见
+  [documentation/archive/2026-11-MR1-math-design-review.md](documentation/archive/2026-11-MR1-math-design-review.md)。
+  P1.5 的 CLIM/SVG 共用渲染 walker 留作后续设计项。
+
 - **MI2：数学输入改成逐键结构编辑，修掉“下一个字符改掉上一个结构”**（2026-11-24，
   重新实现 TeXmacs 式输入；用户：「之前 bug 挺多，仔细检查一下」）：MI1 的输入层
   仍然每键把整条键入串重新解析，于是 `a+b^` 先显示 `(SUP (+ A B) (EMPTY))`，再按

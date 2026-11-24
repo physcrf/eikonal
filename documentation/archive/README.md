@@ -25,8 +25,8 @@
 > **2026-11-21**：DL1 归档（D0–D5 完成，原 §5 四个现象回放判据已无法原样执行）；
 > 同时把 11-14 之前的旧任务文档打包进 `2026-11-archive-batch2.tar.gz`，本页只保留索引。
 > **2026-11-22**：GC1（GUI/公式批次收口）与 UD2（buffer/tree 存储对偶）归档。
-> **2026-11-24**：CP3（公式 presentation P0/P1/P2/CP3c）与 MI2（公式增量输入引擎）归档；
-> `tasks/` 队列剩 MR1（design，数学包设计审查的 P0 修复与设计债收敛）。
+> **2026-11-24**：CP3（公式 presentation P0/P1/P2/CP3c）、MI2（公式增量输入引擎）与
+> MR1（数学包设计审查）归档；`tasks/` 队列清空。
 > 2026-11-23 还归档了 MI1（数学输入层）、CP1（CLIM presentation P0/P1）、CP2（结构化
 > 文本 P0–P2）与 CP2b（heading/list-item 折叠）。
 
@@ -69,7 +69,8 @@
 | 文档 | 当时是什么 | 归档原因 | 现行替代 |
 | --- | --- | --- | --- |
 | [2026-11-CP3-formula-presentation.md](2026-11-CP3-formula-presentation.md) | 公式 presentation：source box → 子式/算子 handle、点击/键盘 accept、describe/copy、wrap/replace（含 undo）、算子字形投影 | 完成（2026-11-24；quick/full 绿、`check-formula-presentation` 25 项、真实窗口子式与算子点击/编辑/undo） | [../status.md](../status.md)、[../tasks/README.md](../tasks/README.md)；队列剩 MR1 |
-| [2026-11-MI2-incremental-input.md](2026-11-MI2-incremental-input.md) | 公式增量输入引擎：键入串只表示当前 token、运算符按优先级包左操作数、空槽是下一个键入位置、连续键入一条 undo、退格不写 TEXT；新增 `input-engine.lisp` | 完成（2026-11-24；`check-formula-typing-engine` 44 项、math `make test` 全绿；真实窗口试用未单独留记录） | [../status.md](../status.md)、[../../CHANGELOG.md](../../CHANGELOG.md)；后续设计债见 [../tasks/MR1-math-design-review.md](../tasks/MR1-math-design-review.md) |
+| [2026-11-MR1-math-design-review.md](2026-11-MR1-math-design-review.md) | 数学包设计审查：typesetting P0-A–E、输入/提交/状态/坐标/API 双实现收敛、P2 错误处理/全局状态/测试/文档/打包 | 完成（2026-11-24；math 18 个 check 脚本、typesetting 665/665、`make docs` 绿；P1.5 共用渲染 walker 留后续） | [../status.md](../status.md)、[../README.md](../README.md) |
+| [2026-11-MI2-incremental-input.md](2026-11-MI2-incremental-input.md) | 公式增量输入引擎：键入串只表示当前 token、运算符按优先级包左操作数、空槽是下一个键入位置、连续键入一条 undo、退格不写 TEXT；新增 `input-engine.lisp` | 完成（2026-11-24；`check-formula-typing-engine` 44 项、math `make test` 全绿；真实窗口试用未单独留记录） | [../status.md](../status.md)、[../../CHANGELOG.md](../../CHANGELOG.md)；后续设计债见 [2026-11-MR1-math-design-review.md](2026-11-MR1-math-design-review.md) |
 | [2026-11-CP2b-block-fold.md](2026-11-CP2b-block-fold.md) | 结构化文本折叠：heading/list-item 的 view-state 状态、layout 隐藏节点、光标自动展开、`C-c TAB`/M-x 与 `…` 标记 | 完成（2026-11-23；quick/full 绿、`check-block-fold` 12 项、真实窗口折叠/展开） | [../status.md](../status.md)、[../tasks/README.md](../tasks/README.md)；公式 presentation 仍是 CP3 |
 | [2026-11-CP2-structured-text.md](2026-11-CP2-structured-text.md) | 结构化文本 presentation：list-item/code-block/quote/link 类型，标题升降、列表缩进、块移动、代码语言、表格行列/排序、link-open 与 Markdown 属性编辑写回 | 完成（2026-11-23，P0–P2；quick/full 绿、真实窗口命令、两份 presentation 审计与 markdown 49 项写回测试） | [../status.md](../status.md)、[../tasks/README.md](../tasks/README.md)；P3 折叠拆到 CP2b |
 | [2026-11-CP1-clim-presentation.md](2026-11-CP1-clim-presentation.md) | CLIM presentation 脊柱：节点 → presentation 的 handle/kind/可见盒 record，以及 P1 的 accept（点击/键盘路径/Esc/候选高亮） | 完成（2026-11-23，P0+P1；quick/full 绿、真实窗口 accept+undo、`check-presentation` 48 项） | [../status.md](../status.md)、[../tasks/README.md](../tasks/README.md)；P2 结构化文本 / P3 公式 / P4 文档收口见归档文 §9.3 |

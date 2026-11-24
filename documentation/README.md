@@ -84,10 +84,11 @@
 
 ### 当前任务
 
-**MR1（in-progress；P0 完成，P1.5 绘制分层部分；P2 完成）**：`eikonal.math` 设计审查的 P0 修复（结构上的
-脚本、字符选区编辑、多字符原子 source box、源码标注、嵌套 fence）、P1 双实现收敛
-与 P2 质量/测试/文档收口；见
-[tasks/MR1-math-design-review.md](tasks/MR1-math-design-review.md)。
+**当前没有进行中的任务。MR1 已归档（2026-11-24）**：`eikonal.math` 设计审查的
+P0-A–E、P1 双实现收敛与 P2 收口全部完成；`make test` 18 个脚本、typesetting
+665/665，`make docs` 绿。见
+[archive/2026-11-MR1-math-design-review.md](archive/2026-11-MR1-math-design-review.md)。
+P1.5 的 CLIM/SVG 共用渲染 walker 留作后续设计项。
 
 ### 最近任务（均已归档）
 

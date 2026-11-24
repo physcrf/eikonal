@@ -1,6 +1,6 @@
 # MR1 · eikonal.math 设计审查：P0 修复与双实现收敛
 
-> 状态：in-progress（P0/P1.1–1.4/P1.6/P1.7/P2 完成；P1.5 绘制分层仍部分；2026-11-24）。
+> 状态：completed（2026-11-24 归档；§6 验收全部满足；P1.5 共用渲染 walker 作为后续设计项）。
 > 基线：`eikonal.math` HEAD `32871da`（审查期间工作树另有并发未提交改动，见 §8）。
 > 来源：2026-11-24 的只读设计审查（typesetting / 对象与呈现 / 编辑与输入三块 + 跨层）。
 > 审查时 `make test` 全绿（15 个 `check-*.lisp` + typesetting 639 项），但测试覆盖不到
@@ -539,3 +539,28 @@ P1.6（internal 包 + 显式依赖 + 导出审计）完成。验证：18 脚本�
 
 审查探针是临时的，位于 `eikonal.math/.dsh-scratch/probe-*.lisp`，不入库；复现命令与
 实测数值以本文 §2 为准。
+
+### 9.21 MR1 完成与归档（2026-11-24）
+
+按 §6 验收逐项核对：
+
+- **A/B/C/D/E**：脚本维度/pdftex 对照、字符范围编辑、多字符原子 source box、
+  registry 内容参数 source、嵌套 fence scriptscript —— typesetting 665/665 与
+  formula check 全绿覆盖。
+- **P2-1**：`FORMULA-EDIT-ERROR`；`check-formula-nodes` 注入失败的
+  `NOTE-DOCUMENT-OBJECT-EDIT`，提交报错且公式退回 BEFORE（46 项）；paste 区分
+  `:EMPTY`/`:UNPARSED`。
+- **P2-2**：结构剪贴板单源（view 槽 + kill ring）；document 显式传入；`cm-fonts`
+  只读契约写清；identity 单线程假设写清。
+- **P2-3**：audit harness 从解析出的 eikonal checkout 加载（尊重 `EIKONAL_ROOT`）；
+  `make docs` 绿；README/版本来源/生成物/`make clean` 对齐。
+- **全部**：`make test` 18 个 check 脚本全绿，typesetting 665/665；无新增导出超出
+  173 的基线（审计 4 项）。
+
+超出验收的收敛：P1.1 唯一交互前端（旧 parser 退役）、P1.2 原地 object-edit 单提交
+路径、P1.3 input-context 拆分、P1.4 位置单一真源（K1a 退役）、P1.6 internal 包、
+P1.7 缓存、P2 文件拆分。
+
+**遗留（非验收，后续设计项）**：P1.5 的「CLIM 与 SVG 共用一套 box walker 与字形
+registry」只完成到 `formula-draw.lisp` 与对象/编辑态分层、两侧共用
+`*math-glyph-paths*` 数据；真正的 walker 抽象留待后续任务。

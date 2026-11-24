@@ -50,7 +50,7 @@ file-size 棘轮恢复、full 当时 146/146（307s，0 重跑）；归档前 qu
 [eikonal.math/docs/math-editing-roadmap.md](../../../eikonal.math/docs/math-editing-roadmap.md)
 的 P4。
 
-**当前队列：MR1（in-progress；P0 完成，P1.5 绘制分层部分；P2 完成）**。CP3（公式
+**当前队列为空**（MR1 已于 2026-11-24 归档）。CP3（公式
 presentation）已于 2026-11-24 归档：source box →
 子式/算子 handle、点击/键盘 accept、formula-describe/copy、wrap/replace（含 undo）、
 算子字形投影；见 [../archive/2026-11-CP3-formula-presentation.md](../archive/2026-11-CP3-formula-presentation.md)。
@@ -63,13 +63,12 @@ GC1 / UD2 / MI1 都已归档；新任务按 §0 的流程新建文件并回填�
 做法；44 项中间态审计、math `make test` 全绿后归档。见
 [../archive/2026-11-MI2-incremental-input.md](../archive/2026-11-MI2-incremental-input.md)。
 
-**MR1 进行中（2026-11-24；MR1a 完成，MR1d 部分落地）**：`eikonal.math` 设计审查的
-P0 修复与双实现收敛。5 个已复现 P0：结构上的脚本被排版丢弃、字符选区编辑清空整叶、多字符原子
-source box 只覆盖首字形、源码标注空洞、嵌套 fence 在 scriptscript 崩溃；另有输入/
-提交/坐标/标注四处双实现（P1）与错误处理/测试/文档/打包（P2）待收口。任务文件
-[MR1-math-design-review.md](MR1-math-design-review.md)。MI2 已归档，MR1a（typesetting
-的 A/E）与 MR1d 的测试/文档/打包部分可立即开；MR1b/c 开窗前先确认
-`eikonal.math` 工作树的「字面定界符」实验已提交或回退。
+**MR1 已归档**（2026-11-24）：`eikonal.math` 设计审查的 P0-A–E 全部修复，P1 双实现
+收敛（输入前端、提交、状态拆分、坐标、internal 包、缓存），P2 错误条件/全局状态/
+测试路径/文档/打包收口；`make test` 18 个 check 脚本、typesetting 665/665，
+`make docs` 绿。见
+[../archive/2026-11-MR1-math-design-review.md](../archive/2026-11-MR1-math-design-review.md)。
+P1.5 的 CLIM/SVG 共用渲染 walker 未做，作为后续设计项记录，不阻塞归档。
 
 CP3（公式 presentation）已于 2026-11-24 归档：子式/算子 source box、accept、
 describe/copy、wrap/replace 与 undo；`check-formula-presentation` 25 项，真实窗口验证。
@@ -96,7 +95,7 @@ D0–D5 落地，`check-eval-frame` 与 `check-eval-agent` 进门禁，`dev/repl
 
 | 序号 | 窗口 | 状态 | 出口判据 | 文件所有权 |
 | --- | --- | --- | --- | --- |
-| MR1 | math 设计审查 / P0 修复 | in-progress | 5 个 P0 各有几何或交互级回归；typesetting 快照与 pdftex 对照；P1 双实现收敛；P2 错误条件/测试路径/文档对齐；math `make test` 全绿 | MR1a：`eikonal.math/typesetting/*`、`tests/typesetting/*`；MR1b：`input-engine.lisp`、`typed-input.lisp`、`formula.lisp`、`math-objects.lisp` + 新 check；MR1c：`structure.lisp`、`formula-nodes.lisp`、`packages.lisp`、`presentation.lisp`、`editor-table.lisp`、`eikonal.math.asd`、math README；MR1d：`metrics.lisp`、`unicode.lisp`、docs 与新增 tests |
+| — | 当前无进行中的任务 | — | — | — |
 
 ### 1.1 窗口规则
 
