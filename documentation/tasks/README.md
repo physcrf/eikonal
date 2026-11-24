@@ -50,7 +50,7 @@ file-size 棘轮恢复、full 当时 146/146（307s，0 重跑）；归档前 qu
 [eikonal.math/docs/math-editing-roadmap.md](../../../eikonal.math/docs/math-editing-roadmap.md)
 的 P4。
 
-**当前队列：MR1（in-progress；MR1a 已落地）**。CP3（公式
+**当前队列：MR1（in-progress；MR1a 完成）**。CP3（公式
 presentation）已于 2026-11-24 归档：source box →
 子式/算子 handle、点击/键盘 accept、formula-describe/copy、wrap/replace（含 undo）、
 算子字形投影；见 [../archive/2026-11-CP3-formula-presentation.md](../archive/2026-11-CP3-formula-presentation.md)。
@@ -63,7 +63,7 @@ GC1 / UD2 / MI1 都已归档；新任务按 §0 的流程新建文件并回填�
 做法；44 项中间态审计、math `make test` 全绿后归档。见
 [../archive/2026-11-MI2-incremental-input.md](../archive/2026-11-MI2-incremental-input.md)。
 
-**MR1 进行中（2026-11-24；MR1a 已落地）**：`eikonal.math` 设计审查的 P0 修复与
+**MR1 进行中（2026-11-24；MR1a 完成）**：`eikonal.math` 设计审查的 P0 修复与
 双实现收敛。5 个已复现 P0：结构上的脚本被排版丢弃、字符选区编辑清空整叶、多字符原子
 source box 只覆盖首字形、源码标注空洞、嵌套 fence 在 scriptscript 崩溃；另有输入/
 提交/坐标/标注四处双实现（P1）与错误处理/测试/文档/打包（P2）待收口。任务文件

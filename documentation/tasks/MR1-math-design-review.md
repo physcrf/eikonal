@@ -1,6 +1,6 @@
 # MR1 · eikonal.math 设计审查：P0 修复与双实现收敛
 
-> 状态：in-progress（MR1a 已落地，commit `3d02503`；2026-11-24）。
+> 状态：in-progress（MR1a 全部落地，commits `3d02503`、`86d8016`；2026-11-24）。
 > 基线：`eikonal.math` HEAD `32871da`（审查期间工作树另有并发未提交改动，见 §8）。
 > 来源：2026-11-24 的只读设计审查（typesetting / 对象与呈现 / 编辑与输入三块 + 跨层）。
 > 审查时 `make test` 全绿（15 个 `check-*.lisp` + typesetting 639 项），但测试覆盖不到
@@ -232,7 +232,7 @@ script/scriptscript 下 fence 的 pdftex 对照与嵌套用例。
 
 | 阶段 | 拥有文件 |
 | --- | --- |
-| MR1a | `eikonal.math/typesetting/mlist.lisp`、`eikonal.math/typesetting/math-font.lisp`、`eikonal.math/tests/typesetting/bug-regressions.lisp`（必要时 `eikonal.math/tests/typesetting/packages.lisp`、`eikonal.math.asd` 的测试模块） |
+| MR1a | `eikonal.math/typesetting/mlist.lisp`、`eikonal.math/typesetting/math-font.lisp`、`eikonal.math/typesetting/math-tree.lisp`、`eikonal.math/typesetting/delim.lisp`、`eikonal.math/tests/typesetting/bug-regressions.lisp`、`eikonal.math/tests/typesetting/fixtures.lisp` |
 | MR1b | `eikonal.math/input-engine.lisp`、`typed-input.lisp`、`formula.lisp`、`math-objects.lisp`、新增 `tests/check-formula-char-range-edit.lisp`、`tests/check-formula-source-boxes.lisp` |
 | MR1c | `eikonal.math/structure.lisp`、`formula-nodes.lisp`、`packages.lisp`、`presentation.lisp`、`editor-table.lisp`、`eikonal.math.asd`（依赖）、`eikonal.math/README.md` |
 | MR1d | `eikonal.math/metrics.lisp`、`unicode.lisp`、`eikonal.math/README.md`、`docs/*`、新增 `tests/check-*.lisp`、`eikonal/documentation/*`；§4-1/2/6 的 `formula.lisp`/`structure.lisp`/`input-engine.lisp` 改动随 MR1c 做 |
@@ -261,7 +261,7 @@ script/scriptscript 下 fence 的 pdftex 对照与嵌套用例。
 
 ## 9. 结果
 
-### 9.1 MR1a（2026-11-24，已提交 `3d02503`）
+### 9.1 MR1a（2026-11-24，已提交 `3d02503` + `86d8016`）
 
 改动：
 
@@ -270,6 +270,11 @@ script/scriptscript 下 fence 的 pdftex 对照与嵌套用例。
   overbrace/underbrace/matrix 直接跳过去，脚本被静默丢弃；这些分支改为先过
   `CHECK-SCRIPTS`。`(sup (frac 1 2) 2)` 从 `484967/865699/449545` 变成
   `778970/999321/449545`，与 pdftex 显示式 `{1\over2}^2` 一致。
+- `typesetting/mlist.lisp`（pass 2）：记住每个 `\left` 之前的输出尾；匹配到带
+  脚本的 `\right` 时，把 left delimiter + content + right delimiter 打包成一个
+  box 再 `MAKE-SCRIPTS`。`(sup (fence :paren x) 2)` 从 `884282/491520/163840`
+  （脚本被丢）变成 `1178285/625142/163840`；`sub` 为
+  `1178285/491520/196607`，与 pdftex 一致。app 侧不需要改 `math-objects`。
 - `typesetting/math-tree.lisp`：delimited 基座的脚本改挂到包住整组 fence 的
   `inner_noad`，不再挂在 `left_noad` 上。
 - `typesetting/mlist.lisp`（`make-left-right`）：`cur-size` 改用
@@ -280,15 +285,16 @@ script/scriptscript 下 fence 的 pdftex 对照与嵌套用例。
 - `typesetting/delim.lisp`：`var-delimiter` 的 axis 改用
   `math-font-param-at-size`（`S` 是 size code，不是 style）；script/
   scriptscript 的定界符原先偏高 0.75–1.25pt。
-- `tests/typesetting/bug-regressions.lisp`：新增 B9–B13（fraction/fence 脚本、
-  嵌套 fence 的 script/scriptscript、定界符居中、非法字体槽）；fixtures 增加
-  `typeset-tree-cm`（app 的 `cm-fonts` 路径）。
+- `tests/typesetting/bug-regressions.lisp`：新增 B9–B14（fraction/fence 脚本、
+  嵌套 fence 的 script/scriptscript、定界符居中、非法字体槽、right noad 脚本
+  的整组打包）；fixtures 增加 `typeset-tree-cm`（app 的 `cm-fonts` 路径）。
 
 验证：
 
 ```sh
-asdf:test-system "eikonal.math"   # 659/659（原 639 + 20）
-check-math-forms 204/0, check-math-objects 70/0, check-formula-inline 9/0
+asdf:test-system "eikonal.math"   # 662/662（原 639 + 23）
+check-math-forms 204/0, check-math-objects 70/0, check-formula-inline 9/0,
+check-formula-structure 86/0, check-formula-nodes 58/0
 ```
 
 pdftex 对照值（display style）：`{1\over2}^2` = 778970/999321/449545；
@@ -298,10 +304,10 @@ pdftex 对照值（display style）：`{1\over2}^2` = 778970/999321/449545；
 
 遗留：
 
-- **P0-A 的 app 半边未修**：`math-objects` 的 fence 仍编译成 left...right，
-  `(sup (fence …) 2)` 的脚本挂在 right noad 上仍会被丢；需要像 math-tree 那样
-  包 `inner_noad`。该文件当时有未提交改动，按窗口规则没动，留给 MR1b。
-- P0-B/C/D、P1、P2 均未开始。
+- P0-A / P0-E 已完成（含 app 的 fence 脚本）。
+- P0-B/C/D、P1、P2 未开始；它们要改的 `input-engine.lisp`、`typed-input.lisp`、
+  `formula.lisp`、`math-objects.lisp` 当前有未提交的「字面定界符」实验，
+  按窗口规则先不动，等那批改动提交或回退后开 MR1b。
 
 审查探针是临时的，位于 `eikonal.math/.dsh-scratch/probe-*.lisp`，不入库；复现命令与
 实测数值以本文 §2 为准。
