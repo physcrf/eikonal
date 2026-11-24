@@ -26,7 +26,8 @@
   base/document/theme/package，不再依赖 editor/chat；新增 `eikonal.editor.api`
   承接旧 383 个 GUI/命令/窗口/eval 导出，`make-editor-frame` 随迁。九个同级包
   改从 editor.api 导入，`.asd` 加依赖；manifest/surface/baseline 与 API 审计按
-  80 个导出重写。GUI 前缀在 Phase A 已清零。见
+  80 个导出重写。GUI 前缀在 Phase A 已清零；Phase D 加 `make internals`，把
+  `code/` 的 `eikonal.*::` 引用按包设成只减不增的预算（当前基线 35 处）。见
   [tasks/PB1-package-boundary.md](documentation/tasks/PB1-package-boundary.md)。
 
 - **DI1：document 不变量与 10k fuzz**（2026-11-24，LR1 P4）：

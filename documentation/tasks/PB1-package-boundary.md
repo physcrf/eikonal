@@ -43,10 +43,14 @@
 - 先用 `:import-from #:eikonal.base` + re-export 做过渡，再逐个移动定义；
 - `eikonal.base::` 的 149 处调用改为新包公开面。
 
-### Phase D · `::` 预算（待做）
+### Phase D · `::` 预算（本轮完成）
 
-- 给 `tools/check-style.py` 或独立脚本加“`::` 只减不增”的 allowlist；
-- 先记当前数量，再随 Phase B/C 降。
+- `tools/check-internal-references.py` 扫描 `code/` 里的 `eikonal.*::name`，按包记
+  基线；任何一处超过预算就失败，`--write` 只允许下调。
+- 基线（2026-11-24）：`eikonal.chat=2`、`eikonal.clim=11`、
+  `eikonal.clim.internals=16`、`eikonal.editor.base=2`、
+  `eikonal.harness.subagent.tool-subagent=1`、`eikonal.typesetting=3`。
+- `make internals` 可手动跑；不新增门禁。
 
 ## 3. 证据
 

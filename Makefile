@@ -45,6 +45,9 @@ workspace:
 packages:
 	./dev/check-package-repos.sh
 
+internals:
+	python3 tools/check-internal-references.py
+
 style:
 	python3 tools/check-style.py --tracked
 
