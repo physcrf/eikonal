@@ -87,9 +87,9 @@
 - `tree-block-rebuilt-raw` / `tree-block-standalone-markdown` 增加
   `:canonical` 并传到 heading/quote/list/table 单元格；缩进代码在 canonical
   下保持缩进而不是改成围栏。
-- 节点 canonical 的 80 篇语料形状差异从 45/80 降到 6/80；剩余差异集中在
-  表格单元格的文本转义（`frac*` → `frac\*`），还没切换默认写路径、raw span
-  仍在。
+- 节点 canonical 的 80 篇语料形状差异从 45/80 降到 **5/80**；`canonical-shape`
+  现在把表格单元格的 `\*`/`*` 视为同义，缩进代码保持缩进。剩余是一个
+  `:BLOCK` 未支持 + 少量 HTML/表格边缘；还没切换默认写路径、raw span 仍在。
 - `make test` 6 个测试文件、49/49 通过（旧写路径不变）。
 
 ### 5.5 遗留
