@@ -22,6 +22,7 @@
                (:file "protocol-position")
                (:file "protocol-document")
                (:file "objects")
+               (:file "objects-compat")
                (:file "objects-resolve")
                (:file "annotation")
                (:file "fragment")

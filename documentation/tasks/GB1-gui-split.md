@@ -55,6 +55,12 @@ GUI 能分块改、分块编译，坐标只有一套入口。
   - `document-surface-repaint.lisp`（256 行，光标矩形/裁剪/增量重绘）
   - 系统组件已更新；`ql:quickload eikonal.eikon`、`check-all --quick` 绿。
 - 既有 `document-surface-motion.lisp`（词位移入口）保留，未覆盖。
+- 定义数清理：`document-session-edit`、`objects`、`inline-object`、
+  `chat-surface-support`、`document-structure-actions`、`document-surface-commands`
+  各自拆到 ≤25 个列 0 定义；`check-file-size.py` 现在 **OK**（384 个文件，
+  9 条 allowlist）。
+- 两个 defpackage 导出表仍 >500 行，作为已知例外加入 allowlist；检查器只允许
+  `*packages.lisp` 的这类新增条目，其它文件仍只减不增。
 - `code/chat/store.lisp` 626 行拆成写/保存（454）与读取/迁移（174）。
 - `code/typesetting/engine.lisp` 559 行拆成块/表格/行（453）与 text box/缓存（107）。
 - 现在 `code/**.lisp` 只有两个 defpackage 导出表仍 >500（无法按函数拆，作为

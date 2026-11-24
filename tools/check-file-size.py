@@ -39,6 +39,14 @@ DEF_LIMIT = 25
 DEF_RE = re.compile(
     r"^\((defun|defmethod|defgeneric|defmacro|defclass|defstruct|define-)")
 
+# A defpackage export table cannot be split without duplicating the package;
+# these files may be added to the allowlist as one-time known exceptions.
+PACKAGE_EXPORT_TABLES = {
+    "code/api/packages.lisp",
+    "code/api/editor/packages.lisp",
+    "code/base/packages.lisp",
+}
+
 
 def measure(path):
     text = path.read_text(encoding="utf-8", errors="replace")
@@ -141,6 +149,8 @@ def main():
                         f"{rel}: allowlist max-defs {max_defs} > {base_rev} 的 "
                         f"{base_defs}（上限只能下调）")
             for rel in sorted(set(allowed) - set(base)):
+                if rel in PACKAGE_EXPORT_TABLES and allowed[rel][1] == 0:
+                    continue
                 problems.append(
                     f"{rel}: 新增 allowlist 条目（只能删除或下调既有条目）")
 

@@ -99,20 +99,6 @@ PLACEHOLDER-OBJECT through EIKONAL.PLACEHOLDER:MAKE-PLACEHOLDER."
                  :kind :provider-missing
                  :display :glyph))
 
-(defmethod print-object ((object placeholder-object) stream)
-  (print-unreadable-object (object stream :type t)
-    (format stream "~a ~a (~d 个字符)"
-            (placeholder-object-kind object)
-            (placeholder-object-name object)
-            (length (or (placeholder-object-source object) "")))))
-
-;;; The retired accessors still answer for both classes.
-(defun foreign-object-name (object) (placeholder-object-name object))
-(defun foreign-object-source (object) (placeholder-object-source object))
-(defun foreign-object-arguments (object) (placeholder-object-arguments object))
-
-;;; ---------------------------------------------------------------------------
-;;; Object kind vocabulary
 ;;; ---------------------------------------------------------------------------
 
 (defparameter *builtin-document-object-kinds*

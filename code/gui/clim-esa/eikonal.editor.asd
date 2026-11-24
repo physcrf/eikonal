@@ -46,6 +46,7 @@
                (:file "document-surface-repaint")
                (:file "document-surface-paging")
                (:file "document-surface-commands")
+               (:file "document-surface-command-table")
                ;; 行内对象的编辑键入口（插入/退格/Enter）单独成文件：
                ;; 三个函数共用 `DOCUMENT-SURFACE-INLINE-OBJECT-AT-CARET`，
                ;; 不再把 DOCUMENT-SURFACE-COMMANDS 推过 25 defs。
@@ -106,6 +107,9 @@
                (:file "document-block-actions")
                ;; CP2：标题/列表/块移动/代码语言/link-open 命令与 M-<方向键>。
                (:file "document-structure-actions")
+               (:file "document-structure-heading")
+               (:file "document-structure-move")
+               (:file "document-structure-code")
                ;; CP2b：heading/list-item 折叠（C-c TAB/命令/右侧 `…`）。
                (:file "document-block-fold")
                ;; P1 typed-argument 用例：table-insert-row 收一个 TABLE-CELL
@@ -191,6 +195,7 @@
                ;; 流式刷新让路（输入优先）的判定与补拍；surface-support 要用。
                (:file "chat/chat-live-throttle")
                (:file "chat/chat-surface-support")
+               (:file "chat/chat-live-refresh")
                ;; 聊天锚点：这一页挂哪个工作区。身份来自 session 的路径
                ;; （code/base/document-session.lisp 的 DOCUMENT-PATHNAME），
                ;; 不再按 document 类型分支。

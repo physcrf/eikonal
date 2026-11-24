@@ -58,6 +58,7 @@
                (:file "document-session-positions")
                (:file "document-session-tree")
                (:file "document-session-edit")
+               (:file "document-session-undo")
                ;; 补全：光标处区间的候选与替换；模式只挂 provider，不认识 UI
                ;; （见 COMPLETION.LISP）。排在 STANDARD-BUFFER 之后：它要动缓冲区与装饰。
                (:file "completion")

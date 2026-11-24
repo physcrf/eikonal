@@ -17,3 +17,6 @@ code/gui/clim-esa/chat/chat-commands.lisp 1078 27
 code/gui/clim-esa/chat/chat-input.lisp 965 39
 code/gui/clim-esa/document-editor.lisp 762 53
 code/gui/clim-esa/isearch.lisp 813 31
+# defpackage 导出表：不能按函数拆成两个包定义，作为 GB1 的已知例外。
+code/api/editor/packages.lisp 975 0
+code/base/packages.lisp 903 0

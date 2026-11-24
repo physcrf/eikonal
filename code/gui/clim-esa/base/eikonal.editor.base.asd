@@ -43,6 +43,7 @@
                ;; 字体层的 FreeType 逐字退回在这里定「用哪一份」，见 cjk-font.lisp。
                (:file "cjk-font")
                (:file "inline-object")
+               (:file "inline-object-box")
                (:file "inline-object-copy")
                (:file "inline-object-keys")
                (:file "link")
