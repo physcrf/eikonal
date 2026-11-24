@@ -153,7 +153,7 @@ make workspace                          # 另跑 harness 全量伞（跨仓集�
 | 内容样式收口 | ✅ | `content-face-*` 统一 help/chat/包列表/补全/状态行；没有第二套内容 `:face`/`:ink`/`:text-style` 表；由 help/chat/包列表/补全/主题审计覆盖 |
 | 公式直接编辑 | 🟡 | 空公式插入、Tab 空槽、子式/字节级键入与退格、常用结构（分式/上下标/根式/矩阵/求和等）、结构选区与 copy/cut/paste、前缀补全与模板菜单已落地；公式键收在 `formula-editor-table`（2026-11-23），公式外不再占 Tab/M-f。MI2（2026-11-24）把交互输入改成逐键增量结构编辑：运算符只包正确的左操作数，空槽填括号，连续键入一条 undo，退格不写 TEXT；新增 44 项中间态审计。完整清单、限制与命令见 [formula-nodes.md](formula-nodes.md) §3。补全浮层/图形菜单未做 |
 | 公式撤销 | ✅ | `document-undo`/`redo` 优先（连续键入按命令事务合并）；公式自己的栈只在没有 session 的回落路径里有效，不是第二条并行历史 |
-| 公式编辑事务 | 🟡 | surface 上打字走**原地 object-edit**（document undo；连续键入按 `:key` 合并成一步，段落缓存按节点/对象编辑指纹只重排被改对象的段）；结构命令仍换节点（旧对象退回编辑前）。没有 session 的预览/测试才走 object-edit 回落。pane layout 仍每键重建，但段落缓存按节点失效（500 段含公式 headless 热排约 0.6ms/键）；提交粒度尚未完全收口 |
+| 公式编辑事务 | 🟡 | surface 上打字和结构命令现在都走**原地 object-edit**（document undo；连续键入按 `:key` 合并成一步，段落缓存按节点/对象编辑指纹只重排被改对象的段）；没有 session 的预览/测试保留本地 undo 栈作为回落。presentation replace / `formula-replace-in-document` 仍可换节点。pane layout 仍每键重建，但段落缓存按节点失效（500 段含公式 headless 热排约 0.6ms/键）；提交粒度尚未完全收口 |
 | 统一 document 模型 | ✅ | 顶层与块级都已收口（[UD1](archive/2026-11-UD1-unified-document.md) Stage 0–5，2026-11-05）：`document-position` = 路径 + 偏移，块/单元格可寻址；`.md` 默认树文档 + raw span 最小重写（未编辑区域逐字节保留）；聊天代码/表格是 block 节点，不再按属性反推；块/单元格可编辑、可撤销。残余：真实窗口的视觉基线（`visual-baseline` 的 12 张已随 chip 改动重建，2026-11-06） |
 | document 节点布局 | ✅ | `eikonal.typesetting` + `document-surface-pane`：盒/行/块、光标、选区、滚动、布局缓存、对象命中；样式按 annotation span 生效；txt/md/eik 默认主编辑区走 surface，line view 可一键回退 |
 | mode document 能力 / session | ✅ | Phase A–F 已接入：能力/操作白名单、`session-edit`、`document-surface-pane`、`text-mode`、`eikon-mode`/tree backend、Markdown 树 session 命令、主编辑区 surface；line view 保留 fallback |
@@ -230,7 +230,8 @@ make workspace                          # 另跑 harness 全量伞（跨仓集�
   Q1-C2 已把派生缓冲区的原生写收成 `code/base/derived-buffer.lisp` 的显式 API。
 - 公式节点写路径的设计见 [formula-nodes.md](formula-nodes.md)（K1a–K1d）。已落地：
   K1a（只读 `formula-node` 树、文本位置 ↔ 子式路径）、K1b-1（节点替换原语）、
-  K1b-2a/2b（`with-formula-edit` 提交换节点、编辑状态按节点下标重新解析）、
+  K1b-2a/2b（`with-formula-edit` 曾以换节点提交；2026-11-24 起统一原地
+  object-edit，节点下标仍用于缓存/定位）、
   **K1b-2c（值式提交）**、K1c-1（断点单元 + 增量排版）、K1c-2a（对象自带行内盒）、
   K1c-2b 第 1 步（core 盒打包原语 + API 导出）。
   `document-object-edit` 现在只剩「没有 session 的预览/测试」这一条回落（K1d 已
@@ -250,9 +251,10 @@ make workspace                          # 另跑 harness 全量伞（跨仓集�
   文本叶连续插入已按一段 undo 合并；结构命令各自一条。`.eikon` 里 math 的键位由 eikon 在公式输入中
   委托回来（`C-c C-i/t/k/l` → insert/type/delete/last，`C-c C-q` → 退出），
   `C-c C-m` 仍是插入空公式，`edit-formula-at-point` 只剩 M-x。
-- 公式修改在 document surface 上走**节点写路径**（换节点的事务、document undo）；
-  在普通缓冲区里公式仍是原子 item，结构编辑走 object-edit 回落。跨行/块级布局按
-  文本行（一行一个节点），这是“直接编辑”的下一层。
+- 公式修改在 document surface 上走 **document 事务**：打字和结构命令都是原地
+  object-edit（document undo）；presentation replace / `formula-replace-in-document`
+  仍可换节点。在普通缓冲区里公式仍是原子 item，结构编辑走 object-edit 回落。跨行/
+  块级布局按文本行（一行一个节点），这是“直接编辑”的下一层。
 - 链接打开已统一到 `open-link`：surface/聊天只读点击打开、可编辑用 `C-c C-o`；
   默认复制，`*open-link-function*` 可配外部打开。`link-object` 可插入/编辑（eikon），
   颜色走 `link` face，`M-n`/`M-p` 导航，每窗后退/前进历史（`link-back`/`link-forward`）。

@@ -23,10 +23,10 @@
 - `eikonal.math:formula` 通过 `api:document-object-kind` 回答 `:math-formula`；
   kind 由 math 包加载时注册，文档里包在 `doc:inline-object` 节点里（一个节点、一个盒）。
 - 公式内容存在 `formula-expression`（数学树），排版成 TeX box 存在 `formula-box`。
-- 有 document session 时：**打字**走原地 object-edit（`NOTE-DOCUMENT-OBJECT-EDIT`，
-  `:key` 合并连续键入）；**结构命令**走值式提交 + 换节点：`formula-commit-edit` 排
-  新对象、`session-edit :insert-object` 换掉旧节点，旧对象不改（见 §3.6b/§3.8）。
-  只有**没有 session** 的预览/测试路径才整体回落到 object-edit 闭包。
+- 有 document session 时：**打字和结构命令都走原地 object-edit**
+  （`NOTE-DOCUMENT-OBJECT-EDIT`，`:key` 合并连续键入，document undo 是权威历史）。
+  仍会换对象的只有 presentation replace / `formula-replace-in-document` 这类显式
+  API。没有 session 的预览/测试保留本地 undo 栈作为回落。
 - 因此：document 位置仍只指到「整个公式」；公式内的光标/结构选区由 math 的
   edit-state path/offset 表达（MI1 M3，`INLINE-OBJECT-EXTEND-SELECTION`），不是
   document 位置。整盒可以是一个**断点单元**（K1c-1，窄宽度下会断行）；子式参与
@@ -129,7 +129,10 @@ document
 `formula-edit-state-formula` 指向旧对象）与增量排版缓存（节点身份变了）两件事，
 这两件正是 K1b 剩余的主体工作。
 
-## 3.3 K1b-2a：命令提交 = 换节点 + 焦点跟到新对象（2026-10-30）
+## 3.3 K1b-2a：命令提交 = 换节点 + 焦点跟到新对象（2026-10-30，历史）
+
+> **2026-11-24 更新**：`with-formula-edit` 已统一走
+> `formula-commit-object-edit`；本节记录的是 K1b-2a 当时的换节点方案，保留作历史。
 
 `with-formula-edit` 的收尾从“note-object-edit 闭包”改成 `formula-commit-edit`：
 
@@ -208,7 +211,10 @@ core 新增 `INLINE-OBJECT-TYPESET-BOX (object &key stream width)`（`editor.bas
 2. math 把 TeX 盒树转成带路径的子盒树并作为 provider 的返回值；
 3. core 的绘制/命中能递归子盒（`paint-box` 已有 hbox 方法的话只差路径信息）。
 
-### 3.6b K1b-2c：结构编辑改成值式提交（2026-10-30）
+### 3.6b K1b-2c：结构编辑改成值式提交（2026-10-30，历史）
+
+> **2026-11-24 更新**：`with-formula-edit` 现在统一原地 object-edit（§3.13）；
+> 本节描述的「值式 draft + 换节点」是 K1b-2c 当时的收尾，draft 机制仍保留。
 
 结构命令不再「原地改公式对象 → 提交时换节点 → 把旧对象改回 BEFORE」：
 
@@ -299,23 +305,20 @@ core 新增两个通用原语（`eikonal.editor.base`，经 `eikonal.api` 导出
   子盒命中原语都在。剩下的「断行时把子式当独立单元（L5）」**单列**，不在 LM1 范围；
   当前行为是公式在版面上仍按整盒断行。结论：收口，不再挂「未做」。
 
-### 3.13 提交路径与标识符：现状与待决（2026-11-23）
+### 3.13 提交路径与标识符：现状（2026-11-24 更新）
 
-**提交路径（当前有意保留两条）**
+**提交路径（已统一为原地 object-edit）**
 
-- 打字：原地 `object-edit`。`NOTE-DOCUMENT-OBJECT-EDIT` 的 `:key` 把连续键入合并成
-  一次 undo；段落缓存按节点/对象编辑指纹失效；`undo`/`redo` 闭包在离开公式后仍能按
-  逻辑 identity 找回对象（§3.13 之前的 2026-11-23 修复）。
-- 结构命令：值式 draft + 换节点。旧对象自始至终不改，document undo 恢复旧节点。
-- 测试锚点：`check-formula-undo`（真实 session、两条路径混用后的 undo 顺序）、
-  `check-formula-inline`（两条公式只重排被改对象）、`check-formula-nodes`（节点 undo）。
-- 若要统一，现有三个方向：
-  - **A. 结构命令也原地**：少一条路径，但 K1 的节点替换语义、旧对象回滚与相关测试
-    要重写；
-  - **B. 打字也换节点**：每个键新对象，undo 需要合并节点编辑；状态/焦点跟随与
-    段落键成本都更高；
-  - **C. 保留两条（当前）**：边界由上面的测试钉住，新增结构命令必须继续走
-    `WITH-FORMULA-EDIT` 的 draft 路径。
+- 打字与结构命令：都走 `FORMULA-COMMIT-OBJECT-EDIT`。`NOTE-DOCUMENT-OBJECT-EDIT`
+  的 `:key` 把连续键入合并成一次 undo；段落缓存按节点/对象编辑指纹失效；
+  `undo`/`redo` 闭包在离开公式后仍能按逻辑 identity 找回对象。
+- 没有 document 的预览/测试：保留本地 undo 栈；有 document 时 document undo 是
+  唯一权威，本地栈在每次成功提交后清空。
+- 仍可换节点的显式 API：presentation replace、`formula-replace-in-document`；
+  `formula-commit-edit` 保留为显式换节点原语（现在主要由 `check-formula-nodes` 使用）。
+- 测试锚点：`check-formula-undo`、`check-formula-inline`、`check-formula-nodes`、
+  `check-formula-typing-engine`（headless 本地 undo）。
+- 2026-11-24 的 A 方案（结构命令也原地）已落地；旧 B（打字换节点）不再考虑。
 
 **标识符（当前行为）**
 

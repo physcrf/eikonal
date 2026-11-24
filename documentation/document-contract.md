@@ -96,7 +96,7 @@ raw 写」升级成「静态扫 + 运行时逐条数事务」。
 | 2 | 命令外直接写 | `document-insert` / `-delete` / `-replace` | 是（自己开事务） | 同上 |
 | 3 | 注解写入 | `document-add-annotation` / `document-clear-annotations` | 是 | 同上（`simple-document` 上 revision 也 +1） |
 | 4 | 跨 document 写 | 在别的文档事务开着时 | **拒绝**（`document-transaction-error`，永久边界） | `check-document-bypass`：B 的正文与 revision 都不动、A 的 revision 不动 |
-| 5 | 公式结构编辑 | `formula-commit-edit` / `session-edit :insert-object` | 是（值式 draft + 换节点，document 节点写路径） | `check-formula-nodes` / `check-formula-undo`（包仓库） |
+| 5 | 公式结构编辑 | `NOTE-DOCUMENT-OBJECT-EDIT`（原地 object-edit，`WITH-FORMULA-EDIT`） | 是（命令事务内的对象编辑）；presentation replace / `formula-replace-in-document` 仍走 `session-edit :insert-object` 换节点 | `check-formula-nodes` / `check-formula-undo`（包仓库） |
 | 6 | 公式打字（原地 object-edit） | `NOTE-DOCUMENT-OBJECT-EDIT`（revert/redo 闭包，`:key` 合并，可带 `:node-index`） | 是（命令事务内的对象编辑）；**不是**节点写路径 | `check-formula-inline` / `check-formula-undo`（包仓库） |
 | 7 | 测试与探针直接改 buffer | `check-*` 里的 `fill-text-buffer-from-stream` 等 | 否（读入不算编辑） | 各审计自己清历史（`document-clear-undo-history`） |
 
@@ -107,8 +107,9 @@ raw 写」升级成「静态扫 + 运行时逐条数事务」。
 | `code/base/derived-buffer.lisp` | 4 | 派生 transcript 重建：撤销被显式关掉，不是用户正文；C2 收成一处显式 API |
 | `code/base/document-cursor-edit.lisp` | — | text-document 的 text.editing 方法定义；扫描器按方法名命中，显式登记 |
 
-**C3（公式多行替换）已拆成两行**：结构编辑归第 5 行（换节点），打字归第 6 行
-（原地 object-edit）。真正要补的对照测试在公式包里，不在核心。
+**C3（公式多行替换）已拆成两行**：结构编辑与打字现在都走第 5/6 行的原地
+object-edit；换节点只保留给 presentation replace / `formula-replace-in-document`。
+真正要补的对照测试在公式包里，不在核心。
 
 ## 3. 属性权威
 

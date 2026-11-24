@@ -1,6 +1,6 @@
 # MR1 · eikonal.math 设计审查：P0 修复与双实现收敛
 
-> 状态：in-progress（P0 全部落地：MR1a `3d02503`/`86d8016`，MR1b `93fdcb5`/`b875ec3`；2026-11-24）。
+> 状态：in-progress（P0 全部落地；P1.2/P1.5/P1.7 已落地；2026-11-24）。
 > 基线：`eikonal.math` HEAD `32871da`（审查期间工作树另有并发未提交改动，见 §8）。
 > 来源：2026-11-24 的只读设计审查（typesetting / 对象与呈现 / 编辑与输入三块 + 跨层）。
 > 审查时 `make test` 全绿（15 个 `check-*.lisp` + typesetting 639 项），但测试覆盖不到
@@ -363,13 +363,28 @@ P1 的最小一项也已落地：`eikonal.math.asd` 显式声明 `eikonal.docume
   MULTIPLICATIVE,SCRIPT,POSTFIX}+` 取代散落的 10/15/20/30/50/60 字面量
   （commit `2c635f3`）。
 
-### 9.5 未采纳的 P1.2 试探（2026-11-24）
+### 9.5 P1.2 首次试探（2026-11-24，已被 §9.6 取代）
 
-把 `WITH-FORMULA-EDIT` 强行改成始终走 `FORMULA-COMMIT-OBJECT-EDIT`（去掉
-node-replacement 分支）后，`check-formula-char-range-edit` 1 项、`click` 3 项、
-`input` 5 项、`typing-engine` 4 项失败，已回退。结论：node replacement 仍承载
-焦点/caret/undo 的一组约定，P1.2 不能靠删分支完成，要按命令逐个迁到值式提交，
-并保留过渡期的两种提交路径。
+直接去掉 node-replacement 分支时，`check-formula-char-range-edit` 1 项、
+`click` 3 项、`input` 5 项、`typing-engine` 4 项失败，全部是 **headless 本地
+undo** 预期。保留“有 document 清本地栈、无 document 留本地栈”之后，同一改动
+通过全套测试（§9.6）。结论：不是 node replacement 不可替换，而是本地 undo 的
+回落语义必须先补。
+
+### 9.6 P1.2 完成：统一原地 object-edit（2026-11-24，commit `96d30bf`）
+
+- `WITH-FORMULA-EDIT` 现在始终调用 `FORMULA-COMMIT-OBJECT-EDIT`：表达式排进
+  同一公式对象，记录 document object-edit；结构命令不再换节点。
+- 有 document 时 document undo 是唯一权威，本地 undo/redo 栈提交后清空；
+  headless（测试/审计）保留本地栈。
+- 删除 `*FORMULA-TYPING-IN-PLACE-P*` 与 `:IN-PLACE` 宏参数；清理
+  `check-formula-inline`/`check-formula-undo` 里的绑定。
+- `FORMULA-COMMIT-EDIT` / `FORMULA-REPLACE-IN-DOCUMENT` 保留为显式换节点
+  API（presentation replace 与 `check-formula-nodes` 仍用）。
+- 文档对齐：math README、status.md、formula-nodes.md、document-contract.md
+  不再声称“结构命令仍换节点”。
+
+验证：`make test` 17 个脚本全绿，typesetting 665/665。
 
 仍未做的 P2：错误处理条件化、全局状态收敛、测试路径去硬编码、README 计数
 （`eikonal.math/README.md` 仍写 639）、版本单一来源、拆文件——多数要碰仍在
