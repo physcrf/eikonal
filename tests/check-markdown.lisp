@@ -262,6 +262,9 @@
 (check "M-x normalize 命令存在"
        (fboundp 'eikonal.markdown::com-markdown-normalize-buffer))
 
+(check "M-x format 命令存在"
+       (fboundp 'eikonal.markdown::markdown-format-buffer))
+
 (let ((buffer (eikonal.editor.api:make-empty-standard-buffer)))
   (eikonal.text.editing:insert-items
    (eikonal.text.editing:point buffer) "__bold__")

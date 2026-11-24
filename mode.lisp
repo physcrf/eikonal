@@ -678,6 +678,12 @@ document surface session（树 document + path 光标/选区），只是 `:read-
   "用户入口：在只读 document 窗口预览 Markdown。"
   (com-markdown-preview))
 
+(eikonal.editor.api:define-user-command (markdown-format-buffer
+                                  :name "Format Markdown buffer (canonical)"
+                                  :command-table markdown-table) ()
+  "规范输出当前 Markdown 缓冲区（G6f 的 M-x 批量入口）。"
+  (com-markdown-normalize-buffer))
+
 (eikonal.editor.api:define-user-command (normalize-markdown-buffer
                                   :name "Normalize Markdown buffer"
                                   :command-table markdown-table) ()
