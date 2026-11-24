@@ -1,0 +1,268 @@
+# MR1 · eikonal.math 设计审查：P0 修复与双实现收敛
+
+> 状态：design；登记：2026-11-24。
+> 基线：`eikonal.math` HEAD `32871da`（审查期间工作树另有并发未提交改动，见 §8）。
+> 来源：2026-11-24 的只读设计审查（typesetting / 对象与呈现 / 编辑与输入三块 + 跨层）。
+> 审查时 `make test` 全绿（15 个 `check-*.lisp` + typesetting 639 项），但测试覆盖不到
+> §2 的 5 个 P0：它们分别属于「几何级断言缺失」「字符选区编辑未测」「标注不变量未测」。
+
+## 0. 目标
+
+1. 修掉 §2 的 5 个 P0：结构上的脚本被排版丢弃、字符选区编辑清空整叶、多字符原子
+   source box 只覆盖首字形、源码标注空洞、嵌套 fence 在 scriptscript 崩溃。
+2. 每个 P0 都有回归测试：几何数值（pdftex 对照）或可观察的编辑行为，不再只断言 AST。
+3. MI2 归档后收敛 §3 的双实现：唯一输入前端、唯一提交/undo、拆 `formula-edit-state`、
+   `path → box` 单一索引、API 与依赖收口。
+4. 收口 §4 的 P2：错误处理、全局状态、测试基建、文档漂移、生成物与打包卫生；
+   不改变用户可见行为。
+
+## 1. 不做
+
+- 不重写 TeX 引擎，不改 AST 形式、document position 协议、presentation kind。
+- 不改变用户可见的输入语义（除修 bug）。
+- 不在 MI2 收口前动它拥有的文件（见 §7）。
+- 不顺手做增量排版（P3）；本任务只保证现有整式重排的正确性。
+- P2 不改用户可见行为：只做可验证的错误处理、测试、文档与打包收口。
+
+## 2. P0 证据（均已复现）
+
+### A. 结构上的上下标被排版器丢弃
+
+现象：`(a+b)^2`、`sqrt(x)^2`、`()^2` 在 HEAD 的键入结果分别是
+`(SUP (FENCE :PAREN (+ A B)) 2)`、`(SQRT (SUP (FENCE :PAREN X) 2))`、
+`(SUP (FENCE :PAREN (EMPTY)) 2)`，但上标画不出来。
+
+实测（`formula-box` 的 w/h/d，sp）：
+
+| 表达式 | 维度 |
+| --- | --- |
+| `(frac 1 2)` | `484967 865699 449545` |
+| `(sup (frac 1 2) 2)` | `484967 865699 449545`（完全相同） |
+| `(fence :paren x)` | `884282 491520 163840` |
+| `(sup (fence :paren x) 2)` | `884282 491520 163840`（完全相同） |
+| `(sub (fence :paren x) 2)` | `884282 491520 163840`（完全相同） |
+| `(sup (+ a b) 2)` | `1722667 566233 54613`（普通上标正常） |
+
+根因：`:fraction` 等分支 `go check-dimensions`（`typesetting/mlist.lisp:734`），而
+`check-dimensions` 标签位于「空脚本判断 + `make-scripts`」之后
+（`typesetting/mlist.lisp:797-804`），脚本被跳过；fence 用 left/right noad 表示
+（`typesetting/mlist.lisp:721-733`），right noad 直接 `done-with-noad`，没有照搬
+TeX 的 `inner_noad` 模型。
+
+测试缺口：`tests/check-formula-partial-input.lisp:123-129` 只断言
+`(sup (fence …) 2)` 的 AST；typesetting 快照里所有上标都挂在单字符上，没有一例
+分式/fence/矩阵上的脚本。
+
+修复方向：恢复 TeX 的 `check_dimensions` 顺序（先量尺寸，再做空脚本判断，再
+`make_scripts`）；fence 改成 `inner_noad`（或让 right noad 处理脚本）。补
+`(sup/sub (frac …))`、`(sup/sub (fence …))`、矩阵/根号脚本的 pdftex 对照。
+
+### B. 字符级选区上按键会清空整个叶
+
+复现：`(frac (text "abcd") c)`，焦点 `(0)` offset 1，mark，再 focus offset 3：
+
+```
+char-range  => (1 3)                 ; 正确识别 "bc"
+backspace   => (FRAC (EMPTY) C)      ; 整个 "abcd" 被清空
+type X      => (FRAC :X C)           ; 整个叶被替换成 X
+copy        => "bc"                  ; copy 反而正确
+```
+
+根因：`formula-selection-paths` 对同一 path 返回「单格」选区
+（`input-mode.lisp:163-196`），而 Backspace/键入/前向 Delete 都先看
+selection-paths、再看字符范围：`input-engine.lisp:1473`、`input-engine.lisp:1168`、
+`typed-input.lisp:534`。字符范围本身定义在 `structure.lisp:1313-1330`，编辑入口
+从不查它。
+
+修复方向：把「对选区执行一次编辑」收成唯一入口，固定优先级：字符范围 → 子串
+splice；结构选区 → 结构 rewrite；否则叶编辑。补字符范围上的
+Backspace/Delete/键入/粘贴/undo。
+
+### C. 多位数/多字符原子的 source box 只覆盖第一个字形
+
+复现：
+
+```
+(+ 12 3)     path(0) => :CHAR, 宽 327681sp（只有 "1"）
+             caret offsets 0..3 => 20, 10, 20, 20 px（全在第一位数字内）
+(FRAC 12 B)  path(0) => :HLIST, 宽 655362sp（完整两位数）
+```
+
+根因：`tag-noads` 给一个数字的每个字符 noad 打同一个 path
+（`math-objects.lisp:80-90`），`formula-source-box` 返回第一个匹配节点
+（`formula.lisp:1169-1232`）；标注器只给 hlist/vlist 容器补 path
+（`formula.lisp:985-1148`），平铺表达式里的数字/标识符落不到容器。
+
+影响：`12+3` 这类最常见的式子里，字符级光标和点击定位是压缩的；
+`formula-sub-boxes` 给出的子式盒也只有首字形宽。
+
+修复方向：一个原子在盒里只有一个 source 容器（数字/标识符包成 hlist 后打
+path），或让 source 查找对同一 path 的所有节点取并集包围盒；补
+「每个叶子的 source 盒覆盖整格」与「caret 随 offset 单调」不变量。
+
+### D. 源码标注有结构性空洞
+
+实测：
+
+```
+(BIG SUM I J (FRAC A B))       => path(1)/(2) 落到 :KERN（上下限不可点/不可定位）
+(SQRT (FRAC A B) (FRAC C D))   => 缺 path(1)；path(0) 是整个分式的 vlist
+(FACTORIAL (FRAC A B))         => 没有任何 source path
+(OPERATOR "argmax" X)          => 没有任何 source path
+```
+
+根因：标注是「排版后按 form head 猜盒形」（`formula.lisp:985-1148`），
+`math-objects` 里还有多处重写分支（sqrt 核、accent 核、factorial、wide、big、
+operator 等）把 path 丢了。它直接影响点击、方向键导航和子式 presentation。
+
+修复方向：把 path 的产生从「排版后猜」改成「构造时带」；或在 form registry 里给
+每个 form 声明盒布局描述，用同一份描述做标注。补不变量：registry 里每个内容
+参数都能找到一个非零面积的盒。
+
+### E. 嵌套 fence 在 scriptscript 下崩溃
+
+```
+(sup x (sup y (fence :paren z))) => ERROR: Invalid index 18 for (SIMPLE-VECTOR 16)
+```
+
+根因：`make-left-right` 的 size code 公式把 TeX 的 0/16/32 又算错成 2/4
+（`typesetting/mlist.lisp:682-683`）；`math-font-for` 无边界检查
+（`typesetting/math-font.lisp:55-56`），直接越界 `aref`。
+
+修复方向：`cur-size` 用 `(math-style-size-code style)` 并跟随当前 style；
+`math-font-for` 对 family/size-code 做显式检查并给可诊断错误；补
+script/scriptscript 下 fence 的 pdftex 对照与嵌套用例。
+
+## 3. P1：双实现收敛（MI2 归档后）
+
+1. **唯一输入前端**：整串 parser（`structure.lisp:1007-1244`）与逐键引擎
+   （`input-engine.lisp:1088-1293`）并存，粘贴/`formula-editor-type` 仍走旧
+   parser（`structure.lisp:1473-1480`）；优先级表三份；MI1 死函数仍在导出。
+   让粘贴也走同一引擎（或抽出共享 token/优先级/模板数据）；删除前加旧/新差分测试。
+2. **唯一提交与 undo**：`formula-commit-edit`、`formula-replace-in-document`、
+   `formula-presentation-commit`、`formula-commit-object-edit` 四套；全局
+   `*formula-typing-in-place-p*` 决定路由；本地 undo 栈在提交后被清空，GUI 实际
+   走 document undo，测试走另一条。收敛成一个提交原语 + 显式 document/session，
+   删除全局开关与本地栈。
+3. **拆 `formula-edit-state`**：35 个槽混合 view 状态、输入状态机、选区、补全、
+   剪贴板、undo。拆成 view/state 与 `input-context`（token/factor/postfix/
+   script-sign/double-bar pending）。
+4. **位置单一真源**：document `internal` 向量、state 的 path/offset 缓存、
+   `formula-node` 合成文本偏移、`atom-caret-start-p` 四套表示。确定
+   「document path + 叶内 offset」为唯一坐标；`internal` 编码改保序或明确不用于
+   排序；K1a 节点树接入或删除。
+5. **绘制分层**：`draw-inline-object` 不查编辑状态、不创建状态；CLIM 与 SVG
+   共用一套 box walker 与字形 registry。
+6. **API/边界**：215 个导出、core 只用 12 个；内部访问器/编辑状态槽/节点树全公开；
+   `eikonal.math.asd` 缺 `eikonal.document` 直接依赖。收口到 internal 包 + 显式
+   依赖 + 导出审计。
+7. **性能**：`formula-sub-boxes` / `formula-path-at-position` 每次线性扫盒树，
+   布局路径 O(P·N)。用 §2-C/D 建好的 `path → (box, x, baseline)` 索引；增量排版
+   另立任务。
+
+## 4. P2：质量与卫生（不改行为，可与 P0/P1 并行）
+
+1. **错误处理统一**：编辑/绘制路径大量 `ignore-errors`（`formula.lisp` 18 处、
+   `input-mode.lisp` 12 处、`structure.lisp` 7 处）；`formula-editor-flush-typing`
+   静默吞错（`structure.lisp:25-35`）；粘贴失败统一提示「结构剪贴板是空的」，掩盖
+   「有文本但不是公式」。建议：定义 `formula-edit-error` 条件层级；关键路径区分
+   「无数据」与「出错」；draw 允许降级但要可 trace；命令层把失败原因带给用户。
+2. **全局状态收敛**：`*formula-clipboard*` 与 view 内 `%clipboard` 双写
+   （`structure.lisp:1306` + `formula.lisp:172`）；`*formula-edit-document*` 用来
+   打断 `current-document-session → focus-target → override` 递归
+   （`editor-table.lisp:99-103`）；`*cm-fonts*` 运行期原地补字体
+   （`metrics.lisp:23-65`）；`*formula-identity-counter*` 非原子 `incf`。建议：
+   剪贴板只留一份（跨 view 走 kill ring）；document 由调用方显式传入；字体补丁
+   改成显式 initialize 并冻结；identity 写清单线程假设或加锁。
+3. **测试基建**：两套框架（@@@ 脚本 + fiveam）、15 个独立 SBCL 进程、硬编码
+   `../../eikonal/dev/bootstrap.lisp`；AST 断言多、几何/像素断言少；headless 的
+   本地 undo 与 GUI 的 document undo 是两条路径。建议：新增 check 用统一 helper；
+   路径从环境变量/ASDF 解析；把 §6 的几何/交互断言作为模板；P0 回归同时跑
+   session 与 headless 两条路径。
+4. **文档漂移**：README 的标注覆盖范围、剪贴板「每 view 独立」、`metrics.lisp`
+   的绘制注释与实现不符；`math-objects.lisp` 头注释仍引用旧文件名
+   `TEXMACS-SYMBOLS.LISP`；roadmap 标 historical 但仍是入口。建议：改代码的同一
+   提交里改相关 docstring；README 只保留可验证断言；把已实现/未实现分开写。
+5. **生成物与打包**：`cm-metrics.lisp` / `symbols*.lisp` 由
+   `eikonal/dev/tools/generate-*.py` 生成，本包不能独立重建；版本号在 asd
+   （0.8.0）、manifest（0.8.0 / api 13）、`+formula-format-version+`（1）三处
+   独立；`make dist` 的旧产物 `dist/math-0.1.0/` 仍在工作区（gitignore）。建议：
+   README 写清再生入口；版本单一来源或明确各自语义；`make clean` 清 dist。
+6. **可读性收尾**：`structure.lisp` 2486 行按「path 模型 / 状态与提交 / typed
+   前端 / 命令 / 剪贴板」拆文件；`formula.lisp` 的绘制与度量也可拆；命名统一
+   （`formula-editor-*` vs `formula-structure-*`）。纯移动代码、行为不变，放在
+   MR1c 之后。
+
+## 5. 阶段与窗口
+
+- **MR1a（typesetting，可立即开）**：A + E。只改 `typesetting/` 与
+  `tests/typesetting/`，不依赖 MI2。
+- **MR1b（对象/编辑，等 MI2 归档）**：B + C + D。改 `input-engine.lisp`、
+  `typed-input.lisp`、`formula.lisp`、`math-objects.lisp`，新增
+  `tests/check-formula-char-range-edit.lisp`、`tests/check-formula-source-boxes.lisp`。
+- **MR1c（收敛，另立窗口）**：§3 的 1/2/3/4/6，等 MI2 归档后开；§3 的 5（渲染
+  分层）、7（性能）另立窗口。
+- **MR1d（P2，部分可立即开）**：§4 的 3（测试基建）/ 4（文档漂移）/ 5（生成物
+  与打包）可并行；§4 的 1（错误处理）/ 2（全局状态）/ 6（拆文件）触碰 MI2 拥有
+  的文件，等 MI2 归档后随 MR1c 做。
+
+## 6. 验收
+
+- A：`(sup/sub (frac …))`、`(sup/sub (fence …))`、矩阵/根号的脚本维度与 pdftex
+  对照值一致（±1sp），且 `()^2` 的 `2` 可见；现有快照不应失效（没有一例覆盖这些
+  结构）。
+- B：`(frac (text "abcd") c)` 上字符范围 1..3：Backspace/Delete → `"ad"`，
+  键入 `X`/粘贴 → `"aXd"`，undo 回到 `"abcd"`。
+- C：`(+ 12 3)` 的 path(0) 盒覆盖两个数字；caret offset 0/1/2 严格递增；点击
+  数字 90% 处得到 offset 2。
+- D：registry 中每个内容参数 path 都能找到非零面积盒；`big` 上下限不是 `:KERN`；
+  `(sqrt x n)` 的 path(1) 存在；`factorial`/`operator` 的参数有 path。
+- E：`(sup x (sup y (fence :paren z)))` 可排版，维度与 pdftex 一致。
+- P2-1（错误处理）：新增 `formula-edit-error` 条件层级；至少一条错误注入测试
+  （document 拒绝 object-edit）；粘贴非公式文本时消息能区分「空剪贴板」与
+  「不可解析」。
+- P2-2（全局状态）：结构剪贴板单源（view 槽或全局二者留一）；document 由调用方
+  显式传入；`*cm-fonts*` 初始化后只读或写清运行期补丁契约。
+- P2-3（测试/文档/打包）：新增测试不依赖固定相对路径；`make docs` 绿；
+  README、`metrics.lisp` 注释与实现一致；生成物入口与版本来源写清；
+  `make clean` 清掉 `dist/`。
+- 全部：`cd eikonal.math && make test` 全绿；typesetting fiveam 639+ 全绿；无新增
+  style warning；默认字体与 `cm-fonts` 两条路径都跑。
+
+## 7. 文件所有权
+
+| 阶段 | 拥有文件 |
+| --- | --- |
+| MR1a | `eikonal.math/typesetting/mlist.lisp`、`eikonal.math/typesetting/math-font.lisp`、`eikonal.math/tests/typesetting/bug-regressions.lisp`（必要时 `eikonal.math/tests/typesetting/packages.lisp`、`eikonal.math.asd` 的测试模块） |
+| MR1b | `eikonal.math/input-engine.lisp`、`typed-input.lisp`、`formula.lisp`、`math-objects.lisp`、新增 `tests/check-formula-char-range-edit.lisp`、`tests/check-formula-source-boxes.lisp` |
+| MR1c | `eikonal.math/structure.lisp`、`formula-nodes.lisp`、`packages.lisp`、`presentation.lisp`、`editor-table.lisp`、`eikonal.math.asd`（依赖）、`eikonal.math/README.md` |
+| MR1d | `eikonal.math/metrics.lisp`、`unicode.lisp`、`eikonal.math/README.md`、`docs/*`、新增 `tests/check-*.lisp`、`eikonal/documentation/*`；§4-1/2/6 的 `formula.lisp`/`structure.lisp`/`input-engine.lisp` 改动等 MI2 归档后 |
+| 索引 | 本文件、`documentation/tasks/README.md`、`documentation/README.md` |
+
+只 `git add` 自己改的文件，禁止 `git add -A`。
+
+## 8. 阻塞与风险
+
+- **MI2 进行中**：它拥有 `input-engine.lisp`、`structure.lisp`、`typed-input.lisp`、
+  `formula.lisp`、`math-objects.lisp`、`eikonal.math.asd` 与 README；MR1b/c 必须等
+  MI2 归档后再开窗，MR1a 可并行（只碰 typesetting）。
+- **工作树并发改动**：2026-11-24 08:42–08:51 期间，`input-engine.lisp` /
+  `typed-input.lisp` 等出现「字面定界符」实验（`*formula-auto-pair-delimiters-p*`
+  默认 NIL）。审查探针显示该状态下输入 `(` 后公式会被判为不可结构编辑。它与本
+  任务无关，但开窗前需确认它已提交或回退，否则基线会漂移（A 的键入复现也会变成
+  显式 `(sup (fence …) 2)` 形式）。
+- **修 A 会改变盒尺寸**：分式/fence/矩阵上的脚本从「被丢」变成「画出来」，相关
+  快照若存在需按 pdftex 更新并在测试注释写明对照值。
+- **pdftex 对照**：修复验收需要 `pdftex`（本机 3.141592653-2.6-1.40.28）；对照值
+  写进测试注释，不依赖运行时调用 TeX。
+- **P2 与 MI2 的交叉**：§4-1（错误处理）/ 2（全局状态）/ 6（拆文件）要改
+  `formula.lisp`、`structure.lisp`、`input-engine.lisp`，等 MI2 归档；§4-3/4/5
+  （测试、文档、打包）可并行，但新增 check 文件避免改 MI2 拥有的
+  `check-formula-input.lisp` 等。
+
+## 9. 结果
+
+（未开工。开工后在此写：改了哪些文件、跑过的命令、新增/变更测试数、遗留。）
+
+审查探针是临时的，位于 `eikonal.math/.dsh-scratch/probe-*.lisp`，不入库；复现命令与
+实测数值以本文 §2 为准。

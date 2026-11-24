@@ -84,7 +84,13 @@
 
 ### 当前任务
 
-（空。CP3 已归档；`tasks/` 队列再次清空。）
+**MI2（in-progress，2026-11-24）**：数学增量输入引擎，去掉 MI1 每键重解析整串的
+做法；见 [tasks/MI2-math-input-engine.md](tasks/MI2-math-input-engine.md)。
+
+**MR1（design，待 MI2 收口）**：`eikonal.math` 设计审查的 P0 修复（结构上的脚本、
+字符选区编辑、多字符原子 source box、源码标注、嵌套 fence）、P1 双实现收敛与
+P2 质量/测试/文档收口；见
+[tasks/MR1-math-design-review.md](tasks/MR1-math-design-review.md)。
 
 ### 最近任务（均已归档）
 
