@@ -1,6 +1,6 @@
 # MR1 · eikonal.math 设计审查：P0 修复与双实现收敛
 
-> 状态：in-progress（P0 全部落地；P1.2/P1.3/P1.5/P1.7 已落地；2026-11-24）。
+> 状态：in-progress（P0 全部落地；P1.1 粘贴侧、P1.2/P1.3/P1.5/P1.7 已落地；2026-11-24）。
 > 基线：`eikonal.math` HEAD `32871da`（审查期间工作树另有并发未提交改动，见 §8）。
 > 来源：2026-11-24 的只读设计审查（typesetting / 对象与呈现 / 编辑与输入三块 + 跨层）。
 > 审查时 `make test` 全绿（15 个 `check-*.lisp` + typesetting 639 项），但测试覆盖不到
@@ -400,6 +400,17 @@ atom-caret-start-p、completion-*）移进嵌套的 `FORMULA-INPUT-CONTEXT`；ed
 `FORMULA-EDITOR-PASTE` 返回 `(values VALUE REASON)`；Ctrl-V 命令区分
 `:EMPTY`（没有剪贴板）与 `:UNPARSED`（kill ring 有文本但不是公式），不再把两者
 都说成「结构剪贴板是空的」。`check-formula-input` 349 项。
+
+### 9.9 P1.1 第一步：粘贴改走增量引擎（2026-11-24，commit `3a80652`）
+
+- 新增 `FORMULA-TYPED-BY-TYPING`：在 scratch view state 里逐键输入（绑定
+  `*FORMULA-AUTO-PAIR-DELIMITERS-P*` T，导入文本按完整公式处理），再
+  `FORMULA-EDITOR-FINALIZE-TYPING`；结果表达式或 NIL。
+- 粘贴不再调用整串 parser `FORMULA-TYPED-VALUE`。`a,` 这类不可读尾部在 finalize
+  后会被丢掉，所以函数同时检查 finalize 前后的 `pending-text`，保持原先
+  `:UNPARSED` 语义。
+- 仍保留旧 parser 的路径：`FORMULA-EDITOR-TYPE`（显式命令，允许回落 TEXT）与
+  单字符键入的 `FORMULA-TYPED-VALUE`。P1.1 的“唯一前端”尚未完全达成。
 
 仍未做的 P2：错误处理条件化、全局状态收敛、测试路径去硬编码、README 计数
 （`eikonal.math/README.md` 仍写 639）、版本单一来源、拆文件——多数要碰仍在
