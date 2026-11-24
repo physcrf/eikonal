@@ -252,6 +252,14 @@ CARET-AFTER 覆盖这次编辑最终的文档光标（包括事务里记录的 r
          session caret-before
          (or caret-after (and state (view-state-caret state)))))))))
 
+;;; DI1：严格模式下，每次成功的 session-edit 之后查一遍结构/行索引不变量。
+;;; 默认 *EIKONAL-STRICT* 为 NIL，所以这不是每个按键的固定开销。
+(defmethod session-edit :after ((session document-session) operation
+                                &key range nodes attributes caret-after)
+  (declare (ignore operation range nodes attributes caret-after))
+  (when eikonal.document:*eikonal-strict*
+    (eikonal.base:check-document-invariants-strict (session-document session))))
+
 ;;; ---------------------------------------------------------------------------
 ;;; codec 与撤销
 ;;; ---------------------------------------------------------------------------

@@ -3,8 +3,8 @@
 > 状态：current；最后核对：2026-11-24。当前门禁、工具数、启动/审计时长以
 > [../status.md](../status.md) §1 与 `dev/gate-report.sexp` 的输出为准；本文件只维护
 > 窗口与规则，不复制这些数字，避免两处漂移。
-> 已完成并归档：DL1 / EP1 / RP1 / LM1 / GS1 / ST1 / LV1 / CP1 / EF1 / ER1 / TD1；
-> 每份的当时目标、证据与现行替代见 [../archive/README.md](../archive/README.md)。
+> 已完成并归档：DL1 / EP1 / RP1 / LM1 / GS1 / ST1 / LV1 / CP1 / EF1 / ER1 / TD1 /
+> DI1；每份的当时目标、证据与现行替代见 [../archive/README.md](../archive/README.md)。
 > AM1 动作空间模式的跨仓文档在
 > [`eikonal.harness/docs/action-space-modes-plan.md`](../../../eikonal.harness/docs/action-space-modes-plan.md)。
 
@@ -55,8 +55,8 @@ file-size 棘轮恢复、full 当时 146/146（307s，0 重跑）；归档前 qu
 `placeholder-object`，删掉手写扫描器与 legacy；39 项格式测试、link/image/math/latex
 测试、quick 门禁与 `make docs` 全绿。见
 [../archive/2026-11-EF1-eikon-format-v1.md](../archive/2026-11-EF1-eikon-format-v1.md)。
-ER1（错误恢复）与 TD1（小账）也已于同日归档；LR1 的 PB1/GB1/DI1 仍在队列，按
-§1.1 逐个提升成窗口。
+ER1（错误恢复）、TD1（小账）与 DI1（document 不变量）也已于同日归档；LR1 只剩
+PB1 / GB1 两个大项，按 §1.1 逐个提升成窗口。
 
 **2026-11-24 规划**：LR1（Lisp 评价后的 P1–P5 还债队列，design，未开窗）已写入本目录。
 CP3（公式 presentation）已于 2026-11-24 归档：source box →
@@ -104,7 +104,6 @@ D0–D5 落地，`check-eval-frame` 与 `check-eval-agent` 进门禁，`dev/repl
 | 序号 | 窗口 | 状态 | 出口判据 | 文件所有权 |
 | --- | --- | --- | --- | --- |
 | PB1 | 包边界：拆 `eikonal.base`、收 `eikonal.api`、杀前缀 | design（下一窗口） | 见 [LR1 · PB1](LR1-lisp-review-backlog.md) | 见 [LR1 · PB1](LR1-lisp-review-backlog.md) |
-| DI1 | document 不变量：strict 断言 + 5 秒 fuzz | design（可并行） | 见 [LR1 · DI1](LR1-lisp-review-backlog.md) | 见 [LR1 · DI1](LR1-lisp-review-backlog.md) |
 
 ### 1.1 窗口规则
 

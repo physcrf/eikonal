@@ -50,6 +50,8 @@
                ;; TEXT-DOCUMENT.LISP）。与 DOCUMENT-ADAPTER 并列，不依赖 buffer；
                ;; 行索引与 (行,列) 换算在它自己身上。
                (:file "text-document")
+               ;; DI1：严格模式下的行索引检查（结构检查在 eikonal.document）。
+               (:file "document-invariants")
                ;; 含行内对象的行：节点级重建的插入/删除（对象不丢）。
                (:file "text-document-edit-mixed")
                ;; 文本编辑前后的装饰平移挂点（默认 no-op；text-buffer 给方法）。

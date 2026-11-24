@@ -196,6 +196,12 @@
    #:+document-undo-limit+
    ;; Conditions.
    #:document-error
+   #:document-invariant-error
+   #:document-invariant-error-check
+   #:document-invariant-error-detail
+   #:*eikonal-strict*
+   #:check-document-invariants
+   #:run-document-fuzz
    #:document-error-document
    #:document-boundary-error
    #:document-boundary-error-position

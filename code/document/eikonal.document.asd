@@ -38,7 +38,9 @@
                (:file "notify")
                ;; document 级撤销/重做（见 UNDO.LISP）；排在 SIMPLE-DOCUMENT 之后：
                ;; 它用那里的编辑原语与 undo/redo 槽。
-               (:file "undo")))
+               (:file "undo")
+               ;; DI1：结构不变量与 REPL fuzz（不是门禁）。
+               (:file "invariants")))
 
 (defsystem "eikonal.document/tests"
   :description "document 纯协议：位置/事务/撤销/fragment（Q2-B2 快速套件）"

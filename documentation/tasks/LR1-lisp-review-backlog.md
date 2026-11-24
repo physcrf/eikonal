@@ -13,7 +13,7 @@
 | ER1 错误恢复 | P1 | EF1 的页面加载器（已完成） | 已完成并归档（2026-11-24） |
 | PB1 包边界 | P2 | EF1 的 `eikonal.page`（已完成） | 拆 `eikonal.base`、收 `eikonal.api`、杀前缀 |
 | GB1 GUI 拆分 | P3 | PB1 | 按 feature 分系统、统一坐标、切长函数 |
-| DI1 document 不变量 | P4 | 无 | strict 断言 + 5 秒 fuzz，不是门禁 |
+| DI1 document 不变量 | P4 | 无 | 已完成并归档（2026-11-24） |
 | TD1 小账 | P5 | 无 | 已完成并归档（2026-11-24） |
 
 ## ER1 · 错误恢复（P1）· 已归档
@@ -85,7 +85,10 @@ index+offset / path / internal / line+column 四套坐标靠人肉换算。
 
 **依赖**：PB1（包边界稳定后再拆系统）。
 
-## DI1 · document 不变量（P4）
+## DI1 · document 不变量（P4）· 已归档
+
+> 2026-11-24 完成并归档：[2026-11-DI1-document-invariants.md](../archive/2026-11-DI1-document-invariants.md)。
+> 下面保留当时的目标与判据，结果以归档文 §3 为准。
 
 **目标**：静默的 document 错误在发生时就暴露；这不是门禁。
 
@@ -136,4 +139,4 @@ revision 单调”；没有新增门禁或 CI。
 2. ER1（已归档，2026-11-24）。
 3. PB1：用 `eikonal.page` 当模板拆 `base`、收 `api`。
 4. GB1：PB1 稳定后按 feature 搬。
-5. DI1 可并行；TD1 已归档（2026-11-24），后续随手清账。
+5. DI1 已归档（2026-11-24）；TD1 也已归档，后续随手清账。

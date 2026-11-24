@@ -25,6 +25,11 @@
    #:make-text-document-from-string
    #:make-text-document-from-stream
    #:write-text-document-to-stream
+   #:document-line-invariant-error
+   #:document-line-invariant-error-check
+   #:document-line-invariant-error-detail
+   #:check-document-line-index
+   #:check-document-invariants-strict
    #:text-document-line-count
    #:text-document-line-text
    #:text-document-position

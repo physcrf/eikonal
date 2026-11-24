@@ -21,6 +21,14 @@
   quick 门禁与 `make docs` 全绿。见
   [archive/2026-11-EF1-eikon-format-v1.md](documentation/archive/2026-11-EF1-eikon-format-v1.md)。
 
+- **DI1：document 不变量与 10k fuzz**（2026-11-24，LR1 P4）：
+  `check-document-invariants` 检查节点/position/注解/revision；base 层
+  `check-document-line-index` 检查 text-document 的行数、行文本与 (行,列) 往返；
+  `*eikonal-strict*` 打开时 `session-edit :after` 自动跑两者。`run-document-fuzz`
+  做随机 insert/delete/replace/undo/redo/annotation，10k 步 0 违反。不是门禁，也不
+  新增 CI。见
+  [archive/2026-11-DI1-document-invariants.md](documentation/archive/2026-11-DI1-document-invariants.md)。
+
 - **TD1：小账收口**（2026-11-24，LR1 P5）：`make style` 重新变绿（清掉
   `chat-commands.lisp` / `gui.lisp` / `rich-text.lisp` 的注释语言混用，381 个文件
   0 问题）；`+常量+` 继续用 `defparameter` 的决定写进 `STYLE.md` §7（热重载优先于
