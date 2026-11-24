@@ -345,6 +345,16 @@ P1 的最小一项也已落地：`eikonal.math.asd` 显式声明 `eikonal.docume
 （`presentation.lisp` 直接使用其类型/构造，之前只靠 `eikonal.presentation`
 的传递依赖），README 的 TeX 套件计数改为 665（commit `ba0536b`）。
 
+### 9.4 P1/P2 续（2026-11-24，commits `fe13c06`、`217b513`）
+
+- **测试路径去硬编码**：新增 `tests/load-system.lisp`，17 个 check 脚本不再各自
+  写 `../../eikonal/dev/bootstrap.lisp`；默认同级 `eikonal/`，可用
+  `EIKONAL_ROOT=/path/to/eikonal` 覆盖。`make test` 与绝对路径覆盖都验证过。
+- **path → box 索引（P1.7）**：`formula-source-index` 为每个盒懒建一次
+  path → (node . x) 表，`formula-sub-boxes` 不再每个 path 全树扫描；
+  `retypeset-formula` 清缓存。200 项公式（400 子盒）首次 10ms，之后 100 次
+  15ms（约 0.15ms/次）。
+
 仍未做的 P2：错误处理条件化、全局状态收敛、测试路径去硬编码、README 计数
 （`eikonal.math/README.md` 仍写 639）、版本单一来源、拆文件——多数要碰仍在
 未提交状态的文件。
