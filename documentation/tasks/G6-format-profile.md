@@ -92,7 +92,20 @@
   `:BLOCK` 未支持 + 少量 HTML/表格边缘；还没切换默认写路径、raw span 仍在。
 - `make test` 6 个测试文件、49/49 通过（旧写路径不变）。
 
-### 5.5 遗留
+### 5.5 G6d · 切换文件写路径（完成一半）
+
+- 节点 canonical 语料 **0/80**：表格 header/rows 的反斜杠转义按语义比较，
+  不能从节点重建的块保留 `:raw` 而不是丢内容。
+- `markdown-tree-write`、format 的 `:serializer`/`:form-function` 已切到
+  `markdown-tree-serialize-canonical`；list-item 在 canonical 下把 `*`/`+`
+  统一成 `-`。
+- `document-serialize :markdown-tree` / `:markdown` 仍是源保真 codec（旧测试
+  与 G6e source 模式还要用）。
+- 新增“文件写路径用 canonical”测试；`make test` 13/13 canonical、49/49 总检查。
+- **raw span 机制还在**：tree 的 source/rewrite/insertion/deleted-span 表尚未
+  删除，等 source 模式用普通文本缓冲区替代后再删。
+
+### 5.6 遗留
 - G6d：还没切换写路径、删 raw span；`tree.lisp` 仍是源保真树。
 - G6e/G6f：source/document 双模式、canonical 检测、一次性归一化与文档收口
   未开始。
