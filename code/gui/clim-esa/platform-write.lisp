@@ -220,7 +220,7 @@ in this image before the process is spawned."
         (platform-note-image-load :system (format nil "~a（失败）" name))
         (error condition)))
     (list :system name
-          :version (ignore-errors
+          :version (with-noted-errors ()
                      (asdf:component-version (asdf:find-system name)))
           :generation (platform-note-image-load :system name))))
 
@@ -287,7 +287,7 @@ REQUIRE-REPO 为真时只允许 eikonal 仓库里的文件（镜像内 agent 工
          ;; 调用方可能给字符串（工具参数）或 pathname（socket 的 :load-file 已在
          ;; EVAL-LOAD-FILE 里 ensure-pathname 过）。两种都收（2026-11-21）。
          (path (cond ((stringp file)
-                      (ignore-errors (uiop:parse-native-namestring file)))
+                      (with-noted-errors () (uiop:parse-native-namestring file)))
                      ((pathnamep file) file)
                      (t nil)))
          (truename (and path (uiop:probe-file* path))))

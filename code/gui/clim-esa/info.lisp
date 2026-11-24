@@ -54,10 +54,10 @@
 认 `*.info` 与 `*.info.gz`（系统上的 Info 多半是压缩的）；`dir` 目录文件不算手册。"
   (let ((files '()))
     (dolist (directory directories)
-      (let ((truename (ignore-errors (probe-file directory))))
+      (let ((truename (with-noted-errors () (probe-file directory))))
         (when (and truename (uiop:directory-pathname-p truename))
           (dolist (pattern '("*.info" "*.info.gz"))
-            (dolist (path (ignore-errors
+            (dolist (path (with-noted-errors ()
                             (directory (merge-pathnames pattern truename))))
               ;; a.info.gz 的名字是 a：pathname-name 对压缩文件给 "a.info"。
               (let* ((stem (pathname-name path))
@@ -137,7 +137,7 @@
   (let ((lines '()))
     (dolist (entry files)
       (when (< (length lines) *info-index-max-lines*)
-        (let ((nodes (ignore-errors (info-file-nodes (cdr entry)))))
+        (let ((nodes (with-noted-errors () (info-file-nodes (cdr entry)))))
           (loop for (name . nil) in (subseq nodes 0
                                             (min (length nodes)
                                                  *info-index-max-nodes-per-manual*))
@@ -226,10 +226,10 @@
   "把只读 DOCUMENT 开在 Info 窗口里（复用已开的窗口）。"
   (let ((frame *info-window*))
     (if (and frame
-             (member (ignore-errors (eikonal.clim:frame-state frame))
+             (member (with-noted-errors () (eikonal.clim:frame-state frame))
                      '(:enabled :shrunk)))
         (progn
-          (ignore-errors (eikonal.clim:raise-frame frame))
+          (with-noted-errors () (eikonal.clim:raise-frame frame))
           (info-put-document frame document)
           frame)
         (setf *info-window*
@@ -238,7 +238,7 @@
 
 (defun info-put-document (frame document)
   "把 FRAME（Info 窗口）的内容换成 DOCUMENT。"
-  (let ((session (ignore-errors (document-surface-session
+  (let ((session (with-noted-errors () (document-surface-session
                                  (document-surface-pane-of-frame frame)))))
     (when session
       (document-surface-set-session
@@ -323,7 +323,7 @@
 (defun info-follow ()
   "RET：目录行打开手册，菜单行打开节点。"
   (let* ((mode (getf *info-state* :mode))
-         (pane (ignore-errors
+         (pane (with-noted-errors ()
                  (document-surface-pane-of-frame *info-window*)))
          (session (and pane (document-surface-session pane)))
          (document (and session (eikonal.base:session-document session))))
@@ -365,7 +365,7 @@
 
 (defun info-follow-search-result ()
   "搜索结果页 RET：打开命中的节点。"
-  (let* ((pane (ignore-errors (document-surface-pane-of-frame *info-window*)))
+  (let* ((pane (with-noted-errors () (document-surface-pane-of-frame *info-window*)))
          (session (and pane (document-surface-session pane)))
          (document (and session (eikonal.base:session-document session))))
     (when document
@@ -410,10 +410,10 @@
   "q：关掉 Info 窗口。"
   (let ((frame *info-window*))
     (if (and frame
-             (member (ignore-errors (eikonal.clim:frame-state frame))
+             (member (with-noted-errors () (eikonal.clim:frame-state frame))
                      '(:enabled :shrunk)))
         (progn
-          (ignore-errors (eikonal.clim:frame-exit frame))
+          (with-noted-errors () (eikonal.clim:frame-exit frame))
           (setf *info-window* nil))
         (progn
           (setf *info-window* nil)

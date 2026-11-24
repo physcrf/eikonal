@@ -242,7 +242,7 @@
               (open-dired-page parent :caret-on (dired-name-of-directory directory))
               (open-dired parent :caret-on (dired-name-of-directory directory))))
         (let* ((buffer (current-buffer))
-               (path (and buffer (ignore-errors (buffer-filepath buffer)))))
+               (path (and buffer (with-noted-errors () (buffer-filepath buffer)))))
           (multiple-value-bind (directory caret-on) (dired-jump-target path)
             (cond
               ((null directory)

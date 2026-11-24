@@ -265,9 +265,9 @@ SUBWORD 为真且 KIND 是 :CODE 时，run 里再按 camelCase 拆（`fooBar` �
            (text (motion-context-text context))
            (offset (motion-context-offset context))
            (provider (and mode
-                          (ignore-errors (mode-word-boundary-provider mode)))))
+                          (with-noted-errors () (mode-word-boundary-provider mode)))))
       (when (functionp provider)
-        (ignore-errors
+        (with-noted-errors ()
          (let ((next (funcall provider text offset direction)))
            (when (and (integerp next)
                       (<= 0 next (length text))

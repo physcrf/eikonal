@@ -4,7 +4,7 @@
 
 (defun help-show-mode (buffer)
   "C-h m：描述 BUFFER 的主模式与它开着的 minor mode。"
-  (let ((mode (and buffer (with-noted-errors ("help-show-mode:7") (base:buffer-mode buffer)))))
+  (let ((mode (and buffer (with-noted-errors () (base:buffer-mode buffer)))))
     (cond ((null buffer)
            (mini:display-message "没有当前缓冲区。"))
           ((null mode)
@@ -142,7 +142,7 @@ closed-line 的那一瞬，另一个读者可能看到一个半关的行。写�
         (edit:move-cursor-to-line cursor 0 0)
         ;; 帮助页换主题时也清掉 surface 上的 mark/选区：否则上一页用 Shift+方向键
         ;; 选中的范围会按旧坐标留到新页上。
-        (let* ((pane (with-noted-errors ("help-render-output:145") (document-surface-current-pane)))
+        (let* ((pane (with-noted-errors () (document-surface-current-pane)))
                (session (and pane (document-surface-session pane))))
           (when (and session
                      (eq (eikonal.base:session-document session) buffer))
@@ -188,7 +188,7 @@ RETURN-BUFFER 是打开帮助前编辑区显示的那块缓冲区：q / ESC 关�
       ;; 新建的兜底 *scratch* 还不在 FRAME:BUFFERS 里；不登记的话 CLOSE-BUFFER
       ;; 会认为没有替换目标。
       (note-buffer-shown return frame))
-    (with-noted-errors ("help-close-buffer:191")
+    (with-noted-errors ()
       (close-buffer buffer frame
                     :refresh-replacement nil
                     :replacement return))))
@@ -264,24 +264,24 @@ q 返回要重画三四遍，所以卡。"
           ;; 快速路径：聊天列没拆树，只把 sheet 几何恢复；重画一页聊天即可。
           (progn
             (place-help-restore-chat frame)
-            (with-noted-errors ("help-apply-layout:267") (refresh-chat-buffer-pane frame))
-            (with-noted-errors ("help-apply-layout:268") (chat-input-refresh frame))
-            (with-noted-errors ("help-apply-layout:269") (refresh-chat-status frame)))
+            (with-noted-errors () (refresh-chat-buffer-pane frame))
+            (with-noted-errors () (chat-input-refresh frame))
+            (with-noted-errors () (refresh-chat-status frame)))
           (if (not editor-visible)
               (progn
                 (unless (eq (frame-editor-visible-p frame) nil)
-                  (with-noted-errors ("help-apply-layout:273") (set-editor-visible frame nil :refresh-panes nil)))
+                  (with-noted-errors () (set-editor-visible frame nil :refresh-panes nil)))
                 (unless (eq (frame-chat-visible-p frame) chat-visible)
-                  (with-noted-errors ("help-apply-layout:275")
+                  (with-noted-errors ()
                     (set-chat-visible frame chat-visible :refresh-panes nil)))
-                (with-noted-errors ("help-apply-layout:276") (refresh-chat-buffer-pane frame))
-                (with-noted-errors ("help-apply-layout:277") (chat-input-refresh frame))
-                (with-noted-errors ("help-apply-layout:278") (refresh-chat-status frame)))
+                (with-noted-errors () (refresh-chat-buffer-pane frame))
+                (with-noted-errors () (chat-input-refresh frame))
+                (with-noted-errors () (refresh-chat-status frame)))
               (progn
                 (unless (eq (frame-editor-visible-p frame) editor-visible)
-                  (with-noted-errors ("help-apply-layout:281") (set-editor-visible frame editor-visible)))
+                  (with-noted-errors () (set-editor-visible frame editor-visible)))
                 (unless (eq (frame-chat-visible-p frame) chat-visible)
-                  (with-noted-errors ("help-apply-layout:283") (set-chat-visible frame chat-visible))))))
+                  (with-noted-errors () (set-chat-visible frame chat-visible))))))
       (help-restore-focus state))))
 
 (defun help-leave-layout-for-source (frame)
@@ -296,7 +296,7 @@ q 返回要重画三四遍，所以卡。"
       (help-apply-layout state)
       ;; 源码是编辑区的一页，不是聊天页：即使打开帮助前编辑区收着，也要把它放出来。
       (unless (frame-editor-visible-p frame)
-        (with-noted-errors ("help-leave-layout-for-source:298") (set-editor-visible frame t)))
+        (with-noted-errors () (set-editor-visible frame t)))
       (setf (focus-target frame) :editor)
       t)))
 
@@ -304,7 +304,7 @@ q 返回要重画三四遍，所以卡。"
 
 (defun schedule-help-layout-watch (frame)
   "帮助页占满窗口期间挂一个 0.05 秒的观察 timer：帮助一不在编辑区，就还原布局。"
-  (with-noted-errors ("schedule-help-layout-watch:306")
+  (with-noted-errors ()
    (eikonal.clim.extensions:schedule-event
     (eikonal.clim:frame-top-level-sheet frame)
     (make-instance 'help-layout-watch-event
@@ -374,8 +374,8 @@ to a key inside the help page any more.")
     (if (and frame
              (member (eikonal.clim:frame-state frame) '(:enabled :shrunk)))
         (progn
-          (with-noted-errors ("help-show-document-window:376") (eikonal.clim:raise-frame frame))
-          (with-noted-errors ("help-show-document-window:377") (document-surface-refresh frame))
+          (with-noted-errors () (eikonal.clim:raise-frame frame))
+          (with-noted-errors () (document-surface-refresh frame))
           frame)
         (setf *help-document-window*
               (open-read-only-document-session

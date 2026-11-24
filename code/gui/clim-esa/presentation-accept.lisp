@@ -145,7 +145,7 @@ a selection underneath the pending accept."
 
 (defun presentation-candidate-ink ()
   "A thin blue outline for accept candidates."
-  (or (ignore-errors (theme:face-ink :link :foreground nil))
+  (or (with-noted-errors () (theme:face-ink :link :foreground nil))
       eikonal.clim:+blue+))
 
 (defmethod paint-presentation-candidates ((pane document-surface-pane) layout draw-y)
@@ -182,7 +182,7 @@ CLIM's default hover highlight is suppressed for node types (see GUI-COMMANDS)."
     (eikonal.clim:window-clear stream)
     (format stream "~a" line)
     (finish-output stream)
-    (ignore-errors (mini:show-minibuffer-prompt line :pane stream))))
+    (with-noted-errors () (mini:show-minibuffer-prompt line :pane stream))))
 
 (defun %parse-internal-path-string (text)
   "把 "0.0" / "0/0" 读成公式内部路径列表；空串 NIL。"
@@ -213,7 +213,7 @@ CLIM's default hover highlight is suppressed for node types (see GUI-COMMANDS)."
       (t
        (let* ((document-path (parse-presentation-path-string
                               (subseq text 0 colon)))
-              (internal (ignore-errors
+              (internal (with-noted-errors ()
                          (%parse-internal-path-string
                           (subseq text (1+ colon)))))
               (node (and document-path
@@ -325,7 +325,7 @@ ends so the candidate highlight is painted and then removed."
     (unwind-protect
          (progn
            (%accept-redraw-prompt state)
-           (ignore-errors (document-surface-refresh pane))
+           (with-noted-errors () (document-surface-refresh pane))
            (loop
              (cond
                ((presentation-accept-state-cancelled state)
@@ -383,8 +383,8 @@ ends so the candidate highlight is painted and then removed."
                       (eikonal.clim:beep)))))))
            (values nil t))
       (setf *presentation-accept-state* nil)
-      (ignore-errors (mini:clear-minibuffer-prompt))
-      (ignore-errors (document-surface-refresh pane)))))
+      (with-noted-errors () (mini:clear-minibuffer-prompt))
+      (with-noted-errors () (document-surface-refresh pane)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Command argument adapter
@@ -397,13 +397,13 @@ When the editor is the focused object, use its pane (multi-window keeps the
 focused one); otherwise fall back to EDITOR-WINDOW.  We do not use the chat
 input even when it has focus: BLOCK/TABLE-CELL commands are editor commands, and
 the chat input is a different document."
-  (let* ((target (ignore-errors (focus-target frame)))
+  (let* ((target (with-noted-errors () (focus-target frame)))
          (focused (and target (focus-target-pane target)))
          (pane (if (and focused
                         (eq :editor (focus-target-kind target))
                         (typep focused 'document-surface-pane))
                    focused
-                   (ignore-errors (editor-window frame)))))
+                   (with-noted-errors () (editor-window frame)))))
     (and (typep pane 'document-surface-pane) pane)))
 
 (defun read-presentation-argument (frame type prompt)

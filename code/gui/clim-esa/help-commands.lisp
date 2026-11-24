@@ -19,7 +19,7 @@
       (and (typep gesture 'eikonal.clim:keyboard-event)
            (let ((char (eikonal.clim:keyboard-event-character gesture))
                  (name (eikonal.clim:keyboard-event-key-name gesture))
-                 (modifiers (ignore-errors
+                 (modifiers (with-noted-errors ()
                               (eikonal.clim:event-modifier-state gesture))))
              (or (eq name :escape)
                  (and (characterp char) (char= char #\Escape))
@@ -40,13 +40,13 @@
 
 读到命令绑定就返回；读到不可能是任何绑定的前缀就返回 NIL 绑定；C-g / Esc 取消。"
   (let* ((frame eikonal.clim:*application-frame*)
-         (table (or (ignore-errors (frame:find-applicable-command-table frame))
-                    (ignore-errors (effective-command-table (current-buffer)))
-                    (ignore-errors (eikonal.clim:find-command-table
+         (table (or (with-noted-errors () (frame:find-applicable-command-table frame))
+                    (with-noted-errors () (effective-command-table (current-buffer)))
+                    (with-noted-errors () (eikonal.clim:find-command-table
                                     'global-table :errorp nil))))
          (bindings (and table (help-table-bindings table)))
-         (pane (or (ignore-errors (frame:present-window frame))
-                   (ignore-errors (eikonal.clim:frame-standard-input frame))))
+         (pane (or (with-noted-errors () (frame:present-window frame))
+                   (with-noted-errors () (eikonal.clim:frame-standard-input frame))))
          (sequence '()))
     (loop
       (mini:display-message "~a~:[~;（C-g 取消）~]~a"

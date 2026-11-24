@@ -43,7 +43,7 @@ TAB 展开/收起一条 · S-TAB 全收/全开 · s 换范围（本工作区 / �
   "清单里标题那一列的宽度（汉字按 2 列算）。")
 
 (defun chats-buffer-p (buffer)
-  (eq (with-noted-errors ("chats-buffer-p:43") (base:buffer-mode buffer)) chats-mode))
+  (eq (with-noted-errors () (base:buffer-mode buffer)) chats-mode))
 
 (defun find-chats-buffer (&optional (frame eikonal.clim:*application-frame*))
   (and frame
@@ -333,7 +333,7 @@ DOCUMENT/TRANSACTION.LISP），所以外层事务不是清单自己时就先挂�
     ;; point 放在第一个标题上）。走**命令**而不是直接改 point —— 选择光标归窗格，
     ;; 直接改 point 它不跟（实测方向键会从旧位置接着走）。
     (when (plusp (length (chats-sessions buffer)))
-      (with-noted-errors ("chats-show:first-heading")
+      (with-noted-errors ()
         (eikonal.clim:execute-frame-command frame
                                            '(com-document-surface-down))))
     (mini:display-message

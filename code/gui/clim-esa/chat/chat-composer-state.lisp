@@ -26,7 +26,7 @@
   "只重画输入卡片（内容变了、高度没变时用）。"
   (let ((composer (frame-chat-composer frame)))
     (when (and composer (eikonal.clim:sheet-grafted-p composer))
-      (with-noted-errors ("chat-composer-repaint:172")
+      (with-noted-errors ()
         (eikonal.clim:redisplay-frame-pane frame composer :force-p t)))))
 
 (defun chat-composer-relayout (frame)
@@ -47,14 +47,14 @@
       ;; 于是整帧重排走不到这里（实测：COMPOSE-SPACE 已经报 38，窗格还在 88 上）。
       ;; 列的**高度**没变（顶栏/底栏都不动），变的只是列内三块怎么分：直接按当前
       ;; 矩形重排这一列，腾出来的两行由对话区接走。
-      (with-noted-errors ("chat-composer-relayout:181")
+      (with-noted-errors ()
         (eikonal.clim:change-space-requirements composer :resize-frame nil))
       (when rack
         (multiple-value-bind (width height)
             (eikonal.clim:bounding-rectangle-size
              (eikonal.clim:sheet-region rack))
           (when (and (plusp width) (plusp height))
-            (with-noted-errors ("chat-composer-relayout:190")
+            (with-noted-errors ()
               (eikonal.clim:allocate-space rack width height)))))
       (chat-composer-repaint frame))))
 
@@ -99,7 +99,7 @@
               ;; 任务条刚出现：输入框变成零行，字不能还打给一块看不见的窗格。
               (when (and shown
                          (eq (focus-target-kind (focus-target frame)) :input))
-                (with-noted-errors ("refresh-chat-task-bar:227")
+                (with-noted-errors ()
                   (chat-layout-intent frame :to-transcript)))))))))
 
 ;;; ---------------------------------------------------------------------------

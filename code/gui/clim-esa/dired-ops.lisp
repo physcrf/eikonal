@@ -26,11 +26,11 @@
 (defun dired-entry-for-path (path &optional name)
   "PATH 的 DIRED-ENTRY；NAME 缺省取文件名。stat 失败只把类型记成 :OTHER。"
   (let* ((name (or name (file-namestring path)))
-         (stat (ignore-errors (sb-posix:lstat (namestring path))))
+         (stat (with-noted-errors () (sb-posix:lstat (namestring path))))
          (mode (and stat (sb-posix:stat-mode stat)))
          (kind (dired-kind-of-mode mode))
          (target (and (eq kind :symlink)
-                      (ignore-errors
+                      (with-noted-errors ()
                         (sb-posix:readlink (namestring path))))))
     (make-dired-entry
      :name name :path path :kind kind :mode mode

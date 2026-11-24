@@ -155,9 +155,13 @@ CARET-AFTER 覆盖这次编辑最终的文档光标（包括事务里记录的 r
   ;; 能力检查在最前：被拒绝的操作连位置都不读，更不会打开事务。
   ;; :INSERT-NODES 逐节点检查能力（文本/块/对象的操作各不相同），但只读与
   ;; mode 可编辑性不能跳过 —— 粘贴是写操作，只读页面也必须拒绝。
-  (if (eq operation :insert-nodes)
-      (ensure-document-editable session operation)
-      (ensure-document-operation session operation))
+  (restart-case
+      (if (eq operation :insert-nodes)
+          (ensure-document-editable session operation)
+          (ensure-document-operation session operation))
+    (:abort-edit ()
+      :report "取消这次编辑，document 不变"
+      (return-from session-edit nil)))
   (unless (member operation '(:insert-text :delete-text :replace-text
                               :insert-object :insert-block :insert-nodes)
                   :test #'eq)

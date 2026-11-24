@@ -94,7 +94,7 @@ T8d-2：新块**直接**造 surface（不再先造 text-pane + fundamental 视�
   (let ((rack (frame-split-rack frame)))
     (labels ((contains-p (sheet)
                (or (eq sheet window)
-                   (some #'contains-p (ignore-errors (eikonal.clim:sheet-children sheet))))))
+                   (some #'contains-p (with-noted-errors () (eikonal.clim:sheet-children sheet))))))
       (let ((kid (find-if #'contains-p (eikonal.clim:sheet-children rack))))
         (loop while (and kid (rack-of-groups-p kid))
               do (setf kid (find-if #'contains-p (eikonal.clim:sheet-children kid))))
@@ -137,23 +137,23 @@ T8d-2：新块**直接**造 surface（不再先造 text-pane + fundamental 视�
       (setf (frame-main-surface-pane frame) window
             (frame-main-surface-session frame)
             (document-surface-session window))
-      (let ((group (ignore-errors (window-group-of frame primary))))
+      (let ((group (with-noted-errors () (window-group-of frame primary))))
         (when group
           (let ((parent (eikonal.clim:sheet-parent group)))
             (when parent
-              (ignore-errors
+              (with-noted-errors ()
                 (eikonal.clim:sheet-disown-child parent group))))))
       (setf (frame-main-surface-extra-panes frame)
             (remove window (frame-main-surface-extra-panes frame) :test #'eq)))
     (dolist (other (remove window (copy-list (frame:windows frame)) :test #'eq))
-      (let ((group (ignore-errors (window-group-of frame other))))
+      (let ((group (with-noted-errors () (window-group-of frame other))))
         (when group
           (let ((parent (eikonal.clim:sheet-parent group)))
             (when parent
-              (ignore-errors
+              (with-noted-errors ()
                 (eikonal.clim:sheet-disown-child parent group)))))))
     (setf (frame-main-surface-extra-panes frame) nil)
-    (ignore-errors (layout-after-change frame))
+    (with-noted-errors () (layout-after-change frame))
     (eikonal.clim:redisplay-frame-panes frame :force-p t)
     window))
 

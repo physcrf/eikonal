@@ -33,13 +33,13 @@
 (defun temporary-window-enter (buffer frame)
   "让 BUFFER 占满整页并把焦点交给它；记下打开前的布局与替换缓冲区。"
   (unless (temporary-window-open-p buffer)
-    (let ((window (with-noted-errors ("temporary-window-enter:editor-window")
+    (let ((window (with-noted-errors ()
                     (editor-window frame))))
       (setf (gethash buffer *temporary-window-states*)
             (list frame
                   (frame-chat-visible-p frame)
                   (frame-editor-visible-p frame)
-                  (with-noted-errors ("temporary-window-enter:focus")
+                  (with-noted-errors ()
                     (focus-target-kind (focus-target frame)))
                   (and window (buffer-of-pane window))))))
   (push-focus-owner frame :temporary :pane (editor-window frame))
@@ -98,7 +98,7 @@
                       :refresh-replacement nil
                       :replacement target))
       ;; 焦点放回打开前那一块（聊天列回来时可能是输入框/对话区）。
-      (with-noted-errors ("close-temporary-window:focus")
+      (with-noted-errors ()
         (setf (focus-target frame) (or focus :editor))))
     buffer))
 

@@ -150,7 +150,7 @@ BASE:CALL-WITH-ATOMIC-OUTPUT-FILE（0600 的文件存完仍是 0600，别把秘�
   "BUFFER 已经落盘的那个**文件**路径；没落过盘、或者落的是个目录就给 NIL。
 
 目录那条不算：目录标签页是锚点（正文只有一行路径），它不是「一块文件的内容」。"
-  (let ((path (ignore-errors (buffer-filepath buffer))))
+  (let ((path (with-noted-errors () (buffer-filepath buffer))))
     (and path (not (base:directory-pathname-p path)) path)))
 
 ;;; ---------------------------------------------------------------------------
@@ -185,9 +185,9 @@ BASE:CALL-WITH-ATOMIC-OUTPUT-FILE（0600 的文件存完仍是 0600，别把秘�
 AI 工具或别的编辑器改了盘上的文件时，这里为真；保存前问一声，别静默覆盖。
 "
   (let ((path (buffer-file buffer))
-        (known (ignore-errors (buffer-file-write-time buffer))))
+        (known (with-noted-errors () (buffer-file-write-time buffer))))
     (and path known
-         (let ((disk (ignore-errors (file-write-date path))))
+         (let ((disk (with-noted-errors () (file-write-date path))))
            (and disk (> disk known))))))
 
 (defun save-buffer-file (buffer &optional (frame eikonal.clim:*application-frame*))
@@ -195,13 +195,13 @@ AI 工具或别的编辑器改了盘上的文件时，这里为真；保存前�
   ;; 聊天输入框那块缓冲区不是页面、也没有文件（见 chat.lisp）—— 人可能正把字打在那里
   ;; 时按了 C-x C-s，那不该变成「给这句话找一个文件存起来」。
   (when (and frame
-             (ignore-errors (eq buffer (frame-chat-input-buffer frame))))
+             (with-noted-errors () (eq buffer (frame-chat-input-buffer frame))))
     (mini:display-message "那块是聊天输入框，不用存盘。")
     (return-from save-buffer-file nil))
   ;; 目录标签页是 AI 的锚点，正文只有一行路径：BUFFER-FILE 对它给 NIL，于是原来会掉进
   ;; 「另存为」——把那一行路径写进一个新文件，还顺手把标签页的 filepath 改成它，锚点跟
   ;; 着变了。C-x C-s 该说清楚这里没有内容可存。
-  (let ((filepath (ignore-errors (buffer-filepath buffer))))
+  (let ((filepath (with-noted-errors () (buffer-filepath buffer))))
     (when (and filepath (base:directory-pathname-p filepath))
       (mini:display-message "这是一个目录标签页（AI 的锚点），没有内容可存。")
       (return-from save-buffer-file nil)))
@@ -324,7 +324,7 @@ AI 工具或别的编辑器改了盘上的文件时，这里为真；保存前�
   "FRAME 里已经打开着 OBJECT 的那个标签页；没有就 NIL。"
   (let ((path (namestring (base:object-path object))))
     (find-if (lambda (buffer)
-               (let ((filepath (ignore-errors (buffer-filepath buffer))))
+               (let ((filepath (with-noted-errors () (buffer-filepath buffer))))
                  (and filepath (equal (namestring filepath) path))))
              (frame:buffers frame))))
 
@@ -395,7 +395,7 @@ MAKE-FILE-BUFFER，正文是真读进来的。"
          (live (live-tree-document-frame path)))
     (if live
         (progn
-          (ignore-errors (eikonal.clim:raise-frame live))
+          (with-noted-errors () (eikonal.clim:raise-frame live))
           object)
         (let* ((format (base:document-format-for-path path))
                (document (base:tree-document-load path))

@@ -105,14 +105,14 @@ NODE/START/END 只为签名保留；规则在 TEXT-ATTRIBUTES-TEXT-STYLE / -INK�
                        :text-style (document-surface-base-text-style stream))))
          (style (text-attributes-text-style attributes context stream))
          (line-metrics (and (getf attributes :code-block)
-                            (with-noted-errors ("document-surface-style-context:code-line-height")
+                            (with-noted-errors ()
                               (+ (eikonal.clim:text-style-ascent style stream)
                                  (eikonal.clim:text-style-descent style stream)))))
          ;; 行内代码铺一层很淡的底色：dsh web 的行内代码是 chip，不是只换等宽字体。
          ;; 块级代码不铺（它有自己的卡底色），否则卡片里再叠一层。
          (background (when (and (getf attributes :code)
                                 (not (getf attributes :code-block)))
-                       (ignore-errors
+                       (with-noted-errors ()
                         (theme:face-ink :markdown-code-inline :background nil))))
          (line-height (and line-metrics
                            (plusp line-metrics)

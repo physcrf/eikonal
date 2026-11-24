@@ -242,7 +242,7 @@
                                     session
                                     (eikonal.document:make-document-position
                                      index 0)))
-                          (ignore-errors
+                          (with-noted-errors ()
                            (inline-object-click
                             (eikonal.document:node-object node)
                             pane nil nil
@@ -603,7 +603,7 @@ DOCUMENT-SURFACE-CARET-PIXELS，而不是直接拿 LAYOUT-CARET 的 X：后者�
                                    layout index offset (eq affinity :next) caret)
                                 (declare (ignore character style))
                                 (and cell-width (plusp cell-width) cell-width))
-                              (ignore-errors
+                              (with-noted-errors ()
                                 (eikonal.clim:stream-character-width pane #\Space))
                               8))
                    (height (+ ascent descent)))
@@ -621,7 +621,7 @@ DOCUMENT-SURFACE-CARET-PIXELS，而不是直接拿 LAYOUT-CARET 的 X：后者�
 
 底色取介质的 `MEDIUM-BACKGROUND`，与 HANDLE-REPAINT 同源（`COMPOSE-OVER ... +BLACK+`
 是那边把半透明底色变不透明的老办法）。"
-  (let ((ink (or (ignore-errors
+  (let ((ink (or (with-noted-errors ()
                   (eikonal.clim:compose-over
                    (eikonal.clim:medium-background medium)
                    eikonal.clim:+black+))
@@ -655,7 +655,7 @@ DOCUMENT-SURFACE-CARET-PIXELS，而不是直接拿 LAYOUT-CARET 的 X：后者�
 是**后者**；以前在 `:record` 还开着的时候取介质、设裁剪区，设的却是前者 —— 裁剪区落在
 一个没人画的介质上，整块重绘就把整个窗格重画了一遍：正文叠在自己的残影上，越动越粗
 （用户 2026-11-02 报「文字有重影」，之前被光标残影盖住了）。"
-  (let ((medium (ignore-errors (eikonal.clim:sheet-medium pane))))
+  (let ((medium (with-noted-errors () (eikonal.clim:sheet-medium pane))))
     (if (null medium)
         (funcall thunk)
         (eikonal.clim:with-sheet-medium (medium pane)

@@ -8,9 +8,9 @@
 
 (defun platform-buffer-has-file-p (frame)
   "默认前置条件：当前页面已经关联文件（缓冲区或 `.md` / `.eikon` 树文档）。"
-  (let ((document (and frame (ignore-errors (platform-current-document frame)))))
+  (let ((document (and frame (with-noted-errors () (platform-current-document frame)))))
     (and document
-         (not (null (ignore-errors (base:document-pathname document)))))))
+         (not (null (with-noted-errors () (base:document-pathname document)))))))
 
 (defun platform-command-condition-satisfied-p (policy frame)
   "POLICY 的前置条件是否满足。
@@ -51,10 +51,10 @@
 
 拒绝时（`:agent-callable` 不是 :yes/:conditional、内部命令、没声明、条件不满足）
 在**执行前**报错，绝不「先跑再说」。"
-  (let* ((symbol (ignore-errors (help-find-symbol name :kind :function :frame frame))))
+  (let* ((symbol (with-noted-errors () (help-find-symbol name :kind :function :frame frame))))
     (unless symbol
       (error "COMMAND_NOT_FOUND: 没有命令 ~s" name))
-    (unless (ignore-errors (user-command-p symbol))
+    (unless (with-noted-errors () (user-command-p symbol))
       (error "COMMAND_NOT_AGENT_CALLABLE: ~s 不是用户命令" name))
     (let ((policy (platform-command-policy symbol)))
       (unless (member (getf policy :callable) '(:yes :conditional))
@@ -129,10 +129,10 @@ just registers the same NAME again; unregister on package teardown."
 **不能给 NIL**：`eikonal.pdf` 的 provider 在 root 为 NIL 时整段跳过围栏（fail-open），
 而聊天工具传的是任意路径。未保存缓冲区（新建/scratch）以前正好是 NIL，等于模型可以渲染
 任意可读 PDF；退回 cwd 至少把范围收在启动目录（默认是工作区根）里。"
-  (let* ((document (and frame (ignore-errors (platform-current-document frame))))
-         (path (and document (ignore-errors (base:document-pathname document)))))
-    (or (and path (ignore-errors (uiop:pathname-directory-pathname path)))
-        (ignore-errors (uiop:getcwd)))))
+  (let* ((document (and frame (with-noted-errors () (platform-current-document frame))))
+         (path (and document (with-noted-errors () (base:document-pathname document)))))
+    (or (and path (with-noted-errors () (uiop:pathname-directory-pathname path)))
+        (with-noted-errors () (uiop:getcwd)))))
 
 (defun platform-render-page (pdf page &key (dpi 96) root)
   "Render PAGE of PDF with the registered :PDF-PAGE provider.

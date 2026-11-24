@@ -24,14 +24,14 @@
   (let ((files '()))
     (labels ((walk (component)
                (when (typep component 'asdf:cl-source-file)
-                 (let ((path (ignore-errors (asdf:component-pathname component))))
+                 (let ((path (with-noted-errors () (asdf:component-pathname component))))
                    (when (and path (probe-file path))
                      (pushnew (truename path) files :test #'equal))))
                (when (typep component 'asdf:module)
-                 (dolist (child (ignore-errors (asdf:component-children component)))
+                 (dolist (child (with-noted-errors () (asdf:component-children component)))
                    (walk child)))))
       (dolist (name (asdf:already-loaded-systems))
-        (ignore-errors (walk (asdf:find-system name nil)))))
+        (with-noted-errors () (walk (asdf:find-system name nil)))))
     (sort files #'string< :key #'namestring)))
 
 ;;; --- 工作区里的同级 checkout（未加载时也能查到引用） ------------------------
@@ -45,7 +45,7 @@
 
 (defun help-xref-checkout-root ()
   "eikonal checkout 根：从 ASDF 的系统源目录往上三级（与 PLATFORM-EIKONAL-ROOT 同口径）。"
-  (let ((dir (ignore-errors (asdf:system-source-directory "eikonal.editor"))))
+  (let ((dir (with-noted-errors () (asdf:system-source-directory "eikonal.editor"))))
     (when dir
       (uiop:pathname-parent-directory-pathname
        (uiop:pathname-parent-directory-pathname
@@ -67,11 +67,11 @@
   SBCL 的 `**` 比手写递归慢一倍多（本机 0.93s → 0.52s）。"
   (let ((files '()))
     (labels ((collect (dir)
-               (dolist (path (ignore-errors (uiop:directory-files dir)))
+               (dolist (path (with-noted-errors () (uiop:directory-files dir)))
                  (when (member (pathname-type path) '("lisp" "asd") :test #'string-equal)
-                   (let ((truename (ignore-errors (truename path))))
+                   (let ((truename (with-noted-errors () (truename path))))
                      (when truename (pushnew truename files :test #'equal)))))
-               (dolist (sub (ignore-errors (uiop:subdirectories dir)))
+               (dolist (sub (with-noted-errors () (uiop:subdirectories dir)))
                  (let ((name (namestring sub)))
                    (unless (or (search "/.git/" name)
                                (search "/dist/" name)
@@ -122,7 +122,7 @@
                         #'string< :key #'namestring)))
     (dolist (path files (nreverse hits))
       (when (< count limit)
-        (ignore-errors
+        (with-noted-errors ()
           (with-open-file (in path :external-format :utf-8)
             (loop for line = (read-line in nil nil)
                   for number from 1
@@ -144,8 +144,8 @@
 (defun help-xref-push-position (buffer point)
   "把 BUFFER 的 POINT 位置记进回跳栈；BUFFER/POINT 缺一个就什么都不做。"
   (when (and buffer point)
-    (let ((line (ignore-errors (edit:cursor-line-number point)))
-          (column (ignore-errors (edit:cursor-column point))))
+    (let ((line (with-noted-errors () (edit:cursor-line-number point)))
+          (column (with-noted-errors () (edit:cursor-column point))))
       (when (and line column)
         (push (list buffer line column) *help-xref-position-stack*)
         (when (> (length *help-xref-position-stack*) 64)

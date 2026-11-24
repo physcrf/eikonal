@@ -85,7 +85,7 @@ ALLOCATE-SPACE 里不能去敲后端（那可能是几十毫秒的投影查询�
         (peek (and cache (eq (getf cache :session) session) (getf cache :status)))
         (t
          (let ((status (and backend
-                            (with-noted-errors ("chat-backend-status-cached:96")
+                            (with-noted-errors ()
                               (eikonal.chat:chat-backend-status backend session)))))
            (setf (frame-chat-status-cache frame)
                  (list :time now :session session :status status))
@@ -186,7 +186,7 @@ PEEK 同 CHAT-BACKEND-STATUS-CACHED：布局里传 T，别在 COMPOSE-SPACE 里�
 (defun chat-task-bar-text-width (pane text)
   "TEXT 按任务条字号量出来多宽；量不出来给 NIL。"
   (and pane text
-       (with-noted-errors ("chat-task-bar-text-width:174")
+       (with-noted-errors ()
          (eikonal.clim:stream-string-width
           pane text :text-style (chat-task-bar-text-style)))))
 
@@ -224,12 +224,12 @@ PEEK 同 CHAT-BACKEND-STATUS-CACHED：布局里传 T，别在 COMPOSE-SPACE 里�
 ;;; ---------------------------------------------------------------------------
 
 (defun chat-task-bar-ink (face attribute fallback)
-  (or (with-noted-errors ("chat-task-bar-ink:216")
+  (or (with-noted-errors ()
         (theme:face-ink face attribute nil))
       fallback))
 
 (defun chat-task-bar-line-thickness ()
-  (with-noted-errors ("chat-task-bar-line-thickness:222") (chat-icon-line-thickness)))
+  (with-noted-errors () (chat-icon-line-thickness)))
 
 (defun chat-task-bar-draw-glyph (pane kind x y size ink)
   "行首图标：目标=靶心，待办=清单，计划=旗子；都画在 (X, Y) 左上、边长 SIZE 的方框里。

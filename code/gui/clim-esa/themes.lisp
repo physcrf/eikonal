@@ -42,8 +42,8 @@
     (if (and frame
              (member (eikonal.clim:frame-state frame) '(:enabled :shrunk)))
         (progn
-          (ignore-errors (eikonal.clim:raise-frame frame))
-          (ignore-errors (document-surface-refresh frame))
+          (with-noted-errors () (eikonal.clim:raise-frame frame))
+          (with-noted-errors () (document-surface-refresh frame))
           frame)
         (setf *theme-list-window*
               (open-read-only-document-session

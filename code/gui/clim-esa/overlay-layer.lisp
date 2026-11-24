@@ -27,7 +27,7 @@ PANE 是它实际占用的 sheet（补全/提问可能没有独立 sheet）；MO
 重复打开同 KIND 会先把旧项移除再压到最上层 —— 补全会在同一轮里反复重开，
 这样 z-order 始终反映最近一次打开。"
   (when (typep frame 'eikonal)
-    (let ((focus-kind (ignore-errors (focus-target-kind (focus-target frame)))))
+    (let ((focus-kind (with-noted-errors () (focus-target-kind (focus-target frame)))))
       (eikonal.clim.sys:with-lock-held ((frame-chat-ui-lock frame))
         (setf (frame-chat-overlays frame)
               (cons (list :kind kind :pane pane :modal modal
@@ -35,9 +35,9 @@ PANE 是它实际占用的 sheet（补全/提问可能没有独立 sheet）；MO
                     (remove kind (frame-chat-overlays frame)
                             :key (lambda (entry) (getf entry :kind))))))
       (when (and pane raise)
-        (ignore-errors (eikonal.clim:raise-sheet pane)))
+        (with-noted-errors () (eikonal.clim:raise-sheet pane)))
       (when pane
-        (ignore-errors
+        (with-noted-errors ()
           (eikonal.clim:redisplay-frame-pane
            frame pane :force-p t))))
     kind))
@@ -62,7 +62,7 @@ PANE 是它实际占用的 sheet（补全/提问可能没有独立 sheet）；MO
           (setf (focus-target frame) (getf entry :focus-kind)))
         (let ((pane (getf entry :pane)))
           (when pane
-            (ignore-errors
+            (with-noted-errors ()
               (eikonal.clim:redisplay-frame-pane
                frame pane :force-p t))))
         t))))
@@ -100,5 +100,5 @@ PANE 是它实际占用的 sheet（补全/提问可能没有独立 sheet）；MO
       ;; 栈是「最上层在前」，倒过来画，最上层最后落笔。
       (dolist (pane (reverse panes))
         (when pane
-          (ignore-errors
+          (with-noted-errors ()
             (eikonal.clim:redisplay-frame-pane frame pane :force-p t)))))))

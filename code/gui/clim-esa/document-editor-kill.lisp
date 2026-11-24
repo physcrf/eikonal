@@ -98,7 +98,7 @@
                     (eikonal.document:make-document-position (1+ index) 0))))))))
         (let* ((document (base:session-document session))
                (caret (document-surface-caret pane))
-               (layout (ignore-errors (document-surface-layout pane)))
+               (layout (with-noted-errors () (document-surface-layout pane)))
                (index (eikonal.document:document-position-index caret))
                (node (and (< index (eikonal.document:document-node-count document))
                           (eikonal.document:document-node-at document index)))

@@ -25,7 +25,7 @@
     (and package (find-symbol name package))))
 
 (defun chat-whale-apng-pathname ()
-  (ignore-errors
+  (with-noted-errors ()
     (asdf:system-relative-pathname "eikonal.editor"
                                    +chat-whale-apng-relative-path+)))
 

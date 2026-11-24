@@ -53,7 +53,7 @@ C-左/右、M-d/M-BS、M-@ 都从这里取范围，所以「移动」和「删�
 
 (defun %buffer-move-by-word (direction)
   "纯文本缓冲区（没有 document surface 的焦点）里的 C-左/右。"
-  (let ((buffer (ignore-errors (current-buffer))))
+  (let ((buffer (with-noted-errors () (current-buffer))))
     (when buffer
       (multiple-value-bind (line column)
           (%buffer-offset-position buffer (%buffer-word-target buffer direction))
@@ -62,7 +62,7 @@ C-左/右、M-d/M-BS、M-@ 都从这里取范围，所以「移动」和「删�
 
 (defun %buffer-mark-word ()
   "纯文本缓冲区里的 M-@：锚点放到当前点，点再走到词边（与 C-右 同一边界）。"
-  (let* ((buffer (ignore-errors (current-buffer)))
+  (let* ((buffer (with-noted-errors () (current-buffer)))
          (site (and buffer (edit:site buffer)))
          (point (and buffer (edit:point buffer))))
     (when (and site point)
@@ -81,7 +81,7 @@ C-左/右、M-d/M-BS、M-@ 都从这里取范围，所以「移动」和「删�
 先问焦点对象，再回落 frame 的 surface（T8d 之后已经没有 text-pane，回落不会落到
 缓冲区上）。只有完全没有 frame/surface 时才走 buffer 适配器。
 "
-  (ignore-errors (document-surface-current-pane)))
+  (with-noted-errors () (document-surface-current-pane)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 命令

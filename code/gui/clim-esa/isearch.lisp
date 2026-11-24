@@ -659,7 +659,7 @@ returns :YES, :NO, :ALL or :QUIT.  Returns the number of replacements."
     count))
 
 (define-internal-command (com-query-replace :name "Query replace" :command-table global-table) ()
-  (let ((session (ignore-errors (current-document-session)))
+  (let ((session (with-noted-errors () (current-document-session)))
         (buffer (frame:current-buffer))
         (input (eikonal.clim:frame-standard-input eikonal.clim:*application-frame*)))
     (when (or session buffer)
@@ -677,7 +677,7 @@ returns :YES, :NO, :ALL or :QUIT.  Returns the number of replacements."
                                 (lambda (match) (query-replace-answer nil match))
                                 :start (buffer-text-offset buffer)))))
                 (when session
-                  (ignore-errors (document-surface-refresh eikonal.clim:*application-frame*)))
+                  (with-noted-errors () (document-surface-refresh eikonal.clim:*application-frame*)))
                 (mini:display-message "替换了 ~d 处" count)))))))))
 
 (eikonal.editor.base:define-user-command (query-replace :from com-query-replace

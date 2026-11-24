@@ -21,6 +21,17 @@
   quick 门禁与 `make docs` 全绿。见
   [archive/2026-11-EF1-eikon-format-v1.md](documentation/archive/2026-11-EF1-eikon-format-v1.md)。
 
+- **ER1：错误恢复边界收口**（2026-11-24，LR1 P1）：`with-noted-errors` 不再手写
+  `"函数:行"`，缺省用 `definition-source`（324 处调用改掉）；GUI 的 280 处
+  `ignore-errors` 换成 `with-noted-errors`（全仓 382 → 103，已减半）。五个边界各有
+  可枚举关键字 restart：文件保存冲突 `:overwrite` / `:save-as` / `:cancel`、包安装
+  `:skip`、聊天回合 `:retry-turn` / `:abandon-turn`、eval `:eval-in-child` /
+  `:abort-eval`、`session-edit` `:allow-once` / `:abort-edit`。新增
+  `check-command-recovery` 17 项：真实 `file-save-conflict` 的 `command-outcome`
+  带 `:recoveries`，按 agent 线格式读取并带 `:recovery` 重调成功。full 门禁与
+  `make docs` 绿。见
+  [archive/2026-11-ER1-error-recovery.md](documentation/archive/2026-11-ER1-error-recovery.md)。
+
 - **数学输入语义收口 + 事务/刷新修复**（2026-11-24，用户：「提交推送所有改动，并对齐
   文档防止漂移和腐化」）：`\` 和 `/` 改为普通字面字符（`a/b` 不再是分数，分数入口
   统一为 `M-f`），重音模板暂关（`hat`/`bar` 等按普通标识符），新增 `M-t` 2×2 表格

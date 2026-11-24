@@ -81,7 +81,7 @@
 ;;; ---------------------------------------------------------------------------
 
 (defun block-fold-indicator-ink ()
-  (or (ignore-errors (theme:face-ink :shadow :foreground nil))
+  (or (with-noted-errors () (theme:face-ink :shadow :foreground nil))
       (eikonal.clim:make-gray-color 0.5)))
 
 (defun paint-block-fold-indicators (pane)
@@ -97,7 +97,7 @@
             (let ((block (eikonal.presentation:presentation-handle-resolve handle)))
               (when (and block (block-folded-p session block))
                 (let ((height (- y2 y1))
-                      (style (or (ignore-errors
+                      (style (or (with-noted-errors ()
                                   (eikonal.clim:medium-text-style pane))
                                  (eikonal.clim:make-text-style
                                   :fix :roman 14))))

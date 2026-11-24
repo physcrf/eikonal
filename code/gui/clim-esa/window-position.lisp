@@ -174,7 +174,7 @@ TEXT 的其余字节原样保留（包括末尾有没有换行）；旧版本留
   "迁移完成：删掉老版本的 window-position.lisp；删不掉只当没这回事。"
   (let ((path (legacy-window-position-pathname)))
     (when (probe-file path)
-      (ignore-errors (delete-file path)))))
+      (with-noted-errors () (delete-file path)))))
 
 (defun restore-window-position-at-startup (position)
   "记下启动时要摆回的窗口位置（`(X Y)` 或 NIL），等窗口显示出来再摆（见文件头）。
@@ -231,7 +231,7 @@ TEXT 的其余字节原样保留（包括末尾有没有换行）；旧版本留
     ((sheet t) (event eikonal.clim:window-configuration-event))
   ;; 只有带窗口的顶层 sheet 会收到这个事件；认一下 frame，别把别的窗口的位置记到 eikonal
   ;; 头上（本进程目前只有一个 eikonal frame，但方法挂宽一点更稳）。
-  (let ((frame (ignore-errors (eikonal.clim:pane-frame sheet)))
+  (let ((frame (with-noted-errors () (eikonal.clim:pane-frame sheet)))
         (moved-p nil))
     (when (typep frame 'eikonal)
       (multiple-value-bind (x y x2 y2)

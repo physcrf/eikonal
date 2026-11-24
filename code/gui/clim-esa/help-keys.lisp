@@ -76,7 +76,7 @@
     ((typep gesture 'eikonal.clim:keyboard-event)
      (let* ((char (eikonal.clim:keyboard-event-character gesture))
             (name (eikonal.clim:keyboard-event-key-name gesture))
-            (modifiers (ignore-errors
+            (modifiers (with-noted-errors ()
                          (eikonal.clim:event-modifier-state gesture)))
             (key (cond ((and char (graphic-char-p char)) char)
                        (name name)
@@ -100,7 +100,7 @@
 
 (defun help-out-command-keys (out symbol)
   "给命令 SYMBOL 写一行按键；每条键都可以点进 describe-key。"
-  (let ((bindings (ignore-errors (help-command-bindings symbol)))
+  (let ((bindings (with-noted-errors () (help-command-bindings symbol)))
         (seen '()))
     (cond (bindings
            (help-out-text out "  按键：")

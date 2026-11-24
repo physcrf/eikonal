@@ -8,7 +8,7 @@
 
 失败只记一行：注解丢了，正文还在；不能为了它把整次粘贴判成失败。
 "
-  (with-noted-errors ("yank-fragment-into-session:annotations")
+  (with-noted-errors ()
     (dolist (annotation (eikonal.document:document-fragment-annotations fragment))
       (multiple-value-bind (start-line start-column)
           (eikonal.base::fragment-position-buffer-location
@@ -52,7 +52,7 @@ RESULT 是 SESSION-EDIT 返回的插入后位置；ORIGINAL-POSITION 是插入�
 都要，是因为插入可能落在 text-run 内部（拆 run）或 run 末尾（折到下一个节点）：
 只看原始顶层下标会把注解贴到整行开头，而只看 RESULT 又不知道插入了几个节点。
 "
-  (with-noted-errors ("yank-fragment-into-session:annotations")
+  (with-noted-errors ()
     (let* ((annotations (eikonal.document:document-fragment-annotations fragment))
            (text-length (length (eikonal.document:document-fragment-plain-text fragment)))
            (result-path (eikonal.document:document-position-path result))
@@ -145,7 +145,7 @@ Returns T when the full node sequence went in.
                          ;; 行列只在投影注解时要用；取不到就只保留正文，不把整次粘贴
                          ;; 判成失败。
                          (multiple-value-bind (line column)
-                             (with-noted-errors ("yank-fragment-into-session:line-column")
+                             (with-noted-errors ()
                                (eikonal.base:document-position-line-column buffer position))
                            (when line
                              (%yank-annotate-buffer buffer fragment line column))))

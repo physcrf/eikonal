@@ -30,7 +30,7 @@
 PAGE 可以是缓冲区，也可以是 `.md` / `.eikon` 的 tree document。
 "
   (let ((name (or (base:document-pathname page)
-                  (with-noted-errors ("current-page-label:name")
+                  (with-noted-errors ()
                     (utils:name page))
                   "未命名文档")))
     (format nil "~a，改动还没保存" name)))
@@ -68,9 +68,9 @@ PAGE 可以是缓冲区，也可以是 `.md` / `.eikon` 的 tree document。
         (list :name (or (and path (file-namestring path)) "未命名页面")
               :path (and path (namestring path))
               :kind (if (eq (base:session-backend session) :buffer) :buffer :document)
-              :format (with-noted-errors ("editor-page-description:format")
+              :format (with-noted-errors ()
                         (base:document-format-label document))
-              :modified (with-noted-errors ("editor-page-description:modified")
+              :modified (with-noted-errors ()
                           (base:document-modified-p document)))))))
 
 (defun current-page-persona (frame)
@@ -141,9 +141,9 @@ line view 用一个只读 wrapper session 显示同一份 document（`MAKE-READ-
                                              text)))
              (values text (current-page-label document))))))
       (document
-       (when (with-noted-errors ("current-page-context:modified")
+       (when (with-noted-errors ()
                (base:document-modified-p document))
-         (let ((text (with-noted-errors ("current-page-context:serialize")
+         (let ((text (with-noted-errors ()
                        (base:session-serialize session))))
            (when (and text
                       (plusp (length (string-trim '(#\Space #\Tab #\Newline #\Return)

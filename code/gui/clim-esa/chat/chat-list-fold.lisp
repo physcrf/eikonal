@@ -180,6 +180,6 @@
 整块重画最省心。"
   (let ((pane (and (typep frame 'eikonal) (editor-window frame))))
     (when (and pane (eikonal.clim:sheet-grafted-p pane))
-      (with-noted-errors ("chats-repaint-pane:31")
+      (with-noted-errors ()
         (document-surface-invalidate-layout pane)
         (document-surface-refresh pane)))))

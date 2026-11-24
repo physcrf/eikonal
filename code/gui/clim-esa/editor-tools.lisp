@@ -233,7 +233,7 @@ every primitive edit.
              (start (search old text)))
         (unless start
           (error "缓冲区 ~a 里找不到要替换的文本。"
-                 (or (ignore-errors (utils:name buffer)) "?")))
+                 (or (with-noted-errors () (utils:name buffer)) "?")))
         (or (%replace-text-locally buffer old new)
             (error "替换失败：位置无法映射。")))))
 
@@ -254,9 +254,9 @@ every primitive edit.
               (editor-edit-fail "BUFFER_NOT_FOUND"
                                 "没有打开的缓冲区或文档叫 ~s。"
                                 designator))
-            (let* ((session (ignore-errors (platform-current-session frame)))
+            (let* ((session (with-noted-errors () (platform-current-session frame)))
                    (session (and session
-                                 (eq (ignore-errors
+                                 (eq (with-noted-errors ()
                                        (base:session-document session))
                                      target)
                                  session))
@@ -345,7 +345,7 @@ mistake a live frame for one without a thread and run THUNK on its own thread.
 线程。已经在该线程（或 frame 还没有进程）时直接调用；否则交给命令循环，按墙钟
 最多等 SECONDS 秒。
 "
-  (unless (and frame (eq (ignore-errors (eikonal.clim:frame-state frame)) :enabled))
+  (unless (and frame (eq (with-noted-errors () (eikonal.clim:frame-state frame)) :enabled))
     (error "没有可用的编辑器窗口。"))
   (let ((process (%frame-process-or-wait frame)))
     (if (or (null process)
@@ -391,7 +391,7 @@ Only one edit or read at a time: a pending buffer edit is refused rather than
 queued (same reasoning as EDITOR-EDIT-IN-FRAME).  The handoff rides
 COM-EDITOR-BRIDGE-READ, the same frame-entry command as reads and edits, so
 commands and reads share one queue and one busy check."
-  (unless (and frame (eq (ignore-errors (eikonal.clim:frame-state frame)) :enabled))
+  (unless (and frame (eq (with-noted-errors () (eikonal.clim:frame-state frame)) :enabled))
     (editor-edit-fail "NO_FRAME" "没有可用的编辑器窗口。"))
   (when (frame-editor-edit frame)
     (editor-edit-fail "PLATFORM_BUSY"
@@ -415,7 +415,7 @@ used by every read) and calls COM-EDITOR-APPLY-EDIT inside it.  The boundary
 excludes COM-EDITOR-BRIDGE-READ from its current-buffer transaction, so the edit
 still gets exactly its own target-document transaction.
 "
-  (unless (and frame (eq (ignore-errors (eikonal.clim:frame-state frame)) :enabled))
+  (unless (and frame (eq (with-noted-errors () (eikonal.clim:frame-state frame)) :enabled))
     (editor-edit-fail "NO_FRAME" "没有可用的编辑器窗口。"))
   (when (frame-editor-edit frame)
     (editor-edit-fail "PLATFORM_BUSY" "另一条编辑器编辑还没完成，稍后再试。"))
@@ -445,7 +445,7 @@ working.  It reads the revision on the frame thread first, then runs the same
 revision-checked transaction, so a concurrent edit is refused instead of applied
 to stale text.
 "
-  (unless (and frame (eq (ignore-errors (eikonal.clim:frame-state frame)) :enabled))
+  (unless (and frame (eq (with-noted-errors () (eikonal.clim:frame-state frame)) :enabled))
     (editor-edit-fail "NO_FRAME" "没有可用的编辑器窗口。"))
   (let ((revision
           (editor-call-on-frame

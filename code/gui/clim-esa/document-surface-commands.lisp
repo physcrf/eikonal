@@ -134,7 +134,7 @@ session，不要求 pane 已经存在。只在 frame run 之前调用：已经 g
                         (document-surface-frame-session frame))))
       (when session
         (setf (eikonal.clim:frame-command-table frame)
-              (or (ignore-errors
+              (or (with-noted-errors ()
                     (document-editor-command-table-override frame))
                   (%document-surface-command-table-designator-for-session
                    session))))))
@@ -305,7 +305,7 @@ session，不要求 pane 已经存在。只在 frame run 之前调用：已经 g
                   do (if (char= (char text index) #\Newline)
                          (progn (incf line) (setf column 0))
                          (incf column)))
-            (ignore-errors
+            (with-noted-errors ()
               (eikonal.text.editing:move-cursor-to-line
                (eikonal.text.editing:point document) line column))))
         flat))))

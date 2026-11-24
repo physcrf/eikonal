@@ -31,7 +31,7 @@
   nil)
 
 (defun package-menu-buffer-p (buffer)
-  (eq (ignore-errors (base:buffer-mode buffer)) package-menu-mode))
+  (eq (with-noted-errors () (base:buffer-mode buffer)) package-menu-mode))
 
 (defun find-package-menu-buffer (&optional (frame eikonal.clim:*application-frame*))
   (and frame
@@ -107,7 +107,7 @@
                                :strong))))
                      (let* ((name (nth (1- index) names))
                             (status (and name
-                                         (ignore-errors
+                                         (with-noted-errors ()
                                            (package-manager-call
                                             "PACKAGE-STATUS-STRING" name))))
                             (start (and status (search status item))))

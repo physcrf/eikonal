@@ -75,7 +75,7 @@ LINE-BREAK 内部的 `(1,1)`）不会躺进 view state 等读侧去猜。"
 一次整段重排（20~30ms/次）：按键排在重排后面，一按一卡；手停下来时队列里还有一串
 键在走，看上去就是光标「滑行」（用户 2026-11-16 报的「思考的时候光标移动卡顿」）。"
     (declare (ignore direction))
-    (let ((frame (with-noted-errors ("document-surface-caret-moved:activity")
+    (let ((frame (with-noted-errors ()
                     (eikonal.clim:pane-frame pane))))
       (when (typep frame 'eikonal)
         (setf (frame-chat-caret-activity-at frame) (get-internal-real-time))))))
@@ -104,15 +104,15 @@ PREFER-NEXT-LINE 见 `LAYOUT-CARET`：软换行边界上把光标画到下一行
 否则空缓冲区里根本看不见光标（连点进去都不知道该往哪打字）。"
   (if (or (null layout)
           (zerop (length (eikonal.typesetting:layout-lines layout))))
-      (let ((style (ignore-errors (eikonal.clim:medium-text-style pane))))
+      (let ((style (with-noted-errors () (eikonal.clim:medium-text-style pane))))
         (values +document-surface-inset+
                 0
                 (or (and style
-                         (ignore-errors
+                         (with-noted-errors ()
                            (eikonal.clim:text-style-ascent style pane)))
                     0)
                 (or (and style
-                         (ignore-errors
+                         (with-noted-errors ()
                            (eikonal.clim:text-style-descent style pane)))
                     0)))
       (let* ((position (or position

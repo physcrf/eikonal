@@ -12,7 +12,7 @@
 顶层 sheet 只支持一个孩子，直接挂顶层会失败；迷你缓冲与它上面的 rack 才是
 「视觉上把迷你缓冲加高」的那一层。
 "
-  (let ((minibuffer (ignore-errors (eikonal.clim:frame-standard-input frame))))
+  (let ((minibuffer (with-noted-errors () (eikonal.clim:frame-standard-input frame))))
     (and minibuffer (eikonal.clim:sheet-parent minibuffer))))
 
 (defun editor-state-directory ()
@@ -98,7 +98,7 @@ QUERY 同时按显示名和 Emacs 函数名做前缀匹配；结果按共享历�
   ;; 提示记成**常驻**（`SHOW-MINIBUFFER-PROMPT`）：不记的话别的窗格一重画，
   ;; `DISPLAY-MINIBUFFER` 只按 `MESSAGE-STRING` 重画，提示就被抹掉
   ;; （用户 2026-11-03 报「M-x 点开就被刷走」）。
-  (ignore-errors (mini:show-minibuffer-prompt (format nil "~a~a" prompt text) :pane pane))
+  (with-noted-errors () (mini:show-minibuffer-prompt (format nil "~a~a" prompt text) :pane pane))
   (eikonal.clim:window-clear pane)
   (format pane "~a~a" prompt text)
   (let ((first (first candidates)))
@@ -106,7 +106,7 @@ QUERY 同时按显示名和 Emacs 函数名做前缀匹配；结果按共享历�
       ((null first)
        (format pane "   [没有匹配]"))
       (t
-       (let ((key (ignore-errors
+       (let ((key (with-noted-errors ()
                     (command-key-string-for-command (cdr first) command-table))))
          (format pane "   → ~a~@[  ~a~]  (~d 条)"
                  (command-name (cdr first)) key (length candidates))))))
@@ -286,7 +286,7 @@ QUERY 同时按显示名和 Emacs 函数名做前缀匹配；结果按共享历�
         ((and (zerop (length trimmed)) default) default)
         ((equal type-name "STRING") trimmed)
         ((equal type-name "INTEGER")
-         (or (ignore-errors (parse-integer trimmed))
+         (or (with-noted-errors () (parse-integer trimmed))
              (error "~a 不是一个整数" trimmed)))
         ((equal type-name "MODE")
          (or (base:find-mode trimmed)
@@ -329,7 +329,7 @@ QUERY 同时按显示名和 Emacs 函数名做前缀匹配；结果按共享历�
              (error "~a 不是可用的取值（~{~a~^ / ~}）" trimmed (cdr ptype))))
         ((and (consp ptype) (eq (car ptype) 'or))
          (loop for sub in (cdr ptype)
-               for value = (ignore-errors
+               for value = (with-noted-errors ()
                              (parse-command-argument sub trimmed nil))
                when value
                  return value
@@ -355,7 +355,7 @@ QUERY 同时按显示名和 Emacs 函数名做前缀匹配；结果按共享历�
 `DEFINE-COMMAND` 把 `(名字 呈现类型 &rest 选项)` 这份表挂在
 `CLIMI:*COMMAND-PARSER-TABLE*` 上（键就是命令符号）；M-x 选完命令后照着它逐个问参数。
 这个函数原来在别处，2026-10-25 合并时丢了 —— `check-extended-command` 会直接调它。"
-  (let ((parser (ignore-errors
+  (let ((parser (with-noted-errors ()
                   (gethash command climi::*command-parser-table*))))
     (and parser (climi::required-args parser))))
 
@@ -369,7 +369,7 @@ BLOCK / TABLE-CELL / DOCUMENT-NODE / TEXT-RUN / INLINE-OBJECT 这类节点参数
 `ACCEPT-PRESENTATION`：M-x 要用户点一个对象（或输入路径/名字），而不是把字符串
 硬塞给期待节点的命令。接受路径不可用（没有编辑区窗格、headless frame）时仍回落到
 原来的文本读法，所以审计/脚本行为不变。"
-  (let* ((frame (ignore-errors (eikonal.clim:pane-frame pane)))
+  (let* ((frame (with-noted-errors () (eikonal.clim:pane-frame pane)))
          (target-pane (and frame (presentation-accept-target-pane frame)))
          (target-document (and target-pane
                                (let ((session (document-surface-session target-pane)))
@@ -462,8 +462,8 @@ BLOCK / TABLE-CELL / DOCUMENT-NODE / TEXT-RUN / INLINE-OBJECT 这类节点参数
                     (if provider
                         (funcall provider frame table pane)
                         (read-extended-command-fallback table pane))
-                 (ignore-errors (hide-extended-command-overlay frame))
-                 (ignore-errors (close-overlay frame :extended-command))))
+                 (with-noted-errors () (hide-extended-command-overlay frame))
+                 (with-noted-errors () (close-overlay frame :extended-command))))
            (if (null command)
                (mini:display-message "取消。")
                (let ((name (or name (command-name command))))

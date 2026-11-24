@@ -15,7 +15,7 @@
   (let ((count 0))
     (dolist (table (help-command-tables))
       (unless (eq table (eikonal.clim:find-command-table 'global-table :errorp nil))
-        (ignore-errors
+        (with-noted-errors ()
           (eikonal.clim:map-over-command-table-names
            (lambda (name command)
              (declare (ignore name))

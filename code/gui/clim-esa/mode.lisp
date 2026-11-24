@@ -42,7 +42,7 @@
     ;; 显示着这个缓冲区的 surface：按新模式重建 session（光标保留）。
     (let ((main (frame-main-surface-pane frame)))
       (when (and main (eq (buffer-of-pane main) buffer))
-        (ignore-errors (main-surface-show-buffer frame buffer)))))
+        (with-noted-errors () (main-surface-show-buffer frame buffer)))))
   mode)
 
 ;;; ---------------------------------------------------------------------------

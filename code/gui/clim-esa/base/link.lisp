@@ -76,7 +76,7 @@ Otherwise the link is copied to the kill ring.  默认不启动外部进程。")
 (defun %note-link-opened (link)
   "打开/复制成功后记历史；钩子自己出错不影响这次打开。"
   (when (functionp *link-opened-hook*)
-    (ignore-errors (funcall *link-opened-hook* link))))
+    (with-noted-errors () (funcall *link-opened-hook* link))))
 
 (defmethod open-link ((link string))
   "字符串链接：配置了打开器就用它，否则复制到 kill ring。

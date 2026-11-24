@@ -165,14 +165,14 @@ document 与旧的分页视图共用这一个常量；定义放在 CHAT.LISP，�
                                          0 0)
         (declare (ignore caret-x))
         (eikonal.clim:with-drawing-options
-            (pane :ink (or (ignore-errors (theme:face-ink :shadow :foreground nil))
+            (pane :ink (or (with-noted-errors () (theme:face-ink :shadow :foreground nil))
                            eikonal.clim:+gray+))
           ;; 空文档时光标是**方块**、就停在文档开头那一格；占位从这一格右边起画，
           ;; 否则方块会把「发」字压掉一半（2026-11-01 实测）。偏移一个空格的宽度，
           ;; 正好是空文档光标块的宽度（见 DOCUMENT-SURFACE-DRAW-CARET 的 fallback）。
           (eikonal.clim:draw-text* pane placeholder
                                    (+ +document-surface-inset+
-                                      (or (ignore-errors
+                                      (or (with-noted-errors ()
                                             (eikonal.clim:stream-character-width
                                              pane #\Space))
                                           0))

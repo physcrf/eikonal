@@ -11,7 +11,7 @@
 (cl:in-package #:eikonal.editor.base)
 
 (eikonal.editor.base:define-internal-command (com-undo :name "Undo" :command-table global-table) ()
-  (let ((session (ignore-errors (current-document-session))))
+  (let ((session (with-noted-errors () (current-document-session))))
     (cond
       ;; surface 上执行：撤销走 session 自己的 document 历史（与编辑区同一套事务）。
       (session
@@ -36,7 +36,7 @@
       (t (mini:display-message "没有可撤销的改动")))))
 
 (eikonal.editor.base:define-internal-command (com-redo :name "Redo" :command-table global-table) ()
-  (let ((session (ignore-errors (current-document-session))))
+  (let ((session (with-noted-errors () (current-document-session))))
     (cond
       (session
        (unless (base:session-redo session)

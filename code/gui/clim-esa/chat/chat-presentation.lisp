@@ -153,7 +153,7 @@ DRAW-Y 已经是**窗格坐标**（`INSET - SCROLL`，见 DOCUMENT-SURFACE-DISPL
 ;;; ---------------------------------------------------------------------------
 
 (defun chat-presentation-ink (face attribute fallback)
-  (or (ignore-errors (theme:face-ink face attribute nil)) fallback))
+  (or (with-noted-errors () (theme:face-ink face attribute nil)) fallback))
 
 (defun chat-presentation-draw-rounded (pane x1 y1 x2 y2 radius ink)
   (when (and (< x1 x2) (< y1 y2))

@@ -77,7 +77,7 @@ SPLIT-WINDOW），于是树里留着一层「旧 rack」的壳。删掉它里面
 递归摆放时要往下走到分组为止，**不能摆进分组里面**（那里面 gutter 和 scroller 的宽度
 比例由布局决定，按等分去摆会把 12 像素的 gutter 抢掉一半）。"
   (and (or (typep sheet 'eikonal.clim:hrack-pane) (typep sheet 'eikonal.clim:vrack-pane))
-       (let ((children (ignore-errors (eikonal.clim:sheet-children sheet))))
+       (let ((children (with-noted-errors () (eikonal.clim:sheet-children sheet))))
          (and children
               (every (lambda (child)
                        (or (typep child 'eikonal.clim:hrack-pane)
@@ -106,11 +106,11 @@ SPLIT-WINDOW），于是树里留着一层「旧 rack」的壳。删掉它里面
 不处理 0 宽（聊天列收起）：那时保持自然宽，让 0 宽的裁剪槽负责裁剪。"
   (let ((pane (frame-chat-transcript-surface-pane frame)))
     (when (and pane (plusp width))
-      (let ((current (with-noted-errors ("sync-chat-transcript-surface-width:current")
+      (let ((current (with-noted-errors ()
                        (round (eikonal.clim:bounding-rectangle-width pane)))))
         (when (and current (eql current width))
           (return-from sync-chat-transcript-surface-width pane)))
-      (let* ((height (or (with-noted-errors ("sync-chat-transcript-surface-width:116")
+      (let* ((height (or (with-noted-errors ()
                            (round (eikonal.clim:bounding-rectangle-height pane)))
                          *chat-scroll-height*))
              (region (eikonal.clim:make-rectangle* 0 0 width (max 1 height))))
@@ -193,7 +193,7 @@ HORIZONTALLY 是按各孩子的 min/max 分宽的 —— 面板的宽写死成 `
             (declare (ignore frame-width))
             (let ((row-height (max 0 (- frame-height (* 2 *bottom-bar-height*)))))
               (labels ((seed-surfaces (sheet width height)
-                         (dolist (child (ignore-errors
+                         (dolist (child (with-noted-errors ()
                                          (eikonal.clim:sheet-children sheet)))
                            (if (typep child 'document-surface-pane)
                                (progn
@@ -201,7 +201,7 @@ HORIZONTALLY 是按各孩子的 min/max 分宽的 —— 面板的宽写死成 `
                                        (eikonal.clim:make-rectangle* 0 0 width height))
                                  ;; region 变了不会清父级的空间要求缓存；不清的话 rack
                                  ;; 仍按旧的小宽度组合，显式宽度又被夹回去。
-                                 (ignore-errors
+                                 (with-noted-errors ()
                                   (eikonal.clim:change-space-requirements child)))
                                (seed-surfaces child width height)))))
                 ;; 与 PLACE-WINDOWS 的槽位算法一致：分区后每块分组只拿到自己的那份，

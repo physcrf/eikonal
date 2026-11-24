@@ -86,7 +86,7 @@ REQUEST-CLIPBOARD-TEXT，所以审计只绑这个变量就能验「外部复制 
   (let ((frame (and (boundp 'eikonal.clim:*application-frame*)
                     eikonal.clim:*application-frame*)))
     (when (and frame (typep frame 'eikonal))
-      (when (with-noted-errors ("publish-clipboard-text")
+      (when (with-noted-errors ()
               (clime:publish-selection (eikonal.clim:frame-top-level-sheet frame)
                                        :clipboard text 'string))
         text))))
@@ -107,7 +107,7 @@ REQUEST-CLIPBOARD-TEXT，所以审计只绑这个变量就能验「外部复制 
       (let ((frame (and (boundp 'eikonal.clim:*application-frame*)
                         eikonal.clim:*application-frame*)))
         (when (and frame (typep frame 'eikonal))
-          (with-noted-errors ("request-clipboard-text")
+          (with-noted-errors ()
             (multiple-value-bind (value format)
                 (clime:request-selection (eikonal.clim:frame-top-level-sheet frame)
                                          :clipboard 'string :timeout timeout

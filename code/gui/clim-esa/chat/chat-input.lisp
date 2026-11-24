@@ -384,7 +384,7 @@ M-方向键那些路仍按原来的「收着就提示 C-x e」处理，免得一
                            (document-surface-position-from-flat document flat)
                            (eikonal.document:make-document-position 0 0))))
         ;; 唯一写入口：它规范化位置并同步 buffer point（flat→行列的换算也只在这里）。
-        (with-noted-errors ("chat-input-sync-session-caret:386")
+        (with-noted-errors ()
           (document-surface-set-caret pane position))
         (document-surface-invalidate-layout pane)))))
 
@@ -732,7 +732,7 @@ EXECUTE-FRAME-COMMAND 会排队，由命令循环接走，见 QUESTIONS.LISP 里
                 (setf (frame-chat-refresh-queued frame) t)
                 t))))
       (when first
-        (with-noted-errors ("note-chat-message-live:668")
+        (with-noted-errors ()
           (eikonal.clim:execute-frame-command frame '(com-chat-refresh))))))
   message)
 
@@ -877,9 +877,9 @@ EXECUTE-FRAME-COMMAND 会排队，由命令循环接走，见 QUESTIONS.LISP 里
       ;; 人正在输入框里动：记下时刻，流式刷新在接下来 0.4 秒内让路（见
       ;; CHAT-LIVE-REFRESH-INTERVAL）。光标移一格只该等自己那次重画，不该排在整段
       ;; 对话区重排后面。
-      (with-noted-errors ("chat-input-after-edit:828")
+      (with-noted-errors ()
         (setf (frame-chat-caret-activity-at frame) (get-internal-real-time)))
       ;; 光标只有一个真值（view state）；buffer point 在每次编辑收尾对齐到它。
-      (with-noted-errors ("chat-input-after-edit:831") (document-surface-sync-buffer-point pane))
-      (with-noted-errors ("chat-input-after-edit:832") (document-surface-ensure-caret-visible pane))
-      (with-noted-errors ("chat-input-after-edit:833") (eikonal.clim:redisplay-frame-pane frame pane :force-p t)))))
+      (with-noted-errors () (document-surface-sync-buffer-point pane))
+      (with-noted-errors () (document-surface-ensure-caret-visible pane))
+      (with-noted-errors () (eikonal.clim:redisplay-frame-pane frame pane :force-p t)))))

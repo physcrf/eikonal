@@ -20,7 +20,7 @@
 (defun help-link-at-point (&optional (buffer (current-buffer)))
   "当前光标下的链接；没有给 NIL。"
   (when (typep buffer 'help-buffer)
-    (let ((point (ignore-errors (edit:point buffer))))
+    (let ((point (with-noted-errors () (edit:point buffer))))
       (when point
         (let ((span (help-link-at-position
                      buffer
@@ -50,16 +50,16 @@
   (when path
     (let ((frame eikonal.clim:*application-frame*))
       (when (typep (current-buffer) 'help-buffer)
-        (ignore-errors (help-leave-layout-for-source frame)))))
+        (with-noted-errors () (help-leave-layout-for-source frame)))))
   (when path
-    (let ((current (ignore-errors (current-buffer))))
+    (let ((current (with-noted-errors () (current-buffer))))
       (when current
-        (help-xref-push-position current (ignore-errors (edit:point current)))))
-    (let ((object (ignore-errors (open-path (namestring path)))))
+        (help-xref-push-position current (with-noted-errors () (edit:point current)))))
+    (let ((object (with-noted-errors () (open-path (namestring path)))))
       (when object
         (let ((buffer (find-buffer-for-object object)))
           (when (and buffer line (plusp line))
-            (ignore-errors
+            (with-noted-errors ()
               (edit:move-cursor-to-line (edit:point buffer) (1- line) 0))
             (show-buffer buffer))
           (when line
@@ -460,7 +460,7 @@ CLUFFER 的 point（以前的写法）屏幕上的光标不会动。DOCUMENT-SUR
     (when (plusp (length spans))
       (let ((span (nth (document-editor-help-link-index frame) spans)))
         (help-follow (help-span-link span))
-        (ignore-errors (document-surface-refresh frame))
+        (with-noted-errors () (document-surface-refresh frame))
         (mini:display-message "已跟随帮助链接。")))))
 
 (eikonal.editor.base:define-internal-command
@@ -472,7 +472,7 @@ CLUFFER 的 point（以前的写法）屏幕上的光标不会动。DOCUMENT-SUR
          (source (help-document-frame-source frame)))
     (if (and (typep source 'help-buffer) (help-history-back source))
         (progn
-          (ignore-errors (document-surface-refresh frame))
+          (with-noted-errors () (document-surface-refresh frame))
           (mini:display-message "已后退"))
         (mini:display-message "没有更早的帮助主题。"))))
 
@@ -485,7 +485,7 @@ CLUFFER 的 point（以前的写法）屏幕上的光标不会动。DOCUMENT-SUR
          (source (help-document-frame-source frame)))
     (if (and (typep source 'help-buffer) (help-history-forward source))
         (progn
-          (ignore-errors (document-surface-refresh frame))
+          (with-noted-errors () (document-surface-refresh frame))
           (mini:display-message "已前进"))
         (mini:display-message "没有更晚的帮助主题。"))))
 

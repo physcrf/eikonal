@@ -48,7 +48,7 @@
 
 「已折叠，Tab 展开」这类提示是**附属信息**，和正文一个颜色会让人以为那也是回答的一部分。
 占位提示（`发消息…`）一直用的就是这个 face，这里复用同一条来源。"
-  (or (with-noted-errors ("chat-meta-ink:47") (theme:face-ink :shadow :foreground nil))
+  (or (with-noted-errors () (theme:face-ink :shadow :foreground nil))
       (eikonal.clim:make-gray-color 0.55)))
 
 (defun chat-fit-process-summary (pane message text)
@@ -63,14 +63,14 @@
   （用户 2026-11-21 在终端见过）。接回布局后的下一次刷新再截。"
   (if (not (and pane (eikonal.clim:sheet-grafted-p pane)))
       text
-      (let ((available (with-noted-errors ("chat-fit-process-summary:56") (document-surface-wrap-width pane))))
+      (let ((available (with-noted-errors () (document-surface-wrap-width pane))))
         (if (null available)
             text
             (let* ((prefix (format nil " ~a~@[  ~,1fs~] · "
                                    (eikonal.chat::chat-process-title message)
                                    (eikonal.chat:chat-message-duration message)))
                    (width (lambda (string)
-                            (or (with-noted-errors ("chat-fit-process-summary:63")
+                            (or (with-noted-errors ()
                                   (eikonal.clim:stream-string-width pane string))
                                 0)))
                    ;; 图标与行尾留一点余量，免得最后一个字正好压到边界上。
@@ -263,9 +263,9 @@ SKIP-GROUP-HEADER 为真时跳过打头的 `:GROUP-HEADER` 行（展开的过程
   PANE 不在布局里时给 NIL：聊天列收起后整列被摘下窗格树，`DOCUMENT-SURFACE-LAYOUT`
   要走窗格的 medium，会报 `Sheet ... is not grafted`（用户 2026-11-21）。"
   (when (and pane (eikonal.clim:sheet-grafted-p pane))
-    (let* ((layout (with-noted-errors ("chat-transcript-surface-scroll-bottom:231") (document-surface-layout pane)))
+    (let* ((layout (with-noted-errors () (document-surface-layout pane)))
            (content (and layout (document-surface-content-height-for layout)))
-           (pane-height (or (with-noted-errors ("chat-transcript-surface-scroll-bottom:233")
+           (pane-height (or (with-noted-errors ()
                               (round (eikonal.clim:bounding-rectangle-height pane)))
                             0))
            (limit (and content (max 0 (- content pane-height)))))
@@ -312,7 +312,7 @@ CH1-D 之前这里每次 `MAKE-READ-ONLY-SESSION`，再比较「同步前的末�
     ;; 这是 document 原地增长留下的唯一一处位置比较，不再是调用方传进来的
     ;; :PREVIOUS-END 参数。
     (let* ((previous-end
-             (with-noted-errors ("chat-transcript-surface-refresh:260")
+             (with-noted-errors ()
                (let ((old-document (frame-chat-transcript-document frame)))
                  (and old-document
                       (eikonal.document:document-end-position old-document)))))
@@ -367,7 +367,7 @@ CH1-D 之前这里每次 `MAKE-READ-ONLY-SESSION`，再比较「同步前的末�
                    (eikonal.base:session-view-state session))
                   (eikonal.document:document-end-position document)))
           (chat-transcript-surface-scroll-bottom pane))
-        (with-noted-errors ("chat-transcript-surface-refresh:315")
+        (with-noted-errors ()
           (eikonal.clim:redisplay-frame-pane frame pane :force-p t))))))
 
 (defun enable-chat-transcript-surface (frame)
@@ -384,12 +384,12 @@ P5.1B/1C 之后没有「切回自绘窗格」的用户入口：surface 是主聊
       ;; 统一在 frame 线程里显示到迷你缓冲。
       (setf eikonal.chat:*chat-store-error-hook*
             (lambda (message)
-              (with-noted-errors ("enable-chat-transcript-surface:332")
+              (with-noted-errors ()
                 (eikonal.clim:execute-frame-command
                  frame (list 'com-chat-store-error message)))))
       (chat-transcript-surface-refresh frame)
       (when pane
-        (with-noted-errors ("enable-chat-transcript-surface:337")
+        (with-noted-errors ()
           (eikonal.clim:redisplay-frame-pane frame pane :force-p t)))
       t)))
 
@@ -401,9 +401,9 @@ P5.1B/1C 之后没有「切回自绘窗格」的用户入口：surface 是主聊
   (let* ((session (document-surface-session pane))
          (state (and session (eikonal.base:session-view-state session)))
          (scroll (and state (eikonal.base:view-state-scroll state)))
-         (layout (with-noted-errors ("eikonal.clim:handle-event:348") (document-surface-layout pane)))
+         (layout (with-noted-errors () (document-surface-layout pane)))
          (content (and layout (document-surface-content-height-for layout)))
-         (pane-height (or (with-noted-errors ("eikonal.clim:handle-event:350")
+         (pane-height (or (with-noted-errors ()
                             (round (eikonal.clim:bounding-rectangle-height pane)))
                           0)))
     (when (and scroll content)

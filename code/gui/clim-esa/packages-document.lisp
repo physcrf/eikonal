@@ -98,7 +98,7 @@
 (defun package-menu-document-quit
     (&optional (frame eikonal.clim:*application-frame*))
   (when (typep frame 'document-editor)
-    (ignore-errors (eikonal.clim:frame-exit frame))))
+    (with-noted-errors () (eikonal.clim:frame-exit frame))))
 
 (defun package-menu-show-document (&optional
                                    (frame eikonal.clim:*application-frame*))
@@ -107,7 +107,7 @@
     (if (and window
              (member (eikonal.clim:frame-state window) '(:enabled :shrunk)))
         (progn
-          (ignore-errors (eikonal.clim:raise-frame window))
+          (with-noted-errors () (eikonal.clim:raise-frame window))
           (package-menu-document-refresh window)
           window)
         (let* ((buffer (ensure-package-menu-buffer frame))

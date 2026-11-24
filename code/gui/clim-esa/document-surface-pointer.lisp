@@ -31,7 +31,7 @@
 (defmethod eikonal.clim:handle-event
     ((pane document-surface-pane)
      (event eikonal.clim:pointer-button-press-event))
-  (let* ((button (ignore-errors (eikonal.clim:pointer-event-button event)))
+  (let* ((button (with-noted-errors () (eikonal.clim:pointer-event-button event)))
          (shift (logtest (eikonal.clim:event-modifier-state event)
                          eikonal.clim.internals::+shift-key+)))
     ;; A pending ACCEPT owns the next click.  Consume any button: a wrong-kind

@@ -229,7 +229,7 @@
       ((eq :dir (dired-entry-kind entry))
        (open-dired (dired-entry-path entry)))
       (t
-       (let ((opened (ignore-errors (open-path (namestring (dired-entry-path entry))))))
+       (let ((opened (with-noted-errors () (open-path (namestring (dired-entry-path entry))))))
          (unless opened
            (eikonal.esclados.minibuffer:display-message "打不开：~a"
                                                         (dired-entry-name entry))))))))

@@ -10,13 +10,16 @@
 
 | 子项 | 优先级 | 依赖 | 一句话 |
 | --- | --- | --- | --- |
-| ER1 错误恢复 | P1 | EF1 的页面加载器（已完成） | 把 catch-all 换成 restart，去掉手写行号 |
+| ER1 错误恢复 | P1 | EF1 的页面加载器（已完成） | 已完成并归档（2026-11-24） |
 | PB1 包边界 | P2 | EF1 的 `eikonal.page`（已完成） | 拆 `eikonal.base`、收 `eikonal.api`、杀前缀 |
 | GB1 GUI 拆分 | P3 | PB1 | 按 feature 分系统、统一坐标、切长函数 |
 | DI1 document 不变量 | P4 | 无 | strict 断言 + 5 秒 fuzz，不是门禁 |
 | TD1 小账 | P5 | 无 | 注释、伪常量、SBCL 分支、Lisp 模式 |
 
-## ER1 · 错误恢复（P1）
+## ER1 · 错误恢复（P1）· 已归档
+
+> 2026-11-24 完成并归档：[2026-11-ER1-error-recovery.md](../archive/2026-11-ER1-error-recovery.md)。
+> 下面保留当时的目标与判据，结果与数字以归档文 §4 为准。
 
 **目标**：错误在边界可恢复，而不是在深处被吞掉。
 
@@ -127,7 +130,7 @@ revision 单调”；没有新增门禁或 CI。
 ## 顺序
 
 1. EF1（已归档，2026-11-24）。
-2. ER1：以 EF1 的页面加载器为样板，把 restart 推到五个边界。
+2. ER1（已归档，2026-11-24）。
 3. PB1：用 `eikonal.page` 当模板拆 `base`、收 `api`。
 4. GB1：PB1 稳定后按 feature 搬。
 5. DI1 可并行；TD1 随改动清账。

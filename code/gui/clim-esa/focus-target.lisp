@@ -78,17 +78,17 @@ OVERLAYS 是当前叠在焦点上的覆盖层，最上层在前：:COMPLETION / 
 
 (defun %focus-target-table (name frame)
   "按名字取命令表；还没建出来时回落到 frame 自己的表（启动早期那一轮）。"
-  (or (with-noted-errors ("%focus-target-table:77") (eikonal.clim:find-command-table name))
+  (or (with-noted-errors () (eikonal.clim:find-command-table name))
       (eikonal.clim:frame-command-table frame)))
 
 (defun %focus-target-help-table (frame fallback)
   "帮助页占整窗时它自己的表：主 surface 的 session 模式表，没有就只读 surface 表。"
-  (let* ((pane (or (with-noted-errors ("%focus-target-help-table:82") (main-surface-current-pane frame))
-                   (with-noted-errors ("%focus-target-help-table:83") (editor-window frame))))
+  (let* ((pane (or (with-noted-errors () (main-surface-current-pane frame))
+                   (with-noted-errors () (editor-window frame))))
          (session (and pane (document-surface-session pane)))
          (mode (and session (base:session-mode session)))
          (table (and mode
-                     (with-noted-errors ("%focus-target-help-table:87")
+                     (with-noted-errors ()
                        (eikonal.clim:find-command-table
                         (base:mode-command-table mode))))))
     (or table
@@ -109,25 +109,25 @@ document-editor 有方法）。"
 
 公式这类“对象内部的临时编辑上下文”由 session 自己声明要哪张表（见
 SESSION-COMMAND-TABLE-OVERRIDE）；它比模式表更具体，必须在模式表之前问。"
-  (let* ((pane (or (with-noted-errors ("%focus-target-editor-table:96") (main-surface-current-pane frame))
-                   (with-noted-errors ("%focus-target-editor-table:97") (editor-window frame))))
+  (let* ((pane (or (with-noted-errors () (main-surface-current-pane frame))
+                   (with-noted-errors () (editor-window frame))))
          (session (and pane (document-surface-session pane)))
          (mode (and session (base:session-mode session)))
          (mode-table (and mode
-                          (with-noted-errors ("%focus-target-editor-table:100")
+                          (with-noted-errors ()
                             (base:mode-command-table mode))))
          (session-table
            (and session
-                (with-noted-errors ("%focus-target-editor-table:session")
+                (with-noted-errors ()
                   (let ((override (base:session-command-table-override session)))
                     (and override
                          (eikonal.clim:find-command-table override :errorp nil)))))))
     (or session-table
         (and (%focus-target-document-editor-p frame)
-             (with-noted-errors ("%focus-target-editor-table:101")
+             (with-noted-errors ()
                (document-editor-command-table-override frame)))
         (and mode-table
-             (with-noted-errors ("%focus-target-editor-table:103")
+             (with-noted-errors ()
                (eikonal.clim:find-command-table mode-table)))
         (if (and pane (document-surface-editable-p pane))
             (%focus-target-table 'main-document-surface-table frame)
@@ -212,7 +212,7 @@ CH1-E 之后先取逻辑浮层栈（OVERLAY-LAYER.LISP），再把仍然直接�
            (frame-help-full-window-p frame))
        :help)
       ((and (fboundp '%temporary-window-of-frame)
-            (with-noted-errors ("%focus-target-owner:temporary")
+            (with-noted-errors ()
               (%temporary-window-of-frame frame)))
        :temporary)
       ((eq (focus-target-kind target) :transcript) :chat-transcript)
@@ -227,7 +227,7 @@ invalidate 调用，漏一处就回到「四个答案」。"
   (when (typep frame 'eikonal)
     (let* ((kind (%focus-target-kind frame))
            (present (or (%focus-target-present-pane frame)
-                        (with-noted-errors ("focus-target:158") (editor-window frame))))
+                        (with-noted-errors () (editor-window frame))))
            (transcript (frame-chat-transcript-surface-pane frame))
            (pane (if (eq kind :transcript)
                      transcript
@@ -242,7 +242,7 @@ invalidate 调用，漏一处就回到「四个答案」。"
                     :caret-pane (if (eq kind :transcript) transcript present)
                     :buffer (cond ((eq kind :input) (frame-chat-input-buffer frame))
                                   ((eq kind :editor)
-                                   (with-noted-errors ("focus-target:173") (buffer-of-pane present)))
+                                   (with-noted-errors () (buffer-of-pane present)))
                                   (t nil)))))
       (setf (focus-target-command-table target)
             (%focus-target-command-table frame target)
@@ -259,13 +259,13 @@ invalidate 调用，漏一处就回到「四个答案」。"
 编辑过以后，切回编辑区如果不同步，模式行/搜索读到的 point 还是旧位置。"
   (when (and (fboundp 'main-surface-current-pane)
              (fboundp 'document-surface-caret))
-    (let* ((pane (with-noted-errors ("%focus-target-sync-editor-point:pane")
+    (let* ((pane (with-noted-errors ()
                     (main-surface-current-pane frame)))
            (session (and pane
-                         (with-noted-errors ("%focus-target-sync-editor-point:session")
+                         (with-noted-errors ()
                            (document-surface-session pane))))
            (caret (and session
-                       (with-noted-errors ("%focus-target-sync-editor-point:caret")
+                       (with-noted-errors ()
                          (document-surface-caret pane)))))
       (when (and session caret)
         (eikonal.base::%session-note-caret session caret)))))
@@ -310,11 +310,11 @@ DL1 D2：焦点迁移记进 INPUT-TRACE（如果那一层已加载），hover/�
     (dolist (pane (remove-duplicates
                    (remove nil (list old-pane new-pane))
                    :test #'eq))
-      (with-noted-errors ("refresh-focus-panes:210")
+      (with-noted-errors ()
         (eikonal.clim:redisplay-frame-pane frame pane :force-p t)))
     ;; 模式行/状态行：显示的是「当前缓冲区」，换焦点就该跟着变。
     (dolist (pane (remove nil (list (frame-chat-info frame)
                                     (frame-editor-info frame))))
-      (with-noted-errors ("refresh-focus-panes:215")
+      (with-noted-errors ()
         (eikonal.clim:redisplay-frame-pane frame pane :force-p t))))
   frame)

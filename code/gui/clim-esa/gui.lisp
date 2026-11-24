@@ -79,7 +79,7 @@
 对象；没有 filepath 的临时缓冲区给 NIL。
 
 聊天面板按这个对象决定挂哪条对话（见 chat.lisp），模式行也拿它的名字显示当前对象。"
-  (let ((path (and buffer (ignore-errors (buffer-filepath buffer)))))
+  (let ((path (and buffer (with-noted-errors () (buffer-filepath buffer)))))
     (when path
       (if (base:directory-pathname-p path)
           (base:make-object path :kind :directory)
@@ -97,14 +97,14 @@
 
 (defun buffer-info-label (buffer)
   "编辑 info 左边写什么：有 filepath 就写文件/文件夹路径；临时缓冲区（*scratch*）写名字。"
-  (let ((path (and buffer (ignore-errors (buffer-filepath buffer)))))
+  (let ((path (and buffer (with-noted-errors () (buffer-filepath buffer)))))
     (if path
         (display-directory-name path)
         (utils:name buffer))))
 
 (defun buffer-mode-label (buffer fallback)
   "当前缓冲区的主模式名；没有主模式时退回视图名（FALLBACK）。"
-  (let ((mode (ignore-errors (base:buffer-mode buffer))))
+  (let ((mode (with-noted-errors () (base:buffer-mode buffer))))
     (or (and mode
              (or (base:mode-description mode)
                  (base:mode-lighter mode)
@@ -133,10 +133,10 @@
      ;; 这一段也必须按**实际看得见的宽度**截，不能只靠 info-pane 不折行 —— 长模型名
      ;; 被裁在右沿会直接看不见，截出省略号至少让人知道后面还有。
      (let* ((text (chat-header-model-name (frame-chat-session frame)))
-            (page (ignore-errors
+            (page (with-noted-errors ()
                     (chat-visible-line-width
                      pane (eikonal.clim.extensions:stream-line-width pane))))
-            (space (or (ignore-errors
+            (space (or (with-noted-errors ()
                          (eikonal.clim:stream-character-width pane #\Space))
                        0))
             (room (and page space (- page space)))
@@ -150,7 +150,7 @@
 
 (defun editor-info-text-width (pane text)
   "TEXT 在 PANE 的 info 字号下有多宽；量不到按等宽估算。"
-  (or (ignore-errors (eikonal.clim:stream-string-width pane text))
+  (or (with-noted-errors () (eikonal.clim:stream-string-width pane text))
       (* (length text) (round (* 0.5 *font-size*)))))
 
 (defun editor-info-visible-width (pane)
@@ -159,11 +159,11 @@
 `STREAM-LINE-WIDTH` 在 ESC 反复开/收聊天列后可能还留着上一次布局的宽度；只按它右对齐，
 缓冲区名会被推到窗口外面，看起来就是「*scratch* 没了」。这里再拿顶层 sheet 截一刀。
 "
-  (let* ((page (ignore-errors (eikonal.clim.extensions:stream-line-width pane)))
-         (frame (ignore-errors (eikonal.clim:pane-frame pane)))
-         (top (and frame (ignore-errors
+  (let* ((page (with-noted-errors () (eikonal.clim.extensions:stream-line-width pane)))
+         (frame (with-noted-errors () (eikonal.clim:pane-frame pane)))
+         (top (and frame (with-noted-errors ()
                           (eikonal.clim:frame-top-level-sheet frame))))
-         (x (ignore-errors
+         (x (with-noted-errors ()
              (round (nth-value
                      0
                      (eikonal.clim:transform-position
@@ -184,7 +184,7 @@ LEFT 是缓冲区名（*scratch*）或文件/文件夹路径，RIGHT 是主模�
 缓冲区」的第一信息，放不下时不能把它丢掉。
 "
   (let* ((page (editor-info-visible-width pane))
-         (space (or (ignore-errors (eikonal.clim:stream-character-width pane #\Space))
+         (space (or (with-noted-errors () (eikonal.clim:stream-character-width pane #\Space))
                     (round (* 0.5 *font-size*))))
          (left-width (editor-info-text-width pane left))
          (right-width (editor-info-text-width pane right))
@@ -258,7 +258,7 @@ WINDOW-BUFFER（2026-11-16 GUI 审查 §1.3）。"
     (dolist (pane (list (frame-chat-info frame)
                         (frame-editor-info frame)))
       (when (and pane (eikonal.clim:sheet-grafted-p pane))
-        (with-noted-errors ("refresh-info-panes:234")
+        (with-noted-errors ()
           (eikonal.clim:redisplay-frame-pane frame pane :force-p t))))))
 
 (defparameter *minibuffer-pane-text-style*

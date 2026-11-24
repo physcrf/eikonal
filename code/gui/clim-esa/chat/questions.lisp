@@ -93,7 +93,7 @@
         (let* ((tokens (remove "" (uiop:split-string line :separator '(#\Space #\Tab #\,))
                                :test #'string=))
                (indices (mapcar (lambda (token)
-                                  (ignore-errors (parse-integer token)))
+                                  (with-noted-errors () (parse-integer token)))
                                 tokens)))
           (if (and indices
                    (every #'integerp indices)

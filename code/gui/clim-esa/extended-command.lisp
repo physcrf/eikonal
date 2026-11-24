@@ -151,7 +151,7 @@ CLIM 的命令符号按惯例带 `com-` 前缀（`COM-SAVE-BUFFER`），菜单 /
 
 (defun command-key-sequences (command command-table)
   "COMMAND 在 COMMAND-TABLE（含继承与前缀子表）里的按键序列。"
-  (let ((root (ignore-errors
+  (let ((root (with-noted-errors ()
                 (eikonal.clim:find-command-table command-table :errorp nil)))
         (result '())
         (seen '()))
@@ -162,7 +162,7 @@ CLIM 的命令符号按惯例带 `com-` 前缀（`COM-SAVE-BUFFER`），菜单 /
                    (when inherited-p
                      (dolist (parent (eikonal.clim:command-table-inherit-from table))
                        (let ((parent-table
-                               (ignore-errors
+                               (with-noted-errors ()
                                  (eikonal.clim:find-command-table parent
                                                                  :errorp nil))))
                          (when parent-table

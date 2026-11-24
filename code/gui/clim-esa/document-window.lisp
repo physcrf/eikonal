@@ -49,7 +49,7 @@
 (defun document-window-display (frame pane)
   "窗口的 display function：把 FRAME 的源画在 PANE 上（滚动量见窗格槽）。"
   (let* ((source (document-window-current-source frame))
-         (pane-width (with-noted-errors ("document-window-display:52")
+         (pane-width (with-noted-errors ()
                       (round (eikonal.clim:bounding-rectangle-width pane))))
          (wrap-width (and pane-width
                           (> pane-width (* 2 +document-window-inset+))
@@ -62,7 +62,7 @@
                  (layout (eikonal.typesetting:typeset-document
                           source metrics :width (or wrap-width 800))))
             (let ((scroll (document-window-pane-scroll pane))
-                  (pane-height (or (with-noted-errors ("document-window-display:65")
+                  (pane-height (or (with-noted-errors ()
                                      (round (eikonal.clim:bounding-rectangle-height
                                              pane)))
                                    0)))
@@ -93,7 +93,7 @@
         ;; 跟随底部：画完知道内容多高了，把滚动量放到最大；下一拍（builder 源每
         ;; 0.5 秒重画）就停在底部。静态源没有下一拍，按 G 或滚轮仍可手动滚。
         (when (document-window-follow-bottom-p frame)
-          (let* ((pane-height (or (with-noted-errors ("document-window-display:95")
+          (let* ((pane-height (or (with-noted-errors ()
                                    (round (eikonal.clim:bounding-rectangle-height
                                            pane)))
                                  0))
@@ -134,7 +134,7 @@
 
 (defun document-window-scroll-limit (frame)
   (let* ((pane (document-window-document-pane frame))
-         (pane-height (or (with-noted-errors ("document-window-scroll-limit:136")
+         (pane-height (or (with-noted-errors ()
                             (round (eikonal.clim:bounding-rectangle-height pane)))
                           0)))
     (max 0 (- (+ (document-window-pane-content-height pane)
@@ -178,7 +178,7 @@
 (defclass document-window-tick-event (eikonal.clim:timer-event) ())
 
 (defun schedule-document-window-tick (frame)
-  (with-noted-errors ("schedule-document-window-tick:180")
+  (with-noted-errors ()
     (eikonal.clim.extensions:schedule-event
      (eikonal.clim:frame-top-level-sheet frame)
      (make-instance 'document-window-tick-event
@@ -193,13 +193,13 @@
 (defmethod eikonal.clim:handle-event ((sheet eikonal.clim:sheet)
                                       (event document-window-tick-event))
   (declare (ignore event))
-  (let ((frame (with-noted-errors ("eikonal.clim:handle-event:195") (eikonal.clim:pane-frame sheet))))
+  (let ((frame (with-noted-errors () (eikonal.clim:pane-frame sheet))))
     (when (and (typep frame 'document-window)
                (member (eikonal.clim:frame-state frame) '(:enabled :shrunk)))
       (let* ((builder (document-window-builder frame))
              (source (and (null builder) (document-window-source frame)))
              (epoch (and source
-                         (with-noted-errors ("eikonal.clim:handle-event:201")
+                         (with-noted-errors ()
                           (eikonal.document:document-edit-epoch source)))))
         ;; Builder 源每次现造、内容可能变；缓冲区/document 源只在 edit-epoch
         ;; 前进时重画（事务内编辑也算），空的定时器不会白画。
@@ -208,7 +208,7 @@
           (setf (document-window-source-epoch frame) epoch)
           (let ((pane (document-window-document-pane frame)))
             (when pane
-              (with-noted-errors ("eikonal.clim:handle-event:210")
+              (with-noted-errors ()
                (eikonal.clim:redisplay-frame-pane frame pane :force-p t))))))
       (schedule-document-window-tick frame))))
 
@@ -233,7 +233,7 @@
            (delays
              (remove nil
                      (mapcar (lambda (entry)
-                               (with-noted-errors ("schedule-document-window-animation-tick:235")
+                               (with-noted-errors ()
                                  (eikonal.editor.base:animated-inline-object-next-delay
                                   (first entry))))
                              entries)))
@@ -242,11 +242,10 @@
                             (min +document-window-animation-tick-interval+
                                  (reduce #'min delays))))))
       (when delay
-        (let* ((frame (with-noted-errors
-                          ("schedule-document-window-animation-tick:244")
+        (let* ((frame (with-noted-errors ()
                         (eikonal.clim:pane-frame pane)))
                (top-level (and frame
-                               (with-noted-errors ("schedule-document-window-animation-tick:246")
+                               (with-noted-errors ()
                                  (eikonal.clim:frame-top-level-sheet frame)))))
           (when top-level
             (setf (document-window-pane-animation-pending-p pane) t)
@@ -266,7 +265,7 @@
     ((sheet eikonal.clim:sheet) (event document-window-animation-tick-event))
   (declare (ignore sheet))
   (let* ((pane (document-window-animation-tick-pane event))
-         (frame (and pane (with-noted-errors ("eikonal.clim:handle-event:266") (eikonal.clim:pane-frame pane)))))
+         (frame (and pane (with-noted-errors () (eikonal.clim:pane-frame pane)))))
     (when (and pane frame
                (eikonal.clim:sheet-grafted-p pane)
                (eql (document-window-animation-tick-generation event)
@@ -276,7 +275,7 @@
       (let ((changed '()))
         (dolist (entry (document-window-pane-animation-objects pane))
           (destructuring-bind (object x1 y1 x2 y2 token) entry
-            (let ((current (with-noted-errors ("eikonal.clim:handle-event:276")
+            (let ((current (with-noted-errors ()
                              (eikonal.editor.base:animated-inline-object-frame-token
                               object))))
               (unless (eql current token)
@@ -319,7 +318,7 @@ BUILDER 给了的话，每次重画都调用它来取源（插件列表用它：
 FRAME 自己跑在自己的进程里（和主窗口一样），所以源缓冲区还能在编辑区里被编辑；
 窗口按 `g` 重画时读到的是那时候的内容。"
   (let* ((title (or title
-                    (with-noted-errors ("open-document-window:319") (utils:name source))
+                    (with-noted-errors () (utils:name source))
                     "Document"))
          (reused (and source (null builder) (live-document-window source))))
     (when reused
@@ -330,8 +329,8 @@ FRAME 自己跑在自己的进程里（和主窗口一样），所以源缓冲�
           (incf (document-window-pane-animation-generation pane))
           (setf (document-window-pane-animation-pending-p pane) nil
                 (document-window-pane-animation-objects pane) nil)))
-      (with-noted-errors ("open-document-window:330") (eikonal.clim:raise-frame reused))
-      (with-noted-errors ("open-document-window:331")
+      (with-noted-errors () (eikonal.clim:raise-frame reused))
+      (with-noted-errors ()
        (eikonal.clim:redisplay-frame-pane
         reused (document-window-document-pane reused) :force-p t))
       (return-from open-document-window reused))
@@ -447,7 +446,7 @@ FRAME 自己跑在自己的进程里（和主窗口一样），所以源缓冲�
 
 (defun document-window-link-at (pane x y)
   "The link under (X, Y) in PANE: text box :LINK or a link object via layout."
-  (let* ((frame (with-noted-errors ("document-window-link-at:447") (eikonal.clim:pane-frame pane)))
+  (let* ((frame (with-noted-errors () (eikonal.clim:pane-frame pane)))
          (source (and frame
                       (typep frame 'document-window)
                       (document-window-current-source frame)))

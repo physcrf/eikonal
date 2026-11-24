@@ -74,6 +74,15 @@ sbcl --non-interactive --load dev/audits/check-chat-focus-keys.lisp
 sbcl --non-interactive --load dev/audits/check-eval-auto-approval.lisp
 ```
 
+- `check-command-recovery`（ER1）：命令边界的 `:recoveries`（文件保存冲突的
+  `:overwrite` / `:save-as` / `:cancel`）、agent 读线格式并重调，以及包安装
+  `:skip`、聊天回合 `:retry-turn` / `:abandon-turn`、eval 与 session-edit 的
+  restart 枚举。手动跑：
+
+```sh
+sbcl --non-interactive --load dev/audits/check-command-recovery.lisp
+```
+
 - `check-formula-presentation`（CP3 P0/P1/P2/CP3c）：公式 source box 的 presentation
   记录、子式/算子 internal path、handle/kind/type、公式盒几何、formula-copy、
   wrap/replace 与 session-undo；算子字形（sin/+）也已覆盖。

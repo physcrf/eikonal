@@ -29,7 +29,7 @@ it: `eikonal.math` uses this to leave a focused formula first (MI1).")
 (defun run-focus-escape-handlers ()
   "Run the registered handlers in order; the first non-NIL result wins."
   (loop for handler in *focus-escape-handlers*
-        for result = (with-noted-errors ("focus-escape-handler")
+        for result = (with-noted-errors ()
                        (funcall handler))
         when result
           return result))

@@ -45,7 +45,7 @@ COLD-P 为真表示还没装过任何东西——这个 image 就是源码那一
 
 (defun platform-eikonal-root ()
   "eikonal 仓库根：从 ASDF 的系统源目录往上三级（clim-esa → gui → code → 根）。"
-  (let ((dir (ignore-errors (asdf:system-source-directory "eikonal.editor"))))
+  (let ((dir (with-noted-errors () (asdf:system-source-directory "eikonal.editor"))))
     (when dir
       (uiop:pathname-parent-directory-pathname
        (uiop:pathname-parent-directory-pathname

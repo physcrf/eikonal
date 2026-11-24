@@ -127,7 +127,7 @@ WRITE-TIME 是缓冲区记的「盘上那份」写盘时间（BUFFER-FILE-WRITE-
     (when (> (length text) +autosave-max-characters+)
       (error "缓冲区太大（~d 字符），不自动保存。" (length text)))
     (ensure-directories-exist file)
-    (ignore-errors (sb-posix:chmod (namestring (autosave-directory)) #o700))
+    (with-noted-errors () (sb-posix:chmod (namestring (autosave-directory)) #o700))
     (base::call-with-atomic-output-file
      file
      (lambda (out)
@@ -139,7 +139,7 @@ WRITE-TIME 是缓冲区记的「盘上那份」写盘时间（BUFFER-FILE-WRITE-
                +autosave-file-time-prefix+ (or write-time 0))
        (write-string text out))
      :external-format :utf-8 :mode #o600)
-    (ignore-errors (sb-posix:chmod (namestring file) #o600))
+    (with-noted-errors () (sb-posix:chmod (namestring file) #o600))
     (setf (gethash (namestring path) *autosave-revisions*) revision)
     file))
 
@@ -197,7 +197,7 @@ WRITE-TIME 是缓冲区记的「盘上那份」写盘时间（BUFFER-FILE-WRITE-
                           do (write-char character out)))))))
 
 (defun autosave-files ()
-  (ignore-errors
+  (with-noted-errors ()
     (sort (directory (merge-pathnames "*.autosave" (autosave-directory)))
           #'string< :key #'namestring)))
 
@@ -214,14 +214,14 @@ AUTOSAVE-FORGET-SAVED-BUFFER 删。"
       (let ((entry (restart-case (autosave-read-file file)
                      (:discard ()
                        :report "删除损坏的自动保存"
-                       (ignore-errors (delete-file file))
+                       (with-noted-errors () (delete-file file))
                        nil))))
         (when entry
           (push entry entries))))))
 
 (defun autosave-buffer (buffer)
   "给一个缓冲区拍快照；不适用的缓冲区返 NIL。"
-  (let ((path (ignore-errors (buffer-file buffer))))
+  (let ((path (with-noted-errors () (buffer-file buffer))))
     (when (and path
                (member (or (base:buffer-file-format buffer) :text)
                        '(:text :document) :test #'eq)
@@ -237,24 +237,24 @@ AUTOSAVE-FORGET-SAVED-BUFFER 删。"
         (error (condition)
           (unless (gethash (namestring path) *autosave-reported-errors*)
             (setf (gethash (namestring path) *autosave-reported-errors*) t)
-            (with-noted-errors ("autosave-session:report")
+            (with-noted-errors ()
               (mini:display-message "自动保存 ~a 失败：~a"
                                     (namestring path) condition))
           nil))))))
 
 (defun autosave-session (session)
   "给一个 tree document session 拍快照；不是带文件的可编辑 tree 就返 NIL。"
-  (let* ((document (with-noted-errors ("autosave-session:document")
+  (let* ((document (with-noted-errors ()
                         (base:session-document session)))
          ;; 路径问 session 的身份入口（BASE:SESSION-PATHNAME），不再直接
          ;; 读 TREE-DOCUMENT-PATH：快照只给 tree 文档拍，但「这一页是哪个
          ;; 文件」只有一个出处。
          (path (and (base:document-saveable-p document)
                     (not (typep document 'base:buffer))
-                    (with-noted-errors ("autosave-session:path")
+                    (with-noted-errors ()
                       (base:session-pathname session)))))
     (when (and path
-               (not (with-noted-errors ("autosave-session:read-only")
+               (not (with-noted-errors ()
                    (base:session-read-only-p session)))
                (base:document-modified-p document)
                (/= (eikonal.document:document-revision document)
@@ -271,7 +271,7 @@ AUTOSAVE-FORGET-SAVED-BUFFER 删。"
         (error (condition)
           (unless (gethash (namestring path) *autosave-reported-errors*)
             (setf (gethash (namestring path) *autosave-reported-errors*) t)
-            (with-noted-errors ("autosave-session:report")
+            (with-noted-errors ()
               (mini:display-message "自动保存 ~a 失败：~a"
                                     (namestring path) condition))
           nil))))))
@@ -281,29 +281,29 @@ AUTOSAVE-FORGET-SAVED-BUFFER 删。"
 拍一次快照。"
   (let ((count 0)
         (sessions '()))
-    (dolist (buffer (ignore-errors (frame:buffers frame)) count)
+    (dolist (buffer (with-noted-errors () (frame:buffers frame)) count)
       (when (autosave-buffer buffer)
         (incf count)))
     (if (typep frame 'document-editor)
-        (push (with-noted-errors ("autosave-now:document-editor")
+        (push (with-noted-errors ()
                 (document-editor-session frame))
               sessions)
-        (push (with-noted-errors ("autosave-now:main-session")
+        (push (with-noted-errors ()
                 (frame-main-surface-session frame))
               sessions))
     (unless (typep frame 'document-editor)
-      (dolist (pane (with-noted-errors ("autosave-now:extra-panes")
+      (dolist (pane (with-noted-errors ()
                       (frame-main-surface-extra-panes frame)))
-        (push (with-noted-errors ("autosave-now:pane-session")
+        (push (with-noted-errors ()
                 (document-surface-session pane))
               sessions)))
     ;; 独立 tree frame（open-tree-document-path）是 document-editor，不在
     ;; FRAME:BUFFERS 里；主 frame 的定时器顺带扫一遍，避免这些页面没有快照。
-    (dolist (other (with-noted-errors ("autosave-now:frames")
+    (dolist (other (with-noted-errors ()
                      (eikonal.clim:frame-manager-frames
                       (eikonal.clim:frame-manager frame))))
       (when (typep other 'document-editor)
-        (push (with-noted-errors ("autosave-now:document-editor")
+        (push (with-noted-errors ()
                 (document-editor-session other))
               sessions)))
     (dolist (session (remove-duplicates (remove nil sessions) :test #'eq)
@@ -315,7 +315,7 @@ AUTOSAVE-FORGET-SAVED-BUFFER 删。"
   "原文件已经保存：删掉它的快照，并清掉 revision 记录。"
   (declare (ignore buffer))
   (when path
-    (ignore-errors (delete-file (autosave-file-for-path path)))
+    (with-noted-errors () (delete-file (autosave-file-for-path path)))
     (remhash (namestring path) *autosave-revisions*)
     (remhash (namestring path) *autosave-reported-errors*)))
 
@@ -354,7 +354,7 @@ AUTOSAVE-FORGET-SAVED-BUFFER 删。"
     (let ((object (open-tree-document-path sidecar)))
       (unless object
         (error "打不开恢复出来的页面：~a" sidecar))
-      (with-noted-errors ("autosave:delete-snapshot")
+      (with-noted-errors ()
         (delete-file (getf entry :file)))
       (remhash (namestring original) *autosave-revisions*)
       (mini:display-message "恢复为 ~a（原文件未动）" (namestring sidecar))
@@ -423,7 +423,7 @@ AUTOSAVE-FORGET-SAVED-BUFFER 删。"
     (when (and state (not (getf state :scheduled)))
       (setf (getf state :scheduled) t)
       (setf (gethash frame *autosave-frames*) state)
-      (ignore-errors
+      (with-noted-errors ()
        (eikonal.clim.extensions:schedule-event
         (eikonal.clim:frame-top-level-sheet frame)
         (make-instance 'autosave-tick-event
@@ -433,7 +433,7 @@ AUTOSAVE-FORGET-SAVED-BUFFER 删。"
 (defmethod eikonal.clim:handle-event ((sheet eikonal.clim:sheet)
                                       (event autosave-tick-event))
   (declare (ignore event))
-  (let ((frame (ignore-errors (eikonal.clim:pane-frame sheet))))
+  (let ((frame (with-noted-errors () (eikonal.clim:pane-frame sheet))))
     (when (typep frame 'eikonal)
       (let ((state (gethash frame *autosave-frames*)))
         (when state
@@ -453,9 +453,9 @@ AUTOSAVE-FORGET-SAVED-BUFFER 删。"
       (setf (getf state :active) t)
       (setf (gethash frame *autosave-frames*) state))
     ;; 启动时只是数一下；损坏的快照等 M-X RECOVER-AUTOSAVE 再处理（那里有 :discard）。
-    (let ((entries (ignore-errors (autosave-entries))))
+    (let ((entries (with-noted-errors () (autosave-entries))))
       (when entries
-        (ignore-errors
+        (with-noted-errors ()
          (mini:display-message "~d 个自动保存；M-x recover-autosave 恢复"
                                (length entries)))))
     (autosave-schedule frame)))
@@ -467,7 +467,7 @@ AUTOSAVE-FORGET-SAVED-BUFFER 删。"
 快照，其他 frame 原样交给 next method。"
   (when (and (or (typep frame 'eikonal) (typep frame 'document-editor))
              (autosave-active-p))
-    (with-noted-errors ("autosave:disable-frame")
+    (with-noted-errors ()
       (autosave-now frame)))
   (when (typep frame 'eikonal)
     (let ((state (gethash frame *autosave-frames*)))

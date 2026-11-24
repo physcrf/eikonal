@@ -133,8 +133,8 @@ are repainted because the command does not know which pane the presentation came
 from, and a split layout can show the same buffer in more than one.
 "
   (when frame
-    (dolist (pane (ignore-errors (eikonal.clim:frame-current-panes frame)))
-      (ignore-errors
+    (dolist (pane (with-noted-errors () (eikonal.clim:frame-current-panes frame)))
+      (with-noted-errors ()
        (eikonal.clim:redisplay-frame-pane frame pane :force-p t))))
   frame)
 

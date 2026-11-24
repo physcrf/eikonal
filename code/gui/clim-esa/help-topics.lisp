@@ -54,9 +54,9 @@
       (help-out-field out "类" (string-downcase (symbol-name (class-name class))))
       (help-out-format out "  直接超类：~{~a~^、~}~%"
                        (mapcar #'class-name
-                               (with-noted-errors ("help-out-class-summary:57")
+                               (with-noted-errors ()
                                  (sb-mop:class-direct-superclasses class))))
-      (let ((slots (with-noted-errors ("help-out-class-summary:59") (sb-mop:class-direct-slots class))))
+      (let ((slots (with-noted-errors () (sb-mop:class-direct-slots class))))
         (when slots
           (help-out-format out "  直接槽：~{~a~^、~}~%"
                            (mapcar (lambda (slot)
@@ -64,8 +64,8 @@
                                    slots))))
       (help-out-source out symbol :kind :class)
       (help-out-line out "")
-      (let ((doc (or (with-noted-errors ("help-out-class-summary:67") (documentation class t))
-                     (with-noted-errors ("help-out-class-summary:68") (documentation symbol 'type)))))
+      (let ((doc (or (with-noted-errors () (documentation class t))
+                     (with-noted-errors () (documentation symbol 'type)))))
         (help-out-doc out doc "（没有类文档）"))
       class)))
 
@@ -118,7 +118,7 @@
         (help-out-line out "变量：")
         (dolist (variable variables)
           (multiple-value-bind (value presentp)
-              (with-noted-errors ("help-out-mode-summary:121")
+              (with-noted-errors ()
                 (let ((marker (list :missing)))
                   (let ((value (base:editor-variable buffer variable marker)))
                     (values value (not (eq value marker))))))
@@ -141,7 +141,7 @@
           (help-out-text out "  完整按键表：")
           (help-out-link out "C-h b"
                          (list :bindings (effective-command-table buffer)
-                               (with-noted-errors ("help-out-mode-summary:144") (utils:name buffer))))
+                               (with-noted-errors () (utils:name buffer))))
           (help-out-line out ""))
         (help-out-line out "  没有关联缓冲区，无法列出按键表。"))
     (help-out-doc out (and (symbolp (base:mode-name mode))
@@ -324,7 +324,7 @@
   "C-h b：一张命令表里的全部按键。"
   (let ((bindings (help-table-bindings table)))
     (help-out-title out (format nil "按键绑定~@[：~a~]" label))
-    (help-out-field out "命令表" (or (with-noted-errors ("help-render-bindings:327")
+    (help-out-field out "命令表" (or (with-noted-errors ()
                                       (eikonal.clim:command-table-name table))
                                     table))
     (help-out-field out "绑定数" (length bindings))
@@ -345,7 +345,7 @@
                                 (list :function command)))
                 (t
                  (help-out-format out "（~a）"
-                                  (with-noted-errors ("help-render-bindings:348")
+                                  (with-noted-errors ()
                                     (eikonal.clim:command-menu-item-type
                                      (help-binding-item binding))))))
           (help-out-line out))))
@@ -375,10 +375,10 @@
                 (t
                  (help-out-field out "绑定到"
                                  (format nil "~a（~a）"
-                                         (with-noted-errors ("help-render-key:378")
+                                         (with-noted-errors ()
                                            (eikonal.clim:command-menu-item-value
                                             (help-binding-item binding)))
-                                         (with-noted-errors ("help-render-key:381")
+                                         (with-noted-errors ()
                                            (eikonal.clim:command-menu-item-type
                                             (help-binding-item binding))))))))
         (help-out-field out "绑定" "没有命令。它可能不是一个前缀键，或者根本没人绑。"))
@@ -420,7 +420,7 @@
 
 (defun help-doc-first-line (symbol &optional (kind 'function))
   "SYMBOL 的文档第一行；没有给 NIL。"
-  (let ((doc (with-noted-errors ("help-doc-first-line:423") (documentation symbol kind))))
+  (let ((doc (with-noted-errors () (documentation symbol kind))))
     (when doc
       (let ((first (first (help-split-lines doc))))
         (and first (plusp (length (string-trim '(#\Space #\Tab) first)))
@@ -429,7 +429,7 @@
 (defun help-apropos-match-p (pattern symbol &key (scope :commands))
   "SYMBOL 是否匹配 PATTERN；SCOPE 决定查名字/显示名/哪种文档。"
   (or (help-pattern-match-p pattern (symbol-name symbol))
-      (let ((user-name (with-noted-errors ("help-apropos-match-p:432") (help-command-user-name symbol))))
+      (let ((user-name (with-noted-errors () (help-command-user-name symbol))))
         (and user-name (help-pattern-match-p pattern user-name)))
       (case scope
         (:commands

@@ -85,13 +85,13 @@
   (destructuring-bind (start-line start-column end-line end-column) range
     (base:make-kill-ring-origin
      :buffer buffer
-     :name (ignore-errors (utils:name buffer))
-     :path (ignore-errors (buffer-filepath buffer))
+     :name (with-noted-errors () (utils:name buffer))
+     :path (with-noted-errors () (buffer-filepath buffer))
      :mode (let ((mode (base:buffer-mode buffer)))
              (if mode (base:mode-name mode) "fundamental"))
-     :start (ignore-errors
+     :start (with-noted-errors ()
              (base:document-line-column-position buffer start-line start-column))
-     :end (ignore-errors
+     :end (with-noted-errors ()
            (base:document-line-column-position buffer end-line end-column))
      :start-line start-line
      :start-column start-column

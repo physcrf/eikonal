@@ -119,7 +119,7 @@
                         (refresh-question-choice frame))))))))
         ;; 这一问答完（或取消）：把框收掉，面板下一次重画就只剩消息了。
         (setf (pending-question-choice pending) nil)
-        (ignore-errors (close-overlay frame :question))))))
+        (with-noted-errors () (close-overlay frame :question))))))
 
 (defun ask-one-question-in-panel (frame pane pending index count question)
   "问 QUESTION：有选项就摆选择框（READ-QUESTION-CHOICE），没有就回迷你缓冲读一行。
@@ -205,7 +205,7 @@ the full hour before giving up."
          (setf (frame-user-question-queue frame)
                (remove answering (frame-user-question-queue frame) :test #'eq)))))
     (when promote
-      (ignore-errors
+      (with-noted-errors ()
        (eikonal.clim:execute-frame-command frame '(com-answer-user-question))))))
 
 (eikonal.editor.base:define-internal-command (com-answer-user-question :name "Answer the model's question"
@@ -264,7 +264,7 @@ ABORT-P 是后端给的一个谓词：为真表示**这一问已经被中止**�
   (let ((frame (resolve-question-frame session)))
     (unless (and frame (typep frame 'eikonal))
       (return-from answer-user-questions nil))
-    (unless (eq (ignore-errors (eikonal.clim:frame-state frame)) :enabled)
+    (unless (eq (with-noted-errors () (eikonal.clim:frame-state frame)) :enabled)
       ;; 窗口已经不在了（关掉之后 frame 会 :DISOWNED）：答不了。
       (return-from answer-user-questions nil))
     (let ((pending (%make-pending-question request session))
@@ -286,7 +286,7 @@ ABORT-P 是后端给的一个谓词：为真表示**这一问已经被中止**�
            (progn
              ;; 从回合线程调：会排队，由 frame 线程的命令循环接走（见文件头）。
              (when show
-               (ignore-errors
+               (with-noted-errors ()
                 (eikonal.clim:execute-frame-command frame '(com-answer-user-question))))
              (loop
                (cond ((pending-question-answer pending)
@@ -294,13 +294,13 @@ ABORT-P 是后端给的一个谓词：为真表示**这一问已经被中止**�
                      ((pending-question-cancelled-p pending)
                       (return nil))
                      ;; 后端说这一问已经中止了：别再等，并让模态框收起。
-                     ((and abort-p (ignore-errors (funcall abort-p)))
+                     ((and abort-p (with-noted-errors () (funcall abort-p)))
                       (setf (pending-question-aborted-p pending) t)
                       (return nil))
                      ((> (get-universal-time) deadline)
                       (setf (pending-question-aborted-p pending) t)
                       (return nil))
-                     ((not (eq (ignore-errors (eikonal.clim:frame-state frame)) :enabled))
+                     ((not (eq (with-noted-errors () (eikonal.clim:frame-state frame)) :enabled))
                       (setf (pending-question-aborted-p pending) t)
                       (return nil))
                      (t (sleep +user-question-poll-interval+)))))

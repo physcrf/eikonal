@@ -19,7 +19,7 @@
     (when (> (- now *chat-presentation-last-auto-dump*)
              (* 5 internal-time-units-per-second))
       (setf *chat-presentation-last-auto-dump* now)
-      (ignore-errors (chat-write-layout-dump (eikonal.clim:pane-frame pane))))))
+      (with-noted-errors () (chat-write-layout-dump (eikonal.clim:pane-frame pane))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 时间标签：HH:MM 的文字、宽度与气泡最小内宽
@@ -47,11 +47,11 @@
            (key (list style label)))
       (or (gethash key *chat-presentation-time-width-cache*)
           (let ((width
-                  (or (with-noted-errors ("chat-presentation-time-width:56")
+                  (or (with-noted-errors ()
                         (eikonal.clim:stream-string-width
                          pane label :text-style style))
                       ;; 有的窗格不认 `:text-style'：退回按当前样式量，至少还有个数。
-                      (with-noted-errors ("chat-presentation-time-width:60")
+                      (with-noted-errors ()
                         (eikonal.clim:stream-string-width pane label)))))
             (when (and width (plusp width))
               ;; 标签一分钟一个，一天也就一千多条；攒太多就整表丢掉重来，别让它无限长。
@@ -310,7 +310,7 @@
 (defun chat-presentation-paint-background (pane layout draw-y scroll pane-height)
   "document surface 的背景绘制钩子：按主题数据画画。"
   (when eikonal.chat:*chat-presentation*
-    (let ((document (ignore-errors
+    (let ((document (with-noted-errors ()
                      (and (document-surface-session pane)
                           (base:session-document (document-surface-session pane))))))
       (when document
@@ -364,13 +364,13 @@
 (defun chat-presentation-paint-foreground (pane layout draw-y scroll pane-height)
   "document surface 的前景绘制钩子：右侧时间、代码卡的复制按钮。"
   (if eikonal.chat:*chat-presentation*
-      (let ((document (ignore-errors
+      (let ((document (with-noted-errors ()
                        (and (document-surface-session pane)
                             (base:session-document (document-surface-session pane))))))
         (when document
           (chat-presentation-draw-times pane document layout draw-y scroll pane-height)
           (chat-presentation-draw-actions pane document layout draw-y scroll pane-height)))
-      (ignore-errors (setf (document-surface-action-regions pane) nil
+      (with-noted-errors () (setf (document-surface-action-regions pane) nil
                        (document-surface-hover-action pane) nil))))
 
 
@@ -422,7 +422,7 @@
 (defun chat-presentation-copy-button (pane x1 y1 x2 y2 kind text key hovered)
   "画一个“复制”小按钮并回答它的命中区 (X1 Y1 X2 Y2)；TEXT 是点击后复制的文本。"
   (let* ((label "复制")
-         (width (or (ignore-errors (eikonal.clim:stream-string-width pane label)) 28))
+         (width (or (with-noted-errors () (eikonal.clim:stream-string-width pane label)) 28))
          (button-width (+ width 10))
          (button-height 16)
          (bx1 (- x2 button-width 2))
@@ -466,7 +466,7 @@
          pane x1 y1 x2 y1 :code
          (chat-presentation-group-text group)
          key
-         (equal (ignore-errors (document-surface-hover-action pane)) key))))))
+         (equal (with-noted-errors () (document-surface-hover-action pane)) key))))))
 
 (defun chat-presentation-draw-actions (pane document layout draw-y scroll pane-height)
   "给可见的代码卡画“复制”按钮，并把命中区存回 PANE。
@@ -480,7 +480,7 @@
         (let ((region (chat-presentation-code-action-region
                        pane document group draw-y scroll pane-height card)))
           (when region (push region regions)))))
-    (ignore-errors (setf (document-surface-action-regions pane) (nreverse regions)))))
+    (with-noted-errors () (setf (document-surface-action-regions pane) (nreverse regions)))))
 
 (defun chat-presentation-region-at (pane x y)
   "PANE 当前生效的交互区里包含 (X, Y) 的那个；没有给 NIL。"

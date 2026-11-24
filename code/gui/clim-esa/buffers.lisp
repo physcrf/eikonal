@@ -15,7 +15,7 @@
   "FRAME 里能当标签页的缓冲区名字（聊天输入框那块不算 —— FRAME:BUFFERS 已经把它滤掉了，
 见 BUFFER-SWITCH.LISP）。"
   (loop for buffer in (frame:buffers frame)
-        for name = (ignore-errors (utils:name buffer))
+        for name = (with-noted-errors () (utils:name buffer))
         when (stringp name)
           collect name))
 
@@ -24,7 +24,7 @@
 
 **纯函数**，审计直接验。大小写敏感（Emacs 的缓冲区名也一样敏感）。"
   (find name buffers
-        :key (lambda (buffer) (ignore-errors (utils:name buffer)))
+        :key (lambda (buffer) (with-noted-errors () (utils:name buffer)))
         :test #'string=))
 
 (defun switch-to-buffer-by-name (frame name)

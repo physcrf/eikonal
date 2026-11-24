@@ -549,7 +549,7 @@ not recorded (the transcript buffer is read-only, so there is nothing to undo).
         (when changed
           (setf (document-surface-mark pane) nil)
           (document-surface-set-selection pane nil)
-          (ignore-errors (chat-transcript-buffer-redraw frame pane)))
+          (with-noted-errors () (chat-transcript-buffer-redraw frame pane)))
         (and changed t)))))
 
 (defun cancel-selection (&optional command-processor)
@@ -561,9 +561,9 @@ not recorded (the transcript buffer is read-only, so there is nothing to undo).
       (when (chat-clear-selection frame)
         (mini:display-message "已取消选区。"))
       ;; 编辑区：把 mark 停用（Shift 松开后它本来就还 active）。
-      (let ((buffer (ignore-errors (current-buffer))))
+      (let ((buffer (with-noted-errors () (current-buffer))))
         (when buffer
-          (ignore-errors (edit:perform buffer 'edit:deactivate-mark)))))))
+          (with-noted-errors () (edit:perform buffer 'edit:deactivate-mark)))))))
 
 (pushnew 'cancel-selection cmd:*abort-hooks*)
 
@@ -631,7 +631,7 @@ C-c C-w 因此复制整条消息，而不是光标所在的那一个 run。"
             ;; 整块重画一遍就对了。
             (let ((pane (chat-surface-pane frame)))
               (when pane
-                (ignore-errors
+                (with-noted-errors ()
                  (document-surface-repaint-rect pane (eikonal.clim:sheet-region pane)))))
             (let* ((new-session (document-surface-session pane))
                    (new-document (and new-session
@@ -957,7 +957,7 @@ C-c C-w 因此复制整条消息，而不是光标所在的那一个 run。"
                 (lambda () (chat-document-for-session session)))
           (refresh-read-only-document-session
            frame (chat-document-for-session session))
-          (ignore-errors (eikonal.clim:raise-frame frame))
+          (with-noted-errors () (eikonal.clim:raise-frame frame))
           frame)
         (setf *chat-document-window*
               (open-read-only-document-session

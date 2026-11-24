@@ -22,7 +22,7 @@
 
 用 `WITH-NOTED-ERRORS` 而不是 `IGNORE-ERRORS`：这个文件在吞错棘轮上有上限
 （只减不增），多一处就得给 allowlist 加数 —— 项目规矩是不加。"
-  (or (with-noted-errors ("document-surface-view-height")
+  (or (with-noted-errors ()
         (round (eikonal.clim:bounding-rectangle-height pane)))
       0))
 
@@ -39,7 +39,7 @@
   (let* ((layout (document-surface-layout pane))
          (content-height (and layout
                               (document-surface-content-height-for layout)))
-         (pane-height (or (ignore-errors
+         (pane-height (or (with-noted-errors ()
                             (round (eikonal.clim:bounding-rectangle-height
                                     pane)))
                           0)))
@@ -51,14 +51,14 @@
 滚轮连发时每个事件都 `REDISPLAY-FRAME-PANE :FORCE-P T`，会把事件队列拖长；
 还有后续滚动事件时先只改 scroll，最后一个事件再落帧。鼠标移动不算。
 "
-  (let* ((frame (with-noted-errors ("document-surface-scroll-pending-p:frame")
+  (let* ((frame (with-noted-errors ()
                     (eikonal.clim:pane-frame pane)))
          (queue (and frame
-                     (with-noted-errors ("document-surface-scroll-pending-p:queue")
+                     (with-noted-errors ()
                        (eikonal.clim:sheet-event-queue
                         (eikonal.clim:frame-top-level-sheet frame)))))
          (events (and queue
-                      (with-noted-errors ("document-surface-scroll-pending-p:head")
+                      (with-noted-errors ()
                         (eikonal.clim.internals::queue-head queue)))))
     (> (count-if (lambda (event)
                    (typep event 'eikonal.clim.extensions:pointer-scroll-event))
@@ -91,7 +91,7 @@
          (caret (document-surface-caret pane))
          (session (document-surface-session pane))
          (state (and session (base:session-view-state session)))
-         (pane-height (ignore-errors
+         (pane-height (with-noted-errors ()
                         (round (eikonal.clim:bounding-rectangle-height pane)))))
     (when (and layout caret state pane-height (plusp pane-height))
       (multiple-value-bind (x y ascent)
@@ -116,7 +116,7 @@
       (let* ((caret (document-surface-caret pane))
              (index (eikonal.document:document-position-index caret))
              (offset (eikonal.document:document-position-offset caret))
-             (pane-height (or (ignore-errors
+             (pane-height (or (with-noted-errors ()
                                 (round (eikonal.clim:bounding-rectangle-height
                                         pane)))
                               0))

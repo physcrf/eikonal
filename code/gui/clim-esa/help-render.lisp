@@ -232,9 +232,9 @@ SBCL 对 generic function 的 DEFINITION-SOURCE 只给文件、不给 CHARACTER-
   #+sbcl
   (let ((source (help-definition-source thing)))
     (when source
-      (let ((path (ignore-errors
+      (let ((path (with-noted-errors ()
                     (sb-introspect:definition-source-pathname source)))
-            (offset (ignore-errors
+            (offset (with-noted-errors ()
                       (sb-introspect:definition-source-character-offset source))))
         (when path
           (values path offset
@@ -250,7 +250,7 @@ SBCL 对 generic function 的 DEFINITION-SOURCE 只给文件、不给 CHARACTER-
 命令优先问 COMMAND-SOURCE 注册表（顶层 DEFINE-COMMAND 的所在文件，见
 HELP-COMMAND-SOURCE-LINE）；其余函数走函数对象、类/模式走类对象。"
   (let ((command-source (and (member kind '(:function :anything :any) :test #'eq)
-                             (ignore-errors (command-source-string symbol)))))
+                             (with-noted-errors () (command-source-string symbol)))))
     (cond
       (command-source
        (values command-source nil (help-command-source-line symbol)))

@@ -67,7 +67,7 @@
 
 
 (defun chat-composer-border-ink ()
-  (or (ignore-errors (theme:face-ink :chat-composer-border :foreground nil))
+  (or (with-noted-errors () (theme:face-ink :chat-composer-border :foreground nil))
       +chat-composer-border-ink+))
 
 (defparameter +chat-composer-inset+ (round (* 16 *ui-scale*))
@@ -218,9 +218,9 @@ SPACING-PANE 默认把孩子的空间要求照抄上来，而孩子是 scroller 
   ;; 一次，上沿在发出去之后整条不见）。
   (when (and (plusp width) (plusp height))
     ;; 同上：DISPATCH-REPAINT 对非镜像 pane 不生效，必须走 REDISPLAY-FRAME-PANE。
-    (let ((frame (ignore-errors (eikonal.clim:pane-frame pane))))
+    (let ((frame (with-noted-errors () (eikonal.clim:pane-frame pane))))
       (when frame
-        (ignore-errors (eikonal.clim:redisplay-frame-pane frame pane :force-p t))))))
+        (with-noted-errors () (eikonal.clim:redisplay-frame-pane frame pane :force-p t))))))
 
 (defun chat-sheet-x-at-device-x (pane device-x)
   "设备坐标 DEVICE-X 换成 PANE 的窗格坐标。"

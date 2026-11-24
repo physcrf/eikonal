@@ -130,7 +130,7 @@
                            (list :key (help-binding-table binding)
                                  (help-binding-sequence binding)))
             (help-out-format out "  （~a）~%"
-                             (or (ignore-errors
+                             (or (with-noted-errors ()
                                    (eikonal.clim:command-table-name
                                     (help-binding-table binding)))
                                  "命令表"))))
@@ -150,7 +150,7 @@
            (table (and buffer (effective-command-table buffer))))
       (if table
           (help-show-topic (list :bindings table
-                                 (and buffer (ignore-errors
+                                 (and buffer (with-noted-errors ()
                                                (utils:name buffer)))))
           (mini:display-message "没有当前缓冲区。")))))
 

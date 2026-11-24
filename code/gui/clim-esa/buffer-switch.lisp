@@ -27,8 +27,8 @@
 ;;; ftype 声明）。
 (defmethod eikonal.clim:enable-frame :after ((frame eikonal))
   (refresh-chat-panel frame)
-  (ignore-errors (schedule-ai-status-tick frame))
-  (ignore-errors (autosave-enable frame)))
+  (with-noted-errors () (schedule-ai-status-tick frame))
+  (with-noted-errors () (autosave-enable frame)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 切、开、关
@@ -77,7 +77,7 @@ ESCLADOS 给每个新缓冲区的默认名字都是 "*scratch*"，所以「连�
 FRAME 为 NIL（比如还没建好）时就当没有占用，直接用 BASE-NAME。"
   (let ((taken (and frame
                     (loop for buffer in (frame:buffers frame)
-                          for name = (ignore-errors (eikonal.esclados.utils:name buffer))
+                          for name = (with-noted-errors () (eikonal.esclados.utils:name buffer))
                           when (stringp name) collect name))))
     (if (not (member base-name taken :test #'string=))
         base-name
@@ -152,7 +152,7 @@ NOTE-BUFFER-SHOWN 攒的那张；缓冲区顺序只是兜底（历史还没攒�
 "
   (and (document-main-mode-p (base:buffer-mode buffer))
        (or (buffer-file buffer)
-           (let ((name (ignore-errors (utils:name buffer))))
+           (let ((name (with-noted-errors () (utils:name buffer))))
              (and (stringp name)
                   (plusp (length name))
                   (not (char= (char name 0) #\*)))))))
@@ -182,7 +182,7 @@ FRAME-BUFFER-ORDER 决定 `frame:buffers` 的顺序。"
     ;; 明确要求「就在源码里看」），不要因为一次 show 又切回可编辑。
     (when (and (eikonal.editor.base::frame-main-surface-line-view-p frame)
                (let ((line-session
-                       (ignore-errors
+                       (with-noted-errors ()
                          (eikonal.editor.base:document-surface-session
                           (eikonal.editor.base::frame-main-surface-pane frame)))))
                  (and line-session
@@ -196,7 +196,7 @@ FRAME-BUFFER-ORDER 决定 `frame:buffers` 的顺序。"
           (note-buffer-shown buffer frame)
           (when refresh
             (refresh-chat-panel frame))
-          (ignore-errors (eikonal.clim:redisplay-frame-pane frame pane :force-p t))
+          (with-noted-errors () (eikonal.clim:redisplay-frame-pane frame pane :force-p t))
           (return-from show-buffer buffer))))
     ;; 其他 surface（document 窗口等）先回 line view：那层只读 session 是逃生口。
     (when (typep pane 'document-surface-pane)
@@ -215,15 +215,15 @@ FRAME-BUFFER-ORDER 决定 `frame:buffers` 的顺序。"
     (when refresh
       (refresh-chat-panel frame))
     (when refresh
-      (ignore-errors
+      (with-noted-errors ()
         (eikonal.clim:redisplay-frame-pane frame pane :force-p t)))
     ;; Phase F：txt/md 默认走 document surface；line view 回退过（auto 置 NIL）就留在
     ;; line view，直到用户再 C-x C-v。frame 还没 run 时不动（pane/frame 布局未就绪）。
     (when (and (typep frame 'eikonal)
                (frame-main-surface-auto-p frame)
-               (eq (ignore-errors (eikonal.clim:frame-state frame)) :enabled)
+               (eq (with-noted-errors () (eikonal.clim:frame-state frame)) :enabled)
                (auto-surface-buffer-p buffer))
-      (ignore-errors (open-main-document-surface frame)))
+      (with-noted-errors () (open-main-document-surface frame)))
     pane))
 
 (declaim (ftype (function (t &optional t) t) save-buffer-file))
@@ -246,7 +246,7 @@ FRAME-BUFFER-ORDER 决定 `frame:buffers` 的顺序。"
        :associated-window (and frame
                                (eikonal.clim:frame-top-level-sheet frame))
        :label (format nil "~a has unsaved changes"
-                      (or (with-noted-errors ("ask-kill:name") (utils:name buffer)) "buffer"))
+                      (or (with-noted-errors () (utils:name buffer)) "buffer"))
        :default-item :cancel)
       :cancel))
 
@@ -258,7 +258,7 @@ FRAME-BUFFER-ORDER 决定 `frame:buffers` 的顺序。"
   (cond
     ((or (not *confirm-kill-modified-buffer*)
          (base:buffer-read-only-p buffer)
-         (not (with-noted-errors ("kill-modified:modified-p") (base:buffer-modified-p buffer))))
+         (not (with-noted-errors () (base:buffer-modified-p buffer))))
      t)
     (t
      (case (ask-kill-modified-buffer buffer frame)
@@ -324,7 +324,7 @@ document surface 窗格都换成替换缓冲区；不换的话窗格会停在一
     ;; 钩子报错只报消息 —— 已经关掉的缓冲区不能因此半途复活。
     (handler-case
         (base:run-hook-for-buffer base:buffer-closed-hook buffer
-                                  (ignore-errors (buffer-file buffer)))
+                                  (with-noted-errors () (buffer-file buffer)))
       (error (condition)
         (mini:display-message "关闭钩子出错：~a" condition)))))
 

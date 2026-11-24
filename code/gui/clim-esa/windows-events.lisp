@@ -45,7 +45,7 @@ REFRESH-PANE-CONTENTS 交给 +WINDOW-RESIZE-DEBOUNCE-DELAY+ 之后的定时器�
       (let ((sheet (eikonal.clim:frame-top-level-sheet frame)))
         (if sheet
             (let ((generation (incf (gethash frame *window-resize-generation* 0))))
-              (unless (ignore-errors
+              (unless (with-noted-errors ()
                         (eikonal.clim.extensions:schedule-event
                          sheet
                          (make-instance 'resize-debounce-event
@@ -61,7 +61,7 @@ REFRESH-PANE-CONTENTS 交给 +WINDOW-RESIZE-DEBOUNCE-DELAY+ 之后的定时器�
 The timer is one-shot; a later resize bumps *WINDOW-RESIZE-GENERATION*, so a
 timer carrying an older generation is stale and is ignored.  The event is
 delivered on the command loop, which is where drawing is allowed to happen."
-  (let ((frame (ignore-errors (eikonal.clim:pane-frame sheet))))
+  (let ((frame (with-noted-errors () (eikonal.clim:pane-frame sheet))))
     (when (and frame
                (typep frame 'eikonal)
                (eq sheet (eikonal.clim:frame-top-level-sheet frame))
@@ -86,7 +86,7 @@ delivered on the command loop, which is where drawing is allowed to happen."
 
 这一步跑在**命令循环线程**上（事件队列由命令循环里 minibuffer 的 STREAM-INPUT-WAIT 读），
 所以在里面重排/重画是安全的，与分区命令那条路一致。"
-  (let ((frame (ignore-errors (eikonal.clim:pane-frame sheet))))
+  (let ((frame (with-noted-errors () (eikonal.clim:pane-frame sheet))))
     (when (and frame
                (typep frame 'eikonal)
                (eq sheet (eikonal.clim:frame-top-level-sheet frame)))

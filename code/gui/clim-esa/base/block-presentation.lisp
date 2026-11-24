@@ -17,7 +17,7 @@
 
 (defun block-frame-ink (face attribute fallback)
   "取 FACE 的 ATTRIBUTE 颜色；没有主题/face 时用 FALLBACK。"
-  (or (ignore-errors (theme:face-ink face attribute nil)) fallback))
+  (or (with-noted-errors () (theme:face-ink face attribute nil)) fallback))
 
 (defun %block-frame-fill-rounded (stream x1 y1 x2 y2 radius ink)
   (if (and (plusp radius) (>= (- x2 x1) (* 2 radius)) (>= (- y2 y1) (* 2 radius)))

@@ -266,7 +266,7 @@ draws it, or NIL for an empty box."
 
 (defun foreign-object-ink ()
   "缺包/未知对象的占位墨色：走 `error` face，主题没给就退回红色。"
-  (or (ignore-errors (theme:face-ink :error :foreground nil))
+  (or (with-noted-errors () (theme:face-ink :error :foreground nil))
       eikonal.clim:+red+))
 
 (defun placeholder-ink ()

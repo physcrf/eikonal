@@ -6,6 +6,16 @@
 ;;; 一次回合
 ;;; ---------------------------------------------------------------------------
 
+(define-condition chat-turn-busy (base:eikonal.error)
+  ((session :initarg :session :reader chat-turn-busy-session))
+  (:report (lambda (condition stream)
+             (declare (ignore condition))
+             (format stream "这个会话已经有一个回合在跑；先等它收尾或打断它。")))
+  (:documentation
+   "A send arrived while the session was :RUNNING.  CHAT-SEND offers
+:RETRY-TURN / :ABANDON-TURN restarts; the default (no handler) keeps the old
+behaviour of returning NIL so the GUI can keep the input text."))
+
 (defun chat-seconds-since (started-at)
   "从 STARTED-AT（GET-INTERNAL-REAL-TIME 的读数）到现在的秒数，浮点。"
   (/ (float (- (get-internal-real-time) started-at) 1.0d0)
@@ -219,7 +229,17 @@ NIL，也就是**不起**（照 dsh web：卡住的请求交给传输层的 stre
     (if prompt
         (chat-finish-turn session prompt :context context :label label
                                           :on-message on-message)
-        '())))
+        ;; 回合忙不是「静默返回 NIL」：边界上给两个可枚举恢复项，命令/agent 侧可以
+        ;; 选择重试或放弃；没有 handler 时和以前一样返回空表。
+        (restart-case
+            (progn (signal 'chat-turn-busy :session session) '())
+          (:retry-turn ()
+            :report "等当前回合收尾后重试这条消息"
+            (chat-send session prompt :context context :label label
+                                    :on-message on-message))
+          (:abandon-turn ()
+            :report "放弃这条消息"
+            '())))))
 
 (defun chat-interrupt-turn (session)
   "请后端打断 SESSION 当前那个回合，返回「请求是否送出去了」。

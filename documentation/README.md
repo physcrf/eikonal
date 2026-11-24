@@ -84,9 +84,9 @@
 
 ### 当前任务
 
-**LR1（design，队列；下一个窗口是 ER1）**：Lisp 评价后的 P1–P5 还债计划（错误恢复 /
-包边界 / GUI 拆分 / document 不变量 / 小账）。见
-[tasks/LR1-lisp-review-backlog.md](tasks/LR1-lisp-review-backlog.md)。
+**LR1（design，队列；下一个窗口是 PB1）**：Lisp 评价后的 P1–P5 还债计划（错误恢复 /
+包边界 / GUI 拆分 / document 不变量 / 小账）。ER1 已归档（2026-11-24），见
+[archive/2026-11-ER1-error-recovery.md](archive/2026-11-ER1-error-recovery.md)。
 
 **EF1（已归档，2026-11-24）**：`.eikon` v1 —— 真 reader、页头 `requires`、操作符
 白名单、运行时占位；`check-eikon-format` 39 项，见

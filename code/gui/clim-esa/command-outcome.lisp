@@ -85,7 +85,7 @@
 (defun command-condition-code (condition)
   "条件 → 稳定错误码（agent 与门禁只认码，不解析人类可读的 message）。"
   (cond
-    ((ignore-errors (typep condition 'eikonal.clim:abort-gesture)) "CANCELLED")
+    ((with-noted-errors () (typep condition 'eikonal.clim:abort-gesture)) "CANCELLED")
     ((typep condition 'eikonal.base:document-operation-not-allowed)
      "OPERATION_NOT_ALLOWED")
     ((typep condition 'eikonal.base:document-operation-unsupported)
@@ -98,7 +98,7 @@
 只收**关键字命名**的：那是本项目 restart 的约定（refoundation §3.4 的 5 条），
 CLIM 自己的 ABORT / CONTINUE 之类不是业务恢复项。"
   (loop for restart in (compute-restarts condition)
-        for name = (ignore-errors (restart-name restart))
+        for name = (with-noted-errors () (restart-name restart))
         when (keywordp name)
           collect (list :name name :label (princ-to-string restart))))
 
@@ -121,7 +121,7 @@ CLIM 自己的 ABORT / CONTINUE 之类不是业务恢复项。"
                          (or (command-outcome-message outcome) "未知错误")
                          names)))
     (when (and frame (typep frame 'eikonal))
-      (let ((answer (ignore-errors
+      (let ((answer (with-noted-errors ()
                      (read-minibuffer-line
                       (eikonal.clim:frame-standard-input frame) prompt))))
         (when (and answer (plusp (length answer)))
@@ -158,7 +158,7 @@ CLIM 自己的 ABORT / CONTINUE 之类不是业务恢复项。"
 (defun record-command-failure (outcome condition)
   "把 CONDITION 填进 OUTCOME；可在 handler-bind 里调用（restart 还活着）。"
   (setf (command-outcome-status outcome)
-        (if (ignore-errors (typep condition 'eikonal.clim:abort-gesture))
+        (if (with-noted-errors () (typep condition 'eikonal.clim:abort-gesture))
             :cancelled
             :failed)
         (command-outcome-condition outcome) condition

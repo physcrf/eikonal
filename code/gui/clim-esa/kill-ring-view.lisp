@@ -111,7 +111,7 @@
 
 (defun kill-ring-window-live-p (frame)
   (and frame
-       (member (ignore-errors (eikonal.clim:frame-state frame))
+       (member (with-noted-errors () (eikonal.clim:frame-state frame))
                '(:enabled :shrunk))))
 
 (defun show-kill-ring-window ()
@@ -119,8 +119,8 @@
   (let ((frame *kill-ring-window*))
     (if (kill-ring-window-live-p frame)
         (progn
-          (ignore-errors (eikonal.clim:raise-frame frame))
-          (ignore-errors
+          (with-noted-errors () (eikonal.clim:raise-frame frame))
+          (with-noted-errors ()
            (eikonal.clim:redisplay-frame-pane
             frame (document-window-document-pane frame) :force-p t))
           frame)
@@ -138,7 +138,7 @@
 不能拿它来 SHOW-BUFFER。先找 eikonal frame，再退回最近接管的聊天窗口。"
   (let* ((frame eikonal.clim:*application-frame*)
          (manager (and frame
-                       (ignore-errors (eikonal.clim:frame-manager frame)))))
+                       (with-noted-errors () (eikonal.clim:frame-manager frame)))))
     (or (and (typep frame 'eikonal) frame)
         (and manager
              (find-if (lambda (candidate)
@@ -154,7 +154,7 @@ kill 当时的行/列并重画。"
          (path (base:kill-ring-origin-path origin)))
     (unless (and buffer frame (member buffer (frame:buffers frame)))
       (when (and path frame)
-        (let ((object (ignore-errors (open-path (namestring path)))))
+        (let ((object (with-noted-errors () (open-path (namestring path)))))
           (when object
             (setf buffer (find-buffer-for-object object frame))))))
     (cond
@@ -170,7 +170,7 @@ kill 当时的行/列并重画。"
        (let ((line (base:kill-ring-origin-start-line origin))
              (column (base:kill-ring-origin-start-column origin)))
          (when line
-           (ignore-errors
+           (with-noted-errors ()
             (edit:move-cursor-to-line (edit:point buffer) line (or column 0)))))
        (refresh-current-pane frame)
        (mini:display-message "来源：~a"

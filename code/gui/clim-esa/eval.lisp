@@ -329,7 +329,8 @@ The agent defaults to :CHILD; human callers default to :WORKER.  A requested
         ;; 卡在 minibuffer 上等一个按键。
         (*eval-debugger-p* (and (not (eq caller :agent)) *eval-debugger-p*)))
    (let ((thread (or thread (if (eq caller :agent) :child :worker))))
-    (case thread
+    (restart-case
+        (case thread
       (:worker
        (%eval-form-now form check source package restart))
       (:frame
@@ -366,7 +367,15 @@ The agent defaults to :CHILD; human callers default to :WORKER.  A requested
       (otherwise
        (%eval-failure (make-condition 'eval-denied
                                       :reason (format nil "unknown eval thread ~s" thread))
-                      :form form :source source))))))
+                      :form form :source source)))
+      (:eval-in-child ()
+        :report "改在 child 镜像里重试"
+        (eval-in-child form :source source :package package
+                            :profile profile :timeout timeout :restart restart))
+      (:abort-eval ()
+        :report "取消这次 eval"
+        (%eval-failure (make-condition 'eval-denied :reason "aborted by restart")
+                       :form form :source source))))))
 
 (defun eval-string (string &key (source :tool) (caller :human)
                                (package *package*) (readtable *readtable*)

@@ -122,6 +122,7 @@
    #:chat-append
    #:chat-append-message
    #:chat-send
+   #:chat-turn-busy
    ;; 一次回合的两半：界面拿它们把「记下用户那条」与「跑后端」分到不同线程上（见 GUI 层）。
    #:chat-begin-turn
    #:chat-finish-turn

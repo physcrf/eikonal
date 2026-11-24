@@ -4,7 +4,7 @@
 
 (defun chat-transcript-cursor-ink ()
   "聊天窗格光标的底色：优先主题的 `cursor' face，取不到才用旧常量。"
-  (or (ignore-errors (theme:face-ink :cursor :background nil))
+  (or (with-noted-errors () (theme:face-ink :cursor :background nil))
       +chat-transcript-cursor-ink+))
 
 (defparameter +chat-fold-ink+ (eikonal.clim:make-gray-color 0.50)
@@ -17,7 +17,7 @@
 
 (defun chat-fold-ink ()
   "折叠摘要/过程行的墨色：优先主题的 `shadow' face。"
-  (or (ignore-errors (theme:face-ink :shadow :foreground nil))
+  (or (with-noted-errors () (theme:face-ink :shadow :foreground nil))
       +chat-fold-ink+))
 
 (defun chat-error-ink ()
@@ -58,7 +58,7 @@
 
 (defun chat-string-width (stream string)
   "STRING 在 STREAM 上有多宽（像素）。量不到按 0 算。"
-  (or (ignore-errors (eikonal.clim:stream-string-width stream string)) 0))
+  (or (with-noted-errors () (eikonal.clim:stream-string-width stream string)) 0))
 
 (defun chat-reasoning-effort-label (effort)
   "把后端报的思考强度写成中文标签；不认识就原样显示。"
@@ -116,10 +116,10 @@ status 窗格比顶层 sheet（就是窗口）宽 **48 像素**（实测 sheet 1
 量不到（不是流窗格、算不出窗格左边距）就把 PAGE 原样给它 —— 老样子总比不画好。"
   (unless page
     (return-from chat-visible-line-width nil))
-  (let* ((frame (ignore-errors (eikonal.clim:pane-frame stream)))
-         (top (and frame (ignore-errors
+  (let* ((frame (with-noted-errors () (eikonal.clim:pane-frame stream)))
+         (top (and frame (with-noted-errors ()
                           (eikonal.clim:frame-top-level-sheet frame))))
-         (x (ignore-errors
+         (x (with-noted-errors ()
              (round (nth-value
                      0
                      (eikonal.clim:transform-position
@@ -147,7 +147,7 @@ status 窗格比顶层 sheet（就是窗口）宽 **48 像素**（实测 sheet 1
 (defun chat-info-title (session)
   "info 行上「哪条对话」那一段：标题；空对话（没有用户消息）就不占地方。"
   (when session
-    (let ((title (with-noted-errors ("chat-info-title:355")
+    (let ((title (with-noted-errors ()
                    (eikonal.chat:chat-session-display-title session))))
       (and title
            (not (string= title "（空对话）"))
@@ -169,12 +169,12 @@ echo 后端）就只写目录。
   (let* ((directory (chat-session-label session))
          (model (chat-header-model-name session))
          (title (chat-info-title session))
-         (page (ignore-errors (eikonal.clim.extensions:stream-line-width stream))))
+         (page (with-noted-errors () (eikonal.clim.extensions:stream-line-width stream))))
     (let ((room0 (chat-visible-line-width stream page)))
       (if (null room0)
           ;; 量不到宽度（不是流窗格）：照老样子拼一行就是了。
           (format nil "~{~a~^  ~}" (remove nil (list directory title model)))
-          (let* ((space (or (ignore-errors
+          (let* ((space (or (with-noted-errors ()
                              (eikonal.clim:stream-character-width stream #\Space))
                             0))
                  ;; 留一格保险：折行是按 PAGE 判的，算到刚好会擦边折出去。

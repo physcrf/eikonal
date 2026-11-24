@@ -243,9 +243,9 @@ APNG 是 60 帧、每帧 1/20 秒、3 秒一轮，所以帧号就是「过了几
          (running (and session (eq (eikonal.chat:chat-session-state session) :running)
                        (not (eikonal.chat:chat-session-interrupt-requested-p session))))
          (stats-p (and session (not running) (not hint-p)))
-         (page (with-noted-errors ("display-chat-status:246")
+         (page (with-noted-errors ()
                  (eikonal.clim.extensions:stream-line-width pane)))
-         (right (with-noted-errors ("display-chat-status:248") (eikonal.clim:stream-text-margin pane)))
+         (right (with-noted-errors () (eikonal.clim:stream-text-margin pane)))
          (left (and page right (- right page)))
          ;; 跑着时整块（鲸鱼 + 字）对齐到对话区正文的左沿（+CHAT-TRANSCRIPT-SIDE-MARGIN+）：
          ;; 状态窗格自己的页区左沿只有 5 像素，不对齐的话鲸鱼会比上面的正文探出 11 像素。
@@ -293,7 +293,7 @@ APNG 是 60 帧、每帧 1/20 秒、3 秒一轮，所以帧号就是「过了几
           (format pane "~a" text)))
     (unless (or (chat-transcript-scrolled-up-p frame) running stats-p)
       (let* ((arrow "↑")
-             (arrow-width (or (with-noted-errors ("display-chat-status:296")
+             (arrow-width (or (with-noted-errors ()
                                 (eikonal.clim:stream-string-width pane arrow))
                               0))
              (x (nth-value 0 (eikonal.clim:stream-cursor-position pane))))
@@ -307,14 +307,14 @@ APNG 是 60 帧、每帧 1/20 秒、3 秒一轮，所以帧号就是「过了几
                       (+ x (eikonal.clim:stream-character-width pane #\Space)
                          arrow-width))))))
     (when (chat-transcript-scrolled-up-p frame)
-      (let* ((space (or (with-noted-errors ("display-chat-status:310")
+      (let* ((space (or (with-noted-errors ()
                          (eikonal.clim:stream-character-width pane #\Space))
                         0))
              (arrow "↓")
-             (arrow-width (or (with-noted-errors ("display-chat-status:314")
+             (arrow-width (or (with-noted-errors ()
                                (eikonal.clim:stream-string-width pane arrow))
                               0))
-             (text-width (or (with-noted-errors ("display-chat-status:317")
+             (text-width (or (with-noted-errors ()
                               (eikonal.clim:stream-string-width pane text))
                              0))
              (available (and page (- page text-offset text-width arrow-width)))
@@ -332,7 +332,7 @@ APNG 是 60 帧、每帧 1/20 秒、3 秒一轮，所以帧号就是「过了几
 (defun chat-status-pane-height (pane)
   "状态行现在多高（像素）；量不出来给 NIL。布局一变它就变，见 REFRESH-CHAT-STATUS。"
   (and pane
-       (with-noted-errors ("chat-status-pane-height:335") (round (eikonal.clim:bounding-rectangle-height pane)))))
+       (with-noted-errors () (round (eikonal.clim:bounding-rectangle-height pane)))))
 
 (defun refresh-chat-status (frame)
   "让底下那行状态重画一次（回合跑着时每 0.25 秒调一次，见 START-CHAT-CLOCK）。
@@ -430,12 +430,12 @@ DOCUMENT 里「底边只画整行」那段，那里才是修这条线的地方�
 
 FULL 为真时排**整段重放**那条（COM-CHAT-REFRESH-ALL）；缺省排能增量续画尾巴的那条
 （COM-CHAT-REFRESH，见 REFRESH-CHAT-TRANSCRIPT-LIVE）。"
-  (with-noted-errors ("queue-chat-refresh:432")
+  (with-noted-errors ()
    (eikonal.clim:execute-frame-command frame
                                        (if full
                                            '(com-chat-refresh-all)
                                            '(com-chat-refresh))))
-  (with-noted-errors ("queue-chat-refresh:437") (eikonal.clim:execute-frame-command frame '(com-chat-refresh-status)))
+  (with-noted-errors () (eikonal.clim:execute-frame-command frame '(com-chat-refresh-status)))
   frame)
 
 ;;; 折叠行上那句总结生成好了：请 frame 线程把面板重画一次（把本机预览换成模型那句）。
@@ -448,7 +448,7 @@ FULL 为真时排**整段重放**那条（COM-CHAT-REFRESH-ALL）；缺省排能
  (lambda (context message summary)
    (declare (ignore message summary))
    (when context
-     (with-noted-errors ("queue-chat-refresh:450") (queue-chat-refresh context :full t)))))
+     (with-noted-errors () (queue-chat-refresh context :full t)))))
 
 (defparameter +chat-clock-interval+ 0.25
   "那一拍里「字」多久走一格（秒）。
@@ -479,7 +479,7 @@ ANIMATE-CHAT-STATUS-WHALE）；实时槽只在长度变了的那一拍排重画�
               (setf (frame-chat-refresh-queued frame) t)
               t))))
     (when first
-      (with-noted-errors ("queue-chat-live-refresh:481")
+      (with-noted-errors ()
        (eikonal.clim:execute-frame-command frame '(com-chat-refresh-live))))))
 
 (eikonal.chat:chat-register-live-updated-hook
@@ -513,7 +513,7 @@ ANIMATE-CHAT-STATUS-WHALE）；实时槽只在长度变了的那一拍排重画�
                               (eq (eikonal.chat:chat-session-state session) :running))
                    do (sleep +chat-whale-clock-interval+)
                       ;; 鲸鱼每一拍都推一帧；只有 frame 线程能碰输出记录，所以排成命令。
-                      (with-noted-errors ("start-chat-clock:515")
+                      (with-noted-errors ()
                        (eikonal.clim:execute-frame-command
                         frame '(com-chat-animate-whale)))
                       ;; 实时正文**每一拍都看**：流式分片只追加，长度变了就是有新字。
@@ -525,12 +525,12 @@ ANIMATE-CHAT-STATUS-WHALE）；实时槽只在长度变了的那一拍排重画�
                           (setf (frame-chat-live-reasoning-seen frame) live)
                           (queue-chat-live-refresh frame)))
                       (when (zerop (mod tick status-every))
-                        (with-noted-errors ("start-chat-clock:527")
+                        (with-noted-errors ()
                          (eikonal.clim:execute-frame-command
                           frame '(com-chat-refresh-status)))))
              ;; 只让当前代次补最后一拍，避免旧线程覆盖新回合的状态。
              (when (eq token (frame-chat-clock-token frame))
-               (with-noted-errors ("start-chat-clock:532")
+               (with-noted-errors ()
                 (eikonal.clim:execute-frame-command frame '(com-chat-refresh-status)))
                (setf (frame-chat-live-reasoning-seen frame) nil
                      (frame-chat-clock-thread frame) nil)))
@@ -573,7 +573,7 @@ ANIMATE-CHAT-STATUS-WHALE）；实时槽只在长度变了的那一拍排重画�
                 (eikonal.base:view-state-selection state)))
       (format out "窗格宽 ~a，滚动 ~a，行数 ~a~%"
               (document-surface-wrap-width pane)
-              (with-noted-errors ("chat-write-layout-dump:575")
+              (with-noted-errors ()
                 (eikonal.base:view-state-scroll
                  (eikonal.base:session-view-state session)))
               (length (eikonal.typesetting:layout-lines layout)))

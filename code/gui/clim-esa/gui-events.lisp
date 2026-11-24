@@ -51,8 +51,8 @@ EVAL-LOG。"
   (layout-after-change frame)
   ;; 初始化文件里可能已经 (load-theme ...)；EIKONAL_THEME 也要在开窗前读。把当前主题
   ;; 落到刚布好的窗格上，深色主题从第一帧起就是深底。
-  (ignore-errors (apply-theme-to-frame frame))
-  (let ((pane (ignore-errors (eikonal.clim:find-pane-named frame 'stuff))))
+  (with-noted-errors () (apply-theme-to-frame frame))
+  (let ((pane (with-noted-errors () (eikonal.clim:find-pane-named frame 'stuff))))
     (when (and (typep pane 'document-surface-pane)
                (not (frame-main-surface-pane frame)))
       (setf (frame-main-surface-pane frame) pane

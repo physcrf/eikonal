@@ -158,7 +158,7 @@ ICON 给 `:READ-ONLY' / `:WORKSPACE-WRITE' / `:DANGER-FULL-ACCESS' 时画 dsh we
 ;;; ---------------------------------------------------------------------------
 
 (defun ai-status-text-width (pane text)
-  (or (ignore-errors (eikonal.clim:stream-string-width pane text))
+  (or (with-noted-errors () (eikonal.clim:stream-string-width pane text))
       (* (length text) (round (* 0.5 *font-size*)))))
 
 (defun ai-status-draw-shield (pane x y size ink)
@@ -250,7 +250,7 @@ ICON 给 `:READ-ONLY' / `:WORKSPACE-WRITE' / `:DANGER-FULL-ACCESS' 时画 dsh we
 
 (defun ai-status-muted-ink (fallback)
   "顶栏次要文字/分隔线：优先主题的 `shadow' face。"
-  (or (ignore-errors (theme:face-ink :shadow :foreground nil))
+  (or (with-noted-errors () (theme:face-ink :shadow :foreground nil))
       fallback))
 
 (defun ai-status-draw-pieces (pane pieces x y)
@@ -359,13 +359,13 @@ ICON 给 `:READ-ONLY' / `:WORKSPACE-WRITE' / `:DANGER-FULL-ACCESS' 时画 dsh we
 的模型/思考强度；编辑区收着、面板铺满整幅时再把模式带上。权限那一段在两种布局里都画
 （用户 2026-10-25 要在顶上看到它）。运行状态在哪种布局里都不画：面板底下那行已经写着
 「深度求索中，用时 N 秒」（用户 2026-10-26）。"
-  (let* ((width (ignore-errors (round (eikonal.clim:bounding-rectangle-width pane))))
-         (height (ignore-errors (round (eikonal.clim:bounding-rectangle-height pane))))
+  (let* ((width (with-noted-errors () (round (eikonal.clim:bounding-rectangle-width pane))))
+         (height (with-noted-errors () (round (eikonal.clim:bounding-rectangle-height pane))))
          (width (or width 800))
          ;; 窗格比实际窗口宽时（离屏抓图 / 窗口管理器给的实际尺寸比布局常量小），
          ;; 右边那一组按**实际窗口**的右缘对齐，别画到窗口外面去。
          (width (min width
-                     (or (ignore-errors (nth-value 0 (frame-window-dimensions frame)))
+                     (or (with-noted-errors () (nth-value 0 (frame-window-dimensions frame)))
                          width)))
          (height (or height +ai-status-bar-height+))
          (y (floor height 2))
@@ -413,7 +413,7 @@ ICON 给 `:READ-ONLY' / `:WORKSPACE-WRITE' / `:DANGER-FULL-ACCESS' 时画 dsh we
 (defclass ai-status-tick-event (eikonal.clim:timer-event) ())
 
 (defun schedule-ai-status-tick (frame)
-  (ignore-errors
+  (with-noted-errors ()
     (eikonal.clim.extensions:schedule-event
      (eikonal.clim:frame-top-level-sheet frame)
      (make-instance 'ai-status-tick-event
@@ -427,13 +427,13 @@ ICON 给 `:READ-ONLY' / `:WORKSPACE-WRITE' / `:DANGER-FULL-ACCESS' 时画 dsh we
 所以任务条这一遍只用缓存：内容变了才重画卡片（见 REFRESH-CHAT-TASK-BAR）。"
   (let ((bar (and (typep frame 'eikonal) (frame-ai-status-bar frame))))
     (when (and bar (eikonal.clim:sheet-grafted-p bar))
-      (ignore-errors (eikonal.clim:redisplay-frame-pane frame bar))))
-  (with-noted-errors ("refresh-ai-status-bar:452") (refresh-chat-task-bar frame)))
+      (with-noted-errors () (eikonal.clim:redisplay-frame-pane frame bar))))
+  (with-noted-errors () (refresh-chat-task-bar frame)))
 
 (defmethod eikonal.clim:handle-event ((sheet eikonal.clim:sheet)
                                       (event ai-status-tick-event))
   (declare (ignore event))
-  (let ((frame (ignore-errors (eikonal.clim:pane-frame sheet))))
+  (let ((frame (with-noted-errors () (eikonal.clim:pane-frame sheet))))
     (when (typep frame 'eikonal)
       (refresh-ai-status-bar frame)
       (schedule-ai-status-tick frame))))

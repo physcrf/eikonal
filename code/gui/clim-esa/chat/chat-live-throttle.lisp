@@ -17,18 +17,18 @@
 
 (defun chat-pending-input-p (frame)
   "FRAME 的事件队列里还有没处理的输入（键/指针）吗。"
-  (let ((queue (with-noted-errors ("chat-pending-input-p:queue")
+  (let ((queue (with-noted-errors ()
                   (eikonal.clim:sheet-event-queue
                    (eikonal.clim:frame-top-level-sheet frame)))))
     (and queue
-         (not (null (with-noted-errors ("chat-pending-input-p:head")
+         (not (null (with-noted-errors ()
                        (eikonal.clim.internals::queue-head queue)))))))
 
 (defun %chat-live-refresh-defer (frame seconds state)
   "把补拍排上（只排一次），返回 NIL —— 这一帧不画。"
   (unless (and state (cdr state))
     (when state (setf (cdr state) t))
-    (with-noted-errors ("chat-live-refresh-due-p:183")
+    (with-noted-errors ()
       (eikonal.clim.extensions:schedule-event
        (eikonal.clim:frame-top-level-sheet frame)
        (make-instance 'chat-live-refresh-tick-event

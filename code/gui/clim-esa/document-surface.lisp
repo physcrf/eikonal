@@ -211,9 +211,9 @@ surface。只按 CURRENT-WINDOW 找会漏掉对话区：焦点在对话区时 PR
   (let* ((frame (and (boundp 'eikonal.clim:*application-frame*)
                      eikonal.clim:*application-frame*))
          (focus-pane (and (typep frame 'eikonal)
-                          (ignore-errors (document-surface-focus-pane frame))))
-         (window (ignore-errors (frame:current-window)))
-         (view (and window (ignore-errors (eikonal.clim:stream-default-view window))))
+                          (with-noted-errors () (document-surface-focus-pane frame))))
+         (window (with-noted-errors () (frame:current-window)))
+         (view (and window (with-noted-errors () (eikonal.clim:stream-default-view window))))
          (window-session (and view (base:view-document-session view))))
     (or (and focus-pane (document-surface-session focus-pane))
         window-session
@@ -247,7 +247,7 @@ surface。只按 CURRENT-WINDOW 找会漏掉对话区：焦点在对话区时 PR
   (%document-surface-session-editable-p (document-surface-session pane)))
 
 (defun document-surface-wrap-width (pane)
-  (let ((width (ignore-errors
+  (let ((width (with-noted-errors ()
                  (round (eikonal.clim:bounding-rectangle-width pane)))))
     (and width
          (> width (* 2 +document-surface-inset+))

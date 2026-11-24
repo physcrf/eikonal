@@ -152,7 +152,7 @@ NIL` 把整列从窗格树上摘掉）之后，任何「刷新输入框/对话�
                            ;; 撤销条目）；出错不回滚，交给 document 的 undo（与旧行为一致）。
                            (labels ((run-command ()
                                       (setf command-value (call-next-method))))
-                             (let ((buffer (ignore-errors (current-buffer))))
+                             (let ((buffer (with-noted-errors () (current-buffer))))
                                (cond
                                  ((null buffer) (run-command))
                                  ;; 撤销/重做自己重放编辑，不能再包事务（否则反向编辑会被记进
@@ -178,7 +178,7 @@ NIL` 把整列从窗格树上摘掉）之后，任何「刷新输入框/对话�
                                      ;; 结果 top transaction 的 owner 是 NIL，C-_ 的
                                      ;; SESSION-UNDO 会拒绝（用户 2026-11-24：
                                      ;; “不能在打开的 document 事务进行”）。
-                                     :owner (ignore-errors (current-document-session))
+                                     :owner (with-noted-errors () (current-document-session))
                                      :amalgamate (undo-amalgamating-command-p command)
                                      :commit-on-error t))))))
                            ;; 这里大概是错的：可能所有窗口都该照顾到，不只是当前那个。
@@ -212,7 +212,7 @@ NIL` 把整列从窗格树上摘掉）之后，任何「刷新输入框/对话�
           (unless (or (eikonal.editor.base::kill-command-p name)
                       (eq name 'eikonal.editor.base::com-append-next-kill))
             (setf base:*kill-ring-append-next* nil))
-          (ignore-errors
+          (with-noted-errors ()
             (base:run-hook base:after-command-hook name frame)))
         ;; 键盘/脚本没有外部结果对象：把这条命令的结果留在 frame 上，供自省/审计读。
         ;; 帧交接命令（agent 的 COM-EDITOR-BRIDGE-READ）跳过，别把里面那条盖掉。

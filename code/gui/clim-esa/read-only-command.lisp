@@ -49,7 +49,7 @@
          ;; 解除只读仍停在 document-surface-table，按键一个都进不来（2026-11-22）。
          (let ((pane (document-surface-pane-of-frame frame)))
            (when (and pane (eikonal.clim:sheet-grafted-p pane))
-             (with-noted-errors ("toggle-read-only:sync-command-table")
+             (with-noted-errors ()
                (document-surface-sync-command-table frame))))
          (mini:display-message "~a：~:[可写~;只读~]"
                                (or (base:document-pathname document)
@@ -61,7 +61,7 @@
       (buffer
        (base:toggle-minor-mode buffer base:read-only-mode)
        (mini:display-message "~a：~:[可写~;只读~]"
-                             (or (ignore-errors (utils:name buffer)) "缓冲区")
+                             (or (with-noted-errors () (utils:name buffer)) "缓冲区")
                              (base:buffer-read-only-p buffer)))
       (t
        (mini:display-message "没有当前页面。")))))

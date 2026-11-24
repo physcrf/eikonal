@@ -65,12 +65,12 @@
 :REVISION is DOCUMENT-REVISION: every content edit bumps it, so the agent can
 pass it back as EDITOR-EDIT's expect_revision instead of re-reading the text.
 "
-  (let ((path (ignore-errors (buffer-filepath buffer))))
-    (list :name (ignore-errors (utils:name buffer))
+  (let ((path (with-noted-errors () (buffer-filepath buffer))))
+    (list :name (with-noted-errors () (utils:name buffer))
           :path (and path (namestring path))
-          :modified (ignore-errors (base:buffer-modified-p buffer))
-          :format (ignore-errors (base:buffer-file-format buffer))
-          :revision (ignore-errors
+          :modified (with-noted-errors () (base:buffer-modified-p buffer))
+          :format (with-noted-errors () (base:buffer-file-format buffer))
+          :revision (with-noted-errors ()
                       (eikonal.document:document-revision buffer))
           :current (eq buffer (editor-page-buffer frame)))))
 
@@ -78,12 +78,12 @@ pass it back as EDITOR-EDIT's expect_revision instead of re-reading the text.
   "The open buffer named DESIGNATOR (name first, then file path), or NIL."
   (let ((buffers (remove (frame-chat-input-buffer frame) (frame:buffers frame))))
     (or (find designator buffers
-              :key (lambda (buffer) (ignore-errors (utils:name buffer)))
+              :key (lambda (buffer) (with-noted-errors () (utils:name buffer)))
               :test #'equal)
         (find (namestring (uiop:ensure-pathname designator))
               buffers
               :key (lambda (buffer)
-                     (let ((path (ignore-errors (buffer-filepath buffer))))
+                     (let ((path (with-noted-errors () (buffer-filepath buffer))))
                        (and path (namestring path))))
               :test #'equal))))
 

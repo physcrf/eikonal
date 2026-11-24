@@ -35,7 +35,7 @@
 
 (defun chat-transcript-selection-ink ()
   "聊天选区底色：优先主题的 `region' face。"
-  (or (with-noted-errors ("chat-transcript-selection-ink:34") (theme:face-ink :region :background nil))
+  (or (with-noted-errors () (theme:face-ink :region :background nil))
       +chat-transcript-selection-ink+))
 
 ;;; ---------------------------------------------------------------------------
@@ -92,7 +92,7 @@
               (let* ((session (document-surface-session pane))
                      (document (and session (base:session-document session))))
                 (when document
-                  (with-noted-errors ("chat-transcript-buffer-focus:79")
+                  (with-noted-errors ()
                     (document-surface-set-caret
                      pane (eikonal.document:document-end-position document))))))
             (document-surface-ensure-caret-visible pane)))
@@ -148,9 +148,9 @@ FOLLOW 为真时回到最新一条，并重新打开跟底。FULL 为真时先�
   (when full
     (setf (frame-chat-transcript-document frame) nil
           (frame-chat-transcript-document-session frame) nil))
-  (with-noted-errors ("refresh-chat-transcript:111") (maybe-enable-chat-transcript-surface frame))
+  (with-noted-errors () (maybe-enable-chat-transcript-surface frame))
   ;; 表面 document 原地更新、session 不换（CH1-D），所以这里不用再抢在同步前记末尾。
-  (with-noted-errors ("refresh-chat-transcript:113") (update-chat-transcript-buffer frame))
+  (with-noted-errors () (update-chat-transcript-buffer frame))
   (let ((pane (chat-surface-pane frame)))
     (when pane
       (when follow
@@ -161,7 +161,7 @@ FOLLOW 为真时回到最新一条，并重新打开跟底。FULL 为真时先�
         ;; 代码块只画第一行、其余留白就是这种残影（用户 2026-11-11 截图）。
         (when full
           (document-surface-repaint-rect pane (eikonal.clim:sheet-region pane))))
-      (with-noted-errors ("refresh-chat-transcript:120") (refresh-ai-status-bar frame))))
+      (with-noted-errors () (refresh-ai-status-bar frame))))
   frame)
 
 (defun refresh-chat-buffer-pane (frame &key follow)
@@ -218,7 +218,7 @@ frame 线程占满，普通字符输入也在重排后面排队。编辑区优�
 (defun chat-caret-busy-p (frame)
   "FRAME 上是不是刚有人编辑或移过光标（任何 surface，见 `CHAT-INPUT-AFTER-EDIT` 与
 `DOCUMENT-SURFACE-CARET-MOVED` 的默认方法）。"
-  (let ((at (with-noted-errors ("chat-caret-busy-p:148") (frame-chat-caret-activity-at frame))))
+  (let ((at (with-noted-errors () (frame-chat-caret-activity-at frame))))
     (and at
          (plusp at)
          (< (- (get-internal-real-time) at)
@@ -246,7 +246,7 @@ frame 线程占满，普通字符输入也在重排后面排队。编辑区优�
 (defun chat-live-refresh-interval (frame)
   "FRAME 现在该用的流式刷新间隔（秒），见 `CHAT-LIVE-REFRESH-INTERVAL-FOR-FOCUS`。"
   (chat-live-refresh-interval-for-focus
-   (with-noted-errors ("chat-live-refresh-interval:164") (focus-target-kind (focus-target frame)))
+   (with-noted-errors () (focus-target-kind (focus-target frame)))
    (chat-caret-busy-p frame)
    (chat-live-refresh-duration frame)))
 
@@ -313,13 +313,13 @@ frame 线程占满，普通字符输入也在重排后面排队。编辑区优�
 (defmethod eikonal.clim:handle-event ((sheet eikonal.clim:sheet)
                                       (event chat-live-refresh-tick-event))
   (declare (ignore event))
-  (let ((frame (with-noted-errors ("eikonal.clim:handle-event:218") (eikonal.clim:pane-frame sheet))))
+  (let ((frame (with-noted-errors () (eikonal.clim:pane-frame sheet))))
     (when (typep frame 'eikonal)
       ;; M-x 正在读命令名：补拍也得等它读完 —— 否则这一帧正好把提示刷掉
       ;; （用户 2026-11-03 报「点开就被刷走」）。
       (when (and (boundp '*reading-extended-command*) *reading-extended-command*)
         (return-from eikonal.clim:handle-event nil))
-      (with-noted-errors ("eikonal.clim:handle-event:224") (chat-live-refresh-tick frame)))))
+      (with-noted-errors () (chat-live-refresh-tick frame)))))
 
 (defun refresh-chat-transcript-live (frame)
   "新内容到了：重画聊天 surface（跟底由调用方决定），**限流**到
@@ -363,9 +363,9 @@ frame 线程占满，普通字符输入也在重排后面排队。编辑区优�
          (old (document-surface-hover-action pane)))
     (unless (equal key old)
       (setf (document-surface-hover-action pane) key)
-      (let ((frame (with-noted-errors ("eikonal.clim:handle-event:279") (eikonal.clim:pane-frame pane))))
+      (let ((frame (with-noted-errors () (eikonal.clim:pane-frame pane))))
         (when frame
-          (with-noted-errors ("eikonal.clim:handle-event:281")
+          (with-noted-errors ()
            (eikonal.clim:redisplay-frame-pane frame pane :force-p t)))))))
 
 (defmethod eikonal.clim:handle-event :after
@@ -391,9 +391,9 @@ frame 线程占满，普通字符输入也在重排后面排队。编辑区优�
       (setf (focus-target frame) :transcript)
       (let ((input (frame-chat-input frame)))
         (when input
-          (with-noted-errors ("eikonal.clim:handle-event:307")
+          (with-noted-errors ()
            (eikonal.clim:redisplay-frame-pane frame input :force-p t))))
-      (with-noted-errors ("eikonal.clim:handle-event:309")
+      (with-noted-errors ()
        (eikonal.clim:redisplay-frame-pane frame pane :force-p t))))
   (let ((text (getf pressed :copy)))
     (when text
