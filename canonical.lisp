@@ -68,11 +68,32 @@
                              (list key (canonical-shape-value value)))))
     result))
 
+(defun canonical-unescape-table-text (text)
+  "表格行列的纯文本比较时去掉 Markdown 反斜杠转义（`\*` 与 `*` 同义）。"
+  (with-output-to-string (out)
+    (loop with index = 0
+          while (< index (length text))
+          for character = (char text index)
+          do (if (and (char= character #\\) 
+                      (< (1+ index) (length text))
+                      (member (char text (1+ index))
+                              '(#\* #\_ #\` #\| #\[ #\] #\# #\+ #\- #\. #\!)))
+                 (progn (write-char (char text (1+ index)) out)
+                        (incf index 2))
+                 (progn (write-char character out)
+                        (incf index))))))
+
 (defun canonical-shape-block (block)
   (let ((shape (canonical-shape-plist block)))
     ;; bullet 的 +/*/- 只是写法；规范 writer 统一成 -。
     (when (eq (getf shape :kind) :bullet)
       (setf (getf shape :marker) "-"))
+    ;; 表格行列是转义后的纯文本；`\*` 与 `*` 语义相同。
+    (when (eq (getf shape :kind) :table)
+      (setf (getf shape :rows)
+            (mapcar (lambda (row)
+                      (mapcar #'canonical-unescape-table-text row))
+                    (getf shape :rows))))
     ;; 文件末尾的空代码行会被 canonical 输出裁掉。
     (when (and (eq (getf shape :kind) :indented-code)
                (listp (getf shape :text)))
