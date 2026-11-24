@@ -19,8 +19,7 @@ markdown 包，聊天侧的 Markdown 解析/序列化也已迁入本仓。
 | `markdown-nodes.lisp` | 块 → **渲染投影**节点（`markdown-document`，无内容存储、不可反向序列化） |
 | `tree.lisp` | UD1 Stage 2：`:markdown` / `:markdown-tree` codec —— block 节点树（源保真、最小重写） |
 | `view.lisp` | 行分类与行 text style |
-| `mode.lisp` | `markdown-mode`、文件类型、document 能力、预览/规范化/任务命令 |
-| `structure.lisp` | 结构编辑命令（粗体/斜体/代码/标题/列表/引用/围栏/链接/表格结构与对齐） |
+| `mode.lisp` | `markdown-mode`、文件类型、document 能力、预览/规范化/任务命令、树表格命令 |
 | `eikonal.markdown.asd` | ASDF 系统定义 |
 | `eikonal-package.sexp` | 包清单 |
 | `tests/` | 可独立运行的检查脚本 |
@@ -52,16 +51,16 @@ image/math 系统。
 - 模式：`markdown-mode`（lighter `MD`）
 - 文件类型：`md`、`markdown`、`mdown`、`mkd`
 - 命令表：`markdown-table`
-- 表格结构命令：`markdown-table-insert-row-above`、`markdown-table-insert-row-below`、
-  `markdown-table-delete-row`、`markdown-table-insert-column-left`、
-  `markdown-table-insert-column-right`、`markdown-table-delete-column`、
-  `markdown-table-cycle-alignment`
+- 树表格命令（`document-editor` 表）：`com-markdown-tree-insert-row`（`C-c C-i`）、
+  `com-markdown-tree-delete-row`（`C-c C-k`）、`com-markdown-tree-insert-column`
+  （`C-c C-j`）、`com-markdown-tree-delete-column`（`C-c C-m`）、
+  `com-markdown-tree-cycle-align`（`C-c C-a`）
 - 钩子：`markdown-mode-hook`
 - 包级 `:requires`：空；rich-text 是 **ASDF 系统依赖**
 - face：`markdown-*` 由本包 `faces.lisp` 在加载时 `defface`，主题仍可覆盖
 - resolver：图片/公式/链接通过 `eikonal.document:register-inline-resolver` 注册；
   本包只产出语法 payload，不依赖 math/image/link 包
-- `:api-version`：12
+- `:api-version`：13
 
 聊天通过运行时 provider 使用本包：
 
