@@ -305,9 +305,29 @@ pdftex 对照值（display style）：`{1\over2}^2` = 778970/999321/449545；
 遗留：
 
 - P0-A / P0-E 已完成（含 app 的 fence 脚本）。
-- P0-B/C/D、P1、P2 未开始；它们要改的 `input-engine.lisp`、`typed-input.lisp`、
+- P0-B/C/D、P1 未开始；它们要改的 `input-engine.lisp`、`typed-input.lisp`、
   `formula.lisp`、`math-objects.lisp` 当前有未提交的「字面定界符」实验，
   按窗口规则先不动，等那批改动提交或回退后开 MR1b。
+
+### 9.2 MR1d / P2 的第一批（2026-11-24，commits `5715651`、`09fbe11`）
+
+不依赖上述未提交改动的部分：
+
+- `typesetting/render.lisp`：SVG 渲染补 `:cancel-line`、`:wide-char`，并让
+  `:placeholder` 推进宽度——之前 SVG 会丢 cancel 斜线/wide 重音，且占位槽之后
+  的字形整体左移；`typesetting/package.lisp` 导出 `cancel-line-node`。
+  B15 覆盖三种扩展节点。
+- `metrics.lisp`：注释改为「:CHAR 的尺寸经 FORMULA-BOX-* 回读同一 CM-FONTS
+  向量」，与绘制实现一致。
+- `typesetting/README.md`：把「零运行时依赖」改为「零 CLIM 依赖」；渲染器条目
+  注明 CM/LM 映射是绘制阶段补偿；许可说明拆成 typesetting MIT + 外层 BSD。
+- `typesetting/node.lisp`：`noad-type-name` 补 `:matrix`。
+
+验证：typesetting **665/665**（原 662 + B15 3 项）。
+
+仍未做的 P2：错误处理条件化、全局状态收敛、测试路径去硬编码、README 计数
+（`eikonal.math/README.md` 仍写 639）、版本单一来源、拆文件——多数要碰仍在
+未提交状态的文件。
 
 审查探针是临时的，位于 `eikonal.math/.dsh-scratch/probe-*.lisp`，不入库；复现命令与
 实测数值以本文 §2 为准。

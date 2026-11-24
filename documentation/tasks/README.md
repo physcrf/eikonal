@@ -63,8 +63,8 @@ GC1 / UD2 / MI1 都已归档；新任务按 §0 的流程新建文件并回填�
 做法；44 项中间态审计、math `make test` 全绿后归档。见
 [../archive/2026-11-MI2-incremental-input.md](../archive/2026-11-MI2-incremental-input.md)。
 
-**MR1 进行中（2026-11-24；MR1a 完成）**：`eikonal.math` 设计审查的 P0 修复与
-双实现收敛。5 个已复现 P0：结构上的脚本被排版丢弃、字符选区编辑清空整叶、多字符原子
+**MR1 进行中（2026-11-24；MR1a 完成，MR1d 部分落地）**：`eikonal.math` 设计审查的
+P0 修复与双实现收敛。5 个已复现 P0：结构上的脚本被排版丢弃、字符选区编辑清空整叶、多字符原子
 source box 只覆盖首字形、源码标注空洞、嵌套 fence 在 scriptscript 崩溃；另有输入/
 提交/坐标/标注四处双实现（P1）与错误处理/测试/文档/打包（P2）待收口。任务文件
 [MR1-math-design-review.md](MR1-math-design-review.md)。MI2 已归档，MR1a（typesetting
