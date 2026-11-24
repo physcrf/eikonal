@@ -21,6 +21,14 @@
   quick 门禁与 `make docs` 全绿。见
   [archive/2026-11-EF1-eikon-format-v1.md](documentation/archive/2026-11-EF1-eikon-format-v1.md)。
 
+- **PB1 Phase B：核心 API 80 导出 + editor.api 拆分**（2026-11-24）：
+  `eikonal.api` 从 380 收到 80 个协议/入口（67/5/8），依赖只剩
+  base/document/theme/package，不再依赖 editor/chat；新增 `eikonal.editor.api`
+  承接旧 383 个 GUI/命令/窗口/eval 导出，`make-editor-frame` 随迁。九个同级包
+  改从 editor.api 导入，`.asd` 加依赖；manifest/surface/baseline 与 API 审计按
+  80 个导出重写。GUI 前缀在 Phase A 已清零。见
+  [tasks/PB1-package-boundary.md](documentation/tasks/PB1-package-boundary.md)。
+
 - **DI1：document 不变量与 10k fuzz**（2026-11-24，LR1 P4）：
   `check-document-invariants` 检查节点/position/注解/revision；base 层
   `check-document-line-index` 检查 text-document 的行数、行文本与 (行,列) 往返；

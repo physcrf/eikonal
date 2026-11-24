@@ -103,7 +103,7 @@ D0–D5 落地，`check-eval-frame` 与 `check-eval-agent` 进门禁，`dev/repl
 
 | 序号 | 窗口 | 状态 | 出口判据 | 文件所有权 |
 | --- | --- | --- | --- | --- |
-| PB1 | 包边界：拆 `eikonal.base`、收 `eikonal.api`、杀前缀 | in-progress（Phase A 完成） | 见 [PB1 §1](PB1-package-boundary.md) | 见 [PB1 §2](PB1-package-boundary.md) |
+| PB1 | 包边界：拆 `eikonal.base`、收 `eikonal.api`、杀前缀 | in-progress（Phase A/B 完成；base 拆包待做） | 见 [PB1 §1](PB1-package-boundary.md) | 见 [PB1 §2](PB1-package-boundary.md) |
 
 ### 1.1 窗口规则
 

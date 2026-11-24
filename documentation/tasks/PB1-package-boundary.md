@@ -22,15 +22,21 @@
   `eikonal.editor.base::` 直接去掉前缀。
 - 结果：GUI 里三个前缀从 947 / 138 / 60 降到 0 / 0 / 0；不改任何运行时语义。
 
-### Phase B · API 分层（待做）
+### Phase B · API 分层（本轮完成）
 
-- 把 `eikonal.api` 收成 <=80 个“协议 + 入口”符号，`depends-on` 只留
-  base / document / theme / package / typesetting；
-- 新建 `eikonal.editor.api`（依赖 editor/chat）承接原来的 GUI/命令/窗口/eval 导出；
-- 九个包按符号所属包改写 `:import-from`，`eikonal.api:` 前缀按同一张表改写；
-- `api-manifest.sexp` / `surface.lisp` / `api-surface.sexp` 按新 API 重写。
+- `eikonal.api` 现在是 **80** 个协议/入口符号（67 stable / 5 experimental /
+  8 internal），导出目标 80 个以内；`depends-on` 只剩
+  `eikonal.base` / `eikonal.document` / `eikonal.theme` / `eikonal.package`，
+  **不再依赖 `eikonal.editor` / `eikonal.chat`**；
+- 新建 `eikonal.editor.api`（依赖 editor/chat，自包含旧 383 个符号的导入/导出），
+  承接 GUI/命令/窗口/eval 面；`make-editor-frame` 搬到 `code/api/editor/frame.lisp`；
+- 九个包把 `:import-from #:eikonal.api` / `eikonal.api:` 改成
+  `eikonal.editor.api`，并在各自 `.asd` 增加依赖；核心 GUI 只保留真正属于
+  `eikonal.api` 的引用；
+- `api-manifest.sexp` / `surface.lisp` / `api-surface.sexp` 按 80 个导出重写；
+  `check-api-surface` 34/34，文档里的命令示例改用 editor.api。
 
-### Phase C · base 拆包（待做）
+### Phase C · base 拆包（下一轮）
 
 - 新建 `eikonal.buffer` / `eikonal.mode` / `eikonal.file-io`（`eikonal.page` 已有），
   把 `eikonal.base` 的导出按域迁过去；内部 helper 不再从任何包导出；
@@ -42,11 +48,21 @@
 - 给 `tools/check-style.py` 或独立脚本加“`::` 只减不增”的 allowlist；
 - 先记当前数量，再随 Phase B/C 降。
 
-## 3. Phase A 证据
+## 3. 证据
+
+### Phase A
 
 - 前缀计数：`eikonal.document:` 947 → 0；`eikonal.base:` 138 → 0；
   `eikonal.editor.base::` 60 → 0（GUI 内）。
 - `ql:quickload "eikonal.eikon"` 成功；`make check`（quick）绿。
+
+### Phase B
+
+- `asdf:system-depends-on "eikonal.api"`：只有 base / document / theme / package。
+- `eikonal.api` 导出 80；`check-api-surface` 34/34，`api-surface.sexp` 80 / 重写。
+- 外部包：eikon 39+85+24、link 全套、image 44、math objects 70、latex 235、
+  cross 11、smex 22、ebib UI 9、markdown 49；`check-all --full` 与 `make docs` 绿。
+- eikonal.editor.api 是过渡/兼容面；后续可继续把 GUI 导出按 feature 再拆。
 
 ## 4. 结果（完成后填）
 
