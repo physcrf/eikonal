@@ -79,6 +79,8 @@
    #:document-format-mode-function
    #:document-format-profile
    #:document-format-mode-for-document
+   #:document-format-source-text-function
+   #:document-format-source-text-p
    #:document-format-name
    #:document-format-types
    #:document-format-mode

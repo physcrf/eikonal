@@ -30,6 +30,7 @@ READER 收 PATH，返回一个 TREE-DOCUMENT；WRITER 收 DOCUMENT 与 STREAM；
   (source-mode nil :read-only t)
   (document-mode nil :read-only t)
   (mode-function nil :read-only t)
+  (source-text-function nil :read-only t)
   (profile nil :read-only t)
   (reader nil :read-only t)
   (writer nil :read-only t)
@@ -45,7 +46,7 @@ READER 收 PATH，返回一个 TREE-DOCUMENT；WRITER 收 DOCUMENT 与 STREAM；
 (defun register-document-format (name &key types mode reader writer serializer
                                           form-function suggested-extension
                                           source-mode document-mode mode-function
-                                          profile
+                                          source-text-function profile
                                           (description "")
                                           (legacy nil legacy-supplied-p))
   "登记一个文档格式 NAME，后缀 TYPES；返回格式对象。
@@ -75,6 +76,7 @@ warning、值忽略，旧扩展加载时不硬崩；下一个小版本再删。�
                   :source-mode source-mode
                   :document-mode document-mode
                   :mode-function mode-function
+                  :source-text-function source-text-function
                   :profile profile
                   :reader reader
                   :writer writer
@@ -120,6 +122,11 @@ warning、值忽略，旧扩展加载时不硬崩；下一个小版本再删。�
                               (document-format-types format)))
                       1 0)))
     count))
+
+(defun document-format-source-text-p (format path)
+  "PATH 是否应以纯文本 source 模式打开（FUNCTION 存在且回答真）。"
+  (let ((function (document-format-source-text-function format)))
+    (and function (funcall function path))))
 
 (defun document-format-mode-for-document (format document)
   "按文档内容选 major mode；没有 MODE-FUNCTION 时回落到静态 MODE。"

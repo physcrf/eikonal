@@ -133,6 +133,36 @@ MAKE-FILE-BUFFER，正文是真读进来的。"
                             (file-namestring path)))
     object))
 
+(defun open-source-text-file (path format frame)
+  "G6e：非规范格式文件按纯文本 source 模式打开（字节无损，无结构写回）。"
+  (let* ((object (base:make-object path :kind :file))
+         (buffer (or (find-buffer-for-object object)
+                     (let ((buffer (base:make-text-buffer-from-string "")))
+                       (setf (utils:name buffer)
+                             (unique-buffer-name frame (base:object-name object))
+                             (buffer-filepath buffer) path
+                             (base:buffer-file-format buffer) :text)
+                       (call-with-buffer-read-edits
+                        buffer
+                        (lambda ()
+                          (with-open-file (in path :direction :input
+                                                   :external-format :utf-8)
+                            (base:fill-buffer-from-stream
+                             (eikonal.text.editing:point buffer) in))))
+                       (setf (buffer-file-saved-p buffer) t
+                             (buffer-file-write-time buffer) (file-write-date path))
+                       buffer))))
+    (when buffer
+      (let ((mode (and format
+                       (base:find-mode
+                        (eikonal.file-io:document-format-source-mode format)))))
+        (when mode (set-buffer-mode buffer mode frame)))
+      (show-buffer buffer)
+      (refresh-info-panes frame)
+      (mini:display-message "以 source 模式打开 ~a（非规范 Markdown）"
+                            (file-namestring path)))
+    object))
+
 (defun open-path (input)
   "按用户敲的路径 INPUT 打开一条路径：目录进 dired（dired 未加载时退回目录锚点
 标签页）、文件把正文读进来。
@@ -168,6 +198,13 @@ MAKE-FILE-BUFFER，正文是真读进来的。"
     (when (and (typep frame 'eikonal)
                (not (frame-editor-visible-p frame)))
       (set-editor-visible frame t))
+    ;; G6e：格式声明“非规范内容按纯文本 source 打开”时，先于 tree 分支。
+    (let ((format (and (not (base:directory-pathname-p path))
+                       (base:document-format-for-path path))))
+      (when (and format
+                 (eikonal.file-io:document-format-source-text-p format path))
+        (return-from open-path
+          (open-source-text-file path format frame))))
     ;; 已注册的 tree 文档内容真相是 document tree：先走 document surface，
     ;; 不造普通文本标签页。核心不知道具体后缀；`.eikon` 由 eikon 包注册。
     (when (and (not (base:directory-pathname-p path))

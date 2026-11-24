@@ -128,6 +128,10 @@
   - `architecture.md`：`.md` 不再默认源保真；
   - `status.md`：G6 双模式状态；
   - `editing-roadmap.md` 状态行：G6a–G6c 完成、G6d 写路径、G6e 双模式。
+- **source 现在是纯文本缓冲区**：document-format 增加
+  `:source-text-function`；`.md` 非 canonical 时 `open-path` 直接造可写 text
+  buffer、装 `markdown-source-mode`，不再进入 tree。文本编辑字节无损，结构
+  命令不在表里。
 - 未做：批量 normalize 脚本 + `.git-blame-ignore-revs`、跨仓版本/`make packages`。
 
 ### 5.8 遗留
