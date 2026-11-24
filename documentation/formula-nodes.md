@@ -1,6 +1,6 @@
 # K1：公式节点写路径（设计与落地规划）
 
-> 2026-11-23：当前 `check-formula-nodes` 59 项、`check-formula-input` 282 项。
+> 2026-11-24：当前 `check-formula-nodes` 62 项、`check-formula-input` 349 项。
 > 下面各阶段记的 18/24/39 是写作当时的数字，保留为历史。
 
 > 状态：design；最后核对：2026-11-23（§1「现在」按 MI1/object-edit 现状核对；
