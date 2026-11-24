@@ -1,6 +1,6 @@
 (defsystem "eikonal.file-io"
   :license "BSD"
-  :description "File/page codec boundary (PB1 phase C, transitional)"
-  :depends-on ("eikonal.base")
+  :description "File format registry (PB1 phase C)"
   :serial t
-  :components ((:file "packages")))
+  :components ((:file "packages")
+               (:file "formats")))

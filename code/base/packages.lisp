@@ -5,6 +5,15 @@
   (:use
    #:common-lisp)
 
+  (:import-from #:eikonal.file-io
+                #:+document-file-type+
+                #:+document-format-version+
+                #:*file-formats*
+                #:register-file-format
+                #:unregister-file-format
+                #:file-format-for-path
+                #:document-file-p)
+
   (:import-from #:eikonal.mode
                 #:hook
                 #:hook-p

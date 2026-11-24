@@ -3,6 +3,7 @@
   :depends-on ("eikonal.text.editing"
                "eikonal.buffer"
                "eikonal.mode"
+               "eikonal.file-io"
                ;; The node/position/annotation/fragment protocol.
                "eikonal.document")
   :serial t

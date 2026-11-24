@@ -31,7 +31,7 @@
   PB1 Phase C 开始：`buffer` 基类/访问器/只读协议移到 `eikonal.buffer` 系统，
   hooks/source 与 mode 类/状态/define-mode/read-only-mode 移到 `eikonal.mode` 系统；
   base 依赖并 re-export，调用方不变；另建 `eikonal.file-io` 公开边界面（60 个
-  符号，定义待迁）。见
+  符号；本轮把格式注册表（7 个符号）真正搬到该包。见
   [tasks/PB1-package-boundary.md](documentation/tasks/PB1-package-boundary.md)。
 
 - **DI1：document 不变量与 10k fuzz**（2026-11-24，LR1 P4）：
