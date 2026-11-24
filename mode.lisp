@@ -96,6 +96,13 @@ UD1 Stage 2.4：blocks 只是解析缓存，不是内容真相；结构命令靠
   (setf (markdown-tree-document-source-mode-p document) t)
   'markdown-source-mode)
 
+(defun markdown-source-text-file-p (path)
+  "PATH 不是 canonical Markdown 时，打开成纯文本 source 缓冲区。"
+  (handler-case
+      (not (markdown-canonical-text-p
+            (uiop:read-file-string path :external-format :utf-8)))
+    (error () nil)))
+
 (defun markdown-mode-for-document (document)
   "G6e：canonical 文件直接 document 模式；非规范文件默认 source 模式。"
   (let* ((source (markdown-tree-document-source document))
@@ -735,6 +742,7 @@ document surface session（树 document + path 光标/选区），只是 `:read-
          :source-mode 'markdown-source-mode
          :document-mode 'markdown-document-mode
          :mode-function #'markdown-mode-for-document
+         :source-text-function #'markdown-source-text-file-p
          :profile eikonal.markdown:*markdown-block-profile*
          :reader #'markdown-tree-load
          :writer #'markdown-tree-write

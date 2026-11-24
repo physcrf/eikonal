@@ -5,6 +5,10 @@
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.markdown" :silent t))
 
+(defparameter *repo-directory*
+  (uiop:pathname-parent-directory-pathname
+   (uiop:pathname-directory-pathname *load-truename*)))
+
 (defvar *checks* 0)
 (defvar *failures* 0)
 (defun check (name ok &optional detail)
@@ -60,6 +64,23 @@
            (string= (with-output-to-string (out)
                       (eikonal.markdown::markdown-tree-write canon-doc out))
                     (format nil "- a~%")))))
+
+(let* ((dir (merge-pathnames ".test-tmp/" *repo-directory*))
+       (plain (merge-pathnames "noncanonical.md" dir))
+       (canon (merge-pathnames "canonical.md" dir)))
+  (ensure-directories-exist plain)
+  (with-open-file (out plain :direction :output :if-exists :supersede
+                             :if-does-not-exist :create :external-format :utf-8)
+    (write-string (format nil "* a~%") out))
+  (with-open-file (out canon :direction :output :if-exists :supersede
+                             :if-does-not-exist :create :external-format :utf-8)
+    (write-string (format nil "- a~%") out))
+  (check "source-text detector：非规范文件"
+         (eikonal.markdown::markdown-source-text-file-p plain))
+  (check "source-text detector：canonical 文件"
+         (not (eikonal.markdown::markdown-source-text-file-p canon)))
+  (ignore-errors (delete-file plain))
+  (ignore-errors (delete-file canon)))
 
 (format t "~&@@@ 检查数 = ~d，失败数 = ~d~%" *checks* *failures*)
 (if (zerop *failures*)
