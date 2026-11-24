@@ -87,7 +87,9 @@ text-run 内偏移；OBJECT 是行内对象；BLOCK 的 ASCENT 是整块高度�
    ;; 某些 kind，聊天用它把表格框交给通用绘制器（表格是块节点了）。
    (block-frame-kinds :initform nil :accessor document-surface-block-frame-kinds)
    ;; 段落样式（宽度/对齐/间距）；聊天用它把用户消息按主题的 82% 宽右对齐。
-   (paragraph-style :initform nil :accessor document-surface-paragraph-style)
+   ;; 默认函数把 display 公式段居中；聊天会换成自己的函数。
+   (paragraph-style :initform 'document-surface-default-paragraph-style
+                    :accessor document-surface-paragraph-style)
    ;; **底边只画整行**：跨过窗格下沿的行不画。聊天转录用它 —— 压进下边距的半行被窗格
    ;; 裁掉后只剩顶上几像素，看上去就是「末行下面一条残线」（用户 2026-10-26、2026-11-04
    ;; 都报过，见 PAINT-TYPESET-LAYOUT 的 WHOLE-LINES）。编辑区不要这条：滚动时下沿露出

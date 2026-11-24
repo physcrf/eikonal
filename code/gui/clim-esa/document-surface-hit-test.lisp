@@ -379,6 +379,11 @@
        (values index (1+ offset)))
       ((< (1+ index) (length nodes))
        (values (1+ index) 0))
+      ;; 文档最后一个节点之后也是合法位置（index = node-count）。公式是页面
+      ;; 唯一节点时，末尾按右键退出结构编辑后光标要落到公式**后面**；旧代码
+      ;; 只在还有下一个节点时前进，于是停在公式前/对象上（用户 2026-11-24）。
+      ((< index (length nodes))
+       (values (length nodes) 0))
       (t (values index offset)))))
 
 (defun %document-surface-display-row-target-p (direction current target)

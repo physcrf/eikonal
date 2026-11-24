@@ -2,6 +2,17 @@
 ;;; pane 类见 DOCUMENT-SURFACE.LISP。
 (cl:in-package #:eikonal.editor.base)
 
+(defun document-surface-default-paragraph-style (nodes width)
+  "默认段落样式：DISPLAY 行内对象（公式）单独一段并居中。
+
+   TYPESET-DOCUMENT 已经把 display 对象切成独立段；这里只给那一段指定居中和
+   可用宽度。普通段落返回 NIL，继续走全局左对齐。"
+  (when (and (= (length nodes) 1)
+             (eq (eikonal.document:node-kind (first nodes)) :inline-object)
+             (eikonal.typesetting:typeset-display-object-p
+              (eikonal.document:node-object (first nodes))))
+    (list :align :center :align-width width)))
+
 ;;; ---------------------------------------------------------------------------
 ;;; 布局缓存
 ;;; ---------------------------------------------------------------------------

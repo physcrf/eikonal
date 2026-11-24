@@ -29,6 +29,16 @@
 (defgeneric typeset-node (node context)
   (:documentation "扩展点：自定义节点返回一个盒。公式/图片由包在 T5/T9 接入。"))
 
+(defgeneric typeset-display-object-p (object)
+  (:documentation
+   "对象是否要求独占一行并居中（display 公式等）。
+
+   TYPESET-DOCUMENT 在切段时问它：真值对象单独成段，不跟前后文字挤在一行。
+   默认 NIL；只有真正需要 display 语义的对象（公式的 :DISPLAY 样式）才覆盖。")
+  (:method (object)
+    (declare (ignore object))
+    nil))
+
 (defmethod typeset-node ((node doc:inline-object) context)
   (declare (ignore node context))
   (error "typeset-node 没有为这个行内对象提供盒。"))

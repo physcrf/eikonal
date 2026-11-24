@@ -35,6 +35,7 @@
    #:*typeset-hidden-node-p*
    #:*typeset-hidden-key*
    #:typeset-document #:typeset-node #:typeset-paragraph
+   #:typeset-display-object-p
    #:*soft-wrap-p*
    #:typeset-context #:typeset-context-metrics #:typeset-context-width
    #:layout-invalidate #:layout-invalidate-all

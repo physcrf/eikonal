@@ -239,12 +239,11 @@ keeps the text before/after (and between) them."
                         (document-surface-caret-cell layout index offset
                                                      (eq affinity :next)
                                                      caret)
-                      (let ((width (if (nth-value
-                                        0
-                                        (document-surface-inline-object-at-caret
-                                         pane))
-                                       ;; 光标在行内对象前/后时，宽方块会盖住对象的
-                                       ;; 第一个字形（用户 2026-11-24：f 被光标遮住）。
+                      (let ((width (if (document-surface-inline-object-adjacent-p
+                                        pane)
+                                       ;; 光标在行内对象前/后（或紧挨着前一个文本节点
+                                       ;; 末尾）时，宽方块会盖住对象的第一个字形
+                                       ;; （用户 2026-11-24：f 被光标遮住）。
                                        ;; 对象自己不画 caret 时用一条细竖线。
                                        2
                                        (or (and cell-width

@@ -14,11 +14,45 @@
     (and document caret
          (inline-object-at-position document caret))))
 
+(defun document-surface-inline-object-adjacent-p (pane)
+  "光标压在行内对象上，或紧挨在它前面时返回真。
+
+公式退出到前面时，文档光标常落在前一个文本节点末尾（例如 `\"   \"` 后面），
+对象不在光标索引上而在**下一个**节点。只看 INLINE-OBJECT-AT-CARET 会漏掉它，
+光标又变回宽方块盖住公式第一个字（用户 2026-11-24：从 f(x) 前面出来遮住 f）。"
+  (multiple-value-bind (object node)
+      (document-surface-inline-object-at-caret pane)
+    (declare (ignore node))
+    (or object
+        (let* ((session (and pane (document-surface-session pane)))
+               (document (and session (base:session-document session)))
+               (caret (and session
+                           (base:view-state-caret
+                            (base:session-view-state session))))
+               (index (and caret (eikonal.document:document-position-index caret)))
+               (offset (and caret
+                            (eikonal.document:document-position-offset caret)))
+               (count (and document
+                           (eikonal.document:document-node-count document))))
+          (when (and document caret index offset count
+                     (< (1+ index) count))
+            (let ((current (eikonal.document:document-node-at document index))
+                  (next (eikonal.document:document-node-at document (1+ index))))
+              (and (eq (eikonal.document:node-kind current) :text)
+                   (= offset
+                      (length (eikonal.document:node-text current)))
+                   (eq (eikonal.document:node-kind next) :inline-object))))))))
+
 (defun document-surface-move-caret-with-object (pane direction)
   "让行内对象先吃方向键；没吃才移动文本光标，落到对象上时让它接管。"
   (unless (document-surface-try-inline-object-move pane direction)
-    (document-surface-move-caret pane direction)
-    (document-surface-try-inline-object-enter pane direction)))
+    (let ((before (document-surface-caret pane)))
+      (document-surface-move-caret pane direction)
+      ;; 光标没真的移动（文档开头左移、末尾右移），不能再让同一个对象接管：
+      ;; 公式在开头按左键会先退出、又被原地 ENTER 拉回最后一格，看起来永远
+      ;; 出不了数学模式（用户 2026-11-24：f(x) 从最前面离不开）。
+      (unless (equalp before (document-surface-caret pane))
+        (document-surface-try-inline-object-enter pane direction)))))
 
 (defun document-surface-try-inline-object-enter (pane direction)
   "光标刚落到行内对象上时让它接管；吃掉时返回 T。
@@ -198,12 +232,19 @@ session，不要求 pane 已经存在。只在 frame run 之前调用：已经 g
     ()
   (let ((pane (document-surface-current-pane)))
     (when pane
-      (unless (document-surface-try-inline-object-move pane :right)
-        ;; 光标在公式**前面**时，右移不能直接跨过整个对象落到它后面：
-        ;; 那样会和左移出公式组成「前 ↔ 后」循环（用户 2026-11-24：
-        ;; f(x)=123 在 f 前后/1 后面来回跳）。先让对象接管，进入第一个格。
-        (unless (document-surface-try-inline-object-enter pane :right)
-          (document-surface-move-caret pane :right))))))
+      (let* ((object (nth-value
+                      0 (document-surface-inline-object-at-caret pane)))
+             ;; 按键前对象正由自己的编辑器接管（公式结构光标在公式里）。
+             ;; 这一按如果没能在对象内继续走，就是走到了对象末尾、主动退出；
+             ;; 这时**不能**再执行下面的“从前面进入”，否则刚退出又被拉回首格，
+             ;; 右键永远离不开公式（用户 2026-11-24）。
+             (owned-before (and object (inline-object-caret-p object pane))))
+        (unless (document-surface-try-inline-object-move pane :right)
+          ;; 光标在公式**前面**时，右移不能直接跨过整个对象落到它后面：
+          ;; 那样会和左移出公式组成「前 ↔ 后」循环。先让对象接管，进入第一个格。
+          (unless (and (not owned-before)
+                       (document-surface-try-inline-object-enter pane :right))
+            (document-surface-move-caret pane :right)))))))
 
 (define-internal-command (com-document-surface-extend-selection
                           :name "Extend document selection"

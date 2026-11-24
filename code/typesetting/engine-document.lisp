@@ -75,6 +75,20 @@ adjacent lines and a caret on the blank line was drawn on the previous line.
            ;; 正文（2026-11-16 GUI 审查 §2.4）。
            (setf previous-break-p *preserve-blank-lines*
                  last-line-break-empty-p nil))
+          (:inline-object
+           (if (typeset-display-object-p (doc:node-object node))
+               ;; display 对象自己一段：前后文字都不能和它同一行。这里不往
+               ;; document 里塞 LINE-BREAK，版面独占一行即可；源码位置/事务
+               ;; 不变（用户 2026-11-24：display 公式应单独一行并居中）。
+               (progn
+                 (flush-current)
+                 (push (list node) paragraphs)
+                 (setf previous-break-p nil
+                       last-line-break-empty-p nil))
+               (progn
+                 (push node current)
+                 (setf previous-break-p nil
+                       last-line-break-empty-p nil))))
           (t
            (push node current)
            (setf previous-break-p nil
@@ -246,10 +260,13 @@ HIDDEN-NODE-P 非空。"
                  ;; 每行左边缘对齐到「可用宽 - 这段最宽行」，不是逐行右对齐。
                  (when pending
                    (let ((group-lines (nreverse pending)))
-                     (when (eq pending-align :right)
+                     (when (member pending-align '(:right :center))
                        (let* ((natural (loop for line in group-lines
                                              maximize (line-box-width line)))
-                              (dx (- pending-align-width natural)))
+                              (dx (- pending-align-width natural))
+                              (dx (if (eq pending-align :center)
+                                      (/ dx 2)
+                                      dx)))
                          (dolist (line group-lines)
                            (%shift-line-x line dx))))
                      (dolist (line group-lines)

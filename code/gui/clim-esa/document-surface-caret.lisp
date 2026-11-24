@@ -87,6 +87,13 @@ LINE-BREAK 内部的 `(1,1)`）不会躺进 view state 等读侧去猜。"
     (and layout caret
          (nth-value 4 (eikonal.typesetting:layout-caret layout caret)))))
 
+(defparameter +inline-object-caret-gap+ 3.0
+  "文档光标紧跟在一个行内对象后面时，向右让出的像素。
+
+公式/图片最后一个字形正好在对象右缘；方块光标从右缘起画会贴住甚至盖住最后一笔
+（用户 2026-11-24：sqrt{ss+2} 从右边退出后光标和 2 挨得太近）。只影响文档边界
+光标，公式内部的结构光标不变。")
+
 (defun document-surface-caret-pixels (pane layout node-index offset
                                       &optional prefer-next-line position)
   "光标像素位置（typeset layout）。
@@ -117,7 +124,23 @@ PREFER-NEXT-LINE 见 `LAYOUT-CARET`：软换行边界上把光标画到下一行
                                      (eikonal.document:document-position-offset caret))
                                   caret))))
              (path (and position (eikonal.document:document-position-path position)))
-             (nested (and path (> (length path) 1) path)))
+             (nested (and path (> (length path) 1) path))
+             (object-gap
+               (if (and (not nested) (zerop offset) (plusp node-index))
+                   (let* ((session (document-surface-session pane))
+                          (document (and session
+                                         (base:session-document session)))
+                          (count (and document
+                                      (eikonal.document:document-node-count
+                                       document))))
+                     (if (and count (< (1- node-index) count)
+                              (eq (eikonal.document:node-kind
+                                   (eikonal.document:document-node-at
+                                    document (1- node-index)))
+                                  :inline-object))
+                         +inline-object-caret-gap+
+                         0))
+                   0)))
         (if nested
             (multiple-value-bind (x y ascent descent)
                 (eikonal.typesetting:layout-path-caret
@@ -127,7 +150,8 @@ PREFER-NEXT-LINE 见 `LAYOUT-CARET`：软换行边界上把光标画到下一行
                 (eikonal.typesetting:layout-caret
                  layout (eikonal.document:make-document-position node-index offset)
                  :prefer-next-line prefer-next-line)
-              (values (and x (+ x +document-surface-inset+)) y ascent descent))))))
+              (values (and x (+ x +document-surface-inset+ object-gap))
+                      y ascent descent))))))
 
 (defun %document-surface-ordered-range (first second)
   (if (eikonal.document:position<= first second)
