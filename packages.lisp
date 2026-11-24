@@ -42,6 +42,10 @@
    ;; 解析/序列化与 document codec
    #:markdown-blocks
    #:markdown-serialize-blocks
+   #:markdown-block-shape
+   #:markdown-canonical-serialize
+   #:markdown-canonical-shape
+   #:markdown-canonical-fixed-point-p
    #:markdown-block-nodes
    #:markdown-document
    #:make-markdown-document

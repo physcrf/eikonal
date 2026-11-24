@@ -884,7 +884,7 @@ BLOCKS 已经带 `:SOURCE-START` / `:SOURCE-END`（先标注再合并）；`:SOU
                      text)))
       (format nil "~a~a~a" delimiter body delimiter))))
 
-(defun markdown-md-serialize-run (run &key preserve-source)
+(defun markdown-md-serialize-run (run &key preserve-source (apply-outer-p t))
   "One inline run -> Markdown.  With PRESERVE-SOURCE, reuse the run's original
 wrappers instead of canonical markers.
 
@@ -915,23 +915,64 @@ wrappers instead of canonical markers.
                  (setf body (format nil "[~a](~a)" body (getf run :link))))
                 ((getf run :link-ref)
                  (setf body (format nil "[~a][~a]" body (getf run :link-ref)))))
-          (when (getf run :strikethrough)
+          (when (and apply-outer-p (getf run :strikethrough))
             (setf body (concatenate 'string "~~" body "~~")))
-          (let ((bold (getf run :bold))
-                (italic (getf run :italic)))
-            (cond ((and bold italic)
-                   (setf body (concatenate 'string "**_" body "_**")))
-                  (bold
-                   (setf body (concatenate 'string "**" body "**")))
-                  (italic
-                   (setf body (concatenate 'string "_" body "_")))))
+          (when apply-outer-p
+            (let ((bold (getf run :bold))
+                  (italic (getf run :italic)))
+              (cond ((and bold italic)
+                     (setf body (concatenate 'string "**_" body "_**")))
+                    (bold
+                     (setf body (concatenate 'string "**" body "**")))
+                    (italic
+                     (setf body (concatenate 'string "_" body "_"))))))
           body))))
 
 (defun markdown-md-serialize-runs (runs &key preserve-source)
-  (with-output-to-string (out)
-    (dolist (run runs)
-      (write-string (markdown-md-serialize-run run :preserve-source preserve-source)
-                    out))))
+  "Serialize RUNS; in canonical mode emit style delimiters only when the
+outer style changes, so a bold span split at a code/italic boundary stays one
+`**...**` span instead of `**a****b**`."
+  (if preserve-source
+      (with-output-to-string (out)
+        (dolist (run runs)
+          (write-string (markdown-md-serialize-run run :preserve-source t)
+                        out)))
+      (labels ((state (run)
+                 (list (and (getf run :strikethrough) t)
+                       (and (getf run :bold) t)
+                       (and (getf run :italic) t)))
+               (inner (run)
+                 (markdown-md-serialize-run run :preserve-source nil
+                                            :apply-outer-p nil))
+               (close-one (out kind)
+                 (write-string (ecase kind
+                                 (:strike "~~")
+                                 (:bold "**")
+                                 (:italic "_"))
+                               out))
+               (open-one (out kind)
+                 (close-one out kind)))
+        (with-output-to-string (out)
+          (let ((current (list nil nil nil)))
+            (dolist (run runs)
+              (let ((desired (state run)))
+                ;; 由内向外关掉不再需要的样式：italic → bold → strike。
+                (loop for kind in '(:italic :bold :strike)
+                      for index in '(2 1 0)
+                      when (and (nth index current) (not (nth index desired)))
+                        do (close-one out kind)
+                           (setf (nth index current) nil))
+                ;; 由外向内打开新样式：strike → bold → italic。
+                (loop for kind in '(:strike :bold :italic)
+                      for index in '(0 1 2)
+                      when (and (nth index desired) (not (nth index current)))
+                        do (open-one out kind)
+                           (setf (nth index current) t))
+                (write-string (inner run) out)))
+            (loop for kind in '(:italic :bold :strike)
+                  for index in '(2 1 0)
+                  when (nth index current)
+                    do (close-one out kind)))))))
 
 (defun markdown-md-escape-table-cell (text)
   (with-output-to-string (out)
@@ -983,10 +1024,14 @@ wrappers instead of canonical markers.
              (markdown-md-serialize-runs (getf block :runs)
                                       :preserve-source preserve-source)))
     (:bullet
-     (format nil "- ~a" (markdown-md-serialize-runs (getf block :runs)
-                                                :preserve-source preserve-source)))
+     (format nil "~a- ~a"
+             (make-string (or (getf block :indent) 0) :initial-element #\Space)
+             (markdown-md-serialize-runs (getf block :runs)
+                                      :preserve-source preserve-source)))
     (:numbered
-     (format nil "~a ~a" (getf block :marker)
+     (format nil "~a~a ~a"
+             (make-string (or (getf block :indent) 0) :initial-element #\Space)
+             (getf block :marker)
              (markdown-md-serialize-runs (getf block :runs)
                                       :preserve-source preserve-source)))
     (:quote
@@ -1002,7 +1047,8 @@ wrappers instead of canonical markers.
                do (terpri out)
                   (setf start (1+ end))))))
     (:task
-     (format nil "~a [~a] ~a"
+     (format nil "~a~a [~a] ~a"
+             (make-string (or (getf block :indent) 0) :initial-element #\Space)
              (or (getf block :marker) "-")
              (if (getf block :checked) "x" " ")
              (markdown-md-serialize-runs (getf block :runs)

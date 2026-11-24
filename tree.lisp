@@ -596,10 +596,11 @@ raw 原样写。这样显式重写 API 的语义与以前一致（`new-raw` = �
     (:table (tree-table-current-raw block))
     (t nil)))
 
-(defun tree-inline-markdown (nodes &key heading)
+(defun tree-inline-markdown (nodes &key heading canonical)
   "行内节点 → Markdown 标记（编辑过的行重建时用）。
 
 有内联对象（图片/公式）时给 NIL：它们没有可逆的文本表示，这一行暂不支持重建。
+CANONICAL 为真时按规范标记写出图片/公式/引用式链接（G6a 的影子 writer 用）。
 "
   (let ((ok t))
     (let ((out (with-output-to-string (out)
@@ -609,11 +610,20 @@ raw 原样写。这样显式重写 API 的语义与以前一致（`new-raw` = �
                       (let* ((attributes (eikonal.document:node-attributes node))
                              (text (eikonal.document:node-text node))
                              (link (getf attributes :link))
+                             (link-ref (getf attributes :link-ref))
+                             (image (getf attributes :image))
+                             (math (getf attributes :math))
                              (code (getf attributes :code))
                              (bold (and (not heading) (getf attributes :bold)))
                              (italic (getf attributes :italic))
                              (strike (getf attributes :strikethrough)))
                         (cond
+                          ((and canonical image)
+                           (format out "![~a](~a)" text image))
+                          ((and canonical math)
+                           (format out "$~a$" math))
+                          ((and canonical link-ref)
+                           (format out "[~a][~a]" text link-ref))
                           (code (format out "`~a`" text))
                           (link (format out "[~a](~a)" text link))
                           (t (let ((body (markdown-md-escape-text text)))
@@ -717,12 +727,16 @@ raw 原样写。这样显式重写 API 的语义与以前一致（`new-raw` = �
                       heading-inline))))
       (:quote
        ;; 合并引用可能有多行：每一行都要 `> `；只加第一行会把第二行变成普通正文。
+       ;; 空行写 `>`（不写行尾空格），与 STYLE.md 的机械规则一致。
        (and inline
             (with-output-to-string (out)
               (loop with start = 0
                     for end = (position #\Newline inline :start start)
-                    do (write-string "> " out)
-                       (write-string (subseq inline start (or end (length inline))) out)
+                    for line = (subseq inline start (or end (length inline)))
+                    do (write-char #\> out)
+                       (unless (zerop (length line))
+                         (write-char #\Space out)
+                         (write-string line out))
                     while end
                     do (terpri out)
                        (setf start (1+ end))))))
@@ -1273,14 +1287,18 @@ raw 原样写。这样显式重写 API 的语义与以前一致（`new-raw` = �
 
 (defun tree-block-standalone-markdown (block)
   "块作为**独立 Markdown 源码**的写法（插入新块时用）：代码块带围栏，其余见
-`TREE-BLOCK-REBUILT-RAW`。"
+`TREE-BLOCK-REBUILT-RAW`。
+
+围栏块已经由 `TREE-CODE-REBUILT-RAW` 带围栏（并按内容加长），不要再包一层；
+缩进代码块没有围栏，独立插入时补一对。"
   (if (eq (eikonal.document:node-block-kind block) :code)
       (let ((attributes (eikonal.document:node-attributes block))
             (language (getf (eikonal.document:node-attributes block) :language)))
-        (declare (ignore attributes))
-        (format nil "```~@[~a~]~%~a~%```"
-                (string-downcase (or language ""))
-                (tree-code-rebuilt-raw block)))
+        (if (getf attributes :fence-character)
+            (tree-code-rebuilt-raw block)
+            (format nil "```~@[~a~]~%~a~%```"
+                    (string-downcase (or language ""))
+                    (tree-code-rebuilt-raw block))))
       (tree-block-rebuilt-raw block)))
 
 (defun markdown-tree-live-insertions (document)
@@ -1399,3 +1417,62 @@ raw 原样写。这样显式重写 API 的语义与以前一致（`new-raw` = �
   "规范化标记：先按当前（含最小重写）源码，再让块序列化重写标记。"
   (markdown-serialize-blocks (markdown-blocks (markdown-tree-serialize document))
                              :prefer-source nil))
+
+;;; ---------------------------------------------------------------------------
+;;; 影子规范 writer（G6a）
+;;; ---------------------------------------------------------------------------
+
+(define-condition markdown-canonical-unsupported (error)
+  ((nodes :initarg :nodes :reader markdown-canonical-unsupported-nodes))
+  (:documentation
+   "The canonical writer met a construct it cannot write from nodes alone.
+Signalled instead of silently dropping the construct (G6 contract 3).")
+  (:report
+   (lambda (condition stream)
+     (format stream "canonical Markdown writer does not support ~s"
+             (mapcar #'eikonal.document:node-kind
+                     (markdown-canonical-unsupported-nodes condition))))))
+
+(defun markdown-tree-serialize-canonical (document)
+  "Serialize DOCUMENT from its nodes only; SOURCE and rewrite tables are ignored.
+
+This is the shadow writer for G6a (`document` as truth): every block/line is
+rebuilt from nodes with canonical markers.  It signals
+MARKDOWN-CANONICAL-UNSUPPORTED instead of dropping a construct; the corpus diff
+uses that to tell writer bugs from expected normalization.
+
+Output ends with exactly one newline (empty document: empty string)."
+  (let ((out (make-string-output-stream))
+        (line '()))
+    (labels ((flush-line ()
+               (when line
+                 (let ((markdown (tree-inline-markdown (nreverse line)
+                                                       :canonical t)))
+                   (unless markdown
+                     (error 'markdown-canonical-unsupported
+                            :nodes (reverse line)))
+                   (write-string markdown out)
+                   (setf line nil))))
+             (newline ()
+               (write-char #\Newline out)))
+      (dolist (node (eikonal.document:document-nodes document))
+        (case (eikonal.document:node-kind node)
+          (:block
+           (flush-line)
+           (let ((markdown (tree-block-standalone-markdown node)))
+             (unless markdown
+               (error 'markdown-canonical-unsupported :nodes (list node)))
+             (write-string markdown out)
+             (newline)))
+          (:line-break
+           (flush-line)
+           (newline))
+          (t
+           (push node line))))
+      (flush-line))
+    (let ((text (get-output-stream-string out)))
+      (if (zerop (length text))
+          ""
+          (concatenate 'string
+                       (string-right-trim '(#\Newline) text)
+                       (string #\Newline))))))

@@ -11,6 +11,7 @@
   :components ((:file "packages")
                (:file "faces")
                (:file "markdown")
+               (:file "canonical")
                (:file "markdown-nodes")
                ;; UD1 Stage 2.2：同一份解析结果的 block 节点投影（:MARKDOWN-TREE codec）。
                (:file "tree")
