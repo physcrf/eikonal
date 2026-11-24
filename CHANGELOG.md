@@ -21,6 +21,14 @@
   quick 门禁与 `make docs` 全绿。见
   [archive/2026-11-EF1-eikon-format-v1.md](documentation/archive/2026-11-EF1-eikon-format-v1.md)。
 
+- **TD1：小账收口**（2026-11-24，LR1 P5）：`make style` 重新变绿（清掉
+  `chat-commands.lisp` / `gui.lisp` / `rich-text.lisp` 的注释语言混用，381 个文件
+  0 问题）；`+常量+` 继续用 `defparameter` 的决定写进 `STYLE.md` §7（热重载优先于
+  编译期内联）；只支持 SBCL、`#-sbcl` 不承诺的政策写进 `COMPATIBILITY.md`；Lisp
+  模式明确接受行级 font-lock，不做 reader/CST；`gui-commands.lisp` 的「这里大概是
+  错的」改成明确的已知限制（只移动当前窗口视口）。见
+  [archive/2026-11-TD1-small-debts.md](documentation/archive/2026-11-TD1-small-debts.md)。
+
 - **ER1：错误恢复边界收口**（2026-11-24，LR1 P1）：`with-noted-errors` 不再手写
   `"函数:行"`，缺省用 `definition-source`（324 处调用改掉）；GUI 的 280 处
   `ignore-errors` 换成 `with-noted-errors`（全仓 382 → 103，已减半）。五个边界各有

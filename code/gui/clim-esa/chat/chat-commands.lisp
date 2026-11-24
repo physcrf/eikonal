@@ -4,8 +4,8 @@
 ;;; chat-status.lisp 之后。
 (cl:in-package #:eikonal.editor.base)
 
-;; Defined after this file (it uses CHAT-TRANSCRIPT-HEADER /
-;; CHAT-MESSAGE-TRANSCRIPT-TEXT); the command bodies only run after load.
+;; 定义在本文件之后（它用到 CHAT-TRANSCRIPT-HEADER /
+;; CHAT-MESSAGE-TRANSCRIPT-TEXT）；命令体只会在加载完成后运行。
 (declaim (ftype (function (t t) t) render-chat-transcript)
          (ftype (function (t t) t) chat-transcript-intervals)
          (ftype (function (t t) t) decorate-chat-transcript))
@@ -68,7 +68,7 @@
   "message → (TEXT ROLE KIND TOOL . RENDERED), so a streaming turn only re-renders
 the message whose TEXT actually changed.
 
-UPDATE-CHAT-TRANSCRIPT-BUFFER walks every message on every refresh; formatting
+UPDATE-CHAT-TRANSCRIPT-BUFFER 每次刷新都会遍历每条消息；格式化
 all of them again made a 4000-message session pay the whole transcript cost for
 one appended token.  The key is weak, and the value does not refer back to the
 message, so finished messages do not keep the session alive.
@@ -251,7 +251,7 @@ one bulk clear (see CLEAR-BUFFER-TEXT), and the generation bump tells every
 view/analyzer to rebuild instead of trusting the per-line timestamps that a
 direct buffer edit never updated.
 
-RECORD-UNDO-P is accepted for the callers that still pass it; the bulk clear is
+RECORD-UNDO-P 只是为仍会传它的调用方保留；批量清空
 not recorded (the transcript buffer is read-only, so there is nothing to undo).
 "
   (declare (ignore record-undo-p))
@@ -853,13 +853,11 @@ C-c C-w 因此复制整条消息，而不是光标所在的那一个 run。"
 (bind-key 'global-table '(:left :meta) 'com-window-focus-left)
 (bind-key 'global-table '(:right :meta) 'com-window-focus-right)
 
-;;; The global M-arrow bindings above were unreachable from the input box: its
-;;; table inherits TEXT-EDITING-TABLE -> DOCUMENT-SURFACE-TABLE, and that table
-;;; binds M-arrows to the block structure commands.  In the input box M-up then
-;;; ran COM-STRUCTURE-MOVE-UP, which answered "光标不在块里。" instead of moving
-;;; to the transcript (user 2026-11-24).  Override the four arrows in this table
-;;; so the window-focus navigation wins where the user actually types; document
-;;; pages keep their block bindings.
+;;; 上面那组全局 M-方向键在输入框里够不到：输入框的表继承
+;;; TEXT-EDITING-TABLE -> DOCUMENT-SURFACE-TABLE，后者把 M-方向键绑给了块结构命令。
+;;; 输入框里 M-up 于是跑了 COM-STRUCTURE-MOVE-UP，答一句“光标不在块里。”，而不是
+;;; 移到对话记录（用户 2026-11-24）。在这张表里覆盖四个方向键，让窗口焦点导航在
+;;; 真正打字的地方赢；文档页面保留自己的块移动键。
 (bind-key 'chat-input-table '(:up :meta) 'com-window-focus-up)
 (bind-key 'chat-input-table '(:down :meta) 'com-window-focus-down)
 (bind-key 'chat-input-table '(:left :meta) 'com-window-focus-left)

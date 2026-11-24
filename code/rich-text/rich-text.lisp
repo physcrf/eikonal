@@ -1,4 +1,4 @@
-;;;; rich-text.lisp — 富文本是 Lisp 对象
+;;;; rich-text.lisp — rich text is a Lisp object
 (cl:in-package #:eikonal.rich-text)
 
 (defclass rich-text (api:rich-text-object)
@@ -171,8 +171,9 @@ cursor, and step over it.  VIEW is unused; DECLARE is not allowed here."
                                 :ink (or ink eikonal.clim:+black+))
       (eikonal.clim:draw-text* stream (rich-text-text object) x y))))
 
-;;; 见 MATH-OBJECTS.LISP 末尾：直接加载也能登记，EIKONAL.PACKAGE.RUNTIME 里的那份声明
-;;; 负责让未加载的系统可枚举。
+;;; See the end of MATH-OBJECTS.LISP: loading this file directly also registers
+;;; it; the declaration in EIKONAL.PACKAGE.RUNTIME makes an unloaded system
+;;; enumerable.
 (defun refresh-rich-text-decorations (buffer object)
   "Rebuild every decoration in BUFFER that points at OBJECT with its new attributes.
 
@@ -281,7 +282,7 @@ enough.
  '((#\c :control) (#\r :control)))
 
 
-;;; 用户入口：富文本命令。
+;;; User entry points: rich-text commands.
 (api:define-user-command (edit-rich-text-attributes
                           :name "Edit a rich-text run's attributes"
                           :command-table api:global-table)
@@ -342,7 +343,8 @@ uses link blue."
   (and (ignore-errors (eikonal.theme:face-attribute face :underline))
        t))
 
-;;; `.eikon` 页面构造器登记（EF1 §3.6）：富文本属于编辑器核心，provider 是 :CORE。
+;;; `.eikon` page-operator registration (EF1 §3.6): rich text is editor core,
+;;; so its provider is :CORE.
 (eval-when (:load-toplevel :execute)
   (eikonal.page:define-page-operator 'make-rich-text
                                      :provider :core

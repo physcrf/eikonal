@@ -25,10 +25,9 @@
 > **2026-11-21**：DL1 归档（D0–D5 完成，原 §5 四个现象回放判据已无法原样执行）；
 > 同时把 11-14 之前的旧任务文档打包进 `2026-11-archive-batch2.tar.gz`，本页只保留索引。
 > **2026-11-22**：GC1（GUI/公式批次收口）与 UD2（buffer/tree 存储对偶）归档。
-> **2026-11-24**：EF1（`.eikon` v1：真 reader、页头、白名单、占位）与 ER1（边界
-> restart、去手写行号、ignore-errors 减半）归档；同日还归档 CP3（公式 presentation
-> P0/P1/P2/CP3c）、MI2（公式增量输入引擎）与 MR1（数学包设计审查）。`tasks/` 只剩
-> LR1 还债队列（PB1/GB1/DI1/TD1）。
+> **2026-11-24**：EF1（`.eikon` v1）、ER1（边界 restart/去手写行号/ignore-errors
+> 减半）与 TD1（style、伪常量、SBCL 分支、Lisp 模式结论）归档；同日还归档 CP3、
+> MI2 与 MR1。`tasks/` 只剩 LR1 还债队列（PB1/GB1/DI1）。
 > 2026-11-23 还归档了 MI1（数学输入层）、CP1（CLIM presentation P0/P1）、CP2（结构化
 > 文本 P0–P2）与 CP2b（heading/list-item 折叠）。
 
@@ -70,6 +69,7 @@
 
 | 文档 | 当时是什么 | 归档原因 | 现行替代 |
 | --- | --- | --- | --- |
+| [2026-11-TD1-small-debts.md](2026-11-TD1-small-debts.md) | 小账 P5：`make style` 绿、伪常量用 `defparameter` 的结论、只支持 SBCL 的 `#-sbcl` 政策、Lisp 模式「够用」决定、`gui-commands` 已知限制 | 完成（2026-11-24；style 381 文件 0 问题、`make docs` 绿；每条都有结论或明确不做） | [STYLE.md](../../STYLE.md) §7、[COMPATIBILITY.md](../../COMPATIBILITY.md)、[../status.md](../status.md) |
 | [2026-11-ER1-error-recovery.md](2026-11-ER1-error-recovery.md) | 错误恢复 P1：命令边界 `:recoveries`、五个边界 restart、`with-noted-errors` 去手写行号、GUI `ignore-errors` 收口 | 完成（2026-11-24；`ignore-errors` 382→103、手写 `"函数:行"` 324→0、`check-command-recovery` 17/17、full 门禁与 `make docs` 绿） | [../status.md](../status.md)、[../tasks/LR1-lisp-review-backlog.md](../tasks/LR1-lisp-review-backlog.md)；下一项 PB1 |
 | [2026-11-EF1-eikon-format-v1.md](2026-11-EF1-eikon-format-v1.md) | `.eikon` v1：真 CL reader、`eikonal-version`/`requires` 页头、页面操作符白名单、缺 provider/运行时失败的 `placeholder-object`、写端从内容推导头部 | 完成（2026-11-24；eikon format/mode/surface 39+85+24、link 全套、image 44、math objects 70、latex 235、quick 门禁与 `make docs` 绿；9 条出口判据均有测试） | [../eikon-mode.md](../eikon-mode.md)、[../extension-protocol.md](../extension-protocol.md)、[../status.md](../status.md)；后续还债见 [../tasks/LR1-lisp-review-backlog.md](../tasks/LR1-lisp-review-backlog.md) |
 | [2026-11-CP3-formula-presentation.md](2026-11-CP3-formula-presentation.md) | 公式 presentation：source box → 子式/算子 handle、点击/键盘 accept、describe/copy、wrap/replace（含 undo）、算子字形投影 | 完成（2026-11-24；quick/full 绿、`check-formula-presentation` 25 项、真实窗口子式与算子点击/编辑/undo） | [../status.md](../status.md)、[../tasks/README.md](../tasks/README.md)；队列剩 MR1 |

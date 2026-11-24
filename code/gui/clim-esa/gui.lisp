@@ -65,11 +65,9 @@
    :max-height *bottom-bar-height*
    :min-height *bottom-bar-height*
    :text-style *info-pane-text-style*
-   ;; Bottom bars are exactly one line.  The CLIM default is :WRAP; when the
-   ;; editor opens the chat half narrows, and a long model/path line used to
-   ;; wrap into a second line.  The pane kept its fixed height, so the wrapped
-   ;; line was clipped below the viewport and the status looked empty (user
-   ;; 2026-11-23).  Never wrap: fit/truncate the text instead.
+   ;; 底栏固定一行。CLIM 默认 :WRAP；编辑器打开后聊天半边变窄，长的模型/路径行
+   ;; 会折成第二行，而窗格高度固定，折出来的那行被裁到视口下面，状态栏看起来是空的
+   ;; （用户 2026-11-23）。不要折行：改为压缩/截断文本。
    :end-of-line-action :allow
    :end-of-page-action :allow
    :incremental-redisplay t))
@@ -712,9 +710,9 @@ WINDOW-BUFFER（2026-11-16 GUI 审查 §1.3）。"
 ;;; 旧代码按两个互斥布尔读写（CHAT-INPUT-ACTIVE / CHAT-TRANSCRIPT-ACTIVE），调用点很多，
 ;;; 改起来不划算。这里保留那两个名字，但都从 CHAT-FOCUS 派生，写入自动互斥：
 ;;;
-;;;   (setf input-active t)        -> :INPUT
+;;;   (setf input-active t)        -> :INPUT（输入框）
 ;;;   (setf input-active nil)      -> 只在当前是 :INPUT 时回到 NIL
-;;;   (setf transcript-active t)   -> :TRANSCRIPT
+;;;   (setf transcript-active t)   -> :TRANSCRIPT（对话记录）
 ;;;   (setf transcript-active nil) -> 只在当前是 :TRANSCRIPT 时回到 NIL
 ;;;
 ;;; 这样 `(setf input t transcript nil)` 与 `(setf input nil transcript t)` 两种顺序都
