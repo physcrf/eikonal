@@ -185,6 +185,12 @@ MODE 必须是 document-editable（txt/md 等）；返回 frame。已经开着�
 (bind-key 'main-document-surface-table '((#\c :control) (#\o :control))
           'com-document-surface-open-link)
 
+;;; 编辑区的 M-left 要回聊天面板。DOCUMENT-EDITOR 继承链里的 M-left 是一个前缀项，
+;;; 只等下一键、永远不执行焦点命令；必须绑在**当前帧实际使用的子表**上才盖得住
+;;; （用户 2026-11-24）。M-right / 上下仍保留块结构命令。
+(bind-key 'main-document-surface-table '(:left :meta)
+          'com-window-focus-left)
+
 (defmethod document-surface-pane-of-frame ((frame eikonal))
   (frame-main-surface-pane frame))
 

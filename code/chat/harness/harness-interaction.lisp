@@ -153,25 +153,33 @@ HARNESS-LIVE-GRANT）。其他审批仍然只有「允许一次 / 拒绝」。"
 选「本会话内允许」时先记 grant，再按 harness 的封闭词表返回 :allowed-once；harness
 不知道 grant 的存在，下一次同会话的 live 写由 gate 直接放行（见 HARNESS-LIVE-GRANT）。"
   (let ((answerer chat:*user-question-answerer*))
-    (if (null answerer)
-        (funcall next request)
-        (handler-case
-            (let ((answer (funcall answerer
-                                   (approval-question request)
-                                   (session-of-agent backend (getf request :agent))
-                                   :abort-p (let ((signal (getf request :signal)))
-                                              (and signal
-                                                   (lambda ()
-                                                     (eikonal.harness.util.timeout:abort-signal-aborted-p
-                                                      signal)))))))
-              (cond
-                ((and (live-write-tool-p (getf request :tool-name))
-                      (%answer-selected-p answer +live-grant-label+))
-                 (grant-live-write (getf request :agent))
-                 :allowed-once)
-                (t
-                 (approval-answer-outcome answer))))
-          (error () (funcall next request))))))
+    (cond
+      ;; Eval is deliberately exempt from the prompt (user 2026-11-24): grant the
+      ;; agent so the gate lets the rest of this conversation through, and let
+      ;; the eval log record :SESSION rather than a prompt that never happened.
+      ((auto-allowed-live-eval-tool-p (getf request :tool-name))
+       (grant-live-write (getf request :agent))
+       :allowed-once)
+      ((null answerer)
+       (funcall next request))
+      (t
+       (handler-case
+           (let ((answer (funcall answerer
+                                  (approval-question request)
+                                  (session-of-agent backend (getf request :agent))
+                                  :abort-p (let ((signal (getf request :signal)))
+                                             (and signal
+                                                  (lambda ()
+                                                    (eikonal.harness.util.timeout:abort-signal-aborted-p
+                                                     signal)))))))
+             (cond
+               ((and (live-write-tool-p (getf request :tool-name))
+                     (%answer-selected-p answer +live-grant-label+))
+                (grant-live-write (getf request :agent))
+                :allowed-once)
+               (t
+                (approval-answer-outcome answer))))
+         (error () (funcall next request)))))))
 
 (defun call-with-approval-retry (thunk)
   "Call THUNK, retrying an approval once when the channel was transiently unavailable.

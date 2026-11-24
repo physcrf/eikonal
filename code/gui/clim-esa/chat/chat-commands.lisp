@@ -802,9 +802,9 @@ C-c C-w 因此复制整条消息，而不是光标所在的那一个 run。"
         (t (chat-layout-intent frame :to-chat))))
 
 (defun window-focus-down (frame)
-  "M-下：对话区 -> 输入框（收着时留在对话区）；输入框 -> 编辑区。"
+  "M-下：对话区 -> 输入框（收起时展开它）；输入框 -> 编辑区。"
   (cond ((frame-chat-transcript-active frame)
-         (chat-layout-intent frame :to-chat)
+         (chat-layout-intent frame :type)
          t)
         ((chat-input-focused-p frame)
          (chat-layout-intent frame :to-editor))
@@ -852,6 +852,29 @@ C-c C-w 因此复制整条消息，而不是光标所在的那一个 run。"
 (bind-key 'global-table '(:down :meta) 'com-window-focus-down)
 (bind-key 'global-table '(:left :meta) 'com-window-focus-left)
 (bind-key 'global-table '(:right :meta) 'com-window-focus-right)
+
+;;; The global M-arrow bindings above were unreachable from the input box: its
+;;; table inherits TEXT-EDITING-TABLE -> DOCUMENT-SURFACE-TABLE, and that table
+;;; binds M-arrows to the block structure commands.  In the input box M-up then
+;;; ran COM-STRUCTURE-MOVE-UP, which answered "光标不在块里。" instead of moving
+;;; to the transcript (user 2026-11-24).  Override the four arrows in this table
+;;; so the window-focus navigation wins where the user actually types; document
+;;; pages keep their block bindings.
+(bind-key 'chat-input-table '(:up :meta) 'com-window-focus-up)
+(bind-key 'chat-input-table '(:down :meta) 'com-window-focus-down)
+(bind-key 'chat-input-table '(:left :meta) 'com-window-focus-left)
+(bind-key 'chat-input-table '(:right :meta) 'com-window-focus-right)
+
+;;; 对话区同样继承了 DOCUMENT-SURFACE-TABLE 的块结构 M-方向键：M-down 原来跑
+;;; COM-STRUCTURE-MOVE-DOWN，回不到输入框（用户 2026-11-24）。把窗口焦点导航也
+;;; 直接绑在 CHAT-SURFACE-TABLE 上；文档页面的块移动键仍然不变。
+(bind-key 'chat-surface-table '(:up :meta) 'com-window-focus-up)
+(bind-key 'chat-surface-table '(:down :meta) 'com-window-focus-down)
+(bind-key 'chat-surface-table '(:left :meta) 'com-window-focus-left)
+(bind-key 'chat-surface-table '(:right :meta) 'com-window-focus-right)
+
+;;; 编辑区的 M-left 绑在 MAIN-DOCUMENT-SURFACE-TABLE 上（见 MAIN-SURFACE.LISP）：
+;;; 继承链里的 M-left 是前缀项，绑在 DOCUMENT-EDITOR 上会被它盖住。
 
 ;;; Shift-Tab 从输入框直接上到面板（Tab 在输入框里是补全/缩进，不动它）。这样不开鼠标
 ;;; 也能进面板：C-c C-p，或者 Shift-Tab。

@@ -130,14 +130,16 @@ Y.  Text and objects are not two different things here: a formula in a line is
 presented the way a character is, so a command can point at it, describe it or
 (as the editor grows the other half) accept it back.
 
-The object is drawn by its own method and the presentation is recorded over the
-same box.  Drawing *inside* WITH-OUTPUT-AS-PRESENTATION would be tidier, but a
-presentation record is not replayed when a stream is rendered to an image (the
-audits and any off-screen drawing would come out blank), so the drawing happens
-first and the presentation is what a command sees: an invisible rectangle of the
-object's extent.  A stream that is not recording has nowhere to keep it, and
-there is nothing to record."
-  (draw-inline-object object stream x y ascent)
+The presentation is recorded over the object's box first, then the object is
+drawn on top of it.  The order matters: the presentation record needs a real
+extent, which OUTLINE-WITH-BACKGROUND gets by stroking the box in the background
+colour.  Drawing that outline *after* the object put a background-coloured line
+on the object's last row; a formula whose descender reached the bottom of its
+TeX box lost that row on every recorded (full) repaint while a partial repaint,
+which does not record presentations, showed it -- the user saw the bottom of
+`f(x)=sin x` appear and disappear (2026-11-24).  Drawing the object last keeps
+the record and cannot cover the ink.  A stream that is not recording has nowhere
+to keep the presentation, and there is nothing to record."
   (when (and (eikonal.clim:output-recording-stream-p stream)
              (eikonal.clim:stream-recording-p stream))
     (multiple-value-bind (width ascent-here descent)
@@ -146,7 +148,8 @@ there is nothing to record."
       (eikonal.clim:with-output-as-presentation
           (stream object (inline-object-presentation-type object) :single-box t)
         (outline-with-background stream x (- y ascent)
-                                 (+ x width) (+ y descent))))))
+                                 (+ x width) (+ y descent)))))
+  (draw-inline-object object stream x y ascent))
 
 (defun present-text-span (object stream x1 y1 x2 y2)
   "Record OBJECT as a CLIM presentation over the rectangle (X1, Y1)-(X2, Y2),

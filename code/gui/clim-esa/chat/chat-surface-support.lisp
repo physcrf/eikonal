@@ -79,15 +79,23 @@
         ;;
         ;; **但光标已经看得见时别动它**：人刚把光标挪到上面某一行，去输入框打一句、
         ;; 再按 M-↓ 回来，又给跳回末尾 —— 等于白挪（用户 2026-11-02 报）。
-        (unless (document-surface-caret-in-viewport-p pane)
-          (when (chat-transcript-surface-follow-p pane)
-            (let* ((session (document-surface-session pane))
-                   (document (and session (base:session-document session))))
-              (when document
-                (with-noted-errors ("chat-transcript-buffer-focus:79")
-                  (document-surface-set-caret
-                   pane (eikonal.document:document-end-position document))))))
-          (document-surface-ensure-caret-visible pane))
+        ;;
+        ;; 另有一种「看不见」不是滚出视口，而是光标落点根本没有可画的格子
+        ;; （(0,0) 这种块起点，CARET-RECT 是 NIL）。只做 ENSURE-VISIBLE 不会把
+        ;; 它救回来，所以没有 rect 时直接退回文档末尾（用户 2026-11-24：
+        ;; 光标进入对话区就消失）。
+        (let ((caret-rect (document-surface-caret-rect pane)))
+          (unless (and caret-rect
+                       (document-surface-caret-in-viewport-p pane))
+            (when (or (chat-transcript-surface-follow-p pane)
+                      (null caret-rect))
+              (let* ((session (document-surface-session pane))
+                     (document (and session (base:session-document session))))
+                (when document
+                  (with-noted-errors ("chat-transcript-buffer-focus:79")
+                    (document-surface-set-caret
+                     pane (eikonal.document:document-end-position document))))))
+            (document-surface-ensure-caret-visible pane)))
         ;; 旧焦点窗格的光标灭掉、对话区亮起、模式行改过来（CH1-C：不整帧重放）。
         (refresh-focus-panes frame old pane))
       t))))
@@ -99,13 +107,21 @@
 
 (defmethod document-surface-caret-moved
     ((pane chat-transcript-surface-pane) direction)
-  "对话区里往上走就停跟底；「人在动」的时刻由默认方法记（`DOCUMENT-SURFACE-PANE`）。
+  "光标离开文档末尾就停跟底；「人在动」的时刻由默认方法记（`DOCUMENT-SURFACE-PANE`）。
 
-以前往上移光标不关 FOLLOW：下一次流式刷新仍把滚动条拉回底部，光标留在上面看不见，
-手感就是「按了上，画面又弹回去」（用户 2026-11-11 报）。往下走不自动恢复跟底——
-要跟底按 C-c C-f 或滚到底；否则读者刚翻到一半又会被新消息拽走。"
-  (when (eq direction :up)
-    (setf (chat-transcript-surface-follow-p pane) nil))
+以前只有往**上**走才关 FOLLOW：下一次流式刷新仍把滚动条拉回底部，光标留在上面看不见，
+手感就是「按了上，画面又弹回去」（用户 2026-11-11 报）。但左右/下也会把光标移到旧行；
+只要它不在文档末尾，下一片流式刷新就不该把视图抢回底部，否则光标会随着刷新消失
+（用户 2026-11-24）。往下走不自动恢复跟底 —— 要跟底按 C-c C-f 或滚到底。"
+  (declare (ignore direction))
+  (let* ((session (document-surface-session pane))
+         (document (and session (eikonal.base:session-document session)))
+         (caret (and session (eikonal.base:view-state-caret
+                              (eikonal.base:session-view-state session)))))
+    (unless (and document caret
+                 (eikonal.document:position<=
+                  (eikonal.document:document-end-position document) caret))
+      (setf (chat-transcript-surface-follow-p pane) nil)))
   (call-next-method))
 
 ;;; ---------------------------------------------------------------------------

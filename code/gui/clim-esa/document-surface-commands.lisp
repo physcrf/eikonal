@@ -199,7 +199,11 @@ session，不要求 pane 已经存在。只在 frame run 之前调用：已经 g
   (let ((pane (document-surface-current-pane)))
     (when pane
       (unless (document-surface-try-inline-object-move pane :right)
-        (document-surface-move-caret pane :right)))))
+        ;; 光标在公式**前面**时，右移不能直接跨过整个对象落到它后面：
+        ;; 那样会和左移出公式组成「前 ↔ 后」循环（用户 2026-11-24：
+        ;; f(x)=123 在 f 前后/1 后面来回跳）。先让对象接管，进入第一个格。
+        (unless (document-surface-try-inline-object-enter pane :right)
+          (document-surface-move-caret pane :right))))))
 
 (define-internal-command (com-document-surface-extend-selection
                           :name "Extend document selection"

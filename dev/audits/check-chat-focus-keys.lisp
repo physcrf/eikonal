@@ -1,0 +1,114 @@
+;;; 审计：聊天输入框的 M-方向键应先做窗口焦点导航。
+;;;
+;;; 用户 2026-11-24：光标在输入框里按 M-up，提示「光标不在块里」而不是进对话区。
+;;; 原因是 CHAT-INPUT-TABLE 继承 TEXT-EDITING-TABLE -> DOCUMENT-SURFACE-TABLE，
+;;; 后者把 M-方向键绑成了块结构命令，盖住了 global-table 的窗口焦点命令。
+;;;
+;;;   sbcl --non-interactive --load dev/audits/check-chat-focus-keys.lisp
+(cl:in-package #:cl-user)
+
+(load (merge-pathnames "../bootstrap.lisp" *load-truename*))
+(load (merge-pathnames "audit-support.lisp" *load-truename*))
+
+(handler-bind ((warning #'muffle-warning))
+  (ql:quickload "eikonal.editor" :silent t))
+
+(defun meta-key-event (name)
+  (make-instance 'eikonal.clim:key-press-event
+                 :sheet nil
+                 :modifier-state eikonal.clim:+meta-key+
+                 :key-name name))
+
+(defun resolved-command (table key-name)
+  "The command a real Meta+KEY-NAME event resolves to in TABLE, or NIL."
+  (let ((command (eikonal.clim:lookup-keystroke-command-item
+                  (meta-key-event key-name)
+                  (eikonal.clim:find-command-table table))))
+    (if (consp command) (first command) command)))
+
+(dolist (entry '((:up . eikonal.editor.base::com-window-focus-up)
+                 (:down . eikonal.editor.base::com-window-focus-down)
+                 (:left . eikonal.editor.base::com-window-focus-left)
+                 (:right . eikonal.editor.base::com-window-focus-right)))
+  (check (format nil "输入框 M-~(~a~) 解析到窗口焦点命令" (car entry))
+         (eq (resolved-command 'eikonal.editor.base::chat-input-table
+                               (car entry))
+             (cdr entry))
+         (format nil "~s"
+                 (resolved-command 'eikonal.editor.base::chat-input-table
+                                   (car entry)))))
+
+(dolist (entry '((:down . eikonal.editor.base::com-window-focus-down)
+                 (:left . eikonal.editor.base::com-window-focus-left)
+                 (:right . eikonal.editor.base::com-window-focus-right)))
+  (check (format nil "对话区 M-~(~a~) 解析到窗口焦点命令" (car entry))
+         (eq (resolved-command 'eikonal.editor.base::chat-surface-table
+                               (car entry))
+             (cdr entry))
+         (format nil "~s"
+                 (resolved-command 'eikonal.editor.base::chat-surface-table
+                                   (car entry)))))
+
+;;; 文档页面自己的块结构键不能被顺手删掉。
+(check "document-surface-table 的 M-up 仍是块移动"
+       (eq (resolved-command 'eikonal.editor.base::document-surface-table :up)
+           'eikonal.editor.base::com-structure-move-up)
+       (format nil "~s"
+               (resolved-command 'eikonal.editor.base::document-surface-table
+                                 :up)))
+
+;;; 编辑区实际用的是 MAIN-DOCUMENT-SURFACE-TABLE；M-left 必须直接落到焦点命令，
+;;; 不能被继承链里的前缀项吃掉（用户 2026-11-24）。
+(check "编辑区 M-left 解析到窗口焦点命令"
+       (eq (resolved-command
+            'eikonal.editor.base::main-document-surface-table :left)
+           'eikonal.editor.base::com-window-focus-left)
+       (format nil "~s"
+               (resolved-command
+                'eikonal.editor.base::main-document-surface-table :left)))
+
+;;; 对话区光标离开文档末尾就停跟底。否则下一片流式刷新把视图拉回底部，光标留在
+;;; 旧行上看不见（用户 2026-11-24：“光标在对话框用方向键移动就消失了”）。
+(defun make-transcript-pane-with-caret (index offset)
+  (let* ((page (eikonal.base:document "abc" :line "def"))
+         (document (eikonal.base:document-from-page page))
+         (session (eikonal.editor.base::make-read-only-session document))
+         (pane (make-instance
+                'eikonal.editor.base::chat-transcript-surface-pane)))
+    (setf (eikonal.editor.base::document-surface-session pane) session
+          (eikonal.base:view-state-caret
+           (eikonal.base:session-view-state session))
+          (eikonal.document:make-document-position index offset)
+          (eikonal.editor.base::chat-transcript-surface-follow-p pane) t)
+    pane))
+
+(let ((pane (make-transcript-pane-with-caret 0 1)))
+  (eikonal.editor.base::document-surface-caret-moved pane :left)
+  (check "光标离开末尾后停跟底"
+         (null (eikonal.editor.base::chat-transcript-surface-follow-p pane))
+         (format nil "~s"
+                 (eikonal.editor.base::chat-transcript-surface-follow-p pane))))
+
+(let ((pane (make-transcript-pane-with-caret 3 0)))
+  (eikonal.editor.base::document-surface-caret-moved pane :right)
+  (check "光标仍在末尾时继续跟底"
+         (eikonal.editor.base::chat-transcript-surface-follow-p pane)
+         (format nil "~s"
+                 (eikonal.editor.base::chat-transcript-surface-follow-p pane))))
+
+;;; 空行/装饰行的 LAYOUT-POSITION-AT 可能给 (0,0)；向下移动不能接受这种往回跳的
+;;; 落点，否则会在文首一小段里循环（用户 2026-11-24）。
+(let ((down (eikonal.editor.base::%document-surface-display-row-target-p
+             :down
+             (eikonal.document:make-document-position 1 0)
+             (eikonal.document:make-document-position 0 0)))
+      (up (eikonal.editor.base::%document-surface-display-row-target-p
+           :up
+           (eikonal.document:make-document-position 0 0)
+           (eikonal.document:make-document-position 1 0))))
+  (check "向下移动拒绝往回跳的落点" (null down) (format nil "~s" down))
+  (check "向上移动拒绝往回跳的落点" (null up) (format nil "~s" up)))
+
+(report-audit :label "聊天输入框 M-方向键与对话区跟底")
+(finish-output)
+(uiop:quit (if (zerop *failures*) 0 1))

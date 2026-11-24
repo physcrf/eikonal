@@ -381,6 +381,15 @@
        (values (1+ index) 0))
       (t (values index offset)))))
 
+(defun %document-surface-display-row-target-p (direction current target)
+  "TARGET 是不是 DIRECTION 方向上的合法落点（不能往回跳）。
+
+`LAYOUT-POSITION-AT` 对空行/装饰行可能返回 (0,0) 而不是 NIL；如果照单全收，
+从对话区文末按下就会跳到文首，再在一小段里来回循环（用户 2026-11-24）。"
+  (if (eq direction :down)
+      (not (eikonal.document:position< target current))
+      (not (eikonal.document:position< current target))))
+
 (defun %document-surface-move-display-row (pane direction affinity)
   "光标上下移一个**显示行**（软换行之后的视觉行），尽量保持横向位置。
 
@@ -398,11 +407,15 @@ AFFINITY 是光标在软换行边界上的当前一侧；返回第三个值是�
          (caret (document-surface-caret pane)))
     (when (and layout caret)
       (let ((index (eikonal.document:document-position-index caret))
-            (offset (eikonal.document:document-position-offset caret)))
+            (offset (eikonal.document:document-position-offset caret))
+            (path (eikonal.document:document-position-path caret)))
         (multiple-value-bind (x y)
-            (eikonal.typesetting:layout-caret
-             layout (eikonal.document:make-document-position index offset)
-             :prefer-next-line (eq affinity :next))
+            (if (and path (> (length path) 1))
+                (eikonal.typesetting:layout-path-caret
+                 layout path offset :prefer-next-line (eq affinity :next))
+                (eikonal.typesetting:layout-caret
+                 layout (eikonal.document:make-document-position index offset)
+                 :prefer-next-line (eq affinity :next)))
           (when y
             ;; **按「行」走，不按像素凑**：光标格的 ascent/descent 未必等于行高（折叠行里
             ;; 图标、标题、摘要的盒子高度各不相同），拿它去加会落在本行内部 —— 方向键就
@@ -423,7 +436,8 @@ AFFINITY 是光标在软换行边界上的当前一侧；返回第三个值是�
                   ;; 继续往下」）。所以跳过这种行，继续找下一行。
                   (let ((here2 here)
                         (found nil)
-                        (found-affinity affinity))
+                        (found-affinity affinity)
+                        (found-position nil))
                     (loop
                       (setf here2 (+ here2 (if (eq direction :up) -1 1)))
                       (when (or (minusp here2) (>= here2 count))
@@ -445,41 +459,112 @@ AFFINITY 是光标在软换行边界上的当前一侧；返回第三个值是�
                              (line-width (max 0 (eikonal.typesetting:box-width line)))
                              (line-right (+ line-x line-width))
                              (x (max line-x
-                                     (if (> x line-right)
-                                         (1- line-right)
-                                         (min x line-right)))))
+                                     (cond
+                                       ((> x line-right) (1- line-right))
+                                       ;; 目标行整体在右边（聊天用户气泡右对齐）：
+                                       ;; 直接把 x 夹到行首会让上/下移动每次回行首。
+                                       ;; 按字符列在当前行的偏移找回目标行里的 x。
+                                       ((< x line-x)
+                                        (or (multiple-value-bind (start-index start-offset)
+                                                (eikonal.typesetting:layout-position-at
+                                                 layout line-x target-y)
+                                              (when start-index
+                                                (multiple-value-bind (cx cy)
+                                                    (eikonal.typesetting:layout-caret
+                                                     layout
+                                                     (eikonal.document:make-document-position
+                                                      start-index
+                                                      (+ start-offset offset)))
+                                                  (declare (ignore cy))
+                                                  cx)))
+                                            line-x))
+                                       (t (min x line-right))))))
                         (multiple-value-bind (new-index new-offset)
                             (eikonal.typesetting:layout-position-at layout x target-y)
                           (when new-index
-                            ;; 落点正好是软换行边界时，看它画在目标行的哪一侧：目标行是
-                            ;; 下一行 → :NEXT（行首）；是上一行 → NIL（行尾）。
-                            (setf found-affinity
-                                  (multiple-value-bind
-                                        (cx cy ca cd boundary-p)
-                                      (eikonal.typesetting:layout-caret
-                                       layout
-                                       (eikonal.document:make-document-position
-                                        new-index new-offset))
-                                    (declare (ignore cx ca cd))
-                                    (and boundary-p
-                                         (/= cy (eikonal.typesetting:line-box-y line))
-                                         :next)))
-                            (when (and (= new-index index) (= new-offset offset)
-                                       (eq direction :down)
-                                       (null found-affinity))
-                              ;; 目标行不是这条边界的下一行、位置却又没变：旧兜底 ——
-                              ;; 往下再前进一个字符，别让方向键原地不动。
-                              (multiple-value-bind (ni no)
-                                  (%document-surface-move-right
-                                   (base:session-document
-                                    (document-surface-session pane))
-                                   new-index new-offset)
-                                (setf new-index ni new-offset no)))
-                            (setf found (cons new-index new-offset))
-                            (return)))))
+                            ;; **方向必须单调。** 空行/装饰行没有可落位的盒时，
+                            ;; LAYOUT-POSITION-AT 可能返回 (0,0) 而不是 NIL；照单全收就会
+                            ;; 从文末一下跳到文首，然后在一小段里来回循环（用户
+                            ;; 2026-11-24：在对话区最上方按下，光标在问题和输入之间
+                            ;; 循环，最后消失）。往回跳的落点直接当这一行不可落位，
+                            ;; 继续找下一行；都找不到就停在原地。
+                            (let ((new-position
+                                    (eikonal.document:make-document-position
+                                     new-index new-offset))
+                                  (current-position
+                                    (eikonal.document:make-document-position
+                                     index offset)))
+                              ;; 目标行如果是块（聊天气泡/代码卡），
+                              ;; LAYOUT-POSITION-AT 只回答块起点 offset 0；那会让
+                              ;; 上下移动每次都“回行首”。LAYOUT-PATH-AT 能拿到块
+                              ;; 内文字的真实路径，换成路径位置再走。先问行顶附近：
+                              ;; 块的行高通常大于文字盒，行中心可能落在气泡内边距上。
+                              (let ((path nil) (deep-offset nil))
+                                (multiple-value-setq (path deep-offset)
+                                  (eikonal.typesetting:layout-path-at
+                                   layout x (1+ (eikonal.typesetting:line-box-y line))))
+                                (when (or (null path) (<= (length path) 1))
+                                  (multiple-value-setq (path deep-offset)
+                                    (eikonal.typesetting:layout-path-at
+                                     layout x target-y)))
+                                (when (and path deep-offset
+                                           (> (length path) 1))
+                                  (let ((candidate
+                                          (eikonal.document:make-document-position-path
+                                           path deep-offset)))
+                                    (setf new-position candidate
+                                          new-index
+                                          (eikonal.document:document-position-index
+                                           candidate)
+                                          new-offset
+                                          (eikonal.document:document-position-offset
+                                           candidate)))))
+                              (when (%document-surface-display-row-target-p
+                                     direction current-position new-position)
+                                ;; 落点必须真的落在**目标行**上：LAYOUT-POSITION-AT
+                                ;; 对空行/装饰行也可能给 (0,0)，Up 时 (0,0) 在方向上是
+                                ;; “合法”的，单靠单调检查拦不住；那会让光标回文首/行首
+                                ;; （用户 2026-11-24）。用落点自己的 LAYOUT-CARET 反查
+                                ;; y，和当前目标行不一致就继续找下一行。
+                                (multiple-value-bind (cx cy ca cd boundary-p)
+                                    (if (> (length (eikonal.document:document-position-path
+                                                    new-position))
+                                           1)
+                                        (eikonal.typesetting:layout-path-caret
+                                         layout
+                                         (eikonal.document:document-position-path
+                                          new-position)
+                                         new-offset)
+                                        (eikonal.typesetting:layout-caret
+                                         layout new-position))
+                                  (declare (ignore cx ca cd))
+                                  (when (and cy
+                                             (or (= cy (eikonal.typesetting:line-box-y line))
+                                                 boundary-p))
+                                    ;; 落点正好是软换行边界时，看它画在目标行的哪一侧：
+                                    ;; 目标行是下一行 → :NEXT（行首）；是上一行 → NIL（行尾）。
+                                    (setf found-affinity
+                                          (and boundary-p
+                                               (/= cy (eikonal.typesetting:line-box-y line))
+                                               :next))
+                                    (when (and (= new-index index) (= new-offset offset)
+                                               (eq direction :down)
+                                               (null found-affinity))
+                                      ;; 目标行不是这条边界的下一行、位置却又没变：旧兜底 ——
+                                      ;; 往下再前进一个字符，别让方向键原地不动。
+                                      (multiple-value-bind (ni no)
+                                          (%document-surface-move-right
+                                           (base:session-document
+                                            (document-surface-session pane))
+                                           new-index new-offset)
+                                        (setf new-index ni new-offset no)))
+                                    (setf found (cons new-index new-offset)
+                                          found-position new-position)
+                                    (return)))))))))
                     (if found
-                        (values (car found) (cdr found) found-affinity)
-                        (values index offset affinity)))))))))))
+                        (values (car found) (cdr found) found-affinity
+                                found-position)
+                        (values index offset affinity nil)))))))))))
 
 (defun document-surface-caret-rect (pane)
   "光标块在窗格坐标里的矩形（四周留 2 像素余量）；算不出来给 NIL。
@@ -666,22 +751,23 @@ DOCUMENT-SURFACE-CARET-PIXELS，而不是直接拿 LAYOUT-CARET 的 X：后者�
                      (document-surface-caret pane))
                     (eikonal.document:document-position-offset
                      (document-surface-caret pane)))))
-        (multiple-value-bind (new-index new-offset new-affinity)
+        (multiple-value-bind (new-index new-offset new-affinity new-position)
             ;; **不能写成 (or (…多值…) (ecase …))**：OR 只保留第一个值（其余变 NIL），
             ;; 于是 make-document-position 收到 NIL 偏移，整条命令直接报错、光标不动。
             (cond
               ((member direction '(:up :down))
-               (multiple-value-bind (row-index row-offset row-affinity)
+               (multiple-value-bind (row-index row-offset row-affinity
+                                     row-position)
                    (%document-surface-move-display-row pane direction affinity)
                  (if row-index
-                     (values row-index row-offset row-affinity)
+                     (values row-index row-offset row-affinity row-position)
                      (ecase direction
                        (:up (multiple-value-bind (ni no)
                                 (%document-surface-move-up document index offset)
-                              (values ni no nil)))
+                              (values ni no nil nil)))
                        (:down (multiple-value-bind (ni no)
                                   (%document-surface-move-down document index offset)
-                                (values ni no nil)))))))
+                                (values ni no nil nil)))))))
               ;; 边界上：右移先换到下一行行首（offset 不变），左移先换回上一行行尾。
               ((and (document-surface-caret-boundary-p pane)
                     (eq direction :right)
@@ -712,7 +798,9 @@ DOCUMENT-SURFACE-CARET-PIXELS，而不是直接拿 LAYOUT-CARET 的 X：后者�
                  (old-rect (document-surface-caret-rect pane))
                  (old-scroll (base:view-state-scroll session-state)))
             (document-surface-set-caret
-             pane (eikonal.document:make-document-position new-index new-offset))
+             pane (or new-position
+                      (eikonal.document:make-document-position
+                       new-index new-offset)))
             (setf (document-surface-caret-affinity pane) new-affinity)
             (document-surface-ensure-caret-visible pane)
             ;; 滚动没变时只重画新旧两块光标（整块重画一次 5~16ms，按键就卡）；

@@ -59,6 +59,21 @@ sbcl --non-interactive --load dev/audits/check-structured-presentation.lisp
 sbcl --non-interactive --load dev/audits/check-block-fold.lisp
 ```
 
+- `check-chat-focus-keys`：输入框/对话区的 M-方向键必须解析到窗口焦点命令，不能被
+  `document-surface-table` 继承下来的块结构键盖住；同时覆盖对话区跟底开关和
+  “向下移动不能往回跳”的空行落点，确认修复没有删掉文档页面的块移动键。手动跑：
+
+```sh
+sbcl --non-interactive --load dev/audits/check-chat-focus-keys.lisp
+```
+
+- `check-eval-auto-approval`：`lisp-eval` / `eval-batch` 直接放行并记会话授权，
+  `lisp-compile` / `lisp-load-system` / `lisp-load-file` 仍然走审批。手动跑：
+
+```sh
+sbcl --non-interactive --load dev/audits/check-eval-auto-approval.lisp
+```
+
 - `check-formula-presentation`（CP3 P0/P1/P2/CP3c）：公式 source box 的 presentation
   记录、子式/算子 internal path、handle/kind/type、公式盒几何、formula-copy、
   wrap/replace 与 session-undo；算子字形（sin/+）也已覆盖。
