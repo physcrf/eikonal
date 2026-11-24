@@ -1,6 +1,7 @@
 (defsystem "eikonal.base"
   :license "BSD"
   :depends-on ("eikonal.text.editing"
+               "eikonal.buffer"
                ;; The node/position/annotation/fragment protocol.
                "eikonal.document")
   :serial t
@@ -11,7 +12,6 @@
                ;; EF1：页面操作符白名单与解释器。放在文件 IO 之前，CORE 的构造器
                ;; 在 FILE-IO-PAGE 里登记时需要它。
                (:file "page-whitelist")
-               (:file "buffer")
                ;; UD2: backend-independent document operations (size-ratchet split).
                (:file "document-backend")
                ;; 定义来源：模式/扩展的注册表要记「这个定义从哪来」。

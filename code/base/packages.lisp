@@ -5,6 +5,24 @@
   (:use
    #:common-lisp)
 
+  (:import-from #:eikonal.buffer
+                #:buffer
+                #:buffer-saved-document
+                #:buffer-file-format
+                #:buffer-name
+                #:%buffer-package
+                #:buffer-filepath
+                #:buffer-file-write-time
+                #:buffer-file-saved-p
+                #:buffer-change-generation
+                #:buffer-read-only-p
+                #:buffer-lazy-layout-p
+                #:buffer-properties
+                #:buffer-local-value
+                #:note-whole-buffer-change
+                #:*allow-read-only-edit*
+                #:check-buffer-writable)
+
   (:local-nicknames
    (#:edit        #:eikonal.text.editing)
    ;; The document protocol (see DOCUMENTATION/DOCUMENT-MODEL.MD).  A short

@@ -1,7 +1,7 @@
 ;;; 缓冲区（BUFFER）协议：持有要编辑/显示的内容与元数据（只读、改动标记、文件格式）。
 ;;; 具体缓冲区（TEXT-BUFFER）的内容就是 document 节点树。
 ;;; FILL-BUFFER-FROM-STREAM 把字符流的内容插入到光标位置。
-(cl:in-package #:eikonal.base)
+(cl:in-package #:eikonal.buffer)
 
 ;;; A BUFFER is an object that holds data to be operated on and
 ;;; displayed.  This class carries the metadata every buffer has; a
