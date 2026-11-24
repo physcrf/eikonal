@@ -95,8 +95,8 @@
 
 ## 5. 当前数字
 
-以 `check-api-surface` 的输出为准（表是权威）：**380 个导出，共享面 138、
-实验面 82、内部面 160**；另有 **158 个 `:private` 不导出**（2026-11-23 加
+以 `check-api-surface` 的输出为准（表是权威）：**380 个导出，共享面 140、
+实验面 82、内部面 158**；另有 **158 个 `:private` 不导出**（2026-11-23 加
 `SESSION-COMMAND-TABLE-OVERRIDE`、`DOCUMENT-RANGE-START`、两个 clipboard 函数、
 `INLINE-OBJECT-COPY-OBJECT`、`CLIPBOARD-CURRENT-TEXT`、
 `DOCUMENT-POSITION-INTERNAL`、`CLIPBOARD-PUSH-TEXT`、`REGISTER-FOCUS-ESCAPE-HANDLER` 进共享面，`DOCUMENT-EDITOR-COMMAND-TABLE` 进内部面；此前加
@@ -105,9 +105,12 @@
 （internal，仅 math）；2026-11-14 时是 361 / 121 / 82 / 158 + 160 private；
 `.eik` legacy 导出退役后 360，加 `INLINE-OBJECT-MOVE` 后 361；C1b 第二片时是
 354 / 109 / 82 / 163，C1a 前是 492 / 92 / 85 / 315）。
-签名基线：`dev/audits/api-surface.sexp`（380 / `D4D2CE2F4C0804A0`）。
-分层表版本当前是 **29**（`+api-surface-version+`；2026-11-23 当天从 17 一路加到 29，
-逐次条目见 `CHANGELOG.md` 的“未发布”段）。`VIEW-STATE-SELECTION` 从 private 升
+签名基线：`dev/audits/api-surface.sexp`（380 / `8E24CAF7E6BF8BA0`）。
+分层表版本当前是 **30**（`+api-surface-version+`；2026-11-24 把
+`DOCUMENT-SURFACE-SESSION` / `FRAME-MAIN-SURFACE-PANE` 从 internal 升到 stable：
+math 现在也要按 session 找自己的 pane，两个同级包共用 internal 会失败；stable
+138 → 140、internal 160 → 158，导出总数仍 380）。2026-11-23 当天从 17 一路加到 29，
+逐次条目见 `CHANGELOG.md` 的“未发布”段。`VIEW-STATE-SELECTION` 从 private 升
 stable 后，private 由 159 降到 158。0.8.0 发布时是 v17：2026-11-23 加
 `INLINE-OBJECT-EXTEND-SELECTION`（内部面，MI1 的 Shift 扩选）使 16 → 17；
 2026-11-22 把两个行内对象按键协议加进导出面使 15 → 16 并重写基线；

@@ -224,6 +224,36 @@
                 (string= text (serialize document)))
          (format nil "~s" (serialize document))))
 
+;;; 2f. 行尾/空行上的 Backspace：7:3 与 8:0 规范成同一点，旧命令删空区间，
+;;; Backspace 因此完全没反应；范围必须直接覆盖 LINE-BREAK 节点。
+(let* ((document (parse-tree (format nil "abc~%def")))
+       (session (make-session document)))
+  (multiple-value-bind (start end)
+      (eikonal.editor.base::%document-editor-backspace-range document 1 0)
+    (check "行尾 line-break 的 Backspace 范围覆盖换行节点"
+           (and (= 1 (eikonal.document:document-position-index start))
+                (= 0 (eikonal.document:document-position-offset start))
+                (= 2 (eikonal.document:document-position-index end))
+                (= 0 (eikonal.document:document-position-offset end)))
+           (format nil "~s..~s" start end))
+    (eikonal.base:session-edit session :delete-text
+                               :range (eikonal.document:make-document-range start end))
+    (check "行尾 Backspace 能删掉换行"
+           (string= "abcdef" (serialize document))
+           (format nil "~s" (serialize document)))))
+
+(let* ((document (parse-tree "abc"))
+       (session (make-session document)))
+  (declare (ignore session))
+  (multiple-value-bind (start end)
+      (eikonal.editor.base::%document-editor-backspace-range document 0 3)
+    (check "普通文本中间 Backspace 仍删前一个字符"
+           (and (= 0 (eikonal.document:document-position-index start))
+                (= 2 (eikonal.document:document-position-offset start))
+                (= 0 (eikonal.document:document-position-index end))
+                (= 3 (eikonal.document:document-position-offset end)))
+           (format nil "~s..~s" start end))))
+
 ;;; 跨块：从一个段落删到代码块之后，中间块与它的换行都消失。
 (let* ((text (format nil "aaa~%~%```~%(x)~%```~%~%bbb~%"))
        (document (parse-tree text))

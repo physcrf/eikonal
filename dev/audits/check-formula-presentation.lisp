@@ -154,10 +154,14 @@
              (let ((text (eikonal.api:clipboard-current-text)))
                (and (stringp text) (search "X" text)))))
     (check "公式盒参与版面（不是纯文本）"
-           (let ((box (find-if (lambda (b)
-                                 (typep b 'eikonal.editor.base::typeset-object-box))
-                               (eikonal.typesetting:line-box-boxes
-                                (aref (eikonal.typesetting:layout-lines layout) 0)))))
+           ;; The formula may be wrapped onto its own line by the current
+           ;; greedy breaker; the assertion is about the object box existing in
+           ;; the layout, not about which line it landed on.
+           (let* ((boxes (loop for line across (eikonal.typesetting:layout-lines layout)
+                               append (eikonal.typesetting:line-box-boxes line)))
+                  (box (find-if (lambda (b)
+                                  (typep b 'eikonal.editor.base::typeset-object-box))
+                                boxes)))
              (and box (typep (eikonal.editor.base::typeset-object-box-object box)
                              'eikonal.math:formula))))))
 

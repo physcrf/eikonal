@@ -15,7 +15,7 @@
 
 (cl:in-package #:eikonal.api)
 
-(defparameter +api-surface-version+ 29
+(defparameter +api-surface-version+ 30
   "分层表的版本；重新归类或增删条目时 +1。")
 
 
@@ -32,6 +32,18 @@ representation.")
 CORE treats it as an ordered integer vector and does not interpret its
 segments; an inline object (a formula) does.  NIL means the position is just
 node + character offset.")
+
+(setf (documentation 'document-surface-session 'function)
+      "The document session displayed by a document surface pane, or NIL.
+
+A package that needs to redraw the pane owning a session (instead of every
+current pane) can scan FRAME-CURRENT-PANES and compare this value.")
+
+(setf (documentation 'frame-main-surface-pane 'function)
+      "The main document surface pane of an editor FRAME, or NIL.
+
+This is the pane the frame opened for its primary document; auxiliary windows
+have their own panes and are not returned here.")
 
 (setf (documentation 'view-state-selection 'function)
       "The document selection range of a VIEW-STATE, or NIL when there is none.")
@@ -52,9 +64,10 @@ node + character offset.")
      DOCUMENT-NODE-COUNT DOCUMENT-OBJECT-KIND
      DOCUMENT-OBJECT-PLAIN-TEXT DOCUMENT-OPERATION-NOT-ALLOWED
      DOCUMENT-POSITION-INDEX DOCUMENT-POSITION-PATH DOCUMENT-POSITION-INTERNAL
-     DOCUMENT-RANGE-START DOCUMENT-VALUE-FORM
+     DOCUMENT-RANGE-START DOCUMENT-SURFACE-SESSION DOCUMENT-VALUE-FORM
      DRAW-INLINE-OBJECT
      EDITOR-WINDOW FIND-COMMAND-BY-NAME FIND-MODE FIND-MODE-FOR-PATHNAME
+     FRAME-MAIN-SURFACE-PANE
      FUNDAMENTAL-TABLE GLOBAL-TABLE INLINE-OBJECT-CLICK
      INLINE-OBJECT-COPY-OBJECT INLINE-OBJECT-ENTER INLINE-OBJECT-POSITION-AT
      INLINE-OBJECT-SELECT-INTERNAL
@@ -125,13 +138,13 @@ node + character offset.")
     DOCUMENT-POSITION-OFFSET DOCUMENT-RANGE-END
     DOCUMENT-READ-ONLY-P DOCUMENT-REMOVE-CHANGE-LISTENER DOCUMENT-REPLACE
     DOCUMENT-SERIALIZE DOCUMENT-SESSION DOCUMENT-SURFACE-PANE
-    DOCUMENT-SURFACE-SESSION DOCUMENT-SURFACE-SYNC-COMMAND-TABLE
+    DOCUMENT-SURFACE-SYNC-COMMAND-TABLE
     DOCUMENT-SURFACE-TABLE DOCUMENT-EDITOR-COMMAND-TABLE
     EDITOR-STATE-DIRECTORY ENABLE-MINOR-MODE
     EXTENDED-COMMAND-HISTORY EXTENDED-COMMAND-OVERLAY-PARENT
     EXTENDED-COMMAND-PROVIDER FILE-FORMAT-FOR-PATH FIND-HOOK
     FRAGMENT-DOCUMENT-ELEMENTS FRAME-EDITOR-VISIBLE-P
-    FRAME-MAIN-SURFACE-EXTRA-PANES FRAME-MAIN-SURFACE-PANE INLINE-OBJECT
+    FRAME-MAIN-SURFACE-EXTRA-PANES INLINE-OBJECT
     INLINE-OBJECT-DELETE INLINE-OBJECT-EXTEND-SELECTION
     INLINE-OBJECT-INSERT-CHARACTER INLINE-OBJECT-MOVE
     INLINE-OBJECT-NEWLINE INLINE-OBJECT-CARET-P INLINE-OBJECT-REDO

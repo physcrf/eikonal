@@ -185,6 +185,30 @@ FOLLOW 为真时回到最新一条，并重新打开跟底。FULL 为真时先�
 重排，按键照样排队、手停下之后队列还在走（用户 2026-11-16 报的「滑行」）。整段重排
 占的是**同一个 frame 线程**，哪块窗格动光标都一样要让它。")
 
+(defparameter +chat-live-refresh-duration-factor+ 2.0
+  "上次整段重排耗时 × 这个系数作为最短刷新间隔（把 frame 线程占用压在 ~50% 以下）。")
+
+(defparameter +chat-live-refresh-editor-interval+ 1.0
+  "焦点在编辑区时的最短流式刷新间隔（秒）。
+
+长会话一次整段重排可能 300ms（实测 4740 条消息 321ms）；60ms/250ms 的固定间隔会把
+frame 线程占满，普通字符输入也在重排后面排队。编辑区优先，聊天流式刷新降到 1 帧/秒。")
+
+(defparameter +chat-live-refresh-max-interval+ 2.0
+  "自适应后的刷新间隔上限（秒），避免极慢会话完全不更新。")
+
+(defvar *chat-live-refresh-durations* (make-hash-table :test #'eq)
+  "FRAME -> 上一次流式整段重排耗时（秒）。")
+
+(defun chat-live-refresh-duration (frame)
+  "FRAME 上一次流式整段重排的耗时（秒）；没测过为 0。"
+  (or (gethash frame *chat-live-refresh-durations*) 0.0))
+
+(defun note-chat-live-refresh-duration (frame start)
+  (setf (gethash frame *chat-live-refresh-durations*)
+        (/ (- (get-internal-real-time) start)
+           (float internal-time-units-per-second))))
+
 (defparameter +chat-live-refresh-caret-busy-window+ 0.4
   "最后一次编辑/移光标之后，流式刷新让路多久（秒），任何窗格都算。
 
@@ -201,21 +225,30 @@ FOLLOW 为真时回到最新一条，并重新打开跟底。FULL 为真时先�
             (* +chat-live-refresh-caret-busy-window+
                internal-time-units-per-second)))))
 
-(defun chat-live-refresh-interval-for-focus (kind busy-p)
-  "选流式刷新间隔（秒）：刚有人移光标/打字就让路，**不看焦点在哪块窗格**。
+(defun chat-live-refresh-interval-for-focus (kind busy-p &optional (duration 0.0))
+  "选流式刷新间隔（秒）。
 
-KIND 只为签名与审计保留（历史上按焦点区分过：编辑区里移光标不算「人在动」，于是
-思考期间按键一样排队）。纯函数，审计直接查策略。"
-  (declare (ignore kind))
-  (if busy-p
-      +chat-live-refresh-caret-busy-interval+
-      +chat-live-refresh-interval+))
+基础间隔是 60ms（闲聊）/250ms（刚有人动光标）。但长会话一次整段重排可能几百毫秒；
+再按 DURATION 自适应，至少给它 `DURATION × 2` 的间隔，避免 frame 线程被刷新占满。
+焦点在编辑区时再保底 1 秒一刷：普通字符输入优先。
+
+纯函数，审计直接查策略。"
+  (let ((base (if busy-p
+                  +chat-live-refresh-caret-busy-interval+
+                  +chat-live-refresh-interval+)))
+    (min +chat-live-refresh-max-interval+
+         (max base
+              (* +chat-live-refresh-duration-factor+ duration)
+              (if (eq kind :editor)
+                  +chat-live-refresh-editor-interval+
+                  0)))))
 
 (defun chat-live-refresh-interval (frame)
   "FRAME 现在该用的流式刷新间隔（秒），见 `CHAT-LIVE-REFRESH-INTERVAL-FOR-FOCUS`。"
   (chat-live-refresh-interval-for-focus
    (with-noted-errors ("chat-live-refresh-interval:164") (focus-target-kind (focus-target frame)))
-   (chat-caret-busy-p frame)))
+   (chat-caret-busy-p frame)
+   (chat-live-refresh-duration frame)))
 
 (defclass chat-live-refresh-tick-event (eikonal.clim:timer-event) ())
 
@@ -239,7 +272,8 @@ KIND 只为签名与审计保留（历史上按焦点区分过：编辑区里移
       ((chat-live-refresh-yield-p (chat-caret-busy-p frame)
                                   (chat-pending-input-p frame))
        (%chat-live-refresh-defer frame
-                                 +chat-live-refresh-caret-busy-interval+
+                                 (max +chat-live-refresh-caret-busy-interval+
+                                      seconds)
                                  state))
       ((or (null state) (>= (- now (car state)) interval))
        (setf (gethash frame *chat-live-refresh-times*) (cons now nil))
@@ -266,11 +300,15 @@ KIND 只为签名与审计保留（历史上按焦点区分过：编辑区里移
          (eikonal.clim:frame-top-level-sheet frame)
          (make-instance 'chat-live-refresh-tick-event
                         :sheet (eikonal.clim:frame-top-level-sheet frame))
-         +chat-live-refresh-caret-busy-interval+))
+         (max +chat-live-refresh-caret-busy-interval+
+              (chat-live-refresh-interval frame))))
       (progn
         (setf (gethash frame *chat-live-refresh-times*)
               (cons (get-internal-real-time) nil))
-        (refresh-chat-transcript frame))))
+        (let ((start (get-internal-real-time)))
+          (unwind-protect
+               (refresh-chat-transcript frame)
+            (note-chat-live-refresh-duration frame start))))))
 
 (defmethod eikonal.clim:handle-event ((sheet eikonal.clim:sheet)
                                       (event chat-live-refresh-tick-event))
@@ -293,7 +331,10 @@ KIND 只为签名与审计保留（历史上按焦点区分过：编辑区里移
 用户 2026-11-03 报「思考的时候无法 M-x」。落后的最后一次用一次性定时器补上，保证最后
 一段也画出来。"
   (when (chat-live-refresh-due-p frame (get-internal-real-time))
-    (refresh-chat-transcript frame)))
+    (let ((start (get-internal-real-time)))
+      (unwind-protect
+           (refresh-chat-transcript frame)
+        (note-chat-live-refresh-duration frame start)))))
 
 (defun append-chat-transcript-message (frame message)
   "刚追加了一条消息：刷新并回到最新一条。"

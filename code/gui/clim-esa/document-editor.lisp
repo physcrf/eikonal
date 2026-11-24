@@ -439,6 +439,12 @@ buffer 建 `:buffer` session（源码真相），document 建 `:tree` session。
   ;; CH1-D：编辑之后 buffer point 跟着 view-state caret 走。以前只在编辑**前**同步，
   ;; 撤销/重做这类不经过这里；现在每次编辑收尾都把两份表示对齐，审计逐操作比较。
   (ignore-errors (document-surface-sync-buffer-point pane))
+  ;; 普通字符插入也要记「人在动」：以前只记方向键/聊天输入，编辑区连续打字时
+  ;; 流式思考仍在 60ms 一次整段重排（长会话 300ms/次），字符输入排在重排后面
+  ;; （用户 2026-11-24：思考时普通输入卡顿）。
+  (let ((frame (ignore-errors (eikonal.clim:pane-frame pane))))
+    (when (typep frame 'eikonal)
+      (setf (frame-chat-caret-activity-at frame) (get-internal-real-time))))
   (setf (document-surface-mark pane) nil)
   (document-surface-ensure-caret-visible pane)
   (document-surface-refresh pane))
@@ -459,6 +465,30 @@ buffer 建 `:buffer` session（源码真相），document 建 `:tree` session。
            :range (eikonal.document:make-document-range position position)
            :nodes (string character))
           (%document-editor-after-edit pane))))))
+
+(defun %document-editor-backspace-range (document index offset)
+  "Flat backspace at INDEX/OFFSET -> (values START END), or NIL when there is
+nothing to delete.
+
+At a LINE-BREAK node, 7:3 and 8:0 canonicalise to the same document point, so
+asking `%DOCUMENT-SURFACE-MOVE-LEFT' for 7:3 and deleting 7:3..8:0 collapses to
+an empty range.  Delete the line-break node itself (8:0..9:0) instead; that is
+what Backspace at the start of a line/empty last line means."
+  (let* ((count (eikonal.document:document-node-count document))
+         (node (and (< index count)
+                    (eikonal.document:document-node-at document index))))
+    (if (and node
+             (eq (eikonal.document:node-kind node) :line-break)
+             (zerop offset))
+        (values (eikonal.document:make-document-position index 0)
+                (eikonal.document:make-document-position (1+ index) 0))
+        (multiple-value-bind (previous-index previous-offset)
+            (%document-surface-move-left document index offset)
+          (unless (and (= previous-index index)
+                       (= previous-offset offset))
+            (values (eikonal.document:make-document-position
+                     previous-index previous-offset)
+                    (eikonal.document:make-document-position index offset)))))))
 
 (define-internal-command (com-document-editor-backspace
                           :name "Backspace in document"
@@ -487,16 +517,12 @@ buffer 建 `:buffer` session（源码真相），document 建 `:tree` session。
                   (let* ((document (base:session-document session))
                          (index (eikonal.document:document-position-index position))
                          (offset (eikonal.document:document-position-offset position)))
-                    (multiple-value-bind (previous-index previous-offset)
-                        (%document-surface-move-left document index offset)
-                      (unless (and (= previous-index index)
-                                   (= previous-offset offset))
+                    (multiple-value-bind (start end)
+                        (%document-editor-backspace-range document index offset)
+                      (when start
                         (base:session-edit
                          session :delete-text
-                         :range (eikonal.document:make-document-range
-                                 (%document-editor-position previous-index
-                                                            previous-offset)
-                                 position))
+                         :range (eikonal.document:make-document-range start end))
                         (%document-editor-after-edit pane))))))))))
 
 (define-internal-command (com-document-editor-delete

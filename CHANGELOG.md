@@ -5,6 +5,30 @@
 
 ## 未发布
 
+- **数学输入语义收口 + 事务/刷新修复**（2026-11-24，用户：「提交推送所有改动，并对齐
+  文档防止漂移和腐化」）：`\` 和 `/` 改为普通字面字符（`a/b` 不再是分数，分数入口
+  统一为 `M-f`），重音模板暂关（`hat`/`bar` 等按普通标识符），新增 `M-t` 2×2 表格
+  命令；空公式根格再按 Backspace/Delete 删除公式对象本身（document undo 可恢复）。
+  公式键入在命令事务开启时写入 owner，C-_ 不再因 owner=NIL 拒绝撤销；
+  `formula-refresh-session-pane` 只重画当前 session 的 pane；
+  `DOCUMENT-SURFACE-SESSION` / `FRAME-MAIN-SURFACE-PANE` 升 stable（分层表 v30，
+  签名基线重写）。聊天流式刷新按上次整段重排耗时自适应（至少 2×耗时，上限 2s；
+  编辑区焦点保底 1s），普通字符编辑也记「人在动」；行尾/空行 Backspace 直接删
+  `line-break` 节点，不再因 7:3/8:0 规范成同一点而删空区间。测试与文档按字面
+  `/`、`\` 更新：
+  `check-formula-literal-delimiters` 18、`check-formula-partial-input` 43、
+  `check-formula-typing-engine` 44、`check-formula-input` 378、
+  `check-tree-editing` 34、`check-chat-focus-keys` 15、`check-formula-presentation` 25；
+  `check-api-surface` 34；math `make test` 全绿。
+
+- **数学模式 Tab 变体（TeXmacs 式）**（2026-11-24，用户：「实现texmacs那样的数学
+  模式tab键功能，比如a再接tab可以得到alpha」）：公式里焦点在单个拉丁字母上时，
+  `Tab` 先按 TeXmacs `math-kbd.scm` 的 `a var` / `p var var` 表展开变体
+  （`a` → α、`p` → π、再 Tab → ϖ），`Shift-Tab` 反向循环；没有变体时才执行原来的
+  空槽跳转。变体只保留符号表里真实存在且字形不同的名字（`pi`/`mathpi` 去重），
+  大写字母保留大写（`A` → Α），一轮变体只在第一次替换时记 undo。新增
+  `formula-editor-complete-variant` 与 `check-formula-input` 12 项断言（378 项通过）。
+
 - **GUI/聊天交互收口：presentation 覆盖、焦点键、跟底与 eval 审批**（2026-11-24，
   用户：「对齐文档，提交推送所有改动」）：行内对象改为**先记录 presentation、再画
   对象**，背景色描边不再压掉公式/图片的 baseline 或 descender（`f(x)=sin x` 底行

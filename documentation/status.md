@@ -30,7 +30,7 @@
 [CHANGELOG.md](../CHANGELOG.md)。
 
 - 版本：核心（含内置主题、`eikonal.typesetting`、`eikonal.utilities.print-items`）
-  `0.8.0`；九个包 `0.8.0`；运行时 API 15，分层表 v29（380 个导出 = 138 / 82 / 160）。
+  `0.8.0`；九个包 `0.8.0`；运行时 API 15，分层表 v30（380 个导出 = 140 / 82 / 158）。
 - 门禁：2026-11-23 起只保留 8 条核心审计（`make check` 3 条）；
   日常约 30–40s，`--full` 约 1 分钟。`--core` / `--fast` / `--changed` 已退役，
   旧 151 项全量只作为历史记录。
@@ -152,7 +152,7 @@ make workspace                          # 另跑 harness 全量伞（跨仓集�
 | PDF 引用对象 | ✅ | `pdf-image`（path/page/dpi，懒渲染/缺后端占位，`.eikon` 只写引用） |
 | 对象类型（开放） | ✅ | core 内置纯文本 / 富文本 / 缺包占位；图片 / 公式 / 链接 kind 由对应包注册（缺包时落 `:FOREIGN` 占位）；显示、指认、复制粘贴都通 |
 | 内容样式收口 | ✅ | `content-face-*` 统一 help/chat/包列表/补全/状态行；没有第二套内容 `:face`/`:ink`/`:text-style` 表；由 help/chat/包列表/补全/主题审计覆盖 |
-| 公式直接编辑 | 🟡 | 空公式插入、Tab 空槽、子式/字节级键入与退格、常用结构（分式/上下标/根式/矩阵/求和等）、结构选区与 copy/cut/paste、前缀补全与模板菜单已落地；公式键收在 `formula-editor-table`（2026-11-23），公式外不再占 Tab/M-f。MI2（2026-11-24）把交互输入改成逐键增量结构编辑：运算符只包正确的左操作数，空槽填括号，连续键入一条 undo，退格不写 TEXT；新增 44 项中间态审计。完整清单、限制与命令见 [formula-nodes.md](formula-nodes.md) §3。补全浮层/图形菜单未做 |
+| 公式直接编辑 | 🟡 | 空公式插入、Tab 字母变体/空槽、子式/字节级键入与退格、常用结构（分式/上下标/根式/矩阵/求和等）、结构选区与 copy/cut/paste、前缀补全与模板菜单已落地；公式键收在 `formula-editor-table`（2026-11-23），公式外不再占 Tab/M-f。MI2（2026-11-24）把交互输入改成逐键增量结构编辑：运算符只包正确的左操作数，空槽填括号，连续键入一条 undo，退格不写 TEXT；新增 44 项中间态审计。完整清单、限制与命令见 [formula-nodes.md](formula-nodes.md) §3。补全浮层/图形菜单未做 |
 | 公式撤销 | ✅ | `document-undo`/`redo` 优先（连续键入按命令事务合并）；公式自己的栈只在没有 session 的回落路径里有效，不是第二条并行历史 |
 | 公式编辑事务 | 🟡 | surface 上打字和结构命令现在都走**原地 object-edit**（document undo；连续键入按 `:key` 合并成一步，段落缓存按节点/对象编辑指纹只重排被改对象的段）；没有 session 的预览/测试保留本地 undo 栈作为回落。presentation replace / `formula-replace-in-document` 仍可换节点。pane layout 仍每键重建，但段落缓存按节点失效（500 段含公式 headless 热排约 0.6ms/键）；提交粒度尚未完全收口 |
 | 统一 document 模型 | ✅ | 顶层与块级都已收口（[UD1](archive/2026-11-UD1-unified-document.md) Stage 0–5，2026-11-05）：`document-position` = 路径 + 偏移，块/单元格可寻址；`.md` 默认树文档 + raw span 最小重写（未编辑区域逐字节保留）；聊天代码/表格是 block 节点，不再按属性反推；块/单元格可编辑、可撤销。残余：真实窗口的视觉基线（`visual-baseline` 的 12 张已随 chip 改动重建，2026-11-06） |
@@ -239,10 +239,11 @@ make workspace                          # 另跑 harness 全量伞（跨仓集�
   落地）；K1c-2b 第 2 步的子式盒/命中已落地，断行按子式独立单元（L5）另立。
 - P4 输入模式第一步（2026-11-14）：`insert-formula` / `insert-formula-at-caret`
   （`.eikon` 的 `C-c C-m` 已改为插空公式，不再读 Lisp）、`Tab`/`Shift-Tab`
-  空槽导航、`C-c C-]` 退出；增量输入引擎认符号表名字与 `<=`/`>=`/`!=`/`->`，
+  空槽导航（2026-11-24 起 Tab 先展开字母变体，无变体时才跳空槽）、`C-c C-]` 退出；增量输入引擎认符号表名字与 `<=`/`>=`/`!=`/`->`，
   `sqrt`/`root`/`frac`/`binom`/`abs`/`floor`/`ceil`/`cancel`/`boxed`/`overbrace`/`angle`/`norm`/`matrix`/`pmatrix`/`bmatrix`/`vmatrix`/`cases`/
-  重音/`sum`/`prod`/`int`/`sin` 等函数变模板并进第一个空槽，`C-c C-\` 符号名补全，
-  `\alpha` 和 `...` 也认；普通方向键按子盒中心走子式；文档 undo 删掉插入的
+  `sum`/`prod`/`int`/`sin` 等函数变模板并进第一个空槽（重音模板暂关，`hat`/`bar`
+  按普通标识符），`C-c C-\` 符号名补全，`...` 成省略号；`\` 和 `/` 是普通字面
+  字符（分数入口是 `M-f`）；普通方向键按子盒中心走子式；文档 undo 删掉插入的
   公式后编辑状态不再抓着缓存对象。
   `check-formula-input` 349 项、`check-formula-nodes` 46 项、`check-formula-click`
   49 项、`check-math-objects` 70 项、`check-eikon-mode` 82 项、
@@ -292,17 +293,18 @@ make workspace                          # 另跑 harness 全量伞（跨仓集�
 - 刷新会保留光标/选区/滚动；篇末 `(count,0)` 映射到最后一条消息；落盘失败会显示到
   迷你缓冲（`*chat-store-error-hook*`），不再只进 `*WARNING*`。
 - 流式正文（思考/回答）以带 `:LIVE` 的节点就地增长：那口钟每 50ms 核对一次实时槽，
-  重画按 60ms 限流（`+CHAT-LIVE-REFRESH-INTERVAL+`，见 `REFRESH-LIVE-REASONING`）；
+  重画基础间隔 60ms（`+CHAT-LIVE-REFRESH-INTERVAL+`，见 `REFRESH-LIVE-REASONING`），
+  再按上次整段重排耗时自适应（至少 2×耗时，上限 2s），焦点在编辑区时保底 1s；
   输入框或对话区刚被编辑/移过光标后的 0.4 秒内降到 250ms，把 frame 线程让给光标与
   打字（`+CHAT-LIVE-REFRESH-CARET-BUSY-INTERVAL+` /
-  `+CHAT-LIVE-REFRESH-CARET-BUSY-WINDOW+`），手停下来就恢复 60ms；对话区往上移光标
+  `+CHAT-LIVE-REFRESH-CARET-BUSY-WINDOW+`），手停下来回到基础/自适应间隔；对话区往上移光标
   还会停跟底，流式刷新不会把视图拉回末尾。补拍会先记下刷新时刻，不会再和下一片分片背靠背各排一次整段
   重排。一步落盘后换成正式消息，正文不重复。
 
 ### 3.3 包与运行时
 
-- `eikonal.api` 是插件入口，运行时 API **15**；当前 **380** 导出 = stable 138 /
-  experimental 82 / internal 161，另有 **158** 个 `:private` 不导出。`api-manifest.sexp`
+- `eikonal.api` 是插件入口，运行时 API **15**；当前 **380** 导出 = stable 140 /
+  experimental 82 / internal 158，另有 **158** 个 `:private` 不导出。`api-manifest.sexp`
   是唯一手写来源，`packages.lisp` 的 `:export` 由它生成，`check-api-surface` 对账；
   规则与版本史见 [api-stability.md](api-stability.md)。九个包清单统一要求 API 13。
   清单 API 版本：markdown/math/image/link/pdf/smex/eikon/latex/ebib 13。
@@ -374,7 +376,7 @@ make workspace                          # 另跑 harness 全量伞（跨仓集�
   编辑面 Q3 已拆到 [editing-roadmap.md](editing-roadmap.md)；G3s 的 CLIM 增量重画
   spike 在 Q2-A2 之后。
 - **不排期**：LSP、严格乱序 undo、HTTP 归档/签名；需要时单独立项。
-- **API 面**：`eikonal.api` 导出 380 个符号（138 / 82 / 160，见
+- **API 面**：`eikonal.api` 导出 380 个符号（140 / 82 / 158，见
   [api-stability.md](api-stability.md)），另有 158 个 `:private` 不导出；运行时 API **15**。
 
 ## 5. 相关文档

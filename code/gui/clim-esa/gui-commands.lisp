@@ -164,6 +164,8 @@ NIL` 把整列从窗格树上摘掉）之后，任何「刷新输入框/对话�
                                  ;; 事务），所以同样不能预先套当前缓冲区的事务。
                                  ((member (first command)
                                           '(undo redo com-undo com-redo
+                                            com-document-editor-undo
+                                            com-document-editor-redo
                                             com-editor-apply-edit com-editor-bridge-read)
                                           :test #'eq)
                                   (run-command))
@@ -171,6 +173,12 @@ NIL` 把整列从窗格树上摘掉）之后，任何「刷新输入框/对话�
                                   (let ((base:*document-command-context-p* t))
                                     (eikonal.document:call-with-document-command-transaction
                                      buffer #'run-command
+                                     ;; Owner 必须在这里就写上：公式键入只记
+                                     ;; object-edit，不走 SESSION-EDIT，没人给事务盖章，
+                                     ;; 结果 top transaction 的 owner 是 NIL，C-_ 的
+                                     ;; SESSION-UNDO 会拒绝（用户 2026-11-24：
+                                     ;; “不能在打开的 document 事务进行”）。
+                                     :owner (ignore-errors (current-document-session))
                                      :amalgamate (undo-amalgamating-command-p command)
                                      :commit-on-error t))))))
                            ;; 这里大概是错的：可能所有窗口都该照顾到，不只是当前那个。

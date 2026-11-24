@@ -109,6 +109,20 @@
   (check "向下移动拒绝往回跳的落点" (null down) (format nil "~s" down))
   (check "向上移动拒绝往回跳的落点" (null up) (format nil "~s" up)))
 
+;;; 长会话一次整段重排可能 300ms；刷新间隔必须自适应，编辑区焦点还保底 1 秒。
+(check "编辑区焦点下流式刷新至少 1 秒"
+       (= 1.0 (eikonal.editor.base::chat-live-refresh-interval-for-focus
+               :editor t 0.321))
+       (format nil "~s"
+               (eikonal.editor.base::chat-live-refresh-interval-for-focus
+                :editor t 0.321)))
+(check "慢刷新按耗时自适应到 2 倍"
+       (= 0.642 (eikonal.editor.base::chat-live-refresh-interval-for-focus
+                 :chat nil 0.321))
+       (format nil "~s"
+               (eikonal.editor.base::chat-live-refresh-interval-for-focus
+                :chat nil 0.321)))
+
 (report-audit :label "聊天输入框 M-方向键与对话区跟底")
 (finish-output)
 (uiop:quit (if (zerop *failures*) 0 1))
