@@ -2,6 +2,7 @@
   :license "BSD"
   :depends-on ("eikonal.text.editing"
                "eikonal.buffer"
+               "eikonal.mode"
                ;; The node/position/annotation/fragment protocol.
                "eikonal.document")
   :serial t
@@ -15,9 +16,7 @@
                ;; UD2: backend-independent document operations (size-ratchet split).
                (:file "document-backend")
                ;; 定义来源：模式/扩展的注册表要记「这个定义从哪来」。
-               (:file "source")
                ;; 钩子：模式钩子、minor 开关钩子都建在它上面，所以排在 MODE 前面。
-               (:file "hooks")
                ;; 模式：要在 STANDARD-BUFFER 之前（那个类把 MODE-MIXIN 混进去），
                ;; 在 BUFFER 之后（默认方法要特化到 BUFFER 上）。
                (:file "mode")

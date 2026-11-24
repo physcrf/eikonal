@@ -7,7 +7,7 @@
 ;;; 实现只有一个函数：在定义宏展开出来的代码里放 `(SB-C:SOURCE-LOCATION)`，它在
 ;;; SBCL 下给出**那个顶层形式**的位置（不是这个函数的定义位置）。别的实现返回 NIL，
 ;;; 注册表照常工作，只是没有来源可报。
-(cl:in-package #:eikonal.base)
+(cl:in-package #:eikonal.mode)
 
 (defmacro definition-source ()
   "展开成**调用点**的定义来源对象（SBCL）或 NIL（别的实现）。

@@ -10,7 +10,7 @@
 ;;;
 ;;; 局部那一层沿用 Emacs 的约定：BUFFER 上第一次 `ADD-HOOK` 会先放一个 `T`，表示「跑完
 ;;; 局部的也跑全局的」；只想要局部就把 `T` 去掉（`REMOVE-HOOK` 不动它，留给调用方）。
-(cl:in-package #:eikonal.base)
+(cl:in-package #:eikonal.mode)
 
 (defstruct (hook (:constructor %make-hook (name)))
   "一个命名钩子：NAME、说明、全局项、按缓冲区分开的局部项。

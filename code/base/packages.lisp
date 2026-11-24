@@ -5,6 +5,33 @@
   (:use
    #:common-lisp)
 
+  (:import-from #:eikonal.mode
+                #:hook
+                #:hook-p
+                #:hook-name
+                #:hook-documentation
+                #:hook-entries
+                #:hook-local-entries
+                #:hook-functions
+                #:define-hook
+                #:register-hook
+                #:find-hook
+                #:all-hooks
+                #:add-hook
+                #:remove-hook
+                #:clear-hook
+                #:run-hook
+                #:run-hook-for-buffer
+                #:before-read-hook
+                #:after-read-hook
+                #:before-save-hook
+                #:after-save-hook
+                #:buffer-closed-hook
+                #:after-command-hook
+                #:definition-source
+                #:source-location-p
+                #:source-location-string)
+
   (:import-from #:eikonal.buffer
                 #:buffer
                 #:buffer-saved-document
