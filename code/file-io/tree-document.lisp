@@ -26,6 +26,11 @@ READER 收 PATH，返回一个 TREE-DOCUMENT；WRITER 收 DOCUMENT 与 STREAM；
   (name nil :read-only t)
   (types nil :read-only t)
   (mode nil :read-only t)
+  ;; G6e：同一后缀可以有两个 major mode；MODE-FUNCTION 按文档内容选。
+  (source-mode nil :read-only t)
+  (document-mode nil :read-only t)
+  (mode-function nil :read-only t)
+  (profile nil :read-only t)
   (reader nil :read-only t)
   (writer nil :read-only t)
   (serializer nil :read-only t)
@@ -39,6 +44,8 @@ READER 收 PATH，返回一个 TREE-DOCUMENT；WRITER 收 DOCUMENT 与 STREAM；
 
 (defun register-document-format (name &key types mode reader writer serializer
                                           form-function suggested-extension
+                                          source-mode document-mode mode-function
+                                          profile
                                           (description "")
                                           (legacy nil legacy-supplied-p))
   "登记一个文档格式 NAME，后缀 TYPES；返回格式对象。
@@ -65,6 +72,10 @@ warning、值忽略，旧扩展加载时不硬崩；下一个小版本再删。�
                   :name name
                   :types types
                   :mode mode
+                  :source-mode source-mode
+                  :document-mode document-mode
+                  :mode-function mode-function
+                  :profile profile
                   :reader reader
                   :writer writer
                   :serializer serializer
@@ -109,6 +120,12 @@ warning、值忽略，旧扩展加载时不硬崩；下一个小版本再删。�
                               (document-format-types format)))
                       1 0)))
     count))
+
+(defun document-format-mode-for-document (format document)
+  "按文档内容选 major mode；没有 MODE-FUNCTION 时回落到静态 MODE。"
+  (or (let ((function (document-format-mode-function format)))
+        (and function (funcall function document)))
+      (document-format-mode format)))
 
 (defun document-format-for-path (path)
   "PATH 按最长后缀匹配的 DOCUMENT-FORMAT；没有就 NIL。"

@@ -355,7 +355,8 @@ T8d 之后主窗格从开窗起就是 surface，所以多数情况下这里只�
                          document
                          :mode (and format
                                     (base:find-mode
-                                     (base:document-format-mode format)))
+                                     (eikonal.file-io:document-format-mode-for-document
+                                      format document)))
                          :backend :tree
                          :read-only (or (base:tree-document-read-only-p document)
                                         (not (file-writable-p path))))))

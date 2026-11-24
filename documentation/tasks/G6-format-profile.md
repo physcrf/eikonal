@@ -105,7 +105,21 @@
 - **raw span 机制还在**：tree 的 source/rewrite/insertion/deleted-span 表尚未
   删除，等 source 模式用普通文本缓冲区替代后再删。
 
-### 5.6 遗留
+### 5.6 G6e · source/document 双模式（主体完成）
+
+- document-format 增加 `:source-mode` / `:document-mode` / `:mode-function` /
+  `:profile`；`document-format-mode-for-document` 按文档内容选 mode。
+- Markdown 注册两个 major mode：`markdown-document-mode`（状态行 `MD·结构`，
+  markdown 命令表）与 `markdown-source-mode`（`MD·源`，global 表）。
+- 打开 `.md` 时按内容检测：canonical（允许一个结尾换行）→ document；否则
+  source。文档上有 `source-mode-p`，写回按模式分派：
+  - source：`markdown-tree-serialize`（源保真）
+  - document：`markdown-tree-serialize-canonical`
+- 显式转换入口 `markdown-enhance-document` / `markdown-source-document`。
+- 新增 `tests/check-markdown-modes.lisp`：自动检测、mode 选择、两向切换与
+  对应写回，9/9。
+
+### 5.7 遗留
 - G6d：还没切换写路径、删 raw span；`tree.lisp` 仍是源保真树。
 - G6e/G6f：source/document 双模式、canonical 检测、一次性归一化与文档收口
   未开始。

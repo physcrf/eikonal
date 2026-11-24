@@ -74,6 +74,11 @@
    #:reader
    #:document-format
    #:document-format-p
+   #:document-format-source-mode
+   #:document-format-document-mode
+   #:document-format-mode-function
+   #:document-format-profile
+   #:document-format-mode-for-document
    #:document-format-name
    #:document-format-types
    #:document-format-mode

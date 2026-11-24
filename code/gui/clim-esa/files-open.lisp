@@ -87,7 +87,9 @@ MAKE-FILE-BUFFER，正文是真读进来的。"
                (session (base:make-document-session
                          document
                          :mode (and format
-                                    (base:find-mode (base:document-format-mode format)))
+                                    (base:find-mode
+                                     (eikonal.file-io:document-format-mode-for-document
+                                      format document)))
                          :backend :tree
                          :read-only (tree-document-session-read-only-p
                                      path document)))
