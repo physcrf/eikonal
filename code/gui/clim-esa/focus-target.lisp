@@ -19,29 +19,38 @@
          (ftype (function (t) t) buffer-of-pane)
          (ftype (function (t) t) document-editor-command-table-override))
 
-(defstruct (focus-target (:constructor %make-focus-target))
-  "一次焦点解析的结果，见文件头。
+(defclass focus-target ()
+  ((frame :initarg :frame :reader focus-target-frame)
+   (pane :initarg :pane :initform nil :reader focus-target-pane)
+   (present-pane :initarg :present-pane :initform nil :reader focus-target-present-pane)
+   (session :initarg :session :initform nil :reader focus-target-session)
+   (command-table :initarg :command-table :initform nil
+                  :accessor %focus-target-command-table)
+   (caret-pane :initarg :caret-pane :initform nil :reader focus-target-caret-pane)
+   (buffer :initarg :buffer :initform nil :reader focus-target-buffer)
+   (overlays :initarg :overlays :initform '() :accessor focus-target-overlays)
+   (owner :initarg :owner :initform :editor :accessor focus-target-owner))
+  (:documentation
+   "一次焦点解析的结果（GB1：KIND 由子类分派，不再靠槽 + CASE）。
 
-KIND 是逻辑焦点：:EDITOR / :INPUT / :TRANSCRIPT。
-PANE 是焦点所在的那块 document surface（对话区没有缓冲区，但仍是 surface）。
-PRESENT-PANE 是「字会打到哪里」：T8d 的 PRESENT-WINDOW 从它派生；焦点在对话区时
-它仍指向输入框/编辑区（对话区只读，不收字）。
-SESSION / BUFFER 来自 PANE；COMMAND-TABLE 已经把帮助/补全覆盖层叠上去。
-CARET-PANE 是唯一该画光标的窗格（对话区焦点下就是对话区）。
-OVERLAYS 是当前叠在焦点上的覆盖层，最上层在前：:COMPLETION / :HELP。"
-  (frame nil :read-only t)
-  (kind :editor :read-only t)
-  (pane nil :read-only t)
-  (present-pane nil :read-only t)
-  (session nil :read-only t)
-  (command-table nil)
-  (caret-pane nil :read-only t)
-  (buffer nil :read-only t)
-  (overlays '())
-  ;; 当前按键/命令的 owner：:EDITOR / :CHAT-INPUT / :CHAT-TRANSCRIPT /
-  ;; :TEMPORARY / :HELP / :COMPLETION。KIND 只回答「光标画在哪一类面上」，
-  ;; OWNER 回答「Esc/命令表归谁」；两者在临时窗口/帮助/补全时不同。
-  (owner :editor))
+FRAME / PANE / PRESENT-PANE / SESSION / CARET-PANE / BUFFER 来自当次解析；
+COMMAND-TABLE / OVERLAYS / OWNER 由 FOCUS-TARGET 构造后填入。"))
+
+(defclass editor-focus (focus-target) ())
+(defclass input-focus (focus-target) ())
+(defclass transcript-focus (focus-target) ())
+
+(defgeneric focus-target-kind (target)
+  (:documentation "逻辑焦点种类；由 FOCUS-TARGET 的具体子类回答。")
+  (:method ((target editor-focus)) :editor)
+  (:method ((target input-focus)) :input)
+  (:method ((target transcript-focus)) :transcript))
+
+(defgeneric focus-target-default-owner (target)
+  (:documentation "不带覆盖层时，这个焦点类别的命令 owner。")
+  (:method ((target editor-focus)) :editor)
+  (:method ((target input-focus)) :chat-input)
+  (:method ((target transcript-focus)) :chat-transcript))
 
 (defun %focus-target-kind (frame)
   "逻辑焦点。和旧 PRESENT-WINDOW 的 `cond` 同序，但只写这一次。
@@ -151,32 +160,39 @@ CH1-E 之后先取逻辑浮层栈（OVERLAY-LAYER.LISP），再把仍然直接�
            (when (frame-help-full-window-p frame) '(:help)))
    :test #'eq))
 
-(defun %focus-target-command-table (frame target)
-  (let ((overlays (focus-target-overlays target))
-        (fallback (eikonal.clim:frame-command-table frame))
-        (completion (frame-completion-session frame))
-        (overlay-table
-          (loop for entry in (frame-chat-overlays frame)
-                for table = (getf entry :command-table)
-                when table return table)))
-    (cond
-      ;; 浮层自带命令表时它最优先（例如以后给补全/提问框挂专用表）。
-      (overlay-table overlay-table)
-      ;; 补全会话活着、而且就在 PRESENT-PANE 上：按键先归 completion-table。它继承
-      ;; fundamental-table，所以打字、退格照旧；RET/TAB/C-n/C-p/ESC 被会话命令盖掉。
-      ((and (member :completion overlays)
-            completion
-            (eq (focus-target-present-pane target)
-                (base:completion-session-pane completion)))
-       (%focus-target-table 'completion-table frame))
-      ((member :help overlays)
-       (%focus-target-help-table frame fallback))
-      ((eq (focus-target-kind target) :transcript)
-       (%focus-target-table 'chat-surface-table frame))
-      ((eq (focus-target-kind target) :input)
-       (%focus-target-table 'chat-input-table frame))
-      (t
-       (%focus-target-editor-table frame fallback)))))
+(defun %focus-target-overlay-table (target)
+  "聊天浮层自带的命令表；没有给 NIL。"
+  (loop for entry in (frame-chat-overlays (focus-target-frame target))
+        for table = (getf entry :command-table)
+        when table return table))
+
+(defun %focus-target-fallback-table (target)
+  (eikonal.clim:frame-command-table (focus-target-frame target)))
+
+(defgeneric focus-target-command-table (target)
+  (:documentation
+   "TARGET 的按键该查哪张表；覆盖层（浮层/补全/帮助）在 :AROUND 里先算。")
+  (:method ((target editor-focus))
+    (%focus-target-editor-table (focus-target-frame target)
+                                (%focus-target-fallback-table target)))
+  (:method ((target transcript-focus))
+    (%focus-target-table 'chat-surface-table (focus-target-frame target)))
+  (:method ((target input-focus))
+    (%focus-target-table 'chat-input-table (focus-target-frame target)))
+  (:method :around ((target focus-target))
+    (let* ((frame (focus-target-frame target))
+           (overlays (focus-target-overlays target))
+           (completion (frame-completion-session frame)))
+      (or (%focus-target-overlay-table target)
+          (and (member :completion overlays)
+               completion
+               (eq (focus-target-present-pane target)
+                   (base:completion-session-pane completion))
+               (%focus-target-table 'completion-table frame))
+          (and (member :help overlays)
+               (%focus-target-help-table frame
+                                         (%focus-target-fallback-table target)))
+          (call-next-method)))))
 
 (defun frame-top-focus-owner (frame)
   "FRAME 模态 owner 栈顶的 KIND；栈空给 NIL。"
@@ -215,9 +231,7 @@ CH1-E 之后先取逻辑浮层栈（OVERLAY-LAYER.LISP），再把仍然直接�
             (with-noted-errors ()
               (%temporary-window-of-frame frame)))
        :temporary)
-      ((eq (focus-target-kind target) :transcript) :chat-transcript)
-      ((eq (focus-target-kind target) :input) :chat-input)
-      (t :editor))))
+      (t (focus-target-default-owner target)))))
 
 (defun focus-target (frame)
   "FRAME 现在的焦点对象；非 EIKONAL frame 给 NIL。
@@ -233,21 +247,26 @@ invalidate 调用，漏一处就回到「四个答案」。"
                      transcript
                      present))
            (session (and pane (document-surface-session pane)))
-           (target (%make-focus-target
-                    :frame frame
-                    :kind kind
-                    :pane pane
-                    :present-pane present
-                    :session session
-                    :caret-pane (if (eq kind :transcript) transcript present)
-                    :buffer (cond ((eq kind :input) (frame-chat-input-buffer frame))
-                                  ((eq kind :editor)
-                                   (with-noted-errors () (buffer-of-pane present)))
-                                  (t nil)))))
-      (setf (focus-target-command-table target)
-            (%focus-target-command-table frame target)
-            (focus-target-overlays target)
+           (class (ecase kind
+                    (:editor 'editor-focus)
+                    (:input 'input-focus)
+                    (:transcript 'transcript-focus)))
+           (target (make-instance class
+                                  :frame frame
+                                  :pane pane
+                                  :present-pane present
+                                  :session session
+                                  :caret-pane (if (eq kind :transcript) transcript present)
+                                  :buffer (cond ((eq kind :input)
+                                                 (frame-chat-input-buffer frame))
+                                                ((eq kind :editor)
+                                                 (with-noted-errors ()
+                                                   (buffer-of-pane present)))
+                                                (t nil)))))
+      (setf (focus-target-overlays target)
             (%focus-target-overlays frame target)
+            (%focus-target-command-table target)
+            (focus-target-command-table target)
             (focus-target-owner target)
             (%focus-target-owner frame target))
       target)))

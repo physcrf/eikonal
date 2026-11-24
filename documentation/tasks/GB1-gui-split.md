@@ -55,6 +55,10 @@ GUI 能分块改、分块编译，坐标只有一套入口。
   - `document-surface-repaint.lisp`（256 行，光标矩形/裁剪/增量重绘）
   - 系统组件已更新；`ql:quickload eikonal.eikon`、`check-all --quick` 绿。
 - 既有 `document-surface-motion.lisp`（词位移入口）保留，未覆盖。
+- `focus-target` 从 `defstruct` + `case kind` 改为 CLOS：`editor-focus` /
+  `input-focus` / `transcript-focus` 三个子类；`focus-target-kind`、
+  `focus-target-default-owner`、`focus-target-command-table` 都是泛函数，命令表不再
+  按 kind 分支。构造时按 kind 选类，覆盖层（浮层/补全/帮助）在 `:around` 里先算。
 - `register-editor-tools` 的 620 行单一 `list` 按工具族拆成四个文件
   （buffers / edit / inspect / platform，均 ≤217 行）；主文件只剩 161 行，
   `register-editor-tools` 顺序 `append` 四组，工具名与顺序不变。
