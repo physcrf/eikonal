@@ -11,7 +11,7 @@
   (ql:quickload "eikonal.editor" :silent t)
   (ql:quickload "eikonal.api" :silent t))
 
-(let* ((all (eikonal.api:platform-commands))
+(let* ((all (eikonal.editor.api:platform-commands))
        (rows (sort (remove-if-not
                     (lambda (row)
                       (member (getf row :agent-callable) '(:yes :conditional) :test #'eq))

@@ -39,19 +39,19 @@
 （`:stable`）导出的全局表：
 
 ```lisp
-(eikonal.api:define-user-command
-    (my-format-buffer :name "Format buffer" :command-table eikonal.api:global-table) ()
+(eikonal.editor.api:define-user-command
+    (my-format-buffer :name "Format buffer" :command-table eikonal.editor.api:global-table) ()
   (my-format-buffer-function))
 ```
 
-`eikonal.api:global-table` / `fundamental-table` 是**表指称**（符号，不是表对象）：
+`eikonal.editor.api:global-table` / `fundamental-table` 是**表指称**（符号，不是表对象）：
 `find-command-by-name` 之类的查询接受它们，不需要把表对象取出来，也不需要引用
 `eikonal.clim`。想让一个模式有自己的一整张表（继承 fundamental，基本编辑键照旧有效）
 是编辑器运行时的能力，`define-command-table` 目前**不在共享面**——要用就先把命令挂到全局表。
 
-用户能通过 M-x 或按键调用的命令用 `eikonal.api:define-user-command`，名字不带
+用户能通过 M-x 或按键调用的命令用 `eikonal.editor.api:define-user-command`，名字不带
 `COM-`；内部实现用普通函数，不要直接把 `com-*` 当包 API。绑定用户键用
-`eikonal.api:bind-user-key`，它拒绝内部命令。详见
+`eikonal.editor.api:bind-user-key`，它拒绝内部命令。详见
 [command-layer.md](command-layer.md)。
 
 #### 让命令可被 agent 调用（可选）
@@ -61,7 +61,7 @@
 `platform.lisp`，也不用登记第二张表）：
 
 ```lisp
-(eikonal.api:define-user-command
+(eikonal.editor.api:define-user-command
     (my-format-buffer :name "Format buffer" :command-table my-table
                       :safety :write :approval :never
                       :undo-group t :agent-callable :yes)
@@ -90,7 +90,7 @@ agent 可调用。改完跑 `dev/audits/check-command-contract.lisp`。
 (eikonal.api:define-mode my-mode
     (:description "My Language"
      :lighter "MY"
-     :command-table eikonal.api:global-table
+     :command-table eikonal.editor.api:global-table
      :comment-syntax "// "
      :hook my-mode-hook
      :leave-hook 'my-mode-leave)
@@ -123,12 +123,12 @@ agent 可调用。改完跑 `dev/audits/check-command-contract.lisp`。
 | 模式注册了吗 | `(eikonal.api:find-mode "my-mode")` |
 | 某个路径选中哪个模式 | `(eikonal.api:find-mode-for-pathname #p"a.my")` |
 | 模式行短名 | `(eikonal.api:mode-lighter mode)` |
-| 用户命令在 M-x 表里吗 | `(eikonal.api:find-command-by-name "Format buffer" 'eikonal.api:global-table)` |
+| 用户命令在 M-x 表里吗 | `(eikonal.editor.api:find-command-by-name "Format buffer" 'eikonal.editor.api:global-table)` |
 | 这个符号在共享面吗 | `(eikonal.api:api-stability 'eikonal.api:find-mode)` |
 | 共享面都有哪些符号 | `(eikonal.api:api-symbols :stable)`（`:experimental` / `:internal` 同形） |
 
 注意 `find-command-by-name` 是**两个参数**（名字 + 表指称）；只给名字会
-`invalid number of arguments`。命令表不传时用 `eikonal.api:global-table`。
+`invalid number of arguments`。命令表不传时用 `eikonal.editor.api:global-table`。
 
 ### 模式求值协议（v15 起稳定）
 

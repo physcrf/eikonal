@@ -21,7 +21,8 @@
 
 (handler-bind ((warning #'muffle-warning))
   (require :sb-introspect)
-  (ql:quickload "eikonal.api" :silent t))
+  (ql:quickload "eikonal.api" :silent t)
+  (ql:quickload "eikonal.editor.api" :silent t))
 
 (defparameter *workspace-root*
   (uiop:ensure-directory-pathname
@@ -182,7 +183,7 @@
                      ((and (not in-string) (char= char #\;)) (loop-finish))
                      ((not in-string) (write-char char out)))))))
 
-(defparameter *api-marker* "api:")
+(defparameter *api-marker* "eikonal.api:")
 
 (defun file-code-text (path)
   "文件内容去掉字符串与行注释后拼成一段（跨行搜索用）。"
@@ -192,12 +193,12 @@
                   while line collect (code-only line)))))
 
 (defun api-references (path)
-  "PATH 里所有 `api:name` / `eikonal.api:name` 的符号名（大写），
+  "PATH 里所有 `api:name` / `eikonal.editor.api:name` 的符号名（大写），
    外加 `(:import-from #:eikonal.api ...)` 显式导入的名字。
    包从 `(:use #:eikonal.api)` 改成显式导入后，引用仍然要算进来。"
   (let* ((text (string-downcase (file-code-text path)))
          (found '()))
-    ;; 1) 前缀引用：api:name / eikonal.api:name
+    ;; 1) 前缀引用：api:name / eikonal.editor.api:name
     (loop for start = (search *api-marker* text)
             then (search *api-marker* text :start2 (1+ start))
           while start
@@ -293,12 +294,12 @@
          (null offenders)
          (format nil "~s" offenders)))
 
-(check "define-minor-mode / define-global-minor-mode / user-command-p 在稳定面"
+(check "define-minor-mode / define-global-minor-mode 在核心稳定面"
        (every (lambda (name)
                 (eq :stable (eikonal.api:api-stability
                              (find-symbol name :eikonal.api))))
-              '("DEFINE-MINOR-MODE" "DEFINE-GLOBAL-MINOR-MODE" "USER-COMMAND-P"))
-       "B7 卡点 2/3：文档推荐的入口必须是稳定面；否则包作者照文档写就违反依赖边界")
+              '("DEFINE-MINOR-MODE" "DEFINE-GLOBAL-MINOR-MODE"))
+       "B7 卡点：模式入口仍在核心稳定面；user-command-p 随命令面移到 editor.api")
 
 ;;; §1 的代码块只许用 eikonal.api（B7 卡点 1 的反例：示例里的
 ;;; eikonal.clim:define-command-table / eikonal.editor.base:fundamental-table）。
@@ -329,7 +330,7 @@
          (loop for line = (read-line in nil nil)
                while line
                thereis (and (search "find-command-by-name" line)
-                            (search "eikonal.api:global-table" line)))))
+                            (search "eikonal.editor.api:global-table" line)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 4. 文档与门禁
@@ -441,17 +442,13 @@
     (check "基线版本号是 1"
            (and baseline (eql 1 (getf baseline :version))))))
 
-(check "document 原语：只读入口 stable，编辑入口从 :INTERNAL 收到 :PRIVATE"
-       (let* ((groups (table-groups))
-              (layer-of (lambda (name)
-                          (let ((symbol (find-symbol name :eikonal.api)))
-                            (loop for (layer . symbols) in groups
-                                  when (member symbol symbols) return layer)))))
-         (and (eq :stable (funcall layer-of "DOCUMENT-END-POSITION"))
-              (eq :stable (funcall layer-of "MAKE-TEXT-RUN"))
-              (eq :internal (funcall layer-of "DOCUMENT-INSERT"))
-              (eq :private (funcall layer-of "DOCUMENT-UNDO"))))
-       "document 编辑 API 还没进稳定面（个人包只能读；另立任务）")
+(check "PB1 核心协议：document/mode/file-type 入口在 stable"
+       (every (lambda (name)
+                (eq :stable (eikonal.api:api-stability
+                             (find-symbol name :eikonal.api))))
+              '("NODE" "MAKE-TEXT-RUN" "DOCUMENT-NODE-COUNT"
+                "DEFINE-MODE" "DEFINE-FILE-TYPE" "LOAD-DOCUMENT"))
+       "PB1 把 GUI/命令导出移到 eikonal.editor.api；核心协议仍在 stable")
 
 ;;; ---------------------------------------------------------------------------
 ;;; 6. 只用稳定面的最小客户端
@@ -466,12 +463,6 @@
 
 (eikonal.api:define-file-type ("apiprobe") eikonal.audit.api-probe-mode)
 
-(eikonal.api:define-user-command (eikonal.audit.api-probe-command
-                                  :name "API probe command"
-                                  :command-table eikonal.api:global-table) ()
-  "审计用的稳定面命令。"
-  nil)
-
 (check "只依赖稳定面的模式注册能被查回来"
        (let ((mode (eikonal.api:find-mode "eikonal.audit.api-probe-mode")))
          (and mode
@@ -482,20 +473,24 @@
          (and mode
               (string= "AP" (eikonal.api:mode-lighter mode)))))
 
-(check "只依赖稳定面能定义用户命令（命令符号已注册）"
+;;; 命令/键绑定/命令表是 GUI 面：PB1 后它们在 EIKONAL.EDITOR.API，不在核心
+;;; EIKONAL.API。这里仍验证「一个包只用 editor.api 就能定义命令」。
+(eikonal.editor.api:define-user-command (eikonal.audit.api-probe-command
+                                         :name "API probe command"
+                                         :command-table eikonal.editor.api:global-table) ()
+  "审计用的 editor.api 命令。"
+  nil)
+
+(check "只依赖 editor.api 能定义用户命令（命令符号已注册）"
        (fboundp 'eikonal.audit.api-probe-command))
 
-(check "只依赖稳定面能在 M-x 表里按名字找回用户命令"
-       (eq (eikonal.api:find-command-by-name
-            "API probe command" 'eikonal.api:global-table)
+(check "只依赖 editor.api 能在 M-x 表里按名字找回用户命令"
+       (eq (eikonal.editor.api:find-command-by-name
+            "API probe command" 'eikonal.editor.api:global-table)
            'eikonal.audit.api-probe-command))
 
-(check "GLOBAL-TABLE 是稳定面导出的（B7 卡点 1 已不成立）"
-       (and (eq :external (nth-value 1 (find-symbol "GLOBAL-TABLE" :eikonal.api)))
-            (eq :stable (loop for (layer . symbols) in (table-groups)
-                              when (member (find-symbol "GLOBAL-TABLE" :eikonal.api)
-                                           symbols)
-                                return layer))))
+(check "GLOBAL-TABLE 从 editor.api 导出"
+       (eq :external (nth-value 1 (find-symbol "GLOBAL-TABLE" :eikonal.editor.api))))
 
 (unless (report-audit :label "API 分层检查")
   (sb-ext:exit :code 1))

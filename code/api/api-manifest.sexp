@@ -13,231 +13,27 @@
   define-minor-mode
   define-global-minor-mode
   define-file-type
-  unregister-file-type
   define-file-association
   define-interpreter-mode
+  find-mode
+  find-mode-for-pathname
+  mode-lighter
   register-document-format
   unregister-document-format
   document-format-for-path
   tree-document
-  tree-document-path
-  tree-document-read-only-p
-  tree-document-format
+  make-tree-document
+  tree-document-load
   tree-document-save
-  make-block-page
-  make-block
-  block-page-element-p
-  document-elements
-  document-read-only-p
-  text-run-elements
-  fragment-document-elements
-  document-form
-  document-value-form
   load-document
   load-document-from-stream
   write-document-to-stream
   +document-format-version+
-  +document-read-only-header+
-  +document-file-type+
-  mode-document-capabilities
-  mode-parse-document
-  mode-serialize-document
-  mode-allows-operation-p
-  document-session
-  make-document-session
-  make-buffer-document-session
-  session-document
-  session-mode
-  session-backend
-  session-view-state
-  session-read-only-p
-  session-edit
-  session-undo
-  session-redo
-  session-object-at
-  session-command-table-override
-  document-editor-command-table
-  make-view-state
-  view-state-caret
-  view-state-package-state
-  view-state-selection
-  view-document-session
-  document-operation-not-allowed
-  define-command
-  define-user-command
-  define-internal-command
-  bind-key
-  bind-user-key
-  user-command-p
-  global-table
-  read-minibuffer-line
-  display-message
-  command-line-entries-of-table
-  command-line-names-of-table
-  command-name
-  find-command-by-name
-  command-key-string
-  extended-command-provider
-  register-extended-command-provider
-  unregister-extended-command-provider
-  extended-command-overlay-parent
-  editor-state-directory
-  platform-query
-  platform-commands
-  platform-command
-  platform-where-is
-  platform-modes
-  platform-buffer-state
-  platform-selection
-  platform-node-at
-  platform-node-at-point
-  platform-render-page
-  register-platform-provider
-  unregister-platform-provider
-  find-platform-provider
-  platform-call-command
-  platform-command-policy
-  platform-runtime-available-p
-  platform-lisp-describe
-  platform-lisp-arglist
-  platform-lisp-callers
-  platform-lisp-macroexpand
-  platform-lisp-class
-  platform-lisp-system
-  platform-lisp-compile
-  platform-lisp-eval
-  platform-lisp-load-system
-  platform-lisp-load-file
-  platform-image-generation
-  platform-lisp-write-enabled-p
-  platform-lisp-build-system
-  platform-document-summary
-  open-path
-  document-surface-sync-command-table
-  current-buffer
-  current-line-number
-  buffer-line-string
-  buffer-file
-  *open-link-function*
-  *link-opened-hook*
-  open-link
-  fundamental-table
-  buffer
-  editor-window
-  show-buffer
-  close-buffer
-  save-buffer
-  unique-buffer-name
-  split-window-in-frame
-  frame-editor-visible-p
-  set-editor-visible
-  frame-main-surface-pane
-  frame-main-surface-extra-panes
-  return-main-document-surface
-  open-main-document-surface
-  make-editor-frame
-  extended-command-history
-  add-decoration
-  clear-decorations
-  clipboard-current-inline-objects
-  clipboard-current-text
-  clipboard-push-inline-object
-  clipboard-push-text
-  insert-document
+  document-elements
+  document-read-only-p
   buffer-text
-  buffer-local-value
-  make-empty-standard-buffer
-  decoration-attributes
-  buffer-decorations
-  insert-nodes-at-cursor
-  inline-object-p
-  inline-object-metrics
-  inline-object-typeset-box
-  inline-object-sub-box-source-at
-  typeset-node
-  typeset-document
-  typeset-context
-  typeset-context-metrics
-  typeset-context-width
-  box
-  make-box
-  box-x
-  box-width
-  box-height
-  box-depth
-  box-source
-  text-box
-  make-text-box
-  text-box-string
-  text-box-offsets
-  text-box-node-index
-  text-box-start
-  text-box-end
-  line-box
-  line-box-boxes
-  line-box-ascent
-  line-box-descent
-  line-box-y
-  text-box-p
-  line-box-node-first
-  line-box-node-last
-  hbox
-  make-hbox
-  hbox-children
-  vbox
-  make-vbox
-  vbox-children
-  hbox-from-boxes
-  vbox-from-boxes
-  rule
-  kern
-  glue
-  layout
-  layout-lines
-  layout-width
-  layout-height
-  block-box
-  block-box-kind
-  block-box-padding
-  block-box-indent
-  block-box-spacing-before
-  block-box-spacing-after
-  block-box-background
-  block-box-columns
-  paginate
-  page
-  page-start-line
-  page-end-line
-  page-y0
-  page-y1
-  inline-object-click
-  inline-object-copy-object
-  inline-object-position-at
-  inline-object-select-internal
-  inline-object-insert-character
-  inline-object-newline
-  inline-object-caret-p
-  inline-object-delete
-  inline-object-move
-  inline-object-extend-selection
-  inline-object-enter
-  inline-object-undo
-  inline-object-redo
-  draw-inline-object
-  inline-object-presentation-type
-  item-at-point
-  insert-document-object
-  insert-characters
-  refresh-current-pane
-  current-document-session
-  current-view-state
-  point
-  move-cursor-to-line
-  define-hook
-  add-hook
-  run-hook-for-buffer
-  before-save-hook
-  remove-hook
+  buffer-read-only-p
+  document-file-p
   node
   node-kind
   node-children
@@ -245,7 +41,6 @@
   node-object
   node-block-kind
   node-attributes
-  node-with-attributes
   node-plain-text
   text-run
   make-text-run
@@ -253,143 +48,45 @@
   make-line-break
   inline-object
   make-inline-object
-  document-object-kind
-  document-object-plain-text
-  document-object-details
-  document-object-link-target
-  make-inline-resolver-context
-  inline-resolver-context-base-directory
-  register-inline-resolver
-  unregister-inline-resolver
-  inline-resolver
-  call-inline-resolver
-  register-document-object-kind
-  register-focus-escape-handler
-  unregister-document-object-kind
-  document
+  make-block
   document-node-count
-  document-parse
-  document-serialize
   document-node-at
-  document-node-at-path
   document-nodes
-  document-plain-text
-  document-end-position
-  document-line-column-position
   document-insert
   document-delete
   document-replace
-  document-annotations
-  document-add-change-listener
-  document-remove-change-listener
+  document-fragment
+  document-plain-text
+  document-position
   document-position-index
-  document-position-path
-  document-position-internal
   document-position-offset
+  document-position-path
   make-document-position
   make-document-position-path
+  position=
+  position<
+  document-range
   document-range-start
   document-range-end
   make-document-range
+  range-empty-p
+  document-annotations
   annotation
+  annotation-start
+  annotation-end
   annotation-attributes
-  with-document-transaction
-  note-document-object-edit
-  document-clear-undo-history
-  simple-document
-  make-simple-document
-  make-text-document
-  document-from-elements
-  open-document-window
-  make-render-context
-  text-render-metrics
-  render-text
-  node-metrics
-  render-node
+  make-annotation
   defface
-  deftheme
-  custom-theme-set-faces
-  custom-theme-set-variables
-  set-face-attribute
-  custom-set-faces
-  face-attribute
-  face-foreground
-  face-background
-  face-text-style
   face-ink
-  face-background-ink
-  theme-face-text-style
+  face-text-style
   theme-face-ink
-  theme-face-background-ink
+  theme-face-text-style
   load-theme
   enable-theme
   disable-theme
-  find-theme
-  theme-enabled-p
-  custom-enabled-themes
-  define-runtime-package
   register-package-lifecycle
   list-runtime-packages
-  load-package
-  unload-package
-  find-mode
-  find-mode-for-pathname
-  find-hook
-  buffer-mode
-  buffer-read-only-p
-  enable-minor-mode
-  read-only-mode
-  mode-lighter
-  mode-word-boundary-kind
-  open-document-session
-  buffer-closed-hook
-  document-file-p
-  file-format-for-path
-  set-buffer-mode
-  document-surface-pane
-  document-surface-session
-  document-surface-table
-  make-clim-metrics
-  paint-typeset-layout
-  typeset-object-box
-  typeset-object-box-children
-  present-inline-object
-  animated-inline-object-p
-  animated-inline-object-frame-token
-  animated-inline-object-next-delay
   api-stability
   api-stable-p
   api-symbols
-  eval-form
-  define-page-operator
-  page-operator-p
-  placeholder-provider
-  eval-string
-  eval-batch
-  eval-result-plist
-  eval-result-summary
-  buffer-package
-  mode-evaluate
-  mode-defun-bounds
-  image-status
-  image-status-plist
-  eval-result
-  eval-result-status
-  eval-result-values
-  eval-result-printed
-  eval-result-output
-  eval-result-condition
-  eval-result-restarts
-  eval-result-backtrace
-  eval-result-warnings
-  eval-result-image
-  eval-result-duration
-  eval-result-source
-  eval-result-form
-  eval-result-batch
-  eval-request
-  make-eval-request
-  eval-in-child
-  buffer-character-offset
-  mode-symbol-at-point
   ))

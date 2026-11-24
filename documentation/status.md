@@ -30,7 +30,7 @@
 [CHANGELOG.md](../CHANGELOG.md)。
 
 - 版本：核心（含内置主题、`eikonal.typesetting`、`eikonal.utilities.print-items`）
-  `0.8.0`；九个包 `0.8.0`；运行时 API 15，分层表 v31（383 个导出 = 143 / 82 / 158）。
+  `0.8.0`；九个包 `0.8.0`；运行时 API 15，分层表 v32（80 个导出 = 67 / 5 / 8）；GUI/命令面在 `eikonal.editor.api`。
 - 门禁：2026-11-23 起只保留 8 条核心审计（`make check` 3 条）；
   日常约 30–40s，`--full` 约 1 分钟。`--core` / `--fast` / `--changed` 已退役，
   旧 151 项全量只作为历史记录。

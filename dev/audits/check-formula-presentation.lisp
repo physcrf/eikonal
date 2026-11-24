@@ -151,7 +151,7 @@
                                        handle)
                                       :internal-path))))
              (eikonal.math::formula-copy-subexpression-at target)
-             (let ((text (eikonal.api:clipboard-current-text)))
+             (let ((text (eikonal.editor.api:clipboard-current-text)))
                (and (stringp text) (search "X" text)))))
     (check "公式盒参与版面（不是纯文本）"
            ;; The formula may be wrapped onto its own line by the current
@@ -233,7 +233,7 @@
                 (string= "SQRT" (symbol-name (first (second after))))))
     (check "wrap 一个事务能被 session-undo 撤销"
            (progn
-             (eikonal.api:session-undo session)
+             (eikonal.editor.api:session-undo session)
              (equal before
                     (eikonal.math:formula-expression
                      (funcall current-formula))))))
@@ -251,7 +251,7 @@
                   (string= "*" (symbol-name (first (second after)))))))
     (check "replace 能被 session-undo 撤销"
            (progn
-             (eikonal.api:session-undo session)
+             (eikonal.editor.api:session-undo session)
              (equal before
                     (eikonal.math:formula-expression
                      (funcall current-formula)))))))

@@ -106,7 +106,7 @@
          (typep missing 'pdf:pdf-image))
   (check "缺 PDF 文件有占位尺寸"
          (multiple-value-bind (width height)
-             (eikonal.api:inline-object-metrics missing nil)
+             (eikonal.editor.api:inline-object-metrics missing nil)
            (and (plusp width) (plusp height)))))
 
 (check "ebib 已加载"

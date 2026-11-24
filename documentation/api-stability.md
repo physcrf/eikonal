@@ -1,9 +1,10 @@
-# eikonal.api 的共享 / 实验 / 内部三层
+# eikonal.api 的共享 / 实验 / 内部三层（PB1 后）
 
 > 状态：current；最后核对：2026-11-23（新增 `SESSION-COMMAND-TABLE-OVERRIDE`、
 > `DOCUMENT-RANGE-START`、`CLIPBOARD-PUSH-INLINE-OBJECT` /
 > `CLIPBOARD-CURRENT-INLINE-OBJECTS` 进共享面，`DOCUMENT-EDITOR-COMMAND-TABLE`
-> 进内部面；导出 364 → 380（含 `INLINE-OBJECT-CARET-P` 进内部面）；`.eik` 退役口径不变）。
+> PB1（2026-11-24）：`eikonal.api` 从 380 收到 **80** 个协议/入口；GUI/命令/
+> 窗口/eval 的导出搬到 `eikonal.editor.api`。
 > 权威表是 [code/api/surface.lisp](../code/api/surface.lisp)，审计是
 > [dev/audits/check-api-surface.lisp](../dev/audits/check-api-surface.lisp)。
 > 包作者入口仍是 [extending.md](extending.md)。
@@ -15,13 +16,15 @@
 
 ## 0. 一句话
 
-`eikonal.api` 的导出分三层：**:stable 共享面**、**:experimental 未来协议**、
+`eikonal.api` 只留不依赖 GUI 的协议与注册入口，导出分三层：**:stable 共享面**、**:experimental 未来协议**、
 **:internal 单包私有/历史出口**。分层表就是记录本身；包以 `eikonal.api` 为入口，document 节点协议可直接依赖
 `eikonal.document`；其中 `extending.md` 只引用 `:stable`。
 
 ## 1. 为什么只搬家、不删符号
 
-`eikonal.api` 仍是九个同级包的主入口（document 协议可以直接依赖
+九个同级包现在从 `eikonal.editor.api` 取 GUI/命令/窗口/eval 面，从
+`eikonal.api` 取核心协议；`eikonal.api` 不再依赖 `eikonal.editor` / `eikonal.chat`
+（document 协议可以直接依赖
 `eikonal.document`）；删 api 导出会让它们直接断。
 所以 2026-11-07 的收缩**只改分层，不改导出数**：当时 493 个符号一个没少，stable
 从 200 收到 92，108 个单包私有符号降到 `internal`。之后补了
@@ -95,8 +98,8 @@
 
 ## 5. 当前数字
 
-以 `check-api-surface` 的输出为准（表是权威）：**380 个导出，共享面 140、
-实验面 82、内部面 158**；另有 **158 个 `:private` 不导出**（2026-11-23 加
+以 `check-api-surface` 的输出为准（表是权威）：**80 个导出，共享面 67、
+实验面 5、内部面 8**；另有 **158 个 `:private` 不导出**（2026-11-23 加
 `SESSION-COMMAND-TABLE-OVERRIDE`、`DOCUMENT-RANGE-START`、两个 clipboard 函数、
 `INLINE-OBJECT-COPY-OBJECT`、`CLIPBOARD-CURRENT-TEXT`、
 `DOCUMENT-POSITION-INTERNAL`、`CLIPBOARD-PUSH-TEXT`、`REGISTER-FOCUS-ESCAPE-HANDLER` 进共享面，`DOCUMENT-EDITOR-COMMAND-TABLE` 进内部面；此前加
@@ -105,7 +108,7 @@
 （internal，仅 math）；2026-11-14 时是 361 / 121 / 82 / 158 + 160 private；
 `.eik` legacy 导出退役后 360，加 `INLINE-OBJECT-MOVE` 后 361；C1b 第二片时是
 354 / 109 / 82 / 163，C1a 前是 492 / 92 / 85 / 315）。
-签名基线：`dev/audits/api-surface.sexp`（380 / `8E24CAF7E6BF8BA0`）。
+签名基线：`dev/audits/api-surface.sexp`（80 / 以审计输出为准）。
 分层表版本当前是 **30**（`+api-surface-version+`；2026-11-24 把
 `DOCUMENT-SURFACE-SESSION` / `FRAME-MAIN-SURFACE-PANE` 从 internal 升到 stable：
 math 现在也要按 session 找自己的 pane，两个同级包共用 internal 会失败；stable
