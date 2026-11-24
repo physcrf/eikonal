@@ -95,6 +95,7 @@
                (:file "document-yank")
                ;; show-document-editor），见 document-editor.lisp。
                (:file "document-editor")
+               (:file "document-editor-commands")
                ;; 对外暴露 document-editor 的命令表对象（math 做子表用）。
                (:file "document-editor-table")
                ;; Tab/Shift-Tab 换格：要在 DOCUMENT-EDITOR 之后（命令表与 session 取用都在那）。
@@ -214,6 +215,7 @@
                ;; 底下那行状态（回合计时 / token 用量 / 回到底部），见 chat-status.lisp。
                ;; 放在 chat 之后：它用 chat 里的会话槽与 frame 访问器。
                (:file "chat/chat-status")
+               (:file "chat/chat-status-render")
                ;; 命令表与按键，见 chat-commands.lisp。放在 status 之后：命令会调状态函数。
                (:file "chat/chat-commands")
                ;; 身份选择命令（M-x chat-persona）：从 chat-commands 拆出（文件大小棘轮）。

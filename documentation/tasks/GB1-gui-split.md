@@ -55,6 +55,10 @@ GUI 能分块改、分块编译，坐标只有一套入口。
   - `document-surface-repaint.lisp`（256 行，光标矩形/裁剪/增量重绘）
   - 系统组件已更新；`ql:quickload eikonal.eikon`、`check-all --quick` 绿。
 - 既有 `document-surface-motion.lisp`（词位移入口）保留，未覆盖。
+- `document-editor.lisp` 788 行拆成编辑原语/打开（408 行）与编辑命令/存盘
+  （382 行，`document-editor-commands.lisp`）。
+- `chat-status.lisp` 615 行拆成格式化（172 行）与渲染/动画/刷新
+  （445 行，`chat-status-render.lisp`）。
 - `focus-target` 从 `defstruct` + `case kind` 改为 CLOS：`editor-focus` /
   `input-focus` / `transcript-focus` 三个子类；`focus-target-kind`、
   `focus-target-default-owner`、`focus-target-command-table` 都是泛函数，命令表不再
