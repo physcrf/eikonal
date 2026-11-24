@@ -341,6 +341,10 @@ pdftex 对照值（display style）：`{1\over2}^2` = 778970/999321/449545；
 
 验证：typesetting **665/665**（原 662 + B15 3 项）。
 
+P1 的最小一项也已落地：`eikonal.math.asd` 显式声明 `eikonal.document`
+（`presentation.lisp` 直接使用其类型/构造，之前只靠 `eikonal.presentation`
+的传递依赖），README 的 TeX 套件计数改为 665（commit `ba0536b`）。
+
 仍未做的 P2：错误处理条件化、全局状态收敛、测试路径去硬编码、README 计数
 （`eikonal.math/README.md` 仍写 639）、版本单一来源、拆文件——多数要碰仍在
 未提交状态的文件。
