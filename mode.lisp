@@ -669,13 +669,13 @@ document surface session（树 document + path 光标/选区），只是 `:read-
     (make-markdown-tree-document text)))
 
 (defun markdown-tree-write (document stream)
-  (write-string (markdown-tree-serialize document) stream))
+  (write-string (markdown-tree-serialize-canonical document) stream))
 
 (defun markdown-tree-form (document)
-  (markdown-tree-serialize document))
+  (markdown-tree-serialize-canonical document))
 
 (defun register-markdown-tree-format ()
-  "把 `.md` / `.markdown` 登记成树文档格式（可编辑、最小重写保存）。"
+  "把 `.md` / `.markdown` 登记成树文档格式（可编辑、canonical 写回）。"
   (setf *markdown-tree-format*
         (eikonal.editor.api:register-document-format
          "markdown-tree"
@@ -683,10 +683,10 @@ document surface session（树 document + path 光标/选区），只是 `:read-
          :mode 'markdown-mode
          :reader #'markdown-tree-load
          :writer #'markdown-tree-write
-         :serializer #'markdown-tree-serialize
+         :serializer #'markdown-tree-serialize-canonical
          :form-function #'markdown-tree-form
          :suggested-extension "md"
-         :description "Markdown 源保真树（可编辑）")))
+         :description "Markdown 规范树文档（可编辑）")))
 
 (defun unregister-markdown-tree-format ()
   (when *markdown-tree-format*

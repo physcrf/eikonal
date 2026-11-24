@@ -68,6 +68,8 @@
    #:markdown-tree-insert-block
    #:markdown-tree-toggle-task
    #:markdown-tree-convert-block-to-paragraph
+   #:make-markdown-tree-document
+   #:markdown-tree-serialize-canonical
    #:markdown-tree-load
    #:markdown-tree-write
    #:register-markdown-tree-format

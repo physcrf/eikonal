@@ -763,7 +763,11 @@ raw 原样写。这样显式重写 API 的语义与以前一致（`new-raw` = �
                        (setf start (1+ end))))))
       (:list-item
        (and inline
-            (let* ((marker (string-right-trim " " (or (getf attributes :marker) "-")))
+            (let* ((marker (if (and canonical
+                                     (not (getf attributes :ordered)))
+                                "-"
+                                (string-right-trim
+                                 " " (or (getf attributes :marker) "-"))))
                    (indent (or (getf attributes :indent) 0))
                    (task-p (member :checked attributes))
                    (checked (getf attributes :checked)))
@@ -1436,11 +1440,12 @@ raw 原样写。这样显式重写 API 的语义与以前一致（`new-raw` = �
 
 (defmethod eikonal.document:document-serialize ((document markdown-tree-document)
                                                 (mode (eql :markdown-tree)))
+  "源保真 codec；canonical 只走文件写路径 MARKDOWN-TREE-WRITE。"
   (markdown-tree-serialize document))
 
 (defmethod eikonal.document:document-serialize ((document markdown-tree-document)
                                                 (mode (eql :markdown)))
-  "默认 Markdown codec：与 `:MARKDOWN-TREE` 相同（未编辑逐字节、编辑最小重写）。"
+  "默认 Markdown codec：源保真；canonical 只走文件写路径。"
   (markdown-tree-serialize document))
 
 (defmethod eikonal.document:document-serialize ((document markdown-tree-document)
@@ -1490,7 +1495,9 @@ Output ends with exactly one newline (empty document: empty string)."
         (case (eikonal.document:node-kind node)
           (:block
            (flush-line)
-           (let ((markdown (tree-block-standalone-markdown node :canonical t)))
+           (let ((markdown (or (tree-block-standalone-markdown node :canonical t)
+                               ;; 不能从节点重建时保留当前块源码，绝不静默丢。
+                               (getf (eikonal.document:node-attributes node) :raw))))
              (unless markdown
                (error 'markdown-canonical-unsupported :nodes (list node)))
              (write-string markdown out)

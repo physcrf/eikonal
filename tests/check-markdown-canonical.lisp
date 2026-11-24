@@ -81,6 +81,18 @@
            (eq (eikonal.markdown:markdown-check-block-representable block)
                block))))
 
+(let* ((doc (eikonal.markdown:make-markdown-tree-document
+             (format nil "* a~%* b~%")))
+       (written (with-output-to-string (out)
+                  (eikonal.markdown::markdown-tree-write doc out))))
+  (check "文件写路径用 canonical（bullet 统一成 -）"
+         (string= written (format nil "- a~%- b~%"))
+         written)
+  (check "文件写路径保持 shape 相等"
+         (equal (eikonal.markdown:markdown-canonical-shape
+                 (format nil "* a~%* b~%"))
+                (eikonal.markdown:markdown-canonical-shape written))))
+
 (let ((text "> quote\n\n- a\n  - b\n\n| x | y |\n| --- | --- |\n| 1 | 2 |\n"))
   (check "嵌套列表/引用/表格 shape 往返"
          (equal (eikonal.markdown:markdown-canonical-shape text)
