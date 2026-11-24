@@ -105,7 +105,7 @@ PREFER-NEXT-LINE 见 `LAYOUT-CARET`：软换行边界上把光标画到下一行
   (if (or (null layout)
           (zerop (length (eikonal.typesetting:layout-lines layout))))
       (let ((style (with-noted-errors () (eikonal.clim:medium-text-style pane))))
-        (values +document-surface-inset+
+        (values (document-surface-content-origin-x)
                 0
                 (or (and style
                          (with-noted-errors ()
@@ -145,12 +145,14 @@ PREFER-NEXT-LINE 见 `LAYOUT-CARET`：软换行边界上把光标画到下一行
             (multiple-value-bind (x y ascent descent)
                 (eikonal.typesetting:layout-path-caret
                  layout nested offset :prefer-next-line prefer-next-line)
-              (values (and x (+ x +document-surface-inset+)) y ascent descent))
+              (values (and x (document-surface-layout-x->pane-x x))
+                      y ascent descent))
             (multiple-value-bind (x y ascent descent)
                 (eikonal.typesetting:layout-caret
                  layout (doc:make-document-position node-index offset)
                  :prefer-next-line prefer-next-line)
-              (values (and x (+ x +document-surface-inset+ object-gap))
+              (values (and x (document-surface-layout-x->pane-x
+                                  (+ x object-gap)))
                       y ascent descent))))))
 
 (defun %document-surface-ordered-range (first second)

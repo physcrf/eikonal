@@ -48,7 +48,7 @@ wrong node."
 The display paints with `draw-y = INSET - SCROLL`, so a click at PANE-Y is at
 layout `PANE-Y - INSET + SCROLL`.  Kept as a function so the scroll sign has one
 testable answer (see CHECK-PRESENTATION)."
-  (- pane-y (- +document-surface-inset+ scroll)))
+  (document-surface-pane-y->content-y pane-y scroll))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Click resolution
@@ -80,7 +80,8 @@ testable answer (see CHECK-PRESENTATION)."
         ;; 可靠换算，猜一个不如明确拒绝。
         (and (eq kind :math-formula)
              (multiple-value-bind (box object index)
-                 (document-surface-object-box-at-pixel layout x content-y document)
+                 (document-surface-object-box-at-pixel
+                  layout (document-surface-pane-x->layout-x x) content-y document)
                (declare (ignore object))
                (when box
                  (eikonal.presentation:make-presentation-handle
@@ -110,7 +111,7 @@ a selection underneath the pending accept."
            ;; is off by 2*SCROLL once the document is scrolled.
            (let* ((content-y (presentation-accept-content-y y scroll))
                   (kind (presentation-accept-state-kind state))
-                  (layout-x (- x +document-surface-inset+)))
+                  (layout-x (document-surface-pane-x->layout-x x)))
              (if (eikonal.presentation:presentation-kind-object-internal-p kind)
                  (let ((handle (presentation-accept-object-click
                                 pane x y content-y layout document kind)))

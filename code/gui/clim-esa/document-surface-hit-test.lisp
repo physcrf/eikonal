@@ -76,7 +76,7 @@
 
 (defun document-surface-position-at-pixel-position (document layout x y)
   "像素 → document 位置；块文档走路径，扁平文档走扁平下标。没有命中给 NIL。"
-  (let ((x (- x +document-surface-inset+)))
+  (let ((x (document-surface-pane-x->layout-x x)))
     (if (document-layout-has-blocks-p layout)
         (multiple-value-bind (path offset)
             (eikonal.typesetting:layout-path-at layout x y)
@@ -90,7 +90,7 @@
 (defun document-surface-position-at-pixel (pane layout x y)
   (declare (ignore pane))
   (eikonal.typesetting:layout-position-at
-   layout (- x +document-surface-inset+) y))
+   layout (document-surface-pane-x->layout-x x) y))
 
 (defun document-surface-position-at-pixel-near (pane layout x y)
   "像素 → 位置；点在行尾右边 / 最后一行下面时落到最近那一行的行尾。
@@ -119,8 +119,8 @@
                  ;; 夹到**这一行盒的实际左右沿**（`BOX-X` 起算），不是 0..行宽：右对齐的
                  ;; 用户气泡整行在右边，按 0..行宽夹会把点在气泡左边的点击算进正文，
                  ;; 点在气泡上反倒落空（用户 2026-11-03 报）。
-                 (let ((left (+ +document-surface-inset+
-                                (eikonal.typesetting:box-x line))))
+                 (let ((left (document-surface-layout-x->pane-x
+                              (eikonal.typesetting:box-x line))))
                    (max left
                         (min x (+ left (eikonal.typesetting:box-width line)))))
                  y))))))))
@@ -132,8 +132,7 @@
           for line-y = (eikonal.typesetting:line-box-y line)
           do (dolist (box (eikonal.typesetting:line-box-boxes line))
                (when (typep box 'typeset-object-box)
-                 (let ((box-x (+ +document-surface-inset+
-                                (eikonal.typesetting:box-x box))))
+                 (let ((box-x (eikonal.typesetting:box-x box)))
                    (when (and (<= box-x x)
                               (< x (+ box-x
                                       (eikonal.typesetting:box-width box)))
@@ -170,10 +169,10 @@
          (layout (and session (document-surface-layout pane)))
          (state (and session (base:session-view-state session))))
     (when (and layout state)
-      (let ((content-y (- y (- +document-surface-inset+
-                               (base:view-state-scroll state)))))
+      (let ((content-y (document-surface-pane-y->content-y
+                        y (base:view-state-scroll state))))
         (%typeset-link-at (base:session-document session) layout
-                          (- x +document-surface-inset+) content-y)))))
+                          (document-surface-pane-x->layout-x x) content-y)))))
 
 (defun document-surface-object-editable-p (pane node)
   "对象 NODE 是否可以在 PANE 里进入编辑（mode 同时允许 object.edit 与节点能力）。"
@@ -195,8 +194,7 @@
          (state (and session (base:session-view-state session))))
     (when (and document layout state)
       (let* ((scroll (base:view-state-scroll state))
-             (draw-y (- +document-surface-inset+ scroll))
-             (content-y (- y draw-y)))
+             (content-y (document-surface-pane-y->content-y y scroll)))
         ;; 只读视图点链接直接打开；可编辑视图仍放光标/选对象，打开走 C-c C-o。
         (when (base:session-read-only-p session)
           (let ((link (document-surface-link-at pane x y)))
@@ -205,7 +203,8 @@
               (document-surface-refresh pane)
               (return-from document-surface-click t))))
         (multiple-value-bind (box object index)
-            (document-surface-object-box-at-pixel layout x content-y document)
+            (document-surface-object-box-at-pixel
+             layout (document-surface-pane-x->layout-x x) content-y document)
           (declare (ignore object))
           (if box
               (progn
@@ -301,7 +300,7 @@
          (state (and session (base:session-view-state session))))
     (when (and document layout state (document-surface-drag-anchor pane))
       (let* ((scroll (base:view-state-scroll state))
-             (content-y (- y (- +document-surface-inset+ scroll))))
+             (content-y (document-surface-pane-y->content-y y scroll)))
         (if (document-layout-has-blocks-p layout)
             (let ((position (document-surface-position-at-pixel-position
                              document layout x content-y)))

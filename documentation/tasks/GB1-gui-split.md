@@ -55,6 +55,10 @@ GUI 能分块改、分块编译，坐标只有一套入口。
   - `document-surface-repaint.lisp`（256 行，光标矩形/裁剪/增量重绘）
   - 系统组件已更新；`ql:quickload eikonal.eikon`、`check-all --quick` 绿。
 - 既有 `document-surface-motion.lisp`（词位移入口）保留，未覆盖。
+- 新增 `document-surface-location.lisp`，把 pane ↔ layout 的 x/y 换算、留白/滚动
+  原点、`surface-location` 构造/比较/转换收成唯一入口；hit-test、paint、caret、
+  scroll、presentation-accept 与 chat presentation 的 `+DOCUMENT-SURFACE-INSET+`
+  算术全部改调它。`grep` 只剩 `document-surface.lisp` 里的 `defparameter` 定义。
 
 ## 6. 风险
 
@@ -62,6 +66,7 @@ GUI 能分块改、分块编译，坐标只有一套入口。
   `eikonal.editor.base` 包，未改变调用面；下一轮才把“绘制/命中/命令”的依赖方向
   收紧。
 - 坐标协议会触碰 hit-test/paint/commands/isearch/chat；每次只搬一类坐标，保持
-  full 门禁绿。
+  full 门禁绿。当前已收 pane/layout；line+column/path/internal 仍在各自模块，下一
+  步继续收。
 - 系统拆分容易触发 ASDF 循环；先用 feature 边界 + 显式 `:depends-on`，不靠
   `:serial t` 掩盖顺序。

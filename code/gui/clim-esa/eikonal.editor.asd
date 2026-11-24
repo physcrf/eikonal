@@ -40,6 +40,7 @@
                (:file "document-surface-caret")
                (:file "document-surface-scroll")
                (:file "document-surface-paint")
+               (:file "document-surface-location")
                (:file "document-surface-hit-test")
                (:file "document-surface-motion-core")
                (:file "document-surface-repaint")

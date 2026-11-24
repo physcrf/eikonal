@@ -194,9 +194,9 @@ MIN-INNER-WIDTH 是文字区（不含 PAD-X）的最小宽度：不够就把**�
     (when (and min-x max-x top bottom)
       (when (and min-inner-width (< (- max-x min-x) min-inner-width))
         (decf min-x (- min-inner-width (- max-x min-x))))
-      (values (+ +document-surface-inset+ min-x (- pad-x))
+      (values (+ (document-surface-content-origin-x) min-x (- pad-x))
               (- top pad-top)
-              (+ +document-surface-inset+ max-x pad-x)
+              (+ (document-surface-content-origin-x) max-x pad-x)
               (+ bottom pad-bottom)))))
 
 (defun chat-presentation-line-role (document line)

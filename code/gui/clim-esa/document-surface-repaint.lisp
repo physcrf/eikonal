@@ -24,7 +24,7 @@ DOCUMENT-SURFACE-CARET-PIXELS，而不是直接拿 LAYOUT-CARET 的 X：后者�
                                           (eq affinity :next))
           (when (and x y)
             (let* ((scroll (base:view-state-scroll state))
-                   (draw-y (- +document-surface-inset+ scroll))
+                   (draw-y (document-surface-content-origin-y scroll))
                    (top (+ y draw-y))
                    ;; 宽度和 DRAW-CARET 用同一份：字符格宽优先（汉字两格），取不到才退回
                    ;; 一个空格宽；算小了会留下半块旧光标。

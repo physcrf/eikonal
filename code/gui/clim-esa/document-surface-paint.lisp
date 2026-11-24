@@ -56,9 +56,9 @@ keeps the text before/after (and between) them."
                            layout text-range))
               (destructuring-bind (x y width height) rect
                 (eikonal.clim:draw-rectangle* pane
-                                              (+ x +document-surface-inset+)
+                                              (document-surface-layout-x->pane-x x)
                                               (+ y draw-y)
-                                              (+ x +document-surface-inset+ width)
+                                              (document-surface-layout-x->pane-x (+ x width))
                                               (+ y draw-y height)
                                               :filled t :ink ink)))))))))
 
@@ -305,7 +305,7 @@ keeps the text before/after (and between) them."
              (scroll (max 0 (min (base:view-state-scroll session-state) limit))))
         (setf (base:view-state-scroll session-state) scroll
               (document-surface-content-height pane) content-height)
-        (let ((draw-y (- +document-surface-inset+ scroll)))
+        (let ((draw-y (document-surface-content-origin-y scroll)))
           ;; 背景层：聊天气泡/代码卡/表格框画在正文下面。
           (let ((painter (document-surface-background-painter pane)))
             (when painter
@@ -324,10 +324,12 @@ keeps the text before/after (and between) them."
               ;; 所以 `line-y = pane-y - INSET + SCROLL`。**符号别写反**：写成
               ;; `(- band INSET SCROLL)` 会整整差 2×SCROLL，画的是别处的行 —— 擦掉的行
               ;; 没人画回来，看上去就是「一按方向键文字被擦掉」。
-              (setf clip-y0 (max clip-y0 (- (+ (car band) scroll)
-                                            +document-surface-inset+))
-                    clip-y1 (min clip-y1 (- (+ (cdr band) scroll)
-                                            +document-surface-inset+))))
+              (setf clip-y0 (max clip-y0
+                                 (document-surface-pane-y->content-y
+                                  (car band) scroll))
+                    clip-y1 (min clip-y1
+                                 (document-surface-pane-y->content-y
+                                  (cdr band) scroll))))
             ;; 有背景绘制器的 surface（聊天转录）自己画代码卡/表格框，
             ;; 通用块框要关掉，否则同一块被画两层。
             (let ((eikonal.typesetting:*paint-block-frames*
@@ -348,7 +350,7 @@ keeps the text before/after (and between) them."
                          document)))
               (paint-typeset-layout
                layout pane
-               :x +document-surface-inset+
+               :x (document-surface-content-origin-x)
                :y draw-y
                :clip-y0 clip-y0
                :clip-y1 clip-y1

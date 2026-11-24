@@ -171,12 +171,12 @@ document 与旧的分页视图共用这一个常量；定义放在 CHAT.LISP，�
           ;; 否则方块会把「发」字压掉一半（2026-11-01 实测）。偏移一个空格的宽度，
           ;; 正好是空文档光标块的宽度（见 DOCUMENT-SURFACE-DRAW-CARET 的 fallback）。
           (eikonal.clim:draw-text* pane placeholder
-                                   (+ +document-surface-inset+
+                                   (+ (document-surface-content-origin-x)
                                       (or (with-noted-errors ()
                                             (eikonal.clim:stream-character-width
                                              pane #\Space))
                                           0))
-                                   (+ +document-surface-inset+
+                                   (+ (document-surface-content-origin-x)
                                       (or caret-y 0)
                                       ascent)))))))
 

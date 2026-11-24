@@ -116,9 +116,9 @@
 上去还是贴着。`MARGIN-X`（主题 `:code-card :margin-x`，缺省 8）给外沿兜底。"
   (let* ((padding (or (getf card :padding) 8))
          (margin (or (getf card :margin-x) 8))
-         (pane-width (+ content-width (* 2 +document-surface-inset+)))
-         (left (+ +document-surface-inset+ (- padding)))
-         (right (+ +document-surface-inset+ content-width padding)))
+         (pane-width (+ content-width (* 2 (document-surface-content-origin-x))))
+         (left (+ (document-surface-content-origin-x) (- padding)))
+         (right (+ (document-surface-content-origin-x) content-width padding)))
     (values (max margin left)
             (min (- pane-width margin) right))))
 
@@ -219,7 +219,7 @@
                     ;; 同样有头栏。以前只在有语言时画，没语言的卡片内容直接顶到
                     ;; 卡片上沿、复制按钮也压在第一行上。
                     (eikonal.clim:draw-text* pane (if language (string language) "code")
-                                             +document-surface-inset+
+                                             (document-surface-content-origin-x)
                                              (- (+ y1 header-height) 6))))
                 ;; 边框最后画：标题带和底色都不能盖掉它。
                 (eikonal.clim:draw-rectangle* pane x1 y1 x2 y2
@@ -234,9 +234,9 @@
 和代码卡一致（用户 2026-11-04 要「表格左边也离边界有一点距离」）。"
   (let* ((padding (or (getf table :padding) 6))
          (margin (or (getf table :margin-x) 8))
-         (left (max margin (+ +document-surface-inset+ (- padding))))
+         (left (max margin (+ (document-surface-content-origin-x) (- padding))))
          (right (min (- pane-width margin)
-                     (+ +document-surface-inset+ max-width padding))))
+                     (+ (document-surface-content-origin-x) max-width padding))))
     (values left (max left right))))
 
 (defun chat-presentation-draw-table-frames (pane document layout draw-y scroll pane-height)
@@ -266,7 +266,7 @@
                           lines)
                 (let* ((max-width (loop for line in lines
                                         maximize (eikonal.typesetting:box-width line)))
-                       (pane-width (+ content-width (* 2 +document-surface-inset+)))
+                       (pane-width (+ content-width (* 2 (document-surface-content-origin-x))))
                        (x1 (nth-value 0 (chat-presentation-table-x-range
                                          table max-width pane-width)))
                        (x2 (nth-value 1 (chat-presentation-table-x-range

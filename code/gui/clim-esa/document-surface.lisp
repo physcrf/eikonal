@@ -250,8 +250,8 @@ surface。只按 CURRENT-WINDOW 找会漏掉对话区：焦点在对话区时 PR
   (let ((width (with-noted-errors ()
                  (round (eikonal.clim:bounding-rectangle-width pane)))))
     (and width
-         (> width (* 2 +document-surface-inset+))
-         (- width (* 2 +document-surface-inset+)))))
+         (> width (* 2 (document-surface-content-origin-x)))
+         (- width (* 2 (document-surface-content-origin-x))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 命令表：只读表只有查看/移动/选区/复制；编辑键在 DOCUMENT-EDITOR 表里
