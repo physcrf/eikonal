@@ -1217,7 +1217,14 @@ Output ends with exactly one newline (empty document: empty string)."
                    (setf line nil))))
              (newline ()
                (write-char #\Newline out)))
-      (dolist (node (eikonal.document:document-nodes document))
+      (let ((nodes (coerce (eikonal.document:document-nodes document) 'list)))
+        ;; 文件末尾的空块不是内容；canonical 只留一个结尾换行。
+        (loop while (and nodes
+                         (eq (eikonal.document:node-kind (car (last nodes))) :block)
+                         (eq (eikonal.document:node-block-kind (car (last nodes)))
+                             :blank))
+              do (setf nodes (butlast nodes)))
+        (dolist (node nodes)
         (case (eikonal.document:node-kind node)
           (:block
            (flush-line)
@@ -1232,7 +1239,7 @@ Output ends with exactly one newline (empty document: empty string)."
            (flush-line)
            (newline))
           (t
-           (push node line))))
+           (push node line)))))
       (flush-line))
     (let ((text (get-output-stream-string out)))
       (if (zerop (length text))
