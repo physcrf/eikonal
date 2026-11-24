@@ -47,6 +47,7 @@
    #:markdown-canonical-shape
    #:markdown-canonical-fixed-point-p
    #:markdown-block-profile
+   #:*markdown-block-profile*
    #:markdown-block-supported-p
    #:markdown-block-preserved-p
    #:markdown-block-editable-p
@@ -70,6 +71,8 @@
    #:markdown-tree-convert-block-to-paragraph
    #:make-markdown-tree-document
    #:markdown-tree-serialize-canonical
+   #:markdown-enhance-document
+   #:markdown-source-document
    #:markdown-tree-load
    #:markdown-tree-write
    #:register-markdown-tree-format

@@ -29,7 +29,10 @@
    ;; 新插入块的源码文本 (position . text)：这些节点本身没有源码区间，序列化时按
    ;; 位置插进原文。
    (insertions :initform nil
-               :accessor markdown-tree-document-insertions))
+               :accessor markdown-tree-document-insertions)
+  ;; G6e：当前文档用 source 模式打开（文本即真相，写回走源保真路径）。
+  (source-mode-p :initform nil
+                 :accessor markdown-tree-document-source-mode-p))
   (:documentation
    "Markdown 解析出的树：节点是内容真相；SOURCE 用来给未编辑的文档逐字节回原文。
 

@@ -61,7 +61,47 @@ UD1 Stage 2.4：blocks 只是解析缓存，不是内容真相；结构命令靠
   ;; 模式体在加载时跑；真正的每缓冲区状态以后要加就在这里。
   nil)
 
+(define-mode markdown-document-mode
+    (:description "Markdown (document)"
+     :lighter "MD·结构"
+     :parent markdown-mode
+     :command-table 'markdown-table
+     :hook markdown-mode-hook
+     :leave-hook 'markdown-mode-leave)
+  nil)
+
+(define-mode markdown-source-mode
+    (:description "Markdown (source)"
+     :lighter "MD·源"
+     :parent markdown-mode
+     :command-table 'global-table
+     :hook markdown-mode-hook
+     :leave-hook 'markdown-mode-leave)
+  nil)
+
 (define-file-type ("md" "markdown" "mdown" "mkd") markdown-mode)
+
+(defun markdown-canonical-text-p (text)
+  "TEXT 是否已经是 canonical Markdown（允许恰好一个结尾换行）。"
+  (string= (string-right-trim '(#\Newline) text)
+           (markdown-canonical-serialize text)))
+
+(defun markdown-enhance-document (document)
+  "显式切到 document 模式（模型即真相，canonical 写回）。"
+  (setf (markdown-tree-document-source-mode-p document) nil)
+  'markdown-document-mode)
+
+(defun markdown-source-document (document)
+  "显式切到 source 模式（文本即真相，源保真写回）。"
+  (setf (markdown-tree-document-source-mode-p document) t)
+  'markdown-source-mode)
+
+(defun markdown-mode-for-document (document)
+  "G6e：canonical 文件直接 document 模式；非规范文件默认 source 模式。"
+  (let* ((source (markdown-tree-document-source document))
+         (canonical (markdown-canonical-text-p source)))
+    (setf (markdown-tree-document-source-mode-p document) (not canonical))
+    (if canonical 'markdown-document-mode 'markdown-source-mode)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; WB1 Stage 3：围栏代码块里的词边界按标识符走
@@ -668,11 +708,16 @@ document surface session（树 document + path 光标/选区），只是 `:read-
   (let ((text (uiop:read-file-string path :external-format :utf-8)))
     (make-markdown-tree-document text)))
 
+(defun markdown-tree-serialize-for-mode (document)
+  (if (markdown-tree-document-source-mode-p document)
+      (markdown-tree-serialize document)
+      (markdown-tree-serialize-canonical document)))
+
 (defun markdown-tree-write (document stream)
-  (write-string (markdown-tree-serialize-canonical document) stream))
+  (write-string (markdown-tree-serialize-for-mode document) stream))
 
 (defun markdown-tree-form (document)
-  (markdown-tree-serialize-canonical document))
+  (markdown-tree-serialize-for-mode document))
 
 (defun register-markdown-tree-format ()
   "把 `.md` / `.markdown` 登记成树文档格式（可编辑、canonical 写回）。"
@@ -680,10 +725,14 @@ document surface session（树 document + path 光标/选区），只是 `:read-
         (eikonal.editor.api:register-document-format
          "markdown-tree"
          :types '("md" "markdown")
-         :mode 'markdown-mode
+         :mode 'markdown-document-mode
+         :source-mode 'markdown-source-mode
+         :document-mode 'markdown-document-mode
+         :mode-function #'markdown-mode-for-document
+         :profile eikonal.markdown:*markdown-block-profile*
          :reader #'markdown-tree-load
          :writer #'markdown-tree-write
-         :serializer #'markdown-tree-serialize-canonical
+         :serializer #'markdown-tree-serialize-for-mode
          :form-function #'markdown-tree-form
          :suggested-extension "md"
          :description "Markdown 规范树文档（可编辑）")))
