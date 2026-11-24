@@ -538,7 +538,7 @@ raw 原样写。这样显式重写 API 的语义与以前一致（`new-raw` = �
         (when (and (second lines) (find #\- (second lines)))
           (second lines))))))
 
-(defun tree-table-cell-source (cell)
+(defun tree-table-cell-source (cell &key canonical)
   "一格表格单元格的 Markdown 源码。
 
 用 `TREE-INLINE-MARKDOWN` 保留粗体/代码/链接的标记；`|` 必须转义（否则一格变两格）。
@@ -546,7 +546,7 @@ raw 原样写。这样显式重写 API 的语义与以前一致（`new-raw` = �
 结构弄坏（`:EDITED` 的表格本来就是最小重写，对象单元格应当另走节点写路径）。
 "
   (let* ((children (eikonal.document:node-children cell))
-         (inline (and children (tree-inline-markdown children)))
+         (inline (and children (tree-inline-markdown children :canonical canonical)))
          (text (or inline
                    (eikonal.document:node-plain-text cell))))
     ;; 单元格里不能有换行：换行会结束这一行、把后半个单元格拆成新行。压成空格。
@@ -558,7 +558,7 @@ raw 原样写。这样显式重写 API 的语义与以前一致（`new-raw` = �
                                 character)
                             out))))))
 
-(defun tree-table-rebuilt-raw (block)
+(defun tree-table-rebuilt-raw (block &key canonical)
   "按当前单元格重建表格源码（`| a | b |` + 原分隔行）。"
   (let* ((rows (tree-table-rows block))
            (aligns (getf (eikonal.document:node-attributes block) :aligns)))
@@ -567,7 +567,7 @@ raw 原样写。这样显式重写 API 的语义与以前一致（`new-raw` = �
           (loop for row in rows
                 for row-index from 0
                 for cells = (tree-row-cells row)
-                do (format out "| ~{~a~^ | ~} |" (mapcar #'tree-table-cell-source cells))
+                do (format out "| ~{~a~^ | ~} |" (mapcar (lambda (cell) (tree-table-cell-source cell :canonical canonical)) cells))
                    (when (zerop row-index)
                      (format out "~%")
                      (if (and (not (getf (eikonal.document:node-attributes block)
@@ -609,44 +609,54 @@ raw 原样写。这样显式重写 API 的语义与以前一致（`new-raw` = �
 (defun tree-inline-markdown (nodes &key heading canonical)
   "行内节点 → Markdown 标记（编辑过的行重建时用）。
 
-有内联对象（图片/公式）时给 NIL：它们没有可逆的文本表示，这一行暂不支持重建。
-CANONICAL 为真时按规范标记写出图片/公式/引用式链接（G6a 的影子 writer 用）。
-"
-  (let ((ok t))
-    (let ((out (with-output-to-string (out)
-                 (dolist (node nodes)
-                   (case (eikonal.document:node-kind node)
-                     (:text
-                      (let* ((attributes (eikonal.document:node-attributes node))
-                             (text (eikonal.document:node-text node))
-                             (link (getf attributes :link))
-                             (link-ref (getf attributes :link-ref))
-                             (image (getf attributes :image))
-                             (math (getf attributes :math))
-                             (code (getf attributes :code))
-                             (bold (and (not heading) (getf attributes :bold)))
-                             (italic (getf attributes :italic))
-                             (strike (getf attributes :strikethrough)))
-                        (cond
-                          ((and canonical image)
-                           (format out "![~a](~a)" text image))
-                          ((and canonical math)
-                           (format out "$~a$" math))
-                          ((and canonical link-ref)
-                           (format out "[~a][~a]" text link-ref))
-                          (code (format out "`~a`" text))
-                          (link (format out "[~a](~a)" text link))
-                          (t (let ((body (markdown-md-escape-text text)))
-                               (when strike
-                                 (setf body (format nil "~~*~a*~~" body)))
-                               (when italic
-                                 (setf body (format nil "*~a*" body)))
-                               (when bold
-                                 (setf body (format nil "**~a**" body)))
-                               (write-string body out))))))
-                     (:line-break (write-char #\Newline out))
-                     (t (setf ok nil)))))))
-      (if ok out nil))))
+有内联对象（图片/公式）时 CANONICAL 为真才写出规范形式，否则给 NIL：它们没有可逆的
+文本表示，这一行暂不支持重建。CANONICAL 复用 MARKDOWN-MD-SERIALIZE-RUNS 的样式状态机，
+避免把连续的 bold run 拼成 `**a****b**`。"
+  (let ((ok t)
+        (runs '()))
+    (dolist (node nodes)
+      (case (eikonal.document:node-kind node)
+        (:text
+         (let ((attributes (eikonal.document:node-attributes node)))
+           (push (list :text (eikonal.document:node-text node)
+                       :bold (and (not heading) (getf attributes :bold))
+                       :italic (getf attributes :italic)
+                       :strikethrough (getf attributes :strikethrough)
+                       :code (getf attributes :code)
+                       :link (getf attributes :link)
+                       :link-ref (getf attributes :link-ref)
+                       :image (getf attributes :image)
+                       :math (getf attributes :math))
+                 runs)))
+        (:line-break (push (list :line t) runs))
+        (t (setf ok nil))))
+    (setf runs (nreverse runs))
+    (cond
+      ((not ok) nil)
+      (canonical (markdown-md-serialize-runs runs))
+      (t
+       (with-output-to-string (out)
+         (dolist (run runs)
+           (if (getf run :line)
+               (write-char #\Newline out)
+               (let* ((text (getf run :text))
+                      (attributes run)
+                      (link (getf attributes :link))
+                      (code (getf attributes :code))
+                      (bold (getf attributes :bold))
+                      (italic (getf attributes :italic))
+                      (strike (getf attributes :strikethrough)))
+                 (cond
+                   (code (format out "`~a`" text))
+                   (link (format out "[~a](~a)" text link))
+                   (t (let ((body (markdown-md-escape-text text)))
+                        (when strike
+                          (setf body (format nil "~~*~a*~~" body)))
+                        (when italic
+                          (setf body (format nil "*~a*" body)))
+                        (when bold
+                          (setf body (format nil "**~a**" body)))
+                        (write-string body out))))))))))))
 
 (defun tree-code-content (block &key indent)
   "代码块 BLOCK 的子节点 → 文本（行间换行）；INDENT 为真时每行补四格缩进。
@@ -717,7 +727,7 @@ CANONICAL 为真时按规范标记写出图片/公式/引用式链接（G6a 的�
 (defun tree-indented-code-raw (block)
   (tree-code-rebuilt-raw block))
 
-(defun tree-block-rebuilt-raw (block)
+(defun tree-block-rebuilt-raw (block &key canonical)
   "块当前子节点 → Markdown 源码；暂不支持重建的块给 NIL。
 
 只对**被编辑过**的块调用（调用方先比 `:PLAIN` 指纹）。
@@ -725,13 +735,14 @@ CANONICAL 为真时按规范标记写出图片/公式/引用式链接（G6a 的�
   (let* ((kind (eikonal.document:node-block-kind block))
          (attributes (eikonal.document:node-attributes block))
          (children (eikonal.document:node-children block))
-         (inline (tree-inline-markdown children)))
+         (inline (tree-inline-markdown children :canonical canonical)))
     (case kind
       (:code (tree-code-rebuilt-raw block))
-      (:table (tree-table-rebuilt-raw block))
+      (:table (tree-table-rebuilt-raw block :canonical canonical))
       (:heading
        (let ((level (or (getf attributes :level) 1))
-             (heading-inline (tree-inline-markdown children :heading t)))
+             (heading-inline (tree-inline-markdown
+                              children :heading t :canonical canonical)))
          (and heading-inline
               (format nil "~a ~a" (make-string level :initial-element #\#)
                       heading-inline))))
@@ -1304,7 +1315,7 @@ CANONICAL 为真时按规范标记写出图片/公式/引用式链接（G6a 的�
      document (eikonal.document:make-document-position insert-index 0) new-nodes)
     insert-index))
 
-(defun tree-block-standalone-markdown (block)
+(defun tree-block-standalone-markdown (block &key canonical)
   "块作为**独立 Markdown 源码**的写法（插入新块时用）：代码块带围栏，其余见
 `TREE-BLOCK-REBUILT-RAW`。
 
@@ -1313,12 +1324,13 @@ CANONICAL 为真时按规范标记写出图片/公式/引用式链接（G6a 的�
   (if (eq (eikonal.document:node-block-kind block) :code)
       (let ((attributes (eikonal.document:node-attributes block))
             (language (getf (eikonal.document:node-attributes block) :language)))
-        (if (getf attributes :fence-character)
+        (if (or (getf attributes :fence-character)
+                (and canonical (getf attributes :indented)))
             (tree-code-rebuilt-raw block)
             (format nil "```~@[~a~]~%~a~%```"
                     (string-downcase (or language ""))
                     (tree-code-rebuilt-raw block))))
-      (tree-block-rebuilt-raw block)))
+      (tree-block-rebuilt-raw block :canonical canonical)))
 
 (defun markdown-tree-live-insertions (document)
   "仍有效的插入：只有还带着 `:INSERTED-AT` 标记的节点才保留记录（撤销会删节点）。"
@@ -1478,7 +1490,7 @@ Output ends with exactly one newline (empty document: empty string)."
         (case (eikonal.document:node-kind node)
           (:block
            (flush-line)
-           (let ((markdown (tree-block-standalone-markdown node)))
+           (let ((markdown (tree-block-standalone-markdown node :canonical t)))
              (unless markdown
                (error 'markdown-canonical-unsupported :nodes (list node)))
              (write-string markdown out)
