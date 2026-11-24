@@ -1,6 +1,6 @@
 ;;; DEFINE-MODE / DEFINE-MINOR-MODE / DEFINE-GLOBAL-MINOR-MODE。
 ;;; 注册表见 MODE.LISP，document 能力见 MODE-DOCUMENT.LISP。
-(cl:in-package #:eikonal.base)
+(cl:in-package #:eikonal.mode)
 
 ;;; 定义模式
 ;;; ========

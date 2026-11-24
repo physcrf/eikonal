@@ -4,7 +4,7 @@
 ;;; read/evaluate its text and where a defun starts.  These generics live in
 ;;; EIKONAL.BASE so a core-shipped mode (eikonal.lisp-mode) can specialize them
 ;;; without depending on the GUI.
-(cl:in-package #:eikonal.base)
+(cl:in-package #:eikonal.mode)
 
 (defgeneric buffer-package (buffer)
   (:documentation
@@ -24,7 +24,7 @@ mode may scan IN-PACKAGE and set it.")
   (let* ((point (edit:point buffer))
          (line (edit:cursor-line-number point))
          (column (edit:cursor-column point))
-         (text (eikonal.document:document-plain-text buffer))
+         (text (doc:document-plain-text buffer))
          (length (length text))
          (offset 0))
     (dotimes (index line)

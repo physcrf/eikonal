@@ -1,6 +1,6 @@
 ;;; 编辑器变量的查找/设置与缩进扩展点。
 ;;; 模式对象见 MODE.LISP，活动 minor 见 MODE-ACTIVE.LISP。
-(cl:in-package #:eikonal.base)
+(cl:in-package #:eikonal.mode)
 
 ;;; 编辑器变量
 ;;; ==========

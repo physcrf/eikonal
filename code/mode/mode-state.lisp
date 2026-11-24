@@ -1,6 +1,6 @@
 ;;; 缓冲区上的模式状态与生命周期（mixin、MODE-ENTER/LEAVE、状态丢弃）。
 ;;; 类与注册表见 MODE.LISP。
-(cl:in-package #:eikonal.base)
+(cl:in-package #:eikonal.mode)
 
 
 ;;; ---------------------------------------------------------------------------

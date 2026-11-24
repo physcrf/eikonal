@@ -29,7 +29,8 @@
   80 个导出重写。GUI 前缀在 Phase A 已清零；Phase D 加 `make internals`，把
   `code/` 的 `eikonal.*::` 引用按包设成只减不增的预算（当前基线 35 处）。
   PB1 Phase C 开始：`buffer` 基类/访问器/只读协议移到 `eikonal.buffer` 系统，
-  hooks/source 移到 `eikonal.mode` 系统；base 依赖并 re-export，调用方不变。见
+  hooks/source 与 mode 类/状态/define-mode/read-only-mode 移到 `eikonal.mode` 系统；
+  base 依赖并 re-export，调用方不变。见
   [tasks/PB1-package-boundary.md](documentation/tasks/PB1-package-boundary.md)。
 
 - **DI1：document 不变量与 10k fuzz**（2026-11-24，LR1 P4）：

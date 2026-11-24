@@ -3,6 +3,27 @@
 ;;; 这里先搬 HOOKS/SOURCE；MODE 类与 mode 状态仍在 EIKONAL.BASE，后续再搬。
 (cl:defpackage #:eikonal.mode
   (:use #:common-lisp)
+  (:local-nicknames
+   (#:edit #:eikonal.text.editing)
+   (#:doc  #:eikonal.document)
+   (#:buffer #:eikonal.buffer))
+  (:import-from #:eikonal.buffer
+                #:buffer
+                #:buffer-saved-document
+                #:buffer-file-format
+                #:buffer-name
+                #:%buffer-package
+                #:buffer-filepath
+                #:buffer-file-write-time
+                #:buffer-file-saved-p
+                #:buffer-change-generation
+                #:buffer-read-only-p
+                #:buffer-lazy-layout-p
+                #:buffer-properties
+                #:buffer-local-value
+                #:note-whole-buffer-change
+                #:*allow-read-only-edit*
+                #:check-buffer-writable)
   (:export
    #:hook
    #:hook-p
@@ -29,4 +50,114 @@
    #:definition-source
    #:source-location-p
    #:source-location-string
+   #:%call-mode-lifecycle
+   #:%ensure-mode-instance
+   #:%expand-mode-definition
+   #:%mode-allows-document-operation-p
+   #:%mode-class-designator
+   #:%mode-hook-name
+   #:%mode-variable-in-list
+   #:%unquote
+   #:*command-table-generation*
+   #:*global-editor-variables*
+   #:*global-minor-modes*
+   #:*mode-definition-counter*
+   #:*mode-error-reporter*
+   #:*modes*
+   #:+default-document-capabilities+
+   #:+document-capability-keywords+
+   #:+document-operation-capabilities+
+   #:active-minor-mode-names
+   #:active-minor-modes
+   #:active-mode-command-tables
+   #:all-active-modes
+   #:all-minor-modes
+   #:all-modes
+   #:all-registered-modes
+   #:buffer-character-offset
+   #:buffer-comment-syntax
+   #:buffer-mode-state
+   #:buffer-package
+   #:define-global-minor-mode
+   #:define-minor-mode
+   #:define-mode
+   #:disable-minor-mode
+   #:document-node-capability
+   #:document-operation-capability
+   #:drop-mode-state
+   #:editor-variable
+   #:enable-minor-mode
+   #:ensure-mode-object
+   #:enter-mode
+   #:find-mode
+   #:global-editor-variable
+   #:global-minor-mode
+   #:install-mode-keys
+   #:invalidate-buffer-command-table
+   #:leave-mode
+   #:make-mode-state
+   #:minor-mode
+   #:minor-mode-active-p
+   #:mode
+   #:mode-allows-operation-p
+   #:mode-before-p
+   #:mode-defun-bounds
+   #:mode-document-capabilities
+   #:mode-document-editable-p
+   #:mode-enter
+   #:mode-evaluate
+   #:mode-indent-line
+   #:mode-leave
+   #:mode-mixin
+   #:mode-name-of
+   #:mode-parse-document
+   #:mode-serialize-document
+   #:mode-state
+   #:mode-summary
+   #:mode-summary-string
+   #:mode-symbol-at-point
+   #:mode-variable
+   #:note-global-mode-change
+   #:order-modes
+   #:read-only-mode-disable
+   #:read-only-mode-enable
+   #:register-mode
+   #:report-mode-error
+   #:run-minor-mode-hook
+   #:run-mode-hook
+   #:run-mode-leave-hook
+   #:toggle-minor-mode
+   #:unregister-mode
+   #:with-optional-value
+   #:%entry-depth
+   #:%entry-function
+   #:%insert-entry
+   #:*hooks*
+   #:buffer-command-table-cache
+   #:buffer-command-table-generation
+   #:buffer-editor-variables
+   #:buffer-minor-modes
+   #:buffer-mode
+   #:buffer-mode-states
+   #:ensure-hook
+   #:hook-key
+   #:minor-mode-disable-hook
+   #:minor-mode-enable-hook
+   #:mode-command-table
+   #:mode-comment-syntax
+   #:mode-definition-order
+   #:mode-description
+   #:mode-documentation
+   #:mode-hook
+   #:mode-key-bindings
+   #:mode-leave-hook
+   #:mode-lighter
+   #:mode-name
+   #:mode-parent
+   #:mode-priority
+   #:mode-source
+   #:mode-state-class
+   #:mode-variables
+   #:state-buffer
+   #:state-mode
    ))

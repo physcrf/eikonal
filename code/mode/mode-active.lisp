@@ -1,6 +1,6 @@
 ;;; 全局 minor 表、模式组合顺序、摘要与命令表失效。
 ;;; 状态见 MODE-STATE.LISP，开关见 MODE-HOOKS.LISP。
-(cl:in-package #:eikonal.base)
+(cl:in-package #:eikonal.mode)
 
 
 (defun note-global-mode-change ()

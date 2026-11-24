@@ -19,18 +19,9 @@
                ;; 钩子：模式钩子、minor 开关钩子都建在它上面，所以排在 MODE 前面。
                ;; 模式：要在 STANDARD-BUFFER 之前（那个类把 MODE-MIXIN 混进去），
                ;; 在 BUFFER 之后（默认方法要特化到 BUFFER 上）。
-               (:file "mode")
-               (:file "mode-state")
-               (:file "mode-active")
-               (:file "mode-hooks")
-               (:file "mode-variables")
-               (:file "mode-document")
                ;; Host eval protocol (buffer-package / mode-evaluate /
                ;; mode-defun-bounds); core-shipped modes specialize it without
                ;; depending on the GUI.
-               (:file "mode-eval")
-               (:file "mode-define")
-               (:file "read-only-mode")
                ;; 文件类型 → 模式的关联表（见 §4 的 auto-mode）。
                (:file "file-type")
                ;; 目录级覆盖：项目目录里的 `.eikonal-modes`。

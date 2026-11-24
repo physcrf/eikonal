@@ -18,7 +18,7 @@
 ;;;
 ;;; 命令表是界面管理器的对象（CLIM 的 command table）。这个文件只把它原样存下、
 ;;; 原样交出去，从不看里面 —— 所以 EIKONAL.BASE 仍然与界面管理器无关。
-(cl:in-package #:eikonal.base)
+(cl:in-package #:eikonal.mode)
 
 (defclass mode ()
   ((%name :initarg :name :reader mode-name)

@@ -2,7 +2,7 @@
 ;;;;
 ;;;; 只读标志本身在 BUFFER.LISP；这个模式把「开/关」接到编辑器通常的 minor 开关上，
 ;;;; 于是 `enable-minor-mode` / `disable-minor-mode` / 模式行都能用它。
-(cl:in-package #:eikonal.base)
+(cl:in-package #:eikonal.mode)
 
 (define-minor-mode read-only-mode
     (:description "Read only"

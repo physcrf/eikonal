@@ -1,6 +1,6 @@
 ;;; 模式钩子与 minor mode 的打开/关闭/切换。
 ;;; 组合顺序见 MODE-ACTIVE.LISP。
-(cl:in-package #:eikonal.base)
+(cl:in-package #:eikonal.mode)
 
 
 (defun run-minor-mode-hook (mode hook buffer)

@@ -1,6 +1,6 @@
 ;;; document 能力关键字与 codec 默认实现。
 ;;; 模式类见 MODE.LISP。
-(cl:in-package #:eikonal.base)
+(cl:in-package #:eikonal.mode)
 
 ;;; ---------------------------------------------------------------------------
 ;;; document 能力与 codec
