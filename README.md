@@ -12,7 +12,7 @@ markdown 包，聊天侧的 Markdown 解析/序列化也已迁入本仓。
 ## 内容
 
 | 文件 | 作用 |
-| --- | --- |
+| :--- | :--- |
 | `packages.lisp` | 定义 `eikonal.markdown` 包与导出 |
 | `faces.lisp` | Markdown face 默认值（加载时 `defface`） |
 | `markdown.lisp` | Markdown 块/行内解析与序列化 |
