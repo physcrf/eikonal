@@ -1,6 +1,6 @@
 # MR1 · eikonal.math 设计审查：P0 修复与双实现收敛
 
-> 状态：in-progress（P0/P1 全部落地；P2 进行中；2026-11-24）。
+> 状态：in-progress（P0/P1.1–1.4/P1.6/P1.7/P2 完成；P1.5 绘制分层仍部分；2026-11-24）。
 > 基线：`eikonal.math` HEAD `32871da`（审查期间工作树另有并发未提交改动，见 §8）。
 > 来源：2026-11-24 的只读设计审查（typesetting / 对象与呈现 / 编辑与输入三块 + 跨层）。
 > 审查时 `make test` 全绿（15 个 `check-*.lisp` + typesetting 639 项），但测试覆盖不到
@@ -515,6 +515,23 @@ internal path/scale/draw 工具）从 `EIKONAL.MATH` 的导出面移出，import
 `check-api-exports` 现在 4 项：文档化 API 仍 external、MI1 helper 仍 internal、
 导出数 ≤ 173、22 个实现辅助经 internal 包显式可达。加上既有的 ASDF 显式依赖，
 P1.6（internal 包 + 显式依赖 + 导出审计）完成。验证：18 脚本、665 typesetting。
+
+### 9.20 P2 完成（2026-11-24，commits `a317e35`、`9559dcf`、`c9b96bf`）
+
+- **P2-1 错误处理**：新增内部条件 `FORMULA-EDIT-ERROR`（无活动编辑/非 Lisp
+  source/删除根）；`check-formula-nodes` 注入失败的
+  `NOTE-DOCUMENT-OBJECT-EDIT`，断言提交报错且公式退回 BEFORE（44 → 46）；
+  粘贴仍区分 `:EMPTY`/`:UNPARSED`。
+- **对象编辑回滚**：`FORMULA-COMMIT-OBJECT-EDIT` 在 document 拒绝记录时把表达式
+  排回 BEFORE，不再留下无法撤销的半截 AFTER。
+- **P2-2 全局状态**：结构剪贴板只留 view 槽（§9.14）；document 显式传入
+  （§9.12）；`cm-fonts` 构建一次、README 写明只读契约；identity 计数写明单线程假设。
+- **P2-3 测试/文档/打包**：audit hook 由 `load-system.lisp` 从解析出的 eikonal
+  checkout 加载（18 个脚本去掉硬编码相对路径，尊重 `EIKONAL_ROOT`）；README
+  版本语义/生成物/CM 字体契约写清；`make clean` 已清 `dist/`；`make docs` 绿。
+
+仍剩 **P1.5 绘制分层**：CLIM 与 SVG 共用 box walker/字形 registry 需要一层渲染
+抽象，当前只做到 `formula-draw.lisp` 与公式对象/编辑态分层，尚未共用 walker。
 
 仍未做的 P2：错误处理条件化、全局状态收敛、测试路径去硬编码、README 计数
 （`eikonal.math/README.md` 仍写 639）、版本单一来源、拆文件——多数要碰仍在

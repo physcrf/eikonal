@@ -1,6 +1,6 @@
 # K1：公式节点写路径（设计与落地规划）
 
-> 2026-11-24：当前 `check-formula-nodes` 62 项、`check-formula-input` 349 项。
+> 2026-11-24：当前 `check-formula-nodes` 46 项、`check-formula-input` 349 项。
 > 下面各阶段记的 18/24/39 是写作当时的数字，保留为历史。
 
 > 状态：design；最后核对：2026-11-23（§1「现在」按 MI1/object-edit 现状核对；
@@ -47,8 +47,9 @@ document
 ```
 
 - 每个数学结构对应一个节点类，实现 `doc:node-children`（子式顺序即位置顺序）。
-  **实现现状**（§3.12 收口）：没有按结构拆类，只有 `math-node`（kind `:math`）与
-  `formula-node`（kind `:formula`）；上面的树是目标形状。
+  **实现现状**：K1a 的 `math-node`/`formula-node` 只读树已于 2026-11-24 退役
+  （MR1 P1.4）；上面的树仍是目标形状，当前文档里公式仍是 `doc:inline-object`
+  包一个 formula，子式位置用 edit-state path/offset 表达。
 - **根节点带原文**（TeXmacs 串或 Markdown `$...$` 源），作为序列化/降级依据；
   子节点不各自保存源码，避免同一内容两份真相。
 - 节点身份稳定：一次事务内未改动的子式保持 `eq`，这样 layout 的段落缓存与
@@ -91,7 +92,12 @@ document
 
 工作量按 backlog 的估计 3–4 轮；K1a 可以独立先做，不破坏现有撤销（原子 item 仍在）。
 
-## 3.1 K1a 落地（2026-10-30）
+## 3.1 K1a 落地（2026-10-30，2026-11-24 退役）
+
+> **已退役**：K1a 的只读节点树与合成文本偏移是第二套位置表示，实际排版/编辑没有
+> 接它；MR1 P1.4 删除了类、文本偏移 API 与文档内省方法。本节保留为历史，现行
+> 节点辅助（identity/路径定位、内部坐标、提交、选区 range）仍在
+> `formula-nodes.lisp`。
 
 `eikonal.math/formula-nodes.lisp` + `tests/check-formula-nodes.lisp`（18 项，随
 `make test` 跑）。落地的范围**只有只读节点树与文本坐标**，文档表示、撤销、排版都没动。
