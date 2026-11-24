@@ -69,7 +69,7 @@ priority 给确定的组合顺序。**
 
 `define-mode` 先 `defclass`，再建实例、`register-mode`、安装 `:keys`，最后跑 body。
 `:keys` 没给 `:command-table` 时在宏展开期报错。登记时只做一处检查：**同名模式来自
-另一个文件**时警告（`register-mode`，见 `code/base/mode.lisp`）；`:state-class` 的类型
+另一个文件**时警告（`register-mode`，见 `code/mode/mode.lisp`）；`:state-class` 的类型
 与重名没有额外校验。
 
 ## 3. 每缓冲区状态
