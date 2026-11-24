@@ -50,7 +50,7 @@ file-size 棘轮恢复、full 当时 146/146（307s，0 重跑）；归档前 qu
 [eikonal.math/docs/math-editing-roadmap.md](../../../eikonal.math/docs/math-editing-roadmap.md)
 的 P4。
 
-**当前队列：MR1（in-progress；MR1a 完成）**。CP3（公式
+**当前队列：MR1（in-progress；P0 全部完成，P1/P2 进行中）**。CP3（公式
 presentation）已于 2026-11-24 归档：source box →
 子式/算子 handle、点击/键盘 accept、formula-describe/copy、wrap/replace（含 undo）、
 算子字形投影；见 [../archive/2026-11-CP3-formula-presentation.md](../archive/2026-11-CP3-formula-presentation.md)。

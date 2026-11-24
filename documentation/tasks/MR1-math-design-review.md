@@ -1,6 +1,6 @@
 # MR1 · eikonal.math 设计审查：P0 修复与双实现收敛
 
-> 状态：in-progress（MR1a 全部落地，commits `3d02503`、`86d8016`；2026-11-24）。
+> 状态：in-progress（P0 全部落地：MR1a `3d02503`/`86d8016`，MR1b `93fdcb5`/`b875ec3`；2026-11-24）。
 > 基线：`eikonal.math` HEAD `32871da`（审查期间工作树另有并发未提交改动，见 §8）。
 > 来源：2026-11-24 的只读设计审查（typesetting / 对象与呈现 / 编辑与输入三块 + 跨层）。
 > 审查时 `make test` 全绿（15 个 `check-*.lisp` + typesetting 639 项），但测试覆盖不到
@@ -305,11 +305,27 @@ pdftex 对照值（display style）：`{1\over2}^2` = 778970/999321/449545；
 遗留：
 
 - P0-A / P0-E 已完成（含 app 的 fence 脚本）。
-- P0-B/C/D、P1 未开始；它们要改的 `input-engine.lisp`、`typed-input.lisp`、
-  `formula.lisp`、`math-objects.lisp` 当前有未提交的「字面定界符」实验，
-  按窗口规则先不动，等那批改动提交或回退后开 MR1b。
+- P0-B/C/D 已在 §9.2 完成；P1（输入前端/提交与 undo/编辑状态/位置/API 收敛）
+  与 P2 其余项待做。
 
-### 9.2 MR1d / P2 的第一批（2026-11-24，commits `5715651`、`09fbe11`）
+### 9.2 MR1b（2026-11-24，已提交 `93fdcb5` + `b875ec3`）
+
+- **P0-B 字符范围编辑**：新增 `FORMULA-EDITOR-SPLICE-CHARACTER-RANGE`，在
+  `FORMULA-SELECTION-PATHS` 之前把同叶字符范围按子串替换；Backspace、键入、
+  前向 Delete、文本粘贴都走它，跨格选区仍走结构 rewrite。
+  `check-formula-char-range-edit` 8 项（含数字叶、undo）。
+- **P0-C 多字符原子 source box**：`ATOM-NOADS` 把多 noad 原子（数字、多字母
+  标识符、文本）包成一个带 path 的 ord 容器；`(+ 12 3)` 的 path(0) 从一位数字
+  宽（327681sp）变成整格（655362sp）。`check-formula-source-boxes` 前 6 项。
+- **P0-D 标注空洞**：`noad-field`/`nucleus-field` 接收 path；factorial、boxed/
+  cancel/brace、over/under、color/style、wide、accent、prescript/lsub/lsup/
+  lscripts、big、operator/operator-limits、above/below、sqrt 核、sup/sub 脚本、
+  lprime/rprime 都传参数 path；单 noad 复合 form 自动带自身 path。`big` 上下限
+  改取 hlist/vlist 子节点（原先取到 KERN，且上下限参数对调）；`above`/`below`
+  新增标注分支。`check-formula-source-boxes` 增加到 24 项，覆盖 12 种嵌套 form。
+- 全量验证：`make test` 17 个 check 脚本全绿，typesetting 665/665。
+
+### 9.3 MR1d / P2 的第一批（2026-11-24，commits `5715651`、`09fbe11`）
 
 不依赖上述未提交改动的部分：
 

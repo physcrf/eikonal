@@ -84,7 +84,7 @@
 
 ### 当前任务
 
-**MR1（in-progress；MR1a 完成）**：`eikonal.math` 设计审查的 P0 修复（结构上的
+**MR1（in-progress；P0 完成，P1/P2 进行中）**：`eikonal.math` 设计审查的 P0 修复（结构上的
 脚本、字符选区编辑、多字符原子 source box、源码标注、嵌套 fence）、P1 双实现收敛
 与 P2 质量/测试/文档收口；见
 [tasks/MR1-math-design-review.md](tasks/MR1-math-design-review.md)。
