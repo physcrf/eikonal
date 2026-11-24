@@ -62,6 +62,25 @@
                  (length fixed-bad) (length files)
                  (mapcar #'file-namestring (subseq fixed-bad 0 (min 5 (length fixed-bad)))))))
 
+(let ((front (format nil "---~%title: X~%tags: [a, b]~%---~%~%# H~%")))
+  (check "frontmatter 解析成 :unknown 块"
+         (eq (getf (first (eikonal.markdown:markdown-blocks front)) :kind)
+             :unknown))
+  (check "frontmatter 语义 shape 往返"
+         (equal (eikonal.markdown:markdown-canonical-shape front)
+                (eikonal.markdown:markdown-canonical-shape
+                 (eikonal.markdown:markdown-canonical-serialize front))))
+  (check "frontmatter canonical 固定点"
+         (eikonal.markdown:markdown-canonical-fixed-point-p front))
+  (check "frontmatter 在 profile 里是 :preserve"
+         (eikonal.markdown:markdown-block-preserved-p :unknown))
+  (check "heading 在 profile 里是 :supported"
+         (eikonal.markdown:markdown-block-supported-p :heading))
+  (let ((block (first (eikonal.markdown:markdown-blocks front))))
+    (check "unknown 块通过 representable 检查（保留而非丢弃）"
+           (eq (eikonal.markdown:markdown-check-block-representable block)
+               block))))
+
 (let ((text "> quote\n\n- a\n  - b\n\n| x | y |\n| --- | --- |\n| 1 | 2 |\n"))
   (check "嵌套列表/引用/表格 shape 往返"
          (equal (eikonal.markdown:markdown-canonical-shape text)

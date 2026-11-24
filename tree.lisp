@@ -243,6 +243,15 @@ RUN-ATTRIBUTES 追加到每个行内节点上：聊天层靠行属性里的 `:BL
                                     collect (eikonal.document:make-line-break)
                                   collect (eikonal.document:make-text-run line))
                             (make-block-attributes block :syntax :html))))
+    (:unknown
+     (list (make-tree-block :raw
+                            (loop for line in (or (getf block :text) '())
+                                  for index from 0
+                                  when (plusp index)
+                                    collect (eikonal.document:make-line-break)
+                                  collect (eikonal.document:make-text-run line))
+                            (make-block-attributes
+                             block :syntax (or (getf block :syntax) :unknown)))))
     (:link-definition
      (list (make-tree-block :raw nil
                             (make-block-attributes block
@@ -281,6 +290,7 @@ RUN-ATTRIBUTES 追加到每个行内节点上：聊天层靠行属性里的 `:BL
 解析器里是**每行一个** `:CODE` 块（由 `MARKDOWN-TREE-NODES` 先合并再转换）；这里
 单个 `:CODE` 块同样走 `TREE-CODE-NODE`，否则会掉进「普通段落」分支变成空行。
 "
+  (markdown-check-block-representable block)
   (case (getf block :kind)
     (:code (list (tree-code-node (list block))))
     (t (markdown-tree-node block))))
@@ -752,7 +762,7 @@ CANONICAL 为真时按规范标记写出图片/公式/引用式链接（G6a 的�
                       (if task-p (if checked "[x] " "[ ] ") "")
                       inline))))
       (:raw
-       (and (eq (getf attributes :syntax) :html)
+       (and (member (getf attributes :syntax) '(:html :unknown))
             (with-output-to-string (out)
               (loop for child in children
                     for first = t then nil
@@ -1229,6 +1239,15 @@ CANONICAL 为真时按规范标记写出图片/公式/引用式链接（G6a 的�
 所以**在新块里继续编辑不会自动写回** —— 先只支持插块本身（结构命令第一步）。
 回答第一个新节点的下标。
 "
+  (unless (markdown-block-editable-p
+           (case kind
+             (:heading :heading)
+             (:code :code)
+             (:quote :quote)
+             (:list-item :bullet)
+             (:table :table)
+             (t :text)))
+    (error "Markdown profile 不允许在 document 模式新建 ~s 块。" kind))
   (let* ((nodes (eikonal.document:document-nodes document))
          (count (length nodes))
          (index (min (max index 0) count))

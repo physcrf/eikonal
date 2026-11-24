@@ -46,6 +46,11 @@
    #:markdown-canonical-serialize
    #:markdown-canonical-shape
    #:markdown-canonical-fixed-point-p
+   #:markdown-block-profile
+   #:markdown-block-supported-p
+   #:markdown-block-preserved-p
+   #:markdown-block-editable-p
+   #:markdown-check-block-representable
    #:markdown-block-nodes
    #:markdown-document
    #:make-markdown-document

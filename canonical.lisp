@@ -4,6 +4,47 @@
 ;;; SHAPE 比较时忽略源码偏移/原文切片、行尾空块与 bullet 标记这类纯写法差异。
 (cl:in-package #:eikonal.markdown)
 
+(defparameter *markdown-block-profile*
+  '((:blank . :supported)
+    (:rule . :supported)
+    (:heading . :supported)
+    (:text . :supported)
+    (:quote . :supported)
+    (:bullet . :supported)
+    (:numbered . :supported)
+    (:task . :supported)
+    (:table . :supported)
+    (:code . :supported)
+    (:indented-code . :supported)
+    (:math-block . :supported)
+    (:html . :preserve)
+    (:link-definition . :preserve)
+    (:unknown . :preserve))
+  "块 kind → :SUPPORTED / :PRESERVE / :REJECT。
+
+:PRESERVE 的块可以打开/规范写回，但 document 模式不提供“造这种节点”的命令；
+:REJECT 的 kind 目前不存在，留给扩展 profile。")
+
+(defun markdown-block-profile (kind)
+  (or (cdr (assoc kind *markdown-block-profile*)) :reject))
+
+(defun markdown-block-supported-p (kind)
+  (eq (markdown-block-profile kind) :supported))
+
+(defun markdown-block-preserved-p (kind)
+  (eq (markdown-block-profile kind) :preserve))
+
+(defun markdown-block-editable-p (kind)
+  "Document 模式里能不能新建/结构编辑这种块；未知构造只能原样保留。"
+  (markdown-block-supported-p kind))
+
+(defun markdown-check-block-representable (block)
+  "三层执行的统一检查：REJECT 的块立刻报错，不静默写丢。"
+  (let ((kind (getf block :kind)))
+    (when (eq (markdown-block-profile kind) :reject)
+      (error "Markdown profile 不接受块 ~s。" kind))
+    block))
+
 (defparameter +canonical-shape-ignored-keys+
   '(:source :source-start :source-end :source-wrappers :raw :plain
     :fence-start :fence-end :block-start :block-end

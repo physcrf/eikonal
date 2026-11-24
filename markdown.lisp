@@ -641,6 +641,19 @@ BLOCKS 已经带 `:SOURCE-START` / `:SOURCE-END`（先标注再合并）；`:SOU
           (push (copy-list block) result)))
     (nreverse result)))
 
+(defun markdown-md-frontmatter-end (lines count)
+  "第一行是 YAML frontmatter 的 `---` 时，返回闭合行的下标；否则 NIL。
+
+只认文档开头、且中间至少一行内容的 `---` … `---`。这是 G6 的未知构造：
+源码原样保留，document 模式不把它当可编辑块。"
+  (when (and (>= count 2)
+             (string= (markdown-md-trim (first lines)) "---"))
+    (loop for index from 1 below count
+          for line = (nth index lines)
+          when (and (> index 1)
+                    (string= (markdown-md-trim line) "---"))
+            return index)))
+
 (defun markdown-blocks (text)
   "把 TEXT 解析成块的序列（纯 Lisp，不依赖 CLIM）。规则见文件头。
 
@@ -667,6 +680,18 @@ BLOCKS 已经带 `:SOURCE-START` / `:SOURCE-END`（先标注再合并）；`:SOU
                (char= (code-char #xFEFF) (char (first lines) 0)))
       (setf (first lines) (subseq (first lines) 1)))
     (setf count (length lines))
+    (let ((front-end (markdown-md-frontmatter-end lines count)))
+      (when front-end
+        (let* ((front-lines (subseq lines 0 (1+ front-end)))
+               (front-source (format nil "~{~a~^~%~}" front-lines)))
+          (push (list :kind :unknown
+                      :syntax :yaml-frontmatter
+                      :text front-lines
+                      :source front-source
+                      :source-start 0
+                      :source-end (length front-source))
+                blocks)
+          (setf i (1+ front-end)))))
     (loop while (< i count) do
       (if (and (markdown-md-math-fence-p (nth i lines))
                (< (1+ i) count))
@@ -1054,6 +1079,8 @@ outer style changes, so a bold span split at a code/italic boundary stays one
              (markdown-md-serialize-runs (getf block :runs)
                                      :preserve-source preserve-source)))
     (:html (format nil "~{~a~^~%~}" (getf block :text)))
+    (:unknown (or (getf block :source)
+                  (format nil "~{~a~^~%~}" (getf block :text))))
     (:math-block
      (if (getf block :multiline)
          (format nil "$$~%~a~%$$" (getf block :text))
