@@ -467,6 +467,18 @@ override 直接传 `(API:SESSION-DOCUMENT SESSION)`，删掉为打断
   math-objects 之前加载；`draw-tex-box`/`rule-width` 用 ftype 前向声明。
 - 两处都是纯移动，无行为变化；`make test` 18 脚本、typesetting 665 全绿。
 
+### 9.16 P1.1：交互路径统一到增量引擎（2026-11-24，commit `0902a87`）
+
+- 粘贴（§9.9）、显式 `FORMULA-EDITOR-TYPE`、选区上键入字符现在都走增量引擎
+  （`FORMULA-TYPED-BY-TYPING` / `FORMULA-EDITOR-RUN-VALUE`）；显式 type 保留
+  文档化的 TEXT 回落。
+- 删除已无调用者的 `FORMULA-TYPED-VALUE` 与两个 MI1 死 helper
+  （`FORMULA-COMPOUND-CONTINUATION-CHARACTER-P`、
+  `FORMULA-EDITOR-CONTINUE-COMPOUND`）。
+- 整串 parser（`FORMULA-PARSE-TYPED-STRING` / `FORMULA-PARSE-PARTIAL-STRING`）
+  仍导出，服务部分结构与既有测试；它已不在任何交互路径上。P1.1 的“唯一交互
+  前端”可视为完成；是否删除这两个导出放到 P1.6。
+
 仍未做的 P2：错误处理条件化、全局状态收敛、测试路径去硬编码、README 计数
 （`eikonal.math/README.md` 仍写 639）、版本单一来源、拆文件——多数要碰仍在
 未提交状态的文件。
