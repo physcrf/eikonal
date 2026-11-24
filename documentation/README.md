@@ -6,14 +6,14 @@
 > [platform-roadmap.md](platform-roadmap.md)（2026-11-07 降级为个人排序）。
 > 状态、缺口、验证结果只在 [status.md](status.md) 维护；变更摘要只在
 > [../CHANGELOG.md](../CHANGELOG.md) 维护。
->
+> 
 > 统一模型口径（已落地，UD1 Stage 0–5）：`.md` / `.eikon` 是同一套 document 模型的
 > mode/codec，块是一等节点、格式只是序列化。见
 > [document-model.md §1.1](document-model.md)、[roadmap.md §3.0](roadmap.md)、[UD1](archive/2026-11-UD1-unified-document.md)。
->
+> 
 > 主索引只列**当前有效**的文档；完成或过时的计划统一在
 > [archive/](archive/README.md)，更早的历史材料在 [history/](history/README.md)。
->
+> 
 > **事实来源**：2026-11-23 起不再用 `check-doc-facts` 把计数/版本手抄进文档并对账；
 > 易变事实（工具数 / API / 审计数 / 导出）以源码与本地 `dev/gate-report*.sexp` 为准。
 > 文档的「最后核对」是这一页的编辑日；「最近一次 full」只在状态页保留一行，且不再
@@ -24,7 +24,7 @@
 ## 我该读哪篇
 
 | 你是 | 先读 | 再读 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | 用户 / 想跑起来 | [trial.md](trial.md) | [../README.md](../README.md)、[status.md](status.md) |
 | 想写模式或包 | [extending.md](extending.md) | [mode-system.md](mode-system.md)、[package-system.md](package-system.md)、[package-index.md](package-index.md) |
 | 想改工作台核心 | [architecture.md](architecture.md) | [platform-roadmap.md](platform-roadmap.md)、[roadmap.md](roadmap.md)、[engineering-roadmap.md](engineering-roadmap.md)、[editing-roadmap.md](editing-roadmap.md)、[2026-11-refoundation-roadmap.md](archive/2026-11-refoundation-roadmap.md)、[document-model.md](document-model.md) |
@@ -39,7 +39,7 @@
 ## 总纲与路线
 
 | 文档 | 内容 | 状态 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | [architecture.md](architecture.md) | 定位（§1.0）、开发模型（§1.4）、分层、核心对象、包与运行时、关键决策 | current |
 | [platform-roadmap.md](platform-roadmap.md) | 工作台分层（L0–L3）、P0–P4 阶段与判据；原平台路线，2026-11-07 降级，P3 对外目标取消 | reframed |
 | [roadmap.md](roadmap.md) | document-first 编辑面骨架、不变量、数据真相（md/eikon 同一套模型，已落地）与 mode 能力模型 | current |
@@ -50,7 +50,7 @@
 ## 工作台地基
 
 | 文档 | 内容 | 状态 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | [command-layer.md](command-layer.md) | 用户命令 / 内部命令 / 公共函数、可见性与迁移 | current |
 | [api-stability.md](api-stability.md) | `eikonal.api` 的共享 / 实验 / 内部三层 + 不导出的 `:private`、收缩规则与升级流程 | current |
 | [help-system.md](help-system.md) | `C-h` 帮助系统：人类侧自省面；agent 的 platform 查询与它同源（LM1） | current |
@@ -67,7 +67,7 @@
 ## 应用层
 
 | 文档 | 内容 | 状态 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | [typesetting.md](typesetting.md) | 文本排版内核：盒、metrics、查询、增量、分页/块盒、扩展点 | current |
 | [chat.md](chat.md) | 聊天模型、窗格、后端、目标/计划/待办入口、按键 | current |
 | [dired.md](dired.md) | dired 目录编辑器：数据模型、键位、文件操作与阶段 | current |
@@ -167,7 +167,7 @@ refoundation、WB1 与 decisions 可读；更早的 CL1/DS1、W1–W4、LP1、CH
 ## 仓库级
 
 | 文档 | 内容 | 状态 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | [restore-drill.md](restore-drill.md) | 干净机器恢复演练：依赖、构建、门禁与卡点 | current |
 | [../CHANGELOG.md](../CHANGELOG.md) | 里程碑与用户可见变化 | current |
 | [../COMPATIBILITY.md](../COMPATIBILITY.md) | 三仓版本与门禁 scope | current |
@@ -175,7 +175,7 @@ refoundation、WB1 与 decisions 可读；更早的 CL1/DS1、W1–W4、LP1、CH
 ## 归档与历史
 
 | 位置 | 内容 | 状态 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | [archive/README.md](archive/README.md) | 已完成计划的索引；旧计划文档打包在 [2026-11-archive-docs.tar.gz](archive/2026-11-archive-docs.tar.gz)，迁移任务另有独立包 | archive |
 | [history/README.md](history/README.md) | 逐日进度/验证日志与更早材料的索引；2026-11 验证/收口记录在 [history/2026-11-verification-log.md](history/2026-11-verification-log.md) 与 [history/2026-11-completed-work.md](history/2026-11-completed-work.md)，更早打包在 [2026-11-history-logs.tar.gz](history/2026-11-history-logs.tar.gz) | archive |
 | [reference/README.md](reference/README.md) | 增量解析论文等只读参考；源码打包在 [2026-11-reference-materials.tar.gz](reference/2026-11-reference-materials.tar.gz) | archive |

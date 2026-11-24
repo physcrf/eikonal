@@ -9,8 +9,8 @@
 
 两个后端都实现了 document 协议，但节点组织是两套：
 
-| | `text-buffer` | `tree-document` |
-| --- | --- | --- |
+|  | `text-buffer` | `tree-document` |
+| :--- | :--- | :--- |
 | 谁在用 | `.txt`、`*scratch*`、帮助/补全/聊天输入框 | `.md`、`.eikon` |
 | 存储 | 每行一个 item 向量（字符或对象）+ 行索引 | 节点向量，块（`block`）承载段落/标题/列表 |
 | 换行 | 独立的 `line-break` 节点（页面里写 `:line`） | 段落/块边界，行内换行是 `line-break` |
@@ -67,7 +67,7 @@
 ## 5. 验收
 
 | 审计 | 覆盖 |
-| --- | --- |
+| :--- | :--- |
 | `check-document-shape`（新） | 同一页面 × 两种后端的形状对照表；差异必须为空或白名单 |
 | `check-eikon-roundtrip`（新） | scratch 内容 → `.eikon` → 重开 → 再存，字节稳定 |
 | `check-main-surface` / `check-document-model` / eikon 三套 | 现状不回归 |

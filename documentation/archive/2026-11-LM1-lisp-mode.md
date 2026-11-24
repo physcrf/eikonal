@@ -107,7 +107,7 @@ ASDF：
 ## 5. 模式提供什么
 
 | 能力 | 实现 | 用到的 core 泛型/接口 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | `.lisp` / `.asd` / `.cl` / `.lsp` 文件类型 | `define-file-type` | `eikonal.base` |
 | `lisp-mode` / `lisp-interaction-mode` | `define-mode` | `eikonal.base` |
 | `in-package` 跟踪 | `buffer-package` / `(setf buffer-package)` | EP1 新增 |
@@ -169,7 +169,7 @@ ASDF：
 ## 7. 文件所有权
 
 | 文件 | 动作 |
-| --- | --- |
+| :--- | :--- |
 | `code/lisp-mode/eikonal.lisp-mode.asd` | 新增 |
 | `code/lisp-mode/packages.lisp` | 新增 |
 | `code/lisp-mode/mode.lisp` | 新增 |
@@ -201,7 +201,7 @@ ASDF：
 ## 9. 与 EP1 / RP1 的顺序
 
 | 周 | core（EP1 / RP1） | LM1 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | 1 | EP1 + A0（结构化 eval） | 系统骨架、reader 单测（可先写） |
 | 2 | A1（child + test + core 命令） | L0（mode + package + eval-defun） |
 | 3 | A2 / A3（inspect / core） | L0 收尾 + L1（xref） |

@@ -41,7 +41,7 @@
 ### 1.2 默认可用性：两个可选层
 
 | 层 | 是否默认加载 | 作用 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | `eikonal.image` | 是：包系统缺省 `:all` 一并加载；`selected` 模式下需把 `eikon`/`image` 选进 selected | 图片对象、命令、`.eikon` 形式 |
 | `eikonal.clim.bitmaps`（opticl） | 否（不在默认构建），但**首次解码时自动 `asdf:load-system` 一次** | 位图解码（PNG/JPEG/…） |
 
@@ -55,14 +55,14 @@
 > 显式 `:format` + 文件头 sniff（PNG/JPEG/GIF/TIFF/BMP/PNM），SVG 另有后端。
 > 当前能力见 status.md §2「图片缓存/格式」。下面保留当时的事实作为历史。
 
-eikonal 调 `make-pattern-from-bitmap-file` 时不带 `:format`，走的是 opticl 的**扩展名
-分派**，不是 CLIM 的 reader 表：
+eikonal 调 `make-pattern-from-bitmap-file` 时不带 `:format`，走的是 opticl 的\*\*扩展名
+分派\*\*，不是 CLIM 的 reader 表：
 
 | 格式 | 结果 | 说明 |
-| --- | --- | --- |
-| PNG / JPG / JPEG | ✅ | |
+| :--- | :--- | :--- |
+| PNG / JPG / JPEG | ✅ |  |
 | GIF | ✅ | 只第一帧，不会动 |
-| TIF / TIFF | ✅ | |
+| TIF / TIFF | ✅ |  |
 | TGA | ✅ | opticl 扩展名表里有 |
 | PBM / PGM / PPM | ✅ | PNM 家族走具体后缀 |
 | `.pnm` | ❌ | CLIM 注册了 `:pnm` reader，但调用时不传 `:format` |

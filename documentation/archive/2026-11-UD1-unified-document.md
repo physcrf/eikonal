@@ -10,7 +10,7 @@
 > `.md` / `.eikon` 的模型统一一起做掉。
 > 设计来源：2026-11-05 关于「表格/代码框是否需要专门模块」的讨论；结论是**统一模型**，
 > 不是再做一个 presentation 模块。
->
+> 
 > **本文件是伞任务**；2026-11-05 **Stage 0–5 全部完成**，收口结果见 §10。
 > Stage 0：文档/决策/红审计/fixture/开关约定；Stage 1：位置 = 路径 + 偏移（含 1.5
 > 盒路径、caret/hit-test/选区）；Stage 2：Markdown 源保真树与最小重写；Stage 3：
@@ -20,8 +20,8 @@
 
 ## 0. 一句话
 
-**`.md` 和 `.eikon` 必须解析到同一套 document 节点模型（各自实例化一棵树）：块是一等节点、位置是路径、
-源码是带 raw span 的保真序列化；mode 只决定能力/命令/视图/codec。** 可编辑块因此是
+\*\*`.md` 和 `.eikon` 必须解析到同一套 document 节点模型（各自实例化一棵树）：块是一等节点、位置是路径、
+源码是带 raw span 的保真序列化；mode 只决定能力/命令/视图/codec。\*\* 可编辑块因此是
 document 的能力，不是 eikon 的特权。
 
 ## 1. 为什么做（2026-11-05 的设计依据）
@@ -29,7 +29,7 @@ document 的能力，不是 eikon 的特权。
 ### 1.1 设计时的实现与「唯一 document」不一致
 
 | 事实 | 位置 | 后果 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | `markdown-document` 同时持有 `blocks` + `source` 和扁平 nodes；序列化读 blocks | [markdown-nodes.lisp](../../../eikonal.markdown/markdown-nodes.lisp#L238) | 两份内容真相：编辑走 buffer，保存走 blocks |
 | position 只能进 text-run；block / inline-object 的 offset 必须为 0 | [protocol.lisp](../../code/document/protocol.lisp#L9) | 光标永远进不了块 |
 | `typeset-node block` 用 block-local `base-index` | [engine.lisp](../../code/typesetting/engine.lisp#L93) | 版面位置不能映射回 document |
@@ -79,15 +79,15 @@ document 的能力，不是 eikon 的特权。
 ### 2.2 验收判据（必须可证伪）
 
 | 判据 | 内容 | 证明方式 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | **G1 往返** | 未编辑文档 parse→serialize 逐字节相同；编辑一个单元格只改该单元格的字节 | `check-document-unification`（fixtures 覆盖表格/围栏/行内/HTML/引用式链接）+ `check-markdown-rewrite` |
 | **G2 统一** | `.md` 与 `.eikon` 解析出的 document 回答同一套协议；不存在第二份内容存储 | `check-document-unification`；注入「恢复 blocks 权威」必须变红 |
 | **G3 路径位置** | 位置能指到表格单元格里的字符；跨块选区、复制、撤销/重做正确 | `check-document-paths` 属性测试 + `check-session-undo` 块用例 |
 | **G4 可编辑块** | 代码块/表格单元格在真实 surface 上可输入、IME、选区、复制、撤销；结构命令一次事务 | `check-tree-editing` + `check-markdown-surface` + `check-block-edit-fuzz`（IME 仍只覆盖扁平 surface） |
 | **G5 不回归** | 现有 chat/layout/document 审计全绿；版面/输入延迟回归 ≤ 20% | `check-all --full`、Q1 的 `check-perf-budget` |
 
-判据按 Stage 逐步达成；**G2/G1 在 Stage 2 末、G3 在 Stage 4 前半（合成块在 Stage 1
-末先验证路径）、G4 在 Stage 4 末**，不允许「最后一起来」。
+判据按 Stage 逐步达成；\*\*G2/G1 在 Stage 2 末、G3 在 Stage 4 前半（合成块在 Stage 1
+末先验证路径）、G4 在 Stage 4 末\*\*，不允许「最后一起来」。
 
 ### 2.3 非目标
 
@@ -149,7 +149,7 @@ offset = text-run 内字符偏移      ; 非 text-run 必须为 0
 mode 是四件事的绑定：
 
 | 组成 | 例子 |
-| --- | --- |
+| :--- | :--- |
 | capabilities | `:text.edit`、`:block.code`、`:block.table`、`:block.edit` |
 | commands / 键位 | 源码结构命令、单元格导航、语言切换 |
 | view | 源码视图 / 渲染视图；显示或隐藏围栏、竖线 |
@@ -231,7 +231,7 @@ block :table (:aligns (:left :right) :source-span … :raw …)
 ## 4. 工作分解
 
 | Stage | 内容 | 窗口 | 出口 |
-| --- | --- | --- | --- |
+| :--- | :--- | :--- | :--- |
 | **0** | 契约、决策、审计骨架、文档对齐 | 1–2 | 新审计在当前树上变红；文档一致 |
 | **1** | 路径位置：协议、映射、layout/caret/hit-test/undo | 4–6 | G3 前半；扁平行为不变 |
 | **2** | Markdown 源保真树：parser span、block 节点、codec、编辑迁移 | 5–7 | G1/G2 |
@@ -245,7 +245,7 @@ block :table (:aligns (:left :right) :source-span … :raw …)
 ### 4.1 Stage 0 — 契约与审计（1–2 窗口）
 
 | 项 | 做什么 | 文件/产出 | 验收 |
-| --- | --- | --- | --- |
+| :--- | :--- | :--- | :--- |
 | 0.1 ✅ | 把「唯一 document」写成可检查的契约：模型、位置、codec、view 的边界 | `documentation/document-model.md`、`document-contract.md` §6、`architecture.md` §1.3 | 三处不再互相矛盾（2026-11-05 已对齐） |
 | 0.2 ✅ | 改掉「源码真相」的措辞：源码是序列化形态，raw span 是保真信息 | `documentation/roadmap.md` §3、`status.md` 相关行 | 不再把 buffer/blocks 说成模型（2026-11-05 已对齐） |
 | 0.3 ✅ | 决策记录：路径位置、源保真粒度、block kind 归属、视图策略 | 本任务 §8（D1–D10） | 十个开放问题都有结论（2026-11-05） |
@@ -258,7 +258,7 @@ block :table (:aligns (:left :right) :source-span … :raw …)
 ### 4.2 Stage 1 — 路径位置（4–6 窗口）
 
 | 项 | 做什么 | 文件 | 验收 |
-| --- | --- | --- | --- |
+| :--- | :--- | :--- | :--- |
 | 1.1 ✅ | `document-position` 加 `path`，保留扁平构造兼容；`position<` 字典序；`index`/`offset` 只作根层访问器（嵌套位置禁止用 `index` 算） | `code/document/protocol-position.lisp` | 旧调用点不改也编译/通过（`document-model` 222、`document-properties`、`document-transaction` 58 全绿）；嵌套代码走 `path`（`check-document-paths`） |
 | 1.2 ✅ | 映射：`map-position-after-insertion/deletion` 按层调整路径；range 映射 | 同上 | 属性测试覆盖「祖先被删/兄弟插入」；1000 组随机编辑映射单调、路径非负（0.00s） |
 | 1.3 ✅ | `document-node-at-path`、`document-position-path`、按路径取父/子 | `code/document/protocol-document.lisp`、`simple-document.lisp` | 能读合成树；越界/穿叶子给 NIL；`document-position-from-path` 校验偏移 |
@@ -274,7 +274,7 @@ block :table (:aligns (:left :right) :source-span … :raw …)
 ### 4.3 Stage 2 — Markdown 源保真树（5–7 窗口）
 
 | 项 | 做什么 | 文件 | 验收 |
-| --- | --- | --- | --- |
+| :--- | :--- | :--- | :--- |
 | 2.1 ✅ | parser 产出 source span（block 级；cell 级相对 span） | `eikonal.markdown/markdown.lisp`（已有 `:source-start`/`:source-end`） | 新审计 `tests/check-markdown-spans.lisp` **174 项**：区间有序/在界内/对齐行边界、切片等于 `:source`、非空格行被覆盖；CRLF/BOM 偏移正确。围栏开/闭行与空行不是内容块（2.3 做 raw 重写时再按围栏块聚合） |
 | 2.2 ✅ | 块 plist → document block 节点；行内 run 仍走现有转换 | `eikonal.markdown/tree.lisp`（新 `:MARKDOWN-TREE` codec） | 节点树已建：heading/quote/list-item/rule/code/table→row→cell/raw + 普通段落仍摊平（D1）；块带 `:RAW`/`:SOURCE-START`/`:SOURCE-END`；`tests/check-markdown-tree.lisp` 52 项。**typeset 要等 Stage 3 的块盒**；编辑器默认仍走 `:MARKDOWN` |
 | 2.3 ✅ | codec：raw/canonical/dirty；未知语法 `:raw`；最小重写 | `eikonal.markdown/tree.lisp`（`markdown-tree-rewrite-block`） | 未编辑回原文；有改写时只替换被改块的区间（前后字节、尾换行、BOM 原样）��CRLF 文档里新 raw 的 LF 换成本文档行尾、不出现裸 LF；未知语法已是 `:raw`；`tests/check-markdown-rewrite.lisp` 14 项。顺带修了 BOM：分类前摘掉第一行的 BOM，块的 raw/区间从它后面算 |
@@ -288,7 +288,7 @@ block :table (:aligns (:left :right) :source-span … :raw …)
 ### 4.4 Stage 3 — 统一块渲染（4–6 窗口）
 
 | 项 | 做什么 | 文件 | 验收 |
-| --- | --- | --- | --- |
+| :--- | :--- | :--- | :--- |
 | 3.1 ✅ | `block-box` 带路径；表格排 cell box（列宽/对齐/折行） | `code/typesetting/{engine,box}.lisp` | `block-box` 新增 `:path`（顶层 `#(i)`、嵌套逐层追加）与 `:y`（叠放）；`:TABLE` 且子节点是 `:TABLE-ROW` 时走 `%TYPESET-TABLE-BLOCK`：列宽按内容量、单元格内折行/`:ALIGN` 对齐、行盒/单元格盒带 `#(表 行 列)` 路径。`check-typesetting-blocks` 7 → 19 项（含嵌套 quote→code 路径）。**cell 盒的命中/光标还要等 3.5/layout 路径** |
 | 3.2 ✅ | 通用 block 绘制：metrics + `paint-block-frame` | `code/gui/clim-esa/base/block-presentation.lisp`（新）+ `typesetting/paint.lisp`、`typeset-paint.lisp` | `paint-block-frame` 泛型：代码卡（`chat-code` 底 + 边框）、引用条（左侧强调）、表格框/表头底/左强调；`paint-box` 递归按块/单元格 X/Y 偏移画、外层 Y 带上行 Y（否则第二行起块画回顶部）。新审计 `check-block-frame` 7 项（离屏像素）。**聊天仍走自己的绘制，视觉不变**；切到这套是 3.3 |
 | 3.3 ✅ | 表格、引用、代码卡都是 block：排版按列宽/对齐 | 分块布局、聊天统一绘制 | **聊天表格已改成块节点**：`chat-markdown-block-nodes` 对 `:table` 走树（单元格/行块），表格外框/表头底色交给通用块框（`document-surface-block-frame-kinds` 只放行 `:table`，代码卡仍由聊天画）；`tree-table-node` 的单元格文字带 `:block-kind`/`:block-id`/`:table-header` 供聊天分组；`table-*` 基线已重建（列对齐 + 圆角外框 + 表头底色）。**列间竖线不再画**（靠对齐与间距区分） |
@@ -302,7 +302,7 @@ block :table (:aligns (:left :right) :source-span … :raw …)
 ### 4.5 Stage 4 — 可编辑块（5–7 窗口）
 
 | 项 | 做什么 | 验收 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | 4.1 ✅ | 焦点/光标进块：路径 caret、IME、选区跨 cell | 真实 surface 输入/选中/复制 | 路径 caret 的编辑已通：嵌套路径只校验不折行尾；tree backend 支持同一 run 内、同一代码块跨行、跨单元格删除/替换、跨行/跨块删除（`check-tree-editing` 29 项）；命令层按路径算邻居（`check-markdown-surface` 22 项：真实 document-editor 帧里打字/拆行/块内 Backspace/表格导航/插入块/复制）。**IME** 仍只在扁平 surface 审计里覆盖（`check-ime`），树文档的 IME 未单独测 |
 | 4.2 ✅ | 代码块编辑：行编辑、语言标签、复制 action region | 编辑一行只改该行 span | 数据层 + session 层 + 命令层全部落地：代码块内打字/Backspace/Enter 只重写该块；最小重写 `check-markdown-rewrite` 37 项；**语言抬头**在只读预览块框上画；**复制整块**给命令 `C-c C-b`（`com-document-editor-copy-code-block`，整块文字进 kill ring，含换行；不在代码块里不动 kill ring），`check-markdown-surface` 18 项 |
 | 4.3 ✅ | 表格单元格编辑：点击 cell、Tab/Shift-Tab、插入/删除行列、对齐 | 一次命令一个事务、一次撤销 | 数据层 + session 层 + 命令层全部落地：单元格打字、跨格删除/替换、插删行/列、对齐（`check-markdown-rewrite` 37 项、`check-tree-editing` 29 项）；树 session 命令 `C-c C-i/k/j/m/a`；**Tab / Shift-Tab 换格**（行尾换下一行行首、Shift-Tab 回上一行最后一格，`check-markdown-surface` 16 项）；点击单元格靠 path 命中；每条结构命令一个事务、可撤销 |
@@ -342,7 +342,7 @@ block :table (:aligns (:left :right) :source-span … :raw …)
 > 测试覆盖；`check-layout-incremental` 由 Q1 的 `check-perf-budget` 兜底。
 
 | 审计 | 回答什么问题 | 红种子 | 门禁 |
-| --- | --- | --- | --- |
+| :--- | :--- | :--- | :--- |
 | `check-document-unification` | md/eikon 是否同一模型、有无第二份内容 | 恢复 `markdown-document` 的 blocks 权威 | Stage 2 起默认（Stage 0 手动） |
 | `check-document-paths` | 路径位置/映射/选区/注解是否正确 | 映射 off-by-one；祖先删除不折叠 | Stage 1 起默认 |
 | `check-markdown-roundtrip` | 未编辑文档是否逐字节往返 | codec 归一化行尾/表格对齐 | Stage 2 起默认（子集）+ full（全量） |
@@ -355,8 +355,8 @@ block :table (:aligns (:left :right) :source-span … :raw …)
 | 现有 `check-chat-presentation`/`-surface` | 聊天外观/交互不回归 | 从属性反推块 | full |
 
 要求沿用 Q1-A2：每个新审计必须在一个注入 bug 下**实际红过**，种子与结果落盘；
-只断言「符号存在/文本存在」的审计不收。**新审计先手动跑红，绿了再在
-`dev/check-all.sh` 里 `run_audit` 接线**——红的审计不能进默认门禁。
+只断言「符号存在/文本存在」的审计不收。\*\*新审计先手动跑红，绿了再在
+`dev/check-all.sh` 里 `run_audit` 接线\*\*——红的审计不能进默认门禁。
 
 常用命令：
 
@@ -411,7 +411,7 @@ block :table (:aligns (:left :right) :source-span … :raw …)
 ## 7. 风险与缓解
 
 | 风险 | 影响 | 缓解 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | 路径位置改到所有 surface，回归面大 | 高 | 长度 1 兼容层；属性测试；逐 surface 迁移；每步跑现有审计 |
 | parser 没有 span，补 span 时解析行为漂移 | 高 | 先在只读解析上做；fixtures 对照旧 parser；span 覆盖断言 |
 | 源码保真粒度选错（block raw vs 叶 span） | 中 | 先 block raw + cell 相对 span；最小重写 + 重解析；G1 兜底 |
@@ -429,7 +429,7 @@ block :table (:aligns (:left :right) :source-span … :raw …)
 > 写新结论并说明迁移/回退，再改代码 —— 不要只改实现。
 
 | # | 问题 | 结论 | 理由 / 影响 |
-| --- | --- | --- | --- |
+| :--- | :--- | :--- | :--- |
 | D1 | 段落要不要 block 化？ | **不。** 只有结构块用 block（heading/list/item/quote/code/table/row/cell/rule/raw）；普通段落仍是扁平 `text-run` + `line-break` | 路径深度小、迁移面小；纯文本模式一行一个节点的永久边界不变（soft-wrap 仍在排版层）。Stage 1 的路径只覆盖结构块 |
 | D2 | 位置用路径还是 node-id + 顺序？ | **路径**（字典序比较、映射直观）。node-id 只用于缓存/稳定引用，不作为公开位置 | `document-position` 保留扁平构造兼容；嵌套位置禁止用 `index` 算术。没有 id 就没有「删除后重排」的映射问题 |
 | D3 | 源保真粒度？ | **block raw + cell 相对 span + 最小重写/重解析**；叶级 span 只在确有需要时加 | 一次编辑只重写被碰到的 span；语法不认识就落 `:raw`，绝不丢字节。粒度越细维护成本越高，cell 级已覆盖 G1/G4 |
@@ -469,7 +469,7 @@ block :table (:aligns (:left :right) :source-span … :raw …)
 ### 10.1 改了哪些文件（按 Stage）
 
 | Stage | 主要文件 |
-| --- | --- |
+| :--- | :--- |
 | 0 | 文档（`document-model` / `document-contract` / `roadmap` / `status`）、`dev/audits/check-document-unification.lisp`、`dev/tools/make-markdown-fixtures.lisp` |
 | 1 | `code/document/{protocol-position,protocol-document,annotation,transaction}.lisp`、`code/typesetting/{engine,box,paint,query-paths}.lisp`、`code/gui/clim-esa/document-surface-*.lisp`、`dev/audits/check-document-paths.lisp` |
 | 2 | `eikonal.markdown/{markdown,tree,mode,markdown-nodes}.lisp`、`tests/check-markdown-{spans,tree,rewrite}.lisp` |

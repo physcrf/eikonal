@@ -39,8 +39,8 @@ document 事务。`./dev/check-all.sh --full` exit 0（`check-extended-command-f
 `check-versions`），风格结构类与文档链接接进门禁；`dev/mutation-check.sh` 20 颗种子
 **20/20 变红**（报告 `dev/audits/mutation-report.md`）；`./dev/check-all.sh --full`
 （112 个审计）**CHECK-ALL-OK**。
-2026-11-05（Q1 收口）：变异种子加到 **30/30 全红**，`--full` **113 个审计
-CHECK-ALL-OK**；新增恢复演练、容器脚本与 `tools/check-doc-links.py`，细节见
+2026-11-05（Q1 收口）：变异种子加到 **30/30 全红**，`--full` \*\*113 个审计
+CHECK-ALL-OK\*\*；新增恢复演练、容器脚本与 `tools/check-doc-links.py`，细节见
 [Q1](../archive/2026-11-Q1-engineering-health.md)。
 2026-11-05（Q1 之后）：位置语义收口（`LINE-BREAK` 行尾、行/列换算走 adapter、末尾
 `DOCUMENT-END-POSITION`）与自动保存（[autosave.md](../autosave.md)）；
@@ -71,8 +71,8 @@ CHECK-ALL-OK**；新增恢复演练、容器脚本与 `tools/check-doc-links.py`
 2026-11-06（W3 slice 2b，Cut 2 收口）：5 条 restart 齐了——坏页面 `:open-source`
 （纯文本只读打开源码）、包加载 `:skip`（标失败、启动继续）、损坏快照 `:discard`；
 `check-restarts` 17 项；`--full` 126 个审计 **CHECK-ALL-OK**（13m37s）。
-2026-11-07（Cut 3b 分组 runner）：`./dev/check-all.sh --grouped --only
-'document-*,annotation-*,layout-*,tree-*,block-edit-fuzz'` 选中 22 个审计，16 个
+2026-11-07（Cut 3b 分组 runner）：\`./dev/check-all.sh --grouped --only
+'document-_,annotation-_,layout-_,tree-_,block-edit-fuzz'\` 选中 22 个审计，16 个
 document 审计走一个镜像（`dev/audits/groups.sexp` 的 `document-core`），其余单跑；
 **CHECK-ALL-OK**，1m32s，`dev/gate-report.sexp` 里逐审计有 `checks/failures`。
 `--full` 的默认行为不变（分组是 opt-in）。
@@ -95,8 +95,8 @@ internal 318；`check-package-api-boundary` **97/97** 通过；`make packages`
 （`docs/package-api.md` + `check-package-internals.py` 已进阶段守卫）；
 **并发**契约成文（`docs/concurrency-contract.md`），chat 侧 8×50 压测与落盘脏标记
 加锁落地。
-2026-11-07（Cut 5 指标）：harness `./run-tests.sh` **167/167**（`TESTS-SUMMARY
-selected=167 passed=167 failed=0`）。第一次跑选了 167 个但含第三方 `serapeum/tests`：
+2026-11-07（Cut 5 指标）：harness `./run-tests.sh` **167/167**（\`TESTS-SUMMARY
+selected=167 passed=167 failed=0`）。第一次跑选了 167 个但含第三方 `serapeum/tests\`：
 `.scratch-home/.quicklisp` 是整棵 quicklisp 树的 symlink，`**/*.asd` 扫描把发行版
 也扫了进来。改成 stub `setup.lisp` + 枚举跳过点目录后，选中的正好是本仓 167 个
 `/tests` system。

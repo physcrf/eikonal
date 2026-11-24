@@ -36,8 +36,8 @@
   已收出 `%SESSION-NOTE-CARET`：undo/redo、编辑后夹取、session 切换、GUI 的
   选区/恢复/编辑/行移动，以及焦点切回编辑区时对齐当前 surface caret 都走它；GUI 的
   `%DOCUMENT-SURFACE-SYNC-BUFFER-POINT` 只转发到 base 的同一实现。仍直接写
-  view-state 的只剩分窗 clone、只读 tree session 和聊天转录区这些**没有独立
-  buffer point 语义**的路径。
+  view-state 的只剩分窗 clone、只读 tree session 和聊天转录区这些\*\*没有独立
+  buffer point 语义\*\*的路径。
 - 滚动/重绘仍是「按键 → 重排/重画」的整段路径；`CHAT-LIVE-THROTTLE` 让流式刷新
   给输入让路，`DOCUMENT-SURFACE-INPUT-PENDING-P` 让方向键队列非空时跳过中间重画
   （2026-11-16 已落地；队列里还有**后续键盘事件**时连 `ENSURE-CARET-VISIBLE` 也跳过，
@@ -63,7 +63,7 @@ focus-owner
 关闭 pop + `owner-close`。
 
 | owner | 命令表 | Esc | 关闭时 |
-| --- | --- | --- | --- |
+| :--- | :--- | :--- | :--- |
 | editor surface | 模式表 / main-document-surface-table | 开/收聊天列（放回时光标进聊天） | 不销毁 |
 | line view | main-line-view-table | 回可编辑 surface | 不销毁 |
 | chat input | chat-input-table | 目标编辑取消，否则开/收编辑区 | 不销毁 |
@@ -81,7 +81,7 @@ focus-owner
 用户动作先翻成一个意图：
 
 | 意图 | 谁按 | 聊天列 | 编辑区 | 卡片 | 焦点 |
-| --- | --- | --- | --- | --- | --- |
+| :--- | :--- | :--- | :--- | :--- | :--- |
 | `:TYPE` | 点卡片/输入框、`C-M-R`、目标编辑、`M-x` | 放回 | 不动 | 展开 | 输入框 |
 | `:TO-CHAT` | `M-左`、`M-上`（编辑区） | 放回 | 不动 | 不动 | 能收字的那个（收着就给对话区） |
 | `:TO-TRANSCRIPT` | `C-c C-p`、`Shift-Tab`、`M-上`（输入框） | 放回 | 不动 | 不动 | 对话区 |
@@ -142,7 +142,7 @@ math 注册的 handler 会先“离开公式”，所以第 8 层“编辑区 �
 2. **已做**：base 焦点槽 + modal owner 栈；temporary/help/completion 的 owner 已进栈。
 3. **已做**：caret 由 session 统一写、point 同步；undo/redo/焦点切换/编辑/行移动都
    走同一入口，并有 caret/point 行不变量。
-4. 流式 + 3k 消息的按键基线已测（~1.6ms/键，不含流式整帧）；真实窗口长按与流式
+4. 流式 + 3k 消息的按键基线已测（\~1.6ms/键，不含流式整帧）；真实窗口长按与流式
    叠加仍需人工验收；滚动已按队列合并。
 5. list-chats/提问卡片的交互表按 dsh web 固定，写进本文并加真实按键 trace。
 

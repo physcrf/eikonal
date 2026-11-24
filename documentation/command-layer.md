@@ -29,7 +29,7 @@
 ## 1. 三种可见性
 
 | 可见性 | 标记 | 出现在 M-x / 用户帮助 | 用户键绑定 |
-| --- | --- | --- | --- |
+| :--- | :--- | :--- | :--- |
 | `:user` | `DEFINE-USER-COMMAND` | 是 | 是，`BIND-USER-KEY` |
 | `:internal` | `DEFINE-INTERNAL-COMMAND` | 否 | 否；内部代码用 `BIND-KEY` |
 | `:legacy` | 历史迁移值 | 仅显式登记时 | 否 |
@@ -88,7 +88,7 @@
 ## 4. 已迁移的样板
 
 | 用户命令 | 原内部命令 | 按键 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | `find-file` | `com-find-file` | `C-x C-f` |
 | `undo` | `com-undo` | `C-_`/`C-/`/`C-x u` |
 | `redo` | `com-redo` | `C-?` |
@@ -152,7 +152,7 @@ session 与 tree document / buffer 的只读标志，避免「buffer 已可写�
 ```
 
 | 键 | 取值 | 缺省 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | `:safety` | `:read` / `:write` / `:destructive` | `:write` |
 | `:approval` | `:never` / `:ask` | `:ask` |
 | `:undo-group` | `t` / `nil` | `nil` |

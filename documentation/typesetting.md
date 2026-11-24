@@ -45,8 +45,8 @@ GUI 的 `clim-metrics` 按 `(text-style, char)` 缓存字符宽，按 stream 复
 
 ## 3. 引擎
 
-- `typeset-document document metrics &key width style-context line-break justify
-  cjk-spacing from-node paragraph-style`：返回 `layout`；缓存键含 document/revision/
+- \`typeset-document document metrics &key width style-context line-break justify
+  cjk-spacing from-node paragraph-style`：返回 `layout\`；缓存键含 document/revision/
   edit-epoch/宽度/metrics/style-context、断行策略与注解指纹（edit-epoch 让事务内的
   编辑也能立刻触发新 layout，见 `document-edit-epoch`）。
 - `typeset-paragraph nodes metrics width`：返回 `line-box` 列表。

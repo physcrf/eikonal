@@ -1,7 +1,7 @@
 # Dired（仿 Emacs 的目录编辑器）设计与实现规划
 
 > 状态：current（P0–P2 已完成、P3 部分）；最后核对：2026-11-16。
->
+> 
 > **2026-10-31 实现备注**：显示形态改为 **document surface**（只读 session），不再用
 > fundamental view——T8 正要删后者。**P0 已完成**：`dired-ops`（列举/排序/行格式/
 > document 构造）、`dired-mode`、命令表（RET/^/g/q/n/p）、`M-x dired` / `C-x d`、
@@ -11,12 +11,12 @@
 > 文件/链接/空目录）、`D` 立即删、`C` 复制、`R` 改名/移动（多选目标须为目录）、
 > `+` 建目录。**P3 基本完成**：`C-x C-j`（dired-jump）、`C-x C-f` 打开目录进 dired（`open-path`
 > 转 dired 临时页，dired 未加载时退回旧锚点标签页）。剩余鼠标、逐行着色、wdired。
->
-> **2026-11-16**：用户入口 `C-x d` / `C-x C-j` / `C-x C-f` 打开目录改为**主 frame
-> 的临时整页**（像 list-chats）：编辑区铺满、聊天列收起，`q` / `Esc` 关闭并销毁，
+> 
+> **2026-11-16**：用户入口 `C-x d` / `C-x C-j` / `C-x C-f` 打开目录改为\*\*主 frame
+> 的临时整页\*\*（像 list-chats）：编辑区铺满、聊天列收起，`q` / `Esc` 关闭并销毁，
 > 恢复打开前的 session/布局/命令表。`open-dired` 仍保留“独立 document-editor frame”
 > 作为内部/兼容入口，`check-dired` 的离屏 frame 段仍走它。
->
+> 
 > **2026-11-04 复核；2026-11-10 按实现改写（本备注优先于下面正文）**：§2 与 §9 是
 > P0 前的设计基线与计划，**没有照此实现**；§3、§5、§6.2、§7、§10 已按当前实现
 > 对齐。实际形状：
@@ -50,7 +50,7 @@
 ## 1. 已确认的决策
 
 | 决策 | 结论 |
-| --- | --- |
+| :--- | :--- |
 | 代码位置 | `eikonal.editor` 核心，`dired-ops.lisp` / `dired.lisp` / `dired-actions.lisp`；不新开 `eikonal.dired` 包 |
 | 显示形态 | 只读 document session + document surface（session backend `:tree`）；不做专用 `dired-view`（T8 后视图层已删） |
 | `C-x C-f` 打开目录 | 改为进入 dired，替代原来的“目录锚点标签页”；AI 锚点语义由 dired 缓冲区的 `filepath` 保留 |
@@ -214,7 +214,7 @@ surface 在窗格边缘裁剪；没有横向滚动，表头给完整路径。
 ### 6.1 全局入口
 
 | 键 | 命令 | 说明 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | `C-x d` | `dired` | 问目录，默认 cwd |
 | `C-x C-d` | `open-buffer-document-surface` | 把当前缓冲区开进 document surface；`main-surface` 加载后覆盖了旧的 dired 绑定 |
 | `C-x j` | `dired-jump` | 文件缓冲区 → 父目录并落在该文件；dired 里 → 上一层并落在当前目录（`C-x C-j` 没有绑定） |
@@ -225,7 +225,7 @@ surface 在窗格边缘裁剪；没有横向滚动，表头给完整路径。
 `dired-table` 继承 `document-surface-table`，覆盖单字母键。
 
 | 键 | 行为 |
-| --- | --- |
+| :--- | :--- |
 | `RET` | 目录 → 打开独立 dired frame（`open-dired`）；文件 → `open-path`；坏链接 → 提示 |
 | `^` | 上一层，并把光标落在刚才那个子目录上（同样走 `open-dired`；临时页入口只在 `dired`/`open-path` 时用） |
 | `n` / `p`，`↓` / `↑` | 下一条 / 上一条（逻辑行） |
@@ -306,7 +306,7 @@ surface 在窗格边缘裁剪；没有横向滚动，表头给完整路径。
 > [status.md](status.md) 为准。
 
 | 阶段 | 内容 | 验收 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | **P0 骨架** | 三个文件 + asd 接线；`dired-buffer` / `dired-entry`；`readdir` + `lstat`；渲染、表头、只读、`dired-visit`；`C-x d`；`RET` / `^` / `g` / `q` / `n` / `p`；`view-wrap-lines-p` | 打开任意目录，列表正确；进出子目录；长行不折行；结构门与 `check-dired` 通过 |
 | **P1 浏览** | 排序轮换/反向、详情/隐藏切换、光标按条目名保留、缓冲区去重、`C-x C-f` 目录接入、`C-x C-j`、`C-x C-d`、`com-revert-buffer` 分支 | 目录树里来回跳；排序/切换不丢光标；关闭再开会回到原缓冲区 |
 | **P2 标记与操作** | `m` / `u` / `U` / `t` / `d` / `x` / `D` / `C` / `R` / `+`；确认；批量错误汇总；安全校验；打开缓冲区警告；快速标记 | 在临时目录里完成删除/复制/改名/建目录；符号链接目标不被误删；审计覆盖 |
@@ -353,7 +353,7 @@ surface 在窗格边缘裁剪；没有横向滚动，表头给完整路径。
 ## 12. 风险与限制
 
 | 风险 / 限制 | 处理 |
-| --- | --- |
+| :--- | :--- |
 | 1 万条目重建慢 | 每次标记/刷新都重建整篇 document；条目多时是 O(n)，当前没有基准断言 |
 | 没有横向滚动 | 长名字由 surface 裁剪，表头给完整路径 |
 | 符号链接 / 删除 | 全程 `lstat`；只删链接本身，目录只删空的，不递归 |
@@ -379,5 +379,5 @@ surface 在窗格边缘裁剪；没有横向滚动，表头给完整路径。
 - [help-document.lisp:19](../code/gui/clim-esa/help-document.lisp#L19) `help-buffer`
 - [decoration 的逐行扫描](../code/buffer/decorations.lisp#L156)
 - [surface 的行宽与折行](../code/gui/clim-esa/document-surface.lisp#L245)
-- [折行策略 `*document-surface-line-break*`](../code/gui/clim-esa/document-surface.lisp#L27)
+- [折行策略 ](../code/gui/clim-esa/document-surface.lisp#L27)[`*document-surface-line-break*`](../code/gui/clim-esa/document-surface.lisp#L27)
 - [模式系统的定义形式](mode-system.md)

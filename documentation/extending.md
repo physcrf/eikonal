@@ -10,7 +10,7 @@
 ## 0. 三种扩展方式
 
 | 想做的事 | 用什么 | 是否需要新系统 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | 改一类文件的按键、缩进、注释、视图 | **major mode** | 否（可以放在包里） |
 | 叠一层可选行为（只读、行号、拼写……） | **minor mode** | 否 |
 | 加一门语言、一类对象或一整套功能 | **包**（模式 + 系统 + 清单） | 是 |
@@ -101,7 +101,7 @@ agent 可调用。改完跑 `dev/audits/check-command-contract.lisp`。
 常用选项：
 
 | 选项 | 作用 |
-| --- | --- |
+| :--- | :--- |
 | `:parent` | 变量继承；写字面模式名时同时是生成的类的超类 |
 | `:command-table` | 命令表指称（符号或表对象） |
 | `:state-class` | 每缓冲区状态类（`mode-state` 子类） |
@@ -119,7 +119,7 @@ agent 可调用。改完跑 `dev/audits/check-command-contract.lisp`。
 `eikonal.editor.base`：
 
 | 想确认 | 调用（共享面） |
-| --- | --- |
+| :--- | :--- |
 | 模式注册了吗 | `(eikonal.api:find-mode "my-mode")` |
 | 某个路径选中哪个模式 | `(eikonal.api:find-mode-for-pathname #p"a.my")` |
 | 模式行短名 | `(eikonal.api:mode-lighter mode)` |
@@ -136,7 +136,7 @@ agent 可调用。改完跑 `dev/audits/check-command-contract.lisp`。
 这几个共享面泛型即可（`eikonal.lisp-mode` 就是例子）：
 
 | 泛型 / 函数 | 约定 |
-| --- | --- |
+| :--- | :--- |
 | `(buffer-package buffer)` / `(setf ...)` | 缓冲区源码所属包，默认 `CL-USER` |
 | `(buffer-character-offset buffer)` | point 在纯文本里的 0 起字符偏移 |
 | `(mode-evaluate mode text package)` | 返回 `(values values printed)` |

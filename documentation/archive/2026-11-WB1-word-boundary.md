@@ -15,13 +15,13 @@
 > [mode-system.md](../mode-system.md)、[status.md](../status.md) §3。
 > 与 [UD1](2026-11-UD1-unified-document.md) 的关系：**独立**。UD1 管 document 模型（块/路径/源保真），
 > WB1 管“文本里的词边界”；两者都碰 `document-position` 转换，但不共享实现。
-> 结论先行：**需要统一，但统一的是“边界策略 + 命令入口”，不是把 buffer 和 document
-> 的位置算术硬合成一个函数，也不是引入完整语言分析模块。**
+> 结论先行：\*\*需要统一，但统一的是“边界策略 + 命令入口”，不是把 buffer 和 document
+> 的位置算术硬合成一个函数，也不是引入完整语言分析模块。\*\*
 
 ## 0. 一句话
 
-把“什么是一个词”收成一个 `next-word-boundary` 协议：**一个策略、两个位置适配器
-（buffer / document）、一套命令**；C-左/右、Shift 扩选、M-d/M-BS/M-@ 全部走它。
+把“什么是一个词”收成一个 `next-word-boundary` 协议：\*\*一个策略、两个位置适配器
+（buffer / document）、一套命令\*\*；C-左/右、Shift 扩选、M-d/M-BS/M-@ 全部走它。
 默认用 Unicode/脚本规则；中文/日文/泰文分词作为可选 provider，不塞进 core。
 
 ## 1. 为什么当时不对（2026-11-05 的设计依据）
@@ -29,7 +29,7 @@
 ### 1.1 两套策略，多个调用点
 
 | 路径 | 判定 | 消费者 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | document surface | `document-surface-word-offset`：`alphanumericp` 或 `_` 算词（[document-surface-motion.lisp](../../code/gui/clim-esa/document-surface-motion.lisp#L43)、[L57](../../code/gui/clim-esa/document-surface-motion.lisp#L57)） | `com-document-surface-forward/backward-word`（[L327](../../code/gui/clim-esa/document-surface-motion.lisp#L327)）、`M-d`/`M-BS` 的 range（[text-editing-commands.lisp](../../code/gui/clim-esa/text-editing-commands.lisp#L8)） |
 | line view / text-editing | `word-constituent-p`：只把空白和 ASCII 标点当分隔（[predicates.lisp](../../text-editing/code/predicates.lisp#L32)） | `edit:word`：`com-forward-word` / `com-backward-word`（[motion-table.lisp](../../code/gui/clim-esa/base/motion-table.lisp#L63)）、`com-delete-word` / `com-erase-word`（[delete-table.lisp](../../code/gui/clim-esa/base/delete-table.lisp#L190)）、`com-mark-word`（[motion-table.lisp](../../code/gui/clim-esa/base/motion-table.lisp#L158)） |
 
@@ -73,7 +73,7 @@ SBCL 实测：`(alphanumericp #\中)` → `T`，`(alphanumericp #\，)` → `NIL
 ### 2.2 验收判据
 
 | 判据 | 内容 | 证明 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | **G1 一致性** | 同一文本在 line view / surface / 聊天输入框 / 帮助里 C-左/右 停在同一组偏移 | `check-word-motion` 的参数化矩阵 |
 | **G2 中文不整句** | `今天天气很好，我们出去走走。` 默认至少按字停；中文标点是边界 | 直接断言偏移序列 |
 | **G3 英文/代码不回归** | `hello world`、`foo-bar`、`fooBar`、`(a b)` 的边界符合所选 provider | 表驱动用例 |
@@ -181,7 +181,7 @@ document 适配器：document text + flat offset -> next-word-boundary
 默认 provider 是 `:prose`。按 mode 或内容类型注册覆盖：
 
 | kind | 规则 | 默认 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | `:prose` | §3.3 | 默认 |
 | `:code` | 整个标识符为一个词；`-`/`_`/`$` 等按语言决定；可选 subword（camelCase） | 先“整标识符”，subword 作为选项 |
 | `:path` | `/`、`\`、`.`、`:` 作边界；`-`/`_` 是否算词内按配置 | 路径段 |
@@ -221,14 +221,14 @@ document 适配器：document text + flat offset -> next-word-boundary
 最大成本不在 boundary 算法，而在**命令统一、位置适配和一致性审计**。
 
 | 档位 | 范围 | 窗口 | 交付 |
-| --- | --- | --- | --- |
+| :--- | :--- | :--- | :--- |
 | **止血补丁** | 只改 CJK 判定，不动命令架构 | 1–2 | 不再整句跳；但两套策略仍在，`M-d` 仍可能不一致，不推荐停在 |
 | **MVP（推荐先做）** | Stage 0–2 + 5 的清理 | **4–6** | C-左/右 + `M-d`/`M-BS`/`M-@` 统一；默认 Unicode；无 code/path/cell provider、无分词 |
 | **完整（不含分词）** | Stage 0–3 + 5 | **6–9** | 加 code/path/cell/Markdown provider；“token”按 mode 落地 |
 | **含中文分词** | 完整 + Stage 4 | **+3–5** | 中文词级；词典/统计、许可证/体积评估 |
 
 | Stage | 内容 | 窗口 | 出口 |
-| --- | --- | --- | --- |
+| :--- | :--- | :--- | :--- |
 | **0** | 契约、失败审计、行为矩阵 | 1 | `check-word-motion` 在当前实现上变红 |
 | **1** | 默认 provider + document 适配器 | 1–2 | surface 中文不再整句跳；英文不回归 |
 | **2** | buffer 适配器 + 命令统一 | 1.5–2 | G1/G2/G4：line view/surface/聊天/帮助一致 |
@@ -236,8 +236,8 @@ document 适配器：document text + flat offset -> next-word-boundary
 | **4** | 可选分词接口 + 一个示例包 | 3–5 | G5；不装包时行为不变 |
 | **5** | 清理、文档、收口 | 1 | 删 `document-surface-word-offset` 旧路；全门禁绿 |
 
-按切片：**MVP = Stage 0–2 + 5 ≈ 4–6 窗口；完整 = +Stage 3 ≈ 6–9；含分词 = +Stage 4
-≈ 9–14**。Stage 4 可独立推迟，不影响 Stage 0–3 交付。
+按切片：\*\*MVP = Stage 0–2 + 5 ≈ 4–6 窗口；完整 = +Stage 3 ≈ 6–9；含分词 = +Stage 4
+≈ 9–14\*\*。Stage 4 可独立推迟，不影响 Stage 0–3 交付。
 
 > 2026-11-05 落地情况：**Stage 0–3 与 5 已完成**；Stage 4 的 core 机制
 > （`mode-word-boundary-provider` + `:subword`）已完成，具体语言分词器包外置。
@@ -298,7 +298,7 @@ document 适配器：document text + flat offset -> next-word-boundary
 ## 5. 审计矩阵
 
 | 场景 | 断言 |
-| --- | --- |
+| :--- | :--- |
 | surface：中文 | `今天天气很好，我们…` 不整句跳；逗号是边界 |
 | surface：英文 | `hello world` 与旧行为一致 |
 | surface：混合 | `用 eikonal 编辑中文` 在拉丁词/汉字边界都正确 |
@@ -332,7 +332,7 @@ document 适配器：document text + flat offset -> next-word-boundary
 ## 7. 风险
 
 | 风险 | 影响 | 缓解 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | buffer/document 位置转换边角（软换行、末尾） | 中 | 复用现有 flat/position 转换；参数化矩阵覆盖 |
 | 焦点错 pane | 高 | 只走 `focus-target` / `document-surface-current-pane`；聊天输入框专项用例 |
 | 默认按字被嫌太碎 | 中 | mode 可切 `:segmented`；分词 provider 可选 |
@@ -405,7 +405,7 @@ document 适配器：document text + flat offset -> next-word-boundary
 ### 10.2 边界矩阵（默认 provider，实际断言值）
 
 | 文本 | C-右 边界序列 | C-左 边界序列 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | `今天天气很好，我们出去走走。` | `1 2 3 4 5 6 8 9 10 11 12 13 14` | `12 11 10 9 8 7 5 4 3 2 1 0` |
 | `hello world` | `5 11`（与旧行为一致） | `6 0` |
 | `用 eikonal 编辑中文` | `1 9 11 12 13 14` | `13 12 11 10 2 0` |
@@ -433,7 +433,7 @@ undo,session-undo'
 ### 10.4 判据与遗留
 
 | 判据 | 状态 |
-| --- | --- |
+| :--- | :--- |
 | G1 一致性 | ✅ 所有 surface 命令表（编辑区/输入框/聊天/帮助/包列表/主 surface）解析到同一命令 |
 | G2 中文不整句 | ✅ 中文按字，中文标点是边界 |
 | G3 英文/代码不回归 | ✅ `hello world`、`foo-bar`、`fooBar` 与旧口径一致；代码/路径/单元格 provider 已落地（Stage 3） |
@@ -452,10 +452,10 @@ undo,session-undo'
 
 ### 10.5 门禁
 
-`./dev/check-all.sh --only 'word-motion,keybindings,document-editor,
+\`./dev/check-all.sh --only 'word-motion,keybindings,document-editor,
 document-editor-window,main-surface,chat-input,help,chat-surface,kill-ring,
 command-layer,document-surface,soft-wrap,isearch,chat-markdown,audit-contract,
-undo,session-undo'` → **`=== CHECK-ALL-OK ===`**（17/17，2026-11-05 18:13）。
+undo,session-undo'` → **`=== CHECK-ALL-OK ===\`\*\*（17/17，2026-11-05 18:13）。
 
 随后 `--full` 跑出三个与 WB1 无关的失败，已逐个定位（详见 §10.6）：`typeset-surface`
 是 f079f4f 的软换行列夹取回归（已修，31/31）；`visual-baseline` 与 `api-surface`
@@ -474,7 +474,7 @@ chat-surface,document-editor-window,word-motion,keybindings'
 ```
 
 | 审计 | 结果 |
-| --- | --- |
+| :--- | :--- |
 | `word-motion`（新） | 75/75 |
 | `document-editor-window` | 21/21（+5） |
 | `document-editor` | 16/16 |
@@ -501,7 +501,7 @@ chat-surface,document-editor-window,word-motion,keybindings'
 逐个定位：
 
 | 审计 | 原因 | 处理 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | `typeset-surface` 31→28 | f079f4f 把「目标行更短时把 X 夹进最后一个字」改成夹到行右沿；软换行只剩「。」时 ↓ 落到句号之后 | **已修**：X 在行内保留、越过右沿才夹进最后一个字；`typeset-surface` 31/31 与 `chat-input` 57/57 同时绿 |
 | `visual-baseline` 12 张 | 工作区里未提交的行内代码 chip 改动（圆角/内缩）改了 heading/emphasis 样例里行内代码的像素 | 归 chip 改动那个窗口：重生成基线并写 CHANGELOG 后再跑 |
 | `api-surface` | 同一批未提交改动给 `render-text` 加了 `:background-radius` / `:background-inset`，导出面签名变了（493 不变） | **已处理**：UD1 Stage 1 也改了 `document-position-index` 的定义（访问器→同名函数，签名不变），2026-11-05 一起用 `API_SURFACE_UPDATE=1` 重写了 `api-surface.sexp`（digest `CE3A9D6F4B18CEF6`），CHANGELOG 已记 |

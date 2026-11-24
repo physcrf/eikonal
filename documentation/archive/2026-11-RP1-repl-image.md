@@ -1,6 +1,6 @@
 # RP1 — agent 的 eval/test 闭环与 image（人的 REPL 是第二客户端）
 
-> 状态：**completed**；2026-11-13 收口：A0–A5 落地（child eval/test/audit、image/core、inspect/backtrace/restart、*Lisp*/*Debugger*/*Inspector*、socket/日志/cancel/token/live 提升）；`check-debugger` 20、`check-inspector` 21、`check-eval-socket` 21、`check-eval-log` 9、`check-eval-protocol` 31；门禁 140/140。
+> 状态：**completed**；2026-11-13 收口：A0–A5 落地（child eval/test/audit、image/core、inspect/backtrace/restart、_Lisp_/_Debugger_/_Inspector_、socket/日志/cancel/token/live 提升）；`check-debugger` 20、`check-inspector` 21、`check-eval-socket` 21、`check-eval-log` 9、`check-eval-protocol` 31；门禁 140/140。
 > **排序按 AI 收益**：先把 agent 的 `edit → compile → test → inspect → 再改` 闭环做通，
 > 人的 REPL / debugger / inspector UI 放 A4。
 > 上位：[EP1](2026-11-EP1-eval-protocol.md)（协议）、[architecture.md](../architecture.md) §1.0、
@@ -38,7 +38,7 @@ REPL/debugger/inspector；image 的三种时间尺度（core / generation / chil
 ## 1. 现状（2026-11-12 核对）
 
 | 事实 | 依据 |
-| --- | --- |
+| :--- | :--- |
 | 启动是 `sbcl --non-interactive`，没有 listener | [run.sh](../../run.sh#L51) |
 | agent 有 `lisp-eval` / `lisp-compile` / `lisp-load-*`，但结果拼成文本 | [harness-tool-registration.lisp](../../code/chat/harness/harness-tool-registration.lisp#L457-L520) |
 | `lisp-eval` 只接受一个 form 字符串，没有 package/timeout/output/restarts | 同上 |
@@ -210,7 +210,7 @@ agent 在 stale image 上测试时会被明确告知；child eval 明显变快�
 ## 5. 文件所有权
 
 | 文件 | 动作 |
-| --- | --- |
+| :--- | :--- |
 | `code/gui/clim-esa/eval.lisp` | 新增（A0） |
 | `code/gui/clim-esa/image.lisp` | 新增（A3） |
 | `code/gui/clim-esa/inspector.lisp` | 新增（A2/A4） |
@@ -249,7 +249,7 @@ document surface（除导出）；这些是别的窗口的地盘。
 **预期收益（数字以实测为准，不写死）：**
 
 | 指标 | 现状 | 目标 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | agent 的 edit→test 反馈 | shell + 冷启动，分钟级 | child + core，秒级 |
 | 失败信息 | 一行文本 | condition / restarts / backtrace |
 | 测试结果 | `@@@` 文本 | `:checks/:failures/:failed-names` |
@@ -259,7 +259,7 @@ document surface（除导出）；这些是别的窗口的地盘。
 
 - `EIKONAL_RUN=0 ./run.sh` 构建；`check-agent-eval` 的 Tier A 新任务全过。
 - **闭环**：agent 用一个工具序列完成「改文件 → child 编译/加载 → 跑测试 → 拿失败名
-  + condition/backtrace → 选 restart/重试 → 通过」，全程无人工。
+  - condition/backtrace → 选 restart/重试 → 通过」，全程无人工。
 - **结构化**：`eval` / `run-test` / `run-audit` / `inspect` / `image-status` 返回稳定
   plist；工具 handler 里没有 `"→"` 之类的 prose 解析。
 - **隔离**：agent 默认 `:child`；live 需要 `:live` + 审批；child 崩了不影响编辑器。
@@ -334,7 +334,7 @@ document surface（除导出）；这些是别的窗口的地盘。
   workspace child、core child），共 30 项。
 - **未做**：A4 的 `*Debugger*` / `M-x inspect` UI（A2 的 agent 面已齐）。
 
-### 2026-11-13 — A4 第一片：*Debugger* 事后视图
+### 2026-11-13 — A4 第一片：_Debugger_ 事后视图
 
 - 新增 `code/gui/clim-esa/debugger.lisp`：`debugger-text` 把失败结果按
   condition（code/message/class）、form、restarts（编号/名字/描述）、结构化
@@ -347,12 +347,12 @@ document surface（除导出）；这些是别的窗口的地盘。
   成功结果不冒充错误、无 form 时 NIL、三个命令注册）。
 - **阻塞式 restart 选择**：`*eval-debugger-p*` + `*eval-debugger-choice-function*`
   在条件还活着时提示（`q` abort / `R` retry / 数字选 restart）；retry 重跑整个
-  form，最多 `*eval-debugger-retry-limit*`（3）次。默认**关**，`M-x
-  lisp-debugger-toggle` 开；真实 chooser 是 minibuffer 读一行，headless 或取消失败
+  form，最多 `*eval-debugger-retry-limit*`（3）次。默认**关**，\`M-x
+  lisp-debugger-toggle\` 开；真实 chooser 是 minibuffer 读一行，headless 或取消失败
   都按 :abort 处理，不替代原错误。`caller :agent` 的求值强制不弹（agent 的失败
   必须立刻返回）。chooser 可注入，`check-debugger` 用它测 restart/abort/retry
   与「agent 不弹」四条路径（17 项）。
-- **人的 *Inspector* pane**：新增 `code/gui/clim-esa/inspector-ui.lisp`。复用
+- **人的 _Inspector_ pane**：新增 `code/gui/clim-esa/inspector-ui.lisp`。复用
   `inspect-object`，把 type/path/doc/slots/elements 渲染成只读 `*Inspector*`
   split pane；`M-x lisp-inspect`（光标下的 decoration，否则当前 buffer）、
   `lisp-inspect-buffer`、`lisp-inspect-quit`。`decoration-covering-p` 按半开区间
@@ -383,8 +383,8 @@ document surface（除导出）；这些是别的窗口的地盘。
   那条 `chat-message`（其余节点原样），`M-x lisp-inspect` 因此在聊天 panel 上
   直接检查消息；链接这类由包注册的 inline object 作为节点被通用 inspect 覆盖。
   `check-inspector` 21 项。
-- **A4 收口**：*Lisp*（只读输出）+ *Lisp REPL*（prompt、C-j/C-RET、TAB 补全、
-  C-c C-g）、*Debugger*（事后视图 + R/q + 阻塞 restart 选择）、*Inspector*
+- **A4 收口**：_Lisp_（只读输出）+ _Lisp REPL_（prompt、C-j/C-RET、TAB 补全、
+  C-c C-g）、_Debugger_（事后视图 + R/q + 阻塞 restart 选择）、_Inspector_
   （buffer/decoration/node/chat message）都已落地。人的 `*Debugger*` 仍走
   minibuffer 提示而不是面板内按键选择——这是刻意的简化。
 - **agent 引用 eval log**：平台 `:eval-log` + 只读工具 `eval-log`（`runtime-read`，
@@ -438,7 +438,7 @@ document surface（除导出）；这些是别的窗口的地盘。
 ## 附录 A：人侧键位（A4）
 
 | 键 | 命令 | 阶段 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | `M-:` | eval-expression | A0（最小）/ A4 |
 | `C-x C-e` | eval-last-sexp | A4 |
 | `C-M-x` | eval-defun | A4 |

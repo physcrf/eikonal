@@ -6,15 +6,15 @@
 > Q3 是编辑面本身；Q2（验证可信、失败可见、面积机制）在
 > [engineering-roadmap.md](engineering-roadmap.md)，两者共用一条并发预算：一条承重线 +
 > 一个并行位。本文只写候选、判据、依赖与止损；能力事实仍归 [status.md](status.md)。
->
-> Genera 值得偷的不是「再做一个 Lisp OS」，而是三个赌注：**presentation 是通用接口、
-> 镜像是可检查的活对象、用户是程序员**。Q3 把它们兑现成编辑面上的四件事：类型化参数、
+> 
+> Genera 值得偷的不是「再做一个 Lisp OS」，而是三个赌注：\*\*presentation 是通用接口、
+> 镜像是可检查的活对象、用户是程序员\*\*。Q3 把它们兑现成编辑面上的四件事：类型化参数、
 > 块 presentation、按 path 的增量重画、agent 用同一套 handle 指对象。
 
 ## 1. 排序与依赖
 
 | 序 | 项 | 规模 | 判据 |
-| --- | --- | --- | --- |
+| :--- | :--- | :--- | :--- |
 | G1 | 类型化参数读取（`accept`） | 1 周 | 声明类型不再退化成字符串；至少 6 类可指认 |
 | G2a | 命令接受块路径参数 | 1–2 天 | 至少 3 个命令接受块参数，非法 path 有诊断 |
 | G2b | 块/单元格成为 presentation | 1 周 | 表格/单元格/标题有类型、命令菜单、`C-h` |
@@ -67,9 +67,9 @@ block 还没有命令在用，等 G2a 接块参数时一起加。
 `mode` / `minor-mode` / `keyword` / `path` / `command` / `buffer` / `block`），不再要求
 声明符号恰好属于 `eikonal.editor.base` 包；新增三类解析：
 
-* `path`：`UIOP:PARSE-NATIVE-NAMESTRING`；
-* `command`：按名字在用户命令表里找，找不到报错；
-* `buffer`：需要 frame，按名字在 `FRAME:BUFFERS` 里找；没有 frame 时明确报错
+- `path`：`UIOP:PARSE-NATIVE-NAMESTRING`；
+- `command`：按名字在用户命令表里找，找不到报错；
+- `buffer`：需要 frame，按名字在 `FRAME:BUFFERS` 里找；没有 frame 时明确报错
   （而不是静默字符串）。
 
 `document-position` 与 `document-table-cell` 暂缓，理由：前者需要「行列 → 路径」的
@@ -121,11 +121,11 @@ translator，再铺到表格/标题。
 
 **第一片（✅ 2026-11-11，path 作 handle）**：
 
-* `document-block-path` presentation type 定义在 `base/block-presentation.lisp`；
-* `PAINT-BLOCK-FRAME` 画框前先 `PRESENT-BLOCK-PATH`（对象是路径 vector）；
+- `document-block-path` presentation type 定义在 `base/block-presentation.lisp`；
+- `PAINT-BLOCK-FRAME` 画框前先 `PRESENT-BLOCK-PATH`（对象是路径 vector）；
   只在 recording stream 上记，raster 输出流不记（`STREAM-RECORDING-P` 为 NIL，
   与 `PRESENT-INLINE-OBJECT` 的约定一致）；
-* 右键块 → `document-block->describe-block` translator：translator 用当前会话的
+- 右键块 → `document-block->describe-block` translator：translator 用当前会话的
   document 把路径解析成节点再交给 `describe-block`，与 M-x 的路径参数同指称。
 
 **补充（同日）**：`BLOCK-NODE-FOR-PATH` 把「路径 → 块节点」的解析抽成一个函数，
@@ -176,8 +176,8 @@ G3 要治的「缓存键越堆越多」。
 [archive/2026-11-archive-batch2.tar.gz](archive/2026-11-archive-batch2.tar.gz)。
 现状：45 处 `redisplay-frame-pane` 里 42 处 `:force-p t`，只有 info/ai-status 用
 增量；document surface 靠 clip band + 矩形裁剪，20k 行只画视口 61ms、缓存命中 0ms。
-结论：版面已经很便宜，贵的是「画」；只对表格块做一次切片，**每步降不到 30% 就
-止损砍掉 G3**；文本行不拆 record。开放问题（presentation 记录在增量重画下的行为、
+结论：版面已经很便宜，贵的是「画」；只对表格块做一次切片，\*\*每步降不到 30% 就
+止损砍掉 G3\*\*；文本行不拆 record。开放问题（presentation 记录在增量重画下的行为、
 路径 id 失效语义、多窗格）写在记录里。
 
 ### G3 displayer/identity 的增量重画（⏸ 2026-11-11 暂停，见 decisions.md）
@@ -247,14 +247,14 @@ G1 的类型表会进 `eikonal.api`，计划升 v14。契约写进
 [tree.lisp](../../eikonal.markdown/tree.lisp) 1401 行里，源保真、最小重写、表格/围栏重建占
 很大一块；`check-markdown-rewrite` 的 535 行断言保的是字节，不是语义。个人工作室只有一个
 用户、一个维护者，字节保真是在为外部工具和「别人写的文件」买保险，保费高于收益。本项把
-保险换成两个显式模式：**source 模式文本即真相**（字节无损，零解析），**document 模式模型
-即真相**（载入即 parse 成 tree document，mode 仍是 Markdown，能力限于 md profile，写回
+保险换成两个显式模式：**source 模式文本即真相**（字节无损，零解析），\*\*document 模式模型
+即真相\*\*（载入即 parse 成 tree document，mode 仍是 Markdown，能力限于 md profile，写回
 规范 md）。损失从默认变成选择。
 
 **口径**（先写进文档，再改代码）：
 
 | 格式 | 真相 | 承诺 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | `.eikon` | 模型即源 | 语义无损；靠格式版本 + 迁移，不靠源保真 |
 | `.txt` | 文本即模型（退化 document） | 字节无损 |
 | `.md` source | 文本 | 字节无损；无结构命令 |
@@ -286,7 +286,7 @@ revert/redo 闭包做可撤销转换）。
 **分片**：
 
 | 片 | 动作 | 出口 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | G6a | 影子规范 writer：`markdown-tree-serialize` 支持强制规范输出，先不切换写路径；全仓 `documentation/`、包仓库、测试夹具跑 diff | diff 逐条归类「预期归一化 / writer bug」；语义变化为零 |
 | G6b | `check-markdown-canonical`：shape 往返 + 固定点 + fuzz；替换字节断言 | 语料 + fuzz 绿；`check-markdown-rewrite` / `check-markdown-spans` 退役 |
 | G6c | `:unknown` 块 + profile 表 + 三层执行 | 未知构造零静默丢失；document 模式里粘贴/agent 造不出不可表达节点 |
@@ -327,8 +327,8 @@ BUFFER 前面（实测）」是警告，能组合就组合。UI 密度/组合键
 
 ## 4. Genera 测试（新功能准入）
 
-任何新功能，问四句：**有 presentation type 吗？命令能把它当参数吗？`C-h` 能描述它吗？
-agent 能用同一个 handle 指它吗？** 四个都否，它大概率是一条旁路。这四条并入 Q2-C3 的
+任何新功能，问四句：\*\*有 presentation type 吗？命令能把它当参数吗？`C-h` 能描述它吗？
+agent 能用同一个 handle 指它吗？\*\* 四个都否，它大概率是一条旁路。这四条并入 Q2-C3 的
 `dev/review-invariants.md`；存储、性能、门禁这类不直接面向用户的功能可以只答第 4 问
 （agent 能否共用），不必硬凑 presentation。
 

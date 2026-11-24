@@ -35,7 +35,7 @@
 实测（`formula-box` 的 w/h/d，sp）：
 
 | 表达式 | 维度 |
-| --- | --- |
+| :--- | :--- |
 | `(frac 1 2)` | `484967 865699 449545` |
 | `(sup (frac 1 2) 2)` | `484967 865699 449545`（完全相同） |
 | `(fence :paren x)` | `884282 491520 163840` |
@@ -231,7 +231,7 @@ script/scriptscript 下 fence 的 pdftex 对照与嵌套用例。
 ## 7. 文件所有权
 
 | 阶段 | 拥有文件 |
-| --- | --- |
+| :--- | :--- |
 | MR1a | `eikonal.math/typesetting/mlist.lisp`、`eikonal.math/typesetting/math-font.lisp`、`eikonal.math/typesetting/math-tree.lisp`、`eikonal.math/typesetting/delim.lisp`、`eikonal.math/tests/typesetting/bug-regressions.lisp`、`eikonal.math/tests/typesetting/fixtures.lisp` |
 | MR1b | `eikonal.math/input-engine.lisp`、`typed-input.lisp`、`formula.lisp`、`math-objects.lisp`、新增 `tests/check-formula-char-range-edit.lisp`、`tests/check-formula-source-boxes.lisp` |
 | MR1c | `eikonal.math/structure.lisp`、`formula-nodes.lisp`、`packages.lisp`、`presentation.lisp`、`editor-table.lisp`、`eikonal.math.asd`（依赖）、`eikonal.math/README.md` |
@@ -333,7 +333,7 @@ pdftex 对照值（display style）：`{1\over2}^2` = 778970/999321/449545；
   `:placeholder` 推进宽度——之前 SVG 会丢 cancel 斜线/wide 重音，且占位槽之后
   的字形整体左移；`typesetting/package.lisp` 导出 `cancel-line-node`。
   B15 覆盖三种扩展节点。
-- `metrics.lisp`：注释改为「:CHAR 的尺寸经 FORMULA-BOX-* 回读同一 CM-FONTS
+- `metrics.lisp`：注释改为「:CHAR 的尺寸经 FORMULA-BOX-\* 回读同一 CM-FONTS
   向量」，与绘制实现一致。
 - `typesetting/README.md`：把「零运行时依赖」改为「零 CLIM 依赖」；渲染器条目
   注明 CM/LM 映射是绘制阶段补偿；许可说明拆成 typesetting MIT + 外层 BSD。
@@ -359,15 +359,15 @@ P1 的最小一项也已落地：`eikonal.math.asd` 显式声明 `eikonal.docume
   `draw-formula-caret`，state/visible 每次 paint 只解析一次（commit `97a2b57`）。
 - **文档引用**：`math-objects` 头注释与 `formula` 的 source docstring 不再
   指向已不存在的 `TEXMACS.LISP`/`TEXMACS-SYMBOLS.LISP`（commit `27d2035`）。
-- **优先级表（P1.1 的第一步）**：`+FORMULA-PRECEDENCE-{RELATION,UNARY,ADDITIVE,
-  MULTIPLICATIVE,SCRIPT,POSTFIX}+` 取代散落的 10/15/20/30/50/60 字面量
+- **优先级表（P1.1 的第一步）**：\`+FORMULA-PRECEDENCE-{RELATION,UNARY,ADDITIVE,
+  MULTIPLICATIVE,SCRIPT,POSTFIX}+\` 取代散落的 10/15/20/30/50/60 字面量
   （commit `2c635f3`）。
 
 ### 9.5 P1.2 首次试探（2026-11-24，已被 §9.6 取代）
 
 直接去掉 node-replacement 分支时，`check-formula-char-range-edit` 1 项、
-`click` 3 项、`input` 5 项、`typing-engine` 4 项失败，全部是 **headless 本地
-undo** 预期。保留“有 document 清本地栈、无 document 留本地栈”之后，同一改动
+`click` 3 项、`input` 5 项、`typing-engine` 4 项失败，全部是 \*\*headless 本地
+undo\*\* 预期。保留“有 document 清本地栈、无 document 留本地栈”之后，同一改动
 通过全套测试（§9.6）。结论：不是 node replacement 不可替换，而是本地 undo 的
 回落语义必须先补。
 
@@ -389,9 +389,9 @@ undo** 预期。保留“有 document 清本地栈、无 document 留本地栈�
 ### 9.7 P1.3 完成：拆出 formula-input-context（2026-11-24，commit `2a59364`）
 
 `FORMULA-EDIT-STATE` 原来 35 个槽把 view 状态和逐键输入状态机混在一起。把 22 个
-瞬时输入槽（typing/pending-text/typing-path、delete-run、space-pending、factor-*、
-last-postfix-*、script-sign、typing-record/session、double-bar、text-entry/run、
-atom-caret-start-p、completion-*）移进嵌套的 `FORMULA-INPUT-CONTEXT`；edit-state
+瞬时输入槽（typing/pending-text/typing-path、delete-run、space-pending、factor-\*、
+last-postfix-\*、script-sign、typing-record/session、double-bar、text-entry/run、
+atom-caret-start-p、completion-\*）移进嵌套的 `FORMULA-INPUT-CONTEXT`；edit-state
 只剩 14 个 view 槽。原有 `FORMULA-EDIT-STATE-*` 访问器保留为转发函数，调用点与
 导出 API 不变。reset/recover 仍是整组清空。
 
@@ -430,7 +430,7 @@ atom-caret-start-p、completion-*）移进嵌套的 `FORMULA-INPUT-CONTEXT`；ed
   `-APPEND-FACTOR`、`-POSTFIX` 必须是 internal；external 符号数不超过当前基线
   211（原 216）。新增导出要显式更新审计。
 - 这五个函数仍在包内，旧调用可按需使用；只是不再承诺为公共 API。
-- P1.6 的完整目标（internal 包、~40 个真正集成符号）仍未完成。
+- P1.6 的完整目标（internal 包、\~40 个真正集成符号）仍未完成。
 
 ### 9.12 P2：公式解析显式传 document（2026-11-24，commit `73c1d4c`）
 
@@ -492,7 +492,7 @@ override 直接传 `(API:SESSION-DOCUMENT SESSION)`，删掉为打断
 ### 9.18 P1.4 完成：退役 K1a 节点树（2026-11-24，commit `6571b82`）
 
 K1a 的只读节点树是第二套位置表示：`math-node`/`formula-node`、合成文本偏移
-`"(+ a b)"`、path<->offset API 和一个 `document-object-details` 方法；排版和编辑
+`"(+ a b)"`、path<-\>offset API 和一个 `document-object-details` 方法；排版和编辑
 从不使用它（盒来自 `formula-box`，子式盒带 `box-source` 路径）。
 
 删除类、构建器、文本偏移/path API、节点盒与内省方法，连带 14 个导出；导出基线

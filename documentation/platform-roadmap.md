@@ -34,7 +34,7 @@ L0 内核     document · mode · command · transaction/undo · surface
 ```
 
 | 层 | 已有 | 缺口 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | L0 内核 | document 节点/事务、mode、command 可见性、typeset surface | 严格乱序 undo（K3）；UD1 已收口（块/路径/源保真，2026-11-05） |
 | L1 服务 | `C-h` 全套、`help-data`、每目录/文件会话、包运行时、主题、38 个 agent 工具（写闸代码默认关、run.sh 默认开） | 无（0.3.1 已收口）；写面默认关与 eval 审批见 P2 |
 | L2 应用 | typeset、chat surface、dired、eikon、image、link、formula | 0.2.0 已收口；剩余见 [status.md](status.md) §3 |
@@ -85,13 +85,13 @@ P2 是第一条按这个格式重写的判据（见下）。P0/P1 已完成，�
   - 命令元数据补 `:safety`（read / write / destructive）、`:undo-group`、`:approval`
     （:never / :ask）与 `:agent-callable`；**安全级只决定暴露上限，不等于审批**，
     两者分开记（三个机制的划分见 harness 仓 `docs/platform-introspection-plan.md` §3.1）。
-  - `call-command` 的公共入口：与 M-x 走同一条调用路径——`(execute-frame-command frame
+  - `call-command` 的公共入口：与 M-x 走同一条调用路径——\`(execute-frame-command frame
     (cons command args))`，参数按 `climi::*command-parser-table*` 的 `required-args`
     校验、缺省取命令自己的 `:default`；undo 组、命令历史、钩子因此照旧生效。
   - `describe-command` / `list-commands` 的数据字段固定下来（名字、签名、键位、安全级、
     来源包、可否 agent 调用）。
-- 判据：`list-commands` 能覆盖所有用户命令；审计证明 M-x 与 `call-command` 进入**同一个
-  函数**（不是行为相似）；help 审计全绿；M-x 无 `com-` 泄漏（已达成）。
+- 判据：`list-commands` 能覆盖所有用户命令；审计证明 M-x 与 `call-command` 进入\*\*同一个
+  函数\*\*（不是行为相似）；help 审计全绿；M-x 无 `com-` 泄漏（已达成）。
 - 不做：不重写命令系统，不把内部命令塞进 M-x；首版只开放一份显式白名单（约 20 条），
   会读迷你缓冲的交互命令标记为不可 agent 调用。
 

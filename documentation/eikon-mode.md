@@ -77,7 +77,7 @@ mode / capabilities / view。
 ## 4. 命令与键位
 
 | 键 | 命令 |
-| --- | --- |
+| :--- | :--- |
 | `C-m` | 插入行内公式（`:style :inline`）并进入输入（math） |
 | `C-M` | 插入 display 公式（`:style :display`）并进入输入（math） |
 | `C-c C-m` | 插入空公式并进入输入（math） |

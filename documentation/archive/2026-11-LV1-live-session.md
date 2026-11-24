@@ -19,7 +19,7 @@
 ## 1. 现状（代码事实）
 
 | 事实 | 依据 |
-| --- | --- |
+| :--- | :--- |
 | live 写要过部署闸 `EIKONAL_AGENT_RUNTIME_WRITE=1` | [platform-write.lisp](../../code/gui/clim-esa/platform-write.lisp) 的 `platform-lisp-write-enabled-p` |
 | 四个 live 工具（V1 起加 `eval-batch`）**无条件**返回 `:ask`，不看权限档 | [harness-platform-query.lisp](../../code/chat/harness/harness-platform-query.lisp) 的 `%editor-command-gate` |
 | 审批面板只有「允许一次 / 拒绝」 | [harness-interaction.lisp](../../code/chat/harness/harness-interaction.lisp) 的 `approval-question` |
@@ -30,8 +30,8 @@
 | 没有 grant 的存储、撤销或状态显示 | 全仓 grep 无 `live-grant` 一类入口 |
 
 链条是：gate 返回 `:ask` → tools 层的 approval 服务派发 `approval/request` → eikonal 的
-answerer 问界面 → 折回 `:allowed-once` → 执行。grant 最自然的落点是 **gate 与 answerer
-之间的 eikonal 侧**，不动 harness 的封闭词表。
+answerer 问界面 → 折回 `:allowed-once` → 执行。grant 最自然的落点是 \*\*gate 与 answerer
+之间的 eikonal 侧\*\*，不动 harness 的封闭词表。
 
 ## 2. 目标 / 非目标
 
@@ -74,7 +74,7 @@ answerer 问界面 → 折回 `:allowed-once` → 执行。grant 最自然的落
 
 1. 不是 live 工具 → 原逻辑（`editor-call-command` 仍按命令元数据问）。
 2. `platform-lisp-write-enabled-p` 为假 → `:deny`，理由写「部署闸未开」，**不问**。
-   这同时修掉现在「先弹一次、再报 RUNTIME_COMPILE_REFUSED」的无效提问。
+   这同时修掉现在「先弹一次、再报 RUNTIME\_COMPILE\_REFUSED」的无效提问。
 3. `live-write-granted-p`（`(getf exec :agent)`）为真 → `:allow`。
 4. 否则 `:ask`，与今天一致。
 
@@ -96,8 +96,8 @@ answerer 问界面 → 折回 `:allowed-once` → 执行。grant 最自然的落
   - `timeout`：单条 form 的上限，缺省沿用 core 的 15s；
   - 一次工具调用 → 一次审批（有 grant 则免）→ 逐 form 结果。
 - 新平台查询 `:eval-batch`（worker 线程，不进 frame）：调 core 的 `eval-batch`，
-  固定 `:source :tool`、`:caller :agent`、`:policy :live`、`:check
-  #'platform-write-check-form`；返回 `(:status :batch (...) :image ...)`。
+  固定 `:source :tool`、`:caller :agent`、`:policy :live`、\`:check
+  \#'platform-write-check-form`；返回 `(:status :batch (...) :image ...)\`。
 - 结果给模型的部分要收窄：每条只留 `:form` / `:status` / `:printed` /
   `:condition` / `:restarts`，不要把每条的 `:image` 重复 20 遍。
 - V0 按 core 的语义**全部执行**，不在第一条错误处停；停不停由模型看结果决定。
@@ -152,7 +152,7 @@ answerer 问界面 → 折回 `:allowed-once` → 执行。grant 最自然的落
 ## 5. 文件所有权
 
 | 文件 | 动作 |
-| --- | --- |
+| :--- | :--- |
 | `code/chat/harness/harness-live-grant.lisp` | grant 表、工具集、gate 开合判断（新文件） |
 | `code/chat/harness/harness-interaction.lisp` | 第三选项、回答折返、grant 创建 |
 | `code/chat/harness/harness-platform-query.lisp` | gate 顺序、`:eval-batch` 分派 |
@@ -222,9 +222,9 @@ answerer 问界面 → 折回 `:allowed-once` → 执行。grant 最自然的落
   `RUNTIME_COMPILE_REFUSED` 风格的拒绝。`check-agent-eval` / `check-action-space` /
   `check-platform-query` 已按新契约更新断言（后者另加「闸关着时是 `:deny`」一条）。
 
-**验证（V0）**：`check-approval-bridge` 单独跑 26/0；`./dev/check-all.sh --only
+**验证（V0）**：`check-approval-bridge` 单独跑 26/0；\`./dev/check-all.sh --only
 'approval-bridge,agent-eval,action-space,eval-protocol,eval-log,platform-query,platform-write'
---jobs 1` 退出 0。`check-style.py --tracked`（457 文件，0 问题）、`check-file-size.py`、
+--jobs 1` 退出 0。`check-style.py --tracked`（457 文件，0 问题）、`check-file-size.py\`、
 `check-doc-links.py` 均绿。
 
 ### 2026-11-14 — V1 落地
@@ -251,8 +251,8 @@ answerer 问界面 → 折回 `:allowed-once` → 执行。grant 最自然的落
   的固定状态目录：它只删 `eval-log.sexp`、不删轮转出来的 `.1`，重复跑会把上一轮的
   backup 算进这一轮的 entry 数。
 
-**验证（V1）**：`./dev/check-all.sh --only 'approval-bridge,action-space,eval-log'
---jobs 1` 与 `--only 'platform-write,eval-protocol,agent-eval' --jobs 1` 均退出 0；
+**验证（V1）**：\`./dev/check-all.sh --only 'approval-bridge,action-space,eval-log'
+--jobs 1`与`--only 'platform-write,eval-protocol,agent-eval' --jobs 1\` 均退出 0；
 `check-eval-log` 单独跑 10/0；`check-style.py --tracked` 458 文件 0 问题；
 `check-file-size` 287 文件 / 7 条 allowlist；`check-doc-links` / `check-doc-facts` /
 `check-retired-terms` 绿。
@@ -272,8 +272,8 @@ answerer 问界面 → 折回 `:allowed-once` → 执行。grant 最自然的落
 - **子代理隔离**：grant 按 agent 对象存，`check-approval-bridge` 有「不外溢」断言；
   工具可见性仍由 `check-action-space` 的子代理用例守着。
 
-**验证（V2）**：`./dev/check-all.sh --only
-'approval-bridge,command-layer,ai-status-bar,chat-status' --jobs 1` 退出 0；
+**验证（V2）**：\`./dev/check-all.sh --only
+'approval-bridge,command-layer,ai-status-bar,chat-status' --jobs 1\` 退出 0；
 `check-platform-write` 单独跑 31/0；静态检查同 V1。
 
 **遗留**：V3（`:buffer` / `:defun` 直读，接 LM1 的包与 defun 边界）是可选增量，未做。

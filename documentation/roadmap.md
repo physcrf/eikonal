@@ -1,16 +1,16 @@
 # document-first 目标骨架与不变量（编辑面）
 
 > 状态：current；最后核对：2026-11-06（UD1 Stage 0–5 完成；统一模型已落地）。
->
+> 
 > 定位：本文是工作台的**编辑面骨架**（L0/L2）；工作台分层与阶段见
 > [platform-roadmap.md](platform-roadmap.md)（原平台路线，2026-11-07 降级），总纲见
 > [architecture.md §1.0](architecture.md)。
->
+> 
 > 2026-10-28 压缩：删除已完成的 A–G 阶段、接口草图、验收表与 2026-10-26 的现状核对，
 > 只保留不随时间变的目标、骨架、不变量、数据真相分配与 mode 能力模型。迁移期执行计划
 > （归档）见 [archive/2026-10-document-migration.md](archive/2026-10-document-migration.md)，
 > 任务与并行窗口见 [tasks/README.md](tasks/README.md)，旧版在 git 历史里。
->
+> 
 > 相关：[architecture.md](architecture.md)、[document-model.md](document-model.md)、
 > [mode-system.md](mode-system.md)、[rich-text.md](rich-text.md)；
 > 统一模型与可编辑块的阶段见 [UD1](archive/2026-11-UD1-unified-document.md)。
@@ -92,7 +92,7 @@
 [UD1](archive/2026-11-UD1-unified-document.md) §10。
 
 | 里程碑 | 内容 | 出口 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | M0 | 顶层节点/事务/表面协议 | ✅ 已达成 |
 | M1 | 路径位置协议（合成块可寻址） | ✅ UD1 Stage 1 |
 | M2 | Markdown 源保真树 + codec | ✅ UD1 Stage 2 |
@@ -105,7 +105,7 @@
 下表是**当前态**（UD1 收口后；历史差异见 §3.0）。
 
 | 场景 | 内容真相 | document 的角色 | 保存 |
-| --- | --- | --- | --- |
+| :--- | :--- | :--- | :--- |
 | `.txt` | 退化 document（text-run + line-break） | 纯文本 codec | 纯文本 |
 | `.md` | 同一套 document 模型（树文档） | Markdown codec；未编辑节点带 raw span，编辑只改被碰的 span | Markdown 源码，未改区域逐字保留 |
 | `.eikon` | 同一套 document 模型（各自一棵树） | 页面 codec；节点/块/对象 | `.eikon` 页面（v1） |
@@ -129,7 +129,7 @@ mode/codec，不是节点模型。旧 `.eik` 后缀已退役（按纯文本打�
 能力用关键字集合表示，surface 和命令只问关键字，不认具体 mode 类。
 
 | 能力 | 含义 |
-| --- | --- |
+| :--- | :--- |
 | `:text.edit` | 插入/删除文本字符，移动文本光标 |
 | `:text.markup` | 粗体、斜体、行内代码、删除线等行内属性 |
 | `:inline.link` | 链接对象/链接文本 |
@@ -151,7 +151,7 @@ mode 的能力是**允许集合**，不是 UI 提示：`session-edit` 在执行�
 ### 4.2 三档 mode
 
 | mode | 文件 | 能力 | codec | surface | backend |
-| --- | --- | --- | --- | --- | --- |
+| :--- | :--- | :--- | :--- | :--- | :--- |
 | `text-mode` | `.txt` | `:text.edit`，最多 `:selection` / `:copy` | plain text ↔ text/line-break | document surface | buffer |
 | `markdown-mode` | `.md` | `:text.edit` + `:text.markup` + `:inline.link` + `:inline.image` + `:block.heading/list/quote/code/table` + `:block.edit` | Markdown source span（未改区域逐字保留） | document surface；块框 + annotation | tree |
 | `eikon-mode` | `.eikon` | 全部，包括 `:inline.object` / `:object.edit` / `:block.edit` | `.eikon` v1（块 + 对象） | document surface；对象可命中 | tree |
@@ -163,8 +163,8 @@ block、结构命令；打开含对象的文件时给显式诊断，不静默降
 **规划（2026-11-24，G6）**：Markdown 将拆成 source / document 两个 major mode
 （`markdown-source-mode` / `markdown-document-mode`）：source 文本即真相、字节无损；
 document 以模型为真相、规范写回，raw span 退役；默认按 canonical 检测选择，非规范文件
-留在 source。设计与分片见 [editing-roadmap.md](editing-roadmap.md) G6；**落地前上表的
-source span 仍是现状**。
+留在 source。设计与分片见 [editing-roadmap.md](editing-roadmap.md) G6；\*\*落地前上表的
+source span 仍是现状\*\*。
 
 ### 4.3 Mode API
 

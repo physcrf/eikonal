@@ -8,7 +8,7 @@
 ## 里面有什么
 
 | 材料 | 是什么 | 怎么用 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | [2026-11-verification-log.md](2026-11-verification-log.md) | 从 `status.md` §1 拆出的 2026-11-02～11-10 逐日验证记录（已冻结） | 按日期查当时的审计数、耗时与已知红 |
 | [2026-11-completed-work.md](2026-11-completed-work.md) | 从 `status.md` §3.1 拆出的 DS1 / WB1 / UD1 收口记录（已冻结） | 查「当时怎么收口的」、基准与逐项判据 |
 | [2026-11-history-docs.tar.gz](2026-11-history-docs.tar.gz) | 2026-09～0.3.1 的逐条变更，与 Q2 逐项进展 / A/B/C 实施记录（2026-11-21 打包） | 解包按文件名查旧版本细节、Q2 基线数字；当前变更见 [../../CHANGELOG.md](../../CHANGELOG.md)，当前计划见 [../engineering-roadmap.md](../engineering-roadmap.md) |

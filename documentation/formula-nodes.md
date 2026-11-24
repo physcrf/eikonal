@@ -69,8 +69,8 @@ document
   改为**节点替换事务**：用 `doc:document-replace` 把目标子式节点换成新子树。
 - 连续键入（`+`、数字、名字）仍可以先落成 `math-atom` 的文本节点编辑；一个命令内的
   多次键入合并成一次事务（沿用 T7 的事务/合并规则）。
-- `formula-edit-state-undo/redo` 与 `formula-note-object-edit` **只保留在无 session
-  的回落路径**（预览/测试）；有 session 时撤销统一走 document undo。公式对象只保留
+- `formula-edit-state-undo/redo` 与 `formula-note-object-edit` \*\*只保留在无 session
+  的回落路径\*\*（预览/测试）；有 session 时撤销统一走 document undo。公式对象只保留
   「排版结果 + 来源」的缓存角色。
 
 ### 2.4 排版
@@ -84,7 +84,7 @@ document
 ## 3. 落地阶段
 
 | 阶段 | 内容 | 验收 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | K1a | 节点类 + `formula-node` 包装现有公式对象；`node-children` 暴露只读子式；位置/命中能进子式 | 新 audit：构造 `a+b`，位置能指到 `a`/`+`/`b`；布局与原原子盒逐像素相同 |
 | K1b | 结构命令改节点事务；撤销/重做走 document undo；删掉公式局部栈 | 公式撤销审计（现有 `check-formula-*`）全绿；`check-document-undo` 增加公式用例 |
 | K1c | 布局：公式子树出盒，行内公式作为断点单元；`check-layout-incremental` 覆盖公式编辑 | 20k 行含公式文档的首次/编辑耗时不低于现有门禁 |
@@ -182,7 +182,7 @@ document
 `check-layout-perf` 新增一节（14 项检查）：
 
 | 检查 | 实测 |
-| --- | --- |
+| :--- | :--- |
 | 行内公式是断点单元（120px 宽的一行放「正文+公式+正文」，断成 4 行） | ✅ |
 | 2000 段各含一条公式的首次排版 | 23 ms（阈值 3000） |
 | **改其中一条公式后重排**（节点替换，对象身份变了） | 3 ms（阈值 800） |
@@ -244,14 +244,14 @@ core 新增 `INLINE-OBJECT-TYPESET-BOX (object &key stream width)`（`editor.bas
 - 旧 `check-package-runtime` 143 项（2026-11-23 退役）：API 确实导出这四个名字。
 
 下一步（K1c-2b 第 2 步）：math 把 TeX 盒树转成带子式路径的子盒树，作为
-`INLINE-OBJECT-TYPESET-BOX` 的返回值；core 的绘制/命中再按子盒递归。**在那之前，
-公式在版面上仍是一个整盒**（几何由 TeX 盒决定，行为与今天一致）。
+`INLINE-OBJECT-TYPESET-BOX` 的返回值；core 的绘制/命中再按子盒递归。\*\*在那之前，
+公式在版面上仍是一个整盒\*\*（几何由 TeX 盒决定，行为与今天一致）。
 
 ### 3.8 K1d：删掉「悄悄退回 object-edit」的回落（2026-10-31）
 
 `formula-commit-edit` 原来在 `:insert-object` 被模式拒绝时（模式没有
-`:inline.object`）静默退回 object-edit：就地改对象 + 闭包撤销。那条路**不进文档
-事务**，撤销与文档不一致，也绕过了能力边界。现在明确报错
+`:inline.object`）静默退回 object-edit：就地改对象 + 闭包撤销。那条路\*\*不进文档
+事务\*\*，撤销与文档不一致，也绕过了能力边界。现在明确报错
 「这个模式不允许行内对象，公式结构编辑不可用」。
 
 - **没有 session** 的预览/测试路径不变（还是 object-edit + 本地撤销栈）；

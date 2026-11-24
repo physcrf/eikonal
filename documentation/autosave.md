@@ -75,7 +75,7 @@
 ## 开关与调参
 
 | 变量 | 作用 |
-| --- | --- |
+| :--- | :--- |
 | `EIKONAL_AUTOSAVE=0` | 无条件关掉（即使 `EIKONAL_RUN=1`） |
 | `EIKONAL_AUTOSAVE_DIR` | 换快照目录（审计用它指到临时目录） |
 | `+AUTOSAVE-INTERVAL-SECONDS+` | 间隔，默认 30；可在 `~/.eikonal.d/config.lisp` 改 |

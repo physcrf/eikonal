@@ -59,7 +59,7 @@
   与 eikon 的 codec 现在同一个实现。
 - 启动：warm 源码 **7.5s**（selected 档；默认 all 额外加载本目录全部运行时包，启动更久）、
   `--core` **3.5s**；`--core` 过预检（core 恢复 + `image-status`
-  + clim mtime），过期/损坏回退源码（见 [ST1](archive/2026-11-ST1-startup-fast.md)）。
+  - clim mtime），过期/损坏回退源码（见 [ST1](archive/2026-11-ST1-startup-fast.md)）。
 - 包测试与边界：2026-11-14 时 `check-package-repos.sh` 全过；2026-11-23 起跨仓
   `check-package-api-boundary` 退役，`make packages` 不再检查 `::`（测试里仍有 7 处
   `eikonal.*.base::` 作为已知债）。
@@ -73,7 +73,7 @@
 不做这些，也不作为验收口径。
 
 | 层 | 已有 | 缺口（个人工作流；[platform-roadmap.md](platform-roadmap.md) 已降级为排序参考） |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | 命令层 | 用户/内部命令可见性迁移完成；命令元数据（`:safety` / `:undo-group` / `:approval` / `:agent-callable`）与 `call-command` 公共入口随 0.3.1 收口；M-x 与帮助只列用户命令 | 无（0.3.1 已收口）；白名单扩容按需 |
 | 自省 | `C-h` 全套 + `help-data`；agent 侧 38 个平台工具与 help 同源（四档 11/15/24/38；后端默认 `editor-act`，`run.sh` 2026-11-21 起默认 `runtime-dev` 38 个）；失败结果带结构化 backtrace/restarts，`inspect` 覆盖 buffer/decoration/message，`:restart` 可调用（A2），API 15 | 写闸代码默认关、`run.sh` 2026-11-21 起默认开（自开发回路，`--no-dev` 关）；live 写逐次审批，可授会话级 grant（LV1，关会话/撤销即失效）；`lisp-eval`/`eval-batch` 自 2026-11-24 起免审批，`lisp-compile`/`lisp-load-system`/`lisp-load-file` 仍需审批；默认 `editor-act` 的 `editor-edit` 直接改当前页面（缓冲区或 tree document 的单行 run）；宿主运行时写随 `run.sh` 默认开；命令可调用性读命令元数据（现有 17 个命令声明 `:agent-callable`，契约表固定 14 条），无核心白名单 |
 | 会话 | 每目录/文件一条 AI 会话；同工作区多条对话用 `C-x l` 切换（落盘按工作区分层）；harness 为可选同进程后端 | 权限与审批收口、评测（P2；EV1 判据未满足） |
@@ -123,7 +123,7 @@ make workspace                          # 另跑 harness 全量伞（跨仓集�
 > 和 [dev/audits/README.md](../dev/audits/README.md) 的名单为准。
 
 | 能力 | 状态 | 说明 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | 核心编辑 / 光标 / 布局 | ✅ | 按行实测、软换行、局部重绘 |
 | 源码文档空行 | ✅ | 空行占一行、光标可落在空行；聊天摊平投影仍按消息间距（节点带 `:MESSAGE`），不因排版改动多出空行；`check-typeset-surface` 35 项 |
 | GUI 显示几何 | ✅ | chat 转录 surface 跟随 chat 列宽/窗口缩放；编辑区开合与 `C-x C-f` 不再把内容装进看不见的窗格；tree 文档 info 条显示路径/模式；宽表按可用宽压缩折行，表头有底色/粗体；`check-chat-surface` 149 项 |
@@ -132,7 +132,7 @@ make workspace                          # 另跑 harness 全量伞（跨仓集�
 | major / minor / global minor 模式 | ✅ | 命令表 / 变量 / 钩子 / 自动选模式 |
 | 命令层 | ✅ | 用户命令 / 内部命令可见性已接入；find-file、undo/redo、C-h 一族、包/主题、isearch/query-replace、文件/窗口开关、kill-ring/document 入口、聊天用户动作、save-buffer/M-x/注释/补全入口已迁移，核心 legacy 已清零，DEFINE-COMMAND 默认 internal；Markdown/image/rich-text/math 包均已迁移 |
 | 撤销 / 重做 | ✅ | 按命令分组，装饰进历史 |
-| 词边界（WB1 MVP + Stage 3） | ✅ | `next-word-boundary`：中文按字、中文标点是边界，英文/代码不回归，组合字符/emoji 不拆簇；C-左/右、C-S-左/右、`M-@`、`M-d`/`M-BS` 共用同一边界。Stage 3：`:code`（整标识符）、`:path`（按段）、`:cell`（散文）provider，Markdown 围栏内自动切 `:code`（`mode-word-boundary-kind`）；`check-word-motion` 101 项（Stage 3 时 94）。**Stage 4 核心机制已做**：`mode-word-boundary-provider`
+| 词边界（WB1 MVP + Stage 3） | ✅ | `next-word-boundary`：中文按字、中文标点是边界，英文/代码不回归，组合字符/emoji 不拆簇；C-左/右、C-S-左/右、`M-@`、`M-d`/`M-BS` 共用同一边界。Stage 3：`:code`（整标识符）、`:path`（按段）、`:cell`（散文）provider，Markdown 围栏内自动切 `:code`（`mode-word-boundary-kind`）；`check-word-motion` 101 项（Stage 3 时 94）。**Stage 4 核心机制已做**：`mode-word-boundary-provider` |
   （mode 注册分词器；失败/NIL/越界回落默认；代码/路径 kind 不经分词器）；分词器本身
   留在独立包。**可选 `:subword` 已做**：`mode-word-boundary-subword-p`（默认 NIL），
   `:CODE` 里按 camelCase 拆（`fooBar`、`HTTPServer` 缩写边界），命令与 C-左/右 共用；
@@ -147,7 +147,7 @@ make workspace                          # 另跑 harness 全量伞（跨仓集�
 | 帮助 `C-h` | ✅ | 帮助缓冲区、链接、apropos、lossage；M-. 跳定义、M-? 列引用（xref v1，`check-xref`）；Info 阅读器未做 |
 | 多窗口 / 分区 | ✅ | 分/合窗格、窗口位置 |
 | 键盘宏 | ✅ | `C-x (` / `C-x )` / `C-x C-k`；命令复用 esclados |
-| 聊天 / harness | ✅ | 流式、Markdown、折叠、问答、打断、落盘、minimal/standard 两档、动作空间四档（`EIKONAL_CHAT_MODE`，后端默认 `editor-act`、`run.sh` 默认 `runtime-dev`，部署级）；身份 persona（`M-x chat-persona`，显式会话档 > 按页面推 > 部署默认，闭集）；顶栏显示目标 / 计划模式 / 待办短标签，操作走 `M-x goal` 等命令与 `C-c a` 前缀键（`check-chat-goal`）；折叠直接用 `eikonal.fold`，跑着时的鲸鱼直接用 `eikonal.image` 播 `running-whale.png`（无 image 包时退回向量帧）；外观走可加载的 `eikonal-chat-dsh` 主题（不加载则纯文本）；输入框/对话区的 M-方向键优先窗口焦点，聊天跟底按“光标是否仍在文末”判断 |
+| 聊天 / harness | ✅ | 流式、Markdown、折叠、问答、打断、落盘、minimal/standard 两档、动作空间四档（`EIKONAL_CHAT_MODE`，后端默认 `editor-act`、`run.sh` 默认 `runtime-dev`，部署级）；身份 persona（`M-x chat-persona`，显式会话档 \> 按页面推 \> 部署默认，闭集）；顶栏显示目标 / 计划模式 / 待办短标签，操作走 `M-x goal` 等命令与 `C-c a` 前缀键（`check-chat-goal`）；折叠直接用 `eikonal.fold`，跑着时的鲸鱼直接用 `eikonal.image` 播 `running-whale.png`（无 image 包时退回向量帧）；外观走可加载的 `eikonal-chat-dsh` 主题（不加载则纯文本）；输入框/对话区的 M-方向键优先窗口焦点，聊天跟底按“光标是否仍在文末”判断 |
 | 折叠机制 | ✅ | 核心系统 `eikonal.fold`（`code/fold/`）：`fold-state` 展开状态 + `fold-group-adjacent` 相邻分组；聊天策略/界面适配分层；`check-fold` 31 项 |
 | 聊天节点坐标 | ✅ | document 模式折叠/选择/光标统一 `(消息下标 . 偏移)`；折叠行偏移 -1 |
 | 图片缓存/格式 | 🟡 | P0–P5 完成：懒加载 bitmaps、显式 `:format`、文件头 sniff、失败原因、文件/像素上限、缓存字节预算、16 位/浮点归一化、`width`/`max-width` 与 `insert-image`、`image-open` 只读查看器、alt 可撤销；SVG 后端（固有尺寸 + `rsvg-convert`）、聊天图片按会话锚点解析（`eikonal.image` `333fd8f`、`eikonal.clim` `b1b99a1`）、页宽自适应与异步解码（I5，0.2.0）；**APNG 文档内播放**（0.3.0）：chunk 解析、帧重建/合成、播放时钟、surface/document window 区域重绘、暂停/重播、缓存与预算、降级；缩略图重采样、GIF/WebP 动画、系统剪贴板贴图/拖放未做（见 [image.md](image.md)） |
@@ -193,7 +193,7 @@ make workspace                          # 另跑 harness 全量伞（跨仓集�
   emoji 不拆簇）；`.md` / `.eikon` 同一套 document 模型 + raw span 源保真。收口记录见
   [history/2026-11-completed-work.md](history/2026-11-completed-work.md) 与三份 archive 文档。
   残余：树文档 IME/搜索已有单测；视觉基线随 chip 重建；C2 的两条预算
-  （1MB 单行 ~100ms/+7MB、20k 行 C-右 ~7ms/+5MB）在 `check-perf-budget`。
+  （1MB 单行 \~100ms/+7MB、20k 行 C-右 \~7ms/+5MB）在 `check-perf-budget`。
 - **主编辑区**的 txt/md/eik 默认走 `document-surface-pane`；line view 保留为
   `C-x C-v` / `C-c C-r` 的 fallback（line view 自己的 `Esc` 回 surface；surface 里
   `Esc` 是聊天面板开/收，不换视图）。剩余细节是少数全局命令的 surface 版本、
@@ -329,7 +329,7 @@ make workspace                          # 另跑 harness 全量伞（跨仓集�
   不在当前范围。
 - 本地范围内已补齐：可标记包菜单、依赖冲突回溯、启动自动加载、包锁文件；还缺索引
   增量与 autoload 生成，**两者都不在本次（EC1）范围**：索引增量的触发条件是归档
-  ≥ 20 个包或刷新 > 50ms；autoload 生成要改加载模型，另立提案。
+  ≥ 20 个包或刷新 \> 50ms；autoload 生成要改加载模型，另立提案。
 - 卸载会摘运行时注册与安装目录；钩子只摘包新加的回调，清单里声明的命令会从所有
   已登记命令表里摘掉（含菜单/按键）；ASDF 代码仍在镜像里。
 - 主题已接线到正文/光标/Markdown 链接与标记/补全/公式/窗格底色，以及聊天选区、用户

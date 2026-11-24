@@ -19,7 +19,7 @@
 ## 1. 实测（2026-11-13，warm；`dev/startup-matrix.sh`）
 
 | 启动方式 | cold（pull 后首次） | warm |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | `EIKONAL_RUN=0 ./run.sh`（无包，chat0） | 约 1m30（重新编译失效 fasl） | **4.2s** |
 | `EIKONAL_RUN=0 ./run.sh`（默认 9 包 + chat） | **1m34.7s**（建立时首次） | **7.5s** |
 | `... --core`（无包，chat0） | — | **0.28s** |
@@ -125,7 +125,7 @@
 ## 7. 验收结果（2026-11-13）
 
 | 判据 | 结果 |
-| --- | --- |
+| :--- | :--- |
 | warm 交互启动 **≤15s**（默认包） | **7.5s**（源码，默认 9 包 + chat）；`--core` **3.5s** |
 | stale core 不静默使用 | `--core` 预检：core 能恢复 + `image-status` + clim mtime；失败打印 `CORE-STALE: <原因>` 并回退源码 |
 | `EIKONAL_RUN=0` 源码启动仍 `BUILD-OK` | 是（默认 / `--source` / `EIKONAL_CORE=0` 都验过） |

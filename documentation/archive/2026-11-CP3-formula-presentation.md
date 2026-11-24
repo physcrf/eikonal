@@ -2,7 +2,7 @@
 
 > 状态：**completed**，2026-11-24 归档。P0/P1/P2/CP3c 都已完成。接续
 > [CP1](../archive/2026-11-CP1-clim-presentation.md) 的 P3；CP2/CP2b 已完成。
->
+> 
 > 依据：CP1 的 handle/kind/record 与 accept 已落地；`eikonal.math` 的公式已经有
 > `math-formula` CLIM 类型、`formula-sub-boxes`（每个子式带 `BOX-SOURCE` 路径）与
 > `formula-path-value` / `formula-path-replace` / `retypeset-formula`。本任务把
@@ -104,8 +104,8 @@
 
 ### 5.3 P2（已完成）
 
-- `formula-wrap`（frac/sup/sub/sqrt）与 `formula-replace`：用 `with-formula-edit
-  :in-place` 提交表达式，命令自己开 document 事务，并把事务 owner 设为当前 session；
+- `formula-wrap`（frac/sup/sub/sqrt）与 `formula-replace`：用 \`with-formula-edit
+  :in-place\` 提交表达式，命令自己开 document 事务，并把事务 owner 设为当前 session；
   直接调用也能被 `session-undo` 撤回。
 - 键盘 accept：对象内部 kind 支持 `文档路径:子式路径`（如 `1:0.0`）；公式整体仍可
   只输 `1`。`%accept-resolve-typed` 对 object-internal kind 走新解析。

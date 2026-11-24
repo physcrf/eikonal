@@ -25,7 +25,7 @@
   （`edit:point` 仍是 cluffer cursor）。P2 第四片：document cursor 垂直切片落地
   （`document-cursor` + `document-cursor-edit`，131 项与 cluffer 对拍含 1000 次
   随机编辑）；P2 出口判据达成（应用层 cluffer/buf = 0，completion/isearch/
-  kill-ring/word-motion/file-io/platform-* 全绿）。text-editing 引擎仍有 493 处
+  kill-ring/word-motion/file-io/platform-\* 全绿）。text-editing 引擎仍有 493 处
   `c:` 昵称与 word/单位/`perform` 的 document 方法，和 standard-buffer 切换一起
   在 P3 处理。
 
@@ -78,5 +78,3 @@
     `check-document-surface` 108→125 项）。`visual-baseline` 的 12 张 heading/emphasis 已按行内
     chip 改动重建（2026-11-06，见 §1）。细节与判据见
     [UD1](../archive/2026-11-UD1-unified-document.md) §10。
-
-

@@ -33,7 +33,7 @@ document。
 ## 2. 与 Emacs 的对应
 
 | Emacs | eikonal | 说明 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | `defface` | `defface` | 规格形状相同，支持 `(条件 . 属性)` |
 | face attribute | 同 | `:foreground` / `:background` / `:family` / `:face` / `:size` / `:inherit` |
 | `deftheme` | `deftheme` | 主题对象，不立即启用 |
@@ -68,7 +68,7 @@ document。
 目前认识的显示条件：
 
 | 条件 | 值 | 说明 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | `(background ...)` | `light` / `dark` | 由当前主题的 `default` 背景亮度决定 |
 | `(min-colors ...)` | 整数 | `*theme-display-colors*`，默认 16777216 |
 | `(class ...)` | `color` / `mono` | 图形界面为 `color` |
@@ -79,11 +79,11 @@ document。
 属性：
 
 | 属性 | 值 | 备注 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | `:foreground` / `:background` | `#RGB` / `#RRGGBB` / CLIM color | 字符串在绘制时转成 CLIM color |
 | `:family` | `:fix` / `:serif` / `:sans-serif` | 其余部分回落到窗格字体 |
 | `:face` | `:roman` / `:bold` / `:italic` / `:bold-italic` | 也接受 `:weight` / `:slant` 的组合 |
-| `:size` | `:normal` / `:small` / `:large` / 数字 | |
+| `:size` | `:normal` / `:small` / `:large` / 数字 |  |
 | `:text-style` | CLIM text style 对象 | 整份覆盖，不再拼装 |
 | `:inherit` | face 名或列表 | 先合并父 face，再叠自己的属性 |
 | 其它 | 任意 | 原样保存，包可自读（`face-attribute`） |
@@ -131,7 +131,7 @@ document。
 内置主题：
 
 | 主题 | 说明 |
-| --- | --- |
+| :--- | :--- |
 | `eikonal-light` | 白底深字，默认外观的显式快照 |
 | `eikonal-dark` | 深底浅字，正文/光标/链接/Markdown/补全一起换色 |
 | `eikonal-contrast` | 纯黑底纯白字，强调色高饱和 |
@@ -169,7 +169,7 @@ face 的 defface 默认规格
 > 名字，插件未加载时主题项只是未被查询的数据。
 
 | 区域 | face | 接线位置 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | 窗格底色/前景 | `default` | `apply-theme-to-frame`（`theme-set-pane-colors`）；正文的文字样式由 typeset metrics/style-context 决定，不是这个 face |
 | 选区 | `region` | `document-surface-selection-ink` |
 | 块光标 | `cursor` | `document-surface-caret-ink` / `document-surface-caret-text-ink` |
@@ -262,8 +262,8 @@ face 的 defface 默认规格
 宽度量的话，两三个字的消息里时间永远「放不下」，绘制层以前直接跳过 —— 看着像没有
 时间（用户 2026-11-15 报「测试」下面没有时间戳）。
 
-总账行（收起来的过程串）**下面**那条正文只留 `:gaps :process`，不留整个 `:gaps
-:message`：总账行本身就是一整行字，再让开 24px 看上去就是中间夹了一行空白（用户
+总账行（收起来的过程串）**下面**那条正文只留 `:gaps :process`，不留整个 \`:gaps
+:message\`：总账行本身就是一整行字，再让开 24px 看上去就是中间夹了一行空白（用户
 2026-11-04 报「已完成那一行和下面内容之间的空行去掉」）。投影在紧跟总账的那条消息的
 第一行打 `:AFTER-SUMMARY`，`chat-paragraph-style` 据此取过程间距；用户消息不吃这条
 （气泡前面仍让开一档）。
@@ -299,7 +299,7 @@ face 的 defface 默认规格
 ## 7. 命令与审计
 
 | 命令 | 作用 |
-| --- | --- |
+| :--- | :--- |
 | `M-x list-themes` | 只读 document 窗口列出主题、版本、状态、说明 |
 | `M-x load-theme` | 按名字加载并启用 |
 | `M-x disable-theme` | 停用已启用主题 |

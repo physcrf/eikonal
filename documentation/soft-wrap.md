@@ -2,8 +2,8 @@
 
 > 状态：design（第一/第二切片 + 视觉行命令 `C-a` / `C-e` / `C-k` 已落地；CJK 禁则已落地）。
 > 最后核对：2026-11-16。
-> 上位：[document-contract.md §6](document-contract.md)（「一行 = 一个节点」是**永久
-> 边界**）、[status.md §3.1](status.md)。
+> 上位：[document-contract.md §6](document-contract.md)（「一行 = 一个节点」是\*\*永久
+> 边界\*\*）、[status.md §3.1](status.md)。
 > 任务：[Q1](archive/2026-11-Q1-engineering-health.md) Q1-C1。
 
 ## 0. 一句话
@@ -16,7 +16,7 @@ document 的存储、位置与事务，也不会让 `C-a`/`C-e`/`↑`/`↓`/isea
 ## 1. 现状（2026-11-16 复核）
 
 | 层 | 现在怎么做的 | 出处 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | document | 每个源码行投影成一个 `line-break` 节点收尾；长行仍是一个 TEXT-RUN | `code/base/text-document-edit.lisp`、`check-document-bypass`（400 字符一行仍一个节点） |
 | 排版 | `typeset-document` 按节点切段，段内按宽度断行（`:greedy` / `:optimal`），几何落在 `line-box` | `code/typesetting/engine-document.lisp`、`check-typesetting-parity` |
 | view | 每窗 `layout-line-break`（`:none` 是默认）与滚动/光标；宽度来自窗格 | `code/gui/clim-esa/document-surface.lisp` |
@@ -50,10 +50,10 @@ document 的存储、位置与事务，也不会让 `C-a`/`C-e`/`↑`/`↓`/isea
 2. 空格/制表符之后（西文；空格留在前一行行尾，除非两端对齐把它拉宽）；
 3. CJK 字符之间，按禁则：`，。、！？；：）」』】` 等收尾标点不起行，`（「『【` 等
    起始标点不收行；禁则在 `%breakpoint-at` 里**无条件生效**（2026-11-16 审查 §3.6）。
-   不实现 UAX #14 全表，也不做行首标点的宽度压缩；
+   不实现 UAX \#14 全表，也不做行首标点的宽度压缩；
 4. 连字符后（`-` 后允许断，默认 NIL，先不做，留接口）。
 
-**不做**：词内断行（hyphenation）、UAX #14 全表、双向文本重排。
+**不做**：词内断行（hyphenation）、UAX \#14 全表、双向文本重排。
 
 ### 2.2 view 只存宽度
 
@@ -61,13 +61,13 @@ view 的职责收窄成：
 
 - 存 `width`（窗格像素宽）、滚动、光标（document position）；
 - 需要「视觉行」时问 layout：`layout-row-of-position` / `layout-position-of-row`。
-- **不存**断点表：断点表是 layout 的产物，layout 缓存按 `(revision, edit-epoch,
-  width, metrics, style, line-break, justify, cjk)` 失效（已经是这个 key）。
+- **不存**断点表：断点表是 layout 的产物，layout 缓存按 \`(revision, edit-epoch,
+  width, metrics, style, line-break, justify, cjk)\` 失效（已经是这个 key）。
 
 ### 2.3 开关与回退
 
 | 开关 | 默认 | 语义 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | `eikonal.typesetting:*soft-wrap-p*` | `T` | NIL = 每个源码行只排一个视觉行（超宽就裁切，等价于「不软换行」） |
 | `document-surface` 的 `layout-line-break` | `:none` | `:none` ⇒ 单行；`:greedy` / `:optimal` ⇒ 软换行 |
 | `C-x C-v`（line view） | 可用 | 直接回退到按 buffer 行的视图，与 surface 无关 |
@@ -85,7 +85,7 @@ view 的职责收窄成：
    溢出且当前盒不是断点时，退到本行最后一个断点把尾巴挪到下一行；整行没有断点才
    宽出去。注解切开的词（"al"|"pha"）不再从中间断开。
    实现上贪心**不预计算断点表**：800 条 × 1200 字的长会话里预计算会把首次排版从
-   ~0.9s 拖到 ~2.1s，改为溢出时按需问 O(1) 的 `%breakpoint-at`。
+   \~0.9s 拖到 \~2.1s，改为溢出时按需问 O(1) 的 `%breakpoint-at`。
    `check-soft-wrap` 30 → 37 项，变异种子 `greedy-wraps-ignoring-breakpoints`；2026-11-16
    CJK 禁则 +3，现 **46 项**。
 3. **视觉行命令**（已落地，2026-11-05）：`C-a` / `C-e` / `C-k` 都问 layout 的
@@ -137,5 +137,5 @@ document-contract.md §6 已经把「document position 级软换行」写成永�
 ## 5. 不做什么
 
 - 不做 per-character node、不做 CRDT、不动存储层；
-- 不做完整 UAX #14、不做双向文本、不做词内断词（hyphenation）；
+- 不做完整 UAX \#14、不做双向文本、不做词内断词（hyphenation）；
 - 不把软断点写进撤销历史或注解范围。

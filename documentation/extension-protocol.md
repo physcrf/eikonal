@@ -7,11 +7,11 @@
 > 术语：本文的「运行时工具 / 运行时 provider」在代码里仍叫 `platform-*`
 > （如 `register-platform-provider`），是运行时内省接口的历史命名；不是项目定位里的
 > 「平台」。2026-11-07 起项目定位是个人工作室（[architecture.md §1.0](architecture.md)）。
->
+> 
 > 相关：[architecture.md](architecture.md)、[document-model.md](document-model.md)、
 > [extending.md](extending.md)、[package-system.md](package-system.md)、
 > [theme.md](theme.md)、[rich-text.md](rich-text.md)。
->
+> 
 > 目标：所有可选包（markdown / math / image / link / eikon / latex / ebib / pdf /
 > smex）走同一套扩展协议；core 不出现具体插件的类、kind、face、resolver 或
 > `(find-package :eikonal.xxx)`。应用层可以继续“默认装 math”，但 core 不替它做决定。
@@ -32,7 +32,7 @@
 ### 实施进度
 
 | 阶段 | 状态 | 说明 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | 0 | 部分 | `document-object-details` + platform 合并 + `check-extension-neutrality` 已落地；其余审计骨架待做 |
 | 1 | 已落地 | kind 自注册、marker/内置 kind 删除、API v11、teardown |
 | 2 | 已落地 | `formula` / `markdown-*` 由插件 `defface`；`link` 保留为 core 通用 UI 色 |
@@ -51,7 +51,7 @@
 core 里仍然有具体插件的知识，不只是 math：
 
 | 位置 | 现在的知识 | 类型 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | [objects.lisp](../code/document/objects.lisp#L27) | `rich-text-object`（core 自己的文本对象 marker，保留） | 类 |
 | [objects.lisp](../code/document/objects.lisp#L28) | `math-formula-object` / `image-object` 两个插件 marker 类 | 类 |
 | [objects.lisp](../code/document/objects.lisp#L79) | `*builtin-document-object-kinds*` 固定五类 | kind |
@@ -128,7 +128,7 @@ core 里仍然有具体插件的知识，不只是 math：
 ### 4.1 扩展点总表
 
 | 扩展点 | core 提供 | 插件提供 | 注册/分派 |
-| --- | --- | --- | --- |
+| :--- | :--- | :--- | :--- |
 | 文档对象 kind | `document-object-kind` 泛型、注册表 | 类、kind 方法、纯文本投影 | `register-document-object-kind` |
 | 行内对象渲染 | `inline-object-*` 泛型 | 度量、盒、绘制、presentation、点击 | CLOS 方法 |
 | Markdown 行内解析 | resolver 注册表 + 调用点 | resolver 函数 | `register-inline-resolver` |
@@ -395,7 +395,7 @@ provider”；不再 `(find-package "PDF")`。`platform-render-page` 这个 API 
 ### 5.1 按插件（2026-11-01 审查修复后）
 
 | 插件 | 文档对象 | 现在是否符合 | 主要缺口 |
-| --- | --- | --- | --- |
+| :--- | :--- | :--- | :--- |
 | `eikonal.markdown` | 无（text-run / 属性） | 部分 | face 与解析器都已归插件；`*INLINE-RESOLVER-CONTEXT*` 仍由 chat 按名字 `progv` 绑定（4.5 的上下文协议）；load 时挂的 `before-save-hook` 由包自己的 lifecycle teardown 精确摘除 |
 | `eikonal.math` | `formula` / `:math-formula` | 是 | kind / 类 / face / resolver / teardown 都在插件；运行时内省通过 `FORMULA` 上的 `document-object-details` 命中（只写在 `FORMULA-NODE` 上时文档里永远拿不到） |
 | `eikonal.image` | `image-object` / `:image` | 部分 | kind / 类 / resolver / teardown 在插件；`*AUTO-FIT-WIDTH*` 仍由 core 的 `call-with-image-auto-fit` 绑定（4.7 的宽度协议尚未做） |
@@ -435,7 +435,7 @@ eikon 的 kind 撤登记、`document-node-capability` 里硬编码的 `:link` / 
 ## 6. 目标所有权
 
 | 词汇 | 所有权 | 备注 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | `:plain-text` / `:rich-text` / `:foreign` | core | 文本模型与缺包占位 |
 | `:math-formula` | math | 插件注册 |
 | `:image` | image | 插件注册 |
@@ -617,7 +617,7 @@ find-platform-provider
 ### 8.2 移除 / 迁移
 
 | 现在 | 迁移 |
-| --- | --- |
+| :--- | :--- |
 | `eikonal.document:math-formula-object` | math 自己定义类 + kind 方法；不再需要 marker |
 | `eikonal.document:image-object` | image 自己定义类 + kind 方法；pdf-page 不再继承它 |
 | `*builtin-document-object-kinds*` 的 `:math-formula` / `:image` | 插件 `register-document-object-kind` |

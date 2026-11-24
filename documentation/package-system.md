@@ -9,8 +9,8 @@
 
 ## 0. 一句话
 
-**ASDF 负责构建，`eikonal.package` 同时负责一个已安装包的运行时清单/加载和 Emacs
-`package.el` 式的「归档 → 版本约束 → 依赖事务 → 安装目录 → 升级/删除」。**
+\*\*ASDF 负责构建，`eikonal.package` 同时负责一个已安装包的运行时清单/加载和 Emacs
+`package.el` 式的「归档 → 版本约束 → 依赖事务 → 安装目录 → 升级/删除」。\*\*
 一个 `package-desc` 同时描述分发与运行时字段；安装（install）与激活（load）仍是两步。
 它不替代 ASDF，也不重写包格式。
 
@@ -46,7 +46,7 @@
 ## 2. 与 Emacs package.el 的对应
 
 | Emacs | eikonal | 说明 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | `package-archives` | `package-archives` / `*package-archives*` | 目录归档，不是 URL |
 | `archive-contents` | `archive-contents.sexp` | 可选；没有就扫描目录 |
 | `package-desc` | `package-desc` | 名字/版本/依赖/系统/主题/目录 |
@@ -110,7 +110,7 @@ eikonal.package：版本、约束、依赖图、事务、安装目录、selected
 包管理器关心的键：
 
 | 键 | 必填 | 说明 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | `:name` | 是 | 小写包名 |
 | `:version` | 是 | 点分数字，可带 `alpha` / `beta` / `pre` / `rc` / `snapshot` |
 | `:requires` | 否 | `(("base" ">=1.0") ...)`；字符串或符号表示任意版本 |
@@ -168,7 +168,7 @@ my-archive/
 ### 5.3 默认归档
 
 | 归档 | 位置 | 优先级 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | `builtin` | `code/themes/` | 0 |
 | 用户归档 | `~/.eikonal.d/archives/<name>/` | 10 |
 | 环境 | `EIKONAL_PACKAGE_ARCHIVE_PATH`（冒号分隔） | 20 |
@@ -363,7 +363,7 @@ demo-theme-1.0.0/
 ## 11. 命令
 
 | 命令 | 作用 |
-| --- | --- |
+| :--- | :--- |
 | `M-x list-packages` | 刷新归档并打开可标记包菜单（i/d/U/u/x/g/RET/q） |
 | `M-x refresh-package-contents` | 重扫归档 |
 | `M-x install-package` | 读包名，装依赖，进 selected |
@@ -380,7 +380,7 @@ demo-theme-1.0.0/
 ## 12. 条件
 
 | 条件 | 何时 |
-| --- | --- |
+| :--- | :--- |
 | `package-manager-error` | 包系统错误基类（避开 CL 的 `PACKAGE-ERROR`） |
 | `package-not-found-error` | 归档/安装目录里都没有 |
 | `package-version-error` | 约束不满足 |

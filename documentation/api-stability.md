@@ -8,7 +8,7 @@
 > 权威表是 [code/api/surface.lisp](../code/api/surface.lisp)，审计是
 > [dev/audits/check-api-surface.lisp](../dev/audits/check-api-surface.lisp)。
 > 包作者入口仍是 [extending.md](extending.md)。
->
+> 
 > 2026-11-07：定位改为**个人工作室**（[architecture.md §1.0](architecture.md) /
 > §1.4）。分层不再是对第三方的兼容承诺，而是「未来的自己」的共享面记录：
 > `:stable` = 被两个以上同级包共用、`extending.md` 写到，或是零引用的定义/自省入口；
@@ -32,8 +32,8 @@
 （markdown 渲染窗口）到 `internal`，一度是 495。
 
 **2026-11-10 的 C1a 开始真删**：`:internal` 只保留有消费者的符号（九个同级包的
-`api:` 引用、`extending.md`，以及当时显式断言的契约名），其余 115 个没有消费者的历史出口移进 **`:private`——只登记、
-不导出**。导出面从 492 收到 380。符号本身仍在镜像里、仍从 home 包导出，所以受影响的
+`api:` 引用、`extending.md`，以及当时显式断言的契约名），其余 115 个没有消费者的历史出口移进 \*\*`:private`——只登记、
+不导出\*\*。导出面从 492 收到 380。符号本身仍在镜像里、仍从 home 包导出，所以受影响的
 只是「能不能从 `eikonal.api` 单冒号读到」。想复查某个名字，问
 `(eikonal.api:api-stability (find-symbol "NAME" :eikonal.api))`：`:PRIVATE` 就是
 不再导出的那一类。
@@ -41,7 +41,7 @@
 ## 2. 三层（表驱动）
 
 | 层 | 含义 | 兼容承诺 | 谁能用 |
-| --- | --- | --- | --- |
+| :--- | :--- | :--- | :--- |
 | `:stable` | 被两个以上同级包共用、`extending.md` 写到，或是零引用的定义/自省入口 | **冻结**：不删、不改语义；只做加法（并升 `+api-surface-version+`） | 所有包；文档示例 |
 | `:experimental` | typeset 盒协议、主题、运行时 provider/自省细节等未来协议 | 可以改，改前在 CHANGELOG 说明 | 包要用必须在清单里显式声明；当前九个包没有引用 |
 | `:internal` | 单包私有管道（有消费者才留在这里） | 不承诺；随时可能改/删 | 只有当前唯一使用者可以引用 |
@@ -58,8 +58,8 @@
 2. **0 个未分类**。新增导出必须同时进表（默认 `:internal` 也要写明），否则
    `check-api-surface` 失败。
 3. **共享面每个符号必须有文档字符串**。缺文档 = 没写清承诺，不能进 `:stable`。
-4. **九个同级包**可以引用 `:stable`，或只被自己引用的 `:internal`；**两个包共用
-   同一个 `:internal` 即失败**（要么升 `:stable`，要么拆开）。引用 `:experimental`
+4. **九个同级包**可以引用 `:stable`，或只被自己引用的 `:internal`；\*\*两个包共用
+   同一个 `:internal` 即失败\*\*（要么升 `:stable`，要么拆开）。引用 `:experimental`
    一律失败。`extending.md` 仍只许引用 `:stable`。
 5. 分层变化（重新归类、增删条目）要升 `+API-SURFACE-VERSION+`（surface.lisp）；
    导出面的签名基线由 `API_SURFACE_UPDATE=1` 重写。
@@ -98,8 +98,8 @@
 
 ## 5. 当前数字
 
-以 `check-api-surface` 的输出为准（表是权威）：**80 个导出，共享面 67、
-实验面 5、内部面 8**；另有 **158 个 `:private` 不导出**（2026-11-23 加
+以 `check-api-surface` 的输出为准（表是权威）：\*\*80 个导出，共享面 67、
+实验面 5、内部面 8**；另有 \*\*158 个 `:private` 不导出**（2026-11-23 加
 `SESSION-COMMAND-TABLE-OVERRIDE`、`DOCUMENT-RANGE-START`、两个 clipboard 函数、
 `INLINE-OBJECT-COPY-OBJECT`、`CLIPBOARD-CURRENT-TEXT`、
 `DOCUMENT-POSITION-INTERNAL`、`CLIPBOARD-PUSH-TEXT`、`REGISTER-FOCUS-ESCAPE-HANDLER` 进共享面，`DOCUMENT-EDITOR-COMMAND-TABLE` 进内部面；此前加
@@ -131,8 +131,8 @@ stable 后，private 由 159 降到 158。0.8.0 发布时是 v17：2026-11-23 �
 ## 6. 与包清单的关系
 
 九个包的 `eikonal-package.sexp` 声明 `:api-version`，由
-`+runtime-api-version+` 校验。分层表不替代 API 版本：**版本号说「能不能装」，
-分层说「装了以后哪些符号可以依赖」**。升版本与重新分类是两件事，可以分开做。
+`+runtime-api-version+` 校验。分层表不替代 API 版本：\*\*版本号说「能不能装」，
+分层说「装了以后哪些符号可以依赖」\*\*。升版本与重新分类是两件事，可以分开做。
 2026-11-07 的收缩只动分层，当时的运行时 API 是 13；2026-11-14 起是 **15**，九个包不改。
 
 ## 7. 为什么现在收缩

@@ -18,7 +18,7 @@ RP1 已经把 eval 面做进产品（`*Lisp*`、debugger、inspector、socket、
 ## 1. 现状（2026-11-19 核对）
 
 | 事实 | 依据 |
-| --- | --- |
+| :--- | :--- |
 | `eval-form` 已支持 `:thread :frame`，经 `editor-call-on-frame` 进 frame 线程 | `code/gui/clim-esa/eval.lisp` 的 `:frame` 分支 |
 | socket 的 op 只有 ping / image-status / eval(child) / cancel / eval-log / eval-live(worker) / inspect，**没有 frame 线程 eval** | `code/gui/clim-esa/eval-socket.lisp` 的 `handle-eval-socket-request` |
 | socket 默认关；`run.sh` 不设 `EIKONAL_REPL_SOCKET`；除两个审计外没有客户端 | `eval-socket-enabled-p`、`dev/audits/check-eval-socket.lisp` |
@@ -103,7 +103,7 @@ RP1 已经把 eval 面做进产品（`*Lisp*`、debugger、inspector、socket、
 ## 4. 文件所有权
 
 | 文件 | 动作 |
-| --- | --- |
+| :--- | :--- |
 | `code/gui/clim-esa/eval-socket.lisp` | 加 frame 注册、`:eval-frame`、`:screenshot`、`:trace` |
 | `code/gui/clim-esa/gui-commands.lisp` | 注册 / 注销 frame |
 | `code/gui/clim-esa/eval.lisp` | `:frame` 超时走参数 |
@@ -167,7 +167,7 @@ scratch 默认格式。每个记录「看到现象 → 定位到行」的耗时�
 - `dev/audits/check-eval-frame.lisp`（新增）、`check-eval-socket.lisp`（扩）、
   `manifest.sexp`、`README.md`：活窗口/无 frame/截图/事件环断言。
 - `dev/audits/audit-support.lisp`：失败 dump（state.sexp / trace.sexp / buffer.txt /
-  screenshot.*），看门狗在 `EIKONAL_AUDIT_TIMEOUT` 前 15 秒 dump。
+  screenshot.\*），看门狗在 `EIKONAL_AUDIT_TIMEOUT` 前 15 秒 dump。
 - `dev/check-all.sh`：单审计默认超时 300→180（`EIKONAL_AUDIT_TIMEOUT` 可调；
   self-hosting / runtime-recovery 仍 900），逐审计 start/end/duration 行，并把
   timeout 与名字传给子进程供 dump 用。

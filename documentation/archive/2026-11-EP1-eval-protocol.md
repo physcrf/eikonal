@@ -45,7 +45,7 @@
 ### 1.1 四个入口
 
 | 入口 | 现在走哪 | 线程 | 结果 | 恢复 |
-| --- | --- | --- | --- | --- |
+| :--- | :--- | :--- | :--- | :--- |
 | 人的 eval / REPL | **没有** | — | — | — |
 | agent | `platform-lisp-eval`（[platform-write.lisp](../../code/gui/clim-esa/platform-write.lisp)） | 调用线程（工具线程） | 手写 plist → 再格式化成字符串 | 部署闸 + 逐次审批 |
 | `.eikon` 页面 | [file-io-read.lisp](../../code/base/file-io-read.lisp) 直接 `eval` | frame（打开文件时） | 条件 | 无 |
@@ -59,7 +59,7 @@ agent 侧不是零：`lisp-eval`、`lisp-compile`、`lisp-load-file`、`lisp-loa
 问题是它们对 **AI 的循环**不够：
 
 | 能力 | 现状 | 对 AI 的实际影响 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | eval | 一个 form 字符串，live image，结果拼成 `"form → value"` 文本 | 没有 package、timeout、output、condition、restarts；模型要解析 prose |
 | compile | 只接受一个定义 form，结果文本 | 没有文件/行号/warning；编译器诊断被压成一行 |
 | load | 装进 live image，结果文本 | 没有 stale / source hash；可能测到旧代；buffer 未保存时 child 会测旧盘上代码 |
@@ -96,7 +96,7 @@ agent 侧不是零：`lisp-eval`、`lisp-compile`、`lisp-load-file`、`lisp-loa
 ### 3.1 `eval-request`
 
 | 槽 | 类型 | 默认 | 说明 |
-| --- | --- | --- | --- |
+| :--- | :--- | :--- | :--- |
 | `form` | t | — | 已读出的 Lisp 对象；`eval-form` 的输入 |
 | `source` | keyword | `:tool` | `:tool` / `:repl` / `:command` / `:page` / `:config` / `:test` |
 | `caller` | keyword | `:agent` | `:agent` / `:human` / `:page` / `:config`；决定默认 thread 与审批 |
@@ -117,7 +117,7 @@ agent 侧不是零：`lisp-eval`、`lisp-compile`、`lisp-load-file`、`lisp-loa
 ### 3.2 `eval-result`
 
 | 槽 | 类型 | 说明 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | `status` | `:ok` / `:failed` / `:cancelled` / `:timeout` | 与 `command-outcome` 对齐 |
 | `values` | list | 实际值（进程内调用者）；可能不可序列化 |
 | `printed` | string | `prin1` 截断后的展示；agent / socket 用这个 |
@@ -144,7 +144,7 @@ agent 侧不是零：`lisp-eval`、`lisp-compile`、`lisp-load-file`、`lisp-loa
 ## 4. 线程矩阵与默认策略
 
 | 层 | 跑在哪 | 能碰什么 | 出口 |
-| --- | --- | --- | --- |
+| :--- | :--- | :--- | :--- |
 | `:worker` | 工作线程 | 纯 Lisp、文件、数据 | 不碰 buffer/sheet；结果回 frame 呈现 |
 | `:frame` | frame 线程 | buffer、CLIM、重画 | 走 [`editor-call-on-frame`](../../code/gui/clim-esa/editor-tools.lisp#L308) |
 | `:child` | 子进程 + core | 独立 image | 输出 plist，不共享内存 |
@@ -152,7 +152,7 @@ agent 侧不是零：`lisp-eval`、`lisp-compile`、`lisp-load-file`、`lisp-loa
 **默认按调用者：**
 
 | 调用者 | 默认 thread | 默认 policy | 理由 |
-| --- | --- | --- | --- |
+| :--- | :--- | :--- | :--- |
 | agent | `:child` | `:isolated` | 失败只死子进程；不审批也能试 |
 | agent（显式 `:live`） | `:worker` / `:frame` | `:live` | 装进 live image 才要审批 |
 | 人的 REPL | `:worker` | `:live` | 快速、可中断；坏了冷启动 |
@@ -191,7 +191,7 @@ frame:   人的客户端才呈现；agent 只拿 eval-result
 模式协议（core 只定义泛型，包实现）：
 
 | 泛型 | 回答 | 谁实现 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | `mode-evaluate` | `(mode text package) -> (values values printed)`；不完整时 signal `incomplete-form` | `eikonal.lisp-mode`、未来的语言包 |
 | `mode-defun-bounds` | `(mode buffer point) -> (start end)` | `eikonal.lisp-mode` |
 | `mode-form-at-point` | 可选：`(mode buffer point) -> form` | `eikonal.lisp-mode` |
@@ -209,7 +209,7 @@ status、condition、restart、duration、generation、image 由 core 的 `eval-
 ### 5.1 agent 工具面（第一优先级）
 
 | 工具 | 做什么 | 档 | 返回 |
-| --- | --- | --- | --- |
+| :--- | :--- | :--- | :--- |
 | `eval` | 在 child image 求值一个 form / 一组 form；`package`、`profile`、`timeout`、`output` 可带 | `runtime-dev` | `eval-result` plist |
 | `eval-live` | 在 live image 求值；`approval :ask`；`policy :live` | `runtime-dev` | 同上 + `:generation` |
 | `run-test` | 在 child image 跑一个测试/审计入口，`profile` 可带，返回 `:checks/:failures/:failed-names/:duration-ms/:log-path` | `runtime-dev` | 结构化测试结果 |
@@ -227,8 +227,8 @@ status、condition、restart、duration、generation、image 由 core 的 `eval-
 
 ## 6. 结果形状
 
-进程内用 `eval-result`；工具/线协议用 plist。**工具结果先给人一行摘要，再给一个
-稳定的 sexp 块**，不返回整段散文：
+进程内用 `eval-result`；工具/线协议用 plist。\*\*工具结果先给人一行摘要，再给一个
+稳定的 sexp 块\*\*，不返回整段散文：
 
 ```lisp
 (:status :ok
@@ -266,7 +266,7 @@ status、condition、restart、duration、generation、image 由 core 的 `eval-
 ## 7. 审批与信任
 
 | 入口 | policy | approval | 说明 |
-| --- | --- | --- | --- |
+| :--- | :--- | :--- | :--- |
 | agent（child） | `:isolated` | `:none` | 一次性 image，失败只死子进程；**默认路径** |
 | agent（live） | `:live` | `:ask` | 装进 live image；部署闸 + 逐次审批 |
 | 人的 REPL | `:live` | `:none` | 本地可信用户；坏了冷启动 |

@@ -2,7 +2,7 @@
 
 > 状态：**completed**，2026-11-23 归档。接续
 > [CP2](../archive/2026-11-CP2-structured-text.md) §5.3 的 P3。
->
+> 
 > 折叠是 **view state**，不是 document：不写节点、不进 undo、不改变序列化。
 > 折叠只决定 layout 跳过哪些顶层节点；同一份 document 的两个窗格可有不同折叠状态。
 

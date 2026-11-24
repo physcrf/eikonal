@@ -4,12 +4,12 @@
 
 > 2026-11-10。§2.1 层表与 §3.3 模式职责对齐当前实现：`eikonal.editor.fundamental-view`
 > 与行缓存已随 T8 删除；显示一律走 document surface，mode 只决定能力/命令。
->
+> 
 > 2026-11-02。§1.4 明确开发模型：作者 = 唯一用户 = 唯一维护者；本文所有「不为
 > 第三方 / 不追上游」的取舍都以它为前提。
->
+> 
 > 2026-11-07。§1.0 明确长期定位是「个人工作室」，不是「类 Emacs 平台」。
->
+> 
 > 2026-10-25。本文只写**当前架构、边界与取舍**：目标、分层、核心对象、包与运行时、
 > 关键决策。能力状态与缺口见 [status.md](status.md)，document 目标模型见
 > [document-model.md](document-model.md)，document-first 的骨架与阶段见
@@ -17,8 +17,8 @@
 
 ## 0. 一句话
 
-**document 是一个连续的 Lisp 节点序列，GUI 只是按规则把它投影出来，命令按规则修改
-这些节点。** 文本、富文本、图片、公式、链接都是节点；语言支持、对象类型和上层功能以
+\*\*document 是一个连续的 Lisp 节点序列，GUI 只是按规则把它投影出来，命令按规则修改
+这些节点。\*\* 文本、富文本、图片、公式、链接都是节点；语言支持、对象类型和上层功能以
 包的形式接入，核心保持语言中立。
 
 ## 1. 目标与边界
@@ -99,8 +99,8 @@ agent 侧的自省规划见 eikonal.harness 的 `docs/platform-introspection-pla
 
 ### 1.4 开发模型：作者 = 唯一用户 = 唯一维护者
 
-**eikonal 只有一个作者、一个用户、一个维护者；这是项目的最终定位，不是「暂时没有
-社区」的过渡状态。** 下面这些取舍都由它推出；要改变它，先改这一节，再改代码。
+\*\*eikonal 只有一个作者、一个用户、一个维护者；这是项目的最终定位，不是「暂时没有
+社区」的过渡状态。\*\* 下面这些取舍都由它推出；要改变它，先改这一节，再改代码。
 项目的成功标准是作者自己的日常使用与可维护性，不是用户数、star 数或第三方包数量。
 
 - **不为第三方兼容性付费。** `eikonal.api` 是九个同级包与作者自己的共享边界，不是对外承诺。
@@ -173,7 +173,7 @@ agent 侧的自省规划见 eikonal.harness 的 `docs/platform-introspection-pla
 ### 2.1 分层职责
 
 | 层 | 系统 | 职责 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | 渲染 | `eikonal.clim*`（含 `eikonal.sdl2` 包） | 窗口、绘图、字体、事件、presentation |
 | 复用 | `eikonal.esclados.*`、`eikonal.text.editing`、`eikonal.utilities.print-items` | Emacs 风格框架、编辑操作协议、对象摘要 |
 | document | `eikonal.document` | 节点、位置、范围、注解、片段、事务、undo；不依赖 CLIM |
@@ -192,7 +192,7 @@ agent 侧的自省规划见 eikonal.harness 的 `docs/platform-introspection-pla
 同一个 document 模型有四种角色，不要混：
 
 | 角色 | 回答什么 | 不做什么 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | **document** | 内容的节点树（文本/对象/块/注解） | 不存光标、滚动、折叠、焦点 |
 | **mode** | 能做什么：capabilities、命令、键位 | 不决定 document 类，不拥有第二份正文 |
 | **codec** | 怎么读写：Markdown / `.eikon` 页面 / 纯文本 | 不定义模型，不把格式差异带进节点 |
@@ -232,7 +232,7 @@ agent 侧的自省规划见 eikonal.harness 的 `docs/platform-introspection-pla
 ### 3.2 文档对象
 
 | 对象 | 实现 | 编辑方式 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | 文本 | 普通字符 item | 逐字编辑 |
 | 富文本 | 字符 + decorations（`:text-style` / `:ink` / `:background-ink` / `:presentation`） | 文字可逐字编辑，属性随编辑移动 |
 | 图片 | 行内对象，按路径延迟解码，缺 reader/缺图时画占位框 | 作为一个整体移动/删除 |
@@ -342,7 +342,7 @@ kind 由对应包在加载时登记。
 [package-system.md](package-system.md)。
 
 | 词 | 指什么 | 生命周期 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | **package** | 安装/分发单位：归档、版本、依赖、安装目录 | install / delete / upgrade |
 | **runtime** | 包被激活后注册进镜像的模式、命令、钩子 | load / unload |
 
@@ -422,7 +422,7 @@ ASDF，也不接管编译：
 ## 5. 关键决策
 
 | 决策 | 理由 |
-| --- | --- |
+| :--- | :--- |
 | document 是唯一内容真相，GUI 是投影 | 对象、注解、顺序只有一份；面板只做 view + 命令 |
 | 格式是 codec，mode 是能力 | 在目标上，`.md` / `.eikon` 解析到同一套模型；不再为格式造第二套模型 |
 | kill ring 存 document-fragment | 连续节点 + 注解才是「复制一段文档」；纯文本只是投影 |

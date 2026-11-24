@@ -2,11 +2,11 @@
 
 > 状态：**completed**（2026-11-23；M0–M5 落地，结果见 §7）。开工前先读
 > [README.md](README.md) §0 与 §1.1 的规则。
->
+> 
 > 依据：2026-11-22 的逐字符 headless 探针与代码审查。**用户校正**：TeXmacs 里
 > 输入 `a/` 不是分数；分数入口是 `M-f`（Meta-f）。本文不再把 `a/b` 当 TeXmacs
 > 行为；eikonal 当前把 `/` 解析成分数是它自己的扩展，是否保留由 MI1 决定。
->
+> 
 > 相关：[eikonal.math/docs/math-editing-roadmap.md](../../../eikonal.math/docs/math-editing-roadmap.md)
 > （P4 的前身，结论仍适用）、[formula-nodes.md](../formula-nodes.md)、
 > [status.md](../status.md) §3.1「公式直接编辑」。
@@ -20,7 +20,7 @@
 逐字符探针（headless，`formula-editor-type-character`）确认：
 
 | 输入 | 当前结果 | 说明 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | `a/` | `(TEXT "a/")` | 分数只在 `a/b` 完整时才出现；TeXmacs 的分数是 `M-f`，不是 `/` |
 | `a/b+c` 按到 `+` | 整个分式变 `(TEXT "a/b+")` | 下一个字符才恢复成 `(+ (FRAC A B) C)` |
 | `x^2+1` 按到 `+` | 整个上标变 `(TEXT "x^2+")` | 同上；中途退出/保存会把文本写进文档 |
@@ -142,7 +142,7 @@ full `146/146`（审计数会随新增项变化，以 `--list` 为准）。
 `texmacs-base 1:2.1.4+ds-3`（`/usr/share/texmacs/progs/…`）的**源码**，不是印象：
 
 | 键 | TeXmacs 2.1.4 行为 | 出处 | eikonal MI1 决定 |
-| --- | --- | --- | --- |
+| :--- | :--- | :--- | :--- |
 | `M-f` | 把选区/当前子式包成分数；再按 var 依次变 tfrac/dfrac/frac*/cfrac | `math/math-kbd.scm:142-146` | 绑 `M-f` = FRAC 包装 + 焦点分母；不做 tfrac 链 |
 | `M-s` | 平方根；`M-s var` 带次数 | `math/math-kbd.scm:147-148` | 绑 `M-s` = SQRT 包装 |
 | `M-n` | 一元负号 `make-neg` | `math/math-kbd.scm:149` | 不绑（`-` 键入已得一元负号；`M-n` 留给行移动） |
@@ -184,7 +184,7 @@ full `146/146`（审计数会随新增项变化，以 `--list` 为准）。
 `(append noads …)` 换成尾指针（原来是 O(n²)）。500 节点击键：
 
 | 节点 | mean | p50 | p95 | max |
-| --- | --- | --- | --- | --- |
+| :--- | :--- | :--- | :--- | :--- |
 | 50 | 0.23–0.40ms | 0–0ms | 1ms | 1ms |
 | 200 | 0.95–2.83ms | 1–2ms | 1–2ms | 7–36ms |
 | 500 | **3.2–4.7ms** | 2–4ms | **3–6ms** | 14–34ms |
@@ -202,8 +202,8 @@ partial 30、identifiers 14、caret 13、perf 8、forms 204、objects 63；
 `eikonal.eikon make test` 20 / 82 / 23。
 
 **改动的文件**：`eikonal.math/{structure,typed-input(new),math-objects,noads,unicode,packages}.lisp`、
-`eikonal.math/tests/*`；核心 `code/gui/clim-esa/{base/inline-object-keys,base/packages,
-document-surface-commands,escape-command}.lisp`、`code/api/{packages.api-manifest,surface}.lisp`；
+`eikonal.math/tests/*`；核心 \`code/gui/clim-esa/{base/inline-object-keys,base/packages,
+document-surface-commands,escape-command}.lisp`、`code/api/{packages.api-manifest,surface}.lisp\`；
 `eikonal.eikon/tests/check-eikon-surface.lisp`（两条旧 TEXT 期望改成标识符）。
 
 ### 7.2 遗留（明确未做 / 边界）

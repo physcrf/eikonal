@@ -4,7 +4,7 @@
 > Q1（[2026-11-Q1-engineering-health.md](archive/2026-11-Q1-engineering-health.md)）在
 > 2026-11-05 收口：变异 30/30、`--full` 全绿、恢复演练与容器脚本落地。Q2 接的是
 > Q1 没覆盖的那一半：**验证本身可不可信、失败可不可见、面积能不能减**。
->
+> 
 > 本文只写**要做什么、判据、顺序**；能力事实归 [status.md](status.md)，编辑面骨架归
 > [roadmap.md](roadmap.md)，编辑面 Q3（Genera 线）归
 > [editing-roadmap.md](editing-roadmap.md)。数字是建立时（2026-11-10）的实测，
@@ -29,7 +29,7 @@ Q1 把「有没有验证」补上了；Q2 补「验证是不是唯一评审、�
 ## 2. 排序
 
 | 序 | 项 | 规模 | 判据 |
-| --- | --- | --- | --- |
+| :--- | :--- | :--- | :--- |
 | A1 | APNG 审计收口 | 1 小时 | 归档/门禁/删除三选一，两处文档不再互相矛盾 |
 | A2 | 缓存键分类（revision vs epoch） | 半天 | 17 行 grep 命中都有类别；`check-revision-keys` 核对 grep ⊆ 表 |
 | A3 | `probe-render.lisp` 清理 | 半小时 | `dev/tools/*.lisp` 全部可 load，或从 README 移除 |
@@ -68,7 +68,7 @@ Q3 的候选（编辑面，Genera 线）在 [editing-roadmap.md](editing-roadmap
 十二项按计划收口，只剩 B4 是墙钟项：
 
 | 项 | 结果 |
-| --- | --- |
+| :--- | :--- |
 | A1 | 收回两条 APNG 审计并接进 `--full`（7/7、11/11） |
 | A2 | tick 按 `document-edit-epoch` 重画；`check-revision-keys` 15 行分类表 |
 | A3/A4 | `with-document-edit` 单次求值修复 + 审计；命令事务回滚/提交边界收口 |

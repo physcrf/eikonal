@@ -3,7 +3,7 @@
 > 状态：**completed**（2026-11-22 完成，待真实窗口验收后归档）。
 > 这是「加功能 / 修 GUI bug」之前的收口窗口：先把当前三仓未提交的 GUI/公式批次落地、把 full 门禁恢复成真正跑过当前
 > 代码的绿，再开新窗口。开工前先读 [README.md](README.md) §0 与 §1.1 的规则。
->
+> 
 > 登记依据：2026-11-22 20:00–20:10 的现状核对（full 报告 18:18、quick 20:09:33、
 > math/eikon 包测试；见 §1）。数字只用于定位问题，门禁结果一律以脚本输出为准。
 
@@ -27,7 +27,7 @@
 ### 1.2 还没绿/没收口的部分
 
 | 项 | 现状 | 判据 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | 工作树 | 三仓都有未提交改动（eikonal 20+ 文件、eikonal.math 6、eikonal.eikon 6） | 三仓干净、各自一条提交 |
 | file-size 棘轮 | `inline-object.lisp` **320 行 / 32 defs**（allowlist 305 / 31）；`document-surface-commands.lisp` **27 defs**（上限 25，且不在 allowlist） | `python3 tools/check-file-size.py` 绿，且不抬 allowlist |
 | full 报告新鲜度 | 报告 18:18 早于最后一次代码提交 19:38 | `--full` 成功 + `status.md` 更新 |
@@ -140,9 +140,9 @@ cd eikonal.eikon && sbcl --non-interactive --load tests/check-eikon-mode.lisp
 
 拆文件（同一提交下调 allowlist，不抬上限）：
 
-- `inline-object.lisp` 320 行 / 32 defs -> **280 / 29**（allowlist 305/31 -> 280/29）；
-- `document-editor.lisp` **762 / 53**（allowlist 798/54 -> 762/53）；
-- `document-surface-commands.lisp` 27 defs -> **24**；新增
+- `inline-object.lisp` 320 行 / 32 defs -\> **280 / 29**（allowlist 305/31 -\> 280/29）；
+- `document-editor.lisp` **762 / 53**（allowlist 798/54 -\> 762/53）；
+- `document-surface-commands.lisp` 27 defs -\> **24**；新增
   `document-surface-object-input.lisp`（3 defs）；keys 文件 6 defs。
 
 门禁与测试：

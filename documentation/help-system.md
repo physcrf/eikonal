@@ -5,7 +5,7 @@
 > 2026-10-30。这套 `C-h` 命令同时是运行时的**人类侧自省面**：自省规划要求它的数据层先于
 > agent 工具存在，并作为同一服务的第一个消费者（见
 > [platform-roadmap.md](platform-roadmap.md) P1）。
->
+> 
 > 2026-10-25。这份文档只讲帮助系统本身：帮助缓冲区、主题与链接、按键、命令如何发现，
 > 以及审计覆盖到哪里。命令系统、模式系统各自的文档见 `mode-system.md` 等。
 
@@ -18,7 +18,7 @@
 ## 1. 对照 Emacs
 
 | Emacs | eikonal | 备注 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | `C-h f` `describe-function` | 用户命令 `describe-function` | 签名/文档/按键/源码 |
 | `C-h v` `describe-variable` | 用户命令 | 当前值/文档/源码 |
 | `C-h o` `describe-symbol` | 用户命令 | 函数/变量/类/模式 |
@@ -50,9 +50,9 @@ document surface 上，方向键/翻页走 `COM-DOCUMENT-SURFACE-*`，移动的�
 
 `help-buffer` 是 `BASE:TEXT-BUFFER` 的子类，多四个槽：
 
-* `help-current-topic`：当前主题（plist，见下）；
-* `help-back-stack` / `help-forward-stack`：后退/前进历史；
-* `help-link-spans`：本页所有链接的坐标与目标，按起点排序。
+- `help-current-topic`：当前主题（plist，见下）；
+- `help-back-stack` / `help-forward-stack`：后退/前进历史；
+- `help-link-spans`：本页所有链接的坐标与目标，按起点排序。
 
 `make-help-buffer` 造一块空缓冲区，设成 `help-mode`，并打开 `base:read-only-mode`。
 **2026-10-25 起帮助默认在当前页打开，不再弹新窗口**：`*HELP-DOCUMENT-VIEW-P*` 初值是
@@ -96,7 +96,7 @@ q 时恢复几何并重画一页聊天（实测 20 条消息约 90ms），不再
 一个**主题**就是 plist，第一个元素是种类：
 
 | 主题 | 内容 |
-| --- | --- |
+| :--- | :--- |
 | `(:help)` | 帮助总览 |
 | `(:function 符号)` | 函数/命令 |
 | `(:variable 符号)` | 变量 |
@@ -122,16 +122,16 @@ presentation 类型，所以类名 `help-link` 与 `DEFINE-PRESENTATION-TYPE HEL
 
 帮助系统不维护第二份命令名册：
 
-* **命令名与显示名**问 CLIM 命令表：`COMMAND-LINE-NAMES-OF-TABLE`、
+- **命令名与显示名**问 CLIM 命令表：`COMMAND-LINE-NAMES-OF-TABLE`、
   `COMMAND-LINE-NAME-FOR-COMMAND`、`FIND-COMMAND-BY-NAME`（`extended-command.lisp`）；
-* **文档**问 `(DOCUMENTATION 符号 'FUNCTION/VARIABLE)`；`define-command` 展开成
+- **文档**问 `(DOCUMENTATION 符号 'FUNCTION/VARIABLE)`；`define-command` 展开成
   `DEFUN`，首字符串就是文档字符串；
-* **定义来源**问命令表外面的 `*COMMAND-SOURCES*` 注册表（`command-source.lisp`）：
+- **定义来源**问命令表外面的 `*COMMAND-SOURCES*` 注册表（`command-source.lisp`）：
   命令优先用它记的**顶层 `DEFINE-COMMAND` 形式**所在文件，再按「含 DEFINE 与符号名」找行
   （宏展开出来的 `DEFUN` 用 `sb-introspect` 会落到文件末尾附近，见
   `help-command-source-line` 的注释）；其它函数仍用 `sb-introspect` 的路径/字符偏移，
   字符偏移用 `help-line-at-character-offset` 换成行号；
-* **补全候选**来自所有命令表 + 本编辑器自己的包（包名以 `EIKONAL` 开头）里有函数/变量/
+- **补全候选**来自所有命令表 + 本编辑器自己的包（包名以 `EIKONAL` 开头）里有函数/变量/
   类/模式定义的符号。包限定名（`clim:draw-line*`）也能直接敲。
 
 `help-command-tables` 在运行时按名字找表，不按包内变量引用：帮助文件加载时
@@ -141,11 +141,11 @@ presentation 类型，所以类名 `help-link` 与 `DEFINE-PRESENTATION-TYPE HEL
 
 `help-table-bindings` 把一张 CLIM 命令表展开成叶子绑定：
 
-* 前缀子表递归进去，把 `C-x` 与 `C-f` 拼回 `C-x C-f`；
-* **子表不沿父表走**：`ENSURE-SUBTABLE` 给子表的默认父表是 global-table，沿下去会把全局键
+- 前缀子表递归进去，把 `C-x` 与 `C-f` 拼回 `C-x C-f`；
+- **子表不沿父表走**：`ENSURE-SUBTABLE` 给子表的默认父表是 global-table，沿下去会把全局键
   错拼成 `C-x C-…` 这种不存在的序列；
-* 顶层的继承按 `command-table-inherit-from` 走，用 `(表 . 前缀)` 去重防环；
-* 同一个序列从自己的表与父表各来一条时，保留先遍历到的那条（查找顺序靠前）。
+- 顶层的继承按 `command-table-inherit-from` 走，用 `(表 . 前缀)` 去重防环；
+- 同一个序列从自己的表与父表各来一条时，保留先遍历到的那条（查找顺序靠前）。
 
 `describe-key` 用 `READ-GESTURE` 逐键读，边读边按「精确命中 / 仍可能是前缀 / 完全没绑定」
 三态判断；C-g / Esc 取消。手势写法统一由 `HELP-GESTURE-STRING` 产生：
@@ -163,15 +163,15 @@ presentation 类型，所以类名 `help-link` 与 `DEFINE-PRESENTATION-TYPE HEL
 
 ## 7. 已知边界
 
-* 没有 Info 阅读器，`C-h i` 不绑；
-* 没有 `C-h e`（echo-area 消息历史）：迷你缓冲目前只有「当前一条消息」；
-* lossage 只记命令循环，不记迷你缓冲正文（见上）；
-* `C-h` 在**迷你缓冲的读行过程**里不打开帮助（`read-minibuffer-line` 只处理输入/补全/
+- 没有 Info 阅读器，`C-h i` 不绑；
+- 没有 `C-h e`（echo-area 消息历史）：迷你缓冲目前只有「当前一条消息」；
+- lossage 只记命令循环，不记迷你缓冲正文（见上）；
+- `C-h` 在**迷你缓冲的读行过程**里不打开帮助（`read-minibuffer-line` 只处理输入/补全/
   取消）；读完一行回到编辑区后照常可用；
-* 帮助链接是缓冲区装饰 + CLIM presentation，不是 Emacs 的 text properties；帮助缓冲区
+- 帮助链接是缓冲区装饰 + CLIM presentation，不是 Emacs 的 text properties；帮助缓冲区
   只读，所以链接坐标不会因为编辑漂移；
-* 源码行号依赖 SBCL `sb-introspect`；拿不到时只报文件名或「没有记录来源」，不假装知道。
-* **引用扫当前 image 已加载系统的源文件**（ASDF 组件）**加同级 checkout 的目录**
+- 源码行号依赖 SBCL `sb-introspect`；拿不到时只报文件名或「没有记录来源」，不假装知道。
+- **引用扫当前 image 已加载系统的源文件**（ASDF 组件）**加同级 checkout 的目录**
   （九个可安装包 + `eikonal.clim` + `eikonal.harness`）：`_reference/`、`dist/`、
   `_eikonal-fasl/` 和 `.git/` 不在内；一次最多 400 条（`*help-xref-limit*`）。
 
@@ -179,37 +179,37 @@ presentation 类型，所以类名 `help-link` 与 `DEFINE-PRESENTATION-TYPE HEL
 
 `xref.lisp` 是帮助来源数据的第二个消费者，不另建索引：
 
-* **数据**：`xref-definition` 复用 `help-symbol-source-info`（SBCL 的
+- **数据**：`xref-definition` 复用 `help-symbol-source-info`（SBCL 的
   `sb-introspect:find-definition-source`；命令走 `command-source` 注册表），返回
   `(VALUES 路径 偏移 行号)`。引用扫描与回跳栈的数据函数在 `xref-data.lisp`
   （从 `help-data.lisp` 拆出，ratchet 25 定义上限）。
-* **行号换算**：SBCL 的偏移是 UTF-8 **字节**（不是字符），而且落点常在前一个顶层
+- **行号换算**：SBCL 的偏移是 UTF-8 **字节**（不是字符），而且落点常在前一个顶层
   形式的末尾/注释块上。`help-line-at-character-offset` 按字节跳过空白与整行 `;` 注释，
   落到第一个代码字节再数换行——中文注释的文件才不会跳到 177 行。
-* **跳转**：`M-.`（`xref-find-definition`）打开文件并把光标放到那一行；复用
+- **跳转**：`M-.`（`xref-find-definition`）打开文件并把光标放到那一行；复用
   `help-open-source`，与帮助缓冲区里「定义于」链接是同一条路。
-* **引用（M-?）**：`help-xref-references` 扫**已加载系统的 ASDF 源文件 + 同级 checkout**
+- **引用（M-?）**：`help-xref-references` 扫**已加载系统的 ASDF 源文件 + 同级 checkout**
   （九个可安装包 + `eikonal.clim` + `eikonal.harness`，表在
   `*help-xref-sibling-repos*`；未加载的包也能查到），按符号 token 匹配
   （大小写不敏感、判边界；`api:editor-window` 这种限定名也算，token 字符集不含冒号），
   结果渲染成 `:xref` 主题页；每行是 `文件:行` 链接（`:source`），RET 跳到
   `help-open-source`。同级 checkout 当前约 2480 个 `.lisp`/`.asd`，扫描一次约 0.9s
   （文件表逐层遍历，不建索引；`**` 展开更慢，见 `help-xref-package-files`）。
-* **回跳（M-,）**：`help-open-source` 在跳之前把（缓冲区 行 列）压进
+- **回跳（M-,）**：`help-open-source` 在跳之前把（缓冲区 行 列）压进
   `*help-xref-position-stack*`（上限 64），所以 M-.、引用页 RET、帮助里的 `s` 都能
   原路返回；`xref-pop` 弹出并回位，空栈只 beep + 提示。
-* **边界**：只认当前 image 里加载过的定义；没加载的包/未编译的源码不在内。
+- **边界**：只认当前 image 里加载过的定义；没加载的包/未编译的源码不在内。
 
 ## 9. 审计
 
 `dev/audits/check-help.lisp` 在离屏 SDL 窗口里跑真命令循环，覆盖：
 
-* 纯函数：手势写法、按键扫描、符号解析、apropos 正则、源码行号；
-* 命令表：`C-h f/v/o/k/c/w/b/m/a/l` 与 `C-h C-h` / `C-h ?` 的绑定；
-* 真按键：`C-h f` 打开 `*Help*`、只读、help-mode、正文、CLIM 链接装饰、`TAB` 落点，
+- 纯函数：手势写法、按键扫描、符号解析、apropos 正则、源码行号；
+- 命令表：`C-h f/v/o/k/c/w/b/m/a/l` 与 `C-h C-h` / `C-h ?` 的绑定；
+- 真按键：`C-h f` 打开 `*Help*`、只读、help-mode、正文、CLIM 链接装饰、`TAB` 落点，
   `C-h k` 读 `C-x C-f`，`C-h b`/`C-h m`/`C-h a`/`C-h ?`，`C-h v`/`C-h o`/`C-h w`/
   `C-h l`/`C-h c`，`l`/`r` 历史，`q` 关闭；
-* 页面逻辑：沿链接换页不重跑整窗布局；`q` / `ESC` 都关闭帮助（即使有后退历史）；
+- 页面逻辑：沿链接换页不重跑整窗布局；`q` / `ESC` 都关闭帮助（即使有后退历史）；
   关闭时回到打开帮助前的缓冲区（不是第一块）；总览页的自身引用不是链接；
   `Shift+方向键` 扩选/收选区，换页清掉旧选区。
 

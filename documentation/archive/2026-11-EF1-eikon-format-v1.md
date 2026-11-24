@@ -130,7 +130,7 @@
 显示约定：
 
 | 场景 | 显示 |
-| --- | --- |
+| :--- | :--- |
 | 行内子表达式 | `?`（`:glyph`） |
 | 整段/顶层失败 | 源码（`:source` 或 `:block`） |
 | 纯文本投影、复制、导出 | `document-object-plain-text` = `source` |
@@ -159,8 +159,8 @@
   `kind` / `display`。
 - 新包 `eikonal.page`：定义在 `code/base/packages.lisp`，组件放在 `eikonal.base`
   系统内，不新建 ASDF 系统（避免与 base 的 conditions 成环）。header / registry /
-  checker / `eval-page-form` / 诊断都从这里导出，**不再往 `eikonal.base` 的 415 个
-  导出里加东西**。
+  checker / `eval-page-form` / 诊断都从这里导出，\*\*不再往 `eikonal.base` 的 415 个
+  导出里加东西\*\*。
 - 显示层：`code/gui/clim-esa/base/inline-object.lisp` 加 `draw-inline-object` 方法
   （`?` / 源码 / 代码块），`help`/`describe` 加一条说明；`document-object-plain-text`
   返回 `source`。
@@ -237,8 +237,8 @@
 
 ## 6. 风险
 
-- 缺符号名依赖 SBCL 的 `simple-condition-format-arguments`（`("MAKE-FORMULA"
-  "EIKONAL.MATH")`）；用 `#+sbcl` 包一层，非 SBCL 实现直接报错。本项目只支持 SBCL，
+- 缺符号名依赖 SBCL 的 `simple-condition-format-arguments`（\`("MAKE-FORMULA"
+  "EIKONAL.MATH")`）；用 `\#+sbcl\` 包一层，非 SBCL 实现直接报错。本项目只支持 SBCL，
   可以接受，但要在注释里写明这是实现相关接口。
 - 只给“本次建的空壳包”补符号：已存在的真包里缺符号必须重新 signal，否则
   `eikonal.math::internal` 这类内部符号会被洗成占位，白名单就漏了。

@@ -4,17 +4,17 @@
 
 > 目的：**只有一个人维护**的项目，换机器/重装系统是唯一一次「真的会丢东西」的时点。
 > 这份文档 + 两个脚本，把「从空环境到开窗」变成可重复、可计时、卡点可见的流程。
->
+> 
 > 判据（Q1-B3）：新窗口的 agent 照本文档 1 小时内能跑起来；需要人介入的卡点 ≤ 3，
 > 且每个都已在下面「已知卡点」里写清楚处理办法。
->
+> 
 > 时间：最近一次实测见 §6 的表（由 `dev/restore-drill.sh` 自动打印，不写「应该」）；
 > 汇总的实测表与未验证项在 [../dev/bootstrap.md](../dev/bootstrap.md)。
 
 ## 1. 两个脚本的分工
 
 | 脚本 | 验哪一层 | 怎么跑 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | `dev/bootstrap-container.sh` | 操作系统层：apt 依赖、镜像、**真·空机器** | `dev/bootstrap-container.sh`（挂工作区）/ `--clone`（从远端 clone） |
 | `dev/restore-drill.sh` | Lisp 层：干净 HOME、没有 `~/.quicklisp`、没有 `~/.eikonal.d`、从零下载依赖、从零编译、离屏冒烟 | `dev/restore-drill.sh` |
 
@@ -74,7 +74,7 @@ EIKONAL_RUN=0 ./run.sh      # 只构建、不开窗；看到 BUILD-OK 就是过�
 ## 5. 检查点（看到什么才算过）
 
 | 步骤 | 通过的样子 | 失败先看 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | 编译 | `=== BUILD-OK ===` 与 `=== CHAT-BACKEND-LOADED: harness (STANDARD) ===` | `dev/.cold-build.log` / `dev/.restore-drill.log` 里第一条 error |
 | 离屏冒烟 | `=== CHECK-ALL-OK ===` | `dev/audits/_failure-<名字>.log` |
 | 开窗 | 出现编辑器窗口、状态栏、默认目录是工作区根 | `dev/README.md` §1（窗口生命周期） |
@@ -87,7 +87,7 @@ EIKONAL_RUN=0 ./run.sh      # 只构建、不开窗；看到 BUILD-OK 就是过�
 `dev/.restore-drill.log`；下表是最近一次手工誊抄）：
 
 | 步骤 | 秒 | 备注 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | 依赖检查 | 见日志 | 缺依赖直接报卡点，不假装继续 |
 | 复制三个 checkout | 1 | 不含 `.git` 与 `_eikonal-fasl/` |
 | 干净 HOME 装 Quicklisp | 16 | 含 dist 下载；网络慢时这一步最久 |

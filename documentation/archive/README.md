@@ -3,7 +3,7 @@
 > 2026-11-03（2026-11-06 补 UD1/WB1/EV1/Q1 批次；2026-11-21 归档 DL1 并打包 batch2）。归档文档**只读**：保留当时的计划、判断与验收，不再随代码更新。
 > 需要当前状态时看 [../status.md](../status.md)、[../architecture.md](../architecture.md)；
 > 要领任务看 [../tasks/README.md](../tasks/README.md)。
->
+> 
 > 2026-11 起，旧计划优先打包：
 > [2026-11-archive-docs.tar.gz](2026-11-archive-docs.tar.gz)（T8/0.2.0/post-T9、
 > LF1/ED1/EC1、包迁移/富文本/smex 与 `tasks/DM1`）与
@@ -45,7 +45,7 @@
 > 指向单个 `.md` 的是本目录仍保留的可读文档。
 
 | 文档（压缩包内） | 当时是什么 | 归档原因 | 现行替代 |
-| --- | --- | --- | --- |
+| :--- | :--- | :--- | :--- |
 | `2026-10-plan-0.2.0.md` | 0.1.9 之后 0.2.0 的范围、波次与验收 | 0.2.0 已发布 | [../status.md](../status.md)、[../platform-roadmap.md](../platform-roadmap.md) |
 | `2026-10-T8-remove-legacy.md` | T8/M0 旧栈删除任务：清单、验收与踩坑 | T8 完成 | [releases/0.2.0.md](releases/0.2.0.md)、[../status.md](../status.md) §3.1 |
 | `2026-10-post-T9-backlog.md` | document-first 之后的缺口队列与建议顺序 | 大部分被 0.2.0 收掉；剩余以 status §3 为准 | [../status.md](../status.md) §3 |
@@ -70,7 +70,7 @@
 ## 单独归档的 2026-11 任务
 
 | 文档 | 当时是什么 | 归档原因 | 现行替代 |
-| --- | --- | --- | --- |
+| :--- | :--- | :--- | :--- |
 | [2026-11-GB1-gui-split.md](2026-11-GB1-gui-split.md) | GUI 拆分 P3：七个 feature 系统、`focus-target` CLOS、GUI 坐标收进 `document-surface-location`、所有代码文件 ≤500 行/≤25 定义、长函数/长文件切开 | 完成（2026-11-25；full 门禁、eikon 39/85/24、focus 15/15、`check-file-size` OK、`make docs`/`make internals` 绿） | [../architecture.md](../architecture.md)、[../status.md](../status.md)、[../tasks/LR1-lisp-review-backlog.md](../tasks/LR1-lisp-review-backlog.md)；LR1 队列清空 |
 | [2026-11-PB1-package-boundary.md](2026-11-PB1-package-boundary.md) | 包边界 P2：`eikonal.api` 收到 80 个协议/入口并去掉 GUI/chat、`eikonal.editor.api` 承接旧 383 面、base 拆成 core/buffer/storage/mode/page/file-io、GUI 前缀清零、`::` 预算 | 完成（2026-11-24；full 门禁、API 34/34、九个包测试、`make docs`/`make internals` 全绿） | [../architecture.md](../architecture.md)、[../status.md](../status.md)、[../tasks/LR1-lisp-review-backlog.md](../tasks/LR1-lisp-review-backlog.md)；下一项 GB1 |
 | [2026-11-DI1-document-invariants.md](2026-11-DI1-document-invariants.md) | document 不变量 P4：strict 模式的结构/行索引检查、10k 步随机编辑 fuzz、undo 后 revision 单调 | 完成（2026-11-24；`check-document-invariants` 7/7、10k 步 0 违反、full 门禁与 `make docs` 绿；不是门禁） | [../document-model.md](../document-model.md)、[../status.md](../status.md)、[../tasks/LR1-lisp-review-backlog.md](../tasks/LR1-lisp-review-backlog.md) |
@@ -116,13 +116,13 @@
 document-first 迁移的索引与压缩包仍单独保留：
 
 | 文档 | 内容 | 现行替代 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | [2026-10-document-migration.md](2026-10-document-migration.md) | T1–T9b / D1 的任务与总规划索引 | [../architecture.md](../architecture.md)、[../status.md](../status.md) |
 
 ## 决定、设计笔记与保留理由
 
 | 文档 | 当时是什么 | 归档原因 | 现行替代 |
-| --- | --- | --- | --- |
+| :--- | :--- | :--- | :--- |
 | [decisions.md](decisions.md) | 删除 / 停止 / 暂缓的决定记录（C4）：日期、为什么、在哪取回或复查 | 只读决定记录；能力事实不在这里 | [../engineering-roadmap.md](../engineering-roadmap.md) C1/C4、[../status.md](../status.md) |
 | [2026-11-G3s-incremental-spike.md](2026-11-archive-batch2.tar.gz) | Q2-A2：CLIM 增量重画的调用点、耗时对比与「CLIM 省不了什么」的实测 | G3 于 2026-11-11 暂停，spike 作为当时的判断依据归档 | [../editing-roadmap.md](../editing-roadmap.md) G3s / G3 |
 | [2026-11-G5-agent-presentation-notes.md](2026-11-archive-batch2.tar.gz) | G5 剩余部分：agent 结果里可点 presentation 的三个方向与代价 | 只做到设计笔记，未实施；G5 仍按 editing-roadmap 排期 | [../editing-roadmap.md](../editing-roadmap.md) G5 |
@@ -136,7 +136,7 @@ document-first 迁移的索引与压缩包仍单独保留：
 [../../CHANGELOG.md](../../CHANGELOG.md) 为准。
 
 | 文档（压缩包内） | 当时是什么 | 归档原因 | 现行替代 |
-| --- | --- | --- | --- |
+| :--- | :--- | :--- | :--- |
 | [eikonal-review-2026-11-15.md](2026-11-archive-reviews.tar.gz) | 代码审查（HEAD `e0a76aa5`）：架构/门禁基线；指出 `check-chat-list.lisp` 多余右括号导致门禁红 | 问题已修，报告只读 | [../../CHANGELOG.md](../../CHANGELOG.md)「全量审查修复」、[../status.md](../status.md) |
 | [eikonal-review-2026-11-15-round2.md](2026-11-archive-reviews.tar.gz) | 第二轮审计（HEAD `fa724035`）：输入事务/回滚、`C-x l` 挂起等 | 修复已合入 | [../../CHANGELOG.md](../../CHANGELOG.md)「第二轮审查修复」 |
 | [eikonal-review-2026-11-16-full.md](2026-11-archive-reviews.tar.gz) | 全量审查（HEAD `ac8da148`，143/143）：代码、文档与门禁 | 只读 | [../status.md](../status.md) |

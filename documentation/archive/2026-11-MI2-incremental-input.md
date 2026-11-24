@@ -35,7 +35,7 @@
 ## 3. 待修 bug（2026-11-24 探针）
 
 | 输入 | 旧行为 | 目标 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | `a+b^` → `2` | `(SUP (+ A B) EMPTY)` → `(+ A (SUP B 2))` | `(+ A (SUP B (EMPTY)))` → `(+ A (SUP B 2))` |
 | `a+b*` → `c` | `(* (+ A B) EMPTY)` → `(+ A (* B C))` | `(+ A (* B (EMPTY)))` → `(+ A (* B C))` |
 | `a+b/` → `c` | `(FRAC (+ A B) EMPTY)` → `(+ A (FRAC B C))` | `(+ A (FRAC B (EMPTY)))` → `(+ A (FRAC B C))` |

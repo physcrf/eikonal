@@ -2,7 +2,7 @@
 
 > 状态：**completed（P0–P2）**，2026-11-23 归档。接续
 > [CP1](../archive/2026-11-CP1-clim-presentation.md) 的 P2；P3 折叠拆到后续 CP2b。
->
+> 
 > 依据：CP1 已把节点 → presentation 的 handle/kind/record 与 accept 路径做完；
 > 本任务给 heading/list-item/code-block/quote/link 类型化，并把结构编辑命令接到
 > M-x、键位与 translator。P3 公式（CP3）不在本任务。

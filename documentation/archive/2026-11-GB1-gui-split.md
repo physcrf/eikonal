@@ -80,7 +80,7 @@ document 层的 line+column ↔ offset 仍是 `eikonal.document`/`eikonal.buffer
 
 - `python3 tools/check-file-size.py` → **OK（384 个文件，9 条 allowlist）**。
 - 普通代码文件全部 ≤500 行、≤25 个列 0 定义。
-- 两个 defpackage 导出表仍 >500 行（不能按函数拆）；它们作为已知例外进入
+- 两个 defpackage 导出表仍 \>500 行（不能按函数拆）；它们作为已知例外进入
   allowlist，检查器只允许这两个 `*packages.lisp` 新增，其它文件仍只减不增。
 
 ### 4.5 验证
@@ -103,11 +103,11 @@ document 层的 line+column ↔ offset 仍是 `eikonal.document`/`eikonal.buffer
   `chat-surface-support`、`document-structure-actions`、`document-surface-commands`
   各自拆到 ≤25 个列 0 定义；`check-file-size.py` 现在 **OK**（384 个文件，
   9 条 allowlist）。
-- 两个 defpackage 导出表仍 >500 行，作为已知例外加入 allowlist；检查器只允许
+- 两个 defpackage 导出表仍 \>500 行，作为已知例外加入 allowlist；检查器只允许
   `*packages.lisp` 的这类新增条目，其它文件仍只减不增。
 - `code/chat/store.lisp` 626 行拆成写/保存（454）与读取/迁移（174）。
 - `code/typesetting/engine.lisp` 559 行拆成块/表格/行（453）与 text box/缓存（107）。
-- 现在 `code/**.lisp` 只有两个 defpackage 导出表仍 >500（无法按函数拆，作为
+- 现在 `code/**.lisp` 只有两个 defpackage 导出表仍 \>500（无法按函数拆，作为
   GB1 的已知例外）；其余文件全部 ≤500 行。
 - `help-topics.lisp` 521 行拆成 topic 渲染（403）与模式匹配/apropos（120）。
 - `help-buffer-commands.lisp` 514 行拆成链接/历史（292）与日志/document（224）。

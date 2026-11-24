@@ -25,7 +25,7 @@ buffer→document 的适配层。
 「唯一」指语义，不指物理存储：
 
 | 层 | 拥有 | 不拥有 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | document | 节点、位置、区间、注解、片段、事务、撤销 | 光标/滚动/折叠 |
 | text-buffer backend | document 节点即正文 + 行索引 + 文件元数据（当前唯一缓冲存储） | 第二套属性/撤销语义 |
 | tree backend | 节点即存储（`.md` / `.eikon`） | view state |
@@ -73,7 +73,7 @@ buffer→document 的适配层。
 逐条钉住；`check-command-layer` 的 T7 管 raw item 写的静态白名单。
 
 | 旁路 | 在哪 | 分类 | 审计断言 |
-| --- | --- | --- | --- |
+| :--- | :--- | :--- | :--- |
 | 派生缓冲区重建 | `code/base/derived-buffer.lisp` | 派生视图（`with-undo-suppressed`） | T7 白名单 + 显式关撤销 |
 | 跨 document 写（命令事务开在 A、命令改 B） | `document-insert` / `-delete` | **永久边界**：直接 `document-transaction-error` | B 的正文与 revision 都不动 |
 | 直接编辑（不在命令里） | `document-insert` 的兜底 | 允许：自己开事务 | 留且只留一条撤销条目 |
@@ -91,7 +91,7 @@ buffer→document 的适配层。
 raw 写」升级成「静态扫 + 运行时逐条数事务」。
 
 | # | 写路径 | 入口 | 是否事务 | 运行时断言 |
-| --- | --- | --- | --- | --- |
+| :--- | :--- | :--- | :--- | :--- |
 | 1 | 命令内的编辑 | `session-edit` / `call-with-document-command-transaction` | 是（一条命令一个事务、一个撤销条目） | `check-document-bypass` / `check-session-undo`：revision +1、undo +1、通知 1 次 |
 | 2 | 命令外直接写 | `document-insert` / `-delete` / `-replace` | 是（自己开事务） | 同上 |
 | 3 | 注解写入 | `document-add-annotation` / `document-clear-annotations` | 是 | 同上（`simple-document` 上 revision 也 +1） |
@@ -103,7 +103,7 @@ raw 写」升级成「静态扫 + 运行时逐条数事务」。
 **例外白名单**（只减不增，`check-command-layer` 的 T7 `*t7-write-whitelist*` 是唯一来源）：
 
 | 文件 | 上限 | 为什么 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | `code/base/derived-buffer.lisp` | 4 | 派生 transcript 重建：撤销被显式关掉，不是用户正文；C2 收成一处显式 API |
 | `code/base/document-cursor-edit.lisp` | — | text-document 的 text.editing 方法定义；扫描器按方法名命中，显式登记 |
 
@@ -123,8 +123,8 @@ object-edit；换节点只保留给 presentation replace / `formula-replace-in-d
 
 只有一种存储语义（document 节点树），两个落地类型：
 
-- `text-document` / `text-buffer`：行级节点 + 增量 line-start 索引；**位置可以落在
-  text-run 内部**（光标就在那里），行内位置翻译成行编辑；纯文本写出按行补换行。
+- `text-document` / `text-buffer`：行级节点 + 增量 line-start 索引；\*\*位置可以落在
+  text-run 内部\*\*（光标就在那里），行内位置翻译成行编辑；纯文本写出按行补换行。
 - `simple-document` / tree document：块与行内对象都是节点；`.md` / `.eikon` 用它。
   位置可以落在 `text-run` 内部（与 text-buffer 同一份契约）：编辑层把 run 拆成
   prefix/suffix 再替换，并按 run 内规则重映射注解（见 `simple-document-edit.lisp` 的
@@ -151,7 +151,7 @@ DS1 P1 的双 backend conformance 审计已在 P4 删除——没有第二个后
 > 两处的 P 编号不要混用。
 
 | 阶段 | 工作 | 状态 | 出口 |
-| --- | --- | --- | --- |
+| :--- | :--- | :--- | :--- |
 | **P0** | 契约 + 写路径审计 + 基线 | ✅ 2026-11-02 | `check-document-write-paths` 进 `make audit`，0 个无白名单写（该审计后并入 `check-document-bypass`） |
 | **P1** | 关闭事务外写路径 / 确认派生 buffer 的定位 | ✅ 2026-11-02 | transcript 归为派生只读 view；0 个未声明写；命令事务由 `check-session-undo` 覆盖 |
 | **P2** | 单一属性权威 | ✅ 2026-11-02 | buffer 的 decoration 是 annotation 存储；text-run 不重复存属性；Markdown 行级 decoration 是从文本派生的 cache |
@@ -185,14 +185,14 @@ P4 收尾时删掉了 `code/base/undo.lisp`（旧撤销组、回放、第二套�
 - **软换行是行粒度（永久边界）**：每个源码行投影成 line-break 节点，
   `typeset` 按硬换行分段；Markdown 的软换行不做成语义节点。裁决：**不实现** document
   position 级软换行（那是另立任务的大工程），把「一行 = 一个节点」写成永久边界。
-  推论：`C-a`/`C-e`/`↑`/`↓`/isearch` 这些按行工作的命令**不许**把「可视行」当成
+  推论：`C-a`/`C-e`/`↑`/`↓`/isearch\` 这些按行工作的命令**不许**把「可视行」当成
   document 不变量；要软换行请走 surface 的视觉行映射，不要往 document 里塞
   soft-break 节点。审计：`dev/audits/check-document-bypass.lisp` 断言 400 字符的
   一行仍是一个节点，并核对本节仍写着「永久边界」。
 - 不做 CRDT / 协同编辑。
 - 不做跨缓冲区原子编辑。
-- ~~不做「没有 conformance、没有基准」的大爆炸切换：G1 之前不开 G2，G2 之前不删
-  Cluffer。~~（DS1 的过程约束，已按 §6.1 执行完毕；2026-11-10 P4 删除了 Cluffer。）
+- \~\~不做「没有 conformance、没有基准」的大爆炸切换：G1 之前不开 G2，G2 之前不删
+  Cluffer。\~\~（DS1 的过程约束，已按 §6.1 执行完毕；2026-11-10 P4 删除了 Cluffer。）
 
 已撤销的非目标：
 
@@ -210,7 +210,7 @@ cluffer 只装扁平 item（字符、换行、`inline-object`）；表格/列表
 inline-object，block 直接拒绝；光标进表格走 document 的 path 位置，不是 cluffer
 item。也就是说「cluffer 统一对象序列 + 光标进任意容器」从未存在，双 backend 实际是
 两套坐标：`(line,column)` 与 `(path . offset)`。保留 Cluffer 的代价是 3,476 行存储
-+ 76 行 stealth mixin + adapter 的 block 拒绝 + 两处 raw 写白名单 +
+- 76 行 stealth mixin + adapter 的 block 拒绝 + 两处 raw 写白名单 +
 completion/isearch/platform 的长期特判（P0 盘点见 DS1 §6.1，2026-11-09 实测活代码
 仍有 239 处 `cluffer:`、26 处 `buf:`、66 处 `edit:point`）。
 

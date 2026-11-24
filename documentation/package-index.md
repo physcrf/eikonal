@@ -9,7 +9,7 @@
 [archive/2026-11-LM1-lisp-mode.md](archive/2026-11-LM1-lisp-mode.md)。
 
 | 包 | 目录 | 版本 | API | 系统 | 入口系统 | 模式 | 文件类型 | 说明 |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | markdown | eikonal.markdown | 0.8.0 | 13 | eikonal.markdown | eikonal.markdown | markdown-mode | md, markdown, mdown, mkd | Markdown 主模式：标题、引用、列表、围栏、表格结构编辑与链接 |
 | math | eikonal.math | 0.8.0 | 13 | eikonal.math | eikonal.math | – | – | TeX 数学排版：公式对象与结构编辑 |
 | image | eikonal.image | 0.8.0 | 13 | eikonal.image | eikonal.image | – | – | 图片对象：按路径延迟解码，缺图占位，SVG/APNG |

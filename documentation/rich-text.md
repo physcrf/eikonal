@@ -8,8 +8,8 @@
 
 ## 0. 一句话
 
-**缓冲区是字符（或任意对象）的序列，属性活在缓冲区旁边（decorations）；显示层把每行
-切成 segment，必要时折成多个显示行（row），逐段实测。** 框架不知道什么是 LaTeX，
+\*\*缓冲区是字符（或任意对象）的序列，属性活在缓冲区旁边（decorations）；显示层把每行
+切成 segment，必要时折成多个显示行（row），逐段实测。\*\* 框架不知道什么是 LaTeX，
 也不知道什么是 PNG：想放进行里，只要实现三个方法。
 
 ```
@@ -83,7 +83,7 @@ text-buffer / document  一行 = 节点序列（节点可以是字符 run、断�
 ## 3. 扩展点
 
 | 想做 | 实现 |
-| --- | --- |
+| :--- | :--- |
 | 给一段文字加样式/颜色/底色 | `add-decoration`（`:text-style` / `:ink` / `:background-ink`） |
 | 让一段文字可点/可 describe | decoration 加 `:presentation`，或用 `present-text-span` |
 | 行内嵌一个对象 | 对象实现 `inline-object-p`、`inline-object-metrics`、`draw-inline-object` |

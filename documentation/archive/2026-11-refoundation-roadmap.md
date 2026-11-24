@@ -8,7 +8,7 @@
 > 能力事实仍归 [status.md](../status.md)，工作台阶段仍归 [platform-roadmap.md](../platform-roadmap.md)（已降级），
 > 编辑面骨架仍归 [roadmap.md](../roadmap.md)。本文是跨仓（`eikonal` + `eikonal.harness`）
 > 的再奠基线：不改 P0–P4，不替代 UD1，也不新增任务文件。
->
+> 
 > 数字是 2026-11-05 对当前 checkout 的静态统计，只用于说明量级；权威值以脚本输出为准。
 > **2026-11-06 更新**：UD1 Stage 0–5 已收口，内容/位置两条主干与 Cut 1 的 1a/1b/1c
 > 已完成；§1 的盘点保留建立时的形状，Cut 表按 2026-11-06 标注完成度。
@@ -24,9 +24,9 @@
 
 ## 0. 一句话
 
-**eikonal 把内容、控制、验证三条语义主干收到各一套；harness 在同一条时间轴上从
+\*\*eikonal 把内容、控制、验证三条语义主干收到各一套；harness 在同一条时间轴上从
 “移植 dsh 的插件”转向“用 Lisp 写插件”。两者共享 capability / outcome 词汇，不共享
-实现。**
+实现。\*\*
 
 ## 1. 为什么现在做
 
@@ -36,7 +36,7 @@
 现在的形状不是“某个模块写得不好”，而是四套表示、四条入口、两套验证同时在跑：
 
 | 层 | 现状 | 后果 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | 内容 | buffer + blocks + tree + 聊天摊平 | 每加一个消费方就多一套表示；UD1 只能先统一顶层 |
 | 位置 | line/column、index/offset、message index、path | 转换函数散在 adapter/布局/聊天里，bug 落在“差一个偏移” |
 | 命令 | CLIM command、`platform-call-command`、`editor-edit`、直接函数 | undo 组、审批、agent 可见性各走各的 |
@@ -69,7 +69,7 @@ Q1 已经把“验证”补了一半；本文接的是剩下的一半：**内容
 ### 3.1 要删的东西
 
 | 删除对象 | 现状 | 替换 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | `document-adapter.lisp` 的投影层 | 约 575 行；255 处 Cluffer 引用 / 34 个文件 | 树直接拥有 text-run；Cluffer 整体删除（DS1 P4，2026-11-10） |
 | `markdown-document` 的 `blocks` + `source` | `eikonal.markdown/markdown-nodes.lisp`，两份真相 | 节点树 + raw span codec |
 | 聊天摊平 + painter 反推块 | `message-node-session.lisp` + `chat-presentation.lisp` | block 节点直接投影 |
@@ -83,7 +83,7 @@ Q1 已经把“验证”补了一半；本文接的是剩下的一半：**内容
 ### 3.2 Cut 0–5
 
 | Cut | 目标 | 关键动作 | 出口判据 | 删除预算 | 窗口 |
-| --- | --- | --- | --- | --- | --- |
+| :--- | :--- | :--- | :--- | :--- | :--- |
 | **0** | 测绘与冻结 | 写路径、位置转换、命令入口、注册表、API 清单各一张表；每个核心文件归属到 cut | 每张表有数字和 owner；删除清单确定 | 0 | 1–2 |
 | **1** | 一棵树 | 1a path position ✅；1b tree-only Markdown + raw span ✅；1c 聊天 block ✅；1d line view 只读 ✅（2026-11-06 W2） | UD1 G1 往返逐字节、G2 无双真相 ✅；路径属性测试 ✅；聊天不再反推块 ✅ | ≥ 2000 行（1a–1c 已交付） | 12–18 |
 | **2** | 一条命令路径（已收口，W3） | `command-outcome` + `execute-command` 包住现有命令；5 条 restart；CLIM adapter 接同一执行器 | 键盘/agent/脚本同一条路径；5 条失败可恢复；`check-restarts` | 删 frame 伪造与重复包装 | 8–12 |
@@ -128,14 +128,14 @@ Cut 3 分三小步：**3a 门禁数据**（contract map / `--changed` / `gate-re
 - `gate-report.sexp`：每个审计的 `:name/:exit/:duration/:checks/:failures`；
 - `defaudit`：新审计用宏写，旧审计保留 shell 入口，逐步迁移；
 - **fork 实验**：加载一次，`sb-posix:fork` 每个审计一个子进程，拿 copy-on-write 隔离。如果 CLIM/线程 fork 不安全，就退回“按子系统分组，一组一个进程”。
-  2026-11-10 先试了更保守的「预加载 core + `--core` 启动」：收益只有 ~8s/全量，
+  2026-11-10 先试了更保守的「预加载 core + `--core` 启动」：收益只有 \~8s/全量，
   且 SDL2 的 C 侧状态不能跨 `save-lisp-and-die` 复用（开窗口的审计 memory fault），
   已回退；fork 仍未验证。
 
 **3a 第一片已落地（2026-11-06）**：`dev/audits/manifest.sexp` 映射 10 条承重审计
 （其余自动算未映射），`dev/check-all.sh --changed` 按 `git diff` 选审计、
-未映射回落 `--full`，每次门禁写 `dev/gate-report.sexp`（`name/exit/duration/checks/
-failures`）；`check-audit-contract` 保证 README / groups / manifest 与门禁注册表一致。实测：只改文档
+未映射回落 `--full`，每次门禁写 `dev/gate-report.sexp`（\`name/exit/duration/checks/
+failures`）；`check-audit-contract\` 保证 README / groups / manifest 与门禁注册表一致。实测：只改文档
 10s / 0 审计，`code/document/` 4 条 26s，回落全量 124 个 9m38s（2026-11-06，热缓存）。
 3c（生成 API）已落地（2026-11-07）：`code/api/api-manifest.sexp` 成为导出面的唯一手写来源，
 `tools/api-manifest.py --write` 重写 `packages.lisp` 的 `:export`，结构门禁跑 `--check`，
@@ -154,7 +154,7 @@ failures`）；`check-audit-contract` 保证 README / groups / manifest 与门�
 > `:reasoning-end` / `:answer-end`，实时正文改为日志的投影缓存，两个 `%LIVE-*`
 > 槽与两把锁删掉；审计 `check-chat-log` 24 项（含 8 线程 × 50 条并发压测）。
 > 工具调用 / 审批 / document-edit 仍走原路径，是后续切片。
->
+> 
 > **收口判断（2026-11-07）**：聊天层里工具结果、审批卡片本来就以 `:message` 事件
 > 进入会话（`chat-message` 的 `:kind` 区分），所以日志已经覆盖它们；`document-edit`
 > 不是聊天事件，归 document 事务层。消息链、实时正文、落盘恢复都从同一条日志投影，
@@ -206,8 +206,8 @@ host/UI 边界做 codec。**2026-11-07 已部分落地**：`settings` 的 `defco
 
 ### 4.2 插件生命周期：Cordis → ASDF + scope
 
-保留 `context` / `service` 这两个概念——它们本来就是 CLOS 对象。删掉的是 **fiber /
-epoch / proxy / 事件循环模拟**。删掉之后的替代（线程归属、scope 的 disposer 逆序、协作式
+保留 `context` / `service` 这两个概念——它们本来就是 CLOS 对象。删掉的是 \*\*fiber /
+epoch / proxy / 事件循环模拟\*\*。删掉之后的替代（线程归属、scope 的 disposer 逆序、协作式
 取消）见 harness 仓
 [`plugin-lifecycle-concurrency.md`](../../../eikonal.harness/docs/plugin-lifecycle-concurrency.md)：
 
@@ -234,7 +234,7 @@ ASDF 是天然的插件加载器：插件就是一个 system，`asdf:load-system
 > [`lispification-status.md`](../../../eikonal.harness/docs/lispification-status.md)。
 
 | 类别 | 典型模块 | 处理 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | **Keep** | `llm/*`、`fs/*`、`sandbox/*`、`mcp/*`、`ptc-runtime/*`、`sdk/*` 的 wire 层 | 能力实现，保留；只在边界加 codec |
 | **Wrap** | `cordis`、`core/tools`、`core/session`、`core/agent-loop`、`boot` | 保留公共 API，内部逐步换 Lisp 协议 |
 | **Rewrite** | `define-tool`、`define-plugin`、`define-event`、`defconfig`、condition/restart | 插件 SDK，必须 Lisp 原生 |
@@ -250,7 +250,7 @@ ASDF 是天然的插件加载器：插件就是一个 system，`asdf:load-system
 > 六片均已收口（2026-11-07）；下表保留为切片定义，收尾评估与剩余顺序见 §4.6。
 
 | 切片 | 内容 | 出口 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | 1. tools | `define-tool` 宏 + `tool`/`args` 类 + `execute-tool` + schema 投影；先迁 `bash` / `read_file` / `web_fetch` | 工具套件仍绿；工具体不再读 plist |
 | 2. events | 5 个核心事件类 + `handle-event` + JSON codec；迁 agent loop 的 listener | 会话回放逐字节一致 |
 | 3. messages | 消息类 + provider 编解码；先迁 DeepSeek | 流式事件类型化 |
@@ -291,7 +291,7 @@ ASDF 是天然的插件加载器：插件就是一个 system，`asdf:load-system
 **P0：读者安全与门禁（1–2 天，先做）**
 
 | # | 问题 | 证据 | 出口 |
-| --- | --- | --- | --- |
+| :--- | :--- | :--- | :--- |
 | P0-1 | docstring 被未转义的 `"` 截断，后半段变成代码 | `core/agent/src/dispatch.lisp:141` 的 `assemble-context-for` 在 `("first turn",` 处闭合，`(documentation …)` 只剩 359 字符；`experimental/auto-review/src/classification.lisp:67` 同型。SBCL 把死代码删了才没炸 | docstring 禁止裸 `"`（用 `\"` 或 `~s`）；加 lint；5 处修好（实际扫描） |
 | P0-2 | 编译警告不是门禁 | 全伞加载 12 个 WARNING（含第三方库）；项目代码至少 3 处：`%optional-service` 未定义（`experimental/tool-terminal/src/tools.lisp:397`）、`+empty-object+` 未绑定（`experimental/auto-review/src/assembly.lisp:29`）、`+default-max-instruction-bytes+` 先用后定义（`mcp/mcp-client/src/config.lisp:67`） | CI 里项目代码 `warning` → `error`；第三方警告按包白名单；或 warning 数量棘轮只降不升 |
 | P0-3 | 死文件与重复定义 | `experimental/auto-review/src/review.lisp`、`schedule/tool-schedule/src/validate.lisp` 不在任何 `.asd`；前者复制了 7 个与 `classification` / `decision` 同名的函数 | 删除；`tools/` 加一条「`src/*.lisp` 必须被某个 `.asd` 引用」的检查 |
@@ -313,7 +313,7 @@ ASDF 是天然的插件加载器：插件就是一个 system，`asdf:load-system
   `cordis`）、`+empty-object+`（auto-review 从 `util.json` 导入）、
   `+default-max-instruction-bytes+`（移到先加载的 `config.lisp`）。新增
   [`tools/check-warnings.lisp`](../../../eikonal.harness/tools/check-warnings.lisp)
-  + `check-warnings.sh`：从空缓存构建两把伞，按 `*compile-file-truename*`
+  - `check-warnings.sh`：从空缓存构建两把伞，按 `*compile-file-truename*`
   归因；项目 `WARNING` 为 0 才通过，第三方按目录白名单忽略。项目
   `style-warning` 不单独判死，而是由
   [`tools/warning-budget.sexp`](../../../eikonal.harness/tools/warning-budget.sexp)
@@ -405,7 +405,7 @@ ASDF 是天然的插件加载器：插件就是一个 system，`asdf:load-system
 **顺序与判据**
 
 | 阶段 | 内容 | 出口 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | P0（1–2 天） | 上述 4 项 | 项目代码 0 warning；`run-tests.sh` 全绿；死文件清零 |
 | P1 | 事件数据对象化 | 5 个核心事件的 `(getf (event-data …))` 为 0；回放逐字节一致 |
 | P1 | 生产 restart | 至少 1 条 restart 有生产 handler，且 eikonal 审计覆盖 |
@@ -459,7 +459,7 @@ harness 的 tool result 与 eikonal 的 command outcome 用同一个形状（con
 ## 6. 顺序与依赖
 
 | 阶段 | eikonal | harness | 出口 |
-| --- | --- | --- | --- |
+| :--- | :--- | :--- | :--- |
 | 0 | Cut 0 测绘 + Cut 3a 门禁 | baseline + inventory + 四桶 | 两张表；`--changed` 可用 |
 | 1 | Cut 1a/1b | tools slice | 路径位置 + 工具类型化 |
 | 2 | Cut 1c/1d + Cut 2 | events/messages slice | 无双真相 + outcome/restart |

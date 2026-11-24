@@ -7,8 +7,8 @@
 
 ## 0. 一句话
 
-**模式名 = 类名 = 变量名。类给行为，实例给身份，state 给每缓冲区数据，registry 给管理，
-priority 给确定的组合顺序。**
+\*\*模式名 = 类名 = 变量名。类给行为，实例给身份，state 给每缓冲区数据，registry 给管理，
+priority 给确定的组合顺序。\*\*
 
 ## 1. 对象模型：一个名字，三个命名空间
 
@@ -22,7 +22,7 @@ priority 给确定的组合顺序。**
 ```
 
 | 东西 | 负责 | 谁读它 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | 类 | `defmethod` 特化、额外槽、类型判断 | 方法分派、`describe-mode` |
 | 实例 | 注册表键、缓冲区里的指针、文件类型关联 | `find-mode`、`set-buffer-mode` |
 | 类符号 | 父模式的超类 | `defclass` |
@@ -41,7 +41,7 @@ priority 给确定的组合顺序。**
 ```
 
 | 选项 | 默认 | 说明 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | `:parent` | nil | 父模式；字面符号时同时是生成的类的超类，表达式时只继承变量 |
 | `:description` | nil | 给人看的长名 |
 | `:priority` | 0 | 同类模式内的顺序，越大越靠前 |
@@ -68,8 +68,8 @@ priority 给确定的组合顺序。**
 ### 2.1 目标展开
 
 `define-mode` 先 `defclass`，再建实例、`register-mode`、安装 `:keys`，最后跑 body。
-`:keys` 没给 `:command-table` 时在宏展开期报错。登记时只做一处检查：**同名模式来自
-另一个文件**时警告（`register-mode`，见 `code/mode/mode.lisp`）；`:state-class` 的类型
+`:keys` 没给 `:command-table` 时在宏展开期报错。登记时只做一处检查：\*\*同名模式来自
+另一个文件\*\*时警告（`register-mode`，见 `code/mode/mode.lisp`）；`:state-class` 的类型
 与重名没有额外校验。
 
 ## 3. 每缓冲区状态
@@ -91,7 +91,7 @@ mode 同时声明它的 document 允许什么。能力用关键字集合
 surface 由 document 层统一提供，不再有视图工厂。
 
 | 泛型 | 默认 | 说明 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | `mode-document-capabilities` | `(:text.edit :selection :copy)` | 允许的能力集合 |
 | `mode-document-editable-p` | `T` | 只读面板特化成 `NIL` |
 | `mode-parse-document` | 纯文本 → text-run + line-break | codec |
@@ -191,15 +191,15 @@ surface 并摘掉原来的主窗格。
 **只读面板（Phase G）**：`read-only-document-mode` 声明
 `(:document.read-only :selection :copy)`、不可编辑；`open-read-only-document-session`
 把 document 以 `:tree` backend 开在 document surface 里。主题列表、帮助 document 视图、包列表 document 视图已迁移；帮助有专用
-`help-document-table`（Tab/Return/l/r），包列表默认入口走 `package-document-table`（行级标记仍作用于同一个 *Packages*
+`help-document-table`（Tab/Return/l/r），包列表默认入口走 `package-document-table`（行级标记仍作用于同一个 _Packages_
 缓冲区），旧行视图保留为 `PACKAGE-MENU-SHOW-LINE` fallback。聊天 document 视图也改成只读 session，builder 每 0.5 秒重建（流式消息能长出来）；
 主聊天面板从第一帧就是 document surface；旧的切换用户命令与旧自绘窗格都已删除。
 
 ## 4. 组合规则
 
 - **只有一份活动模式表**：major 一个，minor 任意多个，global minor 对所有缓冲区生效。
-- 顺序由 `ORDER-MODES` 决定：priority 降序，同分按定义序，再同按名字；**不依赖用户
-  开启顺序**。两个 minor 抢同一个键时，谁赢是可复现的。
+- 顺序由 `ORDER-MODES` 决定：priority 降序，同分按定义序，再同按名字；\*\*不依赖用户
+  开启顺序\*\*。两个 minor 抢同一个键时，谁赢是可复现的。
 - 命令表叠加：局部 minor → major → global minor → 全局表 → 调用方默认值。
 - global minor 的开关会让所有缓冲区的命令表缓存失效（`*command-table-generation*`），
   不需要维护「所有缓冲区」的表。

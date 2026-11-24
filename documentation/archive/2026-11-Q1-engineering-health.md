@@ -22,7 +22,7 @@
 在防回归上很强，但最近的真实缺陷几乎都是用户肉眼先发现的：
 
 | 观察 | 事实 | 出处 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | 审计多，发现力弱 | 111 个 `check-*.lisp`，`--full` 跑 106 个；最近的 CHANGELOG 条目几乎全是「用户报」的 UI bug | `dev/audits/`、[CHANGELOG](../../CHANGELOG.md) |
 | 评测饱和 | Tier B core 45/45，加难集 hard 7/7，对 deepseek-flash 无区分度 | [EV1](2026-11-archive-batch2.tar.gz) §1.5 |
 | 两条架构缝 | 软换行仍是 Cluffer 行粒度；直接编辑/跨缓冲区仍绕过 document 事务 | [status.md](../status.md) §3.1 |
@@ -51,7 +51,7 @@ Q1 只解决后者；前者（安全、API）另立任务。
 目标：把「验证作者已知的不变量」扩成「能撞出未知问题」，且不把门禁拖成半小时。
 
 | 项 | 做什么 | 产出 | 验收 |
-| --- | --- | --- | --- |
+| :--- | :--- | :--- | :--- |
 | A1 | 审计盘点：抽样 20 个代表性审计，按「不变量 / 投影 / 像素 / 行为回放」四类打标，挑出只断言「符号存在、文本存在」的 | 本任务 §7 的清单 + 升级候选 ≥ 10 个 | 每个候选给出行为级替代方案 |
 | A2 | 变异自检：`dev/mutation-check.sh` 在 `git worktree` 副本里注入已知 bug，跑对应 `--only` 审计，要求变红 | `dev/mutation-check.sh`、`dev/audits/mutation-seeds.sexp` | 20 个种子 ≥ 90% 变红；不变红的回到 A1 补断言 |
 | A3 | document 事务属性测试：随机 insert/delete/replace 序列 + undo/redo，固定 seed | `dev/audits/check-document-properties.lisp` | 5 条不变量；1 个故意破坏的实现能被抓住；1000 序列 < 60s |
@@ -72,7 +72,7 @@ Q1 只解决后者；前者（安全、API）另立任务。
 ### Q1-B 冷启动与连续性（P0，约 4.5 窗口）
 
 | 项 | 做什么 | 产出 | 验收 |
-| --- | --- | --- | --- |
+| :--- | :--- | :--- | :--- |
 | B1 | 容器冷启动：debian-slim + SBCL + Quicklisp + SDL2 + 字体，挂三个 checkout，跑 `EIKONAL_RUN=0 ./run.sh` 与离屏冒烟 | `dev/Containerfile`、`dev/bootstrap-container.sh` | 脚本 + 镜像定义落地、语法检查通过、没有运行时时报错明确；**真实容器数字不作验收项**（环境限制，2026-11-05） |
 | B2 | 计时与记录：硬件、网络、镜像大小、每步耗时 | `dev/bootstrap.md`（表格，含最近一次实测） | 有最近一次真实数字，不写「应该」 |
 | B3 | 恢复演练：换机器按文档走一遍，记录卡点并修文 | `documentation/restore-drill.md` | 新窗口的 agent 照文档 1h 内能跑起来；卡点 ≤ 3 |
@@ -87,7 +87,7 @@ Q1 只解决后者；前者（安全、API）另立任务。
 ### Q1-C 两条架构缝（P1，先设计后动手）
 
 | 项 | 做什么 | 产出 | 验收 |
-| --- | --- | --- | --- |
+| :--- | :--- | :--- | :--- |
 | C1 | 软换行进 document 布局：现状是 Cluffer 行粒度；目标是把断行机会放进排版/布局层，view 只存宽度 | `documentation/soft-wrap.md` + 第一切片 | 设计含迁移步骤与回退开关；`check-soft-wrap` ≥ 20 项；与 line view 逐行对照；性能不回退 > 10% |
 | C2 | 直接编辑/跨缓冲区收进事务：先把所有写路径枚举成表（命令内 / 命令外 / 跨缓冲区 / 公式 / 测试），逐项标「是否事务」 | 写路径表 + 例外白名单 | `check-document-write-paths` 从静态扫描升级为运行时断言 + 例外表；例外只减不增 |
 | C3 | 公式多行替换直驱 `text.editing`：归入 C2 的特例，或单列 | 对照测试 | 同一操作走节点写路径与旧路径结果逐字节一致 |
@@ -98,7 +98,7 @@ C2 不做跨缓冲区原子编辑（明确维持现状），只要求单缓冲�
 ### Q1-D 文档漂移（P2，约 2.5 窗口）
 
 | 项 | 做什么 | 产出 | 验收 |
-| --- | --- | --- | --- |
+| :--- | :--- | :--- | :--- |
 | D1 | 结构类进门禁：当前 16 处（`dev/eval` 长行 11、注释混用 4：`code/base/decorations.lisp`、`code/document/simple-document.lisp`、`code/gui/clim-esa/editor-edit.lisp`、`dev/check-structure.lisp`；`no-in-package` 1） | 清理 + `check-style.py` 结构类计入退出码 | `--tracked` exit 0，且接进 `check-all.sh` |
 | D2 | 数字自动生成：status/style/audits README 的「111、106、493/197/85/211」由脚本产出，文档里用标记块 | `dev/gen-facts.sh` + 门禁校验 | 改一个审计文件后，门禁报「文档数字过期」或自动更新 |
 | D3 | 链接与命令校验：所有相对 md 链接存在、`sh` 代码块里的 `./dev/...` / `make ...` 存在（archive 除外） | 扩 `check-structure` | 0 broken link；故意删一个文件能报错 |
@@ -107,7 +107,7 @@ C2 不做跨缓冲区原子编辑（明确维持现状），只要求单缓冲�
 ## 3. 排期（按窗口，不并行 C 系列）
 
 | 阶段 | 内容 | 窗口 | 出口 |
-| --- | --- | --- | --- |
+| :--- | :--- | :--- | :--- |
 | P0（本周） | A1、A2、D1、D2、B1 骨架 | 2 | 变异脚本能红；style 进门禁；容器能跑 |
 | P1 | A3、A4、B2、B3、B7 | 2 | 属性测试与 fuzz 进默认门禁；恢复文档过一遍；文档演练有卡点数 |
 | P2 | C1 设计 + 第一切片、A5、A6、B6 | 3 | 软换行有设计与开关；回放/预算有数字；删除候选有清单 |
@@ -127,7 +127,7 @@ C2 不做跨缓冲区原子编辑（明确维持现状），只要求单缓冲�
 ## 5. 风险与回退
 
 | 风险 | 处理 |
-| --- | --- |
+| :--- | :--- |
 | 属性/ fuzz 测试 flake | 固定 seed；失败落最小复现序列；flake 不许 skip，只能修或降级为诊断 |
 | 像素基线跨机器不稳 | 基线同机生成，跨机只报数；容差写进 `budgets.sexp` |
 | C1 改动面大 | feature flag + line view 回退；第一切片只做「布局产出断点」，不动存储 |
@@ -245,9 +245,9 @@ python3 tools/check-doc-facts.py                         → 通过（计数 113
    contrast）× 2 档字号（18/21，对应 0.7/1.0 UI scale）共 30 张 golden PNG（同机生成、
    入库），逐像素比、单通道容差 8、差异上限 0.1%；`VISUAL_UPDATE=1` 重建；
    `EIKONAL_VISUAL_STRICT=0` 时跨机器只报数。实测「换掉一张基线」→ 2.76% 差异 → 审计红。
-4. ~~B7 第三方视角演练~~：已做 —— 新 agent 只读 5 篇文档 + 2 份清单样例，**0 个核心
-   源码文件**，写出可 `asdf:load-system` 的最小包（17 项注册自检 + `package-install`
-   + `package-load` 全绿），5 个卡点，报告 `documentation/archive/2026-11-archive-batch2.tar.gz`。
+4. ~~B7 第三方视角演练~~：已做 —— 新 agent 只读 5 篇文档 + 2 份清单样例，\*\*0 个核心
+   源码文件\*\*，写出可 `asdf:load-system` 的最小包（17 项注册自检 + `package-install`
+   - `package-load` 全绿），5 个卡点，报告 `documentation/archive/2026-11-archive-batch2.tar.gz`。
    5 个卡点的回填见报告末尾：`extending.md` 的「只依赖 api」示例与
    `define-minor-mode`/`register-document-format` 的层级冲突是**文档问题**，已记进
    §7.3 第 9 条；`package-install` 返回旧描述符是**真 bug**，另立。

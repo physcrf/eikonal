@@ -6,7 +6,7 @@
 > 当前能力与已知缺口以 [status.md](status.md) 为准；本文描述“要变成什么样”。
 > 相邻设计见 [document-model.md](document-model.md)（`link-object`）、
 > [help-system.md](help-system.md)（帮助链接）、[rich-text.md](rich-text.md)（text-run 属性）。
->
+> 
 > 2026-10-27 更新（P2.5/W5 已落地）：`link-object`、`make-link`、`make-link-node`、
 > `:link` kind 与渲染/查询/每窗状态已迁入 `eikonal.link`；`eikonal.api` 不再导出 link。
 > 没有加载 link 包时 `.eikon` 把链接构造形式落成通用 `:foreign` 占位对象，页面照常
@@ -31,7 +31,7 @@
 ### 1.1 已经有的
 
 | 形态 | 数据 | 产生方式 | 渲染 |
-| --- | --- | --- | --- |
+| :--- | :--- | :--- | :--- |
 | `link-object` | label / url / title，document kind `:link` | `eikonal.link`、`.eikon` 页面、复制粘贴 | 蓝字 + 下划线（`DRAW-INLINE-OBJECT`） |
 | text-run `:link` | 节点属性里一个 URL 或 `kill-ring-origin` | Markdown 链接/自动链接/裸 URL、kill ring 来源 | 蓝字 |
 | `help-link` | 一个帮助主题目标 | `HELP-RENDER-OUTPUT` 的 span | 蓝字 + presentation |
@@ -57,7 +57,7 @@
 ### 1.2 交互矩阵（现状）
 
 | 位置 | 链接形态 | 现在的行为 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | 帮助 `C-h`（默认行视图） | `help-link` | ✅ `RET` / 鼠标跟随、`Tab` 选择、`l` / `r` 历史、`s` 源码 |
 | 独立 document 窗口（`C-c C-v`） | text-run `:link` | ✅ 鼠标命中 → `*open-link-function*`，否则复制 URL |
 | kill-ring 查看器（`C-c C-y`） | text-run `:link` + `kill-ring-origin` | ✅ 点击来源跳回原位置 |
@@ -106,8 +106,8 @@
 
 ## 2. 边界与非目标
 
-本规划负责：链接的**打开入口、命中测试、默认打开策略、`.eikon` 链接的插入/编辑、
-导航与主题接线**。
+本规划负责：链接的\*\*打开入口、命中测试、默认打开策略、`.eikon` 链接的插入/编辑、
+导航与主题接线\*\*。
 
 **不负责**：
 
@@ -130,11 +130,11 @@
   ring）；打开器返回 NIL 视为失败、不记历史。以前只有复制分支触发，配置了
   `*open-link-function*` 反而没有历史——2026-11-11 修。
 - **两套历史，边界写死**：
-  * `link-back` / `link-forward`：**每窗 URL 会话历史**（`link-view-state`），
+  - `link-back` / `link-forward`：**每窗 URL 会话历史**（`link-view-state`），
     服务「回到上一个打开/复制的链接」；目前只有 M-x，没绑键；
-  * `M-,`（`help-xref-push-position` / `pop`）：**缓冲区 + 光标位置栈**，服务
+  - `M-,`（`help-xref-push-position` / `pop`）：**缓冲区 + 光标位置栈**，服务
     `M-.`、帮助 RET/`s` 等源码跳转；
-  * 不合并：URL 历史表达不了「回到第 12 行」，位置栈表达不了「前进到下一个链接」。
+  - 不合并：URL 历史表达不了「回到第 12 行」，位置栈表达不了「前进到下一个链接」。
     给 `link-back` / `link-forward` 绑键时避开 `M-,`。
 - 文档里的 `file:line` 目标目前按普通字符串处理（复制或交外部打开器）；要让它在
   编辑器内跳转，应在 `open-link` 的字符串方法里识别后转 `help-open-source`
@@ -251,7 +251,7 @@
 ## 5. 审计计划
 
 | 审计 | 覆盖 | 阶段 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | `check-link-open`（新增） | `open-link` 分派、默认复制、钩子只收字符串、帮助链接不接管、scheme 白名单 | P0 / P2 |
 | `check-document-surface`（扩展） | 文本框 `:link`、对象框 `link-object`、被样式切开的链接命中 | P1 |
 | `check-document-surface`（扩展） | 只读/可编辑点击差异、`C-c C-o`、帮助 presentation 不回归 | P1 |

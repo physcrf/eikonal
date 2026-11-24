@@ -2,7 +2,7 @@
 
 > 状态：**completed**（2026-11-23）。P0 脊柱与 P1 accept 已落地并验证；P2 结构化文本
 > / P3 公式 / P4 全量收口拆到后续 CP2/CP3 任务。归档于 2026-11-23。
->
+> 
 > 依据：2026-11-23 关于「document 是 Lisp 对象序列，节点可以有 presentation」的讨论，
 > 以及对 `document-surface` / `extended-command` / `eval-results` / `eikonal.clim`
 > 的代码走查。相关：[architecture.md](../architecture.md) §2–§3、
@@ -28,8 +28,8 @@ CLIM 的 presentation/accept 是这套纯 Lisp 编辑器最该用、但目前只
 - **output record / accepting-values / format-table / format-graph / drag-drop 全没用**。
 
 结论：不是 document 模型不适合 presentation，而是缺一层「节点 → presentation」的通用
-投影，以及 accept 这条输入路径。**document 仍是模型；presentation 是视图索引；record
-不存进 document。**
+投影，以及 accept 这条输入路径。\*\*document 仍是模型；presentation 是视图索引；record
+不存进 document。\*\*
 
 ### 1.1 边界：节点可以有 presentation，document 不是 presentation 序列
 

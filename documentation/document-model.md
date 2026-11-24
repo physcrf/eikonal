@@ -7,12 +7,12 @@
 > 2026-11-02：目标 A（document 是唯一编辑契约，Cluffer 是私有存储）的写路径、
 > 属性权威与迁移阶段见 [document-contract.md](document-contract.md)；本文继续描述
 > 节点模型与当前落地。
->
+> 
 > 2026-11-05：统一模型的口径收紧——`.md` / `.eikon` / 聊天 / 编辑区是同一套 document
 > 模型的实例与投影；格式是 codec，mode 只决定能力/命令/视图。块是一等节点、位置目标是路径、
 > Markdown 的源码保真是 codec 的 raw span。UD1 Stage 0–5 已收口（2026-11-05），见
 > [UD1](archive/2026-11-UD1-unified-document.md)。
->
+> 
 > 2026-10-25。**Phase 0–5 已实现**；编辑区布局按 document 节点，软换行仍是行粒度
 > （永久边界）。
 > 本文是目标模型 + 当前落地的说明；能力状态见 [status.md](status.md)，
@@ -21,14 +21,14 @@
 
 ## 0. 一句话
 
-**document 是唯一的持久对象：一个连续的 Lisp 节点序列。GUI 只是按规则把它投影出来；
-面板上的操作是按规则修改这些节点。** kill-ring 因此存 `document-fragment`
+\*\*document 是唯一的持久对象：一个连续的 Lisp 节点序列。GUI 只是按规则把它投影出来；
+面板上的操作是按规则修改这些节点。\*\* kill-ring 因此存 `document-fragment`
 （连续节点 + 注解），而不是字符串。
 
 ## 1. 三层与不变量
 
 | 层 | 职责 | 不做什么 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | **Document** | 持久的节点序列、属性、顺序、事务 | 不存光标、滚动、折叠、焦点 |
 | **View** | 把 document 按规则画出来：布局、renderer、面板 | 不拥有正文，不直接改 document |
 | **Controller** | 命令/键绑定/事务：插入、删除、复制、粘贴、折叠 | 不自己画像素，不维护第二份正文 |
@@ -92,7 +92,7 @@
 #### 2.1.1 两种存储，一种形状（UD2，2026-11-22）
 
 | 问题 | 唯一答案 |
-| --- | --- |
+| :--- | :--- |
 | 「这一页有没有块」 | `DOCUMENT-BLOCK-CAPABLE-P`：`text-document` / `text-buffer` 不能放块；`tree-document` / `simple-document` 能 |
 | 页面装不下时怎么办 | 页面 codec 报 `DOCUMENT-PAGE-INCOMPATIBLE`，在插入之前拒绝，缓冲区一个节点都不动 |
 | 页面元素 ↔ 节点 | `DOCUMENT-NODE-FROM-PAGE-ELEMENT` / `DOCUMENT-NODE-PAGE-ELEMENTS`（`code/base/file-io-page-codec.lisp`）；eikon 包不再有自己的桥 |
@@ -113,7 +113,7 @@
 节点类型：
 
 | 类型 | 内容 |
-| --- | --- |
+| :--- | :--- |
 | `text-run` | 一段字符；属性（`:bold` / `:italic` / `:code` / `:strikethrough` / `:text-style` / `:ink` / `:background-ink`）挂在节点 attrs 上 |
 | `line-break` | 换行 |
 | `inline-object` | 一个行内对象（公式、图片、链接等），内部由 `node-object` 持有 |
@@ -128,7 +128,7 @@
 ### 2.3 对象 kind
 
 | kind | 类/来源 | 说明 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | `:plain-text` | `text-run` 无视觉属性 | core |
 | `:rich-text` | `rich-text-object` 或带属性的 `text-run` | core |
 | `:placeholder` | `placeholder-object` | core 占位：缺 provider / 未登记操作符 / 运行时失败 |
@@ -229,7 +229,7 @@ annotation 是「文档范围内的属性」，与 Emacs text properties 类似�
 两组计数器都在 document 上，语义不同（定义见 §2.1）：
 
 | 计数 | 何时前进 | 用途 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | `document-revision` | 事务**提交**时 | 对外的内容版本：CAS（`editor-edit` 的 `expect-revision`）、落盘/自动保存、自省快照 |
 | `document-edit-epoch` | 每记录一次编辑就前进（事务内也动） | 绘制与派生视图的缓存键：版面、排版、窗口自动重画 |
 | `document-object-edit-epoch` | 原地对象编辑时（`NOTE-DOCUMENT-OBJECT-EDIT`） | 含行内对象的段落缓存：对象 EQ 不变，节点表看不出盒已变 |
@@ -299,7 +299,7 @@ code/rich-text/                                     富文本核心
 ## 6. 迁移状态
 
 | Phase | 内容 | 状态 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | 0 | 协议（node/document/position/range/fragment/annotation） | ✅ 2026-10-23 |
 | 1 | fragment + kill-ring | ✅ 2026-10-23 |
 | 2 | annotation 与页面序列化 | ✅ 2026-10-23 |

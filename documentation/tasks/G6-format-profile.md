@@ -17,7 +17,7 @@
 ## 2. 分片
 
 | 片 | 动作 | 出口 |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | G6a | 影子规范 writer：整文档 canonical 序列化入口 + 全仓语料 diff 分类，不切换写路径 | diff 逐条归类「预期归一化 / writer bug」；语义变化为零 |
 | G6b | `check-markdown-canonical`：shape 往返 + 固定点 + fuzz；替换字节断言 | 语料 + fuzz 绿；`check-markdown-rewrite` / `check-markdown-spans` 退役 |
 | G6c | `:unknown` 块 + profile 表 + 三层执行 | 未知构造零静默丢失；document 模式造不出不可表达节点 |
@@ -69,8 +69,8 @@
 
 ### 5.3 G6c · unknown + profile（完成）
 
-- 解析器把文档开头的 YAML frontmatter 识别成 `:unknown` 块（`:syntax
-  :yaml-frontmatter`），源码原样保留；canonical 写回原文。
+- 解析器把文档开头的 YAML frontmatter 识别成 `:unknown` 块（\`:syntax
+  :yaml-frontmatter\`），源码原样保留；canonical 写回原文。
 - `*markdown-block-profile*` 给每个块 kind 标 `:supported` / `:preserve` /
   `:reject`；`:html`、`:link-definition`、`:unknown` 是 `:preserve`。
 - 三层执行：parser 打标；canonical/tree 写回保留（tree 映射成 `:raw` +
@@ -132,7 +132,7 @@
   `:source-text-function`；`.md` 非 canonical 时 `open-path` 直接造可写 text
   buffer、装 `markdown-source-mode`，不再进入 tree。文本编辑字节无损，结构
   命令不在表里。
-- 新增 [tools/normalize-markdown.lisp](../eikonal.markdown/tools/normalize-markdown.lisp)：
+- 新增 [tools/normalize-markdown.lisp](../../../eikonal.markdown/tools/normalize-markdown.lisp)：
   默认只报告会改多少文件，`--write` 才写回；在 `eikonal/documentation` 上跑
   79 篇全部会变（预期的一次性归一化），未实际写回。
 - 未做：`.git-blame-ignore-revs`、跨仓版本/`make packages` 与实际批量归一化。
