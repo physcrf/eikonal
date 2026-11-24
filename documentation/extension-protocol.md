@@ -775,12 +775,12 @@ find-platform-provider
 - 主题：[faces.lisp](../code/theme/faces.lisp)、[theme.md](theme.md)。
 - 解析：[markdown-nodes.lisp](../../eikonal.markdown/markdown-nodes.lisp)、
   [message-node.lisp](../code/chat/message-node.lisp)。
-- 文件：[file-io.lisp](../code/base/file-io.lisp)、
+- 文件：[file-io.lisp](../code/file-io/core.lisp)、
   [file-io-page.lisp](../code/page/page-codec.lisp)、
   [page-header.lisp](../code/page/page-header.lisp)、
   [page-whitelist.lisp](../code/page/page-whitelist.lisp)、
   [placeholder.lisp](../code/page/placeholder.lisp)、
   [file-io-read.lisp](../code/file-io/read.lisp)、
-  [file-io-write.lisp](../code/base/file-io-write.lisp)。
+  [file-io-write.lisp](../code/file-io/file-io-write.lisp)。
 - 包与生命周期：[registry.lisp](../code/package/registry.lisp)、
   [package-system.md](package-system.md)。
