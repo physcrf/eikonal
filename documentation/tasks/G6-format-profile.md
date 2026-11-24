@@ -132,7 +132,10 @@
   `:source-text-function`；`.md` 非 canonical 时 `open-path` 直接造可写 text
   buffer、装 `markdown-source-mode`，不再进入 tree。文本编辑字节无损，结构
   命令不在表里。
-- 未做：批量 normalize 脚本 + `.git-blame-ignore-revs`、跨仓版本/`make packages`。
+- 新增 [tools/normalize-markdown.lisp](../eikonal.markdown/tools/normalize-markdown.lisp)：
+  默认只报告会改多少文件，`--write` 才写回；在 `eikonal/documentation` 上跑
+  79 篇全部会变（预期的一次性归一化），未实际写回。
+- 未做：`.git-blame-ignore-revs`、跨仓版本/`make packages` 与实际批量归一化。
 
 ### 5.8 遗留
 - G6d：还没切换写路径、删 raw span；`tree.lisp` 仍是源保真树。
