@@ -67,9 +67,20 @@
   - 嵌套列表/引用/表格小样本通过。
 - `make test`：6 个测试文件全过，markdown 检查 49/49。
 
-### 5.3 遗留
+### 5.3 G6c · unknown + profile（完成）
 
-- G6c：`:unknown` 块 + profile 表 + 三层执行还没做。
+- 解析器把文档开头的 YAML frontmatter 识别成 `:unknown` 块（`:syntax
+  :yaml-frontmatter`），源码原样保留；canonical 写回原文。
+- `*markdown-block-profile*` 给每个块 kind 标 `:supported` / `:preserve` /
+  `:reject`；`:html`、`:link-definition`、`:unknown` 是 `:preserve`。
+- 三层执行：parser 打标；canonical/tree 写回保留（tree 映射成 `:raw` +
+  `:syntax :unknown`）；`markdown-block-tree-nodes` 与
+  `markdown-tree-insert-block` 走 `markdown-check-block-representable` /
+  `markdown-block-editable-p`，document 模式不能新建不可表达块。
+- 审计：frontmatter 的 shape/fixed point、profile 值、unknown 保留检查通过；
+  `make test` 49/49。
+
+### 5.4 遗留
 - G6d：还没切换写路径、删 raw span；`tree.lisp` 仍是源保真树。
 - G6e/G6f：source/document 双模式、canonical 检测、一次性归一化与文档收口
   未开始。
