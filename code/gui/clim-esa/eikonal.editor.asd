@@ -51,6 +51,8 @@
                ;; 不再把 DOCUMENT-SURFACE-COMMANDS 推过 25 defs。
                (:file "document-surface-object-input")
                (:file "document-surface-motion")
+               (:file "document-surface-copy")
+               (:file "document-surface-path-motion")
                ;; 词位移命令入口（WB1 Stage 2）：C-左/右、C-S-左/右、M-@ 与 M-d/M-BS 共用
                ;; `NEXT-WORD-BOUNDARY`；判定在 BASE/WORD-BOUNDARY.LISP。
                (:file "word-motion")
@@ -221,7 +223,11 @@
                (:file "chat/chat-status")
                (:file "chat/chat-status-render")
                ;; 命令表与按键，见 chat-commands.lisp。放在 status 之后：命令会调状态函数。
+               (:file "chat/chat-commands-transcript")
+               (:file "chat/chat-commands-presentation")
                (:file "chat/chat-commands")
+               (:file "chat/chat-commands-focus")
+               (:file "chat/chat-commands-document")
                ;; 身份选择命令（M-x chat-persona）：从 chat-commands 拆出（文件大小棘轮）。
                (:file "chat/chat-persona-commands")
                ;; 在工作区里切换对话（C-x l）：从 chat-commands 拆出（文件大小 ratchet）。
