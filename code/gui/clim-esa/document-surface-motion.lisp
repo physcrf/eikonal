@@ -16,27 +16,27 @@
 按路径累加：块内位置要把同块里排在前面的兄弟也算进去。只拿 `(根下标, 偏移)` 算的话，
 表格第二行第一格会被当成块起点，词移动/isearch 的起点都会偏。
 "
-  (let* ((path (eikonal.document:document-position-path position))
+  (let* ((path (doc:document-position-path position))
          (flat 0)
          (node nil))
     (dotimes (level (length path))
       (let ((index (aref path level)))
         (if (zerop level)
             (loop for i below (min index
-                                   (eikonal.document:document-node-count document))
+                                   (doc:document-node-count document))
                   do (incf flat
-                           (length (eikonal.document:node-plain-text
-                                    (eikonal.document:document-node-at document i)))))
-            (let ((children (eikonal.document:node-children node)))
+                           (length (doc:node-plain-text
+                                    (doc:document-node-at document i)))))
+            (let ((children (doc:node-children node)))
               (loop for i below (min index (length children))
                     do (incf flat
-                             (length (eikonal.document:node-plain-text
+                             (length (doc:node-plain-text
                                       (nth i children)))))))
         (setf node (if (zerop level)
-                       (and (< index (eikonal.document:document-node-count document))
-                            (eikonal.document:document-node-at document index))
-                       (nth index (eikonal.document:node-children node))))))
-    (+ flat (eikonal.document:document-position-offset position))))
+                       (and (< index (doc:document-node-count document))
+                            (doc:document-node-at document index))
+                       (nth index (doc:node-children node))))))
+    (+ flat (doc:document-position-offset position))))
 
 (defun document-surface-position-from-flat (document offset)
   "字符偏移 OFFSET 对应的 document 位置（越界给末尾）。
@@ -52,36 +52,36 @@
   (let ((remaining (max 0 offset)))
     (labels ((advance (node path)
                "把 REMAINING 放进 NODE；放不下就只消耗 NODE 的纯文本长度。"
-               (case (eikonal.document:node-kind node)
+               (case (doc:node-kind node)
                  (:text
-                  (let ((length (length (eikonal.document:node-text node))))
+                  (let ((length (length (doc:node-text node))))
                     (if (< remaining length)
-                        (eikonal.document:make-document-position-path path remaining)
+                        (doc:make-document-position-path path remaining)
                         (progn (decf remaining length) nil))))
                  (:line-break
                   (if (zerop remaining)
-                      (eikonal.document:make-document-position-path path 0)
+                      (doc:make-document-position-path path 0)
                       (progn (decf remaining) nil)))
                  (:block
                   ;; 块的纯文本 = 子节点纯文本拼接（协议默认方法），所以子节点一定能把
                   ;; 这一段长度走完。
-                  (loop for child in (eikonal.document:node-children node)
+                  (loop for child in (doc:node-children node)
                         for i from 0
                         for position = (advance child
                                                 (concatenate 'vector path (vector i)))
                         when position
                           do (return position)))
                  (t
-                  (let ((length (length (eikonal.document:node-plain-text node))))
+                  (let ((length (length (doc:node-plain-text node))))
                     (if (zerop remaining)
-                        (eikonal.document:make-document-position-path path 0)
+                        (doc:make-document-position-path path 0)
                         (progn (decf remaining length) nil)))))))
-      (loop for index below (eikonal.document:document-node-count document)
-            for position = (advance (eikonal.document:document-node-at document index)
+      (loop for index below (doc:document-node-count document)
+            for position = (advance (doc:document-node-at document index)
                                     (vector index))
             when position
               do (return position)
-            finally (return (eikonal.document:document-end-position document))))))
+            finally (return (doc:document-end-position document))))))
 
 (defun document-surface-line-start-offset (text offset)
   "行首：上一换行之后。"
@@ -187,7 +187,7 @@ KIND 选 :PROSE / :CODE / :PATH / :CELL（WB1 Stage 3）。
          (caret (and session (document-surface-caret pane))))
     (when (and document caret)
       (values document
-              (eikonal.document:document-plain-text document)
+              (doc:document-plain-text document)
               (document-surface-flat-position document caret)))))
 
 (defun document-surface-line-edge (pane edge)
@@ -217,16 +217,16 @@ KIND 选 :PROSE / :CODE / :PATH / :CELL（WB1 Stage 3）。
            (session (document-surface-session pane))
            (document (and session (base:session-document session)))
            (node (and document caret
-                      (< (eikonal.document:document-position-index caret)
-                         (eikonal.document:document-node-count document))
-                      (eikonal.document:document-node-at
+                      (< (doc:document-position-index caret)
+                         (doc:document-node-count document))
+                      (doc:document-node-at
                        document
-                       (eikonal.document:document-position-index caret))))
+                       (doc:document-position-index caret))))
            ;; 光标落在 LINE-BREAK 节点上时，文档语义是「上一行的行尾」；旧的按源码行
            ;; 逻辑已经把这一情形定成行为基准（见 CHECK-DOCUMENT-EDITOR-WINDOW 的
            ;; C-k 用例），视觉行映射不要覆盖它。
            (hard-line-p (and node
-                             (eq (eikonal.document:node-kind node) :line-break))))
+                             (eq (doc:node-kind node) :line-break))))
       (if (and layout caret (not hard-line-p))
           (multiple-value-bind (index offset)
               (eikonal.typesetting:layout-line-edge-at
@@ -235,7 +235,7 @@ KIND 选 :PROSE / :CODE / :PATH / :CELL（WB1 Stage 3）。
             (if index
                 (progn
                   (document-surface-set-caret
-                   pane (eikonal.document:make-document-position index offset))
+                   pane (doc:make-document-position index offset))
                   (setf (document-surface-caret-affinity pane)
                         (if (eq edge :start) :next nil))
                   (document-surface-ensure-caret-visible pane)
@@ -276,8 +276,8 @@ KIND 由 mode 的意见（Markdown 围栏内是 :CODE）和光标所在节点类
          (document (and session (base:session-document session))))
     (when document
       (base:ensure-document-operation session :select)
-      (let ((start (eikonal.document:make-document-position 0 0))
-            (end (eikonal.document:document-end-position document)))
+      (let ((start (doc:make-document-position 0 0))
+            (end (doc:document-end-position document)))
         (setf (document-surface-mark pane) start)
         (document-surface-set-caret pane end)
         (document-surface-selection pane)))))
@@ -291,16 +291,16 @@ surface 上一条消息是一个 block 节点；聊天面板因此可以「复�
          (document (and session (base:session-document session)))
          (caret (and session (document-surface-caret pane))))
     (when (and document caret)
-      (let* ((count (eikonal.document:document-node-count document))
-             (index (min (eikonal.document:document-position-index caret)
+      (let* ((count (doc:document-node-count document))
+             (index (min (doc:document-position-index caret)
                          (max 0 (1- count))))
              (node (and (plusp count)
-                        (eikonal.document:document-node-at document index))))
+                        (doc:document-node-at document index))))
         (when node
-          (eikonal.document:make-document-range
-           (eikonal.document:make-document-position index 0)
-           (eikonal.document:make-document-position
-            index (length (or (eikonal.document:node-plain-text node) "")))))))))
+          (doc:make-document-range
+           (doc:make-document-position index 0)
+           (doc:make-document-position
+            index (length (or (doc:node-plain-text node) "")))))))))
 
 (defgeneric document-surface-unit-range (pane)
   (:documentation
@@ -316,7 +316,7 @@ surface 上一条消息是一个 block 节点；聊天面板因此可以「复�
          (state (and session (base:session-view-state session))))
     (when session
       (let ((range (and state (base:view-state-selection state))))
-        (when (or (null range) (eikonal.document:range-empty-p range))
+        (when (or (null range) (doc:range-empty-p range))
           ;; An inline object may have an internal selection even though the
           ;; document has none (a formula with a marked subexpression).  Ask it
           ;; before falling back to "copy the whole node".
@@ -332,8 +332,8 @@ surface 上一条消息是一个 block 节点；聊天面板因此可以「复�
                      (base:kill-ring-current)))
                   (copy
                    (base:kill-ring-push
-                    (eikonal.document:make-document-fragment
-                     :nodes (list (eikonal.document:make-inline-object copy))))
+                    (doc:make-document-fragment
+                     :nodes (list (doc:make-inline-object copy))))
                    (return-from document-surface-copy-selection-or-node
                      (base:kill-ring-current)))))))
           (setf range (document-surface-unit-range pane))
@@ -361,7 +361,7 @@ surface 上一条消息是一个 block 节点；聊天面板因此可以「复�
          (fragment (and pane (document-surface-copy-selection-or-node pane))))
     (if fragment
         (mini:display-message "已复制 ~d 个字符到 kill ring"
-                              (length (eikonal.document:document-fragment-plain-text
+                              (length (doc:document-fragment-plain-text
                                        fragment)))
         (mini:display-message "没有可选的内容"))))
 
@@ -373,7 +373,7 @@ surface 上一条消息是一个 block 节点；聊天面板因此可以「复�
          (fragment (and pane (document-surface-copy pane))))
     (if fragment
         (mini:display-message "已复制 ~d 个字符到 kill ring"
-                              (length (eikonal.document:document-fragment-plain-text
+                              (length (doc:document-fragment-plain-text
                                        fragment)))
         (mini:display-message "没有选区"))))
 
@@ -458,52 +458,52 @@ surface 上一条消息是一个 block 节点；聊天面板因此可以「复�
 
 回答一个 document position。扁平位置（路径一层）不归这里管。
 "
-  (let* ((path (eikonal.document:document-position-path caret))
-         (offset (eikonal.document:document-position-offset caret))
+  (let* ((path (doc:document-position-path caret))
+         (offset (doc:document-position-offset caret))
          (last-index (1- (length path)))
          (prefix (subseq path 0 last-index))
          (child-index (aref path last-index))
          (top (aref path 0)))
     (flet ((child-count (node)
-             (if node (length (eikonal.document:node-children node)) 0)))
+             (if node (length (doc:node-children node)) 0)))
       (case direction
         (:left
          (cond
            ((plusp offset)
-            (eikonal.document:make-document-position-path path (1- offset)))
+            (doc:make-document-position-path path (1- offset)))
            ((plusp child-index)
             (let* ((sibling-path (concatenate 'vector prefix
                                               (vector (1- child-index))))
-                   (node (eikonal.document:document-node-at-path
+                   (node (doc:document-node-at-path
                           document sibling-path)))
               (cond
                 ((null node)
-                 (eikonal.document:make-document-position top 0))
-                ((eq (eikonal.document:node-kind node) :text)
-                 (eikonal.document:make-document-position-path
-                  sibling-path (length (eikonal.document:node-text node))))
-                (t (eikonal.document:make-document-position-path
+                 (doc:make-document-position top 0))
+                ((eq (doc:node-kind node) :text)
+                 (doc:make-document-position-path
+                  sibling-path (length (doc:node-text node))))
+                (t (doc:make-document-position-path
                     sibling-path 0)))))
            ((plusp top)
-            (let* ((previous (eikonal.document:document-node-at
+            (let* ((previous (doc:document-node-at
                               document (1- top)))
                    (length (if (and previous
-                                    (eq (eikonal.document:node-kind previous)
+                                    (eq (doc:node-kind previous)
                                         :text))
-                               (length (eikonal.document:node-text previous))
+                               (length (doc:node-text previous))
                                0)))
-              (eikonal.document:make-document-position (1- top) length)))
+              (doc:make-document-position (1- top) length)))
            (t caret)))
         (:right
-         (let ((node (eikonal.document:document-node-at-path document path)))
+         (let ((node (doc:document-node-at-path document path)))
            (cond
-             ((and node (eq (eikonal.document:node-kind node) :text)
-                   (< offset (length (eikonal.document:node-text node))))
-              (eikonal.document:make-document-position-path path (1+ offset)))
+             ((and node (eq (doc:node-kind node) :text)
+                   (< offset (length (doc:node-text node))))
+              (doc:make-document-position-path path (1+ offset)))
              ((< (1+ child-index)
-                 (child-count (eikonal.document:document-node-at-path
+                 (child-count (doc:document-node-at-path
                                document prefix)))
-              (eikonal.document:make-document-position-path
+              (doc:make-document-position-path
                (concatenate 'vector prefix (vector (1+ child-index))) 0))
-             (t (eikonal.document:make-document-position (1+ top) 0)))))
+             (t (doc:make-document-position (1+ top) 0)))))
         (t caret)))))

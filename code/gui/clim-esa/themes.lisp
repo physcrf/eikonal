@@ -24,15 +24,15 @@
         (nodes '()))
     (loop for line in lines
           for index from 0
-          do (push (eikonal.document:make-text-run
+          do (push (doc:make-text-run
                     line
                     :attributes (when (zerop index)
                                   (list :text-style
                                         (eikonal.clim:make-text-style
                                          :fix :bold nil))))
                    nodes)
-             (push (eikonal.document:make-line-break) nodes))
-    (eikonal.document:make-simple-document :nodes (nreverse nodes))))
+             (push (doc:make-line-break) nodes))
+    (doc:make-simple-document :nodes (nreverse nodes))))
 (defvar *theme-list-window* nil
   "最近打开的主题列表窗口；还活着就复用。")
 
@@ -102,9 +102,9 @@
              :builder (lambda ()
                         (let ((nodes '()))
                           (loop for line in lines
-                                do (push (eikonal.document:make-text-run line) nodes)
-                                   (push (eikonal.document:make-line-break) nodes))
-                          (eikonal.document:make-simple-document
+                                do (push (doc:make-text-run line) nodes)
+                                   (push (doc:make-line-break) nodes))
+                          (doc:make-simple-document
                            :nodes (nreverse nodes))))
              :title (format nil "*Theme ~a*" name)))))
     (error (condition)

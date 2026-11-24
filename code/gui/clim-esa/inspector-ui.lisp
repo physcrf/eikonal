@@ -94,8 +94,8 @@
          (caret (and state (base:view-state-caret state)))
          (document (and frame (platform-current-document frame))))
     (when (and document caret)
-      (eikonal.document:document-node-at
-       document (eikonal.document:document-position-index caret)))))
+      (doc:document-node-at
+       document (doc:document-position-index caret)))))
 
 (defun presentation-object-of-node (node)
   "The semantic object a document node presents: a chat message, else NODE."

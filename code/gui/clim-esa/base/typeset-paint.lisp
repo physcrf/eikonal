@@ -70,13 +70,13 @@ X 是从对象左缘起、Y 是从对象顶部起（与 `INLINE-OBJECT-CLICK` �
         (return (eikonal.typesetting:box-source child))))))
 
 (defmethod eikonal.typesetting:typeset-node
-    ((node eikonal.document:inline-object)
+    ((node doc:inline-object)
      (context eikonal.typesetting::typeset-context))
   (let* ((metrics (eikonal.typesetting::typeset-context-metrics context))
          (stream (and (typep metrics 'clim-metrics)
                       (clim-metrics-stream metrics)))
          (width (eikonal.typesetting::typeset-context-width context))
-         (object (eikonal.document:node-object node))
+         (object (doc:node-object node))
          ;; 盒提供者**不看 stream 有没有**：公式的 TeX 盒在 headless 排版里也算得出来
          ;; （SCALE 跟着 stream 走，没 stream 用公式自己的缩放）。图片之类的对象还是
          ;; 落到 CLIM 度量那条（提供者默认 NIL）。

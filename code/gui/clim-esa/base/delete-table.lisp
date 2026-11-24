@@ -118,9 +118,9 @@
   删完把点放回删除起点 —— 向后删除时旧路径也是这么做的。"
   (destructuring-bind (start-line start-column end-line end-column) range
     (let ((after
-            (eikonal.document:document-delete
+            (doc:document-delete
              buffer
-             (eikonal.document:make-document-range
+             (doc:make-document-range
               (base:document-line-column-position buffer start-line start-column)
               (base:document-line-column-position buffer end-line end-column)))))
       (multiple-value-bind (line column)
@@ -209,9 +209,9 @@
                                   buffer line-number (1- start))))
                      do (decf start))
                (when (< start length)
-                 (eikonal.document:document-delete
+                 (doc:document-delete
                   buffer
-                  (eikonal.document:make-document-range
+                  (doc:make-document-range
                    (base:document-line-column-position buffer line-number start)
                    (base:document-line-column-position buffer line-number length))))))))
 
@@ -232,17 +232,17 @@
                       (edit:buffer-line-item-at buffer line-number right)))
           do (incf right))
     (when (< left right)
-      (eikonal.document:document-delete
+      (doc:document-delete
        buffer
-       (eikonal.document:make-document-range
+       (doc:make-document-range
         (base:document-line-column-position buffer line-number left)
         (base:document-line-column-position buffer line-number right))))
     (if (plusp left)
         (progn
-          (eikonal.document:document-insert
+          (doc:document-insert
            buffer
            (base:document-line-column-position buffer line-number left)
-           (list (eikonal.document:make-text-run " ")))
+           (list (doc:make-text-run " ")))
           (edit:move-cursor-to-line point line-number left))
         (edit:move-cursor-to-line point line-number 0))))
 
@@ -260,10 +260,10 @@
                             (edit:buffer-line-item-at buffer 0 right)))
                 do (incf right))
           (when (plusp right)
-            (eikonal.document:document-delete
+            (doc:document-delete
              buffer
-             (eikonal.document:make-document-range
-              (eikonal.document:make-document-position 0 0)
+             (doc:make-document-range
+              (doc:make-document-position 0 0)
               (base:document-line-column-position buffer 0 right))))
           (edit:move-cursor-to-line point 0 0))
         (let* ((previous-number (1- line-number))
@@ -280,17 +280,17 @@
                            (whitespace-item-p
                             (edit:buffer-line-item-at buffer line-number right)))
                 do (incf right))
-          (eikonal.document:document-delete
+          (doc:document-delete
            buffer
-           (eikonal.document:make-document-range
+           (doc:make-document-range
             (base:document-line-column-position buffer previous-number left)
             (base:document-line-column-position buffer line-number right)))
           ;; 合并后如果两侧都还有内容，补一个空格；点在空格前。
           (when (and (plusp left) (< right current-length))
-            (eikonal.document:document-insert
+            (doc:document-insert
              buffer
              (base:document-line-column-position buffer previous-number left)
-             (list (eikonal.document:make-text-run " "))))
+             (list (doc:make-text-run " "))))
           (edit:move-cursor-to-line point previous-number left)))))
 
 (define-delete-command com-delete-indentation ()

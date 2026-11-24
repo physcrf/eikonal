@@ -145,9 +145,9 @@ closed-line 的那一瞬，另一个读者可能看到一个半关的行。写�
         (let* ((pane (with-noted-errors () (document-surface-current-pane)))
                (session (and pane (document-surface-session pane))))
           (when (and session
-                     (eq (eikonal.base:session-document session) buffer))
+                     (eq (base:session-document session) buffer))
             (document-surface-clear-mark pane)))
-        (eikonal.document:document-clear-undo-history buffer)
+        (doc:document-clear-undo-history buffer)
         ;; 帮助缓冲区不是文件：造完就当作「没有改动」，标签和状态行不再标它。
         (base:note-buffer-saved buffer)
         buffer))))))

@@ -115,7 +115,7 @@
   (let ((buffer (current-buffer)))
     (if (not (and buffer (string= (base:buffer-name buffer) "*Lisp REPL*")))
         (mini:display-message "当前缓冲区不是 *Lisp REPL*。")
-        (let* ((text (eikonal.document:document-plain-text buffer))
+        (let* ((text (doc:document-plain-text buffer))
                (start (min *lisp-repl-input-start* (length text)))
                (kept (subseq text 0 start)))
           (base:fill-text-buffer-from-stream
@@ -143,7 +143,7 @@
   (let ((buffer (current-buffer)))
     (if (not (and buffer (string= (base:buffer-name buffer) "*Lisp REPL*")))
         (mini:display-message "当前缓冲区不是 *Lisp REPL*。")
-        (let* ((text (eikonal.document:document-plain-text buffer))
+        (let* ((text (doc:document-plain-text buffer))
                (start (min *lisp-repl-input-start* (length text)))
                (input (string-trim '(#\Space #\Tab #\Newline #\Return)
                                    (subseq text start)))
@@ -284,7 +284,7 @@
                      (form (and index (nth index *lisp-repl-history*))))
                 (if (null form)
                     (mini:display-message "索引无效。")
-                    (let* ((text (eikonal.document:document-plain-text buffer))
+                    (let* ((text (doc:document-plain-text buffer))
                            (new-text (concatenate 'string text form
                                                   (string #\Newline))))
                       (base:fill-text-buffer-from-stream

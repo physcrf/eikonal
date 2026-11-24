@@ -132,23 +132,23 @@
 SKIP-GROUP-HEADER 为真时跳过打头的 `:GROUP-HEADER` 行（展开的过程串把总账抬头记在
 **第一条**成员消息名下，翻那一条成员时光标该落在它自己那一行上，不跳回抬头）。"
   (let ((first nil) (last nil))
-    (dotimes (index (eikonal.document:document-node-count document))
-      (let* ((node (eikonal.document:document-node-at document index))
-             (attributes (eikonal.document:node-attributes node)))
+    (dotimes (index (doc:document-node-count document))
+      (let* ((node (doc:document-node-at document index))
+             (attributes (doc:node-attributes node)))
         (when (and (eql (getf attributes :message) message-index)
                    (not (and skip-group-header
                              (getf attributes :group-header))))
           (unless first (setf first index))
           (setf last index))))
     (when first
-      (eikonal.document:make-document-range
-       (eikonal.document:make-document-position first 0)
-       (eikonal.document:make-document-position (1+ last) 0)))))
+      (doc:make-document-range
+       (doc:make-document-position first 0)
+       (doc:make-document-position (1+ last) 0)))))
 
 (defun chat-surface-message-at-caret (pane)
   "光标所在消息的下标（摊平投影）；不在消息上给 NIL。"
   (let* ((session (document-surface-session pane))
-         (document (and session (eikonal.base:session-document session)))
+         (document (and session (base:session-document session)))
          (caret (and session (document-surface-caret pane))))
     (when (and document caret)
       (eikonal.chat:chat-flat-message-at-position document caret))))
@@ -215,9 +215,9 @@ SKIP-GROUP-HEADER 为真时跳过打头的 `:GROUP-HEADER` 行（展开的过程
             (frame-chat-transcript-surface-session frame) session)
       (when session
         (setf (chat-transcript-surface-follow-p pane) t
-              (eikonal.base:view-state-caret
-               (eikonal.base:session-view-state session))
-              (eikonal.document:document-end-position document))))
+              (base:view-state-caret
+               (base:session-view-state session))
+              (doc:document-end-position document))))
     pane))
 (defmethod document-surface-view-scrolled ((pane chat-transcript-surface-pane))
   "读者自己翻页/滚轮/滚到顶底：离开底部就停跟底。
@@ -229,8 +229,8 @@ SKIP-GROUP-HEADER 为真时跳过打头的 `:GROUP-HEADER` 行（展开的过程
 **已经贴在底部就不动跟底**：End / 滚到底之后应该继续跟新消息，不该因为「用户滚过」
 把跟底关掉。"
   (let* ((session (document-surface-session pane))
-         (state (and session (eikonal.base:session-view-state session)))
-         (scroll (and state (eikonal.base:view-state-scroll state)))
+         (state (and session (base:session-view-state session)))
+         (scroll (and state (base:view-state-scroll state)))
          (limit (document-surface-scroll-limit pane)))
     (unless (and scroll limit (>= scroll (max 0 (1- limit))))
       (setf (chat-transcript-surface-follow-p pane) nil))))
@@ -271,9 +271,9 @@ SKIP-GROUP-HEADER 为真时跳过打头的 `:GROUP-HEADER` 行（展开的过程
            (limit (and content (max 0 (- content pane-height)))))
       (when limit
         (let* ((session (document-surface-session pane))
-               (state (and session (eikonal.base:session-view-state session))))
+               (state (and session (base:session-view-state session))))
           (when state
-            (setf (eikonal.base:view-state-scroll state) limit))))
+            (setf (base:view-state-scroll state) limit))))
       limit)))
 
 (defun chat-scroll-transcript-to-bottom (frame)
@@ -287,10 +287,10 @@ SKIP-GROUP-HEADER 为真时跳过打头的 `:GROUP-HEADER` 行（展开的过程
     (let ((pane (frame-chat-transcript-surface-pane frame)))
       (when (and pane (document-surface-session pane))
         (let* ((session (document-surface-session pane))
-               (document (eikonal.base:session-document session)))
-          (setf (eikonal.base:view-state-caret
-                 (eikonal.base:session-view-state session))
-                (eikonal.document:document-end-position document)
+               (document (base:session-document session)))
+          (setf (base:view-state-caret
+                 (base:session-view-state session))
+                (doc:document-end-position document)
                 (chat-transcript-surface-follow-p pane) t)
           (chat-transcript-surface-scroll-bottom pane)
           (eikonal.clim:redisplay-frame-pane frame pane :force-p t))))
@@ -315,11 +315,11 @@ CH1-D 之前这里每次 `MAKE-READ-ONLY-SESSION`，再比较「同步前的末�
              (with-noted-errors ()
                (let ((old-document (frame-chat-transcript-document frame)))
                  (and old-document
-                      (eikonal.document:document-end-position old-document)))))
+                      (doc:document-end-position old-document)))))
            (document (chat-transcript-surface-document frame))
            (pane (frame-chat-transcript-surface-pane frame))
            (old (frame-chat-transcript-surface-session frame))
-           (old-document (and old (eikonal.base:session-document old)))
+           (old-document (and old (base:session-document old)))
            (reuse (and document old (eq document old-document)))
            (session (cond (reuse old)
                           (document (make-read-only-session document))
@@ -328,44 +328,44 @@ CH1-D 之前这里每次 `MAKE-READ-ONLY-SESSION`，再比较「同步前的末�
         ;; 稳定 session 下选区不再每帧拷贝，但「顶到旧末尾」的选区仍要丢掉：流式时
         ;; 消息一直往末尾长，这种选区每刷新一次就跟着长一截，最后整屏蓝底。
         (when (and reuse previous-end)
-          (let* ((state (eikonal.base:session-view-state session))
-                 (selection (eikonal.base:view-state-selection state)))
+          (let* ((state (base:session-view-state session))
+                 (selection (base:view-state-selection state)))
             (when (and selection
-                       (eikonal.document:position<=
+                       (doc:position<=
                         previous-end
-                        (eikonal.document:document-range-end selection)))
-              (setf (eikonal.base:view-state-selection state) nil))))
+                        (doc:document-range-end selection)))
+              (setf (base:view-state-selection state) nil))))
         ;; 回落：document 身份变了，旧 view state 里的位置可能落在新文档之外，按位置
         ;; clamp 之后带过去（不再是「同步前/后两个末尾」的补丁）。
         (when (and old (not reuse))
-          (let ((old-state (eikonal.base:session-view-state old))
-                (new-state (eikonal.base:session-view-state session))
-                (count (eikonal.document:document-node-count document)))
-            (setf (eikonal.base:view-state-scroll new-state)
-                  (eikonal.base:view-state-scroll old-state)
-                  (eikonal.base:view-state-caret new-state)
-                  (let ((caret (eikonal.base:view-state-caret old-state)))
+          (let ((old-state (base:session-view-state old))
+                (new-state (base:session-view-state session))
+                (count (doc:document-node-count document)))
+            (setf (base:view-state-scroll new-state)
+                  (base:view-state-scroll old-state)
+                  (base:view-state-caret new-state)
+                  (let ((caret (base:view-state-caret old-state)))
                     (if (and caret (plusp count))
-                        (eikonal.document:make-document-position
-                         (min (eikonal.document:document-position-index caret)
+                        (doc:make-document-position
+                         (min (doc:document-position-index caret)
                               (1- count))
-                         (eikonal.document:document-position-offset caret))
+                         (doc:document-position-offset caret))
                         caret))
-                  (eikonal.base:view-state-selection new-state)
-                  (let ((selection (eikonal.base:view-state-selection old-state)))
+                  (base:view-state-selection new-state)
+                  (let ((selection (base:view-state-selection old-state)))
                     (and selection
-                         (eikonal.document:position<=
-                          (eikonal.document:document-range-end selection)
-                          (eikonal.document:document-end-position document))
+                         (doc:position<=
+                          (doc:document-range-end selection)
+                          (doc:document-end-position document))
                          selection)))))
         ;; 先把 pane/frame 指向新 session，跟底才滚的是新 session 的滚动量。
         (setf (document-surface-session pane) session
               (frame-chat-transcript-surface-session frame) session)
         (when (chat-transcript-surface-follow-p pane)
           (unless old
-            (setf (eikonal.base:view-state-caret
-                   (eikonal.base:session-view-state session))
-                  (eikonal.document:document-end-position document)))
+            (setf (base:view-state-caret
+                   (base:session-view-state session))
+                  (doc:document-end-position document)))
           (chat-transcript-surface-scroll-bottom pane))
         (with-noted-errors ()
           (eikonal.clim:redisplay-frame-pane frame pane :force-p t))))))
@@ -399,8 +399,8 @@ P5.1B/1C 之后没有「切回自绘窗格」的用户入口：surface 是主聊
   "用户上翻就停跟；滚回底部恢复。"
   (declare (ignore event))
   (let* ((session (document-surface-session pane))
-         (state (and session (eikonal.base:session-view-state session)))
-         (scroll (and state (eikonal.base:view-state-scroll state)))
+         (state (and session (base:session-view-state session)))
+         (scroll (and state (base:view-state-scroll state)))
          (layout (with-noted-errors () (document-surface-layout pane)))
          (content (and layout (document-surface-content-height-for layout)))
          (pane-height (or (with-noted-errors ()

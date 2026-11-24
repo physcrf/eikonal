@@ -71,7 +71,7 @@ pass it back as EDITOR-EDIT's expect_revision instead of re-reading the text.
           :modified (with-noted-errors () (base:buffer-modified-p buffer))
           :format (with-noted-errors () (base:buffer-file-format buffer))
           :revision (with-noted-errors ()
-                      (eikonal.document:document-revision buffer))
+                      (doc:document-revision buffer))
           :current (eq buffer (editor-page-buffer frame)))))
 
 (defun editor-buffer-by-designator (designator frame)

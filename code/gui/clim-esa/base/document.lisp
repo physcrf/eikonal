@@ -37,7 +37,7 @@
                              (< (1+ index) length)
                              (char= (char string (1+ index)) #\Newline))
                     (incf index))
-                  (push (eikonal.document:make-line-break) nodes)
+                  (push (doc:make-line-break) nodes)
                   (incf lines)
                   (incf index))
                  (t
@@ -46,7 +46,7 @@
                                     (or (char= c #\Newline) (char= c #\Return)))
                                   string :start index)
                                  length)))
-                    (push (eikonal.document:make-text-run (subseq string index end))
+                    (push (doc:make-text-run (subseq string index end))
                           nodes)
                     (setf index end))))))
     (values (nreverse nodes) lines)))
@@ -69,11 +69,11 @@ Returns the number of line breaks inserted."
 
 Used by the help renderer and REVERT-BUFFER, which both want "empty the buffer no
 matter where point is" before writing new content."
-  (eikonal.document:document-delete
+  (doc:document-delete
    buffer
-   (eikonal.document:make-document-range
-    (eikonal.document:make-document-position 0 0)
-    (eikonal.document:document-end-position buffer)))
+   (doc:make-document-range
+    (doc:make-document-position 0 0)
+    (doc:document-end-position buffer)))
   (edit:move-cursor-to-line (edit:point buffer) 0 0)
   buffer)
 
@@ -90,7 +90,7 @@ objects; the framework knows text and line breaks.")
     "A line break.  `:line` is self-evaluating, which is why an .eikon file can
 carry it as a form of its own."
     (base:insert-nodes-at-cursor buffer cursor
-                                 (list (eikonal.document:make-line-break)))
+                                 (list (doc:make-line-break)))
     :line)
   (:method (buffer cursor (object cons))
     ;; A cons is a group: a nested sequence of objects.  (The older `(:line)`
@@ -168,26 +168,26 @@ plus a decoration, so its own extension looks it up from the decoration instead.
 原缓冲区一个字节都没动（REVERT-BUFFER 的旧实现先擦再读，读失败会留下空缓冲区且
 撤销历史也已被清掉）。
 "
-  (let ((nodes (eikonal.document:document-nodes source)))
-    (eikonal.document:with-document-transaction (buffer)
-      (eikonal.document:document-replace
+  (let ((nodes (doc:document-nodes source)))
+    (doc:with-document-transaction (buffer)
+      (doc:document-replace
        buffer
-       (eikonal.document:make-document-range
-        (eikonal.document:make-document-position 0 0)
-        (eikonal.document:document-end-position buffer))
+       (doc:make-document-range
+        (doc:make-document-position 0 0)
+        (doc:document-end-position buffer))
        nodes)
       ;; 装饰/注解按源缓冲区整体覆盖：重读的是盘上那份，旧视图状态不该残留。
       ;; text-buffer 的变更状态是 decorations，tree document 的是 annotations。
-      (if (typep buffer 'eikonal.base:text-buffer)
-          (setf (eikonal.document:document-change-state buffer)
-                (eikonal.document:document-change-state source))
-          (setf (eikonal.document:document-annotations buffer)
-                (eikonal.document:document-annotations source)))
+      (if (typep buffer 'base:text-buffer)
+          (setf (doc:document-change-state buffer)
+                (doc:document-change-state source))
+          (setf (doc:document-annotations buffer)
+                (doc:document-annotations source)))
       ;; The cursor is a document position and is not clamped by a whole-table
       ;; replacement: an old index/offset can fall outside the new nodes.  The old
       ;; revert path erased first (which put point at 0:0); keep the same "start at
       ;; the top after rereading" behaviour so a shorter file cannot leave point in
       ;; an invalid position that TEXT-DOCUMENT-LINE-COLUMN later rejects.
-      (when (typep buffer 'eikonal.base:text-buffer)
+      (when (typep buffer 'base:text-buffer)
         (edit:move-cursor-to-line (edit:point buffer) 0 0)))
     buffer))

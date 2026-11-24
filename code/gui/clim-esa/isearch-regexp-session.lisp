@@ -10,8 +10,8 @@
         (offset start)
         (done nil))
     (loop while (not done)
-          do (let* ((text (eikonal.document:document-plain-text
-                           (eikonal.base:session-document session)))
+          do (let* ((text (doc:document-plain-text
+                           (base:session-document session)))
                     (match-start (and (<= offset (length text))
                                       (nth-value 0 (scan-smart
                                                     pattern text :start offset)))))
@@ -35,13 +35,13 @@
                                   = (multiple-value-list
                                      (scan-smart
                                       pattern
-                                      (eikonal.document:document-plain-text
-                                       (eikonal.base:session-document session))
+                                      (doc:document-plain-text
+                                       (base:session-document session))
                                       :start offset))
                                 while next-start
                                 do (let* ((current-text
-                                            (eikonal.document:document-plain-text
-                                             (eikonal.base:session-document session)))
+                                            (doc:document-plain-text
+                                             (base:session-document session)))
                                           (matched (subseq current-text next-start next-end))
                                           (replacement-text
                                             (regexp-replacement pattern replacement matched)))

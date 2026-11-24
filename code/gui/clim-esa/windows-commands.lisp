@@ -67,7 +67,7 @@
            (t "编辑区：放不下——先拉宽窗口")))))
 
 (eikonal.editor.base:define-user-command (toggle-editor :from com-toggle-editor :name "Toggle the editor area"
-                                               :command-table eikonal.editor.base::global-table) ()
+                                               :command-table global-table) ()
   "用户入口：开/关右侧编辑区（C-x e）。")
 
 (tbl:set-key 'toggle-editor 'global-table '((#\x :control) (#\e)))

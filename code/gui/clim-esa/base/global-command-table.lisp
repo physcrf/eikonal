@@ -25,7 +25,7 @@
 
 (eikonal.editor.base:define-user-command (set-font-size
                                             :name "Set font size"
-                                            :command-table eikonal.editor.base::global-table)
+                                            :command-table global-table)
     ((size '(or integer (member :smaller :larger :normal)))
      &key (window 't :default (frame:current-window)))
   "用户入口：调当前窗口的字号。"

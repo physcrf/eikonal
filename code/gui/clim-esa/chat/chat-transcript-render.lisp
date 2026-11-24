@@ -144,7 +144,7 @@ the first screen of a long transcript.
 
 (define-internal-command (com-chat-transcript-describe-message
                             :name "Describe the chat message at point"
-                            :command-table eikonal.editor.base::global-table) ()
+                            :command-table global-table) ()
   "报当前 `*chat-transcript*` 光标处那条消息的 role/kind/字数/前 80 字。"
   (let* ((buffer (current-buffer))
          (interval (and buffer (chat-transcript-message-at-point buffer))))
@@ -165,5 +165,5 @@ the first screen of a long transcript.
 
 (define-user-command (chat-transcript-describe-message :from com-chat-transcript-describe-message
                       :name "Describe the chat message at point"
-                      :command-table eikonal.editor.base::global-table) ()
+                      :command-table global-table) ()
   "用户入口：报告 *chat-transcript* 光标处那条消息的摘要。")

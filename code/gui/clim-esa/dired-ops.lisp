@@ -158,10 +158,10 @@
   "标题两行 + 每条一行。节点布局：title, meta, line-break, (text, line-break)*."
   (let ((nodes '()))
     (flet ((text (string &rest attributes)
-             (push (eikonal.document:make-text-run string :attributes attributes)
+             (push (doc:make-text-run string :attributes attributes)
                    nodes))
            (newline ()
-             (push (eikonal.document:make-line-break) nodes)))
+             (push (doc:make-line-break) nodes)))
       (text (format nil "  ~a" (namestring directory)) :bold t)
       (text (format nil "  排序：~a~a~a~a"
                     (dired-sort-label sort-key reverse)
@@ -202,7 +202,7 @@
                    (push name stale)))
                marks)
       (dolist (name stale) (remhash name marks)))
-    (let ((document (eikonal.document:make-simple-document
+    (let ((document (doc:make-simple-document
                      :nodes (dired-document-nodes root entries sort-key reverse
                                                   details-p show-hidden-p marks))))
       (make-dired-document :directory root :entries entries :document document

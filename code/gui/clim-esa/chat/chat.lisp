@@ -155,8 +155,8 @@ document 与旧的分页视图共用这一个常量；定义放在 CHAT.LISP，�
 空文档/第一行两种情形都跟光标用同一份 ascent。"
   (document-surface-display frame pane)
   (let* ((session (document-surface-session pane))
-         (document (and session (eikonal.base:session-document session)))
-         (text (and document (eikonal.document:document-plain-text document)))
+         (document (and session (base:session-document session)))
+         (text (and document (doc:document-plain-text document)))
          (placeholder (chat-input-placeholder frame)))
     (when (and text (zerop (length text)))
       (multiple-value-bind (caret-x caret-y ascent)

@@ -9,12 +9,12 @@
   "光标所在顶层代码块；不在代码块里给 NIL。"
   (let* ((document (base:session-document session))
          (caret (base:view-state-caret (base:session-view-state session)))
-         (path (eikonal.document:document-position-path caret))
+         (path (doc:document-position-path caret))
          (node (and (plusp (length path))
-                    (eikonal.document:document-node-at document (aref path 0)))))
+                    (doc:document-node-at document (aref path 0)))))
     (when (and node
-               (eq (eikonal.document:node-kind node) :block)
-               (eq (eikonal.document:node-block-kind node) :code))
+               (eq (doc:node-kind node) :block)
+               (eq (doc:node-block-kind node) :code))
       node)))
 
 (define-internal-command (com-document-editor-copy-code-block
@@ -30,7 +30,7 @@
         ((null block)
          (mini:display-message "光标不在代码块里"))
         (t
-         (let ((text (eikonal.document:node-plain-text block)))
+         (let ((text (doc:node-plain-text block)))
            (base:kill-ring-push text)
            (mini:display-message "已复制代码块（~d 字符）" (length text))))))))
 
@@ -51,7 +51,7 @@
                       :safety :read :approval :never :agent-callable :yes)
     ((block 'block :prompt "block path"))
   "把一个块（路径如 1.0）的纯文本放进 kill ring。"
-  (let ((text (eikonal.document:node-plain-text block)))
+  (let ((text (doc:node-plain-text block)))
     (base:kill-ring-push text)
     (mini:display-message "已复制块（~d 字符）" (length text))))
 
@@ -60,11 +60,11 @@
                       :safety :read :approval :never :agent-callable :yes)
     ((block 'block :prompt "block path"))
   "报一个块的 kind、子节点数与首行；不修改文档。"
-  (let* ((text (eikonal.document:node-plain-text block))
+  (let* ((text (doc:node-plain-text block))
          (first-line (first (uiop:split-string text :separator '(#\Newline)))))
     (mini:display-message "块 ~a：~d 个子节点；~a"
-                          (eikonal.document:node-block-kind block)
-                          (length (eikonal.document:node-children block))
+                          (doc:node-block-kind block)
+                          (length (doc:node-children block))
                           (or first-line ""))))
 
 (define-user-command (mark-block :name "Select block"
@@ -76,19 +76,19 @@
       (%document-editor-session-and-pane)
     (declare (ignore frame))
     (let* ((document (base:session-document session))
-           (index (position block (eikonal.document:document-nodes document)
+           (index (position block (doc:document-nodes document)
                             :test #'eq)))
       (unless index
         (return-from mark-block
           (mini:display-message "这个块不在顶层；先选它的父块")))
       (let* ((path (vector index))
-             (text (eikonal.document:node-plain-text block))
-             (start (eikonal.document:document-position-from-path document path 0))
-             (end (eikonal.document:document-position-from-path
+             (text (doc:node-plain-text block))
+             (start (doc:document-position-from-path document path 0))
+             (end (doc:document-position-from-path
                    document path (length text))))
         (document-surface-set-caret pane end)
         (document-surface-set-selection
-         pane (eikonal.document:make-document-range start end))
+         pane (doc:make-document-range start end))
         (document-surface-refresh pane)
         (mini:display-message "已选中块（~d 字符）" (length text))))))
 
@@ -118,13 +118,13 @@
 迷你缓冲里，也不该为了正常路径去吞错。"
   (let* ((document (base:session-document session))
          (caret (base:view-state-caret (base:session-view-state session)))
-         (path (and caret (eikonal.document:document-position-path caret)))
+         (path (and caret (doc:document-position-path caret)))
          (index (and path (plusp (length path)) (aref path 0)))
          (node (and index
-                    (< index (eikonal.document:document-node-count document))
-                    (eikonal.document:document-node-at document index))))
+                    (< index (doc:document-node-count document))
+                    (doc:document-node-at document index))))
     (and node
-         (eq (eikonal.document:node-kind node) :block)
+         (eq (doc:node-kind node) :block)
          node)))
 
 (define-internal-command (com-describe-block-at-caret
@@ -140,11 +140,11 @@
         ((null block)
          (mini:display-message "光标不在块里"))
         (t
-         (let* ((text (eikonal.document:node-plain-text block))
+         (let* ((text (doc:node-plain-text block))
                 (first-line (first (uiop:split-string text :separator '(#\Newline)))))
            (mini:display-message "块 ~a：~d 个子节点；~a"
-                                 (eikonal.document:node-block-kind block)
-                                 (length (eikonal.document:node-children block))
+                                 (doc:node-block-kind block)
+                                 (length (doc:node-children block))
                                  (or first-line ""))))))))
 
 (bind-key 'global-table '((#\h :control) (#\.)) 'com-describe-block-at-caret)

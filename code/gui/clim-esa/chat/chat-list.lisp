@@ -224,11 +224,11 @@ DOCUMENT/TRANSACTION.LISP），所以外层事务不是清单自己时就先挂�
 `g` 在本清单里刷新时外层事务本来就在清单上，照旧并进去。"
   (flet ((render ()
            ;; 擦除 + 插入 + 装饰是一次重画：包进一个事务，中途失败不会留下空清单。
-           (eikonal.document:with-document-transaction (buffer)
+           (doc:with-document-transaction (buffer)
              (let* ((row (max 0 (or (current-line-number buffer) 0)))
                     (sessions (chats-visible-sessions buffer))
                     (current (and (typep eikonal.clim:*application-frame* 'eikonal)
-                                  (eikonal.editor.base::frame-chat-session
+                                  (frame-chat-session
                                    eikonal.clim:*application-frame*)))
                     ;; 每条 = (文本 会话 标题行吗)。收着的对话只有标题一行；展开的后面
                     ;; 跟着它最近说过的几句（CHATS-CHILD-LINES）。
@@ -280,7 +280,7 @@ DOCUMENT/TRANSACTION.LISP），所以外层事务不是清单自己时就先挂�
                              (list :text-style
                                    (eikonal.rich-text:content-face-text-style
                                     :strong))))
-                 (eikonal.document:document-clear-undo-history buffer)
+                 (doc:document-clear-undo-history buffer)
                  (base:note-buffer-saved buffer)))
                (setf (base:buffer-local-value buffer :chats-sessions) sessions)
                (setf (base:buffer-local-value buffer :chats-line-sessions)
@@ -288,11 +288,11 @@ DOCUMENT/TRANSACTION.LISP），所以外层事务不是清单自己时就先挂�
                (setf (base:buffer-local-value buffer :chats-heading-lines)
                      heading-lines)
                buffer))))
-    (let ((transaction (eikonal.document:current-document-transaction)))
+    (let ((transaction (doc:current-document-transaction)))
       (if (and transaction
-               (not (eq (eikonal.document:document-transaction-document transaction)
+               (not (eq (doc:document-transaction-document transaction)
                         buffer)))
-          (eikonal.document:call-with-document-transaction-suspended #'render buffer)
+          (doc:call-with-document-transaction-suspended #'render buffer)
           (render)))))
 
 (defun ensure-chats-buffer (&optional (frame eikonal.clim:*application-frame*))

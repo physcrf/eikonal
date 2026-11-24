@@ -41,7 +41,7 @@
          (caret (and state (base:view-state-caret state))))
     (and dired caret
          (dired-entry-at-node dired
-                              (eikonal.document:document-position-index caret)))))
+                              (doc:document-position-index caret)))))
 
 (base:define-mode dired-mode
     (:description "Dired" :lighter "Dired"
@@ -75,10 +75,10 @@
   (let* ((session (and frame (dired-frame-session frame)))
          (state (and session (base:session-view-state session)))
          (node (and name (dired-entry-node-index dired name))))
-    (when (and state node (< node (eikonal.document:document-node-count
+    (when (and state node (< node (doc:document-node-count
                                    (base:session-document session))))
-      (eikonal.base::%session-note-caret
-       session (eikonal.document:make-document-position node 0))
+      (base::%session-note-caret
+       session (doc:make-document-position node 0))
       (setf (base:view-state-selection state) nil)
       (%dired-refresh-frame-pane frame))))
 
@@ -136,7 +136,7 @@
   "临时 dired 页重列：换 session/文档，保留 frame 的临时页状态与命令表。"
   (let* ((pane (main-surface-current-pane frame))
          (session (dired-session (dired-document-document fresh)))
-         (document (eikonal.base:session-document session)))
+         (document (base:session-document session)))
     (setf (gethash document *dired-by-document*) fresh)
     (when pane
       (eikonal.editor.base:document-surface-set-session pane session))
@@ -200,7 +200,7 @@
              (count (length entries))
              (header (dired-document-header-lines dired))
              (caret (base:view-state-caret state))
-             (index (eikonal.document:document-position-index caret))
+             (index (doc:document-position-index caret))
              (current (if (>= index header)
                           (floor (- index header) 2)
                           -1))
@@ -208,8 +208,8 @@
                        0
                        (max 0 (min (1- count) (+ current delta))))))
         (when (plusp count)
-          (eikonal.base::%session-note-caret
-           session (eikonal.document:make-document-position
+          (base::%session-note-caret
+           session (doc:make-document-position
                     (+ header (* 2 next)) 0))
           (setf (base:view-state-selection state) nil)
           (%dired-refresh-frame-pane frame))))))

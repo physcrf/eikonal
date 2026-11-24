@@ -7,34 +7,34 @@
 (cl:in-package #:eikonal.editor.base)
 
 (defun table-block-p (node)
-  (and (eq (eikonal.document:node-kind node) :block)
-       (eq (eikonal.document:node-block-kind node) :table)))
+  (and (eq (doc:node-kind node) :block)
+       (eq (doc:node-block-kind node) :table)))
 
 (defun table-row-block-p (node)
-  (and (eq (eikonal.document:node-kind node) :block)
-       (eq (eikonal.document:node-block-kind node) :table-row)))
+  (and (eq (doc:node-kind node) :block)
+       (eq (doc:node-block-kind node) :table-row)))
 
 (defun table-cell-block-p (node)
-  (and (eq (eikonal.document:node-kind node) :block)
-       (eq (eikonal.document:node-block-kind node) :table-cell)))
+  (and (eq (doc:node-kind node) :block)
+       (eq (doc:node-block-kind node) :table-cell)))
 
 (defun table-block-rows (table)
   "TABLE 的 :TABLE-ROW 子块（保持顺序）。"
   (remove-if-not #'table-row-block-p
-                 (eikonal.document:node-children table)))
+                 (doc:node-children table)))
 
 (defun table-row-cells (row)
   "ROW 的 :TABLE-CELL 子块（保持顺序）。"
   (remove-if-not #'table-cell-block-p
-                 (eikonal.document:node-children row)))
+                 (doc:node-children row)))
 
 (defun table-cell-location (document cell)
   "在 DOCUMENT 里找 CELL（一个 :TABLE-CELL 块），返回
 \(values TABLE-INDEX ROW-INDEX COLUMN-INDEX TABLE ROW)。
 
 只找顶层表格（Markdown 表格就是顶层块）；找不到给 NIL。"
-  (loop for table-index below (eikonal.document:document-node-count document)
-        for node = (eikonal.document:document-node-at document table-index)
+  (loop for table-index below (doc:document-node-count document)
+        for node = (doc:document-node-at document table-index)
         when (table-block-p node)
           do (loop for row in (table-block-rows node)
                    for row-index from 0
@@ -47,27 +47,27 @@
 
 (defun make-empty-table-cell (&optional (text ""))
   "一个空的 :TABLE-CELL 块；TEXT 给非空时只放一个 text-run。"
-  (eikonal.document:make-block
+  (doc:make-block
    :table-cell
-   (list (eikonal.document:make-text-run text))))
+   (list (doc:make-text-run text))))
 
 (defun table-rebuild-with-rows (table rows &key aligns)
   "用 ROWS 重建 TABLE，保留属性并标 `:EDITED`；ALIGNS 给了就替换对齐向量。"
   (let ((attributes (list* :edited t
                            (plist-without-key
-                            (eikonal.document:node-attributes table)
+                            (doc:node-attributes table)
                             :edited))))
     (when aligns
       (setf attributes (plist-set-key attributes :aligns aligns)))
-    (eikonal.document:make-block :table rows :attributes attributes)))
+    (doc:make-block :table rows :attributes attributes)))
 
 (defun table-replace (document table-index new-table)
   "把 DOCUMENT 顶层第 TABLE-INDEX 个表格换成 NEW-TABLE。"
-  (eikonal.document:document-replace
+  (doc:document-replace
    document
-   (eikonal.document:make-document-range
-    (eikonal.document:make-document-position table-index 0)
-    (eikonal.document:make-document-position (1+ table-index) 0))
+   (doc:make-document-range
+    (doc:make-document-position table-index 0)
+    (doc:make-document-position (1+ table-index) 0))
    (list new-table))
   new-table)
 
@@ -90,7 +90,7 @@ CELL 必须仍在 DOCUMENT 里；否则报错（accept 解析出的节点在命�
     (declare (ignore column-index row))
     (let* ((rows (table-block-rows table))
            (width (max 1 (length (table-row-cells (nth row-index rows)))))
-           (new-row (eikonal.document:make-block
+           (new-row (doc:make-block
                      :table-row
                      (loop repeat width collect (make-empty-table-cell))))
            (new-rows (append (subseq rows 0 (1+ row-index))
@@ -114,11 +114,11 @@ CELL 必须仍在 DOCUMENT 里；否则报错（accept 解析出的节点在命�
                        (new-cells (append (subseq cells 0 (1+ column))
                                           (list (make-empty-table-cell))
                                           (subseq cells (1+ column)))))
-                  (eikonal.document:make-block
+                  (doc:make-block
                    :table-row new-cells
-                   :attributes (eikonal.document:node-attributes row))))
+                   :attributes (doc:node-attributes row))))
               rows))
-           (aligns (getf (eikonal.document:node-attributes table) :aligns))
+           (aligns (getf (doc:node-attributes table) :aligns))
            (new-aligns
              (when aligns
                (let ((vector (coerce aligns 'vector)))
@@ -158,11 +158,11 @@ CELL 必须仍在 DOCUMENT 里；否则报错（accept 解析出的节点在命�
                   (let* ((cells (table-row-cells row))
                          (new-cells (append (subseq cells 0 column)
                                             (subseq cells (1+ column)))))
-                    (eikonal.document:make-block
+                    (doc:make-block
                      :table-row new-cells
-                     :attributes (eikonal.document:node-attributes row))))
+                     :attributes (doc:node-attributes row))))
                 rows))
-             (aligns (getf (eikonal.document:node-attributes table) :aligns))
+             (aligns (getf (doc:node-attributes table) :aligns))
              (new-aligns
                (when aligns
                  (let ((vector (coerce aligns 'vector)))
@@ -188,7 +188,7 @@ CELL 必须仍在 DOCUMENT 里；否则报错（accept 解析出的节点在命�
                                          (let ((cells (table-row-cells data-row)))
                                            (if (< column-index (length cells))
                                                (string-downcase
-                                                (eikonal.document:node-plain-text
+                                                (doc:node-plain-text
                                                  (nth column-index cells)))
                                                "")))))
              (new-table (table-rebuild-with-rows

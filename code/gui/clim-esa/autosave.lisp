@@ -153,7 +153,7 @@ WRITE-TIME 是缓冲区记的「盘上那份」写盘时间（BUFFER-FILE-WRITE-
        (base:buffer-text buffer))
    (or (base:buffer-file-format buffer) :text)
    path
-   (eikonal.document:document-revision buffer)
+   (doc:document-revision buffer)
    :write-time (buffer-file-write-time buffer)))
 
 (defun %autosave-header-value (line prefix file)
@@ -227,7 +227,7 @@ AUTOSAVE-FORGET-SAVED-BUFFER 删。"
                        '(:text :document) :test #'eq)
                (not (base:buffer-read-only-p buffer))
                (base:buffer-modified-p buffer)
-               (/= (eikonal.document:document-revision buffer)
+               (/= (doc:document-revision buffer)
                    (gethash (namestring path) *autosave-revisions* 0)))
       (handler-case
           (progn
@@ -257,7 +257,7 @@ AUTOSAVE-FORGET-SAVED-BUFFER 删。"
                (not (with-noted-errors ()
                    (base:session-read-only-p session)))
                (base:document-modified-p document)
-               (/= (eikonal.document:document-revision document)
+               (/= (doc:document-revision document)
                    (gethash (namestring path) *autosave-revisions* 0)))
       (handler-case
           (progn
@@ -265,7 +265,7 @@ AUTOSAVE-FORGET-SAVED-BUFFER 删。"
              (base:mode-serialize-document (base:session-mode session)
                                            document :path path)
              :document path
-             (eikonal.document:document-revision document))
+             (doc:document-revision document))
             (remhash (namestring path) *autosave-reported-errors*)
             t)
         (error (condition)
@@ -381,7 +381,7 @@ AUTOSAVE-FORGET-SAVED-BUFFER 删。"
           ;; saved-at）。
           (buffer-file-write-time buffer) known
           (buffer-file-saved-p buffer) t)
-    (eikonal.editor.base::call-with-buffer-read-edits
+    (call-with-buffer-read-edits
      buffer
      (lambda ()
        (eikonal.text.editing:insert-items

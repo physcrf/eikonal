@@ -28,7 +28,7 @@ PANE 缺省取主编辑区当前窗格。
          (point (eikonal.text.editing:point buffer))
          (line (edit:cursor-line-number point))
          (column (edit:cursor-column point))
-         (caret (eikonal.base:document-line-column-position buffer line column))
+         (caret (base:document-line-column-position buffer line column))
          (selection nil)
          (scroll (and pane
                       (with-noted-errors ()
@@ -39,14 +39,14 @@ PANE 缺省取主编辑区当前窗格。
                       (eikonal.text.editing:mark site))))
       (when mark
         (let ((mark-position
-                (eikonal.base:document-line-column-position
+                (base:document-line-column-position
                  buffer
                  (edit:cursor-line-number mark)
                  (edit:cursor-column mark))))
           (setf selection
-                (if (eikonal.document:position<= mark-position caret)
-                    (eikonal.document:make-document-range mark-position caret)
-                    (eikonal.document:make-document-range caret mark-position))))))
+                (if (doc:position<= mark-position caret)
+                    (doc:make-document-range mark-position caret)
+                    (doc:make-document-range caret mark-position))))))
     (values caret selection (or scroll 0))))
 
 (defun document-position-line-column (document position)
@@ -62,30 +62,30 @@ RETURN-BUFFER-FROM-DOCUMENT-SURFACE）。"
            ;; 协议规定 text run 的 offset < length，末尾缝隙写成下一个节点 offset 0。
            ;; surface 的 CHAT-INPUT-POSITION-FOR-FLAT（以及旧的调用点）仍可能用
            ;; (最后一个文本节点, length) 表示末尾；换算前先折一次。
-           (let* ((index (eikonal.document:document-position-index candidate))
-                  (offset (eikonal.document:document-position-offset candidate))
+           (let* ((index (doc:document-position-index candidate))
+                  (offset (doc:document-position-offset candidate))
                   (node (and (< index
-                                (eikonal.document:document-node-count document))
-                             (eikonal.document:document-node-at document index))))
+                                (doc:document-node-count document))
+                             (doc:document-node-at document index))))
              (if (and node
-                      (eq (eikonal.document:node-kind node) :text)
-                      (= offset (length (eikonal.document:node-text node))))
-                 (eikonal.document:make-document-position (1+ index) 0)
+                      (eq (doc:node-kind node) :text)
+                      (= offset (length (doc:node-text node))))
+                 (doc:make-document-position (1+ index) 0)
                  candidate))))
     (if (typep document 'base:buffer)
         (base:document-position-line-column document (canonical position))
-        (let ((index (eikonal.document:document-position-index position))
-              (offset (eikonal.document:document-position-offset position))
+        (let ((index (doc:document-position-index position))
+              (offset (doc:document-position-offset position))
               (line 0)
               (column 0))
           (loop for i below index
-                for node = (eikonal.document:document-node-at document i)
-                do (case (eikonal.document:node-kind node)
-                     (:text (incf column (length (eikonal.document:node-text node))))
+                for node = (doc:document-node-at document i)
+                do (case (doc:node-kind node)
+                     (:text (incf column (length (doc:node-text node))))
                      (:line-break (incf line) (setf column 0))))
-          (let ((node (and (< index (eikonal.document:document-node-count document))
-                           (eikonal.document:document-node-at document index))))
-            (case (and node (eikonal.document:node-kind node))
+          (let ((node (and (< index (doc:document-node-count document))
+                           (doc:document-node-at document index))))
+            (case (and node (doc:node-kind node))
               ;; 文本节点里 offset 是列；在 LINE-BREAK / 对象上，缝隙就在当前行
               ;; 当前列，不跨行。
               (:text (setf column (+ column offset)))))
@@ -93,7 +93,7 @@ RETURN-BUFFER-FROM-DOCUMENT-SURFACE）。"
 
 (defun apply-view-state-to-session (session caret selection scroll)
   (let ((state (base:session-view-state session)))
-    (eikonal.base::%session-note-caret session caret)
+    (base::%session-note-caret session caret)
     (setf (base:view-state-selection state) selection
           (base:view-state-scroll state) (or scroll 0)))
   session)
@@ -278,13 +278,13 @@ T8d：WINDOW 可能**已经**是 document surface（主编区从开窗起就是�
                             (not (base:buffer-read-only-p buffer))))
              (session (if editable
                           (base:make-buffer-document-session buffer :mode mode)
-                          (eikonal.editor.base::make-read-only-session buffer)))
+                          (make-read-only-session buffer)))
              (caret (if editable
                         (multiple-value-bind (caret selection scroll)
                             (buffer-view-state-snapshot buffer pane)
                           (declare (ignore selection scroll))
                           caret)
-                        (eikonal.document:make-document-position 0 0))))
+                        (doc:make-document-position 0 0))))
         (main-surface-put-session frame session :caret caret :scroll 0)
         (setf (frame-main-surface-session frame) session
               (frame-main-surface-line-view-p frame) nil
@@ -360,7 +360,7 @@ T8d 之后主窗格从开窗起就是 surface，所以多数情况下这里只�
                          :read-only (or (base:tree-document-read-only-p document)
                                         (not (file-writable-p path))))))
           (apply-view-state-to-session
-           session (eikonal.document:make-document-position 0 0) nil 0)
+           session (doc:make-document-position 0 0) nil 0)
           (let* ((surface (install-main-document-surface
                            frame (editor-window frame) session
                            :tree-document document)))
@@ -403,7 +403,7 @@ T8b-2a：不再创建 text-pane、不再复制源码镜像缓冲区 —— line 
       (return-from return-main-document-surface
         (frame-main-surface-fallback-buffer frame)))
     (remove-main-surface-extras frame)
-    (let ((read-only (eikonal.editor.base::make-read-only-session document)))
+    (let ((read-only (make-read-only-session document)))
       (setf (frame-main-surface-pane frame) pane
             (frame-main-surface-original-session frame) session
             (frame-main-surface-line-view-p frame) t
@@ -412,7 +412,7 @@ T8b-2a：不再创建 text-pane、不再复制源码镜像缓冲区 —— line 
             (and (typep document 'base:buffer) document))
       (document-surface-set-session
        pane read-only
-       :caret (eikonal.document:make-document-position 0 0)
+       :caret (doc:make-document-position 0 0)
        :scroll 0)
       ;; 已 graft 的 frame 换表会触发菜单栏重建（离屏 frame 会报 NO-APPLICABLE-METHOD），
       ;; SYNC-COMMAND-TABLE 因此可能被 with-noted-errors 吞掉；这里直接按只读 session 定表。
@@ -420,7 +420,7 @@ T8b-2a：不再创建 text-pane、不再复制源码镜像缓冲区 —— line 
       ;; —— 后者的 Esc 是关窗，见 MAIN-LINE-VIEW-TABLE。
       (setf (eikonal.clim:frame-command-table frame)
             (eikonal.clim:find-command-table
-             'eikonal.editor.base::main-line-view-table))
+             'main-line-view-table))
       (unless keep-auto
         (setf (frame-main-surface-auto-p frame) nil))
       (with-noted-errors () (eikonal.clim:redisplay-frame-pane frame pane :force-p t))

@@ -579,7 +579,7 @@ not recorded (the transcript buffer is read-only, so there is nothing to undo).
 
 C-c C-w 因此复制整条消息，而不是光标所在的那一个 run。"
   (let* ((session (document-surface-session pane))
-         (document (and session (eikonal.base:session-document session))))
+         (document (and session (base:session-document session))))
     (or (and document
              (multiple-value-bind (message role)
                  (chat-surface-message-at-caret pane)
@@ -596,14 +596,14 @@ C-c C-w 因此复制整条消息，而不是光标所在的那一个 run。"
   (let* ((pane (and (typep frame 'eikonal)
                     (frame-chat-transcript-surface-pane frame)))
          (session (and pane (document-surface-session pane)))
-         (document (and session (eikonal.base:session-document session)))
+         (document (and session (base:session-document session)))
          (chat-session (and (typep frame 'eikonal) (frame-chat-session frame))))
     (when (and pane document chat-session)
       (let* ((caret (document-surface-caret pane))
-             (index (eikonal.document:document-position-index caret))
-             (node (and (< index (eikonal.document:document-node-count document))
-                        (eikonal.document:document-node-at document index)))
-             (attributes (and node (eikonal.document:node-attributes node)))
+             (index (doc:document-position-index caret))
+             (node (and (< index (doc:document-node-count document))
+                        (doc:document-node-at document index)))
+             (attributes (and node (doc:node-attributes node)))
              (group-p (and attributes (getf attributes :group)))
              (target
                (cond ((typep node 'eikonal.chat:message-node)
@@ -635,12 +635,12 @@ C-c C-w 因此复制整条消息，而不是光标所在的那一个 run。"
                  (document-surface-repaint-rect pane (eikonal.clim:sheet-region pane)))))
             (let* ((new-session (document-surface-session pane))
                    (new-document (and new-session
-                                      (eikonal.base:session-document new-session))))
+                                      (base:session-document new-session))))
               (when new-document
                 (let ((range (chat-surface-message-range new-document target)))
                   (when range
                     (document-surface-set-caret
-                     pane (eikonal.document:document-range-start range))
+                     pane (doc:document-range-start range))
                     (document-surface-ensure-caret-visible pane)))))
             (eikonal.esclados.minibuffer:display-message "已切换过程折叠")
             (return-from chat-surface-toggle-fold target)))
@@ -651,13 +651,13 @@ C-c C-w 因此复制整条消息，而不是光标所在的那一个 run。"
           ;; 投影重建了：新 session 里把光标放回同一条消息的开头。
           (let* ((new-session (document-surface-session pane))
                  (new-document (and new-session
-                                    (eikonal.base:session-document new-session))))
+                                    (base:session-document new-session))))
             (when new-document
               (let ((range (chat-surface-message-range
                             new-document target :skip-group-header t)))
                 (when range
                   (document-surface-set-caret
-                   pane (eikonal.document:document-range-start range))
+                   pane (doc:document-range-start range))
                   (document-surface-ensure-caret-visible pane)))))
           (eikonal.esclados.minibuffer:display-message "已切换消息折叠")
           target)))))
@@ -681,13 +681,13 @@ C-c C-w 因此复制整条消息，而不是光标所在的那一个 run。"
          (pane (and (typep frame 'eikonal)
                     (frame-chat-transcript-surface-pane frame)))
          (session (and pane (document-surface-session pane)))
-         (document (and session (eikonal.base:session-document session))))
+         (document (and session (base:session-document session))))
     (when (and pane document)
-      (setf (eikonal.editor.base::chat-transcript-surface-follow-p pane) t)
-      (let ((end (eikonal.document:document-end-position document)))
-        (setf (eikonal.base:view-state-caret
-               (eikonal.base:session-view-state session)) end)
-        (eikonal.editor.base::chat-transcript-surface-scroll-bottom pane)
+      (setf (chat-transcript-surface-follow-p pane) t)
+      (let ((end (doc:document-end-position document)))
+        (setf (base:view-state-caret
+               (base:session-view-state session)) end)
+        (chat-transcript-surface-scroll-bottom pane)
         (chat-transcript-surface-refresh frame)
         (eikonal.esclados.minibuffer:display-message "已跟到底部")))))
 
@@ -748,7 +748,7 @@ C-c C-w 因此复制整条消息，而不是光标所在的那一个 run。"
 
 (eikonal.editor.base:define-user-command (toggle-chat-panel :from com-toggle-chat-panel
                                               :name "Toggle the chat panel (Escape)"
-                                              :command-table eikonal.editor.base::global-table) ()
+                                              :command-table global-table) ()
   "用户入口：显示/隐藏聊天列（Escape）。")
 
 
@@ -986,12 +986,12 @@ C-c C-w 因此复制整条消息，而不是光标所在的那一个 run。"
 ;;; 聊天用户入口：旧 COM-* 只做实现，M-x 里只出现无前缀名字。
 (eikonal.editor.base:define-user-command (chat-copy-markdown :from com-chat-copy-markdown
                                             :name "Copy chat as Markdown"
-                                            :command-table eikonal.editor.base::global-table) ()
+                                            :command-table global-table) ()
   "用户入口：把当前会话按 Markdown 复制到 kill ring。")
 
 (eikonal.editor.base:define-user-command (chat-refresh-full
                                             :name "Refresh the chat panel (full)"
-                                            :command-table eikonal.editor.base::global-table) ()
+                                            :command-table global-table) ()
   "用户入口：从会话消息整段重建聊天面板。
 
 流式期间的 live 文档可能把代码围栏拆成多块，或留下旧的折叠/版式；这条命令按最终消息
@@ -1013,78 +1013,78 @@ C-c C-w 因此复制整条消息，而不是光标所在的那一个 run。"
 
 (eikonal.editor.base:define-user-command (chat-transcript-follow :from com-chat-transcript-follow
                                             :name "Follow the chat in *chat-transcript*"
-                                            :command-table eikonal.editor.base::global-table) ()
+                                            :command-table global-table) ()
   "用户入口：开关对话缓冲区的跟随。")
 
 (eikonal.editor.base:define-user-command (chat-transcript-buffer-scroll-up
                                             :name "Scroll the chat panel up"
-                                            :command-table eikonal.editor.base::global-table) ()
+                                            :command-table global-table) ()
   "用户入口：聊天面板向旧消息方向翻（surface 上滚 400px）。"
   (chat-surface-scroll-by eikonal.clim:*application-frame* -400))
 
 (eikonal.editor.base:define-user-command (chat-transcript-buffer-scroll-down
                                             :name "Scroll the chat panel down"
-                                            :command-table eikonal.editor.base::global-table) ()
+                                            :command-table global-table) ()
   "用户入口：聊天面板向新消息方向翻（surface 上滚 400px）。"
   (chat-surface-scroll-by eikonal.clim:*application-frame* 400))
 
 (eikonal.editor.base:define-user-command (chat-transcript-buffer-scroll-bottom
                                             :name "Jump the chat panel to the latest"
-                                            :command-table eikonal.editor.base::global-table) ()
+                                            :command-table global-table) ()
   "用户入口：聊天面板跳回最新一页。"
   (chat-scroll-transcript-to-bottom eikonal.clim:*application-frame*))
 
 (eikonal.editor.base:define-user-command (chat-write :from com-chat-write :name "Write a chat message"
-                                                      :command-table eikonal.editor.base::global-table) ()
+                                                      :command-table global-table) ()
   "用户入口：把字交给聊天输入框。")
 
 (eikonal.editor.base:define-user-command (chat-scroll-to-bottom :from com-chat-scroll-to-bottom
                                             :name "Scroll the chat panel to the bottom"
-                                            :command-table eikonal.editor.base::global-table) ()
+                                            :command-table global-table) ()
   "用户入口：把对话面板滚回最新一条。")
 
 (eikonal.editor.base:define-user-command (chat-toggle-folded :from com-chat-toggle-folded
                                             :name "Fold or unfold long messages"
-                                            :command-table eikonal.editor.base::global-table) ()
+                                            :command-table global-table) ()
   "用户入口：全部展开/收起长消息与过程串。")
 
 (eikonal.editor.base:define-user-command (chat-focus-transcript :from com-chat-focus-transcript
                                             :name "Focus the chat output"
-                                            :command-table eikonal.editor.base::global-table) ()
+                                            :command-table global-table) ()
   "用户入口：把焦点交给聊天输出面板。")
 
 (eikonal.editor.base:define-user-command (focus-chat-input :from com-focus-chat-input
                                             :name "Focus the chat input"
-                                            :command-table eikonal.editor.base::global-table) ()
+                                            :command-table global-table) ()
   "用户入口：把焦点交给聊天输入框。")
 
 
 ;;; 聊天剩余用户入口。
 (eikonal.editor.base:define-user-command (chat-transcript-buffer :from com-chat-transcript-buffer
                                             :name "Open the chat transcript in a buffer"
-                                            :command-table eikonal.editor.base::global-table) ()
+                                            :command-table global-table) ()
   "用户入口：把当前会话的纯文本副本放进普通缓冲区。")
 
 (eikonal.editor.base:define-user-command (new-chat :from com-new-chat :name "Start a new chat"
-                                                    :command-table eikonal.editor.base::global-table
+                                                    :command-table global-table
                                                     :safety :write :approval :never
                                                     :undo-group nil :agent-callable :yes) ()
   "用户入口：为当前标签页开一条新对话。")
 
 (eikonal.editor.base:define-user-command (chat-interrupt :from com-chat-interrupt :name "Interrupt the running turn"
-                                                          :command-table eikonal.editor.base::global-table
+                                                          :command-table global-table
                                                           :safety :write :approval :never
                                                           :undo-group nil :agent-callable :yes) ()
   "用户入口：打断当前会话正在跑的回合。")
 
 (eikonal.editor.base:define-user-command (describe-chat-message
                                             :name "Describe chat message"
-                                            :command-table eikonal.editor.base::global-table)
-    ((message 'eikonal.editor.base::chat-message-presentation :prompt "message"))
+                                            :command-table global-table)
+    ((message 'chat-message-presentation :prompt "message"))
   "用户入口：报告一条聊天消息的摘要。"
   (com-describe-chat-message message))
 
 (eikonal.editor.base:define-user-command (show-chat-document :from com-show-chat-document
                                             :name "Show chat document"
-                                            :command-table eikonal.editor.base::global-table) ()
+                                            :command-table global-table) ()
   "用户入口：把当前会话显示成 document 窗口。")

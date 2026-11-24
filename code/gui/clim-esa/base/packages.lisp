@@ -30,6 +30,9 @@
    ;; on any language extension: language support is an extension that is
    ;; loaded separately (see EIKONAL.PACKAGE.RUNTIME.ASD in the repository root).
    (#:base               #:eikonal.base)
+   ;; PB1: short nickname for the document protocol; GUI files no longer spell
+   ;; EIKONAL.DOCUMENT: in full.
+   (#:doc                #:eikonal.document)
    (#:theme              #:eikonal.theme))
 
   (:export

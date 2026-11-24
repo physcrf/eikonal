@@ -29,19 +29,19 @@
                (caret (and session
                            (base:view-state-caret
                             (base:session-view-state session))))
-               (index (and caret (eikonal.document:document-position-index caret)))
+               (index (and caret (doc:document-position-index caret)))
                (offset (and caret
-                            (eikonal.document:document-position-offset caret)))
+                            (doc:document-position-offset caret)))
                (count (and document
-                           (eikonal.document:document-node-count document))))
+                           (doc:document-node-count document))))
           (when (and document caret index offset count
                      (< (1+ index) count))
-            (let ((current (eikonal.document:document-node-at document index))
-                  (next (eikonal.document:document-node-at document (1+ index))))
-              (and (eq (eikonal.document:node-kind current) :text)
+            (let ((current (doc:document-node-at document index))
+                  (next (doc:document-node-at document (1+ index))))
+              (and (eq (doc:node-kind current) :text)
                    (= offset
-                      (length (eikonal.document:node-text current)))
-                   (eq (eikonal.document:node-kind next) :inline-object))))))))
+                      (length (doc:node-text current)))
+                   (eq (doc:node-kind next) :inline-object))))))))
 
 (defun document-surface-move-caret-with-object (pane direction)
   "让行内对象先吃方向键；没吃才移动文本光标，落到对象上时让它接管。"
@@ -183,7 +183,7 @@ session，不要求 pane 已经存在。只在 frame run 之前调用：已经 g
   (let ((pane (document-surface-current-pane)))
     (when pane
       (document-surface-goto-position
-       pane (eikonal.document:make-document-position 0 0) :direction :up))))
+       pane (doc:make-document-position 0 0) :direction :up))))
 
 (define-internal-command (com-document-surface-scroll-bottom
                           :name "Scroll document to bottom"
@@ -196,7 +196,7 @@ session，不要求 pane 已经存在。只在 frame run 之前调用：已经 g
              (document (and session (base:session-document session))))
         (when document
           (document-surface-goto-position
-           pane (eikonal.document:document-end-position document)
+           pane (doc:document-end-position document)
            :direction :down))))))
 
 (define-internal-command (com-document-surface-up
@@ -298,8 +298,8 @@ session，不要求 pane 已经存在。只在 frame run 之前调用：已经 g
          (caret (and session (document-surface-caret pane))))
     (when (and document caret)
       (let ((flat (document-surface-flat-position document caret)))
-        (when (typep document 'eikonal.base:buffer)
-          (let ((text (eikonal.document:document-plain-text document))
+        (when (typep document 'base:buffer)
+          (let ((text (doc:document-plain-text document))
                 (line 0) (column 0))
             (loop for index below (min flat (length text))
                   do (if (char= (char text index) #\Newline)

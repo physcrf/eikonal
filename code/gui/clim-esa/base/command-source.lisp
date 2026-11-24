@@ -21,14 +21,14 @@
   (let ((old (gethash name *command-sources*)))
     (when (and old
                source
-               (eikonal.base:source-location-p old)
-               (eikonal.base:source-location-p source)
-               (not (equal (eikonal.base:source-location-string old)
-                           (eikonal.base:source-location-string source))))
+               (base:source-location-p old)
+               (base:source-location-p source)
+               (not (equal (base:source-location-string old)
+                           (base:source-location-string source))))
       (warn "命令 ~a 已经在 ~a 定义过，现在又被 ~a 覆盖。"
             name
-            (eikonal.base:source-location-string old)
-            (eikonal.base:source-location-string source)))
+            (base:source-location-string old)
+            (base:source-location-string source)))
     (setf (gethash name *command-sources*) source)
     name))
 
@@ -38,7 +38,7 @@
 
 (defun command-source-string (name)
   "命令 NAME 的来源文件名；没有就给 NIL。"
-  (eikonal.base:source-location-string (command-source name)))
+  (base:source-location-string (command-source name)))
 
 (defun all-command-sources ()
   "所有记过来源的命令，按名字排序；每项是 `(命令 . 来源)`。"
@@ -285,7 +285,7 @@ NAME-AND-OPTIONS 与 CLIM 的 DEFINE-COMMAND 相同，但命令符号不能带 C
        (eikonal.clim:define-command ,clim-options ,params ,arg-descriptors
          ,@body
          ,@(when delegate `((,delegate))))
-       (register-command-source ',name (eikonal.base:definition-source))
+       (register-command-source ',name (base:definition-source))
        (register-user-command ',name)
        ,@(%command-metadata-form name metadata))))
 
@@ -301,7 +301,7 @@ NAME-AND-OPTIONS 与 CLIM 的 DEFINE-COMMAND 相同，但命令符号不能带 C
       (error "~s 不支持 :from；只有 DEFINE-USER-COMMAND 可以转发。" name))
     `(progn
        (eikonal.clim:define-command ,clim-options ,params ,arg-descriptors ,@body)
-       (register-command-source ',name (eikonal.base:definition-source))
+       (register-command-source ',name (base:definition-source))
        (register-internal-command ',name)
        ,@(%command-metadata-form name metadata))))
 
@@ -317,5 +317,5 @@ NAME-AND-OPTIONS 与 CLIM 的写法相同（符号，或 `(符号 :NAME ... :COM
       (error "~s 不支持 :from；只有 DEFINE-USER-COMMAND 可以转发。" name))
     `(progn
        (eikonal.clim:define-command ,clim-options ,params ,arg-descriptors ,@body)
-       (register-command-source ',name (eikonal.base:definition-source))
+       (register-command-source ',name (base:definition-source))
        ,@(%command-metadata-form name metadata))))

@@ -103,7 +103,7 @@
     (when (base:mode-command-table mode)
       (help-out-field out "命令表" (base:mode-command-table mode)))
     (if source
-        (let ((path (eikonal.base:source-location-string source)))
+        (let ((path (base:source-location-string source)))
           (if path
               (help-out-field out "定义于" path)
               (help-out-field out "定义于" "（SBCL 没有记录来源）")))

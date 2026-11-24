@@ -77,8 +77,8 @@ CLUFFER 的 point（以前的写法）屏幕上的光标不会动。DOCUMENT-SUR
       (let* ((pane (document-surface-current-pane))
              (session (and pane (document-surface-session pane))))
         (if (and pane session
-                 (eq (eikonal.base:session-document session) buffer))
-            (let ((position (eikonal.base:document-line-column-position
+                 (eq (base:session-document session) buffer))
+            (let ((position (base:document-line-column-position
                              buffer line column)))
               (document-surface-set-caret pane position)
               (document-surface-ensure-caret-visible pane)
@@ -372,17 +372,17 @@ CLUFFER 的 point（以前的写法）屏幕上的光标不会动。DOCUMENT-SUR
                (source (help-document-frame-source frame)))
           (if (typep frame 'document-editor)
               (let* ((pane (document-surface-pane-of-frame frame))
-                     (start (eikonal.base:document-line-column-position
+                     (start (base:document-line-column-position
                              source
                              (help-span-start-line span)
                              (help-span-start-column span)))
-                     (end (eikonal.base:document-line-column-position
+                     (end (base:document-line-column-position
                            source
                            (help-span-end-line span)
                            (help-span-end-column span))))
                 (document-surface-set-caret pane end)
                 (document-surface-set-selection
-                 pane (eikonal.document:make-document-range start end))
+                 pane (doc:make-document-range start end))
                 (document-surface-ensure-caret-visible pane)
                 (document-surface-refresh frame))
               (document-window-scroll-to

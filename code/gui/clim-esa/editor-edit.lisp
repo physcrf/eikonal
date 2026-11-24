@@ -10,7 +10,7 @@
 ;;; text buffer (text-document) may span lines/nodes; a tree document is limited
 ;;; to one text node and rejects ranges containing object nodes.
 (cl:in-package #:eikonal.editor.base)
-(define-condition editor-edit-error (eikonal.base:eikonal.error)
+(define-condition editor-edit-error (base:eikonal.error)
   ((code :initarg :code :reader editor-edit-error-code)
    (detail :initarg :detail :initform "" :reader editor-edit-error-detail))
   (:report
@@ -77,18 +77,18 @@ line and resets the column.
 (defun %editor-edit-position (value what)
   "VALUE as a DOCUMENT-POSITION: (INDEX . OFFSET), (INDEX OFFSET), or the struct."
   (cond
-    ((typep value 'eikonal.document:document-position) value)
+    ((typep value 'doc:document-position) value)
     ;; 点对 (INDEX . OFFSET)：文档里写的就是这个形状；SECOND 不能用在点对上
     ;; （会去 CAR 一个整数），所以先认 CDR。
     ((and (consp value)
           (integerp (car value)) (integerp (cdr value)))
-     (eikonal.document:make-document-position (car value) (cdr value)))
+     (doc:make-document-position (car value) (cdr value)))
     ((and (listp value) (= 2 (length value))
           (integerp (first value)) (integerp (second value)))
-     (eikonal.document:make-document-position (first value) (second value)))
+     (doc:make-document-position (first value) (second value)))
     ((and (vectorp value) (= 2 (length value))
           (integerp (aref value 0)) (integerp (aref value 1)))
-     (eikonal.document:make-document-position (aref value 0) (aref value 1)))
+     (doc:make-document-position (aref value 0) (aref value 1)))
     (t (editor-edit-fail "INVALID_RANGE" "~a 不是 (index . offset)：~s" what value))))
 
 (defun %editor-edit-text-nodes (text)
@@ -98,7 +98,7 @@ line and resets the column.
 
 (defun %editor-edit-nodes-length (nodes)
   (loop for node in nodes
-        sum (length (eikonal.document:node-plain-text node))))
+        sum (length (doc:node-plain-text node))))
 
 (defun editor-edit-nth-occurrence (needle haystack occurrence)
   "The start of the OCCURRENCE-th NEEDLE in HAYSTACK, or NIL."
@@ -128,9 +128,9 @@ line and resets the column.
          (let ((start (%editor-edit-position (getf raw :start) "start"))
                (end (%editor-edit-position (getf raw :end) "end"))
                (text (text-of :text)))
-           (when (eikonal.document:position< end start)
+           (when (doc:position< end start)
              (editor-edit-fail "INVALID_RANGE" "replace 的 start 在 end 之后。"))
-           (when (and (eikonal.document:position= start end) (zerop (length text)))
+           (when (and (doc:position= start end) (zerop (length text)))
              (editor-edit-fail "INVALID_RANGE" "空 replace 没有效果。"))
            (%make-editor-edit-op :kind :replace :label :replace
                                  :start start :end end :text text
@@ -146,7 +146,7 @@ line and resets the column.
         (:delete
          (let ((start (%editor-edit-position (getf raw :start) "start"))
                (end (%editor-edit-position (getf raw :end) "end")))
-           (when (or (eikonal.document:position< end start) (eikonal.document:position= start end))
+           (when (or (doc:position< end start) (doc:position= start end))
              (editor-edit-fail "INVALID_RANGE" "delete 的区间为空或倒序。"))
            (%make-editor-edit-op :kind :delete :label :delete
                                  :start start :end end)))
@@ -163,9 +163,9 @@ line and resets the column.
                                  :text new :nodes (%editor-edit-text-nodes new))))))))
 
 (defun %check-tree-position (document position what)
-  (let* ((index (eikonal.document:document-position-index position))
-         (offset (eikonal.document:document-position-offset position))
-         (count (eikonal.document:document-node-count document)))
+  (let* ((index (doc:document-position-index position))
+         (offset (doc:document-position-offset position))
+         (count (doc:document-node-count document)))
     (unless (and (integerp index) (integerp offset)
                  (<= 0 index) (<= 0 offset))
       (editor-edit-fail "INVALID_RANGE" "~a 位置非法：~s" what position))
@@ -174,12 +174,12 @@ line and resets the column.
        (unless (zerop offset)
          (editor-edit-fail "INVALID_RANGE" "~a 在文档末尾却带偏移 ~a。" what offset)))
       (t
-       (let ((node (handler-case (eikonal.document:document-node-at document index)
+       (let ((node (handler-case (doc:document-node-at document index)
                      (error () nil))))
          (unless node
            (editor-edit-fail "INVALID_RANGE" "~a 的节点下标越界：~a" what index))
-         (if (eq (eikonal.document:node-kind node) :text)
-             (let ((length (length (eikonal.document:node-text node))))
+         (if (eq (doc:node-kind node) :text)
+             (let ((length (length (doc:node-text node))))
                (when (> offset length)
                  (editor-edit-fail "INVALID_RANGE"
                                    "~a 的 offset ~a 超过文本节点长度 ~a。"
@@ -191,7 +191,7 @@ line and resets the column.
   position)
 
 (defun %validate-editor-edit-position (document position what)
-  (if (typep document 'eikonal.document:simple-document)
+  (if (typep document 'doc:simple-document)
       (%check-tree-position document position what)
       (editor-edit-fail "BUFFER_NOT_FOUND" "不支持的编辑目标：~s"
                         (type-of document))))
@@ -202,32 +202,32 @@ line and resets the column.
 END-P keeps a match that ends exactly at a text run's end on that run (offset =
 length), which the tree-node edit path accepts as a range end; otherwise the gap
 is folded onto the following node, the canonical spelling."
-  (let ((count (eikonal.document:document-node-count document))
+  (let ((count (doc:document-node-count document))
         (remaining flat))
     (cond
-      ((<= flat 0) (eikonal.document:make-document-position 0 0))
+      ((<= flat 0) (doc:make-document-position 0 0))
       (t
        (loop for index from 0 below count
-             for node = (eikonal.document:document-node-at document index)
-             for text = (eikonal.document:node-plain-text node)
+             for node = (doc:document-node-at document index)
+             for text = (doc:node-plain-text node)
              for length = (length text)
              do (cond
                   ((< remaining length)
-                   (return (eikonal.document:make-document-position index remaining)))
+                   (return (doc:make-document-position index remaining)))
                   ((= remaining length)
                    (cond
                      (end-p
-                      (return (eikonal.document:make-document-position index length)))
+                      (return (doc:make-document-position index length)))
                      ((< (1+ index) count)
-                      (return (eikonal.document:make-document-position (1+ index) 0)))
+                      (return (doc:make-document-position (1+ index) 0)))
                      (t
-                      (return (eikonal.document:make-document-position count 0)))))
+                      (return (doc:make-document-position count 0)))))
                   (t
                    (decf remaining length)))
-             finally (return (eikonal.document:make-document-position count 0)))))))
+             finally (return (doc:make-document-position count 0)))))))
 
 (defun %tree-resolve-replace-text (document old occurrence)
-  (let* ((text (eikonal.document:document-plain-text document))
+  (let* ((text (doc:document-plain-text document))
          (start (editor-edit-nth-occurrence old text occurrence)))
     (unless start
       (editor-edit-fail "INVALID_RANGE" "找不到第 ~a 处 ~s。" occurrence old))
@@ -236,7 +236,7 @@ is folded onto the following node, the canonical spelling."
                                     :end-p t))))
 
 (defun %resolve-editor-replace-text (document old occurrence)
-  (if (typep document 'eikonal.document:simple-document)
+  (if (typep document 'doc:simple-document)
       (%tree-resolve-replace-text document old occurrence)
       (editor-edit-fail "BUFFER_NOT_FOUND" "不支持的编辑目标：~s"
                         (type-of document))))
@@ -250,7 +250,7 @@ is folded onto the following node, the canonical spelling."
                                           (editor-edit-op-occurrence op))
           (let ((start (%validate-editor-edit-position document start "start"))
                 (end (%validate-editor-edit-position document end "end")))
-            (when (eikonal.document:position< end start)
+            (when (doc:position< end start)
               (editor-edit-fail "INVALID_RANGE" "replace_text 解析出的区间倒序。"))
             (%make-editor-edit-op :kind :replace :label :replace_text
                                   :start start :end end
@@ -273,7 +273,7 @@ is folded onto the following node, the canonical spelling."
          :occurrence (editor-edit-op-occurrence op)))))
 
 (defun editor-edit-op-before-p (first second)
-  (eikonal.document:position< (editor-edit-op-start first) (editor-edit-op-start second)))
+  (doc:position< (editor-edit-op-start first) (editor-edit-op-start second)))
 
 (defun %prepare-editor-edit-ops (document ops)
   (unless (and (listp ops) ops)
@@ -288,9 +288,9 @@ is folded onto the following node, the canonical spelling."
     (setf prepared (sort prepared #'editor-edit-op-before-p))
     (loop for (first second) on prepared
           while second
-          do (when (or (eikonal.document:position= (editor-edit-op-start first)
+          do (when (or (doc:position= (editor-edit-op-start first)
                                       (editor-edit-op-start second))
-                       (not (eikonal.document:position<= (editor-edit-op-end first)
+                       (not (doc:position<= (editor-edit-op-end first)
                                             (editor-edit-op-start second))))
                (editor-edit-fail
                 "INVALID_RANGE"

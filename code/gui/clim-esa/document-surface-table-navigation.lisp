@@ -9,40 +9,40 @@
 ;;; ---------------------------------------------------------------------------
 
 (defun %table-cell-child-count (document path)
-  (let ((node (eikonal.document:document-node-at-path document path)))
-    (if node (length (eikonal.document:node-children node)) 0)))
+  (let ((node (doc:document-node-at-path document path)))
+    (if node (length (doc:node-children node)) 0)))
 
 (defun %table-cell-position (document cell-path)
   "光标落在 CELL-PATH 的第一个文字子节点上；空单元格落到单元格起点。"
   (if (plusp (%table-cell-child-count document cell-path))
-      (eikonal.document:make-document-position-path
+      (doc:make-document-position-path
        (concatenate 'vector cell-path (vector 0)) 0)
-      (eikonal.document:make-document-position-path cell-path 0)))
+      (doc:make-document-position-path cell-path 0)))
 
 (defun %table-cell-targets (document caret direction)
   "从 CARET 的单元格算 前/后 一个单元格的路径；不在表格里给 NIL。"
-  (let* ((path (eikonal.document:document-position-path caret))
+  (let* ((path (doc:document-position-path caret))
          (table-index (aref path 0)))
     (when (>= (length path) 3)
-      (let* ((table (eikonal.document:document-node-at document table-index))
+      (let* ((table (doc:document-node-at document table-index))
              (row-index (aref path 1))
              (column (aref path 2)))
         (when (and table
-                   (eq (eikonal.document:node-kind table) :block)
-                   (eq (eikonal.document:node-block-kind table) :table))
+                   (eq (doc:node-kind table) :block)
+                   (eq (doc:node-block-kind table) :table))
           (let* ((rows (remove-if-not
                         (lambda (child)
-                          (and (eq (eikonal.document:node-kind child) :block)
-                               (eq (eikonal.document:node-block-kind child)
+                          (and (eq (doc:node-kind child) :block)
+                               (eq (doc:node-block-kind child)
                                    :table-row)))
-                        (eikonal.document:node-children table)))
+                        (doc:node-children table)))
                  (cells (lambda (row)
                           (remove-if-not
                            (lambda (child)
-                             (and (eq (eikonal.document:node-kind child) :block)
-                                  (eq (eikonal.document:node-block-kind child)
+                             (and (eq (doc:node-kind child) :block)
+                                  (eq (doc:node-block-kind child)
                                       :table-cell)))
-                           (eikonal.document:node-children row))))
+                           (doc:node-children row))))
                  (row-count (length rows))
                  (column-at (lambda (r) (length (funcall cells (nth r rows))))))
             (flet ((cell-path (r c)

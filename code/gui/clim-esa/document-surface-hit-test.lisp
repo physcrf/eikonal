@@ -53,15 +53,15 @@
         ((eikonal.typesetting:text-box-p box)
          (let* ((path (eikonal.typesetting:text-box-path box))
                 (node (if (and path (> (length path) 1))
-                          (eikonal.document:document-node-at-path document path)
+                          (doc:document-node-at-path document path)
                           (let ((index (eikonal.typesetting:text-box-node-index box)))
-                            (and (< index (eikonal.document:document-node-count document))
-                                 (eikonal.document:document-node-at document index))))))
-           (and node (getf (eikonal.document:node-attributes node) :link))))
+                            (and (< index (doc:document-node-count document))
+                                 (doc:document-node-at document index))))))
+           (and node (getf (doc:node-attributes node) :link))))
         ((typep box 'typeset-object-box)
          (let ((object (typeset-object-box-object box)))
-           (and (eq (eikonal.document:document-object-kind object) :link)
-                (eikonal.document:document-object-link-target object))))
+           (and (eq (doc:document-object-kind object) :link)
+                (doc:document-object-link-target object))))
         (t nil)))))
 
 (defun document-layout-has-blocks-p (layout)
@@ -81,11 +81,11 @@
         (multiple-value-bind (path offset)
             (eikonal.typesetting:layout-path-at layout x y)
           (when path
-            (eikonal.document:document-position-from-path document path offset)))
+            (doc:document-position-from-path document path offset)))
         (multiple-value-bind (index offset)
             (eikonal.typesetting:layout-position-at layout x y)
           (when index
-            (eikonal.document:make-document-position index offset))))))
+            (doc:make-document-position index offset))))))
 
 (defun document-surface-position-at-pixel (pane layout x y)
   (declare (ignore pane))
@@ -147,11 +147,11 @@
                                        box-index
                                        (or (position
                                             object
-                                            (eikonal.document:document-nodes document)
+                                            (doc:document-nodes document)
                                             :key (lambda (node)
-                                                   (and (eq (eikonal.document:node-kind node)
+                                                   (and (eq (doc:node-kind node)
                                                             :inline-object)
-                                                        (eikonal.document:node-object node)))
+                                                        (doc:node-object node)))
                                             :test #'eq)
                                            0))))
                        (return-from document-surface-object-box-at-pixel
@@ -221,7 +221,7 @@
                       (when (and object internal)
                         (let* ((mark (document-surface-mark pane))
                                (mark-index (and mark
-                                                (eikonal.document:document-position-index mark)))
+                                                (doc:document-position-index mark)))
                                (side (cond ((and mark-index (< mark-index index))
                                             :prefix)
                                            ((and mark-index (> mark-index index))
@@ -230,21 +230,21 @@
                           (inline-object-select-internal
                            object pane internal side)))
                       (document-surface-set-caret
-                       pane (eikonal.document:make-document-position
+                       pane (doc:make-document-position
                              index 0 internal)))
                     (progn
                       (setf (document-surface-mark pane) nil)
                       (document-surface-select-object pane index)
-                      (let ((node (eikonal.document:document-node-at
+                      (let ((node (doc:document-node-at
                                    document index)))
                         (when (and (document-surface-object-editable-p pane node)
                                    (base:session-object-at
                                     session
-                                    (eikonal.document:make-document-position
+                                    (doc:make-document-position
                                      index 0)))
                           (with-noted-errors ()
                            (inline-object-click
-                            (eikonal.document:node-object node)
+                            (doc:node-object node)
                             pane nil nil
                             (- x (document-layout-box-x box))
                             (- content-y (document-layout-box-y box))))))))
@@ -271,7 +271,7 @@
                   (unless shift
                     (setf (document-surface-mark pane) nil))
                   (document-surface-set-caret
-                   pane (eikonal.document:make-document-position index offset))
+                   pane (doc:make-document-position index offset))
                   ;; 点在软换行边界上时按**点在哪一行**定侧：点下一行行首就画在下一行，
                   ;; 别又跳回上一行行尾。
                   (setf (document-surface-caret-affinity pane)
@@ -283,7 +283,7 @@
                                         (nth-value
                                          1 (eikonal.typesetting:layout-caret
                                             layout
-                                            (eikonal.document:make-document-position
+                                            (doc:make-document-position
                                              index offset))))
                                     :next))))
                   (document-surface-refresh pane)
@@ -318,7 +318,7 @@
                 (setf (document-surface-mark pane)
                       (document-surface-drag-anchor pane))
                 (document-surface-set-caret
-                 pane (eikonal.document:make-document-position index offset))
+                 pane (doc:make-document-position index offset))
                 (setf (document-surface-caret-affinity pane)
                       (and (document-surface-caret-boundary-p pane)
                            (let ((dragged (eikonal.typesetting:layout-line-at-y
@@ -328,7 +328,7 @@
                                       (nth-value
                                        1 (eikonal.typesetting:layout-caret
                                           layout
-                                          (eikonal.document:make-document-position
+                                          (doc:make-document-position
                                            index offset))))
                                   :next))))
                 (document-surface-refresh pane)
@@ -340,17 +340,17 @@
 
 (defun %document-surface-move-left (document index offset)
   "光标左移一步；跨节点时落到前一个 run 的末尾。"
-  (let* ((nodes (eikonal.document:document-nodes document))
+  (let* ((nodes (doc:document-nodes document))
          (node (nth index nodes)))
     (cond
-      ((and node (eq (eikonal.document:node-kind node) :text) (plusp offset))
+      ((and node (eq (doc:node-kind node) :text) (plusp offset))
        (values index (1- offset)))
       ((plusp index)
        (let ((previous (nth (1- index) nodes)))
          (values (1- index)
                  (if (and previous
-                          (eq (eikonal.document:node-kind previous) :text))
-                     (length (eikonal.document:node-text previous))
+                          (eq (doc:node-kind previous) :text))
+                     (length (doc:node-text previous))
                      0))))
       (t (values index offset)))))
 
@@ -364,18 +364,18 @@
 (defun %document-surface-move-down (document index offset)
   "光标下移一个节点；已经在末尾就停住。"
   (declare (ignore offset))
-  (let ((count (eikonal.document:document-node-count document)))
+  (let ((count (doc:document-node-count document)))
     (if (< (1+ index) count)
         (values (1+ index) 0)
         (values index offset))))
 
 (defun %document-surface-move-right (document index offset)
   "光标右移一步；跨节点时落到下一个节点的开头。"
-  (let* ((nodes (eikonal.document:document-nodes document))
+  (let* ((nodes (doc:document-nodes document))
          (node (nth index nodes)))
     (cond
-      ((and node (eq (eikonal.document:node-kind node) :text)
-            (< offset (length (eikonal.document:node-text node))))
+      ((and node (eq (doc:node-kind node) :text)
+            (< offset (length (doc:node-text node))))
        (values index (1+ offset)))
       ((< (1+ index) (length nodes))
        (values (1+ index) 0))
@@ -392,8 +392,8 @@
 `LAYOUT-POSITION-AT` 对空行/装饰行可能返回 (0,0) 而不是 NIL；如果照单全收，
 从对话区文末按下就会跳到文首，再在一小段里来回循环（用户 2026-11-24）。"
   (if (eq direction :down)
-      (not (eikonal.document:position< target current))
-      (not (eikonal.document:position< current target))))
+      (not (doc:position< target current))
+      (not (doc:position< current target))))
 
 (defun %document-surface-move-display-row (pane direction affinity)
   "光标上下移一个**显示行**（软换行之后的视觉行），尽量保持横向位置。
@@ -411,15 +411,15 @@ AFFINITY 是光标在软换行边界上的当前一侧；返回第三个值是�
   (let* ((layout (document-surface-layout pane))
          (caret (document-surface-caret pane)))
     (when (and layout caret)
-      (let ((index (eikonal.document:document-position-index caret))
-            (offset (eikonal.document:document-position-offset caret))
-            (path (eikonal.document:document-position-path caret)))
+      (let ((index (doc:document-position-index caret))
+            (offset (doc:document-position-offset caret))
+            (path (doc:document-position-path caret)))
         (multiple-value-bind (x y)
             (if (and path (> (length path) 1))
                 (eikonal.typesetting:layout-path-caret
                  layout path offset :prefer-next-line (eq affinity :next))
                 (eikonal.typesetting:layout-caret
-                 layout (eikonal.document:make-document-position index offset)
+                 layout (doc:make-document-position index offset)
                  :prefer-next-line (eq affinity :next)))
           (when y
             ;; **按「行」走，不按像素凑**：光标格的 ascent/descent 未必等于行高（折叠行里
@@ -477,7 +477,7 @@ AFFINITY 是光标在软换行边界上的当前一侧；返回第三个值是�
                                                 (multiple-value-bind (cx cy)
                                                     (eikonal.typesetting:layout-caret
                                                      layout
-                                                     (eikonal.document:make-document-position
+                                                     (doc:make-document-position
                                                       start-index
                                                       (+ start-offset offset)))
                                                   (declare (ignore cy))
@@ -494,10 +494,10 @@ AFFINITY 是光标在软换行边界上的当前一侧；返回第三个值是�
                             ;; 循环，最后消失）。往回跳的落点直接当这一行不可落位，
                             ;; 继续找下一行；都找不到就停在原地。
                             (let ((new-position
-                                    (eikonal.document:make-document-position
+                                    (doc:make-document-position
                                      new-index new-offset))
                                   (current-position
-                                    (eikonal.document:make-document-position
+                                    (doc:make-document-position
                                      index offset)))
                               ;; 目标行如果是块（聊天气泡/代码卡），
                               ;; LAYOUT-POSITION-AT 只回答块起点 offset 0；那会让
@@ -515,14 +515,14 @@ AFFINITY 是光标在软换行边界上的当前一侧；返回第三个值是�
                                 (when (and path deep-offset
                                            (> (length path) 1))
                                   (let ((candidate
-                                          (eikonal.document:make-document-position-path
+                                          (doc:make-document-position-path
                                            path deep-offset)))
                                     (setf new-position candidate
                                           new-index
-                                          (eikonal.document:document-position-index
+                                          (doc:document-position-index
                                            candidate)
                                           new-offset
-                                          (eikonal.document:document-position-offset
+                                          (doc:document-position-offset
                                            candidate)))))
                               (when (%document-surface-display-row-target-p
                                      direction current-position new-position)
@@ -532,12 +532,12 @@ AFFINITY 是光标在软换行边界上的当前一侧；返回第三个值是�
                                 ;; （用户 2026-11-24）。用落点自己的 LAYOUT-CARET 反查
                                 ;; y，和当前目标行不一致就继续找下一行。
                                 (multiple-value-bind (cx cy ca cd boundary-p)
-                                    (if (> (length (eikonal.document:document-position-path
+                                    (if (> (length (doc:document-position-path
                                                     new-position))
                                            1)
                                         (eikonal.typesetting:layout-path-caret
                                          layout
-                                         (eikonal.document:document-position-path
+                                         (doc:document-position-path
                                           new-position)
                                          new-offset)
                                         (eikonal.typesetting:layout-caret
@@ -586,8 +586,8 @@ DOCUMENT-SURFACE-CARET-PIXELS，而不是直接拿 LAYOUT-CARET 的 X：后者�
          (session (and caret (document-surface-session pane)))
          (state (and session (base:session-view-state session))))
     (when (and layout caret state)
-      (let ((index (eikonal.document:document-position-index caret))
-            (offset (eikonal.document:document-position-offset caret))
+      (let ((index (doc:document-position-index caret))
+            (offset (doc:document-position-offset caret))
             (affinity (document-surface-caret-affinity pane)))
         (multiple-value-bind (x y ascent descent)
             (document-surface-caret-pixels pane layout index offset
@@ -722,9 +722,9 @@ DOCUMENT-SURFACE-CARET-PIXELS，而不是直接拿 LAYOUT-CARET 的 X：后者�
          (layout (document-surface-layout pane))
          (affinity (document-surface-caret-affinity pane)))
     (when (and document caret)
-      (let ((index (eikonal.document:document-position-index caret))
-            (offset (eikonal.document:document-position-offset caret)))
-        (when (and (> (length (eikonal.document:document-position-path caret)) 1)
+      (let ((index (doc:document-position-index caret))
+            (offset (doc:document-position-offset caret)))
+        (when (and (> (length (doc:document-position-path caret)) 1)
                    (member direction '(:left :right)))
           (let ((new-position (%document-surface-move-path-position
                                document caret direction)))
@@ -752,9 +752,9 @@ DOCUMENT-SURFACE-CARET-PIXELS，而不是直接拿 LAYOUT-CARET 的 X：后者�
                             (document-surface-refresh pane)))))))
             (document-surface-caret-moved pane direction))
           (return-from document-surface-move-caret
-            (values (eikonal.document:document-position-index
+            (values (doc:document-position-index
                      (document-surface-caret pane))
-                    (eikonal.document:document-position-offset
+                    (doc:document-position-offset
                      (document-surface-caret pane)))))
         (multiple-value-bind (new-index new-offset new-affinity new-position)
             ;; **不能写成 (or (…多值…) (ecase …))**：OR 只保留第一个值（其余变 NIL），
@@ -792,7 +792,7 @@ DOCUMENT-SURFACE-CARET-PIXELS，而不是直接拿 LAYOUT-CARET 的 X：后者�
                               (nth-value 4
                                          (eikonal.typesetting:layout-caret
                                           layout
-                                          (eikonal.document:make-document-position
+                                          (doc:make-document-position
                                            ni no)))
                               :next))))
               (t
@@ -804,7 +804,7 @@ DOCUMENT-SURFACE-CARET-PIXELS，而不是直接拿 LAYOUT-CARET 的 X：后者�
                  (old-scroll (base:view-state-scroll session-state)))
             (document-surface-set-caret
              pane (or new-position
-                      (eikonal.document:make-document-position
+                      (doc:make-document-position
                        new-index new-offset)))
             (setf (document-surface-caret-affinity pane) new-affinity)
             (document-surface-ensure-caret-visible pane)

@@ -21,12 +21,12 @@
   (let ((boxes (eikonal.typesetting:line-box-boxes line)))
     (when (and document boxes)
       (let ((index (eikonal.typesetting:line-box-node-first line)))
-        (when (< index (eikonal.document:document-node-count document))
-          (eikonal.document:document-node-at document index))))))
+        (when (< index (doc:document-node-count document))
+          (doc:document-node-at document index))))))
 
 (defun chat-presentation-line-attributes (document line)
   (let ((node (chat-presentation-line-node document line)))
-    (and node (eikonal.document:node-attributes node))))
+    (and node (doc:node-attributes node))))
 
 (defun chat-presentation-line-top (line draw-y)
   (+ draw-y (eikonal.typesetting:line-box-y line)))
@@ -218,7 +218,7 @@ MIN-INNER-WIDTH 是文字区（不含 PAD-X）的最小宽度：不够就把**�
 NODES 是一段（在摊平投影里就是一行）的节点；WIDTH 是可用宽度。返回
 `(:width :align :align-width :group :before :after)` 或 NIL。"
   (when (and eikonal.chat:*chat-presentation* nodes)
-    (let* ((attributes (eikonal.document:node-attributes (first nodes)))
+    (let* ((attributes (doc:node-attributes (first nodes)))
            (message (getf attributes :message))
            (role (getf attributes :role))
            (kind (getf attributes :kind))

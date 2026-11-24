@@ -32,8 +32,8 @@
     ;; T8b-2c：输入框是**可编辑的 document surface**（不再是 text-pane + 视图）。
     ;; 模式先设好，session 按它建；占位由 CHAT-INPUT-DISPLAY 画。
     (setf (eikonal.editor.base:document-surface-session input)
-          (eikonal.base:make-buffer-document-session
-           buffer :mode (eikonal.base:buffer-mode buffer)))
+          (base:make-buffer-document-session
+           buffer :mode (base:buffer-mode buffer)))
     ;; 对话区只有这一块：surface（没有会话时是空白占位），不再有旧自绘窗格。
     (eikonal.clim:sheet-adopt-child rack (install-chat-transcript-pane frame))
     ;; 状态那行紧贴对话区（scroller）的下缘，**中间不留缝**；上下滑动块也不要。

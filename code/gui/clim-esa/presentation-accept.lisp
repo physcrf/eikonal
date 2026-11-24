@@ -217,11 +217,11 @@ CLIM's default hover highlight is suppressed for node types (see GUI-COMMANDS)."
                          (%parse-internal-path-string
                           (subseq text (1+ colon)))))
               (node (and document-path
-                         (eikonal.document:document-node-at-path
+                         (doc:document-node-at-path
                           document document-path))))
          (cond
            ((or (null node)
-                (not (eq (eikonal.document:node-kind node) :inline-object)))
+                (not (eq (doc:node-kind node) :inline-object)))
             (values nil (format nil "路径 ~a 不是行内对象。" text)))
            ((and (eq kind :math-formula) (null internal))
             (values (eikonal.presentation:make-presentation-handle
@@ -234,7 +234,7 @@ CLIM's default hover highlight is suppressed for node types (see GUI-COMMANDS)."
            ((eq kind :math-formula)
             (values nil "公式整体不接收子式路径；只输文档路径。"))
            (t
-            (let* ((object (eikonal.document:node-object node))
+            (let* ((object (doc:node-object node))
                    (actual (eikonal.presentation:inline-object-sub-box-presentation-kind
                             object internal)))
               (if (and actual

@@ -237,21 +237,21 @@ draws it, or NIL for an empty box."
 
 (defun placeholder-label (object)
   "What to draw for a PLACEHOLDER-OBJECT: `?` inline, source for whole forms."
-  (case (eikonal.document:placeholder-object-display object)
+  (case (doc:placeholder-object-display object)
     (:glyph "?")
-    (t (or (eikonal.document:placeholder-object-source object)
+    (t (or (doc:placeholder-object-source object)
            (format nil "[placeholder: ~a]"
-                   (eikonal.document:placeholder-object-name object))))))
+                   (doc:placeholder-object-name object))))))
 
 (defun foreign-object-label (object)
   "Retired name for PLACEHOLDER-LABEL; kept for callers that still ask."
   (placeholder-label object))
 
-(defmethod inline-object-p ((object eikonal.document:placeholder-object))
+(defmethod inline-object-p ((object doc:placeholder-object))
   t)
 
-(defmethod inline-object-metrics ((object eikonal.document:placeholder-object) stream)
-  (if (eq (eikonal.document:placeholder-object-display object) :glyph)
+(defmethod inline-object-metrics ((object doc:placeholder-object) stream)
+  (if (eq (doc:placeholder-object-display object) :glyph)
       (text-render-metrics (placeholder-label object)
                            stream
                            (eikonal.clim:medium-text-style stream))
@@ -261,7 +261,7 @@ draws it, or NIL for an empty box."
              (width (eikonal.clim:stream-string-width stream label :text-style style)))
         (values (min width 420) 12 4))))
 
-(defmethod inline-object-presentation-type ((object eikonal.document:placeholder-object))
+(defmethod inline-object-presentation-type ((object doc:placeholder-object))
   (eikonal.clim:presentation-type-of object))
 
 (defun foreign-object-ink ()
@@ -273,10 +273,10 @@ draws it, or NIL for an empty box."
   "Placeholder ink; the retired FOREIGN-OBJECT-INK name forwards here."
   (foreign-object-ink))
 
-(defmethod draw-inline-object ((object eikonal.document:placeholder-object) stream
+(defmethod draw-inline-object ((object doc:placeholder-object) stream
                                x y ascent)
   (declare (ignore ascent))
-  (let* ((display (eikonal.document:placeholder-object-display object))
+  (let* ((display (doc:placeholder-object-display object))
          (label (placeholder-label object))
          (ink (placeholder-ink))
          (style (eikonal.clim:medium-text-style stream)))
@@ -300,11 +300,11 @@ draws it, or NIL for an empty box."
     object))
 
 (defmethod insert-document-object (buffer cursor
-                                   (object eikonal.document:placeholder-object))
+                                   (object doc:placeholder-object))
   "Put a PLACEHOLDER-OBJECT into BUFFER as one inline-object node; it stays data."
   (base:insert-nodes-at-cursor
    buffer cursor
-   (list (eikonal.document:make-inline-object object)))
+   (list (doc:make-inline-object object)))
   :object)
 
 ;;; ---------------------------------------------------------------------------

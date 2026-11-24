@@ -17,15 +17,15 @@
 C-左/右、M-d/M-BS、M-@ 都从这里取范围，所以「移动」和「删词」不可能各算一套。
 边界是 `NEXT-WORD-BOUNDARY` 的 provider：KIND 决定按散文/代码/路径/单元格算。
 "
-  (let* ((text (eikonal.document:document-plain-text document))
+  (let* ((text (doc:document-plain-text document))
          (flat (document-surface-flat-position document caret))
          (target (document-surface-word-offset text flat direction
                                               :kind kind :subword subword)))
     (unless (= target flat)
       (let ((other (document-surface-position-from-flat document target)))
         (if (eq direction :forward)
-            (eikonal.document:make-document-range caret other)
-            (eikonal.document:make-document-range other caret))))))
+            (doc:make-document-range caret other)
+            (doc:make-document-range other caret))))))
 
 (defun %buffer-point-offset (buffer)
   "BUFFER 的 point 在整篇纯文本里的字符偏移（与 `BUFFER-TEXT` 的换行口径一致）。"
@@ -47,7 +47,7 @@ C-左/右、M-d/M-BS、M-@ 都从这里取范围，所以「移动」和「删�
 
 (defun %buffer-word-target (buffer direction)
   "BUFFER 的点按默认 provider 走一步后的字符偏移。"
-  (word-boundary-offset (eikonal.base:buffer-text buffer)
+  (word-boundary-offset (base:buffer-text buffer)
                         (%buffer-point-offset buffer)
                         direction))
 
@@ -100,21 +100,21 @@ C-左/右、M-d/M-BS、M-@ 都从这里取范围，所以「移动」和「删�
 ;;; 删词（M-d / M-BS）要的是「按词移动」的区间端点。text.editing 的 WORD 单位
 ;;; 原先只对 Cluffer cursor 有方法（后端已删）；这里用同一套 WB1 边界给 document cursor 补上，
 ;;; 与 C-左/右 不可能各算一套。
-(defmethod edit:move ((cursor eikonal.base::document-cursor)
+(defmethod edit:move ((cursor base::document-cursor)
                      (unit edit:word)
                      (direction (eql :forward)))
   (let* ((buffer (edit:cursor-buffer cursor))
-         (target (word-boundary-offset (eikonal.base:buffer-text buffer)
+         (target (word-boundary-offset (base:buffer-text buffer)
                                        (%buffer-point-offset buffer)
                                        :forward)))
     (multiple-value-bind (line column) (%buffer-offset-position buffer target)
       (edit:move-cursor-to-line cursor line column))))
 
-(defmethod edit:move ((cursor eikonal.base::document-cursor)
+(defmethod edit:move ((cursor base::document-cursor)
                      (unit edit:word)
                      (direction (eql :backward)))
   (let* ((buffer (edit:cursor-buffer cursor))
-         (target (word-boundary-offset (eikonal.base:buffer-text buffer)
+         (target (word-boundary-offset (base:buffer-text buffer)
                                        (%buffer-point-offset buffer)
                                        :backward)))
     (multiple-value-bind (line column) (%buffer-offset-position buffer target)

@@ -24,7 +24,7 @@
        (document-surface-ensure-caret-visible pane)
        (document-surface-refresh (eikonal.clim:pane-frame pane))
        (mini:display-message "已粘贴 ~d 个字符"
-                             (length (eikonal.document:document-fragment-plain-text
+                             (length (doc:document-fragment-plain-text
                                       fragment)))))))
 
 (bind-key 'main-document-surface-table '(#\y :control)

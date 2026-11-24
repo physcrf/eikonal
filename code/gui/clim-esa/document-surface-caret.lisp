@@ -13,26 +13,26 @@
 文档末尾保留协议的 `(count, 0)`；`DOCUMENT-SURFACE-CARET` 在读的时候才把它折成
 「最后一个文字节点的末尾」供绘制/插入。写入时就规范，非法位置（例如落在一个
 LINE-BREAK 内部的 `(1,1)`）不会躺进 view state 等读侧去猜。"
-  (let ((count (eikonal.document:document-node-count document))
-        (path (eikonal.document:document-position-path position))
-        (index (eikonal.document:document-position-index position))
-        (offset (eikonal.document:document-position-offset position))
-        (internal (eikonal.document:document-position-internal position)))
+  (let ((count (doc:document-node-count document))
+        (path (doc:document-position-path position))
+        (index (doc:document-position-index position))
+        (offset (doc:document-position-offset position))
+        (internal (doc:document-position-internal position)))
     (cond
       ((> (length path) 1)
-       (eikonal.document:make-document-position-path path (max 0 offset) internal))
+       (doc:make-document-position-path path (max 0 offset) internal))
       ((zerop count)
-       (eikonal.document:make-document-position 0 0))
+       (doc:make-document-position 0 0))
       ((>= index count)
-       (eikonal.document:make-document-position count 0))
+       (doc:make-document-position count 0))
       (t
-       (let ((node (eikonal.document:document-node-at document index)))
-         (if (eq (eikonal.document:node-kind node) :text)
-             (eikonal.document:make-document-position
+       (let ((node (doc:document-node-at document index)))
+         (if (eq (doc:node-kind node) :text)
+             (doc:make-document-position
               index (min (max 0 offset)
-                         (length (eikonal.document:node-text node)))
+                         (length (doc:node-text node)))
               internal)
-             (eikonal.document:make-document-position index 0 internal)))))))
+             (doc:make-document-position index 0 internal)))))))
 
 (defun document-surface-caret (pane)
   "PANE 的光标，折成规范位置；空文档给 (0,0)。
@@ -46,19 +46,19 @@ LINE-BREAK 内部的 `(1,1)`）不会躺进 view state 等读侧去猜。"
          (state (and session (base:session-view-state session)))
          (raw (and state (base:view-state-caret state))))
     (when (and document state raw)
-      (let* ((count (eikonal.document:document-node-count document))
+      (let* ((count (doc:document-node-count document))
              (caret (canonical-document-position document raw))
-             (path (eikonal.document:document-position-path caret))
-             (index (eikonal.document:document-position-index caret)))
+             (path (doc:document-position-path caret))
+             (index (doc:document-position-index caret)))
         (if (and (= (length path) 1)
                  (plusp count)
                  (>= index count))
             (let* ((last (1- count))
-                   (node (eikonal.document:document-node-at document last)))
-              (if (eq (eikonal.document:node-kind node) :text)
-                  (eikonal.document:make-document-position
-                   last (length (eikonal.document:node-text node)))
-                  (eikonal.document:make-document-position count 0)))
+                   (node (doc:document-node-at document last)))
+              (if (eq (doc:node-kind node) :text)
+                  (doc:make-document-position
+                   last (length (doc:node-text node)))
+                  (doc:make-document-position count 0)))
             caret)))))
 
 (defgeneric document-surface-caret-moved (pane direction)
@@ -119,11 +119,11 @@ PREFER-NEXT-LINE 见 `LAYOUT-CARET`：软换行边界上把光标画到下一行
                            (let ((caret (and pane (document-surface-caret pane))))
                              (and caret
                                   (= node-index
-                                     (eikonal.document:document-position-index caret))
+                                     (doc:document-position-index caret))
                                   (= offset
-                                     (eikonal.document:document-position-offset caret))
+                                     (doc:document-position-offset caret))
                                   caret))))
-             (path (and position (eikonal.document:document-position-path position)))
+             (path (and position (doc:document-position-path position)))
              (nested (and path (> (length path) 1) path))
              (object-gap
                (if (and (not nested) (zerop offset) (plusp node-index))
@@ -131,11 +131,11 @@ PREFER-NEXT-LINE 见 `LAYOUT-CARET`：软换行边界上把光标画到下一行
                           (document (and session
                                          (base:session-document session)))
                           (count (and document
-                                      (eikonal.document:document-node-count
+                                      (doc:document-node-count
                                        document))))
                      (if (and count (< (1- node-index) count)
-                              (eq (eikonal.document:node-kind
-                                   (eikonal.document:document-node-at
+                              (eq (doc:node-kind
+                                   (doc:document-node-at
                                     document (1- node-index)))
                                   :inline-object))
                          +inline-object-caret-gap+
@@ -148,15 +148,15 @@ PREFER-NEXT-LINE 见 `LAYOUT-CARET`：软换行边界上把光标画到下一行
               (values (and x (+ x +document-surface-inset+)) y ascent descent))
             (multiple-value-bind (x y ascent descent)
                 (eikonal.typesetting:layout-caret
-                 layout (eikonal.document:make-document-position node-index offset)
+                 layout (doc:make-document-position node-index offset)
                  :prefer-next-line prefer-next-line)
               (values (and x (+ x +document-surface-inset+ object-gap))
                       y ascent descent))))))
 
 (defun %document-surface-ordered-range (first second)
-  (if (eikonal.document:position<= first second)
-      (eikonal.document:make-document-range first second)
-      (eikonal.document:make-document-range second first)))
+  (if (doc:position<= first second)
+      (doc:make-document-range first second)
+      (doc:make-document-range second first)))
 
 (defun document-surface-selection (pane)
   (let ((session (document-surface-session pane)))
@@ -175,7 +175,7 @@ PREFER-NEXT-LINE 见 `LAYOUT-CARET`：软换行边界上把光标画到下一行
 
 GUI 以前自己算扁平偏移/行列；undo/redo 等非 GUI 路径不会经过它，point 就分叉。
 现在唯一实现是 EIKONAL.BASE::%SESSION-SYNC-BUFFER-POINT，GUI 只做转发。"
-  (eikonal.base::%session-sync-buffer-point session position))
+  (base::%session-sync-buffer-point session position))
 
 (defun document-surface-set-caret (pane position)
   "移动光标；有 mark 时把选区更新为 mark..POSITION，否则清掉选区。
@@ -223,39 +223,39 @@ GUI 以前自己算扁平偏移/行列；undo/redo 等非 GUI 路径不会经过
   "只选中 INDEX 处的节点（不进入对象编辑）。"
   (let* ((session (document-surface-session pane))
          (state (and session (base:session-view-state session)))
-         (start (eikonal.document:make-document-position index 0))
-         (end (eikonal.document:make-document-position (1+ index) 0)))
+         (start (doc:make-document-position index 0))
+         (end (doc:make-document-position (1+ index) 0)))
     (when state
       (base:ensure-document-operation session :select)
-      (eikonal.base::%session-note-caret session start)
+      (base::%session-note-caret session start)
       (setf (base:view-state-selection state)
-            (eikonal.document:make-document-range start end)
+            (doc:make-document-range start end)
             (document-surface-mark pane) nil))
     start))
 
 (defun %document-surface-normalize-position (document position)
   "选区端点折成 fragment 合法的节点边界（行尾 = 下一节点 0）。"
-  (let ((index (eikonal.document:document-position-index position))
-        (offset (eikonal.document:document-position-offset position)))
-    (let ((node (and (< index (eikonal.document:document-node-count document))
-                     (eikonal.document:document-node-at document index))))
+  (let ((index (doc:document-position-index position))
+        (offset (doc:document-position-offset position)))
+    (let ((node (and (< index (doc:document-node-count document))
+                     (doc:document-node-at document index))))
       (cond
-        ((and node (eq (eikonal.document:node-kind node) :text))
-         (if (>= offset (length (eikonal.document:node-text node)))
-             (eikonal.document:make-document-position (1+ index) 0)
-             (eikonal.document:make-document-position index offset)))
+        ((and node (eq (doc:node-kind node) :text))
+         (if (>= offset (length (doc:node-text node)))
+             (doc:make-document-position (1+ index) 0)
+             (doc:make-document-position index offset)))
         ((and node (plusp offset))
-         (eikonal.document:make-document-position index 0))
+         (doc:make-document-position index 0))
         (t position)))))
 
 (defun %document-surface-normalize-range (document range)
   (let* ((start (%document-surface-normalize-position
-                 document (eikonal.document:document-range-start range)))
+                 document (doc:document-range-start range)))
          (end (%document-surface-normalize-position
-               document (eikonal.document:document-range-end range))))
-    (if (eikonal.document:position<= start end)
-        (eikonal.document:make-document-range start end)
-        (eikonal.document:make-document-range end start))))
+               document (doc:document-range-end range))))
+    (if (doc:position<= start end)
+        (doc:make-document-range start end)
+        (doc:make-document-range end start))))
 
 (defun document-copy-fragment-for-range (document range)
   "The copy value for RANGE: a string, a fragment, or the whole-node fallback.
@@ -264,60 +264,60 @@ When an endpoint lies inside an inline object, ask the object to clip that side
 and combine it with the text/nodes around it.  A compound formula path returns
 NIL from the object, and the caller falls back to the ordinary fragment so a
 mixed selection never silently loses content."
-  (let* ((start (eikonal.document:document-range-start range))
-         (end (eikonal.document:document-range-end range))
-         (start-internal (and start (eikonal.document:document-position-internal start)))
-         (end-internal (and end (eikonal.document:document-position-internal end)))
-         (start-index (and start (eikonal.document:document-position-index start)))
-         (end-index (and end (eikonal.document:document-position-index end)))
-         (nodes (eikonal.document:document-nodes document)))
+  (let* ((start (doc:document-range-start range))
+         (end (doc:document-range-end range))
+         (start-internal (and start (doc:document-position-internal start)))
+         (end-internal (and end (doc:document-position-internal end)))
+         (start-index (and start (doc:document-position-index start)))
+         (end-index (and end (doc:document-position-index end)))
+         (nodes (doc:document-nodes document)))
     (cond
       ((and start-internal end-internal (= start-index end-index))
        (let* ((node (nth start-index nodes))
-              (object (and (eq (eikonal.document:node-kind node) :inline-object)
-                           (eikonal.document:node-object node)))
+              (object (and (eq (doc:node-kind node) :inline-object)
+                           (doc:node-object node)))
               (copy (and object
                          (inline-object-copy-object
                           object start-internal end-internal))))
          (cond ((stringp copy) copy)
-               (copy (eikonal.document:make-document-fragment
-                      :nodes (list (eikonal.document:make-inline-object copy))))
-               (t (eikonal.document:document-fragment document range)))))
+               (copy (doc:make-document-fragment
+                      :nodes (list (doc:make-inline-object copy))))
+               (t (doc:document-fragment document range)))))
       ((or start-internal end-internal)
        (let* ((start-node (nth start-index nodes))
               (end-node (nth end-index nodes))
               (start-value
                 (if start-internal
-                    (let* ((object (eikonal.document:node-object start-node))
+                    (let* ((object (doc:node-object start-node))
                            (copy (inline-object-copy-object object start-internal nil)))
-                      (cond ((stringp copy) (list (eikonal.document:make-text-run copy)))
-                            (copy (list (eikonal.document:make-inline-object copy)))
+                      (cond ((stringp copy) (list (doc:make-text-run copy)))
+                            (copy (list (doc:make-inline-object copy)))
                             (t nil)))
-                    (let ((text (eikonal.document:node-text start-node)))
-                      (when (> (length text) (eikonal.document:document-position-offset start))
-                        (list (eikonal.document:make-text-run
-                               (subseq text (eikonal.document:document-position-offset start))
-                               :attributes (eikonal.document:node-attributes start-node)))))))
+                    (let ((text (doc:node-text start-node)))
+                      (when (> (length text) (doc:document-position-offset start))
+                        (list (doc:make-text-run
+                               (subseq text (doc:document-position-offset start))
+                               :attributes (doc:node-attributes start-node)))))))
               (end-value
                 (if end-internal
-                    (let* ((object (eikonal.document:node-object end-node))
+                    (let* ((object (doc:node-object end-node))
                            (copy (inline-object-copy-object object nil end-internal)))
-                      (cond ((stringp copy) (list (eikonal.document:make-text-run copy)))
-                            (copy (list (eikonal.document:make-inline-object copy)))
+                      (cond ((stringp copy) (list (doc:make-text-run copy)))
+                            (copy (list (doc:make-inline-object copy)))
                             (t nil)))
-                    (let ((text (eikonal.document:node-text end-node))
-                          (offset (eikonal.document:document-position-offset end)))
+                    (let ((text (doc:node-text end-node))
+                          (offset (doc:document-position-offset end)))
                       (when (plusp offset)
-                        (list (eikonal.document:make-text-run
+                        (list (doc:make-text-run
                                (subseq text 0 (min offset (length text)))
-                               :attributes (eikonal.document:node-attributes end-node))))))))
+                               :attributes (doc:node-attributes end-node))))))))
          (if (or (null start-value) (null end-value))
-             (eikonal.document:document-fragment document range)
-             (eikonal.document:make-document-fragment
+             (doc:document-fragment document range)
+             (doc:make-document-fragment
               :nodes (append start-value
                              (subseq nodes (1+ start-index) end-index)
                              end-value)))))
-      (t (eikonal.document:document-fragment document range)))))
+      (t (doc:document-fragment document range)))))
 
 (defun document-surface-copy (pane)
   "把当前选区复制成 document fragment 并放入 kill ring；没有选区给 NIL。
@@ -328,25 +328,25 @@ mixed selection never silently loses content."
   (let* ((session (document-surface-session pane))
          (state (and session (base:session-view-state session)))
          (range (and state (base:view-state-selection state))))
-    (when (and session range (not (eikonal.document:range-empty-p range)))
+    (when (and session range (not (doc:range-empty-p range)))
       (base:ensure-document-operation session :copy)
       (let* ((document (base:session-document session))
              (normalized (%document-surface-normalize-range document range))
-             (start (eikonal.document:document-range-start normalized))
-             (end (eikonal.document:document-range-end normalized))
-             (start-internal (eikonal.document:document-position-internal start))
-             (end-internal (eikonal.document:document-position-internal end)))
+             (start (doc:document-range-start normalized))
+             (end (doc:document-range-end normalized))
+             (start-internal (doc:document-position-internal start))
+             (end-internal (doc:document-position-internal end)))
         ;; A selection inside one inline object may have internal endpoints even
         ;; though the document nodes only see "the whole object".  Ask the object
         ;; to clip; a string goes to the ring as text, a value as a node fragment.
         (when (and start-internal end-internal
-                   (= (eikonal.document:document-position-index start)
-                      (eikonal.document:document-position-index end)))
-          (let* ((index (eikonal.document:document-position-index start))
-                 (node (eikonal.document:document-node-at document index))
-                 (object (and (eq (eikonal.document:node-kind node)
+                   (= (doc:document-position-index start)
+                      (doc:document-position-index end)))
+          (let* ((index (doc:document-position-index start))
+                 (node (doc:document-node-at document index))
+                 (object (and (eq (doc:node-kind node)
                                   :inline-object)
-                              (eikonal.document:node-object node)))
+                              (doc:node-object node)))
                  (copy (and object
                             (inline-object-copy-object
                              object start-internal end-internal))))
@@ -356,8 +356,8 @@ mixed selection never silently loses content."
                (return-from document-surface-copy (base:kill-ring-current)))
               (copy
                (base:kill-ring-push
-                (eikonal.document:make-document-fragment
-                 :nodes (list (eikonal.document:make-inline-object copy))))
+                (doc:make-document-fragment
+                 :nodes (list (doc:make-inline-object copy))))
                (return-from document-surface-copy (base:kill-ring-current))))))
         (let ((value (document-copy-fragment-for-range document normalized)))
           (base:kill-ring-push value)

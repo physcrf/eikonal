@@ -412,7 +412,7 @@ DOCUMENT 里「底边只画整行」那段，那里才是修这条线的地方�
                (<= 0 y (eikonal.clim:bounding-rectangle-height pane)))
       (let ((frame (eikonal.clim:pane-frame pane)))
         (eikonal.clim:execute-frame-command frame
-                                            '(eikonal.editor.base::com-chat-send))
+                                            '(com-chat-send))
         (return-from eikonal.clim:handle-event nil)))
     (when (and region
                (<= (first region) x (second region))
@@ -558,7 +558,7 @@ ANIMATE-CHAT-STATUS-WHALE）；实时槽只在长度变了的那一拍排重画�
 代码卡的，光看代码猜不出来，得看那一行到底是什么属性（用户 2026-11-03 要的）。"
   (let* ((pane (and (typep frame 'eikonal) (frame-chat-transcript-surface-pane frame)))
          (session (and pane (document-surface-session pane)))
-         (document (and session (eikonal.base:session-document session)))
+         (document (and session (base:session-document session)))
          (layout (and pane (document-surface-layout pane)))
          (path (chat-dump-layout-file)))
     (unless (and pane document layout)
@@ -566,21 +566,21 @@ ANIMATE-CHAT-STATUS-WHALE）；实时槽只在长度变了的那一拍排重画�
     (with-open-file (out path :direction :output :if-exists :supersede
                               :if-does-not-exist :create
                               :external-format :utf-8)
-      (let ((state (eikonal.base:session-view-state session)))
+      (let ((state (base:session-view-state session)))
         (format out "光标 ~a  mark ~a  选区 ~a~%"
-                (eikonal.base:view-state-caret state)
+                (base:view-state-caret state)
                 (document-surface-mark pane)
-                (eikonal.base:view-state-selection state)))
+                (base:view-state-selection state)))
       (format out "窗格宽 ~a，滚动 ~a，行数 ~a~%"
               (document-surface-wrap-width pane)
               (with-noted-errors ()
-                (eikonal.base:view-state-scroll
-                 (eikonal.base:session-view-state session)))
+                (base:view-state-scroll
+                 (base:session-view-state session)))
               (length (eikonal.typesetting:layout-lines layout)))
       (loop for line across (eikonal.typesetting:layout-lines layout)
             for attributes = (chat-presentation-line-attributes document line)
             for node = (chat-presentation-line-node document line)
-            for text = (and node (eikonal.document:node-plain-text node))
+            for text = (and node (doc:node-plain-text node))
             do (format out "y=~8,2f h=~6,2f msg=~a kind=~a code=~a first=~a |~a|~%"
                        (eikonal.typesetting:line-box-y line)
                        (eikonal.typesetting:box-height line)
@@ -606,7 +606,7 @@ ANIMATE-CHAT-STATUS-WHALE）；实时槽只在长度变了的那一拍排重画�
 
 (eikonal.editor.base:define-user-command (chat-dump-layout
                                           :name "Dump chat layout to a file"
-                                          :command-table eikonal.editor.base::global-table)
+                                          :command-table global-table)
     ()
   "把对话区版面每一行的属性倒到文件里（诊断代码卡用）。"
   (let ((path (chat-write-layout-dump eikonal.clim:*application-frame*)))

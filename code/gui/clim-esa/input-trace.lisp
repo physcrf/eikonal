@@ -212,9 +212,9 @@ paint code."
           (let ((position (document-surface-position-at-pixel-position
                            document layout x y)))
             (when position
-              (list :index (eikonal.document:document-position-index position)
-                    :offset (eikonal.document:document-position-offset position)
-                    :path (eikonal.document:document-position-path position)))))))))
+              (list :index (doc:document-position-index position)
+                    :offset (doc:document-position-offset position)
+                    :path (doc:document-position-path position)))))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Event hooks

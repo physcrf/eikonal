@@ -572,7 +572,7 @@
 
 ;;; C-M-i 是 Emacs 的 `completion-at-point`；M-TAB 是图形界面里那个老绑定。
 (eikonal.editor.base:define-user-command (complete-at-point :from com-complete-at-point :name "Complete at point"
-                                                   :command-table eikonal.editor.base::global-table) ()
+                                                   :command-table global-table) ()
   "用户入口：在光标处补全（C-M-i / M-TAB）。")
 
 (bind-key 'global-table '(#\i :control :meta) 'complete-at-point)

@@ -314,10 +314,10 @@ QUERY 同时按显示名和 Emacs 函数名做前缀匹配；结果按共享历�
          (unless document
            (error "块参数需要一个 document（当前上下文没有）"))
          (let* ((path (parse-block-path-string trimmed))
-                (node (or (eikonal.document:document-node-at-path document path)
+                (node (or (doc:document-node-at-path document path)
                           (error "块路径 ~a 没有节点" trimmed))))
-           (unless (eq (eikonal.document:node-kind node) :block)
-             (error "~a 不是块节点（kind 是 ~a）" trimmed (eikonal.document:node-kind node)))
+           (unless (eq (doc:node-kind node) :block)
+             (error "~a 不是块节点（kind 是 ~a）" trimmed (doc:node-kind node)))
            node))
         ((equal type-name "KEYWORD")
          (let ((name (string-trim "(:)" trimmed)))
@@ -488,7 +488,7 @@ BLOCK / TABLE-CELL / DOCUMENT-NODE / TEXT-RUN / INLINE-OBJECT 这类节点参数
 ;;; （见它的注释），Emacs 里那也是 M-x。
 (eikonal.editor.base:define-user-command (execute-extended-command :from com-execute-extended-command
                                             :name "Execute extended command (M-x)"
-                                            :command-table eikonal.editor.base::global-table) ()
+                                            :command-table global-table) ()
   "用户入口：M-x 命令选择器。")
 
 (tbl:set-key 'execute-extended-command 'global-table '((#\x :meta)))

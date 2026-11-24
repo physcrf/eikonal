@@ -35,8 +35,8 @@
         (when object (inline-object-newline object))))
     (insert-node-at-point buffer
                           (if newline-p
-                              (eikonal.document:make-line-break)
-                              (eikonal.document:make-text-run (string item))))))
+                              (doc:make-line-break)
+                              (doc:make-text-run (string item))))))
 
 (loop for i from 32 to 126
       for char = (code-char i)
@@ -45,6 +45,6 @@
 (bind-key 'ascii-insert-table '(#\j :control) 'com-insert-item #\Newline)
 
 (define-buffer-command (com-open-line ascii-insert-table) ()
-  (insert-node-at-point buffer (eikonal.document:make-line-break))
+  (insert-node-at-point buffer (doc:make-line-break))
   (edit:perform buffer 'edit:move edit:item :backward))
 (bind-key 'ascii-insert-table '(#\o :control) 'com-open-line)

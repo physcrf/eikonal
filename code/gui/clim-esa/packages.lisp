@@ -129,9 +129,9 @@
      :builder (lambda ()
                 (let ((nodes '()))
                   (loop for line in lines
-                        do (push (eikonal.document:make-text-run line) nodes)
-                           (push (eikonal.document:make-line-break) nodes))
-                  (eikonal.document:make-simple-document
+                        do (push (doc:make-text-run line) nodes)
+                           (push (doc:make-line-break) nodes))
+                  (doc:make-simple-document
                    :nodes (nreverse nodes))))
      :title (format nil "*Package ~a*" name))))
 
@@ -143,9 +143,9 @@
      :builder (lambda ()
                 (let ((nodes '()))
                   (loop for line in lines
-                        do (push (eikonal.document:make-text-run line) nodes)
-                           (push (eikonal.document:make-line-break) nodes))
-                  (eikonal.document:make-simple-document
+                        do (push (doc:make-text-run line) nodes)
+                           (push (doc:make-line-break) nodes))
+                  (doc:make-simple-document
                    :nodes (nreverse nodes))))
      :title "*Package Lock*")))
 

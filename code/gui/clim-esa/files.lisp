@@ -62,11 +62,11 @@ adds the filesystem-level refusal.
 写正文。document 层禁止一个事务跨文档（撤销分组会乱），所以先把外层事务挂起，
 写完自己的事务再恢复。同一块缓冲区（重读当前文件）仍留在外层事务里。
 "
-  (let ((transaction (eikonal.document:current-document-transaction)))
+  (let ((transaction (doc:current-document-transaction)))
     (if (and transaction
-             (not (eq (eikonal.document:document-transaction-document transaction)
+             (not (eq (doc:document-transaction-document transaction)
                       buffer)))
-        (eikonal.document:call-with-document-transaction-suspended
+        (doc:call-with-document-transaction-suspended
          function buffer)
         (funcall function))))
 
@@ -87,7 +87,7 @@ BUFFER 得是空的：这是「打开一个文件」，不是「往现在这块�
   ;; 给「往一块已经有历史的缓冲区里重读」留的保证 —— 那种时候旧历史已经对不上了。
   (when hooks
     (base:run-hook-for-buffer base:before-read-hook buffer buffer path))
-  (eikonal.document:document-clear-undo-history buffer)
+  (doc:document-clear-undo-history buffer)
   (let ((cursor (edit:point buffer)))
     (call-with-buffer-read-edits
      buffer
@@ -172,7 +172,7 @@ BASE:CALL-WITH-ATOMIC-OUTPUT-FILE（0600 的文件存完仍是 0600，别把秘�
                 given
                 (merge-pathnames given (uiop:getcwd)))))))))
 
-(define-condition file-save-conflict (eikonal.base:eikonal.error)
+(define-condition file-save-conflict (base:eikonal.error)
   ((path :initarg :path :reader file-save-conflict-path))
   (:report (lambda (condition stream)
              (format stream "磁盘上的 ~a 比缓冲区里的版本新；保存会覆盖它。"
@@ -304,7 +304,7 @@ AI 工具或别的编辑器改了盘上的文件时，这里为真；保存前�
           (base:run-hook-for-buffer base:after-read-hook buffer buffer path)
           ;; 重读后旧撤销历史对不上；清掉它（当前事务若已开着，命令提交后仍会留下
           ;; 一条可撤销的「重读」，比旧行为更安全）。
-          (eikonal.document:document-clear-undo-history buffer)
+          (doc:document-clear-undo-history buffer)
           (mini:display-message "已从磁盘重读：~a" (namestring path))))))
 
 (eikonal.editor.base:define-user-command (revert-buffer :from com-revert-buffer :name "Revert buffer from disk"

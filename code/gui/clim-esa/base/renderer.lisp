@@ -46,7 +46,7 @@
 
 (defun %node-attribute (node key context-value)
   "节点属性里的 KEY；上下文给了值就先用上下文。"
-  (or context-value (getf (eikonal.document:node-attributes node) key)))
+  (or context-value (getf (doc:node-attributes node) key)))
 
 ;;; 属性 → 样式/墨色的翻译也是 **typeset** 要用的：TYPESET-DOCUMENT 在量每一段之前
 ;;; 会先问 style-context，所以标题字号、等宽宽度这些几何也才对。规则留在这一处，
@@ -178,12 +178,12 @@ BACKGROUND-RADIUS / BACKGROUND-INSET 只给行内代码 chip 用：chip 比整�
   "把 OBJECT 当行内对象画在 (X, BASELINE)。编辑区与 document 视图共用。"
   (present-inline-object object stream x baseline ascent))
 
-(defmethod node-metrics ((node eikonal.document:text-run) stream context)
-  (text-render-metrics (eikonal.document:node-text node) stream
+(defmethod node-metrics ((node doc:text-run) stream context)
+  (text-render-metrics (doc:node-text node) stream
                        (content-text-style node context stream)))
 
-(defmethod render-node ((node eikonal.document:text-run) stream context x baseline)
-  (render-text stream (eikonal.document:node-text node) x baseline
+(defmethod render-node ((node doc:text-run) stream context x baseline)
+  (render-text stream (doc:node-text node) x baseline
                :text-style (content-text-style node context stream)
                :ink (content-ink node context)
                :background-ink (%node-attribute node :background-ink
@@ -195,24 +195,24 @@ BACKGROUND-RADIUS / BACKGROUND-INSET 只给行内代码 chip 用：chip 比整�
 
 ;;; 换行：只占位置，不画东西。真正的行推进由调用方（DRAW-DOCUMENT 或视图）做。
 
-(defmethod node-metrics ((node eikonal.document:line-break) stream context)
+(defmethod node-metrics ((node doc:line-break) stream context)
   (declare (ignore node stream context))
   (values 0 0 0))
 
-(defmethod render-node ((node eikonal.document:line-break) stream context x baseline)
+(defmethod render-node ((node doc:line-break) stream context x baseline)
   (declare (ignore node stream context x baseline))
   nil)
 
 ;;; 行内对象：度量与绘制都交给既有的行内对象协议，公式/图片因此不需要新方法。
 
-(defmethod node-metrics ((node eikonal.document:inline-object) stream context)
+(defmethod node-metrics ((node doc:inline-object) stream context)
   (declare (ignore context))
-  (inline-object-metrics (eikonal.document:node-object node) stream))
+  (inline-object-metrics (doc:node-object node) stream))
 
-(defmethod render-node ((node eikonal.document:inline-object) stream context
+(defmethod render-node ((node doc:inline-object) stream context
                         x baseline)
   (declare (ignore context))
-  (let ((object (eikonal.document:node-object node)))
+  (let ((object (doc:node-object node)))
     (multiple-value-bind (width ascent descent)
         (inline-object-metrics object stream)
       (declare (ignore width descent))
@@ -228,7 +228,7 @@ BACKGROUND-RADIUS / BACKGROUND-INSET 只给行内代码 chip 用：chip 比整�
        (eikonal.clim:medium-text-style stream))
    stream))
 
-(defmethod node-metrics ((node eikonal.document:block) stream context)
+(defmethod node-metrics ((node doc:block) stream context)
   "块的行内节点横排、LINE-BREAK 换行；宽取最宽行，高是各行 ascent+descent 之和。
 
 空行（连续 LINE-BREAK、或块里只有 LINE-BREAK）按一行默认文字高度算。
@@ -249,8 +249,8 @@ BACKGROUND-RADIUS / BACKGROUND-INSET 只给行内代码 chip 用：chip 比整�
                      line-ascent 0
                      line-descent 0
                      line-any nil)))
-      (dolist (child (eikonal.document:node-children node))
-        (if (eq (eikonal.document:node-kind child) :line-break)
+      (dolist (child (doc:node-children node))
+        (if (eq (doc:node-kind child) :line-break)
             (finish-line)
             (multiple-value-bind (child-width child-ascent child-descent)
                 (node-metrics child stream context)
@@ -261,7 +261,7 @@ BACKGROUND-RADIUS / BACKGROUND-INSET 只给行内代码 chip 用：chip 比整�
       (when line-any (finish-line))
       (values max-width height 0))))
 
-(defmethod render-node ((node eikonal.document:block) stream context x baseline)
+(defmethod render-node ((node doc:block) stream context x baseline)
   (multiple-value-bind (width height)
       (node-metrics node stream context)
     (let ((top (- baseline height))
@@ -290,8 +290,8 @@ BACKGROUND-RADIUS / BACKGROUND-INSET 只给行内代码 chip 用：chip 比整�
                        line-descent 0
                        line-any nil)
                  (incf line-number)))
-        (dolist (child (eikonal.document:node-children node))
-          (if (eq (eikonal.document:node-kind child) :line-break)
+        (dolist (child (doc:node-children node))
+          (if (eq (doc:node-kind child) :line-break)
               (progn (incf char-offset) (flush-line))
               (multiple-value-bind (child-width child-ascent child-descent)
                   (node-metrics child stream context)
@@ -299,7 +299,7 @@ BACKGROUND-RADIUS / BACKGROUND-INSET 只给行内代码 chip 用：chip 比整�
                   (push (list child child-width child-ascent child-descent start)
                         line)
                   (incf char-offset
-                        (max 1 (length (eikonal.document:node-plain-text child))))
+                        (max 1 (length (doc:node-plain-text child))))
                   (setf line-ascent (max line-ascent child-ascent)
                         line-descent (max line-descent child-descent)
                         line-any t)))))

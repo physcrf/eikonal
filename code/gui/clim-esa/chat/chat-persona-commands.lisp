@@ -45,7 +45,7 @@
 
 (eikonal.editor.base:define-user-command (chat-persona :from com-chat-persona
                                                        :name "Choose the chat persona"
-                                                       :command-table eikonal.editor.base::global-table
+                                                       :command-table global-table
                                                        :safety :write :approval :never
                                                        :undo-group nil) ()
   "用户入口：选择当前对话的身份（M-x chat-persona）。")

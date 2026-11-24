@@ -16,27 +16,27 @@
 Inline-object endpoints are drawn by the object itself; the document surface
 must not paint the whole node under it.  This drops the object endpoints and
 keeps the text before/after (and between) them."
-  (let* ((start (eikonal.document:document-range-start range))
-         (end (eikonal.document:document-range-end range)))
+  (let* ((start (doc:document-range-start range))
+         (end (doc:document-range-end range)))
     (when (and start end)
-      (let* ((start-internal (eikonal.document:document-position-internal start))
-             (end-internal (eikonal.document:document-position-internal end))
-             (start-index (eikonal.document:document-position-index start))
-             (end-index (eikonal.document:document-position-index end))
+      (let* ((start-internal (doc:document-position-internal start))
+             (end-internal (doc:document-position-internal end))
+             (start-index (doc:document-position-index start))
+             (end-index (doc:document-position-index end))
              (text-start (if start-internal
-                             (eikonal.document:make-document-position
+                             (doc:make-document-position
                               (1+ start-index) 0)
                              start))
              (text-end (if end-internal
-                           (eikonal.document:make-document-position end-index 0)
+                           (doc:make-document-position end-index 0)
                            end)))
-        (when (or (< (eikonal.document:document-position-index text-start)
-                     (eikonal.document:document-position-index text-end))
-                  (and (= (eikonal.document:document-position-index text-start)
-                          (eikonal.document:document-position-index text-end))
-                       (< (eikonal.document:document-position-offset text-start)
-                          (eikonal.document:document-position-offset text-end))))
-          (eikonal.document:make-document-range text-start text-end))))))
+        (when (or (< (doc:document-position-index text-start)
+                     (doc:document-position-index text-end))
+                  (and (= (doc:document-position-index text-start)
+                          (doc:document-position-index text-end))
+                       (< (doc:document-position-offset text-start)
+                          (doc:document-position-offset text-end))))
+          (doc:make-document-range text-start text-end))))))
 
 (defun document-surface-draw-selection (pane layout draw-y)
   "在 (X, Y) 之前把选区的底色画在文字下面。"
@@ -44,7 +44,7 @@ keeps the text before/after (and between) them."
          (range (and session
                      (base:view-state-selection
                       (base:session-view-state session)))))
-    (when (and range (not (eikonal.document:range-empty-p range)))
+    (when (and range (not (doc:range-empty-p range)))
       (let* ((document (and session (base:session-document session)))
              (text-range (and document
                               (document-selection-text-range document range))))
@@ -121,7 +121,7 @@ keeps the text before/after (and between) them."
 选行、只收同一显示行里的文字盒（软换行边界取上一行行尾，跨行的盒不取）。
 "
   (let ((path (and position
-                   (eikonal.document:document-position-path position))))
+                   (doc:document-position-path position))))
     (when (and path (> (length path) 1))
       (return-from document-surface-caret-cell
         (%caret-cell-by-path layout path offset))))
@@ -132,7 +132,7 @@ keeps the text before/after (and between) them."
       (return-from document-surface-caret-cell nil))
     (let ((caret-y (nth-value
                     1 (eikonal.typesetting:layout-caret
-                       layout (eikonal.document:make-document-position
+                       layout (doc:make-document-position
                                node-index offset)
                        :prefer-next-line prefer-next-line))))
       (loop for line-index from (car range) below (cdr range)
@@ -218,8 +218,8 @@ keeps the text before/after (and between) them."
       (return-from document-surface-draw-caret nil)))
   (let ((caret (document-surface-caret pane)))
     (when caret
-      (let ((index (eikonal.document:document-position-index caret))
-            (offset (eikonal.document:document-position-offset caret))
+      (let ((index (doc:document-position-index caret))
+            (offset (doc:document-position-offset caret))
             (affinity (document-surface-caret-affinity pane)))
         (multiple-value-bind (x y ascent descent)
             (document-surface-caret-pixels pane layout index offset
@@ -469,7 +469,7 @@ keeps the text before/after (and between) them."
     (document-surface-invalidate-layout pane)
     (when state
       (when caret
-        (eikonal.base::%session-note-caret
+        (base::%session-note-caret
          session
          (canonical-document-position (base:session-document session) caret)))
       (when scroll (setf (base:view-state-scroll state) scroll)))

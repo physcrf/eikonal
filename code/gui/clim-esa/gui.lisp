@@ -606,7 +606,7 @@ WINDOW-BUFFER（2026-11-16 GUI 审查 §1.3）。"
                                          :width eikonal.clim:+fill+
                                          :height eikonal.clim:+fill+)))
       ;; 模式已经在 buffer 上（info 行读的就是 BUFFER-MODE），session 沿用同一个。
-      (let ((session (eikonal.base:make-buffer-document-session buffer)))
+      (let ((session (base:make-buffer-document-session buffer)))
         (setf (eikonal.editor.base:document-surface-session pane) session))
       (setf (frame:windows eikonal.clim:*application-frame*) (list pane))
       (let ((rack (eikonal.clim:make-pane 'hrack-pane :width *editor-pane-width*))

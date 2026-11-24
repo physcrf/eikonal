@@ -132,5 +132,5 @@
 (eikonal.editor.base:define-user-command (chat-switch-minibuffer
                                           :from com-chat-switch-minibuffer
                                           :name "Switch chat (minibuffer)"
-                                          :command-table eikonal.editor.base::global-table) ()
+                                          :command-table global-table) ()
   "用户入口：在迷你缓冲里列出当前工作区的全部对话，选一条切过去。")

@@ -97,8 +97,8 @@
       (multiple-value-bind (x y ascent)
           (document-surface-caret-pixels
            pane layout
-           (eikonal.document:document-position-index caret)
-           (eikonal.document:document-position-offset caret)
+           (doc:document-position-index caret)
+           (doc:document-position-offset caret)
            (eq (document-surface-caret-affinity pane) :next))
         (declare (ignore x))
         (when y
@@ -114,8 +114,8 @@
          (layout (document-surface-layout pane)))
     (when (and state layout)
       (let* ((caret (document-surface-caret pane))
-             (index (eikonal.document:document-position-index caret))
-             (offset (eikonal.document:document-position-offset caret))
+             (index (doc:document-position-index caret))
+             (offset (doc:document-position-offset caret))
              (pane-height (or (with-noted-errors ()
                                 (round (eikonal.clim:bounding-rectangle-height
                                         pane)))

@@ -8,9 +8,9 @@
    TYPESET-DOCUMENT 已经把 display 对象切成独立段；这里只给那一段指定居中和
    可用宽度。普通段落返回 NIL，继续走全局左对齐。"
   (when (and (= (length nodes) 1)
-             (eq (eikonal.document:node-kind (first nodes)) :inline-object)
+             (eq (doc:node-kind (first nodes)) :inline-object)
              (eikonal.typesetting:typeset-display-object-p
-              (eikonal.document:node-object (first nodes))))
+              (doc:node-object (first nodes))))
     (list :align :center :align-width width)))
 
 ;;; ---------------------------------------------------------------------------
@@ -127,15 +127,15 @@ NODE/START/END 只为签名保留；规则在 TEXT-ATTRIBUTES-TEXT-STYLE / -INK�
 (defun %document-surface-annotation-key (document)
   "版面缓存用的注解指纹：位置变了就得重排（样式按 span 生效）。"
   (mapcar (lambda (annotation)
-            (list (eikonal.document:document-position-index
-                   (eikonal.document:annotation-start annotation))
-                  (eikonal.document:document-position-offset
-                   (eikonal.document:annotation-start annotation))
-                  (eikonal.document:document-position-index
-                   (eikonal.document:annotation-end annotation))
-                  (eikonal.document:document-position-offset
-                   (eikonal.document:annotation-end annotation))))
-          (eikonal.document:document-annotations document)))
+            (list (doc:document-position-index
+                   (doc:annotation-start annotation))
+                  (doc:document-position-offset
+                   (doc:annotation-start annotation))
+                  (doc:document-position-index
+                   (doc:annotation-end annotation))
+                  (doc:document-position-offset
+                   (doc:annotation-end annotation))))
+          (doc:document-annotations document)))
 
 (defun document-surface-layout (pane)
   "PANE 的版面；document 身份 / revision / 宽度 / 注解指纹没变就复用上一次的。
@@ -147,7 +147,7 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
   (let* ((session (document-surface-session pane))
          (document (and session (base:session-document session))))
     (when document
-      (let* ((revision (eikonal.document:document-revision document))
+      (let* ((revision (doc:document-revision document))
              (width (document-surface-wrap-width pane))
              (annotation-key (%document-surface-annotation-key document))
              (fold-state (and session (block-fold-state session)))
@@ -158,7 +158,7 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
         (if (and (document-surface-pane-layout pane)
                  (eq document (slot-value pane 'layout-document))
                  (eql revision (slot-value pane 'layout-revision))
-                 (eql (eikonal.document:document-edit-epoch document)
+                 (eql (doc:document-edit-epoch document)
                       (slot-value pane 'layout-epoch))
                  (equal width (slot-value pane 'layout-width))
                  (equal annotation-key
@@ -206,7 +206,7 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
                     (slot-value pane 'layout-document) document
                     (slot-value pane 'layout-revision) revision
                     (slot-value pane 'layout-epoch)
-                    (eikonal.document:document-edit-epoch document)
+                    (doc:document-edit-epoch document)
                     (slot-value pane 'layout-width) width
                     (slot-value pane 'layout-typeset-p) t
                     (slot-value pane 'layout-annotation-count) annotation-key

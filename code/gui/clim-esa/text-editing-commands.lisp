@@ -12,7 +12,7 @@
 移动与删词不会各算一套。"
   (let* ((document (base:session-document session))
          (caret (document-surface-caret pane))
-         (text (eikonal.document:document-plain-text document))
+         (text (doc:document-plain-text document))
          (flat (document-surface-flat-position document caret))
          (mode (base:session-mode session))
          (kind (document-word-boundary-kind mode document caret text flat))

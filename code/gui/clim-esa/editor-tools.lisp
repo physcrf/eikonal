@@ -124,9 +124,9 @@ INSERT-CHARACTERS path used: a span covering the replaced text keeps its
 attributes.  Answers the new range's end position; point ends after it."
   (multiple-value-bind (nodes lines) (%string-document-nodes new)
     (declare (ignore lines))
-    (let ((after (eikonal.document:document-replace
+    (let ((after (doc:document-replace
                   buffer
-                  (eikonal.document:make-document-range
+                  (doc:make-document-range
                    (base:document-line-column-position buffer line column)
                    (base:document-line-column-position
                     buffer end-line end-column))
@@ -455,7 +455,7 @@ to stale text.
                (unless target
                  (editor-edit-fail "BUFFER_NOT_FOUND"
                                    "没有打开的缓冲区或文档叫 ~s。" designator))
-               (eikonal.document:document-revision target))))))
+               (doc:document-revision target))))))
     (editor-edit-in-frame
      designator revision
      (list (list :op :replace_text :old old :new new))

@@ -94,7 +94,7 @@
                 (when document
                   (with-noted-errors ()
                     (document-surface-set-caret
-                     pane (eikonal.document:document-end-position document))))))
+                     pane (doc:document-end-position document))))))
             (document-surface-ensure-caret-visible pane)))
         ;; 旧焦点窗格的光标灭掉、对话区亮起、模式行改过来（CH1-C：不整帧重放）。
         (refresh-focus-panes frame old pane))
@@ -115,12 +115,12 @@
 （用户 2026-11-24）。往下走不自动恢复跟底 —— 要跟底按 C-c C-f 或滚到底。"
   (declare (ignore direction))
   (let* ((session (document-surface-session pane))
-         (document (and session (eikonal.base:session-document session)))
-         (caret (and session (eikonal.base:view-state-caret
-                              (eikonal.base:session-view-state session)))))
+         (document (and session (base:session-document session)))
+         (caret (and session (base:view-state-caret
+                              (base:session-view-state session)))))
     (unless (and document caret
-                 (eikonal.document:position<=
-                  (eikonal.document:document-end-position document) caret))
+                 (doc:position<=
+                  (doc:document-end-position document) caret))
       (setf (chat-transcript-surface-follow-p pane) nil)))
   (call-next-method))
 
@@ -383,7 +383,7 @@ frame 线程占满，普通字符输入也在重排后面排队。编辑区优�
   ;; **先在重画之前取命中区**：点「复制」时这同一次点击也可能把光标挪走、顺带滚动，
   ;; 重画之后命中区按新滚动重算，拿点击时的 (X, Y) 去比就落空了 —— 按钮看上去
   ;; 「没绑定」（用户 2026-11-03 报）。坐标和命中区都必须是点击那一刻的。
-  (let ((pressed (eikonal.editor.base::chat-presentation-region-at
+  (let ((pressed (chat-presentation-region-at
                   pane (eikonal.clim:pointer-event-x event)
                   (eikonal.clim:pointer-event-y event))))
    (let ((frame (eikonal.clim:pane-frame pane)))

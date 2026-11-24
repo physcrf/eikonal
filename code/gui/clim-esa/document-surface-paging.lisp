@@ -29,8 +29,8 @@ Home / End 用它：**视图和光标一起走**。只滚视图（旧行为）�
   "翻页后光标该落的文档位置：保持它在**屏幕**上的那一行，夹回视口，再换算成位置。
 
 返回 NIL 表示算不出来（没有版面、块文档里 x/y 落不到任何盒），调用方就只滚视图。"
-  (let ((index (eikonal.document:document-position-index caret))
-        (offset (eikonal.document:document-position-offset caret)))
+  (let ((index (doc:document-position-index caret))
+        (offset (doc:document-position-offset caret)))
     (multiple-value-bind (x y)
         (document-surface-caret-pixels
          pane layout index offset
@@ -83,8 +83,8 @@ Home / End 用它：**视图和光标一起走**。只滚视图（旧行为）�
           ((= new-scroll scroll)
            (document-surface-set-caret
             pane (if (eq direction :up)
-                     (eikonal.document:make-document-position 0 0)
-                     (eikonal.document:document-end-position document)))
+                     (doc:make-document-position 0 0)
+                     (doc:document-end-position document)))
            (setf (document-surface-caret-affinity pane) nil))
           (t
            (let ((target (%document-surface-page-target

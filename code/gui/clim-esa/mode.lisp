@@ -100,7 +100,7 @@
 
 (eikonal.editor.base:define-user-command (describe-mode :from com-describe-mode
                                           :name "Describe mode"
-                                          :command-table eikonal.editor.base::global-table) ()
+                                          :command-table global-table) ()
   "用户入口：描述当前缓冲区的模式（C-h m）。")
 
 

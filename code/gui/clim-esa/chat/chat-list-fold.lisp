@@ -126,7 +126,7 @@
                 (/ (eikonal.typesetting:box-height row) 2)))
           (when index
             (document-surface-goto-position
-             pane (eikonal.document:make-document-position index offset))))))))
+             pane (doc:make-document-position index offset))))))))
 
 (defun chats-heading-line (buffer direction)
   "上一条 / 下一条**对话**的行号：跳过展开出来的子行（清单是用来选对话的，↓ 不该

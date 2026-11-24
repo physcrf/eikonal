@@ -171,7 +171,7 @@ NIL` 把整列从窗格树上摘掉）之后，任何「刷新输入框/对话�
                                   (run-command))
                                  (t
                                   (let ((base:*document-command-context-p* t))
-                                    (eikonal.document:call-with-document-command-transaction
+                                    (doc:call-with-document-command-transaction
                                      buffer #'run-command
                                      ;; Owner 必须在这里就写上：公式键入只记
                                      ;; object-edit，不走 SESSION-EDIT，没人给事务盖章，
@@ -210,8 +210,8 @@ NIL` 把整列从窗格树上摘掉）之后，任何「刷新输入框/对话�
           (setf base:*last-command* name)
           ;; C-M-w（APPEND-NEXT-KILL）只对紧接着的**下一条**命令有效；那条命令不是
           ;; kill 就把旗子放掉。COM-APPEND-NEXT-KILL 自己刚立起旗子，不能在这里清。
-          (unless (or (eikonal.editor.base::kill-command-p name)
-                      (eq name 'eikonal.editor.base::com-append-next-kill))
+          (unless (or (kill-command-p name)
+                      (eq name 'com-append-next-kill))
             (setf base:*kill-ring-append-next* nil))
           (with-noted-errors ()
             (base:run-hook base:after-command-hook name frame)))

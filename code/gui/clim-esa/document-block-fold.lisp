@@ -14,7 +14,7 @@
 
 (defun block-fold-message (session block folded)
   (mini:display-message "~a ~a。"
-                        (case (eikonal.document:node-block-kind block)
+                        (case (doc:node-block-kind block)
                           (:heading "标题") (:list-item "列表项") (t "块"))
                         (if folded "已折叠" "已展开")))
 
@@ -32,7 +32,7 @@
         (let ((index (top-level-block-index (base:session-document session) block)))
           (when index
             (document-surface-set-caret
-             pane (eikonal.document:make-document-position index 0)))))
+             pane (doc:make-document-position index 0)))))
       (document-surface-invalidate-layout pane)
       (document-surface-refresh pane)
       (block-fold-message session block folded)

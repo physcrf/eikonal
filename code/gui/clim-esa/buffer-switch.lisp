@@ -180,18 +180,18 @@ FRAME-BUFFER-ORDER 决定 `frame:buffers` 的顺序。"
     ;; 只读缓冲区（帮助/包列表/dired）用只读 session，其余用可编辑 session。
     ;; 已经在 line view 时再 show 同一个缓冲区：留在 line view（auto 关掉之后用户
     ;; 明确要求「就在源码里看」），不要因为一次 show 又切回可编辑。
-    (when (and (eikonal.editor.base::frame-main-surface-line-view-p frame)
+    (when (and (frame-main-surface-line-view-p frame)
                (let ((line-session
                        (with-noted-errors ()
                          (eikonal.editor.base:document-surface-session
-                          (eikonal.editor.base::frame-main-surface-pane frame)))))
+                          (frame-main-surface-pane frame)))))
                  (and line-session
-                      (eq (eikonal.base:session-document line-session) buffer))))
+                      (eq (base:session-document line-session) buffer))))
       (note-buffer-shown buffer frame)
       (return-from show-buffer buffer))
     (when (and (typep pane 'document-surface-pane)
-               (eq pane (eikonal.editor.base::main-surface-current-pane frame)))
-      (let ((session (eikonal.editor.base::main-surface-show-buffer frame buffer)))
+               (eq pane (main-surface-current-pane frame)))
+      (let ((session (main-surface-show-buffer frame buffer)))
         (when session
           (note-buffer-shown buffer frame)
           (when refresh
@@ -352,8 +352,8 @@ UNIQUE-BUFFER-NAME）。"
   ;; `.md`/`.eikon` 是 tree document，不在 FRAME:BUFFERS 里：FRAME:CURRENT-BUFFER 会
   ;; 回落到别的缓冲区，C-M-W 于是关错对象。这里明确拒绝，让用户用 C-x b 切走。
   (let* ((session (handler-case (current-document-session) (error () nil)))
-         (document (and session (eikonal.base:session-document session))))
-    (if (and session (eq (eikonal.base:session-backend session) :tree))
+         (document (and session (base:session-document session))))
+    (if (and session (eq (base:session-backend session) :tree))
         (mini:display-message
          "这是 .md/.eikon 文档标签：用 C-x b 切到别的缓冲区，别按 C-M-W 关错缓冲区")
         (let ((buffer (frame:current-buffer)))

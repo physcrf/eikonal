@@ -26,13 +26,13 @@
 +KILL-RING-PREVIEW-MAX-CHARS+ 个字符；公式/图片/富文本对象原样保留。"
   (let ((out '())
         (chars 0)
-        (nodes (eikonal.document:document-fragment-nodes fragment)))
+        (nodes (doc:document-fragment-nodes fragment)))
     (loop for node in nodes
           for count from 0
           while (< count +kill-ring-preview-max-nodes+)
-          do (case (eikonal.document:node-kind node)
+          do (case (doc:node-kind node)
                (:text
-                (let* ((text (eikonal.document:node-text node))
+                (let* ((text (doc:node-text node))
                        (left (- +kill-ring-preview-max-chars+ chars)))
                   (when (plusp left)
                     (let ((shown (if (> (length text) left)
@@ -40,13 +40,13 @@
                                                   (subseq text 0 left)
                                                   "…")
                                      text)))
-                      (push (eikonal.document:make-text-run
+                      (push (doc:make-text-run
                              shown
-                             :attributes (eikonal.document:node-attributes node))
+                             :attributes (doc:node-attributes node))
                             out)
                       (incf chars (length shown))))))
                (:line-break
-                (push (eikonal.document:make-line-break) out)
+                (push (doc:make-line-break) out)
                 (incf chars))
                (:inline-object
                 (push node out)
@@ -67,9 +67,9 @@
         (nodes '()))
     (labels ((emit (node) (push node nodes))
              (text (string &rest attributes)
-               (emit (eikonal.document:make-text-run
+               (emit (doc:make-text-run
                       string :attributes attributes)))
-             (newline () (emit (eikonal.document:make-line-break))))
+             (newline () (emit (doc:make-line-break))))
       (text (format nil "Kill ring — ~d 条（最新的在前）" (length entries))
             :bold t)
       (newline)
@@ -85,11 +85,11 @@
                      (emit node))
                    (newline)
                    (let ((origins
-                           (eikonal.document:document-fragment-origins fragment)))
+                           (doc:document-fragment-origins fragment)))
                      (if origins
                          (dolist (origin origins)
                            (emit
-                            (eikonal.document:make-text-run
+                            (doc:make-text-run
                              (format nil "   ↳ ~a"
                                      (base:kill-ring-origin-description origin))
                              :attributes (list :link origin))))
@@ -99,8 +99,8 @@
       ;; 用 block 而不是平铺的节点序列：DRAW-DOCUMENT 只在画 block 的子节点时
       ;; 记 text box，document 窗口要靠这些 box 命中来源链接（平铺的 text-run 只画
       ;; 不记 box）。
-      (eikonal.document:make-simple-document
-       :nodes (list (eikonal.document:make-block :kill-ring (nreverse nodes)))))))
+      (doc:make-simple-document
+       :nodes (list (doc:make-block :kill-ring (nreverse nodes)))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 窗口
@@ -189,7 +189,7 @@ kill 当时的行/列并重画。"
   (mini:display-message "Kill ring：~d 条" (base:kill-ring-length)))
 
 (eikonal.editor.base:define-user-command (list-kill-ring :from com-list-kill-ring :name "List kill ring"
-                                                   :command-table eikonal.editor.base::global-table) ()
+                                                   :command-table global-table) ()
   "用户入口：打开 kill-ring 查看器（C-c C-y）。")
 
 (tbl:set-key 'list-kill-ring 'global-table '((#\c :control) (#\y :control)))

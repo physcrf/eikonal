@@ -205,7 +205,7 @@
     (set-editor-visible frame t)
     (install-main-document-surface
      frame (editor-window frame) session
-     :tree-document (eikonal.base:session-document session))
+     :tree-document (base:session-document session))
     (setf (eikonal.clim:frame-pretty-name frame)
           (or title (eikonal.clim:frame-pretty-name frame)))
     (push-focus-owner frame :temporary :pane (editor-window frame))

@@ -16,8 +16,8 @@
                                              (frame eikonal.clim:*application-frame*))
   (let ((session (and (typep frame 'document-editor)
                       (document-editor-session frame))))
-    (let ((document (and session (eikonal.base:session-document session))))
-      (and (typep document 'eikonal.base:buffer) document))))
+    (let ((document (and session (base:session-document session))))
+      (and (typep document 'base:buffer) document))))
 
 (defun package-menu-document-current-name (&optional
                                            (frame eikonal.clim:*application-frame*))
@@ -28,7 +28,7 @@
     (when (and buffer session pane)
       (let ((caret (document-surface-caret pane)))
         (multiple-value-bind (line column)
-            (eikonal.base:document-position-line-column buffer caret)
+            (base:document-position-line-column buffer caret)
           (declare (ignore column))
           (let ((index (1- line))
                 (names (package-menu-names buffer)))

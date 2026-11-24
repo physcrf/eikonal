@@ -268,7 +268,7 @@ invalidate 调用，漏一处就回到「四个答案」。"
                        (with-noted-errors ()
                          (document-surface-caret pane)))))
       (when (and session caret)
-        (eikonal.base::%session-note-caret session caret)))))
+        (base::%session-note-caret session caret)))))
 
 (defun (setf focus-target) (kind frame)
   "把焦点切到 KIND（:EDITOR / :INPUT / :TRANSCRIPT），返回 KIND。

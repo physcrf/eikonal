@@ -218,7 +218,7 @@ BLOCK; clicking a table cell must find the cell, not the table, when it wants a
 TABLE-CELL.  Walk from the deepest path outward and take the first match."
   (loop for depth from (length path) downto 1
         for candidate = (subseq path 0 depth)
-        for node = (eikonal.document:document-node-at-path document candidate)
+        for node = (doc:document-node-at-path document candidate)
         for actual = (and node (eikonal.presentation:node-presentation-kind node))
         when (and actual
                   (eikonal.presentation:presentation-kind-subtype-p actual kind))
@@ -241,7 +241,7 @@ at the old path."
       (error "presentation handle 已失效（文档改过了）；请重新指认对象。"))
     (cond
       ((eq kind :inline-object)
-       (eikonal.document:node-object node))
+       (doc:node-object node))
       ((eikonal.presentation:presentation-kind-object-internal-p kind)
        (let ((parameters
                (eikonal.presentation:presentation-handle-parameters handle)))

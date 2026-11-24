@@ -26,7 +26,7 @@
    (undo-group :initarg :undo-group :initform nil :accessor command-outcome-undo-group))
   (:documentation "一条命令的结果：成功值、条件、错误码与可恢复项。"))
 
-(define-condition command-failed (eikonal.base:eikonal.error)
+(define-condition command-failed (base:eikonal.error)
   ((outcome :initarg :outcome :reader command-failed-outcome))
   (:report (lambda (condition stream)
              (let ((outcome (command-failed-outcome condition)))
@@ -86,9 +86,9 @@
   "条件 → 稳定错误码（agent 与门禁只认码，不解析人类可读的 message）。"
   (cond
     ((with-noted-errors () (typep condition 'eikonal.clim:abort-gesture)) "CANCELLED")
-    ((typep condition 'eikonal.base:document-operation-not-allowed)
+    ((typep condition 'base:document-operation-not-allowed)
      "OPERATION_NOT_ALLOWED")
-    ((typep condition 'eikonal.base:document-operation-unsupported)
+    ((typep condition 'base:document-operation-unsupported)
      "OPERATION_UNSUPPORTED")
     (t "COMMAND_FAILED")))
 

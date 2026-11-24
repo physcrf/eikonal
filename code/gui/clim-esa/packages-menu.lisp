@@ -118,7 +118,7 @@
                                 (eikonal.rich-text:content-face-ink
                                  (package-status-face status)
                                  eikonal.clim:+black+)))))))
-        (eikonal.document:document-clear-undo-history buffer)
+        (doc:document-clear-undo-history buffer)
         (base:note-buffer-saved buffer)))
     (setf (base:buffer-local-value buffer :package-menu-names) names)
     buffer))

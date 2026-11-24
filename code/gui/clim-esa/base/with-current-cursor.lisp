@@ -17,7 +17,7 @@ eikonal 视图（surface 的 default-view 是 textual-view，会报 no applicabl
   (let ((window (current-surface-window)))
     (when window
       (let* ((session (document-surface-session window))
-             (document (and session (eikonal.base:session-document session))))
+             (document (and session (base:session-document session))))
         (and (typep document 'base:buffer)
              (eikonal.text.editing:point document))))))
 

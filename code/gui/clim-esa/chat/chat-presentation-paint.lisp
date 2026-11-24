@@ -175,7 +175,7 @@
                                                                     #\`))
                                                        (member (char-code ch)
                                                                '(160 8203 65279)))))
-                                            (eikonal.document:node-plain-text node)))))
+                                            (doc:node-plain-text node)))))
                              lines))
               (let* ((language (getf (chat-presentation-line-attributes
                                       document first)

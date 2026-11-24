@@ -224,7 +224,7 @@
     (unless document
       (eikonal.clim:beep)
       (return-from isearch-document-surface nil))
-    (let* ((text (eikonal.document:document-plain-text document))
+    (let* ((text (doc:document-plain-text document))
            (original-caret (base:view-state-caret
                             (base:session-view-state session)))
            (original-selection (base:view-state-selection
@@ -239,7 +239,7 @@
                               document (+ offset (length query)))))
                    (document-surface-set-caret pane start)
                    (document-surface-set-selection
-                    pane (eikonal.document:make-document-range start end))
+                    pane (doc:make-document-range start end))
                    (document-surface-ensure-caret-visible pane)
                    (document-surface-refresh pane)))
                (clear ()
@@ -338,13 +338,13 @@
                     (frame-chat-transcript-surface-pane frame)))
          (session (and pane (document-surface-session pane))))
     (when session
-      (values pane (eikonal.base:session-document session)))))
+      (values pane (base:session-document session)))))
 
 (defun %isearch-chat-message-node-index (document message-index)
   "摊平投影里 MESSAGE-INDEX 那条消息的第一个节点下标。"
-  (loop for index below (eikonal.document:document-node-count document)
+  (loop for index below (doc:document-node-count document)
         when (eql (eikonal.chat:chat-flat-node-message
-                   (eikonal.document:document-node-at document index))
+                   (doc:document-node-at document index))
                   message-index)
           return index))
 
@@ -353,13 +353,13 @@
 
 surface 上是字符级位置：消息起点由节点下标换算成整篇纯文本偏移，命中直接落成
 光标 + 选区（不再像旧窗格那样去查输出记录的盒子）。"
-  (let* ((document (eikonal.base:session-document (document-surface-session pane)))
+  (let* ((document (base:session-document (document-surface-session pane)))
          (node-index (%isearch-chat-message-node-index document index))
          (message-start (and node-index
                              (document-surface-flat-position
-                              document (eikonal.document:make-document-position
+                              document (doc:make-document-position
                                         node-index 0))))
-         (text (eikonal.document:document-plain-text document))
+         (text (doc:document-plain-text document))
          (match (and message-start
                      (search query text :start2 message-start
                                     :test (search-test-for query))))
@@ -371,7 +371,7 @@ surface 上是字符级位置：消息起点由节点下标换算成整篇纯文
       (document-surface-set-caret pane from)
       (if match
           (document-surface-set-selection
-           pane (eikonal.document:make-document-range from to))
+           pane (doc:make-document-range from to))
           (document-surface-set-selection pane nil))
       (document-surface-ensure-caret-visible pane))
     (when (eikonal.clim:sheet-grafted-p pane)
@@ -508,12 +508,12 @@ surface 上是字符级位置：消息起点由节点下标换算成整篇纯文
 
 (eikonal.editor.base:define-user-command (isearch-forward :from com-isearch-forward
                                             :name "Incremental search forward"
-                                            :command-table eikonal.editor.base::global-table) ()
+                                            :command-table global-table) ()
   "用户入口：字面量增量搜索（C-s）。")
 
 (eikonal.editor.base:define-user-command (isearch-backward :from com-isearch-backward
                                             :name "Incremental search backward"
-                                            :command-table eikonal.editor.base::global-table) ()
+                                            :command-table global-table) ()
   "用户入口：反向字面量增量搜索（C-r）。")
 
 (bind-key 'global-table '(#\s :control) 'isearch-forward)
@@ -550,13 +550,13 @@ surface 上是字符级位置：消息起点由节点下标换算成整篇纯文
   "把 BUFFER 的 [START,END) 字符区间替换成 REPLACEMENT。"
   (multiple-value-bind (start-line start-column) (text-offset-location (base:buffer-text buffer) start)
     (multiple-value-bind (end-line end-column) (text-offset-location (base:buffer-text buffer) end)
-      (eikonal.document:document-replace
+      (doc:document-replace
        buffer
-       (eikonal.document:make-document-range
+       (doc:make-document-range
         (base:document-line-column-position buffer start-line start-column)
         (base:document-line-column-position buffer end-line end-column))
-       (eikonal.document:document-nodes
-        (eikonal.document:make-text-document replacement))))))
+       (doc:document-nodes
+        (doc:make-text-document replacement))))))
 
 (defun query-replace-buffer (buffer from to answer &key (start 0))
   "Replace FROM with TO in BUFFER from START; ANSWER gets the match text and
@@ -617,12 +617,12 @@ returns :YES, :NO, :ALL or :QUIT.  Returns the number of replacements."
 
 (defun %query-replace-session-range (session start end replacement)
   "把 SESSION 文档里 [START, END) 这一段换成 REPLACEMENT（字符偏移）。"
-  (let* ((document (eikonal.base:session-document session))
+  (let* ((document (base:session-document session))
          (from (document-surface-position-from-flat document start))
          (to (document-surface-position-from-flat document end)))
-    (eikonal.base:session-edit
+    (base:session-edit
      session :replace-text
-     :range (eikonal.document:make-document-range from to)
+     :range (doc:make-document-range from to)
      :nodes replacement)))
 
 (defun query-replace-session (session from to answer &key (start 0))
@@ -632,8 +632,8 @@ returns :YES, :NO, :ALL or :QUIT.  Returns the number of replacements."
         (offset start)
         (done nil))
     (loop while (not done)
-          do (let* ((text (eikonal.document:document-plain-text
-                           (eikonal.base:session-document session)))
+          do (let* ((text (doc:document-plain-text
+                           (base:session-document session)))
                     (match (and (<= offset (length text))
                                 (search from text :start2 offset :test (search-test-for from)))))
                (if (null match)
@@ -647,8 +647,8 @@ returns :YES, :NO, :ALL or :QUIT.  Returns the number of replacements."
                         (incf count)
                         (setf offset (+ match (length to))))
                        (:all
-                        (loop for hit = (search from (eikonal.document:document-plain-text
-                                                       (eikonal.base:session-document session))
+                        (loop for hit = (search from (doc:document-plain-text
+                                                       (base:session-document session))
                                                 :start2 match :test (search-test-for from))
                               while hit
                               do (%query-replace-session-range session hit
@@ -682,12 +682,12 @@ returns :YES, :NO, :ALL or :QUIT.  Returns the number of replacements."
 
 (eikonal.editor.base:define-user-command (query-replace :from com-query-replace
                                             :name "Query replace"
-                                            :command-table eikonal.editor.base::global-table) ()
+                                            :command-table global-table) ()
   "用户入口：字面量查询替换（M-r）。")
 
 (eikonal.editor.base:define-user-command (query-replace-regexp :from com-query-replace-regexp
                                             :name "Query replace regexp"
-                                            :command-table eikonal.editor.base::global-table) ()
+                                            :command-table global-table) ()
   "用户入口：正则查询替换（M-q）。")
 
 (tbl:set-key 'query-replace 'global-table '((#\r :meta)))

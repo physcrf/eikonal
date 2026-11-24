@@ -175,10 +175,10 @@ TARGET 是一个「主题」plist，例如 `(:function com-find-file)`、`(:mode
   (let* ((buffer (current-buffer))
          (point (and buffer (base:with-optional-value (edit:point buffer)))))
     (when (and buffer point)
-      (let ((mode (base:with-optional-value (eikonal.base:buffer-mode buffer))))
+      (let ((mode (base:with-optional-value (base:buffer-mode buffer))))
         (let ((symbol (base:with-optional-value
-                        (eikonal.base:mode-symbol-at-point
-                         mode buffer (eikonal.base:buffer-character-offset buffer)))))
+                        (base:mode-symbol-at-point
+                         mode buffer (base:buffer-character-offset buffer)))))
           (when symbol
             (return-from help-symbol-at-point symbol)))))
     (when point

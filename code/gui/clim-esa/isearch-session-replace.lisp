@@ -9,9 +9,9 @@
 
 M-r 在 surface 上从光标处开始问，不能永远从文档开头（2026-11-16 全量审查）。
 "
-  (let* ((document (and session (eikonal.base:session-document session)))
-         (state (and session (eikonal.base:session-view-state session)))
-         (caret (and state (eikonal.base:view-state-caret state))))
+  (let* ((document (and session (base:session-document session)))
+         (state (and session (base:session-view-state session)))
+         (caret (and state (base:view-state-caret state))))
     (or (and document caret
              (handler-case (document-surface-flat-position document caret) (error () nil)))
         0)))

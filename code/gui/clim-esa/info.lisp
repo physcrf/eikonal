@@ -253,7 +253,7 @@
         (mini:display-message "没有找到 Info 手册：看看 INFOPATH 或 /usr/share/info")
         (progn
           (setf *info-state* (list :mode :listing :files files))
-          (info-show-document (eikonal.document:make-text-document
+          (info-show-document (doc:make-text-document
                                (info-listing-text files)))
           (mini:display-message "Info：~d 本手册" (length files))))))
 
@@ -287,7 +287,7 @@
               (info-push-history))
             (setf (getf *info-state* :manual) manual
                   (getf *info-state* :node) (car entry))
-            (info-show-document (eikonal.document:make-text-document
+            (info-show-document (doc:make-text-document
                                  (info-node-text manual (car entry) nodes))
                                 :title (format nil "*Info: ~a*" manual))
             t)))))
@@ -326,7 +326,7 @@
          (pane (with-noted-errors ()
                  (document-surface-pane-of-frame *info-window*)))
          (session (and pane (document-surface-session pane)))
-         (document (and session (eikonal.base:session-document session))))
+         (document (and session (base:session-document session))))
     (unless document
       (mini:display-message "Info 窗口没有内容。")
       (return-from info-follow nil))
@@ -334,7 +334,7 @@
       (return-from info-follow (info-follow-search-result)))
     (let* ((caret (document-surface-caret pane))
            (flat (document-surface-flat-position document caret))
-           (text (eikonal.document:document-plain-text document))
+           (text (doc:document-plain-text document))
            (line-start (document-surface-line-start-offset text flat))
            (line-end (or (position #\Newline text :start line-start)
                          (length text)))
@@ -367,11 +367,11 @@
   "搜索结果页 RET：打开命中的节点。"
   (let* ((pane (with-noted-errors () (document-surface-pane-of-frame *info-window*)))
          (session (and pane (document-surface-session pane)))
-         (document (and session (eikonal.base:session-document session))))
+         (document (and session (base:session-document session))))
     (when document
       (let* ((caret (document-surface-caret pane))
              (flat (document-surface-flat-position document caret))
-             (text (eikonal.document:document-plain-text document))
+             (text (doc:document-plain-text document))
              (line-start (document-surface-line-start-offset text flat))
              (line-end (or (position #\Newline text :start line-start) (length text)))
              (target (info-line-target (subseq text line-start line-end)
@@ -401,7 +401,7 @@
                    (setf *info-state* (list :mode :search :manual manual
                                             :nodes nodes :hits hits :term term))
                    (info-show-document
-                    (eikonal.document:make-text-document
+                    (doc:make-text-document
                      (info-search-text manual term hits)))
                    (mini:display-message "~d 处命中" (length hits)))))))))))
 

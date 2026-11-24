@@ -73,7 +73,7 @@
 
 (defun %document-unit-move (cursor unit direction)
   (let* ((buffer (edit:cursor-buffer cursor))
-         (text (eikonal.base:buffer-text buffer))
+         (text (base:buffer-text buffer))
          (offset (%buffer-point-offset buffer))
          (forward-p (eq direction :forward))
          (target (cond
@@ -89,18 +89,18 @@
     (multiple-value-bind (line column) (%buffer-offset-position buffer target)
       (edit:move-cursor-to-line cursor line column))))
 
-(defmethod edit:move ((cursor eikonal.base::document-cursor)
+(defmethod edit:move ((cursor base::document-cursor)
                      (unit edit:sentence) (direction t))
   (%document-unit-move cursor unit direction))
 
-(defmethod edit:move ((cursor eikonal.base::document-cursor)
+(defmethod edit:move ((cursor base::document-cursor)
                      (unit edit:paragraph) (direction t))
   (%document-unit-move cursor unit direction))
 
-(defmethod edit:move ((cursor eikonal.base::document-cursor)
+(defmethod edit:move ((cursor base::document-cursor)
                      (unit edit:buffer) (direction t))
   (%document-unit-move cursor unit direction))
 
-(defmethod edit:move ((cursor eikonal.base::document-cursor)
+(defmethod edit:move ((cursor base::document-cursor)
                      (unit edit:semi-buffer) (direction t))
   (%document-unit-move cursor unit direction))

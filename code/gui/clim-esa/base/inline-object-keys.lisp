@@ -102,9 +102,9 @@ the formula item itself.")
 文档面（tree 与 buffer 两种 session）共用这一个解析：节点的 :INLINE-OBJECT 种类与
 后端无关，光标是 document position（块内光标也带路径）。
 "
-  (let* ((index (eikonal.document:document-position-index position))
-         (count (eikonal.document:document-node-count document)))
+  (let* ((index (doc:document-position-index position))
+         (count (doc:document-node-count document)))
     (when (< -1 index count)
-      (let ((node (eikonal.document:document-node-at document index)))
-        (when (eq (eikonal.document:node-kind node) :inline-object)
-          (values (eikonal.document:node-object node) node))))))
+      (let ((node (doc:document-node-at document index)))
+        (when (eq (doc:node-kind node) :inline-object)
+          (values (doc:node-object node) node))))))

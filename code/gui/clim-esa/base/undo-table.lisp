@@ -28,7 +28,7 @@
     ;; 两次。命令层只看 document 历史；绕过 document 事务的编辑是 bug，
     ;; 不是一种可撤销的情况。
     (cond
-      ((eikonal.document:document-undo buffer) (values))
+      ((doc:document-undo buffer) (values))
       ((and object (inline-object-undo object))
        (when eikonal.clim:*application-frame*
          (refresh-current-pane eikonal.clim:*application-frame*))
@@ -48,7 +48,7 @@
   (let* ((buffer (current-buffer))
          (object (and buffer (item-at-point buffer))))
     (cond
-      ((eikonal.document:document-redo buffer) (values))
+      ((doc:document-redo buffer) (values))
       ((and object (inline-object-redo object))
        (when eikonal.clim:*application-frame*
          (refresh-current-pane eikonal.clim:*application-frame*))

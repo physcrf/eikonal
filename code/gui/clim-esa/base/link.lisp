@@ -101,10 +101,10 @@ Otherwise the link is copied to the kill ring.  默认不启动外部进程。")
 
 (defmethod open-link ((link t))
   "文档对象：`:link` 取 target 再递归；其他对象由包给方法或报一条消息。"
-  (let ((target (eikonal.document:document-object-link-target link)))
+  (let ((target (doc:document-object-link-target link)))
     (cond
       (target (open-link target))
-      ((eq (eikonal.document:document-object-kind link) :link)
+      ((eq (doc:document-object-kind link) :link)
        (mini:display-message "链接没有目标。")
        nil)
       (t
@@ -113,14 +113,14 @@ Otherwise the link is copied to the kill ring.  默认不启动外部进程。")
 
 (defun link-value-at-position (document position)
   "DOCUMENT 的 POSITION 处的链接：text-run 取 :LINK，行内对象给对象本身。"
-  (let ((index (eikonal.document:document-position-index position)))
-    (when (< -1 index (eikonal.document:document-node-count document))
-      (let ((node (eikonal.document:document-node-at document index)))
-        (case (eikonal.document:node-kind node)
+  (let ((index (doc:document-position-index position)))
+    (when (< -1 index (doc:document-node-count document))
+      (let ((node (doc:document-node-at document index)))
+        (case (doc:node-kind node)
           (:inline-object
-           (eikonal.document:node-object node))
+           (doc:node-object node))
           (:text
-           (getf (eikonal.document:node-attributes node) :link))
+           (getf (doc:node-attributes node) :link))
           (t nil))))))
 
 (defun open-link-at-position (document position)

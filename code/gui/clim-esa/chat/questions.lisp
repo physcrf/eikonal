@@ -306,12 +306,12 @@ CLIM 会把旧记录从那本更新映射里删掉，这里留着的旧记录因
          (choice (and pending (pending-question-choice pending))))
     (when choice
       (append
-       (list (eikonal.document:make-line-break))
+       (list (doc:make-line-break))
        (loop for (text kind highlighted) in (question-choice-rows choice)
              for first = t then nil
              append (append (unless first
-                              (list (eikonal.document:make-line-break)))
-                            (list (eikonal.document:make-text-run
+                              (list (doc:make-line-break)))
+                            (list (doc:make-text-run
                                    text
                                    :attributes
                                    (append (when (or (eq kind :title)
@@ -326,7 +326,7 @@ CLIM 会把旧记录从那本更新映射里删掉，这里留着的旧记录因
                                            (when highlighted
                                              (list :background-ink
                                                    (document-surface-selection-ink))))))))
-       (list (eikonal.document:make-line-break))))))
+       (list (doc:make-line-break))))))
 
 (defun refresh-question-choice (frame)
   "挪高亮 / 打勾之后只重画选择框那一条记录（不整段重放对话面板）。

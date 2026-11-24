@@ -22,15 +22,15 @@
 
 (defun block-fold-key (block)
   "BLOCK 的折叠 key：优先用稳定 :BLOCK-ID，否则用块对象本身。"
-  (let ((id (getf (eikonal.document:node-attributes block) :block-id)))
+  (let ((id (getf (doc:node-attributes block) :block-id)))
     (if id
         (list :block-id id)
         (list :node block))))
 
 (defun block-foldable-p (block)
   "BLOCK 是可折叠的 heading / list-item 吗？"
-  (and (eq (eikonal.document:node-kind block) :block)
-       (member (eikonal.document:node-block-kind block)
+  (and (eq (doc:node-kind block) :block)
+       (member (doc:node-block-kind block)
                '(:heading :list-item)
                :test #'eq)))
 
@@ -53,21 +53,21 @@
   (not (block-folded-p session block)))
 
 (defun block-fold-level (block)
-  (let ((level (getf (eikonal.document:node-attributes block) :level)))
+  (let ((level (getf (doc:node-attributes block) :level)))
     (if (and (integerp level) (<= 1 level 6)) level 1)))
 
 (defun block-fold-indent (block)
-  (or (getf (eikonal.document:node-attributes block) :indent) 0))
+  (or (getf (doc:node-attributes block) :indent) 0))
 
 (defun %top-level-nodes (document)
-  (coerce (eikonal.document:document-nodes document) 'vector))
+  (coerce (doc:document-nodes document) 'vector))
 
 (defun %heading-fold-end (nodes start level)
   "START 的标题折起来时，隐藏到下一个 level <= LEVEL 的标题之前。"
   (loop for index from (1+ start) below (length nodes)
         for node = (aref nodes index)
-        when (and (eq (eikonal.document:node-kind node) :block)
-                  (eq (eikonal.document:node-block-kind node) :heading)
+        when (and (eq (doc:node-kind node) :block)
+                  (eq (doc:node-block-kind node) :heading)
                   (<= (block-fold-level node) level))
           return index
         finally (return (length nodes))))
@@ -76,8 +76,8 @@
   "START 的列表项折起来时，隐藏后续嵌套项/续行，直到下一个同级或更外层的块。"
   (loop for index from (1+ start) below (length nodes)
         for node = (aref nodes index)
-        when (eq (eikonal.document:node-kind node) :block)
-          do (if (and (eq (eikonal.document:node-block-kind node) :list-item)
+        when (eq (doc:node-kind node) :block)
+          do (if (and (eq (doc:node-block-kind node) :list-item)
                       (> (block-fold-indent node) indent))
                  nil
                  (return index))
@@ -94,7 +94,7 @@
           for node = (aref nodes index)
           when (and (block-foldable-p node)
                     (member (block-fold-key node) folded :test #'equal))
-            do (let* ((end (case (eikonal.document:node-block-kind node)
+            do (let* ((end (case (doc:node-block-kind node)
                              (:heading
                               (%heading-fold-end nodes index
                                                  (block-fold-level node)))
@@ -146,7 +146,7 @@ KEY 是给版面缓存用的指纹。"
     (when (null (eikonal.fold:fold-expanded-keys state))
       (return-from block-fold-unfold-position nil))
     (let* ((document (base:session-document session))
-           (path (eikonal.document:document-position-path position))
+           (path (doc:document-position-path position))
            (index (and path (plusp (length path)) (aref path 0)))
            (changed nil))
       (when (and document index)
@@ -167,7 +167,7 @@ KEY 是给版面缓存用的指纹。"
 
 (defun block-fold-foldable-blocks (document)
   (remove-if-not #'block-foldable-p
-                 (eikonal.document:document-nodes document)))
+                 (doc:document-nodes document)))
 
 (defun block-fold-collapse-all-blocks (session)
   "把文档里所有可折叠块都折起来。"

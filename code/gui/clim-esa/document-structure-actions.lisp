@@ -22,17 +22,17 @@
 
 (defun top-level-block-index (document node)
   "NODE 在 DOCUMENT 顶层列表里的下标；不在顶层给 NIL。"
-  (loop for index below (eikonal.document:document-node-count document)
-        when (eq node (eikonal.document:document-node-at document index))
+  (loop for index below (doc:document-node-count document)
+        when (eq node (doc:document-node-at document index))
           return index))
 
 (defun replace-top-level-block (document index new-block)
   "把 DOCUMENT 顶层第 INDEX 个节点换成 NEW-BLOCK，返回 NEW-BLOCK。"
-  (eikonal.document:document-replace
+  (doc:document-replace
    document
-   (eikonal.document:make-document-range
-    (eikonal.document:make-document-position index 0)
-    (eikonal.document:make-document-position (1+ index) 0))
+   (doc:make-document-range
+    (doc:make-document-position index 0)
+    (doc:make-document-position (1+ index) 0))
    (list new-block))
   new-block)
 
@@ -42,8 +42,8 @@
 
 (defun block-with-attributes (block attributes)
   "克隆 BLOCK，换成 ATTRIBUTES，并保证子节点列表原样。"
-  (eikonal.document:make-block (eikonal.document:node-block-kind block)
-                                (eikonal.document:node-children block)
+  (doc:make-block (doc:node-block-kind block)
+                                (doc:node-children block)
                                 :attributes attributes))
 
 (defun block-at-caret (&optional (session nil))
@@ -55,12 +55,12 @@
          (document (and session (base:session-document session)))
          (caret (and session
                      (base:view-state-caret (base:session-view-state session))))
-         (path (and caret (eikonal.document:document-position-path caret)))
+         (path (and caret (doc:document-position-path caret)))
          (index (and path (plusp (length path)) (aref path 0))))
     (and document index
-         (< index (eikonal.document:document-node-count document))
-         (let ((node (eikonal.document:document-node-at document index)))
-           (and (eq (eikonal.document:node-kind node) :block) node)))))
+         (< index (doc:document-node-count document))
+         (let ((node (doc:document-node-at document index)))
+           (and (eq (doc:node-kind node) :block) node)))))
 
 (defun refresh-after-structure-edit (pane)
   (when pane
@@ -80,25 +80,25 @@
 
 (defun heading-level (block)
   "标题块的级别（1–6）；坏值退回 1。"
-  (let ((level (getf (eikonal.document:node-attributes block) :level)))
+  (let ((level (getf (doc:node-attributes block) :level)))
     (if (and (integerp level) (<= 1 level 6)) level 1)))
 
 (defun heading-with-level (block level)
   "克隆标题 BLOCK，把块与子 text-run 的级别都设成 LEVEL（1–6）。"
   (let* ((level (max 1 (min 6 level)))
          (attributes (mark-block-attributes-edited
-                      (plist-set-key (eikonal.document:node-attributes block)
+                      (plist-set-key (doc:node-attributes block)
                                      :level level)))
          (children
            (mapcar (lambda (child)
-                     (if (eq (eikonal.document:node-kind child) :text)
-                         (eikonal.document:node-with-attributes
+                     (if (eq (doc:node-kind child) :text)
+                         (doc:node-with-attributes
                           child
-                          (plist-set-key (eikonal.document:node-attributes child)
+                          (plist-set-key (doc:node-attributes child)
                                          :heading-level level))
                          child))
-                   (eikonal.document:node-children block))))
-    (eikonal.document:make-block :heading children :attributes attributes)))
+                   (doc:node-children block))))
+    (doc:make-block :heading children :attributes attributes)))
 
 (defun change-heading-level (block delta &optional absolute)
   "把 BLOCK 的级别改到 ABSOLUTE，或加上 DELTA；替换进文档并返回新块。"
@@ -153,13 +153,13 @@
   "列表缩进一步的列数；与 Markdown 源码里的两格缩进一致。")
 
 (defun list-item-indent-value (item)
-  (or (getf (eikonal.document:node-attributes item) :indent) 0))
+  (or (getf (doc:node-attributes item) :indent) 0))
 
 (defun list-item-with-indent (item new-indent)
   "克隆列表项 ITEM，把 :INDENT 设成 NEW-INDENT（非负）。"
   (let* ((new-indent (max 0 new-indent))
          (attributes (mark-block-attributes-edited
-                      (plist-set-key (eikonal.document:node-attributes item)
+                      (plist-set-key (doc:node-attributes item)
                                      :indent new-indent))))
     (block-with-attributes item attributes)))
 
@@ -204,15 +204,15 @@
 
 中间只允许 line-break（空行）节点；夹着正文/其他节点时不移动，避免把块搬到
 不相关段落的两侧。"
-  (let* ((count (eikonal.document:document-node-count document))
+  (let* ((count (doc:document-node-count document))
          (step (if (eq direction :up) -1 1)))
     (loop for candidate = (+ index step) then (+ candidate step)
           while (<= 0 candidate (1- count))
-          for node = (eikonal.document:document-node-at document candidate)
+          for node = (doc:document-node-at document candidate)
           do (cond
-               ((eq (eikonal.document:node-kind node) :block)
+               ((eq (doc:node-kind node) :block)
                 (return candidate))
-               ((eq (eikonal.document:node-kind node) :line-break)
+               ((eq (doc:node-kind node) :line-break)
                 nil)
                (t (return nil))))))
 
@@ -224,7 +224,7 @@
     (let ((other (adjacent-top-level-block-index document index direction)))
       (unless other
         (error "这个方向没有可交换的顶层块。"))
-      (let* ((nodes (coerce (eikonal.document:document-nodes document) 'vector))
+      (let* ((nodes (coerce (doc:document-nodes document) 'vector))
              (copy (copy-seq nodes))
              (lo (min index other))
              (hi (max index other))
@@ -233,8 +233,8 @@
              ;; 交换的是**源码区间**，不是节点内容：序列化按区间写原文，只换节点对象
              ;; 不会改变字节顺序。B 内容放到 A 原来的区间，A 内容放到 B 原来的区间；
              ;; 两块都标 :ATTRIBUTES-EDITED，让 Markdown 按当前内容重建。
-             (attrs-a (eikonal.document:node-attributes node-a))
-             (attrs-b (eikonal.document:node-attributes node-b))
+             (attrs-a (doc:node-attributes node-a))
+             (attrs-b (doc:node-attributes node-b))
              (b-at-a (block-with-attributes
                       node-b
                       (mark-block-attributes-edited
@@ -251,11 +251,11 @@
                         :source-end (getf attrs-b :source-end))))))
         (setf (aref copy index) b-at-a
               (aref copy other) a-at-b)
-        (eikonal.document:document-replace
+        (doc:document-replace
          document
-         (eikonal.document:make-document-range
-          (eikonal.document:make-document-position lo 0)
-          (eikonal.document:make-document-position (1+ hi) 0))
+         (doc:make-document-range
+          (doc:make-document-position lo 0)
+          (doc:make-document-position (1+ hi) 0))
          (coerce (subseq copy lo (1+ hi)) 'list))
         other))))
 
@@ -291,7 +291,7 @@
 
 (defun code-block-with-language (block language)
   "克隆代码块 BLOCK，把语言设成 LANGUAGE（空串表示清除）。"
-  (let* ((attributes (eikonal.document:node-attributes block))
+  (let* ((attributes (doc:node-attributes block))
          (language (string-trim '(#\Space #\Tab #\Return #\Newline) (or language "")))
          (attributes (mark-block-attributes-edited
                       (if (zerop (length language))
@@ -309,9 +309,9 @@
            (index (top-level-block-index document block)))
       (unless index
         (error "这个代码块不在文档顶层；先选父块。"))
-      (let* ((old (getf (eikonal.document:node-attributes block) :language))
+      (let* ((old (getf (doc:node-attributes block) :language))
              (new-block (code-block-with-language block language))
-             (new (getf (eikonal.document:node-attributes new-block) :language)))
+             (new (getf (doc:node-attributes new-block) :language)))
         (replace-top-level-block document index new-block)
         (refresh-after-structure-edit pane)
         (mini:display-message "代码语言 ~a → ~a。"
@@ -341,12 +341,12 @@
 
 (defun link-target-of-node (node)
   "文本 run 的 :LINK 或行内对象的链接目标；不是链接给 NIL。"
-  (case (eikonal.document:node-kind node)
-    (:text (getf (eikonal.document:node-attributes node) :link))
+  (case (doc:node-kind node)
+    (:text (getf (doc:node-attributes node) :link))
     (:inline-object
-     (let ((object (eikonal.document:node-object node)))
-       (or (eikonal.document:document-object-link-target object)
-           (and (eq :link (eikonal.document:document-object-kind object))
+     (let ((object (doc:node-object node)))
+       (or (doc:document-object-link-target object)
+           (and (eq :link (doc:document-object-kind object))
                 object))))
     (t nil)))
 
@@ -381,9 +381,9 @@
   "M-<left>：标题升一级；列表项缩出一级；其他块报消息。"
   (let ((block (block-at-caret)))
     (cond ((null block) (mini:display-message "光标不在结构块里。"))
-          ((eq (eikonal.document:node-block-kind block) :heading)
+          ((eq (doc:node-block-kind block) :heading)
            (heading-promote block))
-          ((eq (eikonal.document:node-block-kind block) :list-item)
+          ((eq (doc:node-block-kind block) :list-item)
            (list-outdent block))
           (t (mini:display-message "这个块没有「左」动作。")))))
 
@@ -394,9 +394,9 @@
   "M-<right>：标题降一级；列表项缩进一级；其他块报消息。"
   (let ((block (block-at-caret)))
     (cond ((null block) (mini:display-message "光标不在结构块里。"))
-          ((eq (eikonal.document:node-block-kind block) :heading)
+          ((eq (doc:node-block-kind block) :heading)
            (heading-demote block))
-          ((eq (eikonal.document:node-block-kind block) :list-item)
+          ((eq (doc:node-block-kind block) :list-item)
            (list-indent block))
           (t (mini:display-message "这个块没有「右」动作。")))))
 

@@ -13,32 +13,32 @@
 
 (defun %buffer-range-text (buffer start end)
   "Plain text between document positions START and END."
-  (let* ((count (eikonal.document:document-node-count buffer))
-         (start-index (min (max 0 (eikonal.document:document-position-index start))
+  (let* ((count (doc:document-node-count buffer))
+         (start-index (min (max 0 (doc:document-position-index start))
                            count))
-         (end-index (min (max 0 (eikonal.document:document-position-index end))
+         (end-index (min (max 0 (doc:document-position-index end))
                          count))
-         (start-offset (eikonal.document:document-position-offset start))
-         (end-offset (eikonal.document:document-position-offset end)))
+         (start-offset (doc:document-position-offset start))
+         (end-offset (doc:document-position-offset end)))
     (when (>= end-index count)
       ;; A position at document-end is (node-count 0); its text is the end of
       ;; the last node, not an empty node at COUNT.
       (when (plusp count)
         (setf end-offset
-              (length (eikonal.document:node-plain-text
-                       (eikonal.document:document-node-at buffer (1- count)))))))
+              (length (doc:node-plain-text
+                       (doc:document-node-at buffer (1- count)))))))
     (cond
       ((and (= start-index end-index) (= start-index count))
        "")
       ((= start-index end-index)
-       (let* ((node (eikonal.document:document-node-at buffer start-index))
-              (text (eikonal.document:node-plain-text node)))
+       (let* ((node (doc:document-node-at buffer start-index))
+              (text (doc:node-plain-text node)))
          (subseq text start-offset end-offset)))
       (t
        (with-output-to-string (out)
          (loop for index from start-index below end-index
-               for node = (eikonal.document:document-node-at buffer index)
-               for text = (eikonal.document:node-plain-text node)
+               for node = (doc:document-node-at buffer index)
+               for text = (doc:node-plain-text node)
                for from = (if (= index start-index) start-offset 0)
                for to = (if (= index (1- end-index)) end-offset (length text))
                do (write-string text out :start from :end to)))))))
@@ -87,7 +87,7 @@
         (handler-case
             (multiple-value-bind (forms positions)
                 (%read-buffer-forms
-                 (eikonal.document:document-plain-text buffer)
+                 (doc:document-plain-text buffer)
                  (base:buffer-package buffer))
               (if (null forms)
                   (mini:display-message "缓冲区没有 form。")
@@ -108,7 +108,7 @@
               (mini:display-message "~a" (eval-result-summary result))))))))
 
 (defun %offset-line-column (buffer offset)
-  (let* ((text (eikonal.document:document-plain-text buffer))
+  (let* ((text (doc:document-plain-text buffer))
          (offset (min (max 0 offset) (length text)))
          (line 0) (column 0) (position 0))
     (loop while (< position offset)
@@ -167,7 +167,7 @@
              (let* ((index (car entry))
                     (range (nth index *last-eval-form-positions*))
                     (source (and range *last-eval-buffer*
-                                 (subseq (eikonal.document:document-plain-text
+                                 (subseq (doc:document-plain-text
                                           *last-eval-buffer*)
                                          (car range) (cdr range)))))
                (format out "~d: ~a~%" index
@@ -380,9 +380,9 @@
         (mini:display-message "没有选区。")
         (destructuring-bind ((start-index start-offset) (end-index end-offset))
             selection
-          (let* ((start (eikonal.document:make-document-position
+          (let* ((start (doc:make-document-position
                          start-index start-offset))
-                 (end (eikonal.document:make-document-position
+                 (end (doc:make-document-position
                        end-index end-offset))
                  (text (if (or (< end-index start-index)
                                (and (= end-index start-index)
@@ -414,7 +414,7 @@
         (handler-case
             (let* ((offset (base:buffer-character-offset buffer))
                    (mode (base:buffer-mode buffer))
-                   (text (eikonal.document:document-plain-text buffer))
+                   (text (doc:document-plain-text buffer))
                    (start (%eval-now-ms)))
               (multiple-value-bind (begin end)
                   (base:mode-defun-bounds mode buffer offset)
@@ -464,7 +464,7 @@
         (handler-case
             (let* ((offset (base:buffer-character-offset buffer))
                    (mode (base:buffer-mode buffer))
-                   (text (eikonal.document:document-plain-text buffer)))
+                   (text (doc:document-plain-text buffer)))
               (multiple-value-bind (start end)
                   (base:mode-defun-bounds mode buffer offset)
                 (let ((result (eval-string (subseq text start end)
@@ -494,7 +494,7 @@
         (handler-case
             (let* ((offset (base:buffer-character-offset buffer))
                    (mode (base:buffer-mode buffer))
-                   (text (eikonal.document:document-plain-text buffer)))
+                   (text (doc:document-plain-text buffer)))
               (multiple-value-bind (start end)
                   (base:mode-defun-bounds mode buffer (max 0 (1- offset)))
                 (let ((form (subseq text start end)))

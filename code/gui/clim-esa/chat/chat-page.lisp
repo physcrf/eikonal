@@ -87,7 +87,7 @@ PAGE 可以是缓冲区，也可以是 `.md` / `.eikon` 的 tree document。
   "BUFFER 里有没有公式/富文本/图片这类非纯文本元素。
 只决定随回合发给模型用原文还是 DOCUMENT-FORM。"
 
-  (if (typep buffer 'eikonal.document:document)
+  (if (typep buffer 'doc:document)
       (base:text-document-has-objects-p buffer)
       (some (lambda (element)
               (not (or (stringp element) (eq element :line))))

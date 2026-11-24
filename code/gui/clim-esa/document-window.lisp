@@ -67,7 +67,7 @@
                                              pane)))
                                    0)))
              (let ((animated '())
-                   (eikonal.editor.base::*presentation-document* source))
+                   (*presentation-document* source))
                (eikonal.editor.base:paint-typeset-layout
                 layout pane
                 :x +document-window-inset+
@@ -200,7 +200,7 @@
              (source (and (null builder) (document-window-source frame)))
              (epoch (and source
                          (with-noted-errors ()
-                          (eikonal.document:document-edit-epoch source)))))
+                          (doc:document-edit-epoch source)))))
         ;; Builder 源每次现造、内容可能变；缓冲区/document 源只在 edit-epoch
         ;; 前进时重画（事务内编辑也算），空的定时器不会白画。
         (when (or builder
@@ -454,7 +454,7 @@ FRAME 自己跑在自己的进程里（和主窗口一样），所以源缓冲�
          (content-y (- y (- +document-window-inset+
                             (document-window-pane-scroll pane)))))
     (and source layout
-         (eikonal.editor.base::%typeset-link-at
+         (%typeset-link-at
           source layout
           (- x +document-window-inset+) content-y))))
 

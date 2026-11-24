@@ -55,7 +55,7 @@ FRAME-PANES 在只有一个 pane 的 frame（比如 DOCUMENT-WINDOW）上可能�
 
 (defun theme-pane-mode-line-p (pane)
   "这块窗格是不是底部/顶部那条 mode line（含 AI 顶栏）。"
-  (with-noted-errors () (typep pane 'eikonal.editor.base::info-pane)))
+  (with-noted-errors () (typep pane 'info-pane)))
 
 (defun theme-set-pane-colors (pane background foreground)
   "把 PANE 的底色/默认前景换掉；失败只跳过，不影响主题切换。"

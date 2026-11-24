@@ -14,21 +14,21 @@
 ;;; ---------------------------------------------------------------------------
 
 (defun %document-editor-position (index offset)
-  (eikonal.document:make-document-position index offset))
+  (doc:make-document-position index offset))
 
 (defun %document-editor-range (start-index end-index)
-  (eikonal.document:make-document-range
+  (doc:make-document-range
    (%document-editor-position start-index 0)
    (%document-editor-position end-index 0)))
 
 (defun %document-editor-replace-node-text (source index text)
   "Replace the text-run node at INDEX with TEXT (empty TEXT deletes the node)."
-  (eikonal.document:document-replace
+  (doc:document-replace
    source
    (%document-editor-range index (1+ index))
    (if (zerop (length text))
        '()
-       (list (eikonal.document:make-text-run text)))))
+       (list (doc:make-text-run text)))))
 
 (defun document-editor-insert-character (source index offset character)
   "Insert CHARACTER at (INDEX, OFFSET); answer the new (values index offset).
@@ -38,13 +38,13 @@ undo step (not a per-item primitive).  At a line-break/object boundary
 the character joins the previous text run when there is one; otherwise a new
 text-run node is inserted.
 "
-  (eikonal.document:with-document-edit (source)
-    (let* ((nodes (eikonal.document:document-nodes source))
+  (doc:with-document-edit (source)
+    (let* ((nodes (doc:document-nodes source))
            (node (nth index nodes))
            (previous (and (plusp index) (nth (1- index) nodes))))
       (cond
-        ((and node (eq (eikonal.document:node-kind node) :text))
-         (let* ((text (eikonal.document:node-text node))
+        ((and node (eq (doc:node-kind node) :text))
+         (let* ((text (doc:node-text node))
                 (offset (min (max 0 offset) (length text)))
                 (new (concatenate 'string
                                   (subseq text 0 offset)
@@ -52,25 +52,25 @@ text-run node is inserted.
                                   (subseq text offset))))
            (%document-editor-replace-node-text source index new)
            (values index (1+ offset))))
-        ((and previous (eq (eikonal.document:node-kind previous) :text))
-         (let* ((text (eikonal.document:node-text previous))
+        ((and previous (eq (doc:node-kind previous) :text))
+         (let* ((text (doc:node-text previous))
                 (new (concatenate 'string text (string character))))
            (%document-editor-replace-node-text source (1- index) new)
            (values (1- index) (1+ (length text)))))
         (t
-         (eikonal.document:document-insert
+         (doc:document-insert
           source (%document-editor-position index 0)
-          (list (eikonal.document:make-text-run (string character))))
+          (list (doc:make-text-run (string character))))
          (values index 1))))))
 
 (defun document-editor-backspace (source index offset)
   "Delete the character before (INDEX, OFFSET); answer the new position."
-  (eikonal.document:with-document-edit (source)
-    (let* ((nodes (eikonal.document:document-nodes source))
+  (doc:with-document-edit (source)
+    (let* ((nodes (doc:document-nodes source))
            (node (nth index nodes)))
       (cond
-        ((and node (eq (eikonal.document:node-kind node) :text) (plusp offset))
-         (let* ((text (eikonal.document:node-text node))
+        ((and node (eq (doc:node-kind node) :text) (plusp offset))
+         (let* ((text (doc:node-text node))
                 (offset (min offset (length text)))
                 (new (concatenate 'string
                                   (subseq text 0 (1- offset))
@@ -81,46 +81,46 @@ text-run node is inserted.
          (let* ((previous-index (1- index))
                 (previous (nth previous-index nodes)))
            (if (and previous
-                    (eq (eikonal.document:node-kind previous) :text))
-               (let* ((previous-text (eikonal.document:node-text previous))
+                    (eq (doc:node-kind previous) :text))
+               (let* ((previous-text (doc:node-text previous))
                       (current-text (if (and node
-                                             (eq (eikonal.document:node-kind node)
+                                             (eq (doc:node-kind node)
                                                  :text))
-                                        (eikonal.document:node-text node)
+                                        (doc:node-text node)
                                         ""))
                       (previous-length (length previous-text))
                       (merged (concatenate
                                'string
                                (subseq previous-text 0 (max 0 (1- previous-length)))
                                current-text)))
-                 (eikonal.document:document-replace
+                 (doc:document-replace
                   source (%document-editor-range previous-index (1+ index))
                   (if (zerop (length merged))
                       '()
-                      (list (eikonal.document:make-text-run merged))))
+                      (list (doc:make-text-run merged))))
                  (values previous-index (max 0 (1- previous-length))))
                (let ((before (and (plusp previous-index)
                                   (nth (1- previous-index) nodes))))
-                 (eikonal.document:document-replace
+                 (doc:document-replace
                   source (%document-editor-range previous-index index) '())
                  ;; 删掉行首的 line-break 会合并两行；光标落在上一行文本末尾。
-                 (if (and (eq (eikonal.document:node-kind previous) :line-break)
+                 (if (and (eq (doc:node-kind previous) :line-break)
                           before
-                          (eq (eikonal.document:node-kind before) :text))
+                          (eq (doc:node-kind before) :text))
                      (values (1- previous-index)
-                             (length (eikonal.document:node-text before)))
+                             (length (doc:node-text before)))
                      (values previous-index 0))))))
         (t (values index offset))))))
 
 (defun document-editor-delete (source index offset)
   "Delete the character after (INDEX, OFFSET); answer the new position."
-  (eikonal.document:with-document-edit (source)
-    (let* ((nodes (eikonal.document:document-nodes source))
+  (doc:with-document-edit (source)
+    (let* ((nodes (doc:document-nodes source))
            (node (nth index nodes)))
       (cond
-        ((and node (eq (eikonal.document:node-kind node) :text)
-              (< offset (length (eikonal.document:node-text node))))
-         (let* ((text (eikonal.document:node-text node))
+        ((and node (eq (doc:node-kind node) :text)
+              (< offset (length (doc:node-text node))))
+         (let* ((text (doc:node-text node))
                 (offset (max 0 offset))
                 (new (concatenate 'string
                                   (subseq text 0 offset)
@@ -130,22 +130,22 @@ text-run node is inserted.
         ((< (1+ index) (length nodes))
          (let* ((next-index (1+ index))
                 (next (nth next-index nodes)))
-           (if (and next (eq (eikonal.document:node-kind next) :text))
+           (if (and next (eq (doc:node-kind next) :text))
                (let* ((current-text (if (and node
-                                             (eq (eikonal.document:node-kind node)
+                                             (eq (doc:node-kind node)
                                                  :text))
-                                        (eikonal.document:node-text node)
+                                        (doc:node-text node)
                                         ""))
                       (merged (concatenate 'string current-text
-                                           (eikonal.document:node-text next))))
-                 (eikonal.document:document-replace
+                                           (doc:node-text next))))
+                 (doc:document-replace
                   source (%document-editor-range index (1+ next-index))
                   (if (zerop (length merged))
                       '()
-                      (list (eikonal.document:make-text-run merged))))
+                      (list (doc:make-text-run merged))))
                  (values index offset))
                (progn
-                 (eikonal.document:document-replace
+                 (doc:document-replace
                   source (%document-editor-range next-index (1+ next-index)) '())
                  (values index offset)))))
         (t (values index offset))))))
@@ -237,22 +237,22 @@ pane 在 frame adopt 之前可能还没生成，这时从 frame 的 session 读�
 (defun document-editor-pane-caret-node (pane)
   (let ((session (and pane (document-surface-session pane))))
     (if session
-        (eikonal.document:document-position-index
+        (doc:document-position-index
          (base:view-state-caret (base:session-view-state session)))
         0)))
 
 (defun document-editor-pane-caret-offset (pane)
   (let ((session (and pane (document-surface-session pane))))
     (if session
-        (eikonal.document:document-position-offset
+        (doc:document-position-offset
          (base:view-state-caret (base:session-view-state session)))
         0)))
 
 (defun document-editor-caret-clamped (pane)
   (let ((caret (document-surface-caret pane)))
     (if caret
-        (values (eikonal.document:document-position-index caret)
-                (eikonal.document:document-position-offset caret))
+        (values (doc:document-position-index caret)
+                (doc:document-position-offset caret))
         (values 0 0))))
 ;;; ---------------------------------------------------------------------------
 ;;; 打开
@@ -400,7 +400,7 @@ buffer 建 `:buffer` session（源码真相），document 建 `:tree` session。
   (let ((session (cond ((typep source 'base:document-session) source)
                        ((typep source 'base:buffer)
                         (base:make-buffer-document-session source))
-                       ((typep source 'eikonal.document:document)
+                       ((typep source 'doc:document)
                         (base:make-document-session source :backend :tree))
                        (t
                         (error "~s 不是 buffer、document 或 document-session。"
@@ -462,7 +462,7 @@ buffer 建 `:buffer` session（源码真相），document 建 `:tree` session。
         (let ((position (document-surface-caret pane)))
           (base:session-edit
            session :insert-text
-           :range (eikonal.document:make-document-range position position)
+           :range (doc:make-document-range position position)
            :nodes (string character))
           (%document-editor-after-edit pane))))))
 
@@ -474,21 +474,21 @@ At a LINE-BREAK node, 7:3 and 8:0 canonicalise to the same document point, so
 asking `%DOCUMENT-SURFACE-MOVE-LEFT' for 7:3 and deleting 7:3..8:0 collapses to
 an empty range.  Delete the line-break node itself (8:0..9:0) instead; that is
 what Backspace at the start of a line/empty last line means."
-  (let* ((count (eikonal.document:document-node-count document))
+  (let* ((count (doc:document-node-count document))
          (node (and (< index count)
-                    (eikonal.document:document-node-at document index))))
+                    (doc:document-node-at document index))))
     (if (and node
-             (eq (eikonal.document:node-kind node) :line-break)
+             (eq (doc:node-kind node) :line-break)
              (zerop offset))
-        (values (eikonal.document:make-document-position index 0)
-                (eikonal.document:make-document-position (1+ index) 0))
+        (values (doc:make-document-position index 0)
+                (doc:make-document-position (1+ index) 0))
         (multiple-value-bind (previous-index previous-offset)
             (%document-surface-move-left document index offset)
           (unless (and (= previous-index index)
                        (= previous-offset offset))
-            (values (eikonal.document:make-document-position
+            (values (doc:make-document-position
                      previous-index previous-offset)
-                    (eikonal.document:make-document-position index offset)))))))
+                    (doc:make-document-position index offset)))))))
 
 (define-internal-command (com-document-editor-backspace
                           :name "Backspace in document"
@@ -500,29 +500,29 @@ what Backspace at the start of a line/empty last line means."
     (when (and pane session (document-surface-editable-p pane))
       (unless (document-surface-try-inline-object-delete pane :backward)
         (let ((position (document-surface-caret pane)))
-              (if (> (length (eikonal.document:document-position-path position)) 1)
+              (if (> (length (doc:document-position-path position)) 1)
                   ;; 块内光标：邻居要按路径算（光标移动自己就懂路径），不能拿顶层
                   ;; index 去算扁平邻居，否则会拼出跨块区间。
                   (progn
                     (document-surface-move-caret pane :left)
                     (let ((previous (document-surface-caret pane)))
-                      (if (eikonal.document:position< previous position)
+                      (if (doc:position< previous position)
                           (progn
                             (base:session-edit
                              session :delete-text
-                             :range (eikonal.document:make-document-range
+                             :range (doc:make-document-range
                                      previous position))
                             (%document-editor-after-edit pane))
                           (document-surface-move-caret pane :right))))
                   (let* ((document (base:session-document session))
-                         (index (eikonal.document:document-position-index position))
-                         (offset (eikonal.document:document-position-offset position)))
+                         (index (doc:document-position-index position))
+                         (offset (doc:document-position-offset position)))
                     (multiple-value-bind (start end)
                         (%document-editor-backspace-range document index offset)
                       (when start
                         (base:session-edit
                          session :delete-text
-                         :range (eikonal.document:make-document-range start end))
+                         :range (doc:make-document-range start end))
                         (%document-editor-after-edit pane))))))))))
 
 (define-internal-command (com-document-editor-delete
@@ -535,27 +535,27 @@ what Backspace at the start of a line/empty last line means."
     (when (and pane session (document-surface-editable-p pane))
       (unless (document-surface-try-inline-object-delete pane :forward)
         (let ((position (document-surface-caret pane)))
-              (if (> (length (eikonal.document:document-position-path position)) 1)
+              (if (> (length (doc:document-position-path position)) 1)
                   (progn
                     (document-surface-move-caret pane :right)
                     (let ((next (document-surface-caret pane)))
-                      (if (eikonal.document:position< position next)
+                      (if (doc:position< position next)
                           (progn
                             (base:session-edit
                              session :delete-text
-                             :range (eikonal.document:make-document-range
+                             :range (doc:make-document-range
                                      position next))
                             (%document-editor-after-edit pane))
                           (document-surface-move-caret pane :left))))
                   (let* ((document (base:session-document session))
-                         (index (eikonal.document:document-position-index position))
-                         (offset (eikonal.document:document-position-offset position)))
+                         (index (doc:document-position-index position))
+                         (offset (doc:document-position-offset position)))
                     (multiple-value-bind (next-index next-offset)
                         (%document-surface-move-right document index offset)
                       (unless (and (= next-index index) (= next-offset offset))
                         (base:session-edit
                          session :delete-text
-                         :range (eikonal.document:make-document-range
+                         :range (doc:make-document-range
                                  position
                                  (%document-editor-position next-index
                                                             next-offset)))
@@ -702,40 +702,40 @@ C-x C-w 的公共部分：命令层只负责读路径，写盘与名字由这里
       (let ((caret (document-surface-caret pane)))
         (base:session-edit
          session :insert-text
-         :range (eikonal.document:make-document-range caret caret)
-         :nodes (list (eikonal.document:make-line-break)))
+         :range (doc:make-document-range caret caret)
+         :nodes (list (doc:make-line-break)))
         (%document-editor-after-edit pane)))))
 
 (defun %document-editor-caret-after-delete (document position)
   "删除从 POSITION 开始时，光标该落在哪里（行首 line-break 落到上一行行尾）。"
-  (let ((index (eikonal.document:document-position-index position))
-        (offset (eikonal.document:document-position-offset position)))
-    (let ((node (and (< index (eikonal.document:document-node-count document))
-                     (eikonal.document:document-node-at document index))))
+  (let ((index (doc:document-position-index position))
+        (offset (doc:document-position-offset position)))
+    (let ((node (and (< index (doc:document-node-count document))
+                     (doc:document-node-at document index))))
       (cond
         ((and (>= index 1)
               node
-              (eq (eikonal.document:node-kind node) :line-break))
-         (let ((previous (eikonal.document:document-node-at document (1- index))))
+              (eq (doc:node-kind node) :line-break))
+         (let ((previous (doc:document-node-at document (1- index))))
            (if (and previous
-                    (eq (eikonal.document:node-kind previous) :text))
-               (eikonal.document:make-document-position
-                (1- index) (length (eikonal.document:node-text previous)))
-               (eikonal.document:make-document-position index 0))))
-        ((and node (eq (eikonal.document:node-kind node) :text))
-         (eikonal.document:make-document-position
-          index (min offset (length (eikonal.document:node-text node)))))
-        (t (eikonal.document:make-document-position index 0))))))
+                    (eq (doc:node-kind previous) :text))
+               (doc:make-document-position
+                (1- index) (length (doc:node-text previous)))
+               (doc:make-document-position index 0))))
+        ((and node (eq (doc:node-kind node) :text))
+         (doc:make-document-position
+          index (min offset (length (doc:node-text node)))))
+        (t (doc:make-document-position index 0))))))
 
 (defun %document-editor-kill-range (pane session range)
   (let* ((document (base:session-document session))
          (range (%document-surface-normalize-range document range))
-         (start (eikonal.document:document-range-start range))
+         (start (doc:document-range-start range))
          (caret-after (%document-editor-caret-after-delete document start))
-         (fragment (eikonal.document:document-fragment document range)))
+         (fragment (doc:document-fragment document range)))
     (base:kill-ring-push fragment)
     (base:session-edit session :delete-text :range range)
-    (eikonal.base::%session-note-caret session caret-after)
+    (base::%session-note-caret session caret-after)
     (%document-editor-after-edit pane)
     fragment))
 
@@ -748,7 +748,7 @@ C-x C-w 的公共部分：命令层只负责读路径，写盘与名字由这里
     (declare (ignore frame))
     (when (and pane session (document-surface-editable-p pane))
       (let ((range (document-surface-selection pane)))
-        (when (and range (not (eikonal.document:range-empty-p range)))
+        (when (and range (not (doc:range-empty-p range)))
           (%document-editor-kill-range pane session range))))))
 
 (define-internal-command (com-document-editor-yank

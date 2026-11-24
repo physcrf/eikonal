@@ -27,12 +27,12 @@
   ;; 补全不再各写一份规则。
   (let ((matches (remove-if-not
                   (lambda (candidate)
-                    (eikonal.base:completion-prefix-match-p input candidate))
+                    (base:completion-prefix-match-p input candidate))
                   completions)))
     (cond ((null matches) (values input nil))
           ((null (cdr matches))
            (values (first matches) (not (string= (first matches) input))))
-          (t (let ((prefix (eikonal.base:completion-common-prefix matches)))
+          (t (let ((prefix (base:completion-common-prefix matches)))
                (values prefix (not (string= prefix input))))))))
 
 (defun gesture-character (gesture)
@@ -376,13 +376,13 @@ M-方向键那些路仍按原来的「收着就提示 C-x e」处理，免得一
                (eq buffer (frame-chat-input-buffer frame))
                (document-surface-session pane))
       (let* ((session (document-surface-session pane))
-             (document (eikonal.base:session-document session))
+             (document (base:session-document session))
              (flat (if end-p
-                       (length (eikonal.document:document-plain-text document))
+                       (length (doc:document-plain-text document))
                        0))
              (position (if end-p
                            (document-surface-position-from-flat document flat)
-                           (eikonal.document:make-document-position 0 0))))
+                           (doc:make-document-position 0 0))))
         ;; 唯一写入口：它规范化位置并同步 buffer point（flat→行列的换算也只在这里）。
         (with-noted-errors ()
           (document-surface-set-caret pane position))
@@ -396,11 +396,11 @@ M-方向键那些路仍按原来的「收着就提示 C-x e」处理，免得一
 document 嵌套」。外层事务不属于 BUFFER 时先挂起，FUNCTION 里的编辑按自己的事务
 提交；外层事务随后恢复。BUFFER 自己就是外层事务的 document 时照旧并进去。
 "
-  (let ((transaction (eikonal.document:current-document-transaction)))
+  (let ((transaction (doc:current-document-transaction)))
     (if (and transaction
-             (not (eq (eikonal.document:document-transaction-document transaction)
+             (not (eq (doc:document-transaction-document transaction)
                       buffer)))
-        (eikonal.document:call-with-document-transaction-suspended function buffer)
+        (doc:call-with-document-transaction-suspended function buffer)
         (funcall function))))
 
 (defun chat-input-clear (buffer)
@@ -412,12 +412,12 @@ document 嵌套」。外层事务不属于 BUFFER 时先挂起，FUNCTION 里的
   (call-with-chat-input-edit
    buffer
    (lambda ()
-     (eikonal.document:with-document-transaction (buffer)
-       (eikonal.document:document-delete
+     (doc:with-document-transaction (buffer)
+       (doc:document-delete
         buffer
-        (eikonal.document:make-document-range
-         (eikonal.document:make-document-position 0 0)
-         (eikonal.document:document-end-position buffer))))
+        (doc:make-document-range
+         (doc:make-document-position 0 0)
+         (doc:document-end-position buffer))))
      (edit:move-cursor-to-line (edit:point buffer) 0 0)
      (chat-input-sync-session-caret buffer nil))))
 
@@ -465,7 +465,7 @@ CALL-WITH-CHAT-INPUT-EDIT）。
   (call-with-chat-input-edit
    buffer
    (lambda ()
-     (eikonal.document:with-document-transaction (buffer)
+     (doc:with-document-transaction (buffer)
        (chat-input-clear buffer)
        (insert-characters buffer (edit:point buffer) text))
      (chat-input-sync-session-caret buffer t frame)

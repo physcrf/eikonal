@@ -135,49 +135,49 @@ CHAT-GOAL-BEGIN-EDIT / CHAT-GOAL-INPUT-SEND）。已有目标会预填正文。"
 
 (eikonal.editor.base:define-user-command
     (goal :name "Goal"
-     :command-table eikonal.editor.base::global-table)
+     :command-table global-table)
     ()
   "新建或编辑当前会话的目标（C-c a g）。"
   (chat-goal-edit eikonal.clim:*application-frame*))
 
 (eikonal.editor.base:define-user-command
     (goal-status :name "Goal status"
-     :command-table eikonal.editor.base::global-table)
+     :command-table global-table)
     ()
   "显示当前目标（C-c a s）。"
   (chat-goal-show eikonal.clim:*application-frame*))
 
 (eikonal.editor.base:define-user-command
     (goal-pause :name "Goal pause"
-     :command-table eikonal.editor.base::global-table)
+     :command-table global-table)
     ()
   "暂停当前目标并停掉自动续跑（C-c a p）。"
   (chat-goal-action eikonal.clim:*application-frame* :pause))
 
 (eikonal.editor.base:define-user-command
     (goal-resume :name "Goal resume"
-     :command-table eikonal.editor.base::global-table)
+     :command-table global-table)
     ()
   "恢复当前目标并重新挂上自动续跑（C-c a r）。"
   (chat-goal-action eikonal.clim:*application-frame* :resume))
 
 (eikonal.editor.base:define-user-command
     (goal-clear :name "Goal clear"
-     :command-table eikonal.editor.base::global-table)
+     :command-table global-table)
     ()
   "清除当前目标（留下墓碑，不丢历史；C-c a c）。"
   (chat-goal-action eikonal.clim:*application-frame* :clear))
 
 (eikonal.editor.base:define-user-command
     (plan-mode :name "Plan mode"
-     :command-table eikonal.editor.base::global-table)
+     :command-table global-table)
     ()
   "进入或退出计划模式（C-c a m）。"
   (chat-goal-toggle-plan eikonal.clim:*application-frame*))
 
 (eikonal.editor.base:define-user-command
     (todos :name "Todos"
-     :command-table eikonal.editor.base::global-table)
+     :command-table global-table)
     ()
   "显示当前会话的待办表（C-c a t）。"
   (chat-goal-show-todos eikonal.clim:*application-frame*))

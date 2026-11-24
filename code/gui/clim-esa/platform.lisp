@@ -23,14 +23,14 @@
 (defun platform-position-pair (position)
   "DOCUMENT-POSITION → (INDEX OFFSET)；NIL → NIL。"
   (when position
-    (list (eikonal.document:document-position-index position)
-          (eikonal.document:document-position-offset position))))
+    (list (doc:document-position-index position)
+          (doc:document-position-offset position))))
 
 (defun platform-range-pairs (range)
   "DOCUMENT-RANGE → ((START) (END))；NIL → NIL。"
   (when range
-    (list (platform-position-pair (eikonal.document:document-range-start range))
-          (platform-position-pair (eikonal.document:document-range-end range)))))
+    (list (platform-position-pair (doc:document-range-start range))
+          (platform-position-pair (doc:document-range-end range)))))
 
 (defun platform-current-pane (frame)
   (and frame (with-noted-errors () (document-surface-pane-of-frame frame))))
@@ -148,9 +148,9 @@
 才是今天真正会命中的；先问节点是为将来把公式节点（FORMULA-NODE）直接放进文档留的口。
 两者都没有时返回 NIL。"
   (or (and node
-           (eikonal.document:document-object-details node :offset offset))
+           (doc:document-object-details node :offset offset))
       (and object
-           (eikonal.document:document-object-details object :offset offset))))
+           (doc:document-object-details object :offset offset))))
 
 (defun platform-node-at (document index offset)
   "DOCUMENT 第 INDEX 个节点、偏移 OFFSET 处的节点摘要。
@@ -158,20 +158,20 @@
 返回 plist：:index :offset :kind :object-kind :type :text，再并入节点/对象自己给的
 DOCUMENT-OBJECT-DETAILS（例如公式的 :formula-path）。核心不认识具体扩展包。"
   (when (and document index)
-    (let* ((node (with-noted-errors () (eikonal.document:document-node-at document index)))
-           (object (and node (with-noted-errors () (eikonal.document:node-object node))))
+    (let* ((node (with-noted-errors () (doc:document-node-at document index)))
+           (object (and node (with-noted-errors () (doc:node-object node))))
            (text (cond ((null node) nil)
-                       ((with-noted-errors () (eikonal.document:node-text node)))
-                       (t (with-noted-errors () (eikonal.document:node-plain-text node))))))
+                       ((with-noted-errors () (doc:node-text node)))
+                       (t (with-noted-errors () (doc:node-plain-text node))))))
       (when node
         (append
          (list :schema-version +platform-schema-version+
                :index index
                :offset offset
-               :kind (with-noted-errors () (eikonal.document:node-kind node))
+               :kind (with-noted-errors () (doc:node-kind node))
                :object-kind (and object
                                  (with-noted-errors ()
-                                   (eikonal.document:document-object-kind object)))
+                                   (doc:document-object-kind object)))
                :type (or (and object (type-of object))
                          (type-of node))
                :text (and text (subseq text 0 (min (length text) 200))))
@@ -184,8 +184,8 @@ DOCUMENT-OBJECT-DETAILS（例如公式的 :formula-path）。核心不认识具�
          (document (platform-current-document frame)))
     (when (and document caret)
       (platform-node-at document
-                        (eikonal.document:document-position-index caret)
-                        (eikonal.document:document-position-offset caret)))))
+                        (doc:document-position-index caret)
+                        (doc:document-position-offset caret)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 文档摘要
@@ -210,18 +210,18 @@ NIL」，哪怕刚改过。"
 FULL 为真时附 :nodes（最多 LIMIT 个，每个只有 index/kind/type/text 前 80 字）。"
   (when document
     (let* ((count (or (with-noted-errors ()
-                                      (eikonal.document:document-node-count document))
+                                      (doc:document-node-count document))
                       0))
            (counts (make-hash-table :test #'eq))
            (objects 0)
            (nodes '()))
       (dotimes (index count)
         (let* ((node (with-noted-errors ()
-                                     (eikonal.document:document-node-at document index)))
+                                     (doc:document-node-at document index)))
                (kind (and node (with-noted-errors ()
-                                               (eikonal.document:node-kind node))))
+                                               (doc:node-kind node))))
                (object (and node (with-noted-errors ()
-                                                 (eikonal.document:node-object node)))))
+                                                 (doc:node-object node)))))
           (when kind (incf (gethash kind counts 0)))
           (when object (incf objects))
           (when (and full (< (length nodes) limit))
@@ -231,9 +231,9 @@ FULL 为真时附 :nodes（最多 LIMIT 个，每个只有 index/kind/type/text 
                                   (and node (type-of node)))
                         :text (let ((text (and node
                                                (or (with-noted-errors ()
-                                                     (eikonal.document:node-text node))
+                                                     (doc:node-text node))
                                                    (with-noted-errors ()
-                                                     (eikonal.document:node-plain-text node))))))
+                                                     (doc:node-plain-text node))))))
                                 (and text (subseq text 0 (min (length text) 80)))))
                   nodes))))
       (list :schema-version +platform-schema-version+
@@ -242,7 +242,7 @@ FULL 为真时附 :nodes（最多 LIMIT 个，每个只有 index/kind/type/text 
             :kinds (loop for kind being the hash-keys of counts using (hash-value n)
                          collect (cons kind n))
             :revision (with-noted-errors ()
-                        (eikonal.document:document-revision document))
+                        (doc:document-revision document))
             :modified (platform-document-modified-p document)
             :full (not (null full))
             :truncated (and full (> count limit))
