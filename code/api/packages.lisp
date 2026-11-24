@@ -227,6 +227,7 @@
                 #:document-parse
                 #:document-serialize
                 #:document-node-at
+                #:document-node-at-path
                 #:document-nodes
                 #:document-character-count
                 #:document-plain-text
@@ -243,9 +244,11 @@
                 #:document-remove-change-listener
                 #:document-position
                 #:document-position-index
+                #:document-position-path
                 #:document-position-internal
                 #:document-position-offset
                 #:make-document-position
+                #:make-document-position-path
                 #:position=
                 #:position<
                 #:position<=
@@ -845,6 +848,7 @@
    #:document-parse
    #:document-serialize
    #:document-node-at
+   #:document-node-at-path
    #:document-nodes
    #:document-plain-text
    #:document-end-position
@@ -856,9 +860,11 @@
    #:document-add-change-listener
    #:document-remove-change-listener
    #:document-position-index
+   #:document-position-path
    #:document-position-internal
    #:document-position-offset
    #:make-document-position
+   #:make-document-position-path
    #:document-range-start
    #:document-range-end
    #:make-document-range

@@ -48,9 +48,10 @@ node + character offset.")
      DEFINE-INTERNAL-COMMAND DEFINE-INTERPRETER-MODE DEFINE-MINOR-MODE
      DEFINE-MODE DEFINE-RUNTIME-PACKAGE DEFINE-USER-COMMAND DISPLAY-MESSAGE
      DOCUMENT-DELETE DOCUMENT-ELEMENTS DOCUMENT-END-POSITION DOCUMENT-FILE-P
-     DOCUMENT-FORM DOCUMENT-NODE-AT DOCUMENT-NODE-COUNT DOCUMENT-OBJECT-KIND
+     DOCUMENT-FORM DOCUMENT-NODE-AT DOCUMENT-NODE-AT-PATH
+     DOCUMENT-NODE-COUNT DOCUMENT-OBJECT-KIND
      DOCUMENT-OBJECT-PLAIN-TEXT DOCUMENT-OPERATION-NOT-ALLOWED
-     DOCUMENT-POSITION-INDEX DOCUMENT-POSITION-INTERNAL
+     DOCUMENT-POSITION-INDEX DOCUMENT-POSITION-PATH DOCUMENT-POSITION-INTERNAL
      DOCUMENT-RANGE-START DOCUMENT-VALUE-FORM
      DRAW-INLINE-OBJECT
      EDITOR-WINDOW FIND-COMMAND-BY-NAME FIND-MODE FIND-MODE-FOR-PATHNAME
@@ -61,7 +62,8 @@ node + character offset.")
      INLINE-OBJECT-P INLINE-OBJECT-PRESENTATION-TYPE INSERT-DOCUMENT
      INSERT-DOCUMENT-OBJECT INSERT-NODES-AT-CURSOR ITEM-AT-POINT LAYOUT
      LOAD-DOCUMENT-FROM-STREAM MAKE-BLOCK MAKE-CLIM-METRICS
-     MAKE-DOCUMENT-POSITION MAKE-DOCUMENT-RANGE MAKE-DOCUMENT-SESSION
+     MAKE-DOCUMENT-POSITION MAKE-DOCUMENT-POSITION-PATH
+     MAKE-DOCUMENT-RANGE MAKE-DOCUMENT-SESSION MAKE-SIMPLE-DOCUMENT
      MAKE-EDITOR-FRAME MAKE-EMPTY-STANDARD-BUFFER MAKE-INLINE-OBJECT
      MAKE-LINE-BREAK MAKE-TEXT-RUN MAKE-VIEW-STATE MODE-DOCUMENT-CAPABILITIES
      MODE-LIGHTER MODE-PARSE-DOCUMENT MODE-SERIALIZE-DOCUMENT NODE
@@ -138,7 +140,7 @@ node + character offset.")
     INSERT-CHARACTERS LAYOUT-LINES LINE-BOX-ASCENT LINE-BOX-BOXES LINE-BOX-Y
     LINE-BREAK LIST-RUNTIME-PACKAGES LOAD-DOCUMENT LOAD-PACKAGE
     MAKE-BLOCK-PAGE MAKE-BOX MAKE-BUFFER-DOCUMENT-SESSION MAKE-HBOX
-    MAKE-INLINE-RESOLVER-CONTEXT MAKE-RENDER-CONTEXT MAKE-SIMPLE-DOCUMENT
+    MAKE-INLINE-RESOLVER-CONTEXT MAKE-RENDER-CONTEXT
     MAKE-TEXT-DOCUMENT MODE-ALLOWS-OPERATION-P MODE-WORD-BOUNDARY-KIND
     MOVE-CURSOR-TO-LINE NODE-BLOCK-KIND NODE-METRICS NODE-WITH-ATTRIBUTES
     OPEN-DOCUMENT-SESSION OPEN-MAIN-DOCUMENT-SURFACE OPEN-PATH PAGE-END-LINE
@@ -298,9 +300,13 @@ node + character offset.")
            (tree-document-read-only-p :function "tree document 是否只读。")
            (typeset-object-box-children :function "typeset 对象盒的子盒（provider 返回 hbox 时）。")
            (view-state-caret :function "view state 的光标（document position）。")
-           (document-position-index :function "document position 的节点下标。")
+           (document-node-at-path :function "按路径（子节点下标链）取 document 节点。")
+           (document-position-index :function "document position 的根层节点下标。")
+           (document-position-path :function "document position 的完整路径（子节点下标链）。")
+           (make-document-position-path :function "构造带路径的 document position（块内/行内对象内部位置）。")
            (inline-resolver-context-base-directory :function "解析行内对象时允许的根目录。")
            (make-document-position :function "构造 document position（index + offset）。")
+           (make-simple-document :function "用节点序列构造一个 document（包/测试的通用入口）。")
            (document-line-column-position :function "把 (行, 列) 换成 document position（text-buffer 的行索引）。")
            (make-document-range :function "构造 document range（start/end position）。")
            (node-attributes :function "节点自己的属性 plist。")

@@ -7,12 +7,13 @@
 (cl:in-package #:eikonal.editor.base)
 
 (defun chat-live-refresh-yield-p (busy-p pending-input-p)
-  "这一帧流式刷新要不要**让路**：刚有人编辑/移光标（BUSY-P），事件队列里还有输入
-（PENDING-INPUT-P）等着。
+  "这一帧流式刷新要不要**让路**：刚有人编辑/移光标（BUSY-P），或者事件队列里还有
+输入（PENDING-INPUT-P）等着。
 
-队列里没有输入时照常刷新（不然实时正文永远画不出来，见 CHAT-LIVE-REFRESH-DUE-P）。
-**纯函数**，审计直接验。"
-  (and busy-p pending-input-p))
+以前是 `(and busy-p pending-input-p)`；但队列在两键之间会短暂为空，那一瞬间的定时
+刷新会插进一次整段重排，下一次按键又排在后面。只要还在忙碌窗口内就让路，安静下来
+再补最后一帧。**纯函数**，审计直接验。"
+  (or busy-p pending-input-p))
 
 (defun chat-pending-input-p (frame)
   "FRAME 的事件队列里还有没处理的输入（键/指针）吗。"

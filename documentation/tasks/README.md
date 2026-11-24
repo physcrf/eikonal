@@ -58,6 +58,10 @@ CP3b/CP3c 的增量也在这份归档里，没有单独任务文件。CP2b/CP2/C
 GC1 / UD2 / MI1 都已归档；新任务按 §0 的流程新建文件并回填下表；一次只让一个窗口改
 它拥有的文件。
 
+**MI2 进行中**（2026-11-24）：重新实现 TeXmacs 式数学输入，去掉 MI1 每键重解析
+整串的做法；任务文件 [MI2-math-input-engine.md](MI2-math-input-engine.md)。数学包
+测试全绿，等真实窗口试用后再归档。
+
 CP3（公式 presentation）已于 2026-11-24 归档：子式/算子 source box、accept、
 describe/copy、wrap/replace 与 undo；`check-formula-presentation` 22 项，真实窗口验证。
 
@@ -83,7 +87,7 @@ D0–D5 落地，`check-eval-frame` 与 `check-eval-agent` 进门禁，`dev/repl
 
 | 序号 | 窗口 | 状态 | 出口判据 | 文件所有权 |
 | --- | --- | --- | --- | --- |
-| — | （空） | — | — | — |
+| MI2 | 公式增量输入引擎 | in-progress | 中间态逐前缀稳定；旧 bug 回放；`check-formula-typing-engine` 44 项；math `make test` 全绿 | `eikonal.math/input-engine.lisp`（新）、`formula.lisp`、`structure.lisp`、`typed-input.lisp`、`math-objects.lisp`、`eikonal.math.asd`、`tests/check-formula-typing-engine.lisp`（新）、README/本文件/CHANGELOG |
 
 ### 1.1 窗口规则
 

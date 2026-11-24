@@ -128,13 +128,16 @@ OWNER 标成 SESSION，SESSION-UNDO 据此判断能不能撤全局栈顶。"
      (%stamp-session-transaction ,session ,document)
      ,@body))
 
-(defgeneric session-edit (session operation &key range nodes attributes)
+(defgeneric session-edit (session operation &key range nodes attributes caret-after)
   (:documentation
    "在 SESSION 上执行一个 document 操作。
 
 顺序固定：能力检查 → 位置/节点规范化 → 打开 document 事务 → 通过 document 协议
 改内容 → 提交 → 更新光标/选区。被拒绝或位置非法的操作在打开事务之前就报错，不产生
-半截修改。ATTRIBUTES 留给结构操作（:WRAP-INLINE 等），文本操作目前忽略。"))
+半截修改。ATTRIBUTES 留给结构操作（:WRAP-INLINE 等），文本操作目前忽略。
+
+CARET-AFTER 覆盖这次编辑最终的文档光标（包括事务里记录的 redo 光标）。对象编辑
+替换节点后要把光标放回“对象内部位置”时用它；否则事务只记得通用的“节点之后”。"))
 
 (defun %note-session-caret (session before after)
   "把这次编辑前后的光标记到当前事务上；同一命令的多次编辑保留第一个 before、
@@ -147,7 +150,7 @@ OWNER 标成 SESSION，SESSION-UNDO 据此判断能不能撤全局栈顶。"
       (setf (doc:document-transaction-caret-after transaction) after))))
 
 (defmethod session-edit ((session document-session) operation
-                         &key range nodes attributes)
+                         &key range nodes attributes caret-after)
   (declare (ignore attributes))
   ;; 能力检查在最前：被拒绝的操作连位置都不读，更不会打开事务。
   ;; :INSERT-NODES 逐节点检查能力（文本/块/对象的操作各不相同），但只读与
@@ -239,8 +242,11 @@ OWNER 标成 SESSION，SESSION-UNDO 据此判断能不能撤全局栈顶。"
                          (%session-replace session canonical-range
                                            (list node)))))
               (%session-note-edit session new)))))
-        (%note-session-caret session caret-before
-                             (and state (view-state-caret state))))))))
+        (when (and state caret-after)
+          (%session-note-caret session caret-after))
+        (%note-session-caret
+         session caret-before
+         (or caret-after (and state (view-state-caret state)))))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; codec 与撤销

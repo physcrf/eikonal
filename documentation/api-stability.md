@@ -3,7 +3,7 @@
 > 状态：current；最后核对：2026-11-23（新增 `SESSION-COMMAND-TABLE-OVERRIDE`、
 > `DOCUMENT-RANGE-START`、`CLIPBOARD-PUSH-INLINE-OBJECT` /
 > `CLIPBOARD-CURRENT-INLINE-OBJECTS` 进共享面，`DOCUMENT-EDITOR-COMMAND-TABLE`
-> 进内部面；导出 364 → 377（含 `INLINE-OBJECT-CARET-P` 进内部面）；`.eik` 退役口径不变）。
+> 进内部面；导出 364 → 380（含 `INLINE-OBJECT-CARET-P` 进内部面）；`.eik` 退役口径不变）。
 > 权威表是 [code/api/surface.lisp](../code/api/surface.lisp)，审计是
 > [dev/audits/check-api-surface.lisp](../dev/audits/check-api-surface.lisp)。
 > 包作者入口仍是 [extending.md](extending.md)。
@@ -30,7 +30,7 @@
 
 **2026-11-10 的 C1a 开始真删**：`:internal` 只保留有消费者的符号（九个同级包的
 `api:` 引用、`extending.md`，以及当时显式断言的契约名），其余 115 个没有消费者的历史出口移进 **`:private`——只登记、
-不导出**。导出面从 492 收到 377。符号本身仍在镜像里、仍从 home 包导出，所以受影响的
+不导出**。导出面从 492 收到 380。符号本身仍在镜像里、仍从 home 包导出，所以受影响的
 只是「能不能从 `eikonal.api` 单冒号读到」。想复查某个名字，问
 `(eikonal.api:api-stability (find-symbol "NAME" :eikonal.api))`：`:PRIVATE` 就是
 不再导出的那一类。
@@ -95,8 +95,8 @@
 
 ## 5. 当前数字
 
-以 `check-api-surface` 的输出为准（表是权威）：**377 个导出，共享面 134、
-实验面 82、内部面 161**；另有 **158 个 `:private` 不导出**（2026-11-23 加
+以 `check-api-surface` 的输出为准（表是权威）：**380 个导出，共享面 138、
+实验面 82、内部面 160**；另有 **158 个 `:private` 不导出**（2026-11-23 加
 `SESSION-COMMAND-TABLE-OVERRIDE`、`DOCUMENT-RANGE-START`、两个 clipboard 函数、
 `INLINE-OBJECT-COPY-OBJECT`、`CLIPBOARD-CURRENT-TEXT`、
 `DOCUMENT-POSITION-INTERNAL`、`CLIPBOARD-PUSH-TEXT`、`REGISTER-FOCUS-ESCAPE-HANDLER` 进共享面，`DOCUMENT-EDITOR-COMMAND-TABLE` 进内部面；此前加
@@ -105,8 +105,8 @@
 （internal，仅 math）；2026-11-14 时是 361 / 121 / 82 / 158 + 160 private；
 `.eik` legacy 导出退役后 360，加 `INLINE-OBJECT-MOVE` 后 361；C1b 第二片时是
 354 / 109 / 82 / 163，C1a 前是 492 / 92 / 85 / 315）。
-签名基线：`dev/audits/api-surface.sexp`（377 / `CF9C57DF16E66147`）。
-分层表版本当前是 **28**（`+api-surface-version+`；2026-11-23 当天从 17 一路加到 28，
+签名基线：`dev/audits/api-surface.sexp`（380 / `D4D2CE2F4C0804A0`）。
+分层表版本当前是 **29**（`+api-surface-version+`；2026-11-23 当天从 17 一路加到 29，
 逐次条目见 `CHANGELOG.md` 的“未发布”段）。`VIEW-STATE-SELECTION` 从 private 升
 stable 后，private 由 159 降到 158。0.8.0 发布时是 v17：2026-11-23 加
 `INLINE-OBJECT-EXTEND-SELECTION`（内部面，MI1 的 Shift 扩选）使 16 → 17；

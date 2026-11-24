@@ -113,6 +113,11 @@ document 与旧的分页视图共用这一个常量；定义放在 CHAT.LISP，�
    :min-height *chat-status-height*
    :display-function 'display-chat-status
    :display-time t
+   ;; One line, always.  The running status (whale + "深度求索中，用时 …") must not
+   ;; wrap when the chat column is narrow; a second line is below the fixed-height
+   ;; pane and looks like the status vanished (user 2026-11-23).
+   :end-of-line-action :allow
+   :end-of-page-action :allow
    :incremental-redisplay nil))
 
 ;;; 输入框：一块**真文本窗格**，与编辑窗格同一类（所以光标、插入、退格、移动、

@@ -120,6 +120,13 @@ CARET-SHOWN-P），于是字继续被面板吞掉。"
   (when visible
     (setf (focus-target frame) :editor))
   (layout-after-change frame :refresh-panes refresh-panes)
+  ;; 底栏两段在编辑区开合时宽度会变：显式按新宽度重画一次。只靠布局那趟整帧
+  ;; 重画时，info 的增量显示可能还拿着旧宽度，把模型名/路径折到第二行又被
+  ;; 固定高度裁掉（用户 2026-11-23 报「状态栏撑高、状态信息看不见」）。
+  (refresh-info-panes frame)
+  ;; 聊天状态行也要按新宽度重放：它和 info 一样是单行固定高，旧宽度下留下的
+  ;; 折行记录会让运行中的「深度求索中…」掉到窗格下沿之外。
+  (refresh-chat-status frame)
   ;; 顶栏的显示内容也跟着编辑区开合变（展开时只留身份，见 AI-STATUS-BAR.LISP）；
   ;; 布局那一趟已经整帧重画过，这里再显式刷一下，免得增量重画把顶栏漏掉。
   (refresh-ai-status-bar frame)

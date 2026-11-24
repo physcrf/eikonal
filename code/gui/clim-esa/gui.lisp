@@ -65,6 +65,13 @@
    :max-height *bottom-bar-height*
    :min-height *bottom-bar-height*
    :text-style *info-pane-text-style*
+   ;; Bottom bars are exactly one line.  The CLIM default is :WRAP; when the
+   ;; editor opens the chat half narrows, and a long model/path line used to
+   ;; wrap into a second line.  The pane kept its fixed height, so the wrapped
+   ;; line was clipped below the viewport and the status looked empty (user
+   ;; 2026-11-23).  Never wrap: fit/truncate the text instead.
+   :end-of-line-action :allow
+   :end-of-page-action :allow
    :incremental-redisplay t))
 
 (defun buffer-object (buffer)
@@ -123,7 +130,20 @@
        (format pane "~a" (chat-directory-and-model-line pane session))))
     ((frame-editor-visible-p frame)
      ;; 编辑区展开时聊天只剩窄窄一条：只写模型 + 思考强度；目录由右边编辑 info 承担。
-     (format pane " ~@[~a~]" (chat-header-model-name (frame-chat-session frame))))
+     ;; 这一段也必须按**实际看得见的宽度**截，不能只靠 info-pane 不折行 —— 长模型名
+     ;; 被裁在右沿会直接看不见，截出省略号至少让人知道后面还有。
+     (let* ((text (chat-header-model-name (frame-chat-session frame)))
+            (page (ignore-errors
+                    (chat-visible-line-width
+                     pane (eikonal.clim.extensions:stream-line-width pane))))
+            (space (or (ignore-errors
+                         (eikonal.clim:stream-character-width pane #\Space))
+                       0))
+            (room (and page space (- page space)))
+            (text (if (and text room (plusp room))
+                      (chat-fit-text pane text room)
+                      text)))
+       (format pane " ~@[~a~]" text)))
     (t
      (format pane "~a"
              (chat-directory-and-model-line pane (frame-chat-session frame))))))
@@ -248,6 +268,8 @@ WINDOW-BUFFER（2026-11-16 GUI 审查 §1.3）。"
   ()
   (:default-initargs
    :text-style *minibuffer-pane-text-style*
+   :end-of-line-action :allow
+   :end-of-page-action :allow
    :height *bottom-bar-height*
    :max-height *bottom-bar-height*
    :min-height *bottom-bar-height*))

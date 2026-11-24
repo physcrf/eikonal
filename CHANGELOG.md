@@ -5,6 +5,81 @@
 
 ## 未发布
 
+- **MI2：数学输入改成逐键结构编辑，修掉“下一个字符改掉上一个结构”**（2026-11-24，
+  重新实现 TeXmacs 式输入；用户：「之前 bug 挺多，仔细检查一下」）：MI1 的输入层
+  仍然每键把整条键入串重新解析，于是 `a+b^` 先显示 `(SUP (+ A B) (EMPTY))`，再按
+  `2` 又变成 `(+ A (SUP B 2))`；`a+b*`/`a+b/` 同样回头改结构；空槽里的 `(` 也不
+  填槽，`a/(b+c)` 会变成分数旁边的括号因子。新增 `eikonal.math/input-engine.lisp`：
+  键入串只表示当前 token，运算符按优先级包住一个明确的左操作数，空槽就是下一个
+  键入位置；词运算符（`in`/`mod`/`subset`…）在空格边界收尾；`{}` 是透明分组，
+  `⟨⟩`/`⌊⌋`/`⌈⌉` 直接成对应 fence；Unicode 上下标/直接符号在同一层归一。
+  连续键入（包括它长出来的结构）只在第一次真改公式时记一条 undo，Backspace 先退
+  token、再退空结构，不会把半截输入写成 `(TEXT …)`。点击/方向键进入已有子式后，
+  第一下运算符只改这个子式；从空公式或刚长出的空槽继续键入时按优先级往外包。
+  新增 `check-formula-typing-engine` 44 项（逐前缀中间态 + 旧 bug 回放）；
+  `eikonal.math make test` 全绿（input 344、partial 43、structure 86、click 49、
+  undo 11、caret 12、identifiers 29、perf 10、TeX 引擎 639）。任务记录见
+  `documentation/tasks/MI2-math-input-engine.md`。
+
+- **底栏不再折行 / 撑高**（2026-11-23，用户：「编辑面板打开的时候思考，最下方的状态栏
+  高度撑高了，并且看不到状态信息了」）：底部 `info-pane` 和聊天状态行都是固定一行高，
+  但 CLIM 的 `application-pane` 默认 `:END-OF-LINE-ACTION :WRAP`。编辑区一开，聊天列变窄，
+  模型名/运行状态一旦量宽偏大就折到第二行；第二行落在固定高窗格下面，看起来就是状态栏
+  变高、状态信息消失。现在底栏、聊天状态行和 minibuffer 都显式 `:ALLOW`，不折行；编辑
+  区开合后按新宽度强制重画 `chat-info` / `editor-info` / `chat-status`，模型名放不下时
+  截成省略号，不再换行。
+
+- **思考时移光标不再给整段对话重排让路**（2026-11-23，用户：「在思考时光标的移动还是
+  卡顿。是否思考和不思考的时候两者背后的模型完全不一样？」）：模型没有换，思考与非思考
+  走同一个 provider/model/route，区别只是 `reasoning-effort` 和流式 `reasoning-delta`
+  让界面持续重画。卡顿来自 frame 线程：流式刷新每 60ms 整段重排 20~30ms，和方向键抢
+  同一个线程。旧的「忙碌让路」只在事件队列里恰好还有按键时让，两个键之间的空档会插进
+  一次重排。现在只要光标/编辑活动还在 `+CHAT-LIVE-REFRESH-CARET-BUSY-WINDOW+` 内，
+  流式刷新一律不画；补拍定时器落在忙碌期也继续让路，安静后才补最后一帧。思考内容在
+  连续移动时会短暂停更，手停约 0.4 秒后恢复。
+
+- **数学输入的空格改成真正的分隔符，不再变成乘号**（2026-11-23，用户：「数学模式里面
+  空格是 `*`……空格的作用应该是做分隔符，不需要像 TeXmacs 那样还要考虑数学公式的正确
+  表达」）：`formula-typed-tokens` 现在保留空格标记，`FORMULA-TYPED-NORMALIZE-SPACE-TOKENS`
+  只把运算符/括号周围的空格当语法留白；两个原子之间的空格解析成
+  `(LIST A (SPACING :SPACE) B)`，显示为带间隔的 `a b`，而不是 `(* a b)`。空格后按
+  `(` 也走同一条路，不再由 `FORMULA-EDITOR-OPEN-FENCE` 补一个 `*`。`a + b`、`a in b`
+  仍是加法/关系。新增 `(SPACING :SPACE)` 的 6mu 宽度。同时把所有**隐式乘法**改名为
+  相邻排布：`2x`、`2(x+1)`、`f(`、复合格后打字都生成 `(LIST ...)`，不再生成可见或
+  不可见的 `*`；只有用户显式输入 `*` 才是乘法。
+
+- **公式里方向键不再被同一格吞掉；根光标在右沿**（2026-11-23，用户：「光标在一些
+  区域的时候被困住，按下一直在该区域循环……输入括号之后似乎就被卡死在括号里面了」）：
+  两个原因。其一，`fence` 的 noad 把 content 的路径丢了，`(* f (fence :paren x))` 里
+  括号内容 `(1 1)` 没有源盒，光标进不去、也画不出来；现在 fence content 按参数 1
+  继续传播路径。其二，空间移动在“当前格没有源盒”时把第一个内容叶当成所有方向的目标；
+  如果当前已经在这个叶子上，就反复 focus 同一 path 并返回 T，公式永远不 deactivate。
+  现在同目标直接返回 NIL，让 document 光标真正离开。根焦点也不再做“任意方向都跳第一格”：
+  根光标画在公式右沿（完整行高、夹在对象盒内），Right/Down 离开公式，Left/Up 才回到
+  最后一格；所以打完顶层 `(x)` 再按 Right 是离开括号，而不是又钻回去。`(EMPTY)` 占位盒
+  现在也带源路径（在 `(* (* f (empty)) (empty))` 和刚打开的括号里光标不再消失）；关闭
+  内层 fence 后 Left 只在**它自己的后代**里找内容，不会跳到同公式最后一个叶。
+
+- **关系/函数公式的格也能点中、光标按字符走**（2026-11-23，用户拿
+  `(* f (fence :paren x))` / `(sin (= x 1))` / `(frac b ffsax)` 的 scratch 页实测）：
+  `sin`、`=` 这类 flat form 的 noad 直接摊进同一个 hlist，没有整格容器盒，原来的
+  `annotate-formula-source-boxes` 只能把整条公式标成根；点击 `x`/`1` 仍落在
+  公式根，光标跑到最右边。现在 `math-noads` 给参数原子带 `N-SOURCE` 路径，由 mlist
+  复制到盒节点，`check-formula-click` 覆盖函数参数和关系操作数。符号/数字叶的
+  offset 0 也分「词首」和「刚打完词」两种：`ATOM-CARET-START-P` 让点击/左箭头到
+  词首画在左沿，键入结束仍画在整格右沿；中间 offset 按字符插值。nil-scale 公式的
+  光标用 stream 的 `FORMULA-EFFECTIVE-SCALE`，不再和字形不同比例。
+
+- **公式光标统一到 document position**（2026-11-23，用户：「document 模型本质上就是
+  希望统一设计」）：公式内部位置不再只存在 math 的 path/offset 槽里。`view-state`
+  的 document caret 现在带 `internal`（`#(深度 路径… 偏移)`），公式的公开 path/offset
+  访问器优先从它读取；结构提交、块内公式、redo 也保留同一个位置。新增稳定 API
+  `DOCUMENT-POSITION-PATH` / `MAKE-DOCUMENT-POSITION-PATH` /
+  `DOCUMENT-NODE-AT-PATH`，`MAKE-SIMPLE-DOCUMENT` 从 internal 升 stable（两个包共用）。
+  导出 377 → 380（138 / 82 / 160），分层表 v29，签名基线
+  `D4D2CE2F4C0804A0`。`SESSION-EDIT` 新增 `:CARET-AFTER`：节点替换事务可以记录
+  对象内部的光标，而不是统一的“节点之后”。
+
 - **公式里打字时，光标真的跟着走**（2026-11-22，用户：「光标不跟着移动，并且是覆盖住
   下面的字符」）：结构光标的位置原来只看「焦点格」——根格（一直打下去的那个格子）的
   source box 就是整条公式的 box，于是光标钉在公式最左边、正好压在第一个字上，看起来

@@ -216,10 +216,15 @@ KIND 只为签名与审计保留（历史上按焦点区分过：编辑区里移
       ;; 读完立刻补一帧。
       ((and (boundp '*reading-extended-command*) *reading-extended-command*)
        (%chat-live-refresh-defer frame seconds state))
-      ;; 人在连按方向键、队列里还有按键等着：这一帧让路，按键先走。
+      ;; 人刚动过光标/打过字：这一帧让路。**不要求队列里此刻还有按键** ——
+      ;; 队列在两键之间会短暂为空，旧条件会趁这个缝插进一次整段重排，下一次按键
+      ;; 又排在它后面，连续移动时仍然一顿一顿（用户 2026-11-23 报「思考时光标
+      ;; 还是卡顿」）。安静满 +CHAT-LIVE-REFRESH-CARET-BUSY-WINDOW+ 之前一律不画。
       ((chat-live-refresh-yield-p (chat-caret-busy-p frame)
                                   (chat-pending-input-p frame))
-       (%chat-live-refresh-defer frame seconds state))
+       (%chat-live-refresh-defer frame
+                                 +chat-live-refresh-caret-busy-interval+
+                                 state))
       ((or (null state) (>= (- now (car state)) interval))
        (setf (gethash frame *chat-live-refresh-times*) (cons now nil))
        t)
@@ -231,10 +236,25 @@ KIND 只为签名与审计保留（历史上按焦点区分过：编辑区里移
 
 **必须先记时刻**：以前这里 REMHASH 掉节流状态，画完之后下一片流式分片看到「没有
 上一次刷新」，立刻又排一整段 —— 于是补拍和分片刷新背靠背各画一次，frame 线程实际
-干了两倍的活，方向键更排不上队。"
-  (setf (gethash frame *chat-live-refresh-times*)
-        (cons (get-internal-real-time) nil))
-  (refresh-chat-transcript frame))
+干了两倍的活，方向键更排不上队。
+
+补拍也可能落在人还在连续移动光标的时候：这时继续让路，再排一拍。否则旧定时器会
+绕过 `CHAT-LIVE-REFRESH-DUE-P` 的忙碌判断，正好在两次按键之间插一整段重排。
+"
+  (if (or (chat-caret-busy-p frame) (chat-pending-input-p frame))
+      (progn
+        ;; CDR = T：这一拍已经在队列里，DUE-P 不要为同一段忙碌再排一条。
+        (setf (gethash frame *chat-live-refresh-times*)
+              (cons (get-internal-real-time) t))
+        (eikonal.clim.extensions:schedule-event
+         (eikonal.clim:frame-top-level-sheet frame)
+         (make-instance 'chat-live-refresh-tick-event
+                        :sheet (eikonal.clim:frame-top-level-sheet frame))
+         +chat-live-refresh-caret-busy-interval+))
+      (progn
+        (setf (gethash frame *chat-live-refresh-times*)
+              (cons (get-internal-real-time) nil))
+        (refresh-chat-transcript frame))))
 
 (defmethod eikonal.clim:handle-event ((sheet eikonal.clim:sheet)
                                       (event chat-live-refresh-tick-event))
