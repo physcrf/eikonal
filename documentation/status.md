@@ -43,7 +43,9 @@
   structured text 细分 list-item/code-block/quote/link，落地标题升降、列表缩进、块移动、
   代码语言、表格行列/排序、link-open，并修 Markdown 属性编辑/围栏代码的写回。
   `check-presentation` 48 项、`check-structured-presentation` 31 项（均手动）；
-  Markdown 写回测试 49 项；quick/full 均 `CHECK-ALL-OK`。CP2b 已补 heading/list-item
+  Markdown 写回测试 49 项；quick/full 均 `CHECK-ALL-OK`。G6 起 `.md` 有
+  source/document 两种模式（非规范默认 source，canonical 直接 document），
+  document 写回走 canonical。CP2b 已补 heading/list-item
   折叠（view-state + layout 跳过 + 光标自动展开 + `C-c TAB`），`check-block-fold` 12 项。
   CP3 P0/P1 也已落地：公式 source box 投影成 `math-formula`/`formula-subexpression`
   presentation，子式/算子点击与键盘 accept、`formula-describe`/`formula-copy`、

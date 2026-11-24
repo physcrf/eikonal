@@ -63,7 +63,11 @@
   （标题/列表/引用/代码/表格/表格行/单元格），有 kind、children、attrs。
 - **mode**：`markdown-mode` / `eikon-mode` 只决定 capabilities / commands，不决定
   document 类、codec 或视图；显示一律走 document surface。
-- **格式**：`.md` / `.eikon` 是同一套模型的两种序列化。Markdown 的源码保真是 codec 的
+- **格式**：`.md` / `.eikon` 是同一套模型的两种序列化。G6（2026-11-25）起
+  `.md` 有两种显式模式：**source**（文本即真相，字节无损，无结构命令）与
+  **document**（模型即真相，canonical 写回，不承诺字节保真）；非规范文件默认
+  source，canonical 文件直接 document。G6 之前的“`.md` 源保真 codec”只作为
+  source 模式的实现保留。Markdown 的源码保真是 codec 的
   raw span 机制，不是第二份内容真相。
 - **位置**：路径位置（`path + offset`），块内可寻址；扁平 `(index . offset)`
   只作构造兼容。

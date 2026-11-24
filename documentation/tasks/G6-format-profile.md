@@ -119,7 +119,18 @@
 - 新增 `tests/check-markdown-modes.lisp`：自动检测、mode 选择、两向切换与
   对应写回，9/9。
 
-### 5.7 遗留
+### 5.7 G6f · 归一化入口与文档口径（部分完成）
+
+- `M-x markdown-format-buffer`（= `com-markdown-normalize-buffer`）已注册；
+  测试覆盖命令存在。
+- 文档口径已改：
+  - `document-model.md` §1.1：`.md` source/document 两模式，默认不承诺字节保真；
+  - `architecture.md`：`.md` 不再默认源保真；
+  - `status.md`：G6 双模式状态；
+  - `editing-roadmap.md` 状态行：G6a–G6c 完成、G6d 写路径、G6e 双模式。
+- 未做：批量 normalize 脚本 + `.git-blame-ignore-revs`、跨仓版本/`make packages`。
+
+### 5.8 遗留
 - G6d：还没切换写路径、删 raw span；`tree.lisp` 仍是源保真树。
 - G6e/G6f：source/document 双模式、canonical 检测、一次性归一化与文档收口
   未开始。

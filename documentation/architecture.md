@@ -54,7 +54,9 @@ agent 侧的自省规划见 eikonal.harness 的 `docs/platform-introspection-pla
 - **编辑**：打字与光标、命令与键绑定、多窗口 / 分区 / 切缓冲区。
 - **内置对象**：文本、富文本、图片、公式、链接；能逐字编辑，也能作为整体指认。
 - **多种序列化**：纯文本（UTF-8）、Markdown、文档页面（`.eikon`）都是同一套
-  document 模型的 codec；UD1 起 `.md` 也走树文档 + 源保真。
+  document 模型的 codec；UD1 起 `.md` 也走树文档。G6（2026-11-25）起 `.md`
+  分 source（文本即真相，源保真）与 document（模型即真相，canonical 写回）两种
+  模式，不再默认承诺字节保真。
   格式不决定节点模型。
 - **聊天**：每个目录/文件对象挂一条 AI 会话；聊天是语言中立的后端协议，
   harness 是可选的同进程后端。
