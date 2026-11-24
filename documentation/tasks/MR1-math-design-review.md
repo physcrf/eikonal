@@ -457,6 +457,16 @@ override 直接传 `(API:SESSION-DOCUMENT SESSION)`，删掉为打断
 验证：`make test` 18 个脚本全绿，typesetting 665/665（含跨 view 与不可解析文本
 的 paste 用例）。
 
+### 9.15 P2：拆大文件（2026-11-24，commits `695ea50`、`345d654`）
+
+- `structure.lisp` 2486 → 2402 行：纯路径模型（参数编号、路径读写、content/
+  metadata 判定、全角定界符别名）移到 `structure-path.lisp`（138 行），在
+  structure 之前加载。
+- `formula.lisp` 2010 → 1453 行：TeX 盒 → CLIM 绘制（盒遍历、字形/轮廓、
+  rule、`draw-tex-box`）移到 `formula-draw.lisp`（672 行），在 formula 之后、
+  math-objects 之前加载；`draw-tex-box`/`rule-width` 用 ftype 前向声明。
+- 两处都是纯移动，无行为变化；`make test` 18 脚本、typesetting 665 全绿。
+
 仍未做的 P2：错误处理条件化、全局状态收敛、测试路径去硬编码、README 计数
 （`eikonal.math/README.md` 仍写 639）、版本单一来源、拆文件——多数要碰仍在
 未提交状态的文件。
