@@ -18,18 +18,6 @@
 
 (defclass markdown-tree-document (tree-document)
   ((source :initarg :source :reader markdown-tree-document-source)
-   (rewrites :initform (make-hash-table :test #'equal)
-             :reader markdown-tree-document-rewrites)
-   ;; 节点自身比对出来的重写（每次序列化重算）：撤销/重做后不会残留旧编辑。
-   (node-rewrites :initform (make-hash-table :test #'equal)
-                  :reader markdown-tree-document-node-rewrites)
-   ;; 跨行/跨块删除删掉的源码区间 (start end)：序列化时一并移除，撤销后能自校验失效。
-   (deleted-spans :initform nil
-                  :accessor markdown-tree-document-deleted-spans)
-   ;; 新插入块的源码文本 (position . text)：这些节点本身没有源码区间，序列化时按
-   ;; 位置插进原文。
-   (insertions :initform nil
-               :accessor markdown-tree-document-insertions)
   ;; G6e：当前文档用 source 模式打开（文本即真相，写回走源保真路径）。
   (source-mode-p :initform nil
                  :accessor markdown-tree-document-source-mode-p))
@@ -430,8 +418,6 @@ RUN-ATTRIBUTES 追加到每个行内节点上：聊天层靠行属性里的 `:BL
                      (eikonal.document:node-attributes (first nodes)))))
       (eikonal.document:document-insert
        document (eikonal.document:make-document-position index 0) nodes)
-      (push (cons offset inserted)
-            (markdown-tree-document-insertions document))
       (eikonal.document:make-document-position (+ index (length nodes)) 0))))
 
 
@@ -483,30 +469,6 @@ RUN-ATTRIBUTES 追加到每个行内节点上：聊天层靠行属性里的 `:BL
             (and language (plusp (length language)) language)
             (and (plusp (length content)) content)
             fence)))
-
-(defun markdown-tree-rewrite-block (document path new-raw)
-  "把 PATH 所指的块的新 raw 记下来（最小重写）；返回 DOCUMENT。
-
-路径必须指向带源码区间的结构块（`:TABLE` / `:CODE` / `:HEADING` / …）。重写不改节点
-树本身 —— 行的换算是 Stage 2.5 的编辑迁移；这里只保证「只改这个块的字节」。
-
-代码块的 span 现在包含围栏；调用方给的是**内容**时自动套回原围栏，已经带围栏的
-raw 原样写。这样显式重写 API 的语义与以前一致（`new-raw` = 内容）。"
-  (let* ((node (eikonal.document:document-node-at-path
-                document (coerce path 'simple-vector)))
-         (attributes (and node (eikonal.document:node-attributes node)))
-         (start (getf attributes :source-start))
-         (end (getf attributes :source-end)))
-    (unless (and node (eq :block (eikonal.document:node-kind node)) start end)
-      (error "~s 不是带源码区间的 Markdown 块，不能按 span 重写。" path))
-    (when (and (eq (eikonal.document:node-block-kind node) :code)
-               (getf attributes :fenced)
-               (not (tree-fenced-raw-p new-raw)))
-      (setf new-raw (tree-wrap-code-raw node new-raw)))
-    (setf (gethash (coerce path 'list)
-                   (markdown-tree-document-rewrites document))
-          new-raw)
-    document))
 
 (defun tree-table-rows (block)
   (remove-if-not (lambda (child)
@@ -790,84 +752,6 @@ raw 原样写。这样显式重写 API 的语义与以前一致（`new-raw` = �
                          (:line-break (terpri out)))))))
       (t nil))))
 
-(defun markdown-tree-sync-edited-blocks (document)
-  "把**节点被改过**的块/行同步成最小重写（只有被碰到的 span 会变）。
-
-指纹是建树时记的 `:PLAIN`（纯文本）：当前子节点文本和它不同才重建源码；没改的块/行
-不登记，未编辑文档仍逐字节回原文（G1）。每次序列化都重算 —— 撤销之后旧编辑不能残留。
-"
-  (let ((table (markdown-tree-document-node-rewrites document))
-        (index 0)
-        (line-nodes '()))
-    (clrhash table)
-    (labels ((sync-block (node position)
-               (let* ((attributes (eikonal.document:node-attributes node))
-                      (plain (getf attributes :plain))
-                      (raw (getf attributes :raw)))
-                 (when (and raw plain)
-                   (let ((current (tree-nodes-plain
-                                   (eikonal.document:node-children node))))
-                     ;; 对齐/列数改动不改变纯文本，但必须重写分隔行；表格结构命令
-                     ;; 标 `:EDITED`（插/删空行时纯文本也不变），属性命令标
-                     ;; `:ATTRIBUTES-EDITED`。只比纯文本会静默丢掉这些编辑。
-                     (unless (and (string= plain current)
-                                  (not (getf attributes :aligns-edited))
-                                  (not (getf attributes :edited))
-                                  (not (getf attributes :attributes-edited)))
-                       (let ((rebuilt (tree-block-rebuilt-raw node)))
-                         (unless rebuilt
-                           (error "块 ~s 的源码重建未实现，拒绝保存（避免丢编辑）。"
-                                  (eikonal.document:node-block-kind node)))
-                         (setf (gethash (coerce (vector position) 'list) table)
-                               rebuilt)))))))
-             (sync-line (line-break position)
-               (let* ((attributes (eikonal.document:node-attributes line-break))
-                      (plain (getf attributes :plain)))
-                 (when (and plain (getf attributes :source-start))
-                   (let* ((runs (nreverse line-nodes))
-                          (current (tree-nodes-plain runs)))
-                     (unless (string= plain current)
-                       (let ((markdown (tree-inline-markdown runs)))
-                         (unless markdown
-                           (error "这一行含内联对象，暂不支持源码重建（避免丢编辑）。"))
-                         (setf (gethash (coerce (vector position) 'list) table)
-                               markdown))))))))
-      (loop for node in (eikonal.document:document-nodes document)
-            do (case (eikonal.document:node-kind node)
-                 (:block
-                  (setf line-nodes '())
-                  (sync-block node index))
-                 (:line-break
-                  (if (getf (eikonal.document:node-attributes node) :source-start)
-                      ;; 带原文区间的行尾：这一行（可能被 Enter 拆成几段）整体对比、
-                      ;; 整段重写。
-                      (progn (sync-line node index)
-                             (setf line-nodes '()))
-                      ;; 没有 attrs 的换行是**编辑时新插入**的（Enter 拆行）：留在
-                      ;; 本行组里，由行尾那个带 attrs 的 break 一起比较/重写。
-                      (push node line-nodes)))
-                 (t (push node line-nodes)))
-               (incf index))
-      ;; 末尾还有没被 attrs 行尾收走的行内节点 = 文档末尾新加的行：没有源码区间，
-      ;; 登记成**追加**（序列化时接在原文末尾，换行符按文档原有风格）。
-      (let ((pending (remove-if
-                      (lambda (node)
-                        ;; 带 :INSERTED-AT 的节点已经由 INSERTIONS 负责写出；再走
-                        ;; :APPEND 会重复一遍（2026-11-16：文末粘贴出现两份）。
-                        (getf (eikonal.document:node-attributes node) :inserted-at))
-                      (nreverse line-nodes))))
-        (when pending
-          (let ((markdown (tree-inline-markdown pending)))
-            (unless markdown
-              (error "文档末尾的新行含内联对象，暂不支持最小保存。"))
-            (setf (gethash :append table) markdown))))
-      document)))
-
-;;; --- 表格块的节点编辑（Stage 4.3 数据层） --------------------------------
-;;;
-;;; 编辑只换块里的节点，然后标 `:EDITED`：序列化时 `TREE-BLOCK-CURRENT-RAW` 用单元格
-;;; 文本重建这个块的源码，`MARKDOWN-TREE-SYNC-EDITED-BLOCKS` 只重写这一块。
-
 (defun %table-block-at (document index)
   (let ((node (nth index (eikonal.document:document-nodes document))))
     (when (and node
@@ -1055,67 +939,6 @@ raw 原样写。这样显式重写 API 的语义与以前一致（`new-raw` = �
     (let ((start (getf attributes :source-start))
           (end (getf attributes :source-end)))
       (and start end (list start end)))))
-
-(defun markdown-tree-record-deleted-range (document start end)
-  "记录「多行/多块被删掉」的源码区间；撤销恢复节点后由有效性检查自动失效。
-
-只处理扁平 range（块内编辑由块重写覆盖）。区间末端取**后一个带源码区间的节点**的
-起点：这样连它前面的换行符一起删掉，保存时两行真正并起来。
-"
-  (when (and (= 1 (length (eikonal.document:document-position-path start)))
-             (= 1 (length (eikonal.document:document-position-path end))))
-    (let* ((nodes (eikonal.document:document-nodes document))
-           (from (eikonal.document:document-position-index start))
-           (end-index (eikonal.document:document-position-index end))
-           (end-offset (eikonal.document:document-position-offset end))
-           (last-included (if (plusp end-offset) end-index (1- end-index)))
-           (spans (loop for index from from to last-included
-                        for node = (nth index nodes)
-                        for span = (%node-source-span node)
-                        when span collect span)))
-      (when spans
-        (let ((first-start (reduce #'min spans :key #'car))
-              (after-start nil)
-              (count (length nodes)))
-          (loop for index from (1+ last-included) below count
-                when (and (null after-start) (%node-source-span (nth index nodes)))
-                  do (setf after-start (car (%node-source-span (nth index nodes)))))
-          (let ((end-limit (or after-start
-                               (length (markdown-tree-document-source document)))))
-            (when (> end-limit first-start)
-              (push (list first-start end-limit)
-                    (markdown-tree-document-deleted-spans document)))))))))
-
-(defmethod eikonal.document:document-delete :around
-    ((document markdown-tree-document) range)
-  (markdown-tree-record-deleted-range
-   document
-   (eikonal.document:document-range-start range)
-   (eikonal.document:document-range-end range))
-  (call-next-method))
-
-(defmethod eikonal.document:document-replace :around
-    ((document markdown-tree-document) range nodes)
-  (declare (ignore nodes))
-  (markdown-tree-record-deleted-range
-   document
-   (eikonal.document:document-range-start range)
-   (eikonal.document:document-range-end range))
-  (call-next-method))
-
-(defun markdown-tree-live-deleted-spans (document)
-  "仍然有效的删除区间：被当前节点区间覆盖的说明撤销把内容恢复回来了，丢掉。"
-  (let ((spans (markdown-tree-document-deleted-spans document))
-        (nodes (eikonal.document:document-nodes document)))
-    (remove-if
-     (lambda (span)
-       (some (lambda (node)
-               (let ((node-span (%node-source-span node)))
-                 (and node-span
-                      (< (first node-span) (second span))
-                      (> (second node-span) (first span)))))
-             nodes))
-     spans)))
 
 (defun markdown-coalesce-edits (edits)
   "把相接/重叠的区间并成一条：前一条的 raw 接后一条的 raw，端点取最大。"
@@ -1316,8 +1139,6 @@ raw 原样写。这样显式重写 API 的语义与以前一致（`new-raw` = �
                                         (eikonal.document:node-attributes node)))))
                             (eikonal.document:document-nodes
                              (eikonal.document:document-parse text :markdown)))))
-    (push (cons position inserted-text)
-          (markdown-tree-document-insertions document))
     (eikonal.document:document-insert
      document (eikonal.document:make-document-position insert-index 0) new-nodes)
     insert-index))
@@ -1339,107 +1160,9 @@ raw 原样写。这样显式重写 API 的语义与以前一致（`new-raw` = �
                     (tree-code-rebuilt-raw block))))
       (tree-block-rebuilt-raw block :canonical canonical)))
 
-(defun markdown-tree-live-insertions (document)
-  "仍有效的插入：只有还带着 `:INSERTED-AT` 标记的节点才保留记录（撤销会删节点）。"
-  (let ((markers '()))
-    (dolist (node (eikonal.document:document-nodes document))
-      (let ((marker (getf (eikonal.document:node-attributes node)
-                          :inserted-at)))
-        (when marker (push marker markers))))
-    (remove-if-not (lambda (insertion)
-                     (member (car insertion) markers :test #'eql))
-                   (markdown-tree-document-insertions document))))
-
 (defun markdown-tree-serialize (document)
-  "没有块级改动时逐字节回原文；有改动时只替换那些块的区间（最小重写）。
-
-序列化前先把「节点被改过的代码块」同步成重写（`MARKDOWN-TREE-SYNC-EDITED-BLOCKS`）：
-树是内容真相，`SOURCE` 只用来保持未编辑部分的字节。
-"
-  (markdown-tree-sync-edited-blocks document)
-  (let* ((source (markdown-tree-document-source document))
-         (explicit (markdown-tree-document-rewrites document))
-         (derived (markdown-tree-document-node-rewrites document))
-         (rewrites (make-hash-table :test #'equal)))
-    (maphash (lambda (path raw) (setf (gethash path rewrites) raw)) explicit)
-    ;; 节点派生的重写优先：它反映当前节点内容（撤销后这里为空/回原样）。
-    (maphash (lambda (path raw) (setf (gethash path rewrites) raw)) derived)
-    (if (and (zerop (hash-table-count rewrites))
-             (null (markdown-tree-document-insertions document))
-             (null (markdown-tree-live-deleted-spans document)))
-        source
-        (let ((terminator (markdown-source-line-terminator source))
-              (edits '())
-              (append-text nil))
-          (maphash
-           (lambda (path raw)
-             (if (eq path :append)
-                 (setf append-text raw)
-                 (let* ((node (eikonal.document:document-node-at-path
-                               document (coerce path 'simple-vector)))
-                        (attributes (and node (eikonal.document:node-attributes node)))
-                        (fenced-code-p
-                          (and node
-                               (eq (eikonal.document:node-block-kind node) :code)
-                               (getf attributes :fenced)))
-                        (start (if fenced-code-p
-                                   (or (getf attributes :fence-source-start)
-                                       (getf attributes :source-start))
-                                   (getf attributes :source-start)))
-                        (end (if fenced-code-p
-                                 (or (getf attributes :fence-source-end)
-                                     (getf attributes :source-end))
-                                 (getf attributes :source-end))))
-                   (unless (and node start end)
-                     (error "重写路径 ~s 已经不在文档里。" path))
-                   (push (list start end
-                               (markdown-convert-line-terminators raw terminator))
-                         edits))))
-           rewrites)
-          ;; 新插入块的源码（零宽区间）也变成编辑。
-          (dolist (insertion (reverse (markdown-tree-live-insertions document)))
-            (let* ((position (car insertion))
-                   (text (cdr insertion))
-                   (node (find-if
-                          (lambda (candidate)
-                            (eql (getf (eikonal.document:node-attributes candidate)
-                                       :inserted-at)
-                                 position))
-                          (eikonal.document:document-nodes document))))
-              ;; 新块被编辑过：用块当前内容重生成插入文本（含围栏等独立写法）。
-              (when node
-                (let* ((attributes (eikonal.document:node-attributes node))
-                       (plain (getf attributes :plain))
-                       (current (tree-nodes-plain
-                                 (eikonal.document:node-children node))))
-                  (unless (and plain (string= plain current))
-                    (let ((rebuilt (tree-block-standalone-markdown node)))
-                      (when rebuilt
-                        (setf text (concatenate
-                                    'string rebuilt
-                                    (string (char terminator 0)))))))))
-              (push (list position position
-                          (markdown-convert-line-terminators text terminator))
-                    edits)))
-          ;; 跨行/跨块删除的区间也变成编辑（raw 为空），和重写区间合并成一次替换。
-          (dolist (span (markdown-tree-live-deleted-spans document))
-            (push (list (first span) (second span) "") edits))
-          (setf edits (markdown-coalesce-edits edits))
-          (let ((result (markdown-rewrite-source source edits)))
-            (if (null append-text)
-                result
-                (let* ((text (markdown-convert-line-terminators append-text terminator))
-                       (terminator-char (char terminator 0))
-                       (separator (if (or (zerop (length result))
-                                          (char= (char result (1- (length result)))
-                                                 terminator-char))
-                                      ""
-                                      (string terminator-char)))
-                       (body (concatenate 'string result separator text)))
-                  (if (and (plusp (length body))
-                           (char= (char body (1- (length body))) terminator-char))
-                      body
-                      (concatenate 'string body (string terminator-char))))))))))
+  "G6d：树文档统一返回 canonical Markdown，不再逐字节回原文。"
+  (markdown-tree-serialize-canonical document))
 
 (defmethod eikonal.document:document-serialize ((document markdown-tree-document)
                                                 (mode (eql :markdown-tree)))

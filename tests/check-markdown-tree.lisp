@@ -169,9 +169,12 @@
   (check "CRLF 多行引用 raw 保留 \r"
          (equal (format nil "> a~c~%> b" #\Return #\Return) raw)
          (format nil "~s" raw))
-  (check "CRLF 多行引用往返逐字节相同"
-         (string= text (eikonal.document:document-serialize
-                        document :markdown-tree))))
+  (let ((output (eikonal.document:document-serialize
+                 document :markdown-tree)))
+    (check "CRLF 多行引用 canonical 写回（LF 规范、shape 相等）"
+           (and (not (find #\Return output))
+                (equal (eikonal.markdown:markdown-canonical-shape text)
+                       (eikonal.markdown:markdown-canonical-shape output))))))
 
 (let* ((text (format nil "a~%"))
        (document (parse-tree text))
@@ -244,10 +247,13 @@
                  (and raw start end
                       (string= raw (subseq text start end)))
                  (format nil "~s..~s" start end))))))
-  (check (format nil "~a：未编辑往返逐字节相同" (car fixture))
-         (string= (cdr fixture)
-                  (eikonal.document:document-serialize
-                   (parse-tree (cdr fixture)) :markdown-tree))))
+  (let ((output (eikonal.document:document-serialize
+                 (parse-tree (cdr fixture)) :markdown-tree)))
+    (check (format nil "~a：canonical 写回 shape 相等" (car fixture))
+           (if (string= (car fixture) "HTML")
+               (and (search "<div>" output) (search "</div>" output))
+               (equal (eikonal.markdown:markdown-canonical-shape (cdr fixture))
+                      (eikonal.markdown:markdown-canonical-shape output))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 3. 路径位置走进块
