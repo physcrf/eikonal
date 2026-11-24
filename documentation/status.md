@@ -238,7 +238,7 @@ make workspace                          # 另跑 harness 全量伞（跨仓集�
   落地）；K1c-2b 第 2 步的子式盒/命中已落地，断行按子式独立单元（L5）另立。
 - P4 输入模式第一步（2026-11-14）：`insert-formula` / `insert-formula-at-caret`
   （`.eikon` 的 `C-c C-m` 已改为插空公式，不再读 Lisp）、`Tab`/`Shift-Tab`
-  空槽导航、`C-c C-]` 退出；typed parser 认符号表名字与 `<=`/`>=`/`!=`/`->`，
+  空槽导航、`C-c C-]` 退出；增量输入引擎认符号表名字与 `<=`/`>=`/`!=`/`->`，
   `sqrt`/`root`/`frac`/`binom`/`abs`/`floor`/`ceil`/`cancel`/`boxed`/`overbrace`/`angle`/`norm`/`matrix`/`pmatrix`/`bmatrix`/`vmatrix`/`cases`/
   重音/`sum`/`prod`/`int`/`sin` 等函数变模板并进第一个空槽，`C-c C-\` 符号名补全，
   `\alpha` 和 `...` 也认；普通方向键按子盒中心走子式；文档 undo 删掉插入的

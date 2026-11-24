@@ -479,6 +479,16 @@ override 直接传 `(API:SESSION-DOCUMENT SESSION)`，删掉为打断
   仍导出，服务部分结构与既有测试；它已不在任何交互路径上。P1.1 的“唯一交互
   前端”可视为完成；是否删除这两个导出放到 P1.6。
 
+### 9.17 P1.1 完成：退掉旧整串 parser（2026-11-24，commit `4157f4c`）
+
+§9.16 之后旧 parser 已无生产调用者，只剩自己的 helper、两个导出和 structure 测试
+在用。删除 tokenizer、parser、partial-structure 簇及两个导出；保留
+`FORMULA-TYPED-RELATION-HEAD`（引擎仍用）。structure 测试段去掉（86 → 78），
+引擎覆盖由 `check-formula-typing-engine`/`-input`/`-partial-input` 承担。导出基线
+收紧到 209（原 211）。`structure.lisp` 2402 → 1954 行，`typed-input.lisp` 527 行。
+
+验证：`make test` 18 个脚本全绿，typesetting 665/665。P1.1 完成。
+
 仍未做的 P2：错误处理条件化、全局状态收敛、测试路径去硬编码、README 计数
 （`eikonal.math/README.md` 仍写 639）、版本单一来源、拆文件——多数要碰仍在
 未提交状态的文件。
