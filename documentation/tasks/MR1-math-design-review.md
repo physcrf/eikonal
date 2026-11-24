@@ -359,6 +359,17 @@ P1 的最小一项也已落地：`eikonal.math.asd` 显式声明 `eikonal.docume
   `draw-formula-caret`，state/visible 每次 paint 只解析一次（commit `97a2b57`）。
 - **文档引用**：`math-objects` 头注释与 `formula` 的 source docstring 不再
   指向已不存在的 `TEXMACS.LISP`/`TEXMACS-SYMBOLS.LISP`（commit `27d2035`）。
+- **优先级表（P1.1 的第一步）**：`+FORMULA-PRECEDENCE-{RELATION,UNARY,ADDITIVE,
+  MULTIPLICATIVE,SCRIPT,POSTFIX}+` 取代散落的 10/15/20/30/50/60 字面量
+  （commit `2c635f3`）。
+
+### 9.5 未采纳的 P1.2 试探（2026-11-24）
+
+把 `WITH-FORMULA-EDIT` 强行改成始终走 `FORMULA-COMMIT-OBJECT-EDIT`（去掉
+node-replacement 分支）后，`check-formula-char-range-edit` 1 项、`click` 3 项、
+`input` 5 项、`typing-engine` 4 项失败，已回退。结论：node replacement 仍承载
+焦点/caret/undo 的一组约定，P1.2 不能靠删分支完成，要按命令逐个迁到值式提交，
+并保留过渡期的两种提交路径。
 
 仍未做的 P2：错误处理条件化、全局状态收敛、测试路径去硬编码、README 计数
 （`eikonal.math/README.md` 仍写 639）、版本单一来源、拆文件——多数要碰仍在
