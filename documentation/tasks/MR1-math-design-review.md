@@ -441,6 +441,12 @@ override 直接传 `(API:SESSION-DOCUMENT SESSION)`，删掉为打断
 
 验证：`make test` 18 个脚本全绿，typesetting 665/665。
 
+### 9.13 P2：flush-typing 不再吞错（2026-11-24，commit `b8eefe6`）
+
+`FORMULA-EDITOR-FLUSH-TYPING` 从 `ignore-errors` 改为 `handler-case`：失败时
+`api:display-message` 报出条件并返回 NIL。半截键入一样会从文档消失，但用户能看到
+原因，不再像“按键丢了”。全量 `make test` 通过。
+
 仍未做的 P2：错误处理条件化、全局状态收敛、测试路径去硬编码、README 计数
 （`eikonal.math/README.md` 仍写 639）、版本单一来源、拆文件——多数要碰仍在
 未提交状态的文件。
