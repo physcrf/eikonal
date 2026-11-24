@@ -1,4 +1,4 @@
-(defsystem "eikonal.editor"
+(defsystem "eikonal.editor/surface"
   :license "BSD"
   ;; The core editor: no language extension is listed here.  Language support
   ;; enters through EIKONAL.PACKAGE.RUNTIME (see the repository root), which is why
@@ -41,6 +41,8 @@
                (:file "document-surface-scroll")
                (:file "document-surface-paint")
                (:file "document-surface-hit-test")
+               (:file "document-surface-motion-core")
+               (:file "document-surface-repaint")
                (:file "document-surface-paging")
                (:file "document-surface-commands")
                ;; 行内对象的编辑键入口（插入/退格/Enter）单独成文件：
@@ -74,7 +76,14 @@
                (:file "input-trace")
                ;; 只读的 document 窗口：把 buffer/document 按节点画出来（M-x
                ;; show-document-window），见 document-window.lisp。
-               (:file "document-window")
+               (:file "document-window")))
+
+
+(defsystem "eikonal.editor/editing"
+  :license "BSD"
+  :depends-on ("eikonal.editor/surface")
+  :serial t
+  :components (
                ;; dired 的文件系统层与 document 构造（不依赖 frame）。
                (:file "dired-ops")
                ;; 共享文本编辑表（编辑区 + 聊天输入框都继承）；表先建，命令与键位在
@@ -110,7 +119,14 @@
                (:file "ai-status-bar")
                ;; 缓冲区切换（顶部标签栏已去掉，切缓冲区走 C-x b 等命令）：见
                ;; buffer-switch.lisp
-               (:file "buffer-switch")
+               (:file "buffer-switch")))
+
+
+(defsystem "eikonal.editor/windows"
+  :license "BSD"
+  :depends-on ("eikonal.editor/editing")
+  :serial t
+  :components (
                ;; 窗口分区（分/合窗格）：见 windows.lisp
                (:file "windows")
                (:file "windows-layout")
@@ -129,7 +145,14 @@
                ;; 注释命令（M-; / C-M-;）：前缀来自模式的 :COMMENT-SYNTAX，见 comment-commands.lisp
                (:file "comment-commands")
                ;; 键盘宏：C-x ( / C-x ) / C-x C-k，接到 global-table，见 keyboard-macros.lisp
-               (:file "keyboard-macros")
+               (:file "keyboard-macros")))
+
+
+(defsystem "eikonal.editor/chat"
+  :license "BSD"
+  :depends-on ("eikonal.editor/windows")
+  :serial t
+  :components (
                ;; 运行状态那只鲸鱼的逐帧折线（dsh web 的 APNG 抽出来的数据），见
                ;; chat-whale-frames.lisp。**接在 chat-icons 之前**：画图标的那几个函数要读它。
                (:file "chat/chat-whale-frames")
@@ -204,7 +227,14 @@
                (:file "chat/chat-list")
                (:file "chat/chat-list-commands")
                ;; 清单的 M-x 入口、用户命令与键位（从 chat-list-commands 拆出）。
-               (:file "chat/chat-list-keys")
+               (:file "chat/chat-list-keys")))
+
+
+(defsystem "eikonal.editor/files"
+  :license "BSD"
+  :depends-on ("eikonal.editor/chat")
+  :serial t
+  :components (
                ;; 查询替换的「从光标处开始」起点（从 isearch 拆出，ratchet）。
                (:file "isearch-session-replace")
                ;; C-s / C-r 字面量增量搜索（输入框为空时搜对话历史），见 isearch.lisp。
@@ -243,12 +273,26 @@
                ;; 接在 buffers / gui / chat 之后才能解析它们的访问器。
                (:file "inspector")
                (:file "read-only-command")
-               (:file "chat/chat-transcript-render")
+               (:file "chat/chat-transcript-render")))
+
+
+(defsystem "eikonal.editor/commands"
+  :license "BSD"
+  :depends-on ("eikonal.editor/files")
+  :serial t
+  :components (
                ;; M-x（执行扩展命令）：先问选择器 provider（smex 包加载时注册），没有
                ;; 就走核心的迷你缓冲回落，再逐个读必填参数；也要盖掉 ESA 那条走
                ;; ACCEPT 的绑定（accept 在本树的迷你缓冲上报 undefined）。
                (:file "extended-command")
-               (:file "extended-command-read")
+               (:file "extended-command-read")))
+
+
+(defsystem "eikonal.editor/help"
+  :license "BSD"
+  :depends-on ("eikonal.editor/commands")
+  :serial t
+  :components (
                ;; 帮助系统的数据层：符号/命令来源/键位扫描/模式所在缓冲区。
                ;; 接在 extended-command 之后：FIND-COMMAND-BY-NAME 与命令表已经在。
                ;; 必须在 help 之前：帮助的渲染与 help-commands 消费这一层。
@@ -271,7 +315,14 @@
                ;; xref：M-. 跳定义，复用 help 的来源数据与 HELP-OPEN-SOURCE。
                (:file "xref")
                ;; A2：最小 Info 阅读器（C-h i），依赖 help 的只读 document 窗口。
-               (:file "info")
+               (:file "info")))
+
+
+(defsystem "eikonal.editor/runtime"
+  :license "BSD"
+  :depends-on ("eikonal.editor/help")
+  :serial t
+  :components (
                ;; 平台查询面：命令/模式/缓冲区/选区/节点/文档摘要的 plist 出口。
                ;; 接在 info 之后：命令清单要包含此时已登记的全部用户命令。
                (:file "platform-runtime")
@@ -308,7 +359,14 @@
                ;; RP1 A5 第一片：本地 eval socket（代码默认关，EIKONAL_REPL_SOCKET=1 开；
                ;; run.sh 自 2026-11-21 起默认设 EIKONAL_REPL_SOCKET=1）。
                ;; 接在 platform-write / platform-command / image / eval-agent 之后。
-               (:file "eval-socket")
+               (:file "eval-socket")))
+
+
+(defsystem "eikonal.editor/packages"
+  :license "BSD"
+  :depends-on ("eikonal.editor/runtime")
+  :serial t
+  :components (
                ;; 主题界面（M-x list-themes / load-theme / disable-theme /
                ;; describe-theme）：主题系统是 editor.base 的依赖，这里直接调，
                ;; 见 themes.lisp。放在 packages 之后：两者都开只读 document 窗口。
@@ -319,7 +377,14 @@
                (:file "packages-menu")
                (:file "packages-menu-commands")
                (:file "packages-document")
-               (:file "packages-commands")
+               (:file "packages-commands")))
+
+
+(defsystem "eikonal.editor/finish"
+  :license "BSD"
+  :depends-on ("eikonal.editor/packages")
+  :serial t
+  :components (
                ;; 缓冲区内的补全命令（C-M-i / M-TAB）：候选来源在 BASE 的
                ;; COMPLETION-FUNCTIONS，这里只取候选、补公共前缀、循环，见 completion.lisp。
                (:file "completion")
@@ -329,7 +394,21 @@
                ;; 接在 files 之后：它要用 buffer-file / show-buffer / unique-buffer-name。
                (:file "autosave")
                ;; 所有核心命令表加载完后收口：非 global 表里的旧 COM- 命令标 internal。
-               (:file "command-visibility-finalize"))
+               (:file "command-visibility-finalize")))
+
+(defsystem "eikonal.editor"
+  :license "BSD"
+  :description "Editor umbrella: loads the feature systems in their original order."
+  :depends-on ("eikonal.editor/surface"
+               "eikonal.editor/editing"
+               "eikonal.editor/windows"
+               "eikonal.editor/chat"
+               "eikonal.editor/files"
+               "eikonal.editor/commands"
+               "eikonal.editor/help"
+               "eikonal.editor/runtime"
+               "eikonal.editor/packages"
+               "eikonal.editor/finish")
   ;; (asdf:test-system "eikonal.editor") runs the project gate in fresh SBCL
   ;; processes; see code/test/eikonal.test.asd.
   :in-order-to ((test-op (test-op "eikonal.test")))

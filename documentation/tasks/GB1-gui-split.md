@@ -1,0 +1,67 @@
+# GB1 · GUI 拆分（P3）
+
+> 状态：in-progress（2026-11-25 开窗）。来源：LR1 §GB1；PB1 已归档。
+
+## 1. 目标
+
+GUI 能分块改、分块编译，坐标只有一套入口。
+
+1. `eikonal.editor` 的系统按 feature 拆开（surface / chat / dired / help / eval），
+   不再是一个 141 组件、`:serial t` 的大系统。
+2. `focus-target` 的 `kind` 分派换成 CLOS。
+3. 四套坐标（index+offset、path、internal、line+column）收进一个 `location` 协议：
+   构造、比较、转换、失效都只走它；调用点不再人肉换算。
+4. `register-editor-tools` 与 `document-surface-hit-test` 按“绘制 / 命中 / 命令”切开。
+
+## 2. 出口判据
+
+- 没有超过 500 行的文件；或 `tools/file-size-allowlist.txt` 是只减不增的基线。
+- 坐标转换只出现在一个模块里。
+- 改 `chat/` 不再重编译整个 editor。
+- `check-all --full`、九个包测试、`make docs` 绿。
+
+## 3. 当前证据
+
+- `eikonal.editor` 是一个 141 组件、`:serial t` 系统，约 4.2 万行。
+- `focus-target.lisp` 用 `focus-target-kind` + `case` 分派，调用点在
+  `gui-commands` / `escape-command` / `input-trace` / `presentation-accept` /
+  `temporary-window` 等。
+- 坐标：`document-position`（line+column）、`(index, offset)` 在 hit-test/paint、
+  `layout` 内部 box/path、window internal 坐标，各自换算。
+- 长文件：`code/chat/harness/harness-tool-registration.lisp` 762 行；
+  `document-surface-hit-test.lisp` 826 行（本轮已拆）。
+- `tools/check-file-size.py` 当前 FAIL，allowlist 是旧基线（见 §5）。
+
+## 4. 计划切片
+
+1. **长文件按绘制/命中/命令切开**：`document-surface-hit-test.lisp` 先拆成
+   hit + motion + repaint；`harness-tool-registration` 按 tool 族拆。
+2. **坐标协议**：在 `code/gui/clim-esa/base/` 立 `location` 结构/泛函数，把
+   line+column/pixel/internal 的换算收进 `document-surface-layout`/`location`；
+   hit-test/paint/commands 只调协议。
+3. **focus CLOS**：`focus-target` 改为 `focus-target` 类 + `focus-owner` 子类
+   （editor/input/transcript/temporary/help/completion），命令表/光标/owner 用
+   泛函数；删掉 `case`。
+4. **系统分 feature**：先拆出 `eikonal.editor.surface` / `.chat` / `.dired` /
+   `.help` / `.eval`，公共 `eikonal.editor.base` 保留协议；用 `:depends-on` 表达
+   依赖，不再 `:serial t` 全量。
+5. **文件大小 ratchet**：每个拆分 commit 同步下调 allowlist，最终 ≤500 行。
+
+## 5. 本轮进度（2026-11-25）
+
+- `document-surface-hit-test.lisp` 826 行拆成：
+  - `document-surface-hit-test.lisp`（335 行，命中/点击/对象/链接）
+  - `document-surface-motion-core.lisp`（240 行，光标移动/显示行）
+  - `document-surface-repaint.lisp`（256 行，光标矩形/裁剪/增量重绘）
+  - 系统组件已更新；`ql:quickload eikonal.eikon`、`check-all --quick` 绿。
+- 既有 `document-surface-motion.lisp`（词位移入口）保留，未覆盖。
+
+## 6. 风险
+
+- `document-surface-hit-test` 的拆分是纯文件切分，函数仍在同一
+  `eikonal.editor.base` 包，未改变调用面；下一轮才把“绘制/命中/命令”的依赖方向
+  收紧。
+- 坐标协议会触碰 hit-test/paint/commands/isearch/chat；每次只搬一类坐标，保持
+  full 门禁绿。
+- 系统拆分容易触发 ASDF 循环；先用 feature 边界 + 显式 `:depends-on`，不靠
+  `:serial t` 掩盖顺序。
