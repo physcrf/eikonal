@@ -1,6 +1,6 @@
 # MR1 · eikonal.math 设计审查：P0 修复与双实现收敛
 
-> 状态：in-progress（P0 全部落地；P1.1 粘贴侧、P1.2/P1.3/P1.4 编码顺序/P1.5/P1.6 导出护栏/P1.7 已落地；2026-11-24）。
+> 状态：in-progress（P0 全部落地；P1.1/P1.2/P1.3/P1.4/P1.5/P1.6 导出护栏/P1.7 已落地；P1.6 完整面与 P2 进行中；2026-11-24）。
 > 基线：`eikonal.math` HEAD `32871da`（审查期间工作树另有并发未提交改动，见 §8）。
 > 来源：2026-11-24 的只读设计审查（typesetting / 对象与呈现 / 编辑与输入三块 + 跨层）。
 > 审查时 `make test` 全绿（15 个 `check-*.lisp` + typesetting 639 项），但测试覆盖不到
@@ -488,6 +488,22 @@ override 直接传 `(API:SESSION-DOCUMENT SESSION)`，删掉为打断
 收紧到 209（原 211）。`structure.lisp` 2402 → 1954 行，`typed-input.lisp` 527 行。
 
 验证：`make test` 18 个脚本全绿，typesetting 665/665。P1.1 完成。
+
+### 9.18 P1.4 完成：退役 K1a 节点树（2026-11-24，commit `6571b82`）
+
+K1a 的只读节点树是第二套位置表示：`math-node`/`formula-node`、合成文本偏移
+`"(+ a b)"`、path<->offset API 和一个 `document-object-details` 方法；排版和编辑
+从不使用它（盒来自 `formula-box`，子式盒带 `box-source` 路径）。
+
+删除类、构建器、文本偏移/path API、节点盒与内省方法，连带 14 个导出；导出基线
+209 → 195。`formula-nodes.lisp` 617 → 378 行，只保留在用的 document 辅助：
+identity/路径定位、internal 坐标、结构选区 range、显式换节点提交。
+`check-formula-nodes` 去掉 K1a 段（62 → 44）。
+
+现在的位置模型：**document path + 叶内 offset** 是唯一坐标（internal 向量保序，
+仅作文档层排序/相等）；edit-state 的 path/offset 是公式内的局部地址；node index/
+path 只是定位提示；`atom-caret-start-p` 只是 offset 0 的绘制方向，不是坐标。
+P1.4 完成。验证：`make test` 18 个脚本全绿，typesetting 665/665。
 
 仍未做的 P2：错误处理条件化、全局状态收敛、测试路径去硬编码、README 计数
 （`eikonal.math/README.md` 仍写 639）、版本单一来源、拆文件——多数要碰仍在
