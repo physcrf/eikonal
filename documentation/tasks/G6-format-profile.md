@@ -45,4 +45,31 @@
 
 ## 5. 结果
 
-（按片回填：改了哪些文件、跑过哪些命令、diff 分类数字、遗留。）
+### 5.1 G6a · 影子 canonical writer（完成）
+
+- 新增 `eikonal.markdown/canonical.lisp`：
+  - `markdown-canonical-serialize`：源码 → blocks → canonical Markdown（影子路径，
+    不切换 `markdown-tree-serialize`）；
+  - `markdown-block-shape`：语义 shape，忽略源码偏移/原文切片、末尾空块、
+    bullet 标记与末尾空代码行；
+  - `markdown-canonical-fixed-point-p`。
+- 修了 canonical 内联样式的两个 writer bug：
+  - 相邻同 bold/italic 的 run 会拼成 `**a****b**`；改为按样式状态开合
+    （`**a** and **b**`、`**a _b_ c**`、`**a `code` b**`）；
+  - 嵌套列表 canonical 丢缩进；bullet/numbered/task 现在写回 `:indent`。
+
+### 5.2 G6b · canonical 语料审计（完成）
+
+- 新增 `tests/check-markdown-canonical.lisp`，扫描 113 个 `.md`（本仓 +
+  eikonal/documentation + 兄弟仓 docs）：
+  - SHAPE 往返 **113/113**；
+  - canonical 固定点 **113/113**；
+  - 嵌套列表/引用/表格小样本通过。
+- `make test`：6 个测试文件全过，markdown 检查 49/49。
+
+### 5.3 遗留
+
+- G6c：`:unknown` 块 + profile 表 + 三层执行还没做。
+- G6d：还没切换写路径、删 raw span；`tree.lisp` 仍是源保真树。
+- G6e/G6f：source/document 双模式、canonical 检测、一次性归一化与文档收口
+  未开始。
