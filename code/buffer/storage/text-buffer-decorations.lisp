@@ -7,7 +7,7 @@
 ;;; text-buffer 的编辑走 document 协议（TEXT-DOCUMENT-EDIT），所以装饰的平移由
 ;;; CAPTURE-BUFFER-DECORATIONS / MAP-BUFFER-DECORATIONS 在同一次编辑里完成——用的是
 ;;; 与注解相同的两个映射函数，规则不会分叉。
-(cl:in-package #:eikonal.base)
+(cl:in-package #:eikonal.buffer)
 
 ;;; ---------------------------------------------------------------------------
 ;;; decorations → annotations（document 协议的读侧）

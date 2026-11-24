@@ -6,9 +6,11 @@
 (cl:defpackage #:eikonal.buffer
   (:use #:common-lisp)
   (:local-nicknames
-   (#:edit #:eikonal.text.editing))
+   (#:edit #:eikonal.text.editing)
+   (#:doc  #:eikonal.document))
   (:export
    #:buffer
+   #:fill-buffer-from-stream
    #:buffer-saved-document
    #:buffer-file-format
    #:buffer-name
@@ -55,4 +57,78 @@
    #:note-decoration-change
    #:remove-decorations-with-tag
    #:replace-decorations
+      #:%annotation-locations
+   #:%check-text-document-writable
+   #:%coalesce-text-runs
+   #:%compute-line-starts
+   #:%delete-text
+   #:%delete-text-mixed
+   #:%document-cursor-insert
+   #:%document-cursor-insert-items
+   #:%document-cursor-insert-nodes
+   #:%insert-object-at-position
+   #:%insert-object-into-nodes
+   #:%insert-text
+   #:%insert-text-into-nodes
+   #:%insert-text-mixed
+   #:%invalidate-line-index
+   #:%line-column-of-index
+   #:%line-content-nodes
+   #:%line-end-index
+   #:%line-item-count
+   #:%line-of-index
+   #:%line-range-has-objects-p
+   #:%line-start
+   #:%line-starts
+   #:%line-texts
+   #:%map-annotations
+   #:%node-column-width
+   #:%nodes-after-column
+   #:%nodes-before-column
+   #:%replace-line-content
+   #:%replace-line-range
+   #:%split-lines
+   #:%text-buffer-annotations
+   #:%text-buffer-site
+   #:%text-document-line-starts
+   #:%text-document-nodes-text
+   #:%text-nodes
+   #:%text-nodes-p
+   #:%update-line-starts
+   #:%with-node-edit
+   #:*text-document-node-edit*
+   #:buffer-fragment
+   #:capture-buffer-decorations
+   #:clear-buffer-text
+   #:document-cursor
+   #:document-cursor-boundary-error
+   #:document-cursor-document
+   #:document-cursor-error-column
+   #:document-cursor-error-direction
+   #:document-cursor-error-line
+   #:document-cursor-position
+   #:document-cursor-range-error
+   #:document-line-column-position
+   #:document-position-line-column
+   #:fill-text-buffer-from-stream
+   #:insert-nodes-at-cursor
+   #:make-document-cursor
+   #:make-empty-standard-buffer
+   #:make-empty-text-buffer
+   #:make-scratch-buffer
+   #:make-text-buffer-from-string
+   #:make-text-document-from-stream
+   #:make-text-document-from-string
+   #:map-buffer-decorations
+   #:text-buffer
+   #:text-buffer-from-stream
+   #:text-buffer-site
+   #:text-document
+   #:text-document-line-column
+   #:text-document-line-count
+   #:text-document-line-text
+   #:text-document-position
+   #:truncate-buffer-at
+   #:with-undo-suppressed
+   #:write-text-document-to-stream
    ))

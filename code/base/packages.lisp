@@ -14,7 +14,6 @@
                 #:+page-format-version+
                 #:collect-page-providers
                 #:define-page-operator
-                #:document
                 #:document-elements
                 #:document-read-only-p
                 #:eval-page-elements
@@ -107,7 +106,53 @@
                 #:file-format-for-path
                 #:document-file-p
                 #:load-document
-                #:load-document-from-stream)
+                #:load-document-from-stream
+                #:buffer-text
+                #:buffer-modified-p
+                #:note-buffer-saved                #:%write-buffer-document-to-stream
+                #:*document-formats*
+                #:+document-read-only-header+
+                #:call-with-atomic-output-file
+                #:document-format-for-path
+                #:document-format-for-type
+                #:document-format-label
+                #:document-modified-p
+                #:document-read-only
+                #:document-save
+                #:document-saveable-p
+                #:make-tree-document
+                #:reader
+                #:document-format-p
+                #:register-document-format
+                #:tree-document
+                #:tree-document-comparable-form
+                #:tree-document-format
+                #:tree-document-format-p
+                #:tree-document-load
+                #:tree-document-modified-p
+                #:tree-document-note-saved
+                #:tree-document-path
+                #:tree-document-read-only-p
+                #:tree-document-save
+                #:tree-document-save-as
+                #:tree-document-saved-form
+                #:unregister-document-format
+                #:unregister-document-formats-for-package
+                #:write-buffer-to-stream
+                #:write-document-to-stream
+                #:writer
+                #:document-format
+                #:document-format-name
+                #:document-format-types
+                #:document-format-mode
+                #:document-format-reader
+                #:document-format-writer
+                #:document-format-serializer
+                #:document-format-form-function
+                #:document-format-suggested-extension
+                #:document-format-package
+                #:document-format-description
+)
 
   (:import-from #:eikonal.mode
                 #:hook
@@ -295,6 +340,81 @@
                 #:decoration-start-column
                 #:decoration-end-line
                 #:decoration-end-column
+                #:%annotation-locations
+                #:%check-text-document-writable
+                #:%coalesce-text-runs
+                #:%compute-line-starts
+                #:%delete-text
+                #:%delete-text-mixed
+                #:%document-cursor-insert
+                #:%document-cursor-insert-items
+                #:%document-cursor-insert-nodes
+                #:%insert-object-at-position
+                #:%insert-object-into-nodes
+                #:%insert-text
+                #:%insert-text-into-nodes
+                #:%insert-text-mixed
+                #:%invalidate-line-index
+                #:%line-column-of-index
+                #:%line-content-nodes
+                #:%line-end-index
+                #:%line-item-count
+                #:%line-of-index
+                #:%line-range-has-objects-p
+                #:%line-start
+                #:%line-starts
+                #:%line-texts
+                #:%map-annotations
+                #:%node-column-width
+                #:%nodes-after-column
+                #:%nodes-before-column
+                #:%replace-line-content
+                #:%replace-line-range
+                #:%split-lines
+                #:%text-buffer-annotations
+                #:%text-buffer-site
+                #:%text-document-line-starts
+                #:%text-document-nodes-text
+                #:%text-nodes
+                #:%text-nodes-p
+                #:%update-line-starts
+                #:%with-node-edit
+                #:*text-document-node-edit*
+                #:buffer-fragment
+                #:capture-buffer-decorations
+                #:clear-buffer-text
+                #:document-cursor
+                #:document-cursor-boundary-error
+                #:document-cursor-document
+                #:document-cursor-error-column
+                #:document-cursor-error-direction
+                #:document-cursor-error-line
+                #:document-cursor-position
+                #:document-cursor-range-error
+                #:document-line-column-position
+                #:document-position-line-column
+                #:fill-text-buffer-from-stream
+                #:insert-nodes-at-cursor
+                #:make-document-cursor
+                #:make-empty-standard-buffer
+                #:make-empty-text-buffer
+                #:make-scratch-buffer
+                #:make-text-buffer-from-string
+                #:make-text-document-from-stream
+                #:make-text-document-from-string
+                #:map-buffer-decorations
+                #:text-buffer
+                #:text-buffer-from-stream
+                #:text-buffer-site
+                #:text-document
+                #:text-document-line-column
+                #:text-document-line-count
+                #:text-document-line-text
+                #:text-document-position
+                #:truncate-buffer-at
+                #:with-undo-suppressed
+                #:write-text-document-to-stream
+                #:fill-buffer-from-stream
 )
 
   (:local-nicknames

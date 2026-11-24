@@ -25,9 +25,9 @@
 > **2026-11-21**：DL1 归档（D0–D5 完成，原 §5 四个现象回放判据已无法原样执行）；
 > 同时把 11-14 之前的旧任务文档打包进 `2026-11-archive-batch2.tar.gz`，本页只保留索引。
 > **2026-11-22**：GC1（GUI/公式批次收口）与 UD2（buffer/tree 存储对偶）归档。
-> **2026-11-24**：EF1（`.eikon` v1）、ER1（边界 restart/去手写行号/ignore-errors
-> 减半）、TD1（style、伪常量、SBCL 分支、Lisp 模式结论）与 DI1（document 不变量 +
-> 10k fuzz）归档；同日还归档 CP3、MI2 与 MR1。`tasks/` 只剩 LR1 的 PB1/GB1。
+> **2026-11-24**：EF1（`.eikon` v1）、ER1、TD1、DI1 与 PB1（API 80 导出、
+> editor.api、base 拆成 core/buffer/mode/page/file-io/存储域、前缀清零、`::`
+> 预算）归档；同日还归档 CP3、MI2 与 MR1。`tasks/` 只剩 LR1 的 GB1。
 > 2026-11-23 还归档了 MI1（数学输入层）、CP1（CLIM presentation P0/P1）、CP2（结构化
 > 文本 P0–P2）与 CP2b（heading/list-item 折叠）。
 
@@ -69,6 +69,7 @@
 
 | 文档 | 当时是什么 | 归档原因 | 现行替代 |
 | --- | --- | --- | --- |
+| [2026-11-PB1-package-boundary.md](2026-11-PB1-package-boundary.md) | 包边界 P2：`eikonal.api` 收到 80 个协议/入口并去掉 GUI/chat、`eikonal.editor.api` 承接旧 383 面、base 拆成 core/buffer/storage/mode/page/file-io、GUI 前缀清零、`::` 预算 | 完成（2026-11-24；full 门禁、API 34/34、九个包测试、`make docs`/`make internals` 全绿） | [../architecture.md](../architecture.md)、[../status.md](../status.md)、[../tasks/LR1-lisp-review-backlog.md](../tasks/LR1-lisp-review-backlog.md)；下一项 GB1 |
 | [2026-11-DI1-document-invariants.md](2026-11-DI1-document-invariants.md) | document 不变量 P4：strict 模式的结构/行索引检查、10k 步随机编辑 fuzz、undo 后 revision 单调 | 完成（2026-11-24；`check-document-invariants` 7/7、10k 步 0 违反、full 门禁与 `make docs` 绿；不是门禁） | [../document-model.md](../document-model.md)、[../status.md](../status.md)、[../tasks/LR1-lisp-review-backlog.md](../tasks/LR1-lisp-review-backlog.md) |
 | [2026-11-TD1-small-debts.md](2026-11-TD1-small-debts.md) | 小账 P5：`make style` 绿、伪常量用 `defparameter` 的结论、只支持 SBCL 的 `#-sbcl` 政策、Lisp 模式「够用」决定、`gui-commands` 已知限制 | 完成（2026-11-24；style 381 文件 0 问题、`make docs` 绿；每条都有结论或明确不做） | [STYLE.md](../../STYLE.md) §7、[COMPATIBILITY.md](../../COMPATIBILITY.md)、[../status.md](../status.md) |
 | [2026-11-ER1-error-recovery.md](2026-11-ER1-error-recovery.md) | 错误恢复 P1：命令边界 `:recoveries`、五个边界 restart、`with-noted-errors` 去手写行号、GUI `ignore-errors` 收口 | 完成（2026-11-24；`ignore-errors` 382→103、手写 `"函数:行"` 324→0、`check-command-recovery` 17/17、full 门禁与 `make docs` 绿） | [../status.md](../status.md)、[../tasks/LR1-lisp-review-backlog.md](../tasks/LR1-lisp-review-backlog.md)；下一项 PB1 |

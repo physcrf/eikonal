@@ -1,8 +1,12 @@
 (defsystem "eikonal.file-io"
   :license "BSD"
   :description "File format registry and page reader (PB1 phase C)"
-  :depends-on ("eikonal.core" "eikonal.page" "eikonal.document")
+  :depends-on ("eikonal.core" "eikonal.page" "eikonal.document" "eikonal.buffer" "eikonal.mode")
   :serial t
   :components ((:file "packages")
                (:file "formats")
-               (:file "read")))
+               (:file "read")
+               (:file "core")
+               (:file "document-backend")
+               (:file "file-io-write")
+               (:file "tree-document")))

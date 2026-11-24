@@ -1,6 +1,7 @@
 # 编辑面路线（Q3，Genera 线）
 
-> 状态：design；最后核对：2026-11-16（文档对齐）。2026-11-10 从 [engineering-roadmap.md](engineering-roadmap.md) 拆出（原 §6）。
+> 状态：design；最后核对：2026-11-24（加 G6：格式 profile 与 source/document 双模式）。
+> 2026-11-10 从 [engineering-roadmap.md](engineering-roadmap.md) 拆出（原 §6）。
 > Q3 是编辑面本身；Q2（验证可信、失败可见、面积机制）在
 > [engineering-roadmap.md](engineering-roadmap.md)，两者共用一条并发预算：一条承重线 +
 > 一个并行位。本文只写候选、判据、依赖与止损；能力事实仍归 [status.md](status.md)。
@@ -20,9 +21,11 @@
 | G3 | displayer/identity 的增量重画 | 2–3 周（spike 后定） | 按 path 失效；不再新增 revision/几何缓存键 |
 | G4 | documentation 作为对象槽 | 3–5 天 | 稳定命令/模式/face/kind 100% 可 `C-h` |
 | G5 | agent 作为 presentation 客户端（跨仓） | 1 周 | agent 能用 path 选中块；同一命令三端同参 |
+| G6 | 格式 profile 与 source/document 双模式（Markdown 第一例） | 3–5 天 | 非规范 `.md` 默认 source；document 模式语义往返绿、未知构造零静默丢失 |
 
 **依赖**：G1 → G2a → G2b；G3s 等 Q2-A2 的缓存分类；G3 的规模由 G3s 定；G4 独立；
-G5 等 G1 与 G2a。
+G5 等 G1 与 G2a。G6 独立，G6a–G6c 可与任何线并行；G6d 会碰块写路径，排在 G2b 之后
+更省冲突。
 
 **出口**（这条线做完是什么样）：
 
@@ -237,6 +240,82 @@ buffer id；聊天结果节点渲染成可点的 presentation。**判据**：age
 G1 的类型表会进 `eikonal.api`，计划升 v14。契约写进
 [COMPATIBILITY.md](../COMPATIBILITY.md)，不只写在本文。
 
+### G6 格式 profile 与 source/document 双模式（Markdown 第一例）
+
+**问题**：`.md` 现在走 tree document + raw span（原文 + 最小重写表），模型不是唯一真相：
+[tree.lisp](../../eikonal.markdown/tree.lisp) 1401 行里，源保真、最小重写、表格/围栏重建占
+很大一块；`check-markdown-rewrite` 的 535 行断言保的是字节，不是语义。个人工作室只有一个
+用户、一个维护者，字节保真是在为外部工具和「别人写的文件」买保险，保费高于收益。本项把
+保险换成两个显式模式：**source 模式文本即真相**（字节无损，零解析），**document 模式模型
+即真相**（载入即 parse 成 tree document，mode 仍是 Markdown，能力限于 md profile，写回
+规范 md）。损失从默认变成选择。
+
+**口径**（先写进文档，再改代码）：
+
+| 格式 | 真相 | 承诺 |
+| --- | --- | --- |
+| `.eikon` | 模型即源 | 语义无损；靠格式版本 + 迁移，不靠源保真 |
+| `.txt` | 文本即模型（退化 document） | 字节无损 |
+| `.md` source | 文本 | 字节无损；无结构命令 |
+| `.md` document | 模型 | 语义往返 + 规范固定点；不承诺字节保真 |
+
+document 模式的四条硬契约（审计按这四条写）：
+
+1. **语义往返**：`parse(serialize(d))` 与 `d` 的 `DOCUMENT-SHAPE` 相等
+   （[protocol-nodes.lisp](../code/document/protocol-nodes.lisp)）。
+2. **规范固定点**：`serialize(parse(serialize(x))) == serialize(x)`，否则每次保存都抖动。
+3. **未知构造不静默丢失**：不认识的片段进 `:unknown` 块原样回写，或拒绝进入 document
+   模式并列出问题；不允许第三种「静默丢」。
+4. **行尾/转义规范**：LF 为规范形，CRLF 在保存时归一；转义只有一份实现。
+
+**profile 是单一真相**：Markdown 允许什么，由 codec 派生一张「节点/属性 → 精确可表达 /
+有损但允许 / 禁止」表，三层执行：命令层不提供不可表达的命令；`session-edit` 拒绝粘贴或
+agent 插入的不可表达节点；serializer 最后断言，绝不静默降级。不手写第二份白名单。
+
+**两个 major mode，一个显示名**：`markdown-source-mode` / `markdown-document-mode`，状态行
+显示 `MD·源` / `MD·结构`。不要一个 mode + 布尔槽——`describe-mode`、能力查询、agent 工具
+都会变 stateful。切换是显式转换命令：`markdown-enhance` / `markdown-source`；当前内容在
+切换时是权威，未保存改动或对象要提示，undo 历史重置（以后可用 object-edit 的
+revert/redo 闭包做可撤销转换）。
+
+**默认模式用 canonical 检测**：打开 `.md` 时 parse→规范序列化，与原字节相等就直接 document
+模式（此时本来无损）；不等则默认 source，状态行提示「非规范形；`M-x markdown-enhance`
+会规范化」并列出会变的构造。损失永远被看见。
+
+**分片**：
+
+| 片 | 动作 | 出口 |
+| --- | --- | --- |
+| G6a | 影子规范 writer：`markdown-tree-serialize` 支持强制规范输出，先不切换写路径；全仓 `documentation/`、包仓库、测试夹具跑 diff | diff 逐条归类「预期归一化 / writer bug」；语义变化为零 |
+| G6b | `check-markdown-canonical`：shape 往返 + 固定点 + fuzz；替换字节断言 | 语料 + fuzz 绿；`check-markdown-rewrite` / `check-markdown-spans` 退役 |
+| G6c | `:unknown` 块 + profile 表 + 三层执行 | 未知构造零静默丢失；document 模式里粘贴/agent 造不出不可表达节点 |
+| G6d | 切换写路径，删 raw span 机制：`source` / `rewrites` / `node-rewrites` / `deleted-spans` / `insertions` / `:raw` / `:source-start` / `:source-end` / `:plain` / `:inserted-at` / fence span、`markdown-rewrite-source`、`markdown-convert-line-terminators`、`tree-*-rebuilt-raw`、`markdown-tree-sync-edited-blocks`；插入/转换块只改节点 | 构建绿；结构编辑命令全过；tree.lisp 明显变短（现 1401 行） |
+| G6e | 双模式落地：[document-format](../code/file-io/tree-document.lisp) 现在只有一个 `mode`，加 `:source-mode` / `:document-mode` / `:profile`；转换命令 + 默认 canonical 检测 + 状态行 | 非规范 `.md` 默认 source；canonical `.md` 直接 document；两向切换有审计 |
+| G6f | 一次性归一化 + 文档收口：`M-x markdown-format-buffer` + 批量脚本，单独 normalize 提交 + `.git-blame-ignore-revs`；改 AGENTS §0、document-model §1.1/§6、architecture §3.5、status；跨仓版本与 `make packages` | 文档不再承诺 md 字节保真；后续编辑 diff 只落在改动块 |
+
+**判据（整体）**：
+
+1. `.md` 的字节保真不再由 document 承担：raw span 机制删除，serialize 只做规范输出。
+2. 任意 md 语料 parse→serialize→parse 的 `DOCUMENT-SHAPE` 相等；serialize 是固定点。
+3. 未知构造零静默丢失（保留或拒绝并报告）。
+4. source/document 可显式切换；非规范文件默认 source，canonical 文件直接 document。
+5. document 模式里命令、粘贴、agent 都造不出不可表达节点，失败有诊断。
+6. 文档不再承诺 `.md` 字节保真；`.eikon` 的耐久性靠格式版本 + 迁移。
+
+**止损**：
+
+- 影子 diff 若显示规范 writer 在表格/紧凑列表/硬换行这类构造上改变语义的比例不可接受，
+  先只上 G6c + 模式拆分（source 默认），raw span 保留；那仍然解决「损失是选择」。
+- 两向切换若把 undo/agent 工作流弄坏，document 模式改为显式 opt-in，不默认 canonical 文件。
+- **不做**：document 模式的字节保真、全局源保留、按块混合模式。
+
+**影响面**：`eikonal.markdown`（tree.lisp、tests）、核心 `document-format` 注册表、
+`eikonal.api`（若新增关键字参数，manifest/分层表同步；可选关键字不要求升 API 版本）、
+[AGENTS.md](../AGENTS.md) §0 的 raw span 口径（**落地时才改；未落地前现状仍是权威**）、
+[document-model.md](document-model.md) §1.1/§6、[architecture.md](architecture.md) §3.5、
+[status.md](status.md) §3.3。跨仓：`eikonal.markdown` 包版本与 `make packages`。落地时在
+archive 记一条 UD3（取代 UD1 的 raw span 承诺），并把本项从 roadmap 移到 archive。
+
 ## 3. 不要抄的
 
 Genera 是带专有硬件、网络命名空间和大团队的操作系统；eikonal 是一个人、一个进程、
@@ -256,7 +335,7 @@ agent 能用同一个 handle 指它吗？** 四个都否，它大概率是一条
 
 G1、G2a 在 Q2-A 之后可并行（并进 Q2 的并行位）；G3s 必须等 A2；G4 独立，可与 B1
 并行；G5 等 G1 与 G2a。G3 的规模由 G3s 决定。Q3 不阻塞 Q2-B 的 `ignore-errors` 棘轮
-与 nightly 门禁。
+与 nightly 门禁。G6 不依赖 G1–G5：G6a–G6c 可与任何线并行，G6d 排在 G2b 之后。
 
 ## 6. 相关
 

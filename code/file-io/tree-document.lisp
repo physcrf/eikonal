@@ -11,7 +11,7 @@
 ;;;
 ;;; `.eikon` / `eikon-mode` 由 `eikonal.eikon` 包注册；没有该包时 `.eikon` 就是普通
 ;;; 文本，核心构建不依赖它。旧 `.eik` 后缀已退役，不再由任何包登记。
-(cl:in-package #:eikonal.base)
+(cl:in-package #:eikonal.file-io)
 
 ;;; ---------------------------------------------------------------------------
 ;;; 格式描述

@@ -135,7 +135,7 @@
 
 (let ((page (load-string "(eikonal.base:document \"一\" :line \"二\")")))
   (check "载入得到的是一个页面（DOCUMENT 的实例）"
-         (typep page 'eikonal.base:document)
+         (typep page 'eikonal.page:document)
          (format nil "~s" page))
   (check "页面里的元素就是文件里写的那些"
          (equal (eikonal.base:document-elements page) (list "一" :line "二"))
@@ -149,7 +149,7 @@
 (signals-error "空文件载入不出来（说得出它是空的）" (load-string "") "空")
 (check "未登记的操作符作为整页：变成只读占位，不执行"
        (let ((page (load-string "(+ 1 2)")))
-         (and (typep page 'eikonal.base:document)
+         (and (typep page 'eikonal.page:document)
               (eikonal.base:document-read-only-p page)
               (typep (first (eikonal.base:document-elements page))
                      'eikonal.document:placeholder-object))))
@@ -364,7 +364,7 @@
          (format nil "~s" (file-string path)))
   (let ((page (eikonal.base:load-document path)))
     (check "LOAD-DOCUMENT 载入并**返回页面**（载入运行，拿到一个 Lisp 对象）"
-           (typep page 'eikonal.base:document)
+           (typep page 'eikonal.page:document)
            (format nil "~s" page))
     (check "页面里的正文与写出去的缓冲区一致"
            (string= (eikonal.base:buffer-text buffer)
@@ -388,7 +388,7 @@
    path)
   (check "手写一个页面文件也能载入（它就是一个 Lisp 形式）"
          (let ((page (eikonal.base:load-document path)))
-           (and (typep page 'eikonal.base:document)
+           (and (typep page 'eikonal.page:document)
                 (equal (eikonal.base:document-elements page) '("手写的" :line "第二行"))))
          (format nil "~s" (file-string path))))
 

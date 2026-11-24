@@ -12,7 +12,7 @@
 ;;; 本文件只做**行内/行间**的原语：插入字符串、向前/向后删一个 item、移到行/列、
 ;;; clone、mark 所需的 cursor。word/sentence/paragraph 单位仍由 text-editing 的
 ;;; unit 协议在 item/line 原语之上跑（P2 之后逐个补 document 方法）。
-(cl:in-package #:eikonal.base)
+(cl:in-package #:eikonal.buffer)
 
 (define-condition document-cursor-boundary-error (edit:editing-condition error)
   ((direction :initarg :direction :reader document-cursor-error-direction))

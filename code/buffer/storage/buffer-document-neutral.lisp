@@ -4,7 +4,7 @@
 ;;;   * WITH-UNDO-SUPPRESSED：派生刷新等非用户编辑关掉撤销记录；
 ;;;   * INSERT-NODES-AT-CURSOR：光标处插节点（document cursor）；
 ;;;   * BUFFER-FRAGMENT：按行/列取 document-fragment。
-(cl:in-package #:eikonal.base)
+(cl:in-package #:eikonal.buffer)
 
 (defmacro with-undo-suppressed (&body body)
   "在 BODY 里关掉撤销记录（派生刷新、只读镜像重画等非用户编辑）。"

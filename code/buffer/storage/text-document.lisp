@@ -22,7 +22,7 @@
 ;;; 与 EIKONAL.DOCUMENT:MAKE-TEXT-DOCUMENT 的关系：那个函数建的是一般
 ;;; SIMPLE-DOCUMENT（给帮助页/聊天投影用）；本类在同样的节点形状上补行/列换算与
 ;;; 文件序列化。两者节点序列可以直接逐项比较（conformance 审计就是这么做的）。
-(cl:in-package #:eikonal.base)
+(cl:in-package #:eikonal.buffer)
 
 (defclass text-document (doc:simple-document)
   ((%line-starts

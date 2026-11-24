@@ -160,6 +160,12 @@ mode 的能力是**允许集合**，不是 UI 提示：`session-edit` 在执行�
 **注意**：`text-mode` 不是"fundamental 视图换个名字"。它必须真的拒绝 inline object、
 block、结构命令；打开含对象的文件时给显式诊断，不静默降级。
 
+**规划（2026-11-24，G6）**：Markdown 将拆成 source / document 两个 major mode
+（`markdown-source-mode` / `markdown-document-mode`）：source 文本即真相、字节无损；
+document 以模型为真相、规范写回，raw span 退役；默认按 canonical 检测选择，非规范文件
+留在 source。设计与分片见 [editing-roadmap.md](editing-roadmap.md) G6；**落地前上表的
+source span 仍是现状**。
+
 ### 4.3 Mode API
 
 先不加宏参数，避免 `define-mode` 的宏面继续膨胀；用 CLOS 泛型，扩展按类特化。

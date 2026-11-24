@@ -1,6 +1,7 @@
 # PB1 · 包边界：拆 `eikonal.base`、收 `eikonal.api`、杀前缀
 
-> 状态：in-progress（2026-11-24 开窗，LR1 P2）。
+> 状态：completed（2026-11-24；已归档为
+> [../archive/2026-11-PB1-package-boundary.md](../archive/2026-11-PB1-package-boundary.md)）。
 > 依赖：EF1 的 `eikonal.page` 已建立“新包不塞进 base”的模板。
 > 规则：一次只改本窗口拥有的文件；API/包边界改动与控制流改动分提交。
 
@@ -68,8 +69,43 @@
   cross 11、smex 22、ebib UI 9、markdown 49；`check-all --full` 与 `make docs` 绿。
 - eikonal.editor.api 是过渡/兼容面；后续可继续把 GUI 导出按 feature 再拆。
 
-## 4. 结果（完成后填）
+## 4. 结果
 
-- 改了哪些文件：
-- 跑过哪些命令/探针：
-- 数字与遗留：
+### 4.1 领域包
+
+- `eikonal.core`：`eikonal-error` 条件。
+- `eikonal.buffer`：buffer 基类/访问器/只读协议、decorations。
+- `eikonal.buffer-storage`（同 `eikonal.buffer` 包）：text-document、
+  text-buffer、document cursor、derived-buffer、buffer-document-neutral。
+- `eikonal.mode`：hooks/source、mode 类/状态/define-mode/read-only-mode。
+- `eikonal.page`：页对象 `document`、页头、白名单/解释器、页 codec、缺包空壳。
+- `eikonal.file-io`：格式注册表、页面读取、document-backend、写盘、
+  tree-document、buffer 正文投影。
+- `eikonal.base` 现在是 14 个文件的 session/glue 层，依赖上述域并 re-export
+  旧符号，调用方不变。
+
+### 4.2 指标
+
+- `eikonal.api`：380 → **80** 个导出（67/5/8），依赖只剩
+  base/document/theme/package；GUI/命令面在 `eikonal.editor.api`。
+- GUI 全限定前缀：`eikonal.document:` 947 → 0、`eikonal.base:` 138 → 0、
+  editor.base 内部前缀 60 → 0。
+- `code/` 的 `eikonal.*::`：35 处基线，`make internals` 只减不增。
+- `eikonal.base` 从 50 个文件/415 个定义导出降到 14 个文件；域包各自导出。
+
+### 4.3 验证
+
+- `check-all --full` → `CHECK-ALL-OK`（8 条核心审计）。
+- `check-api-surface` 34/34，80 导出；`check-document-model` 233/233；
+  `check-file-io` 74/74。
+- 九个包：eikon 39/85/24、link 全套、image 44、math objects 70、latex 235、
+  cross 11、smex 22、ebib UI 9、markdown 49。
+- `make docs`、`make internals` 绿。
+
+### 4.4 遗留
+
+- `eikonal.base` 仍保留 document-session、completion、file-type、text-mode、
+  kill-ring、object、fragment-buffer 等 session/glue；它们跨多个域，后续按
+  功能再拆，不影响本任务的四点出口判据。
+- 部分内部 helper 仍从域包导出（历史调用面）；`::` 预算先锁住不再增长，后续
+  随调用方收口。

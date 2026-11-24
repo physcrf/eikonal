@@ -7,7 +7,7 @@
 ;;;;
 ;;;; P4 收口：这里不再有 Cluffer 分支；BUFFER 必须是 document 存储的缓冲区
 ;;;; （text-buffer）。旧的 standard-buffer 调用已在 P3 迁走。
-(cl:in-package #:eikonal.base)
+(cl:in-package #:eikonal.buffer)
 
 (defun clear-buffer-text (buffer)
   "Drop BUFFER's text, leaving one empty line.  BUFFER 是 document 存储的缓冲区。"

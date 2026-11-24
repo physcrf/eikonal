@@ -12,13 +12,13 @@
 ;;;
 ;;; 现在是 GUI/文件 IO 的生产缓冲区：建缓冲区、填/写文本、session-edit、undo/redo、
 ;;; 只读拒绝、改动标记、文档形式都走它；P3 的迁移叙述已结束（standard-buffer 已删）。
-(cl:in-package #:eikonal.base)
+(cl:in-package #:eikonal.buffer)
 
 (defclass text-buffer (text-document
                        ;; MODE-MIXIN 必须在 BUFFER 前面：BUFFER 上有一组
                        ;; `buffer-mode` 等默认方法返回 NIL，排在后面会盖掉
-                       ;; mode-mixin 的 slot accessor（实测 setf 之后读回 NIL）。
-                       mode-mixin
+                       ;; eikonal.mode:mode-mixin 的 slot accessor（实测 setf 之后读回 NIL）。
+                       eikonal.mode:mode-mixin
                        buffer
                        decorated-buffer-mixin)
   ((%site :initform nil :accessor %text-buffer-site))
@@ -49,13 +49,13 @@ TEXT-BUFFER-DECORATIONS.LISP。"))
 
 (defun make-empty-text-buffer (&key mode)
   (let ((buffer (make-instance 'text-buffer :nodes '())))
-    (setf (buffer-mode buffer) mode)
+    (setf (eikonal.mode:buffer-mode buffer) mode)
     buffer))
 
 (defun make-text-buffer-from-string (text &key mode)
   "A TEXT-BUFFER holding TEXT (one text run per non-empty line)."
   (let ((buffer (make-instance 'text-buffer :nodes (%text-nodes text))))
-    (setf (buffer-mode buffer) mode)
+    (setf (eikonal.mode:buffer-mode buffer) mode)
     buffer))
 
 (defun make-scratch-buffer (&key mode)

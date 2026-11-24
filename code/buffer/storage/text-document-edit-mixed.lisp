@@ -11,7 +11,7 @@
 ;;; 换行仍由插入文本里的 `#\Newline` 生成 line-break 节点；行索引在
 ;;; DOCUMENT-REPLACE 的 :after 里失效，下次查询时重建。注解/装饰仍由
 ;;; TEXT-DOCUMENT-EDIT 用同一组 (行, 列) 映射函数处理。
-(cl:in-package #:eikonal.base)
+(cl:in-package #:eikonal.buffer)
 
 (defun %node-column-width (node)
   (case (doc:node-kind node)

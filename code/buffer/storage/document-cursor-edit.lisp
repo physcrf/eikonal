@@ -3,7 +3,7 @@
 ;;; 位置模型见 DOCUMENT-CURSOR.LISP：cursor 只存一个 document position，行/列由
 ;;; TEXT-DOCUMENT 的行索引派生。这里的每条操作都是一个 document 事务（一条撤销）；
 ;;; 删除之后光标按 (行, 列) 重算——把「行尾缺口」存成节点下标再合行会指到错误的列。
-(cl:in-package #:eikonal.base)
+(cl:in-package #:eikonal.buffer)
 
 ;;; ---------------------------------------------------------------------------
 ;;; 边界

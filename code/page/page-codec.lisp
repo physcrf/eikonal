@@ -240,7 +240,8 @@ MAKE-BLOCK-PAGE 构造，其余是对象，交给 DOCUMENT-VALUE-FORM。"
 
 DOCUMENT 是一串文档元素（DOCUMENT-OF-BUFFER 的返回值）。写进文件的是它，比「改没改」
 用的也是它 —— 所以「同一份正文 → 同一个形式」这件事由它保证。"
-  (cons 'document (mapcar #'element-form document)))
+  (cons (or (find-symbol "DOCUMENT" "EIKONAL.BASE") 'document)
+          (mapcar #'element-form document)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Core page operators (EF1 §3.6)

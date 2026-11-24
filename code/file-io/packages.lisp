@@ -1,24 +1,107 @@
-;;; EIKONAL.FILE-IO：文件后缀 → 外部表示的注册表（PB1 Phase C）。
+;;; EIKONAL.FILE-IO：格式注册表、页面读取、写盘与 tree document（PB1 Phase C）。
 (cl:defpackage #:eikonal.file-io
   (:use #:common-lisp)
   (:local-nicknames
    (#:doc #:eikonal.document))
+  (:import-from #:eikonal.mode
+                #:before-save-hook
+                #:after-save-hook
+                #:run-hook-for-buffer)
+  (:import-from #:eikonal.buffer
+                #:buffer
+                #:buffer-saved-document
+                #:buffer-read-only-p
+                #:buffer-file-format
+                #:buffer-filepath
+                #:buffer-file-write-time
+                #:buffer-file-saved-p
+                #:buffer-name
+                #:buffer-local-value
+                #:buffer-properties
+                #:buffer-change-generation
+                #:buffer-lazy-layout-p
+                #:%buffer-package
+                #:*allow-read-only-edit*
+                #:check-buffer-writable
+                #:decorations
+                #:make-decoration
+                #:decoration-start-line
+                #:decoration-start-column
+                #:decoration-end-line
+                #:decoration-end-column
+                #:decoration-attributes
+)
   (:import-from #:eikonal.page
                 #:document
                 #:document-elements
+                #:block-page-element-p
                 #:document-read-only-p
+                #:document-of-buffer
+                #:document-form
+                #:document-form-equal
                 #:read-page-header-from-string
                 #:page-header-requires
                 #:page-header-body-start
                 #:page-header-read-only-p
-                #:eval-page-form)
+                #:eval-page-form
+)
   (:export
-   #:load-document
-   #:load-document-from-stream
+   #:%elements-contain-placeholders-p
+   #:%stream-to-string
+   #:%write-buffer-document-to-stream
+   #:*document-formats*
+   #:*file-formats*
    #:+document-file-type+
    #:+document-format-version+
-   #:*file-formats*
-   #:register-file-format
-   #:unregister-file-format
+   #:+document-read-only-header+
+   #:buffer-modified-p
+   #:buffer-text
+   #:call-with-atomic-output-file
+   #:document-file-p
+   #:document-format-for-path
+   #:document-format-for-type
+   #:document-format-label
+   #:document-modified-p
+   #:document-read-only
+   #:document-save
+   #:document-saveable-p
    #:file-format-for-path
-   #:document-file-p))
+   #:load-document
+   #:load-document-from-stream
+   #:make-tree-document
+   #:note-buffer-saved
+   #:read-page-forms
+   #:reader
+   #:document-format
+   #:document-format-p
+   #:document-format-name
+   #:document-format-types
+   #:document-format-mode
+   #:document-format-reader
+   #:document-format-writer
+   #:document-format-serializer
+   #:document-format-form-function
+   #:document-format-suggested-extension
+   #:document-format-package
+   #:document-format-description
+   #:register-document-format
+   #:register-file-format
+   #:tree-document
+   #:tree-document-comparable-form
+   #:tree-document-format
+   #:tree-document-format-p
+   #:tree-document-load
+   #:tree-document-modified-p
+   #:tree-document-note-saved
+   #:tree-document-path
+   #:tree-document-read-only-p
+   #:tree-document-save
+   #:tree-document-save-as
+   #:tree-document-saved-form
+   #:unregister-document-format
+   #:unregister-document-formats-for-package
+   #:unregister-file-format
+   #:write-buffer-to-stream
+   #:write-document-to-stream
+   #:writer
+   ))

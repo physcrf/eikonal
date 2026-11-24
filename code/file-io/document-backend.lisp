@@ -3,7 +3,7 @@
 ;;; 从 DOCUMENT-SESSION.LISP 拆出来，只是为了文件大小棘轮；它和 DOCUMENT-PATHNAME 是
 ;;; 同一层：命令层只问这些泛函数，不问具体 document 类。tree 一侧的方法在
 ;;; TREE-DOCUMENT.LISP，buffer 一侧的方法就在本文件末尾。
-(cl:in-package #:eikonal.base)
+(cl:in-package #:eikonal.file-io)
 
 ;;; ---------------------------------------------------------------------------
 ;;; 存储后端无关的 document 操作（UD2）

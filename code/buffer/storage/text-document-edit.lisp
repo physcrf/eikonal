@@ -12,7 +12,7 @@
 ;;;
 ;;; *TEXT-DOCUMENT-NODE-EDIT* 是内部开关：替换整行时要用**节点级**原语把一段节点
 ;;; 换掉，不能让它们又拐回文本路径（会无限递归）。
-(cl:in-package #:eikonal.base)
+(cl:in-package #:eikonal.buffer)
 
 (defvar *text-document-node-edit* nil
   "T 时 DOCUMENT-INSERT/-DELETE 直接走 SIMPLE-DOCUMENT 的整节点原语。

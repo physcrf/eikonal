@@ -143,9 +143,9 @@
                 (eikonal.editor.base:insert-document
                  buffer (eikonal.base:document-elements *block-page*))
                 nil)
-            (eikonal.base:document-page-incompatible (condition) condition))))
+            (eikonal.page:document-page-incompatible (condition) condition))))
     (check "把块页面插进 buffer 报 DOCUMENT-PAGE-INCOMPATIBLE"
-           (typep condition 'eikonal.base:document-page-incompatible)
+           (typep condition 'eikonal.page:document-page-incompatible)
            (format nil "~a" condition))
     (check "拒绝之后缓冲区一个节点都不多"
            (zerop (eikonal.document:document-node-count buffer))

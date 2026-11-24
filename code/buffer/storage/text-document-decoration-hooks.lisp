@@ -2,7 +2,7 @@
 ;;;
 ;;; TEXT-DOCUMENT-EDIT 在每次文本编辑前后调用这两个 generic；默认 no-op。
 ;;; TEXT-BUFFER 用 decorations 当 truth，在 TEXT-BUFFER-DECORATIONS.LISP 里给方法。
-(cl:in-package #:eikonal.base)
+(cl:in-package #:eikonal.buffer)
 
 (defgeneric capture-buffer-decorations (document)
   (:documentation "编辑前的装饰快照，供 MAP-BUFFER-DECORATIONS 使用。"))

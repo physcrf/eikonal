@@ -3,7 +3,7 @@
 ;;; text.editing 的单位移动在 document cursor 上要实现同一组 line / semi-line / item
 ;;; 语义，delete-table 才能算出「这次 C-k / 删行删到哪里」。
 ;;; 词/句/段单位还没接（GUI 的 M-f/C-右 走 WB1 的 word-motion，不经过这里）。
-(cl:in-package #:eikonal.base)
+(cl:in-package #:eikonal.buffer)
 
 (defmethod edit:buffer-boundary-error-p ((condition document-cursor-boundary-error))
   "document cursor 的边界错误，语义同旧 Cluffer 的 end/beginning-of-buffer。"
