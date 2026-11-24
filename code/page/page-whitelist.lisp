@@ -295,8 +295,8 @@ PROVIDER 缺省取符号所在的包（包名小写）；核心构造器传 `:co
 
 `LOAD-DOCUMENT-FROM-STREAM` 的最后一个形式走这里；顶层占位会在它外面包一页。"
   (let ((value (eval-page-form form)))
-    (if (typep value 'eikonal.base:document)
-        (values (eikonal.base:document-elements value) value)
+    (if (typep value 'document)
+        (values (document-elements value) value)
         (values (list value) nil))))
 
 ;;; ---------------------------------------------------------------------------
@@ -345,14 +345,14 @@ PROVIDER 缺省取符号所在的包（包名小写）；核心构造器传 `:co
                  (cond
                    ((stringp element))
                    ((eq element :line))
-                   ((eikonal.base:block-page-element-p element)
+                   ((block-page-element-p element)
                     (walk-elements (getf (rest element) :children)))
                    ((typep element 'eikonal.document:placeholder-object)
                     (add (eikonal.document:placeholder-provider element)))
                    (t
                     (dolist (provider
                              (page-form-providers
-                              (eikonal.base:document-value-form element)))
+                              (document-value-form element)))
                       (add provider)))))))
       (walk-elements elements))
     (sort providers #'string-lessp)))

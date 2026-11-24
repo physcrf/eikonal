@@ -3,7 +3,7 @@
 ;;; 这是 `.eikon` 唯一的读取实现：没有手写扫描器，也没有预扫描。真 reader 碰到
 ;;; 缺包时由 PLACEHOLDER.LISP 按需建空壳并重试；读完的每个形式交给
 ;;; EIKONAL.PAGE:EVAL-PAGE-FORM，未登记的操作符不执行。
-(cl:in-package #:eikonal.base)
+(cl:in-package #:eikonal.file-io)
 
 (defun %stream-to-string (stream)
   "把 STREAM 从头读到尾，原样保留换行。页面文件很小，整份读成字符串才能反复

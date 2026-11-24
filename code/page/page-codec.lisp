@@ -1,6 +1,6 @@
 ;;; 页面编解码：缓冲区 → 页面元素 → 可运行形式（.eikon 的写法一侧）。
 ;;; 文件格式表、DOCUMENT 类与缓冲区正文见 FILE-IO.LISP。
-(cl:in-package #:eikonal.base)
+(cl:in-package #:eikonal.page)
 
 ;;; ---------------------------------------------------------------------------
 ;;; 缓冲区 → 页面元素
@@ -229,7 +229,7 @@ MAKE-BLOCK-PAGE 构造，其余是对象，交给 DOCUMENT-VALUE-FORM。"
   (cond ((stringp element) element)
         ((eq element :line) element)
         ((block-page-element-p element)
-         `(eikonal.base:make-block-page
+         `(make-block-page
            ,(getf (rest element) :kind)
            (list ,@(mapcar #'element-form (getf (rest element) :children)))
            :attributes ,(document-value-form (getf (rest element) :attributes))))
@@ -253,7 +253,7 @@ DOCUMENT 是一串文档元素（DOCUMENT-OF-BUFFER 的返回值）。写进文�
 (eval-when (:load-toplevel :execute)
   (eikonal.page:define-page-operator 'document :provider :core
                                      :documentation "造一个页面。")
-  (eikonal.page:define-page-operator 'eikonal.base:make-block-page :provider :core
+  (eikonal.page:define-page-operator 'make-block-page :provider :core
                                      :documentation "造一个块页面元素。")
   (eikonal.page:define-page-operator 'eikonal.document:make-text-run :provider :core
                                      :documentation "造一段文本 run。")

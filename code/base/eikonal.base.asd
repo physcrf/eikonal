@@ -5,13 +5,13 @@
                "eikonal.buffer"
                "eikonal.mode"
                "eikonal.file-io"
+               "eikonal.page"
                ;; The node/position/annotation/fragment protocol.
                "eikonal.document")
   :serial t
   :components ((:file "packages")
                ;; EF1：页面操作符白名单与解释器。放在文件 IO 之前，CORE 的构造器
                ;; 在 FILE-IO-PAGE 里登记时需要它。
-               (:file "page-whitelist")
                ;; UD2: backend-independent document operations (size-ratchet split).
                (:file "document-backend")
                ;; 定义来源：模式/扩展的注册表要记「这个定义从哪来」。
@@ -39,6 +39,7 @@
                ;; TEXT-DOCUMENT.LISP）。与 DOCUMENT-ADAPTER 并列，不依赖 buffer；
                ;; 行索引与 (行,列) 换算在它自己身上。
                (:file "text-document")
+               (:file "document-page-compat")
                ;; DI1：严格模式下的行索引检查（结构检查在 eikonal.document）。
                (:file "document-invariants")
                ;; 含行内对象的行：节点级重建的插入/删除（对象不丢）。
@@ -78,14 +79,9 @@
                (:file "object")
                ;; 文件的读与写：正文怎么取、改没改，以及页面（:DOCUMENT）的编解码。
                (:file "file-io")
-               (:file "file-io-page")
                ;; UD2: page elements <-> nodes, one mapping (size-ratchet split).
-               (:file "file-io-page-codec")
                ;; EF1：页头与缺包空壳。页头在 FILE-IO-PAGE 之后：写入端要问
                ;; DOCUMENT-FORM；缺包读取在 FILE-IO-READ 之前。
-               (:file "page-header")
-               (:file "placeholder")
-               (:file "file-io-read")
                (:file "file-io-write")
                ;; 通用 tree document + 文件格式注册表。具体格式（.eikon）由
                ;; eikonal.eikon 包注册；核心不引用任何格式类。

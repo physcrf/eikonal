@@ -66,7 +66,7 @@ core 里仍然有具体插件的知识，不只是 math：
 | [faces.lisp](../code/theme/faces.lisp#L408-L410) | `help-title` 继承 `markdown-heading` | face |
 | [faces.lisp](../code/theme/faces.lisp#L412-L416) | `link` face 在 core | face |
 | [faces.lisp](../code/theme/faces.lisp#L474-L510) | `markdown-*` / `formula` face 在 core | face |
-| [page-whitelist.lisp](../code/base/page-whitelist.lisp) | 页面操作符白名单与解释器 | 文件 |
+| [page-whitelist.lisp](../code/page/page-whitelist.lisp) | 页面操作符白名单与解释器 | 文件 |
 
 另外，迁移前 `eikonal.api` / `eikonal.document` 还导出 `math-formula-object`、
 `image-object`（[api/packages.lisp](../code/api/packages.lisp#L195)、
@@ -560,7 +560,7 @@ eikon 的 kind 撤登记、`document-node-capability` 里硬编码的 `:link` / 
 **改动**
 
 - EF1 删除手写扫描器与 `register-legacy-constructor` 数据表；读取只保留真 CL
-  reader + 按需空壳包（[placeholder.lisp](../code/base/placeholder.lisp)）。
+  reader + 按需空壳包（[placeholder.lisp](../code/page/placeholder.lisp)）。
 - 缺包/运行时失败统一成 `placeholder-object`；页头
   `;;; eikonal-requires:` 声明 provider，未声明/未加载时不执行构造器。
 - `eikonal.document:make-link` 兼容入口已删（旧 `.eik` 后缀也已退役）；写盘只写
@@ -776,11 +776,11 @@ find-platform-provider
 - 解析：[markdown-nodes.lisp](../../eikonal.markdown/markdown-nodes.lisp)、
   [message-node.lisp](../code/chat/message-node.lisp)。
 - 文件：[file-io.lisp](../code/base/file-io.lisp)、
-  [file-io-page.lisp](../code/base/file-io-page.lisp)、
-  [page-header.lisp](../code/base/page-header.lisp)、
-  [page-whitelist.lisp](../code/base/page-whitelist.lisp)、
-  [placeholder.lisp](../code/base/placeholder.lisp)、
-  [file-io-read.lisp](../code/base/file-io-read.lisp)、
+  [file-io-page.lisp](../code/page/page-codec.lisp)、
+  [page-header.lisp](../code/page/page-header.lisp)、
+  [page-whitelist.lisp](../code/page/page-whitelist.lisp)、
+  [placeholder.lisp](../code/page/placeholder.lisp)、
+  [file-io-read.lisp](../code/file-io/read.lisp)、
   [file-io-write.lisp](../code/base/file-io-write.lisp)。
 - 包与生命周期：[registry.lisp](../code/package/registry.lisp)、
   [package-system.md](package-system.md)。

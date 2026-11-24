@@ -3,7 +3,7 @@
 ;;; 这一节从 FILE-IO-PAGE.LISP 拆出来，只是为了文件大小棘轮；语义与那里同属页面
 ;;; codec。CL 里函数调用在运行时解析，所以 FRAGMENT-DOCUMENT-ELEMENTS 在另一个文件里
 ;;; 引用这里的 DOCUMENT-NODE-PAGE-ELEMENTS 没有问题。
-(cl:in-package #:eikonal.base)
+(cl:in-package #:eikonal.page)
 
 ;;; ---------------------------------------------------------------------------
 ;;; UD2：页面元素 ↔ 节点的规范映射
@@ -46,10 +46,7 @@
 装不下的页面，而不是让界面在插入时才报一句没有恢复项的错。")
   (:method ((document t))
     (declare (ignore document))
-    t)
-  (:method ((document text-document))
-    (declare (ignore document))
-    nil))
+    t))
 
 (defun page-elements-with-blocks-p (elements)
   "ELEMENTS 里有块页面元素吗？（只看顶层；嵌套块由外层的块带着。）"
