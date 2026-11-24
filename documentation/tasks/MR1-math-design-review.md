@@ -432,6 +432,15 @@ atom-caret-start-p、completion-*）移进嵌套的 `FORMULA-INPUT-CONTEXT`；ed
 - 这五个函数仍在包内，旧调用可按需使用；只是不再承诺为公共 API。
 - P1.6 的完整目标（internal 包、~40 个真正集成符号）仍未完成。
 
+### 9.12 P2：公式解析显式传 document（2026-11-24，commit `73c1d4c`）
+
+`FORMULA-EDIT-STATE-FORMULA` / `-NODE-OBJECT` 增加可选 `DOCUMENT`；command-table
+override 直接传 `(API:SESSION-DOCUMENT SESSION)`，删掉为打断
+`CURRENT-DOCUMENT-SESSION → focus target → override` 递归而绑定的
+`*FORMULA-EDIT-DOCUMENT*`。动态变量保留给真正 headless 的调用。
+
+验证：`make test` 18 个脚本全绿，typesetting 665/665。
+
 仍未做的 P2：错误处理条件化、全局状态收敛、测试路径去硬编码、README 计数
 （`eikonal.math/README.md` 仍写 639）、版本单一来源、拆文件——多数要碰仍在
 未提交状态的文件。
