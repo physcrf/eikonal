@@ -226,58 +226,100 @@ draws it, or NIL for an empty box."
       (funcall function stream x y ascent))))
 
 ;;; ---------------------------------------------------------------------------
-;;; Foreign objects as placeholders
+;;; Placeholder objects
 ;;; ---------------------------------------------------------------------------
 ;;;
-;;; A page element whose package was not loaded when the file was read.  It is
-;;; not an image, a formula or a link: the editor only knows the original form's
-;;; text, so it draws a labelled placeholder and keeps the data untouched; saving
-;;; writes the original form back verbatim (see FILE-IO.LISP and
-;;; documentation/archive/2026-11-archive-docs.tar.gz).
+;;; A page element that could not be read or run: a missing provider, an
+;;; unregistered operator, or a constructor that signalled.  The editor keeps
+;;; the original form as data; an inline subexpression draws a small `?`, a
+;;; whole/top-level failure draws its source.  Saving writes the source back
+;;; (see FILE-IO.LISP, EF1 §3.4).
+
+(defun placeholder-label (object)
+  "What to draw for a PLACEHOLDER-OBJECT: `?` inline, source for whole forms."
+  (case (eikonal.document:placeholder-object-display object)
+    (:glyph "?")
+    (t (or (eikonal.document:placeholder-object-source object)
+           (format nil "[placeholder: ~a]"
+                   (eikonal.document:placeholder-object-name object))))))
 
 (defun foreign-object-label (object)
-  "The placeholder text of a FOREIGN-OBJECT: `[missing: <name>]`."
-  (format nil "[missing: ~a]" (eikonal.document:foreign-object-name object)))
+  "Retired name for PLACEHOLDER-LABEL; kept for callers that still ask."
+  (placeholder-label object))
 
-(defmethod inline-object-p ((object eikonal.document:foreign-object))
+(defmethod inline-object-p ((object eikonal.document:placeholder-object))
   t)
 
-(defmethod inline-object-metrics ((object eikonal.document:foreign-object) stream)
-  (text-render-metrics (foreign-object-label object)
-                       stream
-                       (eikonal.clim:medium-text-style stream)))
+(defmethod inline-object-metrics ((object eikonal.document:placeholder-object) stream)
+  (if (eq (eikonal.document:placeholder-object-display object) :glyph)
+      (text-render-metrics (placeholder-label object)
+                           stream
+                           (eikonal.clim:medium-text-style stream))
+      ;; 整段失败按源码画：宽度给一个上限，长表达式不把行撑破。
+      (let* ((style (eikonal.clim:medium-text-style stream))
+             (label (placeholder-label object))
+             (width (eikonal.clim:stream-string-width stream label :text-style style)))
+        (values (min width 420) 12 4))))
 
-(defmethod inline-object-presentation-type ((object eikonal.document:foreign-object))
+(defmethod inline-object-presentation-type ((object eikonal.document:placeholder-object))
   (eikonal.clim:presentation-type-of object))
 
 (defun foreign-object-ink ()
-  "缺包/未知对象的占位墨色：走 `error` face，主题没给就退回红色。
-
-之前这里直接写 `+RED+`，于是换主题时这个占位是唯一不跟色的错误提示（见
-documentation/theme.md §5.3）。"
+  "缺包/未知对象的占位墨色：走 `error` face，主题没给就退回红色。"
   (or (ignore-errors (theme:face-ink :error :foreground nil))
       eikonal.clim:+red+))
 
-(defmethod draw-inline-object ((object eikonal.document:foreign-object) stream
+(defun placeholder-ink ()
+  "Placeholder ink; the retired FOREIGN-OBJECT-INK name forwards here."
+  (foreign-object-ink))
+
+(defmethod draw-inline-object ((object eikonal.document:placeholder-object) stream
                                x y ascent)
   (declare (ignore ascent))
-  (let* ((label (foreign-object-label object))
-         (ink (foreign-object-ink))
+  (let* ((display (eikonal.document:placeholder-object-display object))
+         (label (placeholder-label object))
+         (ink (placeholder-ink))
          (style (eikonal.clim:medium-text-style stream)))
-    (eikonal.clim:draw-text* stream label x y
-                             :ink ink
-                             :text-style style)
-    (eikonal.clim:draw-rectangle* stream x (- y 2)
-                                  (+ x (eikonal.clim:stream-string-width
-                                        stream label :text-style style))
-                                  (+ y 4)
-                                  :filled nil :ink ink))
-  object)
+    (if (eq display :glyph)
+        (progn
+          (eikonal.clim:draw-text* stream label x y :ink ink :text-style style)
+          (eikonal.clim:draw-rectangle* stream x (- y 2)
+                                        (+ x (max 8 (eikonal.clim:stream-string-width
+                                                     stream label :text-style style)))
+                                        (+ y 4)
+                                        :filled nil :ink ink))
+        (let* ((width (min (eikonal.clim:stream-string-width
+                            stream label :text-style style)
+                           420)))
+          (eikonal.clim:draw-rectangle* stream x (- y 10)
+                                        (+ x width 4) (+ y 6)
+                                        :filled nil :ink ink)
+          (eikonal.clim:draw-text* stream label (+ x 2) (- y 1)
+                                   :ink ink :text-style style
+                                   :end (min (length label) 120))))
+    object))
 
 (defmethod insert-document-object (buffer cursor
-                                   (object eikonal.document:foreign-object))
-  "Put a FOREIGN-OBJECT into BUFFER as one inline-object node; it stays data."
+                                   (object eikonal.document:placeholder-object))
+  "Put a PLACEHOLDER-OBJECT into BUFFER as one inline-object node; it stays data."
   (base:insert-nodes-at-cursor
    buffer cursor
    (list (eikonal.document:make-inline-object object)))
   :object)
+
+;;; ---------------------------------------------------------------------------
+;;; CLIM constructors as core page operators
+;;; ---------------------------------------------------------------------------
+;;;
+;;; CLIM objects embedded in a document (a formula's :INK, a rich-text
+;;; :TEXT-STYLE) have MAKE-LOAD-FORM methods that return CLIM constructors.
+;;; They are part of the editor runtime, not a page provider a header can load,
+;;; so the whitelist registers them as :CORE here (EF1 §3.3/§3.6).
+
+(eval-when (:load-toplevel :execute)
+  (eikonal.page:define-page-operator 'eikonal.clim.internals::make-named-color
+                                     :provider :core
+                                     :documentation "CLIM 的命名颜色。")
+  (eikonal.page:define-page-operator 'eikonal.clim:make-text-style
+                                     :provider :core
+                                     :documentation "CLIM 的文本样式。"))

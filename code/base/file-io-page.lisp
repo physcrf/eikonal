@@ -156,7 +156,7 @@ DOCUMENT-FORM，把对象变成可运行的形式）。同一份正文只有一�
   ((%source :initarg :source :reader literal-form-source))
   (:documentation
    "A form written exactly as SOURCE.  DOCUMENT-VALUE-FORM answers one for a
-FOREIGN-OBJECT; PRINT-OBJECT writes the original bytes, not a constructor."))
+PLACEHOLDER-OBJECT; PRINT-OBJECT writes the original bytes, not a constructor."))
 
 (defmethod print-object ((form literal-form) stream)
   ;; 直接写原文：空白、换行、注释、参数顺序都保持载入时那样。
@@ -165,15 +165,35 @@ FOREIGN-OBJECT; PRINT-OBJECT writes the original bytes, not a constructor."))
 (defun make-literal-form (source)
   (make-instance 'literal-form :source source))
 
+(defun document-form-equal (left right)
+  "比较两个页面形式；LITERAL-FORM（占位源码）按 SOURCE 字符串比较。
+
+普通 `EQUAL` 对 LITERAL-FORM 是 EQ，于是同一页保存两次会被当成「改过」。这个比较只
+用在「改没改」与测试上；写盘仍然逐字写 SOURCE。"
+  (cond
+    ((and (typep left 'literal-form) (typep right 'literal-form))
+     (string= (literal-form-source left) (literal-form-source right)))
+    ((or (typep left 'literal-form) (typep right 'literal-form))
+     nil)
+    ((and (consp left) (consp right))
+     (and (document-form-equal (car left) (car right))
+          (document-form-equal (cdr left) (cdr right))))
+    ((and (vectorp left) (vectorp right))
+     (and (= (length left) (length right))
+          (loop for a across left
+                for b across right
+                always (document-form-equal a b))))
+    (t (equal left right))))
+
 (defun document-value-form (value)
   "一个值 → 可运行的形式：自求值的普通数据原样，别的普通数据加引号，缺包占位原样
 写回，其余问 MAKE-LOAD-FORM。
 
 富文本的属性值、公式的 :INK 都走这里。没有方法的类报错时点它的名（那样扩展才知道该
 给谁写方法）。"
-  (cond ((typep value 'eikonal.document:foreign-object)
-         ;; 缺包对象保存时逐字写回原始形式（见 MISSING-OBJECT-PLACEHOLDER.md）。
-         (make-literal-form (eikonal.document:foreign-object-source value)))
+  (cond ((typep value 'eikonal.document:placeholder-object)
+         ;; 占位对象保存时逐字写回原始形式（EF1 §3.5）。
+         (make-literal-form (eikonal.document:placeholder-object-source value)))
         ((document-self-evaluating-p value) value)
         ((document-plain-value-p value) `(quote ,value))
         (t
@@ -221,3 +241,25 @@ MAKE-BLOCK-PAGE 构造，其余是对象，交给 DOCUMENT-VALUE-FORM。"
 DOCUMENT 是一串文档元素（DOCUMENT-OF-BUFFER 的返回值）。写进文件的是它，比「改没改」
 用的也是它 —— 所以「同一份正文 → 同一个形式」这件事由它保证。"
   (cons 'document (mapcar #'element-form document)))
+
+;;; ---------------------------------------------------------------------------
+;;; Core page operators (EF1 §3.6)
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 核心构造器登记成页面操作符；扩展包（rich-text / math / link / image /
+;;; eikon）在各自加载时登记自己的构造器。登记发生在加载期，缺注册时读页面走占位，
+;;; 不会把未登记的函数执行掉。
+
+(eval-when (:load-toplevel :execute)
+  (eikonal.page:define-page-operator 'document :provider :core
+                                     :documentation "造一个页面。")
+  (eikonal.page:define-page-operator 'eikonal.base:make-block-page :provider :core
+                                     :documentation "造一个块页面元素。")
+  (eikonal.page:define-page-operator 'eikonal.document:make-text-run :provider :core
+                                     :documentation "造一段文本 run。")
+  (eikonal.page:define-page-operator 'eikonal.document:make-line-break :provider :core
+                                     :documentation "造一个换行。")
+  (eikonal.page:define-page-operator 'eikonal.document:make-inline-object :provider :core
+                                     :documentation "把一个对象包成行内对象。")
+  (eikonal.page:define-page-operator 'eikonal.document:make-block :provider :core
+                                     :documentation "造一个块节点。"))

@@ -5,6 +5,22 @@
 
 ## 未发布
 
+- **EF1：`.eikon` 格式 v1**（2026-11-24，用户：「完成tasks里面的任务」）：读取只保留
+  真 CL reader，删掉手写扫描器与 `*legacy-constructors*`；文件头强制
+  `;;; eikonal-version: 1` 与 `;;; eikonal-requires:`；页面操作符必须用
+  `define-page-operator` 登记（核心 + rich-text/math/link/image/eikon/latex/pdf），
+  未登记调用**不求值参数**、直接变占位。缺 provider / 未登记操作符 / 运行时失败统一成
+  `placeholder-object`（行内 `?`、整段源码；纯文本投影与保存写回源码），页面仍打开但
+  默认只读；缺包符号由 `eikonal.placeholder` 按需建空壳、读完即删，不再有
+  `eikonal.foreign` 的 `ph-N` 符号。写端共用 `write-page-header`，从内容推导
+  `requires`，未登记操作符在写盘时报错。`eikonal.document:make-link` 兼容入口与
+  `foreign-object` 的 `:FOREIGN` 语义退役（保留子类供 typep）；API 分层 v31，
+  新增 `define-page-operator` / `page-operator-p` / `placeholder-provider`。
+  `check-eikon-format` 39、`check-eikon-mode` 85、`check-eikon-surface` 24、
+  link 全套、image 44、math objects 70、latex 235、`check-eikon-cross` 11、
+  quick 门禁与 `make docs` 全绿。见
+  [archive/2026-11-EF1-eikon-format-v1.md](documentation/archive/2026-11-EF1-eikon-format-v1.md)。
+
 - **数学输入语义收口 + 事务/刷新修复**（2026-11-24，用户：「提交推送所有改动，并对齐
   文档防止漂移和腐化」）：`\` 和 `/` 改为普通字面字符（`a/b` 不再是分数，分数入口
   统一为 `M-f`），重音模板暂关（`hat`/`bar` 等按普通标识符），新增 `M-t` 2×2 表格

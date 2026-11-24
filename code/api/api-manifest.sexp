@@ -360,7 +360,10 @@
   api-stability
   api-stable-p
   api-symbols
-    eval-form
+  eval-form
+  define-page-operator
+  page-operator-p
+  placeholder-provider
   eval-string
   eval-batch
   eval-result-plist
@@ -387,6 +390,6 @@
   eval-request
   make-eval-request
   eval-in-child
-    buffer-character-offset
+  buffer-character-offset
   mode-symbol-at-point
   ))

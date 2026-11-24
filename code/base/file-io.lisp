@@ -1,5 +1,5 @@
 ;;; 2026-11-02 LF1：本文件是拆分后的入口；页面编解码见 FILE-IO-PAGE.LISP，
-;;; 顶层形式扫描与缺包占位见 FILE-IO-SCAN.LISP / FILE-IO-FOREIGN.LISP，
+;;; 页头/白名单/缺包占位见 PAGE-HEADER.LISP / PAGE-WHITELIST.LISP / PLACEHOLDER.LISP，
 ;;; 读与写见 FILE-IO-READ.LISP / FILE-IO-WRITE.LISP。
 ;;; 文件的读与写：把缓冲区的正文写进流、从流里读回来。两种外部表示 ——
 ;;;
@@ -45,11 +45,8 @@
 核心不注册任何具体后缀：`.eikon` 由 `eikonal.eikon` 包登记。这个变量只给
 「新文件建议什么名字」用，不参与分派。")
 
-(defparameter +document-format-version+ 3
-  "页面 codec 现在写出的格式版本；读侧拒绝比它更新的版本，见 CHECK-DOCUMENT-VERSION。
-
-版本 2 加了块元素（`MAKE-BLOCK-PAGE`）；版本 3 是 `.eikon` 的页面语义（嵌入文档等），
-v1/v2 旧页面仍然照读。")
+(defparameter +document-format-version+ 1
+  "页面格式版本：EF1 的 v1（真 reader + 页头 + 白名单 + 占位）。")
 
 (defvar *file-formats* '()
   "后缀（不带点，小写）→ 外部表示。
@@ -161,8 +158,8 @@ UTF-8 纯文本，没登记的后缀也按纯文本。扩展可以 `REGISTER-FIL
 **为什么是比出来的、不是每键置位的一个标志**：编辑器里的改动不止命令那一条路（REPL、
 扩展、以后的 undo 都会直接动缓冲区），逐个入口去置位一定会漏；比一次是纯函数，好审计，
 代价只在问的时候付（一个回合问一次）。"
-  (not (equal (document-form (document-of-buffer buffer))
-              (buffer-saved-document buffer))))
+  (not (document-form-equal (document-form (document-of-buffer buffer))
+                            (buffer-saved-document buffer))))
 
 (defun note-buffer-saved (buffer)
   "把 BUFFER 记成「盘上那份就是现在这份」：快照换成现在的页面形式。

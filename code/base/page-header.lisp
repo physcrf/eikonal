@@ -1,0 +1,141 @@
+;;; `.eikon` 文件头：版本、provider 声明与只读标志。
+;;;
+;;; 头部是页面的一部分，不是可选的注释：
+;;;
+;;;   ;;; eikonal-version: 1
+;;;   ;;; eikonal-requires: eikonal.math eikonal.link
+;;;   ;;; eikonal-read-only: nil
+;;;
+;;; 没有头部、版本不是 1、或缺 eikonal-requires 都不算页面（EF1 §3.1）。
+;;; 写入端从内容推导 requires（见 COLLECT-PAGE-PROVIDERS），所以两处共用这一个文件。
+(cl:in-package #:eikonal.page)
+
+(defparameter +page-format-version+ 1
+  "`.eikon` 页面格式的当前版本；v1 不保留任何 legacy 读取分支。")
+
+(defstruct (page-header (:constructor make-page-header
+                                      (&key version requires read-only-p body-start)))
+  version
+  (requires '())
+  (read-only-p nil)
+  body-start)
+
+(defun %header-line-p (line)
+  "LINE 是不是页头注释行（以三个分号开头）。"
+  (and (>= (length line) 3)
+       (string= ";;;" line :end1 3 :end2 3)))
+
+(defun %parse-header-line (line)
+  "把 `;;; key: value` 拆成 (values 小写 key value)，不成 key/value 就给 NIL。"
+  (let* ((text (subseq line 3))
+         (colon (position #\: text)))
+    (when colon
+      (values (string-downcase (string-trim '(#\Space #\Tab)
+                                            (subseq text 0 colon)))
+              (string-trim '(#\Space #\Tab)
+                           (subseq text (1+ colon)))))))
+
+(defun %parse-read-only (text)
+  "头部的布尔值；读不懂就 warning 并按 NIL。"
+  (cond ((member text '("t" "true" "yes" "1") :test #'string-equal) t)
+        ((member text '("nil" "false" "no" "0") :test #'string-equal) nil)
+        (t (warn "eikonal-read-only 的值 ~s 读不懂，按 NIL 处理。" text)
+           nil)))
+
+(defun read-page-header (stream)
+  "读 STREAM 开头连续的 `;;;` 头部，返回 PAGE-HEADER；失败时发页面错误。
+
+读之前记下文件位置，返回时把流复位到页面正文起点（HEADER 的 BODY-START），
+这样调用者可以接着读形式。头部结束的标志是第一个非 `;;;` 行；允许 UTF-8 BOM。
+"
+  (let ((start (file-position stream))
+        (success-p nil))
+    (unless start
+      (error 'page-header-missing :form "这个流不支持 FILE-POSITION，无法定位页面正文。"))
+    (unwind-protect
+         (progn
+           (file-position stream start)
+           (let ((version nil)
+                 (version-seen-p nil)
+                 (requires nil)
+                 (requires-seen-p nil)
+                 (read-only-p nil)
+                 (lines '())
+                 (body-start nil))
+             (loop
+               (let ((line-start (file-position stream)))
+                 (multiple-value-bind (line missing-newline-p)
+                     (read-line stream nil nil)
+                   (declare (ignore missing-newline-p))
+                   (cond
+                     ((null line)
+                      (setf body-start (file-position stream))
+                      (return))
+                     ((and (null lines) (plusp (length line))
+                           (char= (char line 0) #\uFEFF))
+                      ;; BOM 只在第一行开头出现一次；去掉后重新判断是不是头部。
+                      (let ((clean (subseq line 1)))
+                        (if (%header-line-p clean)
+                            (push clean lines)
+                            (progn (setf body-start line-start) (return)))))
+                     ((%header-line-p line)
+                      (push line lines))
+                     (t
+                      (setf body-start line-start)
+                      (return))))))
+             (when (null lines)
+               (error 'page-header-missing :form "文件开头没有 ;;; 页头。"))
+             (dolist (line (nreverse lines))
+               (multiple-value-bind (key value) (%parse-header-line line)
+                 (cond
+                   ((null key)
+                    (warn "页头行读不懂，忽略：~s" line))
+                   ((string= key "eikonal-version")
+                    (setf version-seen-p t
+                          version (ignore-errors (parse-integer value))))
+                   ((string= key "eikonal-requires")
+                    (setf requires-seen-p t
+                          requires (if (zerop (length value))
+                                       '()
+                                       (uiop:split-string value
+                                                          :separator '(#\Space #\Tab)))))
+                   ((string= key "eikonal-read-only")
+                    (setf read-only-p (%parse-read-only value)))
+                   (t
+                    (warn "未知的页头键 ~s，忽略。" key)))))
+             (unless version-seen-p
+               (error 'page-header-missing
+                      :form "页头缺少 ;;; eikonal-version: 1。"))
+             (unless requires-seen-p
+               (error 'page-header-missing
+                      :form "页头缺少 ;;; eikonal-requires:（可以是空行）。"))
+             (unless (eql version +page-format-version+)
+               (error 'page-version-unsupported :version version))
+             (let ((header (make-page-header
+                            :version version
+                            :requires (mapcar #'string-downcase requires)
+                            :read-only-p read-only-p
+                            :body-start (or body-start (file-position stream)))))
+               (file-position stream (page-header-body-start header))
+               (setf success-p t)
+               header)))
+      ;; 出错时复位，调用者才能从开头重新读；成功时停在正文起点。
+      (unless success-p
+        (ignore-errors (file-position stream start))))))
+
+(defun read-page-header-from-string (string)
+  "STRING 的开头读 PAGE-HEADER；正文起点以 BODY-START 为准。"
+  (with-input-from-string (stream string)
+    (read-page-header stream)))
+
+(defun write-page-header (stream &key elements requires read-only-p)
+  "把 v1 页头写进 STREAM。
+
+ELEMENTS 是页面元素序列，用来推导 `eikonal-requires`；也可以直接给 REQUIRES
+（小写字符串表）。头部只写版本与声明，说明性注释由调用者自己写。"
+  (let ((requires (or requires (collect-page-providers elements))))
+    (format stream ";;; eikonal-version: ~d~%" +page-format-version+)
+    (format stream ";;; eikonal-requires: ~{~a~^ ~}~%" requires)
+    (when read-only-p
+      (format stream ";;; eikonal-read-only: t~%"))
+    (values)))

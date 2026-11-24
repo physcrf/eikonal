@@ -275,9 +275,11 @@ kind 由对应包在加载时登记。
 - **纯文本**（UTF-8）：退化 document（text-run + line-break），写出去就是正文本身。
 - **Markdown**：`markdown-mode` 的 codec；树文档 + raw span，未编辑区域逐字节保留
   （[UD1](archive/2026-11-UD1-unified-document.md)）。
-- **文档页面**：`.eikon`（v3）。一个页面写成**可运行的 Lisp 形式**，载入即执行：
+- **文档页面**：`.eikon`（v1，EF1）。一个页面是带页头的 Lisp 形式：
 
 ```lisp
+;;; eikonal-version: 1
+;;; eikonal-requires: eikonal.math
 (eikonal.base:document
   "第一行"
   :line
@@ -285,8 +287,10 @@ kind 由对应包在加载时登记。
 ```
 
 元素是字符串、`:line`、块与对象；对象写成自己的构造函数名加参数，由 CL 标准的
-`make-load-form` 给出。页面从 document 的节点 + 注解序列化，纯文本是退化 document；
-旧 `.eik` 后缀已退役（2026-11-14），按普通纯文本打开。因为打开页面等于执行 Lisp，只应打开信得过的文件。
+`make-load-form` 给出，并且构造器必须在页面白名单里登记。读页面只在白名单内解释，
+缺 provider / 未登记 / 运行时失败都变 `placeholder-object`，不执行任意代码；写端从
+内容推导 `requires`。页面从 document 的节点 + 注解序列化，纯文本是退化 document；
+旧 `.eik` 后缀已退役（2026-11-14），按普通纯文本打开。
 
 ### 3.6 聊天
 

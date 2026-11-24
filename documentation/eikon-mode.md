@@ -14,14 +14,14 @@
 `.eikon` 与 `.md` 是同一套 document 模型的两种 codec，不是两套模型；差异在
 mode / capabilities / view。
 
-## 1. 页面格式
+## 1. 页面格式（v1，EF1）
 
-`.eikon` 是**可执行页面**：读它就是跑它，与打开 `.lisp` 一样只该打开信得过的文件。
-文件头：
+`.eikon` 是**页面**，不是任意可执行文件：只有登记过的页面操作符会运行。文件以页头
+开始，页头声明版本与 provider：
 
 ```lisp
-;;; eikonal-version: 3
-;;; eikonal 文档（.eikon）：一个页面。
+;;; eikonal-version: 1
+;;; eikonal-requires: eikonal.image eikonal.link eikonal.math
 (eikonal.base:document
   "text"
   :line
@@ -32,17 +32,20 @@ mode / capabilities / view。
   (eikonal.base:make-block-page :heading (list "Title") :attributes (:level 1)))
 ```
 
-- 读：`read` + `eval` 页面 → 元素 → document 节点；缺包构造落 `foreign-object`；
-- 写：节点 → 页面元素 → 可运行形式；对象用标准 `make-load-form`；
+- 读：真 CL reader 逐形式读（缺包时按需建空壳、读完即删）→ 白名单解释
+  `eval-page-form`；未登记操作符不执行，参数也不求值；
+- 缺 provider / 未登记操作符 / 运行时失败 → `placeholder-object`：行内显示 `?`，
+  整段显示源码，纯文本投影与保存写回源码；页面默认只读；
+- 写：节点 → 页面元素 → 可运行形式；页头 `eikonal-requires` 从内容推导，
+  遇到未登记操作符在写盘时报错；对象用标准 `make-load-form`；
 - 块：`:block` 页面元素，block kind/children/attrs 在节点上；
-- 版本：v3 只新增对象/嵌入语义；v1 / v2 页面照读；
-- 只读：`;;; eikonal-read-only: t` 进 session 的只读门，不靠 mode 能力猜测；
-  `C-x C-q` 同时翻 session 与 tree document 的只读标志（打开时只读的页面可以解除）；
+- 版本：只认 `eikonal-version: 1`；没有页头、缺 `eikonal-requires` 或版本不是 1 都拒绝。
+  不保留更早的 v1/v2/v3 分支，也没有迁移命令；
+- 只读：`;;; eikonal-read-only: t` 进 session 的只读门；页面里出现占位时也默认只读；
 - 原子写：同目录临时文件 + rename，保留权限位与符号链接；写失败旧文件不动。
 
 **旧 `.eik` 后缀已于 2026-11-14 退役**：不再登记为文档格式，不再有只读 legacy 分支。
 旧文件按普通纯文本打开；要恢复对象结构，把文件改名为 `.eikon` 再打开（不自动改名）。
-`.eik` 的旧页面内容（v1/v2）仍可按 `.eikon` 读，版本兼容不受后缀影响。
 
 ## 2. 注册与分派
 
@@ -132,16 +135,15 @@ region 底色 + 焦点框，看得出来「这里在打数学」。进去之后�
 
 - 内容真相是 tree document；保存后更新路径与落盘页面快照；
 - 「改没改」比较页面形式，不是字符串；
-- 只读来源两档：页面 header（`tree-document-read-only-p`）、文件权限（`chmod -w`）；
-  包缺失不置只读，构造 `foreign-object` 占位（见 §「读」）。
+- 只读来源三档：页面 header（`tree-document-read-only-p`）、文件权限（`chmod -w`）、
+  页面里出现占位（缺 provider / 未登记操作符 / 运行时失败；见 §1）。
 - 另存成功后清只读 header，用户可以继续编辑；
 - 旧 `.eik` 不再进入这套分派。
 
 ## 7. 验证
 
 - `eikonal.eikon`：`check-eikon-format` / `check-eikon-mode` / `check-eikon-surface`；
-- 核心：`check-document-page` / `check-file-io` / `check-foreign-objects` /
-  `check-main-surface`；
+- 核心：`check-file-io` / `check-eikon-cross` / `check-api-surface`；
 - 退役：`.eik` 不再有注册格式、不是 document 文件、不自动进 `eikon-mode`；
 - 审计以脚本输出为准，数字不写死在这里。
 

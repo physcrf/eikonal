@@ -8,6 +8,9 @@
                ;; 条件：EIKONAL.ERROR 是各层错误的共同祖先，DOCUMENT-SESSION 里的
                ;; DOCUMENT-OPERATION-NOT-ALLOWED 要继承它，所以排在前面。
                (:file "conditions")
+               ;; EF1：页面操作符白名单与解释器。放在文件 IO 之前，CORE 的构造器
+               ;; 在 FILE-IO-PAGE 里登记时需要它。
+               (:file "page-whitelist")
                (:file "buffer")
                ;; UD2: backend-independent document operations (size-ratchet split).
                (:file "document-backend")
@@ -87,8 +90,10 @@
                (:file "file-io-page")
                ;; UD2: page elements <-> nodes, one mapping (size-ratchet split).
                (:file "file-io-page-codec")
-               (:file "file-io-scan")
-               (:file "file-io-foreign")
+               ;; EF1：页头与缺包空壳。页头在 FILE-IO-PAGE 之后：写入端要问
+               ;; DOCUMENT-FORM；缺包读取在 FILE-IO-READ 之前。
+               (:file "page-header")
+               (:file "placeholder")
                (:file "file-io-read")
                (:file "file-io-write")
                ;; 通用 tree document + 文件格式注册表。具体格式（.eikon）由

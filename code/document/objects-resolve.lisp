@@ -79,35 +79,22 @@ placeholder label.  NODE-PLAIN-TEXT uses it for inline-object nodes.")
     (declare (ignore object))
     ""))
 
-(defmethod document-object-plain-text ((object foreign-object))
-  (format nil "[missing: ~a]" (foreign-object-name object)))
+(defmethod document-object-plain-text ((object placeholder-object))
+  "The plain-text projection of a placeholder is the source form (EF1 §3.4)."
+  (or (placeholder-object-source object)
+      (format nil "[placeholder: ~a]" (placeholder-object-name object))))
+
+(defmethod document-object-details ((object placeholder-object)
+                                   &key &allow-other-keys)
+  "What --describe / clicks get for a placeholder: kind, condition and form."
+  (list :placeholder-kind (placeholder-object-kind object)
+        :placeholder-provider (placeholder-provider object)
+        :placeholder-source (placeholder-object-source object)
+        :placeholder-condition (and (placeholder-object-condition object)
+                                    (princ-to-string
+                                     (placeholder-object-condition object)))
+        :placeholder-form (placeholder-object-form object)))
 
 (defmethod node-plain-text ((node inline-object))
   "An inline object's own textual projection; empty unless it has one."
   (document-object-plain-text (node-object node)))
-
-;;; ---------------------------------------------------------------------------
-;;; Compatibility entry for the old built-in link constructor
-;;; ---------------------------------------------------------------------------
-;;;
-;;; LINK-OBJECT moved to eikonal.link.  Old `.eikon` pages and old callers still say
-;;; (eikonal.document:make-link ...), so the name stays here and forwards to the
-;;; package when it is loaded.  Without it the callers get a sentence instead of
-;;; an undefined-function error.
-;;;
-;;; Reading a page does not rely on this: LOAD-DOCUMENT-FROM-STREAM recognises the
-;;; migrated constructor name and turns the form into a :FOREIGN object before
-;;; EVAL, so the original text is preserved.  This entry is for live callers.
-
-(defun make-link (label url &key title)
-  "Compatibility entry for the link constructor that now lives in eikonal.link.
-
-With the link package loaded this forwards to EIKONAL.LINK:MAKE-LINK.  Without it
-it signals an error telling the caller to load the package; reading an old `.eikon`
-page does not call this (the page keeps the form as a :FOREIGN object instead)."
-  (let* ((package (find-package "EIKONAL.LINK"))
-         (symbol (and package (find-symbol "MAKE-LINK" package))))
-    (unless (and symbol (fboundp symbol))
-      (error "链接对象现在由 eikonal.link 提供：请先加载 link 包（旧页面里的 ~
-              (eikonal.document:make-link ...) 形式会原样保留为缺包占位对象）。"))
-    (funcall symbol label url :title title)))

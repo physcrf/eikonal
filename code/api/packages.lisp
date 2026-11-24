@@ -196,7 +196,16 @@
                 #:inline-object
                 #:make-inline-object
                 #:rich-text-object
-                ;; 缺包占位（v5）：包不存在时页面保留原始形式，保存逐字写回。
+                ;; 占位对象（EF1）：读/求值失败时保留原始形式，保存逐字写回。
+                #:placeholder-object
+                #:make-placeholder
+                #:placeholder-object-name
+                #:placeholder-object-source
+                #:placeholder-object-form
+                #:placeholder-object-condition
+                #:placeholder-object-kind
+                #:placeholder-object-display
+                #:placeholder-provider
                 #:foreign-object
                 #:make-foreign-object
                 #:foreign-object-name
@@ -556,6 +565,10 @@
                 #:mode-symbol-at-point
                 #:mode-evaluate
                 #:mode-defun-bounds)
+  ;; EF1：页面操作符登记是给扩展包的稳定面；页头/解释器本身不导出。
+  (:import-from #:eikonal.page
+                #:define-page-operator
+                #:page-operator-p)
   (:import-from #:eikonal.editor.base
                 #:eval-form
                 #:eval-string
@@ -938,6 +951,9 @@
    #:api-stable-p
    #:api-symbols
    #:eval-form
+   #:define-page-operator
+   #:page-operator-p
+   #:placeholder-provider
    #:eval-string
    #:eval-batch
    #:eval-result-plist

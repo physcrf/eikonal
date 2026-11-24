@@ -31,8 +31,8 @@
 (defparameter *eikon* (merge-pathnames "intro.eikon" *dir*))
 (eikonal.latex:latex-import-file *tex* *eikon*)
 (check "latex 导入生成 .eikon" (probe-file *eikon*))
-(check "latex 导入写 v3 头"
-       (search ";;; eikonal-version: 3" (file-text *eikon*)))
+(check "latex 导入写 v1 头"
+       (search ";;; eikonal-version: 1" (file-text *eikon*)))
 (check "latex 导入的页面能被 eikon 读回（含 tex-block）"
        (let ((document (eikonal.eikon:eikon-document-load *eikon*)))
          (some (lambda (node)

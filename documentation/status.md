@@ -30,7 +30,7 @@
 [CHANGELOG.md](../CHANGELOG.md)。
 
 - 版本：核心（含内置主题、`eikonal.typesetting`、`eikonal.utilities.print-items`）
-  `0.8.0`；九个包 `0.8.0`；运行时 API 15，分层表 v30（380 个导出 = 140 / 82 / 158）。
+  `0.8.0`；九个包 `0.8.0`；运行时 API 15，分层表 v31（383 个导出 = 143 / 82 / 158）。
 - 门禁：2026-11-23 起只保留 8 条核心审计（`make check` 3 条）；
   日常约 30–40s，`--full` 约 1 分钟。`--core` / `--fast` / `--changed` 已退役，
   旧 151 项全量只作为历史记录。
@@ -158,7 +158,7 @@ make workspace                          # 另跑 harness 全量伞（跨仓集�
 | 统一 document 模型 | ✅ | 顶层与块级都已收口（[UD1](archive/2026-11-UD1-unified-document.md) Stage 0–5，2026-11-05）：`document-position` = 路径 + 偏移，块/单元格可寻址；`.md` 默认树文档 + raw span 最小重写（未编辑区域逐字节保留）；聊天代码/表格是 block 节点，不再按属性反推；块/单元格可编辑、可撤销。残余：真实窗口的视觉基线（`visual-baseline` 的 12 张已随 chip 改动重建，2026-11-06） |
 | document 节点布局 | ✅ | `eikonal.typesetting` + `document-surface-pane`：盒/行/块、光标、选区、滚动、布局缓存、对象命中；样式按 annotation span 生效；txt/md/eik 默认主编辑区走 surface，line view 可一键回退 |
 | mode document 能力 / session | ✅ | Phase A–F 已接入：能力/操作白名单、`session-edit`、`document-surface-pane`、`text-mode`、`eikon-mode`/tree backend、Markdown 树 session 命令、主编辑区 surface；line view 保留 fallback |
-| `eikon-mode` / `.eikon` | ✅ | `eikonal.eikon` 包提供 `.eikon` v3 页面（v1/v2 照读）与 `eikon-mode`；与 `.md` 目标同一套 document 模型（各自一棵树；页面是 codec），公式/图片/链接/嵌入文档对象往返，块 v2/v3、只读 header、主窗格 tree surface、line view 回退；旧 `.eik` 后缀已退役 |
+| `eikon-mode` / `.eikon` | ✅ | `eikonal.eikon` 包提供 `.eikon` v1 页面（EF1：真 reader + 页头 + 白名单 + 占位）与 `eikon-mode`；与 `.md` 目标同一套 document 模型（各自一棵树；页面是 codec），公式/图片/链接/嵌入文档对象往返，块、只读 header、主窗格 tree surface、line view 回退；未登记/缺 provider 的构造落 `placeholder-object`；旧 `.eik` 后缀已退役 |
 | 嵌入文档引用 | ✅ | 按 path/title 保存，只读预览，`C-c C-o` 打开；`M-x eikon-import-document` 铺平 |
 | 宿主 Lisp 模式 | ✅ | 核心自带 `eikonal.lisp-mode`（`.lisp` / `.asd` / `.cl` / `.lsp`）：`IN-PACKAGE` 跟踪、`mode-evaluate`、`mode-defun-bounds`、`mode-symbol-at-point`、注释/字符串/关键字 font-lock（变更行起增量扫描）。键：`M-.` / `M-?` xref，`C-c C-d` describe，`C-M-x` defun，`M-:` expression，`C-x C-e` last sexp，`C-c C-e` region，`C-c C-m` compile defun，`C-c C-k` load file，`C-c C-r` REPL，`C-c C-j` 提交 REPL（`*Lisp REPL*` 里 `C-j` / `C-RET` 同效），`C-c C-f` 刷新 font-lock，`C-c C-g` 清 REPL 输入。`check-lisp-mode` 57 项；见 [LM1](archive/2026-11-LM1-lisp-mode.md) |
 | `text-mode` / `.txt` | ✅ | `.txt` / `.text` / 无后缀回落到 text-mode；能力只有 text.edit/selection/copy，codec 是纯文本；对象/块拒绝且不改正文；含对象的缓冲区进入时只读并显式诊断、存盘拒绝 |

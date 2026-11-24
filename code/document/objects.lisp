@@ -21,33 +21,73 @@
 (defclass rich-text-object () ())
 
 ;;; ---------------------------------------------------------------------------
-;;; Foreign objects: a page element whose constructor could not be read
+;;; Placeholder objects: read failed or a page operation cannot run
 ;;; ---------------------------------------------------------------------------
 ;;;
 ;;; A `.eikon` page is executable Lisp.  When the package a form names is not
-;;; loaded, READ fails before EVAL ever runs; LOAD-DOCUMENT-FROM-STREAM keeps the
-;;; form's original source text and puts a FOREIGN-OBJECT in its place, so the
-;;; page still opens and saving writes the form back byte for byte (see
-;;; documentation/archive/2026-11-archive-docs.tar.gz).
+;;; loaded, READ fails before EVAL ever runs; the page reader creates a
+;;; PLACEHOLDER-OBJECT holding the original form and continues, so the page
+;;; still opens.  The same class records a runtime failure or an operator the
+;;; whitelist refuses to run (EF1 §3.4).
 ;;;
-;;; The class holds *data only*: the constructor name for display, the original
-;;; source, and the argument source texts.  It is not a subclass of any real
-;;; object class -- once the package is loaded, only an explicit resolve turns
-;;; it back into a link/image/formula object.
+;;; FOREIGN-OBJECT is the retired v0 name for the missing-package case.  It is
+;;; kept as a subclass so old links/tests still typep, but new code creates and
+;;; checks PLACEHOLDER-OBJECT.
 
-(defclass foreign-object ()
-  ((name :initarg :name :initform nil :reader foreign-object-name
+(defclass placeholder-object ()
+  ((name :initarg :name :initform nil :reader placeholder-object-name
          :documentation "原始构造名/符号，例如 \"eikonal.link:make-link\"。")
-   (source :initarg :source :initform nil :reader foreign-object-source
-           :documentation "原始区间文本：保留空白、换行、注释与参数顺序。")
-   (arguments :initarg :arguments :initform nil :reader foreign-object-arguments
-              :documentation "调用时各参数的原文（字符串表）；值位置为 NIL。"))
+   (source :initarg :source :initform nil :reader placeholder-object-source
+           :documentation "原始区间文本，保存时逐字写回（EF1 允许 prin1 规范化空白）。")
+   (arguments :initarg :arguments :initform nil :reader placeholder-object-arguments
+              :documentation "调用时各参数的原文（字符串表）；值位置为 NIL。")
+   (form :initarg :form :initform nil :reader placeholder-object-form
+         :documentation "读/求值失败时的原始形式（Lisp 对象）。")
+   (condition :initarg :condition :initform nil :reader placeholder-object-condition
+              :documentation "导致占位的条件：package-error / undefined-function / error。")
+   (kind :initarg :kind :initform :unsupported :reader placeholder-object-kind
+         :documentation ":PROVIDER-MISSING / :UNKNOWN-OPERATOR / :OPERATOR-NOT-ALLOWED /
+:UNBOUND-VARIABLE / :RUNTIME-ERROR / :UNSUPPORTED。")
+   (display :initarg :display :initform :glyph :accessor placeholder-object-display
+            :documentation ":GLYPH（行内 ?）/ :SOURCE（源码）/ :BLOCK（源码块）。")
+   (provider :initarg :provider :initform nil :reader placeholder-provider
+             :documentation "缺的/未声明的 provider 包名（小写），用于写 requires。"))
   (:documentation
-   "A page element whose constructor could not be read: the original form kept
-as data.  NAME is for display only; SOURCE is what saving writes back."))
+   "A page element that could not be read or run: the original form kept as
+data.  It is a document object first (so a page can hold it inline), and a
+record of the failure second.  SOURCE is what saving writes back."))
+
+(defclass foreign-object (placeholder-object)
+  ()
+  (:documentation
+   "Retired name for a missing-package placeholder; kept as a subclass so
+existing callers still typep.  New code uses PLACEHOLDER-OBJECT."))
+
+(defun make-placeholder (&key form source condition kind display provider name arguments)
+  "A PLACEHOLDER-OBJECT for FORM, SAVING SOURCE verbatim.
+
+KIND is one of the EF1 §3.4 keywords; DISPLAY defaults to :GLYPH for an inline
+subexpression.  PROVIDER is the package name the write side adds to requires."
+  (make-instance 'placeholder-object
+                 :form form
+                 :source source
+                 :condition condition
+                 :kind (or kind :unsupported)
+                 :display (or display :glyph)
+                 :provider (and provider (string-downcase (string provider)))
+                 :name (cond ((null name) nil)
+                             ((symbolp name)
+                              (with-standard-io-syntax
+                                (let ((*package* (find-package '#:keyword)))
+                                  (prin1-to-string name))))
+                             (t name))
+                 :arguments arguments))
 
 (defun make-foreign-object (name source &key arguments)
-  "A FOREIGN-OBJECT named NAME (a symbol designator) holding SOURCE verbatim."
+  "A FOREIGN-OBJECT named NAME (a symbol designator) holding SOURCE verbatim.
+
+Kept for callers that still create the old class; the page reader now creates
+PLACEHOLDER-OBJECT through EIKONAL.PLACEHOLDER:MAKE-PLACEHOLDER."
   (make-instance 'foreign-object
                  :name (if (symbolp name)
                            (with-standard-io-syntax
@@ -55,20 +95,28 @@ as data.  NAME is for display only; SOURCE is what saving writes back."))
                                (prin1-to-string name)))
                            name)
                  :source source
-                 :arguments arguments))
+                 :arguments arguments
+                 :kind :provider-missing
+                 :display :glyph))
 
-(defmethod print-object ((object foreign-object) stream)
+(defmethod print-object ((object placeholder-object) stream)
   (print-unreadable-object (object stream :type t)
-    (format stream "~a (~d 个字符)"
-            (foreign-object-name object)
-            (length (foreign-object-source object)))))
+    (format stream "~a ~a (~d 个字符)"
+            (placeholder-object-kind object)
+            (placeholder-object-name object)
+            (length (or (placeholder-object-source object) "")))))
+
+;;; The retired accessors still answer for both classes.
+(defun foreign-object-name (object) (placeholder-object-name object))
+(defun foreign-object-source (object) (placeholder-object-source object))
+(defun foreign-object-arguments (object) (placeholder-object-arguments object))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Object kind vocabulary
 ;;; ---------------------------------------------------------------------------
 
 (defparameter *builtin-document-object-kinds*
-  '(:plain-text :rich-text :foreign)
+  '(:plain-text :rich-text :foreign :placeholder)
   "The object kinds the document model itself names.  Extensions add concrete
 classes through DOCUMENT-OBJECT-KIND and name their kind here with
 REGISTER-DOCUMENT-OBJECT-KIND (:LINK belongs to eikonal.link, for example).")
@@ -80,7 +128,8 @@ An alist so the same kind registered twice replaces rather than duplicates.")
 (defparameter *builtin-document-object-kind-documentation*
   '((:plain-text . "纯文本 run：一段没有结构的字符，样式/注解另存。")
     (:rich-text . "富文本 run：带内联样式（粗体/斜体等）的一段字符。")
-    (:foreign . "外来对象：别的包提供类与渲染，document 只保存它的 source。"))
+    (:foreign . "旧名：缺包对象；新代码用 :placeholder。")
+    (:placeholder . "占位对象：读/求值失败时保留 source，页面照常打开。"))
   "内置 object kind 的说明；扩展用 REGISTER-DOCUMENT-OBJECT-KIND 的 :DOCUMENTATION。")
 
 (defvar *document-object-kind-documentation* (make-hash-table :test #'eq)
@@ -175,8 +224,8 @@ REGISTER-DOCUMENT-OBJECT-KIND, together with a method here.")
 (defmethod document-object-kind ((object rich-text-object))
   :rich-text)
 
-(defmethod document-object-kind ((object foreign-object))
-  :foreign)
+(defmethod document-object-kind ((object placeholder-object))
+  (if (typep object 'foreign-object) :foreign :placeholder))
 
 (defmethod document-object-kind ((node inline-object))
   (document-object-kind (node-object node)))

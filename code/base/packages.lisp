@@ -481,3 +481,68 @@
    #:with-optional-value
    #:mode-evaluate
    #:mode-defun-bounds))
+
+;;; EIKONAL.PLACEHOLDER: the read-failure mechanism.  A page form may name a
+;;; package that is not loaded; the real reader signals PACKAGE-ERROR, this
+;;; package creates a temporary empty package, the reader retries, and the
+;;; stub is deleted once the form has been read.  The observable placeholder is
+;;; a PLACEHOLDER-OBJECT (see EIKONAL.DOCUMENT), not a reader trick.
+(cl:defpackage #:eikonal.placeholder
+  (:use #:common-lisp)
+  (:export
+   #:*stub-packages*
+   #:placeholder-package-p
+   #:ensure-placeholder-package
+   #:call-with-placeholder-packages
+   #:read-form-with-placeholders
+   #:make-placeholder))
+
+;;; EIKONAL.PAGE: the page vocabulary -- header, operator whitelist and the
+;;; non-EVAL form interpreter.  It is its own package so the core's 415 base
+;;; exports do not grow; packages register constructors with
+;;; DEFINE-PAGE-OPERATOR at load time.
+(cl:defpackage #:eikonal.page
+  (:use #:common-lisp)
+  (:export
+   ;; Header
+   #:+page-format-version+
+   #:page-header
+   #:make-page-header
+   #:page-header-version
+   #:page-header-requires
+   #:page-header-read-only-p
+   #:page-header-body-start
+   #:read-page-header
+   #:read-page-header-from-string
+   #:write-page-header
+   #:page-provider-declared-p
+   ;; Whitelist and interpreter
+   #:*page-strict*
+   #:*page-requires*
+   #:define-page-operator
+   #:page-operator-p
+   #:page-operator-provider
+   #:page-operator-entry
+   #:eval-page-form
+   #:eval-page-elements
+   #:collect-page-providers
+   #:page-form-providers
+   #:page-form-source
+   ;; Conditions
+   #:page-error
+   #:page-form-error
+   #:page-form-error-form
+   #:page-header-error
+   #:page-header-missing
+   #:page-version-unsupported
+   #:page-version-unsupported-version
+   #:page-provider-not-declared
+   #:page-provider-not-declared-provider
+   #:page-provider-not-declared-operator
+   #:page-provider-not-declared-form
+   #:page-operator-not-allowed
+   #:page-operator-not-allowed-operator
+   #:page-operator-not-allowed-form
+   #:page-operator-not-registered
+   #:page-operator-not-registered-operator
+   #:too-many-placeholders))

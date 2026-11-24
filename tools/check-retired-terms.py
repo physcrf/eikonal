@@ -39,6 +39,12 @@ RETIRED = [
     ("repl-eval", "2026-11-04 随 dev/repl 删除"),
     ("eikonal-repl-up", "2026-11-04 随 dev/repl 删除"),
     ("close-stray-windows", "2026-11-04 随 dev/repl 删除"),
+    ("file-io-scan", "EF1 已删；读取走 PLACEHOLDER.LISP"),
+    ("file-io-foreign", "EF1 已删；机制在 PLACEHOLDER.LISP"),
+    ("eikonal.foreign", "EF1 已删；不再 intern ph-N 占位符号"),
+    ("legacy-constructors", "EF1 已删；页面只写真实构造名"),
+    ("check-document-version", "EF1 换成 READ-PAGE-HEADER"),
+    ("eikonal.document:make-link", "EF1 已删；写 EIKONAL.LINK:MAKE-LINK"),
 ]
 
 # 段落里出现任意一个，就算「这句话在讲历史」。

@@ -108,7 +108,7 @@
 | --- | --- | --- | --- |
 | `.txt` | 退化 document（text-run + line-break） | 纯文本 codec | 纯文本 |
 | `.md` | 同一套 document 模型（树文档） | Markdown codec；未编辑节点带 raw span，编辑只改被碰的 span | Markdown 源码，未改区域逐字保留 |
-| `.eikon` | 同一套 document 模型（各自一棵树） | 页面 codec；节点/块/对象 | `.eikon` 页面（v3） |
+| `.eikon` | 同一套 document 模型（各自一棵树） | 页面 codec；节点/块/对象 | `.eikon` 页面（v1） |
 | 只读面板 | builder / 会话 document | 直接 document | 不保存 |
 
 **Markdown 为什么是"无损 codec"而不是"源码真相"**：`.md` 的 round-trip 要求高，
@@ -154,7 +154,7 @@ mode 的能力是**允许集合**，不是 UI 提示：`session-edit` 在执行�
 | --- | --- | --- | --- | --- | --- |
 | `text-mode` | `.txt` | `:text.edit`，最多 `:selection` / `:copy` | plain text ↔ text/line-break | document surface | buffer |
 | `markdown-mode` | `.md` | `:text.edit` + `:text.markup` + `:inline.link` + `:inline.image` + `:block.heading/list/quote/code/table` + `:block.edit` | Markdown source span（未改区域逐字保留） | document surface；块框 + annotation | tree |
-| `eikon-mode` | `.eikon` | 全部，包括 `:inline.object` / `:object.edit` / `:block.edit` | `.eikon` v3（块 + 对象） | document surface；对象可命中 | tree |
+| `eikon-mode` | `.eikon` | 全部，包括 `:inline.object` / `:object.edit` / `:block.edit` | `.eikon` v1（块 + 对象） | document surface；对象可命中 | tree |
 | 只读 document | 帮助/包列表/聊天/主题 | `:document.read-only` + `:selection` + `:copy` + 链接打开 | 不写 | document surface | builder/document |
 
 **注意**：`text-mode` 不是"fundamental 视图换个名字"。它必须真的拒绝 inline object、

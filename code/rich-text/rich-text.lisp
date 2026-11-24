@@ -341,3 +341,9 @@ uses link blue."
   "FACE 是否声明了下划线。"
   (and (ignore-errors (eikonal.theme:face-attribute face :underline))
        t))
+
+;;; `.eikon` 页面构造器登记（EF1 §3.6）：富文本属于编辑器核心，provider 是 :CORE。
+(eval-when (:load-toplevel :execute)
+  (eikonal.page:define-page-operator 'make-rich-text
+                                     :provider :core
+                                     :documentation "造一段富文本。"))

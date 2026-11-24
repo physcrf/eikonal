@@ -56,7 +56,7 @@ core 里仍然有具体插件的知识，不只是 math：
 | [objects.lisp](../code/document/objects.lisp#L28) | `math-formula-object` / `image-object` 两个插件 marker 类 | 类 |
 | [objects.lisp](../code/document/objects.lisp#L79) | `*builtin-document-object-kinds*` 固定五类 | kind |
 | [objects.lisp](../code/document/objects.lisp#L148-L152) | `document-object-kind` 的 math/image 方法 | 分派 |
-| [objects.lisp](../code/document/objects.lisp#L195-L215) | `make-link` 兼容转发到 `eikonal.link` | 兼容 |
+| [objects.lisp](../code/document/objects.lisp#L38-L75) | `placeholder-object`（旧 `foreign-object` 是子类） | 占位 |
 | [platform.lisp](../code/gui/clim-esa/platform.lisp#L153-L161) | `(find-package :eikonal.math)` 取 formula-path | 内省 |
 | [platform.lisp](../code/gui/clim-esa/platform.lisp#L371-L393) | 直接找 `PDF` 包符号渲染页面 | 运行时工具 |
 | [typeset-paint.lisp](../code/gui/clim-esa/base/typeset-paint.lisp#L15-L22) | 绑定 `EIKONAL.IMAGE:*AUTO-FIT-WIDTH*` | 布局 |
@@ -66,7 +66,7 @@ core 里仍然有具体插件的知识，不只是 math：
 | [faces.lisp](../code/theme/faces.lisp#L408-L410) | `help-title` 继承 `markdown-heading` | face |
 | [faces.lisp](../code/theme/faces.lisp#L412-L416) | `link` face 在 core | face |
 | [faces.lisp](../code/theme/faces.lisp#L474-L510) | `markdown-*` / `formula` face 在 core | face |
-| [file-io-foreign.lisp](../code/base/file-io-foreign.lisp#L46-L61) | link 的旧构造名迁移特例 | 文件 |
+| [page-whitelist.lisp](../code/base/page-whitelist.lisp) | 页面操作符白名单与解释器 | 文件 |
 
 另外，迁移前 `eikonal.api` / `eikonal.document` 还导出 `math-formula-object`、
 `image-object`（[api/packages.lisp](../code/api/packages.lisp#L195)、
@@ -412,8 +412,8 @@ provider”；不再 `(find-package "PDF")`。`platform-render-page` 这个 API 
    布局专用，需要 4.7 的宽度协议；core 仍按包名探 `EIKONAL.IMAGE:*AUTO-FIT-WIDTH*`。
 2. **P2：chat 的 Markdown resolver 上下文**（[message-node.lisp](../code/chat/message-node.lisp#L220-L240)）。
    用 `find-symbol` + `progv` 绑 `*INLINE-RESOLVER-CONTEXT*`，没做成注册式协议。
-3. **P2：`eikonal.document:make-link` 兼容入口 + file-io 旧构造名表**（[objects.lisp](../code/document/objects.lisp#L240-L260)）。
-   阶段 5 的兼容层，旧页面（v1/v2）还要能读。
+3. **P2：`eikonal.document:make-link` 兼容入口 + file-io 旧构造名表**（EF1 已删；见 [objects.lisp](../code/document/objects.lisp#L38-L75) 的占位类）。
+   阶段 5 的兼容层已退役：EF1 不读旧页面，也没有迁移分支。
 4. **P3：`platform-render-page` 的错误文案点名 `eikonal.pdf`**（[platform.lisp](../code/gui/clim-esa/platform.lisp#L440-L450)）。
    只是提示文字，不参与分派。
 5. **P3：注释/文档/测试里的 math/link/image 示例**。不参与运行，但会影响
@@ -555,24 +555,22 @@ eikon 的 kind 撤登记、`document-node-capability` 里硬编码的 `:link` / 
   `:base-directory`。
 - 卸载插件后 resolver 被撤掉，下一次解析退回纯文本。
 
-### 阶段 5：文件缺包与旧构造名（P2/P3；部分落地）
+### 阶段 5：文件缺包与旧构造名（EF1 已收口）
 
 **改动**
 
-- 删除 `link-package-loaded-p` / `%migrated-constructor-p` 的 link 特例；
-  `file-io` 改为通用 `register-legacy-constructor` 数据表。
-  旧 `eikonal.document:make-link` / `MAKE-LINK-NODE` 的映射仍作为迁移数据保留在
-  core；旧 `.eik` 后缀已退役，旧 `.eikon` v1/v2 页面仍可能带这些构造名。
-- 缺包读取保持 `foreign-object` 占位；文件头声明依赖
-  `;;; eikonal-requires: math` 与自动加载仍未做。
-- 不把“读到 `eikonal.math:` 就自动加载”做成 core 的硬编码；如要做，走通用
-  package resolver + 已安装包白名单。
+- EF1 删除手写扫描器与 `register-legacy-constructor` 数据表；读取只保留真 CL
+  reader + 按需空壳包（[placeholder.lisp](../code/base/placeholder.lisp)）。
+- 缺包/运行时失败统一成 `placeholder-object`；页头
+  `;;; eikonal-requires:` 声明 provider，未声明/未加载时不执行构造器。
+- `eikonal.document:make-link` 兼容入口已删（旧 `.eik` 后缀也已退役）；写盘只写
+  `eikonal.link:make-link`。
 
 **验收**
 
-- `.eikon` 页面里的 link/math/image 构造名在包缺失时仍原样保存为 `foreign-object`。
+- `.eikon` 页面里的 link/math/image 构造名在包缺失时保存为占位，源码可写回。
 - 加载对应包后，重新打开页面得到真实对象。
-- 旧页面里的 `eikonal.document:make-link` 行为与当前一致。
+- 旧构造名不再作为兼容面保留；旧页面没有迁移分支。
 
 ### 阶段 6：清单、文档、API 收口
 
@@ -626,7 +624,7 @@ find-platform-provider
 | `platform-formula-path` | math 的 `document-object-details` |
 | `call-with-image-auto-fit` | 4.7 的通用宽度协议 |
 | chat 的 `*markdown-math-resolver*` 等 | 统一 resolver 注册表 |
-| `eikonal.document:make-link` | 保留一个兼容期，或移到 link 包；旧页面仍走 foreign |
+| `eikonal.document:make-link` | 已删（EF1）；写 `eikonal.link:make-link`，旧名不再兼容 |
 
 删除导出符号是 breaking change：按仓库规则升 API 版本，并在
 [../CHANGELOG.md](../CHANGELOG.md) 与 [extending.md](extending.md) 写迁移说明。
@@ -703,7 +701,7 @@ find-platform-provider
    本计划倾向后者 + 插件 `defface` 默认值。
 5. 清单 `:provides` 的 `:object-kinds` 等键是否值得做？如果做，需要防清单/代码
    漂移的审计；不做也不影响扩展。
-6. `eikonal.document:make-link` 的兼容期多长？旧 `.eik` 已退役，剩余兼容面只为旧页面服务。
+6. `eikonal.document:make-link` 的兼容期：EF1 已删该入口；旧页面没有迁移分支，重建页面时一律写 `eikonal.link:make-link`。
 
 ## 11. 附录
 
@@ -779,8 +777,9 @@ find-platform-provider
   [message-node.lisp](../code/chat/message-node.lisp)。
 - 文件：[file-io.lisp](../code/base/file-io.lisp)、
   [file-io-page.lisp](../code/base/file-io-page.lisp)、
-  [file-io-scan.lisp](../code/base/file-io-scan.lisp)、
-  [file-io-foreign.lisp](../code/base/file-io-foreign.lisp)、
+  [page-header.lisp](../code/base/page-header.lisp)、
+  [page-whitelist.lisp](../code/base/page-whitelist.lisp)、
+  [placeholder.lisp](../code/base/placeholder.lisp)、
   [file-io-read.lisp](../code/base/file-io-read.lisp)、
   [file-io-write.lisp](../code/base/file-io-write.lisp)。
 - 包与生命周期：[registry.lisp](../code/package/registry.lisp)、

@@ -33,9 +33,16 @@
   (with-output-to-string (stream)
     (eikonal.base:write-document-to-stream buffer stream)))
 
+(defun page-source (body &optional (requires ""))
+  "给一段页面正文补上 EF1 的 v1 头；已有头就原样返回。"
+  (if (search "eikonal-version:" body)
+      body
+      (format nil ";;; eikonal-version: 1~%;;; eikonal-requires: ~a~%~a"
+              requires body)))
+
 (defun load-string (string)
-  "把 STRING 当成一个 .eikon 载入（不开真文件，但走的是同一条路）。"
-  (with-input-from-string (stream string)
+  "把 STRING 当成一个 v1 .eikon 载入（不开真文件，但走的是同一条路）。"
+  (with-input-from-string (stream (page-source string))
     (eikonal.base:load-document-from-stream stream)))
 
 (defun file-string (path)
@@ -140,15 +147,21 @@
               '("x")))
 
 (signals-error "空文件载入不出来（说得出它是空的）" (load-string "") "空")
-(signals-error "最后一个形式不是页面就报错"
-               (load-string "(+ 1 2)")
-               "不是一个页面")
+(check "未登记的操作符作为整页：变成只读占位，不执行"
+       (let ((page (load-string "(+ 1 2)")))
+         (and (typep page 'eikonal.base:document)
+              (eikonal.base:document-read-only-p page)
+              (typep (first (eikonal.base:document-elements page))
+                     'eikonal.document:placeholder-object))))
 (signals-error "只写了一个字符串（自求值，但不是页面）也报错"
                (load-string "\"只是一句话\"")
                "不是一个页面")
-(signals-error "文件里写了不存在的函数就报错（它就是代码）"
-               (load-string "(eikonal.base:document (eikonal.base:没有这个函数 1))")
-               "没有这个函数")
+(check "页面里不存在的函数变成局部占位，页面照常打开"
+       (let* ((page (load-string
+                     "(eikonal.base:document \"a\" (没有这个函数 1))"))
+              (placeholder (second (eikonal.base:document-elements page))))
+         (and (typep placeholder 'eikonal.document:placeholder-object)
+              (eikonal.document:placeholder-object-source placeholder))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 5. 纯文本写不出来行内对象
@@ -370,7 +383,9 @@
 
 (let ((path (merge-pathnames "literal.eikon" *dir*)))
   ;; 手打一个页面文件：没有编译器参与，就是一个 Lisp 形式（这正说明格式是普通 Lisp）。
-  (write-file-string "(eikonal.base:document \"手写的\" :line \"第二行\")" path)
+  (write-file-string
+   (page-source "(eikonal.base:document \"手写的\" :line \"第二行\")")
+   path)
   (check "手写一个页面文件也能载入（它就是一个 Lisp 形式）"
          (let ((page (eikonal.base:load-document path)))
            (and (typep page 'eikonal.base:document)

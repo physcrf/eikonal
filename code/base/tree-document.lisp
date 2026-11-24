@@ -188,8 +188,8 @@ SIMPLE-DOCUMENT 的构造器也强制同一条不变量（子类直接 MAKE-INST
 
 (defun tree-document-modified-p (document)
   "DOCUMENT 的页面形式是否与落盘那份不同。"
-  (not (equal (tree-document-comparable-form document)
-              (tree-document-saved-form document))))
+  (not (document-form-equal (tree-document-comparable-form document)
+                            (tree-document-saved-form document))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 读

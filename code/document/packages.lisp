@@ -28,8 +28,18 @@
    #:inline-object
    #:make-inline-object
    #:rich-text-object
-   ;; Missing-package placeholder: the page keeps the original form and writes
-   ;; it back verbatim; the kind is :FOREIGN in the core vocabulary.
+   ;; Placeholder objects (EF1): a page element that could not be read or run.
+   ;; Foreign-object is the retired name kept as a subclass.
+   #:placeholder-object
+   #:make-placeholder
+   #:placeholder-object-name
+   #:placeholder-object-source
+   #:placeholder-object-arguments
+   #:placeholder-object-form
+   #:placeholder-object-condition
+   #:placeholder-object-kind
+   #:placeholder-object-display
+   #:placeholder-provider
    #:foreign-object
    #:make-foreign-object
    #:foreign-object-name
@@ -56,10 +66,6 @@
    #:register-document-object-kind
    #:unregister-document-object-kind
    #:*builtin-document-object-kinds*
-   ;; Compatibility entry: forwards once eikonal.link is loaded.  An old page
-   ;; make-link form becomes a :FOREIGN placeholder when it is not, so reading
-   ;; never reaches this function.
-   #:make-link
    #:block
    #:make-block
    #:make-node-from-element
@@ -202,15 +208,3 @@
    #:sync-document-nodes
    #:make-text-document
    #:document-from-elements))
-
-;;; The package the placeholder symbols live in.  While reading a form whose
-;;; package is missing, the token becomes `eikonal.foreign::|ph-<id>|`; the
-;;; reader binds the symbol to a foreign object.  Nothing is exported: the
-;;; symbols exist only for the duration of that read.
-(cl:defpackage #:eikonal.foreign
-  (:use)
-  (:documentation
-   "Placeholder symbols for forms whose package is not loaded.  LOAD-DOCUMENT-FROM-
-STREAM interns |ph-<id>| here while it reads a rewritten form; nothing else uses
-the package.  It exists so the token can be written without inventing a package
-that would make FIND-PACKAGE lie."))

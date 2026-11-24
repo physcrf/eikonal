@@ -7,25 +7,28 @@
 ;;; ---------------------------------------------------------------------------
 
 (defparameter +document-read-only-header+ ";;; eikonal-read-only: t"
-  "Optional .eikon header marking the file read-only when opened.")
+  "Retired standalone header line; WRITE-PAGE-HEADER now emits it as one of the
+optional v1 header keys.  Kept for callers that still reference the constant.")
 
 (defun write-document-to-stream (buffer stream)
-  "把 BUFFER 的正文写成一个页面形式（`.eikon`）：一个可运行的形式 + 一行说明。
+  "把 BUFFER 的正文写成一个 v1 页面（`.eikon`）：页头 + 一个可运行形式。
+
+页头的 `eikonal-requires` 由 ELEMENTS 推导（`COLLECT-PAGE-PROVIDERS`）；遇到未登记
+的操作符在写盘时就报错，写入端不产生自己读不回来的页面。
 
 `*PACKAGE*` 绑在 CL-USER 上，于是构造函数名统统带上包名（`eikonal.math:make-math-formula`）
 —— 文件里写的就是真名字，一眼看得出它怎么造出来，读回来也不会落到别的包上。"
-  (let ((*package* (find-package '#:cl-user))
+  (let ((elements (document-of-buffer buffer))
+        (*package* (find-package '#:cl-user))
         (*print-readably* t)
         (*print-pretty* t)
         (*print-case* :downcase)
         (*print-circle* t))
-    (format stream ";;; eikonal-version: ~d~%" +document-format-version+)
-    (when (buffer-read-only-p buffer)
-      (format stream "~a~%" +document-read-only-header+))
-    (format stream ";;; eikonal 文档（.eikon）：一个页面。~%")
-    (format stream ";;; 载入它就是跑它 —— (load \"…\") 或 load-document-from-stream ~
-                    拿到 (eikonal.base:document …) 那个对象。~%")
-    (write (document-form (document-of-buffer buffer)) :stream stream)
+    (eikonal.page:write-page-header
+     stream :elements elements :read-only-p (buffer-read-only-p buffer))
+    (format stream ";; eikonal 文档（.eikon v1）：一个页面。~%")
+    (format stream ";; 载入时只有登记过的构造器会运行；跑不了的形式变成占位对象。~%")
+    (write (document-form elements) :stream stream)
     (terpri stream)))
 
 (defgeneric write-buffer-to-stream (buffer stream)

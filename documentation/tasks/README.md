@@ -1,10 +1,10 @@
 # 任务与并行窗口
 
-> 状态：current；最后核对：2026-11-23。当前门禁、工具数、启动/审计时长以
+> 状态：current；最后核对：2026-11-24。当前门禁、工具数、启动/审计时长以
 > [../status.md](../status.md) §1 与 `dev/gate-report.sexp` 的输出为准；本文件只维护
 > 窗口与规则，不复制这些数字，避免两处漂移。
-> 已完成并归档：DL1 / EP1 / RP1 / LM1 / GS1 / ST1 / LV1 / CP1；每份的当时目标、证据与
-> 现行替代见 [../archive/README.md](../archive/README.md)。
+> 已完成并归档：DL1 / EP1 / RP1 / LM1 / GS1 / ST1 / LV1 / CP1 / EF1；每份的当时目标、
+> 证据与现行替代见 [../archive/README.md](../archive/README.md)。
 > AM1 动作空间模式的跨仓文档在
 > [`eikonal.harness/docs/action-space-modes-plan.md`](../../../eikonal.harness/docs/action-space-modes-plan.md)。
 
@@ -50,8 +50,15 @@ file-size 棘轮恢复、full 当时 146/146（307s，0 重跑）；归档前 qu
 [eikonal.math/docs/math-editing-roadmap.md](../../../eikonal.math/docs/math-editing-roadmap.md)
 的 P4。
 
-**当前队列为空**（MR1 已于 2026-11-24 归档）。CP3（公式
-presentation）已于 2026-11-24 归档：source box →
+**EF1 已归档**（2026-11-24）：`.eikon` 格式 v1 落地 —— 真 CL reader、页头
+`eikonal-version`/`eikonal-requires`、页面操作符白名单、缺 provider/运行时失败的
+`placeholder-object`，删掉手写扫描器与 legacy；39 项格式测试、link/image/math/latex
+测试、quick 门禁与 `make docs` 全绿。见
+[../archive/2026-11-EF1-eikon-format-v1.md](../archive/2026-11-EF1-eikon-format-v1.md)。
+LR1 的 ER1/PB1/GB1/DI1/TD1 仍在队列，按 §1.1 逐个提升成窗口。
+
+**2026-11-24 规划**：LR1（Lisp 评价后的 P1–P5 还债队列，design，未开窗）已写入本目录。
+CP3（公式 presentation）已于 2026-11-24 归档：source box →
 子式/算子 handle、点击/键盘 accept、formula-describe/copy、wrap/replace（含 undo）、
 算子字形投影；见 [../archive/2026-11-CP3-formula-presentation.md](../archive/2026-11-CP3-formula-presentation.md)。
 CP3b/CP3c 的增量也在这份归档里，没有单独任务文件。CP2b/CP2/CP1 都已归档；
@@ -95,10 +102,12 @@ D0–D5 落地，`check-eval-frame` 与 `check-eval-agent` 进门禁，`dev/repl
 
 | 序号 | 窗口 | 状态 | 出口判据 | 文件所有权 |
 | --- | --- | --- | --- | --- |
-| — | 当前无进行中的任务 | — | — | — |
+| LR1 | Lisp 评价后的 P1–P5 还债队列 | design（队列，未开窗） | 各子项见文件 | 见 [LR1](LR1-lisp-review-backlog.md) |
 
 ### 1.1 窗口规则
 
+- EF1 已归档；LR1 里的子项按 ER1 → PB1 → GB1 的顺序逐个提升成 `<ID>-<短名>.md`
+  的窗口，不要同时开两个。
 - 一次只开一个改 `document-position` 的窗口（UD1 Stage 1 已归档，约束留给后续路径改动）。
 - 每个窗口只改自己拥有的文件，只 `git add` 自己改的文件，禁止 `git add -A`。
 - agent 门禁绿后直接提交，不等人看 diff；验收靠人试用窗口（见

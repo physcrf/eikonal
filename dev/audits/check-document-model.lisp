@@ -1070,10 +1070,10 @@
   (check "foreign-object 不是 node，也不是 rich-text 对象"
          (not (or (typep foreign 'eikonal.document:node)
                   (typep foreign 'eikonal.document:rich-text-object))))
-  (check "foreign-object 的纯文本是缺包标签"
+  (check "foreign-object 的纯文本是原始 source"
          (let ((text (eikonal.document:node-plain-text node)))
-           (and (search "[missing:" text)
-                (search "eikonal.link:make-link" text))
+           (and (search "(eikonal.link:make-link" text)
+                (search "https://example.com" text))
            text))
   (check "三类内置对象 kind 已登记"
          (every (lambda (kind)

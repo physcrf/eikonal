@@ -71,7 +71,7 @@
 | [typesetting.md](typesetting.md) | 文本排版内核：盒、metrics、查询、增量、分页/块盒、扩展点 | current |
 | [chat.md](chat.md) | 聊天模型、窗格、后端、目标/计划/待办入口、按键 | current |
 | [dired.md](dired.md) | dired 目录编辑器：数据模型、键位、文件操作与阶段 | current |
-| [eikon-mode.md](eikon-mode.md) | `.eikon` 全量文档模式、格式 v3、嵌入文档；旧 `.eik` 已退役 | current |
+| [eikon-mode.md](eikon-mode.md) | `.eikon` 全量文档模式、v1 页头/白名单/占位、嵌入文档；旧 `.eik` 已退役 | current |
 | [image.md](image.md) | 图片对象、位图/SVG 后端、缓存/尺寸/插入与 PDF 边界 | design（P0–P5 已落地，PDF 边界仍设计） |
 | [link-system.md](link-system.md) | 链接对象/文本链接、打开入口、点击/跟随、编辑与主题 | current（P0–P4 已落地；Markdown 编辑链接与 face 收口未完成） |
 | [soft-wrap.md](soft-wrap.md) | 软换行：断行机会、贪心规则、与行粒度的边界 | design（前两个切片已落地） |
@@ -84,13 +84,20 @@
 
 ### 当前任务
 
-**当前没有进行中的任务。MR1 已归档（2026-11-24）**：`eikonal.math` 设计审查的
-P0-A–E、P1 双实现收敛与 P2 收口全部完成；`make test` 18 个脚本、typesetting
-665/665，`make docs` 绿。见
-[archive/2026-11-MR1-math-design-review.md](archive/2026-11-MR1-math-design-review.md)。
-P1.5 的 CLIM/SVG 共用渲染 walker 留作后续设计项。
+**LR1（design，队列；下一个窗口是 ER1）**：Lisp 评价后的 P1–P5 还债计划（错误恢复 /
+包边界 / GUI 拆分 / document 不变量 / 小账）。见
+[tasks/LR1-lisp-review-backlog.md](tasks/LR1-lisp-review-backlog.md)。
+
+**EF1（已归档，2026-11-24）**：`.eikon` v1 —— 真 reader、页头 `requires`、操作符
+白名单、运行时占位；`check-eikon-format` 39 项，见
+[archive/2026-11-EF1-eikon-format-v1.md](archive/2026-11-EF1-eikon-format-v1.md)。
 
 ### 最近任务（均已归档）
+
+**MR1（已归档，2026-11-24）**：`eikonal.math` 设计审查的 P0-A–E、P1 双实现收敛与
+P2 收口全部完成；`make test` 18 个脚本、typesetting 665/665，`make docs` 绿。见
+[archive/2026-11-MR1-math-design-review.md](archive/2026-11-MR1-math-design-review.md)。
+P1.5 的 CLIM/SVG 共用渲染 walker 留作后续设计项。
 
 **MI2（已归档，2026-11-24）**：数学增量输入引擎，去掉 MI1 每键重解析整串的做法；
 44 项中间态审计、math `make test` 全绿。见
