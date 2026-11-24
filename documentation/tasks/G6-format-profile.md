@@ -80,7 +80,19 @@
 - 审计：frontmatter 的 shape/fixed point、profile 值、unknown 保留检查通过；
   `make test` 49/49。
 
-### 5.4 遗留
+### 5.4 G6d · 节点 canonical writer 靠拢（进行中）
+
+- `tree-inline-markdown` 的 canonical 路径复用 `markdown-md-serialize-runs` 的
+  样式状态机，修掉连续 bold/italic + code 的 `**a****b**` 分裂。
+- `tree-block-rebuilt-raw` / `tree-block-standalone-markdown` 增加
+  `:canonical` 并传到 heading/quote/list/table 单元格；缩进代码在 canonical
+  下保持缩进而不是改成围栏。
+- 节点 canonical 的 80 篇语料形状差异从 45/80 降到 6/80；剩余差异集中在
+  表格单元格的文本转义（`frac*` → `frac\*`），还没切换默认写路径、raw span
+  仍在。
+- `make test` 6 个测试文件、49/49 通过（旧写路径不变）。
+
+### 5.5 遗留
 - G6d：还没切换写路径、删 raw span；`tree.lisp` 仍是源保真树。
 - G6e/G6f：source/document 双模式、canonical 检测、一次性归一化与文档收口
   未开始。
