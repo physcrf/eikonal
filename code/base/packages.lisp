@@ -5,6 +5,9 @@
   (:use
    #:common-lisp)
 
+  (:import-from #:eikonal.core
+                #:eikonal.error)
+
   (:import-from #:eikonal.file-io
                 #:+document-file-type+
                 #:+document-format-version+

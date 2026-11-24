@@ -9,7 +9,7 @@
 ;;; 条件
 ;;; ---------------------------------------------------------------------------
 
-(define-condition page-error (eikonal.base:eikonal.error)
+(define-condition page-error (eikonal.core:eikonal.error)
   ((form :initarg :form :initform nil :reader page-form-error-form))
   (:documentation "页面读写错误的共同祖先；FORM 是出错的那个页面形式。"))
 

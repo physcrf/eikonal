@@ -1,6 +1,7 @@
 (defsystem "eikonal.base"
   :license "BSD"
-  :depends-on ("eikonal.text.editing"
+  :depends-on ("eikonal.core"
+               "eikonal.text.editing"
                "eikonal.buffer"
                "eikonal.mode"
                "eikonal.file-io"
@@ -8,9 +9,6 @@
                "eikonal.document")
   :serial t
   :components ((:file "packages")
-               ;; 条件：EIKONAL.ERROR 是各层错误的共同祖先，DOCUMENT-SESSION 里的
-               ;; DOCUMENT-OPERATION-NOT-ALLOWED 要继承它，所以排在前面。
-               (:file "conditions")
                ;; EF1：页面操作符白名单与解释器。放在文件 IO 之前，CORE 的构造器
                ;; 在 FILE-IO-PAGE 里登记时需要它。
                (:file "page-whitelist")
