@@ -323,12 +323,14 @@
                (:file "help-render")
                (:file "help-keys")
                (:file "help-topics")
+               (:file "help-topics-patterns")
                (:file "help-document")
                ;; 帮助的交互命令（读按键、C-h 一族、apropos/describe、帮助模式键）：
                ;; 从 help.lisp 拆出，见 help-commands.lisp。
                (:file "help-commands")
                (:file "help-describe-commands")
                (:file "help-buffer-commands")
+               (:file "help-buffer-commands-log")
                ;; xref：M-. 跳定义，复用 help 的来源数据与 HELP-OPEN-SOURCE。
                (:file "xref")
                ;; A2：最小 Info 阅读器（C-h i），依赖 help 的只读 document 窗口。
@@ -356,6 +358,7 @@
                (:file "eval-results")
                ;; C-M-x / eval-defun / region / source jump：求值仍走 EVAL-STRING。
                (:file "eval-commands")
+               (:file "eval-commands-batch")
                ;; RP1 A4：失败求值的 *Debugger* 事后视图与 M-x retry。
                (:file "debugger")
                ;; 迷你缓冲 REPL 与 *Lisp REPL* 输入 buffer。
@@ -376,7 +379,8 @@
                ;; RP1 A5 第一片：本地 eval socket（代码默认关，EIKONAL_REPL_SOCKET=1 开；
                ;; run.sh 自 2026-11-21 起默认设 EIKONAL_REPL_SOCKET=1）。
                ;; 接在 platform-write / platform-command / image / eval-agent 之后。
-               (:file "eval-socket")))
+               (:file "eval-socket")
+               (:file "eval-socket-server")))
 
 
 (defsystem "eikonal.editor/packages"
