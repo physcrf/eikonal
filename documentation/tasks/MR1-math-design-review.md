@@ -1,6 +1,6 @@
 # MR1 · eikonal.math 设计审查：P0 修复与双实现收敛
 
-> 状态：in-progress（P0 全部落地；P1.2/P1.5/P1.7 已落地；2026-11-24）。
+> 状态：in-progress（P0 全部落地；P1.2/P1.3/P1.5/P1.7 已落地；2026-11-24）。
 > 基线：`eikonal.math` HEAD `32871da`（审查期间工作树另有并发未提交改动，见 §8）。
 > 来源：2026-11-24 的只读设计审查（typesetting / 对象与呈现 / 编辑与输入三块 + 跨层）。
 > 审查时 `make test` 全绿（15 个 `check-*.lisp` + typesetting 639 项），但测试覆盖不到
@@ -385,6 +385,21 @@ undo** 预期。保留“有 document 清本地栈、无 document 留本地栈�
   不再声称“结构命令仍换节点”。
 
 验证：`make test` 17 个脚本全绿，typesetting 665/665。
+
+### 9.7 P1.3 完成：拆出 formula-input-context（2026-11-24，commit `2a59364`）
+
+`FORMULA-EDIT-STATE` 原来 35 个槽把 view 状态和逐键输入状态机混在一起。把 22 个
+瞬时输入槽（typing/pending-text/typing-path、delete-run、space-pending、factor-*、
+last-postfix-*、script-sign、typing-record/session、double-bar、text-entry/run、
+atom-caret-start-p、completion-*）移进嵌套的 `FORMULA-INPUT-CONTEXT`；edit-state
+只剩 14 个 view 槽。原有 `FORMULA-EDIT-STATE-*` 访问器保留为转发函数，调用点与
+导出 API 不变。reset/recover 仍是整组清空。
+
+### 9.8 P2：粘贴失败原因（2026-11-24，commit `acf7b53`）
+
+`FORMULA-EDITOR-PASTE` 返回 `(values VALUE REASON)`；Ctrl-V 命令区分
+`:EMPTY`（没有剪贴板）与 `:UNPARSED`（kill ring 有文本但不是公式），不再把两者
+都说成「结构剪贴板是空的」。`check-formula-input` 349 项。
 
 仍未做的 P2：错误处理条件化、全局状态收敛、测试路径去硬编码、README 计数
 （`eikonal.math/README.md` 仍写 639）、版本单一来源、拆文件——多数要碰仍在
