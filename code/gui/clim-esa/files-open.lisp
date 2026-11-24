@@ -1,0 +1,212 @@
+;;; 文件打开：缓冲区/树文档/原源码/路径分派（GB1：从 FILES.LISP 拆出）。
+(cl:in-package #:eikonal.editor.base)
+
+;;; ---------------------------------------------------------------------------
+;;; 开
+;;; ---------------------------------------------------------------------------
+
+(defun find-buffer-for-object (object &optional (frame eikonal.clim:*application-frame*))
+  "FRAME 里已经打开着 OBJECT 的那个标签页；没有就 NIL。"
+  (let ((path (namestring (base:object-path object))))
+    (find-if (lambda (buffer)
+               (let ((filepath (with-noted-errors () (buffer-filepath buffer))))
+                 (and filepath (equal (namestring filepath) path))))
+             (frame:buffers frame))))
+
+(defun make-anchor-buffer (object &optional (frame eikonal.clim:*application-frame*))
+  "给**目录**对象造一个「锚点标签页」用的缓冲区：名字取对象名（在 FRAME 里不重复），
+filepath 记着那条目录，正文只有一行路径。
+
+它只是个锚点 —— 不读什么、不列目录、不保存（目录没有「一份内容」）。文件标签页走
+MAKE-FILE-BUFFER，正文是真读进来的。"
+  (let ((buffer (base:make-text-buffer-from-string "")))
+    (setf (utils:name buffer) (unique-buffer-name frame (base:object-name object)))
+    (setf (buffer-filepath buffer) (base:object-path object))
+    (call-with-buffer-read-edits
+     buffer
+     (lambda ()
+       (with-input-from-string
+           (stream (format nil "~a~%" (namestring (base:object-path object))))
+         (base:fill-buffer-from-stream (edit:point buffer) stream))))
+    ;; 正文是这里造出来的（不是从盘上读的），所以对这块缓冲区来说「盘上那份」就是它。
+    (base:note-buffer-saved buffer)
+    buffer))
+
+(defun make-file-buffer (object &optional (frame eikonal.clim:*application-frame*))
+  "给**文件**对象造标签页：名字取文件名（在 FRAME 里不重复）、filepath 记那条路径、
+正文从盘上读进来（.eikon 走文档，其余按 UTF-8 纯文本，见 READ-PATH-INTO-BUFFER）。
+
+**filepath 要在读之前记上**：读的一侧（还有「改了没改」的判断、C-x C-s 存回哪儿）都是
+照 filepath 认这块缓冲区是哪个文件的。
+
+读完按文件类型选 major mode（见 BASE:FIND-MODE-FOR-PATHNAME）：显式 `-*- mode:`、
+精确文件名、shebang、后缀，四选一；没有关联就保持没有模式（fundamental 行为）。"
+  (let* ((path (base:object-path object))
+         (mode (base:find-mode-for-pathname path))
+         ;; DS1 P4：文件缓冲区一律 document 存储。:TEXT 是纯文本；
+         ;; :DOCUMENT 的页面元素由 insert-document 写成节点（对象节点已支持），
+         ;; 保存用 document-of-buffer 的 document 投影。
+         (buffer (base:make-text-buffer-from-string "")))
+    (setf (utils:name buffer) (unique-buffer-name frame (base:object-name object)))
+    (setf (buffer-filepath buffer) path)
+    (read-path-into-buffer buffer path)
+    (when mode
+      (set-buffer-mode buffer mode frame))
+    buffer))
+
+(defvar *tree-document-frames* '()
+  "路径 → 打开它的 document surface frame。同一个 tree 文档不重复开窗口。")
+
+(defun live-tree-document-frame (path)
+  (let ((frame (cdr (assoc (pathname path) *tree-document-frames*
+                           :test #'equal))))
+    (and frame
+         (member (eikonal.clim:frame-state frame) '(:enabled :shrunk))
+         frame)))
+
+(defun tree-document-session-read-only-p (path document)
+  "打开 tree 文档时的只读门：页面 header 或文件权限。"
+  (or (base:document-read-only document)
+      (not (file-writable-p path))))
+
+(defun open-tree-document-path (path)
+  "把一个已注册的 tree 文档打开成独立 document surface frame。
+
+页面里的对象不进 buffer 行：格式的 reader 读页面、建节点；只读 header 进 session
+的只读门。已经开着同一个路径就抬起来，不重复开。
+"
+  (let* ((path (pathname path))
+         (object (base:make-object path :kind :file))
+         (live (live-tree-document-frame path)))
+    (if live
+        (progn
+          (with-noted-errors () (eikonal.clim:raise-frame live))
+          object)
+        (let* ((format (base:document-format-for-path path))
+               (document (base:tree-document-load path))
+               (session (base:make-document-session
+                         document
+                         :mode (and format
+                                    (base:find-mode (base:document-format-mode format)))
+                         :backend :tree
+                         :read-only (tree-document-session-read-only-p
+                                     path document)))
+               (frame (eikonal.editor.base:open-document-session
+                       session
+                       :title (file-namestring path))))
+          (setf *tree-document-frames*
+                (acons path frame
+                       (remove path *tree-document-frames*
+                               :key #'car :test #'equal)))
+          (mini:display-message "打开：~a（document surface）" (namestring path))
+          object))))
+
+(defun open-raw-source (path)
+  "坏页面的逃生口：把 PATH 当纯文本只读打开。
+
+`.eikon`/`.md` 解析失败时不该只剩「打不开」一条路：源码还在盘上，先让人看见它。
+只在原始缓冲区里显示，保存仍然走原文件（只读，避免把页面写坏）。
+"
+  (let* ((object (base:make-object path :kind :file))
+         (buffer (or (find-buffer-for-object object)
+                     (let ((buffer (base:make-text-buffer-from-string "")))
+                       (setf (utils:name buffer)
+                             (unique-buffer-name nil (base:object-name object))
+                             (buffer-filepath buffer) (base:object-path object)
+                             (base:buffer-file-format buffer) :text)
+                       (call-with-buffer-read-edits
+                        buffer
+                        (lambda ()
+                          (with-open-file (in path :direction :input
+                                                   :external-format :utf-8)
+                            (base:fill-buffer-from-stream
+                             (eikonal.text.editing:point buffer) in))))
+                       (setf (base:buffer-read-only-p buffer) t
+                             (buffer-file-saved-p buffer) t
+                             (buffer-file-write-time buffer) (file-write-date path))
+                       buffer))))
+    (when buffer
+      (show-buffer buffer)
+      (mini:display-message "以纯文本只读打开 ~a（页面解析失败）"
+                            (file-namestring path)))
+    object))
+
+(defun open-path (input)
+  "按用户敲的路径 INPUT 打开一条路径：目录进 dired（dired 未加载时退回目录锚点
+标签页）、文件把正文读进来。
+
+已经开着就切过去。返回那个对象；路径不存在、或者读不出来就给 NIL。
+
+**读不出来不许把错误放出去**：从命令里逃出去的错误进不了调试器，窗口会就此冻住
+（同一机制见 CLOSE-BUFFER-TAB 的注释）。所以这里接住，在迷你缓冲里说一声。"
+  (let* ((frame eikonal.clim:*application-frame*)
+         (given (uiop:parse-native-namestring input))
+         (absolute (if (uiop:absolute-pathname-p given)
+                       given
+                       (merge-pathnames given (uiop:getcwd))))
+         (path (cond ((uiop:directory-exists-p absolute)
+                      (uiop:ensure-directory-pathname absolute))
+                     ((probe-file absolute))
+                     (t nil))))
+    (unless path
+      (mini:display-message "没有这个路径：~a" input)
+      (return-from open-path nil))
+    ;; 从 dired/临时页打开一个**文件**：先关掉临时页，恢复原来的 session 和布局，
+    ;; 否则文件会顶掉临时页，但临时页状态还挂着，下一次 Esc 又把文件换回去。
+    ;;
+    ;; **顺序不能反**：CLOSE-TEMPORARY-DOCUMENT 会把打开前的布局装回来，包括
+    ;; `:OLD-EDITOR-VISIBLE`。先 `SET-EDITOR-VISIBLE` 再关页，从「只聊天 → dired 页 →
+    ;; C-x C-f 开文件」这条路上，关页会把编辑区重新藏起来，文件装进看不见的窗格。
+    (when (and (not (base:directory-pathname-p path))
+               (fboundp 'temporary-document-open-p)
+               (temporary-document-open-p frame))
+      (close-temporary-document frame))
+    ;; 开窗默认只显示聊天面板；C-x C-f / C-M-o / dired 打开文件时必须把编辑区
+    ;; 放出来，否则文件被装进一个看不见的窗格（2026-11-16 GUI 审查 §1.2）。
+    (when (and (typep frame 'eikonal)
+               (not (frame-editor-visible-p frame)))
+      (set-editor-visible frame t))
+    ;; 已注册的 tree 文档内容真相是 document tree：先走 document surface，
+    ;; 不造普通文本标签页。核心不知道具体后缀；`.eikon` 由 eikon 包注册。
+    (when (and (not (base:directory-pathname-p path))
+               (base:tree-document-format-p path))
+      ;; 解析失败时失败点上挂着 :open-source（见 OPEN-TREE-MAIN-SURFACE）；有恢复项就
+      ;; 交给命令边界/选择器，没有才在这里报一句 —— handler-case 会先展开栈，restart
+      ;; 那时候已经没了。
+      (handler-bind ((error (lambda (condition)
+                              (unless (find-restart :open-source condition)
+                                (mini:display-message "打不开 ~a：~a"
+                                                      (namestring path) condition)
+                                (return-from open-path nil)))))
+        (let ((result (open-tree-main-surface path)))
+          (refresh-info-panes frame)
+          (return-from open-path result))))
+    ;; 目录进 dired（设计见 documentation/dired.md）：dired 未加载时保留旧的目录
+    ;; 锚点标签页路径。
+    (when (base:directory-pathname-p path)
+      (let ((open (cond
+                    ((and (typep frame 'eikonal)
+                          (fboundp 'open-dired-page))
+                     (symbol-function 'open-dired-page))
+                    ((fboundp 'open-dired)
+                     (symbol-function 'open-dired)))))
+        (when open
+          (let ((result (funcall open path)))
+            (refresh-info-panes frame)
+            (return-from open-path result)))))
+    (let* ((kind (if (base:directory-pathname-p path) :directory :file))
+           (object (base:make-object path :kind kind))
+           (buffer (or (find-buffer-for-object object)
+                       (handler-case
+                           (ecase kind
+                             (:directory (make-anchor-buffer object))
+                             (:file (make-file-buffer object)))
+                         (error (condition)
+                           (mini:display-message "打不开 ~a：~a"
+                                                 (namestring path) condition))))))
+      (unless buffer
+        (return-from open-path nil))
+      (show-buffer buffer)
+      (refresh-info-panes frame)
+      (mini:display-message "打开：~a（~a）" (base:object-name object) (namestring path))
+      object)))

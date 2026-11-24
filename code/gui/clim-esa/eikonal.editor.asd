@@ -200,7 +200,10 @@
                ;; 当前页面正文（buffer 或 tree document），从 chat-input 拆出。
                (:file "chat/chat-page")
                ;; 读一行、输入框、历史与发送，见 chat-input.lisp
+               (:file "chat/chat-input-minibuffer")
                (:file "chat/chat-input")
+               (:file "chat/chat-input-history")
+               (:file "chat/chat-input-edit")
                ;; CP1 P1：pending presentation accept（点击/键盘路径）+ 候选高亮。
                ;; 放在 CHAT-INPUT 之后：它复用那里的 GESTURE-CHAR-OR-KEY-NAME /
                ;; GESTURE-CONTROL-KEY-P；早于 EXTENDED-COMMAND-READ（参数读取调用它）。
@@ -259,6 +262,8 @@
                ;; 文件的读与写：打开路径、存回盘上，见 files.lisp。**接在 chat 之后**：
                ;; 它问路径用的是 chat.lisp 里的 READ-MINIBUFFER-LINE。
                (:file "files")
+               (:file "files-open")
+               (:file "files-commands")
                ;; kill-ring 查看器：C-c C-y 把环里的片段按 document 画出来，来源行
                ;; 带缓冲区/模式/位置链接，点一下跳回去。接在 files 之后：它要用
                ;; open-path / find-buffer-for-object（以及 document-window 的
