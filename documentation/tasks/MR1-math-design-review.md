@@ -1,6 +1,6 @@
 # MR1 · eikonal.math 设计审查：P0 修复与双实现收敛
 
-> 状态：in-progress（P0 全部落地；P1.1 粘贴侧、P1.2/P1.3/P1.4 编码顺序、P1.5/P1.7 已落地；2026-11-24）。
+> 状态：in-progress（P0 全部落地；P1.1 粘贴侧、P1.2/P1.3/P1.4 编码顺序/P1.5/P1.6 导出护栏/P1.7 已落地；2026-11-24）。
 > 基线：`eikonal.math` HEAD `32871da`（审查期间工作树另有并发未提交改动，见 §8）。
 > 来源：2026-11-24 的只读设计审查（typesetting / 对象与呈现 / 编辑与输入三块 + 跨层）。
 > 审查时 `make test` 全绿（15 个 `check-*.lisp` + typesetting 639 项），但测试覆盖不到
@@ -422,6 +422,15 @@ atom-caret-start-p、completion-*）移进嵌套的 `FORMULA-INPUT-CONTEXT`；ed
 
 位置表示仍是多份（document internal、edit-state path/offset、formula-node 文本
 偏移）；本项只先修了 internal 的排序语义。
+
+### 9.11 P1.6 第一步：导出边界护栏（2026-11-24，commit `3ff6959`）
+
+- 新增 `tests/check-api-exports.lisp`：文档化的 formula API 必须 external；
+  MI1 遗留的 `FORMULA-EDITOR-OPEN/CLOSE-FENCE`、`-DOUBLE-BAR-FENCE`、
+  `-APPEND-FACTOR`、`-POSTFIX` 必须是 internal；external 符号数不超过当前基线
+  211（原 216）。新增导出要显式更新审计。
+- 这五个函数仍在包内，旧调用可按需使用；只是不再承诺为公共 API。
+- P1.6 的完整目标（internal 包、~40 个真正集成符号）仍未完成。
 
 仍未做的 P2：错误处理条件化、全局状态收敛、测试路径去硬编码、README 计数
 （`eikonal.math/README.md` 仍写 639）、版本单一来源、拆文件——多数要碰仍在
