@@ -6,7 +6,7 @@
 ;;; and extensions.
 ;;; This file stores and queries decorations; span adjustment after edits
 ;;; (insert/delete, split/join lines) lives in DECORATIONS-EDIT.LISP.
-(cl:in-package #:eikonal.base)
+(cl:in-package #:eikonal.buffer)
 
 ;;; Decorations: attributes attached to a span of the buffer.
 ;;;

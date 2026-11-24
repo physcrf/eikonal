@@ -80,7 +80,7 @@
 
 ### 2.3 一个必须绕开的性能陷阱
 
-[decorations.lisp:156](../code/base/decorations.lisp#L156) 的 `line-decoration-list`
+[decorations.lisp:156](../code/buffer/decorations.lisp#L156) 的 `line-decoration-list`
 **每行都扫描全部 decoration**。如果给 1 万个条目每行加两个 decoration，布局就是
 O(n²)。所以：
 
@@ -377,7 +377,7 @@ surface 在窗格边缘裁剪；没有横向滚动，表头给完整路径。
 - [files.lisp:331](../code/gui/clim-esa/files.lisp#L331) `make-anchor-buffer`
 - [packages-menu.lisp:25](../code/gui/clim-esa/packages-menu.lisp#L25) `package-menu-mode`
 - [help-document.lisp:19](../code/gui/clim-esa/help-document.lisp#L19) `help-buffer`
-- [decoration 的逐行扫描](../code/base/decorations.lisp#L156)
+- [decoration 的逐行扫描](../code/buffer/decorations.lisp#L156)
 - [surface 的行宽与折行](../code/gui/clim-esa/document-surface.lisp#L245)
 - [折行策略 `*document-surface-line-break*`](../code/gui/clim-esa/document-surface.lisp#L27)
 - [模式系统的定义形式](mode-system.md)

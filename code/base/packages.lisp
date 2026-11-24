@@ -262,7 +262,40 @@
                 #:buffer-local-value
                 #:note-whole-buffer-change
                 #:*allow-read-only-edit*
-                #:check-buffer-writable)
+                #:check-buffer-writable                #:add-decoration
+                #:adjust-decorations-for-deletion
+                #:adjust-decorations-for-insertion
+                #:adjust-decorations-for-line-join
+                #:adjust-decorations-for-line-split
+                #:adjust-decorations-for-region-deletion
+                #:adjust-decorations-for-string-insertion
+                #:buffer-decorations
+                #:clear-decorations
+                #:consume-decoration-change
+                #:decorated-buffer-mixin
+                #:decoration-attributes-at
+                #:decoration-change-line
+                #:decoration-change-serial
+                #:decoration-covers-p
+                #:decoration-p
+                #:decoration
+                #:decoration-attributes
+                #:decorations
+                #:line-decoration-list
+                #:make-decoration
+                #:map-decorations
+                #:map-position-after-line-join
+                #:map-position-after-line-split
+                #:map-position-after-region-deletion
+                #:map-position-after-string-insertion
+                #:note-decoration-change
+                #:remove-decorations-with-tag
+                #:replace-decorations
+                #:decoration-start-line
+                #:decoration-start-column
+                #:decoration-end-line
+                #:decoration-end-column
+)
 
   (:local-nicknames
    (#:edit        #:eikonal.text.editing)

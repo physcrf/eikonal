@@ -1,6 +1,6 @@
 ;;; 编辑后保持装饰位置正确：插入/删除、拆行/合行与区间映射。
 ;;; 数据结构与增删/查询见 DECORATIONS.LISP。
-(cl:in-package #:eikonal.base)
+(cl:in-package #:eikonal.buffer)
 
 ;;; Keeping decorations correct while the buffer is edited.
 ;;;
