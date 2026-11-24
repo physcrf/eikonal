@@ -447,6 +447,16 @@ override 直接传 `(API:SESSION-DOCUMENT SESSION)`，删掉为打断
 `api:display-message` 报出条件并返回 NIL。半截键入一样会从文档消失，但用户能看到
 原因，不再像“按键丢了”。全量 `make test` 通过。
 
+### 9.14 P2：去掉全局结构剪贴板（2026-11-24，commit `61f7d04`）
+
+`*FORMULA-CLIPBOARD*` 与 view 的 `%CLIPBOARD` 双写、paste 先看 view 再看全局：
+全局只是第二份真相。copy/cut 本来就会把对象/文本放进 editor kill ring，所以跨 view
+粘贴走 kill ring 即可；每 view 的槽保留为“本窗最近一次 copy”。删除全局变量及其
+读写，更新绑定它的测试；README 同步。
+
+验证：`make test` 18 个脚本全绿，typesetting 665/665（含跨 view 与不可解析文本
+的 paste 用例）。
+
 仍未做的 P2：错误处理条件化、全局状态收敛、测试路径去硬编码、README 计数
 （`eikonal.math/README.md` 仍写 639）、版本单一来源、拆文件——多数要碰仍在
 未提交状态的文件。
