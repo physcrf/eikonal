@@ -354,6 +354,11 @@ P1 的最小一项也已落地：`eikonal.math.asd` 显式声明 `eikonal.docume
   path → (node . x) 表，`formula-sub-boxes` 不再每个 path 全树扫描；
   `retypeset-formula` 清缓存。200 项公式（400 子盒）首次 10ms，之后 100 次
   15ms（约 0.15ms/次）。
+- **绘制分层（P1.5 的第一步）**：`draw-inline-object` 拆成
+  `draw-formula-selection` / `draw-formula-empty-background` /
+  `draw-formula-caret`，state/visible 每次 paint 只解析一次（commit `97a2b57`）。
+- **文档引用**：`math-objects` 头注释与 `formula` 的 source docstring 不再
+  指向已不存在的 `TEXMACS.LISP`/`TEXMACS-SYMBOLS.LISP`（commit `27d2035`）。
 
 仍未做的 P2：错误处理条件化、全局状态收敛、测试路径去硬编码、README 计数
 （`eikonal.math/README.md` 仍写 639）、版本单一来源、拆文件——多数要碰仍在
