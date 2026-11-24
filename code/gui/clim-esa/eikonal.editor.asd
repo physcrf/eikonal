@@ -62,6 +62,7 @@
                ;; 因为 ADOPT-FRAME 会调 APPLY-THEME-TO-FRAME。
                (:file "theme")
                (:file "gui")
+               (:file "gui-layout")
                ;; Cut 2：命令结果协议（一条命令路径 + outcome/restart 词汇）。
                (:file "command-outcome")
                ;; 焦点对象：PRESENT-WINDOW / 光标窗格 / 命令表都从它派生（见文件头）。
@@ -245,8 +246,10 @@
                (:file "isearch-session-replace")
                ;; C-s / C-r 字面量增量搜索（输入框为空时搜对话历史），见 isearch.lisp。
                (:file "isearch")
+               (:file "isearch-document")
                ;; surface 上的正则查询替换（从 isearch 拆出，ratchet）。
                (:file "isearch-regexp-session")
+               (:file "isearch-query-replace")
                ;; Phase F：主编辑区 ↔ document surface 的 view state 迁移与切窗格。
                (:file "main-surface")
                (:file "main-surface-commands")
@@ -396,6 +399,8 @@
                ;; 缓冲区内的补全命令（C-M-i / M-TAB）：候选来源在 BASE 的
                ;; COMPLETION-FUNCTIONS，这里只取候选、补公共前缀、循环，见 completion.lisp。
                (:file "completion")
+               (:file "completion-request")
+               (:file "completion-hooks")
                ;; 焦点感知的 Esc：所有交互表共用一个转移点（见 escape-command.lisp）。
                (:file "escape-command")
                ;; 自动保存：改过的纯文本文件缓冲区定期快照，崩溃后 M-x recover-autosave。
