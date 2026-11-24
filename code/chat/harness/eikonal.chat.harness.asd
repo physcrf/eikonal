@@ -73,6 +73,10 @@
                ;; LV1 V1：eval-batch 工具单独一片，避免 TOOL-REGISTRATION 越过
                ;; 800 行的文件预算；它用 %EDITOR-TOOL / %PLATFORM-ARG-VALUE。
                (:file "harness-eval-batch")
+               (:file "harness-tool-registration-buffers")
+               (:file "harness-tool-registration-edit")
+               (:file "harness-tool-registration-inspect")
+               (:file "harness-tool-registration-platform")
                (:file "harness-tool-registration")
                ;; DL1 后续：镜像内 agent 的 compile-file/apropos/find-definition/
                ;; disassemble 工具；接在 TOOL-REGISTRATION 之后，用 %EDITOR-TOOL

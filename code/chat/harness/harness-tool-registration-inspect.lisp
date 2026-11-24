@@ -1,0 +1,217 @@
+;;; register-editor-tools 的工具定义（GB1：按族拆开，见 harness-tool-registration.lisp）。
+(cl:in-package #:eikonal.chat.harness)
+
+(defun %editor-tool-group-3 ()
+  "Editor tool definitions, group 3."
+  (list
+(%editor-tool
+          "lisp-system"
+          "Show the host Lisp implementation, features, loaded systems and package count."
+          eikonal.harness.util.json:+empty-object+
+          (lambda (args exec)
+            (declare (ignore args))
+            (list "text"
+                  (%runtime-system-text
+                   (%platform-query :lisp-system '() exec)))))
+(%editor-tool
+          "lisp-build"
+          (format nil "Compile an eikonal system in a one-shot SBCL subprocess (cold ~
+build); never compiles in this image. Load it afterwards with lisp-load-system ~
+if the build succeeded. Only eikonal* systems are allowed.")
+          (list "system"
+                (list "type" "string"
+                      "description" "ASDF system name (default eikonal.editor).")
+                "force"
+                (list "type" "boolean"
+                      "description" "Force recompilation (default false)."))
+          (lambda (args exec)
+            (multiple-value-bind (force present) (%platform-arg-value args "force")
+              (let* ((system (%editor-arg args "system"))
+                     (system (if (plusp (length system)) system "eikonal.editor"))
+                     (row (%platform-query :lisp-build
+                                           (list :system system
+                                                 :force (and present (not (null force))))
+                                           exec)))
+                (list "text"
+                      (format nil "~a：~:[失败~;成功~]（exit ~a）~%~a"
+                              (getf row :system) (getf row :ok) (getf row :exit)
+                              (getf row :output)))))))
+(%editor-tool
+          "run-audit"
+          "Run one dev/audits/check-<name>.lisp in a child SBCL and return ~
+structured checks, failures, failed names, duration and log path."
+          (list "name"
+                (list "type" "string" "required" t
+                      "description" "Audit name, e.g. word-motion.")
+                "timeout"
+                (list "type" "integer"
+                      "description" "Seconds before the child is killed (default 180)."))
+          (lambda (args exec)
+            (multiple-value-bind (timeout present)
+                (%platform-arg-value args "timeout")
+              (let ((row (%platform-query
+                          :run-audit
+                          (list :name (%editor-arg args "name")
+                                :timeout (and present timeout))
+                          exec)))
+                (list "text"
+                      (with-output-to-string (out)
+                        (let ((*print-circle* t)
+                              (*print-length* 50)
+                              (*print-level* 10))
+                          (format out "~a~%" (getf row :status))
+                          (prin1 row out))))))))
+(%editor-tool
+          "image-status"
+          "Compare the dumped core with the current source tree: built-at, ~
+git head, source hash, stale flag and live image generation."
+          eikonal.harness.util.json:+empty-object+
+          (lambda (args exec)
+            (declare (ignore args))
+            (let ((row (%platform-query :image-status '() exec)))
+              (list "text"
+                    (with-output-to-string (out)
+                      (let ((*print-circle* t)
+                            (*print-length* 50)
+                            (*print-level* 10))
+                        (format out "~a~%" (if (getf row :stale) "stale" "fresh"))
+                        (prin1 row out)))))))
+(%editor-tool
+          "inspect"
+          "Inspect a live editor object without changing it: a buffer, one of ~
+its decorations (by index), or a chat message (by index).  Returns type, ~
+slots, elements and the source path, already printed and bounded."
+          (list "target"
+                (list "type" "string" "required" t
+                      "description" "buffer (default), decoration or message.")
+                "buffer"
+                (list "type" "string"
+                      "description" "Buffer name; default is the current buffer.")
+                "index"
+                (list "type" "integer"
+                      "description" "Decoration or message index (default 0)."))
+          (lambda (args exec)
+            (let* ((raw-target (string-downcase (%editor-arg args "target")))
+                   (buffer (%editor-arg args "buffer"))
+                   (index (%platform-arg-value args "index"))
+                   (target (cond ((or (string= raw-target "")
+                                      (string= raw-target "buffer"))
+                                  :buffer)
+                                 ((string= raw-target "decoration") :decoration)
+                                 ((string= raw-target "message") :message)
+                                 (t (error "inspect target 只支持 buffer / ~
+decoration / message，拿到 ~s。" raw-target))))
+                   (row (%platform-query
+                         :inspect
+                         (list :target target
+                               :buffer (and (plusp (length buffer)) buffer)
+                               :index index)
+                         exec)))
+              (list "text"
+                    (with-output-to-string (out)
+                      (let ((*print-circle* t)
+                            (*print-length* 50)
+                            (*print-level* 10))
+                        (prin1 row out)))))))
+(%editor-tool
+          "eval-log"
+          "Read the shared eval log (oldest first): time, source, status, form, ~
+printed, condition.  Disabled writes leave the list unchanged."
+          (list "limit"
+                (list "type" "integer"
+                      "description" "How many recent entries (default 20)."))
+          (lambda (args exec)
+            (multiple-value-bind (limit present)
+                (%platform-arg-value args "limit")
+              (let ((row (%platform-query :eval-log
+                                          (list :limit (and present limit)) exec)))
+                (list "text"
+                      (with-output-to-string (out)
+                        (let ((*print-circle* t)
+                              (*print-length* 50)
+                              (*print-level* 10))
+                          (format out "~a entries~%" (length (getf row :entries)))
+                          (prin1 row out))))))))
+(%editor-tool
+          "run-test"
+          "Run a FiveAM suite from an eikonal test system in a child SBCL. ~
+Returns tests, failures, failed names, duration and log path."
+          (list "system"
+                (list "type" "string" "required" t
+                      "description" "Test system, e.g. eikonal.document/tests.")
+                "suite"
+                (list "type" "string" "required" t
+                      "description" "FiveAM suite name, e.g. DOCUMENT.")
+                "package"
+                (list "type" "string"
+                      "description" "Suite package (optional; default keyword suite).")
+                "timeout"
+                (list "type" "integer"
+                      "description" "Seconds before the child is killed (default 120)."))
+          (lambda (args exec)
+            (multiple-value-bind (timeout present)
+                (%platform-arg-value args "timeout")
+              (let ((row (%platform-query
+                          :run-test
+                          (list :system (%editor-arg args "system")
+                                :suite (%editor-arg args "suite")
+                                :package (%editor-arg args "package")
+                                :timeout (and present timeout))
+                          exec)))
+                (list "text"
+                      (with-output-to-string (out)
+                        (let ((*print-circle* t)
+                              (*print-length* 50)
+                              (*print-level* 10))
+                          (format out "~a~%" (getf row :status))
+                          (prin1 row out))))))))
+(%editor-tool
+          "eval"
+          "Evaluate one form in a fresh child SBCL image (no approval; not the ~
+live image). PROFILE core = bare CL, workspace = eikonal.editor loaded."
+          (list "form"
+                (list "type" "string" "required" t
+                      "description" "Form to evaluate.")
+                "profile"
+                (list "type" "string"
+                      "description" "core or workspace (default workspace).")
+                "package"
+                (list "type" "string"
+                      "description" "Package for reading/evaluating the form (default CL-USER).")
+                "timeout"
+                (list "type" "integer"
+                      "description" "Seconds before the child is killed (default 60).")
+                "restart"
+                (list "type" "string"
+                      "description" "Restart name to invoke on the first error (e.g. retry)."))
+          (lambda (args exec)
+            (multiple-value-bind (timeout present)
+                (%platform-arg-value args "timeout")
+              (let ((restart (%editor-arg args "restart")))
+                (let ((row (%platform-query
+                            :eval-child
+                            (list :form (%editor-arg args "form")
+                                  :profile (%editor-arg args "profile")
+                                  :package (%editor-arg args "package")
+                                  :timeout (and present timeout)
+                                  :restart (and (plusp (length restart)) restart))
+                            exec)))
+                (list "text"
+                      (with-output-to-string (out)
+                        (let ((*print-circle* t)
+                              (*print-length* 50)
+                              (*print-level* 10))
+                          (format out "~a~%" (getf row :status))
+                          (prin1 row out)))))))))
+(%editor-tool
+          "lisp-compile"
+          "Compile one definition (DEFUN/DEFMETHOD/DEFMACRO/DEFGENERIC) in this image. ~
+Only enabled when the deployment sets EIKONAL_AGENT_RUNTIME_WRITE."
+          (list "form"
+                (list "type" "string" "required" t
+                      "description" "Definition form, e.g. (defun f (x) (* x 2))."))
+          (lambda (args exec)
+            (let ((row (%platform-query :lisp-compile
+                                        (list :form (%editor-arg args "form"))
+                                        exec)))
+              (list "text" (format nil "~a~%→ ~a" (getf row :form) (getf row :value))))))))

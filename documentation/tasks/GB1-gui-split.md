@@ -55,6 +55,9 @@ GUI 能分块改、分块编译，坐标只有一套入口。
   - `document-surface-repaint.lisp`（256 行，光标矩形/裁剪/增量重绘）
   - 系统组件已更新；`ql:quickload eikonal.eikon`、`check-all --quick` 绿。
 - 既有 `document-surface-motion.lisp`（词位移入口）保留，未覆盖。
+- `register-editor-tools` 的 620 行单一 `list` 按工具族拆成四个文件
+  （buffers / edit / inspect / platform，均 ≤217 行）；主文件只剩 161 行，
+  `register-editor-tools` 顺序 `append` 四组，工具名与顺序不变。
 - 新增 `document-surface-location.lisp`，把 pane ↔ layout 的 x/y 换算、留白/滚动
   原点、`surface-location` 构造/比较/转换收成唯一入口；hit-test、paint、caret、
   scroll、presentation-accept 与 chat presentation 的 `+DOCUMENT-SURFACE-INSET+`
