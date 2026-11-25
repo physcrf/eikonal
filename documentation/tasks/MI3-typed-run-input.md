@@ -229,6 +229,21 @@ selection/undo 等“编辑位置”状态，瞬时 token 状态在 `formula-inp
   （未提交）。本窗口暂停 math 侧后续编辑与门禁，等它收尾后再继续
   MC1c（模板/相邻因子改节点、删派生视图）。
 
+### 2026-11-25 · MC1c 2b/2c：相邻因子与模板走节点（`90b8311`、`b0f1ce6`）
+
+- `formula-editor-append-value` 改成节点原生：已有 LIST 追加节点孩子/新值，
+  否则 `(seq …)`；BIG 序列用归一后的路径参数，积分后追加保持旧编号。
+- adjacency/wrap-target、start-factor、start-factor-template、restore-factor、
+  二元/词运算符构造读 `formula-node` 并回节点；运算符形式仍用旧视图构造后在
+  节点边界转换，保证 infix/application/relation 表示不变。
+- `formula-typed-template` 直接用构造器生成节点：text/upright、radical/root、
+  frac/binom、fence、accents、matrix、函数/上下限、big（BIG 原子 + 兄弟体空槽）。
+  焦点 path 仍是旧编号（big 体 3、fenced matrix 1 0 0）。
+- 验证：`eikonal.math make test` 27 个 check 脚本 + typesetting 全绿
+  （formula-input 399、typing-engine 53、partial-input 43、structure 78）。
+- 仍待：fence/定界符/选区/splice/presentation/clipboard 的读路径，以及最后删除
+  `FORMULA-EXPRESSION` 派生视图；计数仍约 150 处引用（含公开 API/测试）。
+
 ## 8. 结果
 
 （完成后填写：改动文件、提交、测试数字、遗留。）
