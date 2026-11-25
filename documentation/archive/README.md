@@ -33,6 +33,8 @@
 > 删除、一次性归一化）归档；同日 MC1（公式构造器/语义节点、legacy 显式迁移、
 > eikonal-use 页面包）归档，§7 六条出口判据全部满足，MC1c 引擎内部迁移留作
 > 非验收后续项。`tasks/` 队列清空。
+> **2026-11-25（补）**：MI3（typed-run 输入层收口，含 MC1c 引擎节点迁移）归档；
+> MI3.0–MI3.5 与 MC1c 全部落地，`eikonal.math make test` 27 个脚本全绿。
 > 2026-11-23 还归档了 MI1（数学输入层）、CP1（CLIM presentation P0/P1）、CP2（结构化
 > 文本 P0–P2）与 CP2b（heading/list-item 折叠）。
 
@@ -52,7 +54,7 @@
 | `2026-10-plan-0.2.0.md` | 0.1.9 之后 0.2.0 的范围、波次与验收 | 0.2.0 已发布 | [../status.md](../status.md)、[../platform-roadmap.md](../platform-roadmap.md) |
 | `2026-10-T8-remove-legacy.md` | T8/M0 旧栈删除任务：清单、验收与踩坑 | T8 完成 | [releases/0.2.0.md](releases/0.2.0.md)、[../status.md](../status.md) §3.1 |
 | `2026-10-post-T9-backlog.md` | document-first 之后的缺口队列与建议顺序 | 大部分被 0.2.0 收掉；剩余以 status §3 为准 | [../status.md](../status.md) §3 |
-| [2026-11-MC1-math-constructors.md](2026-11-MC1-math-constructors.md) | 公式从 quoted-list AST 改为构造器 + `math-*` 语义节点；`big` 无 body；页面 `eikonal-use` 受控 import | §7 六条出口判据满足（MC1a/b/d/e 落地） | [../formula-nodes.md](../formula-nodes.md)、[../eikon-mode.md](../eikon-mode.md)、[../status.md](../status.md) |
+| [2026-11-MC1-math-constructors.md](2026-11-MC1-math-constructors.md) | 公式从 quoted-list AST 改为构造器 + `math-*` 语义节点；`big` 无 body；页面 `eikonal-use` 受控 import | §7 六条出口判据满足（MC1a/b/d/e 落地；MC1c 已由 MI3 归档完成） | [../formula-nodes.md](../formula-nodes.md)、[../eikon-mode.md](../eikon-mode.md)、[../status.md](../status.md) |
 | `2026-11-LF1-large-file-split.md` | 大文件拆分 LF1：8 个主目标、下一批 20 个文件、文件大小 ratchet | 全部完成，门禁绿 | [../status.md](../status.md)、[../architecture.md](../architecture.md) |
 | `2026-11-ED1-editor-edit.md` | `editor-write` → `editor-edit`：revision CAS、快照 ops、单事务/回滚、对象边界 | ED0–ED2 完成并合入 | [../status.md](../status.md)、[../tasks/README.md](../tasks/README.md) |
 | `2026-11-EC1-package-api-boundary.md` | 包 API 边界收口：37 处 `::` → 0、asd 依赖收口、API v12 | EC0–EC3 完成并合入 | [../status.md](../status.md)、[../package-index.md](../package-index.md) |
@@ -84,6 +86,7 @@
 | [2026-11-EF1-eikon-format-v1.md](2026-11-EF1-eikon-format-v1.md) | `.eikon` v1：真 CL reader、`eikonal-version`/`requires` 页头、页面操作符白名单、缺 provider/运行时失败的 `placeholder-object`、写端从内容推导头部 | 完成（2026-11-24；eikon format/mode/surface 39+85+24、link 全套、image 44、math objects 70、latex 235、quick 门禁与 `make docs` 绿；9 条出口判据均有测试） | [../eikon-mode.md](../eikon-mode.md)、[../extension-protocol.md](../extension-protocol.md)、[../status.md](../status.md)；后续还债见 [../tasks/LR1-lisp-review-backlog.md](../tasks/LR1-lisp-review-backlog.md) |
 | [2026-11-CP3-formula-presentation.md](2026-11-CP3-formula-presentation.md) | 公式 presentation：source box → 子式/算子 handle、点击/键盘 accept、describe/copy、wrap/replace（含 undo）、算子字形投影 | 完成（2026-11-24；quick/full 绿、`check-formula-presentation` 25 项、真实窗口子式与算子点击/编辑/undo） | [../status.md](../status.md)、[../tasks/README.md](../tasks/README.md)；队列剩 MR1 |
 | [2026-11-MR1-math-design-review.md](2026-11-MR1-math-design-review.md) | 数学包设计审查：typesetting P0-A–E、输入/提交/状态/坐标/API 双实现收敛、P2 错误处理/全局状态/测试/文档/打包 | 完成（2026-11-24；math 18 个 check 脚本、typesetting 665/665、`make docs` 绿；P1.5 共用渲染 walker 留后续） | [../status.md](../status.md)、[../README.md](../README.md) |
+| [2026-11-MI3-typed-run-input.md](2026-11-MI3-typed-run-input.md) | MI3：纯 token 分类器、单一 `commit-formula-token`、run 身份/undo、模板逃逸开关、随机键性质测试；MC1c：编辑引擎读写节点（叶子/模板/选区/fence/几何） | 完成（2026-11-25；math `make test` 27 个脚本 + typesetting；`check-token-*`/`check-commit-atomicity`/`check-node-paths` 全绿） | [../status.md](../status.md)、[../../CHANGELOG.md](../../CHANGELOG.md)、[../../../eikonal.math/docs/math-editing-roadmap.md](../../../eikonal.math/docs/math-editing-roadmap.md) |
 | [2026-11-MI2-incremental-input.md](2026-11-MI2-incremental-input.md) | 公式增量输入引擎：键入串只表示当前 token、运算符按优先级包左操作数、空槽是下一个键入位置、连续键入一条 undo、退格不写 TEXT；新增 `input-engine.lisp` | 完成（2026-11-24；`check-formula-typing-engine` 44 项、math `make test` 全绿；真实窗口试用未单独留记录） | [../status.md](../status.md)、[../../CHANGELOG.md](../../CHANGELOG.md)；后续设计债见 [2026-11-MR1-math-design-review.md](2026-11-MR1-math-design-review.md) |
 | [2026-11-CP2b-block-fold.md](2026-11-CP2b-block-fold.md) | 结构化文本折叠：heading/list-item 的 view-state 状态、layout 隐藏节点、光标自动展开、`C-c TAB`/M-x 与 `…` 标记 | 完成（2026-11-23；quick/full 绿、`check-block-fold` 12 项、真实窗口折叠/展开） | [../status.md](../status.md)、[../tasks/README.md](../tasks/README.md)；公式 presentation 仍是 CP3 |
 | [2026-11-CP2-structured-text.md](2026-11-CP2-structured-text.md) | 结构化文本 presentation：list-item/code-block/quote/link 类型，标题升降、列表缩进、块移动、代码语言、表格行列/排序、link-open 与 Markdown 属性编辑写回 | 完成（2026-11-23，P0–P2；quick/full 绿、真实窗口命令、两份 presentation 审计与 markdown 49 项写回测试） | [../status.md](../status.md)、[../tasks/README.md](../tasks/README.md)；P3 折叠拆到 CP2b |

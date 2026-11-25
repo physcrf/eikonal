@@ -2,7 +2,8 @@
 
 > 状态：current；最后核对：2026-11-25（G6 Markdown source/document 双模式；PB1 包边界与 v32；GB1 GUI 拆分；MI2 增量数学输入引擎；MI1 数学输入层；UD2 buffer/tree 形状对偶；
 > 行内对象编辑协议收口、公式 Enter/样式、C-m/C-M、MI1 数学输入与分层表 v32；
-> MC1 公式构造器/页面 import 已归档（2026-11-25；MC1a/b/d/e 落地，MC1c 并入 MI3.2）；
+> MC1 公式构造器/页面 import 已归档（2026-11-25；MC1a/b/d/e 落地，MC1c 已在 MI3
+> 窗口完成，编辑引擎读写节点）；MI3 typed-run 输入层收口已归档（2026-11-25）；
 > 身份 persona 可按会话选/按页面推；门禁分层：`make check` = quick，
 > `make audit-weekly` = full。最后核对是**文档**的日期，不等于门禁运行日期——full 的数字看下一行）。
 > 门禁：2026-11-23 起收缩为 8 条核心审计（`make check` 3 条）；full 报告以本地

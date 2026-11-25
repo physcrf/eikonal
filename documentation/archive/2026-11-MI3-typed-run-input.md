@@ -45,7 +45,7 @@
 | **MI3.5 性质/模糊测试** | 随机键序列 + 真实 surface 回归 + 性能基线 | 随机序列无未捕获错误/无残留状态；已知回归全过；按键 p95 不劣于 MI2 基线 |
 
 实现顺序：MI3.0 → MI3.1 → MI3.2 → MI3.3 → MI3.4 → MI3.5。
-**2026-11-25 状态：MI3.0–MI3.5 均已落地（见 §6）；本窗口剩余 MC1c 节点读路径迁移。**MI3.1/MI3.2 先用现有
+**2026-11-25 状态：MI3.0–MI3.5 与 MC1c 引擎节点迁移均已落地（见 §6/§8），本窗口归档。**MI3.1/MI3.2 先用现有
 行为做 oracle，逐项替换；不在同一个提交里同时改分类规则和 UI 键位。
 
 ## 3. 窗口文件所有权
@@ -282,6 +282,35 @@ selection/undo 等“编辑位置”状态，瞬时 token 状态在 `formula-inp
   literal-delimiters 18）。
 - 仍待：presentation / formula-nodes / input-mode 的读路径与结构命令剩余点，
   最后删 `formula-expression` 派生视图。
+
+### 2026-11-25 · MC1c 2i/2j：presentation/navigation/geometry 节点读（`8884c20`、`0aa52a2`、`dcabf04`）
+
+- presentation：子式校验/describe/copy/wrap/replace 与算子 source-box 遍历读节点
+  （describe/copy 输出仍转旧 form 显示）。
+- input-mode：空槽/内容叶/父级选区/mark/空间移动读节点；fraction Right 规则用
+  `formula-form-head-name`，fence 判定用 `formula-fence-expression-p`。
+- formula-nodes：commit-edit 用 `formula-expression-equal` 比较并安装节点。
+- input-engine：confirm-space、type-binary current、postfix、relation/factorial
+  升级、find-fence 改读节点；POSTFIX 用 factorial 节点，关系/阶乘改写只在节点
+  边界借旧视图构造。
+- structure/formula：可编辑判定、sibling parent、多格 cut、inline delete 空根、
+  selection-copy 文本叶、光标位置/刷新、子盒遍历、光标形状、选区绘制、空根底色
+  判定都读节点。
+
+**收口状态**：引擎内部已没有 `formula-expression` 读路径。保留的 `formula-expression`
+使用都是**公开/兼容边界**：
+
+1. `FORMULA-EXPRESSION` 访问器本身（公开 API 与测试契约、派生缓存）；
+2. clipboard / kill-ring 值（`formula-selection-values`、paste 回落、M-x 读表达式）；
+3. `FORMULA-TYPED-BY-TYPING` 的返回值（粘贴契约）；
+4. describe/命令的默认显示文本。
+
+因此没有删除派生视图：它现在是公开兼容面，不是引擎的第二真相。若将来要删公开
+访问器，需要单独立项（API 破坏性变更，不在 MC1c 范围）。
+
+- 验证：`eikonal.math make test` 27 个 check 脚本 + typesetting 全绿
+  （formula-input 399、structure 78、partial-input 43、typing-engine 53、
+  undo 11、char-range 8、click 49、presentation 22、source-boxes 24）。
 
 ## 8. 结果
 

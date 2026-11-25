@@ -51,21 +51,20 @@ file-size 棘轮恢复、full 当时 146/146（307s，0 重跑）；归档前 qu
 [eikonal.math/docs/math-editing-roadmap.md](../../../eikonal.math/docs/math-editing-roadmap.md)
 的 P4。
 
-**MI3（in-progress，2026-11-25 开窗）**：typed-run 输入层收口——纯 token 分类器、
-单一 commit 边界、原子 undo/光标、保留字逃逸与随机键序列测试；MC1c（编辑引擎内部
-迁节点）按 §12 合并进本窗口，不另开。设计见
-[eikonal.math/docs/math-editing-roadmap.md](../../../eikonal.math/docs/math-editing-roadmap.md)
-§11；窗口文件与阶段判据见 [MI3-typed-run-input.md](MI3-typed-run-input.md)。近期 bug
-的架构判断与 MC1/MI3 排序见同文 §12：底层 document/TeX 稳定，风险集中在公式输入/
-结构编辑交界；MC1c 与 MI3.2 必须合并设计，不能各改一半。
+**MI3 已归档**（2026-11-25）：typed-run 输入层收口（纯 token 分类器、单一
+`commit-formula-token`、run 身份/undo、模板逃逸开关、随机键性质测试）与 MC1c
+（编辑引擎读写节点）一起完成；`eikonal.math make test` 27 个脚本 + typesetting
+全绿。设计与结果见
+[archive/2026-11-MI3-typed-run-input.md](../archive/2026-11-MI3-typed-run-input.md)。
+`tasks/` 当前没有 in-progress 窗口。
 
 **MC1 已归档**（2026-11-25）：数学公式从 quoted-list AST 改成构造器 + 语义节点；
 `big` 是算符原子、去掉 body 槽，积分体作为兄弟节点；页面 `eikonal-use` 受控
 import 允许省略 provider 前缀。§7 六条出口判据全部满足：节点-only 公开 API、
 legacy 显式迁移、页面 import、内容审计、quapi 重写、math 测试 20/20 + typesetting。
-MC1c（编辑引擎内部迁节点）不在 §7，按
+MC1c（编辑引擎内部迁节点）不在 §7，已按
 [eikonal.math/docs/math-editing-roadmap.md](../../../eikonal.math/docs/math-editing-roadmap.md)
-§12 与 MI3.2 合并设计，留作 planned 任务。结果见
+§12 与 MI3.2 合并，在 MI3 窗口完成。结果见
 [../archive/2026-11-MC1-math-constructors.md](../archive/2026-11-MC1-math-constructors.md)。
 `tasks/` 当前没有 in-progress 窗口。
 

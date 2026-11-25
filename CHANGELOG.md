@@ -5,6 +5,14 @@
 
 ## 未发布
 
+- **公式编辑引擎迁移到语义节点（MC1c，2026-11-25）**：输入引擎、结构命令、
+  presentation、光标/子盒几何全部读写 `formula-tree` 节点，`formula-expression`
+  只保留为公开兼容访问器、clipboard/kill-ring 与旧命令输入边界，不再作为引擎的
+  第二真相。配套 MI3 收口（纯 token 分类器、单一 `commit-formula-token`、run
+  身份 undo、模板逃逸开关、随机键性质测试）一并归档；`eikonal.math make test`
+  27 个脚本 + typesetting 全绿。见
+  `documentation/archive/2026-11-MI3-typed-run-input.md`。
+
 - **修空的首/中因子退格卡住**（2026-11-25，MI3.5）：`(LIST (EMPTY) V)` 里焦点在
   空的首因子时，Backspace 原来什么都不做，只能右移才能继续删。现在任意位置的
   空因子都连同相邻 SPACING 一起折掉，剩余项只有一个时折回该项、没有剩余时回到
