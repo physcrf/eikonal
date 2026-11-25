@@ -121,6 +121,13 @@ sbcl --non-interactive --load dev/audits/check-present-block.lisp
 sbcl --non-interactive --load dev/audits/check-link-underline.lisp
 ```
 
+- `check-l5-scroll`（L5）：滚动偏移后版面整体平移、同一版面两个窗格绘制一致。
+  手动跑：
+
+```sh
+sbcl --non-interactive --load dev/audits/check-l5-scroll.lisp
+```
+
 - `check-l5-selection`（L5）：跨多个子式的选区在 piece 窗口内被裁剪、下一片仍有
   底色。手动跑：
 

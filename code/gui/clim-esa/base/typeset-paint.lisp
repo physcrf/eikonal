@@ -430,7 +430,7 @@ WHOLE-LINES 为真时**跨过 CLIP-Y1 的行整行不画**：聊天转录的底�
          (piece (typeset-object-piece-box-piece box))
          (path (eikonal.typesetting:box-source box)))
     (when (and (vectorp path) (plusp (length path)))
-      (let ((kind (inline-object-presentation-kind object)))
+      (let ((kind (eikonal.presentation:inline-object-presentation-kind object)))
         (present-node-segment
          stream path kind
          x (- baseline (eikonal.typesetting:box-height box))
