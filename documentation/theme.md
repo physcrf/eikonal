@@ -192,10 +192,11 @@ face 的 defface 默认规格
 | 底部/顶部 mode line | `mode-line` | `theme-pane-mode-line-p` / `theme-set-pane-colors` |
 | 增量搜索命中 | `isearch` | `isearch-highlight-match` 的装饰 `:face` |
 | 聊天报错 | `error` | `chat-error-ink` |
+| 聊天打断 | `warning` | `chat-warning-ink` |
 | 缺包/未知对象占位 | `error` | `foreign-object-ink`（2026-10-30 接上；此前写死红色） |
 
-`warning` 等 face 已经登记，但对应绘制点还没有全部改成查 face；这是 Phase 2 的
-剩余收口工作。
+`warning` 已接到聊天打断（`chat-warning-ink`，2026-11-26）；其余仍可能有少量
+绘制点未改成查 face，这是 Phase 2 的剩余收口工作。
 
 `:underline` 会作为 face 属性保存，但基础视图目前还没有画下划线；链接仍靠颜色区分。
 

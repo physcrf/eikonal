@@ -20,6 +20,11 @@
   (or (with-noted-errors () (theme:face-ink :shadow :foreground nil))
       +chat-fold-ink+))
 
+(defun chat-warning-ink ()
+  "聊天里的警告墨色：优先主题的 `warning' face，取不到才用旧橙色。"
+  (or (with-noted-errors () (theme:face-ink :warning :foreground nil))
+      (eikonal.clim:make-rgb-color 0.60 0.40 0.00)))
+
 (defun chat-error-ink ()
   "聊天里的报错墨色：走 rich-text 的 content face 解析（:error）。"
   (eikonal.rich-text:content-face-ink :error eikonal.clim:+red+))
@@ -35,7 +40,8 @@
     ((:tool-call :tool-result) (if (eikonal.chat:chat-message-error-p message)
                                    (chat-error-ink)
                                    (chat-fold-ink)))
-    ((:reasoning :interrupt) (chat-fold-ink))
+    ((:reasoning) (chat-fold-ink))
+    ((:interrupt) (chat-warning-ink))
     (:question eikonal.clim:+blue+)
     (t eikonal.clim:+black+)))
 

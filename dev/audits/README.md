@@ -114,6 +114,12 @@ sbcl --non-interactive --load dev/audits/check-harness-present.lisp
 sbcl --non-interactive --load dev/audits/check-present-block.lisp
 ```
 
+- `check-chat-warning`：聊天打断用 `warning` face、思考仍用折叠灰。手动跑：
+
+```sh
+sbcl --non-interactive --load dev/audits/check-chat-warning.lisp
+```
+
 - `check-block-run-attrs`（块内编辑）：run 内替换后插入 text-run 的 `:attributes`、
   祖先块属性、块内 `:presentation` 注解是否保留并随插入长度平移 offset，以及
   文本顺序与光标落点。手动跑：
