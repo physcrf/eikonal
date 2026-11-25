@@ -1,6 +1,7 @@
 # MC1 · 数学公式构造器与页面命名空间
 
-> 状态：in-progress（2026-11-25 开窗；MC1a/MC1b/MC1d 已落地，MC1c/MC1e 收尾中）。
+> 状态：in-progress（2026-11-25 开窗；MC1a/MC1b/MC1d/MC1e 已落地，仅 MC1c
+> 编辑引擎迁节点未做）。
 > 来源：2026-11-25 对 `quapi.eikon` 的审查 —— 公式被写成 `(text "∫ …")`
 > 这类 Unicode 文本，绕过了 `eikonal.math` 的语义层。讨论后确定两条方向：
 > 公式改用**构造器 + 语义节点**，不再维护 quoted-list AST 解析器；页面在
@@ -267,9 +268,31 @@ MC1e 部分落地（`eikonal.math` `27fc492`）：
   旧文件里 6 条被审计标出）。转换结果暂放工作区
   `quapi.converted.eikon`，需要用户确认后再覆盖论文目录里的原文件。
 
-剩余：
+MC1e 已落地（`eikonal.math` `f9f2fd4`、`eikonal.eikon` `9bde61b`/`de4b76e`）：
 
-- **MC1c**：把 `structure.lisp` / `input-engine.lisp` / `typed-input.lisp` 从
-  `FORMULA-EXPRESSION` 旧 list 迁到节点协议，删掉派生视图。
-- **MC1e 收尾**：把 `quapi.converted.eikon` 落到论文目录（需用户批准）、
-  legacy 只做单向迁移、归档 MC1。
+- `make-math-formula` 默认只收 `formula-tree` 节点；旧 quoted list 必须走显式
+  迁移入口 `eikonal.math:import-legacy-formula-node` /
+  `eikonal.eikon:migrate-eikon-file`，legacy system 按需加载，读路径不加载。
+- 编辑器内部仍在用派生 list 视图的地方（retypeset、presentation commit、
+  clipboard、formula-from-sibling）显式绑定开关，属 MC1c 残债。
+- 页面 import 检查 15 项（含 big/accent/fence/seq 存盘重开 `node-equal`）；
+  `make test` 20/20 check + typesetting 全绿。
+
+出口判据对照（§7）：
+
+1. 公开签名只收节点：**满足**（默认 NIL，迁移入口显式）。
+2. `form-spec`/`math-noads` head 分派从读路径消失、legacy 隔离且默认不加载：**满足**。
+3. 新 `.eikon` 用例（big/accent/delim/fence/seq/text/var、存盘重开语义相等）：**满足**
+   （delim 另见 quapi 转换页；页面 import 测试 15 项）。
+4. 页面 import（单包无前缀、冲突、缺 provider、变量身份）：**满足**（12+3 项）。
+5. 旧 `(text "∫ …")` 被审计拒绝；quapi 重写：审计**满足**；
+   `quapi.converted.eikon` 已生成（12 条公式、0 条旧式文本公式、页面非只读），
+   覆盖论文目录原文件仍需用户确认。
+6. 现有 math 测试全绿：**满足**（`make test` 20/20 + typesetting）。
+
+剩余 / 残债：
+
+- **MC1c（不在 §7 出口判据里）**：把 `structure.lisp` / `input-engine.lisp` /
+  `typed-input.lisp` 从 `FORMULA-EXPRESSION` 派生 list 视图迁到节点协议，删掉视图。
+  当前公开 API 已是节点-only；引擎内部仍通过显式 legacy 开关使用派生视图。
+- 归档前把 `quapi.converted.eikon` 落到论文目录（需用户批准）。

@@ -63,7 +63,9 @@ commit 边界、原子 undo/光标、保留字逃逸与随机键序列测试。�
 增加受控 import，允许正文省略 `eikonal.math:` 前缀。设计、阶段与出口判据见
 [MC1-math-constructors.md](MC1-math-constructors.md) §7/§11；MC1a（节点 + 排版
 分派 + 旧 list 导入）、MC1b（页面构造器 + 写回）与 MC1d（eikonal-use 页面包）
-已落地，MC1e 的内容审计与 `quapi.eikon` 转换也已做；MC1c 与 MC1e 的落地/归档待做。
+已落地；MC1e（节点-only 公开 API、legacy 显式迁移、内容审计、quapi 转换）
+也已完成。§7 出口判据全部满足；仅剩 MC1c 编辑引擎内部迁节点（不在出口判据内）
+与 quapi 落地/归档。
 
 **EF1 已归档**（2026-11-24）：`.eikon` 格式 v1 落地 —— 真 CL reader、页头
 `eikonal-version`/`eikonal-requires`、页面操作符白名单、缺 provider/运行时失败的
@@ -118,7 +120,7 @@ D0–D5 落地，`check-eval-frame` 与 `check-eval-agent` 进门禁，`dev/repl
 
 | 序号 | 窗口 | 状态 | 出口判据 | 文件所有权 |
 | :--- | :--- | :--- | :--- | :--- |
-| MC1 | 数学公式构造器与页面命名空间 | in-progress | 公式只走构造器/节点，无 quoted-list parser；`big` 无 body、上下限走 `sub`/`sup`；页面 import 可省略前缀且冲突可见；保存/重开语义相等 | `eikonal.math`（节点/输入/结构）、`eikonal.eikon`（页面/写回）、`code/page`、`code/file-io`、新增审计 |
+| MC1 | 数学公式构造器与页面命名空间 | in-progress（§7 出口已满足；剩 MC1c 残债） | 公式只走构造器/节点，无 quoted-list parser；`big` 无 body、上下限走 `sub`/`sup`；页面 import 可省略前缀且冲突可见；保存/重开语义相等 | `eikonal.math`（节点/输入/结构）、`eikonal.eikon`（页面/写回）、`code/page`、`code/file-io`、新增审计 |
 
 ### 1.1 窗口规则
 
