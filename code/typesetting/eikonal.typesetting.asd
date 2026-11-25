@@ -28,7 +28,8 @@
                              (:file "snapshots")
                              (:file "incremental")
                              (:file "line-break")
-                             (:file "query"))))
+                             (:file "query")
+                             (:file "pages"))))
   :perform (test-op (operation component)
              (declare (ignore operation component))
              (unless (uiop:symbol-call :eikonal.typesetting.tests
