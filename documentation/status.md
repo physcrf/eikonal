@@ -235,12 +235,11 @@ make workspace                          # 另跑 harness 全量伞（跨仓集�
   Q1-C2 已把派生缓冲区的原生写收成 `code/base/derived-buffer.lisp` 的显式 API。
 - 公式的真相已经是 `formula-tree`/`math-*` 语义节点：构造器负责校验，排版按类
   分派到 `typeset-node`，`big` 是算符原子（无 body，上下限走 `sub`/`sup`）；
-  `form-spec`/`math-noads` head 分派已从主路径删除。`make-math-formula` 默认
-  只收节点；旧 `.eikon` 的 quoted list 只通过 `eikonal.eikon:migrate-eikon-file`
-  / `eikonal.math:import-legacy-formula-node` 显式迁移（legacy system 按需加载，
-  读路径不加载）。页面可以用 `;;; eikonal-use:` 做受控 import 省略前缀（冲突报
-  `page-import-conflict`）。页面可用 `eikonal.math.syntax` 的短算符
-  （`(= a b c)`、`(+ a b)`、`(* x y)`，只是排版构造器短名，不做数学语义）。
+  `form-spec`/`math-noads` head 分派已从主路径删除。`make-math-formula` 只收
+  节点；旧 `.eikon` 的 quoted list 不再支持，也没有迁移入口（格式没有历史债务）。页面可以用 `;;; eikonal-use:` 做受控 import 省略前缀（冲突报
+  `page-import-conflict`）。公式里的算符就是字符原子
+  （`(seq (var "a") #\= (var "b"))`）：`=`/`+` 只带 TeX spacing class，
+  不建 relation/infix 分组，也没有数学语义。
   MC1c（结构编辑/输入引擎从派生旧 list 视图迁到节点）
   不在 MC1 出口判据内，按
   [../../eikonal.math/docs/math-editing-roadmap.md](../../eikonal.math/docs/math-editing-roadmap.md)

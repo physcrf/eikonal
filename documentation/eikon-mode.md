@@ -41,17 +41,18 @@ mode / capabilities / view。
 ;;; eikonal-version: 1
 ;;; eikonal-requires: eikonal.math
 ;;; eikonal-use: eikonal.math eikonal.base
-(document (make-math-formula (seq (var "a") (var "b"))))
+(document (make-math-formula (seq (var "a") #\= (var "b"))))
 ```
 
-- 页面短算符：eikonal 不维护 TeXmacs 式可计算的公式语义，公式就是排版对象。
-  把 `eikonal.math.syntax` 加进 `eikonal-use` 后可写
-  `(= a b c)`、`(+ a b)`、`(* x y)`、`(- a)`、`(/ a b)`、`(^ a 2)`、`(_ a i)`；
-  它们只是构造器的短名，`(= a b c)` 按顺序排成 `a = b = c`，**没有解析器**，
-  也不要求关系两侧“数学上可计算”。provider 仍算 `eikonal.math`，所以
-  `eikonal-requires` 只需要 `eikonal.math`。短算符会 shadow CL 的同名函数
-  （`=`/`+`/`*` 等），这是页面包里的显式设计；普通 provider 导出与 CL
-  同名仍是可见冲突。
+- 算符是**字符原子**：eikonal 不维护 TeXmacs 式可计算的公式语义，公式就是
+  排版对象。`(seq (var "a") #\= (var "b") #\+ (var "c"))` 里的 `=`/`+` 只带
+  TeX 的 Rel/Bin spacing class，不建立 relation/infix 分组；`a = b = c` 就是
+  两个 `#\=` 字符，没有链式解析。变量用 `(var "a")`，数字直接写。
+- 只有真正影响版面的结构才分组：`(frac a b)`、`(sqrt x)`、`(sup x 2)`、
+  `(sub x i)`、`(fence :paren x)`、`(big :int …)`。`/` 是普通斜杠字符；要
+  堆叠分式写 `(frac …)`，不要期待 `/` 自动变分式。
+- 写端把编辑器里的 relation/infix 节点也展开成这种平坦序列（同样的字符、
+  同样的顺序），所以保存后的页面不会再有 `(= …)` 包装。
 - 两个 use 包导出同名但不同符号时直接报 `page-import-conflict`，
   不静默选一个；解决方式是只留一个包，或给符号写限定名。
 - use 里缺失的 provider 不 import：正文里的无前缀符号会 intern 到页面包，解释器
@@ -65,8 +66,8 @@ mode / capabilities / view。
 > **2026-11-25 MC1**：公式已从 quoted list 改成构造器 + `math-*` 语义节点
 > （MC1a/MC1b），页面 import 已落地（MC1d）；`big` 是算符原子、上下限走
 > `sub`/`sup`，积分体是 `seq` 里的兄弟。**旧 quoted-list 页面不再隐式解析**：
-> `make-math-formula` 默认只收节点，直接打开旧公式页会得到占位（页面只读）；
-> 用 `eikonal.eikon:migrate-eikon-file` 一次性迁移成构造器形式。见
+> `make-math-formula` 只收节点，旧 quoted-list 页面直接得到占位（页面只读）；
+> 不保留迁移入口/兼容层（.eikon 格式没有历史债务）。见
 > [archive/2026-11-MC1-math-constructors.md](archive/2026-11-MC1-math-constructors.md)。
 
 - 读：真 CL reader 逐形式读（缺包时按需建空壳、读完即删）→ 白名单解释
@@ -77,9 +78,8 @@ mode / capabilities / view。
 - 写：节点 → 页面元素 → 可运行形式；页头 `eikonal-requires` 从内容推导，
   遇到未登记操作符在写盘时报错；对象用标准 `make-load-form`；
 - 块：`:block` 页面元素，block kind/children/attrs 在节点上；
-- 旧公式迁移：`(eikonal.eikon:migrate-eikon-file input output)` 读入时临时打开
-  legacy 导入器，写出构造器形式；`eikonal.math:import-legacy-formula-node` 是
-  公式级的同一入口。读路径本身不加载 legacy；
+- 不保留旧公式/旧页面的迁移入口：`.eikon` 只认当前节点形式；quoted-list
+  页面直接报错成占位，格式没有历史兼容层。
 - 版本：只认 `eikonal-version: 1`；没有页头、缺 `eikonal-requires` 或版本不是 1 都拒绝。
   不保留更早的 v1/v2/v3 分支；
 - 只读：`;;; eikonal-read-only: t` 进 session 的只读门；页面里出现占位时也默认只读；

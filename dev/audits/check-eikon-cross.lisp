@@ -55,7 +55,7 @@
 (defparameter *page*
   (eikonal.base:make-document-page
    "cross "
-   (eikonal.math:make-math-formula (eikonal.math.syntax:= 'x 2))
+   (eikonal.math:make-math-formula (eikonal.math:seq 'x #\= 2))
    :line
    (eikonal.link:make-link "site" "https://example.com")
    (eikonal.image:make-image "picture.png" :alt "pic")
