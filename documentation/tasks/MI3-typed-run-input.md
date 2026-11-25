@@ -84,18 +84,28 @@ cd eikonal && make check              # 日常门禁（结构 + 构建 + 3 条�
 - 建立本任务文件；读 `input-engine.lisp` / `structure.lisp` / `formula.lisp` 的现有
   token 字段与边界路径，记录在 §7。
 - **基线**：`eikonal.math make test` 21 个脚本 + typesetting 全绿。
-- **MI3.1**：新增 `typed-run.lisp`（token 结构 + `CLASSIFY-FORMULA-TOKEN` +
+- **MI3.1**（`20da122`）：新增 `typed-run.lisp`（token 结构 + `CLASSIFY-FORMULA-TOKEN` +
   `FORMULA-TOKEN-VALUE`；词运算符与优先级常量从 `input-engine.lisp` 搬入）；
   `formula-editor-run-value` / `-write-run` / `-finalize-typing` 改为执行分类结果，
   行为与旧实现逐项对齐。新增 `tests/check-token-classifier.lisp` 45 项（含
   `cos`/`cosh`、`sin`/`sinh`、`sinx` 拆分、`2e` 边界、`\alpha`、Unicode、
   `div` 有/无左操作数、模板表无重复）。
-- **MI3.0**：新增 `tests/check-input-state.lisp` 51 项，盘点瞬时槽；确认模板安装/
+- **MI3.0**（`20da122`）：新增 `tests/check-input-state.lisp` 51 项，盘点瞬时槽；确认模板安装/
   退格会清 `typing`，而 `finalize-typing` 提交值后会把 token 写回 `typing` 作为
   “当前显示 token”（既有行为，MI3.3 统一 commit/光标时收口）。
 - **验证**：`eikonal.math make test` 22 个 check 脚本 + typesetting 全绿
   （`check-formula-input` 397、`check-formula-typing-engine` 53、`check-input-state`
   51、`check-token-classifier` 45）。
+
+### 2026-11-25 · MI3.3 第一刀：一次 commit 结束这段 token（`9a92340`）
+
+- `formula-editor-finalize-typing` 提交成功后清 `typing`/`typing-path`/
+  `pending-text`（`:NUMBER-PENDING` 除外，余文已经作为新 token 键入）。旧实现把
+  提交的 TEXT 留在 `typing` 当“当前显示 token”，`FLUSH-TYPING` 在每次导航时都会
+  重复提交同一段。
+- `check-input-state` 相应改为断言“finalize 后 typing 清空”，53 项（含重复
+  `flush-typing` 不再提交同一段）；并保留 headless 下“typing 为空 =>
+  typing-path 必须为空”的不变量。`make test` 22 个脚本 + typesetting 全绿。
 
 ## 7. MI3.0 状态盘点（初稿）
 
