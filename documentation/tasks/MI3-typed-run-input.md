@@ -169,6 +169,18 @@ selection/undo 等“编辑位置”状态，瞬时 token 状态在 `formula-inp
 - 验证：`eikonal.math make test` 24 个 check 脚本 + typesetting 全绿；
   `eikonal make check` `CHECK-ALL-OK`。
 
+### 2026-11-25 · MI3.4 逃逸与保留字（`397d07e`）
+
+- 新增 `eikonal.math:*formula-auto-function-templates-p*`（默认 T）。NIL 时纯
+  分类器跳过模板/延后/拆分三条分支，模板名按普通标识符键入；显式模板命令、
+  词运算符与数字规则不受影响。
+- README「输入规则与保留字」写清优先级（词运算符 → 精确模板 → 延后前缀 →
+  拆分 → 数字 → 符号表 → 标识符）与四条字面路径：`c o s`、`c*o*s`、
+  TEXT/UPRIGHT、关闭自动识别；并记录前缀歧义的回归要求。
+- 新增 `tests/check-token-escape.lisp` 14 项（默认模板、四条逃逸、关闭识别后的
+  分类器结果）。`check-api-exports` 基线 209 → 210。
+- 验证：`eikonal.math make test` 25 个 check 脚本 + typesetting 全绿。
+
 ## 8. 结果
 
 （完成后填写：改动文件、提交、测试数字、遗留。）

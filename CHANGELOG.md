@@ -5,6 +5,13 @@
 
 ## 未发布
 
+- **公式模板自动识别可关闭 + 字面名字写法**（2026-11-25，MI3.4）：新增
+  `eikonal.math:*formula-auto-function-templates-p*`（默认 T）。设为 NIL 后
+  模板名一律按标识符键入（`cos` → COS，`sqrt` → SQRT，`sinx` 不再拆分），显式
+  模板命令、词运算符和数字规则不变。README 写清优先级与四条字面路径：`c o s`、
+  `c*o*s`、TEXT/UPRIGHT、关闭自动识别。新增 `check-token-escape` 14 项；
+  `make test` 25 个脚本全绿。
+
 - **一段连续退格/删除只算一步 undo**（2026-11-25，MI3.3）：Backspace/Delete
   现在与连续键入一样按 run 合并；公式编辑器的键入段和退格段各有自己的 run 身份，
   文档撤销不再把“先打字再退格”并成一步，也不会把导航之后的新一段键入并进上一段。
