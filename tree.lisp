@@ -22,12 +22,10 @@
   (source-mode-p :initform nil
                  :accessor markdown-tree-document-source-mode-p))
   (:documentation
-   "Markdown 解析出的树：节点是内容真相；SOURCE 用来给未编辑的文档逐字节回原文。
+   "Markdown 解析出的树：节点是内容真相；SOURCE 只保留给 source 模式/回退块。
 
-REWRITES 是「块路径 → 新 raw」的最小重写表（Stage 2.3）：编辑只改被碰到的块，
-未改的字节原样保留。编辑迁移（Stage 2.5）会把这里换成节点自身的 dirty 标记。
-
-`MARKDOWN-DOCUMENT`（buffer 后端）仍是编辑视图的真相；这棵树先给块级消费者用。"))
+G6d 之后没有 REWRITES/INSERTIONS：序列化走 canonical writer，无法从节点重建的块
+才回退到该块的 :raw。"))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 块属性
@@ -347,16 +345,8 @@ RUN-ATTRIBUTES 追加到每个行内节点上：聊天层靠行属性里的 `:BL
   (make-markdown-tree-document source))
 
 ;;; ---------------------------------------------------------------------------
-;;; 最小重写（Stage 2.3）
+;;; 顶层插入（G6d 后只改节点；没有 INSERTIONS/源码偏移）
 ;;; ---------------------------------------------------------------------------
-
-(defun markdown-source-line-terminator (source)
-  "SOURCE 的行尾：第一个换行前有 CR 就是 CRLF，否则 LF。"
-  (let ((newline (position #\Newline source)))
-    (if (and newline (plusp newline)
-             (char= (char source (1- newline)) #\Return))
-        (format nil "~c~c" #\Return #\Newline)
-        (string #\Newline))))
 
 (defun %markdown-text-nodes (text)
   "TEXT 的 text-run / line-break 节点序列（空行不产空 run，末尾换行多一行）。"
@@ -377,98 +367,17 @@ RUN-ATTRIBUTES 追加到每个行内节点上：聊天层靠行属性里的 `:BL
 
 (defmethod eikonal.document::tree-document-insert-text
     ((document markdown-tree-document) position text)
-  "在顶层块边界插入字面文本：登记一条源码插入，再插节点。
+  "Insert literal TEXT at the top-level block boundary; nodes are the only truth.
 
-序列化是「原 source + 最小重写」；新节点没有 SOURCE-START/END，只插节点必然被丢。
-这里把 TEXT 按源码拼接规则登记进 INSERTIONS（块边界前补换行、文末按需补前导换行），
-节点只负责让它在版面上看得见、能继续编辑。
-"
+G6d removed the source/insertion tables: the canonical writer emits the inserted
+nodes, so no source-offset bookkeeping is needed."
   (let* ((index (eikonal.document:document-position-index position))
-         (count (eikonal.document:document-node-count document))
-         (source (markdown-tree-document-source document))
-         (terminator (markdown-source-line-terminator source))
-         (newline (char terminator (1- (length terminator))))
-         (at-end (>= index count))
-         (node (and (not at-end) (eikonal.document:document-node-at document index)))
-         (offset (if node
-                     (or (getf (eikonal.document:node-attributes node) :source-start)
-                         (length source))
-                     (length source)))
-         (needs-leading (and at-end
-                             (plusp (length source))
-                             (not (char= (char source (1- (length source))) newline))))
-         (needs-trailing (and (plusp (length text))
-                              (not (char= (char text (1- (length text))) newline))
-                              ;; 块边界前必须收行；文末则只在原文本来以换行结尾时
-                              ;; 保持同样的收尾（不把文件改成没有尾随换行）。
-                              (or (not at-end)
-                                  (and (plusp (length source))
-                                       (char= (char source (1- (length source)))
-                                              newline)))))
-         (inserted (concatenate 'string
-                                (if needs-leading terminator "")
-                                text
-                                (if needs-trailing terminator "")))
          (nodes (%markdown-text-nodes text)))
     (when nodes
-      (setf (first nodes)
-            (eikonal.document:node-with-attributes
-             (first nodes)
-             (append (list :inserted-at offset)
-                     (eikonal.document:node-attributes (first nodes)))))
       (eikonal.document:document-insert
        document (eikonal.document:make-document-position index 0) nodes)
       (eikonal.document:make-document-position (+ index (length nodes)) 0))))
 
-
-(defun markdown-convert-line-terminators (raw terminator)
-  "把 RAW 里的 LF 换成本文档的行尾；RAW 自带的 CR 不重复写。
-
-未编辑的字节不经过这里（直接来自原文），所以 CRLF 文件不会因为我们「重写一个块」
-就把整篇改成 LF。"
-  (if (string= terminator (string #\Newline))
-      (remove #\Return raw)
-      (with-output-to-string (out)
-        (loop for character across raw
-              do (cond ((char= character #\Newline)
-                        (write-string terminator out))
-                       ((char= character #\Return)
-                        ;; 新 raw 自己带的 CR 由下一行的 LF 一起写，跳过。
-                        nil)
-                       (t (write-char character out)))))))
-
-(defun markdown-rewrite-source (source edits)
-  "EDITS 是 (START END RAW) 的列表；按区间从后往前替换，返回新源码。"
-  (let ((result source))
-    (dolist (edit (sort (copy-list edits) #'> :key #'first) result)
-      (destructuring-bind (start end raw) edit
-        (setf result (concatenate 'string
-                                  (subseq result 0 start)
-                                  raw
-                                  (subseq result end)))))))
-
-(defun tree-fenced-raw-p (raw)
-  "RAW 的首行本身就是一个围栏吗？"
-  (and raw
-       (let* ((newline (position #\Newline raw))
-              (first (subseq raw 0 (or newline (length raw)))))
-         (multiple-value-bind (fence-p)
-             (markdown-md-fence-p (markdown-md-trim first))
-           fence-p))))
-
-(defun tree-wrap-code-raw (block content)
-  "把 CONTENT 包进 BLOCK 原来的围栏（语言取块属性）。"
-  (let* ((attributes (eikonal.document:node-attributes block))
-         (character (or (getf attributes :fence-character) #\`))
-         (run (or (getf attributes :fence-run) 3))
-         (language (getf attributes :language))
-         (run (max run (1+ (tree-code-max-fence-run content character))))
-         (fence (make-string run :initial-element character)))
-    (format nil "~a~@[~a~]~%~@[~a~%~]~a"
-            fence
-            (and language (plusp (length language)) language)
-            (and (plusp (length content)) content)
-            fence)))
 
 (defun tree-table-rows (block)
   (remove-if-not (lambda (child)
@@ -532,7 +441,10 @@ RUN-ATTRIBUTES 追加到每个行内节点上：聊天层靠行属性里的 `:BL
           (loop for row in rows
                 for row-index from 0
                 for cells = (tree-row-cells row)
-                do (format out "| ~{~a~^ | ~} |" (mapcar (lambda (cell) (tree-table-cell-source cell :canonical canonical)) cells))
+                do (format out "| ~{~a~^ | ~} |"
+                           (mapcar (lambda (cell)
+                                     (tree-table-cell-source cell :canonical canonical))
+                                   cells))
                    (when (zerop row-index)
                      (format out "~%")
                      (if (and (not (getf (eikonal.document:node-attributes block)
@@ -554,22 +466,6 @@ RUN-ATTRIBUTES 追加到每个行内节点上：聊天层靠行属性里的 `:BL
 "
   (when (getf (eikonal.document:node-attributes block) :edited)
     (tree-table-rebuilt-raw block)))
-
-(defun tree-block-current-raw (block)
-  "块**当前**的子节点文本：代码块按行拼、编辑过的表格按单元格拼；其他块给 NIL。
-
-未编辑的块给 NIL —— 源码保真仍靠原 raw，序列化不会主动重写。
-"
-  (case (eikonal.document:node-block-kind block)
-    (:code
-     (with-output-to-string (out)
-       (dolist (child (eikonal.document:node-children block))
-         (case (eikonal.document:node-kind child)
-           (:text (write-string (eikonal.document:node-text child) out))
-           (:line-break (write-char #\Newline out))
-           (t nil)))))
-    (:table (tree-table-current-raw block))
-    (t nil)))
 
 (defun tree-inline-markdown (nodes &key heading canonical)
   "行内节点 → Markdown 标记（编辑过的行重建时用）。
@@ -689,9 +585,6 @@ RUN-ATTRIBUTES 追加到每个行内节点上：聊天层靠行属性里的 `:BL
                   fence))
         (tree-code-content block :indent indented))))
 
-(defun tree-indented-code-raw (block)
-  (tree-code-rebuilt-raw block))
-
 (defun tree-block-rebuilt-raw (block &key canonical)
   "块当前子节点 → Markdown 源码；暂不支持重建的块给 NIL。
 
@@ -699,8 +592,14 @@ RUN-ATTRIBUTES 追加到每个行内节点上：聊天层靠行属性里的 `:BL
 "
   (let* ((kind (eikonal.document:node-block-kind block))
          (attributes (eikonal.document:node-attributes block))
+         (raw (getf attributes :raw))
          (children (eikonal.document:node-children block))
          (inline (tree-inline-markdown children :canonical canonical)))
+    ;; 跨行 strong 在块内也是字面 **；保留块源码，避免 canonical 把它转义。
+    (when (and raw
+               (not (member kind '(:code :table) :test #'eq))
+               (%unbalanced-strong-marker-p raw))
+      (return-from tree-block-rebuilt-raw raw))
     (case kind
       (:code (tree-code-rebuilt-raw block))
       (:table (tree-table-rebuilt-raw block :canonical canonical))
@@ -1076,10 +975,8 @@ RUN-ATTRIBUTES 追加到每个行内节点上：聊天层靠行属性里的 `:BL
                                                        (language nil) after)
   "在第 INDEX 个顶层节点前插入一个 KIND 的新块（INDEX = 节点数时追加到末尾）。
 
-新块的源码文本记在 `INSERTIONS` 里（序列化时插进原文）；节点本身没有源码区间，
-所以**在新块里继续编辑不会自动写回** —— 先只支持插块本身（结构命令第一步）。
-回答第一个新节点的下标。
-"
+新块由 canonical 写路径输出；G6d 删除了 INSERTIONS/源码区间，所以这里只插节点。
+回答第一个新节点的下标。"
   (unless (markdown-block-editable-p
            (case kind
              (:heading :heading)
@@ -1092,8 +989,6 @@ RUN-ATTRIBUTES 追加到每个行内节点上：聊天层靠行属性里的 `:BL
   (let* ((nodes (eikonal.document:document-nodes document))
          (count (length nodes))
          (index (min (max index 0) count))
-         (source (markdown-tree-document-source document))
-         (terminator (markdown-source-line-terminator source))
          (text (case kind
                  (:heading (format nil "~a ~a"
                                    (make-string (or level 1) :initial-element #\#)
@@ -1102,41 +997,10 @@ RUN-ATTRIBUTES 追加到每个行内节点上：聊天层靠行属性里的 `:BL
                                 (string-downcase (or language ""))))
                  (:quote "> 引用")
                  (:list-item "- 列表项")
-                 (:table (format nil "| a | b |~%| --- | --- |~%|  |  |"))
+                 (:table "| a | b |~%| --- | --- |~%|  |  |")
                  (t "新段落")))
-         (position
-           (cond
-             ;; 在 INDEX 节点这一行**之后**插：源码位置 = 该节点的区间末尾 + 换行符。
-             (after
-              (let* ((anchor (nth index nodes))
-                     (end (and anchor
-                               (getf (eikonal.document:node-attributes anchor)
-                                     :source-end))))
-                (if end
-                    (min (length source) (+ end (length terminator)))
-                    (length source))))
-             ((< index count)
-              (or (loop for i from index below count
-                        for start = (getf (eikonal.document:node-attributes
-                                           (nth i nodes))
-                                          :source-start)
-                        when start return start)
-                  (length source)))
-             (t (length source))))
-         (at-end (and (= index count)
-                      (plusp (length source))
-                      (char/= (char source (1- (length source)))
-                              (char terminator 0))))
-         (insert-index (if after (1+ index) index))
-         (inserted-text (concatenate 'string
-                                     (if at-end (string (char terminator 0)) "")
-                                     text (string (char terminator 0))))
-         (new-nodes (mapcar (lambda (node)
-                              (%strip-source-attributes
-                               (eikonal.document:node-with-attributes
-                                node
-                                (append (list :inserted-at position)
-                                        (eikonal.document:node-attributes node)))))
+         (insert-index (if after (min (1+ index) count) index))
+         (new-nodes (mapcar #'%strip-source-attributes
                             (eikonal.document:document-nodes
                              (eikonal.document:document-parse text :markdown)))))
     (eikonal.document:document-insert
@@ -1161,24 +1025,23 @@ RUN-ATTRIBUTES 追加到每个行内节点上：聊天层靠行属性里的 `:BL
       (tree-block-rebuilt-raw block :canonical canonical)))
 
 (defun markdown-tree-serialize (document)
-  "G6d：树文档统一返回 canonical Markdown，不再逐字节回原文。"
+  "树文档统一返回 canonical Markdown；source 模式不经过这里（文本即真相）。"
   (markdown-tree-serialize-canonical document))
 
 (defmethod eikonal.document:document-serialize ((document markdown-tree-document)
                                                 (mode (eql :markdown-tree)))
-  "源保真 codec；canonical 只走文件写路径 MARKDOWN-TREE-WRITE。"
+  "树文档写回 canonical Markdown（G6d）。"
   (markdown-tree-serialize document))
 
 (defmethod eikonal.document:document-serialize ((document markdown-tree-document)
                                                 (mode (eql :markdown)))
-  "默认 Markdown codec：源保真；canonical 只走文件写路径。"
+  "默认 Markdown codec：canonical 写回（G6d）。"
   (markdown-tree-serialize document))
 
 (defmethod eikonal.document:document-serialize ((document markdown-tree-document)
                                                 (mode (eql :markdown-canonical)))
-  "规范化标记：先按当前（含最小重写）源码，再让块序列化重写标记。"
-  (markdown-serialize-blocks (markdown-blocks (markdown-tree-serialize document))
-                             :prefer-source nil))
+  "规范化标记：树文档已经是 canonical，直接返回。"
+  (markdown-tree-serialize document))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 影子规范 writer（G6a）
@@ -1195,6 +1058,12 @@ Signalled instead of silently dropping the construct (G6 contract 3).")
              (mapcar #'eikonal.document:node-kind
                      (markdown-canonical-unsupported-nodes condition))))))
 
+(defun %line-preserve-raw-p (raw)
+  "T when RAW has unbalanced strong markers (a strong span crossing a line).
+
+Rebuilding would escape the marker and change rendering; keep the source line."
+  (%unbalanced-strong-marker-p raw))
+
 (defun markdown-tree-serialize-canonical (document)
   "Serialize DOCUMENT from its nodes only; SOURCE and rewrite tables are ignored.
 
@@ -1206,13 +1075,14 @@ uses that to tell writer bugs from expected normalization.
 Output ends with exactly one newline (empty document: empty string)."
   (let ((out (make-string-output-stream))
         (line '()))
-    (labels ((flush-line ()
+    (labels ((flush-line (raw)
                (when line
-                 (let ((markdown (tree-inline-markdown (nreverse line)
-                                                       :canonical t)))
+                 (let* ((nodes (nreverse line))
+                        (markdown (if (%line-preserve-raw-p raw)
+                                      raw
+                                      (tree-inline-markdown nodes :canonical t))))
                    (unless markdown
-                     (error 'markdown-canonical-unsupported
-                            :nodes (reverse line)))
+                     (error 'markdown-canonical-unsupported :nodes nodes))
                    (write-string markdown out)
                    (setf line nil))))
              (newline ()
@@ -1227,7 +1097,7 @@ Output ends with exactly one newline (empty document: empty string)."
         (dolist (node nodes)
         (case (eikonal.document:node-kind node)
           (:block
-           (flush-line)
+           (flush-line nil)
            (let ((markdown (or (tree-block-standalone-markdown node :canonical t)
                                ;; 不能从节点重建时保留当前块源码，绝不静默丢。
                                (getf (eikonal.document:node-attributes node) :raw))))
@@ -1236,11 +1106,11 @@ Output ends with exactly one newline (empty document: empty string)."
              (write-string markdown out)
              (newline)))
           (:line-break
-           (flush-line)
+           (flush-line (getf (eikonal.document:node-attributes node) :raw))
            (newline))
           (t
            (push node line)))))
-      (flush-line))
+      (flush-line nil))
     (let ((text (get-output-stream-string out)))
       (if (zerop (length text))
           ""

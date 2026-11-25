@@ -1030,10 +1030,31 @@ outer style changes, so a bold span split at a code/italic boundary stays one
     (dolist (row (getf block :rows))
       (format out "~%~a" (markdown-md-table-row row)))))
 
+(defun %unbalanced-strong-marker-p (text)
+  "T when TEXT has an odd number of `**` or `__` markers.
+
+The parser is line based, so a strong span that crosses a soft line break leaves
+one marker on each line and no :BOLD run.  Rebuilding would escape the marker and
+change rendering; callers preserve the source line/block instead."
+  (flet ((odd-p (needle)
+           (let ((count 0) (start 0))
+             (loop for pos = (search needle text :start2 start)
+                   while pos
+                   do (incf count) (setf start (+ pos 2)))
+             (oddp count))))
+    (and text (or (odd-p "**") (odd-p "__")))))
+
 (defun markdown-md-serialize-block (block &key (prefer-source t))
   (or (and prefer-source
            (not (getf block :edited))
            (getf block :source))
+      ;; 跨行 **bold**：解析器按行切，runs 里没有 :bold，源码还带字面 **；
+      ;; 重建会把它转义成 \*\*，改变渲染。保留该块源码，与 tree canonical 的
+      ;; %LINE-PRESERVE-RAW-P 同一策略。
+      (let ((source (getf block :source)))
+        (and source
+             (%unbalanced-strong-marker-p source)
+             (string-right-trim '(#\Newline #\Return) source)))
       (markdown-md-serialize-block-canonical block
                                          :preserve-source prefer-source)))
 

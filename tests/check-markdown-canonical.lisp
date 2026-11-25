@@ -93,6 +93,13 @@
                  (format nil "* a~%* b~%"))
                 (eikonal.markdown:markdown-canonical-shape written))))
 
+(let ((text (format nil "**bold~%continues** end~%")))
+  (let ((canonical (eikonal.markdown:markdown-canonical-serialize text)))
+    (check "跨行 bold 不被转义"
+           (and (search "**bold" canonical)
+                (not (search "\\*\\*" canonical)))
+           canonical)))
+
 (let ((text "> quote\n\n- a\n  - b\n\n| x | y |\n| --- | --- |\n| 1 | 2 |\n"))
   (check "嵌套列表/引用/表格 shape 往返"
          (equal (eikonal.markdown:markdown-canonical-shape text)
