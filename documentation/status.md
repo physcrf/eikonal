@@ -298,6 +298,9 @@ make workspace                          # 另跑 harness 全量伞（跨仓集�
   审计 `check-block-run-attrs` 9 项。表格单元格被清空时不再留下零长度
   `text-run`（`check-tree-editing` 37 项含“清空单元格”）。块内编辑的已知缺口
   到此关闭。
+- **IME preedit 绘制（2026-11-26）**：`%document-surface-draw-composition` 的
+  下划线与 2px 光标用 raster 逐像素验过（`check-ime-composition` 5 项）；实际输入法
+  候选窗/组合键仍需人工验收。
 - **页面身份（2026-11-26 收口）**：`editor-buffers` 把打开的 tree 页面（按
   session 去重）和缓冲区列在一起，`editor-read` 也能按路径/当前页读取 tree 页面
   （`SESSION-SERIALIZE`）；平台查询的 schema 升到 v2，`platform-selection` 的

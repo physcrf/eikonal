@@ -135,6 +135,13 @@ sbcl --non-interactive --load dev/audits/check-l5-selection.lisp
 sbcl --non-interactive --load dev/audits/check-multi-object-copy.lisp
 ```
 
+- `check-ime-composition`：IME preedit 下划线、2px 光标与文字绘制（raster）。
+  手动跑：
+
+```sh
+sbcl --non-interactive --load dev/audits/check-ime-composition.lisp
+```
+
 - `check-l5-raster`（L5）：raster 后端画 piece，逐像素确认裁剪不越界、整条公式
   确实更宽。手动跑：
 
