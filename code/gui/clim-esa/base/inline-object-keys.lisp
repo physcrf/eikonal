@@ -85,11 +85,13 @@ consume anything.")
   (:documentation
    "Let OBJECT consume a plain item delete at its item.
 
-DIRECTION is :BACKWARD for Backspace and :FORWARD for Delete.  Returning true
-means the object handled the key (a focused formula deleting its selected cell),
-NIL leaves the ordinary buffer delete.  The object should consume the key even
-when it decides to do nothing, so Backspace on a formula's root does not delete
-the formula item itself.")
+DIRECTION is :BACKWARD for Backspace, :FORWARD for Delete, and :BACKWARD-ENTER
+when the document caret is just to the right of an unfocused item (Backspace
+should enter that item and delete one cell instead of deleting the whole node).
+Returning true means the object handled the key (a focused formula deleting its
+selected cell), NIL leaves the ordinary buffer delete.  The object should
+consume the key even when it decides to do nothing, so Backspace on a formula's
+root does not delete the formula item itself.")
   (:method ((object t) direction)
     (declare (ignore object direction))
     nil))

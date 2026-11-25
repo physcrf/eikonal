@@ -211,7 +211,9 @@ api:inline-object-redo
 ```
 
 **规则只有一条**：任何会改动「光标处」内容的编辑动作（插入字符、退格/删除、Enter）都
-先问对象——对象吃掉就按它的来，没吃才执行文本编辑。解析对象是 `INLINE-OBJECT-AT-POSITION`
+先问对象——对象吃掉就按它的来，没吃才执行文本编辑。普通 Backspace 在公式右侧
+（光标落在后一个节点的 0 列）用 `:backward-enter` 问对象：公式先进入并从最后一叶
+删一格；`C-Backspace` 不走这条，仍整块删。解析对象是 `INLINE-OBJECT-AT-POSITION`
 （document + position，跟后端无关），调用点是文档面的
 `DOCUMENT-SURFACE-TRY-INLINE-OBJECT-*` 与缓冲区那条 `COM-INSERT-ITEM`。2026-11-22 之前
 这两条前端各写一套，Newline 一处漏问，换行就插到了公式前面。

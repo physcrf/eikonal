@@ -19,11 +19,24 @@
       t)))
 
 (defun document-surface-try-inline-object-delete (pane direction)
-  "光标处的行内对象先吃掉退格/删除（DIRECTION 为 :BACKWARD / :FORWARD）。"
-  (multiple-value-bind (object node) (document-surface-inline-object-at-caret pane)
+  "光标处的行内对象先吃掉退格/删除（DIRECTION 为 :BACKWARD / :FORWARD）。
+
+Backspace 还要看光标**前面**紧挨着的对象：公式右侧的光标通常落在下一个节点
+的 0 列，`INLINE-OBJECT-AT-CARET` 找不到它；不补这一眼，普通退格就会删掉整个
+公式（用户 2026-11-24）。"
+  (let ((object nil)
+        (node nil)
+        (before-p nil))
+    (multiple-value-setq (object node)
+      (document-surface-inline-object-at-caret pane))
+    (when (and (null object) (eq direction :backward))
+      (multiple-value-setq (object node)
+        (document-surface-inline-object-before-caret pane))
+      (setf before-p t))
     (when (and object node
                (document-surface-object-editable-p pane node)
-               (inline-object-delete object direction))
+               (inline-object-delete object
+                                     (if before-p :backward-enter direction)))
       (document-surface-invalidate-layout pane :keep-metrics t)
       (document-surface-refresh pane)
       t)))

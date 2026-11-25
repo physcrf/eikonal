@@ -14,6 +14,26 @@
     (and document caret
          (inline-object-at-position document caret))))
 
+(defun document-surface-inline-object-before-caret (pane)
+  "The inline object immediately before PANE's caret, if the caret is after it.
+
+When the caret sits at column 0 of the node after a formula (or at the document
+end), Backspace must let that formula consume the key; otherwise the ordinary
+document delete removes the whole item (user 2026-11-24)."
+  (let* ((session (and pane (document-surface-session pane)))
+         (document (and session (base:session-document session)))
+         (caret (and session
+                     (base:view-state-caret (base:session-view-state session))))
+         (index (and caret (doc:document-position-index caret)))
+         (offset (and caret (doc:document-position-offset caret)))
+         (count (and document (doc:document-node-count document))))
+    (when (and document caret index offset count
+               (plusp index)
+               (zerop offset))
+      (let ((node (doc:document-node-at document (1- index))))
+        (when (eq (doc:node-kind node) :inline-object)
+          (values (doc:node-object node) node))))))
+
 (defun document-surface-inline-object-adjacent-p (pane)
   "光标压在行内对象上，或紧挨在它前面时返回真。
 

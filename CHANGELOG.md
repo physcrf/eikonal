@@ -5,6 +5,13 @@
 
 ## 未发布
 
+- **修公式右侧 Backspace 删整条公式**（2026-11-24，用户：「数学公式右边按退格会
+  删除整个数学公式，应该是进入数学模式之后一个一个删。按 c-backspace 才是删除整个
+  模式」）：文档光标在公式后一个节点 0 列时，`INLINE-OBJECT-AT-CARET` 找不到公式，
+  普通退格直接删了节点。现在先看光标前一个节点，用 `:backward-enter` 让公式从右缘
+  进入再退一格；`C-Backspace` 仍走 erase-word 整块删。真实 `.eikon` surface 加了
+  集成回归（`check-eikon-surface` 26 项）。
+
 - **eikon 文档的章节编号与标题样式**（2026-11-24，用户：「需要章节编号和标题」）：
   标题块在版面阶段按 `:level` 自动生成 `1`、`1.1`、`2` 这样的编号，不写进文档，
   插入/删除/升降标题后自动重排；只在 eikon-mode（`:block.heading.numbered` 能力）
