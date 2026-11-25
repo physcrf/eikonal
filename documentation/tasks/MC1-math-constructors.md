@@ -1,6 +1,6 @@
 # MC1 · 数学公式构造器与页面命名空间
 
-> 状态：in-progress（2026-11-25 开窗；MC1a/MC1b/MC1d 已落地，MC1c/MC1e 未完成）。
+> 状态：in-progress（2026-11-25 开窗；MC1a/MC1b/MC1d 已落地，MC1c/MC1e 收尾中）。
 > 来源：2026-11-25 对 `quapi.eikon` 的审查 —— 公式被写成 `(text "∫ …")`
 > 这类 Unicode 文本，绕过了 `eikonal.math` 的语义层。讨论后确定两条方向：
 > 公式改用**构造器 + 语义节点**，不再维护 quoted-list AST 解析器；页面在
@@ -259,9 +259,17 @@ MC1d 已落地（`eikonal` `bacb89cd`、`eikonal.eikon` `ac9fe92`）：
 - `tests/check-math-constructors`（eikonal.math）169 项：每个节点类都有
   `typeset-node`/`node->form`，构造器都登记为页面操作符，legacy 默认不加载。
 
+MC1e 部分落地（`eikonal.math` `27fc492`）：
+
+- `check-math-constructors` 增加旧内容审计：整条公式写成 `(text "∫ …")` 的节点
+  被标出，语义化的 `(big :int …)` + `seq` 不误报（172 项）。
+- `quapi.eikon` 已转成构造器版本（12 条公式，页面可读、非只读、无旧式文本公式；
+  旧文件里 6 条被审计标出）。转换结果暂放工作区
+  `quapi.converted.eikon`，需要用户确认后再覆盖论文目录里的原文件。
+
 剩余：
 
 - **MC1c**：把 `structure.lisp` / `input-engine.lisp` / `typed-input.lisp` 从
   `FORMULA-EXPRESSION` 旧 list 迁到节点协议，删掉派生视图。
-- **MC1e**：legacy 只做单向迁移、`quapi.eikon` 重写、文档/归档；
-  两包同名冲突/缺 provider 的审计已在 MC1d 的测试里覆盖。
+- **MC1e 收尾**：把 `quapi.converted.eikon` 落到论文目录（需用户批准）、
+  legacy 只做单向迁移、归档 MC1。

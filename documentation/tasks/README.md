@@ -63,7 +63,7 @@ commit 边界、原子 undo/光标、保留字逃逸与随机键序列测试。�
 增加受控 import，允许正文省略 `eikonal.math:` 前缀。设计、阶段与出口判据见
 [MC1-math-constructors.md](MC1-math-constructors.md) §7/§11；MC1a（节点 + 排版
 分派 + 旧 list 导入）、MC1b（页面构造器 + 写回）与 MC1d（eikonal-use 页面包）
-已落地，MC1c/MC1e 待做。
+已落地，MC1e 的内容审计与 `quapi.eikon` 转换也已做；MC1c 与 MC1e 的落地/归档待做。
 
 **EF1 已归档**（2026-11-24）：`.eikon` 格式 v1 落地 —— 真 CL reader、页头
 `eikonal-version`/`eikonal-requires`、页面操作符白名单、缺 provider/运行时失败的
