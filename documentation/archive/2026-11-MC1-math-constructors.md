@@ -296,3 +296,44 @@ MC1e 已落地（`eikonal.math` `f9f2fd4`、`eikonal.eikon` `9bde61b`/`de4b76e`�
   `typed-input.lisp` 从 `FORMULA-EXPRESSION` 派生 list 视图迁到节点协议，删掉视图。
   当前公开 API 已是节点-only；引擎内部仍通过显式 legacy 开关使用派生视图。
 - 归档前把 `quapi.converted.eikon` 落到论文目录（需用户批准）。
+
+## 12. 结果与归档（2026-11-25）
+
+**§7 六条出口判据全部满足**，按 README §0.4 归档：
+
+1. `make-math-formula` 公开签名只收 `formula-tree` 节点；旧 quoted list 由
+   `*allow-legacy-formula-forms*` 默认 NIL 拒绝，显式迁移入口
+   `eikonal.math:import-legacy-formula-node` / `eikonal.eikon:migrate-eikon-file`。
+2. `form-spec` / `math-noads` 的 head 分派从主路径删除；legacy 在独立 system
+   `eikonal.math/legacy`，默认不加载，只有迁移入口按需加载。
+3. `.eikon` 新用例覆盖 `big`（无 body）/`accent`/`fence`/`seq`/`text`/`var` 与
+   存盘→重开 `node-equal`；`delim` 由 quapi 转换页覆盖。
+4. 页面 import：单包无前缀、两包冲突 `page-import-conflict`、缺 provider 只读占位、
+   变量身份跨存盘；`check-eikon-page-package` 15/15。
+5. 旧 `(text "∫ …")` 内容审计（check-math-constructors 172 项）会标出；
+   `quapi.eikon` 已重写为 12 条构造器公式（0 条旧式文本公式），并已覆盖论文目录
+   原文件，备份在 `quapi.eikon.pre-mc1.bak`。
+6. 现有测试全绿：`eikonal.math make test` **20/20** check + typesetting ASDF；
+   `check-eikon-format` 39、`check-eikon-mode` 94、`check-eikon-page-package` 15。
+
+**改动的仓库/提交**：
+
+- `eikonal.math`：`7e5c36a`（MC1a 节点/排版/legacy 导入）、`9eca15f`（旧视图
+  兼容）、`ba29a17`（构造器审计）、`27fc492`（内容审计 + DELIM）、`cbad7b5`、
+  `f9f2fd4`（节点-only 公开 API + 显式迁移）。
+- `eikonal.eikon`：`ac9fe92`（页面 import 测试）、`9bde61b`（迁移命令）、
+  `de4b76e`（保存/重开 node-equal）。
+- `eikonal`：`bacb89cd`（eikonal-use 页面包）、`4ba25541`/`16bfa037`/
+  `ac47c9f2`/`58ef7c07`（文档与任务状态）、`756fb76a`（审计 fixture）、
+  `e394b4ea`（legacy 迁移文档）。
+
+**遗留（非 §7 验收）**：
+
+- **MC1c**：结构编辑/输入引擎仍通过 `formula-expression` 的派生 list 视图工作
+  （`retypeset-formula`、presentation commit、clipboard、formula-from-sibling
+  内部显式绑定 legacy 开关）。公开 API 与页面读路径已经是节点-only；按
+  [../../../eikonal.math/docs/math-editing-roadmap.md](../../../eikonal.math/docs/math-editing-roadmap.md)
+  §12，MC1c 与 MI3.2（typed-run 输入层）必须合并设计，作为 planned 任务，
+  不影响本任务出口。
+- `check-eikon-cross` 仍因 `eikonal.latex` 里遗留的 `BASE:DOCUMENT` 类引用在
+  quickload 阶段失败；与 MC1 无关，另行处理。

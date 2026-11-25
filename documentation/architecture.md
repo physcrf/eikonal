@@ -308,7 +308,7 @@ kind 由对应包在加载时登记。
 > `big` 无 body，上下限走 `sub`/`sup`，积分体是 `seq` 兄弟；页面可以用
 > `;;; eikonal-use:` 声明受控 import 以省略 provider 前缀。MC1a/MC1b/MC1d 已落地，
 > MC1c（编辑引擎迁节点）进行中。见
-> [tasks/MC1-math-constructors.md](tasks/MC1-math-constructors.md)。
+> [archive/2026-11-MC1-math-constructors.md](archive/2026-11-MC1-math-constructors.md)。
 
 ### 3.6 聊天
 

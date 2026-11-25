@@ -13,7 +13,7 @@
 > `formula-tree` / `math-*` 语义节点（`big` 无 body，上下限走 `sub`/`sup`）。
 > 本文的**文档级** `formula-node`（`doc:inline-object` 包一个 formula）和
 > document 路径/事务不受影响；MC1 是 §2.1 目标树里公式内部那一层的实现方式。
-> 见 [tasks/MC1-math-constructors.md](tasks/MC1-math-constructors.md)。
+> 见 [archive/2026-11-MC1-math-constructors.md](archive/2026-11-MC1-math-constructors.md)。
 
 > 2026-11-05（2026-11-06 对齐）：UD1 已把「路径位置」落成 document 的位置语义；K1 的
 > 子式位置与 UD1 共用 `path + offset`，公式是块内位置的最小用例。K1 的

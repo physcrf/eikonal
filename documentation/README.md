@@ -86,12 +86,15 @@
 
 ### 当前任务
 
-**MC1（in-progress，2026-11-25 开窗）**：数学公式改用构造器 + 语义节点，
-去掉 quoted-list parser；`big` 变成算符原子、body 由兄弟节点承担；页面 import
-允许省略 `eikonal.math:` 前缀。MC1a（节点/构造器/排版分派/legacy 导入）、
-MC1b（页面构造器 + 写回）与 MC1d（`eikonal-use` 页面包）已落地；MC1c（编辑引擎
-迁节点）与 MC1e 收尾进行中。阶段、出口、提交与数字见
-[tasks/MC1-math-constructors.md](tasks/MC1-math-constructors.md) §11。
+当前没有 in-progress 任务；MI3（typed-run 输入层）是 planned，设计在
+[eikonal.math/docs/math-editing-roadmap.md](../../eikonal.math/docs/math-editing-roadmap.md)
+§11/§12。
+
+**MC1 已归档**（2026-11-25）：数学公式改用构造器 + 语义节点，去掉 quoted-list
+parser；`big` 变成算符原子、body 由兄弟节点承担；页面 `eikonal-use` 受控 import
+允许省略 `eikonal.math:` 前缀。§7 出口判据全部满足；MC1c（编辑引擎内部迁节点）
+与 MI3.2 合并设计，留作 planned 任务。结果见
+[archive/2026-11-MC1-math-constructors.md](archive/2026-11-MC1-math-constructors.md)。
 
 LR1 队列已清空：ER1 / TD1 / DI1 / PB1 / GB1 与 G6 已归档（2026-11-24/25），
 PB1 见 [archive/2026-11-PB1-package-boundary.md](archive/2026-11-PB1-package-boundary.md)，

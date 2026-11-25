@@ -56,7 +56,7 @@ mode / capabilities / view。
 > `sub`/`sup`，积分体是 `seq` 里的兄弟。**旧 quoted-list 页面不再隐式解析**：
 > `make-math-formula` 默认只收节点，直接打开旧公式页会得到占位（页面只读）；
 > 用 `eikonal.eikon:migrate-eikon-file` 一次性迁移成构造器形式。见
-> [tasks/MC1-math-constructors.md](tasks/MC1-math-constructors.md)。
+> [archive/2026-11-MC1-math-constructors.md](archive/2026-11-MC1-math-constructors.md)。
 
 - 读：真 CL reader 逐形式读（缺包时按需建空壳、读完即删）→ 白名单解释
   `eval-page-form`；未登记操作符不执行，参数也不求值；有 `eikonal-use` 时正文在
@@ -193,4 +193,4 @@ display 公式独占一行并居中，离开后按 Enter 新建的行回到左�
 - [mode-system.md](mode-system.md)：mode / capabilities / session
 - [package-index.md](package-index.md)：九个可安装包
 - [archive/2026-11-archive-batch2.tar.gz](archive/2026-11-archive-batch2.tar.gz)：P2.6 历史规划
-- [tasks/MC1-math-constructors.md](tasks/MC1-math-constructors.md)：公式构造器与页面命名空间（design）
+- [archive/2026-11-MC1-math-constructors.md](archive/2026-11-MC1-math-constructors.md)：公式构造器与页面命名空间（design）
