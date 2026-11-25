@@ -257,6 +257,19 @@ selection/undo 等“编辑位置”状态，瞬时 token 状态在 `formula-inp
 - 仍待：结构命令（wrap-at/insert/delete/选区 presentation/clipboard）与
   `formula-expression` 派生视图的最终删除。
 
+### 2026-11-25 · MC1c 2f/2g：wrap/变体/BIG 脚本/undo 与焦点读路径（`3f5b67a`、`5500a98`）
+
+- `formula-editor-wrap-at` 直接构造 frac/sup/sub/radical 节点；clear-cell/delete
+  在 `formula-node` 上操作；显式 type 命令的兜底是 `(text "…")` 节点。
+- 乘法变体循环、BIG 脚标导航（BIG body 是 SEQ 兄弟）读写节点；本地 undo/redo
+  栈与记录的 before 表达式也改存节点，`formula-restore-expression` 接受节点。
+- 焦点 path 校验、字符范围检测/splice/文本 copy、像素→字符 offset 都读节点；
+  clipboard 仍是兼容边界（对测试/kill ring 暴露旧值），只把内部读路径迁走。
+- 验证：`eikonal.math make test` 27 个 check 脚本 + typesetting 全绿
+  （formula-input 399、structure 78、char-range 8、click 49、undo 11）。
+- 仍待：input-engine 的字面定界符/空槽折叠、presentation 读路径，最后删
+  `formula-expression` 派生视图。
+
 ## 8. 结果
 
 （完成后填写：改动文件、提交、测试数字、遗留。）
