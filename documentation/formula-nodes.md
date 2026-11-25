@@ -327,8 +327,12 @@ NIL。`eikonal.math/tests/check-l5-break.lisp` 9 项。
 `typeset-object-piece-box`、`%boxes-for-nodes` 接受一组盒、piece 绘制默认裁剪到
 piece 的 x 范围后画整条公式。开关是 `eikonal.math::*formula-subformula-breaking-p*`
 （默认 NIL，版面行为不变）；打开后 headless 版面测试断言 → 3 个 piece 盒。
-**仍未收口**：piece 的点击/命中还按 piece 局部坐标解公式，焦点偏移未加；真实窗口
-绘制（裁剪区）与长公式性能也要验。开关在收口前保持关闭。
+**L5 第三片（✅ 2026-11-26）**：piece 点击偏移接上——每个 piece 盒的 object 是
+`formula-piece-view`，`inline-object-click` / `inline-object-position-at` /
+`inline-object-select-internal` 都把 `piece.x` 加回整条公式坐标；点击路径改用
+盒上的对象（piece view）而不是永远取 node 的 formula。`check-l5-break` 12 项
+（含 piece 视图偏移到公式末段）。**仍未收口**：真实窗口的裁剪绘制、长公式性能、
+以及跨片选区的高亮还没有验收。开关在收口前保持关闭。
 
 ### 3.13 提交路径与标识符：现状（2026-11-24 更新）
 

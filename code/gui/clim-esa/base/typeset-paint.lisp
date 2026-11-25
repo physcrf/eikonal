@@ -95,7 +95,7 @@ X 是从对象左缘起、Y 是从对象顶部起（与 `INLINE-OBJECT-CLICK` �
     (if pieces
         (mapcar (lambda (piece)
                   (make-typeset-object-piece-box
-                   :object object :piece piece
+                   :object (getf piece :object object) :piece piece
                    :width (getf piece :width)
                    :height (getf piece :height)
                    :depth (getf piece :depth)))

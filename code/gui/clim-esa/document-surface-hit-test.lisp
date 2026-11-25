@@ -243,7 +243,7 @@
                                      index 0)))
                           (with-noted-errors ()
                            (inline-object-click
-                            (doc:node-object node)
+                            (or object (doc:node-object node))
                             pane nil nil
                             (- x (document-layout-box-x box))
                             (- content-y (document-layout-box-y box))))))))
