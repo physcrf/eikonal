@@ -42,16 +42,6 @@
 (defun gesture-matches-gesture-name-p (gesture gesture-name)
   (eikonal.clim:event-matches-gesture-name-p gesture gesture-name))
 
-(defvar *meta-digit-table*
-  (loop for i from 0 to 9
-        collect (list :keyboard
-                      (digit-char i)
-                      (eikonal.clim:make-modifier-state :meta))))
-
-(defun meta-digit (gesture)
-  (position gesture *meta-digit-table*
-            :test #'gesture-matches-gesture-name-p))
-
 (defun proper-gesture-p (gesture)
   (or (characterp gesture)
       (and (typep gesture 'eikonal.clim:keyboard-event)
@@ -327,30 +317,11 @@
                          nil
                          (cons gesture gestures))))))))
 
-(defun process-gestures-for-meta-digit-argument (first-gesture gestures)
-  (let ((numarg 0)
-        (sign +1))
-    (cond ((meta-digit first-gesture)
-           (setf numarg (meta-digit first-gesture)))
-          (t (setf sign -1)))
-    (loop for gesture = (first gestures)
-          while (meta-digit gesture)
-          do (setf numarg (+ (* 10 numarg) (meta-digit gesture)))
-             (pop gestures)
-          finally (return (values (if (and (= sign -1) (= numarg 0))
-                                      -1
-                                      (* sign numarg))
-                                  t gestures)))))
-
 (defun process-gestures-for-numeric-argument (gestures)
   (let ((first-gesture (pop gestures)))
     (cond ((gesture-matches-gesture-name-p
             first-gesture 'universal-argument)
            (process-gestures-for-universal-argument gestures))
-          ((or (meta-digit first-gesture)
-               (gesture-matches-gesture-name-p
-                first-gesture 'meta-minus))
-           (process-gestures-for-meta-digit-argument first-gesture gestures))
           (t (values 1
                      nil
                      (if (null first-gesture)
@@ -358,21 +329,12 @@
                          (cons first-gesture gestures)))))))
 
 (setf (documentation 'process-gestures-for-numeric-argument 'function)
-      (format nil "Processes a list of gestures for numeric argument~@
-                   information. Returns three values: prefix argument,~@
-                   a Boolean value indicating whether prefix was given~@
-                   and a list of remaining gestures to handle. Accepts:~@
-                   EITHER C-u, optionally followed by other C-u's,~@
-                   optionally followed by a minus sign, optionally followed~@
-                   by decimal digits; OR An optional M-minus, optionally~@
-                   followed by M-decimal-digits.  You cannot mix C-u and~@
-                   M-digits. C-u gives a numarg of 4. Additional C-u's~@
-                   multiply by 4 (e.g. C-u C-u C-u = 64).  After C-u you~@
-                   can enter decimal digits, possibly preceded by a minus~@
-                   (but not a plus) sign. C-u 3 4 = 34, C-u - 3 4 = -34.~@
-                   Note that C-u 3 - prints 3 '-'s.  M-1 M-2 = 12. M-- M-1~@
-                   M-2 = -12. As a special case, C-u - and M-- = -1.  In~@
-                   the absence of a prefix arg returns 1 (and nil)."))
+      "Processes gestures for numeric-prefix information.  Returns the prefix
+argument, whether a prefix was supplied, and the remaining gestures.  Only C-u
+is a prefix now: C-u alone is 4, repeated C-u's multiply by 4, and C-u may be
+followed by a minus sign and decimal digits.  M-digits are ordinary gestures
+(they are no longer swallowed as a numeric prefix).  With no prefix it returns
+1 and nil.")
 
 (defgeneric process-gestures (command-processor))
 

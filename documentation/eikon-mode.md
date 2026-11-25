@@ -99,10 +99,12 @@ mode / capabilities / view。
 | `C-c C-o` | 打开光标处的链接/对象/嵌入文档 |
 | `C-c C-t` | 表格：插入/切换单元格 |
 | `C-c C-h/j/q/k` | 章节标题（自动编号，级别 1）/列表/引用/代码 |
+| `M-1` / `M-2` / `M-3` | 插入 section / subsection / subsubsection（自动编号） |
 | `C-x C-s` | 保存 `.eikon` |
 | `C-x C-v` | line view ↔ surface |
 
-`C-c C-h` 插入一级章节标题并提示标题文字。eikon-mode 下标题按层级自动编号
+`C-c C-h` / `M-1` 插入一级章节标题，`M-2` / `M-3` 分别插入二、三级标题，都会
+提示标题文字。eikon-mode 下标题按层级自动编号
 （`1`、`1.1`、`2`…，编号不写进文档）；`M-x heading-promote` / `heading-demote` /
 `heading-set-level` 改级别后重新编号，`C-c TAB` 折叠/展开该章节。
 

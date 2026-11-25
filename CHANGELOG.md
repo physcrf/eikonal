@@ -5,6 +5,13 @@
 
 ## 未发布
 
+- **M-1/M-2/M-3 改成 section/subsection/subsubsection**（2026-11-24，用户：
+  「这个前缀没有必要，去掉吧。m-1改成section,m-2改成subsection,m-3则
+  subsubsection」）：不再把 `M-数字` 当数字前缀吞掉，改为插入 1/2/3 级章节标题；
+  `C-u` 数字前缀仍保留给键盘宏重复。命令名是 `eikon-insert-section` /
+  `eikon-insert-subsection` / `eikon-insert-subsubsection`，`C-c C-h` 仍是
+  一级标题旧入口。`check-eikon-mode` 增至 94 项。
+
 - **修公式右侧 Backspace 删整条公式**（2026-11-24，用户：「数学公式右边按退格会
   删除整个数学公式，应该是进入数学模式之后一个一个删。按 c-backspace 才是删除整个
   模式」）：文档光标在公式后一个节点 0 列时，`INLINE-OBJECT-AT-CARET` 找不到公式，
