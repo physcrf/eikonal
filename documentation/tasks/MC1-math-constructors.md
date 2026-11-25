@@ -1,6 +1,6 @@
 # MC1 · 数学公式构造器与页面命名空间
 
-> 状态：design（2026-11-25 规划；未开窗）。
+> 状态：in-progress（2026-11-25 开窗；MC1a/MC1b 已落地，MC1c–e 未完成）。
 > 来源：2026-11-25 对 `quapi.eikon` 的审查 —— 公式被写成 `(text "∫ …")`
 > 这类 Unicode 文本，绕过了 `eikonal.math` 的语义层。讨论后确定两条方向：
 > 公式改用**构造器 + 语义节点**，不再维护 quoted-list AST 解析器；页面在
@@ -229,3 +229,30 @@ legacy importer 处理。
 - 不保留“同一棵公式既能是 quoted list 又能是节点”的双真相；
 - 不把 noad（排版盒）直接当文档 AST；
 - 不在本任务里改 typesetting 的视觉设计；只改公式的构造/读取/写回路径。
+
+
+## 11. 进展（2026-11-25）
+
+已落地（`eikonal.math` 两个提交：`7e5c36a`、`9eca15f`）：
+
+- **MC1a**：`nodes.lisp` 语义节点/构造器/写回，`node-typeset.lisp` 的 CLOS
+  排版分派，`legacy-form.lisp` 独立导入 system（默认不加载）；`form-spec` /
+  `form-noads` 从主路径删除，`math-noads` 只做节点分派。
+- **MC1b**：构造器登记页面白名单；`MAKE-LOAD-FORM` 写
+  `(eikonal.math:seq …)` 构造器形式；`eikonal.eikon` 的
+  `check-eikon-format` 39 项通过。
+- 兼容：结构编辑引擎在 MC1c 之前仍按旧 list 视图工作（从节点派生），
+  BIG body 的旧路径编号、`^`/`sup`、`<=`/`leq` 等同义 head 都保留；
+  `tests/check-math-nodes.lisp` 31 项。
+- 验证：`eikonal.math make test` 18/19 个 check 全绿 + typesetting ASDF；
+  第 19 个（typing-engine）因另一并发 session 删除临时 worktree 中断，
+  单独重跑 53/53。
+
+剩余：
+
+- **MC1c**：把 `structure.lisp` / `input-engine.lisp` / `typed-input.lisp` 从
+  `FORMULA-EXPRESSION` 旧 list 迁到节点协议，删掉派生视图。
+- **MC1d**：`eikonal-use` / 页面包 / 受控 import（优先单门面包），加
+  `page-import-conflict` 与变量身份测试。
+- **MC1e**：legacy 只做单向读取、审计 `check-math-constructors` /
+  `check-eikon-page-package`、`quapi.eikon` 重写、文档/归档。
