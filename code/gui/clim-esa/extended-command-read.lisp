@@ -328,9 +328,12 @@ QUERY 同时按显示名和 Emacs 函数名做前缀匹配；结果按共享历�
          (or (member-value (cdr ptype))
              (error "~a 不是可用的取值（~{~a~^ / ~}）" trimmed (cdr ptype))))
         ((and (consp ptype) (eq (car ptype) 'or))
+         ;; 失败的分支是正常尝试，不要走 WITH-NOTED-ERRORS 记一条假错误
+         ;; （否则 `(or integer (member ...))` 每次都会在日志里留 "junk in string"）。
          (loop for sub in (cdr ptype)
-               for value = (with-noted-errors ()
-                             (parse-command-argument sub trimmed nil))
+               for value = (handler-case
+                               (parse-command-argument sub trimmed nil)
+                             (error () nil))
                when value
                  return value
                finally (error "~a 不是可用的取值" trimmed)))

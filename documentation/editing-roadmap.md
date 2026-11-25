@@ -78,6 +78,16 @@ block 还没有命令在用，等 G2a 接块参数时一起加。
 表格是 codec 的 `:table` 块（header/rows 存在属性里），没有可寻址的 cell path。
 等 G2b 的 presentation 提供对象句柄后再接，不硬做假类型。
 
+**第三片（✅ 2026-11-26，验收固化）**：从历史取回并更新手动审计
+`dev/audits/check-command-argument-types.lisp`。当前 28 条参数声明全部有归属：
+6 条文本可解析（string / integer / keyword / member / or / completion）、19 条节点
+presentation 类型走 `accept`（block / heading / list-item / code-block / link /
+table-cell 等由 handle 解析回节点）、3 条 presentation-only；未知类型 0。审计同时
+断言 integer / mode / minor-mode / path / command / buffer 解析成**活对象**（不是
+字符串），未知类型与 presentation-only 都明确报错。`document-position` 仍按
+[decisions.md](archive/decisions.md) 暂缓（tree 文档没有统一行列），不假装支持。
+另修 `(or ...)` 参数解析在失败分支上误记一条错误日志的噪音。
+
 ### G2a 命令接受块路径参数
 
 **问题**：命中测试已经返回块 path，但命令参数没有块/单元格类型，「删这一行 / 复制
@@ -95,6 +105,11 @@ surface 取 document，agent 路径从 frame 取。三个命令接上：`copy-bl
 整个块，只支持顶层）。审计 `check-block-arguments` 11 项。`document-table-cell`
 按 [decisions.md](archive/decisions.md) 暂缓（树模型没有可寻址的 cell path）；键盘/鼠标
 同参已由 G2b 的 presentation 兑现。
+
+**验证（✅ 2026-11-26）**：手动审计 `dev/audits/check-block-arguments.lisp` 取回并按
+统一 presentation 脊柱更新后 19/19 通过：路径解析回同一个块、越界/非数字/负数/空串/
+非块都有诊断、agent 路径同参、三个命令 `:agent-callable`、非 recording 流不记 presentation、
+悬停高亮策略与 `C-h .` 命令绑定。`document-table-cell` 仍按 decisions 暂缓。
 
 ### G2b 块/单元格成为 presentation
 

@@ -243,8 +243,10 @@ make workspace                          # 另跑 harness 全量伞（跨仓集�
   MC1c（结构编辑/输入引擎从派生旧 list 视图迁到节点）
   不在 MC1 出口判据内，按
   [../../eikonal.math/docs/math-editing-roadmap.md](../../eikonal.math/docs/math-editing-roadmap.md)
-  §12 与 MI3.2 合并设计；MC1 结果见
-  [archive/2026-11-MC1-math-constructors.md](archive/2026-11-MC1-math-constructors.md)。
+  §12 与 MI3.2 合并设计，**已在 MI3 窗口完成（2026-11-25）**；MC1 结果见
+  [archive/2026-11-MC1-math-constructors.md](archive/2026-11-MC1-math-constructors.md)，
+  MI3 结果见
+  [archive/2026-11-MI3-typed-run-input.md](archive/2026-11-MI3-typed-run-input.md)。
 - 公式节点写路径的设计见 [formula-nodes.md](formula-nodes.md)（K1a–K1d）。已落地：
   K1a（只读 `formula-node` 树、文本位置 ↔ 子式路径）、K1b-1（节点替换原语）、
   K1b-2a/2b（`with-formula-edit` 曾以换节点提交；2026-11-24 起统一原地

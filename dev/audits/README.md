@@ -83,6 +83,23 @@ sbcl --non-interactive --load dev/audits/check-eval-auto-approval.lisp
 sbcl --non-interactive --load dev/audits/check-command-recovery.lisp
 ```
 
+- `check-command-argument-types`（Q3-G1）：枚举所有用户命令声明的参数类型，断言每一
+  条要么文本可解析、要么走节点 presentation accept、要么是 presentation-only；并检查
+  integer / mode / minor-mode / path / command / buffer 解析成活对象、未知类型报错。
+  手动跑：
+
+```sh
+sbcl --non-interactive --load dev/audits/check-command-argument-types.lisp
+```
+
+- `check-block-arguments`（Q3-G2a/G2b/G5）：块路径参数解析回同一个块、非法路径诊断、
+  agent 路径同参、三个块命令的 `:agent-callable`、节点 presentation 的 recording 守卫、
+  悬停高亮策略与 `C-h .` 命令绑定。手动跑：
+
+```sh
+sbcl --non-interactive --load dev/audits/check-block-arguments.lisp
+```
+
 - `check-formula-presentation`（CP3 P0/P1/P2/CP3c）：公式 source box 的 presentation
   记录、子式/算子 internal path、handle/kind/type、公式盒几何、formula-copy、
   wrap/replace 与 session-undo；算子字形（sin/+）也已覆盖。
