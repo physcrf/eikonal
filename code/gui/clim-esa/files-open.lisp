@@ -249,3 +249,19 @@ MAKE-FILE-BUFFER，正文是真读进来的。"
       (refresh-info-panes frame)
       (mini:display-message "打开：~a（~a）" (base:object-name object) (namestring path))
       object)))
+
+;;; `eikonal FILE`：run.sh 把绝对路径放进 EIKONAL_OPEN_FILE；第一次整窗重画
+;;; （布局已就绪）后由 GUI-COMMANDS 的 REDISPLAY-FRAME-PANES :after 调这里打开。
+(defvar *startup-file-opened-p* nil
+  "EIKONAL_OPEN_FILE 是否已经处理过。")
+
+(defun open-startup-file (frame)
+  "打开 EIKONAL_OPEN_FILE；文件由 run.sh 解析成绝对路径。返回 FRAME。"
+  (unless *startup-file-opened-p*
+    (setf *startup-file-opened-p* t)
+    (let ((file (uiop:getenv "EIKONAL_OPEN_FILE")))
+      (when (and file (plusp (length file)))
+        (handler-case (open-path file)
+          (error (condition)
+            (mini:display-message "启动时打开 ~a 失败：~a" file condition))))))
+  frame)

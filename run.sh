@@ -24,8 +24,19 @@
 #   EIKONAL_USERINIT=1 ./run.sh       # 保留读 ~/.sbclrc（默认 --no-userinit，由 bootstrap 加载 quicklisp）
 #   EIKONAL_UI_SCALE=1.0 ./run.sh      # 整套界面按比例缩放。不设 = 0.7（字号 18、窗口 1120x910）；
 #                                      # 0.8 = 21px / 1280x1040；1.0 = 原来的 26px / 1600x1300。
+#   ./run.sh FILE                     # 启动后打开 FILE（安装成 eikonal 后就是 eikonal FILE）
 set -eu
-here=$(cd "$(dirname "$0")" && pwd)
+# 用户 shell 的当前目录：脚本后面会 cd 到 EIKONAL_DIRECTORY，相对文件参数要按
+# 调用者所在目录解析，而不是按工作区根。
+invocation_dir=$(pwd -P)
+# 允许 ~/.local/bin/eikonal（或 /usr/local/bin）是 run.sh 的符号链接：$0 是链接时，
+# dirname 会落在 bin 目录；readlink -f 找回本 checkout 的真实路径。
+self=$0
+if command -v readlink >/dev/null 2>&1; then
+    resolved=$(readlink -f "$0" 2>/dev/null || true)
+    if [ -n "$resolved" ]; then self=$resolved; fi
+fi
+here=$(cd "$(dirname "$self")" && pwd)
 # 窗口标题固定为 Eikonal，不再拼 git HEAD；确认源码版本看 `M-x image-status` 或
 # 进程命令行。
 : "${DISPLAY:=:0}"
@@ -88,15 +99,36 @@ case "${EIKONAL_DEV:-1}" in
   0|no|off|false) dev_mode=0 ;;
   *) dev_mode=1 ;;
 esac
+open_file=
 while [ $# -gt 0 ]; do
   case "$1" in
     --core) core_mode=core; shift ;;
     --source) core_mode=source; shift ;;
     --dev) dev_mode=1; shift ;;
     --no-dev) dev_mode=0; shift ;;
-    *) break ;;
+    --) shift
+        if [ $# -gt 0 ]; then open_file=$1; shift; fi
+        break ;;
+    -*) echo "eikonal: 未知选项：$1" >&2; exit 2 ;;
+    *) open_file=$1; shift; break ;;
   esac
 done
+if [ $# -gt 0 ]; then
+  echo "eikonal: 一次只打开一个文件（多余的参数：$*）" >&2
+  exit 2
+fi
+if [ -n "$open_file" ]; then
+  case "$open_file" in
+    /*) ;;
+    *) open_file="$invocation_dir/$open_file" ;;
+  esac
+  if [ ! -e "$open_file" ]; then
+    echo "eikonal: 文件不存在：$open_file" >&2
+    exit 2
+  fi
+  EIKONAL_OPEN_FILE=$open_file
+  export EIKONAL_OPEN_FILE
+fi
 
 # core 与 SDL/CLIM frame 不安全：core 里的 foreign 指针（SDL_atomic_t）不随
 # dump 保留，恢复后开窗会在 SDL_AtomicAdd 上 MEMORY-FAULT。core 只用于不开窗的

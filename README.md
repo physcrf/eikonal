@@ -31,7 +31,11 @@ EIKONAL_DIRECTORY=/tmp ./run.sh   # 换默认目录（默认是工作区根）
                                   # 先跑 sbcl --non-interactive --load dev/make-core.lisp
                                   # 会先预检；core 过期/损坏则打印原因并回退源码
 ./run.sh --source                 # 强制源码（selected 档 warm 约 7–10s；默认 all 更久）
+eikonal FILE                      # 已安装到 ~/.local/bin：启动后打开 FILE
 ```
+
+`eikonal` 是 `run.sh` 的符号链接（`ln -sfn "$PWD/eikonal/run.sh" ~/.local/bin/eikonal`），
+`eikonal FILE` 等价 `./run.sh FILE`；相对路径按调用者当前目录解析。
 
 `EIKONAL_RUN` / `EIKONAL_CHAT` / `EIKONAL_CHAT_PROFILE` / `EIKONAL_PACKAGE_AUTO_LOAD`
 的默认值在 `run.sh` 顶部；编译产物写到 `_eikonal-fasl/`。`EIKONAL_RUN=0` 默认

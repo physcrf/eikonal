@@ -47,6 +47,8 @@ FIND-PACKAGE 兜住 —— 否则启动第一下就崩（用户 2026-10-26 报
                                                           :left (first position)
                                                           :top (second position))
                      (eikonal.clim:make-application-frame 'eikonal))))
+      ;; `eikonal FILE`：run.sh 把路径放进 EIKONAL_OPEN_FILE；这里排进 frame 的
+      ;; 命令队列，由命令循环第一圈执行（不要在 frame 没就绪时直接 OPEN-PATH）。
       ;; 让模型能读到/改**没落盘**的缓冲区。多窗口时按会话找 frame，全局那只作回落。
       (let ((bridge (editor-bridge-for-frame frame)))
         (setf eikonal.chat:*editor-bridge* bridge)
@@ -88,6 +90,9 @@ FIND-PACKAGE 兜住 —— 否则启动第一下就崩（用户 2026-10-26 报
   ;; 浮层是 rack 的第一个孩子，先被重画，后面画上去的聊天输入框就把它盖住了 ——
   ;; 用户看到的就是「候选框停在输入框后面」。所以整轮重画**结束后**再把浮层落一遍笔。
   (redisplay-frame-overlays frame)
+  ;; 第一次整窗重画后布局/窗格已经就绪；`eikonal FILE` 在这里打开一次。
+  (when (fboundp 'open-startup-file)
+    (open-startup-file frame))
   frame)
 
 (defmethod eikonal.clim:redisplay-frame-pane :around ((frame eikonal) pane
