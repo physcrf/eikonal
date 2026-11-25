@@ -15,4 +15,5 @@
 | 2026-11-11 | G1 `document-position` 参数类型暂缓 | 「行列 → 路径」的映射只对 text 文档成立，tree 文档没有统一行列；现在也没有命令在用它 | 出现需要它的命令时，先定映射口径（text 才有行列；tree 用 path+offset），再按 G1 的 6 类一起收 |
 | 2026-11-11 | G2a `document-table-cell` 参数类型暂缓 | markdown 表格是 codec 的 `:table` 块（header/rows 在属性里），树文档里没有可寻址的单元格节点 | 树模型给单元格路径，或 G2b 的 presentation 先给出 cell handle |
 | 2026-11-11 | G2b `accept`（presentation 当命令参数交回）暂缓 | 迷你缓冲上的 CLIM `ACCEPT` 路径不可用（`read-minibuffer-line` 文件头记了两种失败模式），G1 的 accept 路线还没落地 | G1 把 `read-command-arguments` 接到 accept 之后，用 `document-block-path` 的 translator 做第一个用例 |
+| 2026-11-26 | G2a/G2b `document-table-cell` 解冻 | CP2/UD2 之后表格单元格是真正的 `:table-cell` 块节点（路径 `0.0.0`），presentation 与 `parse-command-argument` 都能按路径解析；不再受「没有可寻址 cell path」限制 | 已用 `check-block-arguments` 24 项验证；`document-position` 仍暂缓 |
 | 2026-11-11 | G3（自建 displayer / CLIM 增量重画）暂停 | G3s 记录说明：版面已便宜（缓存命中 0ms），贵的是画（20k 行视口 61ms）；切片要真实窗口量每步耗时，当前环境跑不了 frame 夹具 | 能在真实窗口里量「整屏 vs 块级增量」每步耗时，并按 G3s 的 30% 门槛决定；G3s 记录已列好要改的 5 个调用点 |

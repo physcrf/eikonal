@@ -272,8 +272,9 @@ QUERY 同时按显示名和 Emacs 函数名做前缀匹配；结果按共享历�
 
 空输入且有 DEFAULT 就用 DEFAULT（Emacs 的默认值语义）。`member` 比名字、`mode`
 走 `FIND-MODE`、`completion` 比候选表并在命中后按 `:value-key` 取值、`string` 原样、
-`integer` 走 `PARSE-INTEGER`；其余退化成 `READ-COMMAND-ARGUMENT`，读不出就把原串
-当字符串交出去（有些类型本来就是自由文本）。"
+`integer` 走 `PARSE-INTEGER`；节点 presentation 类型（`table-cell` / `heading` /
+`code-block` / `link` ...）按路径解析回节点；其余退化成 `READ-COMMAND-ARGUMENT`，
+读不出就把原串当字符串交出去（有些类型本来就是自由文本）。"
   (let ((trimmed (string-trim '(#\Space #\Tab #\Return #\Newline) string))
         (type-name (and (symbolp ptype) (string-upcase (symbol-name ptype)))))
     (flet ((member-value (members)
@@ -344,6 +345,18 @@ QUERY 同时按显示名和 Emacs 函数名做前缀匹配；结果按共享历�
                              :key #'car :test #'string-equal)))
            (cond (entry (if value-key (funcall value-key entry) (cadr entry)))
                  (t (or (read-command-argument trimmed) trimmed)))))
+        ((presentation-argument-kind ptype)
+         ;; 节点 presentation 类型（table-cell / heading / code-block / link ...）：
+         ;; M-x 的 accept 路线能点选；agent/文本输入给路径字符串时在这里解析回
+         ;; 同一种节点，保证三端同参（Q3-G2b/G5）。BLOCK 已在上面的专用分支处理。
+         (unless document
+           (error "~a 参数需要一个 document（当前上下文没有）" ptype))
+         (let* ((kind (presentation-argument-kind ptype))
+                (path (parse-block-path-string trimmed))
+                (handle (presentation-handle-at-layout-path document path kind)))
+           (unless handle
+             (error "路径 ~a 不是 ~a" trimmed (presentation-kind-label kind)))
+           (presentation-argument-value handle ptype)))
         ((presentation-only-argument-type-p ptype)
          (error "~a 类型的参数只能从界面上的对象取得，M-x 不能输入" ptype))
         ((equal type-name "T")

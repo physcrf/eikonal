@@ -176,6 +176,13 @@ presentation translator：这套 CLIM 的 translator 只接受**一个**手势�
   迷你缓冲上的 CLIM `ACCEPT` 路径不可用，等 G1 的 accept 路线；理由与触发条件记在
   [archive/decisions.md](archive/decisions.md)。
 
+**表格单元格（✅ 2026-11-26）**：`document-table-cell` 不再暂缓。CP2/UD2 之后
+Markdown 表格的单元格是真正的 `:table-cell` 块节点（路径如 `0.0.0`），
+`node-presentation-kind` 给出 `:table-cell` presentation，`parse-command-argument`
+现在也认识 presentation 类型：M-x 点选、文本/agent 给路径都解析回同一个节点
+（`table-insert-row` 等命令已验证）。`check-block-arguments` 24 项覆盖该路径，
+`heading` 等其它 presentation 类型同理；`document-position` 仍按 decisions 暂缓。
+
 ### G3s 先摸 CLIM 的增量重画（spike）
 
 **问题**：现在几乎全是 `redisplay-frame-pane :force-p t`（`windows-ops`、
@@ -249,7 +256,9 @@ buffer id；聊天结果节点渲染成可点的 presentation。**判据**：age
 都解析到同一节点）。`copy-block` / `describe-block` / `mark-block` 声明
 `:agent-callable :yes`；`check-block-arguments` 断言 agent 传路径字符串时解析回
 **同一个块**（17 项）。鼠标右键、`C-h .`、M-x、agent 四条入口对同一个块给出同一
-参数类型——判据里的「三端同参」在块这一层已成立。**还没做**：表格 cell（受树模型限制）、聊天结果里的可点 presentation（跨仓 harness，
+参数类型——判据里的「三端同参」在块这一层已成立。表格 cell 在 CP2/UD2 后也有
+`:table-cell` 路径与 presentation，`parse-command-argument` 按路径解析后 agent 与
+点选同参（2026-11-26 验证）。**还没做**：聊天结果里的可点 presentation（跨仓 harness，
 设计笔记见 [archive/2026-11-archive-batch2.tar.gz](archive/2026-11-archive-batch2.tar.gz)：
 推荐 `editor-bridge` 的显式 `present` 动作，而不是给所有工具结果加结构化路径）。
 

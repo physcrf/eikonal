@@ -135,6 +135,40 @@
                 document #(99) :block))
          "path #(99)")
 
+  ;; 表格单元格现在也是可寻址的 :table-cell 块节点（CP2/UD2 之后），
+  ;; presentation 类型 table-cell 的路径解析必须和点选落到同一个节点（Q3-G2b/G5）。
+  (let* ((table-text (format nil "| a | b |~%| --- | :---: |~%| 1 | 2 |~%"))
+         (table-document (eikonal.document:document-parse table-text :markdown-tree))
+         (table (eikonal.document:document-node-at-path table-document #(0)))
+         (cell (eikonal.document:document-node-at-path table-document #(0 0 0))))
+    (check "表格探针：0 是 :table 块"
+           (and table (eq :block (eikonal.document:node-kind table))
+                (eq :table (eikonal.document:node-block-kind table)))
+           (and table (eikonal.document:node-block-kind table)))
+    (check "表格探针：0.0.0 是 :table-cell 块"
+           (and cell (eq :table-cell (eikonal.document:node-block-kind cell)))
+           (and cell (eikonal.document:node-block-kind cell)))
+    (check "table-cell 路径参数解析回同一个单元格"
+           (eq cell (eikonal.editor.base::parse-command-argument
+                     'eikonal.editor.base::table-cell "0.0.0" nil
+                     :document table-document))
+           "0.0.0")
+    (check "错误 kind 的路径有诊断"
+           (let ((message (handler-case
+                              (progn (eikonal.editor.base::parse-command-argument
+                                      'eikonal.editor.base::heading "0.0.0" nil
+                                      :document table-document)
+                                     nil)
+                            (error (condition) (princ-to-string condition)))))
+             (and message (search "不是" message)))
+           "heading @ 0.0.0")
+    (check "table 命令的 agent 路径同参"
+           (eq cell (first (eikonal.editor.base::platform-convert-command-args
+                            'eikonal.editor.base::table-insert-row
+                            (list "0.0.0")
+                            :document table-document)))
+           "table-insert-row 0.0.0"))
+
   (check "三个块命令都声明 agent-callable"
          (every (lambda (name)
                   (eq :yes (getf (eikonal.editor.base::command-metadata name)
