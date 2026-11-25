@@ -76,7 +76,8 @@ MC1c（编辑引擎内部迁节点）不在 §7，已按
 ER1、TD1、DI1 与 PB1（包边界）也已于同日归档；GB1（GUI 拆分）于 2026-11-25
 归档。LR1 队列已清空，当前没有 in-progress 窗口。
 
-**2026-11-24 规划**：LR1（Lisp 评价后的 P1–P5 还债队列，design，未开窗）已写入本目录。
+**2026-11-24 规划**：LR1（Lisp 评价后的 P1–P5 还债队列）已全部归档（ER1 / PB1 /
+GB1 / DI1 / TD1），队列清空。
 CP3（公式 presentation）已于 2026-11-24 归档：source box →
 子式/算子 handle、点击/键盘 accept、formula-describe/copy、wrap/replace（含 undo）、
 算子字形投影；见 [../archive/2026-11-CP3-formula-presentation.md](../archive/2026-11-CP3-formula-presentation.md)。
