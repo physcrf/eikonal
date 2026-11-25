@@ -44,7 +44,8 @@
 | **MI3.4 逃逸与保留字** | 保留名优先级、`c o s`/`c*o*s`/菜单/显式文本入口、可配置自动识别 | 用户文档写清冲突规则；至少一条 surface 测试验证“想写字面 cos 三个变量”的路径 |
 | **MI3.5 性质/模糊测试** | 随机键序列 + 真实 surface 回归 + 性能基线 | 随机序列无未捕获错误/无残留状态；已知回归全过；按键 p95 不劣于 MI2 基线 |
 
-实现顺序：MI3.0 → MI3.1 → MI3.2 → MI3.3 → MI3.4 → MI3.5。MI3.1/MI3.2 先用现有
+实现顺序：MI3.0 → MI3.1 → MI3.2 → MI3.3 → MI3.4 → MI3.5。
+**2026-11-25 状态：MI3.0–MI3.5 均已落地（见 §6）；本窗口剩余 MC1c 节点读路径迁移。**MI3.1/MI3.2 先用现有
 行为做 oracle，逐项替换；不在同一个提交里同时改分类规则和 UI 键位。
 
 ## 3. 窗口文件所有权
@@ -180,6 +181,21 @@ selection/undo 等“编辑位置”状态，瞬时 token 状态在 `formula-inp
 - 新增 `tests/check-token-escape.lisp` 14 项（默认模板、四条逃逸、关闭识别后的
   分类器结果）。`check-api-exports` 基线 209 → 210。
 - 验证：`eikonal.math make test` 25 个 check 脚本 + typesetting 全绿。
+
+### 2026-11-25 · MI3.5 性质测试与退格收敛（`022ee6b`）
+
+- 新增 `tests/check-token-property.lisp`：确定性 LCG 生成 80 段随机键序列
+  （字母/数字/运算符/Unicode/Space/Tab/Backspace/方向键/undo/redo），每步断言
+  表达式形式合法、焦点 path 有效、typing 收尾后无残留；20 段“随机输入 →
+  连退 40 次”必须收敛到 `(EMPTY)` 且稳定；20 段随机输入 commit 后无残留。
+- 性质测试抓到真实删除代数缺口：`(LIST (EMPTY) V)` 空的首/中因子不能退格。
+  `collapse-empty-slot` 现在按任意位置折掉空因子（连同相邻 SPACING），
+  剩余一项时折回该项、无剩余时回空槽；`check-formula-input` 增至 399 项。
+- 性能：`check-formula-typing-perf` 10 项仍过（p95 < 16ms/键门槛）。
+- 验证：`eikonal.math make test` 26 个 check 脚本 + typesetting 全绿。
+- 说明：本文件的“surface”回归目前是 session/offscreen 级（`check-formula-click`
+  与真实 document session）；没有新增 GUI 键盘事件回放。真实窗口验收仍按仓库
+  惯例留给用户试用。
 
 ## 8. 结果
 
