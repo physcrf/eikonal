@@ -165,6 +165,19 @@ CLIM 自己的 ABORT / CONTINUE 之类不是业务恢复项。"
         (command-outcome-code outcome) (command-condition-code condition)
         (command-outcome-message outcome) (princ-to-string condition)
         (command-outcome-recoveries outcome) (%command-recoveries condition))
+  ;; Opt-in post-mortem for field reports: the minibuffer only has room for one
+  ;; line, and the command/args are what identify an arity failure.
+  (let ((path (uiop:getenv "EIKONAL_ERROR_LOG")))
+    (when (and path (plusp (length path)))
+      (ignore-errors
+        (with-open-file (out path :direction :output :if-exists :append
+                                  :if-does-not-exist :create
+                                  :external-format :utf-8)
+          (format out "~&COMMAND: ~s~%ARGS: ~s~%CONDITION: ~a~%"
+                  (command-outcome-command outcome)
+                  (command-outcome-args outcome)
+                  condition)
+          (trivial-backtrace:print-backtrace-to-stream out :count 40)))))
   outcome)
 
 (defun execute-command (frame command &key args recovery)
