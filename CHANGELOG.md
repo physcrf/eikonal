@@ -5,6 +5,12 @@
 
 ## 未发布
 
+- **一段连续退格/删除只算一步 undo**（2026-11-25，MI3.3）：Backspace/Delete
+  现在与连续键入一样按 run 合并；公式编辑器的键入段和退格段各有自己的 run 身份，
+  文档撤销不再把“先打字再退格”并成一步，也不会把导航之后的新一段键入并进上一段。
+  新增 `check-commit-atomicity` 15 项（真实 session 的 undo 粒度 + 提交后光标
+  path）；`make test` 24 个脚本全绿。
+
 - **修 `eikonal.latex` 加载失败（MC1 遗留）**（2026-11-25）：页面类已迁到
   `eikonal.page`，`eikonal.base:document` 只剩兼容构造函数；`tex-writer.lisp` 的
   `defmethod eik-page-elements` 仍按 `base:document` 类特化，quickload

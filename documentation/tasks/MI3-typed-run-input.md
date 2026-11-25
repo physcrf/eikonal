@@ -153,6 +153,22 @@ selection/undo 等“编辑位置”状态，瞬时 token 状态在 `formula-inp
   `check-formula-input` 397）。
 - 未做：MC1c 的节点读路径迁移仍待与 MI3.3 一起推进（见 §2）。
 
+### 2026-11-25 · MI3.3 run 身份与 commit 原子性（`833c5e9` + `27f17baf`）
+
+- 每个键入段/退格段有自己的 run 身份：键入用已有的 `typing-session` 槽（值改为
+  每段一个新的 cons），退格新增 `delete-session` 槽；`formula-note-object-edit`
+  用它作为 document object-edit 的合并 key。
+- eikonal 的 document 合并增加边界检查：两条事务都标了 amalgamate 时，还要
+  boundary object-edit 的 key 相同才并；否则新开一条 undo。
+- Backspace/Delete 在 GUI 层加入 `undo-amalgamating-command-p`，所以按住一次
+  是一步；`delete-run` 仍作“已经删过”的布尔标记，第一键的 `:record` 判断不受
+  run 身份影响；引擎内部的焦点移动不再清掉 delete run。
+- 新增 `tests/check-commit-atomicity.lisp` 15 项：`cos`/`sqrt` + 边界一次 undo；
+  `ab` 退两格后一次 undo 回到 `AB`（键入段与退格段分开）；headless 下提交后
+  path 分别落在 `(0)`/`(1 0)`，`sqrt` 提交后键入 `x` 进入根号内容。
+- 验证：`eikonal.math make test` 24 个 check 脚本 + typesetting 全绿；
+  `eikonal make check` `CHECK-ALL-OK`。
+
 ## 8. 结果
 
 （完成后填写：改动文件、提交、测试数字、遗留。）
