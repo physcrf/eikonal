@@ -140,6 +140,19 @@ selection/undo 等“编辑位置”状态，瞬时 token 状态在 `formula-inp
   Enter、方向键等），是“第二条提交路径”的候选；
 - `input-mode.lisp` 的 Space/Tab/Enter 命令与 `structure.lisp` 的 flush。
 
+### 2026-11-25 · MI3.2 边界收口（`ad1bce4`）
+
+- token 的提交入口改名为 `commit-formula-token`；Space/Tab/运算符/选区/导航/
+  离开全部走它。旧导出名 `formula-editor-finalize-typing` 保留为兼容别名，
+  `structure.lisp` 与引擎不再调用旧名，唯一实现是分类驱动的 commit。
+- 新增 `tests/check-token-boundaries.lisp` 25 项：`cos`/`sin`/`foo` 在
+  Space/Tab/离开上的结果一致；运算符边界先提交模板；`sinx` 保持 `SIN` 模板 +
+  `X`；源码审计旧名没有第二处实现/调用点。
+- `eikonal.math make test` 23 个 check 脚本 + typesetting 全绿
+  （`check-token-boundaries` 25、`check-input-state` 53、
+  `check-formula-input` 397）。
+- 未做：MC1c 的节点读路径迁移仍待与 MI3.3 一起推进（见 §2）。
+
 ## 8. 结果
 
 （完成后填写：改动文件、提交、测试数字、遗留。）
