@@ -96,6 +96,11 @@ COMPACT 为真时不留缩进/段距（只保留背景标记）：聊天用它�
 (defvar *typeset-section-numbers-p* nil
   "When true, heading blocks get generated section numbers (\"1 \", \"1.1 \").")
 
+(defvar *typeset-heading-level* nil
+  "Heading level of the block currently being typeset, or NIL.
+
+Lets old heading blocks (whose text runs predate :heading-level) still use the
+heading text style.")
 (defvar *section-numbers* (make-hash-table :test #'eq)
   "heading block -> rendered section number: 1, 1.1, and so on.
 
@@ -360,6 +365,10 @@ automatically.")
       (when rows (return-from typeset-node (%typeset-table-block node context)))))
   (let* ((children (doc:node-children node))
          (paragraphs (%paragraphs children))
+         (*typeset-heading-level*
+           (and (eq (doc:node-block-kind node) :heading)
+                (let ((raw (getf (doc:node-attributes node) :level)))
+                  (if (and (integerp raw) (<= 1 raw 6)) raw 1))))
          (child-indices (make-hash-table :test #'eq))
          (lines '())
          (y 0.0)

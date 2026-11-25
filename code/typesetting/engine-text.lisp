@@ -23,6 +23,13 @@ face/链接色解析成 :text-style/:ink/...；不给就直接用属性表。"
           (declare (ignore si so ei eo))
           (setf attributes
                 (append (doc:annotation-attributes annotation) attributes)))))
+    ;; A heading block may carry only :LEVEL (older .eikon pages and
+    ;; make-block-page headings); give its text runs the matching heading level
+    ;; so the title still uses the heading style.
+    (when (and *typeset-heading-level*
+               (null (getf attributes :heading-level)))
+      (setf attributes
+            (list* :heading-level *typeset-heading-level* attributes)))
     (let ((fn (typeset-context-style-context context)))
       (if fn
           (funcall fn node start end attributes)

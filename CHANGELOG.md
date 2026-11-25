@@ -9,7 +9,8 @@
   标题块在版面阶段按 `:level` 自动生成 `1`、`1.1`、`2` 这样的编号，不写进文档，
   插入/删除/升降标题后自动重排；只在 eikon-mode（`:block.heading.numbered` 能力）
   下启用，Markdown/聊天标题不受影响。`eikon-insert-heading` 现在也给标题的
-  text-run 打上 `:heading-level`，标题文字按标题样式显示。新增
+  text-run 打上 `:heading-level`，标题文字按标题样式显示；旧 `.eikon` 标题块
+  没有子节点级别时，按块上的 `:level` 继承标题样式。新增
   `check-block-fold` 5 项编号断言（17 项）、`check-eikon-mode` 2 项（87 项）。
 
 - **修公式根上 Backspace 无反应**（2026-11-24，用户：「f(x退格无效」）：根/复合格
