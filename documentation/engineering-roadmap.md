@@ -97,9 +97,12 @@ A1–A4、B1–B3、C1–C4 的详细动作、判据与基线在
 - **机制**：`dev/tools/nightly-gate.py --once` 跑 `--full --jobs 1`，把
   `gate-report.sexp` 按日期存到 `dev/reports/<date>.sexp`；红了自动写
   `<date>.note.md`；`--status` 打印每天红绿与连续绿天数。
-- **当前**：2026-11-11 首夜红、同日补跑绿；2026-11-14 的 `--full` 已用
-  `nightly-gate.py --record` 归档（1/7）。连续天数以 `--status` 为准。首夜根因
-  （并行 worker 重编译同一 fasl 的 rename 竞争）已修；细节在 history。
+- **当前（2026-11-26）**：报告 3 天（11-11、11-14、11-26），最近连续绿 1 天；
+  连续天数以 `nightly-gate.py --status` 为准。11-26 首跑 `document-shape` 红
+  （审计仍在构造 MC1 之前的 quoted-list 公式，报 `MAKE-MATH-FORMULA 只接受语义节点`），
+  当天修审计后重跑 `--full --jobs 1` 全绿、`:retried` 0，报告已归档；根因与修复在
+  `dev/reports/2026-11-26.note.md` 与提交 `test(doc-shape)`。首夜（11-11）的并行
+  fasl rename 竞争也已修。连续 7 天从 11-26 重新起算。
 - **判据**：连续 7 天有报告、全绿、`:retried` 全 0；红了当晚有 note（根因或工单），
   失败能在 `dev/gate-status.sh` / `dev/.gate.log` 定位到审计名。
 - **定时**：`dev/tools/install-nightly.sh` 优先 systemd user timer，否则 crontab；
