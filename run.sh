@@ -122,10 +122,6 @@ if [ -n "$open_file" ]; then
     /*) ;;
     *) open_file="$invocation_dir/$open_file" ;;
   esac
-  if [ ! -e "$open_file" ]; then
-    echo "eikonal: 文件不存在：$open_file" >&2
-    exit 2
-  fi
   EIKONAL_OPEN_FILE=$open_file
   export EIKONAL_OPEN_FILE
 fi

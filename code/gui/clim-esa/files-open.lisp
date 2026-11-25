@@ -255,13 +255,32 @@ MAKE-FILE-BUFFER，正文是真读进来的。"
 (defvar *startup-file-opened-p* nil
   "EIKONAL_OPEN_FILE 是否已经处理过。")
 
+(defun open-new-startup-file (file frame)
+  "给还不存在的 FILE 开一个未保存缓冲区（保存时才创建文件）。"
+  (let* ((path (pathname file))
+         (object (base:make-object path :kind :file))
+         (buffer (make-new-buffer frame (file-namestring path)))
+         (mode (base:find-mode-for-pathname path)))
+    (setf (buffer-filepath buffer) path)
+    (when mode (set-buffer-mode buffer mode frame))
+    (show-buffer buffer)
+    (refresh-info-panes frame)
+    (mini:display-message "新文件：~a（C-x C-s 保存时创建）" file)
+    object))
+
 (defun open-startup-file (frame)
-  "打开 EIKONAL_OPEN_FILE；文件由 run.sh 解析成绝对路径。返回 FRAME。"
+  "打开 EIKONAL_OPEN_FILE；文件由 run.sh 解析成绝对路径。
+
+文件不存在时开一个同名未保存缓冲区（像 Emacs 的 find-file），而不是报错退出。
+返回 FRAME。"
   (unless *startup-file-opened-p*
     (setf *startup-file-opened-p* t)
     (let ((file (uiop:getenv "EIKONAL_OPEN_FILE")))
       (when (and file (plusp (length file)))
-        (handler-case (open-path file)
+        (handler-case
+            (if (probe-file file)
+                (open-path file)
+                (open-new-startup-file file frame))
           (error (condition)
             (mini:display-message "启动时打开 ~a 失败：~a" file condition))))))
   frame)
