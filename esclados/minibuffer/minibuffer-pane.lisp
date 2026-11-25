@@ -350,7 +350,8 @@ arrives, not disappear after *MINIMUM-MESSAGE-TIME* seconds.")
                                     :if-does-not-exist :create
                                     :external-format :utf-8)
             (format out "~&MESSAGE: ~a~%" text)
-            (trivial-backtrace:print-backtrace-to-stream out :count 50)))))
+            #+sbcl (sb-debug:print-backtrace :stream out :count 50)
+            #-sbcl (format out "~&(no backtrace on this Lisp)~%")))))
     (when *minibuffer*
       (setf (message-string *minibuffer*) text
             (message-sticky-p *minibuffer*) *message-sticky*))
