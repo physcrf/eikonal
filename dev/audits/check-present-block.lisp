@@ -26,6 +26,25 @@
               (null (eikonal.editor.base:open-link "eikonal-block:999999")))
          message))
 
+;;; 跨进程 URL：路径编码/解码与 local: 回退。
+(let ((url (eikonal.editor.base::presented-block-url
+            #P"/tmp/a b#c.eikon" 3)))
+  (check "持久呈现 URL 编码路径"
+         (string= "eikonal-block:/tmp/a%20b%23c.eikon#3" url)
+         url)
+  (multiple-value-bind (kind path index)
+      (eikonal.editor.base::%presented-block-url-parts url)
+    (check "持久 URL 解析回路径/块下标"
+           (and (eq kind :path)
+                (string= "/tmp/a b#c.eikon" path)
+                (eql 3 index))
+           (list kind path index))))
+
+(let ((url (eikonal.editor.base::presented-block-url #P"/tmp/x.eikon" 0)))
+  (check "presented-block-url 是 eikonal-block: scheme"
+         (string= "eikonal-block" (eikonal.editor.base::%link-url-scheme url))
+         url))
+
 (check "present-block 命令已定义"
        (fboundp (find-symbol "PRESENT-BLOCK" :eikonal.editor.base))
        nil)

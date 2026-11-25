@@ -39,7 +39,12 @@
                   (refresh-after-structure-edit pane))))
            (chat (and (typep frame 'eikonal) (frame-chat-session frame)))
            (label (present-block-label block))
-           (markdown (format nil "[~a](eikonal-block:~d)" label id)))
+           ;; 有文件路径就用可跨进程的 URL；未保存的页面退回进程内 handle。
+           (pathname (ignore-errors (session-pathname session)))
+           (url (if pathname
+                    (presented-block-url pathname index)
+                    (format nil "eikonal-block:local:~d" id)))
+           (markdown (format nil "[~a](~a)" label url)))
       (if chat
           (progn
             (eikonal.chat:chat-append-message chat :assistant markdown :kind :text)

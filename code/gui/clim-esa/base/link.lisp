@@ -86,6 +86,79 @@ Otherwise the link is copied to the kill ring.  默认不启动外部进程。")
     (setf (gethash id *presented-block-handles*) opener)
     id))
 
+(defun %presented-block-encode (text)
+  "把路径编码进 eikonal-block: URL：只转义会破坏 URL/Markdown 的字符。"
+  (with-output-to-string (out)
+    (loop for character across text
+          do (case character
+               (#\% (write-string "%25" out))
+               (#\Space (write-string "%20" out))
+               (#\# (write-string "%23" out))
+               (#\) (write-string "%29" out))
+               (#\( (write-string "%28" out))
+               (t (write-char character out))))))
+
+(defun %presented-block-decode (text)
+  (let ((result (make-string-output-stream)))
+    (loop with index = 0
+          while (< index (length text))
+          do (let ((character (char text index)))
+               (cond
+                 ((and (char= character #\%) (< (+ index 3) (length text)))
+                  (let* ((hex (subseq text (1+ index) (+ index 3)))
+                         (code (ignore-errors (parse-integer hex :radix 16))))
+                    (if code
+                        (progn (write-char (code-char code) result)
+                               (incf index 3))
+                        (progn (write-char character result)
+                               (incf index 1)))))
+                 (t (write-char character result)
+                    (incf index 1)))))
+    (get-output-stream-string result)))
+
+(defun presented-block-url (pathname index)
+  "造一个可跨进程的块呈现 URL：eikonal-block:<encoded-path>#<index>。"
+  (format nil "eikonal-block:~a#~d"
+          (%presented-block-encode (namestring pathname)) index))
+
+(defun %presented-block-url-parts (url)
+  "拆 eikonal-block: URL：(values :LOCAL ID) 或 (values :PATH PATH INDEX)。"
+  (let* ((body (subseq url (1+ (position #\: url))))
+         (hash (position #\# body :from-end t)))
+    (cond
+      ((and (> (length body) 6)
+            (string= body "local:" :end2 6))
+       (values :local (parse-integer body :start 6 :junk-allowed t)))
+      ;; 兼容第一片的裸 id 链接。
+      ((every #'digit-char-p body)
+       (values :local (parse-integer body)))
+      (hash
+       (values :path
+               (%presented-block-decode (subseq body 0 hash))
+               (parse-integer body :start (1+ hash) :junk-allowed t)))
+      (t nil))))
+
+(defun open-presented-block-path (path index)
+  "跨进程呈现：打开 PATH，选中第 INDEX 个顶层块。"
+  (let ((opened (open-path path)))
+    (if (null opened)
+        nil
+        (let* ((frame eikonal.clim:*application-frame*)
+               (session (and frame (frame-main-surface-session frame)))
+               (document (and session (session-document session)))
+               (count (and document (doc:document-node-count document))))
+          (if (and document count (plusp count))
+              (let* ((index (max 0 (min index (1- count))))
+                     (start (doc:make-document-position index 0))
+                     (range (doc:make-document-range
+                             start (doc:make-document-position (1+ index) 0))))
+                (setf (view-state-selection (session-view-state session)) range
+                      (view-state-caret (session-view-state session)) start)
+                (refresh-after-structure-edit (frame-main-surface-pane frame))
+                t)
+              (progn (mini:display-message "打开了 ~a，但没有可选中的块。" path)
+                     nil))))))
+
 (defun open-presented-block (id)
   "打开呈现 ID：执行登记的 OPENER；未知/已失效给 NIL 并提示。"
   (let ((opener (gethash id *presented-block-handles*)))
@@ -111,11 +184,11 @@ Otherwise the link is copied to the kill ring.  默认不启动外部进程。")
   (cond
     ;; G5：聊天里的块呈现链接不走外部打开器，直接执行进程内 handle。
     ((string= (or (%link-url-scheme link) "") "eikonal-block")
-     (let ((id (parse-integer link :start (1+ (position #\: link))
-                              :junk-allowed t)))
-       (if id
-           (open-presented-block id)
-           (progn (mini:display-message "坏掉的块呈现链接：~a" link) nil))))
+     (multiple-value-bind (kind first second) (%presented-block-url-parts link)
+       (cond
+         ((and (eq kind :local) first) (open-presented-block first))
+         ((eq kind :path) (open-presented-block-path first second))
+         (t (mini:display-message "坏掉的块呈现链接：~a" link) nil))))
     ((functionp *open-link-function*)
      (let ((opened (funcall *open-link-function* link)))
        (when opened (%note-link-opened link))

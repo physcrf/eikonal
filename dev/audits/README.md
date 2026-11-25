@@ -107,8 +107,8 @@ sbcl --non-interactive --load dev/audits/check-block-arguments.lisp
 sbcl --non-interactive --load dev/audits/check-harness-present.lisp
 ```
 
-- `check-present-block`（G5 第一片）：`eikonal-block:` 链接执行/失效、命令存在、
-  普通字符串链接不回归。手动跑：
+- `check-present-block`（G5）：`eikonal-block:` 链接执行/失效、持久路径 URL
+  编解码、命令存在、普通字符串链接不回归。手动跑：
 
 ```sh
 sbcl --non-interactive --load dev/audits/check-present-block.lisp

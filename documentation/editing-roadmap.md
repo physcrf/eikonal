@@ -274,7 +274,14 @@ buffer id；聊天结果节点渲染成可点的 presentation。**判据**：age
 **第三片（✅ 2026-11-26，harness 侧）**：harness 编辑器工具新增 `editor-present`
 （显式 `present` 动作，参数是块路径）：调用 `present-block` 并返回
 `presented (:block path :handle id)`。审计 `check-harness-present` 2 项（工具在
-组里、有 path 参数）。**还没做**：进程重启后 handle 失效的持久化表示。
+组里、有 path 参数）。
+
+**第四片（✅ 2026-11-26，跨进程）**：有文件路径的页面把链接写成
+`eikonal-block:<percent-encoded-path>#<block-index>`，重启后点链接会打开该文件
+并选中块；未保存页面退回 `eikonal-block:local:<id>`（进程内 handle）。审计
+`check-present-block` 扩到 8 项（编码/解码、scheme、兼容裸 id）。G5 的判据
+（agent 按 path 选中块、三端同参、present 有审计）到此成立；边界只剩未保存页面的
+进程内链接。
 
 **跨仓**：`editor-bridge` 与工具结果在 `eikonal.harness` 一侧，本项是跨仓任务；
 G1 的类型表会进 `eikonal.api`，计划升 v14。契约写进
