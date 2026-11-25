@@ -238,7 +238,9 @@ make workspace                          # 另跑 harness 全量伞（跨仓集�
   只收节点；旧 `.eikon` 的 quoted list 只通过 `eikonal.eikon:migrate-eikon-file`
   / `eikonal.math:import-legacy-formula-node` 显式迁移（legacy system 按需加载，
   读路径不加载）。页面可以用 `;;; eikonal-use:` 做受控 import 省略前缀（冲突报
-  `page-import-conflict`）。MC1c（结构编辑/输入引擎从派生旧 list 视图迁到节点）
+  `page-import-conflict`）。页面可用 `eikonal.math.syntax` 的短算符
+  （`(= a b c)`、`(+ a b)`、`(* x y)`，只是排版构造器短名，不做数学语义）。
+  MC1c（结构编辑/输入引擎从派生旧 list 视图迁到节点）
   不在 MC1 出口判据内，按
   [../../eikonal.math/docs/math-editing-roadmap.md](../../eikonal.math/docs/math-editing-roadmap.md)
   §12 与 MI3.2 合并设计；MC1 结果见

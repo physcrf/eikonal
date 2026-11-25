@@ -66,6 +66,11 @@
       ((eq existing symbol)
        ;; 两个包 re-export 同一个符号：不是冲突。
        nil)
+      ((and (eq status :inherited)
+            ;; 明确的页面短算符（= + * …）可以 shadow CL；普通 provider
+            ;; 导出与 CL 同名仍是可见冲突。
+            (eikonal.page:page-operator-p symbol))
+       (shadowing-import symbol package))
       (t
        (error 'page-import-conflict
               :name (symbol-name symbol)

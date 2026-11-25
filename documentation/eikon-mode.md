@@ -44,7 +44,15 @@ mode / capabilities / view。
 (document (make-math-formula (seq (var "a") (var "b"))))
 ```
 
-- 两个 use 包导出同名但不同符号（或与 CL 同名）时直接报 `page-import-conflict`，
+- 页面短算符：eikonal 不维护 TeXmacs 式可计算的公式语义，公式就是排版对象。
+  把 `eikonal.math.syntax` 加进 `eikonal-use` 后可写
+  `(= a b c)`、`(+ a b)`、`(* x y)`、`(- a)`、`(/ a b)`、`(^ a 2)`、`(_ a i)`；
+  它们只是构造器的短名，`(= a b c)` 按顺序排成 `a = b = c`，**没有解析器**，
+  也不要求关系两侧“数学上可计算”。provider 仍算 `eikonal.math`，所以
+  `eikonal-requires` 只需要 `eikonal.math`。短算符会 shadow CL 的同名函数
+  （`=`/`+`/`*` 等），这是页面包里的显式设计；普通 provider 导出与 CL
+  同名仍是可见冲突。
+- 两个 use 包导出同名但不同符号时直接报 `page-import-conflict`，
   不静默选一个；解决方式是只留一个包，或给符号写限定名。
 - use 里缺失的 provider 不 import：正文里的无前缀符号会 intern 到页面包，解释器
   按未登记操作符处理成占位（页面只读），不会崩。
