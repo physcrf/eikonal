@@ -5,6 +5,13 @@
 
 ## 未发布
 
+- **修 `eikonal.latex` 加载失败（MC1 遗留）**（2026-11-25）：页面类已迁到
+  `eikonal.page`，`eikonal.base:document` 只剩兼容构造函数；`tex-writer.lisp` 的
+  `defmethod eik-page-elements` 仍按 `base:document` 类特化，quickload
+  `eikonal.latex` 时报 “no class named EIKONAL.BASE:DOCUMENT”，`check-eikon-cross`
+  随之在加载阶段失败。改为特化 `eikonal.page:document` 后，跨包审计 11/11 通过
+  （latex 导入/导出、六包同页往返、image/ebib）。
+
 - **修 Esc 开聊天列后页面末尾漂移**（2026-11-25，用户：「按 ESC 唤起编辑面板
   的时候，对话框的位置都会发生很大变化……现在是显示到了最末尾的内容，唤起编辑面板
   的时候最下面依然显示最末尾内容」）：编辑区从「聊天列收起」切到「聊天列展开」时
