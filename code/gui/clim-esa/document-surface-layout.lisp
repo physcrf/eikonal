@@ -161,7 +161,17 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
              (hidden-key (if fold-state
                              (block-fold-hidden-key fold-state)
                              "")))
-        (if (and (document-surface-pane-layout pane)
+        (let* ((old-layout (document-surface-pane-layout pane))
+               (old-width (slot-value pane 'layout-width))
+               (old-state (and session (base:session-view-state session)))
+               (old-scroll (and old-state (base:view-state-scroll old-state)))
+               (old-pane-height (and old-layout (document-surface-view-height pane)))
+               (old-bottom-p
+                 (and old-layout old-scroll old-pane-height
+                      (>= old-scroll
+                          (max 0 (- (document-surface-content-height-for old-layout)
+                                    old-pane-height))))))
+          (if (and old-layout
                  (eq document (slot-value pane 'layout-document))
                  (eql revision (slot-value pane 'layout-revision))
                  (eql (doc:document-edit-epoch document)
@@ -225,7 +235,18 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
                     (slot-value pane 'layout-cjk-spacing)
                     *document-surface-cjk-spacing-p*
                     (slot-value pane 'layout-hidden-key) hidden-key)
-              layout))))))
+              ;; The chat column opening/closing changes the editor width and can
+              ;; make the reflowed page taller.  If the old view was already at
+              ;; the bottom, keep the physical bottom anchored instead of leaving
+              ;; the absolute scroll offset halfway up the new page (user
+              ;; 2026-11-25: opening the panel changed the visible page end).
+              (when (and old-bottom-p old-state
+                         (not (equal width old-width)))
+                (let ((pane-height (document-surface-view-height pane)))
+                  (setf (base:view-state-scroll old-state)
+                        (max 0 (- (document-surface-content-height-for layout)
+                                  pane-height)))))
+              layout)))))))
 
 (defun document-surface-content-height-for (layout)
   (+ (eikonal.typesetting:layout-height layout)
