@@ -393,7 +393,9 @@ make workspace                          # 另跑 harness 全量伞（跨仓集�
   任务文件在 [archive/](archive/README.md)。
 - **P2 判据（2026-11-06 换口径）**：Tier B core 45/45、加难集 36/36 都饱和，pass@1
   不可用（[EV1（batch2 包内）](archive/2026-11-archive-batch2.tar.gz) §1.8）；改用四个非通过率指标
-  （回合数 / 墙钟 / 工具错误率 / 人工干预次数），下一步是基线测量，见
+  （回合数 / 墙钟 / 工具错误率 / 人工干预次数）。**基线已测**（2026-11-26）：
+  `dev/tools/agent-baseline.lisp` 扫 3 会话/70 任务，中位回合 29、中位墙钟 174s、
+  工具错误率 1.57%、人工干预 10/70；方法与比较窗口见
   [platform-roadmap.md](platform-roadmap.md) §P2。
 - **工程健康 Q2**：Q2-A/B/C 已收口，只剩 B4 连续 7 天（[engineering-roadmap.md](engineering-roadmap.md)）。
   编辑面 Q3 已拆到 [editing-roadmap.md](editing-roadmap.md)；G3s 的 CLIM 增量重画
