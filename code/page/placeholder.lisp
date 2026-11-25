@@ -76,7 +76,7 @@
            (export symbol package)
            symbol))))))
 
-(defun read-form-with-placeholders (string start declared-providers)
+(defun read-form-with-placeholders (string start declared-providers &key package)
   "从 STRING 的 START 读一个顶层形式，缺包时按需建空壳并重试。
 
 DECLARED-PROVIDERS 是小写字符串表，只用来给缺包条件分类（头部声明过的是
@@ -89,7 +89,7 @@ DECLARED-PROVIDERS 是小写字符串表，只用来给缺包条件分类（头�
       (loop
         (file-position stream position)
         (handler-case
-            (let* ((*package* (find-package '#:cl-user))
+            (let* ((*package* (or package (find-package '#:cl-user)))
                    (*read-eval* nil)
                    (*readtable* (%page-readtable))
                    (form (read stream nil :eof)))

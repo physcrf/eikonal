@@ -32,16 +32,19 @@ FILE-POSITION 重试（EF1 §6）。"
 (values value any-p)；空文件 any-p 为 NIL。"
   (eikonal.placeholder:call-with-placeholder-packages
    (lambda ()
-     (let ((*package* (find-package '#:cl-user))
-           (*read-eval* nil)
-           (eikonal.page:*page-requires* (eikonal.page:page-header-requires header))
-           (position (eikonal.page:page-header-body-start header))
-           (value nil)
-           (any-p nil))
+     (let* ((page-package (eikonal.page:page-package-for-header header))
+            (*package* (or page-package (find-package '#:cl-user)))
+            (*read-eval* nil)
+            (eikonal.page:*page-requires*
+              (eikonal.page:page-header-requires header))
+            (position (eikonal.page:page-header-body-start header))
+            (value nil)
+            (any-p nil))
        (loop
          (multiple-value-bind (form end eof-p)
              (eikonal.placeholder:read-form-with-placeholders
-              string position (eikonal.page:page-header-requires header))
+              string position (eikonal.page:page-header-requires header)
+              :package page-package)
            (when eof-p
              (return (values value any-p)))
            (setf value (eikonal.page:eval-page-form form)

@@ -14,9 +14,10 @@
   "`.eikon` 页面格式的当前版本；v1 不保留任何 legacy 读取分支。")
 
 (defstruct (page-header (:constructor make-page-header
-                                      (&key version requires read-only-p body-start)))
+                                      (&key version requires use read-only-p body-start)))
   version
   (requires '())
+  (use '())
   (read-only-p nil)
   body-start)
 
@@ -59,6 +60,7 @@
                  (version-seen-p nil)
                  (requires nil)
                  (requires-seen-p nil)
+                 (use nil)
                  (read-only-p nil)
                  (lines '())
                  (body-start nil))
@@ -99,6 +101,12 @@
                                        '()
                                        (uiop:split-string value
                                                           :separator '(#\Space #\Tab)))))
+                   ((string= key "eikonal-use")
+                    (setf use (if (zerop (length value))
+                                  '()
+                                  (mapcar #'string-downcase
+                                          (uiop:split-string
+                                           value :separator '(#\Space #\Tab))))))
                    ((string= key "eikonal-read-only")
                     (setf read-only-p (%parse-read-only value)))
                    (t
@@ -114,6 +122,7 @@
              (let ((header (make-page-header
                             :version version
                             :requires (mapcar #'string-downcase requires)
+                            :use use
                             :read-only-p read-only-p
                             :body-start (or body-start (file-position stream)))))
                (file-position stream (page-header-body-start header))
@@ -128,7 +137,7 @@
   (with-input-from-string (stream string)
     (read-page-header stream)))
 
-(defun write-page-header (stream &key elements requires read-only-p)
+(defun write-page-header (stream &key elements requires use read-only-p)
   "把 v1 页头写进 STREAM。
 
 ELEMENTS 是页面元素序列，用来推导 `eikonal-requires`；也可以直接给 REQUIRES
@@ -136,6 +145,8 @@ ELEMENTS 是页面元素序列，用来推导 `eikonal-requires`；也可以直�
   (let ((requires (or requires (collect-page-providers elements))))
     (format stream ";;; eikonal-version: ~d~%" +page-format-version+)
     (format stream ";;; eikonal-requires: ~{~a~^ ~}~%" requires)
+    (when use
+      (format stream ";;; eikonal-use: ~{~a~^ ~}~%" use))
     (when read-only-p
       (format stream ";;; eikonal-read-only: t~%"))
     (values)))

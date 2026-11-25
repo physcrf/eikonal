@@ -39,12 +39,22 @@
    #:make-page-header
    #:page-header-version
    #:page-header-requires
+   #:page-header-use
    #:page-header-read-only-p
    #:page-header-body-start
    #:read-page-header
    #:read-page-header-from-string
    #:write-page-header
    #:page-provider-declared-p
+   ;; MC1d: page package / controlled import
+   #:page-import-conflict
+   #:page-import-conflict-name
+   #:page-import-conflict-packages
+   #:page-import-conflict-symbols
+   #:find-page-provider-package
+   #:make-page-package
+   #:page-package-for-header
+   #:*page-packages*
    ;; Whitelist and interpreter
    #:*page-strict*
    #:*page-requires*

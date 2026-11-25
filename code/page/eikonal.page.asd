@@ -9,4 +9,6 @@
                (:file "document")
                (:file "page-codec")
                (:file "page-nodes")
-               (:file "placeholder")))
+               (:file "placeholder")
+               ;; MC1d：eikonal-use / 页面包 / 受控 import（用 placeholder 的判据）。
+               (:file "page-package")))
