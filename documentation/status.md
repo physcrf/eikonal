@@ -271,7 +271,9 @@ make workspace                          # 另跑 harness 全量伞（跨仓集�
   图形模板调色板已做（M-x `formula-template-palette`，CLIM 菜单列出
   说明+模板名；`check-template-palette` 5 项）；符号补全浮层已做
   （M-x `formula-symbol-palette`，按前缀弹符号候选；`check-symbol-palette`
-  7 项）。仍未做：跨层的多父选区；重音模板仍关闭。键入/结构命令出错会回滚 undo/redo 并清掉半途状态；
+  7 项）。重音模板可作为**显式**模板插入（调色板/`formula-insert-template`，
+  `hat`/`tilde`/`bar`/`vec` 等），但键入路径仍不自动识别，`hat` 仍是普通标识符。
+  仍未做：跨层的多父选区。键入/结构命令出错会回滚 undo/redo 并清掉半途状态；
   文本叶连续插入已按一段 undo 合并；结构命令各自一条。`.eikon` 里 math 的键位由 eikon 在公式输入中
   委托回来（`C-c C-i/t/k/l` → insert/type/delete/last，`C-c C-q` → 退出），
   `C-c C-m` 仍是插入空公式，`edit-formula-at-point` 只剩 M-x。
