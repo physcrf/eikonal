@@ -129,7 +129,7 @@
               (%median (mapcar (lambda (r) (getf r :steps)) rows)))
       (format t "~%**median wallclock / task:** ~,1f s~%"
               (%median (mapcar (lambda (r) (getf r :wallclock)) rows)))
-      (format t "~%**tool error rate:** ~,2f%%（~d / ~d）~%"
+      (format t "~%**tool error rate:** ~,2f%（~d / ~d）~%"
               (if (plusp results) (* 100.0 (/ errors results)) 0.0)
               errors results)
       (format t "~%**interventions (tasks without a prior final answer):** ~d / ~d~%"
