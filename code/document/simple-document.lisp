@@ -215,6 +215,24 @@ caller (or the undo layer) knows what it inserted."
                              (make-document-position end 0)))))
     removed))
 
+(defmethod document-swap-node ((document simple-document) index node)
+  "Replace the top-level node at INDEX, keeping annotations untouched.
+
+The edit is recorded as a :REPLACE so undo restores the old node; annotations
+are not mapped (their positions are usually still valid because the path does
+not change), which is exactly why this exists for block rebuilds.
+"
+  (let ((old (aref (%simple-nodes document) index)))
+    (with-document-edit (document)
+      (%simple-splice-at document index (1+ index) (vector node))
+      (document-note-edit
+       document
+       (make-document-edit :kind :replace
+                           :start index :end (1+ index)
+                           :nodes (list node)
+                           :removed (list old))))
+    (make-document-position index 0)))
+
 (defun sync-document-nodes (document nodes)
   "Make DOCUMENT hold NODES, replacing only the non-EQ head/tail difference.
 

@@ -27,13 +27,12 @@
           return index))
 
 (defun replace-top-level-block (document index new-block)
-  "把 DOCUMENT 顶层第 INDEX 个节点换成 NEW-BLOCK，返回 NEW-BLOCK。"
-  (doc:document-replace
-   document
-   (doc:make-document-range
-    (doc:make-document-position index 0)
-    (doc:make-document-position (1+ index) 0))
-   (list new-block))
+  "把 DOCUMENT 顶层第 INDEX 个节点换成 NEW-BLOCK，返回 NEW-BLOCK。
+
+走 `DOCUMENT-SWAP-NODE`：块路径不变，块里的注解（`.eikon` 富文本
+`:PRESENTATION`）不会被删除范围连带丢掉。
+"
+  (doc:document-swap-node document index new-block)
   new-block)
 
 (defun mark-block-attributes-edited (attributes)

@@ -100,8 +100,8 @@ sbcl --non-interactive --load dev/audits/check-command-argument-types.lisp
 sbcl --non-interactive --load dev/audits/check-block-arguments.lisp
 ```
 
-- `check-block-run-attrs`（块内编辑）：run 内替换后插入 text-run 的 `:attributes`
-  与祖先块属性是否保留、文本顺序与光标落点。手动跑：
+- `check-block-run-attrs`（块内编辑）：run 内替换后插入 text-run 的 `:attributes`、
+  祖先块属性、块内 `:presentation` 注解是否保留，以及文本顺序与光标落点。手动跑：
 
 ```sh
 sbcl --non-interactive --load dev/audits/check-block-run-attrs.lisp

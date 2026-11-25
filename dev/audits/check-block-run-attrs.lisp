@@ -33,10 +33,17 @@
        (start (eikonal.document:make-document-position-path #(0 0) 1))
        (end (eikonal.document:make-document-position-path #(0 0) 2))
        (inserted (eikonal.document:make-text-run "X" :attributes '(:italic t)))
-       (position (eikonal.editor.api:session-edit
+       ;; 块里的 :PRESENTATION 注解：块重建时不能被删除范围连带丢掉。
+       (annotation (eikonal.document:make-annotation
+                    (eikonal.document:make-document-position-path #(0 0) 0)
+                    (eikonal.document:make-document-position-path #(0 0) 5)
+                    '(:presentation :probe :face :bold)))
+       (position (progn
+                   (eikonal.document:document-add-annotation document annotation)
+                   (eikonal.editor.api:session-edit
                   session :replace-text
-                  :range (eikonal.document:make-document-range start end)
-                  :nodes (list inserted))))
+                    :range (eikonal.document:make-document-range start end)
+                    :nodes (list inserted)))))
   (let* ((new-block (eikonal.document:document-node-at document 0))
          (children (eikonal.document:node-children new-block)))
     (check "块属性保留（heading :level 2）"
@@ -55,6 +62,12 @@
            (equal '("h" "X" "llo")
                   (mapcar #'eikonal.document:node-text children))
            (mapcar #'eikonal.document:node-text children))
+    (check "块内 :presentation 注解仍在（没有被删除范围丢掉）"
+           (and (= 1 (length (eikonal.document:document-annotations document)))
+                (equal '(:presentation :probe :face :bold)
+                       (eikonal.document:annotation-attributes
+                        (first (eikonal.document:document-annotations document)))))
+           (eikonal.document:document-annotations document))
     (check "光标落在插入文本之后"
            (and (= 1 (eikonal.document:document-position-offset position))
                 (equalp #(0 1) (eikonal.document:document-position-path position)))

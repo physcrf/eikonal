@@ -175,6 +175,18 @@ answer the position where they were.")
     (declare (ignore range))
     (error 'document-immutable-error :document document :operation 'document-delete)))
 
+(defgeneric document-swap-node (document index node)
+  (:documentation
+   "把 DOCUMENT 顶层第 INDEX 个节点换成 NODE，**不** 走范围删除/插入。
+
+与 `DOCUMENT-REPLACE` 的区别是注解：替换一个节点时路径/位置通常不变，注解原样
+保留（可能因块内文字变化而偏移变旧），不会被删除范围连带丢掉。块内编辑重建整块
+时用它保住块里的 `:PRESENTATION` 注解。")
+  (:method ((document t) index node)
+    (declare (ignore document index node))
+    (error 'document-immutable-error :document document
+                                     :operation 'document-swap-node)))
+
 (defgeneric document-replace (document range nodes)
   (:documentation
    "Replace the nodes in RANGE with NODES, whose endpoints must be node

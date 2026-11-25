@@ -48,13 +48,7 @@
 
 (defun %replace-top-node (document index new-node)
   "用 NEW-NODE 替换顶层第 INDEX 个节点（块编辑只在顶层换块）。"
-  (let ((total (length (doc:document-nodes document))))
-    (doc:document-replace
-     document
-     (doc:make-document-range
-      (doc:make-document-position index 0)
-      (doc:make-document-position (min (1+ index) total) 0))
-     (list new-node))))
+  (doc:document-swap-node document index new-node))
 
 (defun %nodes-text (nodes)
   "块内**同一个 run** 的编辑只支持文本节点：拼出文本；遇到非 text 报错。"
@@ -105,10 +99,16 @@ RELATIVE-PATH 的最后一段是目标节点在父 children 里的下标；祖�
          (text (doc:node-text old-node))
          (prefix (subseq text 0 (doc:document-position-offset start)))
          (suffix (subseq text (doc:document-position-offset end)))
-         (block-index (aref path 0)))
-    (if (null nodes)
-        ;; 纯删除：原有行为（prefix+suffix 合成一个 run）。
-        (let* ((new-text (concatenate 'string prefix suffix))
+         (block-index (aref path 0))
+         ;; 插入的节点带属性/是行内对象时才值得拆 run；普通纯文字仍合成一个 run，
+         ;; 保持代码块逐行编辑的原有路径/光标语义（check-tree-editing）。
+         (splice-p (some (lambda (node)
+                           (or (not (eq (doc:node-kind node) :text))
+                               (doc:node-attributes node)))
+                         nodes)))
+    (if (not splice-p)
+        ;; 纯删除或纯文字插入：原有行为（prefix+inserted+suffix 合成一个 run）。
+        (let* ((new-text (concatenate 'string prefix (%nodes-text nodes) suffix))
                (new-run (%text-run-with-attributes new-text old-node))
                (new-block (%replace-descendant block (subseq path 1) new-run))
                (new-block (if (eq (doc:node-block-kind new-block) :table)

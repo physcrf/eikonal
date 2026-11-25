@@ -88,6 +88,7 @@
    #:document-insert
    #:document-delete
    #:document-replace
+   #:document-swap-node
    #:document-annotations
    #:document-add-annotation
    #:document-clear-annotations
