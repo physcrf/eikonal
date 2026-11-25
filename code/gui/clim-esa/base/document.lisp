@@ -10,7 +10,7 @@
 ;;; document mixes whatever is loaded:
 ;;;
 ;;;   (insert-document buffer
-;;;     (list "Euler: " (make-math-formula (seq 'e #\^ (seq 'i #\* 'pi))) :line
+;;;     (list "Euler: " (make-math-formula (seq 'e #\^ (seq 'i #\* 'pi) #\+ 1 #\= 0)) :line
 ;;;           (make-rich-text " in bold" :text-style (make-text-style :serif :bold 14))))
 ;;;
 ;;; These three spellings are the ones the `.eikon` file format uses as well (see

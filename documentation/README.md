@@ -94,8 +94,9 @@
 §11/§12。
 
 **MC1 已归档**（2026-11-25）：数学公式改用构造器 + 语义节点，去掉 quoted-list
-parser；`big` 变成算符原子、body 由兄弟节点承担；页面 `eikonal-use` 受控 import
-允许省略 `eikonal.math:` 前缀。§7 出口判据全部满足；MC1c（编辑引擎内部迁节点）
+parser 和迁移入口；页面算符是字符原子（`(seq (var "a") #\= (var "b"))`，`=`/`+`
+不分组），`big` 变成算符原子、body 由兄弟节点承担；页面 `eikonal-use` 受控
+import 允许省略 `eikonal.math:` 前缀。§7 出口判据全部满足；MC1c（编辑引擎内部迁节点）
 已在 MI3 窗口完成。结果见
 [archive/2026-11-MC1-math-constructors.md](archive/2026-11-MC1-math-constructors.md)。
 

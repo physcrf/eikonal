@@ -61,7 +61,7 @@ file-size 棘轮恢复、full 当时 146/146（307s，0 重跑）；归档前 qu
 **MC1 已归档**（2026-11-25）：数学公式从 quoted-list AST 改成构造器 + 语义节点；
 `big` 是算符原子、去掉 body 槽，积分体作为兄弟节点；页面 `eikonal-use` 受控
 import 允许省略 provider 前缀。§7 六条出口判据全部满足：节点-only 公开 API、
-legacy 显式迁移、页面 import、内容审计、quapi 重写、math 测试 20/20 + typesetting。
+无 legacy 迁移、页面 import、内容审计、quapi 重写、math 测试 27/27 + typesetting。
 MC1c（编辑引擎内部迁节点）不在 §7，已按
 [eikonal.math/docs/math-editing-roadmap.md](../../../eikonal.math/docs/math-editing-roadmap.md)
 §12 与 MI3.2 合并，在 MI3 窗口完成。结果见
