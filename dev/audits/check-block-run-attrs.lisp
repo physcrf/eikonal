@@ -32,14 +32,24 @@
                  :backend :tree))
        (start (eikonal.document:make-document-position-path #(0 0) 1))
        (end (eikonal.document:make-document-position-path #(0 0) 2))
-       (inserted (eikonal.document:make-text-run "X" :attributes '(:italic t)))
+       (inserted (eikonal.document:make-text-run "XY" :attributes '(:italic t)))
        ;; 块里的 :PRESENTATION 注解：块重建时不能被删除范围连带丢掉。
        (annotation (eikonal.document:make-annotation
                     (eikonal.document:make-document-position-path #(0 0) 0)
                     (eikonal.document:make-document-position-path #(0 0) 5)
                     '(:presentation :probe :face :bold)))
+       (before (eikonal.document:make-annotation
+                (eikonal.document:make-document-position-path #(0 0) 0)
+                (eikonal.document:make-document-position-path #(0 0) 1)
+                '(:presentation :before)))
+       (after (eikonal.document:make-annotation
+               (eikonal.document:make-document-position-path #(0 0) 3)
+               (eikonal.document:make-document-position-path #(0 0) 4)
+               '(:presentation :after)))
        (position (progn
                    (eikonal.document:document-add-annotation document annotation)
+                   (eikonal.document:document-add-annotation document before)
+                   (eikonal.document:document-add-annotation document after)
                    (eikonal.editor.api:session-edit
                   session :replace-text
                     :range (eikonal.document:make-document-range start end)
@@ -59,17 +69,52 @@
            (equal '(:italic t) (eikonal.document:node-attributes (second children)))
            (eikonal.document:node-attributes (second children)))
     (check "文本顺序正确"
-           (equal '("h" "X" "llo")
+           (equal '("h" "XY" "llo")
                   (mapcar #'eikonal.document:node-text children))
            (mapcar #'eikonal.document:node-text children))
-    (check "块内 :presentation 注解仍在（没有被删除范围丢掉）"
-           (and (= 1 (length (eikonal.document:document-annotations document)))
-                (equal '(:presentation :probe :face :bold)
-                       (eikonal.document:annotation-attributes
-                        (first (eikonal.document:document-annotations document)))))
-           (eikonal.document:document-annotations document))
+    (let ((probe (find :probe (eikonal.document:document-annotations document)
+                       :key (lambda (annotation)
+                              (getf (eikonal.document:annotation-attributes annotation)
+                                    :presentation))
+                       :test #'eq)))
+      (check "块内 :presentation 注解仍在（没有被删除范围丢掉）"
+             (and probe (= 3 (length (eikonal.document:document-annotations document)))
+                  (equal '(:presentation :probe :face :bold)
+                         (eikonal.document:annotation-attributes probe)))
+             (eikonal.document:document-annotations document)))
+    (let* ((annotations (eikonal.document:document-annotations document))
+           (before* (find :before annotations
+                          :key (lambda (a) (getf (eikonal.document:annotation-attributes a)
+                                                 :presentation))
+                          :test #'eq))
+           (after* (find :after annotations
+                         :key (lambda (a) (getf (eikonal.document:annotation-attributes a)
+                                                :presentation))
+                         :test #'eq)))
+      (check "编辑前的注解保持 0..1（终点折到插入 run 开头）"
+             (and before*
+                  (equalp #(0 0) (eikonal.document:document-position-path
+                                  (eikonal.document:annotation-start before*)))
+                  (equalp #(0 1) (eikonal.document:document-position-path
+                                  (eikonal.document:annotation-end before*)))
+                  (zerop (eikonal.document:document-position-offset
+                          (eikonal.document:annotation-start before*)))
+                  (zerop (eikonal.document:document-position-offset
+                          (eikonal.document:annotation-end before*))))
+             before*)
+      (check "编辑后的注解随插入长度平移（suffix 内 3..4 -> 1..2）"
+             (and after*
+                  (equalp #(0 2) (eikonal.document:document-position-path
+                                  (eikonal.document:annotation-start after*)))
+                  (equalp #(0 2) (eikonal.document:document-position-path
+                                  (eikonal.document:annotation-end after*)))
+                  (= 1 (eikonal.document:document-position-offset
+                        (eikonal.document:annotation-start after*)))
+                  (= 2 (eikonal.document:document-position-offset
+                        (eikonal.document:annotation-end after*))))
+             after*))
     (check "光标落在插入文本之后"
-           (and (= 1 (eikonal.document:document-position-offset position))
+           (and (= 2 (eikonal.document:document-position-offset position))
                 (equalp #(0 1) (eikonal.document:document-position-path position)))
            (list (eikonal.document:document-position-path position)
                  (eikonal.document:document-position-offset position)))))

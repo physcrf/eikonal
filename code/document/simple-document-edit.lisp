@@ -177,6 +177,20 @@ position< 比较出错，所以写回前统一折一次。"
            (when (position< start end)
              (make-annotation start end (annotation-attributes mapped)))))))))
 
+(defun document-remap-annotations (document mapper)
+  "把 DOCUMENT 的全部注解**端点**过一遍 MAPPER（position -> position）。
+
+与 `%REMAP-RUN-ANNOTATIONS` 的区别：那个收的是 annotation -> annotation，这个只
+管端点，给块替换的 offset 平移用。
+"
+  (map-document-annotations
+   document
+   (lambda (annotation)
+     (let ((start (funcall mapper (annotation-start annotation)))
+           (end (funcall mapper (annotation-end annotation))))
+       (when (position< start end)
+         (make-annotation start end (annotation-attributes annotation)))))))
+
 (defun %simple-insert-in-run (document index offset nodes)
   "Insert NODES inside the text run at INDEX (0 < OFFSET < run length).
 

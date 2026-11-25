@@ -215,7 +215,8 @@ caller (or the undo layer) knows what it inserted."
                              (make-document-position end 0)))))
     removed))
 
-(defmethod document-swap-node ((document simple-document) index node)
+(defmethod document-swap-node ((document simple-document) index node
+                                 &key remap-annotations)
   "Replace the top-level node at INDEX, keeping annotations untouched.
 
 The edit is recorded as a :REPLACE so undo restores the old node; annotations
@@ -230,7 +231,9 @@ not change), which is exactly why this exists for block rebuilds.
        (make-document-edit :kind :replace
                            :start index :end (1+ index)
                            :nodes (list node)
-                           :removed (list old))))
+                           :removed (list old)))
+      (when remap-annotations
+        (document-remap-annotations document remap-annotations)))
     (make-document-position index 0)))
 
 (defun sync-document-nodes (document nodes)

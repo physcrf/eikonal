@@ -46,9 +46,10 @@
         (doc:make-block (doc:node-block-kind node) children
                         :attributes (doc:node-attributes node)))))
 
-(defun %replace-top-node (document index new-node)
-  "用 NEW-NODE 替换顶层第 INDEX 个节点（块编辑只在顶层换块）。"
-  (doc:document-swap-node document index new-node))
+(defun %replace-top-node (document index new-node &key remap-annotations)
+  "用 NEW-NODE 替换顶层第 INDEX 个节点；REMAP-ANNOTATIONS 见 DOCUMENT-SWAP-NODE。"
+  (doc:document-swap-node document index new-node
+                          :remap-annotations remap-annotations))
 
 (defun %nodes-text (nodes)
   "块内**同一个 run** 的编辑只支持文本节点：拼出文本；遇到非 text 报错。"
@@ -89,6 +90,59 @@ RELATIVE-PATH 的最后一段是目标节点在父 children 里的下标；祖�
                           old-children
                           :attributes (doc:node-attributes node))))))
 
+(defun %path-replace-index (path index value)
+  (let ((copy (copy-seq path)))
+    (setf (aref copy index) value)
+    copy))
+
+(defun %tree-block-annotation-mapper (path start end old-length new-runs)
+  "为块内一次文字编辑造 position 映射。
+
+PATH 是被改 run 的完整路径，START/END 是替换区间，NEW-RUNS 是新布局的
+（子节点下标 . 文字长度）表。只映射这个 run 及其后面的兄弟节点；其他位置原样。
+"
+  (let* ((parent-length (1- (length path)))
+         (run-index (aref path parent-length))
+         (new-total (reduce #'+ new-runs :key #'cdr :initial-value 0))
+         (delta (- (length new-runs) 1)))
+    (labels ((locate (offset)
+               (let ((remaining (max 0 (min new-total offset))))
+                 (loop for (index . length) in new-runs
+                       if (< remaining length)
+                         return (values index remaining)
+                       else do (decf remaining length)
+                       finally (let ((last (car (last new-runs))))
+                                 (return (values (car last) (cdr last))))))))
+      (lambda (position)
+        (let* ((position-path (doc:document-position-path position))
+               (offset (doc:document-position-offset position)))
+          (if (or (< (length position-path) (1+ parent-length))
+                  (not (equalp (subseq position-path 0 parent-length)
+                               (subseq path 0 parent-length))))
+              position
+              (let ((child (aref position-path parent-length)))
+                (cond
+                  ((> child run-index)
+                   (doc:make-document-position-path
+                    (%path-replace-index position-path parent-length
+                                         (+ child delta))
+                    offset))
+                  ((= child run-index)
+                   (let ((mapped (cond
+                                   ((<= offset start) offset)
+                                   ((>= offset end)
+                                    (+ offset (- new-total old-length)))
+                                   (t (reduce #'+ new-runs
+                                              :key (lambda (pair)
+                                                     (if (< (car pair) run-index)
+                                                         (cdr pair) 0))
+                                              :initial-value 0)))))
+                     (multiple-value-bind (new-child new-offset) (locate mapped)
+                       (doc:make-document-position-path
+                        (%path-replace-index position-path parent-length new-child)
+                        new-offset))))
+                  (t position)))))))))
+
 (defun %tree-block-edit-run (document block start end nodes)
   "同一个 run 内替换：prefix + NODES + suffix，重建祖先链。
 
@@ -120,6 +174,13 @@ RELATIVE-PATH 的最后一段是目标节点在父 children 里的下标；祖�
                                               new-text old-node)))
                                 (%replace-descendant
                                  block (subseq path 1) new-run))))
+               (run-index (aref path (1- (length path))))
+               (remap (unless (zerop (length new-text))
+                        (%tree-block-annotation-mapper
+                         path (doc:document-position-offset start)
+                         (doc:document-position-offset end)
+                         (length text)
+                         (list (cons run-index (length new-text))))))
                (new-block (if (eq (doc:node-block-kind new-block) :table)
                               (doc:make-block
                                :table (doc:node-children new-block)
@@ -128,7 +189,8 @@ RELATIVE-PATH 的最后一段是目标节点在父 children 里的下标；祖�
                                                    (doc:node-attributes new-block)
                                                    :edited)))
                               new-block)))
-          (%replace-top-node document block-index new-block)
+          (%replace-top-node document block-index new-block
+                             :remap-annotations remap)
           (doc:make-document-position-path
            path (+ (doc:document-position-offset start) 0)))
         ;; 插入/替换：prefix run + 插入节点 + suffix run，保留插入节点的 attrs/对象。
@@ -166,10 +228,30 @@ RELATIVE-PATH 的最后一段是目标节点在父 children 里的下标；祖�
                                 (length (doc:node-text last-insert)))
                                (t 0)))
                (parent-path (subseq path 0 (1- (length path))))
+               (text-only-p (every (lambda (node)
+                                     (eq (doc:node-kind node) :text))
+                                   clean-nodes))
+               (layout (when text-only-p
+                         (append (when prefix-node
+                                   (list (cons run-index (length prefix))))
+                                 (loop for node in clean-nodes
+                                       for index from first-insert
+                                       collect (cons index
+                                                     (length (doc:node-text node))))
+                                 (when suffix-node
+                                   (list (cons (+ first-insert
+                                                  (length clean-nodes))
+                                               (length suffix)))))))
+               (remap (when layout
+                        (%tree-block-annotation-mapper
+                         path (doc:document-position-offset start)
+                         (doc:document-position-offset end)
+                         (length text) layout)))
                (caret-path (concatenate 'vector
                                         (subseq path 0 (1- (length path)))
                                         (vector caret-index))))
-          (%replace-top-node document block-index new-block)
+          (%replace-top-node document block-index new-block
+                             :remap-annotations remap)
           (doc:make-document-position-path caret-path caret-offset)))))
 
 (defun %tree-block-edit-span (document block start end nodes)

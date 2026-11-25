@@ -101,7 +101,8 @@ sbcl --non-interactive --load dev/audits/check-block-arguments.lisp
 ```
 
 - `check-block-run-attrs`（块内编辑）：run 内替换后插入 text-run 的 `:attributes`、
-  祖先块属性、块内 `:presentation` 注解是否保留，以及文本顺序与光标落点。手动跑：
+  祖先块属性、块内 `:presentation` 注解是否保留并随插入长度平移 offset，以及
+  文本顺序与光标落点。手动跑：
 
 ```sh
 sbcl --non-interactive --load dev/audits/check-block-run-attrs.lisp

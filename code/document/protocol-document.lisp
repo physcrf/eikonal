@@ -175,15 +175,17 @@ answer the position where they were.")
     (declare (ignore range))
     (error 'document-immutable-error :document document :operation 'document-delete)))
 
-(defgeneric document-swap-node (document index node)
+(defgeneric document-swap-node (document index node &key remap-annotations)
   (:documentation
    "把 DOCUMENT 顶层第 INDEX 个节点换成 NODE，**不** 走范围删除/插入。
 
 与 `DOCUMENT-REPLACE` 的区别是注解：替换一个节点时路径/位置通常不变，注解原样
-保留（可能因块内文字变化而偏移变旧），不会被删除范围连带丢掉。块内编辑重建整块
-时用它保住块里的 `:PRESENTATION` 注解。")
-  (:method ((document t) index node)
-    (declare (ignore document index node))
+保留，不会被删除范围连带丢掉。块内编辑重建整块时用它保住块里的
+`:PRESENTATION` 注解；如果这次替换改变了块内文字长度，传 REMAP-ANNOTATIONS
+（一个 position 映射函数）让注解 offset 跟着走。
+")
+  (:method ((document t) index node &key remap-annotations)
+    (declare (ignore document index node remap-annotations))
     (error 'document-immutable-error :document document
                                      :operation 'document-swap-node)))
 
