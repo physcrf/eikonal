@@ -36,7 +36,7 @@
 - 因此：document 位置仍只指到「整个公式」；公式内的光标/结构选区由 math 的
   edit-state path/offset 表达（MI1 M3，`INLINE-OBJECT-EXTEND-SELECTION`），不是
   document 位置。整盒可以是一个**断点单元**（K1c-1，窄宽度下会断行）；子式参与
-  断行（L5）仍未做。
+  断行（L5）已实现，开关默认关闭，等真实窗口事件循环验收。
 
 ## 2. 目标模型
 
@@ -137,9 +137,8 @@ document
 - 返回新对象；没有 session 或公式不在文档里时退回原地重排（与 K1a 之前相同）。
 
 测试证明了 K1b 要的核心性质：旧对象不被修改；document undo 把旧节点放回、redo 再换
-新节点。**命令还没切过去** —— 切换前要先解决 view state 的公式焦点（
-`formula-edit-state-formula` 指向旧对象）与增量排版缓存（节点身份变了）两件事，
-这两件正是 K1b 剩余的主体工作。
+新节点。**这是 K1b 历史记录**：后续 K1b-2c 已把命令切到值式提交，焦点与缓存问题已解决；
+本节的“还没切过去”只描述当时状态。
 
 ## 3.3 K1b-2a：命令提交 = 换节点 + 焦点跟到新对象（2026-10-30，历史）
 
@@ -216,8 +215,8 @@ core 新增 `INLINE-OBJECT-TYPESET-BOX (object &key stream width)`（`editor.bas
 - 测试（`check-formula-nodes` 39 项里的 2 项）：公式确实提供了盒，且 typeset 出的
   `typeset-object-box` 与 `formula-typeset-box` 的宽/高/深逐项相同（几何零变化）。
 
-**K1c-2b（未做）**：让公式的节点树**递归出盒**（每个子式一个 `hbox`/`vbox` 子盒，
-带路径），这样断行、命中、光标才能真正进子式。需要：
+**K1c-2b（历史第一步；第二步已落地）**：让公式的节点树**递归出盒**（每个子式一个
+`hbox`/`vbox` 子盒，带路径），这样断行、命中、光标才能真正进子式。当时需要：
 
 1. `eikonal.api` 暴露 `make-hbox` / `make-vbox`（盒模型已经有 hbox/vbox 与 children）；
 2. math 把 TeX 盒树转成带路径的子盒树并作为 provider 的返回值；
@@ -315,7 +314,8 @@ core 新增两个通用原语（`eikonal.editor.base`，经 `eikonal.api` 导出
   `note-document-object-edit`。
 - **K1c-2b 第 2 步已落地**（§3.9–3.11）：子式盒带 `BOX-SOURCE`、版面接住子盒树、
   子盒命中原语都在。剩下的「断行时把子式当独立单元（L5）」**单列**，不在 LM1 范围；
-  当前行为是公式在版面上仍按整盒断行。结论：收口，不再挂「未做」。
+  L5 后来已实现（断点单元/core 接缝/piece 点击/raster 验证），不再按整盒断行；
+  但 `*formula-subformula-breaking-p*` 仍默认关闭，等真实窗口事件循环验收。
 
 **L5 第一片（✅ 2026-11-26）**：`eikonal.math:formula-break-pieces` 落地——纯函数，
 给定公式与最大宽度，把顶层 `seq` 按二元/关系算符切成断点单元（算符留在行尾），
