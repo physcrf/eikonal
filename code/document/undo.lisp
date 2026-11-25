@@ -111,6 +111,23 @@ something was undone, NIL when the history is empty.")
 ;;; Commit / rollback for SIMPLE-DOCUMENT
 ;;; ---------------------------------------------------------------------------
 
+(defun transaction-boundary-keys-compatible-p (new old)
+  "NIL when NEW and OLD meet at two keyed object edits with different keys.
+
+Amalgamation is per editing run.  Two producers can both be amalgamating but
+still belong to different runs (a typing run followed by a delete run; two
+typing runs separated by navigation).  In that case the new transaction must
+start a fresh undo entry, even though the old one is amalgamating; the boundary
+object edits are simply appended, not coalesced.  Unkeyed boundaries keep the
+old behaviour."
+  (let ((newest-new (car (last (document-transaction-edits new))))
+        (newest-old (first (document-transaction-edits old))))
+    (or (not (and (document-object-edit-p newest-new)
+                  (document-object-edit-p newest-old)))
+        (let ((new-key (document-object-edit-key newest-new))
+              (old-key (document-object-edit-key newest-old)))
+          (or (null new-key) (null old-key) (eq new-key old-key))))))
+
 (defmethod document-transaction-commit ((document simple-document)
                                         (transaction document-transaction))
   (setf (document-transaction-annotations-after transaction)
@@ -125,7 +142,8 @@ something was undone, NIL when the history is empty.")
         (let ((top (first (%simple-undo-stack document))))
           (if (and (document-transaction-amalgamate-p transaction)
                    top
-                   (document-transaction-amalgamate-p top))
+                   (document-transaction-amalgamate-p top)
+                   (transaction-boundary-keys-compatible-p transaction top))
               ;; 连续打字：新编辑并进上一条，撤销一次撤掉整段输入。
               (progn
                 (setf (document-transaction-edits top)

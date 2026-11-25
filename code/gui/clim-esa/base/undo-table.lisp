@@ -80,12 +80,20 @@
 改的是行结构（拆行），自成一步。
 
 **两种打字命令都要认**：line view 的 COM-INSERT-ITEM 与 document surface 的
-COM-DOCUMENT-EDITOR-INSERT。T8d 之后主编辑区与聊天输入框都是 surface，字符走的
+COM-DOCUMENT-EDITOR-INSERT。连续 Backspace/Delete 同样合并成一段（MI3.3）。T8d 之后主编辑区与聊天输入框都是 surface，字符走的
 都是第二种；只认第一种会让每次 C-_ 只撤一个字符（document-model.md §2.7 明确
 说要合并）。两个命令的 `cadr` 都是要插入的字符。"
   (and (consp command)
-       (member (car command) '(com-insert-item
-                               com-document-editor-insert)
-               :test #'eq)
-       (characterp (cadr command))
-       (not (member (cadr command) '(#\Newline #\Return)))))
+       (or
+        ;; 连续 Backspace/Delete 也按 run 合并：一段连续删除一次撤销。公式
+        ;; 编辑器用 FORMULA-EDIT-STATE-DELETE-RUN 的 run 身份把退格和键入分成
+        ;; 两条撤销条目（MI3.3）。
+        (member (car command) '(com-document-editor-backspace
+                                com-document-editor-delete)
+                :test #'eq)
+        (and (member (car command) '(com-insert-item
+                                     com-document-editor-insert)
+                     :test #'eq)
+             (characterp (cadr command))
+             (not (member (cadr command) '(#\Newline #\Return))
+                  :test #'char=)))))
