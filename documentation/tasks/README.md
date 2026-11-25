@@ -51,6 +51,12 @@ file-size 棘轮恢复、full 当时 146/146（307s，0 重跑）；归档前 qu
 [eikonal.math/docs/math-editing-roadmap.md](../../../eikonal.math/docs/math-editing-roadmap.md)
 的 P4。
 
+**MC1（design，2026-11-25 规划，未开窗）**：数学公式从 quoted-list AST 改成
+构造器 + 语义节点；`big` 是算符原子、去掉 body 槽，积分体作为兄弟节点；页面
+增加受控 import，允许正文省略 `eikonal.math:` 前缀。设计、阶段与出口判据见
+[MC1-math-constructors.md](MC1-math-constructors.md)。这是 design，不是
+in-progress 窗口。
+
 **EF1 已归档**（2026-11-24）：`.eikon` 格式 v1 落地 —— 真 CL reader、页头
 `eikonal-version`/`eikonal-requires`、页面操作符白名单、缺 provider/运行时失败的
 `placeholder-object`，删掉手写扫描器与 legacy；39 项格式测试、link/image/math/latex
@@ -104,6 +110,7 @@ D0–D5 落地，`check-eval-frame` 与 `check-eval-agent` 进门禁，`dev/repl
 
 | 序号 | 窗口 | 状态 | 出口判据 | 文件所有权 |
 | :--- | :--- | :--- | :--- | :--- |
+| MC1 | 数学公式构造器与页面命名空间 | design | 公式只走构造器/节点，无 quoted-list parser；`big` 无 body、上下限走 `sub`/`sup`；页面 import 可省略前缀且冲突可见；保存/重开语义相等 | `eikonal.math`（节点/输入/结构）、`eikonal.eikon`（页面/写回）、`code/page`、`code/file-io`、新增审计 |
 
 ### 1.1 窗口规则
 

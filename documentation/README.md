@@ -86,7 +86,12 @@
 
 ### 当前任务
 
-无。LR1 队列已清空：ER1 / TD1 / DI1 / PB1 / GB1 与 G6 已归档（2026-11-24/25），
+**MC1（design，2026-11-25 规划，未开窗）**：数学公式改用构造器 + 语义节点，
+去掉 quoted-list parser；`big` 变成算符原子、body 由兄弟节点承担；页面 import
+允许省略 `eikonal.math:` 前缀。阶段、出口与风险见
+[tasks/MC1-math-constructors.md](tasks/MC1-math-constructors.md)。
+
+LR1 队列已清空：ER1 / TD1 / DI1 / PB1 / GB1 与 G6 已归档（2026-11-24/25），
 PB1 见 [archive/2026-11-PB1-package-boundary.md](archive/2026-11-PB1-package-boundary.md)，
 GB1 见 [archive/2026-11-GB1-gui-split.md](archive/2026-11-GB1-gui-split.md)，
 G6 见 [archive/2026-11-G6-format-profile.md](archive/2026-11-G6-format-profile.md)。
