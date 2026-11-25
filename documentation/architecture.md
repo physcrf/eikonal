@@ -284,10 +284,11 @@ kind 由对应包在加载时登记。
 ```lisp
 ;;; eikonal-version: 1
 ;;; eikonal-requires: eikonal.math
-(eikonal.base:document
+;;; eikonal-use: eikonal.base eikonal.math eikonal.math.syntax
+(document
   "第一行"
   :line
-  (eikonal.math:make-math-formula '(= x 1)))
+  (make-math-formula (= 'x 1)))
 ```
 
 元素是字符串、`:line`、块与对象；对象写成自己的构造函数名加参数，由 CL 标准的
@@ -298,11 +299,12 @@ kind 由对应包在加载时登记。
 
 > **2026-11-25 MC1**：示例里的 `'(= x 1)` 是旧 quoted-list 写法，现在只能通过
 > `eikonal.eikon:migrate-eikon-file` / `eikonal.math:import-legacy-formula-node`
-> 显式迁移，读路径不隐式加载 legacy。新写回是构造器 + `math-*` 语义节点：
+> 显式迁移，读路径不隐式加载 legacy。新写回是构造器 + `math-*` 语义节点；页面
+> 用 `eikonal.math.syntax` 的短算符（这里 `(= 'x 1)`）就够了：
 >
 > ```lisp
 > (eikonal.math:make-math-formula
->  (eikonal.math:relation :equal (eikonal.math:var "x") 1))
+>  (eikonal.math.syntax:= (eikonal.math:var "x") 1))
 > ```
 >
 > `big` 无 body，上下限走 `sub`/`sup`，积分体是 `seq` 兄弟；页面可以用
