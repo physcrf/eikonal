@@ -154,7 +154,7 @@ make workspace                          # 另跑 harness 全量伞（跨仓集�
 | PDF 引用对象 | ✅ | `pdf-image`（path/page/dpi，懒渲染/缺后端占位，`.eikon` 只写引用） |
 | 对象类型（开放） | ✅ | core 内置纯文本 / 富文本 / 缺包占位；图片 / 公式 / 链接 kind 由对应包注册（缺包时落 `:FOREIGN` 占位）；显示、指认、复制粘贴都通 |
 | 内容样式收口 | ✅ | `content-face-*` 统一 help/chat/包列表/补全/状态行；没有第二套内容 `:face`/`:ink`/`:text-style` 表；由 help/chat/包列表/补全/主题审计覆盖 |
-| 公式直接编辑 | 🟡 | 空公式插入、Tab 字母变体/空槽、子式/字节级键入与退格、常用结构（分式/上下标/根式/矩阵/求和等）、结构选区与 copy/cut/paste、前缀补全与模板菜单已落地；公式键收在 `formula-editor-table`（2026-11-23），公式外不再占 Tab/M-f。MI2（2026-11-24）把交互输入改成逐键增量结构编辑：运算符只包正确的左操作数，空槽填括号，连续键入一条 undo，退格不写 TEXT；新增 44 项中间态审计。完整清单、限制与命令见 [formula-nodes.md](formula-nodes.md) §3。补全浮层/图形菜单未做 |
+| 公式直接编辑 | 🟡 | 空公式插入、Tab 字母/乘号变体与空槽、子式/字节级键入与退格、常用结构（分式/上下标/根式/矩阵/求和等）、结构选区与 copy/cut/paste、前缀补全与模板菜单已落地；公式键收在 `formula-editor-table`（2026-11-23），公式外不再占 Tab/M-f。MI2（2026-11-24）把交互输入改成逐键增量结构编辑：运算符只包正确的左操作数，空槽填括号，连续键入一条 undo，退格不写 TEXT；新增 44 项中间态审计。完整清单、限制与命令见 [formula-nodes.md](formula-nodes.md) §3。补全浮层/图形菜单未做 |
 | 公式撤销 | ✅ | `document-undo`/`redo` 优先（连续键入按命令事务合并）；公式自己的栈只在没有 session 的回落路径里有效，不是第二条并行历史 |
 | 公式编辑事务 | 🟡 | surface 上打字和结构命令现在都走**原地 object-edit**（document undo；连续键入按 `:key` 合并成一步，段落缓存按节点/对象编辑指纹只重排被改对象的段）；没有 session 的预览/测试保留本地 undo 栈作为回落。presentation replace / `formula-replace-in-document` 仍可换节点。pane layout 仍每键重建，但段落缓存按节点失效（500 段含公式 headless 热排约 0.6ms/键）；提交粒度尚未完全收口 |
 | 统一 document 模型 | ✅ | 顶层与块级都已收口（[UD1](archive/2026-11-UD1-unified-document.md) Stage 0–5，2026-11-05）：`document-position` = 路径 + 偏移，块/单元格可寻址；`.md` 有 source/document 两种模式：非规范文件默认 source（文本缓冲区，字节无损），canonical 文件直接 tree document，document 模式规范写回；聊天代码/表格是 block 节点，不再按属性反推；块/单元格可编辑、可撤销。残余：真实窗口的视觉基线（`visual-baseline` 的 12 张已随 chip 改动重建，2026-11-06） |
@@ -241,7 +241,7 @@ make workspace                          # 另跑 harness 全量伞（跨仓集�
   落地）；K1c-2b 第 2 步的子式盒/命中已落地，断行按子式独立单元（L5）另立。
 - P4 输入模式第一步（2026-11-14）：`insert-formula` / `insert-formula-at-caret`
   （`.eikon` 的 `C-c C-m` 已改为插空公式，不再读 Lisp）、`Tab`/`Shift-Tab`
-  空槽导航（2026-11-24 起 Tab 先展开字母变体，无变体时才跳空槽）、`C-c C-]` 退出；增量输入引擎认符号表名字与 `<=`/`>=`/`!=`/`->`，
+  空槽导航（2026-11-24 起 Tab 先展开字母/乘号变体，无变体时才跳空槽）、`C-c C-]` 退出；增量输入引擎认符号表名字与 `<=`/`>=`/`!=`/`->`，
   `sqrt`/`root`/`frac`/`binom`/`abs`/`floor`/`ceil`/`cancel`/`boxed`/`overbrace`/`angle`/`norm`/`matrix`/`pmatrix`/`bmatrix`/`vmatrix`/`cases`/
   `sum`/`prod`/`int`/`sin` 等函数变模板并进第一个空槽（重音模板暂关，`hat`/`bar`
   按普通标识符），`C-c C-\` 符号名补全，`...` 成省略号；`\` 和 `/` 是普通字面

@@ -5,6 +5,12 @@
 
 ## 未发布
 
+- **数学模式乘号 Tab 变体**（2026-11-24，用户：「*之后按tab应该是\times乘号」）：
+  在乘法式（`(* A B)`）的操作数里按 `Tab`，把结构运算符 `*` 换成符号表里的
+  `times`（×），公式形状和光标位置不变；继续 `Tab` 依次走 `ast`、`cdot`、`star`，
+  `Shift-Tab` 反向。只在焦点位于乘法式本身或其直接操作数时生效，不会从嵌套的
+  分式/指数里改写外层乘积。新增 `check-formula-input` 6 项断言（384 项通过）。
+
 - **EF1：`.eikon` 格式 v1**（2026-11-24，用户：「完成tasks里面的任务」）：读取只保留
   真 CL reader，删掉手写扫描器与 `*legacy-constructors*`；文件头强制
   `;;; eikonal-version: 1` 与 `;;; eikonal-requires:`；页面操作符必须用
