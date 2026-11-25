@@ -54,7 +54,7 @@
 ;;; 每个平台查询结果都带 `:schema-version`：字段增删时升这个整数，消费方（agent 工具、
 ;;; 审计）据此判断自己认不认识这份 plist，而不是靠「字段恰好都在」猜。
 
-(defparameter +platform-schema-version+ 1
+(defparameter +platform-schema-version+ 2
   "平台查询 plist 的字段版本；增删字段时 +1。")
 
 ;;; ---------------------------------------------------------------------------
@@ -128,15 +128,34 @@
 ;;; 选区与节点
 ;;; ---------------------------------------------------------------------------
 
+(defun platform-page-name (session)
+  "SESSION 的页面短名：缓冲区用 buffer 名，tree 页面用文件名。"
+  (let ((document (base:session-document session)))
+    (cond
+      ((typep document 'base:buffer) (utils:name document))
+      ((base:session-pathname session)
+       (file-namestring (base:session-pathname session)))
+      (t "未命名页面"))))
+
 (defun platform-selection (&optional frame)
-  "当前 frame 的光标/选区/mark：全是 document position/range。"
+  "当前 frame 的光标/选区/mark：全是 document position/range。
+
+`:BUFFER` 现在是**页面短名**（缓冲区名或 tree 页面文件名），`:PAGE` 给完整的
+`(:NAME :PATH :KIND :FORMAT :MODIFIED)`，tree 页面因此也能被 agent 指认。
+"
   (let* ((state (platform-current-state frame))
+         (session (platform-current-session frame))
          (caret (and state (with-noted-errors () (base:view-state-caret state))))
          (selection (and state (with-noted-errors () (base:view-state-selection state))))
-         (mark (and state (with-noted-errors () (base:view-state-mark state)))))
+         (mark (and state (with-noted-errors () (base:view-state-mark state))))
+         (description (and frame (with-noted-errors () (editor-page-description frame)))))
     (list :schema-version +platform-schema-version+
-          :buffer (let ((buffer (and frame (with-noted-errors () (editor-page-buffer frame)))))
-                    (and buffer (with-noted-errors () (utils:name buffer))))
+          :buffer (cond
+                    ((and frame (editor-page-buffer frame))
+                     (with-noted-errors () (utils:name (editor-page-buffer frame))))
+                    (session (platform-page-name session))
+                    (t nil))
+          :page description
           :point (platform-position-pair caret)
           :selection (platform-range-pairs selection)
           :mark (platform-position-pair mark))))

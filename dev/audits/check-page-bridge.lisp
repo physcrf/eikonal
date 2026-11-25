@@ -53,6 +53,18 @@
              (subseq text 0 (min 120 (length text))))))
   (ignore-errors (delete-file path)))
 
+(let* ((path (merge-pathnames "eikonal-page-name-probe.eikon"
+                               (uiop:temporary-directory)))
+       (document (eikonal.file-io:make-tree-document
+                  :nodes (list (eikonal.document:make-text-run "x"))
+                  :path path
+                  :format (eikonal.file-io:document-format-for-path path)))
+       (session (eikonal.editor.api:make-document-session document :backend :tree)))
+  (check "platform-page-name 对 tree 页面用文件名"
+         (string= "eikonal-page-name-probe.eikon"
+                  (eikonal.editor.base::platform-page-name session))
+         (eikonal.editor.base::platform-page-name session)))
+
 (let ((buffer (eikonal.base:make-scratch-buffer)))
   (check "缓冲区不走 :document 分支"
          (typep buffer 'eikonal.base:buffer)
