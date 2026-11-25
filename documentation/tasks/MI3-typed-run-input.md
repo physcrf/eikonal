@@ -212,6 +212,23 @@ selection/undo 等“编辑位置”状态，瞬时 token 状态在 `formula-inp
 - 下一步：编辑引擎逐子系统把 `formula-expression` 读路径换成 `formula-node`
   （先叶子/current/replace-content/text leaf，再结构命令），最后删派生视图。
 
+### 2026-11-25 · MC1c 第二步（2a）：叶子/文本/根退格走节点（`bc8dfbb`）
+
+- 新增 `formula-editor-current-node`；`formula-editor-replace-content` /
+  `-replace` / `-insert` 在 `formula-node` 上建新树，只有公式格把值转节点，
+  TEXT/字符串/数字叶的原始参数保持字符串/数。
+- `with-formula-edit` 捕获并比较节点（`node-equal`），无变化的按键仍不记 undo；
+  document object-edit 闭包全程携带节点。
+- 文本叶判定/重建、atomic/empty 谓词、`formula-content-leaf-paths`、
+  literal-delimiter 判定都接受节点；根/复合格 Backspace 找到最后一个内容叶。
+- 旧 list 构造器（模板/相邻因子）保留，在节点写边界显式转换，作为下一步。
+- 验证：`eikonal.math make test` 27 个 check 脚本 + typesetting 全绿
+  （formula-input 399、typing-engine 53、structure 78、node-paths 53）。
+- **并发暂停**：2026-11-25 20:13 起隔壁窗口恢复活动，正在改
+  `eikonal.math` 的 `nodes.lisp` / `eikonal.math.asd` / 新 `syntax.lisp`
+  （未提交）。本窗口暂停 math 侧后续编辑与门禁，等它收尾后再继续
+  MC1c（模板/相邻因子改节点、删派生视图）。
+
 ## 8. 结果
 
 （完成后填写：改动文件、提交、测试数字、遗留。）
