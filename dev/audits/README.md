@@ -128,6 +128,13 @@ sbcl --non-interactive --load dev/audits/check-link-underline.lisp
 sbcl --non-interactive --load dev/audits/check-l5-selection.lisp
 ```
 
+- `check-multi-object-copy`（P4）：跨两个公式 / 公式+文本的混合选区复制裁剪。
+  手动跑：
+
+```sh
+sbcl --non-interactive --load dev/audits/check-multi-object-copy.lisp
+```
+
 - `check-l5-raster`（L5）：raster 后端画 piece，逐像素确认裁剪不越界、整条公式
   确实更宽。手动跑：
 
