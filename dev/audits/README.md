@@ -121,6 +121,13 @@ sbcl --non-interactive --load dev/audits/check-present-block.lisp
 sbcl --non-interactive --load dev/audits/check-link-underline.lisp
 ```
 
+- `check-l5-raster`（L5）：raster 后端画 piece，逐像素确认裁剪不越界、整条公式
+  确实更宽。手动跑：
+
+```sh
+sbcl --non-interactive --load dev/audits/check-l5-raster.lisp
+```
+
 - `check-chat-warning`：聊天打断用 `warning` face、助手正文用 `chat-assistant`
   face、思考仍用折叠灰。手动跑：
 
