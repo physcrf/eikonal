@@ -317,6 +317,13 @@ core 新增两个通用原语（`eikonal.editor.base`，经 `eikonal.api` 导出
   子盒命中原语都在。剩下的「断行时把子式当独立单元（L5）」**单列**，不在 LM1 范围；
   当前行为是公式在版面上仍按整盒断行。结论：收口，不再挂「未做」。
 
+**L5 第一片（✅ 2026-11-26）**：`eikonal.math:formula-break-pieces` 落地——纯函数，
+给定公式与最大宽度，把顶层 `seq` 按二元/关系算符切成断点单元（算符留在行尾），
+返回 `formula-piece` 的 `start/end/x/width/height/depth`；宽度够或非顶层 seq 时返回
+NIL。`eikonal.math/tests/check-l5-break.lisp` 9 项。**版面层尚未消费**：core 仍把整条
+公式当一个 `typeset-object-box`；下一片要在 core 里按 piece 生成盒/绘制/命中（需要
+`inline-object-piece` 绘制协议），这是 L5 的剩余主体。
+
 ### 3.13 提交路径与标识符：现状（2026-11-24 更新）
 
 **提交路径（已统一为原地 object-edit）**
