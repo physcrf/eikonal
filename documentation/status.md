@@ -405,12 +405,12 @@ make workspace                          # 另跑 harness 全量伞（跨仓集�
 
 ## 4. 下一步
 
-- **当前缺口**：以本文 §3 为准，不再单独维护缺口队列。UD1 / WB1 / DS1 / CL1 均已收口，
-  任务文件在 [archive/](archive/README.md)。
-- **工程健康 Q2**：Q2-A/B/C 已全部收口（[engineering-roadmap.md](engineering-roadmap.md)）。
-  编辑面 Q3 已拆到 [editing-roadmap.md](editing-roadmap.md)；G3s 的 CLIM 增量重画
-  spike 在 Q2-A2 之后。
-- **不排期**：LSP、严格乱序 undo、HTTP 归档/签名；需要时单独立项。
+- **路线图**：已清空（2026-11-26）——Q2/Q3、数学、平台路线都没有未完成阶段；
+  B4、P2 已移除，G3 取消，L5 真实窗口验收不列入路线图。完成记录与决定保留在各
+  roadmap 文档及 archive。
+- **非路线图缺口**：以本文 §3 为准；目前列出的有权限/审批收口、少量主题 face、
+  IME 实际输入法人工验收、评测（未排期）。这些不是阶段判据，需要时单独立项。
+- **不排期**：LSP、严格乱序 undo、HTTP 归档/签名。
 - **API 面**：`eikonal.api` 导出 80 个符号（67 / 5 / 8，见
   [api-stability.md](api-stability.md)），另有 158 个 `:private` 不导出；旧的 383 面在
   `eikonal.editor.api`；运行时 API **15**。

@@ -43,10 +43,10 @@
 | 文档 | 内容 | 状态 |
 | :--- | :--- | :--- |
 | [architecture.md](architecture.md) | 定位（§1.0）、开发模型（§1.4）、分层、核心对象、包与运行时、关键决策 | current |
-| [platform-roadmap.md](platform-roadmap.md) | 工作台分层（L0–L3）、P0/P1/P3/P4 阶段与判据；原平台路线，2026-11-07 降级，P3 对外目标取消 | reframed |
-| [roadmap.md](roadmap.md) | document-first 编辑面骨架、不变量、数据真相（md/eikon 同一套模型，已落地）与 mode 能力模型 | current |
-| [engineering-roadmap.md](engineering-roadmap.md) | 工程健康度 Q2（验证可信 / 失败可见 / 面积机制）与排序；判据、依赖与并发预算 | current |
-| [editing-roadmap.md](editing-roadmap.md) | 编辑面 Q3（Genera 线：`accept` / 块 presentation / displayer / 文档槽 / agent handle）；依赖、出口与止损 | design |
+| [platform-roadmap.md](platform-roadmap.md) | 工作台分层（L0–L3）、P0/P1/P3/P4 阶段与判据；原平台路线，2026-11-07 降级，P3 对外目标取消；2026-11-26 清空未完成项 | cleared |
+| [roadmap.md](roadmap.md) | document-first 编辑面骨架、不变量、数据真相（md/eikon 同一套模型，已落地）与 mode 能力模型 | cleared |
+| [engineering-roadmap.md](engineering-roadmap.md) | 工程健康度 Q2（验证可信 / 失败可见 / 面积机制）与排序；判据、依赖与并发预算；2026-11-26 清空未完成项 | cleared |
+| [editing-roadmap.md](editing-roadmap.md) | 编辑面 Q3（Genera 线：`accept` / 块 presentation / displayer / 文档槽 / agent handle）；依赖、出口与止损；2026-11-26 清空未完成项 | cleared |
 | [status.md](status.md) | 能力矩阵、已知缺口、验证结果、工作台视角 | current |
 
 ## 工作台地基

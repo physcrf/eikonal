@@ -1,7 +1,8 @@
 # 编辑面路线（Q3，Genera 线）
 
-> 状态：current；最后核对：2026-11-26（G1/G2a/G2b/G3s/G4/G5 已落地，G3 按
-> decisions 暂停等真实窗口测量，G6 已归档）。
+> 状态：**已清空（2026-11-26）**：没有未完成的路线图项。G1/G2a/G2b/G3s/G4/G5
+> 已完成，G6 已归档；G3 按 decisions 取消，不再作为待办。以下保留完成记录、决定与
+> 止损理由。
 > 2026-11-10 从 [engineering-roadmap.md](engineering-roadmap.md) 拆出（原 §6）。
 > Q3 是编辑面本身；Q2（验证可信、失败可见、面积机制）在
 > [engineering-roadmap.md](engineering-roadmap.md)，两者共用一条并发预算：一条承重线 +
@@ -202,7 +203,10 @@ G3 要治的「缓存键越堆越多」。
 止损砍掉 G3**；文本行不拆 record。开放问题（presentation 记录在增量重画下的行为、
 路径 id 失效语义、多窗格）写在记录里。
 
-### G3 displayer/identity 的增量重画（⏸ 2026-11-11 暂停，见 decisions.md）
+### G3 displayer/identity 的增量重画（已取消，2026-11-26 清空路线图）
+
+> 2026-11-11 按 decisions 暂停；2026-11-26 清空路线图时正式取消，不再等待真实窗口
+> 测量。以下保留问题/动作/判据作为历史记录，需要时再单独立项。
 
 **问题**：这两天的两个 bug 是同一个病——框架在猜「什么变了、什么可见」：输入框按
 `document-revision` 缓存，但 revision 到事务提交才动；表格按行高猜「放不放得下」，
