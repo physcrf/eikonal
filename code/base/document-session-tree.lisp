@@ -71,30 +71,97 @@
                     (zerop (length (doc:node-text node)))))
              children))
 
+(defun %replace-descendant-children (node relative-path children)
+  "克隆 NODE，把 RELATIVE-PATH 指向的节点换成 CHILDREN（可多个）。
+
+RELATIVE-PATH 的最后一段是目标节点在父 children 里的下标；祖先链逐层克隆，
+块属性原样保留。
+"
+  (let* ((index (aref relative-path 0))
+         (old-children (copy-list (doc:node-children node))))
+    (if (= 1 (length relative-path))
+        (doc:make-block (doc:node-block-kind node)
+                        (append (subseq old-children 0 index)
+                                children
+                                (subseq old-children (1+ index)))
+                        :attributes (doc:node-attributes node))
+        (let ((child (nth index old-children)))
+          (unless child
+            (error "块里没有第 ~s 个子节点。" index))
+          (setf (nth index old-children)
+                (%replace-descendant-children
+                 child (subseq relative-path 1) children))
+          (doc:make-block (doc:node-block-kind node)
+                          old-children
+                          :attributes (doc:node-attributes node))))))
+
 (defun %tree-block-edit-run (document block start end nodes)
-  "同一个 run 内替换：prefix + NODES + suffix，重建 run 与整条祖先链。"
+  "同一个 run 内替换：prefix + NODES + suffix，重建祖先链。
+
+插入的节点保留自己的属性（粗体/斜体 text-run、行内对象）；纯删除仍合成一个 run，
+不在块里留下零碎 run。"
   (let* ((path (doc:document-position-path start))
-         (text (doc:node-text (doc:document-node-at-path document path)))
-         (new-text (concatenate 'string
-                                (subseq text 0 (doc:document-position-offset start))
-                                (%nodes-text nodes)
-                                (subseq text (doc:document-position-offset end))))
-         (new-run (%text-run-with-attributes new-text
-                                            (doc:document-node-at-path document path)))
-         (block-index (aref path 0))
-         (new-block (%replace-descendant block (subseq path 1) new-run))
-         ;; 表格块要标 `:EDITED`：序列化只重建标过的表格（未编辑表格不做源码归一化）。
-         (new-block (if (eq (doc:node-block-kind new-block) :table)
-                        (doc:make-block
-                         :table (doc:node-children new-block)
-                         :attributes (list* :edited t
-                                            (%without-plist-key
-                                             (doc:node-attributes new-block)
-                                             :edited)))
-                        new-block)))
-    (%replace-top-node document block-index new-block)
-    (doc:make-document-position-path
-     path (+ (doc:document-position-offset start) (length (%nodes-text nodes))))))
+         (old-node (doc:document-node-at-path document path))
+         (text (doc:node-text old-node))
+         (prefix (subseq text 0 (doc:document-position-offset start)))
+         (suffix (subseq text (doc:document-position-offset end)))
+         (block-index (aref path 0)))
+    (if (null nodes)
+        ;; 纯删除：原有行为（prefix+suffix 合成一个 run）。
+        (let* ((new-text (concatenate 'string prefix suffix))
+               (new-run (%text-run-with-attributes new-text old-node))
+               (new-block (%replace-descendant block (subseq path 1) new-run))
+               (new-block (if (eq (doc:node-block-kind new-block) :table)
+                              (doc:make-block
+                               :table (doc:node-children new-block)
+                               :attributes (list* :edited t
+                                                  (%without-plist-key
+                                                   (doc:node-attributes new-block)
+                                                   :edited)))
+                              new-block)))
+          (%replace-top-node document block-index new-block)
+          (doc:make-document-position-path
+           path (+ (doc:document-position-offset start) 0)))
+        ;; 插入/替换：prefix run + 插入节点 + suffix run，保留插入节点的 attrs/对象。
+        (let* ((prefix-node (when (plusp (length prefix))
+                              (%text-run-with-attributes prefix old-node)))
+               (suffix-node (when (plusp (length suffix))
+                              (%text-run-with-attributes suffix old-node)))
+               (clean-nodes (%clean-block-children
+                             (remove-if (lambda (node)
+                                          (and (eq (doc:node-kind node) :text)
+                                               (zerop (length (doc:node-text node)))))
+                                        nodes)))
+               (new-children (append (when prefix-node (list prefix-node))
+                                     clean-nodes
+                                     (when suffix-node (list suffix-node))))
+               (new-block (%replace-descendant-children
+                           block (subseq path 1) new-children))
+               (new-block (if (eq (doc:node-block-kind new-block) :table)
+                              (doc:make-block
+                               :table (doc:node-children new-block)
+                               :attributes (list* :edited t
+                                                  (%without-plist-key
+                                                   (doc:node-attributes new-block)
+                                                   :edited)))
+                              new-block))
+               (run-index (aref path (1- (length path))))
+               (first-insert (if prefix-node (1+ run-index) run-index))
+               (last-insert (car (last clean-nodes)))
+               (caret-index (if (null clean-nodes)
+                                (if prefix-node run-index (1- first-insert))
+                                (1- (+ first-insert (length clean-nodes)))))
+               (caret-offset (cond
+                               ((null clean-nodes) (length prefix))
+                               ((eq (doc:node-kind last-insert) :text)
+                                (length (doc:node-text last-insert)))
+                               (t 0)))
+               (parent-path (subseq path 0 (1- (length path))))
+               (caret-path (concatenate 'vector
+                                        (subseq path 0 (1- (length path)))
+                                        (vector caret-index))))
+          (%replace-top-node document block-index new-block)
+          (doc:make-document-position-path caret-path caret-offset)))))
 
 (defun %tree-block-edit-span (document block start end nodes)
   "代码块里**跨行**的编辑（Backspace 并行、Enter 拆行）：把块当平面子节点表切。

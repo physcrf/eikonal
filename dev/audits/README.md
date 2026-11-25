@@ -100,6 +100,13 @@ sbcl --non-interactive --load dev/audits/check-command-argument-types.lisp
 sbcl --non-interactive --load dev/audits/check-block-arguments.lisp
 ```
 
+- `check-block-run-attrs`（块内编辑）：run 内替换后插入 text-run 的 `:attributes`
+  与祖先块属性是否保留、文本顺序与光标落点。手动跑：
+
+```sh
+sbcl --non-interactive --load dev/audits/check-block-run-attrs.lisp
+```
+
 - `check-page-bridge`（页面身份）：tree 页面的 session 描述（kind/path/name/
   format）与序列化，确认 agent 的页面列表/读取面不再只认 buffer。手动跑：
 

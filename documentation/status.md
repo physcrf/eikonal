@@ -281,10 +281,11 @@ make workspace                          # 另跑 harness 全量伞（跨仓集�
   见
   [link-system.md](link-system.md)。
 
-- **块内编辑仍会丢注解/属性**（2026-11-20 记录）：heading / list / table / code 的 run
-  内编辑通过「重建块 → 替换顶层节点」实现，块里的 `:PRESENTATION` 注解（`.eikon` 富文本）
-  和插入节点的 attrs/行内对象不会保留；表格跨格编辑还会留下空 `text-run`。修复要动
-  document 写路径与撤销语义，单独排期。
+- **块内编辑（2026-11-26 更新）**：run 内编辑现在把 prefix / 插入节点 / suffix
+  拆成独立 run，**插入节点的 attrs（粗体/斜体）和行内对象不再被摊平丢失**，祖先块
+  属性原样保留（审计 `dev/audits/check-block-run-attrs` 6 项）。仍缺：块里的
+  `:PRESENTATION` 注解（`.eikon` 富文本）在重建块时会被丢掉——要动 document 写路径
+  与注解映射；表格跨格编辑仍可能留下空 `text-run`。
 - **页面身份（2026-11-26 收口）**：`editor-buffers` 把打开的 tree 页面（按
   session 去重）和缓冲区列在一起，`editor-read` 也能按路径/当前页读取 tree 页面
   （`SESSION-SERIALIZE`）；平台查询的 schema 升到 v2，`platform-selection` 的
