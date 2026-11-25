@@ -244,6 +244,19 @@ selection/undo 等“编辑位置”状态，瞬时 token 状态在 `formula-inp
 - 仍待：fence/定界符/选区/splice/presentation/clipboard 的读路径，以及最后删除
   `FORMULA-EXPRESSION` 派生视图；计数仍约 150 处引用（含公开 API/测试）。
 
+### 2026-11-25 · MC1c 2d/2e：fence、选区、脚本、根式（`f8a4c63`、`5d8d721`）
+
+- fence 编辑全部走节点：inside-fence、open/close、`||` 升级、空 fence 删除，
+  并加节点/旧 list 双形态的 `formula-fence-kind` / `-content` 助手。
+- 选区 wrap 直接构造节点：二元用 `plus`/`minus`/`times`，fence 用
+  `(fence kind current)`；append-factor 用 `(seq …)`；postfix/前向删除读节点。
+- `formula-rewrite-selection` 从 `formula-node` 起步，第一格写节点值、其余写
+  `(empty)`；固定上下标、`insert-root`、字面 TEXT 字符都构造节点。
+- 验证：`eikonal.math make test` 27 个 check 脚本 + typesetting 全绿
+  （formula-input 399、partial-input 43、typing-engine 53、structure 78）。
+- 仍待：结构命令（wrap-at/insert/delete/选区 presentation/clipboard）与
+  `formula-expression` 派生视图的最终删除。
+
 ## 8. 结果
 
 （完成后填写：改动文件、提交、测试数字、遗留。）
