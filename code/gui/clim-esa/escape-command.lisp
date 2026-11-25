@@ -99,8 +99,25 @@ it: `eikonal.math` uses this to leave a focused formula first (MI1).")
                  (com-document-surface-quit)
                  'com-document-surface-quit)
                 (t
-                 (chat-layout-intent frame :toggle-chat)
-                 'toggle-chat-panel)))))))))
+                 ;; 编辑区按 Esc：打开聊天列前先按**当前页面的锚点**重选会话
+                 ;; （祖先目录有会话就继承，没有就在当前目录建）。只在「打开」这一
+                 ;; 步做；已经开着时 Esc 仍然是收起来。
+                 (let ((was-open (frame-chat-visible-p frame)))
+                   (unless was-open
+                     (when (fboundp 'refresh-chat-panel)
+                       (refresh-chat-panel frame)))
+                   (chat-layout-intent frame :toggle-chat)
+                   (unless was-open
+                     (let* ((page (and (fboundp 'editor-page-description)
+                                       (with-noted-errors ()
+                                         (editor-page-description frame))))
+                            (path (getf page :path)))
+                       (when path
+                         (mini:display-message
+                          "当前文件：~a（对话 ~a）"
+                          (file-namestring (pathname path))
+                          (namestring (frame-chat-anchor frame))))))
+                   'toggle-chat-panel))))))))))
 
 (define-internal-command (com-focus-escape
                           :name "Escape: act on the current focus"
