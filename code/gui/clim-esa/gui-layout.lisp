@@ -49,6 +49,62 @@
 (defvar *startup-file-opened-p* nil
   "EIKONAL_OPEN_FILE 是否已经处理过（启动时新建缓冲区也算处理过）。")
 
+(defun make-startup-main-session (frame)
+  "FRAME 初始主 session：`eikonal FILE` 有文件就打开它，否则 scratch。
+
+树文档（`.md` / `.eikon`）在布局阶段就把 reader 读出来的 document 装成 session，
+不能等 redisplay 里 SHOW-BUFFER：那时窗格还没建好（用户 2026-11-25 报
+`eikonal quapi.eikon` 只看到 scratch/fundamental）。"
+  (declare (ignore frame))
+  (let* ((startup (uiop:getenv "EIKONAL_OPEN_FILE"))
+         (path (and startup (pathname startup))))
+    (cond
+      ((null path)
+       (base:make-buffer-document-session
+        (base:make-scratch-buffer :mode (default-scratch-mode))))
+      ((not (probe-file path))
+       (let ((buffer (base:make-scratch-buffer :mode (default-scratch-mode))))
+         (setf (utils:name buffer) (file-namestring path)
+               (buffer-filepath buffer) path
+               *startup-file-opened-p* t)
+         (base:make-buffer-document-session buffer)))
+      (t
+       (handler-case
+           (let ((format (base:document-format-for-path path)))
+             (if (and format (base:tree-document-format-p path))
+                 (let* ((document (base:tree-document-load path))
+                        (mode (and format
+                                   (base:find-mode
+                                    (eikonal.file-io:document-format-mode-for-document
+                                     format document))))
+                        (session (base:make-document-session
+                                  document
+                                  :mode mode
+                                  :backend :tree
+                                  :read-only (or (base:tree-document-read-only-p document)
+                                                 (not (file-writable-p path))))))
+                   (setf *startup-file-opened-p* t)
+                   session)
+                 (let* ((object (base:make-object path :kind :file))
+                        (buffer (make-file-buffer object)))
+                   (setf *startup-file-opened-p* t)
+                   (base:make-buffer-document-session
+                    buffer :mode (base:buffer-mode buffer)))))
+         (error ()
+           ;; 坏页面/空页面：退回普通文件缓冲区（内容仍可读），最后才是 scratch。
+           (handler-case
+               (let* ((object (base:make-object path :kind :file))
+                      (buffer (make-file-buffer object)))
+                 (setf *startup-file-opened-p* t)
+                 (base:make-buffer-document-session
+                  buffer :mode (base:buffer-mode buffer)))
+             (error ()
+               (let ((buffer (base:make-scratch-buffer :mode (default-scratch-mode))))
+                 (setf (utils:name buffer) (file-namestring path)
+                       (buffer-filepath buffer) path
+                       *startup-file-opened-p* t)
+                 (base:make-buffer-document-session buffer))))))))))
+
 (eikonal.clim:define-application-frame eikonal (frame:frame-mixin
                                         eikonal.clim:standard-application-frame)
   ((split-rack :accessor frame-split-rack :initform nil
@@ -277,27 +333,16 @@
     ;; 空 scratch 走 MAKE-SCRATCH-BUFFER：外部表示是 `:DOCUMENT`（eikon 页面），
     ;; 与 MAKE-NEW-BUFFER 造的临时缓冲区一致（见 buffer-switch.lisp）。模式也跟着
     ;; 格式走（DEFAULT-SCRATCH-MODE）：eikon 包在就是 eikon-mode，否则 text-mode。
-    (let* ((startup (uiop:getenv "EIKONAL_OPEN_FILE"))
-           (startup-missing (and startup (not (probe-file startup))))
-           (buffer (if startup-missing
-                       ;; `eikonal FILE` 指向还不存在的文件：一开始就把这个未保存
-                       ;; 缓冲区当主窗格，别等 redisplay 里再 show（那时窗格还没建好）。
-                       (let ((buffer (base:make-scratch-buffer
-                                      :mode (default-scratch-mode))))
-                         (setf (utils:name buffer)
-                               (file-namestring (pathname startup))
-                               (buffer-filepath buffer) (pathname startup)
-                               *startup-file-opened-p* t)
-                         buffer)
-                       (base:make-scratch-buffer :mode (default-scratch-mode))))
-           (pane (eikonal.clim:make-pane 'document-surface-pane
-                                         :name 'stuff
-                                         :display-function 'document-surface-display
-                                         :width eikonal.clim:+fill+
-                                         :height eikonal.clim:+fill+)))
-      ;; 模式已经在 buffer 上（info 行读的就是 BUFFER-MODE），session 沿用同一个。
-      (let ((session (base:make-buffer-document-session buffer)))
-        (setf (eikonal.editor.base:document-surface-session pane) session))
+    (let ((pane (eikonal.clim:make-pane 'document-surface-pane
+                                        :name 'stuff
+                                        :display-function 'document-surface-display
+                                        :width eikonal.clim:+fill+
+                                        :height eikonal.clim:+fill+)))
+      ;; 有 `eikonal FILE` 时这一步就把文件读成 session（树文档直接装 document）；
+      ;; 没有文件才是 scratch。
+      (let ((session (make-startup-main-session eikonal.clim:*application-frame*)))
+        (setf (eikonal.editor.base:document-surface-session pane) session
+              (frame-main-surface-session eikonal.clim:*application-frame*) session))
       (setf (frame:windows eikonal.clim:*application-frame*) (list pane))
       (let ((rack (eikonal.clim:make-pane 'hrack-pane :width *editor-pane-width*))
             (group (eikonal.clim:make-pane 'hrack-pane)))
