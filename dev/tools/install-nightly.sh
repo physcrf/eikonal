@@ -1,5 +1,5 @@
 #!/bin/sh
-# dev/tools/install-nightly.sh --- 给 nightly 门禁装定时器（Q2-B4）。
+# dev/tools/install-nightly.sh --- 给可选的 nightly 全量检查装定时器。
 #
 # 为什么不在仓库里直接跑：nightly 要的是「每天到点自动跑」，不是门禁的一部分。
 # 这个脚本只做一件事：把 dev/tools/nightly-gate.py --once 交给系统调度器

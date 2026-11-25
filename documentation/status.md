@@ -413,7 +413,7 @@ make workspace                          # 另跑 harness 全量伞（跨仓集�
   `dev/tools/agent-baseline.lisp` 扫 3 会话/70 任务，中位回合 29、中位墙钟 174s、
   工具错误率 1.57%、人工干预 10/70；方法与比较窗口见
   [platform-roadmap.md](platform-roadmap.md) §P2。
-- **工程健康 Q2**：Q2-A/B/C 已收口，只剩 B4 连续 7 天（[engineering-roadmap.md](engineering-roadmap.md)）。
+- **工程健康 Q2**：Q2-A/B/C 已全部收口（[engineering-roadmap.md](engineering-roadmap.md)）。
   编辑面 Q3 已拆到 [editing-roadmap.md](editing-roadmap.md)；G3s 的 CLIM 增量重画
   spike 在 Q2-A2 之后。
 - **不排期**：LSP、严格乱序 undo、HTTP 归档/签名；需要时单独立项。

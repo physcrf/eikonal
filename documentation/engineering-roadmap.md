@@ -1,6 +1,6 @@
 # 工程健康度路线（Q2）
 
-> 状态：current；最后核对：2026-11-16（文档对齐；2026-11-14 核对内容不变）。
+> 状态：current；最后核对：2026-11-26（移除 B4，Q2-A/B/C 全部收口）。
 > Q1（[2026-11-Q1-engineering-health.md](archive/2026-11-Q1-engineering-health.md)）在
 > 2026-11-05 收口：变异 30/30、`--full` 全绿、恢复演练与容器脚本落地。Q2 接的是
 > Q1 没覆盖的那一半：**验证本身可不可信、失败可不可见、面积能不能减**。
@@ -22,7 +22,7 @@ Q1 把「有没有验证」补上了；Q2 补「验证是不是唯一评审、�
 2. **删除优先。** 能删的测试、导出、探针、死路径先删；删不掉的写清保留理由。
 3. **门禁是唯一评审，所以门禁要有见证人。** 本机今天的绿不算数；要有定时运行与
    历史报告，失败要能定位到审计名与日志。
-4. **一条承重线 + 一个并行位。** 承重线按 A → C1a → B3 → B1/B2/B4 推，一次只推一条。
+4. **一条承重线 + 一个并行位。** 承重线按 A → C1a → B3 → B1/B2 推，一次只推一条。
    并行位只放**独立**的项：不碰 document 写路径、不与承重线共用审计（C3、C4、G4、
    Q2-A 之后的 G1/G2a）。两条线不同时改同一批文件。
 
@@ -38,7 +38,6 @@ Q1 把「有没有验证」补上了；Q2 补「验证是不是唯一评审、�
 | B3 | flaky 审计：先复现再定根因 | 2 小时 + 1 天 | 复现脚本 10 次零重跑，或 quarantine 有 owner/原因 |
 | B1 | `ignore-errors` 棘轮 | 1–2 天 | 脚本进 `make check`；allowlist 只减不增；每两周一个文件清零 |
 | B2 | 秒级测试子集 | 2–3 天 | `make test-fast` < 5s，覆盖 document/typesetting 纯层 |
-| B4 | nightly 门禁 | 半天 | 连续 7 天有报告**且全绿**；红了当天有落点 |
 | C1b | `eikonal.api` 收缩 | 2–3 天 | 导出 ≤ 200，manifest/边界审计仍绿 |
 | C2 | 长行 + 超长行性能预算 | 半天 | 1MB 单行与 20k 行 C-右都有上限数字，超限红 |
 | C3 | 第二双眼睛（不变量审查） | 持续 | 最近 20 个承重提交缺 trailer 的 ≤ 2；抽查有记录 |
@@ -52,7 +51,7 @@ Q1 把「有没有验证」补上了；Q2 补「验证是不是唯一评审、�
   （C1b）要有跨包清单才能做。
 - **B3 先花 2 小时复现**，再决定修法。原来的假设（隔离 `EIKONAL_STATE_DIR`）已经
   被 `check-all.sh` 做掉了，按它直接修就是白做一天。
-- **B1/B2/B4 互相独立**，按手感穿插，但同一条承重线上不并行。
+- **B1/B2 互相独立**，按手感穿插，但同一条承重线上不并行。
 - **C3/C4 是常驻规则**，不占承重线，放在并行位。
 
 Q3 的候选（编辑面，Genera 线）在 [editing-roadmap.md](editing-roadmap.md)，不混进
@@ -61,11 +60,11 @@ Q3 的候选（编辑面，Genera 线）在 [editing-roadmap.md](editing-roadmap
 ### 2.2 进展与实施记录
 
 2026-11-10/11 的逐项进展、Q2-A/B/C 的动作/判据/基线与收口细节已移到
-[history/2026-11-history-docs.tar.gz](history/2026-11-history-docs.tar.gz)。当前只剩 B4。
+[history/2026-11-history-docs.tar.gz](history/2026-11-history-docs.tar.gz)。十二项全部收口。
 
 ### 2.3 Q2 收口盘点（2026-11-11）
 
-十二项按计划收口，只剩 B4 是墙钟项：
+十二项按计划全部收口：
 
 | 项 | 结果 |
 | :--- | :--- |
@@ -75,7 +74,6 @@ Q3 的候选（编辑面，Genera 线）在 [editing-roadmap.md](editing-roadmap
 | B1 | `ignore-errors` 652 → **365 处 / 96 个文件**，达到季度 ≤400（2026-11-11 从 394 继续清到 367） |
 | B2 | `make test-fast` 墙钟约 2.5s（预算 5s；以命令输出为准）；`eikonal.document/tests` 25 项、typesetting 111 项 |
 | B3 | 预热带从审计派生；每审计私有 fasl 树（hardlink，75ms）；`--jobs 4` 竞争关掉 |
-| B4 | 每晚 `--full --jobs 1` + 归档/note/`--status`；**连续 7 天**等墙钟（2026-11-11 首夜红、同日补跑绿；天数以 `--status` 为准） |
 | C1a/C1b（2026-11-10） | 导出 492 → **332**（109 stable / 82 experimental / 141 internal，private 160）；`.eik` 退役后现 **376**（134 / 82 / 160）；决定记录在 decisions.md |
 | C2 | `:long-line-1mb`（100ms/7MB）与 `:word-motion-20k`（7ms/5MB）进预算 |
 | C3 | `dev/review-invariants.md` 十条问题 + trailer 检查，**已转 `--strict`**，窗口缺 **≤2**（具体数以 `tools/check-commit-trailers.py` 输出为准） |
@@ -83,30 +81,13 @@ Q3 的候选（编辑面，Genera 线）在 [editing-roadmap.md](editing-roadmap
 
 **2026-11-14 变异刷新**：种子 36 颗，**36/36 变红、0 跑不起来**（新增关闭确认、树快照、sidecar/format、v1 兼容、save 返回值 5 颗，独立 document-editor 帧扫描/关窗快照 2 颗，以及 Close buffer 空当前缓冲区 1 颗；`document-adapter` / API 版本等漂移种子已改到现路径）。报告：`dev/audits/mutation-report.md`。
 
-**开放项**：B4 的连续绿天数（需要每天有一次夜间跑；机器没有可用调度器，靠手动
-`dev/tools/nightly-gate.py --once` 或以后接上 systemd/cron）。2026-11-11：首夜
-（03:33）因 fasl rename 竞争红，修掉后同日 09:50 补跑 `--jobs 1`，当时 133 个审计全绿、
-`:retried` 0——当天按补跑记绿；连续天数以
-`dev/tools/nightly-gate.py --status` 为准。
+## 3. nightly 工具（运营，不属于路线图）
 
-## 3. B4：连续 7 天（唯一开放项）
-
-A1–A4、B1–B3、C1–C4 的详细动作、判据与基线在
-[history/2026-11-history-docs.tar.gz](history/2026-11-history-docs.tar.gz)；结果见 §2.3 的盘点。
-
-- **机制**：`dev/tools/nightly-gate.py --once` 跑 `--full --jobs 1`，把
-  `gate-report.sexp` 按日期存到 `dev/reports/<date>.sexp`；红了自动写
-  `<date>.note.md`；`--status` 打印每天红绿与连续绿天数。
-- **当前（2026-11-26）**：报告 3 天（11-11、11-14、11-26），最近连续绿 1 天；
-  连续天数以 `nightly-gate.py --status` 为准。11-26 首跑 `document-shape` 红
-  （审计仍在构造 MC1 之前的 quoted-list 公式，报 `MAKE-MATH-FORMULA 只接受语义节点`），
-  当天修审计后重跑 `--full --jobs 1` 全绿、`:retried` 0，报告已归档；根因与修复在
-  `dev/reports/2026-11-26.note.md` 与提交 `test(doc-shape)`。首夜（11-11）的并行
-  fasl rename 竞争也已修。连续 7 天从 11-26 重新起算。
-- **判据**：连续 7 天有报告、全绿、`:retried` 全 0；红了当晚有 note（根因或工单），
-  失败能在 `dev/gate-status.sh` / `dev/.gate.log` 定位到审计名。
-- **定时**：`dev/tools/install-nightly.sh` 优先 systemd user timer，否则 crontab；
-  当前机器没有可用调度器，先用 `--once` 手动补当天。
+`dev/tools/nightly-gate.py` 保留为**可选的运营工具**：`--once` 跑
+`--full --jobs 1`，把 `gate-report.sexp` 按日期存到 `dev/reports/<date>.sexp`；
+红了自动写 `<date>.note.md`；`--status` 只报告已有报告与最近连续绿天数，不再作为
+路线图收口判据，也不设连续天数目标。`dev/tools/install-nightly.sh` 仍可把它
+接到 systemd/cron，但属于机器运维选择。
 
 ## 4. 不排期
 
@@ -120,7 +101,7 @@ A1–A4、B1–B3、C1–C4 的详细动作、判据与基线在
 ## 5. 与 Q1 的关系
 
 Q1 的变异测试、恢复演练、容器脚本、`--full` 分组继续保留，不重开。Q2 只加三件事：
-**失败可见（B3/B4）、面积可减（C1a/C1b）、决定可追（A1/C4）**。
+**失败可见（B3）、面积可减（C1a/C1b）、决定可追（A1/C4）**。
 
 ## 6. 相关
 

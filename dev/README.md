@@ -453,6 +453,6 @@ GUI 审计共用的 `wait-until`，`audits/audit-tools.lisp` 负责命令表按�
   记失败率；失败日志留档到 `dev/audits/_flaky/`（已 gitignore）。Q2-B3 的判据是
   `repro-flaky.sh -n 10 -j 4` 零重跑；别用它跑全量（十分钟以上）。
 - `nightly-gate.py`：夜间跑一次 `--full`，`gate-report` 按日期存到 `dev/reports/`，
-  红了自动写 `<date>.note.md`；`--status` 看连续绿天数（Q2-B4 判据 7 天）。
+  红了自动写 `<date>.note.md`；`--status` 看已有报告与最近连续绿天数（运营参考，不是路线图判据）。
   `install-nightly.sh` 把它交给 systemd user timer 或 crontab（默认 03:30）。
 - 字形/字体渲染用 `dev/repro-shot` 出图对照。

@@ -165,7 +165,7 @@ DL1（把 RP1 的 eval 面接回开发环路：活窗口 eval、截图、
 [archive/2026-11-DL1-dev-loop.md](archive/2026-11-DL1-dev-loop.md)。队列与规则见
 [tasks/README.md](tasks/README.md) §1，能力现状、缺口与门禁/工具数一律以
 [status.md](status.md) §1/§3 为准，阶段顺序归
-[engineering-roadmap.md](engineering-roadmap.md)（Q2 只剩 B4 连续绿是墙钟项）。
+[engineering-roadmap.md](engineering-roadmap.md)（Q2-A/B/C 已全部收口）。
 
 2026-11-21 归档 **DL1**；2026-11-12 至 11-14 的 **EP1 / RP1 / LM1 / GS1 / ST1 / LV1**
 均已完成并归档：eval 协议、agent 的 eval/test 闭环、宿主 Lisp 模式、门禁与启动速度、

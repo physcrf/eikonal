@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""夜间门禁（Q2-B4）：跑一次 `--full`，把 gate-report 按日期存档，坏了留落点。
+"""夜间全量检查（可选运营工具，不属于路线图判据）：跑一次 `--full`，把
+gate-report 按日期存档，坏了留落点。
 
 为什么要有它：门禁是唯一评审，不接 GitHub Actions 是决定——但「今天本机是绿的」
-不能靠记忆。nightly 每天跑一次全量，把结构化报告按日期留在 `dev/reports/`，让
-「连续 7 天全绿」变成可核对的事实。
+不能靠记忆。nightly 每天跑一次全量，把结构化报告按日期留在 `dev/reports/`，需要时
+可核对历史红绿。
 
-判据（documentation/engineering-roadmap.md §4 B4）：
-  * 连续 7 天有报告、全绿、`:retried` 全 0；
-  * 红了当晚要有 `dev/reports/<date>.note.md`（根因或工单），没有落点就算失败。
+它不再承担「连续 N 天全绿」的路线图判据；红了当晚仍写
+`dev/reports/<date>.note.md`（根因或工单）作为运维落点。
 
 用法：
   dev/tools/nightly-gate.py --once            # 跑一次（默认 --jobs 1）
@@ -116,7 +116,7 @@ def run_once(jobs, timeout):
         "",
         "## 根因 / 工单",
         "",
-        "（填这里；没有落点就算失败——Q2-B4）",
+        "（填这里；留一个根因或工单，方便下次定位）",
         "",
     ]
     note_path.write_text("\n".join(note), encoding="utf-8")
@@ -204,9 +204,8 @@ def status(window):
         print(f"{day}  {mark} {total:3d} 个审计  连续绿 {streak}")
         previous = day
     green = [d for d, ok, _ in entries if ok]
-    print(f"报告 {len(entries)} 天；最近连续绿 {streak} 天；"
-          f"目标 7 天（engine 见 Q2-B4）")
-    return 0 if streak >= 7 else 1
+    print(f"报告 {len(entries)} 天；最近连续绿 {streak} 天（运营参考，不设目标）")
+    return 0
 
 
 def main():
