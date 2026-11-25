@@ -340,6 +340,17 @@ arrives, not disappear after *MINIMUM-MESSAGE-TIME* seconds.")
 
 (defun display-message (format-string &rest format-args)
   (let ((text (apply #'format nil format-string format-args)))
+    ;; 现场诊断：minibuffer 只留一行，错误在命令边界之外时尤其难定位。设
+    ;; EIKONAL_ERROR_LOG 且文本里出现 arity 错误，就把显示时的调用栈追加进去。
+    (let ((path (uiop:getenv "EIKONAL_ERROR_LOG")))
+      (when (and path (plusp (length path))
+                 (search "invalid number of arguments" text))
+        (ignore-errors
+          (with-open-file (out path :direction :output :if-exists :append
+                                    :if-does-not-exist :create
+                                    :external-format :utf-8)
+            (format out "~&MESSAGE: ~a~%" text)
+            (trivial-backtrace:print-backtrace-to-stream out :count 50)))))
     (when *minibuffer*
       (setf (message-string *minibuffer*) text
             (message-sticky-p *minibuffer*) *message-sticky*))
