@@ -114,6 +114,13 @@ sbcl --non-interactive --load dev/audits/check-harness-present.lisp
 sbcl --non-interactive --load dev/audits/check-present-block.lisp
 ```
 
+- `check-link-underline`：`:LINK` / `:UNDERLINE` 属性解析成下划线，普通文字不画。
+  手动跑：
+
+```sh
+sbcl --non-interactive --load dev/audits/check-link-underline.lisp
+```
+
 - `check-chat-warning`：聊天打断用 `warning` face、思考仍用折叠灰。手动跑：
 
 ```sh

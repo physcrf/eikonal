@@ -122,6 +122,7 @@ NODE/START/END 只为签名保留；规则在 TEXT-ATTRIBUTES-TEXT-STYLE / -INK�
            :ink (text-attributes-ink attributes context)
            :background-ink background
            :line-height line-height
+           :underline (text-attributes-underline-p attributes)
            attributes)))
 
 (defun %document-surface-annotation-key (document)

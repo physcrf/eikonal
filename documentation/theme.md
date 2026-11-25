@@ -173,7 +173,7 @@ face 的 defface 默认规格
 | 窗格底色/前景 | `default` | `apply-theme-to-frame`（`theme-set-pane-colors`）；正文的文字样式由 typeset metrics/style-context 决定，不是这个 face |
 | 选区 | `region` | `document-surface-selection-ink` |
 | 块光标 | `cursor` | `document-surface-caret-ink` / `document-surface-caret-text-ink` |
-| 链接（组合输入下划线） | `link` | `%document-surface-draw-composition`；presentation 走 `block-presentation` |
+| 链接 | `link` | 颜色 + 下划线：`text-attributes-underline-p`（`:LINK` 自动开）/ `render-text :underline` |
 | 弱提示/状态行 | `shadow` | `ai-status-bar` 与聊天状态行 |
 | Markdown 行级样式 | `markdown-*` | `document-surface-layout`（`:markdown-code-inline` 等）；markdown 包按属性取脸名 |
 | Markdown 行内标记 | `markdown-strong` / `-emphasis` / `-code-inline` / `-link` | `eikonal.markdown` 定义；decoration 的 `:face` |
@@ -198,7 +198,7 @@ face 的 defface 默认规格
 `warning` 已接到聊天打断（`chat-warning-ink`，2026-11-26）；其余仍可能有少量
 绘制点未改成查 face，这是 Phase 2 的剩余收口工作。
 
-`:underline` 会作为 face 属性保存，但基础视图目前还没有画下划线；链接仍靠颜色区分。
+`:underline` / 链接文字的下划线已接到 `render-text`（2026-11-26）；链接同时有颜色和下划线。
 
 ### 5.4 装饰里的 `:face`
 

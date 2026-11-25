@@ -126,13 +126,15 @@ text-run for :ink and link colors.")
 
 (defun render-text (stream text x baseline
                     &key text-style ink background-ink presentation
-                      width ascent descent strikethrough
+                      width ascent descent strikethrough underline
                       background-radius background-inset)
   "在 STREAM 上画 TEXT：左缘 X、基线 BASELINE，先填底色再写字，最后按需记一条
 presentation。回答 (values 宽 ascent descent)。
 
 WIDTH / ASCENT / DESCENT 可给调用方已经量好的值（编辑区的 segment 与 DRAW-DOCUMENT
 都有），省掉每帧重量一次；不给就现场量。
+
+UNDERLINE 在基线下画一条与文字同色的线（链接文字由 :LINK 属性自动打开）。
 
 BACKGROUND-RADIUS / BACKGROUND-INSET 只给行内代码 chip 用：chip 比整行文字矮一点、
 四角圆一点，否则等宽字体的 ascent/descent 顶满行高，两行代码的灰底会贴在一起。"
@@ -162,6 +164,12 @@ BACKGROUND-RADIUS / BACKGROUND-INSET 只给行内代码 chip 用：chip 比整�
           (eikonal.clim:with-drawing-options (stream :ink ink)
             (eikonal.clim:draw-text* stream text x baseline))
           (eikonal.clim:draw-text* stream text x baseline)))
+    (when underline
+      (let ((line-y (+ baseline (max 1 (round (max 1 descent) 4)))))
+        (if ink
+            (eikonal.clim:with-drawing-options (stream :ink ink)
+              (eikonal.clim:draw-line* stream x line-y (+ x width) line-y))
+            (eikonal.clim:draw-line* stream x line-y (+ x width) line-y))))
     (when strikethrough
       (let ((line-y (- baseline (round ascent 2))))
         (if ink
@@ -182,6 +190,10 @@ BACKGROUND-RADIUS / BACKGROUND-INSET 只给行内代码 chip 用：chip 比整�
   (text-render-metrics (doc:node-text node) stream
                        (content-text-style node context stream)))
 
+(defun text-attributes-underline-p (attributes)
+  "ATTRIBUTES 是否要画下划线：显式 :UNDERLINE，或链接文字（:LINK）。"
+  (or (getf attributes :underline) (and (getf attributes :link) t)))
+
 (defmethod render-node ((node doc:text-run) stream context x baseline)
   (render-text stream (doc:node-text node) x baseline
                :text-style (content-text-style node context stream)
@@ -191,7 +203,9 @@ BACKGROUND-RADIUS / BACKGROUND-INSET 只给行内代码 chip 用：chip 比整�
                :presentation (%node-attribute node :presentation
                                               (render-context-presentation context))
                :strikethrough (%node-attribute node :strikethrough
-                                               (render-context-strikethrough context))))
+                                               (render-context-strikethrough context))
+               :underline (text-attributes-underline-p
+                           (doc:node-attributes node))))
 
 ;;; 换行：只占位置，不画东西。真正的行推进由调用方（DRAW-DOCUMENT 或视图）做。
 

@@ -165,6 +165,7 @@ X 是从对象左缘起、Y 是从对象顶部起（与 `INLINE-OBJECT-CLICK` �
                  :background-inset chip-inset
                  :presentation (getf context :presentation)
                  :strikethrough (getf context :strikethrough)
+                 :underline (getf context :underline)
                  :width (eikonal.typesetting:box-width box)
                  :ascent (eikonal.typesetting:box-height box)
                  :descent (eikonal.typesetting:box-depth box))
