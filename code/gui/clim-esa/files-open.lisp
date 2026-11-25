@@ -250,11 +250,9 @@ MAKE-FILE-BUFFER，正文是真读进来的。"
       (mini:display-message "打开：~a（~a）" (base:object-name object) (namestring path))
       object)))
 
-;;; `eikonal FILE`：run.sh 把绝对路径放进 EIKONAL_OPEN_FILE；第一次整窗重画
-;;; （布局已就绪）后由 GUI-COMMANDS 的 REDISPLAY-FRAME-PANES :after 调这里打开。
-(defvar *startup-file-opened-p* nil
-  "EIKONAL_OPEN_FILE 是否已经处理过。")
-
+;;; `eikonal FILE`：run.sh 把绝对路径放进 EIKONAL_OPEN_FILE。不存在的文件由
+;;; GUI-LAYOUT 一开始就建成主窗格的未保存缓冲区；已存在/异常文件的兜底打开由
+;;; GUI-COMMANDS 的 REDISPLAY-FRAME-PANES :after 调这里处理。
 (defun open-new-startup-file (file frame)
   "给还不存在的 FILE 开一个未保存缓冲区（保存时才创建文件）。"
   (let* ((path (pathname file))
@@ -263,24 +261,37 @@ MAKE-FILE-BUFFER，正文是真读进来的。"
          (mode (base:find-mode-for-pathname path)))
     (setf (buffer-filepath buffer) path)
     (when mode (set-buffer-mode buffer mode frame))
+    (when (and (typep frame 'eikonal)
+               (not (frame-editor-visible-p frame)))
+      (set-editor-visible frame t))
     (show-buffer buffer)
     (refresh-info-panes frame)
     (mini:display-message "新文件：~a（C-x C-s 保存时创建）" file)
     object))
 
 (defun open-startup-file (frame)
-  "打开 EIKONAL_OPEN_FILE；文件由 run.sh 解析成绝对路径。
-
-文件不存在时开一个同名未保存缓冲区（像 Emacs 的 find-file），而不是报错退出。
-返回 FRAME。"
+  "打开 EIKONAL_OPEN_FILE；文件由 run.sh 解析成绝对路径。"
   (unless *startup-file-opened-p*
     (setf *startup-file-opened-p* t)
     (let ((file (uiop:getenv "EIKONAL_OPEN_FILE")))
       (when (and file (plusp (length file)))
         (handler-case
-            (if (probe-file file)
-                (open-path file)
-                (open-new-startup-file file frame))
+            (let ((result (if (probe-file file)
+                              (open-path file)
+                              (open-new-startup-file file frame))))
+              (unless result
+                (let ((path (pathname file)))
+                  (when (probe-file path)
+                    (let ((format (base:document-format-for-path path)))
+                      (setf result
+                            (if (and format
+                                     (plusp (with-open-file (in path
+                                                                :element-type
+                                                                '(unsigned-byte 8))
+                                              (file-length in))))
+                                (open-source-text-file path format frame)
+                                (open-new-startup-file file frame)))))))
+              result)
           (error (condition)
             (mini:display-message "启动时打开 ~a 失败：~a" file condition))))))
   frame)

@@ -47,8 +47,6 @@ FIND-PACKAGE 兜住 —— 否则启动第一下就崩（用户 2026-10-26 报
                                                           :left (first position)
                                                           :top (second position))
                      (eikonal.clim:make-application-frame 'eikonal))))
-      ;; `eikonal FILE`：run.sh 把路径放进 EIKONAL_OPEN_FILE；这里排进 frame 的
-      ;; 命令队列，由命令循环第一圈执行（不要在 frame 没就绪时直接 OPEN-PATH）。
       ;; 让模型能读到/改**没落盘**的缓冲区。多窗口时按会话找 frame，全局那只作回落。
       (let ((bridge (editor-bridge-for-frame frame)))
         (setf eikonal.chat:*editor-bridge* bridge)

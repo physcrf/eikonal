@@ -46,6 +46,9 @@
 
 (declaim (ftype (function (t) t) make-chat-slot))
 
+(defvar *startup-file-opened-p* nil
+  "EIKONAL_OPEN_FILE 是否已经处理过（启动时新建缓冲区也算处理过）。")
+
 (eikonal.clim:define-application-frame eikonal (frame:frame-mixin
                                         eikonal.clim:standard-application-frame)
   ((split-rack :accessor frame-split-rack :initform nil
@@ -274,7 +277,19 @@
     ;; 空 scratch 走 MAKE-SCRATCH-BUFFER：外部表示是 `:DOCUMENT`（eikon 页面），
     ;; 与 MAKE-NEW-BUFFER 造的临时缓冲区一致（见 buffer-switch.lisp）。模式也跟着
     ;; 格式走（DEFAULT-SCRATCH-MODE）：eikon 包在就是 eikon-mode，否则 text-mode。
-    (let* ((buffer (base:make-scratch-buffer :mode (default-scratch-mode)))
+    (let* ((startup (uiop:getenv "EIKONAL_OPEN_FILE"))
+           (startup-missing (and startup (not (probe-file startup))))
+           (buffer (if startup-missing
+                       ;; `eikonal FILE` 指向还不存在的文件：一开始就把这个未保存
+                       ;; 缓冲区当主窗格，别等 redisplay 里再 show（那时窗格还没建好）。
+                       (let ((buffer (base:make-scratch-buffer
+                                      :mode (default-scratch-mode))))
+                         (setf (utils:name buffer)
+                               (file-namestring (pathname startup))
+                               (buffer-filepath buffer) (pathname startup)
+                               *startup-file-opened-p* t)
+                         buffer)
+                       (base:make-scratch-buffer :mode (default-scratch-mode))))
            (pane (eikonal.clim:make-pane 'document-surface-pane
                                          :name 'stuff
                                          :display-function 'document-surface-display
