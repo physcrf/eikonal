@@ -269,10 +269,12 @@ buffer id；聊天结果节点渲染成可点的 presentation。**判据**：age
 调用）把一个顶层块登记成进程内 handle，并往聊天追加一条
 `[标签](eikonal-block:<id>)`；点链接执行登记的选择闭包（选中该块并刷新窗格）。
 `open-link` 新增 `eikonal-block:` scheme；审计 `check-present-block` 5 项（执行、
-重复点、失效 id、命令存在、普通链接不回归）。**还没做**：跨仓 harness 的显式
-`present` 工具/结构化结果（设计笔记见
-[archive/2026-11-archive-batch2.tar.gz](archive/2026-11-archive-batch2.tar.gz)），
-以及进程重启后 handle 失效的持久化表示。
+重复点、失效 id、命令存在、普通链接不回归）。
+
+**第三片（✅ 2026-11-26，harness 侧）**：harness 编辑器工具新增 `editor-present`
+（显式 `present` 动作，参数是块路径）：调用 `present-block` 并返回
+`presented (:block path :handle id)`。审计 `check-harness-present` 2 项（工具在
+组里、有 path 参数）。**还没做**：进程重启后 handle 失效的持久化表示。
 
 **跨仓**：`editor-bridge` 与工具结果在 `eikonal.harness` 一侧，本项是跨仓任务；
 G1 的类型表会进 `eikonal.api`，计划升 v14。契约写进

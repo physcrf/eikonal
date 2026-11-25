@@ -114,6 +114,29 @@ and that restart is invoked at the failure point.")))
                               (getf row :command)
                               (getf row :undo-group)))))))
 (%editor-tool
+          "editor-present"
+          (format nil "Present a block in the chat transcript as a clickable ~
+presentation. PATH is the same block path used by editor commands (e.g. ~
+'3' or '0.1.2'); the user can click the resulting chat link to select the ~
+block. Use this when the answer refers to a specific document block instead ~
+of pasting its text.")
+          (list "path"
+                (list "type" "string" "required" t
+                      "description" "Block path, as accepted by editor commands."))
+          (lambda (args exec)
+            (let* ((path (%editor-arg args "path"))
+                   (row (%platform-query
+                         :call-command
+                         (list :name "present-block" :args (list path))
+                         exec))
+                   (id (getf row :value)))
+              (list "text"
+                    (with-output-to-string (out)
+                      (format out "已呈现块 ~a~@[（handle ~a）~]。" path id)
+                      (when id
+                        (format out "~%presented ~s~%" (list :block path :handle id))))))))
+
+(%editor-tool
           "editor-document"
           "Summarize the current document: node kind counts, objects, revision, ~
 dirty state. FULL also lists nodes (up to LIMIT)."

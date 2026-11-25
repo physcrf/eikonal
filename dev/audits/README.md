@@ -100,6 +100,13 @@ sbcl --non-interactive --load dev/audits/check-command-argument-types.lisp
 sbcl --non-interactive --load dev/audits/check-block-arguments.lisp
 ```
 
+- `check-harness-present`（G5 harness 侧）：`editor-present` 工具已登记、带
+  `path` 参数。手动跑：
+
+```sh
+sbcl --non-interactive --load dev/audits/check-harness-present.lisp
+```
+
 - `check-present-block`（G5 第一片）：`eikonal-block:` 链接执行/失效、命令存在、
   普通字符串链接不回归。手动跑：
 
