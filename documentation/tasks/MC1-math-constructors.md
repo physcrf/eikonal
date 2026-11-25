@@ -1,6 +1,6 @@
 # MC1 · 数学公式构造器与页面命名空间
 
-> 状态：in-progress（2026-11-25 开窗；MC1a/MC1b 已落地，MC1c–e 未完成）。
+> 状态：in-progress（2026-11-25 开窗；MC1a/MC1b/MC1d 已落地，MC1c/MC1e 未完成）。
 > 来源：2026-11-25 对 `quapi.eikon` 的审查 —— 公式被写成 `(text "∫ …")`
 > 这类 Unicode 文本，绕过了 `eikonal.math` 的语义层。讨论后确定两条方向：
 > 公式改用**构造器 + 语义节点**，不再维护 quoted-list AST 解析器；页面在
@@ -248,11 +248,20 @@ legacy importer 处理。
   第 19 个（typing-engine）因另一并发 session 删除临时 worktree 中断，
   单独重跑 53/53。
 
+MC1d 已落地（`eikonal` `bacb89cd`、`eikonal.eikon` `ac9fe92`）：
+
+- 页头 `;;; eikonal-use: pkg...`（有序）；读正文前建页面包，只 import 导出符号；
+  两包同名不同符号（或与 CL 同名）报 `page-import-conflict`；缺 provider 跳过，
+  正文得到确定的只读占位；页面包保持存活，`(var "…")` 是稳定身份。
+- 写端默认仍写限定名（丢掉 use 不会读错）。
+- `tests/check-eikon-page-package` 12/12；`check-eikon-format` 39/39、
+  `check-eikon-mode` 94/94。
+- `tests/check-math-constructors`（eikonal.math）169 项：每个节点类都有
+  `typeset-node`/`node->form`，构造器都登记为页面操作符，legacy 默认不加载。
+
 剩余：
 
 - **MC1c**：把 `structure.lisp` / `input-engine.lisp` / `typed-input.lisp` 从
   `FORMULA-EXPRESSION` 旧 list 迁到节点协议，删掉派生视图。
-- **MC1d**：`eikonal-use` / 页面包 / 受控 import（优先单门面包），加
-  `page-import-conflict` 与变量身份测试。
-- **MC1e**：legacy 只做单向读取、审计 `check-math-constructors` /
-  `check-eikon-page-package`、`quapi.eikon` 重写、文档/归档。
+- **MC1e**：legacy 只做单向迁移、`quapi.eikon` 重写、文档/归档；
+  两包同名冲突/缺 provider 的审计已在 MC1d 的测试里覆盖。

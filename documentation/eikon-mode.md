@@ -22,6 +22,7 @@ mode / capabilities / view。
 ```lisp
 ;;; eikonal-version: 1
 ;;; eikonal-requires: eikonal.image eikonal.link eikonal.math
+;;; eikonal-use: eikonal.base eikonal.math eikonal.image eikonal.link
 (eikonal.base:document
   "text"
   :line
@@ -32,14 +33,32 @@ mode / capabilities / view。
   (eikonal.base:make-block-page :heading (list "Title") :attributes (:level 1)))
 ```
 
-> **2026-11-25 规划（MC1）**：上面是**现行** v1 写法；计划把公式从 quoted list 改成
-> 构造器 + `math-*` 语义节点，`big` 去掉 body 槽、上下限走 `sub`/`sup`，并给页面
-> 受控 import 以省略 `eikonal.math:` 前缀。见
-> [tasks/MC1-math-constructors.md](tasks/MC1-math-constructors.md)。MC1 落地前，
-> 页面仍按本文的 quoted list 读取。
+`;;; eikonal-requires:` 是依赖声明；`;;; eikonal-use:`（可选）是**有序 import
+列表**。声明后读正文前会建一个页面包，按顺序 import 这些 provider 的导出符号，
+正文可以省略前缀：
+
+```lisp
+;;; eikonal-version: 1
+;;; eikonal-requires: eikonal.math
+;;; eikonal-use: eikonal.math eikonal.base
+(document (make-math-formula (seq (var "a") (var "b"))))
+```
+
+- 两个 use 包导出同名但不同符号（或与 CL 同名）时直接报 `page-import-conflict`，
+  不静默选一个；解决方式是只留一个包，或给符号写限定名。
+- use 里缺失的 provider 不 import：正文里的无前缀符号会 intern 到页面包，解释器
+  按未登记操作符处理成占位（页面只读），不会崩。
+- 页面包保持存活，`'a` 这类 quote 符号的身份不会丢；canonical 写法仍是
+  `(var "a")` 的字符串身份。写端默认写限定名（丢掉 use 也不会读错）。
+
+> **2026-11-25 MC1**：公式已从 quoted list 改成构造器 + `math-*` 语义节点
+> （MC1a/MC1b），页面 import 已落地（MC1d）；`big` 是算符原子、上下限走
+> `sub`/`sup`，积分体是 `seq` 里的兄弟。旧页面仍可按需加载 legacy 导入器读取，
+> 保存时写成构造器形式。见 [tasks/MC1-math-constructors.md](tasks/MC1-math-constructors.md)。
 
 - 读：真 CL reader 逐形式读（缺包时按需建空壳、读完即删）→ 白名单解释
-  `eval-page-form`；未登记操作符不执行，参数也不求值；
+  `eval-page-form`；未登记操作符不执行，参数也不求值；有 `eikonal-use` 时正文在
+  页面包里读，页面包保持存活；
 - 缺 provider / 未登记操作符 / 运行时失败 → `placeholder-object`：行内显示 `?`，
   整段显示源码，纯文本投影与保存写回源码；页面默认只读；
 - 写：节点 → 页面元素 → 可运行形式；页头 `eikonal-requires` 从内容推导，
