@@ -109,8 +109,17 @@ RELATIVE-PATH 的最后一段是目标节点在父 children 里的下标；祖�
     (if (not splice-p)
         ;; 纯删除或纯文字插入：原有行为（prefix+inserted+suffix 合成一个 run）。
         (let* ((new-text (concatenate 'string prefix (%nodes-text nodes) suffix))
-               (new-run (%text-run-with-attributes new-text old-node))
-               (new-block (%replace-descendant block (subseq path 1) new-run))
+               (parent (doc:document-node-at-path
+                        document (subseq path 0 (1- (length path)))))
+               (new-block (if (and (zerop (length new-text))
+                                   (eq (doc:node-block-kind parent) :table-cell))
+                              ;; 清空表格单元格：去掉 run，不留零长度节点。
+                              (%replace-descendant-children
+                               block (subseq path 1) '())
+                              (let ((new-run (%text-run-with-attributes
+                                              new-text old-node)))
+                                (%replace-descendant
+                                 block (subseq path 1) new-run))))
                (new-block (if (eq (doc:node-block-kind new-block) :table)
                               (doc:make-block
                                :table (doc:node-children new-block)
@@ -241,13 +250,20 @@ RELATIVE-PATH 的最后一段是目标节点在父 children 里的下标；祖�
         (write-string (doc:node-text child) out)))))
 
 (defun %table-cell-with-text (cell text)
+  "把 CELL 的文字换成 TEXT；空文字不再留一个零长度 text-run。
+
+空 run 没有可放光标的字符，留着只会让序列化/光标多走一格（status §3.1 的
+“表格跨格编辑留下空 text-run”）。
+"
   (let ((first-text (find-if (lambda (child) (eq (doc:node-kind child) :text))
                              (doc:node-children cell))))
     (doc:make-block
      :table-cell
-     (list (doc:make-text-run
-            text
-            :attributes (and first-text (doc:node-attributes first-text))))
+     (if (zerop (length text))
+         '()
+         (list (doc:make-text-run
+                text
+                :attributes (and first-text (doc:node-attributes first-text)))))
      :attributes (doc:node-attributes cell))))
 
 (defun %table-edit-cell (cell row-index column start-row start-column

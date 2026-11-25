@@ -286,8 +286,8 @@ make workspace                          # 另跑 harness 全量伞（跨仓集�
   纯文字仍合成一个 run 保持代码块逐行语义。块重建改走
   `DOCUMENT-SWAP-NODE`（同 index 换节点，不删范围），**块里的
   `:PRESENTATION` 注解不再被丢掉**；但注解 offset 还没有随文字长度变化重映射，
-  可能变旧。审计 `check-block-run-attrs` 7 项。仍缺：注解位置重映射；表格跨格
-  编辑仍可能留下空 `text-run`。
+  可能变旧。审计 `check-block-run-attrs` 7 项。表格单元格被清空时不再留下零长度
+  `text-run`（`check-tree-editing` 37 项含“清空单元格”）。仍缺：注解 offset 重映射。
 - **页面身份（2026-11-26 收口）**：`editor-buffers` 把打开的 tree 页面（按
   session 去重）和缓冲区列在一起，`editor-read` 也能按路径/当前页读取 tree 页面
   （`SESSION-SERIALIZE`）；平台查询的 schema 升到 v2，`platform-selection` 的

@@ -78,6 +78,35 @@
                 (string= text (serialize document)))
          (format nil "~s" (serialize document))))
 
+;;; 2a. 表格单元格清空：不留下零长度 text-run
+(let* ((text (format nil "| a | bb |~%|---|---|~%| c | d |~%~%tail~%"))
+       (document (parse-tree text))
+       (session (make-session document))
+       (table-index (block-index document :table))
+       (range (eikonal.document:make-document-range
+               (eikonal.document:make-document-position-path
+                (vector table-index 0 1 0) 0)
+               (eikonal.document:make-document-position-path
+                (vector table-index 0 1 0) 2))))
+  (eikonal.base:session-edit session :delete-text :range range)
+  (let* ((table (eikonal.document:document-node-at document table-index))
+         (row (first (eikonal.document:node-children table)))
+         (cell (second (eikonal.document:node-children row))))
+    (check "清空单元格后不留零长度 text-run"
+           (null (eikonal.document:node-children cell))
+           (mapcar (lambda (node)
+                     (list (eikonal.document:node-kind node)
+                           (ignore-errors (eikonal.document:node-text node))))
+                   (eikonal.document:node-children cell)))
+    (check "清空单元格的写回保留表格结构"
+           (string= (format nil "| a |  |~%|---|---|~%| c | d |~%~%tail~%")
+                    (serialize document))
+           (format nil "~s" (serialize document))))
+  (check "清空单元格可撤销"
+         (progn (eikonal.base:session-undo session)
+                (string= text (serialize document)))
+         (format nil "~s" (serialize document))))
+
 ;;; ---------------------------------------------------------------------------
 ;;; 2b. 代码块里跨行：Backspace 并行、Enter 拆行
 ;;; ---------------------------------------------------------------------------
