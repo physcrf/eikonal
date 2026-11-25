@@ -1,6 +1,6 @@
 # MR1 · eikonal.math 设计审查：P0 修复与双实现收敛
 
-> 状态：completed（2026-11-24 归档；§6 验收全部满足；P1.5 共用渲染 walker 作为后续设计项）。
+> 状态：completed（2026-11-24 归档；§6 验收全部满足；P1.5 已于 2026-11-26 取消，不再排期）。
 > 基线：`eikonal.math` HEAD `32871da`（审查期间工作树另有并发未提交改动，见 §8）。
 > 来源：2026-11-24 的只读设计审查（typesetting / 对象与呈现 / 编辑与输入三块 + 跨层）。
 > 审查时 `make test` 全绿（15 个 `check-*.lisp` + typesetting 639 项），但测试覆盖不到
@@ -354,7 +354,7 @@ P1 的最小一项也已落地：`eikonal.math.asd` 显式声明 `eikonal.docume
   path → (node . x) 表，`formula-sub-boxes` 不再每个 path 全树扫描；
   `retypeset-formula` 清缓存。200 项公式（400 子盒）首次 10ms，之后 100 次
   15ms（约 0.15ms/次）。
-- **绘制分层（P1.5 的第一步）**：`draw-inline-object` 拆成
+- **绘制分层（当时计划的第一步）**：`draw-inline-object` 拆成
   `draw-formula-selection` / `draw-formula-empty-background` /
   `draw-formula-caret`，state/visible 每次 paint 只解析一次（commit `97a2b57`）。
 - **文档引用**：`math-objects` 头注释与 `formula` 的 source docstring 不再
@@ -530,7 +530,7 @@ P1.6（internal 包 + 显式依赖 + 导出审计）完成。验证：18 脚本�
   checkout 加载（18 个脚本去掉硬编码相对路径，尊重 `EIKONAL_ROOT`）；README
   版本语义/生成物/CM 字体契约写清；`make clean` 已清 `dist/`；`make docs` 绿。
 
-仍剩 **P1.5 绘制分层**：CLIM 与 SVG 共用 box walker/字形 registry 需要一层渲染
+**P1.5（已取消，2026-11-26）**：原计划让 CLIM 与 SVG 共用 box walker/字形 registry，需要一层渲染
 抽象，当前只做到 `formula-draw.lisp` 与公式对象/编辑态分层，尚未共用 walker。
 
 仍未做的 P2：错误处理条件化、全局状态收敛、测试路径去硬编码、README 计数
@@ -561,6 +561,6 @@ P1.6（internal 包 + 显式依赖 + 导出审计）完成。验证：18 脚本�
 路径、P1.3 input-context 拆分、P1.4 位置单一真源（K1a 退役）、P1.6 internal 包、
 P1.7 缓存、P2 文件拆分。
 
-**遗留（非验收，后续设计项）**：P1.5 的「CLIM 与 SVG 共用一套 box walker 与字形
+**已取消（2026-11-26）**：原 P1.5 的「CLIM 与 SVG 共用一套 box walker 与字形
 registry」只完成到 `formula-draw.lisp` 与对象/编辑态分层、两侧共用
 `*math-glyph-paths*` 数据；真正的 walker 抽象留待后续任务。

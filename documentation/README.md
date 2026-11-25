@@ -114,7 +114,7 @@ G6 见 [archive/2026-11-G6-format-profile.md](archive/2026-11-G6-format-profile.
 **MR1（已归档，2026-11-24）**：`eikonal.math` 设计审查的 P0-A–E、P1 双实现收敛与
 P2 收口全部完成；`make test` 18 个脚本、typesetting 665/665，`make docs` 绿。见
 [archive/2026-11-MR1-math-design-review.md](archive/2026-11-MR1-math-design-review.md)。
-P1.5 的 CLIM/SVG 共用渲染 walker 留作后续设计项。
+
 
 **MI2（已归档，2026-11-24）**：数学增量输入引擎，去掉 MI1 每键重解析整串的做法；
 44 项中间态审计、math `make test` 全绿。见

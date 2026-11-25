@@ -95,7 +95,7 @@ GC1 / UD2 / MI1 都已归档；新任务按 §0 的流程新建文件并回填�
 测试路径/文档/打包收口；`make test` 18 个 check 脚本、typesetting 665/665，
 `make docs` 绿。见
 [../archive/2026-11-MR1-math-design-review.md](../archive/2026-11-MR1-math-design-review.md)。
-P1.5 的 CLIM/SVG 共用渲染 walker 未做，作为后续设计项记录，不阻塞归档。
+
 
 CP3（公式 presentation）已于 2026-11-24 归档：子式/算子 source box、accept、
 describe/copy、wrap/replace 与 undo；`check-formula-presentation` 25 项，真实窗口验证。

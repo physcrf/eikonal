@@ -271,7 +271,6 @@
   显式传入、测试不再硬编码 eikonal 路径、版本/生成物/CM 字体契约写清。math `make test`
   18 个 check 脚本全绿、typesetting 665/665，`make docs` 绿。任务归档见
   [documentation/archive/2026-11-MR1-math-design-review.md](documentation/archive/2026-11-MR1-math-design-review.md)。
-  P1.5 的 CLIM/SVG 共用渲染 walker 留作后续设计项。
 
 - **MI2：数学输入改成逐键结构编辑，修掉“下一个字符改掉上一个结构”**（2026-11-24，
   重新实现 TeXmacs 式输入；用户：「之前 bug 挺多，仔细检查一下」）：MI1 的输入层
