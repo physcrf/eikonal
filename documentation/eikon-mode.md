@@ -106,6 +106,7 @@ mode / capabilities / view。
 数学样式：`C-m` 走 `:style :inline`（TeX 文本样式：小一号、上下标贴边），`C-M`
 （Ctrl+Shift+m）走 `:style :display`。两者都仍是一个 `inline-object` 节点、都直接
 进入公式输入；只在 eikon 模式的文档 surface 上生效，别的模式/窗格里这两个键不动。
+display 公式独占一行并居中，离开后按 Enter 新建的行回到左对齐。
 
 插进去的是一块**行内小区域**：空公式的盒撑到 1.2em × 0.7em，聚焦时铺一层主题的
 很浅的聚焦底色 + 结构光标，看得出来「这里在打数学」；不再画整块公式的焦点边框，

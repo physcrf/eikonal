@@ -21,6 +21,22 @@
                     (read-from-string "(frac (+ x 1) y)")))
                   (eikonal.document:make-line-break)))))
 
+(defun display-layout (document width)
+  "Typeset DOCUMENT with the surface's display-formula paragraph style."
+  (let (layout)
+    (eikonal.clim.extensions:with-output-to-drawing-stream
+        (stream :raster :pattern :width 600 :height 300 :recording-p t)
+      (let* ((metrics (eikonal.editor.base:make-clim-metrics stream))
+             (eikonal.editor.base::*document-surface-style-stream* stream))
+        (setf layout
+              (eikonal.typesetting:typeset-document
+               document metrics :width width
+               :style-context
+               #'eikonal.editor.base::document-surface-style-context
+               :paragraph-style
+               #'eikonal.editor.base::document-surface-default-paragraph-style))))
+    layout))
+
 (defun collect-segments (document)
   (let (layout segments)
     (eikonal.clim.extensions:with-output-to-drawing-stream
@@ -255,6 +271,20 @@
              (equal before
                     (eikonal.math:formula-expression
                      (funcall current-formula)))))))
+
+(let* ((formula (eikonal.math:make-math-formula '(frac 1 2) :style :display))
+       (document (eikonal.document:make-simple-document
+                  :nodes (list (eikonal.document:make-inline-object formula)
+                               (eikonal.document:make-line-break)
+                               (eikonal.document:make-line-break))))
+       (layout (display-layout document 560))
+       (lines (coerce (eikonal.typesetting:layout-lines layout) 'list)))
+  (check "display 公式后的空行回到左对齐"
+         (and (>= (length lines) 2)
+              (zerop (eikonal.typesetting::box-x (second lines))))
+         (format nil "x=~s"
+                 (and (second lines)
+                      (eikonal.typesetting::box-x (second lines))))))
 
 (report-audit :label "formula presentation 检查")
 (if (zerop *failures*)

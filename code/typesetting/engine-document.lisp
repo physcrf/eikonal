@@ -279,7 +279,14 @@ HIDDEN-NODE-P 非空。"
                    (incf y pending-after)
                    (setf pending '()
                          pending-group :none
-                         pending-after 0))))
+                         pending-after 0
+                         ;; The next paragraph starts left-aligned unless it
+                         ;; asks otherwise.  Keeping the previous display
+                         ;; formula's :CENTER here shifted a following blank
+                         ;; line (and its caret) to the middle of the page
+                         ;; (user 2026-11-24).
+                         pending-align :left
+                         pending-align-width width))))
         (dolist (paragraph paragraphs)
           (let* ((empty (typep paragraph 'empty-paragraph))
                  (style (and (not empty) paragraph-style

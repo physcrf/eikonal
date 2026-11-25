@@ -5,6 +5,12 @@
 
 ## 未发布
 
+- **修 display 公式后的空行仍居中**（2026-11-24，用户：「display数学模式从右边离开
+  之后，按回车光标到下一行仍然居中」）：`%typeset-document` 在 flush 居中公式段后
+  没有把 `pending-align` 复位，下一段空行继承了 `:CENTER`，光标也跟着落在页宽
+  中央。flush 现在把对齐/对齐宽度重置为 `:LEFT`/整宽；新增
+  `check-formula-presentation` 断言（26 项通过）。
+
 - **修变体/补全后输入覆盖新符号**（2026-11-24，用户：「a接tab变成alpha，再输入个
   字符，比如x，直接覆盖了alpha」）：变体或符号补全替换当前格后，下一个字符走
   `formula-editor-start-factor`，作为相邻因子接上（α 后输入 `x` 得 αx），不再走
