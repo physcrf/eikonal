@@ -14,7 +14,8 @@
 (cl:in-package #:eikonal.markdown)
 
 ;; TREE-TABLE-REBUILT-RAW 在 TREE-INLINE-MARKDOWN 之前定义（后者在文件后半段）。
-(declaim (ftype (function (t &key (:heading t)) (or null string)) tree-inline-markdown))
+(declaim (ftype (function (t &key (:heading t) (:canonical t)) (or null string))
+                tree-inline-markdown))
 
 (defclass markdown-tree-document (tree-document)
   ((source :initarg :source :reader markdown-tree-document-source)
