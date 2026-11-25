@@ -95,5 +95,5 @@ COM-DOCUMENT-EDITOR-INSERT。连续 Backspace/Delete 同样合并成一段（MI3
                                      com-document-editor-insert)
                      :test #'eq)
              (characterp (cadr command))
-             (not (member (cadr command) '(#\Newline #\Return))
-                  :test #'char=)))))
+             (not (member (cadr command) '(#\Newline #\Return)
+                          :test #'char=))))))
