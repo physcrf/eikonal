@@ -100,6 +100,13 @@ sbcl --non-interactive --load dev/audits/check-command-argument-types.lisp
 sbcl --non-interactive --load dev/audits/check-block-arguments.lisp
 ```
 
+- `check-documentation-coverage`（Q3-G4）：命令 / 模式 / face / object kind / 文档格式
+  的文档槽覆盖率，任何一类缺说明就红。手动跑：
+
+```sh
+sbcl --non-interactive --load dev/audits/check-documentation-coverage.lisp
+```
+
 - `check-formula-presentation`（CP3 P0/P1/P2/CP3c）：公式 source box 的 presentation
   记录、子式/算子 internal path、handle/kind/type、公式盒几何、formula-copy、
   wrap/replace 与 session-undo；算子字形（sin/+）也已覆盖。

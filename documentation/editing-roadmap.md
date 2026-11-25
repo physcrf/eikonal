@@ -1,8 +1,7 @@
 # 编辑面路线（Q3，Genera 线）
 
-> 状态：design；最后核对：2026-11-25（G6 完成：canonical writer、
-> source/document 双模式、raw span 删除与一次性归一化；见
-> [archive/2026-11-G6-format-profile.md](archive/2026-11-G6-format-profile.md)）。
+> 状态：current；最后核对：2026-11-26（G1/G2a/G2b/G3s/G4 已落地，G5 第一片
+> 落地、跨仓 chat presentation 未做，G3 按 decisions 暂停等真实窗口测量，G6 已归档）。
 > 2026-11-10 从 [engineering-roadmap.md](engineering-roadmap.md) 拆出（原 §6）。
 > Q3 是编辑面本身；Q2（验证可信、失败可见、面积机制）在
 > [engineering-roadmap.md](engineering-roadmap.md)，两者共用一条并发预算：一条承重线 +
@@ -16,13 +15,13 @@
 
 | 序 | 项 | 规模 | 判据 |
 | :--- | :--- | :--- | :--- |
-| G1 | 类型化参数读取（`accept`） | 1 周 | 声明类型不再退化成字符串；至少 6 类可指认 |
-| G2a | 命令接受块路径参数 | 1–2 天 | 至少 3 个命令接受块参数，非法 path 有诊断 |
-| G2b | 块/单元格成为 presentation | 1 周 | 表格/单元格/标题有类型、命令菜单、`C-h` |
-| G3s | 增量重画先摸 CLIM（spike） | 2–3 天 | 一页记录：改了哪些调用点、耗时对比、CLIM 做不了什么 |
-| G3 | displayer/identity 的增量重画 | 2–3 周（spike 后定） | 按 path 失效；不再新增 revision/几何缓存键 |
-| G4 | documentation 作为对象槽 | 3–5 天 | 稳定命令/模式/face/kind 100% 可 `C-h` |
-| G5 | agent 作为 presentation 客户端（跨仓） | 1 周 | agent 能用 path 选中块；同一命令三端同参 |
+| G1（✅ 2026-11-26） | 类型化参数读取（`accept`） | 1 周 | 声明类型不再退化成字符串；至少 6 类可指认 |
+| G2a（✅ 2026-11-26） | 命令接受块路径参数 | 1–2 天 | 至少 3 个命令接受块参数，非法 path 有诊断 |
+| G2b（✅ 2026-11-26） | 块/单元格成为 presentation | 1 周 | 表格/单元格/标题有类型、命令菜单、`C-h` |
+| G3s（✅ 2026-11-11） | 增量重画先摸 CLIM（spike） | 2–3 天 | 一页记录：改了哪些调用点、耗时对比、CLIM 做不了什么 |
+| G3（⏸ 2026-11-11） | displayer/identity 的增量重画 | 2–3 周（spike 后定） | 按 path 失效；不再新增 revision/几何缓存键 |
+| G4（✅ 2026-11-26） | documentation 作为对象槽 | 3–5 天 | 稳定命令/模式/face/kind 100% 可 `C-h` |
+| G5（🟡 第一片 2026-11-11） | agent 作为 presentation 客户端（跨仓） | 1 周 | agent 能用 path 选中块；同一命令三端同参 |
 | G6 | 格式 profile 与 source/document 双模式（Markdown 第一例） | ✅ 2026-11-25 | 已归档；见 [archive/2026-11-G6-format-profile.md](archive/2026-11-G6-format-profile.md) |
 
 **依赖**：G1 → G2a → G2b；G3s 等 Q2-A2 的缓存分类；G3 的规模由 G3s 定；G4 独立；
@@ -240,6 +239,12 @@ eikon）后覆盖到：命令 **143/143**、模式 **10/10**、face **38/38**、
 **7/7**、文档格式 **3/3**。补齐的缺口：15 个 `FORMULA-STRUCTURE-*` 命令没有
 docstring（eikonal.math），4 个 kind（`:link` / `:image` / `:math-formula` /
 `:embedded-document`）登记时没给文档（link/image/math/eikon 四个包仓各一个提交）。
+
+**验证（✅ 2026-11-26）**：门禁收缩时被删的
+`dev/audits/check-documentation-coverage.lisp` 取回为手动审计并跑通 7/7：
+命令 **253/253**、模式 **16/16**、face **41/41**、object kind **8/8**、文档格式
+**2/2**（当前加载 markdown/eikon 两个 codec）。块 presentation 的 `C-h .` 与
+`describe-block` 仍是同一条描述路径；命令/模式/face 的 `C-h` 读同一批文档槽。
 
 ### G5 agent 作为 presentation 客户端
 
