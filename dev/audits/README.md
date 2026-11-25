@@ -121,7 +121,8 @@ sbcl --non-interactive --load dev/audits/check-present-block.lisp
 sbcl --non-interactive --load dev/audits/check-link-underline.lisp
 ```
 
-- `check-chat-warning`：聊天打断用 `warning` face、思考仍用折叠灰。手动跑：
+- `check-chat-warning`：聊天打断用 `warning` face、助手正文用 `chat-assistant`
+  face、思考仍用折叠灰。手动跑：
 
 ```sh
 sbcl --non-interactive --load dev/audits/check-chat-warning.lisp

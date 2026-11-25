@@ -5,8 +5,8 @@
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.editor" :silent t))
 
-(defun make-message (kind)
-  (eikonal.chat:make-chat-message :assistant "x" :kind kind))
+(defun make-message (kind &optional (role :assistant))
+  (eikonal.chat:make-chat-message role "x" :kind kind))
 
 (let* ((reasoning (make-message :reasoning))
        (interrupt (make-message :interrupt))
@@ -23,6 +23,18 @@
          (eikonal.editor.base::theme-color-equal-p
           (eikonal.editor.base::chat-message-ink reasoning) fold)
          nil)
+  (let ((assistant (make-message :text :assistant))
+        (user (make-message :text :user)))
+    (check "助手正文用 chat-assistant face"
+           (eikonal.editor.base::theme-color-equal-p
+            (eikonal.editor.base::chat-message-ink assistant)
+            (eikonal.editor.base::chat-assistant-ink))
+           nil)
+    (check "用户消息仍是正文黑"
+           (not (eikonal.editor.base::theme-color-equal-p
+                 (eikonal.editor.base::chat-message-ink user)
+                 (eikonal.editor.base::chat-assistant-ink)))
+           nil))
   (check "warning 墨色可取"
          (not (null warning))
          warning))

@@ -180,6 +180,7 @@ face 的 defface 默认规格
 | 公式聚焦底色/结构光标 | `formula` | `eikonal.math` 定义，`formula-focus-background-ink` / `formula-editor-ink` 消费 |
 | 窗格底色/默认前景 | `default` | `apply-theme-to-frame` |
 | 聊天选区 | `region` | `chat-transcript-selection-ink` |
+| 聊天助手正文 | `chat-assistant` | `chat-assistant-ink`（仅 assistant/text；用户消息仍正文黑） |
 | 聊天用户气泡 | `chat-user` | `chat-user-message-fill-ink` |
 | 聊天代码块 | `chat-code` | `chat-code-block-ink` |
 | 聊天折叠灰/折叠摘要 | `shadow` | `chat-fold-ink` |

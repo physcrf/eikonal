@@ -20,6 +20,11 @@
   (or (with-noted-errors () (theme:face-ink :shadow :foreground nil))
       +chat-fold-ink+))
 
+(defun chat-assistant-ink ()
+  "助手正文的墨色：优先主题的 `chat-assistant' face，取不到才用正文黑。"
+  (or (with-noted-errors () (theme:face-ink :chat-assistant :foreground nil))
+      eikonal.clim:+black+))
+
 (defun chat-warning-ink ()
   "聊天里的警告墨色：优先主题的 `warning' face，取不到才用旧橙色。"
   (or (with-noted-errors () (theme:face-ink :warning :foreground nil))
@@ -42,6 +47,9 @@
                                    (chat-fold-ink)))
     ((:reasoning) (chat-fold-ink))
     ((:interrupt) (chat-warning-ink))
+    ((:text) (if (eq (eikonal.chat:chat-message-role message) :assistant)
+                 (chat-assistant-ink)
+                 eikonal.clim:+black+))
     (:question eikonal.clim:+blue+)
     (t eikonal.clim:+black+)))
 
