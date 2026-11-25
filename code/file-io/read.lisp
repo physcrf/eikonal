@@ -72,12 +72,16 @@ FILE-POSITION 重试（EF1 §6）。"
          ;; 整页就是一个跑不了的形式：包成只含它的只读 document。
          (setf (eikonal.document:placeholder-object-display value) :block)
          (let ((page (document value)))
-           (setf (document-read-only-p page) t)
+           (setf (document-read-only-p page) t
+                 (eikonal.page:document-use page)
+                 (eikonal.page:page-header-use header))
            page))
         ((typep value 'document)
          (when (or (eikonal.page:page-header-read-only-p header)
                    (%elements-contain-placeholders-p (document-elements value)))
            (setf (document-read-only-p value) t))
+         (setf (eikonal.page:document-use value)
+               (eikonal.page:page-header-use header))
          value)
         (t
          (error "这个文件跑完给出的是 ~s，不是一个页面。~@

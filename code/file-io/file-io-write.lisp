@@ -20,7 +20,8 @@ optional v1 header keys.  Kept for callers that still reference the constant.")
 —— 文件里写的就是真名字，一眼看得出它怎么造出来，读回来也不会落到别的包上。"
   (let ((elements (document-of-buffer buffer))
         (*package* (find-package '#:cl-user))
-        (*print-readably* t)
+        ;; 页面里的字符串要写成普通 "…"（readably 会印成 #A(...)）。
+        (*print-readably* nil)
         (*print-pretty* t)
         (*print-case* :downcase)
         (*print-circle* t))

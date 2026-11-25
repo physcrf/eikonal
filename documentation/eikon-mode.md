@@ -49,7 +49,10 @@ mode / capabilities / view。
 - use 里缺失的 provider 不 import：正文里的无前缀符号会 intern 到页面包，解释器
   按未登记操作符处理成占位（页面只读），不会崩。
 - 页面包保持存活，`'a` 这类 quote 符号的身份不会丢；canonical 写法仍是
-  `(var "a")` 的字符串身份。写端默认写限定名（丢掉 use 也不会读错）。
+  `(var "a")` 的字符串身份。写端：页面有 `eikonal-use` 时保留同一个 import 头，
+  正文按页面包的 import 写**短名**；没有 use 时写限定名（MC1 §5.5）。两个 use
+  包都导出同名符号会报 `page-import-conflict`（例如 `eikonal.base` 与
+  `eikonal.page` 都导出 `DOCUMENT`，不要同时 import）。
 
 > **2026-11-25 MC1**：公式已从 quoted list 改成构造器 + `math-*` 语义节点
 > （MC1a/MC1b），页面 import 已落地（MC1d）；`big` 是算符原子、上下限走

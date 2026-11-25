@@ -33,6 +33,7 @@
    #:make-document-page
    #:document-elements
    #:document-read-only-p
+   #:document-use
    ;; Header
    #:+page-format-version+
    #:page-header

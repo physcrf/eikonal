@@ -150,7 +150,8 @@ PROVIDER 缺省取符号所在的包（包名小写）；核心构造器传 `:co
 
 `*PACKAGE*` 绑在 CL-USER 上，所以符号带真实包名；`*PRINT-CIRCLE*` 保住共享结构。"
   (let ((*package* (find-package '#:cl-user))
-        (*print-readably* t)
+        ;; 同 EIKONAL.EIKON 的写端：readably 会把 base-string 印成 #A(...)。
+        (*print-readably* nil)
         (*print-circle* t)
         (*print-case* :downcase))
     (prin1-to-string form)))

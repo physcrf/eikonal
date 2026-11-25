@@ -3,11 +3,13 @@
 
 (defclass document ()
   ((%elements :initarg :elements :reader document-elements)
-   (%read-only-p :initform nil :accessor document-read-only-p))
+   (%read-only-p :initform nil :accessor document-read-only-p)
+   (%use :initform nil :accessor document-use))
   (:documentation "一个页面：一串文档对象（字符串、`:LINE`、块页面元素、行内对象）。
 
 `.eikon` 文件跑完给出的就是它（见 LOAD-DOCUMENT-FROM-STREAM），插进缓冲区那一步交给
-界面的 INSERT-DOCUMENT（吃的是 DOCUMENT-ELEMENTS）。"))
+界面的 INSERT-DOCUMENT（吃的是 DOCUMENT-ELEMENTS）。%USE 记录页头的 eikonal-use
+（有序包名表），保存时据此写短名并保留 import 头。"))
 
 (defun make-document-page (&rest elements)
   "`DOCUMENT` 的公共别名：包（eikon）造页面时不必和核心的 DOCUMENT 类同名。"
