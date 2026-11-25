@@ -369,6 +369,8 @@
                 #:inline-object-move
                 #:inline-object-extend-selection
                 #:inline-object-enter
+                #:inline-object-break-pieces
+                #:paint-inline-object-piece
                 #:inline-object-undo
                 #:inline-object-redo
                 #:draw-inline-object
@@ -801,6 +803,9 @@
    #:inline-object-move
    #:inline-object-extend-selection
    #:inline-object-enter
+   #:inline-object-break-pieces
+   #:paint-inline-object-piece
+   #:render-inline-object
    #:inline-object-undo
    #:inline-object-redo
    #:draw-inline-object

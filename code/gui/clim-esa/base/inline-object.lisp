@@ -75,6 +75,26 @@ pane resolves the object from the layout instead.")
     (declare (ignore object pane line column x y))
     nil))
 
+(defgeneric inline-object-break-pieces (object &key stream width)
+  (:documentation
+   "OBJECT 在 WIDTH 内可以切成的断点单元，或 NIL（整对象一个盒）。
+
+每个 piece 是 plist：:X :WIDTH :HEIGHT :DEPTH 描述它在对象局部坐标里的几何。
+默认 NIL；只有真的支持子式断行的对象（公式）才返回列表。核心版面把每个 piece
+排成独立的 `typeset-object-piece-box`，于是行断开可以发生在 piece 之间。")
+  (:method ((object t) &key stream width)
+    (declare (ignore object stream width))
+    nil))
+
+(defgeneric paint-inline-object-piece (object piece stream x baseline ascent)
+  (:documentation
+   "把 OBJECT 的 PIECE 画在 STREAM 的 (X, BASELINE)；ASCENT 是对象的行内高度。
+
+默认退化成画整个 OBJECT；支持切片的对象（公式）可以裁剪到 piece 的 x 范围再画。")
+  (:method (object piece stream x baseline ascent)
+    (declare (ignore piece))
+    (render-inline-object object stream x baseline ascent)))
+
 (defgeneric inline-object-undo (object)
   (:documentation
    "Undo the object's own last edit, before the buffer's undo history.

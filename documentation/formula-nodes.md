@@ -320,9 +320,15 @@ core 新增两个通用原语（`eikonal.editor.base`，经 `eikonal.api` 导出
 **L5 第一片（✅ 2026-11-26）**：`eikonal.math:formula-break-pieces` 落地——纯函数，
 给定公式与最大宽度，把顶层 `seq` 按二元/关系算符切成断点单元（算符留在行尾），
 返回 `formula-piece` 的 `start/end/x/width/height/depth`；宽度够或非顶层 seq 时返回
-NIL。`eikonal.math/tests/check-l5-break.lisp` 9 项。**版面层尚未消费**：core 仍把整条
-公式当一个 `typeset-object-box`；下一片要在 core 里按 piece 生成盒/绘制/命中（需要
-`inline-object-piece` 绘制协议），这是 L5 的剩余主体。
+NIL。`eikonal.math/tests/check-l5-break.lisp` 9 项。
+
+**L5 第二片（✅ 2026-11-26，默认关闭）**：core 侧接缝已落地——
+`inline-object-break-pieces` / `paint-inline-object-piece` 协议、
+`typeset-object-piece-box`、`%boxes-for-nodes` 接受一组盒、piece 绘制默认裁剪到
+piece 的 x 范围后画整条公式。开关是 `eikonal.math::*formula-subformula-breaking-p*`
+（默认 NIL，版面行为不变）；打开后 headless 版面测试断言 → 3 个 piece 盒。
+**仍未收口**：piece 的点击/命中还按 piece 局部坐标解公式，焦点偏移未加；真实窗口
+绘制（裁剪区）与长公式性能也要验。开关在收口前保持关闭。
 
 ### 3.13 提交路径与标识符：现状（2026-11-24 更新）
 

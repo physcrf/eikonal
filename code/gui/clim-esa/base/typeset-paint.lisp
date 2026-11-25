@@ -12,6 +12,16 @@ CHILDREN 是对象自己给的**子盒**（K1c-2b）：公式的子式盒带 `BO
   (object nil :read-only t)
   (children nil :read-only t))
 
+(defstruct (typeset-object-piece-box
+             (:include typeset-object-box)
+             (:constructor make-typeset-object-piece-box
+                 (&key object piece width height depth)))
+  "行内对象的一个断点单元盒：OBJECT 是原对象，PIECE 是对象给的局部几何 plist。
+
+几何直接取自 PIECE 的 :WIDTH/:HEIGHT/:DEPTH，绘制走
+PAINT-INLINE-OBJECT-PIECE（默认画整个对象，公式可以裁剪到 piece 的 x 范围）。"
+  (piece nil :read-only t))
+
 (defvar *inline-object-paint-sink* nil
   "绘制行内对象时的回调，参数 (OBJECT X1 Y1 X2 Y2)，坐标是当前流的坐标。
 
@@ -80,7 +90,16 @@ X 是从对象左缘起、Y 是从对象顶部起（与 `INLINE-OBJECT-CLICK` �
          ;; 盒提供者**不看 stream 有没有**：公式的 TeX 盒在 headless 排版里也算得出来
          ;; （SCALE 跟着 stream 走，没 stream 用公式自己的缩放）。图片之类的对象还是
          ;; 落到 CLIM 度量那条（提供者默认 NIL）。
-         (own-box (inline-object-typeset-box object :stream stream :width width)))
+         (own-box (inline-object-typeset-box object :stream stream :width width))
+         (pieces (inline-object-break-pieces object :stream stream :width width)))
+    (if pieces
+        (mapcar (lambda (piece)
+                  (make-typeset-object-piece-box
+                   :object object :piece piece
+                   :width (getf piece :width)
+                   :height (getf piece :height)
+                   :depth (getf piece :depth)))
+                pieces)
     (if own-box
         (make-typeset-object-box
          :object object
@@ -102,7 +121,7 @@ X 是从对象左缘起、Y 是从对象顶部起（与 `INLINE-OBJECT-CLICK` �
                (lambda () (inline-object-metrics object stream)))
             (make-typeset-object-box :object object
                                      :width box-width :height ascent
-                                     :depth descent))))))
+                                     :depth descent)))))))
 
 (defstruct typeset-painter
   stream
@@ -394,3 +413,27 @@ WHOLE-LINES 为真时**跨过 CLIP-Y1 的行整行不画**：聊天转录的底�
                  (dolist (box (eikonal.typesetting:line-box-boxes line))
                    (eikonal.typesetting:paint-box painter box))))))
   layout)
+
+
+;;; ---------------------------------------------------------------------------
+;;; Piece boxes: draw one break unit of a larger inline object.
+;;; ---------------------------------------------------------------------------
+
+(defmethod eikonal.typesetting:paint-box
+    ((painter typeset-painter) (box typeset-object-piece-box))
+  (let* ((stream (typeset-painter-stream painter))
+         (x (+ (typeset-painter-x painter)
+               (eikonal.typesetting:box-x box)))
+         (baseline (typeset-painter-baseline painter))
+         (object (typeset-object-piece-box-object box))
+         (piece (typeset-object-piece-box-piece box))
+         (path (eikonal.typesetting:box-source box)))
+    (when (and (vectorp path) (plusp (length path)))
+      (let ((kind (inline-object-presentation-kind object)))
+        (present-node-segment
+         stream path kind
+         x (- baseline (eikonal.typesetting:box-height box))
+         (+ x (eikonal.typesetting:box-width box))
+         (+ baseline (eikonal.typesetting:box-depth box)))))
+    (paint-inline-object-piece object piece stream x baseline
+                               (eikonal.typesetting:box-height box))))

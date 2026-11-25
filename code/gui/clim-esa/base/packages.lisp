@@ -157,6 +157,8 @@
    #:unregister-focus-escape-handler
    #:inline-object-enter
    #:inline-object-copy-object
+   #:inline-object-break-pieces
+   #:paint-inline-object-piece
    #:inline-object-undo
    #:inline-object-redo
    #:animated-inline-object-p
