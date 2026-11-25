@@ -197,6 +197,21 @@ selection/undo 等“编辑位置”状态，瞬时 token 状态在 `formula-inp
   与真实 document session）；没有新增 GUI 键盘事件回放。真实窗口验收仍按仓库
   惯例留给用户试用。
 
+### 2026-11-25 · MC1c 第一步：节点路径协议（`72a2f8f`、`3695cdf`）
+
+- `structure-path.lisp` 的 `formula-path-value/replace/insert/delete`、
+  `formula-child-count`、`formula-content-argument-indices` 现在按参数类型
+  分派：`formula-tree` 节点走 `node-path-*`，旧 quoted list 保持原语义。
+- 路径参数按旧 form 编号归一：atom（number/variable/literal）没有子式；
+  SQRT 的 NIL 根指数不占路径参数；BIG 的 body 从父 SEQ 兄弟展开成
+  `(big name sub sup body…)`，重建时再折回节点。metadata 分类共用节点表
+  （head 大小写不敏感）。
+- 新增 `tests/check-node-paths.lisp` 53 项：同树两形态的取值/替换/插入/删除、
+  越界与 atom 错误、SQRT 根指数、BIG 有/无 body、内容参数下标。
+- 验证：`eikonal.math make test` 27 个 check 脚本 + typesetting 全绿。
+- 下一步：编辑引擎逐子系统把 `formula-expression` 读路径换成 `formula-node`
+  （先叶子/current/replace-content/text leaf，再结构命令），最后删派生视图。
+
 ## 8. 结果
 
 （完成后填写：改动文件、提交、测试数字、遗留。）
