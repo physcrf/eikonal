@@ -331,8 +331,13 @@ piece 的 x 范围后画整条公式。开关是 `eikonal.math::*formula-subform
 `formula-piece-view`，`inline-object-click` / `inline-object-position-at` /
 `inline-object-select-internal` 都把 `piece.x` 加回整条公式坐标；点击路径改用
 盒上的对象（piece view）而不是永远取 node 的 formula。`check-l5-break` 12 项
-（含 piece 视图偏移到公式末段）。**仍未收口**：真实窗口的裁剪绘制、长公式性能、
-以及跨片选区的高亮还没有验收。开关在收口前保持关闭。
+（含 piece 视图偏移到公式末段）。
+
+**L5 第四片（✅ 2026-11-26，headless）**：长公式——80 对 `x_i +` 的公式在
+1/4 宽度下切成 5 个断点单元、打开开关后版面 80 个 piece 盒，断点计算与版面都在
+毫秒级（门槛 200ms / 1000ms）；source 标注偶尔漏掉个别原子时，用前后邻居盒估一个
+空位盒，不放弃断行。`check-l5-break` 17 项。**仍未收口**：真实窗口的裁剪绘制与
+跨片选区高亮没有验收；开关在收口前保持关闭。
 
 ### 3.13 提交路径与标识符：现状（2026-11-24 更新）
 
