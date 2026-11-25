@@ -1,10 +1,10 @@
 # 任务与并行窗口
 
-> 状态：current；最后核对：2026-11-24。当前门禁、工具数、启动/审计时长以
+> 状态：current；最后核对：2026-11-25。当前门禁、工具数、启动/审计时长以
 > [../status.md](../status.md) §1 与 `dev/gate-report.sexp` 的输出为准；本文件只维护
 > 窗口与规则，不复制这些数字，避免两处漂移。
 > 已完成并归档：DL1 / EP1 / RP1 / LM1 / GS1 / ST1 / LV1 / CP1 / EF1 / ER1 / TD1 /
-> DI1 / PB1 / GB1；每份的当时目标、证据与现行替代见
+> DI1 / PB1 / GB1 / G6；每份的当时目标、证据与现行替代见
 > [../archive/README.md](../archive/README.md)。LR1 队列已清空，当前没有 in-progress 窗口。
 > AM1 动作空间模式的跨仓文档在
 > [`eikonal.harness/docs/action-space-modes-plan.md`](../../../eikonal.harness/docs/action-space-modes-plan.md)。

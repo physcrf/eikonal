@@ -1,6 +1,6 @@
 # eikonal 文档索引
 
-> 2026-11-23（状态/索引/链接对齐；DL1 归档、旧归档/历史打包后对账）。**先看定位，再看状态，最后按角色选文档。**
+> 2026-11-25（G6 归档；状态/索引/链接对齐）。**先看定位，再看状态，最后按角色选文档。**
 > 定位：eikonal 是**个人工作室**：作者 = 唯一用户 = 唯一维护者，不是对外平台
 > （[architecture.md §1.0](architecture.md) / §1.4）。历史阶段参考
 > [platform-roadmap.md](platform-roadmap.md)（2026-11-07 降级为个人排序）。
@@ -8,8 +8,10 @@
 > [../CHANGELOG.md](../CHANGELOG.md) 维护。
 > 
 > 统一模型口径（已落地，UD1 Stage 0–5）：`.md` / `.eikon` 是同一套 document 模型的
-> mode/codec，块是一等节点、格式只是序列化。见
-> [document-model.md §1.1](document-model.md)、[roadmap.md §3.0](roadmap.md)、[UD1](archive/2026-11-UD1-unified-document.md)。
+> mode/codec，块是一等节点、格式只是序列化。G6（2026-11-25）起 `.md` 分 source /
+> document 两模式：非规范默认 source（文本即真相），canonical 走树文档、规范写回。
+> 见 [document-model.md §1.1](document-model.md)、[roadmap.md §3.0](roadmap.md)、
+> [UD1](archive/2026-11-UD1-unified-document.md)、[G6](archive/2026-11-G6-format-profile.md)。
 > 
 > 主索引只列**当前有效**的文档；完成或过时的计划统一在
 > [archive/](archive/README.md)，更早的历史材料在 [history/](history/README.md)。
@@ -84,10 +86,10 @@
 
 ### 当前任务
 
-**LR1（design，队列已清空）**：Lisp 评价后的 P1–P5 还债计划。ER1 / TD1 / DI1 /
-PB1 / GB1 已归档（2026-11-24/25），PB1 见
-[archive/2026-11-PB1-package-boundary.md](archive/2026-11-PB1-package-boundary.md)，
-GB1 见 [archive/2026-11-GB1-gui-split.md](archive/2026-11-GB1-gui-split.md)。
+无。LR1 队列已清空：ER1 / TD1 / DI1 / PB1 / GB1 与 G6 已归档（2026-11-24/25），
+PB1 见 [archive/2026-11-PB1-package-boundary.md](archive/2026-11-PB1-package-boundary.md)，
+GB1 见 [archive/2026-11-GB1-gui-split.md](archive/2026-11-GB1-gui-split.md)，
+G6 见 [archive/2026-11-G6-format-profile.md](archive/2026-11-G6-format-profile.md)。
 
 **EF1（已归档，2026-11-24）**：`.eikon` v1 —— 真 reader、页头 `requires`、操作符
 白名单、运行时占位；`check-eikon-format` 39 项，见

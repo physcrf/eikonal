@@ -26,7 +26,7 @@
 | G6 | 格式 profile 与 source/document 双模式（Markdown 第一例） | ✅ 2026-11-25 | 已归档；见 [archive/2026-11-G6-format-profile.md](archive/2026-11-G6-format-profile.md) |
 
 **依赖**：G1 → G2a → G2b；G3s 等 Q2-A2 的缓存分类；G3 的规模由 G3s 定；G4 独立；
-G5 等 G1 与 G2a。G6 独立，G6a–G6c 可与任何线并行；G6d 会碰块写路径，排在 G2b 之后
+G5 等 G1 与 G2a。G6 已归档（2026-11-25）。
 更省冲突。
 
 **出口**（这条线做完是什么样）：

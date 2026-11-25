@@ -75,13 +75,13 @@ restart 样板）。
 
 **目标**：GUI 能分块改、分块编译，坐标只有一套入口。
 
-- 141 个组件的 `:serial t` 系统按 feature 拆开（surface / chat / dired / help / eval）。
+- 143 个组件的 `:serial t` 系统按 feature 拆开（surface / chat / dired / help / eval）。
 - `focus-target` 的 kind 分派换 CLOS；四套坐标收进一个 `location` 协议
   （构造、比较、转换、失效），调用点只认它。
 - `register-editor-tools`（620 行）、`document-surface-hit-test`（826 行）
   按“绘制 / 命中 / 命令”切开。
 
-**现状证据**：`eikonal.editor` 一个系统 141 个组件、约 4.2 万行；上面两个长函数/文件；
+**现状证据（GB1 开窗时）**：`eikonal.editor` 一个系统 143 个组件、约 4.2 万行；上面两个长函数/文件；
 index+offset / path / internal / line+column 四套坐标靠人肉换算。
 
 **出口判据**：没有超过 500 行的文件（或设一个只减不增的上限）；坐标转换只出现在

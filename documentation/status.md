@@ -1,7 +1,7 @@
 # 当前状态
 
-> 状态：current；最后核对：2026-11-24（MI2 增量数学输入引擎；MI1 数学输入层；UD2 buffer/tree 形状对偶；
-> 行内对象编辑协议收口、公式 Enter/样式、C-m/C-M、MI1 数学输入与分层表 v28；
+> 状态：current；最后核对：2026-11-25（G6 Markdown source/document 双模式；PB1 包边界与 v32；GB1 GUI 拆分；MI2 增量数学输入引擎；MI1 数学输入层；UD2 buffer/tree 形状对偶；
+> 行内对象编辑协议收口、公式 Enter/样式、C-m/C-M、MI1 数学输入与分层表 v32；
 > 身份 persona 可按会话选/按页面推；门禁分层：`make check` = quick，
 > `make audit-weekly` = full。最后核对是**文档**的日期，不等于门禁运行日期——full 的数字看下一行）。
 > 门禁：2026-11-23 起收缩为 8 条核心审计（`make check` 3 条）；full 报告以本地
@@ -13,7 +13,7 @@
 > 逐日验证记录归档在 [history/2026-11-verification-log.md](history/2026-11-verification-log.md)；
 > 其他文档只写设计与做法，不复制状态表。
 > 代码基线：核心 `v0.8.0`（tag `v0.8.0`）；九个包同为 `v0.8.0`；运行时 API **v15**
-> （`eikonal.api` 分层表 v28）。
+> （`eikonal.api` 分层表 v32）。
 > 近期收口：UD1/WB1（2026-11-05）、DS1/CL1（2026-11-10）、0.3.1/0.4.x 的命令层与 API
 > 收缩；2026-11-22 行内对象协议/GC1、UD2，2026-11-23 MI1 与 0.8.0 发布；
 > 细节见 [CHANGELOG.md](../CHANGELOG.md)、[releases/README.md](releases/README.md) 与
@@ -26,7 +26,7 @@
 
 **0.8.0 已发布**（2026-11-23）：把 11-10 之后的 GUI/公式批次（GC1）、buffer/tree
 存储对偶（UD2）与 TeXmacs 式数学输入（MI1）一起收口；核心与九个包都升到 0.8.0，
-运行时 API 15（分层表 v28）。发布说明见 [releases/0.8.0.md](releases/0.8.0.md)，变更摘要见
+运行时 API 15（分层表 v32）。发布说明见 [releases/0.8.0.md](releases/0.8.0.md)，变更摘要见
 [CHANGELOG.md](../CHANGELOG.md)。
 
 - 版本：核心（含内置主题、`eikonal.typesetting`、`eikonal.utilities.print-items`）
@@ -43,7 +43,7 @@
   structured text 细分 list-item/code-block/quote/link，落地标题升降、列表缩进、块移动、
   代码语言、表格行列/排序、link-open，并修 Markdown 属性编辑/围栏代码的写回。
   `check-presentation` 48 项、`check-structured-presentation` 31 项（均手动）；
-  Markdown 写回测试 49 项；quick/full 均 `CHECK-ALL-OK`。G6 起 `.md` 有
+  Markdown 测试 50 项；quick/full 均 `CHECK-ALL-OK`。G6 起 `.md` 有
   source/document 两种模式（非规范默认 source，canonical 直接 document），
   document 写回走 canonical。CP2b 已补 heading/list-item
   折叠（view-state + layout 跳过 + 光标自动展开 + `C-c TAB`），`check-block-fold` 12 项。
@@ -175,7 +175,7 @@ make workspace                          # 另跑 harness 全量伞（跨仓集�
 | Markdown 包 | ✅ | 树文档 + canonical codec（G6）：document 模式以节点为真相、规范写回；非规范文件按 source 模式打开（文本即真相）；声明 v4 document 能力与 `:markdown` / `:markdown-tree` codec；块/表格按 block box 排版 |
 | Markdown 表格边界 | ✅ | 转义竖线、空单元格、首尾竖线、对齐、序列化转义、结构编辑区间；`check-markdown-table-edges` 42 项 |
 | Markdown 结构编辑 | ✅ | 树 session 直接改节点：任务框 `C-c C-t`、插入块 `C-c C-h/e/q/l`、复制代码块 `C-c C-b`、表格命令见下一行；旧 span 结构命令（bold/italic/标题/列表/引用/围栏/链接）已于 Stage 5 删除 |
-| Markdown 表格结构 | ✅ | 插/删行（`C-c C-i` / `C-c C-k`）、插/删列（`C-c C-j` / `C-c C-m`）、对齐循环（`C-c C-a`）、Tab / Shift-Tab 换格；表头/分隔行/最后一列保护；一次命令一个事务、一次撤销；`check-markdown-rewrite` / `check-markdown-surface` 覆盖 |
+| Markdown 表格结构 | ✅ | 插/删行（`C-c C-i` / `C-c C-k`）、插/删列（`C-c C-j` / `C-c C-m`）、对齐循环（`C-c C-a`）、Tab / Shift-Tab 换格；表头/分隔行/最后一列保护；一次命令一个事务、一次撤销；`check-markdown-canonical` / `check-markdown-modes` 覆盖 |
 | 主编辑区切 surface（F） | ✅ | 有文件或普通命名的 txt/md 经 `show-buffer`/打开文件默认把主窗格换成 document-surface-pane（txt 走 buffer backend、`.md` 走 tree backend），`.eikon` 打开也在主窗格用 tree session；`C-x C-v` 切换、`C-c C-r` 回 line view（回退后 auto 关闭；surface 里 `Esc` 开/收聊天面板，line view 里 `Esc` 回 surface）。光标/选区/滚动迁移、编辑/保存/回 point、M-w/C-y kill ring（`C-y` 保留公式/图片/富文本节点与注解）、C-s/C-r surface 搜索已通；`.eikon` 回 line view 显示只读源码缓冲区，再切回复用同一棵 tree document；IME 的 preedit/候选框定位、非 ASCII/IME 提交字符走 session、txt/md/eikon surface 分窗（每窗独立 session/view state 与撤销归属）、回车/C-k/C-w/C-y/C-x u、C-M-0 关分窗、C-M-1 提升额外 surface、滚动回 line view 等 surface 编辑/窗口状态已接 |
 | 面板统一（G） | ✅ | 主题列表、帮助、包列表默认入口是 read-only document session；聊天 document 视图是可刷新只读 session；主聊天面板的 surface **从第一帧就是**（T8c-3③ 旧自绘窗格连同 2 个实现文件、旧类、frame 槽一起删了，约 2704 行；`check-chat-surface` 现覆盖 100+ 项，以脚本输出为准） |
 | 其他语言包 | ⛔ | 等 Markdown 模板稳定后按同一套加 |
@@ -305,8 +305,9 @@ make workspace                          # 另跑 harness 全量伞（跨仓集�
 
 ### 3.3 包与运行时
 
-- `eikonal.api` 是插件入口，运行时 API **15**；当前 **380** 导出 = stable 140 /
-  experimental 82 / internal 158，另有 **158** 个 `:private` 不导出。`api-manifest.sexp`
+- `eikonal.api` 是插件入口，运行时 API **15**；当前 **80** 导出 = stable 67 /
+  experimental 5 / internal 8，另有 **158** 个 `:private` 不导出；旧的 383 面在
+  `eikonal.editor.api`（GUI/命令/窗口/eval）。`api-manifest.sexp`
   是唯一手写来源，`packages.lisp` 的 `:export` 由它生成，`check-api-surface` 对账；
   规则与版本史见 [api-stability.md](api-stability.md)。九个包清单统一要求 API 13。
   清单 API 版本：markdown/math/image/link/pdf/smex/eikon/latex/ebib 13。
@@ -378,8 +379,9 @@ make workspace                          # 另跑 harness 全量伞（跨仓集�
   编辑面 Q3 已拆到 [editing-roadmap.md](editing-roadmap.md)；G3s 的 CLIM 增量重画
   spike 在 Q2-A2 之后。
 - **不排期**：LSP、严格乱序 undo、HTTP 归档/签名；需要时单独立项。
-- **API 面**：`eikonal.api` 导出 380 个符号（140 / 82 / 158，见
-  [api-stability.md](api-stability.md)），另有 158 个 `:private` 不导出；运行时 API **15**。
+- **API 面**：`eikonal.api` 导出 80 个符号（67 / 5 / 8，见
+  [api-stability.md](api-stability.md)），另有 158 个 `:private` 不导出；旧的 383 面在
+  `eikonal.editor.api`；运行时 API **15**。
 
 ## 5. 相关文档
 

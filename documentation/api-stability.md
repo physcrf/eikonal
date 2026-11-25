@@ -1,10 +1,11 @@
 # eikonal.api 的共享 / 实验 / 内部三层（PB1 后）
 
-> 状态：current；最后核对：2026-11-23（新增 `SESSION-COMMAND-TABLE-OVERRIDE`、
-> `DOCUMENT-RANGE-START`、`CLIPBOARD-PUSH-INLINE-OBJECT` /
-> `CLIPBOARD-CURRENT-INLINE-OBJECTS` 进共享面，`DOCUMENT-EDITOR-COMMAND-TABLE`
+> 状态：current；最后核对：2026-11-25（PB1 后 `eikonal.api` 80 个入口、分层表 v32）。
 > PB1（2026-11-24）：`eikonal.api` 从 380 收到 **80** 个协议/入口；GUI/命令/
 > 窗口/eval 的导出搬到 `eikonal.editor.api`。
+> 上一轮（2026-11-23）：新增 `SESSION-COMMAND-TABLE-OVERRIDE`、`DOCUMENT-RANGE-START`、
+> `CLIPBOARD-PUSH-INLINE-OBJECT` / `CLIPBOARD-CURRENT-INLINE-OBJECTS` 进共享面，
+> `DOCUMENT-EDITOR-COMMAND-TABLE` 进内部面。
 > 权威表是 [code/api/surface.lisp](../code/api/surface.lisp)，审计是
 > [dev/audits/check-api-surface.lisp](../dev/audits/check-api-surface.lisp)。
 > 包作者入口仍是 [extending.md](extending.md)。
@@ -33,7 +34,7 @@
 
 **2026-11-10 的 C1a 开始真删**：`:internal` 只保留有消费者的符号（九个同级包的
 `api:` 引用、`extending.md`，以及当时显式断言的契约名），其余 115 个没有消费者的历史出口移进 **`:private`——只登记、
-不导出**。导出面从 492 收到 380。符号本身仍在镜像里、仍从 home 包导出，所以受影响的
+不导出**。导出面从 492 收到 380（PB1 前；PB1 后为 80 + `eikonal.editor.api`）。符号本身仍在镜像里、仍从 home 包导出，所以受影响的
 只是「能不能从 `eikonal.api` 单冒号读到」。想复查某个名字，问
 `(eikonal.api:api-stability (find-symbol "NAME" :eikonal.api))`：`:PRIVATE` 就是
 不再导出的那一类。
