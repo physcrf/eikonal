@@ -21,7 +21,8 @@
 ;;; MAKE-LOAD-FORM** 给出 —— 那是 CL 标准的「这个对象写下来该用什么形式造回来」机制
 ;;; （`compile-file` 也用同一个方法），所以扩展只要给公式、富文本写一个方法，文件里
 ;;; 就是 `(eikonal.math:make-math-formula (eikonal.math:relation …))` 这个样子：
-;;; **真正的构造函数名（带包名）、真正的参数**。旧页面的 quoted list 只由
+;;; **真正的构造函数名（带包名）、真正的参数**（页头有 `eikonal-use` 时写短名）。
+;;; 旧页面的 quoted list 只由
 ;;; `eikonal.eikon:migrate-eikon-file` 显式迁移，读路径不再隐式解析。
 ;;; 没写过方法的类写不出去，报错时说得出是哪一个类。
 ;;;
