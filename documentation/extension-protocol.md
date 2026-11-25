@@ -292,8 +292,8 @@ provider；所以它们走包协议，不走对象扩展协议。下面说的「
 `markdown-*` 由各自插件加载时定义：
 
 ```lisp
-(api:defface formula '((t (:foreground "#4778ff")))
-  "公式对象的编辑光标与默认 ink。")
+(api:defface formula '((t (:foreground "#4778ff" :background "#f4f7ff")))
+  "公式对象的编辑光标、聚焦底色与默认 ink。")
 
 (api:defface markdown-heading '((t (:inherit heading)))
   "Markdown 标题行。")

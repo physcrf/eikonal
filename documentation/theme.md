@@ -177,7 +177,7 @@ face 的 defface 默认规格
 | 弱提示/状态行 | `shadow` | `ai-status-bar` 与聊天状态行 |
 | Markdown 行级样式 | `markdown-*` | `document-surface-layout`（`:markdown-code-inline` 等）；markdown 包按属性取脸名 |
 | Markdown 行内标记 | `markdown-strong` / `-emphasis` / `-code-inline` / `-link` | `eikonal.markdown` 定义；decoration 的 `:face` |
-| 公式结构光标 | `formula` | `eikonal.math` 定义，`formula-editor-ink` 消费 |
+| 公式聚焦底色/结构光标 | `formula` | `eikonal.math` 定义，`formula-focus-background-ink` / `formula-editor-ink` 消费 |
 | 窗格底色/默认前景 | `default` | `apply-theme-to-frame` |
 | 聊天选区 | `region` | `chat-transcript-selection-ink` |
 | 聊天用户气泡 | `chat-user` | `chat-user-message-fill-ink` |
