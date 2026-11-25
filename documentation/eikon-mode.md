@@ -53,8 +53,10 @@ mode / capabilities / view。
 
 > **2026-11-25 MC1**：公式已从 quoted list 改成构造器 + `math-*` 语义节点
 > （MC1a/MC1b），页面 import 已落地（MC1d）；`big` 是算符原子、上下限走
-> `sub`/`sup`，积分体是 `seq` 里的兄弟。旧页面仍可按需加载 legacy 导入器读取，
-> 保存时写成构造器形式。见 [tasks/MC1-math-constructors.md](tasks/MC1-math-constructors.md)。
+> `sub`/`sup`，积分体是 `seq` 里的兄弟。**旧 quoted-list 页面不再隐式解析**：
+> `make-math-formula` 默认只收节点，直接打开旧公式页会得到占位（页面只读）；
+> 用 `eikonal.eikon:migrate-eikon-file` 一次性迁移成构造器形式。见
+> [tasks/MC1-math-constructors.md](tasks/MC1-math-constructors.md)。
 
 - 读：真 CL reader 逐形式读（缺包时按需建空壳、读完即删）→ 白名单解释
   `eval-page-form`；未登记操作符不执行，参数也不求值；有 `eikonal-use` 时正文在
@@ -64,8 +66,11 @@ mode / capabilities / view。
 - 写：节点 → 页面元素 → 可运行形式；页头 `eikonal-requires` 从内容推导，
   遇到未登记操作符在写盘时报错；对象用标准 `make-load-form`；
 - 块：`:block` 页面元素，block kind/children/attrs 在节点上；
+- 旧公式迁移：`(eikonal.eikon:migrate-eikon-file input output)` 读入时临时打开
+  legacy 导入器，写出构造器形式；`eikonal.math:import-legacy-formula-node` 是
+  公式级的同一入口。读路径本身不加载 legacy；
 - 版本：只认 `eikonal-version: 1`；没有页头、缺 `eikonal-requires` 或版本不是 1 都拒绝。
-  不保留更早的 v1/v2/v3 分支，也没有迁移命令；
+  不保留更早的 v1/v2/v3 分支；
 - 只读：`;;; eikonal-read-only: t` 进 session 的只读门；页面里出现占位时也默认只读；
 - 原子写：同目录临时文件 + rename，保留权限位与符号链接；写失败旧文件不动。
 

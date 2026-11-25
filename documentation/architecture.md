@@ -296,8 +296,9 @@ kind 由对应包在加载时登记。
 内容推导 `requires`。页面从 document 的节点 + 注解序列化，纯文本是退化 document；
 旧 `.eik` 后缀已退役（2026-11-14），按普通纯文本打开。
 
-> **2026-11-25 MC1**：示例里的 `'(= x 1)` 是旧 quoted-list 写法，仍可由按需加载的
-> legacy 导入器读入；新写回是构造器 + `math-*` 语义节点：
+> **2026-11-25 MC1**：示例里的 `'(= x 1)` 是旧 quoted-list 写法，现在只能通过
+> `eikonal.eikon:migrate-eikon-file` / `eikonal.math:import-legacy-formula-node`
+> 显式迁移，读路径不隐式加载 legacy。新写回是构造器 + `math-*` 语义节点：
 >
 > ```lisp
 > (eikonal.math:make-math-formula

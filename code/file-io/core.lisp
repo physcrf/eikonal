@@ -13,14 +13,17 @@
 ;;;   (eikonal.base:document
 ;;;     "第一行"
 ;;;     :line
-;;;     (eikonal.math:make-math-formula '(= x 1)))
+;;;     (eikonal.math:make-math-formula
+;;;      (eikonal.math:relation :equal (eikonal.math:var "x") 1)))
 ;;;
 ;;; 元素有四类：字符串（文本）、`:LINE`（换行）、块页面元素 `(:block :kind …)`（v2 起）、
 ;;; 对象。对象的写法由**它的类的
 ;;; MAKE-LOAD-FORM** 给出 —— 那是 CL 标准的「这个对象写下来该用什么形式造回来」机制
 ;;; （`compile-file` 也用同一个方法），所以扩展只要给公式、富文本写一个方法，文件里
-;;; 就是 `(eikonal.math:make-math-formula '(= x 1))` 这个样子：**真正的构造函数名
-;;; （带包名）、真正的参数**。没写过方法的类写不出去，报错时说得出是哪一个类。
+;;; 就是 `(eikonal.math:make-math-formula (eikonal.math:relation …))` 这个样子：
+;;; **真正的构造函数名（带包名）、真正的参数**。旧页面的 quoted list 只由
+;;; `eikonal.eikon:migrate-eikon-file` 显式迁移，读路径不再隐式解析。
+;;; 没写过方法的类写不出去，报错时说得出是哪一个类。
 ;;;
 ;;; **这是可执行文件。** 读的一侧就是求值（LOAD-DOCUMENT-FROM-STREAM 读一个形式、
 ;;; 求值一个形式，与 LOAD 一样把 `*PACKAGE*` 绑在 CL-USER 上，返回**最后一个**形式的

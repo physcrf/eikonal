@@ -98,7 +98,7 @@ PAGE 可以是缓冲区，也可以是 `.md` / `.eikon` 的 tree document。
 
 纯文本给原文；含对象时给 `.eikon` 的可运行形式（带包名的真构造函数 + 真参数），
 与存盘用的是同一个 DOCUMENT-FORM —— 模型因此看得到 `(make-rich-text "bold" :ink …)`
-或 `(make-math-formula '(= x 1))`，而不是 `#<FORMULA …>`。
+或 `(make-math-formula (relation :equal (var "x") 1))`，而不是 `#<FORMULA …>`。
 "
   (if (buffer-object-bearing-p buffer)
       (with-output-to-string (out)

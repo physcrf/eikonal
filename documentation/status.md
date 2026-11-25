@@ -234,11 +234,13 @@ make workspace                          # 另跑 harness 全量伞（跨仓集�
   Q1-C2 已把派生缓冲区的原生写收成 `code/base/derived-buffer.lisp` 的显式 API。
 - 公式的真相已经是 `formula-tree`/`math-*` 语义节点：构造器负责校验，排版按类
   分派到 `typeset-node`，`big` 是算符原子（无 body，上下限走 `sub`/`sup`）；
-  `form-spec`/`math-noads` head 分派已从主路径删除。旧 `.eikon` 的 quoted list
-  由按需加载的 `eikonal.math/legacy` 单向导入，保存时写成构造器形式。页面可以
-  用 `;;; eikonal-use:` 做受控 import 省略前缀（冲突报 `page-import-conflict`）。
-  仍剩 MC1c：结构编辑/输入引擎还在用 `formula-expression` 的派生旧 list 视图；
-  见 [tasks/MC1-math-constructors.md](tasks/MC1-math-constructors.md) §11。
+  `form-spec`/`math-noads` head 分派已从主路径删除。`make-math-formula` 默认
+  只收节点；旧 `.eikon` 的 quoted list 只通过 `eikonal.eikon:migrate-eikon-file`
+  / `eikonal.math:import-legacy-formula-node` 显式迁移（legacy system 按需加载，
+  读路径不加载）。页面可以用 `;;; eikonal-use:` 做受控 import 省略前缀（冲突报
+  `page-import-conflict`）。残债 MC1c：结构编辑/输入引擎还在用
+  `formula-expression` 的派生旧 list 视图；见
+  [tasks/MC1-math-constructors.md](tasks/MC1-math-constructors.md) §11。
 - 公式节点写路径的设计见 [formula-nodes.md](formula-nodes.md)（K1a–K1d）。已落地：
   K1a（只读 `formula-node` 树、文本位置 ↔ 子式路径）、K1b-1（节点替换原语）、
   K1b-2a/2b（`with-formula-edit` 曾以换节点提交；2026-11-24 起统一原地
