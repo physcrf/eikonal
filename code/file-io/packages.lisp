@@ -1,6 +1,8 @@
 ;;; EIKONAL.FILE-IO：格式注册表、页面读取、写盘与 tree document（PB1 Phase C）。
 (cl:defpackage #:eikonal.file-io
   (:use #:common-lisp)
+  (:import-from #:eikonal.document
+                #:document-pathname)
   (:local-nicknames
    (#:doc #:eikonal.document))
   (:import-from #:eikonal.mode

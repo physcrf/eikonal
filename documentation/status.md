@@ -285,9 +285,11 @@ make workspace                          # 另跑 harness 全量伞（跨仓集�
   内编辑通过「重建块 → 替换顶层节点」实现，块里的 `:PRESENTATION` 注解（`.eikon` 富文本）
   和插入节点的 attrs/行内对象不会保留；表格跨格编辑还会留下空 `text-run`。修复要动
   document 写路径与撤销语义，单独排期。
-- **页面身份的剩余 buffer-only 入口**：`editor-buffers` / `editor-read` /
-  `platform-selection` 的 `:buffer` 仍只认 buffer，tree 页面不会出现在 AI 的 buffer
-  列表里；聊天正文、M-x 保存、`C-x C-q`、平台 root/条件已改走 session。
+- **页面身份（2026-11-26 更新）**：`editor-buffers` 现在把打开的 tree 页面（按
+  session 去重）和缓冲区列在一起，`editor-read` 也能按路径/当前页读取 tree 页面
+  （`SESSION-SERIALIZE`）；顺手修了 `DOCUMENT-PATHNAME` 泛型分属两个包、导致
+  tree 页面 `SESSION-PATHNAME` 恒为 NIL 的 bug。剩余：`platform-selection` 的
+  `:buffer` 仍只认 buffer。审计 `dev/audits/check-page-bridge` 6 项。
 
 ### 3.2 聊天
 

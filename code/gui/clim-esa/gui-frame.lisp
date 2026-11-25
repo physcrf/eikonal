@@ -100,18 +100,38 @@ Both keep buffer/frame state on FRAME's thread.
                    (editor-call-on-frame
                     frame
                     (lambda ()
-                      (mapcar (lambda (buffer)
-                                (editor-buffer-description buffer frame))
-                              (remove (frame-chat-input-buffer frame)
-                                      (frame:buffers frame))))))
+                      ;; 缓冲区 + 打开的 tree 页面：模型不能只看见 buffer 列表
+                      ;; 而看不见当前编辑的 `.md`/`.eikon` 页面。
+                      (append
+                       (mapcar (lambda (buffer)
+                                 (editor-buffer-description buffer frame))
+                               (remove (frame-chat-input-buffer frame)
+                                       (frame:buffers frame)))
+                       (loop for session in (frame-page-sessions frame)
+                             for document = (base:session-document session)
+                             unless (typep document 'base:buffer)
+                               collect (editor-session-description session))))))
    :read-buffer (lambda (designator)
                   (editor-call-on-frame
                    frame
                    (lambda ()
                      (let ((buffer (editor-buffer-by-designator designator frame)))
-                       (when buffer
-                         (append (editor-buffer-description buffer frame)
-                                 (list :text (buffer-ai-text buffer))))))))
+                       (cond
+                         (buffer
+                          (append (editor-buffer-description buffer frame)
+                                  (list :text (buffer-ai-text buffer))))
+                         (t
+                          ;; tree 页面：按路径/当前页找 session，序列化它的正文。
+                          (let ((session (editor-page-session-by-designator
+                                          designator frame)))
+                            (when (and session
+                                       (not (eq :buffer
+                                                (base:session-backend session))))
+                              (append (editor-session-description session)
+                                      (list :text
+                                            (or (with-noted-errors ()
+                                                  (base:session-serialize session))
+                                                "")))))))))))
    :current-buffer (lambda ()
                      (editor-call-on-frame
                       frame

@@ -174,7 +174,11 @@ warning、值忽略，旧扩展加载时不硬崩；下一个小版本再删。�
 落盘快照。`.eikon` 的 EIKON-DOCUMENT 是它的子类；核心不引用具体子类。"))
 
 (defmethod document-pathname ((document tree-document))
-  "树文档答它自己的 PATH（`.md` / `.eikon` 页面文件）；临时页面 NIL。"
+  "树文档答它自己的 PATH（`.md` / `.eikon` 页面文件）；临时页面 NIL。
+
+**必须特化 EIKONAL.DOCUMENT 的泛型**：以前写成本包内的 `DOCUMENT-PATHNAME`，于是
+`SESSION-PATHNAME`（base 包）永远拿不到 tree 页面的路径，`EDITOR-PAGE-DESCRIPTION`
+的 PATH 对 `.md`/`.eikon` 全是 NIL。"
   (tree-document-path document))
 
 (defun make-tree-document (&key nodes annotations path read-only format)

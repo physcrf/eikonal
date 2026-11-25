@@ -11,6 +11,11 @@
                 #:buffer-file-write-time
                 #:buffer-file-saved-p)
 
+  ;; 页面路径只有一个泛型：tree document 的实现在 eikonal.file-io，缓冲区实现
+  ;; 在 base；两边特化同一个 EIKONAL.DOCUMENT:DOCUMENT-PATHNAME。
+  (:import-from #:eikonal.document
+                #:document-pathname)
+
   (:local-nicknames
    (#:edit               #:eikonal.text.editing)
    (#:info               #:eikonal.esclados.info-pane)

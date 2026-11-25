@@ -100,6 +100,13 @@ sbcl --non-interactive --load dev/audits/check-command-argument-types.lisp
 sbcl --non-interactive --load dev/audits/check-block-arguments.lisp
 ```
 
+- `check-page-bridge`（页面身份）：tree 页面的 session 描述（kind/path/name/
+  format）与序列化，确认 agent 的页面列表/读取面不再只认 buffer。手动跑：
+
+```sh
+sbcl --non-interactive --load dev/audits/check-page-bridge.lisp
+```
+
 - `check-documentation-coverage`（Q3-G4）：命令 / 模式 / face / object kind / 文档格式
   的文档槽覆盖率，任何一类缺说明就红。手动跑：
 

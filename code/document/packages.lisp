@@ -75,6 +75,7 @@
    #:document-node-count
    #:document-parse
    #:document-serialize
+   #:document-pathname
    #:document-node-at
    #:document-nodes
    #:document-character-count

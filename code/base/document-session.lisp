@@ -284,12 +284,7 @@ CAPABILITY 是 `:DOCUMENT.READ-ONLY`，其余是操作或节点真正需要的�
 ;;; 由调用方决定回落 —— 这里不编一个路径出来。
 ;;; ---------------------------------------------------------------------------
 
-(defgeneric document-pathname (document)
-  (:documentation
-   "DOCUMENT 背后的文件/目录路径；没有路径（builder 页面、没落过盘的缓冲区）答 NIL。")
-  (:method ((document t)) nil))
-
-(defmethod document-pathname ((document buffer))
+(defmethod doc:document-pathname ((document buffer))
   "缓冲区答它的 FILEPATH：目录标签页也是目录路径（不是「没有文件」）。"
   (buffer-filepath document))
 
@@ -305,4 +300,4 @@ CAPABILITY 是 `:DOCUMENT.READ-ONLY`，其余是操作或节点真正需要的�
   (:documentation
    "SESSION 背后的文件/目录路径；等价于对它的 document 问 DOCUMENT-PATHNAME。")
   (:method ((session document-session))
-    (document-pathname (session-document session))))
+    (doc:document-pathname (session-document session))))

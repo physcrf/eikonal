@@ -17,6 +17,11 @@
 protocol.  TEXT-BUFFER is one of these; a read-only projection may answer only
 the read half without being a DOCUMENT."))
 
+(defgeneric document-pathname (document)
+  (:documentation
+   "DOCUMENT 背后的文件/目录路径；没有路径（builder 页面、没落过盘的缓冲区）答 NIL。")
+  (:method ((document t)) nil))
+
 (defgeneric document-parse (source mode)
   (:documentation "Parse SOURCE according to MODE, answering a document.")
   (:method ((source string) (mode t))
