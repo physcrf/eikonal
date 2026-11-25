@@ -17,8 +17,8 @@
 
 ## 0. 一句话
 
-\*\*document 是一个连续的 Lisp 节点序列，GUI 只是按规则把它投影出来，命令按规则修改
-这些节点。\*\* 文本、富文本、图片、公式、链接都是节点；语言支持、对象类型和上层功能以
+**document 是一个连续的 Lisp 节点序列，GUI 只是按规则把它投影出来，命令按规则修改
+这些节点。** 文本、富文本、图片、公式、链接都是节点；语言支持、对象类型和上层功能以
 包的形式接入，核心保持语言中立。
 
 ## 1. 目标与边界
@@ -99,8 +99,8 @@ agent 侧的自省规划见 eikonal.harness 的 `docs/platform-introspection-pla
 
 ### 1.4 开发模型：作者 = 唯一用户 = 唯一维护者
 
-\*\*eikonal 只有一个作者、一个用户、一个维护者；这是项目的最终定位，不是「暂时没有
-社区」的过渡状态。\*\* 下面这些取舍都由它推出；要改变它，先改这一节，再改代码。
+**eikonal 只有一个作者、一个用户、一个维护者；这是项目的最终定位，不是「暂时没有
+社区」的过渡状态。** 下面这些取舍都由它推出；要改变它，先改这一节，再改代码。
 项目的成功标准是作者自己的日常使用与可维护性，不是用户数、star 数或第三方包数量。
 
 - **不为第三方兼容性付费。** `eikonal.api` 是九个同级包与作者自己的共享边界，不是对外承诺。
@@ -275,8 +275,10 @@ kind 由对应包在加载时登记。
 在目标上，同一套 document 模型的多种序列化由后缀/mode 分派：
 
 - **纯文本**（UTF-8）：退化 document（text-run + line-break），写出去就是正文本身。
-- **Markdown**：`markdown-mode` 的 codec；树文档 + raw span，未编辑区域逐字节保留
-  （[UD1](archive/2026-11-UD1-unified-document.md)）。
+- **Markdown**：`markdown-mode` 的 codec；G6 起分 source / document 两种模式：
+  非规范文件默认 source（文本缓冲区，字节无损），canonical 文件走树文档并规范写回
+  （[UD1](archive/2026-11-UD1-unified-document.md)、
+  [G6](archive/2026-11-G6-format-profile.md)）。
 - **文档页面**：`.eikon`（v1，EF1）。一个页面是带页头的 Lisp 形式：
 
 ```lisp

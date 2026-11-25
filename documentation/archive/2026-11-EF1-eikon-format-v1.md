@@ -159,8 +159,8 @@
   `kind` / `display`。
 - 新包 `eikonal.page`：定义在 `code/base/packages.lisp`，组件放在 `eikonal.base`
   系统内，不新建 ASDF 系统（避免与 base 的 conditions 成环）。header / registry /
-  checker / `eval-page-form` / 诊断都从这里导出，\*\*不再往 `eikonal.base` 的 415 个
-  导出里加东西\*\*。
+  checker / `eval-page-form` / 诊断都从这里导出，**不再往 `eikonal.base` 的 415 个
+  导出里加东西**。
 - 显示层：`code/gui/clim-esa/base/inline-object.lisp` 加 `draw-inline-object` 方法
   （`?` / 源码 / 代码块），`help`/`describe` 加一条说明；`document-object-plain-text`
   返回 `source`。

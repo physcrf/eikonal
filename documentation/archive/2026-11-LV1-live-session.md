@@ -30,8 +30,8 @@
 | 没有 grant 的存储、撤销或状态显示 | 全仓 grep 无 `live-grant` 一类入口 |
 
 链条是：gate 返回 `:ask` → tools 层的 approval 服务派发 `approval/request` → eikonal 的
-answerer 问界面 → 折回 `:allowed-once` → 执行。grant 最自然的落点是 \*\*gate 与 answerer
-之间的 eikonal 侧\*\*，不动 harness 的封闭词表。
+answerer 问界面 → 折回 `:allowed-once` → 执行。grant 最自然的落点是 **gate 与 answerer
+之间的 eikonal 侧**，不动 harness 的封闭词表。
 
 ## 2. 目标 / 非目标
 

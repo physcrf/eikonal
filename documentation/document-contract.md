@@ -123,8 +123,8 @@ object-edit；换节点只保留给 presentation replace / `formula-replace-in-d
 
 只有一种存储语义（document 节点树），两个落地类型：
 
-- `text-document` / `text-buffer`：行级节点 + 增量 line-start 索引；\*\*位置可以落在
-  text-run 内部\*\*（光标就在那里），行内位置翻译成行编辑；纯文本写出按行补换行。
+- `text-document` / `text-buffer`：行级节点 + 增量 line-start 索引；**位置可以落在
+  text-run 内部**（光标就在那里），行内位置翻译成行编辑；纯文本写出按行补换行。
 - `simple-document` / tree document：块与行内对象都是节点；`.md` / `.eikon` 用它。
   位置可以落在 `text-run` 内部（与 text-buffer 同一份契约）：编辑层把 run 拆成
   prefix/suffix 再替换，并按 run 内规则重映射注解（见 `simple-document-edit.lisp` 的
@@ -223,8 +223,9 @@ cluffer、stealth-mixin、adapter 的 block 拒绝与两处 raw 写白名单。
 **代价与风险。** `text-editing` 的 point/site 适配要重写（6,742 行；`edit:point`
 66 处、`move-cursor-to-line` 58 行）；按行命令（C-a/C-e/↑/↓/isearch）要改用 document
 位置 + 视觉行映射，软换行边界不能破；buffer 语义（read-only / modified /
-file-format / 懒布局 / properties / 文件名元数据）要逐项迁移；Markdown 源码保真仍由
-codec raw span 承担，不能指望换存储顺手解决；100k 行的大文本性能与内存要过
+file-format / 懒布局 / properties / 文件名元数据）要逐项迁移；Markdown 源码保真
+在 G6 前由 codec raw span 承担，G6 起改由 source 模式承担，document 模式只保证
+canonical 语义，不能指望换存储顺手解决；100k 行的大文本性能与内存要过
 DS1 §5 的门槛。P0 已量到：cluffer 100k 行打开 3.74s、isearch 3.26s 且默认 1GB 堆
 直接耗尽——这两项是 D 必须改善或至少不劣化的硬点。
 

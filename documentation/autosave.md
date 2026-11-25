@@ -19,7 +19,8 @@
 
 - **`:text` 缓冲区**：普通文本文件；快照存 `BUFFER-TEXT`。
 - **`:document` 树文档**：`.md` 树文档、`.eikon` 页面；快照走 mode 的
-  `MODE-SERIALIZE-DOCUMENT`，保住 Markdown raw span 与页面对象。树文档是
+  `MODE-SERIALIZE-DOCUMENT`，保住 Markdown canonical 内容与页面对象（source
+  模式直接存文本）。树文档是
   document session（不是 `FRAME:BUFFERS` 里的缓冲区），所以 `AUTOSAVE-NOW` 同时
   遍历主 surface / 额外分窗的 session。
 

@@ -157,7 +157,7 @@ make workspace                          # 另跑 harness 全量伞（跨仓集�
 | 公式直接编辑 | 🟡 | 空公式插入、Tab 字母变体/空槽、子式/字节级键入与退格、常用结构（分式/上下标/根式/矩阵/求和等）、结构选区与 copy/cut/paste、前缀补全与模板菜单已落地；公式键收在 `formula-editor-table`（2026-11-23），公式外不再占 Tab/M-f。MI2（2026-11-24）把交互输入改成逐键增量结构编辑：运算符只包正确的左操作数，空槽填括号，连续键入一条 undo，退格不写 TEXT；新增 44 项中间态审计。完整清单、限制与命令见 [formula-nodes.md](formula-nodes.md) §3。补全浮层/图形菜单未做 |
 | 公式撤销 | ✅ | `document-undo`/`redo` 优先（连续键入按命令事务合并）；公式自己的栈只在没有 session 的回落路径里有效，不是第二条并行历史 |
 | 公式编辑事务 | 🟡 | surface 上打字和结构命令现在都走**原地 object-edit**（document undo；连续键入按 `:key` 合并成一步，段落缓存按节点/对象编辑指纹只重排被改对象的段）；没有 session 的预览/测试保留本地 undo 栈作为回落。presentation replace / `formula-replace-in-document` 仍可换节点。pane layout 仍每键重建，但段落缓存按节点失效（500 段含公式 headless 热排约 0.6ms/键）；提交粒度尚未完全收口 |
-| 统一 document 模型 | ✅ | 顶层与块级都已收口（[UD1](archive/2026-11-UD1-unified-document.md) Stage 0–5，2026-11-05）：`document-position` = 路径 + 偏移，块/单元格可寻址；`.md` 默认树文档 + raw span 最小重写（未编辑区域逐字节保留）；聊天代码/表格是 block 节点，不再按属性反推；块/单元格可编辑、可撤销。残余：真实窗口的视觉基线（`visual-baseline` 的 12 张已随 chip 改动重建，2026-11-06） |
+| 统一 document 模型 | ✅ | 顶层与块级都已收口（[UD1](archive/2026-11-UD1-unified-document.md) Stage 0–5，2026-11-05）：`document-position` = 路径 + 偏移，块/单元格可寻址；`.md` 有 source/document 两种模式：非规范文件默认 source（文本缓冲区，字节无损），canonical 文件直接 tree document，document 模式规范写回；聊天代码/表格是 block 节点，不再按属性反推；块/单元格可编辑、可撤销。残余：真实窗口的视觉基线（`visual-baseline` 的 12 张已随 chip 改动重建，2026-11-06） |
 | document 节点布局 | ✅ | `eikonal.typesetting` + `document-surface-pane`：盒/行/块、光标、选区、滚动、布局缓存、对象命中；样式按 annotation span 生效；txt/md/eik 默认主编辑区走 surface，line view 可一键回退 |
 | mode document 能力 / session | ✅ | Phase A–F 已接入：能力/操作白名单、`session-edit`、`document-surface-pane`、`text-mode`、`eikon-mode`/tree backend、Markdown 树 session 命令、主编辑区 surface；line view 保留 fallback |
 | `eikon-mode` / `.eikon` | ✅ | `eikonal.eikon` 包提供 `.eikon` v1 页面（EF1：真 reader + 页头 + 白名单 + 占位）与 `eikon-mode`；与 `.md` 目标同一套 document 模型（各自一棵树；页面是 codec），公式/图片/链接/嵌入文档对象往返，块、只读 header、主窗格 tree surface、line view 回退；未登记/缺 provider 的构造落 `placeholder-object`；旧 `.eik` 后缀已退役 |
@@ -172,7 +172,7 @@ make workspace                          # 另跑 harness 全量伞（跨仓集�
 | 包加载/卸载 | ✅ | 加载先递归 `:requires`（eikon → link/math/image、latex → ebib）；卸载有已加载依赖者时拒绝，需 `:force`；推荐包集 + `M-x install-recommended-packages` |
 | 包运行时 API 边界 | ✅ | 九个可安装包（markdown / math / image / link / smex / eikon / pdf / ebib / latex）都以 `eikonal.api` 为入口，另按需依赖 CLIM / rich-text / 彼此的公开系统；rich-text 已入核，直接依赖 editor.base / clim |
 | 包运行时 Phase 2 | ✅ | 钩子归属、禁用状态持久化、命令/键绑定清理（按清单命令） |
-| Markdown 包 | ✅ | 树文档 + 源保真 codec（UD1）：块节点带 raw span，未编辑区域逐字节保留、编辑只重写被碰块；声明 v4 document 能力与 `:markdown` / `:markdown-tree` codec；块/表格按 block box 排版 |
+| Markdown 包 | ✅ | 树文档 + canonical codec（G6）：document 模式以节点为真相、规范写回；非规范文件按 source 模式打开（文本即真相）；声明 v4 document 能力与 `:markdown` / `:markdown-tree` codec；块/表格按 block box 排版 |
 | Markdown 表格边界 | ✅ | 转义竖线、空单元格、首尾竖线、对齐、序列化转义、结构编辑区间；`check-markdown-table-edges` 42 项 |
 | Markdown 结构编辑 | ✅ | 树 session 直接改节点：任务框 `C-c C-t`、插入块 `C-c C-h/e/q/l`、复制代码块 `C-c C-b`、表格命令见下一行；旧 span 结构命令（bold/italic/标题/列表/引用/围栏/链接）已于 Stage 5 删除 |
 | Markdown 表格结构 | ✅ | 插/删行（`C-c C-i` / `C-c C-k`）、插/删列（`C-c C-j` / `C-c C-m`）、对齐循环（`C-c C-a`）、Tab / Shift-Tab 换格；表头/分隔行/最后一列保护；一次命令一个事务、一次撤销；`check-markdown-rewrite` / `check-markdown-surface` 覆盖 |
@@ -190,7 +190,7 @@ make workspace                          # 另跑 harness 全量伞（跨仓集�
 
 - **DS1 / WB1 / UD1 已收口（2026-11-05～10）**：document 节点树是唯一存储；词边界
   `next-word-boundary` 统一 C-左/右、C-S-左/右、`M-@`、`M-d`/`M-BS`（中文按字、
-  emoji 不拆簇）；`.md` / `.eikon` 同一套 document 模型 + raw span 源保真。收口记录见
+  emoji 不拆簇）；`.md` / `.eikon` 同一套 document 模型；G6 起 `.md` 的字节保真由 source 模式承担，document 模式规范写回。收口记录见
   [history/2026-11-completed-work.md](history/2026-11-completed-work.md) 与三份 archive 文档。
   残余：树文档 IME/搜索已有单测；视觉基线随 chip 重建；C2 的两条预算
   （1MB 单行 \~100ms/+7MB、20k 行 C-右 \~7ms/+5MB）在 `check-perf-budget`。

@@ -81,7 +81,8 @@
   transaction/undo、document session/surface；
 - ✅ 位置 = 路径 + 偏移，块/单元格可寻址；layout 盒、caret、hit-test、选区、注解、
   undo 都走同一套路径（`check-document-paths`）；
-- ✅ `.md` 默认树文档：块节点带 raw span，未编辑区域逐字节保留，编辑只重写被碰块；
+- ✅ `.md` 有 source / document 两种模式（G6）：非规范默认 source（文本即真相），
+  canonical 走树文档、规范写回；
   `markdown-document` 只剩渲染投影，不再是第二份真相；
 - ✅ 聊天代码/表格是 block 节点，不再摊平后按 `:code-block` / `:table-row` 反推；
 - ✅ 块/单元格渲染统一（block box + cell box + `paint-block-frame`），代码块/表格可编辑。
@@ -95,7 +96,7 @@
 | :--- | :--- | :--- |
 | M0 | 顶层节点/事务/表面协议 | ✅ 已达成 |
 | M1 | 路径位置协议（合成块可寻址） | ✅ UD1 Stage 1 |
-| M2 | Markdown 源保真树 + codec | ✅ UD1 Stage 2 |
+| M2 | Markdown 树文档 + codec（G6 起 canonical 写回） | ✅ UD1 Stage 2 / G6 |
 | M3 | 块/单元格渲染统一 | ✅ UD1 Stage 3 |
 | M4 | 可编辑代码块/表格 | ✅ UD1 Stage 4 |
 | M5 | 删除双真相与旧路径 | ✅ UD1 Stage 5 |
@@ -107,16 +108,17 @@
 | 场景 | 内容真相 | document 的角色 | 保存 |
 | :--- | :--- | :--- | :--- |
 | `.txt` | 退化 document（text-run + line-break） | 纯文本 codec | 纯文本 |
-| `.md` | 同一套 document 模型（树文档） | Markdown codec；未编辑节点带 raw span，编辑只改被碰的 span | Markdown 源码，未改区域逐字保留 |
+| `.md` | canonical 文件：树文档；非规范文件：文本缓冲区 | source 模式文本即真相；document 模式 Markdown codec，规范写回 | source 原字节；document canonical Markdown |
 | `.eikon` | 同一套 document 模型（各自一棵树） | 页面 codec；节点/块/对象 | `.eikon` 页面（v1） |
 | 只读面板 | builder / 会话 document | 直接 document | 不保存 |
 
-**Markdown 为什么是"无损 codec"而不是"源码真相"**：`.md` 的 round-trip 要求高，
-表格、HTML、引用式链接等不可能全部结构化。目标模型仍是同一套 document 模型；Markdown
-codec 为每个块/单元格保留 source span 和 raw，未编辑节点逐字输出，编辑只补丁被碰的
-span，不认识的语法落 `:raw`。这不是把 buffer 文本当第二份真相，也不是另一套文档模型。
-UD1 Stage 2 起 buffer + blocks 双真相已删除；当前实现就是树文档 + raw span codec
-（[UD1](archive/2026-11-UD1-unified-document.md)）。
+**Markdown 的两种保真**：`.md` 的 round-trip 要求高，表格、HTML、引用式链接等
+不可能全部结构化。G6（2026-11-25）起：非规范文件默认按 source 模式打开（文本即
+真相，字节无损）；canonical 文件走 document 模式，以节点为真相、规范写回，不认识
+的语法按 `:preserve` 保留。UD1 Stage 2 起 buffer + blocks 双真相已删除；G6 起最小
+重写/raw span 机制退役，`document` 模式只保证 canonical 语义
+（[UD1](archive/2026-11-UD1-unified-document.md)、
+[G6](archive/2026-11-G6-format-profile.md)）。
 
 **已落地：`.eikon` 与 `.md` 是同一套模型的两种 codec**：`.eikon` 是 eikonal 自己的页面格式，
 本来就允许对象、块和注解；打开时构造 document，保存时序列化。它和 `.md` 的差异是
@@ -160,11 +162,10 @@ mode 的能力是**允许集合**，不是 UI 提示：`session-edit` 在执行�
 **注意**：`text-mode` 不是"fundamental 视图换个名字"。它必须真的拒绝 inline object、
 block、结构命令；打开含对象的文件时给显式诊断，不静默降级。
 
-**规划（2026-11-24，G6）**：Markdown 将拆成 source / document 两个 major mode
+**已完成（2026-11-25，G6）**：Markdown 已拆成 source / document 两个 major mode
 （`markdown-source-mode` / `markdown-document-mode`）：source 文本即真相、字节无损；
-document 以模型为真相、规范写回，raw span 退役；默认按 canonical 检测选择，非规范文件
-留在 source。设计与分片见 [editing-roadmap.md](editing-roadmap.md) G6；\*\*落地前上表的
-source span 仍是现状\*\*。
+document 以模型为真相、规范写回；默认按 canonical 检测选择，非规范文件留在 source。
+见 [archive/2026-11-G6-format-profile.md](archive/2026-11-G6-format-profile.md)。
 
 ### 4.3 Mode API
 

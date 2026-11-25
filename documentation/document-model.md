@@ -10,7 +10,8 @@
 > 
 > 2026-11-05：统一模型的口径收紧——`.md` / `.eikon` / 聊天 / 编辑区是同一套 document
 > 模型的实例与投影；格式是 codec，mode 只决定能力/命令/视图。块是一等节点、位置目标是路径、
-> Markdown 的源码保真是 codec 的 raw span。UD1 Stage 0–5 已收口（2026-11-05），见
+> Markdown 的源码保真在 UD1 时由 codec 的 raw span 承担；G6（2026-11-25）起改为
+> source/document 双模式（非规范默认 source，document 规范写回）。UD1 Stage 0–5 已收口（2026-11-05），见
 > [UD1](archive/2026-11-UD1-unified-document.md)。
 > 
 > 2026-10-25。**Phase 0–5 已实现**；编辑区布局按 document 节点，软换行仍是行粒度
@@ -21,8 +22,8 @@
 
 ## 0. 一句话
 
-\*\*document 是唯一的持久对象：一个连续的 Lisp 节点序列。GUI 只是按规则把它投影出来；
-面板上的操作是按规则修改这些节点。\*\* kill-ring 因此存 `document-fragment`
+**document 是唯一的持久对象：一个连续的 Lisp 节点序列。GUI 只是按规则把它投影出来；
+面板上的操作是按规则修改这些节点。** kill-ring 因此存 `document-fragment`
 （连续节点 + 注解），而不是字符串。
 
 ## 1. 三层与不变量
@@ -48,8 +49,9 @@
    由 core 侧共享系统定义，语言包只扩展、不另起节点类族（[UD1](archive/2026-11-UD1-unified-document.md)）。
 5. **格式是同一套 document 模型的序列化**（已落地，见 §6）。`.eikon` 页面（v1，EF1）、
    Markdown、纯文本都是 codec；纯文本是只有 text-run / line-break 的退化 document，
-   Markdown 不是另一套文档模型。Markdown 的源码保真由 codec 的 raw span 承担，
-   不是把 buffer 文本当第二份真相。
+   Markdown 不是另一套文档模型。G6（2026-11-25）起 `.md` 的字节保真由 source
+   模式承担（文本即真相）；document 模式以节点为真相、规范写回，raw span 只作
+   无法重建块的 fallback，不是第二份真相。
 6. **迁移期允许适配（历史，已结束）。** Cluffer 缓冲区与 decorations 在迁移期先
    适配成 document 协议；DS1 P4（2026-11-10）已删除 Cluffer 与适配层，写路径与属性
    权威见 [document-contract.md](document-contract.md)。
@@ -312,7 +314,7 @@ code/rich-text/                                     富文本核心
 - 块内位置已收成 document 路径（`path + offset`），见 [UD1](archive/2026-11-UD1-unified-document.md) Stage 1；
 - 聊天面板的折叠/选择已统一成 `(消息下标 . 偏移)`，不再用半整数屏幕行；
 - Markdown 的 `blocks` / `source` 权威已删（UD1 Stage 2）：`markdown-document` 只剩
-  渲染投影，序列化走树 + raw span；
+  渲染投影，序列化走树 + canonical writer（source 模式则直接以文本为真相）；
 - Markdown 的行级 decoration 仍是派生 view cache，不是第二份真相；软换行仍是行粒度
   （永久边界；DS1 之后不再绑定 Cluffer）。
 

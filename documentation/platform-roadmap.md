@@ -35,7 +35,7 @@ L0 内核     document · mode · command · transaction/undo · surface
 
 | 层 | 已有 | 缺口 |
 | :--- | :--- | :--- |
-| L0 内核 | document 节点/事务、mode、command 可见性、typeset surface | 严格乱序 undo（K3）；UD1 已收口（块/路径/源保真，2026-11-05） |
+| L0 内核 | document 节点/事务、mode、command 可见性、typeset surface | 严格乱序 undo（K3）；UD1 已收口（块/路径，2026-11-05）；G6 起 `.md` 为 source/document 双模式 |
 | L1 服务 | `C-h` 全套、`help-data`、每目录/文件会话、包运行时、主题、38 个 agent 工具（写闸代码默认关、run.sh 默认开） | 无（0.3.1 已收口）；写面默认关与 eval 审批见 P2 |
 | L2 应用 | typeset、chat surface、dired、eikon、image、link、formula | 0.2.0 已收口；剩余见 [status.md](status.md) §3 |
 | L3 扩展 | 清单/版本/依赖/安装、API version、九包；xref 定义/引用跳转（M-. / M-?，含 11 个 checkout） | LSP、完整 Info；个人包文档与索引；不做第三方生态 / API 冻结 |
@@ -56,7 +56,8 @@ L0 内核     document · mode · command · transaction/undo · surface
 - **会话**：每个目录/文件对象挂一条 AI 会话，聊天是语言中立的后端协议，harness 是
   可选同进程后端。
 - **文档**：document 是 Lisp 对象图，自省可以覆盖「文档结构」而不只是代码。
-  内容模型已统一（UD1，2026-11-05）：`.md` 树文档 + 源保真、聊天 block 节点、
+  内容模型已统一（UD1，2026-11-05；G6 起 `.md` 为 source/document 双模式）：
+  `.md` 树文档 + canonical 写回、聊天 block 节点、
   块/单元格按路径寻址；里程碑见 [roadmap.md §3.0](roadmap.md)，
   交付见 [UD1](archive/2026-11-UD1-unified-document.md) §10。
 
@@ -90,8 +91,8 @@ P2 是第一条按这个格式重写的判据（见下）。P0/P1 已完成，�
     校验、缺省取命令自己的 `:default`；undo 组、命令历史、钩子因此照旧生效。
   - `describe-command` / `list-commands` 的数据字段固定下来（名字、签名、键位、安全级、
     来源包、可否 agent 调用）。
-- 判据：`list-commands` 能覆盖所有用户命令；审计证明 M-x 与 `call-command` 进入\*\*同一个
-  函数\*\*（不是行为相似）；help 审计全绿；M-x 无 `com-` 泄漏（已达成）。
+- 判据：`list-commands` 能覆盖所有用户命令；审计证明 M-x 与 `call-command` 进入**同一个
+  函数**（不是行为相似）；help 审计全绿；M-x 无 `com-` 泄漏（已达成）。
 - 不做：不重写命令系统，不把内部命令塞进 M-x；首版只开放一份显式白名单（约 20 条），
   会读迷你缓冲的交互命令标记为不可 agent 调用。
 
@@ -217,7 +218,7 @@ Q1 不排在 P2/P3 之前，也不阻塞它们；按窗口穿插，判据见
 > [UD1](archive/2026-11-UD1-unified-document.md) §10。
 
 L0 的内容模型已收口：`.md` / `.eikon` 同一棵 document 树、块是一等节点、位置是路径、
-Markdown 源保真 codec。`document-position` 的路径化（Stage 1）与 `.md` 树文档
+Markdown 树文档 codec（G6 起 canonical 写回）。`document-position` 的路径化（Stage 1）与 `.md` 树文档
 （Stage 2–4）都已落地；收口期间的窗口约束（不要和 WB1 的 Stage 2 同窗口改位置代码）
 已随 [WB1](archive/2026-11-archive-batch2.tar.gz) 完成而失效。
 

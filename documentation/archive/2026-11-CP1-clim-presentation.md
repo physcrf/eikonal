@@ -28,8 +28,8 @@ CLIM 的 presentation/accept 是这套纯 Lisp 编辑器最该用、但目前只
 - **output record / accepting-values / format-table / format-graph / drag-drop 全没用**。
 
 结论：不是 document 模型不适合 presentation，而是缺一层「节点 → presentation」的通用
-投影，以及 accept 这条输入路径。\*\*document 仍是模型；presentation 是视图索引；record
-不存进 document。\*\*
+投影，以及 accept 这条输入路径。**document 仍是模型；presentation 是视图索引；record
+不存进 document。**
 
 ### 1.1 边界：节点可以有 presentation，document 不是 presentation 序列
 

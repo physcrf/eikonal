@@ -366,8 +366,8 @@ P1 的最小一项也已落地：`eikonal.math.asd` 显式声明 `eikonal.docume
 ### 9.5 P1.2 首次试探（2026-11-24，已被 §9.6 取代）
 
 直接去掉 node-replacement 分支时，`check-formula-char-range-edit` 1 项、
-`click` 3 项、`input` 5 项、`typing-engine` 4 项失败，全部是 \*\*headless 本地
-undo\*\* 预期。保留“有 document 清本地栈、无 document 留本地栈”之后，同一改动
+`click` 3 项、`input` 5 项、`typing-engine` 4 项失败，全部是 **headless 本地
+undo** 预期。保留“有 document 清本地栈、无 document 留本地栈”之后，同一改动
 通过全套测试（§9.6）。结论：不是 node replacement 不可替换，而是本地 undo 的
 回落语义必须先补。
 

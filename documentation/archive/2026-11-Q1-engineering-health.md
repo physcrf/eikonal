@@ -245,8 +245,8 @@ python3 tools/check-doc-facts.py                         → 通过（计数 113
    contrast）× 2 档字号（18/21，对应 0.7/1.0 UI scale）共 30 张 golden PNG（同机生成、
    入库），逐像素比、单通道容差 8、差异上限 0.1%；`VISUAL_UPDATE=1` 重建；
    `EIKONAL_VISUAL_STRICT=0` 时跨机器只报数。实测「换掉一张基线」→ 2.76% 差异 → 审计红。
-4. ~~B7 第三方视角演练~~：已做 —— 新 agent 只读 5 篇文档 + 2 份清单样例，\*\*0 个核心
-   源码文件\*\*，写出可 `asdf:load-system` 的最小包（17 项注册自检 + `package-install`
+4. ~~B7 第三方视角演练~~：已做 —— 新 agent 只读 5 篇文档 + 2 份清单样例，**0 个核心
+   源码文件**，写出可 `asdf:load-system` 的最小包（17 项注册自检 + `package-install`
    - `package-load` 全绿），5 个卡点，报告 `documentation/archive/2026-11-archive-batch2.tar.gz`。
    5 个卡点的回填见报告末尾：`extending.md` 的「只依赖 api」示例与
    `define-minor-mode`/`register-document-format` 的层级冲突是**文档问题**，已记进

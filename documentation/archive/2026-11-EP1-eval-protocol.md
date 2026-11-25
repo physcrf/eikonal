@@ -227,8 +227,8 @@ status、condition、restart、duration、generation、image 由 core 的 `eval-
 
 ## 6. 结果形状
 
-进程内用 `eval-result`；工具/线协议用 plist。\*\*工具结果先给人一行摘要，再给一个
-稳定的 sexp 块\*\*，不返回整段散文：
+进程内用 `eval-result`；工具/线协议用 plist。**工具结果先给人一行摘要，再给一个
+稳定的 sexp 块**，不返回整段散文：
 
 ```lisp
 (:status :ok

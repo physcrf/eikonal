@@ -12,8 +12,8 @@
 > `+` 建目录。**P3 基本完成**：`C-x C-j`（dired-jump）、`C-x C-f` 打开目录进 dired（`open-path`
 > 转 dired 临时页，dired 未加载时退回旧锚点标签页）。剩余鼠标、逐行着色、wdired。
 > 
-> **2026-11-16**：用户入口 `C-x d` / `C-x C-j` / `C-x C-f` 打开目录改为\*\*主 frame
-> 的临时整页\*\*（像 list-chats）：编辑区铺满、聊天列收起，`q` / `Esc` 关闭并销毁，
+> **2026-11-16**：用户入口 `C-x d` / `C-x C-j` / `C-x C-f` 打开目录改为**主 frame
+> 的临时整页**（像 list-chats）：编辑区铺满、聊天列收起，`q` / `Esc` 关闭并销毁，
 > 恢复打开前的 session/布局/命令表。`open-dired` 仍保留“独立 document-editor frame”
 > 作为内部/兼容入口，`check-dired` 的离屏 frame 段仍走它。
 > 

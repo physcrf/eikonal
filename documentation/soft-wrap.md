@@ -2,8 +2,8 @@
 
 > 状态：design（第一/第二切片 + 视觉行命令 `C-a` / `C-e` / `C-k` 已落地；CJK 禁则已落地）。
 > 最后核对：2026-11-16。
-> 上位：[document-contract.md §6](document-contract.md)（「一行 = 一个节点」是\*\*永久
-> 边界\*\*）、[status.md §3.1](status.md)。
+> 上位：[document-contract.md §6](document-contract.md)（「一行 = 一个节点」是**永久
+> 边界**）、[status.md §3.1](status.md)。
 > 任务：[Q1](archive/2026-11-Q1-engineering-health.md) Q1-C1。
 
 ## 0. 一句话

@@ -9,8 +9,8 @@
 
 ## 0. 一句话
 
-\*\*ASDF 负责构建，`eikonal.package` 同时负责一个已安装包的运行时清单/加载和 Emacs
-`package.el` 式的「归档 → 版本约束 → 依赖事务 → 安装目录 → 升级/删除」。\*\*
+**ASDF 负责构建，`eikonal.package` 同时负责一个已安装包的运行时清单/加载和 Emacs
+`package.el` 式的「归档 → 版本约束 → 依赖事务 → 安装目录 → 升级/删除」。**
 一个 `package-desc` 同时描述分发与运行时字段；安装（install）与激活（load）仍是两步。
 它不替代 ASDF，也不重写包格式。
 

@@ -36,8 +36,8 @@
   已收出 `%SESSION-NOTE-CARET`：undo/redo、编辑后夹取、session 切换、GUI 的
   选区/恢复/编辑/行移动，以及焦点切回编辑区时对齐当前 surface caret 都走它；GUI 的
   `%DOCUMENT-SURFACE-SYNC-BUFFER-POINT` 只转发到 base 的同一实现。仍直接写
-  view-state 的只剩分窗 clone、只读 tree session 和聊天转录区这些\*\*没有独立
-  buffer point 语义\*\*的路径。
+  view-state 的只剩分窗 clone、只读 tree session 和聊天转录区这些**没有独立
+  buffer point 语义**的路径。
 - 滚动/重绘仍是「按键 → 重排/重画」的整段路径；`CHAT-LIVE-THROTTLE` 让流式刷新
   给输入让路，`DOCUMENT-SURFACE-INPUT-PENDING-P` 让方向键队列非空时跳过中间重画
   （2026-11-16 已落地；队列里还有**后续键盘事件**时连 `ENSURE-CARET-VISIBLE` 也跳过，

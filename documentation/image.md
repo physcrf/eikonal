@@ -55,8 +55,8 @@
 > 显式 `:format` + 文件头 sniff（PNG/JPEG/GIF/TIFF/BMP/PNM），SVG 另有后端。
 > 当前能力见 status.md §2「图片缓存/格式」。下面保留当时的事实作为历史。
 
-eikonal 调 `make-pattern-from-bitmap-file` 时不带 `:format`，走的是 opticl 的\*\*扩展名
-分派\*\*，不是 CLIM 的 reader 表：
+eikonal 调 `make-pattern-from-bitmap-file` 时不带 `:format`，走的是 opticl 的**扩展名
+分派**，不是 CLIM 的 reader 表：
 
 | 格式 | 结果 | 说明 |
 | :--- | :--- | :--- |

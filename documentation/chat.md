@@ -10,8 +10,8 @@
 
 ## 0. 一句话
 
-\*\*每个目录/文件对象挂一条 AI 会话；对话区是唯一的聊天面板，按 document 视图显示，
-排版沿用富文本/折叠外观。\*\* 模型与后端协议在 `eikonal.chat`，界面在
+**每个目录/文件对象挂一条 AI 会话；对话区是唯一的聊天面板，按 document 视图显示，
+排版沿用富文本/折叠外观。** 模型与后端协议在 `eikonal.chat`，界面在
 `code/gui/clim-esa/chat/`。
 
 ## 1. 分层
@@ -66,8 +66,8 @@
 几句（最后 8 条，`you` / `me` / `sys` 加一行首句）；`S-TAB` 全收 / 全展开。清单打开时光标
 落在第一条上。流式刷新与按键共用**一个 frame 线程**：一次整段重排通常 10\~30ms，
 长会话可到 300ms；刷新间隔按上次重排耗时自适应（至少 2×耗时，上限 2s），焦点在
-编辑区时再保底 1s 一刷。「刚有人编辑/移过光标」时降到 250ms，而且\*\*队列里还有按键
-等着时整帧让路\*\*（`CHAT-LIVE-REFRESH-YIELD-P`，补拍照排）—— 否则连按方向键会一路
+编辑区时再保底 1s 一刷。「刚有人编辑/移过光标」时降到 250ms，而且**队列里还有按键
+等着时整帧让路**（`CHAT-LIVE-REFRESH-YIELD-P`，补拍照排）—— 否则连按方向键会一路
 排队，手停下光标还在滑。
 
 **`↑` / `↓` 只在对话之间走**（`COM-CHATS-NEXT` / `COM-CHATS-PREVIOUS`）——
@@ -149,8 +149,8 @@
   （不铺段落空行 —— 实时块每次刷新长一次，空行会把面板不停往下撑；正文一个字不截断）。
   跑着时同一工具的调用与结果并成一条（一个 bash，不再是「bash」+「bash 结果」两行）。
 - **回合收尾整段重放**：流式期间面板画的是逐块长出来的 live 文档，代码围栏可能被拆成
-  多块；正式消息进会话后，收尾排一次 `COM-CHAT-REFRESH-ALL`，\*\*先丢掉
-  `FRAME-CHAT-TRANSCRIPT-DOCUMENT` 缓存\*\*再按最终 Markdown 重建。用户入口是 M-x
+  多块；正式消息进会话后，收尾排一次 `COM-CHAT-REFRESH-ALL`，**先丢掉
+  `FRAME-CHAT-TRANSCRIPT-DOCUMENT` 缓存**再按最终 Markdown 重建。用户入口是 M-x
   `Refresh the chat panel (full)`。
 - **面板宽度**：`C-x e` 开/关编辑区或缩放窗口时，`SYNC-PANE-WIDTHS` 把
   `CHAT-TRANSCRIPT-SURFACE-PANE`（连同 scroller）的宽高要求对齐到当前 chat 列；
@@ -217,10 +217,10 @@
   以 `EXTRA-NODES` 画，不存在按输出记录画的 fallback。
 
 按键都在 frame 线程上从标准输入窗格读（`READ-QUESTION-CHOICE`）：`↑`/`↓` 移动、
-空格多选打勾、回车确认、`Esc` 取消；敲 `1..n` 也能直接把高亮挪过去。\*\*`C-c C-c` 在框里
-自己认\*\*（`QUESTION-INTERRUPT-GESTURE-P`）：读键循环占着命令循环，不能等 `com-chat-interrupt`
-排队 —— 认到就请后端打断回合，并把这一问取消。\*\*用法提示是框的
-最后一行\*\*（选项下面，`QUESTION-CHOICE-HINT`）；迷你缓冲那一行只写 `[i/n] 当前：…`。
+空格多选打勾、回车确认、`Esc` 取消；敲 `1..n` 也能直接把高亮挪过去。**`C-c C-c` 在框里
+自己认**（`QUESTION-INTERRUPT-GESTURE-P`）：读键循环占着命令循环，不能等 `com-chat-interrupt`
+排队 —— 认到就请后端打断回合，并把这一问取消。**用法提示是框的
+最后一行**（选项下面，`QUESTION-CHOICE-HINT`）；迷你缓冲那一行只写 `[i/n] 当前：…`。
 
 **工具调用的审批走同一块面板。** harness 的 approval 服务在工具被判 `:ask` 时派发
 `approval/request`（`lisp-compile` / `lisp-eval` / `lisp-load-system` / `lisp-load-file`，以及
@@ -297,8 +297,8 @@
   聊天面板；**放回来时光标跟着进聊天**（输入框收得了字就给它，收着就给对话区），收起时
   焦点回编辑区；两种情况都不展开输入卡片（用户 2026-11-16 / 2026-11-21），
   line view 里 `Escape` 回到可编辑 surface（**任何一级都不退出 eikonal**，见
-  `mode-system.md`）；`M-方向键` 在输入框、对话区、编辑区之间搬焦点，\*\*只导航、不展开
-  卡片\*\*（用户 2026-11-21）：思考中按 `M-左` 是把面板放回来、光标进对话区，要打字走点卡片
+  `mode-system.md`）；`M-方向键` 在输入框、对话区、编辑区之间搬焦点，**只导航、不展开
+  卡片**（用户 2026-11-21）：思考中按 `M-左` 是把面板放回来、光标进对话区，要打字走点卡片
   或 `C-M-R`。四个量、七个意图的完整表见 `interaction-state.md` §2.1（唯一写入口
   `CHAT-LAYOUT-INTENT`）。对话区里
   `PageUp` / `PageDown` 和滚轮一样**停跟底**（否则下一片流式会把视图拽回最新一条），

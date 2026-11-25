@@ -7,8 +7,8 @@
 
 ## 0. 一句话
 
-\*\*模式名 = 类名 = 变量名。类给行为，实例给身份，state 给每缓冲区数据，registry 给管理，
-priority 给确定的组合顺序。\*\*
+**模式名 = 类名 = 变量名。类给行为，实例给身份，state 给每缓冲区数据，registry 给管理，
+priority 给确定的组合顺序。**
 
 ## 1. 对象模型：一个名字，三个命名空间
 
@@ -68,8 +68,8 @@ priority 给确定的组合顺序。\*\*
 ### 2.1 目标展开
 
 `define-mode` 先 `defclass`，再建实例、`register-mode`、安装 `:keys`，最后跑 body。
-`:keys` 没给 `:command-table` 时在宏展开期报错。登记时只做一处检查：\*\*同名模式来自
-另一个文件\*\*时警告（`register-mode`，见 `code/mode/mode.lisp`）；`:state-class` 的类型
+`:keys` 没给 `:command-table` 时在宏展开期报错。登记时只做一处检查：**同名模式来自
+另一个文件**时警告（`register-mode`，见 `code/mode/mode.lisp`）；`:state-class` 的类型
 与重名没有额外校验。
 
 ## 3. 每缓冲区状态
@@ -132,8 +132,9 @@ node），此时正文不变、没有撤销条目；mode 允许但这一阶段�
 `:markdown` codec。
 
 > 2026-11-05 方向（已落地）：mode 不是文档模型。`markdown-mode` / `eikon-mode` 是同一套
-> document 模型，差异只在 capabilities / commands；Markdown 的源码
-> 保真在 codec 的 raw span，buffer 文本不是 truth。见
+> document 模型，差异只在 capabilities / commands；G6 起 Markdown 的字节
+> 保真由 source 模式承担（文本即 truth），document 模式以模型为 truth、canonical
+> 写回。见
 > [UD1](archive/2026-11-UD1-unified-document.md)。
 
 **surface 基座（Phase B）**：`document-surface-pane` 只接收 `document-session`，
@@ -198,8 +199,8 @@ surface 并摘掉原来的主窗格。
 ## 4. 组合规则
 
 - **只有一份活动模式表**：major 一个，minor 任意多个，global minor 对所有缓冲区生效。
-- 顺序由 `ORDER-MODES` 决定：priority 降序，同分按定义序，再同按名字；\*\*不依赖用户
-  开启顺序\*\*。两个 minor 抢同一个键时，谁赢是可复现的。
+- 顺序由 `ORDER-MODES` 决定：priority 降序，同分按定义序，再同按名字；**不依赖用户
+  开启顺序**。两个 minor 抢同一个键时，谁赢是可复现的。
 - 命令表叠加：局部 minor → major → global minor → 全局表 → 调用方默认值。
 - global minor 的开关会让所有缓冲区的命令表缓存失效（`*command-table-generation*`），
   不需要维护「所有缓冲区」的表。

@@ -24,9 +24,9 @@
 
 ## 0. 一句话
 
-\*\*eikonal 把内容、控制、验证三条语义主干收到各一套；harness 在同一条时间轴上从
+**eikonal 把内容、控制、验证三条语义主干收到各一套；harness 在同一条时间轴上从
 “移植 dsh 的插件”转向“用 Lisp 写插件”。两者共享 capability / outcome 词汇，不共享
-实现。\*\*
+实现。**
 
 ## 1. 为什么现在做
 
@@ -206,8 +206,8 @@ host/UI 边界做 codec。**2026-11-07 已部分落地**：`settings` 的 `defco
 
 ### 4.2 插件生命周期：Cordis → ASDF + scope
 
-保留 `context` / `service` 这两个概念——它们本来就是 CLOS 对象。删掉的是 \*\*fiber /
-epoch / proxy / 事件循环模拟\*\*。删掉之后的替代（线程归属、scope 的 disposer 逆序、协作式
+保留 `context` / `service` 这两个概念——它们本来就是 CLOS 对象。删掉的是 **fiber /
+epoch / proxy / 事件循环模拟**。删掉之后的替代（线程归属、scope 的 disposer 逆序、协作式
 取消）见 harness 仓
 [`plugin-lifecycle-concurrency.md`](../../../eikonal.harness/docs/plugin-lifecycle-concurrency.md)：
 

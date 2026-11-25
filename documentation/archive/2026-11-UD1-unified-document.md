@@ -20,8 +20,8 @@
 
 ## 0. 一句话
 
-\*\*`.md` 和 `.eikon` 必须解析到同一套 document 节点模型（各自实例化一棵树）：块是一等节点、位置是路径、
-源码是带 raw span 的保真序列化；mode 只决定能力/命令/视图/codec。\*\* 可编辑块因此是
+**`.md` 和 `.eikon` 必须解析到同一套 document 节点模型（各自实例化一棵树）：块是一等节点、位置是路径、
+源码是带 raw span 的保真序列化；mode 只决定能力/命令/视图/codec。** 可编辑块因此是
 document 的能力，不是 eikon 的特权。
 
 ## 1. 为什么做（2026-11-05 的设计依据）
@@ -86,8 +86,8 @@ document 的能力，不是 eikon 的特权。
 | **G4 可编辑块** | 代码块/表格单元格在真实 surface 上可输入、IME、选区、复制、撤销；结构命令一次事务 | `check-tree-editing` + `check-markdown-surface` + `check-block-edit-fuzz`（IME 仍只覆盖扁平 surface） |
 | **G5 不回归** | 现有 chat/layout/document 审计全绿；版面/输入延迟回归 ≤ 20% | `check-all --full`、Q1 的 `check-perf-budget` |
 
-判据按 Stage 逐步达成；\*\*G2/G1 在 Stage 2 末、G3 在 Stage 4 前半（合成块在 Stage 1
-末先验证路径）、G4 在 Stage 4 末\*\*，不允许「最后一起来」。
+判据按 Stage 逐步达成；**G2/G1 在 Stage 2 末、G3 在 Stage 4 前半（合成块在 Stage 1
+末先验证路径）、G4 在 Stage 4 末**，不允许「最后一起来」。
 
 ### 2.3 非目标
 
@@ -355,8 +355,8 @@ block :table (:aligns (:left :right) :source-span … :raw …)
 | 现有 `check-chat-presentation`/`-surface` | 聊天外观/交互不回归 | 从属性反推块 | full |
 
 要求沿用 Q1-A2：每个新审计必须在一个注入 bug 下**实际红过**，种子与结果落盘；
-只断言「符号存在/文本存在」的审计不收。\*\*新审计先手动跑红，绿了再在
-`dev/check-all.sh` 里 `run_audit` 接线\*\*——红的审计不能进默认门禁。
+只断言「符号存在/文本存在」的审计不收。**新审计先手动跑红，绿了再在
+`dev/check-all.sh` 里 `run_audit` 接线**——红的审计不能进默认门禁。
 
 常用命令：
 

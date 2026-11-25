@@ -15,13 +15,13 @@
 > [mode-system.md](../mode-system.md)、[status.md](../status.md) §3。
 > 与 [UD1](2026-11-UD1-unified-document.md) 的关系：**独立**。UD1 管 document 模型（块/路径/源保真），
 > WB1 管“文本里的词边界”；两者都碰 `document-position` 转换，但不共享实现。
-> 结论先行：\*\*需要统一，但统一的是“边界策略 + 命令入口”，不是把 buffer 和 document
-> 的位置算术硬合成一个函数，也不是引入完整语言分析模块。\*\*
+> 结论先行：**需要统一，但统一的是“边界策略 + 命令入口”，不是把 buffer 和 document
+> 的位置算术硬合成一个函数，也不是引入完整语言分析模块。**
 
 ## 0. 一句话
 
-把“什么是一个词”收成一个 `next-word-boundary` 协议：\*\*一个策略、两个位置适配器
-（buffer / document）、一套命令\*\*；C-左/右、Shift 扩选、M-d/M-BS/M-@ 全部走它。
+把“什么是一个词”收成一个 `next-word-boundary` 协议：**一个策略、两个位置适配器
+（buffer / document）、一套命令**；C-左/右、Shift 扩选、M-d/M-BS/M-@ 全部走它。
 默认用 Unicode/脚本规则；中文/日文/泰文分词作为可选 provider，不塞进 core。
 
 ## 1. 为什么当时不对（2026-11-05 的设计依据）
@@ -236,8 +236,8 @@ document 适配器：document text + flat offset -> next-word-boundary
 | **4** | 可选分词接口 + 一个示例包 | 3–5 | G5；不装包时行为不变 |
 | **5** | 清理、文档、收口 | 1 | 删 `document-surface-word-offset` 旧路；全门禁绿 |
 
-按切片：\*\*MVP = Stage 0–2 + 5 ≈ 4–6 窗口；完整 = +Stage 3 ≈ 6–9；含分词 = +Stage 4
-≈ 9–14\*\*。Stage 4 可独立推迟，不影响 Stage 0–3 交付。
+按切片：**MVP = Stage 0–2 + 5 ≈ 4–6 窗口；完整 = +Stage 3 ≈ 6–9；含分词 = +Stage 4
+≈ 9–14**。Stage 4 可独立推迟，不影响 Stage 0–3 交付。
 
 > 2026-11-05 落地情况：**Stage 0–3 与 5 已完成**；Stage 4 的 core 机制
 > （`mode-word-boundary-provider` + `:subword`）已完成，具体语言分词器包外置。
@@ -455,7 +455,7 @@ undo,session-undo'
 \`./dev/check-all.sh --only 'word-motion,keybindings,document-editor,
 document-editor-window,main-surface,chat-input,help,chat-surface,kill-ring,
 command-layer,document-surface,soft-wrap,isearch,chat-markdown,audit-contract,
-undo,session-undo'` → **`=== CHECK-ALL-OK ===\`\*\*（17/17，2026-11-05 18:13）。
+undo,session-undo'` → **`=== CHECK-ALL-OK ===\`**（17/17，2026-11-05 18:13）。
 
 随后 `--full` 跑出三个与 WB1 无关的失败，已逐个定位（详见 §10.6）：`typeset-surface`
 是 f079f4f 的软换行列夹取回归（已修，31/31）；`visual-baseline` 与 `api-surface`
