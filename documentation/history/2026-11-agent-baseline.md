@@ -1,9 +1,8 @@
-# 2026-11-26 agent 指标基线（P2）
+# 2026-11-26 agent 指标基线（历史记录）
 
-> 目的：P2 判据（2026-11-06 换口径）不用 pass@1，改用四项非通过率指标。
-> 这是第一次用**真实会话落盘**复算的基线；方法脚本
-> [`dev/tools/agent-baseline.lisp`](../../dev/tools/agent-baseline.lisp)，比较窗口与判据见
-> [platform-roadmap.md §P2](../platform-roadmap.md)。
+> 目的：记录一次用**真实会话落盘**复算的 agent 指标基线（四项非通过率指标）。
+> 该判据已从路线图移除；数据与方法保留作历史参考，方法脚本
+> [`dev/tools/agent-baseline.lisp`](../../dev/tools/agent-baseline.lisp)。
 
 ## 样本与方法
 
@@ -39,5 +38,4 @@ sbcl --non-interactive --load dev/tools/agent-baseline.lisp
 - 墙钟包含真实等待（模型/工具），不是纯计算时间；会话跨天时按消息时间戳取任务内区间。
 - 任务切分按 user 消息；一个长会话里多次追加/纠正会算成多个任务，干预数因此是
   下界（只把“没有正式回答就打断”算干预）。
-- 一个版本后用同一命令复测，按 P2 的四项判据比较：至少两项改善且没有一项回退
-  超过 10%。
+- 需要对比时用同一命令复测，再人工看四项指标的变化；不再作为路线图收口判据。

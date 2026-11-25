@@ -78,7 +78,7 @@
 | :--- | :--- | :--- |
 | 命令层 | 用户/内部命令可见性迁移完成；命令元数据（`:safety` / `:undo-group` / `:approval` / `:agent-callable`）与 `call-command` 公共入口随 0.3.1 收口；M-x 与帮助只列用户命令 | 无（0.3.1 已收口）；白名单扩容按需 |
 | 自省 | `C-h` 全套 + `help-data`；agent 侧 38 个平台工具与 help 同源（四档 11/15/24/38；后端默认 `editor-act`，`run.sh` 2026-11-21 起默认 `runtime-dev` 38 个）；失败结果带结构化 backtrace/restarts，`inspect` 覆盖 buffer/decoration/message，`:restart` 可调用（A2），API 15 | 写闸代码默认关、`run.sh` 2026-11-21 起默认开（自开发回路，`--no-dev` 关）；live 写逐次审批，可授会话级 grant（LV1，关会话/撤销即失效）；`lisp-eval`/`eval-batch` 自 2026-11-24 起免审批，`lisp-compile`/`lisp-load-system`/`lisp-load-file` 仍需审批；默认 `editor-act` 的 `editor-edit` 直接改当前页面（缓冲区或 tree document 的单行 run）；宿主运行时写随 `run.sh` 默认开；命令可调用性读命令元数据（现有 17 个命令声明 `:agent-callable`，契约表固定 14 条），无核心白名单 |
-| 会话 | 每目录/文件一条 AI 会话；同工作区多条对话用 `C-x l` 切换（落盘按工作区分层）；harness 为可选同进程后端 | 权限与审批收口、评测（P2；EV1 判据未满足） |
+| 会话 | 每目录/文件一条 AI 会话；同工作区多条对话用 `C-x l` 切换（落盘按工作区分层）；harness 为可选同进程后端 | 权限与审批收口、评测（未排期） |
 | 包与扩展 | 清单/版本/依赖/安装、`eikonal.api` 分层、九个包 | LSP；个人包文档与索引 |
 | 应用 | typeset、chat、dired、eikon、image、link | 0.2.0 已收口；后续按 §3 缺口 |
 
@@ -407,12 +407,6 @@ make workspace                          # 另跑 harness 全量伞（跨仓集�
 
 - **当前缺口**：以本文 §3 为准，不再单独维护缺口队列。UD1 / WB1 / DS1 / CL1 均已收口，
   任务文件在 [archive/](archive/README.md)。
-- **P2 判据（2026-11-06 换口径）**：Tier B core 45/45、加难集 36/36 都饱和，pass@1
-  不可用（[EV1（batch2 包内）](archive/2026-11-archive-batch2.tar.gz) §1.8）；改用四个非通过率指标
-  （回合数 / 墙钟 / 工具错误率 / 人工干预次数）。**基线已测**（2026-11-26）：
-  `dev/tools/agent-baseline.lisp` 扫 3 会话/70 任务，中位回合 29、中位墙钟 174s、
-  工具错误率 1.57%、人工干预 10/70；方法与比较窗口见
-  [platform-roadmap.md](platform-roadmap.md) §P2。
 - **工程健康 Q2**：Q2-A/B/C 已全部收口（[engineering-roadmap.md](engineering-roadmap.md)）。
   编辑面 Q3 已拆到 [editing-roadmap.md](editing-roadmap.md)；G3s 的 CLIM 增量重画
   spike 在 Q2-A2 之后。

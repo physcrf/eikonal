@@ -1,4 +1,4 @@
-;;;; agent-baseline.lisp — P2 四项非通过率指标的基线测量（真实会话落盘）。
+;;;; agent-baseline.lisp — agent 指标基线（可选诊断，不属于路线图判据）。
 ;;;;
 ;;;;   sbcl --non-interactive --load dev/tools/agent-baseline.lisp [-- --chat-dir DIR]
 ;;;;
