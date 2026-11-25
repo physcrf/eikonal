@@ -2,6 +2,7 @@
 
 > 状态：current；最后核对：2026-11-25（G6 Markdown source/document 双模式；PB1 包边界与 v32；GB1 GUI 拆分；MI2 增量数学输入引擎；MI1 数学输入层；UD2 buffer/tree 形状对偶；
 > 行内对象编辑协议收口、公式 Enter/样式、C-m/C-M、MI1 数学输入与分层表 v32；
+> MC1 公式构造器/页面 import 规划（design，2026-11-25）；
 > 身份 persona 可按会话选/按页面推；门禁分层：`make check` = quick，
 > `make audit-weekly` = full。最后核对是**文档**的日期，不等于门禁运行日期——full 的数字看下一行）。
 > 门禁：2026-11-23 起收缩为 8 条核心审计（`make check` 3 条）；full 报告以本地
@@ -231,6 +232,13 @@ make workspace                          # 另跑 harness 全量伞（跨仓集�
 - 直接编辑（不在命令里）与跨缓冲区编辑不再是旁路：每次编辑自成 document 事务
   （`with-document-edit`），撤销覆盖；它们没有命令级分组，跨缓冲区原子编辑明确不做。
   Q1-C2 已把派生缓冲区的原生写收成 `code/base/derived-buffer.lisp` 的显式 API。
+- 公式内部的语义 AST 仍是 `formula-expression` 的 quoted list：页面里的
+  `(make-math-formula '(…))` 由 `form-spec` / `math-noads` 的 head 分派解释
+  （约 54 条 `form-spec`、52 处 head 比较）。这会让 `quapi.eikon` 这类生成内容
+  把整条公式写成 `(text "∫ …")`，结构编辑进不到公式内部。MC1（design，
+  2026-11-25）计划改为构造器 + `formula-tree`/`math-*` 节点、`big` 去 body、
+  上下限走 `sub`/`sup`，并给页面受控 import 以省略 provider 前缀；落地前仍按
+  现行实现。见 [tasks/MC1-math-constructors.md](tasks/MC1-math-constructors.md)。
 - 公式节点写路径的设计见 [formula-nodes.md](formula-nodes.md)（K1a–K1d）。已落地：
   K1a（只读 `formula-node` 树、文本位置 ↔ 子式路径）、K1b-1（节点替换原语）、
   K1b-2a/2b（`with-formula-edit` 曾以换节点提交；2026-11-24 起统一原地

@@ -3,11 +3,17 @@
 > 2026-11-24：当前 `check-formula-nodes` 46 项、`check-formula-input` 349 项。
 > 下面各阶段记的 18/24/39 是写作当时的数字，保留为历史。
 
-> 状态：design；最后核对：2026-11-23（§1「现在」按 MI1/object-edit 现状核对；
+> 状态：design；最后核对：2026-11-25（§1「现在」按 MI1/object-edit 现状核对；MC1 关联见下）；
 > UD1 路径位置已落地；§2.3、§3.5 与测试条数按代码核对）。
 > 相关：[status.md](status.md) §3.1「直接编辑的下一层」、
 > [迁移期规划（归档）](archive/2026-10-document-migration.md) 的 K1/L5、
 > [迁移后缺口队列（归档包）](archive/2026-11-archive-docs.tar.gz)。
+
+> **2026-11-25 关联（MC1）**：MC1 把公式内部的 Lisp 表达式 AST 换成构造器 +
+> `formula-tree` / `math-*` 语义节点（`big` 无 body，上下限走 `sub`/`sup`）。
+> 本文的**文档级** `formula-node`（`doc:inline-object` 包一个 formula）和
+> document 路径/事务不受影响；MC1 是 §2.1 目标树里公式内部那一层的实现方式。
+> 见 [tasks/MC1-math-constructors.md](tasks/MC1-math-constructors.md)。
 
 > 2026-11-05（2026-11-06 对齐）：UD1 已把「路径位置」落成 document 的位置语义；K1 的
 > 子式位置与 UD1 共用 `path + offset`，公式是块内位置的最小用例。K1 的

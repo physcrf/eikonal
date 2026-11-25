@@ -1,6 +1,6 @@
 # 架构与决策
 
-> 状态：current；最后核对：2026-11-22（scratch 模式跟格式走：eikon-mode / text-mode）。
+> 状态：current；最后核对：2026-11-25（MC1 公式构造器/页面 import 规划；现行实现描述未改）。
 
 > 2026-11-10。§2.1 层表与 §3.3 模式职责对齐当前实现：`eikonal.editor.fundamental-view`
 > 与行缓存已随 T8 删除；显示一律走 document surface，mode 只决定能力/命令。
@@ -295,6 +295,12 @@ kind 由对应包在加载时登记。
 缺 provider / 未登记 / 运行时失败都变 `placeholder-object`，不执行任意代码；写端从
 内容推导 `requires`。页面从 document 的节点 + 注解序列化，纯文本是退化 document；
 旧 `.eik` 后缀已退役（2026-11-14），按普通纯文本打开。
+
+> **2026-11-25 规划（MC1）**：上面示例里的 `'(= x 1)` 是现行 quoted-list 公式；
+> 计划改为构造器 + `math-*` 语义节点（`big` 无 body，上下限走 `sub`/`sup`），并给
+> 页面 `eikonal-use`/受控 import 以省略 provider 前缀。见
+> [tasks/MC1-math-constructors.md](tasks/MC1-math-constructors.md)。落地前仍按现行
+> 格式读。
 
 ### 3.6 聊天
 

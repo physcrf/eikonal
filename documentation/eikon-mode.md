@@ -1,6 +1,6 @@
 # eikon 模式（`.eikon` 全量文档）
 
-> 状态：current；最后核对：2026-11-22（`C-m` / `C-M` 插入行内/display 公式）。
+> 状态：current；最后核对：2026-11-25（MC1 公式构造器/页面 import 规划；现行格式描述未改）。
 > 实现：`../eikonal.eikon/`（普通运行时包）；核心只保留 document / session /
 > 页面 codec 框架与文档格式注册表。
 > 历史规划见 [archive/2026-11-archive-batch2.tar.gz](archive/2026-11-archive-batch2.tar.gz)。
@@ -31,6 +31,12 @@ mode / capabilities / view。
   (eikonal.eikon:make-embedded-document :path "chapter.eikon")
   (eikonal.base:make-block-page :heading (list "Title") :attributes (:level 1)))
 ```
+
+> **2026-11-25 规划（MC1）**：上面是**现行** v1 写法；计划把公式从 quoted list 改成
+> 构造器 + `math-*` 语义节点，`big` 去掉 body 槽、上下限走 `sub`/`sup`，并给页面
+> 受控 import 以省略 `eikonal.math:` 前缀。见
+> [tasks/MC1-math-constructors.md](tasks/MC1-math-constructors.md)。MC1 落地前，
+> 页面仍按本文的 quoted list 读取。
 
 - 读：真 CL reader 逐形式读（缺包时按需建空壳、读完即删）→ 白名单解释
   `eval-page-form`；未登记操作符不执行，参数也不求值；
@@ -163,3 +169,4 @@ display 公式独占一行并居中，离开后按 Enter 新建的行回到左�
 - [mode-system.md](mode-system.md)：mode / capabilities / session
 - [package-index.md](package-index.md)：九个可安装包
 - [archive/2026-11-archive-batch2.tar.gz](archive/2026-11-archive-batch2.tar.gz)：P2.6 历史规划
+- [tasks/MC1-math-constructors.md](tasks/MC1-math-constructors.md)：公式构造器与页面命名空间（design）

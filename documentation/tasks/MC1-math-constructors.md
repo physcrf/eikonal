@@ -61,28 +61,31 @@
 ### 3.1 类
 
 ```text
-formula-node
-├── atom-node         变量 / 数字
-├── text-node         直立文本，例如 "d"、"if"
-├── seq-node          子节点序列（排版/编辑的顺序单元）
-├── big-node          name, sub, sup（name 来自 big-operator 表）
-├── script-node       base, sub, sup（普通上下标）
-├── accent-node       kind, nucleus
-├── fence-node        kind, content
-├── delimiter-node    left, content, right
-├── frac-node         numerator, denominator
-├── sqrt-node         radicand, index
-├── operator-node     name, limits, body…
+formula-tree
+├── math-atom         变量 / 数字
+├── math-text         直立文本，例如 "d"、"if"
+├── math-sequence     子节点序列（排版/编辑的顺序单元）
+├── math-big          name, sub, sup（name 来自 big-operator 表）
+├── math-script       base, sub, sup（普通上下标）
+├── math-accent       kind, nucleus
+├── math-fence        kind, content
+├── math-delimiter    left, content, right
+├── math-frac         numerator, denominator
+├── math-sqrt         radicand, index
+├── math-operator     name, limits, body…
 └── ...
 ```
 
+- 语义根叫 `formula-tree`，内部节点用 `math-*`；**不要**和 K1 的文档级
+  `formula-node`（`doc:inline-object` 里包一个 formula 的节点）重名。
+
 - 节点是**不可变**的（构造返回新对象）；撤销/缓存依赖对象身份，修改走
   copy-on-write 或 document 事务。
-- `atom-node` 存变量名（string 或 symbol）和值；变量不要依赖临时页面包的
+- `math-atom` 存变量名（string 或 symbol）和值；变量不要依赖临时页面包的
   symbol 身份，推荐 `(var "a")` 作为 canonical 写法。
-- `big-node` 的 `name` 是 keyword（`:int`、`:sum`），不是待求值的 symbol；
+- `math-big` 的 `name` 是 keyword（`:int`、`:sum`），不是待求值的 symbol；
   `sub`/`sup` 可为 NIL。
-- `big` 不再有 body 槽；body 是 `seq-node` 里的后续兄弟。
+- `big` 不再有 body 槽；body 是 `math-sequence` 里的后续兄弟。
 
 ### 3.2 构造器 API（示意）
 
@@ -109,14 +112,14 @@ formula-node
 - 序列用 `seq`，避免和 CL `list` 混淆；
 - 加减乘除用 `plus` / `minus` / `times` / `divide`（或最终定名），避免和
   CL 的 `+` / `*` 抢符号；
-- `sub` / `sup` 对 big-node 归一化到它的 `sub`/`sup` 槽：
+- `sub` / `sup` 对 `math-big` 归一化到它的 `sub`/`sup` 槽：
   ```lisp
   (sub (big :int) 0)          ; => (big :int 0 nil)
   (sup (sub (big :int) 0) 'beta) ; => (big :int 0 'beta)
   ```
   顺序无关；同一槽重复给要报错，不静默覆盖。
 
-`make-math-formula` 只接收 `formula-node`；老的 quoted list 只由 MC1e 的
+`make-math-formula` 只接收 `formula-tree`；老的 quoted list 只由 MC1e 的
 legacy importer 处理。
 
 ## 4. 页面可执行性
