@@ -270,6 +270,19 @@ selection/undo 等“编辑位置”状态，瞬时 token 状态在 `formula-inp
 - 仍待：input-engine 的字面定界符/空槽折叠、presentation 读路径，最后删
   `formula-expression` 派生视图。
 
+### 2026-11-25 · MC1c 2h：字面定界符/结构 fence/空槽折叠（`0603f64`）
+
+- 字面定界符用 `(ldelim "...")` 节点；open/close-fence-at、透明分组 unwrap、
+  `||` 升级、空 fence 折叠都读 `formula-node` 并构造 fence/empty 节点。
+- `collapse-empty-slot` 改在节点树上：父参数用 `formula-child-count` /
+  `formula-child`（SQRT/BIG 归一）取，`node-path-rebuild` 重建；右操作数/
+  一元/LIST 空因子折叠用节点孩子与 `(empty)`，退格回归全过。
+- 验证：`eikonal.math make test` 27 个 check 脚本 + typesetting 全绿
+  （formula-input 399、typing-engine 53、structure 78、partial-input 43、
+  literal-delimiters 18）。
+- 仍待：presentation / formula-nodes / input-mode 的读路径与结构命令剩余点，
+  最后删 `formula-expression` 派生视图。
+
 ## 8. 结果
 
 （完成后填写：改动文件、提交、测试数字、遗留。）
