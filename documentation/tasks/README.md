@@ -54,7 +54,9 @@ file-size 棘轮恢复、full 当时 146/146（307s，0 重跑）；归档前 qu
 **MI3（planned，2026-11-25）**：typed-run 输入层收口——纯 token 分类器、单一
 commit 边界、原子 undo/光标、保留字逃逸与随机键序列测试。设计见
 [eikonal.math/docs/math-editing-roadmap.md](../../../eikonal.math/docs/math-editing-roadmap.md)
-§11；这是 planned，不是已开窗任务。
+§11；这是 planned，不是已开窗任务。近期 bug 的架构判断与 MC1/MI3 排序见同文
+§12：底层 document/TeX 稳定，风险集中在公式输入/结构编辑交界；MC1c 与 MI3.2
+必须合并设计，不能各改一半。
 
 **MC1（design，2026-11-25 规划，未开窗）**：数学公式从 quoted-list AST 改成
 构造器 + 语义节点；`big` 是算符原子、去掉 body 槽，积分体作为兄弟节点；页面
