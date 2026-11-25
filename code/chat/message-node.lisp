@@ -3,7 +3,7 @@
 ;;; 聊天消息的 document 投影：一条消息 = 一个 message-node（block 节点）。
 ;;;
 ;;; Phase 5 的起点。消息本体还是 CHAT-MESSAGE（角色、正文、种类、耗时……），这里只是给它
-;;; 一个节点形状，好让一个会话能作为 document 被 DRAW-DOCUMENT 画出来：
+;;; 一个节点形状，好让一个会话能作为 document 被 typeset/surface 画出来：
 ;;;
 ;;;   子节点 = 角色行（User / Assistant / System + 种类/streaming 标记）+
 ;;;            Markdown 各块（text-run / line-break，粗体/斜体/代码落成节点属性）+

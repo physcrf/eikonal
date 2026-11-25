@@ -96,9 +96,9 @@
                          (text "   ↳ 无来源（程序放入）")))
                    (newline)
                    (newline)))
-      ;; 用 block 而不是平铺的节点序列：DRAW-DOCUMENT 只在画 block 的子节点时
-      ;; 记 text box，document 窗口要靠这些 box 命中来源链接（平铺的 text-run 只画
-      ;; 不记 box）。
+      ;; 用 block 而不是平铺的节点序列：typeset 只在画 block 的子节点时记 text
+      ;; box，document 窗口要靠这些 box 命中来源链接（平铺的 text-run 只画不记
+      ;; box）。
       (doc:make-simple-document
        :nodes (list (doc:make-block :kill-ring (nreverse nodes)))))))
 

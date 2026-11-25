@@ -97,7 +97,7 @@ KEEP-METRICS 给“行内对象内容变了、正文字体/字号没变”的编
   "TYPESET 的 STYLE-CONTEXT：把合并后的 ATTRIBUTES 解成 :TEXT-STYLE / :INK。
 
 NODE/START/END 只为签名保留；规则在 TEXT-ATTRIBUTES-TEXT-STYLE / -INK，和
-直接渲染器（DRAW-DOCUMENT）共用，两条路不会再各长一套。"
+文本/对象绘制原语共用，两条路不会再各长一套。"
   (declare (ignore node start end))
   (let* ((stream *document-surface-style-stream*)
          (context (or *document-surface-style-base-context*

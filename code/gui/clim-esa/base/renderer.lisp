@@ -7,15 +7,14 @@
 ;;;   * `NODE-METRICS` / `RENDER-NODE`：按节点类型分派（core 提供 text-run、
 ;;;     line-break、inline-object、block；插件给新节点类加方法）；
 ;;;   * `RENDER-TEXT` / `RENDER-INLINE-OBJECT`：两者共用的绘制原语，编辑区的
-;;;     DRAW-TEXT-SEGMENT 与 DRAW-LINE 也走它们；
-;;;   * `DRAW-DOCUMENT`：把一个 document 从节点序列直接画到一个流上，注解按 span
-;;;     解析成上下文（样式/颜色/底色/presentation）。
+;;;     DRAW-TEXT-SEGMENT 与 typeset 的 text-box 绘制也走它们。
+;;;
+;;; 整篇 document 现在由 `eikonal.typesetting` 排版（块、软换行、页面都在那里），
+;;; 旧的 `DRAW-DOCUMENT` 直接绘制入口已随 T8 删除；这里保留节点 → 像素的原语与
+;;; `NODE-METRICS` / `RENDER-NODE` 分派，供编辑区与对象绘制复用。
 ;;;
 ;;; 这里**不**缓存、不复制正文：每次绘制都通过 `DOCUMENT-NODES` 读节点，所以同一个
 ;;; document 可以在编辑区、聊天、帮助各画一份，正文只有一份。
-;;;
-;;; 还没有做的：块级节点的排版（block 的 metrics 有，DRAW-DOCUMENT 还不排它；
-;;; 缓冲区里也还没有 block 节点）、软换行（编辑区有，document 视图还没有）。
 (cl:in-package #:eikonal.editor.base)
 
 ;;; ---------------------------------------------------------------------------
@@ -131,8 +130,8 @@ text-run for :ink and link colors.")
   "在 STREAM 上画 TEXT：左缘 X、基线 BASELINE，先填底色再写字，最后按需记一条
 presentation。回答 (values 宽 ascent descent)。
 
-WIDTH / ASCENT / DESCENT 可给调用方已经量好的值（编辑区的 segment 与 DRAW-DOCUMENT
-都有），省掉每帧重量一次；不给就现场量。
+WIDTH / ASCENT / DESCENT 可给调用方已经量好的值（编辑区的 segment 与 typeset
+的 text-box 都有），省掉每帧重量一次；不给就现场量。
 
 UNDERLINE 在基线下画一条与文字同色的线（链接文字由 :LINK 属性自动打开）。
 
@@ -207,7 +206,7 @@ BACKGROUND-RADIUS / BACKGROUND-INSET 只给行内代码 chip 用：chip 比整�
                :underline (text-attributes-underline-p
                            (doc:node-attributes node))))
 
-;;; 换行：只占位置，不画东西。真正的行推进由调用方（DRAW-DOCUMENT 或视图）做。
+;;; 换行：只占位置，不画东西。真正的行推进由调用方（typeset 或视图）做。
 
 (defmethod node-metrics ((node doc:line-break) stream context)
   (declare (ignore node stream context))

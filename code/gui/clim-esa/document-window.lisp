@@ -1,8 +1,8 @@
 ;;; 一个独立的、只读的 document 窗口：把 buffer（或 document）按节点画出来。
 ;;;
 ;;; 这是 Phase 3 想要的第二种「surface」：编辑区仍然按 buffer 行画（它要光标、要
-;;; 逐字编辑），这个窗口把同一个东西交给 `DRAW-DOCUMENT` —— 节点 + 注解，走
-;;; `NODE-METRICS` / `RENDER-NODE`。两处看到的是同一份正文：窗口里**没有**缓冲区的
+;;; 逐字编辑），这个窗口把同一个 document 交给 `eikonal.typesetting` 排版并绘制；
+;;; 两处看到的是同一份正文：窗口里**没有**缓冲区的
 ;;; 副本，每次重画都通过 `DOCUMENT-NODES` 现读（缓冲区就是 document 的只读投影）。
 ;;;
 ;;; 用法：`M-x show-document-window` 给当前缓冲区开一个窗口。插件列表、帮助、聊天

@@ -202,8 +202,8 @@
 - 新增 `open-link-at-point` 命令，绑 `C-c C-o`，加进 `document-surface-table`
   （`chat-surface-table` 继承它）：光标在 `link-object` 上、或所在 text-run 有
   `:link`、或覆盖光标的注解有 `:link` 时打开。
-- document 窗口补对象框：`draw-document` 记录带链接的 `link-object` 框，或窗口改用
-  `document-layout` 命中；先做前者，保持现有绘制路径。
+- document 窗口已改用 `eikonal.typesetting` 的 layout/`text-box` 命中链接；
+  旧的 `draw-document` 直接绘制路径已退役。
 - 聊天 surface：由 `document-surface` 命中链接并走 `open-link`；旧 transcript 已删除，
   不再保留布尔值那条改造。
 - 帮助只读 session：补一条鼠标点击用例，确认 presentation 路径仍然生效。

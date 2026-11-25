@@ -31,7 +31,7 @@ check-document-window 的 Unsafe concurrent operations（COUNT 43）就是它。
 (defvar *clim-metrics-by-stream*
   (make-hash-table :test #'eq :weakness :key :synchronized t)
   "同一个 stream 复用 metrics 实例，让 TYPESET-DOCUMENT 的 layout 缓存在
-LAYOUT-DOCUMENT / DRAW-DOCUMENT 连续调用间命中。")
+连续排版/绘制调用间命中。")
 
 (defun make-clim-metrics (stream)
   (or (gethash stream *clim-metrics-by-stream*)
