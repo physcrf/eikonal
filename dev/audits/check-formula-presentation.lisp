@@ -18,7 +18,7 @@
      :nodes (list (eikonal.document:make-text-run "before ")
                   (eikonal.document:make-inline-object
                    (eikonal.math:make-math-formula
-                    (read-from-string "(frac (+ x 1) y)")))
+                    (eikonal.math:frac (eikonal.math:plus 'x 1) 'y)))
                   (eikonal.document:make-line-break)))))
 
 (defun display-layout (document width)
@@ -210,7 +210,7 @@
 ;; CP3c：函数名算子（sin）也来自额外盒协议
 (let ((*package* (find-package :eikonal.math)))
   (let* ((formula (eikonal.math:make-math-formula
-                   (read-from-string "(sin x)")))
+                   (eikonal.math:application 'sin 'x)))
          (boxes (eikonal.presentation:inline-object-extra-presentation-boxes
                  formula)))
     (check "sin 作为 :formula-operator 被识别，路径是 (:OPERATOR)"
@@ -272,7 +272,7 @@
                     (eikonal.math:formula-expression
                      (funcall current-formula)))))))
 
-(let* ((formula (eikonal.math:make-math-formula '(frac 1 2) :style :display))
+(let* ((formula (eikonal.math:make-math-formula (eikonal.math:frac 1 2) :style :display))
        (document (eikonal.document:make-simple-document
                   :nodes (list (eikonal.document:make-inline-object formula)
                                (eikonal.document:make-line-break)
