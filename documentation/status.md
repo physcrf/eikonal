@@ -268,7 +268,9 @@ make workspace                          # 另跑 harness 全量伞（跨仓集�
   `check-eikon-surface` 24 项。真实 surface 会刷新带选区的公式（高亮不报错）；块内公式也走 object-edit，document undo/redo 保持公式对象身份。
   矩阵/定界符向导已做（M-x `formula-insert-matrix-wizard`，问行列数与
   pmatrix/bmatrix/vmatrix/matrix，每格空槽；`check-matrix-wizard` 10 项）。
-  仍未做：符号补全浮层、图形模板调色板、跨层的多父选区。键入/结构命令出错会回滚 undo/redo 并清掉半途状态；
+  图形模板调色板已做（M-x `formula-template-palette`，CLIM 菜单列出
+  说明+模板名；`check-template-palette` 5 项）。仍未做：符号补全浮层、
+  跨层的多父选区。键入/结构命令出错会回滚 undo/redo 并清掉半途状态；
   文本叶连续插入已按一段 undo 合并；结构命令各自一条。`.eikon` 里 math 的键位由 eikon 在公式输入中
   委托回来（`C-c C-i/t/k/l` → insert/type/delete/last，`C-c C-q` → 退出），
   `C-c C-m` 仍是插入空公式，`edit-formula-at-point` 只剩 M-x。
