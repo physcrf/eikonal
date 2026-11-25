@@ -5,7 +5,8 @@
 (cl:in-package #:eikonal.typesetting)
 
 ;; %MAKE-TEXT-BOX is defined lower in this file; the block prefixer below uses it.
-(declaim (ftype (function (t t t t t t &optional t) t) %make-text-box))
+(declaim (ftype (function (t t t t t t &optional t) t) %make-text-box)
+         (ftype (function (t t integer t t) t) %context-for))
 
 (defstruct (typeset-context
              (:constructor make-typeset-context
@@ -91,6 +92,16 @@ COMPACT 为真时不留缩进/段距（只保留背景标记）：聊天用它�
 
 (defvar *typeset-path* #()
   "排版时当前块在 document 里的路径；嵌套块按层追加（UD1 3.1）。")
+
+(defvar *typeset-section-numbers-p* nil
+  "When true, heading blocks get generated section numbers (\"1 \", \"1.1 \").")
+
+(defvar *section-numbers* (make-hash-table :test #'eq)
+  "heading block -> rendered section number: 1, 1.1, and so on.
+
+Bound by %TYPESET-DOCUMENT for one layout pass; numbering is presentation, not
+stored in the document, so inserting/removing a heading renumbers the rest
+automatically.")
 
 (defun child-path (parent index)
   "PARENT 路径后追加一层子节点下标。"
@@ -325,9 +336,11 @@ COMPACT 为真时不留缩进/段距（只保留背景标记）：聊天用它�
          ((plusp (length marker)) (concatenate 'string marker " "))
          (t "• "))))))
 
-(defun %prefix-block-line (line marker metrics node-index path)
+(defun %prefix-block-line (line marker metrics node-index path
+                                      &key style context)
   "Prepend MARKER to LINE; shift the existing boxes right by the marker width."
-  (let* ((box (%make-text-box metrics nil 0 (length marker) marker node-index))
+  (let* ((box (%make-text-box metrics style 0 (length marker) marker node-index
+                              context))
          (width (box-width box)))
     (dolist (existing (line-box-boxes line))
       (incf (box-x existing) width))
@@ -433,6 +446,26 @@ COMPACT 为真时不留缩进/段距（只保留背景标记）：聊天用它�
         (when (eq kind :rule)
           ;; 水平线没有子节点：块宽取可用宽，高度由 before/after 撑出来。
           (setf width (typeset-context-width context)))
+        ;; Section numbers are generated at layout time: "1 ", "1.1 ", ….
+        ;; The number is a non-document text box, so editing the title does not
+        ;; have to keep a number string in sync with the document tree.
+        (let ((number (and (eq kind :heading)
+                           (gethash node *section-numbers*))))
+          (when (and number ordered)
+            (let* ((first-line (first ordered))
+                   (text-node (find-if (lambda (child)
+                                         (eq (doc:node-kind child) :text))
+                                       children))
+                   (style-plist
+                     (and text-node
+                          (%context-for context text-node 0 0
+                                        (length (doc:node-text text-node))))))
+              (%prefix-block-line
+               first-line number (typeset-context-metrics context)
+               0 *typeset-path*
+               :style (getf style-plist :text-style)
+               :context style-plist)
+              (setf width (max width (line-box-width first-line))))))
         (make-block-box :children ordered
                         ;; 行已经右移 INDENT；块宽只再加左侧这一份，别把缩进算两遍。
                         :width (+ width indent)

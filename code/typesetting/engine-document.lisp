@@ -132,6 +132,7 @@ BASE 是这段首节点在**整个 document** 里的下标。少了它，在上�
 含行内对象的段落还带对象编辑指纹（见 %PARAGRAPH-OBJECT-KEY）；文本段落不带，
 继续命中缓存。"
   (list width style-context nodes base line-break justify cjk-spacing
+        *typeset-section-numbers-p*
         (%paragraph-object-key document nodes)))
 
 (defun %clone-line (line y &optional justify-width)
@@ -219,6 +220,25 @@ HIDDEN-NODE-P 非空。"
              (funcall hidden-node-p (aref nodes index))))
       (funcall hidden-node-p (first paragraph))))
 
+(defun %section-number-table (nodes)
+  "Map each top-level heading block to its displayed number (1, 1.1, ...)."
+  (let ((table (make-hash-table :test #'eq))
+        (counters (make-array 6 :initial-element 0)))
+    (flet ((visit (node)
+             (when (and (eq (doc:node-kind node) :block)
+                        (eq (doc:node-block-kind node) :heading))
+               (let* ((raw (getf (doc:node-attributes node) :level))
+                      (level (if (and (integerp raw) (<= 1 raw 6)) raw 1)))
+                 (incf (aref counters (1- level)))
+                 (loop for index from level below 6
+                       do (setf (aref counters index) 0))
+                 (setf (gethash node table)
+                       (format nil "~{~d~^.~} "
+                               (loop for index below level
+                                     collect (max 1 (aref counters index)))))))))
+      (map nil #'visit nodes))
+    table))
+
 (defun %typeset-document (document metrics width style-context line-break justify
                                   cjk-spacing annotations boundaries old
                                   paragraph-style)
@@ -240,6 +260,9 @@ HIDDEN-NODE-P 非空。"
                                    paragraphs)
                         paragraphs))
          (node-indices (make-hash-table :test #'eq))
+         (*section-numbers* (if *typeset-section-numbers-p*
+                                (%section-number-table nodes)
+                                (make-hash-table :test #'eq)))
          (old-cache (and old (layout-paragraph-cache old)))
          (new-cache (make-hash-table :test #'equal))
          (lines '())
@@ -410,7 +433,8 @@ PARAGRAPH-STYLE 是 `(lambda (nodes width) ...)`，返回这一段的
          (key (list (doc:document-revision document)
                     (doc:document-edit-epoch document) width metrics
                     style-context annotation-key line-break justify cjk-spacing
-                    paragraph-style *typeset-hidden-key*))
+                    paragraph-style *typeset-hidden-key*
+                    *typeset-section-numbers-p*))
          (old (gethash document *layouts*)))
     (if (and old (equal key (layout-cache-key old)))
         old

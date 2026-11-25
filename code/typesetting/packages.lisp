@@ -34,6 +34,7 @@
    ;; 引擎
    #:*typeset-hidden-node-p*
    #:*typeset-hidden-key*
+   #:*typeset-section-numbers-p*
    #:typeset-document #:typeset-node #:typeset-paragraph
    #:typeset-display-object-p
    #:*soft-wrap-p*

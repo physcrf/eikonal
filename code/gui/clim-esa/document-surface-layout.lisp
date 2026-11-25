@@ -145,7 +145,13 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
 只看 revision 会命中旧几何；注解决定样式，span 位置变了也要重排。
 "
   (let* ((session (document-surface-session pane))
-         (document (and session (base:session-document session))))
+         (document (and session (base:session-document session)))
+         (section-numbering-p
+           (and session
+                (let ((mode (base:session-mode session)))
+                  (and mode
+                       (member :block.heading.numbered
+                               (base:mode-document-capabilities mode)))))))
     (when document
       (let* ((revision (doc:document-revision document))
              (width (document-surface-wrap-width pane))
@@ -189,7 +195,9 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
                            (setf hidden-p
                                  (lambda (node) (gethash node hidden-nodes)))))
                      (let ((eikonal.typesetting:*typeset-hidden-node-p* hidden-p)
-                           (eikonal.typesetting:*typeset-hidden-key* hidden-key))
+                           (eikonal.typesetting:*typeset-hidden-key* hidden-key)
+                           (eikonal.typesetting:*typeset-section-numbers-p*
+                             section-numbering-p))
                        (eikonal.typesetting:typeset-document
                         document
                         metrics

@@ -62,6 +62,26 @@ body two
                      :width 400))))
       (length (eikonal.typesetting:layout-lines layout)))))
 
+(defun layout-texts (document &optional (numbered-p t))
+  "All text-box strings in DOCUMENT's layout, in reading order."
+  (let ((layout (let ((eikonal.typesetting:*typeset-section-numbers-p* numbered-p))
+                  (eikonal.typesetting:typeset-document
+                   document (eikonal.typesetting:make-fixed-metrics)
+                   :width 400))))
+    (labels ((texts (box)
+               (cond
+                 ((eikonal.typesetting:text-box-p box)
+                  (list (eikonal.typesetting:text-box-string box)))
+                 ((eikonal.typesetting:line-box-p box)
+                  (mapcan #'texts (eikonal.typesetting:line-box-boxes box)))
+                 ((eikonal.typesetting:hbox-p box)
+                  (mapcan #'texts (eikonal.typesetting:hbox-children box)))
+                 ((eikonal.typesetting:vbox-p box)
+                  (mapcan #'texts (eikonal.typesetting:vbox-children box)))
+                 (t nil))))
+      (loop for line across (eikonal.typesetting:layout-lines layout)
+            append (mapcan #'texts (eikonal.typesetting:line-box-boxes line))))))
+
 (let* ((document (eikonal.document:document-parse *source* :markdown))
        (session (eikonal.base:make-document-session document :backend :tree))
        (one (block-of document :heading 0))
@@ -141,6 +161,23 @@ body two
              (eikonal.editor.base::block-fold-expand-all-blocks session)
              (and folded
                   (not (eikonal.editor.base::block-folded-p session one)))))))
+
+;; 章节编号是版面生成的，不写进文档：标题 text-run 仍只有标题本身。
+(let* ((document (eikonal.document:document-parse *source* :markdown))
+       (texts (layout-texts document)))
+  (check "一级标题显示编号 1" (member "1 " texts :test #'string=)
+         (format nil "~s" texts))
+  (check "二级标题显示编号 1.1" (member "1.1 " texts :test #'string=)
+         (format nil "~s" texts))
+  (check "下一个一级标题显示编号 2" (member "2 " texts :test #'string=)
+         (format nil "~s" texts))
+  (check "标题文字仍在编号后面" (and (member "One" texts :test #'string=)
+                                      (member "Two" texts :test #'string=))
+         (format nil "~s" texts))
+  (let ((plain (layout-texts document nil)))
+    (check "不启用编号时没有数字前缀"
+           (not (member "1 " plain :test #'string=))
+           (format nil "~s" plain))))
 
 ;; ---------------------------------------------------------------------------
 ;; 汇总
