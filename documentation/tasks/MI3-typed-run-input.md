@@ -1,0 +1,135 @@
+# MI3 · typed-run 输入层收口（含 MC1c 合并设计）
+
+> 状态：**in-progress**（2026-11-25 开窗）。
+> 设计来源：[eikonal.math/docs/math-editing-roadmap.md](../../../eikonal.math/docs/math-editing-roadmap.md)
+> §11（MI3）与 §12（架构判断：MC1c 与 MI3.2 必须合并设计）。
+> 前置：MI1（部分结构 + 显式结构命令）、MI2（逐键增量引擎）、MC1（公式语义节点 +
+> 构造器 + 页面 import）。MC1 已归档；MC1c（编辑引擎内部迁节点）不在 MC1 §7 出口里，
+> 并入本窗口，避免出现第三套过渡状态。
+
+## 0. 目标
+
+把“连续字母什么时候被识别成模板/符号/运算符、什么时候提交、提交后光标在哪”
+从散落在按键分支里的隐式规则，收成**纯分类器 + 单一 commit 入口 + 原子应用**：
+
+1. `classify-token` 是纯函数：只看 token 文本、包与少量上下文，返回动作；
+2. 所有边界（Space、Tab、运算符、方向键、点击、Enter、离开公式）都走同一条
+   `commit-token`，不允许某条按键路径自己 finalize；
+3. 一次 commit 是一个 document transaction；连续键入/连续退格仍按 run 合并 undo；
+4. commit 后光标落在确定的语义位置，旧 path 不被复用；
+5. 保留字/逃逸（`cos` 等）有文档和显式文本入口，自动识别可关闭；
+6. 纯函数表测试 + 随机键序列性质测试 + 现有 surface 回归。
+
+**MC1c 合并部分**：编辑引擎（`structure.lisp` / `input-engine.lisp` /
+`typed-input.lisp` / `presentation.lisp`）不再以 `FORMULA-EXPRESSION` 的派生旧 list
+视图作为主工作视图；输入/结构编辑的读路径改走 MC1 节点协议。MC1c 不另开窗口，
+在 MI3.2/MI3.3 的同一张状态表里逐项替换；迁移完成前不删 legacy 开关。
+
+## 1. 不做
+
+- 不改 TeX 排版引擎、盒/度量/绘制；
+- 不改 `.eikon` v1 格式、页面白名单、`eikonal-use` import 语义；
+- 不为“统一”造 parser generator，也不把 TeX 宏/token 流搬进编辑器；
+- 不取消 `cos`/`sin`/`I Tab`/`S Tab` 等现有便利；
+- 不在本窗口重写 document 节点/事务/块模型。
+
+## 2. 阶段与出口判据
+
+| 阶段 | 工作 | 出口判据 |
+| :--- | :--- | :--- |
+| **MI3.0 盘点** | 列出全部 token/边界字段、状态转移与现有行为；新增 `check-input-state` 运行时断言/审计 | 状态表覆盖全部字段；边界结束后无残留 flag；现有 `make test` 行为不变 |
+| **MI3.1 纯分类器** | 新增 `typed-run.lisp`：token 结构、`classify-token`、模板/符号/词运算符/保留字集中表 | 分类器无副作用；表驱动测试覆盖普通标识符、`cos`/`cosh`、`sin`/`sinh`、`alpha`、数字、Unicode、`\alpha`、保留字 |
+| **MI3.2 边界收口** | Space/Tab/运算符/方向键/点击/Enter/离开统一走 `commit-token`；删重复 finalize；同步迁 MC1c 的读路径 | 搜索/审计证明没有第二条 token 提交路径；Space/Tab/运算符/离开由同一组测试覆盖 |
+| **MI3.3 原子应用** | commit 一次事务应用；统一 typing run/delete run 的 undo 合并；commit 后重算/映射光标 path | 连续键入、退格、模板替换各只有一条预期 undo；替换后光标不跳旧 cell |
+| **MI3.4 逃逸与保留字** | 保留名优先级、`c o s`/`c*o*s`/菜单/显式文本入口、可配置自动识别 | 用户文档写清冲突规则；至少一条 surface 测试验证“想写字面 cos 三个变量”的路径 |
+| **MI3.5 性质/模糊测试** | 随机键序列 + 真实 surface 回归 + 性能基线 | 随机序列无未捕获错误/无残留状态；已知回归全过；按键 p95 不劣于 MI2 基线 |
+
+实现顺序：MI3.0 → MI3.1 → MI3.2 → MI3.3 → MI3.4 → MI3.5。MI3.1/MI3.2 先用现有
+行为做 oracle，逐项替换；不在同一个提交里同时改分类规则和 UI 键位。
+
+## 3. 窗口文件所有权
+
+只改本窗口拥有的文件，只 `git add` 自己改的文件，禁止 `git add -A`。
+
+- `eikonal.math`：
+  - 新增 `typed-run.lisp`、`tests/check-input-state.lisp`、
+    `tests/check-token-classifier.lisp`（必要时 `tests/check-token-property.lisp`）；
+  - `input-engine.lisp`、`typed-input.lisp`、`input-mode.lisp`、`structure.lisp`
+    （只动 token/template/边界相关段）、`formula.lisp`（只动 input context 槽）、
+    `packages.lisp`、`eikonal.math.asd`；
+  - `README.md`、`docs/math-editing-roadmap.md`（完成/校正时）。
+- `eikonal`：本文件、`documentation/tasks/README.md`、`documentation/README.md`、
+  `documentation/status.md`、`CHANGELOG.md`。
+- **不碰**：`eikonal.eikon`、`eikonal` 的 page/file-io 代码、`presentation.lisp`
+  之外的渲染文件（除非 MC1c 迁移明确要求并单列提交）。
+
+## 4. 依赖与并发
+
+- MC1 已归档；`eikonal.math` 主路径公开 API 已是节点-only。
+- 2026-11-25 另一个窗口正在收尾 MC1 的页面写回/quapi 短名（`eikonal.eikon` 与
+  `eikonal` page 文件），与本窗口文件不重叠。
+- 不与其他窗口同时跑 `make test` / 门禁；跑门禁前先看 `dev/gate-status.sh`。
+
+## 5. 验证命令
+
+```sh
+cd eikonal.math && make test          # 21 个 tests/check-*.lisp + typesetting ASDF
+cd eikonal && make check              # 日常门禁（结构 + 构建 + 3 条核心审计）
+```
+
+## 6. 进展记录
+
+### 2026-11-25 · 开窗 + MI3.0/MI3.1 落地
+
+- 建立本任务文件；读 `input-engine.lisp` / `structure.lisp` / `formula.lisp` 的现有
+  token 字段与边界路径，记录在 §7。
+- **基线**：`eikonal.math make test` 21 个脚本 + typesetting 全绿。
+- **MI3.1**：新增 `typed-run.lisp`（token 结构 + `CLASSIFY-FORMULA-TOKEN` +
+  `FORMULA-TOKEN-VALUE`；词运算符与优先级常量从 `input-engine.lisp` 搬入）；
+  `formula-editor-run-value` / `-write-run` / `-finalize-typing` 改为执行分类结果，
+  行为与旧实现逐项对齐。新增 `tests/check-token-classifier.lisp` 45 项（含
+  `cos`/`cosh`、`sin`/`sinh`、`sinx` 拆分、`2e` 边界、`\alpha`、Unicode、
+  `div` 有/无左操作数、模板表无重复）。
+- **MI3.0**：新增 `tests/check-input-state.lisp` 51 项，盘点瞬时槽；确认模板安装/
+  退格会清 `typing`，而 `finalize-typing` 提交值后会把 token 写回 `typing` 作为
+  “当前显示 token”（既有行为，MI3.3 统一 commit/光标时收口）。
+- **验证**：`eikonal.math make test` 22 个 check 脚本 + typesetting 全绿
+  （`check-formula-input` 397、`check-formula-typing-engine` 53、`check-input-state`
+  51、`check-token-classifier` 45）。
+
+## 7. MI3.0 状态盘点（初稿）
+
+`formula-edit-state` 的输入槽分两层：`formula-edit-state` 本身持有 formula/path/
+selection/undo 等“编辑位置”状态，瞬时 token 状态在 `formula-input-context`
+（`formula-edit-state-input`）。
+
+| 字段 | 读法 | 生命周期 | 主要写入点 |
+| :--- | :--- | :--- | :--- |
+| `typing` | `formula-edit-state-typing` | 一段连续字母/数字 token；边界清空 | `formula-editor-write-run`、`-write-token-value`、各 reset |
+| `typing-path` | `formula-edit-state-typing-path` | 与 `typing` 同段；记录 token 起点 path | 同上 |
+| `pending-text` | `formula-edit-state-pending-text` | 尚未解析成值的文本（仅显示） | `-write-token-value` |
+| `space-pending` | `formula-edit-state-space-pending` | 一次 Space；Tab 时变显式 spacing | `formula-editor-confirm-space`、输入循环 |
+| `factor-active-p` / `factor-left-path` / `factor-left-value` / `factor-list-p` / `factor-args-added` | `formula-edit-state-factor-*` | 相邻因子上下文；提交/清上下文时复位 | `formula-editor-start-factor`、`-clear-factor-context` |
+| `last-postfix-path` / `last-postfix-value` | `formula-edit-state-last-postfix-*` | 上一次 postfix（`!`/`'`）目标 | `formula-editor-apply-postfix` |
+| `script-sign` | `formula-edit-state-script-sign` | Unicode 上下标符号只活一个键 | `formula-editor-handle-unicode-script` |
+| `typing-record-pending` / `typing-session` | `formula-edit-state-typing-*` | 一段键入的 undo 边界 | `with-input-edit` 宏 |
+| `pending-double-bar-close` | `formula-edit-state-pending-double-bar-close` | `||` 收尾 | `formula-editor-double-bar-upgrade` |
+| `text-entry` / `text-run` | `formula-edit-state-text-*` | TEXT/UPRIGHT 输入段 | `formula-editor-text-leaf-insert-p`、`-insert-text-character` |
+| `atom-caret-start-p` | `formula-edit-state-atom-caret-start-p` | 原子左缘光标提示 | `formula-editor-focus`、替换内容后清 |
+| `completion-prefix` / `-candidates` / `-index` | `formula-edit-state-completion-*` | M-Tab 补全循环 | `formula-editor-complete-symbol`、`formula-editor-reset-completion` |
+| `variant-key` / `-candidates` / `-index` / `-path` | `formula-edit-state-variant-*` | Tab 变体循环 | `formula-editor-complete-variant` |
+| `replace-adjacent-p` | `formula-edit-state-replace-adjacent-p` | 下一次输入替换相邻格 | 补全/变体后置 t，替换内容后清 |
+
+现有边界入口（都要收进 `commit-token`）：
+
+- `formula-editor-finalize-typing`（input-engine）：唯一现成的 token finalizer，但
+  Space/Tab/运算符/离开各自还有分支；
+- `formula-editor-confirm-space`：Space 后的显式 spacing；
+- `formula-editor-write-run`：边输入边替换/延迟模板，已经改 AST；
+- `formula-editor-type-character-body` 内的 `finalize-typing` 调用点（运算符、
+  Enter、方向键等），是“第二条提交路径”的候选；
+- `input-mode.lisp` 的 Space/Tab/Enter 命令与 `structure.lisp` 的 flush。
+
+## 8. 结果
+
+（完成后填写：改动文件、提交、测试数字、遗留。）

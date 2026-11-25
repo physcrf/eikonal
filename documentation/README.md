@@ -86,7 +86,8 @@
 
 ### 当前任务
 
-当前没有 in-progress 任务；MI3（typed-run 输入层）是 planned，设计在
+当前 in-progress 任务：MI3（typed-run 输入层收口，含 MC1c 合并设计），窗口文件见
+[tasks/MI3-typed-run-input.md](tasks/MI3-typed-run-input.md)；设计在
 [eikonal.math/docs/math-editing-roadmap.md](../../eikonal.math/docs/math-editing-roadmap.md)
 §11/§12。
 
