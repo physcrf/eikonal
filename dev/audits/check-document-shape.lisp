@@ -70,8 +70,8 @@
 (check-same-shape "相邻字符串" (page "a" "b" :line "c"))
 (check-same-shape "行首/行尾空行" (page :line "a" :line :line))
 (check-same-shape "只有换行" (page :line :line))
-(check-same-shape "行内公式" (page "a" :line (formula '(+ x 1)) "b"))
-(check-same-shape "公式夹文本" (page "before " (formula '(= x 2)) " after"))
+(check-same-shape "行内公式" (page "a" :line (formula (eikonal.math:plus (eikonal.math:var "x") 1)) "b"))
+(check-same-shape "公式夹文本" (page "before " (formula (eikonal.math:relation :equal (eikonal.math:var "x") 2)) " after"))
 (check-same-shape "空字符串元素" (page "" "a" "" :line ""))
 (check-same-shape "富文本对象" (page (eikonal.rich-text:make-rich-text "bold" :bold t)))
 
@@ -156,7 +156,7 @@
 ;;; ---------------------------------------------------------------------------
 
 (dolist (case `((,*block-page* "块页面")
-                (,(page "a" :line (formula 'x)) "行内对象页面")))
+                (,(page "a" :line (formula (eikonal.math:var "x"))) "行内对象页面")))
   (destructuring-bind (page label) case
     (let ((document (tree-document-for page)))
       (check (format nil "~a：eikon 包与核心的页面投影一致" label)
