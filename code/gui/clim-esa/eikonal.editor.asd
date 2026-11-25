@@ -231,6 +231,8 @@
                (:file "chat/chat-commands-transcript")
                (:file "chat/chat-commands-presentation")
                (:file "chat/chat-commands")
+               ;; G5：present-block（聊天里的可点块呈现）。
+               (:file "chat/chat-present")
                (:file "chat/chat-commands-focus")
                (:file "chat/chat-commands-document")
                ;; 身份选择命令（M-x chat-persona）：从 chat-commands 拆出（文件大小棘轮）。

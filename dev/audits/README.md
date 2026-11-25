@@ -100,6 +100,13 @@ sbcl --non-interactive --load dev/audits/check-command-argument-types.lisp
 sbcl --non-interactive --load dev/audits/check-block-arguments.lisp
 ```
 
+- `check-present-block`（G5 第一片）：`eikonal-block:` 链接执行/失效、命令存在、
+  普通字符串链接不回归。手动跑：
+
+```sh
+sbcl --non-interactive --load dev/audits/check-present-block.lisp
+```
+
 - `check-block-run-attrs`（块内编辑）：run 内替换后插入 text-run 的 `:attributes`、
   祖先块属性、块内 `:presentation` 注解是否保留并随插入长度平移 offset，以及
   文本顺序与光标落点。手动跑：

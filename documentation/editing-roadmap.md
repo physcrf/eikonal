@@ -263,9 +263,16 @@ buffer id；聊天结果节点渲染成可点的 presentation。**判据**：age
 **同一个块**（17 项）。鼠标右键、`C-h .`、M-x、agent 四条入口对同一个块给出同一
 参数类型——判据里的「三端同参」在块这一层已成立。表格 cell 在 CP2/UD2 后也有
 `:table-cell` 路径与 presentation，`parse-command-argument` 按路径解析后 agent 与
-点选同参（2026-11-26 验证）。**还没做**：聊天结果里的可点 presentation（跨仓 harness，
-设计笔记见 [archive/2026-11-archive-batch2.tar.gz](archive/2026-11-archive-batch2.tar.gz)：
-推荐 `editor-bridge` 的显式 `present` 动作，而不是给所有工具结果加结构化路径）。
+点选同参（2026-11-26 验证）。
+
+**第二片（✅ 2026-11-26，editor 侧）**：M-x `present-block`（agent 可按 block 路径
+调用）把一个顶层块登记成进程内 handle，并往聊天追加一条
+`[标签](eikonal-block:<id>)`；点链接执行登记的选择闭包（选中该块并刷新窗格）。
+`open-link` 新增 `eikonal-block:` scheme；审计 `check-present-block` 5 项（执行、
+重复点、失效 id、命令存在、普通链接不回归）。**还没做**：跨仓 harness 的显式
+`present` 工具/结构化结果（设计笔记见
+[archive/2026-11-archive-batch2.tar.gz](archive/2026-11-archive-batch2.tar.gz)），
+以及进程重启后 handle 失效的持久化表示。
 
 **跨仓**：`editor-bridge` 与工具结果在 `eikonal.harness` 一侧，本项是跨仓任务；
 G1 的类型表会进 `eikonal.api`，计划升 v14。契约写进

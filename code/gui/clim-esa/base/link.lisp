@@ -73,6 +73,30 @@ Otherwise the link is copied to the kill ring.  默认不启动外部进程。")
 帮助链接的 presentation 由 HELP-FOLLOW 处理，不经过这里；包可以给新对象类型加
 方法（eikon 的嵌入文档/公式就是这样接进来的）。"))
 
+;;; ---------------------------------------------------------------------------
+;;; 已呈现的块（G5 第一片）：聊天里的链接指向一个进程内 handle，点开选中块
+;;; ---------------------------------------------------------------------------
+
+(defvar *presented-block-handles* (make-hash-table :test #'eql))
+(defvar *presented-block-counter* 0)
+
+(defun register-presented-block (opener)
+  "登记一个“点开就执行 OPENER”的块呈现；返回整数 id（链接 eikonal-block:<id>）。"
+  (let ((id (incf *presented-block-counter*)))
+    (setf (gethash id *presented-block-handles*) opener)
+    id))
+
+(defun open-presented-block (id)
+  "打开呈现 ID：执行登记的 OPENER；未知/已失效给 NIL 并提示。"
+  (let ((opener (gethash id *presented-block-handles*)))
+    (cond
+      ((functionp opener)
+       (funcall opener)
+       t)
+      (t
+       (mini:display-message "这个块呈现已失效（会话重启过？）：~a" id)
+       nil))))
+
 (defun %note-link-opened (link)
   "打开/复制成功后记历史；钩子自己出错不影响这次打开。"
   (when (functionp *link-opened-hook*)
@@ -85,6 +109,13 @@ Otherwise the link is copied to the kill ring.  默认不启动外部进程。")
 `*OPEN-LINK-FUNCTION*` 反而没有历史——`link-back` 名不副实）。打开器返回 NIL
 视为失败，不记历史。"
   (cond
+    ;; G5：聊天里的块呈现链接不走外部打开器，直接执行进程内 handle。
+    ((string= (or (%link-url-scheme link) "") "eikonal-block")
+     (let ((id (parse-integer link :start (1+ (position #\: link))
+                              :junk-allowed t)))
+       (if id
+           (open-presented-block id)
+           (progn (mini:display-message "坏掉的块呈现链接：~a" link) nil))))
     ((functionp *open-link-function*)
      (let ((opened (funcall *open-link-function* link)))
        (when opened (%note-link-opened link))

@@ -1,0 +1,50 @@
+;;; G5 第一片：把光标/命令参数指向的块“呈现”到聊天里，点链接回到那个块。
+;;;
+;;; harness 侧还没有显式的 present 工具；这一片先给 agent/键盘同一条命令：
+;;; M-x present-block（agent 走 platform-call-command 的 `block` 参数路径解析）。
+;;; 聊天消息是一个普通 Markdown 链接 eikonal-block:<id>，点开执行登记的选择闭包。
+(cl:in-package #:eikonal.editor.base)
+
+(defun present-block-label (block)
+  "呈现链接的标签：块纯文本前 50 字，空块用 block-kind。"
+  (let* ((text (string-trim '(#\Space #\Tab #\Newline #\Return)
+                            (or (ignore-errors (doc:node-plain-text block)) "")))
+         (text (if (plusp (length text)) text
+                   (format nil "~(~a~) 块" (doc:node-block-kind block)))))
+    (if (> (length text) 50)
+        (concatenate 'string (subseq text 0 49) "…")
+        text)))
+
+(define-user-command (present-block
+                      :name "Present block"
+                      :command-table global-table
+                      :safety :write :approval :never
+                      :agent-callable :yes)
+    ((block 'block :prompt "单击一个块"))
+  "把一个块呈现到聊天里；点聊天里的链接选中该块（agent 也可按路径调用）。"
+  (let* ((frame eikonal.clim:*application-frame*)
+         (session (and frame (frame-main-surface-session frame)))
+         (document (and session (session-document session)))
+         (index (and document (top-level-block-index document block))))
+    (unless (and session document index)
+      (error "这个块不在当前顶层文档里，没法呈现。"))
+    (let* ((start (doc:make-document-position index 0))
+           (end (doc:make-document-position (1+ index) 0))
+           (range (doc:make-document-range start end))
+           (pane (frame-main-surface-pane frame))
+           (id (register-presented-block
+                (lambda ()
+                  (setf (view-state-selection (session-view-state session)) range
+                        (view-state-caret (session-view-state session)) start)
+                  (refresh-after-structure-edit pane))))
+           (chat (and (typep frame 'eikonal) (frame-chat-session frame)))
+           (label (present-block-label block))
+           (markdown (format nil "[~a](eikonal-block:~d)" label id)))
+      (if chat
+          (progn
+            (eikonal.chat:chat-append-message chat :assistant markdown :kind :text)
+            (mini:display-message "已呈现到聊天：~a" label))
+          (progn
+            (base:kill-ring-push markdown)
+            (mini:display-message "没有聊天会话，链接已复制：~a" markdown)))
+      id)))
