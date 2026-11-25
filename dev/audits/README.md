@@ -121,6 +121,13 @@ sbcl --non-interactive --load dev/audits/check-present-block.lisp
 sbcl --non-interactive --load dev/audits/check-link-underline.lisp
 ```
 
+- `check-l5-selection`（L5）：跨多个子式的选区在 piece 窗口内被裁剪、下一片仍有
+  底色。手动跑：
+
+```sh
+sbcl --non-interactive --load dev/audits/check-l5-selection.lisp
+```
+
 - `check-l5-raster`（L5）：raster 后端画 piece，逐像素确认裁剪不越界、整条公式
   确实更宽。手动跑：
 

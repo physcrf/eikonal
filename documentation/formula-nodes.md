@@ -339,8 +339,11 @@ piece 的 x 范围后画整条公式。开关是 `eikonal.math::*formula-subform
 空位盒，不放弃断行。`check-l5-break` 19 项（含 M-x `formula-toggle-subformula-breaking` 的开/关）。
 **L5 第五片（✅ 2026-11-26，raster）**：用 raster 后端走真实 CLIM medium 画一个
 piece，逐像素检查墨迹不超出裁剪右缘（4 项，`dev/audits/check-l5-raster.lisp`）；
-整条公式画出来明显更宽，证明不是“公式本来就这么窄”。**仍未收口**：真实窗口的
-交互（滚动/多窗格/跨片选区高亮）没有验收；默认仍关闭，用开关命令逐窗口试。
+整条公式画出来明显更宽，证明不是“公式本来就这么窄”。**L5 第六片（✅ 2026-11-26，raster）**：跨片选区——给公式一个跨多个子式的
+结构选区，raster 画整条选区与按 piece 窗口裁剪两次，确认选区底色在第一个 piece
+被裁在窗口内、第二个 piece 仍画出（4 项，`dev/audits/check-l5-selection.lisp`）。
+**仍未收口**：真实窗口的交互（滚动/多窗格）没有验收；默认仍关闭，用开关命令
+逐窗口试。
 
 ### 3.13 提交路径与标识符：现状（2026-11-24 更新）
 
