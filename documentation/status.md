@@ -293,8 +293,8 @@ make workspace                          # 另跑 harness 全量伞（跨仓集�
   prefix / 插入 / suffix 独立 run，**插入节点的 attrs 和对象不再被摊平丢失**；普通
   纯文字仍合成一个 run 保持代码块逐行语义。块重建改走
   `DOCUMENT-SWAP-NODE`（同 index 换节点，不删范围），**块里的
-  `:PRESENTATION` 注解不再被丢掉**；但注解 offset 还没有随文字长度变化重映射，
-  会随编辑重映射（suffix/插入后的注解按新 run 布局平移，前/后端点规范化）。
+  `:PRESENTATION` 注解不再被丢掉**；注解 offset 会随编辑重映射（suffix/插入后的
+  注解按新 run 布局平移，前/后端点规范化）。
   审计 `check-block-run-attrs` 9 项。表格单元格被清空时不再留下零长度
   `text-run`（`check-tree-editing` 37 项含“清空单元格”）。块内编辑的已知缺口
   到此关闭。

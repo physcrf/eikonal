@@ -1,7 +1,7 @@
 # 编辑面路线（Q3，Genera 线）
 
-> 状态：current；最后核对：2026-11-26（G1/G2a/G2b/G3s/G4 已落地，G5 第一片
-> 落地、跨仓 chat presentation 未做，G3 按 decisions 暂停等真实窗口测量，G6 已归档）。
+> 状态：current；最后核对：2026-11-26（G1/G2a/G2b/G3s/G4/G5 已落地，G3 按
+> decisions 暂停等真实窗口测量，G6 已归档）。
 > 2026-11-10 从 [engineering-roadmap.md](engineering-roadmap.md) 拆出（原 §6）。
 > Q3 是编辑面本身；Q2（验证可信、失败可见、面积机制）在
 > [engineering-roadmap.md](engineering-roadmap.md)，两者共用一条并发预算：一条承重线 +
@@ -281,7 +281,7 @@ buffer id；聊天结果节点渲染成可点的 presentation。**判据**：age
 并选中块；未保存页面退回 `eikonal-block:local:<id>`（进程内 handle）。审计
 `check-present-block` 扩到 8 项（编码/解码、scheme、兼容裸 id）。G5 的判据
 （agent 按 path 选中块、三端同参、present 有审计）到此成立；边界只剩未保存页面的
-进程内链接。
+进程内链接。**G5 收口（✅ 2026-11-26）**。
 
 **跨仓**：`editor-bridge` 与工具结果在 `eikonal.harness` 一侧，本项是跨仓任务；
 G1 的类型表会进 `eikonal.api`，计划升 v14。契约写进
