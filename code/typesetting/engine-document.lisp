@@ -6,7 +6,8 @@
                                                    boundaries (base-index 0)
                                                    (base-path #())
                                                    (line-break :greedy)
-                                                   justify cjk-spacing)
+                                                   justify cjk-spacing
+                                                   document numbering)
   "把一段节点排成 line-box 列表。BASE-INDEX 是这段首节点在整个 document 里的下标。
 
 LINE-BREAK 是 :GREEDY（默认）或 :OPTIMAL；后者用 %OPTIMAL-BREAK-LINES。"
@@ -16,7 +17,9 @@ LINE-BREAK 是 :GREEDY（默认）或 :OPTIMAL；后者用 %OPTIMAL-BREAK-LINES�
                                         :boundaries boundaries
                                         :line-break line-break
                                         :justify justify
-                                        :cjk-spacing cjk-spacing))
+                                        :cjk-spacing cjk-spacing
+                                        :document document
+                                        :numbering numbering))
 (boxes (%boxes-for-nodes nodes context :base-index base-index
                                          :base-path base-path)))
     (if (eq line-break :optimal)
@@ -347,11 +350,22 @@ instead of shrinking the formula.
                                    paragraphs)
                         paragraphs))
          (node-indices (make-hash-table :test #'eq))
+         (numbering (document-numbering document))
          (*section-numbers* (if *typeset-section-numbers-p*
-                                (%section-number-table nodes)
+                                (let ((table (make-hash-table :test #'eq)))
+                                  (dolist (entry (document-numbering-heading-order
+                                                  numbering))
+                                    (setf (gethash (car entry) table)
+                                          (concatenate 'string (cdr entry) " ")))
+                                  table)
                                 (make-hash-table :test #'eq)))
          (*equation-numbers* (if equation-numbers
-                                 (%equation-number-table nodes)
+                                 (let ((table (make-hash-table :test #'eq)))
+                                   (dolist (entry (document-numbering-equation-order
+                                                   numbering))
+                                     (setf (gethash (car entry) table)
+                                           (format nil "(~a)" (cdr entry))))
+                                   table)
                                  (make-hash-table :test #'eq)))
          (lazy-p (and *lazy-boxes-threshold*
                       (> (%document-text-length nodes) *lazy-boxes-threshold*)))
@@ -460,7 +474,9 @@ instead of shrinking the formula.
                                                     :boundaries boundaries
                                                     :line-break line-break
                                                     :justify justify
-                                                    :cjk-spacing cjk-spacing))
+                                                    :cjk-spacing cjk-spacing
+                                                    :document document
+                                                    :numbering numbering))
                                           (*typeset-path* (vector base))
                                           (box (typeset-node (first paragraph) context)))
                                      (list (make-line-box
@@ -472,6 +488,8 @@ instead of shrinking the formula.
                                             :ascent (box-height box)
                                             :descent (box-depth box))))
                                    (typeset-paragraph paragraph metrics wrap-width
+                                                :document document
+                                                :numbering numbering
                                                       :style-context style-context
                                                       :annotations annotations
                                                       :boundaries boundaries

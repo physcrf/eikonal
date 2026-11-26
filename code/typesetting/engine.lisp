@@ -11,7 +11,8 @@
 (defstruct (typeset-context
              (:constructor make-typeset-context
                  (&key metrics width style-context annotations boundaries
-                       (line-break :greedy) justify cjk-spacing)))
+                       (line-break :greedy) justify cjk-spacing
+                       document numbering)))
   (metrics nil :read-only t)
   (width 0 :type real :read-only t)
   (style-context nil :read-only t)
@@ -25,7 +26,10 @@
   ;; end-index end-offset) 列表；引擎自己从 document 注解建。
   (annotations nil :read-only t)
   ;; NODE-INDEX -> 节点内注解端点偏移，样式按段解析。
-  (boundaries nil :read-only t))
+  (boundaries nil :read-only t)
+  ;; XR1 X2：引用/文献渲染需要的文档图与派生编号。TEXT 排版可以没有。
+  (document nil :read-only t)
+  (numbering nil :read-only t))
 
 (defgeneric typeset-node (node context)
   (:documentation "扩展点：自定义节点返回一个盒。公式/图片由包在 T5/T9 接入。"))

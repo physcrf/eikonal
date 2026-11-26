@@ -42,15 +42,18 @@ PAINT-INLINE-OBJECT-PIECE（默认画整个对象，公式可以裁剪到 piece 
         (progv (list symbol) (list width) (funcall thunk))
         (funcall thunk))))
 
-(defgeneric inline-object-typeset-box (object &key stream width)
+(defgeneric inline-object-typeset-box (object &key stream width document numbering metrics)
   (:documentation
    "对象自己提供的行内盒，或 NIL（没有就落到 INLINE-OBJECT-METRICS 的 CLIM 度量）。
+
+DOCUMENT/NUMBERING/METRICS 是可选的排版上下文（XR1 X2）：引用对象要靠文档图
+解析文字，靠 METRICS 量文字盒；不关心这些键的对象忽略它们。
 
 给「几何已经由自己的排版器算好」的对象用 —— 公式的 TeX 盒就是这样：它的宽/高/深来自
 TeX，不需要（也不该）再用 CLIM 的文本度量算一遍。返回 RECTANGLE 形状的
 `EIKONAL.TYPESETTING:BOX` 或 NIL。")
-  (:method (object &key stream width)
-    (declare (ignore object stream width))
+  (:method (object &key stream width document numbering metrics)
+    (declare (ignore object stream width document numbering metrics))
     nil))
 
 (defun inline-object-sub-boxes (object &key stream width)
@@ -90,7 +93,11 @@ X 是从对象左缘起、Y 是从对象顶部起（与 `INLINE-OBJECT-CLICK` �
          ;; 盒提供者**不看 stream 有没有**：公式的 TeX 盒在 headless 排版里也算得出来
          ;; （SCALE 跟着 stream 走，没 stream 用公式自己的缩放）。图片之类的对象还是
          ;; 落到 CLIM 度量那条（提供者默认 NIL）。
-         (own-box (inline-object-typeset-box object :stream stream :width width))
+         (own-box (inline-object-typeset-box
+                   object :stream stream :width width
+                   :document (eikonal.typesetting::typeset-context-document context)
+                   :numbering (eikonal.typesetting::typeset-context-numbering context)
+                   :metrics metrics))
          (pieces (inline-object-break-pieces object :stream stream :width width)))
     (if pieces
         (mapcar (lambda (piece)
