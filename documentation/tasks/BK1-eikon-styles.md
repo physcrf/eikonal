@@ -270,10 +270,11 @@ eikon-load-style`、`check-style-conformance` 对 generic/plain 全绿；
 
 ### P4 · 书级语义
 
-状态：**部分（2026-11-26，全书搜索切片）**：30 章 include 书的搜索走 EL1 P3 的
-窗口化纯文本搜索，命中最后一章标记 **42ms**（判据 <2s），不需要后台线程也不会卡
-可见 stall；命中位置能映射回章。稳定标题 id、跨章 `file#anchor` 链接、按章导出、
-CB1 引用作用域尚未做。
+状态：**部分（2026-11-26，搜索 + 锚点/跨章链接切片）**：30 章 include 书的搜索走
+EL1 P3 的窗口化纯文本搜索，命中最后一章标记 **42ms**（判据 <2s），不需要后台线程
+也不会卡可见 stall；命中位置能映射回章。标题有稳定 slug id（显式 `:id` 优先，重复
+加 `-2`），链接 `#intro` / `ch1.eikon#intro` 经 core OPEN-LINK 钩子落到目标标题。
+按章导出、CB1 引用作用域尚未做。
 
 范围：稳定标题 id、跨章链接/引用（`03.eikon#sec-intro`）、全书搜索、按章 LaTeX/PDF 导出、
 文献作用域与 CB1 对齐。
@@ -473,7 +474,7 @@ P3 的「单文件内联书 2–5MB 正常」仍是 BK1 的功能出口，EL1 �
 
 | 命令 | 结果 |
 | :--- | :--- |
-| `eikonal.eikon make test` | 7 脚本全 PASS（book 33 / include 35 / format 39 / mode 95 / page-package 16 / style 26 / surface 28） |
+| `eikonal.eikon make test` | 7 脚本全 PASS（book 40 / include 35 / format 39 / mode 95 / page-package 16 / style 26 / surface 28） |
 | `eikonal ./dev/check-all.sh --quick` | `CHECK-ALL-OK` |
 | `check-file-io` / `check-eikon-scale` | 74/74；25/25 |
 
@@ -486,9 +487,13 @@ P3 的「单文件内联书 2–5MB 正常」仍是 BK1 的功能出口，EL1 �
   搜索是同步的，42ms 不构成可见卡顿（判据 <2s）。
 - 搜索走的是 EL1 P3 的分块纯文本索引，不拼整篇字符串；命中位置可经
   flat→position 回到章。
+- 锚点：标题骨架带 `:id`（slug/显式 id/重复后缀）；`check-eikon-book` 验同页
+  caret 落到目标标题、`#intro`/`ch1.eikon#intro` 解析、相对路径、URL 片段不误判。
+  跨页打开复用 core 的 OPEN-LINK 钩子；非 eikon 文档的 `#fragment` 不走这条。
 
 **边界**
 
-- 稳定标题 id、`03.eikon#sec-intro` 跨章链接、按章 LaTeX/PDF 导出、CB1 引用
-  作用域都还没做；本切片只证明「全书搜索」这一条出口。
+- 按章 LaTeX/PDF 导出、CB1 引用作用域还没做；P4 仍只完成「搜索 + 锚点/跨章链接」。
 - 搜索没有结果列表/后台任务；30 章 3MB 样本足够快，100 章/50MB 需 P5 再量。
+- 跨页锚点打开没有专门的 GUI 审计（headless 验了目标解析/同页 caret；跨页打开走
+  core OPEN-LINK 钩子）。
