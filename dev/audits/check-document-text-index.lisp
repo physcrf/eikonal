@@ -288,5 +288,25 @@
               (string= "no match here"
                        (eikonal.document:document-plain-text document)))))
 
+;;; ---------------------------------------------------------------------------
+;;; 7. 保存摘要：不在保存时构造整份页面形式
+;;; ---------------------------------------------------------------------------
+
+(let ((document (test-document (eikonal.editor.api:make-text-run "saved summary"))))
+  (eikonal.file-io:tree-document-note-saved document)
+  (let ((summary (eikonal.base:tree-document-saved-summary document)))
+    (check "保存后 saved-form 不再构造（兼容入口为 NIL）"
+           (null (eikonal.base:tree-document-saved-form document)))
+    (check "保存摘要的节点数/字符数/revision 与文档一致"
+           (and (= (getf summary :nodes)
+                   (eikonal.document:document-node-count document))
+                (= (getf summary :characters)
+                   (eikonal.base:tree-document-text-length document))
+                (= (getf summary :revision)
+                   (eikonal.document:document-revision document)))
+           (format nil "~s" summary))
+    (check "摘要后 modified-p 仍答 NIL"
+           (not (eikonal.base:tree-document-modified-p document)))))
+
 (unless (report-audit :label "文本索引检查")
   (uiop:quit 1))

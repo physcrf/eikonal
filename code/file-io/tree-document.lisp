@@ -174,6 +174,8 @@ warning、值忽略，旧扩展加载时不硬崩；下一个小版本再删。�
    (%saved-top-edit-count :initform 0 :accessor tree-document-saved-top-edit-count)
    (%saved-object-epoch :initform 0 :accessor tree-document-saved-object-epoch)
    (%saved-revision :initform 0 :accessor tree-document-saved-revision)
+   ;; EL1 P2：落盘摘要（节点数/字符数/revision），不再在保存时构造整份页面形式。
+   (%saved-summary :initform nil :accessor tree-document-saved-summary)
    ;; 按顶层节点的脏集合（BK1 P2「只写脏章」）：事务提交/撤销/重做时由
    ;; DOCUMENT-NOTE-HISTORY-CHANGE 标；保存时清。见 TREE-DOCUMENT-DIRTY.LISP。
    (%dirty-roots :initform (make-hash-table :test #'eql)
@@ -222,10 +224,17 @@ SIMPLE-DOCUMENT 的构造器也强制同一条不变量（子类直接 MAKE-INST
                     (document-format-name (tree-document-format document)))))))
 
 (defun tree-document-note-saved (document)
-  "把当前页面形式与撤销历史位置记成「盘上那份」。"
+  "把落盘摘要与撤销历史位置记成「盘上那份」。
+
+EL1 P2：不再在保存时构造整份页面形式（10MB 页会多一份同尺寸的 form/字符串）；
+`TREE-DOCUMENT-SAVED-FORM` 只作为兼容入口保留为 NIL，需要深比较的审计直接调
+`TREE-DOCUMENT-COMPARABLE-FORM`。"
   (let ((top (doc:document-top-undo-transaction document)))
-    (setf (tree-document-saved-form document)
-          (tree-document-comparable-form document)
+    (setf (tree-document-saved-form document) nil
+          (tree-document-saved-summary document)
+          (list :nodes (doc:document-node-count document)
+                :characters (tree-document-text-length document)
+                :revision (doc:document-revision document))
           (tree-document-saved-undo-top document) top
           (tree-document-saved-top-edit-count document)
           (if top (length (doc:document-transaction-edits top)) 0)

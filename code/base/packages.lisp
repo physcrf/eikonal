@@ -161,6 +161,7 @@
                 #:tree-document-save
                 #:tree-document-save-as
                 #:tree-document-saved-form
+                #:tree-document-saved-summary
                 #:tree-document-dirty-roots
                 #:tree-document-clear-dirty-root
                 #:tree-document-clear-dirty-roots
@@ -655,6 +656,7 @@
    #:tree-document-path
    #:tree-document-read-only-p
    #:tree-document-saved-form
+   #:tree-document-saved-summary
    #:tree-document-dirty-roots
    #:tree-document-clear-dirty-root
    #:tree-document-clear-dirty-roots
