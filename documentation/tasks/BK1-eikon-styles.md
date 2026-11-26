@@ -477,6 +477,7 @@ P3 的「单文件内联书 2–5MB 正常」仍是 BK1 的功能出口，EL1 �
 | `eikonal.eikon make test` | 7 脚本全 PASS（book 40 / include 35 / format 39 / mode 95 / page-package 16 / style 26 / surface 28） |
 | `eikonal ./dev/check-all.sh --quick` | `CHECK-ALL-OK` |
 | `check-file-io` / `check-eikon-scale` | 74/74；25/25 |
+| `check-eikon-anchor-open` | 3/3（跨页 `ch1.eikon#intro`，caret 落标题） |
 
 ### P4（2026-11-26，部分：全书搜索切片）
 
@@ -490,10 +491,11 @@ P3 的「单文件内联书 2–5MB 正常」仍是 BK1 的功能出口，EL1 �
 - 锚点：标题骨架带 `:id`（slug/显式 id/重复后缀）；`check-eikon-book` 验同页
   caret 落到目标标题、`#intro`/`ch1.eikon#intro` 解析、相对路径、URL 片段不误判。
   跨页打开复用 core 的 OPEN-LINK 钩子；非 eikon 文档的 `#fragment` 不走这条。
+- 跨页端到端：`check-eikon-anchor-open` 3/3 —— 父页链接对象
+  `ch1.eikon#intro` 经 `OPEN-LINK` 打开 ch1.eikon，caret 落在 Intro 标题（index 0）。
 
 **边界**
 
 - 按章 LaTeX/PDF 导出、CB1 引用作用域还没做；P4 仍只完成「搜索 + 锚点/跨章链接」。
 - 搜索没有结果列表/后台任务；30 章 3MB 样本足够快，100 章/50MB 需 P5 再量。
-- 跨页锚点打开没有专门的 GUI 审计（headless 验了目标解析/同页 caret；跨页打开走
-  core OPEN-LINK 钩子）。
+- 跨页锚点已由 `check-eikon-anchor-open` 端到端验证；批量/大纲式跳转仍没有。
