@@ -176,6 +176,8 @@ warning、值忽略，旧扩展加载时不硬崩；下一个小版本再删。�
    (%saved-revision :initform 0 :accessor tree-document-saved-revision)
    ;; EL1 P2：落盘摘要（节点数/字符数/revision），不再在保存时构造整份页面形式。
    (%saved-summary :initform nil :accessor tree-document-saved-summary)
+   ;; 页头/页级元数据改动（style 切换等）不经过 document 事务：显式标脏。
+   (%force-modified-p :initform nil :accessor tree-document-force-modified-p)
    ;; 按顶层节点的脏集合（BK1 P2「只写脏章」）：事务提交/撤销/重做时由
    ;; DOCUMENT-NOTE-HISTORY-CHANGE 标；保存时清。见 TREE-DOCUMENT-DIRTY.LISP。
    (%dirty-roots :initform (make-hash-table :test #'eql)
@@ -243,7 +245,8 @@ EL1 P2：不再在保存时构造整份页面形式（10MB 页会多一份同尺
           (tree-document-saved-revision document)
           (doc:document-revision document))
     (clrhash (%tree-document-dirty-roots document))
-    (setf (tree-document-dirty-all-p document) nil))
+    (setf (tree-document-dirty-all-p document) nil
+          (tree-document-force-modified-p document) nil))
   document)
 
 (defun tree-document-modified-p (document)
@@ -260,6 +263,7 @@ EL1 P2：不再在保存时构造整份页面形式（10MB 页会多一份同尺
 按顶层块分栈的脏集合留给 P2 的 `:include` 按章保存；P0 的出口是 `modified-p`
 在 4MB 页面上 <5ms，这条路径与页面大小无关。"
   (cond
+    ((tree-document-force-modified-p document) t)
     ((eql (doc:document-revision document)
           (tree-document-saved-revision document))
      nil)

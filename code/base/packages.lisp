@@ -163,6 +163,7 @@
                 #:tree-document-saved-form
                 #:tree-document-saved-summary
                 #:tree-document-dirty-roots
+                #:tree-document-mark-modified
                 #:tree-document-clear-dirty-root
                 #:tree-document-clear-dirty-roots
                 #:tree-document-dirty-all-p
@@ -658,6 +659,7 @@
    #:tree-document-saved-form
    #:tree-document-saved-summary
    #:tree-document-dirty-roots
+   #:tree-document-mark-modified
    #:tree-document-clear-dirty-root
    #:tree-document-clear-dirty-roots
    #:tree-document-dirty-all-p

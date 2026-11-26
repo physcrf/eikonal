@@ -14,6 +14,12 @@
                   collect index)
             #'<)))
 
+(defun tree-document-mark-modified (document)
+  "把 DOCUMENT 标成「有改动」；用于页头/页级元数据这类不经过 document 事务的修改。
+保存（NOTE-SAVED）会清掉。"
+  (setf (tree-document-force-modified-p document) t)
+  document)
+
 (defun tree-document-clear-dirty-root (document index)
   "把单个顶层 INDEX 从脏集合里去掉（加载 include 这类非用户编辑之后）。"
   (remhash index (%tree-document-dirty-roots document))
