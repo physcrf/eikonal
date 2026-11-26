@@ -1,6 +1,6 @@
 # EL1 · `.eikon` 单文件大文档（20MB+）
 
-> 状态：**design**（2026-11-26 规划完成，未开工）。
+> 状态：**in-progress**（2026-11-26：P0 基线/守卫验收已落地，P1 行索引/惰性盒未开工）。
 > 目标：单个 `.eikon` 页面到 20MB 级仍能可编辑地打开、滚动、编辑与保存，内存有界；
 > 50MB 级至少不崩、可只读查看，能否编辑由 P4 的实测决定。
 > 范围：`.eikon` 页面 codec 的读/写、`eikonal.document` 的脏标记与导航、
@@ -62,6 +62,25 @@
   `dev/bench/eikon-large.lisp` 并把基线记进 `dev/bench/budgets.sexp`。
 - 「堆耗尽」发生在 `%make-text-box`（`%text-boxes-range` 的 `emit`），不是 CLIM 绘制。
 
+### 1.1 P0 基线（`dev/bench/eikon-large.lisp`，2026-11-26）
+
+手动跑：`SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load dev/bench/eikon-large.lisp`；
+数字也进 `dev/bench/budgets.sexp` 的 `:eikon-large-*`。本机 SBCL 2.6 / 1GB 堆：
+
+| 场景 | 载入 | `modified-p` | 保存 | 纯文本搜索 | 首次排版 | RSS |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 4MiB · 单段 | 399ms | <0.001ms | 271ms | 17ms | 875ms | 314MB（排版后） |
+| 4.26MiB · 1.9 万段 | 183ms | <0.001ms | 201ms | 30ms | 未测（P1 视口） | 345MB |
+| 10MiB · 单段 | 809ms | <0.001ms | 579ms | 45ms | 未测（P1 视口） | 405MB |
+| 20MiB+ · 单段 | 守卫拒绝 0ms | — | — | — | — | 405MB |
+| 50MiB+ · 单段 | 守卫拒绝 0ms | — | — | — | — | 405MB |
+
+- 20/50MiB 现在**不解析**：BK1 P0 的 20MiB 守卫在读取前拒绝，主窗格转只读预览；
+  进程存活。20MB 可编辑要等 P1 的行索引/惰性盒。
+- 4MiB 单段首次排版 875ms 比 2026-11-26 的 520ms 慢（机器/页面形状不同）；P1 的
+  目标是 4MiB 不回归 >20%，不是回到 520ms。
+- 探针不量滚动（要真实 surface）；滚动/首屏归 P1 的 GUI 基准。
+
 ## 2. 成本分解
 
 | 成本 | 现在的机制 | 20MB 时的后果 | 归阶段 |
@@ -85,8 +104,14 @@
 | 档 | 字节 | 默认行为 |
 | :--- | :--- | :--- |
 | small | ≤ 4MiB | 现行整篇路径，行为不变 |
-| large | 4–24MiB | 可编辑；走 EL1 的行索引/惰性盒路径 |
-| huge | > 24MiB | 只读源码视图（line view），状态栏写明「超过可编辑上限」 |
+| large（P1 目标） | 4–24MiB | 可编辑；走 EL1 的行索引/惰性盒路径 |
+| huge（当前） | > 20MiB | 只读源码预览（P0 守卫；状态栏/迷你缓冲写明原因） |
+
+> P1 的惰性盒落地前，可编辑上限就是 BK1 P0 的 `*TREE-DOCUMENT-OPEN-SIZE-LIMIT*`
+> （默认 20MiB）；`*TREE-DOCUMENT-SMALL-SIZE-LIMIT*`（4MiB）和
+> `*TREE-DOCUMENT-LARGE-SIZE-LIMIT*`（24MiB）是分档常量，P1 才把 large 档变成
+> 「可编辑」。元素数守卫（顶层 >20 万 / 节点 >40 万 → `DOCUMENT-TOO-COMPLEX`，
+> 主窗格同样转只读预览）已按第二条实现。
 
 - 阈值的 4MiB / 24MiB 是**建议值**（20MiB 设计点 + 余量），P0 用实测定一次并写进
   `eikon-mode.md` 的「规模」一节；之后改动要说明理由。
@@ -242,6 +267,11 @@ P4 的出口：50MB 打开 ≤4s、常驻 ≤700MB、滚动 p95 ≤80ms、可见
 
 ### P0 · 基线与守卫验收（依赖 BK1 P0）
 
+状态：**完成（2026-11-26）**。`dev/bench/eikon-large.lisp` 固化 4/10/20/50MiB ×
+单段/多段；`budgets.sexp` 加 `:eikon-large-*`；20/50MiB 守卫拒绝 0ms、进程存活；
+4/24MiB 分档常量与元素数守卫（20 万顶层/40 万节点）落地；数字见 §1.1。边界：
+可编辑上限仍是 20MiB（24MiB 是 P1 后目标），滚动基准留给 P1。
+
 范围：把临时探针固化成 `dev/bench/eikon-large.lisp`（4/10/20/50MB × 段/单段 ×
 载入/保存/排版/滚动/搜索）；在 `budgets.sexp` 加 `:eikon-large-*` 场景；验收 BK1 P0 的
 尺寸守卫在 20/50MB 上不崩、只读源码打开；定 4/24MiB 阈值与元素数守卫；在
@@ -351,4 +381,38 @@ BK1 P6 的交接句、预算文件、用户可见的提示文案；full 门禁�
 
 ## 9. 结果
 
-未开工。开窗后在这里写：改了哪些文件、跑了哪些命令、§4 的数字与 P4 的结论、遗留。
+### P0（2026-11-26，完成）
+
+**改动文件**
+
+- `dev/bench/eikon-large.lisp`（新）：4/10/20/50MiB × 单段/多段，载入/保存/
+  `modified-p`/纯文本搜索/4MiB 单段首次排版，超限档只量守卫；数字打印成
+  `@@@ EIKON-LARGE …`。手动跑，不进 quick/full。
+- `dev/bench/budgets.sexp`：新增 `:eikon-large-4m-single-load` /
+  `-4m-paragraphs-load` / `-10m-single-load` / `-guard-20m` / `-guard-50m`。
+- `code/file-io/tree-document-guard.lisp`：4MiB/24MiB 分档常量、
+  `DOCUMENT-TOO-COMPLEX` + 元素/节点数守卫；`code/gui/clim-esa/main-surface.lisp`
+  把 too-complex 也转只读预览；`eikonal.eikon/eikonal-document.lisp` 载入后做元素数
+  上限检查。
+- `documentation/eikon-mode.md` §7：分档、元素守卫、基准脚本入口。
+
+**数字（SBCL 2.6 / 1GB 堆；完整表见 §1.1）**
+
+| 项 | 实测 |
+| :--- | :--- |
+| 4MiB 单段载入 / 保存 / 首次排版 | 399ms / 271ms / 875ms（RSS 314MB） |
+| 4.26MiB 1.9 万段载入 / 保存 | 183ms / 201ms（RSS 345MB） |
+| 10MiB 单段载入 / 保存 | 809ms / 579ms（RSS 405MB） |
+| `modified-p`（4/10MiB） | <0.001ms/次 |
+| 20MiB+/50MiB+ | 守卫拒绝 0ms，不解析，进程存活 |
+
+命令：`SDL_VIDEODRIVER=offscreen sbcl --load dev/bench/eikon-large.lisp`；
+`eikonal.eikon make test` 6/6；`./dev/check-all.sh --quick` `CHECK-ALL-OK`；
+`check-eikon-scale` 19/19。
+
+**遗留**
+
+- 可编辑上限仍是 20MiB；24MiB large 档要等 P1 的行索引/惰性盒。
+- 滚动/首屏基准要真实 surface，P1 做；P0 脚本只量载入/保存/搜索/一次排版。
+- 4MiB 单段排版 875ms 比历史探针的 520ms 慢（机器/形状差异），P1 目标是不回归
+  >20%，不是回到 520ms。

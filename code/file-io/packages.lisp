@@ -97,6 +97,17 @@
    #:register-file-format
    #:*tree-document-open-size-limit*
    #:document-too-large
+   #:*tree-document-small-size-limit*
+   #:*tree-document-large-size-limit*
+   #:*document-max-top-level-elements*
+   #:*document-max-nodes*
+   #:document-too-complex
+   #:document-too-complex-path
+   #:document-too-complex-elements
+   #:document-too-complex-nodes
+   #:document-too-complex-limit-elements
+   #:document-too-complex-limit-nodes
+   #:ensure-document-element-budget
    #:document-too-large-path
    #:document-too-large-size
    #:document-too-large-limit

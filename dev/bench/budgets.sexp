@@ -21,7 +21,7 @@
 ;;; 30 分钟编辑 soak 不进这个审计（太慢），见 dev/bench/soak.sh。
 
 (:format 1
- :recorded "2026-11-11"
+ :recorded "2026-11-11（eikon-large-* 为 2026-11-26）"
  :scenarios
   ((:id :large-text
     :baseline-ms 500 :limit-ms 3000
@@ -43,6 +43,27 @@
     :baseline-ms 100 :limit-ms 1500
     :baseline-mb 7 :limit-mb 300
     :note "1MB 单行：make-text-document + plain-text + node-count + typeset（宽 800）")
+   ;; EL1 P0：dev/bench/eikon-large.lisp 的手动基线（不进 quick/full 门禁）。
+   (:id :eikon-large-4m-single-load
+    :baseline-ms 399 :limit-ms 2000
+    :baseline-mb 158 :limit-mb 400
+    :note "4MiB 单段 .eikon：tree-document-load 后 RSS；save 271ms、typeset 875ms 另记")
+   (:id :eikon-large-4m-paragraphs-load
+    :baseline-ms 183 :limit-ms 2000
+    :baseline-mb 345 :limit-mb 700
+    :note "4.26MiB / 1.9 万段：载入（保存 201ms）")
+   (:id :eikon-large-10m-single-load
+    :baseline-ms 809 :limit-ms 3000
+    :baseline-mb 405 :limit-mb 800
+    :note "10MiB 单段：载入（保存 579ms；排版未测，P1 视口）")
+   (:id :eikon-large-guard-20m
+    :baseline-ms 1 :limit-ms 100
+    :baseline-mb 405 :limit-mb 800
+    :note "20MiB+ 守卫：不解析，只读预览；进程存活")
+   (:id :eikon-large-guard-50m
+    :baseline-ms 1 :limit-ms 100
+    :baseline-mb 405 :limit-mb 800
+    :note "50MiB+ 守卫：不解析，只读预览；进程存活")
    (:id :word-motion-20k
     :baseline-ms 6 :limit-ms 500
     :baseline-mb 5 :limit-mb 200

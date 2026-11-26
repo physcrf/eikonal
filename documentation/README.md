@@ -43,7 +43,7 @@
 | 文档 | 内容 | 状态 |
 | :--- | :--- | :--- |
 | [architecture.md](architecture.md) | 定位（§1.0）、开发模型（§1.4）、分层、核心对象、包与运行时、关键决策 | current |
-| [platform-roadmap.md](platform-roadmap.md) | 工作台分层（L0–L3）、P0/P1/P3/P4 阶段与判据；原平台路线，2026-11-07 降级，P3 对外目标取消；2026-11-26 无未完成阶段，新增横切 BK1/EL1（design） | cleared |
+| [platform-roadmap.md](platform-roadmap.md) | 工作台分层（L0–L3）、P0/P1/P3/P4 阶段与判据；原平台路线，2026-11-07 降级，P3 对外目标取消；2026-11-26 无未完成阶段，新增横切 BK1/EL1 | cleared |
 | [roadmap.md](roadmap.md) | document-first 编辑面骨架、不变量、数据真相（md/eikon 同一套模型，已落地）与 mode 能力模型 | cleared |
 | [engineering-roadmap.md](engineering-roadmap.md) | 工程健康度 Q2（验证可信 / 失败可见 / 面积机制）与排序；判据、依赖与并发预算；2026-11-26 清空未完成项 | cleared |
 | [editing-roadmap.md](editing-roadmap.md) | 编辑面 Q3（Genera 线：`accept` / 块 presentation / displayer / 文档槽 / agent handle）；依赖、出口与止损；2026-11-26 清空未完成项 | cleared |
@@ -101,10 +101,11 @@
 后续工作，与出口判据见
 [tasks/BK1-eikon-styles.md](tasks/BK1-eikon-styles.md)（P6 已拆到 EL1）。
 
-**EL1（design，2026-11-26）**：`.eikon` 单文件大文档（20MB+）—— 单个 `.eikon` 到
+**EL1（in-progress，2026-11-26）**：`.eikon` 单文件大文档（20MB+）—— 单个 `.eikon` 到
 20MB 级仍可编辑：断行与造盒分离（行索引 + 惰性盒）、脏块增量重排、流式保存与脏集合
 `modified-p`、不摊平整篇的导航/搜索；50MB 先只读，懒脊是 P4 的条件阶段。前置是
-BK1 P0 的尺寸守卫/脏标记/autosave。未开工；P0–P5、预算与文件所有权见
+BK1 P0 的尺寸守卫/脏标记/autosave。P0（基线脚本 + 20/50MB 守卫验收 + 4/24MiB
+分档 + 元素数守卫）已落地，P1（行索引/惰性盒）未开工；P0–P5、预算与文件所有权见
 [tasks/EL1-eikon-large-files.md](tasks/EL1-eikon-large-files.md)。
 
 当前没有 in-progress 任务。MI3（typed-run 输入层收口）与 MC1c（编辑引擎节点迁移）

@@ -20,8 +20,43 @@ DOCUMENT-TOO-LARGE，界面应改用只读源码视图（见 `M-x open-raw-sourc
 不做成 TREE-DOCUMENT-LOAD 的 &key：它在 eikonal.api 的稳定面里，签名变更要走
 API 版本/基线更新；守卫是行为开关，动态绑一次即可。")
 
+(defparameter *tree-document-small-size-limit* (* 4 1024 1024)
+  "EL1 的 small 档上限（字节）：这一档继续走现行整篇路径。")
+
+(defparameter *tree-document-large-size-limit* (* 24 1024 1024)
+  "EL1 的 large 档上限（字节，P1 的目标）。
+
+P1 的「行索引 + 惰性盒」落地前，可编辑上限仍是 `*TREE-DOCUMENT-OPEN-SIZE-LIMIT*`
+（20MiB）；24MiB 是 P1 后的目标，不是现在的行为。")
+
+(defparameter *document-max-top-level-elements* 200000
+  "可编辑页面的顶层元素上限（EL1 §3.1 的第二道守卫）。")
+
+(defparameter *document-max-nodes* 400000
+  "可编辑页面的节点总数上限（EL1 §3.1 的第二道守卫）。")
+
 (defparameter *tree-document-open-size-limit-env* "EIKONAL_OPEN_SIZE_LIMIT_MB"
   "用环境变量覆盖上限（兆字节，整数）；审计拿小页面验证守卫用。")
+
+(define-condition document-too-complex (error)
+  ((path :initarg :path :reader document-too-complex-path)
+   (elements :initarg :elements :initform 0 :reader document-too-complex-elements)
+   (nodes :initarg :nodes :initform 0 :reader document-too-complex-nodes)
+   (limit-elements :initarg :limit-elements :initform 0
+                   :reader document-too-complex-limit-elements)
+   (limit-nodes :initarg :limit-nodes :initform 0
+                :reader document-too-complex-limit-nodes))
+  (:report
+   (lambda (condition stream)
+     (format stream
+             "页面 ~a 的元素太多（顶层 ~d / 节点 ~d；上限 ~d / ~d），放弃可编辑打开。"
+             (document-too-complex-path condition)
+             (document-too-complex-elements condition)
+             (document-too-complex-nodes condition)
+             (document-too-complex-limit-elements condition)
+             (document-too-complex-limit-nodes condition))))
+  (:documentation
+   "EL1 的元素数守卫：文件字节数在可编辑档内，但元素/节点数量病态时放弃可编辑。"))
 
 (define-condition document-too-large (error)
   ((path :initarg :path :reader document-too-large-path)
@@ -57,6 +92,36 @@ API 版本/基线更新；守卫是行为开关，动态绑一次即可。")
   "PATH 是否超过打开上限；LIMIT 为 NIL 时永远不超。"
   (let ((size (document-file-size path)))
     (and limit size (> size limit) size)))
+
+(defun %count-document-nodes (document)
+  "DOCUMENT 的 (values 顶层元素数 节点总数)；块递归。"
+  (labels ((walk (node)
+             (1+ (if (and (typep node 'eikonal.document:block)
+                          (eq (eikonal.document:node-kind node) :block))
+                     (loop for child in (eikonal.document:node-children node)
+                           sum (walk child))
+                     0))))
+    (let ((top 0) (total 0))
+      ;; DOCUMENT-NODES 答的是列表（SIMPLE-DOCUMENT 的方法），别按向量遍历。
+      (dolist (node (eikonal.document:document-nodes document))
+        (incf top)
+        (incf total (walk node)))
+      (values top total))))
+
+(defun ensure-document-element-budget (document &key path)
+  "元素/节点数超过上限时发 DOCUMENT-TOO-COMPLEX；返回 DOCUMENT。
+
+这是 EL1 §3.1 的第二道守卫（第一道是文件字节数）：挡住「4MB 但有百万个小元素」的
+病态形状。计数只在载入时做一次。"
+  (multiple-value-bind (top total) (%count-document-nodes document)
+    (when (or (> top *document-max-top-level-elements*)
+              (> total *document-max-nodes*))
+      (error 'document-too-complex
+             :path (or path (ignore-errors (eikonal.document:document-pathname document)))
+             :elements top :nodes total
+             :limit-elements *document-max-top-level-elements*
+             :limit-nodes *document-max-nodes*)))
+  document)
 
 (defun ensure-document-open-size (path &key force)
   "超过上限时发 DOCUMENT-TOO-LARGE；FORCE 跳过（显式要求可编辑打开）。
