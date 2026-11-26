@@ -6,8 +6,8 @@
 > 已完成并归档：DL1 / EP1 / RP1 / LM1 / GS1 / ST1 / LV1 / CP1 / EF1 / ER1 / TD1 /
 > DI1 / PB1 / GB1 / G6；每份的当时目标、证据与现行替代见
 > [../archive/README.md](../archive/README.md)。LR1 队列已清空，当前没有 in-progress 窗口。
-> CB1 与 BK1 都已完成窗口判据（等真实窗口验收后归档）；EL1（`.eikon` 单文件大文档）
-> 已开窗、P0 完成（**in-progress**）；见
+> CB1、BK1、EL1 都已完成窗口判据（等真实窗口验收后归档）；EL1（`.eikon` 单文件大文档）
+> 的 P0–P5 已收口；见
 > [BK1-eikon-styles.md](BK1-eikon-styles.md)、
 > [EL1-eikon-large-files.md](EL1-eikon-large-files.md)。CB1 的 P1/P2 已落地
 > （status completed，P3 部分、P4 未开工），见
