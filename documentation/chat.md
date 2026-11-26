@@ -381,6 +381,18 @@ harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标 
   绘制/布局只读缓存（`:PEEK T`），内容变了才重画（`REFRESH-CHAT-TASK-BAR`，
   由顶栏那口一秒的钟顺带叫）。
 
+## 4.3 引用编辑区光标位置
+
+在编辑面板里按 `C-,`（`M-x chat-reference-point`）把当前光标——有选区时用选区——
+引用到聊天输入框：追加一行 `@路径 (buffer/document) 行:列 [index, offset]`，下一行用
+`>` 贴当前位置的原文（tree 页面/公式对象贴所在节点或块的可读文本）。已有草稿时空一行
+隔开，光标停在引用之后，不发送。
+
+- `[index, offset]` 是 `editor-edit` 认的 document 位置；文本缓冲另有 `行:列`。
+- 路径来自 `EDITOR-PAGE-DESCRIPTION`，所以 `.md` / `.eikon` tree 页面也能引用。
+- 选区引用还会写 `selection [start]-[end]` 并贴选区原文（最多 600 字符）。
+- 审计：`dev/audits/check-chat-reference.lisp`（11 项）。
+
 ## 5. 后端
 
 | 后端 | 说明 |
@@ -448,6 +460,7 @@ harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标 
 | `C-x l` | 一次性整页窗口列出本工作区的全部对话（↑↓ 选，`RET` 切过去，`q`/`Esc` 关闭并销毁） |
 | `C-c C-u` / `C-c C-n` / `C-c C-e` | 上翻 / 下翻 / 回到底部 |
 | `C-c C-c` | 打断回合 |
+| `C-,` | 把编辑区光标（或选区）的位置和原文引用到输入框 |
 | `C-c C-m` | 把整段会话按 Markdown 复制到 kill ring |
 | `C-s` / `C-r` | 增量搜索 |
 | `Escape` | 取消选区 / 回输入框 |

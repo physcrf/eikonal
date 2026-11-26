@@ -5,6 +5,14 @@
 
 ## 未发布
 
+- **编辑区光标位置引用到聊天框（2026-11-26）**：新增 `CHAT-REFERENCE-POINT`
+  （`C-,`，`code/gui/clim-esa/chat/chat-reference.lisp`）：取编辑区当前页的光标
+  （有选区时用选区），生成 `@路径 (buffer/document) 行:列 [index, offset]` 定位，
+  下一行用 `>` 贴当前行/选区原文，追加到聊天输入框（空行分隔、不发送、光标留在末尾）。
+  tree 页面只写文档位置（`[index, offset]`），不写文本行号；路径来自
+  `EDITOR-PAGE-DESCRIPTION`，所以 `.md` / `.eikon` 页面也能引用。
+  审计：`dev/audits/check-chat-reference.lisp`（11 项）。
+
 - **实时思考改到独立小窗格，流式期间不再整篇重排**（2026-11-26，用户：「eikonal 在思考
   的时候，其他所有操作都会变卡顿。能否让思考过程的处理新开进程处理？」）：卡的不是
   模型思考，也不需要新开进程。在活窗口里实测：402 条消息时一次流式刷新 62~84ms
