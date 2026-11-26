@@ -285,6 +285,11 @@ PDF 渲染管线、CB1 引用作用域尚未做。
 
 ### P5 · 规模
 
+状态：**部分（2026-11-26，预算加载切片）**：`*EIKON-INCLUDE-LOAD-BUDGET*` 按字节
+限制一次加载，超预算的 include 变 `:budget` 占位（保留声明、不解析、可重试），
+显式 `M-x eikon-load-include-blocks` 无预算补齐。未做：卸载、章级 undo 边界、
+跨章连续滚动、后台载入；100 章/50MB 的打开时间/常驻内存未量。
+
 范围：按预算懒加载/卸载、章级 undo 与卸载边界、跨章连续滚动（嵌套块布局）、后台载入。
 
 出口：100 章/50MB 书打开 <2s；常驻内存 <250MB；切章 <200ms；卸载不影响其它章 undo。
@@ -475,7 +480,7 @@ P3 的「单文件内联书 2–5MB 正常」仍是 BK1 的功能出口，EL1 �
 
 | 命令 | 结果 |
 | :--- | :--- |
-| `eikonal.eikon make test` | 7 脚本全 PASS（book 46 / include 35 / format 39 / mode 95 / page-package 16 / style 26 / surface 28） |
+| `eikonal.eikon make test` | 7 脚本全 PASS（book 46 / include 38 / format 39 / mode 95 / page-package 16 / style 26 / surface 28） |
 | `eikonal ./dev/check-all.sh --quick` | `CHECK-ALL-OK` |
 | `check-file-io` / `check-eikon-scale` | 74/74；25/25 |
 | `check-eikon-anchor-open` | 3/3（跨页 `ch1.eikon#intro`，caret 落标题） |
@@ -512,3 +517,13 @@ P3 的「单文件内联书 2–5MB 正常」仍是 BK1 的功能出口，EL1 �
 - 30 章样本导出 31 个文件；主文件 `\documentclass{book}` + 30 条 `\include`；章文件
   有 `\chapter{Chapter 30}`；特殊字符 `& % #` 正确转义；导出不改文档。
 - 未做：PDF 渲染、表格/复杂块保真、CB1 引用作用域。
+
+### P5（2026-11-26，部分：预算加载）
+
+- `include.lisp` 新增 `*EIKON-INCLUDE-LOAD-BUDGET*`（字节，NIL 不限）与
+  `*EIKON-INCLUDE-LOADED-BYTES*`；递归加载共享计数。
+- 超预算的 include 保留声明，块状态 `:budget`、原因写占位；不解析、不递归、不标脏。
+- `:budget` 可重试：无预算的显式加载（`M-x eikon-load-include-blocks`）补齐。
+- `check-eikon-include` 38 项：3 章 / 100KB 预算只加载第 1 章，其余 `:budget`；
+  无预算加载后全部 `:loaded`。
+- 未做：卸载、章级 undo、连续滚动、100 章/50MB 预算实测。
