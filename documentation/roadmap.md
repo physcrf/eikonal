@@ -212,3 +212,4 @@ surface 类。
 - 工程健康度 Q2（验证可信 / 失败可见 / 面积机制）：[engineering-roadmap.md](engineering-roadmap.md)
 - 编辑面 Q3（Genera 线：presentation/accept/displayer/文档槽/agent handle）：
   [editing-roadmap.md](editing-roadmap.md)
+- eikon style 分层与书籍规模（BK1，design）：[tasks/BK1-eikon-styles.md](tasks/BK1-eikon-styles.md)

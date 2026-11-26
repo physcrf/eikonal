@@ -1,10 +1,12 @@
 # 工作台路线（原平台路线）
 
-> 状态：**已清空（2026-11-26）**：没有未完成的路线图阶段；P0/P1 完成，P3 取消对外
+> 状态：**无未完成的阶段（2026-11-26）**：P0/P1 完成，P3 取消对外
 > 目标，P4 是现行工作方式而非待办。以下保留分层、判据与止损记录。[architecture.md §1.0](architecture.md) 已把定位
 > 改为「个人工作室，不是平台」；本文不再是对外平台计划。P3 的第三方生态 / API 冻结
 > 取消，P0/P1/P4 只作为个人工作台的功能排序与判据参考。能力事实仍以
 > [status.md](status.md) 为准。
+> 2026-11-26：新增横切 BK1（eikon style 分层与书籍规模，design，未开工），见
+> [tasks/BK1-eikon-styles.md](tasks/BK1-eikon-styles.md)。
 > 2026-10-30 新建；2026-10-31 更新 §4；2026-11-04 更新
 > P3/P4、§1/§2 现状核对与 §3 末的 Q1 横切线；2026-11-05 补 UD1 横切线；
 > 2026-11-06 UD1 收口、§1/§2 现状对齐；同日加 §3.0
@@ -187,6 +189,18 @@ L0 的内容模型已收口：`.md` / `.eikon` 同一棵 document 树、块是�
 Markdown 树文档 codec（G6 起 canonical 写回）。`document-position` 的路径化（Stage 1）与 `.md` 树文档
 （Stage 2–4）都已落地；收口期间的窗口约束（不要和 WB1 的 Stage 2 同窗口改位置代码）
 已随 [WB1](archive/2026-11-archive-batch2.tar.gz) 完成而失效。
+
+### 横切：eikon style 分层与书籍规模（BK1，不新增阶段）
+
+> 状态：**design（2026-11-26 规划完成，未开工）**；任务文件
+> [tasks/BK1-eikon-styles.md](tasks/BK1-eikon-styles.md)。
+
+L2 的 `.eikon` 从“单页小文档”扩到“书”：机制进格式/文档模型（`:include` 块、生成块、
+页头字段、编号原语），形态由 style 解释（`eikonal.eikon.generic` /
+`eikonal.eikon.book`，同一 checkout 下的独立系统，不新开顶层包）。四条取舍已定：
+层级 = heading level + style 映射；include 仅章级；TOC/标题页只存声明；切 style 只换
+解释。P0（尺寸守卫/脏标记/autosave）与 CB1 的页头字段持久化是共用前置；阶段 P0–P6、
+出口判据与文件所有权见任务文件。
 
 ### 横切：再奠基（跨仓，不新增阶段）
 

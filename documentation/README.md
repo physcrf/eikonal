@@ -43,7 +43,7 @@
 | 文档 | 内容 | 状态 |
 | :--- | :--- | :--- |
 | [architecture.md](architecture.md) | 定位（§1.0）、开发模型（§1.4）、分层、核心对象、包与运行时、关键决策 | current |
-| [platform-roadmap.md](platform-roadmap.md) | 工作台分层（L0–L3）、P0/P1/P3/P4 阶段与判据；原平台路线，2026-11-07 降级，P3 对外目标取消；2026-11-26 清空未完成项 | cleared |
+| [platform-roadmap.md](platform-roadmap.md) | 工作台分层（L0–L3）、P0/P1/P3/P4 阶段与判据；原平台路线，2026-11-07 降级，P3 对外目标取消；2026-11-26 无未完成阶段，新增横切 BK1（design） | cleared |
 | [roadmap.md](roadmap.md) | document-first 编辑面骨架、不变量、数据真相（md/eikon 同一套模型，已落地）与 mode 能力模型 | cleared |
 | [engineering-roadmap.md](engineering-roadmap.md) | 工程健康度 Q2（验证可信 / 失败可见 / 面积机制）与排序；判据、依赖与并发预算；2026-11-26 清空未完成项 | cleared |
 | [editing-roadmap.md](editing-roadmap.md) | 编辑面 Q3（Genera 线：`accept` / 块 presentation / displayer / 文档槽 / agent handle）；依赖、出口与止损；2026-11-26 清空未完成项 | cleared |
@@ -91,6 +91,13 @@
 显示，三条入口（文档插入、ebib 列表按 `c`、`C-c C-o`/点击打开）。未开工；计划、
 出口判据与文件所有权见
 [tasks/CB1-ebib-citation-object.md](tasks/CB1-ebib-citation-object.md)。
+
+**BK1（design，2026-11-26）**：eikon style 分层与书籍规模 —— `.eikon` 的机制（层级
+词表、`:include`、生成块、页头字段、编号原语）进格式/文档模型，形态由 style 解释；
+`eikonal.eikon.generic` 与 `eikonal.eikon.book` 是两个 style 系统。四条取舍已定
+（层级 = heading level + style 映射；include 仅章级；TOC/标题页只存声明；切 style
+只换解释）。未开工；P0–P6 与出口判据见
+[tasks/BK1-eikon-styles.md](tasks/BK1-eikon-styles.md)。
 
 当前没有 in-progress 任务。MI3（typed-run 输入层收口）与 MC1c（编辑引擎节点迁移）
 已于 2026-11-25 一起归档：见

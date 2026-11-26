@@ -6,8 +6,10 @@
 > 已完成并归档：DL1 / EP1 / RP1 / LM1 / GS1 / ST1 / LV1 / CP1 / EF1 / ER1 / TD1 /
 > DI1 / PB1 / GB1 / G6；每份的当时目标、证据与现行替代见
 > [../archive/README.md](../archive/README.md)。LR1 队列已清空，当前没有 in-progress 窗口。
-> 当前有一个 **design** 任务：CB1（`.eikon` 文档与 ebib 的引用联动，未开工），见
-> [CB1-ebib-citation-object.md](CB1-ebib-citation-object.md)。
+> 当前有两个 **design** 任务：CB1（`.eikon` 文档与 ebib 的引用联动）与
+> BK1（eikon style 分层与书籍规模）；都未开工，分别见
+> [CB1-ebib-citation-object.md](CB1-ebib-citation-object.md)、
+> [BK1-eikon-styles.md](BK1-eikon-styles.md)。
 > AM1 动作空间模式的跨仓文档在
 > [`eikonal.harness/docs/action-space-modes-plan.md`](../../../eikonal.harness/docs/action-space-modes-plan.md)。
 
@@ -124,6 +126,14 @@ author-year 显示，三条入口（文档插入、ebib 列表按 `c`、`C-c C-o
 P1–P4、出口判据、文件所有权与待定项都在
 [CB1-ebib-citation-object.md](CB1-ebib-citation-object.md)。未开工。
 
+**BK1（design，2026-11-26）**：eikon style 分层与书籍规模 —— `.eikon` 的机制（层级
+词表、`:include`、生成块、页头字段、编号原语）进格式/文档模型，形态由 style 解释；
+`eikonal.eikon.generic` 与 `eikonal.eikon.book` 是两个 style 系统（同一 checkout，
+不新开顶层包）。四条取舍已定：层级 = heading level + style 映射；include 仅章级；
+TOC/标题页只存声明；切 style 只换解释。P0–P6、出口判据、风险与文件所有权都在
+[BK1-eikon-styles.md](BK1-eikon-styles.md)。未开工；P0（尺寸守卫/脏标记/autosave）
+与 CB1 的页头字段持久化是共用前置。
+
 阶段与判据归 [../platform-roadmap.md](../platform-roadmap.md)（原平台路线，已降级为
 个人排序），缺口归 [../status.md](../status.md) §3。开新窗口时在本文件建
 `<任务号>-<短名>.md`，并回填下表；完成后移进归档。
@@ -131,11 +141,12 @@ P1–P4、出口判据、文件所有权与待定项都在
 | 序号 | 窗口 | 状态 | 出口判据 | 文件所有权 |
 | :--- | :--- | :--- | :--- | :--- |
 | CB1 | `.eikon` ↔ ebib 引用联动 | design | P1/P2 闭环：插入→显示→打开→保存重开 | ebib 的 `eikonal.ebib.page`/ui；eikonal 的 hit-test 一行与文档 |
+| BK1 | eikon style 分层与书籍规模 | design | P0 守卫 + P1 style 基础设施 + P2 格式机制闭环；P3 book style 见任务文件 | `.eikon` 内核/generic/book、`code/{file-io,page,document,typesetting}`、autosave、审计与预算 |
 
 ### 1.1 窗口规则
 
-- EF1 / ER1 / TD1 / DI1 / PB1 / GB1 已归档；LR1 队列清空。CB1 处于 design，
-  开窗口前先按任务文件的 P1 出口判据确认范围。同一时间仍只开一个改共享文件的窗口。
+- EF1 / ER1 / TD1 / DI1 / PB1 / GB1 已归档；LR1 队列清空。CB1、BK1 处于 design，
+  开窗口前先按任务文件的出口判据确认范围。同一时间仍只开一个改共享文件的窗口。
 - 一次只开一个改 `document-position` 的窗口（UD1 Stage 1 已归档，约束留给后续路径改动）。
 - 每个窗口只改自己拥有的文件，只 `git add` 自己改的文件，禁止 `git add -A`。
 - agent 门禁绿后直接提交，不等人看 diff；验收靠人试用窗口（见

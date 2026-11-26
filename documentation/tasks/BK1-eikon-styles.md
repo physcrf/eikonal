@@ -1,0 +1,298 @@
+# BK1 · eikon style 分层与书籍规模
+
+> 状态：**design**（2026-11-26 规划完成，未开工）。
+> 目标：把 `.eikon` 从“单页小文档”扩到“书”，且能力是**文档内在**的：
+> 机制进格式/文档模型，形态由 style 解释；`eikonal.eikon.generic` 与
+> `eikonal.eikon.book` 是同一 checkout 下的两个 style 系统。
+> 范围：`.eikon` 页面、`eikonal.document` 的块/位置、`eikonal.typesetting` 的编号、
+> `eikonal.eikon` 的命令与 mode；不含屏幕分页视图与 20MB+ 单文件增量解析（P6 单列）。
+> 约束：不新开顶层包/checkout；不升 `.eikon` 页面版本；四条设计取舍已定（§2.6）。
+> 相关：[eikon-mode.md](../eikon-mode.md)、[document-model.md](../document-model.md)、
+> [roadmap.md](../roadmap.md)、[platform-roadmap.md](../platform-roadmap.md)、
+> [typesetting.md](../typesetting.md)、[autosave.md](../autosave.md)、
+> [CB1](CB1-ebib-citation-object.md)。能力事实以 [status.md](../status.md) 为准。
+
+## 0. 一句话
+
+`.eikon` 文档自带层级词表、include 块、生成块和页头字段；style 只决定这些层级怎么叫、
+怎么编号、怎么排版。book style 因此既能“一章一文件”，也能“整本一个文件”。
+
+## 1. 现状（2026-11-26）
+
+- 一个 `.eikon` 页面一棵树；打开整份读入、整篇排版；没有 style 概念，标题层级写死在
+  排版器里（1–6、`1` / `1.1`）。
+- 大页成本是 O(文件)，且排版是内存大头（2026-11-26 本机探针，SBCL 2.6、1GB 堆、
+  固定度量；不是项目基准）：
+  - 4.2MB 页面：载入 214ms、`modified-p` 197ms、保存 469ms、首次排版 520ms；
+  - 10MB 单段：首次排版 1193ms，编辑后进程 RSS 约 737MB；
+  - 20MB 级（单段或 5 万段）：排版阶段 `Heap exhausted`，进程退出。
+- `embedded-document` 只是行内只读引用；没有章节容器、跨章编号、TOC/标题页，
+  也没有 include 的懒加载与按块保存。
+- 页级元数据在编辑后会丢（[CB1](CB1-ebib-citation-object.md) §0 记录）：标题页/书信息
+  没有可靠落脚处。
+
+## 2. 设计
+
+### 2.1 三层职责
+
+| 层 | 拥有什么 | 不该知道什么 |
+| :--- | :--- | :--- |
+| **格式 + 文档模型**（`eikonal.eikon` 内核、`eikonal.document`） | `.eikon` 页面语法、页头字段注册表、层级词表、`:include` 块、生成块声明、稳定 id、include 路径解析、脏标记、编号原语、按块保存 | 不知道“book”“chapter”这些叫法 |
+| **style**（`eikonal.eikon.generic`、`eikonal.eikon.book`…） | 层级→名称/标签的映射、编号格式、TOC 深度、标题页字段、版式、结构命令、导出映射、契约版本 | 不拥有存储格式，不改页面 codec |
+| **mode**（`eikon-mode`） | 键位、编辑能力、光标语义；按 style 附加命令和能力 | 不定义文档结构 |
+
+“章内容放其他路径 / 写在同一文件”是**格式机制**（`:include` 的两种存储），不是某个
+style 的特权；“第 3 章 / 3.1 / 附录 A”是 **book style 的解释**。
+
+### 2.2 结构词表
+
+- **层级 = heading 的 level**（1–6）。generic 直接显示为标题；book 把 1 解释成章、
+  2 解释成节、3 解释成小节。结构是同一份；切换 style 只换标签/编号/版式，不重写树。
+- **`:role` 是可选语义标签**（如 `:part` / `:appendix` / `:front`），由 style 解释；
+  level 仍是层级的唯一权威。第三方的 thesis/slides 可以只用 role 扩展，不新增块种类。
+- **`:include` 块是唯一的内容容器**：`:path` 指向外部 `.eikon`，children 是加载后的
+  正文；没有 `:path` 就不是 include——内联章节就是“heading + 后续节点”，不需要容器。
+- **生成块**：`:toc`、`:title-page` 只存声明和字段引用，内容由 style 从大纲/页头算出，
+  不落盘，也不参与“改没改”比较。
+- **块种类是开放词表**：未知 kind/属性按普通块保留，读写不丢。但影响存储形态的
+  `:include` 与生成块必须由核认识，否则旧版本保存会把 include 摊平、把 TOC 实体化。
+
+### 2.3 章节内容的两种存法
+
+| 存法 | 页面形态 | 行为 |
+| :--- | :--- | :--- |
+| 内联（像 PDF） | heading + 后续节点 | 整本一个文件；受页面预算约束 |
+| 外置（像 `\include`） | `(make-block-page :include '() :attributes (:path "03.eikon" …))` | 打开时懒加载；保存写回各自文件；父页只写引用 |
+
+- 路径相对**包含它的文件**解析（`*default-pathname-defaults*` 的既有绑定方式）。
+- 允许循环检测：加载栈里已有同一路径 → 该块进 `:cycle` 占位，不阻断整本书打开。
+- 缺文件 → 块级占位 + 原因；**不让整本书只读**（与页面级 placeholder 不同：一个丢章
+  的书仍要能编辑其它章）。这与 §6 的“未知 style 只读”是两条不同策略，必须写进测试。
+- include 粒度：book v1 只允许章级（见 §2.6 第 2 条）；核心允许嵌套，style 用命令层
+  限制，读入保持宽容。
+
+### 2.4 style 解释什么
+
+- **编号**：level→计数器/格式/重置；TOC、正文、导出共用同一份编号结果，绝不各算各的。
+- **大纲**：哪些 level 计入、TOC 深度、条目文字（章号 + 标题）。
+- **标题页**：用哪些页头字段、字段缺省怎么降级。
+- **版式**：纸张/边距/页眉页脚；先只服务导出，屏幕分页视图另行立项。
+- **命令**：结构插入/升降级/上下章/大纲面板；同一键位在不同 style 下解析到不同命令。
+- **能力**：mode 能力是基集，style 追加（例如 `:book.outline`、`:book.include`）。
+
+### 2.5 页头与字段
+
+页头继续用 `;;; eikonal-<名>:` 行，新增通用字段注册表：
+
+```text
+;;; eikonal-version: 1
+;;; eikonal-style: book
+;;; eikonal-style-version: 1
+;;; eikonal-title: ...
+;;; eikonal-author: ...
+```
+
+- 已知字段按注册类型读入；**未知 `eikonal-*` 字段原样保留**，旧编辑器保存新字段不丢。
+- 字段由 document 持有并写回；这是 CB1 与 BK1 的共用前置（现在页级元数据活不过一次编辑）。
+- 三个版本分开：页面格式 `eikonal-version`（仍为 1）、style 契约 `:contract`（整数）、
+  style 包版本 `eikonal-style-version`（页面可声明期望范围）。
+
+### 2.6 四条取舍（2026-11-26 定）
+
+1. **层级模型**：统一 heading level + style 映射；不按 style 造专用块名。
+2. **include 粒度**：book style 只允许章级；核心机制允许嵌套，但 book 的命令与校验
+   只暴露章级。
+3. **生成块**：只存声明；TOC/标题页内容不写进文档、不参与“改没改”比较。
+4. **切换 style**：只换解释、不重写树；目标 style 表达不了当前内容时提示，不静默改文档。
+
+## 3. Style 契约 v1
+
+### 3.1 数据
+
+| 字段 | 含义 | generic | book |
+| :--- | :--- | :--- | :--- |
+| `:name` / `:system` | 注册名与所属系统 | `"generic"` | `"book"` |
+| `:contract` | 契约版本，核心声明支持区间 | 1 | 1 |
+| `:extends` | 继承的 style | — | `"generic"` |
+| `:levels` | level → `(:name :label :toc :numbered)` | 1–6 | 1=章 2=节 3=小节 |
+| `:roles` | role → 覆盖的标签/编号行为 | 空 | 预留（part/appendix） |
+| `:numbering` | 计数器、格式、重置、附录/罗马 | `1`、`1.1` | `第 3 章`、`3.1`、`A.1` |
+| `:toc` | 深度、条目格式、是否带链接 | 关闭 | 2–3 层 |
+| `:title-page` | 使用哪些页头字段 | 无 | title/author/date/edition |
+| `:includes` | 允许的 level/粒度/路径基准/循环策略 | 关闭 | 章级，相对包含文件 |
+| `:page` | 纸张/边距/页眉页脚 | 无 | A4 等 |
+| `:exports` | 后端映射（LaTeX/PDF/HTML…） | article | `book` + `\include` |
+| `:commands` | 结构命令与键位 | 插入标题 | 章/节/TOC/标题页/上下章 |
+| `:capabilities` | 追加的 mode 能力 | 空 | 书级能力 |
+| `:hooks` | 特殊编号、TOC 条目、标签渲染 | 默认 | 可选 |
+
+### 3.2 注册、继承与加载
+
+```lisp
+(define-eikon-style "book"
+  :contract 1
+  :system "eikonal.eikon.book"
+  :extends "generic"
+  :levels '((1 :name "章" :label "第 ~d 章" :toc t)
+            (2 :name "节" :label "~d.~d" :toc t)
+            (3 :name "小节" :label "~d.~d.~d" :toc nil))
+  :numbering '((1 "~d") (2 "~d.~d") (3 "~d.~d.~d"))
+  :toc '(:depth 2)
+  :includes '(:levels (1) :relative-to :document)
+  :exports '((:latex :class "book" :include t)))
+```
+
+- style 是数据 + 少量 CLOS 钩子；契约版本由内核声明支持区间。
+- 系统布局照 `eikonal.clim` 的多系统仓库惯例：
+  `eikonal.eikon/generic/eikonal.eikon.generic.asd`、
+  `eikonal.eikon/book/eikonal.eikon.book.asd`；`eikonal-package.sexp` 的 `:systems`
+  增加两项，入口仍是 `eikonal.eikon`。
+- 新 style = 新系统 + 包清单一项，核心零改动；`thesis → book → generic` 可以只做继承。
+- 未加载但页头声明了的 style：**只读打开 + 明确提示**，保存原样保留 style 头；
+  提供 `M-x eikon-load-style`（按 `eikonal.eikon.<name>` 约定）加载后重开。
+- 没有任何 style 的旧页按 `generic` 解释并规范写入 `;;; eikonal-style: generic`。
+- 内核保留一个最小 `plain` fallback（无编号、无结构命令），只在 generic 未注册时用于
+  打开/编辑；它不写进页头，也不作为推荐配置。
+
+### 3.3 编号与 TOC
+
+- 编号算法进 `eikonal.typesetting`，由 style 规格驱动（现有 `%section-number-table`
+  写死 1–6 的做法要泛化），数字→标签走 style 的格式化规则。
+- 未加载的 include 用“只解析、不排版”的标题骨架参与 TOC/编号；加载后替换为真子树，
+  同一份提取代码，不做第二套扫描器。
+- TOC 是生成块；导出时由 style 决定是否带页码/链接。
+
+## 4. 格式与文档机制
+
+### 4.1 include 块
+
+- 读：创建 `:block :include`，`children` 延迟；状态 `:unloaded/:loading/:loaded/:missing/:cycle`。
+- 写：`(make-block-page :include '() :attributes …)`，绝不把正文摊进父页。
+- 存：父页原子写引用；include 自己的文件原子写正文；只写脏块。
+- 载入预算：默认只加载“当前可见/刚打开”的 include，其余保持骨架；超预算按 LRU 卸载
+  干净块（有改动/有长历史的不卸载）。
+
+### 4.2 生成块
+
+- `:toc` 属性：`:depth`、`:title`；`:title-page` 属性：字段映射。
+- 只读块：不能就地编辑内容，改字段走页头/属性。
+- 保存只写声明；“改没改”只比较声明与字段，不比较生成内容。
+
+### 4.3 脏标记与保存
+
+- 事务记录受影响的顶层块；`document-modified-p` 看脏集合，而不是重算整页形式
+  （P0 的脏标记改造）。
+- 保存：脏 include → 各自文件；父页结构/生成块/内联内容变化 → 父页。
+- 自动保存：include 与父页各自快照；恢复时按路径对账（[autosave.md](../autosave.md)）。
+
+### 4.4 单一可写文档
+
+- 同一路径在同一 frame 只允许一个可写文档；第二次打开 → 只读视图或切到已有书 +
+  定位到该 include。
+- 外部改动按 mtime/size 检测，保存前提示，不静默覆盖。
+
+### 4.5 undo
+
+- 按顶层块分栈（事务带根路径段）：章内 undo 不影响别的章；父页结构操作单独一栈。
+- 卸载块只允许在无改动时进行，并连带清掉它的历史；有历史的块保持加载。
+
+## 5. 推广能力
+
+1. **加 style 不改核心**：注册表 + 包清单 + 继承；第三方只发一个 style 系统。
+2. **加导出后端不改 style**：style 给 `:exports` 映射，后端从文档 + style 取数据。
+3. **前向兼容**：未知 style → 只读 + 保留页头；未知字段/块种类/属性 → 保留；不静默降级。
+4. **契约版本化**：`:contract` 区间 + style 自带版本与升级钩子。
+5. **可验证**：`check-style-conformance` 对任意 style 跑层级/编号/TOC/标题页/include
+   往返/未知字段保留；第三方可自测。
+6. **可上手**：style 作者指南、generic 文章与 book 样例、模板新建（`eikon-new-book`）、
+   样式切换命令。
+7. **不绑死书**：generic 是默认且行为不变；book 只是第一个消费者；article/slides
+   应只需要新 style。
+
+## 6. 阶段
+
+目标数字是出口判据，不是承诺值；实测一律写进本节与 status。
+
+### P0 · 守卫（与 style 无关，先做）
+
+范围：打开尺寸守卫（超限转只读源码）、`modified-p` 脏标记、autosave 流式写、
+载入去重、`.eikon` 性能预算与 eikon-mode 文档的“规模”一节。
+
+出口：20MB 页 100ms 内只读源码打开且进程不崩；4MB 页 `modified-p` <5ms；
+5MB 页 autosave 可用；现有测试全绿。
+
+### P1 · style 基础设施 + generic 抽出
+
+范围：注册表/继承/契约、document 的 style 槽、页头字段注册与持久化、编号规格化；
+把今天的 generic 行为抽成 `eikonal.eikon.generic`；未知 style 只读策略。
+
+出口：现有 `.eikon` 测试经 generic 全绿；页头字段 round-trip；未知 style 打开只读且
+保存不改头；`check-style-conformance` 对 generic 全绿。
+
+### P2 · 格式内置机制
+
+范围：`:include` 读写/懒加载/按块保存/循环检测、生成块声明、标题骨架扫描、按块脏标记。
+
+出口：内联+外置混合的书 round-trip 无损；只写脏章；缺文件/循环 → 块级占位 + 原因；
+不含 include 的旧页行为不变。
+
+### P3 · book style v1
+
+范围：level 映射、编号、TOC、标题页、版式（导出）、结构命令、上下章、大纲面板。
+
+出口：30 章 × 100KB 混合书：打开 TOC <1s；切章 <100ms；`3.1` 编号正确；插章/换序后
+自动重排；单文件内联书 2–5MB 正常；只写脏章（其余文件 mtime 不变）。
+
+### P4 · 书级语义
+
+范围：稳定标题 id、跨章链接/引用（`03.eikon#sec-intro`）、全书搜索、按章 LaTeX/PDF 导出、
+文献作用域与 CB1 对齐。
+
+出口：跨章链接落到目标标题；30 章全书搜索 <2s 且不卡 frame 线程；导出得到
+`book` 类 + `\include` 结构；引用汇总与 CB1 的 key 作用域一致。
+
+### P5 · 规模
+
+范围：按预算懒加载/卸载、章级 undo 与卸载边界、跨章连续滚动（嵌套块布局）、后台载入。
+
+出口：100 章/50MB 书打开 <2s；常驻内存 <250MB；切章 <200ms；卸载不影响其它章 undo。
+
+### P6 · 可选：单文件大书
+
+只有“必须一个 20MB+ 文件”时才做视口排版/增量解析。出口另立，不阻塞 P0–P5。
+
+## 7. 不做
+
+- 不新开顶层包/checkout；不升 `.eikon` 页面版本；不做迁移层（项目口径：格式没有历史债务）。
+- 不做屏幕分页/纸张视图（先导出；要做得另立）。
+- 不做 TeXmacs 式可编程 style/宏系统；style 是数据 + 少量钩子，不执行页面代码。
+- 不做跨格式 style 共享（`.md` 的 style 以后另议）。
+- 不把 TOC/标题页实体化进文档。
+- 不用“自动摊平 include”解决打包；合并导出由导出后端按章流式处理。
+
+## 8. 风险与待定
+
+- **页头字段持久化**是 CB1/BK1 共用前置；不先做，标题页与书信息没有可靠来源。
+- **编号与导出的一致性**：正文、TOC、LaTeX/PDF 必须共用同一份编号结果；否则会出现
+  “章 3 里写 3.1、导出写 2.1”。
+- **懒加载与 undo**：按章分栈需要在 `document` 事务里带根路径段；要和 P5 的卸载策略
+  一起定稿。
+- **标题骨架扫描**必须与完整解析共用同一份提取代码，避免 TOC 与正文不一致。
+- **多份文档打开同一文件**：单一可写策略要覆盖“书里打开 + 单独打开 + 自动保存恢复”。
+- **性能预算**：P3 以前不承诺 30 章以上的打开时间；预算条目在 P0 落。
+
+## 9. 窗口与文件所有权
+
+- 文档：本文件、[eikon-mode.md](../eikon-mode.md)、[roadmap.md](../roadmap.md)、
+  [platform-roadmap.md](../platform-roadmap.md) 的对应段。
+- 代码（开窗时按阶段认领）：`eikonal.eikon`（格式/命令/generic/book 系统）、
+  `code/file-io`（tree document、include、保存）、`code/page`（codec、生成块）、
+  `code/document`（事务/undo 根路径）、`code/typesetting`（编号）、
+  `code/gui/clim-esa`（autosave、surface 的 include 渲染）、`dev/audits` 与
+  `dev/bench/budgets.sexp`。
+- 同一时间只开一个改 `.eikon` 页面 codec 的窗口；P0 与 CB1 可以并行，但页头字段
+  持久化只有一个窗口做。
+
+## 10. 结果
+
+未开工。开窗后在这里写：改了哪些文件、跑了哪些命令、数字与遗留。
