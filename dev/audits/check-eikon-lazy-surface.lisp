@@ -2,7 +2,7 @@
 ;;;
 ;;;   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load check-eikon-lazy-surface.lisp
 ;;;
-;;; 文件由 20000 段 × 1KB 生成；把尺寸守卫临时抬到 21MiB 以便验证 20MB 档。
+;;; 文件由 20000 段 × 1KB 生成；默认 large 档上限 24MiB。
 (cl:in-package #:cl-user)
 
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
@@ -58,7 +58,6 @@
 (let ((eikonal.clim:*application-frame* *frame*))
   (let* ((before (status-mb "VmRSS:"))
          (start (get-internal-real-time))
-         (eikonal.file-io:*tree-document-open-size-limit* (* 21 1024 1024))
          (result (eikonal.editor.api:open-path (namestring *path*)))
          (elapsed (/ (* 1000.0 (- (get-internal-real-time) start))
                      internal-time-units-per-second))

@@ -296,6 +296,8 @@ EL1 P2：不再在保存时构造整份页面形式（10MB 页会多一份同尺
                (document-format-name format) document))
       (setf (tree-document-format document) format)
       (setf (tree-document-path document) (pathname path))
+      ;; EL1 第二道守卫：元素数/节点数/单段字符数病态时放弃可编辑。
+      (ensure-document-element-budget document :path path)
       (tree-document-note-saved document)
       document)))
 

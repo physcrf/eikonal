@@ -107,6 +107,8 @@
    #:document-too-complex-nodes
    #:document-too-complex-limit-elements
    #:document-too-complex-limit-nodes
+   #:document-too-complex-max-text
+   #:document-too-complex-limit-text
    #:ensure-document-element-budget
    #:document-too-large-path
    #:document-too-large-size

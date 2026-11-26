@@ -375,12 +375,15 @@ T8d 之后主窗格从开窗起就是 surface，所以多数情况下这里只�
                                (return-from open-tree-main-surface
                                  (open-raw-source
                                   path
-                                  ;; 整份 20MB 塞进 document surface 会把排版器撑爆
-                                  ;; （2026-11-26 实测 Heap exhausted）；只读分页先看
-                                  ;; 前 16K，M-x source-pager-next-page 翻页看完整文件；
-                                  ;; 连续滚动的窗口化视图仍归 EL1 P1。
                                   :max-characters 16384
-                                  :note "超过可解析上限，只读分页")))))
+                                  :note "超过可解析上限，只读分页")))
+                             (base:document-too-complex (condition)
+                               (mini:display-message "~a；以只读源码分页打开。" condition)
+                               (return-from open-tree-main-surface
+                                 (open-raw-source
+                                  path
+                                  :max-characters 16384
+                                  :note "元素/单段太大，只读分页")))))
                (session (base:make-document-session
                          document
                          :mode (and format

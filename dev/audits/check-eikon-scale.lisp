@@ -137,18 +137,18 @@
   ;; 判据量的是热窗口下 20MB 页的打开成本，所以先开一个小页面。
   (eikonal.editor.api:open-path
    (namestring (write-small-page (probe-path "warmup.eikon") "warmup")))
-  ;; 20MB：守卫在解析前拦住，open-path 走只读源码。
-  (let* ((path (write-big-page (probe-path "twenty.eikon") (* 20 1024 1024)))
+  ;; 25MB：守卫在解析前拦住，open-path 走只读源码。
+  (let* ((path (write-big-page (probe-path "twentyfive.eikon") (* 25 1024 1024)))
          (start (get-internal-real-time))
          (result (eikonal.editor.api:open-path (namestring path)))
          (elapsed (/ (* 1000.0 (- (get-internal-real-time) start))
                      internal-time-units-per-second)))
-    (check "20MB 页打开返回对象" (not (null result)))
+    (check "25MB 页打开返回对象" (not (null result)))
     (let* ((session (eikonal.editor.base::frame-main-surface-session *frame*))
            (document (and session (eikonal.editor.api:session-document session))))
-      (check "20MB 页没有解析成 eikon document"
+      (check "25MB 页没有解析成 eikon document"
              (not (typep document 'eikonal.eikon:eikon-document)))
-      (check "20MB 页以只读源码打开"
+      (check "25MB 页以只读源码打开"
              (and (typep document 'eikonal.base:buffer)
                   (eikonal.editor.api:buffer-read-only-p document)
                   (string= (namestring (eikonal.base:buffer-filepath document))
@@ -156,7 +156,7 @@
              (and (typep document 'eikonal.base:buffer)
                   (format nil "~a ~a" (eikonal.base:buffer-filepath document)
                           (eikonal.editor.api:buffer-read-only-p document)))))
-    (check "20MB 页只读打开 <100ms" (< elapsed 100.0)
+    (check "25MB 页只读打开 <100ms" (< elapsed 100.0)
            (format nil "~,1fms" elapsed)))
 
   ;; 50MB：EL1 P4 的正式决定是「只读」；这里验证守卫 + 预览，进程存活。
