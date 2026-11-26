@@ -175,6 +175,12 @@ Otherwise the link is copied to the kill ring.  默认不启动外部进程。")
   (when (functionp *link-opened-hook*)
     (with-noted-errors () (funcall *link-opened-hook* link))))
 
+(defvar *anchor-link-opener* nil
+  "可选钩子：字符串链接里的文档内锚点（`#sec` / `file.eikon#sec`）由它打开。
+
+返回真表示已处理；NIL 表示不是锚点或没打开，OPEN-LINK 继续走外部打开器/复制。
+由 eikonal.eikon 安装；核心不依赖 eikon 包。")
+
 (defmethod open-link ((link string))
   "字符串链接：配置了打开器就用它，否则复制到 kill ring。
 
@@ -182,6 +188,10 @@ Otherwise the link is copied to the kill ring.  默认不启动外部进程。")
 `*OPEN-LINK-FUNCTION*` 反而没有历史——`link-back` 名不副实）。打开器返回 NIL
 视为失败，不记历史。"
   (cond
+    ;; BK1 P4：`.eikon#anchor` / `#anchor` 先交给文档锚点钩子；不是锚点则返回 NIL。
+    ((and *anchor-link-opener*
+          (funcall *anchor-link-opener* link))
+     t)
     ;; G5：聊天里的块呈现链接不走外部打开器，直接执行进程内 handle。
     ((string= (or (%link-url-scheme link) "") "eikonal-block")
      (multiple-value-bind (kind first second) (%presented-block-url-parts link)
