@@ -483,7 +483,7 @@ P3 的「单文件内联书 2–5MB 正常」仍是 BK1 的功能出口，EL1 �
 
 | 命令 | 结果 |
 | :--- | :--- |
-| `eikonal.eikon make test` | 7 脚本全 PASS（book 47 / include 45 / format 39 / mode 95 / page-package 16 / style 26 / surface 28） |
+| `eikonal.eikon make test` | 7 脚本全 PASS（book 48 / include 45 / format 39 / mode 95 / page-package 16 / style 26 / surface 28） |
 | `eikonal ./dev/check-all.sh --quick` | `CHECK-ALL-OK` |
 | `check-file-io` / `check-eikon-scale` | 74/74；25/25 |
 | `check-eikon-anchor-open` | 3/3（跨页 `ch1.eikon#intro`，caret 落标题） |
@@ -508,7 +508,8 @@ P3 的「单文件内联书 2–5MB 正常」仍是 BK1 的功能出口，EL1 �
 **边界**
 
 - 导出做 **LaTeX 结构 + pdflatex PDF**：book/article 类、章/节、公式/链接/图片/
-  代码/引用的基本映射；简单书能出 PDF。表格/复杂块仍留注释，没有版式保真。
+  代码/引用、基本表格（`tabular`）的映射；简单书能出 PDF。合并单元格/复杂列宽/
+  嵌套结构仍是基本或注释，没有版式保真。
 - CB1 引用作用域还没做；P4 仍缺这一条。
 - 搜索没有结果列表/后台任务；30 章 3MB 样本足够快，100 章/50MB 需 P5 再量。
 - 跨页锚点已由 `check-eikon-anchor-open` 端到端验证；批量/大纲式跳转仍没有。
@@ -521,7 +522,8 @@ P3 的「单文件内联书 2–5MB 正常」仍是 BK1 的功能出口，EL1 �
 - 30 章样本导出 31 个文件；主文件 `\documentclass{book}` + 30 条 `\include`；章文件
   有 `\chapter{Chapter 30}`；特殊字符 `& % #` 正确转义；导出不改文档。
 - PDF：`check-eikon-pdf` 5/5（简单书 43KB、`%PDF` 头）；需系统有 pdflatex。
-- 未做：表格/复杂块保真、CB1 引用作用域。
+- 表格：基本网格导出为 `tabular`（`check-eikon-book` 48 项）；合并单元格/复杂
+  列宽/嵌套结构未做。CB1 引用作用域未做。
 
 ### P5（2026-11-26，部分：预算加载）
 
