@@ -289,6 +289,36 @@
                        (eikonal.document:document-plain-text document)))))
 
 ;;; ---------------------------------------------------------------------------
+;;; 6.1 正则查询替换：:all 单快照反向替换
+;;; ---------------------------------------------------------------------------
+
+(let* ((document (test-document (eikonal.editor.api:make-text-run "a1 a2 a3")))
+       (session (eikonal.editor.api:make-document-session
+                 document :backend :tree
+                 :mode (eikonal.editor.api:find-mode 'eikonal.eikon:eikon-mode)))
+       (count (eikonal.editor.base::regexp-query-replace-session
+               session "a(\\d)" "X\\1Y"
+               (lambda (match) (declare (ignore match)) :all))))
+  (check "正正则 :all 全部替换且长度变化不串位"
+         (and (= count 3)
+              (string= "X1Y X2Y X3Y"
+                       (eikonal.document:document-plain-text document)))
+         (format nil "count=~d text=~a" count
+                 (eikonal.document:document-plain-text document))))
+
+(let* ((document (test-document (eikonal.editor.api:make-text-run "no match")))
+       (session (eikonal.editor.api:make-document-session
+                 document :backend :tree
+                 :mode (eikonal.editor.api:find-mode 'eikonal.eikon:eikon-mode)))
+       (count (eikonal.editor.base::regexp-query-replace-session
+               session "z(\\d)" "Y"
+               (lambda (match) (declare (ignore match)) :all))))
+  (check "正正则 :all 无命中不改动"
+         (and (zerop count)
+              (string= "no match"
+                       (eikonal.document:document-plain-text document)))))
+
+;;; ---------------------------------------------------------------------------
 ;;; 7. 保存摘要：不在保存时构造整份页面形式
 ;;; ---------------------------------------------------------------------------
 

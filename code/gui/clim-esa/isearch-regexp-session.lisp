@@ -4,6 +4,36 @@
 ;;; ISEARCH so it can use REGEXP-REPLACEMENT and %QUERY-REPLACE-SESSION-RANGE.
 (cl:in-package #:eikonal.editor.base)
 
+(defun %regexp-session-all (session pattern replacement start)
+  "一次快照收集全部匹配，预计算位置，再从后往前替换（偏移不互相影响）。"
+  (let* ((document (base:session-document session))
+         (text (doc:document-plain-text document))
+         (ranges '())
+         (offset (max 0 (min start (length text)))))
+    (loop (multiple-value-bind (match-start match-end)
+              (scan-smart pattern text :start offset)
+            (if (null match-start)
+                (return)
+                (progn
+                  (push (list match-start match-end
+                              (subseq text match-start match-end))
+                        ranges)
+                  (setf offset match-end)))))
+    ;; RANGES 是逆序（最后命中在前）；先按原始文档算好位置，再反向替换。
+    (let ((count 0))
+      (dolist (range ranges)
+        (destructuring-bind (match-start match-end matched) range
+          (let* ((from (document-surface-position-from-flat document match-start))
+                 (to (document-surface-position-from-flat document match-end))
+                 (replacement-text
+                   (regexp-replacement pattern replacement matched)))
+            (base:session-edit
+             session :replace-text
+             :range (doc:make-document-range from to)
+             :nodes replacement-text)
+            (incf count))))
+      count)))
+
 (defun regexp-query-replace-session (session pattern replacement answer &key (start 0))
   "SESSION 文档上的正则查询替换；语义同 REGEXP-QUERY-REPLACE-BUFFER。"
   (let ((count 0)
@@ -31,25 +61,10 @@
                             (incf count)
                             (setf offset (+ match-start (length replacement-text)))))
                          (:all
-                          (loop for (next-start next-end)
-                                  = (multiple-value-list
-                                     (scan-smart
-                                      pattern
-                                      (doc:document-plain-text
-                                       (base:session-document session))
-                                      :start offset))
-                                while next-start
-                                do (let* ((current-text
-                                            (doc:document-plain-text
-                                             (base:session-document session)))
-                                          (matched (subseq current-text next-start next-end))
-                                          (replacement-text
-                                            (regexp-replacement pattern replacement matched)))
-                                     (%query-replace-session-range
-                                      session next-start next-end replacement-text)
-                                     (incf count)
-                                     (setf offset (+ next-start
-                                                     (length replacement-text))))))
+                          (incf count
+                                (%regexp-session-all
+                                 session pattern replacement offset))
+                          (setf done t))
                          (:quit (setf done t))
                          (t (setf offset match-end))))))))
     count))
