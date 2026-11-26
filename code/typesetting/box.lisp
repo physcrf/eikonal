@@ -83,6 +83,8 @@ PATH 是块在 document 里的路径（`#(i j …)`；顶层是 `#(i)`）。嵌�
   (y 0 :type real)
   (node-first 0 :type integer)
   (node-last 0 :type integer)
+  ;; EL1 P1：惰性盒恢复用；这一行属于哪个段落缓存键（非惰性时为 NIL）。
+  (paragraph-key nil)
   ;; **被裁掉的行尾空白**（%TRIM-TRAILING-WHITESPACE 丢掉的那些盒）：行宽不算它们，
   ;; 但光标落在里面时必须往右走 —— 否则行尾敲空格光标不动，要等下一个字才「跳」过去
   ;; （用户 2026-11-02 报「输入空格光标不动」）。只给 LAYOUT-CARET 用。
@@ -99,7 +101,13 @@ PATH 是块在 document 里的路径（`#(i j …)`；顶层是 `#(i)`）。嵌�
   (paragraph-cache (make-hash-table :test #'equal)
                    :type hash-table)
   ;; EL1 P1：行索引（lazily built；见 line-index.lisp）。
-  (%line-index nil))
+  (%line-index nil)
+  ;; EL1 P1：惰性盒。大文档只留行几何，盒按视口/查询重建。
+  (%lazy-boxes-p nil :type boolean)
+  (%lazy-sources (make-hash-table :test #'eq) :type hash-table)
+  (%lazy-cache (make-hash-table :test #'eq) :type hash-table)
+  (%lazy-tick 0 :type integer)
+  (%lazy-capacity 128 :type integer))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 往外提供的「打包成盒」原语（K1c-2b）

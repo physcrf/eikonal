@@ -81,6 +81,43 @@
           (values (max 0 (min start count))
                   (max 0 (min end count)))))))
 
+(defun ensure-line-boxes (layout line)
+  "惰性 layout 里按需恢复 LINE 的盒（LRU 保留已恢复的段落）；非惰性直接返回 LINE。"
+  (when (and (layout-%lazy-boxes-p layout)
+             line
+             (line-box-paragraph-key line)
+             (null (line-box-boxes line)))
+    (let* ((key (line-box-paragraph-key line))
+           (source (gethash key (layout-%lazy-sources layout))))
+      (when source
+        (let ((fresh (funcall (getf source :build)))
+              (targets (getf source :targets)))
+          (loop for target in targets
+                for new-line in fresh
+                do (setf (line-box-boxes target) (line-box-boxes new-line)
+                         (line-box-trailing target) (line-box-trailing new-line))))
+        ;; 最久未用的段落丢盒，留行几何/恢复源。
+        (let ((cache (layout-%lazy-cache layout))
+              (tick (incf (layout-%lazy-tick layout))))
+          (setf (gethash key cache) tick)
+          (when (> (hash-table-count cache)
+                   (layout-%lazy-capacity layout))
+            (let ((oldest-key nil)
+                  (oldest-tick most-positive-fixnum))
+              (maphash (lambda (cache-key cache-tick)
+                         (when (< cache-tick oldest-tick)
+                           (setf oldest-key cache-key
+                                 oldest-tick cache-tick)))
+                       cache)
+              (when oldest-key
+                (let ((old-source (gethash oldest-key
+                                           (layout-%lazy-sources layout))))
+                  (dolist (target (getf old-source :targets))
+                    (setf (line-box-boxes target) nil
+                          (line-box-trailing target) nil)))
+                (remhash oldest-key cache))))))))
+  line)
+
 (defun layout-line-index (layout)
   "LAYOUT 的行索引；第一次调用时建好并缓存在 layout 上。"
   (or (layout-%line-index layout)

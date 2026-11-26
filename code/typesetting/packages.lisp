@@ -47,6 +47,8 @@
    #:line-index-y-at #:line-index-height #:line-index-line-number-at-y
    #:line-index-line-at-y
    #:line-index-range-in-y #:layout-line-index
+   #:ensure-line-boxes
+   #:*lazy-boxes-threshold* #:*lazy-boxes-cache-capacity*
    #:layout-line-range-for-node #:layout-boxes-in #:layout-caret
    #:layout-position-at #:layout-selection-rects
    ;; UD1 1.5：按路径查询版面（块/单元格里的像素 ↔ 路径位置）。

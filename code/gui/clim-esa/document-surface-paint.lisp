@@ -136,8 +136,12 @@ keeps the text before/after (and between) them."
                                node-index offset)
                        :prefer-next-line prefer-next-line))))
       (loop for line-index from (car range) below (cdr range)
-            for line = (aref (eikonal.typesetting:layout-lines layout)
-                             line-index)
+            for line = (progn
+                         (eikonal.typesetting:ensure-line-boxes layout
+                                                                (aref (eikonal.typesetting:layout-lines layout)
+                                                                      line-index))
+                         (aref (eikonal.typesetting:layout-lines layout)
+                               line-index))
             when (or (null caret-y)
                      (= (eikonal.typesetting:line-box-y line) caret-y))
               do (dolist (box (eikonal.typesetting:line-box-boxes line))

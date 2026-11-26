@@ -169,7 +169,7 @@ BASE 是这段首节点在**整个 document** 里的下标。少了它，在上�
         *typeset-section-numbers-p*
         (%paragraph-object-key document nodes)))
 
-(defun %clone-line (line y &optional justify-width)
+(defun %clone-line (line y &optional justify-width paragraph-key)
   "复制一份按 Y 定位的行；JUSTIFY-WIDTH 给了就把空白拉开到该宽度（段末行别传）。"
   (let* ((boxes (line-box-boxes line))
          (natural (line-box-width line))
@@ -199,7 +199,35 @@ BASE 是这段首节点在**整个 document** 里的下标。少了它，在上�
    :descent (line-box-descent line)
    :node-first (line-box-node-first line)
    :node-last (line-box-node-last line)
+   :paragraph-key paragraph-key
    :y y)))
+
+(defun %paragraph-line-clones (paragraph-lines metrics style width indent
+                               justify number paragraph-key)
+  "把 PARAGRAPH-LINES（带盒）克隆成可按 Y 放置的行；缩进/两端对齐/公式编号都算好。
+
+INITIAL 的逐行处理与惰性恢复共用这一处，保证恢复出来的盒与首次排版逐像素一致。
+返回的 Y 一律是 0，调用方放置时再设 Y。"
+  (let ((count (length paragraph-lines))
+        (index 0)
+        (clones '()))
+    (dolist (line paragraph-lines)
+      (let ((cloned (%clone-line line 0
+                                 (and justify (< (incf index) count) width)
+                                 paragraph-key)))
+        (when (plusp indent)
+          (%shift-line-x cloned indent))
+        (when number
+          (setf (line-box-boxes cloned)
+                (append (line-box-boxes cloned)
+                        (list (%make-equation-number-box
+                               number metrics
+                               (max 0 (- (or (getf style :align-width)
+                                             width)
+                                         indent
+                                         +equation-number-gap+)))))))
+        (push cloned clones)))
+    (nreverse clones)))
 
 (defun %annotation-key (document)
   "版面缓存里的注解指纹：位置 + 属性。只扫注解，不展开每条注解覆盖的节点区间。"
@@ -314,6 +342,27 @@ instead of shrinking the formula.
           (box-x box) (max 0 (- width (box-width box))))
     box))
 
+(defparameter *lazy-boxes-threshold* (* 8 1024 1024)
+  "文档纯文本超过这么多字符时用惰性盒：行只留几何，盒按查询/视口重建。
+
+8MiB 让现有 4MiB 档完全不走这条路径；20MiB 档按段重建，峰值从「全文盒」降到
+「一段的盒」。单段超大文本仍是同一个段，收益有限（P1 后续再切段内行）。
+")
+
+(defparameter *lazy-boxes-cache-capacity* 128
+  "惰性盒同时保留的「已恢复段落」数；超过按最久未用逐段丢掉盒。")
+
+(defun %document-text-length (nodes)
+  "粗算纯文本字符数；不拼字符串。"
+  (loop for node across (if (vectorp nodes) nodes (coerce nodes 'vector))
+        sum (case (doc:node-kind node)
+              (:text (length (or (doc:node-text node) "")))
+              (:line-break 1)
+              (:inline-object
+               (length (or (doc:node-plain-text node) "")))
+              (:block (%document-text-length (doc:node-children node)))
+              (t 0))))
+
 (defun %typeset-document (document metrics width style-context line-break justify
                                   cjk-spacing annotations boundaries old
                                   paragraph-style equation-numbers)
@@ -341,6 +390,9 @@ instead of shrinking the formula.
          (*equation-numbers* (if equation-numbers
                                  (%equation-number-table nodes)
                                  (make-hash-table :test #'eq)))
+         (lazy-p (and *lazy-boxes-threshold*
+                      (> (%document-text-length nodes) *lazy-boxes-threshold*)))
+         (lazy-sources (make-hash-table :test #'equal))
          (old-cache (and old (layout-paragraph-cache old)))
          (new-cache (make-hash-table :test #'equal))
          (lines '())
@@ -425,77 +477,78 @@ instead of shrinking the formula.
                              (%paragraph-key document wrap-width style-context
                                              paragraph base line-break justify
                                              cjk-spacing)))
-                   (cached (and key old-cache (gethash key old-cache)))
-                   (paragraph-lines
-                     (or cached
-                         (if empty
-                             (list (make-empty-line-box
-                                    metrics (empty-paragraph-index paragraph)))
-                             (if (and (= (length paragraph) 1)
-                                      (eq (doc:node-kind (first paragraph)) :block))
-                                 (let* ((context (make-typeset-context
-                                                  :metrics metrics :width wrap-width
-                                                  :style-context style-context
-                                                  :annotations annotations
-                                                  :boundaries boundaries
-                                                  :line-break line-break
-                                                  :justify justify
-                                                  :cjk-spacing cjk-spacing))
-                                        (*typeset-path* (vector base))
-                                        (box (typeset-node (first paragraph) context)))
-                                   (list (make-line-box
-                                          :boxes (list box)
-                                          :node-first base
-                                          :node-last base
-                                          :width (box-width box)
-                                          :height (+ (box-height box) (box-depth box))
-                                          :ascent (box-height box)
-                                          :descent (box-depth box))))
-                                 (typeset-paragraph paragraph metrics wrap-width
+                   (cached (and key old-cache (gethash key old-cache))))
+              (labels ((build-paragraph-lines ()
+                       (if cached
+                           cached
+                           (if empty
+                               (list (make-empty-line-box
+                                      metrics (empty-paragraph-index paragraph)))
+                               (if (and (= (length paragraph) 1)
+                                        (eq (doc:node-kind (first paragraph)) :block))
+                                   (let* ((context (make-typeset-context
+                                                    :metrics metrics :width wrap-width
                                                     :style-context style-context
                                                     :annotations annotations
                                                     :boundaries boundaries
                                                     :line-break line-break
                                                     :justify justify
-                                                    :cjk-spacing cjk-spacing
-                                                    :base-index base))))))
-              (setf (gethash key new-cache) paragraph-lines)
-              (unless empty
-                (setf pending-group group
-                      pending-align (getf style :align :left)
-                      pending-align-width (or (getf style :align-width) width)
-                      pending-after (or (getf style :after) 0)))
-              (let ((count (length paragraph-lines))
-                    (index 0)
-                    ;; 这一段的行距：整段一个值，行内对象把某行撑高也不改行距。
-                    ;; 空段落是一整行空白，它本身就是间距，不再叠行距。
-                    (leading (if empty 0 (%paragraph-leading style paragraph-lines)))
-                    ;; 这一段就是一条 display 公式吗？是的话这一行右边距上要挂编号。
-                    (number (and (not empty)
-                                 (null (rest paragraph))
-                                 (gethash (first paragraph) *equation-numbers*))))
-                (dolist (line paragraph-lines)
-                  (let ((cloned (%clone-line
-                                 line y
-                                 (and justify (< (incf index) count) wrap-width))))
-                    (when (plusp indent)
-                      (%shift-line-x cloned indent))
-                    (when number
-                      ;; 编号盒在 CLONE 之后再挂：%CLONE-LINE 会按顺序重算盒的 x，
-                      ;; 先挂会被它归零。位置相对这一段的可用宽度算，flush 的居中
-                      ;; 位移会跳过它（见 %SHIFT-LINE-X）。
-                      (setf (line-box-boxes cloned)
-                            (append (line-box-boxes cloned)
-                                    (list (%make-equation-number-box
-                                           number metrics
-                                           (max 0 (- (or (getf style :align-width)
-                                                         width)
-                                                     indent
-                                                     +equation-number-gap+)))))))
+                                                    :cjk-spacing cjk-spacing))
+                                          (*typeset-path* (vector base))
+                                          (box (typeset-node (first paragraph) context)))
+                                     (list (make-line-box
+                                            :boxes (list box)
+                                            :node-first base
+                                            :node-last base
+                                            :width (box-width box)
+                                            :height (+ (box-height box) (box-depth box))
+                                            :ascent (box-height box)
+                                            :descent (box-depth box))))
+                                   (typeset-paragraph paragraph metrics wrap-width
+                                                      :style-context style-context
+                                                      :annotations annotations
+                                                      :boundaries boundaries
+                                                      :line-break line-break
+                                                      :justify justify
+                                                      :cjk-spacing cjk-spacing
+                                                      :base-index base))))))
+              (let* ((paragraph-lines (build-paragraph-lines))
+                     (count (length paragraph-lines))
+                     ;; 这一段的行距：整段一个值，行内对象把某行撑高也不改行距。
+                     ;; 空段落是一整行空白，它本身就是间距，不再叠行距。
+                     (leading (if empty 0 (%paragraph-leading style paragraph-lines)))
+                     ;; 这一段就是一条 display 公式吗？是的话这一行右边距上要挂编号。
+                     (number (and (not empty)
+                                  (null (rest paragraph))
+                                  (gethash (first paragraph) *equation-numbers*))))
+                (unless lazy-p
+                  (setf (gethash key new-cache) paragraph-lines))
+                (unless empty
+                  (setf pending-group group
+                        pending-align (getf style :align :left)
+                        pending-align-width (or (getf style :align-width) width)
+                        pending-after (or (getf style :after) 0)))
+                (let ((clones (%paragraph-line-clones
+                               paragraph-lines metrics style wrap-width indent
+                               justify number key)))
+                  (dolist (cloned clones)
+                    (setf (line-box-y cloned) y)
                     (push cloned pending)
-                    (incf y (+ (line-box-height line) leading))
+                    (incf y (+ (line-box-height cloned) leading))
                     (setf max-width (max max-width
-                                         (+ indent (line-box-width line)))))))
+                                         (+ indent (line-box-width cloned)))))
+                  (when (and lazy-p key)
+                    (setf (gethash key lazy-sources)
+                          (list :targets clones
+                                :build (lambda ()
+                                         (%paragraph-line-clones
+                                          (funcall #'build-paragraph-lines)
+                                          metrics style wrap-width indent
+                                          justify number key))))
+                    ;; 只留几何；盒等 ensure-line-boxes 再建。
+                    (dolist (cloned clones)
+                      (setf (line-box-boxes cloned) nil
+                            (line-box-trailing cloned) nil))))))
               ;; 不分组（普通 document）每段自己结束，避免把全篇当一组。
               (unless group
                 (flush)))))
@@ -505,12 +558,16 @@ instead of shrinking the formula.
       (loop for line across line-vector
             for i from 0
             do (setf (aref index i) (line-box-y line)))
-      (make-layout :lines line-vector
-                   :flows (vector line-vector)
-                   :index index
-                   :width max-width
-                   :height y
-                   :paragraph-cache new-cache)))))
+      (let ((layout (make-layout :lines line-vector
+                                 :flows (vector line-vector)
+                                 :index index
+                                 :width max-width
+                                 :height y
+                                 :paragraph-cache new-cache)))
+        (setf (layout-%lazy-boxes-p layout) lazy-p
+              (layout-%lazy-sources layout) lazy-sources
+              (layout-%lazy-capacity layout) *lazy-boxes-cache-capacity*)
+        layout)))))
 
 (defparameter *soft-wrap-p* t
   "NIL 时排版**不软换行**：每个源码行只出一个视觉行（超宽就裁切）。

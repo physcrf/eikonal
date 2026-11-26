@@ -41,7 +41,8 @@
     (multiple-value-bind (start end) (line-index-range-in-y index y0 y1)
       (loop for i from start below end
             for line = (line-index-line index i)
-            do (dolist (box (line-box-boxes line))
+            do (ensure-line-boxes layout line)
+               (dolist (box (line-box-boxes line))
                  (push box result))))
     (nreverse result)))
 
@@ -144,7 +145,8 @@ x 也决定上下移动时的目标列，错位会连带把光标带到别的行
       (when range
         (loop for i from (car range) below (cdr range)
               for line = (aref (layout-lines layout) i)
-              do (dolist (box (line-box-boxes line))
+              do (ensure-line-boxes layout line)
+                 (dolist (box (line-box-boxes line))
                    (when (and (null found-line)
                               (= (%box-node-index box) node-index))
                      (cond
@@ -221,7 +223,8 @@ LINE-BREAK 节点上的位置由 LAYOUT-CARET 折到前一行行尾（见它的�
     (declare (ignore x))
     (let ((line (and y (layout-line-at-y layout y))))
       (when line
-        (let ((boxes (line-box-boxes line)))
+        (let ((boxes (progn (ensure-line-boxes layout line)
+                          (line-box-boxes line))))
           (ecase edge
             (:start
              (cond ((null boxes) (values (line-box-node-first line) 0))
@@ -264,6 +267,7 @@ X 与盒的 `BOX-X` 比，不按盒宽从 0 累加：右对齐的行（聊天用
 2026-11-03 的 bug，光标和鼠标一起错）。"
   (let ((line (layout-line-at-y layout y)))
     (when line
+      (ensure-line-boxes layout line)
       (dolist (box (line-box-boxes line))
         (when (<= (box-x box) x (+ (box-x box) (box-width box)))
           (return
