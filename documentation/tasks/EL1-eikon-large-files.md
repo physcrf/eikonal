@@ -297,8 +297,10 @@ P4 的预登记出口：50MB 打开 ≤4s、常驻 ≤700MB、滚动 p95 ≤80ms
 ys/heights；`layout-line-at-y`/`layout-boxes-in` 已走索引；文本超过 8MiB 时走惰性盒
 （行只留几何，段落盒按查询/绘制恢复，LRU 128 段），20k 段 / 20MiB / 20 万视觉行
 排版 **1.9s**、RSS **+74MB**、首屏盒 **3ms**、远处 caret 可恢复
-（`check-lazy-layout` 4/4，`typesetting-test` 171 项）。**Fenwick、纯视口排版
-（不排全文行）、GUI 滚动窗口/卸载仍未做**；20MB 可编辑还差这些与打开策略。
+（`check-lazy-layout` 4/4，`typesetting-test` 171 项）。真实 document surface 上
+20MiB / 2 万段页打开 **1.9s**、RSS **+183MB**、首屏盒恢复（`check-eikon-lazy-surface`
+7/7；审计临时把守卫抬到 21MiB）。**Fenwick、纯视口段落排版、GUI 滚动窗口/卸载、
+默认打开上限仍未做**；20MB 可编辑还差这些。
 
 范围：断行与造盒分离；line record；`ensure-line-boxes` + LRU；`layout-boxes-in` 与
 caret/hit-test 改走行索引；Fenwick 前缀和；编号前缀索引；`typesetting.md` §4/§5 同步；
