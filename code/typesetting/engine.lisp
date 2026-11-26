@@ -34,6 +34,15 @@
 (defgeneric typeset-node (node context)
   (:documentation "扩展点：自定义节点返回一个盒。公式/图片由包在 T5/T9 接入。"))
 
+(defgeneric typeset-block-caption (node context)
+  (:documentation
+   "Optional caption line for a block (XR1 X3): a string the core renders above
+the block and counts in its height.  Default NIL; eikon answers for :table/:code
+blocks with a :caption attribute.")
+  (:method (node context)
+    (declare (ignore node context))
+    nil))
+
 (defgeneric typeset-display-object-p (object)
   (:documentation
    "对象是否要求独占一行并居中（display 公式等）。
@@ -225,6 +234,22 @@ automatically.")
                       scaled slack)))
              nil))))))
 
+(defun %block-caption-line (node context)
+  "The caption line for NODE, or NIL.  Shared by normal blocks and tables."
+  (let ((caption (typeset-block-caption node context)))
+    (when caption
+      (let ((text-box (%make-text-box (typeset-context-metrics context)
+                                      nil 0 (length caption) caption -1 nil)))
+        (make-line-box
+         :boxes (list text-box)
+         :path *typeset-path*
+         :width (box-width text-box)
+         :height (box-height text-box)
+         :ascent (box-height text-box)
+         :descent (box-depth text-box)
+         :node-first 0 :node-last 0
+         :y 0)))))
+
 (defun %typeset-table-block (node context)
   "树里的 `:TABLE` 块：行 → 单元格盒，列宽按内容量、按 :ALIGN 对齐。
 
@@ -319,13 +344,27 @@ automatically.")
                                :path (child-path *typeset-path* row-index))))
                  (push row-box row-boxes)
                  (incf y cell-height))))
-    (make-block-box :children (nreverse row-boxes)
-                    :width total-width
-                    :height y
-                    :depth 0.0
-                    :block-kind :table
-                    :columns columns
-                    :path *typeset-path*)))
+    (let* ((rows (nreverse row-boxes))
+           (caption-line (%block-caption-line node context)))
+      (if caption-line
+          (progn
+            (dolist (row rows)
+              (incf (block-box-y row) (line-box-height caption-line)))
+            (make-block-box
+             :children (cons caption-line rows)
+             :width (max total-width (line-box-width caption-line))
+             :height (+ y (line-box-height caption-line))
+             :depth 0.0
+             :block-kind :table
+             :columns columns
+             :path *typeset-path*))
+          (make-block-box :children rows
+                          :width total-width
+                          :height y
+                          :depth 0.0
+                          :block-kind :table
+                          :columns columns
+                          :path *typeset-path*)))))
 
 (defun %block-child-paragraph (child context base)
   "把一个**嵌套块**排成一行盒：调 TYPESET-NODE 递归，包装成 line-box。"
@@ -491,6 +530,15 @@ automatically.")
                :style (getf style-plist :text-style)
                :context style-plist)
               (setf width (max width (line-box-width first-line))))))
+        (let ((caption-line (and ordered (%block-caption-line node context))))
+          (when caption-line
+            (when (plusp indent)
+              (%shift-line-x caption-line indent))
+            (dolist (line ordered)
+              (incf (line-box-y line) (line-box-height caption-line)))
+            (incf y (line-box-height caption-line))
+            (setf ordered (cons caption-line ordered)
+                  width (max width (line-box-width caption-line)))))
         (make-block-box :children ordered
                         ;; 行已经右移 INDENT；块宽只再加左侧这一份，别把缩进算两遍。
                         :width (+ width indent)

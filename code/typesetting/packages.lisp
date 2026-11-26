@@ -38,6 +38,7 @@
    #:*typeset-section-numbers-p*
    #:typeset-document #:typeset-node #:typeset-paragraph
    #:typeset-display-object-p
+   #:typeset-block-caption
    ;; XR1 X1: 派生编号的单一来源（原始数字；装饰由消费者加）。
    #:document-numbering #:document-numbering-p
    #:document-numbering-headings #:document-numbering-heading-levels
