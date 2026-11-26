@@ -1,6 +1,7 @@
 # EL1 · `.eikon` 单文件大文档（20MB+）
 
-> 状态：**in-progress**（2026-11-26：P0 基线/守卫验收已落地，P1 行索引/惰性盒未开工）。
+> 状态：**in-progress**（2026-11-26：P0 基线/守卫、P2 摘要+流式写、P3 首片、P4 完成；
+> P1 行索引第一片已落地，惰性盒/视口排版未完成）。
 > 目标：单个 `.eikon` 页面到 20MB 级仍能可编辑地打开、滚动、编辑与保存，内存有界；
 > 50MB 级至少不崩、可只读查看，能否编辑由 P4 的实测决定。
 > 范围：`.eikon` 页面 codec 的读/写、`eikonal.document` 的脏标记与导航、
@@ -291,6 +292,11 @@ P4 的预登记出口：50MB 打开 ≤4s、常驻 ≤700MB、滚动 p95 ≤80ms
 `make audit-only ONLY='eikon-large*'`）。
 
 ### P1 · 行索引 + 惰性盒
+
+状态：**部分（2026-11-26，行索引第一片）**：`layout-line-index` 惰性建 ys/heights，
+`layout-line-at-y`/`layout-boxes-in` 已改走索引；10 万行建/查通过
+（`typesetting-test` 159 项）。**惰性盒、视口排版、Fenwick 仍未做**，20MB 可编辑
+依赖它们。
 
 范围：断行与造盒分离；line record；`ensure-line-boxes` + LRU；`layout-boxes-in` 与
 caret/hit-test 改走行索引；Fenwick 前缀和；编号前缀索引；`typesetting.md` §4/§5 同步；

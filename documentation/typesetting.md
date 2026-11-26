@@ -93,8 +93,8 @@ GUI 的 `clim-metrics` 按 `(text-style, char)` 缓存字符宽，按 stream 复
 ## 4. 查询
 
 ```lisp
-layout-line-at-y       ; 二分
-layout-boxes-in        ; 二分到第一行，只取视口
+layout-line-at-y       ; 行索引定位（行距算下一行）
+layout-boxes-in        ; 行索引范围，只取视口
 layout-caret           ; (values x y ascent descent boundary-p)
                        ; &key prefer-next-line：软换行边界改画下一行行首
 layout-position-at     ; (values node-index offset)
@@ -108,7 +108,10 @@ layout-line-range-for-node ; 节点占的行区间
 
 - 段落缓存键：`(宽度, style-context, 节点列表)`；
 - 未改段落复用盒对象；
-- 行索引目前每次 layout 重建前缀和（O(行数)），不是 Fenwick；
+- 行索引（EL1 P1 第一片）：`layout-line-index` 在第一次查询时从 `layout-lines`
+  建 ys/heights 向量并缓存在 layout 上；`layout-line-at-y` / `layout-boxes-in` 已走
+  它。仍是整份 layout 的索引（O(行数)），不是 Fenwick，也不减少盒内存；惰性盒/
+  视口排版待 P1 后续。
 - `layout-invalidate` 清段落缓存；节点变化靠 revision / edit-epoch 触发新 layout。
 
 ## 6. math 互操作
