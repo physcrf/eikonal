@@ -169,7 +169,12 @@ ABS 坐标与 `PAINT-TYPESET-LAYOUT` 的规则一致：行盒把 Y 加上，块/
     (map-box-tree
      layout
      (lambda (box bx by line)
-       (when (and (text-box-p box) line)
+       ;; 装饰盒（公式编号等）的 path 是 #()：它不属于任何 document 节点，没有
+       ;; 可选的文字位置。跳过 —— 以前不判空，选到带编号的公式就报
+       ;; 「document-position 的路径不能为空」（用户 2026-11-26 报）。
+       (when (and (text-box-p box) line
+                  (let ((path (text-box-path box)))
+                    (and path (plusp (length path)))))
          (let* ((path (text-box-path box))
                 (box-start (text-box-start box))
                 (box-end (text-box-end box))

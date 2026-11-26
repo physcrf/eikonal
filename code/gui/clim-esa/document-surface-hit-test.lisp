@@ -54,8 +54,11 @@
          (let* ((path (eikonal.typesetting:text-box-path box))
                 (node (if (and path (> (length path) 1))
                           (doc:document-node-at-path document path)
+                          ;; 装饰盒（公式编号等）的 NODE-INDEX 是 -1：没有节点，
+                          ;; 也就没有 link 可查，别拿 -1 去 DOCUMENT-NODE-AT（会越界）。
                           (let ((index (eikonal.typesetting:text-box-node-index box)))
-                            (and (< index (doc:document-node-count document))
+                            (and (>= index 0)
+                                 (< index (doc:document-node-count document))
                                  (doc:document-node-at document index))))))
            (and node (getf (doc:node-attributes node) :link))))
         ((typep box 'typeset-object-box)
