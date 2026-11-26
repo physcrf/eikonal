@@ -138,6 +138,62 @@ from, and a split layout can show the same buffer in more than one.
        (eikonal.clim:redisplay-frame-pane frame pane :force-p t))))
   frame)
 
+(defun %pane-tree (pane)
+  "PANE 和它的全部子窗格（rack 里的叶子窗格也算）。"
+  (cons pane
+        (loop for child in (with-noted-errors () (eikonal.clim:sheet-children pane))
+              append (%pane-tree child))))
+
+(defun %frame-document-panes (frame)
+  "FRAME 上**可能显示文档**的窗格：主编辑区、分窗出来的额外窗格，以及 FRAME-PANES 走得到的。
+
+两条路都走：`EDITOR-WINDOW` / `FRAME-MAIN-SURFACE-PANE` 是主编辑区那两块（T8d 之后主编区
+从开窗起就是 document surface，但它在 rack 里，`FRAME-PANES` 只回那块 rack 本身，见
+THEME-FRAME-PANES 的注释）；`FRAME-PANES` 再兜住别的窗口布局。
+"
+  (let ((panes '()))
+    (dolist (candidate (list (with-noted-errors () (editor-window frame))
+                             (with-noted-errors () (frame-main-surface-pane frame))))
+      (when candidate (pushnew candidate panes :test #'eq)))
+    (dolist (pane (with-noted-errors () (frame-main-surface-extra-panes frame)))
+      (when pane (pushnew pane panes :test #'eq)))
+    (dolist (pane (let ((all (with-noted-errors () (eikonal.clim:frame-panes frame))))
+                    (if (listp all)
+                        (loop for one in all append (%pane-tree one))
+                        (list all))))
+      (when pane (pushnew pane panes :test #'eq)))
+    panes))
+
+(defun document-view-panes (document &optional (frame eikonal.clim:*application-frame*))
+  "FRAME 上显示 DOCUMENT 的窗格；按**内容**找，不按「当前窗格」找。
+
+`REFRESH-CURRENT-PANE` 只覆盖命令落笔的那块窗格。模型（工具、或任何不走命令循环的
+路径）改的文档可能显示在别处：焦点在聊天框、页面在另一块 surface、或者同一份文档同时
+开在两个窗格里。这些窗格都靠 revision 重排，缺的只是一个重画请求。
+"
+  (let ((panes '()))
+    (when frame
+      (dolist (pane (%frame-document-panes frame))
+        (let ((session (and (typep pane 'document-surface-pane)
+                            (document-surface-session pane))))
+          (when (and session
+                     (eq (with-noted-errors () (base:session-document session))
+                         document))
+            (pushnew pane panes :test #'eq)))))
+    (nreverse panes)))
+
+(defun refresh-document-panes (document &optional (frame eikonal.clim:*application-frame*))
+  "把显示 DOCUMENT 的每块窗格强制重画一遍；返回 DOCUMENT。
+
+**改完模型就该重画**：工具编辑、对象编辑、脚本改文档都不经过命令循环的 redisplay，
+只调 `REFRESH-CURRENT-PANE` 会让用户「点一下才看到结果」（2026-11-26 用户报告：页面
+改了内容，点一下才刷新）。
+"
+  (dolist (pane (document-view-panes document frame))
+    (with-noted-errors ()
+      (eikonal.clim:redisplay-frame-pane frame pane :force-p t)))
+  document)
+
 (defun item-at-point (&optional (buffer (current-buffer)))
   "The buffer item at/next to BUFFER's point, or NIL.
 

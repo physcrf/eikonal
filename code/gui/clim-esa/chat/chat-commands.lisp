@@ -34,14 +34,29 @@
         (and changed t)))))
 
 (defun cancel-selection (&optional command-processor)
-  "C-g：取消编辑区与聊天面板的选区。挂在 abort 钩子上。"
+  "C-g：取消窗口里所有的选区（编辑区、页面、聊天面板），光标留在原处。
+
+**按窗格清，不按「当前窗格」清**：Shift+方向键进的是 document surface 的选区（锚点
+`DOCUMENT-SURFACE-MARK` + view-state 的 selection 范围），而 `.eikon`/`.md` 页面根本
+没有 buffer，`edit:deactivate-mark` 对它们一个字都不做 —— 页面上 Shift 选完按 C-g 没
+反应（2026-11-26 用户报告）。焦点当时在聊天框时「当前窗格」还是聊天区，只清当前窗格
+同样会漏掉页面；C-g 的语义是「取消」，哪块有选区就清哪块。
+"
   (let ((frame (or (and (typep command-processor 'eikonal) command-processor)
                    (and (boundp 'eikonal.clim:*application-frame*)
                         eikonal.clim:*application-frame*))))
     (when (typep frame 'eikonal)
-      (when (chat-clear-selection frame)
-        (mini:display-message "已取消选区。"))
-      ;; 编辑区：把 mark 停用（Shift 松开后它本来就还 active）。
+      (let ((cleared (chat-clear-selection frame)))
+        (dolist (pane (%frame-document-panes frame))
+          (when (and (typep pane 'document-surface-pane)
+                     (or (document-surface-mark pane)
+                         (document-surface-selection pane)))
+            (document-surface-clear-mark pane)
+            (with-noted-errors () (document-surface-refresh pane))
+            (setf cleared t)))
+        (when cleared
+          (mini:display-message "已取消选区。")))
+      ;; 缓冲区自己的 mark（C-SPC / shift-select 在 buffer 后端上的那一份）也停用。
       (let ((buffer (with-noted-errors () (current-buffer))))
         (when buffer
           (with-noted-errors () (edit:perform buffer 'edit:deactivate-mark)))))))

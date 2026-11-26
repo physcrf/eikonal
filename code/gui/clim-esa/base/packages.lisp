@@ -211,6 +211,7 @@
    #:read-extended-command-fallback
    #:item-at-point
    #:refresh-current-pane
+   #:refresh-document-panes
    #:insert-document-object
    #:insert-characters
    #:erase-buffer-document

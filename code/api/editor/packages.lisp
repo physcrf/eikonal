@@ -379,6 +379,7 @@
                 #:insert-document-object
                 #:insert-characters
                 #:refresh-current-pane
+                #:refresh-document-panes
                 ;; 当前 document session / view state（v5）：包的命令与绘制共用，
                 ;; 不再用全局“当前公式/当前链接”。
                 #:current-document-session
@@ -814,6 +815,7 @@
    #:insert-document-object
    #:insert-characters
    #:refresh-current-pane
+   #:refresh-document-panes
    #:current-document-session
    #:current-view-state
    #:point

@@ -265,6 +265,10 @@ every primitive edit.
                             (pending-editor-edit-revision pending)
                             (pending-editor-edit-ops pending)
                             :session session)))
+              ;; 改了文档就重画**显示它的窗格**：工具编辑不走命令循环的 redisplay，
+              ;; 光标也不一定在那块窗格里（焦点可能在聊天框），只刷当前窗格会让用户
+              ;; 「点一下才看到结果」（2026-11-26 用户报告）。
+              (refresh-document-panes target frame)
               (eikonal.clim.sys:with-lock-held ((pending-editor-edit-lock pending))
                 (setf (pending-editor-edit-result pending) result))))
         (error (condition)
