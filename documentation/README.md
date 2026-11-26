@@ -86,13 +86,12 @@
 
 ### 当前任务
 
-**MC2（design，2026-11-26）**：数学格模型收口 —— 把公式编辑的「可见原子 /
-结构参数 / 格 / 盒」收成一套 cell 模型。P0 用不变量审计覆盖所有 node class；
-P1 显式 `cell`/`ink` API 与统一 cell index（复合格不再只有合成盒）；P2 命名算符
-（`\prod`/`\sum`/`sin`/`lim`）成为可停的原子格，scripts/body 仍是子格，fence 定界符
-v1 保持结构。2026-11-26 的两轮修复（field source、删根 annotator、字符算符入叶、
-cell/ink 分离）作为基线。规划、出口判据与文件所有权见
-[tasks/MC2-math-cell-model.md](tasks/MC2-math-cell-model.md)。规划完成、未开工。
+**MC2 已归档**（2026-11-26）：数学格模型收口完成 —— 命名算符
+（`\prod`/`\sum`/`sin`/`lim`）成为 head path 0 上的可停原子格，scripts/body
+仍是子格；`formula-cell-index` 统一真实盒与复合格合成盒，`formula-cell-box`/
+`formula-ink-box` 显式化；fence 定界符 v1 保持结构。`eikonal.math make test`
+39 个脚本全绿，`check-formula-cell-invariant` 1889 项。目标、证据与遗留见
+[archive/2026-11-MC2-math-cell-model.md](archive/2026-11-MC2-math-cell-model.md)。
 
 **XR1（design，2026-11-26）**：文档对象与文献引用（eikon 原生交叉引用）—— 引用在运行时
 指向文档对象本身（identity），编号由文档图在排版时派生；label 只作为序列化句柄，
@@ -108,7 +107,7 @@ X4 文献引用与参考文献块、X5 导出投影与兼容。设计与出口�
 EL1（`.eikon` 单文件大文档 20MB+）与 LR1（Lisp 评价还债队列）已移入
 [archive/](archive/README.md)；各自的结果、遗留与现行替代见归档索引。
 
-当前没有 in-progress 任务；当前只有两个 design 任务（XR1、MC2）。
+当前没有 in-progress 任务；当前只有 XR1 一个 design 任务。
 MI3（typed-run 输入层收口）与 MC1c（编辑引擎节点迁移）已于 2026-11-25 一起归档：见
 [archive/2026-11-MI3-typed-run-input.md](archive/2026-11-MI3-typed-run-input.md)；
 设计背景在

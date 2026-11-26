@@ -264,15 +264,19 @@ make workspace                          # 另跑 harness 全量伞（跨仓集�
   按普通标识符），`C-c C-\` 符号名补全，`...` 成省略号；`\` 和 `/` 是普通字面
   字符（分数入口是 `M-f`）；普通方向键左/右按内容格顺序、上/下按子盒中心；
   文档 undo 删掉插入的公式后编辑状态不再抓着缓存对象。
-  2026-11-26 的格模型修复把 source path 收回到排版层（`math-noads` + `TEX:FIELD`
-  的 source 槽），字符算符 `= + | ( )` 进入内容格，复合格用合成盒，caret/字符 offset
-  走 ink box、选区/对齐走 cell box；`check-formula-input` 401 项、
-  `check-formula-nodes` 40 项、`check-formula-click` 49 项、
-  `check-formula-structure` 78 项、`check-formula-source-boxes` 78 项、
-  `check-formula-caret-selection` 12 项、`check-math-objects` 70 项、
-  `check-eikon-mode` 82 项、`check-eikon-surface` 24 项。
-  剩余命名算符格（`∏/∑/sin/lim`）、复合格盒全集与 cell/ink 显式 API 见
-  [tasks/MC2-math-cell-model.md](tasks/MC2-math-cell-model.md)（design，未开工）。
+  2026-11-26 MC2 把格模型收口：source path 由排版层写入（`math-noads` +
+  `TEX:FIELD` 的 source 槽），字符算符 `= + | ( )` 是内容格；
+  `formula-cell-index` 是 `formula-sub-boxes`/caret/click/selection 的唯一来源，
+  fence/with content 等复合格有合成并集盒，cell/ink 拆成
+  `formula-cell-box`/`formula-ink-box`；命名算符（`∏/∑/sin/lim`）是 head path 0
+  上的可停原子格，scripts/body 仍是子格（fence 定界符 v1 保持结构）。
+  `eikonal.math make test` 39 个脚本全绿（typesetting 665/665）；
+  `check-formula-input` 411、`check-formula-cell-invariant` 1889、
+  `check-formula-source-boxes` 87、`check-formula-click` 49、
+  `check-formula-structure` 78、`check-formula-caret-selection` 12、
+  `check-math-objects` 70、`check-eikon-mode` 82、`check-eikon-surface` 24。
+  结果与边界见
+  [archive/2026-11-MC2-math-cell-model.md](archive/2026-11-MC2-math-cell-model.md)。
   真实 surface 会刷新带选区的公式（高亮不报错）；块内公式也走 object-edit，document undo/redo 保持公式对象身份。
   矩阵/定界符向导已做（M-x `formula-insert-matrix-wizard`，问行列数与
   pmatrix/bmatrix/vmatrix/matrix，每格空槽；`check-matrix-wizard` 10 项）。

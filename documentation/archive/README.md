@@ -38,8 +38,9 @@
 > 2026-11-23 还归档了 MI1（数学输入层）、CP1（CLIM presentation P0/P1）、CP2（结构化
 > 文本 P0–P2）与 CP2b（heading/list-item 折叠）。
 > **2026-11-26**：CB1（`.eikon` ↔ ebib citation）、BK1（eikon style 分层与书籍规模）、
-> EL1（`.eikon` 单文件大文档 20MB+）与 LR1（Lisp 评价还债队列）归档；CB1/BK1 的
-> P3–P5 后续项与 EL1 的边界以各归档文的「结果/遗留」为准，不回流到当前队列。
+> EL1（`.eikon` 单文件大文档 20MB+）、LR1（Lisp 评价还债队列）与 MC2（数学格模型
+> 收口：命名算符格 / cell-ink / 复合格盒）归档；CB1/BK1 的 P3–P5 后续项、EL1 与
+> MC2 的边界以各归档文的「结果/遗留」为准，不回流到当前队列。
 
 ## 为什么归档
 
@@ -57,6 +58,7 @@
 | `2026-10-plan-0.2.0.md` | 0.1.9 之后 0.2.0 的范围、波次与验收 | 0.2.0 已发布 | [../status.md](../status.md)、[../platform-roadmap.md](../platform-roadmap.md) |
 | `2026-10-T8-remove-legacy.md` | T8/M0 旧栈删除任务：清单、验收与踩坑 | T8 完成 | [releases/0.2.0.md](releases/0.2.0.md)、[../status.md](../status.md) §3.1 |
 | `2026-10-post-T9-backlog.md` | document-first 之后的缺口队列与建议顺序 | 大部分被 0.2.0 收掉；剩余以 status §3 为准 | [../status.md](../status.md) §3 |
+| [2026-11-MC2-math-cell-model.md](2026-11-MC2-math-cell-model.md) | 数学格模型收口：命名算符格（`∏/∑/sin/lim`）、统一 cell index、cell/ink API、复合格合成盒 | P0–P3 完成；`eikonal.math make test` 39 脚本全绿，typesetting 665/665，cell 不变量 1889 项 | [eikonal.math/README.md](../../eikonal.math/README.md)、[../status.md](../status.md)、[../eikon-mode.md](../eikon-mode.md) |
 | [2026-11-MC1-math-constructors.md](2026-11-MC1-math-constructors.md) | 公式从 quoted-list AST 改为构造器 + `math-*` 语义节点；`big` 无 body；页面 `eikonal-use` 受控 import | §7 六条出口判据满足（MC1a/b/d/e 落地；MC1c 已由 MI3 归档完成） | [../formula-nodes.md](../formula-nodes.md)、[../eikon-mode.md](../eikon-mode.md)、[../status.md](../status.md) |
 | `2026-11-LF1-large-file-split.md` | 大文件拆分 LF1：8 个主目标、下一批 20 个文件、文件大小 ratchet | 全部完成，门禁绿 | [../status.md](../status.md)、[../architecture.md](../architecture.md) |
 | `2026-11-ED1-editor-edit.md` | `editor-write` → `editor-edit`：revision CAS、快照 ops、单事务/回滚、对象边界 | ED0–ED2 完成并合入 | [../status.md](../status.md)、[../tasks/README.md](../tasks/README.md) |

@@ -1,6 +1,6 @@
 # MC2 · 数学格模型收口：命名算符格、cell/ink 坐标与复合格盒
 
-> 状态：**design**（2026-11-26 规划完成，未开工）。
+> 状态：**completed**（2026-11-26 实现、测试并归档）。
 > 目标：把公式编辑里的「可见原子 / 结构参数 / 格 / 盒」收成一套 cell 模型。
 > 每个可停的 cell 有唯一路径、唯一盒（真实盒或明确的合成盒）、唯一编辑语义；
 > 方向键、点击、字符 offset、选区、`formula-sub-boxes` 都读同一套 cell 坐标。
@@ -269,4 +269,112 @@ navigation/selection 的 cell 列表。
 
 ## 11. 结果
 
-（待填。完成后写：改了哪些文件、跑了哪些命令、数字、遗留、真实窗口验收。）
+**状态：completed（2026-11-26），已归档。** 规划里的 P0–P3 全部落地；出口判据与
+测试矩阵见本文件 §5–§7，实际数字见 §11.3。
+
+### 11.1 落地内容
+
+- **P0 不变量审计**：新增 `tests/check-formula-cell-invariant.lisp`，覆盖
+  `math-node` 的 52 个直接子类、复合格（fence/with/sequence/fraction/script）、
+  以及 quapi 页面语料。检查 cell path→box、source path→合法节点 path、L/R 顺序、
+  click 中心、`formula-sub-boxes` 集合、ink≤cell、根单原子行为、算符格；没有
+  class allowlist。`formula-caret-local-box` 对每个 cell 都有值，几何回退
+  `formula-caret-position` 不再是正式定位来源。
+- **P1 统一 cell 索引**：`formula-cell-index` + `formula-cell-paths` 是
+  `formula-sub-boxes`/caret/click/selection 的唯一来源；真实排版盒与复合格
+  （fence/with content、sequence、fraction 分子、script 节点）的合成并集盒进同一张
+  表。新增 `formula-cell-box` / `formula-ink-box`，旧 `formula-source-box` 保留为
+  底层兼容入口；字符 offset、字符范围、命中优先 ink，选区/对齐/display limit 用
+  cell。
+- **P2 命名算符格**：`math-big` / `math-named-operator` /
+  `math-limits-operator` 的算符字形成为 head path 0 上的原子格；BIG-first 的
+  sequence 把算符折进 sequence 的 path 0，因此根上的 `\prod`/`\sum`/`\int` 也可停。
+  scripts/limits/body 仍是子格。方向键、点击、copy/cut、Backspace、在算符上键入、
+  undo 都走同一套 cell 路径；copy 返回算符节点（含 scripts），父选择不重复脚本，
+  BIG body 兄弟保留。
+- **P3 清理与文档**：根单原子公式保持 NIL 路径（D6），审计显式断言；
+  `formula-caret-position` 只作缺盒时的调试回退；metadata 表漏项会被“每个 cell
+  必须有盒”抓住。更新 `eikonal.math/README.md`、`docs/math-editing-roadmap.md`、
+  `documentation/status.md`、`documentation/README.md`、`tasks/README.md` 与归档索引。
+
+### 11.2 改动文件
+
+- `eikonal.math`：`formula.lisp`、`node-typeset.lisp`、`noads.lisp`、
+  `math-objects.lisp`、`structure-path.lisp`、`structure.lisp`、`input-mode.lisp`、
+  `packages.lisp`、`typesetting/mlist.lisp`、
+  `tests/check-formula-cell-invariant.lisp`（新）、`tests/check-formula-source-boxes.lisp`、
+  `tests/check-formula-input.lisp`、`tests/check-formula-click.lisp`、
+  `tests/check-formula-structure.lisp`、`tests/check-api-exports.lisp`。
+- `eikonal`：本文件（归档）、`documentation/tasks/README.md`、
+  `documentation/README.md`、`documentation/status.md`、
+  `documentation/archive/README.md`。
+- 两个提交：`6876e39`（P0+P1）、`99245cc`（P2）。
+
+### 11.3 命令与数字
+
+- `eikonal.math make test`：39 个脚本全部 PASS；typesetting ASDF 665/665；
+  0 fail / 0 skip。
+- `check-formula-cell-invariant` 1889 项、`check-formula-source-boxes` 87、
+  `check-formula-input` 411（原 401 + P2 10 项）、`check-formula-click` 49、
+  `check-formula-structure` 78、`check-formula-caret-selection` 12、
+  `check-formula-undo` 15、`check-api-exports` 4。
+- 未改 TeX 度量：typesetting 665/665 与归档前一致；多字形 BIG 算符
+  （`\iint` 等）用一个容器盒收 source，不改间距。
+- 性能：`check-formula-typing-perf` 在 `make test` 中通过；cell index 按 box
+  缓存，`RETYPESET-FORMULA` 清缓存。
+
+### 11.4 决策落点与偏离
+
+- D1：命名算符不把 name 参数变成文本格；算符格用 head arg path `(PATH 0)`。
+  BIG-first sequence 的 operator 是同一个 `(PATH 0)`，所以根 BIG 不需要额外哨兵
+  （比 §8 风险里“root big 暂不支持”更好）。
+- D3：复合格选**统一合成 cell index**，没有在排版层加容器盒；因此没有 metrics
+  变化。
+- D4/D5：`formula-cell-box` / `formula-ink-box` 显式化；`formula-source-index`
+  保留为 `formula-cell-index` 的兼容包装。
+- D6：根单原子公式的 NIL 路径保持；审计记录“整条公式也是唯一叶”。
+- D7：正式 cell 定位不再走 `formula-caret-position`；审计断言每个 cell 的
+  `formula-caret-local-box` 非 NIL。
+- D8：不新增 node class 元数据 schema；用不变量审计兜住漏项。
+- §4.2：在算符格上键入替换算符原子（BIG body 兄弟保留）；Backspace 清成空槽；
+  copy 返回算符节点（含 scripts）；父选择去重脚本；undo 以一次编辑记录。
+- D2 不变：fence 的左右定界符 v1 仍是结构，不是格。
+
+### 11.5 遗留与边界
+
+- fence 定界符格（D2）未做，留给后续需求。
+- 根单原子公式仍是 NIL 路径（D6）；`:root-cell` 哨兵未加。
+- 多字形 BIG 的算符 cell 盒是包含所有字形的容器；单字形仍是最外层 noad 盒。
+- 不改 `.eikon` 格式、编号/导出（XR1）与 TeX 间距。
+- `formula-source-index` 作为兼容名保留；新代码应用 `formula-cell-index`。
+- 真实窗口验收见 §11.6。
+
+### 11.6 真实窗口验收
+
+用 `EIKONAL_STATE_DIR` 指向工作区临时目录（沙箱只允许写工作区）启动真实窗口：
+
+```sh
+EIKONAL_STATE_DIR=.dsh-scratch/mc2/state ./run.sh .dsh-scratch/mc2/mc2-acceptance.eikon
+EIKONAL_STATE_DIR=.dsh-scratch/mc2/state ./dev/repl.sh --snap ...
+```
+
+验收页（`.dsh-scratch/mc2/mc2-acceptance.eikon`，不在仓库里）有三条 display 公式：
+
+1. `a = \prod_k (1 - a_k) sin x lim_n x`；
+2. 根 BIG-first 的 `\sum_0^n a_k`；
+3. 复合格 `(a + b) = c`。
+
+看到的结果：
+
+- 三条公式都按 display 排版，`∏_k`、`∑_0^n`、`sin x`、`lim_n x` 与
+  `(a+b)` 的字形/上下限位置正常；见 `accept5.png`。
+- 在真实窗口里按公式盒中心计算 ∏ 的 cell：`formula-path-at-position` 返回
+  `(2 0)`，`formula-editor-focus` 后编辑状态路径也是 `(2 0)`（点击算符格命中）。
+- 在该算符格上 `formula-editor-type-character #\z`：表达式变为
+  `a = z(1 - a_k) sin x lim x`（BIG body 兄弟保留），刷新后窗口显示 `z`；
+  见 `accept8.png`。这与 headless 的 `check-formula-input` P2 用例一致。
+- 真实窗口的 L/R/Backspace/undo 由 `check-formula-input`（411）与
+  `check-formula-undo`（15）覆盖；本轮程序化 `session-undo` 因为驱动的是非活动
+  view state 返回 NIL，没有把真实窗口的 undo 当成已验项，故不据此声称窗口级
+  undo 通过。
+- fence 定界符仍是结构（D2），窗口里 `(a+b)` 的括号不单独停。

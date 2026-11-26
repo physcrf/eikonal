@@ -4,9 +4,9 @@
 > [../status.md](../status.md) §1 与 `dev/gate-report.sexp` 的输出为准；本文件只维护
 > 窗口与规则，不复制这些数字，避免两处漂移。
 > 已完成并归档：DL1 / EP1 / RP1 / LM1 / GS1 / ST1 / LV1 / CP1 / EF1 / ER1 / TD1 /
-> DI1 / PB1 / GB1 / G6 / CB1 / BK1 / EL1 / LR1；每份的当时目标、证据与现行替代见
+> DI1 / PB1 / GB1 / G6 / CB1 / BK1 / EL1 / LR1 / MC2；每份的当时目标、证据与现行替代见
 > [../archive/README.md](../archive/README.md)。当前没有 in-progress 窗口；当前任务是
-> XR1（design）与 MC2（design）。
+> XR1（design）。
 > AM1 动作空间模式的跨仓文档在
 > [`eikonal.harness/docs/action-space-modes-plan.md`](../../../eikonal.harness/docs/action-space-modes-plan.md)。
 
@@ -127,13 +127,13 @@ D0–D5 落地，`check-eval-frame` 与 `check-eval-agent` 进门禁，`dev/repl
 矩阵、风险与文件所有权见 [XR1-document-references.md](XR1-document-references.md)。
 这是任务文件可以引用、但尚未实现的规划。
 
-**MC2（design，2026-11-26）**：数学格模型收口 —— 把公式编辑的「可见原子 /
-结构参数 / 格 / 盒」收成一套 cell 模型。三片：P0 全 node class 的 path/box 不变量
-审计；P1 显式 `cell`/`ink` API 与统一 cell index（复合格不再只有合成盒）；P2 命名
-算符（`\prod`/`\sum`/`sin`/`lim`）成为可停的原子格，scripts/body 仍是子格，fence
-定界符 v1 保持结构。2026-11-26 的两轮修复（field source、删根 annotator、字符算符
-入叶、cell/ink 分离）已作为基线，剩余缺口、决策、出口判据、测试矩阵、风险与文件
-所有权见 [MC2-math-cell-model.md](MC2-math-cell-model.md)。这是规划，不是已实现。
+**MC2 已归档**（2026-11-26）：数学格模型收口完成 —— 命名算符
+（`\prod`/`\sum`/`sin`/`lim`）成为 head path 0 上的可停原子格，scripts/body
+仍是子格；`formula-cell-index` 统一真实盒与复合格合成盒，`formula-cell-box`/
+`formula-ink-box` 显式化；fence 定界符 v1 保持结构。`eikonal.math make test`
+39 个脚本全绿（typesetting 665/665），`check-formula-cell-invariant` 1889 项。
+目标、证据与遗留见
+[../archive/2026-11-MC2-math-cell-model.md](../archive/2026-11-MC2-math-cell-model.md)。
 
 阶段与判据归 [../platform-roadmap.md](../platform-roadmap.md)（原平台路线，已降级为
 个人排序），缺口归 [../status.md](../status.md) §3。开新窗口时在本文件建
@@ -142,7 +142,6 @@ D0–D5 落地，`check-eval-frame` 与 `check-eval-agent` 进门禁，`dev/repl
 | 序号 | 窗口 | 状态 | 出口判据 | 文件所有权 |
 | :--- | :--- | :--- | :--- | :--- |
 | XR1 | 文档对象与文献引用（eikon 原生交叉引用） | design | X1–X5：引用指向对象 identity、编号派生、label 保存时物化；节/公式/图/表可引用；文献 citation 有 author-year/numeric 与参考文献块；页内与 PDF 号一致，编辑/删除/undo/重开正确 | `code/document`（identity 协议）、`code/typesetting`（编号单一来源/生成块）、`code/gui/clim-esa/base/typeset-paint.lisp`、`eikonal.eikon`（index/reference/figure/导出）、`eikonal.math`（label 归一化/identity 覆盖）、`eikonal.ebib.page`（citation 渲染挂钩）、`dev/audits` 与 `dev/bench` |
-| MC2 | 数学格模型收口（命名算符格 / cell-ink / 复合格盒） | design | P0 不变量审计覆盖所有 node class；P1 cell/ink 显式 API + 统一 cell index；P2 `∏/∑/sin/lim` 可停可点可 copy/delete，fence 定界符 v1 保持结构；`make test` 全绿 + 真实窗口验收 | `eikonal.math` 的 `formula.lisp`/`node-typeset.lisp`/`nodes.lisp`/`structure*.lisp`/`input*.lisp`/`typesetting/*`/tests/README；`eikonal` 仅 tasks/status 文档 |
 
 ### 1.1 窗口规则
 
