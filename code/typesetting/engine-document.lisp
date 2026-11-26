@@ -540,6 +540,7 @@ instead of shrinking the formula.
                   (when (and lazy-p key)
                     (setf (gethash key lazy-sources)
                           (list :targets clones
+                                :metrics metrics
                                 :build (lambda ()
                                          (%paragraph-line-clones
                                           (funcall #'build-paragraph-lines)

@@ -9,6 +9,12 @@ ADVANCES 可为 NIL（后端不提供逐 item 步进），调用方退化为逐�
 (defgeneric style-descent (metrics style))
 (defgeneric style-height (metrics style))
 
+(defgeneric with-metrics-environment (metrics thunk)
+  (:documentation "在 METRICS 所需的动态环境里调用 THUNK；默认直接调用。
+
+惰性盒恢复时，CLIM 度量要重新绑定样式流（见 GUI 的 CLIM-METRICS 方法）。
+"))
+
 (defstruct fixed-metrics
   (char-width 8.0 :type real)
   (cjk-width 16.0 :type real)
@@ -33,6 +39,10 @@ ADVANCES 可为 NIL（后端不提供逐 item 步进），调用方退化为逐�
                        (fixed-metrics-cjk-width metrics)
                        (fixed-metrics-char-width metrics))))
     vector))
+
+(defmethod with-metrics-environment (metrics thunk)
+  (declare (ignore metrics))
+  (funcall thunk))
 
 (defmethod measure-run ((metrics fixed-metrics) style string)
   (declare (ignore style))

@@ -90,7 +90,9 @@
     (let* ((key (line-box-paragraph-key line))
            (source (gethash key (layout-%lazy-sources layout))))
       (when source
-        (let ((fresh (funcall (getf source :build)))
+        (let ((fresh (with-metrics-environment
+                         (getf source :metrics)
+                       (lambda () (funcall (getf source :build)))))
               (targets (getf source :targets)))
           (loop for target in targets
                 for new-line in fresh

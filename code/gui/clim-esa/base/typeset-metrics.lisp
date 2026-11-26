@@ -33,6 +33,16 @@ check-document-window 的 Unsafe concurrent operations（COUNT 43）就是它。
   "同一个 stream 复用 metrics 实例，让 TYPESET-DOCUMENT 的 layout 缓存在
 连续排版/绘制调用间命中。")
 
+(declaim (special *document-surface-style-stream*
+                  *document-surface-style-base-context*))
+
+(defmethod eikonal.typesetting:with-metrics-environment ((metrics clim-metrics)
+                                                         thunk)
+  "惰性盒恢复在绘制/查询之外发生时，重新绑定样式流和基准上下文。"
+  (let ((*document-surface-style-stream* (clim-metrics-stream metrics))
+        (*document-surface-style-base-context* nil))
+    (funcall thunk)))
+
 (defun make-clim-metrics (stream)
   (or (gethash stream *clim-metrics-by-stream*)
       (setf (gethash stream *clim-metrics-by-stream*)
