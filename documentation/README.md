@@ -93,21 +93,19 @@
 39 个脚本全绿，`check-formula-cell-invariant` 1889 项。目标、证据与遗留见
 [archive/2026-11-MC2-math-cell-model.md](archive/2026-11-MC2-math-cell-model.md)。
 
-**XR1（design，2026-11-26）**：文档对象与文献引用（eikon 原生交叉引用）—— 引用在运行时
-指向文档对象本身（identity），编号由文档图在排版时派生；label 只作为序列化句柄，
-保存前物化（无名目标显示类型 + 会话 identity 码，不写进文件/PDF）。覆盖公式、图片/
-图、表、代码、节标题与任意文档对象；文献引用（citation）作为外部目标并入：key 是
-持久句柄，author-year/numeric 由 style 派生，`:bibliography` 是排版期生成块。
-不做 `\label{}`/`\ref{}`/`\cite{}` 字符串、aux/`.bbl` 文件或两遍编译依赖。五片：
-X1 身份 + 编号单一来源 + 索引、X2 `reference`/relink/渲染、X3 图/表/代码题注与维护、
-X4 文献引用与参考文献块、X5 导出投影与兼容。设计与出口判据见
-[tasks/XR1-document-references.md](tasks/XR1-document-references.md)。规划完成、未开工。
+**XR1 已归档**（2026-11-27）：文档对象与文献引用完成 —— 引用按 identity 指向
+公式/图/表/标题，编号由 `document-numbering`/引用索引在排版时派生；label 只是保存
+句柄，保存前物化；citation 并入同一索引（numeric 首次引用编号、`:bibliography`
+生成块）；LaTeX 导出用字面号 + `\hyperref`，不依赖 `\ref`/`\cite`。
+`eikonal.eikon make test` 9 个脚本全绿，`eikonal.math make test` 39 个脚本全绿；
+证据与边界见
+[archive/2026-11-XR1-document-references.md](archive/2026-11-XR1-document-references.md)。
 
 **2026-11-26 已归档**：CB1（`.eikon` ↔ ebib citation）、BK1（style 分层与书籍规模）、
 EL1（`.eikon` 单文件大文档 20MB+）与 LR1（Lisp 评价还债队列）已移入
 [archive/](archive/README.md)；各自的结果、遗留与现行替代见归档索引。
 
-当前没有 in-progress 任务；当前只有 XR1 一个 design 任务。
+当前没有 in-progress 或 design 任务。
 MI3（typed-run 输入层收口）与 MC1c（编辑引擎节点迁移）已于 2026-11-25 一起归档：见
 [archive/2026-11-MI3-typed-run-input.md](archive/2026-11-MI3-typed-run-input.md)；
 设计背景在

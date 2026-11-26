@@ -1,6 +1,6 @@
 # XR1 · 文档对象与文献引用（eikon 原生交叉引用）
 
-> 状态：**design**（2026-11-26 规划完成，未开工）。
+> 状态：**completed**（2026-11-26/27 实现、测试并归档）。
 > 目标：把“交叉引用”做成 eikonal 原生的**对象指向**：引用在运行时指向文档对象本身
 > （identity），编号由文档图在排版时派生；label 只是序列化句柄，保存时物化。
 > **文献引用（citation）作为外部目标**（ebib 书级数据库的条目）进入同一套引用面：
@@ -650,5 +650,105 @@ core/GUI 层需要两个很小的通用扩展，eikon 不把知识塞进 core：
 
 ## 11. 结果
 
-（未开工。落地时按片回填：改动文件、命令、审计数字、性能实测、降级与遗留；
-完成后按 [README.md](README.md) §0 移入 `../archive/`。）
+**状态：completed（2026-11-27），已归档。** X1–X5 全部落地；总出口判据见 §5，
+实际数字见 §11.3，边界见 §11.5。
+
+### 11.1 落地内容
+
+- **X1 身份、编号、索引**：`eikonal.document` 新增会话 identity 协议（弱表、
+  递增不复用）、`document-object-path/objects/present-p/by-identity`；公式覆盖为
+  `formula-identity`。`eikonal.typesetting/document-numbering` 成为节号/公式号的
+  单一来源，layout/TOC 共用；`eikonal.eikon/index.lisp` 一次树遍历产出
+  label/identity/顺序条目/重复 label/未加载 include，按 revision/edit/style 缓存。
+- **X2 reference 对象与渲染**：`document-reference` 存 identity + 最近 label，
+  页面 `(reference "label")`、脚本 `make-reference`；`relink-references` 在页面
+  打开/include 加载后统一解析，`ensure-reference-labels` 保存前物化
+  `auto/equation-N`。core typeset context 增加 document/numbering，
+  `inline-object-typeset-box` 增加 document/numbering/metrics 键；引用文字由索引
+  派生，悬空/未加载章有明确占位；命令 insert/goto/describe/report。
+- **X3 图、表/代码题注、生成列表**：`figure` 对象（图片+题注+label，display），
+  style `:references` 计数器（generic 全文、book 章内），表/代码 `:caption` 由
+  core `typeset-block-caption` 在块上方排版；`:list-of-figures`、
+  `:list-of-tables`、`:label-index` 生成块；`eikon-rename-label`、
+  `eikon-who-references`。
+- **X4 文献引用**：citation 进入同一索引（首次引用 numeric 编号、重复同号、
+  多 key、缺库/缺 key 原因、`cite/<key>` 条目）；ebib.page 新增
+  `*citation-text-provider*` 与 citation 行内盒；`:bibliography` 生成块；numeric
+  provider、citation report、goto bibliography entry；style `:citation` 数据与
+  契约校验。
+- **X5 导出投影**：LaTeX 导出绑定同一索引；标题/公式/图/表写
+  `\label{xr:...}`，display 公式 `equation*` + 派生 `\tag`，引用写字面号 +
+  `\hyperref`，citation 写字面文字 + `\hyperref[bib:key]`，参考文献
+  `\bibitem[我们的标签]{key}` + `\hypertarget`；悬空引用/缺文献写警告注释；
+  不使用 `\ref`/`\cite` 决定编号。PDF 端到端仍走两遍 pdflatex。
+- `formula-number-document` 降级说明与 math README/roadmap 更新。
+
+### 11.2 改动文件
+
+- `eikonal`：`code/document/identity.lisp`（新）、`code/document/...`；
+  `code/typesetting/numbering.lisp`（新）、`engine.lisp`、`engine-document.lisp`、
+  `packages.lisp`、`eikonal.typesetting.asd`、
+  `code/gui/clim-esa/base/typeset-paint.lisp`；
+  `dev/audits/check-object-identity.lisp`、
+  `check-document-numbering.lisp`、`check-reference-index.lisp`、
+  `check-reference-render.lisp`、`check-citation-reference.lisp`、
+  `check-eikon-export-refs.lisp`、`check-eikon-citations.lisp`；docs（status/
+  tasks/README/archive）。
+- `eikonal.eikon`：`index.lisp`（新）、`reference.lisp`（新）、`figure.lisp`（新）、
+  `generated.lisp`、`include.lisp`、`style.lisp`、`generic/generic.lisp`、
+  `book/book.lisp`、`commands.lisp`、`export-latex.lisp`、`citations.lisp`、
+  `eikonal-document.lisp`、`packages.lisp`、`eikonal.eikon.asd`、
+  `eikonal-package.sexp`、tests（check-eikon-reference/figure）。
+- `eikonal.ebib`：`page/objects.lisp`、`page/render.lisp`、`page/packages.lisp`。
+- `eikonal.math`：`formula.lisp`（identity 覆盖、box 键）、`README.md`、
+  `docs/math-editing-roadmap.md`、`formula-numbering.lisp` 注释。
+
+### 11.3 命令与数字
+
+- `eikonal.make check`（quick）全绿；`make docs` 绿。
+- `eikonal.eikon make test`：9 个脚本全绿（book 51、figure 16、format 39、
+  include 48、mode 95、page-package 16、reference 18、style 26、surface 28）。
+- `eikonal.math make test`：39 个脚本全绿，typesetting 665/665。
+- `eikonal.ebib`：核心 65 checks / 0 fail；page 40/40；UI 20 PASS / 0 fail。
+- 新审计：object identity 21、document numbering 16、reference index 26、
+  reference render 11、citation reference 16、export refs 10；PDF 5。
+- 性能：30 章/210 目标引用索引重建平均 **0.20ms**（预算 15ms）；身份/编号
+  审计覆盖 30 章/120 标题/120 公式。
+
+### 11.4 决策落点
+
+- D1 弱表 identity；公式覆盖 `formula-identity`。
+- D2 reference 存 identity + 最近 label；运行时按 identity，不按 label 解析。
+- D3 `document-numbering` 单一来源；layout/TOC/索引/导出口径一致。
+- D4 小写 label 句柄；保存前物化；identity 不写文件。
+- D5 块级目标用 `:label` 属性；块 identity 只用于会话内报告，不落盘。
+- D6 导出字面号 + `\hyperref`/`\phantomsection`，不用 `\ref`。
+- D7 `formula-number-document` 降级为冻结显式编号。
+- D8 文档边界 = 已加载 include；未加载章进 `:unloaded`。
+- D9 页面语法 `(reference "label")`；脚本 `make-reference object`。
+- D10 无 aux/label 数据库/两遍编译依赖。
+- D11 文献条目身份 = (database, key)，规范 label `cite/<key>`。
+- D12 author-year 沿用 ebib；numeric 首次引用顺序；缺 key 保留 `[key?]`。
+- D13 `:bibliography` 生成块，same index；不落盘。
+- D14 citation 对象仍归 ebib，eikon 只装 provider。
+- D15 `reference` 到 `cite/<key>` 不增加 citation site。
+
+### 11.5 边界与遗留
+
+- 不引用段落/文本范围/题注/表格单元格；`%path` 槽未用。
+- 公式内 `(ref ...)` 仍走 math 的替换式编号，与文档索引可能不同步（X5 文档已写）。
+- 不做跨文件引用；未加载 include 按 `:unloaded`。
+- 不做编辑器浮动体；PDF 的图/表位置由导出器决定。
+- block label 的重命名只支持顶层块（`eikon-rename-label`）；嵌套块报告错误。
+- 图/表/代码编号 v1 用 style `:references` 的 simple format；完整 CSL/图表目录
+  样式后置。
+- identity 不序列化；对象 GC 后悬空引用只进报告，不复用 id。
+- 导出 PDF 仍两遍 pdflatex（目录/hyperref），但引用号不依赖第二遍。
+
+### 11.6 真实窗口/PDF 验收
+
+- PDF 端到端：`check-eikon-pdf` 5/5（含例子书导出与 PDF 生成）。
+- 页内/导出号一致性：`check-eikon-export-refs` 断言页内索引公式号 = 导出
+  `\tag`，标题/图/表 label 与引用 hyperref 对齐。
+- 编辑器内引用渲染：`check-reference-render` 11/11（box、文字分派、删除→悬空
+  →undo）；真实窗口的点击/编辑验收留给后续使用；本轮不声称窗口级交互已手测。

@@ -172,3 +172,14 @@ table 的 `columns` 由 `%table-column-widths` 按每列最宽内容填（`engin
 块节点默认排成 `block-box`，子行仍是 `line-box`。只读渲染由 `paint-block-frame` 画
 代码卡/引用/表格；[UD1](archive/2026-11-UD1-unified-document.md) Stage 1/3 已落地：`block-box` 带
 document 路径，表格排 cell box，框/单元格可命中；可编辑块走 document surface。
+
+## 16. 文档编号与题注（XR1，2026-11-27）
+
+- `document-numbering` 是一次顶层遍历的派生结果：节号（`1`、`1.1`）与 display
+  公式号（`1`）的原始数字，layout 只加 `"1 "`/`"(1)"` 装饰；TOC 与引用索引共用
+  同一份结果。编号不写进节点属性。
+- `typeset-context` 带 `document`/`numbering`，供行内对象在排版期解析引用文字。
+- `typeset-block-caption` 是块的题注扩展点：默认 NIL；返回字符串时核心在块上方
+  画一行题注并计入块高（表/代码共用 `%block-caption-line`）。
+- `inline-object-typeset-box` 的可选 `:document`/`:numbering`/`:metrics` 键让引用、
+  图、citation 在排版期拿到文档图与文字度量；不关心这些键的对象忽略它们。

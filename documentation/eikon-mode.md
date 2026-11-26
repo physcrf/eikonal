@@ -293,3 +293,22 @@ display 公式独占一行并居中，离开后按 Enter 新建的行回到左�
 - [archive/2026-11-EL1-eikon-large-files.md](archive/2026-11-EL1-eikon-large-files.md)：单文件大文档 20MB+（行索引/惰性盒、流式存，completed：P0–P5）
 - [archive/2026-11-archive-batch2.tar.gz](archive/2026-11-archive-batch2.tar.gz)：P2.6 历史规划
 - [archive/2026-11-MC1-math-constructors.md](archive/2026-11-MC1-math-constructors.md)：公式构造器与页面命名空间（design）
+
+## 12. 引用、图与文献（XR1，2026-11-27）
+
+页面可写：
+
+```lisp
+(reference "eq/one")                 ; 指向公式/节/图/表/citation 的引用
+(figure "fig.png" :caption "Bands" :label "fig/bands")
+(make-block-page :table ... :attributes (:caption "Params" :label "tab/p"))
+(eikonal.ebib.page:make-citation :keys '("knuth1984"))
+(make-block-page :bibliography '() :attributes '(:title "References"))
+(make-block-page :list-of-figures '())
+```
+
+引用在运行时按目标 identity 解析；label 是保存句柄（保存前物化为
+`auto/equation-N`）。编号/题注/图表目录由 `eikonal.eikon` 的引用索引在排版时
+派生，不写进页面；`relink-references` 在页面打开/include 加载后补齐 identity。
+citation 仍归 ebib，eikon 只安装 numeric/author-year 显示 provider；文献条目身份
+是 `(book database, key)`，`cite/<key>` 只是引用句柄。

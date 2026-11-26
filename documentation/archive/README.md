@@ -41,6 +41,9 @@
 > EL1（`.eikon` 单文件大文档 20MB+）、LR1（Lisp 评价还债队列）与 MC2（数学格模型
 > 收口：命名算符格 / cell-ink / 复合格盒）归档；CB1/BK1 的 P3–P5 后续项、EL1 与
 > MC2 的边界以各归档文的「结果/遗留」为准，不回流到当前队列。
+> **2026-11-27**：XR1（文档对象与文献引用：identity、编号单一来源、引用索引、
+> reference/figure、citation/`:bibliography`、LaTeX/PDF 投影）归档；它吸收了
+> CB1 的 P4（numeric/`:bibliography`/导出），边界见归档文 §11.5。
 
 ## 为什么归档
 
@@ -58,6 +61,7 @@
 | `2026-10-plan-0.2.0.md` | 0.1.9 之后 0.2.0 的范围、波次与验收 | 0.2.0 已发布 | [../status.md](../status.md)、[../platform-roadmap.md](../platform-roadmap.md) |
 | `2026-10-T8-remove-legacy.md` | T8/M0 旧栈删除任务：清单、验收与踩坑 | T8 完成 | [releases/0.2.0.md](releases/0.2.0.md)、[../status.md](../status.md) §3.1 |
 | `2026-10-post-T9-backlog.md` | document-first 之后的缺口队列与建议顺序 | 大部分被 0.2.0 收掉；剩余以 status §3 为准 | [../status.md](../status.md) §3 |
+| [2026-11-XR1-document-references.md](2026-11-XR1-document-references.md) | 文档对象与文献引用：对象 identity、document-numbering 单一来源、引用索引、reference/figure、citation 与 :bibliography、LaTeX/PDF 字面号投影 | X1–X5 完成；eikonal.eikon 9 脚本、math 39 脚本全绿；object identity 21、numbering 16、reference index 26（0.20ms）、render 11、citation 16、export refs 10、PDF 5 | [eikonal.eikon/README.md](../../eikonal.eikon/README.md)、[../status.md](../status.md)、[../eikon-mode.md](../eikon-mode.md)、[../typesetting.md](../typesetting.md) |
 | [2026-11-MC2-math-cell-model.md](2026-11-MC2-math-cell-model.md) | 数学格模型收口：命名算符格（`∏/∑/sin/lim`）、统一 cell index、cell/ink API、复合格合成盒 | P0–P3 完成；`eikonal.math make test` 39 脚本全绿，typesetting 665/665，cell 不变量 1889 项 | [eikonal.math/README.md](../../eikonal.math/README.md)、[../status.md](../status.md)、[../eikon-mode.md](../eikon-mode.md) |
 | [2026-11-MC1-math-constructors.md](2026-11-MC1-math-constructors.md) | 公式从 quoted-list AST 改为构造器 + `math-*` 语义节点；`big` 无 body；页面 `eikonal-use` 受控 import | §7 六条出口判据满足（MC1a/b/d/e 落地；MC1c 已由 MI3 归档完成） | [../formula-nodes.md](../formula-nodes.md)、[../eikon-mode.md](../eikon-mode.md)、[../status.md](../status.md) |
 | `2026-11-LF1-large-file-split.md` | 大文件拆分 LF1：8 个主目标、下一批 20 个文件、文件大小 ratchet | 全部完成，门禁绿 | [../status.md](../status.md)、[../architecture.md](../architecture.md) |
@@ -82,7 +86,7 @@
 
 | 文档 | 当时是什么 | 归档原因 | 现行替代 |
 | :--- | :--- | :--- | :--- |
-| [2026-11-CB1-ebib-citation-object.md](2026-11-CB1-ebib-citation-object.md) | `.eikon` 文档与 ebib 的 citation 对象：插入/author-year 显示/打开/汇总，P1/P2 闭环；P3 只落查询基础，P4 转入 XR1 | 窗口判据完成（2026-11-26；`check-ebib-page` 40、`check-ebib-ui` 23、ebib core 65、eikonal quick、eikon `make test` 全绿）；P3/P4 后续项见归档文 §14 与 XR1 | [../status.md](../status.md)、[CB1 归档文](2026-11-CB1-ebib-citation-object.md) §14、[XR1](../tasks/XR1-document-references.md) X4 |
+| [2026-11-CB1-ebib-citation-object.md](2026-11-CB1-ebib-citation-object.md) | `.eikon` 文档与 ebib 的 citation 对象：插入/author-year 显示/打开/汇总，P1/P2 闭环；P3 只落查询基础，P4 转入 XR1 | 窗口判据完成（2026-11-26；`check-ebib-page` 40、`check-ebib-ui` 23、ebib core 65、eikonal quick、eikon `make test` 全绿）；P3/P4 后续项见归档文 §14 与 XR1 | [../status.md](../status.md)、[CB1 归档文](2026-11-CB1-ebib-citation-object.md) §14、[XR1](2026-11-XR1-document-references.md) X4 |
 | [2026-11-BK1-eikon-styles.md](2026-11-BK1-eikon-styles.md) | eikon style 分层与书籍规模：P0 守卫、P1 style 基础设施、P2 include/生成块/骨架；P3–P5 为后续 | 窗口判据 P0–P2 完成（2026-11-26；`check-eikon-scale/style/include` 等）；P3–P5 未开工，边界见归档文 §10 | [../eikon-mode.md](../eikon-mode.md)、[../status.md](../status.md)、[BK1 归档文](2026-11-BK1-eikon-styles.md) |
 | [2026-11-EL1-eikon-large-files.md](2026-11-EL1-eikon-large-files.md) | `.eikon` 单文件 20MB+：行索引/惰性盒、增量几何、流式写、只读分页；4–24MiB 可编辑、50MB 只读 | P0–P5 完成（2026-11-26；20MiB 打开 1.9s/滚动 3ms/改一段 36ms；`check-eikon-scale` 25、`check-source-pager` 12） | [../status.md](../status.md)、[EL1 归档文](2026-11-EL1-eikon-large-files.md) |
 | [2026-11-LR1-lisp-review-backlog.md](2026-11-LR1-lisp-review-backlog.md) | Lisp 评价后的还债队列 ER1/PB1/GB1/DI1/TD1，含当时的顺序与判据 | 队列清空，五个子项均已完成并归档（2026-11-26） | [../status.md](../status.md)、[LR1 归档文](2026-11-LR1-lisp-review-backlog.md) |

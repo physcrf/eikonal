@@ -4,9 +4,9 @@
 > [../status.md](../status.md) §1 与 `dev/gate-report.sexp` 的输出为准；本文件只维护
 > 窗口与规则，不复制这些数字，避免两处漂移。
 > 已完成并归档：DL1 / EP1 / RP1 / LM1 / GS1 / ST1 / LV1 / CP1 / EF1 / ER1 / TD1 /
-> DI1 / PB1 / GB1 / G6 / CB1 / BK1 / EL1 / LR1 / MC2；每份的当时目标、证据与现行替代见
-> [../archive/README.md](../archive/README.md)。当前没有 in-progress 窗口；当前任务是
-> XR1（design）。
+> DI1 / PB1 / GB1 / G6 / CB1 / BK1 / EL1 / LR1 / MC2 / XR1；每份的当时目标、证据与
+> 现行替代见 [../archive/README.md](../archive/README.md)。当前没有 in-progress 窗口，
+> 也没有 design 任务。
 > AM1 动作空间模式的跨仓文档在
 > [`eikonal.harness/docs/action-space-modes-plan.md`](../../../eikonal.harness/docs/action-space-modes-plan.md)。
 
@@ -117,15 +117,14 @@ D0–D5 落地，`check-eval-frame` 与 `check-eval-agent` 进门禁，`dev/repl
 端到端跑通；原 §5 的四个现象回放判据当天已被 `c2a8e2cf` / `cc233a1d` 修掉，不再
 作为阻塞。文件在 [../archive/2026-11-DL1-dev-loop.md](../archive/2026-11-DL1-dev-loop.md)。
 
-**XR1（design，2026-11-26）**：文档对象与文献引用（eikon 原生交叉引用）——引用按
-**对象 identity** 指向公式/图片/图/表/标题，编号由文档图在排版时派生；label 只是
-序列化句柄，保存前物化（无名目标显示类型 + 会话 identity 码，码不进文件/PDF）。
-文献引用（citation）作为**外部目标**（ebib 书级数据库的条目）并入：key 是持久
-句柄，author-year 标签/numeric 首次引用编号同样派生，`:bibliography` 是排版期生成
-块。五片：X1 身份 + 编号单一来源 + 索引；X2 `reference`/relink/行内渲染；X3 图/表/
-代码题注与维护；X4 文献引用与参考文献块；X5 导出投影与兼容。设计、出口判据、测试
-矩阵、风险与文件所有权见 [XR1-document-references.md](XR1-document-references.md)。
-这是任务文件可以引用、但尚未实现的规划。
+**XR1 已归档**（2026-11-27）：文档对象与文献引用完成 —— 引用按对象 identity
+指向公式/图/表/标题，编号由 `document-numbering`/引用索引在排版时派生；label 只是
+保存句柄，保存前物化；citation 作为外部目标并入同一索引，numeric 首次引用编号、
+`:bibliography` 生成块；LaTeX 导出用字面号 + `\hyperref`，不依赖 `\ref`/`\cite`。
+`eikonal.eikon make test` 9 个脚本全绿；`eikonal.math make test` 39 个脚本全绿；
+新审计 object identity 21、document numbering 16、reference index 26、reference
+render 11、citation reference 16、export refs 10。目标、证据与边界见
+[../archive/2026-11-XR1-document-references.md](../archive/2026-11-XR1-document-references.md)。
 
 **MC2 已归档**（2026-11-26）：数学格模型收口完成 —— 命名算符
 （`\prod`/`\sum`/`sin`/`lim`）成为 head path 0 上的可停原子格，scripts/body
@@ -141,12 +140,11 @@ D0–D5 落地，`check-eval-frame` 与 `check-eval-agent` 进门禁，`dev/repl
 
 | 序号 | 窗口 | 状态 | 出口判据 | 文件所有权 |
 | :--- | :--- | :--- | :--- | :--- |
-| XR1 | 文档对象与文献引用（eikon 原生交叉引用） | design | X1–X5：引用指向对象 identity、编号派生、label 保存时物化；节/公式/图/表可引用；文献 citation 有 author-year/numeric 与参考文献块；页内与 PDF 号一致，编辑/删除/undo/重开正确 | `code/document`（identity 协议）、`code/typesetting`（编号单一来源/生成块）、`code/gui/clim-esa/base/typeset-paint.lisp`、`eikonal.eikon`（index/reference/figure/导出）、`eikonal.math`（label 归一化/identity 覆盖）、`eikonal.ebib.page`（citation 渲染挂钩）、`dev/audits` 与 `dev/bench` |
 
 ### 1.1 窗口规则
 
-- EF1 / ER1 / TD1 / DI1 / PB1 / GB1 / CB1 / BK1 / EL1 / LR1 已归档；当前没有
-  进行中的窗口。开窗口前先按任务文件的出口判据确认范围；同一时间仍只开一个改共享
+- EF1 / ER1 / TD1 / DI1 / PB1 / GB1 / CB1 / BK1 / EL1 / LR1 / MC2 / XR1 已归档；
+  当前没有进行中或 design 窗口。开窗口前先按任务文件的出口判据确认范围；同一时间仍只开一个改共享
   文件的窗口。
 - 一次只开一个改 `document-position` 的窗口（UD1 Stage 1 已归档，约束留给后续路径改动）。
 - 每个窗口只改自己拥有的文件，只 `git add` 自己改的文件，禁止 `git add -A`。
