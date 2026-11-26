@@ -1,11 +1,11 @@
 # CB1 · `.eikon` 文档与 ebib 的引用联动（citation 对象）
 
 > 状态：**completed**（2026-11-26 P1/P2 闭环落地；P3 仅有查询基础，P4 未开工；
-> P4 的引用系统部分已转 [XR1](XR1-document-references.md) X4）。
+> P4 的引用系统部分已转 [XR1](../tasks/XR1-document-references.md) X4）。
 > 目标：`.eikon` 页面里能插入、显示、打开、汇总 ebib 文献引用，**不经过 LaTeX**。
 > 范围：`eikonal.eikon` 的 `.eikon` 文档 + `eikonal.ebib`；不含
 > `eikonal.latex` 的 `\cite` / `.bbl` / citation backend 路径。
-> 规则：按 [tasks/README.md](README.md) §0；同一时间只开一个改共享文件的窗口。
+> 规则：按 [tasks/README.md](../tasks/README.md) §0；同一时间只开一个改共享文件的窗口。
 
 ## 0. 现状（2026-11-26）
 
@@ -166,7 +166,7 @@ P3（先用 `citation-edit` 改多 key）。
 | P4 | 文档内 `:bibliography` 生成块 + update；numeric；反查；Markdown resolver | 生成块重建保位置；编号稳定；反查可跳转 | 未开工 |
 
 > 2026-11-26：P4 的**引用系统部分**（numeric 编号、`:bibliography` 生成块、反查、
-> 导出投影）已并入 [XR1-document-references.md](XR1-document-references.md) 的 X4
+> 导出投影）已并入 [XR1-document-references.md](../tasks/XR1-document-references.md) 的 X4
 > （文献引用与参考文献块）。ebib 仍拥有 citation 对象、条目、数据库、插入/编辑/
 > 打开与 author-year 标签；P3 的 `bibliography-show`/`bibliography-load` 仍归 ebib
 > 的后续窗口，Markdown resolver 仍不在 XR1 范围。

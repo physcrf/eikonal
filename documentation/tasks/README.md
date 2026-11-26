@@ -4,14 +4,9 @@
 > [../status.md](../status.md) §1 与 `dev/gate-report.sexp` 的输出为准；本文件只维护
 > 窗口与规则，不复制这些数字，避免两处漂移。
 > 已完成并归档：DL1 / EP1 / RP1 / LM1 / GS1 / ST1 / LV1 / CP1 / EF1 / ER1 / TD1 /
-> DI1 / PB1 / GB1 / G6；每份的当时目标、证据与现行替代见
-> [../archive/README.md](../archive/README.md)。LR1 队列已清空，当前没有 in-progress 窗口。
-> CB1、BK1、EL1 都已完成窗口判据（等真实窗口验收后归档）；EL1（`.eikon` 单文件大文档）
-> 的 P0–P5 已收口；见
-> [BK1-eikon-styles.md](BK1-eikon-styles.md)、
-> [EL1-eikon-large-files.md](EL1-eikon-large-files.md)。CB1 的 P1/P2 已落地
-> （status completed，P3 部分、P4 未开工），见
-> [CB1-ebib-citation-object.md](CB1-ebib-citation-object.md) §14。
+> DI1 / PB1 / GB1 / G6 / CB1 / BK1 / EL1 / LR1；每份的当时目标、证据与现行替代见
+> [../archive/README.md](../archive/README.md)。当前没有 in-progress 窗口；当前任务是
+> XR1（design）与 MC2（design）。
 > AM1 动作空间模式的跨仓文档在
 > [`eikonal.harness/docs/action-space-modes-plan.md`](../../../eikonal.harness/docs/action-space-modes-plan.md)。
 
@@ -122,35 +117,6 @@ D0–D5 落地，`check-eval-frame` 与 `check-eval-agent` 进门禁，`dev/repl
 端到端跑通；原 §5 的四个现象回放判据当天已被 `c2a8e2cf` / `cc233a1d` 修掉，不再
 作为阻塞。文件在 [../archive/2026-11-DL1-dev-loop.md](../archive/2026-11-DL1-dev-loop.md)。
 
-**CB1（completed，2026-11-26）**：`.eikon` 文档与 ebib 的引用联动 —— 新增
-`eikonal.ebib.page` 系统，citation 作为行内对象（只存 key / pre / post / form），
-author-year 显示，三条入口（文档插入、ebib 列表按 `c`、`C-c C-o`/点击打开）都已接通；
-P1/P2 出口判据满足（`check-ebib-page` 40 项、`check-ebib-ui` 23 项、ebib core 65、
-eikonal quick 与 eikon `make test` 全绿）。P3 只落了 `citations-in-document`
-（含块内路径）与 key 补全，`bibliography-show`/`bibliography-load` 与 P4 未做。
-改动、命令、数字与遗留见 [CB1-ebib-citation-object.md](CB1-ebib-citation-object.md) §14。
-等真实窗口验收后归档。
-
-**BK1（completed，2026-11-26）**：eikon style 分层与书籍规模 —— `.eikon` 的机制（层级
-词表、`:include`、生成块、页头字段、编号原语）进格式/文档模型，形态由 style 解释；
-`eikonal.eikon.generic` 与 `eikonal.eikon.book` 是两个 style 系统（同一 checkout，
-不新开顶层包）。四条取舍已定：层级 = heading level + style 映射；include 仅章级；
-TOC/标题页只存声明；切 style 只换解释。P0–P5（P6 已拆到 EL1）、出口判据、风险与文件所有权都在
-[BK1-eikon-styles.md](BK1-eikon-styles.md)。**P0、P1、P2 已落地**（2026-11-26：P0 = 20MiB 尺寸守卫 + 只读预览、O(1)
-`modified-p`、autosave 上限 16M 字符、同路径载入去重，`check-eikon-scale` 19 项；
-P1 = style 注册表/继承/契约、页头字段持久化、`eikonal.eikon.generic`、未知 style
-只读，`check-eikon-style` 26 项；P2 = `:include` 声明/自动或显式加载/缺文件与循环
-块级占位/只写脏章、生成块只存声明、标题骨架，`check-eikon-include` 35 项），P0 的
-两条降级与 P2 边界见任务文件 §10；P3 book style 未开工，编号规格仍只是数据。页头字段持久化已在
-P1 落地（已知字段进 document，未知字段原样写回）。
-
-**EL1（completed，2026-11-26）**：`.eikon` 单文件大文档（20MB+）—— P0–P4 完成，
-P5 收口。large 档 4–24MiB 默认可编辑；20MiB 多段页打开 1.9s、滚动 3ms、改一段
-36ms、autosave 190ms、保存/重开节点等价；20MiB 单段（>16MiB）与 >24MiB 只读分页，
-50MB 正式只读（分页可读完整文件）。行索引 + 惰性盒 + LRU、增量几何复用、流式写、
-文本索引/搜索/替换/跳行、折叠过滤均已验；Fenwick/纯视口段落排版保留为非验收优化。
-P0–P5、预算与文件所有权见 [EL1-eikon-large-files.md](EL1-eikon-large-files.md)。
-
 **XR1（design，2026-11-26）**：文档对象与文献引用（eikon 原生交叉引用）——引用按
 **对象 identity** 指向公式/图片/图/表/标题，编号由文档图在排版时派生；label 只是
 序列化句柄，保存前物化（无名目标显示类型 + 会话 identity 码，码不进文件/PDF）。
@@ -161,22 +127,28 @@ P0–P5、预算与文件所有权见 [EL1-eikon-large-files.md](EL1-eikon-large
 矩阵、风险与文件所有权见 [XR1-document-references.md](XR1-document-references.md)。
 这是任务文件可以引用、但尚未实现的规划。
 
+**MC2（design，2026-11-26）**：数学格模型收口 —— 把公式编辑的「可见原子 /
+结构参数 / 格 / 盒」收成一套 cell 模型。三片：P0 全 node class 的 path/box 不变量
+审计；P1 显式 `cell`/`ink` API 与统一 cell index（复合格不再只有合成盒）；P2 命名
+算符（`\prod`/`\sum`/`sin`/`lim`）成为可停的原子格，scripts/body 仍是子格，fence
+定界符 v1 保持结构。2026-11-26 的两轮修复（field source、删根 annotator、字符算符
+入叶、cell/ink 分离）已作为基线，剩余缺口、决策、出口判据、测试矩阵、风险与文件
+所有权见 [MC2-math-cell-model.md](MC2-math-cell-model.md)。这是规划，不是已实现。
+
 阶段与判据归 [../platform-roadmap.md](../platform-roadmap.md)（原平台路线，已降级为
 个人排序），缺口归 [../status.md](../status.md) §3。开新窗口时在本文件建
 `<任务号>-<短名>.md`，并回填下表；完成后移进归档。
 
 | 序号 | 窗口 | 状态 | 出口判据 | 文件所有权 |
 | :--- | :--- | :--- | :--- | :--- |
-| CB1 | `.eikon` ↔ ebib 引用联动 | completed | P1/P2 闭环：插入→显示→打开→保存重开（已满足；P3 部分、P4 未开工） | ebib 的 `eikonal.ebib.page`/ui；eikonal 的 hit-test 一行与文档 |
-| BK1 | eikon style 分层与书籍规模 | completed（P3 部分推进） | P0 守卫 + P1 style 基础设施 + P2 格式机制闭环（已满足）；P3 book style 第一片已落地，大纲/切章见任务文件 | `.eikon` 内核/generic/book、`code/{file-io,page,document,typesetting}`、autosave、审计与预算 |
-| EL1 | `.eikon` 单文件大文档（20MB+） | completed | P0–P4 完成、P5 收口：4–24MiB 默认可编辑，20MiB 多段 1.9s/滚动 3ms/改一段 36ms；20MiB 单段与 >24MiB 只读；50MB 只读分页 | `code/typesetting`（行索引/惰性盒）、`code/{file-io,document}`、`eikonal.eikon` 写路径、surface 的滚动/搜索、`dev/bench` 与 `dev/audits` |
 | XR1 | 文档对象与文献引用（eikon 原生交叉引用） | design | X1–X5：引用指向对象 identity、编号派生、label 保存时物化；节/公式/图/表可引用；文献 citation 有 author-year/numeric 与参考文献块；页内与 PDF 号一致，编辑/删除/undo/重开正确 | `code/document`（identity 协议）、`code/typesetting`（编号单一来源/生成块）、`code/gui/clim-esa/base/typeset-paint.lisp`、`eikonal.eikon`（index/reference/figure/导出）、`eikonal.math`（label 归一化/identity 覆盖）、`eikonal.ebib.page`（citation 渲染挂钩）、`dev/audits` 与 `dev/bench` |
+| MC2 | 数学格模型收口（命名算符格 / cell-ink / 复合格盒） | design | P0 不变量审计覆盖所有 node class；P1 cell/ink 显式 API + 统一 cell index；P2 `∏/∑/sin/lim` 可停可点可 copy/delete，fence 定界符 v1 保持结构；`make test` 全绿 + 真实窗口验收 | `eikonal.math` 的 `formula.lisp`/`node-typeset.lisp`/`nodes.lisp`/`structure*.lisp`/`input*.lisp`/`typesetting/*`/tests/README；`eikonal` 仅 tasks/status 文档 |
 
 ### 1.1 窗口规则
 
-- EF1 / ER1 / TD1 / DI1 / PB1 / GB1 已归档；LR1 队列清空。CB1、BK1、EL1 都已完成窗口
-  判据（等真实窗口验收后归档）；开窗口前先按任务文件的出口判据确认范围。
-  同一时间仍只开一个改共享文件的窗口。
+- EF1 / ER1 / TD1 / DI1 / PB1 / GB1 / CB1 / BK1 / EL1 / LR1 已归档；当前没有
+  进行中的窗口。开窗口前先按任务文件的出口判据确认范围；同一时间仍只开一个改共享
+  文件的窗口。
 - 一次只开一个改 `document-position` 的窗口（UD1 Stage 1 已归档，约束留给后续路径改动）。
 - 每个窗口只改自己拥有的文件，只 `git add` 自己改的文件，禁止 `git add -A`。
 - agent 门禁绿后直接提交，不等人看 diff；验收靠人试用窗口（见
@@ -188,8 +160,8 @@ P0–P5、预算与文件所有权见 [EL1-eikon-large-files.md](EL1-eikon-large
 
 完整索引（每份文档的「当时是什么 / 归档原因 / 现行替代」）在
 [../archive/README.md](../archive/README.md)，包括 2026-11-21 归档的
-DL1，2026-11-12 之后的 EP1/RP1/LM1/GS1/ST1/LV1，以及更早的
-UD1 / WB1 / EV1 / Q1、W1–W4、LP1、DS1 / CL1。
+DL1，2026-11-12 之后的 EP1/RP1/LM1/GS1/ST1/LV1，2026-11-26 归档的
+CB1/BK1/EL1/LR1，以及更早的 UD1 / WB1 / EV1 / Q1、W1–W4、LP1、DS1 / CL1。
 
 归档文档只读：引用结论时以原文的「结果」一节为准，当前事实以
 [../status.md](../status.md) 为准。

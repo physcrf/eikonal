@@ -16,8 +16,8 @@
 > v1 不加 node identity（块用 `:label` 属性）；`.eikon` 仍是可执行 Lisp 页面，
 > 操作符必须登记进白名单；citation 对象与 ebib 数据库仍归 `eikonal.ebib`。
 > 相关：[eikon-mode.md](../eikon-mode.md)、[document-model.md](../document-model.md)、
-> [typesetting.md](../typesetting.md)、[BK1](BK1-eikon-styles.md)、
-> [CB1](CB1-ebib-citation-object.md)、[EL1](EL1-eikon-large-files.md)、
+> [typesetting.md](../typesetting.md)、[BK1](../archive/2026-11-BK1-eikon-styles.md)、
+> [CB1](../archive/2026-11-CB1-ebib-citation-object.md)、[EL1](../archive/2026-11-EL1-eikon-large-files.md)、
 > [link-system.md](../link-system.md)、[status.md](../status.md)。
 > 能力事实以 [status.md](../status.md) 为准；本文件只写设计与出口判据。
 
@@ -617,7 +617,7 @@ core/GUI 层需要两个很小的通用扩展，eikon 不把知识塞进 core：
   [../typesetting.md](../typesetting.md)、[../document-model.md](../document-model.md)、
   [../status.md](../status.md)、`eikonal.eikon/README.md`、
   [README.md](README.md) 与 [../README.md](../README.md) 的登记段、
-  [CB1](CB1-ebib-citation-object.md) 的分工指针。
+  [CB1](../archive/2026-11-CB1-ebib-citation-object.md) 的分工指针。
 - 代码（开窗时按片认领）：
   - `eikonal`：`code/document/`（identity 协议，新文件）、
     `code/typesetting/`（编号抽取、context/题注扩展）、

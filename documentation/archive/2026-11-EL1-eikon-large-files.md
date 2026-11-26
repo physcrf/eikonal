@@ -12,7 +12,7 @@
 > 表现并定阈值，不重复实现；实现归属见 §8。
 > 约束：不升 `.eikon` 页面版本；不新开顶层包/checkout；不把源码文本变成第二份内容
 > 真相（懒脊的 source-span 只用于未加载块，见 §3.6）。
-> 相关：[BK1-eikon-styles.md](BK1-eikon-styles.md)（P6 已拆到这里）、
+> 相关：[BK1-eikon-styles.md](2026-11-BK1-eikon-styles.md)（P6 已拆到这里）、
 > [../document-model.md](../document-model.md)、[../typesetting.md](../typesetting.md)、
 > [../autosave.md](../autosave.md)、[../eikon-mode.md](../eikon-mode.md)、
 > [../status.md](../status.md)。能力事实以 status.md 为准。
@@ -406,7 +406,7 @@ BK1 P6 的交接句、预算文件、用户可见的提示文案；full 门禁�
 
 ## 8. 窗口与文件所有权
 
-- 文档：本文件、[BK1-eikon-styles.md](BK1-eikon-styles.md) §6/§9、
+- 文档：本文件、[BK1-eikon-styles.md](2026-11-BK1-eikon-styles.md) §6/§9、
   [../eikon-mode.md](../eikon-mode.md)、[../typesetting.md](../typesetting.md)、
   [../status.md](../status.md)、[../platform-roadmap.md](../platform-roadmap.md)、
   [README.md](README.md)、[../README.md](../README.md)。

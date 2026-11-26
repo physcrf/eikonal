@@ -86,6 +86,14 @@
 
 ### 当前任务
 
+**MC2（design，2026-11-26）**：数学格模型收口 —— 把公式编辑的「可见原子 /
+结构参数 / 格 / 盒」收成一套 cell 模型。P0 用不变量审计覆盖所有 node class；
+P1 显式 `cell`/`ink` API 与统一 cell index（复合格不再只有合成盒）；P2 命名算符
+（`\prod`/`\sum`/`sin`/`lim`）成为可停的原子格，scripts/body 仍是子格，fence 定界符
+v1 保持结构。2026-11-26 的两轮修复（field source、删根 annotator、字符算符入叶、
+cell/ink 分离）作为基线。规划、出口判据与文件所有权见
+[tasks/MC2-math-cell-model.md](tasks/MC2-math-cell-model.md)。规划完成、未开工。
+
 **XR1（design，2026-11-26）**：文档对象与文献引用（eikon 原生交叉引用）—— 引用在运行时
 指向文档对象本身（identity），编号由文档图在排版时派生；label 只作为序列化句柄，
 保存前物化（无名目标显示类型 + 会话 identity 码，不写进文件/PDF）。覆盖公式、图片/
@@ -96,29 +104,12 @@ X1 身份 + 编号单一来源 + 索引、X2 `reference`/relink/渲染、X3 图/
 X4 文献引用与参考文献块、X5 导出投影与兼容。设计与出口判据见
 [tasks/XR1-document-references.md](tasks/XR1-document-references.md)。规划完成、未开工。
 
-**CB1（completed，2026-11-26）**：`.eikon` 文档与 ebib 的引用联动 —— 新增
-`eikonal.ebib.page`，citation 是行内对象（key / pre / post / form），author-year
-显示，三条入口（文档插入、ebib 列表按 `c`、`C-c C-o`/点击打开）已接通；P1/P2
-出口判据满足。P3 只落了查询基础（`citations-in-document`），P4 未开工。改动、证据
-与遗留见 [tasks/CB1-ebib-citation-object.md](tasks/CB1-ebib-citation-object.md) §14。
+**2026-11-26 已归档**：CB1（`.eikon` ↔ ebib citation）、BK1（style 分层与书籍规模）、
+EL1（`.eikon` 单文件大文档 20MB+）与 LR1（Lisp 评价还债队列）已移入
+[archive/](archive/README.md)；各自的结果、遗留与现行替代见归档索引。
 
-**BK1（completed，2026-11-26）**：eikon style 分层与书籍规模 —— `.eikon` 的机制（层级
-词表、`:include`、生成块、页头字段、编号原语）进格式/文档模型，形态由 style 解释；
-`eikonal.eikon.generic` 与 `eikonal.eikon.book` 是两个 style 系统。四条取舍已定
-（层级 = heading level + style 映射；include 仅章级；TOC/标题页只存声明；切 style
-只换解释）。P0 守卫、P1 style 基础设施与 P2 格式机制（`:include`/生成块/骨架/按块脏集合）已
-落地，窗口判据已达到（2026-11-26；P0 两条降级、P2 边界见任务文件 §10）；P3–P5 是
-后续工作，与出口判据见
-[tasks/BK1-eikon-styles.md](tasks/BK1-eikon-styles.md)（P6 已拆到 EL1）。
-
-**EL1（completed，2026-11-26）**：`.eikon` 单文件大文档（20MB+）—— P0–P5 完成：
-断行与造盒分离（行索引 + 惰性盒）、增量几何复用、流式页面写、不摊平整篇的导航/搜索；
-4–24MiB 默认可编辑（20MiB/2 万段打开 1.9s、滚动 3ms、改一段 36ms、20MB 保存/重开与
-autosave 通过 round-trip 审计）；单段 >16MiB 与 >24MiB 只读，50MB 只读分页。改动、
-数字与遗留见 [tasks/EL1-eikon-large-files.md](tasks/EL1-eikon-large-files.md)。
-
-当前没有 in-progress 任务。MI3（typed-run 输入层收口）与 MC1c（编辑引擎节点迁移）
-已于 2026-11-25 一起归档：见
+当前没有 in-progress 任务；当前只有两个 design 任务（XR1、MC2）。
+MI3（typed-run 输入层收口）与 MC1c（编辑引擎节点迁移）已于 2026-11-25 一起归档：见
 [archive/2026-11-MI3-typed-run-input.md](archive/2026-11-MI3-typed-run-input.md)；
 设计背景在
 [eikonal.math/docs/math-editing-roadmap.md](../../eikonal.math/docs/math-editing-roadmap.md)

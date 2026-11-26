@@ -8,12 +8,12 @@
 > `eikonal.eikon.book` 是同一 checkout 下的两个 style 系统。
 > 范围：`.eikon` 页面、`eikonal.document` 的块/位置、`eikonal.typesetting` 的编号、
 > `eikonal.eikon` 的命令与 mode；不含屏幕分页视图与 20MB+ 单文件承载
-> （已拆到 [EL1](EL1-eikon-large-files.md)）。
+> （已拆到 [EL1](2026-11-EL1-eikon-large-files.md)）。
 > 约束：不新开顶层包/checkout；不升 `.eikon` 页面版本；四条设计取舍已定（§2.6）。
 > 相关：[eikon-mode.md](../eikon-mode.md)、[document-model.md](../document-model.md)、
 > [roadmap.md](../roadmap.md)、[platform-roadmap.md](../platform-roadmap.md)、
 > [typesetting.md](../typesetting.md)、[autosave.md](../autosave.md)、
-> [CB1](CB1-ebib-citation-object.md)。能力事实以 [status.md](../status.md) 为准。
+> [CB1](2026-11-CB1-ebib-citation-object.md)。能力事实以 [status.md](../status.md) 为准。
 
 ## 0. 一句话
 
@@ -31,7 +31,7 @@
   - 20MB 级（单段或 5 万段）：排版阶段 `Heap exhausted`，进程退出。
 - `embedded-document` 只是行内只读引用；没有章节容器、跨章编号、TOC/标题页，
   也没有 include 的懒加载与按块保存。
-- 页级元数据在编辑后会丢（[CB1](CB1-ebib-citation-object.md) §0 记录）：标题页/书信息
+- 页级元数据在编辑后会丢（[CB1](2026-11-CB1-ebib-citation-object.md) §0 记录）：标题页/书信息
   没有可靠落脚处。
 
 ## 2. 设计
@@ -303,7 +303,7 @@ eikon-unload-all-chapters` 一次卸下所有已加载章（有改动先问 yes/
 ### P6 · 单文件大书（已拆到 EL1）
 
 「必须一个 20MB+ 文件」时的视口排版/增量解析不再作为 BK1 的可选阶段：规划见
-[EL1-eikon-large-files.md](EL1-eikon-large-files.md)。BK1 的收口判据不含 P6；
+[EL1-eikon-large-files.md](2026-11-EL1-eikon-large-files.md)。BK1 的收口判据不含 P6；
 P3 的「单文件内联书 2–5MB 正常」仍是 BK1 的功能出口，EL1 负责它在大文件上的性能。
 
 ## 7. 不做
@@ -336,7 +336,7 @@ P3 的「单文件内联书 2–5MB 正常」仍是 BK1 的功能出口，EL1 �
   `code/gui/clim-esa`（autosave、surface 的 include 渲染）、`dev/audits` 与
   `dev/bench/budgets.sexp`。
 - `code/typesetting` 里 BK1 只改编号；行索引/惰性盒归
-  [EL1](EL1-eikon-large-files.md)。同一时间只开一个改该目录的窗口。
+  [EL1](2026-11-EL1-eikon-large-files.md)。同一时间只开一个改该目录的窗口。
 - 同一时间只开一个改 `.eikon` 页面 codec 的窗口；P0 与 CB1 可以并行，但页头字段
   持久化只有一个窗口做。
 

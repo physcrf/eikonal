@@ -213,7 +213,7 @@ display 公式独占一行并居中，离开后按 Enter 新建的行回到左�
   节点总数 >40 万时发 `DOCUMENT-TOO-COMPLEX`，同样转只读预览。阈值是
   `*DOCUMENT-MAX-TOP-LEVEL-ELEMENTS*` / `*DOCUMENT-MAX-NODES*`。
 - 基线脚本 `dev/bench/eikon-large.lisp`（4/10/20/25/50MiB；不进 quick/full 门禁），
-  数字见 [EL1 §1.1](tasks/EL1-eikon-large-files.md)。
+  数字见 [EL1 §1.1](archive/2026-11-EL1-eikon-large-files.md)。
 - **`modified-p` 热路径**：保存时记撤销栈顶事务、它的编辑数、对象编辑 epoch 与
   revision；`TREE-DOCUMENT-MODIFIED-P` 先比 revision，再比这些 O(1) 标记。撤销回保存点
   会回到同一事务对象，所以「改了再撤回去」仍算没改；继续打字并进栈顶事务会改变编辑数；
@@ -289,7 +289,7 @@ display 公式独占一行并居中，离开后按 Enter 新建的行回到左�
 - [document-contract.md](document-contract.md)：写路径与唯一真相
 - [mode-system.md](mode-system.md)：mode / capabilities / session
 - [package-index.md](package-index.md)：九个可安装包
-- [tasks/BK1-eikon-styles.md](tasks/BK1-eikon-styles.md)：style 分层与书籍规模（generic/book，completed：窗口判据 P0–P2）
-- [tasks/EL1-eikon-large-files.md](tasks/EL1-eikon-large-files.md)：单文件大文档 20MB+（行索引/惰性盒、流式存，completed：P0–P5）
+- [archive/2026-11-BK1-eikon-styles.md](archive/2026-11-BK1-eikon-styles.md)：style 分层与书籍规模（generic/book，completed：窗口判据 P0–P2）
+- [archive/2026-11-EL1-eikon-large-files.md](archive/2026-11-EL1-eikon-large-files.md)：单文件大文档 20MB+（行索引/惰性盒、流式存，completed：P0–P5）
 - [archive/2026-11-archive-batch2.tar.gz](archive/2026-11-archive-batch2.tar.gz)：P2.6 历史规划
 - [archive/2026-11-MC1-math-constructors.md](archive/2026-11-MC1-math-constructors.md)：公式构造器与页面命名空间（design）

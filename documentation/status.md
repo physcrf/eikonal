@@ -262,11 +262,18 @@ make workspace                          # 另跑 harness 全量伞（跨仓集�
   `sqrt`/`root`/`frac`/`binom`/`abs`/`floor`/`ceil`/`cancel`/`boxed`/`overbrace`/`angle`/`norm`/`matrix`/`pmatrix`/`bmatrix`/`vmatrix`/`cases`/
   `sum`/`prod`/`int`/`sin` 等函数变模板并进第一个空槽（重音模板暂关，`hat`/`bar`
   按普通标识符），`C-c C-\` 符号名补全，`...` 成省略号；`\` 和 `/` 是普通字面
-  字符（分数入口是 `M-f`）；普通方向键按子盒中心走子式；文档 undo 删掉插入的
-  公式后编辑状态不再抓着缓存对象。
-  `check-formula-input` 349 项、`check-formula-nodes` 46 项、`check-formula-click`
-  49 项、`check-math-objects` 70 项、`check-eikon-mode` 82 项、
-  `check-eikon-surface` 24 项。真实 surface 会刷新带选区的公式（高亮不报错）；块内公式也走 object-edit，document undo/redo 保持公式对象身份。
+  字符（分数入口是 `M-f`）；普通方向键左/右按内容格顺序、上/下按子盒中心；
+  文档 undo 删掉插入的公式后编辑状态不再抓着缓存对象。
+  2026-11-26 的格模型修复把 source path 收回到排版层（`math-noads` + `TEX:FIELD`
+  的 source 槽），字符算符 `= + | ( )` 进入内容格，复合格用合成盒，caret/字符 offset
+  走 ink box、选区/对齐走 cell box；`check-formula-input` 401 项、
+  `check-formula-nodes` 40 项、`check-formula-click` 49 项、
+  `check-formula-structure` 78 项、`check-formula-source-boxes` 78 项、
+  `check-formula-caret-selection` 12 项、`check-math-objects` 70 项、
+  `check-eikon-mode` 82 项、`check-eikon-surface` 24 项。
+  剩余命名算符格（`∏/∑/sin/lim`）、复合格盒全集与 cell/ink 显式 API 见
+  [tasks/MC2-math-cell-model.md](tasks/MC2-math-cell-model.md)（design，未开工）。
+  真实 surface 会刷新带选区的公式（高亮不报错）；块内公式也走 object-edit，document undo/redo 保持公式对象身份。
   矩阵/定界符向导已做（M-x `formula-insert-matrix-wizard`，问行列数与
   pmatrix/bmatrix/vmatrix/matrix，每格空槽；`check-matrix-wizard` 10 项）。
   图形模板调色板已做（M-x `formula-template-palette`，CLIM 菜单列出
