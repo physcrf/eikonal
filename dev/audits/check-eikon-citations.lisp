@@ -17,6 +17,12 @@
   (uiop:delete-directory-tree *dir* :validate t))
 (ensure-directories-exist *dir*)
 
+(setf ebib:*default-database*
+      (ebib:load-database
+       (list (merge-pathnames
+              "../../../eikonal.ebib/tests/fixtures/simple.bib"
+              (uiop:pathname-directory-pathname *load-truename*)))))
+
 (let* ((citation (eikonal.ebib.page:make-citation
                   :keys '("knuth1984" "lamport1994")))
        (document (eikonal.eikon:make-eikon-document
@@ -33,16 +39,22 @@
               (equal '(("knuth1984" . 1) ("lamport1994" . 1))
                      (getf summary :counts)))
          (format nil "~s" summary))
-  (check "没有数据库时两个 key 都标缺失"
-         (equal '("knuth1984" "lamport1994") (getf summary :missing)))
+  (check "有数据库时两个 key 都可解析"
+         (null (getf summary :missing))
+         (format nil "~s" (getf summary :missing)))
   (let* ((paths (eikonal.eikon:eikon-export-latex document *dir* :basename "cites"))
          (text (and paths (uiop:read-file-string (first paths)))))
-    (check "导出 \\cite{keys}"
-           (and text (search "\\cite{knuth1984,lamport1994}" text)))
-    (check "导出参考文献 \\bibitem"
+    (check "导出字面 citation + hyperref"
+           (and text
+                (search "\\hyperref[bib:knuth1984]" text)
+                (search "Knuth 1984" text)
+                (not (search "\\cite{" text)))
+           (format nil "~s" text))
+    (check "导出参考文献带号与 hypertarget"
            (and text (search "\\begin{thebibliography}{99}" text)
-                (search "\\bibitem{knuth1984}" text)
-                (search "\\bibitem{lamport1994}" text)))))
+                (search "\\bibitem[" text)
+                (search "{knuth1984}" text)
+                (search "\\hypertarget{bib:knuth1984}" text)))))
 
 (ignore-errors (uiop:delete-directory-tree *dir* :validate t))
 (unless (report-audit :label "引用汇总")
