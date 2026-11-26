@@ -81,6 +81,35 @@
                         *document* 0 (current-total))))))
 
 ;;; ---------------------------------------------------------------------------
+;;; 1.1 逻辑行映射（跳行用）
+;;; ---------------------------------------------------------------------------
+
+(let* ((plain (eikonal.document:document-plain-text *document*))
+       (starts (list 0))
+       (cursor 0))
+  (loop for newline = (position #\Newline plain :start cursor)
+        while newline
+        do (push (1+ newline) starts)
+           (setf cursor (1+ newline)))
+  (setf starts (nreverse starts))
+  (check "行数与 plain 的换行数一致"
+         (= (eikonal.base:tree-document-line-count *document*)
+            (length starts))
+         (format nil "index=~d plain=~d"
+                 (eikonal.base:tree-document-line-count *document*)
+                 (length starts)))
+  (check "每行行首偏移与 plain 一致"
+         (loop for line from 0 below (length starts)
+               always (= (eikonal.base:tree-document-line-start-offset
+                          *document* line)
+                         (nth line starts))))
+  (check "偏移 → 行号与 plain 一致"
+         (loop for offset from 0 to (length plain)
+               always (= (eikonal.base:tree-document-line-at-offset
+                          *document* offset)
+                         (count #\Newline plain :end offset)))))
+
+;;; ---------------------------------------------------------------------------
 ;;; 2. flat ↔ position 与旧算法一致；range 任意子段
 ;;; ---------------------------------------------------------------------------
 

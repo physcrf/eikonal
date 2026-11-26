@@ -52,6 +52,7 @@
                ;; 不再把 DOCUMENT-SURFACE-COMMANDS 推过 25 defs。
                (:file "document-surface-object-input")
                (:file "document-surface-motion")
+               (:file "document-surface-goto")
                (:file "document-surface-copy")
                (:file "document-surface-path-motion")
                ;; 词位移命令入口（WB1 Stage 2）：C-左/右、C-S-左/右、M-@ 与 M-d/M-BS 共用

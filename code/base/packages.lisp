@@ -170,6 +170,9 @@
                 #:tree-document-flat-offset
                 #:tree-document-position-from-flat
                 #:tree-document-text-range
+                #:tree-document-line-count
+                #:tree-document-line-at-offset
+                #:tree-document-line-start-offset
                 #:unregister-document-format
                 #:unregister-document-formats-for-package
                 #:write-buffer-to-stream
@@ -661,6 +664,9 @@
    #:tree-document-flat-offset
    #:tree-document-position-from-flat
    #:tree-document-text-range
+   #:tree-document-line-count
+   #:tree-document-line-at-offset
+   #:tree-document-line-start-offset
    #:tree-document-format
    #:tree-document-comparable-form
    #:tree-document-note-saved

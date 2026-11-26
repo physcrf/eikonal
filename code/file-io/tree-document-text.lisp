@@ -132,6 +132,52 @@ ENDS 是对应 end 偏移（升序），STARTS 是 node -> 起始偏移。"
                            (doc:document-node-count document) 0))))
                 (doc:make-document-position-path path within)))))))
 
+(defun tree-document-line-count (document)
+  "逻辑行数（换行数 + 1；空文档算 1 行）。按 64K 窗口数，不拼整篇串。"
+  (let* ((total (tree-document-text-length document))
+         (chunk 65536)
+         (count 1))
+    (loop for start from 0 below total by chunk
+          for end = (min total (+ start chunk))
+          for text = (tree-document-text-range document start end)
+          do (loop for index below (length text)
+                   when (char= (char text index) #\Newline)
+                     do (incf count)))
+    count))
+
+(defun tree-document-line-at-offset (document offset)
+  "字符偏移 OFFSET 所在的 0 起逻辑行号（行首是 0）。"
+  (let* ((total (tree-document-text-length document))
+         (offset (max 0 (min offset total)))
+         (chunk 65536)
+         (line 0))
+    (loop for start from 0 below offset by chunk
+          for end = (min offset (+ start chunk))
+          for text = (tree-document-text-range document start end)
+          do (loop for index below (length text)
+                   when (char= (char text index) #\Newline)
+                     do (incf line)))
+    line))
+
+(defun tree-document-line-start-offset (document line)
+  "0 起第 LINE 行的字符偏移；越界给文档末尾。"
+  (let* ((total (tree-document-text-length document))
+         (line (max 0 line))
+         (chunk 65536))
+    (if (zerop line)
+        0
+        (let ((seen 0))
+          (loop for start from 0 below total by chunk
+                for end = (min total (+ start chunk))
+                for text = (tree-document-text-range document start end)
+                do (loop for index below (length text)
+                         when (char= (char text index) #\Newline)
+                           do (incf seen)
+                              (when (= seen line)
+                                (return-from tree-document-line-start-offset
+                                  (+ start index 1)))))
+          total))))
+
 (defun tree-document-text-range (document start end)
   "DOCUMENT 纯文本的 [START,END) 片段；只复制这一段（词边界/搜索的局部窗口）。"
   (let* ((index (tree-document-text-index document))

@@ -135,6 +135,9 @@
    #:tree-document-flat-offset
    #:tree-document-position-from-flat
    #:tree-document-text-range
+   #:tree-document-line-count
+   #:tree-document-line-at-offset
+   #:tree-document-line-start-offset
    #:unregister-document-format
    #:unregister-document-formats-for-package
    #:unregister-file-format
