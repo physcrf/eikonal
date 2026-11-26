@@ -1,0 +1,275 @@
+;;;; chat-live-pane.lisp --- 实时思考/回答的独立小窗格。
+;;;;
+;;;; 流式期间（模型还在吐 reasoning/text 分片）只在块小窗格里重画，转录区的 document
+;;;; 不再每片都重投影、整篇重排。转录区只在「一步落成消息」时刷新（一回合几次）。
+;;;;
+;;;; 这样做的理由见 CHAT-LIVE-REFRESH 的测量：402 条消息时一次整段刷新 62~84ms
+;;;; （会话投影 19~27ms + 整篇重排/重放 37~45ms），而 60ms 就排一次 —— frame 线程被
+;;;; 占满，打字/移光标全在排队。小窗格只重画自己那几行，与历史长度无关。
+(cl:in-package #:eikonal.editor.base)
+
+(defparameter +chat-live-line-count+ 4
+  "实时小窗格显示几行正文（取最新的几行）。")
+
+(defparameter +chat-live-line-height+ (round (* 1.55 *font-size*))
+  "小窗格的行距（像素）：26pt 字体的 ascent+descent 约 39.7，取 1.55×26=40。")
+
+(defparameter +chat-live-gap+ (round (* 6 *ui-scale*))
+  "正文离窗格上/下沿的留白（像素）。")
+
+(defparameter +chat-live-height+
+  (+ (* +chat-live-line-count+ +chat-live-line-height+) +chat-live-gap+)
+  "小窗格展开时的高度：四行正文 + 下沿留白。")
+
+(defparameter +chat-live-side-margin+ +chat-transcript-side-margin+
+  "实时正文离聊天列左右沿的空白：与转录区正文同一条左沿。")
+
+(defparameter +chat-live-max-chars+ 2000
+  "最多折多少字符（从末尾取）：思考可能几千字，小窗格只显示最新的几行，不必全折。")
+
+;;; ---------------------------------------------------------------------------
+;;; 窗格
+;;; ---------------------------------------------------------------------------
+
+(defclass chat-live-pane (eikonal.clim:application-pane)
+  ()
+  (:default-initargs
+   :background eikonal.clim:+white+
+   :display-function 'display-chat-live
+   ;; 与转录区/状态行一样只在显式刷新时画（见 CHAT.LISP 里 :DISPLAY-TIME 那段长注释）。
+   :display-time t
+   :incremental-redisplay nil
+   :end-of-line-action :allow
+   :end-of-page-action :allow)
+  (:documentation
+   "聊天列里实时思考/回答的那块小窗格：固定四行，显示最新几行，不参与转录区的版面。
+
+没有内容（或回合没在跑）时 COMPOSE-SPACE 报 0 高，整块从聊天列里消失，空间还给
+转录区；有内容时展开成 +CHAT-LIVE-HEIGHT+。"))
+
+(defmethod eikonal.clim:compose-space ((pane chat-live-pane) &key width height)
+  "有实时内容就报固定高度，否则 0 —— 空窗格不占地方。"
+  (declare (ignore width height))
+  (multiple-value-bind (current-width)
+      (eikonal.clim:bounding-rectangle-size pane)
+    (let* ((frame (with-noted-errors () (eikonal.clim:pane-frame pane)))
+           (shown (and (typep frame 'eikonal) (frame-chat-live-shown-p frame)))
+           (h (if shown +chat-live-height+ 0)))
+      (eikonal.clim:make-space-requirement
+       :width (if (and (realp current-width) (plusp current-width))
+                  current-width
+                  *window-width*)
+       :min-width 1
+       :max-width eikonal.clim:+fill+
+       :height h :min-height h :max-height h))))
+
+;;; ---------------------------------------------------------------------------
+;;; 内容：最新一段实时正文（回答优先，其次思考）
+;;; ---------------------------------------------------------------------------
+
+(defun chat-live-text (session)
+  "小窗格该显示的实时正文；返回 (VALUES 文本 :ANSWER / :REASONING)，都没有给 NIL。"
+  (let ((answer (eikonal.chat:chat-session-live-answer session))
+        (reasoning (eikonal.chat:chat-session-live-reasoning session)))
+    (cond
+      ((and answer (plusp (length answer))) (values answer :answer))
+      ((and reasoning (plusp (length reasoning))) (values reasoning :reasoning))
+      (t (values nil nil)))))
+
+(defun chat-live-active-p (frame)
+  "现在是不是该展开实时小窗格：回合跑着、而且确实有实时正文。"
+  (let ((session (and (typep frame 'eikonal) (frame-chat-session frame))))
+    (and session
+         (eq (eikonal.chat:chat-session-state session) :running)
+         (multiple-value-bind (text kind)
+             (chat-live-text session)
+           (declare (ignore kind))
+           (and text (plusp (length text)))))))
+
+;;; ---------------------------------------------------------------------------
+;;; 显示：把最新的几行折好、贴着底边画
+;;; ---------------------------------------------------------------------------
+
+(defun chat-live-char-width (pane character cache)
+  "一个字符的宽度（像素），按字符缓存：一帧里同一个字只量一次。"
+  (or (gethash character cache)
+      (setf (gethash character cache)
+            (or (with-noted-errors ()
+                  (eikonal.clim:stream-character-width pane (string character)))
+                0))))
+
+(defun chat-live-fit-line (pane text start width cache)
+  "从 START 起折一行；返回 (VALUES 行尾下标 下一行起点)。
+
+宽度按字符宽度累计。能在空白处断就在空白处断（英文词不劈开）；汉字没有空白，逐字断。
+换行符本身不进正文。"
+  (let* ((n (length text))
+         (i start)
+         (line-width 0)
+         (last-space nil)
+         (end nil))
+    (loop while (< i n)
+          do (let ((ch (char text i)))
+               (cond
+                 ((member ch '(#\Newline #\Return))
+                  (setf end i)
+                  (return))
+                 ((and (plusp line-width)
+                       (> (+ line-width (chat-live-char-width pane ch cache)) width))
+                  (setf end (if (and last-space (< last-space i))
+                                last-space
+                                i))
+                  (return))
+                 (t
+                  (incf line-width (chat-live-char-width pane ch cache))
+                  (when (char= ch #\Space)
+                    (setf last-space (1+ i)))
+                  (incf i))))
+          finally (setf end n))
+    (let ((end (max (1+ start) end)))
+      ;; 断在换行符上时跳过它；断在空白上时下一行从空白之后起。
+      (values end (min n (max (1+ start) end))))))
+
+(defun chat-live-wrap-lines (pane text width)
+  "把 TEXT 按 WIDTH 折成行（空行不占行）—— 只用于小窗格，不做全文排版。"
+  (let ((cache (make-hash-table))
+        (lines '())
+        (start 0)
+        (n (length text)))
+    (loop while (< start n)
+          do (multiple-value-bind (end next)
+                 (chat-live-fit-line pane text start (max 1 width) cache)
+               (let ((line (string-trim '(#\Space #\Tab)
+                                        (subseq text start end))))
+                 (unless (zerop (length line))
+                   (push line lines)))
+               (setf start next))
+             ;; 断点处的空白/换行不留在下一行开头。
+             (loop while (and (< start n)
+                              (member (char text start)
+                                      '(#\Space #\Tab #\Newline #\Return)))
+                   do (incf start)))
+    (nreverse lines)))
+
+(defun chat-live-tail (text)
+  "取 TEXT 的末尾一段（到 +CHAT-LIVE-MAX-CHARS+ 为止），从换行处起，避免半行。"
+  (let ((n (length text)))
+    (if (<= n +chat-live-max-chars+)
+        text
+        (let* ((start (- n +chat-live-max-chars+))
+               (newline (position #\Newline text :start start)))
+          (subseq text (or newline start))))))
+
+(defun display-chat-live (frame pane)
+  "小窗格的显示函数：画最新几行实时正文，贴着底边（最新一行在最下）。
+
+思考用次要信息墨色（灰），正式回答用正文黑 —— 与转录区里「思考」行的观感一致。
+"
+  (declare (ignore frame))
+  (let* ((frame (with-noted-errors () (eikonal.clim:pane-frame pane)))
+         (session (and (typep frame 'eikonal) (frame-chat-session frame))))
+    (when (and session (frame-chat-live-shown-p frame))
+      (multiple-value-bind (text kind)
+          (chat-live-text session)
+        (when (and text (plusp (length text)))
+          (let* ((pane-width (eikonal.clim:bounding-rectangle-width pane))
+                 (pane-height (eikonal.clim:bounding-rectangle-height pane))
+                 (width (max 1 (- pane-width (* 2 +chat-live-side-margin+)))))
+            ;; 太窄时不画：宽度 1 会把尾巴折成几千个单字行，白费功夫（布局刚开始时
+            ;; 窗格宽还是 0/1）。
+            (when (> width 24)
+              (let* ((lines (last (chat-live-wrap-lines pane (chat-live-tail text) width)
+                                  +chat-live-line-count+))
+                     (count (length lines))
+                     (style (document-surface-base-text-style pane))
+                     (ascent (eikonal.clim:text-style-ascent style pane))
+                     (top (- pane-height +chat-live-gap+
+                             (* count +chat-live-line-height+)))
+                     (ink (if (eq kind :reasoning)
+                              (chat-meta-ink)
+                              eikonal.clim:+black+)))
+                (when (plusp count)
+                  (eikonal.clim:with-drawing-options
+                      (pane :ink ink :text-style style)
+                    (loop for line in lines
+                          for index from 0
+                          do (eikonal.clim:draw-text*
+                              pane line
+                              +chat-live-side-margin+
+                              (+ top (* index +chat-live-line-height+) ascent)))))))))))))
+
+;;; ---------------------------------------------------------------------------
+;;; 显示 / 隐藏与重画
+;;; ---------------------------------------------------------------------------
+
+;; 转录区的刷新在本文件之后（CHAT-SURFACE-SUPPORT.LISP）；显隐要从那边同步进来。
+(declaim (ftype (function (t &key (:follow t) (:full t)) t) refresh-chat-transcript))
+
+(defvar *chat-live-relayout-guard* nil
+  "从转录区刷新里同步显隐时绑成 T：重排由调用方接在后面重画，不再递归刷新一次。")
+
+(defun chat-live-relayout (frame)
+  "实时窗格的显隐变了：只重排聊天这一列，把高度在转录区与小窗格之间让出来。
+
+和 CHAT-COMPOSER-RELAYOUT 同一条路（`:RESIZE-FRAME` 必须为 NIL，否则会去重设整个
+窗口）：先清掉窗格自己的空间要求缓存，再按当前矩形重排聊天列。重排之后转录区换了
+高度，让它自己重画一次，免得留下上一帧的墨迹 —— 这只在展开/收起时各发生一次，
+不在每片分片上。
+
+从 `CHAT-TRANSCRIPT-SURFACE-REFRESH` 同步进来时（GUARD 为真）不在这里重画：调用方
+正在刷新转录区，重排完接着画的就是新尺寸。"
+  (let ((pane (frame-chat-live-pane frame))
+        (rack (frame-chat-rack frame)))
+    (when (and pane (eikonal.clim:sheet-grafted-p pane))
+      (with-noted-errors ()
+        (eikonal.clim:change-space-requirements pane :resize-frame nil))
+      (when rack
+        (multiple-value-bind (width height)
+            (eikonal.clim:bounding-rectangle-size
+             (eikonal.clim:sheet-region rack))
+          (when (and (plusp width) (plusp height))
+            (with-noted-errors ()
+              (eikonal.clim:allocate-space rack width height)))))
+      ;; 转录区已经排了一次重画（一步落成消息时 NOTE-CHAT-MESSAGE-LIVE 会排）就
+      ;; 别再补一次：那条命令排在这次后面，重排完它会按新高度画。没有排才自己补。
+      (let ((queued (eikonal.clim.sys:with-lock-held ((frame-chat-ui-lock frame))
+                      (frame-chat-refresh-queued frame))))
+        (unless (or *chat-live-relayout-guard* queued)
+          (with-noted-errors () (refresh-chat-transcript frame)))))))
+
+(defun chat-live-set-shown (frame shown)
+  "把实时窗格设成展开/收起；真的变了才重排。"
+  (when (and (typep frame 'eikonal)
+             (not (eq (frame-chat-live-shown-p frame) shown)))
+    (setf (frame-chat-live-shown-p frame) (and shown t))
+    (with-noted-errors () (chat-live-relayout frame))))
+
+(defun chat-live-sync-shown (frame)
+  "按当前会话同步实时窗格的显隐（切会话 / 回合收尾都会走到）。
+
+由 `REFRESH-CHAT-TRANSCRIPT` 开头调用：那时还没重画转录区，先按需重排，然后同一次
+刷新就按新高度画出来。"
+  (when (typep frame 'eikonal)
+    (let ((*chat-live-relayout-guard* t))
+      (chat-live-set-shown frame (chat-live-active-p frame)))))
+
+(defun refresh-chat-live-pane (frame)
+  "重画实时小窗格（必要时展开/收起）。**不碰转录区的 document。**
+
+流式分片、回合状态变化都走这里；每片只折几行字、画四行，与历史长度无关。"
+  (when (typep frame 'eikonal)
+    (chat-live-set-shown frame (chat-live-active-p frame))
+    (let ((pane (frame-chat-live-pane frame)))
+      (when (and pane
+                 (frame-chat-live-shown-p frame)
+                 (eikonal.clim:sheet-grafted-p pane))
+        (with-noted-errors ()
+          (eikonal.clim:redisplay-frame-pane frame pane :force-p t)))))
+  nil)
+
+(defun install-chat-live-pane (frame)
+  "造（或复用）实时小窗格；它从第一帧就挂在聊天列里，没内容时高度为 0。"
+  (or (frame-chat-live-pane frame)
+      (let ((pane (eikonal.clim:make-pane 'chat-live-pane)))
+        (setf (frame-chat-live-pane frame) pane)
+        pane)))

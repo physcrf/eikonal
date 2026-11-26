@@ -36,6 +36,9 @@
            buffer :mode (base:buffer-mode buffer)))
     ;; 对话区只有这一块：surface（没有会话时是空白占位），不再有旧自绘窗格。
     (eikonal.clim:sheet-adopt-child rack (install-chat-transcript-pane frame))
+    ;; 实时思考/回答的小窗格：转录区下面、状态行上面。没内容时高度为 0（见
+    ;; CHAT-LIVE-PANE.LISP），所以平时看不见，流式期间也只重画这一块。
+    (eikonal.clim:sheet-adopt-child rack (install-chat-live-pane frame))
     ;; 状态那行紧贴对话区（scroller）的下缘，**中间不留缝**；上下滑动块也不要。
     (eikonal.clim:sheet-adopt-child rack status)
     ;; 状态行下面直接就是输入框；输入框照 dsh web 的 composer 做一张圆角卡片。

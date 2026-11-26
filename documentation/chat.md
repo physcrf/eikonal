@@ -137,21 +137,28 @@
   只读 session。
 - **显示模型只有一个**：消息是 `message-node`，会话投影成 `simple-document`
   （`CHAT-SESSION-DOCUMENT`）；`show-chat-document` 打开的独立窗口也读同一份 document。
-- **流式正文就地长**：模型正在生成的思考/回答各投影成一条带 `:LIVE` 的节点接在末尾
-  （`CHAT-SESSION-LIVE-REASONING` / `CHAT-SESSION-LIVE-ANSWER`，不写进会话、不落盘）；
-  那口钟**每 50ms** 核对一次实时槽长度，变了就排一次重画；重画基础间隔 60ms
-  （`+CHAT-LIVE-REFRESH-INTERVAL+`，见 `REFRESH-LIVE-REASONING`），再按上次整段重排
-  耗时自适应（至少 2×耗时，上限 2s），焦点在编辑区时保底 1s。任何窗格（含编辑区）
-  刚被编辑/移过光标后的 0.4 秒内降到 250ms，先让光标与打字走
-  （`+CHAT-LIVE-REFRESH-CARET-BUSY-INTERVAL+` / `+CHAT-LIVE-REFRESH-CARET-BUSY-WINDOW+`），
-  手停下来回到基础/自适应间隔。一步落盘后实时节点换成正式消息（带时间行），正文不重复。
-  实时思考默认**收成一行**，摘要取最新一条非空行、每个刷新跟着走；点开才按行铺开全文
-  （不铺段落空行 —— 实时块每次刷新长一次，空行会把面板不停往下撑；正文一个字不截断）。
+- **流式正文在独立小窗格里长**：模型正在生成的思考/回答仍然记在会话的实时槽
+  （`CHAT-SESSION-LIVE-REASONING` / `CHAT-SESSION-LIVE-ANSWER`，不写进会话、不落盘），
+  但**不再进转录 document** —— 转录区投影传 `:LIVE NIL`（见
+  `CHAT-TRANSCRIPT-SURFACE-DOCUMENT`）。聊天列底部有一块四行高的 `CHAT-LIVE-PANE`
+  （`CHAT-LIVE-PANE.LISP`），只显示最新几行实时正文（回答优先，其次思考）；没内容时
+  `COMPOSE-SPACE` 报 0，整块收起。那口钟**每 50ms** 核对一次实时槽长度，变了就只重画
+  这块小窗格；限流仍沿用 60ms 基础间隔、250ms 让路和编辑区 1s 保底
+  （`+CHAT-LIVE-REFRESH-INTERVAL+` / `+CHAT-LIVE-REFRESH-CARET-BUSY-INTERVAL+`，见
+  `REFRESH-LIVE-REASONING`），先让光标与打字走。一步落盘后小窗格收起、正式消息
+  （带时间行）进转录区，正文不重复。
+
+  以前 live 节点接在转录 document 末尾：每来一片分片就改 document revision，整篇重排
+  一次（402 条消息实测 62~84ms：会话投影 19~27ms + 重排/重放 37~45ms），而 60ms 就排
+  一次 —— frame 线程被占满，流式期间打字/移光标全在排队（2026-11-26 改掉）。小窗格
+  每次只折几行字，代价与历史长度无关。
+
   跑着时同一工具的调用与结果并成一条（一个 bash，不再是「bash」+「bash 结果」两行）。
-- **回合收尾整段重放**：流式期间面板画的是逐块长出来的 live 文档，代码围栏可能被拆成
-  多块；正式消息进会话后，收尾排一次 `COM-CHAT-REFRESH-ALL`，**先丢掉
-  `FRAME-CHAT-TRANSCRIPT-DOCUMENT` 缓存**再按最终 Markdown 重建。用户入口是 M-x
+- **回合收尾整段重放**：正式消息进会话后，收尾排一次 `COM-CHAT-REFRESH-ALL`，**先丢掉
+  `FRAME-CHAT-TRANSCRIPT-DOCUMENT` 缓存**再按最终 Markdown 重建（流式期间转录区不再
+  逐块长，收尾这一次仍按最终文本分块）。用户入口是 M-x
   `Refresh the chat panel (full)`。
+
 - **面板宽度**：`C-x e` 开/关编辑区或缩放窗口时，`SYNC-PANE-WIDTHS` 把
   `CHAT-TRANSCRIPT-SURFACE-PANE`（连同 scroller）的宽高要求对齐到当前 chat 列；
   surface 不会继续按全窗宽排版被外层裁剪。打开文件/编辑区时编辑区会先显出来

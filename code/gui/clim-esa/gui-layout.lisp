@@ -204,6 +204,12 @@
                    :documentation "聊天区浮层栈（最上层在前）；见 OVERLAY-LAYER.LISP。")
    (chat-live-reasoning-seen :accessor frame-chat-live-reasoning-seen :initform nil
                              :documentation "上一拍看到的实时思考/回答正文，用来只在变了时重画。")
+   ;; 实时思考/回答的独立小窗格（见 CHAT-LIVE-PANE.LISP）：流式期间只重画它，
+   ;; 转录区的 document 不再每片都重投影、整篇重排。
+   (chat-live-pane :accessor frame-chat-live-pane :initform nil
+                   :documentation "聊天列里的实时思考/回答小窗格；没内容时高度为 0。")
+   (chat-live-shown-p :accessor frame-chat-live-shown-p :initform nil
+                      :documentation "实时小窗格当前是否展开（决定 COMPOSE-SPACE 报多高）。")
    (chat-caret-activity-at :accessor frame-chat-caret-activity-at :initform 0
                            :documentation "聊天输入框/对话区最后一次编辑或移光标的时刻（内部时间单位）。流式刷新据此临时让路。")
    ;; 主聊天 surface 的 document 与它所属的会话：刷新时原地同步节点，让未变的消息

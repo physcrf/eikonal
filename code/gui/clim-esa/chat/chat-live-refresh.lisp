@@ -115,14 +115,14 @@ frame 线程占满，普通字符输入也在重排后面排队。编辑区优�
       (t (%chat-live-refresh-defer frame seconds state)))))
 
 (defun chat-live-refresh-tick (frame)
-  "补拍那一帧：记下刷新时刻，再整段重画。
+  "补拍那一帧：记下刷新时刻，再重画实时小窗格。
 
 **必须先记时刻**：以前这里 REMHASH 掉节流状态，画完之后下一片流式分片看到「没有
 上一次刷新」，立刻又排一整段 —— 于是补拍和分片刷新背靠背各画一次，frame 线程实际
 干了两倍的活，方向键更排不上队。
 
 补拍也可能落在人还在连续移动光标的时候：这时继续让路，再排一拍。否则旧定时器会
-绕过 `CHAT-LIVE-REFRESH-DUE-P` 的忙碌判断，正好在两次按键之间插一整段重排。
+绕过 `CHAT-LIVE-REFRESH-DUE-P` 的忙碌判断，正好在两次按键之间插一次刷新。
 "
   (if (or (chat-caret-busy-p frame) (chat-pending-input-p frame))
       (progn
@@ -140,7 +140,7 @@ frame 线程占满，普通字符输入也在重排后面排队。编辑区优�
               (cons (get-internal-real-time) nil))
         (let ((start (get-internal-real-time)))
           (unwind-protect
-               (refresh-chat-transcript frame)
+               (refresh-chat-live-pane frame)
             (note-chat-live-refresh-duration frame start))))))
 
 (defmethod eikonal.clim:handle-event ((sheet eikonal.clim:sheet)
@@ -154,19 +154,20 @@ frame 线程占满，普通字符输入也在重排后面排队。编辑区优�
         (return-from eikonal.clim:handle-event nil))
       (with-noted-errors () (chat-live-refresh-tick frame)))))
 
-(defun refresh-chat-transcript-live (frame)
-  "新内容到了：重画聊天 surface（跟底由调用方决定），**限流**到
-`CHAT-LIVE-REFRESH-INTERVAL` 一次；刚有人动光标/打字时降到
-`+CHAT-LIVE-REFRESH-CARET-BUSY-INTERVAL+`（不按焦点区分）。
+(defun refresh-chat-live-throttled (frame)
+  "实时内容到了：重画小窗格，**限流**到 `CHAT-LIVE-REFRESH-INTERVAL` 一次；刚有人动
+光标/打字时降到 `+CHAT-LIVE-REFRESH-CARET-BUSY-INTERVAL+`（不按焦点区分）。
 
-流式生成时每个 chunk 都会排一条 `COM-CHAT-REFRESH`，而一次刷新是整段重排（长会话近千
-行、几十毫秒）。不限流的话 frame 线程被这些重排占满，按键（包括 `M-x`）排不上队 ——
-用户 2026-11-03 报「思考的时候无法 M-x」。落后的最后一次用一次性定时器补上，保证最后
-一段也画出来。"
+限流本来是为整段重排（长会话几十毫秒）设的；实时小窗格现在只画四行，一次一两毫秒，
+这条限流留着是为了不跟着分片速率空转，也保留「人在打字就让路」的手感。落后的最后一次
+由一次性定时器补上，保证最后一段也画出来。"
   (when (chat-live-refresh-due-p frame (get-internal-real-time))
+    ;; 排队标记由这一次刷新清掉：标记是「已经排了一条」，不是「转录区脏了」。
+    (eikonal.clim.sys:with-lock-held ((frame-chat-ui-lock frame))
+      (setf (frame-chat-refresh-queued frame) nil))
     (let ((start (get-internal-real-time)))
       (unwind-protect
-           (refresh-chat-transcript frame)
+           (refresh-chat-live-pane frame)
         (note-chat-live-refresh-duration frame start)))))
 
 (defun append-chat-transcript-message (frame message)
@@ -175,12 +176,12 @@ frame 线程占满，普通字符输入也在重排后面排队。编辑区优�
   (refresh-chat-transcript frame :follow t))
 
 (defun refresh-live-reasoning (frame)
-  "实时思考/回答变了：重画聊天 surface。
+  "实时思考/回答变了：重画聊天列里的实时小窗格。
 
-走和普通流式刷新同一条限流（REFRESH-CHAT-TRANSCRIPT-LIVE）：那口钟每 50ms 就可能排
-一次，一次刷新却是整段重排，不限流 frame 线程会被实时正文占满（用户 2026-11-03 报
-「思考的时候无法 M-x」）。落后的最后一次由限流的补拍定时器补上。"
-  (refresh-chat-transcript-live frame))
+**不再重画转录区**：转录 document 里已经没有 live 节点（见
+CHAT-TRANSCRIPT-SURFACE-DOCUMENT 的 `:LIVE NIL`），每片分片只碰这块四行窗格。
+落后的最后一次由限流的补拍定时器补上。"
+  (refresh-chat-live-throttled frame))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 主题化外观的悬停与复制

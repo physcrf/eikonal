@@ -343,7 +343,7 @@ OPEN（这一串展开着）时再盖 `:GROUP-OPEN` 与 `:GROUP-HEADER`：抬头
                            (getf attributes :role)))))
              (incf base length))))
 
-(defun chat-session-document (session &key extra-nodes flat document)
+(defun chat-session-document (session &key extra-nodes flat document live-only (live t))
   "把 SESSION 的消息做成一个 SIMPLE-DOCUMENT：一条消息一个 message-node。
 
 FLAT 为真时改成**摊平投影**：消息的子节点提到顶层、带 `:MESSAGE` 属性，见
@@ -355,21 +355,29 @@ CHAT-QUESTION-CHOICE-NODES）。
 
 DOCUMENT 给了就**原地同步节点**（只替换非 EQ 的尾巴），不给就新建；主聊天 surface
 用它做增量刷新。每次调用都从会话现取消息，所以 document 窗口按 g 重画时看到的总是
-最新的对话。会话正在流式生成时，live-reasoning / live-answer 各追加一条带 :LIVE T 的
-message-node（思考在前、回答在后）；它们不写进会话的消息序列，那一步落成消息后自己
-就消失了。"
+最新的对话。会话正在流式生成时，LIVE 为真（默认）会再追加 live-reasoning / live-answer
+各一条带 :LIVE T 的 message-node（思考在前、回答在后）；它们不写进会话的消息序列，那一步
+落成消息后自己就消失了。
+
+**主聊天 surface 传 `:LIVE NIL`**：实时思考/回答由独立的 CHAT-LIVE-PANE 显示（见
+CHAT-LIVE-PANE.LISP）。把 live 节点留在转录 document 里，每片分片都会改 document
+revision，整篇重排 60~80ms —— 这正是流式期间卡顿的根源。LIVE-ONLY 为真时只产 live
+节点（给实时小窗格用，不落历史消息）。"
   (call-with-markdown-context
    (chat-session-anchor session)
    (lambda ()
-     (let* ((messages (mapcar #'make-message-node (chat-session-messages session)))
-            (reasoning (chat-session-live-reasoning session))
-            (answer (chat-session-live-answer session))
+     (let* ((messages (unless live-only
+                        (mapcar #'make-message-node (chat-session-messages session))))
+            (reasoning (and live (chat-session-live-reasoning session)))
+            (answer (and live (chat-session-live-answer session)))
             (live-nodes
               (append (when (and reasoning (plusp (length reasoning)))
                         (list (live-message-node reasoning :reasoning)))
                       (when (and answer (plusp (length answer)))
                         (list (live-message-node answer :text))))))
-       (let ((nodes (append (if flat (chat-session-flat-nodes session) messages)
+       (let ((nodes (append (cond (live-only nil)
+                                  (flat (chat-session-flat-nodes session))
+                                  (t messages))
                             live-nodes extra-nodes)))
          (if document
              (eikonal.document:sync-document-nodes document nodes)

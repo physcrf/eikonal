@@ -56,7 +56,9 @@
   (eikonal.clim.sys:with-lock-held ((frame-chat-ui-lock frame))
     (setf (frame-chat-refresh-queued frame) nil))
   (close-all-overlays frame)
-  (setf (frame-chat-live-reasoning-seen frame) nil)
+  (setf (frame-chat-live-reasoning-seen frame) nil
+        ;; 实时小窗格：关窗时当作收起，下一次装树从 0 高开始（见 CHAT-LIVE-PANE）。
+        (frame-chat-live-shown-p frame) nil)
   ;; 关窗时停掉回合计时线程；否则回合卡住时它会一直往死 frame 的队列灌命令。
   (stop-chat-clock frame)
   ;; 回合正跑着时这张表把会话指向窗口；窗口先没了就别再指过去。回合线程收尾时还会再

@@ -149,6 +149,10 @@ FOLLOW 为真时回到最新一条，并重新打开跟底。FULL 为真时先�
     (setf (frame-chat-transcript-document frame) nil
           (frame-chat-transcript-document-session frame) nil))
   (with-noted-errors () (maybe-enable-chat-transcript-surface frame))
+  ;; 切会话 / 回合收尾时，实时小窗格的显隐要跟着当前会话走（它显示的是实时槽，
+  ;; 不是转录 document）。这一步**在重画之前**：先按需重排聊天列，同一次刷新就按
+  ;; 新高度画，不会先画一遍旧尺寸再改。
+  (with-noted-errors () (chat-live-sync-shown frame))
   ;; 表面 document 原地更新、session 不换（CH1-D），所以这里不用再抢在同步前记末尾。
   (with-noted-errors () (update-chat-transcript-buffer frame))
   (let ((pane (chat-surface-pane frame)))

@@ -85,11 +85,14 @@
                                  (setf high (1- middle))))
                     (concatenate 'string (subseq text 0 (max 1 (1- low))) "…"))))))))
 
-(defun chat-session-document-for-display (session &key pane flat document extra-nodes)
+(defun chat-session-document-for-display (session &key pane flat document extra-nodes
+                                                    (live t) live-only)
   "把「面板怎么看会话」这几个绑定套上再投影：折叠状态、次要信息墨色、摘要截断宽度。
 
 **绑定只能有一处**：投影出来的节点把这些都烤进属性里（见 %MESSAGE-NODE-KEY），
-两个入口（主面板、聊天 document 窗口）各绑一份迟早会漂。PANE 给了就按它的宽度截摘要。"
+两个入口（主面板、聊天 document 窗口）各绑一份迟早会漂。PANE 给了就按它的宽度截摘要。
+LIVE / LIVE-ONLY 原样传给 `EIKONAL.CHAT:CHAT-SESSION-DOCUMENT`（主面板传 :LIVE NIL，
+实时正文交给 CHAT-LIVE-PANE）。"
   (let ((eikonal.chat:*message-expanded-p* #'chat-message-expanded-p)
         (eikonal.chat:*group-expanded-p* #'chat-group-expanded-p)
         (eikonal.chat:*meta-ink* (chat-meta-ink))
@@ -99,14 +102,18 @@
                  (chat-fit-process-summary pane message text)))))
     (eikonal.chat:chat-session-document session
                                         :flat flat :document document
-                                        :extra-nodes extra-nodes)))
+                                        :extra-nodes extra-nodes
+                                        :live live :live-only live-only)))
 
 (defun chat-transcript-surface-document (frame)
   "主聊天 surface 要显示的 document：会话消息（**摊平**投影）+ 这一问的选择框。
 
 摊平投影（`CHAT-SESSION-DOCUMENT :FLAT T`）让光标/选区/搜索落到字符上；消息归属由
-`:MESSAGE` 属性反查（`CHAT-FLAT-MESSAGE-AT-POSITION`）。代码块/表格仍是块节点，
-实时思考/回答暂时还是块 —— 见 T8c-2 的边界说明。"
+`:MESSAGE` 属性反查（`CHAT-FLAT-MESSAGE-AT-POSITION`）。
+
+**不含实时思考/回答**（`:LIVE NIL`）：那两块由聊天列里的 CHAT-LIVE-PANE 显示（见
+CHAT-LIVE-PANE.LISP）。留在转录 document 里的话，每片分片都会改 revision、整篇重排
+60~80ms，流式期间打字/移光标全排在它后面。"
   (let* ((session (and (typep frame 'eikonal) (frame-chat-session frame)))
          (pane (and session (frame-chat-transcript-surface-pane frame)))
          (cached (and session
@@ -121,6 +128,7 @@
                :pane pane
                :flat t
                :document cached
+               :live nil
                :extra-nodes (chat-question-choice-nodes frame))))
         (setf (frame-chat-transcript-document frame) document
               (frame-chat-transcript-document-session frame) session)

@@ -208,15 +208,16 @@ COMMAND-FOR-UNBOUND-GESTURES 把这类按键映射到本命令；T8c 迁移时�
                                                ;; 回合线程排队请 frame 线程执行，而命令循环
                                                ;; 按焦点窗格那张表筛。
                                                :command-table global-table) ()
-  "把对话面板重画一次（frame 线程）。回合线程收到新的思考/工具结果时排一条。
+  "把对话面板重画一次（frame 线程）。回合线程交出一条**已落盘**的消息时排一条。
 
-**能只续画尾巴就只续画**（见 REFRESH-CHAT-TRANSCRIPT-LIVE）：回合跑着时一个回合能来十几
-条消息，整段重放在长会话里一次要好几秒。"
+实时分片不走这里（它们只重画 CHAT-LIVE-PANE，见 REFRESH-LIVE-REASONING）：这条是
+「会话真的长了」，要重投影转录 document，整段重放。一个回合里这类事件是秒级的几条，
+不是每片都有。"
   (let ((frame eikonal.clim:*application-frame*))
     (when (typep frame 'eikonal)
       ;; 排在后面的那些合并成这一次：一次刷新就把此刻该显示的都显示出来了（清标记在
-      ;; REFRESH-CHAT-TRANSCRIPT / REFRESH-CHAT-TRANSCRIPT-LIVE 里）。
-      (refresh-chat-transcript-live frame))))
+      ;; REFRESH-CHAT-TRANSCRIPT 里）。
+      (refresh-chat-transcript frame))))
 
 (eikonal.editor.base:define-internal-command (com-chat-refresh-all :name "Refresh the chat panel (full)"
                                                    ;; 同 COM-CHAT-REFRESH：由别的线程（折叠摘要

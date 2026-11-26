@@ -181,6 +181,10 @@
                ;; 聊天框：面板与对话绘制，见 chat.lisp
                (:file "chat/chat")
                (:file "chat/chat-transcript-follow")
+               ;; 实时思考/回答的独立小窗格：流式期间只重画它，转录区不再每片都整篇
+               ;; 重排（见 CHAT-LIVE-PANE.LISP）。**接在 compose 之前**：make-chat-rack
+               ;; 要把它挂进聊天列。
+               (:file "chat/chat-live-pane")
                ;; 目标 / 计划 / 待办的命令与键位；显示在 AI 顶栏，不占输入框上方。
                (:file "chat/chat-goal-commands")
                ;; 输入框收起后原位那条任务条（目标/待办/计划 + 图标动作），格式照 dsh web
