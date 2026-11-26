@@ -31,6 +31,7 @@
                              (:file "line-break")
                              (:file "query")
                              (:file "line-index")
+                             (:file "lazy")
                              (:file "pages"))))
   :perform (test-op (operation component)
              (declare (ignore operation component))
