@@ -270,11 +270,12 @@ eikon-load-style`、`check-style-conformance` 对 generic/plain 全绿；
 
 ### P4 · 书级语义
 
-状态：**部分（2026-11-26，搜索 + 锚点/跨章链接切片）**：30 章 include 书的搜索走
-EL1 P3 的窗口化纯文本搜索，命中最后一章标记 **42ms**（判据 <2s），不需要后台线程
-也不会卡可见 stall；命中位置能映射回章。标题有稳定 slug id（显式 `:id` 优先，重复
-加 `-2`），链接 `#intro` / `ch1.eikon#intro` 经 core OPEN-LINK 钩子落到目标标题。
-按章导出、CB1 引用作用域尚未做。
+状态：**部分（2026-11-26，搜索 + 锚点/跨章链接 + 结构导出切片）**：30 章 include
+书的搜索走 EL1 P3 的窗口化纯文本搜索，命中最后一章标记 **42ms**（判据 <2s），不需要
+后台线程也不会卡可见 stall；命中位置能映射回章。标题有稳定 slug id（显式 `:id` 优先，
+重复加 `-2`），链接 `#intro` / `ch1.eikon#intro` 经 core OPEN-LINK 钩子落到目标标题。
+`M-x eikon-export-book-latex` 导出 `book` 类主文件 + 每章 `.tex`（`\include` 结构）。
+PDF 渲染管线、CB1 引用作用域尚未做。
 
 范围：稳定标题 id、跨章链接/引用（`03.eikon#sec-intro`）、全书搜索、按章 LaTeX/PDF 导出、
 文献作用域与 CB1 对齐。
@@ -474,10 +475,11 @@ P3 的「单文件内联书 2–5MB 正常」仍是 BK1 的功能出口，EL1 �
 
 | 命令 | 结果 |
 | :--- | :--- |
-| `eikonal.eikon make test` | 7 脚本全 PASS（book 40 / include 35 / format 39 / mode 95 / page-package 16 / style 26 / surface 28） |
+| `eikonal.eikon make test` | 7 脚本全 PASS（book 46 / include 35 / format 39 / mode 95 / page-package 16 / style 26 / surface 28） |
 | `eikonal ./dev/check-all.sh --quick` | `CHECK-ALL-OK` |
 | `check-file-io` / `check-eikon-scale` | 74/74；25/25 |
 | `check-eikon-anchor-open` | 3/3（跨页 `ch1.eikon#intro`，caret 落标题） |
+| LaTeX 结构导出 | `check-eikon-book`：31 个文件（主文件 + 30 章）、book 类、30 条 `\include`、章文件有 `\chapter{Chapter 30}`、转义/不改文档 |
 
 ### P4（2026-11-26，部分：全书搜索切片）
 
@@ -496,6 +498,17 @@ P3 的「单文件内联书 2–5MB 正常」仍是 BK1 的功能出口，EL1 �
 
 **边界**
 
-- 按章 LaTeX/PDF 导出、CB1 引用作用域还没做；P4 仍只完成「搜索 + 锚点/跨章链接」。
+- 导出只做 **LaTeX 结构**：book/article 类、章/节、公式/链接/图片/代码/引用的基本
+  映射；没有调用 LaTeX 生成 PDF，也没有版式保真（表格等留注释）。
+- CB1 引用作用域还没做；P4 仍缺这一条。
 - 搜索没有结果列表/后台任务；30 章 3MB 样本足够快，100 章/50MB 需 P5 再量。
 - 跨页锚点已由 `check-eikon-anchor-open` 端到端验证；批量/大纲式跳转仍没有。
+
+### P4（2026-11-26，结构导出切片）
+
+- `eikonal.eikon` 新增 `export-latex.lisp`；`M-x eikon-export-book-latex` 按 style 的
+  `:exports :class` 写主文件，已加载 include 每章一个 `.tex` 并由主文件 `\include`。
+- 文档顺序保持：内联节点与 `\include` 混排时按原顺序写，不会把内联内容挪到末尾。
+- 30 章样本导出 31 个文件；主文件 `\documentclass{book}` + 30 条 `\include`；章文件
+  有 `\chapter{Chapter 30}`；特殊字符 `& % #` 正确转义；导出不改文档。
+- 未做：PDF 渲染、表格/复杂块保真、CB1 引用作用域。
