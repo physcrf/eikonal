@@ -86,6 +86,20 @@
              (and layout
                   (>= (length (eikonal.typesetting:layout-lines layout)) 20000))
              (and layout (format nil "~d" (length (eikonal.typesetting:layout-lines layout)))))
+      (let* ((limit (eikonal.editor.base:document-surface-scroll-limit pane))
+             (mid (/ limit 2))
+             (start (get-internal-real-time)))
+        (eikonal.editor.base:document-surface-scroll-to pane mid)
+        (let ((elapsed (/ (* 1000.0 (- (get-internal-real-time) start))
+                          internal-time-units-per-second)))
+          (check "20MB 滚到中段 <1s" (< elapsed 1000.0)
+                 (format nil "limit=~,0f mid=~,0f ~,1fms" limit mid elapsed)))
+        (check "中段视口有盒"
+               (let ((boxes (eikonal.typesetting:layout-boxes-in
+                             layout mid (+ mid 400))))
+                 (plusp (length boxes)))
+               (format nil "~d" (length (eikonal.typesetting:layout-boxes-in
+                                          layout mid (+ mid 400))))))
       (check "文档仍是 20000 段"
              (and document (= 20000 (eikonal.document:document-node-count document)))
              (and document (format nil "~d"
