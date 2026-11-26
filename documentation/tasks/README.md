@@ -166,7 +166,7 @@ P1（行索引/惰性盒）未开工；P3 第一片（tree document 纯文本索
 | :--- | :--- | :--- | :--- | :--- |
 | CB1 | `.eikon` ↔ ebib 引用联动 | completed | P1/P2 闭环：插入→显示→打开→保存重开（已满足；P3 部分、P4 未开工） | ebib 的 `eikonal.ebib.page`/ui；eikonal 的 hit-test 一行与文档 |
 | BK1 | eikon style 分层与书籍规模 | completed（P3 部分推进） | P0 守卫 + P1 style 基础设施 + P2 格式机制闭环（已满足）；P3 book style 第一片已落地，大纲/切章见任务文件 | `.eikon` 内核/generic/book、`code/{file-io,page,document,typesetting}`、autosave、审计与预算 |
-| EL1 | `.eikon` 单文件大文档（20MB+） | in-progress（P0 完成） | P0 基线/守卫 + P1 行索引/惰性盒 + P2 增量编辑/流式存；50MB 与懒脊见 P4 | `code/typesetting`（行索引/惰性盒）、`code/{file-io,document}`、`eikonal.eikon` 写路径、surface 的滚动/搜索、`dev/bench` 与 `dev/audits` |
+| EL1 | `.eikon` 单文件大文档（20MB+） | in-progress（P0/P2 摘要/P3 首片/P4 完成；P1 未开工） | P0 基线/守卫；P1 行索引/惰性盒（关键路径）；P2 增量重排/流式存；P3 正则替换/折叠代价 | `code/typesetting`（行索引/惰性盒）、`code/{file-io,document}`、`eikonal.eikon` 写路径、surface 的滚动/搜索、`dev/bench` 与 `dev/audits` |
 
 ### 1.1 窗口规则
 
