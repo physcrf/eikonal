@@ -276,7 +276,9 @@ eikon-load-style`、`check-style-conformance` 对 generic/plain 全绿；
 重复加 `-2`），链接 `#intro` / `ch1.eikon#intro` 经 core OPEN-LINK 钩子落到目标标题。
 `M-x eikon-export-book-latex` 导出 `book` 类主文件 + 每章 `.tex`（`\include` 结构）；
 `M-x eikon-export-book-pdf` 跑两遍 pdflatex 生成 PDF（简单书 43KB，`%PDF` 头）。
-CB1 引用作用域、复杂版式保真尚未做。
+`M-x eikon-citation-summary` 汇总全书引用 key/次数/缺失（走 CB1 的同一解析），
+LaTeX 导出写 `\cite{…}` + `thebibliography`。按书独立 `.bib` 作用域、复杂版式保真
+尚未做。
 
 范围：稳定标题 id、跨章链接/引用（`03.eikon#sec-intro`）、全书搜索、按章 LaTeX/PDF 导出、
 文献作用域与 CB1 对齐。
