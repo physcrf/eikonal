@@ -6,8 +6,8 @@
 > 已完成并归档：DL1 / EP1 / RP1 / LM1 / GS1 / ST1 / LV1 / CP1 / EF1 / ER1 / TD1 /
 > DI1 / PB1 / GB1 / G6；每份的当时目标、证据与现行替代见
 > [../archive/README.md](../archive/README.md)。LR1 队列已清空，当前没有 in-progress 窗口。
-> 当前 BK1（eikon style 分层与书籍规模）已开窗、P0 落地（in-progress），
-> EL1（`.eikon` 单文件大文档）仍是 **design**；见
+> CB1 与 BK1 都已完成窗口判据（等真实窗口验收后归档）；当前只剩
+> EL1（`.eikon` 单文件大文档）是 **design**；见
 > [BK1-eikon-styles.md](BK1-eikon-styles.md)、
 > [EL1-eikon-large-files.md](EL1-eikon-large-files.md)。CB1 的 P1/P2 已落地
 > （status completed，P3 部分、P4 未开工），见
@@ -131,7 +131,7 @@ eikonal quick 与 eikon `make test` 全绿）。P3 只落了 `citations-in-docum
 改动、命令、数字与遗留见 [CB1-ebib-citation-object.md](CB1-ebib-citation-object.md) §14。
 等真实窗口验收后归档。
 
-**BK1（in-progress，2026-11-26）**：eikon style 分层与书籍规模 —— `.eikon` 的机制（层级
+**BK1（completed，2026-11-26）**：eikon style 分层与书籍规模 —— `.eikon` 的机制（层级
 词表、`:include`、生成块、页头字段、编号原语）进格式/文档模型，形态由 style 解释；
 `eikonal.eikon.generic` 与 `eikonal.eikon.book` 是两个 style 系统（同一 checkout，
 不新开顶层包）。四条取舍已定：层级 = heading level + style 映射；include 仅章级；
@@ -158,13 +158,13 @@ P1 落地（已知字段进 document，未知字段原样写回）。
 | 序号 | 窗口 | 状态 | 出口判据 | 文件所有权 |
 | :--- | :--- | :--- | :--- | :--- |
 | CB1 | `.eikon` ↔ ebib 引用联动 | completed | P1/P2 闭环：插入→显示→打开→保存重开（已满足；P3 部分、P4 未开工） | ebib 的 `eikonal.ebib.page`/ui；eikonal 的 hit-test 一行与文档 |
-| BK1 | eikon style 分层与书籍规模 | in-progress（P0–P2 完成） | P0 守卫 + P1 style 基础设施 + P2 格式机制闭环；P3 book style 见任务文件 | `.eikon` 内核/generic/book、`code/{file-io,page,document,typesetting}`、autosave、审计与预算 |
+| BK1 | eikon style 分层与书籍规模 | completed | P0 守卫 + P1 style 基础设施 + P2 格式机制闭环（已满足）；P3 book style 见任务文件 | `.eikon` 内核/generic/book、`code/{file-io,page,document,typesetting}`、autosave、审计与预算 |
 | EL1 | `.eikon` 单文件大文档（20MB+） | design | P0 基线/守卫 + P1 行索引/惰性盒 + P2 增量编辑/流式存；50MB 与懒脊见 P4 | `code/typesetting`（行索引/惰性盒）、`code/{file-io,document}`、`eikonal.eikon` 写路径、surface 的滚动/搜索、`dev/bench` 与 `dev/audits` |
 
 ### 1.1 窗口规则
 
-- EF1 / ER1 / TD1 / DI1 / PB1 / GB1 已归档；LR1 队列清空。BK1 已开窗（P0 完成），
-  EL1 处于 design，CB1 已完成（P1/P2，等真实窗口验收后归档）；开窗口前先按任务文件的出口判据确认范围。
+- EF1 / ER1 / TD1 / DI1 / PB1 / GB1 已归档；LR1 队列清空。CB1、BK1 都已完成窗口
+  判据（等真实窗口验收后归档），EL1 处于 design；开窗口前先按任务文件的出口判据确认范围。
   同一时间仍只开一个改共享文件的窗口。
 - 一次只开一个改 `document-position` 的窗口（UD1 Stage 1 已归档，约束留给后续路径改动）。
 - 每个窗口只改自己拥有的文件，只 `git add` 自己改的文件，禁止 `git add -A`。

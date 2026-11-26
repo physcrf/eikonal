@@ -1,7 +1,8 @@
 # BK1 · eikon style 分层与书籍规模
 
-> 状态：**in-progress**（2026-11-26：P0 守卫/脏标记/autosave/载入去重、P1 style
-> 基础设施 + generic、P2 include/生成块/骨架/按块脏集合已落地；P3 book style 未开工）。
+> 状态：**completed**（2026-11-26，窗口判据 P0–P2 已达到：守卫/脏标记/autosave/
+> 载入去重、style 基础设施 + generic、include/生成块/骨架/按块脏集合；P3–P5 是后续
+> 工作，见 §6 与 §10 边界）。
 > 目标：把 `.eikon` 从“单页小文档”扩到“书”，且能力是**文档内在**的：
 > 机制进格式/文档模型，形态由 style 解释；`eikonal.eikon.generic` 与
 > `eikonal.eikon.book` 是同一 checkout 下的两个 style 系统。
