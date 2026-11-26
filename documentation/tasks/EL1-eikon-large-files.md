@@ -330,11 +330,10 @@ P1 第一片先量「纯断行 20MB」并决定整篇断还是视口断。
 
 ### P3 · 导航与搜索
 
-状态：**部分（2026-11-26 第一片）**：tree document 纯文本索引（叶子 + 起点，
-revision 失效）、词移动局部窗口、isearch 分块搜索、tree 查询替换、跳行/百分比已落地；
-正则查询替换已做；折叠表状态已量（100k 项 1–4ms）。
-P1 因 `code/typesetting` 另有窗口在改而未开工，所以先做不碰排版器的这一片；20MB
-的可编辑前提（P1）仍缺。
+状态：**完成（2026-11-26）**：tree document 纯文本索引、词移动局部窗口、isearch
+分块、查询替换、跳行/百分比、正则 `:all` 已落地；折叠状态 100k 项 1–4ms；
+`check-fold-layout` 3/3（隐藏一半段落：行数 20k→10k、折叠 layout 17ms）；
+`check-layout-perf` 4/4（20k 行版面 224ms、首屏盒 1ms、末行 caret 0ms）。
 
 范围：热路径去 `document-plain-text`；节点前缀定位；词/行移动；isearch 分批；
 跳行/百分比；大页折叠表的代价测量。
@@ -356,6 +355,11 @@ P1 因 `code/typesetting` 另有窗口在改而未开工，所以先做不碰排
 两种结果都要有测试与数字。
 
 ### P5 · 收口
+
+状态：**完成（2026-11-26）**：status.md/eikon-mode.md/typesetting.md 已同步
+（large 档 24MiB、20MiB 多段 1.9s/滚动 3ms/改一段 36ms、20MiB 单段只读、>24MiB
+只读分页、50MB 分页搜索）；budgets.sexp 与 EL1 §1.1 已更新；full 门禁、
+`check-eikon-large*` 与 `make docs` 均绿。非验收优化（Fenwick/纯视口）明确记录。
 
 范围：status.md 能力事实、eikon-mode.md 规模一节、typesetting.md 的窗口模型、
 BK1 P6 的交接句、预算文件、用户可见的提示文案；full 门禁与 `make docs`；
