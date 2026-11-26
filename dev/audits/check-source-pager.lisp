@@ -31,7 +31,8 @@
   (let ((chunk (make-string 200000 :initial-element #\x)))
     (loop for written = 0 then (+ written (length chunk))
           while (< written total)
-          do (write-string chunk out))))
+          do (write-string chunk out))
+    (write-string "ZZZMARK" out)))
 
 (defvar *frame* nil)
 (eikonal.clim.sys:make-process
@@ -95,7 +96,17 @@
            (elapsed (/ (* 1000.0 (- (get-internal-real-time) start))
                        internal-time-units-per-second)))
       (check "20MB 跳到中段 <500ms" (< elapsed 500.0)
-             (format nil "~,1fms（~d 字符）" elapsed count)))))
+             (format nil "~,1fms（~d 字符）" elapsed count)))
+    (let* ((start (get-internal-real-time))
+           (hit (multiple-value-list
+                 (eikonal.editor.base::source-pager-search-file
+                  path "ZZZMARK" :start 0)))
+           (elapsed (/ (* 1000.0 (- (get-internal-real-time) start))
+                       internal-time-units-per-second)))
+      (check "20MB 分页搜索 <2s 且命中末尾标记"
+             (and (first hit) (< elapsed 2000.0)
+                  (string= "ZZZMARK" (second hit)))
+             (format nil "hit=~s ~,1fms" hit elapsed)))))
 
 (ignore-errors (uiop:delete-directory-tree *dir* :validate t))
 (unless (report-audit :label "源码分页检查")

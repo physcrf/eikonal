@@ -59,6 +59,65 @@
     (error (condition)
       (mini:display-message "翻页失败：~a" condition))))
 
+(defun source-pager-search-file (path query &key (start 0))
+  "从字符偏移 START 起在 PATH 里搜 QUERY；返回 (values 绝对偏移 匹配文本) 或 NIL。
+按 64K 窗口读，重叠 QUERY 长度-1，跨窗口匹配也能命中；不建整份字符串。"
+  (when (plusp (length query))
+    (with-open-file (in path :direction :input :external-format :utf-8)
+      (let ((chunk-size 65536)
+            (overlap (1- (length query)))
+            (remaining (max 0 start))
+            (skip (make-string 65536))
+            (position 0)
+            (tail "")
+            (tail-start 0))
+        ;; 先跳过 START 个字符。
+        (loop while (plusp remaining)
+              for n = (read-sequence skip in :end (min (length skip) remaining))
+              while (plusp n)
+              do (decf remaining n)
+                 (incf position n))
+        (setf tail-start position)
+        (let ((buffer (make-string chunk-size)))
+          (loop for n = (read-sequence buffer in)
+                while (plusp n)
+                do (let* ((text (concatenate 'string tail (subseq buffer 0 n)))
+                          (text-start (- position (length tail)))
+                          (hit (search query text :test (search-test-for query))))
+                     (when hit
+                       (return-from source-pager-search-file
+                         (values (+ text-start hit)
+                                 (subseq text hit (+ hit (length query))))))
+                     (setf position (+ position n)
+                           tail (if (plusp overlap)
+                                    (subseq text (max 0 (- (length text) overlap)))
+                                    "")
+                           tail-start (- position (length tail))))
+                finally (return nil)))))))
+
+(define-user-command (source-pager-search
+                      :name "Source pager search"
+                      :command-table global-table) ()
+  "大文件只读分页：搜文本并翻到命中页。"
+  (handler-case
+      (multiple-value-bind (buffer state) (source-pager-require)
+        (let* ((input (read-minibuffer-line
+                       (eikonal.clim:frame-standard-input eikonal.clim:*application-frame*)
+                       "源码搜索："))
+               (query (and input (string-trim '(#\Space #\Tab) input))))
+          (when (and query (plusp (length query)))
+            (multiple-value-bind (offset match)
+                (or (source-pager-search-file (getf state :path) query
+                                              :start (getf state :offset))
+                    (source-pager-search-file (getf state :path) query))
+              (if offset
+                  (progn
+                    (source-pager-show buffer (max 0 (- offset 200)))
+                    (mini:display-message "命中：~a（字符 ~d）" match offset))
+                  (mini:display-message "没有找到：~a" query))))))
+    (error (condition)
+      (mini:display-message "源码搜索失败：~a" condition))))
+
 (define-user-command (source-pager-goto-percent
                       :name "Source pager go to percent"
                       :command-table global-table) ()
