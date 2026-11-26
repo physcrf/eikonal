@@ -470,7 +470,8 @@ P3 的「单文件内联书 2–5MB 正常」仍是 BK1 的功能出口，EL1 �
 
 **边界**
 
-- TOC/标题页是内存派生内容，不落盘；没有页码、缩进样式与点击跳转。
+- TOC/标题页是内存派生内容，不落盘；TOC 条目已带 `#锚点` 可点击跳标题，但仍没有
+  页码与缩进样式。
 - 章导航只认顶层 include 与 level-1 标题；没有大纲面板，也没有「打开另一章文件」的
   视图切换（书是同一棵树，跳章只移动 caret）。
 - book 的 include 仅章级是 style 数据（`:includes :levels (1)`），命令层尚未强制；
@@ -481,7 +482,7 @@ P3 的「单文件内联书 2–5MB 正常」仍是 BK1 的功能出口，EL1 �
 
 | 命令 | 结果 |
 | :--- | :--- |
-| `eikonal.eikon make test` | 7 脚本全 PASS（book 46 / include 45 / format 39 / mode 95 / page-package 16 / style 26 / surface 28） |
+| `eikonal.eikon make test` | 7 脚本全 PASS（book 47 / include 45 / format 39 / mode 95 / page-package 16 / style 26 / surface 28） |
 | `eikonal ./dev/check-all.sh --quick` | `CHECK-ALL-OK` |
 | `check-file-io` / `check-eikon-scale` | 74/74；25/25 |
 | `check-eikon-anchor-open` | 3/3（跨页 `ch1.eikon#intro`，caret 落标题） |
