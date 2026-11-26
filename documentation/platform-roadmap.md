@@ -6,7 +6,9 @@
 > 取消，P0/P1/P4 只作为个人工作台的功能排序与判据参考。能力事实仍以
 > [status.md](status.md) 为准。
 > 2026-11-26：新增横切 BK1（eikon style 分层与书籍规模，design，未开工），见
-> [tasks/BK1-eikon-styles.md](tasks/BK1-eikon-styles.md)。
+> [tasks/BK1-eikon-styles.md](tasks/BK1-eikon-styles.md)；同日新增横切 EL1
+> （`.eikon` 单文件大文档 20MB+，design，未开工；BK1 P6 拆到这里），见
+> [tasks/EL1-eikon-large-files.md](tasks/EL1-eikon-large-files.md)。
 > 2026-10-30 新建；2026-10-31 更新 §4；2026-11-04 更新
 > P3/P4、§1/§2 现状核对与 §3 末的 Q1 横切线；2026-11-05 补 UD1 横切线；
 > 2026-11-06 UD1 收口、§1/§2 现状对齐；同日加 §3.0
@@ -199,8 +201,18 @@ L2 的 `.eikon` 从“单页小文档”扩到“书”：机制进格式/文档
 页头字段、编号原语），形态由 style 解释（`eikonal.eikon.generic` /
 `eikonal.eikon.book`，同一 checkout 下的独立系统，不新开顶层包）。四条取舍已定：
 层级 = heading level + style 映射；include 仅章级；TOC/标题页只存声明；切 style 只换
-解释。P0（尺寸守卫/脏标记/autosave）与 CB1 的页头字段持久化是共用前置；阶段 P0–P6、
-出口判据与文件所有权见任务文件。
+解释。P0（尺寸守卫/脏标记/autosave）与 CB1 的页头字段持久化是共用前置；阶段 P0–P5
+（P6 已拆到 EL1）、出口判据与文件所有权见任务文件。
+
+### 横切：`.eikon` 单文件大文档（EL1，不新增阶段）
+
+> 状态：**design（2026-11-26 规划完成，未开工）**；任务文件
+> [tasks/EL1-eikon-large-files.md](tasks/EL1-eikon-large-files.md)。
+
+L2 的 `.eikon` 单文件从“单页小文档”扩到 20MB 级可编辑：断行与造盒分离（行索引 +
+惰性盒）、脏块增量重排、流式保存与脏集合 `modified-p`、不摊平整篇的导航/搜索。
+50MB 先只读，懒脊（流式元素读 + `:source-span`）是 P4 的条件阶段。前置是 BK1 P0 的
+尺寸守卫/脏标记/autosave；BK1 P6 已拆到这里。阶段 P0–P5、预算与出口判据见任务文件。
 
 ### 横切：再奠基（跨仓，不新增阶段）
 

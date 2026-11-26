@@ -6,10 +6,11 @@
 > 已完成并归档：DL1 / EP1 / RP1 / LM1 / GS1 / ST1 / LV1 / CP1 / EF1 / ER1 / TD1 /
 > DI1 / PB1 / GB1 / G6；每份的当时目标、证据与现行替代见
 > [../archive/README.md](../archive/README.md)。LR1 队列已清空，当前没有 in-progress 窗口。
-> 当前有两个 **design** 任务：CB1（`.eikon` 文档与 ebib 的引用联动）与
-> BK1（eikon style 分层与书籍规模）；都未开工，分别见
+> 当前有三个 **design** 任务：CB1（`.eikon` 文档与 ebib 的引用联动）、
+> BK1（eikon style 分层与书籍规模）与 EL1（`.eikon` 单文件大文档）；都未开工，分别见
 > [CB1-ebib-citation-object.md](CB1-ebib-citation-object.md)、
-> [BK1-eikon-styles.md](BK1-eikon-styles.md)。
+> [BK1-eikon-styles.md](BK1-eikon-styles.md)、
+> [EL1-eikon-large-files.md](EL1-eikon-large-files.md)。
 > AM1 动作空间模式的跨仓文档在
 > [`eikonal.harness/docs/action-space-modes-plan.md`](../../../eikonal.harness/docs/action-space-modes-plan.md)。
 
@@ -130,9 +131,16 @@ P1–P4、出口判据、文件所有权与待定项都在
 词表、`:include`、生成块、页头字段、编号原语）进格式/文档模型，形态由 style 解释；
 `eikonal.eikon.generic` 与 `eikonal.eikon.book` 是两个 style 系统（同一 checkout，
 不新开顶层包）。四条取舍已定：层级 = heading level + style 映射；include 仅章级；
-TOC/标题页只存声明；切 style 只换解释。P0–P6、出口判据、风险与文件所有权都在
+TOC/标题页只存声明；切 style 只换解释。P0–P5（P6 已拆到 EL1）、出口判据、风险与文件所有权都在
 [BK1-eikon-styles.md](BK1-eikon-styles.md)。未开工；P0（尺寸守卫/脏标记/autosave）
 与 CB1 的页头字段持久化是共用前置。
+
+**EL1（design，2026-11-26）**：`.eikon` 单文件大文档（20MB+）—— 单个 `.eikon` 页面
+到 20MB 级仍可编辑，读/排/存/搜按块与视口分片：行索引 + 惰性盒（断行与造盒分离）、
+脏块增量重排、流式保存与脏集合 `modified-p`、不摊平整篇的导航/搜索；50MB 先只读，
+懒脊（流式元素读 + `:source-span`）是 P4 的条件阶段。前置是 BK1 P0 的尺寸守卫/
+脏标记/autosave；BK1 P6 已拆到本任务。P0–P5、预算与文件所有权都在
+[EL1-eikon-large-files.md](EL1-eikon-large-files.md)。未开工。
 
 阶段与判据归 [../platform-roadmap.md](../platform-roadmap.md)（原平台路线，已降级为
 个人排序），缺口归 [../status.md](../status.md) §3。开新窗口时在本文件建
@@ -142,10 +150,11 @@ TOC/标题页只存声明；切 style 只换解释。P0–P6、出口判据、�
 | :--- | :--- | :--- | :--- | :--- |
 | CB1 | `.eikon` ↔ ebib 引用联动 | design | P1/P2 闭环：插入→显示→打开→保存重开 | ebib 的 `eikonal.ebib.page`/ui；eikonal 的 hit-test 一行与文档 |
 | BK1 | eikon style 分层与书籍规模 | design | P0 守卫 + P1 style 基础设施 + P2 格式机制闭环；P3 book style 见任务文件 | `.eikon` 内核/generic/book、`code/{file-io,page,document,typesetting}`、autosave、审计与预算 |
+| EL1 | `.eikon` 单文件大文档（20MB+） | design | P0 基线/守卫 + P1 行索引/惰性盒 + P2 增量编辑/流式存；50MB 与懒脊见 P4 | `code/typesetting`（行索引/惰性盒）、`code/{file-io,document}`、`eikonal.eikon` 写路径、surface 的滚动/搜索、`dev/bench` 与 `dev/audits` |
 
 ### 1.1 窗口规则
 
-- EF1 / ER1 / TD1 / DI1 / PB1 / GB1 已归档；LR1 队列清空。CB1、BK1 处于 design，
+- EF1 / ER1 / TD1 / DI1 / PB1 / GB1 已归档；LR1 队列清空。CB1、BK1、EL1 处于 design，
   开窗口前先按任务文件的出口判据确认范围。同一时间仍只开一个改共享文件的窗口。
 - 一次只开一个改 `document-position` 的窗口（UD1 Stage 1 已归档，约束留给后续路径改动）。
 - 每个窗口只改自己拥有的文件，只 `git add` 自己改的文件，禁止 `git add -A`。
