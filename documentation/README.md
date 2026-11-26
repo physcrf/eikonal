@@ -86,6 +86,12 @@
 
 ### 当前任务
 
+**CB1（design，2026-11-26）**：`.eikon` 文档与 ebib 的引用联动设计 —— 新增
+`eikonal.ebib.page`，citation 是行内对象（key / pre / post / form），author-year
+显示，三条入口（文档插入、ebib 列表按 `c`、`C-c C-o`/点击打开）。未开工；计划、
+出口判据与文件所有权见
+[tasks/CB1-ebib-citation-object.md](tasks/CB1-ebib-citation-object.md)。
+
 当前没有 in-progress 任务。MI3（typed-run 输入层收口）与 MC1c（编辑引擎节点迁移）
 已于 2026-11-25 一起归档：见
 [archive/2026-11-MI3-typed-run-input.md](archive/2026-11-MI3-typed-run-input.md)；

@@ -1,11 +1,13 @@
 # 任务与并行窗口
 
-> 状态：current；最后核对：2026-11-25。当前门禁、工具数、启动/审计时长以
+> 状态：current；最后核对：2026-11-26。当前门禁、工具数、启动/审计时长以
 > [../status.md](../status.md) §1 与 `dev/gate-report.sexp` 的输出为准；本文件只维护
 > 窗口与规则，不复制这些数字，避免两处漂移。
 > 已完成并归档：DL1 / EP1 / RP1 / LM1 / GS1 / ST1 / LV1 / CP1 / EF1 / ER1 / TD1 /
 > DI1 / PB1 / GB1 / G6；每份的当时目标、证据与现行替代见
 > [../archive/README.md](../archive/README.md)。LR1 队列已清空，当前没有 in-progress 窗口。
+> 当前有一个 **design** 任务：CB1（`.eikon` 文档与 ebib 的引用联动，未开工），见
+> [CB1-ebib-citation-object.md](CB1-ebib-citation-object.md)。
 > AM1 动作空间模式的跨仓文档在
 > [`eikonal.harness/docs/action-space-modes-plan.md`](../../../eikonal.harness/docs/action-space-modes-plan.md)。
 
@@ -116,17 +118,24 @@ D0–D5 落地，`check-eval-frame` 与 `check-eval-agent` 进门禁，`dev/repl
 端到端跑通；原 §5 的四个现象回放判据当天已被 `c2a8e2cf` / `cc233a1d` 修掉，不再
 作为阻塞。文件在 [../archive/2026-11-DL1-dev-loop.md](../archive/2026-11-DL1-dev-loop.md)。
 
+**CB1（design，2026-11-26）**：`.eikon` 文档与 ebib 的引用联动设计 —— 新增
+`eikonal.ebib.page` 系统，citation 作为行内对象（只存 key / pre / post / form），
+author-year 显示，三条入口（文档插入、ebib 列表按 `c`、`C-c C-o`/点击打开）；
+P1–P4、出口判据、文件所有权与待定项都在
+[CB1-ebib-citation-object.md](CB1-ebib-citation-object.md)。未开工。
+
 阶段与判据归 [../platform-roadmap.md](../platform-roadmap.md)（原平台路线，已降级为
 个人排序），缺口归 [../status.md](../status.md) §3。开新窗口时在本文件建
 `<任务号>-<短名>.md`，并回填下表；完成后移进归档。
 
 | 序号 | 窗口 | 状态 | 出口判据 | 文件所有权 |
 | :--- | :--- | :--- | :--- | :--- |
+| CB1 | `.eikon` ↔ ebib 引用联动 | design | P1/P2 闭环：插入→显示→打开→保存重开 | ebib 的 `eikonal.ebib.page`/ui；eikonal 的 hit-test 一行与文档 |
 
 ### 1.1 窗口规则
 
-- EF1 / ER1 / TD1 / DI1 / PB1 / GB1 已归档；LR1 队列清空。同一时间仍只开一个
-  改共享文件的窗口。
+- EF1 / ER1 / TD1 / DI1 / PB1 / GB1 已归档；LR1 队列清空。CB1 处于 design，
+  开窗口前先按任务文件的 P1 出口判据确认范围。同一时间仍只开一个改共享文件的窗口。
 - 一次只开一个改 `document-position` 的窗口（UD1 Stage 1 已归档，约束留给后续路径改动）。
 - 每个窗口只改自己拥有的文件，只 `git add` 自己改的文件，禁止 `git add -A`。
 - agent 门禁绿后直接提交，不等人看 diff；验收靠人试用窗口（见
