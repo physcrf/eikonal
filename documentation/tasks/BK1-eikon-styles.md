@@ -289,7 +289,8 @@ CB1 引用作用域、复杂版式保真尚未做。
 状态：**部分（2026-11-26，预算加载 + 卸载切片）**：`*EIKON-INCLUDE-LOAD-BUDGET*`
 按字节限制一次加载，超预算的 include 变 `:budget` 占位（保留声明、不解析、可重试），
 显式 `M-x eikon-load-include-blocks` 无预算补齐；`M-x eikon-unload-chapter` 把一章
-退回未加载声明，文档有未保存改动时拒绝（`FORCE` 才丢弃）。规模样本：100 章 /
+退回未加载声明，文档有未保存改动时拒绝（`FORCE` 才丢弃）；`M-x
+eikon-unload-all-chapters` 一次卸下所有已加载章（有改动先问 yes/no）。规模样本：100 章 /
 50MB 在 5MB 预算下打开 **269ms**（加载 8 章、92 章 `:budget`，RSS 增量有界）。
 未做：章级 undo 边界、跨章连续滚动、后台载入、全量加载 100 章。
 
@@ -484,7 +485,7 @@ P3 的「单文件内联书 2–5MB 正常」仍是 BK1 的功能出口，EL1 �
 
 | 命令 | 结果 |
 | :--- | :--- |
-| `eikonal.eikon make test` | 7 脚本全 PASS（book 49 / include 45 / format 39 / mode 95 / page-package 16 / style 26 / surface 28） |
+| `eikonal.eikon make test` | 7 脚本全 PASS（book 49 / include 48 / format 39 / mode 95 / page-package 16 / style 26 / surface 28） |
 | `eikonal ./dev/check-all.sh --quick` | `CHECK-ALL-OK` |
 | `check-file-io` / `check-eikon-scale` | 74/74；25/25 |
 | `check-eikon-anchor-open` | 3/3（跨页 `ch1.eikon#intro`，caret 落标题） |
@@ -536,7 +537,8 @@ P3 的「单文件内联书 2–5MB 正常」仍是 BK1 的功能出口，EL1 �
   无预算加载后全部 `:loaded`。
 - 卸载：`eikon-unload-include` / `M-x eikon-unload-chapter` 退回声明；有未保存改动
   默认拒绝（判据用文档 modified-p，章内编辑的顶层下标映射仍是已知边界），`FORCE`
-  丢弃。`check-eikon-include` 45 项含拒绝、干净卸载、父页声明保留、重开恢复。
+  丢弃。`M-x eikon-unload-all-chapters` 全卸，有改动先问 yes/no。
+  `check-eikon-include` 48 项含拒绝、干净卸载、全卸计数/重开恢复、父页声明保留。
 - 规模：`check-eikon-book-scale` 3/3 —— 100 章 / 50MB、5MB 预算，打开 **269ms**，
   8 章加载 / 92 章 `:budget`，RSS 增量 <250MB（此次为负）。这是**预算打开**，
   不是 100 章全量可编辑。
