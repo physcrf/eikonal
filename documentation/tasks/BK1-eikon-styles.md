@@ -255,6 +255,12 @@ eikon-load-style`、`check-style-conformance` 对 generic/plain 全绿；
 
 ### P3 · book style v1
 
+状态：**部分（2026-11-26 第一片）**：`eikonal.eikon.book`（level 1–3 章/节/小节，
+编号 1 / 1.1 / 1.1.1 沿用现有排版表）、TOC/标题页生成块（内存生成、不落盘）、
+`M-x eikon-switch-style`（只换解释、目标表达不了就报错不改）、`M-x eikon-new-book`、
+30 章 include 书打开 + TOC **45ms / 30 条**。未做：大纲面板、上下章/切章命令、
+正文里的「第 N 章」标签（正文仍是数字编号）、TOC 样式/页码、导出实现。
+
 范围：level 映射、编号、TOC、标题页、版式（导出）、结构命令、上下章、大纲面板。
 
 出口：30 章 × 100KB 混合书：打开 TOC <1s；切章 <100ms；`3.1` 编号正确；插章/换序后
@@ -412,7 +418,7 @@ P3 的「单文件内联书 2–5MB 正常」仍是 BK1 的功能出口，EL1 �
 - 打开默认自动加载全部 include；按预算懒加载/卸载、跨章连续滚动归 P5。
 - include 里再套块（不只是顶层 include）的保存/骨架未覆盖；save-as 到新目录时
   include 相对路径不重定位。book style 的「只允许章级」在 P3 命令层限制。
-- 生成块只做到「只存声明 + 属性保留」；TOC/标题页内容与编号在 P3。
+- 生成块在 P2 只做到「只存声明 + 属性保留」；P3 第一片补了 TOC/标题页的内存生成。
 
 **验证**
 
@@ -423,6 +429,40 @@ P3 的「单文件内联书 2–5MB 正常」仍是 BK1 的功能出口，EL1 �
 | `check-file-io` | 74 项 0 失败 |
 | `check-eikon-scale` | 19/19（P0 未回归） |
 
-### P3
+### P3（2026-11-26，部分：第一片）
 
-未开工。
+**改动文件**
+
+- `eikonal.eikon` 仓库：新增 `book/book.lisp`（book style + `eikonal.eikon.book`
+  系统）、`generated.lisp`（TOC/标题页生成、style 切换、可表达性检查）；改
+  `eikonal-document.lisp`（打开时算生成块）、`commands.lisp`（`eikon-switch-style` /
+  `eikon-new-book` / `eikon-refresh-generated-blocks`）、`packages.lisp`、
+  `eikonal.eikon.asd`、`eikonal-package.sexp`、`README.md`；
+  `tests/check-eikon-book.lisp`（27 项）。
+- `eikonal` 仓库：`code/file-io/tree-document.lisp` + `tree-document-dirty.lisp`
+  （`TREE-DOCUMENT-MARK-MODIFIED`：页头/style 改动不算无改动）。
+
+**出口对照（部分）**
+
+| 判据 | 当前证据 |
+| :--- | :--- |
+| 30 章 × 100KB 混合书打开 TOC <1s | `check-eikon-book`：30 章 include 书 45ms、TOC 30 条 |
+| `3.1` 编号正确 | 编号沿用现有 1/1.1/1.1.1 表；book style 的 numbering 数据与之一致 |
+| 插章/换序后自动重排 | `M-x eikon-refresh-generated-blocks` 显式重算；未接自动 |
+| 只写脏章 | P2 的 include 脏集合已验（未修改章 mtime 不变） |
+| 切章 <100ms / 大纲面板 / 正文「第 N 章」/ 导出 | 未做 |
+
+**边界**
+
+- TOC/标题页是内存派生内容，不落盘；没有页码、缩进样式与点击跳转。
+- book 的 include 仅章级是 style 数据（`:includes :levels (1)`），命令层尚未强制；
+  save-as 重定位 include 仍归 P2 边界。
+- 单文件内联书 2–5MB 的排版/性能归 EL1；本片只验 30 章外置书打开+TOC。
+
+**验证**
+
+| 命令 | 结果 |
+| :--- | :--- |
+| `eikonal.eikon make test` | 7 脚本全 PASS（book 27 / include 35 / format 39 / mode 95 / page-package 16 / style 26 / surface 28） |
+| `eikonal ./dev/check-all.sh --quick` | `CHECK-ALL-OK` |
+| `check-file-io` / `check-eikon-scale` | 74/74；23/23 |

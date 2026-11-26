@@ -154,7 +154,8 @@ P1 落地（已知字段进 document，未知字段原样写回）。
 4/24MiB 分档常量 + 元素数守卫、20/50MiB 守卫 0ms 进程存活；数字见 EL1 §1.1）；
 P1（行索引/惰性盒）未开工；P3 第一片（tree document 纯文本索引 + 词移动局部窗口 + isearch 分块搜索，
 `check-document-text-index` 20 项）已落地，P2 的 `saved-form` 摘要也落了
-（保存不再构造整份页面形式；增量重排/流式写仍等 P1）；正则替换/折叠代价未做。P4 已记录决定：50MB 只读、不做懒脊；完整只读源码视图等 P1。
+（保存不再构造整份页面形式；增量重排/流式写仍等 P1）；正则替换/折叠代价未做。P4 已记录决定：50MB 只读、不做懒脊；完整只读源码视图等 P1。BK1 P3 第一片也已落地
+（`eikonal.eikon.book`、TOC/标题页生成块、style 切换，30 章书 45ms；大纲/切章未做）。
 
 阶段与判据归 [../platform-roadmap.md](../platform-roadmap.md)（原平台路线，已降级为
 个人排序），缺口归 [../status.md](../status.md) §3。开新窗口时在本文件建
@@ -163,7 +164,7 @@ P1（行索引/惰性盒）未开工；P3 第一片（tree document 纯文本索
 | 序号 | 窗口 | 状态 | 出口判据 | 文件所有权 |
 | :--- | :--- | :--- | :--- | :--- |
 | CB1 | `.eikon` ↔ ebib 引用联动 | completed | P1/P2 闭环：插入→显示→打开→保存重开（已满足；P3 部分、P4 未开工） | ebib 的 `eikonal.ebib.page`/ui；eikonal 的 hit-test 一行与文档 |
-| BK1 | eikon style 分层与书籍规模 | completed | P0 守卫 + P1 style 基础设施 + P2 格式机制闭环（已满足）；P3 book style 见任务文件 | `.eikon` 内核/generic/book、`code/{file-io,page,document,typesetting}`、autosave、审计与预算 |
+| BK1 | eikon style 分层与书籍规模 | completed（P3 部分推进） | P0 守卫 + P1 style 基础设施 + P2 格式机制闭环（已满足）；P3 book style 第一片已落地，大纲/切章见任务文件 | `.eikon` 内核/generic/book、`code/{file-io,page,document,typesetting}`、autosave、审计与预算 |
 | EL1 | `.eikon` 单文件大文档（20MB+） | in-progress（P0 完成） | P0 基线/守卫 + P1 行索引/惰性盒 + P2 增量编辑/流式存；50MB 与懒脊见 P4 | `code/typesetting`（行索引/惰性盒）、`code/{file-io,document}`、`eikonal.eikon` 写路径、surface 的滚动/搜索、`dev/bench` 与 `dev/audits` |
 
 ### 1.1 窗口规则
