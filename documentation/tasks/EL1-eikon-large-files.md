@@ -462,19 +462,22 @@ BK1 P6 的交接句、预算文件、用户可见的提示文案；full 门禁�
   按 64K 窗口取 `TREE-DOCUMENT-TEXT-RANGE`（多留 query 长度-1 字符），前进/后退/
   回绕语义与旧整篇搜索逐起点一致。
 - 查询替换：`query-replace-session` 对 tree document 用同一窗口搜索，命中文本只取
-  匹配段；`:yes`/`:all`/停止语义不变（正则版仍走整篇，待后续）。
+  匹配段；`:yes`/`:all`/停止语义不变。正则版 `:all` 改为**一次整篇快照 + 预计算位置 +
+  从后往前替换**（不再每匹配重扫整篇；长短不一的替换不串位）；仍是一次快照整篇文本，
+  `:yes` 逐次路径仍会重扫。
 - 跳行/百分比：`M-x goto-document-line`（`M-g`）与 `M-x goto-document-percent`；
   tree document 用 `TREE-DOCUMENT-LINE-COUNT` / `-LINE-START-OFFSET` /
   `-LINE-AT-OFFSET` 按 64K 窗口数换行，结果与 `DOCUMENT-PLAIN-TEXT` 的行切分逐行/
   逐偏移一致。
-- 审计 `dev/audits/check-document-text-index.lisp`（20 项）：索引/range 与整篇
+- 审计 `dev/audits/check-document-text-index.lisp`（22 项）：索引/range 与整篇
   `DOCUMENT-PLAIN-TEXT` 一致；flat↔position 与旧算法逐偏移一致；词边界与整篇
   provider 一致；行数/行首/偏移→行与 plain 一致；isearch 前进/后退逐起点与旧整篇
-  搜索一致；tree 查询替换 `:all`/无命中两例；4MB 普通段落词窗口
+  搜索一致；tree 查询替换 `:all`/无命中两例；正则 `:all` 长度变化/无命中两例；
+  4MB 普通段落词窗口
   **0.01ms/次**（整篇路径 14–21ms/次）；4MB 无边界单段的词移动 182–225ms
   （降级但可用，单段最坏形状留给 P4/P5 评估）。
-- 边界：**正则**查询替换仍走整篇纯文本；百分比/跳行命令只做逻辑行，不含布局换行；
-  折叠表代价未量。20MB 上的词移动/搜索要等 P1 能打开 20MB 可编辑页才有意义。
+- 边界：**正则**查询替换仍用一次整篇纯文本快照（`:all` 已单扫描/反向替换，`:yes`
+  逐次仍重扫）；百分比/跳行命令只做逻辑行，不含布局换行；折叠表代价未量。20MB 上的词移动/搜索要等 P1 能打开 20MB 可编辑页才有意义。
 
 **P4 结果（2026-11-26，完成：只读分页）**
 

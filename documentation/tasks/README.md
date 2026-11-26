@@ -153,7 +153,7 @@ P1 落地（已知字段进 document，未知字段原样写回）。
 （2026-11-26：`dev/bench/eikon-large.lisp` 4/10/20/50MiB、`:eikon-large-*` 预算、
 4/24MiB 分档常量 + 元素数守卫、20/50MiB 守卫 0ms 进程存活；数字见 EL1 §1.1）；
 P1（行索引/惰性盒）未开工；P3 第一片（tree document 纯文本索引 + 词移动局部窗口 + isearch 分块搜索，
-`check-document-text-index` 20 项）已落地，P2 的 `saved-form` 摘要也落了
+`check-document-text-index` 22 项）已落地，P2 的 `saved-form` 摘要也落了
 （保存不再构造整份页面形式；增量重排/流式写仍等 P1）；正则替换/折叠代价未做。P4 已完成（50MB 只读、不做懒脊；源码分页可读完整文件，连续滚动仍等 P1）。BK1 P3 第一片也已落地
 （`eikonal.eikon.book`、TOC/标题页生成块、style 切换、章间跳转，30 章书 39–45ms；
 全书搜索 42ms、标题锚点/跨章链接（跨页打开已验）、LaTeX 结构导出（book + 每章 .tex）、TOC 条目锚点链接；BK1 P5 预算加载/卸载首片也落地；大纲/跨文件切章/PDF 未做）。
