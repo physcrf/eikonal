@@ -21,6 +21,8 @@
                (:file "protocol-nodes")
                (:file "protocol-position")
                (:file "protocol-document")
+               ;; XR1 X1: 文档对象 identity 协议与对象图查询。
+               (:file "identity")
                (:file "objects")
                (:file "objects-compat")
                (:file "objects-resolve")

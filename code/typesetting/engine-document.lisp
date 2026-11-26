@@ -290,43 +290,6 @@ HIDDEN-NODE-P 非空。"
              (funcall hidden-node-p (aref nodes index))))
       (funcall hidden-node-p (first paragraph))))
 
-(defun %section-number-table (nodes)
-  "Map each top-level heading block to its displayed number (1, 1.1, ...)."
-  (let ((table (make-hash-table :test #'eq))
-        (counters (make-array 6 :initial-element 0)))
-    (flet ((visit (node)
-             (when (and (eq (doc:node-kind node) :block)
-                        (eq (doc:node-block-kind node) :heading))
-               (let* ((raw (getf (doc:node-attributes node) :level))
-                      (level (if (and (integerp raw) (<= 1 raw 6)) raw 1)))
-                 (incf (aref counters (1- level)))
-                 (loop for index from level below 6
-                       do (setf (aref counters index) 0))
-                 (setf (gethash node table)
-                       (format nil "~{~d~^.~} "
-                               (loop for index below level
-                                     collect (max 1 (aref counters index)))))))))
-      (map nil #'visit nodes))
-    table))
-
-(defun %equation-number-table (nodes)
-  "Map each top-level display formula NODE to its rendered number, \"(1)\", \"(2)\", ….
-
-Numbering follows document order, the way LaTeX numbers display equations, so
-inserting a formula renumbers the rest without touching the document.  A display
-formula is one whose object takes a line of its own (TYPESET-DISPLAY-OBJECT-P);
-formulas nested inside a block keep their place in the block and are not counted.
-"
-  (let ((table (make-hash-table :test #'eq))
-        (counter 0))
-    (map nil (lambda (node)
-               (when (and (eq (doc:node-kind node) :inline-object)
-                          (typeset-display-object-p (doc:node-object node)))
-                 (setf (gethash node table)
-                       (format nil "(~d)" (incf counter)))))
-         nodes)
-    table))
-
 (defun %make-equation-number-box (string metrics width)
   "A tag box for STRING, set at the right edge of WIDTH.
 

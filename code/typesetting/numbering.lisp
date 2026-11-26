@@ -1,0 +1,108 @@
+;;;; numbering.lisp --- 文档编号的单一来源（XR1 X1）。
+;;;;
+;;;; 节号与 display 公式号都在排版时派生，不写进文档。以前 layout 的
+;;;; %SECTION-NUMBER-TABLE、TOC（eikonal.eikon/generated.lisp）和引用索引各算一套；
+;;;; 这里只做一份纯函数，layout 负责加装饰（"1 "、"(1)"），TOC/索引用原始数字。
+;;;; 编号是文档图的函数：插入/移动节点后重新算，不落盘。
+(cl:in-package #:eikonal.typesetting)
+
+(defstruct (document-numbering (:constructor %make-document-numbering))
+  "一次文档遍历得到的派生编号。
+
+HEADINGS / EQUATIONS 的 key 是编号生效的节点（heading block / display formula
+的 inline-object 节点），值是**原始数字串**（\"2\"、\"2.1\"、\"3\"），不带
+装饰、不带尾随空格。HEADING-ORDER / EQUATION-ORDER 按文档顺序保存同样信息，
+给索引与导出遍历用。HEADING-LEVELS 给需要章边界的消费者（图/表计数器）。"
+  (headings (make-hash-table :test #'eq) :read-only t)
+  (heading-levels (make-hash-table :test #'eq) :read-only t)
+  (heading-order '() :read-only t)
+  (equations (make-hash-table :test #'eq) :read-only t)
+  (equation-order '() :read-only t))
+
+(defun %heading-level (node)
+  "Top-level heading block's level as 1–6, defaulting to 1."
+  (let ((raw (or (getf (doc:node-attributes node) :level)
+                 ;; Older .eikon pages and make-block-page write :heading-level;
+                 ;; the layout's text style already accepts both.
+                 (getf (doc:node-attributes node) :heading-level))))
+    (if (and (integerp raw) (<= 1 raw 6)) raw 1)))
+
+(defun %numbering-from-nodes (nodes &key (sections t) (equations t))
+  "Compute a DOCUMENT-NUMBERING over top-level NODES.
+
+Only top-level headings and top-level display formulas are numbered, matching
+the layout rules: a formula nested in a block keeps its block position and is
+not counted.  SECTION numbering uses the legacy plain counters (\"1\", \"1.1\");
+the style layer only decides how to decorate them."
+  (let ((headings (make-hash-table :test #'eq))
+        (levels (make-hash-table :test #'eq))
+        (heading-order '())
+        (equation-table (make-hash-table :test #'eq))
+        (equation-order '())
+        (counters (make-array 6 :initial-element 0))
+        (equation-counter 0))
+    (loop for node across (coerce nodes 'vector)
+          do (cond
+               ((and sections
+                     (eq (doc:node-kind node) :block)
+                     (eq (doc:node-block-kind node) :heading))
+                (let ((level (%heading-level node)))
+                  (incf (aref counters (1- level)))
+                  (loop for index from level below 6
+                        do (setf (aref counters index) 0))
+                  (let ((number (format nil "~{~d~^.~}"
+                                        (loop for index below level
+                                              collect (max 1 (aref counters index))))))
+                    (setf (gethash node headings) number
+                          (gethash node levels) level)
+                    (push (cons node number) heading-order))))
+               ((and equations
+                     (eq (doc:node-kind node) :inline-object)
+                     (typeset-display-object-p (doc:node-object node)))
+                (let ((number (princ-to-string (incf equation-counter))))
+                  (setf (gethash node equation-table) number)
+                  (push (cons node number) equation-order)))))
+    (%make-document-numbering
+     :headings headings
+     :heading-levels levels
+     :heading-order (nreverse heading-order)
+     :equations equation-table
+     :equation-order (nreverse equation-order))))
+
+(defun document-numbering (document &key (sections t) (equations t))
+  "The derived numbering of DOCUMENT: raw heading and display-equation numbers.
+
+This is the single source XR1 uses for layout, TOC and the reference index.  It
+does not cache: callers that cache (layout paragraph keys, the reference index)
+key on DOCUMENT-REVISION / DOCUMENT-EDIT-EPOCH.
+
+Return a DOCUMENT-NUMBERING; DOCUMENT-NUMBERING-HEADINGS maps a heading node to
+\"2.1\", while the layout decorates it as \"2.1 \".  Equation numbers are \"3\";
+the layout decorates them as \"(3)\"."
+  (%numbering-from-nodes (doc:document-nodes document)
+                         :sections sections :equations equations))
+
+;;; ---------------------------------------------------------------------------
+;;; Layout compatibility wrappers
+;;; ---------------------------------------------------------------------------
+;;;
+;;; The layout still wants the decorated strings it used before, and the
+;;; paragraph cache still keys on the same switches.  These two wrappers keep the
+;;; old internal entry points working while the numbers themselves come from
+;;; %NUMBERING-FROM-NODES.
+
+(defun %section-number-table (nodes)
+  "Map each top-level heading block to its displayed number (1, 1.1, ...)."
+  (let* ((numbering (%numbering-from-nodes nodes :sections t :equations nil))
+         (table (make-hash-table :test #'eq)))
+    (dolist (entry (document-numbering-heading-order numbering))
+      (setf (gethash (car entry) table) (concatenate 'string (cdr entry) " ")))
+    table))
+
+(defun %equation-number-table (nodes)
+  "Map each top-level display formula NODE to its rendered number, \"(1)\", \"(2)\", …."
+  (let* ((numbering (%numbering-from-nodes nodes :sections nil :equations t))
+         (table (make-hash-table :test #'eq)))
+    (dolist (entry (document-numbering-equation-order numbering))
+      (setf (gethash (car entry) table) (format nil "(~a)" (cdr entry))))
+    table))

@@ -46,6 +46,15 @@
    #:foreign-object-source
    #:foreign-object-arguments
    #:document-object-kind
+   ;; XR1 X1：会话身份与文档图查询（引用指向 identity，label 只是句柄）。
+   #:document-object-identity
+   #:document-object-identity-p
+   #:document-objects
+   #:document-object-path
+   #:document-object-present-p
+   #:document-object-by-identity
+   #:document-object-path-by-identity
+   #:next-document-object-identity
    #:document-object-plain-text
    #:document-object-details
    #:document-object-link-target

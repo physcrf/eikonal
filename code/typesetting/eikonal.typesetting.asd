@@ -11,6 +11,8 @@
                (:file "engine")
                (:file "engine-text")
                (:file "engine-lines")
+               ;; XR1 X1: 文档编号的单一来源（layout/TOC/引用索引共用）。
+               (:file "numbering")
                (:file "engine-document")
                (:file "line-index")
                (:file "query")
