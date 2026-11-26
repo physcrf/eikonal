@@ -151,13 +151,15 @@ P5 收口。large 档 4–24MiB 默认可编辑；20MiB 多段页打开 1.9s、�
 文本索引/搜索/替换/跳行、折叠过滤均已验；Fenwick/纯视口段落排版保留为非验收优化。
 P0–P5、预算与文件所有权见 [EL1-eikon-large-files.md](EL1-eikon-large-files.md)。
 
-**XR1（design，2026-11-26）**：文档对象引用（eikon 原生交叉引用）——引用按
+**XR1（design，2026-11-26）**：文档对象与文献引用（eikon 原生交叉引用）——引用按
 **对象 identity** 指向公式/图片/图/表/标题，编号由文档图在排版时派生；label 只是
 序列化句柄，保存前物化（无名目标显示类型 + 会话 identity 码，码不进文件/PDF）。
-四片：X1 身份 + 编号单一来源 + 索引；X2 `reference`/relink/行内渲染；X3 图/表/代码
-题注与维护；X4 导出投影与兼容。设计、出口判据、测试矩阵、风险与文件所有权见
-[XR1-document-references.md](XR1-document-references.md)。这是任务文件可以引用、
-但尚未实现的规划。
+文献引用（citation）作为**外部目标**（ebib 书级数据库的条目）并入：key 是持久
+句柄，author-year 标签/numeric 首次引用编号同样派生，`:bibliography` 是排版期生成
+块。五片：X1 身份 + 编号单一来源 + 索引；X2 `reference`/relink/行内渲染；X3 图/表/
+代码题注与维护；X4 文献引用与参考文献块；X5 导出投影与兼容。设计、出口判据、测试
+矩阵、风险与文件所有权见 [XR1-document-references.md](XR1-document-references.md)。
+这是任务文件可以引用、但尚未实现的规划。
 
 阶段与判据归 [../platform-roadmap.md](../platform-roadmap.md)（原平台路线，已降级为
 个人排序），缺口归 [../status.md](../status.md) §3。开新窗口时在本文件建
@@ -168,7 +170,7 @@ P0–P5、预算与文件所有权见 [EL1-eikon-large-files.md](EL1-eikon-large
 | CB1 | `.eikon` ↔ ebib 引用联动 | completed | P1/P2 闭环：插入→显示→打开→保存重开（已满足；P3 部分、P4 未开工） | ebib 的 `eikonal.ebib.page`/ui；eikonal 的 hit-test 一行与文档 |
 | BK1 | eikon style 分层与书籍规模 | completed（P3 部分推进） | P0 守卫 + P1 style 基础设施 + P2 格式机制闭环（已满足）；P3 book style 第一片已落地，大纲/切章见任务文件 | `.eikon` 内核/generic/book、`code/{file-io,page,document,typesetting}`、autosave、审计与预算 |
 | EL1 | `.eikon` 单文件大文档（20MB+） | completed | P0–P4 完成、P5 收口：4–24MiB 默认可编辑，20MiB 多段 1.9s/滚动 3ms/改一段 36ms；20MiB 单段与 >24MiB 只读；50MB 只读分页 | `code/typesetting`（行索引/惰性盒）、`code/{file-io,document}`、`eikonal.eikon` 写路径、surface 的滚动/搜索、`dev/bench` 与 `dev/audits` |
-| XR1 | 文档对象引用（eikon 原生交叉引用） | design | X1–X4：引用指向对象 identity、编号派生、label 保存时物化；节/公式/图/表可引用，页内与 PDF 号一致，编辑/删除/undo/重开正确 | `code/document`（identity 协议）、`code/typesetting`（编号单一来源/题注扩展）、`code/gui/clim-esa/base/typeset-paint.lisp`、`eikonal.eikon`（index/reference/figure/导出）、`eikonal.math`（label 归一化/identity 覆盖）、`dev/audits` 与 `dev/bench` |
+| XR1 | 文档对象与文献引用（eikon 原生交叉引用） | design | X1–X5：引用指向对象 identity、编号派生、label 保存时物化；节/公式/图/表可引用；文献 citation 有 author-year/numeric 与参考文献块；页内与 PDF 号一致，编辑/删除/undo/重开正确 | `code/document`（identity 协议）、`code/typesetting`（编号单一来源/生成块）、`code/gui/clim-esa/base/typeset-paint.lisp`、`eikonal.eikon`（index/reference/figure/导出）、`eikonal.math`（label 归一化/identity 覆盖）、`eikonal.ebib.page`（citation 渲染挂钩）、`dev/audits` 与 `dev/bench` |
 
 ### 1.1 窗口规则
 

@@ -1,6 +1,7 @@
 # CB1 · `.eikon` 文档与 ebib 的引用联动（citation 对象）
 
-> 状态：**completed**（2026-11-26 P1/P2 闭环落地；P3 仅有查询基础，P4 未开工）。
+> 状态：**completed**（2026-11-26 P1/P2 闭环落地；P3 仅有查询基础，P4 未开工；
+> P4 的引用系统部分已转 [XR1](XR1-document-references.md) X4）。
 > 目标：`.eikon` 页面里能插入、显示、打开、汇总 ebib 文献引用，**不经过 LaTeX**。
 > 范围：`eikonal.eikon` 的 `.eikon` 文档 + `eikonal.ebib`；不含
 > `eikonal.latex` 的 `\cite` / `.bbl` / citation backend 路径。
@@ -163,6 +164,12 @@ P3（先用 `citation-edit` 改多 key）。
 | P2 | `citation-insert` / `citation-edit`、列表按 `c` 结构化插入、`C-c C-o`/点击打开、hit-test 一行泛化 | offscreen：文档插入→保存→重开→打开条目；undo/redo；`.tex` 文本插入路径回归不变 | **完成**（`check-ebib-ui` 23 项，含 13 项既有检查） |
 | P3 | `citations-in-document`、`bibliography-show`、`bibliography-load` | 扫描顺序正确；只列被引条目；load 后 key 解析成功 | **部分**：`citations-in-document`（含块内路径）+ key 补全已落地；`bibliography-show`/`bibliography-load` 未做 |
 | P4 | 文档内 `:bibliography` 生成块 + update；numeric；反查；Markdown resolver | 生成块重建保位置；编号稳定；反查可跳转 | 未开工 |
+
+> 2026-11-26：P4 的**引用系统部分**（numeric 编号、`:bibliography` 生成块、反查、
+> 导出投影）已并入 [XR1-document-references.md](XR1-document-references.md) 的 X4
+> （文献引用与参考文献块）。ebib 仍拥有 citation 对象、条目、数据库、插入/编辑/
+> 打开与 author-year 标签；P3 的 `bibliography-show`/`bibliography-load` 仍归 ebib
+> 的后续窗口，Markdown resolver 仍不在 XR1 范围。
 
 ## 11. 文件所有权（预计）
 

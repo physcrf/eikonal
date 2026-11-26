@@ -1,16 +1,20 @@
-# XR1 · 文档对象引用（eikon 原生交叉引用）
+# XR1 · 文档对象与文献引用（eikon 原生交叉引用）
 
 > 状态：**design**（2026-11-26 规划完成，未开工）。
 > 目标：把“交叉引用”做成 eikonal 原生的**对象指向**：引用在运行时指向文档对象本身
 > （identity），编号由文档图在排版时派生；label 只是序列化句柄，保存时物化。
+> **文献引用（citation）作为外部目标**（ebib 书级数据库的条目）进入同一套引用面：
+> key 是持久句柄，author-year 标签/numeric 编号同样由文档图与 style 派生。
 > 覆盖公式、图片/图、表、代码块、节标题，以及任意文档对象（嵌入文档、PDF 图、
-> 插件对象）。
-> 范围：`eikonal.document` 的对象身份协议、`eikonal.typesetting` 的编号单一来源、
-> `eikonal.eikon` 的 `reference`/`figure`/索引/命令/导出、`eikonal.math` 的公式
-> 身份覆盖与 label 归一化。
-> 约束：不升 `.eikon` 页面版本；不引入 `\label{}`/`\ref{}` 字符串、aux/LOF 文件、
-> 两遍编译依赖；编号不落盘；编辑器里不做浮动体；v1 不加 node identity（块用
-> `:label` 属性）；`.eikon` 仍是可执行 Lisp 页面，操作符必须登记进白名单。
+> 插件对象）与文献条目。
+> 范围：`eikonal.document` 的对象身份协议、`eikonal.typesetting` 的编号单一来源与
+> 生成块扩展、`eikonal.eikon` 的 `reference`/`figure`/索引/命令/导出、
+> `eikonal.math` 的公式身份覆盖与 label 归一化、`eikonal.ebib.page` 的 citation
+> 渲染挂钩（不重写对象/条目/打开）。
+> 约束：不升 `.eikon` 页面版本；不引入 `\label{}`/`\ref{}`/`\cite{}` 字符串作为
+> 模型、aux/LOF/`.bbl` 文件、两遍编译依赖；编号不落盘；编辑器里不做浮动体；
+> v1 不加 node identity（块用 `:label` 属性）；`.eikon` 仍是可执行 Lisp 页面，
+> 操作符必须登记进白名单；citation 对象与 ebib 数据库仍归 `eikonal.ebib`。
 > 相关：[eikon-mode.md](../eikon-mode.md)、[document-model.md](../document-model.md)、
 > [typesetting.md](../typesetting.md)、[BK1](BK1-eikon-styles.md)、
 > [CB1](CB1-ebib-citation-object.md)、[EL1](EL1-eikon-large-files.md)、
@@ -19,8 +23,8 @@
 
 ## 0. 一句话
 
-引用的运行时真相是 **identity + 文档图**；label 只活在文件和跨会话里，由保存物化。
-编号是文档图的函数，不是文档里的数据。
+引用的运行时真相是 **identity + 文档图**（文献条目是 **key + 书级数据库**）；
+label 只活在文件和跨会话里，由保存物化。编号是文档图的函数，不是文档里的数据。
 
 ## 1. 现状与问题（2026-11-26）
 
@@ -78,6 +82,21 @@
   `dired.lisp` 9 都用 `:weakness :key`；项目只支持 SBCL
   （[COMPATIBILITY.md](../../COMPATIBILITY.md) §实现与平台）。
 
+### 1.5 文献引用：CB1 已落地 author-year，但没进入引用面
+
+- CB1 已有 citation 行内对象（`eikonal.ebib.page`，`page/objects.lisp`）：只存
+  keys / pre / post / form / database，显示 author-year；`C-c C-o`/点击打开 ebib
+  条目；`citation-insert` / `citation-edit` 插入/编辑（`check-ebib-page` 40 项、
+  `check-ebib-ui` 23 项）。
+- 书级数据库：页头 `eikonal-bibliography` 在打开时装入每书 database
+  （`eikonal.eikon/bibliography.lisp`）；`eikon-citation-summary` 汇总有序 key、
+  次数与缺失 key（`eikonal.eikon/citations.lisp`）。
+- 缺口：numeric 风格（CB1 P4）；`:bibliography` 生成块（P4）；反查（P4）；
+  citation 不参与 XR1 的引用索引，缺 key 只有局部 `[key?]`，没有统一报告；
+  导出写 `\cite` + 手写 `thebibliography`，author-year 形态在 PDF 里丢失、
+  编号由 LaTeX 另一套计数器决定。
+- CB1 的 P3/P4 与本任务的 X4 重叠；分工见 §3.9.8。
+
 ## 2. 设计决策（2026-11-26 定）
 
 | # | 决策 | 理由 |
@@ -92,6 +111,11 @@
 | D8 | **文档边界 = 已加载 include 的树**；不做跨文件引用；未加载章的目标显示“章未加载”，加载后 relink | 跨文件引用要读另一页（可执行 Lisp）才能解析，安全和性能成本都不该在 v1 付 |
 | D9 | **页面语法**：目标 `:label "fig/bands"`；引用 `(reference "fig/bands")`；会话内脚本可用 `(make-reference object)` 直接指对象 | 源码可读、可手写；对象层给 REPL/agent 用 |
 | D10 | **不照搬 LaTeX**：不做 label 数据库、aux 文件、两遍编译、浮动体排版；解释见 §10 | 编号已是派生视图，存储编号和 aux 只会制造第二真相 |
+| D11 | **文献条目是外部目标**：身份是 `(书级 database, key)`，持久句柄就是 key；索引里 kind `:citation`、规范 label `"cite/<key>"`；未解析原因是 `:no-database`/`:missing-key` | 条目不在文档树里，套弱表 identity 会假装它们是文档对象；key 已经是 ebib 的稳定名字 |
+| D12 | **citation 的显示由 style 决定**：默认 author-year（沿用 ebib `ENTITY-SUMMARY`，不复制规则）；numeric 用 `:style :numeric :format "[~d]"`，按**首次引用顺序**编号；缺 key 不编号但保留 `[key?]`；多 key v1 逗号列表 | 两种风格是同一批 citation 的两种投影；规则只该有一份 |
+| D13 | **参考书目是排版期生成块** `:bibliography`：从同一索引算，core 新增 `typeset-generated-block` 泛型；不落盘、不生成 `.bbl`；导出投影同一结果 | 正文 citation 号在 layout 时算，书目必须在同一刻取数，否则块内号和正文会漂 |
+| D14 | **citation 对象仍归 ebib**：XR1 只加“目标/索引/渲染挂钩”；numeric 渲染走 eikon 安装的 citation text provider，文档外（describe/预览）回退 author-year | 不把 ebib 的对象/条目/打开重写一遍；挂钩点保持一行 |
+| D15 | **`reference` 到 `cite/<key>` 是交叉引用**，不增加一次 citation，也不把条目拉进参考书目；未引用过的条目在 numeric 下没有号，进报告 | “见文献 [3]”不应该顺手制造一条引用；引用计数要可解释 |
 
 ### 2.1 为什么不是 LaTeX 的 label/ref
 
@@ -189,6 +213,8 @@ layout 的标题装饰也变成 style 驱动属于 BK1 P3 的后续，不在本�
   `:scope :chapter` 时发 style 契约错误，不猜章边界。
 - generic 默认全文连续，book 默认章内；中英文措辞只是数据。
 - 继承与合并同 levels/numbering；`plain` 回退无 references（引用只显示 label/类型）。
+- 文献的 `:citation` 是同一 style 契约的另一项（§3.9.3），不塞进 `:references`：
+  条目目标不是文档对象，排序/风格字段也不同。
 - `document-numbering` 返回**原始数字**（`2`、`2.1`、`3`）；装饰（`图`、`式`、
   `(~a)`、`第 ~d 章`）由消费者按 style 加。layout、TOC、索引、导出都从这里取数，
   不各算一套。
@@ -226,6 +252,8 @@ include 加载会推进 revision，自然失效。
 - 序列化顺序无关：页面先读全部形式再构造对象，relink 在文档完成后统一跑。
 - 删掉目标后保存：引用带着最近 label 写出；加载后成为 `:undefined`，报告列出。
   identity 码永远不出现在页面里。
+- `cite/<key>` 引用不物化 label：条目在书级 database 里，key 本身就是句柄；
+  缺库/缺 key 在 relink 后进 `:unresolved`，不写 `auto/*`。
 
 ### 3.7 渲染（排版的扩展点）
 
@@ -245,6 +273,9 @@ core/GUI 层需要两个很小的通用扩展，eikon 不把知识塞进 core：
   - 目标在树里但无编号无 label：`[图片 #17]`（类型 + 会话 identity 码）；
   - 目标不在树里/未加载：`⟦未定义: fig/bands⟧` / `⟦章未加载: fig/bands⟧`；
   - 不抛错、不阻断打开；报告统一列出。
+- 生成块：core 增加 `typeset-generated-block (node context)` 泛型，默认 NIL（回退
+  children）；eikon 用它实现 `:bibliography`（X4）与 `:list-of-figures`/
+  `:label-index`（X3），内容在 layout 时算。
 - `figure`：图片 + 题注两行（vbox），题注字号用 caption style；宽高参与布局。
 - 表/代码题注：块上方一行，缩进与表格对齐；折叠/分页按现有块规则处理。
 
@@ -266,7 +297,110 @@ core/GUI 层需要两个很小的通用扩展，eikon 不把知识塞进 core：
   `% [undefined reference ...]` 注释，不静默。
 - **identity 码绝不进 PDF/tex**。
 
-### 3.9 命令与交互
+### 3.9 文献引用（citation）
+
+#### 3.9.1 目标模型
+
+- 文献条目的身份是 **(书级 database, key)**，不是文档对象；持久句柄就是 key，
+  不用弱表 identity，identity 码也不适用于条目。
+- 索引里的规范 label 是 `"cite/<key>"`（只给 `reference` 用）；citation 对象本身
+  仍存裸 key，页面格式不变。
+- 同一 key 的多次 citation 是**引用点**（cite-site）；`(reference "cite/x")` 是
+  **交叉引用点**（reference-site），不增加一次 citation，也不把条目拉进参考书目。
+- 显示：
+  - author-year → 沿用 ebib 的 `citation-entry-label`（唯一规则来源，不复制）；
+  - numeric → 首次引用顺序的号，`[1]`；多 key `[1, 3]`（v1 逗号，区间压缩后置）；
+  - 缺库/缺 key → `[key?]`（沿用现有降级）+ 报告原因。
+- 未引用过的条目：author-year 仍可显示；numeric 没有号，`reference` 显示
+  `⟦未引用: cite/x⟧` 并进报告。
+
+#### 3.9.2 索引
+
+`document-reference-index` 增加：
+
+1. 按文档顺序遍历 citation 对象（含块内、已加载 include）；numeric 下首次出现
+   分配号，重复 key 复用同号；
+2. 记 `:citation-sites`（key → 位置/次数）与 `:reference-sites`（与 citation
+   分开）；
+3. 查书级 database：`citation-entry-label` 得 author-year 标签；缺库/缺 key 进
+   `:unresolved`（`:no-database` / `:missing-key`）；
+4. 条目表 `(:key :label :number :entry :count :order)`，numeric 按号、author-year
+   按 `:sort` 排序，供参考书目块/导出使用。
+
+#### 3.9.3 样式
+
+```lisp
+:citation '(:style :author-year :sort :alphabetical)         ; generic/book 默认
+:citation '(:style :numeric :format "[~d]" :separator ", "   ; 数字风格
+            :sort :cited)
+```
+
+- `:style` ∈ `:author-year` / `:numeric`；numeric 的 `:format` 一个整数指令。
+- `:sort` 决定参考书目顺序：`:alphabetical`（author-year 默认）/ `:cited`
+  （numeric 默认）。
+- 继承同 levels/numbering；`plain` 回退 author-year。
+- 切 style 只换解释：同一批 citation 从 author-year 切到 numeric，号即时派生，
+  不改对象。
+
+#### 3.9.4 渲染
+
+- ebib 的 `citation-display-text` 仍是 author-year 的兜底；numeric 由 eikon 安装的
+  **citation text provider** 提供（ebib.page 定义 `*citation-text-provider*`，
+  函数 `(object document) → string / NIL`），文档外（describe/预览/无 surface）
+  回退 author-year。
+- 箱子里需要 document：§3.7 给 `inline-object-typeset-box` 加 `:document`；
+  ebib 的 citation 箱子方法在 document 存在时先问 provider，再回退。
+- pre/post 仍包在最外层；`:textual` 形态在 numeric 下等价于把号放进叙述句
+  （`文献 [3]`），不另造语法。
+- `C-c C-o`/点击 citation 仍打开 ebib 条目（CB1 行为）；`reference` 到
+  `cite/<key>` 的目标是参考书目条目：有 `:bibliography` 块就跳块内条目，
+  否则打开 ebib 条目。
+
+#### 3.9.5 参考文献块
+
+- 新生成块 `:bibliography`：只存声明（`:title`、`:sort`；v1 `:all nil`，只列被引
+  条目），内容不落盘。
+- 与 TOC 不同，参考书目必须和正文 citation 号同时刻一致：内容在 **layout 时**
+  从索引算（core 新增 `typeset-generated-block (node context)` 泛型，默认回退到
+  children；eikon 对 `:bibliography` 返回条目行）。TOC 迁移到同一机制另案。
+- numeric 行：`[n] 作者 年份 标题`；author-year 按标签排序；条目写
+  `\hypertarget`/`\label` 锚点供跳转。v1 用 ebib 公开的条目字段拼这一行，
+  完整 CSL/样式排版后置（不做）。
+- 缺库时块只画一行明确提示，不静默空；报告给原因。
+
+#### 3.9.6 导出
+
+- citation 写**字面文本**（`[3]` 或 `Smith 2020`）+ `\hyperref[bib:<key>]{…}`；
+  默认不用 `\cite`（与 D6 一致，号不由 LaTeX 计数器决定）。
+- 参考书目由 `:bibliography` 块投影；没有块时导出按索引补一个
+  `thebibliography`，`\bibitem[<我们的标签>]{<key>}` 的 optional label 保住号，
+  `\hypertarget` 供 `\hyperref`。
+- 可选 `:cite` 导出模式（用 `\cite`/natbib）后置，不进默认。
+- 缺库/缺 key 在导出时列警告；`[key?]` 原样进入 PDF，不静默生成假条目。
+
+#### 3.9.7 命令
+
+- 现有 `citation-insert` / `citation-edit` / `C-c C-o` 不变。
+- `M-x eikon-insert-reference` 的目标选择器在书有 database 时并入
+  `cite/<key>` 条目（显示 author-year/号），选中插入 `reference`，**不是** citation。
+- `M-x eikon-citation-report`：缺库/缺 key、未引用条目被 reference、重复 key、
+  未定义 key；行可点。
+- `eikon-citation-summary` 扩展 `:numbers`/`:order`/`:unresolved`，命令输出带号。
+- `M-x eikon-goto-bibliography-entry`：跳到 `:bibliography` 块里的条目；没有块时
+  打开 ebib 条目。
+
+#### 3.9.8 与 CB1 的分工
+
+- `eikonal.ebib` 继续拥有：citation 对象、条目、数据库、插入/编辑/打开、
+  author-year 标签（`ENTITY-SUMMARY`）。
+- XR1 拥有：索引里的 citation 条目、numeric 编号、参考书目块、引用报告、
+  导出的 citation/bibliography 投影。
+- CB1 的 P4（numeric/`:bibliography`/反查/导出）并入本任务 X4；CB1 文件加一行
+  指针，避免两处各做一套。
+- eikonal 不静态依赖 ebib：沿用 `citations.lisp` 的运行时符号查找；ebib 侧只加
+  一个箱子方法/一个 provider 变量，不反向依赖 eikon。
+
+### 3.10 命令与交互
 
 | 命令 | 作用 |
 | :--- | :--- |
@@ -282,11 +416,11 @@ core/GUI 层需要两个很小的通用扩展，eikon 不把知识塞进 core：
 - `describe`/报告的输出是普通对象表，脚本/agent 可直接读（`document-reference-index`、
   `references-to` 是公开函数）。
 
-### 3.10 已知边界（v1）
+### 3.11 已知边界（v1）
 
 - 不引用段落/文本范围；不引用题注/表格单元格（`%path` 留了槽，v2）。
 - 公式内部 `(ref "eq:x")` 仍走 math 的替换式编号；它与文档索引的号可能不同步
-  （X4 文档写清，后续再统一）。
+  （X5 文档写清，后续再统一）。
 - 不做跨文件引用；未加载章按 `:unloaded` 处理。
 - 不做浮动体；PDF 的图/表位置由导出器决定。
 - 编号变化是派生结果，不写文档、不标脏；引用数也不进 undo 栈。
@@ -360,12 +494,39 @@ core/GUI 层需要两个很小的通用扩展，eikon 不把知识塞进 core：
 - 复制/粘贴目标产生重复 identity/label 时报告可读；不静默错指。
 - 30 章 / 3k 目标的索引预算达标（§7）。
 
-### X4 · 导出投影、兼容与文档
+### X4 · 文献引用（citation）与参考文献块
+
+范围：
+
+- 索引：citation 条目、numeric 首次引用编号、`:citation-sites`/`:reference-sites`、
+  缺库/缺 key 原因、反向引用；`cite/<key>` 参考点。
+- style `:citation` 数据/继承/校验；numeric/author-year 切换。
+- 渲染挂钩：`inline-object-typeset-box` 的 `:document`（X2 已有）+ ebib.page 的
+  citation 箱子方法 / `*citation-text-provider*`；文档外回退 author-year。
+- `:bibliography` 生成块 + core `typeset-generated-block` 泛型 + 布局/绘制。
+- `reference` 到 `cite/<key>`；`insert-reference` 选择器纳入条目；
+  `eikon-citation-report`、`eikon-citation-summary` 扩展、
+  `eikon-goto-bibliography-entry`。
+- 测试：`check-citation-reference`（新）、扩展 `check-eikon-citations` /
+  `check-eikon-bibliography`；`check-ebib-page` 40、`check-ebib-ui` 23 不退化。
+
+出口：
+
+- author-year 与现状一致（CB1 的 40/23 项不退化）；numeric 首次引用编号、重复
+  引用同号、多 key 列表正确；切 style 两类格式即时切换。
+- 缺库/缺 key：`[key?]` + 报告原因；不崩、不删对象。
+- `reference` 到未引用条目：author-year 可显示；numeric 显示未引用并进报告。
+- 参考文献块号与正文一致；块内条目可跳；没有块时导出补一个。
+- citation 对象页面格式不变；保存/重开/打开/编辑不变。
+
+### X5 · 导出投影、兼容与文档
 
 范围：
 
 - `export-latex.lisp`：公式 environment + tag + label；标题 `\label`；figure/table
   环境与题注；引用 `\hyperref` 字面号；图表目录；悬空警告。
+- citation/参考文献投影：字面 `[3]`/`Smith 2020` + `\hyperref[bib:key]`；
+  `thebibliography` 的 `\bibitem[<我们的标签>]`；缺库/缺 key 警告。
 - `formula-number-document` 降级说明（保留命令，文档写“冻结显式编号”，不再用于
   引用）；更新 math 文档链接。
 - `eikonal.eikon/README.md`、`eikon-mode.md`、`status.md`、本文件结果；
@@ -376,7 +537,8 @@ core/GUI 层需要两个很小的通用扩展，eikon 不把知识塞进 core：
 
 - 样例书（3 章：节/公式/图/表）导出 PDF 后号与页内一致；tex 里引用的号是字面
   文本 + `\hyperref`，不依赖 `\ref` 的第二遍；没有 identity 码。
-- 悬空引用在导出时列警告，不静默生成 `??`。
+- 悬空引用在导出时列警告，不静默生成 `??`；citation 的号/作者年与页内一致，
+  参考书目条目号与正文一致。
 - 全量 eikon/math 测试与 `make docs` 绿；`check-eikon-book` 的既有 51 项不退化。
 
 ## 5. 总出口判据
@@ -385,7 +547,10 @@ core/GUI 层需要两个很小的通用扩展，eikon 不把知识塞进 core：
 2. 编辑（移动/改名/改级别/替换内容/插入删除）后，引用自动跟随；不需要 renumber。
 3. 删除→悬空→undo 复活；保存/重开/include 加载后 relink 正确。
 4. 页面与 PDF 里没有 identity 码；label 可读，未命名目标在保存时被物化。
-5. 现有测试全绿；新增审计覆盖身份、索引、渲染、导出；30 章/24MiB 性能不破预算。
+5. 文献引用：author-year 与现状一致；numeric 首次引用编号、重复引用同号；参考
+   书目块号与正文一致；缺库/缺 key 有占位与报告；导出不依赖 LaTeX 计数器。
+6. 现有测试全绿；新增审计覆盖身份、索引、渲染、citation、导出；30 章/24MiB
+   性能不破预算。
 
 ## 6. 测试矩阵
 
@@ -396,8 +561,9 @@ core/GUI 层需要两个很小的通用扩展，eikon 不把知识塞进 core：
 | `dev/audits/check-reference-index.lisp` | label/号/路径、重复、未加载、前向、缓存失效、30 章样本 | 25+ |
 | `eikonal.eikon/tests/check-eikon-reference.lisp` | reference 序列化/页面操作符/relink/label 物化/round-trip | 20+ |
 | `dev/audits/check-reference-render.lisp` | 文字分派、悬空显示、点击跳转、figure/table 题注布局 | 15+ |
-| `dev/audits/check-eikon-export-refs.lisp` | 字面号 + hyperref、公式 environment、无 identity 码、悬空警告 | 15+ |
-| 既有 | `check-eikon-book`（51）、`check-eikon-style`（26）、`check-eikon-include`（48）、`check-formula-numbering`（15）不退化 | 全绿 |
+| `dev/audits/check-citation-reference.lisp` | numeric/author-year、首次引用编号、重复/多 key、缺库/缺 key、reference-to-entry、反向引用、书目块号 | 25+ |
+| `dev/audits/check-eikon-export-refs.lisp` | 字面号 + hyperref、公式 environment、citation/书目、无 identity 码、悬空警告 | 20+ |
+| 既有 | `check-eikon-book`（51）、`check-eikon-style`（26）、`check-eikon-include`（48）、`check-formula-numbering`（15）、`check-eikon-citations`（4→扩展）、`check-eikon-bibliography`（5）、`check-ebib-page`（40）、`check-ebib-ui`（23）不退化 | 全绿 |
 
 ## 7. 性能预算（目标值，实测回填）
 
@@ -408,6 +574,8 @@ core/GUI 层需要两个很小的通用扩展，eikon 不把知识塞进 core：
 | 每次编辑后的增量代价 | 不增加每键排版成本；索引按 revision 惰性重建，只有引用/号变化时才重建 |
 | 保存前 label 物化（100 个引用） | ≤ 5ms |
 | relink（一章/一次 include 加载） | ≤ 2ms |
+| 500 引用 / 200 条目 索引 | ≤ 10ms |
+| 参考书目块（200 条）布局 | ≤ 30ms |
 
 数字以 `dev/bench` 与审计输出为准；本文件只写判据，不写承诺值。
 
@@ -434,13 +602,22 @@ core/GUI 层需要两个很小的通用扩展，eikon 不把知识塞进 core：
    `eikonal-use: eikonal.eikon`。测试两种写法（短名/限定名），缺 provider 走占位。
 10. **API 层**：新增函数先标 experimental，不进 `eikonal.api` stable 15；
     是否升层另案。
+11. **书级数据库缺失/未加载**：citation 全部无法解析；numeric 无号。缓解：
+    `[key?]` 占位 + 报告 `:no-database`；加载 `.bib` 后重算索引；不崩、不删对象。
+12. **key 归一化/重复**：ebib 的 key 规则与页面字节要一致；重复 key 报告，不擅自
+    改 key；多库重 key 沿用 ebib 的“按加载顺序取第一个”。
+13. **编号随首次引用变化**：插入/删除前面的 citation 会让后面的号整体前移，和
+    LaTeX 一致；这是派生语义，不尝试稳定编号（需要稳定号的场景后续再谈）。
+14. **ebib 边界**：eikonal 不静态依赖 ebib；provider 未安装时 citation 仍按
+    author-year 显示，`reference` 到条目退化为按 key 显示，报告提示未加载。
 
 ## 9. 窗口与文件所有权
 
 - 文档：本文件、[../eikon-mode.md](../eikon-mode.md)、
   [../typesetting.md](../typesetting.md)、[../document-model.md](../document-model.md)、
   [../status.md](../status.md)、`eikonal.eikon/README.md`、
-  [README.md](README.md) 与 [../README.md](../README.md) 的登记段。
+  [README.md](README.md) 与 [../README.md](../README.md) 的登记段、
+  [CB1](CB1-ebib-citation-object.md) 的分工指针。
 - 代码（开窗时按片认领）：
   - `eikonal`：`code/document/`（identity 协议，新文件）、
     `code/typesetting/`（编号抽取、context/题注扩展）、
@@ -452,14 +629,20 @@ core/GUI 层需要两个很小的通用扩展，eikon 不把知识塞进 core：
   - `eikonal.math`：`formula.lisp`（label 归一化/identity 覆盖）、
     `formula-numbering.lisp`（文档说明，不改行为）；其余不动。
   - `eikonal.image`：v1 不动；`figure` 在 eikon 包实现。
-- 同一时间只开一个改 `.eikon` 页面 codec / 编号算法的窗口；X1 与 X4 不并行改
-  `export-latex.lisp`。每个窗口只 `git add` 自己改的文件，禁止 `git add -A`。
+  - `eikonal.ebib`（X4）：`page/render.lisp`（citation 箱子方法/`*citation-text-provider*`
+    挂钩）、`page/packages.lisp`（如导出 provider）、`tests/check-ebib-page.lisp`；
+    `ui/` 与条目编辑/打开不动（CB1 行为保持不变）。
+- 同一时间只开一个改 `.eikon` 页面 codec / 编号算法的窗口；X4（citation 投影）与
+  X5（对象投影）不并行改 `export-latex.lisp`。每个窗口只 `git add` 自己改的文件，
+  禁止 `git add -A`。
 
 ## 10. 明确不做 / 后续
 
-- 不做：`\label{}`/`\ref{}` 字符串、aux/LOF 文件、两遍编译依赖、编辑器浮动体、
-  全局 label 数据库、跨文件引用、node identity（段落/文本范围）、
-  引用题注/表格单元格、HTML 导出。
+- 不做：`\label{}`/`\ref{}`/`\cite{}` 字符串作为模型、aux/LOF/`.bbl` 文件、
+  两遍编译依赖、编辑器浮动体、全局 label 数据库、跨文件引用、node identity
+  （段落/文本范围）、引用题注/表格单元格、HTML 导出。
+- 文献不做：Markdown `[@key]`、bibtex/biber/.bst/CSL 排版、`\cite`/natbib 默认
+  导出、数字区间压缩（v1 逗号）、未引用条目默认进参考书目（`:all` 后置）。
 - 后续（另案）：公式内部 `(ref …)` 统一到文档索引（去掉替换式编号）；
   `%path` 子对象引用（公式子式、单元格）；相对引用（`上一图`/`下一式`，因为号是
   活的，可以解析）；`\ref` 导出模式作为可选项；`document-object-identity` 的
