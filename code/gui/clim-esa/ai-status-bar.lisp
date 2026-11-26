@@ -55,14 +55,18 @@
 那一档：文字墨迹 y 14–35，中心 24.5；行框中心 23）。图标按行框中线摆就会显得偏高
 （用户 2026-10-25 报「位置稍微高了一点」），所以往下补这一档。")
 
-(defstruct (ai-status-piece (:constructor make-ai-status-piece (text ink &key icon)))
+(defstruct (ai-status-piece (:constructor make-ai-status-piece
+                                 (text ink &key icon presentation)))
   "顶栏里的一项：文字、墨色，以及可选的行首图标。
 
 ICON 给 `:READ-ONLY' / `:WORKSPACE-WRITE' / `:DANGER-FULL-ACCESS' 时画 dsh web 对应的
 权限线稿（盾牌 + 里面那一笔）；NIL 就只画文字。"
   (text "" :read-only t)
   (ink eikonal.clim:+gray40+ :read-only t)
-  (icon nil :read-only t))
+  (icon nil :read-only t)
+  ;; When non-NIL, the text is recorded as this CLIM presentation type; the
+  ;; status bar uses it for the clickable persona label.
+  (presentation nil :read-only t))
 
 (defparameter +ai-status-text-style+
   (eikonal.clim:make-text-style :fix :roman (max 14 (round (* 22 *ui-scale*))))
@@ -270,11 +274,24 @@ ICON 给 `:READ-ONLY' / `:WORKSPACE-WRITE' / `:DANGER-FULL-ACCESS' 时画 dsh we
                 +ai-status-icon-size+ (ai-status-piece-ink piece)
                 (ai-status-piece-icon piece))
                (incf x (+ +ai-status-icon-size+ +ai-status-icon-gap+)))
-             (eikonal.clim:draw-text* pane (ai-status-piece-text piece) x y
-                                      :align-y :center
-                                      :ink (ai-status-piece-ink piece))
+             (ai-status-draw-piece-text pane piece x y)
              (incf x (ai-status-text-width pane
                                            (ai-status-piece-text piece))))))
+
+(defun ai-status-draw-piece-text (pane piece x y)
+  "Draw PIECE's text, recording it as a presentation when the piece asks for one."
+  (let ((presentation (ai-status-piece-presentation piece)))
+    (if (and presentation
+             (eikonal.clim:output-recording-stream-p pane)
+             (eikonal.clim:stream-recording-p pane))
+        (eikonal.clim:with-output-as-presentation
+            (pane (ai-status-piece-text piece) presentation :single-box t)
+          (eikonal.clim:draw-text* pane (ai-status-piece-text piece) x y
+                                   :align-y :center
+                                   :ink (ai-status-piece-ink piece)))
+        (eikonal.clim:draw-text* pane (ai-status-piece-text piece) x y
+                                 :align-y :center
+                                 :ink (ai-status-piece-ink piece)))))
 
 (defun ai-status-fit-right-pieces (pane left right width)
   "把右组 RIGHT 右对齐到 WIDTH，必要时从**末尾**丢项，给左组 LEFT 让位。
@@ -376,7 +393,8 @@ ICON 给 `:READ-ONLY' / `:WORKSPACE-WRITE' / `:DANGER-FULL-ACCESS' 时画 dsh we
          (left (when data
                  (let ((pieces (list (make-ai-status-piece
                                       (getf data :identity)
-                                      eikonal.clim:+gray20+))))
+                                      eikonal.clim:+gray20+
+                                      :presentation 'ai-status-identity))))
                    (unless editor-open
                      (push (make-ai-status-piece
                             (ai-status-mode-label (getf data :mode))
@@ -440,3 +458,61 @@ ICON 给 `:READ-ONLY' / `:WORKSPACE-WRITE' / `:DANGER-FULL-ACCESS' 时画 dsh we
 
 ;; 由 BUFFER-SWITCH 的 ENABLE-FRAME :after 统一调用：同一个特殊化上只能有一个
 ;; `:after` 方法，各模块各写一个会互相覆盖。
+
+;;; ---------------------------------------------------------------------------
+;;; 身份：顶栏可点击选取（用户 2026-11-27）
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 身份原来只是文字；用户要能直接点它选身份。菜单用 CLIM 的 MENU-CHOOSE，
+;;; 选完立刻落盘并刷新顶栏（下一回合生效，与 M-x chat-persona 同一条路径）。
+
+(eikonal.clim:define-presentation-type ai-status-identity () :inherit-from t)
+
+(defun ai-status-persona-menu-items ()
+  "身份菜单项：auto 加全部登记身份；value 是关键字（auto 用 :auto 哨兵）。"
+  (cons (list "auto（按页面）" :value :auto)
+        (loop for name in (rest (eikonal.chat:chat-persona-names))
+              for key = (eikonal.chat:chat-persona-from-name name)
+              when (eikonal.chat:chat-persona-p key)
+                collect (list (or (eikonal.chat:chat-persona-label key) name)
+                              :value key))))
+
+(defun ai-status-choose-persona (frame)
+  "Open the persona menu for FRAME's chat session and apply the choice."
+  (let* ((session (and (typep frame 'eikonal) (frame-chat-session frame))))
+    (cond
+      ((null session)
+       (mini:display-message "还没有对话：C-M-O 先打开一个目录或文件"))
+      (t
+       (let* ((current (eikonal.chat:chat-session-persona session))
+              (default (or current :auto))
+              (choice (eikonal.clim:menu-choose
+                       (ai-status-persona-menu-items)
+                       :associated-window (eikonal.clim:frame-top-level-sheet frame)
+                       :label "身份"
+                       :default-item default)))
+         (when choice
+           (let ((key (if (eq choice :auto) nil choice)))
+             (setf (eikonal.chat:chat-session-persona session) key)
+             (eikonal.chat:chat-store-note-change session)
+             (refresh-ai-status-bar frame)
+             (mini:display-message
+              "身份：~a（下一回合生效）"
+              (if key
+                  (eikonal.chat:chat-persona-label key)
+                  "auto（按页面）")))))))))
+
+(eikonal.editor.base:define-internal-command (com-ai-status-choose-persona
+                                              :name "Choose persona from the status bar"
+                                              :command-table global-table) ()
+  "Click handler for the identity label: choose the chat persona from a menu."
+  (ai-status-choose-persona eikonal.clim:*application-frame*))
+
+(eikonal.clim:define-presentation-to-command-translator
+    ai-status-identity->choose-persona
+    (ai-status-identity com-ai-status-choose-persona global-table
+     :gesture :select
+     :priority 1)
+    (object)
+  (declare (ignore object))
+  nil)

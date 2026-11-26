@@ -1,6 +1,6 @@
 # 聊天
 
-> 状态：current；最后核对：2026-11-22（身份 persona 可按会话选、按页面推；Esc 开/收聊天列闭环；`run.sh` 默认
+> 状态：current；最后核对：2026-11-27（身份 persona 可按会话选、按页面推，顶栏标签可点选；Esc 开/收聊天列闭环；`run.sh` 默认
 > `runtime-dev` 的动作空间口径；对话按工作区落盘、`C-x l`；UD1 聊天块节点对齐；
 > GUI 显示审查：surface 宽度跟随 chat 列、引用/水平线/表头块化）。
 
@@ -423,7 +423,8 @@ harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标 
   `eikonal.latex|pdf|math` → `math`；推不出用部署默认（当前 `Lisp master`）。
   身份是**闭集**，只换 `deployment:persona-prefix` 一段的文本（agent 作用域遮蔽，
   不改工具面/动作空间）；用户输入不会直接改写 persona（防提示注入）。状态栏显示
-  短标签（`Lisp master` / `writing` / `math` / …）。
+  短标签（`Lisp master` / `writing` / `math` / …）；**点顶栏的身份标签**会弹菜单
+  直接选取（与 `M-x chat-persona` 同一条落盘/生效路径，2026-11-27）。
 - 凭据：进程环境 \> `~/.dsh/.credentials.json` \> `<cwd>/.env` \> `~/.dsh/.env`；
   `~/.eikonal.d/config.lisp` 可以 `(setf (uiop:getenv "DEEPSEEK_API_KEY") "…")`。
 - `EIKONAL_CHAT_MODE=editor-read|editor-act|runtime-read|runtime-dev`：动作空间档，装树
