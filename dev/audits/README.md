@@ -67,8 +67,8 @@ sbcl --non-interactive --load dev/audits/check-block-fold.lisp
 sbcl --non-interactive --load dev/audits/check-chat-focus-keys.lisp
 ```
 
-- `check-eval-auto-approval`：`lisp-eval` / `eval-batch` 直接放行并记会话授权，
-  `lisp-compile` / `lisp-load-system` / `lisp-load-file` 仍然走审批。手动跑：
+- `check-eval-auto-approval`：`lisp-eval` / `eval-batch` / `lisp-load-system` /
+  `lisp-load-file` 直接放行并记会话授权，`lisp-compile` 仍走审批。手动跑：
 
 ```sh
 sbcl --non-interactive --load dev/audits/check-eval-auto-approval.lisp

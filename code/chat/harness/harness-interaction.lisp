@@ -87,8 +87,9 @@ EIKONAL_UI_ERROR，免得那个错误以别的形状逃出去（模型看不到�
 ;;;
 ;;; standard 树的 approval 服务在工具被判 `:ask' 时派发 `approval/request'（见 harness 的
 ;;; interaction/user-approval）。eikonal 以前**没挂过** answerer，于是这类调用一律以
-;;; :UNAVAILABLE 被拒：lisp-compile / lisp-eval / lisp-load-system 与
-;;; editor-call-command 的 revert-buffer 实际都用不了（文档却写着「逐次审批」）。
+;;; :UNAVAILABLE 被拒：lisp-compile / lisp-eval / lisp-load-system /
+;;; lisp-load-file 与 editor-call-command 的 revert-buffer 实际都用不了
+;;; （文档却写着「逐次审批」）。
 ;;;
 ;;; 这里把它接到同一块问答面板上：允许一次 / 拒绝；live 写多一个「本会话内允许」。
 ;;; 没有界面函数时交回 NEXT（服务自己给
@@ -154,10 +155,10 @@ HARNESS-LIVE-GRANT）。其他审批仍然只有「允许一次 / 拒绝」。"
 不知道 grant 的存在，下一次同会话的 live 写由 gate 直接放行（见 HARNESS-LIVE-GRANT）。"
   (let ((answerer chat:*user-question-answerer*))
     (cond
-      ;; Eval and lisp-load-system are deliberately exempt from the prompt
-      ;; (user 2026-11-24 / 2026-11-26): grant the agent so the gate lets the rest
-      ;; of this conversation through, and let the eval log record :SESSION rather
-      ;; than a prompt that never happened.
+      ;; Eval, lisp-load-system and lisp-load-file are deliberately exempt from
+      ;; the prompt (user 2026-11-24 / 2026-11-26): grant the agent so the gate
+      ;; lets the rest of this conversation through, and let the eval log record
+      ;; :SESSION rather than a prompt that never happened.
       ((auto-allowed-live-eval-tool-p (getf request :tool-name))
        (grant-live-write (getf request :agent))
        :allowed-once)

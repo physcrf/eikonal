@@ -6,7 +6,7 @@
   (list
 (%editor-tool
           "lisp-eval"
-          "Evaluate one form in this image (approval required; deployment gate ~
+          "Evaluate one form in this image (auto-approved; deployment gate ~
 EIKONAL_AGENT_RUNTIME_WRITE)."
           (list "form"
                 (list "type" "string" "required" t
@@ -37,7 +37,7 @@ EIKONAL_AGENT_RUNTIME_WRITE)."
 (eval-batch-tool)
 (%editor-tool
           "lisp-load-system"
-          "Load an ASDF system into this image (approval required; deployment gate)."
+          "Load an ASDF system into this image (auto-approved; deployment gate)."
           (list "system"
                 (list "type" "string" "required" t
                       "description" "ASDF system name."))
@@ -49,7 +49,7 @@ EIKONAL_AGENT_RUNTIME_WRITE)."
                                    (getf row :system) (getf row :version))))))
 (%editor-tool
           "lisp-load-file"
-          (format nil "Load one eikonal source file into this image (approval required; ~
+          (format nil "Load one eikonal source file into this image (auto-approved; ~
 deployment gate). Only .lisp files inside the eikonal checkout, and only when every ~
 top-level form is a definition (defun/defmethod/defmacro/defgeneric/defparameter/~
 defvar/defconstant/in-package/declaim). Files that touch classes, command tables or ~

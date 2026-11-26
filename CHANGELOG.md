@@ -18,6 +18,12 @@
   测试 `code/typesetting/test/snapshots.lisp`（`block-skips-collapse`、
   `code-block-has-no-leading`，另两条快照按新行距更新）。
 
+- **`lisp-load-file` 免审批（2026-11-26）**：无论 eikonal 在哪个工作区，agent 调
+  `lisp-load-file` 都不再弹审批：它和 `lisp-eval` / `eval-batch` / `lisp-load-system`
+  一样由 `*auto-allow-live-eval-p*` 直接放行，并给当前对话记 live 写授权；
+  `lisp-compile` 仍逐次审批。工具边界不变：只装 eikonal checkout 内、顶层全是定义
+  形式的 `.lisp`。审计 `dev/audits/check-eval-auto-approval.lisp`（14 项）。
+
 - **`lisp-load-system` 免审批（2026-11-26）**：无论 eikonal 在哪个工作区，agent 调
   `lisp-load-system` 都不再弹审批：它和 `lisp-eval` / `eval-batch` 一样由
   `*auto-allow-live-eval-p*` 直接放行，并给当前对话记 live 写授权；

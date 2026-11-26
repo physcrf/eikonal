@@ -28,11 +28,11 @@ caller acts on."
              out))))
 
 (defun eval-batch-tool ()
-  "The EVAL-BATCH tool definition: one approval, 1-20 forms, per-form results."
+  "The EVAL-BATCH tool definition: auto-approved, 1-20 forms, per-form results."
   (%editor-tool
    "eval-batch"
-   (format nil "Evaluate 1-20 forms in this image, in order, under one ~
-approval. Returns the overall status and one trimmed result per form ~
+   (format nil "Evaluate 1-20 forms in this image, in order, auto-approved. ~
+Returns the overall status and one trimmed result per form ~
 (form/status/printed/condition/restarts). Only enabled when the deployment ~
 sets EIKONAL_AGENT_RUNTIME_WRITE.")
    (list "forms"
