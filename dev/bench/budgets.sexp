@@ -45,17 +45,17 @@
     :note "1MB 单行：make-text-document + plain-text + node-count + typeset（宽 800）")
    ;; EL1 P0：dev/bench/eikon-large.lisp 的手动基线（不进 quick/full 门禁）。
    (:id :eikon-large-4m-single-load
-    :baseline-ms 118 :limit-ms 2000
-    :baseline-mb 200 :limit-mb 400
-    :note "4MiB 单段 .eikon：tree-document-load 后 RSS；save 154ms、typeset 875ms 另记（2026-11-26 P2 摘要后复测）")
+    :baseline-ms 129 :limit-ms 2000
+    :baseline-mb 199 :limit-mb 400
+    :note "4MiB 单段 .eikon：load 后 RSS；save 157ms、typeset 875ms 另记（P2 流式写后复测）")
    (:id :eikon-large-4m-paragraphs-load
-    :baseline-ms 177 :limit-ms 2000
-    :baseline-mb 321 :limit-mb 700
-    :note "4.26MiB / 1.9 万段：载入（保存 206ms；P2 摘要后复测）")
+    :baseline-ms 176 :limit-ms 2000
+    :baseline-mb 304 :limit-mb 700
+    :note "4.26MiB / 1.9 万段：载入（保存 80ms；P2 流式写后复测）")
    (:id :eikon-large-10m-single-load
-    :baseline-ms 251 :limit-ms 3000
-    :baseline-mb 423 :limit-mb 800
-    :note "10MiB 单段：载入（保存 328ms；P2 摘要后复测；排版未测，P1 视口）")
+    :baseline-ms 244 :limit-ms 3000
+    :baseline-mb 370 :limit-mb 800
+    :note "10MiB 单段：载入（保存 312ms；P2 流式写后复测；排版未测，P1 视口）")
    (:id :eikon-large-guard-20m
     :baseline-ms 1 :limit-ms 100
     :baseline-mb 405 :limit-mb 800

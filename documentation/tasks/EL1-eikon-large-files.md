@@ -69,17 +69,17 @@
 
 | 场景 | 载入 | `modified-p` | 保存 | 纯文本搜索 | 首次排版 | RSS |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| 4MiB · 单段 | 399ms → **118ms** | <0.001ms | 271ms → **154ms** | 17ms → 8ms | 875ms | 314MB → 200MB |
-| 4.26MiB · 1.9 万段 | 183ms → 177ms | <0.001ms | 201ms → 206ms | 30ms → 32ms | 未测（P1 视口） | 345MB → 321MB |
-| 10MiB · 单段 | 809ms → **251ms** | <0.001ms | 579ms → **328ms** | 45ms → 41ms | 未测（P1 视口） | 405MB → 423MB |
+| 4MiB · 单段 | 399ms → **129ms** | <0.001ms | 271ms → **157ms** | 17ms → 11ms | 875ms | 314MB → 199MB |
+| 4.26MiB · 1.9 万段 | 183ms → **176ms** | <0.001ms | 201ms → **80ms** | 30ms → 33ms | 未测（P1 视口） | 345MB → 304MB |
+| 10MiB · 单段 | 809ms → **244ms** | <0.001ms | 579ms → **312ms** | 45ms → 16ms | 未测（P1 视口） | 405MB → 370MB |
 | 20MiB+ · 单段 | 守卫拒绝 0ms | — | — | — | — | 405MB |
 | 50MiB+ · 单段 | 守卫拒绝 0ms | — | — | — | — | 405MB |
 
 - 20/50MiB 现在**不解析**：BK1 P0 的 20MiB 守卫在读取前拒绝，主窗格转只读预览；
   进程存活。20MB 可编辑要等 P1 的行索引/惰性盒。
-- 箭头右边是 P2「saved-form 摘要」落地后的复测：保存不再构造整份页面形式，10MiB
-  单段载入 809→251ms、保存 579→328ms；载入时建纯文本索引/摘要的代价在小页上
-  互有胜负（4.26MiB 多段 save 201→206ms）。数字是单次探针，按预算口径应看量级。
+- 箭头右边是 P2「saved-form 摘要 + 流式写」后的复测：10MiB 单段载入
+  809→244ms、保存 579→312ms；4.26MiB/1.9 万段的保存 201→**80ms**（逐元素写，
+  `*PRINT-PRETTY* NIL`；整份 pretty 曾 264ms）。数字是单次探针，按预算口径看量级。
 - 4MiB 单段首次排版 875ms 比 2026-11-26 的 520ms 慢（机器/页面形状不同）；P1 的
   目标是 4MiB 不回归 >20%，不是回到 520ms。
 - 探针不量滚动（要真实 surface）；滚动/首屏归 P1 的 GUI 基准。
@@ -301,11 +301,10 @@ P1 第一片先量「纯断行 20MB」并决定整篇断还是视口断。
 
 ### P2 · 增量编辑与流式保存
 
-状态：**部分（2026-11-26 第一片）**：`saved-form` 摘要已落地（保存不再构造整份
-页面形式，保存/载入时间与常驻内存下降，见 §1.1）；增量重排（脏块只重排受累段）
-与流式写仍未做，前者依赖 P1 的行索引/惰性盒。流式写试过「逐元素 write」：4.26MiB/
-1.9 万段的保存从 206ms 涨到 **6571ms**（每个元素单独过 pretty printer），已回退，
-等 P1 的窗口化/惰性盒一起做（见 eikonal.eikon `a440a7f` 的注释）。
+状态：**部分（2026-11-26，摘要 + 流式写）**：`saved-form` 摘要与**流式页面写**
+都已落地——保存逐元素写、每行一个元素，不构造整份 form（4.26MiB/1.9 万段保存
+201→80ms，RSS 321→304MB）；早期逐元素 + pretty printer 曾 6.5s，关掉 pretty 后
+解决。增量重排（脏块只重排受累段）仍未做，依赖 P1 的行索引/惰性盒。
 
 范围：脏块 → 只重排受影响段；undo/redo 后只重排受影响块（不引入按块分栈）；
 流式写；`saved-form` 摘要；`modified-p` 走脏集合；autosave 快照在 20MB 上可用；
@@ -437,8 +436,12 @@ BK1 P6 的交接句、预算文件、用户可见的提示文案；full 门禁�
 `eikonal.eikon make test` 6/6；`./dev/check-all.sh --quick` `CHECK-ALL-OK`；
 `check-eikon-scale` 25/25；`check-source-pager` 12/12。
 
-**P2 第一片（2026-11-26，部分）**
+**P2 第一片（2026-11-26，部分：摘要 + 流式写）**
 
+- 流式写：`WRITE-EIKON-DOCUMENT-TO-STREAM` 逐元素写、每行一个，不构造整份
+  `(DOCUMENT …)` form；`*PRINT-PRETTY* NIL`。4.26MiB/1.9 万段保存 206→80ms，
+  RSS 321→304MB；10MiB 单段保存 328→312ms、RSS 423→370MB。页面仍按 v1 读回，
+  eikon format/include/book/style/mode/page-package/surface 全绿。
 - `TREE-DOCUMENT-NOTE-SAVED` 改为存摘要（`:nodes` / `:characters` / `:revision`），
   不再在保存时调用 `TREE-DOCUMENT-COMPARABLE-FORM`；`TREE-DOCUMENT-SAVED-FORM`
   保留为兼容入口但恒为 NIL，需要深比较的审计直接调 comparable-form。
@@ -447,7 +450,7 @@ BK1 P6 的交接句、预算文件、用户可见的提示文案；full 门禁�
   271→154ms。4.26MiB 多段的保存 201→206ms（建索引与省下 form 大致抵消）。
 - 审计 `check-document-text-index` 增到 20 项：保存后 `saved-form` 为 NIL、摘要
   的节点数/字符数/ revision 与文档一致。
-- 未做：脏块增量重排、流式写（都要先有 P1 的行索引/惰性盒）。
+- 未做：脏块增量重排（依赖 P1 的行索引/惰性盒）。
 
 **P3 第一片（2026-11-26，部分）**
 
