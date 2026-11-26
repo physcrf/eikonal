@@ -205,6 +205,12 @@ AI 工具或别的编辑器改了盘上的文件时，这里为真；保存前�
     (when (and filepath (base:directory-pathname-p filepath))
       (mini:display-message "这是一个目录标签页（AI 的锚点），没有内容可存。")
       (return-from save-buffer-file nil)))
+  ;; 只读缓冲区（超大页/坏页的源码分页、只读页）不能把当前显示的一段写回原文件。
+  (when (base:buffer-read-only-p buffer)
+    (mini:display-message "缓冲区是只读的，不能保存：~a"
+                          (or (with-noted-errors () (buffer-filepath buffer))
+                              (utils:name buffer)))
+    (return-from save-buffer-file nil))
   (let ((path (buffer-file buffer)))
     (if path
         (progn

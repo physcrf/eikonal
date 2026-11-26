@@ -203,8 +203,9 @@ display 公式独占一行并居中，离开后按 Enter 新建的行回到左�
   `DOCUMENT-TOO-LARGE`；主 surface 转成只读源码**预览**（前 16K 字符）并提示原因。
   不让整份 20MB 进 document surface：那样排版器会 `Heap exhausted`（2026-11-26 实测）。
   完整源码的窗口化查看（不是预览）归 EL1 P1；`M-x open-raw-source` 默认也只读 2M 字符。
-  EL1 P4 的当前决定：**50MB 只读**（不做懒脊），50MB 页同样走预览（实测 29ms）；完整
-  只读源码视图要等 P1 的窗口化能力。
+  EL1 P4 的当前决定：**50MB 只读**（不做懒脊），50MB 页打开实测 28ms；只读视图走
+  源码分页（`M-x source-pager-next-page`/`-previous-page`/`-goto-percent`，64K 一页，
+  可读完整个文件，缓冲区只读不可保存）；连续滚动/行号/搜索仍等 P1 的窗口化视图。
 - **元素数守卫**（EL1 §3.1 第二道）：文件字节在可编辑档内，但载入后顶层元素 >20 万或
   节点总数 >40 万时发 `DOCUMENT-TOO-COMPLEX`，同样转只读预览。阈值是
   `*DOCUMENT-MAX-TOP-LEVEL-ELEMENTS*` / `*DOCUMENT-MAX-NODES*`。

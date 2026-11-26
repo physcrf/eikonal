@@ -3,7 +3,7 @@
 ;;;   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load check-eikon-scale.lisp
 ;;;
 ;;; 需要 frame（尺寸守卫的只读源码打开与载入去重都发生在主 surface 上），所以不在
-;;; quick 门禁里；周检/发版前手动跑。20/50MB 页面各写一次临时文件，测完删掉。
+;;; quick 门禁里；周检/发版前手动跑。20/50MB 页面各写一次临时文件，测完删掉；50MB 还验只读分页。
 (cl:in-package #:cl-user)
 
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
@@ -177,7 +177,16 @@
                   (string= (namestring (eikonal.base:buffer-filepath document))
                            (namestring path)))))
     (check "50MB 页只读打开 <150ms" (< elapsed 150.0)
-           (format nil "~,1fms" elapsed)))
+           (format nil "~,1fms" elapsed))
+    (let* ((session (eikonal.editor.base::frame-main-surface-session *frame*))
+           (buffer (and session (eikonal.editor.api:session-document session)))
+           (count (eikonal.editor.base::source-pager-load-page buffer 65536)))
+      (check "50MB 分页能看下一段（64K）"
+             (and (= count 65536)
+                  (eikonal.base:buffer-read-only-p buffer)))
+      (check "50MB 分页仍指向原文件"
+             (string= (namestring (eikonal.base:buffer-filepath buffer))
+                      (namestring path)))))
 
   ;; 同路径再开一次：不重读，session 与 revision 都不变。
   (let* ((path (write-small-page (probe-path "dedupe.eikon") "dedupe body"))

@@ -286,6 +286,7 @@
                ;; 它问路径用的是 chat.lisp 里的 READ-MINIBUFFER-LINE。
                (:file "files")
                (:file "files-open")
+               (:file "source-pager")
                (:file "files-commands")
                ;; kill-ring 查看器：C-c C-y 把环里的片段按 document 画出来，来源行
                ;; 带缓冲区/模式/位置链接，点一下跳回去。接在 files 之后：它要用

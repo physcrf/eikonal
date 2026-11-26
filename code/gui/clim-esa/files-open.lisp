@@ -126,6 +126,78 @@ MAKE-FILE-BUFFER，正文是真读进来的。"
                 do (write-string chunk out :end n))
           (values (get-output-stream-string out) nil)))))
 
+;;; EL1 P4：大文件只读分页。OPEN-RAW-SOURCE 的预览只是第 0 页；state 记在
+;;; buffer 上（EQ 哈希），翻页用同一块只读缓冲区替换正文，永远不建 document。
+(defparameter *source-pager-page-size* 65536
+  "分页查看时每页最多字符数（预览页仍由 MAX-CHARACTERS 决定）。")
+
+(defvar *source-pager-states* (make-hash-table :test #'eq))
+
+(defun source-pager-state (buffer)
+  (gethash buffer *source-pager-states*))
+
+(defun (setf source-pager-state) (value buffer)
+  (setf (gethash buffer *source-pager-states*) value))
+
+(defun read-source-window (path offset limit)
+  "从 PATH 的字符偏移 OFFSET 起读最多 LIMIT 个字符；返回 (values 文本 字符数)。"
+  (with-open-file (in path :direction :input :external-format :utf-8)
+    (let ((chunk (make-string 65536))
+          (remaining (max 0 offset)))
+      ;; 跳过 OFFSET 个字符：大文件页数很少，O(offset) 的扫描换来不猜 UTF-8 字节边界。
+      (loop while (plusp remaining)
+            for n = (read-sequence chunk in :end (min (length chunk) remaining))
+            while (plusp n)
+            do (decf remaining n))
+      (let ((text (make-string (max 0 limit)))
+            (count 0))
+        (loop for n = (read-sequence text in :start count)
+              while (plusp n)
+              do (incf count n)
+                 (when (>= count (length text)) (return)))
+        (values (subseq text 0 count) count)))))
+
+(defun source-pager-total-characters (state)
+  "整个文件的字符数（首次调用扫描；结果缓存在 STATE 指到的 plist 之外由调用方保存）。"
+  (or (getf state :total)
+      (with-open-file (in (getf state :path) :direction :input
+                                                :external-format :utf-8)
+        (let ((chunk (make-string 65536))
+              (total 0))
+          (loop for n = (read-sequence chunk in)
+                while (plusp n)
+                do (incf total n))
+          total))))
+
+(defun source-pager-load-page (buffer start)
+  "把 BUFFER 换成从字符偏移 START 开始的一页；返回实际读到的字符数。"
+  (let* ((state (source-pager-state buffer))
+         (path (getf state :path))
+         (size (getf state :size)))
+    (unless state
+      (error "缓冲区 ~a 不是源码分页缓冲区。" (utils:name buffer)))
+    (multiple-value-bind (text count)
+        (read-source-window path start size)
+      (let ((read-only (base:buffer-read-only-p buffer)))
+        (unwind-protect
+             (progn
+               (setf (base:buffer-read-only-p buffer) nil)
+               (erase-buffer-document buffer)
+               (call-with-buffer-read-edits
+                buffer
+                (lambda ()
+                  (with-input-from-string (in text)
+                    (base:fill-buffer-from-stream (edit:point buffer) in))))
+               (edit:move-cursor-to-line (edit:point buffer) 0 0))
+          (setf (base:buffer-read-only-p buffer) read-only)))
+      (setf (source-pager-state buffer)
+            (list :path path
+                  :offset (+ start count)
+                  :size size
+                  :total (getf state :total)))
+      (base:note-buffer-saved buffer)
+      count)))
+
 (defun open-raw-source (path &key (max-characters *raw-source-max-characters*) note)
   "坏页面/超大页面的逃生口：把 PATH 当纯文本只读打开。
 
@@ -154,11 +226,16 @@ MAX-CHARACTERS 限制读入字符数（NIL 整份）；NOTE 是给用户的附�
                        (setf (base:buffer-read-only-p buffer) t)
                        buffer))))
     (when buffer
+      (setf (source-pager-state buffer)
+            (list :path path
+                  :offset (length (base:buffer-text buffer))
+                  :size *source-pager-page-size*
+                  :total (and truncated-p nil)))
       (show-buffer buffer)
       (mini:display-message
-       "以纯文本只读打开 ~a~@[（~a）~]~@[；只显示前 ~d 字符~]"
+       "以纯文本只读打开 ~a~@[（~a）~]~@[；只显示前 ~d 字符~]~@[；M-x source-pager-next-page 看下一段~]"
        (file-namestring path) note
-       (and truncated-p max-characters)))
+       (and truncated-p max-characters) truncated-p))
     object))
 
 (defun open-source-text-file (path format frame)
