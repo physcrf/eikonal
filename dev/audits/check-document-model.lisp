@@ -1375,6 +1375,13 @@
   (check "缓冲区清空本来就空的 annotation 不产生历史"
          (not (eikonal.document:document-undoable-p buffer))))
 
+;;; 页面身份符号必须是 DOCUMENT 的同一个 generic，不能在 BASE 里另立空符号。
+(check "EIKONAL.BASE:DOCUMENT-PATHNAME 与 EIKONAL.DOCUMENT 是同一符号"
+       (eq (find-symbol "DOCUMENT-PATHNAME" :eikonal.base)
+           (find-symbol "DOCUMENT-PATHNAME" :eikonal.document)))
+(check "EIKONAL.BASE:DOCUMENT-PATHNAME 有定义"
+       (fboundp (find-symbol "DOCUMENT-PATHNAME" :eikonal.base)))
+
 ;;; ---------------------------------------------------------------------------
 ;;; 汇总
 ;;; ---------------------------------------------------------------------------

@@ -97,6 +97,12 @@
                 #:too-many-placeholders-count
 )
 
+  ;; 页面身份：把 DOCUMENT 的 generic 直接 re-export，而不是在 BASE 里另立
+  ;; 一个同名的空符号（2026-11-26 启动报 EIKONAL.BASE:DOCUMENT-PATHNAME
+  ;; undefined）。
+  (:import-from #:eikonal.document
+                #:document-pathname)
+
   (:import-from #:eikonal.file-io
                 #:+document-file-type+
                 #:+document-format-version+
