@@ -95,7 +95,9 @@ have it do not need to build a node."
 uses link blue."
   (or (getf attributes :ink)
       (eikonal.editor.base:render-context-ink context)
-      (and (getf attributes :link) eikonal.clim:+blue+)))
+      (and (getf attributes :link)
+           (or (with-noted-errors () (theme:face-ink :link :foreground nil))
+               eikonal.clim:+blue+))))
 
 (defgeneric content-text-style (node context stream)
   (:documentation

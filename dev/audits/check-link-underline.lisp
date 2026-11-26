@@ -21,6 +21,12 @@
        (null (eikonal.editor.base::text-attributes-underline-p '(:underline nil)))
        nil)
 
+(check "text-run 链接的墨色走 link face"
+       (eikonal.editor.base::theme-color-equal-p
+        (eikonal.editor.base::text-attributes-ink '(:link "https://x") (eikonal.editor.base::make-render-context))
+        (eikonal.theme:face-ink :link :foreground nil))
+       nil)
+
 (report-audit :label "链接下划线")
 (unless (eq :ok (report-audit :label "链接下划线"))
   (uiop:quit 1))

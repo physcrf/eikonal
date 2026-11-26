@@ -100,9 +100,9 @@
 - [status.md](status.md) 的能力矩阵说链接“显示、指认、复制粘贴都通”——这句仍然
   成立，但“打开”不在其中；本文落地时已在 §3.1 补了一条链接缺口，后续以 status
   为准。
-- [theme.md](theme.md) 说链接已接线到 face：`link-object` 与帮助链接的**前景色**已经
-  读 `:link` face；**下划线**仍是 `draw-line*` 硬画，text-run 的 `:link` 仍回落
-  `+blue+`，这一层还没收口。
+- [theme.md](theme.md) 说链接已接线到 face：`link-object`、帮助链接与 text-run 的
+  `:link` 都读 `link` face（无 face 时回落 `+blue+`），下划线由 `render-text` 的
+  `:underline` 画；这一层已收口。
 
 ## 2. 边界与非目标
 

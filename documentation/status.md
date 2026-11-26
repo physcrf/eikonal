@@ -374,8 +374,8 @@ make workspace                          # 另跑 harness 全量伞（跨仓集�
   气泡、代码块、折叠灰、M-x 浮层、顶栏次要文字、代码卡标题/边框、表格表头/外框与
   输入框边框、mode line、isearch 命中、聊天报错；`eikonal.link` 的 `link-object`、
   renderer 的 `:link` run 与帮助链接都走 `link` face（见
-  [link-system.md](link-system.md)）；warning 等仍有少量绘制点未接 face，见
-  [theme.md](theme.md) §5.3。
+  [link-system.md](link-system.md)）；warning 已接聊天打断，少数其他绘制点仍可继续
+  改成查 face，见 [theme.md](theme.md) §5.3。
 
 ### 3.4 其他
 
