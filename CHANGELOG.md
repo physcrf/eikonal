@@ -5,6 +5,19 @@
 
 ## 未发布
 
+- **页面排版的垂直节奏（2026-11-26）**：document 页以前只有一个「display 公式居中」
+  的默认段落样式，其余段落全返回 NIL，于是每块都紧贴上一块，正文、公式、标题挤成
+  一片。现在按 LaTeX article 10pt 与 TeXmacs 的默认排版给了一套比例：
+  段内行距 0.2 × 行高（`*LINE-LEADING-RATIO*`，TeXmacs `par-line-sep = 0.2fn`、
+  LaTeX `\baselineskip = 1.2 × 字号`）、正文段间距 0.5 × 字号、display 公式上下
+  1.0 × 字号（`\abovedisplayskip = 10pt @ 10pt`）、标题按 `\section`/`\subsection`/
+  `\subsubsection` 的 ex 值折算（`+DOCUMENT-HEADING-SPACE-RATIOS+`）。段前与上一段
+  的段后**合并取大者**（`\addvspace`/CSS margin 塌缩），不叠加。代码块自己指定
+  `:line-height` 的行不加行距。行间的行距在命中测试里算下面那一行
+  （`layout-line-at-y`），点在行间不会没反应。见 `documentation/typesetting.md` §3b；
+  测试 `code/typesetting/test/snapshots.lisp`（`block-skips-collapse`、
+  `code-block-has-no-leading`，另两条快照按新行距更新）。
+
 - **`lisp-load-system` 免审批（2026-11-26）**：无论 eikonal 在哪个工作区，agent 调
   `lisp-load-system` 都不再弹审批：它和 `lisp-eval` / `eval-batch` 一样由
   `*auto-allow-live-eval-p*` 直接放行，并给当前对话记 live 写授权；
@@ -18,6 +31,35 @@
   tree 页面只写文档位置（`[index, offset]`），不写文本行号；路径来自
   `EDITOR-PAGE-DESCRIPTION`，所以 `.md` / `.eikon` 页面也能引用。
   审计：`dev/audits/check-chat-reference.lisp`（11 项）。
+
+- **C-g 取消选区（2026-11-26）**：`cancel-selection`（abort 钩子）以前只清聊天面板的
+  选区、再对 `current-buffer` 做 `edit:deactivate-mark`；`.eikon`/`.md` 页面没有 buffer，
+  Shift+方向键选完按 C-g 等于什么都没做。现在按窗格清：`%FRAME-DOCUMENT-PANES` 里
+  每块有 mark 或 selection 的 document surface 都调 `document-surface-clear-mark`
+  并重画那块窗格（光标不动）。焦点在聊天框时也清得掉页面里的选区。
+
+- **改完文档就重画显示它的窗格（2026-11-26）**：新增
+  `DOCUMENT-VIEW-PANES` / `REFRESH-DOCUMENT-PANES`（`code/gui/clim-esa/base/document.lisp`）：
+  按**内容**找窗格（`EDITOR-WINDOW`、主编区、分窗、`FRAME-PANES`），不再只刷
+  「当前窗格」—— 焦点在聊天框时，当前窗格是聊天，页面那块根本不在
+  `FRAME-CURRENT-PANES` 里，于是模型改完要用户点一下才看到结果（2026-11-26 用户报告）。
+  `com-editor-apply-edit` 提交后调用它，工具编辑（`editor-edit`）也立刻重画。
+  两个符号在 `eikonal.editor.base` 与 `eikonal.editor.api` 里导出。
+
+- **`~/.quicklisp/local-projects` 与 fasl 缓存永远是工作区（2026-11-26）**：工作区规则落在
+  `+STANDING-WRITE-ROOTS+` / `STANDING-WRITE-ROOTS`（`code/chat/harness/harness-backend.lisp`）：
+  默认是 `~/.quicklisp/local-projects` 和 SBCL/ASDF 的 fasl 缓存（`uiop:xdg-cache-home`
+  下的 `common-lisp/`）。不管页面在哪个目录打开，`harness.driver.config` 都会把它们并进
+  驱动配置的 `:EXTRA-ROOTS`，标准档再交给 `sandbox-policy`，于是 `workspace-write`
+  除工作区 root 之外也允许写这里 —— agent 改自己正在用的编辑器（写源码、编译、跑审计）
+  不必每改一个文件过一次审批。
+  工作区就是常驻根本身（或常驻根在工作区里面）时不重复给，但工作区只是常驻根的子目录时
+  仍然给父目录（Quicklisp 要写 `local-projects/system-index.txt`）；fasl 缓存也照给，
+  否则从论文目录编译 `eikonal.*` 会卡在写缓存上。调用方显式给了 `:EXTRA-ROOTS` 就按调用方
+  的来；`EIKONAL_EXTRA_WRITE_ROOTS`（冒号分隔）替换默认值。harness 侧新增
+  `sandbox-policy` 的 `:EXTRA-ROOTS` 成员（fs fence 走 `WRITABLE-ROOTS`，bwrap 逐个
+  `--bind`，策略文本也会把它写出来），不配它的部署解析结果与以前逐字相同。
+  审计：`dev/audits/check-workspace-rule.lisp`（9 项）。
 
 - **实时思考改到独立小窗格，流式期间不再整篇重排**（2026-11-26，用户：「eikonal 在思考
   的时候，其他所有操作都会变卡顿。能否让思考过程的处理新开进程处理？」）：卡的不是
@@ -33,6 +75,13 @@
   「60ms / 忙碌 250ms / 编辑区 1s」的限流保留，先让光标与打字走。
   已知变化：流式期间看到的是四行滚动窗口（不再是可 Tab 展开的那一条「思考」摘要）；
   一步落盘后小窗格收起，正式消息照旧进转录区、可展开。
+
+- **页面上 display 公式带编号（2026-11-26）**：`typeset-document` 新增
+  `:EQUATION-NUMBERS`。打开后每条顶层 display 公式按文档顺序得到 `(1)`、`(2)`……，
+  号排在正文右边缘、与公式同基线，公式仍按整幅宽度居中；号是排版产物（和节号一样），
+  不写进 document，插入/删除公式会自动重排。页面视图（`document-surface-layout`）
+  打开它，聊天投影不打开。号盒的 `box-source` 是 `:EQUATION-NUMBER`，居中/两端对齐
+  的位移会跳过它。审计：`dev/audits/check-equation-numbers.lisp`（6 项）。
 
 - **公式编辑引擎迁移到语义节点（MC1c，2026-11-25）**：输入引擎、结构命令、
   presentation、光标/子盒几何全部读写 `formula-tree` 节点，`formula-expression`

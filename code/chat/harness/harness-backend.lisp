@@ -310,12 +310,93 @@ CHAT-BACKEND-CLOSE）。拆解失败只吞掉 —— 关一条会话不该把界
 ;;; 装树/拆树按 PROFILE 分派；「一次回合」那几个符号（CREATE-AGENT、RUN-TURN、
 ;;; TURN-TRANSCRIPT）不在这里分派 —— 它们始终是 minimal driver 的（见文件头）。
 
+(defparameter +standing-write-roots+
+  (list "~/.quicklisp/local-projects"
+        ;; 默认 SBCL/ASDF fasl 缓存；尊重 XDG_CACHE_HOME。
+        (namestring (merge-pathnames "common-lisp/"
+                                     (uiop:xdg-cache-home))))
+  "无论页面开在哪个目录都算工作区的目录（工作区规则）。
+
+页面开在论文目录、笔记目录还是别的什么地方，`~/.quicklisp/local-projects' 都
+**始终**是工作区：那里放着 eikonal 本体，agent 要改自己正在用的编辑器（写源码、
+编译、跑审计），不该每改一个文件就过一次审批，也不该在别的目录打开时突然写不了。
+`~/.cache/common-lisp' 是 SBCL/ASDF 的默认 fasl 缓存：从任何工作区编译 eikonal 的
+依赖（eikonal.math、eikonal.ebib……）都会往这里写，不给它同样会一次次要提权。
+目录在启动时展开，路径不存在就跳过（解析不到的策略根本来也批不了任何写）。
+
+环境变量 `EIKONAL_EXTRA_WRITE_ROOTS`（冒号分隔）给了就以它为准，替换这份默认值 ——
+换一台机器、换一个 checkout 位置不用改代码。")
+
+(defun %strip-directory-separator (name)
+  "NAME 去掉结尾的分隔符（根目录 `/` 自己除外）。"
+  (if (and (> (length name) 1)
+           (char= #\/ (char name (1- (length name)))))
+      (subseq name 0 (1- (length name)))
+      name))
+
+(defun %expand-home-directory (root)
+  "ROOT 里的开头 `~/' 展开成主目录；别的拼写原样返回。"
+  (if (and (> (length root) 1) (char= #\~ (char root 0)) (char= #\/ (char root 1)))
+      (namestring (merge-pathnames (subseq root 2) (user-homedir-pathname)))
+      root))
+
+(defun standing-write-roots ()
+  "工作区规则展开后的绝对目录表（已规范化、去掉不存在的）。
+
+见 +STANDING-WRITE-ROOTS+。返回的是 `uiop:native-namestring' 的拼写、无结尾分隔符，
+和沙箱策略里 `:EXTRA-ROOTS' 的取值形状一致。"
+  (let* ((stated (uiop:getenv "EIKONAL_EXTRA_WRITE_ROOTS"))
+         (roots (if (and stated (plusp (length stated)))
+                    (uiop:split-string stated :separator '(#\:))
+                    +standing-write-roots+)))
+    (loop for root in roots
+          for truename = (ignore-errors
+                           (probe-file (%expand-home-directory root)))
+          when truename
+            collect (%strip-directory-separator
+                     (uiop:native-namestring truename)))))
+
+(defun %path-inside-p (path root)
+  "PATH 是不是 ROOT 里面的子路径（ROOT 本身不算）。按目录边界比较，不做字符串前缀。"
+  (and (stringp path)
+       (stringp root)
+       (> (length path) (length root))
+       (uiop:string-prefix-p root path)
+       (char= #\/ (char path (length root)))))
+
+(defun %workspace-extra-write-roots (options)
+  "OPTIONS 这次部署要用的额外可写根，或 NIL。
+
+调用方显式给了 `:EXTRA-ROOTS'（配置覆盖里或 options 里）就不加默认值；否则用
+工作区规则。只有常驻根本身就是工作区、或常驻根在工作区里面时才算重复（工作区
+已经有写权限）；工作区只是常驻根的子目录时**仍然要给常驻根** —— 例如页面开在
+`local-projects/eikonal`，Quicklisp 仍要写父目录的 `system-index.txt`。
+"
+  (let* ((overrides (getf options :config-overrides))
+         (stated (or (getf overrides :extra-roots) (getf options :extra-roots)))
+         (workspace (getf options :workspace)))
+    (if stated
+        stated
+        (let ((workspace (and workspace
+                              (ignore-errors
+                                (%strip-directory-separator
+                                 (uiop:native-namestring
+                                  (probe-file (pathname workspace))))))))
+          (remove-if (lambda (root)
+                       (and workspace
+                            (or (string= root workspace)
+                                (%path-inside-p root workspace))))
+                     (standing-write-roots))))))
+
 (defun harness.driver.config (profile options)
   "按 PROFILE 解出驱动配置。两边的 RESOLVE-CONFIG 都收 :WORKSPACE 与 :CONFIG-OVERRIDES。
 
 eikonal 的默认人设（+EIKONAL-PERSONA-PREFIX+）在这里并进 CONFIG-OVERRIDES：
 标准档用 `:PERSONA-PREFIX'，极简档用 `:SYSTEM-PROMPT'。调用方显式给了其中任何一个
-就保留调用方的值，不覆盖。"
+就保留调用方的值，不覆盖。
+
+工作区规则（+STANDING-WRITE-ROOTS+）也在这里并进 `:EXTRA-ROOTS'：标准档把它交给
+sandbox-policy，`workspace-write' 于是除页面所在目录外还允许写这些常驻目录。"
   (let* ((options (copy-list options))
          (overrides (copy-list (getf options :config-overrides))))
     (unless (getf overrides :persona-prefix)
@@ -323,6 +404,10 @@ eikonal 的默认人设（+EIKONAL-PERSONA-PREFIX+）在这里并进 CONFIG-OVER
     (unless (getf overrides :system-prompt)
       (setf (getf overrides :system-prompt) +eikonal-persona-prefix+))
     (setf (getf options :config-overrides) overrides)
+    (let ((extra (and (eq profile :standard)
+                      (%workspace-extra-write-roots options))))
+      (when extra
+        (setf (getf options :extra-roots) extra)))
     (ecase profile
       (:minimal (eikonal.harness.boot.minimal:resolve-config options))
       (:standard (eikonal.harness.boot.standard-driver:resolve-config options)))))
