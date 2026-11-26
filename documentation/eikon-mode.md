@@ -222,14 +222,32 @@ display 公式独占一行并居中，离开后按 Enter 新建的行回到左�
 | 5MB autosave 快照 | 写入/读回一致 |
 | 同路径再打开 | 同一 session，revision 不变，改动还在 |
 
-## 8. 验证
+## 8. Style 与页头字段（BK1 P1）
+
+- 页头 `;;; eikonal-style: <名>` 声明 style；旧页没有该字段按 `generic` 解释。
+  声明了但系统没加载的 style：**只读打开**并提示，页头原文保留；`M-x eikon-load-style`
+  按 `eikonal.eikon.<name>` 加载后重开（有未保存改动时不自动重开）。
+- style 是数据，不执行页面代码：核心 `eikonal.eikon` 有注册表/继承/契约
+  （`eikon-style`、`define-eikon-style`、`find-eikon-style`、
+  `check-style-conformance`），`eikonal.eikon.generic` 是第一个 style 系统
+  （heading 1–6、`1`/`1.1` 编号）。核心另有最小 `plain` 回退，只在 generic 未加载时
+  用于打开/编辑，不写进页头。
+- style 契约版本 `:contract` 与页面格式 `eikonal-version`、style 包版本
+  `eikonal-style-version` 分开；契约 v1 由核心声明。
+- 页头字段是**文档的**：已知字段（style/title/author/date/edition）进
+  `eikon-document`（`eikon-document-field`，可 `setf`），未知 `eikonal-*` 字段原样
+  保留、保存写回。字段只存字符串，不在这里做标题页排版。
+- 还没接的：编号规格只是数据，`eikonal.typesetting` 仍用现有 1–6 表（P3 接）；
+  book style、TOC/标题页、`:include` 见 P2/P3。
+
+## 9. 验证
 
 - `eikonal.eikon`：`check-eikon-format` / `check-eikon-mode` / `check-eikon-surface`；
 - 核心：`check-file-io` / `check-eikon-cross` / `check-api-surface`；
 - 退役：`.eik` 不再有注册格式、不是 document 文件、不自动进 `eikon-mode`；
 - 审计以脚本输出为准，数字不写死在这里。
 
-## 9. 相关
+## 10. 相关
 
 - [document-model.md](document-model.md)：节点/事务/位置
 - [document-contract.md](document-contract.md)：写路径与唯一真相

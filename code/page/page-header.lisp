@@ -14,12 +14,22 @@
   "`.eikon` 页面格式的当前版本；v1 不保留任何 legacy 读取分支。")
 
 (defstruct (page-header (:constructor make-page-header
-                                      (&key version requires use read-only-p body-start)))
+                                      (&key version requires use read-only-p fields
+                                            body-start)))
   version
   (requires '())
   (use '())
   (read-only-p nil)
+  ;; 所有 `;;; eikonal-<名>: <值>` 字段，按文件顺序；已知字段同时也进上面的槽。
+  ;; 未知字段原样保留、保存时写回（BK1 P1）；见 PAGE-HEADER-FIELD。
+  (fields '())
   body-start)
+
+(defun page-header-field (header name &optional default)
+  "页头字段 NAME（字符串，大小写不敏感）的值；没有给 DEFAULT。"
+  (let ((entry (assoc (string-downcase (string name))
+                      (page-header-fields header) :test #'string=)))
+    (if entry (cdr entry) default)))
 
 (defun %header-line-p (line)
   "LINE 是不是页头注释行（以三个分号开头）。"
@@ -62,6 +72,7 @@
                  (requires-seen-p nil)
                  (use nil)
                  (read-only-p nil)
+                 (fields '())
                  (lines '())
                  (body-start nil))
              (loop
@@ -110,7 +121,10 @@
                    ((string= key "eikonal-read-only")
                     (setf read-only-p (%parse-read-only value)))
                    (t
-                    (warn "未知的页头键 ~s，忽略。" key)))))
+                    ;; 未知 `eikonal-*` 字段：保留，保存时写回；不是错误（BK1 P1）。
+                    nil))
+                 (when key
+                   (push (cons key value) fields))))
              (unless version-seen-p
                (error 'page-header-missing
                       :form "页头缺少 ;;; eikonal-version: 1。"))
@@ -124,6 +138,7 @@
                             :requires (mapcar #'string-downcase requires)
                             :use use
                             :read-only-p read-only-p
+                            :fields (nreverse fields)
                             :body-start (or body-start (file-position stream)))))
                (file-position stream (page-header-body-start header))
                (setf success-p t)
@@ -137,16 +152,24 @@
   (with-input-from-string (stream string)
     (read-page-header stream)))
 
-(defun write-page-header (stream &key elements requires use read-only-p)
+(defparameter +managed-page-header-fields+
+  '("eikonal-version" "eikonal-requires" "eikonal-use" "eikonal-read-only")
+  "由核心槽管理的页头键；FIELDS 里的这些键不重复写。")
+
+(defun write-page-header (stream &key elements requires use read-only-p fields)
   "把 v1 页头写进 STREAM。
 
 ELEMENTS 是页面元素序列，用来推导 `eikonal-requires`；也可以直接给 REQUIRES
-（小写字符串表）。头部只写版本与声明，说明性注释由调用者自己写。"
+（小写字符串表）。FIELDS 是额外的 `(名 . 值)` 表（已有顺序），除了核心管理的
+version/requires/use/read-only 之外原样写回；未知字段因此不丢（BK1 P1）。"
   (let ((requires (or requires (collect-page-providers elements))))
     (format stream ";;; eikonal-version: ~d~%" +page-format-version+)
     (format stream ";;; eikonal-requires: ~{~a~^ ~}~%" requires)
     (when use
       (format stream ";;; eikonal-use: ~{~a~^ ~}~%" use))
+    (dolist (entry fields)
+      (unless (member (car entry) +managed-page-header-fields+ :test #'string-equal)
+        (format stream ";;; ~a: ~a~%" (car entry) (cdr entry))))
     (when read-only-p
       (format stream ";;; eikonal-read-only: t~%"))
     (values)))

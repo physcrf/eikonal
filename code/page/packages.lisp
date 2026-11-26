@@ -34,6 +34,7 @@
    #:document-elements
    #:document-read-only-p
    #:document-use
+   #:document-fields
    ;; Header
    #:+page-format-version+
    #:page-header
@@ -42,6 +43,8 @@
    #:page-header-requires
    #:page-header-use
    #:page-header-read-only-p
+   #:page-header-fields
+   #:page-header-field
    #:page-header-body-start
    #:read-page-header
    #:read-page-header-from-string

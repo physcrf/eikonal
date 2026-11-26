@@ -1,7 +1,7 @@
 # BK1 · eikon style 分层与书籍规模
 
-> 状态：**in-progress**（2026-11-26：P0 守卫/脏标记/autosave/载入去重已落地；
-> P1 style 基础设施与 P2 include/生成块未开工）。
+> 状态：**in-progress**（2026-11-26：P0 守卫/脏标记/autosave/载入去重、P1 style
+> 基础设施 + generic 已落地；P2 include/生成块未开工）。
 > 目标：把 `.eikon` 从“单页小文档”扩到“书”，且能力是**文档内在**的：
 > 机制进格式/文档模型，形态由 style 解释；`eikonal.eikon.generic` 与
 > `eikonal.eikon.book` 是同一 checkout 下的两个 style 系统。
@@ -236,6 +236,12 @@ style 的特权；“第 3 章 / 3.1 / 附录 A”是 **book style 的解释**�
 出口：现有 `.eikon` 测试经 generic 全绿；页头字段 round-trip；未知 style 打开只读且
 保存不改头；`check-style-conformance` 对 generic 全绿。
 
+状态：**完成（2026-11-26，一条边界）**：注册表/继承/契约、document style 槽、
+页头字段注册与持久化、`eikonal.eikon.generic`、未知 style 只读 + `M-x
+eikon-load-style`、`check-style-conformance` 对 generic/plain 全绿；
+`check-eikon-style` 26 项。边界：编号规格只进数据，typesetting 仍用现有 1–6 表
+（P3 接）。
+
 ### P2 · 格式内置机制
 
 范围：`:include` 读写/懒加载/按块保存/循环检测、生成块声明、标题骨架扫描、按块脏标记。
@@ -347,6 +353,35 @@ P3 的「单文件内联书 2–5MB 正常」仍是 BK1 的功能出口，EL1 �
 3. 按顶层块的脏集合（P2「只写脏章」）尚未做：P0 的 `modified-p` 是历史位置标记，
    热路径 O(1)，但保存仍是整份写。
 
-### P1 / P2
+### P1（2026-11-26，完成；一条边界）
+
+**改动文件**
+
+- `eikonal.eikon` 仓库：新增 `style.lisp`（页头字段登记、style 数据/注册表/继承/
+  契约/`check-style-conformance`、plain 回退）、`generic/generic.lisp`（generic
+  style 数据）；`eikonal.eikon.asd`（新组件 + `eikonal.eikon.generic` 系统）、
+  `eikonal-package.sexp`（`:systems`）、`packages.lisp`（导出）、
+  `eikonal-document.lisp`（`%fields`/`%style` 槽、字段访问器、未知 style 只读、
+  写回 style 头）、`commands.lisp`（`M-x eikon-load-style`）、`README.md`、
+  `tests/check-eikon-style.lisp`（26 项）。
+- `eikonal` 仓库：`code/page/page-header.lisp`（保留全部 `eikonal-*` 字段，写回
+  未知字段）、`code/page/document.lisp`（页面带字段）、`code/page/packages.lisp`、
+  `code/file-io/read.lisp`（字段进页面对象）。
+
+**边界**
+
+- 编号只是 style 数据（`eikon-style-numbering`），`eikonal.typesetting` 仍用写死的
+  1–6 表；P3 book style 才接「编号由 style 规格驱动」。
+- book style、TOC/标题页、`:include`、生成块未做（P2/P3）。
+
+**验证**
+
+| 命令 | 结果 |
+| :--- | :--- |
+| `eikonal.eikon make test` | 5 脚本全 PASS（39/95/16/28/26） |
+| `eikonal ./dev/check-all.sh --quick` | `CHECK-ALL-OK` |
+| `check-file-io` | 74 项 0 失败 |
+
+### P2
 
 未开工。

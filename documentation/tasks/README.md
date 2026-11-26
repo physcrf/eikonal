@@ -136,11 +136,12 @@ eikonal quick 与 eikon `make test` 全绿）。P3 只落了 `citations-in-docum
 `eikonal.eikon.generic` 与 `eikonal.eikon.book` 是两个 style 系统（同一 checkout，
 不新开顶层包）。四条取舍已定：层级 = heading level + style 映射；include 仅章级；
 TOC/标题页只存声明；切 style 只换解释。P0–P5（P6 已拆到 EL1）、出口判据、风险与文件所有权都在
-[BK1-eikon-styles.md](BK1-eikon-styles.md)。**P0 已落地**（2026-11-26：20MiB
-尺寸守卫 + 只读预览、O(1) `modified-p`、autosave 上限 16M 字符、同路径载入去重；
-`check-eikon-scale` 19 项），两条降级（预览不是完整源码、流式快照归 EL1）见任务文件
-§10；P1（style 基础设施）与 P2（`:include`/生成块）未开工。页头字段持久化仍是
-CB1/BK1 共用前置。
+[BK1-eikon-styles.md](BK1-eikon-styles.md)。**P0、P1 已落地**（2026-11-26：P0 = 20MiB 尺寸守卫 + 只读预览、O(1)
+`modified-p`、autosave 上限 16M 字符、同路径载入去重，`check-eikon-scale` 19 项；
+P1 = style 注册表/继承/契约、页头字段持久化、`eikonal.eikon.generic`、未知 style
+只读，`check-eikon-style` 26 项），P0 的两条降级见任务文件 §10；P2（`:include`/
+生成块）未开工，P1 的编号规格仍只是数据（typeset 在 P3 接）。页头字段持久化已在
+P1 落地（已知字段进 document，未知字段原样写回）。
 
 **EL1（design，2026-11-26）**：`.eikon` 单文件大文档（20MB+）—— 单个 `.eikon` 页面
 到 20MB 级仍可编辑，读/排/存/搜按块与视口分片：行索引 + 惰性盒（断行与造盒分离）、
@@ -156,7 +157,7 @@ CB1/BK1 共用前置。
 | 序号 | 窗口 | 状态 | 出口判据 | 文件所有权 |
 | :--- | :--- | :--- | :--- | :--- |
 | CB1 | `.eikon` ↔ ebib 引用联动 | completed | P1/P2 闭环：插入→显示→打开→保存重开（已满足；P3 部分、P4 未开工） | ebib 的 `eikonal.ebib.page`/ui；eikonal 的 hit-test 一行与文档 |
-| BK1 | eikon style 分层与书籍规模 | in-progress（P0 完成） | P0 守卫 + P1 style 基础设施 + P2 格式机制闭环；P3 book style 见任务文件 | `.eikon` 内核/generic/book、`code/{file-io,page,document,typesetting}`、autosave、审计与预算 |
+| BK1 | eikon style 分层与书籍规模 | in-progress（P0/P1 完成） | P0 守卫 + P1 style 基础设施 + P2 格式机制闭环；P3 book style 见任务文件 | `.eikon` 内核/generic/book、`code/{file-io,page,document,typesetting}`、autosave、审计与预算 |
 | EL1 | `.eikon` 单文件大文档（20MB+） | design | P0 基线/守卫 + P1 行索引/惰性盒 + P2 增量编辑/流式存；50MB 与懒脊见 P4 | `code/typesetting`（行索引/惰性盒）、`code/{file-io,document}`、`eikonal.eikon` 写路径、surface 的滚动/搜索、`dev/bench` 与 `dev/audits` |
 
 ### 1.1 窗口规则

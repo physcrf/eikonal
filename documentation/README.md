@@ -96,8 +96,8 @@
 词表、`:include`、生成块、页头字段、编号原语）进格式/文档模型，形态由 style 解释；
 `eikonal.eikon.generic` 与 `eikonal.eikon.book` 是两个 style 系统。四条取舍已定
 （层级 = heading level + style 映射；include 仅章级；TOC/标题页只存声明；切 style
-只换解释）。P0 守卫已落地（2026-11-26；两条降级见任务文件 §10），P1/P2 未开工；
-P0–P5 与出口判据见
+只换解释）。P0 守卫与 P1 style 基础设施已落地（2026-11-26；P0 两条降级、P1 的
+编号边界见任务文件 §10），P2（`:include`/生成块）未开工；P0–P5 与出口判据见
 [tasks/BK1-eikon-styles.md](tasks/BK1-eikon-styles.md)（P6 已拆到 EL1）。
 
 **EL1（design，2026-11-26）**：`.eikon` 单文件大文档（20MB+）—— 单个 `.eikon` 到

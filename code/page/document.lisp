@@ -4,7 +4,8 @@
 (defclass document ()
   ((%elements :initarg :elements :reader document-elements)
    (%read-only-p :initform nil :accessor document-read-only-p)
-   (%use :initform nil :accessor document-use))
+   (%use :initform nil :accessor document-use)
+   (%fields :initform nil :accessor document-fields))
   (:documentation "一个页面：一串文档对象（字符串、`:LINE`、块页面元素、行内对象）。
 
 `.eikon` 文件跑完给出的就是它（见 LOAD-DOCUMENT-FROM-STREAM），插进缓冲区那一步交给
