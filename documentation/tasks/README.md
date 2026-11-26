@@ -156,7 +156,7 @@ P1（行索引/惰性盒）未开工；P3 第一片（tree document 纯文本索
 `check-document-text-index` 20 项）已落地，P2 的 `saved-form` 摘要也落了
 （保存不再构造整份页面形式；增量重排/流式写仍等 P1）；正则替换/折叠代价未做。P4 已完成（50MB 只读、不做懒脊；源码分页可读完整文件，连续滚动仍等 P1）。BK1 P3 第一片也已落地
 （`eikonal.eikon.book`、TOC/标题页生成块、style 切换、章间跳转，30 章书 39–45ms；
-全书搜索 42ms、标题锚点/跨章链接（跨页打开已验）、LaTeX 结构导出（book + 每章 .tex）；BK1 P5 预算 include 加载首片也落地；大纲/跨文件切章/PDF 未做）。
+全书搜索 42ms、标题锚点/跨章链接（跨页打开已验）、LaTeX 结构导出（book + 每章 .tex）；BK1 P5 预算加载/卸载首片也落地；大纲/跨文件切章/PDF 未做）。
 
 阶段与判据归 [../platform-roadmap.md](../platform-roadmap.md)（原平台路线，已降级为
 个人排序），缺口归 [../status.md](../status.md) §3。开新窗口时在本文件建
