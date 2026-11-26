@@ -270,17 +270,15 @@ eikon-load-style`、`check-style-conformance` 对 generic/plain 全绿；
 
 ### P4 · 书级语义
 
-状态：**部分（2026-11-26，搜索 + 锚点/跨章链接 + 结构导出切片）**：30 章 include
-书的搜索走 EL1 P3 的窗口化纯文本搜索，命中最后一章标记 **42ms**（判据 <2s），不需要
-后台线程也不会卡可见 stall；命中位置能映射回章。标题有稳定 slug id（显式 `:id` 优先，
-重复加 `-2`），链接 `#intro` / `ch1.eikon#intro` 经 core OPEN-LINK 钩子落到目标标题。
-`M-x eikon-export-book-latex` 导出 `book` 类主文件 + 每章 `.tex`（`\include` 结构）；
-`M-x eikon-export-book-pdf` 跑两遍 pdflatex 生成 PDF（简单书 43KB，`%PDF` 头）。
-`M-x eikon-citation-summary` 汇总全书引用 key/次数/缺失（走 CB1 的同一解析），
-LaTeX 导出写 `\cite{…}` + `thebibliography`。页头 `eikonal-bibliography` 指向的
-`.bib` 打开时建立**每书数据库**（citation 对象携带 database，不覆盖 ebib 全局默认
-库；`M-x eikon-load-bibliography` 可重载），`eikon-new-book` 会询问；两本不同
-`.bib` 的书可同时打开。复杂版式保真未做。
+状态：**完成（2026-11-26）**。出口逐条：
+- 跨章链接：`ch1.eikon#intro` 经 core OPEN-LINK 打开目标页并落到 Intro 标题
+  （`check-eikon-anchor-open` 3/3）；
+- 30 章全书搜索：最后一章标记 **42ms**（`check-eikon-book`，判据 <2s）；
+- 导出结构：`book` 类主文件 + 每章 `.tex` + `\include`（30 章 31 文件），
+  `M-x eikon-export-book-pdf` 可出 43KB PDF；
+- 引用汇总/作用域：`check-eikon-citations` 4/4 + `check-eikon-bibliography` 5/5，
+  每书独立 database，key 解析与 CB1 一致。
+复杂版式保真（合并单元格/嵌套块等）是已知边界，不影响 P4 出口。
 
 范围：稳定标题 id、跨章链接/引用（`03.eikon#sec-intro`）、全书搜索、按章 LaTeX/PDF 导出、
 文献作用域与 CB1 对齐。
