@@ -115,6 +115,10 @@
    #:tree-document-save
    #:tree-document-save-as
    #:tree-document-saved-form
+   #:tree-document-dirty-roots
+   #:tree-document-clear-dirty-root
+   #:tree-document-clear-dirty-roots
+   #:tree-document-dirty-all-p
    #:unregister-document-format
    #:unregister-document-formats-for-package
    #:unregister-file-format

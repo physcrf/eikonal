@@ -10,6 +10,17 @@
 视图属性，不算内容改版。")
   (:method ((document t)) t))
 
+(defgeneric document-note-history-change (document transaction direction)
+  (:documentation
+   "A committed transaction entered/left the undo history (DIRECTION :COMMIT/:UNDO/:REDO).
+
+The document core has no idea of block structure; TREE-DOCUMENT specialises this to
+remember which top-level nodes changed, for per-block saving (BK1 P2).  Default is
+a no-op.")
+  (:method ((document t) transaction direction)
+    (declare (ignore document transaction direction))
+    nil))
+
 (defun note-document-change (document)
   "Bump DOCUMENT's revision and tell its listeners.  Called once per commit, after
 the nodes and annotations are in place.

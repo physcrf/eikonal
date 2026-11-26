@@ -192,6 +192,7 @@
    #:*document-undo-recording*
    #:document-redo
    #:document-undoable-p
+   #:document-note-history-change
    #:document-top-undo-transaction
    #:document-top-redo-transaction
    #:document-redoable-p

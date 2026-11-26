@@ -174,6 +174,11 @@ warning、值忽略，旧扩展加载时不硬崩；下一个小版本再删。�
    (%saved-top-edit-count :initform 0 :accessor tree-document-saved-top-edit-count)
    (%saved-object-epoch :initform 0 :accessor tree-document-saved-object-epoch)
    (%saved-revision :initform 0 :accessor tree-document-saved-revision)
+   ;; 按顶层节点的脏集合（BK1 P2「只写脏章」）：事务提交/撤销/重做时由
+   ;; DOCUMENT-NOTE-HISTORY-CHANGE 标；保存时清。见 TREE-DOCUMENT-DIRTY.LISP。
+   (%dirty-roots :initform (make-hash-table :test #'eql)
+                 :accessor %tree-document-dirty-roots)
+   (%dirty-all-p :initform nil :accessor tree-document-dirty-all-p)
    (%format :initarg :format :initform nil :accessor tree-document-format))
   (:documentation
    "文件页面的通用树：节点/事务/撤销（SIMPLE-DOCUMENT）加上路径、只读标志、格式和
@@ -225,7 +230,9 @@ SIMPLE-DOCUMENT 的构造器也强制同一条不变量（子类直接 MAKE-INST
           (tree-document-saved-object-epoch document)
           (doc:document-object-edit-epoch document)
           (tree-document-saved-revision document)
-          (doc:document-revision document)))
+          (doc:document-revision document))
+    (clrhash (%tree-document-dirty-roots document))
+    (setf (tree-document-dirty-all-p document) nil))
   document)
 
 (defun tree-document-modified-p (document)

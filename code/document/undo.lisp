@@ -165,6 +165,7 @@ old behaviour."
                   (setf (%simple-undo-stack document)
                         (subseq (%simple-undo-stack document) 0
                                 +document-undo-limit+)))))))
+      (document-note-history-change document transaction :commit)
       ;; 内容编辑才前进 revision；只改 annotation 只通知，不算内容改版。
       (if (or (document-transaction-edits transaction)
               (document-annotation-change-bumps-revision-p document))
@@ -196,6 +197,7 @@ old behaviour."
       (setf (document-change-state document)
             (document-transaction-annotations-before transaction))
       (push transaction (%simple-redo-stack document))
+      (document-note-history-change document transaction :undo)
       (note-document-change document)
       t)))
 
@@ -209,6 +211,7 @@ old behaviour."
       (setf (document-change-state document)
             (document-transaction-annotations-after transaction))
       (push transaction (%simple-undo-stack document))
+      (document-note-history-change document transaction :redo)
       (note-document-change document)
       t)))
 

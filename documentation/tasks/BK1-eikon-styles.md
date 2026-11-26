@@ -1,7 +1,7 @@
 # BK1 · eikon style 分层与书籍规模
 
 > 状态：**in-progress**（2026-11-26：P0 守卫/脏标记/autosave/载入去重、P1 style
-> 基础设施 + generic 已落地；P2 include/生成块未开工）。
+> 基础设施 + generic、P2 include/生成块/骨架/按块脏集合已落地；P3 book style 未开工）。
 > 目标：把 `.eikon` 从“单页小文档”扩到“书”，且能力是**文档内在**的：
 > 机制进格式/文档模型，形态由 style 解释；`eikonal.eikon.generic` 与
 > `eikonal.eikon.book` 是同一 checkout 下的两个 style 系统。
@@ -246,7 +246,8 @@ eikon-load-style`、`check-style-conformance` 对 generic/plain 全绿；
 
 范围：`:include` 读写/懒加载/按块保存/循环检测、生成块声明、标题骨架扫描、按块脏标记。
 
-状态：未开工。
+状态：**完成（2026-11-26，边界见 §10）**：include 声明往返、自动/显式加载、缺文件/
+循环块级占位、只写脏章、生成块只存声明、标题骨架；`check-eikon-include` 35 项。
 
 出口：内联+外置混合的书 round-trip 无损；只写脏章；缺文件/循环 → 块级占位 + 原因；
 不含 include 的旧页行为不变。
@@ -382,6 +383,45 @@ P3 的「单文件内联书 2–5MB 正常」仍是 BK1 的功能出口，EL1 �
 | `eikonal ./dev/check-all.sh --quick` | `CHECK-ALL-OK` |
 | `check-file-io` | 74 项 0 失败 |
 
-### P2
+### P2（2026-11-26，完成；边界见下）
+
+**改动文件**
+
+- `eikonal.eikon` 仓库：新增 `include.lisp`（include 查询/占位/加载/保存/元素清洗/
+  骨架）；`eikonal-document.lisp`（读页面准备占位、打开自动加载、写盘只写声明、保存
+  先写脏章）；`commands.lisp`（`M-x eikon-insert-include`、`M-x
+  eikon-load-include-blocks`）；`eikonal.eikon.asd`、`packages.lisp`、
+  `eikonal-package.sexp`、`README.md`；`tests/check-eikon-include.lisp`（35 项）。
+- `eikonal` 仓库：`code/document/notify.lisp`（`DOCUMENT-NOTE-HISTORY-CHANGE` 钩子）、
+  `code/document/undo.lisp`（提交/撤销/重做调用）、`code/file-io/tree-document.lisp`
+  （脏集合槽、保存清空）、新增 `code/file-io/tree-document-dirty.lisp`（按顶层下标
+  标脏 + 单下标清除）、packages/asd 导出。
+
+**出口对照**
+
+| 判据 | 证据 |
+| :--- | :--- |
+| 内联+外置混合书 round-trip 无损 | `check-eikon-include`：父页写 include 声明、不写子章正文、重开后正文不变 |
+| 只写脏章 | 未修改保存时两章 mtime 不变；块内编辑后只重写该章，另一章 mtime 不变 |
+| 缺文件/循环 → 块级占位 + 原因 | `:missing` / `:cycle` 块带 `:include-error`，父页仍可编辑并保存声明 |
+| 不含 include 的旧页行为不变 | 既有 `check-eikon-format` / `check-eikon-mode` / `check-eikon-surface` 全绿 |
+
+**边界**
+
+- 打开默认自动加载全部 include；按预算懒加载/卸载、跨章连续滚动归 P5。
+- include 里再套块（不只是顶层 include）的保存/骨架未覆盖；save-as 到新目录时
+  include 相对路径不重定位。book style 的「只允许章级」在 P3 命令层限制。
+- 生成块只做到「只存声明 + 属性保留」；TOC/标题页内容与编号在 P3。
+
+**验证**
+
+| 命令 | 结果 |
+| :--- | :--- |
+| `eikonal.eikon make test` | 6 脚本全 PASS（39/35/95/16/26/28） |
+| `eikonal ./dev/check-all.sh --quick` | `CHECK-ALL-OK` |
+| `check-file-io` | 74 项 0 失败 |
+| `check-eikon-scale` | 19/19（P0 未回归） |
+
+### P3
 
 未开工。

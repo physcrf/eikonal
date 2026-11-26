@@ -240,14 +240,34 @@ display 公式独占一行并居中，离开后按 Enter 新建的行回到左�
 - 还没接的：编号规格只是数据，`eikonal.typesetting` 仍用现有 1–6 表（P3 接）；
   book style、TOC/标题页、`:include` 见 P2/P3。
 
-## 9. 验证
+## 9. Include 与生成块（BK1 P2）
+
+- **`:include` 块**只在文件里存 `:path`（相对**包含它的文件**）和可选 `:title`，
+  children 是加载后的正文。保存只写声明，绝不把正文摊进父页；`M-x
+  eikon-insert-include` 插入声明，`M-x eikon-load-include-blocks` 手动重新加载。
+- 打开页面默认自动加载顶层 include（`*EIKON-AUTO-LOAD-INCLUDES*`，T）。P2 还没有
+  视口/载入预算，预算与按需卸载归 P5；把变量绑 NIL 就是懒加载模式，未加载块显示
+  「▶ include …（未加载）」占位。
+- 加载状态是运行时的，不进文件：`:unloaded` / `:loaded` / `:missing` / `:cycle` /
+  `:error`。缺文件、循环（加载栈里已有同一绝对路径）都变成**块级**占位 + 原因，
+  整本书仍可编辑；这与「页面级 placeholder 整页只读」是两条策略。
+- 保存：先写「已加载且脏」的 include 子文件，再写父页；未修改的章不碰（mtime 不变）。
+  子页保留自己的页头字段/style/use。**按顶层块的脏集合**由事务提交/撤销/重做维护
+  （`TREE-DOCUMENT-DIRTY-ROOTS`），块内编辑由 tree backend 记成顶层 block 的 replace。
+- **生成块** `:toc` / `:title-page` 只存声明与属性，children 不落盘；内容由 style
+  从大纲/页头算出（P3）。`EIKON-HEADING-SKELETON` 给出「标题 + include」的有序骨架，
+  已加载的 include 递归给出子章标题，供 P3 的 TOC/编号共用。
+- 还没接的：include 内的嵌套块、save-as 时 include 路径随新目录重定位、按预算懒加载/
+  卸载（P5）、book style 的「只允许章级」（P3 命令层限制；核心保持宽容）。
+
+## 10. 验证
 
 - `eikonal.eikon`：`check-eikon-format` / `check-eikon-mode` / `check-eikon-surface`；
 - 核心：`check-file-io` / `check-eikon-cross` / `check-api-surface`；
 - 退役：`.eik` 不再有注册格式、不是 document 文件、不自动进 `eikon-mode`；
 - 审计以脚本输出为准，数字不写死在这里。
 
-## 10. 相关
+## 11. 相关
 
 - [document-model.md](document-model.md)：节点/事务/位置
 - [document-contract.md](document-contract.md)：写路径与唯一真相

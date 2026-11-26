@@ -150,6 +150,10 @@
                 #:tree-document-save
                 #:tree-document-save-as
                 #:tree-document-saved-form
+                #:tree-document-dirty-roots
+                #:tree-document-clear-dirty-root
+                #:tree-document-clear-dirty-roots
+                #:tree-document-dirty-all-p
                 #:unregister-document-format
                 #:unregister-document-formats-for-package
                 #:write-buffer-to-stream
@@ -621,6 +625,10 @@
    #:tree-document-path
    #:tree-document-read-only-p
    #:tree-document-saved-form
+   #:tree-document-dirty-roots
+   #:tree-document-clear-dirty-root
+   #:tree-document-clear-dirty-roots
+   #:tree-document-dirty-all-p
    #:tree-document-format
    #:tree-document-comparable-form
    #:tree-document-note-saved
