@@ -12,6 +12,7 @@
                (:file "engine-text")
                (:file "engine-lines")
                (:file "engine-document")
+               (:file "line-index")
                (:file "query")
                ;; 按路径查询版面（UD1 1.5 第二片）：块/单元格里的像素 ↔ 路径位置。
                (:file "query-paths")
@@ -29,6 +30,7 @@
                              (:file "incremental")
                              (:file "line-break")
                              (:file "query")
+                             (:file "line-index")
                              (:file "pages"))))
   :perform (test-op (operation component)
              (declare (ignore operation component))

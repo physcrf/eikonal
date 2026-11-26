@@ -43,6 +43,10 @@
    #:layout-cache-clear
    ;; 查询
    #:layout-line-at-y #:layout-line-edge-at #:layout-line-next-row-start
+   #:line-index #:make-line-index #:line-index-count #:line-index-line
+   #:line-index-y-at #:line-index-height #:line-index-line-number-at-y
+   #:line-index-line-at-y
+   #:line-index-range-in-y #:layout-line-index
    #:layout-line-range-for-node #:layout-boxes-in #:layout-caret
    #:layout-position-at #:layout-selection-rects
    ;; UD1 1.5：按路径查询版面（块/单元格里的像素 ↔ 路径位置）。

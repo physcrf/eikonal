@@ -24,32 +24,25 @@
 那一行：它视觉上是下一行的上边距，点在那里就落到下一行。2026-11-26 加行距之后，
 14px 的行高 + 3px 行距让 15px 落在两行之间，以前那里谁都不算，光标会停住不动。
 最后一行下方的空白仍然返回 NIL —— 那里不是文字，交给调用方按文末处理。"
-  (let ((index (%line-index-at-y layout y)))
+  (let* ((line-index (layout-line-index layout))
+         (index (line-index-line-number-at-y line-index y)))
     (when index
-      (let ((line (%line-at-index layout index)))
+      (let ((line (line-index-line line-index index)))
         (if (< y (+ (line-box-y line) (line-box-height line)))
             line
-            (%line-at-index layout (1+ index)))))))
+            (let ((next (1+ index)))
+              (and (< next (line-index-count line-index))
+                   (line-index-line line-index next))))))))
 
 (defun layout-boxes-in (layout y0 y1)
   "与 [Y0,Y1) 相交的盒，按行序返回。二分到第一行，再取连续区间。"
   (let ((result '())
-        (lines (layout-lines layout))
-        (index (layout-index layout)))
-    (when (plusp (length index))
-      (let ((low 0) (high (length index)))
-        (loop while (< low high)
-              do (let ((mid (floor (+ low high) 2)))
-                   (if (< (+ (aref index mid)
-                             (line-box-height (aref lines mid)))
-                          y0)
-                       (setf low (1+ mid))
-                       (setf high mid))))
-        (loop for i from low below (length lines)
-              for line = (aref lines i)
-              while (< (line-box-y line) y1)
-              do (dolist (box (line-box-boxes line))
-                   (push box result)))))
+        (index (layout-line-index layout)))
+    (multiple-value-bind (start end) (line-index-range-in-y index y0 y1)
+      (loop for i from start below end
+            for line = (line-index-line index i)
+            do (dolist (box (line-box-boxes line))
+                 (push box result))))
     (nreverse result)))
 
 (defun %line-range-for-node (layout node-index)

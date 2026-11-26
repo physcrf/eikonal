@@ -97,7 +97,9 @@ PATH 是块在 document 里的路径（`#(i j …)`；顶层是 `#(i)`）。嵌�
   (height 0 :type real)
   (version 0 :type integer)
   (paragraph-cache (make-hash-table :test #'equal)
-                   :type hash-table))
+                   :type hash-table)
+  ;; EL1 P1：行索引（lazily built；见 line-index.lisp）。
+  (%line-index nil))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 往外提供的「打包成盒」原语（K1c-2b）
