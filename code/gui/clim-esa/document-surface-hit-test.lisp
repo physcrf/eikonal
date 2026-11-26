@@ -62,9 +62,11 @@
                                  (doc:document-node-at document index))))))
            (and node (getf (doc:node-attributes node) :link))))
         ((typep box 'typeset-object-box)
+         ;; P2/CB1：不按 :LINK 特判——任何实现了 DOCUMENT-OBJECT-LINK-TARGET 的
+         ;; 对象（链接、文献引用……）都能参与 hover/链接查询。核心泛函对普通对象
+         ;; 返回 NIL，所以这里不需要认识新种类。
          (let ((object (typeset-object-box-object box)))
-           (and (eq (doc:document-object-kind object) :link)
-                (doc:document-object-link-target object))))
+           (doc:document-object-link-target object)))
         (t nil)))))
 
 (defun document-layout-has-blocks-p (layout)

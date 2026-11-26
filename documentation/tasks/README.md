@@ -6,11 +6,12 @@
 > 已完成并归档：DL1 / EP1 / RP1 / LM1 / GS1 / ST1 / LV1 / CP1 / EF1 / ER1 / TD1 /
 > DI1 / PB1 / GB1 / G6；每份的当时目标、证据与现行替代见
 > [../archive/README.md](../archive/README.md)。LR1 队列已清空，当前没有 in-progress 窗口。
-> 当前有三个 **design** 任务：CB1（`.eikon` 文档与 ebib 的引用联动）、
-> BK1（eikon style 分层与书籍规模）与 EL1（`.eikon` 单文件大文档）；都未开工，分别见
-> [CB1-ebib-citation-object.md](CB1-ebib-citation-object.md)、
+> 当前有两个 **design** 任务：BK1（eikon style 分层与书籍规模）与
+> EL1（`.eikon` 单文件大文档）；都未开工，见
 > [BK1-eikon-styles.md](BK1-eikon-styles.md)、
-> [EL1-eikon-large-files.md](EL1-eikon-large-files.md)。
+> [EL1-eikon-large-files.md](EL1-eikon-large-files.md)。CB1 的 P1/P2 已落地
+> （status completed，P3 部分、P4 未开工），见
+> [CB1-ebib-citation-object.md](CB1-ebib-citation-object.md) §14。
 > AM1 动作空间模式的跨仓文档在
 > [`eikonal.harness/docs/action-space-modes-plan.md`](../../../eikonal.harness/docs/action-space-modes-plan.md)。
 
@@ -121,11 +122,14 @@ D0–D5 落地，`check-eval-frame` 与 `check-eval-agent` 进门禁，`dev/repl
 端到端跑通；原 §5 的四个现象回放判据当天已被 `c2a8e2cf` / `cc233a1d` 修掉，不再
 作为阻塞。文件在 [../archive/2026-11-DL1-dev-loop.md](../archive/2026-11-DL1-dev-loop.md)。
 
-**CB1（design，2026-11-26）**：`.eikon` 文档与 ebib 的引用联动设计 —— 新增
+**CB1（completed，2026-11-26）**：`.eikon` 文档与 ebib 的引用联动 —— 新增
 `eikonal.ebib.page` 系统，citation 作为行内对象（只存 key / pre / post / form），
-author-year 显示，三条入口（文档插入、ebib 列表按 `c`、`C-c C-o`/点击打开）；
-P1–P4、出口判据、文件所有权与待定项都在
-[CB1-ebib-citation-object.md](CB1-ebib-citation-object.md)。未开工。
+author-year 显示，三条入口（文档插入、ebib 列表按 `c`、`C-c C-o`/点击打开）都已接通；
+P1/P2 出口判据满足（`check-ebib-page` 40 项、`check-ebib-ui` 23 项、ebib core 65、
+eikonal quick 与 eikon `make test` 全绿）。P3 只落了 `citations-in-document`
+（含块内路径）与 key 补全，`bibliography-show`/`bibliography-load` 与 P4 未做。
+改动、命令、数字与遗留见 [CB1-ebib-citation-object.md](CB1-ebib-citation-object.md) §14。
+等真实窗口验收后归档。
 
 **BK1（design，2026-11-26）**：eikon style 分层与书籍规模 —— `.eikon` 的机制（层级
 词表、`:include`、生成块、页头字段、编号原语）进格式/文档模型，形态由 style 解释；
@@ -148,14 +152,15 @@ TOC/标题页只存声明；切 style 只换解释。P0–P5（P6 已拆到 EL1�
 
 | 序号 | 窗口 | 状态 | 出口判据 | 文件所有权 |
 | :--- | :--- | :--- | :--- | :--- |
-| CB1 | `.eikon` ↔ ebib 引用联动 | design | P1/P2 闭环：插入→显示→打开→保存重开 | ebib 的 `eikonal.ebib.page`/ui；eikonal 的 hit-test 一行与文档 |
+| CB1 | `.eikon` ↔ ebib 引用联动 | completed | P1/P2 闭环：插入→显示→打开→保存重开（已满足；P3 部分、P4 未开工） | ebib 的 `eikonal.ebib.page`/ui；eikonal 的 hit-test 一行与文档 |
 | BK1 | eikon style 分层与书籍规模 | design | P0 守卫 + P1 style 基础设施 + P2 格式机制闭环；P3 book style 见任务文件 | `.eikon` 内核/generic/book、`code/{file-io,page,document,typesetting}`、autosave、审计与预算 |
 | EL1 | `.eikon` 单文件大文档（20MB+） | design | P0 基线/守卫 + P1 行索引/惰性盒 + P2 增量编辑/流式存；50MB 与懒脊见 P4 | `code/typesetting`（行索引/惰性盒）、`code/{file-io,document}`、`eikonal.eikon` 写路径、surface 的滚动/搜索、`dev/bench` 与 `dev/audits` |
 
 ### 1.1 窗口规则
 
-- EF1 / ER1 / TD1 / DI1 / PB1 / GB1 已归档；LR1 队列清空。CB1、BK1、EL1 处于 design，
-  开窗口前先按任务文件的出口判据确认范围。同一时间仍只开一个改共享文件的窗口。
+- EF1 / ER1 / TD1 / DI1 / PB1 / GB1 已归档；LR1 队列清空。BK1、EL1 处于 design，
+  CB1 已完成（P1/P2，等真实窗口验收后归档）；开窗口前先按任务文件的出口判据确认范围。
+  同一时间仍只开一个改共享文件的窗口。
 - 一次只开一个改 `document-position` 的窗口（UD1 Stage 1 已归档，约束留给后续路径改动）。
 - 每个窗口只改自己拥有的文件，只 `git add` 自己改的文件，禁止 `git add -A`。
 - agent 门禁绿后直接提交，不等人看 diff；验收靠人试用窗口（见

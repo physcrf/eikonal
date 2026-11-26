@@ -86,11 +86,11 @@
 
 ### 当前任务
 
-**CB1（design，2026-11-26）**：`.eikon` 文档与 ebib 的引用联动设计 —— 新增
+**CB1（completed，2026-11-26）**：`.eikon` 文档与 ebib 的引用联动 —— 新增
 `eikonal.ebib.page`，citation 是行内对象（key / pre / post / form），author-year
-显示，三条入口（文档插入、ebib 列表按 `c`、`C-c C-o`/点击打开）。未开工；计划、
-出口判据与文件所有权见
-[tasks/CB1-ebib-citation-object.md](tasks/CB1-ebib-citation-object.md)。
+显示，三条入口（文档插入、ebib 列表按 `c`、`C-c C-o`/点击打开）已接通；P1/P2
+出口判据满足。P3 只落了查询基础（`citations-in-document`），P4 未开工。改动、证据
+与遗留见 [tasks/CB1-ebib-citation-object.md](tasks/CB1-ebib-citation-object.md) §14。
 
 **BK1（design，2026-11-26）**：eikon style 分层与书籍规模 —— `.eikon` 的机制（层级
 词表、`:include`、生成块、页头字段、编号原语）进格式/文档模型，形态由 style 解释；

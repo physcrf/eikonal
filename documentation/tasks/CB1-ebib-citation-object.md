@@ -1,6 +1,6 @@
 # CB1 · `.eikon` 文档与 ebib 的引用联动（citation 对象）
 
-> 状态：**design**（2026-11-26 规划完成，未开工）。
+> 状态：**completed**（2026-11-26 P1/P2 闭环落地；P3 仅有查询基础，P4 未开工）。
 > 目标：`.eikon` 页面里能插入、显示、打开、汇总 ebib 文献引用，**不经过 LaTeX**。
 > 范围：`eikonal.eikon` 的 `.eikon` 文档 + `eikonal.ebib`；不含
 > `eikonal.latex` 的 `\cite` / `.bbl` / citation backend 路径。
@@ -159,9 +159,9 @@ P3（先用 `citation-edit` 改多 key）。
 
 | 阶段 | 内容 | 出口判据 | 状态 |
 | :--- | :--- | :--- | :--- |
-| P1 | 对象数据 + page 构造器 + author-year 渲染 + plain text + missing | headless 对象/格式化测试；页面写读往返；缺 page 系统时 placeholder 且保存字节不变 | 未开工 |
-| P2 | `citation-insert` / `citation-edit`、列表按 `c` 结构化插入、`C-c C-o`/点击打开、hit-test 一行泛化 | offscreen：文档插入→保存→重开→打开条目；undo/redo；`.tex` 文本插入路径回归不变 | 未开工 |
-| P3 | `citations-in-document`、`bibliography-show`、`bibliography-load` | 扫描顺序正确；只列被引条目；load 后 key 解析成功 | 未开工 |
+| P1 | 对象数据 + page 构造器 + author-year 渲染 + plain text + missing | headless 对象/格式化测试；页面写读往返；缺 page 系统时 placeholder 且保存字节不变 | **完成**（`check-ebib-page` 40 项） |
+| P2 | `citation-insert` / `citation-edit`、列表按 `c` 结构化插入、`C-c C-o`/点击打开、hit-test 一行泛化 | offscreen：文档插入→保存→重开→打开条目；undo/redo；`.tex` 文本插入路径回归不变 | **完成**（`check-ebib-ui` 23 项，含 13 项既有检查） |
+| P3 | `citations-in-document`、`bibliography-show`、`bibliography-load` | 扫描顺序正确；只列被引条目；load 后 key 解析成功 | **部分**：`citations-in-document`（含块内路径）+ key 补全已落地；`bibliography-show`/`bibliography-load` 未做 |
 | P4 | 文档内 `:bibliography` 生成块 + update；numeric；反查；Markdown resolver | 生成块重建保位置；编号稳定；反查可跳转 | 未开工 |
 
 ## 11. 文件所有权（预计）
@@ -192,4 +192,57 @@ P3（先用 `citation-edit` 改多 key）。
 
 ## 14. 结果
 
-（未开工；完成后补：改动文件、运行命令、数字、遗留/阻塞。）
+P1/P2 闭环（2026-11-26）。README 表里的出口判据「插入→显示→打开→保存重开」已达到；
+P3/P4 未做。
+
+**改动文件**
+
+- `eikonal.ebib`：新增 `eikonal.ebib.page.asd`、`page/{packages,objects,render,commands}.lisp`；
+  `eikonal.ebib.ui.asd` 依赖 page；`ui/commands.lisp`（结构化插入、返回页面、
+  `*citation-opener*`、`ebib-reveal-entry`）；`ui/ebib-mode.lisp`（列表目标记
+  buffer 或 document session）；`eikonal-package.sexp`；`tests/check-ebib-page.lisp`；
+  `tests/check-ebib-ui.lisp`；`README.md`、`docs/design.md`。
+- `eikonal`：`code/gui/clim-esa/document-surface-hit-test.lisp` 一行（对象有
+  `document-object-link-target` 就算可打开）；本任务文件与任务索引。
+- **没有动** `eikonal.eikon/*`、`eikonal.latex/*`、ebib 核心语义。
+
+**实现要点**
+
+- `citation-object` 只存 keys/pre/post/form；`make-load-form` 写
+  `(eikonal.ebib.page:make-citation :keys (list …) …)`，页面写端自动把
+  `eikonal.ebib.page` 写进 `eikonal-requires`；未加载 page 系统的编辑器读到它仍是
+  placeholder，保存逐字保留。
+- author-year 复用了 ebib 核心公开的 `entry-summary`（没有按设计稿在 page 层再写一份
+  family-name 启发式）：显示规则与 ebib 列表/导出同源。叙述式 `Knuth (1984)` 由
+  summary 拆 author/year 得到；全部 key 都缺时显示 `[key?]` 不套括号。
+- 插入统一走 `SESSION-EDIT :INSERT-OBJECT`（tree document）或
+  `INSERT-NODES-AT-CURSOR`（buffer 变体），插入进事务、undo/redo/dirty 照常。
+- `citation-edit` 按 link 的对象编辑协议原地改字段并 `NOTE-DOCUMENT-OBJECT-EDIT`
+  记撤销，而不是替换整个节点：效果相同（一个 undo 步、dirty、重排版），少一次
+  对象身份变更。设计稿 §6 的「替换节点」是本条的实现替代。
+- 打开：page 只提供 `*CITATION-OPENER*` 钩子 + `open-link` 方法；ui 装钩子，
+  单 key 打开 `*Ebib*` 并定位条目（多 key 定位第一个）。列表按 `c` 插入后自动回到
+  原页面/光标；`q` 同样按 buffer 或 session 返回。
+- `citations-in-document` 按文档顺序扫描（含块内引用，带 `:path`）。
+
+**验证（命令与数字）**
+
+| 命令 | 结果 |
+| :--- | :--- |
+| `sbcl --non-interactive --load tests/run-tests.lisp`（ebib core） | 65 checks, 0 failures |
+| `sbcl --non-interactive --load tests/check-ebib-page.lisp`（SDL offscreen） | 40 项，0 失败 |
+| `sbcl --non-interactive --load tests/check-ebib-ui.lisp`（SDL offscreen） | 23 checks, 0 failures |
+| `./dev/check-all.sh --quick`（eikonal） | `=== CHECK-ALL-OK ===` |
+| `cd eikonal.eikon && make test` | 4 个脚本全 PASS（39/95/16/28） |
+
+`.tex`/纯文本的 `ebib-insert-citation` 路径：代码仍走 `ebib-insert-text-citation`
+（citation backend 提示与文本插入未改）；本轮没有可自动化的 `.tex` 窗口脚本，
+由读代码确认分支未变。
+
+**遗留 / 未做**
+
+- P3 的 `bibliography-show`（只读 `*Bibliography*` 视图）与 `bibliography-load`
+  （按 `:sources` 装库）未做；P4（生成块、numeric、反查、Markdown resolver）未开工。
+- 多 key 在 ui 里只定位第一个 key；多选插入留到后续。
+- 移动列表光标现在同时同步 buffer point 与 surface session caret
+  （`EBIB-MOVE-LIST-CURSOR`），`n`/`p`/打开条目都走它。
