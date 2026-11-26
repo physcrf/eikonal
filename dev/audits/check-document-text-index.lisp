@@ -194,5 +194,42 @@
     (check "4MB 无边界单段词移动 <1s（降级但可用）" (< elapsed 1000.0)
            (format nil "~,1fms" elapsed))))
 
+;;; ---------------------------------------------------------------------------
+;;; 5. 分块 isearch 与整篇搜索一致
+;;; ---------------------------------------------------------------------------
+
+(defun isearch-parity-mismatches (document)
+  (let* ((plain (eikonal.document:document-plain-text document))
+         (total (length plain))
+         (bad '()))
+    (dolist (query '("hello" "world" "o w" "quoted" "zzz" "L" "A"))
+      (loop for start from 0 to total by 5
+            do (let ((old-forward (eikonal.editor.base::isearch-search-forward
+                                   plain query start))
+                     (new-forward (eikonal.editor.base::isearch-tree-search-forward
+                                   document query start))
+                     (old-backward (eikonal.editor.base::isearch-search-backward
+                                    plain query start))
+                     (new-backward (eikonal.editor.base::isearch-tree-search-backward
+                                    document query start)))
+                 (unless (equal old-forward new-forward)
+                   (push (list :forward query start old-forward new-forward) bad))
+                 (unless (equal old-backward new-backward)
+                   (push (list :backward query start old-backward new-backward) bad)))))
+    (nreverse bad)))
+
+(let ((mismatches (isearch-parity-mismatches *document*)))
+  (check "分块 isearch 前进/后退与整篇搜索一致" (null mismatches)
+         (format nil "~d 个不一致，首个 ~s" (length mismatches) (first mismatches))))
+
+(let* ((text (sentence-text (* 4 1024 1024)))
+       (document (test-document (eikonal.editor.api:make-text-run text))))
+  (let ((start (get-internal-real-time)))
+    (eikonal.editor.base::isearch-tree-search-forward document "aaaa" 0)
+    (let ((elapsed (/ (* 1000.0 (- (get-internal-real-time) start))
+                      internal-time-units-per-second)))
+      (check "4MB 页首个命中不拼整篇、<100ms" (< elapsed 100.0)
+             (format nil "~,1fms" elapsed)))))
+
 (unless (report-audit :label "文本索引检查")
   (uiop:quit 1))

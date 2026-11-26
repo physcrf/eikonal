@@ -4,6 +4,55 @@
 ;;; document surface
 ;;; ---------------------------------------------------------------------------
 
+;;; EL1 P3：tree document 的 isearch 不再先把整篇拼成字符串。窗口按块取
+;;; `TREE-DOCUMENT-TEXT-RANGE`，多留 QUERY 长度-1 个字符让跨窗口的匹配也能命中；
+;;; 每个窗口仍然是同一个 `SEARCH` + smart-case 规则。
+
+(defun %isearch-tree-find-in-range (document query from to test last-p)
+  "在 [FROM,TO) 里找 QUERY 的第一个/最后一个匹配起点；返回绝对偏移或 NIL。"
+  (let* ((query-length (length query))
+         (chunk (max 65536 (* 4 (1+ query-length))))
+         (overlap (max 0 (1- query-length)))
+         (found nil)
+         (start (max 0 from))
+         (to (min to (base:tree-document-text-length document))))
+    (when (and (plusp query-length) (< start to))
+      (loop while (< start to)
+            for end = (min to (+ start chunk))
+            for text = (base:tree-document-text-range
+                        document start (min to (+ end overlap)))
+            do (if last-p
+                   ;; 反向只看**完整落在 TO 之前**的匹配：与原实现
+                   ;; `(SEARCH ... :END2 START)` 同语义。
+                   (loop for position = (search query text :test test)
+                         then (search query text :start2 (1+ position) :test test)
+                         while (and position
+                                    (< (+ start position) to)
+                                    (<= (+ start position query-length) to))
+                         do (setf found (+ start position)))
+                   (let ((position (search query text :test test)))
+                     (when (and position (< (+ start position) to))
+                       (return-from %isearch-tree-find-in-range
+                         (+ start position)))))
+               (setf start end)))
+    found))
+
+(defun isearch-tree-search-forward (document query start)
+  "tree document 里从 START 起找 QUERY，找不着就从 0 回绕。"
+  (let ((total (base:tree-document-text-length document))
+        (test (search-test-for query)))
+    (or (%isearch-tree-find-in-range document query start total test nil)
+        (and (plusp start)
+             (%isearch-tree-find-in-range document query 0 start test nil)))))
+
+(defun isearch-tree-search-backward (document query start)
+  "tree document 里在 START 之前找 QUERY 最后出现的位置；找不着就从末尾回绕。"
+  (let ((total (base:tree-document-text-length document))
+        (test (search-test-for query)))
+    (or (%isearch-tree-find-in-range document query 0 start test t)
+        ;; 回绕与旧实现一致：在整个文档里找最后一个，而不是只看 START 之后。
+        (%isearch-tree-find-in-range document query 0 total test t))))
+
 (defun isearch-document-surface (frame direction)
   "在 FRAME 当前 document surface 里做增量搜索；命中用选区显示。"
   (let* ((pane (isearch-pane frame))
@@ -12,7 +61,9 @@
     (unless document
       (eikonal.clim:beep)
       (return-from isearch-document-surface nil))
-    (let* ((text (doc:document-plain-text document))
+    (let* (;; tree document 走分块搜索，不在这里拼整篇串（EL1 P3）。
+           (text (unless (typep document 'base:tree-document)
+                   (doc:document-plain-text document)))
            (original-caret (base:view-state-caret
                             (base:session-view-state session)))
            (original-selection (base:view-state-selection
@@ -41,9 +92,15 @@
                   (eq direction :backward) query done
                   (and (plusp (length query)) (null last-match))))
                (search-now (start)
-                 (let ((offset (if (eq direction :backward)
-                                   (isearch-search-backward text query start)
-                                   (isearch-search-forward text query start))))
+                 (let ((offset (if (typep document 'base:tree-document)
+                                   (if (eq direction :backward)
+                                       (isearch-tree-search-backward
+                                        document query start)
+                                       (isearch-tree-search-forward
+                                        document query start))
+                                   (if (eq direction :backward)
+                                       (isearch-search-backward text query start)
+                                       (isearch-search-forward text query start)))))
                    (if offset (show offset) (clear))))
                (isearch-abort ()
                  (document-surface-set-caret pane original-caret)
