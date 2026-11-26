@@ -65,14 +65,29 @@ document delete removes the whole item (user 2026-11-24)."
 
 (defun document-surface-move-caret-with-object (pane direction)
   "让行内对象先吃方向键；没吃才移动文本光标，落到对象上时让它接管。"
-  (unless (document-surface-try-inline-object-move pane direction)
-    (let ((before (document-surface-caret pane)))
-      (document-surface-move-caret pane direction)
-      ;; 光标没真的移动（文档开头左移、末尾右移），不能再让同一个对象接管：
-      ;; 公式在开头按左键会先退出、又被原地 ENTER 拉回最后一格，看起来永远
-      ;; 出不了数学模式（用户 2026-11-24：f(x) 从最前面离不开）。
-      (unless (equalp before (document-surface-caret pane))
-        (document-surface-try-inline-object-enter pane direction)))))
+  ;; OWNED 必须**在移动之前**取：`try-inline-object-move` 在对象末尾没吃键时会
+  ;; 主动 deactivate 公式，之后再问 INLINE-OBJECT-CARET-P 就永远是 NIL，于是下面
+  ;; 的「先进入」又把光标拉回第一格 —— 右键在公式末尾永远出不去，形成循环
+  ;; （用户 2026-11-26 第二次报：依然跳步并陷入循环）。这里和
+  ;; COM-DOCUMENT-SURFACE-RIGHT 的 OWNED-BEFORE 是同一个时序。
+  (let* ((object (nth-value 0 (document-surface-inline-object-at-caret pane)))
+         (owned (and object (inline-object-caret-p object pane))))
+    (unless (document-surface-try-inline-object-move pane direction)
+      ;; 光标可以停在行内对象上而**没有**对象自己的编辑器接管它：页面重读/撤销后
+      ;; 残留的 internal 坐标、一次没聚焦成功的点击、或文档命令把光标放到了对象节点。
+      ;; 这时按右键必须像「从左边进来」一样进入第一个格，而不是直接跨过整个对象
+      ;; （用户 2026-11-26：公式 (7) 从左边按右键直接跳过）。已经由对象接管时不能
+      ;; 再 ENTER：右键在对象末尾没吃键就是主动退出，拉回去会永远出不来（2026-11-24）。
+      (unless (and (not owned)
+                   (eq direction :right)
+                   (document-surface-try-inline-object-enter pane :right))
+        (let ((before (document-surface-caret pane)))
+          (document-surface-move-caret pane direction)
+          ;; 光标没真的移动（文档开头左移、末尾右移），不能再让同一个对象接管：
+          ;; 公式在开头按左键会先退出、又被原地 ENTER 拉回最后一格，看起来永远
+          ;; 出不了数学模式（用户 2026-11-24：f(x) 从最前面离不开）。
+          (unless (equalp before (document-surface-caret pane))
+            (document-surface-try-inline-object-enter pane direction)))))))
 
 (defun document-surface-try-inline-object-enter (pane direction)
   "光标刚落到行内对象上时让它接管；吃掉时返回 T。
