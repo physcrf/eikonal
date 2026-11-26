@@ -168,7 +168,12 @@ and the help/completion overlays.  A package that owns a transient editing
 context (math editing inside a formula is the first user) returns its table
 here; the focus target consults it before the mode table.  NIL means no
 override.  The table may be a designator or a table object.")
-  (:method ((session document-session))
+  ;; 默认方法挂在 T 上，不是 DOCUMENT-SESSION：包（eikonal.math 的公式编辑上下文）
+  ;; 要在同一个类上给出自己的覆盖。挂在 DOCUMENT-SESSION 上时，那边一编译就报
+  ;; 「redefining SESSION-COMMAND-TABLE-OVERRIDE (DOCUMENT-SESSION)」——同一个
+  ;; specializer，其实是**合法覆盖**，不是重复定义。挂在 T 上语义不变（没有覆盖
+  ;; 就是 NIL），警告也没了。
+  (:method ((session t))
     (declare (ignore session))
     nil))
 
