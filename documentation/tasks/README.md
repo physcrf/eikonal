@@ -153,7 +153,7 @@ P1 落地（已知字段进 document，未知字段原样写回）。
 （2026-11-26：`dev/bench/eikon-large.lisp` 4/10/20/50MiB、`:eikon-large-*` 预算、
 4/24MiB 分档常量 + 元素数守卫、20/50MiB 守卫 0ms 进程存活；数字见 EL1 §1.1）；
 P1（行索引/惰性盒）未开工；P3 第一片（tree document 纯文本索引 + 词移动局部窗口 + isearch 分块搜索，
-`check-document-text-index` 12 项）已落地，跳行/替换未做。
+`check-document-text-index` 14 项）已落地，跳行/正则替换未做。
 
 阶段与判据归 [../platform-roadmap.md](../platform-roadmap.md)（原平台路线，已降级为
 个人排序），缺口归 [../status.md](../status.md) §3。开新窗口时在本文件建

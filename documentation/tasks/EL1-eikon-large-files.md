@@ -302,8 +302,8 @@ P1 第一片先量「纯断行 20MB」并决定整篇断还是视口断。
 ### P3 · 导航与搜索
 
 状态：**部分（2026-11-26 第一片）**：tree document 纯文本索引（叶子 + 起点，
-revision 失效）、词移动局部窗口与 isearch 分块搜索已落地；跳行/百分比、折叠表代价
-未做。
+revision 失效）、词移动局部窗口、isearch 分块搜索与 tree document 的查询替换已落地；
+跳行/百分比、正则查询替换、折叠表代价未做。
 P1 因 `code/typesetting` 另有窗口在改而未开工，所以先做不碰排版器的这一片；20MB
 的可编辑前提（P1）仍缺。
 
@@ -428,13 +428,15 @@ BK1 P6 的交接句、预算文件、用户可见的提示文案；full 门禁�
 - isearch：tree document 不再开头拼整篇串；`isearch-tree-search-forward/backward`
   按 64K 窗口取 `TREE-DOCUMENT-TEXT-RANGE`（多留 query 长度-1 字符），前进/后退/
   回绕语义与旧整篇搜索逐起点一致。
+- 查询替换：`query-replace-session` 对 tree document 用同一窗口搜索，命中文本只取
+  匹配段；`:yes`/`:all`/停止语义不变（正则版仍走整篇，待后续）。
 - 审计 `dev/audits/check-document-text-index.lisp`（12 项）：索引/range 与整篇
   `DOCUMENT-PLAIN-TEXT` 一致；flat↔position 与旧算法逐偏移一致；词边界与整篇
-  provider 一致；isearch 前进/后退逐起点与旧整篇搜索一致；4MB 普通段落词窗口
+  provider 一致；isearch 前进/后退逐起点与旧整篇搜索一致；tree 查询替换
+  `:all`/无命中两例；4MB 普通段落词窗口
   **0.01ms/次**（整篇路径 14–21ms/次）；4MB 无边界单段的词移动 182–225ms
   （降级但可用，单段最坏形状留给 P4/P5 评估）。
-- 边界：isearch 的**替换**（query-replace）仍走整篇纯文本；跳行/百分比与折叠表
-  代价未做。20MB 上的词移动/搜索要等 P1 能打开 20MB 可编辑页才有意义。
+- 边界：**正则**查询替换仍走整篇纯文本；跳行/百分比与折叠表代价未做。20MB 上的词移动/搜索要等 P1 能打开 20MB 可编辑页才有意义。
 
 **遗留**
 

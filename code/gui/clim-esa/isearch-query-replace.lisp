@@ -151,9 +151,52 @@ returns :YES, :NO, :ALL or :QUIT.  Returns the number of replacements."
      :range (doc:make-document-range from to)
      :nodes replacement)))
 
+(defun %query-replace-tree-session (session from to answer start)
+  "tree document 的查询替换：搜索按窗口走（不拼整篇纯文本），命中文本只取匹配段。
+
+与整篇版同语义：`:yes` 一次一处、`:all` 连做、其他回答停止；不回绕。
+"
+  (let* ((document (base:session-document session))
+         (total (base:tree-document-text-length document))
+         (test (search-test-for from))
+         (count 0)
+         (offset start)
+         (done nil))
+    (loop while (not done)
+          do (let ((match (and (<= offset total)
+                               (%isearch-tree-find-in-range
+                                document from offset total test nil))))
+               (if (null match)
+                   (setf done t)
+                   (let ((decision
+                           (funcall answer
+                                    (base:tree-document-text-range
+                                     document match (+ match (length from))))))
+                     (case decision
+                       (:yes
+                        (%query-replace-session-range session match
+                                                      (+ match (length from)) to)
+                        (incf count)
+                        (setf offset (+ match (length to))))
+                       (:all
+                        (let ((hit match))
+                          (loop while hit
+                                do (%query-replace-session-range
+                                    session hit (+ hit (length from)) to)
+                                   (incf count)
+                                   (setf offset (+ hit (length to)))
+                                   (setf hit (%isearch-tree-find-in-range
+                                              document from offset total test nil))))
+                        (setf done t))
+                       (t (setf done t)))))))
+    count))
+
 (defun query-replace-session (session from to answer &key (start 0))
   "在 SESSION 的 document 上查询替换 FROM→TO；ANSWER 收到匹配文本，回答照 buffer 版。
-返回替换次数。"
+返回替换次数。tree document 走窗口搜索；buffer/document 其它后端走整篇纯文本。"
+  (when (typep (base:session-document session) 'base:tree-document)
+    (return-from query-replace-session
+      (%query-replace-tree-session session from to answer start)))
   (let ((count 0)
         (offset start)
         (done nil))

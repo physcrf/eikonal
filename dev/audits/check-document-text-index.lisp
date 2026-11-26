@@ -231,5 +231,33 @@
       (check "4MB 页首个命中不拼整篇、<100ms" (< elapsed 100.0)
              (format nil "~,1fms" elapsed)))))
 
+;;; ---------------------------------------------------------------------------
+;;; 6. 查询替换（tree document）走窗口搜索，结果与预期一致
+;;; ---------------------------------------------------------------------------
+
+(let* ((document (test-document (eikonal.editor.api:make-text-run "foo bar foo")))
+       (session (eikonal.editor.api:make-document-session
+                 document :backend :tree
+                 :mode (eikonal.editor.api:find-mode 'eikonal.eikon:eikon-mode)))
+       (count (eikonal.editor.base::query-replace-session
+               session "foo" "XX" (lambda (match) (declare (ignore match)) :all))))
+  (check "tree 查询替换：:all 替换全部"
+         (and (= count 2)
+              (string= "XX bar XX"
+                       (eikonal.document:document-plain-text document)))
+         (format nil "count=~d text=~a" count
+                 (eikonal.document:document-plain-text document))))
+
+(let* ((document (test-document (eikonal.editor.api:make-text-run "no match here")))
+       (session (eikonal.editor.api:make-document-session
+                 document :backend :tree
+                 :mode (eikonal.editor.api:find-mode 'eikonal.eikon:eikon-mode)))
+       (count (eikonal.editor.base::query-replace-session
+               session "zzz" "Y" (lambda (match) (declare (ignore match)) :all))))
+  (check "tree 查询替换：无命中不改动"
+         (and (zerop count)
+              (string= "no match here"
+                       (eikonal.document:document-plain-text document)))))
+
 (unless (report-audit :label "文本索引检查")
   (uiop:quit 1))
