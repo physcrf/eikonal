@@ -199,7 +199,13 @@
          (state (and session (base:session-view-state session))))
     (when (and document layout state)
       (let* ((scroll (base:view-state-scroll state))
-             (content-y (document-surface-pane-y->content-y y scroll)))
+             (content-y (document-surface-pane-y->content-y y scroll))
+             ;; **对象内部坐标也在 layout 坐标里**：命中测试已经把鼠标 pane-x
+             ;; 换成 layout-x，本框的 X 也是 layout 的；再把未换算的 pane-x
+             ;; 减一次会多出左边的 INSET（12px），点公式中间就落到右边一格
+             ;; （GB1 slice 2 的回归，用户 2026-11-26 报「光标进去后不在点的
+             ;; 位置」）。shift+点击的 internal 用同一份 local-x，必须一起换。
+             (layout-x (document-surface-pane-x->layout-x x)))
         ;; 只读视图点链接直接打开；可编辑视图仍放光标/选对象，打开走 C-c C-o。
         (when (base:session-read-only-p session)
           (let ((link (document-surface-link-at pane x y)))
@@ -209,7 +215,7 @@
               (return-from document-surface-click t))))
         (multiple-value-bind (box object index)
             (document-surface-object-box-at-pixel
-             layout (document-surface-pane-x->layout-x x) content-y document)
+             layout layout-x content-y document)
           (declare (ignore object))
           (if box
               (progn
@@ -217,7 +223,7 @@
                   (setf (document-surface-mark pane)
                         (base:view-state-caret state)))
                 (if shift
-                    (let* ((local-x (- x (document-layout-box-x box)))
+                    (let* ((local-x (- layout-x (document-layout-box-x box)))
                            (local-y (- content-y (document-layout-box-y box)))
                            (internal (and object
                                           (inline-object-position-at
@@ -250,7 +256,7 @@
                            (inline-object-click
                             (or object (doc:node-object node))
                             pane nil nil
-                            (- x (document-layout-box-x box))
+                            (- layout-x (document-layout-box-x box))
                             (- content-y (document-layout-box-y box))))))))
                 (document-surface-refresh pane)
                 t)
