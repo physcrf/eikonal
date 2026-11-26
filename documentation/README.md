@@ -92,11 +92,12 @@
 出口判据满足。P3 只落了查询基础（`citations-in-document`），P4 未开工。改动、证据
 与遗留见 [tasks/CB1-ebib-citation-object.md](tasks/CB1-ebib-citation-object.md) §14。
 
-**BK1（design，2026-11-26）**：eikon style 分层与书籍规模 —— `.eikon` 的机制（层级
+**BK1（in-progress，2026-11-26）**：eikon style 分层与书籍规模 —— `.eikon` 的机制（层级
 词表、`:include`、生成块、页头字段、编号原语）进格式/文档模型，形态由 style 解释；
 `eikonal.eikon.generic` 与 `eikonal.eikon.book` 是两个 style 系统。四条取舍已定
 （层级 = heading level + style 映射；include 仅章级；TOC/标题页只存声明；切 style
-只换解释）。未开工；P0–P5 与出口判据见
+只换解释）。P0 守卫已落地（2026-11-26；两条降级见任务文件 §10），P1/P2 未开工；
+P0–P5 与出口判据见
 [tasks/BK1-eikon-styles.md](tasks/BK1-eikon-styles.md)（P6 已拆到 EL1）。
 
 **EL1（design，2026-11-26）**：`.eikon` 单文件大文档（20MB+）—— 单个 `.eikon` 到

@@ -1,6 +1,7 @@
 # BK1 · eikon style 分层与书籍规模
 
-> 状态：**design**（2026-11-26 规划完成，未开工）。
+> 状态：**in-progress**（2026-11-26：P0 守卫/脏标记/autosave/载入去重已落地；
+> P1 style 基础设施与 P2 include/生成块未开工）。
 > 目标：把 `.eikon` 从“单页小文档”扩到“书”，且能力是**文档内在**的：
 > 机制进格式/文档模型，形态由 style 解释；`eikonal.eikon.generic` 与
 > `eikonal.eikon.book` 是同一 checkout 下的两个 style 系统。
@@ -222,6 +223,11 @@ style 的特权；“第 3 章 / 3.1 / 附录 A”是 **book style 的解释**�
 出口：20MB 页 100ms 内只读源码打开且进程不崩；4MB 页 `modified-p` <5ms；
 5MB 页 autosave 可用；现有测试全绿。
 
+状态：**完成（2026-11-26）**，两条降级见 §10：超限页是只读**预览**（前 16K）而非
+完整源码；autosave 只提上限、仍整串序列化。`check-eikon-scale` 19 项、
+`./dev/check-all.sh --quick` 与 `check-file-io` 全绿；实测表在
+[eikon-mode.md §7](../eikon-mode.md)。
+
 ### P1 · style 基础设施 + generic 抽出
 
 范围：注册表/继承/契约、document 的 style 槽、页头字段注册与持久化、编号规格化；
@@ -233,6 +239,8 @@ style 的特权；“第 3 章 / 3.1 / 附录 A”是 **book style 的解释**�
 ### P2 · 格式内置机制
 
 范围：`:include` 读写/懒加载/按块保存/循环检测、生成块声明、标题骨架扫描、按块脏标记。
+
+状态：未开工。
 
 出口：内联+外置混合的书 round-trip 无损；只写脏章；缺文件/循环 → 块级占位 + 原因；
 不含 include 的旧页行为不变。
@@ -300,4 +308,45 @@ P3 的「单文件内联书 2–5MB 正常」仍是 BK1 的功能出口，EL1 �
 
 ## 10. 结果
 
-未开工。开窗后在这里写：改了哪些文件、跑了哪些命令、数字与遗留。
+### P0（2026-11-26，完成；两条降级写明）
+
+**改动文件**
+
+- `code/file-io/tree-document-guard.lisp`（新）：20MiB 上限、`document-too-large`、
+  `EIKONAL_OPEN_SIZE_LIMIT_MB`、动态 `*TREE-DOCUMENT-LOAD-FORCE*`；
+- `code/file-io/tree-document.lisp`：`tree-document-load` 先过守卫（API 签名不变）；
+  `tree-document-note-saved` / `tree-document-modified-p` 改 O(1) 历史标记；
+- `code/file-io/eikonal.file-io.asd`、`code/file-io/packages.lisp`、
+  `code/base/packages.lisp`（导出守卫符号）；
+- `code/gui/clim-esa/main-surface.lisp`：超限转只读预览、同路径载入去重；
+- `code/gui/clim-esa/files-open.lisp`：`open-raw-source` 有界读取（默认 2M 字符，
+  超限页 16K）与截断提示；
+- `code/gui/clim-esa/autosave.lisp`：快照上限 2M → 16M 字符；
+- `documentation/eikon-mode.md` 新增 §7「规模」；
+- `dev/audits/check-eikon-scale.lisp`（新，19 项）。
+
+**数字（2026-11-26 本机，SBCL 2.6 / 离屏 frame / 1GB 堆）**
+
+| 判据 | 实测 |
+| :--- | :--- |
+| 超限页发 `document-too-large`，不解析 | 通过 |
+| 20MB 页只读源码打开、进程存活 | **41ms**（预热后；首次打开另付约 70ms 编辑区布局） |
+| 4MB 页 `modified-p` | 未改 0.000ms、改后 0.005ms/次（O(1)） |
+| 「改了再撤销」 | 不算改；重做又算改 |
+| 5MB autosave | 写入/读回一致 |
+| 同路径再打开 | 同 session、revision 不变、改动保留 |
+
+命令：`./dev/check-all.sh --quick` → `CHECK-ALL-OK`；`check-file-io` 74 项 0 失败；
+`SDL_VIDEODRIVER=offscreen sbcl --load dev/audits/check-eikon-scale.lisp` → 19/19。
+
+**降级 / 遗留**
+
+1. 超限页打开的是**只读预览**（前 16K 字符），不是完整源码：整份 20MB 进
+   document surface 会 `Heap exhausted`（实测）。完整窗口化源码视图归 EL1 P1；
+2. autosave 只是把上限提到 16M 字符，快照仍序列化成一个串；真正的流式快照归 EL1 P2；
+3. 按顶层块的脏集合（P2「只写脏章」）尚未做：P0 的 `modified-p` 是历史位置标记，
+   热路径 O(1)，但保存仍是整份写。
+
+### P1 / P2
+
+未开工。

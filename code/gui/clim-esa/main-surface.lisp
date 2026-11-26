@@ -8,7 +8,8 @@
 (cl:in-package #:eikonal.editor.base)
 
 ;; FILES.LISP（后加载）里的坏页面逃生口；主 surface 只负责在失败点调用它。
-(declaim (ftype (function (t) t) open-raw-source))
+(declaim (ftype (function (t &key (:max-characters t) (:note t)) t)
+  open-raw-source))
 
 (defun document-main-mode-p (mode)
   "MODE 是否能在主编辑区用 document surface 编辑（源码 buffer 是 truth）。"
@@ -346,11 +347,39 @@ T8d 之后主窗格从开窗起就是 surface，所以多数情况下这里只�
              (eq (with-noted-errors () (eikonal.clim:frame-state frame)) :enabled)
              ;; T8d：主编区从开窗起就是 document surface；tree 文档直接装进它。
              (typep (editor-window frame) 'document-surface-pane))
-        (let* ((document (restart-case (base:tree-document-load path)
-                           (:open-source ()
-                             :report "以纯文本只读打开源码"
-                             (return-from open-tree-main-surface
-                               (open-raw-source path)))))
+        (progn
+          ;; 载入去重：同一个文件已经显示在主窗格就是切回去，不再整份重读
+          ;; （重读会丢掉未保存改动，也白付一次解析成本）。
+          (let* ((pane (main-surface-current-pane frame))
+                 (existing (and pane (document-surface-session pane)))
+                 (existing-document (and existing (base:session-document existing)))
+                 (existing-path (and (typep existing-document 'base:tree-document)
+                                     (base:tree-document-path existing-document))))
+            (when (and existing-path
+                       (string= (namestring (pathname existing-path))
+                                (namestring path)))
+              (when (typep (editor-window frame) 'document-surface-pane)
+                (document-surface-set-session (editor-window frame) existing))
+              (with-noted-errors () (document-surface-refresh pane))
+              (mini:display-message "~a 已经打开；切回原页面，没有重读。"
+                                    (file-namestring path))
+              (return-from open-tree-main-surface existing)))
+          (let* ((document (handler-case
+                               (restart-case (base:tree-document-load path)
+                                 (:open-source ()
+                                   :report "以纯文本只读打开源码"
+                                   (return-from open-tree-main-surface
+                                     (open-raw-source path))))
+                             (base:document-too-large (condition)
+                               (mini:display-message "~a；以只读源码预览打开。" condition)
+                               (return-from open-tree-main-surface
+                                 (open-raw-source
+                                  path
+                                  ;; 整份 20MB 塞进 document surface 会把排版器撑爆
+                                  ;; （2026-11-26 实测 Heap exhausted）；只读预览先看
+                                  ;; 前 16K；完整窗口化源码视图归 EL1 P1。
+                                  :max-characters 16384
+                                  :note "超过可解析上限，只读预览")))))
                (session (base:make-document-session
                          document
                          :mode (and format
@@ -371,7 +400,7 @@ T8d 之后主窗格从开窗起就是 surface，所以多数情况下这里只�
                    "打开 ~a：document surface；C-c C-r 回 line view（Esc 开/收聊天面板）"
                    (file-namestring path))
                   (base:make-object path :kind :file))
-                (open-tree-document-path path))))
+                (open-tree-document-path path)))))
         (open-tree-document-path path))))
 
 (defun remove-main-surface-extras (frame)

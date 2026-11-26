@@ -184,20 +184,52 @@ display 公式独占一行并居中，离开后按 Enter 新建的行回到左�
 ## 6. 文件身份与只读
 
 - 内容真相是 tree document；保存后更新路径与落盘页面快照；
-- 「改没改」比较页面形式，不是字符串；
+- 「改没改」看撤销历史位置（BK1 P0 起 O(1)：保存时的栈顶/编辑数/对象 epoch），
+  不是字符串，也不在热路径重算整份页面形式；审计仍可深比页面形式；
 - 只读来源三档：页面 header（`tree-document-read-only-p`）、文件权限（`chmod -w`）、
   页面里出现占位（缺 provider / 未登记操作符 / 运行时失败；见 §1）。
 - 另存成功后清只读 header，用户可以继续编辑；
 - 旧 `.eik` 不再进入这套分派。
 
-## 7. 验证
+## 7. 规模（BK1 P0，2026-11-26）
+
+文件页面的整份读入/整篇排版仍是当前模型；P0 只加**守卫与热路径**，窗口化读写留给
+[EL1](tasks/EL1-eikon-large-files.md)。
+
+- **打开尺寸上限**：`*TREE-DOCUMENT-OPEN-SIZE-LIMIT*` 默认 20MiB（环境变量
+  `EIKONAL_OPEN_SIZE_LIMIT_MB` 可覆盖，NIL 关闭）。`TREE-DOCUMENT-LOAD` 在解析前发
+  `DOCUMENT-TOO-LARGE`；主 surface 转成只读源码**预览**（前 16K 字符）并提示原因。
+  不让整份 20MB 进 document surface：那样排版器会 `Heap exhausted`（2026-11-26 实测）。
+  完整源码的窗口化查看（不是预览）归 EL1 P1；`M-x open-raw-source` 默认也只读 2M 字符。
+- **`modified-p` 热路径**：保存时记撤销栈顶事务、它的编辑数、对象编辑 epoch 与
+  revision；`TREE-DOCUMENT-MODIFIED-P` 先比 revision，再比这些 O(1) 标记。撤销回保存点
+  会回到同一事务对象，所以「改了再撤回去」仍算没改；继续打字并进栈顶事务会改变编辑数；
+  公式/链接/引用的原地编辑由 epoch 兜住。按顶层块分栈的脏集合留给 P2 的 `:include`
+  按章保存。
+- **autosave**：`+AUTOSAVE-MAX-CHARACTERS+` 从 2M 提到 16M，5MB 页面可快照；快照仍是
+  「序列化成一个串再写」，不叫流式。真正的流式保存（按块写、不造整串）归 EL1 P2。
+- **载入去重**：主窗格已经显示同一路径的 tree 页面时，`OPEN-PATH` 切回原 session，
+  不重读（重读会丢掉未保存改动）。缓冲区的去重仍走 `FIND-BUFFER-FOR-OBJECT`。
+
+2026-11-26 本机实测（SBCL 2.6 / 离屏 frame / 1GB 堆；`dev/audits/check-eikon-scale.lisp`
+18 项全绿）：
+
+| 场景 | 结果 |
+| :--- | :--- |
+| 20MB `.eikon` 超限 | 不解析、进程存活；预热后只读预览打开 **36ms**（首次打开另付约 70ms 的编辑区布局） |
+| 4MB tree 页面 `modified-p` | 修改前后都 **<0.001ms/次**（与页面大小无关） |
+| 4MB 页「改了再撤销」 | 不算改；重做又算改 |
+| 5MB autosave 快照 | 写入/读回一致 |
+| 同路径再打开 | 同一 session，revision 不变，改动还在 |
+
+## 8. 验证
 
 - `eikonal.eikon`：`check-eikon-format` / `check-eikon-mode` / `check-eikon-surface`；
 - 核心：`check-file-io` / `check-eikon-cross` / `check-api-surface`；
 - 退役：`.eik` 不再有注册格式、不是 document 文件、不自动进 `eikon-mode`；
 - 审计以脚本输出为准，数字不写死在这里。
 
-## 8. 相关
+## 9. 相关
 
 - [document-model.md](document-model.md)：节点/事务/位置
 - [document-contract.md](document-contract.md)：写路径与唯一真相

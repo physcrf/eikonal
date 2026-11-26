@@ -103,34 +103,62 @@ MAKE-FILE-BUFFER，正文是真读进来的。"
           (mini:display-message "打开：~a（document surface）" (namestring path))
           object))))
 
-(defun open-raw-source (path)
-  "坏页面的逃生口：把 PATH 当纯文本只读打开。
+(defparameter *raw-source-max-characters* 2000000
+  "OPEN-RAW-SOURCE 默认最多读多少字符；NIL 表示整份。
 
-`.eikon`/`.md` 解析失败时不该只剩「打不开」一条路：源码还在盘上，先让人看见它。
-只在原始缓冲区里显示，保存仍然走原文件（只读，避免把页面写坏）。
-"
+源码视图也是 document surface，会整篇排版：20MB 页面直接塞进去会 Heap exhausted
+（2026-11-26）。默认 2M 字符已经够看清坏页面；超限页面只读预览会绑到 256K。完整
+的窗口化源码视图归 EL1 P1。")
+
+(defun read-source-preview (path limit)
+  "读 PATH 的最多 LIMIT 个字符；返回 (values 文本 是否截断)。LIMIT 为 NIL 读整份。"
+  (with-open-file (in path :direction :input :external-format :utf-8)
+    (if limit
+        (let ((text (make-string (1+ limit))))
+          (let ((count (read-sequence text in)))
+            (if (> count limit)
+                (values (subseq text 0 limit) t)
+                (values (subseq text 0 count) nil))))
+        (let ((out (make-string-output-stream))
+              (chunk (make-string 65536)))
+          (loop for n = (read-sequence chunk in)
+                while (plusp n)
+                do (write-string chunk out :end n))
+          (values (get-output-stream-string out) nil)))))
+
+(defun open-raw-source (path &key (max-characters *raw-source-max-characters*) note)
+  "坏页面/超大页面的逃生口：把 PATH 当纯文本只读打开。
+
+`.eikon`/`.md` 解析失败或超过尺寸上限时不该只剩「打不开」一条路：源码还在盘上，
+先让人看见它。只在原始缓冲区里显示，保存仍然走原文件（只读，避免把页面写坏）。
+MAX-CHARACTERS 限制读入字符数（NIL 整份）；NOTE 是给用户的附加原因。"
   (let* ((object (base:make-object path :kind :file))
+         (truncated-p nil)
          (buffer (or (find-buffer-for-object object)
                      (let ((buffer (base:make-text-buffer-from-string "")))
                        (setf (utils:name buffer)
                              (unique-buffer-name nil (base:object-name object))
                              (buffer-filepath buffer) (base:object-path object)
                              (base:buffer-file-format buffer) :text)
-                       (call-with-buffer-read-edits
-                        buffer
-                        (lambda ()
-                          (with-open-file (in path :direction :input
-                                                   :external-format :utf-8)
-                            (base:fill-buffer-from-stream
-                             (eikonal.text.editing:point buffer) in))))
-                       (setf (base:buffer-read-only-p buffer) t
-                             (buffer-file-saved-p buffer) t
-                             (buffer-file-write-time buffer) (file-write-date path))
+                       (multiple-value-bind (text truncated)
+                           (read-source-preview path max-characters)
+                         (setf truncated-p truncated)
+                         (call-with-buffer-read-edits
+                          buffer
+                          (lambda ()
+                            (with-input-from-string (in text)
+                              (base:fill-buffer-from-stream
+                               (eikonal.text.editing:point buffer) in))))
+                         (setf (buffer-file-saved-p buffer) t
+                               (buffer-file-write-time buffer) (file-write-date path)))
+                       (setf (base:buffer-read-only-p buffer) t)
                        buffer))))
     (when buffer
       (show-buffer buffer)
-      (mini:display-message "以纯文本只读打开 ~a（页面解析失败）"
-                            (file-namestring path)))
+      (mini:display-message
+       "以纯文本只读打开 ~a~@[（~a）~]~@[；只显示前 ~d 字符~]"
+       (file-namestring path) note
+       (and truncated-p max-characters)))
     object))
 
 (defun open-source-text-file (path format frame)

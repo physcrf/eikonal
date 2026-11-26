@@ -25,8 +25,12 @@
 (defparameter +autosave-interval-seconds+ 30
   "每隔多少秒把改过的文件缓冲区快照一次。")
 
-(defparameter +autosave-max-characters+ 2000000
-  "超过这个字符数的缓冲区不自动保存：每 30 秒复制一份两百万字的串不划算。")
+(defparameter +autosave-max-characters+ 16000000
+  "超过这个字符数的缓冲区不自动保存。
+
+2026-11-26（BK1 P0）：从 200 万提到 1600 万，5MB 的 `.eikon` 页面（P0 出口）能拍快照。
+代价是快照时会有一份同尺寸的序列化字符串（SBCL 下一份 5MB 串约 5–10ms + 5MB 堆），
+真正的流式快照（按块写、不再造整串）在 EL1 P2 的「流式保存」里做。")
 
 (defparameter +autosave-directory-name+ "autosave"
   "状态目录下的子目录名。")

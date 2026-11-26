@@ -168,6 +168,12 @@ warning、值忽略，旧扩展加载时不硬崩；下一个小版本再删。�
                  :accessor tree-document-read-only-p)
    ;; 落盘时用于比较的页面形式；格式的 FORM-FUNCTION 产出它。
    (%saved-form :initform nil :accessor tree-document-saved-form)
+   ;; 「改没改」的 O(1) 历史标记：保存时的全局撤销栈顶、它的编辑数、对象编辑 epoch
+   ;; 与文档 revision。见 TREE-DOCUMENT-MODIFIED-P（守卫在 TREE-DOCUMENT-GUARD.LISP）。
+   (%saved-undo-top :initform nil :accessor tree-document-saved-undo-top)
+   (%saved-top-edit-count :initform 0 :accessor tree-document-saved-top-edit-count)
+   (%saved-object-epoch :initform 0 :accessor tree-document-saved-object-epoch)
+   (%saved-revision :initform 0 :accessor tree-document-saved-revision)
    (%format :initarg :format :initform nil :accessor tree-document-format))
   (:documentation
    "文件页面的通用树：节点/事务/撤销（SIMPLE-DOCUMENT）加上路径、只读标志、格式和
@@ -209,25 +215,59 @@ SIMPLE-DOCUMENT 的构造器也强制同一条不变量（子类直接 MAKE-INST
                     (document-format-name (tree-document-format document)))))))
 
 (defun tree-document-note-saved (document)
-  "把当前页面形式记成「盘上那份」。"
-  (setf (tree-document-saved-form document)
-        (tree-document-comparable-form document))
+  "把当前页面形式与撤销历史位置记成「盘上那份」。"
+  (let ((top (doc:document-top-undo-transaction document)))
+    (setf (tree-document-saved-form document)
+          (tree-document-comparable-form document)
+          (tree-document-saved-undo-top document) top
+          (tree-document-saved-top-edit-count document)
+          (if top (length (doc:document-transaction-edits top)) 0)
+          (tree-document-saved-object-epoch document)
+          (doc:document-object-edit-epoch document)
+          (tree-document-saved-revision document)
+          (doc:document-revision document)))
   document)
 
 (defun tree-document-modified-p (document)
-  "DOCUMENT 的页面形式是否与落盘那份不同。"
-  (not (document-form-equal (tree-document-comparable-form document)
-                            (tree-document-saved-form document))))
+  "DOCUMENT 是否与落盘那份不同；热路径不再重算整份页面形式。
+
+1. revision 与保存时相同 -> 没改（O(1)）。
+2. 否则看撤销栈顶：保存时是哪条事务、它的编辑数、对象编辑 epoch。撤销回保存点时
+   栈顶/编辑数/epoch 都会回到保存那一刻（撤销/重做恢复的是同一些事务对象），于是
+   「改了再撤回去」也算没改；继续打字会并进栈顶事务而改变编辑数，对象原地编辑
+   （公式/链接/引用）由 epoch 兜住。
+3. 页面形式的深比较只在测试/审计显式调用 `TREE-DOCUMENT-COMPARABLE-FORM` 时做；
+   保存写盘本身仍是整份写（BK1 P2 的按块保存/EL1 的流式保存再换）。
+
+按顶层块分栈的脏集合留给 P2 的 `:include` 按章保存；P0 的出口是 `modified-p`
+在 4MB 页面上 <5ms，这条路径与页面大小无关。"
+  (cond
+    ((eql (doc:document-revision document)
+          (tree-document-saved-revision document))
+     nil)
+    (t
+     (let* ((top (doc:document-top-undo-transaction document))
+            (count (if top
+                       (length (doc:document-transaction-edits top))
+                       0)))
+       (not (and (eq top (tree-document-saved-undo-top document))
+                 (= count (tree-document-saved-top-edit-count document))
+                 (= (doc:document-object-edit-epoch document)
+                    (tree-document-saved-object-epoch document))))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 读
 ;;; ---------------------------------------------------------------------------
 
 (defun tree-document-load (path)
-  "按 PATH 的后缀找格式并读成 tree document；没有格式时返回 NIL。"
+  "按 PATH 的后缀找格式并读成 tree document；没有格式时返回 NIL。
+
+超过打开尺寸上限时发 DOCUMENT-TOO-LARGE（`*TREE-DOCUMENT-LOAD-FORCE*` 或 NIL 上限
+可跳过）；界面据此转只读源码，而不是把整份页面解析进堆里。"
   (let ((format (document-format-for-path path)))
     (unless format
       (return-from tree-document-load nil))
+    (ensure-document-open-size path :force *tree-document-load-force*)
     (let ((document (funcall (document-format-reader format) path)))
       (unless (typep document 'tree-document)
         (error "格式 ~a 的 reader 没有返回 tree document：~s"

@@ -130,6 +130,14 @@
                 #:reader
                 #:document-format-p
                 #:register-document-format
+                #:*tree-document-open-size-limit*
+                #:document-too-large
+                #:document-too-large-path
+                #:document-too-large-size
+                #:document-too-large-limit
+                #:document-too-large-p
+                #:tree-document-open-size-limit
+                #:ensure-document-open-size
                 #:tree-document
                 #:tree-document-comparable-form
                 #:tree-document-format
@@ -600,6 +608,14 @@
    #:document-format-for-path
    #:document-format-for-type
    #:tree-document-format-p
+   #:*tree-document-open-size-limit*
+   #:document-too-large
+   #:document-too-large-path
+   #:document-too-large-size
+   #:document-too-large-limit
+   #:document-too-large-p
+   #:tree-document-open-size-limit
+   #:ensure-document-open-size
    #:tree-document
    #:make-tree-document
    #:tree-document-path

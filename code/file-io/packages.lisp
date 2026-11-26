@@ -95,6 +95,14 @@
    #:document-format-description
    #:register-document-format
    #:register-file-format
+   #:*tree-document-open-size-limit*
+   #:document-too-large
+   #:document-too-large-path
+   #:document-too-large-size
+   #:document-too-large-limit
+   #:document-too-large-p
+   #:tree-document-open-size-limit
+   #:ensure-document-open-size
    #:tree-document
    #:tree-document-comparable-form
    #:tree-document-format

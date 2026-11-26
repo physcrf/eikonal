@@ -9,4 +9,5 @@
                (:file "core")
                (:file "document-backend")
                (:file "file-io-write")
-               (:file "tree-document")))
+               (:file "tree-document")
+               (:file "tree-document-guard")))
