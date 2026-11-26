@@ -270,6 +270,11 @@ eikon-load-style`、`check-style-conformance` 对 generic/plain 全绿；
 
 ### P4 · 书级语义
 
+状态：**部分（2026-11-26，全书搜索切片）**：30 章 include 书的搜索走 EL1 P3 的
+窗口化纯文本搜索，命中最后一章标记 **42ms**（判据 <2s），不需要后台线程也不会卡
+可见 stall；命中位置能映射回章。稳定标题 id、跨章 `file#anchor` 链接、按章导出、
+CB1 引用作用域尚未做。
+
 范围：稳定标题 id、跨章链接/引用（`03.eikon#sec-intro`）、全书搜索、按章 LaTeX/PDF 导出、
 文献作用域与 CB1 对齐。
 
@@ -468,6 +473,22 @@ P3 的「单文件内联书 2–5MB 正常」仍是 BK1 的功能出口，EL1 �
 
 | 命令 | 结果 |
 | :--- | :--- |
-| `eikonal.eikon make test` | 7 脚本全 PASS（book 31 / include 35 / format 39 / mode 95 / page-package 16 / style 26 / surface 28） |
+| `eikonal.eikon make test` | 7 脚本全 PASS（book 33 / include 35 / format 39 / mode 95 / page-package 16 / style 26 / surface 28） |
 | `eikonal ./dev/check-all.sh --quick` | `CHECK-ALL-OK` |
-| `check-file-io` / `check-eikon-scale` | 74/74；23/23 |
+| `check-file-io` / `check-eikon-scale` | 74/74；25/25 |
+
+### P4（2026-11-26，部分：全书搜索切片）
+
+**当前证据**
+
+- 30 章 include 书（每章 100KB）末尾放唯一标记，`check-eikon-book` 用
+  `ISEARCH-TREE-SEARCH-FORWARD` 搜最后一章标记：**42ms**，命中在 ch30；
+  搜索是同步的，42ms 不构成可见卡顿（判据 <2s）。
+- 搜索走的是 EL1 P3 的分块纯文本索引，不拼整篇字符串；命中位置可经
+  flat→position 回到章。
+
+**边界**
+
+- 稳定标题 id、`03.eikon#sec-intro` 跨章链接、按章 LaTeX/PDF 导出、CB1 引用
+  作用域都还没做；本切片只证明「全书搜索」这一条出口。
+- 搜索没有结果列表/后台任务；30 章 3MB 样本足够快，100 章/50MB 需 P5 再量。
