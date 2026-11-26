@@ -258,8 +258,10 @@ eikon-load-style`、`check-style-conformance` 对 generic/plain 全绿；
 状态：**部分（2026-11-26 第一片）**：`eikonal.eikon.book`（level 1–3 章/节/小节，
 编号 1 / 1.1 / 1.1.1 沿用现有排版表）、TOC/标题页生成块（内存生成、不落盘）、
 `M-x eikon-switch-style`（只换解释、目标表达不了就报错不改）、`M-x eikon-new-book`、
-30 章 include 书打开 + TOC **45ms / 30 条**。未做：大纲面板、上下章/切章命令、
-正文里的「第 N 章」标签（正文仍是数字编号）、TOC 样式/页码、导出实现。
+30 章 include 书打开 + TOC **39–45ms / 30 条**、章间跳转（`eikon-next-chapter` /
+`eikon-previous-chapter` / `eikon-goto-chapter`，定位 **0.00ms/次**）。未做：大纲面板、
+跨文件切章（只做书内跳转）、正文里的「第 N 章」标签（正文仍是数字编号）、TOC 样式/
+页码、导出实现。
 
 范围：level 映射、编号、TOC、标题页、版式（导出）、结构命令、上下章、大纲面板。
 
@@ -437,8 +439,8 @@ P3 的「单文件内联书 2–5MB 正常」仍是 BK1 的功能出口，EL1 �
   系统）、`generated.lisp`（TOC/标题页生成、style 切换、可表达性检查）；改
   `eikonal-document.lisp`（打开时算生成块）、`commands.lisp`（`eikon-switch-style` /
   `eikon-new-book` / `eikon-refresh-generated-blocks`）、`packages.lisp`、
-  `eikonal.eikon.asd`、`eikonal-package.sexp`、`README.md`；
-  `tests/check-eikon-book.lisp`（27 项）。
+  `eikonal.eikon.asd`、`eikonal-package.sexp`、`README.md`；新增 `navigation.lisp`
+  （章列表/上下一章/按标题跳章）；`tests/check-eikon-book.lisp`（31 项）。
 - `eikonal` 仓库：`code/file-io/tree-document.lisp` + `tree-document-dirty.lisp`
   （`TREE-DOCUMENT-MARK-MODIFIED`：页头/style 改动不算无改动）。
 
@@ -446,15 +448,18 @@ P3 的「单文件内联书 2–5MB 正常」仍是 BK1 的功能出口，EL1 �
 
 | 判据 | 当前证据 |
 | :--- | :--- |
-| 30 章 × 100KB 混合书打开 TOC <1s | `check-eikon-book`：30 章 include 书 45ms、TOC 30 条 |
+| 30 章 × 100KB 混合书打开 TOC <1s | `check-eikon-book`：30 章 include 书 39–45ms、TOC 30 条 |
 | `3.1` 编号正确 | 编号沿用现有 1/1.1/1.1.1 表；book style 的 numbering 数据与之一致 |
 | 插章/换序后自动重排 | `M-x eikon-refresh-generated-blocks` 显式重算；未接自动 |
 | 只写脏章 | P2 的 include 脏集合已验（未修改章 mtime 不变） |
-| 切章 <100ms / 大纲面板 / 正文「第 N 章」/ 导出 | 未做 |
+| 切章 <100ms | `check-eikon-book`：上/下一章定位 0.00ms/次（书内跳转） |
+| 大纲面板 / 跨文件切章 / 正文「第 N 章」/ 导出 | 未做 |
 
 **边界**
 
 - TOC/标题页是内存派生内容，不落盘；没有页码、缩进样式与点击跳转。
+- 章导航只认顶层 include 与 level-1 标题；没有大纲面板，也没有「打开另一章文件」的
+  视图切换（书是同一棵树，跳章只移动 caret）。
 - book 的 include 仅章级是 style 数据（`:includes :levels (1)`），命令层尚未强制；
   save-as 重定位 include 仍归 P2 边界。
 - 单文件内联书 2–5MB 的排版/性能归 EL1；本片只验 30 章外置书打开+TOC。
@@ -463,6 +468,6 @@ P3 的「单文件内联书 2–5MB 正常」仍是 BK1 的功能出口，EL1 �
 
 | 命令 | 结果 |
 | :--- | :--- |
-| `eikonal.eikon make test` | 7 脚本全 PASS（book 27 / include 35 / format 39 / mode 95 / page-package 16 / style 26 / surface 28） |
+| `eikonal.eikon make test` | 7 脚本全 PASS（book 31 / include 35 / format 39 / mode 95 / page-package 16 / style 26 / surface 28） |
 | `eikonal ./dev/check-all.sh --quick` | `CHECK-ALL-OK` |
 | `check-file-io` / `check-eikon-scale` | 74/74；23/23 |

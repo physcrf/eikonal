@@ -155,7 +155,8 @@ P1 落地（已知字段进 document，未知字段原样写回）。
 P1（行索引/惰性盒）未开工；P3 第一片（tree document 纯文本索引 + 词移动局部窗口 + isearch 分块搜索，
 `check-document-text-index` 20 项）已落地，P2 的 `saved-form` 摘要也落了
 （保存不再构造整份页面形式；增量重排/流式写仍等 P1）；正则替换/折叠代价未做。P4 已记录决定：50MB 只读、不做懒脊；完整只读源码视图等 P1。BK1 P3 第一片也已落地
-（`eikonal.eikon.book`、TOC/标题页生成块、style 切换，30 章书 45ms；大纲/切章未做）。
+（`eikonal.eikon.book`、TOC/标题页生成块、style 切换、章间跳转，30 章书 39–45ms；
+大纲/跨文件切章未做）。
 
 阶段与判据归 [../platform-roadmap.md](../platform-roadmap.md)（原平台路线，已降级为
 个人排序），缺口归 [../status.md](../status.md) §3。开新窗口时在本文件建
