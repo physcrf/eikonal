@@ -393,6 +393,10 @@ instead of shrinking the formula.
          (lazy-p (and *lazy-boxes-threshold*
                       (> (%document-text-length nodes) *lazy-boxes-threshold*)))
          (lazy-sources (make-hash-table :test #'equal))
+         (old-lazy-sources (or (and old
+                                    (layout-%lazy-boxes-p old)
+                                    (layout-%lazy-sources old))
+                               (make-hash-table :test #'equal)))
          (old-cache (and old (layout-paragraph-cache old)))
          (new-cache (make-hash-table :test #'equal))
          (lines '())
@@ -521,7 +525,7 @@ instead of shrinking the formula.
                      (number (and (not empty)
                                   (null (rest paragraph))
                                   (gethash (first paragraph) *equation-numbers*))))
-                (unless lazy-p
+                (unless (and lazy-p key)
                   (setf (gethash key new-cache) paragraph-lines))
                 (unless empty
                   (setf pending-group group
@@ -538,18 +542,27 @@ instead of shrinking the formula.
                     (setf max-width (max max-width
                                          (+ indent (line-box-width cloned)))))
                   (when (and lazy-p key)
-                    (setf (gethash key lazy-sources)
-                          (list :targets clones
-                                :metrics metrics
-                                :build (lambda ()
-                                         (%paragraph-line-clones
-                                          (funcall #'build-paragraph-lines)
-                                          metrics style wrap-width indent
-                                          justify number key))))
-                    ;; 只留几何；盒等 ensure-line-boxes 再建。
-                    (dolist (cloned clones)
-                      (setf (line-box-boxes cloned) nil
-                            (line-box-trailing cloned) nil))))))
+                    (let* ((old-source (gethash key old-lazy-sources))
+                           (reuse-build (and old-source
+                                             (eq (getf old-source :metrics) metrics)
+                                             (eql (getf old-source :number) number))))
+                      (setf (gethash key lazy-sources)
+                            (list :targets clones
+                                  :metrics metrics
+                                  :number number
+                                  :build (if reuse-build
+                                             (getf old-source :build)
+                                             (lambda ()
+                                               (%paragraph-line-clones
+                                                (funcall #'build-paragraph-lines)
+                                                metrics style wrap-width indent
+                                                justify number key)))))
+                      ;; 只留几何；盒等 ensure-line-boxes 再建。几何克隆同时进
+                      ;; paragraph-cache：下一次 layout 直接克隆几何，不再排版整段。
+                      (dolist (cloned clones)
+                        (setf (line-box-boxes cloned) nil
+                              (line-box-trailing cloned) nil))
+                      (setf (gethash key new-cache) clones))))))
               ;; 不分组（普通 document）每段自己结束，避免把全篇当一组。
               (unless group
                 (flush)))))

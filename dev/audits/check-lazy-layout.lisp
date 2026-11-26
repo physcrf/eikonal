@@ -66,7 +66,29 @@
                  layout (eikonal.document:make-document-position 39998 5)))))
     (check "远处 caret 能恢复所在行"
            (and (first caret) (second caret))
-           (format nil "~s" caret))))
+           (format nil "~s" caret)))
+  ;; 只改一段：下次 layout 复用其余段的几何，不再整篇断行/造盒。
+  (eikonal.document:document-replace
+   *document*
+   (eikonal.document:make-document-range
+    (eikonal.document:make-document-position 20000 0)
+    (eikonal.document:make-document-position 20001 0))
+   (list (eikonal.document:make-text-run
+          (make-string 1000 :initial-element #\y))))
+  (let* ((start (get-internal-real-time))
+         (second (eikonal.typesetting:typeset-document
+                  *document* (eikonal.typesetting:make-fixed-metrics)
+                  :width 800))
+         (elapsed (/ (* 1000.0 (- (get-internal-real-time) start))
+                     internal-time-units-per-second)))
+    (check "改一段后的重排 <500ms"
+           (< elapsed 500.0)
+           (format nil "~,1fms" elapsed))
+    (check "改一段后行数不变、仍是惰性"
+           (and (eikonal.typesetting::layout-%lazy-boxes-p second)
+                (= (length (eikonal.typesetting:layout-lines second))
+                   (length (eikonal.typesetting:layout-lines layout))))
+           (format nil "~d 行" (length (eikonal.typesetting:layout-lines second))))))
 
 (unless (report-audit :label "惰性排版")
   (uiop:quit 1))
