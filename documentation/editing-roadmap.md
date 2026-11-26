@@ -62,7 +62,7 @@ M-x 与鼠标对同一命令给出同一参数类型。
 `(eq direction :vertical)` 永远假；改成 `(member :horizontal :vertical)`。
 审计 `check-command-argument-types` 枚举所有声明并断言「可解析或 presentation-only」，
 未知类型（如 `pathname`）必须报错。buffer / path / command / document-position /
-block 还没有命令在用，等 G2a 接块参数时一起加。
+当时 block 还没有命令在用，等 G2a 接块参数时一起加。
 
 **第二片（✅ 2026-11-11）**：类型派发改成**按符号名**比较（`string` / `integer` /
 `mode` / `minor-mode` / `keyword` / `path` / `command` / `buffer` / `block`），不再要求
@@ -234,7 +234,7 @@ grep，本质都是「文档不在对象上」的税。
 类上也写 `(:documentation ...)`），8 个模式全部补了说明；`platform-modes` 的 `:doc`
 改为读它（以前读 `(documentation (mode-name m) 'function)`，8 个模式全是 NIL）。
 新增审计 `check-documentation-coverage`：命令 96/96、模式 8/8、face 29/29 都有文档，
-缺一个就红；object kind 只有 3 个且还没有文档槽，审计里只报数量，列为第二片。
+缺一个就红；当时 object kind 只有 3 个且还没有文档槽，审计里只报数量，列为第二片。
 
 **第二片（✅ 2026-11-11）**：object kind 加文档槽——`REGISTER-DOCUMENT-OBJECT-KIND`
 收 `:documentation`，新增 `DOCUMENT-OBJECT-KIND-DOCUMENTATION`（内置 kind 与扩展都读
