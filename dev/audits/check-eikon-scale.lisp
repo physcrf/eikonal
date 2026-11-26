@@ -3,7 +3,7 @@
 ;;;   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load check-eikon-scale.lisp
 ;;;
 ;;; 需要 frame（尺寸守卫的只读源码打开与载入去重都发生在主 surface 上），所以不在
-;;; quick 门禁里；周检/发版前手动跑。20MB 页面只写一次临时文件，测完删掉。
+;;; quick 门禁里；周检/发版前手动跑。20/50MB 页面各写一次临时文件，测完删掉。
 (cl:in-package #:cl-user)
 
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
@@ -157,6 +157,26 @@
                   (format nil "~a ~a" (eikonal.base:buffer-filepath document)
                           (eikonal.editor.api:buffer-read-only-p document)))))
     (check "20MB 页只读打开 <100ms" (< elapsed 100.0)
+           (format nil "~,1fms" elapsed)))
+
+  ;; 50MB：EL1 P4 的正式决定是「只读」；这里验证守卫 + 预览，进程存活。
+  (let* ((path (write-big-page (probe-path "fifty.eikon")
+                               (+ (* 50 1024 1024) (* 1024))))
+         (start (get-internal-real-time))
+         (result (eikonal.editor.api:open-path (namestring path)))
+         (elapsed (/ (* 1000.0 (- (get-internal-real-time) start))
+                     internal-time-units-per-second)))
+    (check "50MB 页打开返回对象" (not (null result)))
+    (let* ((session (eikonal.editor.base::frame-main-surface-session *frame*))
+           (document (and session (eikonal.editor.api:session-document session))))
+      (check "50MB 页没有解析成 eikon document"
+             (not (typep document 'eikonal.eikon:eikon-document)))
+      (check "50MB 页以只读源码打开"
+             (and (typep document 'eikonal.base:buffer)
+                  (eikonal.editor.api:buffer-read-only-p document)
+                  (string= (namestring (eikonal.base:buffer-filepath document))
+                           (namestring path)))))
+    (check "50MB 页只读打开 <150ms" (< elapsed 150.0)
            (format nil "~,1fms" elapsed)))
 
   ;; 同路径再开一次：不重读，session 与 revision 都不变。
