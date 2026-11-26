@@ -331,7 +331,7 @@ P1 因 `code/typesetting` 另有窗口在改而未开工，所以先做不碰排
 
 状态：**完成（2026-11-26）**：不做懒脊、50MB 正式只读；只读源码分页可读完整个
 文件。审计 `check-eikon-scale` 25 项（50MB 守卫 28ms、进程存活、翻页 64K、仍指向
-原文件）；`check-source-pager` 10 项（20MB 打开 5–6ms、跳中段 5–6ms、只读不可保存）。
+原文件）；`check-source-pager` 11 项（20MB 打开 5–6ms、跳中段 5–6ms、只读不可保存）。
 §3.6 有触发条件不成立的理由。
 
 范围：先按 §3.6 的触发条件做决定并记录（做/不做都要有实测依据）；做则流式元素读、
@@ -434,7 +434,7 @@ BK1 P6 的交接句、预算文件、用户可见的提示文案；full 门禁�
 
 命令：`SDL_VIDEODRIVER=offscreen sbcl --load dev/bench/eikon-large.lisp`；
 `eikonal.eikon make test` 6/6；`./dev/check-all.sh --quick` `CHECK-ALL-OK`；
-`check-eikon-scale` 25/25；`check-source-pager` 10/10。
+`check-eikon-scale` 25/25；`check-source-pager` 11/11。
 
 **P2 第一片（2026-11-26，部分）**
 
@@ -483,7 +483,7 @@ BK1 P6 的交接句、预算文件、用户可见的提示文案；full 门禁�
   / `-previous-page` / `-goto-percent` 按 64K 页读完整份文件；缓冲区只读、保存被
   拒绝，不建 document、不排版整份。
 - `check-eikon-scale` 25 项：50MB 守卫拒绝、进程存活、预览打开 **28ms**、翻页 64K、
-  分页仍指向原文件；`check-source-pager` 10 项：整篇字符数、页起点、只读、保存不覆盖、
+  分页仍指向原文件；`check-source-pager` 11 项：整篇字符数、页起点、只读、保存不覆盖、
   20MB 打开 **5–6ms**、跳中段 **5–6ms**。
 - 边界：分页是**翻页**不是连续滚动；没有行号/搜索/跳行，这些等 P1 的窗口化视图。
 

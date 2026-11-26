@@ -79,6 +79,16 @@
          (buffer (eikonal.editor.base::find-buffer-for-object object)))
     (check "20MB 分页打开 <150ms" (< elapsed 150.0)
            (format nil "~,1fms" elapsed))
+    (let* ((state (eikonal.editor.base::source-pager-state buffer))
+           (bytes (with-open-file (in path :element-type '(unsigned-byte 8))
+                    (file-length in)))
+           (start (get-internal-real-time))
+           (total (eikonal.editor.base::source-pager-total-characters state))
+           (elapsed (/ (* 1000.0 (- (get-internal-real-time) start))
+                       internal-time-units-per-second)))
+      (check "20MB 总字符数扫描 <1s 且等于文件长度"
+             (and (= total bytes) (< elapsed 1000.0))
+             (format nil "total=~d bytes=~d ~,1fms" total bytes elapsed)))
     (let* ((start (get-internal-real-time))
            (count (eikonal.editor.base::source-pager-load-page
                    buffer (* 10 1024 1024)))
