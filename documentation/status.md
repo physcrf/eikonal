@@ -1,6 +1,6 @@
 # 当前状态
 
-> 状态：current；最后核对：2026-11-26（EL1 P0–P4 完成、P5 收口；G6 Markdown source/document 双模式；PB1 包边界与 v32；GB1 GUI 拆分；MI2 增量数学输入引擎；MI1 数学输入层；UD2 buffer/tree 形状对偶；
+> 状态：current；最后核对：2026-11-26（EL1 P0–P5 完成；G6 Markdown source/document 双模式；PB1 包边界与 v32；GB1 GUI 拆分；MI2 增量数学输入引擎；MI1 数学输入层；UD2 buffer/tree 形状对偶；
 > 行内对象编辑协议收口、公式 Enter/样式、C-m/C-M、MI1 数学输入与分层表 v32；
 > MC1 公式构造器/页面 import 已归档（2026-11-25；MC1a/b/d/e 落地，MC1c 已在 MI3
 > 窗口完成，编辑引擎读写节点）；MI3 typed-run 输入层收口已归档（2026-11-25）；

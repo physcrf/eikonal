@@ -25,10 +25,10 @@ API 版本/基线更新；守卫是行为开关，动态绑一次即可。")
   "EL1 的 small 档上限（字节）：这一档继续走现行整篇路径。")
 
 (defparameter *tree-document-large-size-limit* (* 24 1024 1024)
-  "EL1 的 large 档上限（字节，P1 的目标）。
+  "EL1 的 large 档上限（字节）。
 
-P1 的「行索引 + 惰性盒」落地前，可编辑上限仍是 `*TREE-DOCUMENT-OPEN-SIZE-LIMIT*`
-（20MiB）；24MiB 是 P1 后的目标，不是现在的行为。")
+P1 的行索引/惰性盒已落地，可编辑上限与 `*TREE-DOCUMENT-OPEN-SIZE-LIMIT*` 同为
+24MiB；单段 >16MiB 另由 `*DOCUMENT-MAX-TEXT-RUN-CHARACTERS*` 挡住。")
 
 (defparameter *document-max-top-level-elements* 200000
   "可编辑页面的顶层元素上限（EL1 §3.1 的第二道守卫）。")

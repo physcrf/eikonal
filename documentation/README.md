@@ -101,12 +101,11 @@
 后续工作，与出口判据见
 [tasks/BK1-eikon-styles.md](tasks/BK1-eikon-styles.md)（P6 已拆到 EL1）。
 
-**EL1（in-progress，2026-11-26）**：`.eikon` 单文件大文档（20MB+）—— 单个 `.eikon` 到
-20MB 级仍可编辑：断行与造盒分离（行索引 + 惰性盒）、脏块增量重排、流式保存与脏集合
-`modified-p`、不摊平整篇的导航/搜索；50MB 先只读，懒脊是 P4 的条件阶段。前置是
-BK1 P0 的尺寸守卫/脏标记/autosave。P0（基线脚本 + 20/50MB 守卫验收 + 4/24MiB
-分档 + 元素数守卫）已落地，P1（行索引/惰性盒）未开工；P0–P5、预算与文件所有权见
-[tasks/EL1-eikon-large-files.md](tasks/EL1-eikon-large-files.md)。
+**EL1（completed，2026-11-26）**：`.eikon` 单文件大文档（20MB+）—— P0–P5 完成：
+断行与造盒分离（行索引 + 惰性盒）、增量几何复用、流式页面写、不摊平整篇的导航/搜索；
+4–24MiB 默认可编辑（20MiB/2 万段打开 1.9s、滚动 3ms、改一段 36ms、20MB 保存/重开与
+autosave 通过 round-trip 审计）；单段 >16MiB 与 >24MiB 只读，50MB 只读分页。改动、
+数字与遗留见 [tasks/EL1-eikon-large-files.md](tasks/EL1-eikon-large-files.md)。
 
 当前没有 in-progress 任务。MI3（typed-run 输入层收口）与 MC1c（编辑引擎节点迁移）
 已于 2026-11-25 一起归档：见

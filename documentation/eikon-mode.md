@@ -191,24 +191,24 @@ display 公式独占一行并居中，离开后按 Enter 新建的行回到左�
 - 另存成功后清只读 header，用户可以继续编辑；
 - 旧 `.eik` 不再进入这套分派。
 
-## 7. 规模（BK1 P0，2026-11-26）
+## 7. 规模（BK1 P0 + EL1，2026-11-26）
 
-文件页面的整份读入/整篇排版仍是当前模型；P0 只加**守卫与热路径**，窗口化读写留给
-[EL1](tasks/EL1-eikon-large-files.md)。
+文件页面默认整份读入/整篇排版；BK1 P0 加守卫与 O(1) 热路径，EL1 P1/P2 加行索引 +
+惰性盒、增量几何复用与流式页面写。
 
 - **打开尺寸分档**：`*TREE-DOCUMENT-SMALL-SIZE-LIMIT*` 4MiB（small，现行整篇路径）、
-  `*TREE-DOCUMENT-OPEN-SIZE-LIMIT*` 20MiB（当前可编辑上限；环境变量
+  `*TREE-DOCUMENT-OPEN-SIZE-LIMIT*` 24MiB（可编辑上限；环境变量
   `EIKONAL_OPEN_SIZE_LIMIT_MB` 可覆盖，NIL 关闭）、`*TREE-DOCUMENT-LARGE-SIZE-LIMIT*`
-  24MiB（EL1 P1 的 large 档目标）。`TREE-DOCUMENT-LOAD` 在解析前发
-  `DOCUMENT-TOO-LARGE`；主 surface 转成只读源码**预览**（前 16K 字符）并提示原因。
-  不让整份 20MB 进 document surface：那样排版器会 `Heap exhausted`（2026-11-26 实测）。
-  完整源码的窗口化查看（不是预览）归 EL1 P1；`M-x open-raw-source` 默认也只读 2M 字符。
-  4–24MiB large 档现在默认可编辑（20MiB 多段页 1.9s、滚动 3ms）；单段 >16MiB 和
-  >24MiB 页走只读分页。
-  EL1 P4 的当前决定：**50MB 只读**（不做懒脊），50MB 页打开实测 28ms；只读视图走
-  源码分页（`M-x source-pager-next-page`/`-previous-page`/`-goto-percent`，64K 一页，
-  可读完整个文件，缓冲区只读不可保存）；`M-x source-pager-search` 可搜文本并翻到
-  命中页（20MB 末尾 280–305ms）；连续滚动/行号/跳行仍等 P1 的窗口化视图。
+  24MiB（large 档上限，与打开上限同值）。`TREE-DOCUMENT-LOAD` 在解析前发
+  `DOCUMENT-TOO-LARGE`；>24MiB 走只读源码分页（64K 一页，可读完整文件，缓冲区只读
+  不可保存），不是把 24MB 塞进排版器。
+  4–24MiB large 档默认可编辑（20MiB 多段页打开 1.9s、滚动 3ms、改一段 36ms）；
+  单段 >16MiB 与 >24MiB 页走只读分页。超限页首次打开只给前 16K 字符的预览摘要；
+  `M-x open-raw-source` 默认只读 2M 字符。
+  EL1 P4 的决定：**50MB 只读**（不做懒脊），50MB 页打开实测 28ms；只读视图走
+  源码分页（`M-x source-pager-next-page`/`-previous-page`/`-goto-percent`，
+  `M-x source-pager-search` 可搜文本并翻到命中页，20MB 末尾 280–305ms）。
+  源码分页是分页查看，不是连续滚动/行号/布局跳行。
 - **元素数守卫**（EL1 §3.1 第二道）：文件字节在可编辑档内，但载入后顶层元素 >20 万或
   节点总数 >40 万时发 `DOCUMENT-TOO-COMPLEX`，同样转只读预览。阈值是
   `*DOCUMENT-MAX-TOP-LEVEL-ELEMENTS*` / `*DOCUMENT-MAX-NODES*`。
@@ -217,22 +217,23 @@ display 公式独占一行并居中，离开后按 Enter 新建的行回到左�
 - **`modified-p` 热路径**：保存时记撤销栈顶事务、它的编辑数、对象编辑 epoch 与
   revision；`TREE-DOCUMENT-MODIFIED-P` 先比 revision，再比这些 O(1) 标记。撤销回保存点
   会回到同一事务对象，所以「改了再撤回去」仍算没改；继续打字并进栈顶事务会改变编辑数；
-  公式/链接/引用的原地编辑由 epoch 兜住。按顶层块分栈的脏集合留给 P2 的 `:include`
-  按章保存。
-- **autosave**：`+AUTOSAVE-MAX-CHARACTERS+` 从 2M 提到 16M，5MB 页面可快照；快照仍是
-  「序列化成一个串再写」，不叫流式。真正的流式保存（按块写、不造整串）归 EL1 P2。
+  公式/链接/引用的原地编辑由 epoch 兜住。按顶层块分栈的脏集合由 BK1 P2 落地
+  （include 按章保存）。
+- **autosave**：`+AUTOSAVE-MAX-CHARACTERS+` 24M 字符；页面保存已流式写（EL1 P2，
+  4.26MiB 保存 80ms），autosave 快照仍是整串序列化。
 - **载入去重**：主窗格已经显示同一路径的 tree 页面时，`OPEN-PATH` 切回原 session，
   不重读（重读会丢掉未保存改动）。缓冲区的去重仍走 `FIND-BUFFER-FOR-OBJECT`。
 
 2026-11-26 本机实测（SBCL 2.6 / 离屏 frame / 1GB 堆；`dev/audits/check-eikon-scale.lisp`
-18 项全绿）：
+25 项全绿）：
 
 | 场景 | 结果 |
 | :--- | :--- |
-| 20MB `.eikon` 超限 | 不解析、进程存活；预热后只读预览打开 **36ms**（首次打开另付约 70ms 的编辑区布局） |
+| 25MB / 50MB `.eikon` 超限 | 不解析、进程存活；只读源码分页打开 **35ms / 28ms** |
+| 20MiB / 2 万段可编辑 | 打开 **1.9s**、RSS +183MB、滚到中段 **3ms**、改一段重排 **36ms** |
 | 4MB tree 页面 `modified-p` | 修改前后都 **<0.001ms/次**（与页面大小无关） |
 | 4MB 页「改了再撤销」 | 不算改；重做又算改 |
-| 5MB autosave 快照 | 写入/读回一致 |
+| 20MB autosave 快照 | 写/读 190ms，长度一致 |
 | 同路径再打开 | 同一 session，revision 不变，改动还在 |
 
 ## 8. Style 与页头字段（BK1 P1）
@@ -250,17 +251,18 @@ display 公式独占一行并居中，离开后按 Enter 新建的行回到左�
 - 页头字段是**文档的**：已知字段（style/title/author/date/edition）进
   `eikon-document`（`eikon-document-field`，可 `setf`），未知 `eikonal-*` 字段原样
   保留、保存写回。字段只存字符串，不在这里做标题页排版。
-- 还没接的：编号规格只是数据，`eikonal.typesetting` 仍用现有 1–6 表（P3 接）；
-  book style、TOC/标题页、`:include` 见 P2/P3。
+- 已接第一片：book style（level 1–3）、TOC/标题页生成块、style 切换、新建书
+  （P3）；`:include` 见 §9。还没接的：编号规格仍是数据、排版仍用现有 1–6 表
+  （P3 剩余）；大纲面板、TOC 页码、正文「第 N 章」标签。
 
 ## 9. Include 与生成块（BK1 P2）
 
 - **`:include` 块**只在文件里存 `:path`（相对**包含它的文件**）和可选 `:title`，
   children 是加载后的正文。保存只写声明，绝不把正文摊进父页；`M-x
   eikon-insert-include` 插入声明，`M-x eikon-load-include-blocks` 手动重新加载。
-- 打开页面默认自动加载顶层 include（`*EIKON-AUTO-LOAD-INCLUDES*`，T）。P2 还没有
-  视口/载入预算，预算与按需卸载归 P5；把变量绑 NIL 就是懒加载模式，未加载块显示
-  「▶ include …（未加载）」占位。
+- 打开页面默认自动加载顶层 include（`*EIKON-AUTO-LOAD-INCLUDES*`，T）；
+  `*EIKON-INCLUDE-LOAD-BUDGET*` 与单章/全部卸载已在 P5 落第一片；把变量绑 NIL
+  就是懒加载模式，未加载块显示「▶ include …（未加载）」占位。
 - 加载状态是运行时的，不进文件：`:unloaded` / `:loaded` / `:missing` / `:cycle` /
   `:error`。缺文件、循环（加载栈里已有同一绝对路径）都变成**块级**占位 + 原因，
   整本书仍可编辑；这与「页面级 placeholder 整页只读」是两条策略。
@@ -270,8 +272,9 @@ display 公式独占一行并居中，离开后按 Enter 新建的行回到左�
 - **生成块** `:toc` / `:title-page` 只存声明与属性，children 不落盘；内容由 style
   从大纲/页头算出（P3）。`EIKON-HEADING-SKELETON` 给出「标题 + include」的有序骨架，
   已加载的 include 递归给出子章标题，供 P3 的 TOC/编号共用。
-- 还没接的：include 内的嵌套块、save-as 时 include 路径随新目录重定位、按预算懒加载/
-  卸载（P5）、book style 的「只允许章级」（P3 命令层限制；核心保持宽容）。
+- 还没接的：include 内的嵌套块、save-as 时 include 路径随新目录重定位、跨章连续
+  滚动/章级 undo/100 章全量加载（P5 剩余）、book style 的「只允许章级」命令层限制
+  （P3 剩余；核心保持宽容）。
 
 ## 10. 验证
 
@@ -286,7 +289,7 @@ display 公式独占一行并居中，离开后按 Enter 新建的行回到左�
 - [document-contract.md](document-contract.md)：写路径与唯一真相
 - [mode-system.md](mode-system.md)：mode / capabilities / session
 - [package-index.md](package-index.md)：九个可安装包
-- [tasks/BK1-eikon-styles.md](tasks/BK1-eikon-styles.md)：style 分层与书籍规模（generic/book，design）
-- [tasks/EL1-eikon-large-files.md](tasks/EL1-eikon-large-files.md)：单文件大文档 20MB+（行索引/惰性盒、流式存，design）
+- [tasks/BK1-eikon-styles.md](tasks/BK1-eikon-styles.md)：style 分层与书籍规模（generic/book，completed：窗口判据 P0–P2）
+- [tasks/EL1-eikon-large-files.md](tasks/EL1-eikon-large-files.md)：单文件大文档 20MB+（行索引/惰性盒、流式存，completed：P0–P5）
 - [archive/2026-11-archive-batch2.tar.gz](archive/2026-11-archive-batch2.tar.gz)：P2.6 历史规划
 - [archive/2026-11-MC1-math-constructors.md](archive/2026-11-MC1-math-constructors.md)：公式构造器与页面命名空间（design）
