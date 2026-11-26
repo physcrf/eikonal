@@ -1,0 +1,471 @@
+# XR1 · 文档对象引用（eikon 原生交叉引用）
+
+> 状态：**design**（2026-11-26 规划完成，未开工）。
+> 目标：把“交叉引用”做成 eikonal 原生的**对象指向**：引用在运行时指向文档对象本身
+> （identity），编号由文档图在排版时派生；label 只是序列化句柄，保存时物化。
+> 覆盖公式、图片/图、表、代码块、节标题，以及任意文档对象（嵌入文档、PDF 图、
+> 插件对象）。
+> 范围：`eikonal.document` 的对象身份协议、`eikonal.typesetting` 的编号单一来源、
+> `eikonal.eikon` 的 `reference`/`figure`/索引/命令/导出、`eikonal.math` 的公式
+> 身份覆盖与 label 归一化。
+> 约束：不升 `.eikon` 页面版本；不引入 `\label{}`/`\ref{}` 字符串、aux/LOF 文件、
+> 两遍编译依赖；编号不落盘；编辑器里不做浮动体；v1 不加 node identity（块用
+> `:label` 属性）；`.eikon` 仍是可执行 Lisp 页面，操作符必须登记进白名单。
+> 相关：[eikon-mode.md](../eikon-mode.md)、[document-model.md](../document-model.md)、
+> [typesetting.md](../typesetting.md)、[BK1](BK1-eikon-styles.md)、
+> [CB1](CB1-ebib-citation-object.md)、[EL1](EL1-eikon-large-files.md)、
+> [link-system.md](../link-system.md)、[status.md](../status.md)。
+> 能力事实以 [status.md](../status.md) 为准；本文件只写设计与出口判据。
+
+## 0. 一句话
+
+引用的运行时真相是 **identity + 文档图**；label 只活在文件和跨会话里，由保存物化。
+编号是文档图的函数，不是文档里的数据。
+
+## 1. 现状与问题（2026-11-26）
+
+### 1.1 编号已经有了，但引用接不上
+
+- 节号 `1`、`1.1` 在 layout 时由 `%section-number-table` 按文档顺序算出
+  （`code/typesetting/engine-document.lisp` 293–317），画成标题前缀
+  （`code/typesetting/engine.lisp` 472–484）；eikon-mode 开
+  `:block.heading.numbered`（`eikonal.eikon/eikonal-mode.lisp` 23）。
+- display 公式号 `(1)`、`(2)` 同样在 layout 时算（`%equation-number-table`，
+  `engine-document.lisp` 312–329；surface 传 `:equation-numbers t`，
+  `code/gui/clim-esa/document-surface-layout.lisp` 309），号排在右边距。
+- TOC 的编号是**另一份实现**：`eikonal.eikon/generated.lisp` 36–85 用 style 的
+  `:numbering` 自己数一遍。两份实现现在碰巧一致，但已经具备漂移条件。
+- 这些编号是“显示”，不是可指向的目标：没有 label→号、号→对象的查询面。
+
+### 1.2 公式：半条链，且两套编号互不认识
+
+- `eikonal.math` 已有 `:label`/`:number` 槽（`formula.lisp` 60–63）、公式内引用
+  节点 `(ref "eq:one")`（`nodes.lisp` 102、578）、LaTeX 导出支持
+  `equation*`/`\tag`/`\label`（`latex-export.lisp` 451–474）。
+- `M-x formula-number-document` 给文档里的 display 公式编号并把 `(ref …)` **替换成
+  文本**（`formula-numbering.lisp` 56–199）；编号 1..n 连续、不按章、覆盖显式
+  `:number`，且是破坏性的——改结构后要重跑，引用不能自动更新。
+- 页面 layout 的 `(1)(2)` 完全忽略 `formula-number`；math 的编号又忽略 layout。
+  同一条公式可以同时有“显示号”和“存储号”，两者不一致。
+- eikon 的书籍导出根本不走 `formula->latex :environment`：`export-latex.lisp`
+  57–58 一律 `\(...\)`，`\label`/`\tag` 全丢，PDF 里 `\ref` 只能出 `??`；
+  display 公式还退化成行内。
+
+### 1.3 图、表、代码、标题
+
+- 图片对象只有 source/format/alt/width/max-width（`eikonal.image/image.lisp`
+  12–30），没有 caption/label/号；插入是行内对象。
+- 节标题有锚点 id 可跳转（`eikonal.eikon/anchor.lisp`），但导出 `\chapter{...}`
+  之后不写 `\label`（`export-latex.lisp` 84–92），正文也没有“见 §2.1”的引用对象。
+- 表是 block，只有行列；导出裸 `tabular`（`export-latex.lisp` 105–147），没有
+  caption/号/浮动体。代码块只有 `verbatim`。
+- 现有“文档引用”（`C-c C-d`，`make-embedded-document`）是“打开另一个文件”的
+  引用，不是交叉引用；命名上本任务用 **标注（label）/引用（reference）** 区分。
+
+### 1.4 可以复用的机制
+
+- **逻辑身份已有先例**：`formula-identity` 在对象替换时被复制
+  （`eikonal.math/formula.lisp` 34–40、356–420），按身份找路径的
+  `formula-node-path-by-identity`（`formula-nodes.lisp` 58–77）已在编辑状态里用。
+- **行内对象是文档模型里的持久实体**：`node-with-attributes` 对 inline-object
+  原样传对象（`code/document/protocol-nodes.lisp` 77–78）；undo 恢复的是带同一批
+  对象的旧节点（`code/document/undo.lisp` 83–108）。改属性、undo 都不换对象实例。
+- **块属性随复制走**：block 的 `node-with-attributes` 保留 attributes
+  （`protocol-nodes.lisp` 110–111），所以块上的 `:label` 改标题级别也不丢。
+- **页面字面量允许关键字/字符串**（`code/page/page-whitelist.lisp` 159–166），
+  操作符登记表可容纳新的 `reference`/`figure`（`page-whitelist.lisp` 94）。
+- **弱表在项目里是常规做法**：`code/gui/clim-esa/base/typeset-metrics.lisp` 32、
+  `dired.lisp` 9 都用 `:weakness :key`；项目只支持 SBCL
+  （[COMPATIBILITY.md](../../COMPATIBILITY.md) §实现与平台）。
+
+## 2. 设计决策（2026-11-26 定）
+
+| # | 决策 | 理由 |
+| :--- | :--- | :--- |
+| D1 | **identity 默认用弱表**：`document-object-identity` 的默认方法在弱 `eq` 表里按需分配会话内 id；`formula` 覆盖为 `formula-identity`；将来“替换实例但仍是同一逻辑物”的类用 identity mixin | 任意文档对象零改动可指；SBCL-only 且弱表已有先例；显式槽只给需要跨替换保持身份的类，现有公式是唯一一个 |
+| D2 | **reference 存 identity + 最近 label**（可选 `:path` 子对象）；运行时从不按 label 解析 | label 只用于保存/加载；运行时比较是 identity，不重新引入名字表 |
+| D3 | **编号单一来源**：`eikonal.typesetting` 抽出 `document-numbering`，layout、TOC、引用索引、导出共用同一结果；编号不落盘；显式 `:number` 只作为 override | 现在 layout 与 TOC/math 各算一套，已经具备漂移条件；派生编号让移动/插入自动重排 |
+| D4 | **label 是序列化句柄**：规范化为小写字符串（keyword 可作语法糖）；无名目标可直接引用，显示回退“类型 + 会话 identity 码”；identity 码不写文件、不进 PDF；保存前 `ensure-reference-labels` 把被引用但无 label 的目标物化为 `auto/<kind>-<n>` | 跨会话只能靠名字；identity 是会话内的，持久化会误导；手写页面/脚本构造的引用需要保存兜底 |
+| D5 | **块级目标用 `:label` 属性**（标题/表/代码），v1 不加 node identity | 块属性随 `node-with-attributes` 复制，改级别/复制不断；node identity 是更大的 core 改动，收益留给“引用段落/文本范围” |
+| D6 | **导出是投影**：写派生出来的字面号 + `\phantomsection\label`/`\hyperref`；不用 `\ref`，引用不依赖 LaTeX 计数器 | PDF 里的号必须与页内一致；`\ref` 会把编号权威交给 LaTeX，和 style 数据可能漂移 |
+| D7 | **文档索引是公式编号的权威**；`formula-number-document` 降级为“冻结显式编号”的兼容命令，不再作为引用来源；公式内 `(ref ...)` v1 保持 math 层实现 | 避免一次性改动 P7 的 15 项行为；README/文档写清边界 |
+| D8 | **文档边界 = 已加载 include 的树**；不做跨文件引用；未加载章的目标显示“章未加载”，加载后 relink | 跨文件引用要读另一页（可执行 Lisp）才能解析，安全和性能成本都不该在 v1 付 |
+| D9 | **页面语法**：目标 `:label "fig/bands"`；引用 `(reference "fig/bands")`；会话内脚本可用 `(make-reference object)` 直接指对象 | 源码可读、可手写；对象层给 REPL/agent 用 |
+| D10 | **不照搬 LaTeX**：不做 label 数据库、aux 文件、两遍编译、浮动体排版；解释见 §10 | 编号已是派生视图，存储编号和 aux 只会制造第二真相 |
+
+### 2.1 为什么不是 LaTeX 的 label/ref
+
+LaTeX 的模型是“目标写一个字符串名，编译器落 aux，下一遍把名字换成号”。eikonal 里：
+
+- 号已经在排版时算出来了，存一份只会过期；
+- 引用是行内对象，不是一段文本标记，可以持有 identity；
+- 页面就是源码，`make-load-form` 已经能把对象写成构造器；
+- 文档树是唯一真相，include 已加载的章天然在同一棵树里，不需要外部 aux。
+
+所以这里保留“名字”，但只把它降级为**文件格式里的句柄**。
+
+## 3. 数据模型
+
+### 3.1 对象身份协议（core）
+
+放在 `eikonal.document`（math/image 都依赖它，不能放 eikonal 包）：
+
+```lisp
+(defgeneric document-object-identity (object))
+(defgeneric document-object-path (document object))      ; 泛化 formula-node-path-in
+(defgeneric document-object-present-p (document object)) ; 目标还在树里吗
+(defgeneric document-objects (document &key type test))  ; 对象图查询
+```
+
+- 默认方法：弱 `eq` 表 `object → integer`（`:synchronized t`），id 单调递增、
+  永不复用；对象被 GC 后 identity 永远解析不到（悬空语义正确）。
+- `formula` 覆盖为 `formula-identity`（跨替换保身份，`formula.lisp` 34–40 的先例）。
+- 提供 `document-object-by-identity`（按 identity 找 object/node）与
+  `document-object-path-by-identity`（identity → 文档路径，泛化
+  `formula-node-path-by-identity`）；索引构建时顺便产出 identity membership。
+- identity **不序列化**（与 `formula-identity` 的“故意不序列化”一致，
+  `formula.lisp` 24–33）。
+- 线程：文档模型单线程；identity 分配在索引构建时惰性发生，弱表加
+  `:synchronized t` 兜底；若将来 layout 移到别的线程，改为插入时分配（§8 风险）。
+
+### 3.2 reference 对象（eikonal.eikon）
+
+```lisp
+(defclass document-reference ()
+  ((%identity :initform nil)   ; 运行时目标；加载前/悬空时 NIL
+   (%label    :initform nil)   ; 最近一次已知 label；保存句柄 + 悬空显示
+   (%path     :initform nil))) ; 可选子对象（公式子式/单元格），v2 才用
+```
+
+- `make-reference` 收对象或 label：给对象时直接取 identity（会话内）；
+  给 label 时 identity 先 NIL，等 relink。
+- `make-load-form` 写 `(reference "fig/bands")`；没有 label 时先由
+  `ensure-reference-labels` 物化，否则写出时报错（不静默丢引用）。
+- 页面操作符：`define-page-operator 'reference :provider :eikonal.eikon`；
+  页头 `eikonal-requires` 由内容推导，使用短名时 `eikonal-use` 需包含
+  `eikonal.eikon`。
+- 打印/describe：`#<reference fig/bands → figure 图 2.1>`；悬空时
+  `#<reference fig/bands (dangling)>`。
+
+### 3.3 各类目标
+
+| 目标 | 身份 | 编号 | 引用文字 |
+| :--- | :--- | :--- | :--- |
+| display 公式 | `formula-identity` | 与 layout 同一规则（顶层、独占一段的 display 对象） | `式 (3)`，style 可改格式 |
+| 节标题 | 无（block）；`:label` 属性 | `document-numbering` 的节号 | style 的 level label（与 TOC 一致，如 `第 2 章`、`2.1`） |
+| `figure` 对象（新） | 默认弱表 id | 按 style 的图计数器（book 章内、generic 连续） | `图 2.1` |
+| 裸图片（inline image） | 默认弱表 id | **不编号** | 优先 alt，否则 `[图片 #17]` |
+| 表（block） | `:label` 属性 | 有 `:caption` 才编号 | `表 2.1` |
+| 代码块 | `:label` 属性 | 有 `:caption` 才编号 | `代码 2.1`（style 配） |
+| 嵌入文档/PDF 图/链接/文献 | 默认弱表 id | 不编号 | 类型 + 标题/page/key/label |
+| 插件对象 | 实现 `document-object-identity`（或吃默认） | 由插件/ style 声明 | 插件实现 `reference-text` |
+
+`figure` 是 eikonal.eikon 里的新对象（包 `eikonal.image:image-object` + caption +
+label），作为 display 对象独占一行：图片居中、下面一行 `图 2.1 沿高对称线的能带`。
+图不引入浮动体：PDF 的浮动是导出的事，编辑器里它就在流里。
+
+块内的 display 公式（引用/表格/代码块里的公式）可被引用，但 layout 当前只给顶层
+独占一段的 display 公式编号（`%equation-number-table` 只看顶层），所以这类目标的
+引用文字回落为“公式 + 类型/id”；要给它们编号得 layout、索引、导出一起改，另案。
+
+标题的“节号”v1 用 `document-numbering` 的原始数字（`2`、`2.1`），引用文字用
+style 的 level label（`第 2 章`、`2.1`）。页内标题前缀暂时仍是原始数字——把
+layout 的标题装饰也变成 style 驱动属于 BK1 P3 的后续，不在本任务里偷偷改。
+
+### 3.4 样式数据（style 契约扩展）
+
+```lisp
+:references '((:figure   :format "图 ~d.~d" :scope :chapter)
+              (:table    :format "表 ~d.~d" :scope :chapter)
+              (:equation :format "式 (~d)"  :scope :document)
+              (:listing  :format "代码 ~d"  :scope :document)
+              (:section  :format nil))            ; nil = 用 :levels 的 :label
+```
+
+- `:scope :chapter` 时计数器在章级标题处重置；`format` 的整数指令数必须等于
+  作用域深度（document 1 个、chapter 2 个），校验沿用 style 的 numbering 校验
+  （`eikonal.eikon/style.lisp` 195 一带）。
+- `:chapter-level` 显式声明章级（book 在 X3 补 `:chapter-level 1`）；未声明却用
+  `:scope :chapter` 时发 style 契约错误，不猜章边界。
+- generic 默认全文连续，book 默认章内；中英文措辞只是数据。
+- 继承与合并同 levels/numbering；`plain` 回退无 references（引用只显示 label/类型）。
+- `document-numbering` 返回**原始数字**（`2`、`2.1`、`3`）；装饰（`图`、`式`、
+  `(~a)`、`第 ~d 章`）由消费者按 style 加。layout、TOC、索引、导出都从这里取数，
+  不各算一套。
+
+### 3.5 引用索引（eikonal.eikon）
+
+```lisp
+(defun document-reference-index (document &key style)) ; 纯函数，按 revision/epoch 缓存
+```
+
+一次树遍历（含已加载 include 的子树）：
+
+1. 按文档顺序维护章计数器、图/表/代码计数器；
+2. 节号/公式号来自 `document-numbering`（与 layout 同一份）；
+3. 目标对象/带 `:label` 的块登记 `label → {:kind :number :object :node :caption :path}`；
+4. 登记引用点：`identity → ((reference . position) …)`；
+5. 重复 label：文档顺序第一个生效，其余进 `:duplicates`（报告用，不静默）；
+6. 未加载的 include：不进 label 表；指向那里的引用标 `:reason :unloaded`；
+7. 返回 `entries`（有序）、`by-identity`、`by-label`、`duplicates`、`unresolved`。
+
+缓存 key 是 `(document revision, document edit-epoch, style 名/版本, include 状态)`；
+include 加载会推进 revision，自然失效。
+
+### 3.6 持久化与 relink
+
+- **identity 不落盘**。保存写 label；加载重建对象后按 label 把 identity 补回。
+- `relink-references document`：建 `label → identity`，遍历所有 reference 补
+  identity；整棵树建完再跑，所以前向引用没问题。调用点：页面打开后、include
+  加载后、`eikon-import-document` 后、undo/redo 不需要（identity 还在），
+  autosave 恢复后需要。
+- `ensure-reference-labels document`：保存前跑；被引用但 label 为 NIL 的目标补
+  `"auto/<kind>-<n>"`（按文档顺序编号，冲突时加后缀），写回对象/属性；一次事务。
+- 引用插入命令在插入时就物化 label（避免 autosave/恢复丢链）；保存前的 ensure
+  仍保留，兜底手写页面和脚本构造的引用。
+- 序列化顺序无关：页面先读全部形式再构造对象，relink 在文档完成后统一跑。
+- 删掉目标后保存：引用带着最近 label 写出；加载后成为 `:undefined`，报告列出。
+  identity 码永远不出现在页面里。
+
+### 3.7 渲染（排版的扩展点）
+
+core/GUI 层需要两个很小的通用扩展，eikon 不把知识塞进 core：
+
+- `typeset-context` 增加 `document` 与 `numbering`（或一个 `services` plist）；
+  `typeset-document` 已有 document 参数，只是把它放进 context。
+- `inline-object-typeset-box`（`code/gui/clim-esa/base/typeset-paint.lisp` 45）增加
+  `:document`/`:numbering` 键；eikon 的 `reference`/`figure` 在箱子里解析文字。
+  不改变现有调用方语义（新键可选）。
+- 块题注：core 增加 `typeset-block-caption (node context)` 泛型，默认 NIL；
+  eikon 对 `:table`/`:code` 返回 `表 2.1 参数`；core 在块上方画一行题注并计入高度。
+  core 不认识“表号”，只认“这段文本是我的题注”。
+- `reference` 的 `typeset-node`/箱子：解析成文本盒；可点击（OPEN-LINK 钩子 →
+  `document-object-path` → caret）。
+- 悬空/未解析的显示：
+  - 目标在树里但无编号无 label：`[图片 #17]`（类型 + 会话 identity 码）；
+  - 目标不在树里/未加载：`⟦未定义: fig/bands⟧` / `⟦章未加载: fig/bands⟧`；
+  - 不抛错、不阻断打开；报告统一列出。
+- `figure`：图片 + 题注两行（vbox），题注字号用 caption style；宽高参与布局。
+- 表/代码题注：块上方一行，缩进与表格对齐；折叠/分页按现有块规则处理。
+
+### 3.8 导出（投影）
+
+- 目标：`\phantomsection\label{xr:<sanitized-label>}` 写在目标对象/块前；
+  引用：`\hyperref[xr:<...>]{图 2.1}`——号是索引算出来的字面文本。
+- **不用 `\ref`**：PDF 两遍编译仍为目录/hyperref 服务，但引用的号不依赖第二遍。
+- 公式：display 走 `formula->latex :environment :equation*`（带 `\tag{派生号}`、
+  `\label`）；inline 保持 `\(...\)`。这同时修掉 `export-latex.lisp` 57–58
+  丢 label/tag、display 退化的问题。
+- 图：`figure` 环境 + `\caption` + `\label` + `\includegraphics[width=...]`；
+  表：`table` 环境 + `\caption` + `tabular`；代码：`verbatim` + 题注注释或
+  `listing` 环境（v1 用题注注释，不引新包）。
+- 图表目录/引用索引：生成块 `:list-of-figures`/`:list-of-tables`/`:label-index`
+  由索引生成，自写 `\hyperref` 行，不用 LaTeX 的 `\listoffigures`
+  （那会用它自己的编号）。
+- 导出前跑 `document-reference-index`；有 `unresolved` 时打印警告并写
+  `% [undefined reference ...]` 注释，不静默。
+- **identity 码绝不进 PDF/tex**。
+
+### 3.9 命令与交互
+
+| 命令 | 作用 |
+| :--- | :--- |
+| `M-x eikon-insert-reference`（建议 `C-c C-x`，开窗时确认无冲突） | 从 `document-objects` 选目标（按 kind 分组，显示号/label/题注/类型+id），一次事务插入引用并物化 label |
+| `M-x eikon-goto-reference` / 点击引用 | 按 identity → `document-object-path` 跳目标；空目标提示 |
+| `M-x eikon-describe-reference` | 目标类型、kind、号、label、路径、被引用次数 |
+| `M-x eikon-reference-report` | 重复 label、未定义、章未加载、被引用但未命名、悬空 identity |
+| `M-x eikon-who-references` | 当前对象的反向引用（identity 比较，不做文本搜索） |
+| `M-x eikon-rename-label` | 改目标 label + 所有引用最近 label（一次事务；运行时 identity 不变） |
+
+- `eikon-open-at-point`（`C-c C-o`）扩展到 `document-reference`：跳到目标。
+- `M-,` 返回：复用现有位置栈（与锚点跳转一致），不另造历史。
+- `describe`/报告的输出是普通对象表，脚本/agent 可直接读（`document-reference-index`、
+  `references-to` 是公开函数）。
+
+### 3.10 已知边界（v1）
+
+- 不引用段落/文本范围；不引用题注/表格单元格（`%path` 留了槽，v2）。
+- 公式内部 `(ref "eq:x")` 仍走 math 的替换式编号；它与文档索引的号可能不同步
+  （X4 文档写清，后续再统一）。
+- 不做跨文件引用；未加载章按 `:unloaded` 处理。
+- 不做浮动体；PDF 的图/表位置由导出器决定。
+- 编号变化是派生结果，不写文档、不标脏；引用数也不进 undo 栈。
+- 页面格式 v1 不变：新增的是操作符/对象，不是页头版本。
+
+## 4. 分片与出口判据
+
+### X1 · 身份、编号单一来源、索引（foundation）
+
+范围：
+
+- `eikonal.document`：`document-object-identity`、`document-object-path`、
+  `document-object-present-p`、`document-objects`、弱表与 identity 计数（新文件）。
+- `eikonal.math`：`formula` 的 identity 覆盖方法。
+- `eikonal.typesetting`：抽出 `document-numbering`（节号/公式号），layout 行为不变；
+  TOC 与后续索引共用。
+- `eikonal.eikon`：`index.lisp`（`document-reference-index`）、图表计数器、
+  重复/未加载报告结构。
+- 测试：`check-object-identity`、`check-document-numbering`、
+  `check-reference-index`。
+
+出口：
+
+- 现有 eikon/math 测试全绿；layout 的节号/公式号与重构前逐节点一致
+  （用现有 30 章样本对账）。
+- identity：同一对象经属性编辑/undo 后 identity 不变；公式替换（复制 identity）
+  后引用仍解析；删除后 `present-p` 为 NIL；GC 后 identity 不复用。
+- 索引：30 章样本的 label/号/路径与手写期望一致；重复 label 只生效第一个并列出；
+  未加载章进 `:unloaded`；前向引用可解析。
+- 性能：先测基线，回填 §7。
+
+### X2 · reference 对象、relink、行内显示
+
+范围：
+
+- `reference` 类、页面操作符、`make-load-form`、打印/describe。
+- `relink-references`：页面打开/include 加载/import/autosave 恢复后。
+- `ensure-reference-labels`（保存前）+ 插入时物化。
+- typeset context 的 `document`/`numbering` 扩展；`inline-object-typeset-box`
+  的 `:document` 键；`reference-text` 泛型（公式/标题/其他对象）与悬空显示。
+- `M-x eikon-insert-reference`（含对象补全）、`eikon-goto-reference`、
+  `eikon-describe-reference`、`eikon-reference-report`；`C-c C-o` 跳转。
+- 测试：`check-reference-relink`、`check-reference-render`（audit/surface 各一）。
+
+出口：
+
+- 公式、节标题的号与页内一致；裸图片/嵌入文档按 alt 或“类型 + identity 码”显示；
+  移动/改名/内容编辑不断。
+- 删除目标 → 悬空显示；undo → 引用复活；块改级别（label 属性）不断。
+- 保存→重开：label 句柄还原 identity；前向引用 OK；`auto/*` label 写入目标；
+  页面里没有 identity 码。
+- autosave 恢复后，命令创建的引用正常；脚本构造的无 label 引用进报告。
+
+### X3 · 图、表、代码：题注与维护
+
+范围：
+
+- `figure` 对象（图片+题注+label，display 对象、箱子/度量/绘制/序列化）。
+- 表/代码的 `:caption`/`:label` 属性；core `typeset-block-caption` + 题注布局。
+- 图/表/代码计数器（style `:references`）、生成块
+  `:list-of-figures`/`:list-of-tables`/`:label-index`。
+- `eikon-rename-label`、`eikon-who-references`；对象选择器覆盖块与图。
+- 测试：`check-eikon-figure`、`check-eikon-caption`、更新
+  `check-eikon-book`（题注/号）；30 章性能。
+
+出口：
+
+- `(figure …)` 页内显示图 + `图 2.1 题注`；表/代码题注在块上方。
+- book 章内、generic 连续两种 scope 都正确；切 style 后号跟着变。
+- 所有目标种类都能被 `insert-reference` 选中并渲染。
+- 复制/粘贴目标产生重复 identity/label 时报告可读；不静默错指。
+- 30 章 / 3k 目标的索引预算达标（§7）。
+
+### X4 · 导出投影、兼容与文档
+
+范围：
+
+- `export-latex.lisp`：公式 environment + tag + label；标题 `\label`；figure/table
+  环境与题注；引用 `\hyperref` 字面号；图表目录；悬空警告。
+- `formula-number-document` 降级说明（保留命令，文档写“冻结显式编号”，不再用于
+  引用）；更新 math 文档链接。
+- `eikonal.eikon/README.md`、`eikon-mode.md`、`status.md`、本文件结果；
+  `tasks/README.md` 与 `documentation/README.md` 登记。
+- 审计：`check-eikon-export-refs`；PDF 端到端（现有 `check-eikon-pdf` 扩展）。
+
+出口：
+
+- 样例书（3 章：节/公式/图/表）导出 PDF 后号与页内一致；tex 里引用的号是字面
+  文本 + `\hyperref`，不依赖 `\ref` 的第二遍；没有 identity 码。
+- 悬空引用在导出时列警告，不静默生成 `??`。
+- 全量 eikon/math 测试与 `make docs` 绿；`check-eikon-book` 的既有 51 项不退化。
+
+## 5. 总出口判据
+
+1. 一本书里节、公式、图、表都能被引用；页内、导出、报告三处号一致。
+2. 编辑（移动/改名/改级别/替换内容/插入删除）后，引用自动跟随；不需要 renumber。
+3. 删除→悬空→undo 复活；保存/重开/include 加载后 relink 正确。
+4. 页面与 PDF 里没有 identity 码；label 可读，未命名目标在保存时被物化。
+5. 现有测试全绿；新增审计覆盖身份、索引、渲染、导出；30 章/24MiB 性能不破预算。
+
+## 6. 测试矩阵
+
+| 文件 | 覆盖 | 数量（目标） |
+| :--- | :--- | :--- |
+| `dev/audits/check-object-identity.lisp` | 弱表 id、公式覆盖、undo 不变、替换保身份、删除/GC/不复用、`document-objects` 查询 | 20+ |
+| `dev/audits/check-document-numbering.lisp` | 重构前后节号/公式号逐节点一致；scope/格式校验 | 15+ |
+| `dev/audits/check-reference-index.lisp` | label/号/路径、重复、未加载、前向、缓存失效、30 章样本 | 25+ |
+| `eikonal.eikon/tests/check-eikon-reference.lisp` | reference 序列化/页面操作符/relink/label 物化/round-trip | 20+ |
+| `dev/audits/check-reference-render.lisp` | 文字分派、悬空显示、点击跳转、figure/table 题注布局 | 15+ |
+| `dev/audits/check-eikon-export-refs.lisp` | 字面号 + hyperref、公式 environment、无 identity 码、悬空警告 | 15+ |
+| 既有 | `check-eikon-book`（51）、`check-eikon-style`（26）、`check-eikon-include`（48）、`check-formula-numbering`（15）不退化 | 全绿 |
+
+## 7. 性能预算（目标值，实测回填）
+
+| 场景 | 预算 |
+| :--- | :--- |
+| 30 章 / 3k 目标 索引构建 | ≤ 15ms |
+| 24MiB 单页 索引构建（EL1 基线） | ≤ 200ms，不阻断打开 |
+| 每次编辑后的增量代价 | 不增加每键排版成本；索引按 revision 惰性重建，只有引用/号变化时才重建 |
+| 保存前 label 物化（100 个引用） | ≤ 5ms |
+| relink（一章/一次 include 加载） | ≤ 2ms |
+
+数字以 `dev/bench` 与审计输出为准；本文件只写判据，不写承诺值。
+
+## 8. 风险与降级
+
+1. **弱表 + GC**：identity 随对象回收消失，引用悬空。缓解：undo 栈持有被删对象；
+   删除后仍可 undo 复活；报告列出悬空；id 不复用防错指。
+2. **identity 分配发生在 layout 期间**：会改全局弱表。缓解：`:synchronized t`；
+   文档模型单线程；若将来并发排版，改为插入时分配（协议不变）。
+3. **编号漂移**：layout/TOC/索引三处必须同源。缓解：X1 先抽出单一
+   `document-numbering`，用现有 30 章样本逐节点对账；TOC 与页内装饰的差异
+   （页内原始数字 vs TOC 的 `第 2 章`）写进边界，不偷偷改。
+4. **块属性丢失**：某些重建路径可能不复制 `:label`/`:caption`。缓解：X3 审计所有
+   块重建入口；标签丢失导致的悬空进报告；不静默。
+5. **公式 identity 复制**：粘贴会共享 identity（既有行为）。缓解：重复 identity/
+   label 在报告中列出；relink 取文档顺序第一个；`rename-label` 只改目标本身。
+6. **autosave**：快照序列化时未物化的引用可能丢链。缓解：插入命令即时物化；
+   保存前 ensure；恢复后报告。
+7. **导出漂移**：PDF 用字面号，若索引与导出读取的文档状态不同会不一致。缓解：
+   导出前构图一次，导出全程用同一份索引；测试对账。
+8. **文件面积**：新功能放进新文件（`index.lisp`、`reference.lisp`、`figure.lisp`、
+   `export-refs.lisp`），遵守 file-size 棘轮。
+9. **页面操作符/require**：`reference`/`figure` 必须登记 provider；短名要用
+   `eikonal-use: eikonal.eikon`。测试两种写法（短名/限定名），缺 provider 走占位。
+10. **API 层**：新增函数先标 experimental，不进 `eikonal.api` stable 15；
+    是否升层另案。
+
+## 9. 窗口与文件所有权
+
+- 文档：本文件、[../eikon-mode.md](../eikon-mode.md)、
+  [../typesetting.md](../typesetting.md)、[../document-model.md](../document-model.md)、
+  [../status.md](../status.md)、`eikonal.eikon/README.md`、
+  [README.md](README.md) 与 [../README.md](../README.md) 的登记段。
+- 代码（开窗时按片认领）：
+  - `eikonal`：`code/document/`（identity 协议，新文件）、
+    `code/typesetting/`（编号抽取、context/题注扩展）、
+    `code/gui/clim-esa/base/typeset-paint.lisp`（箱子上下文）、
+    `dev/audits/`（新审计）、`dev/bench/`（预算）。
+  - `eikonal.eikon`：`index.lisp`、`reference.lisp`、`figure.lisp`、`export-latex.lisp`
+    或新 `export-refs.lisp`、`commands.lisp`、`packages.lisp`、`eikonal-document.lisp`、
+    `include.lisp`、`eikonal.eikon.asd`、`eikonal-package.sexp`、`tests/`、`README.md`。
+  - `eikonal.math`：`formula.lisp`（label 归一化/identity 覆盖）、
+    `formula-numbering.lisp`（文档说明，不改行为）；其余不动。
+  - `eikonal.image`：v1 不动；`figure` 在 eikon 包实现。
+- 同一时间只开一个改 `.eikon` 页面 codec / 编号算法的窗口；X1 与 X4 不并行改
+  `export-latex.lisp`。每个窗口只 `git add` 自己改的文件，禁止 `git add -A`。
+
+## 10. 明确不做 / 后续
+
+- 不做：`\label{}`/`\ref{}` 字符串、aux/LOF 文件、两遍编译依赖、编辑器浮动体、
+  全局 label 数据库、跨文件引用、node identity（段落/文本范围）、
+  引用题注/表格单元格、HTML 导出。
+- 后续（另案）：公式内部 `(ref …)` 统一到文档索引（去掉替换式编号）；
+  `%path` 子对象引用（公式子式、单元格）；相对引用（`上一图`/`下一式`，因为号是
+  活的，可以解析）；`\ref` 导出模式作为可选项；`document-object-identity` 的
+  stable id 持久化（若出现“跨会话对象身份”需求）。
+
+## 11. 结果
+
+（未开工。落地时按片回填：改动文件、命令、审计数字、性能实测、降级与遗留；
+完成后按 [README.md](README.md) §0 移入 `../archive/`。）

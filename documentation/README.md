@@ -86,6 +86,14 @@
 
 ### 当前任务
 
+**XR1（design，2026-11-26）**：文档对象引用（eikon 原生交叉引用）—— 引用在运行时
+指向文档对象本身（identity），编号由文档图在排版时派生；label 只作为序列化句柄，
+保存前物化（无名目标显示类型 + 会话 identity 码，不写进文件/PDF）。覆盖公式、图片/
+图、表、代码、节标题与任意文档对象；不做 `\label{}`/`\ref{}` 字符串、aux 文件或
+两遍编译依赖。四片：X1 身份 + 编号单一来源 + 索引、X2 `reference`/relink/渲染、
+X3 图/表/代码题注与维护、X4 导出投影与兼容。设计与出口判据见
+[tasks/XR1-document-references.md](tasks/XR1-document-references.md)。规划完成、未开工。
+
 **CB1（completed，2026-11-26）**：`.eikon` 文档与 ebib 的引用联动 —— 新增
 `eikonal.ebib.page`，citation 是行内对象（key / pre / post / form），author-year
 显示，三条入口（文档插入、ebib 列表按 `c`、`C-c C-o`/点击打开）已接通；P1/P2
