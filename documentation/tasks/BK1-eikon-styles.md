@@ -278,8 +278,9 @@ eikon-load-style`、`check-style-conformance` 对 generic/plain 全绿；
 `M-x eikon-export-book-pdf` 跑两遍 pdflatex 生成 PDF（简单书 43KB，`%PDF` 头）。
 `M-x eikon-citation-summary` 汇总全书引用 key/次数/缺失（走 CB1 的同一解析），
 LaTeX 导出写 `\cite{…}` + `thebibliography`。页头 `eikonal-bibliography` 指向的
-`.bib` 打开时自动装进 ebib 会话（`M-x eikon-load-bibliography` 可重载），
-`eikon-new-book` 会询问；**会话级**作用域，独立每书作用域与复杂版式保真未做。
+`.bib` 打开时建立**每书数据库**（citation 对象携带 database，不覆盖 ebib 全局默认
+库；`M-x eikon-load-bibliography` 可重载），`eikon-new-book` 会询问；两本不同
+`.bib` 的书可同时打开。复杂版式保真未做。
 
 范围：稳定标题 id、跨章链接/引用（`03.eikon#sec-intro`）、全书搜索、按章 LaTeX/PDF 导出、
 文献作用域与 CB1 对齐。
