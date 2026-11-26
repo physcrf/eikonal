@@ -108,6 +108,18 @@ Bound by %TYPESET-DOCUMENT for one layout pass; numbering is presentation, not
 stored in the document, so inserting/removing a heading renumbers the rest
 automatically.")
 
+(defvar *equation-numbers* (make-hash-table :test #'eq)
+  "display 公式节点 -> 这一版面的编号串，\"(1)\"、\"(2)\"……
+
+由 %TYPESET-DOCUMENT 在 :EQUATION-NUMBERS 为真时按文档顺序建表（见
+%EQUATION-NUMBER-TABLE）；和节号一样是排版产物，不写进 document，插入/删除一条
+公式会自动重排后面的号。聊天的摊平投影不打开这个开关，编号只属于页面。")
+
+(defparameter +equation-number-gap+ 8.0
+  "公式编号与正文右边缘之间的最小空隙（像素）。
+
+放在右边距上、与公式同一基线；公式很宽时不缩公式，只让号往左让一让。")
+
 (defun child-path (parent index)
   "PARENT 路径后追加一层子节点下标。"
   (concatenate 'vector parent (vector index)))

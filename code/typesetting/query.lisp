@@ -18,12 +18,18 @@
         (and (<= (aref index low) y) low)))))
 
 (defun layout-line-at-y (layout y)
-  "Y 像素落在哪一行；返回线盒或 NIL。"
+  "Y 像素落在哪一行；返回线盒或 NIL。
+
+两行之间的**行距**（LEADING，见 ENGINE-DOCUMENT 的 *LINE-LEADING-RATIO*）算下面
+那一行：它视觉上是下一行的上边距，点在那里就落到下一行。2026-11-26 加行距之后，
+14px 的行高 + 3px 行距让 15px 落在两行之间，以前那里谁都不算，光标会停住不动。
+最后一行下方的空白仍然返回 NIL —— 那里不是文字，交给调用方按文末处理。"
   (let ((index (%line-index-at-y layout y)))
     (when index
       (let ((line (%line-at-index layout index)))
-        (when (< y (+ (line-box-y line) (line-box-height line)))
-          line)))))
+        (if (< y (+ (line-box-y line) (line-box-height line)))
+            line
+            (%line-at-index layout (1+ index)))))))
 
 (defun layout-boxes-in (layout y0 y1)
   "与 [Y0,Y1) 相交的盒，按行序返回。二分到第一行，再取连续区间。"

@@ -2,16 +2,101 @@
 ;;; pane 类见 DOCUMENT-SURFACE.LISP。
 (cl:in-package #:eikonal.editor.base)
 
-(defun document-surface-default-paragraph-style (nodes width)
-  "默认段落样式：DISPLAY 行内对象（公式）单独一段并居中。
+;;; ---------------------------------------------------------------------------
+;;; 垂直节奏：照 LaTeX / TeXmacs 的行距、段间距与块间距
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 以前 document 页只有一个「display 公式居中」的段落样式，其余全返回 NIL：每块
+;;; 都紧贴着上一块排，行与行之间也只有字体自带的 ascent+descent。于是正文、公式、
+;;; 标题挤成一片（用户 2026-11-26 报「不同内容的行间距不合理」）。
+;;;
+;;; 现在按 LaTeX article 10pt 与 TeXmacs 的默认排版给一套比例。**块间距以字号为
+;;; 单位**（LaTeX 的 pt/ex/em 全以字号为基准，TeXmacs 的 fn 也是），标题放大不影响
+;;; 基准；**段内行距**交给排版引擎的 *LINE-LEADING-RATIO*（相对行高，见那边的注释）。
+;;;
+;;;   * 行距 0.2 × 行高 —— TeXmacs 的 par-line-sep = 0.2fn；LaTeX 的
+;;;     \baselineskip = 12pt 配 10pt 字号，也是 1.2 倍。
+;;;   * 段间距 0.5 × 字号 —— LaTeX 正文不用段间距（靠 \parindent 首行缩进），
+;;;     本编辑器不缩进，所以拿半行空白顶上。
+;;;   * display 公式上下 1.0 × 字号 —— LaTeX 的 \abovedisplayskip =
+;;;     \belowdisplayskip = 10pt，字号也是 10pt，正好一个 em。这两份留白和下面
+;;;     段落的 :BEFORE 由引擎按「取大者」合并（不叠加），所以公式上下就是 1 个字号的
+;;;     空气。
+;;;   * 标题：\section 上方 3.5ex、下方 2.3ex；\subsection 3.25ex/1.5ex；
+;;;     \subsubsection 2.5ex/1ex。1ex ≈ 0.43 字号（Computer Modern 10pt），
+;;;     折算成字号倍数见下表。
 
-   TYPESET-DOCUMENT 已经把 display 对象切成独立段；这里只给那一段指定居中和
-   可用宽度。普通段落返回 NIL，继续走全局左对齐。"
-  (when (and (= (length nodes) 1)
-             (eq (doc:node-kind (first nodes)) :inline-object)
-             (eikonal.typesetting:typeset-display-object-p
-              (doc:node-object (first nodes))))
-    (list :align :center :align-width width)))
+(defparameter +document-paragraph-gap-ratio+ 0.5
+  "正文段间距，单位是**字号**。")
+
+(defparameter +document-display-skip-ratio+ 1.0
+  "display 公式上下的留白，单位是字号（LaTeX \\abovedisplayskip = 10pt @ 10pt）。")
+
+(defparameter +document-heading-space-ratios+
+  '((1 . (1.50 . 1.00))
+    (2 . (1.40 . 0.65))
+    (3 . (1.10 . 0.45))
+    (4 . (0.85 . 0.30))
+    (5 . (0.70 . 0.25))
+    (6 . (0.60 . 0.20)))
+  "标题（:BEFORE . :AFTER），单位是字号。
+
+  1–3 级取 LaTeX 的 \\section 3.5ex/2.3ex、\\subsection 3.25ex/1.5ex、
+  \\subsubsection 2.5ex/1ex（1ex ≈ 0.43 字号）；4–6 级 LaTeX 没有对应，
+  按级数等比收小。")
+
+(defun document-surface-body-font-size ()
+  "正文字号（数字，像素）；量不出来给 NIL。
+
+  用排版时绑定的 *DOCUMENT-SURFACE-STYLE-STREAM* 和正文的基准 text style，
+  和 TYPESET 量文字是同一套。headless 测试/没有流时返回 NIL，调用方就不编造间距。"
+  (let ((stream *document-surface-style-stream*))
+    (when stream
+      (with-noted-errors ()
+        (let ((style (document-surface-base-text-style stream))
+              (size nil))
+          (setf size (eikonal.clim:text-style-size style))
+          (and (numberp size) (plusp size) size))))))
+
+(defun %px-of-ratio (size ratio)
+  "SIZE × RATIO 取整像素；SIZE 量不出来时给 NIL（不编造间距）。"
+  (and size (round (* size ratio))))
+
+(defun document-surface-default-paragraph-style (nodes width)
+  "默认段落样式：display 公式居中、正文分段、标题留白（比例见上面三个参数）。
+
+  TYPESET-DOCUMENT 已经把 display 对象切成独立段；这里给那一段指定居中、可用
+  宽度和上下留白。标题块（:BLOCK :HEADING）按 :LEVEL 取 LaTeX 的节标题间距。
+  其余段落只给段间距，行距交给引擎默认值（*LINE-LEADING-RATIO*）。"
+  (let* ((size (document-surface-body-font-size))
+         (attributes (and nodes (doc:node-attributes (first nodes))))
+         (block-kind (and nodes
+                          (eq (doc:node-kind (first nodes)) :block)
+                          (doc:node-block-kind (first nodes))))
+         (heading (and (eq block-kind :heading)
+                       (let ((level (getf attributes :level)))
+                         (if (and (integerp level) (<= 1 level 6)) level 1))))
+         (display-p (and (= (length nodes) 1)
+                         (eq (doc:node-kind (first nodes)) :inline-object)
+                         (eikonal.typesetting:typeset-display-object-p
+                          (doc:node-object (first nodes))))))
+    (cond
+      (display-p
+       (list :align :center :align-width width
+             :before (%px-of-ratio size +document-display-skip-ratio+)
+             :after (%px-of-ratio size +document-display-skip-ratio+)
+             ;; 公式盒自带高度，行距会把上下拉得更松；LaTeX 的 display skip
+             ;; 里也没有额外的基线距。
+             :leading 0))
+      (heading
+       ;; 表里是 (:BEFORE . :AFTER) 点对，不是两元素列表；SECOND 在点对上会
+       ;; 直接报 "0.85 is not of type LIST"（启动时页面一有标题就炸）。
+       (let ((ratios (or (cdr (assoc heading +document-heading-space-ratios+))
+                         '(0.6 . 0.2))))
+         (list :before (%px-of-ratio size (car ratios))
+               :after (%px-of-ratio size (cdr ratios)))))
+      (t
+       (list :before (%px-of-ratio size +document-paragraph-gap-ratio+))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 布局缓存
@@ -217,6 +302,11 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
                         :line-break *document-surface-line-break*
                         :justify *document-surface-justify-p*
                         :cjk-spacing *document-surface-cjk-spacing-p*
+                        ;; 页面上的 display 公式按文档顺序带 (1)、(2)……；号排在
+                        ;; 正文右边缘，是排版产物，不写进 document（见
+                        ;; TYPESET-DOCUMENT 的 :EQUATION-NUMBERS）。聊天投影不传这个
+                        ;; 开关，消息里的公式不带号。
+                        :equation-numbers t
                         :paragraph-style (document-surface-paragraph-style pane))))))
               (setf (document-surface-pane-layout pane) layout
                     ;; 文档/宽度/注解变了：旧的软换行边界可能已经不在，别把上一版的

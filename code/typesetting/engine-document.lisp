@@ -31,6 +31,40 @@ spacing for the gap; rendering them as extra blank lines double-spaces the panel
 Projections are recognised by their `:MESSAGE` node attribute (see
 %TYPESET-DOCUMENT), so source text and Markdown keep their blank lines.")
 
+(defparameter *line-leading-ratio* 0.2
+  "行距（leading）相对行高的比例：0.2 = 每行再多两成。
+
+  取值照 TeXmacs 的 par-line-sep（正文默认 0.2fn）和 LaTeX 的
+  \\baselineskip（10pt 字号配 12pt 基线距，即 1.2 倍）：两边都是「行高再多
+  20%」。引擎只认行高、不认字号，所以按比例算；段落样式可以用 :LEADING 直接
+  给像素（0 表示不要额外行距 —— display 公式、代码块就是这么关掉的）。
+
+  以前每行只前进 ascent+descent，行与行是「贴」在一起的：中文尤其明显，
+  TeX/TeXmacs 的正文都比它松两成。")
+
+(defun %line-requests-height-p (line)
+  "这一行自己指定了行高吗（代码块的 :LINE-HEIGHT，见 %LINE-BOX）？
+
+  代码块的等宽字 ascent 把行距全吃掉，样式那边已经把它压到 0.78 倍；再叠 20%
+  行距就把那次调校抵回去了，所以这种行不加行距。"
+  (some (lambda (box)
+          (and (text-box-p box)
+               (plusp (or (getf (text-box-context box) :line-height) 0))))
+        (line-box-boxes line)))
+
+(defun %paragraph-leading (style lines)
+  "这一段每行额外的行距（像素）。
+
+  STYLE 给了 :LEADING 就用它（0 = 不要行距），否则按首行高度 ×
+  *LINE-LEADING-RATIO*。整段统一取首行：行内公式把某一行撑高时，行距跟着那行
+  变会让整段的行距忽大忽小。代码块（自己指定行高的行）不加行距。"
+  (cond ((null lines) 0)
+        ((and (getf style :leading) (>= (getf style :leading) 0))
+         (getf style :leading))
+        ((%line-requests-height-p (first lines)) 0)
+        (t (round (* *line-leading-ratio*
+                     (line-box-height (first lines)))))))
+
 (defstruct (empty-paragraph (:constructor make-empty-paragraph (index)))
   "A blank source line.  INDEX is the line-break node that starts it (or the
 document end for a trailing blank line)."
@@ -195,11 +229,19 @@ BASE 是这段首节点在**整个 document** 里的下标。少了它，在上�
                        (gethash index annotations)))))
     (values annotations boundaries)))
 
+(defun %equation-number-box-p (box)
+  "BOX 是公式编号那条「贴在右边距上」的盒吗？"
+  (eq (box-source box) :equation-number))
+
 (defun %shift-line-x (line dx)
-  "把一行的所有盒右移 DX（右对齐用；y 不变）。"
+  "把一行的所有盒右移 DX（右对齐/居中用；y 不变）。
+
+公式编号盒不跟着走：它的 x 是相对**可用宽度**算好的（右边距），居中的位移是给
+公式本身的；跟着走会把号从边距推到正文里（见 %MAKE-EQUATION-NUMBER-BOX）。"
   (when (and dx (plusp dx))
     (dolist (box (line-box-boxes line))
-      (incf (box-x box) dx))
+      (unless (%equation-number-box-p box)
+        (incf (box-x box) dx)))
     (incf (box-x line) dx))
   line)
 
@@ -239,9 +281,42 @@ HIDDEN-NODE-P 非空。"
       (map nil #'visit nodes))
     table))
 
+(defun %equation-number-table (nodes)
+  "Map each top-level display formula NODE to its rendered number, \"(1)\", \"(2)\", ….
+
+Numbering follows document order, the way LaTeX numbers display equations, so
+inserting a formula renumbers the rest without touching the document.  A display
+formula is one whose object takes a line of its own (TYPESET-DISPLAY-OBJECT-P);
+formulas nested inside a block keep their place in the block and are not counted.
+"
+  (let ((table (make-hash-table :test #'eq))
+        (counter 0))
+    (map nil (lambda (node)
+               (when (and (eq (doc:node-kind node) :inline-object)
+                          (typeset-display-object-p (doc:node-object node)))
+                 (setf (gethash node table)
+                       (format nil "(~d)" (incf counter)))))
+         nodes)
+    table))
+
+(defun %make-equation-number-box (string metrics width)
+  "A tag box for STRING, set at the right edge of WIDTH.
+
+The box belongs to no document node (node index -1, empty path) and its SOURCE is
+:equation-number, which keeps %SHIFT-LINE-X from moving it when the formula line
+is centered or justified: the number sits in the margin, the formula keeps the
+text width.  When the formula is wide enough to reach the tag, the tag steps left
+instead of shrinking the formula.
+"
+  (let ((box (%make-text-box metrics nil 0 (length string) string -1 nil)))
+    (setf (text-box-path box) #()
+          (box-source box) :equation-number
+          (box-x box) (max 0 (- width (box-width box))))
+    box))
+
 (defun %typeset-document (document metrics width style-context line-break justify
                                   cjk-spacing annotations boundaries old
-                                  paragraph-style)
+                                  paragraph-style equation-numbers)
   (let* ((nodes (doc:document-nodes document))
          ;; 聊天摊平投影的节点带 :MESSAGE；它的空行是消息间距，不是源码空行。
          (*preserve-blank-lines*
@@ -263,6 +338,9 @@ HIDDEN-NODE-P 非空。"
          (*section-numbers* (if *typeset-section-numbers-p*
                                 (%section-number-table nodes)
                                 (make-hash-table :test #'eq)))
+         (*equation-numbers* (if equation-numbers
+                                 (%equation-number-table nodes)
+                                 (make-hash-table :test #'eq)))
          (old-cache (and old (layout-paragraph-cache old)))
          (new-cache (make-hash-table :test #'equal))
          (lines '())
@@ -277,7 +355,13 @@ HIDDEN-NODE-P 非空。"
           (pending-align-width width)
           ;; 当前组的段后留白（同组最后一段的 :AFTER 说了算）。要等组真正落下去
           ;; （下一组开始 / 篇末）才加进 Y：它属于**整组**，不是组里每一行。
-          (pending-after 0))
+          (pending-after 0)
+          ;; 上一组真正落下去时用掉的段后留白。下一段的段前留白要和它**合并**
+          ;; （取大者），不是相加 —— LaTeX/TeX 的 \\addvspace 与 CSS 的 margin
+          ;; 塌缩都是这个规矩：公式下面既算 \\belowdisplayskip 又算段间距，加在
+          ;; 一起就空出两倍；塌缩之后 display 公式的上下留白正好等于 LaTeX 的
+          ;; 10pt（见 DOCUMENT-SURFACE-DEFAULT-PARAGRAPH-STYLE）。
+          (last-after 0))
       (labels ((flush ()
                  ;; 同一 GROUP 的段落（聊天里是一条消息的所有行）一起右对齐：
                  ;; 每行左边缘对齐到「可用宽 - 这段最宽行」，不是逐行右对齐。
@@ -300,6 +384,7 @@ HIDDEN-NODE-P 非空。"
                    ;; FLUSH 里而不是每段之后：气泡只有一条消息的**最后一行**下面有
                    ;; padding，逐段加会把一条多行消息的行距撑开。
                    (incf y pending-after)
+                   (setf last-after pending-after)
                    (setf pending '()
                          pending-group :none
                          pending-after 0
@@ -327,7 +412,12 @@ HIDDEN-NODE-P 非空。"
             (when (or (null group)
                       (not (equal group pending-group)))
               (flush))
-            (incf y before)
+            ;; 段前留白与上一组的段后留白合并取大者（塌缩），不叠加。
+            (when (plusp before)
+              (incf y (if (plusp last-after)
+                          (max 0.0 (- before last-after))
+                          before))
+              (setf last-after 0))
             (let* ((base (if empty
                              (empty-paragraph-index paragraph)
                              (gethash (first paragraph) node-indices 0)))
@@ -376,15 +466,34 @@ HIDDEN-NODE-P 非空。"
                       pending-align-width (or (getf style :align-width) width)
                       pending-after (or (getf style :after) 0)))
               (let ((count (length paragraph-lines))
-                    (index 0))
+                    (index 0)
+                    ;; 这一段的行距：整段一个值，行内对象把某行撑高也不改行距。
+                    ;; 空段落是一整行空白，它本身就是间距，不再叠行距。
+                    (leading (if empty 0 (%paragraph-leading style paragraph-lines)))
+                    ;; 这一段就是一条 display 公式吗？是的话这一行右边距上要挂编号。
+                    (number (and (not empty)
+                                 (null (rest paragraph))
+                                 (gethash (first paragraph) *equation-numbers*))))
                 (dolist (line paragraph-lines)
                   (let ((cloned (%clone-line
                                  line y
                                  (and justify (< (incf index) count) wrap-width))))
                     (when (plusp indent)
                       (%shift-line-x cloned indent))
+                    (when number
+                      ;; 编号盒在 CLONE 之后再挂：%CLONE-LINE 会按顺序重算盒的 x，
+                      ;; 先挂会被它归零。位置相对这一段的可用宽度算，flush 的居中
+                      ;; 位移会跳过它（见 %SHIFT-LINE-X）。
+                      (setf (line-box-boxes cloned)
+                            (append (line-box-boxes cloned)
+                                    (list (%make-equation-number-box
+                                           number metrics
+                                           (max 0 (- (or (getf style :align-width)
+                                                         width)
+                                                     indent
+                                                     +equation-number-gap+)))))))
                     (push cloned pending)
-                    (incf y (line-box-height line))
+                    (incf y (+ (line-box-height line) leading))
                     (setf max-width (max max-width
                                          (+ indent (line-box-width line)))))))
               ;; 不分组（普通 document）每段自己结束，避免把全篇当一组。
@@ -414,14 +523,19 @@ HIDDEN-NODE-P 非空。"
 有效宽度，所以切换开关必然重建 layout，不会拿到旧缓存。")
 
 (defun typeset-document (document metrics &key (width 800) style-context
-                                               (line-break :greedy) justify
-                                               cjk-spacing from-node paragraph-style)
+                                                (line-break :greedy) justify
+                                                cjk-spacing from-node paragraph-style
+                                                equation-numbers)
   "排 DOCUMENT；同 document/revision/宽度/度量/样式函数/注解位置/断行策略
 返回同一个 layout。LINE-BREAK 是 :GREEDY（默认）或 :OPTIMAL。
 
 PARAGRAPH-STYLE 是 `(lambda (nodes width) ...)`，返回这一段的
 `(:width :align :align-width :group :before :after)` 或 NIL；聊天用它把用户消息按主题的
 最大宽度右对齐、给消息之间留间距。不给就是原来的全局宽度/左对齐。
+
+EQUATION-NUMBERS 为真时，每条顶层 display 公式按文档顺序得到 `(1)`、`(2)`……，号排在
+正文右边缘、和公式同基线。号是排版产物（和节号一样），不写进 document：插入一条公式，
+后面的号自动重排。页面视图打开它；聊天的摊平投影不开，消息里的公式不带号。
 
 `:BEFORE` 是段前留白（像素）：在这段第一行之前。`:AFTER` 是**组**后留白：同一
 `:GROUP` 的最后一段说了算，等这一组整个落下去之后才加进 Y（没有 `:GROUP` 时就是段后）。
@@ -434,7 +548,7 @@ PARAGRAPH-STYLE 是 `(lambda (nodes width) ...)`，返回这一段的
                     (doc:document-edit-epoch document) width metrics
                     style-context annotation-key line-break justify cjk-spacing
                     paragraph-style *typeset-hidden-key*
-                    *typeset-section-numbers-p*))
+                    *typeset-section-numbers-p* equation-numbers))
          (old (gethash document *layouts*)))
     (if (and old (equal key (layout-cache-key old)))
         old
@@ -444,7 +558,7 @@ PARAGRAPH-STYLE 是 `(lambda (nodes width) ...)`，返回这一段的
           (let ((layout (%typeset-document document metrics width style-context
                                            line-break justify cjk-spacing
                                            annotations boundaries old
-                                           paragraph-style)))
+                                           paragraph-style equation-numbers)))
             (setf (layout-cache-key layout) key
                   (layout-version layout) (if old (1+ (layout-version old)) 1)
                   (gethash document *layouts*) layout)

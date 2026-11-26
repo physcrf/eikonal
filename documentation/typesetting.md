@@ -65,6 +65,31 @@ GUI 的 `clim-metrics` 按 `(text-style, char)` 缓存字符宽，按 stream 复
 `:code-block` 按字体的 0.78 算），因为等宽字体的 ascent 常把整行撑满，同字号下比
 正文松一截（2026-11-11 修）。
 
+## 3b. 垂直节奏（行距与块间距）
+
+排版只做「行高 + 段前/段后留白」，比例按 LaTeX article 10pt 与 TeXmacs 的默认值
+（2026-11-26 起；以前每块都紧贴上一块，正文/公式/标题挤成一片）：
+
+| 项 | 值 | 出处 |
+| --- | --- | --- |
+| 段内行距 | 0.2 × 行高（`*LINE-LEADING-RATIO*`） | TeXmacs `par-line-sep = 0.2fn`；LaTeX `\baselineskip = 1.2 × 字号` |
+| 正文段间距 | 0.5 × 字号（`+DOCUMENT-PARAGRAPH-GAP-RATIO+`） | LaTeX 无段间距（用 `\parindent` 首行缩进），本编辑器不缩进 |
+| display 公式上下 | 1.0 × 字号（`+DOCUMENT-DISPLAY-SKIP-RATIO+`） | `\abovedisplayskip = \belowdisplayskip = 10pt @ 10pt` |
+| 标题 | 见 `+DOCUMENT-HEADING-SPACE-RATIOS+` | `\section` 3.5ex/2.3ex、`\subsection` 3.25ex/1.5ex、`\subsubsection` 2.5ex/1ex |
+
+规矩：
+
+- 行距按**行高**的比例算，段前/段后按**字号**的比例算（LaTeX 的 ex/em 以字号为
+  基准）；整段取首行的高度，行内公式把某行撑高不会改这一段的行距。
+- 段前与上一段的段后**合并取大者**（`\addvspace` / CSS margin 塌缩），不叠加，
+  所以 display 公式上下的空气就是一个字号。
+- 代码块自己给 `:line-height`，这种行不再加行距（那条行高是给等宽字 ascent 太大
+  的调校）。
+- 两行之间的行距在命中测试里算**下面**那一行（`layout-line-at-y`），点在行间不会
+  没反应；最后一行下方的空白仍返回 NIL。
+- 量不出字号（headless、没有绑定 `*DOCUMENT-SURFACE-STYLE-STREAM*`）时只做居中，
+  不编造间距。
+
 ## 4. 查询
 
 ```lisp

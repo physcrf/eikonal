@@ -15,7 +15,9 @@
          (lines (layout-lines layout)))
     (is (= 2 (length lines)))
     (is (= 40.0 (layout-width layout)))
-    (is (= 28.0 (layout-height layout)))
+    ;; 行距 *LINE-LEADING-RATIO* = 0.2：14 的行高 + 3 的行距 = 每行 17。
+    (is (= 17.0 (line-box-y (aref lines 1))))
+    (is (= 34.0 (layout-height layout)))
     (is (every (lambda (line) (= 40.0 (box-width line))) lines))))
 
 (test boxes-in-and-caret
@@ -95,7 +97,48 @@
                                      (declare (ignore nodes width))
                                      (list :group :g :after 18))))
          (lines (layout-lines layout)))
-    ;; 组内行距仍是行高（14）；18 只出现在最后一行的下面。
-    (is (= 14.0 (line-box-y (aref lines 1))))
-    (is (= 28.0 (line-box-y (aref lines 2))))
-    (is (= 60.0 (layout-height layout)))))
+    ;; 组内每行是行高 14 + 行距 3 = 17；18 只出现在最后一行的下面。
+    (is (= 17.0 (line-box-y (aref lines 1))))
+    (is (= 34.0 (line-box-y (aref lines 2))))
+    (is (= 69.0 (layout-height layout)))))
+
+(test block-skips-collapse
+  "上一段的 :AFTER 与下一段的 :BEFORE **合并取大者**，不叠加。
+
+LaTeX 的 \\addvspace 和 CSS 的 margin 塌缩都是这个规矩：display 公式上下要留
+\\abovedisplayskip（10pt），而下面那段还带自己的段间距，加起来就空出两倍。
+COLLAPSED = 上一段落下去的位置；不塌缩的话第二行会再往下让 8px。"
+  (let* ((document (eikonal.document:make-simple-document
+                    :nodes (list (eikonal.document:make-text-run "a")
+                                 (eikonal.document:make-line-break)
+                                 (eikonal.document:make-text-run "b"))))
+         (calls 0)
+         (layout (typeset-document
+                  document (make-fixed-metrics) :width 100
+                  :paragraph-style (lambda (nodes width)
+                                     (declare (ignore nodes width))
+                                     (if (= (incf calls) 1)
+                                         (list :after 20)
+                                         (list :before 8)))))
+         (lines (layout-lines layout)))
+    ;; 第一段一行：14 行高 + 3 行距 = 17，再落 20 的行后留白 → 第二段顶边 37。
+    ;; 不塌缩的话是 17 + 20 + 8 = 45。
+    (is (= 0.0 (line-box-y (aref lines 0))))
+    (is (= 37.0 (line-box-y (aref lines 1))))
+    (is (= 54.0 (layout-height layout)))))
+
+(test code-block-has-no-leading
+  "代码块自己指定行高（:LINE-HEIGHT），别再加 0.2 行距 —— 那条行高是给等宽字
+ascent 太大的调校，加回去就白调了。"
+  (let* ((document (eikonal.document:make-simple-document
+                    :nodes (list (eikonal.document:make-text-run "a")
+                                 (eikonal.document:make-line-break)
+                                 (eikonal.document:make-text-run "b"))))
+         (layout (typeset-document
+                  document (make-fixed-metrics) :width 100
+                  :style-context (lambda (node start end attributes)
+                                   (declare (ignore node start end attributes))
+                                   (list :text-style nil
+                                         :line-height 11))))
+         (lines (layout-lines layout)))
+    (is (= 11.0 (line-box-y (aref lines 1))))))
