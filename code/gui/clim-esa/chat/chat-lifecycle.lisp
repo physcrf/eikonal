@@ -54,7 +54,8 @@
   (chat-forget-pane (frame-chat-status frame))
   (chat-forget-pane (frame-chat-input frame))
   (eikonal.clim.sys:with-lock-held ((frame-chat-ui-lock frame))
-    (setf (frame-chat-refresh-queued frame) nil))
+    (setf (frame-chat-refresh-queued frame) nil
+          (frame-chat-live-refresh-queued frame) nil))
   (close-all-overlays frame)
   (setf (frame-chat-live-reasoning-seen frame) nil
         ;; 实时小窗格：关窗时当作收起，下一次装树从 0 高开始（见 CHAT-LIVE-PANE）。

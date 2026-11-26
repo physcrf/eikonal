@@ -298,15 +298,17 @@ ANIMATE-CHAT-STATUS-WHALE）；实时槽只在长度变了的那一拍排重画�
 (defun queue-chat-live-refresh (frame)
   "排一次实时正文重画；**已经有一次排队就不再排**。
 
-那口钟每 50ms 就可能看到实时槽变长；一次重画是整段重排（长会话几十毫秒）。每条都排
-`COM-CHAT-REFRESH-LIVE` 的话，frame 线程忙不过来时命令越积越多，实时内容反而迟迟上不了
-屏，等回合收尾、实时槽清空之后才轮到那些命令 —— 看上去就是「思考完才一起出来」
-（用户 2026-11-04 报）。和 NOTE-CHAT-MESSAGE-LIVE 共用 `FRAME-CHAT-REFRESH-QUEUED`
-这一个标记：一次重画就会把此刻该显示的都显示出来。"
+那口钟每 50ms 就可能看到实时槽变长。每条都排 `COM-CHAT-REFRESH-LIVE` 的话，frame
+线程忙不过来时命令越积越多，实时内容反而迟迟上不了屏 —— 已经排过一条就不再排。
+
+**用独立的 `FRAME-CHAT-LIVE-REFRESH-QUEUED`**，不能和 NOTE-CHAT-MESSAGE-LIVE 的
+`FRAME-CHAT-REFRESH-QUEUED` 共用：实时窗格只重画自己那四行，不刷新转录区；共用的话
+一条落盘消息会误以为「已经排了刷新」而不排队，实时窗格画完又把标记清掉，那条消息的
+行就要等到下一条消息才出现（用户 2026-11-26 报「要等一会才显示所有动作」）。"
   (let ((first
           (eikonal.clim.sys:with-lock-held ((frame-chat-ui-lock frame))
-            (unless (frame-chat-refresh-queued frame)
-              (setf (frame-chat-refresh-queued frame) t)
+            (unless (frame-chat-live-refresh-queued frame)
+              (setf (frame-chat-live-refresh-queued frame) t)
               t))))
     (when first
       (with-noted-errors ()

@@ -160,11 +160,14 @@ frame 线程占满，普通字符输入也在重排后面排队。编辑区优�
 
 限流本来是为整段重排（长会话几十毫秒）设的；实时小窗格现在只画四行，一次一两毫秒，
 这条限流留着是为了不跟着分片速率空转，也保留「人在打字就让路」的手感。落后的最后一次
-由一次性定时器补上，保证最后一段也画出来。"
+由一次性定时器补上，保证最后一段也画出来。
+
+**排队标记一进函数就清**（不是画完才清）：它只表示「队列里还有一条
+COM-CHAT-REFRESH-LIVE」。不清的话，一次「还不到点」的限流会让标记永远立着，之后
+每一片分片都以为已经排过了，实时窗格就此停更（用户 2026-11-26 报「思考过程刷新变慢」）。"
+  (eikonal.clim.sys:with-lock-held ((frame-chat-ui-lock frame))
+    (setf (frame-chat-live-refresh-queued frame) nil))
   (when (chat-live-refresh-due-p frame (get-internal-real-time))
-    ;; 排队标记由这一次刷新清掉：标记是「已经排了一条」，不是「转录区脏了」。
-    (eikonal.clim.sys:with-lock-held ((frame-chat-ui-lock frame))
-      (setf (frame-chat-refresh-queued frame) nil))
     (let ((start (get-internal-real-time)))
       (unwind-protect
            (refresh-chat-live-pane frame)

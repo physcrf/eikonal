@@ -32,7 +32,12 @@
 ;;; ---------------------------------------------------------------------------
 
 (defclass chat-live-pane (eikonal.clim:application-pane)
-  ()
+  ((width-cache :initform (make-hash-table)
+                :accessor chat-live-pane-width-cache
+                :documentation "字符 -> 宽度（像素）。跨帧复用：每帧只量新出现的字。")
+   (width-cache-key :initform nil
+                    :accessor chat-live-pane-width-cache-key
+                    :documentation "缓存对应的字体（family/face/size）；换字体就清空。"))
   (:default-initargs
    :background eikonal.clim:+white+
    :display-function 'display-chat-live
@@ -91,12 +96,21 @@
 ;;; ---------------------------------------------------------------------------
 
 (defun chat-live-char-width (pane character cache)
-  "一个字符的宽度（像素），按字符缓存：一帧里同一个字只量一次。"
-  (or (gethash character cache)
-      (setf (gethash character cache)
-            (or (with-noted-errors ()
-                  (eikonal.clim:stream-character-width pane (string character)))
-                0))))
+  "一个字符的宽度（像素），按字符缓存。
+
+CACHE 跨帧复用（见 CHAT-LIVE-PANE 的 WIDTH-CACHE），所以一帧通常只需要量新出现的几个
+字 —— 474 字的尾巴第一帧约 10ms，之后每帧一两毫秒。量不出来（窗格还没接上）时返回 0
+且**不写缓存**，等接上再量。"
+  (multiple-value-bind (width found)
+      (gethash character cache)
+    (if found
+        width
+        (let ((measured (with-noted-errors ()
+                          (eikonal.clim:stream-character-width
+                           pane (string character)))))
+          (if measured
+              (setf (gethash character cache) measured)
+              0)))))
 
 (defun chat-live-fit-line (pane text start width cache)
   "从 START 起折一行；返回 (VALUES 行尾下标 下一行起点)。
@@ -130,9 +144,11 @@
       ;; 断在换行符上时跳过它；断在空白上时下一行从空白之后起。
       (values end (min n (max (1+ start) end))))))
 
-(defun chat-live-wrap-lines (pane text width)
-  "把 TEXT 按 WIDTH 折成行（空行不占行）—— 只用于小窗格，不做全文排版。"
-  (let ((cache (make-hash-table))
+(defun chat-live-wrap-lines (pane text width &optional cache)
+  "把 TEXT 按 WIDTH 折成行（空行不占行）—— 只用于小窗格，不做全文排版。
+
+CACHE 是字符宽度缓存（见 CHAT-LIVE-CHAR-WIDTH）；不给就为这一次折行建一个。"
+  (let ((cache (or cache (make-hash-table)))
         (lines '())
         (start 0)
         (n (length text)))
@@ -178,10 +194,18 @@
             ;; 太窄时不画：宽度 1 会把尾巴折成几千个单字行，白费功夫（布局刚开始时
             ;; 窗格宽还是 0/1）。
             (when (> width 24)
-              (let* ((lines (last (chat-live-wrap-lines pane (chat-live-tail text) width)
-                                  +chat-live-line-count+))
+              (let* ((style (document-surface-base-text-style pane))
+                     (style-key (list (eikonal.clim:text-style-family style)
+                                      (eikonal.clim:text-style-face style)
+                                      (eikonal.clim:text-style-size style)))
+                     (cache (chat-live-pane-width-cache pane)))
+                (unless (equal style-key (chat-live-pane-width-cache-key pane))
+                  (clrhash cache)
+                  (setf (chat-live-pane-width-cache-key pane) style-key))
+                (let* ((lines (last (chat-live-wrap-lines
+                                     pane (chat-live-tail text) width cache)
+                                    +chat-live-line-count+))
                      (count (length lines))
-                     (style (document-surface-base-text-style pane))
                      (ascent (eikonal.clim:text-style-ascent style pane))
                      (top (- pane-height +chat-live-gap+
                              (* count +chat-live-line-height+)))
@@ -196,7 +220,7 @@
                           do (eikonal.clim:draw-text*
                               pane line
                               +chat-live-side-margin+
-                              (+ top (* index +chat-live-line-height+) ascent)))))))))))))
+                              (+ top (* index +chat-live-line-height+) ascent))))))))))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 显示 / 隐藏与重画

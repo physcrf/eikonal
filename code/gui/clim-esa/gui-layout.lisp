@@ -210,6 +210,12 @@
                    :documentation "聊天列里的实时思考/回答小窗格；没内容时高度为 0。")
    (chat-live-shown-p :accessor frame-chat-live-shown-p :initform nil
                       :documentation "实时小窗格当前是否展开（决定 COMPOSE-SPACE 报多高）。")
+   ;; 实时小窗格的排队标记：和 CHAT-REFRESH-QUEUED **必须分开**。共用的时候，一条
+   ;; 落盘消息想排转录区刷新会看到「已经排了」（其实是实时窗格排的），于是不排；
+   ;; 实时窗格画完又把标记清掉 —— 那条消息的行就要等到下一条消息或回合收尾才出现
+   ;; （用户 2026-11-26 报「要等一会才显示所有动作」）。
+   (chat-live-refresh-queued :accessor frame-chat-live-refresh-queued :initform nil
+                             :documentation "是不是已经排了一次实时小窗格重画。")
    (chat-caret-activity-at :accessor frame-chat-caret-activity-at :initform 0
                            :documentation "聊天输入框/对话区最后一次编辑或移光标的时刻（内部时间单位）。流式刷新据此临时让路。")
    ;; 主聊天 surface 的 document 与它所属的会话：刷新时原地同步节点，让未变的消息
