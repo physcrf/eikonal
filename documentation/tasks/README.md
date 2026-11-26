@@ -151,7 +151,7 @@ P1 落地（已知字段进 document，未知字段原样写回）。
 脏标记/autosave；BK1 P6 已拆到本任务。P0–P5、预算与文件所有权都在
 [EL1-eikon-large-files.md](EL1-eikon-large-files.md)。**P0 基线/守卫验收已落地**
 （2026-11-26：`dev/bench/eikon-large.lisp` 4/10/20/50MiB、`:eikon-large-*` 预算、
-4/24MiB 分档常量 + 元素数守卫、20/50MiB 守卫 0ms 进程存活；数字见 EL1 §1.1）；
+4/24MiB 分档常量 + 元素/单段守卫、25/50MiB 只读分页；数字见 EL1 §1.1）；
 P1（行索引/惰性盒）未开工；P3 第一片（tree document 纯文本索引 + 词移动局部窗口 + isearch 分块搜索，
 `check-document-text-index` 22 项）已落地，P2 的 `saved-form` 摘要也落了
 （保存不再构造整份页面形式；增量重排/流式写仍等 P1）；正则替换/折叠代价未做。P4 已完成（50MB 只读、不做懒脊；源码分页可读完整文件，连续滚动仍等 P1）。BK1 P3 第一片也已落地；P4（锚点/搜索/导出/引用）已完成

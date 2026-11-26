@@ -73,11 +73,14 @@
 | 4MiB · 单段 | 399ms → **129ms** | <0.001ms | 271ms → **157ms** | 17ms → 11ms | 875ms | 314MB → 199MB |
 | 4.26MiB · 1.9 万段 | 183ms → **176ms** | <0.001ms | 201ms → **80ms** | 30ms → 33ms | 未测（P1 视口） | 345MB → 304MB |
 | 10MiB · 单段 | 809ms → **244ms** | <0.001ms | 579ms → **312ms** | 45ms → 16ms | 未测（P1 视口） | 405MB → 370MB |
-| 20MiB+ · 单段 | 守卫拒绝 0ms | — | — | — | — | 405MB |
+| 20MiB · 2 万段 | 可编辑 **1.9s** | 滚动中段 **3ms** | — | — | — | +183MB |
+| 20MiB · 单段 | 元素守卫拒绝（>16MiB） | — | — | — | — | — |
+| 25MiB+ · 单段 | 尺寸守卫拒绝 0ms | — | — | — | — | — |
 | 50MiB+ · 单段 | 守卫拒绝 0ms | — | — | — | — | 405MB |
 
-- 20/50MiB 现在**不解析**：BK1 P0 的 20MiB 守卫在读取前拒绝，主窗格转只读预览；
-  进程存活。20MB 可编辑要等 P1 的行索引/惰性盒。
+- 24MiB 以上、50MiB 页仍**不解析**：尺寸守卫在读取前拒绝，主窗格转只读分页；
+  20MiB 多段页默认走 P1 惰性盒打开（1.9s、+183MB、滚动 3ms），20MiB 单段因
+  单段 >16MiB 由元素守卫拒绝为只读；进程存活。
 - 箭头右边是 P2「saved-form 摘要 + 流式写」后的复测：10MiB 单段载入
   809→244ms、保存 579→312ms；4.26MiB/1.9 万段的保存 201→**80ms**（逐元素写，
   `*PRINT-PRETTY* NIL`；整份 pretty 曾 264ms）。数字是单次探针，按预算口径看量级。
@@ -108,13 +111,13 @@
 | 档 | 字节 | 默认行为 |
 | :--- | :--- | :--- |
 | small | ≤ 4MiB | 现行整篇路径，行为不变 |
-| large（P1 目标） | 4–24MiB | 可编辑；走 EL1 的行索引/惰性盒路径 |
-| huge（当前） | > 20MiB | 只读源码预览（P0 守卫；状态栏/迷你缓冲写明原因） |
+| large（P1） | 4–24MiB | 默认可编辑；走 EL1 的行索引/惰性盒路径（单段 >16MiB 转只读） |
+| huge（当前） | > 24MiB | 只读源码分页（守卫；状态栏/迷你缓冲写明原因） |
 
 > P1 的惰性盒落地前，可编辑上限就是 BK1 P0 的 `*TREE-DOCUMENT-OPEN-SIZE-LIMIT*`
-> （默认 20MiB）；`*TREE-DOCUMENT-SMALL-SIZE-LIMIT*`（4MiB）和
-> `*TREE-DOCUMENT-LARGE-SIZE-LIMIT*`（24MiB）是分档常量，P1 才把 large 档变成
-> 「可编辑」。元素数守卫（顶层 >20 万 / 节点 >40 万 → `DOCUMENT-TOO-COMPLEX`，
+> （默认 **24MiB**，P1 已把 large 档变成可编辑）；`*TREE-DOCUMENT-SMALL-SIZE-LIMIT*`
+> （4MiB）和 `*TREE-DOCUMENT-LARGE-SIZE-LIMIT*`（24MiB）是分档常量。单段
+> > 16MiB 由元素守卫拒绝（`*DOCUMENT-MAX-TEXT-RUN-CHARACTERS*`）。元素数守卫（顶层 >20 万 / 节点 >40 万 → `DOCUMENT-TOO-COMPLEX`，
 > 主窗格同样转只读预览）已按第二条实现。
 
 - 阈值的 4MiB / 24MiB 是**建议值**（20MiB 设计点 + 余量），P0 用实测定一次并写进
@@ -278,7 +281,8 @@ P4 的预登记出口：50MB 打开 ≤4s、常驻 ≤700MB、滚动 p95 ≤80ms
 ### P0 · 基线与守卫验收（依赖 BK1 P0）
 
 状态：**完成（2026-11-26）**。`dev/bench/eikon-large.lisp` 固化 4/10/20/50MiB ×
-单段/多段；`budgets.sexp` 加 `:eikon-large-*`；20/50MiB 守卫拒绝 0ms、进程存活；
+单段/多段；`budgets.sexp` 加 `:eikon-large-*`；P0 当时 20/50MiB 守卫拒绝 0ms、
+进程存活（P1 后 large 档改为 24MiB 默认可编辑；单段 >16MiB 与 >24MiB 只读）；
 4/24MiB 分档常量与元素数守卫（20 万顶层/40 万节点）落地；数字见 §1.1。边界：
 可编辑上限仍是 20MiB（24MiB 是 P1 后目标），滚动基准留给 P1。
 
@@ -299,8 +303,9 @@ ys/heights；`layout-line-at-y`/`layout-boxes-in` 已走索引；文本超过 8M
 排版 **1.9s**、RSS **+74MB**、首屏盒 **3ms**、远处 caret 可恢复
 （`check-lazy-layout` 4/4，`typesetting-test` 171 项）。真实 document surface 上
 20MiB / 2 万段页打开 **1.9s**、RSS **+183MB**、首屏盒恢复，滚到中段 **4ms**
-（`check-eikon-lazy-surface` 9/9；审计临时把守卫抬到 21MiB）。**Fenwick、纯视口段落排版、GUI 滚动窗口/卸载、
-默认打开上限仍未做**；20MB 可编辑还差这些。
+（`check-eikon-lazy-surface` 9/9；审计临时把守卫抬到 21MiB）。真实 surface 默认（24MiB 上限）下 20MiB/2 万段页打开 **1.9s**、滚动中段 **3ms**、
+首屏盒恢复；20MiB 单段由元素守卫转只读（`check-eikon-element-guard` 5/5）。
+**Fenwick、纯视口段落排版、GUI 滚动窗口/卸载、编辑后增量重排仍未做**。
 
 范围：断行与造盒分离；line record；`ensure-line-boxes` + LRU；`layout-boxes-in` 与
 caret/hit-test 改走行索引；Fenwick 前缀和；编号前缀索引；`typesetting.md` §4/§5 同步；

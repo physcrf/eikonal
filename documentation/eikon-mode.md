@@ -203,6 +203,8 @@ display 公式独占一行并居中，离开后按 Enter 新建的行回到左�
   `DOCUMENT-TOO-LARGE`；主 surface 转成只读源码**预览**（前 16K 字符）并提示原因。
   不让整份 20MB 进 document surface：那样排版器会 `Heap exhausted`（2026-11-26 实测）。
   完整源码的窗口化查看（不是预览）归 EL1 P1；`M-x open-raw-source` 默认也只读 2M 字符。
+  4–24MiB large 档现在默认可编辑（20MiB 多段页 1.9s、滚动 3ms）；单段 >16MiB 和
+  >24MiB 页走只读分页。
   EL1 P4 的当前决定：**50MB 只读**（不做懒脊），50MB 页打开实测 28ms；只读视图走
   源码分页（`M-x source-pager-next-page`/`-previous-page`/`-goto-percent`，64K 一页，
   可读完整个文件，缓冲区只读不可保存）；`M-x source-pager-search` 可搜文本并翻到
@@ -210,7 +212,7 @@ display 公式独占一行并居中，离开后按 Enter 新建的行回到左�
 - **元素数守卫**（EL1 §3.1 第二道）：文件字节在可编辑档内，但载入后顶层元素 >20 万或
   节点总数 >40 万时发 `DOCUMENT-TOO-COMPLEX`，同样转只读预览。阈值是
   `*DOCUMENT-MAX-TOP-LEVEL-ELEMENTS*` / `*DOCUMENT-MAX-NODES*`。
-- 基线脚本 `dev/bench/eikon-large.lisp`（4/10/20/50MiB；不进 quick/full 门禁），
+- 基线脚本 `dev/bench/eikon-large.lisp`（4/10/20/25/50MiB；不进 quick/full 门禁），
   数字见 [EL1 §1.1](tasks/EL1-eikon-large-files.md)。
 - **`modified-p` 热路径**：保存时记撤销栈顶事务、它的编辑数、对象编辑 epoch 与
   revision；`TREE-DOCUMENT-MODIFIED-P` 先比 revision，再比这些 O(1) 标记。撤销回保存点
