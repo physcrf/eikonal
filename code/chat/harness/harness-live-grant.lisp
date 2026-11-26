@@ -20,18 +20,19 @@
   "审批面板的第三个选项；只有 live 写工具的请求才出现。")
 
 (defparameter *auto-allow-live-eval-p* t
-  "When true, LISP-EVAL / EVAL-BATCH need no approval prompt.
+  "When true, LISP-EVAL / EVAL-BATCH / LISP-LOAD-SYSTEM need no approval prompt.
 
-Only the two live **eval** tools are covered: `lisp-compile`, `lisp-load-system`
-and `lisp-load-file` still ask, because they can change definitions/structure.
-The user asked for eval to run without repeated prompts (2026-11-24); bind this
-to NIL to restore the old per-session approval panel.")
+The user asked for eval to run without repeated prompts (2026-11-24), and for
+`lisp-load-system` to be allowed in every workspace (2026-11-26). `lisp-compile`
+and `lisp-load-file` still ask, because they can change definitions/structure
+(and a compile/load-file is usually the deliberate next step).  Bind this to NIL
+to restore the old per-session approval panel for all of them.")
 
 (defun auto-allowed-live-eval-tool-p (name)
-  "NAME 是自动放行的 live eval 工具吗？"
+  "NAME 是自动放行的 live 工具吗？"
   (and *auto-allow-live-eval-p*
        (stringp name)
-       (member name '("lisp-eval" "eval-batch") :test #'string=)
+       (member name '("lisp-eval" "eval-batch" "lisp-load-system") :test #'string=)
        t))
 
 (defvar *live-write-grants* (make-hash-table :test #'eq)

@@ -5,6 +5,12 @@
 
 ## 未发布
 
+- **`lisp-load-system` 免审批（2026-11-26）**：无论 eikonal 在哪个工作区，agent 调
+  `lisp-load-system` 都不再弹审批：它和 `lisp-eval` / `eval-batch` 一样由
+  `*auto-allow-live-eval-p*` 直接放行，并给当前对话记 live 写授权；
+  `lisp-compile` / `lisp-load-file` 仍逐次审批。审计
+  `dev/audits/check-eval-auto-approval.lisp`（11 项）。
+
 - **编辑区光标位置引用到聊天框（2026-11-26）**：新增 `CHAT-REFERENCE-POINT`
   （`C-,`，`code/gui/clim-esa/chat/chat-reference.lisp`）：取编辑区当前页的光标
   （有选区时用选区），生成 `@路径 (buffer/document) 行:列 [index, offset]` 定位，

@@ -230,9 +230,10 @@
 最后一行**（选项下面，`QUESTION-CHOICE-HINT`）；迷你缓冲那一行只写 `[i/n] 当前：…`。
 
 **工具调用的审批走同一块面板。** harness 的 approval 服务在工具被判 `:ask` 时派发
-`approval/request`（`lisp-compile` / `lisp-eval` / `lisp-load-system` / `lisp-load-file`，以及
-`editor-call-command` 的 `revert-buffer`）；eikonal 把它折成同一份问答（「允许执行 X 吗？」
-加「允许一次 / 拒绝」两个选项）。**live 写工具（`lisp-eval` / `eval-batch` / `lisp-compile` / `lisp-load-*`）多一个「本会话内允许」**：选了它，
+`approval/request`（`lisp-compile` / `lisp-load-file`，以及
+`editor-call-command` 的 `revert-buffer`）；`lisp-eval` / `eval-batch` / `lisp-load-system`
+自 2026-11-24/26 起直接放行，不弹面板。eikonal 把剩下的请求折成同一份问答（「允许执行 X 吗？」
+加「允许一次 / 拒绝」两个选项）。**live 写工具（`lisp-compile` / `lisp-load-file`）多一个「本会话内允许」**：选了它，
 本会话的同类工具不再逐次问（授权绑在 agent 上，关会话、撤销或重启后失效，见
 [LV1](archive/2026-11-LV1-live-session.md)）；授权期间顶栏多一个 `live` 标签，
 `M-x live-write-revoke` 一键撤销。`revert-buffer` 仍只有两个选项。等待、超时与中止
@@ -410,8 +411,9 @@ harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标 
   `--no-dev` 回 `editor-act`）；直接跑后端、不设 `EIKONAL_CHAT_MODE` 时仍是
   `editor-act`。要在聊天里用 `lisp-describe` / `arglist` 等诊断，设
   `EIKONAL_CHAT_MODE=runtime-read`（只读档，不能改缓冲区）；要执行
-  `lisp-eval` / `eval-batch` / `compile` / `load-*`，设 `runtime-dev`（live 写默认逐次
-  审批，可授会话级 grant）。状态栏数据带短标签 `read` / `act` / `rread` / `rdev`，
+  `lisp-eval` / `eval-batch` / `compile` / `load-*`，设 `runtime-dev`
+  （`lisp-eval` / `eval-batch` / `lisp-load-system` 直接放行，`lisp-compile` /
+  `lisp-load-file` 逐次审批或授会话级 grant）。状态栏数据带短标签 `read` / `act` / `rread` / `rdev`，
   有授权时另有一个 `live`。
 - **身份（persona，2026-11-22）**：每条对话可用 `M-x chat-persona` 选 `auto` 或
   `lisp-master` / `writing` / `math` / `mathematician` / `theoretical-physicist` /

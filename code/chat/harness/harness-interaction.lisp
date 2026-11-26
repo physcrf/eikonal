@@ -154,9 +154,10 @@ HARNESS-LIVE-GRANT）。其他审批仍然只有「允许一次 / 拒绝」。"
 不知道 grant 的存在，下一次同会话的 live 写由 gate 直接放行（见 HARNESS-LIVE-GRANT）。"
   (let ((answerer chat:*user-question-answerer*))
     (cond
-      ;; Eval is deliberately exempt from the prompt (user 2026-11-24): grant the
-      ;; agent so the gate lets the rest of this conversation through, and let
-      ;; the eval log record :SESSION rather than a prompt that never happened.
+      ;; Eval and lisp-load-system are deliberately exempt from the prompt
+      ;; (user 2026-11-24 / 2026-11-26): grant the agent so the gate lets the rest
+      ;; of this conversation through, and let the eval log record :SESSION rather
+      ;; than a prompt that never happened.
       ((auto-allowed-live-eval-tool-p (getf request :tool-name))
        (grant-live-write (getf request :agent))
        :allowed-once)
