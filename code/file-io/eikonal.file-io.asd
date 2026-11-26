@@ -11,4 +11,5 @@
                (:file "file-io-write")
                (:file "tree-document")
                (:file "tree-document-guard")
-               (:file "tree-document-dirty")))
+               (:file "tree-document-dirty")
+               (:file "tree-document-text")))

@@ -179,6 +179,8 @@ warning、值忽略，旧扩展加载时不硬崩；下一个小版本再删。�
    (%dirty-roots :initform (make-hash-table :test #'eql)
                  :accessor %tree-document-dirty-roots)
    (%dirty-all-p :initform nil :accessor tree-document-dirty-all-p)
+   ;; EL1 P3：纯文本索引（叶子 + 起点，按 revision 失效）。见 TREE-DOCUMENT-TEXT.LISP。
+   (%text-index :initform nil :accessor %tree-document-text-index)
    (%format :initarg :format :initform nil :accessor tree-document-format))
   (:documentation
    "文件页面的通用树：节点/事务/撤销（SIMPLE-DOCUMENT）加上路径、只读标志、格式和

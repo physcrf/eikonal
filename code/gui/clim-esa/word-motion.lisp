@@ -11,12 +11,47 @@
 ;;; 位置适配器
 ;;; ---------------------------------------------------------------------------
 
+(defun %tree-document-word-range (document caret direction kind subword)
+  "EL1 P3：tree document 的词边界只看局部窗口，不再为每次按键拼整篇纯文本。
+
+FLAT 起点附近取 WINDOW 个字符；边界落在窗口边缘且两侧还有文字就翻倍重试，直到整篇
+（极端情况退化成原来的整篇判定）。边界判定仍只有 `WORD-BOUNDARY-OFFSET` 一套。
+"
+  (let* ((total (base:tree-document-text-length document))
+         (flat (base:tree-document-flat-offset document caret)))
+    (loop with window = (max 2048 (min total 4096))
+          repeat 24
+          do (let* ((start (max 0 (- flat window)))
+                    (end (min total (+ flat window)))
+                    (text (base:tree-document-text-range document start end))
+                    (target (document-surface-word-offset
+                             text (- flat start) direction
+                             :kind kind :subword subword))
+                    (target-flat (+ start target)))
+               (cond
+                 ((= target-flat flat) (return nil))
+                 ((and (or (and (= target 0) (> start 0))
+                           (and (= target (length text)) (< end total)))
+                       (< window total))
+                  (setf window (min total (* window 2))))
+                 (t
+                  (let ((other (base:tree-document-position-from-flat
+                                document target-flat)))
+                    (return (if (eq direction :forward)
+                                (doc:make-document-range caret other)
+                                (doc:make-document-range other caret)))))))
+          finally (return nil))))
+
 (defun document-word-range (document caret direction &key (kind :prose) subword)
   "光标到下一个词边的范围（DIRECTION 是 :FORWARD / :BACKWARD）；没有位移给 NIL。
 
 C-左/右、M-d/M-BS、M-@ 都从这里取范围，所以「移动」和「删词」不可能各算一套。
 边界是 `NEXT-WORD-BOUNDARY` 的 provider：KIND 决定按散文/代码/路径/单元格算。
+tree document 走局部窗口（EL1 P3）；buffer 文档仍用整篇纯文本。
 "
+  (when (typep document 'base:tree-document)
+    (return-from document-word-range
+      (%tree-document-word-range document caret direction kind subword)))
   (let* ((text (doc:document-plain-text document))
          (flat (document-surface-flat-position document caret))
          (target (document-surface-word-offset text flat direction

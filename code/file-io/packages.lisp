@@ -130,6 +130,11 @@
    #:tree-document-clear-dirty-root
    #:tree-document-clear-dirty-roots
    #:tree-document-dirty-all-p
+   #:tree-document-text-index
+   #:tree-document-text-length
+   #:tree-document-flat-offset
+   #:tree-document-position-from-flat
+   #:tree-document-text-range
    #:unregister-document-format
    #:unregister-document-formats-for-package
    #:unregister-file-format

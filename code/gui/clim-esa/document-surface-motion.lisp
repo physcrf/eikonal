@@ -15,7 +15,13 @@
 
 按路径累加：块内位置要把同块里排在前面的兄弟也算进去。只拿 `(根下标, 偏移)` 算的话，
 表格第二行第一格会被当成块起点，词移动/isearch 的起点都会偏。
+
+tree document 走 EL1 P3 的纯文本索引（O(log n) 定位，不每次扫全篇）；buffer 文档仍按
+路径累加。
 "
+  (when (typep document 'base:tree-document)
+    (return-from document-surface-flat-position
+      (base:tree-document-flat-offset document position)))
   (let* ((path (doc:document-position-path position))
          (flat 0)
          (node nil))
@@ -49,6 +55,9 @@
 `DOCUMENT-SURFACE-CARET` 会把它折成能画的位置（末节点是文字就是那个文字节点的
 末尾，否则保留 `(count,0)`），所以单节点文档（文本输入）的 C-e 不会跑回行首；
 不需要在这里先写一个非规范的 `(最后一个文本节点, length)`。"
+  (when (typep document 'base:tree-document)
+    (return-from document-surface-position-from-flat
+      (base:tree-document-position-from-flat document offset)))
   (let ((remaining (max 0 offset)))
     (labels ((advance (node path)
                "把 REMAINING 放进 NODE；放不下就只消耗 NODE 的纯文本长度。"

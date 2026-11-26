@@ -301,6 +301,11 @@ P1 第一片先量「纯断行 20MB」并决定整篇断还是视口断。
 
 ### P3 · 导航与搜索
 
+状态：**部分（2026-11-26 第一片）**：tree document 纯文本索引（叶子 + 起点，
+revision 失效）与词移动局部窗口已落地；isearch 分批、跳行/百分比、折叠表代价未做。
+P1 因 `code/typesetting` 另有窗口在改而未开工，所以先做不碰排版器的这一片；20MB
+的可编辑前提（P1）仍缺。
+
 范围：热路径去 `document-plain-text`；节点前缀定位；词/行移动；isearch 分批；
 跳行/百分比；大页折叠表的代价测量。
 
@@ -409,6 +414,22 @@ BK1 P6 的交接句、预算文件、用户可见的提示文案；full 门禁�
 命令：`SDL_VIDEODRIVER=offscreen sbcl --load dev/bench/eikon-large.lisp`；
 `eikonal.eikon make test` 6/6；`./dev/check-all.sh --quick` `CHECK-ALL-OK`；
 `check-eikon-scale` 19/19。
+
+**P3 第一片（2026-11-26，部分）**
+
+- `code/file-io/tree-document-text.lisp`：tree document 的纯文本索引（叶子 +
+  起点，按 revision 失效），`TREE-DOCUMENT-FLAT-OFFSET` /
+  `-POSITION-FROM-FLAT` / `-TEXT-LENGTH` / `-TEXT-RANGE`；位置映射与旧算法逐偏移
+  一致（行内对象的纯文本内部仍与旧算法一样落到对象之后）。
+- GUI：`document-surface-flat-position` / `-position-from-flat` 对 tree document 走
+  索引；`document-word-range` 用局部窗口翻倍找词边界（窗口内仍只有
+  `WORD-BOUNDARY-OFFSET` 一套判定），边界落在窗口边上就翻倍，极端情况退回整篇。
+- 审计 `dev/audits/check-document-text-index.lisp`（10 项）：索引/range 与整篇
+  `DOCUMENT-PLAIN-TEXT` 一致；flat↔position 与旧算法逐偏移一致；词边界与整篇
+  provider 一致；4MB 普通段落词窗口 **0.01ms/次**（整篇路径 21ms/次）；4MB
+  无边界单段的词移动 182ms（降级但可用，单段最坏形状留给 P4/P5 评估）。
+- 边界：isearch 仍走 `DOCUMENT-PLAIN-TEXT`；20MB 上的词移动要等 P1 能打开 20MB
+  可编辑页才有意义。
 
 **遗留**
 

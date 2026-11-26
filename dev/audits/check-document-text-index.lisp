@@ -1,0 +1,198 @@
+;;; 审计：EL1 P3 的 tree document 纯文本索引（flat offset / text range / 词窗口）。
+;;;
+;;;   sbcl --non-interactive --load check-document-text-index.lisp
+;;;
+;;; 不进门禁：它对照新旧两条路径，并量一次 4MB 页的词移动成本。
+(cl:in-package #:cl-user)
+
+(load (merge-pathnames "../bootstrap.lisp" *load-truename*))
+(load (merge-pathnames "audit-support.lisp" *load-truename*))
+
+(handler-bind ((warning #'muffle-warning))
+  (ql:quickload "eikonal.editor" :silent t)
+  (ql:quickload "eikonal.eikon" :silent t)
+  (ql:quickload "eikonal.eikon.generic" :silent t)
+  (ql:quickload "eikonal.link" :silent t))
+
+(defun test-document (&rest nodes)
+  (eikonal.eikon:make-eikon-document :nodes nodes))
+
+(defun flat-of (document position)
+  (eikonal.editor.base:document-surface-flat-position document position))
+
+(defun position-of (document offset)
+  (eikonal.editor.base:document-surface-position-from-flat document offset))
+
+(defun word-range-flats (document start direction)
+  (let* ((caret (position-of document start))
+         (range (eikonal.editor.base::%tree-document-word-range
+                 document caret direction :prose nil)))
+    (when range
+      (list (flat-of document (eikonal.document:document-range-start range))
+            (flat-of document (eikonal.document:document-range-end range))))))
+
+(defparameter *document*
+  (test-document
+   (eikonal.editor.api:make-text-run "hello world")
+   (eikonal.editor.api:make-line-break)
+   (eikonal.editor.api:make-block
+    :paragraph
+    (list (eikonal.editor.api:make-text-run "foo bar")
+          (eikonal.editor.api:make-line-break)
+          (eikonal.editor.api:make-text-run "baz")))
+   (eikonal.editor.api:make-inline-object
+    (eikonal.link:make-link "L" "https://example.com"))
+   (eikonal.editor.api:make-block
+    :quote
+    (list (eikonal.editor.api:make-text-run "quoted")))))
+
+;;; 同一批节点放在 SIMPLE-DOCUMENT 里：GUI 的旧算法只对 tree document 走新索引，
+;;; 于是这里拿到的是 EL1 P3 之前的 flat↔position 行为，可直接对照。
+(defparameter *reference*
+  (eikonal.document:make-simple-document
+   :nodes (eikonal.document:document-nodes *document*)))
+
+(defun current-total ()
+  (eikonal.base:tree-document-text-length *document*))
+
+;;; ---------------------------------------------------------------------------
+;;; 1. 索引与整篇纯文本一致
+;;; ---------------------------------------------------------------------------
+
+(let ((plain (eikonal.document:document-plain-text *document*)))
+  (check "索引长度与整篇纯文本一致"
+         (= (current-total) (length plain))
+         (format nil "index=~d plain=~d" (current-total) (length plain)))
+  (check "整段 range 等于整篇纯文本"
+         (string= plain
+                  (eikonal.base:tree-document-text-range
+                   *document* 0 (current-total)))))
+
+(check "缓存按 revision 失效"
+       (let ((before (current-total)))
+         (eikonal.document:document-insert
+          *document*
+          (eikonal.editor.api:make-document-position
+           (eikonal.document:document-node-count *document*) 0)
+          (list (eikonal.editor.api:make-text-run " tail")))
+         (and (> (current-total) before)
+              (string= (eikonal.document:document-plain-text *document*)
+                       (eikonal.base:tree-document-text-range
+                        *document* 0 (current-total))))))
+
+;;; ---------------------------------------------------------------------------
+;;; 2. flat ↔ position 与旧算法一致；range 任意子段
+;;; ---------------------------------------------------------------------------
+
+(defun position-mismatches ()
+  (let ((total (current-total))
+        ;; 文档可能在上面的缓存测试里被改过；参考文档按**当前**节点重建。
+        (reference (eikonal.document:make-simple-document
+                    :nodes (eikonal.document:document-nodes *document*)))
+        (bad '()))
+    (loop for offset from 0 to total
+          do (let* ((old (eikonal.editor.base:document-surface-position-from-flat
+                          reference offset))
+                    (new (position-of *document* offset))
+                    (old-path (and old (eikonal.document:document-position-path old)))
+                    (new-path (and new (eikonal.document:document-position-path new)))
+                    (old-flat (and old (flat-of reference old)))
+                    (new-flat (and new (flat-of *document* new))))
+               (unless (and old new (= old-flat new-flat)
+                            ;; 路径向量可能因元素类型不同（SBCL 特化 #(0)）而 EQUAL
+                            ;; 为假；比内容用 EQUALP。
+                            (equalp old-path new-path))
+                 (push (list offset old-path new-path old-flat new-flat) bad))))
+    (nreverse bad)))
+
+(let ((mismatches (position-mismatches)))
+  (check "flat → position 与旧算法一致" (null mismatches)
+         (format nil "~d 个不一致，首个 ~s" (length mismatches)
+                 (first mismatches))))
+
+(check "range 任意子段等于 plain 的 subseq"
+       (let ((plain (eikonal.document:document-plain-text *document*))
+             (total (current-total)))
+         (loop for start from 0 to total by 3
+               always (let ((end (min total (+ start 17))))
+                        (string= (subseq plain start end)
+                                 (eikonal.base:tree-document-text-range
+                                  *document* start end))))))
+
+;;; ---------------------------------------------------------------------------
+;;; 3. 词窗口与整篇边界一致
+;;; ---------------------------------------------------------------------------
+
+(let* ((plain (eikonal.document:document-plain-text *document*))
+       (total (length plain))
+       (mismatches
+         (loop for offset from 0 to total
+               append (loop for direction in '(:forward :backward)
+                            for old = (eikonal.editor.base::word-boundary-offset
+                                       plain offset direction)
+                            for range = (word-range-flats *document* offset direction)
+                            for new = (cond ((null range) offset)
+                                            ((eq direction :forward) (second range))
+                                            (t (first range)))
+                            unless (= old new)
+                              collect (list offset direction old new)))))
+  (check "词边界窗口与整篇 provider 一致" (null mismatches)
+         (format nil "~d 个不一致，首个 ~s" (length mismatches) (first mismatches))))
+
+;;; ---------------------------------------------------------------------------
+;;; 4. 4MB 页：建索引 + 词窗口成本
+;;; ---------------------------------------------------------------------------
+
+(defun sentence-text (bytes)
+  "约 BYTES 字节、每 5 个字符一个词的普通段落文本。"
+  (with-output-to-string (out)
+    (loop for written = 0 then (+ written 5)
+          while (< written bytes)
+          do (write-string "aaaa " out))))
+
+(let* ((text (sentence-text (* 4 1024 1024)))
+       (document (test-document (eikonal.editor.api:make-text-run text))))
+  (let ((start (get-internal-real-time)))
+    (eikonal.base:tree-document-text-length document)
+    (let ((elapsed (/ (* 1000.0 (- (get-internal-real-time) start))
+                      internal-time-units-per-second)))
+      (check "4MB 页建索引 <500ms" (< elapsed 500.0)
+             (format nil "~,1fms" elapsed))))
+  (let* ((offset (* 2 1024 1024))
+         (caret (position-of document offset))
+         (iterations 500)
+         (start (get-internal-real-time)))
+    (dotimes (i iterations)
+      (eikonal.editor.base::%tree-document-word-range
+       document caret :forward :prose nil))
+    (let ((per-call (/ (* 1000.0 (- (get-internal-real-time) start))
+                       (* iterations internal-time-units-per-second))))
+      (check "4MB 普通段落词窗口每次 <5ms" (< per-call 5.0)
+             (format nil "~,3fms/次" per-call))))
+  (let* ((iterations 5)
+         (offset (* 2 1024 1024))
+         (start (get-internal-real-time)))
+    (dotimes (i iterations)
+      (let ((plain (eikonal.document:document-plain-text document)))
+        (eikonal.editor.base::word-boundary-offset plain offset :forward)))
+    (let ((per-call (/ (* 1000.0 (- (get-internal-real-time) start))
+                       (* iterations internal-time-units-per-second))))
+      (check "整篇路径仍然更慢（作为对照）" (> per-call 5.0)
+             (format nil "~,1fms/次" per-call)))))
+
+;; 最坏形状：4MB 一个「词」（没有边界）。窗口会一路翻倍到整篇，成本与旧路径同阶；
+;; EL1 P3 的 30ms 预算按普通段落算，单段无边界留给 P4/P5 评估。
+(let* ((text (make-string (* 4 1024 1024) :initial-element #\a))
+       (document (test-document (eikonal.editor.api:make-text-run text)))
+       (offset (* 2 1024 1024))
+       (caret (position-of document offset))
+       (start (get-internal-real-time)))
+  (eikonal.editor.base::%tree-document-word-range
+   document caret :forward :prose nil)
+  (let ((elapsed (/ (* 1000.0 (- (get-internal-real-time) start))
+                    internal-time-units-per-second)))
+    (check "4MB 无边界单段词移动 <1s（降级但可用）" (< elapsed 1000.0)
+           (format nil "~,1fms" elapsed))))
+
+(unless (report-audit :label "文本索引检查")
+  (uiop:quit 1))
