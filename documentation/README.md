@@ -86,6 +86,13 @@
 
 ### 当前任务
 
+**EX2 进行中（in-progress，最小命令已落地）**：编辑器新增 `M-x export-pane-svg`，
+把窗格当前显示的那份 layout 原样导出成 SVG。EX1 的 SVG 导出是「document 按 A4 重排后出图」，断行与窗格不同源，
+不能用来跟窗口逐像素比对（prime 形态正是这样漏掉的）。EX2 取
+`document-surface-layout`（窗格自己缓存的 layout）与窗格尺寸，直接走同一个 SVG
+后端；`eikonal.export` 懒加载，不进 `eikonal.editor` 的 `:depends-on`。出口判据与
+文件所有权见 [tasks/EX2-pane-svg-export.md](tasks/EX2-pane-svg-export.md)。
+
 **EX1 已完成（2026-11-27）**：`eikonal.export` 输出层（PNG / SVG / LaTeX）落地。
 EX1.1 把 metrics/painter/行内对象/块框下沉到 `eikonal.typesetting.clim`，GUI 与
 导出共用一份遍历；PNG 走 CLIM 光栅设备，SVG 走矢量 painter，LaTeX 复用 XR1 语义
