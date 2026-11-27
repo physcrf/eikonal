@@ -43,7 +43,9 @@
 > MC2 的边界以各归档文的「结果/遗留」为准，不回流到当前队列。
 > **2026-11-27**：XR1（文档对象与文献引用：identity、编号单一来源、引用索引、
 > reference/figure、citation/`:bibliography`、LaTeX/PDF 投影）归档；它吸收了
-> CB1 的 P4（numeric/`:bibliography`/导出），边界见归档文 §11.5。
+> CB1 的 P4（numeric/`:bibliography`/导出），边界见归档文 §11.5。同日完成 XR1
+> 第一轮代码审查修复（identity 共享、include 编号、生成块时序、numeric 显示、
+> XeLaTeX/caption 导出），见 [2026-11-XR1-review-fixes.md](2026-11-XR1-review-fixes.md)。
 
 ## 为什么归档
 
@@ -62,6 +64,7 @@
 | `2026-10-T8-remove-legacy.md` | T8/M0 旧栈删除任务：清单、验收与踩坑 | T8 完成 | [releases/0.2.0.md](releases/0.2.0.md)、[../status.md](../status.md) §3.1 |
 | `2026-10-post-T9-backlog.md` | document-first 之后的缺口队列与建议顺序 | 大部分被 0.2.0 收掉；剩余以 status §3 为准 | [../status.md](../status.md) §3 |
 | [2026-11-XR1-document-references.md](2026-11-XR1-document-references.md) | 文档对象与文献引用：对象 identity、document-numbering 单一来源、引用索引、reference/figure、citation 与 :bibliography、LaTeX/PDF 字面号投影 | X1–X5 完成；eikonal.eikon 9 脚本、math 39 脚本全绿；object identity 21、numbering 16、reference index 26（0.20ms）、render 11、citation 16、export refs 10、PDF 5 | [eikonal.eikon/README.md](../../eikonal.eikon/README.md)、[../status.md](../status.md)、[../eikon-mode.md](../eikon-mode.md)、[../typesetting.md](../typesetting.md) |
+| [2026-11-XR1-review-fixes.md](2026-11-XR1-review-fixes.md) | XR1 落地后的第一轮审查与修复：identity 共享、include 编号、figure 不计公式号、bibliography 时序、numeric 显示、XeLaTeX/caption/生成块导出 | 完成（2026-11-27；四仓提交 02a3c2a / 217f3fbb+eeb2ea1a / 341ea0f+8b5bfc9+3c72a16 / ff46271）；quick/full 绿，eikon 9 脚本、ebib 65+40+23、math 665 全绿 | [../status.md](../status.md)、[../eikon-mode.md](../eikon-mode.md)、[../typesetting.md](../typesetting.md)、[../../CHANGELOG.md](../../CHANGELOG.md) |
 | [2026-11-MC2-math-cell-model.md](2026-11-MC2-math-cell-model.md) | 数学格模型收口：命名算符格（`∏/∑/sin/lim`）、统一 cell index、cell/ink API、复合格合成盒 | P0–P3 完成；`eikonal.math make test` 39 脚本全绿，typesetting 665/665，cell 不变量 1889 项 | [eikonal.math/README.md](../../eikonal.math/README.md)、[../status.md](../status.md)、[../eikon-mode.md](../eikon-mode.md) |
 | [2026-11-MC1-math-constructors.md](2026-11-MC1-math-constructors.md) | 公式从 quoted-list AST 改为构造器 + `math-*` 语义节点；`big` 无 body；页面 `eikonal-use` 受控 import | §7 六条出口判据满足（MC1a/b/d/e 落地；MC1c 已由 MI3 归档完成） | [../formula-nodes.md](../formula-nodes.md)、[../eikon-mode.md](../eikon-mode.md)、[../status.md](../status.md) |
 | `2026-11-LF1-large-file-split.md` | 大文件拆分 LF1：8 个主目标、下一批 20 个文件、文件大小 ratchet | 全部完成，门禁绿 | [../status.md](../status.md)、[../architecture.md](../architecture.md) |

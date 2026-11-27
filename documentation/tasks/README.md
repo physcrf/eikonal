@@ -120,11 +120,15 @@ D0–D5 落地，`check-eval-frame` 与 `check-eval-agent` 进门禁，`dev/repl
 **XR1 已归档**（2026-11-27）：文档对象与文献引用完成 —— 引用按对象 identity
 指向公式/图/表/标题，编号由 `document-numbering`/引用索引在排版时派生；label 只是
 保存句柄，保存前物化；citation 作为外部目标并入同一索引，numeric 首次引用编号、
-`:bibliography` 生成块；LaTeX 导出用字面号 + `\hyperref`，不依赖 `\ref`/`\cite`。
+`:bibliography` 生成块；LaTeX 导出用字面号 + `\hyperlink`/`\hyperref`，不依赖
+`\ref`/`\cite`。同日完成第一轮审查修复（identity 共享、include 编号、figure
+不计公式号、bibliography 时序、numeric 显示、XeLaTeX/caption 导出）。
 `eikonal.eikon make test` 9 个脚本全绿；`eikonal.math make test` 39 个脚本全绿；
-新审计 object identity 21、document numbering 16、reference index 26、reference
-render 11、citation reference 16、export refs 10。目标、证据与边界见
-[../archive/2026-11-XR1-document-references.md](../archive/2026-11-XR1-document-references.md)。
+新审计 object identity 24、document numbering 16、reference index 26、reference
+render 11、citation reference 18、bibliography 8、export refs 11、PDF 5。目标、
+证据与边界见
+[../archive/2026-11-XR1-document-references.md](../archive/2026-11-XR1-document-references.md)、
+[../archive/2026-11-XR1-review-fixes.md](../archive/2026-11-XR1-review-fixes.md)。
 
 **MC2 已归档**（2026-11-26）：数学格模型收口完成 —— 命名算符
 （`\prod`/`\sum`/`sin`/`lim`）成为 head path 0 上的可停原子格，scripts/body

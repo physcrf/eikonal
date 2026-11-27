@@ -96,10 +96,13 @@
 **XR1 已归档**（2026-11-27）：文档对象与文献引用完成 —— 引用按 identity 指向
 公式/图/表/标题，编号由 `document-numbering`/引用索引在排版时派生；label 只是保存
 句柄，保存前物化；citation 并入同一索引（numeric 首次引用编号、`:bibliography`
-生成块）；LaTeX 导出用字面号 + `\hyperref`，不依赖 `\ref`/`\cite`。
-`eikonal.eikon make test` 9 个脚本全绿，`eikonal.math make test` 39 个脚本全绿；
-证据与边界见
-[archive/2026-11-XR1-document-references.md](archive/2026-11-XR1-document-references.md)。
+生成块）；LaTeX 导出用字面号 + `\hyperlink`/`\hyperref`，不依赖 `\ref`/`\cite`。
+同日完成第一轮审查修复（identity 与公式共用 id 空间、include 子树参与编号、figure
+不消耗公式号、bibliography 先加载、numeric 缺 key/括号/切 style、XeLaTeX/caption
+导出）；`eikonal.eikon make test` 9 个脚本、`eikonal.math make test` 39 个脚本、
+`eikonal.ebib` 65+40+23 项全绿。证据与边界见
+[archive/2026-11-XR1-document-references.md](archive/2026-11-XR1-document-references.md)
+与 [archive/2026-11-XR1-review-fixes.md](archive/2026-11-XR1-review-fixes.md)。
 
 **2026-11-26 已归档**：CB1（`.eikon` ↔ ebib citation）、BK1（style 分层与书籍规模）、
 EL1（`.eikon` 单文件大文档 20MB+）与 LR1（Lisp 评价还债队列）已移入

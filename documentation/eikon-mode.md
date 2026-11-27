@@ -310,8 +310,32 @@ display 公式独占一行并居中，离开后按 Enter 新建的行回到左�
 (make-block-page :list-of-figures '())
 ```
 
-引用在运行时按目标 identity 解析；label 是保存句柄（保存前物化为
-`auto/equation-N`）。编号/题注/图表目录由 `eikonal.eikon` 的引用索引在排版时
-派生，不写进页面；`relink-references` 在页面打开/include 加载后补齐 identity。
-citation 仍归 ebib，eikon 只安装 numeric/author-year 显示 provider；文献条目身份
-是 `(book database, key)`，`cite/<key>` 只是引用句柄。
+引用在运行时按目标 identity 解析；label 是保存句柄（保存前按目标种类物化为
+`auto/<kind>-N`，formula/figure/块都支持）。编号/题注/图表目录由
+`eikonal.eikon` 的引用索引在排版时派生，不写进页面；`relink-references` 在页面
+打开/include 加载后补齐 identity。citation 仍归 ebib，eikon 只安装
+numeric/author-year 显示 provider；文献条目身份是 `(book database, key)`，
+`cite/<key>` 只是引用句柄。
+
+2026-11-27 第一轮审查后，以下行为是现行契约：
+
+- **identity**：公式与标题/图/块共用 `eikonal.document` 的 id 空间，`by-identity`
+  不会因为 formula 的独立计数器撞号；公式跨节点替换仍复制 `formula-identity`。
+- **include 编号**：`document-numbering` 穿过已加载 `:include` 的子页顶层；多章书
+  的章号/TOC/引用号连续。figure 是 display 对象但不消耗公式号，只有
+  `typeset-numbered-equation-p` 为真的 display 公式进公式表。
+- **插入引用**：`M-x eikon-insert-reference` 可选引用索引里的所有目标（公式、图、
+  表、代码、节、include、块）；选未命名目标时先物化 auto label。同一目标的所有引用
+  共用 label。
+- **bibliography 时序**：页面打开时先建书级 database，再生成块、relink；索引缓存
+  键含 database/style。生成块在 layout 前由 `typeset-document-prepare` 按文本差异
+  刷新，citation 插入/编辑/undo 后不需手动 refresh。
+- **numeric**：正文显示 `[1]`/`[1, 2]`，不再套 author-year 的圆括号；缺 key 保留
+  `[key?]` 且不分配号；切回 author-year 会清掉 numeric 缓存。
+- **导出**：`M-x eikon-export-book-pdf` 默认跑 XeLaTeX（ctex），导言区带
+  `amsmath`/`caption`；图表题注用 `\caption*` 写字面号，citation 用
+  `\hyperlink` 对齐 `\hypertarget`，外置章手写 `\chapter` 也带标题 label，
+  LaTeX label 做 ASCII 化。导出前的生成块从同一索引投影，不再依赖缓存 children。
+- **边界**：`M-x eikon-goto-bibliography-entry` 仍跳到 `:bibliography` 块首；
+  裸图片/link/PDF/嵌入文档等无编号行内对象仍不建索引条目，不能由
+  `eikon-insert-reference` 选。

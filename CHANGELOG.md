@@ -5,6 +5,21 @@
 
 ## 未发布
 
+- **XR1 第一轮审查修复（2026-11-27）**：四个仓一起修掉 XR1 落地后的正确性问题。
+  公式 identity 改用 `eikonal.document` 的共享 id 空间，不再与标题/图/块的弱表 id
+  撞号；`document-numbering` 穿过已加载 `:include` 的子页，多章书 TOC/引用号连续；
+  只有 display 公式消耗公式号，figure 不再吃掉 `(1)`。页面 bibliography 改为先加载
+  书级 database 再生成块/relink，索引缓存键含 database/style，生成块在 layout 前
+  按文本变化刷新。numeric citation 显示 `[1]`/`[1, 2]` 不再套圆括号，缺 key 保留
+  `[key?]` 且不编号，切回 author-year 清缓存；`ENTRY-TITLE` 到 `EBIB` 包查并传页级
+  database。导出加 `amsmath`/`caption`/XeLaTeX(ctex)，图表题注用 `\caption*` 字面号，
+  citation 用 `\hyperlink`，外置章补标题 label，label ASCII 化；`eikon-insert-reference`
+  可选索引内所有目标并物化 figure/块 label，块 rename 的 undo 恢复引用句柄。
+  提交：math `02a3c2a`；eikonal `217f3fbb`、`eeb2ea1a`；eikonal.eikon `341ea0f`、
+  `8b5bfc9`、`3c72a16`；eikonal.ebib `ff46271`。quick/full 绿，eikon 9 脚本、
+  ebib 65+40+23、math 665 全绿。审查与边界见
+  [archive/2026-11-XR1-review-fixes.md](documentation/archive/2026-11-XR1-review-fixes.md)。
+
 - **在未接管的行内对象上按右键进入它（2026-11-26）**：光标停在公式/图片节点上、
   但没有对象编辑器接管（页面重读后的残留 internal 坐标、没聚焦成功的点击、文档命令
   把光标放到节点），`DOCUMENT-SURFACE-MOVE-CARET-WITH-OBJECT` 以前直接跨过整个对象

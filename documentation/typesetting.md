@@ -175,11 +175,17 @@ document 路径，表格排 cell box，框/单元格可命中；可编辑块走 
 
 ## 16. 文档编号与题注（XR1，2026-11-27）
 
-- `document-numbering` 是一次顶层遍历的派生结果：节号（`1`、`1.1`）与 display
+- `document-numbering` 是一次文档遍历的派生结果：节号（`1`、`1.1`）与 display
   公式号（`1`）的原始数字，layout 只加 `"1 "`/`"(1)"` 装饰；TOC 与引用索引共用
-  同一份结果。编号不写进节点属性。
+  同一份结果。编号不写进节点属性。已加载的 `:include` 块**穿过**继续遍历它的
+  子页顶层（include 是结构不是普通块），所以多章书的章号连续；普通块仍不递归，
+  块内公式不消耗公式号。
+- 公式号只认 `typeset-numbered-equation-p`（formula 的 `:display` 样式），
+  与 `typeset-display-object-p` 分开：figure 也独占一行，但不进公式表。
 - `typeset-context` 带 `document`/`numbering`，供行内对象在排版期解析引用文字。
 - `typeset-block-caption` 是块的题注扩展点：默认 NIL；返回字符串时核心在块上方
   画一行题注并计入块高（表/代码共用 `%block-caption-line`）。
 - `inline-object-typeset-box` 的可选 `:document`/`:numbering`/`:metrics` 键让引用、
   图、citation 在排版期拿到文档图与文字度量；不关心这些键的对象忽略它们。
+- `typeset-document-prepare` 是 layout 前的可选钩子：eikon 用它按索引重算
+  bibliography/图目录等生成块，且只在派生文本变化时替换节点，避免无谓 revision。
