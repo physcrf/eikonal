@@ -129,18 +129,26 @@ CLIM 只负责“把字形/路径按给定矩阵画到设备上”；这次一�
 - **能力基线**：离屏 raster 上的 dash/cap/join、嵌套裁剪、变换 region、1×/2×
   渲染、文字旋转/缩放（`:transform-glyphs t`）都已验证可用；矩阵与缺口写在
   `../eikonal.clim/documentation/clim-capabilities.md`。
+- **WP6（设备协议）/ WP4（离屏设备）**：`silex/drawing/device.lisp` 定义
+  `device` 与 begin/end/clear/pixel-access/scale/image 协议，录制入口保留并显式
+  报 unsupported；raster-image 新增 `make-raster-device`
+  （`:width :height :scale :background`，持久 medium、物理像素读写、透明底、
+  `device-end` 快照）。测试 `eikonal.clim.raster-image/test` 43 项 0 失败
+  （新增 7 项 device 测试）；`eikonal.clim/test` 2101 项 0 失败。
 
 ### 11.2 已定位的缺口
 
 - **WP1 剪切**：medium 矩阵在 `transform-coordinates-mixin` 的
   `medium-draw-text* :around` 里被重置为 identity，`text-transformation` 看不到
   原矩阵，所以剪切从不作用于字形；图片 pattern 的 raster brush 也只近似
-  平移/缩放。
-- **WP4**：缺 `:background`/alpha、可跨调用保留的设备工厂、1×/2× 像素对比测试。
-- **WP6**：`silex/drawing/device.lisp` 还没有。
+  平移/缩放。**下一轮主攻。**
+- **WP4 剩余**：设备本身已可用；还缺与 sdl2 soft/hw 窗口同一内容的 2× 逐像素
+  对比（AA 容差）与设备级录制。
 - **WP5**：FreeType 主字体只有一条 zpb-ttf 回退，没有脚本链。
+- **WP2/WP3/WP7**：dash/cap/join 实现已在，缺 golden；sheet 变换/裁剪缓存的
+  滚动/缩放/嵌套 clip 回归待补；`check-clim-capabilities` 审计还没落成独立脚本。
 
 ### 11.3 下一步
 
-按 WP1 → WP6 → WP4 → WP5 → WP2/WP3 收口；WP2 的 dash/cap/join 实现已存在，
-补 golden 即可；WP7 的能力矩阵随每个 WP 更新。
+WP1（字形变换，含缓存）→ WP2 golden → WP3 缓存回归 → WP5 回退链 →
+WP7 独立能力审计 + 与窗口的 2× 对比。
