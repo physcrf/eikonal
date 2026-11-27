@@ -119,6 +119,7 @@
    #:mode-variable
    #:note-global-mode-change
    #:order-modes
+   #:read-only-mode
    #:read-only-mode-disable
    #:read-only-mode-enable
    #:register-mode
