@@ -15,7 +15,9 @@
 > 逐日验证记录归档在 [history/2026-11-verification-log.md](history/2026-11-verification-log.md)；
 > 其他文档只写设计与做法，不复制状态表。
 > 代码基线：核心 `v0.8.0`（tag `v0.8.0`）；八个包同为 `v0.8.0`；运行时 API **v15**
-> （`eikonal.api` 分层表 v32）。
+> （`eikonal.api` 分层表 v32）。包版本：2026-11-27 起核心与同级包的 ASDF
+> `:version` / `eikonal-package.sexp` 统一为 **`1.0.0`**；最近发布 tag 与发布说明
+> 仍是 `0.8.0`。
 > 近期收口：UD1/WB1（2026-11-05）、DS1/CL1（2026-11-10）、0.3.1/0.4.x 的命令层与 API
 > 收缩；2026-11-22 行内对象协议/GC1、UD2，2026-11-23 MI1 与 0.8.0 发布；
 > 细节见 [CHANGELOG.md](../CHANGELOG.md)、[releases/README.md](releases/README.md) 与

@@ -5,6 +5,10 @@
 
 ## 未发布
 
+- **版本号统一 1.0.0（2026-11-27）**：核心与同级包的 ASDF `:version`、
+  `eikonal-package.sexp`、`eikonal.utilities.print-items/version.sexp` 统一为
+  `1.0.0`；`.eikon` 页格式仍为 v1。最近发布 tag/发布说明仍是 `0.8.0`。
+
 - **CD1：CLIM 2D 设备能力一次补齐（2026-11-27）**：`eikonal.clim` 新增设备协议与
   持久离屏 `make-raster-device`（宽高/scale/背景/alpha、像素读写、`device-end`
   快照）；文字 `:transform-glyphs t` 走逐字仿射 mask（逆映射双线性采样，按
