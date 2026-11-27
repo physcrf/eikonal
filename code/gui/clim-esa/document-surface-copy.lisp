@@ -84,6 +84,11 @@
 (bind-key 'document-surface-table '(#\Backspace) 'com-document-surface-page-up)
 (bind-key 'document-surface-table '(:home) 'com-document-surface-scroll-top)
 (bind-key 'document-surface-table '(:end) 'com-document-surface-scroll-bottom)
+;; Emacs 的 M-< / M->：文档头 / 尾（光标跟着走）。DOCUMENT-SURFACE-TABLE 是
+;; 编辑区、帮助页、聊天 transcript 的共同祖先；TEXT-EDITING-TABLE 只覆盖 Home/End
+;; 为行首/行尾，M-< / M-> 不再覆盖，于是编辑区和输入框都落到这里。
+(bind-key 'document-surface-table '(#\< :meta) 'com-document-surface-scroll-top)
+(bind-key 'document-surface-table '(#\> :meta) 'com-document-surface-scroll-bottom)
 (bind-key 'document-surface-table '(:up) 'com-document-surface-up)
 (bind-key 'document-surface-table '(:down) 'com-document-surface-down)
 (bind-key 'document-surface-table '(:left) 'com-document-surface-left)
