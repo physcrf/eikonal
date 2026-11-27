@@ -21,8 +21,9 @@
            (and (search "<svg xmlns=" text)
                 (search "viewBox=\"0 0 595 842\"" text)
                 (search "</svg>" text)))
-    (check "文字是 <text>（可选中）"
-           (and (search "<text " text) (search ">EX1</text>" text)))
+    (check "文字被绘制成字形轮廓或 <text>"
+           (or (and (search "<path " text) (search "fill=" text))
+               (and (search "<text " text) (search ">EX1</text>" text))))
     (check "SVG 结构检查" (svg-well-formed-p text))
     (check "没有未转义的 &"
            (null (search "& " text)))

@@ -16,7 +16,9 @@
                "eikonal.typesetting.clim"
                "eikonal.document"
                "eikonal.theme"
-               "eikonal.base")
+               "eikonal.base"
+               ;; 读 FreeType face 的 family_name（SVG font-family）。
+               "cffi")
   :serial t
   :components ((:file "packages")
                (:file "model")
