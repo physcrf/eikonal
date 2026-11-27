@@ -48,6 +48,12 @@
 > XeLaTeX/caption 导出），见 [2026-11-XR1-review-fixes.md](2026-11-XR1-review-fixes.md)。
 > 同日把已清空的四份路线图（platform / roadmap / engineering Q2 / editing Q3）
 > 移入本目录；当前状态归 status/architecture/document-model，任务归 tasks。
+> **2026-11-27（EX1）**：`eikonal.export` 输出层（PNG/SVG/LaTeX）落地。EX1.1 把
+> metrics/painter/行内对象/块框下沉到 `eikonal.typesetting.clim`，GUI 与导出共用
+> 一份遍历；EX1.2/EX1.3 在独立仓库做页面模型、离屏 raster PNG 与 SVG 矢量 painter；
+> EX1.4 的 LaTeX 走薄封装（语义投影仍在 eikonal.eikon，§8 风险 3）。quick/full
+> `CHECK-ALL-OK`、presentation 48/48、export 53+10 项、eikon 9 脚本全绿；边界与
+> 遗留见归档文 §10.4/§10.5。
 > **2026-11-27（HX1）**：link 并入 core（`eikonal.hyperlink`，旧仓库/清单/类/构造器/
 > 命令全删）与 `document-reference` 全链改名 `cross-reference` 完成；旧页面按缺
 > provider 落占位，结果与证据见 [2026-11-HX1-hyperlink.md](2026-11-HX1-hyperlink.md)。
@@ -72,6 +78,7 @@
 | `2026-10-plan-0.2.0.md` | 0.1.9 之后 0.2.0 的范围、波次与验收 | 0.2.0 已发布 | [../status.md](../status.md)、[2026-11-platform-roadmap.md](2026-11-platform-roadmap.md) |
 | `2026-10-T8-remove-legacy.md` | T8/M0 旧栈删除任务：清单、验收与踩坑 | T8 完成 | [releases/0.2.0.md](releases/0.2.0.md)、[../status.md](../status.md) §3.1 |
 | `2026-10-post-T9-backlog.md` | document-first 之后的缺口队列与建议顺序 | 大部分被 0.2.0 收掉；剩余以 status §3 为准 | [../status.md](../status.md) §3 |
+| [2026-11-EX1-export-layer.md](2026-11-EX1-export-layer.md) | 输出层：页面模型/分页、共享 CLIM 绘制层下沉（`eikonal.typesetting.clim`）、PNG 离屏 raster、SVG 矢量 painter、LaTeX 薄封装 | EX1.0–EX1.5 完成（2026-11-27；quick/full 绿、presentation 48/48、export 53+10、eikon 9 脚本）；LaTeX 实现仍在 eikonal.eikon（§8 风险 3），公式 SVG 等见 §10.5 | [../../../eikonal.export/README.md](../../../eikonal.export/README.md)、[../status.md](../status.md)、[../architecture.md](../architecture.md) |
 | [2026-11-CD1-clim-device-capabilities.md](2026-11-CD1-clim-device-capabilities.md) | CLIM 2D 设备能力：设备协议与离屏 raster、文字仿射（缓存 mask）、dash/cap/join、medium 裁剪合成、字体回退链、能力矩阵与审计 | WP1–WP8 完成并合并（`ca6f264`）；core 2101、raster 79、sdl2 137（软/硬窗口 104 点 mean 0.00）、审计 20、eikonal quick/full 绿 | [../../../eikonal.clim/documentation/clim-capabilities.md](../../../eikonal.clim/documentation/clim-capabilities.md)、[../status.md](../status.md) |
 | [2026-11-HX1-hyperlink.md](2026-11-HX1-hyperlink.md) | `eikonal.link` 并入 core 的 `eikonal.hyperlink` + `document-reference` 全链改名 `cross-reference` | HX1.0–HX1.5 完成；eikonal.link 仓库归档删除；quick 绿、eikon 9 脚本、hyperlink 审计 53 项 | [../hyperlink-system.md](../hyperlink-system.md)、[../package-index.md](../package-index.md)、[../status.md](../status.md) |
 | [2026-11-XR1-document-references.md](2026-11-XR1-document-references.md) | 文档对象与文献引用：对象 identity、document-numbering 单一来源、引用索引、reference/figure、citation 与 :bibliography、LaTeX/PDF 字面号投影 | X1–X5 完成；eikonal.eikon 9 脚本、math 39 脚本全绿；object identity 21、numbering 16、reference index 26（0.20ms）、render 11、citation 16、export refs 10、PDF 5 | [eikonal.eikon/README.md](../../eikonal.eikon/README.md)、[../status.md](../status.md)、[../eikon-mode.md](../eikon-mode.md)、[../typesetting.md](../typesetting.md) |

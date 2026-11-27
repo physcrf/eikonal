@@ -63,7 +63,7 @@ core 里仍然有具体插件的知识，不只是 math：
 | [objects.lisp](../code/document/objects.lisp#L38-L75) | `placeholder-object`（旧 `foreign-object` 是子类） | 占位 |
 | [platform.lisp](../code/gui/clim-esa/platform.lisp#L153-L161) | `(find-package :eikonal.math)` 取 formula-path | 内省 |
 | [platform.lisp](../code/gui/clim-esa/platform.lisp#L371-L393) | 直接找 `PDF` 包符号渲染页面 | 运行时工具 |
-| [typeset-paint.lisp](../code/gui/clim-esa/base/typeset-paint.lisp#L15-L22) | 绑定 `EIKONAL.IMAGE:*AUTO-FIT-WIDTH*` | 布局 |
+| [typeset-paint.lisp](../code/typesetting/clim/paint.lisp#L15-L22) | 绑定 `EIKONAL.IMAGE:*AUTO-FIT-WIDTH*` | 布局 |
 | [message-node.lisp](../code/chat/message-node.lisp#L39-L43) | chat 持有 `*markdown-math-resolver*` / `*markdown-image-resolver*` | 解析 |
 | [message-node.lisp](../code/chat/message-node.lisp#L62-L68) | chat 按包名找 `EIKONAL.LINK` / `EIKONAL.MARKDOWN` | 解析 |
 | [message-node.lisp](../code/chat/message-node.lisp#L280-L292) | chat 绑定 `EIKONAL.IMAGE:*IMAGE-BASE-DIRECTORY*` | 上下文 |
@@ -223,7 +223,7 @@ api:inline-object-redo
 这两条前端各写一套，Newline 一处漏问，换行就插到了公式前面。
 
 core 的 `:inline-object` 节点只做转发（[renderer.lisp](../code/gui/clim-esa/base/renderer.lisp#L143-L155)、
-[typeset-paint.lisp](../code/gui/clim-esa/base/typeset-paint.lisp#L62-L100)）。
+[typeset-paint.lisp](../code/typesetting/clim/paint.lisp#L62-L100)）。
 插件负责：
 
 - 有 TeX/自排版盒的对象实现 `inline-object-typeset-box`；
@@ -362,7 +362,7 @@ provider”；不再 `(find-package "PDF")`。`platform-render-page` 这个 API 
 
 `inline-object-typeset-box` 已经带 `:width`，但 `inline-object-metrics` 和
 `draw-inline-object` 没有。图片现在靠 core 绑定 `EIKONAL.IMAGE:*AUTO-FIT-WIDTH*`
-（[typeset-paint.lisp](../code/gui/clim-esa/base/typeset-paint.lisp#L15-L22)）。
+（[typeset-paint.lisp](../code/typesetting/clim/paint.lisp#L15-L22)）。
 
 建议统一成：
 
@@ -414,7 +414,7 @@ provider”；不再 `(find-package "PDF")`。`platform-render-page` 这个 API 
 
 ### 5.2 仍然存在的耦合（按优先级）
 
-1. **P1：`call-with-image-auto-fit`**（[typeset-paint.lisp](../code/gui/clim-esa/base/typeset-paint.lisp#L15-L22)）。
+1. **P1：`call-with-image-auto-fit`**（[typeset-paint.lisp](../code/typesetting/clim/paint.lisp#L15-L22)）。
    布局专用，需要 4.7 的宽度协议；core 仍按包名探 `EIKONAL.IMAGE:*AUTO-FIT-WIDTH*`。
 2. **P2：chat 的 Markdown resolver 上下文**（[message-node.lisp](../code/chat/message-node.lisp#L220-L240)）。
    用 `find-symbol` + `progv` 绑 `*INLINE-RESOLVER-CONTEXT*`，没做成注册式协议。
@@ -776,7 +776,7 @@ find-platform-provider
   [eikon embedded document](../../eikonal.eikon/node.lisp)、
   [pdf-image](../../eikonal.pdf/pdf-image.lisp)。
 - 渲染协议：[inline-object.lisp](../code/gui/clim-esa/base/inline-object.lisp)、
-  [typeset-paint.lisp](../code/gui/clim-esa/base/typeset-paint.lisp)。
+  [typeset-paint.lisp](../code/typesetting/clim/paint.lisp)。
 - 内省/运行时：[platform.lisp](../code/gui/clim-esa/platform.lisp)。
 - 主题：[faces.lisp](../code/theme/faces.lisp)、[theme.md](theme.md)。
 - 解析：[markdown-nodes.lisp](../../eikonal.markdown/markdown-nodes.lisp)、

@@ -185,6 +185,8 @@ agent 侧的自省规划见 eikonal.harness 的 `docs/platform-introspection-pla
 | 包系统 | `eikonal.package`、`eikonal.api`、`../eikonal.math/image/markdown` | 归档/依赖/安装、运行时发现/生命周期、公共 API、可选包 |
 | 主题 | `eikonal.theme` | face 与主题 |
 | 排版 | `eikonal.typesetting` | 文本盒模型、度量、断行、索引、查询（不依赖 CLIM） |
+| 排版绘制 | `eikonal.typesetting.clim` | CLIM 后端：`clim-metrics`、样式上下文、`render-text`、`paint-typeset-layout`、行内对象与块框；GUI 与导出共用，不依赖 editor |
+| 输出 | `eikonal.export`（独立仓库） | 已排版 layout → PNG/SVG/LaTeX 文件；页面模型、行分页、离屏 raster 与 SVG painter；LaTeX 语义投影薄封装 |
 | 数学排版 | `eikonal.math` 的 `typesetting/` 模块 | TeX 盒树、sp 定点几何、SVG 输出（math 私有） |
 
 ### 2.2 Document / mode / codec / view

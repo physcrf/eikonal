@@ -1,6 +1,6 @@
 # EX1 · eikonal.export 输出层（PNG / SVG / LaTeX）
 
-> 状态：**design**（2026-11-27 规划；未开工）。
+> 状态：**completed**（2026-11-27 完成；结果与偏差见 §10）。
 > 目标：在独立的 `eikonal.export` 仓库里，把 eikonal 已排版的页面/文档输出成
 > **PNG、SVG、LaTeX** 三种格式；页面几何来自 `eikonal.typesetting`，光栅/绘制
 > 来自 `eikonal.clim`，格式编码不回流到 CLIM。
@@ -157,10 +157,80 @@ eikonal.export
 4. 多页命名与覆盖策略。
 5. 图片：嵌入原始字节还是重新编码？第一版建议嵌入原图字节。
 
-## 10. 结果
+## 10. 结果（2026-11-27）
 
-（完成后填写：改动文件、跑过的命令、数字、遗留。）
+### 10.1 落地
+
+| 工作包 | 结果 |
+| :--- | :--- |
+| EX1.0 设计/API | 本文；API 与错误条件按 §5 实现 |
+| EX1.1 painter/metrics 下沉 | 新系统 `eikonal.typesetting.clim`：`clim-metrics`、样式解析/`clim-style-context`、`render-text`、`typeset-painter`、`paint-typeset-layout`、结构盒、行内对象协议/实现、块框、`with-noted-errors`。GUI 删四份实现文件，只留 `typeset-hooks.lisp` 的 presentation 钩子；GUI 与导出共用一份遍历与度量 |
+| EX1.2 PNG | 页面模型（pt/A4/边距/页码）、`typeset-document` + `paginate`、离屏 raster 设备、PNG 编码、多页命名、透明底 |
+| EX1.3 SVG | `svg-painter` 子类（同一遍历）：`<text>`、矩形/线/块框、pattern → PNG base64 `<image>`、多页、`viewBox` |
+| EX1.4 LaTeX | `eikonal.export/latex` 后端（薄封装，见 10.4）；`eikonal.eikon` 命令壳改走导出层 |
+| EX1.5 收口 | README/审计/示例/本归档；`make example` 可跑 |
+
+### 10.2 提交
+
+- `eikonal` `74c85e70`：EX1.1（绘制层下沉；GUI 只留钩子）。
+- `eikonal.export` `daa2c96`：新仓库（页面模型/PNG/SVG/LaTeX 适配/测试/golden）。
+- `eikonal.eikon` `ca1824c`：`eikon-export-book-latex` 优先走导出层。
+- `eikonal` 另提交：EX1 归档与文档。
+
+### 10.3 证据（2026-11-27 实测）
+
+- `./dev/check-all.sh --quick`：`CHECK-ALL-OK`；`--full`：`CHECK-ALL-OK`（8/8）。
+- `check-presentation`：48 项 0 失败（含“500 节同一节点多盒共用 handle”）。
+- `eikonal.eikon make test`：9 个脚本全绿；`check-eikon-book` 59 项 0 失败
+  （31 文件 LaTeX 结构导出、label/\hyperref、特殊字符、tabular）。
+- `asdf:test-system "eikonal.export"`：53 项 0 失败（页面/PNG/SVG/golden/依赖）；
+  `eikonal.export/latex/tests`：10 项 0 失败。
+- PNG：A4@2× = 1190×1684；A4@96dpi = 794×1123；透明底角点 alpha=0；
+  120 段文档 11 页、`long-01.png`…`long-11.png`，每页非空。
+- 性能：A4@2× 单页 398ms（预算 500ms）；4 页 290ms（72.5ms/页）。
+- SVG：`rsvg-convert` 回栅格 1190×1684；同页 PNG vs SVG mean 6.68、
+  3.04% 像素差 >60；XML 结构断言通过；图片以 `data:image/png;base64` 内嵌。
+- 依赖闭包：`eikonal.export` 不依赖 editor/eikon/latex/math/image；
+  `eikonal.export/latex` 依赖 eikonal.eikon（薄封装）。
+- 示例：`make example` 生成 `examples/output/sample.png|svg`。
+
+### 10.4 与设计的偏差与边界
+
+1. **LaTeX 是薄封装，不是搬运**（§8 风险 3 的回退形态）：语义投影仍在
+   `eikonal.eikon/export-latex.lisp`，因为它依赖 XR1 的 cross-reference 索引/
+   figure/bibliography；`eikonal.export/latex` 只把 `export-document
+   :format :latex` 接到那份实现。命令壳（`eikon-export-book-latex`）已改走
+   导出层；没有第二份投影。
+2. **SVG 的公式/任意 CLIM 对象不矢量化**：第一版只保证文字/形状/块框/图片；
+   公式盒留 `<!-- unsupported inline object -->`。`eikonal.math` 已有
+   `render-to-svg`，接入是后续工作。
+3. **dash 不是 typeset 原语**：golden 覆盖文字/矩形/线/图片；dash/cap/join 是
+   CD1 的设备能力，已由 `check-clim-capabilities` 覆盖，导出层没有再加一条。
+4. **GUI 窗口逐点对比未自动化**：GUI 与导出现在调用同一个
+   `paint-typeset-layout`、同一 `clim-metrics` 与同一块框/样式代码；CD1 的
+   SDL2 窗口↔离屏一致性（104 点 mean 0.00）覆盖设备层。窗口级导出对比仍值得
+   未来补一条脚本。
+5. **PNG 编码入口是 CLIM 内部 API**（`WRITE-BITMAP-FILE`；CD1 把格式编码留给
+   导出层，CLIM 还没有公开面），只在 `eikonal.export/png.lisp` 一处。
+6. **超高行不做页面级裁剪**：行分页保证普通行不跨界；一行高于整页时按 §6
+   「超高行独占一页」画，溢出内容框的部分不会被裁掉。
+7. **导出默认不加载主题**：行内代码 chip 用内置浅灰；GUI 加载主题时用主题值。
+
+### 10.5 遗留
+
+- 公式 SVG（`eikonal.math.typesetting:render-to-svg` + 坐标/缩放/换行）。
+- 真正的 GUI 窗口帧 vs 导出 PNG 对比脚本。
+- 页面级裁剪、页眉页脚、块级分页/孤行寡行。
+- SVG 任意 CLIM 图元（输出记录重放或矢量 medium）；PDF（不在 EX1 范围）。
+- LaTeX 实现搬到 `eikonal.export/latex`（需要同时搬 cross-reference/index/
+  figure/bibliography）。
 
 ## 11. 进度
 
 - 2026-11-27：EX1 设计立项；范围锁定 PNG/SVG/LaTeX，PDF/JPEG/WebP 不在本次。
+- 2026-11-27：EX1.1 下沉完成（`eikonal.typesetting.clim`，quick/full 绿，
+  presentation 48/48）。
+- 2026-11-27：EX1.2 PNG + EX1.3 SVG + 页面模型/分页完成；`eikonal.export`
+  测试 53 项、golden 3 张、示例可跑。
+- 2026-11-27：EX1.4 LaTeX 薄封装与命令壳改道完成；eikonal.eikon 9 脚本全绿。
+- 2026-11-27：EX1.5 收口并归档。

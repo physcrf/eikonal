@@ -86,11 +86,11 @@
 
 ### 当前任务
 
-**EX1 design（2026-11-27）**：在 `eikonal.export`（当前为空仓库）里做 **PNG / SVG /
-LaTeX** 输出；本任务不考虑 PDF、JPEG/WebP、HTML，也不跑 TeX 引擎。PNG 走 CLIM
-光栅设备（CD1 已合并），SVG 走矢量 painter，LaTeX 复用现有语义投影；页面几何来自
-`eikonal.typesetting` 的 layout/paginate。范围、API、分阶段与验收见
-[tasks/EX1-export-png-svg-latex.md](tasks/EX1-export-png-svg-latex.md)。
+**EX1 已完成（2026-11-27）**：`eikonal.export` 输出层（PNG / SVG / LaTeX）落地。
+EX1.1 把 metrics/painter/行内对象/块框下沉到 `eikonal.typesetting.clim`，GUI 与
+导出共用一份遍历；PNG 走 CLIM 光栅设备，SVG 走矢量 painter，LaTeX 复用 XR1 语义
+投影（薄封装）。结果、偏差与遗留见
+[archive/2026-11-EX1-export-layer.md](archive/2026-11-EX1-export-layer.md)。
 
 **HX1 已完成（2026-11-27）**：`eikonal.link` 并入 core 的 `eikonal.hyperlink`
 （core 默认加载，不再是独立安装包/清单/仓库）；`document-reference` 及整条

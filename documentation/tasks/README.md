@@ -4,9 +4,9 @@
 > [../status.md](../status.md) §1 与 `dev/gate-report.sexp` 的输出为准；本文件只维护
 > 窗口与规则，不复制这些数字，避免两处漂移。
 > 已完成并归档：DL1 / EP1 / RP1 / LM1 / GS1 / ST1 / LV1 / CP1 / EF1 / ER1 / TD1 /
-> DI1 / PB1 / GB1 / G6 / CB1 / BK1 / EL1 / LR1 / MC2 / XR1 / HX1 / CD1；每份的当时
-> 目标、证据与现行替代见 [../archive/README.md](../archive/README.md)。当前没有
-> in-progress 窗口；**EX1** 处于 design（eikonal.export 的 PNG/SVG/LaTeX 输出规划）。
+> DI1 / PB1 / GB1 / G6 / CB1 / BK1 / EL1 / LR1 / MC2 / XR1 / HX1 / CD1 / EX1；每份的
+> 当时目标、证据与现行替代见 [../archive/README.md](../archive/README.md)。当前没有
+> in-progress 窗口；`tasks/` 队列为空。
 > AM1 动作空间模式的跨仓文档在
 > [`eikonal.harness/docs/action-space-modes-plan.md`](../../../eikonal.harness/docs/action-space-modes-plan.md)。
 
@@ -44,13 +44,11 @@
 `eikonal.export`。结果与门禁见
 [../archive/2026-11-CD1-clim-device-capabilities.md](../archive/2026-11-CD1-clim-device-capabilities.md)。
 
-**EX1 design（2026-11-27）**：在 `eikonal.export` 里做 **PNG / SVG / LaTeX** 三种
-输出（本任务不考虑 PDF、JPEG/WebP、HTML，也不跑 TeX 引擎）。PNG 走 CLIM 光栅设备，
-SVG 走矢量 painter，LaTeX 复用现有的语义投影；页面几何都来自
-`eikonal.typesetting` 的 layout/paginate。范围、API、分阶段与验收见
-[EX1-export-png-svg-latex.md](EX1-export-png-svg-latex.md)。`eikonal.latex` 不作为
-依赖（TeX 来源页面的无损回写仍归它自己）；`eikonal.export` 目前是空仓库，开工前先
-做 EX1.1 的 painter/metrics 下沉。
+**EX1 已归档（2026-11-27）**：`eikonal.export` 的 **PNG / SVG / LaTeX** 输出层
+落地。EX1.1 把 metrics/painter/行内对象/块框下沉到 `eikonal.typesetting.clim`，
+GUI 与导出共用一份遍历；PNG 走离屏 raster 设备，SVG 走矢量 painter，LaTeX 复用
+XR1 语义投影（薄封装）。结果、偏差（LaTeX 实现仍在 eikonal.eikon、公式 SVG 未做）
+与遗留见 [../archive/2026-11-EX1-export-layer.md](../archive/2026-11-EX1-export-layer.md)。
 
 **GC1 已归档**（2026-11-22，真实窗口冒烟通过）：GUI/公式批次收口完成 —— 三仓提交、
 file-size 棘轮恢复、full 当时 146/146（307s，0 重跑）；归档前 quick
@@ -165,8 +163,8 @@ render 11、citation reference 18、bibliography 8、export refs 11、PDF 5。�
 
 ### 1.1 窗口规则
 
-- EF1 / ER1 / TD1 / DI1 / PB1 / GB1 / CB1 / BK1 / EL1 / LR1 / MC2 / XR1 / HX1 已归档；
-  当前没有进行中或 design 窗口。开窗口前先按任务文件的出口判据确认范围；同一时间仍只开一个改共享
+- EF1 / ER1 / TD1 / DI1 / PB1 / GB1 / CB1 / BK1 / EL1 / LR1 / MC2 / XR1 / HX1 / EX1
+  已归档；当前没有进行中或 design 窗口。开窗口前先按任务文件的出口判据确认范围；同一时间仍只开一个改共享
   文件的窗口。
 - 一次只开一个改 `document-position` 的窗口（UD1 Stage 1 已归档，约束留给后续路径改动）。
 - 每个窗口只改自己拥有的文件，只 `git add` 自己改的文件，禁止 `git add -A`。
