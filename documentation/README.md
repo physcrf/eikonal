@@ -93,6 +93,12 @@
 后端；`eikonal.export` 懒加载，不进 `eikonal.editor` 的 `:depends-on`。出口判据与
 文件所有权见 [tasks/EX2-pane-svg-export.md](tasks/EX2-pane-svg-export.md)。
 
+**AQ1 规划中（design，2026-11-27）**：审批/提问请求到达时，对话里只有卡片、
+选择框没有弹出来（`pending-question-choice = NIL`、overlay 空），会话 `:running` +
+`awaiting-user-p = T` 一直等到超时，看起来像“思考卡死”。任务要求选择框 1 帧内可见、
+键盘可操作，五条收尾路径都清 pending，答不了就立即拒绝，不自动批准写操作。现场、
+工作包与验收见 [tasks/AQ1-approval-choice-popup.md](tasks/AQ1-approval-choice-popup.md)。
+
 **EX3 规划中（design，2026-11-27）**：接 EX2 §6.3，把窗格 SVG 从「能出图、
 墨量比 0.985」推到「可逐像素比较」：公式内部字距、CFF 正文的 FreeType 轮廓、
 `C-u` 路径、20 次导出资源审计、`check-export-pane-svg` 与
