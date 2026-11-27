@@ -51,7 +51,7 @@ sudo apt-get install -y sbcl build-essential git curl rsync pkg-config \
   eikonal.harness/
   eikonal.markdown/   # 下面这些是可安装的运行时包，缺了不影响开窗，
   eikonal.math/       # 但聊天/公式/图片等能力会退化
-  eikonal.image/  eikonal.link/  eikonal.smex/  eikonal.eikon/
+  eikonal.image/  eikonal.math/  eikonal.smex/  eikonal.eikon/
   eikonal.pdf/    eikonal.ebib/  eikonal.latex/
 ```
 

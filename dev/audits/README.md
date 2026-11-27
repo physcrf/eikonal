@@ -35,6 +35,14 @@ sbcl --non-interactive --load dev/audits/check-document-model.lisp
 
 ## 手动审计（不进核心门禁）
 
+- `check-hyperlink`（HX1）：`eikonal.hyperlink` 的对象/序列化/节点/度量/绘制、
+  document 查询与 follow 目标、每窗状态、open/nav、Markdown resolver，以及
+  “旧 eikonal.link 页面落占位、新页面往返”的硬切检查（53 项）。跑法：
+
+```sh
+sbcl --non-interactive --load dev/audits/check-hyperlink.lisp
+```
+
 - `check-presentation`（CP1 P0/P1）：节点 kind -> CLIM 类型、handle 失效（编辑/undo）、
   可见盒 record 数、点击路径模拟、stale handle 拒绝，以及 500 节/宽表的记录与耗时
   数字。尚未进 8 条核心门禁：它保护的是新脊柱的契约，等 P2/P3 的 translator/公式

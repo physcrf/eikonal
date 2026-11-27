@@ -1,6 +1,6 @@
 # HX1 · hyperlink 与 cross-reference 的硬改名/归位
 
-> 状态：**design**（2026-11-27 规划；同日用户确认硬切，未开工）。
+> 状态：**completed**（2026-11-27 规划并完成；结果与出口判据见 §9）。
 > 目标：把 `eikonal.link` 改名为 `eikonal.hyperlink` 并做成 **core 默认加载**；
 > 把 `document-reference` 及其整条公开 API 改名为 `cross-reference`。
 > 兼容策略：**不做历史兼容**。旧包名、旧类、旧构造器、旧页面操作符、旧命令名
@@ -226,9 +226,81 @@ xref（core）
 
 ## 8. 相关
 
-- [../link-system.md](../link-system.md)
+- [../hyperlink-system.md](../hyperlink-system.md)
 - [../eikon-mode.md](../eikon-mode.md) §12
 - [../../eikonal.eikon/README.md](../../../eikonal.eikon/README.md)
 - [../package-index.md](../package-index.md)
 - [../status.md](../status.md)
-- [../archive/2026-11-XR1-review-fixes.md](../archive/2026-11-XR1-review-fixes.md)
+- [2026-11-XR1-review-fixes.md](2026-11-XR1-review-fixes.md)
+
+## 9. 结果
+
+**2026-11-27 完成（HX1.0–HX1.5）。**
+
+### 9.1 落地
+
+- **HX1.0 基线**：盘点 `eikonal.link` 的包/系统/导出/页面操作符/命令/测试/清单
+  与 `document-reference` 全链（eikon 内 330 处引用）；记录 link 与 eikon 两套测试
+  基线。
+- **HX1.1/1.2**：新增 core 组件 `eikonal.hyperlink`（`hyperlink-packages/objects/
+  render/commands.lisp`，挂在 `eikonal.editor.base` 的构建里，默认加载）。
+  `link-object`→`hyperlink-object`、`make-link`→`make-hyperlink`、
+  `link-view-state`→`hyperlink-view-state`、`link-back/forward`→
+  `hyperlink-back/forward`、`link-goto-*`→`hyperlink-goto-*` 全部硬切；
+  旧符号没有 alias/子类/转发层。`eikonal.link` 的仓库、`eikonal-package.sexp`、
+  运行时包登记、`check-package-repos.sh`/`check-all.sh`/`check-structure`/
+  `check-api-surface` 里的条目全部删除；仓库快照归档为
+  `documentation/archive/2026-11-HX1-eikonal-link-repo.tar.gz`。九包表变八包。
+- **HX1.3**：eikon 内 `document-reference`→`cross-reference` 全链硬改名（类、构造器、
+  页面操作符、`cross-reference-entry/-duplicate/-index`、`cross-reference-*`
+  访问器、`relink-cross-references`、`ensure-cross-reference-labels`、
+  `eikon-insert/goto/describe/rename/who-*` 命令、style 键
+  `:references`→`:cross-references`）。`reference.lisp` 改名
+  `cross-reference.lisp`，测试改名 `check-eikon-cross-reference.lisp`。
+  清掉一个命名冲突：eikon 的零参 helper 改为
+  `eikon-current-cross-reference-index`，文档索引函数仍是
+  `eikon-cross-reference-index`。`eikonal.eikon.asd` 去掉 `eikonal.link` 依赖，
+  清单去掉 `("link")` requires。
+- **HX1.4**：`open-link` 成为统一 follow 协议；`eikonal.hyperlink:followable-p` /
+  `follow-target-of` / `follow-target-at-position` / `follow-targets-in-document`
+  是宽口径。cross-reference、嵌入文档、公式、图片都给 `followable-p` 与
+  `open-link` 方法；`eikon-open-at-point` 不再按类型硬分派。`hyperlink-view-state`
+  的 history 存 URL 或 cross-reference 对象，`M-n`/`M-p`、后退/前进对两者都有效；
+  `note-followed` 由 cross-reference 的 `open-link` 成功分支调用。
+- **HX1.5**：`documentation/link-system.md` 重写为
+  `hyperlink-system.md`；architecture/document-model/eikon-mode/package-index/
+  status/api-stability/extending/restore-drill/extension-protocol/COMPATIBILITY/
+  MIGRATION/CHANGELOG 同步。新增手动审计 `dev/audits/check-hyperlink.lisp`（53 项）
+  覆盖对象/序列化/节点/度量/绘制/查询/每窗状态/open/nav/Markdown resolver，
+  以及“旧 eikonal.link 页面落占位、新 eikonal.hyperlink 页面往返”的硬切检查。
+
+### 9.2 出口判据
+
+1. 仓库内不存在 `eikonal.link` 包/系统/仓库/清单；九包表变八包。
+2. 默认启动即可用 `eikonal.hyperlink:make-hyperlink`；页面
+   `eikonal-requires: eikonal.hyperlink` 能加载。
+3. 仓库内不存在 `document-reference`/`make-reference`/`reference-entry`/
+   `reference-*` 公开符号；`cross-reference` 全链可用。
+4. 新 `.eikon` v1 页面（新构造器/新 provider）读写往返；旧名字页面按缺 provider
+   落占位，不作为兼容判据，也没有迁移分支。
+5. `C-c C-o`/点击对 hyperlink 与 cross-reference 走同一 follow 协议；
+   `M-n`/`M-p`、后退/前进对两者有效。
+6. quick/full、eikon 9 脚本、hyperlink 审计、math/ebib、`make docs` 全绿。
+7. 现行文档没有“link 是任意 Lisp 对象链接”“reference 依赖 link”的残留说法。
+
+### 9.3 命令与数字
+
+- `make check` → `CHECK-ALL-OK`（structure 23、document-model 63、
+  document-transaction、api-surface 34）。
+- `eikonal.eikon make test` → 9/9：book 59、cross-reference 23、figure 20、
+  format 39、include 48、mode 95、page-package 16、style 26、surface 28。
+- `sbcl --load dev/audits/check-hyperlink.lisp` → 53 项，失败 0。
+- `make packages`：见 9.4 / 提交信息；跨仓审计 `check-eikon-cross` 用
+  `eikonal.hyperlink:make-hyperlink`。
+
+### 9.4 遗留
+
+- `open-link` 名字保留（HX1.4 决定不改 `follow`）；`*link-opened-hook*` 名字也保留。
+- `:link` document kind 与 text-run `:link` 属性不变（HX1 只改包/类/构造器/命令名）。
+- 旧 `eikonal.link` 的 git 历史在归档 tar 里；GitHub 远端 `physcrf/eikonal.link`
+  未动（是否删除由用户决定）。

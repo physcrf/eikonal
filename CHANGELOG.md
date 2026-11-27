@@ -5,6 +5,19 @@
 
 ## 未发布
 
+- **HX1：link 并入 core，reference 改名 cross-reference（2026-11-27）**：
+  `eikonal.link` 硬改名为 `eikonal.hyperlink` 并作为 core 组件默认加载（不再是运行时
+  包/安装清单/独立仓库）；`link-object`/`make-link`/`link-view-state`/`link-back` 等旧名
+  全部删除，没有 alias/子类/转发层。`document-reference` 及整条 `reference-*` API
+  硬改为 `cross-reference` 系列，`C-c C-x`、`M-n`/`M-p` 键位不变。`.eikon` 仍是 v1，
+  新页面写 `(eikonal.hyperlink:make-hyperlink ...)` 与
+  `;;; eikonal-requires: eikonal.hyperlink`；旧 `eikonal.link` 页面按缺 provider 落占位，
+  不是兼容目标。`open-link` 统一为 follow 协议：hyperlink、cross-reference、嵌入文档、
+  公式、图片共用每窗历史与 `M-n`/`M-p`。`eikonal.link` 仓库快照归档在
+  `documentation/archive/2026-11-HX1-eikonal-link-repo.tar.gz`。新增手动审计
+  `check-hyperlink` 53 项。结果见
+  [documentation/archive/2026-11-HX1-hyperlink.md](documentation/archive/2026-11-HX1-hyperlink.md)。
+
 - **XR1 第一轮审查修复（2026-11-27）**：四个仓一起修掉 XR1 落地后的正确性问题。
   公式 identity 改用 `eikonal.document` 的共享 id 空间，不再与标题/图/块的弱表 id
   撞号；`document-numbering` 穿过已加载 `:include` 的子页，多章书 TOC/引用号连续；

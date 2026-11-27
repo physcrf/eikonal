@@ -40,7 +40,7 @@
                         :paragraph
                         (list (eikonal.editor.api:make-text-run "See ")
                               (eikonal.editor.api:make-inline-object
-                               (eikonal.eikon:reference "eq/one")))))
+                               (eikonal.eikon:cross-reference "eq/one")))))
           :fields '(("eikonal-title" . "PDF Probe")
                     ("eikonal-author" . "Audit"))
           :style (eikonal.eikon:find-eikon-style "book")

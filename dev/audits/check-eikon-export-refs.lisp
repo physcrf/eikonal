@@ -52,14 +52,14 @@
            (heading "Chapter" "sec/one")
            (eikonal.document:make-inline-object (formula "eq/one"))
            (eikonal.document:make-inline-object
-            (eikonal.eikon:reference "eq/one"))
+            (eikonal.eikon:cross-reference "eq/one"))
            (eikonal.document:make-inline-object
             (eikonal.eikon:figure "missing.png" :caption "Bands" :label "fig/one"))
            (table-block "Parameters" "tab/one")
            (eikonal.document:make-inline-object
             (eikonal.ebib.page:make-citation :keys '("knuth1984")))
            (eikonal.document:make-inline-object
-            (eikonal.eikon:reference "missing/none")))))
+            (eikonal.eikon:cross-reference "missing/none")))))
 
 (defparameter *paths*
   (eikonal.eikon:eikon-export-latex *document* *dir* :basename "refs"))
@@ -96,17 +96,17 @@
        (and (search "\\usepackage{amsmath}" *tex*)
             (search "\\usepackage{caption}" *tex*)))
 (check "悬空引用写警告注释"
-       (search "% [undefined reference missing/none]" *tex*))
+       (search "% [undefined cross-reference missing/none]" *tex*))
 (check "tex 里没有会话 identity 码"
        (not (or (search "#<" *tex*) (search "identity" *tex*))))
 
 ;;; 页内/导出的号一致：页内索引里的公式号就是 tag。
-(let* ((index (eikonal.eikon:eikon-document-reference-index *document*))
-       (entry (eikonal.eikon:reference-entry-by-label index "eq/one")))
+(let* ((index (eikonal.eikon:eikon-cross-reference-index *document*))
+       (entry (eikonal.eikon:cross-reference-entry-by-label index "eq/one")))
   (check "页内公式号 = 导出 tag"
          (and entry
               (search (format nil "\\tag{~a}"
-                              (eikonal.eikon:reference-entry-number entry))
+                              (eikonal.eikon:cross-reference-entry-number entry))
                       *tex*))))
 
 (ignore-errors (uiop:delete-directory-tree *dir* :validate t))

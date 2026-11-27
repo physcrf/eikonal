@@ -169,12 +169,12 @@
   (clrhash eikonal.document::*document-object-identities*)
   (let* ((formula (formula (eikonal.math:seq (eikonal.math:var "a") #\= 1)))
          (heading (heading "Chapter" 1))
-         (reference (eikonal.eikon:make-reference heading))
+         (cross-reference (eikonal.eikon:make-cross-reference heading))
          (document (eikonal.eikon:make-eikon-document
                     :nodes (list heading
                                  (eikonal.document:make-inline-object formula)
-                                 (eikonal.document:make-inline-object reference))))
-         (index (eikonal.eikon:document-reference-index document)))
+                                 (eikonal.document:make-inline-object cross-reference))))
+         (index (eikonal.eikon:cross-reference-index document)))
     (check "公式/标题 identity 不碰撞"
            (/= (eikonal.document:document-object-identity formula)
                (eikonal.document:document-object-identity heading))
@@ -182,12 +182,12 @@
                    (eikonal.document:document-object-identity formula)
                    (eikonal.document:document-object-identity heading)))
     (check "引用标题解析到标题而不是公式"
-           (eq (eikonal.eikon:reference-entry-kind
-                (eikonal.eikon:reference-index-entry reference :index index))
+           (eq (eikonal.eikon:cross-reference-entry-kind
+                (eikonal.eikon:cross-reference-index-entry cross-reference :index index))
                :section))
     (check "引用标题显示节号"
-           (equal (eikonal.eikon:document-reference-display-text
-                   reference :document document)
+           (equal (eikonal.eikon:cross-reference-display-text
+                   cross-reference :document document)
                   "1"))))
 
 (report-audit :label "对象 identity")

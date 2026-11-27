@@ -4,10 +4,9 @@
 > [../status.md](../status.md) §1 与 `dev/gate-report.sexp` 的输出为准；本文件只维护
 > 窗口与规则，不复制这些数字，避免两处漂移。
 > 已完成并归档：DL1 / EP1 / RP1 / LM1 / GS1 / ST1 / LV1 / CP1 / EF1 / ER1 / TD1 /
-> DI1 / PB1 / GB1 / G6 / CB1 / BK1 / EL1 / LR1 / MC2 / XR1；每份的当时目标、证据与
-> 现行替代见 [../archive/README.md](../archive/README.md)。当前没有 in-progress 窗口；
-> 有两个 design 任务：**HX1**（hyperlink 硬改名并默认加载、cross-reference 全链改名）、
-> **CD1**（CLIM 设备能力一次补齐）。
+> DI1 / PB1 / GB1 / G6 / CB1 / BK1 / EL1 / LR1 / MC2 / XR1 / HX1；每份的当时目标、
+> 证据与现行替代见 [../archive/README.md](../archive/README.md)。当前没有 in-progress
+> 窗口；有一个 design 任务：**CD1**（CLIM 设备能力一次补齐）。
 > AM1 动作空间模式的跨仓文档在
 > [`eikonal.harness/docs/action-space-modes-plan.md`](../../../eikonal.harness/docs/action-space-modes-plan.md)。
 
@@ -35,11 +34,10 @@
 
 ## 1. 任务队列与最近任务
 
-**HX1 design（2026-11-27）**：把 `eikonal.link` 硬改名为 `eikonal.hyperlink`
-并作为 core 默认加载组件（不再是独立安装包）；`document-reference` 及整条
-`reference-*` API 硬改名为 `cross-reference`。不保留旧包名/旧类/旧构造器/旧命令，
-`.eikon` 保持 v1 格式，但旧名字页面不再兼容。范围与非目标见
-[HX1-hyperlink-and-cross-reference.md](HX1-hyperlink-and-cross-reference.md)。
+**HX1 已归档（2026-11-27）**：`eikonal.link` 并入 core 的 `eikonal.hyperlink`
+（core 默认加载，旧包/旧类/旧构造器/旧命令全删）；`document-reference` 全链改名
+`cross-reference`。结果与出口判据见
+[../archive/2026-11-HX1-hyperlink.md](../archive/2026-11-HX1-hyperlink.md)。
 **CD1 design（2026-11-27）**：在 `eikonal.clim` 内一次补齐 2D **设备**能力——文字仿射
 变换、线型（dash/cap/join）、变换/裁剪缓存、离屏光栅设备、字体回退链、设备接口与
 能力测试。CLIM 仍然只做设备，不做 PNG/JPEG/WebP 编码、不做 SVG/PDF、不做分页；
@@ -160,7 +158,7 @@ render 11、citation reference 18、bibliography 8、export refs 11、PDF 5。�
 
 ### 1.1 窗口规则
 
-- EF1 / ER1 / TD1 / DI1 / PB1 / GB1 / CB1 / BK1 / EL1 / LR1 / MC2 / XR1 已归档；
+- EF1 / ER1 / TD1 / DI1 / PB1 / GB1 / CB1 / BK1 / EL1 / LR1 / MC2 / XR1 / HX1 已归档；
   当前没有进行中或 design 窗口。开窗口前先按任务文件的出口判据确认范围；同一时间仍只开一个改共享
   文件的窗口。
 - 一次只开一个改 `document-position` 的窗口（UD1 Stage 1 已归档，约束留给后续路径改动）。

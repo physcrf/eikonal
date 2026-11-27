@@ -86,3 +86,6 @@ __pycache__/
 # 审计失败现场（DL1 D3：state.sexp / trace.sexp / buffer.txt / screenshot.png）。
 # 落盘有用，但不该进工作树（里面可能有用户 buffer 正文）；旧现场也不自动清。
 /dev/audits/_failure-*/
+
+# HX1 hyperlink 审计的临时页面目录
+/_hyperlink-audit/

@@ -44,7 +44,7 @@
 | 层 | 含义 | 兼容承诺 | 谁能用 |
 | :--- | :--- | :--- | :--- |
 | `:stable` | 被两个以上同级包共用、`extending.md` 写到，或是零引用的定义/自省入口 | **冻结**：不删、不改语义；只做加法（并升 `+api-surface-version+`） | 所有包；文档示例 |
-| `:experimental` | typeset 盒协议、主题、运行时 provider/自省细节等未来协议 | 可以改，改前在 CHANGELOG 说明 | 包要用必须在清单里显式声明；当前九个包没有引用 |
+| `:experimental` | typeset 盒协议、主题、运行时 provider/自省细节等未来协议 | 可以改，改前在 CHANGELOG 说明 | 包要用必须在清单里显式声明；当前八个包没有引用 |
 | `:internal` | 单包私有管道（有消费者才留在这里） | 不承诺；随时可能改/删 | 只有当前唯一使用者可以引用 |
 | `:private` | 历史出口：没有同级包、文档或门禁断言在用 | **不导出**，不承诺；只记录归属与回家的路 | 谁都不该引用；要重新公开先过 manifest |
 
@@ -72,14 +72,14 @@
 
 ## 3. 当前检查
 
-- `check-api-surface`：表↔导出多/少/重复、0 未分类、共享面文档、九个包只引用
+- `check-api-surface`：表↔导出多/少/重复、0 未分类、共享面文档、八个包只引用
   `:stable` 或单包私有的 `:internal`、没有两包共用一个 `:internal`、
   `extending.md` 只引用 `:stable`、`api-stability.md` 与 asd 加载、
   `api-manifest.sexp` ↔ 导出 ↔ 分层表；
 - `tools/api-manifest.py --check`（结构门禁，秒级）：manifest 与 `packages.lisp`
   的 `:export` 子句、`surface.lisp` 的分层表逐符号一致；
 - `check-package-api-boundary` / `check-package-runtime`：**2026-11-23 已退役**。
-  九个包的测试里仍有 7 处 `eikonal.*.base::` 作为已知债；要恢复检查，先把它们改成
+  八个包的测试里仍有 7 处 `eikonal.*.base::` 作为已知债；要恢复检查，先把它们改成
   `eikonal.api` 的公开面，或搬到核心测试。
 
 ## 4. 怎么改
@@ -131,14 +131,14 @@ stable 后，private 由 159 降到 158。0.8.0 发布时是 v17：2026-11-23 �
 
 ## 6. 与包清单的关系
 
-九个包的 `eikonal-package.sexp` 声明 `:api-version`，由
+八个包的 `eikonal-package.sexp` 声明 `:api-version`，由
 `+runtime-api-version+` 校验。分层表不替代 API 版本：**版本号说「能不能装」，
 分层说「装了以后哪些符号可以依赖」**。升版本与重新分类是两件事，可以分开做。
-2026-11-07 的收缩只动分层，当时的运行时 API 是 13；2026-11-14 起是 **15**，九个包不改。
+2026-11-07 的收缩只动分层，当时的运行时 API 是 13；2026-11-14 起是 **15**，八个包不改。
 
 ## 7. 为什么现在收缩
 
-旧口径（LM1-D）是「九个包 + `extending.md` 已在用 = stable」，于是 stable 涨到
+旧口径（LM1-D）是「同级包 + `extending.md` 已在用 = stable」，于是 stable 涨到
 200；其中 111 个只被一个包引用。个人工作室口径下，108 个不需要对外承诺：
 作者改一个包时可以直接改调用点（2 个 `extending.md` 写到的符号与
 `DOCUMENT-END-POSITION` 保留 stable）。现在的规则把「共享」与「单包私有」分开，

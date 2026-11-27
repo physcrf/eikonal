@@ -21,14 +21,14 @@ mode / capabilities / view。
 
 ```lisp
 ;;; eikonal-version: 1
-;;; eikonal-requires: eikonal.image eikonal.link eikonal.math
-;;; eikonal-use: eikonal.base eikonal.math eikonal.image eikonal.link
+;;; eikonal-requires: eikonal.hyperlink eikonal.image eikonal.math
+;;; eikonal-use: eikonal.base eikonal.math eikonal.image eikonal.hyperlink
 (eikonal.base:document
   "text"
   :line
   (eikonal.math:make-math-formula ...)
   (eikonal.image:make-image ...)
-  (eikonal.link:make-link ...)
+  (eikonal.hyperlink:make-hyperlink ...)
   (eikonal.eikon:make-embedded-document :path "chapter.eikon")
   (eikonal.base:make-block-page :heading (list "Title") :attributes (:level 1)))
 ```
@@ -302,7 +302,7 @@ display 公式独占一行并居中，离开后按 Enter 新建的行回到左�
 页面可写：
 
 ```lisp
-(reference "eq/one")                 ; 指向公式/节/图/表/citation 的引用
+(cross-reference "eq/one")           ; 指向公式/节/图/表/citation 的交叉引用
 (figure "fig.png" :caption "Bands" :label "fig/bands")
 (make-block-page :table ... :attributes (:caption "Params" :label "tab/p"))
 (eikonal.ebib.page:make-citation :keys '("knuth1984"))
@@ -312,7 +312,7 @@ display 公式独占一行并居中，离开后按 Enter 新建的行回到左�
 
 引用在运行时按目标 identity 解析；label 是保存句柄（保存前按目标种类物化为
 `auto/<kind>-N`，formula/figure/块都支持）。编号/题注/图表目录由
-`eikonal.eikon` 的引用索引在排版时派生，不写进页面；`relink-references` 在页面
+`eikonal.eikon` 的引用索引在排版时派生，不写进页面；`relink-cross-references` 在页面
 打开/include 加载后补齐 identity。citation 仍归 ebib，eikon 只安装
 numeric/author-year 显示 provider；文献条目身份是 `(book database, key)`，
 `cite/<key>` 只是引用句柄。
@@ -324,7 +324,7 @@ numeric/author-year 显示 provider；文献条目身份是 `(book database, key
 - **include 编号**：`document-numbering` 穿过已加载 `:include` 的子页顶层；多章书
   的章号/TOC/引用号连续。figure 是 display 对象但不消耗公式号，只有
   `typeset-numbered-equation-p` 为真的 display 公式进公式表。
-- **插入引用**：`M-x eikon-insert-reference` 可选引用索引里的所有目标（公式、图、
+- **插入引用**：`M-x eikon-insert-cross-reference` 可选引用索引里的所有目标（公式、图、
   表、代码、节、include、块）；选未命名目标时先物化 auto label。同一目标的所有引用
   共用 label。
 - **bibliography 时序**：页面打开时先建书级 database，再生成块、relink；索引缓存
@@ -338,4 +338,4 @@ numeric/author-year 显示 provider；文献条目身份是 `(book database, key
   LaTeX label 做 ASCII 化。导出前的生成块从同一索引投影，不再依赖缓存 children。
 - **边界**：`M-x eikon-goto-bibliography-entry` 仍跳到 `:bibliography` 块首；
   裸图片/link/PDF/嵌入文档等无编号行内对象仍不建索引条目，不能由
-  `eikon-insert-reference` 选。
+  `eikon-insert-cross-reference` 选。

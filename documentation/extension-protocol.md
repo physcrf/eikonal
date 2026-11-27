@@ -12,9 +12,13 @@
 > [extending.md](extending.md)、[package-system.md](package-system.md)、
 > [theme.md](theme.md)、[rich-text.md](rich-text.md)。
 > 
-> 目标：所有可选包（markdown / math / image / link / eikon / latex / ebib / pdf /
-> smex）走同一套扩展协议；core 不出现具体插件的类、kind、face、resolver 或
+> 目标：所有可选包（markdown / math / image / eikon / latex / ebib / pdf / smex）
+> 走同一套扩展协议；core 不出现具体插件的类、kind、face、resolver 或
 > `(find-package :eikonal.xxx)`。应用层可以继续“默认装 math”，但 core 不替它做决定。
+>
+> **HX1（2026-11-27）**：`eikonal.link` 已并入 core 的 `eikonal.hyperlink`
+> （不再是插件），本文把它当插件示例的地方以
+> [hyperlink-system.md](hyperlink-system.md) 为准；旧包名/旧构造器已删除。
 
 ## 0. 一句话
 
@@ -110,7 +114,7 @@ core 里仍然有具体插件的知识，不只是 math：
 ## 3. 设计原则
 
 1. **core 只知道协议，不知道包名。** 代码里不出现 `eikonal.math` / `eikonal.image` /
-   `eikonal.link` / `PDF` 等可选包符号，也不 `find-package` 它们。
+   `eikonal.math` / `PDF` 等可选包符号，也不 `find-package` 它们。
 2. **行为走 CLOS，数据走注册表。**
    - 怎么量、怎么画、怎么点：`inline-object-*` / `node-*` 泛型，插件加方法。
    - 有哪些 kind、face、resolver、platform tool：显式注册表，插件加载时登记。
@@ -120,7 +124,7 @@ core 里仍然有具体插件的知识，不只是 math：
    撤 kind / resolver / provider；face 和 CLOS 方法按 Lisp 的限制保留。
 5. **core 默认关闭，应用默认开启。** core 不预加载任何可选包；`eikonal.eikon` 的
    `:requires` 和 `run.sh` 的 `AUTO_LOAD=all` 决定默认体验。
-6. **优先使用已有模式。** `eikonal.link` 和 `eikonal.eikon` 的
+6. **优先使用已有模式。** core 的 `eikonal.hyperlink` 和 `eikonal.eikon` 的
    `:embedded-document` 已经是正确模板，不为 math 另造一套。
 
 ## 4. 统一扩展模型
@@ -311,7 +315,7 @@ core 侧：
   [rich-text.lisp](../code/rich-text/rich-text.lisp#L341-L357)），不要直接
   `theme-face-*`。
 - 插件里需要主题 face 的地方，要么自己 `defface`，要么 `ignore-errors` + fallback
-  （link 已经是这样，[render.lisp](../../eikonal.link/render.lisp#L19-L24)）。
+  （link 已经是这样，[hyperlink-render.lisp](../code/gui/clim-esa/base/hyperlink-render.lisp)）。
 - 主题文件里的插件 face 项是**数据**：`custom-theme-set-faces` 只存名字，不要求
   face 已存在；插件 `defface` 之后查询才生效。要严格到“core 不出现插件 face 名”，
   可以把主题项移到插件自己的 `deftheme` 贡献里，但不是第一阶段必须。
@@ -389,7 +393,7 @@ provider”；不再 `(find-package "PDF")`。`platform-render-page` 这个 API 
   文档里写明。
 - 测试提供 `reset-extension-registries`（core 侧）或每个插件自己的 teardown，
   防止全局表在审计间串味。
-- `link` / `pdf` / `eikon` 已有 teardown 模板（[commands.lisp](../../eikonal.link/commands.lisp#L210-L215)、
+- `link` / `pdf` / `eikon` 已有 teardown 模板（[hyperlink-commands.lisp](../code/gui/clim-esa/base/hyperlink-commands.lisp)、
   [pdf-image.lisp](../../eikonal.pdf/pdf-image.lisp#L116-L121)），math/image/markdown 补齐。
 
 ## 5. 现状盘点
@@ -401,7 +405,7 @@ provider”；不再 `(find-package "PDF")`。`platform-render-page` 这个 API 
 | `eikonal.markdown` | 无（text-run / 属性） | 部分 | face 与解析器都已归插件；`*INLINE-RESOLVER-CONTEXT*` 仍由 chat 按名字 `progv` 绑定（4.5 的上下文协议）；load 时挂的 `before-save-hook` 由包自己的 lifecycle teardown 精确摘除 |
 | `eikonal.math` | `formula` / `:math-formula` | 是 | kind / 类 / face / resolver / teardown 都在插件；运行时内省通过 `FORMULA` 上的 `document-object-details` 命中（只写在 `FORMULA-NODE` 上时文档里永远拿不到） |
 | `eikonal.image` | `image-object` / `:image` | 部分 | kind / 类 / resolver / teardown 在插件；`*AUTO-FIT-WIDTH*` 仍由 core 的 `call-with-image-auto-fit` 绑定（4.7 的宽度协议尚未做） |
-| `eikonal.link` | `link-object` / `:link` | 是（kind 层） | `link` face 作为通用 UI 色刻意留在 core；file-io 的旧构造名兼容表仍在（阶段 5 部分） |
+| `eikonal.hyperlink`（HX1 起是 core） | `hyperlink-object` / `:link` | 是（core 组件） | 不再是可选插件；`link` face 与 kind 由 core 登记，旧 `eikonal.link` 已删 |
 | `eikonal.pdf` | `pdf-image` / `:pdf-image`；`:pdf-page` provider | 是 | provider 自注册、teardown 撤 kind/provider；core 保留 page/dpi 前置校验，root 在未保存缓冲区回退到 cwd（不再 fail-open） |
 | `eikonal.eikon` | `embedded-document` / `:embedded-document` | 是 | teardown 撤格式**和** kind（以前只撤格式） |
 | `eikonal.latex` | 无 | 是 | 只走模式/命令/文件类型 |
@@ -428,7 +432,7 @@ eikon 的 kind 撤登记、`document-node-capability` 里硬编码的 `:link` / 
 ### 5.3 已经符合的模板
 
 - link：类在插件、`document-object-kind` 在插件、`register-document-object-kind`
-  在插件（[objects.lisp](../../eikonal.link/objects.lisp#L63-L76)）。
+  在插件（[hyperlink-objects.lisp](../code/gui/clim-esa/base/hyperlink-objects.lisp)）。
 - eikon 的 embedded-document：同样自注册（[node.lisp](../../eikonal.eikon/node.lisp#L58-L109)）。
 - PDF 的 `pdf-image`：自注册 + teardown（[pdf-image.lisp](../../eikonal.pdf/pdf-image.lisp#L108-L121)）。
 - pdf 的 `pdf-page` 反例：它继承 core 的 `image-object`，却没有自己的 kind；迁移时
@@ -566,7 +570,7 @@ eikon 的 kind 撤登记、`document-node-capability` 里硬编码的 `:link` / 
 - 缺包/运行时失败统一成 `placeholder-object`；页头
   `;;; eikonal-requires:` 声明 provider，未声明/未加载时不执行构造器。
 - `eikonal.document:make-link` 兼容入口已删（旧 `.eik` 后缀也已退役）；写盘只写
-  `eikonal.link:make-link`。
+  `eikonal.hyperlink:make-hyperlink`。
 
 **验收**
 
@@ -626,7 +630,7 @@ find-platform-provider
 | `platform-formula-path` | math 的 `document-object-details` |
 | `call-with-image-auto-fit` | 4.7 的通用宽度协议 |
 | chat 的 `*markdown-math-resolver*` 等 | 统一 resolver 注册表 |
-| `eikonal.document:make-link` | 已删（EF1）；写 `eikonal.link:make-link`，旧名不再兼容 |
+| `eikonal.document:make-link` / `eikonal.link:make-link` | 已删；写 `eikonal.hyperlink:make-hyperlink`，旧名不再兼容（HX1） |
 
 删除导出符号是 breaking change：按仓库规则升 API 版本，并在
 [../CHANGELOG.md](../CHANGELOG.md) 与 [extending.md](extending.md) 写迁移说明。
@@ -703,7 +707,7 @@ find-platform-provider
    本计划倾向后者 + 插件 `defface` 默认值。
 5. 清单 `:provides` 的 `:object-kinds` 等键是否值得做？如果做，需要防清单/代码
    漂移的审计；不做也不影响扩展。
-6. `eikonal.document:make-link` 的兼容期：EF1 已删该入口；旧页面没有迁移分支，重建页面时一律写 `eikonal.link:make-link`。
+6. `eikonal.document:make-link` 的兼容期：EF1 已删该入口；旧页面没有迁移分支，重建页面时一律写 `eikonal.hyperlink:make-hyperlink`（HX1 起 eikonal.link 也删）。
 
 ## 11. 附录
 
@@ -768,7 +772,7 @@ find-platform-provider
 ### C. 相关文件
 
 - 现状与模板：[document objects](../code/document/objects.lisp)、
-  [link objects](../../eikonal.link/objects.lisp)、
+  [hyperlink objects](../code/gui/clim-esa/base/hyperlink-objects.lisp)、
   [eikon embedded document](../../eikonal.eikon/node.lisp)、
   [pdf-image](../../eikonal.pdf/pdf-image.lisp)。
 - 渲染协议：[inline-object.lisp](../code/gui/clim-esa/base/inline-object.lisp)、

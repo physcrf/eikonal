@@ -136,7 +136,7 @@
 | `:placeholder` | `placeholder-object` | core 占位：缺 provider / 未登记操作符 / 运行时失败 |
 | `:foreign` | `foreign-object`（`placeholder-object` 的兼容子类） | EF1 前的缺包占位名 |
 | `:math-formula` | `formula`（math 包） | 插件注册 |
-| `:link` | `link-object`（link 包） | 插件注册 |
+| `:link` | `hyperlink-object`（core 的 `eikonal.hyperlink`） | core 注册 |
 | `:image` | `image-object`（image 包） | 插件注册 |
 
 core 只定义 `rich-text-object` 这个 marker；math/image 的类由各自包定义，并在加载时

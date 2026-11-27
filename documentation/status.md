@@ -14,7 +14,7 @@
 > **本文是状态的唯一事实源**：能力矩阵、已知缺口、当前验证结果只在这里维护。
 > 逐日验证记录归档在 [history/2026-11-verification-log.md](history/2026-11-verification-log.md)；
 > 其他文档只写设计与做法，不复制状态表。
-> 代码基线：核心 `v0.8.0`（tag `v0.8.0`）；九个包同为 `v0.8.0`；运行时 API **v15**
+> 代码基线：核心 `v0.8.0`（tag `v0.8.0`）；八个包同为 `v0.8.0`；运行时 API **v15**
 > （`eikonal.api` 分层表 v32）。
 > 近期收口：UD1/WB1（2026-11-05）、DS1/CL1（2026-11-10）、0.3.1/0.4.x 的命令层与 API
 > 收缩；2026-11-22 行内对象协议/GC1、UD2，2026-11-23 MI1 与 0.8.0 发布；
@@ -27,12 +27,12 @@
 ## 0. 一句话（0.8.0）
 
 **0.8.0 已发布**（2026-11-23）：把 11-10 之后的 GUI/公式批次（GC1）、buffer/tree
-存储对偶（UD2）与 TeXmacs 式数学输入（MI1）一起收口；核心与九个包都升到 0.8.0，
+存储对偶（UD2）与 TeXmacs 式数学输入（MI1）一起收口；核心与同级包都升到 0.8.0，
 运行时 API 15（分层表 v32）。发布说明见 [releases/0.8.0.md](releases/0.8.0.md)，变更摘要见
 [CHANGELOG.md](../CHANGELOG.md)。
 
 - 版本：核心（含内置主题、`eikonal.typesetting`、`eikonal.utilities.print-items`）
-  `0.8.0`；九个包 `0.8.0`；运行时 API 15，分层表 v32（80 个导出 = 67 / 5 / 8）；GUI/命令面在 `eikonal.editor.api`。
+  `0.8.0`；八个包 `0.8.0`；运行时 API 15，分层表 v32（80 个导出 = 67 / 5 / 8）；GUI/命令面在 `eikonal.editor.api`。
 - 门禁：2026-11-23 起只保留 8 条核心审计（`make check` 3 条）；
   日常约 30–40s，`--full` 约 1 分钟。`--core` / `--fast` / `--changed` 已退役，
   旧 151 项全量只作为历史记录。
@@ -79,7 +79,7 @@
 | 命令层 | 用户/内部命令可见性迁移完成；命令元数据（`:safety` / `:undo-group` / `:approval` / `:agent-callable`）与 `call-command` 公共入口随 0.3.1 收口；M-x 与帮助只列用户命令 | 无（0.3.1 已收口）；白名单扩容按需 |
 | 自省 | `C-h` 全套 + `help-data`；agent 侧 38 个平台工具与 help 同源（四档 11/15/24/38；后端默认 `editor-act`，`run.sh` 2026-11-21 起默认 `runtime-dev` 38 个）；失败结果带结构化 backtrace/restarts，`inspect` 覆盖 buffer/decoration/message，`:restart` 可调用（A2），API 15 | 写闸代码默认关、`run.sh` 2026-11-21 起默认开（自开发回路，`--no-dev` 关）；live 写逐次审批，可授会话级 grant（LV1，关会话/撤销即失效）；`lisp-eval`/`eval-batch` 自 2026-11-24、`lisp-load-system`/`lisp-load-file` 自 2026-11-26 起免审批，`lisp-compile` 仍需审批；默认 `editor-act` 的 `editor-edit` 直接改当前页面（缓冲区或 tree document 的单行 run）；宿主运行时写随 `run.sh` 默认开；命令可调用性读命令元数据（现有 17 个命令声明 `:agent-callable`，契约表固定 14 条），无核心白名单 |
 | 会话 | 每目录/文件一条 AI 会话；同工作区多条对话用 `C-x l` 切换（落盘按工作区分层）；harness 为可选同进程后端 | 权限与审批收口、评测（未排期） |
-| 包与扩展 | 清单/版本/依赖/安装、`eikonal.api` 分层、九个包 | LSP；个人包文档与索引 |
+| 包与扩展 | 清单/版本/依赖/安装、`eikonal.api` 分层、八个包 | LSP；个人包文档与索引 |
 | 应用 | typeset、chat、dired、eikon、image、link | 0.2.0 已收口；后续按 §3 缺口 |
 
 2026-11-20：窗口标题固定回 `Eikonal`（不再带 git hash）；默认包加载改为
@@ -297,10 +297,11 @@ make workspace                          # 另跑 harness 全量伞（跨仓集�
   仍可换节点。在普通缓冲区里公式仍是原子 item，结构编辑走 object-edit 回落。跨行/
   块级布局按文本行（一行一个节点），这是“直接编辑”的下一层。
 - 链接打开已统一到 `open-link`：surface/聊天只读点击打开、可编辑用 `C-c C-o`；
-  默认复制，`*open-link-function*` 可配外部打开。`link-object` 可插入/编辑（eikon），
-  颜色走 `link` face，`M-n`/`M-p` 导航，每窗后退/前进历史（`link-back`/`link-forward`）。
+  默认复制，`*open-link-function*` 可配外部打开。`hyperlink-object` 可插入/编辑（eikon），
+  颜色走 `link` face，`M-n`/`M-p` 导航，每窗后退/前进历史（`hyperlink-back`/`hyperlink-forward`）；
+  HX1.4 起 cross-reference 也进同一 follow 历史与 `M-n`/`M-p`。
   见
-  [link-system.md](link-system.md)。
+  [hyperlink-system.md](hyperlink-system.md)。
 
 - **块内编辑（2026-11-26 更新）**：run 内编辑把带属性/行内对象的插入拆成
   prefix / 插入 / suffix 独立 run，**插入节点的 attrs 和对象不再被摊平丢失**；普通
@@ -358,10 +359,10 @@ make workspace                          # 另跑 harness 全量伞（跨仓集�
   experimental 5 / internal 8，另有 **158** 个 `:private` 不导出；旧的 383 面在
   `eikonal.editor.api`（GUI/命令/窗口/eval）。`api-manifest.sexp`
   是唯一手写来源，`packages.lisp` 的 `:export` 由它生成，`check-api-surface` 对账；
-  规则与版本史见 [api-stability.md](api-stability.md)。九个包清单统一要求 API 13。
+  规则与版本史见 [api-stability.md](api-stability.md)。八个包清单统一要求 API 13。
   清单 API 版本：markdown/math/image/link/pdf/smex/eikon/latex/ebib 13。
 - 包 API 边界：跨仓 `check-package-api-boundary` 已退役（2026-11-23），
-  `make packages` 不再检查九个包的 `::`。测试里仍有 7 处 `eikonal.*.base::`
+  `make packages` 不再检查八个包的 `::`。测试里仍有 7 处 `eikonal.*.base::`
   作为已知债保留；要恢复检查就先把它们改成 `eikonal.api` 的公开面。
 - `eikonal.rich-text` 已是核心系统（`code/rich-text/`），由 `eikonal.editor` 依赖
   加载；document 内容样式由它统一解释（`content-text-style` / `content-ink`），
@@ -384,9 +385,9 @@ make workspace                          # 另跑 harness 全量伞（跨仓集�
   已登记命令表里摘掉（含菜单/按键）；ASDF 代码仍在镜像里。
 - 主题已接线到正文/光标/Markdown 链接与标记/补全/公式/窗格底色，以及聊天选区、用户
   气泡、代码块、折叠灰、M-x 浮层、顶栏次要文字、代码卡标题/边框、表格表头/外框与
-  输入框边框、mode line、isearch 命中、聊天报错；`eikonal.link` 的 `link-object`、
+  输入框边框、mode line、isearch 命中、聊天报错；`eikonal.hyperlink` 的 `hyperlink-object`、
   renderer 的 `:link` run 与帮助链接都走 `link` face（见
-  [link-system.md](link-system.md)）；warning 已接聊天打断，少数其他绘制点仍可继续
+  [hyperlink-system.md](hyperlink-system.md)）；warning 已接聊天打断，少数其他绘制点仍可继续
   改成查 face，见 [theme.md](theme.md) §5.3。
 
 ### 3.4 其他
@@ -435,7 +436,7 @@ make workspace                          # 另跑 harness 全量伞（跨仓集�
 - document 目标模型：[document-model.md](document-model.md)
 - 扩展指南：[extending.md](extending.md)
 - 主题与 face：[theme.md](theme.md)
-- 链接系统规划：[link-system.md](link-system.md)
+- 链接系统规划：[hyperlink-system.md](hyperlink-system.md)
 - 包系统：[package-system.md](package-system.md)
 - 迁移期文档（归档）：[archive/2026-10-document-migration.md](archive/2026-10-document-migration.md)
 - 任务与归档规则：[tasks/README.md](tasks/README.md)

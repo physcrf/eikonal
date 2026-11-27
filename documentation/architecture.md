@@ -237,7 +237,7 @@ agent 侧的自省规划见 eikonal.harness 的 `docs/platform-introspection-pla
 | 富文本 | 字符 + decorations（`:text-style` / `:ink` / `:background-ink` / `:presentation`） | 文字可逐字编辑，属性随编辑移动 |
 | 图片 | 行内对象，按路径延迟解码，缺 reader/缺图时画占位框 | 作为一个整体移动/删除 |
 | 公式 | `eikonal.math` 的 `formula`，度量与绘制来自 typesetting | 整体指认；结构编辑有自己的命令 |
-| 链接 | `eikonal.link` 的 `link-object`，渲染成蓝色文本 + presentation | 整体指认，`*open-link-function*` 打开 |
+| 超链接 | core `eikonal.hyperlink` 的 `hyperlink-object`，渲染成链接色文本 + presentation | 整体指认，`*open-link-function*` / `open-link` follow 打开 |
 
 它们都经 CLIM presentation 呈现，能作为命令参数被指认。core 只内置
 `:plain-text` / `:rich-text` / `:foreign`；`:math-formula` / `:image` / `:link` 等

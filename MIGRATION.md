@@ -74,3 +74,17 @@ math/link/image 包不判断后缀。
 执行顺序（建目录搬文件、改系统名、改包名、
 统一风格、修文档与路径）记录在 git 历史里。仓库工具只剩 [tools/check-style.py](tools/check-style.py)，
 一次性迁移脚本与生成的名字映射表已删除（`git log` 可取回）。
+
+## 5. HX1：`eikonal.link` 并入 core（2026-11-27）
+
+`eikonal.link` 不再是对等 checkout：它的数据、CLIM 渲染、查询与每窗命令合并进
+`eikonal/code/gui/clim-esa/base/hyperlink-*.lisp`，由 `eikonal.editor.base` 默认构建，
+包名 `eikonal.hyperlink`。`eikonal.link` 仓库已删除（工作树 + 历史快照在
+`documentation/archive/2026-11-HX1-eikonal-link-repo.tar.gz`），
+`eikonal-package.sexp`、安装清单、运行时包登记与 `check-package-repos.sh` 里的条目一并
+删除。旧类/构造器/命令不再存在，`.eikon` v1 页面写新构造名；旧名字页面按 EF1 的缺
+provider 路径落占位，不做迁移。
+
+同一批把 `document-reference` 全链改名 `cross-reference`（`make-cross-reference`、
+`cross-reference-entry`、`cross-reference-index`、`eikon-insert-cross-reference` …），
+`C-c C-x` 等键位不变。

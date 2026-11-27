@@ -15,7 +15,7 @@ if [ "${EIKONAL_GATE_LOCK_HELD:-0}" != 1 ] && command -v flock >/dev/null 2>&1; 
     export EIKONAL_GATE_LOCK_HELD=1
 fi
 status=0
-for name in markdown math image link smex eikon; do
+for name in markdown math image smex eikon; do
     dir="$workspace/eikonal.$name"
     if [ ! -d "$dir" ]; then
         echo "SKIP $name：$dir 不存在"

@@ -75,7 +75,7 @@
 | [dired.md](dired.md) | dired 目录编辑器：数据模型、键位、文件操作与阶段 | current |
 | [eikon-mode.md](eikon-mode.md) | `.eikon` 全量文档模式、v1 页头/白名单/占位、嵌入文档；旧 `.eik` 已退役 | current |
 | [image.md](image.md) | 图片对象、位图/SVG 后端、缓存/尺寸/插入与 PDF 边界 | design（P0–P5 已落地，PDF 边界仍设计） |
-| [link-system.md](link-system.md) | 链接对象/文本链接、打开入口、点击/跟随、编辑与主题 | current（P0–P4 已落地；Markdown 编辑链接与 face 收口未完成） |
+| [hyperlink-system.md](hyperlink-system.md) | 超链接对象/文本链接、open-link follow、每窗历史、与 cross-reference 的分工 | current（HX1：core 组件，旧 eikonal.link 已删） |
 | [soft-wrap.md](soft-wrap.md) | 软换行：断行机会、贪心规则、与行粒度的边界 | design（前两个切片已落地） |
 | [autosave.md](autosave.md) | 自动保存与崩溃恢复：范围、快照格式、恢复命令、边界 | current |
 | [formula-nodes.md](formula-nodes.md) | K1 公式节点写路径：设计与落地规划 | design（K1a–K1d 已落地，L5 另立） |
@@ -86,11 +86,11 @@
 
 ### 当前任务
 
-**HX1 design（2026-11-27）**：把 `eikonal.link` 硬改名为 `eikonal.hyperlink`
-并作为 core 默认加载组件（不再是独立安装包）；`document-reference` 及整条
-`reference-*` API 硬改名为 `cross-reference`。不保留旧包名/旧类/旧构造器/旧命令，
-`.eikon` 保持 v1 格式，但旧名字页面不再兼容。范围与分片见
-[tasks/HX1-hyperlink-and-cross-reference.md](tasks/HX1-hyperlink-and-cross-reference.md)。
+**HX1 已完成（2026-11-27）**：`eikonal.link` 并入 core 的 `eikonal.hyperlink`
+（core 默认加载，不再是独立安装包/清单/仓库）；`document-reference` 及整条
+`reference-*` API 硬改名为 `cross-reference`。旧包名/旧类/旧构造器/旧命令全部删除，
+`.eikon` 保持 v1，但旧名字页面不再兼容。目标、证据与结果见
+[archive/2026-11-HX1-hyperlink.md](archive/2026-11-HX1-hyperlink.md)。
 
 **CD1 design（2026-11-27）**：`eikonal.clim` 的设备能力一次补齐——文字仿射变换、
 线型、变换/裁剪缓存、离屏光栅设备、字体回退链、设备接口与 golden 测试。CLIM 只做

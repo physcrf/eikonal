@@ -18,7 +18,7 @@
 > 相关：[eikon-mode.md](../eikon-mode.md)、[document-model.md](../document-model.md)、
 > [typesetting.md](../typesetting.md)、[BK1](../archive/2026-11-BK1-eikon-styles.md)、
 > [CB1](../archive/2026-11-CB1-ebib-citation-object.md)、[EL1](../archive/2026-11-EL1-eikon-large-files.md)、
-> [link-system.md](../link-system.md)、[status.md](../status.md)。
+> [hyperlink-system.md](../hyperlink-system.md)、[status.md](../status.md)。
 > 能力事实以 [status.md](../status.md) 为准；本文件只写设计与出口判据。
 
 ## 0. 一句话

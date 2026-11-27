@@ -54,7 +54,7 @@
                      (citation '("knuth1984" "lamport1994"))
                      (citation '("knuth1984"))))
 
-(let* ((index (eikonal.eikon:eikon-document-reference-index *numeric-document*))
+(let* ((index (eikonal.eikon:eikon-cross-reference-index *numeric-document*))
        (knuth (eikonal.eikon:document-citation-record index "knuth1984"))
        (lamport (eikonal.eikon:document-citation-record index "lamport1994")))
   (check "numeric 首次引用编号 1"
@@ -68,14 +68,14 @@
          (= (getf knuth :count) 3)
          (format nil "~s" (getf knuth :count)))
   (check "cite/<key> 进入 by-label"
-         (let ((entry (eikonal.eikon:reference-entry-by-label
+         (let ((entry (eikonal.eikon:cross-reference-entry-by-label
                        index "cite/knuth1984")))
            (and entry
-                (eq (eikonal.eikon:reference-entry-kind entry) :citation)
-                (equal (eikonal.eikon:reference-entry-number entry) "1"))))
-  (check "reference 到 cite/key 显示文献号"
-         (equal (eikonal.eikon:document-reference-display-text
-                 (eikonal.eikon:reference "cite/knuth1984")
+                (eq (eikonal.eikon:cross-reference-entry-kind entry) :citation)
+                (equal (eikonal.eikon:cross-reference-entry-number entry) "1"))))
+  (check "cross-reference 到 cite/key 显示文献号"
+         (equal (eikonal.eikon:cross-reference-display-text
+                 (eikonal.eikon:cross-reference "cite/knuth1984")
                  :document *numeric-document*)
                 "文献 [1]"))
   (check "numeric provider 生成 [1, 2]"
@@ -115,7 +115,7 @@
                      (citation '("knuth1984"))
                      (citation '("lamport1994"))))
 
-(let* ((index (eikonal.eikon:eikon-document-reference-index *author-document*))
+(let* ((index (eikonal.eikon:eikon-cross-reference-index *author-document*))
        (knuth (eikonal.eikon:document-citation-record index "knuth1984")))
   (check "author-year 没有 numeric 号"
          (null (getf knuth :number)))
@@ -143,21 +143,21 @@
 
 (let* ((document (citation-document "numeric-test"
                                     (citation '("no-such-key"))))
-       (index (eikonal.eikon:eikon-document-reference-index document))
-       (unresolved (eikonal.eikon:document-reference-index-unresolved index)))
+       (index (eikonal.eikon:eikon-cross-reference-index document))
+       (unresolved (eikonal.eikon:cross-reference-index-unresolved index)))
   (check "缺 key 进 unresolved :missing-key"
          (some (lambda (entry)
                  (and (equal (getf entry :key) "no-such-key")
                       (eq (getf entry :reason) :missing-key)))
                unresolved)
          (format nil "~s" unresolved))
-  (check "缺 key 的 reference 保留 [key?] 占位"
-         (let ((text (eikonal.eikon:document-reference-display-text
-                      (eikonal.eikon:reference "cite/no-such-key")
+  (check "缺 key 的 cross-reference 保留 [key?] 占位"
+         (let ((text (eikonal.eikon:cross-reference-display-text
+                      (eikonal.eikon:cross-reference "cite/no-such-key")
                       :document document)))
            (search "[no-such-key?]" text))
-         (format nil "~s" (eikonal.eikon:document-reference-display-text
-                           (eikonal.eikon:reference "cite/no-such-key")
+         (format nil "~s" (eikonal.eikon:cross-reference-display-text
+                           (eikonal.eikon:cross-reference "cite/no-such-key")
                            :document document)))
   (check "缺 key 不分配 numeric 号"
          (let ((entry (eikonal.eikon:document-citation-record
@@ -175,7 +175,7 @@
                      (citation '("knuth1984" "lamport1994"))
                      (eikonal.document:make-block
                       :bibliography '()
-                      :attributes '(:title "References"))))
+                      :attributes '(:title "Cross-references"))))
 
 (eikonal.eikon:eikon-update-generated-blocks *bibliography-document*)
 

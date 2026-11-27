@@ -39,7 +39,7 @@
 checkout。
 
 九个可安装包与核心并列 checkout：`../eikonal.markdown/`、`../eikonal.math/`、
-`../eikonal.image/`、`../eikonal.link/`、`../eikonal.smex/`、`../eikonal.eikon/`、
+`../eikonal.image/`、`../eikonal.math/`、`../eikonal.smex/`、`../eikonal.eikon/`、
 `../eikonal.pdf/`、`../eikonal.ebib/`、`../eikonal.latex/`。核心门禁不加载它们；
 包门禁用 `make packages`：前六个跑 `make test`，pdf/ebib/latex 跑各自的
 `sbcl --load tests/*.lisp`，再接跨仓审计。0.4.x 的运行时 API 15（0.2.1 处是 11，0.2.0 处是 9）；**九个包的清单统一要求 13**（v12 之前
