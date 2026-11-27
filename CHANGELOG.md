@@ -22,6 +22,14 @@
   提交 `a8e0e37`；其余 EX4 工作见
   [tasks/EX4-latex-export-compile.md](documentation/tasks/EX4-latex-export-compile.md)。
 
+- **基本数学命令库 / physics（2026-11-27）**：`eikonal.math` 新增
+  `commands.lisp`（一个名字 → 种类/字形/LaTeX/说明）与 `symbols-extra.lisp`
+  （cmsy 箭头等），`physics/` 并入本仓成为 `eikonal.math.physics` 独立系统
+  （qty/abs/norm/dd/dv/pdv/bra/ket/braket/…）；修 LaTeX 控制词粘连与
+  `cdots`/箭头/花体导出，修 cmmi 58/59 标点映射（公式末尾逗号不再变分号），
+  撇号调到 1.30/330。提交 `3f46e9d`；`eikonal.math make test` 42 个测试全绿
+  （typesetting 665/665）。
+
 - **CD1：CLIM 2D 设备能力一次补齐（2026-11-27）**：`eikonal.clim` 新增设备协议与
   持久离屏 `make-raster-device`（宽高/scale/背景/alpha、像素读写、`device-end`
   快照）；文字 `:transform-glyphs t` 走逐字仿射 mask（逆映射双线性采样，按
