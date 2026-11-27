@@ -170,9 +170,10 @@ CLIM 只负责“把字形/路径按给定矩阵画到设备上”；这次一�
 
 ### 11.2 已定位的缺口
 
-- **WP4 剩余**：设备 1×/2× 一致性已回归（`device.scale-1x-2x`：mean 7.04、
-  大差异 5.05%，容差 mean<10 / big<8%）；还缺与 sdl2 soft/hw 窗口同一内容的
-  逐像素对比。设备级录制仍按 CD1 §9 决定只留显式 unsupported 入口。
+- **WP4（离屏设备 + 窗口一致性）**：raster 设备与 1×/2× 一致性已回归
+  （`device.scale-1x-2x`：mean 7.04、大差异 5.05%）；SDL2 软/硬渲染窗口与同一
+  raster 设备的场景逐点对比（`test-device-comparison`，104 点）均为 mean 0.00、
+  104/104 在容差内。设备级录制按 CD1 §9 只留显式 unsupported 入口。
 - **图片 pattern 的仿射**：raster brush 仍只近似平移/缩放；文字已绕开它，
   导出层若要旋转/剪切任意图片需另补逆映射采样。
 - **WP7**：`check-clim-capabilities` 手动审计已落成
@@ -181,5 +182,5 @@ CLIM 只负责“把字形/路径按给定矩阵画到设备上”；这次一�
 
 ### 11.3 下一步
 
-与 sdl2 soft/hw 窗口的 2× 逐像素对比（WP4 剩余）→ 合并分支、跑全量门禁、
-归档 CD1。
+合并 `cd1-device-capabilities` → master，跑全量门禁（core/raster/sdl2/审计 +
+eikonal），然后归档 CD1、更新 CHANGELOG/状态。
