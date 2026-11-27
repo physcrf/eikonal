@@ -187,7 +187,7 @@ eikonal.export
   `eikonal.export/latex/tests`：10 项 0 失败。
 - PNG：A4@2× = 1190×1684；A4@96dpi = 794×1123；透明底角点 alpha=0；
   120 段文档 11 页、`long-01.png`…`long-11.png`，每页非空。
-- 性能：A4@2× 单页 398ms（预算 500ms）；4 页 290ms（72.5ms/页）。
+- 性能：A4@2× 单页 398ms（预算 500ms）；5 页 354ms（70.8ms/页）。
 - SVG：`rsvg-convert` 回栅格 1190×1684；同页 PNG vs SVG mean 6.68、
   3.04% 像素差 >60；XML 结构断言通过；图片以 `data:image/png;base64` 内嵌。
 - 依赖闭包：`eikonal.export` 不依赖 editor/eikon/latex/math/image；
@@ -212,8 +212,9 @@ eikonal.export
    未来补一条脚本。
 5. **PNG 编码入口是 CLIM 内部 API**（`WRITE-BITMAP-FILE`；CD1 把格式编码留给
    导出层，CLIM 还没有公开面），只在 `eikonal.export/png.lisp` 一处。
-6. **超高行不做页面级裁剪**：行分页保证普通行不跨界；一行高于整页时按 §6
-   「超高行独占一页」画，溢出内容框的部分不会被裁掉。
+6. **分页已修复（`abd71bcc`）但超高行不做页面级裁剪**：分页现在按绝对行 Y
+   切页，普通行不会丢；一行高于整页时按 §6「超高行独占一页」画，溢出内容框的
+   部分不会被裁掉。
 7. **导出默认不加载主题**：行内代码 chip 用内置浅灰；GUI 加载主题时用主题值。
 
 ### 10.5 遗留
