@@ -138,6 +138,10 @@ CLIM 只负责“把字形/路径按给定矩阵画到设备上”；这次一�
   raster-image 51 项（新增 scale/shear/rotation）0 失败；420×200 样张
   plain/scaled/sheared/rotated 视觉正确；800×600 离屏 300 次 “Ag”：plain
   0.67ms、rotate 0.08ms、scale 0.023ms。
+- **WP2（线型）**：dash/ cap 已在 `stroke-path` 里，补上离屏设备回归：
+  `line.dashes`（行扫描 >3 段、墨量 < 线长）与 `line.caps`（round 两端都超出
+  butt）；raster-image 57 项 0 失败。join 走同一条 `paths:stroke-path`，golden
+  仍可后续补。
 - **WP6（设备协议）/ WP4（离屏设备）**：`silex/drawing/device.lisp` 定义
   `device` 与 begin/end/clear/pixel-access/scale/image 协议，录制入口保留并显式
   报 unsupported；raster-image 新增 `make-raster-device`
