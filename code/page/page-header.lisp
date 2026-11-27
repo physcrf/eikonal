@@ -102,7 +102,12 @@
                (multiple-value-bind (key value) (%parse-header-line line)
                  (cond
                    ((null key)
-                    (warn "页头行读不懂，忽略：~s" line))
+                    (if (and line (search "eikonal-autosave" line))
+                        ;; 自动保存快照的第一行是快照头，不是页面头；当页面打开时
+                        ;; 不要只 warn 然后继续（会把快照头当正文，且提示很含糊）。
+                        (error "这是 eikonal 自动保存快照（~a），请用 M-x recover-autosave 恢复，不要当页面打开。"
+                               line)
+                        (warn "页头行读不懂，忽略：~s" line)))
                    ((string= key "eikonal-version")
                     (setf version-seen-p t
                           version (ignore-errors (parse-integer value))))
