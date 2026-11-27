@@ -336,6 +336,14 @@ followed by a minus sign and decimal digits.  M-digits are ordinary gestures
 (they are no longer swallowed as a numeric prefix).  With no prefix it returns
 1 and nil.")
 
+(defvar *current-numeric-argument* nil
+  "The C-u prefix (4, 16, 64 …) of the command currently executing, or NIL.
+
+COMMAND-PROCESSING dynamically binds it around the command executor, so a
+command that wants the prefix can read it without adding a required argument
+(which would make M-x prompt for it).  EX3.2's export-pane-svg uses it for
+`C-u M-x export-pane-svg` = read the output path.")
+
 (defgeneric process-gestures (command-processor))
 
 (setf (documentation 'process-gestures 'function)
@@ -388,8 +396,10 @@ followed by a minus sign and decimal digits.  M-digits are ordinary gestures
                            (append (accumulated-gestures command-processor)
                                    (recorded-keys command-processor))))
                    (setf (accumulated-gestures command-processor) nil))
-                 (funcall (command-executor command-processor)
-                          command-processor command)
+                 (let ((*current-numeric-argument*
+                         (and prefix-p prefix-arg)))
+                   (funcall (command-executor command-processor)
+                            command-processor command))
                  nil))
               (t t)))))))
 

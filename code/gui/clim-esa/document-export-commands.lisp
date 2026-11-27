@@ -91,12 +91,19 @@
           unless (probe-file candidate)
             return candidate)))
 
-(defun export-pane-svg-file ()
-  "把当前主编辑窗格可见的 layout 写成 SVG；返回 (values pathname width height)。"
+(defun export-pane-svg-file (&key pathname)
+  "把当前主编辑窗格可见的 layout 写成 SVG；返回 (values pathname width height)。
+
+PATHNAME 给定时用它（并确保父目录存在）；否则用 `%PANE-EXPORT-PATHNAME` 的
+默认名（不覆盖已有文件）。"
   (%load-export-system)
   (multiple-value-bind (pane session document) (%pane-export-target)
     (multiple-value-bind (page width height) (%pane-export-page pane session)
-      (let ((pathname (%pane-export-pathname document)))
+      (let* ((pathname (or pathname (%pane-export-pathname document)))
+             (pathname (uiop:parse-native-namestring (namestring pathname))))
+        (when (uiop:directory-pathname-p pathname)
+          (error "导出路径是目录：~a" pathname))
+        (ensure-directories-exist pathname)
         (funcall (%export-function "RENDER-PAGE-SVG")
                  page pathname
                  ;; 与窗口同源：字族解析用窗格的 medium style；公式号等
@@ -121,7 +128,19 @@
 与 `export-document :format :svg` 不同：这里不按 A4 重排，断行、位置、页面尺寸
 都来自窗格自己缓存的 layout，所以可以和窗口截图逐像素对比。"
   (handler-case
-      (multiple-value-bind (pathname width height) (export-pane-svg-file)
-        (mini:display-message "SVG: ~a（~dx~d）" pathname width height))
+      (let ((prefix eikonal.esclados.command-processor:*current-numeric-argument*))
+        (multiple-value-bind (pane session document) (%pane-export-target)
+          (declare (ignore pane session))
+          (let ((pathname
+                  (if prefix
+                      (uiop:parse-native-namestring
+                       (eikonal.clim:accept
+                        'string
+                        :prompt "SVG 路径"
+                        :default (namestring (%pane-export-pathname document))))
+                      nil)))
+            (multiple-value-bind (written width height)
+                (export-pane-svg-file :pathname pathname)
+              (mini:display-message "SVG: ~a（~dx~d）" written width height)))))
     (error (condition)
       (mini:display-message "导出窗格 SVG 失败：~a" condition))))

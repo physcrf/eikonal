@@ -15,6 +15,7 @@
    #:command-table
    #:gestures
    #:*current-gesture*
+   #:*current-numeric-argument*
    #:*command-processor*
    #:*abort-gestures*
    #:*abort-hooks*
