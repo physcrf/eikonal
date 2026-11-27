@@ -88,6 +88,16 @@
            (eq name 'eikonal.editor.base::chat-reference-point)
            (format nil "~s" name))))
 
+(let* ((event (make-instance 'eikonal.clim:key-press-event
+                              :sheet nil :x 0 :y 0
+                              :modifier-state (logior eikonal.clim.internals::+meta-key+
+                                                      eikonal.clim.internals::+shift-key+)
+                              :key-name (intern "." :keyword)
+                              :key-character #\>)))
+  (check "M-Shift-. 显示为 M->，不是 M-."
+         (string= "M->" (eikonal.esclados.utils:gesture-name event))
+         (format nil "~s" (eikonal.esclados.utils:gesture-name event))))
+
 (check "命令是 M-x 可见的用户命令"
        (eikonal.editor.base:command-visible-p
         'eikonal.editor.base::chat-reference-point)

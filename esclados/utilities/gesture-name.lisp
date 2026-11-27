@@ -33,9 +33,20 @@
            s)))
 
 (defmethod gesture-name ((ev eikonal.clim:keyboard-event))
-  (let ((key-name (eikonal.clim:keyboard-event-key-name ev))
-        (modifiers (eikonal.clim:event-modifier-state ev)))
-    (translate-name-and-modifiers key-name modifiers)))
+  (let* ((key-name (eikonal.clim:keyboard-event-key-name ev))
+         (modifiers (eikonal.clim:event-modifier-state ev))
+         (character (eikonal.clim:keyboard-event-character ev))
+         (shifted-p (plusp (logand modifiers eikonal.clim:+shift-key+))))
+    ;; The SDL2 backend deliberately carries the shifted logical character
+    ;; (#\> for Meta+Shift+Period) so explicit (#\> :meta) gestures can match.
+    ;; Showing the unshifted key name here made such an event look like M-.
+    ;; even though M-., not M->, is the bound gesture.  Render the character
+    ;; when Shift is present so key help and unbound messages agree with the
+    ;; physical key.
+    (if (and shifted-p (characterp character) (graphic-char-p character))
+        (translate-name-and-modifiers character
+                                      (logandc2 modifiers eikonal.clim:+shift-key+))
+        (translate-name-and-modifiers key-name modifiers))))
 
 (defmethod gesture-name ((gesture list))
   (cond ((eq (car gesture) :keyboard)
