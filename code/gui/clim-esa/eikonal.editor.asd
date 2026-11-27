@@ -101,6 +101,8 @@
                ;; show-document-editor），见 document-editor.lisp。
                (:file "document-editor")
                (:file "document-editor-commands")
+               ;; EX2：把窗格当前 layout 导出成 SVG（懒加载 eikonal.export）。
+               (:file "document-export-commands")
                ;; 对外暴露 document-editor 的命令表对象（math 做子表用）。
                (:file "document-editor-table")
                ;; Tab/Shift-Tab 换格：要在 DOCUMENT-EDITOR 之后（命令表与 session 取用都在那）。
