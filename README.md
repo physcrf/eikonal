@@ -70,7 +70,13 @@ eikonal.export/latex
 
 ## SVG 的第一版边界
 
-- 文字：`<text>`，字体族/字号/粗斜体/颜色来自 CLIM text style；依赖查看端字体。
+- 文字：默认写 TTF 字形轮廓 `<path>`（`:text-as-paths nil` 可退回 `<text>`）；
+  字体族/字号/粗斜体/颜色来自 CLIM text style。freetype/CFF 字体（如 Noto CJK）
+  没有 zpb-ttf loader，退回 `<text>`，但 `font-family` 从 FreeType 的 face 解析，
+  查看端应挑回同一家族。
+- 窗格导出（eikonal 的 `M-x export-pane-svg`）传 `:base-text-style`（窗格的
+  medium style）与 `:text-as-paths t`；`svg-for-page` 没有显式 style 的文字盒
+  （公式号）也用它。
 - 图片（CLIM pattern）：重新编码为 PNG 后以 `data:` 内嵌。
 - 公式/其它行内对象：第一版留 `<!-- unsupported inline object -->` 注释；
   公式的 SVG 渲染（`eikonal.math` 的 `render-to-svg`）是后续工作。
