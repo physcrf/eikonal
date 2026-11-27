@@ -138,6 +138,14 @@ CLIM 只负责“把字形/路径按给定矩阵画到设备上”；这次一�
   raster-image 51 项（新增 scale/shear/rotation）0 失败；420×200 样张
   plain/scaled/sheared/rotated 视觉正确；800×600 离屏 300 次 “Ag”：plain
   0.67ms、rotate 0.08ms、scale 0.023ms。
+- **WP5（字体回退链）**：三个方向都改成有序链（单变量仍是链首，旧配置不变）：
+  `*fallback-font-pathnames*`（zpb 主 → zpb）、
+  `*freetype-fallback-font-sources*`（zpb 主 → FreeType 脸）、
+  `*truetype-fallback-font-pathnames*`（FreeType 主 → zpb）。逐项尝试，第一个
+  有该字形的字体胜出；字形按 units/em 缩放，行高仍取主字体。测试
+  `fonts.fallback-chain`（DejaVu 主缺“中”，链里第二个 Noto CJK 补上，度量不变；
+  只有 DejaVu 时与无回退形状相同）。CLIM core 2101、raster 74、eikonal
+  `make check` 全绿。
 - **WP3（变换/裁剪缓存）**：修了 `MEDIUM-DEVICE-REGION`：engrafted medium 之前
   直接返回 `sheet-device-region`，medium 自己的 clipping region 被忽略（设备上
   `with-drawing-options :clipping-region` 不生效）。现在与 medium clip 的
@@ -166,7 +174,6 @@ CLIM 只负责“把字形/路径按给定矩阵画到设备上”；这次一�
   对比（AA 容差）与设备级录制。
 - **图片 pattern 的仿射**：raster brush 仍只近似平移/缩放；文字已绕开它，
   导出层若要旋转/剪切任意图片需另补逆映射采样。
-- **WP5**：FreeType 主字体只有一条 zpb-ttf 回退，没有脚本链。
 - **WP2 剩余**：join（miter/round）墨量相同，需查是否真的生效。
 - **WP7**：`check-clim-capabilities` 手动审计已落成
   （`eikonal/dev/audits/check-clim-capabilities.lisp`，20 项：设备/线型/裁剪/
@@ -174,4 +181,4 @@ CLIM 只负责“把字形/路径按给定矩阵画到设备上”；这次一�
 
 ### 11.3 下一步
 
-WP5 字体回退链 → WP2 join 修复 → 与 sdl2 窗口的 2× 逐像素对比。
+WP2 join 修复 → 与 sdl2 窗口的 2× 逐像素对比（WP4 剩余）。
