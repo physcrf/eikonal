@@ -257,6 +257,9 @@ display 公式独占一行并居中，离开后按 Enter 新建的行回到左�
 
 ## 9. Include 与生成块（BK1 P2）
 
+- **`:toc` 目录**：`M-x eikon-insert-toc` 在普通 `.eikon` 文档顶部（有标题页时在其后）
+  插入 `:toc` 生成块，深度取 style 的 `:toc :depth`；已有目录不重复插入，只刷新。
+  条目带 `#标题锚点` 链接，点击跳转；保存只写声明，打开时按标题骨架重算。
 - **`:include` 块**只在文件里存 `:path`（相对**包含它的文件**）和可选 `:title`，
   children 是加载后的正文。保存只写声明，绝不把正文摊进父页；`M-x
   eikon-insert-include` 插入声明，`M-x eikon-load-include-blocks` 手动重新加载。
