@@ -240,7 +240,7 @@
                (:file "chat/chat-present")
                (:file "chat/chat-commands-focus")
                (:file "chat/chat-commands-document")
-               ;; 把编辑区光标/选区引用进聊天输入框（C-c C-.）。
+               ;; 把编辑区光标/选区引用进聊天输入框（C-.；C-, 同义）。
                (:file "chat/chat-reference")
                ;; 身份选择命令（M-x chat-persona）：从 chat-commands 拆出（文件大小棘轮）。
                (:file "chat/chat-persona-commands")

@@ -72,17 +72,21 @@
 " (eikonal.base:buffer-text buffer))
          (format nil "~s" (eikonal.base:buffer-text buffer))))
 
-(let* ((event (make-instance 'eikonal.clim:key-press-event
-                              :sheet nil :x 0 :y 0
-                              :modifier-state eikonal.clim.internals::+control-key+
-                              :key-name :ignore :key-character #\,))
-       (item (eikonal.esclados.command-processor::find-gestures-with-inheritance
-              (list event) 'eikonal.editor.base::global-table))
-       (name (and item
-                  (first (eikonal.clim:command-menu-item-value item)))))
-  (check "C-, 解析到 chat-reference-point"
-         (eq name 'eikonal.editor.base::chat-reference-point)
-         (format nil "~s" name)))
+(defun reference-gesture (character)
+  "Resolve a control+CHARACTER gesture through the global table."
+  (let* ((event (make-instance 'eikonal.clim:key-press-event
+                               :sheet nil :x 0 :y 0
+                               :modifier-state eikonal.clim.internals::+control-key+
+                               :key-name :ignore :key-character character))
+         (item (eikonal.esclados.command-processor::find-gestures-with-inheritance
+                (list event) 'eikonal.editor.base::global-table)))
+    (and item (first (eikonal.clim:command-menu-item-value item)))))
+
+(dolist (character '(#\. #\,))
+  (let ((name (reference-gesture character)))
+    (check (format nil "C-~c 解析到 chat-reference-point" character)
+           (eq name 'eikonal.editor.base::chat-reference-point)
+           (format nil "~s" name))))
 
 (check "命令是 M-x 可见的用户命令"
        (eikonal.editor.base:command-visible-p

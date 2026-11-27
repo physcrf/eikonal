@@ -384,7 +384,7 @@ harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标 
 
 ## 4.3 引用编辑区光标位置
 
-在编辑面板里按 `C-,`（`M-x chat-reference-point`）把当前光标——有选区时用选区——
+在编辑面板里按 `C-.`（`M-x chat-reference-point`；`C-,` 是同义旧绑定）把当前光标——有选区时用选区——
 引用到聊天输入框：追加一行 `@路径 (buffer/document) 行:列 [index, offset]`，下一行用
 `>` 贴当前位置的原文（tree 页面/公式对象贴所在节点或块的可读文本）。已有草稿时空一行
 隔开，光标停在引用之后，不发送。
