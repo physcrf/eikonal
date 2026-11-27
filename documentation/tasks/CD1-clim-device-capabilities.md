@@ -157,10 +157,10 @@ CLIM 只负责“把字形/路径按给定矩阵画到设备上”；这次一�
   之前一次失败是因为对 recording stream 直接 `with-sheet-medium`（它的
   `sheet-medium` 按设计返回 record-context medium）。
 - **WP2（线型）**：dash/ cap 已在 `stroke-path` 里，补上离屏设备回归：
-  `line.dashes`（行扫描 >3 段、墨量 < 线长）与 `line.caps`（round 两端都超出
-  butt）。**join 发现一个待查项**：设备上 miter 与 round 的墨量相同
-  （930/930），join 形状可能没生效；已记入能力矩阵，下一轮查
-  `stroke-path`/`paths:stroke-path` 的 joint 传递。
+  `line.dashes`（行扫描 >3 段、墨量 < 线长）、`line.caps`（round 两端都超出
+  butt）与 `line.joins`（miter 1150 vs round 1138）。之前 join 测到相同是测试
+  写错：`draw-polygon*` 的 `closed`/`filled` 是关键字选项（默认 T），按位置传
+  等于画填充；改成 `:closed nil :filled nil` 后 join 正常。
 - **WP6（设备协议）/ WP4（离屏设备）**：`silex/drawing/device.lisp` 定义
   `device` 与 begin/end/clear/pixel-access/scale/image 协议，录制入口保留并显式
   报 unsupported；raster-image 新增 `make-raster-device`
@@ -174,11 +174,11 @@ CLIM 只负责“把字形/路径按给定矩阵画到设备上”；这次一�
   对比（AA 容差）与设备级录制。
 - **图片 pattern 的仿射**：raster brush 仍只近似平移/缩放；文字已绕开它，
   导出层若要旋转/剪切任意图片需另补逆映射采样。
-- **WP2 剩余**：join（miter/round）墨量相同，需查是否真的生效。
 - **WP7**：`check-clim-capabilities` 手动审计已落成
   （`eikonal/dev/audits/check-clim-capabilities.lisp`，20 项：设备/线型/裁剪/
   文字仿射/缓存/录制）；能力矩阵随各 WP 更新。
 
 ### 11.3 下一步
 
-WP2 join 修复 → 与 sdl2 窗口的 2× 逐像素对比（WP4 剩余）。
+与 sdl2 soft/hw 窗口的 2× 逐像素对比（WP4 剩余）→ 合并分支、跑全量门禁、
+归档 CD1。
