@@ -240,6 +240,14 @@ if [ -f "$fast_skip_file" ]; then
     done < "$fast_skip_file"
 fi
 
+# EX4.5：手动审计只在 --only/--list 显式点名时登记；--quick/--full 仍是 8 条。
+manual_audit_names=(eikon-latex-compile)
+if [ "$audit_only_active" = 1 ]; then
+    for _manual_name in "${manual_audit_names[@]}"; do
+        audit_names+=("$_manual_name")
+    done
+fi
+
 recompute_selection() {
     audit_selected=()
     for _audit_name in "${audit_names[@]}"; do
@@ -932,6 +940,14 @@ if [ "$full" = 1 ]; then
     run_audit tree-editing sbcl --non-interactive --load check-tree-editing.lisp
     run_audit file-io sbcl --non-interactive --load check-file-io.lisp
     run_audit api-surface sbcl --non-interactive --load check-api-surface.lisp
+
+    # 手动审计：只在 --only 点名时跑（不占日常 8 条）。用数组调用是为了不被
+    # 文件头按 `run_audit <name>` 字面量提取进默认名单。
+    if [ "$audit_only_active" = 1 ]; then
+        _manual_cmd=(eikon-latex-compile sbcl --non-interactive
+                      --load check-eikon-latex-compile.lisp)
+        run_audit "${_manual_cmd[@]}"
+    fi
 
     drain_audits
 
