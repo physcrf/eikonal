@@ -9,6 +9,19 @@
   `eikonal-package.sexp`、`eikonal.utilities.print-items/version.sexp` 统一为
   `1.0.0`；`.eikon` 页格式仍为 v1。最近发布 tag/发布说明仍是 `0.8.0`。
 
+- **页面重读与节点编辑（2026-11-27）**：`M-x reload-document` 从盘上重读
+  `.eikon`/`.md` 页面（有未保存修改就拒绝），`C-x C-r` 的 tree 分支改走同一条
+  原地重读；`M-x page-set-node` 用页面形式替换/插入对象或块，`page-coalesce-runs`
+  合并相邻 text-run，`page-replace-word` 整节点改名。节点编辑走 `SESSION-EDIT`
+  的 `:INSERT-OBJECT`/`:INSERT-BLOCK` 与同一事务；焦点在聊天/帮助时
+  `document-current-target` 退回主编辑窗格。提交 `bebc458e`。
+
+- **LaTeX 导出标题层级（EX4.0，2026-11-27）**：`eikon-heading-level` 先读
+  `:level`、再读 `:heading-level`，块标题与 book 章检测共用；quapi 首次
+  pdflatex 导出从「全部 `\section`」修成 6 `\section` + 24 `\subsection`。
+  提交 `a8e0e37`；其余 EX4 工作见
+  [tasks/EX4-latex-export-compile.md](documentation/tasks/EX4-latex-export-compile.md)。
+
 - **CD1：CLIM 2D 设备能力一次补齐（2026-11-27）**：`eikonal.clim` 新增设备协议与
   持久离屏 `make-raster-device`（宽高/scale/背景/alpha、像素读写、`device-end`
   快照）；文字 `:transform-glyphs t` 走逐字仿射 mask（逆映射双线性采样，按

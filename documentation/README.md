@@ -105,6 +105,13 @@
 `compare-pane-svg.py` 固定比较。范围、工作包与验收见
 [tasks/EX3-pane-svg-parity.md](tasks/EX3-pane-svg-parity.md)。
 
+**EX4 进行中（in-progress，2026-11-27）**：LaTeX 导出的可编译回归。在 quapi 上第一次
+走 pdflatex 暴露三层缺件：标题层级只读 `:heading-level`（实际写 `:level`）、
+前导只面向 XeLaTeX、`formula->latex` 输出 Unicode 希腊字母。EX4.0（层级，两种键
+都认）已提交 `a8e0e37`；随后补 `:engine` 前导分叉、数学符号 ASCII 通道、`:cite` 引用
+通道，并用 `check-eikon-latex-compile` 把「导出→两遍 pdflatex→0 error」固定住。
+工作包与验收见 [tasks/EX4-latex-export-compile.md](tasks/EX4-latex-export-compile.md)。
+
 **EX1 已完成（2026-11-27）**：`eikonal.export` 输出层（PNG / SVG / LaTeX）落地。
 EX1.1 把 metrics/painter/行内对象/块框下沉到 `eikonal.typesetting.clim`，GUI 与
 导出共用一份遍历；PNG 走 CLIM 光栅设备，SVG 走矢量 painter，LaTeX 复用 XR1 语义
