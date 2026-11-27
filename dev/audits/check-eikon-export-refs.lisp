@@ -26,7 +26,7 @@
 (defun heading (string label)
   (eikonal.document:make-block
    :heading (list (text string))
-   :attributes (list :level 1 :label label)))
+   :attributes (list :heading-level 1 :label label)))
 
 (defun formula (label)
   (eikonal.math:make-math-formula
@@ -75,22 +75,26 @@
 (check "引用投影成字面号 + hyperref"
        (and (search "\\hyperref[xr:equation-" *tex*)
             (search "式 (1)" *tex*)))
-(check "figure 环境/题注/label"
+(check "figure 环境/字面题注/label"
        (and (search "\\begin{figure}" *tex*)
             (search "\\includegraphics" *tex*)
-            (search "\\caption{Bands}" *tex*)
+            (search "\\caption*{图 1  Bands}" *tex*)
             (search "\\label{xr:figure-" *tex*)))
-(check "table 环境/题注/label"
+(check "table 环境/字面题注/label"
        (and (search "\\begin{table}" *tex*)
-            (search "\\caption{Parameters}" *tex*)
+            (search "\\caption*{表 1  Parameters}" *tex*)
             (search "\\label{xr:table-" *tex*)))
-(check "citation 是字面 + hyperref，不用 \\cite"
-       (and (search "\\hyperref[bib:knuth1984]" *tex*)
+(check "citation 是字面 + hyperlink，不用 \\cite"
+       (and (search "\\hyperlink{bib:knuth1984}" *tex*)
             (search "Knuth 1984" *tex*)
             (not (search "\\cite{" *tex*))))
-(check "参考文献块 \bibitem[标签]{key} + hypertarget"
+(check "参考文献块 \bibitem[标签]{key} + hypertarget + 标题"
        (and (search "\\bibitem[Knuth 1984]{knuth1984}" *tex*)
-            (search "\\hypertarget{bib:knuth1984}" *tex*)))
+            (search "\\hypertarget{bib:knuth1984}" *tex*)
+            (search "Literate Programming" *tex*)))
+(check "导言区有 amsmath/caption"
+       (and (search "\\usepackage{amsmath}" *tex*)
+            (search "\\usepackage{caption}" *tex*)))
 (check "悬空引用写警告注释"
        (search "% [undefined reference missing/none]" *tex*))
 (check "tex 里没有会话 identity 码"

@@ -46,7 +46,7 @@
          (text (and paths (uiop:read-file-string (first paths)))))
     (check "导出字面 citation + hyperref"
            (and text
-                (search "\\hyperref[bib:knuth1984]" text)
+                (search "\\hyperlink{bib:knuth1984}" text)
                 (search "Knuth 1984" text)
                 (not (search "\\cite{" text)))
            (format nil "~s" text))

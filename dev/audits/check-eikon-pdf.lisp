@@ -1,4 +1,4 @@
-;;; 审计：BK1 P4 的 LaTeX → PDF 导出（需要 pdflatex）。
+;;; 审计：BK1 P4 / XR1 X5 的 LaTeX → PDF 导出（需要 XeLaTeX + ctex）。
 ;;;
 ;;;   sbcl --non-interactive --load check-eikon-pdf.lisp
 (cl:in-package #:cl-user)
@@ -29,7 +29,18 @@
                         :heading (list (eikonal.editor.api:make-text-run "Section"))
                         :attributes '(:heading-level 2))
                        (eikonal.editor.api:make-block
-                        :paragraph (list (eikonal.editor.api:make-text-run "more body"))))
+                        :paragraph (list (eikonal.editor.api:make-text-run "more body")))
+                       ;; XR1 X5 end-to-end: a display formula + a CJK reference
+                       ;; (式 (1)) must compile, not just appear in the .tex.
+                       (eikonal.editor.api:make-inline-object
+                        (eikonal.math:make-math-formula
+                         (eikonal.math:seq (eikonal.math:var "a") #\= 1)
+                         :label "eq/one"))
+                       (eikonal.editor.api:make-block
+                        :paragraph
+                        (list (eikonal.editor.api:make-text-run "See ")
+                              (eikonal.editor.api:make-inline-object
+                               (eikonal.eikon:reference "eq/one")))))
           :fields '(("eikonal-title" . "PDF Probe")
                     ("eikonal-author" . "Audit"))
           :style (eikonal.eikon:find-eikon-style "book")

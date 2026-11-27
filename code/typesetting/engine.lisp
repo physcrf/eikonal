@@ -53,6 +53,16 @@ blocks with a :caption attribute.")
     (declare (ignore object))
     nil))
 
+(defgeneric typeset-numbered-equation-p (object)
+  (:documentation
+   "对象是否作为 display 公式参与公式编号（XR1 X1）。
+
+   与 TYPESET-DISPLAY-OBJECT-P 分开：图/表也独占一行，但不消耗公式号。
+   默认 NIL；eikonal.math:formula 覆盖为真。")
+  (:method (object)
+    (declare (ignore object))
+    nil))
+
 (defmethod typeset-node ((node doc:inline-object) context)
   (declare (ignore node context))
   (error "typeset-node 没有为这个行内对象提供盒。"))

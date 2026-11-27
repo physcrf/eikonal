@@ -28,12 +28,14 @@ HEADINGS / EQUATIONS 的 key 是编号生效的节点（heading block / display 
     (if (and (integerp raw) (<= 1 raw 6)) raw 1)))
 
 (defun %numbering-from-nodes (nodes &key (sections t) (equations t))
-  "Compute a DOCUMENT-NUMBERING over top-level NODES.
+  "Compute a DOCUMENT-NUMBERING over NODES, descending into loaded includes.
 
-Only top-level headings and top-level display formulas are numbered, matching
-the layout rules: a formula nested in a block keeps its block position and is
-not counted.  SECTION numbering uses the legacy plain counters (\"1\", \"1.1\");
-the style layer only decides how to decorate them."
+Only headings and display equations are numbered, and only at document level:
+a formula nested in a normal block keeps its block position and is not counted.
+An :INCLUDE block is structural, though: its children are the included page's
+top-level nodes, so they are walked in document order exactly as if they were
+spliced in.  That is what makes TOC / layout / reference numbers agree for
+multi-chapter books (XR1 X1)."
   (let ((headings (make-hash-table :test #'eq))
         (levels (make-hash-table :test #'eq))
         (heading-order '())
@@ -41,27 +43,35 @@ the style layer only decides how to decorate them."
         (equation-order '())
         (counters (make-array 6 :initial-element 0))
         (equation-counter 0))
-    (loop for node across (coerce nodes 'vector)
-          do (cond
-               ((and sections
-                     (eq (doc:node-kind node) :block)
-                     (eq (doc:node-block-kind node) :heading))
-                (let ((level (%heading-level node)))
-                  (incf (aref counters (1- level)))
-                  (loop for index from level below 6
-                        do (setf (aref counters index) 0))
-                  (let ((number (format nil "~{~d~^.~}"
-                                        (loop for index below level
-                                              collect (max 1 (aref counters index))))))
-                    (setf (gethash node headings) number
-                          (gethash node levels) level)
-                    (push (cons node number) heading-order))))
-               ((and equations
-                     (eq (doc:node-kind node) :inline-object)
-                     (typeset-display-object-p (doc:node-object node)))
-                (let ((number (princ-to-string (incf equation-counter))))
-                  (setf (gethash node equation-table) number)
-                  (push (cons node number) equation-order)))))
+    (labels ((visit (node)
+               (cond
+                 ((and sections
+                       (eq (doc:node-kind node) :block)
+                       (eq (doc:node-block-kind node) :heading))
+                  (let ((level (%heading-level node)))
+                    (incf (aref counters (1- level)))
+                    (loop for index from level below 6
+                          do (setf (aref counters index) 0))
+                    (let ((number (format nil "~{~d~^.~}"
+                                          (loop for index below level
+                                                collect (max 1 (aref counters index))))))
+                      (setf (gethash node headings) number
+                            (gethash node levels) level)
+                      (push (cons node number) heading-order))))
+                 ((and equations
+                       (eq (doc:node-kind node) :inline-object)
+                       (typeset-numbered-equation-p (doc:node-object node)))
+                  (let ((number (princ-to-string (incf equation-counter))))
+                    (setf (gethash node equation-table) number)
+                    (push (cons node number) equation-order)))
+                 ((and (eq (doc:node-kind node) :block)
+                       (eq (doc:node-block-kind node) :include))
+                  ;; Loaded include children are the chapter's top level.
+                  (walk (doc:node-children node)))))
+             (walk (nodes)
+               (loop for node across (coerce nodes 'vector)
+                     do (visit node))))
+      (walk nodes))
     (%make-document-numbering
      :headings headings
      :heading-levels levels

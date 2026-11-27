@@ -30,7 +30,11 @@
          (document
            (eikonal.eikon:make-eikon-document
             :nodes (list (eikonal.editor.api:make-inline-object
-                          (eikonal.ebib.page:make-citation :keys (list key))))
+                          (eikonal.ebib.page:make-citation :keys (list key)))
+                         (eikonal.editor.api:make-block :bibliography '())
+                         (eikonal.editor.api:make-inline-object
+                          (eikonal.eikon:reference
+                           (format nil "cite/~a" key))))
             :path path
             :fields (list (cons "eikonal-bibliography" (file-namestring bib))
                           (cons "eikonal-style" "generic")))))
@@ -58,6 +62,25 @@
               (string= "Knuth 1984"
                        (eikonal.eikon:eikon-citation-label
                         "knuth1984" database))))
+  (let* ((index (eikonal.eikon:eikon-document-reference-index document))
+         (bib (find :bibliography
+                    (coerce (eikonal.document:document-nodes document) 'list)
+                    :key (lambda (node)
+                           (and (typep node 'eikonal.document:block)
+                                (eikonal.document:node-block-kind node)))))
+         (ref (find-if (lambda (object)
+                         (typep object 'eikonal.eikon:document-reference))
+                       (eikonal.document:document-objects document))))
+    (check "打开页面后索引不再 :no-database"
+           (null (eikonal.eikon:document-reference-index-unresolved index))
+           (format nil "~s" (eikonal.eikon:document-reference-index-unresolved index)))
+    (check "书目块用书级数据库取到标题"
+           (search "The TeXbook" (eikonal.document:node-plain-text bib))
+           (format nil "~s" (eikonal.document:node-plain-text bib)))
+    (check "cite/<key> 引用显示 author-year"
+           (equal (eikonal.eikon:document-reference-display-text
+                   ref :document document)
+                  "Knuth 1984")))
   ;; 再开一本不同 .bib 的书：第一本的数据库/解析不受影响。
   (let* ((second (eikonal.eikon:eikon-document-load *book2*))
          (second-summary (eikonal.eikon:eikon-document-citation-summary second))

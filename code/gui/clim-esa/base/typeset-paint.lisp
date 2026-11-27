@@ -95,8 +95,8 @@ X 是从对象左缘起、Y 是从对象顶部起（与 `INLINE-OBJECT-CLICK` �
          ;; 落到 CLIM 度量那条（提供者默认 NIL）。
          (own-box (inline-object-typeset-box
                    object :stream stream :width width
-                   :document (eikonal.typesetting::typeset-context-document context)
-                   :numbering (eikonal.typesetting::typeset-context-numbering context)
+                   :document (eikonal.typesetting:typeset-context-document context)
+                   :numbering (eikonal.typesetting:typeset-context-numbering context)
                    :metrics metrics))
          (pieces (inline-object-break-pieces object :stream stream :width width)))
     (if pieces

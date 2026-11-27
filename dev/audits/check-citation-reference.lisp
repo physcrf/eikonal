@@ -87,6 +87,17 @@
                            *numeric-document* 1))
                          *numeric-document*)
                 "[1, 2]"))
+  (check "numeric 正文显示为 [1, 2]，不套圆括号"
+         (let* ((object (eikonal.document:node-object
+                         (eikonal.document:document-node-at
+                          *numeric-document* 1))))
+           (eikonal.editor.api:inline-object-typeset-box
+            object :document *numeric-document* :stream nil :metrics nil)
+           (equal (eikonal.ebib.page:citation-display-text object) "[1, 2]"))
+         (format nil "~s" (eikonal.ebib.page:citation-display-text
+                           (eikonal.document:node-object
+                            (eikonal.document:document-node-at
+                             *numeric-document* 1)))))
   (check "numeric 参考文献行使用号"
          (let ((lines (eikonal.eikon:eikon-bibliography-lines
                        *numeric-document*)))
@@ -144,7 +155,16 @@
          (let ((text (eikonal.eikon:document-reference-display-text
                       (eikonal.eikon:reference "cite/no-such-key")
                       :document document)))
-           (search "文献" text))))
+           (search "[no-such-key?]" text))
+         (format nil "~s" (eikonal.eikon:document-reference-display-text
+                           (eikonal.eikon:reference "cite/no-such-key")
+                           :document document)))
+  (check "缺 key 不分配 numeric 号"
+         (let ((entry (eikonal.eikon:document-citation-record
+                       index "no-such-key")))
+           (null (getf entry :number)))
+         (format nil "~s" (eikonal.eikon:document-citation-record
+                           index "no-such-key"))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 4. :bibliography 生成块
