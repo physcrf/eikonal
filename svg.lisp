@@ -645,7 +645,8 @@ text style，A4 导出用文档基准。TEXT-AS-PATHS 为 NIL 时普通文字写
          (font-device (ignore-errors
                         (eikonal.clim.raster-image:make-raster-device
                          :width 32 :height 32 :scale 1)))
-         (*svg-font-port* (and font-device (clim:port (clim:device-medium font-device))))
+         (*svg-font-port* (and font-device
+                               (clim:port (clim:device-medium font-device))))
          (canvas (make-svg-canvas :width (page-width page)
                                   :height (page-height page)
                                   :out (make-string-output-stream)
@@ -653,21 +654,24 @@ text style，A4 导出用文档基准。TEXT-AS-PATHS 为 NIL 时普通文字写
          (painter (make-instance 'svg-painter :canvas canvas))
          (x (page-content-x page))
          (y (- (page-content-y page) (page-y0 page))))
-    (svg-write canvas "<?xml version=\"1.0\" encoding=\"UTF-8\"?>~%")
-    (svg-write canvas "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"~apt\" height=\"~apt\" viewBox=\"0 0 ~a ~a\">~%"
-               (svg-number (page-width page)) (svg-number (page-height page))
-               (svg-number (page-width page)) (svg-number (page-height page)))
-    (unless (eq background :transparent)
-      (svg-rect canvas 0 0 (page-width page) (page-height page)
-                :fill (css-color (background-ink background))))
-    (tsclim:paint-typeset-layout (page-layout page) nil
-                                 :painter painter
-                                 :x x :y y
-                                 :clip-y0 (page-y0 page)
-                                 :clip-y1 (page-y1 page))
-    (svg-write canvas "</svg>~%")
-    (multiple-value-prog1 (get-output-stream-string (svg-canvas-out canvas))
-      (when font-device (ignore-errors (clim:device-end font-device))))))
+    (unwind-protect
+         (progn
+           (svg-write canvas "<?xml version=\"1.0\" encoding=\"UTF-8\"?>~%")
+           (svg-write canvas "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"~apt\" height=\"~apt\" viewBox=\"0 0 ~a ~a\">~%"
+                      (svg-number (page-width page)) (svg-number (page-height page))
+                      (svg-number (page-width page)) (svg-number (page-height page)))
+           (unless (eq background :transparent)
+             (svg-rect canvas 0 0 (page-width page) (page-height page)
+                       :fill (css-color (background-ink background))))
+           (tsclim:paint-typeset-layout (page-layout page) nil
+                                        :painter painter
+                                        :x x :y y
+                                        :clip-y0 (page-y0 page)
+                                        :clip-y1 (page-y1 page))
+           (svg-write canvas "</svg>~%")
+           (get-output-stream-string (svg-canvas-out canvas)))
+      (when font-device
+        (ignore-errors (clim:device-end font-device))))))
 
 (defun render-page-svg (page pathname &key (background :white) base-text-style
                                           (text-as-paths t))
