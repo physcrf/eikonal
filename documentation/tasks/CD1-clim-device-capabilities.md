@@ -1,6 +1,6 @@
 # CD1 · CLIM 设备能力一次补齐
 
-> 状态：**design**（2026-11-27 规划；用户确认不移植上游、一次补齐，未开工）。
+> 状态：**in-progress**（2026-11-27 开工；WP8 已清、能力基线已测，见 §11）。
 > 目标：在 `eikonal.clim` 内一次补齐 2D **设备**能力（文字仿射变换、线型、变换/裁剪、
 > 离屏光栅设备、字体回退、设备接口、能力测试），让屏幕与导出层共用同一套设备语义。
 > 非目标：不写 PNG/JPEG/WebP **编码**，不写 SVG/PDF medium，不做分页/纸张/页边距，
@@ -115,3 +115,32 @@ CLIM 只负责“把字形/路径按给定矩阵画到设备上”；这次一�
 ## 10. 结果
 
 （完成后填写：改动文件、跑过的命令、数字、遗留。）
+
+## 11. 进度（2026-11-27）
+
+### 11.1 已完成
+
+- **WP8（已知红）**：`TEXT-SELECTION.SMOKE` 与 `OUTPUT-DESTINATION.SMOKE` 修掉。
+  `basic-sheet` 没有 input mixin，selection 的终态事件现在被忽略而不是
+  `NO-APPLICABLE-METHOD`；selection 的格式协商改成「转换器返回实际格式 + T 是
+  any 通配」，`released-selection` 传 NIL 时释放当前 box 的内容（旧 API 语义）。
+  raster-image 的测试系统补上 `eikonal.clim.bitmaps`（只测试用，后端不引入编码器）。
+  `eikonal.clim/test` 2101 项 0 失败；`eikonal.clim.raster-image/test` 15 项 0 失败。
+- **能力基线**：离屏 raster 上的 dash/cap/join、嵌套裁剪、变换 region、1×/2×
+  渲染、文字旋转/缩放（`:transform-glyphs t`）都已验证可用；矩阵与缺口写在
+  `../eikonal.clim/documentation/clim-capabilities.md`。
+
+### 11.2 已定位的缺口
+
+- **WP1 剪切**：medium 矩阵在 `transform-coordinates-mixin` 的
+  `medium-draw-text* :around` 里被重置为 identity，`text-transformation` 看不到
+  原矩阵，所以剪切从不作用于字形；图片 pattern 的 raster brush 也只近似
+  平移/缩放。
+- **WP4**：缺 `:background`/alpha、可跨调用保留的设备工厂、1×/2× 像素对比测试。
+- **WP6**：`silex/drawing/device.lisp` 还没有。
+- **WP5**：FreeType 主字体只有一条 zpb-ttf 回退，没有脚本链。
+
+### 11.3 下一步
+
+按 WP1 → WP6 → WP4 → WP5 → WP2/WP3 收口；WP2 的 dash/cap/join 实现已存在，
+补 golden 即可；WP7 的能力矩阵随每个 WP 更新。
