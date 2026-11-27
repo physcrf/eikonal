@@ -86,10 +86,10 @@
 
 ### 当前任务
 
-**HX1 design（2026-11-27）**：把 `eikonal.link` 正名为 `eikonal.hyperlink` 并
-并入 core 的构建/所有权；`document-reference` 正名为 `cross-reference`。保留
-`.eikon` v1 旧构造器/写名与旧类 `typep` 兼容，先做 core-shipped 可选系统，再决定
-是否下沉到 editor 默认加载。范围、分片与待定问题见
+**HX1 design（2026-11-27）**：把 `eikonal.link` 硬改名为 `eikonal.hyperlink`
+并作为 core 默认加载组件（不再是独立安装包）；`document-reference` 及整条
+`reference-*` API 硬改名为 `cross-reference`。不保留旧包名/旧类/旧构造器/旧命令，
+`.eikon` 升 v2、旧 v1 页面明确报错。范围与分片见
 [tasks/HX1-hyperlink-and-cross-reference.md](tasks/HX1-hyperlink-and-cross-reference.md)。
 
 **MC2 已归档**（2026-11-26）：数学格模型收口完成 —— 命名算符
