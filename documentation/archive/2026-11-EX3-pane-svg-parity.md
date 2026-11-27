@@ -1,6 +1,6 @@
 # EX3 · 窗格 SVG 逐像素收口（公式字距 / CFF 轮廓 / 资源审计）
 
-> 状态：**design**（2026-11-27 规划；接 EX2 §6.3）。
+> 状态：**completed**（2026-11-28 收口；EX2/EX3 一并归档）。
 > 目标：把 EX2 已经能跑的 `M-x export-pane-svg` 从「能出图、墨量比 0.985」
 > 推到「可逐像素比较」：公式内部字距与窗口一致、CFF 正文不再退回 `<text>`、
 > 命令可指定路径、连续导出不泄漏设备，并把比较/审计固化成脚本。
@@ -103,7 +103,7 @@ EX3 解决「够不够准」：同一份 layout 画出的每个字形、每个�
 | `code/gui/clim-esa/document-export-commands.lisp` | `C-u`/错误消息 |
 | `dev/audits/check-export-pane-svg.lisp` | 新建审计 |
 | `dev/tools/compare-pane-svg.py` | 新建比较脚本 |
-| `documentation/tasks/EX3-pane-svg-parity.md` | 本文件 |
+| `documentation/tasks/2026-11-EX3-pane-svg-parity.md` | 本文件 |
 
 只 `git add` 自己改的文件；跨仓改动分开提交。
 
@@ -120,11 +120,75 @@ EX3 解决「够不够准」：同一份 layout 画出的每个字形、每个�
 - **跨机器字体**：CFF 轮廓提取后 SVG 自包含，跨机器差异只剩 hinting/AA；
   比较脚本的阈值要写成可复现数字，不要跟字体版本强绑定。
 
-## 7. 结果
+## 7. 结果（2026-11-28）
 
-（未开工。）
+### EX3.0 公式逐字定位
+
+- `formula-draw.lisp` 的 `draw-char` 本来就是**一次 `draw-text*` 一个字**（位置来自
+  TeX 盒的 x/y），SVG 由 `svg-emit-text-record` 按 record 的 origin 画
+  `<g transform=…><path>`，没有多字符 advance 展开。
+- 审计覆盖三个固定公式（`x^2`、`∫_0^1`、`a/b`）：都是逐字 `<g>` + `<path>`，
+  无 `<text>` 回退、无 `inline object failed` 注释。
+- 未改公式外观/盒模型；公式与窗口的整页 bbox 由 §7.4 的真实窗格比较兜底。
+
+### EX3.1 FreeType 轮廓
+
+- `eikonal.clim/extensions/fonts/freetype-font.lisp`：
+  - 补 `FT_Outline` / `FT_Outline_Funcs` 结构与 `FT_Outline_Decompose` 绑定；
+  - 回调收集 move/line/quad/cubic，输出统一的
+    `(:move x y) / (:line …) / (:quad …) / (:cubic …) / (:close)`，坐标是页面像素、
+    y 向上；`(:close)` 在 move 前补上一个轮廓；
+  - `font-glyph-outline` 的 freetype 方法加锁、`FT_Load_Glyph` 默认 flags；
+    `advance` 取 `hori-advance/64` 并按 `size/round(size)` 缩放。
+- `clim-native-ttf.lisp` 加泛型与 zpb 方法（`do-contours`/`do-contour-segments`），
+  `truetype-package.lisp` 导出 `font-glyph-outline`。
+- `eikonal.export/svg.lisp`：`svg-text-style-mapping` 在 CFF 无 zpb loader 时保留
+  freetype 字体本身；`svg-resolved-font` 区分 zpb/FT；新增
+  `svg-outline-path-data` / `svg-freetype-glyph-run`；空 path 不写，空格不再退回
+  `<text>`。
+- 数字：Noto CJK CFF 的 `中/文/字/α/β/∞` 轮廓 bbox 与 FreeType 光栅 bbox 差
+  ≤0.92px（`check` 全绿）；CJK 样例 0 `<text>`、7 条 path、0 条空 path。
+  TTF（zpb）方法同时保留。
+
+### EX3.2 命令与资源
+
+- `export-pane-svg-file` 加 `:pathname`（确保父目录、拒绝目录）；
+  `export-pane-svg` 读 `*current-numeric-argument*`，`C-u` 时用 `accept` 读路径，
+  默认名仍不覆盖。框架侧在 `command-processing.lisp` 把前缀动态绑定给命令执行器。
+- 资源：`svg-for-page` 字体设备与 `call-with-inline-object-device` 都在
+  `unwind-protect` 内；`raster-device` 新增 `*raster-device-live-counter*`，
+  `device-end` 首次收尾时递减。连续 20 次 `svg-for-page` / 导出后活跃设备为 0。
+- 真实窗口显式路径写出 `custom-pane.svg`（1120×846）。
+
+### EX3.3 比较脚本
+
+- `dev/tools/compare-pane-svg.py`：`--snap/--png/--auto-snap`、`--crop`、
+  `--scale`、`--search`、`--out`、`--json`；`rsvg-convert` 回栅格后算
+  mean / ink ratio / 最佳位移。缺截图或 rsvg 时退出码 2 明确跳过。
+- 自检：SVG 与自身栅格 `mean=0.0 ink_ratio=1.0 best_shift=(0,0)`。
+- 真实窗格（sample.eikon，1120×846）：`--scale 0.75`（96dpi→72pt 1:1）后
+  `mean=0.1441 ink_ratio=0.9706 best_shift=(0,0)`，达到 EX2 §3.4。
+
+### EX3.4 审计
+
+- `dev/audits/check-export-pane-svg.lisp` 31 项：命令/元数据、页面几何
+  （宽高/margins/y0/y1/viewBox）、无 style 公式号、三个公式逐字 `<g>`、
+  CFF 轮廓、20 次导出活跃设备 0；真实窗格显式 `@@@ 跳过`。
+- `dev/check-all.sh` 把 `export-pane-svg` 放进手动审计名单：`--only` 点名才跑，
+  默认 `--list` 仍是 8 条。`./dev/check-all.sh --only 'export-pane-svg'` 1/1
+  `CHECK-ALL-OK`（5.7s）。
+
+### EX3.5 收口
+
+- `eikonal.export/README` 的 SVG 边界、EX2 §6.4、本文件与 `dev/audits/README`
+  已同步；EX2/EX3 归档。
+- 未做：`<text>` 可选性仍保留（`*svg-text-as-paths*`），公式内部极端的
+  kerning/ligature 没有逐字拆；跨机器阈值按 `ink_ratio 0.95–1.05` 与
+  `best_shift=(0,0)` 固定，不绑定字体版本。
 
 ## 8. 进度
 
 - 2026-11-27：EX3 立项；接 EX2 §6.3 的公式字距、CFF 轮廓、C-u、资源审计与
   比较脚本。
+- 2026-11-28：EX3.0–EX3.5 落地；eikonal.export 76/76、audit 31/31、
+  `--only` 1/1，真实窗格比较 mean 0.1441 / ink 0.9706 / shift (0,0)。

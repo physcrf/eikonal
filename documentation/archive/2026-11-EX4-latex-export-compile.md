@@ -1,6 +1,6 @@
 # EX4 · LaTeX 导出可编译回归（标题层级 / 前导引擎 / Unicode 数学 / 引用通道）
 
-> 状态：**in-progress**（2026-11-27 立项；EX4.0 已提交 `a8e0e37`，其余未开工）。
+> 状态：**completed**（2026-11-28 收口；EX4.0 `a8e0e37` + EX4.1–EX4.6 已落地）。
 > 目标：让 `eikon-export-latex` 的产物**开箱可编译**——标题层级正确、前导按引擎
 > 分叉、数学字母在 pdflatex 下也能编、引用有 `\cite` 通道，并用一条
 > export→pdflatex 的审计把这条链固定住。
@@ -105,7 +105,7 @@ XR1 的选择（字面号 + `\hyperlink`）对「单文件、不跑 bibtex」是
 | `eikonal.eikon/tests/` | 导出快照（层级/前导/引用）回归 |
 | `eikonal.math/tests/`（latex 导出） | ASCII 通道单测 |
 | `dev/audits/check-eikon-latex-compile.lisp` | 新建审计（pdflatex 缺失时显式跳过） |
-| `documentation/tasks/EX4-latex-export-compile.md` | 本文件 |
+| `documentation/tasks/2026-11-EX4-latex-export-compile.md` | 本文件 |
 | `paper13/draft/quapi/export-pdflatex.py` | 临时脚本，EX4.2 落地后删除 |
 
 只 `git add` 自己改的文件；跨仓改动分开提交。

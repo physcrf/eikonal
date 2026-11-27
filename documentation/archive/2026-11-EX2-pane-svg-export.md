@@ -1,6 +1,6 @@
 # EX2 · 窗格视图 SVG 导出（所见即所得）
 
-> 状态：**in-progress**（2026-11-27 最小命令已落地；结果与遗留见 §6）。
+> 状态：**completed**（2026-11-27 最小命令落地；2026-11-28 EX3 收口后归档）。
 > 目标：给编辑器加一条命令，把**编辑面板当前显示的那一份 layout** 原样写成 SVG
 > ——尺寸等于窗格可视区、断行与位置来自窗格自己缓存的 layout，用于与窗口逐像素
 > 对比（prime 形态、公式位置、字重）。
@@ -108,7 +108,7 @@ EX1 的 SVG 导出是「document 按 A4 重新排版后出图」；本任务要�
 | `code/gui/clim-esa/document-export-commands.lisp` | 新建：命令 + layout/几何换算 |
 | `code/gui/clim-esa/eikonal.editor.asd` | 加组件（**不加** `eikonal.export` 依赖） |
 | `dev/audits/check-export-pane-svg.lisp` | 待建：§3.2/§3.3 的可自动化部分 |
-| `documentation/tasks/EX2-pane-svg-export.md` | 本文件 |
+| `documentation/tasks/2026-11-EX2-pane-svg-export.md` | 本文件 |
 | 另仓 | `eikonal.export` `b61bb65`、`eikonal.clim` `ebe5dc5`（命令能用的前提） |
 
 只 `git add` 这四个文件。
@@ -156,5 +156,25 @@ EX1 的 SVG 导出是「document 按 A4 重新排版后出图」；本任务要�
 - CFF 正文仍是 `<text>`（Noto Sans Mono CJK SC 等），不是轮廓；如需完全矢量，
   要给 FreeType 加 outline 提取。
 
-上述五条已排进 [EX3-pane-svg-parity.md](EX3-pane-svg-parity.md)（EX3.0–EX3.4），
+上述五条已排进 [2026-11-EX3-pane-svg-parity.md](2026-11-EX3-pane-svg-parity.md)（EX3.0–EX3.4），
 EX2 保持 in-progress 直到 EX3 的公式 bbox / CFF 轮廓 / 资源审计达标。
+
+### 6.4 EX3 收口（2026-11-28）
+
+EX3 完成后 EX2 的五条遗留全部有交代：
+
+- `C-u`：`export-pane-svg-file` 加 `:pathname`；命令读
+  `eikonal.esclados.command-processor:*current-numeric-argument*`，前缀存在时用
+  `accept` 读路径，默认名仍不覆盖。显式路径在真实窗口验证（写出
+  `custom-pane.svg`，1120×846）。
+- 20 次连续导出：`*raster-device-live-counter*` 每次回 0；导出测试里固化为
+  76 项中的 2 项，审计里再跑 20 次。
+- `check-export-pane-svg`：31 项，`--only` 1/1 绿；不进日常 8 条。
+- 公式字距：`formula-draw` 本来就是一次 `draw-text*` 一个字；SVG 走
+  `draw-text` record 的 origin，三个固定公式（上下标/积分/分式）都是逐字
+  `<g>` + `<path>`，无 `<text>`、无失败注释。
+- CFF 正文：`font-glyph-outline`（freetype + zpb 两方法）落地；Noto CJK 正文
+  现在全部 `<path>`，CJK 样例 0 个 `<text>`、7 条 path、无空 path。
+- 真实窗格（2026-11-28，sample.eikon 1120×846）：`compare-pane-svg.py`
+  `mean=0.1441 ink_ratio=0.9706 best_shift=(0,0)`（`--scale 0.75` 后 1:1），
+  满足 §3.4 的 0.95–1.05/(0,0)。

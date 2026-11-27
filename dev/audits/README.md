@@ -90,6 +90,25 @@ sbcl --non-interactive --load dev/audits/check-chat-focus-keys.lisp
 sbcl --non-interactive --load dev/audits/check-eval-auto-approval.lisp
 ```
 
+- `check-export-pane-svg`（EX2/EX3）：`export-pane-svg` 命令/元数据、页面几何
+  （宽高/margins/y0/y1/viewBox）、无 style 公式号不崩、三个固定公式逐字 `<g>` +
+  `<path>`（无 `<text>` 回退）、CFF 轮廓（Noto CJK）与连续 20 次导出的活跃
+  raster 设备归零。真实窗格在 headless 进程里显式 `@@@ 跳过`。手动跑：
+
+```sh
+sbcl --non-interactive --load dev/audits/check-export-pane-svg.lisp
+./dev/check-all.sh --only 'export-pane-svg'
+```
+
+- `check-approval-choice`（AQ1）：选择框状态机（有选项才摆、上下移、多选打勾）、
+  等待审批的状态文案，以及面板抛错时 `com-answer-user-question` 必须把这一问标为
+  取消并清空 frame 队列。真实窗口的「1 帧内可见」仍需现场验收。手动跑：
+
+```sh
+sbcl --non-interactive --load dev/audits/check-approval-choice.lisp
+./dev/check-all.sh --only 'approval-choice'
+```
+
 - `check-eikon-latex-compile`（EX4）：仓库内最小样例（6/24 两级标题、希腊/关系符、
   引用）导出 `:pdflatex`/`:cite`，两遍 `pdflatex` 断言 0 error、页数、层级计数、
   非 ASCII 只剩正文标点、`:cite` 与 `thebibliography` 一致；`:xelatex` 默认路径与

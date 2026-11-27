@@ -86,31 +86,16 @@
 
 ### 当前任务
 
-**EX2 进行中（in-progress，最小命令已落地）**：编辑器新增 `M-x export-pane-svg`，
-把窗格当前显示的那份 layout 原样导出成 SVG。EX1 的 SVG 导出是「document 按 A4 重排后出图」，断行与窗格不同源，
-不能用来跟窗口逐像素比对（prime 形态正是这样漏掉的）。EX2 取
-`document-surface-layout`（窗格自己缓存的 layout）与窗格尺寸，直接走同一个 SVG
-后端；`eikonal.export` 懒加载，不进 `eikonal.editor` 的 `:depends-on`。出口判据与
-文件所有权见 [tasks/EX2-pane-svg-export.md](tasks/EX2-pane-svg-export.md)。
+当前没有 in-progress / design 窗口。2026-11-28 归档的一批：
 
-**AQ1 规划中（design，2026-11-27）**：审批/提问请求到达时，对话里只有卡片、
-选择框没有弹出来（`pending-question-choice = NIL`、overlay 空），会话 `:running` +
-`awaiting-user-p = T` 一直等到超时，看起来像“思考卡死”。任务要求选择框 1 帧内可见、
-键盘可操作，五条收尾路径都清 pending，答不了就立即拒绝，不自动批准写操作。现场、
-工作包与验收见 [tasks/AQ1-approval-choice-popup.md](tasks/AQ1-approval-choice-popup.md)。
-
-**EX3 规划中（design，2026-11-27）**：接 EX2 §6.3，把窗格 SVG 从「能出图、
-墨量比 0.985」推到「可逐像素比较」：公式内部字距、CFF 正文的 FreeType 轮廓、
-`C-u` 路径、20 次导出资源审计、`check-export-pane-svg` 与
-`compare-pane-svg.py` 固定比较。范围、工作包与验收见
-[tasks/EX3-pane-svg-parity.md](tasks/EX3-pane-svg-parity.md)。
-
-**EX4 进行中（in-progress，2026-11-27）**：LaTeX 导出的可编译回归。在 quapi 上第一次
-走 pdflatex 暴露三层缺件：标题层级只读 `:heading-level`（实际写 `:level`）、
-前导只面向 XeLaTeX、`formula->latex` 输出 Unicode 希腊字母。EX4.0（层级，两种键
-都认）已提交 `a8e0e37`；随后补 `:engine` 前导分叉、数学符号 ASCII 通道、`:cite` 引用
-通道，并用 `check-eikon-latex-compile` 把「导出→两遍 pdflatex→0 error」固定住。
-工作包与验收见 [tasks/EX4-latex-export-compile.md](tasks/EX4-latex-export-compile.md)。
+- **AQ1 审批/提问选择框**（[archive/2026-11-AQ1-approval-choice.md](archive/2026-11-AQ1-approval-choice.md)）：
+  先立 choice/overlay 再画可能失败的卡片；命令错误/取消/abort 都清 pending。
+- **EX2/EX3 窗格 SVG**（[archive/2026-11-EX2-pane-svg-export.md](archive/2026-11-EX2-pane-svg-export.md)、
+  [archive/2026-11-EX3-pane-svg-parity.md](archive/2026-11-EX3-pane-svg-parity.md)）：
+  `M-x export-pane-svg`、`C-u` 路径、CFF 轮廓、公式逐字、资源审计与
+  `compare-pane-svg.py`。
+- **EX4 LaTeX 可编译**（[archive/2026-11-EX4-latex-export-compile.md](archive/2026-11-EX4-latex-export-compile.md)）：
+  `:engine` 分叉、ASCII 数学、`:cite`、`check-eikon-latex-compile`。
 
 **EX1 已完成（2026-11-27）**：`eikonal.export` 输出层（PNG / SVG / LaTeX）落地。
 EX1.1 把 metrics/painter/行内对象/块框下沉到 `eikonal.typesetting.clim`，GUI 与

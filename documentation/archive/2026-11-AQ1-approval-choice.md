@@ -1,6 +1,6 @@
 # AQ1 · 审批/提问选择框不弹出（回合假死）
 
-> 状态：**design**（2026-11-27 立项；未开工）。
+> 状态：**completed**（2026-11-28 落地；现场验证与遗留见 §8）。
 > 目标：任何 `approval` / `user-question` 请求到达时，**选择框必须出现在用户眼前并且
 > 能用键盘操作**；界面答不了就明确拒绝，绝不让回合停在「pending 但没人能答」的状态。
 > 非目标：不改审批策略（哪些命令需要批准）、不自动允许任何写操作、不重写问题协议。
@@ -129,12 +129,59 @@ promote 出来的下一问也会重新立 choice/overlay，不能只清上一问
 - **多问排队**：上一问的 `choice` 清掉后，promote 的下一问必须重新建 choice；
   不能复用上一问的对象。
 
-## 8. 结果
+## 8. 结果（2026-11-28）
 
-（未开工。）
+### 8.1 代码
+
+- `chat/questions-ask.lisp`
+  - `read-question-choice` 加 `:before-read`：先建 `question-choice`、登记
+    `pending-question-choice`、`open-overlay :question`，再调回调/`refresh-chat-transcript
+    :follow t`；任何一步失败由 `unwind-protect` 清 choice/关 overlay。
+  - `answer-request-in-panel`：有选项时卡片在 choice 立起来**之后**才追加；没选项
+    （迷你缓冲路径）才在读之前追加。卡片追加失败不再留下「pending 有、choice 无」。
+  - `com-answer-user-question`：`unwind-protect` + `handler-case` 包住
+    `answer-request-in-panel`；面板报错时置 `cancelled-p = T` 并
+    `%advance-question-queue`，错误文本进迷你缓冲；取消/错误都走同一收尾。
+- `chat/chat-status.lisp`：`:running` + `chat-session-awaiting-user-p` 时状态行写
+  「等待你审批/回答，用时 …」，不再写「深度求索中」。
+- `esclados/command-processing/command-processing.lisp`：
+  `*current-numeric-argument*` 在执行命令时动态绑定（EX3.2 的 `C-u` 路径也用它）。
+
+### 8.2 现场（2026-11-28，chat + document 窗口）
+
+用无副作用的假 `approval` 请求（`allow/deny` 两个选项），不执行任何真实命令：
+
+1. 在 frame 上挂 `pending-question`，排队 `com-answer-user-question`。
+2. 截图（PNG 1120×910）：对话区出现「提问」卡片 + 选项
+   `▸ 1. 允许一次 / 2. 拒绝 / 自己写…` + 用法提示；迷你缓冲写
+   `[1/1] 当前：允许一次`；`pending-question-choice` 非 NIL、overlay 栈含
+   `:question`。即 §2.1/2.2 的「框 1 帧内可见」。
+3. 把 `pending-question-aborted-p` 置 T 后：约 0.2s 内 frame 的
+   `user-question` 变 NIL、`frame-chat-overlays` 变 NIL；选择框从下一帧消失。
+   即 §2.4 的 abort 收尾。
+
+### 8.3 审计与测试
+
+- 新建 `dev/audits/check-approval-choice.lisp` 13 项：选择框状态机（有/无选项、
+  上下移、多选打勾、单选交高亮）、等待审批文案（等待时不再「深度求索中」、
+  答完恢复）、面板报错时必须置取消并清 frame 队列。
+- `./dev/check-all.sh --only 'approval-choice'` 1/1 `CHECK-ALL-OK`（4.7s），
+  不占日常 8 条。
+
+### 8.4 未验证 / 遗留
+
+- **真实按键注入**：环境没有 xdotool/scrot，方向键/回车/Esc/`C-c C-c` 没有在活窗口
+  里逐键注入；状态机与命令收尾由审计覆盖，`read-question-choice` 的键位分支未改。
+- **真实 destructive 审批**：只用了假 `approval`，没有自动批准 `revert-buffer` 这类
+  命令（按 §7 要求）。
+- 多会话排队、窗口关闭两条路径仍按现有 `%advance-question-queue`/frame-state
+  逻辑，未单独做活窗口回放；多选/无选项由状态机审计覆盖。
+- 卡片里假请求的 `title/detail` 是 NIL（现场截图显示 `NIL`）；真实后端请求会填。
 
 ## 9. 进度
 
 - 2026-11-27：立项。现场：quapi 审批请求 `editor-call-command`/`revert-buffer`，
   `pending-question-choice = NIL`、overlay 空、会话 `:running` + `awaiting-user-p = T`
   已 921 秒；主线程正常，不是死锁。（详见 §1。）
+- 2026-11-28：AQ1.0–AQ1.6 落地；审计 13/13，活窗口假审批选择框可见、abort 收尾
+  清空 frame 队列与 overlay。

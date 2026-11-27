@@ -4,12 +4,9 @@
 > [../status.md](../status.md) §1 与 `dev/gate-report.sexp` 的输出为准；本文件只维护
 > 窗口与规则，不复制这些数字，避免两处漂移。
 > 已完成并归档：DL1 / EP1 / RP1 / LM1 / GS1 / ST1 / LV1 / CP1 / EF1 / ER1 / TD1 /
-> DI1 / PB1 / GB1 / G6 / CB1 / BK1 / EL1 / LR1 / MC2 / XR1 / HX1 / CD1 / EX1；每份的
-> 当时目标、证据与现行替代见 [../archive/README.md](../archive/README.md)。当前没有
-> 其它 in-progress 窗口；EX2（窗格视图 SVG 导出）已开窗口、最小命令已落地，
-> EX3（逐像素收口）处于 design，接 EX2 §6.3；AQ1（审批/提问选择框不弹出）已立项
-> design（2026-11-27 现场：pending 有、choice/overlay 空，回合假死）；EX4（LaTeX
-> 导出可编译回归）in-progress，EX4.0 标题层级已提交 `a8e0e37`，其余未开工。
+> DI1 / PB1 / GB1 / G6 / CB1 / BK1 / EL1 / LR1 / MC2 / XR1 / HX1 / CD1 / EX1 /
+> EX2 / EX3 / EX4 / AQ1；每份的当时目标、证据与现行替代见
+> [../archive/README.md](../archive/README.md)。当前没有 in-progress 或 design 窗口。
 > AM1 动作空间模式的跨仓文档在
 > [`eikonal.harness/docs/action-space-modes-plan.md`](../../../eikonal.harness/docs/action-space-modes-plan.md)。
 
@@ -161,20 +158,24 @@ render 11、citation reference 18、bibliography 8、export refs 11、PDF 5。�
 个人排序），缺口归 [../status.md](../status.md) §3。开新窗口时在本文件建
 `<任务号>-<短名>.md`，并回填下表；完成后移进归档。
 
-| 序号 | 窗口 | 状态 | 出口判据 | 文件所有权 |
-| :--- | :--- | :--- | :--- | :--- |
-| AQ1 | [审批/提问选择框不弹出](AQ1-approval-choice-popup.md) | design | 审批/提问到达后选择框 1 帧内可见可键盘操作；回答/取消/超时/abort/关窗都清 pending，答不了就立即拒绝；不自动批准写操作 | `questions-ask.lisp`、`questions.lisp`、`chat-status.lisp`、`overlay-layer.lisp`（按需）、`dev/audits/check-approval-choice.lisp`（新）、本任务文件 |
-| EX3 | [窗格 SVG 逐像素收口](EX3-pane-svg-parity.md) | design | 公式 bbox ≤1px、CFF 全轮廓、20 次导出无泄漏、比较脚本可复现；不改 EX1 A4 导出 | `eikonal.export/svg.lisp`、`eikonal.clim` 轮廓、`document-export-commands.lisp`、`dev/audits/check-export-pane-svg.lisp`、`dev/tools/compare-pane-svg.py` |
-| EX2 | [窗格视图 SVG 导出](EX2-pane-svg-export.md) | in-progress | `M-x export-pane-svg` 把窗格缓存的 layout 原样出图：尺寸=窗格、断行同源、与窗口墨量比 0.95–1.05 且最佳位移 (0,0)；`eikonal.export` 懒加载、不进 editor 依赖 | `document-export-commands.lisp`（新）、`eikonal.editor.asd`、本任务文件；配套 `eikonal.export` / `eikonal.clim` 修复（另仓） |
-| EX4 | [LaTeX 导出可编译回归](EX4-latex-export-compile.md) | in-progress | 导出的 `.tex` 不借外部脚本两遍 `pdflatex` 0 error（quapi 12 页）；层级 6 `\section`/24 `\subsection`；`:pdflatex` 无非 ASCII 数学、`:xelatex` 字节零回归；`:cite` 通道键序正确；`check-eikon-latex-compile` 全绿或显式跳过 | `eikonal.eikon/export-latex.lisp`、`eikonal.math/latex-export.lisp`、`eikonal.eikon/tests/`、`eikonal.math/tests/`（latex）、`dev/audits/check-eikon-latex-compile.lisp`（新）、本任务文件 |
+当前 `tasks/` 没有 in-progress / design 窗口。
+
+2026-11-28 本批归档（详见 [../archive/README.md](../archive/README.md)）：
+
+- **AQ1** 审批/提问选择框：先立 choice/overlay 再画可能失败的卡片，命令
+  `unwind-protect` 保证错误/取消都交回后端；活窗口假审批截图与 abort 收尾，
+  审计 `check-approval-choice` 13/13。
+- **EX2/EX3** 窗格 SVG：`C-u` 路径、20 次资源、`compare-pane-svg.py`
+  （sample 1120×846 mean 0.1441 / ink 0.9706 / shift (0,0)）、CFF 轮廓
+  （Noto CJK 全 `<path>`）、`check-export-pane-svg` 31/31。
+- **EX4** LaTeX 可编译：`:engine :pdflatex/:xelatex`、`:citations
+  :hyperlink/:cite`、quapi 6+24 标题、pdflatex 两遍 0 error、审计
+  `check-eikon-latex-compile` 24/24。
 
 ### 1.1 窗口规则
 
 - EF1 / ER1 / TD1 / DI1 / PB1 / GB1 / CB1 / BK1 / EL1 / LR1 / MC2 / XR1 / HX1 / EX1
-  已归档；当前 EX2（窗格视图 SVG 导出）已开窗口，最小命令已落地，结果见任务文件 §6；
-  EX3（逐像素收口）已排入 design，接 EX2 §6.3；AQ1（审批框不弹出）已立项，
-  现场与工作包见 AQ1 任务文件；EX4（LaTeX 导出可编译回归）in-progress，
-  EX4.0（标题层级）已提交 `a8e0e37`，接 EX1 的 LaTeX 薄封装。
+  / EX2 / EX3 / EX4 / AQ1 已归档；当前没有 in-progress 窗口。
   开窗口前先按任务文件的出口判据确认范围；同一时间仍只开一个改共享文件的窗口。
 - 一次只开一个改 `document-position` 的窗口（UD1 Stage 1 已归档，约束留给后续路径改动）。
 - 每个窗口只改自己拥有的文件，只 `git add` 自己改的文件，禁止 `git add -A`。

@@ -194,6 +194,21 @@ document-first 迁移的索引与压缩包仍单独保留：
 | [eikonal-review-2026-11-16-gui.md](2026-11-archive-reviews.tar.gz) | GUI 显示审查（HEAD `9b6aea5c`）：真实离屏 frame 的几何/排版问题 | 多数在门禁覆盖之外，留作现场 | [../status.md](../status.md) §3 |
 | [eikonal-review-2026-11-21.md](2026-11-archive-reviews.tar.gz) | 最近一周审查（HEAD `035625d3`，254 个提交） | 只读 | [../status.md](../status.md)、[../../CHANGELOG.md](../../CHANGELOG.md) |
 
+> **2026-11-28（AQ1 / EX2 / EX3 / EX4）**：审批/提问选择框（AQ1）修好并做活窗口
+> 假审批验证；窗格 SVG 逐像素收口（EX3）完成，`M-x export-pane-svg` 带 `C-u`
+> 路径、CFF 轮廓与 20 次资源审计，sample 窗格比较 mean 0.1441 / ink 0.9706 /
+> shift (0,0)；LaTeX 可编译回归（EX4）完成，`:engine` 分叉 + ASCII 数学 +
+> `:cite` 通道，quapi 两遍 pdflatex 0 error。四份结果见各自归档文。
+
+### 2026-11-28 本批（AQ1 / EX2 / EX3 / EX4）
+
+| 文档 | 当时是什么 | 归档原因 | 现行替代 |
+| :--- | :--- | :--- | :--- |
+| [2026-11-AQ1-approval-choice.md](2026-11-AQ1-approval-choice.md) | 审批/提问选择框不弹出：先立 choice/overlay，命令错误也按取消交回；状态文案、13 项审计、活窗口假审批截图 | 修好并验证；真实按键注入/destructive 审批未跑 | `chat/questions-ask.lisp`、`chat-status.lisp`、`dev/audits/check-approval-choice.lisp` |
+| [2026-11-EX2-pane-svg-export.md](2026-11-EX2-pane-svg-export.md) | 窗格视图 SVG 导出：`M-x export-pane-svg` 用窗格 layout/几何出图，懒加载 export | EX3 收口（C-u、CFF、公式逐字、资源、比较脚本） | `document-export-commands.lisp`、EX3 归档 |
+| [2026-11-EX3-pane-svg-parity.md](2026-11-EX3-pane-svg-parity.md) | 窗格 SVG 逐像素：FreeType/CFF 轮廓、公式逐字、20 次资源、`compare-pane-svg.py`、审计 31 项 | 出口判据满足；公式极端 kerning 留后续 | `eikonal.clim` 字体轮廓、`eikonal.export/svg.lisp`、`dev/tools/compare-pane-svg.py` |
+| [2026-11-EX4-latex-export-compile.md](2026-11-EX4-latex-export-compile.md) | LaTeX 导出可编译：`:engine :xelatex/:pdflatex`、ASCII 数学、`:cite`、空白/文献表、24 项审计 | 出口判据满足；quapi 11 页（旧 12 页是临时脚本写法） | `eikonal.eikon/export-latex.lisp`、`eikonal.math/latex-export.lisp`、`dev/audits/check-eikon-latex-compile.lisp` |
+
 ## 使用约定
 
 - 不要在归档文档里改内容；要修正事实，请改当前文档，并在提交信息里说明。
