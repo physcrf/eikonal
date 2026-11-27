@@ -6,7 +6,8 @@
 > 已完成并归档：DL1 / EP1 / RP1 / LM1 / GS1 / ST1 / LV1 / CP1 / EF1 / ER1 / TD1 /
 > DI1 / PB1 / GB1 / G6 / CB1 / BK1 / EL1 / LR1 / MC2 / XR1；每份的当时目标、证据与
 > 现行替代见 [../archive/README.md](../archive/README.md)。当前没有 in-progress 窗口；
-> 有一个 design 任务 **HX1**（hyperlink 硬改名并默认加载、cross-reference 全链改名）。
+> 有两个 design 任务：**HX1**（hyperlink 硬改名并默认加载、cross-reference 全链改名）、
+> **CD1**（CLIM 设备能力一次补齐）。
 > AM1 动作空间模式的跨仓文档在
 > [`eikonal.harness/docs/action-space-modes-plan.md`](../../../eikonal.harness/docs/action-space-modes-plan.md)。
 
@@ -39,6 +40,11 @@
 `reference-*` API 硬改名为 `cross-reference`。不保留旧包名/旧类/旧构造器/旧命令，
 `.eikon` 保持 v1 格式，但旧名字页面不再兼容。范围与非目标见
 [HX1-hyperlink-and-cross-reference.md](HX1-hyperlink-and-cross-reference.md)。
+**CD1 design（2026-11-27）**：在 `eikonal.clim` 内一次补齐 2D **设备**能力——文字仿射
+变换、线型（dash/cap/join）、变换/裁剪缓存、离屏光栅设备、字体回退链、设备接口与
+能力测试。CLIM 仍然只做设备，不做 PNG/JPEG/WebP 编码、不做 SVG/PDF、不做分页；
+导出归 `eikonal.export`。不移植上游 McCLIM。范围、工作包与验收见
+[CD1-clim-device-capabilities.md](CD1-clim-device-capabilities.md)。
 `tasks/` 当前没有 in-progress 窗口。
 
 **GC1 已归档**（2026-11-22，真实窗口冒烟通过）：GUI/公式批次收口完成 —— 三仓提交、

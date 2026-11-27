@@ -92,6 +92,11 @@
 `.eikon` 保持 v1 格式，但旧名字页面不再兼容。范围与分片见
 [tasks/HX1-hyperlink-and-cross-reference.md](tasks/HX1-hyperlink-and-cross-reference.md)。
 
+**CD1 design（2026-11-27）**：`eikonal.clim` 的设备能力一次补齐——文字仿射变换、
+线型、变换/裁剪缓存、离屏光栅设备、字体回退链、设备接口与 golden 测试。CLIM 只做
+设备，不做 PNG/JPEG/WebP 编码、不做 SVG/PDF、不做分页；不移植上游。范围与工作包见
+[tasks/CD1-clim-device-capabilities.md](tasks/CD1-clim-device-capabilities.md)。
+
 **MC2 已归档**（2026-11-26）：数学格模型收口完成 —— 命名算符
 （`\prod`/`\sum`/`sin`/`lim`）成为 head path 0 上的可停原子格，scripts/body
 仍是子格；`formula-cell-index` 统一真实盒与复合格合成盒，`formula-cell-box`/

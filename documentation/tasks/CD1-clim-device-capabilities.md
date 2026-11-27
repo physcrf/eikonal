@@ -1,0 +1,117 @@
+# CD1 · CLIM 设备能力一次补齐
+
+> 状态：**design**（2026-11-27 规划；用户确认不移植上游、一次补齐，未开工）。
+> 目标：在 `eikonal.clim` 内一次补齐 2D **设备**能力（文字仿射变换、线型、变换/裁剪、
+> 离屏光栅设备、字体回退、设备接口、能力测试），让屏幕与导出层共用同一套设备语义。
+> 非目标：不写 PNG/JPEG/WebP **编码**，不写 SVG/PDF medium，不做分页/纸张/页边距，
+> 不从上游 McCLIM 移植。
+
+## 0. 一句话
+
+CLIM 只负责“把字形/路径按给定矩阵画到设备上”；这次一次性把设备该有的能力补齐，
+文件格式与页面语义留给 `eikonal.export`。
+
+## 1. 背景与决策
+
+1. **prime 事件**：窗口外观（ink 填盒、prime 放大/下移/剪切）长在
+   `eikonal.math/formula-draw.lisp`（CLIM 侧），而 SVG 导出器
+   （`eikonal.math/typesetting/render.lisp`）只吃盒树，导致同一内容两套外观。
+   结论：**不能为导出再写一套外观**，外观归 core，CLIM 只做设备。
+2. **CLIM 不做格式**：光栅像素面是设备能力；PNG/JPEG/WebP 编码属于 I/O，
+   SVG/PDF 是文档格式（要字体子集/链接/元数据），都归 `eikonal.export`。
+3. **不移植上游**：本 fork 历史里没有 PDF/PS/SVG 后端（33 个提交，`Backends/`
+   只有 `null` / `rasterimage` / `sdl2`），从零写 PDF 成本高；本次不写。
+4. **一次补齐**：不发布半套；WP1–WP8 在同一分支完成、合并前一起验收。
+
+## 2. 能力边界
+
+| 能力 | 本次 | 归属 |
+| :--- | :--- | :--- |
+| 屏幕绘制（SDL2 soft/hw） | 保持 | CLIM |
+| 离屏光栅设备 + 像素面 | **补齐** | CLIM |
+| 文字仿射变换（旋转/缩放/剪切） | **补齐** | CLIM |
+| 线型（dash/cap/join） | **补齐** | CLIM |
+| 变换/裁剪缓存正确性 | **补齐** | CLIM |
+| 字体回退链（CJK/符号） | **补齐** | CLIM |
+| 设备接口/可选录制 | **补齐** | CLIM |
+| PNG/JPEG/WebP 编码 | 不做 | `eikonal.export` |
+| SVG/PDF 写出 | 不做 | `eikonal.export` |
+| 分页/纸张/页边距 | 不做 | core/export |
+
+## 3. 分层
+
+```text
+                medium-draw-* 语义（CLIM）
+        ┌───────────────┼────────────────┐
+   屏幕 medium     离屏光栅设备      （未来）矢量设备
+   (sdl2 soft/hw)  (raster-image)      (不由 CLIM 承担)
+        │               │
+        └──── 像素面 ───┘
+                        │
+                eikonal.export：PNG/JPEG/WebP 编码
+                core 设备：SVG/PDF（另一条线）
+```
+
+导出层只依赖“设备协议/像素面”，不碰 CLIM 内部；CLIM 不引入页面概念。
+
+## 4. 工作包
+
+| # | 工作包 | 内容 | 主要文件 | 验收 | 估时 |
+| :-- | :--- | :--- | :--- | :--- | :-- |
+| WP1 | 文字仿射变换 | `text-transformation` 支持完整矩阵；fast path 直接变换字形；按 (font,code,size,matrix) 缓存 | `extensions/fonts/clim-native-ttf.lisp`、`extensions/render/backend/medium.lisp` | 30° 旋转、0.2 剪切、1.5× 缩放在 soft/hw 下正确；变换文字开销 ≤1.5× 普通文字 | 3–5d |
+| WP2 | 线型完整 | dash 切分、cap/join、miter；stroke 路径统一 | `extensions/render/backend/medium.lisp` | 虚线/圆头/斜接 golden 通过 | 2–3d |
+| WP3 | 变换与裁剪 | 修 sheet transformation 缓存；device/native/clip 组合顺序 | `silex/windowing/*`、`silex/drawing/medium.lisp` | 滚动、缩放、分屏、嵌套 clip 无残影/错位 | 3–4d |
+| WP4 | 离屏光栅设备 | 文档化 API：建 target（宽高/scale/背景/alpha）、画、取 RGBA；与屏幕同一 medium | `backends/rasterimage/*`、`extensions/render/backend/*` | 2× 离屏与窗口逐像素一致（AA 容差内），不依赖窗口 | 3–5d |
+| WP5 | 字体回退链 | 按字符/脚本回退（CJK、希腊、数学符号、emoji）；回退字形度量一致 | `extensions/fonts/*` | 混排无豆腐块；fallback 不撑行高 | 3–5d |
+| WP6 | 设备接口/录制 | 薄协议：begin/end、clear、pixel access、scale；可选 draw-op 录制 | 新文件 `silex/drawing/device.lisp` | 导出层只依赖协议；录制可重放为像素 | 4–6d |
+| WP7 | 能力契约与回归 | 每个原语一张 golden；`check-clim-capabilities` 审计；性能基准 | `tests/`、`dev/audits` | 全绿；缺能力显式失败 | 3–5d |
+| WP8 | 已知红测试 | `TEXT-SELECTION.SMOKE`、`OUTPUT-DESTINATION.SMOKE` 修掉或明确隔离 | 测试/对应实现 | 套件无“已知红” | 1–2d |
+
+合计约 **4–6 周**（单人）；WP1/WP4 是关键路径。
+
+## 5. 交付方式
+
+- 一个分支/一个 PR，按 WP1→WP2→WP3→WP4→WP5→WP6→WP7→WP8 提交，
+  **合并前一起验收**，不发布半套。
+- 每个 WP 带 golden 图与基准；合并门槛：全部测试绿 + 性能预算 + 能力矩阵文档更新。
+- 新增 `eikonal.clim/documentation/clim-capabilities.md`（能力 × 后端 × 测试），
+  以后新功能先查表。
+
+## 6. 验收矩阵
+
+| 场景 | 通过标准 |
+| :--- | :--- |
+| prime 剪切 | 同一 `draw-text*` + `:transformation` 在窗口与离屏一致，斜率可测 |
+| 旋转/缩放文字 | 30°/1.5× 字形正确，无“每串一张 pixmap”的开销 |
+| 虚线/线帽 | golden 通过 |
+| 滚动/分屏 | 无残影、无错位 |
+| 离屏像素面 | 与窗口 2× 渲染一致（AA 容差内） |
+| CJK/符号混排 | 无豆腐块，行高稳定 |
+| 性能 | 文字变换 ≤1.5×；整页绘制不劣化 >10% |
+
+## 7. 风险与回退
+
+- **文字变换性能**：先做缓存，再考虑 GPU 路径；预算不达标就退回“仅
+  `:transform-glyphs` 慢路径”，但必须在能力文档里显式记录。
+- **回退字体度量**：回退字形用宿主字体的 ascent/descent 会撑行高，需按脚本锁定度量。
+- **golden 脆弱**：固定字体/AA/后端，用容差比较，不比绝对像素。
+- **sheet 变换修复**可能移动滚动位置：用现有滚动审计兜底。
+
+## 8. 跨仓影响
+
+- `eikonal.clim`：新增离屏设备 API（不破坏现有 medium 协议）；`Backends/` 结构不变。
+- `eikonal`：不改 API；`dev/audits` 增加像素/golden 检查；prime 的
+  `formula-draw` 可在 WP1 之后改用 CLIM 的原生变换（后续小步，不在本任务）。
+- `eikonal.math`：不动。
+
+## 9. 开放问题
+
+1. 文字变换缓存的 key 与上限（按字号/矩阵量化？）。
+2. 回退字体是“按 codepoint 查表”还是“按脚本链”，度量以哪套为准。
+3. golden 的容差与固定字体文件。
+4. WP6 是否顺带做 draw-op 录制（调试/对比用），还是只留协议。
+5. 两个已知红测试：修实现还是明确隔离（倾向于修）。
+
+## 10. 结果
+
+（完成后填写：改动文件、跑过的命令、数字、遗留。）
