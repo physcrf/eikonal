@@ -291,12 +291,18 @@ xref（core）
 ### 9.3 命令与数字
 
 - `make check` → `CHECK-ALL-OK`（structure 23、document-model 63、
-  document-transaction、api-surface 34）。
+  document-transaction、api-surface 34）；`make audit-weekly`（full 8 条）
+  → `CHECK-ALL-OK`。
 - `eikonal.eikon make test` → 9/9：book 59、cross-reference 23、figure 20、
   format 39、include 48、mode 95、page-package 16、style 26、surface 28。
 - `sbcl --load dev/audits/check-hyperlink.lisp` → 53 项，失败 0。
-- `make packages`：见 9.4 / 提交信息；跨仓审计 `check-eikon-cross` 用
-  `eikonal.hyperlink:make-hyperlink`。
+- 跨仓审计：`check-eikon-cross` 11/0 `EIKON-CROSS-OK`、`check-auto-load`
+  11/0 `AUTO-LOAD-OK`、`check-package-workspace` 11/0
+  `PACKAGE-WORKSPACE-OK`（都按八包/`eikonal.hyperlink` 更新）。
+- `make packages` 的 math 段有两处**先于本任务存在**的红：`check-api-exports`
+  （count 236 > 基线 224）与 `check-math-objects`（frak-A 宽度），来自
+  `../eikonal.math` 当时未提交的工作树改动，与 HX1 无关；HX1 只改了 eikon 的
+  依赖与 link 相关路径。
 
 ### 9.4 遗留
 
