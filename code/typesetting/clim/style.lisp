@@ -1,0 +1,174 @@
+;;;; 文本样式解析与绘制原语（EX1.1 从 eikonal.editor.base 下沉）。
+;;;;
+;;;; `TEXT-ATTRIBUTES-TEXT-STYLE` / `TEXT-ATTRIBUTES-INK` 把文档属性翻译成
+;;;; CLIM text style / ink；`RENDER-TEXT` 是编辑区、typeset 盒与导出层共用的
+;;;; 唯一文本绘制原语。presentation 记录通过泛型钩子交给 GUI，导出层不记。
+(cl:in-package #:eikonal.typesetting.clim)
+
+(defstruct (render-context
+             (:constructor make-render-context
+                 (&key text-style ink background-ink presentation link
+                       strikethrough)))
+  "一次绘制里节点的属性。NIL 表示「用节点自己的属性，再不行用流/视图的默认值」。"
+  (text-style nil)
+  (ink nil)
+  (background-ink nil)
+  (presentation nil)
+  (link nil)
+  (strikethrough nil))
+
+(defun render-context-attributes (context)
+  "CONTEXT 作为属性表；给只认属性表的旧代码用。"
+  (remove nil
+          (list :text-style (render-context-text-style context)
+                :ink (render-context-ink context)
+                :background-ink (render-context-background-ink context)
+                :presentation (render-context-presentation context)
+                :link (render-context-link context)
+                :strikethrough (render-context-strikethrough context))))
+
+(defun text-attributes-text-style (attributes context stream)
+  "Translate a text-run's :BOLD / :ITALIC / :CODE / :IMAGE / heading attributes
+into a CLIM text style; fall back to CONTEXT, then the stream style.
+
+ATTRIBUTES is the merged plist (node + annotation), so callers that already
+have it do not need to build a node."
+  (let* ((base (or (getf attributes :text-style)
+                   (render-context-text-style context)
+                   (clim:medium-text-style stream)))
+         ;; 表头单元格用背景色 + 粗体区分；粗体是**显示样式**，不写进节点属性，
+         ;; 否则 `TREE-INLINE-MARKDOWN` 会把表头重建成 `**a**`，编辑表格时污染源码。
+         (bold (or (getf attributes :bold)
+                   (getf attributes :table-header)))
+         (italic (getf attributes :italic))
+         (code (getf attributes :code))
+         (image (getf attributes :image))
+         (heading (getf attributes :heading-level))
+         (size (clim:text-style-size base))
+         (heading-size
+           (and heading (numberp size)
+                (round (* size
+                          ;; 标题只比正文**大一点**：1.6/1.45 那种在对话区里一格就比正文
+                          ;; 高出一半，`## 原因` 这种小标题看着像大标题（用户 2026-11-03 要
+                          ;; 求调小）。
+                          (case heading
+                            (1 1.18) (2 1.08) (3 1.04)
+                            (4 1.02) (5 1.01) (t 1.0)))))))
+    (if (or bold italic code image heading)
+        (clim:make-text-style
+         (if code :fix (clim:text-style-family base))
+         (cond ((and bold italic) :bold-italic)
+               (bold :bold)
+               (italic :italic)
+               (image :italic)
+               (heading :bold)
+               (t (clim:text-style-face base)))
+         (or heading-size size))
+        base)))
+
+(defun text-attributes-ink (attributes context)
+  "A text-run's :INK wins, then the context; a :LINK run without explicit ink
+uses link blue."
+  (or (getf attributes :ink)
+      (render-context-ink context)
+      (and (getf attributes :link)
+           (or (with-noted-errors () (theme:face-ink :link :foreground nil))
+               clim:+blue+))))
+
+(defun text-attributes-underline-p (attributes)
+  "ATTRIBUTES 是否要画下划线：显式 :UNDERLINE，或链接文字（:LINK）。"
+  (or (getf attributes :underline) (and (getf attributes :link) t)))
+
+(defun text-string-width (stream text style)
+  "量 TEXT 的宽度：流优先用 STREAM-STRING-WIDTH，MEDIUM 退到逐字符宽度。
+
+块框画语言标签时拿到的可能是 medium（离屏导出）；CLIM 的 STREAM-STRING-WIDTH
+只接受 stream，但 TEXT-STYLE-CHARACTER-WIDTH 接受 medium。GUI 走第一条分支，
+量法与以前一致。"
+  (handler-case
+      (clim:stream-string-width stream text :text-style style)
+    (error ()
+      (loop for character across (string text)
+            sum (climb:text-style-character-width style stream character)))))
+
+(defun text-render-metrics (text stream text-style)
+  "TEXT 用 TEXT-STYLE 的 (values 宽 ascent descent)。"
+  (let ((style (or text-style (clim:medium-text-style stream))))
+    (values (text-string-width stream text style)
+            (clim:text-style-ascent style stream)
+            (clim:text-style-descent style stream))))
+
+(defvar *render-text-transform-glyphs* nil
+  "RENDER-TEXT 是否为 DRAW-TEXT* 打开 :TRANSFORM-GLYPHS。
+
+GUI 的 scale 是 1，字形位置与大小同比例；离屏设备用 scale>1 导出时，medium
+只变换位置、不变换字形（CLIM 默认），所以必须打开它，否则字距会越走越大。")
+
+(defgeneric note-painted-text-presentation (stream presentation x1 y1 x2 y2)
+  (:documentation
+   "RENDER-TEXT 要记 presentation 时调它；GUI 特化成 PRESENT-TEXT-SPAN。
+
+导出层没有 presentation 概念，默认什么都不做（也不该付代价）。")
+  (:method (stream presentation x1 y1 x2 y2)
+    (declare (ignore stream presentation x1 y1 x2 y2))
+    nil))
+
+(defun render-text (stream text x baseline
+                    &key text-style ink background-ink presentation
+                      width ascent descent strikethrough underline
+                      background-radius background-inset)
+  "在 STREAM 上画 TEXT：左缘 X、基线 BASELINE，先填底色再写字，最后按需记一条
+presentation。回答 (values 宽 ascent descent)。
+
+WIDTH / ASCENT / DESCENT 可给调用方已经量好的值（编辑区的 segment 与 typeset
+的 text-box 都有），省掉每帧重量一次；不给就现场量。
+
+UNDERLINE 在基线下画一条与文字同色的线（链接文字由 :LINK 属性自动打开）。
+
+BACKGROUND-RADIUS / BACKGROUND-INSET 只给行内代码 chip 用：chip 比整行文字矮一点、
+四角圆一点，否则等宽字体的 ascent/descent 顶满行高，两行代码的灰底会贴在一起。"
+  (multiple-value-bind (width ascent descent)
+      (if (and width ascent descent)
+          (values width ascent descent)
+          (text-render-metrics text stream text-style))
+    (when background-ink
+      (let* ((top (+ (- baseline ascent) (or background-inset 0)))
+             (bottom (- (+ baseline descent) (or background-inset 0)))
+             (radius (and background-radius
+                          (plusp background-radius)
+                          background-radius
+                          (<= (* 2 background-radius) (- bottom top))
+                          (<= (* 2 background-radius) width)
+                          background-radius)))
+        (if radius
+            (eikonal.clim.extensions:draw-rounded-rectangle*
+             stream x top (+ x width) bottom
+             :radius radius :filled t :ink background-ink)
+            (clim:draw-rectangle* stream
+                                  x top (+ x width) bottom
+                                  :filled t :ink background-ink))))
+    (clim:with-drawing-options (stream :text-style (or text-style
+                                                      (clim:medium-text-style stream)))
+      (if ink
+          (clim:with-drawing-options (stream :ink ink)
+            (clim:draw-text* stream text x baseline
+                             :transform-glyphs *render-text-transform-glyphs*))
+          (clim:draw-text* stream text x baseline
+                           :transform-glyphs *render-text-transform-glyphs*)))
+    (when underline
+      (let ((line-y (+ baseline (max 1 (round (max 1 descent) 4)))))
+        (if ink
+            (clim:with-drawing-options (stream :ink ink)
+              (clim:draw-line* stream x line-y (+ x width) line-y))
+            (clim:draw-line* stream x line-y (+ x width) line-y))))
+    (when strikethrough
+      (let ((line-y (- baseline (round ascent 2))))
+        (if ink
+            (clim:with-drawing-options (stream :ink ink)
+              (clim:draw-line* stream x line-y (+ x width) line-y))
+            (clim:draw-line* stream x line-y (+ x width) line-y))))
+    (when presentation
+      (note-painted-text-presentation stream presentation
+                                      x (- baseline ascent)
+                                      (+ x width) (+ baseline descent)))
+    (values width ascent descent)))

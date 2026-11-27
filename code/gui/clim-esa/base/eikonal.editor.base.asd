@@ -2,6 +2,9 @@
   :license "BSD"
   :depends-on ("eikonal.clim"
                "eikonal.base"
+               ;; EX1.1: 度量、绘制遍历与行内对象协议下沉到共享 CLIM 后端；
+               ;; GUI 只保留 presentation 记录与编辑区绘制。
+               "eikonal.typesetting.clim"
                ;; 折叠状态机制（纯 CL）：编辑器折叠 heading/list-item 的 view state。
                "eikonal.fold"
                ;; Node -> presentation projection (handles/kinds, CLIM-free).
@@ -33,8 +36,6 @@
                "eikonal.esclados.utilities")
   :serial t
   :components ((:file "packages")
-               ;; 查询出错时的去重上报（WITH-NOTED-ERRORS）；所有只读查询共用。
-               (:file "query-errors")
                ;; 文件/显示元数据：base:buffer 的槽 + esclados 协议转发。
                (:file "buffer-metadata")
                ;; 命令来源：包在 CLIM 的 DEFINE-COMMAND 外面，记定义文件（见 §4）。
@@ -51,15 +52,12 @@
                ;; 节点渲染注册表：text-run / line-break / inline-object / block 的
                ;; 度量与绘制，以及从一个 document 直接画（见 RENDERER.LISP）。
                (:file "renderer")
-               ;; 按 document 节点量版面：文本框/对象框/块框与像素 ↔ 节点位置。
-               (:file "typeset-metrics")
                ;; 节点 -> presentation 的 CLIM 胶水：六个默认呈现类型、每段盒的
-               ;; :SINGLE-BOX record、accept 状态协议与候选缓存。必须在 TYPESET-PAINT
-               ;; 之前：绘制时调 PRESENT-NODE-SEGMENT。
+               ;; :SINGLE-BOX record、accept 状态协议与候选缓存。
                (:file "presentation")
-               (:file "typeset-paint")
-               ;; 块的外框/底色（UD1 Stage 3.2）：要晚于 TYPESET-PAINTER 的定义。
-               (:file "block-presentation")
+               ;; EX1.1: 绘制层在 eikonal.typesetting.clim；这里只挂 GUI 钩子
+               ;; （presentation 记录、样式流环境）。要晚于 PRESENT-NODE-SEGMENT。
+               (:file "typeset-hooks")
                (:file "ui-scale")
                (:file "with-current-cursor")
                ;; 结构化文本折叠的纯逻辑：状态/隐藏范围/layout 谓词（无 CLIM）。

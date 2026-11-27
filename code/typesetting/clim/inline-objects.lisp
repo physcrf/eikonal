@@ -1,0 +1,130 @@
+;;; 行内对象：不是字符的项，自报尺寸并在行内自绘。
+;;;
+;;; 这一份是**协议**（EX1.1 从 eikonal.editor.base 下沉）：文档/排版层只问
+;;; `INLINE-OBJECT-METRICS`（宽 ascent descent）与 `DRAW-INLINE-OBJECT`，
+;;; 具体对象（图片、公式、占位符）由各自系统特化。CLIM presentation 的
+;;; 记录不在这里：GUI 在自己的绘制钩子里做，导出层不记。
+(cl:in-package #:eikonal.typesetting.clim)
+
+(defgeneric inline-object-p (object)
+  (:documentation
+   "True when OBJECT is laid out as a box of its own inside a line.")
+  (:method ((object t)) nil)
+  (:method ((object character)) nil))
+
+(defgeneric inline-object-metrics (object stream)
+  (:documentation
+   "How much room OBJECT needs in a line, as (values width ascent descent).
+ASCENT is above the baseline, DESCENT below it; the line's box grows to fit.")
+  (:method ((object t) stream)
+    (declare (ignore stream))
+    ;; Only called for objects INLINE-OBJECT-P accepts, so reaching this means
+    ;; the object says it is an inline object and then does not say how big it
+    ;; is.
+    (error "No inline object metrics for ~s." object)))
+
+(defgeneric inline-object-presentation-type (object)
+  (:documentation
+   "The CLIM presentation type OBJECT is presented as.  An extension that wants
+its objects to be pointable, describable or acceptable names the type here; the
+default asks CLIM.")
+  (:method ((object t))
+    ;; PRESENTATION-TYPE-OF answers EXPRESSION for an object whose class is not
+    ;; a presentation type, which is a fine default: the object is still on the
+    ;; screen as a presentation, it just has nothing to say about itself yet.
+    (clim:presentation-type-of object)))
+
+(defgeneric inline-object-typeset-box (object &key stream width document numbering metrics)
+  (:documentation
+   "对象自己提供的行内盒，或 NIL（没有就落到 INLINE-OBJECT-METRICS 的 CLIM 度量）。
+
+DOCUMENT/NUMBERING/METRICS 是可选的排版上下文（XR1 X2）：引用对象要靠文档图
+解析文字，靠 METRICS 量文字盒；不关心这些键的对象忽略它们。
+
+给「几何已经由自己的排版器算好」的对象用 —— 公式的 TeX 盒就是这样：它的宽/高/深来自
+TeX，不需要（也不该）再用 CLIM 的文本度量算一遍。返回 RECTANGLE 形状的
+`EIKONAL.TYPESETTING:BOX` 或 NIL。")
+  (:method (object &key stream width document numbering metrics)
+    (declare (ignore object stream width document numbering metrics))
+    nil))
+
+(defgeneric inline-object-click (object pane line column x y)
+  (:documentation
+   "Handle a plain left click at (X, Y) inside OBJECT.
+
+X and Y are pixels from OBJECT's left edge and top.  LINE and COLUMN are the
+buffer position the view resolved for the click (COLUMN is the object's own
+item).  Return true when the click was consumed; NIL lets the normal click
+handling run.  An extension that wants in-place editing -- a formula focusing
+the clicked subexpression, say -- adds a method here.
+
+The presentation route is not used for this: the editor's output history is a
+layout analyzer, not an output-record tree, so CLIM cannot look a presentation
+up by position (see MAP-OVER-OUTPUT-RECORDS-CONTAINING-POSITION).
+The text pane resolves the object from the layout instead.")
+  (:method ((object t) pane line column x y)
+    (declare (ignore object pane line column x y))
+    nil))
+
+(defgeneric inline-object-break-pieces (object &key stream width)
+  (:documentation
+   "OBJECT 在 WIDTH 内可以切成的断点单元，或 NIL（整对象一个盒）。
+
+每个 piece 是 plist：:X :WIDTH :HEIGHT :DEPTH 描述它在对象局部坐标里的几何。
+默认 NIL；只有真的支持子式断行的对象（公式）才返回列表。核心版面把每个 piece
+排成独立的 `typeset-object-piece-box`，于是行断开可以发生在 piece 之间。")
+  (:method ((object t) &key stream width)
+    (declare (ignore object stream width))
+    nil))
+
+(defgeneric paint-inline-object-piece (object piece stream x baseline ascent)
+  (:documentation
+   "把 OBJECT 的 PIECE 画在 STREAM 的 (X, BASELINE)；ASCENT 是对象的行内高度。
+
+默认退化成画整个 OBJECT；支持切片的对象（公式）可以裁剪到 piece 的 x 范围再画。")
+  (:method (object piece stream x baseline ascent)
+    (declare (ignore piece))
+    (draw-typeset-inline-object object stream x baseline ascent)))
+
+(defgeneric inline-object-undo (object)
+  (:documentation
+   "Undo the object's own last edit, before the buffer's undo history.
+
+A focused object that mutates itself in place (a formula's structural editor) can
+answer true and restore its previous value; NIL lets COM-UNDO fall through to the
+buffer/document history.")
+  (:method ((object t)) nil))
+
+(defgeneric inline-object-redo (object)
+  (:documentation
+   "Redo the object's own last undone edit; NIL falls through to the buffer.")
+  (:method ((object t)) nil))
+
+;;; ---------------------------------------------------------------------------
+;;; Animated inline objects
+;;; ---------------------------------------------------------------------------
+;;;
+;;; The document surface does not depend on EIKONAL.IMAGE: it only asks whether
+;;; an object animates, which frame it is on, and how long until the next one.
+;;; The image package implements these for IMAGE-OBJECT when it is loaded; any
+;;; other object gets the default NIL.
+
+(defgeneric animated-inline-object-p (object)
+  (:documentation "OBJECT 是会在文档里自动播放动画的行内对象吗？默认 NIL。")
+  (:method ((object t)) nil))
+
+(defgeneric animated-inline-object-frame-token (object)
+  (:documentation "OBJECT 当前帧的 token；同 token 表示这一帧不用重画。默认 NIL。")
+  (:method ((object t)) nil))
+
+(defgeneric animated-inline-object-next-delay (object)
+  (:documentation "OBJECT 到下一帧还有多少秒；已经播完/暂停/不播放给 NIL。")
+  (:method ((object t)) nil))
+
+(defgeneric draw-inline-object (object stream x y ascent)
+  (:documentation
+   "Draw OBJECT with its left edge at X and its baseline at Y, having told the
+layout that it reaches ASCENT above the baseline.")
+  (:method ((object t) stream x y ascent)
+    (declare (ignore stream x y ascent))
+    (error "No inline object drawing for ~s." object)))

@@ -9,7 +9,7 @@
 ;;;
 ;;; 聊天目前仍用自己的绘制（Stage 3.3 再迁过来）；这份先给编辑器/预览的块盒用，
 ;;; 所以「聊天视觉不变」不需要动 chat-presentation。
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.typesetting.clim)
 
 ;;; 块的 presentation 记录不在这一层：`PAINT-BOX` 的 block-box 方法按块的
 ;;; LEVEL/CELL 记录节点 handle（见 PRESENTATION.LISP），与框是否绘制无关。

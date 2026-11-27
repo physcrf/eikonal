@@ -5,7 +5,7 @@
 ;;;
 ;;; 去重是全局的（一个进程一张表）：同一位置只在第一次出错时写一行，重画/循环里
 ;;; 不会刷屏。要重新看到，重启 image 即可。
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.typesetting.clim)
 
 (defvar *noted-error-sites* (make-hash-table :test #'equal)
   "已报过的出错位置（上下文串）；同一处只写一行。")

@@ -4,7 +4,10 @@
 
 (defpackage #:eikonal.editor.base
   (:use
-   #:common-lisp)
+   #:common-lisp
+   ;; EX1.1: 度量/绘制遍历/行内对象协议在 eikonal.typesetting.clim；
+   ;; 这里 :use 是为了让既有文件继续用短名字，并把它们重新导出给 editor.api。
+   #:eikonal.typesetting.clim)
 
   (:import-from #:eikonal.base
                 #:buffer-filepath

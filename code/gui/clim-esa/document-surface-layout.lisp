@@ -152,13 +152,6 @@ KEEP-METRICS 给“行内对象内容变了、正文字体/字号没变”的编
 版面缓存按 metrics 对象区分（每个窗格一份，里面就是这条流），所以这个动态变量
 不会让两个窗格的版面串味。")
 
-(defparameter +code-block-line-height-ratio+ 0.78
-  "代码块行高相对字体 ascent+descent 的倍数。
-
-等宽字体的 ascent 把行距全吃进去（26pt 的 fix 字体 ascent≈26、descent=0），
-同样字号下代码行看起来比正文松一大截。0.78 是下限：再低头部/带 descender 的行
-会碰在一起（g/p/q 实测行间只剩 1px）。正文不动。")
-
 (defvar *document-surface-style-base-context* nil
   "本次排版的基准 render-context（正文族/面 + 数字字号）。
 
@@ -168,47 +161,21 @@ KEEP-METRICS 给“行内对象内容变了、正文字体/字号没变”的编
 (defun document-surface-base-text-style (stream)
   "正文的基准 text style：流的 medium 族/面 + 一个**数字**字号。
 
-数字字号是标题缩放的前提（`TEXT-STYLE-SIZE` 给 :NORMAL 时算不出 1.6 倍），
-所以 medium 的大小不是数字就退到 `*FONT-SIZE*`。"
-  (let* ((medium (eikonal.clim:medium-text-style stream))
-         (size (eikonal.clim:text-style-size medium))
-         (size (if (numberp size) size *font-size*)))
-    (eikonal.clim:make-text-style
-     (eikonal.clim:text-style-family medium)
-     (eikonal.clim:text-style-face medium)
-     size)))
+EX1.1 起实现共享在 `EIKONAL.TYPESETTING.CLIM:CLIM-BASE-TEXT-STYLE`；
+GUI 只把 `*FONT-SIZE*` 传进去（导出层用自己的默认字号）。"
+  (eikonal.typesetting.clim:clim-base-text-style stream *font-size*))
 
 (defun document-surface-style-context (node start end attributes)
   "TYPESET 的 STYLE-CONTEXT：把合并后的 ATTRIBUTES 解成 :TEXT-STYLE / :INK。
 
-NODE/START/END 只为签名保留；规则在 TEXT-ATTRIBUTES-TEXT-STYLE / -INK，和
-文本/对象绘制原语共用，两条路不会再各长一套。"
-  (declare (ignore node start end))
-  (let* ((stream *document-surface-style-stream*)
-         (context (or *document-surface-style-base-context*
-                      (make-render-context
-                       :text-style (document-surface-base-text-style stream))))
-         (style (text-attributes-text-style attributes context stream))
-         (line-metrics (and (getf attributes :code-block)
-                            (with-noted-errors ()
-                              (+ (eikonal.clim:text-style-ascent style stream)
-                                 (eikonal.clim:text-style-descent style stream)))))
-         ;; 行内代码铺一层很淡的底色：dsh web 的行内代码是 chip，不是只换等宽字体。
-         ;; 块级代码不铺（它有自己的卡底色），否则卡片里再叠一层。
-         (background (when (and (getf attributes :code)
-                                (not (getf attributes :code-block)))
-                       (with-noted-errors ()
-                        (theme:face-ink :markdown-code-inline :background nil))))
-         (line-height (and line-metrics
-                           (plusp line-metrics)
-                           (round (* line-metrics
-                                     +code-block-line-height-ratio+)))))
-    (list* :text-style style
-           :ink (text-attributes-ink attributes context)
-           :background-ink background
-           :line-height line-height
-           :underline (text-attributes-underline-p attributes)
-           attributes)))
+EX1.1 起规则在 `EIKONAL.TYPESETTING.CLIM:CLIM-STYLE-CONTEXT`（标题字号、
+行内代码底色、代码块行高），屏幕与导出层是同一套；这里只提供 GUI 绑定的流与
+基准上下文。"
+  (eikonal.typesetting.clim:clim-style-context
+   node start end attributes
+   :stream *document-surface-style-stream*
+   :base-context *document-surface-style-base-context*
+   :base-font-size *font-size*))
 
 (defun %document-surface-annotation-key (document)
   "版面缓存用的注解指纹：位置变了就得重排（样式按 span 生效）。"

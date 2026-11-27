@@ -21,28 +21,6 @@
 ;;; 渲染上下文
 ;;; ---------------------------------------------------------------------------
 
-(defstruct (render-context
-             (:constructor make-render-context
-                 (&key text-style ink background-ink presentation link
-                       strikethrough)))
-  "一次绘制里节点的属性。NIL 表示「用节点自己的属性，再不行用流/视图的默认值」。"
-  (text-style nil)
-  (ink nil)
-  (background-ink nil)
-  (presentation nil)
-  (link nil)
-  (strikethrough nil))
-
-(defun render-context-attributes (context)
-  "CONTEXT 作为属性表；给只认属性表的旧代码用。"
-  (remove nil
-          (list :text-style (render-context-text-style context)
-                :ink (render-context-ink context)
-                :background-ink (render-context-background-ink context)
-                :presentation (render-context-presentation context)
-                :link (render-context-link context)
-                :strikethrough (render-context-strikethrough context))))
-
 (defun %node-attribute (node key context-value)
   "节点属性里的 KEY；上下文给了值就先用上下文。"
   (or context-value (getf (doc:node-attributes node) key)))
@@ -50,54 +28,6 @@
 ;;; 属性 → 样式/墨色的翻译也是 **typeset** 要用的：TYPESET-DOCUMENT 在量每一段之前
 ;;; 会先问 style-context，所以标题字号、等宽宽度这些几何也才对。规则留在这一处，
 ;;; 直接渲染器和 typeset 渲染器就不会再各长一套。
-
-(defun text-attributes-text-style (attributes context stream)
-  "Translate a text-run's :BOLD / :ITALIC / :CODE / :IMAGE / heading attributes
-into a CLIM text style; fall back to CONTEXT, then the stream style.
-
-ATTRIBUTES is the merged plist (node + annotation), so callers that already
-have it do not need to build a node."
-  (let* ((base (or (getf attributes :text-style)
-                   (eikonal.editor.base:render-context-text-style context)
-                   (eikonal.clim:medium-text-style stream)))
-         ;; 表头单元格用背景色 + 粗体区分；粗体是**显示样式**，不写进节点属性，
-         ;; 否则 `TREE-INLINE-MARKDOWN` 会把表头重建成 `**a**`，编辑表格时污染源码。
-         (bold (or (getf attributes :bold)
-                   (getf attributes :table-header)))
-         (italic (getf attributes :italic))
-         (code (getf attributes :code))
-         (image (getf attributes :image))
-         (heading (getf attributes :heading-level))
-         (size (eikonal.clim:text-style-size base))
-         (heading-size
-           (and heading (numberp size)
-                (round (* size
-                          ;; 标题只比正文**大一点**：1.6/1.45 那种在对话区里一格就比正文
-                          ;; 高出一半，`## 原因` 这种小标题看着像大标题（用户 2026-11-03 要
-                          ;; 求调小）。
-                          (case heading
-                            (1 1.18) (2 1.08) (3 1.04)
-                            (4 1.02) (5 1.01) (t 1.0)))))))
-    (if (or bold italic code image heading)
-        (eikonal.clim:make-text-style
-         (if code :fix (eikonal.clim:text-style-family base))
-         (cond ((and bold italic) :bold-italic)
-               (bold :bold)
-               (italic :italic)
-               (image :italic)
-               (heading :bold)
-               (t (eikonal.clim:text-style-face base)))
-         (or heading-size size))
-        base)))
-
-(defun text-attributes-ink (attributes context)
-  "A text-run's :INK wins, then the context; a :LINK run without explicit ink
-uses link blue."
-  (or (getf attributes :ink)
-      (eikonal.editor.base:render-context-ink context)
-      (and (getf attributes :link)
-           (or (with-noted-errors () (theme:face-ink :link :foreground nil))
-               eikonal.clim:+blue+))))
 
 (defgeneric content-text-style (node context stream)
   (:documentation
@@ -117,72 +47,6 @@ text-run for :ink and link colors.")
     (declare (ignore node))
     (render-context-ink context)))
 
-(defun text-render-metrics (text stream text-style)
-  "TEXT 用 TEXT-STYLE 的 (values 宽 ascent descent)。"
-  (let ((style (or text-style (eikonal.clim:medium-text-style stream))))
-    (eikonal.clim:with-drawing-options (stream :text-style style)
-      (values (eikonal.clim:stream-string-width stream text)
-              (eikonal.clim:text-style-ascent style stream)
-              (eikonal.clim:text-style-descent style stream)))))
-
-(defun render-text (stream text x baseline
-                    &key text-style ink background-ink presentation
-                      width ascent descent strikethrough underline
-                      background-radius background-inset)
-  "在 STREAM 上画 TEXT：左缘 X、基线 BASELINE，先填底色再写字，最后按需记一条
-presentation。回答 (values 宽 ascent descent)。
-
-WIDTH / ASCENT / DESCENT 可给调用方已经量好的值（编辑区的 segment 与 typeset
-的 text-box 都有），省掉每帧重量一次；不给就现场量。
-
-UNDERLINE 在基线下画一条与文字同色的线（链接文字由 :LINK 属性自动打开）。
-
-BACKGROUND-RADIUS / BACKGROUND-INSET 只给行内代码 chip 用：chip 比整行文字矮一点、
-四角圆一点，否则等宽字体的 ascent/descent 顶满行高，两行代码的灰底会贴在一起。"
-  (multiple-value-bind (width ascent descent)
-      (if (and width ascent descent)
-          (values width ascent descent)
-          (text-render-metrics text stream text-style))
-    (when background-ink
-      (let* ((top (+ (- baseline ascent) (or background-inset 0)))
-             (bottom (- (+ baseline descent) (or background-inset 0)))
-             (radius (and background-radius
-                          (plusp background-radius)
-                          background-radius
-                          (<= (* 2 background-radius) (- bottom top))
-                          (<= (* 2 background-radius) width)
-                          background-radius)))
-        (if radius
-            (eikonal.clim.extensions:draw-rounded-rectangle*
-             stream x top (+ x width) bottom
-             :radius radius :filled t :ink background-ink)
-            (eikonal.clim:draw-rectangle* stream
-                                          x top (+ x width) bottom
-                                          :filled t :ink background-ink))))
-    (eikonal.clim:with-drawing-options (stream :text-style (or text-style
-                                                               (eikonal.clim:medium-text-style stream)))
-      (if ink
-          (eikonal.clim:with-drawing-options (stream :ink ink)
-            (eikonal.clim:draw-text* stream text x baseline))
-          (eikonal.clim:draw-text* stream text x baseline)))
-    (when underline
-      (let ((line-y (+ baseline (max 1 (round (max 1 descent) 4)))))
-        (if ink
-            (eikonal.clim:with-drawing-options (stream :ink ink)
-              (eikonal.clim:draw-line* stream x line-y (+ x width) line-y))
-            (eikonal.clim:draw-line* stream x line-y (+ x width) line-y))))
-    (when strikethrough
-      (let ((line-y (- baseline (round ascent 2))))
-        (if ink
-            (eikonal.clim:with-drawing-options (stream :ink ink)
-              (eikonal.clim:draw-line* stream x line-y (+ x width) line-y))
-            (eikonal.clim:draw-line* stream x line-y (+ x width) line-y))))
-    (when presentation
-      (present-text-span presentation stream
-                        x (- baseline ascent)
-                        (+ x width) (+ baseline descent)))
-    (values width ascent descent)))
-
 (defun render-inline-object (object stream x baseline ascent)
   "把 OBJECT 当行内对象画在 (X, BASELINE)。编辑区与 document 视图共用。"
   (present-inline-object object stream x baseline ascent))
@@ -190,10 +54,6 @@ BACKGROUND-RADIUS / BACKGROUND-INSET 只给行内代码 chip 用：chip 比整�
 (defmethod node-metrics ((node doc:text-run) stream context)
   (text-render-metrics (doc:node-text node) stream
                        (content-text-style node context stream)))
-
-(defun text-attributes-underline-p (attributes)
-  "ATTRIBUTES 是否要画下划线：显式 :UNDERLINE，或链接文字（:LINK）。"
-  (or (getf attributes :underline) (and (getf attributes :link) t)))
 
 (defmethod render-node ((node doc:text-run) stream context x baseline)
   (render-text stream (doc:node-text node) x baseline

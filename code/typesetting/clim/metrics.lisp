@@ -1,9 +1,9 @@
 ;;;; CLIM 度量后端：引擎只拿 measure-run 的结果，不依赖 CLIM。
-;;;
+;;;;
 ;;;; 逐字符宽度按 (text-style, char) 记忆；整段宽度 = 各字符 advance 之和，与旧
 ;;;; TEXT-RENDER-METRICS 的整段 stream-string-width 可能有 1–2px 差异，T5a 先保留
 ;;;; 逐字一致，T5b/T6 再按 raster 对照决定是否整段量。
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.typesetting.clim)
 
 (defvar *clim-run-cache* (make-hash-table :test #'equal :synchronized t)
   "整段 measure-run 缓存：key 是 (text-style . string)。
@@ -33,23 +33,13 @@ check-document-window 的 Unsafe concurrent operations（COUNT 43）就是它。
   "同一个 stream 复用 metrics 实例，让 TYPESET-DOCUMENT 的 layout 缓存在
 连续排版/绘制调用间命中。")
 
-(declaim (special *document-surface-style-stream*
-                  *document-surface-style-base-context*))
-
-(defmethod eikonal.typesetting:with-metrics-environment ((metrics clim-metrics)
-                                                         thunk)
-  "惰性盒恢复在绘制/查询之外发生时，重新绑定样式流和基准上下文。"
-  (let ((*document-surface-style-stream* (clim-metrics-stream metrics))
-        (*document-surface-style-base-context* nil))
-    (funcall thunk)))
-
 (defun make-clim-metrics (stream)
   (or (gethash stream *clim-metrics-by-stream*)
       (setf (gethash stream *clim-metrics-by-stream*)
             (make-instance 'clim-metrics :stream stream))))
 
 (defun %clim-metrics-style (metrics style)
-  (or style (eikonal.clim:medium-text-style (clim-metrics-stream metrics))))
+  (or style (clim:medium-text-style (clim-metrics-stream metrics))))
 
 (defun %clim-char-width (metrics style character)
   (let* ((style (%clim-metrics-style metrics style))
@@ -58,10 +48,10 @@ check-document-window 的 Unsafe concurrent operations（COUNT 43）就是它。
     (or (gethash key *clim-char-width-cache*)
         (gethash key cache)
         (let ((width
-                (eikonal.clim:with-drawing-options
+                (clim:with-drawing-options
                     ((clim-metrics-stream metrics) :text-style style)
-                  (eikonal.clim:stream-string-width (clim-metrics-stream metrics)
-                                             (string character)))))
+                  (clim:stream-string-width (clim-metrics-stream metrics)
+                                            (string character)))))
           (when (>= (hash-table-count *clim-char-width-cache*)
                     *clim-char-width-cache-limit*)
             (clrhash *clim-char-width-cache*))
@@ -83,9 +73,9 @@ check-document-window 的 Unsafe concurrent operations（COUNT 43）就是它。
                          (%clim-char-width metrics style character)))
           (let ((result
                   (list (loop for advance across advances sum advance)
-                        (eikonal.clim:text-style-ascent
+                        (clim:text-style-ascent
                          style (clim-metrics-stream metrics))
-                        (eikonal.clim:text-style-descent
+                        (clim:text-style-descent
                          style (clim-metrics-stream metrics))
                         advances)))
             (when (>= (hash-table-count *clim-run-cache*)
@@ -95,11 +85,11 @@ check-document-window 的 Unsafe concurrent operations（COUNT 43）就是它。
             (apply #'values result))))))
 
 (defmethod eikonal.typesetting:style-ascent ((metrics clim-metrics) style)
-  (eikonal.clim:text-style-ascent
+  (clim:text-style-ascent
    (%clim-metrics-style metrics style) (clim-metrics-stream metrics)))
 
 (defmethod eikonal.typesetting:style-descent ((metrics clim-metrics) style)
-  (eikonal.clim:text-style-descent
+  (clim:text-style-descent
    (%clim-metrics-style metrics style) (clim-metrics-stream metrics)))
 
 (defmethod eikonal.typesetting:style-height ((metrics clim-metrics) style)
