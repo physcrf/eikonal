@@ -86,6 +86,12 @@
 
 ### 当前任务
 
+**HX1 design（2026-11-27）**：把 `eikonal.link` 正名为 `eikonal.hyperlink` 并
+并入 core 的构建/所有权；`document-reference` 正名为 `cross-reference`。保留
+`.eikon` v1 旧构造器/写名与旧类 `typep` 兼容，先做 core-shipped 可选系统，再决定
+是否下沉到 editor 默认加载。范围、分片与待定问题见
+[tasks/HX1-hyperlink-and-cross-reference.md](tasks/HX1-hyperlink-and-cross-reference.md)。
+
 **MC2 已归档**（2026-11-26）：数学格模型收口完成 —— 命名算符
 （`\prod`/`\sum`/`sin`/`lim`）成为 head path 0 上的可停原子格，scripts/body
 仍是子格；`formula-cell-index` 统一真实盒与复合格合成盒，`formula-cell-box`/

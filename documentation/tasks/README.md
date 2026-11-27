@@ -1,12 +1,12 @@
 # 任务与并行窗口
 
-> 状态：current；最后核对：2026-11-26。当前门禁、工具数、启动/审计时长以
+> 状态：current；最后核对：2026-11-27。当前门禁、工具数、启动/审计时长以
 > [../status.md](../status.md) §1 与 `dev/gate-report.sexp` 的输出为准；本文件只维护
 > 窗口与规则，不复制这些数字，避免两处漂移。
 > 已完成并归档：DL1 / EP1 / RP1 / LM1 / GS1 / ST1 / LV1 / CP1 / EF1 / ER1 / TD1 /
 > DI1 / PB1 / GB1 / G6 / CB1 / BK1 / EL1 / LR1 / MC2 / XR1；每份的当时目标、证据与
-> 现行替代见 [../archive/README.md](../archive/README.md)。当前没有 in-progress 窗口，
-> 也没有 design 任务。
+> 现行替代见 [../archive/README.md](../archive/README.md)。当前没有 in-progress 窗口；
+> 有一个 design 任务 **HX1**（hyperlink 命名/归位与 cross-reference 改名）。
 > AM1 动作空间模式的跨仓文档在
 > [`eikonal.harness/docs/action-space-modes-plan.md`](../../../eikonal.harness/docs/action-space-modes-plan.md)。
 
@@ -33,6 +33,13 @@
   `.tar.gz`（2026-11-21 的批次见 `2026-11-archive-batch2.tar.gz`）。
 
 ## 1. 任务队列与最近任务
+
+**HX1 design（2026-11-27）**：把 `eikonal.link` 正名为 `eikonal.hyperlink` 并
+并入 core 的构建/所有权；`document-reference` 正名为 `cross-reference`。保留
+`.eikon` v1 旧构造器/页面写名与旧类 `typep` 兼容，先做 core-shipped 可选系统，
+再决定是否下沉到 editor 默认加载。范围与非目标见
+[HX1-hyperlink-and-cross-reference.md](HX1-hyperlink-and-cross-reference.md)。
+`tasks/` 当前没有 in-progress 窗口。
 
 **GC1 已归档**（2026-11-22，真实窗口冒烟通过）：GUI/公式批次收口完成 —— 三仓提交、
 file-size 棘轮恢复、full 当时 146/146（307s，0 重跑）；归档前 quick
