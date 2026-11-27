@@ -57,7 +57,7 @@
    "cross "
    (eikonal.math:make-math-formula (eikonal.math:seq 'x #\= 2))
    :line
-   (eikonal.link:make-link "site" "https://example.com")
+   (eikonal.hyperlink:make-hyperlink "site" "https://example.com")
    (eikonal.image:make-image "picture.png" :alt "pic")
    (eikonal.eikon:make-embedded-document :path "chapter.eikon" :title "Ch")
    *pdf-image*))

@@ -1059,8 +1059,8 @@
              :inline-object)))
 
 (let* ((foreign (eikonal.document:make-foreign-object
-                 "eikonal.link:make-link"
-                 "(eikonal.link:make-link \"label\" \"https://example.com\")"
+                 "eikonal.hyperlink:make-hyperlink"
+                 "(eikonal.hyperlink:make-hyperlink \"label\" \"https://example.com\")"
                  :arguments '("\"label\"" "\"https://example.com\"")))
        (node (eikonal.document:make-inline-object foreign)))
   (check "foreign-object 的 kind 是 :FOREIGN"
@@ -1072,7 +1072,7 @@
                   (typep foreign 'eikonal.document:rich-text-object))))
   (check "foreign-object 的纯文本是原始 source"
          (let ((text (eikonal.document:node-plain-text node)))
-           (and (search "(eikonal.link:make-link" text)
+           (and (search "(eikonal.hyperlink:make-hyperlink" text)
                 (search "https://example.com" text))
            text))
   (check "三类内置对象 kind 已登记"

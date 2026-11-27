@@ -864,7 +864,7 @@ if [ "$full" = 1 ]; then
                   | sed 's/.*"\(.*\)"/\1/'
               # 固定名单兜底：审计里动态拼的系统名或跨仓入口。
               printf '%s\n' eikonal.api eikonal.chat.harness eikonal.markdown \
-                  eikonal.eikon eikonal.image eikonal.link eikonal.math \
+                  eikonal.eikon eikonal.image eikonal.math \
                   eikonal.pdf eikonal.smex; } \
             | sort -u)
         for _system in $systems; do

@@ -78,6 +78,13 @@
                ;; 撤销/重做命令与按键；要在 GLOBAL-COMMAND-TABLE 之后（命令进的就是
                ;; 那张表）。
                (:file "undo-table")
+               ;; HX1：URI 超链接作为 core 组件默认加载（不再是 eikonal.link 包）。
+               ;; 数据/渲染/命令都在 eikonal.hyperlink 包里；放在 GLOBAL-COMMAND-TABLE
+               ;; 之后，命令表与 define-user-command 此时都已定义。
+               (:file "hyperlink-packages")
+               (:file "hyperlink-objects")
+               (:file "hyperlink-render")
+               (:file "hyperlink-commands")
                ;; 按缓冲区的模式挑视图（MAKE-VIEW-FOR-BUFFER）；切模式在
                ;; EIKONAL.EDITOR 的 MODE.LISP 里。
                (:file "mode")))

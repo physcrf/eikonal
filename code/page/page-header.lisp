@@ -3,7 +3,7 @@
 ;;; 头部是页面的一部分，不是可选的注释：
 ;;;
 ;;;   ;;; eikonal-version: 1
-;;;   ;;; eikonal-requires: eikonal.math eikonal.link
+;;;   ;;; eikonal-requires: eikonal.math eikonal.hyperlink
 ;;;   ;;; eikonal-read-only: nil
 ;;;
 ;;; 没有头部、版本不是 1、或缺 eikonal-requires 都不算页面（EF1 §3.1）。

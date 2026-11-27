@@ -1,4 +1,4 @@
-;;; inline resolver、对象 details/link-target/plain-text 与 MAKE-LINK。
+;;; inline resolver、对象 details/link-target/plain-text。
 ;;; 内置对象与 kind 词汇表见 OBJECTS.LISP。
 (cl:in-package #:eikonal.document)
 
@@ -67,7 +67,7 @@ The core answers NIL; a package specialises this for its own object class.")
 (defgeneric document-object-link-target (object)
   (:documentation
    "OBJECT 作为链接时的可打开目标（URL/字符串）；不是链接就给 NIL。核心不知道
-link 包，具体类由 eikonal.link 特化。")
+hyperlink 包，具体类由 eikonal.hyperlink 特化。")
   (:method ((object t)) nil))
 
 (defgeneric document-object-plain-text (object)

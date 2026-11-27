@@ -13,7 +13,7 @@
   "运行时 API 的版本。包清单写 :API-VERSION；比这个大的拒绝加载。
 
 v2 加了 document 模型与渲染器协议；v3 加了 face/主题；v4 加了 mode document 能力
-层与 document session；v5 把 link 交给 eikonal.link，并加缺包占位、每窗包私有状态
+层与 document session；v5 把 link 交给当年的独立包（HX1 已并入 core 的 eikonal.hyperlink），并加缺包占位、每窗包私有状态
 与 smex 的 M-x 窄面（命令元数据、选择器 provider、浮层宿主与状态目录）。v6 是
 typeset 盒协议；v7 删掉 `VIEW`；v8–v9 删旧渲染器与视图导出（`LINE-CACHE` /
 `LINE-CACHE-VIEW`、`:view-class` 约定一起移除）；v10 加平台查询/命令调用/运行时写面；

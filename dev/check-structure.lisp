@@ -80,15 +80,18 @@
        (not (null (find-package "EIKONAL.FOLD"))))
 
 (dolist (name '("eikonal.package" "eikonal.math"
-                "eikonal.image" "eikonal.markdown" "eikonal.link"
+                "eikonal.image" "eikonal.markdown"
                 "eikonal.eikon"))
   (check (format nil "editor image does not load ~a" name)
          (not (loaded-p name))))
 
-;;; link is an optional package: the core does not load it and must not have its
-;;; package. `eikonal.document:make-link` is only a compatibility entry point;
-;;; the forwarding happens once the link package is loaded.
-(check "link package is absent from the core image"
+;;; HX1: hyperlink is a core component, not an optional runtime package.  The
+;;; package is built with the editor and the old eikonal.link package is gone.
+(check "hyperlink is part of the editor core"
+       (loaded-p "eikonal.editor.base"))
+(check "hyperlink package exists"
+       (not (null (find-package "EIKONAL.HYPERLINK"))))
+(check "old link package is absent from the core image"
        (null (find-package "EIKONAL.LINK")))
 (check "eikon package is absent from the core image"
        (null (find-package "EIKONAL.EIKON")))

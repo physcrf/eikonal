@@ -3,7 +3,7 @@
 ;;; 能做的：列出 Info 目录里的手册、读一本手册的节点、在节点间走（RET 跟菜单
 ;;; / `n` `p` 顺序翻）、索引搜索（`i`）、后退（`l`）、读 `.info.gz`（gzip -dc）。
 ;;;
-;;; 文档是普通只读 document（不依赖 eikonal.link）：节点正文原样显示，菜单行
+;;; 文档是普通只读 document（不依赖 eikonal.hyperlink）：节点正文原样显示，菜单行
 ;;; `* 名字: 说明` 由 `INFO-FOLLOW` 解析成节点跳转。
 (cl:in-package #:eikonal.editor.base)
 

@@ -37,7 +37,7 @@
 ;;; --- 工作区里的同级 checkout（未加载时也能查到引用） ------------------------
 
 (defparameter *help-xref-sibling-repos*
-  '("eikonal.pdf" "eikonal.eikon" "eikonal.smex" "eikonal.markdown" "eikonal.link"
+  '("eikonal.pdf" "eikonal.eikon" "eikonal.smex" "eikonal.markdown"
     "eikonal.ebib" "eikonal.latex" "eikonal.math" "eikonal.image"
     "eikonal.clim" "eikonal.harness")
   "参与 xref 引用的同级 checkout：九个可安装包 + CLIM 后端 + harness。

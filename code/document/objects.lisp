@@ -105,7 +105,7 @@ PLACEHOLDER-OBJECT through EIKONAL.PLACEHOLDER:MAKE-PLACEHOLDER."
   '(:plain-text :rich-text :foreign :placeholder)
   "The object kinds the document model itself names.  Extensions add concrete
 classes through DOCUMENT-OBJECT-KIND and name their kind here with
-REGISTER-DOCUMENT-OBJECT-KIND (:LINK belongs to eikonal.link, for example).")
+REGISTER-DOCUMENT-OBJECT-KIND (:LINK belongs to eikonal.hyperlink, for example).")
 
 (defvar *registered-document-object-kinds* '()
   "Kind -> package name, for kinds a package registered at load time.

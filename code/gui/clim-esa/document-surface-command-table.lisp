@@ -189,3 +189,9 @@ session，不要求 pane 已经存在。只在 frame run 之前调用：已经 g
               (eikonal.text.editing:move-cursor-to-line
                (eikonal.text.editing:point document) line column))))
         flat))))
+
+;;; HX1.4：M-n/M-p 走同一套 follow 目标（hyperlink + cross-reference）。
+(eikonal.esclados.command-table-manipulation:set-key
+ 'eikonal.hyperlink:hyperlink-goto-next 'document-surface-table '((#\n :meta)))
+(eikonal.esclados.command-table-manipulation:set-key
+ 'eikonal.hyperlink:hyperlink-goto-previous 'document-surface-table '((#\p :meta)))

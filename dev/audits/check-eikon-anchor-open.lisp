@@ -41,7 +41,7 @@
                                :heading (list (eikonal.editor.api:make-text-run "Parent"))
                                :attributes '(:heading-level 1))
                               (eikonal.editor.api:make-inline-object
-                               (eikonal.link:make-link
+                               (eikonal.hyperlink:make-hyperlink
                                 "to intro" "ch1.eikon#intro")))
                  :path *parent-path*)))
   (eikonal.eikon:eikon-document-save document *parent-path*))
@@ -64,7 +64,7 @@
          (document (and session (eikonal.editor.api:session-document session)))
          (link (find-if (lambda (node)
                           (and (eq (eikonal.document:node-kind node) :inline-object)
-                               (eikonal.link:link-object-p (eikonal.document:node-object node))))
+                               (eikonal.hyperlink:hyperlink-object-p (eikonal.document:node-object node))))
                         (eikonal.document:document-nodes document))))
     (check "父页打开且找到链接对象" (not (null link)))
     (eikonal.editor.base:open-link (eikonal.document:node-object link))

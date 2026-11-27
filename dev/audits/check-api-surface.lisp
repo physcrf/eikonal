@@ -38,7 +38,7 @@
 
 (defparameter *package-directories*
   '("eikonal.pdf" "eikonal.eikon" "eikonal.smex" "eikonal.markdown"
-    "eikonal.link" "eikonal.ebib" "eikonal.latex" "eikonal.math"
+    "eikonal.ebib" "eikonal.latex" "eikonal.math"
     "eikonal.image"))
 
 ;;; ---------------------------------------------------------------------------
@@ -169,7 +169,7 @@
                  (mapcar #'symbol-name (subseq undocumented 0 (min 10 (length undocumented)))))))
 
 ;;; ---------------------------------------------------------------------------
-;;; 3. 九个包与 extending.md 只引用稳定面
+;;; 3. 八个包与 extending.md 只引用稳定面（HX1：link 并入 core）
 ;;; ---------------------------------------------------------------------------
 
 (defun code-only (line)
@@ -255,7 +255,7 @@
             (let ((symbol (find-symbol reference (find-package :eikonal.api))))
               (when symbol
                 (pushnew name (gethash reference use) :test #'string=))))))))
-  (check "扫描到九个包" (= scanned 9) (format nil "~d" scanned))
+  (check "扫描到八个包" (= scanned 8) (format nil "~d" scanned))
   ;; 个人工作室口径（2026-11-07）：stable 只承诺共享面（>=2 包或 extending.md）。
   ;; 单包私有的 :internal 允许该包使用；一旦第二个包也用它，就必须升 stable。
   (let ((offenders '())
@@ -274,7 +274,7 @@
                (t
                 (push (list reference layer package-names) offenders)))))))
      use)
-    (check "九个包只引用 :STABLE 或单包私有的 :INTERNAL"
+    (check "八个包只引用 :STABLE 或单包私有的 :INTERNAL"
            (null offenders)
            (format nil "~d 处：~s" (length offenders)
                    (subseq offenders 0 (min 8 (length offenders)))))

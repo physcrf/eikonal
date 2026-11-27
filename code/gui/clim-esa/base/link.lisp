@@ -1,6 +1,6 @@
 ;;; 链接的打开入口：一个 open-link，按值分派；document 窗口只是兼容包装。
 ;;;
-;;; 不加载 eikonal.link：link-object 的目标由核心泛函
+;;; 不加载 eikonal.hyperlink：HYPERLINK-OBJECT 的目标由核心泛函
 ;;; DOCUMENT-OBJECT-LINK-TARGET 提供（link 包特化），所以核心/聊天没有 link 包也能
 ;;; 编译、打开普通字符串链接。
 (cl:in-package #:eikonal.editor.base)

@@ -12,7 +12,7 @@
   (ql:quickload "eikonal.editor" :silent t)
   (ql:quickload "eikonal.eikon" :silent t)
   (ql:quickload "eikonal.eikon.generic" :silent t)
-  (ql:quickload "eikonal.link" :silent t))
+  )
 
 (defun test-document (&rest nodes)
   (eikonal.eikon:make-eikon-document :nodes nodes))
@@ -41,7 +41,7 @@
           (eikonal.editor.api:make-line-break)
           (eikonal.editor.api:make-text-run "baz")))
    (eikonal.editor.api:make-inline-object
-    (eikonal.link:make-link "L" "https://example.com"))
+    (eikonal.hyperlink:make-hyperlink "L" "https://example.com"))
    (eikonal.editor.api:make-block
     :quote
     (list (eikonal.editor.api:make-text-run "quoted")))))
