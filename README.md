@@ -14,6 +14,10 @@ layout 写成文件。它不重新排版外观；页面几何、文字度量、�
 | PDF | ❌ | 后续任务；LaTeX 后端不调用 XeLaTeX |
 | JPEG/WebP/HTML | ❌ | 不在本仓库 |
 
+SVG 的文字优先写成字形轮廓（`<path>`），不是 `<text>`：`eikonal.clim.truetype:font-glyph-outline`
+（EX3.1）对 zpb-ttf 与 FreeType 各有一个方法，输出统一的
+`(:move/:line/:quad/:cubic/:close)` 段，CFF 正文字体（Noto CJK）因此也是完全矢量的。
+
 ## 依赖分层
 
 ```text
