@@ -138,7 +138,11 @@ CLIM 只负责“把字形/路径按给定矩阵画到设备上”；这次一�
   raster-image 51 项（新增 scale/shear/rotation）0 失败；420×200 样张
   plain/scaled/sheared/rotated 视觉正确；800×600 离屏 300 次 “Ag”：plain
   0.67ms、rotate 0.08ms、scale 0.023ms。
-- **WP3（变换/裁剪缓存）**：新增 `sheet.transformation-cache`（移动 middle
+- **WP3（变换/裁剪缓存）**：修了 `MEDIUM-DEVICE-REGION`：engrafted medium 之前
+  直接返回 `sheet-device-region`，medium 自己的 clipping region 被忽略（设备上
+  `with-drawing-options :clipping-region` 不生效）。现在与 medium clip 的
+  变换结果求交，嵌套裁剪在设备上正确（5,5 白 / 40,40 黑 / 90,90 白）。新增
+  `sheet.transformation-cache`（移动 middle
   pane，子 stream 的 device transformation 原点 10,20 → 20,40 → 15,25）与
   `sheet.medium-clipping-cache`（改 medium clip 后 device region 10×10 →
   50×50 重算）两个回归；raster-image 66 项 0 失败。缓存失效代码本身不需要改，
@@ -164,9 +168,10 @@ CLIM 只负责“把字形/路径按给定矩阵画到设备上”；这次一�
   导出层若要旋转/剪切任意图片需另补逆映射采样。
 - **WP5**：FreeType 主字体只有一条 zpb-ttf 回退，没有脚本链。
 - **WP2 剩余**：join（miter/round）墨量相同，需查是否真的生效。
-- **WP7**：`check-clim-capabilities` 独立审计脚本还没落成；能力矩阵已随各 WP
-  更新。
+- **WP7**：`check-clim-capabilities` 手动审计已落成
+  （`eikonal/dev/audits/check-clim-capabilities.lisp`，20 项：设备/线型/裁剪/
+  文字仿射/缓存/录制）；能力矩阵随各 WP 更新。
 
 ### 11.3 下一步
 
-WP5 字体回退链 → WP2 join 修复 → WP7 独立能力审计 + 与窗口的 2× 对比。
+WP5 字体回退链 → WP2 join 修复 → 与 sdl2 窗口的 2× 逐像素对比。

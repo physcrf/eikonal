@@ -35,6 +35,14 @@ sbcl --non-interactive --load dev/audits/check-document-model.lisp
 
 ## 手动审计（不进核心门禁）
 
+- `check-clim-capabilities`（CD1）：离屏 raster 设备（尺寸/scale/背景/alpha/
+  像素读写/快照）、dash、cap、medium 级嵌套裁剪、文字缩放/剪切/旋转、
+  sheet 变换与 medium clip 缓存、录制入口；20 项。跑法：
+
+```sh
+SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load dev/audits/check-clim-capabilities.lisp
+```
+
 - `check-hyperlink`（HX1）：`eikonal.hyperlink` 的对象/序列化/节点/度量/绘制、
   document 查询与 follow 目标、每窗状态、open/nav、Markdown resolver，以及
   “旧 eikonal.link 页面落占位、新页面往返”的硬切检查（53 项）。跑法：
