@@ -173,7 +173,8 @@ eikonal.export
 ### 10.2 提交
 
 - `eikonal` `74c85e70`：EX1.1（绘制层下沉；GUI 只留钩子）。
-- `eikonal.export` `daa2c96`：新仓库（页面模型/PNG/SVG/LaTeX 适配/测试/golden）。
+- `eikonal.export` `daa2c96`：新仓库（页面模型/PNG/SVG/LaTeX 适配/测试/golden）；
+  `793f5e7`：页边界/每行唯一页断言。
 - `eikonal.eikon` `ca1824c`：`eikon-export-book-latex` 优先走导出层。
 - `eikonal` 另提交：EX1 归档与文档。
 
