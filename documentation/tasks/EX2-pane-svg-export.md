@@ -155,3 +155,6 @@ EX1 的 SVG 导出是「document 按 A4 重新排版后出图」；本任务要�
   formula-draw 在导出时给出逐字位置）。
 - CFF 正文仍是 `<text>`（Noto Sans Mono CJK SC 等），不是轮廓；如需完全矢量，
   要给 FreeType 加 outline 提取。
+
+上述五条已排进 [EX3-pane-svg-parity.md](EX3-pane-svg-parity.md)（EX3.0–EX3.4），
+EX2 保持 in-progress 直到 EX3 的公式 bbox / CFF 轮廓 / 资源审计达标。

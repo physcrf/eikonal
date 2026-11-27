@@ -93,6 +93,12 @@
 后端；`eikonal.export` 懒加载，不进 `eikonal.editor` 的 `:depends-on`。出口判据与
 文件所有权见 [tasks/EX2-pane-svg-export.md](tasks/EX2-pane-svg-export.md)。
 
+**EX3 规划中（design，2026-11-27）**：接 EX2 §6.3，把窗格 SVG 从「能出图、
+墨量比 0.985」推到「可逐像素比较」：公式内部字距、CFF 正文的 FreeType 轮廓、
+`C-u` 路径、20 次导出资源审计、`check-export-pane-svg` 与
+`compare-pane-svg.py` 固定比较。范围、工作包与验收见
+[tasks/EX3-pane-svg-parity.md](tasks/EX3-pane-svg-parity.md)。
+
 **EX1 已完成（2026-11-27）**：`eikonal.export` 输出层（PNG / SVG / LaTeX）落地。
 EX1.1 把 metrics/painter/行内对象/块框下沉到 `eikonal.typesetting.clim`，GUI 与
 导出共用一份遍历；PNG 走 CLIM 光栅设备，SVG 走矢量 painter，LaTeX 复用 XR1 语义
