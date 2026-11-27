@@ -4,7 +4,7 @@
 ;;;; `paint-typeset-layout` 与行内对象协议。GUI 与导出层共用这一层；这里只
 ;;;; 认识 CLIM 设备与 document/typesetting 协议，不加载 editor/eikon/chat。
 (defsystem "eikonal.typesetting.clim"
-  :version "0.1.0"
+  :version "1.0.0"
   :license "BSD"
   :description "排版盒的 CLIM 绘制后端：度量、样式、绘制遍历、行内对象"
   :depends-on ("eikonal.clim"
