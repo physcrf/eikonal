@@ -5,6 +5,27 @@
 
 ## 未发布
 
+- **窗格 SVG 逐像素收口（EX2/EX3，2026-11-28）**：`M-x export-pane-svg` 支持
+  `C-u` 先读路径；CFF 正文（Noto CJK）改走 FreeType `font-glyph-outline` 的
+  `<path>`，不再退回 `<text>`；公式按 draw-text record 逐字定位；连续 20 次导出
+  活跃 raster 设备归零。新增 `dev/tools/compare-pane-svg.py`（mean/墨量/最佳位移）
+  与手动审计 `check-export-pane-svg`（31 项）。sample 窗格 1120×846 比较
+  mean 0.1441 / ink ratio 0.9706 / best shift (0,0)。结果见
+  [archive/2026-11-EX3-pane-svg-parity.md](documentation/archive/2026-11-EX3-pane-svg-parity.md)。
+
+- **LaTeX 导出可编译（EX4，2026-11-28）**：`:engine` 分叉
+  （`:xelatex` ctex/Unicode，`:pdflatex` T1/inputenc/lmodern + ASCII 数学符号表），
+  `eikon-export-pdf` 与 `.tex` 共用前导；`:citations :hyperlink|:cite`，拆章时
+  文献表回主文件；行内公式后不再强制换行，`.bib` title 空白压平。quapi 6/24 标题
+  + 两遍 pdflatex 0 error；手动审计 `check-eikon-latex-compile`（24 项）。结果见
+  [archive/2026-11-EX4-latex-export-compile.md](documentation/archive/2026-11-EX4-latex-export-compile.md)。
+
+- **审批/提问选择框（AQ1，2026-11-28）**：先立 choice/overlay 再画卡片；
+  `com-answer-user-question` 用 `unwind-protect` 保证面板报错/取消都按取消交回并
+  推进队列；等待审批时状态写「等待你审批/回答」。活窗口假审批验证选择框可见、
+  abort 收尾清空；手动审计 `check-approval-choice`（13 项）。结果见
+  [archive/2026-11-AQ1-approval-choice.md](documentation/archive/2026-11-AQ1-approval-choice.md)。
+
 - **版本号统一 1.0.0（2026-11-27）**：核心与同级包的 ASDF `:version`、
   `eikonal-package.sexp`、`eikonal.utilities.print-items/version.sexp` 统一为
   `1.0.0`；`.eikon` 页格式仍为 v1。最近发布 tag/发布说明仍是 `0.8.0`。
@@ -20,7 +41,7 @@
   `:level`、再读 `:heading-level`，块标题与 book 章检测共用；quapi 首次
   pdflatex 导出从「全部 `\section`」修成 6 `\section` + 24 `\subsection`。
   提交 `a8e0e37`；其余 EX4 工作见
-  [tasks/EX4-latex-export-compile.md](documentation/tasks/EX4-latex-export-compile.md)。
+  [archive/2026-11-EX4-latex-export-compile.md](documentation/archive/2026-11-EX4-latex-export-compile.md)。
 
 - **基本数学命令库 / physics（2026-11-27）**：`eikonal.math` 新增
   `commands.lisp`（一个名字 → 种类/字形/LaTeX/说明）与 `symbols-extra.lisp`
