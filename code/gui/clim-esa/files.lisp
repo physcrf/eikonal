@@ -276,20 +276,20 @@ AI 工具或别的编辑器改了盘上的文件时，这里为真；保存前�
   (let* ((session (handler-case (current-document-session) (error () nil)))
          (document (and session (base:session-document session))))
     (when (and document (not (typep document 'base:buffer)))
-      (let ((path (base:document-pathname document)))
-        (cond
-          ((null path)
-           (mini:display-message "这份文档没有对应的文件"))
-          (t
-           (handler-case
-               (progn
-                 ;; 先读一遍确认可读；失败时旧 document 一个字节都不动。
-                 (base:tree-document-load path)
-                 (open-tree-main-surface path)
-                 (mini:display-message "已从磁盘重读：~a" (namestring path)))
-             (error (condition)
-               (mini:display-message "重读失败：~a" condition)))))
-        (return-from com-revert-buffer nil))))
+      ;; tree 文档走「原地重读」：新 document、新 session，旧撤销历史跟着旧 document
+      ;; 一起丢掉。以前这里调 OPEN-TREE-MAIN-SURFACE，而它在同一路径已经显示时**拒绝
+      ;; 重读**（还提示「切回原页面」），于是 C-x C-r 对页面等于没做（2026-11-27）。
+      (handler-case
+          (let ((fresh (document-current-reload :force t)))
+            (if (null fresh)
+                (mini:display-message "这份文档没有对应的文件")
+                (let ((reloaded (base:session-document fresh)))
+                  (mini:display-message "已从磁盘重读：~a（~d 个节点）"
+                                        (namestring (base:document-pathname reloaded))
+                                        (doc:document-node-count reloaded)))))
+        (error (condition)
+          (mini:display-message "重读失败：~a" condition)))
+      (return-from com-revert-buffer nil)))
   (let* ((buffer (frame:current-buffer))
          (path (and buffer (buffer-file buffer))))
     (if (null path)

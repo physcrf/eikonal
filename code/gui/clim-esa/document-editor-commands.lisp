@@ -282,6 +282,520 @@ C-x C-w 的公共部分：命令层只负责读路径，写盘与名字由这里
 (tbl:set-key 'com-document-editor-write-file 'document-editor
              '((#\x :control) (#\w :control)))
 
+;;; ---------------------------------------------------------------------------
+;;; 从盘上重读页面
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 页面（.eikon/.md）是**对象文档**：公式、块、引用都是对象，`APPLY-EDITOR-TEXT-EDIT`
+;;; 明确不重写对象本身（它只肯改同一行里连续的字符段），所以盘上改了公式时，编辑器里
+;;; 「让屏幕跟上盘」只有重读一条路 —— 文字能逐字改，对象不能。
+;;;
+;;; 重读 = 重新 `TREE-DOCUMENT-LOAD` 一份 document、配一个新 session。`SESSION-DOCUMENT`
+;;; 只有 reader，而 session 就是「内容 + 能力 + view state」那一层，所以换的是整层：
+;;; 旧 document 的撤销历史跟着旧 document 一起丢掉，光标回开头。这正是 C-x C-r 的语义。
+;;;
+;;; 两个入口共用这一段，只差 FORCE：
+;;;   * `RELOAD-DOCUMENT`（M-x）**不动**未保存的改动，有改动就报错 —— 于是它不需要批准；
+;;;   * `REVERT-BUFFER`（C-x C-r）是「我就是要丢掉盘上那份」，FORCE 为真。
+
+(defun document-reload-from-disk (session &key force)
+  "由 SESSION 的 tree document 从盘上重读一个 session 并返回；不动 SESSION 本身。
+
+FORCE 为 NIL 时，文档有未保存改动就报错，绝不静默丢改动。读失败（文件没了、格式
+坏了、超尺寸）时错误往外抛：旧 session 一个字节都没动，调用方接住报给用户即可。"
+  (let* ((document (base:session-document session))
+         (path (base:document-pathname document)))
+    (unless (eq (base:session-backend session) :tree)
+      (error "只有 tree document（.eikon/.md 页面）能这样重读；缓冲区请用 C-x C-r 的缓冲区分支"))
+    (unless path
+      (error "这份页面没有对应的文件"))
+    (unless (probe-file path)
+      (error "~a 已经不在盘上了" (namestring path)))
+    (when (and (not force) (base:document-modified-p document))
+      (error "~a 有未保存的修改，先保存再重读（要丢掉改动就用 C-x C-r）"
+             (file-namestring path)))
+    (let* ((format (base:document-format-for-path path))
+           (fresh (base:tree-document-load path)))
+      (unless fresh
+        (error "~a 没有可用的格式 reader" (namestring path)))
+      (base:make-document-session
+       fresh
+       :mode (and format
+                  (base:find-mode
+                   (eikonal.file-io:document-format-mode-for-document format fresh)))
+       :backend :tree
+       :read-only (tree-document-session-read-only-p path fresh)))))
+
+(defun document-surface-reload-from-disk (frame pane session &key force)
+  "把显示 SESSION 的窗格换成盘上新读的 session；返回新 session。
+
+同一份 document 可能同时开在几块窗格里（分窗），所以换的是**所有**显示它的窗格：
+`DOCUMENT-VIEW-PANES` 要在换之前取，换完它就找不到旧 document 了。frame 是
+document-editor 时连 frame 的 session 槽一起换；命令表由
+`DOCUMENT-SURFACE-SET-SESSION` 按新 session 的能力重选（已 graft 的 frame 换表会
+重建菜单栏，它自己包在 WITH-NOTED-ERRORS 里）。"
+  (let* ((old-document (base:session-document session))
+         (targets (or (document-view-panes old-document frame)
+                      (and pane (list pane))))
+         (fresh (document-reload-from-disk session :force force)))
+    (when (and (typep frame 'document-editor)
+               (eq (document-editor-session frame) session))
+      (setf (document-editor-session frame) fresh))
+    (dolist (target targets)
+      (when (typep target 'document-surface-pane)
+        (document-surface-set-session target fresh)))
+    (with-noted-errors () (document-surface-refresh frame))
+    fresh))
+
+(defun document-current-target ()
+  "焦点窗格、它的 session，以及**校准**：焦点落在没有文件的 surface（聊天转录、帮助页、
+主题列表）上时退回主编辑窗格。
+
+命令层要「作用在页面上」就得先过这一关：`%DOCUMENT-EDITOR-SESSION-AND-PANE` 老老实实
+答焦点窗格，而焦点常常在聊天输入框里（用户 2026-11-27 报 M-x 重读/换节点作用到聊天上）。
+返回 (values FRAME PANE SESSION)。"
+  (multiple-value-bind (frame pane session)
+      (%document-editor-session-and-pane)
+    (let ((document (and session (base:session-document session))))
+      (when (and session (null (base:document-pathname document)))
+        (let ((main (document-editor-pane frame)))
+          (when (and main (document-surface-session main))
+            (setf pane main
+                  session (document-surface-session main)))))
+      (values frame pane session))))
+
+(define-internal-command (com-reload-document
+                          :name "Reload document from disk"
+                          :command-table document-editor)
+    ()
+  "把当前页面从盘上重读（用户命令 RELOAD-DOCUMENT 的 `:from` 目标）。
+
+页面有未保存修改时不强读：那是 C-x C-r（REVERT-BUFFER）的语义，要逐次问。"
+  (let ((session (document-current-reload)))
+    (cond
+      (session
+       (mini:display-message "已从盘上重读页面（~d 个节点）"
+                             (doc:document-node-count
+                              (base:session-document session))))
+      (t (mini:display-message "没有可重读的页面，或页面有未保存修改（用 C-x C-r 强制重读）")))))
+
+(defun document-current-reload (&key force)
+  "当前 surface 的 tree document 从盘上重读；返回新 session，没得重读时 NIL。
+
+焦点不在页面上时按 `DOCUMENT-CURRENT-TARGET` 退回主编辑窗格，免得「M-x 重读」作用到
+聊天记录上。"
+  (multiple-value-bind (frame pane session)
+      (document-current-target)
+    (cond
+      ((null session) nil)
+      ((not (eq (base:session-backend session) :tree)) nil)
+      (t (document-surface-reload-from-disk frame pane session :force force)))))
+
+;;; ---------------------------------------------------------------------------
+;;; 节点级编辑：用页面形式替换或插入对象/块
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 页面里字符住在 text-run 节点里，公式、引用、块各自是一个节点。**模型层对两者一
+;;; 视同仁**：`SESSION-EDIT` 的 `:INSERT-OBJECT` / `:INSERT-BLOCK` 就是「按节点换区
+;;; 间」，与文本 op 用同一套事务、同一套撤销（见 document-session-edit.lisp）。只有
+;;; 文本 op 受限——它只认同一个 text 节点内的字符偏移，而公式没有内部偏移（公式内部
+;;; 是它自己的 AST 与编辑器）。
+;;;
+;;; 所以缺的从来不是模型能力，而是命令行入口。
+
+(defvar *page-edit-package* nil
+  "编辑命令读页面形式用的包；与页面加载器同一套词表（eikonal.page + eikonal.math）。")
+
+(defun page-edit-package ()
+  (or *page-edit-package*
+      (setf *page-edit-package*
+            (eikonal.page:make-page-package '("eikonal.page" "eikonal.math")
+                                            :name "PAGE-EDIT"))))
+
+(defun page-value-of-package-class-p (value package-name class-name)
+  "VALUE 是不是 PACKAGE-NAME 里 CLASS-NAME 那个类的实例（按**包名**查，不写包限定符号）。
+
+这个文件属于 EIKONAL.EDITOR，系统依赖里没有 eikonal.math（它是页面格式那一侧才加载
+的）。直接写 `eikonal.math:formula` 这种包限定符号，热加载时能读、**冷编译**却会报
+「Package EIKONAL.MATH does not exist」。所以类型判断走运行期查符号。"
+  (let* ((symbol (find-symbol class-name package-name))
+         (class (and symbol (find-class symbol nil))))
+    (and class (typep value class))))
+
+(defun page-form-source-text (source)
+  "SOURCE 以 @ 开头时从那个路径读页面形式（长公式不必挤进一行命令行），否则原样返回。
+
+命令行参数有长度上限：一条 561 字符的公式会在关键字列表中间被截断，读出来是「odd
+number of &KEY arguments」的占位。把形式写在文件里、只传路径，就不会有这个问题。"
+  (if (and (plusp (length source)) (char= (char source 0) #\@))
+      (let ((path (pathname (string-trim '(#\Space #\Tab) (subseq source 1)))))
+        (unless (probe-file path)
+          (error "找不到形式文件：~a" path))
+        (with-open-file (in path :external-format :utf-8)
+          (let ((text (make-string (file-length in))))
+            (string-trim '(#\Space #\Tab #\Newline)
+                         (subseq text 0 (read-sequence text in))))))
+      source))
+
+(defun page-node-from-source (source &key requires)
+  "把 SOURCE 读成一个页面形式并按白名单求值，返回一个 document 节点。
+
+REQUIRES 是页面头 eikonal-requires 里声明过的 provider 名表，绑进
+EIKONAL.PAGE:*PAGE-REQUIRES*——页面加载器读页头时就是这么绑的，少了它连
+MAKE-MATH-FORMULA 都会被判成「未声明的 provider」。
+
+只经 EVAL-PAGE-FORM：未登记的操作符不会被求值（页面不执行任意代码），缺 provider 的
+形式在那里变成占位——那种情况这里直接报错，绝不把占位塞进页面。"
+  (let* ((*package* (page-edit-package))
+         (*read-eval* nil)
+         (form (read-from-string (page-form-source-text source) nil :eof)))
+    (when (eq form :eof)
+      (error "读不出页面形式：~s" source))
+    (let ((value (let ((eikonal.page:*page-requires* requires))
+                   (eikonal.page:eval-page-form form))))
+      (when (typep value 'doc:placeholder-object)
+        (error "这个形式求值成了占位对象（未登记的操作符、缺 provider 或构造器报错）：~s"
+               source))
+      (cond
+        ((page-value-of-package-class-p value "EIKONAL.MATH" "FORMULA")
+         (doc:make-inline-object value))
+        ((page-value-of-package-class-p value "EIKONAL.EBIB.PAGE" "CITATION-OBJECT")
+         (doc:make-inline-object value))
+        ((typep value 'doc:block) value)
+        (t (error "这个形式没有造出对象或块：~s" (type-of value)))))))
+
+(defun document-page-requires (document)
+  "页面头里 eikonal-requires 声明的 provider 名表；没有文件或没有页头时 NIL。
+
+页头是元数据，不在 document 里（它由格式 reader 在读盘时解析），所以这里回退到读文件
+前几行。缓冲区有未保存改动时页头也不会变——文本 op 改不到页头。"
+  (let ((path (base:document-pathname document)))
+    (when (and path (probe-file path))
+      (with-open-file (in path :external-format :utf-8)
+        (loop for line = (read-line in nil nil)
+              for i from 0
+              while (and line (< i 40))
+              do (when (and (<= 21 (length line))
+                            (string= ";;; eikonal-requires:" line :end2 21))
+                   (return (uiop:split-string
+                            (string-trim '(#\Space #\Tab) (subseq line 21))
+                            :separator '(#\Space #\Tab)))))))))
+
+(defun substitute-word (old new text)
+  "把 TEXT 里所有 OLD 换成 NEW（字面量，不重叠）。"
+  (with-output-to-string (out)
+    (let ((start 0)
+          (step (length old)))
+      (loop
+        (let ((hit (search old text :start2 start)))
+          (if (null hit)
+              (progn (write-string text out :start start) (return))
+              (progn
+                (write-string text out :start start :end hit)
+                (write-string new out)
+                (setf start (+ hit step)))))))))
+
+(defun parse-page-node-spec (spec)
+  "SPEC → (values INDEX SOURCE MODE COUNT)。
+
+MODE 是 :replace（「INDEX 页面形式」）、:insert（「+INDEX 页面形式」，插在第 INDEX
+个节点之前）或 :delete（「-INDEX [COUNT]」，删掉 INDEX 起的 COUNT 个节点，缺省 1）。
+
+前导 + 表示**插入到第 INDEX 个节点之前**（不替换任何节点）；否则是整节点替换，或
+INDEX 等于节点数时追加到末尾。"
+  (let* ((spec (string-trim '(#\Space #\Tab) spec))
+         (mode (cond ((and (plusp (length spec)) (char= (char spec 0) #\+)) :insert)
+                     ((and (plusp (length spec)) (char= (char spec 0) #\-)) :delete)
+                     (t :replace)))
+         (rest (if (eq mode :replace) spec (subseq spec 1)))
+         (space (position #\Space rest)))
+    (cond
+      ((eq mode :delete)
+       (let* ((head (if space (subseq rest 0 space) rest))
+              (index (parse-integer head :junk-allowed t))
+              (count (if space
+                         (or (parse-integer (string-left-trim '(#\Space #\Tab)
+                                                              (subseq rest space))
+                                            :junk-allowed t)
+                             1)
+                         1)))
+         (unless (and index (not (minusp index)) (plusp count))
+           (error "删除要写成「-节点序号 [个数]」：~s" spec))
+         (values index nil :delete count)))
+      (t
+       (unless space
+         (error "要写成「[+]节点序号 页面形式」：~s" spec))
+       (let ((index (parse-integer (subseq rest 0 space) :junk-allowed t))
+             (source (string-left-trim '(#\Space #\Tab) (subseq rest space))))
+         (unless (and index (not (minusp index)) (plusp (length source)))
+           (error "要写成「[+]节点序号 页面形式」：~s" spec))
+         (values index source mode nil))))))
+
+(define-internal-command (com-page-set-node
+                          :name "Set page node from a page form"
+                          :command-table document-editor)
+    ((spec 'string))
+  "用 SPEC 里那段页面形式造一个对象/块节点，替换第 INDEX 个节点（+INDEX 则插在它之前；
+INDEX 等于节点数则追加）。
+
+对象和块与字符在文档模型里是同级节点，所以这里走 SESSION-EDIT 的
+:INSERT-OBJECT / :INSERT-BLOCK：一次文档事务、一条撤销记录，并过节点能力检查。
+只整节点替换——文本节点不在这个命令的范围内，改文字请用文本编辑。"
+  (multiple-value-bind (frame pane session)
+      (document-current-target)
+    (declare (ignore frame))
+    (cond
+      ((null session) (mini:display-message "这块窗格没有 document，没有节点可换"))
+      (t
+       (handler-case
+           (multiple-value-bind (index source mode how-many) (parse-page-node-spec spec)
+             (let* ((document (base:session-document session))
+                    (count (doc:document-node-count document)))
+               (when (> index count)
+                 (error "节点序号越界：~d（共 ~d 个节点）" index count))
+               (when (eq mode :delete)
+                 (let* ((last (min count (+ index (or how-many 1))))
+                        (range (base::%canonical-document-range
+                                document
+                                (doc:make-document-range
+                                 (doc:make-document-position index 0)
+                                 (doc:make-document-position last 0)))))
+                   (when (= last index)
+                     (error "没有可删的节点：序号 ~d 已经是末尾（共 ~d 个）" index count))
+                   (flet ((apply-node-delete ()
+                            ;; 逐节点过能力门：块的删除走 :INSERT-BLOCK 那一档，
+                            ;; 对象走 :INSERT-OBJECT，文本/换行走 :DELETE-TEXT。
+                            (loop for i from index below last
+                                  for node = (doc:document-node-at document i)
+                                  do (base:ensure-document-operation
+                                      session
+                                      (ecase (doc:node-kind node)
+                                        ((:text :line-break) :delete-text)
+                                        (:inline-object :insert-object)
+                                        (:block :insert-block))
+                                      :node node))
+                            ;; SESSION-EDIT 的 :DELETE-TEXT 按设计只收文本区间
+                            ;; （%ENSURE-TEXT-RANGE），块和对象删不掉；整节点删除是
+                            ;; 它没覆盖的那一格，这里走同一条 document 事务与撤销记录。
+                            (doc:with-document-transaction (document)
+                              (base::%stamp-session-transaction session document)
+                              (let ((new (base::%session-delete session range)))
+                                (base::%session-note-edit session new)))))
+                     (let ((outer (doc:current-document-transaction)))
+                       (if (and outer
+                                (not (eq (doc:document-transaction-document outer)
+                                         document)))
+                           (doc:call-with-document-transaction-suspended
+                            #'apply-node-delete document)
+                           (apply-node-delete))))
+                   (with-noted-errors () (document-surface-refresh pane))
+                   (return-from com-page-set-node
+                     (mini:display-message "已删除节点 ~d..~d（共 ~d 个，现在余 ~d 个）"
+                                           index (1- last) (- last index)
+                                           (doc:document-node-count document)))))
+               (let ((insert-p (eq mode :insert)))
+                 (unless insert-p
+                   (let ((target (and (< index count)
+                                      (doc:document-node-at document index))))
+                     (unless (or (null target)
+                                 (member (doc:node-kind target) '(:inline-object :block)))
+                       (error "第 ~d 个节点是 ~a；这条命令只整节点替换对象或块（插入请写 +~d）"
+                              index (doc:node-kind target) index))))
+                 (let* ((node (page-node-from-source
+                             source :requires (document-page-requires document)))
+                      (kind (doc:node-kind node))
+                      (operation (ecase kind
+                                   (:inline-object :insert-object)
+                                   (:block :insert-block)))
+                      (range (doc:make-document-range
+                              (doc:make-document-position index 0)
+                              (doc:make-document-position
+                               (if (or insert-p (>= index count)) index (1+ index))
+                               0))))
+                 (flet ((apply-node-edit ()
+                          ;; 先显式过能力门：SESSION-EDIT 内部的拒绝走 :ABORT-EDIT 重启，
+                          ;; 返回 NIL 而不报错（打字时静默拒绝是它的设计），命令层不能
+                          ;; 把「没报错」当成功。
+                          (base:ensure-document-operation session operation :node node)
+                          (unless (base:session-edit session operation
+                                                     :range range :nodes (list node))
+                            (error "SESSION-EDIT 拒绝了这次节点编辑（模式 ~a 不允许 ~a？）"
+                                   (base:session-mode session) operation))))
+                   ;; 命令循环会给**当前缓冲区**（多半是聊天输入框）开一条事务，而这里要
+                   ;; 编辑另一个 document；跨 document 不能嵌套事务，所以外层事务不是本
+                   ;; 页面时先挂起它（与 CHATS-RENDER 同一套办法）。
+                   (let ((outer (doc:current-document-transaction)))
+                     (if (and outer
+                              (not (eq (doc:document-transaction-document outer)
+                                       document)))
+                         (doc:call-with-document-transaction-suspended
+                          #'apply-node-edit document)
+                         (apply-node-edit))))
+                   (with-noted-errors () (document-surface-refresh pane))
+                   (mini:display-message "~:[已替换~;已插入~]节点 ~d：~a（现在共 ~d 个节点）"
+                                         insert-p index kind
+                                         (doc:document-node-count document))))))
+         (error (condition)
+           ;; 先显示，再把条件抛出去：命令层吞掉错误会让「没反应」和「成功」分不清
+           ;; （2026-11-27 排查 @file 形式时踩过）。
+           (mini:display-message "换不了：~a" condition)
+           (error condition)))))))
+
+(define-internal-command (com-page-coalesce-runs
+                          :name "Coalesce adjacent text runs"
+                          :command-table document-editor)
+    ()
+  "把相邻的 text-run 合并成一条，不动块/对象/换行边界。
+
+文本替换（以及每次输入 op）会在替换点把一条 run 切成两条：屏幕上一样，存盘的
+`.eikon` 却变成 `\" of the one-\" \"slice\" \" factors\"` 这种碎片。这条命令
+把每个「连续 text 段」重新合成一条，让源码回到一句一段的样子。一次撤销。"
+  (multiple-value-bind (frame pane session)
+      (document-current-target)
+    (declare (ignore frame))
+    (let ((document (and session (base:session-document session))))
+      (when (null document)
+        (error "这块窗格没有 document，没有 run 可合并"))
+      (let* ((nodes (coerce (doc:document-nodes document) 'vector))
+             (count (length nodes))
+             (spans '())
+             (start nil))
+        (loop for i from 0 below count
+              for text-p = (eq (doc:node-kind (aref nodes i)) :text)
+              do (cond ((and text-p (null start)) (setf start i))
+                       ((and (not text-p) start)
+                        (push (cons start (1- i)) spans)
+                        (setf start nil)))
+              finally (when start (push (cons start (1- count)) spans)))
+        (let ((merged 0))
+          ;; SPANS 是「从右往左」排的（push 出来就是这个顺序），必须按这个顺序合并：
+          ;; 先动右边的段，左边的节点下标才不会被前面的合并改掉。反过来做会在中途
+          ;; 撞上「位置不是节点边界」（2026-11-27）。
+          (dolist (span spans)
+            (destructuring-bind (first-index . last-index) span
+              (when (> last-index first-index)
+                (let* ((all-text-p
+                         (loop for i from first-index to last-index
+                               always (eq (doc:node-kind
+                                           (doc:document-node-at document i))
+                                          :text)))
+                       (text (when all-text-p
+                               (with-output-to-string (out)
+                                 (loop for i from first-index to last-index
+                                       do (write-string
+                                           (doc:node-plain-text
+                                            (doc:document-node-at document i))
+                                           out)))))
+                       (range (and all-text-p
+                                   (base::%canonical-document-range
+                               document
+                                   (doc:make-document-range
+                                    (doc:make-document-position first-index 0)
+                                    (doc:make-document-position (1+ last-index) 0)))))
+                       (run (and text (doc:make-text-run text))))
+                  (flet ((apply-merge ()
+                           ;; 一次事务里把整段换成一条 run：与 SESSION-EDIT 的
+                           ;; :REPLACE-TEXT 同一条 document 路径，只是这里允许跨节点
+                           ;; 合并（那正是这条命令的目的）。
+                           (doc:with-document-transaction (document)
+                             (base::%stamp-session-transaction session document)
+                             (let ((new (base::%session-replace session range (list run))))
+                               (base::%session-note-edit session new)))))
+                    (let ((outer (doc:current-document-transaction)))
+                      (if (and outer
+                               (not (eq (doc:document-transaction-document outer)
+                                        document)))
+                          (doc:call-with-document-transaction-suspended
+                           #'apply-merge document)
+                          (apply-merge))))
+                  (incf merged (- last-index first-index))))))
+          (with-noted-errors () (document-surface-refresh pane))
+          (mini:display-message "已合并 ~d 处相邻 text-run（现在共 ~d 个节点）"
+                                merged (doc:document-node-count document)))))))
+
+(define-internal-command (com-page-replace-word
+                          :name "Replace a word in all text nodes"
+                          :command-table document-editor)
+    ((spec 'string))
+  "把 SPEC（「旧词 新词」）里的旧词在**所有文本节点**里整词替换。
+
+与文本替换 op 的区别：一次替换整个节点（node 内 0..len 的区间），所以不会把一个段落
+切成 `\"…one-\" \"segment\" \" factors\"` 那样的碎片；块、对象、换行不动，节点数不变。
+大小写敏感，不做正则——这是文档级的「改名」，不是搜索替换。"
+  (multiple-value-bind (frame pane session)
+      (document-current-target)
+    (declare (ignore frame))
+    (let ((document (and session (base:session-document session))))
+      (when (null document)
+        (error "这块窗格没有 document，没有文字可替换"))
+      (let* ((space (position #\Space spec))
+             (old (and space (subseq spec 0 space)))
+             (new (and space (string-left-trim '(#\Space #\Tab) (subseq spec space)))))
+        (unless (and old new (plusp (length old)) (plusp (length new)))
+          (error "要写成「旧词 新词」：~s" spec))
+        (let* ((nodes (coerce (doc:document-nodes document) 'vector))
+               (hits (loop for i from 0 below (length nodes)
+                           when (and (eq (doc:node-kind (aref nodes i)) :text)
+                                     (search old (doc:node-plain-text (aref nodes i))))
+                             collect i))
+               (changed 0))
+          (dolist (index (reverse hits))
+            (let* ((text (doc:node-plain-text (aref nodes index)))
+                   (range (doc:make-document-range
+                           (doc:make-document-position index 0)
+                           (doc:make-document-position index (length text))))
+                   (run (doc:make-text-run (substitute-word old new text))))
+              (flet ((apply-rename ()
+                       (doc:with-document-transaction (document)
+                         (base::%stamp-session-transaction session document)
+                         (let ((new-position
+                                 (base::%session-replace session range (list run))))
+                           (base::%session-note-edit session new-position)))))
+                (let ((outer (doc:current-document-transaction)))
+                  (if (and outer
+                           (not (eq (doc:document-transaction-document outer) document)))
+                      (doc:call-with-document-transaction-suspended
+                       #'apply-rename document)
+                      (apply-rename))))
+              (incf changed)))
+          (with-noted-errors () (document-surface-refresh pane))
+          (mini:display-message "已替换 ~d 个节点里的「~a」→「~a」（节点总数 ~d 不变）"
+                                changed old new (doc:document-node-count document)))))))
+
+(define-user-command (page-set-node :name "Set page node from a page form"
+                                    :command-table global-table
+                                    :safety :write :approval :never
+                                    :undo-group t :agent-callable :yes)
+    ((spec 'string))
+  "用户入口：用页面形式替换/插入一个对象或块节点（一次撤销）。
+
+SPEC 写成 [+]节点序号 页面形式，例如 24 (make-math-formula (seq (var x))) 替换第 24
+个节点，+24 (make-math-formula (seq (var y)) :style :display :version 1) 插在第 24 个
+之前。这条命令的存在就是「公式和字符在页面里同级」的意思：文本有文本 op，节点有这条。"
+  (com-page-set-node spec))
+
+(define-user-command (page-coalesce-runs :name "Coalesce adjacent text runs"
+                                         :command-table global-table
+                                         :safety :write :approval :never
+                                         :undo-group t :agent-callable :yes)
+    ()
+  "把页面上相邻的 text-run 合并成一条（一次撤销）。
+
+文本替换会在替换点切断 run，存盘的源码因此变碎；这条命令把它合回去。块、对象、
+换行的边界不动。"
+  (com-page-coalesce-runs))
+
+(define-user-command (page-replace-word :name "Replace a word in all text nodes"
+                                        :command-table global-table
+                                        :safety :write :approval :never
+                                        :undo-group t :agent-callable :yes)
+    ((spec 'string))
+  "整词替换：SPEC 写成「旧词 新词」，在所有文本节点里替换，节点数不变（一次撤销）。
+
+文本替换 op 会在匹配点切断 run；这条命令整节点重写，所以源码不会被切碎。"
+  (com-page-replace-word spec))
+
+
 (define-internal-command (com-document-editor-newline
                           :name "New line in document"
                           :command-table document-editor)

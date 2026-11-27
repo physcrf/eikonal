@@ -78,9 +78,26 @@
       (com-write-file :buffer buffer)
       (com-document-editor-write-file)))
 
+(eikonal.editor.base:define-user-command (reload-document
+                                          :from com-reload-document
+                                          :name "Reload document from disk"
+                                          :command-table global-table
+                                          :safety :write :approval :never
+                                          :undo-group nil :agent-callable :yes)
+    ()
+  "用户入口：把当前页面（`.eikon` / `.md` tree document）从盘上重读。
+
+与 C-x C-r（REVERT-BUFFER）只差一条，而这条差别就是它为什么不需要批准：**这条不丢改动**
+—— 页面有未保存修改时直接拒绝；C-x C-r 是「我就是要丢掉盘上那份」，那一族照旧逐次问。
+
+为什么需要它：页面是对象文档，公式、块、引用都是对象，`APPLY-EDITOR-TEXT-EDIT` 只肯改
+同一行里连续的字符段、明确不重写对象本身。所以盘上改了公式之后，屏幕上那份只能靠重读
+ 跟上 —— 文字能逐字改，对象不能。")
+
 ;;; C-x C-f 找文件、C-x C-s 保存、C-x C-w 另存为（Emacs 的老键），C-M-O 打开对象
 ;;; （老规矩：目录与文件同一个入口）。C-x 那一族是**两个手势**，所以直接用 TBL:SET-KEY
-;;; 写整串（BIND-KEY 是给单手势用的）。
+;;; 写整串（BIND-KEY 是给单手势用的）。重读页面只挂 M-x reload-document：C-c C-r 已经
+;;; 是 line view / Lisp REPL 的前缀，C-x C-r 是「丢改动」那条（REVERT-BUFFER）。
 (tbl:set-key 'find-file 'global-table '((#\x :control) (#\f :control)))
 (tbl:set-key 'save-buffer 'global-table '((#\x :control) (#\s :control)))
 (tbl:set-key 'write-file 'global-table '((#\x :control) (#\w :control)))
