@@ -111,6 +111,7 @@
   (page-model-tests)
   (png-tests)
   (svg-tests)
+  (outline-parity-tests)
   (golden-tests)
   (dependency-tests)
   (format t "~&@@@ 检查 ~d 项，失败 ~d 项~%" *checks* *failures*)

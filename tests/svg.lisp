@@ -46,4 +46,82 @@
                                               :basename "long")))
              (and (> (length paths) 1)
                   (string= (file-namestring (first paths)) "long-01.svg")
-                  (every #'probe-file paths))))))
+                  (every #'probe-file paths))))
+    ;; EX3.1：CFF 正文（Noto CJK）必须走轮廓，不能退回 <text>。
+    (let* ((document (eikonal.document:make-simple-document
+                      :nodes (list (eikonal.document:make-block
+                                    :paragraph
+                                    (list (eikonal.document:make-text-run
+                                           "中文 abc 数学"))))))
+           (path (test-pathname "cjk.svg")))
+      (exp:export-page document path :format :svg)
+      (let ((text (uiop:read-file-string path :external-format :utf-8)))
+        (check "CFF 正文输出 <path>" (search "<path " text))
+        (check "CFF 正文没有 <text> 回退" (null (search "<text " text)))
+        (check "CFF 正文没有空 path" (null (search "d=\"\" fill" text))))))
+    ;; EX3.2：连续 20 次导出，字体/记录设备都要被 DEVICE-END 收掉。
+    (let ((document (make-test-document))
+          (path (test-pathname "repeat.svg"))
+          (created eikonal.clim.raster-image:*raster-device-counter*)
+          (leaked 0))
+      (dotimes (index 20)
+        (exp:export-page document path :format :svg)
+        (unless (zerop eikonal.clim.raster-image:*raster-device-live-counter*)
+          (incf leaked)))
+      (check "20 次导出后没有活跃 raster 设备" (zerop leaked)
+             (format nil "leaked=~d live=~d"
+                     leaked eikonal.clim.raster-image:*raster-device-live-counter*))
+      (check "20 次导出确实创建设备（计数器增长 >= 20）"
+             (>= (- eikonal.clim.raster-image:*raster-device-counter* created) 20)
+             (format nil "delta=~d"
+                     (- eikonal.clim.raster-image:*raster-device-counter* created)))))
+
+(defun outline-bbox (segments)
+  "Segments 的 (values xmin xmax ymin ymax)，只取坐标点，忽略 :close。"
+  (let ((xs '()) (ys '()))
+    (dolist (segment segments)
+      (loop for (x y) on (rest segment) by #'cddr
+            do (push x xs) (push y ys)))
+    (values (reduce #'min xs) (reduce #'max xs)
+            (reduce #'min ys) (reduce #'max ys))))
+
+(defun outline-parity-tests ()
+  "EX3.1：CFF 轮廓 bbox 与 FreeType 光栅 bbox 差 ≤1px（CJK/希腊各 3 个样本）。"
+  (format t "~&--- font outline ---%")
+  (let ((font-path "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc"))
+    (if (not (probe-file font-path))
+        (format t "~&@@@ 跳过 CFF 轮廓检查（没有 ~a）~%" font-path)
+        (let* ((device (eikonal.clim.raster-image:make-raster-device
+                        :width 32 :height 32))
+               (medium (eikonal.clim:device-medium device))
+               (port (eikonal.clim:port (eikonal.clim:medium-sheet medium)))
+               (font (eikonal.clim.truetype:ensure-freetype-font
+                      port font-path 18 :index 0)))
+          (unwind-protect
+               (dolist (character (list #\中 #\文 #\字 #\α #\β #\∞))
+                 (multiple-value-bind (segments advance)
+                     (eikonal.clim.truetype:font-glyph-outline font character)
+                   (let ((info (ignore-errors
+                                 (eikonal.clim.truetype:font-glyph-info
+                                  font (char-code character) :left-to-right))))
+                     (check (format nil "~a 有轮廓段" character)
+                            (and segments (plusp (length segments))))
+                     (when (and segments info)
+                       (multiple-value-bind (xmin xmax ymin ymax)
+                           (outline-bbox segments)
+                         (let ((differences
+                                 (list
+                                  (abs (- xmin (eikonal.clim.truetype::glyph-info-x1 info)))
+                                  (abs (- xmax (eikonal.clim.truetype::glyph-info-x2 info)))
+                                  (abs (- (- ymax)
+                                          (eikonal.clim.truetype::glyph-info-y1 info)))
+                                  (abs (- (- ymin)
+                                          (eikonal.clim.truetype::glyph-info-y2 info))))))
+                           (check (format nil "~a 轮廓/光栅 bbox 差 ≤1px" character)
+                                  (every (lambda (difference) (<= difference 1.0))
+                                         differences)
+                                  (format nil "~s advance=~a raster=~a"
+                                          differences advance
+                                          (eikonal.clim.truetype::glyph-info-advance-dx
+                                           info)))))))))
+            (ignore-errors (eikonal.clim:device-end device)))))))

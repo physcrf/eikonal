@@ -92,9 +92,15 @@ GUI 的普通文字走 freetype 后端（CJK/CFF 需要它），字体对象只�
                                 (ignore-errors
                                   (eikonal.clim.truetype::zpb-ttf-font-loader font)))
                        font)))))))
-      (or zpb-font
-          (let ((eikonal.clim.truetype::*freetype-families/faces* nil))
-            (ignore-errors (clim:text-style-mapping port style)))))))
+      (cond
+        (zpb-font zpb-font)
+        ;; CFF faces (Noto CJK etc.) have no zpb loader.  Keep the FreeType
+        ;; font itself: EX3.1's FONT-GLYPH-OUTLINE reads its outline directly,
+        ;; instead of falling back to a different TrueType family.
+        ((typep gui-font 'eikonal.clim.truetype::freetype-font) gui-font)
+        (t
+         (let ((eikonal.clim.truetype::*freetype-families/faces* nil))
+           (ignore-errors (clim:text-style-mapping port style))))))))
 
 (defun freetype-family-name (font)
   "FREETYPE-FONT 的家族名（FT_FaceRec.family_name）；拿不到给 NIL。
@@ -190,20 +196,29 @@ SVG 的 font-family，让 rsvg 挑回同一家族。"
 ;;; 与 GUI 光栅化同源，字体匹配不再参与。
 
 (defun svg-resolved-font (style)
-  "TEXT-STYLE → (values 字体 加载器 每字体单位多少页面单位)；拿不到给 NIL。"
+  "TEXT-STYLE → (values 字体 加载器 单位换算)；拿不到给 NIL。
+
+加载器非 NIL 时是 zpb-ttf 路径；加载器 NIL 但字体是 FREETYPE-FONT 时走
+FONT-GLYPH-OUTLINE（CFF），此时坐标已经是页面像素。
+"
   (let ((style (svg-text-style style)))
     (when *svg-font-port*
     (ignore-errors
       (let ((font (svg-text-style-mapping style)))
         (when font
-          (let* ((face (ignore-errors
-                         (slot-value font 'eikonal.clim.truetype::face)))
-                 (loader (and face (ignore-errors
-                                     (eikonal.clim.truetype::zpb-ttf-font-loader
-                                      face))))
-                 (units (ignore-errors
-                          (eikonal.clim.truetype::zpb-ttf-font-units->pixels font))))
-            (and loader units (values font loader units)))))))))
+          (cond
+            ((typep font 'eikonal.clim.truetype::freetype-font)
+             (values font nil 1.0))
+            (t
+             (let* ((face (ignore-errors
+                            (slot-value font 'eikonal.clim.truetype::face)))
+                    (loader (and face (ignore-errors
+                                        (eikonal.clim.truetype::zpb-ttf-font-loader
+                                         face))))
+                    (units (ignore-errors
+                             (eikonal.clim.truetype::zpb-ttf-font-units->pixels
+                              font))))
+               (and loader units (values font loader units)))))))))))
 
 (defun svg-glyph-path-data (glyph units x baseline)
   "GLYPH 的轮廓 → SVG path 的 d 属性。
@@ -226,6 +241,47 @@ SVG 的 font-family，让 rsvg 挑回同一家族。"
                        (write-string " " out) (emit p2)))))
         (write-string " Z " out)))))
 
+(defun svg-outline-path-data (segments x baseline)
+  "FONT-GLYPH-OUTLINE 的 segments → SVG path 的 d 属性；坐标是页面像素、y 向上。"
+  (with-output-to-string (out)
+    (dolist (segment segments)
+      (let ((kind (first segment))
+            (coords (rest segment)))
+        (labels ((emit-point (index)
+                   (format out "~a ~a"
+                           (svg-number (+ x (nth index coords)))
+                           (svg-number (- baseline (nth (1+ index) coords))))))
+          (case kind
+            (:move (write-string "M " out) (emit-point 0))
+            (:line (write-string " L " out) (emit-point 0))
+            (:quad (write-string " Q " out) (emit-point 0)
+                   (write-string " " out) (emit-point 2))
+            (:cubic (write-string " C " out) (emit-point 0)
+                    (write-string " " out) (emit-point 2)
+                    (write-string " " out) (emit-point 4))
+            (:close (write-string " Z " out))))))))
+
+(defun svg-freetype-glyph-run (canvas string x baseline font ink &optional offsets)
+  "CFF/FreeType 的逐字形 <path>；FONT-GLYPH-OUTLINE 给轮廓与 advance。"
+  (let ((cursor (float x 1d0))
+        (colour (css-color ink))
+        (drew nil))
+    (dotimes (index (length string) drew)
+      (let ((character (char string index)))
+        (when (and offsets (< index (length offsets)))
+          (setf cursor (float (+ x (aref offsets index)) 1d0)))
+        (multiple-value-bind (segments advance)
+            (eikonal.clim.truetype:font-glyph-outline font character)
+          (when segments
+            (let ((data (svg-outline-path-data segments cursor baseline)))
+              (when (plusp (length data))
+                (svg-write canvas "<path d=\"~a\" fill=\"~a\"/>"
+                           data colour))))
+          (when (or segments (and advance (plusp advance)))
+            (setf drew t))
+          (unless offsets
+            (incf cursor (or advance 0))))))))
+
 (defun svg-glyph-run (canvas string x baseline style ink &optional offsets)
   "把 STRING 逐字形写成 <path>；成功返回 T（调用方据此跳过 <text> 回退）。
 
@@ -234,6 +290,10 @@ OFFSETS（text-box 的逐字符 x 偏移）给出时，字形原点直接用排�
 逐字对齐后词/行的起点与窗口一致，只差字形内部宽度。没有 OFFSETS 时退回
 字体自己的 advance + kerning。"
   (multiple-value-bind (font loader units) (svg-resolved-font style)
+    (when (and font (null loader) (plusp (length string)))
+      (return-from svg-glyph-run
+        (and (typep font 'eikonal.clim.truetype::freetype-font)
+             (svg-freetype-glyph-run canvas string x baseline font ink offsets))))
     (when (and loader units (plusp (length string)))
       (let ((cursor (float x 1d0))
             (colour (css-color ink))
@@ -252,10 +312,13 @@ OFFSETS（text-box 的逐字符 x 偏移）给出时，字形原点直接用排�
                               (char string (1- index)) character font))
                            0))))
             (when glyph
-              (svg-write canvas "<path d=\"~a\" fill=\"~a\"/>"
-                         (svg-glyph-path-data glyph units cursor baseline)
-                         colour)
-              (setf drew t)
+              (let ((data (svg-glyph-path-data glyph units cursor baseline)))
+                (when (plusp (length data))
+                  (svg-write canvas "<path d=\"~a\" fill=\"~a\"/>"
+                             data colour))
+                ;; A space has a glyph/advance but no contour; it still counts
+                ;; as handled, so the run does not fall back to <text>.
+                (setf drew t))
               (unless offsets
                 (incf cursor (* units (zpb-ttf:advance-width glyph)))))))))))
 
