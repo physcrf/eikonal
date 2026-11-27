@@ -24,6 +24,14 @@
           (error 'export-error :message (format nil "dpi 必须是正数，得到 ~s" dpi)))
         (/ dpi 72))))
 
+(defun ensure-png-writer ()
+  "按需加载 PNG 编码器（`eikonal.clim.bitmaps` / opticl）。
+
+只有真正写 PNG 时才加载：窗格 SVG 走同一个 `eikonal.export` 系统，但不需要
+bitmaps/opticl；常驻 GUI 镜像不应该为一次 SVG 导出背整套编码栈。"
+  (unless (gethash :png climi::*bitmap-file-writers*)
+    (asdf:load-system "eikonal.clim.bitmaps")))
+
 (defun write-png-file (image pathname)
   "把 IMAGE（CLIM image-pattern）写成 PNG。
 
@@ -32,6 +40,7 @@
 补公开 API 时只改这一处。"
   (let ((pathname (pathname pathname)))
     (ensure-directories-exist pathname)
+    (ensure-png-writer)
     (climi::write-bitmap-file image pathname :format :png)
     pathname))
 

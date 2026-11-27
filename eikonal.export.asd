@@ -9,8 +9,9 @@
   :description "eikonal 输出层：PNG / SVG / LaTeX"
   :depends-on ("eikonal.clim"
                "eikonal.clim.raster-image"
-               ;; PNG 编码（opticl）；CLIM 不暴露公开的位图写出面。
-               "eikonal.clim.bitmaps"
+               ;; PNG 编码（opticl）是**按需**加载：窗格 SVG 不需要 bitmaps/opticl，
+               ;; 提前加载会给 GUI 镜像多背一份编码栈（2026-11-27 实测镜像 +100MB）。
+               ;; 见 png.lisp 的 WRITE-PNG-FILE。
                "eikonal.typesetting"
                ;; EX1.1：与 GUI 共用的度量、样式上下文与绘制遍历。
                "eikonal.typesetting.clim"
@@ -47,7 +48,9 @@
 
 (defsystem "eikonal.export/tests"
   :description "eikonal.export 的审计脚本（页面几何 / PNG / SVG / 依赖）"
-  :depends-on ("eikonal.export")
+  :depends-on ("eikonal.export"
+               ;; 测试直接读 PNG 像素（opticl）；基础系统只在写 PNG 时懒加载。
+               "eikonal.clim.bitmaps")
   :components ((:module "tests"
                 :serial t
                 :components ((:file "package")
