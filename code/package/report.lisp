@@ -111,7 +111,7 @@
 ;;; ---------------------------------------------------------------------------
 
 (defparameter *recommended-packages*
-  '("markdown" "math" "image" "link" "smex" "eikon")
+  '("markdown" "math" "image" "smex" "eikon")
   "默认推荐安装的运行时包；eikon 的依赖会由安装/加载事务自动带出。")
 
 (defun install-recommended-packages (&key force)

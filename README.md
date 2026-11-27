@@ -63,8 +63,10 @@ AUTO core（core 新鲜才用），**开窗一律源码**——core 与 SDL/CLIM
 | 文件 / 缓冲区 | `C-x C-f` 打开、`C-x C-s` 保存、`C-x C-w` 另存、`C-x b` 切换（TAB 补全）、`C-M-O` 打开路径、`C-M-N` 新建、`C-M-W` 关闭 |
 | 编辑 | `C-w` 剪切、`M-w` 复制、`C-y` 粘贴、`M-y` 往回翻、`C-_` / `C-?` 撤销/重做、`C-c C-y` kill-ring 查看器 |
 | 搜索 / 替换 | `C-s` / `C-r` 增量搜索、`M-r` 字面量替换、`M-q` 正则替换 |
+| 源码导航 | `M-.` 跳定义、`M-?` 找引用、`M-,` 回跳 |
 | 窗口 / 布局 | `C-x e` 开关编辑区、`C-M-2` 上下分窗、`C-M-3` 左右分窗、`C-M-0` 关窗、`C-M-1` 只留当前窗格 |
-| 聊天 | `C-M-R` 聚焦输入框、`C-c C-p` 聚焦对话区、`C-c C-w` 复制、`C-c C-c` 打断、`C-x t` 全部折叠/展开；`C-c a` 前缀管理目标 / 计划 / 待办（`C-c a g` goal、`C-c a m` plan、`C-c a t` todos） |
+| 聊天 | `C-M-R` 聚焦输入框、`C-c C-p` 聚焦对话区、`C-c C-w` 复制、`C-c C-c` 打断、`C-x t` 全部折叠/展开、`C-x l` 对话清单；`C-.` 把编辑区光标/选区引用到输入框；`C-c a` 前缀管理目标 / 计划 / 待办（`C-c a g` goal、`C-c a m` plan、`C-c a t` todos） |
+| 链接 / 跟随 | `M-n` / `M-p` 在每窗的 hyperlink / cross-reference 历史里前后翻 |
 | 帮助 | `C-h f/v/o/k/c/w/b/m/a/l`、`C-h C-h` 总览 |
 | 键盘宏 / 剪贴板 | `C-x (` 录制、`C-x )` 结束、`C-x C-k` 重放；`C-M-y` 从系统剪贴板粘回 |
 | 命令 | `M-x`（ido / Emacs 风格选择器） |
@@ -96,8 +98,9 @@ EIKONAL_PACKAGE_PATH=/some/dir ./run.sh     # 换包发现目录
 
 `M-x list-packages` 打开包菜单（`i` 安装、`d` 删除、`U` 全部可升级、`x` 执行、`g` 刷新、
 `RET` 描述、`q` 退出）；`M-x install-recommended-packages` 安装推荐包集
-markdown/math/image/link/smex/eikon。核心样式 `eikonal.rich-text` 与折叠 `eikonal.fold`
-随 editor 加载，不是可安装包。归档格式、依赖事务与版本约束见
+markdown/math/image/smex/eikon。`eikonal.hyperlink` 是 core 组件，不再是可安装包；
+核心样式 `eikonal.rich-text` 与折叠 `eikonal.fold` 随 editor 加载，也不是可安装包。
+归档格式、依赖事务与版本约束见
 [package-system.md](documentation/package-system.md)，写新包见
 [extending.md](documentation/extending.md)。
 
@@ -151,8 +154,8 @@ ASDF 用户可以
 
 先看 [documentation/README.md](documentation/README.md) 的索引。常用：
 [architecture.md](documentation/architecture.md)、
-[2026-11-platform-roadmap.md](documentation/archive/2026-11-platform-roadmap.md)、
 [status.md](documentation/status.md)、
+[tasks/README.md](documentation/tasks/README.md)、
 [extending.md](documentation/extending.md)、
 [document-model.md](documentation/document-model.md)、
 [chat.md](documentation/chat.md)、
