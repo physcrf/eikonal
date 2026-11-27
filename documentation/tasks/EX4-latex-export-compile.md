@@ -125,7 +125,7 @@ XR1 的选择（字面号 + `\hyperlink`）对「单文件、不跑 bibtex」是
 - **audit 依赖外部二进制**：`pdflatex` 不保证存在。审计要能区分「跑过且绿」、
   「跑过且红」、「没装所以跳过」三种结果，不能把跳过算成绿。
 
-## 7. 结果
+## 7. 结果（2026-11-27）
 
 ### EX4.0（已提交 `a8e0e37`）
 
@@ -133,8 +133,98 @@ XR1 的选择（字面号 + `\hyperlink`）对「单文件、不跑 bibtex」是
   后 `:heading-level`，1–6 夹紧；`eikon-latex-block` 与 book 章检测共用。
 - 验证：`check-eikon-book`、`check-eikon-format` 通过；quapi live 导出
   6 `\section` + 24 `\subsection`（之前全是 `\section`）。
-- 其余（`:engine` 前导分叉、ASCII 数学、`:cite`、版式、`check-eikon-latex-compile`
-  审计）未开工。
+
+### EX4.1 前导与引擎
+
+- `eikonal.eikon/export-latex.lisp`：新增 `eikon-latex-engine-keyword`、
+  `eikon-latex-preamble`、`eikon-latex-check-engine`；`eikon-export-latex` 加
+  `:engine`（默认 `*eikon-latex-engine*`），`eikon-export-pdf` 复用同一份前导。
+- `:xelatex` 分支与 EX1 逐字节相同（`iftex`/`ctex`/amsmath/caption/hyperref/
+  graphicx）；`:pdflatex` 分支是 T1/`inputenc`/`lmodern`/`amssymb`/`geometry`/
+  `microtype` + `\allowdisplaybreaks`，不加载 `ctex`。
+- 中文硬边界：导出内容里出现 CJK 时 `:pdflatex` 直接报错（错误消息含路径之外的
+  “改用 :xelatex”），不写主文件。
+- `eikonal.export` 的 `export-document` 与 `latex` 后端透传
+  `:engine`/`:citations`（`api.lisp`、`latex.lisp`）。
+
+### EX4.2 Unicode 数学
+
+- `eikonal.math/latex-export.lisp`：`*latex-symbol-style*`（`:unicode` 默认 /
+  `:ascii`）、`*latex-ascii-symbol-warnings*`；新增 Unicode→传统命令表（希腊
+  大小写/变体、`≤ ≥ ≠ ≈ ≳`、`⟨ ⟩`、`→ ∂ ∞ ± × † ‡`、集合/箭头等）。
+  `math-variable` 与 `math-symbol` 在 `:ascii` 下都走这条通道；查不到的字符保留
+  Unicode 并记 warning（消息 + 列表 + 导出文件末尾 `% [latex ascii: ...]`）。
+- `packages.lisp` 导出两个动态变量；导出面基线 236→238（`check-api-exports`
+  已显式更新）。
+- 默认 `:unicode` 路径未改：`check-latex-export` 93/93 全绿。
+
+### EX4.3 引用通道
+
+- `:citations :hyperlink|:cite`（默认 `:hyperlink`，XR1 语义不变）。`:cite` 写
+  `\cite{key1,key2}`，键序来自引用索引的首次引用序；交叉引用/文献表列表同步。
+- `.bib` 仍是 `thebibliography`；`:cite` 时外置章里的文献表推迟到主文件
+  （`*eikon-latex-chapter-p*` / `*eikon-latex-bibliography-skipped-p*`），
+  `\hypertarget` 保留，`\hyperlink` 可混用；`.bib`+bibtex 不在本次范围。
+- `check-eikon-latex-compile` 的 `:cite + \include` 用例验证章文件无
+  `thebibliography`、主文件恰一处、`\cite{knuth1984}` 在两遍 pdflatex 下解析。
+
+### EX4.4 版式碎片
+
+- 行内对象后不再无条件 `terpri`：公式后的逗号/文字留在同一行，quapi 里
+  「标点单独起行」消失；块前补一个换行，退化块开头的 `%` 注释不会吃掉前文。
+- `eikon-latex-squash-whitespace` 压平 `.bib` title 的源码换行，文献条目之间
+  不再出现空行/段落断裂。
+- `equation*` + `\tag` + `\label` 在 hyperref 下生成的 `\newlabel` 带
+  `AMS.n` 锚点；两遍 pdflatex 无 duplicate destination/undefined reference。
+  （仅验证无警告，不额外改公式编号语义。）
+
+### EX4.5 审计
+
+- 新建 `dev/audits/check-eikon-latex-compile.lisp`，24 项：
+  - fixture（6 一级 + 24 二级标题、希腊/关系/定界符、引用、`thebibliography`）
+    导出 `:pdflatex :cite`：层级计数、前导、非 ASCII 仅正文标点、`\cite` 键序、
+    文献表、两遍 pdflatex 0 error、无 `Unicode character`、PDF 页数 > 0。
+  - `:xelatex :hyperlink` 默认路径：`ctex`、`\hyperlink{bib:}`、无 `\cite{`。
+  - `:cite + \include`：文献表回主文件、章文件无 `thebibliography`、两遍编译 0 error。
+  - 中文标题在 `:pdflatex` 下明确拒绝；非法 `:citations` 值报错。
+- 无 `pdflatex` 时打印 `@@@ 跳过 eikon-latex-compile` 并退出 0，不算绿。
+- `dev/check-all.sh` 加“手动审计”登记：只有 `--only` 点名才进名单，默认
+  `--list` 仍是 8 条；`./dev/check-all.sh --only 'eikon-latex-compile'` 实测
+  1/1、CHECK-ALL-OK（7.6s）。README（dev/audits）已登记。
+
+### EX4.6 收口
+
+- `eikonal.eikon/README` 写明两个引擎、前置条件、quapi 复现命令与审计入口；
+  `eikonal.export/README` 补 `:engine`/`:citations` 示例；
+  `documentation/archive/2026-11-EX1-export-layer.md` 补 EX4 后的边界。
+- `paper13/draft/quapi/export-pdflatex.py` 在本次开工时已不存在（2026-11-27
+  目录里只有 quapi 的 tex/pdf/aux），没有可删的临时脚本；没有替用户删别的东西。
+
+### 7.1 验收数字
+
+- quapi（`paper13/draft/quapi/quapi.eikon`）：6 `\section` + 24
+  `\subsection`；`:pdflatex` 两遍 0 error，**11 页**（见 §7.2 偏差），无
+  Overfull；`:pdflatex` 产物非 ASCII 只剩 `—`(30) / `–`(1)，无 `Unicode
+  character`；`:xelatex` 两遍 0 error（ctex 21 页），默认 preamble 与 EX1 一致。
+- EX4 测试：`eikonal.eikon make test` 9/9 脚本全绿；`eikonal.math make test`
+  42 项全绿（typesetting 665/665）；`eikonal.export make test` 59/59；
+  `eikonal make check` 绿（见 §8）。
+- 审计：`check-eikon-latex-compile` 24/24；`--only` 单跑通过。
+- 引用：quapi `:cite` 11 处 `\cite`，键集合/顺序与索引一致；`:hyperlink`
+  仍是默认，产物只多 EX4.4 的空白规范。
+
+### 7.2 偏差与遗留
+
+- **quapi 页数 11，不是 12**：旧的 12 页来自临时脚本的 `newunicodechar` +
+  “公式后留空格”写法；EX4.4 把公式与标点的空格去掉、文献 title 压平后，
+  同样内容自然少一页。页数判据在审计里是“> 0”，EX4 §4.2 的“12 页”按
+  这一偏差记录，不再为凑数加宽/加空白。
+- `:xelatex` 产物不是整体字节级不变（EX4.4 的换行/空白是有意改动）；前导与
+  数学通道仍逐字节保持，快照测试覆盖这两处。
+- `.bib`+bibtex、拆章文献表的跨文件 `.aux` 细节、`\tag` 的重复 anchor 极端
+  用例仍留后续；本次只覆盖 `thebibliography` 与两遍 pdflatex。
+- `check-eikon-latex-compile` 是手动审计，不随日常 8 条跑；需要时用 `--only`
+  或直接 `sbcl --load`。
 
 ## 8. 进度
 
@@ -142,3 +232,5 @@ XR1 的选择（字面号 + `\hyperlink`）对「单文件、不跑 bibtex」是
   `eikon-heading-level` 加入 `export-latex.lisp`，live image 重编译后
   quapi 导出为 6 `\section` + 24 `\subsection`；临时用 `export-pdflatex.py`
   补 Unicode 映射，两遍 pdflatex 得 12 页 0 error。
+- 2026-11-27：EX4.1–EX4.6 落地；前导分叉、ASCII 数学、`:cite`、空白规范、
+  手动审计与四仓文档完成。测试与审计见 §7.1；快速门禁绿。

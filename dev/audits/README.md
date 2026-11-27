@@ -90,6 +90,17 @@ sbcl --non-interactive --load dev/audits/check-chat-focus-keys.lisp
 sbcl --non-interactive --load dev/audits/check-eval-auto-approval.lisp
 ```
 
+- `check-eikon-latex-compile`（EX4）：仓库内最小样例（6/24 两级标题、希腊/关系符、
+  引用）导出 `:pdflatex`/`:cite`，两遍 `pdflatex` 断言 0 error、页数、层级计数、
+  非 ASCII 只剩正文标点、`:cite` 与 `thebibliography` 一致；`:xelatex` 默认路径与
+  中文拒绝也覆盖。没有 `pdflatex` 时打印 `@@@ 跳过`，不假绿。它**不随日常 8 条跑**，
+  只在 `--only` 点名时登记：
+
+```sh
+sbcl --non-interactive --load dev/audits/check-eikon-latex-compile.lisp
+./dev/check-all.sh --only 'eikon-latex-compile'
+```
+
 - `check-command-recovery`（ER1）：命令边界的 `:recoveries`（文件保存冲突的
   `:overwrite` / `:save-as` / `:cancel`）、agent 读线格式并重调，以及包安装
   `:skip`、聊天回合 `:retry-turn` / `:abandon-turn`、eval 与 session-edit 的

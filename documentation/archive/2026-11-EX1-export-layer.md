@@ -33,6 +33,11 @@ painter，LaTeX 复用现有的语义投影器；三者共用同一份 layout，
    - `eikonal.eikon` 的 `export-latex.lisp`：原生 document/book → 带编号/引用/
      图题/bib 的 `.tex`（`eikon-export-latex`），以及跑 XeLaTeX 的
      `eikon-export-pdf`（本任务不使用）。
+   - **EX4 之后的边界**（2026-11-27）：前导按 `:engine` 分叉——`:xelatex` 保持
+     `ctex` + Unicode 数学，`:pdflatex` 用 T1/`inputenc`/`lmodern`/`amssymb`/
+     `geometry` + `:ascii` 符号通道，含中文题注/标题时明确拒绝；`.tex` 与
+     `eikon-export-pdf` 共用同一份前导。引用另有 `:citations :cite` 通道，
+     默认仍是 XR1 的 `:hyperlink`。EX1 归档时的“只验证过 XeLaTeX 能编”不再成立。
 5. 没有 PDF 写出器；`eikonal.pdf` 是 poppler/mupdf 的查看器。
 
 ## 2. 范围
