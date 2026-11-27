@@ -18,7 +18,7 @@ hyperlink 是 URI 超链接，cross-reference 是文档对象交叉引用，xref
 
 1. **默认加载**：core 的所有包默认加载；`eikonal.hyperlink` 作为 core 组件随
    editor 默认加载，不再有独立安装包/可选系统。
-2. **不保持 v1 写名**：`.eikon` 直接写新构造器/新操作符；不做旧写名兼容。
+2. **不保持旧写名**：`.eikon` 直接写新构造器/新操作符；不做旧写名兼容。
 3. **硬切旧包**：`eikonal.link` 包/系统/仓库/清单全部删除；不保留兼容包、不保留
    ASDF shim、不保留旧构造器 alias。
 4. **reference 全链改名**：`document-reference`、`make-reference`、
@@ -26,8 +26,9 @@ hyperlink 是 URI 超链接，cross-reference 是文档对象交叉引用，xref
    全部改名为 `cross-reference` 系列，不做旧名 alias。
 5. **不保留旧命令名**：`eikon-insert-reference` 等旧命令删除，只留新名；键位
    （`C-c C-x`、`M-n`/`M-p`）保持不变。
-6. **页面格式升 v2**：旧 `.eikon` v1 页面不再保证可读；仓库内 fixture/示例一次性
-   改写。旧页面遇到 v1 头时明确报错，不静默加载成 placeholder。
+6. **页面格式保持 v1**：`eikonal-version` 仍是 1，不为改名升版本；但旧构造器/
+   旧 provider 不再登记，旧名字页面按 EF1 现有的未知操作符/缺 provider 路径处理，
+   不新增兼容分支。仓库内 fixture/示例一次性改成新名字。
 7. **不做兼容子类**：`link-object`、`document-reference` 直接删除，不保留为基类。
 
 ## 2. 目标分层与包边界
@@ -135,10 +136,9 @@ xref（core）
   全部走新名。
 - `xref` 不改；`document-numbering`、identity、citation 语义不改。
 
-## 4. 页面格式 v2
+## 4. 页面格式保持 v1
 
-- `.eikon` 页头 `eikonal-version` 升到 **2**；读端只接受 2，遇到 1 明确报
-  “HX1 后只支持 v2，请用迁移脚本/手工改构造器”，不静默降级。
+- `.eikon` 页头继续写 `eikonal-version: 1`；**不升格式版本**。
 - 新写名：
   ```lisp
   ;;; eikonal-requires: eikonal.hyperlink eikonal.eikon
@@ -148,7 +148,8 @@ xref（core）
 - `eikonal-use` 的受控 import 同步：`eikonal.hyperlink` / `eikonal.eikon`。
 - 旧 `(eikonal.link:make-link ...)`、`(reference ...)`、`eikonal-requires:
   eikonal.link` 不再由运行时应答；仓库内 `.eikon` fixture、示例、`quapi.*.eikon`
-  一次性改写。可在 `tools/` 加一次性迁移脚本，但它不是运行时兼容层。
+  一次性改写。旧名字页面不是兼容目标，按 EF1 现有的未知操作符/缺 provider 路径
+  处理（可能成为 placeholder），不新增迁移/兼容分支。
 
 ## 5. 分片
 
@@ -179,7 +180,7 @@ xref（core）
 - 对象/构造器/页面操作符/index/entry/duplicate/函数/命令/样式键全改
   `cross-reference`；删除旧名。
 - 更新 eikon 的 index/reference/commands/export/tests；`C-c C-x` 键不变。
-- `.eikon` 页面 v2 写名与 `eikonal-use` 更新；旧页面报错。
+- `.eikon` v1 页面写新名字与 `eikonal-use` 更新；旧名字页面不作为兼容目标。
 
 ### HX1.4 · 统一 follow
 
@@ -201,7 +202,8 @@ xref（core）
    `eikonal-requires: eikonal.hyperlink` 能加载。
 3. 仓库内不存在 `document-reference` / `make-reference` / `reference-entry` /
    `reference-*` 公开符号；`cross-reference` 全链可用。
-4. `.eikon` v2 页面读写往返；旧 v1 页面明确报错，不静默 placeholder。
+4. 新 `.eikon` v1 页面（新构造器/新 provider）读写往返；旧名字页面不作为兼容
+   判据，不新增兼容/迁移分支。
 5. `C-c C-o`/点击对 hyperlink 与 cross-reference 走同一 follow 协议；
    `M-n`/`M-p`、后退/前进对两者都有效。
 6. quick/full、eikon 9 脚本、hyperlink 全部测试、math 665、ebib 65+40+23、
@@ -212,8 +214,9 @@ xref（core）
 
 - **默认加载的依赖环**：hyperlink 的命令层依赖 editor；必须按 §2.1 拆数据/渲染/
   命令，否则 editor ↔ hyperlink 成环。
-- **页面 v1 硬断**：所有旧 `.eikon` 都会失效；仓库内 fixture/示例必须一次性改完，
-  并在文档/CHANGELOG 写明“无运行时兼容”。
+- **旧名字页面硬断**：格式仍是 v1，但旧构造器/provider 不再登记；所有旧 `.eikon`
+  都不在兼容范围。仓库内 fixture/示例必须一次性改完，并在文档/CHANGELOG 写明
+  “无运行时兼容、格式版本不变”。
 - **全链改名的大 diff**：`reference-entry`/`reference-index` 牵连 eikon 的
   index/commands/export/tests/docs；HX1.0 的映射表必须完整，按切片提交。
 - **包系统**：九包/清单/lock/API 审计/xref 同级目录/安装脚本都认目录与 manifest；

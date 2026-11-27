@@ -37,7 +37,7 @@
 **HX1 design（2026-11-27）**：把 `eikonal.link` 硬改名为 `eikonal.hyperlink`
 并作为 core 默认加载组件（不再是独立安装包）；`document-reference` 及整条
 `reference-*` API 硬改名为 `cross-reference`。不保留旧包名/旧类/旧构造器/旧命令，
-`.eikon` 升 v2、旧 v1 页面明确报错。范围与非目标见
+`.eikon` 保持 v1 格式，但旧名字页面不再兼容。范围与非目标见
 [HX1-hyperlink-and-cross-reference.md](HX1-hyperlink-and-cross-reference.md)。
 `tasks/` 当前没有 in-progress 窗口。
 
