@@ -137,9 +137,14 @@ AVAILABLE 为 NIL（页区还没量出来）就用最大档。
       (cond
         ((null elapsed) "")
         ((eq (eikonal.chat:chat-session-state session) :running)
-         (if (eikonal.chat:chat-session-interrupt-requested-p session)
-             (format nil "打断中…… ~a" (chat-format-duration elapsed))
-             (format nil "深度求索中，用时 ~a" (chat-format-duration elapsed))))
+         (cond
+           ;; AQ1.4：等审批/回答时不是「深度求索中」；模型没在跑，人在想。
+           ((eikonal.chat:chat-session-awaiting-user-p session)
+            (format nil "等待你审批/回答，用时 ~a" (chat-format-duration elapsed)))
+           ((eikonal.chat:chat-session-interrupt-requested-p session)
+            (format nil "打断中…… ~a" (chat-format-duration elapsed)))
+           (t
+            (format nil "深度求索中，用时 ~a" (chat-format-duration elapsed)))))
         (t
          (let* ((usage (eikonal.chat:chat-session-turn-usage session))
                 (steps (eikonal.chat:chat-session-turn-steps session))
