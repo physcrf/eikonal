@@ -38,4 +38,41 @@
                   (= 1 (exp:export-page-count condition))))))
   (check "单页选择返回该页"
          (let ((page (exp:make-page :index 2)))
-           (eq page (first (exp::select-pages (list (exp:make-page) page) 2))))))
+           (eq page (first (exp::select-pages (list (exp:make-page) page) 2)))))
+  ;; 多页几何：页区间连续、不超出内容高、每行只落在一页
+  (let* ((document (make-test-document :paragraphs 60))
+         (pages (exp::measure-pages document :page-size :a4))
+         (layout (exp:page-layout (first pages)))
+         (epsilon 0.01))
+    (check "多页：页数 > 1" (> (length pages) 1))
+    (check "每页高度不超过内容高"
+           (every (lambda (page)
+                    (<= (- (exp:page-y1 page) (exp:page-y0 page))
+                        (+ (exp:page-content-height page) epsilon)))
+                  pages))
+    (check "页区间不重叠（前页 y1 ≤ 后页 y0）"
+           (loop for (first-page second-page) on pages
+                 while second-page
+                 always (<= (exp:page-y1 first-page)
+                            (+ (exp:page-y0 second-page) epsilon))))
+    (check "每行只落在一页里"
+           (loop for line across (eikonal.typesetting:layout-lines layout)
+                 for y = (eikonal.typesetting:line-box-y line)
+                 always (= 1 (count-if (lambda (page)
+                                         (and (>= y (exp:page-y0 page))
+                                              (< y (exp:page-y1 page))))
+                                       pages))))
+    (check "末页底边 = 最后一行底边"
+           (let* ((lines (eikonal.typesetting:layout-lines layout))
+                  (last-line (aref lines (1- (length lines))))
+                  (bottom (+ (eikonal.typesetting:line-box-y last-line)
+                             (eikonal.typesetting:box-height last-line))))
+             (<= (abs (- (exp:page-y1 (car (last pages))) bottom))
+                 epsilon)))
+    (check "所有行都落在某页里"
+           (loop for line across (eikonal.typesetting:layout-lines layout)
+                 for y = (eikonal.typesetting:line-box-y line)
+                 always (some (lambda (page)
+                                (and (>= y (exp:page-y0 page))
+                                     (< y (exp:page-y1 page))))
+                              pages)))))
