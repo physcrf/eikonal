@@ -69,7 +69,7 @@
   (check "六包页面节点数一致"
          (= (eikonal.document:document-node-count back)
             (eikonal.document:document-node-count *document*)))
-  (check "latex/math/link/image/嵌入文档/pdfs 都能读回"
+  (check "latex/math/hyperlink/image/嵌入文档/pdfs 都能读回"
          (let ((kinds (loop for index from 0
                             below (eikonal.document:document-node-count back)
                             for node = (eikonal.document:document-node-at back index)

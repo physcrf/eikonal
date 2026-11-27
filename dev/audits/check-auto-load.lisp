@@ -14,17 +14,20 @@
   (eikonal.package:package-initialize :force t)
   (eikonal.package:package-refresh-contents)
   (eikonal.package:discover-packages)
-  (check "本目录发现 9 个带清单的运行时包"
-         (= 9 (length (eikonal.package:all-runtime-packages))))
+  (check "本目录发现 8 个带清单的运行时包"
+         (= 8 (length (eikonal.package:all-runtime-packages))))
   (let ((loaded (eikonal.package:package-auto-load :mode :selected)))
     (check "selected 只加载 selected 的 eikon"
            (and (eikonal.package:package-loaded-p "eikon")
                 (member "eikon" loaded
                         :key #'eikonal.package:package-desc-name
                         :test #'string=)))
-    (check "selected 递归带出 link/math/image"
-           (every (lambda (name) (eikonal.package:package-loaded-p name))
-                  '("link" "math" "image")))
+    ;; HX1：hyperlink 已是 core 组件，不是可选运行时包；eikon 的 :requires 只剩
+    ;; math/image，二者应被 selected 递归带出。
+    (check "selected 递归带出 math/image；hyperlink 随 core 已在"
+           (and (every (lambda (name) (eikonal.package:package-loaded-p name))
+                       '("math" "image"))
+                (not (null (find-package "EIKONAL.HYPERLINK")))))
     (check "selected 不加载 markdown/smex"
            (and (not (eikonal.package:package-loaded-p "markdown"))
                 (not (eikonal.package:package-loaded-p "smex"))))
