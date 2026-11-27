@@ -1,6 +1,6 @@
 # CD1 · CLIM 设备能力一次补齐
 
-> 状态：**in-progress**（2026-11-27 开工；WP8 已清、能力基线已测，见 §11）。
+> 状态：**completed**（2026-11-27 完成并合并；结果见 §10，过程见 §11）。
 > 目标：在 `eikonal.clim` 内一次补齐 2D **设备**能力（文字仿射变换、线型、变换/裁剪、
 > 离屏光栅设备、字体回退、设备接口、能力测试），让屏幕与导出层共用同一套设备语义。
 > 非目标：不写 PNG/JPEG/WebP **编码**，不写 SVG/PDF medium，不做分页/纸张/页边距，
@@ -114,7 +114,61 @@ CLIM 只负责“把字形/路径按给定矩阵画到设备上”；这次一�
 
 ## 10. 结果
 
-（完成后填写：改动文件、跑过的命令、数字、遗留。）
+### 10.1 改动
+
+- **eikonal.clim**（分支 `cd1-device-capabilities`，合并提交 `ca6f264`，18 个文件
+  +1238/−91）：
+  - `silex/drawing/device.lisp`：`device` 类与 begin/end/clear/pixel/scale/image
+    协议、录制入口（WP4/WP6）。
+  - `backends/rasterimage/device.lisp`：`make-raster-device`（宽高/scale/背景/
+    alpha、持久 engrafted medium、`device-end` 快照）。
+  - `extensions/render/backend/medium.lisp`：`draw-glyphs/affine`（逐字逆映射
+    双线性采样 + 按字体/码点/方向/矩阵缓存 mask）。
+  - `extensions/fonts/`：`text-local-transformation`；三条有序回退链。
+  - `silex/drawing/medium.lisp`：`MEDIUM-DEVICE-REGION` 与 medium clip 求交。
+  - `backends/rasterimage/test/device.lisp`：79 项设备回归。
+  - `backends/sdl2/sdl2-backend-tests.lisp`：窗口帧 ↔ 离屏设备逐点对比。
+  - `documentation/clim-capabilities.md`：能力矩阵（能力 × 后端 × 测试）。
+- **eikonal**：`dev/audits/check-clim-capabilities.lisp`（20 项手动审计）、
+  `dev/audits/README.md`、本任务文档与归档、CHANGELOG。
+
+### 10.2 跑过的命令与数字
+
+| 命令 | 结果 |
+| :--- | :--- |
+| `asdf:test-system "eikonal.clim/test"` | 2101 项，0 失败 |
+| `asdf:test-system "eikonal.clim.raster-image/test"` | 79 项，0 失败 |
+| `asdf:test-system "eikonal.clim.sdl2/test"` | 137 项，0 失败；soft/hard 各 104/104 点，mean diff 0.00 |
+| `dev/audits/check-clim-capabilities.lisp` | 20 项，0 失败 |
+| `make check`（eikonal） | CHECK-ALL-OK |
+| `make audit-weekly`（eikonal，8 条核心审计） | CHECK-ALL-OK |
+
+### 10.3 验收矩阵对照
+
+- **prime 剪切**：3pt 剪切下文字 bbox 宽 9→13，字形确实被剪切；窗口与离屏
+  同一场景在 SDL2 测试里 104 点一致。
+- **旋转/缩放**：`text.affine.scale`（ratio 1.529）、`text.affine.shear`、
+  `text.affine.rotation`；800×600 离屏 300 次 “Ag”：平移 0.67ms、旋转
+  0.08ms、1.5× 缩放 0.023ms。
+- **虚线/线帽**：`line.dashes`（12 段）、`line.caps`（round 两端超出 butt）、
+  `line.joins`（miter 1150 vs round 1138）。
+- **滚动/分屏**：缓存层覆盖 `sheet.transformation-cache` 与
+  `sheet.medium-clipping-cache`；GUI 内的实际滚动/分屏动效未做自动化（见 10.4）。
+- **离屏像素面**：设备测试 79 项；SDL2 窗口帧 104 点 mean 0.00；1×/2×
+  一致性 mean 7.04、大差异 5.05%（AA 容差内）。
+- **CJK/符号混排**：`fonts.fallback-chain` 验证链式回退与主字体度量不变；
+  行高由主字体 ascent/descent 决定，回退不撑行高。
+- **性能**：文字变换远低于 1.5× 预算；“整页绘制不劣化 >10%”未单独基准，
+  但平移文字仍走原 stencil fast path，窗口绘制路径未变（见 10.4）。
+
+### 10.4 遗留
+
+- 图片 pattern 的仿射采样仍不支持（文字已绕开它）；导出层若需旋转/剪切任意
+  图片要另做逆映射采样。
+- 设备级 draw-op 录制按 CD1 §9 决策只留显式 `device-recording-unsupported`
+  入口，未实现重放。
+- GUI 内的滚动/分屏残影未做自动化回归（缓存层已覆盖）；整页绘制的性能基准
+  未单独建。
 
 ## 11. 进度（2026-11-27）
 
@@ -180,7 +234,9 @@ CLIM 只负责“把字形/路径按给定矩阵画到设备上”；这次一�
   （`eikonal/dev/audits/check-clim-capabilities.lisp`，20 项：设备/线型/裁剪/
   文字仿射/缓存/录制）；能力矩阵随各 WP 更新。
 
-### 11.3 下一步
+### 11.3 合并与门禁
 
-合并 `cd1-device-capabilities` → master，跑全量门禁（core/raster/sdl2/审计 +
-eikonal），然后归档 CD1、更新 CHANGELOG/状态。
+- `cd1-device-capabilities` 已合并到 master（`ca6f264`，`--no-ff`）。
+- 合并后在 master 上重跑：core 2101、raster 79、sdl2 137、能力审计 20 项、
+  eikonal `make check` 与 `make audit-weekly` 均为 CHECK-ALL-OK。
+- 归档到 `documentation/archive/2026-11-CD1-clim-device-capabilities.md`。

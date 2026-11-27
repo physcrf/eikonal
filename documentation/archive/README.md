@@ -51,6 +51,10 @@
 > **2026-11-27（HX1）**：link 并入 core（`eikonal.hyperlink`，旧仓库/清单/类/构造器/
 > 命令全删）与 `document-reference` 全链改名 `cross-reference` 完成；旧页面按缺
 > provider 落占位，结果与证据见 [2026-11-HX1-hyperlink.md](2026-11-HX1-hyperlink.md)。
+> **2026-11-27（CD1）**：CLIM 2D 设备能力一次补齐（设备协议/离屏 raster、文字仿射、
+> dash/cap/join、裁剪缓存、字体回退链），分支合并 `ca6f264`；core 2101、raster 79、
+> sdl2 137、能力审计 20 全绿，eikonal quick/full 均 CHECK-ALL-OK。结果见
+> [2026-11-CD1-clim-device-capabilities.md](2026-11-CD1-clim-device-capabilities.md)。
 
 ## 为什么归档
 
@@ -68,6 +72,7 @@
 | `2026-10-plan-0.2.0.md` | 0.1.9 之后 0.2.0 的范围、波次与验收 | 0.2.0 已发布 | [../status.md](../status.md)、[2026-11-platform-roadmap.md](2026-11-platform-roadmap.md) |
 | `2026-10-T8-remove-legacy.md` | T8/M0 旧栈删除任务：清单、验收与踩坑 | T8 完成 | [releases/0.2.0.md](releases/0.2.0.md)、[../status.md](../status.md) §3.1 |
 | `2026-10-post-T9-backlog.md` | document-first 之后的缺口队列与建议顺序 | 大部分被 0.2.0 收掉；剩余以 status §3 为准 | [../status.md](../status.md) §3 |
+| [2026-11-CD1-clim-device-capabilities.md](2026-11-CD1-clim-device-capabilities.md) | CLIM 2D 设备能力：设备协议与离屏 raster、文字仿射（缓存 mask）、dash/cap/join、medium 裁剪合成、字体回退链、能力矩阵与审计 | WP1–WP8 完成并合并（`ca6f264`）；core 2101、raster 79、sdl2 137（软/硬窗口 104 点 mean 0.00）、审计 20、eikonal quick/full 绿 | [../../../eikonal.clim/documentation/clim-capabilities.md](../../../eikonal.clim/documentation/clim-capabilities.md)、[../status.md](../status.md) |
 | [2026-11-HX1-hyperlink.md](2026-11-HX1-hyperlink.md) | `eikonal.link` 并入 core 的 `eikonal.hyperlink` + `document-reference` 全链改名 `cross-reference` | HX1.0–HX1.5 完成；eikonal.link 仓库归档删除；quick 绿、eikon 9 脚本、hyperlink 审计 53 项 | [../hyperlink-system.md](../hyperlink-system.md)、[../package-index.md](../package-index.md)、[../status.md](../status.md) |
 | [2026-11-XR1-document-references.md](2026-11-XR1-document-references.md) | 文档对象与文献引用：对象 identity、document-numbering 单一来源、引用索引、reference/figure、citation 与 :bibliography、LaTeX/PDF 字面号投影 | X1–X5 完成；eikonal.eikon 9 脚本、math 39 脚本全绿；object identity 21、numbering 16、reference index 26（0.20ms）、render 11、citation 16、export refs 10、PDF 5 | [eikonal.eikon/README.md](../../eikonal.eikon/README.md)、[../status.md](../status.md)、[../eikon-mode.md](../eikon-mode.md)、[../typesetting.md](../typesetting.md) |
 | [2026-11-XR1-review-fixes.md](2026-11-XR1-review-fixes.md) | XR1 落地后的第一轮审查与修复：identity 共享、include 编号、figure 不计公式号、bibliography 时序、numeric 显示、XeLaTeX/caption/生成块导出 | 完成（2026-11-27；四仓提交 02a3c2a / 217f3fbb+eeb2ea1a / 341ea0f+8b5bfc9+3c72a16 / ff46271）；quick/full 绿，eikon 9 脚本、ebib 65+40+23、math 665 全绿 | [../status.md](../status.md)、[../eikon-mode.md](../eikon-mode.md)、[../typesetting.md](../typesetting.md)、[../../CHANGELOG.md](../../CHANGELOG.md) |

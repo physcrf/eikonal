@@ -92,11 +92,11 @@
 `.eikon` 保持 v1，但旧名字页面不再兼容。目标、证据与结果见
 [archive/2026-11-HX1-hyperlink.md](archive/2026-11-HX1-hyperlink.md)。
 
-**CD1 in-progress（2026-11-27）**：`eikonal.clim` 的设备能力一次补齐——文字仿射变换、
+**CD1 已归档（2026-11-27）**：`eikonal.clim` 的设备能力一次补齐——文字仿射变换、
 线型、变换/裁剪缓存、离屏光栅设备、字体回退链、设备接口与 golden 测试。CLIM 只做
-设备，不做 PNG/JPEG/WebP 编码、不做 SVG/PDF、不做分页；不移植上游。WP8 已清、能力
-基线已测（`../eikonal.clim/documentation/clim-capabilities.md`），范围与工作包见
-[tasks/CD1-clim-device-capabilities.md](tasks/CD1-clim-device-capabilities.md)。
+设备，不做 PNG/JPEG/WebP 编码、不做 SVG/PDF、不做分页；不移植上游。能力矩阵见
+`../eikonal.clim/documentation/clim-capabilities.md`，结果与门禁见
+[archive/2026-11-CD1-clim-device-capabilities.md](archive/2026-11-CD1-clim-device-capabilities.md)。
 
 **MC2 已归档**（2026-11-26）：数学格模型收口完成 —— 命名算符
 （`\prod`/`\sum`/`sin`/`lim`）成为 head path 0 上的可停原子格，scripts/body

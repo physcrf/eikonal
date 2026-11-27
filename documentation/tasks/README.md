@@ -4,9 +4,9 @@
 > [../status.md](../status.md) §1 与 `dev/gate-report.sexp` 的输出为准；本文件只维护
 > 窗口与规则，不复制这些数字，避免两处漂移。
 > 已完成并归档：DL1 / EP1 / RP1 / LM1 / GS1 / ST1 / LV1 / CP1 / EF1 / ER1 / TD1 /
-> DI1 / PB1 / GB1 / G6 / CB1 / BK1 / EL1 / LR1 / MC2 / XR1 / HX1；每份的当时目标、
-> 证据与现行替代见 [../archive/README.md](../archive/README.md)。当前有一个
-> in-progress 窗口：**CD1**（CLIM 设备能力一次补齐；WP8 已清，能力基线已测）。
+> DI1 / PB1 / GB1 / G6 / CB1 / BK1 / EL1 / LR1 / MC2 / XR1 / HX1 / CD1；每份的当时
+> 目标、证据与现行替代见 [../archive/README.md](../archive/README.md)。当前没有
+> in-progress 窗口。
 > AM1 动作空间模式的跨仓文档在
 > [`eikonal.harness/docs/action-space-modes-plan.md`](../../../eikonal.harness/docs/action-space-modes-plan.md)。
 
@@ -38,12 +38,11 @@
 （core 默认加载，旧包/旧类/旧构造器/旧命令全删）；`document-reference` 全链改名
 `cross-reference`。结果与出口判据见
 [../archive/2026-11-HX1-hyperlink.md](../archive/2026-11-HX1-hyperlink.md)。
-**CD1 design（2026-11-27）**：在 `eikonal.clim` 内一次补齐 2D **设备**能力——文字仿射
+**CD1 已归档（2026-11-27）**：在 `eikonal.clim` 内补齐 2D **设备**能力——文字仿射
 变换、线型（dash/cap/join）、变换/裁剪缓存、离屏光栅设备、字体回退链、设备接口与
-能力测试。CLIM 仍然只做设备，不做 PNG/JPEG/WebP 编码、不做 SVG/PDF、不做分页；
-导出归 `eikonal.export`。不移植上游 McCLIM。范围、工作包与验收见
-[CD1-clim-device-capabilities.md](CD1-clim-device-capabilities.md)。
-`tasks/` 当前的 in-progress 窗口只有 CD1。
+能力测试。CLIM 只做设备，不做 PNG/JPEG/WebP 编码、不做 SVG/PDF、不做分页；导出归
+`eikonal.export`。结果与门禁见
+[../archive/2026-11-CD1-clim-device-capabilities.md](../archive/2026-11-CD1-clim-device-capabilities.md)。
 
 **GC1 已归档**（2026-11-22，真实窗口冒烟通过）：GUI/公式批次收口完成 —— 三仓提交、
 file-size 棘轮恢复、full 当时 146/146（307s，0 重跑）；归档前 quick
@@ -68,7 +67,7 @@ file-size 棘轮恢复、full 当时 146/146（307s，0 重跑）；归档前 qu
 （编辑引擎读写节点）一起完成；`eikonal.math make test` 27 个脚本 + typesetting
 全绿。设计与结果见
 [archive/2026-11-MI3-typed-run-input.md](../archive/2026-11-MI3-typed-run-input.md)。
-`tasks/` 当前的 in-progress 窗口只有 CD1。
+`tasks/` 当前没有 in-progress 窗口。
 
 **MC1 已归档**（2026-11-25）：数学公式从 quoted-list AST 改成构造器 + 语义节点；
 `big` 是算符原子、去掉 body 槽，积分体作为兄弟节点；页面 `eikonal-use` 受控
@@ -78,7 +77,7 @@ MC1c（编辑引擎内部迁节点）不在 §7，已按
 [eikonal.math/docs/math-editing-roadmap.md](../../../eikonal.math/docs/math-editing-roadmap.md)
 §12 与 MI3.2 合并，在 MI3 窗口完成。结果见
 [../archive/2026-11-MC1-math-constructors.md](../archive/2026-11-MC1-math-constructors.md)。
-`tasks/` 当前的 in-progress 窗口只有 CD1。
+`tasks/` 当前没有 in-progress 窗口。
 
 **EF1 已归档**（2026-11-24）：`.eikon` 格式 v1 落地 —— 真 CL reader、页头
 `eikonal-version`/`eikonal-requires`、页面操作符白名单、缺 provider/运行时失败的

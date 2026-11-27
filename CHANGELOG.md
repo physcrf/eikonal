@@ -5,6 +5,18 @@
 
 ## 未发布
 
+- **CD1：CLIM 2D 设备能力一次补齐（2026-11-27）**：`eikonal.clim` 新增设备协议与
+  持久离屏 `make-raster-device`（宽高/scale/背景/alpha、像素读写、`device-end`
+  快照）；文字 `:transform-glyphs t` 走逐字仿射 mask（逆映射双线性采样，按
+  字体/码点/方向/矩阵缓存），剪切/旋转/缩放真正作用于字形；线型 dash/cap/join
+  补齐设备回归；`MEDIUM-DEVICE-REGION` 与 medium 自身 clip 求交，嵌套裁剪在设备
+  上生效；字体回退改为 zpb/FreeType 三方向有序链（单变量仍是链首，行高取主字体）。
+  能力矩阵见 `eikonal.clim/documentation/clim-capabilities.md`，手动审计
+  `dev/audits/check-clim-capabilities.lisp` 20 项。分支合并 `ca6f264`；core 2101、
+  raster 79、sdl2 137（软/硬窗口与离屏设备 104 点 mean 0.00）、审计 20 全绿，
+  eikonal `make check` / `make audit-weekly` 均 CHECK-ALL-OK。结果见
+  [documentation/archive/2026-11-CD1-clim-device-capabilities.md](documentation/archive/2026-11-CD1-clim-device-capabilities.md)。
+
 - **HX1：link 并入 core，reference 改名 cross-reference（2026-11-27）**：
   `eikonal.link` 硬改名为 `eikonal.hyperlink` 并作为 core 组件默认加载（不再是运行时
   包/安装清单/独立仓库）；`link-object`/`make-link`/`link-view-state`/`link-back` 等旧名
