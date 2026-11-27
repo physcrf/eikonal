@@ -53,6 +53,14 @@ blocks with a :caption attribute.")
     (declare (ignore object))
     nil))
 
+(defgeneric typeset-document-prepare (document)
+  (:documentation
+   "Optional pre-layout hook: refresh derived document content before the cache
+key is computed (e.g. generated bibliography/list blocks).  Default does nothing.")
+  (:method (document)
+    (declare (ignore document))
+    nil))
+
 (defgeneric typeset-numbered-equation-p (object)
   (:documentation
    "对象是否作为 display 公式参与公式编号（XR1 X1）。
