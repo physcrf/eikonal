@@ -3,7 +3,7 @@
 # make test：逐个跑 tests/check-*.lisp；任何一个是非零退出，make 就失败。
 
 NAME := markdown
-VERSION := 0.1.0
+VERSION := 1.0.0
 SBCL ?= sbcl
 TESTS := $(sort $(wildcard tests/check-*.lisp))
 
