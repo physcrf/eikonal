@@ -4,7 +4,7 @@
 ;;;; 页面几何来自 eikonal.typesetting，绘制走 eikonal.typesetting.clim（与 GUI
 ;;;; 同一套 painter），格式编码只在这里。
 (defsystem "eikonal.export"
-  :version "0.1.0"
+  :version "1.0.0"
   :license "BSD"
   :description "eikonal 输出层：PNG / SVG / LaTeX"
   :depends-on ("eikonal.clim"
@@ -33,7 +33,7 @@
 ;;;; LaTeX 后端单独成系统：它需要语义投影（eikonal.document/math/image），
 ;;;; 不跑 TeX 引擎，也不把 GUI 塞进基础系统。
 (defsystem "eikonal.export/latex"
-  :version "0.1.0"
+  :version "1.0.0"
   :license "BSD"
   :description "eikonal.export 的 LaTeX 后端（语义投影，不编译）"
   :depends-on ("eikonal.export"
