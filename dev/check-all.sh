@@ -241,7 +241,7 @@ if [ -f "$fast_skip_file" ]; then
 fi
 
 # EX4.5：手动审计只在 --only/--list 显式点名时登记；--quick/--full 仍是 8 条。
-manual_audit_names=(eikon-latex-compile)
+manual_audit_names=(eikon-latex-compile export-pane-svg approval-choice)
 if [ "$audit_only_active" = 1 ]; then
     for _manual_name in "${manual_audit_names[@]}"; do
         audit_names+=("$_manual_name")
@@ -946,6 +946,12 @@ if [ "$full" = 1 ]; then
     if [ "$audit_only_active" = 1 ]; then
         _manual_cmd=(eikon-latex-compile sbcl --non-interactive
                       --load check-eikon-latex-compile.lisp)
+        run_audit "${_manual_cmd[@]}"
+        _manual_cmd=(export-pane-svg sbcl --non-interactive
+                      --load check-export-pane-svg.lisp)
+        run_audit "${_manual_cmd[@]}"
+        _manual_cmd=(approval-choice sbcl --non-interactive
+                      --load check-approval-choice.lisp)
         run_audit "${_manual_cmd[@]}"
     fi
 
