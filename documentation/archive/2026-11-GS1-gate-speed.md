@@ -7,7 +7,7 @@
 > 0 失败 0 重跑——15 分钟目标已满足。文档里的 56m16 / 50m22 是**冷 fasl 缓存**
 > （pull 后全部重编译）的数字；warm 下单个 bootstrap 只有 2.3s。唯一真红是
 > `run-test` 同秒文件名撞车，已修（见 §7）。
-> 上位：[status.md](../status.md)、[engineering-roadmap.md](../engineering-roadmap.md)
+> 上位：[status.md](../status.md)、[2026-11-engineering-roadmap.md](2026-11-engineering-roadmap.md)
 > §Q2（验证可信 / 失败可见 / 面积）、[RP1](2026-11-RP1-repl-image.md)（agent 的 eval/test 闭环）、
 > [LM1](2026-11-LM1-lisp-mode.md)（宿主 Lisp 模式）。
 > 相关：[dev/README.md](../../dev/README.md)「分组审计 / 并行审计」、

@@ -14,7 +14,7 @@
 > **本轮明确不做**，理由与触发条件见 §6。
 > 上位：[architecture.md §1.4](../architecture.md)（作者 = 唯一用户 = 唯一维护者）、
 > [status.md](../status.md) §1/§3/§4。
-> 与路线图的关系：横切 P2–P4，不新增阶段，见 [platform-roadmap.md §3 末](../platform-roadmap.md)。
+> 与路线图的关系：横切 P2–P4，不新增阶段，见 [platform-roadmap.md §3 末](2026-11-platform-roadmap.md)。
 
 ## 0. 为什么做
 

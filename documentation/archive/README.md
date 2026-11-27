@@ -46,6 +46,8 @@
 > CB1 的 P4（numeric/`:bibliography`/导出），边界见归档文 §11.5。同日完成 XR1
 > 第一轮代码审查修复（identity 共享、include 编号、生成块时序、numeric 显示、
 > XeLaTeX/caption 导出），见 [2026-11-XR1-review-fixes.md](2026-11-XR1-review-fixes.md)。
+> 同日把已清空的四份路线图（platform / roadmap / engineering Q2 / editing Q3）
+> 移入本目录；当前状态归 status/architecture/document-model，任务归 tasks。
 
 ## 为什么归档
 
@@ -60,7 +62,7 @@
 
 | 文档（压缩包内） | 当时是什么 | 归档原因 | 现行替代 |
 | :--- | :--- | :--- | :--- |
-| `2026-10-plan-0.2.0.md` | 0.1.9 之后 0.2.0 的范围、波次与验收 | 0.2.0 已发布 | [../status.md](../status.md)、[../platform-roadmap.md](../platform-roadmap.md) |
+| `2026-10-plan-0.2.0.md` | 0.1.9 之后 0.2.0 的范围、波次与验收 | 0.2.0 已发布 | [../status.md](../status.md)、[2026-11-platform-roadmap.md](2026-11-platform-roadmap.md) |
 | `2026-10-T8-remove-legacy.md` | T8/M0 旧栈删除任务：清单、验收与踩坑 | T8 完成 | [releases/0.2.0.md](releases/0.2.0.md)、[../status.md](../status.md) §3.1 |
 | `2026-10-post-T9-backlog.md` | document-first 之后的缺口队列与建议顺序 | 大部分被 0.2.0 收掉；剩余以 status §3 为准 | [../status.md](../status.md) §3 |
 | [2026-11-XR1-document-references.md](2026-11-XR1-document-references.md) | 文档对象与文献引用：对象 identity、document-numbering 单一来源、引用索引、reference/figure、citation 与 :bibliography、LaTeX/PDF 字面号投影 | X1–X5 完成；eikonal.eikon 9 脚本、math 39 脚本全绿；object identity 21、numbering 16、reference index 26（0.20ms）、render 11、citation 16、export refs 10、PDF 5 | [eikonal.eikon/README.md](../../eikonal.eikon/README.md)、[../status.md](../status.md)、[../eikon-mode.md](../eikon-mode.md)、[../typesetting.md](../typesetting.md) |
@@ -78,6 +80,15 @@
 | `remaining-work.md` | 拆包后的任务队列、归属与估计 | 队列走完 | [../tasks/README.md](../tasks/README.md) |
 | `DM1-document-boundary-bugs.md` | document 空编辑、tree 空 run、零长 annotation、annotation 事务边界 | 已修复（结果 §9） | [../status.md](../status.md) |
 
+## 已清空的路线图（2026-11-27）
+
+| 文档 | 当时是什么 | 归档原因 | 现行替代 |
+| :--- | :--- | :--- | :--- |
+| [2026-11-platform-roadmap.md](2026-11-platform-roadmap.md) | 工作台分层（L0–L3）与 P0/P1/P3/P4 阶段；原平台路线，2026-11-07 降级为个人排序参考 | 无未完成阶段（2026-11-26）；P3 对外目标取消，P4 是现行工作方式 | [../architecture.md](../architecture.md)、[../status.md](../status.md)、[../tasks/README.md](../tasks/README.md) |
+| [2026-11-roadmap.md](2026-11-roadmap.md) | document-first 编辑面骨架、四条不变量、数据真相表与 mode 能力模型 | 无未完成项（2026-11-26）；UD1 Stage 0–5 已完成 | [../architecture.md](../architecture.md)、[../document-model.md](../document-model.md)、[../status.md](../status.md) |
+| [2026-11-engineering-roadmap.md](2026-11-engineering-roadmap.md) | 工程健康度 Q2：验证可信、失败可见、面积机制；A/B/C 排序与止损 | 十二项全部收口（2026-11-11），无未完成项（2026-11-26） | [../status.md](../status.md)、[../dev/README.md](../dev/README.md) |
+| [2026-11-editing-roadmap.md](2026-11-editing-roadmap.md) | 编辑面 Q3（Genera 线）：`accept`、块 presentation、增量重画、文档槽、agent handle | 无未完成项（2026-11-26）；G3 已取消，G6 已归档 | [../status.md](../status.md)、[../architecture.md](../architecture.md) |
+
 ## 旧版本说明
 
 0.1.0 / 0.1.1 / 0.1.9 / 0.2.0 / 0.2.1 的发布说明已移到这里：
@@ -93,7 +104,7 @@
 | [2026-11-BK1-eikon-styles.md](2026-11-BK1-eikon-styles.md) | eikon style 分层与书籍规模：P0 守卫、P1 style 基础设施、P2 include/生成块/骨架；P3–P5 为后续 | 窗口判据 P0–P2 完成（2026-11-26；`check-eikon-scale/style/include` 等）；P3–P5 未开工，边界见归档文 §10 | [../eikon-mode.md](../eikon-mode.md)、[../status.md](../status.md)、[BK1 归档文](2026-11-BK1-eikon-styles.md) |
 | [2026-11-EL1-eikon-large-files.md](2026-11-EL1-eikon-large-files.md) | `.eikon` 单文件 20MB+：行索引/惰性盒、增量几何、流式写、只读分页；4–24MiB 可编辑、50MB 只读 | P0–P5 完成（2026-11-26；20MiB 打开 1.9s/滚动 3ms/改一段 36ms；`check-eikon-scale` 25、`check-source-pager` 12） | [../status.md](../status.md)、[EL1 归档文](2026-11-EL1-eikon-large-files.md) |
 | [2026-11-LR1-lisp-review-backlog.md](2026-11-LR1-lisp-review-backlog.md) | Lisp 评价后的还债队列 ER1/PB1/GB1/DI1/TD1，含当时的顺序与判据 | 队列清空，五个子项均已完成并归档（2026-11-26） | [../status.md](../status.md)、[LR1 归档文](2026-11-LR1-lisp-review-backlog.md) |
-| [2026-11-G6-format-profile.md](2026-11-G6-format-profile.md) | Markdown 格式 profile：canonical writer/0-80 语料 shape、source/document 双模式、source 纯文本缓冲区、raw span 表删除、一次性 normalize + blame ignore | 完成（2026-11-25；markdown 5 文件 50/50、canonical 13/13、modes 11/11、tree 67/67、full 门禁与 `make docs` 绿） | [../document-model.md](../document-model.md)、[../architecture.md](../architecture.md)、[../status.md](../status.md)、[../editing-roadmap.md](../editing-roadmap.md)；`tasks/` 清空 |
+| [2026-11-G6-format-profile.md](2026-11-G6-format-profile.md) | Markdown 格式 profile：canonical writer/0-80 语料 shape、source/document 双模式、source 纯文本缓冲区、raw span 表删除、一次性 normalize + blame ignore | 完成（2026-11-25；markdown 5 文件 50/50、canonical 13/13、modes 11/11、tree 67/67、full 门禁与 `make docs` 绿） | [../document-model.md](../document-model.md)、[../architecture.md](../architecture.md)、[../status.md](../status.md)、[2026-11-editing-roadmap.md](2026-11-editing-roadmap.md)；`tasks/` 清空 |
 | [2026-11-GB1-gui-split.md](2026-11-GB1-gui-split.md) | GUI 拆分 P3：七个 feature 系统、`focus-target` CLOS、GUI 坐标收进 `document-surface-location`、所有代码文件 ≤500 行/≤25 定义、长函数/长文件切开 | 完成（2026-11-25；full 门禁、eikon 39/85/24、focus 15/15、`check-file-size` OK、`make docs`/`make internals` 绿） | [../architecture.md](../architecture.md)、[../status.md](../status.md)、[../archive/2026-11-LR1-lisp-review-backlog.md](../archive/2026-11-LR1-lisp-review-backlog.md)；LR1 队列清空 |
 | [2026-11-PB1-package-boundary.md](2026-11-PB1-package-boundary.md) | 包边界 P2：`eikonal.api` 收到 80 个协议/入口并去掉 GUI/chat、`eikonal.editor.api` 承接旧 383 面、base 拆成 core/buffer/storage/mode/page/file-io、GUI 前缀清零、`::` 预算 | 完成（2026-11-24；full 门禁、API 34/34、九个包测试、`make docs`/`make internals` 全绿） | [../architecture.md](../architecture.md)、[../status.md](../status.md)、[../archive/2026-11-LR1-lisp-review-backlog.md](../archive/2026-11-LR1-lisp-review-backlog.md)；下一项 GB1 |
 | [2026-11-DI1-document-invariants.md](2026-11-DI1-document-invariants.md) | document 不变量 P4：strict 模式的结构/行索引检查、10k 步随机编辑 fuzz、undo 后 revision 单调 | 完成（2026-11-24；`check-document-invariants` 7/7、10k 步 0 违反、full 门禁与 `make docs` 绿；不是门禁） | [../document-model.md](../document-model.md)、[../status.md](../status.md)、[../archive/2026-11-LR1-lisp-review-backlog.md](../archive/2026-11-LR1-lisp-review-backlog.md) |
@@ -119,14 +130,14 @@
 | [2026-11-DL1-dev-loop.md](2026-11-DL1-dev-loop.md) | 把 image/eval 接回开发环路：frame eval、截图、事件环、失败现场、超时治理、repl 环路 | 完成（D0–D5，2026-11-21 归档；原 §5 回放判据已被当天的修复取代） | [../../dev/README.md](../../dev/README.md)、[../status.md](../status.md) §1 |
 | [2026-11-DS1-single-storage.md](2026-11-archive-batch2.tar.gz) | 单一存储（目标 D）：去掉 Cluffer，document 节点树成为唯一存储；P0–P4、基准与验收 | 完成（2026-11-10），2026-11-12 归档 | [../status.md](../status.md) §3、[../document-model.md](../document-model.md) |
 | [2026-11-CL1-remove-cluffer-from-clim.md](2026-11-archive-batch2.tar.gz) | 从 eikonal.clim 摘掉 Cluffer：Edward input editor 换树内 line-buffer，删同级 `../cluffer` | 完成（2026-11-10，0.4.1），2026-11-12 归档 | [../status.md](../status.md) §3.4、[../COMPATIBILITY.md](../COMPATIBILITY.md) |
-| [2026-11-refoundation-roadmap.md](2026-11-refoundation-roadmap.md) | 再奠基：eikonal 语义主干 + harness Lisp 化；Cut 0–4、3b/3c、P0/P1/P2 与剩余顺序 | 2026-11-07 收口、2026-11-08 P1 三项落地；2026-11-12 归档 | [../status.md](../status.md)、[../engineering-roadmap.md](../engineering-roadmap.md) |
+| [2026-11-refoundation-roadmap.md](2026-11-refoundation-roadmap.md) | 再奠基：eikonal 语义主干 + harness Lisp 化；Cut 0–4、3b/3c、P0/P1/P2 与剩余顺序 | 2026-11-07 收口、2026-11-08 P1 三项落地；2026-11-12 归档 | [../status.md](../status.md)、[2026-11-engineering-roadmap.md](2026-11-engineering-roadmap.md) |
 | [LM1-foundation-last-mile.md](2026-11-archive-batch2.tar.gz) | 地基最后一公里：命令元数据唯一源、自省同源、document 写路径边界、API 稳定/实验分层 | 2026-11-03 完成（§7），已归档 | [../status.md](../status.md)、[../tasks/README.md](../tasks/README.md) |
 | [CH1-chat-ui-foundation.md](2026-11-archive-batch2.tar.gz) | 聊天输入框/焦点地基：focus-target、统一编辑命令、重绘契约、稳定 session、浮层层 | 2026-11-03 完成（A–E，§7），已归档 | [../status.md](../status.md)、[../tasks/README.md](../tasks/README.md) |
 | [chat-ui-audit.md](2026-11-archive-batch2.tar.gz) | CH1 之前的聊天输入框框架性检查：五套模型、问题与证据 | CH1 已完成，问题已收敛；作为历史检查报告归档 | [CH1-chat-ui-foundation.md](2026-11-archive-batch2.tar.gz)、[../status.md](../status.md) |
 | [2026-11-eikon-mode-plan.md](2026-11-archive-batch2.tar.gz) | eikon 模式 P2.6 规划：`.eikon` 页面、格式/模式/迁移与阶段 | 已落地；2026-11-14 旧 `.eik` 退役后现行文档重写，规划归档 | [../eikon-mode.md](../eikon-mode.md) |
-| [2026-11-UD1-unified-document.md](2026-11-UD1-unified-document.md) | 统一 document 与可编辑块：路径位置、Markdown 源保真树、块/单元格渲染与编辑、旧路清理 | Stage 0–5 完成（2026-11-05），交付见 §10 | [../status.md](../status.md)、[../roadmap.md](../roadmap.md) |
+| [2026-11-UD1-unified-document.md](2026-11-UD1-unified-document.md) | 统一 document 与可编辑块：路径位置、Markdown 源保真树、块/单元格渲染与编辑、旧路清理 | Stage 0–5 完成（2026-11-05），交付见 §10 | [../status.md](../status.md)、[2026-11-roadmap.md](2026-11-roadmap.md) |
 | [2026-11-WB1-word-boundary.md](2026-11-WB1-word-boundary.md) | 词边界统一：`next-word-boundary`、buffer/document 适配器、Stage 3/4 的 core 机制 | 完成（core，2026-11-05）；分词器包外置 | [../status.md](../status.md) §3.1 |
-| [2026-11-EV1-eval-harder.md](2026-11-archive-batch2.tar.gz) | Tier B 评测加难：12 任务 × 3 = 36/36 仍饱和 | 已收口，判据未满足 | [../status.md](../status.md) §4、[../platform-roadmap.md](../platform-roadmap.md) P2 |
+| [2026-11-EV1-eval-harder.md](2026-11-archive-batch2.tar.gz) | Tier B 评测加难：12 任务 × 3 = 36/36 仍饱和 | 已收口，判据未满足 | [../status.md](../status.md) §4、[2026-11-platform-roadmap.md](2026-11-platform-roadmap.md) P2 |
 | [2026-11-Q1-engineering-health.md](2026-11-Q1-engineering-health.md) | 工程健康度：变异自检、属性测试/fuzz、冷启动、两条架构缝、文档漂移 | 完成（2026-11-05） | [../status.md](../status.md) §4 |
 | [2026-11-Q1-A1-audit-inventory.md](2026-11-archive-batch2.tar.gz) | Q1-A1 产出：20 个审计盘点 + 12 个升级候选 | Q1 产出，只读 | [2026-11-Q1-engineering-health.md](2026-11-Q1-engineering-health.md) |
 | [2026-11-Q1-B6-inventory.md](2026-11-archive-batch2.tar.gz) | Q1-B6 产出：16 个删除/保留候选与风险 | Q1 产出，只读 | [2026-11-Q1-engineering-health.md](2026-11-Q1-engineering-health.md) |
@@ -147,9 +158,9 @@ document-first 迁移的索引与压缩包仍单独保留：
 
 | 文档 | 当时是什么 | 归档原因 | 现行替代 |
 | :--- | :--- | :--- | :--- |
-| [decisions.md](decisions.md) | 删除 / 停止 / 暂缓的决定记录（C4）：日期、为什么、在哪取回或复查 | 只读决定记录；能力事实不在这里 | [../engineering-roadmap.md](../engineering-roadmap.md) C1/C4、[../status.md](../status.md) |
-| [2026-11-G3s-incremental-spike.md](2026-11-archive-batch2.tar.gz) | Q2-A2：CLIM 增量重画的调用点、耗时对比与「CLIM 省不了什么」的实测 | G3 于 2026-11-11 暂停，spike 作为当时的判断依据归档 | [../editing-roadmap.md](../editing-roadmap.md) G3s / G3 |
-| [2026-11-G5-agent-presentation-notes.md](2026-11-archive-batch2.tar.gz) | G5 剩余部分：agent 结果里可点 presentation 的三个方向与代价 | 只做到设计笔记，未实施；G5 仍按 editing-roadmap 排期 | [../editing-roadmap.md](../editing-roadmap.md) G5 |
+| [decisions.md](decisions.md) | 删除 / 停止 / 暂缓的决定记录（C4）：日期、为什么、在哪取回或复查 | 只读决定记录；能力事实不在这里 | [2026-11-engineering-roadmap.md](2026-11-engineering-roadmap.md) C1/C4、[../status.md](../status.md) |
+| [2026-11-G3s-incremental-spike.md](2026-11-archive-batch2.tar.gz) | Q2-A2：CLIM 增量重画的调用点、耗时对比与「CLIM 省不了什么」的实测 | G3 于 2026-11-11 暂停，spike 作为当时的判断依据归档 | [2026-11-editing-roadmap.md](2026-11-editing-roadmap.md) G3s / G3 |
+| [2026-11-G5-agent-presentation-notes.md](2026-11-archive-batch2.tar.gz) | G5 剩余部分：agent 结果里可点 presentation 的三个方向与代价 | 只做到设计笔记，未实施；G5 仍按 editing-roadmap 排期 | [2026-11-editing-roadmap.md](2026-11-editing-roadmap.md) G5 |
 | [2026-11-swallow-rationale.md](2026-11-archive-batch2.tar.gz) | B1 停点：剩下 `ignore-errors` 的分类保留理由与新增代码规则 | 数值已随清理变化，保留理由仍作为当时的分类依据 | [../../dev/README.md](../../dev/README.md)、[../../tools/check-error-swallowing.py](../../tools/check-error-swallowing.py) |
 
 

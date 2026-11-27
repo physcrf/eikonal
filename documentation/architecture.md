@@ -13,7 +13,7 @@
 > 2026-10-25。本文只写**当前架构、边界与取舍**：目标、分层、核心对象、包与运行时、
 > 关键决策。能力状态与缺口见 [status.md](status.md)，document 目标模型见
 > [document-model.md](document-model.md)，document-first 的骨架与阶段见
-> [roadmap.md](roadmap.md)，扩展做法见 [extending.md](extending.md)。
+> [2026-11-roadmap.md](archive/2026-11-roadmap.md)，扩展做法见 [extending.md](extending.md)。
 
 ## 0. 一句话
 
@@ -40,8 +40,8 @@ eikonal 是作者的个人工作室/工作台，不是要长成 Emacs 的对外�
 
 与 Emacs 相比，像的地方是「可编程、可自省、可自举」；不同的是 document 是结构化的
 Lisp 对象图（Emacs 是文本）、agent 是原生居民（每个目录/文件一条会话）、自省同时覆盖
-文档与运行时。能力边界仍见 1.2；编辑面骨架见 [roadmap.md](roadmap.md)；原平台路线见
-[platform-roadmap.md](platform-roadmap.md)（2026-11-07 起降级为个人排序参考）；
+文档与运行时。能力边界仍见 1.2；编辑面骨架见 [2026-11-roadmap.md](archive/2026-11-roadmap.md)；原平台路线见
+[2026-11-platform-roadmap.md](archive/2026-11-platform-roadmap.md)（2026-11-07 起降级为个人排序参考）；
 agent 侧的自省规划见 eikonal.harness 的 `docs/platform-introspection-plan.md`。
 
 **对外承诺的前提（2026-11-07）**：只有出现第二个用户或第二个维护者，才谈 API 冻结、

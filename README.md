@@ -151,7 +151,7 @@ ASDF 用户可以
 
 先看 [documentation/README.md](documentation/README.md) 的索引。常用：
 [architecture.md](documentation/architecture.md)、
-[platform-roadmap.md](documentation/platform-roadmap.md)、
+[2026-11-platform-roadmap.md](documentation/archive/2026-11-platform-roadmap.md)、
 [status.md](documentation/status.md)、
 [extending.md](documentation/extending.md)、
 [document-model.md](documentation/document-model.md)、

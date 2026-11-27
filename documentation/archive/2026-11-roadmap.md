@@ -4,17 +4,17 @@
 > 路线图项。本文保留目标骨架、不变量与数据真相分配。
 > 
 > 定位：本文是工作台的**编辑面骨架**（L0/L2）；工作台分层与阶段见
-> [platform-roadmap.md](platform-roadmap.md)（原平台路线，2026-11-07 降级），总纲见
-> [architecture.md §1.0](architecture.md)。
+> [2026-11-platform-roadmap.md](2026-11-platform-roadmap.md)（原平台路线，2026-11-07 降级），总纲见
+> [architecture.md §1.0](../architecture.md)。
 > 
 > 2026-10-28 压缩：删除已完成的 A–G 阶段、接口草图、验收表与 2026-10-26 的现状核对，
 > 只保留不随时间变的目标、骨架、不变量、数据真相分配与 mode 能力模型。迁移期执行计划
-> （归档）见 [archive/2026-10-document-migration.md](archive/2026-10-document-migration.md)，
-> 任务与并行窗口见 [tasks/README.md](tasks/README.md)，旧版在 git 历史里。
+> （归档）见 [archive/2026-10-document-migration.md](2026-10-document-migration.md)，
+> 任务与并行窗口见 [tasks/README.md](../tasks/README.md)，旧版在 git 历史里。
 > 
-> 相关：[architecture.md](architecture.md)、[document-model.md](document-model.md)、
-> [mode-system.md](mode-system.md)、[rich-text.md](rich-text.md)；
-> 统一模型与可编辑块的阶段见 [UD1](archive/2026-11-UD1-unified-document.md)。
+> 相关：[architecture.md](../architecture.md)、[document-model.md](../document-model.md)、
+> [mode-system.md](../mode-system.md)、[rich-text.md](../rich-text.md)；
+> 统一模型与可编辑块的阶段见 [UD1](2026-11-UD1-unified-document.md)。
 
 ## 0. 一句话
 
@@ -27,7 +27,7 @@
   （已落地，见 §3.0）；
 - 主编辑区也走 document surface；`.txt` 用 text-buffer（document 节点 + 行索引）
   当存储（`.md` 的 line view 仍是只读源码回退），对外只有 document position
-  （见 [迁移期规划（归档）](archive/2026-10-document-migration.md) §3.9）。
+  （见 [迁移期规划（归档）](2026-10-document-migration.md) §3.9）。
 
 ## 1. 目标骨架
 
@@ -69,8 +69,8 @@
 4. **Mode 是能力边界。** 一个 mode 不能做它没有声明的事情；不能靠"命令表里没绑键"
    来充当安全/一致性边界。
 
-> 不变量 3 的已知例外（命令外的直接编辑、跨缓冲区编辑）见 [status.md](status.md) §3.1；
-> 收口计划见 [Q1-C2](archive/2026-11-Q1-engineering-health.md)，不把例外写进契约。
+> 不变量 3 的已知例外（命令外的直接编辑、跨缓冲区编辑）见 [status.md](../status.md) §3.1；
+> 收口计划见 [Q1-C2](2026-11-Q1-engineering-health.md)，不把例外写进契约。
 
 ## 3. 数据真相的分配
 
@@ -88,10 +88,10 @@
 - ✅ 聊天代码/表格是 block 节点，不再摊平后按 `:code-block` / `:table-row` 反推；
 - ✅ 块/单元格渲染统一（block box + cell box + `paint-block-frame`），代码块/表格可编辑。
 
-判据：[status.md](status.md) 能力矩阵「统一 document 模型」为 ✅。残余是真实窗口的
+判据：[status.md](../status.md) 能力矩阵「统一 document 模型」为 ✅。残余是真实窗口的
 视觉基线，以及 UD1 之外的 K3 乱序 undo（树文档 IME/搜索已由 W2 补测，2026-11-06；
 离屏 30 张像素基线已随 chip 改动重建）；见
-[UD1](archive/2026-11-UD1-unified-document.md) §10。
+[UD1](2026-11-UD1-unified-document.md) §10。
 
 | 里程碑 | 内容 | 出口 |
 | :--- | :--- | :--- |
@@ -118,8 +118,8 @@
 真相，字节无损）；canonical 文件走 document 模式，以节点为真相、规范写回，不认识
 的语法按 `:preserve` 保留。UD1 Stage 2 起 buffer + blocks 双真相已删除；G6 起最小
 重写/raw span 机制退役，`document` 模式只保证 canonical 语义
-（[UD1](archive/2026-11-UD1-unified-document.md)、
-[G6](archive/2026-11-G6-format-profile.md)）。
+（[UD1](2026-11-UD1-unified-document.md)、
+[G6](2026-11-G6-format-profile.md)）。
 
 **已落地：`.eikon` 与 `.md` 是同一套模型的两种 codec**：`.eikon` 是 eikonal 自己的页面格式，
 本来就允许对象、块和注解；打开时构造 document，保存时序列化。它和 `.md` 的差异是
@@ -166,7 +166,7 @@ block、结构命令；打开含对象的文件时给显式诊断，不静默降
 **已完成（2026-11-25，G6）**：Markdown 已拆成 source / document 两个 major mode
 （`markdown-source-mode` / `markdown-document-mode`）：source 文本即真相、字节无损；
 document 以模型为真相、规范写回；默认按 canonical 检测选择，非规范文件留在 source。
-见 [archive/2026-11-G6-format-profile.md](archive/2026-11-G6-format-profile.md)。
+见 [archive/2026-11-G6-format-profile.md](2026-11-G6-format-profile.md)。
 
 ### 4.3 Mode API
 
@@ -202,17 +202,17 @@ surface 类。
 
 ## 5. 与相邻文档
 
-- 迁移期执行计划、阶段、门禁与风险（归档）：[archive/2026-10-document-migration.md](archive/2026-10-document-migration.md)
-- 任务拆分与并行窗口：[tasks/README.md](tasks/README.md)
-- 节点/位置/注解/事务协议：[document-model.md](document-model.md)
-- mode 对象模型与组合规则：[mode-system.md](mode-system.md)
-- 分层与关键决策：[architecture.md](architecture.md)
-- 跨仓再奠基（内容/控制/验证 + harness Lisp 化）：[archive/2026-11-archive-batch2.tar.gz](archive/2026-11-archive-batch2.tar.gz)
-- 能力现状与缺口：[status.md](status.md)
-- 工程健康度 Q2（验证可信 / 失败可见 / 面积机制）：[engineering-roadmap.md](engineering-roadmap.md)
+- 迁移期执行计划、阶段、门禁与风险（归档）：[archive/2026-10-document-migration.md](2026-10-document-migration.md)
+- 任务拆分与并行窗口：[tasks/README.md](../tasks/README.md)
+- 节点/位置/注解/事务协议：[document-model.md](../document-model.md)
+- mode 对象模型与组合规则：[mode-system.md](../mode-system.md)
+- 分层与关键决策：[architecture.md](../architecture.md)
+- 跨仓再奠基（内容/控制/验证 + harness Lisp 化）：[archive/2026-11-archive-batch2.tar.gz](2026-11-archive-batch2.tar.gz)
+- 能力现状与缺口：[status.md](../status.md)
+- 工程健康度 Q2（验证可信 / 失败可见 / 面积机制）：[2026-11-engineering-roadmap.md](2026-11-engineering-roadmap.md)
 - 编辑面 Q3（Genera 线：presentation/accept/displayer/文档槽/agent handle）：
-  [editing-roadmap.md](editing-roadmap.md)
+  [2026-11-editing-roadmap.md](2026-11-editing-roadmap.md)
 - eikon style 分层与书籍规模（BK1，completed：窗口判据 P0–P2）：
-  [archive/2026-11-BK1-eikon-styles.md](archive/2026-11-BK1-eikon-styles.md)
+  [archive/2026-11-BK1-eikon-styles.md](2026-11-BK1-eikon-styles.md)
 - `.eikon` 单文件大文档 20MB+（EL1，completed；BK1 P6 拆到这里）：
-  [archive/2026-11-EL1-eikon-large-files.md](archive/2026-11-EL1-eikon-large-files.md)
+  [archive/2026-11-EL1-eikon-large-files.md](2026-11-EL1-eikon-large-files.md)

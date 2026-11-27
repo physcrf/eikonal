@@ -2,13 +2,13 @@
 
 > 状态：**已清空（2026-11-26）**：Q2-A/B/C 全部收口，没有未完成路线图项；
 > 以下保留完成记录、判据与止损记录。
-> Q1（[2026-11-Q1-engineering-health.md](archive/2026-11-Q1-engineering-health.md)）在
+> Q1（[2026-11-Q1-engineering-health.md](2026-11-Q1-engineering-health.md)）在
 > 2026-11-05 收口：变异 30/30、`--full` 全绿、恢复演练与容器脚本落地。Q2 接的是
 > Q1 没覆盖的那一半：**验证本身可不可信、失败可不可见、面积能不能减**。
 > 
-> 本文只写**要做什么、判据、顺序**；能力事实归 [status.md](status.md)，编辑面骨架归
-> [roadmap.md](roadmap.md)，编辑面 Q3（Genera 线）归
-> [editing-roadmap.md](editing-roadmap.md)。数字是建立时（2026-11-10）的实测，
+> 本文只写**要做什么、判据、顺序**；能力事实归 [status.md](../status.md)，编辑面骨架归
+> [2026-11-roadmap.md](2026-11-roadmap.md)，编辑面 Q3（Genera 线）归
+> [2026-11-editing-roadmap.md](2026-11-editing-roadmap.md)。数字是建立时（2026-11-10）的实测，
 > 权威值以脚本输出为准；审计计数不再自动对账（2026-11-23 起
 > `check-doc-facts` 退役），以源码与本地报告为准。
 
@@ -55,13 +55,13 @@ Q1 把「有没有验证」补上了；Q2 补「验证是不是唯一评审、�
 - **B1/B2 互相独立**，按手感穿插，但同一条承重线上不并行。
 - **C3/C4 是常驻规则**，不占承重线，放在并行位。
 
-Q3 的候选（编辑面，Genera 线）在 [editing-roadmap.md](editing-roadmap.md)，不混进
+Q3 的候选（编辑面，Genera 线）在 [2026-11-editing-roadmap.md](2026-11-editing-roadmap.md)，不混进
 这张表；其中 G3 的 spike 依赖 A2 的缓存分类。
 
 ### 2.2 进展与实施记录
 
 2026-11-10/11 的逐项进展、Q2-A/B/C 的动作/判据/基线与收口细节已移到
-[history/2026-11-history-docs.tar.gz](history/2026-11-history-docs.tar.gz)。十二项全部收口。
+[history/2026-11-history-docs.tar.gz](../history/2026-11-history-docs.tar.gz)。十二项全部收口。
 
 ### 2.3 Q2 收口盘点（2026-11-11）
 
@@ -96,7 +96,7 @@ Q3 的候选（编辑面，Genera 线）在 [editing-roadmap.md](editing-roadmap
   现在的性能靠缓存与增量。
 - 每 document 事务替代全局 `*document-transaction*`：收益大、风险大，先写设计笔记，
   不直接改。
-- CI SaaS、LSP、严格乱序 undo、HTTP 归档：维持 [status.md](status.md) §4 的
+- CI SaaS、LSP、严格乱序 undo、HTTP 归档：维持 [status.md](../status.md) §4 的
   「不排期」。
 
 ## 5. 与 Q1 的关系
@@ -106,8 +106,8 @@ Q1 的变异测试、恢复演练、容器脚本、`--full` 分组继续保留�
 
 ## 6. 相关
 
-- 能力与缺口：[status.md](status.md)
-- 编辑面骨架：[roadmap.md](roadmap.md)
-- 编辑面 Q3（Genera 线）：[editing-roadmap.md](editing-roadmap.md)
-- 工作台阶段：[platform-roadmap.md](platform-roadmap.md)（已降级）
-- Q1 归档：[2026-11-Q1-engineering-health.md](archive/2026-11-Q1-engineering-health.md)
+- 能力与缺口：[status.md](../status.md)
+- 编辑面骨架：[2026-11-roadmap.md](2026-11-roadmap.md)
+- 编辑面 Q3（Genera 线）：[2026-11-editing-roadmap.md](2026-11-editing-roadmap.md)
+- 工作台阶段：[2026-11-platform-roadmap.md](2026-11-platform-roadmap.md)（已降级）
+- Q1 归档：[2026-11-Q1-engineering-health.md](2026-11-Q1-engineering-health.md)

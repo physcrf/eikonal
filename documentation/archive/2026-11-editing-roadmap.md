@@ -3,10 +3,10 @@
 > 状态：**已清空（2026-11-26）**：没有未完成的路线图项。G1/G2a/G2b/G3s/G4/G5
 > 已完成，G6 已归档；G3 按 decisions 取消，不再作为待办。以下保留完成记录、决定与
 > 止损理由。
-> 2026-11-10 从 [engineering-roadmap.md](engineering-roadmap.md) 拆出（原 §6）。
+> 2026-11-10 从 [2026-11-engineering-roadmap.md](2026-11-engineering-roadmap.md) 拆出（原 §6）。
 > Q3 是编辑面本身；Q2（验证可信、失败可见、面积机制）在
-> [engineering-roadmap.md](engineering-roadmap.md)，两者共用一条并发预算：一条承重线 +
-> 一个并行位。本文只写候选、判据、依赖与止损；能力事实仍归 [status.md](status.md)。
+> [2026-11-engineering-roadmap.md](2026-11-engineering-roadmap.md)，两者共用一条并发预算：一条承重线 +
+> 一个并行位。本文只写候选、判据、依赖与止损；能力事实仍归 [status.md](../status.md)。
 > 
 > Genera 值得偷的不是「再做一个 Lisp OS」，而是三个赌注：**presentation 是通用接口、
 > 镜像是可检查的活对象、用户是程序员**。Q3 把它们兑现成编辑面上的四件事：类型化参数、
@@ -23,7 +23,7 @@
 | G3（⏸ 2026-11-11） | displayer/identity 的增量重画 | 2–3 周（spike 后定） | 按 path 失效；不再新增 revision/几何缓存键 |
 | G4（✅ 2026-11-26） | documentation 作为对象槽 | 3–5 天 | 稳定命令/模式/face/kind 100% 可 `C-h` |
 | G5（🟡 第一片 2026-11-11） | agent 作为 presentation 客户端（跨仓） | 1 周 | agent 能用 path 选中块；同一命令三端同参 |
-| G6 | 格式 profile 与 source/document 双模式（Markdown 第一例） | ✅ 2026-11-25 | 已归档；见 [archive/2026-11-G6-format-profile.md](archive/2026-11-G6-format-profile.md) |
+| G6 | 格式 profile 与 source/document 双模式（Markdown 第一例） | ✅ 2026-11-25 | 已归档；见 [archive/2026-11-G6-format-profile.md](2026-11-G6-format-profile.md) |
 
 **依赖**：G1 → G2a → G2b；G3s 等 Q2-A2 的缓存分类；G3 的规模由 G3s 定；G4 独立；
 G5 等 G1 与 G2a。G6 已归档（2026-11-25）。
@@ -85,7 +85,7 @@ presentation 类型走 `accept`（block / heading / list-item / code-block / lin
 table-cell 等由 handle 解析回节点）、3 条 presentation-only；未知类型 0。审计同时
 断言 integer / mode / minor-mode / path / command / buffer 解析成**活对象**（不是
 字符串），未知类型与 presentation-only 都明确报错。`document-position` 仍按
-[decisions.md](archive/decisions.md) 暂缓（tree 文档没有统一行列），不假装支持。
+[decisions.md](decisions.md) 暂缓（tree 文档没有统一行列），不假装支持。
 另修 `(or ...)` 参数解析在失败分支上误记一条错误日志的噪音。
 
 ### G2a 命令接受块路径参数
@@ -103,7 +103,7 @@ table-cell 等由 handle 解析回节点）、3 条 presentation-only；未知�
 surface 取 document，agent 路径从 frame 取。三个命令接上：`copy-block`
 （复制块文本）、`describe-block`（报 kind/子节点/首行）、`mark-block`（把选区设成
 整个块，只支持顶层）。审计 `check-block-arguments` 11 项。`document-table-cell`
-按 [decisions.md](archive/decisions.md) 暂缓（树模型没有可寻址的 cell path）；键盘/鼠标
+按 [decisions.md](decisions.md) 暂缓（树模型没有可寻址的 cell path）；键盘/鼠标
 同参已由 G2b 的 presentation 兑现。
 
 **验证（✅ 2026-11-26）**：手动审计 `dev/audits/check-block-arguments.lisp` 取回并按
@@ -174,7 +174,7 @@ presentation translator：这套 CLIM 的 translator 只接受**一个**手势�
 
 **暂缓**：`document-block-path` 的 `accept`（把 presentation 当作命令参数交回）——
   迷你缓冲上的 CLIM `ACCEPT` 路径不可用，等 G1 的 accept 路线；理由与触发条件记在
-  [archive/decisions.md](archive/decisions.md)。
+  [archive/decisions.md](decisions.md)。
 
 **表格单元格（✅ 2026-11-26）**：`document-table-cell` 不再暂缓。CP2/UD2 之后
 Markdown 表格的单元格是真正的 `:table-cell` 块节点（路径如 `0.0.0`），
@@ -196,7 +196,7 @@ G3 要治的「缓存键越堆越多」。
 哪些情况 CLIM 做不了）；并据此决定 G3 是「用 CLIM」还是「自建 displayer」。
 
 **切片记录（✅ 2026-11-11）**：
-[archive/2026-11-archive-batch2.tar.gz](archive/2026-11-archive-batch2.tar.gz)。
+[archive/2026-11-archive-batch2.tar.gz](2026-11-archive-batch2.tar.gz)。
 现状：45 处 `redisplay-frame-pane` 里 42 处 `:force-p t`，只有 info/ai-status 用
 增量；document surface 靠 clip band + 矩形裁剪，20k 行只画视口 61ms、缓存命中 0ms。
 结论：版面已经很便宜，贵的是「画」；只对表格块做一次切片，**每步降不到 30% 就
@@ -289,7 +289,7 @@ buffer id；聊天结果节点渲染成可点的 presentation。**判据**：age
 
 **跨仓**：`editor-bridge` 与工具结果在 `eikonal.harness` 一侧，本项是跨仓任务；
 G1 的类型表会进 `eikonal.api`，计划升 v14。契约写进
-[COMPATIBILITY.md](../COMPATIBILITY.md)，不只写在本文。
+[COMPATIBILITY.md](../../COMPATIBILITY.md)，不只写在本文。
 
 ## 3. 不要抄的
 
@@ -314,7 +314,7 @@ G1、G2a 在 Q2-A 之后可并行（并进 Q2 的并行位）；G3s 必须等 A2
 
 ## 6. 相关
 
-- 工程健康度 Q2：[engineering-roadmap.md](engineering-roadmap.md)
-- 编辑面骨架：[roadmap.md](roadmap.md)
-- document 模型与缓存键：[document-model.md](document-model.md)
-- 能力与缺口：[status.md](status.md)
+- 工程健康度 Q2：[2026-11-engineering-roadmap.md](2026-11-engineering-roadmap.md)
+- 编辑面骨架：[2026-11-roadmap.md](2026-11-roadmap.md)
+- document 模型与缓存键：[document-model.md](../document-model.md)
+- 能力与缺口：[status.md](../status.md)

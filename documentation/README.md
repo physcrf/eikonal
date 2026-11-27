@@ -1,16 +1,16 @@
 # eikonal 文档索引
 
-> 2026-11-25（G6 归档；状态/索引/链接对齐）。**先看定位，再看状态，最后按角色选文档。**
+> 2026-11-27（路线图清空并归档；状态/索引/链接对齐）。**先看定位，再看状态，最后按角色选文档。**
 > 定位：eikonal 是**个人工作室**：作者 = 唯一用户 = 唯一维护者，不是对外平台
 > （[architecture.md §1.0](architecture.md) / §1.4）。历史阶段参考
-> [platform-roadmap.md](platform-roadmap.md)（2026-11-07 降级为个人排序）。
+> [2026-11-platform-roadmap.md](archive/2026-11-platform-roadmap.md)（2026-11-07 降级为个人排序）。
 > 状态、缺口、验证结果只在 [status.md](status.md) 维护；变更摘要只在
 > [../CHANGELOG.md](../CHANGELOG.md) 维护。
 > 
 > 统一模型口径（已落地，UD1 Stage 0–5）：`.md` / `.eikon` 是同一套 document 模型的
 > mode/codec，块是一等节点、格式只是序列化。G6（2026-11-25）起 `.md` 分 source /
 > document 两模式：非规范默认 source（文本即真相），canonical 走树文档、规范写回。
-> 见 [document-model.md §1.1](document-model.md)、[roadmap.md §3.0](roadmap.md)、
+> 见 [document-model.md §1.1](document-model.md)、[roadmap.md §3.0](archive/2026-11-roadmap.md)、
 > [UD1](archive/2026-11-UD1-unified-document.md)、[G6](archive/2026-11-G6-format-profile.md)。
 > 
 > 主索引只列**当前有效**的文档；完成或过时的计划统一在
@@ -29,11 +29,11 @@
 | :--- | :--- | :--- |
 | 用户 / 想跑起来 | [trial.md](trial.md) | [../README.md](../README.md)、[status.md](status.md) |
 | 想写模式或包 | [extending.md](extending.md) | [mode-system.md](mode-system.md)、[package-system.md](package-system.md)、[package-index.md](package-index.md) |
-| 想改工作台核心 | [architecture.md](architecture.md) | [platform-roadmap.md](platform-roadmap.md)、[roadmap.md](roadmap.md)、[engineering-roadmap.md](engineering-roadmap.md)、[editing-roadmap.md](editing-roadmap.md)、[2026-11-refoundation-roadmap.md](archive/2026-11-refoundation-roadmap.md)、[document-model.md](document-model.md) |
-| 想接 agent / 自省 | [platform-roadmap.md](platform-roadmap.md)（P1，历史参考） | [help-system.md](help-system.md)、[command-layer.md](command-layer.md) |
+| 想改工作台核心 | [architecture.md](architecture.md) | [2026-11-platform-roadmap.md](archive/2026-11-platform-roadmap.md)、[2026-11-roadmap.md](archive/2026-11-roadmap.md)、[2026-11-engineering-roadmap.md](archive/2026-11-engineering-roadmap.md)、[2026-11-editing-roadmap.md](archive/2026-11-editing-roadmap.md)、[2026-11-refoundation-roadmap.md](archive/2026-11-refoundation-roadmap.md)、[document-model.md](document-model.md) |
+| 想接 agent / 自省 | [2026-11-platform-roadmap.md](archive/2026-11-platform-roadmap.md)（P1，历史参考） | [help-system.md](help-system.md)、[command-layer.md](command-layer.md) |
 | 想换主题 / 装包 | [theme.md](theme.md) | [package-system.md](package-system.md)、[extending.md](extending.md) |
 | 想改聊天 | [chat.md](chat.md) | [architecture.md](architecture.md) |
-| 想接任务 / 开窗口干活 | [tasks/README.md](tasks/README.md) | [status.md](status.md) §3、[platform-roadmap.md](platform-roadmap.md) |
+| 想接任务 / 开窗口干活 | [tasks/README.md](tasks/README.md) | [status.md](status.md) §3、[2026-11-platform-roadmap.md](archive/2026-11-platform-roadmap.md) |
 | 想改排版 | [typesetting.md](typesetting.md) | [document-model.md](document-model.md) |
 | 想查历史 | [history/README.md](history/README.md) | [../CHANGELOG.md](../CHANGELOG.md) |
 | 想调试 / 跑审计 | [../dev/README.md](../dev/README.md) | [../dev/audits/README.md](../dev/audits/README.md) |
@@ -43,10 +43,10 @@
 | 文档 | 内容 | 状态 |
 | :--- | :--- | :--- |
 | [architecture.md](architecture.md) | 定位（§1.0）、开发模型（§1.4）、分层、核心对象、包与运行时、关键决策 | current |
-| [platform-roadmap.md](platform-roadmap.md) | 工作台分层（L0–L3）、P0/P1/P3/P4 阶段与判据；原平台路线，2026-11-07 降级，P3 对外目标取消；2026-11-26 无未完成阶段，新增横切 BK1/EL1 | cleared |
-| [roadmap.md](roadmap.md) | document-first 编辑面骨架、不变量、数据真相（md/eikon 同一套模型，已落地）与 mode 能力模型 | cleared |
-| [engineering-roadmap.md](engineering-roadmap.md) | 工程健康度 Q2（验证可信 / 失败可见 / 面积机制）与排序；判据、依赖与并发预算；2026-11-26 清空未完成项 | cleared |
-| [editing-roadmap.md](editing-roadmap.md) | 编辑面 Q3（Genera 线：`accept` / 块 presentation / displayer / 文档槽 / agent handle）；依赖、出口与止损；2026-11-26 清空未完成项 | cleared |
+| [2026-11-platform-roadmap.md](archive/2026-11-platform-roadmap.md) | 工作台分层（L0–L3）、P0/P1/P3/P4 阶段与判据；原平台路线，2026-11-07 降级，P3 对外目标取消 | archived（2026-11-27） |
+| [2026-11-roadmap.md](archive/2026-11-roadmap.md) | document-first 编辑面骨架、不变量、数据真相与 mode 能力模型 | archived（2026-11-27） |
+| [2026-11-engineering-roadmap.md](archive/2026-11-engineering-roadmap.md) | 工程健康度 Q2（验证可信 / 失败可见 / 面积机制）；判据、依赖与并发预算 | archived（2026-11-27） |
+| [2026-11-editing-roadmap.md](archive/2026-11-editing-roadmap.md) | 编辑面 Q3（Genera 线：`accept` / 块 presentation / displayer / 文档槽 / agent handle） | archived（2026-11-27） |
 | [status.md](status.md) | 能力矩阵、已知缺口、验证结果、工作台视角 | current |
 
 ## 工作台地基
@@ -198,7 +198,7 @@ DL1（把 RP1 的 eval 面接回开发环路：活窗口 eval、截图、
 [archive/2026-11-DL1-dev-loop.md](archive/2026-11-DL1-dev-loop.md)。队列与规则见
 [tasks/README.md](tasks/README.md) §1，能力现状、缺口与门禁/工具数一律以
 [status.md](status.md) §1/§3 为准，阶段顺序归
-[engineering-roadmap.md](engineering-roadmap.md)（Q2-A/B/C 已全部收口）。
+[2026-11-engineering-roadmap.md](archive/2026-11-engineering-roadmap.md)（Q2-A/B/C 已全部收口）。
 
 2026-11-21 归档 **DL1**；2026-11-12 至 11-14 的 **EP1 / RP1 / LM1 / GS1 / ST1 / LV1**
 均已完成并归档：eval 协议、agent 的 eval/test 闭环、宿主 Lisp 模式、门禁与启动速度、

@@ -4,7 +4,7 @@
 
 > 2026-10-30。这套 `C-h` 命令同时是运行时的**人类侧自省面**：自省规划要求它的数据层先于
 > agent 工具存在，并作为同一服务的第一个消费者（见
-> [platform-roadmap.md](platform-roadmap.md) P1）。
+> [2026-11-platform-roadmap.md](archive/2026-11-platform-roadmap.md) P1）。
 > 
 > 2026-10-25。这份文档只讲帮助系统本身：帮助缓冲区、主题与链接、按键、命令如何发现，
 > 以及审计覆盖到哪里。命令系统、模式系统各自的文档见 `mode-system.md` 等。

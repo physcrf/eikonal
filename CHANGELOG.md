@@ -1817,7 +1817,7 @@
 
 - 定位：[architecture.md](documentation/architecture.md) §1.0/§1.4 明确 eikonal 是
   作者的个人工作室，不是对外平台；撤回「平台 / L3 / 第三方生态」目标。README、
-  status、documentation 索引同步；[platform-roadmap.md](documentation/platform-roadmap.md)
+  status、documentation 索引同步；[2026-11-platform-roadmap.md](documentation/archive/2026-11-platform-roadmap.md)
   降级为工作台排序参考，P3 的第三方生态 / API 冻结取消。
 - API：`:stable` 重新定义为「被两个以上同级包共用、`extending.md` 写到，或零引用的定义/自省入口」；
   200 → 92，108 个单包私有符号降为 `:internal`（仍导出，不承诺）。导出总数仍 493，

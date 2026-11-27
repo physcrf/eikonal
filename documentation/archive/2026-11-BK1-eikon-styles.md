@@ -11,7 +11,7 @@
 > （已拆到 [EL1](2026-11-EL1-eikon-large-files.md)）。
 > 约束：不新开顶层包/checkout；不升 `.eikon` 页面版本；四条设计取舍已定（§2.6）。
 > 相关：[eikon-mode.md](../eikon-mode.md)、[document-model.md](../document-model.md)、
-> [roadmap.md](../roadmap.md)、[platform-roadmap.md](../platform-roadmap.md)、
+> [2026-11-roadmap.md](2026-11-roadmap.md)、[2026-11-platform-roadmap.md](2026-11-platform-roadmap.md)、
 > [typesetting.md](../typesetting.md)、[autosave.md](../autosave.md)、
 > [CB1](2026-11-CB1-ebib-citation-object.md)。能力事实以 [status.md](../status.md) 为准。
 
@@ -328,8 +328,8 @@ P3 的「单文件内联书 2–5MB 正常」仍是 BK1 的功能出口，EL1 �
 
 ## 9. 窗口与文件所有权
 
-- 文档：本文件、[eikon-mode.md](../eikon-mode.md)、[roadmap.md](../roadmap.md)、
-  [platform-roadmap.md](../platform-roadmap.md) 的对应段。
+- 文档：本文件、[eikon-mode.md](../eikon-mode.md)、[2026-11-roadmap.md](2026-11-roadmap.md)、
+  [2026-11-platform-roadmap.md](2026-11-platform-roadmap.md) 的对应段。
 - 代码（开窗时按阶段认领）：`eikonal.eikon`（格式/命令/generic/book 系统）、
   `code/file-io`（tree document、include、保存）、`code/page`（codec、生成块）、
   `code/document`（事务/undo 根路径）、`code/typesetting`（编号）、

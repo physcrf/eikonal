@@ -1,23 +1,23 @@
 # 工作台路线（原平台路线）
 
 > 状态：**无未完成的阶段（2026-11-26）**：P0/P1 完成，P3 取消对外
-> 目标，P4 是现行工作方式而非待办。以下保留分层、判据与止损记录。[architecture.md §1.0](architecture.md) 已把定位
+> 目标，P4 是现行工作方式而非待办。以下保留分层、判据与止损记录。[architecture.md §1.0](../architecture.md) 已把定位
 > 改为「个人工作室，不是平台」；本文不再是对外平台计划。P3 的第三方生态 / API 冻结
 > 取消，P0/P1/P4 只作为个人工作台的功能排序与判据参考。能力事实仍以
-> [status.md](status.md) 为准。
+> [status.md](../status.md) 为准。
 > 2026-11-26：新增横切 BK1（eikon style 分层与书籍规模；窗口判据 P0–P2 完成，
 > P3 第一片、P4 完成、P5 部分），见
-> [archive/2026-11-BK1-eikon-styles.md](archive/2026-11-BK1-eikon-styles.md)；同日新增横切 EL1
+> [archive/2026-11-BK1-eikon-styles.md](2026-11-BK1-eikon-styles.md)；同日新增横切 EL1
 > （`.eikon` 单文件大文档 20MB+，P0–P5 完成；BK1 P6 拆到这里），见
-> [archive/2026-11-EL1-eikon-large-files.md](archive/2026-11-EL1-eikon-large-files.md)。
+> [archive/2026-11-EL1-eikon-large-files.md](2026-11-EL1-eikon-large-files.md)。
 > 2026-10-30 新建；2026-10-31 更新 §4；2026-11-04 更新
 > P3/P4、§1/§2 现状核对与 §3 末的 Q1 横切线；2026-11-05 补 UD1 横切线；
 > 2026-11-06 UD1 收口、§1/§2 现状对齐；同日加 §3.0
 > 判据写法；2026-11-07 对齐 Cut 1d/Cut 2 的完成状态（status.md 为准）。
-> 上位目标：[architecture.md §1.0](architecture.md)「个人工作室，不是平台」。
-> 本文只写**工作台分层、阶段与判据**；能力事实见 [status.md](status.md)，编辑面骨架见
-> [roadmap.md](roadmap.md)，0.2.0 计划已归档（
-> [archive 压缩包](archive/2026-11-archive-docs.tar.gz)）。
+> 上位目标：[architecture.md §1.0](../architecture.md)「个人工作室，不是平台」。
+> 本文只写**工作台分层、阶段与判据**；能力事实见 [status.md](../status.md)，编辑面骨架见
+> [2026-11-roadmap.md](2026-11-roadmap.md)，0.2.0 计划已归档（
+> [archive 压缩包](2026-11-archive-docs.tar.gz)）。
 > agent 侧的自省实现规划在 eikonal.harness 仓的 `docs/platform-introspection-plan.md`
 > （v3，2026-10-31 按 0.2.0 代码复核；逐仓库事实见同目录 `reference-code-notes.md`）。
 > 2026-10-31：0.2.0 已发布，P0/P1 从「并行窗口」转入执行；E1c（产物观察）
@@ -43,29 +43,29 @@ L0 内核     document · mode · command · transaction/undo · surface
 | :--- | :--- | :--- |
 | L0 内核 | document 节点/事务、mode、command 可见性、typeset surface | 严格乱序 undo（K3）；UD1 已收口（块/路径，2026-11-05）；G6 起 `.md` 为 source/document 双模式 |
 | L1 服务 | `C-h` 全套、`help-data`、每目录/文件会话、包运行时、主题、38 个 agent 工具（写闸代码默认关、run.sh 默认开） | 无（0.3.1 已收口） |
-| L2 应用 | typeset、chat surface、dired、eikon、image、link、formula | 0.2.0 已收口；剩余见 [status.md](status.md) §3 |
+| L2 应用 | typeset、chat surface、dired、eikon、image、link、formula | 0.2.0 已收口；剩余见 [status.md](../status.md) §3 |
 | L3 扩展 | 清单/版本/依赖/安装、API version、九包；xref 定义/引用跳转（M-. / M-?，含 11 个 checkout） | LSP、完整 Info；个人包文档与索引；不做第三方生态 / API 冻结 |
 
 ## 2. 现状：工作台的地基已经有一半
 
 - **命令层**：`DEFINE-USER-COMMAND` / `DEFINE-INTERNAL-COMMAND` 的可见性已迁移完成，
-  M-x 与帮助只列用户命令（见 [command-layer.md](command-layer.md)）。
+  M-x 与帮助只列用户命令（见 [command-layer.md](../command-layer.md)）。
 - **人类侧自省**：`C-h` 一族已经等价于 Emacs 的 `describe-function` / `describe-variable` /
   `describe-symbol` / `where-is` / `apropos-command` / `describe-mode`（见
-  [help-system.md](help-system.md)）。0.3.1 已把数据层抽成 `help-data`，agent 工具与
-  help 渲染同源；剩余缺口见 [status.md](status.md) §3。
+  [help-system.md](../help-system.md)）。0.3.1 已把数据层抽成 `help-data`，agent 工具与
+  help 渲染同源；剩余缺口见 [status.md](../status.md) §3。
 - **agent 侧已有 38 个工具**（2026-11-20，四档见 status.md §0.1）：最初的
   `editor-buffers` / `editor-read` / `editor-edit`（原 `editor-write`）仍在；查询、命令调用、undo/redo、
   产物观察（`editor-page`）与只读运行时工具都已接入；写闸代码默认关，run.sh 自
   2026-11-21 起默认开（自开发回路）。命令、选区、模式、
-  document 结构查询与 `C-h` 已同源；剩余缺口见 [status.md](status.md) §3。
+  document 结构查询与 `C-h` 已同源；剩余缺口见 [status.md](../status.md) §3。
 - **会话**：每个目录/文件对象挂一条 AI 会话，聊天是语言中立的后端协议，harness 是
   可选同进程后端。
 - **文档**：document 是 Lisp 对象图，自省可以覆盖「文档结构」而不只是代码。
   内容模型已统一（UD1，2026-11-05；G6 起 `.md` 为 source/document 双模式）：
   `.md` 树文档 + canonical 写回、聊天 block 节点、
-  块/单元格按路径寻址；里程碑见 [roadmap.md §3.0](roadmap.md)，
-  交付见 [UD1](archive/2026-11-UD1-unified-document.md) §10。
+  块/单元格按路径寻址；里程碑见 [roadmap.md §3.0](2026-11-roadmap.md)，
+  交付见 [UD1](2026-11-UD1-unified-document.md) §10。
 
 所以工作台化不是从零建，而是**把已有的 UI 侧与 agent 侧能力并进同一套服务、命令化、权限化**。
 
@@ -78,7 +78,7 @@ L0 内核     document · mode · command · transaction/undo · surface
 1. **可测定义**：指标、样本、比较窗口；不用「更好」「更顺」这类词。
 2. **预登记的证伪后备**：指标被证明不可达或没有区分度时换成什么、什么时候由谁决定。
    没有后备的判据会把阶段永久钉在「进行中」。
-3. **失败即记录**：达不到就写进 [status.md](status.md) §4 与本文，不静默延期。
+3. **失败即记录**：达不到就写进 [status.md](../status.md) §4 与本文，不静默延期。
 4. **优先非通过率指标**：能用回合数、墙钟、错误率、人工干预次数说清的，不用 pass@1。
 
 P0/P1 已完成，不回填；P3/P4 下次改动时补齐。
@@ -167,7 +167,7 @@ P0/P1 已完成，不回填；P3/P4 下次改动时补齐。
 ### 横切：工程健康度（Q1，不新增阶段）
 
 > 状态：**工作项完成（2026-11-05）**，只剩「效果判据」要等两个版本回看；细节见
-> [Q1](archive/2026-11-Q1-engineering-health.md)。
+> [Q1](2026-11-Q1-engineering-health.md)。
 
 P0–P4 是能力阶段；Q1 是横切线，只补「门禁能不能证伪、项目能不能续上」，不改工作台
 分层。它与各阶段的关系：
@@ -176,27 +176,27 @@ P0–P4 是能力阶段；Q1 是横切线，只补「门禁能不能证伪、项
   是这条判据的地基。
 - **P3 已取消**；Q1-B 的冷启动脚本与卡点记录只作个人包演练（B7 测「新 agent 按文档
   写最小包」），不再作为对外生态判据。
-- **L0**：[roadmap.md](roadmap.md) 不变量 3 的已知例外由 Q1-C2 收口。
+- **L0**：[2026-11-roadmap.md](2026-11-roadmap.md) 不变量 3 的已知例外由 Q1-C2 收口。
 
 Q1 不排在 P3 之前，也不阻塞它；按窗口穿插，判据见
-[Q1](archive/2026-11-Q1-engineering-health.md)。改门禁
+[Q1](2026-11-Q1-engineering-health.md)。改门禁
 （`dev/audits`、`dev/check-all.sh`）的提交必须与功能改动分开，并在提交信息里写明
 改了什么、为什么——P4 的「不为过门禁改判据」约束不因自动化放宽。
 
 ### 横切：统一 document 模型（UD1，不新增阶段）
 
 > 状态：**completed（2026-11-05）**；交付与数字见
-> [UD1](archive/2026-11-UD1-unified-document.md) §10。
+> [UD1](2026-11-UD1-unified-document.md) §10。
 
 L0 的内容模型已收口：`.md` / `.eikon` 同一棵 document 树、块是一等节点、位置是路径、
 Markdown 树文档 codec（G6 起 canonical 写回）。`document-position` 的路径化（Stage 1）与 `.md` 树文档
 （Stage 2–4）都已落地；收口期间的窗口约束（不要和 WB1 的 Stage 2 同窗口改位置代码）
-已随 [WB1](archive/2026-11-archive-batch2.tar.gz) 完成而失效。
+已随 [WB1](2026-11-archive-batch2.tar.gz) 完成而失效。
 
 ### 横切：eikon style 分层与书籍规模（BK1，不新增阶段）
 
 > 状态：**completed（2026-11-26，窗口判据 P0–P2）**；P3 第一片、P4 完成、P5 部分。
-> 归档文 [2026-11-BK1-eikon-styles.md](archive/2026-11-BK1-eikon-styles.md)。
+> 归档文 [2026-11-BK1-eikon-styles.md](2026-11-BK1-eikon-styles.md)。
 
 L2 的 `.eikon` 从“单页小文档”扩到“书”：机制进格式/文档模型（`:include` 块、生成块、
 页头字段、编号原语），形态由 style 解释（`eikonal.eikon.generic` /
@@ -208,7 +208,7 @@ L2 的 `.eikon` 从“单页小文档”扩到“书”：机制进格式/文档
 ### 横切：`.eikon` 单文件大文档（EL1，不新增阶段）
 
 > 状态：**completed（2026-11-26，P0–P5）**；归档文
-> [2026-11-EL1-eikon-large-files.md](archive/2026-11-EL1-eikon-large-files.md)。
+> [2026-11-EL1-eikon-large-files.md](2026-11-EL1-eikon-large-files.md)。
 
 L2 的 `.eikon` 单文件从“单页小文档”扩到 20MB 级可编辑：断行与造盒分离（行索引 +
 惰性盒）、脏块增量重排、流式保存与脏集合 `modified-p`、不摊平整篇的导航/搜索。
@@ -218,20 +218,20 @@ P4 的决定是不做懒脊、50MB 正式只读（只读源码分页可读完整
 
 ### 横切：再奠基（跨仓，不新增阶段）
 
-> 状态：current（2026-11-07：Cut 0–4、3b/3c 与 P0/P1 已收口；Cut 5 指标全绿）。见 [refoundation-roadmap.md](archive/2026-11-archive-batch2.tar.gz)。
+> 状态：current（2026-11-07：Cut 0–4、3b/3c 与 P0/P1 已收口；Cut 5 指标全绿）。见 [refoundation-roadmap.md](2026-11-archive-batch2.tar.gz)。
 
 eikonal 的三条语义主干（内容 / 控制 / 验证）与 harness 的 Lisp 化放在同一条时间轴上：
 Cut 0–5 定义 eikonal 的切断与删除，harness 的四个 `plist → 对象` 切换与四桶分类定义
 移植代码的去向，两者在 capability / outcome 词汇上对齐。本文不改 P0–P4；Cut 1 的
 1a/1b/1c 已由 UD1 完成（2026-11-05），1d（line view 只读）已于 2026-11-06 W2 完成，Cut 2 已收口；Cut 3 的 3a/3b/3c 与 Cut 4 已于 2026-11-07 全部落地（分组 runner、
 生成式 API、事件日志投影）；Cut 5 的指标在 2026-11-07 全绿（eikonal 当时 `--full` 127/127；
-当前数字以 [status.md](status.md) §1 与本地 full 报告为准），发布待定。
+当前数字以 [status.md](../status.md) §1 与本地 full 报告为准），发布待定。
 
 ## 4. 与 0.2.0 的关系
 
 **0.2.0 已发布（2026-10-31）**：T8、K1、图片/排版/运行时收口都已完成。当时 P0/P1 作为
 并行窗口并入 0.2.0 计划的 M3/M4，冲突时发布优先；计划原文见
-[archive 压缩包](archive/2026-11-archive-docs.tar.gz)。工作台路线是
+[archive 压缩包](2026-11-archive-docs.tar.gz)。工作台路线是
 **排序视角**，不是新一轮大迁移。
 
 ## 5. 度量
@@ -245,7 +245,7 @@ Cut 0–5 定义 eikonal 的切断与删除，harness 的四个 `plist → 对�
 ## 6. 不做什么
 
 - 不做应用商店 / 网络包索引（第一阶段）。
-- 不做包沙箱：包就是用户权限下的 Lisp 代码（与 [architecture.md](architecture.md) §1.2 一致）。
+- 不做包沙箱：包就是用户权限下的 Lisp 代码（与 [architecture.md](../architecture.md) §1.2 一致）。
 - 不做 MCP server、ACP 或任何外部 agent 接入：agent 是原生居民，工具就是函数调用
   （同上 §1.2）。参考仓库里的 MCP 只借机制，不借协议。
 - 不做 image-only agent，不以 eval 替代文件与文档持久化。

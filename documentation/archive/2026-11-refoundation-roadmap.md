@@ -1,13 +1,13 @@
 # 再奠基路线：语义主干与 harness 的 Lisp 化
 
 > 归档（2026-11-12）：原文写于 2026-11-05–08，已收口；只读。当前状态见
-> [../status.md](../status.md)，工作台阶段见 [../platform-roadmap.md](../platform-roadmap.md)。
+> [../status.md](../status.md)，工作台阶段见 [2026-11-platform-roadmap.md](2026-11-platform-roadmap.md)。
 
 > 状态：archived（2026-11-12）；2026-11-05 建立，2026-11-07 收口（Cut 0–4、
 > 3b/3c、P0/P1/P2）。发布不属于路线图待办。
 > 本文只写**目标、切断、判据与顺序**，不复制能力表。
-> 能力事实仍归 [status.md](../status.md)，工作台阶段仍归 [platform-roadmap.md](../platform-roadmap.md)（已降级），
-> 编辑面骨架仍归 [roadmap.md](../roadmap.md)。本文是跨仓（`eikonal` + `eikonal.harness`）
+> 能力事实仍归 [status.md](../status.md)，工作台阶段仍归 [2026-11-platform-roadmap.md](2026-11-platform-roadmap.md)（已降级），
+> 编辑面骨架仍归 [2026-11-roadmap.md](2026-11-roadmap.md)。本文是跨仓（`eikonal` + `eikonal.harness`）
 > 的再奠基线：不改 P0–P4，不替代 UD1，也不新增任务文件。
 > 
 > 数字是 2026-11-05 对当前 checkout 的静态统计，只用于说明量级；权威值以脚本输出为准。
@@ -502,8 +502,8 @@ name/args/safety/approval 一致；错误码同源。
 
 ## 9. 与现有文档的关系
 
-- **工作台阶段**：[platform-roadmap.md](../platform-roadmap.md) 的 P0–P4 保留作个人排序；P3 对外目标已取消，本文是横切再奠基线。
-- **编辑面**：[roadmap.md](../roadmap.md) 的不变量不变；Cut 1 的 1a/1b/1c 已由
+- **工作台阶段**：[2026-11-platform-roadmap.md](2026-11-platform-roadmap.md) 的 P0–P4 保留作个人排序；P3 对外目标已取消，本文是横切再奠基线。
+- **编辑面**：[2026-11-roadmap.md](2026-11-roadmap.md) 的不变量不变；Cut 1 的 1a/1b/1c 已由
   [UD1](2026-11-UD1-unified-document.md) 完成（2026-11-05），1d（line view 只读）已完成（2026-11-06 W2）；Cut 5 的指标已全绿（2026-11-07：`--full` 127/127、harness 167/167），发布另定。
 - **任务**：[UD1](2026-11-UD1-unified-document.md)、[WB1](2026-11-WB1-word-boundary.md) 均已
   收口；本文不替代它们，只定顺序与判据。

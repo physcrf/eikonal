@@ -253,7 +253,7 @@ P4 的预登记出口：50MB 打开 ≤4s、常驻 ≤700MB、滚动 p95 ≤80ms
 
 ## 4. 预算与出口判据
 
-按 [platform-roadmap.md](../platform-roadmap.md) §3.0：每条都有可测样本、目标与
+按 [2026-11-platform-roadmap.md](2026-11-platform-roadmap.md) §3.0：每条都有可测样本、目标与
 **预登记的证伪后备**。数字在 P0 用 `dev/bench/eikon-large.lisp` 复测一次后定稿；
 之后按「超过上限红、比基线慢 20% 报警」的预算口径管理（同 `dev/bench/budgets.sexp`）。
 
@@ -408,7 +408,7 @@ BK1 P6 的交接句、预算文件、用户可见的提示文案；full 门禁�
 
 - 文档：本文件、[BK1-eikon-styles.md](2026-11-BK1-eikon-styles.md) §6/§9、
   [../eikon-mode.md](../eikon-mode.md)、[../typesetting.md](../typesetting.md)、
-  [../status.md](../status.md)、[../platform-roadmap.md](../platform-roadmap.md)、
+  [../status.md](../status.md)、[2026-11-platform-roadmap.md](2026-11-platform-roadmap.md)、
   [README.md](README.md)、[../README.md](../README.md)。
 - 代码（开窗时按阶段认领）：
   - P0：`dev/bench/eikon-large.lisp`、`dev/bench/budgets.sexp`、`dev/audits/`；

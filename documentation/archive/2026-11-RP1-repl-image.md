@@ -4,7 +4,7 @@
 > **排序按 AI 收益**：先把 agent 的 `edit → compile → test → inspect → 再改` 闭环做通，
 > 人的 REPL / debugger / inspector UI 放 A4。
 > 上位：[EP1](2026-11-EP1-eval-protocol.md)（协议）、[architecture.md](../architecture.md) §1.0、
-> [platform-roadmap.md](../platform-roadmap.md)（agent 自省，历史参考）。
+> [2026-11-platform-roadmap.md](2026-11-platform-roadmap.md)（agent 自省，历史参考）。
 > Lisp 模式在 [LM1](2026-11-LM1-lisp-mode.md)：核心自带的 `eikonal.lisp-mode`，不新开仓库；
 > 本任务改 eikonal core 与 agent 工具层，不碰 document/事务写路径。
 > 相关：[api-stability.md](../api-stability.md)、[command-layer.md](../command-layer.md)、

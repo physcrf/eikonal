@@ -2,7 +2,7 @@
 
 > 状态：completed（2026-11-25；已归档为
 > [2026-11-G6-format-profile.md](2026-11-G6-format-profile.md)）。
-> 来源：[editing-roadmap.md](../editing-roadmap.md) §G6；`.md` 的字节保真不再由
+> 来源：[2026-11-editing-roadmap.md](2026-11-editing-roadmap.md) §G6；`.md` 的字节保真不再由
 > document 承担，改由 source 模式承担，document 模式以模型为真相、规范写回。
 > 规则：一次只改本窗口拥有的文件；先有替代品（G6a/G6b/G6c）再拆 raw span（G6d）。
 

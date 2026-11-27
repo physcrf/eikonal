@@ -151,7 +151,7 @@ render 11、citation reference 18、bibliography 8、export refs 11、PDF 5。�
 目标、证据与遗留见
 [../archive/2026-11-MC2-math-cell-model.md](../archive/2026-11-MC2-math-cell-model.md)。
 
-阶段与判据归 [../platform-roadmap.md](../platform-roadmap.md)（原平台路线，已降级为
+阶段与判据归 [2026-11-platform-roadmap.md](../archive/2026-11-platform-roadmap.md)（原平台路线，已降级为
 个人排序），缺口归 [../status.md](../status.md) §3。开新窗口时在本文件建
 `<任务号>-<短名>.md`，并回填下表；完成后移进归档。
 
@@ -166,7 +166,7 @@ render 11、citation reference 18、bibliography 8、export refs 11、PDF 5。�
 - 一次只开一个改 `document-position` 的窗口（UD1 Stage 1 已归档，约束留给后续路径改动）。
 - 每个窗口只改自己拥有的文件，只 `git add` 自己改的文件，禁止 `git add -A`。
 - agent 门禁绿后直接提交，不等人看 diff；验收靠人试用窗口（见
-  [../platform-roadmap.md](../platform-roadmap.md) §P4）。
+  [2026-11-platform-roadmap.md](../archive/2026-11-platform-roadmap.md) §P4）。
 - 完成的任务移进 [../archive/](../archive/README.md)，更新 archive 索引，并从本文件
   §1 队列与 [../README.md](../README.md) 的当前任务段移除。
 
