@@ -50,6 +50,10 @@ eikonal.export/latex
 ;; LaTeX：语义投影，不编译
 (asdf:load-system "eikonal.export/latex")
 (eikonal.export:export-document document #p"out/" :format :latex :basename "book")
+
+;; EX4：前导/引用通道由语义投影决定（默认 :xelatex + :hyperlink）
+(eikonal.export:export-document document #p"out/" :format :latex :basename "quapi"
+                                :engine :pdflatex :citations :cite)
 ```
 
 页面参数：`:page-size`（`:a3`/`:a4`/`:a5`/`:b5`/`:letter`/`:legal` 或

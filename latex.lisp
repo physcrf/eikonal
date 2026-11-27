@@ -43,7 +43,8 @@
          :message "LaTeX 是整文档格式，没有「单页」导出；请用 EXPORT-DOCUMENT。"))
 
 (defmethod exp:backend-document ((backend latex-backend) pages directory
-                                 &key document basename &allow-other-keys)
+                                 &key document basename engine citations
+                                   &allow-other-keys)
   (declare (ignore backend pages))
   (let ((function (eikon-export-latex-function)))
     (unless function
@@ -52,6 +53,11 @@
     (unless document
       (error 'exp:export-latex-error
              :message "LaTeX 导出需要 :DOCUMENT（页面模型只带不含对象的投影）。"))
-    (funcall function document directory :basename (or basename "book"))))
+    ;; 只有调用方给了 ENGINE/CITATIONS 才覆盖语义投影的默认值；否则保持
+    ;; EIKON-EXPORT-LATEX 自己的 *EIKON-LATEX-ENGINE* / :HYPERLINK。
+    (apply function document directory
+           :basename (or basename "book")
+           (append (when engine (list :engine engine))
+                   (when citations (list :citations citations))))))
 
 (exp:register-export-backend (make-instance 'latex-backend))

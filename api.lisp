@@ -66,7 +66,7 @@ FORMAT 目前是 :PNG 或 :SVG；:SCALE 优先于 DPI。返回写出的 pathname
                           (page-size *default-page-size*) margins
                           (dpi *default-dpi*) scale background
                           (line-break :greedy) justify cjk-spacing
-                          equation-numbers)
+                          equation-numbers engine citations)
   "把 DOCUMENT 的一页/多页写进 DIRECTORY。
 
 FORMAT 是 :PNG / :SVG（每页一个 `<basename>-<n>.<ext>`）或 :LATEX（一个
@@ -77,6 +77,8 @@ FORMAT 是 :PNG / :SVG（每页一个 `<basename>-<n>.<ext>`）或 :LATEX（一�
         (backend-document backend nil directory
                           :document document
                           :basename basename
+                          :engine engine
+                          :citations citations
                           :dpi dpi :scale scale :background background
                           :page-size page-size :margins margins)
         (let* ((all-pages (measure-pages document
