@@ -66,6 +66,7 @@
 (defun save-font-size-to-file (pathname size)
   "把当前字号写进 init 文件；替换上一次的保存块，而不是不断追加。"
   (check-type size (integer 8 200))
+  (setf pathname (uiop:ensure-absolute-pathname pathname *default-pathname-defaults*))
   (ensure-directories-exist pathname)
   (let ((lines (and (probe-file pathname) (uiop:read-file-lines pathname)))
         (kept '()))
@@ -75,13 +76,18 @@
           if (string= line ";;; eikonal: saved font size")
             do (pop lines)
           else do (push line kept))
-    (with-open-file (out pathname :direction :output
-                                  :if-exists :supersede
-                                  :if-does-not-exist :create)
-      (dolist (line (nreverse kept))
-        (write-line line out))
-      (write-line ";;; eikonal: saved font size" out)
-      (format out "(eikonal.editor.base:set-initial-font-size ~d)~%" size)))
+    (let ((tmp (make-pathname :name (format nil "~a.tmp" (pathname-name pathname))
+                              :type (pathname-type pathname)
+                              :defaults pathname)))
+      (with-open-file (out tmp :direction :output
+                                :if-exists :supersede
+                                :if-does-not-exist :create)
+        (dolist (line (nreverse kept))
+          (write-line line out))
+        (write-line ";;; eikonal: saved font size" out)
+        (format out "(eikonal.editor.base:set-initial-font-size ~d)~%" size))
+      ;; 写完再原子替换；中途失败时旧 config 还在。
+      (uiop:rename-file-overwriting-target tmp pathname)))
   pathname)
 
 (eikonal.editor.base:define-user-command (save-font-size :name "Save font size"
