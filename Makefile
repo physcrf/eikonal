@@ -8,7 +8,17 @@
 
 SHELL := /bin/bash
 
-.PHONY: check check-quick docs audit audit-weekly audit-only gate-status test test-fast test-full workspace packages typesetting-test style size swallowing collisions invariants hooks clean archive release-check release-facts
+.PHONY: check check-quick docs audit audit-weekly audit-only gate-status test test-fast test-full workspace packages typesetting-test style size swallowing collisions invariants hooks clean archive release-check release-facts warnings warnings-update
+
+# 编译器 warning 棘轮（手动；强制重编译编辑器，几分钟，不进 make check）。
+# 基线在 dev/compiler-warnings.sexp；只有总数下降后才跑 warnings-update 下调。
+warnings:
+	SDL_VIDEODRIVER=offscreen sbcl --non-interactive --disable-debugger \
+		--load dev/tools/compiler-warnings.lisp
+
+warnings-update:
+	SDL_VIDEODRIVER=offscreen EIKONAL_WARNINGS_UPDATE=1 sbcl --non-interactive --disable-debugger \
+		--load dev/tools/compiler-warnings.lisp
 
 # 纯层 typesetting 测试保留为独立目标；日常门禁不再重复跑它。
 check:

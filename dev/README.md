@@ -390,6 +390,16 @@ for f in check-rich-text-framework check-rich-text \
 done
 ```
 
+### 编译器 warning 棘轮（手动，几分钟）
+
+```sh
+make warnings          # 强制重编译 eikonal 自己的系统，和 dev/compiler-warnings.sexp 比
+make warnings-update   # 只在 warning 总数/非 style 数下降后重写基线
+```
+
+`make check` 不跑它：强制重编译 GUI 要几分钟。基线只降不升；新代码引入
+warning 时 `make warnings` 红，输出按 condition 类型聚合。
+
 ### 并行审计（`--jobs`，默认 min(nproc,8)）
 
 核心审计用同一个 worker 池并发：
