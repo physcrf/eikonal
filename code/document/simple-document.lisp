@@ -238,12 +238,28 @@ The list keeps its newest-first order.
 ;;; the direction reversed.
 ;;; ---------------------------------------------------------------------------
 
+(defun %splice-node-vector (old start end nodes)
+  "A fresh vector: OLD[0..START) + NODES + OLD[END..).
+
+Allocates once and copies three ranges; the old code built two SUBSEQs and then
+CONCATENATEd them, which allocated the same bytes twice.  The result is a new
+vector, so content snapshots (transaction rollback) still see the old one."
+  (let* ((old-count (length old))
+         (node-count (length nodes))
+         (new-count (+ (- old-count (- end start)) node-count))
+         (new (make-array new-count)))
+    (replace new old :start1 0 :end1 start :start2 0 :end2 start)
+    (replace new nodes :start1 start :end1 (+ start node-count))
+    (replace new old :start1 (+ start node-count) :end1 new-count
+             :start2 end :end2 old-count)
+    new))
+
 (defun %simple-insert-at (document index nodes)
   "Insert the vector NODES before node INDEX.  Answers nothing useful; the
 caller (or the undo layer) knows what it inserted."
   (let ((old (%simple-nodes document)))
     (setf (%simple-nodes document)
-          (concatenate 'vector (subseq old 0 index) nodes (subseq old index)))
+          (%splice-node-vector old index index nodes))
     (map-document-annotations
      document
      (lambda (annotation)
@@ -257,7 +273,7 @@ caller (or the undo layer) knows what it inserted."
   (let* ((old (%simple-nodes document))
          (removed (subseq old start end)))
     (setf (%simple-nodes document)
-          (concatenate 'vector (subseq old 0 start) (subseq old end)))
+          (%splice-node-vector old start end #()))
     (map-document-annotations
      document
      (lambda (annotation)

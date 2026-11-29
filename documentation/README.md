@@ -86,6 +86,10 @@
 
 ### 当前任务
 
+- **LR9 splice 分配优化**（[tasks/2026-11-LR9-splice-allocation.md](tasks/2026-11-LR9-splice-allocation.md)）：
+  completed（2026-11-30）。一次分配 + 三段 replace；200k 行插入 49→46 ms。
+  完整存储重写未做，先 profile。
+
 - **LR8 lisp-mode 结构化高亮**（[tasks/2026-11-LR8-lisp-mode-structural.md](tasks/2026-11-LR8-lisp-mode-structural.md)）：
   completed（2026-11-30）。`DEF*` 名字与 `IN-PACKAGE`/`DEFPACKAGE` 的包名有了
   结构 face；跨行与缩进仍留后续。

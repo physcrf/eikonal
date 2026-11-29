@@ -34,6 +34,10 @@
 
 ## 1. 任务队列与最近任务
 
+**LR9 已完成（2026-11-30）**：splice 分配优化与 200k 行基准，见
+[2026-11-LR9-splice-allocation.md](2026-11-LR9-splice-allocation.md)。完整存储
+重写未做，先 profile。
+
 **LR8 已完成（2026-11-30）**：lisp-mode 结构化高亮第一片，见
 [2026-11-LR8-lisp-mode-structural.md](2026-11-LR8-lisp-mode-structural.md)。
 
