@@ -428,8 +428,7 @@
 
 只处理左对齐（ragging）的坏度；两端对齐/连字符以后再说。盒数或断点太多时
 退回贪心（%WRAP-BOXES），避免 O(n²) 的 DP 拖慢长段落。"
-  (let* ((count (length boxes))
-         (breakpoints (%break-opportunities boxes))
+  (let* ((breakpoints (%break-opportunities boxes))
          (positions (coerce breakpoints 'vector))
          (node-count (length positions)))
     (if (or (> node-count 1500)

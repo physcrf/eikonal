@@ -494,7 +494,6 @@ instead of shrinking the formula.
                                                       :cjk-spacing cjk-spacing
                                                       :base-index base))))))
               (let* ((paragraph-lines (build-paragraph-lines))
-                     (count (length paragraph-lines))
                      ;; 这一段的行距：整段一个值，行内对象把某行撑高也不改行距。
                      ;; 空段落是一整行空白，它本身就是间距，不再叠行距。
                      (leading (if empty 0 (%paragraph-leading style paragraph-lines)))

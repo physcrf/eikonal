@@ -152,8 +152,7 @@ text-run for :ink and link colors.")
                     (let ((line-baseline (+ top line-ascent))
                           (cursor-x x))
                       (dolist (item (reverse line))
-                        (destructuring-bind (child child-width child-ascent
-                                             child-descent child-offset)
+                        (destructuring-bind (child child-width)
                             item
                           (render-node child stream context cursor-x line-baseline)
                           (incf cursor-x child-width)))
