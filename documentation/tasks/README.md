@@ -34,6 +34,9 @@
 
 ## 1. 任务队列与最近任务
 
+**LR8 已完成（2026-11-30）**：lisp-mode 结构化高亮第一片，见
+[2026-11-LR8-lisp-mode-structural.md](2026-11-LR8-lisp-mode-structural.md)。
+
 **LR7 已完成（2026-11-30）**：聊天列显隐的布局回滚，见
 [2026-11-LR7-chat-layout-rollback.md](2026-11-LR7-chat-layout-rollback.md)。
 

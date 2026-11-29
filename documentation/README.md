@@ -86,6 +86,10 @@
 
 ### 当前任务
 
+- **LR8 lisp-mode 结构化高亮**（[tasks/2026-11-LR8-lisp-mode-structural.md](tasks/2026-11-LR8-lisp-mode-structural.md)）：
+  completed（2026-11-30）。`DEF*` 名字与 `IN-PACKAGE`/`DEFPACKAGE` 的包名有了
+  结构 face；跨行与缩进仍留后续。
+
 - **LR7 聊天列布局回滚**（[tasks/2026-11-LR7-chat-layout-rollback.md](tasks/2026-11-LR7-chat-layout-rollback.md)）：
   completed（2026-11-30）。`set-chat-visible` 出错时恢复主行/info 行孩子、可见标志
   与焦点；真实窗口回滚路径尚未演练。

@@ -12,6 +12,16 @@
     "do" "dolist" "dotimes" "progn" "prog1" "handler-case" "handler-bind"
     "restart-case" "multiple-value-bind" "destructuring-bind" "values"))
 
+(defparameter +definition-keywords+
+  '("defun" "defmacro" "defgeneric" "defmethod" "defclass" "defstruct"
+    "defvar" "defparameter" "defconstant" "defpackage" "in-package"
+    "define-condition" "defsystem")
+  "Keywords whose next token is a definition name; highlighted structurally.")
+
+(defparameter +package-keywords+
+  '("defpackage" "in-package")
+  "Definition keywords whose name is a package designator.")
+
 (defun %add-span (buffer line start end face)
   (when (< start end)
     (base:add-decoration buffer line start line end
@@ -76,6 +86,23 @@
   (or (alphanumericp character)
       (find character "-*/+_%<>=!?&~^" :test #'char=)))
 
+(defun %name-char-p (character)
+  "Token chars plus COLON, for the name after DEFUN / IN-PACKAGE."
+  (or (%token-char-p character) (char= character #\:)))
+
+(defun %next-name-span (line start)
+  "The next token after START on LINE, as (VALUES START END); NIL if none."
+  (let ((length (length line)))
+    (loop while (and (< start length)
+                     (not (%name-char-p (char line start))))
+          do (incf start))
+    (when (< start length)
+      (let ((end start))
+        (loop while (and (< end length)
+                         (%name-char-p (char line end)))
+              do (incf end))
+        (values start end)))))
+
 (defun %covered-p (decorations row column)
   "Is COLUMN on ROW inside a comment/string decoration?"
   (some (lambda (decoration)
@@ -104,12 +131,27 @@
                      (loop while (and (< position length)
                                       (%token-char-p (char line position)))
                            do (incf position))
-                     (let ((token (subseq line start position)))
-                       (when (and (member (string-downcase token)
-                                          +keyword-names+
+                     (let* ((token (subseq line start position))
+                            (keyword (string-downcase token)))
+                       (when (and (member keyword +keyword-names+
                                           :test #'string=)
                                   (not (%covered-p decorations row start)))
-                         (%add-span buffer row start position :lisp-keyword))))
+                         (%add-span buffer row start position :lisp-keyword)
+                         ;; Structural slice: the token after a defining form is
+                         ;; a name, not ordinary text.  Line-local; a name on the
+                         ;; next line stays plain for now.
+                         (when (member keyword +definition-keywords+
+                                       :test #'string=)
+                           (multiple-value-bind (name-start name-end)
+                               (%next-name-span line position)
+                             (when (and name-start
+                                        (not (%covered-p decorations row name-start)))
+                               (%add-span
+                                buffer row name-start name-end
+                                (if (member keyword +package-keywords+
+                                            :test #'string=)
+                                    :lisp-package-name
+                                    :lisp-function-name))))))))
                    (incf position))))))
 
 (defun %buffer-lines (buffer)
