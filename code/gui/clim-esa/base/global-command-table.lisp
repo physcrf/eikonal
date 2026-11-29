@@ -79,22 +79,27 @@
     (let ((tmp (make-pathname :name (format nil "~a.tmp" (pathname-name pathname))
                               :type (pathname-type pathname)
                               :defaults pathname)))
-      (with-open-file (out tmp :direction :output
-                                :if-exists :supersede
-                                :if-does-not-exist :create)
-        (dolist (line (nreverse kept))
-          (write-line line out))
-        (write-line ";;; eikonal: saved font size" out)
-        (format out "(eikonal.editor.base:set-initial-font-size ~d)~%" size))
-      ;; 临时文件按 umask 创建；config 里可能有 API key，替换前把原文件的
-      ;; 权限位抄过去，别把 0600 变成 0644。
-      #+sbcl
-      (let ((original (probe-file pathname)))
-        (when original
-          (let ((mode (sb-posix:stat-mode (sb-posix:stat original))))
-            (sb-posix:chmod tmp (logand #o7777 mode)))))
-      ;; 写完再原子替换；中途失败时旧 config 还在。
-      (uiop:rename-file-overwriting-target tmp pathname)))
+      (unwind-protect
+           (progn
+             (with-open-file (out tmp :direction :output
+                                       :if-exists :supersede
+                                       :if-does-not-exist :create)
+               (dolist (line (nreverse kept))
+                 (write-line line out))
+               (write-line ";;; eikonal: saved font size" out)
+               (format out "(eikonal.editor.base:set-initial-font-size ~d)~%" size))
+             ;; 临时文件按 umask 创建；config 里可能有 API key，替换前把原文件的
+             ;; 权限位抄过去，别把 0600 变成 0644。
+             #+sbcl
+             (let ((original (probe-file pathname)))
+               (when original
+                 (let ((mode (sb-posix:stat-mode (sb-posix:stat original))))
+                   (sb-posix:chmod tmp (logand #o7777 mode)))))
+             ;; 写完再原子替换；中途失败时旧 config 还在。
+             (uiop:rename-file-overwriting-target tmp pathname))
+        ;; 成功时 tmp 已被 rename 掉；失败时清掉半截临时文件。
+        (when (probe-file tmp)
+          (ignore-errors (delete-file tmp))))))
   pathname)
 
 (eikonal.editor.base:define-user-command (save-font-size :name "Save font size"
