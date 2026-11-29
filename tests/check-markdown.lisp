@@ -241,14 +241,12 @@
          (string= (eikonal.editor.api:buffer-text buffer) "- [ ] task")
          (eikonal.editor.api:buffer-text buffer)))
 
-(check "Math 包注册 $...$ resolver"
+(check "Math 包不再注册 $...$ resolver（按普通文本）"
        (let* ((document (eikonal.editor.api:document-parse "$(= x 1)$" :markdown))
               (node (find-if (lambda (node)
                                (typep node 'eikonal.document:inline-object))
                              (eikonal.document:document-nodes document))))
-         (and node
-              (typep (eikonal.document:node-object node)
-                     'eikonal.math:formula))))
+         (null node)))
 
 (check "M-x preview 命令存在"
        (fboundp 'eikonal.markdown::com-markdown-preview))
