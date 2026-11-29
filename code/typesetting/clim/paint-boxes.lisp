@@ -296,19 +296,28 @@ WHOLE-LINES 为真时**跨过 CLIP-Y1 的行整行不画**：聊天转录的底�
         (root (or painter (make-typeset-painter :stream stream))))
     (call-with-typeset-presentation-scope
      (lambda ()
-    (loop for line across (eikonal.typesetting:layout-lines layout)
-          for line-y = (eikonal.typesetting:line-box-y line)
-          when (%paint-line-p line clip-y0 clip-y1 whole-lines)
-            do (let ((baseline (+ y line-y
-                                  (eikonal.typesetting:line-box-ascent line))))
-                 ;; **Painter 的 Y 要带上这一行的 Y**：文本盒用 BASELINE，但块盒
-                 ;; （代码卡/表格/引用）按 box 的绝对 Y 画；不带行 Y 的话第二行起
-                 ;; 所有块都会画回版面顶部（UD1 3.2 的块框审计抓到）。
-                 (let ((line-painter
-                         (typeset-painter-subpainter root
-                                                     :x x
-                                                     :y (+ y line-y)
-                                                     :baseline baseline)))
-                   (dolist (box (eikonal.typesetting:line-box-boxes line))
-                     (eikonal.typesetting:paint-box line-painter box)))))))
+    (let* ((line-index (eikonal.typesetting:layout-line-index layout))
+           (line-count (eikonal.typesetting:line-index-count line-index)))
+      (multiple-value-bind (start end)
+          (if (and clip-y0 clip-y1 (< clip-y0 clip-y1))
+              ;; 视口范围用行索引二分，别每帧从第 0 行扫到页末。
+              (eikonal.typesetting:line-index-range-in-y
+               line-index clip-y0 clip-y1)
+              (values 0 line-count))
+        (loop for line-number from start below end
+              for line = (eikonal.typesetting:line-index-line line-index line-number)
+              for line-y = (eikonal.typesetting:line-box-y line)
+              when (%paint-line-p line clip-y0 clip-y1 whole-lines)
+                do (let ((baseline (+ y line-y
+                                      (eikonal.typesetting:line-box-ascent line))))
+                     ;; **Painter 的 Y 要带上这一行的 Y**：文本盒用 BASELINE，但块盒
+                     ;; （代码卡/表格/引用）按 box 的绝对 Y 画；不带行 Y 的话第二行起
+                     ;; 所有块都会画回版面顶部（UD1 3.2 的块框审计抓到）。
+                     (let ((line-painter
+                             (typeset-painter-subpainter root
+                                                         :x x
+                                                         :y (+ y line-y)
+                                                         :baseline baseline)))
+                       (dolist (box (eikonal.typesetting:line-box-boxes line))
+                         (eikonal.typesetting:paint-box line-painter box)))))))))
   layout))

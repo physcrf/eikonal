@@ -34,6 +34,9 @@
 
 ## 1. 任务队列与最近任务
 
+**LR6 已完成（2026-11-30）**：绘制从可见行开始，见
+[2026-11-LR6-paint-visible-range.md](2026-11-LR6-paint-visible-range.md)。
+
 **LR5 已完成（2026-11-30）**：lisp-mode 的 form 边界与 IN-PACKAGE 扫描按
 revision 缓存，见 [2026-11-LR5-lisp-mode-cache.md](2026-11-LR5-lisp-mode-cache.md)。
 

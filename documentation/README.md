@@ -86,6 +86,10 @@
 
 ### 当前任务
 
+- **LR6 绘制从可见行开始**（[tasks/2026-11-LR6-paint-visible-range.md](tasks/2026-11-LR6-paint-visible-range.md)）：
+  completed（2026-11-30）。`paint-typeset-layout` 用 line-index 二分先求可见行区间；
+  无 clip 时仍整篇遍历。
+
 - **LR5 lisp-mode 读缓存**（[tasks/2026-11-LR5-lisp-mode-cache.md](tasks/2026-11-LR5-lisp-mode-cache.md)）：
   completed（2026-11-30）。`defun` 边界按 revision 缓存；`in-package` 扫描加
   弱哈希缓存；结构化 font-lock 仍留作后续。
