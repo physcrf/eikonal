@@ -417,7 +417,7 @@ reads its unqualified symbols where the caller asked."
 ;;; In-process agent surface (same core as the socket ops)
 ;;; ---------------------------------------------------------------------------
 
-(defun %agent-compile-file (file &optional package &key load)
+(defun %agent-compile-file (file &key package load)
   "COMPILE-FILE for the agent surface: eikonal checkout only, write gate on.
 
 COMPILE-FILE can run compile-time EVAL-WHEN forms, so it is a write-class
@@ -446,7 +446,7 @@ implementation and two adapters.  COMPILE-FILE here never loads: loading is the
 gated LISP-LOAD-FILE path, not a read-only compile."
   (case op
     (:lisp-compile-file
-     (%agent-compile-file (getf args :file) (getf args :package)))
+     (%agent-compile-file (getf args :file) :package (getf args :package)))
     (:lisp-apropos
      (apropos-symbols (getf args :pattern)
                       (getf args :package)

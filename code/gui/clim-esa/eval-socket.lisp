@@ -315,7 +315,7 @@ runtime-write gate plus the top-level operator whitelist."
          ;; The socket is not a back door around it.
          (let* ((path (getf request :path))
                 (result (%agent-compile-file path
-                                             (request-package request)
+                                             :package (request-package request)
                                              :load (getf request :load))))
            (note-request-session request
                                  (format nil "(compile-file ~s)" path)

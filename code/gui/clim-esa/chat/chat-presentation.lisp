@@ -165,7 +165,7 @@ DRAW-Y 已经是**窗格坐标**（`INSET - SCROLL`，见 DOCUMENT-SURFACE-DISPL
            pane x1 y1 x2 y2 :radius radius :filled t :ink ink)
           (eikonal.clim:draw-rectangle* pane x1 y1 x2 y2 :filled t :ink ink)))))
 
-(defun chat-presentation-group-rect (group draw-y pad-x pad-top &optional (pad-bottom pad-top)
+(defun chat-presentation-group-rect (group draw-y pad-x pad-top pad-bottom
                                     &key min-inner-width)
   "一组行（同一消息）的矩形 (values X1 Y1 X2 Y2)；没有盒给 NIL。
 
