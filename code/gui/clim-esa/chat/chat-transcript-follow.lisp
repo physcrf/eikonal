@@ -48,7 +48,7 @@
 
 「已折叠，Tab 展开」这类提示是**附属信息**，和正文一个颜色会让人以为那也是回答的一部分。
 占位提示（`发消息…`）一直用的就是这个 face，这里复用同一条来源。"
-  (or (with-noted-errors () (theme:face-ink :shadow :foreground nil))
+  (or (with-noted-errors () (eikonal.theme:face-ink :shadow :foreground nil))
       (eikonal.clim:make-gray-color 0.55)))
 
 (defun chat-fit-process-summary (pane message text)

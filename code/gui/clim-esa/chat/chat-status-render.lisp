@@ -207,7 +207,7 @@ APNG 是 60 帧、每帧 1/20 秒、3 秒一轮，所以帧号就是「过了几
       (when (and (> (- x2 x1) 4) (> (- y2 y1) 4))
         (eikonal.clim:with-drawing-options
             (pane :ink (or (with-noted-errors ()
-                             (theme:face-ink :link :foreground nil))
+                             (eikonal.theme:face-ink :link :foreground nil))
                            eikonal.clim:+blue+)
                   ;; 按下态用 2 px 环，和悬停区分开（两个箭头都只有十来像素宽，
                   ;; 填充一圈底色会盖住字形，加粗描边最稳）。

@@ -254,7 +254,7 @@ ICON 给 `:READ-ONLY' / `:WORKSPACE-WRITE' / `:DANGER-FULL-ACCESS' 时画 dsh we
 
 (defun ai-status-muted-ink (fallback)
   "顶栏次要文字/分隔线：优先主题的 `shadow' face。"
-  (or (with-noted-errors () (theme:face-ink :shadow :foreground nil))
+  (or (with-noted-errors () (eikonal.theme:face-ink :shadow :foreground nil))
       fallback))
 
 (defun ai-status-draw-pieces (pane pieces x y)

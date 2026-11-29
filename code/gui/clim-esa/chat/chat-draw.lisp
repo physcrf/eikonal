@@ -4,7 +4,7 @@
 
 (defun chat-transcript-cursor-ink ()
   "聊天窗格光标的底色：优先主题的 `cursor' face，取不到才用旧常量。"
-  (or (with-noted-errors () (theme:face-ink :cursor :background nil))
+  (or (with-noted-errors () (eikonal.theme:face-ink :cursor :background nil))
       +chat-transcript-cursor-ink+))
 
 (defparameter +chat-fold-ink+ (eikonal.clim:make-gray-color 0.50)
@@ -17,17 +17,17 @@
 
 (defun chat-fold-ink ()
   "折叠摘要/过程行的墨色：优先主题的 `shadow' face。"
-  (or (with-noted-errors () (theme:face-ink :shadow :foreground nil))
+  (or (with-noted-errors () (eikonal.theme:face-ink :shadow :foreground nil))
       +chat-fold-ink+))
 
 (defun chat-assistant-ink ()
   "助手正文的墨色：优先主题的 `chat-assistant' face，取不到才用正文黑。"
-  (or (with-noted-errors () (theme:face-ink :chat-assistant :foreground nil))
+  (or (with-noted-errors () (eikonal.theme:face-ink :chat-assistant :foreground nil))
       eikonal.clim:+black+))
 
 (defun chat-warning-ink ()
   "聊天里的警告墨色：优先主题的 `warning' face，取不到才用旧橙色。"
-  (or (with-noted-errors () (theme:face-ink :warning :foreground nil))
+  (or (with-noted-errors () (eikonal.theme:face-ink :warning :foreground nil))
       (eikonal.clim:make-rgb-color 0.60 0.40 0.00)))
 
 (defun chat-error-ink ()

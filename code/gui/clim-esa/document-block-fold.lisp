@@ -81,7 +81,7 @@
 ;;; ---------------------------------------------------------------------------
 
 (defun block-fold-indicator-ink ()
-  (or (with-noted-errors () (theme:face-ink :shadow :foreground nil))
+  (or (with-noted-errors () (eikonal.theme:face-ink :shadow :foreground nil))
       (eikonal.clim:make-gray-color 0.5)))
 
 (defun paint-block-fold-indicators (pane)

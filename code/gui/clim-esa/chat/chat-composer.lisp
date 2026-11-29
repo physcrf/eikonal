@@ -77,9 +77,9 @@
 聚焦环是 1 像素、和原来同宽，只是换成强调色 —— 卡片在布局里占的像素不变，不会因为
 聚焦/失焦让整块面板重排。"
   (if (and pane (chat-composer-focus-p pane))
-      (or (with-noted-errors () (theme:face-ink :link :foreground nil))
+      (or (with-noted-errors () (eikonal.theme:face-ink :link :foreground nil))
           (eikonal.clim:make-rgb-color 0.29 0.55 0.96))
-      (or (with-noted-errors () (theme:face-ink :chat-composer-border :foreground nil))
+      (or (with-noted-errors () (eikonal.theme:face-ink :chat-composer-border :foreground nil))
           +chat-composer-border-ink+)))
 
 (defparameter +chat-composer-inset+ (round (* 16 *ui-scale*))

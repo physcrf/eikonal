@@ -7,7 +7,7 @@
 ;;; ---------------------------------------------------------------------------
 
 (defun document-surface-selection-ink ()
-  (or (with-noted-errors () (theme:face-ink :region :background nil))
+  (or (with-noted-errors () (eikonal.theme:face-ink :region :background nil))
       +document-surface-selection-ink+))
 
 (defun document-selection-text-range (document range)
@@ -73,12 +73,12 @@ keeps the text before/after (and between) them."
   "光标块的颜色：主题 `cursor' face 的**背景**（白底上那个蓝），取不到才用旧常量。
 
 不要用 `:foreground'：那是反白文字的白，画在白底上等于没有光标。"
-  (or (with-noted-errors () (theme:face-ink :cursor :background nil))
+  (or (with-noted-errors () (eikonal.theme:face-ink :cursor :background nil))
       (eikonal.clim:make-rgb-color 0.28 0.47 1.00)))
 
 (defun document-surface-caret-text-ink ()
   "光标块里那个反白字的颜色（主题 `cursor' face 的前景）。"
-  (or (with-noted-errors () (theme:face-ink :cursor :foreground nil))
+  (or (with-noted-errors () (eikonal.theme:face-ink :cursor :foreground nil))
       eikonal.clim:+white+))
 
 (defun document-surface-caret-block-insets (ascent descent)
@@ -174,7 +174,7 @@ keeps the text before/after (and between) them."
       (eikonal.clim:draw-line* pane x (- (+ baseline descent) 1)
                                (+ x text-width) (- (+ baseline descent) 1)
                                :ink (or (with-noted-errors ()
-                                          (theme:face-ink :link :foreground nil))
+                                          (eikonal.theme:face-ink :link :foreground nil))
                                         eikonal.clim:+blue+)))
     (let ((caret-x (+ x (if (plusp caret)
                             (or (with-noted-errors ()
@@ -331,7 +331,7 @@ keeps the text before/after (and between) them."
            (right (- (document-surface-content-origin-x pane)
                      (round (* 6 *ui-scale*))))
            (ink (or (with-noted-errors ()
-                      (theme:face-ink :shadow :foreground nil))
+                      (eikonal.theme:face-ink :shadow :foreground nil))
                     (eikonal.clim:make-gray-color 0.5))))
       (when (and numbers index (plusp (length numbers)))
         (multiple-value-bind (start end)

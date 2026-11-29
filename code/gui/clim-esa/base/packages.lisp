@@ -98,8 +98,7 @@
    (#:base               #:eikonal.base)
    ;; PB1: short nickname for the document protocol; GUI files no longer spell
    ;; EIKONAL.DOCUMENT: in full.
-   (#:doc                #:eikonal.document)
-   (#:theme              #:eikonal.theme))
+   (#:doc                #:eikonal.document))
 
   (:export
    #:eikonal

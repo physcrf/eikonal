@@ -146,7 +146,7 @@ a selection underneath the pending accept."
 
 (defun presentation-candidate-ink ()
   "A thin blue outline for accept candidates."
-  (or (with-noted-errors () (theme:face-ink :link :foreground nil))
+  (or (with-noted-errors () (eikonal.theme:face-ink :link :foreground nil))
       eikonal.clim:+blue+))
 
 (defmethod paint-presentation-candidates ((pane document-surface-pane) layout draw-y)

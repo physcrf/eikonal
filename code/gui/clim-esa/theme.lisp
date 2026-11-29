@@ -71,27 +71,27 @@ FRAME-PANES 在只有一个 pane 的 frame（比如 DOCUMENT-WINDOW）上可能�
   (let ((frame (or frame eikonal.clim:*application-frame*)))
     (when frame
       (let* ((initial (or (with-noted-errors ()
-                            (theme:face-background-ink :default nil))
+                            (eikonal.theme:face-background-ink :default nil))
                           eikonal.clim:+white+))
              (background-mode (if (< (theme-color-luminance initial) 0.5)
                                   :dark
                                   :light)))
         ;; 先改显示条件，再取一次颜色：defface 里按时段分的默认值会跟着变。
-        (setf theme:*theme-display-background* background-mode)
+        (setf eikonal.theme:*theme-display-background* background-mode)
         (let ((background (or (with-noted-errors ()
-                                (theme:face-background-ink :default nil))
+                                (eikonal.theme:face-background-ink :default nil))
                               eikonal.clim:+white+))
               (foreground (or (with-noted-errors ()
-                                (theme:face-ink :default :foreground nil))
+                                (eikonal.theme:face-ink :default :foreground nil))
                               eikonal.clim:+black+)))
           (dolist (pane (theme-frame-panes frame))
             (if (theme-pane-mode-line-p pane)
                 ;; 底部/顶部 mode line 走 `mode-line` face，而不是正文的 `default`。
                 (theme-set-pane-colors
                  pane
-                 (or (with-noted-errors () (theme:face-background-ink :mode-line nil))
+                 (or (with-noted-errors () (eikonal.theme:face-background-ink :mode-line nil))
                      background)
-                 (or (with-noted-errors () (theme:face-ink :mode-line :foreground nil))
+                 (or (with-noted-errors () (eikonal.theme:face-ink :mode-line :foreground nil))
                      foreground))
                 (progn
                   ;; 只改「底色还是上一个主题/默认白」的窗格；分隔线、聊天卡片这类
@@ -128,7 +128,7 @@ FRAME-PANES 在只有一个 pane 的 frame（比如 DOCUMENT-WINDOW）上可能�
     (when (and name (plusp (length name)))
       (handler-case
           (progn
-            (theme:load-theme name)
+            (eikonal.theme:load-theme name)
             (format t "~&=== THEME-LOADED: ~a ===~%" name))
         (error (condition)
           (format *error-output* "~&!!! 加载主题 ~a 失败：~a~%" name condition)
@@ -136,11 +136,11 @@ FRAME-PANES 在只有一个 pane 的 frame（比如 DOCUMENT-WINDOW）上可能�
     (unless (%chat-presentation-disabled-p)
       (handler-case
           (progn
-            (theme:load-theme :eikonal-chat-dsh)
+            (eikonal.theme:load-theme :eikonal-chat-dsh)
             (format t "~&=== THEME-LOADED: eikonal-chat-dsh ===~%"))
         (error (condition)
           (format *error-output* "~&!!! 加载聊天外观主题失败：~a~%" condition)
           (finish-output *error-output*))))
     t))
 
-(theme:add-theme-change-hook #'apply-theme-to-frame)
+(eikonal.theme:add-theme-change-hook #'apply-theme-to-frame)

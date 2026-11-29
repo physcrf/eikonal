@@ -10,7 +10,7 @@
 
 A presentation needs real output to be pointable.  The old trick -- stroking the
 box in the stream's background colour -- assumed that colour is the page, which
-is false in a dark theme: the stream's MEDIUM-BACKGROUND can still be the light
+is false in a dark eikonal.theme: the stream's MEDIUM-BACKGROUND can still be the light
 canvas while the page is painted dark, and every text span then got a light 1px
 frame (the "gray cell grid" over the document in dark mode).
 

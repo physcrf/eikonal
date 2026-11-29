@@ -16,7 +16,7 @@
   (declare (ignore ascent))
   (let* ((label (hyperlink-label object))
          (style (clim:medium-text-style stream))
-         (ink (or (ignore-errors (theme:theme-face-ink :link :foreground nil))
+         (ink (or (ignore-errors (eikonal.theme:theme-face-ink :link :foreground nil))
                   clim:+blue+)))
     (clim:draw-text* stream label x y :ink ink :text-style style)
     (clim:draw-line* stream x (+ y 3)

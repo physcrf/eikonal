@@ -498,19 +498,19 @@ X 空出左边的聊天面板）。"
   (ecase (panel-separator-role pane)
     (:page (or (with-noted-errors () (eikonal.clim:pane-background pane))
                eikonal.clim:+white+))
-    (:bar (or (with-noted-errors () (theme:face-background-ink :mode-line nil))
+    (:bar (or (with-noted-errors () (eikonal.theme:face-background-ink :mode-line nil))
               eikonal.clim:+gray85+))))
 
 (defun panel-separator-line-ink (pane)
   "槽中间那条竖线的墨色：平时淡灰，悬停加深，拖动时用强调色。"
   (cond
     ((panel-separator-dragging-p pane)
-     (or (with-noted-errors () (theme:face-ink :link :foreground nil))
+     (or (with-noted-errors () (eikonal.theme:face-ink :link :foreground nil))
          eikonal.clim:+blue+))
     ((panel-separator-hover-p pane)
      (eikonal.clim:make-gray-color 0.45))
     ((eq (panel-separator-role pane) :bar)
-     (or (with-noted-errors () (theme:face-ink :mode-line-inactive :foreground nil))
+     (or (with-noted-errors () (eikonal.theme:face-ink :mode-line-inactive :foreground nil))
          (eikonal.clim:make-gray-color 0.62)))
     (t
      (eikonal.clim:make-gray-color 0.78))))

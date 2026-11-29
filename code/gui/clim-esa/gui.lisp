@@ -164,7 +164,7 @@
 
 (defun status-bar-ink (face fallback)
   "状态栏某一段的墨色：优先主题 face，取不到用 FALLBACK。"
-  (or (with-noted-errors () (theme:face-ink face :foreground nil))
+  (or (with-noted-errors () (eikonal.theme:face-ink face :foreground nil))
       fallback))
 
 (defun status-bar-text-width (pane text &optional (style *ui-text-style*))

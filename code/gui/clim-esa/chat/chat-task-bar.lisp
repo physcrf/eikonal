@@ -225,7 +225,7 @@ PEEK 同 CHAT-BACKEND-STATUS-CACHED：布局里传 T，别在 COMPOSE-SPACE 里�
 
 (defun chat-task-bar-ink (face attribute fallback)
   (or (with-noted-errors ()
-        (theme:face-ink face attribute nil))
+        (eikonal.theme:face-ink face attribute nil))
       fallback))
 
 (defun chat-task-bar-line-thickness ()

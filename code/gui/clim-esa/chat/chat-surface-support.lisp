@@ -35,7 +35,7 @@
 
 (defun chat-transcript-selection-ink ()
   "聊天选区底色：优先主题的 `region' face。"
-  (or (with-noted-errors () (theme:face-ink :region :background nil))
+  (or (with-noted-errors () (eikonal.theme:face-ink :region :background nil))
       +chat-transcript-selection-ink+))
 
 ;;; ---------------------------------------------------------------------------

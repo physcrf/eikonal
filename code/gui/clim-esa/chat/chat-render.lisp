@@ -46,7 +46,7 @@
 
 (defun chat-user-message-fill-ink ()
   "用户消息气泡的底色：优先主题的 `chat-user' face。"
-  (or (with-noted-errors () (theme:face-ink :chat-user :background nil))
+  (or (with-noted-errors () (eikonal.theme:face-ink :chat-user :background nil))
       +chat-user-message-fill-ink+))
 
 (defun chat-user-message-p (message)
@@ -62,17 +62,17 @@
 
 (defun chat-code-block-ink ()
   "代码块底色：优先主题的 `chat-code' face。"
-  (or (with-noted-errors () (theme:face-ink :chat-code :background nil))
+  (or (with-noted-errors () (eikonal.theme:face-ink :chat-code :background nil))
       +chat-code-block-ink+))
 (defparameter +chat-code-block-border-ink+ (eikonal.clim:make-gray-color 0.88))
 (defparameter +chat-code-block-header-ink+ (eikonal.clim:make-gray-color 0.92))
 
 (defun chat-code-block-border-ink ()
-  (or (with-noted-errors () (theme:face-ink :chat-code-border :foreground nil))
+  (or (with-noted-errors () (eikonal.theme:face-ink :chat-code-border :foreground nil))
       +chat-code-block-border-ink+))
 
 (defun chat-code-block-header-ink ()
-  (or (with-noted-errors () (theme:face-ink :chat-code-header :background nil))
+  (or (with-noted-errors () (eikonal.theme:face-ink :chat-code-header :background nil))
       +chat-code-block-header-ink+))
 
 ;;; 标题用真 Bold 黑体：系统里的 Noto Sans CJK Bold（CFF / .ttc，经 FreeType），
@@ -137,9 +137,9 @@ H2/H3 只比正文高 4/2 像素 —— `## 原因` 那种小标题不再抢戏�
 (defparameter +chat-table-header-ink+ (eikonal.clim:make-gray-color 0.95))
 
 (defun chat-table-outer-border-ink ()
-  (or (with-noted-errors () (theme:face-ink :chat-table-border :foreground nil))
+  (or (with-noted-errors () (eikonal.theme:face-ink :chat-table-border :foreground nil))
       +chat-table-outer-border-ink+))
 
 (defun chat-table-header-ink ()
-  (or (with-noted-errors () (theme:face-ink :chat-table-header :background nil))
+  (or (with-noted-errors () (eikonal.theme:face-ink :chat-table-header :background nil))
       +chat-table-header-ink+))

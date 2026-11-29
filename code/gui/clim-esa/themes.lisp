@@ -7,16 +7,16 @@
 
 (defun theme-names ()
   "当前查找路径里能看见的主题名。"
-  (theme:available-theme-names))
+  (eikonal.theme:available-theme-names))
 
 (defun theme-list-lines ()
   "主题列表的文本行：表头、每个主题一行、空行与用法说明。"
-  (append (theme:theme-summary-lines)
+  (append (eikonal.theme:theme-summary-lines)
           (list ""
                 "M-x load-theme / disable-theme 按名字启用或停用；g 重画本窗口。"
                 "当前启用："
                 (format nil "  ~{~a~^, ~}"
-                        (or (theme:custom-enabled-themes) '("（无，使用默认 face）"))))))
+                        (or (eikonal.theme:custom-enabled-themes) '("（无，使用默认 face）"))))))
 
 (defun theme-list-document ()
   "主题列表作为一个 document；每次重画现造，所以加载/停用后按 g 看到新状态。"
@@ -65,10 +65,10 @@
   (handler-case
       (let* ((frame eikonal.clim:*application-frame*)
              (name (read-minibuffer-line (eikonal.clim:frame-standard-input frame)
-                                         "Load theme: "
+                                         "Load eikonal.theme: "
                                          :completions (theme-names))))
         (when (and name (plusp (length name)))
-          (theme:load-theme name)
+          (eikonal.theme:load-theme name)
           (mini:display-message "已启用主题 ~a" name)))
     (error (condition)
       (mini:display-message "加载主题失败：~a" condition))))
@@ -77,12 +77,12 @@
   "停用一个已启用的主题；后面的主题与默认 face 自动回落。"
   (handler-case
       (let* ((frame eikonal.clim:*application-frame*)
-             (enabled (theme:custom-enabled-themes))
+             (enabled (eikonal.theme:custom-enabled-themes))
              (name (read-minibuffer-line (eikonal.clim:frame-standard-input frame)
-                                         "Disable theme: "
+                                         "Disable eikonal.theme: "
                                          :completions enabled)))
         (when (and name (plusp (length name)))
-          (if (theme:disable-theme name)
+          (if (eikonal.theme:disable-theme name)
               (mini:display-message "已停用主题 ~a" name)
               (mini:display-message "主题 ~a 当前没有启用" name))))
     (error (condition)
@@ -93,10 +93,10 @@
   (handler-case
       (let* ((frame eikonal.clim:*application-frame*)
              (name (read-minibuffer-line (eikonal.clim:frame-standard-input frame)
-                                         "Describe theme: "
+                                         "Describe eikonal.theme: "
                                          :completions (theme-names))))
         (when (and name (plusp (length name)))
-          (let ((lines (theme:describe-theme-lines name)))
+          (let ((lines (eikonal.theme:describe-theme-lines name)))
             (open-document-window
              nil
              :builder (lambda ()
