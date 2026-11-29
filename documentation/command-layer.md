@@ -103,6 +103,14 @@
 | `toggle-editor` / `toggle-read-only` / `toggle-chat-panel` | `com-toggle-*` | `C-x e` / `C-x C-q` / `ESC` |
 | `return-main-surface` / `toggle-main-document-surface` / `main-line-view-resume-editing` | `com-return-main-surface` / `com-toggle-main-document-surface` / `com-main-line-view-resume-editing` | `C-c C-r` / `C-x C-v` / `ESC`（line view 回 surface；surface 里 `ESC` 是 `toggle-chat-panel`） |
 | `set-font-size` | `com-set-font-size` | `C-+` / `C--` / `C-0` |
+
+字号命令作用于当前窗口，并把绝对值同步给新造的 document surface：
+
+- `C-+` / `C--` 在当前字号上 ±1；
+- `C-0` 回到初始字号；
+- 初始字号默认由 UI scale 算出，可用 `EIKONAL_FONT_SIZE=8..200` 覆盖；
+- 非法 `EIKONAL_FONT_SIZE` 回落 UI scale 默认。
+
 | `save-buffer` | `com-save-buffer` / `com-document-editor-save` | `C-x C-s`（M-x 省略 `:buffer` 时按主编辑区 session 分派；普通函数改名为 `save-buffer-file`） |
 | `execute-extended-command` | `com-execute-extended-command` | `M-x` |
 | `chat-transcript-buffer` / `new-chat` / `chat-interrupt` … | `com-chat-*` | `C-c C-t` / `C-x n` / `C-c C-c` |
