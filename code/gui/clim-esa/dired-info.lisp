@@ -149,11 +149,15 @@
             for column = (mod index columns)
             for row = (floor index columns)
             for dir-p = (char= (char name (1- (length name))) #\/)
+            for hidden-p = (and (plusp (length name))
+                                (char= (char name 0) #\.))
             do (draw-status-bar-text
                 pane (chat-fit-text pane name (- cell-width 8))
                 (+ x (* column cell-width))
                 (+ y (* row (+ row-height 2)) (floor row-height 2))
-                (if dir-p ink-main ink-muted)))
+                (cond (dir-p ink-main)
+                      (hidden-p ink-faint)
+                      (t ink-muted))))
       )))
 
 (defun display-dired-info (frame pane)
