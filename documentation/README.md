@@ -86,6 +86,10 @@
 
 ### 当前任务
 
+- **LR13 聊天列宽单一来源**（[tasks/2026-11-LR13-chat-width-truth.md](tasks/2026-11-LR13-chat-width-truth.md)）：
+  completed（2026-11-30）。删掉 `*chat-column-width*` 全局副本，frame 槽是唯一真相；
+  退出时从当前 frame 读宽度。
+
 - **LR12 行索引 freshness**（[tasks/2026-11-LR12-line-index-freshness.md](tasks/2026-11-LR12-line-index-freshness.md)）：
   completed（2026-11-30）。编辑路径更新过 line-starts 后外层 `:after` 不再清掉；
   200k 行连续插入 21.1→3.9 ms/次。

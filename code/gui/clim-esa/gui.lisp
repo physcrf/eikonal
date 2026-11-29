@@ -62,12 +62,6 @@
 (defparameter +chat-column-min-width+ (max 200 (round (* 360 *ui-scale*))))
 (defparameter +editor-column-min-width+ (max 180 (round (* 320 *ui-scale*))))
 
-(defvar *chat-column-width* nil
-  "用户拖分界线定下的聊天列宽（像素）；没拖过是 NIL。
-
-退出时和窗口位置一起写进 config.lisp，下次启动在 frame 建好后套回去
-（见 WINDOW-POSITION.LISP 与 GUI-COMMANDS.LISP）。")
-
 ;; 底栏 / 顶栏 / 聊天状态行 / 面板图标共用的字体：界面文字的比例字体，不是正文的
 ;; 等宽网格（见 ui-scale.lisp 的 *UI-TEXT-STYLE* 与 ui-font.lisp）。
 (defparameter *info-pane-text-style*

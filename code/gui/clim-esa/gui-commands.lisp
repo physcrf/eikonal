@@ -51,8 +51,7 @@ FIND-PACKAGE 兜住 —— 否则启动第一下就崩（用户 2026-10-26 报
       ;; 否则第一帧先按默认 392 排、之后再跳一下。
       (let ((width (read-chat-column-width)))
         (when width
-          (setf (frame-chat-column-width frame) width
-                *chat-column-width* width)))
+          (setf (frame-chat-column-width frame) width)))
       ;; `eikonal FILE`：像 `emacs a.md` 一样先只显示编辑面板，聊天列不挂载；
       ;; 用户按 Esc 才由 CHAT-LAYOUT-INTENT 把它放回来（并关联当前页锚点）。
       (when (uiop:getenv "EIKONAL_OPEN_FILE")

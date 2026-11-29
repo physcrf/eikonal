@@ -617,9 +617,7 @@ HORIZONTALLY 容器按新宽度分位置，PLACE-WINDOWS 修正在这棵树上�
   (let* ((width (clamp-chat-column-width frame width))
          (changed (not (eql width (frame-chat-column-width frame)))))
     (when changed
-      (setf (frame-chat-column-width frame) width
-            ;; 退出时 FLUSH-WINDOW-POSITION 把这一份写进 config.lisp。
-            *chat-column-width* width))
+      (setf (frame-chat-column-width frame) width))
     (multiple-value-bind (window-width)
         (frame-window-dimensions frame)
       (sync-pane-widths frame window-width)

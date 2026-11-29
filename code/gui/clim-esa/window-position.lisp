@@ -220,14 +220,14 @@ TEXT 的其余字节原样保留（包括末尾有没有换行）；旧版本留
         *window-position* position)
   position)
 
-(defun write-window-position (position)
-  "把 POSITION（`(X Y)`）写进初始化文件的窗口位置行，返回文件有没有真的改动。
+(defun write-window-position (position chat-column-width)
+  "把 POSITION（`(X Y)`）和 CHAT-COLUMN-WIDTH 写进窗口位置行，返回文件有没有真的改动。
 
 只替换那一行，别的内容逐字保留；原子替换交给 BASE:CALL-WITH-ATOMIC-OUTPUT-FILE
 （同目录临时文件 + rename，保留权限位、跟随符号链接，见 base/file-io-write.lisp）。
 写成功后顺手删掉老版本的 window-position.lisp；写不进去只 warning 一声。"
   (let ((path (window-position-pathname))
-        (line (window-position-line position *chat-column-width*)))
+        (line (window-position-line position chat-column-width)))
     (handler-case
         (let ((old (if (probe-file path)
                        (uiop:read-file-string path :external-format :utf-8)
@@ -245,9 +245,13 @@ TEXT 的其余字节原样保留（包括末尾有没有换行）；旧版本留
         nil))))
 
 (defun save-window-position ()
-  "把当前知道的窗口位置写进 config.lisp；文件里已经是这个值就不动。返回写没写。"
+  "把当前窗口位置与聊天列宽写进 config.lisp；值没变就不动。返回写没写。"
   (when *window-position*
-    (write-window-position *window-position*)))
+    (let* ((frame (and (boundp 'eikonal.clim:*application-frame*)
+                       eikonal.clim:*application-frame*))
+           (width (and frame (typep frame 'eikonal)
+                       (frame-chat-column-width frame))))
+      (write-window-position *window-position* width))))
 
 (defun flush-window-position ()
   "退出前把窗口位置写进 config.lisp（见 GUI.LISP 的 EIKONAL）。"

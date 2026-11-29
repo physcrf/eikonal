@@ -34,6 +34,9 @@
 
 ## 1. 任务队列与最近任务
 
+**LR13 已完成（2026-11-30）**：聊天列宽只留 frame 槽，见
+[2026-11-LR13-chat-width-truth.md](2026-11-LR13-chat-width-truth.md)。
+
 **LR12 已完成（2026-11-30）**：行索引 freshness，200k 行连续插入
 21.1→3.9 ms，见 [2026-11-LR12-line-index-freshness.md](2026-11-LR12-line-index-freshness.md)。
 
