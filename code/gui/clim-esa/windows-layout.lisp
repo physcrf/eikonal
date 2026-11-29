@@ -2,6 +2,10 @@
 ;;; 窗格树的增删见 WINDOWS-TREE.LISP / WINDOWS-OPS.LISP。
 (cl:in-package #:eikonal.editor.base)
 
+;; 拖动分界线时要把底栏 / 聊天状态行按新宽度刷一次；这两个函数在后面的系统里
+;; （GUI.LISP 已加载，CHAT.LISP 还没），先说一声免得编译时当成没定义。
+(declaim (ftype (function (t) t) refresh-info-panes refresh-chat-status))
+
 ;;; 上下分界单独一个类，就是为了**认得出它**：只剩一块窗格时要把它摘掉
 ;;; （见 SIMPLIFY-SINGLE-GROUP），靠类型找比靠「灰的、4 像素高」这种特征靠谱 ✓。
 (defclass hseparator-pane (eikonal.clim:application-pane)
@@ -143,7 +147,8 @@ HORIZONTALLY 是按各孩子的 min/max 分宽的 —— 面板的宽写死成 `
         (editor-visible (frame-editor-visible-p frame)))
     (multiple-value-bind (chat-width separator-width editor-width)
         (window-column-widths width chat-visible editor-visible
-                              (frame-help-full-window-p frame))
+                              (frame-help-full-window-p frame)
+                              (frame-chat-column-width* frame))
       (let* ((chat-width-changed
                (and (plusp chat-width)
                     (not (eql chat-width (frame-chat-content-width frame)))))
@@ -393,7 +398,8 @@ X 空出左边的聊天面板）。"
           ;; 宽度和 SYNC-PANE-WIDTHS / PRESENT-WINDOW 共用同一份（WINDOW-COLUMN-WIDTHS）：
           ;; 窗口窄到放不下两块时编辑区宽 0，rack 贴着窗口右缘，不会伸出窗口。
           (multiple-value-bind (chat-width separator-width editor-width)
-              (window-column-widths window-width chat-visible visible)
+              (window-column-widths window-width chat-visible visible
+                                    nil (frame-chat-column-width* frame))
             ;; 编辑区从窗口顶开始：AI 状态栏只在左边聊天列里，不占编辑区头顶。
             (let ((scroll-height (- window-height (* 2 *bottom-bar-height*))))
               (let ((separator (frame-panel-separator frame)))
@@ -407,3 +413,242 @@ X 空出左边的聊天面板）。"
                     (eikonal.clim:make-translation-transformation
                      (+ chat-width separator-width) 0))
               (place rack editor-width scroll-height))))))))
+
+;;; ---------------------------------------------------------------------------
+;;; 分界线：拖动它调整聊天列 / 编辑区的宽度
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 以前这条线是 1 px 的灰条，只负责分开两块面板，鼠标按不住。现在它是一条 6 px 的
+;;; 抓取槽（视觉上仍是槽中间 1 px 的竖线）：按住左右拖，聊天列跟着变宽变窄，编辑区
+;;; 拿走剩下的宽度。底栏那一段也是同一个类（角色 :BAR），所以上下两条线对齐。
+;;;
+;;; 鼠标离开抓取槽之后还能收到 motion：CLIM 会把 motion 复制给「按下的 sheet」
+;;; （见 SILEX 的 DISTRIBUTE-EVENT），不必自己 GRAB-POINTER。
+
+(defclass panel-separator-pane (eikonal.clim:application-pane)
+  ((role :initarg :role :initform :page :reader panel-separator-role
+         :documentation ":PAGE 主分隔（面板之间）或 :BAR 底栏那一段。两处的底色不同。")
+   (hover-p :initform nil :accessor panel-separator-hover-p)
+   (drag-start-abs-x :initform nil :accessor panel-separator-drag-start-abs-x)
+   (drag-start-width :initform nil :accessor panel-separator-drag-start-width)
+   (pending-width :initform nil :accessor panel-separator-pending-width)
+   (resize-scheduled-p :initform nil :accessor panel-separator-resize-scheduled-p))
+  (:default-initargs
+   :background eikonal.clim:+white+
+   ;; SDL2 把 :ARROW-WE 映射成左右箭头（见 backends/sdl2/utilities.lisp）。
+   :pointer-cursor :arrow-we)
+  (:documentation
+   "聊天列与编辑区之间的可拖动分界线（宽 +PANEL-SEPARATOR-WIDTH+，视觉是居中 1 px 线）。"))
+
+(defun panel-separator-dragging-p (pane)
+  (and (panel-separator-drag-start-abs-x pane) t))
+
+(defun panel-separator-background (pane)
+  "抓取槽的底色：主分隔跟页面底色，底栏那一段跟状态栏底色（主题换了也跟着换）。"
+  (ecase (panel-separator-role pane)
+    (:page (or (with-noted-errors () (eikonal.clim:pane-background pane))
+               eikonal.clim:+white+))
+    (:bar (or (with-noted-errors () (theme:face-background-ink :mode-line nil))
+              eikonal.clim:+gray85+))))
+
+(defun panel-separator-line-ink (pane)
+  "槽中间那条竖线的墨色：平时淡灰，悬停加深，拖动时用强调色。"
+  (cond
+    ((panel-separator-dragging-p pane)
+     (or (with-noted-errors () (theme:face-ink :link :foreground nil))
+         eikonal.clim:+blue+))
+    ((panel-separator-hover-p pane)
+     (eikonal.clim:make-gray-color 0.45))
+    ((eq (panel-separator-role pane) :bar)
+     (or (with-noted-errors () (theme:face-ink :mode-line-inactive :foreground nil))
+         (eikonal.clim:make-gray-color 0.62)))
+    (t
+     (eikonal.clim:make-gray-color 0.78))))
+
+(defmethod eikonal.clim:handle-repaint ((pane panel-separator-pane) region)
+  "先铺底色，再画槽中间那一像素竖线。"
+  (declare (ignore region))
+  (let* ((width (or (with-noted-errors ()
+                      (round (eikonal.clim:bounding-rectangle-width pane)))
+                    0))
+         (height (or (with-noted-errors ()
+                       (round (eikonal.clim:bounding-rectangle-height pane)))
+                     0)))
+    (when (and (plusp width) (plusp height))
+      (eikonal.clim:draw-rectangle* pane 0 0 width height
+                                    :filled t
+                                    :ink (panel-separator-background pane))
+      (let ((x (floor width 2)))
+        (eikonal.clim:draw-line* pane x 0 x height
+                                 :ink (panel-separator-line-ink pane)
+                                 :line-thickness 1)))))
+
+(defun panel-separator-pointer-x (pane event)
+  "指针在**窗口坐标**里的 x。
+
+分隔条自己会左右移动，用窗格内的局部 x 拖起来会自己追自己；按下时记的也是同一个
+绝对坐标，所以先把窗格的当前平移加回去。"
+  (let ((local (eikonal.clim:pointer-event-x event)))
+    (multiple-value-bind (origin-x)
+        (eikonal.clim:transform-position
+         (eikonal.clim:sheet-native-transformation pane) 0 0)
+      (+ local (round (or origin-x 0))))))
+
+(defun clamp-chat-column-width (frame width)
+  "把想要的聊天列宽夹到「两栏都还有地方」的范围里。"
+  (let* ((window-width (or (nth-value 0 (frame-window-dimensions frame))
+                           *window-width*))
+         (min-chat (min +chat-column-min-width+ window-width))
+         (min-editor (min +editor-column-min-width+ window-width))
+         (max-chat (max min-chat
+                        (- window-width +panel-separator-width+ min-editor))))
+    (max min-chat (min max-chat (round width)))))
+
+(defun current-chat-column-width (frame)
+  "聊天列现在实际多宽（像素）；还没排过版就用用户选择 / 默认值。"
+  (or (let ((slot (frame-chat-slot frame)))
+        (when (and slot (eikonal.clim:sheet-grafted-p slot))
+          (let ((width (with-noted-errors ()
+                         (round (eikonal.clim:bounding-rectangle-width slot)))))
+            (and width (plusp width) width))))
+      (and (frame-chat-content-width frame)
+           (plusp (frame-chat-content-width frame))
+           (frame-chat-content-width frame))
+      (frame-chat-column-width* frame)))
+
+(defun resize-chat-column (frame width)
+  "把聊天列设成 WIDTH 并立刻重排；返回夹紧后的宽度。
+
+拖动中的 motion 只记目标宽度、由 PANEL-SEPARATOR-RESIZE-EVENT 合并后调到这里（一次
+重排要 80–150 ms）；松开时同步调一次落定。SYNC 改各块的尺寸要求，LAYOUT 让
+HORIZONTALLY 容器按新宽度分位置，PLACE-WINDOWS 修正在这棵树上不听话的分组摆放，最后
+强制重画把挪动过的像素擦掉、文本窗格按新宽度重排。"
+  (let* ((width (clamp-chat-column-width frame width))
+         (changed (not (eql width (frame-chat-column-width frame)))))
+    (when changed
+      (setf (frame-chat-column-width frame) width))
+    (multiple-value-bind (window-width)
+        (frame-window-dimensions frame)
+      (sync-pane-widths frame window-width)
+      (layout-frame-with-current-size frame)
+      (place-windows frame)
+      ;; 底栏两段与聊天状态行高度固定：旧宽度下的折行会被裁掉，显式刷一次。
+      (refresh-info-panes frame)
+      (refresh-chat-status frame)
+      ;; **必须 FORCE**：不然 CLIM 只是把旧的输出记录重放一遍 —— 窗格宽度变了，画面
+      ;; 却还是按旧宽度排的那一版（文字到边界就裁掉、不折行）。强制重画才会重新跑
+      ;; DISPLAY-FUNCTION、按新宽度重排版面。
+      (eikonal.clim:redisplay-frame-panes frame :force-p t))
+    width))
+
+(defmethod eikonal.clim:handle-event
+    ((pane panel-separator-pane) (event eikonal.clim:pointer-button-press-event))
+  (let ((button (with-noted-errors () (eikonal.clim:pointer-event-button event))))
+    (when (or (null button)
+              (= button eikonal.clim:+pointer-left-button+))
+      (setf (panel-separator-drag-start-abs-x pane)
+            (panel-separator-pointer-x pane event)
+            (panel-separator-drag-start-width pane)
+            (current-chat-column-width (eikonal.clim:pane-frame pane))
+            ;; 上一次在窗口外松开时可能留下待处理的宽度：新一次按下先清掉。
+            (panel-separator-pending-width pane) nil)
+      (with-noted-errors ()
+        (eikonal.clim:redisplay-frame-pane
+         (eikonal.clim:pane-frame pane) pane :force-p t)))
+    t))
+
+(defmethod eikonal.clim:handle-event
+    ((pane panel-separator-pane) (event eikonal.clim:pointer-motion-event))
+  "按住时按绝对 x 的位移改聊天列宽，并限到约 60 Hz。
+
+CLIM 会把 motion 复制给按下的 sheet（见 SILEX 的 DISTRIBUTE-EVENT），所以指针跑到
+邻窗格里也照收；绝对 x 由 PANEL-SEPARATOR-POINTER-X 把窗格自己的位移加回去。"
+  (let* ((frame (with-noted-errors () (eikonal.clim:pane-frame pane)))
+         (start-x (panel-separator-drag-start-abs-x pane))
+         (start-width (panel-separator-drag-start-width pane)))
+    (when (and frame start-x start-width)
+      ;; 一次重排要 80–150 ms（长文档：文本按新宽度重排 + 重画），所以不能每个 motion
+      ;; 都同步做 —— 事件队列会越拖越长。这里只记「想要多宽」，最多每 80 ms 排一次
+      ;; 重排事件；期间连发的 motion 合并成一次（见 PANEL-SEPARATOR-RESIZE-EVENT）。
+      (setf (panel-separator-pending-width pane)
+            (+ start-width (- (panel-separator-pointer-x pane event) start-x)))
+      (panel-separator-schedule-resize pane)
+      t)))
+
+(defmethod eikonal.clim:handle-event
+    ((pane panel-separator-pane) (event eikonal.clim:pointer-enter-event))
+  (unless (panel-separator-hover-p pane)
+    (setf (panel-separator-hover-p pane) t)
+    (with-noted-errors ()
+      (eikonal.clim:redisplay-frame-pane
+       (eikonal.clim:pane-frame pane) pane :force-p t)))
+  t)
+
+(defmethod eikonal.clim:handle-event
+    ((pane panel-separator-pane) (event eikonal.clim:pointer-exit-event))
+  (when (panel-separator-hover-p pane)
+    (setf (panel-separator-hover-p pane) nil)
+    (with-noted-errors ()
+      (eikonal.clim:redisplay-frame-pane
+       (eikonal.clim:pane-frame pane) pane :force-p t)))
+  t)
+
+(defmethod eikonal.clim:handle-event
+    ((pane panel-separator-pane) (event eikonal.clim:pointer-button-release-event))
+  (let* ((frame (with-noted-errors () (eikonal.clim:pane-frame pane)))
+         (start-x (panel-separator-drag-start-abs-x pane))
+         (start-width (panel-separator-drag-start-width pane)))
+    (when (and frame start-x start-width)
+      ;; 最后一帧按**松开时的位置**落定（排队的重排事件可能晚到，直接同步做一次）。
+      (setf (panel-separator-pending-width pane) nil)
+      (resize-chat-column
+       frame (+ start-width (- (panel-separator-pointer-x pane event) start-x)))
+      (setf (panel-separator-drag-start-abs-x pane) nil
+            (panel-separator-drag-start-width pane) nil)
+      (with-noted-errors ()
+        (eikonal.clim:redisplay-frame-pane frame pane :force-p t)))
+    t))
+
+
+;;; ---------------------------------------------------------------------------
+;;; 合并后的重排事件
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 拖动时每个 motion 都重排一次会让事件队列越积越长（长文档一次 80–150 ms）。
+;;; 这里只记最新宽度，最多每 80 ms 排一个定时事件；期间连发的 motion 合并成一次。
+
+(defclass panel-separator-resize-event (eikonal.clim:timer-event)
+  ()
+  (:documentation "One-shot timer event that applies the latest pending split width."))
+
+(defparameter +panel-separator-resize-delay+ 0.08
+  "拖动分界线时两次重排之间至少隔多少秒。")
+
+(defun panel-separator-schedule-resize (pane)
+  (unless (panel-separator-resize-scheduled-p pane)
+    (let ((frame (with-noted-errors () (eikonal.clim:pane-frame pane))))
+      (when frame
+        (setf (panel-separator-resize-scheduled-p pane) t)
+        (let ((top (eikonal.clim:frame-top-level-sheet frame)))
+          (when top
+            (with-noted-errors ()
+              (eikonal.clim.extensions:schedule-event
+               top
+               (make-instance 'panel-separator-resize-event :sheet top)
+               +panel-separator-resize-delay+))))))))
+
+(defmethod eikonal.clim:handle-event
+    ((sheet eikonal.clim:sheet) (event panel-separator-resize-event))
+  "定时器到点：用当前 pending 宽度重排一次。
+
+同 RESIZE-DEBOUNCE-EVENT：特化在最一般的 SHEET 上、按「是不是这帧的顶层 sheet」过滤；
+事件在命令循环线程上处理，重排/重画都在这里做是安全的。"
+  (let ((frame (with-noted-errors () (eikonal.clim:pane-frame sheet))))
+    (when (and (typep frame 'eikonal)
+               (eq sheet (eikonal.clim:frame-top-level-sheet frame)))
+      (let ((pane (frame-panel-separator frame)))
+        (when pane
+          (setf (panel-separator-resize-scheduled-p pane) nil)
+          (let ((width (panel-separator-pending-width pane)))
+            (when (and width (panel-separator-dragging-p pane))
+              (resize-chat-column frame width))))))))

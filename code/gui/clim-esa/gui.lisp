@@ -51,7 +51,16 @@
 
 ;;; 聊天面板与右侧编辑区之间那条**竖分界线**的宽。编辑区收起来时 SET-EDITOR-VISIBLE /
 ;;; SYNC-PANE-WIDTHS 把它压成 0，面板照旧铺满整幅。
-(defparameter +panel-separator-width+ (max 1 (round *ui-scale*)))
+;;;
+;;; **不是 1 像素**：这一条现在是拖动分隔条的抓取区，1 px 鼠标根本按不住。视觉上仍只是
+;;; 中间一条 1 px 竖线（见 PANEL-SEPARATOR-PANE），左右留白让线看起来和以前一样细。
+;;; 底栏那段分隔也用它，于是上下两条线在同一条竖线上。
+(defparameter +panel-separator-width+ (max 6 (round (* 8 *ui-scale*))))
+
+;;; 拖动分界线时两栏各自的最小宽度（0.7 档：聊天 252、编辑 224）。再窄聊天面板里的
+;;; composer 与底栏就摆不下了；编辑区再窄正文没法读。
+(defparameter +chat-column-min-width+ (max 200 (round (* 360 *ui-scale*))))
+(defparameter +editor-column-min-width+ (max 180 (round (* 320 *ui-scale*))))
 
 ;; 底栏 / 顶栏 / 聊天状态行 / 面板图标共用的字体：界面文字的比例字体，不是正文的
 ;; 等宽网格（见 ui-scale.lisp 的 *UI-TEXT-STYLE* 与 ui-font.lisp）。
@@ -232,7 +241,9 @@
          (ink-muted (status-bar-ink :shadow eikonal.clim:+gray40+)))
     (draw-status-bar-dot pane (+ pad (/ dot 2)) y dot
                          (chat-status-dot-ink session))
-    (if (frame-editor-visible-p frame)
+    ;; 窄条看**实际宽度**，不看编辑区开没开：分界线现在能拖，聊天列可能比默认的
+    ;; 392 宽得多（编辑区开着也可能够摆下目录）。低于约 660@1.0 只写模型名。
+    (if (< width (round (* 660 *ui-scale*)))
         ;; 窄条：状态点 + 模型名（放不下就截）。
         (let ((room (- width text-x pad)))
           (when (and model (plusp room))

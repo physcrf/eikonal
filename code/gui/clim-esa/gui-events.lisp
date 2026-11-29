@@ -86,7 +86,16 @@ surface；反过来，关掉对话区焦点，光标自然回到输入框/编辑
 的 FRAME:PRESENT-BUFFER 那段说明）。"
   (first (frame:windows frame)))
 
-(defun window-column-widths (width chat-visible editor-visible &optional help-full)
+(defun frame-chat-column-width* (frame)
+  "这帧实际要用的聊天列宽：用户拖过就用他的选择，否则用默认 *CHAT-PANEL-WIDTH*。
+
+只对 EIKONAL frame 生效；别的 frame（文档窗口等）永远拿默认值。"
+  (or (and (typep frame 'eikonal) (frame-chat-column-width frame))
+      *chat-panel-width*))
+
+(defun window-column-widths (width chat-visible editor-visible
+                             &optional help-full
+                               (chat-panel-width *chat-panel-width*))
   "窗口宽 WIDTH 时，左聊天列 / 中分界线 / 右编辑区各应占多宽。
 
 **纯函数，三个调用方共用**：SYNC-PANE-WIDTHS 按它设 space requirement，
@@ -100,7 +109,7 @@ PLACE-WINDOWS 按它摆 region，PRESENT-WINDOW 按它判断编辑区是不是**
                         0))
          (chat (cond ((or (not chat-visible) help-full) 0)
                      ((not editor-visible) width)
-                     (t (min *chat-panel-width*
+                     (t (min chat-panel-width
                              (max 0 (- width separator))))))
          (editor (if editor-visible
                      (max 0 (- width chat separator))
@@ -120,7 +129,8 @@ PLACE-WINDOWS 按它摆 region，PRESENT-WINDOW 按它判断编辑区是不是**
         (window-column-widths width
                               (frame-chat-visible-p frame)
                               (frame-editor-visible-p frame)
-                              (frame-help-full-window-p frame))
+                              (frame-help-full-window-p frame)
+                              (frame-chat-column-width* frame))
       (declare (ignore chat separator))
       (plusp editor))))
 

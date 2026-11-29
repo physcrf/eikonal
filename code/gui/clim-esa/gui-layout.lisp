@@ -264,8 +264,14 @@
               :documentation "聊天列外面的视口槽（0 宽时裁剪、child 保持自然宽）。")
    (chat-content-width :accessor frame-chat-content-width :initform nil
                        :documentation "聊天 rack / ai-status 上一次设过的宽度；同宽不重复 CHANGE-SPACE-REQUIREMENTS，减少无谓的缓存失效。")
+   (chat-column-width :accessor frame-chat-column-width :initform nil
+                      :documentation
+                      "用户拖分界线定下的聊天列宽（像素）；NIL = 用默认的 *CHAT-PANEL-WIDTH*。
+窗口缩放时只在显示上夹紧，不覆盖用户的选择（见 WINDOW-COLUMN-WIDTHS / SYNC-PANE-WIDTHS）。")
    (panel-separator :accessor frame-panel-separator :initform nil
-                    :documentation "聊天面板与编辑区之间的竖分界线（宽 1 或 0，见 +PANEL-SEPARATOR-WIDTH+）。")
+                    :documentation
+                    "聊天面板与编辑区之间的竖分界线（可拖动的 6 px 抓取槽，中间 1 px 线；
+编辑区收起时宽 0。见 +PANEL-SEPARATOR-WIDTH+ / PANEL-SEPARATOR-PANE）。")
    (chat-info :accessor frame-chat-info :initform nil
               :documentation "底部 info 条左半边（聊天面板信息）。")
    (chat-info-slot :accessor frame-chat-info-slot :initform nil
@@ -373,8 +379,8 @@
     (let* ((visible (frame-editor-visible-p eikonal.clim:*application-frame*))
            (width (if visible +panel-separator-width+ 0))
            (pane (eikonal.clim:make-pane
-                  'eikonal.clim:application-pane
-                  :background eikonal.clim:+gray+
+                  'panel-separator-pane
+                  :role :page
                   :width width
                   :min-width width
                   :max-width width
@@ -402,8 +408,8 @@
            (width (if visible +panel-separator-width+ 0))
            (height (if visible *bottom-bar-height* 0))
            (pane (eikonal.clim:make-pane
-                  'eikonal.clim:application-pane
-                  :background eikonal.clim:+gray+
+                  'panel-separator-pane
+                  :role :bar
                   :width width
                   :min-width width
                   :max-width width
