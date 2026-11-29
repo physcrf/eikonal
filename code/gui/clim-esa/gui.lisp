@@ -73,7 +73,7 @@
 (defparameter *info-pane-text-style*
   *ui-text-style*)
 
-(defclass info-pane (info:info-pane)
+(defclass info-pane (eikonal.esclados.info-pane:info-pane)
   ()
   (:default-initargs
    :height *bottom-bar-height*
@@ -192,17 +192,50 @@
   (eikonal.clim:draw-circle* pane cx cy (/ diameter 2) :filled t :ink ink))
 
 (defun draw-status-bar-document-icon (pane x y size ink)
-  "12×12 网格上的文件线稿：圆角外框 + 两条正文线。
+  "文件线稿（兼容旧调用点）：转发到共用的 DRAW-UI-ICON `:document`。
 
-图标和顶栏的权限盾牌同一套做法（线稿、随 *UI-SCALE* 缩放），底色上没有白色块，
-主题换成深色也还是线条。"
-  (eikonal.clim:with-drawing-options (pane :ink ink :line-thickness 1)
-    (eikonal.clim.extensions:draw-rounded-rectangle*
-     pane (+ x 1) (+ y 1) (+ x size -1) (+ y size -1) :radius 2)
-    (eikonal.clim:draw-line* pane (+ x 4) (+ y (- size 4))
-                             (+ x (- size 4)) (+ y (- size 4)))
-    (eikonal.clim:draw-line* pane (+ x 4) (+ y (- size 7))
-                             (+ x (- size 6)) (+ y (- size 7)))))
+图标都在 16×16 网格上画（见 UI-ICONS.LISP），线宽随 SIZE 缩放，不随字体的粗细走。"
+  (draw-ui-icon pane :document x y size :ink ink))
+
+(defun status-icon-kind (frame)
+  "状态栏/面包屑的首图标：按当前缓冲区的主模式挑文件夹、终端、代码或文档。
+
+树文档、临时缓冲区、普通文本都落到 `:document`；dired 是文件夹；shell/vterm 是终端；
+eikon/lisp/python/code 这类模式是 `:code`。"
+  (let* ((window (with-noted-errors () (editor-window frame)))
+         (session (and window (document-surface-session window)))
+         (document (and session (base:session-document session)))
+         ;; 树文档（dired 页、只读文档）没有 BUFFER：按它的路径认目录。
+         (path (and document
+                    (not (typep document 'base:buffer))
+                    (with-noted-errors () (base:document-pathname document))))
+         ;; dired 页是临时树文档、没有路径：用 session 的主模式名认文件夹。
+         (session-mode (and session
+                            (with-noted-errors () (base:session-mode session))))
+         (session-mode-name
+           (and session-mode
+                (string-downcase
+                 (or (with-noted-errors () (base:mode-name session-mode))
+                     (with-noted-errors () (base:mode-description session-mode))
+                     ""))))
+         (buffer (and window (with-noted-errors () (window-buffer window))))
+         (mode (and (typep buffer 'base:buffer)
+                    (string-downcase
+                     (or (with-noted-errors ()
+                           (buffer-mode-label buffer "text"))
+                         "text")))))
+    (let ((kind (or mode session-mode-name "")))
+      (cond
+        ((and path (base:directory-pathname-p path)) :folder)
+        ((search "dired" kind) :folder)
+        ((or (search "shell" kind) (search "vterm" kind)
+             (search "eshell" kind) (search "terminal" kind))
+         :terminal)
+        ((or (search "eikon" kind) (search "lisp" kind)
+             (search "python" kind) (search "code" kind)
+             (search "clim" kind))
+         :code)
+        (t :document)))))
 
 (defun chat-status-directory-label (session)
   "聊天那一半左边写什么：会话锚点目录（HOME 底下缩成 `~/...`）。"
@@ -240,13 +273,18 @@
                      0))
          (y (floor height 2))
          (pad +status-bar-side-pad+)
+         (icon +status-bar-icon-size+)
          (dot +status-bar-dot-size+)
-         (text-x (+ pad dot +status-bar-gap+))
+         (text-x (+ pad icon +status-bar-gap+))
          (model (and session (chat-header-model-name session)))
          (ink-main (status-bar-ink :mode-line eikonal.clim:+gray20+))
          (ink-muted (status-bar-ink :shadow eikonal.clim:+gray40+)))
-    (draw-status-bar-dot pane (+ pad (/ dot 2)) y dot
-                         (chat-status-dot-ink session))
+    ;; 聊天气泡当「这是对话的状态栏」的标记；状态点缩成右上角的小徽标，
+    ;; 跑着/等审批/闲置仍靠颜色区分，但不再是一颗孤零零的圆点。
+    (draw-ui-icon pane :chat pad (- y (floor icon 2)) icon :ink ink-muted)
+    (draw-status-bar-dot
+     pane (+ pad icon -2) (+ (- y (floor icon 2)) 2) dot
+     (chat-status-dot-ink session))
     ;; 窄条看**实际宽度**，不看编辑区开没开：分界线现在能拖，聊天列可能比默认的
     ;; 392 宽得多（编辑区开着也可能够摆下目录）。低于约 660@1.0 只写模型名。
     (if (< width (round (* 660 *ui-scale*)))
@@ -373,7 +411,8 @@
           (let* ((icon +status-bar-icon-size+)
                  (text-x (+ pad icon +status-bar-gap+))
                  (room (- right text-x +status-bar-gap+)))
-            (draw-status-bar-document-icon pane pad (- y (floor icon 2)) icon ink-faint)
+            (draw-ui-icon pane (status-icon-kind frame) pad (- y (floor icon 2))
+                          icon :ink ink-faint)
             (when (and room (plusp room))
               (let ((text (chat-fit-text pane path room)))
                 (when text
@@ -501,7 +540,8 @@
                   total (loop for w in widths sum w into sum
                               finally (return (+ sum (* sep-width
                                                          (max 0 (1- (length parts)))))))))
-          (draw-status-bar-document-icon pane pad (- y (floor icon 2)) icon ink-faint)
+          (draw-ui-icon pane (status-icon-kind frame) pad (- y (floor icon 2))
+                        icon :ink ink-faint)
           (let ((x (+ pad icon +status-bar-gap+))
                 (room (max 0 (- width pad))))
             (loop for part in parts

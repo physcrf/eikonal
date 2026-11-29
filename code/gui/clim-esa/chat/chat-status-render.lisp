@@ -1,6 +1,18 @@
 ;;; 聊天状态栏的渲染/动画/刷新（GB1：从 CHAT-STATUS.LISP 拆出）。
 (cl:in-package #:eikonal.editor.base)
 
+(defparameter +chat-status-action-icon-size+
+  (max 11 (round (* 18 *ui-scale*)))
+  "状态行里可点图标（发送 ↑ / 回到底部 ↓）的方框边长。")
+
+(defparameter +chat-status-action-icon-gap+
+  (max 3 (round (* 5 *ui-scale*)))
+  "状态文字与发送图标之间的缝。")
+
+(defparameter +chat-status-action-icon-pad+
+  (max 4 (round (* 6 *ui-scale*)))
+  "回到底部图标离页区右缘的距离。")
+
 ;;; ---------------------------------------------------------------------------
 ;;; 跑着时那只鲸鱼：照 dsh web 的 60 帧 APNG 逐帧动
 ;;; ---------------------------------------------------------------------------
@@ -121,54 +133,49 @@ APNG 是 60 帧、每帧 1/20 秒、3 秒一轮，所以帧号就是「过了几
           (eikonal.clim:with-text-style (pane stats-style)
             (format pane "~a" text))
           (format pane "~a" text)))
+    ;; 发送按钮：线稿 ↑（原来是一个字符，字形大小/粗细跟着字体走，和状态栏其它线稿
+    ;; 图标对不上）。位置仍按已量好的文字宽算 —— 不要问 STREAM-CURSOR-POSITION，
+    ;; 显示函数在记录流里跑，那个 getter 给的是底层流的游标（≈ 页区左沿 5）。
     (unless (or (chat-transcript-scrolled-up-p frame) running stats-p)
-      (let* ((arrow "↑")
-             (arrow-width (or (with-noted-errors ()
-                                (eikonal.clim:stream-string-width pane arrow))
-                              0))
-             (space (or (with-noted-errors ()
-                          (eikonal.clim:stream-character-width pane #\Space))
-                        0))
-             ;; **不要问 STREAM-CURSOR-POSITION**：显示函数是在记录流里跑的，那个
-             ;; getter 给的是底层流的游标（≈ 页区左沿 5），不是刚 format 完的位置。
-             ;; 以前 ↑ 的命中区因此落在行首的「Enter」上 —— 点箭头没反应、点 E 反而
-             ;; 发送（2026-11-29 做悬停环时才看出来）。位置按已量好的文字宽算，和
-             ;; format 的落笔点一致。
+      (let* ((size +chat-status-action-icon-size+)
              (text-width (if text-x
                              (or (with-noted-errors ()
                                    (eikonal.clim:stream-string-width pane text))
                                  0)
                              0))
-             (x (and text-x (+ text-x text-width))))
-        (when (and x (plusp arrow-width))
-          (eikonal.clim:with-drawing-options
-              (pane :ink (eikonal.rich-text:content-face-ink
-                          :link eikonal.clim:+blue+))
-            (format pane " ~a" arrow))
-          (setf (chat-status-send-region pane)
-                (list (+ x space) (+ x space arrow-width))))))
-    (when (chat-transcript-scrolled-up-p frame)
-      (let* ((space (or (with-noted-errors ()
-                         (eikonal.clim:stream-character-width pane #\Space))
-                        0))
-             (arrow "↓")
-             (arrow-width (or (with-noted-errors ()
-                               (eikonal.clim:stream-string-width pane arrow))
+             (x (and text-x (+ text-x text-width
+                               +chat-status-action-icon-gap+)))
+             (pane-height (or (with-noted-errors ()
+                                (round (eikonal.clim:bounding-rectangle-height
+                                        pane)))
                               0))
+             (y (max 0 (round (- pane-height size) 2))))
+        (when (and x (plusp size) (plusp pane-height))
+          (draw-ui-icon pane :send x y size
+                        :ink (eikonal.rich-text:content-face-ink
+                              :link eikonal.clim:+blue+))
+          (setf (chat-status-send-region pane)
+                (list x (+ x size))))))
+    ;; 回到底部：右侧线稿 ↓，命中区仍是横向区间（点它和以前一样滚回底部）。
+    (when (chat-transcript-scrolled-up-p frame)
+      (let* ((size +chat-status-action-icon-size+)
              (text-width (or (with-noted-errors ()
                               (eikonal.clim:stream-string-width pane text))
                              0))
-             (available (and page (- page text-offset text-width arrow-width)))
-             (gaps (and available (plusp space)
-                        (floor available space))))
-        (when (and page right left gaps (>= gaps 1) (plusp arrow-width))
-          (eikonal.clim:with-drawing-options
-              (pane :ink (eikonal.rich-text:content-face-ink
-                          :shadow eikonal.clim:+gray+))
-            (format pane "~a~a" (make-string gaps :initial-element #\Space) arrow))
-          (let* ((x1 (+ left text-offset text-width (* gaps space)))
-                 (x2 (+ x1 arrow-width)))
-            (setf (chat-status-button-region pane) (list x1 x2))))))
+             (x (and page right
+                     (- right +chat-status-action-icon-pad+ size)))
+             (pane-height (or (with-noted-errors ()
+                                (round (eikonal.clim:bounding-rectangle-height
+                                        pane)))
+                              0))
+             (y (max 0 (round (- pane-height size) 2))))
+        (when (and x
+                   (>= x (+ left text-offset text-width))
+                   (plusp pane-height))
+          (draw-ui-icon pane :arrow-down x y size
+                        :ink (eikonal.rich-text:content-face-ink
+                              :shadow eikonal.clim:+gray+))
+          (setf (chat-status-button-region pane) (list x (+ x size))))))
     ;; 悬停：鼠标停在哪颗可点的箭头上，就给它描一圈。画在文字之后，只描边不填底，
     ;; 不会盖住字形；区域是这一帧刚算出来的，所以鼠标一动、重画一次就跟着走。
     (when (or (chat-status-hover-p pane) (chat-status-pressed-p pane))

@@ -65,6 +65,9 @@
                ;; 主题 → 窗格的胶水：换底色、丢旧布局、重画。要早于 GUI.LISP，
                ;; 因为 ADOPT-FRAME 会调 APPLY-THEME-TO-FRAME。
                (:file "theme")
+               ;; 界面 chrome 共用的 16×16 线稿图标（文档/文件夹/代码/聊天/箭头…）。
+               ;; 要早于 GUI.LISP：状态栏与面包屑的首图标都走 DRAW-UI-ICON。
+               (:file "ui-icons")
                (:file "gui")
                (:file "gui-layout")
                ;; Cut 2：命令结果协议（一条命令路径 + outcome/restart 词汇）。
