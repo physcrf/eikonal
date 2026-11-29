@@ -86,6 +86,10 @@
 
 ### 当前任务
 
+- **LR16 其余重排调用点**（[tasks/2026-11-LR16-relayout-call-sites.md](tasks/2026-11-LR16-relayout-call-sites.md)）：
+  completed（2026-11-30）。`resize-chat-column`、`dired-info-relayout` 也走
+  `relayout-frame`；`windows-events` 的便宜 resize 路径保留。
+
 - **LR15 lisp-mode 缩进第一片**（[tasks/2026-11-LR15-lisp-indent.md](tasks/2026-11-LR15-lisp-indent.md)）：
   completed（2026-11-30）。`mode-indent-line` 有实现：括号栈 + DEF* 身体 +2；
   尚未接 TAB/RET。

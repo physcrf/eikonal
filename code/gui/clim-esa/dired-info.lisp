@@ -301,15 +301,12 @@
 
 (defun dired-info-relayout (frame)
   "摘要面板挂上/摘掉之后按窗口尺寸重排一次。"
-  (multiple-value-bind (width height) (frame-window-dimensions frame)
-    (declare (ignore height))
-    (sync-pane-widths frame width)
-    ;; **先让布局跑完再手工摆**：SYNC 会挂起一次 allocate，VRACK 的 allocate 按它自己的
-    ;; 顺序重摆孩子（和 PLACE-WINDOWS 的口径不同）。先 LAYOUT 再 PLACE，最后的变换
-    ;; 才是我们算的；顺序反过来时面包屑会被 rack 盖住（关闭 dired 页后必现）。
-    (layout-frame-with-current-size frame)
-    (place-windows frame)
-    (eikonal.clim:redisplay-frame-panes frame :force-p t)))
+  ;; **先让布局跑完再手工摆**：SYNC 会挂起一次 allocate，VRACK 的 allocate 按它自己的
+  ;; 顺序重摆孩子（和 PLACE-WINDOWS 的口径不同）。RELAYOUT-FRAME 的顺序是
+  ;; SYNC → LAYOUT → PLACE，最后的变换才是我们算的；顺序反过来时面包屑会被 rack
+  ;; 盖住（关闭 dired 页后必现）。
+  (relayout-frame frame :refresh-panes nil)
+  (eikonal.clim:redisplay-frame-panes frame :force-p t))
 
 (defun dired-info-ensure (frame)
   "确保 FRAME 的编辑列底部有摘要窗格；返回窗格（失败 NIL）。"

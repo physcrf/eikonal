@@ -34,6 +34,9 @@
 
 ## 1. 任务队列与最近任务
 
+**LR16 已完成（2026-11-30）**：其余重排调用点收进 `relayout-frame`，见
+[2026-11-LR16-relayout-call-sites.md](2026-11-LR16-relayout-call-sites.md)。
+
 **LR15 已完成（2026-11-30）**：lisp-mode 缩进第一片，见
 [2026-11-LR15-lisp-indent.md](2026-11-LR15-lisp-indent.md)。
 
