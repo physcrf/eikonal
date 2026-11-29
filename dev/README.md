@@ -203,17 +203,21 @@ EIKONAL_REPRO_DUMP=1 ./dev/repro-shot fence   # 附带每行的 y/高度/首节�
 
 ### 4. 包名：那些缩写是「包内局部昵称」
 
-`frame:` `base:` `utils:` `clim-base:` `tex:` 这些只在 `eikonal.editor.base`
+`edit:` `base:` `doc:` 这些只在 `eikonal.editor.base`
 （以及各扩展自己的包）里有效——它们是 `:local-nicknames`，**CL-USER 里没有**。
 在 REPL / 脚本里要用真名：
 
 | 缩写 | 真名 |
 |---|---|
-| `frame:` | `eikonal.esclados.frame` |
+| `edit:` | `eikonal.text.editing` |
 | `base:` | `eikonal.base` |
-| `utils:` | `eikonal.esclados.utilities` |
+| `doc:` | `eikonal.document` |
 | `clim-base:` | `eikonal.editor.base` |
 | `tex:` | `eikonal.math.typesetting` |
+
+`frame:` / `utils:` / `theme:` / `mini:` / `tbl:` / `buf:` / `cmd:` /
+`info:` / `key:` / `pane:` / `top:` 这些旧 nickname 已经收掉，代码里现在写
+完整包名或显式 import；在 REPL 里同样用真名。
 
 反过来 `CLIM` 的符号在哪儿都能用。症状是读到一个就 `Package FRAME does not exist`
 掉进调试器（而且**调试器会把后续送入的表达式也吃掉**，看起来像「卡住」）。
