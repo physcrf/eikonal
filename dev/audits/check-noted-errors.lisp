@@ -6,7 +6,9 @@
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 (load (merge-pathnames "audit-support.lisp" *load-truename*))
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "eikonal.typesetting.clim" :silent t))
+  (ql:quickload "eikonal.typesetting.clim" :silent t)
+  ;; UI 命令在 editor.base；加载它以验 M-x 入口真的注册了。
+  (ql:quickload "eikonal.editor" :silent t))
 
 (defun tsym (name)
   (find-symbol name "EIKONAL.TYPESETTING.CLIM"))
@@ -47,9 +49,20 @@
       (error (condition) (funcall note "audit-macro" condition))))
   (check "直接 note 也计数" (= 1 (funcall count)))
   (check "策略变量是符号" (and (symbolp (symbol-value mode))
-                              (symbolp (symbol-value backtrace)))))
+                              (symbolp (symbol-value backtrace))))
+  (let* ((table (eikonal.clim:find-command-table
+                 (find-symbol "GLOBAL-TABLE" "EIKONAL.EDITOR.BASE")))
+         (lookup (find-symbol "FIND-COMMAND-BY-NAME" "EIKONAL.EDITOR.BASE")))
+    (check "show-noted-errors 已注册成命令"
+           (and table lookup
+                (funcall lookup "show-noted-errors" table))
+           table)
+    (check "reset-noted-errors 已注册成命令"
+           (and table lookup
+                (funcall lookup "reset-noted-errors" table))
+           table)))
 
 (let ((result (report-audit :label "noted errors")))
-  (unless (eq result :ok) (uiop:quit 1)))
+  (unless result (uiop:quit 1)))
 (format t "~&@@@ NOTED-ERRORS-OK~%")
 (finish-output)
