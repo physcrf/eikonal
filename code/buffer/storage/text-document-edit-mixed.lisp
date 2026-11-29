@@ -13,6 +13,8 @@
 ;;; TEXT-DOCUMENT-EDIT 用同一组 (行, 列) 映射函数处理。
 (cl:in-package #:eikonal.buffer)
 
+(declaim (special *text-document-node-edit*))
+
 (defun %node-column-width (node)
   (case (doc:node-kind node)
     (:text (length (doc:node-text node)))

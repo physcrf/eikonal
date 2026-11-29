@@ -7,7 +7,8 @@
 (cl:in-package #:eikonal.presentation)
 
 (defstruct (presentation-kind (:constructor %make-presentation-kind)
-                              (:conc-name presentation-kind-row-))
+                              (:conc-name presentation-kind-row-)
+                              (:predicate nil))
   "One row of the kind table.
 
 KIND is the keyword EIKONAL.PRESENTATION:NODE-PRESENTATION-KIND answers; TYPE is

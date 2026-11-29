@@ -66,6 +66,13 @@
 ;;; View state
 ;;; ---------------------------------------------------------------------------
 
+(defvar *document-command-context-p* nil
+  "True while a command runs with a document transaction.
+
+The command loop and the document audit bind it; no core reader consumes it
+today.  Keep the declaration so the binding is dynamic (and packages that ask
+the question get a defined special) instead of an accidental lexical variable.")
+
 (defclass document-view-state ()
   ((%caret :initarg :caret
            :initform (doc:make-document-position 0 0)
