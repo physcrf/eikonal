@@ -253,7 +253,7 @@
                 ;; v12：M-x 历史只给只读副本（内部列表仍是 C 类）。
                 #:extended-command-history
                 ;; 只给 MAKE-EDITOR-FRAME 用；frame 类名本身不导出（C 类）。
-)
+                #:eikonal)
   (:import-from #:eikonal.theme
                 ;; face 与自定义主题（API v3）：插件可以在行内对象或装饰里写
                 ;; face 名字，而不是硬编码颜色；换主题不必重载插件代码。
