@@ -59,7 +59,6 @@
   "把一个导出符号 import 进页面包；同名不同符号立即报冲突。"
   (multiple-value-bind (existing status)
       (find-symbol (symbol-name symbol) package)
-    (declare (ignore status))
     (cond
       ((null existing)
        (import symbol package))

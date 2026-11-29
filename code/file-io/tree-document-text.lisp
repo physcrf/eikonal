@@ -118,7 +118,6 @@ ENDS 是对应 end 偏移（升序），STARTS 是 node -> 起始偏移。"
                  (start (- (aref ends low) (second leaf)))
                  (path (first leaf))
                  (within (- offset start)))
-            (declare (ignore start))
             (if (eq (fourth leaf) :other)
                 (if (zerop within)
                     (doc:make-document-position-path path 0)

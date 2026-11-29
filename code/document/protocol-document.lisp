@@ -25,7 +25,7 @@ the read half without being a DOCUMENT."))
 (defgeneric document-parse (source mode)
   (:documentation "Parse SOURCE according to MODE, answering a document.")
   (:method ((source string) (mode t))
-    (declare (ignore source mode))
+    (declare (ignore source))
     (error "No document codec for mode ~s." mode)))
 
 (defgeneric document-serialize (document mode)

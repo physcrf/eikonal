@@ -96,9 +96,8 @@ Checks:
 
 (defun %random-text (length)
   (with-output-to-string (out)
-    (dotimes (index length)
-      (declare (ignore index))
-      (write-char (code-char (+ 97 (random 26))) out))))
+    (loop repeat length
+          do (write-char (code-char (+ 97 (random 26))) out))))
 
 (defun %random-position (document)
   "A random legal gap in DOCUMENT, including inside a text run."
