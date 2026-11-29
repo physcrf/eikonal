@@ -113,7 +113,7 @@ backtrace."
   "Show the full last eval-result plist in *Lisp* (M-x)."
   (let ((result *last-eval-result*))
     (if (null result)
-        (mini:display-message "还没有求值结果。")
+        (display-message "还没有求值结果。")
         (present-eval-text (format-eval-result result)))))
 
 (eikonal.editor.base:define-user-command
@@ -129,7 +129,7 @@ backtrace."
          (plist (and result (eval-result-plist result)))
          (condition (and plist (getf plist :condition))))
     (if (null condition)
-        (mini:display-message "上次求值没有错误。")
+        (display-message "上次求值没有错误。")
         (present-eval-text
          (format nil "~&--- last error ---~%~a~%~%backtrace~%~a~%"
                  condition
@@ -147,7 +147,7 @@ backtrace."
   "Show the *Lisp* result buffer in a split pane (C-c C-z)."
   (let ((buffer *eval-result-buffer*))
     (if (null buffer)
-        (mini:display-message "还没有 *Lisp* 结果。")
+        (display-message "还没有 *Lisp* 结果。")
         (let ((pane *eval-result-pane*))
           (unless (and pane (eikonal.clim:sheet-grafted-p pane))
             (setf pane (split-window-in-frame)))
@@ -172,7 +172,7 @@ backtrace."
                      "" :mode (base:find-mode 'text-mode))))
         (setf (base:buffer-name buffer) "*Lisp*")
         (show-buffer buffer eikonal.clim:*application-frame* pane))))
-  (mini:display-message "已清空 *Lisp*。"))
+  (display-message "已清空 *Lisp*。"))
 
 
 (bind-key 'global-table '((#\c :control) (#\z :control)) 'show-lisp-results)

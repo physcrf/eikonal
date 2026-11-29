@@ -235,4 +235,4 @@ CHAT-TRANSCRIPT-SURFACE-DOCUMENT 的 `:LIVE NIL`），每片分片只碰这块�
   (let ((text (getf pressed :copy)))
     (when text
       (base:kill-ring-push text)
-      (mini:display-message "已复制 ~d 字。" (length text))))))
+      (display-message "已复制 ~d 字。" (length text))))))

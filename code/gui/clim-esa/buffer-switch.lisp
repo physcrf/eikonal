@@ -206,7 +206,7 @@ FRAME-BUFFER-ORDER 决定 `eikonal.esclados.frame:buffers` 的顺序。"
         (return-from show-buffer nil)))
     ;; T8d-3：文本窗格 + 语法视图这一层已删除；剩下的窗格都应该是 surface。
     (unless (typep pane 'document-surface-pane)
-      (mini:display-message "这块窗格不能显示缓冲区（只支持 document surface）")
+      (display-message "这块窗格不能显示缓冲区（只支持 document surface）")
       (return-from show-buffer nil))
     ;; 「最近用过的另一块」记在这里（`C-x b` 空输入的默认值，见 OTHER-BUFFER）：
     ;; 切缓冲区、C-TAB、打开文件、关缓冲区后的替换走的都是这条路。
@@ -288,7 +288,7 @@ document surface 窗格都换成替换缓冲区；不换的话窗格会停在一
 **CONFIRM 是用户关闭动作才打开的**：`C-M-W` 传 T；包/帮助/菜单在提交完自己的修改后
 关缓冲区是程序化收尾，不该弹 Save/Discard/Cancel（2026-11-14 ebib UI 审计因此挂住）。"
   (when (eq buffer (frame-chat-input-buffer frame))
-    (mini:display-message "那块是聊天输入框，不是普通缓冲区。")
+    (display-message "那块是聊天输入框，不是普通缓冲区。")
     (return-from close-buffer nil))
   (let* ((input-buffer (frame-chat-input-buffer frame))
          (remaining-buffers
@@ -301,7 +301,7 @@ document surface 窗格都换成替换缓冲区；不换的话窗格会停在一
                     replacement)
                (first remaining-buffers))))
     (unless replacement-buffer
-      (mini:display-message "最后一个缓冲区不能关：先 New buffer 开一个。")
+      (display-message "最后一个缓冲区不能关：先 New buffer 开一个。")
       (return-from close-buffer))
     (when (and confirm
                (not (confirm-kill-modified-buffer buffer frame)))
@@ -326,7 +326,7 @@ document surface 窗格都换成替换缓冲区；不换的话窗格会停在一
         (base:run-hook-for-buffer base:buffer-closed-hook buffer
                                   (with-noted-errors () (buffer-file buffer)))
       (error (condition)
-        (mini:display-message "关闭钩子出错：~a" condition)))))
+        (display-message "关闭钩子出错：~a" condition)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 命令
@@ -354,12 +354,12 @@ UNIQUE-BUFFER-NAME）。"
   (let* ((session (handler-case (current-document-session) (error () nil)))
          (document (and session (base:session-document session))))
     (if (and session (eq (base:session-backend session) :tree))
-        (mini:display-message
+        (display-message
          "这是 .md/.eikon 文档标签：用 C-x b 切到别的缓冲区，别按 C-M-W 关错缓冲区")
         (let ((buffer (eikonal.esclados.frame:current-buffer)))
           (if buffer
               (close-buffer buffer eikonal.clim:*application-frame* t nil t)
-              (mini:display-message "没有可关闭的缓冲区"))))))
+              (display-message "没有可关闭的缓冲区"))))))
 
 (eikonal.editor.base:define-command (com-next-buffer :name "Next buffer" :command-table eikonal)
     ((count 'integer :default 1 :prompt "count"))

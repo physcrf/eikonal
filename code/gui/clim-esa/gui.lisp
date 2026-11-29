@@ -565,7 +565,7 @@ eikon/lisp/python/code 这类模式是 `:code`。"
 (defparameter *minibuffer-pane-text-style*
   (eikonal.clim:make-text-style :fix :roman *font-size*))
 
-(defclass minibuffer-pane (mini:minibuffer-pane)
+(defclass minibuffer-pane (eikonal.esclados.minibuffer:minibuffer-pane)
   ()
   (:default-initargs
    :text-style *minibuffer-pane-text-style*

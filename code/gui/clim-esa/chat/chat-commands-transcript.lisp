@@ -273,7 +273,7 @@ not recorded (the transcript buffer is read-only, so there is nothing to undo).
   (let* ((frame eikonal.clim:*application-frame*)
          (session (and (typep frame 'eikonal) (frame-chat-session frame))))
     (if (null session)
-        (mini:display-message "还没有对话。")
+        (display-message "还没有对话。")
         (let* ((buffer (or (buffer-for-name "*chat-transcript*"
                                            (eikonal.esclados.frame:buffers frame))
                            (make-new-buffer frame "*chat-transcript*"))))
@@ -294,10 +294,10 @@ not recorded (the transcript buffer is read-only, so there is nothing to undo).
          (session (and (typep frame 'eikonal) (frame-chat-session frame))))
     (cond
       ((null session)
-       (mini:display-message "还没有对话。"))
+       (display-message "还没有对话。"))
       ((gethash frame *chat-transcript-follow*)
        (remhash frame *chat-transcript-follow*)
-       (mini:display-message "对话缓冲区：停止跟随。"))
+       (display-message "对话缓冲区：停止跟随。"))
       (t
        (let ((buffer (or (buffer-for-name "*chat-transcript*"
                                           (eikonal.esclados.frame:buffers frame))
@@ -308,7 +308,7 @@ not recorded (the transcript buffer is read-only, so there is nothing to undo).
          (base:enable-minor-mode buffer base:read-only-mode)
          (setf (gethash frame *chat-transcript-follow*) t)
          (show-buffer buffer frame)
-         (mini:display-message "对话缓冲区：跟随中（C-c C-f 停止）。"))))))
+         (display-message "对话缓冲区：跟随中（C-c C-f 停止）。"))))))
 
 (eikonal.editor.base:define-internal-command (com-chat-write :name "Write a chat message"
                                              :command-table global-table) ()
@@ -318,7 +318,7 @@ not recorded (the transcript buffer is read-only, so there is nothing to undo).
 发出、Escape 或点一下编辑区就交回编辑器。"
   (let ((frame eikonal.clim:*application-frame*))
     (if (null (frame-chat-session frame))
-        (mini:display-message "还没有对话：C-M-O 先打开一个目录或文件")
+        (display-message "还没有对话：C-M-O 先打开一个目录或文件")
         (chat-layout-intent frame :type))))
 
 (eikonal.editor.base:define-internal-command (com-chat-scroll-to-bottom
@@ -353,7 +353,7 @@ not recorded (the transcript buffer is read-only, so there is nothing to undo).
          (preview (if (> (length text) 80)
                       (concatenate 'string (subseq text 0 80) "…")
                       text)))
-    (mini:display-message "~(~a~)/~(~a~) · ~d 字~@[ · ~a~]：~a"
+    (display-message "~(~a~)/~(~a~) · ~d 字~@[ · ~a~]：~a"
                           (eikonal.chat:chat-message-role message)
                           (eikonal.chat:chat-message-kind message)
                           (length text)

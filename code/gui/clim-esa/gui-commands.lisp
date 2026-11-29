@@ -153,7 +153,7 @@ NIL` 把整列从窗格树上摘掉）之后，任何「刷新输入框/对话�
           ;; stderr —— 见 BASE:*MODE-ERROR-REPORTER*。
           (base:*mode-error-reporter*
             (lambda (control &rest arguments)
-              (apply #'mini:display-message control arguments))))
+              (apply #'display-message control arguments))))
       (unwind-protect
            (let ((value
                    (handler-case
@@ -211,7 +211,7 @@ NIL` 把整列从窗格树上摘掉）之后，任何「刷新输入框/对话�
                                (typep condition
                                       'eikonal.text.editing:editing-condition)
                                (typep condition 'base:eikonal.error))
-                           (mini:display-message "~a" condition)
+                           (display-message "~a" condition)
                            (error condition))))))
              (when (eq (command-outcome-status outcome) :ok)
                (setf (command-outcome-value outcome) value))

@@ -12,12 +12,12 @@
       (let* ((old-level (heading-level block))
              (new-level (if absolute absolute (+ old-level delta))))
         (when (= old-level (max 1 (min 6 new-level)))
-          (mini:display-message "标题已经是 ~d 级。" old-level)
+          (display-message "标题已经是 ~d 级。" old-level)
           (return-from change-heading-level block))
         (let ((new-block (heading-with-level block new-level)))
           (replace-top-level-block document index new-block)
           (refresh-after-structure-edit pane)
-          (mini:display-message "标题级别 ~d → ~d。"
+          (display-message "标题级别 ~d → ~d。"
                                 old-level (heading-level new-block))
           new-block)))))
 
@@ -77,7 +77,7 @@
              (new-block (list-item-with-indent item new)))
         (replace-top-level-block document index new-block)
         (refresh-after-structure-edit pane)
-        (mini:display-message "列表缩进 ~d → ~d。" old new)
+        (display-message "列表缩进 ~d → ~d。" old new)
         new-block))))
 
 (define-user-command (list-indent :name "Indent list item"

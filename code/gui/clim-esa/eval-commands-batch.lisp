@@ -14,7 +14,7 @@
          (path (and buffer (base:buffer-filepath buffer))))
     (cond
       ((null path)
-       (mini:display-message "当前缓冲区没有文件路径。"))
+       (display-message "当前缓冲区没有文件路径。"))
       ((base:buffer-modified-p buffer)
        (multiple-value-bind (answer cancelled-p)
            (read-minibuffer-line
@@ -33,8 +33,8 @@
                                            :package (base:buffer-package buffer))))
                  (eikonal.lisp-mode:refresh-buffer-package buffer)
                  (present-eval-result form result)
-                 (mini:display-message "~a" (eval-result-summary result))))
-             (mini:display-message "取消加载。"))))
+                 (display-message "~a" (eval-result-summary result))))
+             (display-message "取消加载。"))))
       (t
         (let* ((form (format nil "(load ~s)" (namestring path)))
                (result (eval-string form
@@ -45,7 +45,7 @@
                                     :package (base:buffer-package buffer))))
           (eikonal.lisp-mode:refresh-buffer-package buffer)
           (present-eval-result form result)
-          (mini:display-message "~a" (eval-result-summary result)))))))
+          (display-message "~a" (eval-result-summary result)))))))
 
 (eikonal.editor.base:define-user-command
     (eval-region :name "Evaluate region"
@@ -59,7 +59,7 @@
   (let* ((buffer (current-buffer))
          (selection (and buffer (getf (platform-selection) :selection))))
     (if (null selection)
-        (mini:display-message "没有选区。")
+        (display-message "没有选区。")
         (destructuring-bind ((start-index start-offset) (end-index end-offset))
             selection
           (let* ((start (doc:make-document-position
@@ -79,7 +79,7 @@
                                        :package (base:buffer-package buffer))))
               (eikonal.lisp-mode:refresh-buffer-package buffer)
               (present-eval-result text result)
-              (mini:display-message "~a" (eval-result-summary result))))))))
+              (display-message "~a" (eval-result-summary result))))))))
 
 (eikonal.editor.base:define-user-command
     (lisp-compile-defun :name "Compile defun"
@@ -92,7 +92,7 @@
   "Compile the DEFUN around point; other forms fall back to EVAL (C-c C-m)."
   (let ((buffer (current-buffer)))
     (if (null buffer)
-        (mini:display-message "没有当前缓冲区。")
+        (display-message "没有当前缓冲区。")
         (handler-case
             (let* ((offset (base:buffer-character-offset buffer))
                    (mode (base:buffer-mode buffer))
@@ -114,7 +114,7 @@
                        (result (%eval-success form values "" :command start)))
                   (eikonal.lisp-mode:refresh-buffer-package buffer)
                   (present-eval-result (subseq text begin end) result)
-                  (mini:display-message "~a" (eval-result-summary result)))))
+                  (display-message "~a" (eval-result-summary result)))))
           (error (condition)
             (let ((result (%eval-failure condition
                                          :form nil :source :command
@@ -129,7 +129,7 @@
                           *last-eval-form-positions* (list (cons begin end)))
                     (%decorate-eval-form buffer begin end))))
               (present-eval-result "<compile>" result)
-              (mini:display-message "~a" (eval-result-summary result))))))))
+              (display-message "~a" (eval-result-summary result))))))))
 
 (eikonal.editor.base:define-user-command
     (eval-defun :name "Evaluate defun"
@@ -142,7 +142,7 @@
   "Evaluate the top-level form around point in the current buffer."
   (let ((buffer (current-buffer)))
     (if (null buffer)
-        (mini:display-message "没有当前缓冲区。")
+        (display-message "没有当前缓冲区。")
         (handler-case
             (let* ((offset (base:buffer-character-offset buffer))
                    (mode (base:buffer-mode buffer))
@@ -157,9 +157,9 @@
                                            :package (base:buffer-package buffer))))
                   (eikonal.lisp-mode:refresh-buffer-package buffer)
                   (present-eval-result (subseq text start end) result)
-                  (mini:display-message "~a" (eval-result-summary result)))))
+                  (display-message "~a" (eval-result-summary result)))))
           (error (condition)
-            (mini:display-message "eval-defun：~a" condition))))))
+            (display-message "eval-defun：~a" condition))))))
 
 (eikonal.editor.base:define-user-command
     (eval-last-sexp :name "Evaluate last sexp"
@@ -172,7 +172,7 @@
   "Evaluate the top-level form ending at or around point (C-x C-e)."
   (let ((buffer (current-buffer)))
     (if (null buffer)
-        (mini:display-message "没有当前缓冲区。")
+        (display-message "没有当前缓冲区。")
         (handler-case
             (let* ((offset (base:buffer-character-offset buffer))
                    (mode (base:buffer-mode buffer))
@@ -188,9 +188,9 @@
                                              :package (base:buffer-package buffer))))
                     (eikonal.lisp-mode:refresh-buffer-package buffer)
                     (present-eval-result form result)
-                    (mini:display-message "~a" (eval-result-summary result))))))
+                    (display-message "~a" (eval-result-summary result))))))
           (error (condition)
-            (mini:display-message "eval-last-sexp：~a" condition))))))
+            (display-message "eval-last-sexp：~a" condition))))))
 
 (eikonal.editor.base:define-user-command
     (eval-expression :name "Evaluate expression"
@@ -209,9 +209,9 @@
                               "Eval: " :default "")
       (cond
         (cancelled-p
-         (mini:display-message "取消。"))
+         (display-message "取消。"))
         ((or (null line) (zerop (length (string-trim '(#\Space #\Tab) line))))
-         (mini:display-message "空表达式。"))
+         (display-message "空表达式。"))
         (t
          (let ((result (eval-string line
                                     :source :command
@@ -222,7 +222,7 @@
            (when buffer
              (eikonal.lisp-mode:refresh-buffer-package buffer))
            (present-eval-result line result)
-           (mini:display-message "~a" (eval-result-summary result))))))))
+           (display-message "~a" (eval-result-summary result))))))))
 
 
 (eikonal.editor.base:define-user-command
@@ -242,8 +242,8 @@
           (eikonal.clim:redisplay-frame-pane
            eikonal.clim:*application-frame*
            (editor-window eikonal.clim:*application-frame*) :force-p t)
-          (mini:display-message "已刷新 Lisp font-lock。"))
-        (mini:display-message "当前缓冲区不是 Lisp 模式。"))))
+          (display-message "已刷新 Lisp font-lock。"))
+        (display-message "当前缓冲区不是 Lisp 模式。"))))
 
 (bind-key 'global-table '((#\c :control) (#\m :control)) 'lisp-compile-defun)
 (bind-key 'global-table '((#\c :control) (#\k :control)) 'lisp-load-file)
@@ -280,5 +280,5 @@ symbol up at call time instead of making the editor depend on harness."
 The next `lisp-eval` / `eval-batch` / `lisp-compile` / `lisp-load-*` asks again.
 "
   (if (%revoke-live-write-grants)
-      (mini:display-message "已撤销 live 写授权；下一次 eval/compile/load 会重新询问。")
-      (mini:display-message "聊天后端未加载，没有可撤销的 live 写授权。")))
+      (display-message "已撤销 live 写授权；下一次 eval/compile/load 会重新询问。")
+      (display-message "聊天后端未加载，没有可撤销的 live 写授权。")))

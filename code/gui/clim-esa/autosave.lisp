@@ -243,7 +243,7 @@ AUTOSAVE-FORGET-SAVED-BUFFER 删。"
           (unless (gethash (namestring path) *autosave-reported-errors*)
             (setf (gethash (namestring path) *autosave-reported-errors*) t)
             (with-noted-errors ()
-              (mini:display-message "自动保存 ~a 失败：~a"
+              (display-message "自动保存 ~a 失败：~a"
                                     (namestring path) condition))
           nil))))))
 
@@ -277,7 +277,7 @@ AUTOSAVE-FORGET-SAVED-BUFFER 删。"
           (unless (gethash (namestring path) *autosave-reported-errors*)
             (setf (gethash (namestring path) *autosave-reported-errors*) t)
             (with-noted-errors ()
-              (mini:display-message "自动保存 ~a 失败：~a"
+              (display-message "自动保存 ~a 失败：~a"
                                     (namestring path) condition))
           nil))))))
 
@@ -362,7 +362,7 @@ AUTOSAVE-FORGET-SAVED-BUFFER 删。"
       (with-noted-errors ()
         (delete-file (getf entry :file)))
       (remhash (namestring original) *autosave-revisions*)
-      (mini:display-message "恢复为 ~a（原文件未动）" (namestring sidecar))
+      (display-message "恢复为 ~a（原文件未动）" (namestring sidecar))
       object)))
 
 (defun autosave-text-entry-buffer (entry frame)
@@ -401,7 +401,7 @@ AUTOSAVE-FORGET-SAVED-BUFFER 删。"
   (let* ((frame eikonal.clim:*application-frame*)
          (entries (autosave-entries)))
     (if (null entries)
-        (mini:display-message "没有可恢复的自动保存")
+        (display-message "没有可恢复的自动保存")
         (let ((recovered 0))
           (dolist (entry entries)
             (handler-case
@@ -410,9 +410,9 @@ AUTOSAVE-FORGET-SAVED-BUFFER 删。"
                     (progn (show-buffer (autosave-text-entry-buffer entry frame) frame)
                            (incf recovered)))
               (error (condition)
-                (mini:display-message "恢复 ~a 失败：~a"
+                (display-message "恢复 ~a 失败：~a"
                                       (getf entry :path) condition))))
-          (mini:display-message "恢复了 ~d/~d 个自动保存（[autosave]；页面在独立窗口）"
+          (display-message "恢复了 ~d/~d 个自动保存（[autosave]；页面在独立窗口）"
                                 recovered (length entries))))))
 
 ;;; ---------------------------------------------------------------------------
@@ -461,7 +461,7 @@ AUTOSAVE-FORGET-SAVED-BUFFER 删。"
     (let ((entries (with-noted-errors () (autosave-entries))))
       (when entries
         (with-noted-errors ()
-         (mini:display-message "~d 个自动保存；M-x recover-autosave 恢复"
+         (display-message "~d 个自动保存；M-x recover-autosave 恢复"
                                (length entries)))))
     (autosave-schedule frame)))
 

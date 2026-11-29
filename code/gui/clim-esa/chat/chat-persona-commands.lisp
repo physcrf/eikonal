@@ -20,7 +20,7 @@
          (session (and (typep frame 'eikonal) (frame-chat-session frame))))
     (cond
       ((null session)
-       (mini:display-message "还没有对话：C-M-O 先打开一个目录或文件"))
+       (display-message "还没有对话：C-M-O 先打开一个目录或文件"))
       (t
        (let* ((current (eikonal.chat:chat-session-persona session))
               (default (or (eikonal.chat:chat-persona-name current) "auto"))
@@ -34,11 +34,11 @@
            (let ((key (eikonal.chat:chat-persona-from-name answer)))
              (cond
                ((eq key :unknown)
-                (mini:display-message "没有这个身份：~a" answer))
+                (display-message "没有这个身份：~a" answer))
                (t
                 (setf (eikonal.chat:chat-session-persona session) key)
                 (eikonal.chat:chat-store-note-change session)
-                (mini:display-message "身份：~a（下一回合生效）"
+                (display-message "身份：~a（下一回合生效）"
                                       (if key
                                           (eikonal.chat:chat-persona-label key)
                                           "auto（按页面）")))))))))))

@@ -108,7 +108,7 @@
                               (when (and session
                                          (eikonal.chat:chat-interrupt-turn session))
                                 (refresh-chat-status frame)
-                                (mini:display-message
+                                (display-message
                                  "已请求打断这一回合，等它收尾")))
                             (return (values '() nil t)))))
                        ;; 老习惯的顺延：敲 1..n 直接把高亮挪到第 n 个（再多按一次回车）。
@@ -174,7 +174,7 @@ ASKING-SESSION 是**提问的会话**：frame 当前显示的可能是另一条�
                            frame pane pending index (length questions) question
                            :before-read (unless card-appended-p append-card))
                         (when cancelled-p
-                          (mini:display-message "取消这一问（模型会知道你没答）")
+                          (display-message "取消这一问（模型会知道你没答）")
                           (return-from answer-request-in-panel nil))
                         ;; `:CUSTOM` **只在真有自定义答案时才带上**：eikonal.harness 那边的输出 schema
                         ;; 说它是「可选的字符串」，而带成 NIL 就是 `"custom": null` —— 工具当场
@@ -247,7 +247,7 @@ the full hour before giving up."
                       frame (pending-question-request pending)
                       (pending-question-session pending)))
              (error (condition)
-               (mini:display-message "提问界面出错，按取消交回：~a" condition)
+               (display-message "提问界面出错，按取消交回：~a" condition)
                (setf (pending-question-answer pending) nil)))
         ;; 取消也算「答完了」：等着的那个线程看到 cancelled-p 就去拒绝那一问。
         (setf (pending-question-cancelled-p pending)

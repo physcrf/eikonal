@@ -105,11 +105,11 @@ RETURN-BUFFER-FROM-DOCUMENT-SURFACE）。"
 MODE 必须是 document-editable（txt/md 等）；返回 frame。已经开着同一个 BUFFER 就抬起来。
 "
   (unless buffer
-    (mini:display-message "当前没有缓冲区")
+    (display-message "当前没有缓冲区")
     (return-from open-buffer-in-document-surface nil))
   (let ((mode (base:buffer-mode buffer)))
     (unless (document-main-mode-p mode)
-      (mini:display-message "模式 ~a 不支持 document surface"
+      (display-message "模式 ~a 不支持 document surface"
                             (if mode (base:mode-name mode) "无"))
       (return-from open-buffer-in-document-surface nil))
     (multiple-value-bind (caret selection scroll)
@@ -145,7 +145,7 @@ MODE 必须是 document-editable（txt/md 等）；返回 frame。已经开着�
   "当前缓冲区切到 document surface 窗口（Phase F 的第一步）。"
   (let ((frame (open-buffer-in-document-surface (current-buffer))))
     (when frame
-      (mini:display-message "已在 document surface 中打开"))))
+      (display-message "已在 document surface 中打开"))))
 
 (define-user-command (open-buffer-document-surface :from com-open-buffer-document-surface
                       :name "Open buffer in document surface"
@@ -222,7 +222,7 @@ T8d：WINDOW 可能**已经**是 document surface（主编区从开窗起就是�
     (return-from install-main-document-surface window))
   (let ((scroller (eikonal.clim:sheet-parent window)))
     (unless scroller
-      (mini:display-message "这块窗格没有可替换的视图")
+      (display-message "这块窗格没有可替换的视图")
       (return-from install-main-document-surface nil))
     (let ((surface (let ((eikonal.clim:*application-frame* frame))
                      (eikonal.clim:make-pane
@@ -311,7 +311,7 @@ T8d 之后主窗格从开窗起就是 surface，所以多数情况下这里只�
         (setf (frame-main-surface-original-session frame) nil)
         (with-noted-errors () (document-surface-sync-command-table frame))
         (with-noted-errors () (eikonal.clim:redisplay-frame-pane frame pane :force-p t))
-        (mini:display-message "已切到 document surface")
+        (display-message "已切到 document surface")
         ;; 统一返回**窗格**（调用方/审计都按窗格用；session 走
         ;; DOCUMENT-SURFACE-SESSION 查）。
         (return-from open-main-document-surface pane))))
@@ -321,10 +321,10 @@ T8d 之后主窗格从开窗起就是 surface，所以多数情况下这里只�
          (buffer (and window (window-buffer window))))
     ;; T8d-3：主窗格从开窗起就是 surface；还走到这里只可能是「没有主窗格」。
     (unless (and window buffer)
-      (mini:display-message "当前窗格不是 document surface")
+      (display-message "当前窗格不是 document surface")
       (return-from open-main-document-surface nil))
     (unless (document-main-mode-p (base:buffer-mode buffer))
-      (mini:display-message "模式 ~a 不支持 document surface"
+      (display-message "模式 ~a 不支持 document surface"
                             (let ((mode (base:buffer-mode buffer)))
                               (if mode (base:mode-name mode) "无")))
       (return-from open-main-document-surface nil))
@@ -335,7 +335,7 @@ T8d 之后主窗格从开窗起就是 surface，所以多数情况下这里只�
         (apply-view-state-to-session session caret selection scroll)
         (let ((surface (install-main-document-surface frame window session)))
           (when surface
-            (mini:display-message
+            (display-message
              "已切到 document surface；C-c C-r 回 line view（Esc 开/收聊天面板）"))
           surface)))))
 
@@ -362,7 +362,7 @@ T8d 之后主窗格从开窗起就是 surface，所以多数情况下这里只�
               (when (typep (editor-window frame) 'document-surface-pane)
                 (document-surface-set-session (editor-window frame) existing))
               (with-noted-errors () (document-surface-refresh pane))
-              (mini:display-message "~a 已经打开；切回原页面，没有重读。"
+              (display-message "~a 已经打开；切回原页面，没有重读。"
                                     (file-namestring path))
               (return-from open-tree-main-surface existing)))
           (let* ((document (handler-case
@@ -372,14 +372,14 @@ T8d 之后主窗格从开窗起就是 surface，所以多数情况下这里只�
                                    (return-from open-tree-main-surface
                                      (open-raw-source path))))
                              (base:document-too-large (condition)
-                               (mini:display-message "~a；以只读源码分页打开（M-x source-pager-next-page）。" condition)
+                               (display-message "~a；以只读源码分页打开（M-x source-pager-next-page）。" condition)
                                (return-from open-tree-main-surface
                                  (open-raw-source
                                   path
                                   :max-characters 16384
                                   :note "超过可解析上限，只读分页")))
                              (base:document-too-complex (condition)
-                               (mini:display-message "~a；以只读源码分页打开。" condition)
+                               (display-message "~a；以只读源码分页打开。" condition)
                                (return-from open-tree-main-surface
                                  (open-raw-source
                                   path
@@ -401,7 +401,7 @@ T8d 之后主窗格从开窗起就是 surface，所以多数情况下这里只�
                            :tree-document document)))
             (if surface
                 (progn
-                  (mini:display-message
+                  (display-message
                    "打开 ~a：document surface；C-c C-r 回 line view（Esc 开/收聊天面板）"
                    (file-namestring path))
                   (base:make-object path :kind :file))
@@ -431,10 +431,10 @@ T8b-2a：不再创建 text-pane、不再复制源码镜像缓冲区 —— line 
          (session (and pane (document-surface-session pane)))
          (document (and session (base:session-document session))))
     (unless (and pane document)
-      (mini:display-message "当前窗格不是 document surface")
+      (display-message "当前窗格不是 document surface")
       (return-from return-main-document-surface nil))
     (when (frame-main-surface-line-view-p frame)
-      (mini:display-message "已经在 line view")
+      (display-message "已经在 line view")
       (return-from return-main-document-surface
         (frame-main-surface-fallback-buffer frame)))
     (remove-main-surface-extras frame)
@@ -459,7 +459,7 @@ T8b-2a：不再创建 text-pane、不再复制源码镜像缓冲区 —— line 
       (unless keep-auto
         (setf (frame-main-surface-auto-p frame) nil))
       (with-noted-errors () (eikonal.clim:redisplay-frame-pane frame pane :force-p t))
-      (mini:display-message "已回到 line view（Esc / C-x C-v 切回 surface）")
+      (display-message "已回到 line view（Esc / C-x C-v 切回 surface）")
       (or (frame-main-surface-fallback-buffer frame) document))))
 (define-internal-command (com-toggle-main-document-surface
                           :name "Toggle main document surface"

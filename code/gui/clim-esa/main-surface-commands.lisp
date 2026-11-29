@@ -15,15 +15,15 @@
          (fragment (and session (yank-source-fragment))))
     (cond
       ((null session)
-       (mini:display-message "当前没有 document surface"))
+       (display-message "当前没有 document surface"))
       ((null fragment)
-       (mini:display-message "kill ring 是空的"))
+       (display-message "kill ring 是空的"))
       (t
        (yank-fragment-into-session
         session fragment :position (document-surface-caret pane))
        (document-surface-ensure-caret-visible pane)
        (document-surface-refresh (eikonal.clim:pane-frame pane))
-       (mini:display-message "已粘贴 ~d 个字符"
+       (display-message "已粘贴 ~d 个字符"
                              (length (doc:document-fragment-plain-text
                                       fragment)))))))
 
@@ -83,11 +83,11 @@ line view 之外的只读视图（只读缓冲区）没有可回的 session，�
   (let ((frame eikonal.clim:*application-frame*))
     (cond
       ((not (typep frame 'eikonal))
-       (mini:display-message "只读 surface：Esc 不退出编辑器"))
+       (display-message "只读 surface：Esc 不退出编辑器"))
       ((frame-main-surface-line-view-p frame)
        (open-main-document-surface frame))
       (t
-       (mini:display-message "只读视图：Esc 不退出编辑器（C-x C-v 回到可编辑 surface）")))))
+       (display-message "只读视图：Esc 不退出编辑器（C-x C-v 回到可编辑 surface）")))))
 
 (define-user-command (main-line-view-resume-editing
                       :from com-main-line-view-resume-editing

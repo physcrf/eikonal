@@ -33,7 +33,7 @@
 (defun help-out-missing-note (name kind)
   "找不到时给一句迷你缓冲提示，而不是把帮助缓冲区切成空白。"
   (eikonal.clim:beep)
-  (mini:display-message "没有找到这个~a：~a" kind name)
+  (display-message "没有找到这个~a：~a" kind name)
   nil)
 
 (define-internal-command (com-describe-variable :name "Describe variable"
@@ -87,14 +87,14 @@
             (binding
              (let ((command (help-binding-command binding)))
                (if command
-                   (mini:display-message
+                   (display-message
                     "~a 绑定到 ~a"
                     (help-sequence-string sequence)
                     (help-command-user-name command))
-                   (mini:display-message "~a 绑定到一个非命令项。"
+                   (display-message "~a 绑定到一个非命令项。"
                                          (help-sequence-string sequence)))))
             (t
-             (mini:display-message "~a 没有绑定。"
+             (display-message "~a 没有绑定。"
                                    (help-sequence-string sequence)))))))
 
 (define-internal-command (com-where-is :name "Where is command"
@@ -152,7 +152,7 @@
           (help-show-topic (list :bindings table
                                  (and buffer (with-noted-errors ()
                                                (eikonal.esclados.utils:name buffer)))))
-          (mini:display-message "没有当前缓冲区。")))))
+          (display-message "没有当前缓冲区。")))))
 
 (define-internal-command (com-view-lossage :name "View lossage"
                  :command-table global-table) ()

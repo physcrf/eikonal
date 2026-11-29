@@ -26,7 +26,7 @@ T8d-2：新块**直接**造 surface（不再先造 text-pane + fundamental 视�
   (let* ((old-session (document-surface-session window))
          (document (and old-session (base:session-document old-session))))
     (unless (and document (base:document-saveable-p document))
-      (mini:display-message "这块 surface 没有可复制的 document")
+      (display-message "这块 surface 没有可复制的 document")
       (return-from split-surface-window nil))
     (let* ((rack (frame-split-rack frame))
            (vertical (eq direction :vertical))
@@ -74,7 +74,7 @@ T8d-2：新块**直接**造 surface（不再先造 text-pane + fundamental 视�
     (if target
         (split-surface-window frame target direction)
         (progn
-          (mini:display-message "这块窗格不能分窗（只支持 document surface）")
+          (display-message "这块窗格不能分窗（只支持 document surface）")
           nil))))
 
 (defun window-group-of (frame window)
@@ -120,7 +120,7 @@ T8d-2：新块**直接**造 surface（不再先造 text-pane + fundamental 视�
                (layout-after-change frame)
                (eikonal.clim:redisplay-frame-panes frame :force-p t))))
           (t
-           (mini:display-message "主 surface 窗格请先回 line view（C-c C-r）")))
+           (display-message "主 surface 窗格请先回 line view（C-c C-r）")))
         (return-from delete-window-in-frame window))
       (let* ((group (window-group-of frame window))
              (parent (eikonal.clim:sheet-parent group)))

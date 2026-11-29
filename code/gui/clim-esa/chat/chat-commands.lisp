@@ -55,7 +55,7 @@
             (with-noted-errors () (document-surface-refresh pane))
             (setf cleared t)))
         (when cleared
-          (mini:display-message "已取消选区。")))
+          (display-message "已取消选区。")))
       ;; 缓冲区自己的 mark（C-SPC / shift-select 在 buffer 后端上的那一份）也停用。
       (let ((buffer (with-noted-errors () (current-buffer))))
         (when buffer
@@ -219,7 +219,7 @@ C-c C-w 因此复制整条消息，而不是光标所在的那一个 run。"
     (if (and (typep frame 'eikonal)
              (chat-transcript-buffer-shown-p frame))
         (chat-layout-intent frame :to-transcript)
-        (mini:display-message "还没有对话面板"))))
+        (display-message "还没有对话面板"))))
 
 (set-key 'chat-focus-transcript 'global-table '((#\c :control) (#\p :control)))
 

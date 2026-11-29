@@ -69,11 +69,11 @@
   "在 FRAME 的会话上执行一条目标 COMMAND，结果写进对话区。"
   (multiple-value-bind (backend session) (chat-goal-context frame)
     (if (null backend)
-        (progn (mini:display-message "没有可用的会话") nil)
+        (progn (display-message "没有可用的会话") nil)
         (multiple-value-bind (text error-p)
             (eikonal.chat:chat-backend-goal-command backend session command)
           (chat-goal-report frame text error-p)
-          (mini:display-message "~a" (chat-goal-first-line text))
+          (display-message "~a" (chat-goal-first-line text))
           (not error-p)))))
 
 (defun chat-goal-edit (frame)
@@ -95,11 +95,11 @@ CHAT-GOAL-BEGIN-EDIT / CHAT-GOAL-INPUT-SEND）。已有目标会预填正文。"
   "把计划模式设成 ACTIVE（真/假），结果写进对话区。"
   (multiple-value-bind (backend session) (chat-goal-context frame)
     (if (null backend)
-        (progn (mini:display-message "没有可用的会话") nil)
+        (progn (display-message "没有可用的会话") nil)
         (multiple-value-bind (text error-p)
             (eikonal.chat:chat-backend-set-plan-mode backend session active)
           (chat-goal-report frame text error-p)
-          (mini:display-message "~a" text)
+          (display-message "~a" text)
           (not error-p)))))
 
 (defun chat-goal-toggle-plan (frame)
@@ -126,7 +126,7 @@ CHAT-GOAL-BEGIN-EDIT / CHAT-GOAL-INPUT-SEND）。已有目标会预填正文。"
                                       (getf todo :content)))
                      (format out "当前没有待办。~%")))))
     (chat-goal-report frame text nil)
-    (mini:display-message "~a" (string-trim '(#\Newline) text))
+    (display-message "~a" (string-trim '(#\Newline) text))
     t))
 
 ;;; ---------------------------------------------------------------------------

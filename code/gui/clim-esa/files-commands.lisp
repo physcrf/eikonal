@@ -15,7 +15,7 @@
          (path (read-path-argument frame "Path: ")))
     (if path
         (open-path (namestring path))
-        (mini:display-message "没有输入路径，取消"))))
+        (display-message "没有输入路径，取消"))))
 
 (eikonal.editor.base:define-user-command (open-object :from com-open-object
                                                       :name "Open object"
@@ -28,7 +28,7 @@
          (path (read-path-argument frame "Find file: ")))
     (if path
         (open-path (namestring path))
-        (mini:display-message "没有输入路径，取消"))))
+        (display-message "没有输入路径，取消"))))
 
 (eikonal.editor.base:define-user-command (find-file :from com-find-file :name "Find file"
                                                        :command-table global-table) ()
@@ -43,7 +43,7 @@
 存不成的错误在这里接住：从命令里逃出去的错误会把窗口冻住（见 OPEN-PATH 里那段）。"
   (handler-case (save-buffer-file buffer)
     (error (condition)
-      (mini:display-message "存不了：~a" condition))))
+      (display-message "存不了：~a" condition))))
 
 (register-internal-command 'com-save-buffer)
 
@@ -66,7 +66,7 @@
   "问一个路径把当前缓冲区存过去（另存为，C-x C-w）。"
   (handler-case (save-buffer-as buffer)
     (error (condition)
-      (mini:display-message "存不了：~a" condition))))
+      (display-message "存不了：~a" condition))))
 
 (register-internal-command 'com-write-file)
 
@@ -112,9 +112,9 @@
     (if buffer
         (progn
           (refresh-buffer-read-only buffer)
-          (mini:display-message "只读：~:[否~;是~]"
+          (display-message "只读：~:[否~;是~]"
                                 (base:buffer-read-only-p buffer)))
-        (mini:display-message "没有当前缓冲区。"))))
+        (display-message "没有当前缓冲区。"))))
 
 (define-user-command (refresh-read-only :from com-refresh-read-only
                       :name "Re-check read-only from the file's permissions"

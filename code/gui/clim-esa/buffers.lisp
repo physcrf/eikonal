@@ -65,13 +65,13 @@ Escape = 取消；名字不认识就开一块同名的（见 SWITCH-TO-BUFFER-BY
                               :default (and default (eikonal.esclados.utils:name default))
                               :completions (buffer-names frame))
       (if cancelled-p
-          (mini:display-message "取消。")
+          (display-message "取消。")
           (let* ((line (string-trim '(#\Space #\Tab) (or line "")))
                  (name (if (plusp (length line)) line (and default (eikonal.esclados.utils:name default)))))
             (if (null name)
-                (mini:display-message "只有一块标签，没有别的可切。")
+                (display-message "只有一块标签，没有别的可切。")
                 (let ((target (switch-to-buffer-by-name frame name)))
-                  (mini:display-message "~a" (eikonal.esclados.utils:name target)))))))))
+                  (display-message "~a" (eikonal.esclados.utils:name target)))))))))
 
 ;;; C-x b 是 Emacs 的老位置（C-x 一族在 FILES.LISP / WINDOWS.LISP 里各占一条）。
 (set-key 'com-switch-to-buffer-by-name 'global-table '((#\x :control) (#\b)))

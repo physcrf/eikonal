@@ -104,7 +104,7 @@ a selection underneath the pending accept."
         (cond
           ((or (null document) (null layout))
            (eikonal.clim:beep)
-           (mini:display-message "这一块还没有文档，没法取对象。"))
+           (display-message "这一块还没有文档，没法取对象。"))
           (t
            ;; Pane Y -> layout Y: pane-y = line-y + (INSET - SCROLL), so
            ;; layout-y = pane-y - INSET + SCROLL.  Writing (INSET + SCROLL) here
@@ -119,7 +119,7 @@ a selection underneath the pending accept."
                        (setf (presentation-accept-state-result state) handle)
                        (progn
                          (eikonal.clim:beep)
-                         (mini:display-message "这里不是 ~a。"
+                         (display-message "这里不是 ~a。"
                                                (presentation-kind-label kind)))))
                  (multiple-value-bind (path offset)
                      (eikonal.typesetting:layout-path-at layout layout-x content-y)
@@ -132,11 +132,11 @@ a selection underneath the pending accept."
                         (setf (presentation-accept-state-result state) handle))
                        (path
                         (eikonal.clim:beep)
-                        (mini:display-message "这里不是 ~a。"
+                        (display-message "这里不是 ~a。"
                                               (presentation-kind-label kind)))
                        (t
                         (eikonal.clim:beep)
-                        (mini:display-message "请点一个 ~a。"
+                        (display-message "请点一个 ~a。"
                                               (presentation-kind-label kind)))))))))))
       t)))
 
@@ -183,7 +183,7 @@ CLIM's default hover highlight is suppressed for node types (see GUI-COMMANDS)."
     (eikonal.clim:window-clear stream)
     (format stream "~a" line)
     (finish-output stream)
-    (with-noted-errors () (mini:show-minibuffer-prompt line :pane stream))))
+    (with-noted-errors () (show-minibuffer-prompt line :pane stream))))
 
 (defun %parse-internal-path-string (text)
   "把 "0.0" / "0/0" 读成公式内部路径列表；空串 NIL。"
@@ -354,7 +354,7 @@ ends so the candidate highlight is painted and then removed."
                             (setf (presentation-accept-state-result state) handle)
                             (progn
                               (eikonal.clim:beep)
-                              (mini:display-message "~a" message)
+                              (display-message "~a" message)
                               (%accept-redraw-prompt state)))))
                      ((or (and (characterp gesture)
                                (char= gesture #\Tab))
@@ -384,7 +384,7 @@ ends so the candidate highlight is painted and then removed."
                       (eikonal.clim:beep)))))))
            (values nil t))
       (setf *presentation-accept-state* nil)
-      (with-noted-errors () (mini:clear-minibuffer-prompt))
+      (with-noted-errors () (clear-minibuffer-prompt))
       (with-noted-errors () (document-surface-refresh pane)))))
 
 ;;; ---------------------------------------------------------------------------

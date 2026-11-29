@@ -87,7 +87,7 @@
                  (document-surface-set-selection pane original-selection)
                  (document-surface-refresh pane))
                (refresh (&optional done)
-                 (mini:display-message
+                 (display-message
                   "I-search~:[ forward~; backward~]: ~a~:[~; (done)~]~@[ [no match]~]"
                   (eq direction :backward) query done
                   (and (plusp (length query)) (null last-match))))
@@ -106,7 +106,7 @@
                  (document-surface-set-caret pane original-caret)
                  (document-surface-set-selection pane original-selection)
                  (document-surface-refresh pane)
-                 (mini:display-message "Quit")))
+                 (display-message "Quit")))
         (refresh)
         (let ((finished nil))
           (unwind-protect
@@ -118,7 +118,7 @@
                       ((or (isearch-gesture-char-p raw #\Return)
                            (isearch-gesture-char-p raw #\Newline)
                            (eq (gesture-char-or-key-name raw) :return))
-                       (mini:display-message "")
+                       (display-message "")
                        (return t))
                       ((or (isearch-gesture-char-p raw #\Escape)
                            (eq (gesture-char-or-key-name raw) :escape))
@@ -247,8 +247,8 @@ surface 上是字符级位置：消息起点由节点下标换算成整篇纯文
                  (document-surface-set-selection pane original-selection)
                  (when (eikonal.clim:sheet-grafted-p pane)
                    (eikonal.clim:redisplay-frame-pane frame pane :force-p t))
-                 (mini:display-message "Quit")))
-        (mini:display-message "I-search~:[ forward~; backward~]: "
+                 (display-message "Quit")))
+        (display-message "I-search~:[ forward~; backward~]: "
                               (eq direction :backward))
         (handler-case
             (loop
@@ -259,7 +259,7 @@ surface 上是字符级位置：消息起点由节点下标换算成整篇纯文
                        (eq (gesture-char-or-key-name raw) :return))
                    (when current-index
                      (chat-transcript-buffer-focus frame))
-                   (mini:display-message "")
+                   (display-message "")
                    (return t))
                   ((or (isearch-gesture-char-p raw #\Escape)
                        (eq (gesture-char-or-key-name raw) :escape))
@@ -280,7 +280,7 @@ surface 上是字符级位置：消息起点由节点下标换算成整篇纯文
                                                             direction))
                        (when current-index
                          (isearch-history-document-show frame pane current-index query))))
-                   (mini:display-message "I-search~:[ forward~; backward~]: ~a"
+                   (display-message "I-search~:[ forward~; backward~]: ~a"
                                         (eq direction :backward) query))
                   ((or (isearch-gesture-char-p raw #\Backspace)
                        (isearch-gesture-char-p raw #\Rubout)
@@ -295,7 +295,7 @@ surface 上是字符级位置：消息起点由节点下标换算成整篇纯文
                              (isearch-history-document-show frame pane index query)))
                          (progn
                            (setf current-index nil)
-                           (mini:display-message
+                           (display-message
                             "I-search~:[ forward~; backward~]: "
                             (eq direction :backward))))))
                   ((isearch-printable-p raw)
@@ -306,7 +306,7 @@ surface 上是字符级位置：消息起点由节点下标换算成整篇纯文
                                                        direction))
                    (when current-index
                      (isearch-history-document-show frame pane current-index query))
-                   (mini:display-message
+                   (display-message
                     "I-search~:[ forward~; backward~]: ~a~@[ [no match]~]"
                     (eq direction :backward) query (null current-index)))
                   (t

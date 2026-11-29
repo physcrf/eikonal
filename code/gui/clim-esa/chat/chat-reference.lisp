@@ -181,15 +181,15 @@ PAGE 是 EDITOR-PAGE-DESCRIPTION 的 plist（名字/路径/kind）。返回一�
     (cond
       ((not (typep frame 'eikonal)) nil)
       ((null buffer)
-       (mini:display-message "聊天输入框还没准备好"))
+       (display-message "聊天输入框还没准备好"))
       ((null reference)
-       (mini:display-message "编辑区没有可引用的光标位置"))
+       (display-message "编辑区没有可引用的光标位置"))
       (t
        (when (chat-goal-input-mode-p frame)
          (chat-goal-input-cancel frame :focus nil))
        (chat-input-append-text buffer reference frame)
        (chat-input-start-typing frame)
-       (mini:display-message "已引用编辑区光标位置")))))
+       (display-message "已引用编辑区光标位置")))))
 
 (set-key 'chat-reference-point 'global-table
              '((#\. :control)))

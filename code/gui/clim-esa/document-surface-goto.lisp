@@ -46,14 +46,14 @@
              (line (and input (parse-integer input :junk-allowed t))))
         (cond
           ((or (null line) (< line 1) (> line lines))
-           (mini:display-message "行号要在 1–~d 之间。" lines))
+           (display-message "行号要在 1–~d 之间。" lines))
           (t
            (%goto-document-position
             (document-surface-current-pane)
             (%goto-document-line-position document (min line lines)))
-           (mini:display-message "第 ~d 行" line))))
+           (display-message "第 ~d 行" line))))
     (error (condition)
-      (mini:display-message "跳行失败：~a" condition))))
+      (display-message "跳行失败：~a" condition))))
 
 (define-user-command (goto-document-percent
                       :name "Go to percent"
@@ -71,14 +71,14 @@
              (percent (and input (parse-integer input :junk-allowed t))))
         (cond
           ((or (null percent) (< percent 0) (> percent 100))
-           (mini:display-message "百分比要在 0–100 之间。"))
+           (display-message "百分比要在 0–100 之间。"))
           (t
            (let ((offset (round (* total (/ percent 100.0)))))
              (%goto-document-position
               (document-surface-current-pane)
               (document-surface-position-from-flat document offset))
-             (mini:display-message "~d%%（字符 ~d/~d）" percent offset total)))))
+             (display-message "~d%%（字符 ~d/~d）" percent offset total)))))
     (error (condition)
-      (mini:display-message "跳百分比失败：~a" condition))))
+      (display-message "跳百分比失败：~a" condition))))
 
 (set-key 'goto-document-line 'global-table '((#\g :meta)))

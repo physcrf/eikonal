@@ -98,7 +98,7 @@ QUERY 同时按显示名和 Emacs 函数名做前缀匹配；结果按共享历�
   ;; 提示记成**常驻**（`SHOW-MINIBUFFER-PROMPT`）：不记的话别的窗格一重画，
   ;; `DISPLAY-MINIBUFFER` 只按 `MESSAGE-STRING` 重画，提示就被抹掉
   ;; （用户 2026-11-03 报「M-x 点开就被刷走」）。
-  (with-noted-errors () (mini:show-minibuffer-prompt (format nil "~a~a" prompt text) :pane pane))
+  (with-noted-errors () (show-minibuffer-prompt (format nil "~a~a" prompt text) :pane pane))
   (eikonal.clim:window-clear pane)
   (format pane "~a~a" prompt text)
   (let ((first (first candidates)))
@@ -145,7 +145,7 @@ QUERY 同时按显示名和 Emacs 函数名做前缀匹配；结果按共享历�
                      (extended-command-complete (text) strings)
                    (cond (changed-p (replace-text completed))
                          (t (eikonal.clim:beep)
-                            (mini:display-message
+                            (display-message
                              "补全候选：~{~a~^  ~}~:[~;  …~]"
                              (subseq strings 0 (min 8 (length strings)))
                              (> (length strings) 8))))
@@ -178,7 +178,7 @@ QUERY 同时按显示名和 Emacs 函数名做前缀匹配；结果按共享历�
                    (accept choice)
                    (progn
                      (eikonal.clim:beep)
-                     (mini:display-message "没有这条命令：~a" typed)
+                     (display-message "没有这条命令：~a" typed)
                      (redraw)))))
             ((or (and (characterp gesture)
                       (or (char= gesture #\Backspace)
@@ -429,7 +429,7 @@ BLOCK / TABLE-CELL / DOCUMENT-NODE / TEXT-RUN / INLINE-OBJECT 这类节点参数
                            args)
                    (error (condition)
                      (eikonal.clim:beep)
-                     (mini:display-message "~a" condition)
+                     (display-message "~a" condition)
                      (return-from read-command-arguments (values nil t))))))
               (cancelled-p
                (return-from read-command-arguments (values nil t)))
@@ -481,7 +481,7 @@ BLOCK / TABLE-CELL / DOCUMENT-NODE / TEXT-RUN / INLINE-OBJECT 这类节点参数
                  (with-noted-errors () (hide-extended-command-overlay frame))
                  (with-noted-errors () (close-overlay frame :extended-command))))
            (if (null command)
-               (mini:display-message "取消。")
+               (display-message "取消。")
                (let ((name (or name (command-name command))))
                  ;; 先记历史再读参数：命令被选中就算一次使用（参数取消也保留，和 Emacs 的
                  ;; M-x 历史一致），下次排序/回落能把它排到前面。
@@ -489,14 +489,14 @@ BLOCK / TABLE-CELL / DOCUMENT-NODE / TEXT-RUN / INLINE-OBJECT 这类节点参数
                  (multiple-value-bind (arguments arguments-cancelled-p)
                      (read-command-arguments pane command)
                    (if arguments-cancelled-p
-                       (mini:display-message "取消。")
+                       (display-message "取消。")
                        (progn
                          (eikonal.clim:execute-frame-command
                           frame (cons command arguments))
-                         (mini:display-message "~a" name))))))
+                         (display-message "~a" name))))))
            (setf finished-p t))
       (unless finished-p
-        (mini:clear-minibuffer-prompt)))))
+        (clear-minibuffer-prompt)))))
 
 ;;; M-x 绑在**本树的** global-table（`base/global-command-table.lisp`，它继承
 ;;; `eikonal.esclados.standard-key-bindings:global-table`）。子表自己的按键先查，所以这条盖掉 ESA 那条走 ACCEPT 的

@@ -149,13 +149,13 @@ the first screen of a long transcript.
   (let* ((buffer (current-buffer))
          (interval (and buffer (chat-transcript-message-at-point buffer))))
     (if (null interval)
-        (mini:display-message "光标处没有消息区间。")
+        (display-message "光标处没有消息区间。")
         (let* ((message (getf interval :message))
                (text (eikonal.chat:chat-message-text message))
                (preview (if (> (length text) 80)
                             (concatenate 'string (subseq text 0 80) "…")
                             text)))
-          (mini:display-message "~(~a~)/~(~a~) · ~d 字~@[ · ~a~]：~a"
+          (display-message "~(~a~)/~(~a~) · ~d 字~@[ · ~a~]：~a"
                                 (eikonal.chat:chat-message-role message)
                                 (eikonal.chat:chat-message-kind message)
                                 (length text)

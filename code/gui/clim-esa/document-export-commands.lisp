@@ -141,6 +141,6 @@ PATHNAME 给定时用它（并确保父目录存在）；否则用 `%PANE-EXPORT
                       nil)))
             (multiple-value-bind (written width height)
                 (export-pane-svg-file :pathname pathname)
-              (mini:display-message "SVG: ~a（~dx~d）" written width height)))))
+              (display-message "SVG: ~a（~dx~d）" written width height)))))
     (error (condition)
-      (mini:display-message "导出窗格 SVG 失败：~a" condition))))
+      (display-message "导出窗格 SVG 失败：~a" condition))))

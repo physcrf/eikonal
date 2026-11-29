@@ -76,6 +76,11 @@
   (:import-from #:eikonal.esclados.command-table-manipulation
                 #:set-key)
 
+  (:import-from #:eikonal.esclados.minibuffer
+                #:clear-minibuffer-prompt
+                #:display-message
+                #:show-minibuffer-prompt)
+
   (:import-from #:eikonal.base
                 #:buffer-filepath
                 #:buffer-file-write-time
@@ -90,7 +95,6 @@
    (#:edit               #:eikonal.text.editing)
    ;; Command processing: `COMMAND-FOR-UNBOUND-GESTURES` lives here - the hook for
    ;; gestures no command table claims (see the input-line section of CHAT.LISP).
-   (#:mini               #:eikonal.esclados.minibuffer)
 
    ;; Only language-neutral systems are named here.  The core must not depend
    ;; on any language extension: language support is an extension that is

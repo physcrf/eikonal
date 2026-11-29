@@ -49,13 +49,13 @@
                    (with-noted-errors () (eikonal.clim:frame-standard-input frame))))
          (sequence '()))
     (loop
-      (mini:display-message "~a~:[~;（C-g 取消）~]~a"
+      (display-message "~a~:[~;（C-g 取消）~]~a"
                             prompt t
                             (help-sequence-string (reverse sequence)))
       (let ((gesture (eikonal.clim:read-gesture :stream pane)))
         (cond
           ((help-abort-gesture-p gesture)
-           (mini:display-message "取消。")
+           (display-message "取消。")
            (return (values nil nil table)))
           ((not (help-keyboard-gesture-p gesture))
            nil)
@@ -72,12 +72,12 @@
                                            (help-binding-sequence binding)))
                                         bindings))))
                (cond (exact
-                      (mini:display-message "")
+                      (display-message "")
                       (return (values read-so-far exact table)))
                      (prefixp
                       nil)
                      (t
-                      (mini:display-message "~a 没有绑定。"
+                      (display-message "~a 没有绑定。"
                                             (help-sequence-string read-so-far))
                       (return (values read-so-far nil table))))))))))))
 

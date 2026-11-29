@@ -135,7 +135,7 @@ document delete removes the whole item (user 2026-11-24)."
       (let ((link (link-value-at-position document caret)))
         (if link
             (progn (open-link link) t)
-            (progn (mini:display-message "光标处没有链接。") nil))))))
+            (progn (display-message "光标处没有链接。") nil))))))
 
 (define-internal-command (com-document-surface-open-link
                           :name "Open link at point"

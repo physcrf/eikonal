@@ -137,7 +137,7 @@
            (query "")
            (last-match nil))
       (flet ((refresh (&optional (done nil))
-               (mini:display-message
+               (display-message
                 "I-search~:[ forward~; backward~]: ~a~:[~; (done)~]~@[ [no match]~]"
                 (eq direction :backward)
                 query done (and (plusp (length query)) (null last-match))))
@@ -161,7 +161,7 @@
                (isearch-clear-highlight buffer)
                (edit:move-cursor-to-line point original-line original-column)
                (eikonal.clim:redisplay-frame-panes frame :force-p t)
-               (mini:display-message "Quit")))
+               (display-message "Quit")))
         (refresh)
         (handler-case
             (loop
@@ -176,7 +176,7 @@
                        (edit:move-cursor-to-line point line column)))
                    (isearch-clear-highlight buffer)
                    (eikonal.clim:redisplay-frame-panes frame :force-p t)
-                   (mini:display-message "")
+                   (display-message "")
                    (return t))
                   ((or (isearch-gesture-char-p raw #\Escape)
                        (eq (gesture-char-or-key-name raw) :escape))

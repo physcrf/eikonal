@@ -56,9 +56,9 @@
   (handler-case
       (progn
         (show-theme-list-window)
-        (mini:display-message "主题列表窗口已打开"))
+        (display-message "主题列表窗口已打开"))
     (error (condition)
-      (mini:display-message "列主题失败：~a" condition))))
+      (display-message "列主题失败：~a" condition))))
 
 (define-internal-command (com-load-theme :name "Load theme" :command-table global-table) ()
   "按名字加载并启用一个主题（之后所有窗格的 face 立即重算）。"
@@ -69,9 +69,9 @@
                                          :completions (theme-names))))
         (when (and name (plusp (length name)))
           (eikonal.theme:load-theme name)
-          (mini:display-message "已启用主题 ~a" name)))
+          (display-message "已启用主题 ~a" name)))
     (error (condition)
-      (mini:display-message "加载主题失败：~a" condition))))
+      (display-message "加载主题失败：~a" condition))))
 
 (define-internal-command (com-disable-theme :name "Disable theme" :command-table global-table) ()
   "停用一个已启用的主题；后面的主题与默认 face 自动回落。"
@@ -83,10 +83,10 @@
                                          :completions enabled)))
         (when (and name (plusp (length name)))
           (if (eikonal.theme:disable-theme name)
-              (mini:display-message "已停用主题 ~a" name)
-              (mini:display-message "主题 ~a 当前没有启用" name))))
+              (display-message "已停用主题 ~a" name)
+              (display-message "主题 ~a 当前没有启用" name))))
     (error (condition)
-      (mini:display-message "停用主题失败：~a" condition))))
+      (display-message "停用主题失败：~a" condition))))
 
 (define-internal-command (com-describe-theme :name "Describe theme" :command-table global-table) ()
   "显示一个主题的状态、文件、face/变量数量与说明。"
@@ -108,7 +108,7 @@
                            :nodes (nreverse nodes))))
              :title (format nil "*Theme ~a*" name)))))
     (error (condition)
-      (mini:display-message "描述主题失败：~a" condition))))
+      (display-message "描述主题失败：~a" condition))))
 
 
 ;;; 用户入口：旧 COM-* 只做实现，M-x 里只出现无前缀名字。

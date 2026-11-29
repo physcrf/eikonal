@@ -43,7 +43,7 @@ it: `eikonal.math` uses this to leave a focused formula first (MI1).")
 这样 Esc 永远只处理「最上面那一层」，不会从输入框一步退到 frame-exit。"
   (cond
     ((null frame)
-     (mini:display-message "Esc：没有活动窗口")
+     (display-message "Esc：没有活动窗口")
      nil)
     ;; 独立 document 窗口（不是主 frame）：Esc 仍是关窗。
     ((and (not (typep frame 'eikonal))
@@ -51,7 +51,7 @@ it: `eikonal.math` uses this to leave a focused formula first (MI1).")
      (com-document-surface-quit)
      'com-document-surface-quit)
     ((not (typep frame 'eikonal))
-     (mini:display-message "Esc：这个窗口没有可处理的焦点")
+     (display-message "Esc：这个窗口没有可处理的焦点")
      nil)
     ;; 一个 owner 决定这一下 Esc 归谁；模态层优先，其次聊天焦点，最后编辑区。
     (t
@@ -113,7 +113,7 @@ it: `eikonal.math` uses this to leave a focused formula first (MI1).")
                                          (editor-page-description frame))))
                             (path (getf page :path)))
                        (when path
-                         (mini:display-message
+                         (display-message
                           "当前文件：~a（对话 ~a）"
                           (file-namestring (pathname path))
                           (namestring (frame-chat-anchor frame))))))

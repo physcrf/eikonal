@@ -426,12 +426,12 @@ FRAME 自己跑在自己的进程里（和主窗口一样），所以源缓冲�
   (handler-case
       (let ((buffer (current-buffer)))
         (if (null buffer)
-            (mini:display-message "当前没有缓冲区")
+            (display-message "当前没有缓冲区")
             (progn
               (open-document-window buffer)
-              (mini:display-message "Document 窗口已打开：~a" (eikonal.esclados.utils:name buffer)))))
+              (display-message "Document 窗口已打开：~a" (eikonal.esclados.utils:name buffer)))))
     (error (condition)
-      (mini:display-message "打开 document 窗口失败：~a" condition))))
+      (display-message "打开 document 窗口失败：~a" condition))))
 
 (define-user-command (show-document-window :from com-show-document-window :name "Show document window"
                                            :command-table global-table) ()

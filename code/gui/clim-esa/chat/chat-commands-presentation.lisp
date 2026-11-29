@@ -25,13 +25,13 @@
 跑时不开，提示等它答完。"
   (let ((frame eikonal.clim:*application-frame*))
     (if (not (typep frame 'eikonal))
-        (mini:display-message "没有可用的窗口，开不了新对话")
+        (display-message "没有可用的窗口，开不了新对话")
         (let ((session (eikonal.chat:new-chat-session (frame-chat-anchor frame))))
           (if (null session)
-              (mini:display-message "上一回合还在跑，等它答完再开新对话")
+              (display-message "上一回合还在跑，等它答完再开新对话")
               (progn
                 (show-chat-session frame session)
-                (mini:display-message "开了一条新对话")))))))
+                (display-message "开了一条新对话")))))))
 
 (eikonal.editor.base:define-internal-command (com-chat-interrupt :name "Interrupt the running turn"
                                                  :command-table global-table) ()
@@ -44,16 +44,16 @@
          (session (and (typep frame 'eikonal) (frame-chat-session frame))))
     (cond
       ((null session)
-       (mini:display-message "还没有对话：C-M-O 先打开一个目录或文件"))
+       (display-message "还没有对话：C-M-O 先打开一个目录或文件"))
       ((not (eq (eikonal.chat:chat-session-state session) :running))
-       (mini:display-message "现在没有在跑的回合"))
+       (display-message "现在没有在跑的回合"))
       ((eikonal.chat:chat-interrupt-turn session)
        ;; 记号已经立起来，底下那行状态立刻写成「打断中……」；真正收尾后由回合线程
        ;; 排队刷新（见 SEND-CHAT-MESSAGE 的收尾）。
        (refresh-chat-status frame)
-       (mini:display-message "已请求打断这一回合，等它收尾"))
+       (display-message "已请求打断这一回合，等它收尾"))
       (t
-       (mini:display-message "这一回合已经收尾，没打断成")))
+       (display-message "这一回合已经收尾，没打断成")))
     t))
 
 ;;; 输入框自己那张命令表：**继承共享文本编辑表 text-editing-table**（motion + insert +
@@ -105,10 +105,10 @@
   (let* ((frame eikonal.clim:*application-frame*)
          (session (and (typep frame 'eikonal) (frame-chat-session frame))))
     (if (null session)
-        (mini:display-message "当前没有聊天会话")
+        (display-message "当前没有聊天会话")
         (let ((text (eikonal.chat:chat-session-markdown session)))
           (base:kill-ring-push text)
-          (mini:display-message "已复制 Markdown（~d 字）。" (length text))))))
+          (display-message "已复制 Markdown（~d 字）。" (length text))))))
 
 (set-key 'chat-transcript-buffer 'global-table
              '((#\c :control) (#\t :control)))

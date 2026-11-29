@@ -58,7 +58,7 @@
   (let* ((frame eikonal.clim:*application-frame*)
          (visible (not (frame-editor-visible-p frame))))
     (set-editor-visible frame visible)
-    (mini:display-message
+    (display-message
      "~a"
      (cond ((not visible) "编辑区：关（C-x e 再开）")
            ;; 窗口窄到编辑区只剩 0 宽：焦点会落回聊天输入框（见

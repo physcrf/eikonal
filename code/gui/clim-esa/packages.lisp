@@ -32,9 +32,9 @@
       (progn
         (package-manager-call "PACKAGE-REFRESH-CONTENTS")
         (package-menu-show)
-        (mini:display-message "包菜单已打开"))
+        (display-message "包菜单已打开"))
     (error (condition)
-      (mini:display-message "列包失败：~a" condition))))
+      (display-message "列包失败：~a" condition))))
 
 (define-internal-command (com-refresh-package-contents
                  :name "Refresh package contents"
@@ -42,9 +42,9 @@
   "重新扫描包归档（本地目录归档 / 内置归档）。"
   (handler-case
       (let ((count (package-manager-call "PACKAGE-REFRESH-CONTENTS")))
-        (mini:display-message "归档已刷新：~d 个包版本" count))
+        (display-message "归档已刷新：~d 个包版本" count))
     (error (condition)
-      (mini:display-message "刷新归档失败：~a" condition))))
+      (display-message "刷新归档失败：~a" condition))))
 
 (define-internal-command (com-install-package :name "Install package" :command-table global-table) ()
   "按名字安装包；依赖会先装，用户请求的包进入 selected。"
@@ -55,7 +55,7 @@
                                          :completions (package-names-for-completion))))
         (when (and name (plusp (length name)))
           (let ((descriptor (package-manager-call "PACKAGE-INSTALL" name)))
-            (mini:display-message "已安装 ~a ~a"
+            (display-message "已安装 ~a ~a"
                                   (funcall (find-symbol "PACKAGE-DESC-NAME"
                                                         "EIKONAL.PACKAGE")
                                            descriptor)
@@ -63,7 +63,7 @@
                                                         "EIKONAL.PACKAGE")
                                            descriptor)))))
     (error (condition)
-      (mini:display-message "安装包失败：~a" condition))))
+      (display-message "安装包失败：~a" condition))))
 
 (define-internal-command (com-load-package :name "Load package" :command-table global-table) ()
   "按名字加载一个包（运行它的初始化；安装与加载是两步）。"
@@ -74,9 +74,9 @@
                                          :completions (package-names-for-completion))))
         (when (and name (plusp (length name)))
           (package-manager-call "PACKAGE-LOAD" name)
-          (mini:display-message "已加载包 ~a" name)))
+          (display-message "已加载包 ~a" name)))
     (error (condition)
-      (mini:display-message "加载包失败：~a" condition))))
+      (display-message "加载包失败：~a" condition))))
 
 (define-internal-command (com-unload-package :name "Unload package" :command-table global-table) ()
   "卸载一个包的运行时注册；ASDF 代码仍在镜像里。"
@@ -87,9 +87,9 @@
                                          :completions (package-names-for-completion))))
         (when (and name (plusp (length name)))
           (package-manager-call "PACKAGE-UNLOAD" name)
-          (mini:display-message "已卸载包 ~a" name)))
+          (display-message "已卸载包 ~a" name)))
     (error (condition)
-      (mini:display-message "卸载包失败：~a" condition))))
+      (display-message "卸载包失败：~a" condition))))
 
 (define-internal-command (com-delete-package :name "Delete package" :command-table global-table) ()
   "删除一个已安装包；有其它包依赖它时拒绝。"
@@ -101,9 +101,9 @@
                                          (installed-package-names-for-completion))))
         (when (and name (plusp (length name)))
           (package-manager-call "PACKAGE-DELETE" name)
-          (mini:display-message "已删除包 ~a" name)))
+          (display-message "已删除包 ~a" name)))
     (error (condition)
-      (mini:display-message "删除包失败：~a" condition))))
+      (display-message "删除包失败：~a" condition))))
 
 (define-internal-command (com-upgrade-package :name "Upgrade package" :command-table global-table) ()
   "把已安装包升级到归档里的最高版本。"
@@ -116,10 +116,10 @@
         (when (and name (plusp (length name)))
           (let ((descriptor (package-manager-call "PACKAGE-UPGRADE" name)))
             (if descriptor
-                (mini:display-message "已升级包 ~a" name)
-                (mini:display-message "包 ~a 已经是最新版本" name)))))
+                (display-message "已升级包 ~a" name)
+                (display-message "包 ~a 已经是最新版本" name)))))
     (error (condition)
-      (mini:display-message "升级包失败：~a" condition))))
+      (display-message "升级包失败：~a" condition))))
 
 (defun describe-package-window (name)
   "打开 NAME 的描述 document 窗口。"
@@ -159,5 +159,5 @@
         (when (and name (plusp (length name)))
           (describe-package-window name)))
     (error (condition)
-      (mini:display-message "描述包失败：~a" condition))))
+      (display-message "描述包失败：~a" condition))))
 

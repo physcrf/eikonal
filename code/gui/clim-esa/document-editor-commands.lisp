@@ -224,19 +224,19 @@ what Backspace at the start of a line/empty last line means."
            (handler-case
                (let ((path (save-buffer-file document)))
                  (document-surface-refresh frame)
-                 (mini:display-message "已保存：~a" (namestring path)))
+                 (display-message "已保存：~a" (namestring path)))
              (error (condition)
-               (mini:display-message "存不了：~a" condition))))
+               (display-message "存不了：~a" condition))))
           ((base:document-saveable-p document)
            (handler-case
                (let ((path (progn (%ensure-page-saveable session document)
                                   (base:document-save document))))
                  (document-surface-refresh frame)
-                 (mini:display-message "已保存：~a" (namestring path)))
+                 (display-message "已保存：~a" (namestring path)))
              (error (condition)
-               (mini:display-message "存不了：~a" condition))))
+               (display-message "存不了：~a" condition))))
           (t
-           (mini:display-message "这个 document 没有可保存的文件")))))))
+           (display-message "这个 document 没有可保存的文件")))))))
 
 (set-key 'com-document-editor-save 'document-editor
              '((#\x :control) (#\s :control)))
@@ -266,18 +266,18 @@ C-x C-w 的公共部分：命令层只负责读路径，写盘与名字由这里
       (%document-editor-session-and-pane :focus nil)
     (declare (ignore pane))
     (if (null session)
-        (mini:display-message "没有 document")
+        (display-message "没有 document")
         (let ((path (read-path-argument frame "Write file: ")))
           (if (null path)
-              (mini:display-message "没有输入路径，取消")
+              (display-message "没有输入路径，取消")
               (handler-case
                   (if (document-surface-write-file session path)
                       (progn
                         (document-surface-refresh frame)
-                        (mini:display-message "已保存：~a" (namestring path)))
-                      (mini:display-message "这个 document 不能另存"))
+                        (display-message "已保存：~a" (namestring path)))
+                      (display-message "这个 document 不能另存"))
                 (error (condition)
-                  (mini:display-message "存不了：~a" condition))))))))
+                  (display-message "存不了：~a" condition))))))))
 
 (set-key 'com-document-editor-write-file 'document-editor
              '((#\x :control) (#\w :control)))
@@ -374,10 +374,10 @@ document-editor 时连 frame 的 session 槽一起换；命令表由
   (let ((session (document-current-reload)))
     (cond
       (session
-       (mini:display-message "已从盘上重读页面（~d 个节点）"
+       (display-message "已从盘上重读页面（~d 个节点）"
                              (doc:document-node-count
                               (base:session-document session))))
-      (t (mini:display-message "没有可重读的页面，或页面有未保存修改（用 C-x C-r 强制重读）")))))
+      (t (display-message "没有可重读的页面，或页面有未保存修改（用 C-x C-r 强制重读）")))))
 
 (defun document-current-reload (&key force)
   "当前 surface 的 tree document 从盘上重读；返回新 session，没得重读时 NIL。
@@ -545,7 +545,7 @@ INDEX 等于节点数则追加）。
       (document-current-target)
     (declare (ignore frame))
     (cond
-      ((null session) (mini:display-message "这块窗格没有 document，没有节点可换"))
+      ((null session) (display-message "这块窗格没有 document，没有节点可换"))
       (t
        (handler-case
            (multiple-value-bind (index source mode how-many) (parse-page-node-spec spec)
@@ -590,7 +590,7 @@ INDEX 等于节点数则追加）。
                            (apply-node-delete))))
                    (with-noted-errors () (document-surface-refresh pane))
                    (return-from com-page-set-node
-                     (mini:display-message "已删除节点 ~d..~d（共 ~d 个，现在余 ~d 个）"
+                     (display-message "已删除节点 ~d..~d（共 ~d 个，现在余 ~d 个）"
                                            index (1- last) (- last index)
                                            (doc:document-node-count document)))))
                (let ((insert-p (eq mode :insert)))
@@ -632,13 +632,13 @@ INDEX 等于节点数则追加）。
                           #'apply-node-edit document)
                          (apply-node-edit))))
                    (with-noted-errors () (document-surface-refresh pane))
-                   (mini:display-message "~:[已替换~;已插入~]节点 ~d：~a（现在共 ~d 个节点）"
+                   (display-message "~:[已替换~;已插入~]节点 ~d：~a（现在共 ~d 个节点）"
                                          insert-p index kind
                                          (doc:document-node-count document))))))
          (error (condition)
            ;; 先显示，再把条件抛出去：命令层吞掉错误会让「没反应」和「成功」分不清
            ;; （2026-11-27 排查 @file 形式时踩过）。
-           (mini:display-message "换不了：~a" condition)
+           (display-message "换不了：~a" condition)
            (error condition)))))))
 
 (define-internal-command (com-page-coalesce-runs
@@ -710,7 +710,7 @@ INDEX 等于节点数则追加）。
                           (apply-merge))))
                   (incf merged (- last-index first-index))))))
           (with-noted-errors () (document-surface-refresh pane))
-          (mini:display-message "已合并 ~d 处相邻 text-run（现在共 ~d 个节点）"
+          (display-message "已合并 ~d 处相邻 text-run（现在共 ~d 个节点）"
                                 merged (doc:document-node-count document)))))))
 
 (define-internal-command (com-page-replace-word
@@ -759,7 +759,7 @@ INDEX 等于节点数则追加）。
                       (apply-rename))))
               (incf changed)))
           (with-noted-errors () (document-surface-refresh pane))
-          (mini:display-message "已替换 ~d 个节点里的「~a」→「~a」（节点总数 ~d 不变）"
+          (display-message "已替换 ~d 个节点里的「~a」→「~a」（节点总数 ~d 不变）"
                                 changed old new (doc:document-node-count document)))))))
 
 (define-user-command (page-set-node :name "Set page node from a page form"
@@ -886,8 +886,8 @@ SPEC 写成 [+]节点序号 页面形式，例如 24 (make-math-formula (seq (va
     (if buffer
         (progn
           (open-document-editor buffer)
-          (mini:display-message "Document editor 已打开：~a" (eikonal.esclados.utils:name buffer)))
-        (mini:display-message "当前没有缓冲区"))))
+          (display-message "Document editor 已打开：~a" (eikonal.esclados.utils:name buffer)))
+        (display-message "当前没有缓冲区"))))
 
 (define-user-command (show-document-editor :from com-show-document-editor
                       :name "Show document editor"

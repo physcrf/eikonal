@@ -6,9 +6,9 @@
   "C-h m：描述 BUFFER 的主模式与它开着的 minor mode。"
   (let ((mode (and buffer (with-noted-errors () (base:buffer-mode buffer)))))
     (cond ((null buffer)
-           (mini:display-message "没有当前缓冲区。"))
+           (display-message "没有当前缓冲区。"))
           ((null mode)
-           (mini:display-message "这块缓冲区没有 major mode（fundamental 行为）。"))
+           (display-message "这块缓冲区没有 major mode（fundamental 行为）。"))
           (t
            (help-show-topic (list :mode mode buffer))))))
 
@@ -435,6 +435,6 @@ RECORD 为真时把上一个主题压进后退栈（并清空前进栈）；后�
   `(handler-case (progn ,@body)
      (error (condition)
        (eikonal.clim:beep)
-       (mini:display-message "~a：~a" ,label condition)
+       (display-message "~a：~a" ,label condition)
        nil)))
 

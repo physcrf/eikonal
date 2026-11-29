@@ -43,10 +43,10 @@
   (let* ((frame eikonal.clim:*application-frame*)
          (session (and (typep frame 'eikonal) (frame-chat-session frame))))
     (cond ((null session)
-           (mini:display-message "还没有对话。"))
+           (display-message "还没有对话。"))
           (t
            (show-chat-document-window session)
-           (mini:display-message "聊天 document 窗口已打开。")))))
+           (display-message "聊天 document 窗口已打开。")))))
 
 (set-key 'show-chat-document 'global-table
              '((#\c :control) (#\d :control)))

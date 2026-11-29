@@ -104,5 +104,5 @@
                   (handler-case
                       (document-surface-refresh eikonal.clim:*application-frame*)
                     (error () nil)))
-                (mini:display-message "替换了 ~d 处" count)))))))))
+                (display-message "替换了 ~d 处" count)))))))))
 

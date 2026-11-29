@@ -47,10 +47,10 @@
   "把当前帮助缓冲区按 document 视图开到一个独立窗口（链接仍回帮助缓冲区里按）。"
   (let ((buffer (current-buffer)))
     (if (null buffer)
-        (mini:display-message "没有帮助缓冲区")
+        (display-message "没有帮助缓冲区")
         (progn
           (help-show-document-window buffer)
-          (mini:display-message "帮助的 document 窗口已打开")))))
+          (display-message "帮助的 document 窗口已打开")))))
 
 ;;; 帮助 document 窗口里的键盘链接：Tab / Shift-Tab 选择，RET 跟随，l/r 后退/前进。
 (defun help-document-frame-source (frame)
@@ -97,7 +97,7 @@
                 (document-surface-refresh frame))
               (document-window-scroll-to
                frame (* (help-span-start-line span) 20)))
-          (mini:display-message "帮助链接 ~d/~d" (1+ index) count))))))
+          (display-message "帮助链接 ~d/~d" (1+ index) count))))))
 
 (eikonal.clim:define-command (com-document-window-next-help-link
                               :name "Next help link in document window"
@@ -117,7 +117,7 @@
     (when (plusp (length spans))
       (let ((span (nth (document-window-help-link-index frame) spans)))
         (help-follow (help-span-link span))
-        (mini:display-message "已跟随帮助链接。")))))
+        (display-message "已跟随帮助链接。")))))
 
 (bind-key 'document-window '(#\Tab) 'com-document-window-next-help-link)
 (bind-key 'document-window '(:backtab) 'com-document-window-previous-help-link)
@@ -130,7 +130,7 @@
                       (document-window-source frame))))
     (when (typep source 'help-buffer)
       (unless (help-history-back source)
-        (mini:display-message "没有更早的帮助主题。")))))
+        (display-message "没有更早的帮助主题。")))))
 
 (eikonal.clim:define-command (com-document-window-help-forward
                               :name "Help forward in document window"
@@ -140,7 +140,7 @@
                       (document-window-source frame))))
     (when (typep source 'help-buffer)
       (unless (help-history-forward source)
-        (mini:display-message "没有更晚的帮助主题。")))))
+        (display-message "没有更晚的帮助主题。")))))
 
 (bind-key 'document-window '(#\l) 'com-document-window-help-back)
 (bind-key 'document-window '(#\r) 'com-document-window-help-forward)
@@ -171,7 +171,7 @@
       (let ((span (nth (document-editor-help-link-index frame) spans)))
         (help-follow (help-span-link span))
         (with-noted-errors () (document-surface-refresh frame))
-        (mini:display-message "已跟随帮助链接。")))))
+        (display-message "已跟随帮助链接。")))))
 
 (eikonal.editor.base:define-internal-command
     (com-help-document-back
@@ -183,8 +183,8 @@
     (if (and (typep source 'help-buffer) (help-history-back source))
         (progn
           (with-noted-errors () (document-surface-refresh frame))
-          (mini:display-message "已后退"))
-        (mini:display-message "没有更早的帮助主题。"))))
+          (display-message "已后退"))
+        (display-message "没有更早的帮助主题。"))))
 
 (eikonal.editor.base:define-internal-command
     (com-help-document-forward
@@ -196,8 +196,8 @@
     (if (and (typep source 'help-buffer) (help-history-forward source))
         (progn
           (with-noted-errors () (document-surface-refresh frame))
-          (mini:display-message "已前进"))
-        (mini:display-message "没有更晚的帮助主题。"))))
+          (display-message "已前进"))
+        (display-message "没有更晚的帮助主题。"))))
 
 (bind-key 'help-document-table '(#\Tab) 'com-help-document-next-link)
 (bind-key 'help-document-table '(:backtab) 'com-help-document-previous-link)

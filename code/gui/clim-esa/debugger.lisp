@@ -87,14 +87,14 @@ NIL when RESULT has no form to re-run."
          (new (debugger-retry-result result :package package)))
     (cond
       ((null new)
-       (mini:display-message "没有可重跑的 form。"))
+       (display-message "没有可重跑的 form。"))
       (t
        (present-eval-result (eval-result-form result) new)
        (if (debugger-failed-p new)
            (progn (show-debugger new)
-                  (mini:display-message "仍然失败：~a"
+                  (display-message "仍然失败：~a"
                                         (eval-result-summary new)))
-           (mini:display-message "~a" (eval-result-summary new)))))
+           (display-message "~a" (eval-result-summary new)))))
     new))
 
 ;;; ---------------------------------------------------------------------------
@@ -132,7 +132,7 @@ a cancelled prompt aborts; %EVAL-ASK-DEBUGGER turns a signalling chooser into
     ()
   "Turn the blocking restart prompt for eval errors on/off (M-x)."
   (setf *eval-debugger-p* (not *eval-debugger-p*))
-  (mini:display-message "求值错误时选择 restart：~a"
+  (display-message "求值错误时选择 restart：~a"
                         (if *eval-debugger-p* "开" "关")))
 
 (eikonal.editor.base:define-user-command
@@ -146,7 +146,7 @@ a cancelled prompt aborts; %EVAL-ASK-DEBUGGER turns a signalling chooser into
   "Show the last failed eval in *Debugger* (post-mortem)."
   (if (debugger-failed-p *last-eval-result*)
       (show-debugger *last-eval-result*)
-      (mini:display-message "上次求值没有错误。")))
+      (display-message "上次求值没有错误。")))
 
 (eikonal.editor.base:define-user-command
     (lisp-debugger-retry :name "Retry last failed eval"
@@ -172,8 +172,8 @@ a cancelled prompt aborts; %EVAL-ASK-DEBUGGER turns a signalling chooser into
     (if (and pane (eikonal.clim:sheet-grafted-p pane))
         (progn (delete-window-in-frame eikonal.clim:*application-frame* pane)
                (setf *debugger-pane* nil)
-               (mini:display-message "已收起 *Debugger*。"))
-        (mini:display-message "没有打开的 *Debugger*。"))))
+               (display-message "已收起 *Debugger*。"))
+        (display-message "没有打开的 *Debugger*。"))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; *Debugger* 的局部键表（R 重跑 / q 收起）

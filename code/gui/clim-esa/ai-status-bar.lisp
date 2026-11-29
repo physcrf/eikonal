@@ -482,7 +482,7 @@ ICON 给 `:READ-ONLY' / `:WORKSPACE-WRITE' / `:DANGER-FULL-ACCESS' 时画 dsh we
   (let* ((session (and (typep frame 'eikonal) (frame-chat-session frame))))
     (cond
       ((null session)
-       (mini:display-message "还没有对话：C-M-O 先打开一个目录或文件"))
+       (display-message "还没有对话：C-M-O 先打开一个目录或文件"))
       (t
        (let* ((current (eikonal.chat:chat-session-persona session))
               (default (or current :auto))
@@ -496,7 +496,7 @@ ICON 给 `:READ-ONLY' / `:WORKSPACE-WRITE' / `:DANGER-FULL-ACCESS' 时画 dsh we
              (setf (eikonal.chat:chat-session-persona session) key)
              (eikonal.chat:chat-store-note-change session)
              (refresh-ai-status-bar frame)
-             (mini:display-message
+             (display-message
               "身份：~a（下一回合生效）"
               (if key
                   (eikonal.chat:chat-persona-label key)

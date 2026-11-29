@@ -51,7 +51,7 @@
            (when (and pane (eikonal.clim:sheet-grafted-p pane))
              (with-noted-errors ()
                (document-surface-sync-command-table frame))))
-         (mini:display-message "~a：~:[可写~;只读~]"
+         (display-message "~a：~:[可写~;只读~]"
                                (or (base:document-pathname document)
                                    (and buffer
                                         (handler-case (eikonal.esclados.utils:name buffer)
@@ -60,11 +60,11 @@
                                read-only)))
       (buffer
        (base:toggle-minor-mode buffer base:read-only-mode)
-       (mini:display-message "~a：~:[可写~;只读~]"
+       (display-message "~a：~:[可写~;只读~]"
                              (or (with-noted-errors () (eikonal.esclados.utils:name buffer)) "缓冲区")
                              (base:buffer-read-only-p buffer)))
       (t
-       (mini:display-message "没有当前页面。")))))
+       (display-message "没有当前页面。")))))
 
 (define-user-command (toggle-read-only :from com-toggle-read-only :name "Toggle read-only"
                  :command-table global-table

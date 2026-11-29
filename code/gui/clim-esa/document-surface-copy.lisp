@@ -41,8 +41,8 @@
     (if (and pane (document-surface-select-all pane))
         (progn
           (document-surface-refresh pane)
-          (mini:display-message "已全选"))
-        (mini:display-message "没有 document"))))
+          (display-message "已全选"))
+        (display-message "没有 document"))))
 
 (define-internal-command (com-document-surface-copy-selection-or-node
                           :name "Copy selection or the node at point"
@@ -51,10 +51,10 @@
   (let* ((pane (document-surface-current-pane))
          (fragment (and pane (document-surface-copy-selection-or-node pane))))
     (if fragment
-        (mini:display-message "已复制 ~d 个字符到 kill ring"
+        (display-message "已复制 ~d 个字符到 kill ring"
                               (length (doc:document-fragment-plain-text
                                        fragment)))
-        (mini:display-message "没有可选的内容"))))
+        (display-message "没有可选的内容"))))
 
 (define-internal-command (com-document-surface-copy
                           :name "Copy document selection"
@@ -63,10 +63,10 @@
   (let* ((pane (document-surface-current-pane))
          (fragment (and pane (document-surface-copy pane))))
     (if fragment
-        (mini:display-message "已复制 ~d 个字符到 kill ring"
+        (display-message "已复制 ~d 个字符到 kill ring"
                               (length (doc:document-fragment-plain-text
                                        fragment)))
-        (mini:display-message "没有选区"))))
+        (display-message "没有选区"))))
 
 
 (bind-key 'document-surface-table '(#\n) 'com-document-surface-scroll-down)

@@ -48,8 +48,8 @@
       (if chat
           (progn
             (eikonal.chat:chat-append-message chat :assistant markdown :kind :text)
-            (mini:display-message "已呈现到聊天：~a" label))
+            (display-message "已呈现到聊天：~a" label))
           (progn
             (base:kill-ring-push markdown)
-            (mini:display-message "没有聊天会话，链接已复制：~a" markdown)))
+            (display-message "没有聊天会话，链接已复制：~a" markdown)))
       id)))

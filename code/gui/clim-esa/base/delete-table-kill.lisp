@@ -40,7 +40,7 @@
   (base:kill-ring-reset-index)
   (let ((fragment (yank-source-fragment)))
     (if (null fragment)
-        (mini:display-message "Kill ring 和系统剪贴板都是空的")
+        (display-message "Kill ring 和系统剪贴板都是空的")
         (yank-fragment buffer fragment))))
 (bind-key 'delete-table '(#\y :control) 'com-yank)
 
@@ -51,11 +51,11 @@
     (cond ((or (not (eq buffer* buffer))
                (null start) (null end)
                (not (member base:*last-command* '(com-yank com-yank-pop))))
-           (mini:display-message "上一条命令不是 yank"))
+           (display-message "上一条命令不是 yank"))
           (t
            (let ((fragment (base:kill-ring-rotate)))
              (if (null fragment)
-                 (mini:display-message "没有更早的 kill 了")
+                 (display-message "没有更早的 kill 了")
                  (progn
                    (delete-last-yank buffer start end)
                    (yank-fragment buffer fragment))))))))
@@ -63,7 +63,7 @@
 
 (define-delete-command com-append-next-kill ()
   (setf base:*kill-ring-append-next* t)
-  (mini:display-message "下一次 kill 会接到环顶"))
+  (display-message "下一次 kill 会接到环顶"))
 ;; Emacs 把它绑在 C-M-w；这里那个手势已经是 COM-CLOSE-BUFFER（见 BUFFER-SWITCH.LISP），
 ;; 所以只留 M-x 能选到，不抢用户现有的键。
 
@@ -138,8 +138,8 @@ Markdown 文档里 current-buffer 是 NIL，命令静默什么都不做（用户
   (let ((text (request-clipboard-text)))
     (cond
       ((or (null text) (zerop (length text)))
-       (mini:display-message "系统剪贴板里没有文本"))
+       (display-message "系统剪贴板里没有文本"))
       ((paste-text-at-caret text)
-       (mini:display-message "从系统剪贴板粘贴了 ~d 个字符" (length text)))
+       (display-message "从系统剪贴板粘贴了 ~d 个字符" (length text)))
       (t
-       (mini:display-message "光标不在可编辑的正文里")))))
+       (display-message "光标不在可编辑的正文里")))))

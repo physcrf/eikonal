@@ -356,7 +356,7 @@ EXECUTE-FRAME-COMMAND 会排队，由命令循环接走，见 QUESTIONS.LISP 里
         (let ((prompt (eikonal.chat:chat-begin-turn session text)))
           (cond
             ((null prompt)
-             (mini:display-message "上一回合还在跑，等它答完再发")
+             (display-message "上一回合还在跑，等它答完再发")
              nil)
             (t
              ;; 刚发的那条接在最后，只画它一条就够 —— **不整段重放**（长会话下那是
@@ -432,5 +432,5 @@ EXECUTE-FRAME-COMMAND 会排队，由命令循环接走，见 QUESTIONS.LISP 里
                  ;; 回合没跑起来：卡片也放回来（同正常收尾，见上面的
                  ;; COM-CHAT-COMPOSER-RESTORE）。
                  (eikonal.clim:execute-frame-command frame '(com-chat-composer-restore))
-                 (mini:display-message "回合线程起不来：~a" condition)
+                 (display-message "回合线程起不来：~a" condition)
                  nil)))))))))

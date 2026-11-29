@@ -196,18 +196,18 @@ AI 工具或别的编辑器改了盘上的文件时，这里为真；保存前�
   ;; 时按了 C-x C-s，那不该变成「给这句话找一个文件存起来」。
   (when (and frame
              (with-noted-errors () (eq buffer (frame-chat-input-buffer frame))))
-    (mini:display-message "那块是聊天输入框，不用存盘。")
+    (display-message "那块是聊天输入框，不用存盘。")
     (return-from save-buffer-file nil))
   ;; 目录标签页是 AI 的锚点，正文只有一行路径：BUFFER-FILE 对它给 NIL，于是原来会掉进
   ;; 「另存为」——把那一行路径写进一个新文件，还顺手把标签页的 filepath 改成它，锚点跟
   ;; 着变了。C-x C-s 该说清楚这里没有内容可存。
   (let ((filepath (with-noted-errors () (buffer-filepath buffer))))
     (when (and filepath (base:directory-pathname-p filepath))
-      (mini:display-message "这是一个目录标签页（AI 的锚点），没有内容可存。")
+      (display-message "这是一个目录标签页（AI 的锚点），没有内容可存。")
       (return-from save-buffer-file nil)))
   ;; 只读缓冲区（超大页/坏页的源码分页、只读页）不能把当前显示的一段写回原文件。
   (when (base:buffer-read-only-p buffer)
-    (mini:display-message "缓冲区是只读的，不能保存：~a"
+    (display-message "缓冲区是只读的，不能保存：~a"
                           (or (with-noted-errors () (buffer-filepath buffer))
                               (eikonal.esclados.utils:name buffer)))
     (return-from save-buffer-file nil))
@@ -223,17 +223,17 @@ AI 工具或别的编辑器改了盘上的文件时，这里为真；保存前�
               (:overwrite ()
                 :report "覆盖磁盘上的版本"
                 (write-buffer-to-path buffer path)
-                (mini:display-message "已覆盖：~a" (namestring path))
+                (display-message "已覆盖：~a" (namestring path))
                 (return-from save-buffer-file path))
               (:save-as ()
                 :report "另存到别的路径"
                 (return-from save-buffer-file (save-buffer-as buffer frame)))
               (:cancel ()
                 :report "取消保存，保留磁盘版本"
-                (mini:display-message "没有覆盖；C-x C-r 可重读磁盘版本")
+                (display-message "没有覆盖；C-x C-r 可重读磁盘版本")
                 (return-from save-buffer-file nil))))
           (write-buffer-to-path buffer path)
-          (mini:display-message "已保存：~a" (namestring path))
+          (display-message "已保存：~a" (namestring path))
           path)
         (save-buffer-as buffer frame))))
 
@@ -245,7 +245,7 @@ AI 工具或别的编辑器改了盘上的文件时，这里为真；保存前�
 （Emacs 也这样：另存不改一个本来就有名字的缓冲区）。"
   (let ((path (read-path-argument frame "Write file: ")))
     (unless path
-      (mini:display-message "没有输入路径，取消")
+      (display-message "没有输入路径，取消")
       (return-from save-buffer-as nil))
     (let ((had-file (buffer-file buffer)))
       (write-buffer-to-path buffer path)
@@ -257,7 +257,7 @@ AI 工具或别的编辑器改了盘上的文件时，这里为真；保存前�
         (setf (eikonal.esclados.utils:name buffer)
               (unique-buffer-name
                frame (base:object-name (base:make-object path :kind :file)))))
-      (mini:display-message "已保存：~a" (namestring path))
+      (display-message "已保存：~a" (namestring path))
       path)))
 
 (eikonal.editor.base:define-internal-command (com-revert-buffer :name "Revert buffer from disk"
@@ -282,18 +282,18 @@ AI 工具或别的编辑器改了盘上的文件时，这里为真；保存前�
       (handler-case
           (let ((fresh (document-current-reload :force t)))
             (if (null fresh)
-                (mini:display-message "这份文档没有对应的文件")
+                (display-message "这份文档没有对应的文件")
                 (let ((reloaded (base:session-document fresh)))
-                  (mini:display-message "已从磁盘重读：~a（~d 个节点）"
+                  (display-message "已从磁盘重读：~a（~d 个节点）"
                                         (namestring (base:document-pathname reloaded))
                                         (doc:document-node-count reloaded)))))
         (error (condition)
-          (mini:display-message "重读失败：~a" condition)))
+          (display-message "重读失败：~a" condition)))
       (return-from com-revert-buffer nil)))
   (let* ((buffer (eikonal.esclados.frame:current-buffer))
          (path (and buffer (buffer-file buffer))))
     (if (null path)
-        (mini:display-message "这块缓冲区没有对应的文件")
+        (display-message "这块缓冲区没有对应的文件")
         (let ((source (base:make-text-buffer-from-string "")))
           ;; 临时缓冲区也照正常路径读：.eikon 求值/编码/对象插入都在这里完成；失败时
           ;; 原 BUFFER 没有被碰过。钩子不挂在临时对象上，成功后再对原缓冲区跑。
@@ -311,7 +311,7 @@ AI 工具或别的编辑器改了盘上的文件时，这里为真；保存前�
           ;; 重读后旧撤销历史对不上；清掉它（当前事务若已开着，命令提交后仍会留下
           ;; 一条可撤销的「重读」，比旧行为更安全）。
           (doc:document-clear-undo-history buffer)
-          (mini:display-message "已从磁盘重读：~a" (namestring path))))))
+          (display-message "已从磁盘重读：~a" (namestring path))))))
 
 (eikonal.editor.base:define-user-command (revert-buffer :from com-revert-buffer :name "Revert buffer from disk"
                                                  :command-table global-table

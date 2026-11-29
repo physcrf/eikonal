@@ -212,11 +212,11 @@ ALLOW-EMPTY 为真时空串是合法输入（apropos 的空正则匹配所有东
                               :completions candidates)
       (cond
         (cancelled-p
-         (mini:display-message "取消。")
+         (display-message "取消。")
          nil)
         (t
          ;; 读完把提示擦掉；调用方接着会显示帮助页或自己的结果。
-         (mini:display-message "")
+         (display-message "")
          (let ((trimmed (string-trim '(#\Space #\Tab) (or line ""))))
            (cond ((plusp (length trimmed)) trimmed)
                  (default-string default-string)

@@ -28,7 +28,7 @@
       (handler-case
           (base:run-mode-leave-hook buffer old)
         (error (condition)
-          (mini:display-message "模式离开钩子出错：~a" condition)))
+          (display-message "模式离开钩子出错：~a" condition)))
       (base:drop-mode-state buffer old)))
   (setf (base:buffer-mode buffer) mode)
   (base:invalidate-buffer-command-table buffer)
@@ -37,7 +37,7 @@
   (handler-case
       (base:run-mode-hook buffer mode)
     (error (condition)
-      (mini:display-message "模式钩子出错：~a" condition)))
+      (display-message "模式钩子出错：~a" condition)))
   (when frame
     ;; 显示着这个缓冲区的 surface：按新模式重建 session（光标保留）。
     (let ((main (frame-main-surface-pane frame)))
@@ -74,7 +74,7 @@
   (let* ((buffer (eikonal.esclados.frame:current-buffer))
          (was-active (base:minor-mode-active-p buffer mode)))
     (base:toggle-minor-mode buffer mode)
-    (mini:display-message "~a：~a" (base:mode-name mode)
+    (display-message "~a：~a" (base:mode-name mode)
                           (if was-active "关掉" "打开"))))
 
 ;;; ---------------------------------------------------------------------------
@@ -95,8 +95,8 @@
         (handler-case (help-show-mode buffer)
           (error (condition)
             (eikonal.clim:beep)
-            (mini:display-message "描述模式失败：~a" condition)))
-        (mini:display-message "~a" (base:mode-summary-string buffer)))))
+            (display-message "描述模式失败：~a" condition)))
+        (display-message "~a" (base:mode-summary-string buffer)))))
 
 (eikonal.editor.base:define-user-command (describe-mode :from com-describe-mode
                                           :name "Describe mode"

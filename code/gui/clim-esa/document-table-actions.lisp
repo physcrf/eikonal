@@ -209,7 +209,7 @@ CELL 必须仍在 DOCUMENT 里；否则报错（accept 解析出的节点在命�
       (declare (ignore table))
       (when pane
         (with-noted-errors () (document-surface-refresh pane)))
-      (mini:display-message "已在下方插入一行。"))))
+      (display-message "已在下方插入一行。"))))
 
 (defun run-table-structure-command (cell function message)
   "在 CELL 所在表格上跑 FUNCTION，刷新并报 MESSAGE。"
@@ -220,7 +220,7 @@ CELL 必须仍在 DOCUMENT 里；否则报错（accept 解析出的节点在命�
       (funcall function document cell)
       (when pane
         (with-noted-errors () (document-surface-refresh pane)))
-      (mini:display-message "~a" message))))
+      (display-message "~a" message))))
 
 (define-user-command (table-insert-column :name "Insert table column"
                        :command-table global-table

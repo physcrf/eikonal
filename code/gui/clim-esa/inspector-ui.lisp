@@ -125,7 +125,7 @@
     (if target
         (show-inspector target
                         :path (format nil "~a" (base:buffer-name (current-buffer))))
-        (mini:display-message "没有可检查的缓冲区。"))))
+        (display-message "没有可检查的缓冲区。"))))
 
 (eikonal.editor.base:define-user-command
     (lisp-inspect-buffer :name "Inspect buffer"
@@ -139,7 +139,7 @@
   (let ((buffer (current-buffer)))
     (if buffer
         (show-inspector buffer :path (base:buffer-name buffer))
-        (mini:display-message "没有当前缓冲区。"))))
+        (display-message "没有当前缓冲区。"))))
 
 (eikonal.editor.base:define-user-command
     (lisp-inspect-quit :name "Quit inspector window"
@@ -154,5 +154,5 @@
     (if (and pane (eikonal.clim:sheet-grafted-p pane))
         (progn (delete-window-in-frame eikonal.clim:*application-frame* pane)
                (setf *inspector-pane* nil)
-               (mini:display-message "已收起 *Inspector*。"))
-        (mini:display-message "没有打开的 *Inspector*。"))))
+               (display-message "已收起 *Inspector*。"))
+        (display-message "没有打开的 *Inspector*。"))))

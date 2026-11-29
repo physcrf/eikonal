@@ -30,7 +30,7 @@
 (defun info-back ()
   "l：回到后退栈上一个节点。"
   (if (null *info-history*)
-      (mini:display-message "没有更早的节点了。")
+      (display-message "没有更早的节点了。")
       (let ((entry (pop *info-history*)))
         (info-show-node (getf entry :manual) (getf entry :node) :record nil))))
 
@@ -249,12 +249,12 @@
   (declare (ignore frame))
   (let ((files (info-manual-files)))
     (if (null files)
-        (mini:display-message "没有找到 Info 手册：看看 INFOPATH 或 /usr/share/info")
+        (display-message "没有找到 Info 手册：看看 INFOPATH 或 /usr/share/info")
         (progn
           (setf *info-state* (list :mode :listing :files files))
           (info-show-document (doc:make-text-document
                                (info-listing-text files)))
-          (mini:display-message "Info：~d 本手册" (length files))))))
+          (display-message "Info：~d 本手册" (length files))))))
 
 (defun info-open-manual (name)
   "按名字打开一本 Info 手册的第一个节点（Top）。"
@@ -275,12 +275,12 @@
   "显示 MANUAL 的 NODE；RECORD 为真时压后退栈。"
   (let ((nodes (getf *info-state* :nodes)))
     (unless (and manual nodes)
-      (mini:display-message "没有这本手册的节点。")
+      (display-message "没有这本手册的节点。")
       (return-from info-show-node nil))
     (let ((entry (or (assoc node nodes :test #'string-equal)
                      (find node nodes :key #'car :test #'string-equal))))
       (if (null entry)
-          (progn (mini:display-message "没有这个节点：~a" node) nil)
+          (progn (display-message "没有这个节点：~a" node) nil)
           (progn
             (when record
               (info-push-history))
@@ -296,7 +296,7 @@
   (let ((manual (getf *info-state* :manual))
         (nodes (getf *info-state* :nodes)))
     (unless (and manual nodes)
-      (mini:display-message "现在不在节点里：先打开一本手册。")
+      (display-message "现在不在节点里：先打开一本手册。")
       (return-from info-goto-node nil))
     (info-show-node manual name)))
 
@@ -317,7 +317,7 @@
                                 direction)))
     (if target
         (info-goto-node (car target))
-        (mini:display-message "现在不在节点里。"))))
+        (display-message "现在不在节点里。"))))
 
 (defun info-follow ()
   "RET：目录行打开手册，菜单行打开节点。"
@@ -327,7 +327,7 @@
          (session (and pane (document-surface-session pane)))
          (document (and session (base:session-document session))))
     (unless document
-      (mini:display-message "Info 窗口没有内容。")
+      (display-message "Info 窗口没有内容。")
       (return-from info-follow nil))
     (when (eq mode :search)
       (return-from info-follow (info-follow-search-result)))
@@ -343,7 +343,7 @@
         (:manual (info-open-manual (second target)))
         (:node (info-goto-node (second target)))
         (:index (info-show-node (second target) (third target)))
-        (t (mini:display-message "这一行没有可跟的东西。"))))))
+        (t (display-message "这一行没有可跟的东西。"))))))
 
 (eikonal.clim:define-command-table info-table
   :inherit-from (document-surface-table global-table))
@@ -377,7 +377,7 @@
                                        :mode :search)))
         (if (eq (first target) :node)
             (info-goto-node (second target))
-            (mini:display-message "这一行没有可跟的节点。"))))))
+            (display-message "这一行没有可跟的节点。"))))))
 
 (eikonal.editor.base:define-command (com-info-search :name "Search the Info manual"
                                                      :command-table info-table) ()
@@ -386,7 +386,7 @@
          (nodes (getf *info-state* :nodes)))
     (cond
       ((null manual)
-       (mini:display-message "先打开一本手册（C-h i 里 RET）。"))
+       (display-message "先打开一本手册（C-h i 里 RET）。"))
       (t
        (let ((term (read-minibuffer-line
                     (eikonal.clim:frame-standard-input
@@ -395,14 +395,14 @@
          (when (and term (plusp (length term)))
            (let ((hits (info-search nodes term)))
              (if (null hits)
-                 (mini:display-message "没有找到：~a" term)
+                 (display-message "没有找到：~a" term)
                  (progn
                    (setf *info-state* (list :mode :search :manual manual
                                             :nodes nodes :hits hits :term term))
                    (info-show-document
                     (doc:make-text-document
                      (info-search-text manual term hits)))
-                   (mini:display-message "~d 处命中" (length hits)))))))))))
+                   (display-message "~d 处命中" (length hits)))))))))))
 
 (eikonal.editor.base:define-command (com-info-quit :name "Quit Info"
                                                     :command-table info-table) ()
@@ -416,7 +416,7 @@
           (setf *info-window* nil))
         (progn
           (setf *info-window* nil)
-          (mini:display-message "没有打开的 Info 窗口。")))))
+          (display-message "没有打开的 Info 窗口。")))))
 
 (set-key 'info-follow 'info-table '((#\Return)))
 (set-key 'com-info-quit 'info-table '((#\q)))

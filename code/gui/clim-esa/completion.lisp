@@ -38,7 +38,7 @@
          (and text (string= text (base:completion-session-prefix session))))))
 
 (defun completion-message (control &rest arguments)
-  (apply #'mini:display-message control arguments))
+  (apply #'display-message control arguments))
 
 (defun completion-session-pane (session)
   (base:completion-session-pane session))

@@ -10,7 +10,7 @@
 ;;; + package-menu-mode：i 标记安装、d 标记删除、U 标记全部可升级、u 取消当前标记、
 ;;; x 执行、g 刷新、RET 描述、q 退出。标记只存在缓冲区本地，不写盘。
 
-(defvar *package-menu-message-function* #'mini:display-message
+(defvar *package-menu-message-function* #'display-message
   "包菜单的提示出口；审计可以绑一个收集器，不依赖 frame。")
 
 (defun package-menu-message (control &rest arguments)

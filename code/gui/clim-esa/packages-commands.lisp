@@ -38,9 +38,9 @@
   "把当前已安装包写成 <package-directory>/package-lock.sexp。"
   (handler-case
       (let ((path (package-manager-call "PACKAGE-WRITE-LOCK")))
-        (mini:display-message "已写包锁文件：~a" (namestring path)))
+        (display-message "已写包锁文件：~a" (namestring path)))
     (error (condition)
-      (mini:display-message "写包锁文件失败：~a" condition))))
+      (display-message "写包锁文件失败：~a" condition))))
 
 (define-internal-command (com-package-verify-lock
                  :name "Verify package lock"
@@ -54,9 +54,9 @@
                                             report)))
         (unless (eq status :ok)
           (package-lock-report-window report))
-        (mini:display-message "~a" summary))
+        (display-message "~a" summary))
     (error (condition)
-      (mini:display-message "检查包锁文件失败：~a" condition))))
+      (display-message "检查包锁文件失败：~a" condition))))
 
 (set-key 'com-next-line 'package-menu-table '(#\n))
 (set-key 'com-previous-line 'package-menu-table '(#\p))
@@ -76,9 +76,9 @@
   "安装推荐包集：markdown/math/image/link/smex/eikon（依赖事务自动带出）。"
   (handler-case
       (let ((names (package-manager-call "INSTALL-RECOMMENDED-PACKAGES")))
-        (mini:display-message "推荐包已处理：~{~a~^, ~}" names))
+        (display-message "推荐包已处理：~{~a~^, ~}" names))
     (error (condition)
-      (mini:display-message "安装推荐包失败：~a" condition))))
+      (display-message "安装推荐包失败：~a" condition))))
 
 (define-user-command (install-recommended-packages :from com-install-recommended-packages
                       :name "Install recommended packages"

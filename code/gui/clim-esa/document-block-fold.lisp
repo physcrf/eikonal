@@ -13,7 +13,7 @@
     (values pane session)))
 
 (defun block-fold-message (session block folded)
-  (mini:display-message "~a ~a。"
+  (display-message "~a ~a。"
                         (case (doc:node-block-kind block)
                           (:heading "标题") (:list-item "列表项") (t "块"))
                         (if folded "已折叠" "已展开")))
@@ -47,7 +47,7 @@
     (block-fold-collapse-all-blocks session)
     (document-surface-invalidate-layout pane)
     (document-surface-refresh pane)
-    (mini:display-message "已折叠全部标题/列表项。")))
+    (display-message "已折叠全部标题/列表项。")))
 
 (define-user-command (block-unfold-all :name "Unfold all blocks"
                        :command-table global-table
@@ -58,7 +58,7 @@
     (block-fold-expand-all-blocks session)
     (document-surface-invalidate-layout pane)
     (document-surface-refresh pane)
-    (mini:display-message "已展开所有折叠。")))
+    (display-message "已展开所有折叠。")))
 
 (define-internal-command (com-block-toggle-fold-at-caret
                           :name "Toggle fold at point"
@@ -67,9 +67,9 @@
   "C-c TAB：切换光标所在标题/列表项的折叠。"
   (let ((block (block-at-caret)))
     (cond
-      ((null block) (mini:display-message "光标不在块里。"))
+      ((null block) (display-message "光标不在块里。"))
       ((not (block-foldable-p block))
-       (mini:display-message "只有 heading / list-item 能折叠。"))
+       (display-message "只有 heading / list-item 能折叠。"))
       (t (block-toggle-fold block)))))
 
 ;;; C-c TAB：Tab 本身留给表格换格，折叠不抢它。

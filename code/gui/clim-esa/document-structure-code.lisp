@@ -26,7 +26,7 @@
              (new (getf (doc:node-attributes new-block) :language)))
         (replace-top-level-block document index new-block)
         (refresh-after-structure-edit pane)
-        (mini:display-message "代码语言 ~a → ~a。"
+        (display-message "代码语言 ~a → ~a。"
                               (or old "（无）") (or new "（无）"))
         new-block))))
 
@@ -71,7 +71,7 @@
     (unless target
       (error "这个节点没有链接目标。"))
     (open-link target)
-    (mini:display-message "链接：~a" target)))
+    (display-message "链接：~a" target)))
 
 ;;; 右键一个链接 → link-open；与 M-x 同一条命令。
 (eikonal.clim:define-presentation-to-command-translator
@@ -92,12 +92,12 @@
     ()
   "M-<left>：标题升一级；列表项缩出一级；其他块报消息。"
   (let ((block (block-at-caret)))
-    (cond ((null block) (mini:display-message "光标不在结构块里。"))
+    (cond ((null block) (display-message "光标不在结构块里。"))
           ((eq (doc:node-block-kind block) :heading)
            (heading-promote block))
           ((eq (doc:node-block-kind block) :list-item)
            (list-outdent block))
-          (t (mini:display-message "这个块没有「左」动作。")))))
+          (t (display-message "这个块没有「左」动作。")))))
 
 (define-internal-command (com-structure-right
                           :name "Structure right (demote/indent)"
@@ -105,26 +105,26 @@
     ()
   "M-<right>：标题降一级；列表项缩进一级；其他块报消息。"
   (let ((block (block-at-caret)))
-    (cond ((null block) (mini:display-message "光标不在结构块里。"))
+    (cond ((null block) (display-message "光标不在结构块里。"))
           ((eq (doc:node-block-kind block) :heading)
            (heading-demote block))
           ((eq (doc:node-block-kind block) :list-item)
            (list-indent block))
-          (t (mini:display-message "这个块没有「右」动作。")))))
+          (t (display-message "这个块没有「右」动作。")))))
 
 (define-internal-command (com-structure-move-up
                           :name "Move block up at point"
                           :command-table document-surface-table)
     ()
   (let ((block (block-at-caret)))
-    (if block (block-move-up block) (mini:display-message "光标不在块里。"))))
+    (if block (block-move-up block) (display-message "光标不在块里。"))))
 
 (define-internal-command (com-structure-move-down
                           :name "Move block down at point"
                           :command-table document-surface-table)
     ()
   (let ((block (block-at-caret)))
-    (if block (block-move-down block) (mini:display-message "光标不在块里。"))))
+    (if block (block-move-down block) (display-message "光标不在块里。"))))
 
 (bind-key 'document-surface-table '((:left :meta)) 'com-structure-left)
 (bind-key 'document-surface-table '((:right :meta)) 'com-structure-right)

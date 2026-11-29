@@ -83,14 +83,14 @@
   "Evaluate every top-level form in the current buffer (M-x)."
   (let ((buffer (current-buffer)))
     (if (null buffer)
-        (mini:display-message "没有当前缓冲区。")
+        (display-message "没有当前缓冲区。")
         (handler-case
             (multiple-value-bind (forms positions)
                 (%read-buffer-forms
                  (doc:document-plain-text buffer)
                  (base:buffer-package buffer))
               (if (null forms)
-                  (mini:display-message "缓冲区没有 form。")
+                  (display-message "缓冲区没有 form。")
                   (let ((result (eval-batch forms
                                             :source :command
                                             :caller :human
@@ -100,12 +100,12 @@
                           *last-eval-form-positions* positions)
                     (eikonal.lisp-mode:refresh-buffer-package buffer)
                     (present-eval-result "<buffer>" result)
-                    (mini:display-message "~a" (eval-result-summary result)))))
+                    (display-message "~a" (eval-result-summary result)))))
           (error (condition)
             (let ((result (%eval-failure condition :source :command)))
               (setf *last-eval-buffer* buffer)
               (present-eval-result "<buffer>" result)
-              (mini:display-message "~a" (eval-result-summary result))))))))
+              (display-message "~a" (eval-result-summary result))))))))
 
 (defun %offset-line-column (buffer offset)
   (let* ((text (doc:document-plain-text buffer))
@@ -159,7 +159,7 @@
                        when (eq (getf entry :status) :failed)
                          collect (cons i entry))))
     (if (null failed)
-        (mini:display-message "上次 batch 没有失败。")
+        (display-message "上次 batch 没有失败。")
         (present-eval-text
          (with-output-to-string (out)
            (format out "~&--- failed forms ---~%")
@@ -192,9 +192,9 @@
                        when (eq (getf entry :status) :failed)
                          collect i)))
     (cond
-      ((null failed) (mini:display-message "上次 batch 没有失败。"))
+      ((null failed) (display-message "上次 batch 没有失败。"))
       ((or (null buffer) (null positions))
-       (mini:display-message "没有失败 form 的位置。"))
+       (display-message "没有失败 form 的位置。"))
       (t
        (let* ((after (position-if (lambda (index) (> index *last-failure-index*))
                                   failed))
@@ -204,7 +204,7 @@
          (%goto-buffer-offset buffer (car range))
          (%decorate-eval-form buffer (car range) (cdr range))
          (show-buffer buffer)
-         (mini:display-message "失败 form ~d。" index))))))
+         (display-message "失败 form ~d。" index))))))
 
 (eikonal.editor.base:define-user-command
     (lisp-goto-first-failure :name "Goto first failed eval form"
@@ -225,16 +225,16 @@
                       when (eq (getf entry :status) :failed)
                         return i)))
     (cond
-      ((null batch) (mini:display-message "上次不是 batch 求值。"))
-      ((null index) (mini:display-message "上次 batch 没有失败。"))
+      ((null batch) (display-message "上次不是 batch 求值。"))
+      ((null index) (display-message "上次 batch 没有失败。"))
       ((or (null buffer) (>= index (length positions)))
-       (mini:display-message "没有失败 form 的位置。"))
+       (display-message "没有失败 form 的位置。"))
       (t
        (let ((range (nth index positions)))
          (%goto-buffer-offset buffer (car range))
          (%decorate-eval-form buffer (car range) (cdr range))
          (show-buffer buffer)
-         (mini:display-message "跳到失败 form ~d。" index))))))
+         (display-message "跳到失败 form ~d。" index))))))
 
 (eikonal.editor.base:define-user-command
     (lisp-goto-eval-form :name "Goto evaluated form"
@@ -248,7 +248,7 @@
   (let* ((buffer *last-eval-buffer*)
          (positions *last-eval-form-positions*))
     (if (or (null buffer) (null positions))
-        (mini:display-message "没有 eval-buffer 的 form 记录。")
+        (display-message "没有 eval-buffer 的 form 记录。")
         (multiple-value-bind (line cancelled-p)
             (read-minibuffer-line
              (eikonal.clim:frame-standard-input eikonal.clim:*application-frame*)
@@ -258,12 +258,12 @@
                  (index (base:with-optional-value (parse-integer (string-trim '(#\Space #\Tab)
                                                                     answer)))))
             (if (or (null index) (not (<= 0 index (1- (length positions)))))
-                (mini:display-message "索引无效。")
+                (display-message "索引无效。")
                 (let ((range (nth index positions)))
                   (%goto-buffer-offset buffer (car range))
                   (%decorate-eval-form buffer (car range) (cdr range))
                   (show-buffer buffer)
-                  (mini:display-message "跳到 form ~d（位置 ~d）。" index (car range)))))))))
+                  (display-message "跳到 form ~d（位置 ~d）。" index (car range)))))))))
 
 (eikonal.editor.base:define-user-command
     (lisp-goto-last-error :name "Goto last reader error"
@@ -280,20 +280,20 @@
          (position (and condition (getf condition :position))))
     (cond
       ((null condition)
-       (mini:display-message "上次求值没有错误。"))
+       (display-message "上次求值没有错误。"))
       ((not (string= (getf condition :class) "eval-read-error"))
-       (mini:display-message "上次错误不是 reader error。"))
+       (display-message "上次错误不是 reader error。"))
       ((null position)
-       (mini:display-message "reader error 没有位置。"))
+       (display-message "reader error 没有位置。"))
       (t
        (let ((buffer (or *last-eval-buffer* (current-buffer))))
          (if (null buffer)
-             (mini:display-message "找不到出错缓冲区。")
+             (display-message "找不到出错缓冲区。")
              (progn
                (%goto-buffer-offset buffer position)
                (%decorate-reader-error buffer position)
                (show-buffer buffer)
-               (mini:display-message "跳到位置 ~d。" position))))))))
+               (display-message "跳到位置 ~d。" position))))))))
 
 (eikonal.editor.base:define-user-command
     (lisp-describe-symbol-at-point :name "Describe Lisp symbol at point"
@@ -312,7 +312,7 @@
     (if (null name)
         (progn
           (eikonal.clim:beep)
-          (mini:display-message "光标下没有 Lisp 符号。"))
+          (display-message "光标下没有 Lisp 符号。"))
         (with-help-errors (:label "描述符号失败")
           (let ((symbol (help-find-symbol name)))
             (if symbol
@@ -330,9 +330,9 @@
   "Show the counted WITH-NOTED-ERRORS sites (top site + total)."
   (let ((rows (eikonal.typesetting.clim:noted-error-summary)))
     (if (null rows)
-        (mini:display-message "没有记录到被吞掉的错误。")
+        (display-message "没有记录到被吞掉的错误。")
         (let ((top (first rows)))
-          (mini:display-message
+          (display-message
            "~d 处 / 共 ~d 次；最多：~a（~d 次）。EIKONAL_NOTED_ERRORS=all+backtrace 可复现。"
            (length rows)
            (eikonal.typesetting.clim:noted-error-count)
@@ -346,5 +346,5 @@
                                          :agent-callable :no)
     ()
   "Clear the WITH-NOTED-ERRORS de-duplication table."
-  (mini:display-message "清掉 ~d 处 noted error。"
+  (display-message "清掉 ~d 处 noted error。"
                         (eikonal.typesetting.clim:clear-noted-errors)))

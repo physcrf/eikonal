@@ -63,7 +63,7 @@
               (edit:move-cursor-to-line (edit:point buffer) (1- line) 0))
             (show-buffer buffer))
           (when line
-            (mini:display-message "~a:~a" (file-namestring path) line))
+            (display-message "~a:~a" (file-namestring path) line))
           buffer)))))
 
 (defun help-goto-position (line column)
@@ -99,7 +99,7 @@ CLUFFER 的 point（以前的写法）屏幕上的光标不会动。DOCUMENT-SUR
     (let ((link (help-link-at-point)))
       (if link
           (help-follow link)
-          (mini:display-message "光标处没有链接。")))))
+          (display-message "光标处没有链接。")))))
 
 (define-internal-command (com-help-follow-link-at :name "Follow help link (mouse)"
                  :command-table global-table)
@@ -129,7 +129,7 @@ CLUFFER 的 point（以前的写法）屏幕上的光标不会动。DOCUMENT-SUR
            (spans (and (typep buffer 'help-buffer) (help-link-spans buffer)))
            (point (and buffer (edit:point buffer))))
       (cond ((null spans)
-             (mini:display-message "这块帮助没有链接。"))
+             (display-message "这块帮助没有链接。"))
             (t
              (let* ((line (edit:cursor-line-number point))
                     (column (edit:cursor-column point))
@@ -151,7 +151,7 @@ CLUFFER 的 point（以前的写法）屏幕上的光标不会动。DOCUMENT-SUR
            (spans (and (typep buffer 'help-buffer) (help-link-spans buffer)))
            (point (and buffer (edit:point buffer))))
       (cond ((null spans)
-             (mini:display-message "这块帮助没有链接。"))
+             (display-message "这块帮助没有链接。"))
             (t
              (let* ((line (edit:cursor-line-number point))
                     (column (edit:cursor-column point))
@@ -197,9 +197,9 @@ CLUFFER 的 point（以前的写法）屏幕上的光标不会动。DOCUMENT-SUR
   (with-help-errors (:label "帮助后退失败")
     (let ((buffer (current-buffer)))
       (if (not (typep buffer 'help-buffer))
-          (mini:display-message "当前不是帮助缓冲区。")
+          (display-message "当前不是帮助缓冲区。")
           (unless (help-history-back buffer)
-            (mini:display-message "没有更早的帮助主题。"))))))
+            (display-message "没有更早的帮助主题。"))))))
 
 (define-command (com-help-forward :name "Help go forward"
                  :command-table help-table) ()
@@ -207,9 +207,9 @@ CLUFFER 的 point（以前的写法）屏幕上的光标不会动。DOCUMENT-SUR
   (with-help-errors (:label "帮助前进失败")
     (let ((buffer (current-buffer)))
       (if (not (typep buffer 'help-buffer))
-          (mini:display-message "当前不是帮助缓冲区。")
+          (display-message "当前不是帮助缓冲区。")
           (unless (help-history-forward buffer)
-            (mini:display-message "没有更晚的帮助主题。"))))))
+            (display-message "没有更晚的帮助主题。"))))))
 
 (define-command (com-help-view-source :name "View help source"
                  :command-table help-table) ()
@@ -219,28 +219,28 @@ CLUFFER 的 point（以前的写法）屏幕上的光标不会动。DOCUMENT-SUR
            (topic (and (typep buffer 'help-buffer) (help-current-topic buffer))))
       (cond
         ((null topic)
-         (mini:display-message "这块帮助没有主题。"))
+         (display-message "这块帮助没有主题。"))
         ((eq (first topic) :function)
          (multiple-value-bind (path offset line)
              (help-symbol-source-info (second topic) :kind :function)
            (declare (ignore offset))
            (if path
                (help-open-source path line)
-               (mini:display-message "这条命令没有源码位置。"))))
+               (display-message "这条命令没有源码位置。"))))
         ((eq (first topic) :variable)
          (multiple-value-bind (path offset line)
              (help-symbol-source-info (second topic) :kind :variable)
            (declare (ignore offset))
            (if path
                (help-open-source path line)
-               (mini:display-message "这个变量没有源码位置。"))))
+               (display-message "这个变量没有源码位置。"))))
         ((member (first topic) '(:symbol :where-is) :test #'eq)
          (multiple-value-bind (path offset line)
              (help-symbol-source-info (second topic))
            (declare (ignore offset))
            (if path
                (help-open-source path line)
-               (mini:display-message "当前主题没有源码位置。"))))
+               (display-message "当前主题没有源码位置。"))))
         ((eq (first topic) :key)
          (let* ((table (second topic))
                 (sequence (third topic))
@@ -252,8 +252,8 @@ CLUFFER 的 point（以前的写法）屏幕上的光标不会动。DOCUMENT-SUR
                  (declare (ignore offset))
                  (if path
                      (help-open-source path line)
-                     (mini:display-message "这条按键没有源码位置。")))
-               (mini:display-message "这条按键背后没有命令。"))))
+                     (display-message "这条按键没有源码位置。")))
+               (display-message "这条按键背后没有命令。"))))
         ((eq (first topic) :mode)
          (let* ((mode (second topic))
                 (class (class-of mode)))
@@ -262,8 +262,8 @@ CLUFFER 的 point（以前的写法）屏幕上的光标不会动。DOCUMENT-SUR
              (declare (ignore offset))
              (if path
                  (help-open-source path line)
-                 (mini:display-message "这个模式没有源码位置。")))))
-        (t (mini:display-message "当前主题没有源码。"))))))
+                 (display-message "这个模式没有源码位置。")))))
+        (t (display-message "当前主题没有源码。"))))))
 
 (define-command (com-help-quit :name "Quit help"
                  :command-table help-table) ()
@@ -289,4 +289,4 @@ CLUFFER 的 point（以前的写法）屏幕上的光标不会动。DOCUMENT-SUR
                   (setf *pending-help-quit* (cons frame buffer))
                   (schedule-help-layout-watch frame))
                 (help-close-buffer buffer frame)))
-          (mini:display-message "当前不是帮助缓冲区。")))))
+          (display-message "当前不是帮助缓冲区。")))))

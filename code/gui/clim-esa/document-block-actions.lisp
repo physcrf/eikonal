@@ -28,11 +28,11 @@
     (let ((block (and session (%document-code-block-at-caret session))))
       (cond
         ((null block)
-         (mini:display-message "光标不在代码块里"))
+         (display-message "光标不在代码块里"))
         (t
          (let ((text (doc:node-plain-text block)))
            (base:kill-ring-push text)
-           (mini:display-message "已复制代码块（~d 字符）" (length text))))))))
+           (display-message "已复制代码块（~d 字符）" (length text))))))))
 
 (set-key 'com-document-editor-copy-code-block 'document-editor
              '((#\c :control) (#\b :control)))
@@ -53,7 +53,7 @@
   "把一个块（路径如 1.0）的纯文本放进 kill ring。"
   (let ((text (doc:node-plain-text block)))
     (base:kill-ring-push text)
-    (mini:display-message "已复制块（~d 字符）" (length text))))
+    (display-message "已复制块（~d 字符）" (length text))))
 
 (define-user-command (describe-block :name "Describe block"
                       :command-table global-table
@@ -62,7 +62,7 @@
   "报一个块的 kind、子节点数与首行；不修改文档。"
   (let* ((text (doc:node-plain-text block))
          (first-line (first (uiop:split-string text :separator '(#\Newline)))))
-    (mini:display-message "块 ~a：~d 个子节点；~a"
+    (display-message "块 ~a：~d 个子节点；~a"
                           (doc:node-block-kind block)
                           (length (doc:node-children block))
                           (or first-line ""))))
@@ -80,7 +80,7 @@
                             :test #'eq)))
       (unless index
         (return-from mark-block
-          (mini:display-message "这个块不在顶层；先选它的父块")))
+          (display-message "这个块不在顶层；先选它的父块")))
       (let* ((path (vector index))
              (text (doc:node-plain-text block))
              (start (doc:document-position-from-path document path 0))
@@ -90,7 +90,7 @@
         (document-surface-set-selection
          pane (doc:make-document-range start end))
         (document-surface-refresh pane)
-        (mini:display-message "已选中块（~d 字符）" (length text))))))
+        (display-message "已选中块（~d 字符）" (length text))))))
 
 ;;; 右键块 → describe-block（G2b 第一片）：presentation 的对象是节点 handle，
 ;;; translator 用同一个 PRESENTATION-ARGUMENT-VALUE（M-x 的 accept 也走它）把它
@@ -138,11 +138,11 @@
     (let ((block (and session (%document-block-at-caret session))))
       (cond
         ((null block)
-         (mini:display-message "光标不在块里"))
+         (display-message "光标不在块里"))
         (t
          (let* ((text (doc:node-plain-text block))
                 (first-line (first (uiop:split-string text :separator '(#\Newline)))))
-           (mini:display-message "块 ~a：~d 个子节点；~a"
+           (display-message "块 ~a：~d 个子节点；~a"
                                  (doc:node-block-kind block)
                                  (length (doc:node-children block))
                                  (or first-line ""))))))))

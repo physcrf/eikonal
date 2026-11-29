@@ -182,14 +182,14 @@ Shift 不算：Shift+A / 中文全角括号仍然是可以输入的字符。Cont
                  (unless changed-p
                    (eikonal.clim:beep)
                    (when completions
-                     (mini:display-message
+                     (display-message
                       "补全候选：~{~a~^  ~}~:[~;  …~]（C-n/C-p 选）"
                       (subseq completions 0 (min 10 (length completions)))
                       (> (length completions) 10))))))
              (history-previous ()
                (when (null history)
                  (eikonal.clim:beep)
-                 (mini:display-message "没有历史"))
+                 (display-message "没有历史"))
                (when history
                  (when (= history-index -1)
                    (setf history-draft (text)))
@@ -220,13 +220,13 @@ Shift 不算：Shift+A / 中文全角括号仍然是可以输入的字符。Cont
                (cond
                  ((null match-set)
                   (eikonal.clim:beep)
-                  (mini:display-message "没有候选"))
+                  (display-message "没有候选"))
                  (t
                   (setf match-index (mod (+ match-index delta)
                                          (length match-set)))
                   (replace-text (nth match-index match-set))
                   (redraw)
-                  (mini:display-message
+                  (display-message
                    "补全：~a（~d/~d）"
                    (nth match-index match-set)
                    (1+ match-index) (length match-set))))))
@@ -280,7 +280,7 @@ Shift 不算：Shift+A / 中文全角括号仍然是可以输入的字符。Cont
              (cycle -1))
             ;; 没有绑定的 Control/Meta 组合：报 “C-f is not bound”，不要输入 f。
             ((gesture-command-modifier-p raw)
-             (mini:display-message "~a is not bound"
+             (display-message "~a is not bound"
                                    (eikonal.esclados.utils:gesture-name raw)))
             ((and (characterp gesture) (graphic-char-p gesture))
              (setf history-index -1)

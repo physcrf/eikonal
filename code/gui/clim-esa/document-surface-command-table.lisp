@@ -148,7 +148,7 @@ session，不要求 pane 已经存在。只在 frame run 之前调用：已经 g
   (let ((pane (document-surface-current-pane)))
     (when pane
       (document-surface-set-mark pane)
-      (mini:display-message "选区锚点已设置"))))
+      (display-message "选区锚点已设置"))))
 
 (define-internal-command (com-document-surface-clear-mark
                           :name "Clear document selection"

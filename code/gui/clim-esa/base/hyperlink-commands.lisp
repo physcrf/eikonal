@@ -187,14 +187,14 @@ TARGET 是 URL 字符串或 cross-reference 等对象；hyperlink / cross-refere
                          :command-table eb:global-table) ()
   "链接/引用后退（每窗独立）。"
   (or (hyperlink-history-back)
-      (mini:display-message "没有更早的链接")))
+      (display-message "没有更早的链接")))
 
 (eb:define-user-command (hyperlink-forward
                          :name "Go forward in hyperlink history"
                          :command-table eb:global-table) ()
   "链接/引用前进（每窗独立）。"
   (or (hyperlink-history-forward)
-      (mini:display-message "没有更晚的链接")))
+      (display-message "没有更晚的链接")))
 
 (install-hyperlink-open-hook)
 
@@ -245,8 +245,8 @@ TARGET 是 URL 字符串或 cross-reference 等对象；hyperlink / cross-refere
   (let ((session (eb:current-document-session)))
     (if session
         (or (goto-follow-target session :next)
-            (mini:display-message "后面没有链接了"))
-        (mini:display-message "当前没有 document session"))))
+            (display-message "后面没有链接了"))
+        (display-message "当前没有 document session"))))
 
 (eb:define-user-command (hyperlink-goto-previous
                          :name "Go to previous hyperlink"
@@ -255,5 +255,5 @@ TARGET 是 URL 字符串或 cross-reference 等对象；hyperlink / cross-refere
   (let ((session (eb:current-document-session)))
     (if session
         (or (goto-follow-target session :previous)
-            (mini:display-message "前面没有链接了"))
-        (mini:display-message "当前没有 document session"))))
+            (display-message "前面没有链接了"))
+        (display-message "当前没有 document session"))))

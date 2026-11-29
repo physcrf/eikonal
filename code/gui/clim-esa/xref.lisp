@@ -24,11 +24,11 @@
       (path
        (let ((buffer (help-open-source path line)))
          (unless buffer
-           (mini:display-message "打不开定义文件：~a" (file-namestring path)))
+           (display-message "打不开定义文件：~a" (file-namestring path)))
          buffer))
       (t
        (eikonal.clim:beep)
-       (mini:display-message "没有记录 ~a 的定义来源" symbol)
+       (display-message "没有记录 ~a 的定义来源" symbol)
        nil))))
 
 (define-user-command (xref-find-definition :name "Find definition"
@@ -69,10 +69,10 @@
           (progn
             (show-buffer buffer)
             (edit:move-cursor-to-line (edit:point buffer) line column)
-            (mini:display-message "回到上次跳转的位置"))
+            (display-message "回到上次跳转的位置"))
           (progn
             (eikonal.clim:beep)
-            (mini:display-message "没有可回跳的位置"))))))
+            (display-message "没有可回跳的位置"))))))
 
 (set-key 'xref-find-definition 'global-table '((#\. :meta)))
 (set-key 'xref-find-references 'global-table '((#\? :meta)))

@@ -14,7 +14,7 @@
 (defun source-pager-refresh (buffer)
   (when (typep eikonal.clim:*application-frame* 'eikonal.clim:application-frame)
     (document-surface-refresh eikonal.clim:*application-frame*))
-  (mini:display-message "源码分页：~a" (eikonal.esclados.utils:name buffer)))
+  (display-message "源码分页：~a" (eikonal.esclados.utils:name buffer)))
 
 (defun source-pager-show (buffer start)
   (let* ((state (source-pager-state buffer))
@@ -26,7 +26,7 @@
     (source-pager-load-page buffer start)
     (source-pager-refresh buffer)
     (let ((offset (getf (source-pager-state buffer) :offset)))
-      (mini:display-message "源码分页：字符 ~d–~d / ~d（只读）"
+      (display-message "源码分页：字符 ~d–~d / ~d（只读）"
                             start offset total))))
 
 (define-user-command (source-pager-next-page
@@ -41,10 +41,10 @@
                (offset (getf state :offset)))
           (setf (source-pager-state buffer) state)
           (if (>= offset total)
-              (mini:display-message "已经是最后一页（~d 字符）。" total)
+              (display-message "已经是最后一页（~d 字符）。" total)
               (source-pager-show buffer offset))))
     (error (condition)
-      (mini:display-message "翻页失败：~a" condition))))
+      (display-message "翻页失败：~a" condition))))
 
 (define-user-command (source-pager-previous-page
                       :name "Source pager previous page"
@@ -57,7 +57,7 @@
                (start (max 0 (- offset size))))
           (source-pager-show buffer start)))
     (error (condition)
-      (mini:display-message "翻页失败：~a" condition))))
+      (display-message "翻页失败：~a" condition))))
 
 (defun source-pager-search-file (path query &key (start 0))
   "从字符偏移 START 起在 PATH 里搜 QUERY；返回 (values 绝对偏移 匹配文本) 或 NIL。
@@ -113,10 +113,10 @@
               (if offset
                   (progn
                     (source-pager-show buffer (max 0 (- offset 200)))
-                    (mini:display-message "命中：~a（字符 ~d）" match offset))
-                  (mini:display-message "没有找到：~a" query))))))
+                    (display-message "命中：~a（字符 ~d）" match offset))
+                  (display-message "没有找到：~a" query))))))
     (error (condition)
-      (mini:display-message "源码搜索失败：~a" condition))))
+      (display-message "源码搜索失败：~a" condition))))
 
 (define-user-command (source-pager-goto-percent
                       :name "Source pager go to percent"
@@ -133,7 +133,7 @@
                (percent (and input (parse-integer input :junk-allowed t))))
           (setf (source-pager-state buffer) state)
           (if (or (null percent) (< percent 0) (> percent 100))
-              (mini:display-message "百分比要在 0–100 之间。")
+              (display-message "百分比要在 0–100 之间。")
               (source-pager-show buffer (round (* total (/ percent 100.0)))))))
     (error (condition)
-      (mini:display-message "跳转失败：~a" condition))))
+      (display-message "跳转失败：~a" condition))))

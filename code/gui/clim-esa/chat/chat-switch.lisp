@@ -94,7 +94,7 @@
   (let* ((frame eikonal.clim:*application-frame*)
          (anchor (and (typep frame 'eikonal) (frame-chat-anchor frame))))
     (if (null anchor)
-        (mini:display-message "没有可用的窗口，切不了对话")
+        (display-message "没有可用的窗口，切不了对话")
         (let* ((sessions (eikonal.chat:chat-workspace-sessions anchor))
                (current (eikonal.chat:find-chat-session anchor))
                (labels (loop for session in sessions
@@ -102,9 +102,9 @@
                              collect (chat-session-menu-label session index current))))
           (cond
             ((null sessions)
-             (mini:display-message "这个工作区还没有对话"))
+             (display-message "这个工作区还没有对话"))
             ((null (rest sessions))
-             (mini:display-message "这个工作区只有一条对话（C-x n 开新的）"))
+             (display-message "这个工作区只有一条对话（C-x n 开新的）"))
             (t
              (multiple-value-bind (line cancelled-p)
                  (read-minibuffer-line
@@ -113,7 +113,7 @@
                   :completions labels)
                (cond
                  (cancelled-p
-                  (mini:display-message "取消"))
+                  (display-message "取消"))
                  (t
                   (let* ((target (chat-session-from-menu sessions labels line))
                          (label (and target
@@ -121,12 +121,12 @@
                                           labels))))
                     (cond
                       ((null target)
-                       (mini:display-message "没有这条对话"))
+                       (display-message "没有这条对话"))
                       ((null (eikonal.chat:switch-chat-session target))
-                       (mini:display-message "上一回合还在跑，等它答完再切"))
+                       (display-message "上一回合还在跑，等它答完再切"))
                       (t
                        (show-chat-session frame target)
-                       (mini:display-message "切到 ~a" label)))))))))))))
+                       (display-message "切到 ~a" label)))))))))))))
 
 ;; C-x l 归 *Chats* 清单（见 CHAT-LIST-COMMANDS.LISP）；这条迷你缓冲版没有键位。
 (eikonal.editor.base:define-user-command (chat-switch-minibuffer

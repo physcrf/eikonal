@@ -31,7 +31,7 @@
     (return-from chat-goal-begin-edit nil))
   (let ((buffer (frame-chat-input-buffer frame)))
     (unless (and buffer (nth-value 0 (chat-goal-context frame)))
-      (mini:display-message "没有可用的会话")
+      (display-message "没有可用的会话")
       (return-from chat-goal-begin-edit nil))
     (if (chat-goal-input-mode-p frame)
         (chat-input-start-typing frame)
@@ -46,7 +46,7 @@
                 (frame-chat-input-intent frame) :goal)
           (chat-input-start-typing frame)
           (chat-input-refresh-full frame)
-          (mini:display-message "输入目标，回车确认，Esc 取消")))
+          (display-message "输入目标，回车确认，Esc 取消")))
     buffer))
 
 (defun chat-goal-input-restore-draft (buffer frame)
@@ -73,7 +73,7 @@
         (chat-goal-input-restore-draft buffer frame))
       (when focus
         (chat-input-start-typing frame))
-      (mini:display-message "取消目标编辑")))
+      (display-message "取消目标编辑")))
   t)
 
 (defun chat-goal-cancel-if-active (frame)
@@ -90,7 +90,7 @@
     (cond
       ((null buffer) nil)
       ((or (null trimmed) (zerop (length trimmed)))
-       (mini:display-message "目标不能为空")
+       (display-message "目标不能为空")
        nil)
       (t
        (let* ((goal (getf (chat-goal-status frame) :goal))

@@ -159,10 +159,10 @@ kill 当时的行/列并重画。"
             (setf buffer (find-buffer-for-object object frame))))))
     (cond
       ((null frame)
-       (mini:display-message "找不到主编辑窗口。")
+       (display-message "找不到主编辑窗口。")
        nil)
       ((null buffer)
-       (mini:display-message "来源已关闭：~a"
+       (display-message "来源已关闭：~a"
                              (base:kill-ring-origin-description origin))
        nil)
       (t
@@ -173,7 +173,7 @@ kill 当时的行/列并重画。"
            (with-noted-errors ()
             (edit:move-cursor-to-line (edit:point buffer) line (or column 0)))))
        (refresh-current-pane frame)
-       (mini:display-message "来源：~a"
+       (display-message "来源：~a"
                              (base:kill-ring-origin-description origin))
        t))))
 
@@ -186,7 +186,7 @@ kill 当时的行/列并重画。"
                                       :command-table global-table) ()
   "C-c C-y：打开 kill-ring 查看器；每条片段列出预览、来源缓冲区和模式，来源可点。"
   (show-kill-ring-window)
-  (mini:display-message "Kill ring：~d 条" (base:kill-ring-length)))
+  (display-message "Kill ring：~d 条" (base:kill-ring-length)))
 
 (eikonal.editor.base:define-user-command (list-kill-ring :from com-list-kill-ring :name "List kill ring"
                                                    :command-table global-table) ()

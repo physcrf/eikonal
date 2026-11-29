@@ -68,7 +68,7 @@
     (let* ((document (base:session-document session))
            (new-index (move-block-in-document document block direction)))
       (refresh-after-structure-edit pane)
-      (mini:display-message "块已~a移。" (if (eq direction :up) "上" "下"))
+      (display-message "块已~a移。" (if (eq direction :up) "上" "下"))
       new-index)))
 
 (define-user-command (block-move-up :name "Move block up"

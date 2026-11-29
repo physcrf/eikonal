@@ -33,7 +33,7 @@
     (if (and session (base:session-read-only-p session))
         (progn (eb:open-link object) t)
         (progn
-          (mini:display-message
+          (display-message
            "链接：~a（C-c C-o 打开）" (hyperlink-url object))
           nil))))
 

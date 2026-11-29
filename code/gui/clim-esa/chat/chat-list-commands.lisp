@@ -15,7 +15,7 @@
     (and (typep frame 'eikonal) frame)))
 
 (defun chats-message (control &rest arguments)
-  (apply #'mini:display-message control arguments))
+  (apply #'display-message control arguments))
 
 (defun chats-row-session (buffer)
   "当前行的会话；不是对话行就给 NIL 并提示。"

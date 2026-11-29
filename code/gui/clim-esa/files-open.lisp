@@ -100,7 +100,7 @@ MAKE-FILE-BUFFER，正文是真读进来的。"
                 (acons path frame
                        (remove path *tree-document-frames*
                                :key #'car :test #'equal)))
-          (mini:display-message "打开：~a（document surface）" (namestring path))
+          (display-message "打开：~a（document surface）" (namestring path))
           object))))
 
 (defparameter *raw-source-max-characters* 2000000
@@ -232,7 +232,7 @@ MAX-CHARACTERS 限制读入字符数（NIL 整份）；NOTE 是给用户的附�
                   :size *source-pager-page-size*
                   :total (and truncated-p nil)))
       (show-buffer buffer)
-      (mini:display-message
+      (display-message
        "以纯文本只读打开 ~a~@[（~a）~]~@[；只显示前 ~d 字符~]~@[；M-x source-pager-next-page 看下一段~]"
        (file-namestring path) note
        (and truncated-p max-characters) truncated-p))
@@ -264,7 +264,7 @@ MAX-CHARACTERS 限制读入字符数（NIL 整份）；NOTE 是给用户的附�
         (when mode (set-buffer-mode buffer mode frame)))
       (show-buffer buffer)
       (refresh-info-panes frame)
-      (mini:display-message "以 source 模式打开 ~a（非规范 Markdown）"
+      (display-message "以 source 模式打开 ~a（非规范 Markdown）"
                             (file-namestring path)))
     object))
 
@@ -286,7 +286,7 @@ MAX-CHARACTERS 限制读入字符数（NIL 整份）；NOTE 是给用户的附�
                      ((probe-file absolute))
                      (t nil))))
     (unless path
-      (mini:display-message "没有这个路径：~a" input)
+      (display-message "没有这个路径：~a" input)
       (return-from open-path nil))
     ;; 从 dired/临时页打开一个**文件**：先关掉临时页，恢复原来的 session 和布局，
     ;; 否则文件会顶掉临时页，但临时页状态还挂着，下一次 Esc 又把文件换回去。
@@ -319,7 +319,7 @@ MAX-CHARACTERS 限制读入字符数（NIL 整份）；NOTE 是给用户的附�
       ;; 那时候已经没了。
       (handler-bind ((error (lambda (condition)
                               (unless (find-restart :open-source condition)
-                                (mini:display-message "打不开 ~a：~a"
+                                (display-message "打不开 ~a：~a"
                                                       (namestring path) condition)
                                 (return-from open-path nil)))))
         (let ((result (open-tree-main-surface path)))
@@ -346,13 +346,13 @@ MAX-CHARACTERS 限制读入字符数（NIL 整份）；NOTE 是给用户的附�
                              (:directory (make-anchor-buffer object))
                              (:file (make-file-buffer object)))
                          (error (condition)
-                           (mini:display-message "打不开 ~a：~a"
+                           (display-message "打不开 ~a：~a"
                                                  (namestring path) condition))))))
       (unless buffer
         (return-from open-path nil))
       (show-buffer buffer)
       (refresh-info-panes frame)
-      (mini:display-message "打开：~a（~a）" (base:object-name object) (namestring path))
+      (display-message "打开：~a（~a）" (base:object-name object) (namestring path))
       object)))
 
 ;;; `eikonal FILE`：run.sh 把绝对路径放进 EIKONAL_OPEN_FILE。不存在的文件由
@@ -371,7 +371,7 @@ MAX-CHARACTERS 限制读入字符数（NIL 整份）；NOTE 是给用户的附�
       (set-editor-visible frame t))
     (show-buffer buffer)
     (refresh-info-panes frame)
-    (mini:display-message "新文件：~a（C-x C-s 保存时创建）" file)
+    (display-message "新文件：~a（C-x C-s 保存时创建）" file)
     object))
 
 (defun open-startup-file (frame)
@@ -398,5 +398,5 @@ MAX-CHARACTERS 限制读入字符数（NIL 整份）；NOTE 是给用户的附�
                                 (open-new-startup-file file frame)))))))
               result)
           (error (condition)
-            (mini:display-message "启动时打开 ~a 失败：~a" file condition))))))
+            (display-message "启动时打开 ~a 失败：~a" file condition))))))
   frame)

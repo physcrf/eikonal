@@ -16,7 +16,7 @@
       ;; surface 上执行：撤销走 session 自己的 document 历史（与编辑区同一套事务）。
       (session
        (unless (base:session-undo session)
-         (mini:display-message "没有可撤销的改动")))
+         (display-message "没有可撤销的改动")))
       (t
        (com-undo-buffer)))))
 
@@ -33,14 +33,14 @@
        (when eikonal.clim:*application-frame*
          (refresh-current-pane eikonal.clim:*application-frame*))
        (values))
-      (t (mini:display-message "没有可撤销的改动")))))
+      (t (display-message "没有可撤销的改动")))))
 
 (eikonal.editor.base:define-internal-command (com-redo :name "Redo" :command-table global-table) ()
   (let ((session (with-noted-errors () (current-document-session))))
     (cond
       (session
        (unless (base:session-redo session)
-         (mini:display-message "没有可重做的改动")))
+         (display-message "没有可重做的改动")))
       (t
        (com-redo-buffer)))))
 
@@ -53,7 +53,7 @@
        (when eikonal.clim:*application-frame*
          (refresh-current-pane eikonal.clim:*application-frame*))
        (values))
-      (t (mini:display-message "没有可重做的改动")))))
+      (t (display-message "没有可重做的改动")))))
 
 (eikonal.editor.base:define-user-command (undo :from com-undo :name "Undo" :command-table global-table
                                             :safety :write :approval :never
