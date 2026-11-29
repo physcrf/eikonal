@@ -400,6 +400,11 @@ make warnings-update   # 只在 warning 总数/非 style 数下降后重写基�
 `make check` 不跑它：强制重编译 GUI 要几分钟。基线只降不升；新代码引入
 warning 时 `make warnings` 红，输出按 condition 类型聚合。
 
+正常 `EIKONAL_RUN=0 ./run.sh` 的末尾也会打印 `BUILD-WARNINGS: N own compile`；
+N 非 0 时 `_eikonal-fasl/build-warnings.sexp` 有按类型/源文件的明细。Quicklisp 的
+`:silent` 自己会 muffle warning，所以 `run.lisp` 用 `:verbose t` 绕过它的静默编译
+（stdout 仍被 `:silent` 收掉），再由自己的 handler 计数。
+
 ### 并行审计（`--jobs`，默认 min(nproc,8)）
 
 核心审计用同一个 worker 池并发：

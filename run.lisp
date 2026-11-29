@@ -52,10 +52,71 @@
               (if system (asdf:system-source-directory system) :NOT-FOUND)
               label))))
 
-(handler-bind ((warning #'muffle-warning))
+;;;; Build warning report: the old code muffled every warning, so BUILD-OK did
+;;;; not mean the compiler was happy.  Count them instead, keep the normal build
+;;;; output clean, and print a summary + a machine-readable details file.
+;;;;
+;;;; QL:QUICKLOAD's :SILENT path goes through CALL-WITH-QUIET-COMPILATION, whose
+;;;; own HANDLER-BIND ((WARNING #'MUFFLE-WARNING)) runs inside ours and wins.
+;;;; The three QUICKLOAD calls below pass :VERBOSE T to skip that path; :SILENT
+;;;; still silences stdout and the compile chatter.
+(defvar *run-warning-total* 0)
+(defvar *run-warning-own* 0)
+(defvar *run-warning-types* (make-hash-table :test #'equal))
+(defvar *run-warning-own-sources* (make-hash-table :test #'equal))
+(setf *run-warning-total* 0
+      *run-warning-own* 0)
+(clrhash *run-warning-types*)
+(clrhash *run-warning-own-sources*)
+
+(defun %run-own-source-p (path)
+  "True for a compile-time warning from eikonal's own code/ tree."
+  (let ((name (and path (namestring path))))
+    (and name
+         (search "/eikonal/code/" name)
+         (not (search "/eikonal.clim/" name))
+         (not (search "/eikonal.harness/" name))
+         (equal "lisp" (pathname-type (pathname name))))))
+
+(defun %run-note-warning (condition)
+  (incf *run-warning-total*)
+  (let ((type (symbol-name (type-of condition)))
+        (path (or *compile-file-truename* *compile-file-pathname*)))
+    (incf (gethash type *run-warning-types* 0))
+    (when (%run-own-source-p path)
+      (incf *run-warning-own*)
+      (incf (gethash (namestring path) *run-warning-own-sources* 0))))
+  (muffle-warning condition))
+
+(defun %run-report-warnings ()
+  (format t "~&=== BUILD-WARNINGS: ~d own compile ===~%" *run-warning-own*)
+  (when (plusp *run-warning-own*)
+    (format t "  all warnings this run: ~d (load redefinitions included)~%"
+            *run-warning-total*)
+    (format t "  by type: ~{~a~^, ~}~%"
+            (loop for type being the hash-keys of *run-warning-types*
+                    using (hash-value count)
+                  collect (format nil "~a ~d" type count))))
+  (when (plusp *run-warning-own*)
+    (let ((path (merge-pathnames "_eikonal-fasl/build-warnings.sexp"
+                                 (uiop:pathname-directory-pathname *load-truename*))))
+      (ignore-errors
+        (with-open-file (out path :direction :output :if-exists :supersede
+                                  :if-does-not-exist :create)
+          (format out "(:total ~d :own ~d~% :by-type (~{~s~^ ~})~% :sources (~{~s~^ ~}))~%"
+                  *run-warning-total* *run-warning-own*
+                  (loop for type being the hash-keys of *run-warning-types*
+                          using (hash-value count)
+                        collect (cons type count))
+                  (loop for source being the hash-keys of *run-warning-own-sources*
+                          using (hash-value count)
+                        collect (cons source count)))))
+      (format t "  details: ~a~%" path))))
+
+(handler-bind ((warning #'%run-note-warning))
   (handler-case
       (progn
-        (ql:quickload "eikonal.editor" :silent t)
+        (ql:quickload "eikonal.editor" :silent t :verbose t)
         (format t "~&=== BUILD-OK ===~%"))
     (error (c)
       (format t "~&=== BUILD-FAILED: ~a ===~%" c)
@@ -82,10 +143,10 @@
 
 (let ((packages (uiop:getenv "EIKONAL_PACKAGES")))
   (when (and packages (plusp (length packages)) (not (string= packages "0")))
-    (handler-bind ((warning #'muffle-warning))
+    (handler-bind ((warning #'%run-note-warning))
       (handler-case
           (progn
-            (ql:quickload "eikonal.package" :silent t))
+            (ql:quickload "eikonal.package" :silent t :verbose t))
           ;; Auto-load and the lock check happen in EIKONAL's RUN-PACKAGE-STARTUP,
           ;; after the init file.  Calling PACKAGE-STARTUP here first would make
           ;; EIKONAL_PACKAGE_AUTO_LOAD / config.lisp settings useless for this
@@ -111,10 +172,10 @@
 ;;; the core must still build without it.
 (let ((chat (uiop:getenv "EIKONAL_CHAT")))
   (when (and chat (plusp (length chat)) (not (string-equal chat "0")))
-    (handler-bind ((warning #'muffle-warning))
+    (handler-bind ((warning #'%run-note-warning))
       (handler-case
           (progn
-            (ql:quickload "eikonal.chat.harness" :silent t)
+            (ql:quickload "eikonal.chat.harness" :silent t :verbose t)
             (let* ((backend (eikonal.chat:find-chat-backend "harness"))
                    ;; Look the reader up **at run time**: this file is LOADed as
                    ;; source, and EIKONAL.CHAT.HARNESS only came into existence on
@@ -135,6 +196,8 @@
 ;;; The VALUE decides, not whether the variable is set: RUN.SH exports
 ;;; EIKONAL_RUN=0 for "build and load check only", and a test of "is it set at
 ;;; all" would launch the frame for that too.  Anything but 1 validates only.
+(%run-report-warnings)
+
 (unless (equal "1" (uiop:getenv "EIKONAL_RUN"))
   (format t "~&=== (set EIKONAL_RUN=1 to launch the frame) ===~%")
   (uiop:quit 0))
