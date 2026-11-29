@@ -333,14 +333,17 @@
         (display-message "没有记录到被吞掉的错误。")
         (let* ((top (first rows))
                (last (eikonal.typesetting.clim:noted-error-last))
-               (last-message (and last (getf last :message))))
+               (last-message (and last (getf last :message)))
+               (last-context (and last (getf last :context))))
           (display-message
-           "~d 处 / 共 ~d 次；最多：~a（~d 次）~@[；最近：~a~]。EIKONAL_NOTED_ERRORS=all+backtrace 可复现。"
+           "~d 处 / 共 ~d 次；最多：~a（~d 次）~@[；最近：~a（~a）~]。EIKONAL_NOTED_ERRORS=all+backtrace 可复现。"
            (length rows)
            (eikonal.typesetting.clim:noted-error-count)
            (car top) (cdr top)
            (and last-message
-                (subseq last-message 0 (min (length last-message) 100))))))))
+                (subseq last-message 0 (min (length last-message) 100)))
+           (and last-context
+                (subseq last-context 0 (min (length last-context) 60))))))))
 
 (define-user-command (reset-noted-errors :name "Reset noted errors"
                                          :command-table global-table

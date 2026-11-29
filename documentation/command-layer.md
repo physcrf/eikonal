@@ -113,7 +113,7 @@
 - 非法 `EIKONAL_FONT_SIZE` 回落 UI scale 默认。
 
 `show-noted-errors` 显示被 `WITH-NOTED-ERRORS` 吞掉的错误：处数、总次数、最多位置，
-以及最近一次的具体 message；`reset-noted-errors` 清空去重表。
+以及最近一次的具体 message 和位置；`reset-noted-errors` 清空去重表。
 
 初始字号也可以在 `~/.eikonal.d/config.lisp` 里设：
 
