@@ -489,4 +489,4 @@
                 info-separator
                 (make-info-slot editor-info :editor))
               minibuffer)))
-  (:top-level (top:top-level)))
+  (:top-level (top-level)))

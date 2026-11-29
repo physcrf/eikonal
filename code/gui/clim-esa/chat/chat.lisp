@@ -101,7 +101,7 @@ document 与旧的分页视图共用这一个常量；定义放在 CHAT.LISP，�
 ;;; 跑着时头像那只鲸鱼**逐帧动**（直接复用 eikonal.image 的 APNG，见 CHAT-STATUS.LISP 的
 ;;; ANIMATE-CHAT-STATUS-WHALE）：它单独是一条输出记录，动画那一拍只删它、画它、重放它那块
 ;;; 小矩形，不带着这行字重画。WHALE-RECORD 记的就是这一帧挂在历史上的那条记录。
-(defclass chat-status-pane (pane:pane-mixin eikonal.clim:application-pane)
+(defclass chat-status-pane (pane-mixin eikonal.clim:application-pane)
   ((send-region :initform nil :accessor chat-status-send-region)
    (button-region :initform nil :accessor chat-status-button-region)
    (whale-record :initform nil :accessor chat-status-whale-record)

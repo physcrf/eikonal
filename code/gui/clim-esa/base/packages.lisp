@@ -67,6 +67,12 @@
                 #:typeset-painter-stream
                 #:with-noted-errors)
 
+  (:import-from #:eikonal.esclados.pane
+                #:pane-mixin)
+  (:import-from #:eikonal.esclados.top-level
+                #:frame-standard-output-stream
+                #:top-level)
+
   (:import-from #:eikonal.base
                 #:buffer-filepath
                 #:buffer-file-write-time
@@ -79,16 +85,12 @@
 
   (:local-nicknames
    (#:edit               #:eikonal.text.editing)
-   (#:info               #:eikonal.esclados.info-pane)
-   (#:key                #:eikonal.esclados.standard-key-bindings)
    (#:tbl                #:eikonal.esclados.command-table-manipulation)
    ;; Command processing: `COMMAND-FOR-UNBOUND-GESTURES` lives here - the hook for
    ;; gestures no command table claims (see the input-line section of CHAT.LISP).
    (#:cmd                #:eikonal.esclados.command-processor)
    (#:mini               #:eikonal.esclados.minibuffer)
    (#:frame              #:eikonal.esclados.frame)
-   (#:pane               #:eikonal.esclados.pane)
-   (#:top                #:eikonal.esclados.top-level)
    (#:buf                #:eikonal.esclados.buffer)
    (#:utils              #:eikonal.esclados.utils)
 

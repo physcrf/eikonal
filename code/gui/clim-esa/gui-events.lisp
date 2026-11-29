@@ -19,7 +19,7 @@
 一个进程只开一扇窗（见 `EIKONAL` 的构造），所以这里直接用全局流就够，不必按 frame
 各存一份；真要多窗再挪进 frame 槽。")
 
-(defmethod top:frame-standard-output-stream ((frame eikonal))
+(defmethod frame-standard-output-stream ((frame eikonal))
   "eikonal 的命令循环不往任何窗格写 `*standard-output*`。
 
 CLIM 的 GENERATE-PANES 会把 FRAME-STANDARD-OUTPUT 设成布局里第一个

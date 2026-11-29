@@ -72,7 +72,7 @@ ICON 给 `:READ-ONLY' / `:WORKSPACE-WRITE' / `:DANGER-FULL-ACCESS' 时画 dsh we
   *ui-text-style*
   "状态栏字体：界面文字那档比例无衬线（与底栏同一档，见 UI-SCALE.LISP）。")
 
-(defclass ai-status-pane (info:info-pane)
+(defclass ai-status-pane (eikonal.esclados.info-pane:info-pane)
   ()
   (:default-initargs
    :height +ai-status-bar-height+
