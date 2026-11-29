@@ -24,12 +24,23 @@
                              (uiop:temporary-directory)))
       (needle "(eikonal.editor.base:set-initial-font-size 22)"))
   (ignore-errors (delete-file path))
+  (with-open-file (out path :direction :output
+                            :if-exists :supersede
+                            :if-does-not-exist :create)
+    (write-line ";; user" out))
+  (sb-posix:chmod path #o600)
   (eikonal.editor.base::save-font-size-to-file path 22)
+  (check "保留 config 权限"
+         (eql #o600 (logand #o7777
+                            (sb-posix:stat-mode (sb-posix:stat path)))))
   (let ((text (uiop:read-file-string path)))
     (check "保存块写入"
            (and (search needle text)
-                (eql 1 (count #\Newline
-                              (subseq text 0 (search needle text)))))))
+                (search ";; user" text)
+                (let ((marker (search ";;; eikonal: saved font size" text)))
+                  (and marker
+                       (null (search ";;; eikonal: saved font size" text
+                                     :start2 (1+ marker))))))))
   (delete-file path))
 
 (let ((result (report-audit :label "字号命令")))
