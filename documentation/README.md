@@ -86,6 +86,10 @@
 
 ### 当前任务
 
+- **LR7 聊天列布局回滚**（[tasks/2026-11-LR7-chat-layout-rollback.md](tasks/2026-11-LR7-chat-layout-rollback.md)）：
+  completed（2026-11-30）。`set-chat-visible` 出错时恢复主行/info 行孩子、可见标志
+  与焦点；真实窗口回滚路径尚未演练。
+
 - **LR6 绘制从可见行开始**（[tasks/2026-11-LR6-paint-visible-range.md](tasks/2026-11-LR6-paint-visible-range.md)）：
   completed（2026-11-30）。`paint-typeset-layout` 用 line-index 二分先求可见行区间；
   无 clip 时仍整篇遍历。

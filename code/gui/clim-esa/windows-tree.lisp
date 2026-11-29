@@ -84,29 +84,72 @@
               (eikonal.clim:sheet-disown-child old pane)))
           (eikonal.clim:sheet-adopt-child info-row pane))))))
 
+(defun restore-pane-children (sheet children)
+  "Make SHEET hold exactly CHILDREN, in that order, re-adopting from any parent."
+  (when sheet
+    (dolist (child (copy-list (eikonal.clim:sheet-children sheet)))
+      (eikonal.clim:sheet-disown-child sheet child))
+    (dolist (child children)
+      (let ((old (eikonal.clim:sheet-parent child)))
+        (when (and old (not (eq old sheet)))
+          (eikonal.clim:sheet-disown-child old child)))
+      (eikonal.clim:sheet-adopt-child sheet child))))
+
+(defun call-with-chat-layout-rollback (frame function)
+  "Run FUNCTION against FRAME's chat column; on error put the pane tree and the
+visibility/focus flags back.
+
+ATTACH-CHAT-COLUMN disowns every child of the main row before re-adopting; an
+error halfway leaves the editor column outside the tree while the flags say the
+chat column is visible.  This snapshot is the smallest state that makes the
+operation all-or-nothing (2026-11-30 LR7)."
+  (multiple-value-bind (main column info-row)
+      (chat-layout-rows frame)
+    (declare (ignore column))
+    (let ((main-children (and main (copy-list (eikonal.clim:sheet-children main))))
+          (info-children (and info-row
+                              (copy-list (eikonal.clim:sheet-children info-row))))
+          (chat-visible (frame-chat-visible-p frame))
+          (editor-visible (frame-editor-visible-p frame))
+          (focus (focus-target frame)))
+      (handler-case (funcall function)
+        (error (condition)
+          (setf (frame-chat-visible-p frame) chat-visible
+                (frame-editor-visible-p frame) editor-visible
+                (focus-target frame) focus)
+          (with-noted-errors ()
+            (when main (restore-pane-children main main-children)))
+          (with-noted-errors ()
+            (when info-row (restore-pane-children info-row info-children)))
+          (with-noted-errors () (layout-after-change frame :refresh-panes nil))
+          (error condition))))))
+
 (defun set-chat-visible (frame visible &key (refresh-panes t))
   "显/隐左侧聊天列，返回 VISIBLE。
 
 藏起来时编辑区必须开着（否则整窗一块面板都没有），焦点交回编辑区；聊天输入框/面板的
 焦点标记一并清掉。展开时只把宽度还回去，不抢焦点 —— 调用方（M-上 / C-c C-p / Escape）
 自己决定要不要进输入框。"
-  (setf (frame-chat-visible-p frame) visible)
-  (if visible
-      (attach-chat-column frame)
-      (detach-chat-column frame))
-  (unless visible
-    (setf (focus-target frame) :editor)
-    (unless (frame-editor-visible-p frame)
-      (setf (frame-editor-visible-p frame) t)))
-  (multiple-value-bind (width) (frame-window-dimensions frame)
-    (sync-pane-widths frame width))
-  (layout-after-change frame :refresh-panes refresh-panes)
-  (refresh-ai-status-bar frame)
-  ;; DL1 D2：surface 显/隐记一条（hover 命中会随布局变化）。
-  (when (fboundp 'note-input-trace-transition)
-    (note-input-trace-transition frame :surface
-                                 :detail (list :chat-visible visible)))
-  visible)
+  (call-with-chat-layout-rollback
+   frame
+   (lambda ()
+    (setf (frame-chat-visible-p frame) visible)
+    (if visible
+        (attach-chat-column frame)
+        (detach-chat-column frame))
+    (unless visible
+      (setf (focus-target frame) :editor)
+      (unless (frame-editor-visible-p frame)
+        (setf (frame-editor-visible-p frame) t)))
+    (multiple-value-bind (width) (frame-window-dimensions frame)
+      (sync-pane-widths frame width))
+    (layout-after-change frame :refresh-panes refresh-panes)
+    (refresh-ai-status-bar frame)
+    ;; DL1 D2：surface 显/隐记一条（hover 命中会随布局变化）。
+    (when (fboundp 'note-input-trace-transition)
+      (note-input-trace-transition frame :surface
+                                   :detail (list :chat-visible visible)))
+     visible)))
 
 (defun set-editor-visible (frame visible &key (refresh-panes t))
   "显/隐右侧编辑区，返回 VISIBLE。
