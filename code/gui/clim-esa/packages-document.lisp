@@ -87,8 +87,7 @@
 
 (defun package-menu-document-describe
     (&optional (frame eikonal.clim:*application-frame*))
-  (let* ((buffer (package-menu-document-current-buffer frame))
-         (name (package-menu-document-current-name frame)))
+  (let* ((name (package-menu-document-current-name frame)))
     (if name
         (describe-package-window name)
         (package-menu-message "这一行不是包"))))
