@@ -33,6 +33,11 @@
 (defmethod doc:document-annotations ((buffer text-buffer))
   (%text-buffer-annotations buffer))
 
+(defmethod doc:document-annotations-projection-p ((buffer text-buffer))
+  "TEXT-BUFFER 的 annotations 是 decorations 的投影；不要写 %ANNOTATIONS 槽。"
+  (declare (ignore buffer))
+  t)
+
 (defmethod doc:document-annotation-change-bumps-revision-p ((buffer text-buffer))
   "decorations 是视图属性：改它只通知，不前进内容 revision。"
   (declare (ignore buffer))

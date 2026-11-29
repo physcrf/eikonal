@@ -100,6 +100,7 @@
    #:document-swap-node
    #:document-remap-annotations
    #:document-annotations
+   #:document-annotations-projection-p
    #:document-add-annotation
    #:document-clear-annotations
    #:document-add-change-listener

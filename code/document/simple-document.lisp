@@ -216,18 +216,32 @@ then answer its node index."
       (error 'document-boundary-error :document document :position position))
     index))
 
+(defgeneric document-annotations-projection-p (document)
+  (:documentation
+   "True when DOCUMENT-ANNOTATIONS is computed from another store.
+
+TEXT-BUFFER computes annotations from decorations; its %ANNOTATIONS slot is not
+the truth.  MAP-DOCUMENT-ANNOTATIONS must not write that slot for such a
+document (the decorations are mapped by the buffer's own edit path instead).")
+  (:method ((document t))
+    nil))
+
 (defun map-document-annotations (document function)
   "Rebuild DOCUMENT's annotation list through FUNCTION, dropping the NILs.
 The list keeps its newest-first order.
 
 **直接读写 %ANNOTATIONS 槽**，不走 DOCUMENT-ANNOTATIONS 访问器：访问器在子类上可以是
 投影（TEXT-BUFFER 的 decorations → annotations），而这里是在一次节点替换的中间调用的，
-投影依赖的节点/行索引此刻可能已经过期。投影语义只属于读侧。"
-  (setf (slot-value document '%annotations)
-        (loop for annotation in (slot-value document '%annotations)
-              for mapped = (funcall function annotation)
-              when mapped
-                collect mapped)))
+投影依赖的节点/行索引此刻可能已经过期。投影语义只属于读侧。
+
+投影文档（DOCUMENT-ANNOTATIONS-PROJECTION-P）不写这个槽：它的 decorations 由自己的
+编辑路径平移，写了只会留下一个没人读的旧列表。"
+  (unless (document-annotations-projection-p document)
+    (setf (slot-value document '%annotations)
+          (loop for annotation in (slot-value document '%annotations)
+                for mapped = (funcall function annotation)
+                when mapped
+                  collect mapped))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The edit primitives

@@ -34,6 +34,9 @@
 
 ## 1. 任务队列与最近任务
 
+**LR11 已完成（2026-11-30）**：注解投影文档不再写 stale 槽，见
+[2026-11-LR11-annotation-projection.md](2026-11-LR11-annotation-projection.md)。
+
 **LR10 已完成（2026-11-30）**：caret 的唯一公开 setter，见
 [2026-11-LR10-caret-point-sync.md](2026-11-LR10-caret-point-sync.md)。
 

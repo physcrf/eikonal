@@ -86,6 +86,10 @@
 
 ### 当前任务
 
+- **LR11 注解投影**（[tasks/2026-11-LR11-annotation-projection.md](tasks/2026-11-LR11-annotation-projection.md)）：
+  completed（2026-11-30）。text-buffer 的 annotations 是 decorations 投影，
+  `map-document-annotations` 不再写没人读的槽。
+
 - **LR10 caret 唯一 setter**（[tasks/2026-11-LR10-caret-point-sync.md](tasks/2026-11-LR10-caret-point-sync.md)）：
   completed（2026-11-30）。`session-set-caret` 统一写 caret + buffer point；
   GUI 不再直接 setf。
