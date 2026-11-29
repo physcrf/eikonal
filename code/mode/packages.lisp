@@ -12,7 +12,7 @@
                 #:buffer-saved-document
                 #:buffer-file-format
                 #:buffer-name
-                #:%buffer-package
+                #:buffer-package-slot
                 #:buffer-filepath
                 #:buffer-file-write-time
                 #:buffer-file-saved-p

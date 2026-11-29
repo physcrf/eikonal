@@ -22,7 +22,6 @@
                 #:buffer-properties
                 #:buffer-change-generation
                 #:buffer-lazy-layout-p
-                #:%buffer-package
                 #:*allow-read-only-edit*
                 #:check-buffer-writable
                 #:decorations

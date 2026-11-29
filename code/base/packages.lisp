@@ -4,10 +4,8 @@
 (cl:defpackage #:eikonal.base
   (:use
    #:common-lisp)
-
   (:import-from #:eikonal.core
                 #:eikonal.error)
-
   (:import-from #:eikonal.page
                 #:*page-requires*
                 #:*page-strict*
@@ -50,20 +48,9 @@
                 #:read-page-header
                 #:read-page-header-from-string
                 #:too-many-placeholders
-                #:write-page-header                #:%handle-package-error
-                #:%header-line-p
-                #:%literal-page-value-p
-                #:%page-operator-provider
-                #:%page-placeholder
-                #:%page-provider-name
-                #:%page-readtable
-                #:%parse-header-line
-                #:%parse-read-only
-                #:%presentation-annotation-at
-                #:%stub-package-taken-over-p
-                #:%text-run-elements
-                #:*page-current-provider*
-                #:*page-operators*
+                #:write-page-header
+                ;; 页面内部的 % 符号不从这里 import：base 需要什么就请 page
+                ;; 提供公开协议，不要把另一个包的私有实现拉进来（2026-11-29）。
                              #:block-page-element-p
                              #:document-accepts-page-elements-p
                 #:document-block-capable-p
@@ -96,13 +83,11 @@
                                           #:text-run-elements
                 #:too-many-placeholders-count
 )
-
   ;; 页面身份：把 DOCUMENT 的 generic 直接 re-export，而不是在 BASE 里另立
   ;; 一个同名的空符号（2026-11-26 启动报 EIKONAL.BASE:DOCUMENT-PATHNAME
   ;; undefined）。
   (:import-from #:eikonal.document
                 #:document-pathname)
-
   (:import-from #:eikonal.file-io
                 #:+document-file-type+
                 #:+document-format-version+
@@ -115,7 +100,7 @@
                 #:load-document-from-stream
                 #:buffer-text
                 #:buffer-modified-p
-                #:note-buffer-saved                #:%write-buffer-document-to-stream
+                #:note-buffer-saved
                 #:*document-formats*
                 #:+document-read-only-header+
                 #:call-with-atomic-output-file
@@ -201,7 +186,6 @@
                 #:document-format-package
                 #:document-format-description
 )
-
   (:import-from #:eikonal.mode
                 #:hook
                 #:hook-p
@@ -228,14 +212,6 @@
                 #:definition-source
                 #:source-location-p
                 #:source-location-string
-                #:%call-mode-lifecycle
-                #:%ensure-mode-instance
-                #:%expand-mode-definition
-                #:%mode-allows-document-operation-p
-                #:%mode-class-designator
-                #:%mode-hook-name
-                #:%mode-variable-in-list
-                #:%unquote
                 #:*command-table-generation*
                 #:*global-editor-variables*
                 #:*global-minor-modes*
@@ -308,9 +284,6 @@
                 #:toggle-minor-mode
                 #:unregister-mode
                 #:with-optional-value
-                #:%entry-depth
-                #:%entry-function
-                #:%insert-entry
                 #:*hooks*
                 #:buffer-command-table-cache
                 #:buffer-command-table-generation
@@ -339,13 +312,11 @@
                 #:mode-variables
                 #:state-buffer
                 #:state-mode)
-
   (:import-from #:eikonal.buffer
                 #:buffer
                 #:buffer-saved-document
                 #:buffer-file-format
                 #:buffer-name
-                #:%buffer-package
                 #:buffer-filepath
                 #:buffer-file-write-time
                 #:buffer-file-saved-p
@@ -389,45 +360,9 @@
                 #:decoration-start-column
                 #:decoration-end-line
                 #:decoration-end-column
-                #:%annotation-locations
-                #:%check-text-document-writable
-                #:%coalesce-text-runs
-                #:%compute-line-starts
-                #:%delete-text
-                #:%delete-text-mixed
-                #:%document-cursor-insert
-                #:%document-cursor-insert-items
-                #:%document-cursor-insert-nodes
-                #:%insert-object-at-position
-                #:%insert-object-into-nodes
-                #:%insert-text
-                #:%insert-text-into-nodes
-                #:%insert-text-mixed
-                #:%invalidate-line-index
-                #:%line-column-of-index
-                #:%line-content-nodes
-                #:%line-end-index
-                #:%line-item-count
-                #:%line-of-index
-                #:%line-range-has-objects-p
-                #:%line-start
-                #:%line-starts
-                #:%line-texts
-                #:%map-annotations
-                #:%node-column-width
-                #:%nodes-after-column
-                #:%nodes-before-column
-                #:%replace-line-content
-                #:%replace-line-range
-                #:%split-lines
-                #:%text-buffer-annotations
-                #:%text-buffer-site
-                #:%text-document-line-starts
-                #:%text-document-nodes-text
-                #:%text-nodes
-                #:%text-nodes-p
-                #:%update-line-starts
-                #:%with-node-edit
+                #:buffer-text-nodes-text
+                #:buffer-text-nodes
+                #:buffer-text-nodes-p
                 #:*text-document-node-edit*
                 #:buffer-fragment
                 #:capture-buffer-decorations
@@ -465,14 +400,12 @@
                 #:write-text-document-to-stream
                 #:fill-buffer-from-stream
 )
-
   (:local-nicknames
    (#:edit        #:eikonal.text.editing)
    ;; The document protocol (see DOCUMENTATION/DOCUMENT-MODEL.MD).  A short
    ;; nickname keeps method definitions readable without exporting protocol
    ;; symbols from here.
    (#:doc         #:eikonal.document))
-
   (:export
    #:buffer
    #:make-empty-standard-buffer
@@ -981,6 +914,5 @@
    #:with-optional-value
    #:mode-evaluate
    #:mode-defun-bounds))
-
 ;;; EIKONAL.PLACEHOLDER: the read-failure mechanism.  A page form may name a
 ;;; package that is not loaded; the real reader signals PACKAGE-ERROR, this

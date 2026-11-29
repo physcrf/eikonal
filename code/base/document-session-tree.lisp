@@ -464,17 +464,17 @@ NODES 只接文字，接在起点格后面。
         (loop for node in nodes
               append (if (and (eq (doc:node-kind node) :text)
                               (find #\Newline (doc:node-text node)))
-                         (%text-nodes (doc:node-text node))
+                         (buffer-text-nodes (doc:node-text node))
                          (list node))))
   ;; 顶层块边界前插纯文本：格式 codec 知道源码怎么拼（markdown 登记一条插入），
   ;; 让它先接。否则新 text 节点没有源码区间，序列化时会被静默丢掉
   ;; （2026-11-16：打开 .md 光标停在 0:0，粘贴一段文字，保存后文件里没有）。
   (when (and (plusp (length nodes))
-             (%text-nodes-p nodes)
+             (buffer-text-nodes-p nodes)
              (not (%nested-position-p position))
              (zerop (doc:document-position-offset position))
              (%tree-block-boundary-p document (doc:document-position-index position)))
-    (let ((text (%text-document-nodes-text nodes)))
+    (let ((text (buffer-text-nodes-text nodes)))
       (when (plusp (length text))
         (let ((new (doc::tree-document-insert-text document position text)))
           (when new (return-from %tree-document-insert new))))))

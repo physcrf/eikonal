@@ -54,6 +54,32 @@ def scan():
     return counts
 
 
+IMPORT_START = re.compile(r"\(:import-from\s+#:([^\s()]+)")
+PRIVATE_SYMBOL = re.compile(r"#:(%[^\s()]+)")
+
+
+def scan_private_imports():
+    """`:import-from` 另一个包的 `%` 符号：PB1 的边界不允许（2026-11-29）。
+
+    私有实现要用就把协议提升成公开符号，不要靠 :IMPORT-FROM 把内部名字拉进来。
+    这个检查和 `::` 预算是同一层的：`::` 是读的时候穿墙，这里是声明的时候穿墙。
+    """
+    findings = []
+    for path in tracked_lisp_files():
+        if path.name != "packages.lisp":
+            continue
+        text = path.read_text(encoding="utf-8", errors="replace")
+        for match in IMPORT_START.finditer(text):
+            body = text[match.end():]
+            next_clause = body.find("(:")
+            if next_clause >= 0:
+                body = body[:next_clause]
+            for symbol in PRIVATE_SYMBOL.findall(body):
+                findings.append((path.relative_to(ROOT).as_posix(),
+                                 match.group(1), symbol))
+    return findings
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--write", action="store_true", help="只允许把预算下调")
@@ -69,6 +95,13 @@ def main():
             BUDGET[package] = min(BUDGET.get(package, count), count)
         print("预算：", BUDGET)
         return 0
+    private = scan_private_imports()
+    if private:
+        print("@@@ `:import-from` 了别的包的私有符号：")
+        for path, package, symbol in private:
+            print(f"  - {path}: {package} {symbol}")
+        print("把协议提升成公开符号，不要 import 另一个包的 `%` 实现。")
+        return 1
     if problems:
         print("@@@ `::` 预算超了：")
         for problem in problems:

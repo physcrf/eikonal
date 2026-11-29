@@ -44,6 +44,13 @@
    ;; 扩展的每缓冲区状态（模式解析缓存、codec 快照等）；键由扩展自己约定。
    (%properties :initform '() :accessor buffer-properties)))
 
+(defun buffer-package-slot (buffer)
+  "The raw package slot of BUFFER; MODE-EVAL's BUFFER-PACKAGE generic defaults it."
+  (%buffer-package buffer))
+
+(defun (setf buffer-package-slot) (value buffer)
+  (setf (%buffer-package buffer) value))
+
 (defun buffer-local-value (buffer key &optional default)
   "BUFFER's value for extension KEY, or DEFAULT."
   (getf (buffer-properties buffer) key default))

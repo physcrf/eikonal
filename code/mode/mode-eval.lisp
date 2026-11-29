@@ -11,13 +11,13 @@
    "The package a buffer's source belongs to.  Defaults to CL-USER; a Lisp
 mode may scan IN-PACKAGE and set it.")
   (:method ((buffer buffer))
-    (or (%buffer-package buffer)
+    (or (buffer-package-slot buffer)
         (find-package :cl-user))))
 
 (defgeneric (setf buffer-package) (package buffer)
   (:documentation "Set BUFFER's source package; PACKAGE is a package or name.")
   (:method (package (buffer buffer))
-    (setf (%buffer-package buffer) (find-package package))))
+    (setf (buffer-package-slot buffer) (find-package package))))
 
 (defun buffer-character-offset (buffer)
   "Point's 0-based character offset into BUFFER's plain text."

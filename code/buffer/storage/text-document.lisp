@@ -56,6 +56,10 @@
             (return))))
     (nreverse nodes)))
 
+(defun buffer-text-nodes (text)
+  "Public wrapper for %TEXT-NODES: split TEXT into text-run/line-break nodes."
+  (%text-nodes text))
+
 (defun make-text-document-from-string (text)
   "A TEXT-DOCUMENT over TEXT (one text run per non-empty line, line breaks between).
 The text is the storage: DOCUMENT-PLAIN-TEXT answers the same characters."

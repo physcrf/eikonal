@@ -14,7 +14,7 @@
    #:buffer-saved-document
    #:buffer-file-format
    #:buffer-name
-   #:%buffer-package
+   #:buffer-package-slot
    #:buffer-filepath
    #:buffer-file-write-time
    #:buffer-file-saved-p
@@ -88,12 +88,9 @@
    #:%replace-line-content
    #:%replace-line-range
    #:%split-lines
-   #:%text-buffer-annotations
-   #:%text-buffer-site
-   #:%text-document-line-starts
-   #:%text-document-nodes-text
-   #:%text-nodes
-   #:%text-nodes-p
+   #:buffer-text-nodes
+   #:buffer-text-nodes-p
+   #:buffer-text-nodes-text
    #:%update-line-starts
    #:%with-node-edit
    #:*text-document-node-edit*

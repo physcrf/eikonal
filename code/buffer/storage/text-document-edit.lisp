@@ -41,6 +41,14 @@
         (t (error "TEXT-DOCUMENT 不能把 ~s 节点拼进文本（DS1 P3 才接对象）。"
                   (doc:node-kind node)))))))
 
+(defun buffer-text-nodes-p (nodes)
+  "Public wrapper for %TEXT-NODES-P."
+  (%text-nodes-p nodes))
+
+(defun buffer-text-nodes-text (nodes)
+  "Public wrapper for %TEXT-DOCUMENT-NODES-TEXT."
+  (%text-document-nodes-text nodes))
+
 (defun %split-lines (text)
   "TEXT 按 #\Newline 切成的行字符串列表；末尾换行多出一个空行，空文本是一行。"
   (let ((lines '())
