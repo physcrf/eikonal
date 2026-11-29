@@ -33,7 +33,11 @@
     (let ((medium (ignore-errors (eikonal.clim:sheet-medium window))))
       (when medium
         (setf (eikonal.clim:medium-text-style medium)
-              (eikonal.clim:medium-default-text-style medium))))))
+              (eikonal.clim:medium-default-text-style medium))))
+    ;; 字号变了，行高/换行都会变；不清版面缓存的话，屏幕会等下一次编辑才更新。
+    (when (typep window 'document-surface-pane)
+      (document-surface-invalidate-layout window)
+      (document-surface-refresh window))))
 
 (eikonal.editor.base:define-user-command (set-font-size
                                             :name "Set font size"
