@@ -10,18 +10,29 @@
 (eikonal.editor.base:define-internal-command (com-set-font-size :name t :command-table global-table)
     ((size '(or integer (member :smaller :larger :normal)))
      &key (window 't :default (eikonal.esclados.frame:current-window)))
-  ;; TODO：字号当然应该接进配置系统。
-  ;; FIXME：这样命令在上游 CLIM 里不会直接报错。
-  (let ((set-text-style (fdefinition '(setf eikonal.clim:pane-text-style))))
-    (unless (null set-text-style)
+  ;; FDEFINITION 在 setter 未定义时会直接报 UNDEFINED-FUNCTION，而不是返回 NIL；
+  ;; 先 FBOUNDP 再取。上游 CLIM 不提供这个 setter 时，至少别让 C-+ 掉进调试器。
+  (let ((set-text-style (and (fboundp '(setf eikonal.clim:pane-text-style))
+                             (fdefinition '(setf eikonal.clim:pane-text-style)))))
+    (when (and window set-text-style)
       (funcall set-text-style
                (eikonal.clim:merge-text-styles
                 (eikonal.clim:make-text-style nil nil size)
                 (eikonal.clim:pane-text-style window))
                window)))
+  ;; 整数字号同步到新窗格的默认 text style；关键字（:LARGER/:SMALLER/:NORMAL）
+  ;; 无法在这里折成绝对值，仍只作用于当前窗口。
+  (when (integerp size)
+    (setf *font-size* size
+          *default-text-style*
+          (eikonal.clim:merge-text-styles
+           (eikonal.clim:make-text-style nil nil size)
+           *default-text-style*)))
   ;; HACK：不这么写不会生效。
-  (let ((medium (eikonal.clim:sheet-medium window)))
-    (setf (eikonal.clim:medium-text-style medium) (eikonal.clim:medium-default-text-style medium))))
+  (when window
+    (let ((medium (eikonal.clim:sheet-medium window)))
+      (setf (eikonal.clim:medium-text-style medium)
+            (eikonal.clim:medium-default-text-style medium)))))
 
 (eikonal.editor.base:define-user-command (set-font-size
                                             :name "Set font size"
