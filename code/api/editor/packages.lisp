@@ -711,9 +711,6 @@
    #:animated-inline-object-p
    #:animated-inline-object-frame-token
    #:animated-inline-object-next-delay
-   #:api-stability
-   #:api-stable-p
-   #:api-symbols
    #:eval-form
    #:define-page-operator
    #:placeholder-provider

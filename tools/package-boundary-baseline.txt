@@ -8,7 +8,7 @@ eikonal.chat.harness 10 0 1 0
 eikonal.core 1 0 0 0
 eikonal.document 199 0 0 0
 eikonal.document.tests 2 1 0 21
-eikonal.editor.api 346 0 0 343
+eikonal.editor.api 343 0 0 343
 eikonal.editor.base 277 1 14 4
 eikonal.file-io 97 0 1 37
 eikonal.fold 11 0 0 0

@@ -1,10 +1,7 @@
 ;; 由 tools/editor-api-consumers.py --write 生成；dead 只减不增。
-;; exports 346 used 257 dead 89
+;; exports 343 used 257 dead 86
 *link-opened-hook*
 +document-file-type+
-api-stability
-api-stable-p
-api-symbols
 bind-user-key
 buffer-character-offset
 buffer-package
