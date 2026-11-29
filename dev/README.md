@@ -397,7 +397,7 @@ make package-boundary          # exports / :use / nicknames / imports 只降不�
 make package-boundary-update   # 确认下降后重写基线
 ```
 
-当前基线：25 个包共 2554 个导出；其中 `eikonal.editor.api` 343（imports 343）、
+当前基线：25 个包共 2557 个导出；其中 `eikonal.editor.api` 343（imports 343）、
 `eikonal.editor.base` 277、`eikonal.base` 454。它只记录“边界有没有继续长”，
 不替 `make check` 判行为。
 

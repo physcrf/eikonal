@@ -318,3 +318,33 @@
             (if symbol
                 (help-show-topic (list :symbol symbol))
                 (help-out-missing-note name "符号")))))))
+
+;;; WITH-NOTED-ERRORS 的计数在 image 里；给 M-x 一个不重启就能看的入口。
+(define-user-command (show-noted-errors :name "Show noted errors"
+                                        :command-table global-table
+                                        :safety :read
+                                        :approval :never
+                                        :undo-group nil
+                                        :agent-callable :no)
+    ()
+  "Show the counted WITH-NOTED-ERRORS sites (top site + total)."
+  (let ((rows (eikonal.typesetting.clim:noted-error-summary)))
+    (if (null rows)
+        (mini:display-message "没有记录到被吞掉的错误。")
+        (let ((top (first rows)))
+          (mini:display-message
+           "~d 处 / 共 ~d 次；最多：~a（~d 次）。EIKONAL_NOTED_ERRORS=all+backtrace 可复现。"
+           (length rows)
+           (eikonal.typesetting.clim:noted-error-count)
+           (car top) (cdr top))))))
+
+(define-user-command (reset-noted-errors :name "Reset noted errors"
+                                         :command-table global-table
+                                         :safety :write
+                                         :approval :never
+                                         :undo-group nil
+                                         :agent-callable :no)
+    ()
+  "Clear the WITH-NOTED-ERRORS de-duplication table."
+  (mini:display-message "清掉 ~d 处 noted error。"
+                        (eikonal.typesetting.clim:clear-noted-errors)))

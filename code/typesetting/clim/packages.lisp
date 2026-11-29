@@ -22,6 +22,9 @@
    #:with-noted-errors
    #:note-error-once
    #:noted-error-context-string
+   #:clear-noted-errors
+   #:noted-error-count
+   #:noted-error-summary
    ;; 度量
    #:clim-metrics
    #:clim-metrics-stream

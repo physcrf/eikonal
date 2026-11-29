@@ -23,5 +23,5 @@ eikonal.rich-text 12 0 1 0
 eikonal.rich-text.api 32 0 0 32
 eikonal.theme 65 0 1 0
 eikonal.typesetting 155 0 1 0
-eikonal.typesetting.clim 82 1 7 0
+eikonal.typesetting.clim 85 1 7 0
 eikonal.typesetting.tests 2 2 0 0
