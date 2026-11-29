@@ -185,7 +185,7 @@ answer the position where they were.")
 （一个 position 映射函数）让注解 offset 跟着走。
 ")
   (:method ((document t) index node &key remap-annotations)
-    (declare (ignore document index node remap-annotations))
+    (declare (ignore index node remap-annotations))
     (error 'document-immutable-error :document document
                                      :operation 'document-swap-node)))
 

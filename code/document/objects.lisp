@@ -260,7 +260,7 @@ cannot name the node.")
   (:documentation
    "Advance NODE's in-place edit counter; not part of the public protocol.")
   (:method ((document t) node)
-    (declare (ignore document node))
+    (declare (ignore node))
     document))
 
 (defmethod document-object-node-revision ((document document) node)

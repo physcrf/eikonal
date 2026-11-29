@@ -127,7 +127,11 @@ invariants after every step.  Answers a plist with the counts.
 The document defaults to a small TEXT-DOCUMENT.  This is the REPL probe DI1
 asks for; it is not a gate.  On a violation the DOCUMENT-INVARIANT-ERROR carries
 the check name and detail, and the caller can inspect the document it passed."
-  (let ((document (or document (make-text-document "seed text"))))
+  (let ((document (or document (make-text-document "seed text")))
+        ;; SEED 以前只进签名、没进随机状态：同一个 seed 并不能复现同一串操作。
+        (*random-state* (if (integerp seed)
+                            (sb-ext:seed-random-state seed)
+                            seed)))
     (let ((start (get-internal-real-time))
           (done 0)
           (last-revision (document-revision document))
