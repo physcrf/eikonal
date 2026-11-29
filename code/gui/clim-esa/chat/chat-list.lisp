@@ -48,7 +48,7 @@ TAB 展开/收起一条 · S-TAB 全收/全开 · s 换范围（本工作区 / �
 (defun find-chats-buffer (&optional (frame eikonal.clim:*application-frame*))
   (and frame
        (typep frame 'eikonal)
-       (find-if #'chats-buffer-p (frame:buffers frame))))
+       (find-if #'chats-buffer-p (eikonal.esclados.frame:buffers frame))))
 
 (defun chats-list-scope (buffer)
   "清单范围：`:WORKSPACE`（本工作区）/ `:ALL`（全部工作区）/ `:ARCHIVED`（归档+废纸篓）。"

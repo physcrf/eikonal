@@ -11,7 +11,7 @@
     (find-if (lambda (buffer)
                (let ((filepath (with-noted-errors () (buffer-filepath buffer))))
                  (and filepath (equal (namestring filepath) path))))
-             (frame:buffers frame))))
+             (eikonal.esclados.frame:buffers frame))))
 
 (defun make-anchor-buffer (object &optional (frame eikonal.clim:*application-frame*))
   "给**目录**对象造一个「锚点标签页」用的缓冲区：名字取对象名（在 FRAME 里不重复），

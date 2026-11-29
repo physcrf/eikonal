@@ -103,7 +103,7 @@ T8d-2：新块**直接**造 surface（不再先造 text-pane + fundamental 视�
 (defun delete-window-in-frame (&optional (frame eikonal.clim:*application-frame*)
                         (window (editor-window frame)))
   "关掉 WINDOW；只剩一块时不动。"
-  (let ((windows (frame:windows frame)))
+  (let ((windows (eikonal.esclados.frame:windows frame)))
     (when (and (> (length windows) 1) (member window windows))
       ;; 分窗出来的 surface 没有 view，不能走下面的 VIEW 清理路径。
       (when (typep window 'document-surface-pane)
@@ -145,7 +145,7 @@ T8d-2：新块**直接**造 surface（不再先造 text-pane + fundamental 视�
                 (eikonal.clim:sheet-disown-child parent group))))))
       (setf (frame-main-surface-extra-panes frame)
             (remove window (frame-main-surface-extra-panes frame) :test #'eq)))
-    (dolist (other (remove window (copy-list (frame:windows frame)) :test #'eq))
+    (dolist (other (remove window (copy-list (eikonal.esclados.frame:windows frame)) :test #'eq))
       (let ((group (with-noted-errors () (window-group-of frame other))))
         (when group
           (let ((parent (eikonal.clim:sheet-parent group)))
@@ -164,7 +164,7 @@ T8d-2：新块**直接**造 surface（不再先造 text-pane + fundamental 视�
            (typep window 'document-surface-pane))
       (delete-other-surface-windows frame window)
       (progn
-        (dolist (other (frame:windows frame))
+        (dolist (other (eikonal.esclados.frame:windows frame))
           (unless (eq other window)
             (delete-window-in-frame frame other)))
         window)))

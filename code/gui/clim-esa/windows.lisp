@@ -12,7 +12,7 @@
 ;;; rack，所以左右分和上下分可以任意组合（Emacs 的 C-x 2 / C-x 3 就是这样长出来的）。
 ;;;
 ;;; 每块窗格都是 document surface（T8d 起没有视图层）：同一块缓冲区可以开在多块窗格里，
-;;; 各自的 session/view-state 记光标、选区和滚动。frame:windows 按 frame 的窗格表回答。
+;;; 各自的 session/view-state 记光标、选区和滚动。eikonal.esclados.frame:windows 按 frame 的窗格表回答。
 ;;;
 ;;; **一个不变量：换掉一个孩子时要保住它在父里的位置**（REPLACE-CHILD）。父是
 ;;; frame 的 `VERTICALLY` 时，孩子顺序就是各块的 y ✗ —— 顺序错了整块文本区会跑到

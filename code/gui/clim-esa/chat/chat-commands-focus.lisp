@@ -132,7 +132,7 @@
 ;;; 选区变化重画这一页，翻页改页偏移后重画），不必让 EXECUTE-FRAME-COMMAND 再整帧
 ;;; REDISPLAY-FRAME-PANES 一遍 —— 那一遍会把编辑区与输入框的 UPDATE-VIEW 也跑一次，
 ;;; 实测每个方向键多出约 70ms。焦点不在面板上时这些命令本来也不会进来。
-(defmethod frame:command-inhibits-frame-redisplay-p ((frame eikonal) command)
+(defmethod eikonal.esclados.frame:command-inhibits-frame-redisplay-p ((frame eikonal) command)
   (declare (ignore frame))
   (and (consp command)
        (member (first command)

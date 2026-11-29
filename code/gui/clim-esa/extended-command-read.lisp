@@ -308,7 +308,7 @@ QUERY 同时按显示名和 Emacs 函数名做前缀匹配；结果按共享历�
         ((equal type-name "BUFFER")
          (unless frame
            (error "buffer 参数需要一个 frame（当前上下文没有）"))
-         (or (find trimmed (frame:buffers frame)
+         (or (find trimmed (eikonal.esclados.frame:buffers frame)
                    :key #'eikonal.esclados.utils:name :test #'string-equal)
              (error "~a 不是已打开的缓冲区" trimmed)))
         ((equal type-name "BLOCK")
@@ -459,7 +459,7 @@ BLOCK / TABLE-CELL / DOCUMENT-NODE / TEXT-RUN / INLINE-OBJECT 这类节点参数
 两条路的命令执行、参数读取、取消行为一致。
 "
   (let* ((frame eikonal.clim:*application-frame*)
-         (table frame:applicable-command-table)
+         (table eikonal.esclados.frame:applicable-command-table)
          (pane (eikonal.clim:frame-standard-input frame))
          (provider (extended-command-provider))
          (finished-p nil))

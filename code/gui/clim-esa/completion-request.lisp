@@ -12,7 +12,7 @@
 唯一候选直接插入；多个候选先补公共前缀（没有可补的就先放第一个），再按一次在候选间
 循环。候选来源是缓冲区的 `COMPLETION-FUNCTIONS`（默认是当前缓冲区里的词）。"
   (let* ((frame eikonal.clim:*application-frame*)
-         (buffer (frame:current-buffer))
+         (buffer (eikonal.esclados.frame:current-buffer))
          (point (and buffer (edit:point buffer)))
          (session (and frame (frame-completion-session frame))))
     (cond
@@ -60,7 +60,7 @@
       (let* ((items (base:completion-session-items session))
              (common (base:completion-common-prefix items))
              (buffer (base:completion-session-buffer session))
-             (point (and (eq buffer (frame:current-buffer)) (edit:point buffer))))
+             (point (and (eq buffer (eikonal.esclados.frame:current-buffer)) (edit:point buffer))))
         (cond
           ((null point)
            (completion-end-session frame))

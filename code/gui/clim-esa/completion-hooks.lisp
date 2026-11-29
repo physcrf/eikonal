@@ -46,7 +46,7 @@
                   ((base:completion-spec-async spec)
                    (let ((session (base:make-completion-session
                                    :buffer buffer
-                                   :pane (frame:present-window frame)
+                                   :pane (eikonal.esclados.frame:present-window frame)
                                    :line line
                                    :start-column
                                    (base:completion-position-column
@@ -65,7 +65,7 @@
                      (when candidates
                        (let ((session (base:make-completion-session
                                        :buffer buffer
-                                       :pane (frame:present-window frame)
+                                       :pane (eikonal.esclados.frame:present-window frame)
                                        :line line
                                        :start-column
                                        (base:completion-position-column
@@ -105,7 +105,7 @@
                         com-completion-deliver)
                       :test #'eq)
         (let* ((buffer (base:completion-session-buffer session))
-               (point (and (eq buffer (frame:current-buffer))
+               (point (and (eq buffer (eikonal.esclados.frame:current-buffer))
                            (edit:point buffer)))
                (line (base:completion-session-line session))
                (start (base:completion-session-start-column session)))
@@ -128,7 +128,7 @@
     ;; 自动开一轮（不插字）。放在会话维护之后，免得和「收窄到没有候选就收掉」打架。
     (unless (frame-completion-session frame)
       (when (eq command 'com-insert-item)
-        (let ((buffer (frame:current-buffer)))
+        (let ((buffer (eikonal.esclados.frame:current-buffer)))
           (when buffer
             (completion-auto-start frame buffer (edit:point buffer))))))))
 

@@ -199,7 +199,7 @@ NIL` 把整列从窗格树上摘掉）之后，任何「刷新输入框/对话�
                            ;; CURRENT-WINDOW 在布局早期或窗格树重排时可能是 NIL（同文件别处也
                            ;; 设过防），而 MOVE-VIEWPORT-TO-CURSOR 对 NIL 没有方法；这里显式
                            ;; WHEN 守住，避免错误逃出命令循环把窗口冻住。
-                           (let ((pane (frame:current-window)))
+                           (let ((pane (eikonal.esclados.frame:current-window)))
                              (when pane (move-viewport-to-cursor pane)))
                            command-value))
                      (error (condition)
@@ -235,14 +235,14 @@ NIL` 把整列从窗格树上摘掉）之后，任何「刷新输入框/对话�
                             :test #'eq))
           (setf (frame-last-command-outcome frame) outcome))))))
 
-(defmethod frame:find-applicable-command-table ((frame eikonal))
+(defmethod eikonal.esclados.frame:find-applicable-command-table ((frame eikonal))
   ;; 按键查哪张表：**唯一答案是 FOCUS-TARGET 的 COMMAND-TABLE**（见 FOCUS-TARGET.LISP）。
   ;; 以前这里是一条 7 分支的 `cond`，把帮助、补全、对话区、输入框、主 surface 各判一遍，
   ;; 其中帮助的第二条分支还永远不可达；现在补全/帮助作为**覆盖层**叠在焦点对象上算一次，
   ;; 其余分支由 (focus-target frame) 的 kind 决定。
   ;;
   ;; 这条方法**每轮命令循环都会被调一次**（esclados 顶层把
-  ;; `(command-table frame:applicable-command-table)` 写在循环体里）；表在 CHAT 等文件里
+  ;; `(command-table eikonal.esclados.frame:applicable-command-table)` 写在循环体里）；表在 CHAT 等文件里
   ;; 按名字找，找不到回落 frame 自己的表 —— 启动早期那一轮不能因为表还没建就报错。
   (or (focus-target-command-table (focus-target frame))
       (eikonal.clim:frame-command-table frame)))

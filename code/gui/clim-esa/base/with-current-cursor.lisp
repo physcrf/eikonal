@@ -8,7 +8,7 @@ T8b-2c：聊天输入框也是 surface 之后，`current-view` 不能再无条�
 eikonal 视图（surface 的 default-view 是 textual-view，会报 no applicable method），
 命令循环在 `execute-frame-command :around` 里就会踩到。
 "
-  (let ((window (with-noted-errors () (frame:current-window))))
+  (let ((window (with-noted-errors () (eikonal.esclados.frame:current-window))))
     (and (typep window 'document-surface-pane) window)))
 
 (defun current-cursor ()

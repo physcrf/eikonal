@@ -290,7 +290,7 @@ AI 工具或别的编辑器改了盘上的文件时，这里为真；保存前�
         (error (condition)
           (mini:display-message "重读失败：~a" condition)))
       (return-from com-revert-buffer nil)))
-  (let* ((buffer (frame:current-buffer))
+  (let* ((buffer (eikonal.esclados.frame:current-buffer))
          (path (and buffer (buffer-file buffer))))
     (if (null path)
         (mini:display-message "这块缓冲区没有对应的文件")

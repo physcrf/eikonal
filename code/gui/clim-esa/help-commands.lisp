@@ -40,12 +40,12 @@
 
 读到命令绑定就返回；读到不可能是任何绑定的前缀就返回 NIL 绑定；C-g / Esc 取消。"
   (let* ((frame eikonal.clim:*application-frame*)
-         (table (or (with-noted-errors () (frame:find-applicable-command-table frame))
+         (table (or (with-noted-errors () (eikonal.esclados.frame:find-applicable-command-table frame))
                     (with-noted-errors () (effective-command-table (current-buffer)))
                     (with-noted-errors () (eikonal.clim:find-command-table
                                     'global-table :errorp nil))))
          (bindings (and table (help-table-bindings table)))
-         (pane (or (with-noted-errors () (frame:present-window frame))
+         (pane (or (with-noted-errors () (eikonal.esclados.frame:present-window frame))
                    (with-noted-errors () (eikonal.clim:frame-standard-input frame))))
          (sequence '()))
     (loop

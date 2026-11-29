@@ -9,7 +9,7 @@
 
 (eikonal.editor.base:define-internal-command (com-set-font-size :name t :command-table global-table)
     ((size '(or integer (member :smaller :larger :normal)))
-     &key (window 't :default (frame:current-window)))
+     &key (window 't :default (eikonal.esclados.frame:current-window)))
   ;; TODO：字号当然应该接进配置系统。
   ;; FIXME：这样命令在上游 CLIM 里不会直接报错。
   (let ((set-text-style (fdefinition '(setf eikonal.clim:pane-text-style))))
@@ -27,7 +27,7 @@
                                             :name "Set font size"
                                             :command-table global-table)
     ((size '(or integer (member :smaller :larger :normal)))
-     &key (window 't :default (frame:current-window)))
+     &key (window 't :default (eikonal.esclados.frame:current-window)))
   "用户入口：调当前窗口的字号。"
   (com-set-font-size size :window window))
 

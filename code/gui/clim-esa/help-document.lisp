@@ -34,7 +34,7 @@
 (defun find-help-buffer (&optional (frame eikonal.clim:*application-frame*))
   "FRAME 里现有的帮助缓冲区；没有给 NIL。"
   (find-if (lambda (buffer) (typep buffer 'help-buffer))
-           (frame:buffers frame)))
+           (eikonal.esclados.frame:buffers frame)))
 
 (defun ensure-help-buffer (&optional (frame eikonal.clim:*application-frame*))
   "找到或造一块帮助缓冲区，并保证它还是只读的。"
@@ -173,12 +173,12 @@ RETURN-BUFFER 是打开帮助前编辑区显示的那块缓冲区：q / ESC 关�
   (let ((recorded (help-layout-return-buffer state)))
     (or (and (typep recorded 'base:buffer)
              (not (typep recorded 'help-buffer))
-             (member recorded (frame:buffers frame) :test #'eq)
+             (member recorded (eikonal.esclados.frame:buffers frame) :test #'eq)
              recorded)
         (find-if (lambda (buffer)
                    (and (not (typep buffer 'help-buffer))
                         (not (eq buffer (frame-chat-input-buffer frame)))))
-                 (frame:buffers frame))
+                 (eikonal.esclados.frame:buffers frame))
         (make-new-buffer frame))))
 
 (defun help-close-buffer (buffer frame &optional state)

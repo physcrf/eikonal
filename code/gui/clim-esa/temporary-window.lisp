@@ -86,7 +86,7 @@
       ;; （"最后一个缓冲区不能关"），于是从「只聊天」打开的清单按 Esc 会把布局还原、
       ;; 却把那页留在编辑窗格里（用户 2026-11-16 报）。没有可换回去的缓冲区就现造一块
       ;; scratch 当替换目标 —— 替换目标只是那块窗格的落脚点，销毁的仍是临时窗口这一页。
-      (let* ((remaining (remove buffer (frame:buffers frame) :test #'eq))
+      (let* ((remaining (remove buffer (eikonal.esclados.frame:buffers frame) :test #'eq))
              (target (or (and replacement
                               (member replacement remaining :test #'eq)
                               replacement)

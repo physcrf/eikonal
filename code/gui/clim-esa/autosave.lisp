@@ -286,7 +286,7 @@ AUTOSAVE-FORGET-SAVED-BUFFER 删。"
 拍一次快照。"
   (let ((count 0)
         (sessions '()))
-    (dolist (buffer (with-noted-errors () (frame:buffers frame)) count)
+    (dolist (buffer (with-noted-errors () (eikonal.esclados.frame:buffers frame)) count)
       (when (autosave-buffer buffer)
         (incf count)))
     (if (typep frame 'document-editor)

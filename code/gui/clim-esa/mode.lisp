@@ -57,7 +57,7 @@
 (eikonal.editor.base:define-internal-command (com-set-mode :name "Set mode" :command-table global-table)
     ((mode 'mode :prompt "Mode"))
   "把当前缓冲区换到 MODE。"
-  (set-buffer-mode (frame:current-buffer) mode))
+  (set-buffer-mode (eikonal.esclados.frame:current-buffer) mode))
 
 ;;; ---------------------------------------------------------------------------
 ;;; M-x toggle-minor-mode
@@ -71,7 +71,7 @@
                                                    :command-table global-table)
     ((mode 'minor-mode :prompt "Minor mode"))
   "在当前缓冲区上打开/关掉 MODE。"
-  (let* ((buffer (frame:current-buffer))
+  (let* ((buffer (eikonal.esclados.frame:current-buffer))
          (was-active (base:minor-mode-active-p buffer mode)))
     (base:toggle-minor-mode buffer mode)
     (mini:display-message "~a：~a" (base:mode-name mode)
@@ -90,7 +90,7 @@
   "C-h m：把当前缓冲区的模式写进帮助缓冲区。
 
 完整字段用 `BASE:MODE-SUMMARY` 取；帮助层不在时必须能退回一行摘要（见 HELP.LISP）。"
-  (let ((buffer (frame:current-buffer)))
+  (let ((buffer (eikonal.esclados.frame:current-buffer)))
     (if (fboundp 'help-show-mode)
         (handler-case (help-show-mode buffer)
           (error (condition)

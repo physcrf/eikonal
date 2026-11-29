@@ -146,7 +146,7 @@
                  :command-table global-table) ()
   "C-h b：列出当前缓冲区的全部按键绑定。"
   (with-help-errors (:label "列出按键失败")
-    (let* ((buffer (or (current-buffer) (frame:current-buffer)))
+    (let* ((buffer (or (current-buffer) (eikonal.esclados.frame:current-buffer)))
            (table (and buffer (effective-command-table buffer))))
       (if table
           (help-show-topic (list :bindings table

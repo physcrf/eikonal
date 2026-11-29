@@ -9,7 +9,7 @@
   ;; 「PRESENT-WINDOW NIL」—— 那个错误**把整次布局打断**，于是有一部分分组根本没被
   ;; 摆放（实测：第一块窗格的分组停在 y=29，而 rack 在 y=66，差了整整一个 modeline
   ;; 的高度，它画出来的行就压在 modeline 底下）。
-  (let ((window (frame:current-window)))
+  (let ((window (eikonal.esclados.frame:current-window)))
     (when window
       (move-cursor-to-viewport window))))
 
@@ -84,7 +84,7 @@ surface；反过来，关掉对话区焦点，光标自然回到输入框/编辑
 打到那儿），而「当前页面」「当前标签页」「往哪块分区」说的都是**编辑区** —— 它们都该看
 这个。窗口分区出来的多块窗格里，「当前那一块」这棵树原本认的就是第一块（见 BUFFER-SWITCH.LISP
 的 FRAME:PRESENT-BUFFER 那段说明）。"
-  (first (frame:windows frame)))
+  (first (eikonal.esclados.frame:windows frame)))
 
 (defun frame-chat-column-width* (frame)
   "这帧实际要用的聊天列宽：用户拖过就用他的选择，否则用默认 *CHAT-PANEL-WIDTH*。

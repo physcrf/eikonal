@@ -242,7 +242,7 @@ surface。只按 CURRENT-WINDOW 找会漏掉对话区：焦点在对话区时 PR
                      eikonal.clim:*application-frame*))
          (focus-pane (and (typep frame 'eikonal)
                           (with-noted-errors () (document-surface-focus-pane frame))))
-         (window (with-noted-errors () (frame:current-window)))
+         (window (with-noted-errors () (eikonal.esclados.frame:current-window)))
          (view (and window (with-noted-errors () (eikonal.clim:stream-default-view window))))
          (window-session (and view (base:view-document-session view))))
     (or (and focus-pane (document-surface-session focus-pane))

@@ -14,7 +14,7 @@
 (defun buffer-names (frame)
   "FRAME 里能当标签页的缓冲区名字（聊天输入框那块不算 —— FRAME:BUFFERS 已经把它滤掉了，
 见 BUFFER-SWITCH.LISP）。"
-  (loop for buffer in (frame:buffers frame)
+  (loop for buffer in (eikonal.esclados.frame:buffers frame)
         for name = (with-noted-errors () (eikonal.esclados.utils:name buffer))
         when (stringp name)
           collect name))
@@ -37,7 +37,7 @@
 不把编辑区开出来就什么也看不见；它顺带会把字从聊天输入框交回编辑器（见 WINDOWS.LISP）。"
   (when (or (null name) (zerop (length name)))
     (return-from switch-to-buffer-by-name nil))
-  (let ((target (or (buffer-for-name name (frame:buffers frame))
+  (let ((target (or (buffer-for-name name (eikonal.esclados.frame:buffers frame))
                     (make-new-buffer frame name))))
     (unless (frame-editor-visible-p frame)
       (set-editor-visible frame t))

@@ -2,7 +2,7 @@
 ;;; 几何见 GUI-EVENTS.LISP。
 (cl:in-package #:eikonal.editor.base)
 
-(defmethod frame:present-window ((frame eikonal))
+(defmethod eikonal.esclados.frame:present-window ((frame eikonal))
   "当前窗格：字现在打给谁就是谁。
 
 答案只有一处：`FOCUS-TARGET` 的 PRESENT-PANE（见 FOCUS-TARGET.LISP）。这里的规则
@@ -27,7 +27,7 @@
   (let ((pane (focus-target-pane (focus-target frame))))
     (and (typep pane 'document-surface-pane) pane)))
 
-(defmethod frame:windows ((frame eikonal))
+(defmethod eikonal.esclados.frame:windows ((frame eikonal))
   ;; T8d 之后没有语法 view 表：主窗格 + 分区出来的额外 surface 窗格就是全部。
   ;;
   ;; **输入框那块窗格要排掉**：它是面板的一部分，不是一块编辑窗口 —— 留在里面的话
@@ -39,7 +39,7 @@
     (frame-main-surface-extra-panes frame))
    :test #'eq))
 
-(defmethod frame:buffers ((frame eikonal))
+(defmethod eikonal.esclados.frame:buffers ((frame eikonal))
   ;; :FROM-END T 保留**第一次**出现，标签顺序因此是稳定的——默认保留最后一次，
   ;; 于是每切一次缓冲区，那个标签就跳到最前面（浏览器不这样）。
   ;;
@@ -76,7 +76,7 @@ pass it back as EDITOR-EDIT's expect_revision instead of re-reading the text.
 
 (defun editor-buffer-by-designator (designator frame)
   "The open buffer named DESIGNATOR (name first, then file path), or NIL."
-  (let ((buffers (remove (frame-chat-input-buffer frame) (frame:buffers frame))))
+  (let ((buffers (remove (frame-chat-input-buffer frame) (eikonal.esclados.frame:buffers frame))))
     (or (find designator buffers
               :key (lambda (buffer) (with-noted-errors () (eikonal.esclados.utils:name buffer)))
               :test #'equal)
@@ -106,7 +106,7 @@ Both keep buffer/frame state on FRAME's thread.
                        (mapcar (lambda (buffer)
                                  (editor-buffer-description buffer frame))
                                (remove (frame-chat-input-buffer frame)
-                                       (frame:buffers frame)))
+                                       (eikonal.esclados.frame:buffers frame)))
                        (loop for session in (frame-page-sessions frame)
                              for document = (base:session-document session)
                              unless (typep document 'base:buffer)

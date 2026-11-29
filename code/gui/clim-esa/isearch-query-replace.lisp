@@ -229,7 +229,7 @@ returns :YES, :NO, :ALL or :QUIT.  Returns the number of replacements."
 
 (define-internal-command (com-query-replace :name "Query replace" :command-table global-table) ()
   (let ((session (with-noted-errors () (current-document-session)))
-        (buffer (frame:current-buffer))
+        (buffer (eikonal.esclados.frame:current-buffer))
         (input (eikonal.clim:frame-standard-input eikonal.clim:*application-frame*)))
     (when (or session buffer)
       (let ((from (read-minibuffer-line input "Query replace: ")))

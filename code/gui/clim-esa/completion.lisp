@@ -85,7 +85,7 @@
 (defun completion-session-select (frame session index)
   "把会话的选中项换成 INDEX，并把那段文本换成它。"
   (let* ((buffer (base:completion-session-buffer session))
-         (point (and (eq buffer (frame:current-buffer)) (edit:point buffer)))
+         (point (and (eq buffer (eikonal.esclados.frame:current-buffer)) (edit:point buffer)))
          (items (base:completion-session-items session))
          (count (length items)))
     (when (and point (plusp count))
@@ -144,7 +144,7 @@
   "把异步源交回来的 CANDIDATES 投给这一轮会话；令牌/会话对不上就丢掉。"
   (let* ((session (and frame (frame-completion-session frame)))
          (buffer (and session (base:completion-session-buffer session)))
-         (point (and buffer (eq buffer (frame:current-buffer))
+         (point (and buffer (eq buffer (eikonal.esclados.frame:current-buffer))
                      (edit:point buffer))))
     (when (and session
                (eql token (base:completion-session-token session))
@@ -199,7 +199,7 @@
   (if (base:completion-spec-async spec)
       (let ((session (base:make-completion-session
                       :buffer buffer
-                      :pane (frame:present-window frame)
+                      :pane (eikonal.esclados.frame:present-window frame)
                       :line (base:completion-position-line
                              (base:completion-spec-start spec))
                       :start-column (base:completion-position-column
@@ -234,7 +234,7 @@
          (base:replace-completion-region buffer spec text)
          (let ((session (base:make-completion-session
                          :buffer buffer
-                         :pane (frame:present-window frame)
+                         :pane (eikonal.esclados.frame:present-window frame)
                          :line (base:completion-position-line
                                 (base:completion-spec-start spec))
                          :start-column (base:completion-position-column
@@ -253,7 +253,7 @@
 (defun completion-session-refresh (frame session)
   "用户又打了字/删了字：重新问 provider，把候选表收窄。没得补就收掉会话。"
   (let* ((buffer (base:completion-session-buffer session))
-         (point (and (eq buffer (frame:current-buffer)) (edit:point buffer)))
+         (point (and (eq buffer (eikonal.esclados.frame:current-buffer)) (edit:point buffer)))
          (line (base:completion-session-line session))
          (start (base:completion-session-start-column session)))
     (when (and point
