@@ -30,9 +30,10 @@
            *default-text-style*)))
   ;; HACK：不这么写不会生效。
   (when window
-    (let ((medium (eikonal.clim:sheet-medium window)))
-      (setf (eikonal.clim:medium-text-style medium)
-            (eikonal.clim:medium-default-text-style medium)))))
+    (let ((medium (ignore-errors (eikonal.clim:sheet-medium window))))
+      (when medium
+        (setf (eikonal.clim:medium-text-style medium)
+              (eikonal.clim:medium-default-text-style medium))))))
 
 (eikonal.editor.base:define-user-command (set-font-size
                                             :name "Set font size"
