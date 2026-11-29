@@ -737,56 +737,21 @@
    #:inline-object-metrics
    #:inline-object-typeset-box
    #:inline-object-sub-box-source-at
-   #:typeset-node
    #:typeset-document
-   #:typeset-context
-   #:typeset-context-metrics
-   #:typeset-context-width
-   #:box
    #:make-box
    #:box-x
    #:box-width
    #:box-height
    #:box-depth
-   #:box-source
    #:text-box
-   #:make-text-box
    #:text-box-string
-   #:text-box-offsets
-   #:text-box-node-index
-   #:text-box-start
-   #:text-box-end
-   #:line-box
    #:line-box-boxes
    #:line-box-ascent
-   #:line-box-descent
    #:line-box-y
-   #:text-box-p
-   #:line-box-node-first
-   #:line-box-node-last
-   #:hbox
    #:make-hbox
-   #:hbox-children
-   #:vbox
-   #:make-vbox
-   #:vbox-children
-   #:hbox-from-boxes
-   #:vbox-from-boxes
    #:rule
-   #:kern
-   #:glue
    #:layout
    #:layout-lines
-   #:layout-width
-   #:layout-height
-   #:block-box
-   #:block-box-kind
-   #:block-box-padding
-   #:block-box-indent
-   #:block-box-spacing-before
-   #:block-box-spacing-after
-   #:block-box-background
-   #:block-box-columns
    #:paginate
    #:page
    #:page-start-line
@@ -890,7 +855,6 @@
    #:open-document-window
    #:make-render-context
    #:text-render-metrics
-   #:render-text
    #:node-metrics
    #:render-node
    #:defface
