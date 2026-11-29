@@ -2,6 +2,11 @@
 ;;; 绑定 C-+ / C-- / C-0 和 Ctrl+滚轮。
 (cl:in-package #:eikonal.editor.base)
 
+;; SB-POSIX 不是所有 SBCL 镜像默认加载；config 权限复制要用它。
+#+sbcl
+(eval-when (:compile-toplevel :load-toplevel :execute)
+  (cl:require :sb-posix))
+
 (eikonal.clim:define-command-table global-table
   :inherit-from (eikonal.esclados.standard-key-bindings:global-table))
 
