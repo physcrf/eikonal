@@ -1,39 +1,16 @@
-;;; eikonal.api 的导出清单（Cut 3c）。
+;;; eikonal.api 的导出与分层（v2）。
 ;;;
-;;; 这个文件是 eikonal.api 导出面的唯一手写来源：
-;;;   python3 tools/api-manifest.py --write    # 重写 packages.lisp 的 :export
-;;;   python3 tools/api-manifest.py --check    # 门禁：manifest == 代码
+;;; 这个文件是 eikonal.api 导出面与 :stable/:experimental/:internal 的
+;;; 唯一手写来源：
+;;;   python3 tools/api-manifest.py --write    # 重写两个生成块
+;;;   python3 tools/api-manifest.py --check    # 手动核对
 ;;;
-;;; 分层与文档字符串仍在 code/api/surface.lisp；门禁要求两边一致。
+;;; code/api/packages.lisp 的 :export 与 code/api/surface.lisp 的
+;;; *api-surface* 都由 --write 生成，不要手改。
 
-(:format 1
- :exports
+(:format 2
+ :stable
  (
-  define-mode
-  define-minor-mode
-  define-global-minor-mode
-  define-file-type
-  define-file-association
-  define-interpreter-mode
-  find-mode
-  find-mode-for-pathname
-  mode-lighter
-  register-document-format
-  unregister-document-format
-  document-format-for-path
-  tree-document
-  make-tree-document
-  tree-document-load
-  tree-document-save
-  load-document
-  load-document-from-stream
-  write-document-to-stream
-  +document-format-version+
-  document-elements
-  document-read-only-p
-  buffer-text
-  buffer-read-only-p
-  document-file-p
   node
   node-kind
   node-children
@@ -76,17 +53,49 @@
   annotation-end
   annotation-attributes
   make-annotation
+  define-mode
+  define-minor-mode
+  define-global-minor-mode
+  define-file-type
+  define-file-association
+  define-interpreter-mode
+  find-mode
+  find-mode-for-pathname
+  mode-lighter
+  register-document-format
+  unregister-document-format
+  document-format-for-path
+  tree-document
+  make-tree-document
+  tree-document-load
+  tree-document-save
+  load-document
+  load-document-from-stream
+  write-document-to-stream
   defface
-  face-ink
-  face-text-style
   theme-face-ink
   theme-face-text-style
+  api-stability
+  api-stable-p
+  api-symbols
+  )
+ :experimental
+ (
+  +document-format-version+
+  document-elements
+  document-read-only-p
+  buffer-text
+  buffer-read-only-p
+  )
+ :internal
+ (
+  document-file-p
+  face-ink
+  face-text-style
   load-theme
   enable-theme
   disable-theme
   register-package-lifecycle
   list-runtime-packages
-  api-stability
-  api-stable-p
-  api-symbols
-  ))
+  )
+ )

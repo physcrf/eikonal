@@ -101,32 +101,7 @@
   (:export
    ;; Generated from code/api/api-manifest.sexp by tools/api-manifest.py --write.
    ;; Do not edit this block by hand; edit the manifest and regenerate.
-   ;; Stability layers and docstrings live in code/api/surface.lisp.
-   #:define-mode
-   #:define-minor-mode
-   #:define-global-minor-mode
-   #:define-file-type
-   #:define-file-association
-   #:define-interpreter-mode
-   #:find-mode
-   #:find-mode-for-pathname
-   #:mode-lighter
-   #:register-document-format
-   #:unregister-document-format
-   #:document-format-for-path
-   #:tree-document
-   #:make-tree-document
-   #:tree-document-load
-   #:tree-document-save
-   #:load-document
-   #:load-document-from-stream
-   #:write-document-to-stream
-   #:+document-format-version+
-   #:document-elements
-   #:document-read-only-p
-   #:buffer-text
-   #:buffer-read-only-p
-   #:document-file-p
+   ;; Stability layers live in the same manifest; docstrings live in code/api/surface.lisp.
    #:node
    #:node-kind
    #:node-children
@@ -169,17 +144,42 @@
    #:annotation-end
    #:annotation-attributes
    #:make-annotation
+   #:define-mode
+   #:define-minor-mode
+   #:define-global-minor-mode
+   #:define-file-type
+   #:define-file-association
+   #:define-interpreter-mode
+   #:find-mode
+   #:find-mode-for-pathname
+   #:mode-lighter
+   #:register-document-format
+   #:unregister-document-format
+   #:document-format-for-path
+   #:tree-document
+   #:make-tree-document
+   #:tree-document-load
+   #:tree-document-save
+   #:load-document
+   #:load-document-from-stream
+   #:write-document-to-stream
    #:defface
-   #:face-ink
-   #:face-text-style
    #:theme-face-ink
    #:theme-face-text-style
+   #:api-stability
+   #:api-stable-p
+   #:api-symbols
+   #:+document-format-version+
+   #:document-elements
+   #:document-read-only-p
+   #:buffer-text
+   #:buffer-read-only-p
+   #:document-file-p
+   #:face-ink
+   #:face-text-style
    #:load-theme
    #:enable-theme
    #:disable-theme
    #:register-package-lifecycle
    #:list-runtime-packages
-   #:api-stability
-   #:api-stable-p
-   #:api-symbols
    ))

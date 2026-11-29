@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
-"""Generate and check `eikonal.api`'s export table (Cut 3c).
+"""Generate the `eikonal.api` export list and stability layers from one source.
 
-`code/api/api-manifest.sexp` is the declarative source for the symbols the
-package exports.  `code/api/packages.lisp` carries the generated `:export`
-clause; `code/api/surface.lisp` carries the stability layers and docstrings.
+`code/api/api-manifest.sexp` is the single hand-written source: it carries the
+symbols and their `:stable` / `:experimental` / `:internal` layers.  Two Lisp
+files are generated from it:
 
-    python3 tools/api-manifest.py --check       # gate: manifest == code
-    python3 tools/api-manifest.py --write       # regenerate the :export clause
-    python3 tools/api-manifest.py --bootstrap   # one-off: manifest from code
+  code/api/packages.lisp   the `:export` clause
+  code/api/surface.lisp    the `*api-surface*` table
 
-`--check` is a pure text check: it does not load Lisp.  The loaded-image
-counterpart lives in `dev/audits/check-api-surface.lisp`, which re-checks the
-same manifest against `do-external-symbols` and `*api-surface*`.
+    python3 tools/api-manifest.py --check       # compare manifest and code
+    python3 tools/api-manifest.py --write       # regenerate both blocks
+    python3 tools/api-manifest.py --bootstrap   # one-off: manifest from surface.lisp
 
-Exit codes: 0 ok, 1 mismatch, 2 usage/parse error.
+`--check` is a pure text check (no Lisp image).  It is a manual tool now; the
+daily gate does not run it.  Exit codes: 0 ok, 1 mismatch, 2 usage/parse error.
 """
 
 from __future__ import annotations
@@ -28,14 +28,15 @@ PACKAGES = ROOT / "code" / "api" / "packages.lisp"
 SURFACE = ROOT / "code" / "api" / "surface.lisp"
 MANIFEST = ROOT / "code" / "api" / "api-manifest.sexp"
 
+LAYERS = ("stable", "experimental", "internal")
+
 EXPORT_HEADER = (
     "   ;; Generated from code/api/api-manifest.sexp by "
     "tools/api-manifest.py --write.\n"
     "   ;; Do not edit this block by hand; edit the manifest and regenerate.\n"
-    "   ;; Stability layers and docstrings live in code/api/surface.lisp.\n"
+    "   ;; Stability layers live in the same manifest; docstrings live in "
+    "code/api/surface.lisp.\n"
 )
-
-TOKEN = re.compile(r"[#:]*([+*A-Z][A-Z0-9*+/<>=!?._-]*)")
 
 
 def strip_comments_and_strings(text: str) -> str:
@@ -91,23 +92,8 @@ def export_symbols(text: str) -> list[str]:
         raise ValueError("no (:export ...) clause in packages.lisp")
     open_, close = balanced_region(clean, match.start())
     body = text[open_ + len("(:export"):close]
-    names = []
-    for token in re.finditer(r"#:([^\s()]+)", body):
-        names.append(token.group(1).upper())
-    return names
-
-
-def surface_exports(text: str) -> list[str]:
-    """Symbols exported by `(export '(...) :eikonal.api)` at load time."""
-    clean = strip_comments_and_strings(text)
-    names = []
-    for match in re.finditer(r"\(export\s+'\(", clean):
-        open_ = clean.index("(", match.end() - 1)
-        open_, close = balanced_region(clean, open_)
-        names.extend(t.upper() for t in
-                     re.findall(r"[+*A-Za-z][A-Za-z0-9*+/<>=!?._-]*",
-                                strip_comments_and_strings(text[open_ + 1:close])))
-    return names
+    return [token.group(1).upper()
+            for token in re.finditer(r"#:([^\s()]+)", body)]
 
 
 def surface_layers(text: str) -> dict[str, list[str]]:
@@ -115,50 +101,75 @@ def surface_layers(text: str) -> dict[str, list[str]]:
     match = re.search(r"\(defparameter\s+\*api-surface\*", clean)
     if not match:
         raise ValueError("no *api-surface* defparameter in surface.lisp")
-    open_ = clean.index("(", match.end())
+    quote = clean.index("'", match.end())
+    open_ = clean.index("(", quote)
     open_, close = balanced_region(clean, open_)
     body = text[open_: close + 1]
     layers: dict[str, list[str]] = {}
-    for layer in ("stable", "experimental", "internal"):
+    for layer in LAYERS:
         marker = f"(:{layer}"
         at = body.find(marker)
         if at < 0:
-            raise ValueError(f"layer :{layer} not found")
+            raise ValueError(f"layer :{layer} not found in *api-surface*")
         lo, hi = balanced_region(body, at)
-        names = [m.group(0) for m in re.finditer(r"[+*A-Z][A-Z0-9*+/<>=!?._-]*",
-                                                 body[lo + len(marker):hi])]
+        names = [m.group(0) for m in re.finditer(
+            r"[+*A-Z][A-Z0-9*+/<>=!?._-]*", body[lo + len(marker):hi])]
         layers[layer] = names
     return layers
 
 
-def read_manifest(path: Path) -> list[str]:
+def read_manifest(path: Path) -> dict[str, list[str]]:
     text = path.read_text(encoding="utf-8")
     clean = strip_comments_and_strings(text)
-    match = re.search(r":exports\s*\(", clean)
-    if not match:
-        raise ValueError("manifest has no :exports list")
-    open_ = clean.index("(", match.end() - 1)
-    open_, close = balanced_region(clean, open_)
-    body = text[open_ + 1: close]
-    return [t.upper() for t in re.findall(r"[^\s()]+", strip_comments_and_strings(body))]
+    fmt = re.search(r":format\s+(\d+)", clean)
+    if fmt and fmt.group(1) != "2":
+        raise ValueError(f"unsupported manifest format {fmt.group(1)}")
+    layers: dict[str, list[str]] = {}
+    for layer in LAYERS:
+        match = re.search(rf":{layer}\s*\(", clean)
+        if not match:
+            raise ValueError(f"manifest has no :{layer} list")
+        open_ = clean.index("(", match.end() - 1)
+        open_, close = balanced_region(clean, open_)
+        body = text[open_ + 1: close]
+        names = [token.upper() for token in
+                 re.findall(r"[^\s()]+", strip_comments_and_strings(body))]
+        layers[layer] = names
+    return layers
 
 
-def render_manifest(symbols: list[str]) -> str:
+def manifest_symbols(layers: dict[str, list[str]]) -> list[str]:
+    seen: set[str] = set()
+    symbols: list[str] = []
+    for layer in LAYERS:
+        for name in layers[layer]:
+            if name in seen:
+                raise ValueError(f"duplicate symbol in manifest: {name}")
+            seen.add(name)
+            symbols.append(name)
+    return symbols
+
+
+def render_manifest(layers: dict[str, list[str]]) -> str:
     lines = [
-        ";;; eikonal.api 的导出清单（Cut 3c）。",
+        ";;; eikonal.api 的导出与分层（v2）。",
         ";;;",
-        ";;; 这个文件是 eikonal.api 导出面的唯一手写来源：",
-        ";;;   python3 tools/api-manifest.py --write    # 重写 packages.lisp 的 :export",
-        ";;;   python3 tools/api-manifest.py --check    # 门禁：manifest == 代码",
+        ";;; 这个文件是 eikonal.api 导出面与 :stable/:experimental/:internal 的",
+        ";;; 唯一手写来源：",
+        ";;;   python3 tools/api-manifest.py --write    # 重写两个生成块",
+        ";;;   python3 tools/api-manifest.py --check    # 手动核对",
         ";;;",
-        ";;; 分层与文档字符串仍在 code/api/surface.lisp；门禁要求两边一致。",
+        ";;; code/api/packages.lisp 的 :export 与 code/api/surface.lisp 的",
+        ";;; *api-surface* 都由 --write 生成，不要手改。",
         "",
-        "(:format 1",
-        " :exports",
-        " (",
+        "(:format 2",
     ]
-    lines.extend(f"  {name.lower()}" for name in symbols)
-    lines.append("  ))")
+    for layer in LAYERS:
+        lines.append(f" :{layer}")
+        lines.append(" (")
+        lines.extend(f"  {name.lower()}" for name in layers[layer])
+        lines.append("  )")
+    lines.append(" )")
     lines.append("")
     return "\n".join(lines)
 
@@ -174,9 +185,33 @@ def render_packages(text: str, symbols: list[str]) -> str:
     block = ["  (:export", EXPORT_HEADER.rstrip("\n")]
     block.extend(f"   #:{name.lower()}" for name in symbols)
     block.append("   )")
-    rendered = "\n".join(block)
-    # `tail` starts with the `)` that closes DEFPACKAGE.
-    return head + rendered + tail
+    return head + "\n".join(block) + tail
+
+
+def render_surface_table(layers: dict[str, list[str]]) -> str:
+    lines = ["((:stable"]
+    for layer in LAYERS:
+        if layer != "stable":
+            lines.append(f"    (:{layer}")
+        names = layers[layer]
+        for index in range(0, len(names), 4):
+            lines.append("     " + " ".join(names[index:index + 4]))
+        # Close the layer on the last symbol line; a lone ')' line violates the
+        # project's style rule.  The final layer also closes the outer list.
+        lines[-1] += ")"
+    lines[-1] += ")"
+    return "\n".join(lines)
+
+
+def render_surface(text: str, layers: dict[str, list[str]]) -> str:
+    clean = strip_comments_and_strings(text)
+    match = re.search(r"\(defparameter\s+\*api-surface\*", clean)
+    if not match:
+        raise ValueError("no *api-surface* defparameter in surface.lisp")
+    quote = clean.index("'", match.end())
+    open_ = clean.index("(", quote)
+    open_, close = balanced_region(clean, open_)
+    return text[:open_] + render_surface_table(layers) + text[close + 1:]
 
 
 def load_paths(args: argparse.Namespace) -> tuple[Path, Path, Path]:
@@ -195,25 +230,22 @@ def main(argv: list[str]) -> int:
 
     packages, surface, manifest = load_paths(args)
     try:
-        current = export_symbols(packages.read_text(encoding="utf-8"))
         surface_text = surface.read_text(encoding="utf-8")
-        current += surface_exports(surface_text)
-        layers = surface_layers(surface_text)
+        surface_table = surface_layers(surface_text)
+        current = export_symbols(packages.read_text(encoding="utf-8"))
     except (OSError, ValueError) as error:
         print(f"api-manifest: {error}", file=sys.stderr)
         return 2
 
-    listed = [name for layer in ("stable", "experimental", "internal")
-              for name in layers[layer]]
-
     if args.bootstrap:
-        manifest.write_text(render_manifest(current), encoding="utf-8")
+        manifest.write_text(render_manifest(surface_table), encoding="utf-8")
         print(f"api-manifest: wrote {manifest.relative_to(ROOT)} "
-              f"({len(current)} exports)")
+              f"(from surface.lisp; {sum(len(v) for v in surface_table.values())} symbols)")
         return 0
 
     try:
-        declared = read_manifest(manifest)
+        layers = read_manifest(manifest)
+        declared = manifest_symbols(layers)
     except (OSError, ValueError) as error:
         print(f"api-manifest: {error}", file=sys.stderr)
         return 2
@@ -221,34 +253,34 @@ def main(argv: list[str]) -> int:
     if args.write:
         packages.write_text(render_packages(
             packages.read_text(encoding="utf-8"), declared), encoding="utf-8")
-        print(f"api-manifest: regenerated the :export clause ({len(declared)} symbols)")
+        surface.write_text(render_surface(surface_text, layers), encoding="utf-8")
+        print(f"api-manifest: regenerated :export and *api-surface* "
+              f"({len(declared)} symbols: "
+              + ", ".join(f"{layer}={len(layers[layer])}" for layer in LAYERS)
+              + ")")
         return 0
 
-    problems = []
+    problems: list[str] = []
 
     def diff(left: list[str], right: list[str]) -> tuple[list[str], list[str]]:
         left_set, right_set = set(left), set(right)
         return (sorted(left_set - right_set), sorted(right_set - left_set))
 
-    if len(declared) != len(set(declared)):
-        duplicates = sorted({name for name in declared if declared.count(name) > 1})
-        problems.append(f"manifest 有重复符号：{duplicates[:8]}")
     if set(declared) != set(current):
         missing, extra = diff(current, declared)
         if missing:
             problems.append(f"manifest 缺 {len(missing)} 个：{missing[:8]}")
         if extra:
             problems.append(f"manifest 多 {len(extra)} 个：{extra[:8]}")
-    if set(current) != set(listed):
-        missing, extra = diff(listed, current)
-        if missing:
-            problems.append(f"surface.lisp 缺 {len(missing)} 个：{missing[:8]}")
-        if extra:
-            problems.append(f"surface.lisp 多 {len(extra)} 个：{extra[:8]}")
-    if len(current) != len(listed):
-        problems.append(f"导出 {len(current)} 个，分层表 {len(listed)} 个")
-    if len(set(listed)) != len(listed):
-        problems.append("surface.lisp 有重复归类")
+    for layer in LAYERS:
+        if set(layers[layer]) != set(surface_table[layer]):
+            missing, extra = diff(surface_table[layer], layers[layer])
+            if missing:
+                problems.append(f"{layer} 表缺 {len(missing)} 个：{missing[:8]}")
+            if extra:
+                problems.append(f"{layer} 表多 {len(extra)} 个：{extra[:8]}")
+        if len(set(layers[layer])) != len(layers[layer]):
+            problems.append(f"manifest 的 {layer} 层有重复符号")
 
     if problems:
         print("api-manifest: FAILED")
@@ -257,9 +289,8 @@ def main(argv: list[str]) -> int:
         return 1
 
     print(f"api-manifest: OK ({len(declared)} exports; "
-          f"stable={len(layers['stable'])} "
-          f"experimental={len(layers['experimental'])} "
-          f"internal={len(layers['internal'])})")
+          + " ".join(f"{layer}={len(layers[layer])}" for layer in LAYERS)
+          + ")")
     return 0
 
 

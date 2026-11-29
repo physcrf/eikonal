@@ -123,20 +123,34 @@
       (let ((*read-eval* nil) (*package* (find-package '#:cl-user)))
         (read in)))))
 
+(defun manifest-symbols (manifest &optional layer)
+  "MANIFEST 里某一层（或三层合并）的符号名，大写字符串。"
+  (let ((layers (if layer (list layer) '(:stable :experimental :internal))))
+    (loop for key in layers
+          append (mapcar (lambda (symbol) (string-upcase (symbol-name symbol)))
+                         (getf manifest key)))))
+
 (let* ((manifest (read-api-manifest))
-       (declared (and manifest
-                      (mapcar (lambda (symbol)
-                                (string-upcase (symbol-name symbol)))
-                              (getf manifest :exports))))
+       (declared (and manifest (manifest-symbols manifest)))
        (exported (mapcar #'symbol-name (exported-symbols)))
        (missing (and declared (set-difference declared exported :test #'string=)))
        (extra (and declared (set-difference exported declared :test #'string=)))
        (listed (loop for group in (table-groups)
                      when (member (first group) *exported-layers*)
-                       append (rest group))))
-  (check "api-manifest.sexp 存在且格式为 1"
-         (and manifest (eql 1 (getf manifest :format)))
+                       append (rest group)))
+       (layers-match-p
+         (and manifest
+              (loop for layer in '(:stable :experimental :internal)
+                    always (equal (sort (manifest-symbols manifest layer) #'string<)
+                                  (sort (mapcar #'symbol-name
+                                                (rest (assoc layer (table-groups))))
+                                        #'string<))))))
+  (check "api-manifest.sexp 存在且格式为 2"
+         (and manifest (eql 2 (getf manifest :format)))
          (format nil "~a" *api-manifest*))
+  (check "api-manifest 三层与 *api-surface* 一致"
+         layers-match-p
+         "manifest 的 :stable/:experimental/:internal 与 surface.lisp 分层表逐层比较")
   (check "api-manifest 与 eikonal.api 导出一一对应"
          (and declared (null missing) (null extra))
          (format nil "manifest ~d，导出 ~d；缺 ~s，多 ~s"

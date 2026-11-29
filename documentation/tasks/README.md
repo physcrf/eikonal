@@ -34,6 +34,11 @@
 
 ## 1. 任务队列与最近任务
 
+**LR4 已完成（2026-11-30）**：API 面单一来源，见
+[2026-11-LR4-api-surface-generation.md](2026-11-LR4-api-surface-generation.md)。
+manifest v2 是唯一手写来源，`:export` 与 `*api-surface*` 由
+`tools/api-manifest.py --write` 生成。
+
 **LR3 已完成（2026-11-30）**：session backend 协议化，见
 [2026-11-LR3-backend-protocol.md](2026-11-LR3-backend-protocol.md)。公开
 `session-backend` 保持关键字返回，内部改持 backend 对象并用 CLOS 分派；

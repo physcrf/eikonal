@@ -86,6 +86,10 @@
 
 ### 当前任务
 
+- **LR4 API 面单一来源**（[tasks/2026-11-LR4-api-surface-generation.md](tasks/2026-11-LR4-api-surface-generation.md)）：
+  completed（2026-11-30）。manifest v2 一处手写，`:export` 与 `*api-surface*`
+  由工具生成；不再靠比对发现漂移。
+
 - **LR3 backend 协议化**（[tasks/2026-11-LR3-backend-protocol.md](tasks/2026-11-LR3-backend-protocol.md)）：
   completed（2026-11-30）。公开 `session-backend` 仍返回关键字，内部改持对象、
   用泛函数分派；GUI 与兄弟包不改。
