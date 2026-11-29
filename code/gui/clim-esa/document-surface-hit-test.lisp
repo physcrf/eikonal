@@ -259,23 +259,6 @@ walks block and line boxes alike."
                       (if path
                           (document-surface-select-object-path pane path)
                           (document-surface-select-object pane index))
-                      ;; Keep the caret at the point inside the object (the
-                      ;; selection still covers the whole node).  The drag
-                      ;; anchor is the caret: without an internal position a
-                      ;; drag that starts on an equation would later mix a
-                      ;; whole-object start with an internal end.
-                      (when path
-                        (let* ((local-x (- layout-x (document-layout-box-x box)))
-                               (local-y (- content-y (document-layout-box-y box)))
-                               (internal (and object
-                                              (inline-object-position-at
-                                               object local-x local-y pane))))
-                          (when internal
-                            (let ((position
-                                    (doc:make-document-position-path
-                                     path 0 internal)))
-                              (setf (base:view-state-caret state) position)
-                              (base::%session-note-caret session position)))))
                       (let* ((node (if path
                                        (doc:document-node-at-path document path)
                                        (doc:document-node-at document index)))
@@ -350,7 +333,9 @@ walks block and line boxes alike."
                      (multiple-value-list
                       (document-surface-object-box-at-pixel
                        layout layout-x content-y document))))
-              (destructuring-bind (box object index path) object-hit
+              (destructuring-bind (box object index path)
+                  (if (first object-hit) object-hit
+                      (list nil nil nil nil))
                 (declare (ignore index))
                 (when box
                   ;; Dragging across an object selects the **whole** object:
