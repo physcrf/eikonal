@@ -111,6 +111,8 @@ text-run 内偏移；OBJECT 是行内对象；BLOCK 的 ASCENT 是整块高度�
    ;; 偏移像素）。只在内容比视口高时出现，见 DOCUMENT-SURFACE-SCROLL 的滚动条一节。
    (scrollbar-hover :initform nil :accessor document-surface-scrollbar-hover)
    (scrollbar-drag :initform nil :accessor document-surface-scrollbar-drag)
+   ;; 鼠标是否停在窗格里：浮层滚动条只在鼠标进来时出现（见 DOCUMENT-SURFACE-SCROLL）。
+   (pointer-inside-p :initform nil :accessor document-surface-pointer-inside-p)
    ;; 主题化外观的交互区（代码卡的“复制”按钮）与当前悬停项；默认 NIL。
    (action-regions :initform nil :accessor document-surface-action-regions)
    (hover-action :initform nil :accessor document-surface-hover-action)

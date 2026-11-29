@@ -183,6 +183,12 @@ THUMB-TOP THUMB-HEIGHT)。
 
 内容不比视口高时给 NIL。THUMB 按当前滚动量线性映射，最少有
 +SCROLLBAR-MIN-THUMB+ 那么高（长文档里也给得住鼠标）。"
+  ;; 自动隐藏：鼠标不在窗格里、也没在拖它时，整条滚动条不存在（geometry 给 NIL，
+  ;; 画和命中都走这一条）。滚轮在窗格里滚时鼠标本来就在窗格里，照样看得见。
+  (unless (or (document-surface-pointer-inside-p pane)
+              (document-surface-scrollbar-hover pane)
+              (document-surface-scrollbar-drag pane))
+    (return-from document-surface-scrollbar-geometry nil))
   (let* ((pane-width (with-noted-errors ()
                        (round (eikonal.clim:bounding-rectangle-width pane))))
          (pane-height (document-surface-view-height pane))

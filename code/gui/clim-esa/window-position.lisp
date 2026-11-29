@@ -76,10 +76,17 @@ NIL 时回落到 `INIT-FILE-PATHNAME`（`~/.eikonal.d/config.lisp`）。")
   (merge-pathnames +legacy-window-position-file-name+
                    (eikonal.chat:chat-state-directory)))
 
-(defun window-position-line (position)
-  "POSITION（`(X Y)`）在 config.lisp 里的那一行。"
-  (format nil "~a (:x ~d :y ~d)"
-          +window-position-marker+ (first position) (second position)))
+(defun window-position-line (position &optional chat-column-width)
+  "POSITION（`(X Y)`）在 config.lisp 里的那一行。
+
+可选地把聊天列宽也写进同一个 plist（`:CHAT-WIDTH`）：它是拖动分界线的结果，和窗口位置
+一样属于「本机上次的样子」，没必要再占一行。老版本的行没有这个键，照旧能读。"
+  (if (and chat-column-width (plusp chat-column-width))
+      (format nil "~a (:x ~d :y ~d :chat-width ~d)"
+              +window-position-marker+ (first position) (second position)
+              chat-column-width)
+      (format nil "~a (:x ~d :y ~d)"
+              +window-position-marker+ (first position) (second position))))
 
 (defun window-position-line-p (line)
   "LINE 是不是窗口位置那一行（只认行首的标记）。"
@@ -94,6 +101,21 @@ NIL 时回落到 `INIT-FILE-PATHNAME`（`~/.eikonal.d/config.lisp`）。")
           (y (getf form :y)))
       (when (and (integerp x) (integerp y))
         (list x y)))))
+
+(defun parse-chat-column-width-line (line)
+  "从窗口位置行里读聊天列宽（`:CHAT-WIDTH`）；没有、坏了、不合理都给 NIL。
+
+不要求 :X/:Y 也完好 —— 位置坏了不影响宽度这一项单独可用。"
+  (when (window-position-line-p line)
+    (handler-case
+        (let* ((*read-eval* nil)
+               (*package* (find-package :keyword))
+               (form (read-from-string line nil nil
+                                       :start (length +window-position-marker+)))
+               (width (and (listp form) (getf form :chat-width))))
+          (and (integerp width) (plusp width) (< width 100000)
+               width))
+      (error () nil))))
 
 (defun parse-window-position-line (line)
   "从 config.lisp 的窗口位置行里读出 `(X Y)`；那行坏了给 NIL。
@@ -134,6 +156,18 @@ NIL 时回落到 `INIT-FILE-PATHNAME`（`~/.eikonal.d/config.lisp`）。")
         (error (condition)
           (warn "窗口位置读不回来，这次照旧摆窗口：~a" condition)
           nil)))))
+
+(defun read-chat-column-width ()
+  "读回上次拖出来的聊天列宽；没有就给 NIL（用默认 *CHAT-PANEL-WIDTH*）。"
+  (let ((path (window-position-pathname)))
+    (when (probe-file path)
+      (handler-case
+          (with-open-file (in path :direction :input :external-format :utf-8)
+            (loop for line = (read-line in nil nil)
+                  while line
+                  for width = (parse-chat-column-width-line line)
+                  when width return width))
+        (error () nil)))))
 
 (defun read-window-position ()
   "读回上次记住的窗口位置 `(X Y)`。
@@ -193,7 +227,7 @@ TEXT 的其余字节原样保留（包括末尾有没有换行）；旧版本留
 （同目录临时文件 + rename，保留权限位、跟随符号链接，见 base/file-io-write.lisp）。
 写成功后顺手删掉老版本的 window-position.lisp；写不进去只 warning 一声。"
   (let ((path (window-position-pathname))
-        (line (window-position-line position)))
+        (line (window-position-line position *chat-column-width*)))
     (handler-case
         (let ((old (if (probe-file path)
                        (uiop:read-file-string path :external-format :utf-8)

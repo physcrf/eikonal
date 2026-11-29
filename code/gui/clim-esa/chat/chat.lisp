@@ -107,7 +107,9 @@ document 与旧的分页视图共用这一个常量；定义放在 CHAT.LISP，�
    (whale-record :initform nil :accessor chat-status-whale-record)
    ;; 鼠标是不是正停在那两个可点箭头（`↑` 发送 / `↓` 回到底部）上：只用来画一圈
    ;; 悬停描边，不是状态本身。见 CHAT-STATUS-RENDER 的 HANDLE-EVENT 与悬停环。
-   (hover-p :initform nil :accessor chat-status-hover-p))
+   (hover-p :initform nil :accessor chat-status-hover-p)
+   ;; 按住可点箭头时的「按下」态：悬停环加粗一圈，松开就回去。
+   (pressed-p :initform nil :accessor chat-status-pressed-p))
   (:default-initargs
    :background eikonal.clim:+white+
    :text-style *info-pane-text-style*

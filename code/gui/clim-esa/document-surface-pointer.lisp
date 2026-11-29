@@ -22,6 +22,23 @@
       (document-surface-scroll pane delta))
     t))
 
+(defmethod eikonal.clim:handle-event
+    ((pane document-surface-pane) (event eikonal.clim:pointer-enter-event))
+  "鼠标进窗格：浮层滚动条出现（见 DOCUMENT-SURFACE-SCROLL 的自动隐藏）。"
+  (unless (document-surface-pointer-inside-p pane)
+    (setf (document-surface-pointer-inside-p pane) t)
+    (with-noted-errors () (document-surface-refresh pane)))
+  t)
+
+(defmethod eikonal.clim:handle-event
+    ((pane document-surface-pane) (event eikonal.clim:pointer-exit-event))
+  "鼠标离开窗格：滚动条藏起来（正在拖动时 geometry 仍因 drag 非 NIL 而保留）。"
+  (when (document-surface-pointer-inside-p pane)
+    (setf (document-surface-pointer-inside-p pane) nil
+          (document-surface-scrollbar-hover pane) nil)
+    (with-noted-errors () (document-surface-refresh pane)))
+  t)
+
 (defparameter +document-surface-drag-threshold+ 2
   "鼠标拖动超过这么多像素才开始拉选区。
 

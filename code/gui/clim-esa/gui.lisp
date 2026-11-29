@@ -17,7 +17,7 @@
 (declaim (ftype (function (t) t) editor-window window-buffer))
 ;; 窗口位置（WINDOW-POSITION.LISP）比这个文件后加载（ASDF 顺序：gui → … →
 ;; window-position），而 EIKONAL 要读/写它 —— 先说一声，免得编译时当成没这个函数。
-(declaim (ftype (function () t) read-window-position))
+(declaim (ftype (function () t) read-window-position read-chat-column-width))
 (declaim (ftype (function (t) t) restore-window-position-at-startup))
 (declaim (ftype (function () t) flush-window-position))
 
@@ -61,6 +61,12 @@
 ;;; composer 与底栏就摆不下了；编辑区再窄正文没法读。
 (defparameter +chat-column-min-width+ (max 200 (round (* 360 *ui-scale*))))
 (defparameter +editor-column-min-width+ (max 180 (round (* 320 *ui-scale*))))
+
+(defvar *chat-column-width* nil
+  "用户拖分界线定下的聊天列宽（像素）；没拖过是 NIL。
+
+退出时和窗口位置一起写进 config.lisp，下次启动在 frame 建好后套回去
+（见 WINDOW-POSITION.LISP 与 GUI-COMMANDS.LISP）。")
 
 ;; 底栏 / 顶栏 / 聊天状态行 / 面板图标共用的字体：界面文字的比例字体，不是正文的
 ;; 等宽网格（见 ui-scale.lisp 的 *UI-TEXT-STYLE* 与 ui-font.lisp）。

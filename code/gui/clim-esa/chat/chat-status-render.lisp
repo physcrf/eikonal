@@ -171,7 +171,7 @@ APNG 是 60 帧、每帧 1/20 秒、3 秒一轮，所以帧号就是「过了几
             (setf (chat-status-button-region pane) (list x1 x2))))))
     ;; 悬停：鼠标停在哪颗可点的箭头上，就给它描一圈。画在文字之后，只描边不填底，
     ;; 不会盖住字形；区域是这一帧刚算出来的，所以鼠标一动、重画一次就跟着走。
-    (when (chat-status-hover-p pane)
+    (when (or (chat-status-hover-p pane) (chat-status-pressed-p pane))
       (chat-status-draw-hover-ring
        pane (or (and (chat-transcript-scrolled-up-p frame)
                      (chat-status-button-region pane))
@@ -202,7 +202,9 @@ APNG 是 60 帧、每帧 1/20 秒、3 秒一轮，所以帧号就是「过了几
             (pane :ink (or (with-noted-errors ()
                              (theme:face-ink :link :foreground nil))
                            eikonal.clim:+blue+)
-                  :line-thickness 1)
+                  ;; 按下态用 2 px 环，和悬停区分开（两个箭头都只有十来像素宽，
+                  ;; 填充一圈底色会盖住字形，加粗描边最稳）。
+                  :line-thickness (if (chat-status-pressed-p pane) 2 1))
           (eikonal.clim.extensions:draw-rounded-rectangle*
            pane x1 y1 x2 y2 :radius radius :filled nil))))))
 
@@ -302,18 +304,35 @@ DOCUMENT 里「底边只画整行」那段，那里才是修这条线的地方�
         (y (eikonal.clim:pointer-event-y event))
         (send (chat-status-send-region pane))
         (region (chat-status-button-region pane)))
-    (when (and send
-               (<= (first send) x (second send))
-               (<= 0 y (eikonal.clim:bounding-rectangle-height pane)))
-      (let ((frame (eikonal.clim:pane-frame pane)))
-        (eikonal.clim:execute-frame-command frame
-                                            '(com-chat-send))
-        (return-from eikonal.clim:handle-event nil)))
-    (when (and region
-               (<= (first region) x (second region))
-               (<= 0 y (eikonal.clim:bounding-rectangle-height pane)))
-      (chat-scroll-transcript-to-bottom (eikonal.clim:pane-frame pane))
-      (refresh-chat-status (eikonal.clim:pane-frame pane)))))
+    (flet ((press ()
+             (setf (chat-status-pressed-p pane) t)
+             (with-noted-errors ()
+               (eikonal.clim:redisplay-frame-pane
+                (eikonal.clim:pane-frame pane) pane :force-p t))))
+      (when (and send
+                 (<= (first send) x (second send))
+                 (<= 0 y (eikonal.clim:bounding-rectangle-height pane)))
+        (press)
+        (let ((frame (eikonal.clim:pane-frame pane)))
+          (eikonal.clim:execute-frame-command frame
+                                              '(com-chat-send))
+          (return-from eikonal.clim:handle-event nil)))
+      (when (and region
+                 (<= (first region) x (second region))
+                 (<= 0 y (eikonal.clim:bounding-rectangle-height pane)))
+        (press)
+        (chat-scroll-transcript-to-bottom (eikonal.clim:pane-frame pane))
+        (refresh-chat-status (eikonal.clim:pane-frame pane))))))
+
+(defmethod eikonal.clim:handle-event
+    ((pane chat-status-pane) (event eikonal.clim:pointer-button-release-event))
+  "松开可点箭头：去掉按下态，重画这一行。"
+  (when (chat-status-pressed-p pane)
+    (setf (chat-status-pressed-p pane) nil)
+    (with-noted-errors ()
+      (eikonal.clim:redisplay-frame-pane
+       (eikonal.clim:pane-frame pane) pane :force-p t)))
+  t)
 
 (defun queue-chat-refresh (frame &key full)
   "请 frame 线程把面板与底下那行状态各重画一次。
