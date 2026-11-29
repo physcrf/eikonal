@@ -244,7 +244,8 @@ make workspace                          # 另跑 harness 全量伞（跨仓集�
   节点；旧 `.eikon` 的 quoted list 不再支持，也没有迁移入口（格式没有历史债务）。页面可以用 `;;; eikonal-use:` 做受控 import 省略前缀（冲突报
   `page-import-conflict`）。公式里的算符就是字符原子
   （`(seq (var "a") #\= (var "b"))`）：`=`/`+` 只带 TeX spacing class，
-  不建 relation/infix 分组，也没有数学语义。
+  不建 relation/infix 分组，也没有数学语义。relation 节点已在 2026-11-29 整个删除
+  （编辑器键入 `=` 直接产平坦序列）；infix 仍在编辑器内部成组、写端展平。
   MC1c（结构编辑/输入引擎从派生旧 list 视图迁到节点）
   不在 MC1 出口判据内，按
   [../../eikonal.math/docs/math-editing-roadmap.md](../../eikonal.math/docs/math-editing-roadmap.md)

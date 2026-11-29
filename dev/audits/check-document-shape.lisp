@@ -71,7 +71,7 @@
 (check-same-shape "行首/行尾空行" (page :line "a" :line :line))
 (check-same-shape "只有换行" (page :line :line))
 (check-same-shape "行内公式" (page "a" :line (formula (eikonal.math:plus (eikonal.math:var "x") 1)) "b"))
-(check-same-shape "公式夹文本" (page "before " (formula (eikonal.math:relation :equal (eikonal.math:var "x") 2)) " after"))
+(check-same-shape "公式夹文本" (page "before " (formula (eikonal.math:seq (eikonal.math:var "x") #\= 2)) " after"))
 (check-same-shape "空字符串元素" (page "" "a" "" :line ""))
 (check-same-shape "富文本对象" (page (eikonal.rich-text:make-rich-text "bold" :bold t)))
 

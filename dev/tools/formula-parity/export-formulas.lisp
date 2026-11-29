@@ -69,8 +69,9 @@
    (list "greek" (eikonal.math:seq (eikonal.math:var "α") #\+
                                    (eikonal.math:var "β") #\=
                                    (eikonal.math:var "γ")))
-   (list "rel" (eikonal.math:relation :leq (eikonal.math:var "a")
-                                      (eikonal.math:var "b")))
+   (list "rel" (eikonal.math:seq (eikonal.math:var "a")
+                                 (eikonal.math:var "leq")
+                                 (eikonal.math:var "b")))
    (list "sin" (eikonal.math:application 'sin (eikonal.math:var "x")))
    (list "matrix" (eikonal.math:fence
                    :paren (eikonal.math:matrix
