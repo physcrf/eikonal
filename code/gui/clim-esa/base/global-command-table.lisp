@@ -65,6 +65,7 @@
 
 (defun save-font-size-to-file (pathname size)
   "把当前字号写进 init 文件；替换上一次的保存块，而不是不断追加。"
+  (check-type size (integer 8 200))
   (ensure-directories-exist pathname)
   (let ((lines (and (probe-file pathname) (uiop:read-file-lines pathname)))
         (kept '()))
