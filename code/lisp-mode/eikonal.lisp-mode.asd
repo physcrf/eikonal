@@ -8,4 +8,5 @@
                (:file "faces")
                (:file "font-lock")
                (:file "completion")
-               (:file "mode")))
+               (:file "mode")
+               (:file "indent")))

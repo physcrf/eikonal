@@ -34,6 +34,9 @@
 
 ## 1. 任务队列与最近任务
 
+**LR15 已完成（2026-11-30）**：lisp-mode 缩进第一片，见
+[2026-11-LR15-lisp-indent.md](2026-11-LR15-lisp-indent.md)。
+
 **LR14 已完成（2026-11-30）**：可见性切换的单一重排入口，见
 [2026-11-LR14-relayout-entry.md](2026-11-LR14-relayout-entry.md)。
 

@@ -86,6 +86,10 @@
 
 ### 当前任务
 
+- **LR15 lisp-mode 缩进第一片**（[tasks/2026-11-LR15-lisp-indent.md](tasks/2026-11-LR15-lisp-indent.md)）：
+  completed（2026-11-30）。`mode-indent-line` 有实现：括号栈 + DEF* 身体 +2；
+  尚未接 TAB/RET。
+
 - **LR14 单一重排入口**（[tasks/2026-11-LR14-relayout-entry.md](tasks/2026-11-LR14-relayout-entry.md)）：
   completed（2026-11-30）。可见性切换统一走 `relayout-frame`；内部三套布局未合并。
 
