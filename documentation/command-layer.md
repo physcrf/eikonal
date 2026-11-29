@@ -113,7 +113,7 @@
 - 初始字号默认由 UI scale 算出，可用 `EIKONAL_FONT_SIZE=8..200` 覆盖；
 - 非法 `EIKONAL_FONT_SIZE` 回落 UI scale 默认。
 
-`show-noted-errors` 显示被 `WITH-NOTED-ERRORS` 吞掉的错误：处数、总次数、最多位置，
+`show-noted-errors` 显示被 `WITH-NOTED-ERRORS` 吞掉的错误：处数、总次数、前三个位置，
 以及最近一次的具体 message、condition class 和位置；`reset-noted-errors` 清空去重表。
 
 初始字号也可以在 `~/.eikonal.d/config.lisp` 里设：

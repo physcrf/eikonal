@@ -327,20 +327,23 @@
                                         :undo-group nil
                                         :agent-callable :no)
     ()
-  "Show the counted WITH-NOTED-ERRORS sites (top site + total)."
+  "Show the counted WITH-NOTED-ERRORS sites (top 3 sites + total)."
   (let ((rows (eikonal.typesetting.clim:noted-error-summary)))
     (if (null rows)
         (display-message "没有记录到被吞掉的错误。")
-        (let* ((top (first rows))
+        (let* ((top-n (subseq rows 0 (min 3 (length rows))))
+               (top-text (format nil "~{~a（~d 次）~^；~}"
+                                  (loop for (site . n) in top-n
+                                        append (list site n))))
                (last (eikonal.typesetting.clim:noted-error-last))
                (last-class (and last (getf last :class)))
                (last-message (and last (getf last :message)))
                (last-context (and last (getf last :context))))
           (display-message
-           "~d 处 / 共 ~d 次；最多：~a（~d 次）~@[；最近：~a [~a]（~a）~]。EIKONAL_NOTED_ERRORS=all+backtrace 可复现。"
+           "~d 处 / 共 ~d 次；最多：~a~@[；最近：~a [~a]（~a）~]。EIKONAL_NOTED_ERRORS=all+backtrace 可复现。"
            (length rows)
            (eikonal.typesetting.clim:noted-error-count)
-           (car top) (cdr top)
+           top-text
            (and last-message
                 (subseq last-message 0 (min (length last-message) 100)))
            (and last-class
