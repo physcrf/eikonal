@@ -113,6 +113,20 @@ document-editor 有方法）。"
   (let ((class (find-class 'document-editor nil)))
     (and class (typep frame class))))
 
+(defun %focus-target-session-table (session)
+  "SESSION 自己要求的那张表（临时编辑上下文），没有就 NIL。
+
+公式编辑是第一个用户：焦点在公式里时 SESSION-COMMAND-TABLE-OVERRIDE 返回
+FORMULA-EDITOR-TABLE，Tab / C-c C-] 这些公式键才解析得到。**编辑区和聊天输入框
+都要问**：输入框也是 document session，公式插进去以后不给这张表，字符还能进公式，
+但 Tab、C-c C-/、C-c C-] 全都落到文档键上（用户 2026-11-29 要求输入框能数学输入）。"
+  (let ((override (and session
+                       (with-noted-errors ()
+                         (base:session-command-table-override session)))))
+    (and override
+         (with-noted-errors ()
+           (eikonal.clim:find-command-table override :errorp nil)))))
+
 (defun %focus-target-editor-table (frame fallback)
   "编辑区的表：session 编辑上下文 > 命令表覆盖项 > session 模式表 > surface 表。
 
@@ -125,12 +139,7 @@ SESSION-COMMAND-TABLE-OVERRIDE）；它比模式表更具体，必须在模式�
          (mode-table (and mode
                           (with-noted-errors ()
                             (base:mode-command-table mode))))
-         (session-table
-           (and session
-                (with-noted-errors ()
-                  (let ((override (base:session-command-table-override session)))
-                    (and override
-                         (eikonal.clim:find-command-table override :errorp nil)))))))
+         (session-table (%focus-target-session-table session)))
     (or session-table
         (and (%focus-target-document-editor-p frame)
              (with-noted-errors ()
@@ -178,7 +187,10 @@ CH1-E 之后先取逻辑浮层栈（OVERLAY-LAYER.LISP），再把仍然直接�
   (:method ((target transcript-focus))
     (%focus-target-table 'chat-surface-table (focus-target-frame target)))
   (:method ((target input-focus))
-    (%focus-target-table 'chat-input-table (focus-target-frame target)))
+    ;; 输入框里的公式（C-c C-m 插进去的）也要拿到公式表，见
+    ;; %FOCUS-TARGET-SESSION-TABLE。
+    (or (%focus-target-session-table (focus-target-session target))
+        (%focus-target-table 'chat-input-table (focus-target-frame target))))
   (:method :around ((target focus-target))
     (let* ((frame (focus-target-frame target))
            (overlays (focus-target-overlays target))

@@ -289,6 +289,13 @@
 - 输入框是一块真文本窗格（不是迷你缓冲）：点它或 `C-M-R` 进入，光标/退格/移动/
   多行走编辑器现成命令，`Return` 发送。**上下方向键移动多行光标**（粘贴长文后能逐行
   走）；输入历史用 `C-上` / `C-下` 翻，不再占用上下方向键。
+- 输入框也是 **document surface**，所以能直接做数学输入：`C-c C-m` 在光标处插一条公式并
+  进入 math 的输入上下文（`Tab`/`Shift-Tab` 跳空槽、`C-c C-/` 分数、`C-c C-]` 退出，与
+  编辑区同一套公式键 —— 焦点在公式里时按键查的是 `SESSION-COMMAND-TABLE-OVERRIDE` 给的
+  `FORMULA-EDITOR-TABLE`，编辑区和输入框走同一条判定）。消息仍是纯文本：公式在正文里
+  按 LaTeX 投影（display 是 `\[...\]`、行内是 `$...$`，见 `eikonal.math` 对
+  `DOCUMENT-OBJECT-PLAIN-TEXT` 的实现），所以发送、复制成文本、输入历史读到的都是这段
+  TeX。输入框只开放 `:inline.object` 这一档能力（不是页面：没有 markdown/块结构）。
 - 退格：`Backspace` 删前一个字符，`C-Backspace` / `M-Backspace` 删前一个词，
   `Shift-C-Backspace` / `Shift-M-Backspace` 删光标所在的整条源码行（含行尾换行，
   进 kill ring）。这套键在输入框与编辑区共用。

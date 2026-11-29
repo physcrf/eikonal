@@ -129,6 +129,18 @@
      :documentation "聊天输入模式：回车发送，换行用别的键。"
      :command-table 'chat-input-table))
 
+;;; 输入框也是 document surface，所以它也得声明自己的能力边界：默认能力是
+;;; fundamental 那一档（:text.edit / :selection / :copy），`SESSION-EDIT` 的能力检查
+;;; 会把 :INSERT-OBJECT 直接拒掉 —— 在输入框里按 C-c C-m 只能得到「模式 chat-input-mode
+;;; 不允许 document 操作 :INSERT-OBJECT」（用户 2026-11-29 要求输入框能数学输入）。
+;;;
+;;; 只放到「行内对象」这一档：消息本身仍是纯文本，公式靠 MATH 登记的纯文本投影变成
+;;; LaTeX 片段（见 eikonal.math 里 FORMULA 的 DOCUMENT-OBJECT-PLAIN-TEXT）。块结构与
+;;; markdown 标记不开放：输入框不是页面。
+(defmethod base:mode-document-capabilities ((mode chat-input-mode))
+  (declare (ignore mode))
+  '(:text.edit :inline.object :object.edit :selection :copy))
+
 (defun prepare-chat-input-buffer (buffer)
   "把输入框那个缓冲区设成它该有的样子（见 CHAT-INPUT-MODE），返回它。"
   (set-buffer-mode buffer chat-input-mode)
