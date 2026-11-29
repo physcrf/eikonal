@@ -112,7 +112,7 @@ AVAILABLE 为 NIL（页区还没量出来）就用最大档。
 
 **按像素挑，不按字数**：`缓存命中99%` 与 `18:42` 的宽度差得远，而面板可能是 1600（编辑区
 收起）也可能是 560（编辑区开着）；同一个 16pt 在前者太小、在后者刚好。"
-  (flet ((style (size) (eikonal.clim:make-text-style :fix :roman size)))
+  (flet ((style (size) (eikonal.clim:make-text-style :ui :roman size)))
     (or (loop for size from +chat-status-stats-max-font-size+ downto
                 +chat-status-stats-min-font-size+
               for candidate = (style size)

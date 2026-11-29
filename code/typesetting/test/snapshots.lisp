@@ -15,9 +15,9 @@
          (lines (layout-lines layout)))
     (is (= 2 (length lines)))
     (is (= 40.0 (layout-width layout)))
-    ;; 行距 *LINE-LEADING-RATIO* = 0.2：14 的行高 + 3 的行距 = 每行 17。
-    (is (= 17.0 (line-box-y (aref lines 1))))
-    (is (= 34.0 (layout-height layout)))
+    ;; 行距 *LINE-LEADING-RATIO* = 0.32：14 的行高 + 4 的行距 = 每行 18。
+    (is (= 18.0 (line-box-y (aref lines 1))))
+    (is (= 36.0 (layout-height layout)))
     (is (every (lambda (line) (= 40.0 (box-width line))) lines))))
 
 (test boxes-in-and-caret
@@ -97,10 +97,10 @@
                                      (declare (ignore nodes width))
                                      (list :group :g :after 18))))
          (lines (layout-lines layout)))
-    ;; 组内每行是行高 14 + 行距 3 = 17；18 只出现在最后一行的下面。
-    (is (= 17.0 (line-box-y (aref lines 1))))
-    (is (= 34.0 (line-box-y (aref lines 2))))
-    (is (= 69.0 (layout-height layout)))))
+    ;; 组内每行是行高 14 + 行距 4 = 18；18 只出现在最后一行的下面。
+    (is (= 18.0 (line-box-y (aref lines 1))))
+    (is (= 36.0 (line-box-y (aref lines 2))))
+    (is (= 72.0 (layout-height layout)))))
 
 (test block-skips-collapse
   "上一段的 :AFTER 与下一段的 :BEFORE **合并取大者**，不叠加。
@@ -121,11 +121,11 @@ COLLAPSED = 上一段落下去的位置；不塌缩的话第二行会再往下�
                                          (list :after 20)
                                          (list :before 8)))))
          (lines (layout-lines layout)))
-    ;; 第一段一行：14 行高 + 3 行距 = 17，再落 20 的行后留白 → 第二段顶边 37。
-    ;; 不塌缩的话是 17 + 20 + 8 = 45。
+    ;; 第一段一行：14 行高 + 4 行距 = 18，再落 20 的行后留白 → 第二段顶边 38。
+    ;; 不塌缩的话是 18 + 20 + 8 = 46。
     (is (= 0.0 (line-box-y (aref lines 0))))
-    (is (= 37.0 (line-box-y (aref lines 1))))
-    (is (= 54.0 (layout-height layout)))))
+    (is (= 38.0 (line-box-y (aref lines 1))))
+    (is (= 56.0 (layout-height layout)))))
 
 (test code-block-has-no-leading
   "代码块自己指定行高（:LINE-HEIGHT），别再加 0.2 行距 —— 那条行高是给等宽字

@@ -55,8 +55,10 @@
 ;;; SYNC-PANE-WIDTHS 把它压成 0，面板照旧铺满整幅。
 (defparameter +panel-separator-width+ (max 1 (round *ui-scale*)))
 
+;; 底栏 / 顶栏 / 聊天状态行 / 面板图标共用的字体：界面文字的比例字体，不是正文的
+;; 等宽网格（见 ui-scale.lisp 的 *UI-TEXT-STYLE* 与 ui-font.lisp）。
 (defparameter *info-pane-text-style*
-  (eikonal.clim:make-text-style :fix :roman *font-size*))
+  *ui-text-style*)
 
 (defclass info-pane (info:info-pane)
   ()

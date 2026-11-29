@@ -69,8 +69,8 @@ ICON 给 `:READ-ONLY' / `:WORKSPACE-WRITE' / `:DANGER-FULL-ACCESS' 时画 dsh we
   (presentation nil :read-only t))
 
 (defparameter +ai-status-text-style+
-  (eikonal.clim:make-text-style :fix :roman (max 14 (round (* 22 *ui-scale*))))
-  "状态栏字号：与聊天面板底下那行 token 统计同一档（22，正文 26 的 12/14）。")
+  *ui-text-style*
+  "状态栏字体：界面文字那档比例无衬线（与底栏同一档，见 UI-SCALE.LISP）。")
 
 (defclass ai-status-pane (info:info-pane)
   ()

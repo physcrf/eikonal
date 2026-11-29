@@ -83,3 +83,20 @@ step before (21 px / 1280x1040), 1.0 the literal 26 px / 1600x1300.")
 
 (defparameter *default-text-style*
   (eikonal.clim:make-text-style :fix :roman *font-size*))
+
+;;; ---------------------------------------------------------------------------
+;;; 界面文字（chrome）：状态栏、顶栏、标签、统计行
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 和正文分两档：正文是等宽网格（motion-table 靠逐字等宽定位），界面文字是比例
+;;; 无衬线（:UI，见 ui-font.lisp）。比例字看起来比同号的等宽字小，所以按正文的
+;;; 0.77 倍取，14 px @0.7；不要为了「大一点」把它拉到正文字号，那会让底栏与顶栏
+;;; 比正文还抢眼。
+
+(defparameter *ui-font-size* (max 10 (round (* 20 *ui-scale*))))
+
+(defparameter *ui-text-style*
+  (eikonal.clim:make-text-style :ui :roman *ui-font-size*))
+
+(defparameter *ui-bold-text-style*
+  (eikonal.clim:make-text-style :ui :bold *ui-font-size*))

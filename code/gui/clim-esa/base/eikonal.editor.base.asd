@@ -43,6 +43,9 @@
                ;; 缺字（汉字、全角标点）由系统里的 Noto Sans CJK SC 黑体补：
                ;; 字体层的 FreeType 逐字退回在这里定「用哪一份」，见 cjk-font.lisp。
                (:file "cjk-font")
+               ;; 界面文字（:UI 族）单独一套比例字体：正文等宽网格不动，状态栏/顶栏/
+               ;; 标签改由这里注册的 Inter 画，见 ui-font.lisp。
+               (:file "ui-font")
                (:file "inline-object")
                (:file "inline-object-box")
                (:file "inline-object-copy")

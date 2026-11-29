@@ -21,8 +21,11 @@ REPAINT-PANE-RECTS 把它绑成重绘区域的纵向范围，DOCUMENT-SURFACE-DI
 `PAINT-TYPESET-LAYOUT` 的 CLIP-Y0/CLIP-Y1 收窄 —— 介质裁剪只丢像素，CPU 还是会把每个盒
 走一遍，收窄之后一次光标移动只画那几行（实测 9~13ms → 1ms 级）。")
 
-(defparameter +document-surface-inset+ 12
-  "document surface 内容距离左/上边的留白（像素）。")
+(defparameter +document-surface-inset+ (round (* 22 *ui-scale*))
+  "document surface 内容距离左/上边的留白（像素）。
+
+以前是写死的 12（不随 *UI-SCALE* 走）。22 @1.0 与正文字号同比例：0.7 档下是 15 px，
+正文不再贴着窗口左上角；右沿由 WRAP-WIDTH 同样扣掉一份，所以左右对称。")
 
 (defparameter *document-surface-line-break* :greedy
   "surface 的断行策略：:GREEDY（默认）或 :OPTIMAL。")

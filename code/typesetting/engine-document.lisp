@@ -34,13 +34,14 @@ spacing for the gap; rendering them as extra blank lines double-spaces the panel
 Projections are recognised by their `:MESSAGE` node attribute (see
 %TYPESET-DOCUMENT), so source text and Markdown keep their blank lines.")
 
-(defparameter *line-leading-ratio* 0.2
-  "行距（leading）相对行高的比例：0.2 = 每行再多两成。
+(defparameter *line-leading-ratio* 0.32
+  "行距（leading）相对行高的比例：0.32 = 每行再多三成二。
 
-  取值照 TeXmacs 的 par-line-sep（正文默认 0.2fn）和 LaTeX 的
-  \\baselineskip（10pt 字号配 12pt 基线距，即 1.2 倍）：两边都是「行高再多
-  20%」。引擎只认行高、不认字号，所以按比例算；段落样式可以用 :LEADING 直接
-  给像素（0 表示不要额外行距 —— display 公式、代码块就是这么关掉的）。
+  0.2 照 TeXmacs 的 par-line-sep（正文默认 0.2fn）和 LaTeX 的 \\baselineskip
+  （10pt 字号配 12pt 基线距，即 1.2 倍）取；2026-11-29 的排印档把它抬到 0.32
+  （基线距 1.32 倍，比原来松一成），中文长文与文档版面不再显得挤在一起。引擎
+  只认行高、不认字号，所以按比例算；段落样式可以用 :LEADING 直接给像素（0 表示
+  不要额外行距 —— display 公式、代码块就是这么关掉的）。
 
   以前每行只前进 ascent+descent，行与行是「贴」在一起的：中文尤其明显，
   TeX/TeXmacs 的正文都比它松两成。")
