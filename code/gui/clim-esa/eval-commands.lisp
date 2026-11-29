@@ -334,7 +334,8 @@
         (let* ((top-n (subseq rows 0 (min 3 (length rows))))
                (top-text (format nil "~{~a（~d 次）~^；~}"
                                   (loop for (site . n) in top-n
-                                        append (list site n))))
+                                        for short = (subseq site 0 (min 50 (length site)))
+                                        append (list short n))))
                (last (eikonal.typesetting.clim:noted-error-last))
                (last-class (and last (getf last :class)))
                (last-message (and last (getf last :message)))
