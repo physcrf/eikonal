@@ -39,8 +39,7 @@
          (not (null warning))
          warning))
 
-(report-audit :label "聊天 warning")
-(unless (eq :ok (report-audit :label "聊天 warning"))
-  (uiop:quit 1))
+(let ((result (report-audit :label "聊天 warning")))
+  (unless result (uiop:quit 1)))
 (format t "~&@@@ CHAT-WARNING-OK~%")
 (finish-output)

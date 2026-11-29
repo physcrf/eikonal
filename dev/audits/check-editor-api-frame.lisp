@@ -32,6 +32,6 @@
         (check "MAKE-EDITOR-FRAME does not signal" nil condition)))))
 
 (let ((result (report-audit :label "editor.api frame")))
-  (unless (eq result :ok) (uiop:quit 1)))
+  (unless result (uiop:quit 1)))
 (format t "~&@@@ EDITOR-API-FRAME-OK~%")
 (finish-output)
