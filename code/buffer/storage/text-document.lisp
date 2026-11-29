@@ -30,7 +30,12 @@
     :accessor %text-document-line-starts
     :documentation
     "line -> 该行第一个节点的下标；长度 = 行数 + 1，最后一项是节点总数。
-空行也占一项：它的起止是同一个 line-break 下标。"))
+空行也占一项：它的起止是同一个 line-break 下标。")
+   (%line-index-fresh-p
+    :initform nil
+    :accessor %text-document-line-index-fresh-p
+    :documentation
+    "T 表示 %LINE-STARTS 已由本次编辑路径更新；外层 :AFTER 看到它就不再失效。"))
   (:documentation
    "A document whose own node vector is the text storage (DS1 target D)."))
 
@@ -109,7 +114,8 @@ line with the same index as the end)."
             (%compute-line-starts document))))
 
 (defun %invalidate-line-index (document)
-  (setf (%text-document-line-starts document) nil)
+  (setf (%text-document-line-starts document) nil
+        (%text-document-line-index-fresh-p document) nil)
   document)
 
 (defun text-document-line-count (document)

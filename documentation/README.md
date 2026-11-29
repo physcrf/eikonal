@@ -86,6 +86,10 @@
 
 ### 当前任务
 
+- **LR12 行索引 freshness**（[tasks/2026-11-LR12-line-index-freshness.md](tasks/2026-11-LR12-line-index-freshness.md)）：
+  completed（2026-11-30）。编辑路径更新过 line-starts 后外层 `:after` 不再清掉；
+  200k 行连续插入 21.1→3.9 ms/次。
+
 - **LR11 注解投影**（[tasks/2026-11-LR11-annotation-projection.md](tasks/2026-11-LR11-annotation-projection.md)）：
   completed（2026-11-30）。text-buffer 的 annotations 是 decorations 投影，
   `map-document-annotations` 不再写没人读的槽。

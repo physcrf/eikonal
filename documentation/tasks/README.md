@@ -34,6 +34,9 @@
 
 ## 1. 任务队列与最近任务
 
+**LR12 已完成（2026-11-30）**：行索引 freshness，200k 行连续插入
+21.1→3.9 ms，见 [2026-11-LR12-line-index-freshness.md](2026-11-LR12-line-index-freshness.md)。
+
 **LR11 已完成（2026-11-30）**：注解投影文档不再写 stale 槽，见
 [2026-11-LR11-annotation-projection.md](2026-11-LR11-annotation-projection.md)。
 

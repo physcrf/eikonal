@@ -90,7 +90,8 @@
     (loop for index below suffix-length
           do (setf (aref new-starts (+ start-line new-line-count index))
                    (+ (aref old-starts (+ suffix-start index)) delta)))
-    (setf (%text-document-line-starts document) new-starts)
+    (setf (%text-document-line-starts document) new-starts
+          (%text-document-line-index-fresh-p document) t)
     document))
 
 (defun %replace-line-range (document start-line end-line new-lines)
@@ -328,20 +329,43 @@ MAPPER 是 (lambda (line column advance) ...)，start 端点传 ADVANCE T、end 
 ;;; 让行索引跟着存储失效
 ;;; ---------------------------------------------------------------------------
 
+(defmethod doc:document-insert :before
+    ((document text-document) position nodes)
+  (declare (ignore position nodes))
+  (setf (%text-document-line-index-fresh-p document) nil))
+
+(defmethod doc:document-delete :before
+    ((document text-document) range)
+  (declare (ignore range))
+  (setf (%text-document-line-index-fresh-p document) nil))
+
+(defmethod doc:document-replace :before
+    ((document text-document) range nodes)
+  (declare (ignore range nodes))
+  (setf (%text-document-line-index-fresh-p document) nil))
+
 (defmethod doc:document-insert :after
     ((document text-document) position nodes)
   (declare (ignore position nodes))
-  (%invalidate-line-index document))
+  ;; %INSERT-TEXT 已经用 %UPDATE-LINE-STARTS 更新过；它外层的 :AFTER 不能再把
+  ;; 刚更新的索引清掉（2026-11-30 LR12：200k 行每次键入都重建一次 line-starts）。
+  (if (%text-document-line-index-fresh-p document)
+      (setf (%text-document-line-index-fresh-p document) nil)
+      (%invalidate-line-index document)))
 
 (defmethod doc:document-delete :after
     ((document text-document) range)
   (declare (ignore range))
-  (%invalidate-line-index document))
+  (if (%text-document-line-index-fresh-p document)
+      (setf (%text-document-line-index-fresh-p document) nil)
+      (%invalidate-line-index document)))
 
 (defmethod doc:document-replace :after
     ((document text-document) range nodes)
   (declare (ignore range nodes))
-  (%invalidate-line-index document))
+  (if (%text-document-line-index-fresh-p document)
+      (setf (%text-document-line-index-fresh-p document) nil)
+      (%invalidate-line-index document)))
 
 (defmethod doc:document-undo :after ((document text-document))
   (%invalidate-line-index document))
