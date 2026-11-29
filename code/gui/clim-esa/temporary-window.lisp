@@ -167,6 +167,8 @@
         (setf (focus-target frame) old-focus))
       (when old-chat-session
         (show-chat-session frame old-chat-session))
+      ;; dired 摘要窗格只属于临时页；恢复旧 session 之后再摘，摘完按旧页面重排。
+      (dired-info-teardown frame)
       t)))
 
 (defun open-temporary-document (session frame &key command-table title anchor)

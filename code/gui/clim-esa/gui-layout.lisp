@@ -272,6 +272,8 @@
                :documentation "编辑区顶部的路径面包屑条；宽度跟随编辑区（收起时 0）。")
    (editor-column :accessor frame-editor-column :initform nil
                   :documentation "编辑区那一列（面包屑在上、split rack 在下）；HORIZONTALLY 的一个孩子。")
+   (dired-info-pane :accessor frame-dired-info-pane :initform nil
+                    :documentation "dired 临时页下半的摘要窗格；打开临时页时挂到 EDITOR-COLUMN，关闭时销毁。")
    (panel-separator :accessor frame-panel-separator :initform nil
                     :documentation
                     "聊天面板与编辑区之间的竖分界线（可拖动的 6 px 抓取槽，中间 1 px 线；

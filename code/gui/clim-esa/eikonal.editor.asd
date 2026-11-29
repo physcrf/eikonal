@@ -146,6 +146,8 @@
                (:file "windows")
                (:file "windows-layout")
                (:file "windows-tree")
+               ;; dired 临时页底部的摘要窗格。
+               (:file "dired-info")
                ;; 临时窗口（整页、一次性、关闭销毁）：main-surface 与 chats 共用。
                (:file "temporary-window")
                (:file "windows-ops")

@@ -29,6 +29,13 @@
     (t (let ((pane (and frame (main-surface-current-pane frame))))
          (and pane (document-surface-session pane))))))
 
+(defun dired-info-refresh (frame)
+  "dired 摘要窗格存在时刷新它；DIRED-INFO.LISP 比本文件晚加载，用符号查一次。"
+  (let ((refresh (and (fboundp 'dired-info-redisplay)
+                      (symbol-function 'dired-info-redisplay))))
+    (when refresh
+      (ignore-errors (funcall refresh frame)))))
+
 (defun dired-page-p (frame)
   "FRAME 是不是主 frame 里的临时 dired 页。"
   (and frame (temporary-document-open-p frame)))
@@ -68,7 +75,9 @@
       ;; REDISPLAY 会按 session mode 重 sync 命令表；dired 页每次重画后都要钉回自己的表。
       (when (and (fboundp 'dired-page-p) (dired-page-p frame))
         (setf (eikonal.clim:frame-command-table frame)
-              (eikonal.clim:find-command-table 'dired-table))))))
+              (eikonal.clim:find-command-table 'dired-table))))
+    ;; 摘要面板跟着光标走（列表重画之后才刷新，保证读到的 caret 是新的）。
+    (dired-info-refresh frame)))
 
 (defun dired-goto-name (frame dired name)
   "把光标放到名字为 NAME 的条目；找不到不动。"
@@ -127,6 +136,9 @@
                             (dired-entry-name (aref entries 0))))))
       (when target
         (dired-goto-name frame dired target)))
+    ;; 临时页装好后再挂摘要面板：列表用上半，信息用下半。光标前面已经放到
+    ;; 目标条目上，ENSURE 里的重排会按它画摘要。
+    (dired-info-ensure frame)
     ;; REDISPLAY 会按 mode 重新 sync；dired 页的最后一步必须把表钉回 dired-table。
     (setf (eikonal.clim:frame-command-table frame)
           (eikonal.clim:find-command-table 'dired-table))
@@ -149,6 +161,7 @@
         (setf (getf state :session) session)
         (setf (gethash frame *temporary-document-states*) state)))
     (dired-goto-name frame fresh name)
+    (dired-info-refresh frame)
     (setf (eikonal.clim:frame-command-table frame)
           (eikonal.clim:find-command-table 'dired-table))
     fresh))

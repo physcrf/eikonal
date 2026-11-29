@@ -347,8 +347,12 @@ eikon/lisp/python/code 这类模式是 `:code`。"
          (values nil nil nil nil nil))
         ((and document (not (typep document 'base:buffer)))
          (let* ((path (with-noted-errors () (base:document-pathname document)))
+                (dired-directory (and (null path)
+                                      (dired-directory-of-document document)))
                 (mode (and session (base:session-mode session))))
-           (values (if path (display-directory-name path) "<tree document>")
+           (values (cond (path (display-directory-name path))
+                         (dired-directory (display-directory-name dired-directory))
+                         (t "<tree document>"))
                    (or (and mode
                             (or (base:mode-description mode)
                                 (base:mode-lighter mode)
@@ -489,6 +493,19 @@ eikon/lisp/python/code 这类模式是 `:code`。"
       ((> (length parts) 6) (append (list "…") (last parts 5)))
       (t parts))))
 
+(defun dired-directory-of-document (document)
+  "DOCUMENT 是 dired 临时页的树文档时给它的目录；否则 NIL。
+
+DIRED.LISP 比本文件晚加载（它在临时页那一层），所以用符号查访问器，避免编译期
+把 GUI 拴到 dired 上。"
+  (let ((of-document (and (fboundp 'dired-of-document)
+                          (symbol-function 'dired-of-document)))
+        (directory-of (and (fboundp 'dired-document-directory)
+                           (symbol-function 'dired-document-directory))))
+    (when (and document of-document directory-of)
+      (let ((dired (ignore-errors (funcall of-document document))))
+        (and dired (ignore-errors (funcall directory-of dired)))))))
+
 (defun breadcrumb-parts (frame)
   "编辑区当前对象的面包屑分段；没有可显示的对象给 NIL。"
   (when (typep frame 'eikonal)
@@ -499,7 +516,12 @@ eikon/lisp/python/code 这类模式是 `:code`。"
         ((null window) nil)
         ((and document (not (typep document 'base:buffer)))
          (let ((path (with-noted-errors () (base:document-pathname document))))
-           (if path (breadcrumb-path-parts path) (list "<tree document>"))))
+           (cond
+             (path (breadcrumb-path-parts path))
+             ;; dired 页的树文档没有路径，但有目录：面包屑写目录而不是 <tree document>。
+             ((dired-directory-of-document document)
+              (breadcrumb-path-parts (dired-directory-of-document document)))
+             (t (list "<tree document>")))))
         (t
          (let* ((buffer (window-buffer window))
                 (path (and buffer (with-noted-errors () (buffer-filepath buffer)))))
