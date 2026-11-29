@@ -276,8 +276,7 @@ SUMMARY 为真才带摘要：折叠起来时才需要它替正文说话；展开
 摘要是「里面写了什么」，同色同粗会把两件事混成一句（用户 2026-11-02 要求照 dsh web：
 思考后面接正文第一行，边界处省略）。"
   (let* ((title (chat-process-title message))
-         (summary (and summary (chat-process-summary message :live live)))
-         (duration (chat-message-duration message)))
+         (summary (and summary (chat-process-summary message :live live))))
     (append
      (list (eikonal.document:make-inline-object
             (make-chat-icon (chat-process-category message)

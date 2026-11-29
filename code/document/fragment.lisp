@@ -114,8 +114,7 @@ START and END are gaps in the same sequence, so END's offset is either 0 (the
 boundary is before node END-INDEX) or a positive offset inside that text run.
 The result is a new list; text runs are copied, other nodes are shared because
 they are immutable."
-  (let* ((count (length nodes))
-         (start-index (document-position-index start))
+  (let* ((start-index (document-position-index start))
          (end-index (document-position-index end))
          (start-offset (document-position-offset start))
          (end-offset (document-position-offset end)))

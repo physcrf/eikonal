@@ -29,6 +29,6 @@
 ;; 值 —— 实测「一次回车只写一次盘」直接失效（写了两次）。同 CHAT-STORE-SAVE 那些 ftype
 ;; 的道理：跨文件、后加载的编译期声明要先立。
 (declaim (special *chat-store-hold-saves*))
-(declaim (ftype (function (t t t t &key (:turn-open-p t) (:waiting-p t)) t) chat-watchdog-start))
+(declaim (ftype (function (t t t t &key (:turn-open-p t) (:waiting-p t) (:turn-serial t)) t) chat-watchdog-start))
 (declaim (ftype (function (t) t) chat-watchdog-stop))
 

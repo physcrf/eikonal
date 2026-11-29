@@ -281,7 +281,6 @@ automatically.")
                                 (+ width (* 2 +table-cell-padding+)))
                               columns))
          (available (typeset-context-width context))
-         (natural-total (reduce #'+ natural-widths :initial-value 0.0))
          ;; 压缩列宽也不能压到连一个宽字符都放不下：单个字符比行宽还宽时断行器
          ;; 无法再拆（会原地递归）。最小列盒 = 两侧 padding + 一个宽字符。
          (metrics (typeset-context-metrics context))

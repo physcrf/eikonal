@@ -189,9 +189,7 @@ RETURN-BUFFER 是打开帮助前编辑区显示的那块缓冲区：q / ESC 关�
       ;; 会认为没有替换目标。
       (note-buffer-shown return frame))
     (with-noted-errors ()
-      (close-buffer buffer frame
-                    :refresh-replacement nil
-                    :replacement return))))
+      (close-buffer buffer frame nil return))))
 
 (defvar *pending-help-quit* nil
   "q 关帮助时暂存 (FRAME . HELP-BUFFER)，交给 timer 先还原布局再关缓冲区。

@@ -94,9 +94,7 @@
                          ;; 新造的 scratch 要**先登记**：CLOSE-BUFFER 只认已登记的
                          ;; 缓冲区当替换目标，没登记的会被当成「没有替换目标」拒绝关。
                          (note-buffer-shown (make-new-buffer frame) frame))))
-        (close-buffer buffer frame
-                      :refresh-replacement nil
-                      :replacement target))
+        (close-buffer buffer frame nil target))
       ;; 焦点放回打开前那一块（聊天列回来时可能是输入框/对话区）。
       (with-noted-errors ()
         (setf (focus-target frame) (or focus :editor))))

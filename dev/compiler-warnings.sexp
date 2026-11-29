@@ -1,3 +1,3 @@
 ;;; 由 dev/tools/compiler-warnings.lisp 生成；手动跑 make warnings-update 重写。
-(:format 1 :recorded "2026-11-29" :total 57 :non-style 0
- :by-type ("SIMPLE-STYLE-WARNING" 57))
+(:format 1 :recorded "2026-11-29" :total 49 :non-style 0
+ :by-type ("SIMPLE-STYLE-WARNING" 49))

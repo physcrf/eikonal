@@ -83,7 +83,7 @@ another connection is still waiting on a child eval."
   (when *eval-socket*
     (handler-case (sb-bsd-sockets:socket-close *eval-socket*) (error () nil))
     (when *eval-socket-thread*
-      (handler-case (bt:join-thread *eval-socket-thread* :timeout 5) (error () nil)))
+      (handler-case (bt:with-timeout (5) (bt:join-thread *eval-socket-thread*)) (error () nil)))
     (when *eval-socket-path*
       (handler-case (delete-file *eval-socket-path*) (error () nil)))
     (when *eval-socket-token*

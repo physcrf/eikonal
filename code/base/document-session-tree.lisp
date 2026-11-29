@@ -227,7 +227,6 @@ PATH 是被改 run 的完整路径，START/END 是替换区间，NEW-RUNS 是新
                                ((eq (doc:node-kind last-insert) :text)
                                 (length (doc:node-text last-insert)))
                                (t 0)))
-               (parent-path (subseq path 0 (1- (length path))))
                (text-only-p (every (lambda (node)
                                      (eq (doc:node-kind node) :text))
                                    clean-nodes))
