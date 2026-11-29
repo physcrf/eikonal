@@ -25,6 +25,7 @@
 #   EIKONAL_DYNAMIC_SPACE_MB=8192 ./run.sh  # 源码模式的 SBCL 堆（默认 4096；--core 不传）
 #                                      # SBCL 默认只有 1GB；长会话（聊天历史/大页面/反复导出）
 #                                      # 会顶到 1GB 后在任何一次分配（例如 SDL 帧拷贝）里闪退。
+#   EIKONAL_UI_SCALE=auto ./run.sh     # 按桌面缩放（Xft.dpi / GNOME text-scale / GDK_SCALE）自动挑比例，并按屏幕大小封顶
 #   EIKONAL_UI_SCALE=1.0 ./run.sh      # 整套界面按比例缩放。不设 = 0.7（字号 18、窗口 1120x910）；
 #                                      # 0.8 = 21px / 1280x1040；1.0 = 原来的 26px / 1600x1300。
 #   ./run.sh FILE                     # 启动后打开 FILE（安装成 eikonal 后就是 eikonal FILE）

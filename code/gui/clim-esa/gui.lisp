@@ -21,12 +21,12 @@
 (declaim (ftype (function (t) t) restore-window-position-at-startup))
 (declaim (ftype (function () t) flush-window-position))
 
-(defparameter *window-width* (round (* 1600 *ui-scale*)))
+(defparameter *window-width* (round (* +window-base-width+ *ui-scale*)))
 
 ;;; 1300 是文本区 + info + minibuffer 的总高。窗口顶部那条浏览器式标签栏已经去掉，
 ;;; 所以窗口高度就是这份内容的高度：开窗比带标签栏时矮一条，文本区像素高度不变。
 ;;; 缓冲区名现在由底部 info 窗格那条 mode line 承担（Emacs 惯例，见 DISPLAY-INFO）。
-(defparameter *window-height* (round (* 1300 *ui-scale*)))
+(defparameter *window-height* (round (* +window-base-height+ *ui-scale*)))
 
 ;;; 一行的高度，给**面板内部**那几条用：输入框 3 行、底下那行回合状态（见
 ;;; *CHAT-INPUT-HEIGHT* / *CHAT-STATUS-HEIGHT*）。写死数字的话，*FONT-SIZE* 一变大
