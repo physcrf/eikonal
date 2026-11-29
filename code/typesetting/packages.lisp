@@ -12,7 +12,7 @@
    #:text-box-ink #:text-box-context #:text-box-offsets #:text-box-node-index #:text-box-path
    #:text-box-start #:text-box-end
    #:hbox #:hbox-p #:make-hbox #:hbox-children
-   #:vbox-from-boxes #:hbox-from-boxes
+   #:hbox-from-boxes
    #:vbox #:vbox-p #:make-vbox #:vbox-children
    #:block-box #:block-box-p #:make-block-box #:block-box-kind #:block-box-padding
    #:block-box-indent #:block-box-spacing-before #:block-box-spacing-after

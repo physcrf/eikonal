@@ -131,18 +131,3 @@ PATH 是块在 document 里的路径（`#(i j …)`；顶层是 `#(i)`）。嵌�
       (setf depth (max depth (box-depth box))))
     (make-hbox :x x :width (- cursor x) :height height :depth depth
                :children boxes)))
-
-(defun vbox-from-boxes (boxes &key (x 0) (baseline 0))
-  "把 BOXES 从上到下排成一个 vbox：每个子盒的 x 归到 0，宽取最大、高/深累加。
-
-BASELINE 是 vbox 自己的基线到顶的距离；不给就是 0（块盒用不上基线）。"
-  (let ((width 0)
-        (height 0)
-        (depth 0))
-    (dolist (box boxes)
-      (setf (box-x box) 0)
-      (setf width (max width (box-width box)))
-      (incf height (box-height box))
-      (setf depth (max depth (box-depth box))))
-    (make-vbox :x x :width width :height (+ height baseline) :depth depth
-               :children boxes)))

@@ -70,8 +70,8 @@
   "True while a command runs with a document transaction.
 
 The command loop and the document audit bind it; no core reader consumes it
-today.  Keep the declaration so the binding is dynamic (and packages that ask
-the question get a defined special) instead of an accidental lexical variable.")
+today.  It is an extension point: packages may ask whether they are inside a
+command transaction without depending on the command loop.")
 
 (defclass document-view-state ()
   ((%caret :initarg :caret

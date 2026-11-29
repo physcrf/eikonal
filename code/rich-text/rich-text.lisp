@@ -21,7 +21,9 @@ is written with and the object a command points at."))
     (format stream "~s~@[ ~s~]"
             (rich-text-text object) (rich-text-attributes object))))
 
-(defun make-rich-text (text &rest attributes)
+(eikonal.page:define-page-function (make-rich-text :provider :core
+                                                  :documentation "造一段富文本。")
+    (text &rest attributes)
   "TEXT with ATTRIBUTES.  The attributes are whatever the view understands
 (:text-style, :ink, :background-ink) and whatever else the caller wants carried
 along; they go into the decoration unchanged."
@@ -342,10 +344,3 @@ uses link blue."
   "FACE 是否声明了下划线。"
   (and (ignore-errors (eikonal.theme:face-attribute face :underline))
        t))
-
-;;; `.eikon` page-operator registration (EF1 §3.6): rich text is editor core,
-;;; so its provider is :CORE.
-(eval-when (:load-toplevel :execute)
-  (eikonal.page:define-page-operator 'make-rich-text
-                                     :provider :core
-                                     :documentation "造一段富文本。"))

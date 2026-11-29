@@ -56,6 +56,24 @@ runs are dropped by the constructor invariant."
                  :nodes nodes
                  :annotations (coerce annotations 'list)))
 
+;;; ---------------------------------------------------------------------------
+;;; Content snapshots (transaction rollback / failed undo)
+;;;
+;;; Neither the node vector nor the annotation/decorations list is mutated in
+;;; place: every edit installs a fresh object.  A snapshot is therefore two
+;;; references, and restoring it is O(1).  This is what makes rollback
+;;; independent of the edit log: an error between the splice and
+;;; DOCUMENT-NOTE-EDIT still leaves a restorable snapshot.
+;;; ---------------------------------------------------------------------------
+
+(defmethod document-content-snapshot ((document simple-document))
+  (cons (%simple-nodes document) (document-change-state document)))
+
+(defmethod restore-document-content ((document simple-document) snapshot)
+  (setf (%simple-nodes document) (car snapshot))
+  (setf (document-change-state document) (cdr snapshot))
+  document)
+
 (defun document-from-elements (elements)
   "A SIMPLE-DOCUMENT built from `.eikon` page elements: strings are text runs,
 :LINE is a line break and everything else is an inline object."
@@ -111,16 +129,50 @@ interior and positions address gaps."
 ;;; Annotations
 ;;; ---------------------------------------------------------------------------
 
+(defun %position-in-document-bounds-p (document position)
+  "True when POSITION addresses a gap of DOCUMENT.
+
+Only root positions are checked here.  A nested path addresses a block interior;
+its index/offset are relative to that interior, not to the top-level node, so
+applying the root rule would reject every block annotation (2026-11-29).  Path
+construction is responsible for the nested case.
+
+OFFSET may equal the text run's length to keep existing annotations (whose end
+is naturally \"after the last character of the run\") working; node edits still
+fold that spelling onto the next node in %EDIT-POSITION.  A non-text node only
+accepts offset 0, and the end gap (index = node count) only accepts offset 0."
+  (let ((path (document-position-path position)))
+    (if (> (length path) 1)
+        t
+        (let ((index (document-position-index position))
+              (offset (document-position-offset position))
+              (count (document-node-count document)))
+          (and (integerp index) (integerp offset)
+               (<= 0 index count) (<= 0 offset)
+               (if (= index count)
+                   (zerop offset)
+                   (let ((node (document-node-at document index)))
+                     (if (typep node 'text-run)
+                         (<= offset (length (node-text node)))
+                         (zerop offset)))))))))
+
 (defun check-annotation-span (document annotation)
   "Signal a boundary error unless ANNOTATION covers content of DOCUMENT.
 
 Zero-length spans are rejected: an annotation is a half-open [START, END)
 interval, and a span whose endpoints coincide would have no meaning (and would
-turn into a reversed interval when an edit maps its endpoints differently)."
+turn into a reversed interval when an edit maps its endpoints differently).
+Both endpoints must also be inside DOCUMENT (2026-11-29 LR2.5): before this,
+an annotation at (99, 5)..(120, 0) was accepted and only failed later during
+layout, far away from the call that produced it."
   (let ((start (annotation-start annotation))
         (end (annotation-end annotation)))
     (unless (and start end (position< start end))
-      (error 'document-boundary-error :document document :position start))))
+      (error 'document-boundary-error :document document :position start))
+    (unless (%position-in-document-bounds-p document start)
+      (error 'document-boundary-error :document document :position start))
+    (unless (%position-in-document-bounds-p document end)
+      (error 'document-boundary-error :document document :position end))))
 
 (defmethod document-add-annotation ((document simple-document) annotation)
   "Add ANNOTATION to DOCUMENT, newest first.  The write is one transaction (one

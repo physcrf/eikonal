@@ -38,15 +38,20 @@
     (copy-list (rest group))))
 
 ;;; 稳定面每个符号都要有一句文档；核心协议/入口的 docstring 直接写在这里，
-;;; 避免把 API 分层文档散回各个包。
+;;; 避免把 API 分层文档散回各个包。只在**缺失时**补占位：实现里已经写好的
+;;; docstring 不能被这里的通用句子覆盖（否则 C-h f/describe 读到的全是占位）。
 (dolist (symbol (rest (assoc :stable *api-surface*)))
   (let ((text (format nil "eikonal.api PB1 核心符号 ~a。" (symbol-name symbol))))
     (handler-case
         (cond ((find-class symbol nil)
-               (setf (documentation (find-class symbol) 'type) text))
+               (unless (documentation (find-class symbol) 'type)
+                 (setf (documentation (find-class symbol) 'type) text)))
               ((fboundp symbol)
-               (setf (documentation (fdefinition symbol) 'function) text))
+               (unless (documentation (fdefinition symbol) 'function)
+                 (setf (documentation (fdefinition symbol) 'function) text)))
               (t
-               #+sbcl (setf (sb-int:info :variable :documentation symbol) text)
-               #-sbcl (setf (documentation symbol 'variable) text)))
+               #+sbcl (unless (sb-int:info :variable :documentation symbol)
+                        (setf (sb-int:info :variable :documentation symbol) text))
+               #-sbcl (unless (documentation symbol 'variable)
+                        (setf (documentation symbol 'variable) text))))
       (condition () nil))))

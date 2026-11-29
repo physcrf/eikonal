@@ -86,7 +86,11 @@
 
 ### 当前任务
 
-当前没有 in-progress / design 窗口。2026-11-28 归档的一批：
+- **LR2 核心加固**（[tasks/2026-11-LR2-core-hardening.md](tasks/2026-11-LR2-core-hardening.md)）：
+  completed（2026-11-29，P0）。事务内容快照、`define-page-function`、API docstring
+  守卫、注解/路径边界与纯清理已落地；backend/布局/存储/lisp-mode 留作后续窗口。
+
+2026-11-28 归档的一批：
 
 - **AQ1 审批/提问选择框**（[archive/2026-11-AQ1-approval-choice.md](archive/2026-11-AQ1-approval-choice.md)）：
   先立 choice/overlay 再画可能失败的卡片；命令错误/取消/abort 都清 pending。

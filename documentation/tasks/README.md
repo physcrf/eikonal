@@ -34,6 +34,11 @@
 
 ## 1. 任务队列与最近任务
 
+**LR2 已完成 P0（2026-11-29）**：Lisp 评价第二轮的核心加固，见
+[2026-11-LR2-core-hardening.md](2026-11-LR2-core-hardening.md)。事务/撤销的内容
+快照、`define-page-function`、API docstring 守卫、注解/路径边界与纯清理已落地；
+**不建门禁、不加审计**。backend/布局/存储/lisp-mode 留作后续窗口。
+
 **HX1 已归档（2026-11-27）**：`eikonal.link` 并入 core 的 `eikonal.hyperlink`
 （core 默认加载，旧包/旧类/旧构造器/旧命令全删）；`document-reference` 全链改名
 `cross-reference`。结果与出口判据见

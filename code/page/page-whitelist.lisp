@@ -111,6 +111,36 @@ PROVIDER 缺省取符号所在的包（包名小写）；核心构造器传 `:co
            :documentation documentation))
     symbol))
 
+(defmacro define-page-function ((name &key provider documentation)
+                                lambda-list &body body)
+  "Define NAME as a function and register it as a `.eikon` page operator.
+
+The definition and the whitelist entry are one form, so a page constructor
+cannot be defined and then forgotten in `*PAGE-OPERATORS*`: writing the page
+back out would fail with PAGE-OPERATOR-NOT-REGISTERED.
+
+PROVIDER defaults to the package NAME lives in (or `:core`).  DOCUMENTATION is
+the operator description; the function docstring comes from BODY when it starts
+with a string, and falls back to DOCUMENTATION otherwise — emitting both would
+produce a DUPLICATE-DOC-STRING warning.  Existing `DEFINE-PAGE-OPERATOR` stays
+for functions that are defined elsewhere (core constructors such as
+`MAKE-TEXT-RUN`)."
+  (unless (symbolp name)
+    (error "~s: NAME must be a symbol, got ~s." 'define-page-function name))
+  (let* ((body-doc (and body (stringp (first body)) (first body)))
+         (function-doc (or body-doc documentation))
+         (forms (if body-doc (rest body) body))
+         (operator-doc (or documentation body-doc))
+         (provider-form (or provider `(or (symbol-package ',name) :core))))
+    `(progn
+       (defun ,name ,lambda-list
+         ,@(when function-doc (list function-doc))
+         ,@forms)
+       (eval-when (:load-toplevel :execute)
+         (define-page-operator ',name
+                               :provider ,provider-form
+                               :documentation ,operator-doc)))))
+
 (defun page-operator-p (symbol)
   "SYMBOL 是不是登记过的页面操作符？"
   (and (symbolp symbol)

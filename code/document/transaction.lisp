@@ -159,6 +159,26 @@ it and undo/rollback put it back; the document core never looks inside.")
   (:method (state (document t))
     (setf (document-annotations document) state)))
 
+(defgeneric document-content-snapshot (document)
+  (:documentation
+   "An O(1) snapshot of DOCUMENT's mutable content: the node vector plus the
+change state (annotations for SIMPLE-DOCUMENT, decorations for a buffer).
+
+The storage replaces these objects instead of mutating them in place, so the
+snapshot is only two references.  A document that cannot answer NIL is treated
+as \"no snapshot\" and rollback falls back to replaying the edit log.")
+  (:method ((document t))
+    nil))
+
+(defgeneric restore-document-content (document snapshot)
+  (:documentation
+   "Put DOCUMENT's node vector and change state back to SNAPSHOT.  Only used on
+the abnormal path (transaction rollback, failed undo); committed transactions
+keep the inverse-edit log instead, so no old vector is retained for undo.")
+  (:method ((document t) snapshot)
+    (declare (ignore snapshot))
+    document))
+
 (defclass document-transaction ()
   ((document :initarg :document :reader document-transaction-document)
    ;; Newest edit first; UNDO.LISP reverses it when walking backwards.
@@ -204,6 +224,11 @@ as one command."))
 
 (defvar *document-transaction* nil
   "The innermost open transaction, or NIL.")
+
+(defvar *document-content-before* nil
+  "Bound by CALL-WITH-DOCUMENT-TRANSACTION to the O(1) content snapshot taken at
+transaction start.  ROLLBACK restores it; it is deliberately not stored on the
+transaction object, so committed transactions never retain old node vectors.")
 
 (defvar *document-undo-recording* t
   "NIL 时提交事务不压撤销栈（派生刷新/只读镜像用）。revision 与通知照常。")
@@ -251,6 +276,8 @@ another document's transaction it signals DOCUMENT-TRANSACTION-ERROR."
                                              :document document
                                              :annotations-before
                                              (document-change-state document)))
+                 (*document-content-before*
+                   (document-content-snapshot document))
                  (completed-p nil))
              (let ((*document-transaction* transaction))
                ;; UNWIND-PROTECT, not HANDLER-CASE: a non-local exit (THROW,
@@ -285,7 +312,8 @@ Passing it makes the contract checkable instead of comment-only."
              (eq (document-transaction-document *document-transaction*) document))
     (error "不能挂起 DOCUMENT 自己的事务：~a 的编辑必须留在外层事务里。"
            (type-of document)))
-  (let ((*document-transaction* nil))
+  (let ((*document-transaction* nil)
+        (*document-content-before* nil))
     (funcall function)))
 
 (defun call-with-document-command-transaction (document function &key amalgamate
@@ -316,7 +344,9 @@ session must pass it, or C-_ will skip its own edit (2026-11-21)."
                                         :amalgamate-p amalgamate
                                         :owner owner
                                         :annotations-before
-                                        (document-change-state document))))
+                                        (document-change-state document)))
+            (*document-content-before*
+              (document-content-snapshot document)))
         (let ((*document-transaction* transaction)
               (*document-command-amalgamate-p* amalgamate)
               (completed nil))

@@ -27,9 +27,6 @@
   `(eikonal.clim.sys:with-lock-held ((chat-pane-lock ,frame))
      ,@body))
 
-(defvar *chat-pane-drawing* nil
-  "面板正在重画时绑成 T：避免重画路径里再触发一次状态行刷新。")
-
 (defparameter +chat-transcript-selection-ink+ (eikonal.clim:make-rgb-color 0.80 0.88 1.00)
   "选区底色：主题没有 `region' face 时的回落值。")
 
@@ -159,12 +156,11 @@ FOLLOW 为真时回到最新一条，并重新打开跟底。FULL 为真时先�
     (when pane
       (when follow
         (setf (chat-transcript-surface-follow-p pane) t))
-      (let ((*chat-pane-drawing* t))
-        (chat-transcript-surface-refresh frame)
-        ;; 整段重放再直画一遍：输出记录的裁剪区可能还停在上一帧的几行上，
-        ;; 代码块只画第一行、其余留白就是这种残影（用户 2026-11-11 截图）。
-        (when full
-          (document-surface-repaint-rect pane (eikonal.clim:sheet-region pane))))
+      (chat-transcript-surface-refresh frame)
+      ;; 整段重放再直画一遍：输出记录的裁剪区可能还停在上一帧的几行上，
+      ;; 代码块只画第一行、其余留白就是这种残影（用户 2026-11-11 截图）。
+      (when full
+        (document-surface-repaint-rect pane (eikonal.clim:sheet-region pane)))
       (with-noted-errors () (refresh-ai-status-bar frame))))
   frame)
 

@@ -34,13 +34,17 @@
 (defun %edit-position (document position)
   "Answer (VALUES INDEX OFFSET) for POSITION, folding a run end onto the next gap.
 
-Signals DOCUMENT-BOUNDARY-ERROR when POSITION is outside the node vector or
-points into a non-text node.  OFFSET 0 is a node boundary; a positive OFFSET
-always names a gap strictly inside the text run at INDEX."
+Signals DOCUMENT-BOUNDARY-ERROR when POSITION is outside the node vector, points
+into a non-text node, or carries a nested path.  Nested paths address block
+interiors in the read protocol, but the edit primitives below splice the
+top-level node vector; accepting one here would silently edit the wrong node
+(2026-11-29 LR2.5).  Implement path-aware editing before lifting this rejection."
   (let* ((nodes (%simple-nodes document))
          (count (length nodes))
          (index (document-position-index position))
          (offset (document-position-offset position)))
+    (unless (= 1 (length (document-position-path position)))
+      (error 'document-boundary-error :document document :position position))
     (unless (and (integerp index) (integerp offset) (not (minusp offset)))
       (error 'document-boundary-error :document document :position position))
     (cond

@@ -234,7 +234,26 @@
   (when metadata
     `((register-command-metadata ',name ,@metadata))))
 
-(defmacro define-user-command (name-and-options params arg-descriptors &body body)
+(defun %expand-command-definition (name clim-options params docstring-or-empty
+                                    body metadata &key register)
+  "共用展开：DEFINE-USER-COMMAND / DEFINE-INTERNAL-COMMAND / DEFINE-COMMAND。
+
+REGISTER 是 :USER / :INTERNAL / NIL；只有前两者往可见性表里登记。第三个位置
+DOCSTRING-OR-EMPTY 是命令体的第一个 form：普通命令写 ()，:from 转发写 docstring。"
+  `(progn
+     (eikonal.clim:define-command ,clim-options ,params ,docstring-or-empty ,@body)
+     (register-command-source ',name (base:definition-source))
+     ,@(case register
+         (:user `((register-user-command ',name)))
+         (:internal `((register-internal-command ',name)))
+         (t nil))
+     ,@(%command-metadata-form name metadata)))
+
+;;; 第三个位置不是 CLIM 的 arg-descriptors：eikonal.clim:define-command 是
+;;; (name args &body body)，这里收的是命令体第一个 form——普通命令传 ()，
+;;; :from 转发时传 docstring。叫 DOCSTRING-OR-EMPTY 免得再误导（LR2.6）。
+
+(defmacro define-user-command (name-and-options params docstring-or-empty &body body)
   "定义一个用户命令：无 COM- 前缀、M-x / 帮助 / 用户键绑定可见。
 
 NAME-AND-OPTIONS 与 CLIM 的 DEFINE-COMMAND 相同，但命令符号不能带 COM-。
@@ -260,7 +279,7 @@ NAME-AND-OPTIONS 与 CLIM 的 DEFINE-COMMAND 相同，但命令符号不能带 C
 
 省略 `:command-table` 时命令**只登记名字与函数**（M-x 看不见），不会进全局表：
 要在 M-x 出现必须显式挂表，稳定面的挂法是
-`(define-user-command (foo :name "Foo" :command-table eikonal.editor.api:global-table) ...)`。
+`(define-user-command (foo :name \"Foo\" :command-table eikonal.editor.api:global-table) ...)`。
 （以前这里靠默认值决定归属，包作者无从确认；现在语义写死，`check-command-layer`
 有断言。Q1-B7 卡点 4。）
 "
@@ -278,18 +297,15 @@ NAME-AND-OPTIONS 与 CLIM 的 DEFINE-COMMAND 相同，但命令符号不能带 C
                name params))
       (when body
         (error "用户命令 ~s 用了 :from，就不能再写 body：~s" name body))
-      (unless (or (null arg-descriptors) (stringp arg-descriptors))
+      (unless (or (null docstring-or-empty) (stringp docstring-or-empty))
         (error "用户命令 ~s 用了 :from，第三个位置只能是 docstring，给了 ~s"
-               name arg-descriptors)))
-    `(progn
-       (eikonal.clim:define-command ,clim-options ,params ,arg-descriptors
-         ,@body
-         ,@(when delegate `((,delegate))))
-       (register-command-source ',name (base:definition-source))
-       (register-user-command ',name)
-       ,@(%command-metadata-form name metadata))))
+               name docstring-or-empty)))
+    (%expand-command-definition
+     name clim-options params docstring-or-empty
+     (if delegate `(,@body (,delegate)) body)
+     metadata :register :user)))
 
-(defmacro define-internal-command (name-and-options params arg-descriptors &body body)
+(defmacro define-internal-command (name-and-options params docstring-or-empty &body body)
   "定义一个内部 CLIM 命令：不进用户入口，只由用户命令/内部代码调用。
 
 名字建议带 COM- 前缀；这里不强制，但命令层审计会提示。元数据选项同样可写
@@ -299,13 +315,10 @@ NAME-AND-OPTIONS 与 CLIM 的 DEFINE-COMMAND 相同，但命令符号不能带 C
       (split-command-declaration name-and-options)
     (when delegate
       (error "~s 不支持 :from；只有 DEFINE-USER-COMMAND 可以转发。" name))
-    `(progn
-       (eikonal.clim:define-command ,clim-options ,params ,arg-descriptors ,@body)
-       (register-command-source ',name (base:definition-source))
-       (register-internal-command ',name)
-       ,@(%command-metadata-form name metadata))))
+    (%expand-command-definition name clim-options params docstring-or-empty
+                                body metadata :register :internal)))
 
-(defmacro define-command (name-and-options params arg-descriptors &body body)
+(defmacro define-command (name-and-options params docstring-or-empty &body body)
   "CLIM `DEFINE-COMMAND` 的包装：定义内部命令，并记下来源。
 
 NAME-AND-OPTIONS 与 CLIM 的写法相同（符号，或 `(符号 :NAME ... :COMMAND-TABLE ...)`）。
@@ -315,7 +328,5 @@ NAME-AND-OPTIONS 与 CLIM 的写法相同（符号，或 `(符号 :NAME ... :COM
       (split-command-declaration name-and-options)
     (when delegate
       (error "~s 不支持 :from；只有 DEFINE-USER-COMMAND 可以转发。" name))
-    `(progn
-       (eikonal.clim:define-command ,clim-options ,params ,arg-descriptors ,@body)
-       (register-command-source ',name (base:definition-source))
-       ,@(%command-metadata-form name metadata))))
+    (%expand-command-definition name clim-options params docstring-or-empty
+                                body metadata)))

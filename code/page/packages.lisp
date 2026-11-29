@@ -61,6 +61,7 @@
    #:*page-strict*
    #:*page-requires*
    #:define-page-operator
+   #:define-page-function
    #:page-operator-p
    #:page-operator-provider
    #:page-operator-entry

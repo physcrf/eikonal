@@ -175,11 +175,22 @@ old behaviour."
 
 (defmethod document-transaction-rollback ((document simple-document)
                                           (transaction document-transaction))
-  ;; Newest first is exactly the reverse order the inverses need.
-  (dolist (edit (document-transaction-edits transaction))
-    (apply-edit-backward document edit))
-  (setf (document-change-state document)
-        (document-transaction-annotations-before transaction))
+  (let ((snapshot *document-content-before*))
+    (if snapshot
+        (progn
+          ;; The snapshot is the transaction-start node vector + annotations:
+          ;; node edits are undone in one O(1) restore, even the ones that were
+          ;; spliced before DOCUMENT-NOTE-EDIT had a chance to record them.
+          (restore-document-content document snapshot)
+          ;; Object edits mutate an object in place, so they still need their
+          ;; revert closures; the node vector just restored does not cover them.
+          (dolist (edit (document-transaction-edits transaction))
+            (when (typep edit 'document-object-edit)
+              (apply-edit-backward document edit))))
+        ;; No snapshot (rollback called outside CALL-WITH-DOCUMENT-TRANSACTION):
+        ;; keep the old inverse-replay behaviour.
+        (dolist (edit (document-transaction-edits transaction))
+          (apply-edit-backward document edit))))
   (setf (document-transaction-committed-p transaction) nil)
   document)
 
@@ -192,28 +203,44 @@ old behaviour."
     (error "撤销不能在打开的 document 事务里进行。"))
   (let ((transaction (pop (%simple-undo-stack document))))
     (when transaction
-      (dolist (edit (document-transaction-edits transaction))
-        (apply-edit-backward document edit))
-      (setf (document-change-state document)
-            (document-transaction-annotations-before transaction))
-      (push transaction (%simple-redo-stack document))
-      (document-note-history-change document transaction :undo)
-      (note-document-change document)
-      t)))
+      (let ((snapshot (document-content-snapshot document)))
+        (handler-case
+            (progn
+              (dolist (edit (document-transaction-edits transaction))
+                (apply-edit-backward document edit))
+              (setf (document-change-state document)
+                    (document-transaction-annotations-before transaction))
+              (push transaction (%simple-redo-stack document))
+              (document-note-history-change document transaction :undo)
+              (note-document-change document)
+              t)
+          (error (condition)
+            ;; A failed inverse must not eat the entry or leave a half-undone
+            ;; document: the O(1) snapshot is exactly the pre-undo state.
+            (restore-document-content document snapshot)
+            (push transaction (%simple-undo-stack document))
+            (error condition)))))))
 
 (defmethod document-redo ((document simple-document))
   (when (current-document-transaction document)
     (error "重做不能在打开的 document 事务里进行。"))
   (let ((transaction (pop (%simple-redo-stack document))))
     (when transaction
-      (dolist (edit (reverse (document-transaction-edits transaction)))
-        (apply-edit-forward document edit))
-      (setf (document-change-state document)
-            (document-transaction-annotations-after transaction))
-      (push transaction (%simple-undo-stack document))
-      (document-note-history-change document transaction :redo)
-      (note-document-change document)
-      t)))
+      (let ((snapshot (document-content-snapshot document)))
+        (handler-case
+            (progn
+              (dolist (edit (reverse (document-transaction-edits transaction)))
+                (apply-edit-forward document edit))
+              (setf (document-change-state document)
+                    (document-transaction-annotations-after transaction))
+              (push transaction (%simple-undo-stack document))
+              (document-note-history-change document transaction :redo)
+              (note-document-change document)
+              t)
+          (error (condition)
+            (restore-document-content document snapshot)
+            (push transaction (%simple-redo-stack document))
+            (error condition)))))))
 
 (defun document-top-undo-transaction (document)
   "DOCUMENT 全局撤销栈顶的事务；没有给 NIL。"

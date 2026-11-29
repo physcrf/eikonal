@@ -98,6 +98,12 @@ end of a deleted run of siblings is a position, not a node."
            (setf node (if (zerop level)
                           (document-node-at document index)
                           (nth index (node-children node))))
+           ;; A deeper component can only address a child of NODE; a leaf has
+           ;; no interior, so #(0 0) over a text run must not pass the reader
+           ;; (2026-11-29 LR2.5).  Before this it returned depth-2 positions
+           ;; that the edit path then flattened to the root index.
+           (when (and (not last-level-p) (null (node-children node)))
+             (error 'document-boundary-error :document document :position position))
            (setf child-count (length (node-children node)))))))
     (let ((text (node-text node)))
       (if text
