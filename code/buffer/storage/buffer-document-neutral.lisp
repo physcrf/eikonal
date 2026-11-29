@@ -8,8 +8,7 @@
 
 (defmacro with-undo-suppressed (&body body)
   "在 BODY 里关掉撤销记录（派生刷新、只读镜像重画等非用户编辑）。"
-  `(let ((*undo-recording* nil)
-         (doc:*document-undo-recording* nil))
+  `(let ((doc:*document-undo-recording* nil))
      ,@body))
 
 (defun insert-nodes-at-cursor (buffer cursor nodes)

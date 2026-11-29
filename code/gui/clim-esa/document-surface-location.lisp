@@ -25,9 +25,6 @@ LAYOUT-LOCATION，转换用 SURFACE-LOCATION-TO-PANE / -TO-LAYOUT。"
   "layout 坐标（typesetting box/layout x,y）。"
   (%make-surface-location :kind :layout :x x :y y))
 
-(defun surface-location-p (value)
-  (typep value 'surface-location))
-
 (defun surface-location= (left right)
   "同坐标系、同 x/y 才算相等；跨坐标系先转，不隐式比较。"
   (and (surface-location-p left)

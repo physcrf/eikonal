@@ -535,7 +535,6 @@
    ;; C-_ walks document history only.
    #:with-undo-suppressed
    #:*document-command-context-p*
-   #:*undo-recording*
    ;; Kill ring: the Emacs-style global store for kills and copies (see
    ;; KILL-RING.LISP).  Entries are document fragments, each optionally carrying
    ;; origin records (buffer, mode, line/column) so a kill can be traced back.

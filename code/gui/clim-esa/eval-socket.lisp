@@ -321,7 +321,7 @@ runtime-write gate plus the top-level operator whitelist."
                                  (format nil "(compile-file ~s)" path)
                                  result)))
         (:describe
-         (describe-symbol (getf request :name) (request-package request)))
+         (lisp-describe-symbol (getf request :name) (request-package request)))
         (:apropos
          (apropos-symbols (getf request :pattern) (request-package request)
                           (or (getf request :limit) 50)))

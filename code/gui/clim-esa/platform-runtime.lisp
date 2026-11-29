@@ -68,7 +68,7 @@
 唯一实现在 EVAL-AGENT 的 DESCRIBE-SYMBOL（socket `:describe` 读同一份）；这里只做
 工具面的字段适配：`:NAME` 用裸名（小写），字段名与旧输出保持一致（2026-11-21）。
 "
-  (let ((row (describe-symbol name)))
+  (let ((row (lisp-describe-symbol name)))
     (when (and row (eq (getf row :status) :ok))
       (list :name (getf row :simple-name)
             :package (getf row :package)

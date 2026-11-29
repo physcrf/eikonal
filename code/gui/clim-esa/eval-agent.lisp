@@ -279,7 +279,7 @@ reads its unqualified symbols where the caller asked."
       (documentation symbol 'type)
       (documentation symbol 'structure)))
 
-(defun describe-symbol (name &optional package)
+(defun lisp-describe-symbol (name &optional package)
   "DESCRIBE the symbol named NAME; answer a plist with the text and the fields.
 
 这是 describe 的唯一实现：socket `:describe` 与平台 `:lisp-describe` 都读它。

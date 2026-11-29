@@ -290,7 +290,7 @@
     (row "C-h ?" "帮助总览" '(:help) "同上" :link nil)
     (row "C-h f" "describe-function" '(:function describe-function) "描述一个函数或命令")
     (row "C-h v" "describe-variable" '(:function describe-variable) "描述一个变量")
-    (row "C-h o" "describe-symbol" '(:function describe-symbol) "符号能说的全说")
+    (row "C-h o" "describe-symbol" '(:function lisp-describe-symbol) "符号能说的全说")
     (row "C-h k" "describe-key" '(:function describe-key) "描述一个按键绑定")
     (row "C-h c" "describe-key-briefly" '(:function describe-key-briefly) "只在迷你缓冲报一条按键")
     (row "C-h w" "where-is" '(:function where-is) "一条命令绑在哪些键上")

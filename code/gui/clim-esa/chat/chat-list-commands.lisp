@@ -73,7 +73,7 @@
         (frame (chats-frame)))
     (when session
       (multiple-value-bind (text cancelled-p)
-          (read-minibuffer-line (eikonal.clim:frame-standard-input frame)
+          (read-minibuffer-line* (eikonal.clim:frame-standard-input frame)
                                 "对话标题（留空 = 自动）："
                                 :initial (or (eikonal.chat:chat-session-title session) ""))
         (unless cancelled-p

@@ -989,8 +989,7 @@
 
 ;;; 命令上下文：原始编辑进 document 事务，不进 Cluffer；C-_ 走 document undo。
 (let ((buffer (make-buffer "")))
-  (let ((eikonal.base:*document-command-context-p* t)
-        (eikonal.base:*undo-recording* t))
+  (let ((eikonal.base:*document-command-context-p* t))
     (eikonal.document:call-with-document-command-transaction
      buffer
      (lambda ()
@@ -1015,8 +1014,7 @@
 ;;; 命令中途出错：commit-on-error 把已经做的那部分提交，仍然可撤销。
 (let ((buffer (make-buffer "")))
   (handler-case
-      (let ((eikonal.base:*document-command-context-p* t)
-            (eikonal.base:*undo-recording* t))
+      (let ((eikonal.base:*document-command-context-p* t))
         (eikonal.document:call-with-document-command-transaction
          buffer
          (lambda ()

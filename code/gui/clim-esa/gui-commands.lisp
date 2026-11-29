@@ -143,8 +143,7 @@ NIL` 把整列从窗格树上摘掉）之后，任何「刷新输入框/对话�
          (outcome (or external
                       (make-command-outcome
                        :command (first command) :args (rest command)))))
-    (let ((base:*undo-recording*      t)
-          ;; 模式生命周期（MODE-ENTER/LEAVE、状态创建）出错时报到迷你缓冲，别只落在
+    (let (;; 模式生命周期（MODE-ENTER/LEAVE、状态创建）出错时报到迷你缓冲，别只落在
           ;; stderr —— 见 BASE:*MODE-ERROR-REPORTER*。
           (base:*mode-error-reporter*
             (lambda (control &rest arguments)
