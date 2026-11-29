@@ -70,7 +70,9 @@
   (let* ((session (document-surface-session pane))
          (state (and session (base:session-view-state session))))
     (when state
-      (let ((new (max 0 (min (document-surface-scroll-limit pane) position))))
+      ;; 取整：滚动条拖动是按比例算出来的，浮点滚动量会让文字落在半像素上（发虚）。
+      (let ((new (max 0 (min (round (document-surface-scroll-limit pane))
+                             (round position)))))
         (setf (base:view-state-scroll state) new)
         (unless (document-surface-scroll-pending-p pane)
           (document-surface-refresh pane))
@@ -147,3 +149,134 @@
                                       (- pane-height
                                          (document-surface-content-origin-x)))))))))
         (base:view-state-scroll state)))))))
+
+;;; ---------------------------------------------------------------------------
+;;; 浮层滚动条
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 不用 CLIM 的 scroll-bar gadget：那个是带箭头的方角槽，和现在的圆角/细线是两套
+;;; 视觉。这里在窗格右沿画一条 4 px 的圆角 thumb（悬停/拖动时变粗、露出轨道），只在
+;;; 内容比视口高时出现；拖动/点击由 DOCUMENT-SURFACE-POINTER 接管，命中区只在最右边
+;;; 一条，不抢正文的点选。
+
+(defparameter +document-surface-scrollbar-width+ (max 3 (round (* 4 *ui-scale*))))
+(defparameter +document-surface-scrollbar-hover-width+ (max 4 (round (* 7 *ui-scale*))))
+(defparameter +document-surface-scrollbar-margin+ (max 2 (round (* 3 *ui-scale*))))
+(defparameter +document-surface-scrollbar-min-thumb+ (max 18 (round (* 28 *ui-scale*))))
+
+(defun document-surface-scrollbar-ink (pane opacity)
+  "滚动条墨色：前景色按 OPACITY 压到窗格底色上（深色主题下自动反过来）。"
+  (let ((foreground (or (with-noted-errors ()
+                          (eikonal.clim:pane-foreground pane))
+                        eikonal.clim:+black+))
+        (background (or (with-noted-errors ()
+                          (eikonal.clim:pane-background pane))
+                        eikonal.clim:+white+)))
+    (eikonal.clim:compose-over
+     (eikonal.clim:compose-in foreground
+                               (eikonal.clim:make-opacity opacity))
+     background)))
+
+(defun document-surface-scrollbar-geometry (pane)
+  "滚动条的几何：(values TRACK-X TRACK-TOP TRACK-WIDTH TRACK-HEIGHT
+THUMB-TOP THUMB-HEIGHT)。
+
+内容不比视口高时给 NIL。THUMB 按当前滚动量线性映射，最少有
++SCROLLBAR-MIN-THUMB+ 那么高（长文档里也给得住鼠标）。"
+  (let* ((pane-width (with-noted-errors ()
+                       (round (eikonal.clim:bounding-rectangle-width pane))))
+         (pane-height (document-surface-view-height pane))
+         (content (or (document-surface-content-height pane) 0))
+         (limit (max 0 (- content pane-height))))
+    (when (and (plusp limit)
+               (plusp (or pane-width 0))
+               (> pane-width (* 8 +document-surface-scrollbar-margin+))
+               (> pane-height (* 2 +document-surface-scrollbar-margin+)))
+      (let* ((session (document-surface-session pane))
+             (state (and session (base:session-view-state session)))
+             (scroll (if state (base:view-state-scroll state) 0))
+             (wide (or (document-surface-scrollbar-hover pane)
+                       (document-surface-scrollbar-drag pane)))
+             (width (if wide
+                        +document-surface-scrollbar-hover-width+
+                        +document-surface-scrollbar-width+))
+             (x (- pane-width +document-surface-scrollbar-margin+ width))
+             (top +document-surface-scrollbar-margin+)
+             (track-height (- pane-height
+                              (* 2 +document-surface-scrollbar-margin+)))
+             (thumb-height (min track-height
+                                (max +document-surface-scrollbar-min-thumb+
+                                     (round (* track-height
+                                               (/ pane-height
+                                                  (float (max content 1))))))))
+             (travel (- track-height thumb-height))
+             (thumb-top (+ top
+                           (if (zerop limit)
+                               0
+                               (round (* travel (/ scroll (float limit))))))))
+        (values x top width track-height thumb-top thumb-height)))))
+
+(defun document-surface-scrollbar-hit-x (pane)
+  "滚动条命中区的左沿：比可见的 thumb 宽（悬停区），但只占最右十几个像素。"
+  (let ((pane-width (with-noted-errors ()
+                      (round (eikonal.clim:bounding-rectangle-width pane)))))
+    (and (plusp (or pane-width 0))
+         (- pane-width
+            +document-surface-scrollbar-margin+
+            +document-surface-scrollbar-hover-width+))))
+
+(defun document-surface-scrollbar-part (pane x y)
+  "指针落在滚动条哪一段：:THUMB / :TRACK / NIL。"
+  (multiple-value-bind (track-x top width track-height thumb-top thumb-height)
+      (document-surface-scrollbar-geometry pane)
+    (declare (ignore width))
+    (let ((hit-x (document-surface-scrollbar-hit-x pane)))
+      (when (and track-x hit-x
+                 (>= x hit-x)
+                 (<= top y (+ top track-height)))
+        (if (<= thumb-top y (+ thumb-top thumb-height))
+            :thumb
+            :track)))))
+
+(defun document-surface-scrollbar-scroll-to-y (pane y &key (grab 0))
+  "把滚动条拖到 Y：GRAB 是按下点相对 thumb 顶的偏移（像素）。"
+  (multiple-value-bind (track-x top width track-height thumb-top thumb-height)
+      (document-surface-scrollbar-geometry pane)
+    (declare (ignore width thumb-top))
+    (when track-x
+      (let* ((limit (document-surface-scroll-limit pane))
+             (travel (- track-height thumb-height))
+             (thumb-top (max top
+                             (min (+ top travel)
+                                  (- y grab top))))
+             (ratio (if (zerop travel)
+                        0
+                        (/ (- thumb-top top) (float travel)))))
+        (document-surface-scroll-to pane (round (* ratio limit)))))))
+
+(defun document-surface-update-scrollbar-hover (pane x y)
+  "指针移动时更新滚动条悬停态；变了才重画一次。"
+  (let* ((part (document-surface-scrollbar-part pane x y))
+         (old (document-surface-scrollbar-hover pane)))
+    (unless (eq part old)
+      (setf (document-surface-scrollbar-hover pane) part)
+      (with-noted-errors ()
+        (document-surface-refresh pane)))))
+
+(defun paint-document-surface-scrollbar (pane)
+  "在内容之上画浮层滚动条：拖动/悬停时露出轨道，平时只有一根 thumb。"
+  (multiple-value-bind (x top width track-height thumb-top thumb-height)
+      (document-surface-scrollbar-geometry pane)
+    (when x
+      (when (or (document-surface-scrollbar-hover pane)
+                (document-surface-scrollbar-drag pane))
+        (eikonal.clim.extensions:draw-rounded-rectangle*
+         pane x top (+ x width) (+ top track-height)
+         :filled t :radius (/ width 2)
+         :ink (document-surface-scrollbar-ink pane 0.06)))
+      (let ((hot (or (eq (document-surface-scrollbar-hover pane) :thumb)
+                     (document-surface-scrollbar-drag pane))))
+        (eikonal.clim.extensions:draw-rounded-rectangle*
+         pane x thumb-top (+ x width) (+ thumb-top thumb-height)
+         :filled t :radius (/ width 2)
+         :ink (document-surface-scrollbar-ink pane (if hot 0.45 0.24)))))))

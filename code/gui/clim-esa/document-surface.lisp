@@ -107,6 +107,10 @@ text-run 内偏移；OBJECT 是行内对象；BLOCK 的 ASCENT 是整块高度�
    ;; 列（Emacs 的 goal column）。存 (光标位置 . x)，位置对不上就作废 —— 左/右、打字、
    ;; 点击把光标挪走之后不需要任何地方显式清它（见 DOCUMENT-SURFACE-GOAL-X）。
    (caret-goal :initform nil :accessor document-surface-caret-goal)
+   ;; 浮层滚动条：悬停在 :thumb / :track 上，或正在拖动（值是按下时指针在 thumb 里的
+   ;; 偏移像素）。只在内容比视口高时出现，见 DOCUMENT-SURFACE-SCROLL 的滚动条一节。
+   (scrollbar-hover :initform nil :accessor document-surface-scrollbar-hover)
+   (scrollbar-drag :initform nil :accessor document-surface-scrollbar-drag)
    ;; 主题化外观的交互区（代码卡的“复制”按钮）与当前悬停项；默认 NIL。
    (action-regions :initform nil :accessor document-surface-action-regions)
    (hover-action :initform nil :accessor document-surface-hover-action)

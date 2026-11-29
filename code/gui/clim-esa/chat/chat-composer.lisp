@@ -58,20 +58,29 @@
 ;;; 画一段对话
 ;;; ---------------------------------------------------------------------------
 
-(defun chat-session-label (session)
-  "这条对话管着哪儿：它的锚点目录（后端就拿它当工作目录）。"
-  (let ((anchor (eikonal.chat:chat-session-anchor session)))
-    (if anchor
-        (namestring anchor)
-        "（没有锚点）")))
 (defparameter +chat-composer-border-ink+ (eikonal.clim:make-gray-color 0.76)
   "输入框那张卡片的 1 像素边框色（dsh web 的 composer 有一圈很淡的边）。0.86 时在
 白底上几乎看不见，0.80 在真窗里仍偏淡（2026-10-17 真窗截图），改成 0.76。")
 
 
-(defun chat-composer-border-ink ()
-  (or (with-noted-errors () (theme:face-ink :chat-composer-border :foreground nil))
-      +chat-composer-border-ink+))
+(defun chat-composer-focus-p (pane)
+  "焦点是不是正在这张卡片里的输入框上（决定边框颜色）。
+
+`FRAME-CHAT-FOCUS` 是唯一真值；PANE 还没挂进 frame（启动早期）时按没焦点算。"
+  (let ((frame (with-noted-errors () (eikonal.clim:pane-frame pane))))
+    (and (typep frame 'eikonal)
+         (eq (frame-chat-focus frame) :input))))
+
+(defun chat-composer-border-ink (&optional pane)
+  "卡片边框色：有焦点时用强调色，否则用主题的淡灰。
+
+聚焦环是 1 像素、和原来同宽，只是换成强调色 —— 卡片在布局里占的像素不变，不会因为
+聚焦/失焦让整块面板重排。"
+  (if (and pane (chat-composer-focus-p pane))
+      (or (with-noted-errors () (theme:face-ink :link :foreground nil))
+          (eikonal.clim:make-rgb-color 0.29 0.55 0.96))
+      (or (with-noted-errors () (theme:face-ink :chat-composer-border :foreground nil))
+          +chat-composer-border-ink+)))
 
 (defparameter +chat-composer-inset+ (round (* 16 *ui-scale*))
   "输入框卡片**左边**离面板左沿的留白（像素）。照 dsh web 的
@@ -157,13 +166,31 @@ ALLOCATE-SPACE 里，不能去问后端。"
   ((task-regions :accessor chat-composer-task-regions :initform nil
                  :documentation
                  "任务条上动作按钮的命中区：((X1 Y1 X2 Y2 . ACTION) …)，窗格坐标。
-每次重画任务条时重算（见 CHAT-TASK-BAR-DRAW）。"))
+每次重画任务条时重算（见 CHAT-TASK-BAR-DRAW）。")
+   (focus-state :accessor chat-composer-focus-state :initform :unknown
+                :documentation
+                "上一帧输入框有没有焦点：焦点切换时只重画一次边框，不重画整帧。"))
   (:default-initargs :thickness 9 :background eikonal.clim:+white+)
   (:documentation
    "输入框外面的圆角卡片：左右各留 16 像素、上下各留 8 像素，边框画在留白的内沿
 （1 像素线）。横向和纵向分开，所以不用 SPACING-PANE 那个两向相同的 THICKNESS。
 用 HANDLE-REPAINT 直接画，而不是在 display-function 里 DRAW-RECTANGLE* ——
 后者 2026-10-17 在状态行上实测会让 `C-x e` 的重新布局不生效。"))
+
+(defmethod (setf frame-chat-focus) :after (value frame)
+  "输入框拿到/失去焦点时重画卡片边框（聚焦环）。
+
+只重画 composer 这一块，不碰整帧：焦点切换在聊天里很频繁，整帧重放会卡。
+VALUE 不用读 —— 新值已经在槽里，重画时由 CHAT-COMPOSER-BORDER-INK 去读。"
+  (declare (ignore value))
+  (when (typep frame 'eikonal)
+    (let ((composer (frame-chat-composer frame)))
+      (when (and composer (eikonal.clim:sheet-grafted-p composer))
+        (let ((focused (eq (frame-chat-focus frame) :input)))
+          (unless (eq focused (chat-composer-focus-state composer))
+            (setf (chat-composer-focus-state composer) focused)
+            (with-noted-errors ()
+              (eikonal.clim:redisplay-frame-pane frame composer :force-p t))))))))
 
 (defmethod eikonal.clim:compose-space ((pane chat-composer-pane)
                                        &key (width 100) (height 100))
@@ -281,7 +308,7 @@ SPACING-PANE 默认把孩子的空间要求照抄上来，而孩子是 scroller 
    (chat-sheet-x-at-device-x pane x2)
    (chat-sheet-y-at-device-y pane y2)
    :filled t
-   :ink (chat-composer-border-ink)))
+   :ink (chat-composer-border-ink pane)))
 
 (defun chat-draw-composer-corner-ring
     (pane center-x center-y step-x step-y radius &key exclude)

@@ -387,6 +387,8 @@ keeps the text before/after (and between) them."
                (funcall painter pane layout draw-y scroll pane-height))))
           (when (document-surface-caret-shown-p pane)
             (document-surface-draw-caret pane layout draw-y))
+          ;; 浮层滚动条画在最上面：它贴着窗格右沿，不该被正文或光标盖住。
+          (paint-document-surface-scrollbar pane)
           (schedule-inline-animation-tick pane))))))
 
 ;;; ---------------------------------------------------------------------------

@@ -13,8 +13,6 @@
 ;; CHAT.LISP 比这个文件后加载（见 ASDF 的顺序：gui → buffer-switch → windows → mode → chat），
 ;; 而 `chat' 那一项要它搭面板 —— 先说一声，免得编译时当成没这个函数。
 (declaim (ftype (function (t) t) make-chat-rack))
-;; 同理：DISPLAY-INFO 要它写「目录 + 模型名」那一行（见 CHAT-DIRECTORY-AND-MODEL-LINE）。
-(declaim (ftype (function (t t) t) chat-directory-and-model-line))
 (declaim (ftype (function (t) t) chat-header-model-name))
 (declaim (ftype (function (t) t) editor-window window-buffer))
 ;; 窗口位置（WINDOW-POSITION.LISP）比这个文件后加载（ASDF 顺序：gui → … →
@@ -111,48 +109,6 @@
                  (base:mode-name mode)))
         fallback)))
 
-(defun display-chat-info (frame pane)
-  "底部 info 条**左半边**：聊天面板自己的信息。
-
-编辑区收着时写「目录 + 模型名」（整条都是聊天面板的）；编辑区展开时左半边只写模型名，
-目录让给右边编辑区那一段。没有会话时仍然是那句「写一条给 AI」。
-"
-  (cond
-    ((not (typep frame 'eikonal))
-     (format pane " "))
-    ((not (frame-chat-visible-p frame))
-     (format pane ""))
-    ((null (frame-chat-session frame))
-     ;; 会话还没挂上（布局早期/异常路径）：也用当前目录和默认后端撑住 info，
-     ;; 不写「写一条给 AI」那种占位提示 —— 用户要的是目录 + 模型。
-     (let ((session (eikonal.chat:chat-session-for-anchor
-                     (uiop:ensure-directory-pathname (uiop:getcwd)))))
-       (format pane "~a" (chat-directory-and-model-line pane session))))
-    ((frame-editor-visible-p frame)
-     ;; 编辑区展开时聊天只剩窄窄一条：只写模型 + 思考强度；目录由右边编辑 info 承担。
-     ;; 这一段也必须按**实际看得见的宽度**截，不能只靠 info-pane 不折行 —— 长模型名
-     ;; 被裁在右沿会直接看不见，截出省略号至少让人知道后面还有。
-     (let* ((text (chat-header-model-name (frame-chat-session frame)))
-            (page (with-noted-errors ()
-                    (chat-visible-line-width
-                     pane (eikonal.clim.extensions:stream-line-width pane))))
-            (space (or (with-noted-errors ()
-                         (eikonal.clim:stream-character-width pane #\Space))
-                       0))
-            (room (and page space (- page space)))
-            (text (if (and text room (plusp room))
-                      (chat-fit-text pane text room)
-                      text)))
-       (format pane " ~@[~a~]" text)))
-    (t
-     (format pane "~a"
-             (chat-directory-and-model-line pane (frame-chat-session frame))))))
-
-(defun editor-info-text-width (pane text)
-  "TEXT 在 PANE 的 info 字号下有多宽；量不到按等宽估算。"
-  (or (with-noted-errors () (eikonal.clim:stream-string-width pane text))
-      (* (length text) (round (* 0.5 *font-size*)))))
-
 (defun editor-info-visible-width (pane)
   "编辑 info 这一行**实际看得见**的宽度：窗格页宽与「窗口右缘 - 窗格左沿」取小。
 
@@ -177,31 +133,155 @@
           (visible visible)
           (t nil))))
 
-(defun editor-info-line (pane left right)
-  "把 LEFT 放左沿、RIGHT 放右沿，中间用空格填满；空间不够时两段仍都留着。
+;;; ---------------------------------------------------------------------------
+;;; 底部状态栏：分段绘制（图标 + 路径 + 行:列 + 模式）
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 以前是 format 出来的一整行字符串，靠空格把模式推到右沿 —— 字一样大、一样灰，
+;;; 读起来像终端。现在按「段」画：左边是对象（图标 + 路径），右边是行:列与模式，
+;;; 段之间用顶栏同款的 `·` 隔开，墨色按重要性分三档（正文 / 次要 / 更淡）。
 
-LEFT 是缓冲区名（*scratch*）或文件/文件夹路径，RIGHT 是主模式。左侧是识别「这是哪块
-缓冲区」的第一信息，放不下时不能把它丢掉。
-"
-  (let* ((page (editor-info-visible-width pane))
-         (space (or (with-noted-errors () (eikonal.clim:stream-character-width pane #\Space))
-                    (round (* 0.5 *font-size*))))
-         (left-width (editor-info-text-width pane left))
-         (right-width (editor-info-text-width pane right))
-         (gaps (if (and page (plusp space)
-                        (> page (+ left-width right-width)))
-                   (max 1 (floor (- page left-width right-width) space))
-                   1)))
-    (if (and page (> page (+ left-width right-width)))
-        (format nil "~a~a~a" left (make-string gaps :initial-element #\Space) right)
-        ;; 窄到放不下两段：左边名字/路径优先，右边模式跟在后面。
-        (format nil "~a ~a" (string-left-trim " " left) right))))
+(defparameter +status-bar-side-pad+ (round (* 10 *ui-scale*)))
+(defparameter +status-bar-gap+ (round (* 8 *ui-scale*)))
+(defparameter +status-bar-icon-size+ (max 10 (round (* 12 *ui-scale*))))
+(defparameter +status-bar-separator+ "  ·  ")
+(defparameter +status-bar-dot-size+ (max 5 (round (* 7 *ui-scale*))))
 
-(defun editor-info-labels (frame)
-  "底部 info 右半段的 (values LEFT RIGHT)；没有可显示的就给 NIL。
+(defun status-bar-ink (face fallback)
+  "状态栏某一段的墨色：优先主题 face，取不到用 FALLBACK。"
+  (or (with-noted-errors () (theme:face-ink face :foreground nil))
+      fallback))
 
-tree 文档不是 BASE:BUFFER：身份在 document + session 上（路径 / 主模式），不能只问
-WINDOW-BUFFER（2026-11-16 GUI 审查 §1.3）。"
+(defun status-bar-text-width (pane text &optional (style *ui-text-style*))
+  "TEXT 在这一段字号下有多宽；量不到按半角估算（同 AI-STATUS-TEXT-WIDTH）。"
+  (or (with-noted-errors ()
+        (eikonal.clim:with-text-style (pane style)
+          (eikonal.clim:stream-string-width pane text)))
+      (* (length text) (round (* 0.5 *font-size*)))))
+
+(defun status-bar-visible-width (pane)
+  "这一行实际看得见的宽度：窗格页宽与「窗口右缘 - 窗格左沿」取小。"
+  (or (editor-info-visible-width pane)
+      (with-noted-errors () (round (eikonal.clim:bounding-rectangle-width pane)))
+      0))
+
+(defun draw-status-bar-text (pane text x y ink &key (align-x :left))
+  (eikonal.clim:with-drawing-options (pane :ink ink :text-style *ui-text-style*)
+    (eikonal.clim:draw-text* pane text x y :align-x align-x :align-y :center)))
+
+(defun draw-status-bar-separator (pane x y)
+  (draw-status-bar-text pane +status-bar-separator+ x y
+                        (status-bar-ink :shadow eikonal.clim:+gray60+)))
+
+(defun draw-status-bar-dot (pane cx cy diameter ink)
+  (eikonal.clim:draw-circle* pane cx cy (/ diameter 2) :filled t :ink ink))
+
+(defun draw-status-bar-document-icon (pane x y size ink)
+  "12×12 网格上的文件线稿：圆角外框 + 两条正文线。
+
+图标和顶栏的权限盾牌同一套做法（线稿、随 *UI-SCALE* 缩放），底色上没有白色块，
+主题换成深色也还是线条。"
+  (eikonal.clim:with-drawing-options (pane :ink ink :line-thickness 1)
+    (eikonal.clim.extensions:draw-rounded-rectangle*
+     pane (+ x 1) (+ y 1) (+ x size -1) (+ y size -1) :radius 2)
+    (eikonal.clim:draw-line* pane (+ x 4) (+ y (- size 4))
+                             (+ x (- size 4)) (+ y (- size 4)))
+    (eikonal.clim:draw-line* pane (+ x 4) (+ y (- size 7))
+                             (+ x (- size 6)) (+ y (- size 7)))))
+
+(defun chat-status-directory-label (session)
+  "聊天那一半左边写什么：会话锚点目录（HOME 底下缩成 `~/...`）。"
+  (let ((anchor (and session
+                     (with-noted-errors ()
+                       (eikonal.chat:chat-session-anchor session)))))
+    (if anchor
+        (display-directory-name anchor)
+        "（没有锚点）")))
+
+(defun chat-status-dot-ink (session)
+  "对话状态点：跑着蓝、等审批琥珀、闲着灰。"
+  (cond
+    ((null session)
+     (eikonal.clim:make-gray-color 0.72))
+    ((eikonal.chat:chat-session-awaiting-user-p session)
+     (eikonal.clim:make-rgb-color 0.85 0.55 0.12))
+    ((eq (eikonal.chat:chat-session-state session) :running)
+     (status-bar-ink :link eikonal.clim:+blue+))
+    (t
+     (eikonal.clim:make-gray-color 0.62))))
+
+(defun draw-chat-status-bar (frame pane)
+  "底部左侧那一半：状态点 + 目录，模型名右对齐。
+
+编辑区展开时聊天那一半只有 560（0.7 档 392）宽，只画模型名 + 思考强度；目录让给
+右边编辑那一半 —— 老行为，只是现在靠像素量、不靠空格凑。"
+  (let* ((session (or (frame-chat-session frame)
+                      (with-noted-errors ()
+                        (eikonal.chat:chat-session-for-anchor
+                         (uiop:ensure-directory-pathname (uiop:getcwd))))))
+         (width (status-bar-visible-width pane))
+         (height (or (with-noted-errors ()
+                       (round (eikonal.clim:bounding-rectangle-height pane)))
+                     0))
+         (y (floor height 2))
+         (pad +status-bar-side-pad+)
+         (dot +status-bar-dot-size+)
+         (text-x (+ pad dot +status-bar-gap+))
+         (model (and session (chat-header-model-name session)))
+         (ink-main (status-bar-ink :mode-line eikonal.clim:+gray20+))
+         (ink-muted (status-bar-ink :shadow eikonal.clim:+gray40+)))
+    (draw-status-bar-dot pane (+ pad (/ dot 2)) y dot
+                         (chat-status-dot-ink session))
+    (if (frame-editor-visible-p frame)
+        ;; 窄条：状态点 + 模型名（放不下就截）。
+        (let ((room (- width text-x pad)))
+          (when (and model (plusp room))
+            (let ((text (chat-fit-text pane model room)))
+              (when text
+                (draw-status-bar-text pane text text-x y ink-main)))))
+        ;; 宽条：左边目录，模型名右对齐。
+        (let* ((model-width (and model (status-bar-text-width pane model)))
+               (model-x (and model-width
+                             (let ((x (- width pad model-width)))
+                               (and (>= x text-x) x))))
+               (left-room (or (and model-x (- model-x text-x +status-bar-gap+))
+                              (- width text-x pad))))
+          (when model-x
+            (draw-status-bar-text pane model model-x y ink-main))
+          (when (and left-room (plusp left-room))
+            (let ((text (with-noted-errors ()
+                          (eikonal.clim:with-text-style (pane *ui-text-style*)
+                            (chat-fit-directory
+                             pane (chat-status-directory-label session)
+                             left-room)))))
+              (when text
+                (draw-status-bar-text pane text text-x y ink-muted))))))))
+
+(defun display-chat-info (frame pane)
+  "底部 info 条**左半边**：状态点 + 目录，模型名靠右。
+
+编辑区展开时这一半变窄，只留模型名；没有会话时用当前目录的默认会话撑住（不写占位句）。"
+  (cond
+    ((not (typep frame 'eikonal))
+     (format pane " "))
+    ((not (frame-chat-visible-p frame))
+     (format pane ""))
+    (t
+     (draw-chat-status-bar frame pane))))
+
+(defun editor-cursor-label (buffer)
+  "缓冲区光标的「行:列」（从 1 数）；拿不到给 NIL（tree 文档没有 point）。"
+  (when buffer
+    (handler-case
+        (let ((point (edit:point buffer)))
+          (when point
+            (format nil "~d:~d"
+                    (1+ (edit:cursor-line-number point))
+                    (1+ (edit:cursor-column point)))))
+      (error () nil))))
+
+(defun editor-status-segments (frame)
+  "底部编辑半段：(values PATH MODE MINOR CURSOR MODIFIED)；没东西可画就全 NIL。"
   (when (typep frame 'eikonal)
     (let* ((window (editor-window frame))
            (session (and window (document-surface-session window)))
@@ -209,45 +289,95 @@ WINDOW-BUFFER（2026-11-16 GUI 审查 §1.3）。"
            (buffer (and window (window-buffer window))))
       (cond
         ((or (null window) (not (frame-editor-visible-p frame)))
-         (values nil nil))
+         (values nil nil nil nil nil))
         ((and document (not (typep document 'base:buffer)))
-         (let* ((path (base:document-pathname document))
-                (left (format nil " ~a"
-                              (if path
-                                  (display-directory-name path)
-                                  "<tree document>")))
-                (mode (base:session-mode session))
-                (right (format nil "~a "
-                               (or (and mode
-                                        (or (base:mode-description mode)
-                                            (base:mode-lighter mode)
-                                            (base:mode-name mode)))
-                                   "fundamental"))))
-           (values left right)))
+         (let* ((path (with-noted-errors () (base:document-pathname document)))
+                (mode (and session (base:session-mode session))))
+           (values (if path (display-directory-name path) "<tree document>")
+                   (or (and mode
+                            (or (base:mode-description mode)
+                                (base:mode-lighter mode)
+                                (base:mode-name mode)))
+                       "fundamental")
+                   nil nil nil)))
         ((null buffer)
-         (values nil nil))
+         (values nil nil nil nil nil))
         (t
-         (let* ((minor-modes (base:active-minor-mode-names buffer))
-                (left (format nil " ~a" (buffer-info-label buffer)))
-                (right (format nil "~a~@[ [~{~a~^, ~}]~] "
-                               (buffer-mode-label buffer "fundamental")
-                               minor-modes)))
-           (values left right)))))))
+         (values (buffer-info-label buffer)
+                 (buffer-mode-label buffer "fundamental")
+                 (with-noted-errors () (base:active-minor-mode-names buffer))
+                 (editor-cursor-label buffer)
+                 (with-noted-errors () (base:buffer-modified-p buffer))))))))
+
+(defun draw-editor-status-bar (frame pane)
+  "底部右侧那一半：图标 + 路径在左，行:列、minor modes、模式在右。
+
+右边从右往左排（模式最靠右），左边再用剩下的宽度截路径：路径是识别「这是哪块缓冲区」
+的第一信息，但模式与行:列不能被它挤掉。"
+  (multiple-value-bind (path mode minor cursor modified)
+      (editor-status-segments frame)
+    (if (null path)
+        (format pane "")
+        (let* ((width (status-bar-visible-width pane))
+               (height (or (with-noted-errors ()
+                             (round (eikonal.clim:bounding-rectangle-height pane)))
+                           0))
+               (y (floor height 2))
+               (pad +status-bar-side-pad+)
+               (right (- width pad))
+               (ink-main (status-bar-ink :mode-line eikonal.clim:+gray20+))
+               (ink-muted (status-bar-ink :shadow eikonal.clim:+gray40+))
+               (ink-faint (status-bar-ink :mode-line-inactive eikonal.clim:+gray60+))
+               (separator-width (status-bar-text-width pane +status-bar-separator+)))
+          ;; 右：模式（最右）
+          (let* ((mode-width (status-bar-text-width pane mode))
+                 (mode-x (- right mode-width)))
+            (when (>= mode-x pad)
+              (draw-status-bar-text pane mode mode-x y ink-main)
+              (setf right mode-x)))
+          ;; 右：行:列
+          (when (and cursor (plusp (length cursor)))
+            (let* ((cursor-width (status-bar-text-width pane cursor))
+                   (x (- right separator-width cursor-width)))
+              (when (>= x pad)
+                (draw-status-bar-separator pane (- right separator-width) y)
+                (draw-status-bar-text pane cursor x y ink-muted)
+                (setf right x))))
+          ;; 右：minor modes
+          (when (and minor (plusp (length minor)))
+            (let* ((text (format nil "~{~a~^, ~}" minor))
+                   (text-width (status-bar-text-width pane text))
+                   (x (- right separator-width text-width)))
+              (when (>= x pad)
+                (draw-status-bar-separator pane (- right separator-width) y)
+                (draw-status-bar-text pane text x y ink-faint)
+                (setf right x))))
+          ;; 左：图标 + 路径 + 已修改点
+          (let* ((icon +status-bar-icon-size+)
+                 (text-x (+ pad icon +status-bar-gap+))
+                 (room (- right text-x +status-bar-gap+)))
+            (draw-status-bar-document-icon pane pad (- y (floor icon 2)) icon ink-faint)
+            (when (and room (plusp room))
+              (let ((text (chat-fit-text pane path room)))
+                (when text
+                  (draw-status-bar-text pane text text-x y ink-main)
+                  (when modified
+                    (let* ((dot (max 4 (round (* 5 *ui-scale*))))
+                           (dot-x (+ text-x
+                                     (status-bar-text-width pane text)
+                                     +status-bar-gap+)))
+                      (when (< (+ dot-x dot) right)
+                        (draw-status-bar-dot
+                         pane (+ dot-x (/ dot 2)) y dot
+                         (status-bar-ink :link eikonal.clim:+blue+)))))))))))))
 
 (defun display-editor-info (frame pane)
-  "底部 info 条**右半边**：左边缓冲区名/文件路径，右边主模式。
+  "底部 info 条**右半边**：图标 + 缓冲区路径，右侧是行:列、minor modes 与主模式。
 
-- 临时缓冲区（*scratch*）左边写名字；
-- 明确打开了文件或文件夹才写它的路径；
-- tree 文档写 document 的路径 + session 的主模式；
-- 主模式（及 minor mode）在右沿。
-
-它不跟 PRESENT-WINDOW 走：字在聊天输入框里时，编辑区那块仍然要显示**编辑窗格**正在看的
-缓冲区（见 EDITOR-WINDOW / WINDOW-BUFFER）。"
-  (multiple-value-bind (left right) (editor-info-labels frame)
-    (if left
-        (format pane "~a" (editor-info-line pane left right))
-        (format pane ""))))
+- 临时缓冲区（*scratch*）写名字；明确打开文件/文件夹才写路径；
+- tree 文档写 document 路径与 session 主模式；
+- 不跟 PRESENT-WINDOW 走：字在聊天输入框里时，这块仍显示编辑窗格在看什么。"
+  (draw-editor-status-bar frame pane))
 
 (defun refresh-info-panes (&optional (frame eikonal.clim:*application-frame*))
   "重画底部两段 info；打开文件/切缓冲区后调用，别等下一次整帧刷新才更新。

@@ -104,7 +104,10 @@ document 与旧的分页视图共用这一个常量；定义放在 CHAT.LISP，�
 (defclass chat-status-pane (pane:pane-mixin eikonal.clim:application-pane)
   ((send-region :initform nil :accessor chat-status-send-region)
    (button-region :initform nil :accessor chat-status-button-region)
-   (whale-record :initform nil :accessor chat-status-whale-record))
+   (whale-record :initform nil :accessor chat-status-whale-record)
+   ;; 鼠标是不是正停在那两个可点箭头（`↑` 发送 / `↓` 回到底部）上：只用来画一圈
+   ;; 悬停描边，不是状态本身。见 CHAT-STATUS-RENDER 的 HANDLE-EVENT 与悬停环。
+   (hover-p :initform nil :accessor chat-status-hover-p))
   (:default-initargs
    :background eikonal.clim:+white+
    :text-style *info-pane-text-style*

@@ -126,16 +126,27 @@ APNG 是 60 帧、每帧 1/20 秒、3 秒一轮，所以帧号就是「过了几
              (arrow-width (or (with-noted-errors ()
                                 (eikonal.clim:stream-string-width pane arrow))
                               0))
-             (x (nth-value 0 (eikonal.clim:stream-cursor-position pane))))
-        (when (plusp arrow-width)
+             (space (or (with-noted-errors ()
+                          (eikonal.clim:stream-character-width pane #\Space))
+                        0))
+             ;; **不要问 STREAM-CURSOR-POSITION**：显示函数是在记录流里跑的，那个
+             ;; getter 给的是底层流的游标（≈ 页区左沿 5），不是刚 format 完的位置。
+             ;; 以前 ↑ 的命中区因此落在行首的「Enter」上 —— 点箭头没反应、点 E 反而
+             ;; 发送（2026-11-29 做悬停环时才看出来）。位置按已量好的文字宽算，和
+             ;; format 的落笔点一致。
+             (text-width (if text-x
+                             (or (with-noted-errors ()
+                                   (eikonal.clim:stream-string-width pane text))
+                                 0)
+                             0))
+             (x (and text-x (+ text-x text-width))))
+        (when (and x (plusp arrow-width))
           (eikonal.clim:with-drawing-options
               (pane :ink (eikonal.rich-text:content-face-ink
                           :link eikonal.clim:+blue+))
             (format pane " ~a" arrow))
           (setf (chat-status-send-region pane)
-                (list (+ x (eikonal.clim:stream-character-width pane #\Space))
-                      (+ x (eikonal.clim:stream-character-width pane #\Space)
-                         arrow-width))))))
+                (list (+ x space) (+ x space arrow-width))))))
     (when (chat-transcript-scrolled-up-p frame)
       (let* ((space (or (with-noted-errors ()
                          (eikonal.clim:stream-character-width pane #\Space))
@@ -157,7 +168,61 @@ APNG 是 60 帧、每帧 1/20 秒、3 秒一轮，所以帧号就是「过了几
             (format pane "~a~a" (make-string gaps :initial-element #\Space) arrow))
           (let* ((x1 (+ left text-offset text-width (* gaps space)))
                  (x2 (+ x1 arrow-width)))
-            (setf (chat-status-button-region pane) (list x1 x2))))))))
+            (setf (chat-status-button-region pane) (list x1 x2))))))
+    ;; 悬停：鼠标停在哪颗可点的箭头上，就给它描一圈。画在文字之后，只描边不填底，
+    ;; 不会盖住字形；区域是这一帧刚算出来的，所以鼠标一动、重画一次就跟着走。
+    (when (chat-status-hover-p pane)
+      (chat-status-draw-hover-ring
+       pane (or (and (chat-transcript-scrolled-up-p frame)
+                     (chat-status-button-region pane))
+                (chat-status-send-region pane))))))
+
+(defun chat-status-draw-hover-ring (pane region)
+  "在可点箭头周围描一圈圆角悬停环（X1/X2 来自 REGION，纵向按行框中线）。"
+  (when (and region (< (first region) (second region)))
+    (let* ((height (or (with-noted-errors ()
+                         (round (eikonal.clim:bounding-rectangle-height pane)))
+                       0))
+           (half (max 6 (round (* *ui-font-size* 0.8))))
+           (y (floor height 2))
+           (pad (round (* 4 *ui-scale*)))
+           (x1 (- (first region) pad))
+           (x2 (+ (second region) pad))
+           (y1 (- y half))
+           (y2 (+ y half))
+           ;; **半径必须放得下**：DRAW-ROUNDED-RECTANGLE* 在 2×RADIUS 比边还长时
+           ;; 会退回 DRAW-RECTANGLE*，而那个的 FILLED 默认是 T —— 传圆角结果画成
+           ;; 一个实心方块（2026-11-29 实测：箭头旁边的悬停环变成蓝块）。这里按
+           ;; 实际宽高夹一下，方框再小也是圆角描边。
+           (radius (max 2 (min half
+                                (floor (- x2 x1) 2)
+                                (floor (- y2 y1) 2)))))
+      (when (and (> (- x2 x1) 4) (> (- y2 y1) 4))
+        (eikonal.clim:with-drawing-options
+            (pane :ink (or (with-noted-errors ()
+                             (theme:face-ink :link :foreground nil))
+                           eikonal.clim:+blue+)
+                  :line-thickness 1)
+          (eikonal.clim.extensions:draw-rounded-rectangle*
+           pane x1 y1 x2 y2 :radius radius :filled nil))))))
+
+(defmethod eikonal.clim:handle-event ((pane chat-status-pane)
+                                      (event eikonal.clim:pointer-motion-event))
+  "悬停提示：指针进/出可点箭头的横向区间时，只重画这一行。
+
+箭头只有 10 来像素宽，没有悬停反馈时用户不知道它能点（`↑` 发送 / `↓` 回到底部）。
+状态变化才重画，移动过程中不刷帧。"
+  (let* ((x (eikonal.clim:pointer-event-x event))
+         (send (chat-status-send-region pane))
+         (button (chat-status-button-region pane))
+         (inside (or (and send (<= (first send) x (second send)))
+                     (and button (<= (first button) x (second button))))))
+    (unless (eq inside (chat-status-hover-p pane))
+      (setf (chat-status-hover-p pane) inside)
+      (with-noted-errors ()
+        (eikonal.clim:redisplay-frame-pane
+         (eikonal.clim:pane-frame pane) pane :force-p t)))
+    t))
 
 (defun chat-status-pane-height (pane)
   "状态行现在多高（像素）；量不出来给 NIL。布局一变它就变，见 REFRESH-CHAT-STATUS。"

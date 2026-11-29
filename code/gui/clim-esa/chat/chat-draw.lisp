@@ -158,64 +158,6 @@ status 窗格比顶层 sheet（就是窗口）宽 **48 像素**（实测 sheet 1
              when (<= (chat-string-width stream candidate) room)
                return candidate)))))
 
-(defun chat-info-title (session)
-  "info 行上「哪条对话」那一段：标题；空对话（没有用户消息）就不占地方。"
-  (when session
-    (let ((title (with-noted-errors ()
-                   (eikonal.chat:chat-session-display-title session))))
-      (and title
-           (not (string= title "（空对话）"))
-           title))))
-
-(defun chat-directory-and-model-line (stream session)
-  "「目录在左、模型名在右」这一行的字符串 —— **窗口最下面那条 info 行用它**。
-
-「后端：…    AI 管着：…」那一句不要了（用户要求）；目录与模型名在窗口底下这条 info
-行里（见 GUI.LISP 的 DISPLAY-INFO），顶上的 AI 状态栏另有模型身份/思考强度。
-
-宽度是拿 STREAM 量出来的：模型名靠右放，中间的空格按余量摊；**余量不够就把目录从前面截短**
-（见 CHAT-FIT-DIRECTORY），免得那一行折行、把模型名折到看不见的地方去。取不到模型名（自带的
-echo 后端）就只写目录。
-
-可用宽度走 CHAT-VISIBLE-LINE-WIDTH（不只是窗格自己那份，还有窗口那一刀）。
-`STREAM-LINE-WIDTH` 是 CLIM 扩展（`eikonal.clim` 没导出，在 `eikonal.clim.extensions`
-里），所以这里按全名引。"
-  (let* ((directory (chat-session-label session))
-         (model (chat-header-model-name session))
-         (title (chat-info-title session))
-         (page (with-noted-errors () (eikonal.clim.extensions:stream-line-width stream))))
-    (let ((room0 (chat-visible-line-width stream page)))
-      (if (null room0)
-          ;; 量不到宽度（不是流窗格）：照老样子拼一行就是了。
-          (format nil "~{~a~^  ~}" (remove nil (list directory title model)))
-          (let* ((space (or (with-noted-errors ()
-                             (eikonal.clim:stream-character-width stream #\Space))
-                            0))
-                 ;; 留一格保险：折行是按 PAGE 判的，算到刚好会擦边折出去。
-                 (room (- room0 space))
-                 (model-px (if model (chat-string-width stream model) 0))
-                 ;; 标题最多占三分之一：目录和模型名都比它要紧，挤不下时先截标题。
-                 (title-text (and title (chat-fit-text stream title
-                                                       (max 0 (floor room 3)))))
-                 (title-px (if title-text
-                               (+ (chat-string-width stream title-text)
-                                  (chat-string-width stream "  ·  "))
-                               0))
-                 (dir (chat-fit-directory stream directory
-                                         (if model
-                                             (max 0 (- room model-px title-px))
-                                             room)))
-                 (left (format nil "~{~a~^  ·  ~}" (remove nil (list dir title-text)))))
-            (cond ((null model) left)
-                  ((zerop (length left)) model)
-                  (t (let* ((left-px (chat-string-width stream left))
-                            (gaps (if (and (plusp space)
-                                           (> room (+ left-px model-px)))
-                                      (max 1 (floor (- room left-px model-px) space))
-                                      1)))
-                       (format nil "~a~a~a" left
-                               (make-string gaps :initial-element #\Space)
-                               model)))))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 新窗格的折叠视图：项 → 文本 + 区间 + 折叠行
