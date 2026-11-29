@@ -63,6 +63,24 @@
   "用户入口：调当前窗口的字号。"
   (com-set-font-size size :window window))
 
+(defun save-font-size-to-file (pathname size)
+  "把当前字号追加成 init 文件里的 SET-INITIAL-FONT-SIZE 调用；返回 PATHNAME。"
+  (ensure-directories-exist pathname)
+  (with-open-file (out pathname :direction :output
+                                :if-exists :append
+                                :if-does-not-exist :create)
+    (format out "~&;;; eikonal: saved font size~%(eikonal.editor.base:set-initial-font-size ~d)~%"
+            size))
+  pathname)
+
+(eikonal.editor.base:define-user-command (save-font-size :name "Save font size"
+                                                        :command-table global-table)
+    ()
+  "把当前正文字号写进初始化文件，下次启动继续用。"
+  (let ((pathname (or (find-init-file) (init-file-pathname))))
+    (save-font-size-to-file pathname *font-size*)
+    (display-message "已保存字号 ~d 到 ~a" *font-size* pathname)))
+
 (bind-key 'global-table '(#\+ :control) 'set-font-size :larger)
 (bind-key 'global-table '(#\- :control) 'set-font-size :smaller)
 (bind-key 'global-table '(#\0 :control) 'set-font-size :normal)

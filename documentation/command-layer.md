@@ -104,6 +104,7 @@
 | `return-main-surface` / `toggle-main-document-surface` / `main-line-view-resume-editing` | `com-return-main-surface` / `com-toggle-main-document-surface` / `com-main-line-view-resume-editing` | `C-c C-r` / `C-x C-v` / `ESC`（line view 回 surface；surface 里 `ESC` 是 `toggle-chat-panel`） |
 | `set-font-size` | `com-set-font-size` | `C-+` / `C--` / `C-0` |
 | `show-noted-errors` / `reset-noted-errors` | `show-noted-errors` / `reset-noted-errors` | M-x |
+| `save-font-size` | `save-font-size` | M-x |
 
 字号命令作用于当前窗口，并把绝对值同步给新造的 document surface：
 
@@ -122,6 +123,7 @@
 ```
 
 它同时更新基础字号与默认 text style，等价于启动时设 `EIKONAL_FONT_SIZE=20`。
+运行时调好字号后，`M-x save-font-size` 会把当前字号追加进同一份初始化文件。
 
 | `save-buffer` | `com-save-buffer` / `com-document-editor-save` | `C-x C-s`（M-x 省略 `:buffer` 时按主编辑区 session 分派；普通函数改名为 `save-buffer-file`） |
 | `execute-extended-command` | `com-execute-extended-command` | `M-x` |
