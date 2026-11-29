@@ -8,6 +8,7 @@
   :components ((:file "packages")
                (:file "box")
                (:file "metrics")
+               (:file "engine-types")
                (:file "engine")
                (:file "engine-text")
                (:file "engine-lines")

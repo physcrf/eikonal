@@ -69,11 +69,6 @@ Projections are recognised by their `:MESSAGE` node attribute (see
         (t (round (* *line-leading-ratio*
                      (line-box-height (first lines)))))))
 
-(defstruct (empty-paragraph (:constructor make-empty-paragraph (index)))
-  "A blank source line.  INDEX is the line-break node that starts it (or the
-document end for a trailing blank line)."
-  (index 0 :type integer :read-only t))
-
 (defun %paragraphs (nodes)
   "Split NODES into paragraphs; a blank line becomes an EMPTY-PARAGRAPH marker.
 
