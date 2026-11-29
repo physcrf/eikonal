@@ -34,6 +34,9 @@
 
 ## 1. 任务队列与最近任务
 
+**LR17 已完成（2026-11-30）**：lisp 缩进的 M-x 入口，见
+[2026-11-LR17-indent-command.md](2026-11-LR17-indent-command.md)。
+
 **LR16 已完成（2026-11-30）**：其余重排调用点收进 `relayout-frame`，见
 [2026-11-LR16-relayout-call-sites.md](2026-11-LR16-relayout-call-sites.md)。
 

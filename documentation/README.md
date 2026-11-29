@@ -86,6 +86,10 @@
 
 ### 当前任务
 
+- **LR17 缩进 M-x 入口**（[tasks/2026-11-LR17-indent-command.md](tasks/2026-11-LR17-indent-command.md)）：
+  completed（2026-11-30）。`lisp-indent-line` 用户命令接到 `MODE-INDENT-LINE`；
+  TAB 绑定未做。
+
 - **LR16 其余重排调用点**（[tasks/2026-11-LR16-relayout-call-sites.md](tasks/2026-11-LR16-relayout-call-sites.md)）：
   completed（2026-11-30）。`resize-chat-column`、`dired-info-relayout` 也走
   `relayout-frame`；`windows-events` 的便宜 resize 路径保留。

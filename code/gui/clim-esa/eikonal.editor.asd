@@ -80,6 +80,7 @@
                (:file "gui-events")
                (:file "gui-frame")
                (:file "gui-commands")
+               (:file "lisp-indent-command")
                ;; DL1 D2：最近 N 次输入事件 + 焦点/状态迁移的环形记录（只在内存）。
                ;; 接在 FOCUS-TARGET 与 GUI 之后：条目要读焦点对象与 frame 槽。
                (:file "input-trace")
