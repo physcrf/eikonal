@@ -88,10 +88,8 @@
    (#:tbl                #:eikonal.esclados.command-table-manipulation)
    ;; Command processing: `COMMAND-FOR-UNBOUND-GESTURES` lives here - the hook for
    ;; gestures no command table claims (see the input-line section of CHAT.LISP).
-   (#:cmd                #:eikonal.esclados.command-processor)
    (#:mini               #:eikonal.esclados.minibuffer)
    (#:frame              #:eikonal.esclados.frame)
-   (#:buf                #:eikonal.esclados.buffer)
    (#:utils              #:eikonal.esclados.utils)
 
    ;; Only language-neutral systems are named here.  The core must not depend

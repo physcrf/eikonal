@@ -61,7 +61,7 @@
         (when buffer
           (with-noted-errors () (edit:perform buffer 'edit:deactivate-mark)))))))
 
-(pushnew 'cancel-selection cmd:*abort-hooks*)
+(pushnew 'cancel-selection eikonal.esclados.command-processor:*abort-hooks*)
 
 ;;; 点面板、或者按 C-c C-p；从面板按 Escape 回输入框。
 ;;; 主聊天面板的 surface 命令表：先继承只读 document surface 的查看/移动/复制，

@@ -154,7 +154,7 @@
                    eikonal.clim:*application-frame*)))
     (when frame (completion-end-session frame))))
 
-(pushnew 'completion-abort cmd:*abort-hooks*)
+(pushnew 'completion-abort eikonal.esclados.command-processor:*abort-hooks*)
 
 ;;; C-M-i 是 Emacs 的 `completion-at-point`；M-TAB 是图形界面里那个老绑定。
 (eikonal.editor.base:define-user-command (complete-at-point :from com-complete-at-point :name "Complete at point"

@@ -16,29 +16,29 @@
 
 ;;; esclados buffer 协议：路径/写时间/保存状态/只读/待保存。
 
-(defmethod buf:filepath ((buffer base:buffer))
+(defmethod eikonal.esclados.buffer:filepath ((buffer base:buffer))
   (base:buffer-filepath buffer))
 
-(defmethod (setf buf:filepath) (path (buffer base:buffer))
+(defmethod (setf eikonal.esclados.buffer:filepath) (path (buffer base:buffer))
   (setf (base:buffer-filepath buffer) path))
 
-(defmethod buf:file-write-time ((buffer base:buffer))
+(defmethod eikonal.esclados.buffer:file-write-time ((buffer base:buffer))
   (base:buffer-file-write-time buffer))
 
-(defmethod (setf buf:file-write-time) (time (buffer base:buffer))
+(defmethod (setf eikonal.esclados.buffer:file-write-time) (time (buffer base:buffer))
   (setf (base:buffer-file-write-time buffer) time))
 
-(defmethod buf:file-saved-p ((buffer base:buffer))
+(defmethod eikonal.esclados.buffer:file-saved-p ((buffer base:buffer))
   (base:buffer-file-saved-p buffer))
 
-(defmethod (setf buf:file-saved-p) (saved-p (buffer base:buffer))
+(defmethod (setf eikonal.esclados.buffer:file-saved-p) (saved-p (buffer base:buffer))
   (setf (base:buffer-file-saved-p buffer) saved-p))
 
-(defmethod buf:read-only-p ((buffer base:buffer))
+(defmethod eikonal.esclados.buffer:read-only-p ((buffer base:buffer))
   (base:buffer-read-only-p buffer))
 
-(defmethod (setf buf:read-only-p) (read-only-p (buffer base:buffer))
+(defmethod (setf eikonal.esclados.buffer:read-only-p) (read-only-p (buffer base:buffer))
   (setf (base:buffer-read-only-p buffer) read-only-p))
 
-(defmethod buf:needs-saving ((buffer base:buffer))
+(defmethod eikonal.esclados.buffer:needs-saving ((buffer base:buffer))
   (base:buffer-modified-p buffer))
