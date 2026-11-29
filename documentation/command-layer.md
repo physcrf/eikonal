@@ -115,6 +115,14 @@
 `show-noted-errors` 显示被 `WITH-NOTED-ERRORS` 吞掉的错误：处数、总次数、最多位置，
 以及最近一次的具体 message；`reset-noted-errors` 清空去重表。
 
+初始字号也可以在 `~/.eikonal.d/config.lisp` 里设：
+
+```lisp
+(eikonal.editor.base:set-initial-font-size 20)
+```
+
+它同时更新基础字号与默认 text style，等价于启动时设 `EIKONAL_FONT_SIZE=20`。
+
 | `save-buffer` | `com-save-buffer` / `com-document-editor-save` | `C-x C-s`（M-x 省略 `:buffer` 时按主编辑区 session 分派；普通函数改名为 `save-buffer-file`） |
 | `execute-extended-command` | `com-execute-extended-command` | `M-x` |
 | `chat-transcript-buffer` / `new-chat` / `chat-interrupt` … | `com-chat-*` | `C-c C-t` / `C-x n` / `C-c C-c` |

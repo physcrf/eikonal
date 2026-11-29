@@ -114,6 +114,7 @@
    ;; The global UI scale, so a package outside this one that states a pixel
    ;; constant can derive it from the same number (see BASE/UI-SCALE.LISP).
    #:*ui-scale*
+   #:set-initial-font-size
    #:global-table
    #:motion-table
    #:ascii-insert-table

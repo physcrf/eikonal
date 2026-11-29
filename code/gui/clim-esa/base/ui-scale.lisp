@@ -267,6 +267,18 @@ step before (21 px / 1280x1040), 1.0 the literal 26 px / 1600x1300.")
 (defparameter *default-text-style*
   (eikonal.clim:make-text-style :fix :roman *font-size*))
 
+(defun set-initial-font-size (size)
+  "在用户初始化文件里设基础正文字号；SIZE 必须是 8–200 的整数。
+
+配置里写 `(eikonal.editor.base:set-initial-font-size 20)`，之后创建的
+document surface 和 C-0 都用这个字号。返回 SIZE。"
+  (check-type size (integer 8 200))
+  (setf +base-font-size+ size
+        *font-size* size
+        *default-text-style*
+        (eikonal.clim:make-text-style :fix :roman size))
+  size)
+
 ;;; ---------------------------------------------------------------------------
 ;;; 界面文字（chrome）：状态栏、顶栏、标签、统计行
 ;;; ---------------------------------------------------------------------------
