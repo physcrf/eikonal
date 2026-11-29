@@ -45,9 +45,15 @@
         (setf (eikonal.clim:medium-text-style medium)
               (eikonal.clim:medium-default-text-style medium))))
     ;; 字号变了，行高/换行都会变；不清版面缓存的话，屏幕会等下一次编辑才更新。
-    (when (typep window 'document-surface-pane)
-      (document-surface-invalidate-layout window)
-      (document-surface-refresh window)))))
+    (if (typep window 'document-surface-pane)
+        (progn
+          (document-surface-invalidate-layout window)
+          (document-surface-refresh window))
+        ;; 聊天输入框/列表这类非 document surface：至少强制重画当前窗格，
+        ;; 否则 setter 改了 text style，屏幕要等下一次自然重绘。
+        (let ((frame (ignore-errors (eikonal.clim:pane-frame window))))
+          (when frame
+            (eikonal.clim:redisplay-frame-pane frame window :force-p t)))))))
 
 (eikonal.editor.base:define-user-command (set-font-size
                                             :name "Set font size"
