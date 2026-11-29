@@ -157,6 +157,21 @@
            (equal '(0 0) (left 0 0))
            (format nil "~s" (left 0 0)))))
 
+;;; 目标列（goal column）：只在光标还停在上一次上下移动留下的位置时有效。
+;;; 左/右、打字、点击把光标挪走之后自然失效，不需要每一处显式清它。
+(let ((pane (make-instance 'eikonal.editor.base::chat-input-pane))
+      (at (eikonal.document:make-document-position 0 5)))
+  (setf (eikonal.editor.base::document-surface-caret-goal pane) (cons at 45.0))
+  (check "目标列在同一位置有效"
+         (= 45.0 (eikonal.editor.base::document-surface-goal-x pane at))
+         (format nil "~s" (eikonal.editor.base::document-surface-goal-x pane at)))
+  (check "光标换位置后目标列失效"
+         (null (eikonal.editor.base::document-surface-goal-x
+                pane (eikonal.document:make-document-position 0 4)))
+         (format nil "~s"
+                 (eikonal.editor.base::document-surface-goal-x
+                  pane (eikonal.document:make-document-position 0 4)))))
+
 (report-audit :label "聊天输入框 M-方向键与对话区跟底")
 (finish-output)
 (uiop:quit (if (zerop *failures*) 0 1))

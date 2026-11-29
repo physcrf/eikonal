@@ -100,6 +100,10 @@ text-run 内偏移；OBJECT 是行内对象；BLOCK 的 ASCENT 是整块高度�
    ;; 方向键跨过断点时在两侧之间切换；否则同一个 offset 只有一种画法，光标会从行尾
    ;; 直接跳到下一行末尾，「越过」行首那个字（用户 2026-11-04 报）。
    (caret-affinity :initform nil :accessor document-surface-caret-affinity)
+   ;; **目标列**（像素）：上下移动时记住这一趟的 x，穿过比它短的行之后再回去还是原来的
+   ;; 列（Emacs 的 goal column）。存 (光标位置 . x)，位置对不上就作废 —— 左/右、打字、
+   ;; 点击把光标挪走之后不需要任何地方显式清它（见 DOCUMENT-SURFACE-GOAL-X）。
+   (caret-goal :initform nil :accessor document-surface-caret-goal)
    ;; 主题化外观的交互区（代码卡的“复制”按钮）与当前悬停项；默认 NIL。
    (action-regions :initform nil :accessor document-surface-action-regions)
    (hover-action :initform nil :accessor document-surface-hover-action)

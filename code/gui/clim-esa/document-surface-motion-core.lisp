@@ -80,7 +80,25 @@
       (not (doc:position< target current))
       (not (doc:position< current target))))
 
-(defun %document-surface-move-display-row (pane direction affinity)
+(defun %document-surface-line-continuation-p (layout line)
+  "LINE 是不是软换行的**续行**（上一行折下来的），而不是段落的第一个视觉行？
+
+看行首那个位置的 boundary-p：软换行断点两侧共用同一个位置，`LAYOUT-CARET` 会为它报
+boundary-p；硬行（换行节点之后的行）的行首不是断点。上下移动落到更短的行时，续行要
+保持 offset（只换一侧，见 CARET-AFFINITY），硬行要贴到行尾（最后一个字之后）——
+用户 2026-11-29 要的行为。"
+  (multiple-value-bind (index offset)
+      (eikonal.typesetting:layout-position-at
+       layout
+       (eikonal.typesetting:box-x line)
+       (+ (eikonal.typesetting:line-box-y line)
+          (/ (eikonal.typesetting:box-height line) 2)))
+    (and index
+         (nth-value 4 (eikonal.typesetting:layout-caret
+                       layout
+                       (doc:make-document-position index offset))))))
+
+(defun %document-surface-move-display-row (pane direction affinity &key goal-x)
   "光标上下移一个**显示行**（软换行之后的视觉行），尽量保持横向位置。
 
 和编辑区那条 DISPLAY-ROW-NEIGHBOR（BASE/MOTION-TABLE.LISP）是同一套几何：先问版面光标
@@ -92,14 +110,18 @@
 时无法移动」）。目标行比当前行短时贴到它的行尾，不因为 x 越界就原地不动。
 
 AFFINITY 是光标在软换行边界上的当前一侧；返回第三个值是新一侧。从上一行行尾往下走到
-下一行行首时 offset 不变、只换一侧 —— 不再「前进一个字符」跳过下一行开头的字。"
+下一行行首时 offset 不变、只换一侧 —— 不再「前进一个字符」跳过下一行开头的字。
+
+GOAL-X 是上一次上下移动留下的目标列（像素），给了就用它代替当前光标的 x —— 穿过比它
+短的行之后，下一次还回到原来的列（Emacs 的 goal column）。返回第五个值就是这一趟用的
+x，调用方存起来当新的目标列。"
   (let* ((layout (document-surface-layout pane))
          (caret (document-surface-caret pane)))
     (when (and layout caret)
       (let ((index (doc:document-position-index caret))
             (offset (doc:document-position-offset caret))
             (path (doc:document-position-path caret)))
-        (multiple-value-bind (x y)
+        (multiple-value-bind (caret-x y)
             (if (and path (> (length path) 1))
                 (eikonal.typesetting:layout-path-caret
                  layout path offset :prefer-next-line (eq affinity :next))
@@ -107,6 +129,8 @@ AFFINITY 是光标在软换行边界上的当前一侧；返回第三个值是�
                  layout (doc:make-document-position index offset)
                  :prefer-next-line (eq affinity :next)))
           (when y
+            ;; 这一趟用的目标列：上下移动记住的 x（goal column），否则光标当前位置。
+            (let ((desired-x (or goal-x caret-x)))
             ;; **按「行」走，不按像素凑**：光标格的 ascent/descent 未必等于行高（折叠行里
             ;; 图标、标题、摘要的盒子高度各不相同），拿它去加会落在本行内部 —— 方向键就
             ;; 变成在本行里横着跳（用户 2026-11-02 报「在折叠行按上下不是到上下行，而是
@@ -150,11 +174,18 @@ AFFINITY 是光标在软换行边界上的当前一侧；返回第三个值是�
                              (line-right (+ line-x line-width))
                              (x (max line-x
                                      (cond
-                                       ((> x line-right) (1- line-right))
+                                       ((> desired-x line-right)
+                                        ;; 硬行贴到**行尾**（最后一个字之后）；软换行的
+                                        ;; 续行保持 offset、只换一侧（见
+                                        ;; %DOCUMENT-SURFACE-LINE-CONTINUATION-P）。
+                                        (if (%document-surface-line-continuation-p
+                                             layout line)
+                                            (1- line-right)
+                                            line-right))
                                        ;; 目标行整体在右边（聊天用户气泡右对齐）：
                                        ;; 直接把 x 夹到行首会让上/下移动每次回行首。
                                        ;; 按字符列在当前行的偏移找回目标行里的 x。
-                                       ((< x line-x)
+                                       ((< desired-x line-x)
                                         (or (multiple-value-bind (start-index start-offset)
                                                 (eikonal.typesetting:layout-position-at
                                                  layout line-x target-y)
@@ -168,7 +199,7 @@ AFFINITY 是光标在软换行边界上的当前一侧；返回第三个值是�
                                                   (declare (ignore cy))
                                                   cx)))
                                             line-x))
-                                       (t (min x line-right))))))
+                                       (t (min desired-x line-right))))))
                         (multiple-value-bind (new-index new-offset)
                             (eikonal.typesetting:layout-position-at layout x target-y)
                           ;; 空行（文本里的空段落、只有行高的空行）没有任何盒，
@@ -262,6 +293,6 @@ AFFINITY 是光标在软换行边界上的当前一侧；返回第三个值是�
                                     (return)))))))))
                     (if found
                         (values (car found) (cdr found) found-affinity
-                                found-position)
-                        (values index offset affinity nil)))))))))))
+                                found-position desired-x)
+                        (values index offset affinity nil desired-x))))))))))))
 

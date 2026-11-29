@@ -137,6 +137,16 @@ DOCUMENT-SURFACE-CARET-PIXELS，而不是直接拿 LAYOUT-CARET 的 X：后者�
   "只重画 RECTS 覆盖的那几块（PANE 坐标）；NIL 跳过。见 REPAINT-PANE-RECTS。"
   (apply #'repaint-pane-rects pane #'document-surface-display rects))
 
+(defun document-surface-goal-x (pane caret)
+  "CARET 处有效的目标列（像素），没有就是 NIL。
+
+只在光标**还停在**上一次上下移动留下的位置时有效：左/右、打字、点击把光标挪走之后
+自然失效，不需要每一处都记得清它。"
+  (let ((goal (document-surface-caret-goal pane)))
+    (and (consp goal)
+         (equalp (car goal) caret)
+         (cdr goal))))
+
 (defun document-surface-move-caret (pane direction)
   "按 DIRECTION（:LEFT / :RIGHT / :UP / :DOWN）移动光标；有 mark 时同步选区。
 
@@ -186,23 +196,30 @@ DOCUMENT-SURFACE-CARET-PIXELS，而不是直接拿 LAYOUT-CARET 的 X：后者�
                      (document-surface-caret pane))
                     (doc:document-position-offset
                      (document-surface-caret pane)))))
+        (let ((goal-x nil)
+              (goal-p nil))
         (multiple-value-bind (new-index new-offset new-affinity new-position)
             ;; **不能写成 (or (…多值…) (ecase …))**：OR 只保留第一个值（其余变 NIL），
             ;; 于是 make-document-position 收到 NIL 偏移，整条命令直接报错、光标不动。
             (cond
               ((member direction '(:up :down))
-               (multiple-value-bind (row-index row-offset row-affinity
-                                     row-position)
-                   (%document-surface-move-display-row pane direction affinity)
-                 (if row-index
-                     (values row-index row-offset row-affinity row-position)
-                     (ecase direction
-                       (:up (multiple-value-bind (ni no)
-                                (%document-surface-move-up document index offset)
-                              (values ni no nil nil)))
-                       (:down (multiple-value-bind (ni no)
-                                  (%document-surface-move-down document index offset)
-                                (values ni no nil nil)))))))
+               (let ((stored (document-surface-goal-x pane caret)))
+                 (multiple-value-bind (row-index row-offset row-affinity
+                                       row-position row-x)
+                     (%document-surface-move-display-row
+                      pane direction affinity :goal-x stored)
+                   (if row-index
+                       (progn
+                         (setf goal-x (or stored row-x)
+                               goal-p (not (null goal-x)))
+                         (values row-index row-offset row-affinity row-position))
+                       (ecase direction
+                         (:up (multiple-value-bind (ni no)
+                                  (%document-surface-move-up document index offset)
+                                (values ni no nil nil)))
+                         (:down (multiple-value-bind (ni no)
+                                    (%document-surface-move-down document index offset)
+                                  (values ni no nil nil))))))))
               ;; 边界上：右移先换到下一行行首（offset 不变），左移先换回上一行行尾。
               ((and (document-surface-caret-boundary-p pane)
                     (eq direction :right)
@@ -236,7 +253,12 @@ DOCUMENT-SURFACE-CARET-PIXELS，而不是直接拿 LAYOUT-CARET 的 X：后者�
              pane (or new-position
                       (doc:make-document-position
                        new-index new-offset)))
-            (setf (document-surface-caret-affinity pane) new-affinity)
+            (setf (document-surface-caret-affinity pane) new-affinity
+                  ;; 目标列只在上下移动时存；位置对不上自然失效（见
+                  ;; DOCUMENT-SURFACE-GOAL-X）。
+                  (document-surface-caret-goal pane)
+                  (and goal-p
+                       (cons (document-surface-caret pane) goal-x)))
             (document-surface-ensure-caret-visible pane)
             ;; 滚动没变时只重画新旧两块光标（整块重画一次 5~16ms，按键就卡）；
             ;; 滚动变了（翻页跟着走）才整块重画。
@@ -253,4 +275,4 @@ DOCUMENT-SURFACE-CARET-PIXELS，而不是直接拿 LAYOUT-CARET 的 X：后者�
                 ;; 上一次移动跳了帧 / 滚动或选区变了：整块重画，残影一并清掉。
                 (document-surface-refresh pane))
             (document-surface-caret-moved pane direction))
-          (values new-index new-offset))))))
+          (values new-index new-offset)))))))
