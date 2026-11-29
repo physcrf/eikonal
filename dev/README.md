@@ -219,23 +219,24 @@ EIKONAL_REPRO_DUMP=1 ./dev/repro-shot fence   # 附带每行的 y/高度/首节�
 `info:` / `key:` / `pane:` / `top:` 这些旧 nickname 已经收掉，代码里现在写
 完整包名或显式 import；在 REPL 里同样用真名。
 
-反过来 `CLIM` 的符号在哪儿都能用。症状是读到一个就 `Package FRAME does not exist`
-掉进调试器（而且**调试器会把后续送入的表达式也吃掉**，看起来像「卡住」）。
+反过来 `CLIM` 的符号在哪儿都能用。旧缩写已经收掉；在 REPL 里读错会得到
+`Package ... does not exist` 并掉进调试器（而且**调试器会把后续送入的表达式也吃掉**，
+看起来像「卡住」）。
 
 ### 4.5 两个 `current-buffer`（名字撞车，藏过一个 bug）
 
 | 写法 | 读的是 |
 |---|---|
 | `(current-buffer)` / `(current-buffer frame)` —— 原 `dev/repl/eikonal-tools.lisp` 里那个（已删），以及 `eikonal.editor.base` 包内那个（`base/with-current-cursor.lisp`） | **窗格上的视图**（`stream-default-view`）→ 一般就是「正在编辑的那个」✓ |
-| `frame:current-buffer` —— `eikonal.esclados.frame:current-buffer`，**零参数** | 走 `present-buffer`。ESCLADOS 默认实现是 `(FIRST (BUFFERS FRAME))` = **视图表里第一个视图**的缓冲区 ✗ |
+| `eikonal.esclados.frame:current-buffer`，**零参数** | 走 `present-buffer`。ESCLADOS 默认实现是 `(FIRST (BUFFERS FRAME))` = **视图表里第一个视图**的缓冲区 ✗ |
 
-**零参数这一点要记住**：`(frame:current-buffer frame)` 报 `invalid number of arguments: 1`
+**零参数这一点要记住**：`(eikonal.esclados.frame:current-buffer frame)` 报 `invalid number of arguments: 1`
 （实测），而这个错会把 REPL 打进调试器。
 
 前者对、后者错（错到 2026-09-25 才修），而测试里查的一直是前者 ——「空白视图/模式行的
-高亮认错缓冲区」这个 bug 就住在两者的缝里。现在 `frame:present-buffer` 有方法按
+高亮认错缓冲区」这个 bug 就住在两者的缝里。现在 `eikonal.esclados.frame:present-buffer` 有方法按
 **当前窗格上显示的那个**答（`buffer-switch.lisp`），但「当前缓冲区」这个词仍然有两个意思：
-问的时候先明确要的是**窗格上那个**还是 `frame:buffers` 里那个。
+问的时候先明确要的是**窗格上那个**还是 `eikonal.esclados.frame:buffers` 里那个。
 
 ### 5. 找窗格要按类型，不要按名字
 
@@ -399,15 +400,15 @@ done
 近期加的 `make boundaries`、`editor-api-consumers`、`packages-fresh` 已经移除；
 不再维护棘轮基线或消费者报告。需要时直接看代码和包定义。
 
-### 编译器 warning 棘轮（手动，几分钟）
+### 编译器 warning 检查（手动，可选）
 
 ```sh
-make warnings          # 强制重编译 eikonal 自己的系统，和 dev/compiler-warnings.sexp 比
-make warnings-update   # 只在 warning 总数/非 style 数下降后重写基线
+make warnings          # 强制重编译 eikonal 自己的系统，按类型汇总
+make warnings-update   # 重写 dev/compiler-warnings.sexp
 ```
 
-`make check` 不跑它：强制重编译 GUI 要几分钟。基线只降不升；新代码引入
-warning 时 `make warnings` 红，输出按 condition 类型聚合。
+`make check` 不跑它：强制重编译 GUI 要几分钟。它只用于人工查看当前
+warning，不再作为门禁或维护“只降不升”的基线。
 
 正常 `EIKONAL_RUN=0 ./run.sh` 的末尾也会打印 `BUILD-WARNINGS: N own compile`；
 N 非 0 时 `_eikonal-fasl/build-warnings.sexp` 有按类型/源文件的明细。Quicklisp 的

@@ -1,6 +1,6 @@
 ;;;; eikonal.api 的 PB1 分层：协议 + 入口（80 个导出）。
 ;;;;
-;;;; 旧的 383 个 GUI/编辑器/聊天导出已搬到 EIKONAL.EDITOR.API；这里只保留
+;;;; 旧的 GUI/编辑器/聊天导出已搬到 EIKONAL.EDITOR.API；这里只保留
 ;;;; 不依赖 GUI 的协议与注册入口。分层表由 CHECK-API-SURFACE 审查。
 (cl:in-package #:eikonal.api)
 

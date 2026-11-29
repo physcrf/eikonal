@@ -10,15 +10,15 @@ SHELL := /bin/bash
 
 .PHONY: check check-quick docs audit audit-weekly audit-only gate-status test test-fast test-full workspace packages typesetting-test style size swallowing collisions invariants hooks clean archive release-check release-facts warnings warnings-update package-boundary package-boundary-update
 
-# 包边界棘轮（手动；秒级）：每个包的 exports / :use / local nicknames 只降不升。
+# 包边界盘点（手动；秒级，不是门禁）：比较 exports / :use / local nicknames。
 package-boundary:
 	python3 tools/package-boundary.py
 
 package-boundary-update:
 	python3 tools/package-boundary.py --write
 
-# 编译器 warning 棘轮（手动；强制重编译编辑器，几分钟，不进 make check）。
-# 基线在 dev/compiler-warnings.sexp；只有总数下降后才跑 warnings-update 下调。
+# 编译器 warning 采集（手动；强制重编译编辑器，几分钟，不是门禁）。
+# 输出与 dev/compiler-warnings.sexp 比较；需要时再跑 warnings-update。
 warnings:
 	SDL_VIDEODRIVER=offscreen sbcl --non-interactive --disable-debugger \
 		--load dev/tools/compiler-warnings.lisp
