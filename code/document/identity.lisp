@@ -74,7 +74,7 @@ Blocks are included as nodes, inline objects as the object they wrap.")
       (%map-document-objects
        document
        (lambda (object node path)
-         (declare (ignore node))
+         (declare (ignore node path))
          (when (and (or (null type) (typep object type))
                     (or (null test) (funcall test object)))
            (push object result))))

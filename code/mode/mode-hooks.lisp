@@ -5,6 +5,7 @@
 
 (defun run-minor-mode-hook (mode hook buffer)
   "跑 MODE 的一个开/关钩子；HOOK 是符号或 NIL。"
+  (declare (ignore mode))
   (when hook
     (run-hook-for-buffer hook buffer buffer)))
 
