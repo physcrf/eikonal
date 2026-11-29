@@ -402,6 +402,7 @@ make package-boundary-update   # 确认下降后重写基线
 不替 `make check` 判行为。
 
 ```sh
+make boundaries                    # 三条静态棘轮一次跑：::/私有 import、包导出面、editor.api 消费者
 make editor-api-consumers          # 没有消费者的 editor.api 导出只减不增
 make editor-api-consumers-update   # 确认删除后重写基线
 ```

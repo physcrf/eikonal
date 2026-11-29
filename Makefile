@@ -8,7 +8,7 @@
 
 SHELL := /bin/bash
 
-.PHONY: check check-quick docs audit audit-weekly audit-only gate-status test test-fast test-full workspace packages packages-fresh typesetting-test style size swallowing collisions invariants hooks clean archive release-check release-facts warnings warnings-update package-boundary package-boundary-update editor-api-consumers editor-api-consumers-update
+.PHONY: check check-quick docs audit audit-weekly audit-only gate-status test test-fast test-full workspace packages packages-fresh typesetting-test style size swallowing collisions invariants hooks clean archive release-check release-facts warnings warnings-update package-boundary package-boundary-update editor-api-consumers editor-api-consumers-update boundaries
 
 # editor.api 的消费者棘轮：没有 :import-from / alias / 限定引用的 export 只减不增。
 editor-api-consumers:
@@ -23,6 +23,12 @@ package-boundary:
 
 package-boundary-update:
 	python3 tools/package-boundary.py --write
+
+# 三条静态边界棘轮一次跑完：::/私有 import/export、包导出面、editor.api 消费者。
+boundaries:
+	python3 tools/check-internal-references.py
+	python3 tools/package-boundary.py
+	python3 tools/editor-api-consumers.py
 
 # 编译器 warning 棘轮（手动；强制重编译编辑器，几分钟，不进 make check）。
 # 基线在 dev/compiler-warnings.sexp；只有总数下降后才跑 warnings-update 下调。
