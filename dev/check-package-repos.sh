@@ -16,20 +16,6 @@ if [ "${EIKONAL_GATE_LOCK_HELD:-0}" != 1 ] && command -v flock >/dev/null 2>&1; 
 fi
 status=0
 
-# EIKONAL_PACKAGES_FRESH=1：先清掉同级包的 fasl 再跑测试。过期 fasl 会把
-# “class/slot 已经存在”之类的编译期状态伪装成回归（2026-11-29 eikon 的
-# CROSS-REFERENCE-DISPLAY-TEXT 就是清除 _eikonal-fasl/eikonal.eikon 后恢复的）。
-if [ "${EIKONAL_PACKAGES_FRESH:-0}" = 1 ]; then
-    echo "=== packages-fresh：清掉同级包 fasl ==="
-    for name in markdown math image smex eikon pdf ebib latex; do
-        rm -rf "$eikonal/_eikonal-fasl/eikonal.$name"
-        if [ -d "$eikonal/_eikonal-fasl/user-cache" ]; then
-            find "$eikonal/_eikonal-fasl/user-cache" -type d \
-                 -name "eikonal.$name" -exec rm -rf {} + 2>/dev/null || true
-        fi
-    done
-fi
-
 for name in markdown math image smex eikon; do
     dir="$workspace/eikonal.$name"
     if [ ! -d "$dir" ]; then

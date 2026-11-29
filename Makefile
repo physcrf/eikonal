@@ -8,18 +8,7 @@
 
 SHELL := /bin/bash
 
-.PHONY: check check-quick docs audit audit-weekly audit-only gate-status test test-fast test-full workspace packages packages-fresh typesetting-test style size swallowing collisions invariants hooks clean archive release-check release-facts warnings warnings-update package-boundary package-boundary-update editor-api-consumers editor-api-consumers-update editor-api-consumers-report boundaries
-
-# editor.api 的消费者棘轮：没有 :import-from / alias / 限定引用的 export 只减不增。
-editor-api-consumers:
-	python3 tools/editor-api-consumers.py
-
-editor-api-consumers-update:
-	python3 tools/editor-api-consumers.py --write
-
-# 只打印 dead export 的前缀分组，不检查基线。
-editor-api-consumers-report:
-	python3 tools/editor-api-consumers.py --report
+.PHONY: check check-quick docs audit audit-weekly audit-only gate-status test test-fast test-full workspace packages typesetting-test style size swallowing collisions invariants hooks clean archive release-check release-facts warnings warnings-update package-boundary package-boundary-update
 
 # 包边界棘轮（手动；秒级）：每个包的 exports / :use / local nicknames 只降不升。
 package-boundary:
@@ -27,12 +16,6 @@ package-boundary:
 
 package-boundary-update:
 	python3 tools/package-boundary.py --write
-
-# 三条静态边界棘轮一次跑完：::/私有 import/export、包导出面、editor.api 消费者。
-boundaries:
-	python3 tools/check-internal-references.py
-	python3 tools/package-boundary.py
-	python3 tools/editor-api-consumers.py
 
 # 编译器 warning 棘轮（手动；强制重编译编辑器，几分钟，不进 make check）。
 # 基线在 dev/compiler-warnings.sexp；只有总数下降后才跑 warnings-update 下调。
@@ -78,10 +61,6 @@ workspace:
 
 packages:
 	./dev/check-package-repos.sh
-
-# 清掉同级包 fasl 再跑；过期 fasl 会伪装成 class/slot 回归。
-packages-fresh:
-	EIKONAL_PACKAGES_FRESH=1 ./dev/check-package-repos.sh
 
 internals:
 	python3 tools/check-internal-references.py

@@ -394,27 +394,10 @@ for f in check-rich-text-framework check-rich-text \
 done
 ```
 
-### 包边界棘轮（手动，秒级）
+### 边界/门禁工具（已停用）
 
-```sh
-make package-boundary          # exports / :use / nicknames / imports 只降不升
-make package-boundary-update   # 确认下降后重写基线
-```
-
-当前基线：25 个包共 2557 个导出；其中 `eikonal.editor.api` 343（imports 343）、
-`eikonal.editor.base` 277、`eikonal.base` 454。它只记录“边界有没有继续长”，
-不替 `make check` 判行为。
-
-```sh
-make boundaries                    # 三条静态棘轮一次跑：::/私有 import、包导出面、editor.api 消费者
-make editor-api-consumers          # 没有消费者的 editor.api 导出只减不增
-make editor-api-consumers-update   # 确认删除后重写基线
-make editor-api-consumers-report   # 按 eval/platform/theme/mode/core 分组打印 dead
-```
-
-当前 `editor.api`：343 个导出，257 个有消费者，**86 个 dead**。它只做静态
-启发式（含测试），不解析运行时 `find-symbol`；同时检查 facade 自己有没有
-既非 export、也不被自身代码使用的 import。
+近期加的 `make boundaries`、`editor-api-consumers`、`packages-fresh` 已经移除；
+不再维护棘轮基线或消费者报告。需要时直接看代码和包定义。
 
 ### 编译器 warning 棘轮（手动，几分钟）
 

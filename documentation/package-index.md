@@ -34,8 +34,6 @@
 
 ```sh
 make packages          # 八个包的测试 + 跨仓审计
-make packages-fresh    # 先清掉 _eikonal-fasl/eikonal.<包> 再跑；过期 fasl 会伪装成
-                       # class/slot 回归（2026-11-29 eikon 的 slot accessor 冲突）
 ```
 
 安装位置：同级 checkout 默认**不加载**；包管理器安装到
