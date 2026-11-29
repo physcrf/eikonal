@@ -6,15 +6,23 @@
 (cl:in-package #:eikonal.editor.base)
 
 (defun outline-with-background (stream x1 y1 x2 y2)
-  "Outline a box in the stream's own background colour: no pixels change, but the
-output record gets an extent, which is what a presentation needs to be pointable.
+  "Give the output record an extent without changing any pixel.
 
-A fully transparent ink ((COMPOSE-IN +BLACK+ (MAKE-OPACITY 0))) would be the
-honest way to say this, but the raster backend does not honour the alpha on a
-line drawing and the box came out as a black frame around every object -- most
-visible once the text is enlarged."
+A presentation needs real output to be pointable.  The old trick -- stroking the
+box in the stream's background colour -- assumed that colour is the page, which
+is false in a dark theme: the stream's MEDIUM-BACKGROUND can still be the light
+canvas while the page is painted dark, and every text span then got a light 1px
+frame (the "gray cell grid" over the document in dark mode).
+
+Use a transparent **fill** instead of a stroke: the raster backend blends a
+filled rectangle per pixel and a zero alpha is a true no-op, whereas it ignored
+the alpha of line drawings (the black frame this comment used to warn about).
+The rectangle still produces the output record, so hit testing keeps working."
   (eikonal.clim:draw-rectangle* stream x1 y1 x2 y2
-                        :filled nil :ink (eikonal.clim:medium-background stream)))
+                                :filled t
+                                :ink (eikonal.clim:compose-in
+                                      eikonal.clim:+black+
+                                      (eikonal.clim:make-opacity 0))))
 
 (defun present-inline-object (object stream x y ascent)
   "Put OBJECT on the screen as a CLIM presentation, left edge at X, baseline at
