@@ -19,8 +19,7 @@
                   (search "path" (format nil "~s" (field tool "parameters"))))
              (and tool (field tool "parameters"))))))
 
-(report-audit :label "harness editor-present")
-(unless (eq :ok (report-audit :label "harness editor-present"))
-  (uiop:quit 1))
+(let ((result (report-audit :label "harness editor-present")))
+  (unless result (uiop:quit 1)))
 (format t "~&@@@ HARNESS-PRESENT-OK~%")
 (finish-output)

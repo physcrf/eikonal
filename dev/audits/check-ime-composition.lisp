@@ -39,8 +39,7 @@
          (ink-count array 45 20 (+ 20 80)))
   (check "text-width 可量" (plusp text-width) text-width)))
 
-(report-audit :label "IME preedit 绘制")
-(unless (eq :ok (report-audit :label "IME preedit 绘制"))
-  (uiop:quit 1))
+(let ((result (report-audit :label "IME preedit 绘制")))
+  (unless result (uiop:quit 1)))
 (format t "~&@@@ IME-COMPOSITION-OK~%")
 (finish-output)

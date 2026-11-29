@@ -70,8 +70,7 @@
          (typep buffer 'eikonal.base:buffer)
          (type-of buffer)))
 
-(report-audit :label "页面桥")
-(unless (eq :ok (report-audit :label "页面桥"))
-  (uiop:quit 1))
+(let ((result (report-audit :label "页面桥")))
+  (unless result (uiop:quit 1)))
 (format t "~&@@@ PAGE-BRIDGE-OK~%")
 (finish-output)

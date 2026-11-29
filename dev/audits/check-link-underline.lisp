@@ -27,8 +27,7 @@
         (eikonal.theme:face-ink :link :foreground nil))
        nil)
 
-(report-audit :label "链接下划线")
-(unless (eq :ok (report-audit :label "链接下划线"))
-  (uiop:quit 1))
+(let ((result (report-audit :label "链接下划线")))
+  (unless result (uiop:quit 1)))
 (format t "~&@@@ LINK-UNDERLINE-OK~%")
 (finish-output)

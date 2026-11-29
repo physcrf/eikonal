@@ -53,8 +53,7 @@
        (eikonal.editor.base:open-link "https://example.invalid/x")
        "https")
 
-(report-audit :label "块呈现")
-(unless (eq :ok (report-audit :label "块呈现"))
-  (uiop:quit 1))
+(let ((result (report-audit :label "块呈现")))
+  (unless result (uiop:quit 1)))
 (format t "~&@@@ PRESENT-BLOCK-OK~%")
 (finish-output)

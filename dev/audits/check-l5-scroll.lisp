@@ -78,8 +78,7 @@
     (check "同一版面画到第二个窗格结果一致" (equal top other-pane)
            (list :top top :other other-pane))))
 
-(report-audit :label "L5 滚动/多窗格")
-(unless (eq :ok (report-audit :label "L5 滚动/多窗格"))
-  (uiop:quit 1))
+(let ((result (report-audit :label "L5 滚动/多窗格")))
+  (unless result (uiop:quit 1)))
 (format t "~&@@@ L5-SCROLL-OK~%")
 (finish-output)

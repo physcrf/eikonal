@@ -119,8 +119,7 @@
            (list (eikonal.document:document-position-path position)
                  (eikonal.document:document-position-offset position)))))
 
-(report-audit :label "块内 run 属性")
-(unless (eq :ok (report-audit :label "块内 run 属性"))
-  (uiop:quit 1))
+(let ((result (report-audit :label "块内 run 属性")))
+  (unless result (uiop:quit 1)))
 (format t "~&@@@ BLOCK-RUN-ATTRS-OK~%")
 (finish-output)

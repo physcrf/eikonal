@@ -70,8 +70,7 @@
               (<= (fourth piece-bounds) (+ baseline (getf piece :depth) 3)))
          (list :bounds piece-bounds :baseline baseline)))
 
-(report-audit :label "L5 裁剪绘制")
-(unless (eq :ok (report-audit :label "L5 裁剪绘制"))
-  (uiop:quit 1))
+(let ((result (report-audit :label "L5 裁剪绘制")))
+  (unless result (uiop:quit 1)))
 (format t "~&@@@ L5-RASTER-OK~%")
 (finish-output)

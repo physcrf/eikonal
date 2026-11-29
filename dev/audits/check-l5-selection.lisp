@@ -91,8 +91,7 @@
               (<= (third second-bounds) (+ (second second-window) 2)))
          (list :bounds second-bounds :window second-window)))
 
-(report-audit :label "L5 跨片选区")
-(unless (eq :ok (report-audit :label "L5 跨片选区"))
-  (uiop:quit 1))
+(let ((result (report-audit :label "L5 跨片选区")))
+  (unless result (uiop:quit 1)))
 (format t "~&@@@ L5-SELECTION-OK~%")
 (finish-output)
