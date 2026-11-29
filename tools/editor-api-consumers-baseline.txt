@@ -1,5 +1,5 @@
 ;; 由 tools/editor-api-consumers.py --write 生成；dead 只减不增。
-;; exports 351 used 257 dead 94
+;; exports 346 used 257 dead 89
 *link-opened-hook*
 +document-file-type+
 api-stability
@@ -19,7 +19,6 @@ define-minor-mode
 define-page-operator
 deftheme
 disable-theme
-document-surface-table
 enable-theme
 eval-batch
 eval-in-child
@@ -58,9 +57,6 @@ make-eval-request
 mode-defun-bounds
 mode-evaluate
 mode-symbol-at-point
-page
-page-operator-p
-page-y1
 placeholder-provider
 platform-buffer-state
 platform-call-command
@@ -88,7 +84,6 @@ platform-render-page
 platform-runtime-available-p
 platform-selection
 platform-where-is
-refresh-document-panes
 theme-enabled-p
 theme-face-background-ink
 tree-document-format

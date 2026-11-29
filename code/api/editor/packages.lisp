@@ -221,7 +221,6 @@
                 #:insert-document-object
                 #:insert-characters
                 #:refresh-current-pane
-                #:refresh-document-panes
                 ;; 当前 document session / view state（v5）：包的命令与绘制共用，
                 ;; 不再用全局“当前公式/当前链接”。
                 #:current-document-session
@@ -331,8 +330,8 @@
  #:make-hbox
                 #:rule
                 #:layout #:layout-lines
-                #:paginate #:page #:page-start-line #:page-end-line
-                #:page-y0 #:page-y1)
+                #:paginate #:page-start-line #:page-end-line
+                #:page-y0)
   ;; v13：模式 / 钩子原语（EC1 之后包仍在用单冒号引用的那批，逐个补进契约面）。
   (:import-from #:eikonal.base
                 #:find-mode
@@ -355,7 +354,6 @@
                 #:open-document-session
                 #:document-surface-pane
                 #:document-surface-session
-                #:document-surface-table
                 #:make-clim-metrics
                 #:paint-typeset-layout
                 #:typeset-object-box
@@ -375,7 +373,7 @@
   ;; EF1：页面操作符登记是给扩展包的稳定面；页头/解释器本身不导出。
   (:import-from #:eikonal.page
                 #:define-page-operator
-                #:page-operator-p)
+)
   (:import-from #:eikonal.editor.base
                 #:eval-form
                 #:eval-string
@@ -567,11 +565,9 @@
    #:layout
    #:layout-lines
    #:paginate
-   #:page
    #:page-start-line
    #:page-end-line
    #:page-y0
-   #:page-y1
    #:inline-object-click
    #:inline-object-copy-object
    #:inline-object-position-at
@@ -594,7 +590,6 @@
    #:insert-document-object
    #:insert-characters
    #:refresh-current-pane
-   #:refresh-document-panes
    #:current-document-session
    #:current-view-state
    #:point
@@ -713,7 +708,6 @@
    #:set-buffer-mode
    #:document-surface-pane
    #:document-surface-session
-   #:document-surface-table
    #:make-clim-metrics
    #:paint-typeset-layout
    #:typeset-object-box
@@ -727,7 +721,6 @@
    #:api-symbols
    #:eval-form
    #:define-page-operator
-   #:page-operator-p
    #:placeholder-provider
    #:eval-string
    #:eval-batch
