@@ -84,6 +84,7 @@
 
 (defun completion-session-select (frame session index)
   "把会话的选中项换成 INDEX，并把那段文本换成它。"
+  (declare (ignore frame))
   (let* ((buffer (base:completion-session-buffer session))
          (point (and (eq buffer (eikonal.esclados.frame:current-buffer)) (edit:point buffer)))
          (items (base:completion-session-items session))
@@ -196,6 +197,7 @@
 (defun completion-session-start (frame buffer point spec prefix)
   "开一轮新会话。同步源：唯一候选直接插入、多个补公共前缀；异步源：先挂 pending 会话，
 结果回来再填候选。"
+  (declare (ignore point))
   (if (base:completion-spec-async spec)
       (let ((session (base:make-completion-session
                       :buffer buffer

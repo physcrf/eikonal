@@ -249,8 +249,7 @@
 (defun delete-indentation-document (buffer)
   "Join the current line to the previous one, collapsing the join whitespace."
   (let* ((point (edit:point buffer))
-         (line-number (edit:cursor-line-number point))
-         (column (edit:cursor-column point)))
+         (line-number (edit:cursor-line-number point)))
     (if (zerop line-number)
         ;; First line: only leading whitespace can go.
         (let* ((length (edit:buffer-line-width buffer 0))

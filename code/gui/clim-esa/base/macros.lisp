@@ -86,10 +86,15 @@ lambda list 错。"
 (defmacro define-buffer-command ((function-name command-table &key (name t))
                                  (&rest extra-parameters)
                                  &body body)
-  `(eikonal.editor.base:define-command (,function-name :command-table ,command-table
-                                        :name          ,name)
-       ,(%insert-buffer-parameter extra-parameters function-name)
-     ,@body))
+  ;; 命令体不一定用 BUFFER；声明 IGNORABLE，既允许使用也不为未用报 style warning。
+  (let* ((doc (and (stringp (first body)) (first body)))
+         (forms (if doc (rest body) body))
+         (body (if doc (cons doc forms) forms)))
+    `(eikonal.editor.base:define-command (,function-name :command-table ,command-table
+                                          :name          ,name)
+         ,(%insert-buffer-parameter extra-parameters function-name)
+       (declare (ignorable buffer))
+       ,@body)))
 
 (defmacro define-command-specialization ((command-table name base-command
                                           &optional keystroke)
