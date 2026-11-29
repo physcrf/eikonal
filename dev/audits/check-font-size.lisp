@@ -43,6 +43,18 @@
                                      :start2 (1+ marker))))))))
   (delete-file path))
 
+;; config.lisp 路径：load-init-file 真的调用 set-initial-font-size。
+(let ((path (merge-pathnames "font-size-audit-init.lisp"
+                             (uiop:temporary-directory))))
+  (with-open-file (out path :direction :output
+                            :if-exists :supersede
+                            :if-does-not-exist :create)
+    (write-line "(eikonal.editor.base:set-initial-font-size 21)" out))
+  (eikonal.editor.base:load-init-file :pathname path)
+  (check "config 里的 set-initial-font-size"
+         (eql 21 eikonal.editor.base::*font-size*))
+  (delete-file path))
+
 (let ((result (report-audit :label "字号命令")))
   (unless result (uiop:quit 1)))
 (format t "~&@@@ FONT-SIZE-OK~%")
