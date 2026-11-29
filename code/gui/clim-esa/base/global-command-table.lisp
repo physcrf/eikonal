@@ -82,8 +82,12 @@
     ()
   "把当前正文字号写进初始化文件，下次启动继续用。"
   (let ((pathname (or (find-init-file) (init-file-pathname))))
-    (save-font-size-to-file pathname *font-size*)
-    (display-message "已保存字号 ~d 到 ~a" *font-size* pathname)))
+    (handler-case
+        (progn
+          (save-font-size-to-file pathname *font-size*)
+          (display-message "已保存字号 ~d 到 ~a" *font-size* pathname))
+      (error (condition)
+        (display-message "保存字号失败：~a" condition)))))
 
 (bind-key 'global-table '(#\+ :control) 'set-font-size :larger)
 (bind-key 'global-table '(#\- :control) 'set-font-size :smaller)
