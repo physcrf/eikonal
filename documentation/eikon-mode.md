@@ -26,7 +26,7 @@ mode / capabilities / view。
 (eikonal.base:document
   "text"
   :line
-  (eikonal.math:make-math-formula ...)
+  (eikonal.math:math-formula ...)
   (eikonal.image:make-image ...)
   (eikonal.hyperlink:make-hyperlink ...)
   (eikonal.eikon:make-embedded-document :path "chapter.eikon")
@@ -41,7 +41,7 @@ mode / capabilities / view。
 ;;; eikonal-version: 1
 ;;; eikonal-requires: eikonal.math
 ;;; eikonal-use: eikonal.math eikonal.base
-(document (make-math-formula (seq (var "a") #\= (var "b"))))
+(document (math-formula (seq (var "a") #\= (var "b"))))
 ```
 
 - 算符是**字符原子**：eikonal 不维护 TeXmacs 式可计算的公式语义，公式就是
@@ -67,7 +67,8 @@ mode / capabilities / view。
 > **2026-11-25 MC1**：公式已从 quoted list 改成构造器 + `math-*` 语义节点
 > （MC1a/MC1b），页面 import 已落地（MC1d）；`big` 是算符原子、上下限走
 > `sub`/`sup`，积分体是 `seq` 里的兄弟。**旧 quoted-list 页面不再隐式解析**：
-> `make-math-formula` 只收节点，旧 quoted-list 页面直接得到占位（页面只读）；
+> `math-formula`（`make-math-formula` 的短别名，页面写回用的就是它）只收节点，
+> 旧 quoted-list 页面直接得到占位（页面只读）；
 > 不保留迁移入口/兼容层（.eikon 格式没有历史债务）。见
 > [archive/2026-11-MC1-math-constructors.md](archive/2026-11-MC1-math-constructors.md)。
 

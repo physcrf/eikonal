@@ -240,7 +240,8 @@ make workspace                          # 另跑 harness 全量伞（跨仓集�
   Q1-C2 已把派生缓冲区的原生写收成 `code/base/derived-buffer.lisp` 的显式 API。
 - 公式的真相已经是 `formula-tree`/`math-*` 语义节点：构造器负责校验，排版按类
   分派到 `typeset-node`，`big` 是算符原子（无 body，上下限走 `sub`/`sup`）；
-  `form-spec`/`math-noads` head 分派已从主路径删除。`make-math-formula` 只收
+  `form-spec`/`math-noads` head 分派已从主路径删除。`math-formula`（`make-math-formula`
+  的短别名，页面写回用它）只收
   节点；旧 `.eikon` 的 quoted list 不再支持，也没有迁移入口（格式没有历史债务）。页面可以用 `;;; eikonal-use:` 做受控 import 省略前缀（冲突报
   `page-import-conflict`）。公式里的算符就是字符原子
   （`(seq (var "a") #\= (var "b"))`）：`=`/`+` 只带 TeX spacing class，

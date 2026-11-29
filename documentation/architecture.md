@@ -290,7 +290,7 @@ kind 由对应包在加载时登记。
 (document
   "第一行"
   :line
-  (make-math-formula (seq 'x #\= 1)))
+  (math-formula (seq 'x #\= 1)))
 ```
 
 元素是字符串、`:line`、块与对象；对象写成自己的构造函数名加参数，由 CL 标准的
@@ -305,7 +305,7 @@ kind 由对应包在加载时登记。
 > 算符只是字符原子（这里 `#\=`），没有 relation/infix 分组：
 >
 > ```lisp
-> (eikonal.math:make-math-formula
+> (eikonal.math:math-formula
 >  (eikonal.math:seq (eikonal.math:var "x") #\= 1))
 > ```
 >
