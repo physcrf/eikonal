@@ -43,6 +43,14 @@ sbcl --non-interactive --load dev/audits/check-document-model.lisp
 SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load dev/audits/check-clim-capabilities.lisp
 ```
 
+- `check-noted-errors`（2026-11-29）：`WITH-NOTED-ERRORS` 的去重表现在带次数；
+  验 `CLEAR-NOTED-ERRORS`、`NOTED-ERROR-SUMMARY`、`NOTED-ERROR-COUNT` 与
+  `:once` / `:all` / `:quiet` 三种策略。13 项。跑法：
+
+```sh
+sbcl --non-interactive --load dev/audits/check-noted-errors.lisp
+```
+
 - `check-hyperlink`（HX1）：`eikonal.hyperlink` 的对象/序列化/节点/度量/绘制、
   document 查询与 follow 目标、每窗状态、open/nav、Markdown resolver，以及
   “旧 eikonal.link 页面落占位、新页面往返”的硬切检查（53 项）。跑法：
