@@ -405,6 +405,7 @@ make package-boundary-update   # 确认下降后重写基线
 make boundaries                    # 三条静态棘轮一次跑：::/私有 import、包导出面、editor.api 消费者
 make editor-api-consumers          # 没有消费者的 editor.api 导出只减不增
 make editor-api-consumers-update   # 确认删除后重写基线
+make editor-api-consumers-report   # 按 eval/platform/theme/mode/core 分组打印 dead
 ```
 
 当前 `editor.api`：343 个导出，257 个有消费者，**86 个 dead**。它只做静态

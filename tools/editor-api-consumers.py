@@ -126,9 +126,41 @@ def write_baseline(dead, used_count, total):
     BASELINE.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
+GROUPS = (
+    (":eval", ("eval-", "make-eval-request")),
+    (":platform", ("platform-", "find-platform-provider")),
+    (":theme", ("theme-", "custom-", "face-", "deftheme",
+                "enable-theme", "disable-theme", "find-theme", "load-theme")),
+    (":mode", ("define-", "mode-")),
+    (":core", ("buffer-", "document-", "file-format-", "tree-document-",
+               "load-document", "placeholder-")),
+    (":command", ("bind-user-key", "user-command-p", "*link-opened-hook*")),
+    (":image", ("image-",)),
+)
+
+
+def group_of(name):
+    for group, prefixes in GROUPS:
+        if any(name.startswith(prefix) for prefix in prefixes):
+            return group
+    return ":other"
+
+
+def report_dead(dead):
+    buckets = {}
+    for name in dead:
+        buckets.setdefault(group_of(name), []).append(name)
+    print(f"@@@ editor.api dead exports: {len(dead)}")
+    for group in sorted(buckets):
+        names = sorted(buckets[group])
+        print(f"  {group:10} {len(names):2}  {' '.join(names)}")
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--write", action="store_true")
+    parser.add_argument("--report", action="store_true",
+                        help="只按前缀分组打印 dead exports，不检查基线")
     args = parser.parse_args()
 
     all_exports = exports()
@@ -147,6 +179,9 @@ def main():
     used, dead, imported, qualified = consumers(all_exports)
     baseline = read_baseline()
 
+    if args.report:
+        report_dead(dead)
+        return 0
     if args.write:
         write_baseline(dead, len(used), len(all_exports))
         print(f"@@@ editor-api-consumers: wrote {BASELINE.relative_to(ROOT)} "

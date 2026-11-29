@@ -14,6 +14,7 @@ API：没有 tier 表，只靠“有没有消费者”和 `tools/editor-api-cons
 ```sh
 make editor-api-consumers          # dead export 只减不增
 make editor-api-consumers-update   # 确认删除后下调基线
+make editor-api-consumers-report   # 按 eval/platform/theme/mode/core 分组
 make package-boundary              # exports / :use / nicknames / imports
 ```
 

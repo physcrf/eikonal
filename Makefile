@@ -8,7 +8,7 @@
 
 SHELL := /bin/bash
 
-.PHONY: check check-quick docs audit audit-weekly audit-only gate-status test test-fast test-full workspace packages packages-fresh typesetting-test style size swallowing collisions invariants hooks clean archive release-check release-facts warnings warnings-update package-boundary package-boundary-update editor-api-consumers editor-api-consumers-update boundaries
+.PHONY: check check-quick docs audit audit-weekly audit-only gate-status test test-fast test-full workspace packages packages-fresh typesetting-test style size swallowing collisions invariants hooks clean archive release-check release-facts warnings warnings-update package-boundary package-boundary-update editor-api-consumers editor-api-consumers-update editor-api-consumers-report boundaries
 
 # editor.api 的消费者棘轮：没有 :import-from / alias / 限定引用的 export 只减不增。
 editor-api-consumers:
@@ -16,6 +16,10 @@ editor-api-consumers:
 
 editor-api-consumers-update:
 	python3 tools/editor-api-consumers.py --write
+
+# 只打印 dead export 的前缀分组，不检查基线。
+editor-api-consumers-report:
+	python3 tools/editor-api-consumers.py --report
 
 # 包边界棘轮（手动；秒级）：每个包的 exports / :use / local nicknames 只降不升。
 package-boundary:
