@@ -8,17 +8,17 @@
 ;;; 窗格高度按编辑区高度的 32% 取，夹在 180–300@26px 之间；窄窗口下改为单列。
 (cl:in-package #:eikonal.editor.base)
 
-(defparameter +dired-info-min-height+ (max 110 (round (* 170 *ui-scale*)))
+(defparameter +dired-info-min-height+ (max 120 (round (* 180 *ui-scale*)))
   "摘要面板最矮多高（0.7 档 126）：至少放得下四行。")
 
-(defparameter +dired-info-max-height+ (max 180 (round (* 260 *ui-scale*)))
+(defparameter +dired-info-max-height+ (max 300 (round (* 460 *ui-scale*)))
   "摘要面板最高多高（0.7 档 210）：再高就把列表挤没了。")
 
 (defun dired-info-height-for (column-height)
   "编辑区总高 COLUMN-HEIGHT 时摘要面板占多高（32%，夹在最小/最大之间）。"
   (max +dired-info-min-height+
        (min +dired-info-max-height+
-            (round (* (max 0 column-height) 0.30)))))
+            (round (* (max 0 column-height) 0.40)))))
 
 (defun dired-format-size (bytes)
   "字节数 → 人类可读的 B/KB/MB/GB；NIL 给 \"-\"。"
@@ -70,6 +70,53 @@
         (eikonal.clim:redisplay-frame-pane frame pane :force-p t)))))
 
 ;;; ---------------------------------------------------------------------------
+;;; 选中目录的内容预览（只列名字，不 stat 每个孩子）
+;;; ---------------------------------------------------------------------------
+
+(defparameter +dired-preview-limit+ 400
+  "内容预览最多先收多少个名字；更多的只报数量。")
+
+(defvar *dired-preview-cache* (make-hash-table :test #'equal)
+  "目录 -> (名字向量 目录 mtime 总数)。mtime 变了就重列。")
+
+(defun dired-preview-contents (directory)
+  "DIRECTORY 里的名字，返回 (values 名字向量 总数)。
+
+只列名字（目录补 `/`），不逐个 lstat：这是光标停在条目上时的预览，不能因为目录大
+就卡住。按「目录优先、再名字」排序；结果按目录 mtime 缓存。"
+  (let* ((root (uiop:ensure-directory-pathname directory))
+         (stamp (ignore-errors (file-write-date root)))
+         (cached (gethash root *dired-preview-cache*)))
+    (if (and cached (eql stamp (second cached)))
+        (values (first cached) (third cached))
+        (let ((items '()))
+          (dolist (path (ignore-errors (uiop:subdirectories root)))
+            (let ((name (dired-name-of-directory path)))
+              (unless (member name '("." "..") :test #'string=)
+                (push (cons name t) items))))
+          (dolist (path (ignore-errors (uiop:directory-files root)))
+            (let ((name (file-namestring path)))
+              (unless (member name '("." "..") :test #'string=)
+                (push (cons name nil) items))))
+          (setf items
+                (stable-sort items
+                             (lambda (left right)
+                               (if (eq (cdr left) (cdr right))
+                                   (string-lessp (car left) (car right))
+                                   (cdr left)))))
+          (let* ((count (length items))
+                 (names (coerce (mapcar (lambda (item)
+                                          (if (cdr item)
+                                              (concatenate 'string (car item) "/")
+                                              (car item)))
+                                        (subseq items 0
+                                                (min count +dired-preview-limit+)))
+                                'vector)))
+            (setf (gethash root *dired-preview-cache*)
+                  (list names stamp count))
+            (values names count))))))
+
+;;; ---------------------------------------------------------------------------
 ;;; 画
 ;;; ---------------------------------------------------------------------------
 
@@ -88,8 +135,29 @@
   "像 DRAW-INFO-ROW 但用正文墨色（不截掉左侧的类型前缀）。"
   (dired-info-draw-row pane text x y ink max-width))
 
+(defun dired-info-draw-contents (pane x y width height names count row-height
+                                         ink-main ink-muted ink-faint)
+  "在 (X, Y) 起、WIDTH×HEIGHT 的区域里按列铺开 NAMES（像 ls 的多列）。"
+  (declare (ignore count))
+  (when (and names (plusp (length names)) (plusp width) (plusp height))
+    (let* ((columns (max 1 (min 5 (if (>= width 640) 4 2))))
+           (cell-width (floor width columns))
+           (rows (max 0 (floor height (+ row-height 2))))
+           (shown (min (length names) (* columns rows))))
+      (loop for index below shown
+            for name = (aref names index)
+            for column = (mod index columns)
+            for row = (floor index columns)
+            for dir-p = (char= (char name (1- (length name))) #\/)
+            do (draw-status-bar-text
+                pane (chat-fit-text pane name (- cell-width 8))
+                (+ x (* column cell-width))
+                (+ y (* row (+ row-height 2)) (floor row-height 2))
+                (if dir-p ink-main ink-muted)))
+      )))
+
 (defun display-dired-info (frame pane)
-  "摘要面板：左列目录统计，右列选中条目；窄窗口下改成上下两段。"
+  "摘要面板：上一段是目录/选中条目，下一段是选中目录的内容预览。"
   (let* ((session (dired-frame-session frame))
          (document (and session (base:session-document session)))
          (dired (and document (dired-of-document document))))
@@ -100,7 +168,7 @@
                           800))
                (height (or (with-noted-errors ()
                              (round (eikonal.clim:bounding-rectangle-height pane)))
-                           200))
+                           220))
                (pad (max 10 (round (* 16 *ui-scale*))))
                (gap (max 16 (round (* 28 *ui-scale*))))
                (ink-main (status-bar-ink :mode-line eikonal.clim:+gray20+))
@@ -117,12 +185,15 @@
                                (- width (* 2 pad))))
                (row-height (max 18 (round (* 26 *ui-scale*))))
                (y (+ pad (floor row-height 2)))
+               (contents-y (if two-column
+                               (+ y (* 5 row-height))
+                               (+ y (* 10 row-height))))
                (entry (dired-info-selected-entry frame))
                (directory (dired-document-directory dired)))
           (multiple-value-bind (dirs files bytes hidden)
               (dired-info-summary dired)
-            ;; 顶边一条细线，把摘要和上面的列表分开。
             (eikonal.clim:draw-line* pane 0 0 width 0 :ink ink-faint)
+            ;; 左上：目录与统计。
             (dired-info-draw-heading pane "目录" pad y ink-faint)
             (dired-info-draw-row pane (display-directory-name directory)
                                  pad (+ y row-height) ink-main left-room)
@@ -140,7 +211,7 @@
                               "显示隐藏文件"
                               "隐藏隐藏文件"))
              pad (+ y (* 3 row-height)) ink-faint left-room)
-            ;; 右列（或窄窗口的下一段）
+            ;; 右上：选中条目（权限只在这里出现，列表里是纯名字）。
             (let ((x (if two-column right-x pad))
                   (room (if two-column right-room left-room))
                   (base (if two-column y (+ y (* 5 row-height)))))
@@ -186,16 +257,39 @@
                      (dired-info-draw-row
                       pane (format nil "→ ~a" (dired-entry-target entry))
                       x (+ base (* 4 row-height)) accent room)))))
-              ;; 底部提示
-              (dired-info-draw-row
-               pane (format nil "RET 打开 · q 关闭~@[ · ~d 项已标记~]"
-                            (let ((marks (dired-document-marks dired)))
-                              (and (hash-table-p marks)
-                                   (plusp (hash-table-count marks))
-                                   (hash-table-count marks))))
-               pad (- height pad (floor row-height 2)) ink-faint
-               (- width (* 2 pad))))
-            (finish-output pane))))))
+            ;; 下半：目录内容预览（文件没有）。
+            (let* ((hint-y (- height pad (floor row-height 2)))
+                   (grid-y (+ contents-y row-height))
+                   (grid-height (max 0 (- hint-y grid-y))))
+              (cond
+                ((null entry)
+                 (dired-info-draw-heading pane "内容" pad contents-y ink-faint))
+                ((not (eq (dired-entry-kind entry) :dir))
+                 (dired-info-draw-heading pane "内容" pad contents-y ink-faint)
+                 (dired-info-draw-row pane "（文件没有内容预览）" pad grid-y
+                                      ink-faint (- width (* 2 pad))))
+                (t
+                 (multiple-value-bind (names count)
+                     (dired-preview-contents (dired-entry-path entry))
+                   (dired-info-draw-heading
+                    pane (format nil "内容 · ~d 项" count)
+                    pad contents-y ink-faint)
+                   (if (zerop count)
+                       (dired-info-draw-row pane "（空目录）" pad grid-y
+                                            ink-faint (- width (* 2 pad)))
+                       (dired-info-draw-contents
+                        pane pad grid-y (- width (* 2 pad)) grid-height
+                        names count row-height ink-main ink-muted ink-faint))))))
+            ;; 底部提示
+            (dired-info-draw-row
+             pane (format nil "RET 打开 · q 关闭~@[ · ~d 项已标记~]"
+                          (let ((marks (dired-document-marks dired)))
+                            (and (hash-table-p marks)
+                                 (plusp (hash-table-count marks))
+                                 (hash-table-count marks))))
+             pad (- height pad (floor row-height 2)) ink-faint
+             (- width (* 2 pad))))
+          (finish-output pane))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 挂上 / 摘掉

@@ -139,10 +139,17 @@
                 name target))))
 
 (defstruct dired-document
-  "一个目录的只读 document + 条目表：节点下标 -> 条目。MARKS 按名字记标记字符。"
+  "一个目录的只读 document + 条目表：节点下标 -> 条目。MARKS 按名字记标记字符。
+
+ENTRY-NODES 是「第 i 个条目占哪个节点」的向量，NODE-ENTRIES 是反过来的
+「节点 -> 条目下标（或 NIL）」。紧凑模式一行放多个条目，不能再按「每两条一个条目」
+算下标，所以映射显式存一份。"
   directory
   entries
   document
+  entry-nodes
+  node-entries
+  (columns 1)
   (header-lines 3)
   (sort-key :name)
   (reverse nil)
@@ -153,35 +160,117 @@
 (defun dired-sort-label (sort-key reverse)
   (format nil "~a~:[~; (reverse)~]" (string-downcase (symbol-name sort-key)) reverse))
 
+(defun dired-display-width (string)
+  "近似显示宽度：CJK 算 2 列，其余 1 列。紧凑网格用它对齐。"
+  (loop for char across string
+        sum (if (>= (char-code char) #x2E80) 2 1)))
+
+(defun dired-compact-name (entry marks)
+  "紧凑单元格的（前缀, 名字）：标记字符 + 名字，目录补 `/`。"
+  (let ((mark (gethash (dired-entry-name entry) marks)))
+    (values (if mark (format nil "~c " mark) "")
+            (format nil "~a~a"
+                    (dired-entry-name entry)
+                    (if (eq (dired-entry-kind entry) :dir) "/" "")))))
+
+(defun dired-compact-cell-width (entries marks)
+  "紧凑网格一格的字符宽：最长「前缀 + 名字」+ 2，夹在 10–28 之间。
+
+上限 28 是为了不被一个超长文件名（例如 .deb）把整页压成两列；更长的名字在格子里
+截断成 `…`，完整名字在下半页的选中详情里。"
+  (let ((max 8))
+    (loop for entry across entries
+          do (multiple-value-bind (prefix name)
+                 (dired-compact-name entry marks)
+               (setf max (max max (+ (dired-display-width prefix)
+                                     (dired-display-width name))))))
+    (max 10 (min 28 (+ max 2)))))
+
+(defun dired-truncate-to-width (string width)
+  "把 STRING 截到显示宽 WIDTH 以内；截过就补一个 `…`（只补一个）。"
+  (let* ((truncated (> (dired-display-width string) width))
+         ;; 截断时预留一列给省略号；不预留的话递归补省略号会补出一长串。
+         (limit (if truncated (max 0 (1- width)) width))
+         (out (make-string-output-stream))
+         (used 0))
+    (loop for char across string
+          for char-width = (if (>= (char-code char) #x2E80) 2 1)
+          while (<= (+ used char-width) limit)
+          do (write-char char out)
+             (incf used char-width))
+    (let ((result (get-output-stream-string out)))
+      (if truncated
+          (concatenate 'string result "…")
+          result))))
+
 (defun dired-document-nodes (directory entries sort-key reverse
                              details-p show-hidden-p marks)
-  "标题两行 + 每条一行。节点布局：title, meta, line-break, (text, line-break)*."
-  (let ((nodes '()))
-    (flet ((text (string &rest attributes)
-             (push (doc:make-text-run string :attributes attributes)
-                   nodes))
-           (newline ()
-             (push (doc:make-line-break) nodes)))
-      (text (format nil "  ~a" (namestring directory)) :bold t)
-      (text (format nil "  排序：~a~a~a~a"
+  "造 DIRED 的节点，返回 (values NODES ENTRY-NODES NODE-ENTRIES)。
+
+DETAILS-P 为真时一行一个条目（权限/大小/时间都在行上，旧版式）；为假时是紧凑网格：
+一行放若干「名字 + 补白」的 text-run，节点仍是一个条目一个，映射显式记下来。
+标题固定两行：路径 + 统计/排序。"
+  (let* ((entry-count (length entries))
+         (cell (and (not details-p) (dired-compact-cell-width entries marks)))
+         (columns (if details-p
+                      1
+                      (max 1 (min 8 (floor 96 (max 1 cell))))))
+         (rows (ceiling entry-count (max 1 columns)))
+         (nodes '())
+         (node-entries '())
+         (entry-nodes (make-array entry-count :initial-element nil)))
+    (labels ((add (node &optional entry-index)
+               (when entry-index
+                 (setf (aref entry-nodes entry-index) (length node-entries)))
+               (push node nodes)
+               (push entry-index node-entries))
+             (cell-text (entry)
+               (multiple-value-bind (prefix name)
+                   (dired-compact-name entry marks)
+                 (let* ((label (concatenate 'string prefix name))
+                        (label (if (> (dired-display-width label) (1- cell))
+                                   (dired-truncate-to-width label (1- cell))
+                                   label))
+                        (pad (max 1 (- cell (dired-display-width label)))))
+                   (concatenate 'string label
+                                (make-string pad :initial-element #\Space))))))
+      (add (doc:make-text-run (format nil "  ~a" (namestring directory))
+                              :attributes '(:bold t)))
+      (add (doc:make-text-run
+            (format nil "  ~d 项 · 排序：~a~a~a~a"
+                    entry-count
                     (dired-sort-label sort-key reverse)
-                    (if details-p " · 详情" " · 简略")
+                    (if details-p " · 详情" " · 紧凑")
                     (if show-hidden-p "" " · 隐藏 dotfiles")
                     (if (plusp (hash-table-count marks))
                         (format nil " · ~d 个标记" (hash-table-count marks))
-                        "")))
-      (newline)
-      (loop for entry across entries
-            for index from 0
-            do (text (dired-entry-line entry :details-p details-p
-                                       :mark (gethash (dired-entry-name entry)
-                                                      marks)))
-               (unless (= index (1- (length entries)))
-                 (newline))))
-    (nreverse nodes)))
+                        ""))))
+      (add (doc:make-line-break))
+      (if details-p
+          (loop for entry across entries
+                for index from 0
+                do (add (doc:make-text-run
+                         (dired-entry-line entry :details-p t
+                                           :mark (gethash (dired-entry-name entry)
+                                                          marks)))
+                        index)
+                   (unless (= index (1- entry-count))
+                     (add (doc:make-line-break))))
+          (loop for row below rows
+                do (loop for column below columns
+                         for index = (+ (* row columns) column)
+                         while (< index entry-count)
+                         do (add (doc:make-text-run
+                                  (cell-text (aref entries index)))
+                                 index))
+                   (add (doc:make-line-break))))
+      (values (nreverse nodes)
+              entry-nodes
+              (coerce (nreverse node-entries) 'vector)
+              columns))))
 
 (defun dired-build-document (directory &key (dirs-first t) (sort-key :name)
-                                          reverse (details-p t)
+                                          reverse (details-p nil)
                                           (show-hidden-p t)
                                           (marks nil marks-p))
   "列 DIRECTORY 造一个 DIRED-DOCUMENT（document + 条目表 + 显示状态）。"
@@ -202,22 +291,24 @@
                    (push name stale)))
                marks)
       (dolist (name stale) (remhash name marks)))
-    (let ((document (doc:make-simple-document
-                     :nodes (dired-document-nodes root entries sort-key reverse
-                                                  details-p show-hidden-p marks))))
-      (make-dired-document :directory root :entries entries :document document
-                           :sort-key sort-key :reverse reverse
-                           :details-p details-p :show-hidden-p show-hidden-p
-                           :marks marks))))
+    (multiple-value-bind (nodes entry-nodes node-entries columns)
+        (dired-document-nodes root entries sort-key reverse
+                              details-p show-hidden-p marks)
+      (let ((document (doc:make-simple-document :nodes nodes)))
+        (make-dired-document :directory root :entries entries :document document
+                             :entry-nodes entry-nodes
+                             :node-entries node-entries
+                             :columns columns
+                             :sort-key sort-key :reverse reverse
+                             :details-p details-p :show-hidden-p show-hidden-p
+                             :marks marks)))))
 
 (defun dired-entry-at-node (dired node-index)
-  "节点下标 NODE-INDEX 对应的 DIRED-ENTRY；标题/空行给 NIL。"
-  (let* ((header (dired-document-header-lines dired))
-         (offset (- node-index header)))
-    (when (and (>= offset 0) (evenp offset))
-      (let ((index (/ offset 2)))
-        (when (< index (length (dired-document-entries dired)))
-          (aref (dired-document-entries dired) index))))))
+  "节点下标 NODE-INDEX 对应的 DIRED-ENTRY；标题/空行/补白给 NIL。"
+  (let* ((map (dired-document-node-entries dired))
+         (index (and map (< node-index (length map))
+                     (aref map node-index))))
+    (and index (aref (dired-document-entries dired) index))))
 
 (defun dired-delete-path (path)
   "删一个文件/符号链接；目录只删空的。回答 (values 成功 condition)。"
@@ -296,6 +387,8 @@
 
 (defun dired-entry-node-index (dired entry-name)
   "名字为 ENTRY-NAME 的条目的节点下标；没有给 NIL。"
-  (let ((index (position entry-name (dired-document-entries dired)
-                         :key #'dired-entry-name :test #'string=)))
-    (and index (+ (dired-document-header-lines dired) (* 2 index)))))
+  (let* ((index (position entry-name (dired-document-entries dired)
+                          :key #'dired-entry-name :test #'string=))
+         (nodes (dired-document-entry-nodes dired)))
+    (and index nodes (< index (length nodes))
+         (aref nodes index))))

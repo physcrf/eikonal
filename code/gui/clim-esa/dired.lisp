@@ -91,7 +91,7 @@
       (setf (base:view-state-selection state) nil)
       (%dired-refresh-frame-pane frame))))
 
-(defun open-dired (directory &key (sort-key :name) reverse (details-p t)
+(defun open-dired (directory &key (sort-key :name) reverse (details-p nil)
                               (show-hidden-p t) caret-on)
   "在独立 frame 里打开 DIRECTORY 的 dired 列表。"
   (let* ((root (uiop:ensure-directory-pathname directory))
@@ -111,7 +111,7 @@
         (dired-goto-name frame dired caret-on))
       frame)))
 
-(defun open-dired-page (directory &key (sort-key :name) reverse (details-p t)
+(defun open-dired-page (directory &key (sort-key :name) reverse (details-p nil)
                                    (show-hidden-p t) caret-on)
   "把 DIRECTORY 的 dired 打开成主 frame 的临时整页（关闭即销毁）。
 与独立 `OPEN-DIRED` 共用 DIRED-DOCUMENT/SESSION，只是装进主编辑区。"
@@ -211,19 +211,20 @@
     (when (and dired state)
       (let* ((entries (dired-document-entries dired))
              (count (length entries))
-             (header (dired-document-header-lines dired))
              (caret (base:view-state-caret state))
-             (index (doc:document-position-index caret))
-             (current (if (>= index header)
-                          (floor (- index header) 2)
-                          -1))
-             (next (if (minusp current)
-                       0
-                       (max 0 (min (1- count) (+ current delta))))))
-        (when (plusp count)
+             (node-index (doc:document-position-index caret))
+             (current-entry (dired-entry-at-node dired node-index))
+             (current (and current-entry
+                           (position current-entry entries :test #'eq)))
+             (next (if current
+                       (max 0 (min (1- count) (+ current delta)))
+                       0))
+             (entry-nodes (dired-document-entry-nodes dired))
+             (next-node (and entry-nodes (< next (length entry-nodes))
+                             (aref entry-nodes next))))
+        (when (and (plusp count) next-node)
           (base::%session-note-caret
-           session (doc:make-document-position
-                    (+ header (* 2 next)) 0))
+           session (doc:make-document-position next-node 0))
           (setf (base:view-state-selection state) nil)
           (%dired-refresh-frame-pane frame))))))
 
@@ -287,6 +288,37 @@
     ()
   (dired-move-to-entry eikonal.clim:*application-frame* -1))
 
+(defun dired-move-by-row (frame delta)
+  "紧凑网格里上下移一行：一次跨一整行（COLUMNS 个条目）。"
+  (let* ((dired (dired-current))
+         (columns (and dired (max 1 (dired-document-columns dired)))))
+    (when dired
+      (dired-move-to-entry frame (* delta columns)))))
+
+(define-internal-command (com-dired-next-row
+                          :name "Next dired row"
+                          :command-table dired-table)
+    ()
+  (dired-move-by-row eikonal.clim:*application-frame* 1))
+
+(define-internal-command (com-dired-previous-row
+                          :name "Previous dired row"
+                          :command-table dired-table)
+    ()
+  (dired-move-by-row eikonal.clim:*application-frame* -1))
+
+(define-internal-command (com-dired-forward-entry
+                          :name "Next dired entry (column)"
+                          :command-table dired-table)
+    ()
+  (dired-move-to-entry eikonal.clim:*application-frame* 1))
+
+(define-internal-command (com-dired-backward-entry
+                          :name "Previous dired entry (column)"
+                          :command-table dired-table)
+    ()
+  (dired-move-to-entry eikonal.clim:*application-frame* -1))
+
 (define-internal-command (com-dired-sort
                           :name "Rotate dired sort key"
                           :command-table dired-table)
@@ -334,8 +366,10 @@
 (bind-key 'dired-table '(#\q) 'com-dired-quit)
 (bind-key 'dired-table '(#\n) 'com-dired-next)
 (bind-key 'dired-table '(#\p) 'com-dired-previous)
-(bind-key 'dired-table '(:down) 'com-dired-next)
-(bind-key 'dired-table '(:up) 'com-dired-previous)
+(bind-key 'dired-table '(:down) 'com-dired-next-row)
+(bind-key 'dired-table '(:up) 'com-dired-previous-row)
+(bind-key 'dired-table '(:right) 'com-dired-forward-entry)
+(bind-key 'dired-table '(:left) 'com-dired-backward-entry)
 (bind-key 'dired-table '(#\s) 'com-dired-sort)
 (bind-key 'dired-table '(#\S) 'com-dired-reverse-sort)
 (bind-key 'dired-table '(#\() 'com-dired-toggle-details)
