@@ -401,6 +401,14 @@ make package-boundary-update   # 确认下降后重写基线
 `eikonal.editor.base` 277、`eikonal.base` 454。它只记录“边界有没有继续长”，
 不替 `make check` 判行为。
 
+```sh
+make editor-api-consumers          # 没有消费者的 editor.api 导出只减不增
+make editor-api-consumers-update   # 确认删除后重写基线
+```
+
+当前 `editor.api`：351 个导出，257 个有消费者，**94 个 dead**。它只做静态
+启发式（含测试），不解析运行时 `find-symbol`。
+
 ### 编译器 warning 棘轮（手动，几分钟）
 
 ```sh
