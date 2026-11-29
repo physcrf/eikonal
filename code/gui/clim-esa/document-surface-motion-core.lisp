@@ -6,19 +6,26 @@
 ;;; ---------------------------------------------------------------------------
 
 (defun %document-surface-move-left (document index offset)
-  "光标左移一步；跨节点时落到前一个 run 的末尾。"
+  "光标左移一步；跨节点时落到前一个 run 的末尾。
+
+行尾那个换行节点上的光标（点/版面给的落点）画在上一行行尾，和「文字节点末尾」是
+同一个视觉位置；从它左移必须走进那一行里，否则第一按不动（用户 2026-11-29 检查
+光标基本移动）。"
   (let* ((nodes (doc:document-nodes document))
-         (node (nth index nodes)))
+         (node (nth index nodes))
+         (previous (and (plusp index) (nth (1- index) nodes))))
     (cond
       ((and node (eq (doc:node-kind node) :text) (plusp offset))
        (values index (1- offset)))
+      ((and node (eq (doc:node-kind node) :line-break)
+            previous (eq (doc:node-kind previous) :text))
+       (values (1- index) (max 0 (1- (length (doc:node-text previous))))))
       ((plusp index)
-       (let ((previous (nth (1- index) nodes)))
-         (values (1- index)
-                 (if (and previous
-                          (eq (doc:node-kind previous) :text))
-                     (length (doc:node-text previous))
-                     0))))
+       (values (1- index)
+               (if (and previous
+                        (eq (doc:node-kind previous) :text))
+                   (length (doc:node-text previous))
+                   0)))
       (t (values index offset)))))
 
 (defun %document-surface-move-up (document index offset)
@@ -37,15 +44,26 @@
         (values index offset))))
 
 (defun %document-surface-move-right (document index offset)
-  "光标右移一步；跨节点时落到下一个节点的开头。"
+  "光标右移一步；跨节点时落到下一个节点的开头。
+
+文字节点末尾与它后面那个换行节点是同一个视觉位置：从行尾右移直接跨到**下一行
+开头**，不要先停在换行节点上（那样每个行尾都会多出一按不动，用户 2026-11-29
+检查光标基本移动）。"
   (let* ((nodes (doc:document-nodes document))
-         (node (nth index nodes)))
+         (node (nth index nodes))
+         (next (1+ index)))
     (cond
       ((and node (eq (doc:node-kind node) :text)
             (< offset (length (doc:node-text node))))
        (values index (1+ offset)))
-      ((< (1+ index) (length nodes))
-       (values (1+ index) 0))
+      ((and node (eq (doc:node-kind node) :text)
+            (< next (length nodes))
+            (eq (doc:node-kind (nth next nodes)) :line-break))
+       (if (< (1+ next) (length nodes))
+           (values (1+ next) 0)
+           (values (length nodes) 0)))
+      ((< next (length nodes))
+       (values next 0))
       ;; 文档最后一个节点之后也是合法位置（index = node-count）。公式是页面
       ;; 唯一节点时，末尾按右键退出结构编辑后光标要落到公式**后面**；旧代码
       ;; 只在还有下一个节点时前进，于是停在公式前/对象上（用户 2026-11-24）。
@@ -153,6 +171,15 @@ AFFINITY 是光标在软换行边界上的当前一侧；返回第三个值是�
                                        (t (min x line-right))))))
                         (multiple-value-bind (new-index new-offset)
                             (eikonal.typesetting:layout-position-at layout x target-y)
+                          ;; 空行（文本里的空段落、只有行高的空行）没有任何盒，
+                          ;; LAYOUT-POSITION-AT 对它给 NIL —— 但这一行**是**光标该停的
+                          ;; 位置：以前直接跳过它，从「def」按一下下就落到「ghi」，
+                          ;; 空行永远走不到（用户 2026-11-29 检查光标基本移动时报的）。
+                          ;; 退回按行自己的起点落位，下面「单调 + 落点必须在目标行」
+                          ;; 那两道校验照旧把关：块内装饰行会在 y 校验那一关被拒。
+                          (unless new-index
+                            (setf new-index (eikonal.typesetting:line-box-node-first line)
+                                  new-offset 0))
                           (when new-index
                             ;; **方向必须单调。** 空行/装饰行没有可落位的盒时，
                             ;; LAYOUT-POSITION-AT 可能返回 (0,0) 而不是 NIL；照单全收就会

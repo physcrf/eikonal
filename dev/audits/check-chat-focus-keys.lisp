@@ -123,6 +123,40 @@
                (eikonal.editor.base::chat-live-refresh-interval-for-focus
                 :chat nil 0.321)))
 
+;;; 光标基本移动：行尾不要多一按、空行要能走到（用户 2026-11-29）。
+;;;
+;;; 文字节点末尾与其后的换行节点是同一个**视觉**位置；以前左右各停在两种拼法上，
+;;; 每个行尾都有一按不动。空行（w=0 的行）LAYOUT-POSITION-AT 给 NIL，上下移动
+;;; 会整行跳过。这里只测纯位置函数与文档模型，版面那一半由探针/真窗验。
+(let* ((page (eikonal.base:document "ab" :line :line "cd"))
+       (document (eikonal.base:document-from-page page)))
+  (flet ((right (index offset)
+           (multiple-value-list
+            (eikonal.editor.base::%document-surface-move-right
+             document index offset)))
+         (left (index offset)
+           (multiple-value-list
+            (eikonal.editor.base::%document-surface-move-left
+             document index offset))))
+    (check "行尾右移直接到下一行开头，不停在换行节点"
+           (equal '(2 0) (right 0 2))
+           (format nil "~s" (right 0 2)))
+    (check "空行右移进入下一行"
+           (equal '(3 0) (right 2 0))
+           (format nil "~s" (right 2 0)))
+    (check "空行左移回到上一行行尾"
+           (equal '(1 0) (left 2 0))
+           (format nil "~s" (left 2 0)))
+    (check "换行节点上左移走进上一行（不要一按不动）"
+           (equal '(0 1) (left 1 0))
+           (format nil "~s" (left 1 0)))
+    (check "文档末尾右移停在末尾"
+           (equal '(4 0) (right 3 2))
+           (format nil "~s" (right 3 2)))
+    (check "文档开头左移不动"
+           (equal '(0 0) (left 0 0))
+           (format nil "~s" (left 0 0)))))
+
 (report-audit :label "聊天输入框 M-方向键与对话区跟底")
 (finish-output)
 (uiop:quit (if (zerop *failures*) 0 1))
