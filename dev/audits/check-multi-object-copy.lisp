@@ -109,8 +109,7 @@
                                 :inline-object))
                        (format nil "~s" (mapcar #'eikonal.document:node-kind nodes)))))))))))
 
-(report-audit :label "多对象混合复制")
-(unless (eq :ok (report-audit :label "多对象混合复制"))
+(unless (report-audit :label "多对象混合复制")
   (uiop:quit 1))
 (format t "~&@@@ MULTI-OBJECT-COPY-OK~%")
 (finish-output)
