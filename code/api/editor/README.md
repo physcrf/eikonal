@@ -18,6 +18,24 @@ make editor-api-consumers-report   # 按 eval/platform/theme/mode/core 分组
 make package-boundary              # exports / :use / nicknames / imports
 ```
 
+## dead 分组（2026-11-29，86 个）
+
+`make editor-api-consumers-report` 按前缀分组；当前口径：
+
+| 组 | 个数 | 结论 |
+| :--- | ---: | :--- |
+| `:eval` | 21 | 保留：eval 协议 / 结果字段是扩展面 |
+| `:platform` | 27 | 保留：平台工具面，供包/插件查询 |
+| `:theme` | 17 | 保留：主题、face、custom 是公开扩展面 |
+| `:mode` | 8 | 保留：`define-*` / `mode-*` |
+| `:core` | 7 | 逐个核对；`buffer-*` / `load-document` 等可能是真公开 |
+| `:command` | 3 | 保留：键绑定 / 命令查询钩子 |
+| `:image` | 2 | 保留：平台图像状态 |
+| `:other` | 1 | `+document-file-type+`，文件格式常量，保留 |
+
+所以“dead”不等于“该删”：这里的 dead 是**工作区内暂时没有消费者**，不是
+内部实现细节。只有分类成内部/重复的才收。
+
 收面的原则：
 
 - 能直接依赖家包的实现协议（typesetting 盒、page 模型）不在这里 re-export；
