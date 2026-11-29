@@ -268,6 +268,10 @@
                       :documentation
                       "用户拖分界线定下的聊天列宽（像素）；NIL = 用默认的 *CHAT-PANEL-WIDTH*。
 窗口缩放时只在显示上夹紧，不覆盖用户的选择（见 WINDOW-COLUMN-WIDTHS / SYNC-PANE-WIDTHS）。")
+   (breadcrumb :accessor frame-breadcrumb :initform nil
+               :documentation "编辑区顶部的路径面包屑条；宽度跟随编辑区（收起时 0）。")
+   (editor-column :accessor frame-editor-column :initform nil
+                  :documentation "编辑区那一列（面包屑在上、split rack 在下）；HORIZONTALLY 的一个孩子。")
    (panel-separator :accessor frame-panel-separator :initform nil
                     :documentation
                     "聊天面板与编辑区之间的竖分界线（可拖动的 6 px 抓取槽，中间 1 px 线；
@@ -343,6 +347,22 @@
                                          :height +ai-status-bar-height+)))
       (setf (frame-ai-status-bar eikonal.clim:*application-frame*) pane)
       pane))
+   (breadcrumb
+    (let* ((visible (frame-editor-visible-p eikonal.clim:*application-frame*))
+           (height (if visible +breadcrumb-height+ 0))
+           ;; 宽度/高度先给 0：面包屑在编辑区展开后由 SYNC-PANE-WIDTHS 设成
+           ;; editor-width / +BREADCRUMB-HEIGHT+。**不能给 +FILL+** —— 顶层横排的
+           ;; max-width 会一路传上去，开窗时顶层 sheet 的宽度变成 1e18
+           ;; （SET-MIRROR-GEOMETRY 直接报错）。
+           (pane (eikonal.clim:make-pane 'breadcrumb-pane
+                                         :width 0
+                                         :min-width 0
+                                         :max-width 0
+                                         :height height
+                                         :min-height height
+                                         :max-height height)))
+      (setf (frame-breadcrumb eikonal.clim:*application-frame*) pane)
+      pane))
    (window
     ;; T8d：主窗格**从创建起就是 document surface**（空 scratch 缓冲区、可编辑
     ;; session），不再有「text-pane + fundamental 视图」这一层。gutter 由 surface
@@ -394,6 +414,19 @@
                   :display-time nil)))
       (setf (frame-panel-separator eikonal.clim:*application-frame*) pane)
       pane))
+   (editor-column
+    ;; 面包屑与 split rack 摞成一列：这样布局引擎自己就会把 rack 放在面包屑下面，
+    ;; 不用 PLACE-WINDOWS 手工改 rack 的 Y（手动改的会被下一次 allocate 覆盖）。
+    ;;
+    ;; **不能引用 BREADCRUMB / WINDOW 这两个名字**：:PANES 的各条之间没有词法绑定
+    ;; （实测 UNBOUND-VARIABLE）。这里从 frame 槽里取（前面的条目已经设好）。
+    (let ((column (eikonal.clim:make-pane 'vrack-pane))
+          (crumb (frame-breadcrumb eikonal.clim:*application-frame*))
+          (rack (frame-split-rack eikonal.clim:*application-frame*)))
+      (eikonal.clim:sheet-adopt-child column crumb)
+      (eikonal.clim:sheet-adopt-child column rack)
+      (setf (frame-editor-column eikonal.clim:*application-frame*) column)
+      column))
    (chat-info
     (let* ((visible (frame-editor-visible-p eikonal.clim:*application-frame*))
            (width (if visible *chat-panel-width* *window-width*))
@@ -450,7 +483,7 @@
                    ai-status
                    chat))
                 separator
-                window)
+                editor-column)
               (eikonal.clim:horizontally ()
                 (make-info-slot chat-info :chat)
                 info-separator

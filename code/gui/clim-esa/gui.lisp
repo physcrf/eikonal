@@ -14,7 +14,7 @@
 ;; 而 `chat' 那一项要它搭面板 —— 先说一声，免得编译时当成没这个函数。
 (declaim (ftype (function (t) t) make-chat-rack))
 (declaim (ftype (function (t) t) chat-header-model-name))
-(declaim (ftype (function (t) t) editor-window window-buffer))
+(declaim (ftype (function (t) t) editor-window window-buffer frame-breadcrumb))
 ;; 窗口位置（WINDOW-POSITION.LISP）比这个文件后加载（ASDF 顺序：gui → … →
 ;; window-position），而 EIKONAL 要读/写它 —— 先说一声，免得编译时当成没这个函数。
 (declaim (ftype (function () t) read-window-position read-chat-column-width))
@@ -403,10 +403,124 @@
 底部会保留上一个缓冲区的名字，或者空白（2026-11-16 GUI 审查 §1.3）。"
   (when (typep frame 'eikonal)
     (dolist (pane (list (frame-chat-info frame)
-                        (frame-editor-info frame)))
+                        (frame-editor-info frame)
+                        (frame-breadcrumb frame)))
       (when (and pane (eikonal.clim:sheet-grafted-p pane))
         (with-noted-errors ()
           (eikonal.clim:redisplay-frame-pane frame pane :force-p t))))))
+
+;;; ---------------------------------------------------------------------------
+;;; 面包屑：编辑区顶部一条路径分段
+;;; ---------------------------------------------------------------------------
+
+(defparameter +breadcrumb-height+ (max 18 (round (* 34 *ui-scale*)))
+  "面包屑条的高度（0.7 档 24 px：14 px 的字上下各留 5 px）。")
+
+(defparameter +breadcrumb-separator+ "  ›  "
+  "分段之间的分隔符。")
+
+(defclass breadcrumb-pane (eikonal.clim:application-pane)
+  ()
+  (:default-initargs
+   :background eikonal.clim:+white+
+   :height +breadcrumb-height+
+   :max-height +breadcrumb-height+
+   :min-height +breadcrumb-height+
+   :display-function 'display-breadcrumb
+   :display-time t
+   :end-of-line-action :allow
+   :end-of-page-action :allow)
+  (:documentation
+   "编辑区顶部那条路径面包屑；宽度由 PLACE-WINDOWS 跟着编辑区摆，编辑区收起时宽 0。"))
+
+(defun breadcrumb-path-parts (path)
+  "把路径拆成面包屑分段：HOME 缩成 `~`，段太多时中间换成 `…`（保留最后 5 段）。"
+  (let* ((full (namestring (uiop:ensure-pathname path)))
+         (home (namestring (user-homedir-pathname)))
+         (display (if (and home
+                           (plusp (length home))
+                           (<= (length home) (length full))
+                           (string= home full :end2 (length home)))
+                      (concatenate 'string "~" (subseq full (1- (length home))))
+                      full))
+         (parts (remove "" (uiop:split-string display :separator '(#\/))
+                        :test #'string=)))
+    (cond
+      ((null parts) (list display))
+      ((> (length parts) 6) (append (list "…") (last parts 5)))
+      (t parts))))
+
+(defun breadcrumb-parts (frame)
+  "编辑区当前对象的面包屑分段；没有可显示的对象给 NIL。"
+  (when (typep frame 'eikonal)
+    (let* ((window (editor-window frame))
+           (session (and window (document-surface-session window)))
+           (document (and session (base:session-document session))))
+      (cond
+        ((null window) nil)
+        ((and document (not (typep document 'base:buffer)))
+         (let ((path (with-noted-errors () (base:document-pathname document))))
+           (if path (breadcrumb-path-parts path) (list "<tree document>"))))
+        (t
+         (let* ((buffer (window-buffer window))
+                (path (and buffer (with-noted-errors () (buffer-filepath buffer)))))
+           (cond
+             (path (breadcrumb-path-parts path))
+             (buffer (list (utils:name buffer)))
+             (t (list "<no buffer>")))))))))
+
+(defun display-breadcrumb (frame pane)
+  "画面包屑：图标 + 分段；最后一段（文件名）用正文墨色，其余灰色。
+
+放不下时先保留「第一段 + … + 最后两段」；再放不下就只画最后一段并截断。"
+  (let* ((parts (breadcrumb-parts frame))
+         (width (status-bar-visible-width pane))
+         (height (or (with-noted-errors ()
+                       (round (eikonal.clim:bounding-rectangle-height pane)))
+                     +breadcrumb-height+))
+         (y (floor height 2))
+         (pad +status-bar-side-pad+)
+         (icon +status-bar-icon-size+)
+         (ink-main (status-bar-ink :mode-line eikonal.clim:+gray20+))
+         (ink-muted (status-bar-ink :shadow eikonal.clim:+gray40+))
+         (ink-faint (status-bar-ink :mode-line-inactive eikonal.clim:+gray60+))
+         (sep-width (status-bar-text-width pane +breadcrumb-separator+)))
+    (if (or (null parts) (not (plusp width)))
+        (format pane "")
+        (let* ((budget (- width pad pad icon +status-bar-gap+))
+               (widths (mapcar (lambda (part) (status-bar-text-width pane part)) parts))
+               (total (loop for w in widths sum w into sum
+                            finally (return (+ sum (* sep-width (max 0 (1- (length parts)))))))))
+          ;; 太长：先「第一段 › … › 最后两段」，还长就只剩最后一段。
+          (when (> total budget)
+            (setf parts (if (> (length parts) 3)
+                            (append (list (first parts) "…")
+                                    (last parts 2))
+                            parts)
+                  widths (mapcar (lambda (part) (status-bar-text-width pane part)) parts)
+                  total (loop for w in widths sum w into sum
+                              finally (return (+ sum (* sep-width
+                                                         (max 0 (1- (length parts)))))))))
+          (draw-status-bar-document-icon pane pad (- y (floor icon 2)) icon ink-faint)
+          (let ((x (+ pad icon +status-bar-gap+))
+                (room (max 0 (- width pad))))
+            (loop for part in parts
+                  for first = t then nil
+                  for last = (eq part (car (last parts)))
+                  do (unless first
+                       (draw-status-bar-text
+                        pane +breadcrumb-separator+ x y ink-faint)
+                       (incf x sep-width))
+                     (let* ((max-width (max 0 (- room (- x pad))))
+                            (text (if (and last
+                                           (> (status-bar-text-width pane part)
+                                              max-width))
+                                      (chat-fit-text pane part max-width)
+                                      part)))
+                       (when text
+                         (draw-status-bar-text
+                          pane text x y (if last ink-main ink-muted))
+                         (incf x (status-bar-text-width pane text))))))))))
 
 (defparameter *minibuffer-pane-text-style*
   (eikonal.clim:make-text-style :fix :roman *font-size*))

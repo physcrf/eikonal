@@ -166,7 +166,9 @@ HORIZONTALLY 是按各孩子的 min/max 分宽的 —— 面板的宽写死成 `
              (chat-info-slot (frame-chat-info-slot frame))
              (editor-info (frame-editor-info frame))
              (editor-info-slot (frame-editor-info-slot frame))
-             (info-separator (frame-info-separator frame)))
+             (info-separator (frame-info-separator frame))
+             (breadcrumb (frame-breadcrumb frame))
+             (editor-column (frame-editor-column frame)))
         ;; 槽的宽度就是布局里聊天列占的地方；0 宽时它裁剪里面的聊天列。
         (when slot
           (eikonal.clim:change-space-requirements
@@ -196,7 +198,8 @@ HORIZONTALLY 是按各孩子的 min/max 分宽的 —— 面板的宽写死成 `
           (multiple-value-bind (frame-width frame-height)
               (frame-window-dimensions frame)
             (declare (ignore frame-width))
-            (let ((row-height (max 0 (- frame-height (* 2 *bottom-bar-height*)))))
+            (let ((row-height (max 0 (- frame-height (* 2 *bottom-bar-height*)
+                                        (if editor-visible +breadcrumb-height+ 0)))))
               (labels ((seed-surfaces (sheet width height)
                          (dolist (child (with-noted-errors ()
                                          (eikonal.clim:sheet-children sheet)))
@@ -249,6 +252,25 @@ HORIZONTALLY 是按各孩子的 min/max 分宽的 —— 面板的宽写死成 `
           (eikonal.clim:change-space-requirements
            editor-info-slot :width editor-width :min-width editor-width
            :max-width editor-width))
+        (when editor-column
+          (multiple-value-bind (frame-width frame-height)
+              (frame-window-dimensions frame)
+            (declare (ignore frame-width))
+            (let ((scroll-height
+                    (max 0 (- frame-height (* 2 *bottom-bar-height*)))))
+              (eikonal.clim:change-space-requirements
+               editor-column :width editor-width :min-width 0
+               :max-width (max 0 editor-width)
+               :height scroll-height :min-height 0
+               :max-height scroll-height))))
+        (when breadcrumb
+          ;; 编辑区收起/帮助整窗时宽高都 0：面包屑跟着消失，不占布局。
+          (let ((crumb-width (if editor-visible editor-width 0))
+                (crumb-height (if editor-visible +breadcrumb-height+ 0)))
+            (eikonal.clim:change-space-requirements
+             breadcrumb :width crumb-width :min-width 0
+             :max-width (max 0 crumb-width)
+             :height crumb-height :min-height 0 :max-height crumb-height)))
         (when separator
           (multiple-value-bind (frame-width frame-height)
               (frame-window-dimensions frame)
@@ -376,6 +398,16 @@ X 空出左边的聊天面板）。"
                     (eikonal.clim:make-rectangle* 0 0 0 scroll-height)
                     (eikonal.clim:sheet-transformation (frame-panel-separator frame))
                     (eikonal.clim:make-translation-transformation 0 0)))
+            (when (frame-breadcrumb frame)
+              (setf (eikonal.clim:sheet-region (frame-breadcrumb frame))
+                    (eikonal.clim:make-rectangle* 0 0 0 0)
+                    (eikonal.clim:sheet-transformation (frame-breadcrumb frame))
+                    (eikonal.clim:make-translation-transformation 0 0)))
+            (when (frame-editor-column frame)
+              (setf (eikonal.clim:sheet-region (frame-editor-column frame))
+                    (eikonal.clim:make-rectangle* 0 0 window-width scroll-height)
+                    (eikonal.clim:sheet-transformation (frame-editor-column frame))
+                    (eikonal.clim:make-translation-transformation 0 0)))
             (setf (eikonal.clim:sheet-transformation rack)
                   (eikonal.clim:make-translation-transformation 0 0))
             (place rack window-width scroll-height)
@@ -401,7 +433,10 @@ X 空出左边的聊天面板）。"
               (window-column-widths window-width chat-visible visible
                                     nil (frame-chat-column-width* frame))
             ;; 编辑区从窗口顶开始：AI 状态栏只在左边聊天列里，不占编辑区头顶。
-            (let ((scroll-height (- window-height (* 2 *bottom-bar-height*))))
+            ;; 编辑区那一段顶上还有面包屑：rack 下移 crumb-height，高度相应减少。
+            (let* ((scroll-height (- window-height (* 2 *bottom-bar-height*)))
+                   (crumb-height (if visible +breadcrumb-height+ 0))
+                   (editor-height (max 0 (- scroll-height crumb-height))))
               (let ((separator (frame-panel-separator frame)))
                 (when separator
                   (setf (eikonal.clim:sheet-region separator)
@@ -409,10 +444,25 @@ X 空出左边的聊天面板）。"
                         (eikonal.clim:sheet-transformation separator)
                         (eikonal.clim:make-translation-transformation
                          chat-width 0))))
+              (let ((column (frame-editor-column frame)))
+                (when column
+                  (setf (eikonal.clim:sheet-region column)
+                        (eikonal.clim:make-rectangle* 0 0 (max 0 editor-width)
+                                                      scroll-height)
+                        (eikonal.clim:sheet-transformation column)
+                        (eikonal.clim:make-translation-transformation
+                         (+ chat-width separator-width) 0))))
+              (let ((crumb (frame-breadcrumb frame)))
+                (when crumb
+                  (setf (eikonal.clim:sheet-region crumb)
+                        (eikonal.clim:make-rectangle* 0 0 (max 0 editor-width)
+                                                      crumb-height)
+                        (eikonal.clim:sheet-transformation crumb)
+                        (eikonal.clim:make-translation-transformation 0 0))))
               (setf (eikonal.clim:sheet-transformation rack)
                     (eikonal.clim:make-translation-transformation
-                     (+ chat-width separator-width) 0))
-              (place rack editor-width scroll-height))))))))
+                     0 crumb-height))
+              (place rack editor-width editor-height))))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 分界线：拖动它调整聊天列 / 编辑区的宽度

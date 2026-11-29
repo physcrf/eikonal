@@ -36,12 +36,15 @@ PLACE-WINDOWS）再把各文本窗格重放一遍；拖动窗口时每个像素�
 ALLOCATE-SPACE），昂贵的 REFRESH-PANE-CONTENTS 交给去抖定时器。
 
 尺寸没变就不动：窗口管理器拖动窗口时每条像素都送一个配置事件（:MOVED / :SIZE-CHANGED），
-每次重排 + 重放文本会明显拖慢拖动。尺寸变了也只做便宜的 SYNC-PANE-WIDTHS，昂贵的
-REFRESH-PANE-CONTENTS 交给 +WINDOW-RESIZE-DEBOUNCE-DELAY+ 之后的定时器（见上面的说明）。"
+每次重排 + 重放文本会明显拖慢拖动。尺寸变了只做便宜的 SYNC-PANE-WIDTHS + PLACE-WINDOWS，
+昂贵的 REFRESH-PANE-CONTENTS 交给 +WINDOW-RESIZE-DEBOUNCE-DELAY+ 之后的定时器（见上面的说明）。"
   (multiple-value-bind (width height) (frame-window-dimensions frame)
     (unless (equal (list width height) (frame-window-size frame))
       (setf (frame-window-size frame) (list width height))
       (sync-pane-widths frame width)
+      ;; 面包屑占了编辑区顶上一条：SYNC 只管尺寸要求，位置得 PLACE-WINDOWS 再摆一次
+      ;; （容器会把第 4 个孩子排到 rack 右边；而且 rack 要让出 crumb-height）。
+      (place-windows frame)
       (let ((sheet (eikonal.clim:frame-top-level-sheet frame)))
         (if sheet
             (let ((generation (incf (gethash frame *window-resize-generation* 0))))
