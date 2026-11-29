@@ -207,6 +207,19 @@ x 也决定上下移动时的目标列，错位会连带把光标带到别的行
               (line-box-descent found-line)
               boundary-p))))
 
+(defun %line-content-boxes (line)
+  "LINE 里真正属于文档节点的盒；丢掉公式编号之类的合成盒。
+
+`%MAKE-EQUATION-NUMBER-BOX` 造的盒 node-index 是 -1、路径为空：它挂在页边，不是正文的
+位置。行尾问「最后一个可见字符之后」时必须跳过它 —— 否则带编号的公式行会算出
+(-1 3) 这种非法位置，C-e 原地不动（用户 2026-11-29 检查数学环境光标移动时抓到）。
+"
+  (remove-if (lambda (box)
+               (minusp (if (text-box-p box)
+                           (text-box-node-index box)
+                           (box-node-index box))))
+             (line-box-boxes line)))
+
 (defun layout-line-edge-at (layout position edge &key prefer-next-line)
   "POSITION 所在**视觉行**的行首/行尾，返回 (values node-index offset)。
 
@@ -223,21 +236,23 @@ LINE-BREAK 节点上的位置由 LAYOUT-CARET 折到前一行行尾（见它的�
     (declare (ignore x))
     (let ((line (and y (layout-line-at-y layout y))))
       (when line
-        (let ((boxes (progn (ensure-line-boxes layout line)
-                          (line-box-boxes line))))
+        (let* ((boxes (progn (ensure-line-boxes layout line)
+                            (line-box-boxes line)))
+               ;; 编号盒在页边，不算正文位置（见 %LINE-CONTENT-BOXES）。
+               (content (and boxes (%line-content-boxes line))))
           (ecase edge
             (:start
-             (cond ((null boxes) (values (line-box-node-first line) 0))
-                   ((text-box-p (first boxes))
-                    (values (text-box-node-index (first boxes))
-                            (text-box-start (first boxes))))
-                   (t (values (%box-node-index (first boxes)) 0))))
+             (cond ((null content) (values (line-box-node-first line) 0))
+                   ((text-box-p (first content))
+                    (values (text-box-node-index (first content))
+                            (text-box-start (first content))))
+                   (t (values (%box-node-index (first content)) 0))))
             (:end
-             (cond ((null boxes) (values (line-box-node-first line) 0))
-                   ((text-box-p (car (last boxes)))
-                    (values (text-box-node-index (car (last boxes)))
-                            (text-box-end (car (last boxes)))))
-                   (t (values (1+ (%box-node-index (car (last boxes)))) 0))))))))))
+             (cond ((null content) (values (line-box-node-first line) 0))
+                   ((text-box-p (car (last content)))
+                    (values (text-box-node-index (car (last content)))
+                            (text-box-end (car (last content)))))
+                   (t (values (1+ (%box-node-index (car (last content)))) 0))))))))))
 
 (defun layout-line-next-row-start (layout position &key prefer-next-line)
   "POSITION 所在视觉行的**下一折**行首，返回 (values node-index offset)；没有下一折给 NIL。
