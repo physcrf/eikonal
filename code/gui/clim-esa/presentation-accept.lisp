@@ -81,7 +81,7 @@ testable answer (see CHECK-PRESENTATION)."
         (and (eq kind :math-formula)
              (multiple-value-bind (box object index)
                  (document-surface-object-box-at-pixel
-                  layout (document-surface-pane-x->layout-x x) content-y document)
+                  layout (document-surface-pane-x->layout-x x pane) content-y document)
                (declare (ignore object))
                (when box
                  (eikonal.presentation:make-presentation-handle
@@ -111,7 +111,7 @@ a selection underneath the pending accept."
            ;; is off by 2*SCROLL once the document is scrolled.
            (let* ((content-y (presentation-accept-content-y y scroll))
                   (kind (presentation-accept-state-kind state))
-                  (layout-x (document-surface-pane-x->layout-x x)))
+                  (layout-x (document-surface-pane-x->layout-x x pane)))
              (if (eikonal.presentation:presentation-kind-object-internal-p kind)
                  (let ((handle (presentation-accept-object-click
                                 pane x y content-y layout document kind)))

@@ -42,7 +42,7 @@ Home / End 用它：**视图和光标一起走**。只滚视图（旧行为）�
                           (max 0 (1- height))))
                (target-y (max 0 (+ screen-y new-scroll))))
           (document-surface-position-at-pixel-position
-           document layout x target-y))))))
+           document layout x target-y pane))))))
 
 (defun document-surface-page (pane direction)
   "PageUp / PageDown：视图**和光标**一起翻一页；返回新的滚动量。

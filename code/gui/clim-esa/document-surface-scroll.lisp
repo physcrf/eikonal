@@ -136,18 +136,17 @@
                    ;; descent 也算进可见高度，否则最后一行只露 ascent、被当成半行裁掉。
                    (bottom (+ y draw-y (or ascent 0)
                               (if whole-lines (or descent 0) 0))))
-              (cond ((< top (document-surface-content-origin-x))
+              (cond ((< top +document-surface-inset+)
                      (setf (base:view-state-scroll state)
                            (max 0 (- scroll
-                                     (- (document-surface-content-origin-x) top)))))
-                    ((> bottom (- pane-height
-                                  (document-surface-content-origin-x)))
+                                     (- +document-surface-inset+ top)))))
+                    ((> bottom (- pane-height +document-surface-inset+))
                      (setf (base:view-state-scroll state)
                            (min (document-surface-scroll-limit pane)
                                 (+ scroll
                                    (- bottom
                                       (- pane-height
-                                         (document-surface-content-origin-x)))))))))
+                                         +document-surface-inset+))))))))
         (base:view-state-scroll state)))))))
 
 ;;; ---------------------------------------------------------------------------

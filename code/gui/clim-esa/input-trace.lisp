@@ -210,7 +210,7 @@ paint code."
             (document (document-surface-document pane)))
         (when (and layout document)
           (let ((position (document-surface-position-at-pixel-position
-                           document layout x y)))
+                           document layout x y pane)))
             (when position
               (list :index (doc:document-position-index position)
                     :offset (doc:document-position-offset position)

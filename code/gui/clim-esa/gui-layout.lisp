@@ -361,6 +361,8 @@
       (let ((session (make-startup-main-session eikonal.clim:*application-frame*)))
         (setf (eikonal.editor.base:document-surface-session pane) session
               (frame-main-surface-session eikonal.clim:*application-frame*) session))
+      ;; 编辑区主 surface 带行号列（聊天 surface / 输入框不带，见 DOCUMENT-SURFACE-GUTTER-WIDTH）。
+      (setf (document-surface-line-numbers pane) t)
       (setf (frame:windows eikonal.clim:*application-frame*) (list pane))
       (let ((rack (eikonal.clim:make-pane 'hrack-pane :width *editor-pane-width*))
             (group (eikonal.clim:make-pane 'hrack-pane)))

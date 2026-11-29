@@ -33,19 +33,22 @@ LAYOUT-LOCATION，转换用 SURFACE-LOCATION-TO-PANE / -TO-LAYOUT。"
        (= (surface-location-x left) (surface-location-x right))
        (= (surface-location-y left) (surface-location-y right))))
 
-(defun document-surface-content-origin-x ()
-  "layout x=0 在 pane 里的 x（左留白）。"
-  +document-surface-inset+)
+(defun document-surface-content-origin-x (&optional pane)
+  "layout x=0 在 pane 里的 x（左留白 + 行号列）。
+
+不传 PANE 时只算页边距：聊天 surface 的坐标换算一直是这么调的，它们的行号列是 0。"
+  (+ +document-surface-inset+
+     (if pane (document-surface-gutter-width pane) 0)))
 
 (defun document-surface-content-origin-y (scroll)
   "layout y=0 在 pane 里的 y（上留白减滚动）。"
   (- +document-surface-inset+ scroll))
 
-(defun document-surface-pane-x->layout-x (x)
-  (- x +document-surface-inset+))
+(defun document-surface-pane-x->layout-x (x &optional pane)
+  (- x (document-surface-content-origin-x pane)))
 
-(defun document-surface-layout-x->pane-x (x)
-  (+ x +document-surface-inset+))
+(defun document-surface-layout-x->pane-x (x &optional pane)
+  (+ x (document-surface-content-origin-x pane)))
 
 (defun document-surface-pane-y->content-y (y scroll)
   "pane y → 扣掉上留白、加上滚动的内容 y。"
@@ -54,9 +57,9 @@ LAYOUT-LOCATION，转换用 SURFACE-LOCATION-TO-PANE / -TO-LAYOUT。"
 (defun document-surface-content-y->pane-y (y scroll)
   (+ y (- +document-surface-inset+ scroll)))
 
-(defun document-surface-pane->layout-point (x y scroll)
+(defun document-surface-pane->layout-point (x y scroll &optional pane)
   "pane (X,Y) → (values layout-x content-y)。"
-  (values (document-surface-pane-x->layout-x x)
+  (values (document-surface-pane-x->layout-x x pane)
           (document-surface-pane-y->content-y y scroll)))
 
 (defun surface-location-to-layout (location scroll)
@@ -94,7 +97,7 @@ PREFER-NEXT-LINE 见 `LAYOUT-CARET`：软换行边界上把光标画到下一行
   (if (or (null layout)
           (zerop (length (eikonal.typesetting:layout-lines layout))))
       (let ((style (with-noted-errors () (eikonal.clim:medium-text-style pane))))
-        (values (document-surface-content-origin-x)
+        (values (document-surface-content-origin-x pane)
                 0
                 (or (and style
                          (with-noted-errors ()
@@ -134,12 +137,12 @@ PREFER-NEXT-LINE 见 `LAYOUT-CARET`：软换行边界上把光标画到下一行
             (multiple-value-bind (x y ascent descent)
                 (eikonal.typesetting:layout-path-caret
                  layout nested offset :prefer-next-line prefer-next-line)
-              (values (and x (document-surface-layout-x->pane-x x))
+              (values (and x (document-surface-layout-x->pane-x x pane))
                       y ascent descent))
             (multiple-value-bind (x y ascent descent)
                 (eikonal.typesetting:layout-caret
                  layout (doc:make-document-position node-index offset)
                  :prefer-next-line prefer-next-line)
               (values (and x (document-surface-layout-x->pane-x
-                                  (+ x object-gap)))
+                                  (+ x object-gap) pane))
                       y ascent descent))))))

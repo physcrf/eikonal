@@ -79,9 +79,9 @@
                         (typep box 'eikonal.typesetting:block-box))
                       (eikonal.typesetting:line-box-boxes line))))
 
-(defun document-surface-position-at-pixel-position (document layout x y)
+(defun document-surface-position-at-pixel-position (document layout x y &optional pane)
   "像素 → document 位置；块文档走路径，扁平文档走扁平下标。没有命中给 NIL。"
-  (let ((x (document-surface-pane-x->layout-x x)))
+  (let ((x (document-surface-pane-x->layout-x x pane)))
     (if (document-layout-has-blocks-p layout)
         (multiple-value-bind (path offset)
             (eikonal.typesetting:layout-path-at layout x y)
@@ -93,9 +93,8 @@
             (doc:make-document-position index offset))))))
 
 (defun document-surface-position-at-pixel (pane layout x y)
-  (declare (ignore pane))
   (eikonal.typesetting:layout-position-at
-   layout (document-surface-pane-x->layout-x x) y))
+   layout (document-surface-pane-x->layout-x x pane) y))
 
 (defun document-surface-position-at-pixel-near (pane layout x y)
   "像素 → 位置；点在行尾右边 / 最后一行下面时落到最近那一行的行尾。
@@ -125,7 +124,7 @@
                  ;; 用户气泡整行在右边，按 0..行宽夹会把点在气泡左边的点击算进正文，
                  ;; 点在气泡上反倒落空（用户 2026-11-03 报）。
                  (let ((left (document-surface-layout-x->pane-x
-                              (eikonal.typesetting:box-x line))))
+                              (eikonal.typesetting:box-x line) pane)))
                    (max left
                         (min x (+ left (eikonal.typesetting:box-width line)))))
                  y))))))))
@@ -187,7 +186,7 @@ walks block and line boxes alike."
       (let ((content-y (document-surface-pane-y->content-y
                         y (base:view-state-scroll state))))
         (%typeset-link-at (base:session-document session) layout
-                          (document-surface-pane-x->layout-x x) content-y)))))
+                          (document-surface-pane-x->layout-x x pane) content-y)))))
 
 (defun document-surface-object-editable-p (pane node)
   "对象 NODE 是否可以在 PANE 里进入编辑（mode 同时允许 object.edit 与节点能力）。"
@@ -215,7 +214,7 @@ walks block and line boxes alike."
              ;; 减一次会多出左边的 INSET（12px），点公式中间就落到右边一格
              ;; （GB1 slice 2 的回归，用户 2026-11-26 报「光标进去后不在点的
              ;; 位置」）。shift+点击的 internal 用同一份 local-x，必须一起换。
-             (layout-x (document-surface-pane-x->layout-x x)))
+             (layout-x (document-surface-pane-x->layout-x x pane)))
         ;; 只读视图点链接直接打开；可编辑视图仍放光标/选对象，打开走 C-c C-o。
         (when (base:session-read-only-p session)
           (let ((link (document-surface-link-at pane x y)))
@@ -278,7 +277,7 @@ walks block and line boxes alike."
               (progn
                 (when (document-layout-has-blocks-p layout)
                 (let ((position (document-surface-position-at-pixel-position
-                                 document layout x content-y)))
+                                 document layout x content-y pane)))
                   (when position
                     (unless shift
                       (setf (document-surface-mark pane) nil))
@@ -328,7 +327,7 @@ walks block and line boxes alike."
       (let* ((scroll (base:view-state-scroll state))
              (content-y (document-surface-pane-y->content-y y scroll)))
         (if (document-layout-has-blocks-p layout)
-            (let* ((layout-x (document-surface-pane-x->layout-x x))
+            (let* ((layout-x (document-surface-pane-x->layout-x x pane))
                    (object-hit
                      (multiple-value-list
                       (document-surface-object-box-at-pixel
@@ -367,7 +366,7 @@ walks block and line boxes alike."
                     (document-surface-refresh pane)
                     (return-from document-surface-drag-to t))))
               (let ((position (document-surface-position-at-pixel-position
-                               document layout x content-y)))
+                               document layout x content-y pane)))
                 (when position
                   ;; A drag that started inside a block object and left it
                   ;; must not keep a nested path as its start: the fragment

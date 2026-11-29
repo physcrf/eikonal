@@ -56,9 +56,9 @@ keeps the text before/after (and between) them."
                            layout text-range))
               (destructuring-bind (x y width height) rect
                 (eikonal.clim:draw-rectangle* pane
-                                              (document-surface-layout-x->pane-x x)
+                                              (document-surface-layout-x->pane-x x pane)
                                               (+ y draw-y)
-                                              (document-surface-layout-x->pane-x (+ x width))
+                                              (document-surface-layout-x->pane-x (+ x width) pane)
                                               (+ y draw-y height)
                                               :filled t :ink ink)))))))))
 
@@ -285,6 +285,76 @@ keeps the text before/after (and between) them."
                 (%document-surface-note-caret-position
                  pane x top (or space-width 2) height)))))))))
 
+(defun document-surface-line-number-map (pane layout)
+  "LAYOUT 每一行（下标）对应文档里的逻辑行号；按 layout 缓存。
+
+文档节点里每个 `:line-break` 结束一行：先给每个节点记下它所在的行号，再按 layout 行的
+`node-first` 查。软换行出来的续行和上一行共用同一个 `node-first`，于是显示时会被
+跳过（只在逻辑行的第一视觉行写号）。"
+  (unless (eq layout (document-surface-line-number-cache-layout pane))
+    (let* ((session (document-surface-session pane))
+           (document (and session (base:session-document session)))
+           (lines (eikonal.typesetting:layout-lines layout))
+           (count (length lines)))
+      (setf (document-surface-line-number-cache-layout pane) layout
+            (document-surface-line-number-cache pane)
+            (when (and document (plusp count))
+              ;; DOCUMENT-NODES 对缓冲区返回的是**列表**（树文档才是向量），
+              ;; 下面按下标查，先 COERCE 一次（每 layout 只做一次）。
+              (let* ((nodes (coerce (doc:document-nodes document) 'vector))
+                     (node-count (length nodes))
+                     (result (make-array count :initial-element 1)))
+                (if (zerop node-count)
+                    result
+                    (let ((map (make-array node-count :initial-element 1))
+                          (line 1))
+                      (loop for i below node-count
+                            do (setf (aref map i) line)
+                               (when (eq (doc:node-kind (aref nodes i))
+                                         :line-break)
+                                 (incf line)))
+                      (loop for i below count
+                            for node = (max 0
+                                            (min (1- node-count)
+                                                 (eikonal.typesetting:line-box-node-first
+                                                  (aref lines i))))
+                            do (setf (aref result i) (aref map node)))
+                      result)))))))
+  (document-surface-line-number-cache pane))
+
+(defun paint-document-surface-line-numbers (pane layout draw-y clip-y0 clip-y1)
+  "在左侧行号列里画可见行的逻辑行号（只在软换行的第一视觉行写号）。"
+  (when (plusp (document-surface-gutter-width pane))
+    (let* ((numbers (document-surface-line-number-map pane layout))
+           (lines (eikonal.typesetting:layout-lines layout))
+           (index (eikonal.typesetting:layout-line-index layout))
+           (right (- (document-surface-content-origin-x pane)
+                     (round (* 6 *ui-scale*))))
+           (ink (or (with-noted-errors ()
+                      (theme:face-ink :shadow :foreground nil))
+                    (eikonal.clim:make-gray-color 0.5))))
+      (when (and numbers index (plusp (length numbers)))
+        (multiple-value-bind (start end)
+            (eikonal.typesetting:line-index-range-in-y index clip-y0 clip-y1)
+          (let ((last-node -1))
+            (loop for i from start below end
+                  for line = (aref lines i)
+                  for node = (eikonal.typesetting:line-box-node-first line)
+                  for number = (and (< i (length numbers)) (aref numbers i))
+                  when (and number (/= node last-node))
+                    do (eikonal.clim:with-drawing-options
+                           (pane :ink ink
+                                 :text-style
+                                 +document-surface-line-number-text-style+)
+                         ;; 行号按**行盒中心**竖直居中：比基线对齐更好看，也不受
+                         ;; 小字号字体 ascent 与正文不一致的影响。
+                         (eikonal.clim:draw-text*
+                          pane (princ-to-string number) right
+                          (+ (eikonal.typesetting:line-box-y line) draw-y
+                             (/ (eikonal.typesetting:box-height line) 2))
+                          :align-x :right :align-y :center))
+                       (setf last-node node))))))))
+
 (defun document-surface-display (frame pane)
   "display function：量版面、画选区与内容、画光标。"
   (declare (ignore frame))
@@ -354,7 +424,7 @@ keeps the text before/after (and between) them."
                          document)))
               (paint-typeset-layout
                layout pane
-               :x (document-surface-content-origin-x)
+               :x (document-surface-content-origin-x pane)
                :y draw-y
                :clip-y0 clip-y0
                :clip-y1 clip-y1
@@ -367,6 +437,9 @@ keeps the text before/after (and between) them."
                    (push (list object x1 y1 x2 y2
                                (animated-inline-object-frame-token object))
                          animated))))
+              ;; 行号画在正文之后、presentation 记录之前：它在 gutter 里，不会压到字。
+              (paint-document-surface-line-numbers
+               pane layout draw-y clip-y0 clip-y1)
               (when (and (null band) document
                          (eikonal.clim:output-recording-stream-p pane)
                          (eikonal.clim:stream-recording-p pane))

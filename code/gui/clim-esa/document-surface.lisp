@@ -21,6 +21,17 @@ REPAINT-PANE-RECTS 把它绑成重绘区域的纵向范围，DOCUMENT-SURFACE-DI
 `PAINT-TYPESET-LAYOUT` 的 CLIP-Y0/CLIP-Y1 收窄 —— 介质裁剪只丢像素，CPU 还是会把每个盒
 走一遍，收窄之后一次光标移动只画那几行（实测 9~13ms → 1ms 级）。")
 
+(defparameter +document-surface-line-number-gutter+
+  (max 24 (round (* 52 *ui-scale*)))
+  "编辑区左侧行号列的宽（像素）。0.7 档是 36：五位数字 + 右侧留白。
+
+行号只给**可编辑的缓冲区**（buffer 文档）画；树文档、聊天转录、输入框都不画，
+所以它们的 content-origin-x 不含这一列。")
+
+(defparameter +document-surface-line-number-text-style+
+  (eikonal.clim:make-text-style :ui :roman (max 9 (round (* 15 *ui-scale*))))
+  "行号用的小一号界面字体（比例字比正文窄，五位数字放得进 36 px）。")
+
 (defparameter +document-surface-inset+ (round (* 22 *ui-scale*))
   "document surface 内容距离左/上边的留白（像素）。
 
@@ -113,6 +124,12 @@ text-run 内偏移；OBJECT 是行内对象；BLOCK 的 ASCENT 是整块高度�
    (scrollbar-drag :initform nil :accessor document-surface-scrollbar-drag)
    ;; 鼠标是否停在窗格里：浮层滚动条只在鼠标进来时出现（见 DOCUMENT-SURFACE-SCROLL）。
    (pointer-inside-p :initform nil :accessor document-surface-pointer-inside-p)
+   ;; 左侧行号列：只有显式打开（编辑区主 surface / 分区出来的编辑窗格）并且
+   ;; 当前文档是可编辑缓冲区时才画（见 DOCUMENT-SURFACE-GUTTER-WIDTH）。
+   (line-numbers-p :initform nil :accessor document-surface-line-numbers)
+   ;; 行号按 layout 缓存：layout 换一次才重算「第 i 行是文档第几行」。
+   (line-number-cache-layout :initform nil :accessor document-surface-line-number-cache-layout)
+   (line-number-cache :initform nil :accessor document-surface-line-number-cache)
    ;; 主题化外观的交互区（代码卡的“复制”按钮）与当前悬停项；默认 NIL。
    (action-regions :initform nil :accessor document-surface-action-regions)
    (hover-action :initform nil :accessor document-surface-hover-action)
@@ -259,12 +276,29 @@ surface。只按 CURRENT-WINDOW 找会漏掉对话区：焦点在对话区时 PR
 只读会话即使能力表里还留着 `:TEXT.EDIT` 也返回 NIL；命令表据此选择只读表。"
   (%document-surface-session-editable-p (document-surface-session pane)))
 
+(defun document-surface-buffer-document-p (pane)
+  "PANE 现在显示的是不是可编辑缓冲区（树文档/聊天投影不是）。"
+  (let* ((session (document-surface-session pane))
+         (document (and session (base:session-document session))))
+    (and document (typep document 'base:buffer))))
+
+(defun document-surface-gutter-width (pane)
+  "PANE 左侧行号列现在占多宽；NIL / 未启用 / 非缓冲区文档都是 0。"
+  (if (and pane
+           (document-surface-line-numbers pane)
+           (document-surface-buffer-document-p pane))
+      +document-surface-line-number-gutter+
+      0))
+
 (defun document-surface-wrap-width (pane)
+  "正文可用宽度：窗格宽 - 左（留白 + 行号列）- 右（留白）。"
   (let ((width (with-noted-errors ()
-                 (round (eikonal.clim:bounding-rectangle-width pane)))))
+                 (round (eikonal.clim:bounding-rectangle-width pane))))
+         (left (document-surface-content-origin-x pane))
+         (right +document-surface-inset+))
     (and width
-         (> width (* 2 (document-surface-content-origin-x)))
-         (- width (* 2 (document-surface-content-origin-x))))))
+         (> width (+ left right))
+         (- width left right))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 命令表：只读表只有查看/移动/选区/复制；编辑键在 DOCUMENT-EDITOR 表里
