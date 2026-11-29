@@ -8,7 +8,14 @@
 
 SHELL := /bin/bash
 
-.PHONY: check check-quick docs audit audit-weekly audit-only gate-status test test-fast test-full workspace packages typesetting-test style size swallowing collisions invariants hooks clean archive release-check release-facts warnings warnings-update
+.PHONY: check check-quick docs audit audit-weekly audit-only gate-status test test-fast test-full workspace packages typesetting-test style size swallowing collisions invariants hooks clean archive release-check release-facts warnings warnings-update package-boundary package-boundary-update
+
+# 包边界棘轮（手动；秒级）：每个包的 exports / :use / local nicknames 只降不升。
+package-boundary:
+	python3 tools/package-boundary.py
+
+package-boundary-update:
+	python3 tools/package-boundary.py --write
 
 # 编译器 warning 棘轮（手动；强制重编译编辑器，几分钟，不进 make check）。
 # 基线在 dev/compiler-warnings.sexp；只有总数下降后才跑 warnings-update 下调。
