@@ -55,11 +55,18 @@
       ;; 重新按顺序接：先全摘掉，再接 聊天列 | 分界线 | 编辑区。
       (dolist (child (copy-list (eikonal.clim:sheet-children main)))
         (eikonal.clim:sheet-disown-child main child))
-      (eikonal.clim:sheet-adopt-child main column)
-      (when (frame-panel-separator frame)
-        (eikonal.clim:sheet-adopt-child main (frame-panel-separator frame)))
-      (when (frame-split-rack frame)
-        (eikonal.clim:sheet-adopt-child main (frame-split-rack frame))))
+      ;; 这些 pane 可能还挂在别的父级（例如刚分窗后的外层 rack）：adopt 前
+      ;; 先摘干净，否则 SHEET-ADOPT-CHILD 会报 SHEET-ALREADY-HAS-PARENT。
+      (flet ((adopt (parent child)
+               (let ((old (eikonal.clim:sheet-parent child)))
+                 (when (and old (not (eq old parent)))
+                   (eikonal.clim:sheet-disown-child old child)))
+               (eikonal.clim:sheet-adopt-child parent child)))
+        (adopt main column)
+        (when (frame-panel-separator frame)
+          (adopt main (frame-panel-separator frame)))
+        (when (frame-split-rack frame)
+          (adopt main (frame-split-rack frame)))))
     (when info-row
       (dolist (child (copy-list (eikonal.clim:sheet-children info-row)))
         (eikonal.clim:sheet-disown-child info-row child))
@@ -67,6 +74,9 @@
                           (frame-info-separator frame)
                           (frame-editor-info-slot frame)))
         (when pane
+          (let ((old (eikonal.clim:sheet-parent pane)))
+            (when (and old (not (eq old info-row)))
+              (eikonal.clim:sheet-disown-child old pane)))
           (eikonal.clim:sheet-adopt-child info-row pane))))))
 
 (defun set-chat-visible (frame visible &key (refresh-panes t))
