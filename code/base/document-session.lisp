@@ -123,14 +123,50 @@ NIL，界面层给 document-surface-pane 加方法。")
 ;;; Session
 ;;; ---------------------------------------------------------------------------
 
+;;; 后端是对象，不是关键字：插入/删除/替换由 CLOS 方法分派（见
+;;; DOCUMENT-SESSION-EDIT.LISP）。公开的 SESSION-BACKEND 仍回答关键字，GUI 与兄弟
+;;; 包（eikonal.eikon 的测试）继续用 `(eq ... :tree)`，不需要跟着改。
+
+(defclass session-backend ()
+  ()
+  (:documentation "How a document session writes its document (buffer / tree / builder)."))
+
+(defclass buffer-session-backend (session-backend) ()
+  (:documentation "The buffer itself is the document storage."))
+
+(defclass tree-session-backend (session-backend) ()
+  (:documentation "The tree document owns the content; block edits go through the tree layer."))
+
+(defclass builder-session-backend (session-backend) ()
+  (:documentation "A read-only projection: writes signal DOCUMENT-IMMUTABLE-ERROR."))
+
+(defgeneric session-backend-kind (backend)
+  (:documentation "The keyword form of BACKEND: :BUFFER, :TREE or :BUILDER.")
+  (:method ((backend buffer-session-backend)) :buffer)
+  (:method ((backend tree-session-backend)) :tree)
+  (:method ((backend builder-session-backend)) :builder))
+
+(defun make-session-backend (designator)
+  "Coerce a backend designator (keyword or object) to a backend object.
+
+This is the single construction point; adding a backend means adding one class
+and one clause here, not editing every edit verb."
+  (if (typep designator 'session-backend)
+      designator
+      (ecase designator
+        (:buffer (make-instance 'buffer-session-backend))
+        (:tree (make-instance 'tree-session-backend))
+        (:builder (make-instance 'builder-session-backend)))))
+
 (defclass document-session ()
   ((%document :initarg :document :reader session-document)
    (%mode :initarg :mode :initform nil :reader session-mode)
    ;; :BUFFER = 缓冲区是源码真相（txt/md）；:TREE = document 是真相（.md/.eikon）；
-   ;; :BUILDER = 只读的会话/帮助/转录文档。
-   (%backend :initarg :backend :initform :tree
-             :type (member :buffer :tree :builder)
-             :reader session-backend)
+   ;; :BUILDER = 只读的会话/帮助/转录文档。槽里是对象；公开关键字由
+   ;; SESSION-BACKEND 给出。
+   (%backend :initarg :backend :initform (make-session-backend :tree)
+             :type session-backend
+             :reader session-backend-object)
    (%view-state :initarg :view-state :initform (make-view-state)
                 :reader session-view-state)
    ;; 只读 header（.eikon）或文件权限给的只读；与 mode 能力是两道独立的门。
@@ -143,6 +179,13 @@ NIL，界面层给 document-surface-pane 加方法。")
 的本地栈：事务全局栈是共享的，只有栈顶那条属于本 session 时才允许撤销（见
 SESSION-UNDO）。之前用本地栈，一条命令里多次 SESSION-EDIT 会重复压入同一条事务，
 之后的撤销会被这条永远对不上的旧条目卡住（见 document-model.md §2.7）。"))
+
+(defun session-backend (session)
+  "The backend kind of SESSION: :BUFFER, :TREE or :BUILDER.
+
+The session holds a backend object (SESSION-BACKEND-OBJECT); this function keeps
+the keyword answer that the GUI and sibling packages compare against."
+  (session-backend-kind (session-backend-object session)))
 
 (defmethod print-object ((session document-session) stream)
   ;; 不数节点：buffer backend 的 node count 要扫全文，调试器打印一个 session 不该
@@ -162,7 +205,7 @@ builder document 用 `:BUILDER`，它的写入口会报 `DOCUMENT-IMMUTABLE-ERRO
   (make-instance 'document-session
                  :document document
                  :mode mode
-                 :backend backend
+                 :backend (make-session-backend backend)
                  :view-state (or view-state (make-view-state))
                  :read-only read-only))
 

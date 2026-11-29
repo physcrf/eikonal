@@ -86,6 +86,10 @@
 
 ### 当前任务
 
+- **LR3 backend 协议化**（[tasks/2026-11-LR3-backend-protocol.md](tasks/2026-11-LR3-backend-protocol.md)）：
+  completed（2026-11-30）。公开 `session-backend` 仍返回关键字，内部改持对象、
+  用泛函数分派；GUI 与兄弟包不改。
+
 - **LR2 核心加固**（[tasks/2026-11-LR2-core-hardening.md](tasks/2026-11-LR2-core-hardening.md)）：
   completed（2026-11-29，P0）。事务内容快照、`define-page-function`、API docstring
   守卫、注解/路径边界与纯清理已落地；backend/布局/存储/lisp-mode 留作后续窗口。

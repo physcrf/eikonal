@@ -34,6 +34,11 @@
 
 ## 1. 任务队列与最近任务
 
+**LR3 已完成（2026-11-30）**：session backend 协议化，见
+[2026-11-LR3-backend-protocol.md](2026-11-LR3-backend-protocol.md)。公开
+`session-backend` 保持关键字返回，内部改持 backend 对象并用 CLOS 分派；
+不建门禁。
+
 **LR2 已完成 P0（2026-11-29）**：Lisp 评价第二轮的核心加固，见
 [2026-11-LR2-core-hardening.md](2026-11-LR2-core-hardening.md)。事务/撤销的内容
 快照、`define-page-function`、API docstring 守卫、注解/路径边界与纯清理已落地；

@@ -6,32 +6,59 @@
 ;;; backend 分发
 ;;; ---------------------------------------------------------------------------
 
+(defgeneric backend-insert (backend document position nodes)
+  (:documentation "Insert NODES at POSITION through BACKEND; answers the new position."))
+
+(defmethod backend-insert ((backend buffer-session-backend) document position nodes)
+  (doc:document-insert document position nodes))
+
+(defmethod backend-insert ((backend tree-session-backend) document position nodes)
+  (%tree-document-insert document position nodes))
+
+(defmethod backend-insert ((backend builder-session-backend) document position nodes)
+  (declare (ignore position nodes))
+  (error 'doc:document-immutable-error :document document :operation :insert))
+
+(defgeneric backend-delete (backend document range)
+  (:documentation "Delete RANGE through BACKEND; answers the deletion point."))
+
+(defmethod backend-delete ((backend buffer-session-backend) document range)
+  (doc:document-delete document range))
+
+(defmethod backend-delete ((backend tree-session-backend) document range)
+  (%tree-document-delete document range))
+
+(defmethod backend-delete ((backend builder-session-backend) document range)
+  (declare (ignore range))
+  (error 'doc:document-immutable-error :document document :operation :delete))
+
+(defgeneric backend-replace (backend document range nodes)
+  (:documentation "Replace RANGE with NODES through BACKEND; answers the new position."))
+
+(defmethod backend-replace ((backend buffer-session-backend) document range nodes)
+  (doc:document-replace document range nodes))
+
+(defmethod backend-replace ((backend tree-session-backend) document range nodes)
+  (%tree-document-replace document range nodes))
+
+(defmethod backend-replace ((backend builder-session-backend) document range nodes)
+  (declare (ignore range nodes))
+  (error 'doc:document-immutable-error :document document :operation :replace))
+
 (defun %session-insert (session position nodes)
   "在 POSITION 插入 NODES；返回插入后的位置。"
-  (ecase (session-backend session)
-    (:buffer (doc:document-insert (session-document session) position nodes))
-    (:tree (%tree-document-insert (session-document session) position nodes))
-    (:builder (error 'doc:document-immutable-error
-                     :document (session-document session)
-                     :operation :insert))))
+  (backend-insert (session-backend-object session)
+                  (session-document session) position nodes))
 
 (defun %session-delete (session range)
   "删除 RANGE；返回删除发生的位置。"
-  (ecase (session-backend session)
-    (:buffer (doc:document-delete (session-document session) range))
-    (:tree (%tree-document-delete (session-document session) range))
-    (:builder (error 'doc:document-immutable-error
-                     :document (session-document session)
-                     :operation :delete))))
+  (backend-delete (session-backend-object session)
+                  (session-document session) range))
 
 (defun %session-replace (session range nodes)
   "用 NODES 替换 RANGE；返回替换后的位置。"
-  (ecase (session-backend session)
-    (:buffer (doc:document-replace (session-document session) range nodes))
-    (:tree (%tree-document-replace (session-document session) range nodes))
-    (:builder (error 'doc:document-immutable-error
-                     :document (session-document session)
-                     :operation :replace))))
+  (backend-replace (session-backend-object session)
+                   (session-document session) range nodes))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 光标 = view-state caret；buffer 的 document point 是它的投影
