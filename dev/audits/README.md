@@ -61,7 +61,7 @@ SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load dev/audits/check-editor-
 
 - `check-noted-errors`（2026-11-29）：`WITH-NOTED-ERRORS` 的去重表现在带次数；
   验 `CLEAR-NOTED-ERRORS`、`NOTED-ERROR-SUMMARY`、`NOTED-ERROR-COUNT` 与
-  `:once` / `:all` / `:quiet` 三种策略，以及 M-x 命令注册。15 项。跑法：
+  `:once` / `:all` / `:quiet` 三种策略，以及 M-x 命令注册、最近错误的 context/class/message。18 项。跑法：
 
 ```sh
 sbcl --non-interactive --load dev/audits/check-noted-errors.lisp

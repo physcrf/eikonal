@@ -16,11 +16,12 @@
 (let ((clear (tsym "CLEAR-NOTED-ERRORS"))
       (summary (tsym "NOTED-ERROR-SUMMARY"))
       (count (tsym "NOTED-ERROR-COUNT"))
+      (last (tsym "NOTED-ERROR-LAST"))
       (note (tsym "NOTE-ERROR-ONCE"))
       (mode (tsym "*NOTED-ERROR-MODE*"))
       (backtrace (tsym "*NOTED-ERROR-BACKTRACE-P*")))
-  (check "符号都在" (every #'fboundp (list clear summary count note))
-         (list clear summary count note))
+  (check "符号都在" (every #'fboundp (list clear summary count last note))
+         (list clear summary count last note))
   (funcall clear)
   (check "清空后计数为 0" (zerop (funcall count)))
   (check "清空后摘要为空" (null (funcall summary)))
@@ -48,6 +49,13 @@
     (handler-case (progn (error "macro boom"))
       (error (condition) (funcall note "audit-macro" condition))))
   (check "直接 note 也计数" (= 1 (funcall count)))
+  (let ((entry (funcall last)))
+    (check "last 记住 context"
+           (equal "audit-macro" (getf entry :context)))
+    (check "last 记住 class"
+           (string= "SIMPLE-ERROR" (getf entry :class)))
+    (check "last 记住 message"
+           (search "macro boom" (getf entry :message))))
   (check "策略变量是符号" (and (symbolp (symbol-value mode))
                               (symbolp (symbol-value backtrace))))
   (let* ((table (eikonal.clim:find-command-table

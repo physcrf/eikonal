@@ -58,7 +58,7 @@
         #'> :key #'cdr))
 
 (defun noted-error-last ()
-  "最近一次被吞掉的错误 (:context ... :message ...)，没有则 NIL。"
+  "最近一次被吞掉的错误 (:context ... :class ... :message ...)，没有则 NIL。"
   *noted-error-last*)
 
 (defun noted-error-count ()
