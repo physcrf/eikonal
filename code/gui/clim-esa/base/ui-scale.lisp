@@ -247,7 +247,10 @@ The pixel-sized constants in GUI.LISP / CHAT.LISP / CHAT-ICONS.LISP multiply
 by it; 0.7 is the current default (18 px body, 1120x910 window), 0.8 the
 step before (21 px / 1280x1040), 1.0 the literal 26 px / 1600x1300.")
 
-(defparameter *font-size* (max 8 (round (* 26 *ui-scale*))))
+(defparameter +base-font-size+ (max 8 (round (* 26 *ui-scale*)))
+  "C-0 / :NORMAL 回到的基础正文字号。")
+
+(defparameter *font-size* +base-font-size+)
 
 (defparameter *default-text-style*
   (eikonal.clim:make-text-style :fix :roman *font-size*))

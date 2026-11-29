@@ -8,8 +8,20 @@
 ;;; 字号命令
 
 (eikonal.editor.base:define-internal-command (com-set-font-size :name t :command-table global-table)
-    ((size '(or integer (member :smaller :larger :normal)))
+    ((raw-size '(or integer (member :smaller :larger :normal)))
      &key (window 't :default (eikonal.esclados.frame:current-window)))
+  ;; :LARGER/:SMALLER/:NORMAL 先折成绝对字号，新窗格才能继承同一个值。
+  (let* ((current (or (and window
+                           (let ((s (ignore-errors
+                                      (eikonal.clim:text-style-size
+                                       (eikonal.clim:pane-text-style window)))))
+                             (and (integerp s) s)))
+                      *font-size*))
+         (size (cond ((integerp raw-size) raw-size)
+                     ((eq raw-size :normal) +base-font-size+)
+                     ((eq raw-size :larger) (min 200 (1+ current)))
+                     ((eq raw-size :smaller) (max 8 (1- current)))
+                     (t *font-size*))))
   ;; FDEFINITION 在 setter 未定义时会直接报 UNDEFINED-FUNCTION，而不是返回 NIL；
   ;; 先 FBOUNDP 再取。上游 CLIM 不提供这个 setter 时，至少别让 C-+ 掉进调试器。
   (let ((set-text-style (and (fboundp '(setf eikonal.clim:pane-text-style))
@@ -20,14 +32,12 @@
                 (eikonal.clim:make-text-style nil nil size)
                 (eikonal.clim:pane-text-style window))
                window)))
-  ;; 整数字号同步到新窗格的默认 text style；关键字（:LARGER/:SMALLER/:NORMAL）
-  ;; 无法在这里折成绝对值，仍只作用于当前窗口。
-  (when (integerp size)
-    (setf *font-size* size
-          *default-text-style*
-          (eikonal.clim:merge-text-styles
-           (eikonal.clim:make-text-style nil nil size)
-           *default-text-style*)))
+  ;; 绝对字号同步到新窗格的默认 text style。
+  (setf *font-size* size
+        *default-text-style*
+        (eikonal.clim:merge-text-styles
+         (eikonal.clim:make-text-style nil nil size)
+         *default-text-style*))
   ;; HACK：不这么写不会生效。
   (when window
     (let ((medium (ignore-errors (eikonal.clim:sheet-medium window))))
@@ -37,7 +47,7 @@
     ;; 字号变了，行高/换行都会变；不清版面缓存的话，屏幕会等下一次编辑才更新。
     (when (typep window 'document-surface-pane)
       (document-surface-invalidate-layout window)
-      (document-surface-refresh window))))
+      (document-surface-refresh window)))))
 
 (eikonal.editor.base:define-user-command (set-font-size
                                             :name "Set font size"
