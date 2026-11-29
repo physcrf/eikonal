@@ -27,10 +27,9 @@ mode may scan IN-PACKAGE and set it.")
          (text (doc:document-plain-text buffer))
          (length (length text))
          (offset 0))
-    (dotimes (index line)
-      (declare (ignore index))
-      (let ((newline (position #\Newline text :start offset)))
-        (setf offset (if newline (1+ newline) length))))
+    (loop repeat line
+          do (let ((newline (position #\Newline text :start offset)))
+               (setf offset (if newline (1+ newline) length))))
     (+ offset column)))
 
 (defgeneric mode-symbol-at-point (mode buffer point)
@@ -53,7 +52,7 @@ new files use one named helper, not a fresh textual swallow."
   (:documentation
    "Read and evaluate TEXT in PACKAGE; answer (VALUES values printed).")
   (:method ((mode t) text package)
-    (declare (ignore mode text package))
+    (declare (ignore text package))
     (error "MODE-EVALUATE is not implemented for ~s." (type-of mode))))
 
 (defgeneric mode-defun-bounds (mode buffer point)
@@ -61,5 +60,5 @@ new files use one named helper, not a fresh textual swallow."
    "Answer (VALUES start end) of the form around POINT in BUFFER.
 POINT is a character offset into the buffer's plain text.")
   (:method ((mode t) buffer point)
-    (declare (ignore mode buffer point))
+    (declare (ignore buffer point))
     (error "MODE-DEFUN-BOUNDS is not implemented for ~s." (type-of mode))))
