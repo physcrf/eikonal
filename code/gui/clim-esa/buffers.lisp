@@ -15,7 +15,7 @@
   "FRAME 里能当标签页的缓冲区名字（聊天输入框那块不算 —— FRAME:BUFFERS 已经把它滤掉了，
 见 BUFFER-SWITCH.LISP）。"
   (loop for buffer in (frame:buffers frame)
-        for name = (with-noted-errors () (utils:name buffer))
+        for name = (with-noted-errors () (eikonal.esclados.utils:name buffer))
         when (stringp name)
           collect name))
 
@@ -24,7 +24,7 @@
 
 **纯函数**，审计直接验。大小写敏感（Emacs 的缓冲区名也一样敏感）。"
   (find name buffers
-        :key (lambda (buffer) (with-noted-errors () (utils:name buffer)))
+        :key (lambda (buffer) (with-noted-errors () (eikonal.esclados.utils:name buffer)))
         :test #'string=))
 
 (defun switch-to-buffer-by-name (frame name)
@@ -58,20 +58,20 @@ Escape = 取消；名字不认识就开一块同名的（见 SWITCH-TO-BUFFER-BY
   (let* ((frame eikonal.clim:*application-frame*)
          (default (other-buffer frame))
          (prompt (if default
-                     (format nil "切到缓冲区（默认 ~a，TAB 补全）：" (utils:name default))
+                     (format nil "切到缓冲区（默认 ~a，TAB 补全）：" (eikonal.esclados.utils:name default))
                      "切到缓冲区（TAB 补全）：")))
     (multiple-value-bind (line cancelled-p)
         (read-minibuffer-line (eikonal.clim:frame-standard-input frame) prompt
-                              :default (and default (utils:name default))
+                              :default (and default (eikonal.esclados.utils:name default))
                               :completions (buffer-names frame))
       (if cancelled-p
           (mini:display-message "取消。")
           (let* ((line (string-trim '(#\Space #\Tab) (or line "")))
-                 (name (if (plusp (length line)) line (and default (utils:name default)))))
+                 (name (if (plusp (length line)) line (and default (eikonal.esclados.utils:name default)))))
             (if (null name)
                 (mini:display-message "只有一块标签，没有别的可切。")
                 (let ((target (switch-to-buffer-by-name frame name)))
-                  (mini:display-message "~a" (utils:name target)))))))))
+                  (mini:display-message "~a" (eikonal.esclados.utils:name target)))))))))
 
 ;;; C-x b 是 Emacs 的老位置（C-x 一族在 FILES.LISP / WINDOWS.LISP 里各占一条）。
 (tbl:set-key 'com-switch-to-buffer-by-name 'global-table '((#\x :control) (#\b)))

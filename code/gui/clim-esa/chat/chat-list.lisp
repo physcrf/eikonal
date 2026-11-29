@@ -299,7 +299,7 @@ DOCUMENT/TRANSACTION.LISP），所以外层事务不是清单自己时就先挂�
   "拿 `*Chats*` 缓冲区（没有就造一个）：只读、`chats-mode`。"
   (or (find-chats-buffer frame)
       (let ((buffer (base:make-text-buffer-from-string "")))
-        (setf (utils:name buffer) (unique-buffer-name frame "*Chats*"))
+        (setf (eikonal.esclados.utils:name buffer) (unique-buffer-name frame "*Chats*"))
         (set-buffer-mode buffer chats-mode nil)
         (base:enable-minor-mode buffer base:read-only-mode)
         buffer)))

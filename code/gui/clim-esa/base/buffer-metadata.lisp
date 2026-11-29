@@ -6,12 +6,12 @@
 ;;; 但旧扩展可能还在用 (BUF:FILEPATH BUFFER) 这类写法。新代码不要再依赖它。
 (cl:in-package #:eikonal.editor.base)
 
-;;; 缓冲区名（esclados 的 utils:name）。
+;;; 缓冲区名（esclados 的 eikonal.esclados.utils:name）。
 
-(defmethod utils:name ((buffer base:buffer))
+(defmethod eikonal.esclados.utils:name ((buffer base:buffer))
   (base:buffer-name buffer))
 
-(defmethod (setf utils:name) (name (buffer base:buffer))
+(defmethod (setf eikonal.esclados.utils:name) (name (buffer base:buffer))
   (setf (base:buffer-name buffer) name))
 
 ;;; esclados buffer 协议：路径/写时间/保存状态/只读/待保存。

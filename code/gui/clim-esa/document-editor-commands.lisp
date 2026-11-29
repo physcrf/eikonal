@@ -886,7 +886,7 @@ SPEC 写成 [+]节点序号 页面形式，例如 24 (make-math-formula (seq (va
     (if buffer
         (progn
           (open-document-editor buffer)
-          (mini:display-message "Document editor 已打开：~a" (utils:name buffer)))
+          (mini:display-message "Document editor 已打开：~a" (eikonal.esclados.utils:name buffer)))
         (mini:display-message "当前没有缓冲区"))))
 
 (define-user-command (show-document-editor :from com-show-document-editor

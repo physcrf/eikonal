@@ -85,7 +85,7 @@
   (destructuring-bind (start-line start-column end-line end-column) range
     (base:make-kill-ring-origin
      :buffer buffer
-     :name (with-noted-errors () (utils:name buffer))
+     :name (with-noted-errors () (eikonal.esclados.utils:name buffer))
      :path (with-noted-errors () (buffer-filepath buffer))
      :mode (let ((mode (base:buffer-mode buffer)))
              (if mode (base:mode-name mode) "fundamental"))

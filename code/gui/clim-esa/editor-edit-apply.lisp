@@ -203,7 +203,7 @@ insertion point before the inserted text (the agent must not grab the cursor).
 (defun %editor-document-name (document)
   (cond
     ((typep document 'base:buffer)
-     (or (with-noted-errors () (utils:name document)) "未命名缓冲区"))
+     (or (with-noted-errors () (eikonal.esclados.utils:name document)) "未命名缓冲区"))
     (t
      (let ((path (with-noted-errors ()
                    (base:document-pathname document))))

@@ -259,7 +259,7 @@ pane 在 frame adopt 之前可能还没生成，这时从 frame 的 session 读�
 ;;; ---------------------------------------------------------------------------
 
 (defun document-editor-title (document fallback)
-  (or (with-noted-errors () (utils:name document))
+  (or (with-noted-errors () (eikonal.esclados.utils:name document))
       fallback))
 
 ;;; ---------------------------------------------------------------------------

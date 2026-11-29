@@ -20,7 +20,7 @@ filepath 记着那条目录，正文只有一行路径。
 它只是个锚点 —— 不读什么、不列目录、不保存（目录没有「一份内容」）。文件标签页走
 MAKE-FILE-BUFFER，正文是真读进来的。"
   (let ((buffer (base:make-text-buffer-from-string "")))
-    (setf (utils:name buffer) (unique-buffer-name frame (base:object-name object)))
+    (setf (eikonal.esclados.utils:name buffer) (unique-buffer-name frame (base:object-name object)))
     (setf (buffer-filepath buffer) (base:object-path object))
     (call-with-buffer-read-edits
      buffer
@@ -47,7 +47,7 @@ MAKE-FILE-BUFFER，正文是真读进来的。"
          ;; :DOCUMENT 的页面元素由 insert-document 写成节点（对象节点已支持），
          ;; 保存用 document-of-buffer 的 document 投影。
          (buffer (base:make-text-buffer-from-string "")))
-    (setf (utils:name buffer) (unique-buffer-name frame (base:object-name object)))
+    (setf (eikonal.esclados.utils:name buffer) (unique-buffer-name frame (base:object-name object)))
     (setf (buffer-filepath buffer) path)
     (read-path-into-buffer buffer path)
     (when mode
@@ -175,7 +175,7 @@ MAKE-FILE-BUFFER，正文是真读进来的。"
          (path (getf state :path))
          (size (getf state :size)))
     (unless state
-      (error "缓冲区 ~a 不是源码分页缓冲区。" (utils:name buffer)))
+      (error "缓冲区 ~a 不是源码分页缓冲区。" (eikonal.esclados.utils:name buffer)))
     (multiple-value-bind (text count)
         (read-source-window path start size)
       (let ((read-only (base:buffer-read-only-p buffer)))
@@ -208,7 +208,7 @@ MAX-CHARACTERS 限制读入字符数（NIL 整份）；NOTE 是给用户的附�
          (truncated-p nil)
          (buffer (or (find-buffer-for-object object)
                      (let ((buffer (base:make-text-buffer-from-string "")))
-                       (setf (utils:name buffer)
+                       (setf (eikonal.esclados.utils:name buffer)
                              (unique-buffer-name nil (base:object-name object))
                              (buffer-filepath buffer) (base:object-path object)
                              (base:buffer-file-format buffer) :text)
@@ -243,7 +243,7 @@ MAX-CHARACTERS 限制读入字符数（NIL 整份）；NOTE 是给用户的附�
   (let* ((object (base:make-object path :kind :file))
          (buffer (or (find-buffer-for-object object)
                      (let ((buffer (base:make-text-buffer-from-string "")))
-                       (setf (utils:name buffer)
+                       (setf (eikonal.esclados.utils:name buffer)
                              (unique-buffer-name frame (base:object-name object))
                              (buffer-filepath buffer) path
                              (base:buffer-file-format buffer) :text)

@@ -309,7 +309,7 @@ QUERY 同时按显示名和 Emacs 函数名做前缀匹配；结果按共享历�
          (unless frame
            (error "buffer 参数需要一个 frame（当前上下文没有）"))
          (or (find trimmed (frame:buffers frame)
-                   :key #'utils:name :test #'string-equal)
+                   :key #'eikonal.esclados.utils:name :test #'string-equal)
              (error "~a 不是已打开的缓冲区" trimmed)))
         ((equal type-name "BLOCK")
          (unless document

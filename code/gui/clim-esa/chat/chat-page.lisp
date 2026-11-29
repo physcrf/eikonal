@@ -31,7 +31,7 @@ PAGE 可以是缓冲区，也可以是 `.md` / `.eikon` 的 tree document。
 "
   (let ((name (or (base:document-pathname page)
                   (with-noted-errors ()
-                    (utils:name page))
+                    (eikonal.esclados.utils:name page))
                   "未命名文档")))
     (format nil "~a，改动还没保存" name)))
 

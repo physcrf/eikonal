@@ -152,7 +152,7 @@ NOTE-BUFFER-SHOWN 攒的那张；缓冲区顺序只是兜底（历史还没攒�
 "
   (and (document-main-mode-p (base:buffer-mode buffer))
        (or (buffer-file buffer)
-           (let ((name (with-noted-errors () (utils:name buffer))))
+           (let ((name (with-noted-errors () (eikonal.esclados.utils:name buffer))))
              (and (stringp name)
                   (plusp (length name))
                   (not (char= (char name 0) #\*)))))))
@@ -246,7 +246,7 @@ FRAME-BUFFER-ORDER 决定 `frame:buffers` 的顺序。"
        :associated-window (and frame
                                (eikonal.clim:frame-top-level-sheet frame))
        :label (format nil "~a has unsaved changes"
-                      (or (with-noted-errors () (utils:name buffer)) "buffer"))
+                      (or (with-noted-errors () (eikonal.esclados.utils:name buffer)) "buffer"))
        :default-item :cancel)
       :cancel))
 

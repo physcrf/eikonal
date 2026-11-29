@@ -90,7 +90,6 @@
    ;; gestures no command table claims (see the input-line section of CHAT.LISP).
    (#:mini               #:eikonal.esclados.minibuffer)
    (#:frame              #:eikonal.esclados.frame)
-   (#:utils              #:eikonal.esclados.utils)
 
    ;; Only language-neutral systems are named here.  The core must not depend
    ;; on any language extension: language support is an extension that is

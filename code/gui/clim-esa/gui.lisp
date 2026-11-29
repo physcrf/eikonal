@@ -113,7 +113,7 @@
   (let ((path (and buffer (with-noted-errors () (buffer-filepath buffer)))))
     (if path
         (display-directory-name path)
-        (utils:name buffer))))
+        (eikonal.esclados.utils:name buffer))))
 
 (defun buffer-mode-label (buffer fallback)
   "当前缓冲区的主模式名；没有主模式时退回视图名（FALLBACK）。"
@@ -505,7 +505,7 @@ eikon/lisp/python/code 这类模式是 `:code`。"
                 (path (and buffer (with-noted-errors () (buffer-filepath buffer)))))
            (cond
              (path (breadcrumb-path-parts path))
-             (buffer (list (utils:name buffer)))
+             (buffer (list (eikonal.esclados.utils:name buffer)))
              (t (list "<no buffer>")))))))))
 
 (defun display-breadcrumb (frame pane)

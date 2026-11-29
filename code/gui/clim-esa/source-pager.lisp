@@ -14,7 +14,7 @@
 (defun source-pager-refresh (buffer)
   (when (typep eikonal.clim:*application-frame* 'eikonal.clim:application-frame)
     (document-surface-refresh eikonal.clim:*application-frame*))
-  (mini:display-message "源码分页：~a" (utils:name buffer)))
+  (mini:display-message "源码分页：~a" (eikonal.esclados.utils:name buffer)))
 
 (defun source-pager-show (buffer start)
   (let* ((state (source-pager-state buffer))

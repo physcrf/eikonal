@@ -64,7 +64,7 @@
         (base:make-scratch-buffer :mode (default-scratch-mode))))
       ((not (probe-file path))
        (let ((buffer (base:make-scratch-buffer :mode (default-scratch-mode))))
-         (setf (utils:name buffer) (file-namestring path)
+         (setf (eikonal.esclados.utils:name buffer) (file-namestring path)
                (buffer-filepath buffer) path
                *startup-file-opened-p* t)
          (base:make-buffer-document-session buffer)))
@@ -100,7 +100,7 @@
                   buffer :mode (base:buffer-mode buffer)))
              (error ()
                (let ((buffer (base:make-scratch-buffer :mode (default-scratch-mode))))
-                 (setf (utils:name buffer) (file-namestring path)
+                 (setf (eikonal.esclados.utils:name buffer) (file-namestring path)
                        (buffer-filepath buffer) path
                        *startup-file-opened-p* t)
                  (base:make-buffer-document-session buffer))))))))))
