@@ -65,8 +65,13 @@
         (adopt main column)
         (when (frame-panel-separator frame)
           (adopt main (frame-panel-separator frame)))
-        (when (frame-split-rack frame)
-          (adopt main (frame-split-rack frame)))))
+        ;; 编辑区那一列（面包屑 + split rack）才是一个孩子；直接接 RACK 会把
+        ;; EDITOR-COLUMN 丢在外面，面包屑从此不再 graft（关闭 dired/临时页后
+        ;; 面包屑消失、编辑区从 y=0 开始，就是这个）。
+        (let ((editor-column (frame-editor-column frame)))
+          (cond (editor-column (adopt main editor-column))
+                ((frame-split-rack frame)
+                 (adopt main (frame-split-rack frame)))))))
     (when info-row
       (dolist (child (copy-list (eikonal.clim:sheet-children info-row)))
         (eikonal.clim:sheet-disown-child info-row child))
