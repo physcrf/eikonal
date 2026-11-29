@@ -74,7 +74,11 @@
   pathname)
 
 (eikonal.editor.base:define-user-command (save-font-size :name "Save font size"
-                                                        :command-table global-table)
+                                                        :command-table global-table
+                                                        :safety :write
+                                                        :approval :never
+                                                        :undo-group nil
+                                                        :agent-callable :no)
     ()
   "把当前正文字号写进初始化文件，下次启动继续用。"
   (let ((pathname (or (find-init-file) (init-file-pathname))))
