@@ -3,11 +3,69 @@
 (cl:in-package #:common-lisp-user)
 
 (defpackage #:eikonal.editor.base
-  (:use
-   #:common-lisp
-   ;; EX1.1: 度量/绘制遍历/行内对象协议在 eikonal.typesetting.clim；
-   ;; 这里 :use 是为了让既有文件继续用短名字，并把它们重新导出给 editor.api。
-   #:eikonal.typesetting.clim)
+  (:use #:common-lisp)
+  ;; EX1.1: 度量/绘制遍历/行内对象协议在 eikonal.typesetting.clim。
+  ;; 不用整包 :use：只 import 这些文件实际用到/被外部按 editor.base:: 引用的短名字。
+  (:import-from #:eikonal.typesetting.clim
+                #:animated-inline-object-frame-token
+                #:animated-inline-object-next-delay
+                #:animated-inline-object-p
+                #:box-object
+                #:box-object-ascent
+                #:box-object-descent
+                #:box-object-name
+                #:box-object-width
+                #:call-with-typeset-presentation-scope
+                #:clear-noted-errors
+                #:clim-base-text-style
+                #:clim-metrics
+                #:clim-metrics-stream
+                #:clim-style-context
+                #:draw-inline-object
+                #:draw-typeset-inline-object
+                #:foreign-object-ink
+                #:inline-object-break-pieces
+                #:inline-object-click
+                #:inline-object-metrics
+                #:inline-object-p
+                #:inline-object-presentation-type
+                #:inline-object-redo
+                #:inline-object-sub-box-source-at
+                #:inline-object-sub-boxes
+                #:inline-object-typeset-box
+                #:inline-object-undo
+                #:make-box-object
+                #:make-clim-metrics
+                #:make-render-context
+                #:note-painted-inline-object
+                #:note-painted-text-presentation
+                #:note-typeset-block-presentation
+                #:note-typeset-object-presentation
+                #:note-typeset-text-presentation
+                #:noted-error-count
+                #:noted-error-summary
+                #:paint-inline-object-piece
+                #:paint-typeset-layout
+                #:render-context
+                #:render-context-attributes
+                #:render-context-background-ink
+                #:render-context-ink
+                #:render-context-presentation
+                #:render-context-strikethrough
+                #:render-context-text-style
+                #:render-text
+                #:text-attributes-ink
+                #:text-attributes-text-style
+                #:text-attributes-underline-p
+                #:text-render-metrics
+                #:typeset-object-box
+                #:typeset-object-box-children
+                #:typeset-object-box-object
+                #:typeset-object-piece-box
+                #:typeset-painter
+                #:typeset-painter-baseline
+                #:typeset-painter-stream
+                #:with-noted-errors)
 
   (:import-from #:eikonal.base
                 #:buffer-filepath
