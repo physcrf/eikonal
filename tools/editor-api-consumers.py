@@ -31,6 +31,27 @@ def exports():
     return set(re.findall(r"#:([^\s()]+)", body))
 
 
+def imports():
+    text = PACKAGES.read_text(encoding="utf-8", errors="replace")
+    body = text[:text.rfind("(:export)")]
+    found = set()
+    for match in re.finditer(r"\(:import-from\s+#:[^\s()]+", body):
+        clause = body[match.end():]
+        next_clause = clause.find("(:")
+        if next_clause >= 0:
+            clause = clause[:next_clause]
+        found.update(re.findall(r"#:([^\s()]+)", clause))
+    return found
+
+
+def editor_api_code_symbols():
+    text = "\n".join(path.read_text(encoding="utf-8", errors="replace")
+                      for path in sorted((ROOT / "code" / "api" / "editor").glob("*.lisp"))
+                      if path.name != "packages.lisp")
+    return {symbol.lower() for symbol in
+            re.findall(r"[A-Za-z0-9*+/<>=!?._-]+", text)}
+
+
 def package_files():
     for path in sorted(WORKSPACE.glob("eikonal*/**/packages.lisp")):
         if path.is_file() and ".git" not in path.parts:
@@ -111,6 +132,18 @@ def main():
     args = parser.parse_args()
 
     all_exports = exports()
+    all_imports = imports()
+    code_symbols = editor_api_code_symbols()
+    unused_imports = sorted(
+        name for name in all_imports
+        if name not in all_exports and name.lower() not in code_symbols)
+    if unused_imports:
+        print("@@@ editor-api-consumers: editor.api 里既不 export、也不被自身代码使用的 import：")
+        for name in unused_imports:
+            print("  -", name)
+        print("删掉它；facade 不要 import 半个 image。")
+        return 1
+
     used, dead, imported, qualified = consumers(all_exports)
     baseline = read_baseline()
 

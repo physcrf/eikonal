@@ -156,11 +156,6 @@
                 #:make-simple-document
                 #:make-text-document
                 #:document-from-elements)
-  (:import-from #:eikonal.chat
-                ;; 聊天消息的 document 投影（v2）：一条消息是一个 block 节点，
-                ;; 一个会话是一个 simple-document。
-                #:message-node
-)
   (:import-from #:eikonal.editor.base
                 #:define-command
                 #:define-user-command

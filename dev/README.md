@@ -397,7 +397,7 @@ make package-boundary          # exports / :use / nicknames / imports 只降不�
 make package-boundary-update   # 确认下降后重写基线
 ```
 
-当前基线：25 个包共 2562 个导出；其中 `eikonal.editor.api` 351（imports 348）、
+当前基线：25 个包共 2557 个导出；其中 `eikonal.editor.api` 346（imports 343）、
 `eikonal.editor.base` 277、`eikonal.base` 454。它只记录“边界有没有继续长”，
 不替 `make check` 判行为。
 
@@ -406,8 +406,9 @@ make editor-api-consumers          # 没有消费者的 editor.api 导出只减�
 make editor-api-consumers-update   # 确认删除后重写基线
 ```
 
-当前 `editor.api`：351 个导出，257 个有消费者，**94 个 dead**。它只做静态
-启发式（含测试），不解析运行时 `find-symbol`。
+当前 `editor.api`：346 个导出，257 个有消费者，**89 个 dead**。它只做静态
+启发式（含测试），不解析运行时 `find-symbol`；同时检查 facade 自己有没有
+既非 export、也不被自身代码使用的 import。
 
 ### 编译器 warning 棘轮（手动，几分钟）
 
