@@ -43,6 +43,14 @@ sbcl --non-interactive --load dev/audits/check-document-model.lisp
 SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load dev/audits/check-clim-capabilities.lisp
 ```
 
+- `check-font-size`（2026-11-29）：`set-initial-font-size`、`*font-size*`/
+  `*default-text-style*` 同步、`:larger`/`:normal` 折成绝对值、保存块去重；
+  6 项。手动跑：
+
+```sh
+sbcl --non-interactive --load dev/audits/check-font-size.lisp
+```
+
 - `check-editor-api-frame`（2026-11-29）：`eikonal.editor.api` 的
   `MAKE-EDITOR-FRAME` 能在运行时解析 `eikonal.editor.base:eikonal` 类并造出
   frame；3 项。防的是“收死 import 时连 frame 类名一起删掉”。跑法：

@@ -1,0 +1,37 @@
+;;; 字号命令自检：配置入口、C-+/-/0 的绝对化、保存块的去重。
+;;; 手动审计，不进 make check。
+(cl:in-package #:cl-user)
+(load (merge-pathnames "../bootstrap.lisp" *load-truename*))
+(load (merge-pathnames "audit-support.lisp" *load-truename*))
+(handler-bind ((warning #'muffle-warning))
+  (ql:quickload "eikonal.editor.api" :silent t))
+
+(check "set-initial-font-size 22"
+       (eql 22 (eikonal.editor.base:set-initial-font-size 22)))
+(check "*font-size* 同步"
+       (eql 22 eikonal.editor.base::*font-size*))
+(check "默认 text style 同步"
+       (eql 22 (eikonal.clim:text-style-size
+                eikonal.editor.base::*default-text-style*)))
+(check ":larger 折成 23"
+       (progn (eikonal.editor.base::com-set-font-size :larger :window nil)
+              (eql 23 eikonal.editor.base::*font-size*)))
+(check ":normal 回到 22"
+       (progn (eikonal.editor.base::com-set-font-size :normal :window nil)
+              (eql 22 eikonal.editor.base::*font-size*)))
+
+(let ((path (merge-pathnames "font-size-audit-config.lisp"
+                             (uiop:temporary-directory)))
+      (needle "(eikonal.editor.base:set-initial-font-size 22)"))
+  (ignore-errors (delete-file path))
+  (eikonal.editor.base::save-font-size-to-file path 22)
+  (let ((text (uiop:read-file-string path)))
+    (check "保存块写入"
+           (and (search needle text)
+                (eql 1 (count #\Newline
+                              (subseq text 0 (search needle text)))))))
+  (delete-file path))
+
+(let ((result (report-audit :label "字号命令")))
+  (unless result (uiop:quit 1)))
+(format t "~&@@@ FONT-SIZE-OK~%")
