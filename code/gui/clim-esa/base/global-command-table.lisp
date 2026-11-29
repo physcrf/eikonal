@@ -64,13 +64,23 @@
   (com-set-font-size size :window window))
 
 (defun save-font-size-to-file (pathname size)
-  "把当前字号追加成 init 文件里的 SET-INITIAL-FONT-SIZE 调用；返回 PATHNAME。"
+  "把当前字号写进 init 文件；替换上一次的保存块，而不是不断追加。"
   (ensure-directories-exist pathname)
-  (with-open-file (out pathname :direction :output
-                                :if-exists :append
-                                :if-does-not-exist :create)
-    (format out "~&;;; eikonal: saved font size~%(eikonal.editor.base:set-initial-font-size ~d)~%"
-            size))
+  (let ((lines (and (probe-file pathname) (uiop:read-file-lines pathname)))
+        (kept '()))
+    ;; 去掉上一次生成的标记行和它下面那行，保留用户其余配置。
+    (loop while lines
+          for line = (pop lines)
+          if (string= line ";;; eikonal: saved font size")
+            do (pop lines)
+          else do (push line kept))
+    (with-open-file (out pathname :direction :output
+                                  :if-exists :supersede
+                                  :if-does-not-exist :create)
+      (dolist (line (nreverse kept))
+        (write-line line out))
+      (write-line ";;; eikonal: saved font size" out)
+      (format out "(eikonal.editor.base:set-initial-font-size ~d)~%" size)))
   pathname)
 
 (eikonal.editor.base:define-user-command (save-font-size :name "Save font size"
