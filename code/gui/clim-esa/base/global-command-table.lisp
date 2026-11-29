@@ -92,9 +92,11 @@
              ;; 权限位抄过去，别把 0600 变成 0644。
              #+sbcl
              (let ((original (probe-file pathname)))
-               (when original
-                 (let ((mode (sb-posix:stat-mode (sb-posix:stat original))))
-                   (sb-posix:chmod tmp (logand #o7777 mode)))))
+               (if original
+                   (let ((mode (sb-posix:stat-mode (sb-posix:stat original))))
+                     (sb-posix:chmod tmp (logand #o7777 mode)))
+                   ;; 新建的 config 可能以后会放 API key；默认按 0600 创建。
+                   (sb-posix:chmod tmp #o600)))
              ;; 写完再原子替换；中途失败时旧 config 还在。
              (uiop:rename-file-overwriting-target tmp pathname))
         ;; 成功时 tmp 已被 rename 掉；失败时清掉半截临时文件。

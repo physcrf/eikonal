@@ -45,7 +45,7 @@ SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load dev/audits/check-clim-ca
 
 - `check-font-size`（2026-11-29）：`set-initial-font-size`、`*font-size*`/
   `*default-text-style*` 同步、`:larger`/`:normal` 折成绝对值、保存块去重；
-  8 项（含 config 权限保留与 load-init-file 集成）。手动跑：
+  9 项（含新旧 config 权限与 load-init-file 集成）。手动跑：
 
 ```sh
 sbcl --non-interactive --load dev/audits/check-font-size.lisp

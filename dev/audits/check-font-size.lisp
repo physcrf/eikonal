@@ -55,6 +55,16 @@
          (eql 21 eikonal.editor.base::*font-size*))
   (delete-file path))
 
+;; 新建 config（原来不存在）默认 0600，以后放 API key 不会裸奔。
+(let ((path (merge-pathnames "font-size-audit-new.lisp"
+                             (uiop:temporary-directory))))
+  (ignore-errors (delete-file path))
+  (eikonal.editor.base::save-font-size-to-file path 22)
+  (check "新建 config 权限 0600"
+         (eql #o600 (logand #o7777
+                            (sb-posix:stat-mode (sb-posix:stat path)))))
+  (delete-file path))
+
 (let ((result (report-audit :label "字号命令")))
   (unless result (uiop:quit 1)))
 (format t "~&@@@ FONT-SIZE-OK~%")
