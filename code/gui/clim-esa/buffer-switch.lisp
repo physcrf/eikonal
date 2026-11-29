@@ -351,8 +351,7 @@ UNIQUE-BUFFER-NAME）。"
   "关掉当前缓冲区。"
   ;; `.md`/`.eikon` 是 tree document，不在 FRAME:BUFFERS 里：FRAME:CURRENT-BUFFER 会
   ;; 回落到别的缓冲区，C-M-W 于是关错对象。这里明确拒绝，让用户用 C-x b 切走。
-  (let* ((session (handler-case (current-document-session) (error () nil)))
-         (document (and session (base:session-document session))))
+  (let* ((session (handler-case (current-document-session) (error () nil))))
     (if (and session (eq (base:session-backend session) :tree))
         (display-message
          "这是 .md/.eikon 文档标签：用 C-x b 切到别的缓冲区，别按 C-M-W 关错缓冲区")

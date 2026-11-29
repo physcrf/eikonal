@@ -74,6 +74,7 @@
 
 不是临时窗口的缓冲区不会被销毁：这里不负责普通的 `C-x k`。
 "
+  (declare (ignore frame))
   (let ((state (gethash buffer *temporary-window-states*)))
     (unless state
       (return-from close-temporary-window nil))
