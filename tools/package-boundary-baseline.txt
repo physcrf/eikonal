@@ -1,27 +1,27 @@
 ;; 由 tools/package-boundary.py --write 生成；只降不升。
-;; name exports use nicknames
-eikonal.api 80 0 0
-eikonal.base 454 0 2
-eikonal.buffer 86 0 2
-eikonal.chat 198 0 1
-eikonal.chat.harness 10 0 1
-eikonal.core 1 0 0
-eikonal.document 199 0 0
-eikonal.document.tests 2 1 0
-eikonal.editor.api 351 0 0
-eikonal.editor.base 277 1 14
-eikonal.file-io 97 0 1
-eikonal.fold 11 0 0
-eikonal.lisp-mode 5 0 4
-eikonal.mode 125 0 3
-eikonal.package 184 0 1
-eikonal.page 89 0 1
-eikonal.placeholder 6 0 0
-eikonal.presentation 29 0 0
-eikonal.presentation.types 10 0 0
-eikonal.rich-text 12 0 1
-eikonal.rich-text.api 32 0 0
-eikonal.theme 65 0 1
-eikonal.typesetting 155 0 1
-eikonal.typesetting.clim 82 1 7
-eikonal.typesetting.tests 2 2 0
+;; name exports use nicknames imports
+eikonal.api 80 0 0 78
+eikonal.base 454 0 2 383
+eikonal.buffer 86 0 2 0
+eikonal.chat 198 0 1 0
+eikonal.chat.harness 10 0 1 0
+eikonal.core 1 0 0 0
+eikonal.document 199 0 0 0
+eikonal.document.tests 2 1 0 21
+eikonal.editor.api 351 0 0 348
+eikonal.editor.base 277 1 14 4
+eikonal.file-io 97 0 1 37
+eikonal.fold 11 0 0 0
+eikonal.lisp-mode 5 0 4 0
+eikonal.mode 125 0 3 16
+eikonal.package 184 0 1 0
+eikonal.page 89 0 1 1
+eikonal.placeholder 6 0 0 0
+eikonal.presentation 29 0 0 0
+eikonal.presentation.types 10 0 0 0
+eikonal.rich-text 12 0 1 0
+eikonal.rich-text.api 32 0 0 32
+eikonal.theme 65 0 1 0
+eikonal.typesetting 155 0 1 0
+eikonal.typesetting.clim 82 1 7 0
+eikonal.typesetting.tests 2 2 0 0

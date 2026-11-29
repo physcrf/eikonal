@@ -47,6 +47,15 @@ def count_nicknames(chunk):
     return total
 
 
+def count_imports(chunk):
+    """Symbols imported from other packages (the package designator excluded)."""
+    total = 0
+    for body in clause_bodies(chunk, ":import-from"):
+        symbols = re.findall(r"#:([^\s()]+)", body)
+        total += max(0, len(symbols) - 1)
+    return total
+
+
 def scan():
     rows = {}
     for path in PACKAGE_FILES:
@@ -63,6 +72,7 @@ def scan():
                 "exports": count_symbols(chunk, ":export"),
                 "use": count_symbols(chunk, ":use", {"common-lisp"}),
                 "nicknames": count_nicknames(chunk),
+                "imports": count_imports(chunk),
             }
     return rows
 
@@ -76,20 +86,23 @@ def read_baseline():
         if not line or line.startswith(";"):
             continue
         parts = line.split()
-        if len(parts) != 4:
-            raise SystemExit(f"{BASELINE}: expected `name exports use nicknames`: {line}")
-        name, exports, use, nicknames = parts
+        if len(parts) not in (4, 5):
+            raise SystemExit(
+                f"{BASELINE}: expected `name exports use nicknames [imports]`: {line}")
+        name, exports, use, nicknames = parts[:4]
         rows[name] = {"exports": int(exports), "use": int(use),
-                      "nicknames": int(nicknames)}
+                      "nicknames": int(nicknames),
+                      "imports": int(parts[4]) if len(parts) == 5 else 0}
     return rows
 
 
 def write_baseline(rows):
     lines = [";; 由 tools/package-boundary.py --write 生成；只降不升。",
-             ";; name exports use nicknames"]
+             ";; name exports use nicknames imports"]
     for name in sorted(rows):
         row = rows[name]
-        lines.append(f"{name} {row['exports']} {row['use']} {row['nicknames']}")
+        lines.append(f"{name} {row['exports']} {row['use']} {row['nicknames']} "
+                     f"{row['imports']}")
     BASELINE.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
@@ -107,7 +120,7 @@ def main():
             problems.append(f"新包 {name}（exports {row['exports']}）")
             continue
         for key, label in (("exports", "exports"), ("use", ":use"),
-                           ("nicknames", "nicknames")):
+                           ("nicknames", "nicknames"), ("imports", "imports")):
             if row[key] > old[key]:
                 problems.append(f"{name} {label} {old[key]} -> {row[key]}")
     for name in sorted(set(baseline) - set(current)):
@@ -136,7 +149,7 @@ def main():
 
     total = sum(row["exports"] for row in current.values())
     print(f"@@@ package-boundary: OK（{len(current)} 个包，{total} 个导出；"
-          "exports / :use / nicknames 只降不升）")
+          "exports / :use / nicknames / imports 只降不升）")
     return 0
 
 

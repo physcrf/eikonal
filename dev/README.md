@@ -393,11 +393,11 @@ done
 ### 包边界棘轮（手动，秒级）
 
 ```sh
-make package-boundary          # 每个包的 exports / :use / local nicknames 只降不升
+make package-boundary          # exports / :use / nicknames / imports 只降不升
 make package-boundary-update   # 确认下降后重写基线
 ```
 
-当前基线：25 个包共 2598 个导出；其中 `eikonal.editor.api` 387、
+当前基线：25 个包共 2562 个导出；其中 `eikonal.editor.api` 351（imports 348）、
 `eikonal.editor.base` 277、`eikonal.base` 454。它只记录“边界有没有继续长”，
 不替 `make check` 判行为。
 
