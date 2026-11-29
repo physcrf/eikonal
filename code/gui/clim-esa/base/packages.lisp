@@ -43,6 +43,7 @@
                 #:note-typeset-object-presentation
                 #:note-typeset-text-presentation
                 #:noted-error-count
+                #:noted-error-last
                 #:noted-error-summary
                 #:paint-inline-object-piece
                 #:paint-typeset-layout

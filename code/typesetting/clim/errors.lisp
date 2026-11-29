@@ -11,6 +11,9 @@
 (defvar *noted-error-sites* (make-hash-table :test #'equal)
   "已报过的出错位置（上下文串）-> 次数。默认同一处只写第一行。")
 
+(defvar *noted-error-last* nil
+  "最近一次被吞掉的错误：( :context ... :message ... )。")
+
 (defparameter *noted-error-mode*
   (let ((value (uiop:getenv "EIKONAL_NOTED_ERRORS")))
     (cond ((and value (search "all" (string-downcase value))) :all)
@@ -32,10 +35,12 @@
   (sb-thread:with-mutex (*noted-error-sites-lock*)
     (let ((count (hash-table-count *noted-error-sites*)))
       (clrhash *noted-error-sites*)
+      (setf *noted-error-last* nil)
       count))
   #-sbcl
   (let ((count (hash-table-count *noted-error-sites*)))
     (clrhash *noted-error-sites*)
+    (setf *noted-error-last* nil)
     count))
 
 (defun noted-error-summary ()
@@ -51,6 +56,10 @@
                 using (hash-value count)
               collect (cons key count))
         #'> :key #'cdr))
+
+(defun noted-error-last ()
+  "最近一次被吞掉的错误 (:context ... :message ...)，没有则 NIL。"
+  *noted-error-last*)
 
 (defun noted-error-count ()
   "已记录的错误总次数（不是位置数）。"
@@ -94,6 +103,8 @@ CONTEXT 可以是手写字符串，也可以是 `DEFINITION-SOURCE` 给的对象
       (setf (gethash context *noted-error-sites*) (1+ previous)
             first-p (zerop previous)
             report-p (or first-p (eq *noted-error-mode* :all))))
+    (setf *noted-error-last*
+          (list :context context :message (princ-to-string condition)))
     (when (and report-p (not (eq *noted-error-mode* :quiet)))
       (format *error-output* "~&~a 出错：~a~%" context condition)
       (when *noted-error-backtrace-p*
