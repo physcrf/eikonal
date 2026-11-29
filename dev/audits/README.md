@@ -43,6 +43,14 @@ sbcl --non-interactive --load dev/audits/check-document-model.lisp
 SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load dev/audits/check-clim-capabilities.lisp
 ```
 
+- `check-editor-api-frame`（2026-11-29）：`eikonal.editor.api` 的
+  `MAKE-EDITOR-FRAME` 能在运行时解析 `eikonal.editor.base:eikonal` 类并造出
+  frame；3 项。防的是“收死 import 时连 frame 类名一起删掉”。跑法：
+
+```sh
+SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load dev/audits/check-editor-api-frame.lisp
+```
+
 - `check-noted-errors`（2026-11-29）：`WITH-NOTED-ERRORS` 的去重表现在带次数；
   验 `CLEAR-NOTED-ERRORS`、`NOTED-ERROR-SUMMARY`、`NOTED-ERROR-COUNT` 与
   `:once` / `:all` / `:quiet` 三种策略。13 项。跑法：
