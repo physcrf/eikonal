@@ -55,7 +55,28 @@ def scan():
 
 
 IMPORT_START = re.compile(r"\(:import-from\s+#:([^\s()]+)")
+EXPORT_START = re.compile(r"\(:export\b")
 PRIVATE_SYMBOL = re.compile(r"#:(%[^\s()]+)")
+
+
+def scan_private_exports():
+    """`:export` 一个 `%` 私有符号：公开面不需要它，别的包也不该依赖。
+
+    与私有 import 同一条规则：私有实现留在 home 包内；要跨包就起公开名字。
+    """
+    findings = []
+    for path in tracked_lisp_files():
+        if path.name != "packages.lisp":
+            continue
+        text = path.read_text(encoding="utf-8", errors="replace")
+        for match in EXPORT_START.finditer(text):
+            body = text[match.end():]
+            next_clause = body.find("(:")
+            if next_clause >= 0:
+                body = body[:next_clause]
+            for symbol in PRIVATE_SYMBOL.findall(body):
+                findings.append((path.relative_to(ROOT).as_posix(), symbol))
+    return findings
 
 
 def scan_private_imports():
@@ -95,6 +116,13 @@ def main():
             BUDGET[package] = min(BUDGET.get(package, count), count)
         print("预算：", BUDGET)
         return 0
+    private_exports = scan_private_exports()
+    if private_exports:
+        print("@@@ `:export` 了 `%` 私有符号：")
+        for path, symbol in private_exports:
+            print(f"  - {path}: {symbol}")
+        print("私有实现留在 home 包内；要跨包就起公开名字。")
+        return 1
     private = scan_private_imports()
     if private:
         print("@@@ `:import-from` 了别的包的私有符号：")

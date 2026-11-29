@@ -57,42 +57,9 @@
    #:note-decoration-change
    #:remove-decorations-with-tag
    #:replace-decorations
-      #:%annotation-locations
-   #:%check-text-document-writable
-   #:%coalesce-text-runs
-   #:%compute-line-starts
-   #:%delete-text
-   #:%delete-text-mixed
-   #:%document-cursor-insert
-   #:%document-cursor-insert-items
-   #:%document-cursor-insert-nodes
-   #:%insert-object-at-position
-   #:%insert-object-into-nodes
-   #:%insert-text
-   #:%insert-text-into-nodes
-   #:%insert-text-mixed
-   #:%invalidate-line-index
-   #:%line-column-of-index
-   #:%line-content-nodes
-   #:%line-end-index
-   #:%line-item-count
-   #:%line-of-index
-   #:%line-range-has-objects-p
-   #:%line-start
-   #:%line-starts
-   #:%line-texts
-   #:%map-annotations
-   #:%node-column-width
-   #:%nodes-after-column
-   #:%nodes-before-column
-   #:%replace-line-content
-   #:%replace-line-range
-   #:%split-lines
    #:buffer-text-nodes
    #:buffer-text-nodes-p
    #:buffer-text-nodes-text
-   #:%update-line-starts
-   #:%with-node-edit
    #:*text-document-node-edit*
    #:buffer-fragment
    #:capture-buffer-decorations

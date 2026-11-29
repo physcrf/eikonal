@@ -50,14 +50,6 @@
    #:definition-source
    #:source-location-p
    #:source-location-string
-   #:%call-mode-lifecycle
-   #:%ensure-mode-instance
-   #:%expand-mode-definition
-   #:%mode-allows-document-operation-p
-   #:%mode-class-designator
-   #:%mode-hook-name
-   #:%mode-variable-in-list
-   #:%unquote
    #:*command-table-generation*
    #:*global-editor-variables*
    #:*global-minor-modes*
@@ -130,9 +122,6 @@
    #:toggle-minor-mode
    #:unregister-mode
    #:with-optional-value
-   #:%entry-depth
-   #:%entry-function
-   #:%insert-entry
    #:*hooks*
    #:buffer-command-table-cache
    #:buffer-command-table-generation

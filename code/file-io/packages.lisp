@@ -47,9 +47,6 @@
                 #:eval-page-form
 )
   (:export
-   #:%elements-contain-placeholders-p
-   #:%stream-to-string
-   #:%write-buffer-document-to-stream
    #:*document-formats*
    #:*file-formats*
    #:+document-file-type+

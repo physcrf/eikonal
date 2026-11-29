@@ -3,7 +3,6 @@
 ;;; 页面对象、页头、白名单/解释器、缺包空壳都归 page 系统；base 依赖它并
 ;;; re-export 自己的旧符号。
 (cl:in-package #:common-lisp-user)
-
 ;;; package creates a temporary empty package, the reader retries, and the
 ;;; stub is deleted once the form has been read.  The observable placeholder is
 ;;; a PLACEHOLDER-OBJECT (see EIKONAL.DOCUMENT), not a reader trick.
@@ -16,7 +15,6 @@
    #:call-with-placeholder-packages
    #:read-form-with-placeholders
    #:make-placeholder))
-
 ;;; EIKONAL.PAGE: the page vocabulary -- header, operator whitelist and the
 ;;; non-EVAL form interpreter.  It is its own package so the core's 415 base
 ;;; exports do not grow; packages register constructors with
@@ -88,18 +86,7 @@
    #:page-operator-not-allowed-form
    #:page-operator-not-registered
    #:page-operator-not-registered-operator
-   #:too-many-placeholders   #:%handle-package-error
-   #:%header-line-p
-   #:%literal-page-value-p
-   #:%page-operator-provider
-   #:%page-placeholder
-   #:%page-provider-name
-   #:%page-readtable
-   #:%parse-header-line
-   #:%parse-read-only
-   #:%presentation-annotation-at
-   #:%stub-package-taken-over-p
-   #:%text-run-elements
+   #:too-many-placeholders
    #:*page-current-provider*
    #:*page-operators*
    #:block-page-element-p
