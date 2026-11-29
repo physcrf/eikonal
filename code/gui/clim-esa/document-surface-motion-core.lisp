@@ -30,14 +30,13 @@
 
 (defun %document-surface-move-up (document index offset)
   "光标上移一个节点（聊天里就是上一条消息）；已经在开头就停住。"
-  (declare (ignore offset))
+  (declare (ignore document offset))
   (if (plusp index)
       (values (1- index) 0)
       (values index 0)))
 
 (defun %document-surface-move-down (document index offset)
   "光标下移一个节点；已经在末尾就停住。"
-  (declare (ignore offset))
   (let ((count (doc:document-node-count document)))
     (if (< (1+ index) count)
         (values (1+ index) 0)

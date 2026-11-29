@@ -13,6 +13,7 @@
     (values pane session)))
 
 (defun block-fold-message (session block folded)
+  (declare (ignore session))
   (display-message "~a ~a。"
                         (case (doc:node-block-kind block)
                           (:heading "标题") (:list-item "列表项") (t "块"))
@@ -91,6 +92,7 @@
     (when session
       (dolist (segment (pane-presentation-segments pane))
         (destructuring-bind (kind handle x1 y1 x2 y2) segment
+          (declare (ignore x1))
           (when (and (member kind '(:heading :list-item) :test #'eq)
                      (not (gethash handle seen)))
             (setf (gethash handle seen) t)
