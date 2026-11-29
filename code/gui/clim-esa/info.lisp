@@ -182,7 +182,6 @@
 
 (defun info-node-text (manual node nodes)
   "一本手册里 NODE 的正文：标题 + 正文 + 菜单。"
-  (declare (ignore nodes))
   (let ((entry (cdr (assoc node nodes :test #'string-equal))))
     (when entry
       (with-output-to-string (out)

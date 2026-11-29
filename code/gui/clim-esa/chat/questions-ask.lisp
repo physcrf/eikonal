@@ -34,8 +34,7 @@
 共享的那串事件，只有命令循环能读）。读一个键就改一下 CHOICE 的状态、再请面板重画一次，
 于是高亮跟着走；挪高亮 / 打勾只重画框那一条记录（REFRESH-QUESTION-CHOICE），不整段重放
 对话面板 —— 会话一长，整段重放就是方向键迟钝的全部来源。"
-  (let ((choice (%make-question-choice question (option-labels question)))
-        (multi (getf question :multi-select)))
+  (let ((choice (%make-question-choice question (option-labels question))))
     (setf (pending-question-choice pending) choice)
     ;; CH1-E：提问框是模态浮层；关闭时焦点回到打开前的 KIND。
     (open-overlay frame :question :modal t)

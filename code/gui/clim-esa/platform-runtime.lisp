@@ -85,7 +85,6 @@
 
 #+sbcl
 (defun platform-source-line (source offset)
-  (declare (ignore source))
   (with-noted-errors ()
     (let ((path (sb-introspect:definition-source-pathname source)))
       (and path (help-line-at-character-offset path offset)))))
