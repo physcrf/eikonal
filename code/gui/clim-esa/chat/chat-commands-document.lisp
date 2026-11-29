@@ -48,7 +48,7 @@
            (show-chat-document-window session)
            (mini:display-message "聊天 document 窗口已打开。")))))
 
-(tbl:set-key 'show-chat-document 'global-table
+(set-key 'show-chat-document 'global-table
              '((#\c :control) (#\d :control)))
 
 

@@ -8,13 +8,13 @@
 ;;; KEYBOARD-MACRO-TABLE 里，这里只加全局入口，不改它的实现。
 (cl:in-package #:eikonal.editor.base)
 
-(tbl:set-key 'eikonal.esclados.keyboard-macros:com-start-kbd-macro
+(set-key 'eikonal.esclados.keyboard-macros:com-start-kbd-macro
              'global-table '((#\x :control) #\())
 
-(tbl:set-key 'eikonal.esclados.keyboard-macros:com-end-kbd-macro
+(set-key 'eikonal.esclados.keyboard-macros:com-end-kbd-macro
              'global-table '((#\x :control) #\)))
 
 ;; 数字参数标记让 C-u N 直接成为 COUNT，不在迷你缓冲里再问一次。
-(tbl:set-key `(eikonal.esclados.keyboard-macros:com-call-last-kbd-macro
+(set-key `(eikonal.esclados.keyboard-macros:com-call-last-kbd-macro
                ,eikonal.clim:*numeric-argument-marker*)
              'global-table '((#\x :control) (#\k :control)))

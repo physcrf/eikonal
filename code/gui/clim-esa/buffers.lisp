@@ -74,4 +74,4 @@ Escape = 取消；名字不认识就开一块同名的（见 SWITCH-TO-BUFFER-BY
                   (mini:display-message "~a" (eikonal.esclados.utils:name target)))))))))
 
 ;;; C-x b 是 Emacs 的老位置（C-x 一族在 FILES.LISP / WINDOWS.LISP 里各占一条）。
-(tbl:set-key 'com-switch-to-buffer-by-name 'global-table '((#\x :control) (#\b)))
+(set-key 'com-switch-to-buffer-by-name 'global-table '((#\x :control) (#\b)))

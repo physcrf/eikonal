@@ -58,8 +58,8 @@
     (error (condition)
       (mini:display-message "检查包锁文件失败：~a" condition))))
 
-(tbl:set-key 'com-next-line 'package-menu-table '(#\n))
-(tbl:set-key 'com-previous-line 'package-menu-table '(#\p))
+(set-key 'com-next-line 'package-menu-table '(#\n))
+(set-key 'com-previous-line 'package-menu-table '(#\p))
 
 
 ;;; 用户入口：包管理全局命令。包菜单的标记键仍是内部命令（key-only）。

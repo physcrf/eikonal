@@ -28,17 +28,17 @@
 ;;; C-h 是 Emacs 的老前缀。`TBL:SET-KEY` 对多手势序列会自动建子表，所以这里直接写
 ;;; `C-h f` 这样的两段，不用另手造一张 help 前缀表。
 
-(tbl:set-key 'help-for-help 'global-table '((#\h :control) (#\h :control)))
-(tbl:set-key 'help-for-help 'global-table '((#\h :control) (#\?)))
-(tbl:set-key 'describe-function 'global-table '((#\h :control) (#\f)))
-(tbl:set-key 'describe-variable 'global-table '((#\h :control) (#\v)))
-(tbl:set-key 'describe-symbol 'global-table '((#\h :control) (#\o)))
-(tbl:set-key 'describe-key 'global-table '((#\h :control) (#\k)))
-(tbl:set-key 'describe-key-briefly 'global-table '((#\h :control) (#\c)))
-(tbl:set-key 'where-is 'global-table '((#\h :control) (#\w)))
-(tbl:set-key 'describe-bindings 'global-table '((#\h :control) (#\b)))
-(tbl:set-key 'view-lossage 'global-table '((#\h :control) (#\l)))
-(tbl:set-key 'apropos-command 'global-table '((#\h :control) (#\a)))
+(set-key 'help-for-help 'global-table '((#\h :control) (#\h :control)))
+(set-key 'help-for-help 'global-table '((#\h :control) (#\?)))
+(set-key 'describe-function 'global-table '((#\h :control) (#\f)))
+(set-key 'describe-variable 'global-table '((#\h :control) (#\v)))
+(set-key 'describe-symbol 'global-table '((#\h :control) (#\o)))
+(set-key 'describe-key 'global-table '((#\h :control) (#\k)))
+(set-key 'describe-key-briefly 'global-table '((#\h :control) (#\c)))
+(set-key 'where-is 'global-table '((#\h :control) (#\w)))
+(set-key 'describe-bindings 'global-table '((#\h :control) (#\b)))
+(set-key 'view-lossage 'global-table '((#\h :control) (#\l)))
+(set-key 'apropos-command 'global-table '((#\h :control) (#\a)))
 
 ;;; help-mode：Emacs help-mode 的那几个字母。
 (eikonal.editor.base:define-command (com-show-help-document
@@ -205,20 +205,20 @@
 (bind-key 'help-document-table '(#\l) 'com-help-document-back)
 (bind-key 'help-document-table '(#\r) 'com-help-document-forward)
 
-(tbl:set-key 'com-help-quit 'help-table '((#\q)))
+(set-key 'com-help-quit 'help-table '((#\q)))
 ;; q 退出帮助页；Esc 由 ESCAPE-COMMAND.LISP 的 COM-FOCUS-ESCAPE 分派
 ;; （帮助占满窗口时落到 COM-HELP-QUIT）。
 ;;; C-c C-h 不再默认打开独立的帮助 document 窗口：帮助本身已经切到当前页的只读
 ;;; *Help* 缓冲区。要那个视图只能显式 M-x show help as document。
-(tbl:set-key 'com-help-follow-link 'help-table '((#\Return)))
-(tbl:set-key 'com-help-next-link 'help-table '((#\Tab)))
-(tbl:set-key 'com-help-previous-link 'help-table '((#\Tab :shift)))
-(tbl:set-key 'com-help-back 'help-table '((#\l)))
-(tbl:set-key 'com-help-forward 'help-table '((#\r)))
-(tbl:set-key 'com-help-view-source 'help-table '((#\s)))
-(tbl:set-key 'com-help-for-help 'help-table '((#\?)))
-(tbl:set-key 'com-help-back 'help-table '((#\c :control) (#\b :control)))
-(tbl:set-key 'com-help-forward 'help-table '((#\c :control) (#\f :control)))
+(set-key 'com-help-follow-link 'help-table '((#\Return)))
+(set-key 'com-help-next-link 'help-table '((#\Tab)))
+(set-key 'com-help-previous-link 'help-table '((#\Tab :shift)))
+(set-key 'com-help-back 'help-table '((#\l)))
+(set-key 'com-help-forward 'help-table '((#\r)))
+(set-key 'com-help-view-source 'help-table '((#\s)))
+(set-key 'com-help-for-help 'help-table '((#\?)))
+(set-key 'com-help-back 'help-table '((#\c :control) (#\b :control)))
+(set-key 'com-help-forward 'help-table '((#\c :control) (#\f :control)))
 
 ;;; C-h m 走模式帮助：命令本身在 MODE.LISP（那里也保留没有帮助时的单行退路）。
-(tbl:set-key 'describe-mode 'global-table '((#\h :control) (#\m)))
+(set-key 'describe-mode 'global-table '((#\h :control) (#\m)))

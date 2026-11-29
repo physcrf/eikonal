@@ -192,4 +192,4 @@ kill 当时的行/列并重画。"
                                                    :command-table global-table) ()
   "用户入口：打开 kill-ring 查看器（C-c C-y）。")
 
-(tbl:set-key 'list-kill-ring 'global-table '((#\c :control) (#\y :control)))
+(set-key 'list-kill-ring 'global-table '((#\c :control) (#\y :control)))

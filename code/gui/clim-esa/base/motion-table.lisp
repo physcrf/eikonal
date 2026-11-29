@@ -142,7 +142,7 @@ DIRECTION is :forward (down) or :backward (up)."
 
 (define-motion-command com-exchange-cursor-and-mark ()
   (edit:perform buffer 'edit:exchange-point-and-mark))
-(tbl:set-key `(com-exchange-cursor-and-mark)
+(set-key `(com-exchange-cursor-and-mark)
              'motion-table
              '((#\x :control) (#\x :control)))
 

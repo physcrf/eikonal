@@ -67,11 +67,11 @@
 
 ;;; 几条 Emacs 的撤销键都绑上。C-x u 是 Emacs 的 advertised-undo，写在多键那条路上
 ;;; （FILES.LISP 的 C-x C-f 就是这么绑的）。
-(tbl:set-key 'undo 'global-table '((#\_ :control)))
-(tbl:set-key 'undo 'global-table '((#\/ :control)))
-(tbl:set-key 'undo 'global-table '((#\x :control) (#\u)))
+(set-key 'undo 'global-table '((#\_ :control)))
+(set-key 'undo 'global-table '((#\/ :control)))
+(set-key 'undo 'global-table '((#\x :control) (#\u)))
 ;;; Emacs 自己只有撤销，没有默认的重做；这个组合取自 undo-fu（Doom 的 C-?）。
-(tbl:set-key 'redo 'global-table '((#\? :control)))
+(set-key 'redo 'global-table '((#\? :control)))
 
 (defun undo-amalgamating-command-p (command)
   "COMMAND 的编辑要不要跟上一组合并成一步（连续打字）。

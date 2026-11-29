@@ -101,9 +101,9 @@
     (when pane
       (%document-surface-move-table-cell pane :backward))))
 
-(tbl:set-key 'com-document-editor-next-table-cell 'document-editor
+(set-key 'com-document-editor-next-table-cell 'document-editor
              (list #\Tab))
-(tbl:set-key 'com-document-editor-previous-table-cell 'document-editor
+(set-key 'com-document-editor-previous-table-cell 'document-editor
              (list (list #\Tab :shift)))
 
 

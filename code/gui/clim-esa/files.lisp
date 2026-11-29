@@ -320,4 +320,4 @@ AI 工具或别的编辑器改了盘上的文件时，这里为真；保存前�
                                                  :condition "缓冲区必须已有文件") ()
   "用户入口：按盘上那份重读当前缓冲区。")
 
-(tbl:set-key 'revert-buffer 'global-table '((#\x :control) (#\r :control)))
+(set-key 'revert-buffer 'global-table '((#\x :control) (#\r :control)))

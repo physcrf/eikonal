@@ -83,7 +83,7 @@
 
 ;;; C-x l：列对话（l = list）。C-x 那一族里 l 还空着（b 切缓冲区、e 收放编辑区、
 ;;; f/n/t/u/x 与 C-f/C-n/C-s/C-w 都已有主）。
-(tbl:set-key 'list-chats 'global-table '((#\x :control) (#\l)))
+(set-key 'list-chats 'global-table '((#\x :control) (#\l)))
 
 (bind-key 'chats-table '(#\Return) 'com-chats-open)
 (bind-key 'chats-table '(:return) 'com-chats-open)

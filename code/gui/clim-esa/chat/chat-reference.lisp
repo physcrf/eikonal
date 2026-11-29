@@ -191,9 +191,9 @@ PAGE 是 EDITOR-PAGE-DESCRIPTION 的 plist（名字/路径/kind）。返回一�
        (chat-input-start-typing frame)
        (mini:display-message "已引用编辑区光标位置")))))
 
-(tbl:set-key 'chat-reference-point 'global-table
+(set-key 'chat-reference-point 'global-table
              '((#\. :control)))
 ;; Keep the original C-, binding as an alias: some terminals do not send
 ;; Ctrl+period, and the reference audit has covered C-, since the command landed.
-(tbl:set-key 'chat-reference-point 'global-table
+(set-key 'chat-reference-point 'global-table
              '((#\, :control)))

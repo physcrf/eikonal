@@ -418,13 +418,13 @@
           (setf *info-window* nil)
           (mini:display-message "没有打开的 Info 窗口。")))))
 
-(tbl:set-key 'info-follow 'info-table '((#\Return)))
-(tbl:set-key 'com-info-quit 'info-table '((#\q)))
-(tbl:set-key 'info-search 'info-table '((#\i)))
-(tbl:set-key 'info-back 'info-table '((#\l)))
-(tbl:set-key 'info-goto 'info-table '((#\g)))
-(tbl:set-key 'info-next 'info-table '((#\n)))
-(tbl:set-key 'info-previous 'info-table '((#\p)))
+(set-key 'info-follow 'info-table '((#\Return)))
+(set-key 'com-info-quit 'info-table '((#\q)))
+(set-key 'info-search 'info-table '((#\i)))
+(set-key 'info-back 'info-table '((#\l)))
+(set-key 'info-goto 'info-table '((#\g)))
+(set-key 'info-next 'info-table '((#\n)))
+(set-key 'info-previous 'info-table '((#\p)))
 
 (eikonal.editor.base:define-command (com-info :name "Info manual list"
                                               :command-table global-table) ()
@@ -456,4 +456,4 @@
     (when (and name (plusp (length name)))
       (info-open-manual name))))
 
-(tbl:set-key 'com-info 'global-table '((#\h :control) (#\i)))
+(set-key 'com-info 'global-table '((#\h :control) (#\i)))

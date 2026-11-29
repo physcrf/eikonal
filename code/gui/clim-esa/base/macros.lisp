@@ -21,8 +21,8 @@
   "Bind COMMAND-NAME in TABLE.  KEY is one keystroke or a sequence of keystrokes."
   (let ((command `(,command-name ,@command-arguments)))
     (if (and (listp key) (every #'listp key))
-        (tbl:set-key command table key)
-        (tbl:set-key command table (list key)))))
+        (set-key command table key)
+        (set-key command table (list key)))))
 
 (defun bind-user-key (table key command-name &rest command-arguments)
   "Bind a USER command in TABLE; refuse internal/legacy commands.

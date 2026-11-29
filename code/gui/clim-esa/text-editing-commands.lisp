@@ -59,7 +59,7 @@
           'com-document-editor-kill-whole-line)
 (bind-key 'text-editing-table '(#\Backspace :meta :shift)
           'com-document-editor-kill-whole-line)
-(tbl:set-key 'com-document-editor-undo 'text-editing-table
+(set-key 'com-document-editor-undo 'text-editing-table
              '((#\x :control) (#\u :control)))
 
 (bind-key 'text-editing-table '(:left) 'com-document-editor-left)

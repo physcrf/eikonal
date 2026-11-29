@@ -110,16 +110,16 @@
           (base:kill-ring-push text)
           (mini:display-message "已复制 Markdown（~d 字）。" (length text))))))
 
-(tbl:set-key 'chat-transcript-buffer 'global-table
+(set-key 'chat-transcript-buffer 'global-table
              '((#\c :control) (#\t :control)))
-(tbl:set-key 'chat-copy-markdown 'global-table
+(set-key 'chat-copy-markdown 'global-table
              '((#\c :control) (#\m :control)))
-(tbl:set-key 'chat-transcript-follow 'global-table '((#\c :control) (#\f :control)))
-(tbl:set-key 'chat-transcript-buffer-scroll-up 'global-table
+(set-key 'chat-transcript-follow 'global-table '((#\c :control) (#\f :control)))
+(set-key 'chat-transcript-buffer-scroll-up 'global-table
              '((#\c :control) (#\u :control)))
-(tbl:set-key 'chat-transcript-buffer-scroll-down 'global-table
+(set-key 'chat-transcript-buffer-scroll-down 'global-table
              '((#\c :control) (#\n :control)))
-(tbl:set-key 'chat-transcript-buffer-scroll-bottom 'global-table
+(set-key 'chat-transcript-buffer-scroll-bottom 'global-table
              '((#\c :control) (#\e :control)))
 
 ;;; 输入框那个缓冲区的模式：它给的就是上面那张表，所以「按键查哪张表」这件事跟着
@@ -153,14 +153,14 @@
 
 ;;; C-x t：略缩消息（思考 + 超限的工具/正文）「全部展开 / 全部收起」。C-x 那一族里 t 还
 ;;; 空着（b 切缓冲区、e 收放编辑区、C-f/C-s/C-w 文件、u 撤销、x 换光标与 mark 都已有主）。
-(tbl:set-key 'chat-toggle-folded 'global-table '((#\x :control) (#\t)))
+(set-key 'chat-toggle-folded 'global-table '((#\x :control) (#\t)))
 
 ;;; C-x n：开一条新对话（n = new；M-x 里那条命令叫 "Start a new chat"）。C-x 那一族里
 ;;; n 也空着 —— C-M-N 是新缓冲区，两回事。
-(tbl:set-key 'new-chat 'global-table '((#\x :control) (#\n)))
+(set-key 'new-chat 'global-table '((#\x :control) (#\n)))
 
 ;;; C-c C-c：打断正在跑的那个回合（照终端里 Ctrl-C 的习惯）。C-c 此前**整条都空着**
 ;;; （C-x C-c 是退出，那是另一条前缀），所以给它开一个 C-c 前缀、下面只挂这一条。
 ;;; 绑在 global-table 上，编辑区（fundamental-table）与输入框（chat-input-table）都继承
 ;;; 得到，字打在哪儿都按得动。
-(tbl:set-key 'chat-interrupt 'global-table '((#\c :control) (#\c :control)))
+(set-key 'chat-interrupt 'global-table '((#\c :control) (#\c :control)))

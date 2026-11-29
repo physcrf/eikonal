@@ -507,4 +507,4 @@ BLOCK / TABLE-CELL / DOCUMENT-NODE / TEXT-RUN / INLINE-OBJECT 这类节点参数
                                             :command-table global-table) ()
   "用户入口：M-x 命令选择器。")
 
-(tbl:set-key 'execute-extended-command 'global-table '((#\x :meta)))
+(set-key 'execute-extended-command 'global-table '((#\x :meta)))

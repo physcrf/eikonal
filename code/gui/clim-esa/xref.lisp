@@ -74,6 +74,6 @@
             (eikonal.clim:beep)
             (mini:display-message "没有可回跳的位置"))))))
 
-(tbl:set-key 'xref-find-definition 'global-table '((#\. :meta)))
-(tbl:set-key 'xref-find-references 'global-table '((#\? :meta)))
-(tbl:set-key 'xref-pop 'global-table '((#\, :meta)))
+(set-key 'xref-find-definition 'global-table '((#\. :meta)))
+(set-key 'xref-find-references 'global-table '((#\? :meta)))
+(set-key 'xref-pop 'global-table '((#\, :meta)))

@@ -24,7 +24,7 @@
                (eikonal.clim:find-command-table designator :errorp nil))
       (dolist (binding (base:mode-key-bindings mode))
         (destructuring-bind (command gestures) binding
-          (tbl:set-key command designator gestures)))))
+          (set-key command designator gestures)))))
   mode)
 
 (base:add-hook 'base:install-mode-keys-hook #'install-mode-key-bindings)

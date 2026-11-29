@@ -437,7 +437,7 @@ FRAME 自己跑在自己的进程里（和主窗口一样），所以源缓冲�
                                            :command-table global-table) ()
   "用户入口：把当前缓冲区按 document 视图开到一个独立窗口。")
 
-(tbl:set-key 'show-document-window 'global-table
+(set-key 'show-document-window 'global-table
              '((#\c :control) (#\v :control)))
 
 (defun document-window-open-link (link)

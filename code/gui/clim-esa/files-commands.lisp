@@ -98,10 +98,10 @@
 ;;; （老规矩：目录与文件同一个入口）。C-x 那一族是**两个手势**，所以直接用 TBL:SET-KEY
 ;;; 写整串（BIND-KEY 是给单手势用的）。重读页面只挂 M-x reload-document：C-c C-r 已经
 ;;; 是 line view / Lisp REPL 的前缀，C-x C-r 是「丢改动」那条（REVERT-BUFFER）。
-(tbl:set-key 'find-file 'global-table '((#\x :control) (#\f :control)))
-(tbl:set-key 'save-buffer 'global-table '((#\x :control) (#\s :control)))
-(tbl:set-key 'write-file 'global-table '((#\x :control) (#\w :control)))
-(tbl:set-key 'open-object 'global-table '((#\o :control :meta)))
+(set-key 'find-file 'global-table '((#\x :control) (#\f :control)))
+(set-key 'save-buffer 'global-table '((#\x :control) (#\s :control)))
+(set-key 'write-file 'global-table '((#\x :control) (#\w :control)))
+(set-key 'open-object 'global-table '((#\o :control :meta)))
 
 
 (define-internal-command (com-refresh-read-only

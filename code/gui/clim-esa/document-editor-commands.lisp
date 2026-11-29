@@ -238,7 +238,7 @@ what Backspace at the start of a line/empty last line means."
           (t
            (mini:display-message "这个 document 没有可保存的文件")))))))
 
-(tbl:set-key 'com-document-editor-save 'document-editor
+(set-key 'com-document-editor-save 'document-editor
              '((#\x :control) (#\s :control)))
 
 (defun document-surface-write-file (session path)
@@ -279,7 +279,7 @@ C-x C-w 的公共部分：命令层只负责读路径，写盘与名字由这里
                 (error (condition)
                   (mini:display-message "存不了：~a" condition))))))))
 
-(tbl:set-key 'com-document-editor-write-file 'document-editor
+(set-key 'com-document-editor-write-file 'document-editor
              '((#\x :control) (#\w :control)))
 
 ;;; ---------------------------------------------------------------------------

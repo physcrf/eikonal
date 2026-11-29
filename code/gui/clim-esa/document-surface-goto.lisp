@@ -81,4 +81,4 @@
     (error (condition)
       (mini:display-message "跳百分比失败：~a" condition))))
 
-(tbl:set-key 'goto-document-line 'global-table '((#\g :meta)))
+(set-key 'goto-document-line 'global-table '((#\g :meta)))

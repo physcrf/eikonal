@@ -259,7 +259,7 @@ returns :YES, :NO, :ALL or :QUIT.  Returns the number of replacements."
                                             :command-table global-table) ()
   "用户入口：正则查询替换（M-q）。")
 
-(tbl:set-key 'query-replace 'global-table '((#\r :meta)))
+(set-key 'query-replace 'global-table '((#\r :meta)))
 
 (defun regexp-replacement (pattern replacement match-text)
   (nth-value 0 (cl-ppcre:regex-replace
@@ -325,4 +325,4 @@ returns :YES, :NO, :ALL or :QUIT.  Returns the number of replacements."
         (edit:move-cursor-to-line (edit:point buffer) line column)))
     count))
 
-(tbl:set-key 'query-replace-regexp 'global-table '((#\q :meta)))
+(set-key 'query-replace-regexp 'global-table '((#\q :meta)))

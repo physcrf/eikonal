@@ -34,7 +34,7 @@
            (base:kill-ring-push text)
            (mini:display-message "已复制代码块（~d 字符）" (length text))))))))
 
-(tbl:set-key 'com-document-editor-copy-code-block 'document-editor
+(set-key 'com-document-editor-copy-code-block 'document-editor
              '((#\c :control) (#\b :control)))
 
 ;;; ---------------------------------------------------------------------------

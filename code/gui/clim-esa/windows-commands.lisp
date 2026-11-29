@@ -70,4 +70,4 @@
                                                :command-table global-table) ()
   "用户入口：开/关右侧编辑区（C-x e）。")
 
-(tbl:set-key 'toggle-editor 'global-table '((#\x :control) (#\e)))
+(set-key 'toggle-editor 'global-table '((#\x :control) (#\e)))

@@ -221,7 +221,7 @@ C-c C-w 因此复制整条消息，而不是光标所在的那一个 run。"
         (chat-layout-intent frame :to-transcript)
         (mini:display-message "还没有对话面板"))))
 
-(tbl:set-key 'chat-focus-transcript 'global-table '((#\c :control) (#\p :control)))
+(set-key 'chat-focus-transcript 'global-table '((#\c :control) (#\p :control)))
 
 ;;; 反方向：编辑区里按 Escape 回聊天输入框（编辑区保持打开）。Escape 在编辑区原本没有
 ;;; 直接绑定，只被 `TBL:SET-KEY` 给 M-方向键补的 ESC 前缀占着，于是按一下会变成「在等

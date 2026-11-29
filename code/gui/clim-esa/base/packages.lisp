@@ -73,6 +73,9 @@
                 #:frame-standard-output-stream
                 #:top-level)
 
+  (:import-from #:eikonal.esclados.command-table-manipulation
+                #:set-key)
+
   (:import-from #:eikonal.base
                 #:buffer-filepath
                 #:buffer-file-write-time
@@ -85,7 +88,6 @@
 
   (:local-nicknames
    (#:edit               #:eikonal.text.editing)
-   (#:tbl                #:eikonal.esclados.command-table-manipulation)
    ;; Command processing: `COMMAND-FOR-UNBOUND-GESTURES` lives here - the hook for
    ;; gestures no command table claims (see the input-line section of CHAT.LISP).
    (#:mini               #:eikonal.esclados.minibuffer)
