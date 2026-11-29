@@ -90,8 +90,66 @@ SC 2 / TC 3 / HK 4）。")
              *cjk-fallback-font-source*))
   (not (null eikonal.clim.truetype:*freetype-fallback-font-source*)))
 
-;;; 加载即装两件事：正文的族换成 Noto Mono、缺字退回装好。想再换字体：改上面的
-;;; 参数，再调 INSTALL-BODY-FONT / INSTALL-CJK-FALLBACK-FONT（在
-;;; ~/.eikonal.d/config.lisp 里也行）。
+;;; ---------------------------------------------------------------------------
+;;; Emoji / 符号的 FreeType 退回
+;;; ---------------------------------------------------------------------------
+;;;
+;;; Noto Sans CJK 不含 emoji；NotoColorEmoji 是 CBDT 彩色位图，FreeType 这条按 8 位
+;;; 遮罩取字形的路画不出来。所以另外装两张**单色**字体：
+;;;   - Noto Emoji（全量 emoji，单色，装在 ~/.local/share/fonts/）
+;;;   - Symbola（Unicode 9 的 emoji + 大量符号，系统/用户字体目录）
+;;; 再加系统自带的 Noto Sans Symbols2（单色符号）兜底。
+;;;
+;;; 顺序排在 CJK 退回之后：汉字不走这里，只有 CJK 也没有的字（emoji、杂项符号）
+;;; 才轮到这里。
+;;;
+;;; 用 fc-match 按族名取文件，发行版换了文件名也能找到；取不到再用固定路径试。
+
+(defparameter *emoji-fallback-font-families*
+  '("Noto Emoji" "Symbola" "Noto Sans Symbols2")
+  "缺 emoji/符号时按这个顺序找字体（fc-match 查询串）。")
+
+(defparameter *emoji-fallback-font-pathnames*
+  (list (merge-pathnames ".local/share/fonts/NotoEmoji.ttf"
+                         (user-homedir-pathname))
+        (merge-pathnames ".local/share/fonts/Symbola_hint.ttf"
+                         (user-homedir-pathname))
+        #p"/usr/share/fonts/truetype/ancient-scripts/Symbola_hint.ttf"
+        #p"/usr/share/fonts/truetype/noto/NotoSansSymbols2-Regular.ttf")
+  "fc-match 找不到时直接试的文件（用户字体目录优先）。")
+
+(defun emoji-fallback-font-pathnames ()
+  "一份去重后的 emoji/符号字体文件列表（单色优先，彩色位图字体跳过）。
+
+NOTO COLOR EMOJI 是 CBDT 位图字体，FreeType 这条按任意像素大小取字形的路打不开
+（error 23），放进链里会让整段文字渲染报错。按族名 fc-match 时 Noto Emoji 会
+模糊命中它，所以显式路径排前面，并且按文件名把 ColorEmoji 排除掉。"
+  (remove-duplicates
+   (remove nil
+           (append
+            ;; 显式装好的单色字体优先：用户字体目录里的 Noto Emoji / Symbola。
+            (loop for path in *emoji-fallback-font-pathnames*
+                  when (probe-file path) collect path)
+            (loop for family in *emoji-fallback-font-families*
+                  for path = (ignore-errors
+                               (eikonal.clim.truetype:find-fontconfig-font family))
+                  when (and path
+                            (probe-file path)
+                            (not (search "ColorEmoji" (namestring path)
+                                         :test #'char-equal)))
+                    collect path)))
+   :test #'equal))
+
+(defun install-emoji-fallback-fonts ()
+  "把单色 emoji/符号字体装进 FreeType 的逐字退回；返回装上了几张。"
+  (let ((paths (emoji-fallback-font-pathnames)))
+    (setf eikonal.clim.truetype:*freetype-fallback-font-sources*
+          (mapcar (lambda (path) (cons path 0)) paths))
+    (length paths)))
+
+;;; 加载即装三件事：正文的族换成 Noto Mono、缺字退回装好、emoji 退回装好。
+;;; 想再换字体：改上面的参数，再调 INSTALL-BODY-FONT / INSTALL-CJK-FALLBACK-FONT /
+;;; INSTALL-EMOJI-FALLBACK-FONTS（在 ~/.eikonal.d/config.lisp 里也行）。
 (install-cjk-fallback-font)
 (install-body-font)
+(install-emoji-fallback-fonts)
