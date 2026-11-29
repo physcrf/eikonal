@@ -54,11 +54,11 @@ EIKONAL_UI_ERROR，免得那个错误以别的形状逃出去（模型看不到�
                      (session-of-agent backend (getf request :agent))
                      ;; 中止谓词：harness 的信号是它自己的类型，界面不认识也不该认识
                      ;; （见 EIKONAL.CHAT 的钩子说明），所以在这儿包成一个谓词传过去。
-                     :abort-p (let ((signal (getf request :signal)))
-                                (and signal
-                                     (lambda ()
-                                       (eikonal.harness.util.timeout:abort-signal-aborted-p
-                                        signal)))))
+                     (let ((signal (getf request :signal)))
+                       (and signal
+                            (lambda ()
+                              (eikonal.harness.util.timeout:abort-signal-aborted-p
+                               signal)))))
           (eikonal.harness.interaction.user-questions:user-question-error (condition)
             (error condition))
           (error (condition)
@@ -169,11 +169,11 @@ HARNESS-LIVE-GRANT）。其他审批仍然只有「允许一次 / 拒绝」。"
            (let ((answer (funcall answerer
                                   (approval-question request)
                                   (session-of-agent backend (getf request :agent))
-                                  :abort-p (let ((signal (getf request :signal)))
-                                             (and signal
-                                                  (lambda ()
-                                                    (eikonal.harness.util.timeout:abort-signal-aborted-p
-                                                     signal)))))))
+                                  (let ((signal (getf request :signal)))
+                                    (and signal
+                                         (lambda ()
+                                           (eikonal.harness.util.timeout:abort-signal-aborted-p
+                                            signal)))))))
              (cond
                ((and (live-write-tool-p (getf request :tool-name))
                      (%answer-selected-p answer +live-grant-label+))

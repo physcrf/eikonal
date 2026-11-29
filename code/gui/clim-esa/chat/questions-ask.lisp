@@ -280,7 +280,7 @@ the full hour before giving up."
               seconds
               +user-question-timeout+)))))
 
-(defun answer-user-questions (request &optional session &key abort-p)
+(defun answer-user-questions (request &optional session abort-p)
   "把 REQUEST 交给 frame 线程去问，在这儿（回合线程）等答案；答不成给 NIL。
 
 装给 `eikonal.chat:*user-question-answerer*`。返回 NIL 时后端按「没有答案」拒绝这一问

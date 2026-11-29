@@ -420,7 +420,7 @@ T8d 之后主窗格从开窗起就是 surface，所以多数情况下这里只�
   frame)
 
 (defun return-main-document-surface (&optional (frame eikonal.clim:*application-frame*)
-                                              &key keep-auto)
+                                              (keep-auto nil))
   "把主窗格换回 line view（**同一块 surface 换只读 session**）；返回源码缓冲区/文档。
 
 T8b-2a：不再创建 text-pane、不再复制源码镜像缓冲区 —— line view 读的是同一份 document

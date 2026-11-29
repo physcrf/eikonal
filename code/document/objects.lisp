@@ -127,7 +127,7 @@ An alist so the same kind registered twice replaces rather than duplicates.")
 (:INLINE.LINK, :INLINE.IMAGE, ...) registers it together with the kind; the core
 no longer hard-codes :LINK / :IMAGE in DOCUMENT-NODE-CAPABILITY.")
 
-(defun register-document-object-kind (kind &optional package &key capability documentation)
+(defun register-document-object-kind (kind &key package capability documentation)
   "Register KIND (a keyword) as a document object kind owned by PACKAGE.
 
 Packages call this when they are loaded, so the core does not have to know their

@@ -1083,7 +1083,7 @@
 
 (check ":LINK 不再是核心内置 kind，但包可以登记它"
        (and (not (eikonal.document:builtin-document-object-kind-p :link))
-            (eikonal.document:register-document-object-kind :link "audit")
+            (eikonal.document:register-document-object-kind :link :package "audit")
             (eikonal.document:document-object-kind-registered-p :link)
             (string= "audit"
                      (eikonal.document:document-object-kind-package :link))

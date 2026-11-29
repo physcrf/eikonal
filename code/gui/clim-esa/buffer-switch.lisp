@@ -158,7 +158,7 @@ NOTE-BUFFER-SHOWN 攒的那张；缓冲区顺序只是兜底（历史还没攒�
                   (not (char= (char name 0) #\*)))))))
 
 (defun show-buffer (buffer &optional (frame eikonal.clim:*application-frame*) (pane nil)
-                              &key (refresh t))
+                              (refresh t))
   "让 PANE（默认 EDITOR-WINDOW）显示 BUFFER，也就是切到这个缓冲区。
 
 主编辑区是一块 document surface（T8d），所以切缓冲区就是给这块窗格换 session：
@@ -200,7 +200,7 @@ FRAME-BUFFER-ORDER 决定 `frame:buffers` 的顺序。"
           (return-from show-buffer buffer))))
     ;; 其他 surface（document 窗口等）先回 line view：那层只读 session 是逃生口。
     (when (typep pane 'document-surface-pane)
-      (return-main-document-surface frame :keep-auto t)
+      (return-main-document-surface frame t)
       (setf pane (editor-window frame))
       (when (null pane)
         (return-from show-buffer nil)))
@@ -267,7 +267,7 @@ FRAME-BUFFER-ORDER 决定 `frame:buffers` 的顺序。"
        (t nil)))))
 
 (defun close-buffer (buffer &optional (frame eikonal.clim:*application-frame*)
-                              &key (refresh-replacement t) replacement (confirm nil))
+                              (refresh-replacement t) replacement (confirm nil))
   "关掉 BUFFER；显示它的窗格换到 REPLACEMENT，否则切到剩下的第一个。
 
 REPLACEMENT 指定替换缓冲区（帮助页关掉时用它回到打开帮助前那一页）；只有它仍在
@@ -319,7 +319,7 @@ document surface 窗格都换成替换缓冲区；不换的话窗格会停在一
                  (not (eq pane (frame-chat-input frame)))
                  (eq (buffer-of-pane pane) buffer))
         (show-buffer replacement-buffer frame pane
-                     :refresh refresh-replacement)))
+                     refresh-replacement)))
     ;; 缓冲区真的摘掉了才跑关闭钩子：扩展在这里释放挂在它上面的观察者/缓存。
     ;; 钩子报错只报消息 —— 已经关掉的缓冲区不能因此半途复活。
     (handler-case
@@ -358,7 +358,7 @@ UNIQUE-BUFFER-NAME）。"
          "这是 .md/.eikon 文档标签：用 C-x b 切到别的缓冲区，别按 C-M-W 关错缓冲区")
         (let ((buffer (frame:current-buffer)))
           (if buffer
-              (close-buffer buffer eikonal.clim:*application-frame* :confirm t)
+              (close-buffer buffer eikonal.clim:*application-frame* t nil t)
               (mini:display-message "没有可关闭的缓冲区"))))))
 
 (eikonal.editor.base:define-command (com-next-buffer :name "Next buffer" :command-table eikonal)

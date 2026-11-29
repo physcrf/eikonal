@@ -70,7 +70,7 @@
   (hyperlink-label object))
 
 ;;; :LINK 不是核心内置 kind：hyperlink 包（core 组件）加载时登记。
-(doc:register-document-object-kind :link "eikonal.hyperlink"
+(doc:register-document-object-kind :link :package "eikonal.hyperlink"
                                    :capability :inline.link
                                    :documentation "超链接对象：target 与显示文本，按 :inline.link 能力渲染。")
 
