@@ -12,7 +12,7 @@
   "已报过的出错位置（上下文串）-> 次数。默认同一处只写第一行。")
 
 (defvar *noted-error-last* nil
-  "最近一次被吞掉的错误：( :context ... :message ... )。")
+  "最近一次被吞掉的错误：( :context ... :class ... :message ... )。")
 
 (defparameter *noted-error-mode*
   (let ((value (uiop:getenv "EIKONAL_NOTED_ERRORS")))
@@ -104,7 +104,9 @@ CONTEXT 可以是手写字符串，也可以是 `DEFINITION-SOURCE` 给的对象
             first-p (zerop previous)
             report-p (or first-p (eq *noted-error-mode* :all))))
     (setf *noted-error-last*
-          (list :context context :message (princ-to-string condition)))
+          (list :context context
+                :class (prin1-to-string (type-of condition))
+                :message (princ-to-string condition)))
     (when (and report-p (not (eq *noted-error-mode* :quiet)))
       (format *error-output* "~&~a 出错：~a~%" context condition)
       (when *noted-error-backtrace-p*
