@@ -64,8 +64,7 @@
 
 (defun package-menu-document-unmark (&optional
                                      (frame eikonal.clim:*application-frame*))
-  (let* ((buffer (package-menu-document-current-buffer frame))
-         (name (package-menu-document-current-name frame)))
+  (let* ((name (package-menu-document-current-name frame)))
     (when name
       (remhash name (package-menu-marks buffer))
       (package-menu-render buffer)

@@ -301,7 +301,6 @@ EXECUTE-FRAME-COMMAND 会排队，由命令循环接走，见 QUESTIONS.LISP 里
 
 **合并**：已经排过一次就不再排（标记由 REFRESH-CHAT-TRANSCRIPT 清掉）—— 一次重画就把
 此刻该显示的都显示出来了，而面板重画是整段重放的，一条消息排一次会把 frame 线程压死。"
-  (declare (ignore message))
   ;; 窗口已经拆掉（frame-manager 为 NIL）就别再排队：否则回合线程收尾时会往
   ;; FRAME-CHAT-REFRESH-QUEUED 里给死窗口补一条，CHAT-FORGET-FRAME 刚摘完又长回来。
   (when (eikonal.clim:frame-manager frame)

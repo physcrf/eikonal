@@ -201,8 +201,7 @@ Marks 落在簇首只可能是坏序列，按分隔算，不把半个 grapheme �
 
 SUBWORD 为真且 KIND 是 :CODE 时，run 里再按 camelCase 拆（`fooBar` → `foo`）。
 "
-  (let ((length (length text))
-        (index (min (max offset 0) (length text))))
+  (let ((index (min (max offset 0) (length text))))
     (flet ((run-end (start)
              (let ((end (%skip-class-forward text start :run kind)))
                (if (and subword (eq kind :code))

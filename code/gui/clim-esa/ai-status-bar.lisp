@@ -514,5 +514,4 @@ ICON 给 `:READ-ONLY' / `:WORKSPACE-WRITE' / `:DANGER-FULL-ACCESS' 时画 dsh we
      :gesture :select
      :priority 1)
     (object)
-  (declare (ignore object))
   nil)

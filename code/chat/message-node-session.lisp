@@ -203,6 +203,7 @@ OPEN 为真时这一串是**展开**的：这一行不消失，留在成员行�
 
 返回节点列表；`%STAMP-FLAT-NODE` 会给它们打上 :MESSAGE / :GROUP，于是 Tab 能认出
 「光标在过程串上」并翻这一串（见 CHAT-SURFACE-TOGGLE-FOLD）。"
+  (declare (ignore index))
   (let* (;; 空消息既不算条数也不进摘要（它们本来就不占行）。
          (label (chat-process-group-summary
                  (remove-if #'chat-message-blank-p messages)))
