@@ -323,7 +323,7 @@ function like any other nonlocal exit."
 
 The agent defaults to :CHILD; human callers default to :WORKER.  A requested
 :CHILD never falls back to the live image: child failure is a failed result."
-  (declare (ignore approval))
+  (declare (ignore approval policy))
   (let ((package (or (find-package package) *package*))
         ;; 交互 debugger 只服务人：agent / child 的失败必须立刻返回，绝不能
         ;; 卡在 minibuffer 上等一个按键。
@@ -370,7 +370,7 @@ The agent defaults to :CHILD; human callers default to :WORKER.  A requested
                       :form form :source source)))
       (:eval-in-child ()
         :report "改在 child 镜像里重试"
-        (eval-in-child form :source source :package package
+        (%eval-in-child form :source source :package package
                             :profile profile :timeout timeout :restart restart))
       (:abort-eval ()
         :report "取消这次 eval"

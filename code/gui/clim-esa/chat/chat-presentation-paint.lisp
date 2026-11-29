@@ -421,6 +421,7 @@
 
 (defun chat-presentation-copy-button (pane x1 y1 x2 y2 kind text key hovered)
   "画一个“复制”小按钮并回答它的命中区 (X1 Y1 X2 Y2)；TEXT 是点击后复制的文本。"
+  (declare (ignore x1 y2))
   (let* ((label "复制")
          (width (or (with-noted-errors () (eikonal.clim:stream-string-width pane label)) 28))
          (button-width (+ width 10))
@@ -446,6 +447,7 @@
 
 (defun chat-presentation-code-action-region (pane document group draw-y scroll pane-height card)
   "一个代码卡组的“复制”命中区；不可见给 NIL。"
+  (declare (ignore document))
   (let* ((lines (cdr group))
          (first (first lines))
          (padding (or (getf card :padding) 8))

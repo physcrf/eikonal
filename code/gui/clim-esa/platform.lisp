@@ -340,6 +340,7 @@ FULL 为真时附 :nodes（最多 LIMIT 个，每个只有 index/kind/type/text 
 
 (defun platform-where-is (sequence &key (frame nil))
   "键位串 → 命令；找不到给 NIL。返回 (:sequence :command :display :source)。"
+  (declare (ignore frame))
   (let ((wanted (platform-normalize-sequence sequence)))
     (when (and wanted (plusp (length wanted)))
       (block found
