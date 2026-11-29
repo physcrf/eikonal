@@ -8,7 +8,7 @@
 
 SHELL := /bin/bash
 
-.PHONY: check check-quick docs audit audit-weekly audit-only gate-status test test-fast test-full workspace packages typesetting-test style size swallowing collisions invariants hooks clean archive release-check release-facts warnings warnings-update package-boundary package-boundary-update editor-api-consumers editor-api-consumers-update
+.PHONY: check check-quick docs audit audit-weekly audit-only gate-status test test-fast test-full workspace packages packages-fresh typesetting-test style size swallowing collisions invariants hooks clean archive release-check release-facts warnings warnings-update package-boundary package-boundary-update editor-api-consumers editor-api-consumers-update
 
 # editor.api 的消费者棘轮：没有 :import-from / alias / 限定引用的 export 只减不增。
 editor-api-consumers:
@@ -68,6 +68,10 @@ workspace:
 
 packages:
 	./dev/check-package-repos.sh
+
+# 清掉同级包 fasl 再跑；过期 fasl 会伪装成 class/slot 回归。
+packages-fresh:
+	EIKONAL_PACKAGES_FRESH=1 ./dev/check-package-repos.sh
 
 internals:
 	python3 tools/check-internal-references.py
