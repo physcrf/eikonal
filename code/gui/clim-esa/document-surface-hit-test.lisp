@@ -369,8 +369,21 @@ walks block and line boxes alike."
               (let ((position (document-surface-position-at-pixel-position
                                document layout x content-y)))
                 (when position
-                  (setf (document-surface-mark pane)
-                        (document-surface-drag-anchor pane))
+                  ;; A drag that started inside a block object and left it
+                  ;; must not keep a nested path as its start: the fragment
+                  ;; code only knows top-level block starts.  Promote the
+                  ;; anchor to the block's top-level node.
+                  (let* ((anchor (document-surface-drag-anchor pane))
+                         (anchor-path (doc:document-position-path anchor))
+                         (anchor-node (and (> (length anchor-path) 1)
+                                           (doc:document-node-at-path
+                                            document anchor-path))))
+                    (when (and anchor-node
+                               (eq (doc:node-kind anchor-node) :inline-object))
+                      (setf anchor
+                            (doc:make-document-position
+                             (aref anchor-path 0) 0))))
+                  (setf (document-surface-mark pane) anchor)
                   (document-surface-set-caret pane position)
                   (setf (document-surface-caret-affinity pane) nil)
                   (document-surface-refresh pane)
