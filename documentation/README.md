@@ -86,6 +86,9 @@
 
 ### 当前任务
 
+- **LR14 单一重排入口**（[tasks/2026-11-LR14-relayout-entry.md](tasks/2026-11-LR14-relayout-entry.md)）：
+  completed（2026-11-30）。可见性切换统一走 `relayout-frame`；内部三套布局未合并。
+
 - **LR13 聊天列宽单一来源**（[tasks/2026-11-LR13-chat-width-truth.md](tasks/2026-11-LR13-chat-width-truth.md)）：
   completed（2026-11-30）。删掉 `*chat-column-width*` 全局副本，frame 槽是唯一真相；
   退出时从当前 frame 读宽度。

@@ -34,6 +34,9 @@
 
 ## 1. 任务队列与最近任务
 
+**LR14 已完成（2026-11-30）**：可见性切换的单一重排入口，见
+[2026-11-LR14-relayout-entry.md](2026-11-LR14-relayout-entry.md)。
+
 **LR13 已完成（2026-11-30）**：聊天列宽只留 frame 槽，见
 [2026-11-LR13-chat-width-truth.md](2026-11-LR13-chat-width-truth.md)。
 

@@ -141,9 +141,7 @@ operation all-or-nothing (2026-11-30 LR7)."
       (setf (focus-target frame) :editor)
       (unless (frame-editor-visible-p frame)
         (setf (frame-editor-visible-p frame) t)))
-    (multiple-value-bind (width) (frame-window-dimensions frame)
-      (sync-pane-widths frame width))
-    (layout-after-change frame :refresh-panes refresh-panes)
+    (relayout-frame frame :refresh-panes refresh-panes)
     (refresh-ai-status-bar frame)
     ;; DL1 D2：surface 显/隐记一条（hover 命中会随布局变化）。
     (when (fboundp 'note-input-trace-transition)
@@ -173,11 +171,9 @@ CARET-SHOWN-P），于是字继续被面板吞掉。"
     (setf (frame-chat-visible-p frame) t)
     (attach-chat-column frame))
   (setf (frame-editor-visible-p frame) visible)
-  (multiple-value-bind (width) (frame-window-dimensions frame)
-    (sync-pane-widths frame width))
   (when visible
     (setf (focus-target frame) :editor))
-  (layout-after-change frame :refresh-panes refresh-panes)
+  (relayout-frame frame :refresh-panes refresh-panes)
   ;; 底栏两段在编辑区开合时宽度会变：显式按新宽度重画一次。只靠布局那趟整帧
   ;; 重画时，info 的增量显示可能还拿着旧宽度，把模型名/路径折到第二行又被
   ;; 固定高度裁掉（用户 2026-11-23 报「状态栏撑高、状态信息看不见」）。
@@ -204,6 +200,17 @@ REFRESH-PANE-CONTENTS 也跑一遍会把整帧的文本窗格重新分析一遍�
   (place-windows frame)
   (when refresh-panes
     (refresh-pane-contents frame)))
+
+(defun relayout-frame (frame &key (refresh-panes t))
+  "The single entry for a frame geometry change: size requirements, layout,
+placement, and optionally a content refresh.
+
+Callers that need "the frame is different now" should use this instead of
+spelling SYNC-PANE-WIDTHS + LAYOUT-AFTER-CHANGE themselves; the order matters
+and used to be repeated at every call site (2026-11-30 LR14)."
+  (multiple-value-bind (width) (frame-window-dimensions frame)
+    (sync-pane-widths frame width))
+  (layout-after-change frame :refresh-panes refresh-panes))
 
 (defun refresh-pane-contents (frame)
   "整帧重画，再逐块重放文本窗格的内容 —— 按它们**新的可视区宽度**重新折行。
