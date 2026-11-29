@@ -233,8 +233,8 @@ TARGET 是 URL 字符串或 cross-reference 等对象；hyperlink / cross-refere
                                              (>= (getf entry :index) index))
                                            targets))))))
     (when target
-      (setf (base:view-state-caret (base:session-view-state session))
-            (doc:make-document-position (getf target :index) 0))
+      (base:session-set-caret
+       session (doc:make-document-position (getf target :index) 0))
       (eb:refresh-current-pane clim:*application-frame*)
       (getf target :target))))
 

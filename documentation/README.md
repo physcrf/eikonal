@@ -86,6 +86,10 @@
 
 ### 当前任务
 
+- **LR10 caret 唯一 setter**（[tasks/2026-11-LR10-caret-point-sync.md](tasks/2026-11-LR10-caret-point-sync.md)）：
+  completed（2026-11-30）。`session-set-caret` 统一写 caret + buffer point；
+  GUI 不再直接 setf。
+
 - **LR9 splice 分配优化**（[tasks/2026-11-LR9-splice-allocation.md](tasks/2026-11-LR9-splice-allocation.md)）：
   completed（2026-11-30）。一次分配 + 三段 replace；200k 行插入 49→46 ms。
   完整存储重写未做，先 profile。

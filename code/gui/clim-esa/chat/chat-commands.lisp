@@ -181,8 +181,7 @@ C-c C-w 因此复制整条消息，而不是光标所在的那一个 run。"
     (when (and pane document)
       (setf (chat-transcript-surface-follow-p pane) t)
       (let ((end (doc:document-end-position document)))
-        (setf (base:view-state-caret
-               (base:session-view-state session)) end)
+        (base:session-set-caret session end)
         (chat-transcript-surface-scroll-bottom pane)
         (chat-transcript-surface-refresh frame)
         (eikonal.esclados.minibuffer:display-message "已跟到底部")))))

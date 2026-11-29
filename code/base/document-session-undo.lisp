@@ -29,9 +29,8 @@
                        index (min offset (length (doc:node-text node))))
                       (doc:make-document-position index 0)))
                 (doc:make-document-position count 0))))
-      (setf (view-state-caret state) caret
-            (view-state-selection state) nil)
-      (%session-sync-buffer-point session caret))
+      (%session-note-caret session caret)
+      (setf (view-state-selection state) nil))
     session))
 
 (defgeneric session-undo (session)

@@ -90,6 +90,14 @@
     (%session-sync-buffer-point session position)
     position))
 
+(defun session-set-caret (session position)
+  "Set SESSION's caret and keep a buffer backend's POINT in sync.
+
+Public entry point for GUI/packages: SETF VIEW-STATE-CARET directly skips the
+point projection, so line numbers and search read a stale point (2026-11-30
+LR10).  Tree/builder sessions have no point to sync; the caret still moves."
+  (%session-note-caret session position))
+
 ;;; ---------------------------------------------------------------------------
 ;;; Session 的编辑入口
 ;;; ---------------------------------------------------------------------------

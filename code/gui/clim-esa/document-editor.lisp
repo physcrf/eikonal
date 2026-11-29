@@ -304,9 +304,8 @@ pane 在 frame adopt 之前可能还没生成，这时从 frame 的 session 读�
     (when old
       (let ((old-state (base:session-view-state old))
             (new-state (base:session-view-state new)))
-        (setf (base:view-state-caret new-state)
-              (base:view-state-caret old-state)
-              (base:view-state-selection new-state)
+        (base:session-set-caret new (base:view-state-caret old-state))
+        (setf (base:view-state-selection new-state)
               (base:view-state-selection old-state)
               (base:view-state-scroll new-state)
               (base:view-state-scroll old-state))))

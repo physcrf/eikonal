@@ -296,10 +296,8 @@ SKIP-GROUP-HEADER 为真时跳过打头的 `:GROUP-HEADER` 行（展开的过程
       (when (and pane (document-surface-session pane))
         (let* ((session (document-surface-session pane))
                (document (base:session-document session)))
-          (setf (base:view-state-caret
-                 (base:session-view-state session))
-                (doc:document-end-position document)
-                (chat-transcript-surface-follow-p pane) t)
+          (base:session-set-caret session (doc:document-end-position document))
+          (setf (chat-transcript-surface-follow-p pane) t)
           (chat-transcript-surface-scroll-bottom pane)
           (eikonal.clim:redisplay-frame-pane frame pane :force-p t))))
     (refresh-chat-status frame)))
@@ -371,9 +369,7 @@ CH1-D 之前这里每次 `MAKE-READ-ONLY-SESSION`，再比较「同步前的末�
               (frame-chat-transcript-surface-session frame) session)
         (when (chat-transcript-surface-follow-p pane)
           (unless old
-            (setf (base:view-state-caret
-                   (base:session-view-state session))
-                  (doc:document-end-position document)))
+            (base:session-set-caret session (doc:document-end-position document)))
           (chat-transcript-surface-scroll-bottom pane))
         (with-noted-errors ()
           (eikonal.clim:redisplay-frame-pane frame pane :force-p t))))))

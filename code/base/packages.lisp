@@ -661,6 +661,7 @@
    #:session-document
    #:session-mode
    #:session-backend
+   #:session-set-caret
    #:session-view-state
    #:session-read-only-p
    #:page-read-only-p
