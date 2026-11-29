@@ -442,7 +442,7 @@ harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标 
   - `editor-read` 11 个只读编辑器工具；`editor-act` 15 个（+ edit/call-command/undo/redo）；
     `runtime-read` 24 个（11 + 13 个只读工具：10 个 `lisp-*` + `image-status` + `inspect` +
     `eval-log`；**没有** `editor-edit` 与 `lisp-compile-file`）；
-    `runtime-dev` 38 个（显式开启；`lisp-eval` / `eval-batch` / `lisp-load-*` /
+    `runtime-dev` 38 个（显式开启；`lisp-eval` / `eval-batch` / `lisp-load-*` 免审批，
     `lisp-compile` 默认逐次审批，选中「本会话内允许」后本会话不再问；
     `lisp-compile-file` 不在会话级 grant 表里，仍逐次问；`run-audit` 在 child 里跑审计）。
   - **模式是部署级**：一个工作目录一棵树，改环境变量对已经装好的树不生效——要关掉 agent、
@@ -450,7 +450,8 @@ harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标 
     `write` 仍在，写边界仍是沙箱与审批。
   - 默认档里的缓冲区写工具是 `editor-edit`（审批 `:never`）与 `editor-call-command`
     （按命令元数据放行：`:agent-callable` / `:approval`，未声明即拒绝）；
-    `lisp-*` 写默认逐次审批，可授予会话级 grant；`revert-buffer` 始终逐次。
+    `lisp-eval` / `eval-batch` / `lisp-load-*` 免审批，`lisp-compile` 默认逐次审批、
+    可授予会话级 grant；`revert-buffer` 始终逐次。
 - 会话按 harness session id 续聊；空闲树可回收；关会话时拆 agent；回合在后台线程跑，
   0.3 秒轮询落盘行；看门狗检测停滞。
 
