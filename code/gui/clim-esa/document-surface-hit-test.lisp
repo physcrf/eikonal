@@ -131,42 +131,52 @@
                  y))))))))
 
 (defun document-surface-object-box-at-pixel (layout x y &optional document)
-  "LAYOUT 坐标 (X, Y) 下的对象框；返回 (values box object node-index)。"
+  "LAYOUT 坐标 (X, Y) 下的对象框；返回 (values box object node-index path)。
+
+PATH is the object's document path when DOCUMENT knows it.  A display equation
+is an inline object inside a block, not a direct line box: the old line-only
+scan never found it, so clicking/dragging the equation could only reach the
+block path (users could not select or copy a math environment).  MAP-BOX-TREE
+walks block and line boxes alike."
   (when document
-    (loop for line across (eikonal.typesetting:layout-lines layout)
-          for line-y = (eikonal.typesetting:line-box-y line)
-          do (dolist (box (eikonal.typesetting:line-box-boxes line))
-               (when (typep box 'typeset-object-box)
-                 (let ((box-x (eikonal.typesetting:box-x box)))
-                   (when (and (<= box-x x)
-                              (< x (+ box-x
-                                      (eikonal.typesetting:box-width box)))
-                              (<= line-y y)
-                              (< y (+ line-y
-                                      (eikonal.typesetting:box-height box)
-                                      (eikonal.typesetting:box-depth box))))
-                     (let* ((object (typeset-object-box-object box))
-                            (box-index (eikonal.typesetting:box-node-index box))
-                            (index (if (>= box-index 0)
-                                       box-index
-                                       (or (position
-                                            object
-                                            (doc:document-nodes document)
-                                            :key (lambda (node)
-                                                   (and (eq (doc:node-kind node)
-                                                            :inline-object)
-                                                        (doc:node-object node)))
-                                            :test #'eq)
-                                           0))))
-                       (return-from document-surface-object-box-at-pixel
-                         (values (make-document-layout-box
-                                  :kind :object :node-index index
-                                  :object object :x box-x :y line-y
-                                  :width (eikonal.typesetting:box-width box)
-                                  :ascent (eikonal.typesetting:box-height box)
-                                  :descent (eikonal.typesetting:box-depth box))
-                                 object index)))))))))
-  nil)
+    (eikonal.typesetting:map-box-tree
+     layout
+     (lambda (box bx by line)
+       (declare (ignore line))
+       (when (typep box 'typeset-object-box)
+         (let ((box-x (+ bx (eikonal.typesetting:box-x box))))
+           (when (and (<= box-x x)
+                      (< x (+ box-x (eikonal.typesetting:box-width box)))
+                      (<= by y)
+                      (< y (+ by
+                              (eikonal.typesetting:box-height box)
+                              (eikonal.typesetting:box-depth box))))
+             (let* ((object (typeset-object-box-object box))
+                    (path (doc:document-object-path document object))
+                    (index (if path
+                               (aref path 0)
+                               (let ((box-index
+                                       (eikonal.typesetting:box-node-index box)))
+                                 (if (>= box-index 0)
+                                     box-index
+                                     (or (position
+                                          object
+                                          (doc:document-nodes document)
+                                          :key (lambda (node)
+                                                 (and (eq (doc:node-kind node)
+                                                          :inline-object)
+                                                      (doc:node-object node)))
+                                          :test #'eq)
+                                         0))))))
+               (return-from document-surface-object-box-at-pixel
+                 (values (make-document-layout-box
+                          :kind :object :node-index index
+                          :object object :x box-x :y by
+                          :width (eikonal.typesetting:box-width box)
+                          :ascent (eikonal.typesetting:box-height box)
+                          :descent (eikonal.typesetting:box-depth box))
+                         object index path))))))))
+  nil))
 
 (defun document-surface-link-at (pane x y)
   "PANE 上 (X, Y) 的链接目标；没有给 NIL。"
@@ -213,10 +223,9 @@
               (open-link link)
               (document-surface-refresh pane)
               (return-from document-surface-click t))))
-        (multiple-value-bind (box object index)
+        (multiple-value-bind (box object index path)
             (document-surface-object-box-at-pixel
              layout layout-x content-y document)
-          (declare (ignore object))
           (if box
               (progn
                 (when (and shift (not (document-surface-mark pane)))
@@ -240,18 +249,41 @@
                           (inline-object-select-internal
                            object pane internal side)))
                       (document-surface-set-caret
-                       pane (doc:make-document-position
-                             index 0 internal)))
+                       pane (if path
+                                (doc:make-document-position-path
+                                 path 0 internal)
+                                (doc:make-document-position
+                                 index 0 internal))))
                     (progn
                       (setf (document-surface-mark pane) nil)
-                      (document-surface-select-object pane index)
-                      (let ((node (doc:document-node-at
-                                   document index)))
+                      (if path
+                          (document-surface-select-object-path pane path)
+                          (document-surface-select-object pane index))
+                      ;; Keep the caret at the point inside the object (the
+                      ;; selection still covers the whole node).  The drag
+                      ;; anchor is the caret: without an internal position a
+                      ;; drag that starts on an equation would later mix a
+                      ;; whole-object start with an internal end.
+                      (when path
+                        (let* ((local-x (- layout-x (document-layout-box-x box)))
+                               (local-y (- content-y (document-layout-box-y box)))
+                               (internal (and object
+                                              (inline-object-position-at
+                                               object local-x local-y pane))))
+                          (when internal
+                            (let ((position
+                                    (doc:make-document-position-path
+                                     path 0 internal)))
+                              (setf (base:view-state-caret state) position)
+                              (base::%session-note-caret session position)))))
+                      (let* ((node (if path
+                                       (doc:document-node-at-path document path)
+                                       (doc:document-node-at document index)))
+                             (position (if path
+                                           (doc:make-document-position-path path 0)
+                                           (doc:make-document-position index 0))))
                         (when (and (document-surface-object-editable-p pane node)
-                                   (base:session-object-at
-                                    session
-                                    (doc:make-document-position
-                                     index 0)))
+                                   (base:session-object-at session position))
                           (with-noted-errors ()
                            (inline-object-click
                             (or object (doc:node-object node))
@@ -313,15 +345,51 @@
       (let* ((scroll (base:view-state-scroll state))
              (content-y (document-surface-pane-y->content-y y scroll)))
         (if (document-layout-has-blocks-p layout)
-            (let ((position (document-surface-position-at-pixel-position
-                             document layout x content-y)))
-              (when position
-                (setf (document-surface-mark pane)
-                      (document-surface-drag-anchor pane))
-                (document-surface-set-caret pane position)
-                (setf (document-surface-caret-affinity pane) nil)
-                (document-surface-refresh pane)
-                t))
+            (let* ((layout-x (document-surface-pane-x->layout-x x))
+                   (object-hit
+                     (multiple-value-list
+                      (document-surface-object-box-at-pixel
+                       layout layout-x content-y document))))
+              (destructuring-bind (box object index path) object-hit
+                (declare (ignore index))
+                (when box
+                  ;; Dragging across an object selects the **whole** object:
+                  ;; internal cell endpoints are for Shift+click / in-formula
+                  ;; editing.  A whole-object range is what copy needs, and
+                  ;; it keeps a drag that starts inside an equation from
+                  ;; collapsing to an empty range (copy then pushed nothing).
+                  (let* ((anchor (document-surface-drag-anchor pane))
+                         (start (if path
+                                    (doc:make-document-position-path path 0)
+                                    (doc:make-document-position
+                                     (document-layout-box-node-index box) 0)))
+                         (end (if path
+                                  (doc:make-document-position-path
+                                   (%document-path-after-node path) 0)
+                                  (doc:make-document-position
+                                   (1+ (document-layout-box-node-index box)) 0))))
+                    (cond
+                      ((doc:position<= anchor start)
+                       (setf (document-surface-mark pane) anchor)
+                       (document-surface-set-caret pane end))
+                      ((doc:position<= end anchor)
+                       (setf (document-surface-mark pane) start)
+                       (document-surface-set-caret pane anchor))
+                      (t
+                       (setf (document-surface-mark pane) start)
+                       (document-surface-set-caret pane end)))
+                    (setf (document-surface-caret-affinity pane) nil)
+                    (document-surface-refresh pane)
+                    (return-from document-surface-drag-to t))))
+              (let ((position (document-surface-position-at-pixel-position
+                               document layout x content-y)))
+                (when position
+                  (setf (document-surface-mark pane)
+                        (document-surface-drag-anchor pane))
+                  (document-surface-set-caret pane position)
+                  (setf (document-surface-caret-affinity pane) nil)
+                  (document-surface-refresh pane)
+                  t)))
             (multiple-value-bind (index offset)
                 (document-surface-position-at-pixel-near pane layout x content-y)
               (when index

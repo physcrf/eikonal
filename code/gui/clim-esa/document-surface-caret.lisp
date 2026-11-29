@@ -162,10 +162,24 @@ GUI 以前自己算扁平偏移/行列；undo/redo 等非 GUI 路径不会经过
 
 (defun document-surface-select-object (pane index)
   "只选中 INDEX 处的节点（不进入对象编辑）。"
+  (document-surface-select-object-path pane (vector index)))
+
+(defun %document-path-after-node (path)
+  "PATH's node, then its next sibling (or the gap after the last child)."
+  (let ((after (copy-seq path)))
+    (incf (aref after (1- (length after))))
+    after))
+
+(defun document-surface-select-object-path (pane path)
+  "Select the node at document PATH (a vector), including block children.
+
+A display equation is an inline object inside a block; its path is e.g. #(1 0),
+so the old top-level INDEX could only select the whole block."
   (let* ((session (document-surface-session pane))
          (state (and session (base:session-view-state session)))
-         (start (doc:make-document-position index 0))
-         (end (doc:make-document-position (1+ index) 0)))
+         (start (doc:make-document-position-path path 0))
+         (end (doc:make-document-position-path
+               (%document-path-after-node path) 0)))
     (when state
       (base:ensure-document-operation session :select)
       (base::%session-note-caret session start)
@@ -198,6 +212,32 @@ GUI 以前自己算扁平偏移/行列；undo/redo 等非 GUI 路径不会经过
         (doc:make-document-range start end)
         (doc:make-document-range end start))))
 
+(defun %document-nested-sibling-nodes (document start end)
+  "Nodes for a range that selects whole siblings inside a block, or NIL.
+
+DOCUMENT-FRAGMENT only understands top-level positions; a display equation is
+a child of a block (#(2 0)), so copying its selected node produced an empty
+fragment.  This handles the common same-parent case."
+  (let ((start-path (doc:document-position-path start))
+        (end-path (doc:document-position-path end)))
+    (when (and (> (length start-path) 1)
+               (= (length start-path) (length end-path))
+               (equalp (subseq start-path 0 (1- (length start-path)))
+                       (subseq end-path 0 (1- (length end-path))))
+               (zerop (doc:document-position-offset start))
+               (zerop (doc:document-position-offset end)))
+      (let* ((depth (length start-path))
+             (parent-path (subseq start-path 0 (1- depth)))
+             (parent (if (= depth 2)
+                         (doc:document-node-at document (aref parent-path 0))
+                         (doc:document-node-at-path document parent-path)))
+             (from (aref start-path (1- depth)))
+             (to (aref end-path (1- depth))))
+        (when (and parent (< from to))
+          (let ((children (doc:node-children parent)))
+            (when (and (<= to (length children)))
+              (coerce (subseq children from to) 'list))))))))
+
 (defun document-copy-fragment-for-range (document range)
   "The copy value for RANGE: a string, a fragment, or the whole-node fallback.
 
@@ -212,6 +252,10 @@ mixed selection never silently loses content."
          (start-index (and start (doc:document-position-index start)))
          (end-index (and end (doc:document-position-index end)))
          (nodes (doc:document-nodes document)))
+    (let ((nested (%document-nested-sibling-nodes document start end)))
+      (when nested
+        (return-from document-copy-fragment-for-range
+          (doc:make-document-fragment :nodes nested))))
     (cond
       ((and start-internal end-internal (= start-index end-index))
        (let* ((node (nth start-index nodes))
