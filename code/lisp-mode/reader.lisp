@@ -19,6 +19,28 @@
       (read-from-string text nil eof :start start)
     (error () (values eof start))))
 
+(defun buffer-form-spans (text)
+  "Top-level (START . END) spans of TEXT, stopping at the first unreadable form.
+
+Reading stops there instead of signalling: an editor routinely holds a
+half-written form, and the cache only needs the forms that did read.  The answer
+is in source order."
+  (let ((position 0)
+        (length (length text))
+        (spans '())
+        (eof (list :eof))
+        (*read-eval* nil))
+    (loop
+      (let ((start (%skip-space text position)))
+        (when (or (null start) (>= start length))
+          (return (nreverse spans)))
+        (multiple-value-bind (form end)
+            (%read-form-at text start eof)
+          (when (eq form eof)
+            (return (nreverse spans)))
+          (push (cons start end) spans)
+          (setf position end))))))
+
 (defun read-buffer-form (text point)
   "Answer (VALUES START END) of the top-level form that contains POINT.
 

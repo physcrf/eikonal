@@ -86,6 +86,10 @@
 
 ### 当前任务
 
+- **LR5 lisp-mode 读缓存**（[tasks/2026-11-LR5-lisp-mode-cache.md](tasks/2026-11-LR5-lisp-mode-cache.md)）：
+  completed（2026-11-30）。`defun` 边界按 revision 缓存；`in-package` 扫描加
+  弱哈希缓存；结构化 font-lock 仍留作后续。
+
 - **LR4 API 面单一来源**（[tasks/2026-11-LR4-api-surface-generation.md](tasks/2026-11-LR4-api-surface-generation.md)）：
   completed（2026-11-30）。manifest v2 一处手写，`:export` 与 `*api-surface*`
   由工具生成；不再靠比对发现漂移。

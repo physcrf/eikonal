@@ -34,6 +34,9 @@
 
 ## 1. 任务队列与最近任务
 
+**LR5 已完成（2026-11-30）**：lisp-mode 的 form 边界与 IN-PACKAGE 扫描按
+revision 缓存，见 [2026-11-LR5-lisp-mode-cache.md](2026-11-LR5-lisp-mode-cache.md)。
+
 **LR4 已完成（2026-11-30）**：API 面单一来源，见
 [2026-11-LR4-api-surface-generation.md](2026-11-LR4-api-surface-generation.md)。
 manifest v2 是唯一手写来源，`:export` 与 `*api-surface*` 由
