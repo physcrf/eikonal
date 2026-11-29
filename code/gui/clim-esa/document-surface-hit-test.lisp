@@ -335,7 +335,7 @@ walks block and line boxes alike."
               (destructuring-bind (box object index path)
                   (if (first object-hit) object-hit
                       (list nil nil nil nil))
-                (declare (ignore index))
+                (declare (ignore index object))
                 (when box
                   ;; Dragging across an object selects the **whole** object:
                   ;; internal cell endpoints are for Shift+click / in-formula

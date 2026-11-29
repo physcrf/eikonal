@@ -16,6 +16,7 @@
 Inline-object endpoints are drawn by the object itself; the document surface
 must not paint the whole node under it.  This drops the object endpoints and
 keeps the text before/after (and between) them."
+  (declare (ignore document))
   (let* ((start (doc:document-range-start range))
          (end (doc:document-range-end range)))
     (when (and start end)
