@@ -47,6 +47,7 @@
 | [2026-11-roadmap.md](archive/2026-11-roadmap.md) | document-first 编辑面骨架、不变量、数据真相与 mode 能力模型 | archived（2026-11-27） |
 | [2026-11-engineering-roadmap.md](archive/2026-11-engineering-roadmap.md) | 工程健康度 Q2（验证可信 / 失败可见 / 面积机制）；判据、依赖与并发预算 | archived（2026-11-27） |
 | [2026-11-editing-roadmap.md](archive/2026-11-editing-roadmap.md) | 编辑面 Q3（Genera 线：`accept` / 块 presentation / displayer / 文档槽 / agent handle） | archived（2026-11-27） |
+| [rendering-roadmap.md](rendering-roadmap.md) | 渲染/重画后续（RD1）：output record/presentation 平移、滚动 blit、公式键入增量重排 | design（未开工） |
 | [status.md](status.md) | 能力矩阵、已知缺口、验证结果、工作台视角 | current |
 
 ## 工作台地基
@@ -86,8 +87,9 @@
 
 ### 最近任务与计划（2026-11-29/30）
 
-当前有 **CR1（in-progress；CR1.2/CR1.3/CR1.4/CR1.5/CR1.7 完成，CR1.1/1.6 阻塞）**：光标/选区重画的后续维修计划；
-**GF1 已完成（2026-11-30）**：数学字形回退的维修。
+当前没有 in-progress 窗口；**CR1 已完成（2026-11-30；CR1.1/1.6 接受现状）**，
+**GF1 已完成（2026-11-30）**。CR1.1/1.6 的后续规划见
+[rendering-roadmap.md](rendering-roadmap.md)（RD1，design，未开工）。
 
 - **GF1 数学字形回退**（[tasks/2026-11-GF1-math-glyph-fallback.md](tasks/2026-11-GF1-math-glyph-fallback.md)）：
   completed（2026-11-30）。`\uparrow`/`\downarrow`（cmsy 34/35）不再显示成 `#`；
@@ -95,13 +97,11 @@
   family 1/2/3 查不到时返回 NIL，GUI/SVG 画缺字盒并只 warn 一次。审计
   `check-math-glyph-fallback` 43/43；截图见任务文件。
 
-- **CR1 光标/选区重画维修计划**（[tasks/2026-11-CR1-caret-repaint-followup.md](tasks/2026-11-CR1-caret-repaint-followup.md)）：
-  in-progress（2026-11-30）。第一轮局部重画已落地（普通方向键 2–8ms、公式 2–6ms、
-  选区 9–12ms、拖选 3–12ms）；CR1.2 回归探针 `check-caret-repaint` 3/3；
-  CR1.3 块内路径索引已落地（TOC 13–22ms → 11–14ms）；CR1.4 带块选区按 y 带
-  剪枝；CR1.5 整块刷新分解完成（60ms 主要是 CLIM 记录/回放/光栅化，接受）；
-  CR1.7 拖选 mark 提升不再整块刷新（2–6ms/步）。剩余滚动 blit、公式
-  键入/删除等切片与判据见任务文件。
+- **CR1 光标/选区重画**（[tasks/2026-11-CR1-caret-repaint-followup.md](tasks/2026-11-CR1-caret-repaint-followup.md)）：
+  completed（2026-11-30）。普通方向键 2–8ms、公式 2–6ms、选区 9–12ms、拖选
+  3–12ms；CR1.2 回归探针、CR1.3 路径索引、CR1.4 选区按 y 带剪枝、CR1.5 刷新
+  分解、CR1.7 拖选差量重画已落地。CR1.1 滚动 blit / CR1.6 公式键入经用户决定
+  接受现状，后续规划见 [rendering-roadmap.md](rendering-roadmap.md)（RD1）。
 
 - **BF1 代码审计修复**（[tasks/2026-11-BF1-code-audit-fixes.md](tasks/2026-11-BF1-code-audit-fixes.md)）：
   completed（2026-11-30）。修掉缩进删正文、块注释/字符字面量括号、空块路径、
@@ -225,7 +225,7 @@ EX1.1 把 metrics/painter/行内对象/块框下沉到 `eikonal.typesetting.clim
 EL1（`.eikon` 单文件大文档 20MB+）与 LR1（Lisp 评价还债队列）已移入
 [archive/](archive/README.md)；各自的结果、遗留与现行替代见归档索引。
 
-当前有 1 个 in-progress 任务：CR1（CR1.2/CR1.3/CR1.4/CR1.5/CR1.7 已完成）；GF1 已完成。
+当前没有 in-progress 任务；CR1、GF1 已完成，CR1.1/1.6 转 RD1（design）。
 MI3（typed-run 输入层收口）与 MC1c（编辑引擎节点迁移）已于 2026-11-25 一起归档：见
 [archive/2026-11-MI3-typed-run-input.md](archive/2026-11-MI3-typed-run-input.md)；
 设计背景在
