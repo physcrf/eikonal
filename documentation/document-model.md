@@ -1,6 +1,6 @@
 # 文档模型（Document Model）
 
-> 状态：current；最后核对：2026-11-23（补充原地对象编辑与 object-edit 两个缓存计数；
+> 状态：current；最后核对：2026-11-30（LR10 caret setter、LR11 注解投影、LR12 行索引 freshness、BF1 空块/swap-node 后复核；
 > DS1 P4 后的编辑面收口：run 内编辑下沉到 document 层、注解随编辑平移、粘贴与注解同事务；
 > 节点树仍是唯一存储）。
 
@@ -97,7 +97,7 @@
 | :--- | :--- |
 | 「这一页有没有块」 | `DOCUMENT-BLOCK-CAPABLE-P`：`text-document` / `text-buffer` 不能放块；`tree-document` / `simple-document` 能 |
 | 页面装不下时怎么办 | 页面 codec 报 `DOCUMENT-PAGE-INCOMPATIBLE`，在插入之前拒绝，缓冲区一个节点都不动 |
-| 页面元素 ↔ 节点 | `DOCUMENT-NODE-FROM-PAGE-ELEMENT` / `DOCUMENT-NODE-PAGE-ELEMENTS`（`code/base/file-io-page-codec.lisp`）；eikon 包不再有自己的桥 |
+| 页面元素 ↔ 节点 | `DOCUMENT-NODE-FROM-PAGE-ELEMENT` / `DOCUMENT-NODE-PAGE-ELEMENTS`（`code/page/page-codec.lisp`，节点函数在 `code/page/page-nodes.lisp`）；eikon 包不再有自己的桥 |
 | 形状怎么比 | `EIKONAL.DOCUMENT:DOCUMENT-SHAPE`：合并相邻 text-run、富文本并进文本段、块递归、未知 kind 如实报出 |
 | 改没改 / 只读 / 存盘 / 格式名 | `DOCUMENT-MODIFIED-P` / `DOCUMENT-READ-ONLY` / `DOCUMENT-SAVEABLE-P` / `DOCUMENT-SAVE` / `DOCUMENT-FORMAT-LABEL`；命令层不问具体类 |
 
@@ -184,7 +184,9 @@ annotation 是「文档范围内的属性」，与 Emacs text properties 类似�
 - `document-add-annotation` / `document-clear-annotations` 本身就是一个事务：
   调用方不包事务也会前进 revision（buffer 的 annotation 不改内容 revision，只通知
   一次）、通知 listener、进 undo/redo；清空本来为空的 annotation 是空操作；
-- 缓冲区上的 decorations 是 annotation 协议的过渡实现；
+- 缓冲区上的 decorations 是 annotation 协议的过渡实现；LR11 起 text-buffer 的
+  annotations 是 decorations 的投影（`document-annotations-projection-p` 为 T 时
+  `map-document-annotations` 不写 `%annotations` 槽）；
 - 只有扩展认领的 `:PRESENTATION` 注解是文档内容；语法颜色、诊断等是视图状态，
   不写进页面。
 
@@ -242,12 +244,11 @@ revision。事务里的编辑在提交前 revision 不动，用 revision 当绘�
 （`1731600e` 的输入框 bug）。
 
 `document-window` 的自动重画 tick 用 epoch（2026-11-10，Q2-A2）：命令体里的事务内
-编辑也要跟随；`check-document-window` 的「事务内编辑窗口也跟随」是这条的回归检查
-（把 tick 改回 revision 会红）。
+编辑也要跟随。原 `check-document-window` 的回归检查已随 2026-11-23 门禁收缩退役。
 
 **执行**：`dev/audits/revision-keys.sexp` 是 `code/` 里 `document-revision` 使用点的
-分类表（`:rev` / `:epoch` / `:test`）；`check-revision-keys` 保证新增使用点必须登记、
-`:epoch` 的条目真的引用 `document-edit-epoch`、`:test` 只出现在 `test/` 下。
+分类表（`:rev` / `:epoch` / `:test`）。`check-revision-keys` 已于 2026-11-23 随门禁收缩
+退役，不再强制新增使用点登记。
 **它不覆盖后两个对象计数**：对象编辑的失效由排版/公式审计
 （`code/typesetting/test/incremental.lisp` 与 MI1 相关测试）覆盖。
 
@@ -275,8 +276,9 @@ revision。版面缓存另加注解指纹（`annotation-key`），不靠这些�
   绘制不再回头度量，样式按 annotation span 生效。
 - 只读 **document 窗口**（`M-x show-document-window`）：源是缓冲区引用或 builder，
   不复制正文；带逐像素滚动。
-- 帮助、聊天都走 document 视图；包列表改成可标记的文本缓冲区（topic 之外的界面），聊天显示层复用上一版富文本/折叠外观，
-  旧的分页视图已经删除。
+- 帮助、聊天都走 document 视图；包列表默认是只读 document session（`package-document-table`；
+  行级标记仍作用于同一个 `*Packages*` 缓冲区，`PACKAGE-MENU-SHOW-LINE` 是行视图 fallback），
+  聊天显示层复用上一版富文本/折叠外观，旧的分页视图已经删除。
 
 ## 5. 目标代码结构
 

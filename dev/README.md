@@ -82,7 +82,7 @@ make docs                       # 手动：文档链接 + 退役术语（不再�
 make workspace                  # 另跑 harness 全量伞（跨仓集成）
 ```
 
-等价的脚本入口是 `./dev/check-all.sh`、`--quick`、`--full`、`--workspace`；
+等价的脚本入口是 `./dev/check-all.sh --quick`、`--full`、`--workspace`；
 `--advisory` 让结构步骤只警告（排查用）。`--core` / `--fast` / `--changed` /
 `--grouped` 已于 2026-11-23 退役。
 
@@ -243,11 +243,11 @@ EIKONAL_REPRO_DUMP=1 ./dev/repro-shot fence   # 附带每行的 y/高度/首节�
 `clim:find-pane-named` 是**符号同一性**匹配：窗格建的时候用的是建它那个包里的符号
 （比如 frame 的 `status`），测试里写 `'status` 是 CL-USER 的同名符号，找不到。按类型在
 sheet 树里找（`clim:map-over-sheets` + `typep`）；GUI 审计里的 `push-key` 就是这么
-找窗格的（如 `dev/audits/check-buffer-switch.lisp`）。
+找窗格的（如 `dev/audits/check-caret-repaint.lisp`）。
 
 ### 6. 合成输入
 
-- **按键**：`push-key`（GUI 审计脚本各自实现，如 `check-window-switch.lisp`）——送一个
+- **按键**：`push-key`（GUI 审计脚本各自实现，如 `check-chat-focus-keys.lisp`）——送一个
   `key-press-event` 到窗格，
   这是让编辑器重画、也是测试按键绑定的正规路子。**推重绘必须用不会报错的键**：命令报错会
   中断这次重绘（其它窗格停在旧图），一开始用 C-b 当推手，光标在第 0 列时它报
@@ -336,7 +336,7 @@ PPM 是中间产物（一张 6MB），不入库；`snapshots/` 只留**文档真
 
 | # | 约定 | 不做会怎样 |
 |---|---|---|
-| 1 | 新审计必须打 `@@@` 行，失败时非零退出 | `check-audit-contract` 直接红；更糟的是审计红了门禁还绿 |
+| 1 | 新审计必须打 `@@@` 行，失败时非零退出 | 门禁会把审计红当成绿；原 `check-audit-contract` 已退役，靠 review 与 `dev/audits/README.md` 守这条 |
 | 2 | 新审计文件头写「回答什么问题、哪条断言曾在哪个 bug 上红过」 | 半年后没人知道这个审计在防什么，删也不敢删 |
 | 3 | 跑门禁不要接 `\| tail`，后台跑 + `dev/gate-status.sh` 轮询 | 输出全被缓冲，几分钟的门禁看起来像卡死 |
 | 4 | 同一工作区同一时间只跑一个门禁（flock） | 两个门禁互相盲等，谁也跑不完 |
@@ -384,16 +384,14 @@ EIKONAL_RUN=0 ./run.sh        # 只构建/加载检查：core 新鲜时用 core�
 ### 审计（不开窗，几十秒到一两分钟）
 
 ```sh
-cd dev/audits
-for f in check-rich-text-framework check-rich-text \
-         check-decoration-editing check-soft-wrap check-variable-text-layout \
-         check-cursor check-rich-text-objects \
-         check-chat check-file-io; do
-  printf '%-30s ' "$f"
-  sbcl --non-interactive --load $f.lisp > $f.log 2>&1
-  grep -E '^@@@ (失败数|通过 [0-9]+，)' $f.log | tail -1
-done
+./dev/check-all.sh --quick              # 日常：结构 + 构建 + 3 条核心审计
+./dev/check-all.sh --full               # 周检：8 条核心审计
+./dev/check-all.sh --only 'document-*'  # 按名字筛
+./dev/check-all.sh --list               # 当前名单
 ```
+
+旧的逐脚本循环（`check-rich-text-framework` / `check-chat` / `check-undo` 等）已在
+2026-11-23 门禁收缩时删除，不要再按旧名单跑。
 
 ### 边界/门禁工具（已停用）
 
@@ -426,9 +424,9 @@ N 非 0 时 `_eikonal-fasl/build-warnings.sexp` 有按类型/源文件的明细�
 
 - 每个 worker 有自己的 `EIKONAL_STATE_DIR`，审计之间不共享落盘状态；
 - 并行前先预热审计会用到的包（`eikonal.api` / `chat.harness` / markdown /
-  eikon / image / link / math / pdf / smex）的 fasl，避免多个 worker 同时编译
+  eikon / image / math / pdf / smex）的 fasl，避免多个 worker 同时编译
   同一个系统、输的一方 load 到半成品（`COMMAND-ALREADY-PRESENT`）；
-- 串行名单：`file-io`、`package-runtime`（写状态/怕抢 fasl）。
+- 串行名单：`file-io`（写状态/怕抢 fasl）。
 - 退出码失败仍重跑一次；第一次的输出留在
   `dev/audits/_failure-<name>.first.log`，重跑成功也不丢现场。
 
@@ -441,7 +439,7 @@ N 非 0 时 `_eikonal-fasl/build-warnings.sexp` 有按类型/源文件的明细�
 名单、判据与新增审计的规矩见 [`audits/README.md`](audits/README.md)。
 `audits/audit-support.lisp` 是共用的 `check` 与汇总，`audits/audit-gui.lisp` 是
 GUI 审计共用的 `wait-until`，`audits/audit-tools.lisp` 负责命令表按键 dump。
-跑单个：`sbcl --non-interactive --load check-undo.lisp`。
+跑单个：`./dev/check-all.sh --only 'document-model'`（或 `sbcl --non-interactive --load dev/audits/check-document-model.lisp`）。
 
 ## 四、tools/ — 生成与探针
 

@@ -1,9 +1,9 @@
 # 主题与 face
 
-> 状态：current；最后核对：2026-11-10（face 接线点按 T8 后的 surface 重核）。
+> 状态：current；最后核对：2026-11-30（face 接线点按 T8 后的 surface 重核；聊天/主题旧审计退役）。
 > 实现：`code/theme/`（系统 `eikonal.theme`），内置主题在 `code/themes/`；
-> 界面接线在 `code/gui/clim-esa/theme.lisp` 与 `themes.lisp`。审计：
-> `dev/audits/check-theme.lisp`。
+> 界面接线在 `code/gui/clim-esa/theme.lisp` 与 `themes.lisp`。旧 `check-theme`
+> 已随 2026-11-23 门禁收缩退役；主题行为按本页场景手工验收。
 
 ## 0. 一句话
 
@@ -276,7 +276,8 @@ face 的 defface 默认规格
 跟着走；成员行在投影里带 `:GROUP-MEMBER`，抬头带 `:GROUP-HEADER`。
 
 文件在 `code/themes/eikonal-chat-dsh/eikonal-chat-dsh-theme.lisp`，也能放到
-`~/.eikonal.d/themes/`。审计：`dev/audits/check-chat-presentation.lisp`。
+`~/.eikonal.d/themes/`。旧 `check-chat-presentation` / `check-chat-surface` 已退役；
+当前没有独立的主题/聊天 surface 审计，按手工验收。
 
 ## 6. API
 
@@ -307,9 +308,5 @@ face 的 defface 默认规格
 | `M-x disable-theme` | 停用已启用主题 |
 | `M-x describe-theme` | 文件、face/变量数量、说明 |
 
-```sh
-SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load dev/audits/check-theme.lisp
-```
-
-审计覆盖内置主题发现、叠加/停用、继承、变量恢复、用户覆盖、主题文件错误、以及
-离屏窗格底色变化。
+旧 `check-theme` 覆盖的内置主题发现、叠加/停用、继承、变量恢复、用户覆盖、主题
+文件错误与离屏窗格底色变化，现在按本页场景手工验收；没有自动计数。

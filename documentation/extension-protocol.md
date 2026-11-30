@@ -3,7 +3,7 @@
 > 状态：current（协议于 API v11 落地；当前运行时 API 15）：阶段 0 的 details/运行时合并、阶段 1 的 kind
 > 自注册、阶段 2 的 face 归位、阶段 3 的 PDF platform provider、阶段 4 的
 > resolver/context、阶段 5 的 legacy constructor 表都已完成；本文保留设计动机与边界。
-> 最后核对：2026-11-14（UD1 块表示对齐；状态从 design 改为 current，内容未改）。
+> 最后核对：2026-11-30（HX1 `:link` 归 core、EF1 `:placeholder`、9→8 包后的复核）。
 > 术语：本文的「运行时工具 / 运行时 provider」在代码里仍叫 `platform-*`
 > （如 `register-platform-provider`），是运行时内省接口的历史命名；不是项目定位里的
 > 「平台」。2026-11-07 起项目定位是个人工作室（[architecture.md §1.0](architecture.md)）。
@@ -37,7 +37,7 @@
 
 | 阶段 | 状态 | 说明 |
 | :--- | :--- | :--- |
-| 0 | 部分 | `document-object-details` + platform 合并 + `check-extension-neutrality` 已落地；其余审计骨架待做 |
+| 0 | 部分 | `document-object-details` + platform 合并已落地；`check-extension-neutrality` 曾落地，2026-11-23 随门禁收缩退役 |
 | 1 | 已落地 | kind 自注册、marker/内置 kind 删除、API v11、teardown |
 | 2 | 已落地 | `formula` / `markdown-*` 由插件 `defface`；`link` 保留为 core 通用 UI 色 |
 | 3 | 已落地 | PDF 渲染注册为 `:pdf-page` provider；formula-path 已改用 details |
@@ -100,7 +100,7 @@ core 里仍然有具体插件的知识，不只是 math：
 3. 新增一个运行时工具（例如 PDF 页渲染），只改插件：注册 provider。
 4. core 在没有**任何**可选包时能构建、启动、渲染纯文本/富文本/缺包占位。
 5. 所有插件使用同一套注册/生命周期清单，加载顺序可交换（在声明依赖内）。
-6. 应用层（`eikonal.eikon` / `run.sh`）继续默认加载 math/image/link，保持开箱即用。
+6. 应用层（`eikonal.eikon` / `run.sh`）继续默认加载 math/image，保持开箱即用；link 已是 core。
 7. 文档、审计和 API 版本能反映“core 中立、插件自注册”。
 
 ### 2.2 非目标
@@ -123,7 +123,7 @@ core 里仍然有具体插件的知识，不只是 math：
 4. **加载时自注册，卸载时撤登记。** 用 `register-package-lifecycle` 的 `:teardown`
    撤 kind / resolver / provider；face 和 CLOS 方法按 Lisp 的限制保留。
 5. **core 默认关闭，应用默认开启。** core 不预加载任何可选包；`eikonal.eikon` 的
-   `:requires` 和 `run.sh` 的 `AUTO_LOAD=all` 决定默认体验。
+   `:requires` 和 `run.sh` 的 `EIKONAL_PACKAGE_AUTO_LOAD=all` 决定默认体验。
 6. **优先使用已有模式。** core 的 `eikonal.hyperlink` 和 `eikonal.eikon` 的
    `:embedded-document` 已经是正确模板，不为 math 另造一套。
 
@@ -143,18 +143,19 @@ core 里仍然有具体插件的知识，不只是 math：
 
 ### 4.2 文档对象 kind
 
-core 只保留三个内置 kind：
+core 只保留四个内置 kind：
 
 ```lisp
 ;; eikonal.document
 (defparameter *builtin-document-object-kinds*
-  '(:plain-text :rich-text :foreign))
+  '(:plain-text :rich-text :foreign :placeholder))
 ```
 
 - `:plain-text` / `:rich-text` 属于 core 的文本模型。
-- `:foreign` 是缺包占位，必须由 core 命名。
-- `:math-formula` / `:image` / `:link` / `:pdf-image` / `:embedded-document`
-  全部由插件注册。
+- `:placeholder` 是缺包占位（EF1 起），必须由 core 命名；`:foreign` 是它的退役
+  兼容 kind（`foreign-object` 仍是 `placeholder-object` 的子类）。
+- `:math-formula` / `:image` / `:pdf-image` / `:embedded-document` 由插件注册；
+  `:link` 由 core 的 `eikonal.hyperlink` 注册（HX1）。
 
 插件模式：
 
@@ -289,7 +290,7 @@ Markdown 用动态变量 `*inline-resolver-context*` 传 context；chat 在投�
 
 主题包只覆盖 face / theme variable，不注册 document kind / resolver / platform
 provider；所以它们走包协议，不走对象扩展协议。下面说的「face 由插件定义」指的是
-**对象/功能插件**（math/image/link/markdown），不是主题包。
+**对象/功能插件**（math/image/markdown），不是主题包。
 
 原则：**face 的默认规格由消费它的插件定义；core 只定义 core 自己的 UI face。**
 
@@ -423,7 +424,7 @@ provider”；不再 `(find-package "PDF")`。`platform-render-page` 这个 API 
 4. **P3：`platform-render-page` 的错误文案点名 `eikonal.pdf`**（[platform.lisp](../code/gui/clim-esa/platform.lisp#L440-L450)）。
    只是提示文字，不参与分派。
 5. **P3：注释/文档/测试里的 math/link/image 示例**。不参与运行，但会影响
-   「core 中立」的审计与认知；`check-extension-neutrality` 的源码扫描按允许列表看它们。
+   「core 中立」的审计与认知；原 `check-extension-neutrality` 的源码扫描按允许列表看它们（审计已退役）。
 
 已经做掉的（阶段 0–5）：marker 类与内置 kind、`platform-formula-path` 的包探测、
 `formula` / `markdown-*` face 在 core、platform 的 `PDF` 包符号、PDF 围栏的 fail-open、
@@ -442,10 +443,11 @@ eikon 的 kind 撤登记、`document-node-capability` 里硬编码的 `:link` / 
 
 | 词汇 | 所有权 | 备注 |
 | :--- | :--- | :--- |
-| `:plain-text` / `:rich-text` / `:foreign` | core | 文本模型与缺包占位 |
+| `:plain-text` / `:rich-text` / `:placeholder` | core | 文本模型与缺包占位 |
+| `:foreign` | core | `:placeholder` 的退役兼容 kind |
 | `:math-formula` | math | 插件注册 |
 | `:image` | image | 插件注册 |
-| `:link` | link | 已符合 |
+| `:link` | eikonal.hyperlink（core） | HX1 起不再是插件 |
 | `:pdf-image` / `:pdf-page` | pdf | pdf-page 需明确是否作为文档对象 |
 | `:embedded-document` | eikon | 已符合 |
 | `link` face | core | 通用 UI 色；link 对象 / markdown-link 继承它 |
@@ -542,8 +544,8 @@ eikon 的 kind 撤登记、`document-node-capability` 里硬编码的 `:link` / 
 
 - `eikonal.document` 加 `inline-resolver-context`、`register-inline-resolver`、
   `unregister-inline-resolver`、`inline-resolver`、`call-inline-resolver`，经 API 导出。
-- math/image/link 在加载时注册 `:math` / `:image` / `:link`；markdown 调注册表，
-  不再读 chat 的专用变量。
+- math/image 在加载时注册 `:math` / `:image`；`:link` 由 core 的
+  `eikonal.hyperlink` 注册（HX1）；markdown 调注册表，不再读 chat 的专用变量。
 - chat 删除 `*markdown-math-resolver*` / `*markdown-image-resolver*` /
   `*link-node-maker*` 与 `call-with-markdown-resolvers`；用
   `call-with-markdown-context` 把会话目录绑给 markdown 的
@@ -574,7 +576,8 @@ eikon 的 kind 撤登记、`document-node-capability` 里硬编码的 `:link` / 
 
 **验收**
 
-- `.eikon` 页面里的 link/math/image 构造名在包缺失时保存为占位，源码可写回。
+- `.eikon` 页面里的 math/image 构造名在包缺失时保存为占位，源码可写回；link 由
+  core 提供，不再有缺包占位。
 - 加载对应包后，重新打开页面得到真实对象。
 - 旧构造名不再作为兼容面保留；旧页面没有迁移分支。
 
@@ -654,6 +657,8 @@ find-platform-provider
 
 ## 9. 验证与审计
 
+> 2026-11-23 门禁收缩后，下面列出的扩展协议审计已删除；判据保留作历史与手工验收。
+
 ### 9.1 新增审计
 
 1. **`check-extension-neutrality`**：
@@ -668,7 +673,7 @@ find-platform-provider
    - 对 math/markdown/image/link 做加载顺序排列组合，断言解析/渲染一致。
 4. **`check-document-object-kinds`**：
    - 所有插件对象的 `document-object-kind` 与注册表一致；
-   - `:plain-text` / `:rich-text` / `:foreign` 仍是 core 内置。
+   - `:plain-text` / `:rich-text` / `:placeholder` / `:foreign` 仍是 core 内置。
 
 ### 9.2 现有门禁
 

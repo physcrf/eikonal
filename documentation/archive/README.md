@@ -111,7 +111,7 @@
 0.1.0 / 0.1.1 / 0.1.9 / 0.2.0 / 0.2.1 的发布说明已移到这里：
 [0.1.0](releases/0.1.0.md)、[0.1.1](releases/0.1.1.md)、[0.1.9](releases/0.1.9.md)、
 [0.2.0](releases/0.2.0.md)、[0.2.1](releases/0.2.1.md)。当前版本的发布说明在
-[../releases/README.md](../releases/README.md)（0.3.1、0.3.0）。
+[../releases/README.md](../releases/README.md)（0.8.0、0.4.1、0.4.0、0.3.1、0.3.0）。
 
 ## 单独归档的 2026-11 任务
 

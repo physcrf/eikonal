@@ -1,6 +1,6 @@
 # 模式系统（mode）
 
-> 状态：current；最后核对：2026-11-10（mode 只决定 capabilities/commands；视图由 document surface 承担）。
+> 状态：current；最后核对：2026-11-30（G6 的 `.md` source/document 双模式、WB1 词边界扩展点、LR17 缩进命令后复核；mode 只决定 capabilities/commands，视图由 document surface 承担）。
 
 > 2026-10-25。只讲模式系统：对象模型、定义形式、每缓冲区状态、组合、生命周期、自省。
 > 加语言的完整流程见 [extending.md](extending.md)；状态见 [status.md](status.md)。
@@ -160,8 +160,10 @@ node），此时正文不变、没有撤销条目；mode 允许但这一阶段�
 `:text.edit`、`:inline.object` / `:object.edit`、五种块与 `:selection` / `:copy`。
 详见 [eikon-mode.md](eikon-mode.md)。
 
-**Markdown（Phase E，树文档）**：`.md` 默认以树文档打开：块是节点、源码保真靠 raw
-span，编辑只重写被碰的块，保存走 `session-edit` 事务。任务框 `C-c C-t`、表格结构
+**Markdown（Phase E，G6 后分两种模式）**：非 canonical `.md` 默认 source 模式
+（文本缓冲区，字节无损）；canonical `.md` 直接以树文档打开（document 模式）。块是
+节点，编辑只重写被碰的块，保存走 `session-edit`；raw span 只作无法重建块时的
+fallback。任务框 `C-c C-t`、表格结构
 `C-c C-i/k/j/m/a`、Tab 换格、复制代码块 `C-c C-b`、插入块 `C-c C-h/e/q/l` 都按 session
 记事务；旧 span 结构命令（bold/italic/标题/列表/引用/围栏/链接）已删。目标是同一套
 document 模型的 codec（[UD1](archive/2026-11-UD1-unified-document.md)，已落地）。
@@ -227,7 +229,9 @@ T8 之后语法 view/analyzer 层删除：`MAKE-MODE-VIEW` / `MAKE-MODE-ANALYZER
 
 ## 7. 边界与未做
 
-- 没有词法类别（按语法类别做 word motion）——要改 text.editing 的运动协议，等真实需求。
+- 词边界已有 mode 扩展点：`mode-word-boundary-kind`（默认按 Unicode 类）、
+  `mode-word-boundary-provider`（包可注册分词器）、`mode-word-boundary-subword-p`
+  （可选 camelCase）；分词器本身不在核心。
 - `:slots`（模式级全局槽）未做。
 - global minor 的每缓冲区状态是否懒创建，未定。
 - 不采用 Lem 的「类即身份」或动态合成类；不做对任意函数的 advice。
@@ -235,13 +239,7 @@ T8 之后语法 view/analyzer 层删除：`MAKE-MODE-VIEW` / `MAKE-MODE-ANALYZER
 
 ## 8. 审计
 
-```sh
-cd dev/audits
-sbcl --non-interactive --load check-modes.lisp
-```
-
-覆盖：类/实例/注册表、`:parent` 与变量继承、`:state-class` 生命周期、priority 排序、
-`:comment-syntax`、`:keys` 落表、
-缩进、`describe-mode`。document 能力与 session 由 `check-document-capabilities` 覆盖
-（默认 / markdown 能力、codec、允许的编辑进事务、拒绝时无半截修改）。改模式层后还要跑
-`check-package-runtime`（API 契约）与 `check-all.sh --full`。
+原 `check-modes` / `check-document-capabilities` / `check-package-runtime` 已于
+2026-11-23 随门禁收缩退役；模式层当前没有独立审计，改动后跑 `make check`，document
+能力/session 由 `check-document-model`、`check-tree-editing`、`check-auto-load` 等
+当前审计覆盖，发布前再跑 `make audit-weekly`。

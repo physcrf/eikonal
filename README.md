@@ -144,7 +144,7 @@ make release-check                 # 发布前全部检查
 不用等用户开口。`--full` / `--workspace` 只在周检、发版或用户明确要求时跑；
 开发迭代期间不必每一步都跑全量。规则见 [`AGENTS.md`](AGENTS.md) §0。
 
-等价脚本入口是 `./dev/check-all.sh` / `--full` / `--workspace`；按改动选审计用
+等价脚本入口是 `./dev/check-all.sh --quick` / `--full` / `--workspace`；按改动选审计用
 `--only 'document-*,api-*'`。`--changed` / `--core` / `--fast` 已退役。
 ASDF 用户可以
 `(asdf:test-system "eikonal.editor")`。当前结果见 [status.md](documentation/status.md)，

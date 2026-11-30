@@ -44,12 +44,19 @@ def status_file():
 
 
 def latest_release_version():
-    """status.md 顶部「核心（含内置主题与 `eikonal.typesetting`）为 `0.3.1`」那一句。"""
-    match = re.search(r"核心（含内置主题与 `eikonal\.typesetting`）为 `(\d+\.\d+\.\d+)`",
-                      status_file())
-    if not match:
-        match = re.search(r"版本：核心（[^`]*）为 `v?(\d+\.\d+\.\d+)`", status_file())
-    return match.group(1) if match else None
+    """status.md 里当前发布基线的核心版本。"""
+    text = status_file()
+    patterns = (
+        r"代码基线：核心 `v?(\d+\.\d+\.\d+)`",
+        r"代码基线：最近发布 tag `v?(\d+\.\d+\.\d+)`",
+        r"核心（含内置主题与 `eikonal\.typesetting`）为 `(\d+\.\d+\.\d+)`",
+        r"版本：核心（[^`]*）为 `v?(\d+\.\d+\.\d+)`",
+    )
+    for pattern in patterns:
+        match = re.search(pattern, text)
+        if match:
+            return match.group(1)
+    return None
 
 
 def fact_check_date():
@@ -68,9 +75,12 @@ def fact_release_date(version):
     path = ROOT / "documentation" / "releases" / f"{version}.md"
     if not path.exists():
         return None
-    match = re.search(r"(\d{4})-(\d{2})-(\d{2})\s*发布", path.read_text(encoding="utf-8"))
+    text = path.read_text(encoding="utf-8")
+    match = re.search(r"(\d{4})-(\d{2})-(\d{2})\s*发布", text)
     if not match:
-        add(f"releases/{version}.md：找不到「YYYY-MM-DD 发布」")
+        match = re.search(r"(?m)^#.*?(\d{4})-(\d{2})-(\d{2})", text)
+    if not match:
+        add(f"releases/{version}.md：找不到发布日期（YYYY-MM-DD 发布 或标题日期）")
         return None
     return datetime.date(int(match.group(1)), int(match.group(2)), int(match.group(3)))
 
@@ -100,7 +110,9 @@ def fact_versions_agree(version):
     changelog_versions = re.findall(r"^\#\#.*?\b(\d+\.\d+\.\d+)\b", text, re.M)
     if changelog_versions and changelog_versions[0] != version:
         add(f"CHANGELOG 最新段是 {changelog_versions[0]}，status.md 是 {version}")
-    release_docs = sorted(p.stem for p in (ROOT / "documentation" / "releases").glob("*.md"))
+    release_docs = [p.stem for p in (ROOT / "documentation" / "releases").glob("*.md")
+                    if re.fullmatch(r"\d+\.\d+\.\d+", p.stem)]
+    release_docs.sort(key=lambda v: tuple(int(part) for part in v.split(".")))
     if release_docs and release_docs[-1] != version:
         add(f"releases/ 里最新发布说明是 {release_docs[-1]}，status.md 是 {version}")
 
@@ -116,8 +128,8 @@ def fact_tool(script, label):
 
 def fact_package_manifests():
     manifests = sorted(SIBLINGS.glob("eikonal.*/eikonal-package.sexp"))
-    if len(manifests) != 9:
-        add(f"九个同级包清单：找到 {len(manifests)} 个（期望 9）")
+    if len(manifests) != 8:
+        add(f"八个同级包清单：找到 {len(manifests)} 个（期望 8）")
     for manifest in manifests:
         if ":api-version" not in manifest.read_text(encoding="utf-8"):
             add(f"{manifest}：没有 :api-version")
@@ -127,8 +139,8 @@ def fact_release_verification(release_doc):
     if release_doc is None:
         return
     text = release_doc.read_text(encoding="utf-8")
-    if "CHECK-ALL-OK" not in text and "release-check" not in text:
-        add(f"{release_doc.name}：没有记 CHECK-ALL-OK / release-check 的验证结果")
+    if not re.search(r"CHECK-ALL-OK|release-check|0 失败", text):
+        add(f"{release_doc.name}：没有记 CHECK-ALL-OK / release-check / 0 失败 的验证结果")
 
 
 def main():

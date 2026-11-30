@@ -3,7 +3,7 @@
 > 2026-11-24：当前 `check-formula-nodes` 46 项、`check-formula-input` 349 项。
 > 下面各阶段记的 18/24/39 是写作当时的数字，保留为历史。
 
-> 状态：design；最后核对：2026-11-25（§1「现在」按 MI1/object-edit 现状核对；MC1 关联见下）；
+> 状态：design；最后核对：2026-11-30（§1「现在」按 MI1/object-edit 现状核对；MC1 关联见下；vbox 已删除）；
 > UD1 路径位置已落地；§2.3、§3.5 与测试条数按代码核对）。
 > 相关：[status.md](status.md) §3.1「直接编辑的下一层」、
 > [迁移期规划（归档）](archive/2026-10-document-migration.md) 的 K1/L5、
@@ -240,12 +240,12 @@ core 新增 `INLINE-OBJECT-TYPESET-BOX (object &key stream width)`（`editor.bas
 
 ### 3.7 K1c-2b 第 1 步：core 的「打包成盒」原语（2026-10-30）
 
-`eikonal.typesetting` 新增 `HBOX-FROM-BOXES` / `VBOX-FROM-BOXES`：给一串子盒，算好
-子盒位置与 hbox/vbox 的宽/高/深，**扩展不用自己重算几何**。经 `eikonal.api` 导出
-（连同 `make-hbox` / `make-vbox`）。
+`eikonal.typesetting` 新增 `HBOX-FROM-BOXES`：给一串子盒，算好子盒位置与 hbox 的
+宽/高/深，**扩展不用自己重算几何**。经 `eikonal.api` 导出（连同 `make-hbox` /
+`make-vbox`）；`VBOX-FROM-BOXES` 已于 2026-11-29 删除（无调用者、无纵向布局）。
 
-- `check-typesetting-parity` 11 项：hbox 宽=子盒宽和、子盒 x 累加、高/深取最大；
-  vbox 高=子盒高和、宽取最大、子盒 x 归零；
+- 原 `check-typesetting-parity` 11 项（已退役）：hbox 宽=子盒宽和、子盒 x 累加、
+  高/深取最大；vbox 高=子盒高和、宽取最大、子盒 x 归零；
 - 旧 `check-package-runtime` 143 项（2026-11-23 退役）：API 确实导出这四个名字。
 
 下一步（K1c-2b 第 2 步）：math 把 TeX 盒树转成带子式路径的子盒树，作为

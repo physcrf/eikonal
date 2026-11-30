@@ -6,7 +6,7 @@
 ;;;   1. 分层表与 `EIKONAL.API` 的实际导出**一一对应**（多/少/重复都红）；
 ;;;   2. 每个导出符号都有层级，0 个未分类；稳定面非空；
 ;;;   3. 稳定面的每个符号都有文档字符串（承诺要写清楚）；
-;;;   4. 九个同级包只引用 :STABLE 或单包私有的 :INTERNAL；两个包共用一个
+;;;   4. 八个同级包只引用 :STABLE 或单包私有的 :INTERNAL；两个包共用一个
 ;;;      :INTERNAL 即失败（要么升 :STABLE，要么拆开）。`documentation/extending.md`
 ;;;      仍只许引用 :STABLE；引用 :EXPERIMENTAL 一律失败；
 ;;;   5. **稳定面签名冻结**：整个导出面的 (层级, 名字, 种类, 参数表) 摘要与
@@ -28,7 +28,7 @@
   (uiop:ensure-directory-pathname
    (truename (merge-pathnames "../../.." (uiop:pathname-directory-pathname
                                            *load-truename*))))
-  "九个同级包所在的父目录。")
+  "八个同级包所在的父目录。")
 
 (defparameter *checkout-root*
   (uiop:ensure-directory-pathname

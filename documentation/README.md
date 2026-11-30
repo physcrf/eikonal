@@ -1,6 +1,6 @@
 # eikonal 文档索引
 
-> 2026-11-30（LR2–LR18 / BF1 收口；状态/索引/任务表对齐）。**先看定位，再看状态，最后按角色选文档。**
+> 2026-11-30（LR2–LR18 / BF1 / CR1 / GF1 收口与归档；RD1 retained scene 路线；状态/索引/任务表对齐）。**先看定位，再看状态，最后按角色选文档。**
 > 定位：eikonal 是**个人工作室**：作者 = 唯一用户 = 唯一维护者，不是对外平台
 > （[architecture.md §1.0](architecture.md) / §1.4）。历史阶段参考
 > [2026-11-platform-roadmap.md](archive/2026-11-platform-roadmap.md)（2026-11-07 降级为个人排序）。
@@ -264,5 +264,5 @@ refoundation、WB1 与 decisions 可读；更早的 CL1/DS1、W1–W4、LP1、CH
   本地 full 报告为准」。
 - **归档只读**：`archive/`、`history/`、`releases/`、`tasks/` 的每份 `.md` 必须进各自
   `README.md`；主索引只给入口。归档文档不改写，事实修正写回当前文档。
-- **自动对账**：`make docs` 校验状态头、索引覆盖、API/包/审计计数、链接与退役术语；
-  新增或改名文档时先跑它。
+- **自动检查**：`make docs` 只校验链接与退役术语；状态头、索引覆盖、API/包/审计计数
+  需手工维护（`check-doc-facts` 已退役）。新增或改名文档时先跑它，再按本页规则补索引。

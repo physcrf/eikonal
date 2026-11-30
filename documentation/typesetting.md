@@ -1,7 +1,8 @@
 # typesetting：文本排版内核
 
-> 状态：current；最后核对：2026-11-16（空行、列表 marker、水平线、块横向缩进、引用
-> 合并、宽表压缩、CJK 避头点与代码抬头已落地；签名与查询按代码核对）。
+> 状态：current；最后核对：2026-11-30（CR1 路径索引/选区 y 带剪枝、行距 0.32 与
+> typesetting 测试 187 项后的复核；空行、列表 marker、水平线、块横向缩进、引用
+> 合并、宽表压缩、CJK 避头点与代码抬头已落地）。
 > 系统：`eikonal.typesetting`；盒协议从 v6 起，v13 补了 surface/typeset 协议原语。
 > 设计来源：[迁移期规划（归档）](archive/2026-10-document-migration.md) §3；实现：
 > [`code/typesetting/`](../code/typesetting/)。
@@ -72,7 +73,7 @@ GUI 的 `clim-metrics` 按 `(text-style, char)` 缓存字符宽，按 stream 复
 
 | 项 | 值 | 出处 |
 | --- | --- | --- |
-| 段内行距 | 0.2 × 行高（`*LINE-LEADING-RATIO*`） | TeXmacs `par-line-sep = 0.2fn`；LaTeX `\baselineskip = 1.2 × 字号` |
+| 段内行距 | 0.32 × 行高（`*LINE-LEADING-RATIO*`） | 2026-11-29 从 0.2 提高到 0.32（1.32× 基线）；TeXmacs `par-line-sep = 0.2fn`，LaTeX article 10pt 为 1.2× |
 | 正文段间距 | 0.5 × 字号（`+DOCUMENT-PARAGRAPH-GAP-RATIO+`） | LaTeX 无段间距（用 `\parindent` 首行缩进），本编辑器不缩进 |
 | display 公式上下 | 1.0 × 字号（`+DOCUMENT-DISPLAY-SKIP-RATIO+`） | `\abovedisplayskip = \belowdisplayskip = 10pt @ 10pt` |
 | 标题 | 见 `+DOCUMENT-HEADING-SPACE-RATIOS+` | `\section` 3.5ex/2.3ex、`\subsection` 3.25ex/1.5ex、`\subsubsection` 2.5ex/1ex |
@@ -98,7 +99,11 @@ layout-boxes-in        ; 行索引范围，只取视口
 layout-caret           ; (values x y ascent descent boundary-p)
                        ; &key prefer-next-line：软换行边界改画下一行行首
 layout-position-at     ; (values node-index offset)
-layout-selection-rects ; 选区矩形
+layout-path-at         ; 像素 → 路径
+layout-path-caret      ; 路径 + 偏移 → 光标
+layout-path-text-box-at ; 路径 + 偏移 → 文本盒/行（CR1.3）
+layout-innermost-block-at-path ; 路径 → 最内层块盒（CR1.3）
+layout-selection-rects ; 选区矩形（支持 :y-min/:y-max，CR1.4）
 layout-line-range-for-node ; 节点占的行区间
 ```
 
@@ -111,6 +116,11 @@ layout-line-range-for-node ; 节点占的行区间
 - 行索引（EL1 P1）：`layout-line-index` 在第一次查询时从 `layout-lines` 建
   ys/heights 向量并缓存在 layout 上；`layout-line-at-y` / `layout-boxes-in` 已走它。
   仍是整份 layout 的索引（O(行数)），不是 Fenwick。
+- 路径索引（CR1.3）：`layout-path-box-index` / `layout-block-box-index` 按 layout
+  缓存失效；`layout-path-caret` / `layout-path-text-box-at` /
+  `layout-innermost-block-at-path` 先查索引，查不到再退回全树扫描。
+- 选区剪枝（CR1.4）：`layout-selection-rects` 的 `:y-min/:y-max` 走
+  `map-box-tree-in-y`，按「块顶 + 行内 y」跳过不相交的块/行。
 - 惰性盒（EL1 P1）：文本超过 `*LAZY-BOXES-THRESHOLD*`（8MiB）时，段落先排版、
   克隆（缩进/两端对齐/公式编号）后只留行几何，盒从存储行上剥掉；查询/绘制调用
   `ensure-line-boxes` 按段落重建，`*LAZY-BOXES-CACHE-CAPACITY*`（默认 128）按最久
@@ -125,7 +135,7 @@ layout-line-range-for-node ; 节点占的行区间
 GUI 的 `typeset-node` 方法把任意 `inline-object` 转成 `typeset-object-box`，公式与图片
 因此参与行内基线；`inline-object-metrics` 保持原接口。TeX 盒直接转成
 `hbox`/`vbox`/`rule` 的细粒度适配已经落地（math 的 `inline-object-typeset-box` 直接
-回 hbox，核心有 `hbox-from-boxes` / `vbox-from-boxes`），子式盒与断行见
+回 hbox，核心有 `hbox-from-boxes`；`vbox-from-boxes` 已于 2026-11-29 删除），子式盒与断行见
 [formula-nodes.md](formula-nodes.md) §3.9–3.11。
 
 ## 7. 不变量

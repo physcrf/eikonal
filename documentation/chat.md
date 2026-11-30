@@ -1,6 +1,6 @@
 # 聊天
 
-> 状态：current；最后核对：2026-11-27（身份 persona 可按会话选、按页面推，顶栏标签可点选；Esc 开/收聊天列闭环；`run.sh` 默认
+> 状态：current；最后核对：2026-11-30（上下文占用 ≥80% 标红；七个身份带行为约定；身份 persona 可按会话选、按页面推，顶栏标签可点选；Esc 开/收聊天列闭环；`run.sh` 默认
 > `runtime-dev` 的动作空间口径；对话按工作区落盘、`C-x l`；UD1 聊天块节点对齐；
 > GUI 显示审查：surface 宽度跟随 chat 列、引用/水平线/表头块化）。
 
@@ -43,9 +43,9 @@
 工作区就是锚点目录。`C-x n` 在这个目录下开新对话时，旧的那条不删，仍留在登记表里、
 照常落盘。当前页面是 `.md` / `.eikon` 的树文档时，锚点按它自己的路径算
 （`FRAME-CHAT-ANCHOR`）—— 树文档不是缓冲区，`C-x n` 不能因为问不到缓冲区就什么都不做。
-锚点这条 11-19 已修；2026-11-21 起 tree 页面上的新对话也有回归断言：
-`check-chat-composer-bar` 等到命令真正落地再读 `frame-chat-session`（原来把
-`execute-frame-command` 的入队当成同步点，红是审计自己的时序）。
+锚点这条 11-19 已修；2026-11-21 起 tree 页面上的新对话也有回归断言（原
+`check-chat-composer-bar` 等到命令真正落地再读 `frame-chat-session`；该审计已随
+2026-11-23 门禁收缩退役，断言本身按本页场景手工验）。
 
 **对话清单 `*Chats*`**（`M-x list-chats` / `C-x l`）是一块**临时窗口**（`TEMPORARY-WINDOW.LISP`
 的通用概念，清单是第一个用户）：打开时把聊天列收起、清单铺满整页，焦点交给清单（方向键 /
@@ -403,7 +403,7 @@ harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标 
 - `[index, offset]` 是 `editor-edit` 认的 document 位置；文本缓冲另有 `行:列`。
 - 路径来自 `EDITOR-PAGE-DESCRIPTION`，所以 `.md` / `.eikon` tree 页面也能引用。
 - 选区引用还会写 `selection [start]-[end]` 并贴选区原文（最多 600 字符）。
-- 审计：`dev/audits/check-chat-reference.lisp`（11 项）。
+- 审计：`dev/audits/check-chat-reference.lisp`（13 项）。
 
 ## 5. 后端
 
@@ -489,7 +489,9 @@ harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标 
 ## 7. 已知边界
 
 - 长会话**首帧**仍是线性的（800 条 / 96 万字约 0.8–0.9 秒，1600 条约 1.5 秒）；
-  收尾追加与滚动已增量：同一视图第二次重画约 10–55ms，追加一条约 25–70ms。
+  收尾追加已增量：同一视图第二次重画约 10–55ms，追加一条约 25–70ms；滚动仍是
+  整块重画（约 60–80ms/次，CR1.1 已接受，后续见
+  [rendering-roadmap.md](rendering-roadmap.md) RD1.2）。
   基准见 [`dev/tools/bench-chat-layout.lisp`](../dev/tools/bench-chat-layout.lisp)。
 - 折叠/选择已统一到节点坐标 `(消息下标 . 偏移)`；旧的半整数屏幕行已删（见 §3.1）。
 - 关会话时真拆 agent、空闲回收有手动入口；后台线程的生命周期仍在打磨。
@@ -497,7 +499,7 @@ harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标 
 
 ## 8. 输入法手工验证
 
-`check-ime` 只覆盖合成事件；真输入法按下面步骤验（本机已装 fcitx5）：
+`check-ime-composition`（5 项）覆盖 preedit 下划线与 2px 光标；真输入法按下面步骤验（本机已装 fcitx5）：
 
 1. `fcitx5 -d`（或桌面环境自带的 fcitx5）；`fcitx5-remote` 应返回状态。
 2. `./run.sh`，`C-M-R` 聚焦聊天输入框。
@@ -508,7 +510,7 @@ harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标 
 > 2026-10-26 在 Xvfb + fcitx5 上试过：`XIM_SERVERS` 已注册为 fcitx（并强制
 > `--enable=pinyin`、Ctrl+Space 切换），SDL2 仍收到字面 `nihaospace`。这是 Xvfb/
 > 该 SDL2 构建的环境限制；用户在真实桌面确认 fcitx 可用，真键盘按可用处理。
-> `check-ime` 仍覆盖合成事件与组合态管线。
+> `check-ime-composition` 覆盖合成事件与组合态管线；原 `check-ime` 已退役。
 
 ## 9. 相关文档
 

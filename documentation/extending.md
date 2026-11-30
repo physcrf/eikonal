@@ -1,6 +1,6 @@
 # 包与运行时扩展指南
 
-> 状态：current；最后核对：2026-11-14（UD1 块/路径口径对齐；API 版本、命令元数据、渲染器签名对齐代码）。
+> 状态：current；最后核对：2026-11-30（API 15/清单 1.0.0、HX1 link 归 core 后的扩展面复核）。
 
 > 2026-10-25。给「加一门语言 / 加一类对象 / 打一个包」的人看。
 > 2026-11-07：读者是作者本人和未来的自己；个人工作室口径下，包是个人分发单位，
@@ -23,7 +23,7 @@
 
 语言包与 `eikonal/` 同级 checkout（`../eikonal.<名字>/`，默认不加载）；包管理器安装的放
 `~/.eikonal.d/packages/<名字>-<版本>/`；`EIKONAL_PACKAGE_PATH` 可追加目录。
-九个现有包的版本/API/系统/模式一览见 [package-index.md](package-index.md)（手工与
+八个现有包的版本/API/系统/模式一览见 [package-index.md](package-index.md)（手工与
 清单对账；改清单记得改表）。
 
 ---
@@ -82,7 +82,7 @@
 `eikonal.editor.base:register-command-metadata` 登记同样的字段（它不在 `eikonal.api`）；
 非法值在加载期就报错。
 内部命令（`define-internal-command` / `define-command`）无论怎么声明都不会变成
-agent 可调用。改完跑 `dev/audits/check-command-contract.lisp`。
+agent 可调用。改完跑 `make check`；原 `check-command-contract` 已退役，当前没有独立审计。
 
 ### 第二步：定义模式
 
@@ -176,7 +176,7 @@ shebang → 后缀。目录配置支持 `:file-types` / `:file-names` / `:interp
 
 ```lisp
 (:name "my-lang"
- :version "0.8.0"
+ :version "1.0.0"
  :api-version 13
  :description "My Language major mode"
  :systems ("eikonal.my-lang")
@@ -209,7 +209,8 @@ shebang → 后缀。目录配置支持 `:file-types` / `:file-names` / `:interp
   绘图/文本样式 API 可以直接用。
 - `eikonal.api` 目前是 **v15**：v2 加模式/document/聊天投影，v3 加 face 与主题，
   v4 加 mode 的 document 能力/codec 与 `document-session`/`session-edit`，
-  v5 把 link 移出核心并加缺包占位，v6 是 typeset 盒协议，v7 把 `VIEW` 改名，
+  v5 把 link 移出核心并加缺包占位（HX1 2026-11-27 又把 link 并入 core 的
+`eikonal.hyperlink`），v6 是 typeset 盒协议，v7 把 `VIEW` 改名，
   **v8–v9 删掉旧渲染器与视图导出**，v10 加运行时查询/命令调用/运行时写面，v11 加
   kind 自注册与 inline resolver，v12 加窗口/缓冲区原语，v13 把模式/钩子/surface/
   typeset 协议收进契约面，v14 加 eval/result/image-status，v15 加

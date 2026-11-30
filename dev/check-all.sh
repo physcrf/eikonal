@@ -528,11 +528,10 @@ if [ "$full" = 1 ]; then
         say "=== audit end: $name status=$status exit=$code duration=${duration}ms retried=$retried ==="
     }
 
-    # 这些审计不能并行：file-io 写临时文件/状态，chat-send 带离屏 frame；
-    # 排干队列单独跑，避免目录/状态互踩。
+    # file-io 写临时文件/状态，排干队列单独跑，避免目录/状态互踩。
     serial_audit() {
         case "$1" in
-            file-io|chat-send) return 0 ;;
+            file-io) return 0 ;;
             *) return 1 ;;
         esac
     }

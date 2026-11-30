@@ -5,7 +5,7 @@
 
 ```sh
 python3 tools/check-style.py                 # 只查主体（我们自己的代码）
-python3 tools/check-style.py --tracked       # 只查 git 跟踪的文件（门禁用）
+python3 tools/check-style.py --tracked       # 只查 git 跟踪的文件（手动/记账；2026-11-23 起不进日常门禁）
 python3 tools/check-style.py --scope=all     # 连 eikonal.clim / eikonal.sdl2 / 辅助项目一起查
 python3 tools/check-style.py --fix           # 自动修机械问题（只有机械类会被改 ✓）
 ```

@@ -212,7 +212,7 @@ eikonal 调 `make-pattern-from-bitmap-file` 时不带 `:format`，走的是 opti
   svg.lisp          ; 固有尺寸、rsvg-convert、SVG 缓存
   packages.lisp
   eikonal.image.asd ; serial t
-  eikonal-package.sexp ; version 0.8.0
+  eikonal-package.sexp ; version 1.0.0（2026-11-27 起同级包统一；发布 tag 仍 0.8.0）
 code/gui/clim-esa/
   base/inline-object.lisp   ; 动画行内对象协议
   base/typeset-paint.lisp   ; paint 时的 OBJECT-SINK 收集
@@ -264,7 +264,8 @@ PDF 是多页文档，不是图片格式；渲染/缓存/页语义归工作区�
 - `check-image-apng` / `check-image-render`：APNG 帧/像素/延时/循环/dispose/blend、
   坏文件降级、共享缓存、时钟/暂停/重播；离屏渲染两帧颜色变化。
 - 真窗口手验：各格式显示、`M-x insert-image`、改文件后 reload、SVG/缺工具占位。
-- 不回归：`check-chat`、`check-document-surface`、`check-theme`
+- 不回归：旧 `check-chat` / `check-document-surface` / `check-theme` 已退役；当前按
+  `make check`、`check-document-model`、`check-clim-capabilities` 覆盖
   （图片边框/主题相关项）。
 
 ## 9. 未决问题

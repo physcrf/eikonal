@@ -1,7 +1,7 @@
 # 软换行：断行机会在布局层，不在 document（C1 设计）
 
 > 状态：design（第一/第二切片 + 视觉行命令 `C-a` / `C-e` / `C-k` 已落地；CJK 禁则已落地）。
-> 最后核对：2026-11-16。
+> 最后核对：2026-11-30（`*document-surface-line-break*` 是开关，`layout-line-break` 只是缓存指纹）。
 > 上位：[document-contract.md §6](document-contract.md)（「一行 = 一个节点」是**永久
 > 边界**）、[status.md §3.1](status.md)。
 > 任务：[Q1](archive/2026-11-Q1-engineering-health.md) Q1-C1。
@@ -19,20 +19,14 @@ document 的存储、位置与事务，也不会让 `C-a`/`C-e`/`↑`/`↓`/isea
 | :--- | :--- | :--- |
 | document | 每个源码行投影成一个 `line-break` 节点收尾；长行仍是一个 TEXT-RUN | `code/base/text-document-edit.lisp`、`check-document-bypass`（400 字符一行仍一个节点） |
 | 排版 | `typeset-document` 按节点切段，段内按宽度断行（`:greedy` / `:optimal`），几何落在 `line-box` | `code/typesetting/engine-document.lisp`、`check-typesetting-parity` |
-| view | 每窗 `layout-line-break`（`:none` 是默认）与滚动/光标；宽度来自窗格 | `code/gui/clim-esa/document-surface.lisp` |
+| view | 每窗 `*document-surface-line-break*`（默认 `:greedy`）与滚动/光标；`layout-line-break` 槽只是版面缓存指纹 | `code/gui/clim-esa/document-surface.lisp`、`document-surface-layout.lisp` |
 | 命令 | 视觉行映射（上下移动、行首行尾、C-k 杀一折）在 surface 里按 layout 行算 | `code/gui/clim-esa/document-surface-motion.lisp`、`document-surface-hit-test.lisp`、`document-editor-kill.lisp` |
 
-结论：**断行机会已经在布局层了**；曾经缺的三件事（开关、规则单点、审计）与
-「按视觉行工作的命令」现在都补上了：
-
-1. 一个明确的开关，让「不软换行」成为可回退路径（现在 `:none` 只是个枚举值，没有
-   审计保证它的语义）；
-2. 断行机会的**规则**没有单点定义（西文按空格、CJK 按字、标点禁则、连字符都散在
-   引擎里），改一条规则不知道会影响谁；
-3. 没有 `check-soft-wrap`：软换行的行为（断在哪、光标怎么跨断点、关掉之后与 line view
-   是否逐行一致）没有审计。
-
-（2026-11-05 补：`check-soft-wrap` 46 项；C-a/C-e/C-k 已改成按视觉行工作，见 §2.5。）
+结论：**断行机会已经在布局层**；开关是 `*soft-wrap-p*`（总开关）与
+`*document-surface-line-break*`（`:greedy` / `:optimal`），断行规则单点在
+`%breakpoint-at`，C-a/C-e/C-k 已按视觉行工作（§2.5）。原 `check-soft-wrap`（46 项）
+已随 2026-11-23 门禁收缩退役，软换行/断行行为现由
+`asdf:test-system "eikonal.typesetting"` 覆盖。
 
 ## 2. 设计
 
@@ -69,15 +63,14 @@ view 的职责收窄成：
 | 开关 | 默认 | 语义 |
 | :--- | :--- | :--- |
 | `eikonal.typesetting:*soft-wrap-p*` | `T` | NIL = 每个源码行只排一个视觉行（超宽就裁切，等价于「不软换行」） |
-| `document-surface` 的 `layout-line-break` | `:none` | `:none` ⇒ 单行；`:greedy` / `:optimal` ⇒ 软换行 |
+| `*document-surface-line-break*` | `:greedy` | `:greedy` / `:optimal` 选断行算法；surface 的 `layout-line-break` 槽只是缓存指纹，不是开关 |
 | `C-x C-v`（line view） | 可用 | 直接回退到按 buffer 行的视图，与 surface 无关 |
 
-**回退顺序**：`layout-line-break :none` → `*soft-wrap-p* nil` → line view。
-三个都在，任何一个出问题都不用改 document。
+**回退顺序**：`*soft-wrap-p* nil` → line view。两者都在，出问题不用改 document。
 
 ### 2.4 迁移步骤（每一步都能停）
 
-1. **审计先行**：`dev/audits/check-soft-wrap.lisp`（≥ 20 项）锁住现状：一行一个节点、
+1. **审计先行**（历史）：`dev/audits/check-soft-wrap.lisp`（≥ 20 项）曾锁住现状：一行一个节点、
    断在空格/CJK、`:none` 时视觉行数 = 源码行数、光标跨软断点往返、关掉之后与 line
    view 的行数逐行一致。
 2. ~~集中规则~~（已落地，2026-11-05）：断行判断收进 `%breakpoint-at`（纯谓词）与
@@ -86,8 +79,8 @@ view 的职责收窄成：
    宽出去。注解切开的词（"al"|"pha"）不再从中间断开。
    实现上贪心**不预计算断点表**：800 条 × 1200 字的长会话里预计算会把首次排版从
    \~0.9s 拖到 \~2.1s，改为溢出时按需问 O(1) 的 `%breakpoint-at`。
-   `check-soft-wrap` 30 → 37 项，变异种子 `greedy-wraps-ignoring-breakpoints`；2026-11-16
-   CJK 禁则 +3，现 **46 项**。
+   原 `check-soft-wrap` 30 → 37 项，变异种子 `greedy-wraps-ignoring-breakpoints`；
+   2026-11-16 CJK 禁则 +3，到 46 项后随 2026-11-23 门禁收缩退役。
 3. **视觉行命令**（已落地，2026-11-05）：`C-a` / `C-e` / `C-k` 都问 layout 的
    `LAYOUT-LINE-EDGE-AT`（见 §2.5），没有另建软断点表 —— 断点表是「按需查询」而不是
    缓存，宽度一变换行就重算，不会和 layout 缓存打架。
@@ -128,7 +121,7 @@ document-contract.md §6 已经把「document position 级软换行」写成永�
 
 ## 4. 验收
 
-- `check-soft-wrap` ≥ 20 项（现有 46 项），进 `--full`；
+- `asdf:test-system "eikonal.typesetting"` 覆盖断点/软换行（原 `check-soft-wrap` 46 项已退役）；
 - `:none` 与 `*soft-wrap-p* nil` 两条回退路径都有断言；
 - 关掉软换行后，surface 的视觉行数与 line view 逐行一致（同一份文本、同一宽度）；
 - 性能回归 ≤ 10%（`check-layout-perf` 记录）；

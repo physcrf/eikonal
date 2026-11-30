@@ -1,6 +1,6 @@
 # 帮助系统（仿 Emacs 的 C-h）：设计
 
-> 状态：current；最后核对：2026-11-10（`help-buffer` 是 `base:text-buffer` 的子类）。
+> 状态：current；最后核对：2026-11-30（补 A2 Info 阅读器；`help-buffer` 是 `base:text-buffer` 的子类）。
 
 > 2026-10-30。这套 `C-h` 命令同时是运行时的**人类侧自省面**：自省规划要求它的数据层先于
 > agent 工具存在，并作为同一服务的第一个消费者（见
@@ -28,6 +28,7 @@
 | `C-h b` `describe-bindings` | 用户命令 | 当前缓冲区的有效表 |
 | `C-h m` `describe-mode` | 用户命令 | 复用 `MODE-SUMMARY` 的字段 |
 | `C-h a` `apropos-command` | 用户命令 | CL-PPCRE 正则 |
+| `C-h i` `info` | 用户命令 `com-info` | 列 Info 手册；`n`/`p`/`g`/`l`/`i`/`q` |
 | `C-h l` `view-lossage` | 用户命令 | 命令循环收到的键 |
 | `C-h C-h` / `C-h ?` | `help-for-help` | 帮助总览 |
 | help-mode `q` / `ESC` / `RET` / `TAB` / `S-TAB` / `l` / `r` / `s` | 同名行为 | `q` / `ESC` 都关闭帮助；`l` / `r` 后退/前进；`s` = 打开当前主题源码 |
@@ -163,7 +164,6 @@ presentation 类型，所以类名 `help-link` 与 `DEFINE-PRESENTATION-TYPE HEL
 
 ## 7. 已知边界
 
-- 没有 Info 阅读器，`C-h i` 不绑；
 - 没有 `C-h e`（echo-area 消息历史）：迷你缓冲目前只有「当前一条消息」；
 - lossage 只记命令循环，不记迷你缓冲正文（见上）；
 - `C-h` 在**迷你缓冲的读行过程**里不打开帮助（`read-minibuffer-line` 只处理输入/补全/
@@ -172,7 +172,7 @@ presentation 类型，所以类名 `help-link` 与 `DEFINE-PRESENTATION-TYPE HEL
   只读，所以链接坐标不会因为编辑漂移；
 - 源码行号依赖 SBCL `sb-introspect`；拿不到时只报文件名或「没有记录来源」，不假装知道。
 - **引用扫当前 image 已加载系统的源文件**（ASDF 组件）**加同级 checkout 的目录**
-  （九个可安装包 + `eikonal.clim` + `eikonal.harness`）：`_reference/`、`dist/`、
+  （八个可安装包 + `eikonal.clim` + `eikonal.harness`）：`_reference/`、`dist/`、
   `_eikonal-fasl/` 和 `.git/` 不在内；一次最多 400 条（`*help-xref-limit*`）。
 
 ## 8. xref（M-. 跳定义）
@@ -189,7 +189,7 @@ presentation 类型，所以类名 `help-link` 与 `DEFINE-PRESENTATION-TYPE HEL
 - **跳转**：`M-.`（`xref-find-definition`）打开文件并把光标放到那一行；复用
   `help-open-source`，与帮助缓冲区里「定义于」链接是同一条路。
 - **引用（M-?）**：`help-xref-references` 扫**已加载系统的 ASDF 源文件 + 同级 checkout**
-  （九个可安装包 + `eikonal.clim` + `eikonal.harness`，表在
+  （八个可安装包 + `eikonal.clim` + `eikonal.harness`，表在
   `*help-xref-sibling-repos*`；未加载的包也能查到），按符号 token 匹配
   （大小写不敏感、判边界；`api:editor-window` 这种限定名也算，token 字符集不含冒号），
   结果渲染成 `:xref` 主题页；每行是 `文件:行` 链接（`:source`），RET 跳到
@@ -202,27 +202,9 @@ presentation 类型，所以类名 `help-link` 与 `DEFINE-PRESENTATION-TYPE HEL
 
 ## 9. 审计
 
-`dev/audits/check-help.lisp` 在离屏 SDL 窗口里跑真命令循环，覆盖：
-
-- 纯函数：手势写法、按键扫描、符号解析、apropos 正则、源码行号；
-- 命令表：`C-h f/v/o/k/c/w/b/m/a/l` 与 `C-h C-h` / `C-h ?` 的绑定；
-- 真按键：`C-h f` 打开 `*Help*`、只读、help-mode、正文、CLIM 链接装饰、`TAB` 落点，
-  `C-h k` 读 `C-x C-f`，`C-h b`/`C-h m`/`C-h a`/`C-h ?`，`C-h v`/`C-h o`/`C-h w`/
-  `C-h l`/`C-h c`，`l`/`r` 历史，`q` 关闭；
-- 页面逻辑：沿链接换页不重跑整窗布局；`q` / `ESC` 都关闭帮助（即使有后退历史）；
-  关闭时回到打开帮助前的缓冲区（不是第一块）；总览页的自身引用不是链接；
-  `Shift+方向键` 扩选/收选区，换页清掉旧选区。
-
-```sh
-SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load check-help.lisp
-```
-
-`dev/audits/check-xref.lisp`（16 项；2026-10-25 时 13 项）：定义（`buffer-text` / `help-open-source` /
-`open-path` 的行号按行内容断言、未知符号给 NIL）、引用（`buffer-text` 至少一条落在
-`file-io.lisp`、每条引用行都含符号名、`:xref` 主题页有 `文件:行` 链接、未知符号空表）
-与回跳栈（空栈、push/pop 往返、缺 buffer/point 不压栈）。
-
-2026-10-25 现跑通过；项数以 `check-help.lisp` 的 `@@@` 汇总为准。
+旧 `check-help` / `check-xref` 审计已随 2026-11-23 门禁收缩退役；帮助页、Info、引用页
+与回跳栈当前按本页场景手工验收（手势/按键绑定、`C-h f/v/o/k/c/w/b/m/a/l` 页面、
+定义行号、`:xref` 文件:行链接、空栈/往返/缺 buffer 不压栈），没有自动计数。
 
 ## 10. 运行时自省同源与 schema
 
@@ -240,6 +222,6 @@ agent 工具与审计用，不自己解析帮助文本：
 `editor-document` 默认只给 `count/revision/modified/format`，整棵树必须显式
 `:full t`（审计断言默认不返回 `:node-list`）。
 
-`dev/audits/check-platform-same-source.lisp` 对**全部**用户命令、全部模式、3 种缓冲区、
-selection 与 node-at-point 做逐字段相等断言，并检查 schema 版本与「harness 渲染层
-没有从文本反解析」。
+原 `check-platform-same-source` 已随 2026-11-23 门禁收缩退役；它当时对**全部**用户
+命令、全部模式、3 种缓冲区、selection 与 node-at-point 做逐字段相等断言，并检查
+schema 版本与「harness 渲染层没有从文本反解析」。当前没有独立审计，按本条手工抽验。

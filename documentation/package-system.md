@@ -1,10 +1,10 @@
 # 包系统（eikonal.package）
 
-> 状态：current；最后核对：2026-11-04（命令名、界面文件与清单示例按代码核对）。
+> 状态：current；最后核对：2026-11-30（清单 1.0.0、推荐集去 link、退役 check-packages/check-package-lock 后的复核）。
 > 实现：`code/package/`（系统 `eikonal.package`），界面在 `code/gui/clim-esa/` 的
 > `packages.lisp` / `packages-menu.lisp` / `packages-menu-commands.lisp` /
-> `packages-document.lisp` / `packages-commands.lisp`。审计：`dev/audits/check-packages.lisp`、
-> `dev/audits/check-package-lock.lisp`。
+> `packages-document.lisp` / `packages-commands.lisp`。包测试用 `make packages`；工作区
+> 审计是 `dev/audits/check-package-workspace.lisp`。
 > 主题见 [theme.md](theme.md)，运行时扩展见 [extending.md](extending.md)。
 
 ## 0. 一句话
@@ -97,7 +97,7 @@ eikonal.package：版本、约束、依赖图、事务、安装目录、selected
 
 ```lisp
 (:name "markdown"
- :version "0.8.0"
+ :version "1.0.0"
  :api-version 13
  :description "Markdown 主模式"
  :systems ("eikonal.markdown")
@@ -327,7 +327,7 @@ selected 列表，最后抛 `package-install-error`。
    `EIKONAL_PACKAGE_PATH` 默认指向 `EIKONAL_DIRECTORY`；
 4. `:selected` 加载 `selected.sexp` 里的包，`:all` 加载所有已发现运行时包（含同级
    checkout 与 `EIKONAL_PACKAGE_PATH` 里的包），`:none` 只初始化；每个包都会先
-   递归加载它的 `:requires`，所以 selected 里的 `eikon` 会带出 `link/math/image`；
+   递归加载它的 `:requires`，所以 selected 里的 `eikon` 会带出 `math/image`；
 5. 被禁用的包（`runtime-packages.sexp`）永远跳过；单个包失败只 warn。
 
 `M-x set-package-auto-load-mode` 修改并落盘这个模式。
@@ -369,7 +369,7 @@ demo-theme-1.0.0/
 | `M-x install-package` | 读包名，装依赖，进 selected |
 | `M-x load-package` | 激活已安装/内置包（安装与加载分开） |
 | `M-x unload-package` | 摘运行时注册；有已加载的依赖者时拒绝。M-x 入口不带 `:force`；要强制卸载用 Lisp 函数 `package-unload ... :force t` |
-| `M-x install-recommended-packages` | 安装 markdown/math/image/link/smex/eikon 推荐集 |
+| `M-x install-recommended-packages` | 安装 markdown/math/image/smex/eikon 推荐集 |
 | `M-x delete-installed-package` | 删除已安装包；有依赖者时拒绝 |
 | `M-x upgrade-package` | 升到归档最高版本 |
 | `M-x describe-package` | 版本、状态、依赖、系统、主题、目录 |
@@ -393,18 +393,13 @@ demo-theme-1.0.0/
 ## 13. 测试
 
 ```sh
-sbcl --non-interactive --load dev/audits/check-packages.lisp
-sbcl --non-interactive --load dev/audits/check-package-lock.lisp
+make packages          # 八个同级包的测试 + 跨仓审计
 ```
 
-审计覆盖：版本与约束、目录归档/索引、内置归档、依赖顺序、冲突回溯、安装、selected、
-依赖者拒绝删除/卸载、成环、缺依赖、失败无半成品、复制跳过 `.git`/`_eikonal-fasl`/
-`dist`、运行时包重装/加载/卸载、递归 `:requires`、自动加载、包菜单
-批量安装/删除/升级、主题包安装与加载、升级与旧目录清理、删除。
-
-`check-package-lock` 另覆盖：空锁与 round-trip、生成时间、按包名排序稳定、原子写
-（临时文件 + rename，失败保留旧锁）、版本/依赖/系统漂移、缺包、锁里缺记录、禁用包、
-安装/升级/删除自动刷新，以及启动检查输出 `missing`/`ok`/`stale`/`invalid` 且不阻断。
+跨仓部分由 `dev/check-package-repos.sh` 调 `check-package-workspace`（发现/递归依赖/
+卸载保护）、`check-eikon-cross`（跨包 `.eikon`）与 `check-auto-load`（selected/all/
+禁用）。原 `check-packages` / `check-package-lock` 已随 2026-11-23 门禁收缩退役；
+锁文件的 round-trip、漂移与原子写当前没有独立自动审计，改锁相关代码时按本节手工验。
 
 ## 14. 后续（只在本地范围内）
 

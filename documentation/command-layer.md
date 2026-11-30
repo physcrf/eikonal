@@ -1,6 +1,6 @@
 # 命令层：用户命令、内部命令与公共函数
 
-> 状态：current；最后核对：2026-11-04（逐条对命令与导出核对）。核心迁移完成（`DEFINE-COMMAND` 默认
+> 状态：current；最后核对：2026-11-30（补 LR17 `lisp-indent-line`、2026-11-29 字号写回后的命令对照）。核心迁移完成（`DEFINE-COMMAND` 默认
 > `:internal`、核心 legacy 清零）；其余包按同一约定迁移。
 > 相关实现：[command-source.lisp](../code/gui/clim-esa/base/command-source.lisp)、
 > [smex.lisp](../../eikonal.smex/smex.lisp)、[help.lisp](../code/gui/clim-esa/help.lisp)。
@@ -129,7 +129,8 @@
 | `execute-extended-command` | `com-execute-extended-command` | `M-x` |
 | `chat-transcript-buffer` / `new-chat` / `chat-interrupt` … | `com-chat-*` | `C-c C-t` / `C-x n` / `C-c C-c` |
 | `list-chats` | `com-list-chats` | `C-x l`（临时窗口：整页、`q`/`Esc` 关闭即销毁） |
-| `comment-line` / `uncomment-line` | `com-comment-line` / `com-uncomment-line` | `M-;` / `C-M-;`（没有缩进命令，`TAB` 不绑缩进） |
+| `comment-line` / `uncomment-line` | `com-comment-line` / `com-uncomment-line` | `M-;` / `C-M-;`（`TAB` 不绑缩进） |
+| `lisp-indent-line` | —（新用户命令，调 `MODE-INDENT-LINE`） | M-x；只对 lisp-mode，`TAB`/`RET` 未接 |
 | `complete-at-point` / `help-follow-link-at` / `set-mode` | `com-complete-at-point` … | `C-M-i` / mouse / M-x |
 | `list-kill-ring` / `refresh-read-only` / `show-document-window` | `com-list-kill-ring` … | `C-c C-y` / M-x / `C-c v` |
 | `chat-copy-markdown` / `chat-transcript-follow` / `chat-write` … | `com-chat-*` | `C-c C-m` / `C-c C-f` / `C-M-r` … |
@@ -158,7 +159,8 @@ session 与 tree document / buffer 的只读标志，避免「buffer 已可写�
 - `FIND-COMMAND-BY-NAME` 不把内部命令当成用户名字解析；
 - `BIND-USER-KEY` 拒绝非 `:user` 命令；
 - `DEFINE-USER-COMMAND` 拒绝 `COM-` 前缀；
-- 审计：`dev/audits/check-command-layer.lisp`。
+- 审计：旧 `check-command-layer` 已退役；命令可见性/元数据由 `check-command-recovery`、
+  `check-api-surface` 与 `eikonal.editor.api` 的导出面覆盖。
 
 ## 6. 命令元数据（安全级 / 审批 / 撤销组 / agent 可调用）
 
@@ -196,9 +198,9 @@ session 与 tree document / buffer 的只读标志，避免「buffer 已可写�
 - `PLATFORM-CALL-COMMAND` 执行前检查 `:agent-callable` 与 `:condition`，拒绝时
   报 `COMMAND_NOT_AGENT_CALLABLE` / `COMMAND_ARGS_UNSUPPORTED`，不会「先跑再说」。
 
-包作者用法见 [extending.md](extending.md)；审计是
-`dev/audits/check-command-contract.lisp`（固定断言 14 条命令声明、fail-closed、M-x 与运行时同一条
-`execute-frame-command` 路径、撤销组）。
+包作者用法见 [extending.md](extending.md)。原 `check-command-contract` 已随 2026-11-23
+门禁收缩退役；当前没有独立的命令元数据审计，改声明后跑 `make check` 并手工验
+fail-closed、M-x 与运行时同一条 `execute-frame-command` 路径、撤销组。
 
 ### 6.1 命令结果（Cut 2）
 
@@ -226,14 +228,14 @@ session 与 tree document / buffer 的只读标志，避免「buffer 已可写�
   `PLATFORM-CALL-COMMAND … :recovery NAME` 重调，失败点上调同一个 restart；
 - 已挂 restart（5 条）：只读 `:allow-once`、保存冲突 `:overwrite` / `:save-as` /
   `:cancel`、坏页面 `:open-source`、包加载失败 `:skip`、损坏快照 `:discard`；
-- 审计：`dev/audits/check-command-outcome.lisp`（13 项）、
-  `dev/audits/check-restarts.lisp`（17 项）。
+- 审计：`dev/audits/check-command-recovery.lisp`（17 项；原 `check-command-outcome` /
+  `check-restarts` 已随 2026-11-23 门禁收缩合并退役）。
 
 ## 7. 还没做
 
 - 核心 legacy 已清零；Markdown / image / rich-text / math 包的命令也已迁到用户层；
 - 其余包仍要按同一约定（`define-user-command` / `define-internal-command`）迁移；
-- 17 个命令声明了 agent 可调用的元数据（`check-command-contract` 固定断言其中 14 条）；
+- 17 个命令声明了 agent 可调用的元数据（原 `check-command-contract` 当时固定断言 14 条，审计已退役）；
   其余用户命令保持 fail-closed，
   要放开就在命令定义处加声明（不是改核心表）；
 - `DEFINE-MODE :keys` 还没有强制用户命令校验；

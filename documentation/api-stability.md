@@ -1,6 +1,6 @@
 # eikonal.api 的共享 / 实验 / 内部三层（PB1 后）
 
-> 状态：current；最后核对：2026-11-25（PB1 后 `eikonal.api` 80 个入口、分层表 v32）。
+> 状态：current；最后核对：2026-11-30（LR4 后 manifest v2 生成 `:export` 与 `*api-surface*`；PB1 后 `eikonal.api` 80 个入口、分层表 v32）。
 > PB1（2026-11-24）：`eikonal.api` 从 380 收到 **80** 个协议/入口；GUI/命令/
 > 窗口/eval 的导出搬到 `eikonal.editor.api`。
 > 上一轮（2026-11-23）：新增 `SESSION-COMMAND-TABLE-OVERRIDE`、`DOCUMENT-RANGE-START`、
@@ -23,7 +23,7 @@
 
 ## 1. 为什么只搬家、不删符号
 
-九个同级包现在从 `eikonal.editor.api` 取 GUI/命令/窗口/eval 面，从
+八个同级包现在从 `eikonal.editor.api` 取 GUI/命令/窗口/eval 面，从
 `eikonal.api` 取核心协议；`eikonal.api` 不再依赖 `eikonal.editor` / `eikonal.chat`
 （document 协议可以直接依赖
 `eikonal.document`）；删 api 导出会让它们直接断。
@@ -32,7 +32,7 @@
 `mode-word-boundary-kind`（markdown 模式方法）与 `open-document-session`
 （markdown 渲染窗口）到 `internal`，一度是 495。
 
-**2026-11-10 的 C1a 开始真删**：`:internal` 只保留有消费者的符号（九个同级包的
+**2026-11-10 的 C1a 开始真删**：`:internal` 只保留有消费者的符号（当时九个同级包的
 `api:` 引用、`extending.md`，以及当时显式断言的契约名），其余 115 个没有消费者的历史出口移进 **`:private`——只登记、
 不导出**。导出面从 492 收到 380（PB1 前；PB1 后为 80 + `eikonal.editor.api`）。符号本身仍在镜像里、仍从 home 包导出，所以受影响的
 只是「能不能从 `eikonal.api` 单冒号读到」。想复查某个名字，问
@@ -59,7 +59,7 @@
 2. **0 个未分类**。新增导出必须同时进表（默认 `:internal` 也要写明），否则
    `check-api-surface` 失败。
 3. **共享面每个符号必须有文档字符串**。缺文档 = 没写清承诺，不能进 `:stable`。
-4. **九个同级包**可以引用 `:stable`，或只被自己引用的 `:internal`；**两个包共用
+4. **八个同级包**可以引用 `:stable`，或只被自己引用的 `:internal`；**两个包共用
    同一个 `:internal` 即失败**（要么升 `:stable`，要么拆开）。引用 `:experimental`
    一律失败。`extending.md` 仍只许引用 `:stable`。
 5. 分层变化（重新归类、增删条目）要升 `+API-SURFACE-VERSION+`（surface.lisp）；
@@ -114,10 +114,11 @@
 `.eik` legacy 导出退役后 360，加 `INLINE-OBJECT-MOVE` 后 361；C1b 第二片时是
 354 / 109 / 82 / 163，C1a 前是 492 / 92 / 85 / 315）。
 签名基线：`dev/audits/api-surface.sexp`（80 / 以审计输出为准）。
-分层表版本当前是 **30**（`+api-surface-version+`；2026-11-24 把
-`DOCUMENT-SURFACE-SESSION` / `FRAME-MAIN-SURFACE-PANE` 从 internal 升到 stable：
-math 现在也要按 session 找自己的 pane，两个同级包共用 internal 会失败；stable
-138 → 140、internal 160 → 158，导出总数仍 380）。2026-11-23 当天从 17 一路加到 29，
+分层表版本当前是 **32**（`+api-surface-version+`）。2026-11-24 把
+`DOCUMENT-SURFACE-SESSION` / `FRAME-MAIN-SURFACE-PANE` 从 internal 升到 stable
+（v30：math 现在也要按 session 找自己的 pane，两个同级包共用 internal 会失败；
+stable 138 → 140、internal 160 → 158，导出总数仍 380）；PB1 当天重写导出面时
+v31 → v32。2026-11-23 当天从 17 一路加到 29，
 逐次条目见 `CHANGELOG.md` 的“未发布”段。`VIEW-STATE-SELECTION` 从 private 升
 stable 后，private 由 159 降到 158。0.8.0 发布时是 v17：2026-11-23 加
 `INLINE-OBJECT-EXTEND-SELECTION`（内部面，MI1 的 Shift 扩选）使 16 → 17；

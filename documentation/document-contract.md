@@ -1,6 +1,6 @@
 # Document 契约（目标 A → D）
 
-> 状态：current；最后核对：2026-11-23（写路径补上原地对象编辑与第二条 raw 写；
+> 状态：current；最后核对：2026-11-30（PB1 拆分后的路径、T7 退役与 LR/BF1 后的写路径复核；
 > run 内编辑归 document 层；DS1 P4 收口内容不变）。
 > **目标 D（当前实现）**：document 节点树是唯一存储；纯文本是只有 `text-run` /
 > `line-break` 的退化 document（`text-buffer`），对象页面/Markdown 是 tree document。
@@ -35,8 +35,8 @@ buffer→document 的适配层。
 
 1. 删掉所有 view/cache/decorations，能从 document 重建内容吗？
 2. 任意命令执行完，document 撤销栈是不是只多一条？
-3. text-buffer 与 tree document 是否满足同一套 document 契约（`check-text-buffer` /
-   `check-document-model` / `check-document-paths`）？
+3. text-buffer 与 tree document 是否满足同一套 document 契约（`check-document-model` /
+   `check-document-paths` / `asdf:test-system "eikonal.document"`）？
 
 ## 2. 写路径规则
 
@@ -53,28 +53,29 @@ buffer→document 的适配层。
 3. **正文只有一个写者。** `document-insert` / `document-delete` /
    `document-replace`；`text-buffer` 的行索引在 document 编辑后增量维护，没有中间
    adapter。
-4. **白名单只减不增。** 按 T7 表，目前允许两条 raw 写：
-   - `code/base/derived-buffer.lisp`：派生只读 transcript 的整体重建原语
+4. **白名单只减不增。** 目前允许两条 raw 写：
+   - `code/buffer/storage/derived-buffer.lisp`：派生只读 transcript 的整体重建原语
      （`clear-buffer-text` / `truncate-buffer-at`；chat 侧不再直接写），
      撤销被显式关掉，不是用户正文。
-   - `code/base/document-cursor-edit.lisp`：text-document 后端的 text.editing
+   - `code/buffer/storage/document-cursor-edit.lisp`：text-document 后端的 text.editing
      方法定义（`insert-items` / `delete-item-*`）；扫描器按方法名命中，显式登记，
      写的是 document 协议。
 
-   `dev/audits/check-command-layer.lisp` 的 T7 静态扫描钉住
-   `code/gui` + `code/base` 的白名单；新增 raw 写必须同时改白名单并写理由。读盘不再走
-   raw 写：`fill-text-buffer-from-stream` 在一个 document 事务里整体替换并清历史。
+   原 `dev/audits/check-command-layer.lisp` 的 T7 静态扫描已随 2026-11-23 审计收缩退役；
+   运行时旁路由 `dev/audits/check-document-bypass.lisp` 覆盖，新增 raw 写仍必须在这里
+   登记并写理由。读盘不再走 raw 写：`fill-text-buffer-from-stream` 在一个 document
+   事务里整体替换并清历史。
 5. **raw 写要标记。** 新增的临时 raw 写用带 `RAW-WRITE` 的注释标出（中英文件都可，
-   后面写原因）；T7 会把白名单外的写入口列为失败。
+   后面写原因）；静态白名单扫描已退役，靠 review 与运行时断言兜底。
 
 ### 2.6 旁路表（每条都有审计）
 
 `dev/audits/check-document-bypass.lisp` 把「不是用户正文写」但会改 document 的路径
-逐条钉住；`check-command-layer` 的 T7 管 raw item 写的静态白名单。
+逐条钉住；原 `check-command-layer` 的 T7 静态白名单已退役。
 
 | 旁路 | 在哪 | 分类 | 审计断言 |
 | :--- | :--- | :--- | :--- |
-| 派生缓冲区重建 | `code/base/derived-buffer.lisp` | 派生视图（`with-undo-suppressed`） | T7 白名单 + 显式关撤销 |
+| 派生缓冲区重建 | `code/buffer/storage/derived-buffer.lisp` | 派生视图（`with-undo-suppressed`） | 显式关撤销；原 T7 白名单已退役 |
 | 跨 document 写（命令事务开在 A、命令改 B） | `document-insert` / `-delete` | **永久边界**：直接 `document-transaction-error` | B 的正文与 revision 都不动 |
 | 直接编辑（不在命令里） | `document-insert` 的兜底 | 允许：自己开事务 | 留且只留一条撤销条目 |
 | 公式多行替换 | `with-formula-edit` / 公式结构编辑 | 命令级事务，非 document 节点写路径 | `check-formula-nodes`（包仓库）+ K1d |
@@ -92,7 +93,7 @@ raw 写」升级成「静态扫 + 运行时逐条数事务」。
 
 | # | 写路径 | 入口 | 是否事务 | 运行时断言 |
 | :--- | :--- | :--- | :--- | :--- |
-| 1 | 命令内的编辑 | `session-edit` / `call-with-document-command-transaction` | 是（一条命令一个事务、一个撤销条目） | `check-document-bypass` / `check-session-undo`：revision +1、undo +1、通知 1 次 |
+| 1 | 命令内的编辑 | `session-edit` / `call-with-document-command-transaction` | 是（一条命令一个事务、一个撤销条目） | `check-document-bypass` / `check-document-transaction`：revision +1、undo +1、通知 1 次 |
 | 2 | 命令外直接写 | `document-insert` / `-delete` / `-replace` | 是（自己开事务） | 同上 |
 | 3 | 注解写入 | `document-add-annotation` / `document-clear-annotations` | 是 | 同上（`simple-document` 上 revision 也 +1） |
 | 4 | 跨 document 写 | 在别的文档事务开着时 | **拒绝**（`document-transaction-error`，永久边界） | `check-document-bypass`：B 的正文与 revision 都不动、A 的 revision 不动 |
@@ -100,12 +101,12 @@ raw 写」升级成「静态扫 + 运行时逐条数事务」。
 | 6 | 公式打字（原地 object-edit） | `NOTE-DOCUMENT-OBJECT-EDIT`（revert/redo 闭包，`:key` 合并，可带 `:node-index`） | 是（命令事务内的对象编辑）；**不是**节点写路径 | `check-formula-inline` / `check-formula-undo`（包仓库） |
 | 7 | 测试与探针直接改 buffer | `check-*` 里的 `fill-text-buffer-from-stream` 等 | 否（读入不算编辑） | 各审计自己清历史（`document-clear-undo-history`） |
 
-**例外白名单**（只减不增，`check-command-layer` 的 T7 `*t7-write-whitelist*` 是唯一来源）：
+**例外白名单**（只减不增；T7 静态扫描已退役，下面保留为当前边界说明）：
 
 | 文件 | 上限 | 为什么 |
 | :--- | :--- | :--- |
-| `code/base/derived-buffer.lisp` | 4 | 派生 transcript 重建：撤销被显式关掉，不是用户正文；C2 收成一处显式 API |
-| `code/base/document-cursor-edit.lisp` | — | text-document 的 text.editing 方法定义；扫描器按方法名命中，显式登记 |
+| `code/buffer/storage/derived-buffer.lisp` | 4 | 派生 transcript 重建：撤销被显式关掉，不是用户正文；C2 收成一处显式 API |
+| `code/buffer/storage/document-cursor-edit.lisp` | — | text-document 的 text.editing 方法定义；扫描器按方法名命中，显式登记 |
 
 **C3（公式多行替换）已拆成两行**：结构编辑与打字现在都走第 5/6 行的原地
 object-edit；换节点只保留给 presentation replace / `formula-replace-in-document`。
@@ -139,7 +140,7 @@ object-edit；换节点只保留给 presentation replace / `formula-replace-in-d
 - 事务：`current-document-transaction`、`document-note-edit`、undo/redo；
 - 位置：`(line,column) ↔ document-position` 双向换算（text-buffer）。
 
-覆盖：`check-text-buffer`（text 存储）、`check-document-model` /
+覆盖：document tests（text 存储）、`check-document-model` /
 `check-document-paths`（节点/位置/事务）、`check-document-bypass`（跨文档/直接编辑）。
 DS1 P1 的双 backend conformance 审计已在 P4 删除——没有第二个后端可对拍，同一组断言
 改为直接钉在当前实现上。
@@ -153,7 +154,7 @@ DS1 P1 的双 backend conformance 审计已在 P4 删除——没有第二个后
 | 阶段 | 工作 | 状态 | 出口 |
 | :--- | :--- | :--- | :--- |
 | **P0** | 契约 + 写路径审计 + 基线 | ✅ 2026-11-02 | `check-document-write-paths` 进 `make audit`，0 个无白名单写（该审计后并入 `check-document-bypass`） |
-| **P1** | 关闭事务外写路径 / 确认派生 buffer 的定位 | ✅ 2026-11-02 | transcript 归为派生只读 view；0 个未声明写；命令事务由 `check-session-undo` 覆盖 |
+| **P1** | 关闭事务外写路径 / 确认派生 buffer 的定位 | ✅ 2026-11-02 | transcript 归为派生只读 view；0 个未声明写；命令事务由 `check-document-transaction` 覆盖 |
 | **P2** | 单一属性权威 | ✅ 2026-11-02 | buffer 的 decoration 是 annotation 存储；text-run 不重复存属性；Markdown 行级 decoration 是从文本派生的 cache |
 | **P3** | 布局按节点 | ✅ 2026-11-02 | 编辑面/文档窗口走 `typeset-document`；typesetting 不依赖 Cluffer；软换行仍是行粒度（记录在 §6） |
 | **P4** | 删回落 / 发布 | ✅ 2026-11-02 | Cluffer undo 引擎与 `undo.lisp` 已删；`check-undo` 改为 document 事务；`document-edits.lisp` 当时只留原始编辑记录（DS1 P4 已并入 document 协议并删除） |

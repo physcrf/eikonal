@@ -1,6 +1,6 @@
 # 换机器恢复演练（Q1-B3）
 
-> 状态：current；最后核对：2026-11-16（文档对齐；流程/命令未改）。
+> 状态：current；最后核对：2026-11-30（离屏冒烟改指 `check-caret-repaint`；退役军人 `check-versions.sh`）。
 
 > 目的：**只有一个人维护**的项目，换机器/重装系统是唯一一次「真的会丢东西」的时点。
 > 这份文档 + 两个脚本，把「从空环境到开窗」变成可重复、可计时、卡点可见的流程。
@@ -76,7 +76,7 @@ EIKONAL_RUN=0 ./run.sh      # 只构建、不开窗；看到 BUILD-OK 就是过�
 | 步骤 | 通过的样子 | 失败先看 |
 | :--- | :--- | :--- |
 | 编译 | `=== BUILD-OK ===` 与 `=== CHAT-BACKEND-LOADED: harness (STANDARD) ===` | `dev/.cold-build.log` / `dev/.restore-drill.log` 里第一条 error |
-| 离屏冒烟 | `=== CHECK-ALL-OK ===` | `dev/audits/_failure-<名字>.log` |
+| 离屏冒烟 | `@@@ 光标重画数 = 6，失败数 = 0`（`check-caret-repaint`），最后 `=== RESTORE-DRILL-OK ===` | `dev/.restore-drill.log` |
 | 开窗 | 出现编辑器窗口、状态栏、默认目录是工作区根 | `dev/README.md` §1（窗口生命周期） |
 | 中文 | 中文不显示成方块 | 装 `fonts-noto-cjk`，`fc-match "Noto Sans CJK SC"` 有输出 |
 | 输入法 | 真键盘能打中文 | `dev/README.md` §1.5（先用 XTEST 确认真实输入路径） |
@@ -104,7 +104,8 @@ EIKONAL_RUN=0 ./run.sh      # 只构建、不开窗；看到 BUILD-OK 就是过�
    再指望下一条命令还在，会得到「文件不存在」。临时文件放 checkout 里、并加进
    `.gitignore`。
 2. **Quicklisp dist 版本要写进基线**：`dev/versions.sexp` 记着 dist 日期；升级 dist
-   之后 `dev/audits/check-versions.sh` 会报差异（只报告，不判红）。
+   之后把差异手工记进 `dev/versions.sexp`；原 `check-versions.sh` 已随 2026-11-23
+   门禁收缩退役，不再有自动对账。
 3. **字体缺 Noto CJK 时中文全是豆腐块**，但审计不会红（像素审计用的是固定度量）——
    这类问题只有肉眼能发现，所以 §5 把它列成检查点。
 

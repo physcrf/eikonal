@@ -4,7 +4,7 @@
 > 2026-11-30：LR2–LR18 / BF1 / CR1 / GF1 收口（事务快照、backend CLOS、API
 > manifest v2、行索引 freshness、frame-layout、lisp-mode 缓存/结构/缩进、四个
 > 审计修复、光标/选区局部重画、数学字形回退）；document 28/28、typesetting
-> 171/171；quick 门禁 2026-11-30 18:46 `CHECK-ALL-OK`（归档前）。
+> 187/187；quick 门禁 2026-11-30 19:07 `CHECK-ALL-OK`（文档对齐后）。
 > 2026-11-27 及以前：XR1 第一轮审查修复：identity 共享、include 编号、numeric 显示、XeLaTeX/caption 导出；EL1 P0–P5 完成；G6 Markdown source/document 双模式；PB1 包边界与 v32；GB1 GUI 拆分；MI2 增量数学输入引擎；MI1 数学输入层；UD2 buffer/tree 形状对偶；
 > 行内对象编辑协议收口、公式 Enter/样式、C-m/C-M、MI1 数学输入与分层表 v32；
 > MC1 公式构造器/页面 import 已归档（2026-11-25；MC1a/b/d/e 落地，MC1c 已在 MI3
@@ -19,10 +19,10 @@
 > **本文是状态的唯一事实源**：能力矩阵、已知缺口、当前验证结果只在这里维护。
 > 逐日验证记录归档在 [history/2026-11-verification-log.md](history/2026-11-verification-log.md)；
 > 其他文档只写设计与做法，不复制状态表。
-> 代码基线：核心 `v0.8.0`（tag `v0.8.0`）；八个包同为 `v0.8.0`；运行时 API **v15**
-> （`eikonal.api` 分层表 v32）。包版本：2026-11-27 起核心与同级包的 ASDF
-> `:version` / `eikonal-package.sexp` 统一为 **`1.0.0`**；最近发布 tag 与发布说明
-> 仍是 `0.8.0`。
+> 代码基线：最近发布 tag `v0.8.0`（核心 `0.8.0`；发布时九个同级包同版，含已并入
+> core 的 link）。运行时 API **v15**（`eikonal.api` 分层表 v32，80 个导出 = 67/5/8）。
+> 当前 HEAD 的核心与八个同级包 ASDF `:version` / `eikonal-package.sexp` 统一为
+> **`1.0.0`**（未发布）；最近发布说明仍是 `0.8.0`。
 > 近期收口：UD1/WB1（2026-11-05）、DS1/CL1（2026-11-10）、0.3.1/0.4.x 的命令层与 API
 > 收缩；2026-11-22 行内对象协议/GC1、UD2，2026-11-23 MI1 与 0.8.0 发布；
 > 细节见 [CHANGELOG.md](../CHANGELOG.md)、[releases/README.md](releases/README.md) 与
@@ -34,12 +34,13 @@
 ## 0. 一句话（0.8.0）
 
 **0.8.0 已发布**（2026-11-23）：把 11-10 之后的 GUI/公式批次（GC1）、buffer/tree
-存储对偶（UD2）与 TeXmacs 式数学输入（MI1）一起收口；核心与同级包都升到 0.8.0，
-运行时 API 15（分层表 v32）。发布说明见 [releases/0.8.0.md](releases/0.8.0.md)，变更摘要见
+存储对偶（UD2）与 TeXmacs 式数学输入（MI1）一起收口；核心与九个同级包（含当时的
+link）都升到 0.8.0，运行时 API 15（分层表 v17，364 个导出）。发布说明见 [releases/0.8.0.md](releases/0.8.0.md)，变更摘要见
 [CHANGELOG.md](../CHANGELOG.md)。
 
 - 版本：核心（含内置主题、`eikonal.typesetting`、`eikonal.utilities.print-items`）
-  `0.8.0`；八个包 `0.8.0`；运行时 API 15，分层表 v32（80 个导出 = 67 / 5 / 8）；GUI/命令面在 `eikonal.editor.api`。
+  `0.8.0`；发布时九个同级包 `0.8.0`（link 后并入 core，当前八个包清单为 1.0.0，未发布）；
+  运行时 API 15，分层表 v17（364 个导出 = 122 / 82 / 160）；GUI/命令面在 `eikonal.editor.api`。
 - 门禁：2026-11-23 起只保留 8 条核心审计（`make check` 3 条）；
   日常约 30–40s，`--full` 约 1 分钟。`--core` / `--fast` / `--changed` 已退役，
   旧 151 项全量只作为历史记录。
@@ -90,7 +91,7 @@
 | 应用 | typeset、chat、dired、eikon、image、hyperlink（link 已入 core） | 0.2.0 已收口；后续按 §3 缺口 |
 
 2026-11-20：窗口标题固定回 `Eikonal`（不再带 git hash）；默认包加载改为
-`AUTO_LOAD=all`（本目录全部运行时包）；tree 页面并入
+`EIKONAL_PACKAGE_AUTO_LOAD=all`（本目录全部运行时包）；tree 页面并入
 「当前页面」（聊天正文、M-x `save-buffer` / `write-file`、`C-x C-q`、平台 page-root/
 条件），`SESSION-EDIT :INSERT-NODES` 补上只读门，代码块行首回车光标与带注解粘贴的
 注解位置/撤销收口；单审计全绿，未跑全量门禁，详见 [CHANGELOG.md](../CHANGELOG.md)。
@@ -114,10 +115,10 @@ make workspace                          # 另跑 harness 全量伞（跨仓集�
 - 记账类（style / file-size / 吞错 / trailer / doc-facts / 链接 / 退役词）不再进日常
   门禁；需要时手动跑 `make docs` / `make style`。门禁只回答「核心行为有没有坏」。
 - **2026-11-30：LR2–LR18 / BF1 / CR1 / GF1 收口**。`eikonal.document/tests` 28/28、
-  `eikonal.typesetting/tests` 171/171；200k 行连续键入 21.1→3.9 ms/次；
+  `eikonal.typesetting/tests` 187/187；200k 行连续键入 21.1→3.9 ms/次；
   `frame-layout` 在 offscreen frame 的四种可见性状态下与
   `window-column-widths` 逐项一致。00:05 quick 门禁 `CHECK-ALL-OK`；之后的
-  LR/BF 提交只跑构建、单测与 REPL/offscreen 探针。2026-11-30 18:46 归档前
+  LR/BF 提交只跑构建、单测与 REPL/offscreen 探针。2026-11-30 19:07 文档对齐后
   再跑 quick，`CHECK-ALL-OK`。
 - 旧 151 项门禁在 2026-11-22 收口时为 146/146；2026-11-23 的 151/151 是收缩前最后一
   次全量。逐日验证见
@@ -162,7 +163,7 @@ make workspace                          # 另跑 harness 全量伞（跨仓集�
 | 搜索大小写（smart-case） | ✅ | `C-s`/`C-r`/`M-r`/`M-q` 共用：query 全小写不分大小写，含大写才区分；`check-isearch` 29 项 |
 | query-replace / 正则 | ✅ | 字面量 `M-r`、正则 `M-q`（y/n/!/q，分组 `\1`）；同一套 smart-case |
 | 补全 | ✅ | provider / 浮层 / 异步源；LSP 客户端未接 |
-| 帮助 `C-h` | ✅ | 帮助缓冲区、链接、apropos、lossage；M-. 跳定义、M-? 列引用（xref v1，`check-xref`）；Info 阅读器未做 |
+| 帮助 `C-h` | ✅ | 帮助缓冲区、链接、apropos、lossage；M-. 跳定义、M-? 列引用（xref v1；旧 `check-xref` 已退役，按手工验收） |
 | 多窗口 / 分区 | ✅ | 分/合窗格、窗口位置 |
 | 键盘宏 | ✅ | `C-x (` / `C-x )` / `C-x C-k`；命令复用 esclados |
 | 聊天 / harness | ✅ | 流式、Markdown、折叠、问答、打断、落盘、minimal/standard 两档、动作空间四档（`EIKONAL_CHAT_MODE`，后端默认 `editor-act`、`run.sh` 默认 `runtime-dev`，部署级）；身份 persona（`M-x chat-persona`，显式会话档 \> 按页面推 \> 部署默认，闭集）；顶栏显示目标 / 计划模式 / 待办短标签，操作走 `M-x goal` 等命令与 `C-c a` 前缀键（`check-chat-goal`）；折叠直接用 `eikonal.fold`，跑着时的鲸鱼直接用 `eikonal.image` 播 `running-whale.png`（无 image 包时退回向量帧）；外观走可加载的 `eikonal-chat-dsh` 主题（不加载则纯文本）；输入框/对话区的 M-方向键优先窗口焦点，聊天跟底按“光标是否仍在文末”判断 |
@@ -188,18 +189,18 @@ make workspace                          # 另跑 harness 全量伞（跨仓集�
 | face / 主题 | ✅ | `eikonal.theme` + API v3；face 可继承/覆盖，主题可叠加，不动包代码；core 只留通用 UI face，`formula` / `markdown-*` 由对应插件 `defface` |
 | 包系统 | ✅ | `eikonal.package`：目录归档（内置只含 `code/themes/`）、版本约束、依赖事务（冲突回溯）、安装/升级/删除、selected、主题包、启动自动加载、可标记包菜单；安装复制跳过 `.git`/`_eikonal-fasl`/`dist` |
 | 包依赖锁文件 | ✅ | `<package-directory>/package-lock.sexp`：`:format` / 生成时间 / 按包名排序的 name/version/systems/requires；安装/升级/删除后原子刷新；启动检查缺锁只提示，版本/依赖/系统漂移、缺包、禁用包写显式 WARNING；`M-x package-write-lock` / `package-verify-lock`；第一版只做快照，不参与求解 |
-| 默认包加载 | ✅ | `run.sh` 默认 `EIKONAL_PACKAGES=1` / `PACKAGE_PATH=EIKONAL_DIRECTORY`；自动加载缺省 `:all`（`auto-load.sexp` 可存 `:selected` / `:none`）；`:all` 在开窗时执行工作区包代码，工作区需可信；headless 构建不跑包自动加载；`:all` 递归加载本目录所有运行时包（冷启动慢）；`AUTO_LOAD=selected` 只装 `selected.sexp`，`EIKONAL_PACKAGES=0` / `AUTO_LOAD=none` 退出 |
-| 包加载/卸载 | ✅ | 加载先递归 `:requires`（eikon → link/math/image、latex → ebib）；卸载有已加载依赖者时拒绝，需 `:force`；推荐包集 + `M-x install-recommended-packages` |
-| 包运行时 API 边界 | ✅ | 九个可安装包（markdown / math / image / link / smex / eikon / pdf / ebib / latex）都以 `eikonal.api` 为入口，另按需依赖 CLIM / rich-text / 彼此的公开系统；rich-text 已入核，直接依赖 editor.base / clim |
+| 默认包加载 | ✅ | `run.sh` 默认 `EIKONAL_PACKAGES=1` / `EIKONAL_PACKAGE_PATH=EIKONAL_DIRECTORY`；自动加载缺省 `:all`（`auto-load.sexp` 可存 `:selected` / `:none`）；`:all` 在开窗时执行工作区包代码，工作区需可信；headless 构建不跑包自动加载；`:all` 递归加载本目录所有运行时包（冷启动慢）；`EIKONAL_PACKAGE_AUTO_LOAD=selected` 只装 `selected.sexp`，`EIKONAL_PACKAGES=0` / `EIKONAL_PACKAGE_AUTO_LOAD=none` 退出 |
+| 包加载/卸载 | ✅ | 加载先递归 `:requires`（eikon → math/image、latex → ebib）；卸载有已加载依赖者时拒绝，需 `:force`；推荐包集 + `M-x install-recommended-packages` |
+| 包运行时 API 边界 | ✅ | 八个可安装包（markdown / math / image / smex / eikon / pdf / ebib / latex）都以 `eikonal.api` 为入口，另按需依赖 CLIM / rich-text / 彼此的公开系统；rich-text 已入核，直接依赖 editor.base / clim |
 | 包运行时 Phase 2 | ✅ | 钩子归属、禁用状态持久化、命令/键绑定清理（按清单命令） |
 | Markdown 包 | ✅ | 树文档 + canonical codec（G6）：document 模式以节点为真相、规范写回；非规范文件按 source 模式打开（文本即真相）；声明 v4 document 能力与 `:markdown` / `:markdown-tree` codec；块/表格按 block box 排版 |
 | Markdown 表格边界 | ✅ | 转义竖线、空单元格、首尾竖线、对齐、序列化转义、结构编辑区间；`check-markdown-table-edges` 42 项 |
 | Markdown 结构编辑 | ✅ | 树 session 直接改节点：任务框 `C-c C-t`、插入块 `C-c C-h/e/q/l`、复制代码块 `C-c C-b`、表格命令见下一行；旧 span 结构命令（bold/italic/标题/列表/引用/围栏/链接）已于 Stage 5 删除 |
 | Markdown 表格结构 | ✅ | 插/删行（`C-c C-i` / `C-c C-k`）、插/删列（`C-c C-j` / `C-c C-m`）、对齐循环（`C-c C-a`）、Tab / Shift-Tab 换格；表头/分隔行/最后一列保护；一次命令一个事务、一次撤销；`check-markdown-canonical` / `check-markdown-modes` 覆盖 |
 | 主编辑区切 surface（F） | ✅ | 有文件或普通命名的 txt/md 经 `show-buffer`/打开文件默认把主窗格换成 document-surface-pane（txt 走 buffer backend、`.md` 走 tree backend），`.eikon` 打开也在主窗格用 tree session；`C-x C-v` 切换、`C-c C-r` 回 line view（回退后 auto 关闭；surface 里 `Esc` 开/收聊天面板，line view 里 `Esc` 回 surface）。光标/选区/滚动迁移、编辑/保存/回 point、M-w/C-y kill ring（`C-y` 保留公式/图片/富文本节点与注解）、C-s/C-r surface 搜索已通；`.eikon` 回 line view 显示只读源码缓冲区，再切回复用同一棵 tree document；IME 的 preedit/候选框定位、非 ASCII/IME 提交字符走 session、txt/md/eikon surface 分窗（每窗独立 session/view state 与撤销归属）、回车/C-k/C-w/C-y/C-x u、C-M-0 关分窗、C-M-1 提升额外 surface、滚动回 line view 等 surface 编辑/窗口状态已接 |
-| 面板统一（G） | ✅ | 主题列表、帮助、包列表默认入口是 read-only document session；聊天 document 视图是可刷新只读 session；主聊天面板的 surface **从第一帧就是**（T8c-3③ 旧自绘窗格连同 2 个实现文件、旧类、frame 槽一起删了，约 2704 行；`check-chat-surface` 现覆盖 100+ 项，以脚本输出为准） |
+| 面板统一（G） | ✅ | 主题列表、帮助、包列表默认入口是 read-only document session；聊天 document 视图是可刷新只读 session；主聊天面板的 surface **从第一帧就是**（T8c-3③ 旧自绘窗格连同 2 个实现文件、旧类、frame 槽一起删了，约 2704 行；原 `check-chat-surface` 曾覆盖 100+ 项（已退役） |
 | 其他语言包 | ⛔ | 等 Markdown 模板稳定后按同一套加 |
-| IME 真键盘 | ✅ | 用户确认真实桌面 fcitx 可用；`check-ime` 覆盖 committed text/组合态管线 |
+| IME 真键盘 | ✅ | 用户确认真实桌面 fcitx 可用；`check-ime-composition`（5 项）覆盖 preedit 下划线/光标绘制，其余按人工验收 |
 | Info 阅读器 | ✅ | 最小阅读器（A2）：`C-h i`、菜单/索引跟随、`n`/`p`/`g`/`l`/`i`、`q`；不是完整 Info |
 | CJK 断行禁则 | ✅ | 收尾标点（`。、，！？；：）」』` 等）不起行，起始标点（`（「『` 等）不收行；规则只在 `%breakpoint-at`，`check-soft-wrap` 46 项 |
 | 长会话重画 | ✅ | 首帧线性（800 条约 0.9 秒，CLIM 度量，`check-layout-perf`）；二次重画 10–55ms，追加 25–70ms；行度量已缓存 |
@@ -221,7 +222,7 @@ make workspace                          # 另跑 harness 全量伞（跨仓集�
 - Phase A–F 已接通；Phase G 的面板统一也已完成，主题、帮助、包列表、聊天 document
   视图都是只读 document session。主聊天面板的 surface **从第一帧就是**（T8c-3③：
   旧自绘窗格连同 2 个实现文件、旧类、frame 槽一起删了，约 2704 行；
-  `check-chat-surface` 现覆盖 100+ 项，以脚本输出为准）。聊天输入框与主窗格也已是 surface（T8b-2c/T8d），
+  原 `check-chat-surface` 曾覆盖 100+ 项（已退役）。聊天输入框与主窗格也已是 surface（T8b-2c/T8d），
   `view/fundamental` 已无消费者；T8 收尾时把 `analyzer` / `view` / `view-name` /
   `application` 四个旧协议文件与 `base:views` 等休眠路径一并删除了。
 - 聊天 document 模式的折叠/选择/光标已统一成 `(消息下标 . 偏移)`：折叠行用偏移 -1，
@@ -232,7 +233,7 @@ make workspace                          # 另跑 harness 全量伞（跨仓集�
   规则，2026-11-05 起 surface 的 `C-a` / `C-e` / `C-k` 也按**视觉行**工作（↑/↓ 早已如此），
   document 位置语义不变。
 - 主聊天 surface 的 viewport/尺寸/跟底问题随旧窗格删除而消失（不再是「两块窗格
-  抢 viewport」）；`check-chat-surface`/`check-window-switch` 覆盖。
+  抢 viewport」）；旧 `check-chat-surface` / `check-window-switch` 曾覆盖（均已退役）。
 - Markdown 表格结构只做插/删行、插/删列与对齐循环；不做列宽调整、单元格合并/跨行。
   表头/分隔行和最后一列明确拒绝，失败不改源码、不留空撤销步；结构编辑只重写被碰到
   的源码 span。
@@ -359,7 +360,7 @@ make workspace                          # 另跑 harness 全量伞（跨仓集�
   `goal-status` / `goal-pause` / `goal-resume` / `goal-clear` / `plan-mode` /
   `todos` 与 `C-c a` 前缀键。输入框只发模型消息，没有 `/goal` 这类斜杠命令。
   `check-chat-goal` 28 项覆盖 M-x 名字、键位、顶栏标签与缺省拒绝。
-- 收尾追加、滚动已增量；实时尾巴只重排变化的消息。
+- 收尾追加已增量；滚动仍是整块重画（约 60–80ms/次，CR1.1 已接受，后续见 [rendering-roadmap.md](rendering-roadmap.md) RD1.2）；实时尾巴只重排变化的消息。
 - 刷新会保留光标/选区/滚动；篇末 `(count,0)` 映射到最后一条消息；落盘失败会显示到
   迷你缓冲（`*chat-store-error-hook*`），不再只进 `*WARNING*`。
 - 流式正文（思考/回答）以带 `:LIVE` 的节点就地增长：那口钟每 50ms 核对一次实时槽，
@@ -378,7 +379,7 @@ make workspace                          # 另跑 harness 全量伞（跨仓集�
   `eikonal.editor.api`（GUI/命令/窗口/eval）。`api-manifest.sexp`
   是唯一手写来源，`packages.lisp` 的 `:export` 由它生成，`check-api-surface` 对账；
   规则与版本史见 [api-stability.md](api-stability.md)。八个包清单统一要求 API 13。
-  清单 API 版本：markdown/math/image/link/pdf/smex/eikon/latex/ebib 13。
+  清单 API 版本：markdown/math/image/pdf/smex/eikon/latex/ebib 13。
 - 包 API 边界：跨仓 `check-package-api-boundary` 已退役（2026-11-23），
   `make packages` 不再检查八个包的 `::`。测试里仍有 7 处 `eikonal.*.base::`
   作为已知债保留；要恢复检查就先把它们改成 `eikonal.api` 的公开面。
@@ -417,10 +418,11 @@ make workspace                          # 另跑 harness 全量伞（跨仓集�
   `eikonal.clim.line-buffer`，同级 `../cluffer` 已删；dired/rich-text 的 8 处旧
   `ACCEPT` 换成 `read-minibuffer-line`。细节见
   [CL1 原文（batch2 包内）](archive/2026-11-archive-batch2.tar.gz)。
-- IME 真键盘按用户确认真实桌面 fcitx 可用；合成事件与组合态管线由原 `check-ime`
-  覆盖（该审计已退役，现按人工验收）。Xvfb 环境里 SDL2 没接上 fcitx，那只是该测试
-  环境的限制，不再当作阻塞。
-- 核心审计 8 条（`make check` 3 条），跨仓 4 个由 `make packages` 调用；名单与判据见
+- IME 真键盘按用户确认真实桌面 fcitx 可用；合成事件与组合态管线由
+  `check-ime-composition`（5 项）覆盖 preedit 下划线与光标绘制，真输入法按人工验收。
+  Xvfb 环境里 SDL2 没接上 fcitx，那只是该测试环境的限制，不再当作阻塞。
+- 核心审计 8 条（`make check` 3 条），跨仓 3 个（`check-package-workspace` /
+  `check-eikon-cross` / `check-auto-load`）由 `make packages` 调用；名单与判据见
   [dev/audits/README.md](../dev/audits/README.md)。旧 151 项脚本大多已删除，少量保留
   文件只是历史参考。
 - 门禁超时/重跑：单审计默认 180s（`EIKONAL_AUDIT_TIMEOUT` 可调）；退出码失败自动重跑

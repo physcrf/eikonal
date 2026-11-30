@@ -1,6 +1,6 @@
 # 自动保存与崩溃恢复
 
-> 状态：current；最后核对：2026-11-14（`.md` / `.eikon` 树文档纳入；`.eik` 已退役）。
+> 状态：current；最后核对：2026-11-30（快照上限 24M 字符；`.md` / `.eikon` 树文档纳入；`.eik` 已退役）。
 > 实现：[code/gui/clim-esa/autosave.lisp](../code/gui/clim-esa/autosave.lisp)；
 > 审计：旧 `check-main-surface` §9 已退役；当前核心名单见
 > [dev/audits/README.md](../dev/audits/README.md)。
@@ -80,7 +80,7 @@
 | `EIKONAL_AUTOSAVE=0` | 无条件关掉（即使 `EIKONAL_RUN=1`） |
 | `EIKONAL_AUTOSAVE_DIR` | 换快照目录（审计用它指到临时目录） |
 | `+AUTOSAVE-INTERVAL-SECONDS+` | 间隔，默认 30；可在 `~/.eikonal.d/config.lisp` 改 |
-| `+AUTOSAVE-MAX-CHARACTERS+` | 超过就不拍，默认 2,000,000 字符 |
+| `+AUTOSAVE-MAX-CHARACTERS+` | 超过就不拍，默认 24,000,000 字符（24M） |
 
 ## 边界（明确不做）
 
@@ -103,14 +103,15 @@
 
 ## 验证
 
-- 旧 `check-main-surface` §9（121 → 151 项；该审计已退役）：text 快照写出/读回/恢复/保存后删除（含
-  `file-write-time` 基准）；tree session
-  的 `:document` 快照、`format` 头、源文本、sidecar 写出与逐字内容；
-  以及 sidecar → 独立 tree frame 的 end-to-end 恢复（快照在打开后删除）；未修改/无文件
-  不拍；`EIKONAL_AUTOSAVE=0`；定时事件必须是 `TIMER-EVENT`。
-- `check-buffer-switch` §6（关闭确认）：Cancel/Discard/Save、Save 真的写盘、只读
-  不问、总开关旁路；`check-main-surface` §10 另钉「程序化关闭不弹确认」。
-  `CLOSE-BUFFER` 的 `:CONFIRM` 只由 `C-M-W` 打开；包在提交完自己的
-  修改后程序化关缓冲区（如 ebib entry → list）不弹窗，否则非交互审计会挂住。
+旧 `check-main-surface` / `check-buffer-switch` 已随 2026-11-23 门禁收缩退役；当前
+没有独立的自动审计，下面这些点按手工/恢复演练验证：
+
+- text 快照写出/读回/恢复/保存后删除（含 `file-write-time` 基准）；tree session
+  的 `:document` 快照、`format` 头、源文本、sidecar 写出与逐字内容；sidecar → 独立
+  tree frame 的 end-to-end 恢复（快照在打开后删除）；未修改/无文件不拍；
+  `EIKONAL_AUTOSAVE=0`；定时事件必须是 `TIMER-EVENT`。
+- 关闭确认：Cancel/Discard/Save、Save 真的写盘、只读不问、总开关旁路；程序化关闭
+  不弹确认。`CLOSE-BUFFER` 的 `:CONFIRM` 只由 `C-M-W` 打开；包在提交完自己的修改后
+  程序化关缓冲区（如 ebib entry → list）不弹窗。
 - 定时器到落盘：离屏 frame 上实测 `SCHEDULE-EVENT → HANDLE-EVENT → 快照文件`。
-- 默认门禁 `./dev/check-all.sh`、`check-style.py --tracked` 全绿；数字以命令输出为准。
+- 默认门禁 `make check`（`./dev/check-all.sh --quick`）全绿；数字以命令输出为准。

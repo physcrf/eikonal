@@ -1,6 +1,6 @@
 ;;; EIKONAL.EDITOR.API：PB1 过渡期的 editor/chat API 包。
 ;;;
-;;; 这是旧 `eikonal.api` 的 GUI/编辑器/聊天导出面，供九个插件把
+;;; 这是旧 `eikonal.api` 的 GUI/编辑器/聊天导出面，供八个插件把
 ;;; `:import-from #:eikonal.api` 切过来。`eikonal.api` 随后收窄到 <=80 个
 ;;; 协议/入口符号并去掉 editor/chat 依赖；本包继续依赖 editor/chat。
 ;;; 具体导出清单以本文件的 `:export` 为准，不在注释里记数字。

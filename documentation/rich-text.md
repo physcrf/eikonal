@@ -1,6 +1,6 @@
 # 富文本框架（decorations / segment / 行内对象）
 
-> 状态：current；最后核对：2026-11-04（显示层已从旧 view 迁到 document surface + typeset）。
+> 状态：current；最后核对：2026-11-30（旧富文本审计退役后的覆盖范围；显示层仍是 document surface + typeset）。
 
 > 2026-10-25。本文只讲**框架**：一行之内多种样式、嵌入任意对象所需的接口。
 > 某种标记语言的解析、某一种公式的排版、某一类图片的加载都属于扩展，不属于框架。
@@ -145,15 +145,12 @@ text-buffer / document  一行 = 节点序列（节点可以是字符 run、断�
 
 ## 7. 验证与调试记录
 
-审计（headless，不开窗）：
-
-```sh
-cd dev/audits
-for f in check-rich-text-framework check-variable-text-layout check-rich-text \
-         check-decoration-editing check-formula-inline check-soft-wrap; do
-  sbcl --non-interactive --load $f.lisp
-done
-```
+当前覆盖（headless）：decorations/annotation 写路径由 `check-document-model`、
+`check-document-shape`、`check-structured-presentation` 与
+`asdf:test-system "eikonal.document"` 覆盖；软换行/行盒在
+`asdf:test-system "eikonal.typesetting"`。原 `check-rich-text-framework` /
+`check-rich-text` / `check-decoration-editing` / `check-formula-inline` /
+`check-variable-text-layout` / `check-soft-wrap` 已随 2026-11-23 门禁收缩退役。
 
 几条踩过的坑，改布局/重绘前值得看：
 

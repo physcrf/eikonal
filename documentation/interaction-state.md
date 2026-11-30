@@ -1,7 +1,8 @@
 # 交互状态：焦点、光标、临时窗口
 
-> 状态：design（2026-11-16 开；Esc 已收口到 `COM-FOCUS-ESCAPE`，owner 栈与光标
-> 单一真相待迁移）；最后核对：2026-11-22（Esc/布局意图表、开/收聊天列闭环）。
+> 状态：design（2026-11-16 开；Esc 已收口到 `COM-FOCUS-ESCAPE`，owner 栈仍待迁移；
+> 光标写入已收口到 `SESSION-SET-CARET`）；最后核对：2026-11-30（LR10 caret setter、
+> CR1 局部重画后的现状）。
 > 相关：[architecture.md](architecture.md) §2、[mode-system.md](mode-system.md)、
 > [chat.md](chat.md) §3、[document-contract.md](document-contract.md) §6。
 
@@ -42,7 +43,9 @@
   给输入让路，`DOCUMENT-SURFACE-INPUT-PENDING-P` 让方向键队列非空时跳过中间重画
   （2026-11-16 已落地；队列里还有**后续键盘事件**时连 `ENSURE-CARET-VISIBLE` 也跳过，
   最后一步一次 ensure+重画；只剩当前键/鼠标事件时照常落帧）；滚轮也按
-  `POINTER-SCROLL-EVENT` 做同样的合并；但还没有按脏矩形/行带做真正的增量重画。
+  `POINTER-SCROLL-EVENT` 做同样的合并。光标/选区/公式移动已按变化矩形局部重画
+  （CR1，2026-11-30：`DOCUMENT-SURFACE-REPAINT-CARET-MOVE` / `-INLINE-OBJECT`）；
+  滚动仍是整块刷新（CR1.1 接受现状，后续转 RD1）。
 
 ## 2. 目标 owner 栈
 
@@ -90,7 +93,7 @@ focus-owner
 | `:TOGGLE-CHAT` | Esc（编辑区） | 开/收 | 保证开 | 不动 | 放回：进聊天（收着就给对话区）；收起：编辑区 |
 | `:TURN-END` | 回合结束 | 不动 | 不动 | 展开 | 在对话区才给输入框 |
 
-三条不变量（`check-chat-surface` 里按「意图 × 起始状态」逐条验）：
+三条不变量（原 `check-chat-surface` 按「意图 × 起始状态」逐条验；该审计已退役）：
 
 1. 两列不能都不可见；
 2. 焦点永不落在不可见 / 0 行的窗格上；
@@ -106,10 +109,11 @@ focus-owner
 
 - session 的 view-state caret 是**每个窗格**的真相；buffer backend 的 document point
   是活动窗格的投影。多窗格各自需要独立 caret，所以物理上不把 point 合并掉；
-  所有有 buffer point 语义的写路径都经过 `%SESSION-NOTE-CARET` 同步。
+  公开写入口是 `SESSION-SET-CARET`（LR10：写 caret 并同步 buffer point），内部
+  undo/恢复走 `%SESSION-NOTE-CARET`。
 - tree/read-only：只有 session caret，没有 point。
-- 所有导航/编辑/保存命令只走 `session-position` / `(setf session-position)`；
-  `DOCUMENT-SURFACE-SET-CARET` 是唯一 setter，命令里禁止直接改 point/caret。
+- 所有导航/编辑/保存命令走 `SESSION-SET-CARET`；`DOCUMENT-SURFACE-SET-CARET` 是
+  GUI 入口（处理选区/折叠/affinity），命令里禁止直接改 point/caret。
 - 开发构建断言：同一 pane 的 caret 行 == point 行；不等时打印调用点。
 
 ## 4. Esc 的优先级（已落地）
