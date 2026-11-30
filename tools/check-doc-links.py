@@ -25,12 +25,18 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 # 归档目录：文档已经打包/移走，链接按设计可能指向旧路径；不参与检查。
-SKIP_DIRS = ("documentation/archive", "documentation/history")
+SKIP_DIRS = ("documentation/archive", "documentation/history",
+             "documentation/releases")
+# 历史记录按设计保留旧命令（CHANGELOG/MIGRATION/COMPATIBILITY）。
+SKIP_FILES = {"CHANGELOG.md", "MIGRATION.md", "COMPATIBILITY.md"}
+# 跨仓目标（在 ../eikonal.* 的 Makefile 里）与已拆的周检；不是本仓的 make 目标。
+EXTERNAL_TARGETS = {"packages", "audit-weekly", "..."}
 
 LINK = re.compile(r"\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
 FENCE = re.compile(r"^\s*(```+|~~~+)\s*([A-Za-z0-9_+-]*)")
 SCRIPT_COMMAND = re.compile(r"(?:^|\s)(?:\./)?(dev/[A-Za-z0-9_.-]+\.sh)\b")
 MAKE_COMMAND = re.compile(r"(?:^|\s)make\s+(?:-[A-Za-z]\s+\S+\s+)*([A-Za-z0-9_.-]+)")
+INLINE_CODE = re.compile(r"`([^`]+)`")
 
 # 这些不是路径，是文档里的占位符（例如 `[URL](URL)` 这种模板行）。
 NOT_A_PATH = re.compile(r"^[A-Z][A-Z_]+$")
@@ -86,6 +92,8 @@ def iter_code_blocks(text):
 
 
 def check_file(relative, problems, targets):
+    if relative in SKIP_FILES:
+        return
     path = ROOT / relative
     text = path.read_text(encoding="utf-8", errors="replace")
     base = path.parent
@@ -101,6 +109,15 @@ def check_file(relative, problems, targets):
                     if target not in targets:
                         problems.append(f"{relative}:{number} make 目标不存在：{target}")
             continue
+        for span in INLINE_CODE.findall(line):
+            span = span.strip()
+            if not span.startswith("make "):
+                continue
+            match = MAKE_COMMAND.search(span)
+            if (match and match.group(1) not in targets
+                    and match.group(1) not in EXTERNAL_TARGETS):
+                problems.append(f"{relative}:{number} 行内 make 目标不存在："
+                                f"{match.group(1)}")
         for match in LINK.finditer(line):
             target = match.group(1).strip()
             if target.startswith(("http://", "https://", "mailto:", "ftp://", "#")):

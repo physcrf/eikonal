@@ -94,7 +94,7 @@ document
 | K1a | 节点类 + `formula-node` 包装现有公式对象；`node-children` 暴露只读子式；位置/命中能进子式 | 新 audit：构造 `a+b`，位置能指到 `a`/`+`/`b`；布局与原原子盒逐像素相同 |
 | K1b | 结构命令改节点事务；撤销/重做走 document undo；删掉公式局部栈 | 公式撤销审计（现有 `check-formula-*`）全绿；`check-document-undo` 增加公式用例 |
 | K1c | 布局：公式子树出盒，行内公式作为断点单元；`check-layout-incremental` 覆盖公式编辑 | 20k 行含公式文档的首次/编辑耗时不低于现有门禁 |
-| K1d | 清理：`document-object-edit` 只留给缺包对象；文档与 status 收口 | `make audit`/`make packages` 全绿 |
+| K1d | 清理：`document-object-edit` 只留给缺包对象；文档与 status 收口 | 当时 audit/跨仓 `make packages` 全绿（门禁已拆） |
 
 工作量按 backlog 的估计 3–4 轮；K1a 可以独立先做，不破坏现有撤销（原子 item 仍在）。
 
@@ -261,7 +261,7 @@ core 新增 `INLINE-OBJECT-TYPESET-BOX (object &key stream width)`（`editor.bas
 
 - **没有 session** 的预览/测试路径不变（还是 object-edit + 本地撤销栈）；
 - 缺包（`:foreign`）对象本来就不能结构编辑，不受影响；
-- 验证：`eikonal.math` `make test` 639 项全过；eikonal `make check` 绿。
+- 验证：`eikonal.math` `make test` 639 项全过；eikonal `make test` 绿。
 
 ### 3.9 K1c-2b 第 2 步（math 侧）：子式盒带路径（2026-10-31）
 

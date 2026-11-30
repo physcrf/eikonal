@@ -28,7 +28,7 @@
 | :--- | :--- | :--- |
 | 用户 / 想跑起来 | [trial.md](trial.md) | [../README.md](../README.md)、[status.md](status.md) |
 | 想写模式或包 | [extending.md](extending.md) | [mode-system.md](mode-system.md)、[package-system.md](package-system.md)、[package-index.md](package-index.md) |
-| 想改工作台核心 | [architecture.md](architecture.md) | [2026-11-platform-roadmap.md](archive/2026-11-platform-roadmap.md)、[2026-11-roadmap.md](archive/2026-11-roadmap.md)、[2026-11-engineering-roadmap.md](archive/2026-11-engineering-roadmap.md)、[2026-11-editing-roadmap.md](archive/2026-11-editing-roadmap.md)、[2026-11-refoundation-roadmap.md](archive/2026-11-refoundation-roadmap.md)、[document-model.md](document-model.md) |
+| 想改工作台核心 | [architecture.md](architecture.md)、[systems.md](systems.md) | [2026-11-platform-roadmap.md](archive/2026-11-platform-roadmap.md)、[2026-11-roadmap.md](archive/2026-11-roadmap.md)、[2026-11-engineering-roadmap.md](archive/2026-11-engineering-roadmap.md)、[2026-11-editing-roadmap.md](archive/2026-11-editing-roadmap.md)、[2026-11-refoundation-roadmap.md](archive/2026-11-refoundation-roadmap.md)、[document-model.md](document-model.md) |
 | 想接 agent / 自省 | [2026-11-platform-roadmap.md](archive/2026-11-platform-roadmap.md)（P1，历史参考） | [help-system.md](help-system.md)、[command-layer.md](command-layer.md) |
 | 想换主题 / 装包 | [theme.md](theme.md) | [package-system.md](package-system.md)、[extending.md](extending.md) |
 | 想改聊天 | [chat.md](chat.md) | [architecture.md](architecture.md) |

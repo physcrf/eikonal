@@ -115,6 +115,7 @@ light/dark/contrast，启动时 `EIKONAL_THEME=eikonal-dark ./run.sh`，开窗�
 | 路径 | 作用 |
 | --- | --- |
 | [`code/`](code) | 编辑器本体、包运行时、公共 API、包/主题系统 |
+| [`code/conditions/`](code/conditions) | 条件根与错误策略（系统图最底层，无内部依赖） |
 | [`code/themes/`](code/themes) | 内置主题（light/dark/contrast） |
 | [`code/typesetting/`](code/typesetting) | 文本排版内核（收编） |
 | [`esclados/`](esclados) | ESA 应用框架（收编） |

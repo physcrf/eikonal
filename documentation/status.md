@@ -1,8 +1,12 @@
 # 当前状态
 
 > 状态：current；最后核对：2026-12-01。
-> 2026-12-01：LD1 调试/打磨归档（`debug-report`、scenario DSL、自省/strict/live
-> restart、metrics）；2026-11-30：LR2–LR18 / BF1 / CR1 / GF1 收口 + GT1 拆批处理门禁。
+> 2026-12-01：条件/系统图收口——`eikonal.core` → `eikonal.conditions`（系统图
+> 最底层），`with-noted-errors` 从 `typesetting.clim` 下沉，`redisplay-frame-pane`
+> 成为 L2 错误边界；`make error-policy` 棘轮（模型层 0、GUI 750 基线）与
+> `make systems` + [systems.md](systems.md)（32 个系统）落地。
+> 同日归档 LD1 调试/打磨（`debug-report`、scenario DSL、自省/strict/live restart、
+> metrics）；2026-11-30：LR2–LR18 / BF1 / CR1 / GF1 收口 + GT1 拆批处理门禁。
 > document 28/28、typesetting 185/185；`make test` = 4 条核心检查（377）+ 纯层套件，
 > `make smoke` 跑离屏窗口。最后核对是**文档**的日期，不等于 `make test` 的运行日期。
 > **本文是状态的唯一事实源**：能力矩阵、已知缺口、当前验证结果只在这里维护；

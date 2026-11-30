@@ -199,7 +199,7 @@ session 与 tree document / buffer 的只读标志，避免「buffer 已可写�
   报 `COMMAND_NOT_AGENT_CALLABLE` / `COMMAND_ARGS_UNSUPPORTED`，不会「先跑再说」。
 
 包作者用法见 [extending.md](extending.md)。原 `check-command-contract` 已随 2026-11-23
-门禁收缩退役；当前没有独立的命令元数据审计，改声明后跑 `make check` 并手工验
+门禁收缩退役；当前没有独立的命令元数据审计，改声明后跑 `make test`，再在活窗口手工验
 fail-closed、M-x 与运行时同一条 `execute-frame-command` 路径、撤销组。
 
 ### 6.1 命令结果（Cut 2）

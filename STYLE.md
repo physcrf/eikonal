@@ -136,3 +136,21 @@ vendored 的上游项目不在账上 ✗ —— 它们只在 `--scope=all` 里�
 - **只支持 SBCL。** `#-sbcl` 分支没有 CI/门禁编译过，保留它们只是为了在别的实现上
   至少能读到出错点，不构成兼容承诺；新代码不要再加 `#-sbcl` 门面，需要实现相关接口
   时在注释里写明“实现相关”，并按 EF1 §6 的做法用 `#+sbcl` 包一层。
+
+## 8. 系统命名与依赖（2026-12-01，条件/系统图收口）
+
+- **系统名 = `eikonal.<domain>.<role>`**，例如 `eikonal.conditions`、
+  `eikonal.editor.base`。新系统**禁止**用 `core` / `base` / `common` / `utils`
+  这类泛名：它们不说明角色，还会和已有的 `eikonal.base`（编辑内核）混淆。
+  `eikonal.base` 是历史例外，不为了改名而改名。
+- **每个系统必须出现在 `documentation/systems.md`。** 那一页由 `make systems`
+  从 `code/**/*.asd` 的 `:depends-on` 生成，`make docs` 检查漂移；不要手抄系统
+  清单，也不要靠传递依赖——`packages.lisp` 里 `:import-from` 的每个系统都要在
+  对应 `.asd` 的 `:depends-on` 里写全。
+- **两个 `api` 要写全名。** `eikonal.api` 是稳定协议面（80 个导出），
+  `eikonal.editor.api` 是编辑器/聊天的扩展兼容面；正文不要只写「api」。
+- **错误策略看层，不看习惯。** 模型层（`document` / `page` / `buffer` /
+  `base` / `file-io` / `conditions`）不许用 `with-noted-errors`；`ignore-errors`
+  必须带 `; swallow-ok: <理由>`。GUI 的 `with-noted-errors` 由
+  `make error-policy` 的基线棘轮管，只减不增；重画的错误边界在
+  `redisplay-frame-pane :around`，不在每个 helper 里。

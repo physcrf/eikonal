@@ -139,8 +139,7 @@ eikonal 调 `make-pattern-from-bitmap-file` 时不带 `:format`，走的是 opti
 - 占位框写原因：缺 reader / 文件不存在 / 格式不支持 / 太大。
 - 审计：格式矩阵（有条件时）、无 reader 降级、`.pnm`/`.xpm` 回归。
 
-**验收**：加载 image 包后，上表全部格式可显示；没有 reader 时是带原因的占位框；`make check`
-与 `check-image-object` 通过。
+**验收**：加载 image 包后，上表全部格式可显示；没有 reader 时是带原因的占位框；`make test` 与 `check-image-object` 通过。
 
 ### P1 — 正确性与资源
 
@@ -263,15 +262,15 @@ PDF 是多页文档，不是图片格式；渲染/缓存/页语义归工作区�
 
 ## 8. 验收
 
-- `make check`（style + 结构 + 无窗构建）。
+- `make test`（核心数据）与 `make smoke`（离屏窗口）；`EIKONAL_RUN=0 ./run.sh`
+  确认无窗构建。
 - `check-image`：对象、`.eikon` round-trip、候选路径、字节来源、格式矩阵、降级。
 - `check-image-cache` / `check-image-async`：缓存键与预算、后台解码完成后重画。
 - `check-image-apng` / `check-image-render`：APNG 帧/像素/延时/循环/dispose/blend、
   坏文件降级、共享缓存、时钟/暂停/重播；离屏渲染两帧颜色变化。
 - 真窗口手验：各格式显示、`M-x insert-image`、改文件后 reload、SVG/缺工具占位。
 - 不回归：旧 `check-chat` / `check-document-surface` / `check-theme` 已退役；当前按
-  `make check`、`check-document-model`、`check-clim-capabilities` 覆盖
-  （图片边框/主题相关项）。
+  `make test` 与 `make smoke` 覆盖（图片边框/主题相关项手工验）。
 
 ## 9. 未决问题
 

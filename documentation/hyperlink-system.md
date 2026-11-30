@@ -112,5 +112,5 @@
 - `dev/audits/check-hyperlink.lisp`（手动审计）：对象/序列化/节点/度量/绘制、
   查询与 follow 目标、每窗状态、open/nav、Markdown resolver、旧页面占位与
   新页面往返；53 项。
-- `make check` 的结构段断言 hyperlink 是 core、旧 `EIKONAL.LINK` 不存在。
+- 当时的 check 结构段断言 hyperlink 是 core、旧 `EIKONAL.LINK` 不存在。
 - `eikonal.eikon make test` 覆盖 cross-reference 的索引/渲染/导出。

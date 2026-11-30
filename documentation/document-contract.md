@@ -153,7 +153,7 @@ DS1 P1 的双 backend conformance 审计已在 P4 删除——没有第二个后
 
 | 阶段 | 工作 | 状态 | 出口 |
 | :--- | :--- | :--- | :--- |
-| **P0** | 契约 + 写路径审计 + 基线 | ✅ 2026-11-02 | `check-document-write-paths` 进 `make audit`，0 个无白名单写（该审计后并入 `check-document-bypass`） |
+| **P0** | 契约 + 写路径审计 + 基线 | ✅ 2026-11-02 | `check-document-write-paths` 进当时的 audit 门禁（2026-11-30 已拆），0 个无白名单写（该审计后并入 `check-document-bypass`） |
 | **P1** | 关闭事务外写路径 / 确认派生 buffer 的定位 | ✅ 2026-11-02 | transcript 归为派生只读 view；0 个未声明写；命令事务由 `check-document-transaction` 覆盖 |
 | **P2** | 单一属性权威 | ✅ 2026-11-02 | buffer 的 decoration 是 annotation 存储；text-run 不重复存属性；Markdown 行级 decoration 是从文本派生的 cache |
 | **P3** | 布局按节点 | ✅ 2026-11-02 | 编辑面/文档窗口走 `typeset-document`；typesetting 不依赖 Cluffer；软换行仍是行粒度（记录在 §6） |

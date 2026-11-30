@@ -335,8 +335,9 @@ surface 在窗格边缘裁剪；没有横向滚动，表头给完整路径。
 
 ### 10.3 门禁
 
-当前没有 dired 自动审计（原 `check-dired` 已退役）。改 dired 后跑 `make check`，
-再手工在临时目录跑一遍：进目录、排序、标记、删除、复制、改名、`q`、`C-x d`。
+当前没有 dired 自动审计（原 `check-dired` 已退役）。改 dired 后跑 `make test`
+与 `make smoke`，再手工在临时目录跑一遍：进目录、排序、标记、删除、复制、改名、
+`q`、`C-x d`。
 
 ## 11. 文档与变更
 
@@ -345,7 +346,7 @@ surface 在窗格边缘裁剪；没有横向滚动，表头给完整路径。
 - 更新 [status.md](status.md) 能力矩阵：新增 Dired 一行；缺口里写 wdired、回收站、
   异步、鼠标等。
 - 更新 `CHANGELOG.md`：用户可见变化与按键。
-- 如果新增/修改 `eikonal.api` 导出，先跑 `make check`（`api-surface` / `api-manifest`）；本规划不打算动 API。
+- 如果新增/修改 `eikonal.api` 导出，先跑 `make test`（`api-surface` / `api-manifest` 在内）；本规划不打算动 API。
 
 ## 12. 风险与限制
 

@@ -603,7 +603,7 @@ eikon 的 kind 撤登记、`document-node-capability` 里硬编码的 `:link` / 
 
 - 新插件只读 [extending.md](extending.md) 就能完成对象/face/resolver 注册。
 - 清单声明的 kind/face/resolver 与实际注册一致（审计）。
-- 所有包测试、`make check`、`make audit`、跨仓 `make packages` 全绿。
+- 所有包测试、`make test`、跨仓 `make packages` 全绿（旧 check/audit 门禁已拆）。
 
 ## 8. API 与兼容
 
@@ -675,9 +675,9 @@ find-platform-provider
    - 所有插件对象的 `document-object-kind` 与注册表一致；
    - `:plain-text` / `:rich-text` / `:placeholder` / `:foreign` 仍是 core 内置。
 
-### 9.2 现有门禁
+### 9.2 现有验证
 
-- `make check`、`make audit`；
+- `make test`、`make smoke`；
 - 各插件 `make test`（math/image/markdown/link/eikon/latex/ebib/pdf/smex）；
 - 跨仓 `make packages`；
 - `.eikon` 往返审计；
