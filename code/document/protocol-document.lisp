@@ -98,11 +98,12 @@ end of a deleted run of siblings is a position, not a node."
            (setf node (if (zerop level)
                           (document-node-at document index)
                           (nth index (node-children node))))
-           ;; A deeper component can only address a child of NODE; a leaf has
-           ;; no interior, so #(0 0) over a text run must not pass the reader
-           ;; (2026-11-29 LR2.5).  Before this it returned depth-2 positions
-           ;; that the edit path then flattened to the root index.
-           (when (and (not last-level-p) (null (node-children node)))
+           ;; A deeper component can only address a child of NODE.  A BLOCK is
+           ;; a container even when it currently has no children: #(i 0) is the
+           ;; gap at the end of an empty block.  A text run / inline object is a
+           ;; leaf, so #(0 0) over one must not pass the reader (2026-11-29
+           ;; LR2.5; corrected 2026-11-30 after the empty-block case).
+           (when (and (not last-level-p) (not (typep node 'block)))
              (error 'document-boundary-error :document document :position position))
            (setf child-count (length (node-children node)))))))
     (let ((text (node-text node)))

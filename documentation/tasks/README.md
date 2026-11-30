@@ -34,6 +34,9 @@
 
 ## 1. 任务队列与最近任务
 
+**BF1 已完成（2026-11-30）**：代码审计修复四个复现 bug，见
+[2026-11-BF1-code-audit-fixes.md](2026-11-BF1-code-audit-fixes.md)。
+
 **LR18 已完成（2026-11-30）**：frame-layout 模型合并宽度权威，见
 [2026-11-LR18-frame-layout-model.md](2026-11-LR18-frame-layout-model.md)。
 

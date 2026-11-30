@@ -86,6 +86,10 @@
 
 ### 当前任务
 
+- **BF1 代码审计修复**（[tasks/2026-11-BF1-code-audit-fixes.md](tasks/2026-11-BF1-code-audit-fixes.md)）：
+  completed（2026-11-30）。修掉缩进删正文、块注释/字符字面量括号、空块路径、
+  swap-node 行索引四个复现 bug。
+
 - **LR18 frame-layout 模型**（[tasks/2026-11-LR18-frame-layout-model.md](tasks/2026-11-LR18-frame-layout-model.md)）：
   completed（2026-11-30）。宽度/可见性收进纯 `frame-layout`，`relayout-frame`
   算一次，sync/place 消费；两阶段函数保留。

@@ -367,6 +367,14 @@ MAPPER 是 (lambda (line column advance) ...)，start 端点传 ADVANCE T、end 
       (setf (%text-document-line-index-fresh-p document) nil)
       (%invalidate-line-index document)))
 
+(defmethod doc:document-swap-node :after
+    ((document text-document) index node &key remap-annotations)
+  (declare (ignore index node remap-annotations))
+  ;; SWAP-NODE bypasses INSERT/DELETE/REPLACE: it splices the node vector
+  ;; directly.  Without this the line index keeps the old line structure
+  ;; (2026-11-30, found while auditing LR12's freshness flag).
+  (%invalidate-line-index document))
+
 (defmethod doc:document-undo :after ((document text-document))
   (%invalidate-line-index document))
 
