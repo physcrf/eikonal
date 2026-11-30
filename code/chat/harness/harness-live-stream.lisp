@@ -65,7 +65,7 @@ RUN-TURN-STREAMING 交回，这里按同一顺序补。
                ;; **取走即清**：下一回合重新记。
                (reason (turn-end-reason after mark))
                (pending (backend-take-interrupt backend session))
-               (interrupted (or (eq (getf reason :kind) :aborted)
+               (interrupted (or (member (getf reason :kind) '(:aborted :interrupted))
                                 (and (null reason) pending))))
           ;; 实时那条路：交出去的消息已经在面板上了，按同一顺序把耗时补到消息对象上，
           ;; 界面下次重画（回合结束一定会刷一次）就带上。
