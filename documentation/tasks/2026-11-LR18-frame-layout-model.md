@@ -37,8 +37,14 @@
 跑过：
 
 - 加载 `eikonal.editor`：无编译错误。
+- `SDL_VIDEODRIVER=offscreen` 建一个 offscreen eikonal frame，对四种状态比较
+  `compute-frame-layout` 与直接调 `window-column-widths`：
+  - 默认（chat 可见/editor 隐藏）：model 1120/0/0，direct 1120/0/0
+  - editor 可见：392/6/722，direct 392/6/722
+  - chat 隐藏：0/0/1120，direct 0/0/1120
+  - editor 隐藏：1120/0/0，direct 1120/0/0
 - `EIKONAL_RUN=0 ./run.sh`：见提交记录。
 
-遗留：**没有真实窗口**，未对照默认/收聊天/收编辑/帮助/dired/分窗的像素。
+遗留：offscreen 只验证了模型/宽度一致，没有真实窗口的像素与拖动验收。
 `sync-pane-widths` / `place-windows` 仍是两个阶段函数，没有删；它们的旧调用点
 （无 layout）仍会自己算，属于兼容路径。真正的单函数 apply 需要真实窗口验收后再做。
