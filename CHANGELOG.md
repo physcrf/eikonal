@@ -5,6 +5,20 @@
 
 ## 未发布
 
+- **光标/选区不再整块重放（2026-11-30）**：编辑面板方向键卡顿来自「每次按键都
+  `DOCUMENT-SURFACE-REFRESH` 整块窗格」——475 个节点、359 行的书页实测 70ms/键。
+  数学模式里对象编辑器每移动一格都整块重画；文档选区每扩一格也整块重画（用户报
+  「复制选区的时候尤其卡顿」）。现在：
+  - 公式内部移动/进入/结构选区只重画对象盒 + 光标矩形（实测 2–6ms/键）；
+  - 文档光标移动只重画旧/新光标与二者之间的选区矩形（1 格 9–12ms；41 节点大选区
+    扩一格 12ms），滚动变化/跳帧才退回整块重画；
+  - `LAYOUT-SELECTION-RECTS` 新增 `:Y-MIN/:Y-MAX`，显示函数只算可见带内的选区
+    矩形，大选区不再每键重建全篇的矩形。
+
+  自检：typesetting query 26/26、`check-formula-caret-selection` 12/12、
+  `check-eikon-surface` 28/28；活窗口探针普通方向键 2–8ms、公式方向键 2–6ms。
+  `make check`（quick）绿：`CHECK-ALL-OK`。
+
 - **LR2–LR18 架构/性能收口（2026-11-29/30）**：document 事务改用 O(1) 内容快照
   回滚，undo/redo 失败恢复；session backend 从 keyword 改为 CLOS 对象分派（公开
   `session-backend` 仍答关键字）；`eikonal.api` 改为 manifest v2 单一来源，生成

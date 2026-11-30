@@ -137,6 +137,128 @@ DOCUMENT-SURFACE-CARET-PIXELS，而不是直接拿 LAYOUT-CARET 的 X：后者�
   "只重画 RECTS 覆盖的那几块（PANE 坐标）；NIL 跳过。见 REPAINT-PANE-RECTS。"
   (apply #'repaint-pane-rects pane #'document-surface-display rects))
 
+(defun document-surface-inline-object-rect (pane object)
+  "OBJECT 在 PANE 里的矩形（窗格坐标）；版面里没有它/完全在视口外给 NIL。
+
+行内对象（公式、图片）自己画内部光标/结构选区，所以对象编辑器移动焦点时只需要重画
+这一块。以前每个方向键都 `DOCUMENT-SURFACE-REFRESH` 整块窗格（475 个节点的书页实测
+70ms/键），数学模式里的光标因此一按一顿（用户 2026-11-30 报）。
+
+对象盒可能嵌在块里，按 `MAP-BOX-TREE` 的绝对坐标取；同一对象出现多次时取并集。
+"
+  (let* ((layout (document-surface-layout pane))
+         (session (document-surface-session pane))
+         (state (and session (base:session-view-state session))))
+    (when (and layout state object)
+      (let ((region nil))
+        (eikonal.typesetting:map-box-tree
+         layout
+         (lambda (box bx by line)
+           (declare (ignore line))
+           (when (and (typep box 'typeset-object-box)
+                      (eq (typeset-object-box-object box)
+                          object))
+             (let* ((x (+ bx (eikonal.typesetting:box-x box)))
+                    (y by)
+                    (width (eikonal.typesetting:box-width box))
+                    (height (+ (eikonal.typesetting:box-height box)
+                               (eikonal.typesetting:box-depth box)))
+                    (rect (eikonal.clim:make-bounding-rectangle
+                           x y (+ x width) (+ y height))))
+               (setf region (if region
+                                (eikonal.clim:region-union region rect)
+                                rect))))))
+        (when region
+          (multiple-value-bind (x1 y1 x2 y2)
+              (eikonal.clim:bounding-rectangle* region)
+            (let* ((pane-x (document-surface-content-origin-x pane))
+                   (draw-y (document-surface-content-origin-y
+                            (base:view-state-scroll state)))
+                   (left (+ pane-x x1))
+                   (top (+ draw-y y1))
+                   (right (+ pane-x x2))
+                   (bottom (+ draw-y y2)))
+              ;; 只为**看得见的那一截**排重画：公式可能有半截在视口外，整块交给
+              ;; 裁剪区也只是白擦；完全看不见就没有像素要改。
+              (multiple-value-bind (pane-left pane-top pane-right pane-bottom)
+                  (eikonal.clim:bounding-rectangle* pane)
+                (let ((left (max left pane-left))
+                      (top (max top pane-top))
+                      (right (min right pane-right))
+                      (bottom (min bottom pane-bottom)))
+                  (when (and (< left right) (< top bottom))
+                    (eikonal.clim:make-bounding-rectangle
+                     left top right bottom)))))))))))
+
+(defun document-surface-repaint-inline-object (pane object)
+  "只重画 Pane 上 OBJECT 那一块；看不见时什么都不做。
+
+对象编辑器只改自己的焦点/结构选区，不改文档也不改版面；整块重画是白花 70ms。
+
+**连光标矩形一起重画**：进入公式前 surface 画的是普通方块光标，焦点交给对象后那块
+方块不再画；它比对象盒可能高出一截（行 ascent/descent 大于公式自身高度），只擦对象盒
+会在上下留下两小条旧光标。
+"
+  (let ((rect (document-surface-inline-object-rect pane object)))
+    (when rect
+      (document-surface-repaint-rect
+       pane rect (document-surface-caret-rect pane)))))
+
+(defun %document-surface-selection-change-rects (pane start end)
+  "START..END 之间（两个光标位置之间）的选区矩形，换成窗格坐标。
+
+光标移动时选区变化**只发生在旧光标与新光标之间**：MARK 在另一端没动。横向一格时
+这一段就是中间那几个字；纵向一行时是旧行行尾到新行行首那一块。只重画这些矩形，
+不必重放整块 surface（用户 2026-11-30 报「复制选区的时候尤其卡顿」）。
+"
+  (let* ((session (document-surface-session pane))
+         (state (and session (base:session-view-state session)))
+         (layout (and state (document-surface-layout pane)))
+         (range (and start end (%document-surface-ordered-range start end))))
+    (when (and layout range (not (doc:range-empty-p range)))
+      (let ((draw-y (document-surface-content-origin-y
+                     (base:view-state-scroll state))))
+        (loop for (x y width height)
+                in (eikonal.typesetting:layout-selection-rects layout range)
+              when (and (plusp width) (plusp height))
+                collect (eikonal.clim:make-bounding-rectangle
+                         (document-surface-layout-x->pane-x x pane)
+                         (+ y draw-y)
+                         (document-surface-layout-x->pane-x (+ x width) pane)
+                         (+ y draw-y height)))))))
+
+(defun document-surface-repaint-caret-move (pane old-position old-rect old-scroll)
+  "光标从 OLD-POSITION（屏幕上 OLD-RECT）移动之后重画。
+
+滚动没变时只重画旧/新光标矩形；有选区锚点时**再加上旧、新光标之间的选区矩形** ——
+选区变的是这一段，整块重画是 70ms/键，按住 Shift+方向键就明显卡（用户 2026-11-30）。
+滚动、跳帧、版面缺失等情况仍退回 `DOCUMENT-SURFACE-REFRESH`，保证残影清干净。
+"
+  (let* ((session (document-surface-session pane))
+         (state (and session (base:session-view-state session)))
+         (new-scroll (and state (base:view-state-scroll state)))
+         (new-position (document-surface-caret pane))
+         (new-rect (and old-rect (document-surface-caret-rect pane))))
+    (if (or (null old-rect)
+            (null new-rect)
+            (document-surface-caret-repaint-deferred-p pane)
+            (not (eql old-scroll new-scroll)))
+        (document-surface-refresh pane)
+        (handler-case
+            (let ((rects (list old-rect new-rect)))
+              (when (and (document-surface-mark pane)
+                         old-position new-position
+                         (not (equalp old-position new-position)))
+                (setf rects
+                      (append rects
+                              (%document-surface-selection-change-rects
+                               pane old-position new-position))))
+              (apply #'document-surface-repaint-rect pane rects))
+          (error ()
+            ;; 选区矩形算不出来就退回整块重画；不能只画两个光标块，否则旧选区
+            ;; 会留在屏幕上。
+            (document-surface-refresh pane))))))
+
 (defun document-surface-goal-x (pane caret)
   "CARET 处有效的目标列（像素），没有就是 NIL。
 
@@ -181,15 +303,8 @@ DOCUMENT-SURFACE-CARET-PIXELS，而不是直接拿 LAYOUT-CARET 的 X：后者�
                       (setf (document-surface-caret-repaint-deferred-p pane) t)
                       (progn
                         (document-surface-ensure-caret-visible pane)
-                        (if (and old-rect
-                                 (not (document-surface-caret-repaint-deferred-p pane))
-                                 (null (document-surface-mark pane))
-                                 (= old-scroll
-                                    (base:view-state-scroll
-                                     (base:session-view-state session))))
-                            (document-surface-repaint-rect
-                             pane old-rect (document-surface-caret-rect pane))
-                            (document-surface-refresh pane)))))))
+                        (document-surface-repaint-caret-move
+                         pane caret old-rect old-scroll))))))
             (document-surface-caret-moved pane direction))
           (return-from document-surface-move-caret
             (values (doc:document-position-index
@@ -260,19 +375,9 @@ DOCUMENT-SURFACE-CARET-PIXELS，而不是直接拿 LAYOUT-CARET 的 X：后者�
                   (and goal-p
                        (cons (document-surface-caret pane) goal-x)))
             (document-surface-ensure-caret-visible pane)
-            ;; 滚动没变时只重画新旧两块光标（整块重画一次 5~16ms，按键就卡）；
-            ;; 滚动变了（翻页跟着走）才整块重画。
-            ;;
-            ;; **有选区锚点时也整块重画**：那时光标一动，变的是 MARK..光标之间**整段**选区，
-            ;; 只重画两块光标矩形的话旧选区留在屏幕上（选区是从光标位置推出来的，见
-            ;; DOCUMENT-SURFACE-SET-CARET）。
-            (if (and old-rect
-                     (not (document-surface-caret-repaint-deferred-p pane))
-                     (null (document-surface-mark pane))
-                     (= old-scroll (base:view-state-scroll session-state)))
-                (document-surface-repaint-rect
-                 pane old-rect (document-surface-caret-rect pane))
-                ;; 上一次移动跳了帧 / 滚动或选区变了：整块重画，残影一并清掉。
-                (document-surface-refresh pane))
+            ;; 滚动没变时只重画新旧两块光标；有选区时再加上旧、新光标之间的选区
+            ;; 矩形（见 DOCUMENT-SURFACE-REPAINT-CARET-MOVE），不再整块重放。
+            (document-surface-repaint-caret-move
+             pane caret old-rect old-scroll)
             (document-surface-caret-moved pane direction))
           (values new-index new-offset)))))))

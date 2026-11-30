@@ -328,17 +328,21 @@ X 与盒的 `BOX-X` 比，不按盒宽从 0 累加：右对齐的行（聊天用
             (<= index end-index))
        (values (box-x box) (+ (box-x box) (box-width box)))))))
 
-(defun layout-selection-rects (layout range)
+(defun layout-selection-rects (layout range &key y-min y-max)
   "选区的矩形列表 (x y width height)；跨行按行拆，行内按盒/字符边界截。
 
 带块版面（树文档/eikon 页）走 `%PATH-SELECTION-RECTS`：扁平下标只指到顶层块，
 块里的选区画不出来（UD1 4.1 前置）。扁平版面仍走原来的按行算法。
+
+Y-MIN/Y-MAX 非空时只收纵向与这一段相交的矩形（版面坐标）。局部重画/大选区时
+按可见带过滤，避免每键都全量构造——用户 2026-11-30 报选区操作尤其卡。
 "
   (when (layout-has-block-boxes-p layout)
     (return-from layout-selection-rects
       (%path-selection-rects layout
                              (doc:document-range-start range)
-                             (doc:document-range-end range))))
+                             (doc:document-range-end range)
+                             :y-min y-min :y-max y-max)))
   (let* ((start (doc:document-range-start range))
          (end (doc:document-range-end range))
          (start-index (doc:document-position-index start))
@@ -350,7 +354,12 @@ X 与盒的 `BOX-X` 比，不按盒宽从 0 累加：右对齐的行（聊天用
           do (let* ((line-start (line-box-node-first line))
                     (line-end (line-box-node-last line)))
                (when (and (<= line-start end-index)
-                          (>= line-end start-index))
+                          (>= line-end start-index)
+                          (or (null y-min) (<= (line-box-y line) y-max))
+                          (or (null y-max)
+                              (>= (+ (line-box-y line)
+                                     (line-box-height line))
+                                  y-min)))
                  (dolist (box (line-box-boxes line))
                    (multiple-value-bind (x0 x1)
                        (%selection-x-range box start-index start-offset

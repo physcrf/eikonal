@@ -16,6 +16,29 @@
     ;; 固定度量 8px/字符：选 "el" 是 16px，不是整个 "hello" 的 40px。
     (is (= 16.0 (third (first rects))))))
 
+(test selection-rects-respect-y-band
+  "选区矩形可以按纵向带过滤：局部重画只要看得见的那几行。
+
+大选区每键都全量构造矩形会把方向键拖慢（用户 2026-11-30 报选区操作尤其卡）；
+过滤后行数以外的一律不出现，带内的矩形与全量结果相同。
+"
+  (let* ((document (eikonal.document:make-text-document (format nil "alpha~%beta~%gamma")))
+         (layout (typeset-document document (make-fixed-metrics) :width 200))
+         (range (eikonal.document:make-document-range
+                 (eikonal.document:make-document-position 0 0)
+                 (eikonal.document:make-document-position
+                  (eikonal.document:document-node-count document) 0)))
+         (all (layout-selection-rects layout range))
+         (line (aref (layout-lines layout) 1))
+         (y (line-box-y line))
+         (height (box-height line))
+         (band (layout-selection-rects layout range
+                                       :y-min y :y-max (+ y height))))
+    (is (= 3 (length all)))
+    (is (= 1 (length band)))
+    (is (= y (second (first band))))
+    (is (= height (fourth (first band))))))
+
 (test object-box-carries-node-index
   (let* ((document (eikonal.document:make-simple-document
                     :nodes (list (eikonal.document:make-text-run "a")

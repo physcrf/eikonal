@@ -99,7 +99,9 @@ document delete removes the whole item (user 2026-11-24)."
     (when (and object node
                (document-surface-object-editable-p pane node)
                (inline-object-enter object direction))
-      (document-surface-refresh pane)
+      ;; 对象编辑器只改自己内部的焦点/结构光标，文档与版面都没变：只重画对象那一块。
+      ;; 整块 REFRESH 在 475 节点的书页上要 70ms，进公式的第一下就卡（用户 2026-11-30）。
+      (document-surface-repaint-inline-object pane object)
       t)))
 
 (defun document-surface-try-inline-object-move (pane direction)
@@ -109,10 +111,15 @@ document delete removes the whole item (user 2026-11-24)."
 调用方继续执行普通的文本光标移动。"
   (multiple-value-bind (object node) (document-surface-inline-object-at-caret pane)
     (when (and object node
-               (document-surface-object-editable-p pane node)
-               (inline-object-move object direction))
-      (document-surface-refresh pane)
-      t)))
+               (document-surface-object-editable-p pane node))
+      (let ((owned (inline-object-caret-p object pane))
+            (moved (inline-object-move object direction)))
+        ;; 在对象边界上按方向键时对象会先 deactivate 再返回 NIL：内部结构光标那几笔
+        ;; 也得擦掉，否则它留在屏幕上，看起来像「光标没动」。所以 OWNED 为真时即使
+        ;; 没吃键也要重画对象那一块；调用方随后会画普通文档光标。
+        (when (or moved owned)
+          (document-surface-repaint-inline-object pane object))
+        moved))))
 
 (defun document-surface-try-inline-object-extend-selection (pane direction)
   "让 PANE 光标处的行内对象吃掉 Shift+方向键；吃掉时返回 T。
@@ -123,7 +130,8 @@ document delete removes the whole item (user 2026-11-24)."
     (when (and object node
                (document-surface-object-editable-p pane node)
                (inline-object-extend-selection object direction))
-      (document-surface-refresh pane)
+      ;; 结构选区只在对象内部变化：只重画对象，不要整块 surface（同上）。
+      (document-surface-repaint-inline-object pane object)
       t)))
 
 (defun document-surface-open-link-at-point (&optional (pane (document-surface-current-pane)))

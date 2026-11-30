@@ -157,8 +157,11 @@ ABS 坐标与 `PAINT-TYPESET-LAYOUT` 的规则一致：行盒把 Y 加上，块/
         thereis (some (lambda (box) (typep box 'block-box))
                       (line-box-boxes line))))
 
-(defun %path-selection-rects (layout start end)
-  "按路径/偏移算选区矩形（块里按文字盒拆）。START/END 是 document 位置。"
+(defun %path-selection-rects (layout start end &key y-min y-max)
+  "按路径/偏移算选区矩形（块里按文字盒拆）。START/END 是 document 位置。
+
+Y-MIN/Y-MAX 非空时只收纵向与这一段相交的盒（版面坐标）：大选区每键都全量构造
+矩形会卡，局部重画只需要看得见的那几行（2026-11-30）。"
   (let ((start-path (doc:document-position-path start))
         (start-offset (doc:document-position-offset start))
         (end-path (doc:document-position-path end))
@@ -173,6 +176,8 @@ ABS 坐标与 `PAINT-TYPESET-LAYOUT` 的规则一致：行盒把 Y 加上，块/
        ;; 可选的文字位置。跳过 —— 以前不判空，选到带编号的公式就报
        ;; 「document-position 的路径不能为空」（用户 2026-11-26 报）。
        (when (and (text-box-p box) line
+                  (or (null y-min) (<= by y-max))
+                  (or (null y-max) (>= (+ by (line-box-height line)) y-min))
                   (let ((path (text-box-path box)))
                     (and path (plusp (length path)))))
          (let* ((path (text-box-path box))

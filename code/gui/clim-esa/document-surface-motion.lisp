@@ -162,6 +162,8 @@ KIND 选 :PROSE / :CODE / :PATH / :CELL（WB1 Stage 3）。
 有按键在排队时只改模型、不重画：中间帧没人看，攒到队列空再画一次。
 "
   (let ((pending (document-surface-input-pending-p pane))
+        (old-position (and (document-surface-session pane)
+                           (document-surface-caret pane)))
         (old-rect (document-surface-caret-rect pane))
         (old-scroll (and (document-surface-session pane)
                          (base:view-state-scroll
@@ -174,19 +176,10 @@ KIND 选 :PROSE / :CODE / :PATH / :CELL（WB1 Stage 3）。
         (setf (document-surface-caret-repaint-deferred-p pane) t)
         (progn
           (document-surface-ensure-caret-visible pane)
-          (let ((new-scroll (and (document-surface-session pane)
-                                 (base:view-state-scroll
-                                  (base:session-view-state
-                                   (document-surface-session pane))))))
-            (if (and old-rect
-                     (not (document-surface-caret-repaint-deferred-p pane))
-                     (null (document-surface-mark pane))
-                     (eql old-scroll new-scroll))
-                ;; C-a/C-e/C-左/C-右：只重画旧/新光标那两小块，不重放整块 surface。
-                (document-surface-repaint-rect
-                 pane old-rect (document-surface-caret-rect pane))
-                ;; 跳帧过（或滚动/选区变了）：整块重画，顺带清掉欠下的残影。
-                (document-surface-refresh pane))))))
+          ;; C-a/C-e/C-左/C-右：只重画旧/新光标与它们之间的选区变化，
+          ;; 不重放整块 surface（见 DOCUMENT-SURFACE-REPAINT-CARET-MOVE）。
+          (document-surface-repaint-caret-move
+           pane old-position old-rect old-scroll))))
   position)
 
 (defun document-surface-motion-context (pane)

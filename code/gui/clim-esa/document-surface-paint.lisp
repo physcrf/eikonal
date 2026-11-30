@@ -39,8 +39,11 @@ keeps the text before/after (and between) them."
                           (doc:document-position-offset text-end))))
           (doc:make-document-range text-start text-end))))))
 
-(defun document-surface-draw-selection (pane layout draw-y)
-  "在 (X, Y) 之前把选区的底色画在文字下面。"
+(defun document-surface-draw-selection (pane layout draw-y &key y-min y-max)
+  "在 (X, Y) 之前把选区的底色画在文字下面。
+
+Y-MIN/Y-MAX 是版面坐标的纵向范围：给了就只算这个带里的选区矩形。大选区每次重画
+都把几千个矩形重新构造一遍会拖慢按键（用户 2026-11-30 报选区操作尤其卡）。"
   (let* ((session (document-surface-session pane))
          (range (and session
                      (base:view-state-selection
@@ -54,7 +57,7 @@ keeps the text before/after (and between) them."
         (when text-range
           (let ((ink (document-surface-selection-ink)))
             (dolist (rect (eikonal.typesetting:layout-selection-rects
-                           layout text-range))
+                           layout text-range :y-min y-min :y-max y-max))
               (destructuring-bind (x y width height) rect
                 (eikonal.clim:draw-rectangle* pane
                                               (document-surface-layout-x->pane-x x pane)
@@ -386,7 +389,6 @@ keeps the text before/after (and between) them."
             (when painter
               (with-noted-errors ()
                (funcall painter pane layout draw-y scroll pane-height))))
-          (document-surface-draw-selection pane layout draw-y)
           (let ((animated '())
                 ;; **局域重绘只画坏掉的那几行**：REPAINT-PANE-RECTS 已经把介质裁到那几块，
                 ;; 但裁剪只丢像素、不省 CPU —— 不在这里再收一道，一次方向键就会把整个可见
@@ -405,6 +407,9 @@ keeps the text before/after (and between) them."
                     clip-y1 (min clip-y1
                                  (document-surface-pane-y->content-y
                                   (cdr band) scroll))))
+            ;; 选区画在正文下面；只取可见带里的矩形（见 DRAW-SELECTION）。
+            (document-surface-draw-selection
+             pane layout draw-y :y-min clip-y0 :y-max clip-y1)
             ;; 有背景绘制器的 surface（聊天转录）自己画代码卡/表格框，
             ;; 通用块框要关掉，否则同一块被画两层。
             (let ((eikonal.typesetting:*paint-block-frames*
