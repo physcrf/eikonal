@@ -1,6 +1,33 @@
 ;;; eval socket 的监听/连接生命周期（GB1：从 EVAL-SOCKET.LISP 拆出）。
 (cl:in-package #:eikonal.editor.base)
 
+(defun send-eval-socket-response (stream response)
+  "Write RESPONSE to STREAM; answer T, or NIL when the peer already went away.
+
+A client can time out or be killed while a request is still being evaluated, so
+its end of the socket is already closed when the answer is written; the write
+then signals BROKEN-PIPE.  That is normal traffic on a development channel and
+must stay local: an unhandled condition on this thread reaches RUN.LISP's
+debugger hook, which quits the whole editor (2026-11-30 crash)."
+  (handler-case
+      (progn
+        ;; The wire is Lisp data: print readably and let the client use a
+        ;; real reader (it handles SBCL's #A base-string form).
+        (let ((*print-circle* t) (*print-readably* t)
+              (*print-escape* t) (*print-pretty* nil))
+          (write response :stream stream)
+          (terpri stream))
+        (force-output stream)
+        t)
+    ((or sb-int:broken-pipe sb-bsd-sockets:socket-error) () nil)
+    (error (condition)
+      ;; Even an unexpected write failure is the connection's problem, not the
+      ;; image's; report it and let the connection die.
+      (ignore-errors
+        (format *error-output* "~&eikonal eval socket: response write failed: ~a~%"
+                condition))
+      nil)))
+
 (defun serve-eval-socket-connection (connection)
   "Read one request, write one response, close."
   (let ((stream (sb-bsd-sockets:socket-make-stream
@@ -22,13 +49,8 @@
                            (list :status :failed :error "unauthorized"))
                           (t (handle-eval-socket-request request))))
                   (response (list* :version 1 body)))
-             ;; The wire is Lisp data: print readably and let the client use a
-             ;; real reader (it handles SBCL's #A base-string form).
-             (let ((*print-circle* t) (*print-readably* t)
-                   (*print-escape* t) (*print-pretty* nil))
-               (write response :stream stream)
-               (terpri stream))
-             (force-output stream)))
+             ;; The peer may be gone already; the answer is simply dropped.
+             (send-eval-socket-response stream response)))
       (handler-case (close stream) (error () nil)))))
 
 (defun accept-eval-socket-connections (server)
@@ -44,7 +66,15 @@ another connection is still waiting on a child eval."
       (bt:make-thread
        (lambda ()
          (unwind-protect
-              (serve-eval-socket-connection connection)
+              ;; Last-resort boundary: a condition escaping an eval-socket client
+              ;; thread invokes the debugger, and RUN.LISP's hook answers that by
+              ;; quitting the image.  A bad client must never cost the editor.
+              (handler-case (serve-eval-socket-connection connection)
+                (error (condition)
+                  (ignore-errors
+                    (format *error-output*
+                            "~&eikonal eval socket: client thread error: ~a~%"
+                            condition))))
            (handler-case (sb-bsd-sockets:socket-close connection)
              (error () nil))))
        :name "eikonal eval socket client"))))
@@ -81,9 +111,17 @@ another connection is still waiting on a child eval."
 (defun stop-eval-socket ()
   "Close the listening socket and remove its file; NIL when not running."
   (when *eval-socket*
+    ;; Linux 上只 CLOSE 不会唤醒别的线程里已经阻塞的 ACCEPT（fd 仍被那次
+    ;; 系统调用引用），监听线程会一直等下去。先 SHUTDOWN：accept 立刻以
+    ;; EINVAL 返回，循环退出，JOIN 才不用干等超时。
+    (handler-case (sb-bsd-sockets:socket-shutdown *eval-socket* :direction :io)
+      (error () nil))
     (handler-case (sb-bsd-sockets:socket-close *eval-socket*) (error () nil))
     (when *eval-socket-thread*
-      (handler-case (bt:with-timeout (5) (bt:join-thread *eval-socket-thread*)) (error () nil)))
+      ;; BT:WITH-TIMEOUT 抛的是 SB-EXT:TIMEOUT，不是 ERROR，要单独接。
+      (handler-case (bt:with-timeout (5) (bt:join-thread *eval-socket-thread*))
+        (error () nil)
+        (sb-ext:timeout () nil)))
     (when *eval-socket-path*
       (handler-case (delete-file *eval-socket-path*) (error () nil)))
     (when *eval-socket-token*
