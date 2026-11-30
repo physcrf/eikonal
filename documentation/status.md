@@ -347,7 +347,9 @@ harness / 同级包，而不是先怀疑编辑器。
   `goal-status` / `goal-pause` / `goal-resume` / `goal-clear` / `plan-mode` /
   `todos` 与 `C-c a` 前缀键。输入框只发模型消息，没有 `/goal` 这类斜杠命令。
   `check-chat-goal` 28 项覆盖 M-x 名字、键位、顶栏标签与缺省拒绝。
-- 收尾追加已增量；滚动仍是整块重画（约 60–80ms/次，CR1.1 已接受，后续见 [tasks/RD1-rendering-repaint.md](tasks/RD1-rendering-repaint.md) RD1.2）；实时尾巴只重排变化的消息。
+- 收尾追加已增量；滚动走 scene 全帧重画（120 行页整帧 p95 12ms，RD1 已收口，
+  见 [archive/2026-11-RD1-rendering-repaint.md](archive/2026-11-RD1-rendering-repaint.md)）；
+  实时尾巴只重排变化的消息。
 - 刷新会保留光标/选区/滚动；篇末 `(count,0)` 映射到最后一条消息；落盘失败会显示到
   迷你缓冲（`*chat-store-error-hook*`），不再只进 `*WARNING*`。
 - 流式正文（思考/回答）以带 `:LIVE` 的节点就地增长：那口钟每 50ms 核对一次实时槽，
@@ -423,11 +425,11 @@ harness / 同级包，而不是先怀疑编辑器。
 ## 4. 下一步
 
 - **路线图**：Q2/Q3、数学、平台路线已清空；**RD1 渲染/重画**已于 2026-11-30
-  移入任务窗口（in-progress）：先统一刷新入口/脏区队列（RD1.0），再做 retained
-  scene 原型（RD1.1），然后滚动 blit、公式键入增量重排、输入调度与收口。见
-  [tasks/RD1-rendering-repaint.md](tasks/RD1-rendering-repaint.md)。同日新立
-  **IMG1 图片/绘图后续**（design，未开工）：统一 `image-object`/provider，先做
-  SVG/PDF include，再加 DSL 代码绘图与 LaTeX figure 导出。见
+  完成并归档：刷新请求合并、retained scene 成为唯一绘制路径、expose/滚动/公式
+  键入回归齐，整帧 p95 12ms。见
+  [archive/2026-11-RD1-rendering-repaint.md](archive/2026-11-RD1-rendering-repaint.md)。
+  同日新立 **IMG1 图片/绘图后续**（design，未开工）：统一 `image-object`/provider，
+  先做 SVG/PDF include，再加 DSL 代码绘图与 LaTeX figure 导出。见
   [image-roadmap.md](image-roadmap.md)。B4、P2 已移除，G3 取消，L5 真实
   窗口验收不列入路线图。
 - **非路线图缺口**：以本文 §3 为准；目前列出的有权限/审批收口、少量主题 face、

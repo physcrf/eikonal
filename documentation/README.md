@@ -46,7 +46,7 @@
 | [2026-11-roadmap.md](archive/2026-11-roadmap.md) | document-first 编辑面骨架、不变量、数据真相与 mode 能力模型 | archived（2026-11-27） |
 | [2026-11-engineering-roadmap.md](archive/2026-11-engineering-roadmap.md) | 工程健康度 Q2（验证可信 / 失败可见 / 面积机制）；判据、依赖与并发预算 | archived（2026-11-27） |
 | [2026-11-editing-roadmap.md](archive/2026-11-editing-roadmap.md) | 编辑面 Q3（Genera 线：`accept` / 块 presentation / displayer / 文档槽 / agent handle） | archived（2026-11-27） |
-| [tasks/RD1-rendering-repaint.md](tasks/RD1-rendering-repaint.md) | 渲染/重画（RD1）：刷新入口/脏区队列、retained scene、滚动 blit、公式键入增量重排、输入调度 | in-progress（任务窗口） |
+| [archive/2026-11-RD1-rendering-repaint.md](archive/2026-11-RD1-rendering-repaint.md) | 渲染/重画（RD1）：刷新入口/脏区队列、retained scene、滚动/公式刷新、输入调度 | completed（2026-11-30 归档） |
 | [image-roadmap.md](image-roadmap.md) | 图片/绘图（IMG1）：统一 `image-object`/provider、SVG/PDF include、DSL 代码绘图、LaTeX figure 导出 | design（未开工） |
 | [lisp-native-debug-roadmap.md](lisp-native-debug-roadmap.md) | 调试/打磨（LD1）：`debug-report`、scenario DSL、自省工具、strict 模式、live restart、打磨度量 | design（未开工） |
 | [status.md](status.md) | 能力矩阵、已知缺口、验证结果、工作台视角 | current |
@@ -88,9 +88,7 @@
 
 ### 当前任务
 
-| 窗口 | 目标 | 状态 |
-| :--- | :--- | :--- |
-| [RD1 渲染/重画](tasks/RD1-rendering-repaint.md) | 统一刷新入口与脏区队列（RD1.0）→ retained scene 原型 → 滚动 blit / 公式增量重排 / 输入调度 → 单一刷新 API | in-progress |
+`tasks/` 队列当前为空（2026-11-30，RD1 已完成并归档）。
 
 ### 最近任务（均已归档）
 
@@ -99,7 +97,7 @@
 
 | 归档日 | 窗口 | 一句话 |
 | :--- | :--- | :--- |
-| 2026-11-30 | LR2–LR18、BF1、CR1、GF1、GT1 | 核心/后端/API/布局/存储/绘制/lisp-mode 收口；代码审计四 bug、光标局部重画、数学字形回退；GT1 拆门禁，验证下沉到 `make test` |
+| 2026-11-30 | LR2–LR18、BF1、CR1、GF1、GT1、RD1 | 核心/后端/API/布局/存储/绘制/lisp-mode 收口；代码审计四 bug、光标局部重画、数学字形回退；GT1 拆门禁，验证下沉到 `make test` |
 | 2026-11-28 | AQ1、EX2、EX3、EX4 | 审批选择框；pane SVG 导出/对齐；LaTeX 导出可编译 |
 | 2026-11-27 | XR1（含审查修复）、HX1、CD1、EX1 | 引用/编号、hyperlink 并入 core、CLIM 设备能力、导出层 |
 | 2026-11-26 | CB1、BK1、EL1、LR1、MC2 | citation 对象、eikon style、`.eikon` 大文档、Lisp 还债队列、数学格 |
@@ -111,7 +109,8 @@
 | 2026-11-14 | EP1、RP1、LM1、GS1、ST1、LV1 | eval 协议/闭环、Lisp 模式、门禁与启动速度、live 会话 |
 | 更早 | UD1、WB1、DS1、CL1、W1–W4、LP1 等 | 打包在 batch2/docs 包内 |
 
-- 当前唯一 in-progress 任务是 [RD1 渲染/重画](tasks/RD1-rendering-repaint.md)。
+- 当前没有 in-progress 任务；[RD1 渲染/重画](archive/2026-11-RD1-rendering-repaint.md)
+  已完成并归档（scene 唯一绘制路径、整帧 p95 12ms）。
 - 2026-11-30 的 GT1 结果（拆门禁、4 条检查、`make test` 数字）见
   [archive/2026-11-GT1-gate-teardown.md](archive/2026-11-GT1-gate-teardown.md)。
 - 2026-11-28 批的审计数（AQ1 13/13、EX2/EX3 31/31、EX4 24/24）在 archive 对应小节。

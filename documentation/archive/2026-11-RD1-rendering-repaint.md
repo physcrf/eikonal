@@ -1,11 +1,11 @@
 # RD1 · 渲染/重画任务窗口
 
-> 状态：in-progress（2026-11-30 立项；2026-11-30 由路线图移入任务窗口，开工）。
+> 状态：completed（2026-11-30；由路线图移入任务窗口并完成 RD1.0–RD1.5，归档）。
 > 来源：CR1 完成后的两项接受项——CR1.1 滚动仍整块重画（60–80ms）、CR1.6
 > 公式键入/删除仍是布局失效 + 整块刷新（150 行页 37ms；475 节点/359 行页实测
 > 约 77ms）。用户 2026-11-30 决定先接受现状；随后要求把 RD1 移进 `tasks/` 并完成。
 > 定位：**表示层执行窗口**；能力事实与门禁仍以
-> [../status.md](../status.md) 为准，任务窗口规则见 [README.md](README.md)。
+> [../status.md](../status.md) 为准，任务窗口规则见 [../tasks/README.md](../tasks/README.md)。
 > 拥有文件（只改这些）：`code/gui/clim-esa/document-surface-{paint,repaint,scroll,
 > motion,object-input,command-table}.lisp`、`document-editor-commands.lisp` 的
 > `%DOCUMENT-EDITOR-AFTER-EDIT`、`code/gui/clim-esa/base/{presentation,packages}.lisp`、
@@ -33,7 +33,7 @@
   25ms ≈ 77ms，无收益；实验已回退。
 - CR1.2/1.3/1.4/1.5/1.7 已完成（回归探针、路径索引、选区剪枝、刷新分解、
   拖选差量重画），细节见
-  [../archive/2026-11-CR1-caret-repaint-followup.md](../archive/2026-11-CR1-caret-repaint-followup.md)。
+  [2026-11-CR1-caret-repaint-followup.md](2026-11-CR1-caret-repaint-followup.md)。
 
 ## 1.1 框架级问题审查（2026-11-30）
 
@@ -190,7 +190,7 @@ blit/增量布局没有意义。
 ## 6. 证据与入口
 
 - CR1 任务与实测：
-  [../archive/2026-11-CR1-caret-repaint-followup.md](../archive/2026-11-CR1-caret-repaint-followup.md) §0/§5/§6
+  [2026-11-CR1-caret-repaint-followup.md](2026-11-CR1-caret-repaint-followup.md) §0/§5/§6
 - 回归：`dev/audits/check-caret-repaint.lisp`（6 项，手动）、
   `dev/audits/check-block-motion.lisp`（10 项，手动）
 - 相关实现：
