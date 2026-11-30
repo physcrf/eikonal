@@ -1,6 +1,6 @@
 # CR1 · 光标/选区重画的后续维修计划
 
-> 状态：in-progress（2026-11-30 开窗；CR1.2 / CR1.3 / CR1.7 已完成，CR1.1/1.4–1.6 未开工）。
+> 状态：in-progress（2026-11-30 开窗；CR1.2 / CR1.3 / CR1.5 / CR1.7 已完成，CR1.1/1.4/1.6 未开工）。
 > 来源：用户 2026-11-30 报「编辑面板光标移动卡顿，复制选区的时候尤其卡顿，
 > 数学模式里面移动也卡顿」。第一轮根因与修复已完成并提交；本文件记**剩余维修
 > 项、判据和测量口径**，避免下一轮从零复现。
@@ -205,3 +205,32 @@ presentation 记录，接受」并说明为什么。
 - 新增纯函数 `%DOCUMENT-RANGE-DIFFERENCE`；`check-caret-repaint` 增加 3 条
   区间差断言（中间挖空、不相交、被完全覆盖），共 6/6。
 - 活窗口拖选连续 8 步：2–6ms/步；之前 mark 提升那一步约 25ms，已消失。
+
+
+### CR1.5 已完成（2026-11-30）：整块刷新 60–80ms 的分解，接受剩余成本
+
+活窗口同一书页（475 节点/359 行）实测：
+
+| 层 | 时间 |
+| :--- | ---: |
+| `DOCUMENT-SURFACE-DISPLAY` 直接调用 | 21ms |
+| `PAINT-TYPESET-LAYOUT`（可见行） | 9ms |
+| `REDISPLAY-FRAME-PANE`（记录 + 回放 + 上传） | 60ms |
+| 单独 `REDISPLAY-FRAME-OVERLAYS` | 0ms |
+| 版面重排 | 0–1ms（命中缓存） |
+
+`SB-SPROF` 对 3 次整块刷新采样（226 samples，~75ms/次）的 flat 顶部不是
+eikonal 的排版，而是 CLIM 的光栅化/回放：
+
+- `FILL-IMAGE` 12.4% total、`FILL-IMAGE-MASK` 11.9%、`OCTET-BLEND-FUNCTION*` 6.6%
+  —— 文字/背景落像素；
+- `STANDARD-BOUNDING-RECTANGLE` 7.5%、各种 `BOUNDING-RECTANGLE*`/区域判断
+  —— 记录与裁剪的对象分配；
+- `PRESENT-NODE-SEGMENT` 14.6% total / `PRESENTATION-KIND` 等 —— 重画时重新记
+  presentation（鼠标点击/链接需要，不能直接关）；
+- 其余是回放 output record、动态槽访问、字体度量缓存。
+
+结论：整块刷新剩下的 60–80ms **主要是 CLIM 记录/回放/光栅化**，不是排版或
+我们的盒遍历。CR1.1（滚动 blit）如果要动，应该在这一层做 medium copy/blit，
+而不是继续拆 `DOCUMENT-SURFACE-DISPLAY`；CR1.5 按出口判据「明确记录成本来源、
+接受」完成，不把 60ms 硬压到 40ms 以下去改 presentation 契约。

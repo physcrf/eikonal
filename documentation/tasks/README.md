@@ -7,7 +7,7 @@
 > DI1 / PB1 / GB1 / G6 / CB1 / BK1 / EL1 / LR1 / MC2 / XR1 / HX1 / CD1 / EX1 /
 > EX2 / EX3 / EX4 / AQ1；每份的当时目标、证据与现行替代见
 > [../archive/README.md](../archive/README.md)。当前有 **CR1（in-progress）**：
-> 光标/选区重画的后续维修计划（CR1.2/CR1.3/CR1.7 已完成）；**GF1 已完成（2026-11-30）**：数学字形回退把
+> 光标/选区重画的后续维修计划（CR1.2/CR1.3/CR1.5/CR1.7 已完成）；**GF1 已完成（2026-11-30）**：数学字形回退把
 > `\uparrow`/`\downarrow` 画成 `#` 的维修。
 > 2026-11-29/30 的 LR2–LR18 与 BF1 已完成，文件仍在本目录，尚未归档。
 > AM1 动作空间模式的跨仓文档在
@@ -234,7 +234,7 @@ render 11、citation reference 18、bibliography 8、export refs 11、PDF 5。�
 个人排序），缺口归 [../status.md](../status.md) §3。开新窗口时在本文件建
 `<任务号>-<短名>.md`，并回填下表；完成后移进归档。
 
-当前 `tasks/` 有 1 个 in-progress 窗口：CR1（CR1.2/CR1.3/CR1.7 已完成）。GF1 已完成。
+当前 `tasks/` 有 1 个 in-progress 窗口：CR1（CR1.2/CR1.3/CR1.5/CR1.7 已完成）。GF1 已完成。
 
 2026-11-28 本批归档（详见 [../archive/README.md](../archive/README.md)）：
 
