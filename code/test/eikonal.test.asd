@@ -1,20 +1,21 @@
-;;;; eikonal.test --- run the project gate from ASDF.
+;;;; eikonal.test --- 全项目的一键自检（GT1，2026-11-30）。
 ;;;;
-;;;; (asdf:test-system "eikonal.editor") and (asdf:test-system "eikonal.test")
-;;;; both run dev/check-all.sh --full.  The audits intentionally run in fresh
-;;;; SBCL processes (see dev/audits/*.lisp), so this is a thin wrapper, not a
-;;;; FiveAM suite re-implemented in the current image.
+;;;; (asdf:test-system "eikonal.test") 在**干净镜像**里按顺序跑：
+;;;;
+;;;;   1. eikonal.document/tests    --- document 协议纯层套件
+;;;;   2. eikonal.typesetting/tests --- typesetting 纯层套件
+;;;;   3. eikonal.checks            --- 4 条核心数据完整性检查（会加载 editor）
+;;;;
+;;;; 顺序重要：typesetting 的行内对象测试要在 `eikonal.typesetting.clim` 之前跑
+;;;; （CLIM 的同名 TYPESET-NODE 方法会覆盖测试里的 stub），所以纯层先跑、editor
+;;;; 后加载。`eikonal.editor` 自己的 test-op 只指向 eikonal.checks。
 (defsystem "eikonal.test"
   :license "BSD"
-  :description "Run the eikonal gate (dev/check-all.sh --full) from ASDF"
-  :depends-on ("eikonal.editor")
+  :description "Run the eikonal pure-layer suites and core checks (in-process)"
+  :depends-on ("eikonal.document/tests"
+               "eikonal.typesetting/tests")
+  :components ((:file "all"))
   :perform (test-op (operation component)
              (declare (ignore operation component))
-             (let* ((here (asdf:system-source-directory "eikonal.test"))
-                    (repo (uiop:pathname-parent-directory-pathname
-                           (uiop:pathname-parent-directory-pathname here)))
-                    (script (merge-pathnames "dev/check-all.sh" repo)))
-               (uiop:run-program (list "bash" (namestring script) "--full")
-                                 :directory (namestring repo)
-                                 :output t
-                                 :error-output t))))
+             (unless (uiop:symbol-call :eikonal.test :run-all)
+               (error "eikonal tests failed"))))

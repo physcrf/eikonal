@@ -210,20 +210,72 @@ keep the inverse-edit log instead, so no old vector is retained for undo.")
             (length (document-transaction-edits transaction))
             (document-transaction-committed-p transaction))))
 
+(declaim (special *document-transaction-stack*))
+
 (define-condition document-transaction-error (document-error)
   ((active-document :initarg :active-document :initform nil
-                    :reader document-transaction-error-active-document))
+                    :reader document-transaction-error-active-document)
+   ;; 注意：HANDLER-CASE 的 handler 在栈已经退到 handler 之后才跑，读动态的
+   ;; *DOCUMENT-TRANSACTION-STACK* 会看到 0；所以 signal 时把现场存进条件。
+   (transaction-depth :initarg :transaction-depth :initform 0
+                      :reader document-transaction-error-depth)
+   (transaction-stack :initarg :transaction-stack :initform '()
+                      :reader document-transaction-error-stack))
   (:report
    (lambda (condition stream)
-     (format stream "另有一个 document 事务正在运行（~a）；事务不能跨 document 嵌套。"
-             (type-of (document-transaction-error-active-document condition)))))
+     (format stream
+             "另有一个 document 事务正在运行（~a）；事务不能跨 document 嵌套（当前事务栈深 ~d~@[：~{~a~^ → ~}~]）。"
+             (type-of (document-transaction-error-active-document condition))
+             (document-transaction-error-depth condition)
+             (document-transaction-error-stack condition))))
   (:documentation
    "Signalled when a transaction is opened on one document while another
 document's transaction is active.  Two interleaved edit logs cannot be undone
 as one command."))
 
+(define-condition document-edit-outside-transaction (document-error)
+  ((operation :initarg :operation :initform nil
+              :reader document-edit-outside-transaction-operation)
+   (call-site :initarg :call-site :initform nil
+              :reader document-edit-outside-transaction-call-site))
+  (:report
+   (lambda (condition stream)
+     (let ((document (document-error-document condition)))
+       (format stream
+               "~a 在 document 事务之外调用（document ~a，revision ~a）；*strict-document-transactions* 要求先开事务。~@[~%调用点：~%~a~]"
+               (document-edit-outside-transaction-operation condition)
+               (and document (type-of document))
+               (and document (ignore-errors (document-revision document)))
+               (document-edit-outside-transaction-call-site condition)))))
+  (:documentation
+   "GT1.7（2026-11-30）：dev 模式的严格事务检查。默认关闭；打开后从
+`DOCUMENT-INSERT` / `-DELETE` / `-REPLACE` 入口在事务外调用会报这个条件，报告里带
+document 类型、revision 与调用点。生产路径仍允许隐式事务（见 WITH-DOCUMENT-EDIT）。"))
+
 (defvar *document-transaction* nil
   "The innermost open transaction, or NIL.")
+
+(defvar *document-transaction-stack* '()
+  "GT1.7：当前线程已开的事务，最内层在前。同一 document 的嵌套事务也入栈（它们
+并进外层事务），用于错误报告与 dev 模式检查。")
+
+(defvar *strict-document-transactions* nil
+  "GT1.7：T 时 DOCUMENT-INSERT / -DELETE / -REPLACE 必须在已开的事务里调用。
+默认 NIL，保留「implicit transaction」契约（单次 API 调用自己开事务）。")
+
+(defun document-transaction-depth ()
+  "当前线程的事务栈深度（没有事务时为 0）。"
+  (length *document-transaction-stack*))
+
+(defun %edit-call-site ()
+  "调用点的前几帧，只在严格事务检查失败时取（平时不付这个成本）。"
+  #+sbcl
+  (with-output-to-string (stream)
+    (ignore-errors
+      (sb-debug:print-backtrace :stream stream :count 10)))
+  #-sbcl
+  nil)
+
 
 (defvar *document-content-before* nil
   "Bound by CALL-WITH-DOCUMENT-TRANSACTION to the O(1) content snapshot taken at
@@ -239,6 +291,27 @@ transaction object, so committed transactions never retain old node vectors.")
     (when (or (null document)
               (eq (document-transaction-document *document-transaction*) document))
       *document-transaction*)))
+
+(defun check-document-edit-entry (document operation)
+  "GT1.7：严格事务模式下要求 DOCUMENT 已有打开的事务。"
+  (when (and *strict-document-transactions*
+             (not (current-document-transaction document)))
+    (error 'document-edit-outside-transaction
+           :document document
+           :operation operation
+           :call-site (%edit-call-site))))
+
+(defmethod document-insert :before (document position nodes)
+  (declare (ignore position nodes))
+  (check-document-edit-entry document 'document-insert))
+
+(defmethod document-delete :before (document range)
+  (declare (ignore range))
+  (check-document-edit-entry document 'document-delete))
+
+(defmethod document-replace :before (document range nodes)
+  (declare (ignore range nodes))
+  (check-document-edit-entry document 'document-replace))
 
 (defgeneric document-transaction-commit (document transaction)
   (:documentation
@@ -263,14 +336,20 @@ Inside another transaction on the same document this joins the outer one; inside
 another document's transaction it signals DOCUMENT-TRANSACTION-ERROR."
   (let ((current (current-document-transaction document)))
     (cond (current
-           (funcall function))
+           ;; 并联进外层事务，但栈里仍记一层，错误报告能看到嵌套深度。
+           (let ((*document-transaction-stack*
+                   (cons current *document-transaction-stack*)))
+             (funcall function)))
           ((and *document-transaction*
                 (not (eq (document-transaction-document *document-transaction*)
                          document)))
            (error 'document-transaction-error
                   :document document
                   :active-document (document-transaction-document
-                                    *document-transaction*)))
+                                    *document-transaction*)
+                  :transaction-depth (length *document-transaction-stack*)
+                  :transaction-stack (mapcar #'type-of
+                                             *document-transaction-stack*)))
           (t
            (let ((transaction (make-instance 'document-transaction
                                              :document document
@@ -279,7 +358,9 @@ another document's transaction it signals DOCUMENT-TRANSACTION-ERROR."
                  (*document-content-before*
                    (document-content-snapshot document))
                  (completed-p nil))
-             (let ((*document-transaction* transaction))
+             (let ((*document-transaction* transaction)
+                   (*document-transaction-stack*
+                     (cons transaction *document-transaction-stack*)))
                ;; UNWIND-PROTECT, not HANDLER-CASE: a non-local exit (THROW,
                ;; RETURN-FROM through the body) must roll back too, not leave the
                ;; document changed with no notification and no history.

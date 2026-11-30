@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """承重提交的判定规则（Q2-C3），供两处共用：
 
-  * tools/check-commit-trailers.py   历史窗口统计（门禁里只告警）
+  * tools/check-commit-trailers.py   历史窗口统计（手动）
   * tools/check-commit-msg.py        commit-msg 钩子（写提交时强制）
 
 两处必须用同一张路径表和同一组正则，否则「门禁说干净、钩子说脏」。
@@ -19,8 +19,7 @@ HEAVY_PREFIXES = (
     "code/base/",
     "code/chat/",
     "code/package/",
-    "dev/audits/",
-    "dev/check-all.sh",
+    "dev/checks/",
     "dev/review-invariants.md",
     "esclados/",
 )

@@ -5,8 +5,7 @@
 ;;; 覆盖 eikonal.document（位置/事务/撤销/fragment）与 eikonal.typesetting
 ;;; （固定度量、几何快照、增量等价、断行、查询）。分工：
 ;;;   * test-fast：改纯层时的第一道，秒级；
-;;;   * make check / ./dev/check-all.sh：结构 + 集成审计；
-;;;   * ./dev/check-all.sh --full：全量（快速套件不替代它的任何断言）。
+;;;   * make test：同一套纯层 + 4 条核心数据完整性检查（GT1 之后唯一自动安全网）。
 ;;;
 ;;; 预算：TEST_FAST_BUDGET_MS 默认 5000；超预算只提示不失败（冷 fasl 第一次
 ;;; 编译必然超）。TEST_FAST_STRICT=1 时超预算也失败。

@@ -50,42 +50,17 @@ __pycache__/
 /.w5-scratch/
 /.t8-scratch/
 /.dsh-scratch/
-.eikonal-gate.lock
-# 门禁每次运行的完整日志（追加，本地排查用，不入库）
-/dev/.gate.log
-
 # 视觉复现截图的输出（dev/repro-shot）
 /dev/.repro/
 
-# 变异自检的临时 worktree（dev/mutation-check.sh 创建，不入库）
-/.mutation-worktree/
-
-# 变异自检的逐次运行结果（mutation-report.md 才是入库的报告）
-/dev/audits/mutation-results.jsonl
-/dev/audits/_flaky/
 /dev/reports/
 
 # 恢复演练的临时工作区（dev/restore-drill.sh 创建，不入库）
 /.restore-drill/
 /_eikonal-fasl-cold/
 
-# 变异自检（--here 模式）的隔离编译缓存
-/.mutation-fasl/
-
 # A5 聊天回放的本地 fixtures（真实会话可能含隐私，不入库）
 /dev/fixtures/
-
-# 门禁的结构化结果（Cut 3a：dev/gate-report.sexp，每次运行原子重写，不入库）
-/dev/gate-report.sexp
-/dev/gate-report-full.sexp
-/dev/gate-report-full.sexp.tmp
-/dev/gate-report.nested.sexp
-# --quick 的独立报告（2026-11-20）：与 gate-report.sexp 同理，本地产物。
-/dev/gate-report-quick.sexp
-/dev/gate-report.sexp.tmp
-# 审计失败现场（DL1 D3：state.sexp / trace.sexp / buffer.txt / screenshot.png）。
-# 落盘有用，但不该进工作树（里面可能有用户 buffer 正文）；旧现场也不自动清。
-/dev/audits/_failure-*/
 
 # HX1 hyperlink 审计的临时页面目录
 /_hyperlink-audit/

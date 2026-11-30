@@ -44,10 +44,11 @@
   ((position :initarg :position :initform nil :reader document-boundary-error-position))
   (:report
    (lambda (condition stream)
-     (format stream "~s is not a node boundary~@[ of a ~a~]"
-             (document-boundary-error-position condition)
-             (and (document-error-document condition)
-                  (type-of (document-error-document condition))))))
+     (let ((document (document-error-document condition)))
+       (format stream "~s is not a node boundary~@[ of a ~a~]~@[ (revision ~a)~]"
+               (document-boundary-error-position condition)
+               (and document (type-of document))
+               (and document (ignore-errors (document-revision document)))))))
   (:documentation
    "Signalled when a position points inside a node that has no interior
 (a line break, an inline object) or is outside the document."))

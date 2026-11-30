@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
 # 安装仓库内的 git 钩子（目前只有 commit-msg）。
 #
-# 为什么要有钩子：承重提交的 Invariant/Verified 与删除类提交的 Removed 以前靠
-# check-all.sh 的 --strict 判「最近 20 个承重提交缺 ≤ 2」。历史窗口里有 11 条
-# 缺口，--strict 会让整条门禁红在结构段——历史没清掉，新改动先被挡死。钩子只看
-# 这一次提交，规则不变，但落在写提交的那一刻。
+# 为什么要有钩子：承重提交的 Invariant/Verified 与删除类提交的 Removed 只在
+# 这一次提交上判断，落在写提交的那一刻；GT1（2026-11-30）拆掉批处理门禁之后，
+# 这条约定仍然由钩子和 tools/check-commit-msg.py 守。
 #
 # 用法：make hooks   （或 ./dev/install-hooks.sh）
 # 卸载：rm .git/hooks/commit-msg

@@ -12,7 +12,7 @@
 ;;; 源码树仍注册整个工作区（eikonal.harness / eikonal.clim / esclados 都在上一级）。
 ;;;
 ;;; 用法（各脚本按自己的位置取相对路径）：
-;;;   dev/audits、dev/repl、dev/tools 下的脚本：
+;;;   dev/checks、dev/probes、dev/repl、dev/tools 下的脚本：
 ;;;     (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 ;;;   仓库根的 run.lisp：
 ;;;     (load (merge-pathnames "dev/bootstrap.lisp" *load-truename*))

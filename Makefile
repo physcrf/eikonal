@@ -1,23 +1,55 @@
-# Convenience entry points.  The real gate is dev/check-all.sh; this file only
-# gives humans and local hooks one command per scope.
+# 日常入口。GT1（2026-11-30）：批处理门禁（dev/check-all.sh）已拆，
+# 验证下沉到 in-process `make test` + 活镜像（dev/repl.sh）+ dev/repro/。
+# 这里只留一页能干活的命令，不再有锁、scope、周检与报告。
 #
-# 2026-11-23 收缩：
-#   make check        日常回归门（约 30–40s）：结构 + 构建 + quick-core.txt 的 3 条审计。
-#   make audit-weekly 周检/发版：--full 8 条核心审计。
-#   记账类（style/棘轮/trailer/doc-facts/链接/退役词）不再进门禁；需要时手动跑。
+#   make test          4 条核心数据完整性断言 + document/typesetting 纯层套件（<10s）
+#   make test-fast     只跑纯层，秒级；改 document/typesetting 时先跑它
+#   make style / docs  可选 linter：风格、文档链接与退役术语，只报告不阻断
+#
+# 手动工具（按需，不是回归测试）：dev/probes/。
 
 SHELL := /bin/bash
 
-.PHONY: check check-quick docs audit audit-weekly audit-only gate-status test test-fast test-full workspace packages typesetting-test style size swallowing collisions invariants hooks clean archive release-check release-facts warnings warnings-update package-boundary package-boundary-update
+.PHONY: test test-fast smoke style docs warnings warnings-update collisions internals hooks clean archive release-check release-facts typesetting-test
 
-# 包边界盘点（手动；秒级，不是门禁）：比较 exports / :use / local nicknames。
-package-boundary:
-	python3 tools/package-boundary.py
+# 日常：4 条核心不变量（document model / transaction / paths / api-surface）
+# + eikonal.document/tests + eikonal.typesetting/tests。无锁、可重复。
+test:
+	sbcl --non-interactive --disable-debugger --load dev/checks/run.lisp
 
-package-boundary-update:
-	python3 tools/package-boundary.py --write
+# 纯层快速套件（Q2-B2）：document 协议 + typesetting，in-image、无 CLIM、秒级。
+# 预算默认 5s（超了只提示）。
+test-fast:
+	@start=$$(date +%s%N); \
+	TEST_FAST_BUDGET_MS=$${TEST_FAST_BUDGET_MS:-5000} \
+		sbcl --non-interactive --load dev/test-fast.lisp; code=$$?; \
+	end=$$(date +%s%N); \
+	echo "test-fast 墙钟：$$(( (end - start) / 1000000 )) ms"; \
+	exit $$code
 
-# 编译器 warning 采集（手动；强制重编译编辑器，几分钟，不是门禁）。
+# 可选：offscreen frame 的开/编辑/撤销/存盘冒烟（需要 CLIM，秒级）。
+smoke:
+	SDL_VIDEODRIVER=offscreen sbcl --non-interactive --disable-debugger \
+		--load dev/smoke.lisp
+
+# 文档链接/退役术语（可选，手动；只报告不阻断日常）。
+docs:
+	python3 tools/check-doc-links.py
+	python3 tools/check-retired-terms.py
+
+# 代码风格（可选，手动）。
+style:
+	python3 tools/check-style.py --tracked
+
+# 宏/函数同名检查（0 对是正常；命中就是加载顺序覆盖事故）。
+collisions:
+	python3 tools/check-name-collisions.py
+
+# 下划线内部符号引用盘点（手动）。
+internals:
+	python3 tools/check-internal-references.py
+
+# 编译器 warning 采集（手动；强制重编译编辑器，几分钟）。
 # 输出与 dev/compiler-warnings.sexp 比较；需要时再跑 warnings-update。
 warnings:
 	SDL_VIDEODRIVER=offscreen sbcl --non-interactive --disable-debugger \
@@ -27,90 +59,15 @@ warnings-update:
 	SDL_VIDEODRIVER=offscreen EIKONAL_WARNINGS_UPDATE=1 sbcl --non-interactive --disable-debugger \
 		--load dev/tools/compiler-warnings.lisp
 
-# 纯层 typesetting 测试保留为独立目标；日常门禁不再重复跑它。
-check:
-	./dev/check-all.sh --quick
-
-check-quick: check
-
-# 周检/发版前的全量门禁；`make test` 保留为它的别名（老习惯）。
-audit-weekly: audit
-
-# 文档链接/退役术语（手动；2026-11-23 起不再进门禁）。
-# count/version 对账的 check-doc-facts 已退役，避免每改一个数就修文档。
-docs:
-	python3 tools/check-doc-links.py
-	python3 tools/check-retired-terms.py
-
-# 周检/发版：8 条核心审计（--full）。
-audit:
-	./dev/check-all.sh --full
-
-# Only the audits matching a glob, e.g. `make audit-only ONLY='chat-*'`.
-audit-only:
-	@test -n "$(ONLY)" || { echo "用法: make audit-only ONLY='chat-*,layout-*'"; exit 2; }
-	./dev/check-all.sh --only '$(ONLY)'
-
-# 门禁状态速查：锁、i/N 进度、日志尾巴、编译活跃度。
-gate-status:
-	./dev/gate-status.sh
-
-# Integration check: also loads the whole eikonal.harness core/host umbrellas.
-workspace:
-	./dev/check-all.sh --workspace
-
-packages:
-	./dev/check-package-repos.sh
-
-internals:
-	python3 tools/check-internal-references.py
-
-style:
-	python3 tools/check-style.py --tracked
-
-# 装 git 钩子（commit-msg）：承重提交缺 Invariant/Verified 时在写提交那一刻
-# 就拒绝，而不是等三天后的门禁。装一次即可，钩子是仓库内的脚本。
+# 装 git 钩子（commit-msg）：承重提交缺 Invariant/Verified 时在写提交那一刻拒绝。
 hooks:
 	./dev/install-hooks.sh
 
-# LF1 文件大小 ratchet（Phase 5）：allowlist 只减不增。`check` 经
-# dev/check-all.sh 已经跑到它；这个目标用来单独跑。
-size:
-	python3 tools/check-file-size.py
-
-# Q2-B1：ignore-errors 棘轮（per-file allowlist 只减不增）。`make check` 经
-# dev/check-all.sh 已经跑到它；`--write` 只下调/删除条目。
-swallowing:
-	python3 tools/check-error-swallowing.py
-
-# 纯层快速套件（Q2-B2）：document 协议 + typesetting，in-image、无 CLIM，秒级。
-# 改纯层先跑它；`--full` 不因此减少断言。预算默认 5s（超了只提示）。
-test-fast:
-	@start=$$(date +%s%N); \
-	TEST_FAST_BUDGET_MS=$${TEST_FAST_BUDGET_MS:-5000} \
-		sbcl --non-interactive --load dev/test-fast.lisp; code=$$?; \
-	end=$$(date +%s%N); \
-	echo "test-fast 墙钟：$$(( (end - start) / 1000000 )) ms"; \
-	exit $$code
-
-# 宏/函数同名检查（0 对是正常；命中就是加载顺序覆盖事故）。
-collisions:
-	python3 tools/check-name-collisions.py
-
-# Q2-C3：承重提交的 Invariant/Verified trailer 统计。`make check` 经
-# dev/check-all.sh 已经跑到它（现在只告警）；`--strict` 是达标后的门禁形态。
-invariants:
-	python3 tools/check-commit-trailers.py
-
-# ASDF users can also run: (asdf:test-system "eikonal.editor").
+# ASDF users can also run: (asdf:test-system "eikonal.typesetting").
 typesetting-test:
 	sbcl --non-interactive \
 		--eval '(load "dev/bootstrap.lisp")' \
 		--eval '(asdf:test-system "eikonal.typesetting")'
-
-# `make test` 是周检（--full）的别名；日常请用 `make check`。
-test: audit
-test-full: audit
 
 # Build the six-package archive against this checkout and install it in a
 # throwaway Quicklisp prefix (dev/build-package-archive.sh).
@@ -122,7 +79,7 @@ release-facts:
 	python3 tools/check-release-facts.py --verbose
 
 # Everything a release needs, in the order the docs quote them.
-release-check: release-facts check audit packages workspace archive
+release-check: release-facts test archive
 
 clean:
 	rm -rf _eikonal-fasl/user-cache

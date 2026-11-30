@@ -186,6 +186,8 @@
    #:document-transaction-rollback
    #:document-transaction-error
    #:document-transaction-error-active-document
+   #:document-transaction-error-depth
+   #:document-transaction-error-stack
    #:with-document-transaction
    #:with-document-command-transaction
    #:call-with-document-command-transaction
@@ -194,6 +196,14 @@
    #:call-with-document-transaction
    #:call-with-document-transaction-suspended
    #:current-document-transaction
+   ;; GT1.7（2026-11-30）：dev 模式的严格事务检查与事务栈。
+   #:*strict-document-transactions*
+   #:*document-transaction-stack*
+   #:document-transaction-depth
+   #:check-document-edit-entry
+   #:document-edit-outside-transaction
+   #:document-edit-outside-transaction-operation
+   #:document-edit-outside-transaction-call-site
    #:document-note-edit
    #:document-annotation-change-bumps-revision-p
    #:document-change-state

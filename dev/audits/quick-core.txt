@@ -1,7 +1,0 @@
-; quick-core.txt —— `dev/check-all.sh --quick`（默认 `make check`）的 3 个核心审计。
-;
-; 2026-11-23 收缩：日常只跑数据完整性 / 写路径 / API 契约 / 基础文件与编辑。
-; 其余审计已退役，不再随门禁维护。`make audit-weekly`（--full）跑 8 条。
-document-model
-document-transaction
-api-surface

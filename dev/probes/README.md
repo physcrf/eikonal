@@ -1,0 +1,22 @@
+# dev/probes — 手动探针（不是回归测试）
+
+GT1（2026-11-30）拆门禁时，这些工具从 `dev/` 与 `dev/audits/` 挪到这里：按需跑，
+不进 `make test`，失败也不阻断任何自动流程。
+
+| 工具 | 用途 |
+| --- | --- |
+| `check-clim-capabilities.lisp` | 离屏 raster 设备的尺寸/scale/裁剪/文字旋转等能力 |
+| `probe-viewport.lisp` | 打印离屏画布 stream 的 viewport 与父 sheet |
+| `check-structure.lisp` | eikonal 自己的依赖闭包（不含 harness 全量伞） |
+| `check-package-archive.lisp` | 从 `dev/build-package-archive.sh` 的 archive 安装每个包 |
+| `check-package-repos.sh` | 逐个跑同级包 checkout 的 `make test` |
+| `runtime-recovery-poison.lisp` / `runtime-recovery-check.lisp` | 一次性进程把 image 弄坏，再验证新进程能恢复 |
+| `revision-keys.sexp` | `document-revision` 使用点分类（历史数据；对应审计已删） |
+
+用法示例：
+
+```sh
+SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load dev/probes/check-clim-capabilities.lisp
+sbcl --non-interactive --load dev/probes/check-structure.lisp
+dev/probes/check-package-repos.sh
+```

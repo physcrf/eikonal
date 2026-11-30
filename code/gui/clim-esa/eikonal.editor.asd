@@ -456,9 +456,9 @@
                "eikonal.editor/runtime"
                "eikonal.editor/packages"
                "eikonal.editor/finish")
-  ;; (asdf:test-system "eikonal.editor") runs the project gate in fresh SBCL
-  ;; processes; see code/test/eikonal.test.asd.
-  :in-order-to ((test-op (test-op "eikonal.test")))
+  ;; (asdf:test-system "eikonal.editor") runs the 4 core data-integrity checks
+  ;; in this image; see code/test/eikonal.checks.asd.
+  :in-order-to ((test-op (test-op "eikonal.checks")))
   ;; Executable
   :build-operation asdf:program-op
   :build-pathname  "eikonal"

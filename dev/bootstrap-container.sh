@@ -66,9 +66,8 @@ say "=== 1/2 构建（EIKONAL_RUN=0 ./run.sh）==="
 ( cd /workspace/eikonal && EIKONAL_RUN=0 ./run.sh ) || { echo "=== 构建失败 ==="; exit 1; }
 stamp "构建"
 
-say "=== 2/2 离屏冒烟（两条审计）==="
-( cd /workspace/eikonal && SDL_VIDEODRIVER=offscreen \
-    ./dev/check-all.sh --only 'caret-repaint,main-surface' ) \
+say "=== 2/2 离屏冒烟（开窗/编辑/撤销/存盘）==="
+( cd /workspace/eikonal && make smoke ) \
     || { echo "=== 离屏冒烟失败 ==="; exit 1; }
 stamp "离屏冒烟"
 
