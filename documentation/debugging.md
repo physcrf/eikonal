@@ -1,0 +1,178 @@
+# 调试与打磨（LD1）
+
+> 状态：current；最后核对：2026-11-30。本文是 LD1 的**人 + AI 共用协议**：
+> 失败现场怎么读、bug 怎么复现、补丁怎么重试、打磨怎么度量。能力事实与门禁仍以
+> [status.md](status.md) 为准；任务窗口规则见 [tasks/README.md](tasks/README.md)。
+> 相关：`dev/repro/`（场景库）、`dev/metrics/`（指标）、`dev/repl.sh`（活镜像）、
+> `lisp-debug-report` / `lisp-methods` / `lisp-state`（agent 工具）。
+
+## 1. 一句话
+
+把工作单位从“文件/函数”换成“**条件 + 场景 + 状态差**”：condition 是数据，
+restart 是恢复协议，image 是工作台，macro 只做场景 DSL。目标是在秒级循环里
+复现、定位、补丁、重试，而不是重启 + 等批处理。
+
+## 2. 四个协议
+
+### 2.1 Condition 是数据
+
+`condition->plist` 把条件转成 plist：
+
+```lisp
+(:class "document-boundary-error"
+ :message "…"
+ :slots (:document #<…> :position #<…>))
+```
+
+`:message` 给人看；槽给 AI 读。新增条件尽量带 `document` / `position` /
+`revision` / `operation` / `expected` / `actual`。`debug-report` 里的
+`:condition` 就是这份 plist。
+
+### 2.2 Restart 是恢复协议
+
+命令边界（`execute-command`）提供：
+
+| restart | 语义 |
+| :--- | :--- |
+| `:retry` | 补丁后重跑整条命令；开新事务，不二次提交旧事务 |
+| `:continue` | 带一个值继续，结果 `:ok` |
+| `:skip` | 跳过，结果 `:cancelled`（`COMMAND_SKIPPED`） |
+| `:abort` | 取消，结果 `:cancelled`（`COMMAND_ABORTED`） |
+
+`COMMAND-OUTCOME` 只收关键字名；`execute-command :recovery NAME` 用同一个名字。
+agent 先读 `:recoveries`，补丁后再带同一个名字重调。人侧默认不打断输入；要交互提示时
+`M-x lisp-command-restart-toggle` 打开迷你缓冲 restart 选择。
+
+### 2.3 Image 是工作台
+
+- 改函数体 / 方法：`./dev/repl.sh --compile FILE` 看 warning → `--load FILE` →
+  重跑场景；不用重启。
+- 改宏 / 类 / 槽 / 包 / `.asd` / 加载顺序：重启（MOP 迁移只用于非核心数据）。
+- 镜像里改过的定义必须在同一会话同步回源码；`--history` 是复核证据。
+- 不允许“只在 image 里存在”的定义进入验收。
+
+### 2.4 Macro 只用在场景层
+
+核心继续用函数和泛型（可 trace / describe / 重定义）。`dev/repro/scenario.lisp`
+是唯一的场景 DSL，控制在 ~200 行；不写通用测试框架。
+
+## 3. `debug-report`
+
+### 3.1 取法
+
+- 人：`M-x` 后无命令？直接读失败消息；agent：`lisp-debug-report` 工具。
+- 平台查询：`(:debug-report)`（frame 局部，走 `platform-query`）。
+- Lisp：`(eikonal.editor.base:debug-report :condition c :frame f)`。
+- 普通路径**不组装**报告；只有失败/debug 时才收集，默认 <8KB。
+
+### 3.2 Schema（format 1）
+
+```lisp
+(:format 1
+ :time "2026-11-30T23:30:00+08:00"
+ :condition (:class "document-boundary-error" :message "…" :slots (...))
+ :restarts ((:name "retry" :keyword t :description "…" :live t) ...)
+ :backtrace ((:index 0 :function "…" :source "file" :line NIL :form 3) ...) ; <=20
+ :command (:status :failed :command "…" :args (...) :code "…"
+           :recoveries (...) :backtrace (...))
+ :input ((:type :key :x 10 :y 20 :focus (...) :detail (...)) ...)          ; <=20
+ :document (:class "text-buffer" :revision 42 :edit-epoch 43
+            :nodes 120 :undo-depth 3 :redo-depth 0 :annotations 8)
+ :evals ((:time ... :form "…" :status :ok ...) ...)                        ; <=10
+ :truncated (:evals :input ...))                                           ; 超限时
+```
+
+`:TEXT` 是给人看的短视图（同 `debug-report-text`）；plist 给 AI。
+超 8KB 时按 `evals → input → backtrace 减半 → message 截断` 的顺序收缩，并写
+`:truncated`。
+
+### 3.3 现场性
+
+- 在 `handler-bind` 里调用时 `:condition` 活着，`:restarts` 可调用，backtrace 是
+  失败点栈。
+- 事后调用（命令结果对象）仍能拿到 condition 副本、restart 名（不可再调用）、
+  失败栈（`COMMAND-OUTCOME-BACKTRACE`）、输入环与 document 状态。
+
+## 4. 修 bug 循环
+
+1. **留红**：在 `dev/repro/<日期>-<短名>.lisp` 写最小场景，先跑一次确认它红。
+   ```lisp
+   (with-editor-scenario (:name "undo-after-insert")
+     (insert "abc")
+     (undo)
+     (assert-document-text "abc")
+     (assert-undo-depth 0))
+   ```
+2. **看现场**：失败时跑 `lisp-debug-report`，读 condition / restarts / document
+   revision / 最近输入。
+3. **活补丁**：`./dev/repl.sh --compile` → `--load`；或改源码后 `run.sh` 重启。
+4. **重试**：agent 带 `:recovery :retry` 重调同一条命令；人用 `M-x` 重跑。
+5. **转绿**：场景通过，`make repro FILE=<名字>` 单独复核；能收敛成长期断言的再
+   加进 `dev/checks/` 最接近的一条，不为一个 bug 新建门禁。
+6. **提交**：写清修前症状、场景名、修后数字；`make test` 绿。
+
+## 5. 场景 DSL
+
+`dev/repro/scenario.lisp`（`eikonal.repro` 包）：
+
+```lisp
+(with-editor-scenario (:name "…" :text "初始正文") …)
+(insert "…") (delete [N]) (undo) (redo) (goto index offset)
+(select start-index start-offset end-index end-offset)
+(call-command name &rest args)               ; 有 frame 时走 execute-command
+(assert-document-text "…") (assert-node-count N)
+(assert-undo-depth N) (assert-no-condition form…)
+(snapshot "name") (compare-snapshot "name")
+```
+
+- 无窗口、无锁、in-process；失败信号 `SCENARIO-FAILURE`，runner 打
+  `@@@ 失败 [file] check` 并非零退出。
+- `make repro FILE=名字` 跑一个；`make repro-all` 跑全部。
+- `dev/repro/edit-context.lisp` / `transaction-nesting.lisp` 是 GT1 的旧独立脚本
+  （自己 quit），不进 runner；新 bug 一律用日期命名并走 DSL。
+- 场景不是门禁：`make test` 不跑它们；改动对应模块时手动跑。
+
+## 6. strict 模式
+
+```sh
+./run.sh --strict          # = EIKONAL_STRICT=1
+```
+
+打开后：
+
+- `*EIKONAL-STRICT*`：每次成功的 session-edit 后跑 `check-document-invariants`
+  + 行索引检查；
+- `*STRICT-DOCUMENT-TRANSACTIONS*`：`document-insert/-delete/-replace` 必须在事务内；
+- `with-noted-errors` 不再静默吞错，给 `:continue` / `:abort`；
+- 命令失败时 `command-outcome` 附 `:debug-report`。
+
+默认全关：普通路径没有每键 O(n) 检查。strict 只用于可疑编辑/场景，不是生产档。
+
+## 7. 打磨判据
+
+指标：startup（warm/cold）、p95 按键、整页刷新、alloc/按键、GC 次数、场景运行
+时间、`debug-report` 大小、删除行数、像素 diff。`dev/metrics/baseline.sexp`
+记日期、commit、机器。
+
+**只接受“至少一项改善，且没有 >10% 回归”的 polish。** before/after 都要有数字；
+没有数字的“感觉快了”不算。
+
+```sh
+make metrics              # 写 dev/metrics/latest.sexp
+make metrics-compare      # 与 baseline 比，>10% 回归非零退出
+make polish               # 写 dev/metrics/polish.sexp（before/after）
+make profile FORM='(…)'   # sb-sprof CPU/alloc，top N
+make cover                # sb-cover HTML（dev/metrics/cover/）
+make snap-diff BEFORE=… AFTER=…   # 像素 diff（容差/区域）
+```
+
+## 8. 已知边界
+
+- `debug-report` 的 backtrace 是 SBCL debug info；其他 Lisp 给 NIL 并保留文本。
+- `lisp-methods` 的“适用方法”按一个参数问 `compute-applicable-methods`；多参数
+  泛型要回 REPL 用 `compute-applicable-methods` 自己问。
+- `dev/repro/` 的 headless 场景不覆盖 accept / 键位 / 鼠标；这些仍靠
+  `make smoke` 或真实窗口。live restart 的离屏探针验证 agent 路径；人侧
+  `lisp-command-restart-toggle` 仍要真实窗口验收。
+- strict 只由 `--strict` / `EIKONAL_STRICT=1` 打开，默认 `--dev` 不自动打开。
+- 不新增门禁；不写通用测试框架；不在生产路径常开 instrumentation。

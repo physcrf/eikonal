@@ -1,19 +1,19 @@
 # LD1 · Lisp 原生调试/打磨任务窗口
 
-> 状态：in-progress（2026-11-30；从路线图移入任务窗口）。
+> 状态：completed（2026-11-30；从路线图移入任务窗口，同日完成 LD1.0–LD1.7 并归档）。
 > 来源：功能框架基本搭齐，后续以 debug/打磨为主；用户要求“让 AI 充分利用 Lisp
 > 特性”。前置是 GT1（2026-11-30）：批处理门禁已换成 `make test` +
 > `dev/checks/`，`dev/repro/` 已留给本路线的场景库。**本路线不新增门禁。**
 > 2026-11-30 用户要求把路线图 LD1 移入 `tasks/` 并完成；同日执行 LD1.0–LD1.7。
 > 定位：**调试/打磨执行窗口**；能力事实以 [../status.md](../status.md) 为准，任务窗口
-> 规则见 [README.md](README.md)。拥有文件：本文、`../../dev/repro/**`、
+> 规则见 [../tasks/README.md](../tasks/README.md)。拥有文件：本文、`../../dev/repro/**`、
 > `../../dev/metrics/**`、`../../Makefile`、`../../run.sh`、`../../AGENTS.md`、
 > `code/gui/clim-esa/debug-report.lisp`、`command-outcome.lisp`、`debugger.lisp`、
 > `gui-commands.lisp`、`platform-{runtime,command}.lisp`、`eval-agent.lisp`、
 > `input-trace.lisp`、`base/packages.lisp`、`code/base/document-invariants.lisp`、
 > `code/document/{invariants,transaction}.lisp`、`code/typesetting/clim/errors.lisp`、
 > `code/chat/harness/harness-{tool-registration*,mode}.lisp`，以及文档入口
-> （`../README.md`、`../status.md`、`README.md`、`../../dev/README.md`）。
+> （`../README.md`、`../status.md`、`../tasks/README.md`、`../../dev/README.md`）。
 > 执行记录表见 §11；完成后按任务规则归档。
 
 ## 0. 一句话
@@ -317,15 +317,63 @@ commit；只接受“至少一项改善，且无 >10% 回归”的 polish。
 
 | 阶段 | 交付 | 状态 | 证据 |
 | :--- | :--- | :--- | :--- |
-| LD1.0 | `documentation/debugging.md`、`dev/repro/README.md`、`dev/metrics/baseline.sexp` | 待做 | |
-| LD1.1 | `debug-report`、`condition->plist`、`:debug-report` / `lisp-debug-report` | 待做 | |
-| LD1.2 | scenario DSL、runner、3 个真实 bug 场景 | 待做 | |
-| LD1.3 | `lisp-methods` / `lisp-who-*` / `lisp-slots` / `lisp-state` | 待做 | |
-| LD1.4 | strict 模式默认关、运行时可开、入口断言 | 待做 | |
-| LD1.5 | 命令边界 live restart + debugger | 待做 | |
-| LD1.6 | `make profile` / `make cover` / `make snap-diff`、metrics 对比 | 待做 | |
-| LD1.7 | `debugging.md` 定稿、AGENTS 调试小节、总验收 | 待做 | |
+| LD1.0 | `documentation/debugging.md`、`dev/repro/README.md`、`dev/metrics/baseline.sexp` | ✅ | `make docs` 绿；baseline：warm 2222ms、key p95 0ms、layout p95 1ms、alloc 181651 B/key、GC 0（SBCL 2.6.0 / TRX40） |
+| LD1.1 | `debug-report`、`condition->plist`、`:debug-report` / `lisp-debug-report` | ✅ | 新文件 `code/gui/clim-esa/debug-report.lisp`（≤8KB，超限截 evals/input/backtrace/message/args）；场景 `debug-report-timezone` / `debug-report-postmortem` 5/5 |
+| LD1.2 | scenario DSL、runner、3 个真实 bug 场景 | ✅ | `dev/repro/scenario.lisp` + `run.lisp`；`make repro-all` 5/5（3 个 bug 场景 + undo/annotation 2 个回归） |
+| LD1.3 | `lisp-methods` / `lisp-who-*` / `lisp-slots` / `lisp-state` | ✅ | 平台查询 + 7 个 harness 工具；`print-object` 311 方法，50 条上限 44654→9064 B；`text-buffer` 32 槽；场景 `lisp-slots-finalize` |
+| LD1.4 | strict 模式默认关、运行时可开、入口断言 | ✅ | `run.sh --strict` / `EIKONAL_STRICT=1`；`*EIKONAL-STRICT*` + `*STRICT-DOCUMENT-TRANSACTIONS*`；`with-noted-errors` 在 strict 下 `cerror`；失败 outcome 附 `:debug-report`；默认路径不变（377/377） |
+| LD1.5 | 命令边界 live restart + debugger | ✅ | `execute-command` 提供 `:RETRY/:CONTINUE/:SKIP/:ABORT`；`M-x lisp-command-restart-toggle` 开人侧提示；探针 `dev/probes/check-live-restart.lisp` 7/7（失败→补丁→retry 成功，attempts=2） |
+| LD1.6 | `make profile` / `make cover` / `make snap-diff`、metrics 对比 | ✅ | `make metrics/metrics-compare/polish/profile/cover/snap-diff`；baseline→latest 无 >10% 回归；polish：methods 44654→9064 B、report args 100421→920 B、正常路径 433µs→0；cover HTML 生成；snap-diff 1/5000 px |
+| LD1.7 | `debugging.md` 定稿、AGENTS 调试小节、总验收 | ✅ | `debugging.md`、`AGENTS.md` §调试/打磨、`status.md` §1；`make test` 377/377、`make smoke` 5/5、repro 5/5、live 7/7 |
 
 ## 12. 结果
 
-（完成后填写：改了哪些文件、跑过哪些命令、数字、遗留。归档时保留本节。）
+### 改了哪些文件
+
+- 文档/任务：`documentation/debugging.md`（新）、`documentation/README.md`、
+  `status.md`、`tasks/README.md`、`AGENTS.md`、本文、`dev/repro/README.md`、
+  `dev/metrics/{baseline,polish}.sexp`。
+- 调试工具：`code/gui/clim-esa/debug-report.lisp`（新）、`command-outcome.lisp`、
+  `debugger.lisp`、`gui-commands.lisp`、`platform-{runtime,command}.lisp`、
+  `help-data.lisp`、`base/packages.lisp`、`eikonal.editor.asd`；
+  `code/document/{undo,packages}.lisp`、`code/typesetting/clim/errors.lisp`。
+- 场景/指标：`dev/repro/{scenario,run}.lisp`、5 个 `dev/repro/2026-11-30-*.lisp`、
+  `dev/metrics/{measure,compare,polish,profile,cover}.lisp`、`snap-diff.py`；
+  `Makefile`、`run.sh`、`run.lisp`；探针 `dev/probes/check-live-restart.lisp`。
+
+### 跑过哪些命令与数字
+
+- `make test`：377/377，绿；`make smoke`：5/5，绿。
+- `make repro-all`：5/5（3 个 bug 场景 + 2 个回归场景）。
+- `dev/probes/check-live-restart.lisp`：7/7（`:retry` 后 attempts=2，新事务）。
+- `make metrics` + `make metrics-compare`：startup 2222→约 2305ms（+3.7%）、
+  key p95 0、layout p95 1ms、alloc 181651→182682 B/key（+0.6%），无 >10% 回归。
+- `make polish`：lisp-methods 44654→9064 B；debug-report command args
+  100421→920 B；正常路径 debug-report 开销 433µs→0。
+- `make cover`：document/typesetting 重编译 + 套件（197/197）→ HTML
+  `dev/metrics/cover/`；`make snap-diff` 自测 1/5000 px。
+- `make docs`：链接与退役术语绿。
+
+### 找到并修掉的真实 bug（每个都有场景/探针）
+
+1. `%DEBUG-TIME-STRING` 把时区小时当分钟（+08:00 打成 -00:08）→
+   `2026-11-30-debug-report-timezone.lisp`。
+2. `lisp-slots` 对未 finalize 的类返回 0 槽；修 finalize 后又在
+   `slot-definition-readers` 上对 effective slot 报错 → `2026-11-30-lisp-slots-finalize.lisp`。
+3. 事后 `debug-report` 混入当前栈的 restarts/backtrace →
+   `2026-11-30-debug-report-postmortem.lisp`。
+4. `lisp-methods` 对 `(eql ...)` specializer 直接 `symbol-name` 崩 → 修
+   `%PLATFORM-SPECIALIZER-NAME`（`make polish` 覆盖 `print-object`）。
+5. `help-find-symbol` 在非 eikonal frame 上调 `find-applicable-command-table`，
+   每次加载打印一条错误 → 加 `(typep frame 'eikonal)` 守卫。
+
+### 遗留
+
+- `eikonal.eikon` 的 `check-eikon-include` 旧路径断言仍红（与 LD1 无关；
+  独立脚本，未改）。
+- live restart 只在 agent 路径 + 离屏探针验证；真实窗口里的人侧提示
+  （`lisp-command-restart-toggle`）没有人工验收。
+- `debug-report` 的结构化 backtrace 是 SBCL 专有；其他 Lisp 只留文本。
+- metrics 的 p95 粒度是毫秒，小文档多为 0–1ms；baseline 机器相关。
+- strict 只在 `--strict` / `EIKONAL_STRICT=1` 开，没有跟着默认 `--dev` 自动开
+  （避免每个键都跑全文档不变量）。

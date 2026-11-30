@@ -84,6 +84,20 @@
   `make smoke`；`make test` 只回答「数据会不会坏 / 契约会不会断」。
 - 复核证据要写数字；没跑就直说。虚报验证绿比不跑更糟。
 
+### 调试/打磨（LD1，2026-11-30 起）
+
+- 失败先取现场：agent 用 `lisp-debug-report`，Lisp 用 `debug-report`；读
+  condition / restarts / backtrace / document / input-trace，不要先猜。
+- 修 bug 先写 `dev/repro/YYYY-MM-DD-slug.lisp`（`scenario.lisp` DSL），确认修前红；
+  `make repro FILE=名字`。场景不是门禁，`make test` 不跑。
+- strict 只在显式 `./run.sh --strict`（或 `EIKONAL_STRICT=1`）时开：document 不变量、
+  严格事务、`with-noted-errors` 的 `:continue/:abort`。默认全关。
+- 命令失败后补丁重试：`execute-command :recovery :retry`；人可用 M-x
+  `lisp-command-restart-toggle` 打开迷你缓冲 restart 提示。
+- 活镜像改完必须同步回源码；`--history` 是复核证据，不允许“只在 image 里”的定义。
+- 打磨要有 before/after 数字（`make metrics` / `profile` / `cover` / `snap-diff`），
+  至少一项改善且无 >10% 回归；详见 `documentation/debugging.md`。
+
 ### 长任务的正确姿势
 
 `make test` 只有几秒，直接跑即可。`EIKONAL_RUN=0 ./run.sh` 构建、批量重编译、批量
