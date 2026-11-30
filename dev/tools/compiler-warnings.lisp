@@ -31,7 +31,7 @@
 (defun own-compile-source-p (namestring)
   "True for a compile-time warning from eikonal's own code/ tree.
 
-Load-time warnings carry a .fasl path; the script and dev/audits are excluded
+Load-time warnings carry a .fasl path; the script and dev/checks / dev/probes are excluded
 so the ratchet only tracks the product."
   (and namestring
        (search "/eikonal/code/" namestring)

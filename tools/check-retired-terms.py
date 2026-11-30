@@ -35,7 +35,7 @@ RETIRED = [
     ("fundamental-view", "T8 后视图层已删；显示走 document surface"),
     ("line-cache", "T8 后行缓存已删；布局走 document surface"),
     ("eik-document", "P2.6 已移出核心；.eikon 由 eikonal.eikon 包提供"),
-    ("dev/repl", "2026-11-04 已删除；入口是 ./run.sh 与 dev/audits"),
+    ("dev/repl", "2026-11-04 已删除；入口是 ./run.sh 与 dev/checks"),
     ("repl-eval", "2026-11-04 随 dev/repl 删除"),
     ("eikonal-repl-up", "2026-11-04 随 dev/repl 删除"),
     ("close-stray-windows", "2026-11-04 随 dev/repl 删除"),

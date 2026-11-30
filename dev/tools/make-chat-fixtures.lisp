@@ -7,7 +7,7 @@
 ;;;
 ;;;   (:source "会话 id" :start N :messages ((:role :user :text "...") ...))
 ;;;
-;;; 审计 dev/audits/check-chat-replay.lisp 在没有 fixtures 时会跳过，所以这个脚本
+;;; 聊天回放探针在没有 fixtures 时会跳过，所以这个脚本
 ;;; 是可选的：想跑回放就先跑它。
 (cl:in-package #:cl-user)
 

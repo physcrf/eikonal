@@ -31,7 +31,7 @@ BUDGET = {
 
 
 def tracked_lisp_files():
-    """Only product code under code/; dev/audits may deliberately spell internals."""
+    """Only product code under code/; dev/checks 与 dev/probes 可以故意写内部符号。"""
     out = subprocess.check_output(["git", "-C", str(ROOT), "ls-files", "-z", "*.lisp"],
                                   stderr=subprocess.DEVNULL)
     files = [ROOT / item for item in out.decode("utf-8").split("\0")

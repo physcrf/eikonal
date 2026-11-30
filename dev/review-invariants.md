@@ -37,8 +37,8 @@
 
 5. **缓存键**：改动缓存（版面/排版/命中）时用 `document-revision` 还是
    `document-edit-epoch`？为什么？有没有新增第三种/第四种缓存键？
-   → [document-model.md §2.8](../documentation/document-model.md)、`check-revision-keys`、
-   `dev/audits/revision-keys.sexp`。
+   → [document-model.md §2.8](../documentation/document-model.md)、已删的历史审计 `check-revision-keys`、
+   `dev/probes/revision-keys.sexp`。
 
 6. **派生视图**：重画是否又靠 `redisplay-frame-pane :force-p t` 整屏刷？新增的
    失效是「按 path/epoch」还是「猜什么变了、什么可见」？→ `check-layout-incremental`、

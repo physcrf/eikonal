@@ -1,11 +1,13 @@
-# dev — 调试与审计用的外围工具
+# dev — 调试与检查用的外围工具
 
-把 Second Climacs（climacs-2）在本地 CLIM fork 上跑起来时用的审计脚本、探针和演示。
+把 Second Climacs（climacs-2）在本地 CLIM fork 上跑起来时用的检查、探针和演示。
 它们**不是编辑器源码**（编辑器在 `../code/`），但和它一起版本控制，因为它们记录了
 「怎么验证」和「怎么踩坑」，是这套东西能继续改下去的前提。
 
 ```
-audits/          自动审计：只加载、不开窗，结论打成 @@@ 行，配同名 .log
+checks/          4 条核心数据完整性检查 + `make test` 的 runner（无锁、in-process）
+probes/          手动探针：CLIM 能力、依赖闭包、包归档、image 恢复；按需跑
+repro/           每个 bug 的最小复现脚本（GT1.7 起）
 tools/           一次性工具：生成符号表/度量、跑引擎自己的测试、把公式画成图
 snapshots/       仓库根 README 引用的那张截图（panel-real.png）；其余抓图不入库
 README.md        这份文件：目录、**约定与坑**、怎么跑
@@ -13,7 +15,7 @@ README.md        这份文件：目录、**约定与坑**、怎么跑
 
 评测脚本 `dev/eval/` 已于 2026-11-10 归档到
 [documentation/history/2026-11-eval.tar.gz](../documentation/history/2026-11-eval.tar.gz)
-（Tier B 自省问答，当前不在门禁）。
+（Tier B 自省问答，不进 `make test`）。
 
 ### 开发环路（DL1，2026-11-19 起）
 
@@ -46,7 +48,7 @@ README.md        这份文件：目录、**约定与坑**、怎么跑
   progn；`--compile` 在连接线程编译，回 warning/定义，`--compile-load` 才加载；
 - **主环路在镜像内**：agent 工具 `lisp-eval` / `lisp-compile-file` / `lisp-apropos` /
   `lisp-find-definition` / `lisp-disassemble` 直接走 `platform-query`，不经过 socket；
-  `dev/repl.sh` 只用于外部 shell、审计、镜像半坏时；
+  `dev/repl.sh` 只用于外部 shell、探针、镜像半坏时；
 - `--session` 默认 `default`，服务端记住上次 package 与 eval 历史（`--history`）；
   `--json` 输出结构化响应，`--restart NAME` 在 form 报错时调用 restart；
 - 不确定符号/宏/定义时先 `--describe` / `--apropos` / `--macroexpand` /
@@ -55,46 +57,34 @@ README.md        这份文件：目录、**约定与坑**、怎么跑
 - `dev/reload.sh` 与 `dev/self-dev/`（热加载通道、人机结对自修改循环）已于
   2026-11-04 删除；现在的「热」是**同一个进程里的 eval**，不是重载源码。
 
-审计和演示都自己做 ASDF 输出重定向（fasl 进本 checkout 的 `_eikonal-fasl/`），
+检查和演示都自己做 ASDF 输出重定向（fasl 进本 checkout 的 `_eikonal-fasl/`），
 不会写 `~/.cache/common-lisp`。
 
 多个窗口并行构建时，各自指定独立的缓存目录，避免抢 `_eikonal-fasl/`：
 
 ```sh
-EIKONAL_FASL_DIR=/tmp/eikonal-fasl-T3 make check
+EIKONAL_FASL_DIR=/tmp/eikonal-fasl-T3 make test
 EIKONAL_FASL_DIR=/tmp/eikonal-fasl-T3 EIKONAL_RUN=0 ./run.sh
 ```
 
 `EIKONAL_FASL_DIR` 非空时同时作为 ASDF 输出目录与 `user-cache` 根；不设时仍用
 `_eikonal-fasl/`。
 
-> **2026-11-23 起的开发期规则**：一个连贯改动做完跑 `make check`（`--quick`，
-> 3 条核心审计，约 30s）；`--full` 是周检（8 条），不随手动。记账类
-> （style/棘轮/trailer/doc-facts/链接/退役词）不再进门禁，需要时单独跑
-> `make docs` / `make style`。规则原文见 [`../AGENTS.md`](../AGENTS.md) §0。
-
-门禁只有两层，按需选择：
+> **2026-11-30 起的开发期规则（GT1）**：一个连贯改动做完跑 `make test`（约 6s：
+> 纯层套件 + 4 条核心数据完整性检查）；要窗口栈的再跑 `make smoke`。记账类
+> （style / 链接 / 退役词 / trailer / 发布事实）都只是可选手动检查，不阻断。
+> 规则原文见 [`../AGENTS.md`](../AGENTS.md)「验证」。
 
 ```sh
-make check                      # 日常回归门：结构 + 构建 + 3 条核心审计
-make audit-weekly               # 周检/发版：--full 8 条核心审计
-make docs                       # 手动：文档链接 + 退役术语（不再查计数）
-make workspace                  # 另跑 harness 全量伞（跨仓集成）
+make test                       # 纯层 + 4 条核心检查（默认）
+make test-fast                  # 只跑纯层，秒级
+make smoke                      # 可选：offscreen 开/编辑/撤销/存盘
+make docs                       # 可选：文档链接 + 退役术语
+make style                      # 可选：代码风格
 ```
 
-等价的脚本入口是 `./dev/check-all.sh --quick`、`--full`、`--workspace`；
-`--advisory` 让结构步骤只警告（排查用）。`--core` / `--fast` / `--changed` /
-`--grouped` 已于 2026-11-23 退役。
-
-小改动不必跑全量：`./dev/check-all.sh --only 'document-*,api-*'` 只跑匹配的审计，
-`./dev/check-all.sh --list` 先列出审计名。每次门禁把逐审计的
-`name/exit/duration/checks/failures` 写进 `dev/gate-report.sexp`（gitignore）；成功的
-完整 `--full` 另存 `dev/gate-report-full.sexp`，只作为本地记录。
-
-**跑门禁不要接 `| tail`**：那会把输出全缓冲，跑到一半什么都看不到。门禁自己会
-把整条输出追加进 `dev/.gate.log`，进度用 `./dev/gate-status.sh` 看（锁、i/N 进度、
-日志尾巴、编译活跃度）。撞上别的门禁时默认最多等 300s（`EIKONAL_GATE_LOCK_TIMEOUT`
-可调），不会盲等半小时。细节见仓库根的 `AGENTS.md`。
+`make test` 只有几秒，直接跑即可；**长任务（构建、批量重编译）后台跑 + 落日志文件**，
+不要接 `| tail`（会把输出全缓冲）。细节见仓库根的 `AGENTS.md`。
 
 像素级的 bug（气泡撑起来、光标画到行首、代码被切成两张空卡）在审计里只能变成
 「数某种颜色的像素」这种间接断言，断言绿不等于用户看到的现象没了。用
@@ -243,7 +233,7 @@ EIKONAL_REPRO_DUMP=1 ./dev/repro-shot fence   # 附带每行的 y/高度/首节�
 `clim:find-pane-named` 是**符号同一性**匹配：窗格建的时候用的是建它那个包里的符号
 （比如 frame 的 `status`），测试里写 `'status` 是 CL-USER 的同名符号，找不到。按类型在
 sheet 树里找（`clim:map-over-sheets` + `typep`）；GUI 审计里的 `push-key` 就是这么
-找窗格的（如 `dev/audits/check-caret-repaint.lisp`）。
+找窗格的（见 `dev/probes/audit-gui.lisp` 的 `wait-until` 与 `dev/smoke.lisp`）。
 
 ### 6. 合成输入
 
@@ -319,15 +309,16 @@ PPM 是中间产物（一张 6MB），不入库；`snapshots/` 只留**文档真
   要跑长式子就写成文件再 `(load ...)`。
 - 掉进 `ldb>` 时输入会被当成 LDB 命令；先 `quit` 回 REPL，别把探针喂进去。
 
-### 8. 审计约定
+### 8. 检查约定（GT1，2026-11-30 起）
 
-- 每个审计是 `sbcl --non-interactive --load <脚本>`；**只加载、不开窗**；
-- 结论打成 `@@@ 通过 <名字>` / `@@@ 失败 <名字>`，最后一行
-  `@@@ 失败数 = N`（有的写 `@@@ 通过 N，失败数 = M`）；
-- 原始输出存同名 `.log`（**它不进仓库**：`.gitignore` 第 12 行有 `*.log`，`dev/audits/` 下
-  只有 `.lisp` 是跟踪的；`.log` 里出现的旧路径是历史记录，不用改）；
-- 断言要能**真的失败**：加像素/度量断言时，先确认在旧行为下它会红（这一路上有三条
-  断言因为「怎么写都过」被重写过）。
+- 自动检查只剩 4 条，全在 `dev/checks/`：`make test` 一个进程跑完（无锁、无
+  fresh-process 编排）；每条也能 `sbcl --non-interactive --load` 单跑；
+- 结论打成 `@@@ 通过 <名字>` / `@@@ 失败 [<检查文件>] <名字>`，最后一行是
+  `检查数 = N，失败数 = M`；失败时退出码非 0；
+- 手动探针放 `dev/probes/`，复现脚本放 `dev/repro/`；它们不是回归测试，不进
+  `make test`；
+- 断言要能**真的失败**：加断言时先确认在旧行为下它会红（这一路上有三条断言因为
+  「怎么写都过」被重写过）。修 bug 先写 `dev/repro/<名字>.lisp`。
 
 ### 9. 隐性约定（20 条，Q1-B5）
 
@@ -336,30 +327,30 @@ PPM 是中间产物（一张 6MB），不入库；`snapshots/` 只留**文档真
 
 | # | 约定 | 不做会怎样 |
 |---|---|---|
-| 1 | 新审计必须打 `@@@` 行，失败时非零退出 | 门禁会把审计红当成绿；原 `check-audit-contract` 已退役，靠 review 与 `dev/audits/README.md` 守这条 |
-| 2 | 新审计文件头写「回答什么问题、哪条断言曾在哪个 bug 上红过」 | 半年后没人知道这个审计在防什么，删也不敢删 |
-| 3 | 跑门禁不要接 `\| tail`，后台跑 + `dev/gate-status.sh` 轮询 | 输出全被缓冲，几分钟的门禁看起来像卡死 |
-| 4 | 同一工作区同一时间只跑一个门禁（flock） | 两个门禁互相盲等，谁也跑不完 |
+| 1 | 新检查必须打 `@@@` 行，失败时非零退出 | `make test` 会把红当成绿；靠 review 与 `dev/checks/README.md` 守这条 |
+| 2 | 新检查文件头写「回答什么问题、哪条断言曾在哪个 bug 上红过」 | 半年后没人知道这个检查在防什么，删也不敢删 |
+| 3 | 长任务（构建/批量重编译）不要接 `\| tail`，后台跑 + 落日志文件 | 输出全被缓冲，几分钟的构建看起来像卡死 |
+| 4 | 多会话同时改仓库时，构建/重编译不要抢同一个 `_eikonal-fasl/` | fasl 互相覆盖，load 到半成品 |
 | 5 | 多窗口并行构建时各自设 `EIKONAL_FASL_DIR` | 抢同一个 `_eikonal-fasl/`，fasl 互相覆盖 |
-| 6 | 大文件只减不增：改完跑 `tools/check-file-size.py` | LF1 ratchet 失败；文件继续长，没人再敢拆 |
+| 6 | 改大文件前先看能不能拆（旧的文件大小棘轮已随 GT1 删除，判断靠 review） | 文件继续长，没人再敢拆 |
 | 7 | 一个文件里的注释语言要统一（`check-style.py` 结构类现在计入退出码） | 结构类欠账回潮，`--tracked` 一夜变红 |
 | 8 | 新增可安装包必须带 `eikonal-package.sexp` 和 `:api-version` | package-index 与实际清单对不上；包也可能装不上 |
 | 9 | `eikonal.api` 的共享面只增不删；单包私有面在 `internal`，不承诺 | 两个包共用一个 internal 时审计会红；真删导出先确认没有第二个使用者 |
-| 10 | 新导出的符号必须进 `code/api/surface.lisp` 的分层表 | `check-api-surface` 红，而且导出面会悄悄变宽 |
-| 11 | 加 `ignore-errors` 先想清楚能不能不吞 | `make swallowing` 可查（已不进门禁）；真要吞就在提交信息写理由 |
-| 12 | 改纯层（`eikonal.document` / `eikonal.typesetting`）先跑 `make test-fast` | 等到 `--full` 才发现，反馈从 2 秒变 7 分钟 |
-| 13 | 承重提交在信息里写 `Invariant:` / `Verified:` 两行，按 `dev/review-invariants.md` 过一遍 | `make hooks` 装的 commit-msg 会当场拒绝；门禁里的 `check-commit-trailers` 只统计历史缺口（只告警） |
+| 10 | 新导出的符号必须进 `code/api/surface.lisp` 的分层表 | `make test` 的 api-surface 检查红，而且导出面会悄悄变宽 |
+| 11 | 加 `ignore-errors` 先想清楚能不能不吞 | 吞掉的错误没人再看得到；真要吞就在提交信息写理由 |
+| 12 | 改纯层（`eikonal.document` / `eikonal.typesetting`）先跑 `make test-fast` 或 `make test` | 等到真窗口才发现，反馈从 2 秒变几分钟 |
+| 13 | 承重提交在信息里写 `Invariant:` / `Verified:` 两行，按 `dev/review-invariants.md` 过一遍 | `make hooks` 装的 commit-msg 会当场拒绝 |
 | 14 | 同名的宏与函数/泛型不能共存；`defvar`/`defparameter` 不能重复定义（`tools/check-name-collisions.py`） | 后加载的定义会覆盖先前的；2026-11-11 的 `platform-query` 事故与 `+package-manifest-name+` 重复 |
 | 11 | 审计里的随机要用固定 seed，不用 `*random-state*` 默认态 | flake 无法复现，最后只能 skip —— 等于没写 |
 | 12 | 时序/帧测试用 `wait-until` 轮询，不 sleep 固定时长 | 慢机器上偶发红，快机器上装死 |
-| 13 | 离屏审计在 `check-all.sh` 里写 `env SDL_VIDEODRIVER=offscreen` | 无 DISPLAY 的机器上整个审计红，跟被测代码无关 |
+| 13 | 离屏探针自己设 `SDL_VIDEODRIVER=offscreen` | 无 DISPLAY 的机器上探针直接红，跟被测代码无关 |
 | 14 | 写盘只走 `write-buffer-to-path`（临时文件 + rename） | 中途出错把旧文件截断（2026-10-31 真的写没过一个 208 字节的 `.eik`） |
 | 15 | 打开着的 document 事务里不许撤销 | `document-undo` 直接报错：撤销会破坏正在记录的历史 |
 | 16 | 在别的 document 事务开着时改派生文档，必须 `call-with-document-transaction-suspended` | 触发「事务不能跨 document 嵌套」，字留在输入框、屏幕没反应（2026-11-01） |
 | 17 | 文档里的数字不再自动校验；API/包版本以 `surface.lisp` / `eikonal-package.sexp` 为准 | 数字悄悄过期，读到的人按错的数做判断 |
 | 18 | 文档里的相对链接与 `./dev/...` / `make ...` 必须存在（手动 `make docs`） | 新窗口照文档跑第一条命令就断在那里 |
 | 19 | 提交只 `git add` 自己改的文件，禁止 `git add -A` | 把别人的半成品一起提交，回滚时牵连一片 |
-| 20 | 修 bug 前先写一个能红的断言（审计断言或 `dev/audits/mutation-seeds.sexp` 的种子） | 回归没人拦，同一个坑踩第二次 |
+| 20 | 修 bug 前先在 `dev/repro/` 写一个能红的复现脚本（或给 `dev/checks/` 加断言） | 回归没人拦，同一个坑踩第二次 |
 
 ---
 
@@ -381,22 +372,18 @@ EIKONAL_RUN=0 ./run.sh        # 只构建/加载检查：core 新鲜时用 core�
 `sbcl --non-interactive --load dev/make-core.lisp`**，否则会回退源码。冷启动的
 1m30 是重新编译 fasl 的一次性成本，core 也要先编译才能 dump；它不是 warm 常态。
 
-### 审计（不开窗，几十秒到一两分钟）
+### 检查（不开窗，约 6 秒）
 
 ```sh
-./dev/check-all.sh --quick              # 日常：结构 + 构建 + 3 条核心审计
-./dev/check-all.sh --full               # 周检：8 条核心审计
-./dev/check-all.sh --only 'document-*'  # 按名字筛
-./dev/check-all.sh --list               # 当前名单
+make test                               # 纯层套件 + 4 条核心数据完整性检查
+make test-fast                          # 只跑 document/typesetting 纯层
+make smoke                              # 可选：offscreen 开/编辑/撤销/存盘
+sbcl --non-interactive --load dev/checks/check-document-model.lisp   # 单跑一条
 ```
 
-旧的逐脚本循环（`check-rich-text-framework` / `check-chat` / `check-undo` 等）已在
-2026-11-23 门禁收缩时删除，不要再按旧名单跑。
-
-### 边界/门禁工具（已停用）
-
-近期加的 `make boundaries`、`editor-api-consumers`、`packages-fresh` 已经移除；
-不再维护棘轮基线或消费者报告。需要时直接看代码和包定义。
+旧的批处理门禁（quick/full/workspace 分层、全局锁、报告文件、红棘轮）已在
+GT1（2026-11-30）拆除；其余 67 个审计已删除（git 历史保留），
+手动工具在 `dev/probes/`。
 
 ### 编译器 warning 检查（手动，可选）
 
@@ -405,41 +392,23 @@ make warnings          # 强制重编译 eikonal 自己的系统，按类型汇�
 make warnings-update   # 重写 dev/compiler-warnings.sexp
 ```
 
-`make check` 不跑它：强制重编译 GUI 要几分钟。它只用于人工查看当前
-warning，不再作为门禁或维护“只降不升”的基线。
+`make test` 不跑它：强制重编译 GUI 要几分钟。它只用于人工查看当前
+warning，不维护“只降不升”的基线。
 
 正常 `EIKONAL_RUN=0 ./run.sh` 的末尾也会打印 `BUILD-WARNINGS: N own compile`；
 N 非 0 时 `_eikonal-fasl/build-warnings.sexp` 有按类型/源文件的明细。Quicklisp 的
 `:silent` 自己会 muffle warning，所以 `run.lisp` 用 `:verbose t` 绕过它的静默编译
 （stdout 仍被 `:silent` 收掉），再由自己的 handler 计数。
 
-### 并行审计（`--jobs`，默认 min(nproc,8)）
-
-核心审计用同一个 worker 池并发：
-
-```sh
-./dev/check-all.sh --full --jobs 8    # 默认（min(nproc,8)）
-./dev/check-all.sh --full --jobs 1    # 退回串行（排查并发问题）
-```
-
-- 每个 worker 有自己的 `EIKONAL_STATE_DIR`，审计之间不共享落盘状态；
-- 并行前先预热审计会用到的包（`eikonal.api` / `chat.harness` / markdown /
-  eikon / image / math / pdf / smex）的 fasl，避免多个 worker 同时编译
-  同一个系统、输的一方 load 到半成品（`COMMAND-ALREADY-PRESENT`）；
-- 串行名单：`file-io`（写状态/怕抢 fasl）。
-- 退出码失败仍重跑一次；第一次的输出留在
-  `dev/audits/_failure-<name>.first.log`，重跑成功也不丢现场。
-
 
 ---
 
-## 三、audits/ — 审计清单
+## 三、checks/ — 4 条核心检查
 
-2026-11-23 起核心只保留 8 条（`make check` 3 条），其余脚本已退役/删除。
-名单、判据与新增审计的规矩见 [`audits/README.md`](audits/README.md)。
-`audits/audit-support.lisp` 是共用的 `check` 与汇总，`audits/audit-gui.lisp` 是
-GUI 审计共用的 `wait-until`，`audits/audit-tools.lisp` 负责命令表按键 dump。
-跑单个：`./dev/check-all.sh --only 'document-model'`（或 `sbcl --non-interactive --load dev/audits/check-document-model.lisp`）。
+GT1（2026-11-30）之后只保留 4 条抓数据完整性与契约断言的检查：
+document model / transaction / paths / api-surface（合计 377 条）。
+判据、跑法与失败信息见 [`checks/README.md`](checks/README.md)；手动探针见
+[`probes/README.md`](probes/README.md)，最小复现在 [`repro/`](repro)。
 
 ## 四、tools/ — 生成与探针
 
@@ -469,13 +438,7 @@ GUI 审计共用的 `wait-until`，`audits/audit-tools.lisp` 负责命令表按�
   的绝对路径，采样展平后交给 `draw-polygon*`）。`BASES` 决定抽哪些基码 ——
   漏一个定界符，那一档括号就只能拿文字字体凑。
 - `bench-chat-layout.lisp`：长会话聊天布局基准（首帧 / 二次重画 / 追加一条），
-  `EIKONAL_BENCH_MESSAGES` 改消息数；不是审计，不进 `make check`。
+  `EIKONAL_BENCH_MESSAGES` 改消息数；不是检查，不进 `make test`。
 - `run-typesetting-tests.lisp`：跑 `typesetting` 自己的测试（改引擎时的回归；项数以输出为准）。
 - `probe-objects.lisp`：对象 API 的冒烟探针。
-- `repro-flaky.sh`：反复跑指定审计（默认 `chat-document` + `document-unification`），
-  记失败率；失败日志留档到 `dev/audits/_flaky/`（已 gitignore）。Q2-B3 的判据是
-  `repro-flaky.sh -n 10 -j 4` 零重跑；别用它跑全量（十分钟以上）。
-- `nightly-gate.py`：夜间跑一次 `--full`，`gate-report` 按日期存到 `dev/reports/`，
-  红了自动写 `<date>.note.md`；`--status` 看已有报告与最近连续绿天数（运营参考，不是路线图判据）。
-  `install-nightly.sh` 把它交给 systemd user timer 或 crontab（默认 03:30）。
 - 字形/字体渲染用 `dev/repro-shot` 出图对照。

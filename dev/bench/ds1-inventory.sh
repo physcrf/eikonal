@@ -40,7 +40,7 @@ groups=(
     "P2 apps: code/rich-text|code/rich-text"
     "P2 apps: base completion|code/base/completion.lisp code/base/completion-sources.lisp"
     "P3 backend: code/base|code/base/document-adapter.lisp code/base/standard-buffer.lisp code/base/derived-buffer.lisp code/base/document-edits.lisp code/base/fragment-buffer.lisp code/base/file-io.lisp code/base/file-io-write.lisp"
-    "audits: dev/audits|dev/audits"
+    "checks: dev/checks|dev/checks"
     "archive: dist/archive|dist/archive"
 )
 

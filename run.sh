@@ -194,7 +194,7 @@ newer_than_core() {
 if [ -n "$core" ] && [ -z "$core_is_stale_reason" ]; then
   if [ "$core" = "$default_core" ]; then
     # 1) 默认 core：IMAGE-STATUS 用 git 内容判 eikonal 是否变了（mtime 不算数：
-    #    check-all 的 platform-self 备份/还原会不带内容地刷新 mtime）。
+    #    旧门禁的 platform-self 备份/还原会不带内容地刷新 mtime）。
     core_status=$(sbcl --noinform --core "$core" --no-userinit --non-interactive \
       --eval '(let* ((p (find-package "EIKONAL.EDITOR.BASE"))
                      (s (and p (find-symbol "IMAGE-STATUS" p))))

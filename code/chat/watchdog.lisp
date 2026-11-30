@@ -52,7 +52,7 @@
 留成可选项是给 eikonal 自己调试用的：CLIM 的锁/重画死锁不在传输层眼里，真遇到时把
 它设成正数（比如 300），看门狗才会 dump 所有线程栈。注意这是**旁证**，默认不该开：
 它会在正常的长工具上误报，而且 dump 本身要逐个 interrupt 线程。审计会绑到 1~2 秒
-来验这条路本身（见 dev/audits/check-chat-stall.lisp）。")
+来验这条路本身（历史上由 check-chat-stall 验过；该审计已删）。")
 
 (defparameter +chat-watchdog-poll-seconds+ 1
   "看门狗每隔多少秒看一次进度。")

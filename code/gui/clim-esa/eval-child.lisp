@@ -260,10 +260,15 @@ symbol gate is not delegated to the child."
                         (or (alphanumericp character) (char= character #\-)))
                       name))
     (error "AUDIT_NAME_INVALID: ~s" name))
-  (let ((path (merge-pathnames (format nil "dev/audits/check-~a.lisp" name)
-                               (platform-eikonal-root))))
-    (unless (probe-file path)
-      (error "AUDIT_NOT_FOUND: ~a" path))
+  (let* ((root (platform-eikonal-root))
+         (candidates (mapcar (lambda (directory)
+                               (merge-pathnames
+                                (format nil "~acheck-~a.lisp" directory name)
+                                root))
+                             '("dev/checks/" "dev/probes/")))
+         (path (find-if #'probe-file candidates)))
+    (unless path
+      (error "AUDIT_NOT_FOUND: ~{~a~^ 或 ~}" candidates))
     path))
 
 (defun %audit-log-directory ()
@@ -356,7 +361,7 @@ symbol gate is not delegated to the child."
 ;;; ---------------------------------------------------------------------------
 ;;; Test runner (RP1 A1)
 ;;;
-;;; RUN-AUDIT covers dev/audits scripts.  RUN-TEST covers FiveAM suites in a
+;;; RUN-AUDIT covers dev/checks / dev/probes scripts.  RUN-TEST covers FiveAM suites in a
 ;;; named system; the child loads the system, runs the suite and writes a
 ;;; structured result (tests / failures / failed names).  Keeping the two
 ;;; separate matters: an audit checks the built editor, a test checks a unit

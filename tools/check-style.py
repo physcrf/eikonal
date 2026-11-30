@@ -17,7 +17,7 @@ r"""eikonal 代码风格检查器（规范见 STYLE.md）。
     python3 tools/check-style.py                 # 只查主体（code/、dev/、根目录）
     python3 tools/check-style.py --scope=all     # 连 clim/、sdl2/、辅助项目一起查
     python3 tools/check-style.py --quiet         # 只打印汇总
-    python3 tools/check-style.py --tracked       # git 跟踪 + code/、dev/audits/ 新文件（门禁用）
+    python3 tools/check-style.py --tracked       # git 跟踪 + code/、dev/checks/ 新文件（手动）
     python3 tools/check-style.py --fix           # 自动修机械问题
 
 退出码：0 = 机械类与结构类都是 0；1 = 至少有一处（结构类也算，2026-11-04 起）。
@@ -54,7 +54,7 @@ def is_main_body(path: Path):
 
 
 def tracked_lisp_files():
-    """Git-indexed .lisp files, plus new files under code/ and dev/audits/.
+    """Git-indexed .lisp files, plus new files under code/ and dev/checks/.
 
     The gate must not trip on arbitrary untracked probes elsewhere under dev/,
     but a new source or audit file must be checked **before** it is committed:

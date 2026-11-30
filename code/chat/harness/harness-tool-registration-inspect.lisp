@@ -38,7 +38,7 @@ if the build succeeded. Only eikonal* systems are allowed.")
                               (getf row :output)))))))
 (%editor-tool
           "run-audit"
-          "Run one dev/audits/check-<name>.lisp in a child SBCL and return ~
+          "Run one dev/checks/check-<name>.lisp or dev/probes/check-<name>.lisp in a child SBCL and return ~
 structured checks, failures, failed names, duration and log path."
           (list "name"
                 (list "type" "string" "required" t

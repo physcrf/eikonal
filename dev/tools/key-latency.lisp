@@ -1,4 +1,4 @@
-;;; 量一次按键的真实成本（不是审计，不进 make check）。
+;;; 量一次按键的真实成本（不是检查，不进 make test）。
 ;;;
 ;;;   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load dev/tools/key-latency.lisp
 ;;;   EIKONAL_KEY_TRANSCRIPT=60 SDL_VIDEODRIVER=offscreen sbcl --non-interactive \
@@ -22,7 +22,7 @@
 (cl:in-package #:cl-user)
 (setf (uiop:getenv "EIKONAL_STATE_DIR") "/tmp/eikonal-key-latency/")
 (load (merge-pathnames "dev/bootstrap.lisp" *default-pathname-defaults*))
-(load (merge-pathnames "dev/audits/audit-gui.lisp" *default-pathname-defaults*))
+(load (merge-pathnames "dev/probes/audit-gui.lisp" *default-pathname-defaults*))
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.editor" :silent t)
   (ql:quickload "eikonal.chat" :silent t))

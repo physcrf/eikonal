@@ -229,7 +229,7 @@ in this image before the process is spawned."
 ;;; ---------------------------------------------------------------------------
 ;;;
 ;;; 整系统 load-system 在同一 image 里会因命令重复注册炸（见 platform-self.lisp 文件头与
-;;; dev/audits/check-self-hosting.lisp），而每次小改都重启又太重。这一档只装「顶层全是
+;;; 历史审计 check-self-hosting），而每次小改都重启又太重。这一档只装「顶层全是
 ;;; 定义」的源文件：不碰类、不碰命令表、不跑 eval-when；装坏了重启就回到源码那一代。
 ;;;
 ;;; 判定按**顶层算子**做，不按文件名或声明：文件里只要有一条 (set-key ...) 或
