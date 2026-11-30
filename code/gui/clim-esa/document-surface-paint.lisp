@@ -94,28 +94,25 @@ Y-MIN/Y-MAX 是版面坐标的纵向范围：给了就只算这个带里的选�
             (round (* height 0.05)))))
 
 (defun %caret-cell-by-path (layout path offset)
-  "块内位置：按路径找文字盒，回答 (values WIDTH CHARACTER STYLE)；没有给 NIL。"
-  (let ((found nil))
-    (eikonal.typesetting:map-box-tree
-     layout
-     (lambda (box bx by line)
-       (declare (ignore bx by line))
-       (when (and (null found)
-                  (eikonal.typesetting:text-box-p box)
-                  (equalp path (eikonal.typesetting:text-box-path box))
-                  (<= (eikonal.typesetting:text-box-start box) offset)
-                  (< offset (eikonal.typesetting:text-box-end box)))
-         (let* ((start (eikonal.typesetting:text-box-start box))
-                (string (eikonal.typesetting:text-box-string box))
-                (relative (- offset start))
-                (offsets (eikonal.typesetting:text-box-offsets box)))
-           (when (< relative (length string))
-             (setf found (list (- (aref offsets (1+ relative))
-                                  (aref offsets relative))
-                               (char string relative)
-                               (eikonal.typesetting:text-box-style box))))))))
-    (when found
-      (values (first found) (second found) (third found)))))
+  "块内位置：按路径找文字盒，回答 (values WIDTH CHARACTER STYLE)；没有给 NIL。
+
+走 `LAYOUT-PATH-TEXT-BOX-AT` 的路径索引（以前每个方向键都 `MAP-BOX-TREE` 扫
+全篇盒树，目录内移动 13–22ms/键）。
+"
+  (multiple-value-bind (box line)
+      (eikonal.typesetting:layout-path-text-box-at
+       layout path offset :strict-end t)
+    (declare (ignore line))
+    (when box
+      (let* ((start (eikonal.typesetting:text-box-start box))
+             (string (eikonal.typesetting:text-box-string box))
+             (relative (- offset start))
+             (offsets (eikonal.typesetting:text-box-offsets box)))
+        (when (< relative (length string))
+          (values (- (aref offsets (1+ relative))
+                     (aref offsets relative))
+                  (char string relative)
+                  (eikonal.typesetting:text-box-style box)))))))
 
 (defun document-surface-caret-cell (layout node-index offset
                                     &optional prefer-next-line position)

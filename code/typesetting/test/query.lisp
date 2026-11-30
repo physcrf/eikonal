@@ -147,3 +147,69 @@ Surface 靠这两个值让左右键在断点两侧各停一站（用户 2026-11-
     (is (null (nth-value 4 (layout-caret
                             layout
                             (eikonal.document:make-document-position 0 2)))))))
+
+(test block-path-index-matches-full-scan
+  "块内路径索引与全树扫描给出同样的 caret 位置/行度量。
+
+CR1.3 把 `LAYOUT-PATH-CARET` 从每次 `MAP-BOX-TREE` 改成按 path 查询；这条用
+一份带块版面把索引结果和逐盒扫描的参考结果逐项比较，防止索引漏盒/错行。
+"
+  (let* ((document (eikonal.document:make-simple-document
+                    :nodes (list (eikonal.document:make-block
+                                  :quote
+                                  (list (eikonal.document:make-text-run "abc")
+                                        (eikonal.document:make-line-break)
+                                        (eikonal.document:make-text-run "def")))
+                                 (eikonal.document:make-text-run "tail"))))
+         (layout (typeset-document document (make-fixed-metrics) :width 300)))
+    (labels ((reference (path offset)
+               (let ((path (coerce path 'simple-vector))
+                     (target nil))
+                 (eikonal.typesetting:map-box-tree
+                  layout
+                  (lambda (box bx by line)
+                    (when (and (null target)
+                               (eikonal.typesetting:text-box-p box)
+                               (equalp path (eikonal.typesetting:text-box-path box))
+                               (<= (eikonal.typesetting:text-box-start box) offset)
+                               (<= offset (eikonal.typesetting:text-box-end box)))
+                      (setf target (list box bx by line)))))
+                 (when target
+                   (destructuring-bind (box bx by line) target
+                     (let* ((relative (- offset (eikonal.typesetting:text-box-start box)))
+                            (offsets (eikonal.typesetting:text-box-offsets box))
+                            (dx (cond ((< relative (1- (length offsets)))
+                                       (aref offsets relative))
+                                      ((= relative (1- (length offsets)))
+                                       (eikonal.typesetting:box-width box))
+                                      (t 0.0))))
+                       (list (+ bx (eikonal.typesetting:box-x box) dx)
+                             by
+                             (if line (eikonal.typesetting:line-box-ascent line)
+                                 (eikonal.typesetting:box-height box))
+                             (if line (eikonal.typesetting:line-box-descent line)
+                                 (eikonal.typesetting:box-depth box))
+                             nil)))))))
+      (dolist (entry '((#(0 0) 1) (#(0 0) 2) (#(0 2) 0) (#(0 2) 3)))
+        (destructuring-bind (path offset) entry
+          (let ((indexed (multiple-value-list
+                          (eikonal.typesetting:layout-path-caret
+                           layout path offset)))
+                (scanned (reference path offset)))
+            (is (equalp indexed scanned) (format nil "~s @~d: ~s vs ~s"
+                                                 path offset indexed scanned))))))
+    ;; 最内层块查询：块内路径有块，块外没有。
+    (multiple-value-bind (block bx by)
+        (eikonal.typesetting:layout-innermost-block-at-path layout #(0 2))
+      (declare (ignore bx by))
+      (is (not (null block))))
+    (is (null (nth-value 0
+                         (eikonal.typesetting:layout-innermost-block-at-path
+                          layout #(1)))))
+    ;; strict-end：盒尾 offset 不属于这个盒。
+    (let* ((box-at-end (eikonal.typesetting:layout-path-text-box-at
+                        layout #(0 0) 3 :strict-end t))
+           (box-inclusive (eikonal.typesetting:layout-path-text-box-at
+                           layout #(0 0) 3)))
+      (is (null box-at-end))
+      (is (not (null box-inclusive))))))

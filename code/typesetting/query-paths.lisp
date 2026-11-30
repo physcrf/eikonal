@@ -103,25 +103,123 @@ ABS 坐标与 `PAINT-TYPESET-LAYOUT` 的规则一致：行盒把 Y 加上，块/
                          line)))))
     found))
 
+(defvar *layout-path-box-index-cache*
+  (make-hash-table :test #'eq :weakness :key)
+  "LAYOUT -> (TABLE . LAZY-TICK)。表把 path 映射到 ((BOX LINE BX BY) ...)。")
+
+(defvar *layout-block-box-index-cache*
+  (make-hash-table :test #'eq :weakness :key)
+  "LAYOUT -> (TABLE . LAZY-TICK)。表把 block path 映射到 (BOX BX BY)。")
+
+(defun %layout-index-tick (layout)
+  "惰性 layout 的盒恢复/淘汰计数；非惰性恒 0。"
+  (layout-%lazy-tick layout))
+
+(defun layout-path-box-index (layout)
+  "LAYOUT 的 path -> 文字盒索引，按 `%LAZY-TICK` 失效。
+
+`MAP-BOX-TREE` 只见当前已恢复的盒；惰性 layout 恢复新段后 tick 会变，下一
+次查询重扫当前可见盒。这样索引不会把旧段/已淘汰段的盒留在表里。
+"
+  (let* ((tick (%layout-index-tick layout))
+         (cached (gethash layout *layout-path-box-index-cache*)))
+    (if (and cached (= (cdr cached) tick))
+        (car cached)
+        (let ((table (make-hash-table :test #'equalp)))
+          (map-box-tree
+           layout
+           (lambda (box bx by line)
+             (when (and (text-box-p box) line
+                        (let ((path (text-box-path box)))
+                          (and path (plusp (length path)))))
+               (push (list box line bx by)
+                     (gethash (text-box-path box) table)))))
+          (maphash (lambda (path entries)
+                     (declare (ignore path))
+                     (setf entries (nreverse entries)))
+                   table)
+          (setf (gethash layout *layout-path-box-index-cache*)
+                (cons table tick))
+          table))))
+
+(defun layout-block-box-index (layout)
+  "LAYOUT 的 block path -> (BOX BX BY) 索引；同样按惰性 tick 失效。"
+  (let* ((tick (%layout-index-tick layout))
+         (cached (gethash layout *layout-block-box-index-cache*)))
+    (if (and cached (= (cdr cached) tick))
+        (car cached)
+        (let ((table (make-hash-table :test #'equalp)))
+          (map-box-tree
+           layout
+           (lambda (box bx by line)
+             (declare (ignore line))
+             (when (block-box-p box)
+               (setf (gethash (block-box-path box) table)
+                     (list box bx by)))))
+          (setf (gethash layout *layout-block-box-index-cache*)
+                (cons table tick))
+          table))))
+
+(defun %layout-path-entry-at (layout path offset &key strict-end)
+  "PATH + OFFSET 的 (BOX LINE BX BY)；没有给 NIL。
+
+STRICT-END 为真时要求 OFFSET < 盒尾（`%CARET-CELL-BY-PATH` 的旧语义：正好在
+盒尾的 offset 属于下一个盒）；默认包含盒尾（`LAYOUT-PATH-CARET` 画行尾用）。
+"
+  (let* ((path (coerce path 'simple-vector))
+         (entries (gethash path (layout-path-box-index layout))))
+    (or (loop for entry in entries
+              for box = (first entry)
+              when (and (<= (text-box-start box) offset)
+                        (if strict-end
+                            (< offset (text-box-end box))
+                            (<= offset (text-box-end box))))
+                return entry)
+        ;; 懒恢复竞态：索引建好之后才有盒的冷路径，退回一次全树扫。
+        (let ((found nil))
+          (map-box-tree
+           layout
+           (lambda (box bx by line)
+             (when (and (null found)
+                        (text-box-p box)
+                        (equalp path (text-box-path box))
+                        (<= (text-box-start box) offset)
+                        (if strict-end
+                            (< offset (text-box-end box))
+                            (<= offset (text-box-end box))))
+               (setf found (list box line bx by)))))
+          found))))
+
+(defun layout-path-text-box-at (layout path offset &key strict-end)
+  "PATH + OFFSET 所在的文字盒 (values BOX LINE)；没有给 NIL。
+
+块内光标/`%CARET-CELL-BY-PATH` 的 O(1) 入口（索引未命中时退回全树扫）。
+STRICT-END 语义见 `%LAYOUT-PATH-ENTRY-AT`。
+"
+  (let ((entry (%layout-path-entry-at layout path offset :strict-end strict-end)))
+    (when entry
+      (values (first entry) (second entry)))))
+
+(defun layout-innermost-block-at-path (layout path)
+  "PATH 的最深前缀块盒 (values BOX BX BY)；不在块里给 NIL。"
+  (let* ((path (coerce path 'simple-vector))
+         (index (layout-block-box-index layout)))
+    (loop for length downfrom (length path) to 1
+          for prefix = (subseq path 0 length)
+          for entry = (gethash prefix index)
+          when entry
+            return (values (first entry) (second entry) (third entry)))))
+
 (defun layout-path-caret (layout path offset &key prefer-next-line)
   "路径位置 → (values x y ascent descent boundary-p)；找不到给 NIL。
 
 `PREFER-NEXT-LINE` 与 `LAYOUT-CARET` 同义（软换行边界取下一行行首），这里先按
-路径盒里的行回答，不做跨行边界判定（块内行本来就是独立的行）。"
+路径盒里的行回答，不做跨行边界判定（块内行本来就是独立的行）。
+"
   (declare (ignore prefer-next-line))
-  (let ((path (coerce path 'simple-vector))
-        (target nil))
-    (map-box-tree
-     layout
-     (lambda (box bx by line)
-       (when (and (null target)
-                  (text-box-p box)
-                  (equalp (text-box-path box) path)
-                  (<= (text-box-start box) offset)
-                  (<= offset (text-box-end box)))
-         (setf target (list box bx by line)))))
-    (if target
-        (destructuring-bind (box bx by line) target
+  (let ((entry (%layout-path-entry-at layout path offset)))
+    (if entry
+        (destructuring-bind (box line bx by) entry
           (let* ((relative (- offset (text-box-start box)))
                  (offsets (text-box-offsets box))
                  (dx (cond ((< relative (1- (length offsets)))

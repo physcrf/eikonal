@@ -63,6 +63,7 @@
    #:layout-position-at #:layout-selection-rects
    ;; UD1 1.5：按路径查询版面（块/单元格里的像素 ↔ 路径位置）。
    #:layout-path-at #:layout-path-caret #:map-box-tree
+   #:layout-path-text-box-at #:layout-innermost-block-at-path
    ;; 绘制
    #:paint-box #:paint-block-frame #:*paint-block-frames*
    #:block-frame-paint-enabled-p))
