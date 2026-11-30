@@ -56,6 +56,6 @@
 
 ## 3. 验证
 
-- `eikonal.document/tests`：25/25。
+- `eikonal.document/tests`：28/28（新增 empty-block/leaf path 回归）。
 - 加载 `eikonal.lisp-mode` / `eikonal.buffer-storage`：无编译错误。
 - `EIKONAL_RUN=0 ./run.sh`：见提交记录（own compile 警告不在本次文件）。

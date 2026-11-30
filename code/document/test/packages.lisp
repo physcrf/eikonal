@@ -19,6 +19,10 @@
                 #:document-insert
                 #:document-delete
                 #:make-text-run
+                #:make-block
+                #:make-simple-document
+                #:document-position-from-path
+                #:document-boundary-error
                 #:document-fragment
                 #:document-fragment-plain-text
                 #:document-revision

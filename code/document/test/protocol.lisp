@@ -24,6 +24,18 @@
     (is (equal (format nil "ab~%cd") (plain document)))
     (is (= 3 (document-position-index (document-end-position document))))))
 
+(test empty-block-and-leaf-paths
+  ;; An empty block is still a container: #(0 0) is its end gap.  A text run is
+  ;; a leaf, so the same path must be a boundary error.
+  (let* ((empty (make-simple-document
+                 :nodes (list (make-block :paragraph '()))))
+         (position (document-position-from-path empty #(0 0))))
+    (is (= 0 (document-position-index position)))
+    (is (= 0 (document-position-offset position))))
+  (let ((document (make-text-document "abc")))
+    (signals document-boundary-error
+      (document-position-from-path document #(0 0)))))
+
 (test positions-and-ranges
   (let ((document (doc "abc")))
     (let ((start (pos 0 0))
