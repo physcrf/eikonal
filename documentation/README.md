@@ -48,7 +48,6 @@
 | [2026-11-editing-roadmap.md](archive/2026-11-editing-roadmap.md) | 编辑面 Q3（Genera 线：`accept` / 块 presentation / displayer / 文档槽 / agent handle） | archived（2026-11-27） |
 | [rendering-roadmap.md](rendering-roadmap.md) | 渲染/重画后续（RD1）：刷新入口/脏区队列、retained scene、滚动 blit、公式键入增量重排、输入调度 | design（未开工） |
 | [image-roadmap.md](image-roadmap.md) | 图片/绘图（IMG1）：统一 `image-object`/provider、SVG/PDF include、DSL 代码绘图、LaTeX figure 导出 | design（未开工） |
-| [lisp-native-debug-roadmap.md](lisp-native-debug-roadmap.md) | 调试/打磨（LD1）：`debug-report`、scenario DSL、自省工具、strict 模式、live restart、打磨度量 | design（未开工） |
 | [status.md](status.md) | 能力矩阵、已知缺口、验证结果、工作台视角 | current |
 
 ## 工作台地基
@@ -114,7 +113,9 @@
 ### 已归档（只读引用）
 
 完整索引与「当时是什么 / 归档原因 / 现行替代」在 [archive/README.md](archive/README.md)：
-2026-11 的 DL1、UD1、refoundation、WB1 与 decisions 仍可读；EP1/RP1/LM1/GS1/ST1/LV1、
+2026-11 的 DL1、UD1、refoundation、WB1 与 decisions 仍可读；LD1（Lisp 原生调试/打磨
+路线图，未开工，用户要求归档）见
+[archive/2026-11-LD1-lisp-native-debug-roadmap.md](archive/2026-11-LD1-lisp-native-debug-roadmap.md)；EP1/RP1/LM1/GS1/ST1/LV1、
 Q1 与 DI1/TD1/ER1/GB1/PB1 已打包进 `archive/2026-11-archive-batch3.tar.gz`，
 LR2–LR18/BF1/GF1/CP3/DL1/EX2/GC1 在 `archive/2026-11-archive-batch4.tar.gz`，0.1.0–0.4.1 发布说明在
 `archive/2026-11-archive-releases-0.1-0.2.tar.gz` 与 `archive/2026-11-archive-releases-0.3-0.4.tar.gz`；更早的 CL1/DS1、W1–W4、LP1、CH1
