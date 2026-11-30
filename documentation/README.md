@@ -48,7 +48,7 @@
 | [2026-11-editing-roadmap.md](archive/2026-11-editing-roadmap.md) | 编辑面 Q3（Genera 线：`accept` / 块 presentation / displayer / 文档槽 / agent handle） | archived（2026-11-27） |
 | [archive/2026-11-RD1-rendering-repaint.md](archive/2026-11-RD1-rendering-repaint.md) | 渲染/重画（RD1）：刷新入口/脏区队列、retained scene、滚动/公式刷新、输入调度 | completed（2026-11-30 归档） |
 | [archive/2026-11-IMG1-image-drawing.md](archive/2026-11-IMG1-image-drawing.md) | 图片/绘图（IMG1）：统一 `image-object`/provider、SVG/PDF/DSL、LaTeX figure 导出与 assets | completed（2026-11-30 归档） |
-| [lisp-native-debug-roadmap.md](lisp-native-debug-roadmap.md) | 调试/打磨（LD1）：`debug-report`、scenario DSL、自省工具、strict 模式、live restart、打磨度量 | design（未开工） |
+| [tasks/LD1-lisp-native-debug.md](tasks/LD1-lisp-native-debug.md) | 调试/打磨（LD1）：`debug-report`、scenario DSL、自省工具、strict 模式、live restart、打磨度量 | in-progress（2026-11-30 移入任务窗口） |
 | [status.md](status.md) | 能力矩阵、已知缺口、验证结果、工作台视角 | current |
 
 ## 工作台地基
@@ -88,7 +88,9 @@
 
 ### 当前任务
 
-`tasks/` 队列当前为空（2026-11-30，IMG1 已完成并归档）。
+[LD1 Lisp 原生调试/打磨](tasks/LD1-lisp-native-debug.md) 进行中（2026-11-30，
+从路线图移入任务窗口）：`debug-report`、scenario DSL、自省工具、strict 模式、
+live restart、打磨度量。
 
 ### 最近任务（均已归档）
 
@@ -109,7 +111,8 @@
 | 2026-11-14 | EP1、RP1、LM1、GS1、ST1、LV1 | eval 协议/闭环、Lisp 模式、门禁与启动速度、live 会话 |
 | 更早 | UD1、WB1、DS1、CL1、W1–W4、LP1 等 | 打包在 batch2/docs 包内 |
 
-- 当前没有 in-progress 任务；[IMG1 图片/绘图](archive/2026-11-IMG1-image-drawing.md)
+- 当前 in-progress 任务是 [LD1 Lisp 原生调试/打磨](tasks/LD1-lisp-native-debug.md)；
+  [IMG1 图片/绘图](archive/2026-11-IMG1-image-drawing.md)
   已完成并归档（provider facade、SVG/PDF/DSL、LaTeX assets）。
   [RD1 渲染/重画](archive/2026-11-RD1-rendering-repaint.md) 已完成并归档
   （scene 唯一绘制路径、整帧 p95 12ms）。

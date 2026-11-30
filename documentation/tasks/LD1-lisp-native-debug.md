@@ -1,11 +1,20 @@
-# LD1 · Lisp 原生调试/打磨路线图
+# LD1 · Lisp 原生调试/打磨任务窗口
 
-> 状态：design；最后核对：2026-11-30（立项；未开工）。
+> 状态：in-progress（2026-11-30；从路线图移入任务窗口）。
 > 来源：功能框架基本搭齐，后续以 debug/打磨为主；用户要求“让 AI 充分利用 Lisp
 > 特性”。前置是 GT1（2026-11-30）：批处理门禁已换成 `make test` +
-> `dev/checks/`，`dev/repro/` 为空目录，留给本路线的场景库。**本路线不新增门禁。**
-> 定位：这是**调试/打磨阶段的未来工作**，不是当前任务窗口；任务窗口规则见
-> [tasks/README.md](tasks/README.md)，能力事实以 [status.md](status.md) 为准。
+> `dev/checks/`，`dev/repro/` 已留给本路线的场景库。**本路线不新增门禁。**
+> 2026-11-30 用户要求把路线图 LD1 移入 `tasks/` 并完成；同日执行 LD1.0–LD1.7。
+> 定位：**调试/打磨执行窗口**；能力事实以 [../status.md](../status.md) 为准，任务窗口
+> 规则见 [README.md](README.md)。拥有文件：本文、`../../dev/repro/**`、
+> `../../dev/metrics/**`、`../../Makefile`、`../../run.sh`、`../../AGENTS.md`、
+> `code/gui/clim-esa/debug-report.lisp`、`command-outcome.lisp`、`debugger.lisp`、
+> `gui-commands.lisp`、`platform-{runtime,command}.lisp`、`eval-agent.lisp`、
+> `input-trace.lisp`、`base/packages.lisp`、`code/base/document-invariants.lisp`、
+> `code/document/{invariants,transaction}.lisp`、`code/typesetting/clim/errors.lisp`、
+> `code/chat/harness/harness-{tool-registration*,mode}.lisp`，以及文档入口
+> （`../README.md`、`../status.md`、`README.md`、`../../dev/README.md`）。
+> 执行记录表见 §11；完成后按任务规则归档。
 
 ## 0. 一句话
 
@@ -291,7 +300,7 @@ commit；只接受“至少一项改善，且无 >10% 回归”的 polish。
   scenario + snap 验证。
 - **tasks**：LD1 是 roadmap；某个窗口真要开工时，再落
   `documentation/tasks/LD1-<phase>.md`，按 tasks/README 的规则登记。
-- **status**：LD1 不复制能力事实；能力/缺口以 [status.md](status.md) 为准。
+- **status**：LD1 不复制能力事实；能力/缺口以 [../status.md](../status.md) 为准。
 
 ## 10. 开放问题
 
@@ -303,3 +312,20 @@ commit；只接受“至少一项改善，且无 >10% 回归”的 polish。
 - metrics baseline 是否机器相关？建议存“比值 + 日期 + 机器标签”，不要只存绝对值。
 - 是否把 `dev/repro/` 纳入 `make test`？**不。** 它是按需场景库，不是门禁；只在
   改动对应模块时手动跑。
+
+## 11. 执行记录
+
+| 阶段 | 交付 | 状态 | 证据 |
+| :--- | :--- | :--- | :--- |
+| LD1.0 | `documentation/debugging.md`、`dev/repro/README.md`、`dev/metrics/baseline.sexp` | 待做 | |
+| LD1.1 | `debug-report`、`condition->plist`、`:debug-report` / `lisp-debug-report` | 待做 | |
+| LD1.2 | scenario DSL、runner、3 个真实 bug 场景 | 待做 | |
+| LD1.3 | `lisp-methods` / `lisp-who-*` / `lisp-slots` / `lisp-state` | 待做 | |
+| LD1.4 | strict 模式默认关、运行时可开、入口断言 | 待做 | |
+| LD1.5 | 命令边界 live restart + debugger | 待做 | |
+| LD1.6 | `make profile` / `make cover` / `make snap-diff`、metrics 对比 | 待做 | |
+| LD1.7 | `debugging.md` 定稿、AGENTS 调试小节、总验收 | 待做 | |
+
+## 12. 结果
+
+（完成后填写：改了哪些文件、跑过哪些命令、数字、遗留。归档时保留本节。）
