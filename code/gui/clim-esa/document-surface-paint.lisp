@@ -356,6 +356,104 @@ Y-MIN/Y-MAX 是版面坐标的纵向范围：给了就只算这个带里的选�
                           :align-x :right :align-y :center))
                        (setf last-node node))))))))
 
+
+;;; ---------------------------------------------------------------------------
+;;; RD1.1 retained scene 原型
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 目标不是「再缓存一层版面」：版面已经有了。这里把**可见行的绘制单元**固定下来
+;;; （painter + box），落帧时按顺序重放，不再从 layout 行索引重新遍历。这样滚动/
+;;; 局部重画/未来的 blit 都读同一份「这一屏有什么」；scene 的键是
+;;; (layout, x, draw-y, clip, whole-lines)，版面或视口一变就整份重建。
+;;;
+;;; 默认关闭；旧 `PAINT-TYPESET-LAYOUT` 一字不改，作为对照。像素一致性由
+;;; `dev/probes/check-rd1-scene.lisp` 的整窗截图比对验证。
+
+(defparameter *document-surface-scene-rendering* t
+  "为真时显示函数走 retained scene；NIL 保留旧 record/replay 路径作对照。")
+
+(defstruct (surface-scene (:constructor %make-surface-scene))
+  layout x draw-y clip-y0 clip-y1 whole-lines items)
+
+(defun %scene-line-holds-block-p (line)
+  (some (lambda (box) (typep box 'eikonal.typesetting:block-box))
+        (eikonal.typesetting:line-box-boxes line)))
+
+(defun %scene-line-visible-p (line clip-y0 clip-y1 whole-lines)
+  "与 PAINT-TYPESET-LAYOUT 的 %PAINT-LINE-P 同一判据（那份在 typesetting 内部）。"
+  (let* ((y (eikonal.typesetting:line-box-y line))
+         (bottom (+ y
+                    (eikonal.typesetting:line-box-ascent line)
+                    (eikonal.typesetting:line-box-descent line))))
+    (and (or (null clip-y0) (>= bottom clip-y0))
+         (or (null clip-y1)
+             (if (and whole-lines (not (%scene-line-holds-block-p line)))
+                 (<= bottom clip-y1)
+                 (<= y clip-y1))))))
+
+(defun build-document-surface-scene (pane layout &key (x 0) (draw-y 0)
+                                                 clip-y0 clip-y1 whole-lines)
+  "把 LAYOUT 可见行里的盒按绘制顺序收成 scene；只遍历，不画、不记 presentation。"
+  (let ((line-index (eikonal.typesetting:layout-line-index layout))
+        (items '()))
+    (multiple-value-bind (start end)
+        (if (and clip-y0 clip-y1 (< clip-y0 clip-y1))
+            (eikonal.typesetting:line-index-range-in-y line-index clip-y0 clip-y1)
+            (values 0 (eikonal.typesetting:line-index-count line-index)))
+      (loop for line-number from start below end
+            for line = (eikonal.typesetting:line-index-line line-index line-number)
+            when (%scene-line-visible-p line clip-y0 clip-y1 whole-lines)
+              do (let* ((line-y (eikonal.typesetting:line-box-y line))
+                        (baseline (+ draw-y line-y
+                                     (eikonal.typesetting:line-box-ascent line)))
+                        (painter
+                          (eikonal.typesetting.clim:make-typeset-painter
+                           :stream pane
+                           :x x
+                           :y (+ draw-y line-y)
+                           :baseline baseline)))
+                   (dolist (box (eikonal.typesetting:line-box-boxes line))
+                     ;; 每个盒单独进 scene：文本/对象/块都由 PAINT-BOX 自己分派，
+                     ;; 顺序与旧遍历一致，像素才可能 0 差异。
+                     (push (cons painter box) items)))))
+    (%make-surface-scene :layout layout :x x :draw-y draw-y
+                         :clip-y0 clip-y0 :clip-y1 clip-y1
+                         :whole-lines whole-lines
+                         :items (nreverse items))))
+
+(defun %surface-scene-matches-p (scene layout x draw-y clip-y0 clip-y1 whole-lines)
+  (and scene
+       (eq (surface-scene-layout scene) layout)
+       (eql (surface-scene-x scene) x)
+       (eql (surface-scene-draw-y scene) draw-y)
+       (eql (surface-scene-clip-y0 scene) clip-y0)
+       (eql (surface-scene-clip-y1 scene) clip-y1)
+       (eql (surface-scene-whole-lines scene) whole-lines)))
+
+(defun document-surface-scene-for (pane layout &key (x 0) (draw-y 0)
+                                                    clip-y0 clip-y1 whole-lines)
+  "取 PANE 的 scene；键不匹配就重建并记一次重建。"
+  (let ((old (document-surface-scene-cache pane)))
+    (if (%surface-scene-matches-p old layout x draw-y clip-y0 clip-y1 whole-lines)
+        old
+        (let ((scene (build-document-surface-scene
+                      pane layout :x x :draw-y draw-y
+                      :clip-y0 clip-y0 :clip-y1 clip-y1
+                      :whole-lines whole-lines)))
+          (when *document-surface-refresh-instrumentation*
+            (incf *document-surface-scene-rebuild-count*))
+          (setf (document-surface-scene-cache pane) scene)
+          scene))))
+
+(defun paint-document-surface-scene (pane scene &key object-sink)
+  "按 scene 的顺序重放绘制；presentation 作用域与旧路径同一份。"
+  (declare (ignore pane))
+  (let ((eikonal.typesetting.clim:*inline-object-paint-sink* object-sink))
+    (eikonal.typesetting.clim:call-with-typeset-presentation-scope
+     (lambda ()
+       (dolist (item (surface-scene-items scene))
+         (eikonal.typesetting:paint-box (car item) (cdr item)))))))
+
 (defun document-surface-display (frame pane)
   "display function：量版面、画选区与内容、画光标。"
   (declare (ignore frame))
@@ -429,28 +527,41 @@ Y-MIN/Y-MAX 是版面坐标的纵向范围：给了就只算这个带里的选�
                     ;; document 就成了 T。
                     (and (null band)
                          (null (document-surface-background-painter pane))
-                         document)))
-              (paint-typeset-layout
-               layout pane
-               :x (document-surface-content-origin-x pane)
-               :y draw-y
-               :clip-y0 clip-y0
-               :clip-y1 clip-y1
-               ;; 聊天转录的底边紧贴状态行：跨过下沿的半行只画被裁剩的顶上几像素，看着
-               ;; 就是一条残线（见 PAINT-TYPESET-LAYOUT 的 WHOLE-LINES）。
-               :whole-lines (document-surface-whole-lines-p pane)
-               :object-sink
-               (lambda (object x1 y1 x2 y2)
-                 (when (animated-inline-object-p object)
-                   (push (list object x1 y1 x2 y2
-                               (animated-inline-object-frame-token object))
-                         animated))))
+                         document))
+                  (sink
+                    (lambda (object x1 y1 x2 y2)
+                      (when (animated-inline-object-p object)
+                        (push (list object x1 y1 x2 y2
+                                    (animated-inline-object-frame-token object))
+                              animated)))))
+              (if *document-surface-scene-rendering*
+                  (paint-document-surface-scene
+                   pane
+                   (document-surface-scene-for
+                    pane layout
+                    :x (document-surface-content-origin-x pane)
+                    :draw-y draw-y
+                    :clip-y0 clip-y0
+                    :clip-y1 clip-y1
+                    :whole-lines (document-surface-whole-lines-p pane))
+                   :object-sink sink)
+                  (paint-typeset-layout
+                   layout pane
+                   :x (document-surface-content-origin-x pane)
+                   :y draw-y
+                   :clip-y0 clip-y0
+                   :clip-y1 clip-y1
+                   ;; 聊天转录的底边紧贴状态行：跨过下沿的半行只画被裁剩的顶上几像素，看着
+                   ;; 就是一条残线（见 PAINT-TYPESET-LAYOUT 的 WHOLE-LINES）。
+                   :whole-lines (document-surface-whole-lines-p pane)
+                   :object-sink sink))
               ;; 行号画在正文之后、presentation 记录之前：它在 gutter 里，不会压到字。
               (paint-document-surface-line-numbers
                pane layout draw-y clip-y0 clip-y1)
               (when (and (null band) document
-                         (eikonal.clim:output-recording-stream-p pane)
-                         (eikonal.clim:stream-recording-p pane))
+                         (or *document-surface-scene-rendering*
+                             (and (eikonal.clim:output-recording-stream-p pane)
+                                  (eikonal.clim:stream-recording-p pane))))
                 (note-pane-presentation-segments
                  pane (nreverse *presentation-segments*)))
               (setf (document-surface-animation-objects pane) (nreverse animated)))
@@ -471,6 +582,16 @@ Y-MIN/Y-MAX 是版面坐标的纵向范围：给了就只算这个带里的选�
           ;; 浮层滚动条画在最上面：它贴着窗格右沿，不该被正文或光标盖住。
           (paint-document-surface-scrollbar pane)
           (schedule-inline-animation-tick pane))))))
+
+(defmethod eikonal.clim:handle-repaint ((pane document-surface-pane) region)
+  "scene 模式没有输出历史可回放，expose/窗口重绘要自己按 scene 画。"
+  (if *document-surface-scene-rendering*
+      (let ((frame (with-noted-errors () (eikonal.clim:pane-frame pane))))
+        (when (and frame (eikonal.clim:sheet-grafted-p pane))
+          (eikonal.clim:with-output-buffered (pane)
+            (eikonal.clim:with-output-recording-options (pane :record nil :draw t)
+              (document-surface-display frame pane)))))
+      (call-next-method)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 动画时钟
@@ -567,6 +688,20 @@ Y-MIN/Y-MAX 是版面坐标的纵向范围：给了就只算这个带里的选�
       (document-surface-refresh pane))
     session))
 
+(defun document-surface-redraw-scene (frame pane)
+  "scene 模式的整帧重画：直接画到介质，不经 CLIM 的 record/replay。
+
+旧路径把显示函数的输出记进 output history 再回放；scene 模式下 scene 就是可见真相，
+输出历史没有读者。这里只擦 viewport 再画一遍，避免 `WINDOW-CLEAR` 触发
+`HANDLE-REPAINT` 造成同帧画两次。"
+  ;; 先按旧语义把窗格清干净（清 output history + 擦 viewport）。清的时候临时关掉
+  ;; scene 标志，避免 WINDOW-CLEAR 触发的 HANDLE-REPAINT 在清完前又画一遍 scene。
+  (let ((*document-surface-scene-rendering* nil))
+    (eikonal.clim:window-clear pane))
+  (eikonal.clim:with-output-buffered (pane)
+    (eikonal.clim:with-output-recording-options (pane :record nil :draw t)
+      (document-surface-display frame pane))))
+
 (defun document-surface-refresh (target)
   "重画 TARGET：一块 surface 就画它自己，一个 frame 就画那个 frame 的主 surface。
 
@@ -589,7 +724,9 @@ Y-MIN/Y-MAX 是版面坐标的纵向范围：给了就只算这个带里的选�
         (setf (document-surface-caret-repaint-deferred-p target) nil))
       (let ((start (and *document-surface-refresh-instrumentation*
                         (get-internal-real-time))))
-        (prog1 (eikonal.clim:redisplay-frame-pane frame pane :force-p t)
+        (prog1 (if *document-surface-scene-rendering*
+                   (document-surface-redraw-scene frame pane)
+                   (eikonal.clim:redisplay-frame-pane frame pane :force-p t))
           (when start
             (setf *document-surface-last-refresh-ms*
                   (%document-surface-milliseconds-since start))))))))

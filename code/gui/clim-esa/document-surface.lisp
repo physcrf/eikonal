@@ -181,7 +181,10 @@ text-run 内偏移；OBJECT 是行内对象；BLOCK 的 ASCENT 是整块高度�
    ;; DOCUMENT-SURFACE-REQUEST-REFRESH。局部重画路径必须先看这个标志，否则一次编辑
    ;; 欠下的帧会被后续光标局部重画「盖过去」，插入的字永远不上屏。
    (refresh-pending-p :initform nil
-                      :accessor document-surface-refresh-pending-p))
+                      :accessor document-surface-refresh-pending-p)
+   ;; RD1.1：retained scene 原型。scene 是可见盒的缓存列表（painter + box），
+   ;; 落帧时直接重放；键不匹配才重建。默认关闭，旧路径不变。
+   (scene :initform nil :accessor document-surface-scene-cache))
   (:default-initargs
    :display-time t
    :background eikonal.clim:+white+

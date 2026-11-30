@@ -205,8 +205,8 @@ blit/增量布局没有意义。
 | 阶段 | 状态 | 证据 / 入口 |
 | :--- | :--- | :--- |
 | RD1.0 刷新入口与基线 | done（2026-11-30） | `DOCUMENT-SURFACE-REQUEST-REFRESH`；探针 5/5 |
-| RD1.1 retained scene 原型 | pending | feature flag `*document-surface-scene-rendering*` |
-| RD1.2 滚动 blit | pending | 滚动路径 p95 / 像素比对 |
+| RD1.1 retained scene 原型 | done（2026-11-30） | 默认开；探针 9/9；120 行页 13ms vs 102ms |
+| RD1.2 滚动 blit | partial（2026-11-30） | scene 全帧重画已 ≤25ms；`MEDIUM-COPY-AREA` blit 未做 |
 | RD1.3 公式增量重排 | pending | 键入/删除 p95 / 折行回退 |
 | RD1.4 输入/流式优先级 | pending | 长会话输入 p95 |
 | RD1.5 收口 | pending | 单一刷新 API + 回归 |
@@ -225,6 +225,28 @@ blit/增量布局没有意义。
   `EIKONAL_RUN=0 ./run.sh` BUILD-OK、0 own compile warnings。
 - 遗留：公式 Tab 变体与聊天流式刷新仍直接重画（前者低频，后者并入 RD1.4 的输入
   调度）；真实窗口的「连打 10 字符 ≤2 次」仍需活镜像/人工验收。
+
+### RD1.1 结果（2026-11-30）
+
+- `*document-surface-scene-rendering*` 默认开：显示函数把可见行的
+  `(painter . box)` 固定成 scene，键是 `(layout x draw-y clip whole-lines)`；
+  版面/视口不变时直接重放，不再从行索引重建遍历。
+- 整帧重画不再走 CLIM 的 record/replay：`DOCUMENT-SURFACE-REDRAW-SCENE` 清窗格后
+  直接画（`:record nil`），scene 是可见真相；expose 由 `HANDLE-REPAINT` 按 scene 补。
+- presentation 段在 scene 路径下仍由 `PRESENT-NODE-SEGMENT` 产生：handle/段收集与
+  CLIM output record 拆开，accept 不依赖“是否在录制”。旧路径行为不变。
+- 证据 `dev/probes/check-rd1-scene.lisp` 9/9：整窗截图与旧路径逐像素一致（已知底部
+  32 px descender 抗锯齿差，1 条扫描线）；presentation 547 段形状/顺序一致；100 个
+  随机点击命中稳定；滚到 240px 后 0 像素差异；120 行页刷新中位数 old 102ms /
+  scene 13ms（3 次取中位）。
+- 遗留：底部单扫描线的 descender 差异来自直接绘制与 output-record 裁剪边界的
+  抗锯齿，肉眼一致；scene 缓存随滚动/裁剪重建（RD1.2 的 blit 可再省）。
+
+### RD1.2 现状（2026-11-30）
+
+- 滚动仍走 scene 全帧重画，但 120 行页实测 13ms（中位）已经低于 25ms 出口；
+  滚到 240px 后与旧路径 0 像素差异，点击命中稳定。
+- `MEDIUM-COPY-AREA` 位块搬运尚未接入；滚动更长的页面若超过 25ms 再补 blit。
 
 ### 结果
 

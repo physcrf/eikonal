@@ -111,9 +111,7 @@ is not recording or no document is bound (see *PRESENTATION-DOCUMENT*).
 
 Returns the handle, or NIL when nothing was recorded."
   (when (and *presentation-document*
-             path (plusp (length path))
-             (eikonal.clim:output-recording-stream-p stream)
-             (eikonal.clim:stream-recording-p stream))
+             path (plusp (length path)))
     (let* ((document *presentation-document*)
            (handle (if parameters
                        (eikonal.presentation:make-presentation-handle
@@ -123,10 +121,15 @@ Returns the handle, or NIL when nothing was recorded."
                        (presentation-segment-handle-cached document path kind)))
            (type (or presentation-type
                      (eikonal.presentation:presentation-type-for-kind kind)
-                     'eikonal.presentation.types:document-node)))
-      (eikonal.clim:with-output-as-presentation
-          (stream handle type :single-box t)
-        (outline-with-background stream x1 y1 x2 y2))
+                     'eikonal.presentation.types:document-node))
+           (recording (and (eikonal.clim:output-recording-stream-p stream)
+                           (eikonal.clim:stream-recording-p stream))))
+      ;; RD1.1 起：scene 全帧在 `:record nil` 下画，仍然要留下 handle/段给 accept；
+      ;; 只有真正在 recording 的旧路径才写 CLIM output record。两件事分开。
+      (when recording
+        (eikonal.clim:with-output-as-presentation
+            (stream handle type :single-box t)
+          (outline-with-background stream x1 y1 x2 y2)))
       (when *collect-presentation-segments-p*
         (push (list kind handle x1 y1 x2 y2) *presentation-segments*))
       handle)))
