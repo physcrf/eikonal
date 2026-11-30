@@ -6,7 +6,7 @@
 > 已完成并归档：DL1 / EP1 / RP1 / LM1 / GS1 / ST1 / LV1 / CP1 / EF1 / ER1 / TD1 /
 > DI1 / PB1 / GB1 / G6 / CB1 / BK1 / EL1 / LR1 / MC2 / XR1 / HX1 / CD1 / EX1 /
 > EX2 / EX3 / EX4 / AQ1；每份的当时目标、证据与现行替代见
-> [../archive/README.md](../archive/README.md)。当前没有 in-progress 窗口；
+> [../archive/README.md](../archive/README.md)。当前 in-progress：IMG1 图片/绘图；
 > 2026-11-29/30 的 LR2–LR18、BF1 与 2026-11-30 的 CR1、GF1、GT1、RD1 已全部归档
 > （2026-11-30 批次）。
 > AM1 动作空间模式的跨仓文档在
@@ -36,7 +36,10 @@
 
 ## 1. 任务队列与最近任务
 
-**当前队列为空（2026-11-30）**：RD1 渲染/重画已完成并归档，任务文件在
+**当前队列（2026-11-30）**：**IMG1 图片/绘图**，任务文件在
+[IMG1-image-drawing.md](IMG1-image-drawing.md)（从 `../image-roadmap.md` 路线图移入，
+统一 `image-object`/provider、SVG/PDF include、DSL 代码绘图、LaTeX figure 导出）。
+RD1 渲染/重画已完成并归档，任务文件在
 [../archive/2026-11-RD1-rendering-repaint.md](../archive/2026-11-RD1-rendering-repaint.md)。
 GT1（门禁拆除与验证下沉）已完成并归档，任务文件在
 [../archive/2026-11-GT1-gate-teardown.md](../archive/2026-11-GT1-gate-teardown.md)。
@@ -75,8 +78,8 @@ CR1.1/1.6 的后续规划已由 RD1 完成：
 ### 1.1 窗口规则
 
 - EF1 / ER1 / TD1 / DI1 / PB1 / GB1 / CB1 / BK1 / EL1 / LR1 / MC2 / XR1 / HX1 / EX1
-  / EX2 / EX3 / EX4 / AQ1 / LR2–LR18 / BF1 / CR1 / GF1 / GT1 / RD1 已归档；当前没有
-  in-progress 窗口。
+  / EX2 / EX3 / EX4 / AQ1 / LR2–LR18 / BF1 / CR1 / GF1 / GT1 / RD1 已归档；当前
+  in-progress 窗口是 IMG1（图片/绘图）。
   开窗口前先按任务文件的出口判据确认范围；同一时间仍只开一个改共享文件的窗口。
 - 一次只开一个改 `document-position` 的窗口（UD1 Stage 1 已归档，约束留给后续路径改动）。
 - 每个窗口只改自己拥有的文件，只 `git add` 自己改的文件，禁止 `git add -A`。

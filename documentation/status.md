@@ -428,10 +428,10 @@ harness / 同级包，而不是先怀疑编辑器。
   完成并归档：刷新请求合并、retained scene 成为唯一绘制路径、expose/滚动/公式
   键入回归齐，整帧 p95 12ms。见
   [archive/2026-11-RD1-rendering-repaint.md](archive/2026-11-RD1-rendering-repaint.md)。
-  同日新立 **IMG1 图片/绘图后续**（design，未开工）：统一 `image-object`/provider，
-  先做 SVG/PDF include，再加 DSL 代码绘图与 LaTeX figure 导出。见
-  [image-roadmap.md](image-roadmap.md)。B4、P2 已移除，G3 取消，L5 真实
-  窗口验收不列入路线图。
+  同日把 **IMG1 图片/绘图** 从路线图移入任务窗口（in-progress）：统一
+  `image-object`/provider，先做 SVG/PDF include，再加 DSL 代码绘图与 LaTeX
+  figure 导出。见 [tasks/IMG1-image-drawing.md](tasks/IMG1-image-drawing.md)。
+  B4、P2 已移除，G3 取消，L5 真实窗口验收不列入路线图。
 - **非路线图缺口**：以本文 §3 为准；目前列出的有权限/审批收口、少量主题 face、
   IME 实际输入法人工验收、评测（未排期）。这些不是阶段判据，需要时单独立项。
 - **不排期**：LSP、严格乱序 undo、HTTP 归档/签名。

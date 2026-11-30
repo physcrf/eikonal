@@ -1,12 +1,21 @@
-# IMG1 · 图片/绘图路线图
+# IMG1 · 图片/绘图任务窗口
 
-> 状态：design（2026-11-30 立项；未开工）。
+> 状态：in-progress（2026-11-30 立项；同日由路线图移入任务窗口）。
 > 来源：用户要求 `image` 能 include 不同格式（目前只考虑 SVG / PDF），
 > 这些格式的接口应类似，同时还能在 `.eikon` 里用内置 DSL 代码绘图；
 > PDF 要像 LaTeX `figure` 一样直接 `\includegraphics`，不能先转成 PNG。
-> 定位：这是**图片对象/导出**路线，不是当前任务窗口；任务窗口规则见
-> [tasks/README.md](tasks/README.md)，渲染/重画见
-> [archive/2026-11-RD1-rendering-repaint.md](archive/2026-11-RD1-rendering-repaint.md)。
+> 用户 2026-11-30 要求把路线图 IMG1 移入 `tasks/` 并完成。
+> 定位：**图片对象/导出执行窗口**；能力事实与门禁仍以
+> [../status.md](../status.md) 为准，任务窗口规则见 [README.md](README.md)。
+> 渲染/重画见 [../archive/2026-11-RD1-rendering-repaint.md](../archive/2026-11-RD1-rendering-repaint.md)。
+>
+> 拥有文件（只改这些）：`eikonal.image/{packages.lisp,svg.lisp,dsl.lisp,image.lisp,
+> eikonal.image.asd,README.md,tests/check-*.lisp}`、`eikonal.pdf/{packages.lisp,
+> eikonal.pdf.asd,pdf-image.lisp,image-provider.lisp,README.md,tests/check-*.lisp}`、
+> `eikonal.eikon/{figure.lisp,export-latex.lisp,README.md,tests/check-eikon-figure.lisp,
+> tests/check-eikon-book.lisp}`，以及 eikonal 仓的本文、`../README.md`、
+> `../status.md`、`tasks/README.md`。跨包只改调用方式，不改 document 模型。
+> 执行记录表见 §8；完成后按任务规则归档。
 
 ## 0. 一句话
 
@@ -278,7 +287,24 @@ DSL 是数据，不是 eval：
 
 - `eikonal.image` README / `image.lisp` / `svg.lisp` / `apng.lisp`
 - `eikonal.pdf` README / `pdf-image.lisp` / `page-object.lisp`
-- [figure.lisp](../../eikonal.eikon/figure.lisp)、
-  [export-latex.lisp](../../eikonal.eikon/export-latex.lisp)
-- 页面操作符：[page-whitelist.lisp](../code/page/page-whitelist.lisp)
-- 相关路线：[archive/2026-11-RD1-rendering-repaint.md](archive/2026-11-RD1-rendering-repaint.md)
+- [figure.lisp](../../../eikonal.eikon/figure.lisp)、
+  [export-latex.lisp](../../../eikonal.eikon/export-latex.lisp)
+- 页面操作符：[page-whitelist.lisp](../../code/page/page-whitelist.lisp)
+- 相关路线：[archive/2026-11-RD1-rendering-repaint.md](../archive/2026-11-RD1-rendering-repaint.md)
+
+## 13. 执行记录
+
+| 阶段 | 状态 | 结果 |
+| :--- | :--- | :--- |
+| 移入任务窗口 | ✅ 2026-11-30 | 路线图 → `tasks/IMG1-image-drawing.md`；README/status/tasks 入口改指任务文件 |
+| IMG-R0 基线 | ⏳ | 盘点 image/pdf/figure/export 现状；补基线回归 |
+| IMG-R1 provider seam | ⏳ | `image-object` 保持 API，内部委托 provider |
+| IMG-R2 SVG provider | ⏳ | SVG 路径 + 字符串 |
+| IMG-R3 PDF provider | ⏳ | 屏幕 adapter + export spec |
+| IMG-R4 DSL provider | ⏳ | 解析/校验/编译 SVG |
+| IMG-R5 figure/LaTeX | ⏳ | 通用化 + assets 复制/生成 |
+| IMG-R6 编辑与收口 | ⏳ | 编辑入口、缓存/异步、旧类兼容 |
+
+### 结果
+
+待完成时填写：改了哪些文件、跑过哪些命令、数字与遗留。
