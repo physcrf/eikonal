@@ -16,6 +16,17 @@
   (ql:quickload "eikonal.editor" :silent t)
   (asdf:load-system "eikonal.eikon" :verbose nil))
 
+(defun %probe-range (start end)
+  (eikonal.document:make-document-range
+   (eikonal.document:make-document-position 0 start)
+   (eikonal.document:make-document-position 0 end)))
+
+(defun %probe-range->pair (range)
+  (list (eikonal.document:document-position-offset
+         (eikonal.document:document-range-start range))
+        (eikonal.document:document-position-offset
+         (eikonal.document:document-range-end range))))
+
 (defun command (name)
   (or (find-symbol (string-upcase name) :eikonal.editor.base)
       (error "找不到命令 ~a" name)))
@@ -38,6 +49,26 @@
   (write-string
    (format nil ";;; eikonal-version: 1~%;;; eikonal-requires: eikonal.math~%(eikonal.base:document \"hello \" (eikonal.math:make-math-formula (eikonal.math:seq (eikonal.math:var \"x\") #\\= 1)) \" world\")~%")
    out))
+
+;;; CR1.7：拖选 mark 提升时用「旧选区减新选区 / 新选区减旧选区」画变化区。
+(let ((difference (symbol-function
+                   'eikonal.editor.base::%document-range-difference)))
+  (check "拖选区间差：中间挖空给左右两段"
+         (equal (mapcar #'%probe-range->pair
+                        (funcall difference (%probe-range 0 10)
+                                 (%probe-range 3 7)))
+                '((0 3) (7 10)))
+         nil)
+  (check "拖选区间差：不相交给原区间"
+         (equal (mapcar #'%probe-range->pair
+                        (funcall difference (%probe-range 0 5)
+                                 (%probe-range 5 10)))
+                '((0 5)))
+         nil)
+  (check "拖选区间差：被完全覆盖给 NIL"
+         (null (funcall difference (%probe-range 3 7)
+                        (%probe-range 0 10)))
+         nil))
 
 (defparameter *frame* nil)
 

@@ -1,6 +1,6 @@
 # CR1 · 光标/选区重画的后续维修计划
 
-> 状态：in-progress（2026-11-30 开窗；CR1.2 / CR1.3 已完成，CR1.1/1.4–1.7 未开工）。
+> 状态：in-progress（2026-11-30 开窗；CR1.2 / CR1.3 / CR1.7 已完成，CR1.1/1.4–1.6 未开工）。
 > 来源：用户 2026-11-30 报「编辑面板光标移动卡顿，复制选区的时候尤其卡顿，
 > 数学模式里面移动也卡顿」。第一轮根因与修复已完成并提交；本文件记**剩余维修
 > 项、判据和测量口径**，避免下一轮从零复现。
@@ -195,3 +195,13 @@ presentation 记录，接受」并说明为什么。
 - 实测：TOC 连续下移修前 13–22ms/键，现在 11–14ms/键（475 节点/359 行书页）。
 - 验证：typesetting query 34/34、check-block-motion 10/10、check-caret-repaint
   3/3、make check --quick 绿。
+
+
+### CR1.7 已完成（2026-11-30）：拖选 mark 提升不再整块刷新
+
+- `DOCUMENT-SURFACE-REPAINT-DRAG-MOVE` 多收旧选区；mark 改变时不再
+  `DOCUMENT-SURFACE-REFRESH`，而是算「旧选区减新选区」与「新选区减旧选区」
+  两段变化区，加上旧/新光标矩形一起局部重画；算不出来才退回整块刷新。
+- 新增纯函数 `%DOCUMENT-RANGE-DIFFERENCE`；`check-caret-repaint` 增加 3 条
+  区间差断言（中间挖空、不相交、被完全覆盖），共 6/6。
+- 活窗口拖选连续 8 步：2–6ms/步；之前 mark 提升那一步约 25ms，已消失。

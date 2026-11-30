@@ -331,7 +331,8 @@ walks block and line boxes alike."
              ;; 记下移动前的位置，下面只重画旧/新光标与它们之间的选区变化。
              (old-position (document-surface-caret pane))
              (old-rect (document-surface-caret-rect pane))
-             (old-mark (document-surface-mark pane)))
+             (old-mark (document-surface-mark pane))
+             (old-selection (document-surface-selection pane)))
         (if (document-layout-has-blocks-p layout)
             (let* ((layout-x (document-surface-pane-x->layout-x x pane))
                    (object-hit
@@ -370,7 +371,7 @@ walks block and line boxes alike."
                        (document-surface-set-caret pane end)))
                     (setf (document-surface-caret-affinity pane) nil)
                     (document-surface-repaint-drag-move
-                     pane old-position old-rect scroll old-mark)
+                     pane old-position old-rect scroll old-mark old-selection)
                     (return-from document-surface-drag-to t))))
               (let ((position (document-surface-position-at-pixel-position
                                document layout x content-y pane)))
@@ -397,7 +398,7 @@ walks block and line boxes alike."
                     (document-surface-set-caret pane position))
                   (setf (document-surface-caret-affinity pane) nil)
                   (document-surface-repaint-drag-move
-                   pane old-position old-rect scroll old-mark)
+                   pane old-position old-rect scroll old-mark old-selection)
                   t)))
             (multiple-value-bind (index offset)
                 (document-surface-position-at-pixel-near pane layout x content-y)
@@ -419,5 +420,5 @@ walks block and line boxes alike."
                                            index offset))))
                                   :next))))
                 (document-surface-repaint-drag-move
-                 pane old-position old-rect scroll old-mark)
+                 pane old-position old-rect scroll old-mark old-selection)
                 t)))))))

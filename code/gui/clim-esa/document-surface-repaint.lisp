@@ -259,17 +259,58 @@ DOCUMENT-SURFACE-CARET-PIXELS，而不是直接拿 LAYOUT-CARET 的 X：后者�
             ;; 会留在屏幕上。
             (document-surface-refresh pane))))))
 
-(defun document-surface-repaint-drag-move (pane old-position old-rect old-scroll old-mark)
+(defun %document-range-difference (a b)
+  "区间 A 不在 B 里的部分；A/B 是 document range 或 NIL，返回 range 列表。"
+  (if (or (null a) (doc:range-empty-p a))
+      nil
+      (let ((a-start (doc:document-range-start a))
+            (a-end (doc:document-range-end a)))
+        (if (or (null b) (doc:range-empty-p b))
+            (list a)
+            (let ((b-start (doc:document-range-start b))
+                  (b-end (doc:document-range-end b)))
+              (cond
+                ;; A 整体在 B 前 / 后：没有交集。
+                ((not (doc:position< a-start b-end)) (list a))
+                ((not (doc:position< b-start a-end)) (list a))
+                (t
+                 (append
+                  (when (doc:position< a-start b-start)
+                    (list (doc:make-document-range a-start b-start)))
+                  (when (doc:position< b-end a-end)
+                    (list (doc:make-document-range b-end a-end)))))))))))
+
+(defun %document-surface-range-rects (pane range)
+  "RANGE 的选区矩形（窗格坐标）；空 range 给 NIL。"
+  (when (and range (not (doc:range-empty-p range)))
+    (%document-surface-selection-change-rects
+     pane (doc:document-range-start range) (doc:document-range-end range))))
+
+(defun document-surface-repaint-drag-move
+    (pane old-position old-rect old-scroll old-mark old-selection)
   "拖选的一次 pointer motion 之后重画。
 
 拖选和键盘移动的差别：对象边界上会把 mark 从嵌套路径**提升**到顶层节点，mark 会变。
-mark 没变时走 `DOCUMENT-SURFACE-REPAINT-CARET-MOVE` 的局部重画；mark 变了说明选区
-两端都可能挪过，局部矩形不再覆盖变化，退回整块刷新（每次拖动最多发生一次，不拖慢
-连续 motion）。
+mark 没变时走 `DOCUMENT-SURFACE-REPAINT-CARET-MOVE` 的局部重画；mark 变了就把
+**旧选区减新选区**与**新选区减旧选区**这两段变化画出来，不再整块刷新。两段都算
+不出来/出错时才退回整块刷新（每次拖动最多退回一次）。
 "
   (if (equalp old-mark (document-surface-mark pane))
       (document-surface-repaint-caret-move pane old-position old-rect old-scroll)
-      (document-surface-refresh pane)))
+      (if (null old-rect)
+          (document-surface-refresh pane)
+          (handler-case
+              (let* ((new-selection (document-surface-selection pane))
+                     (rects (list old-rect (document-surface-caret-rect pane))))
+                (dolist (range (append (%document-range-difference
+                                        old-selection new-selection)
+                                       (%document-range-difference
+                                        new-selection old-selection)))
+                  (setf rects (append rects (%document-surface-range-rects
+                                             pane range))))
+                (apply #'document-surface-repaint-rect pane rects))
+            (error ()
+              (document-surface-refresh pane))))))
 
 (defun document-surface-goal-x (pane caret)
   "CARET 处有效的目标列（像素），没有就是 NIL。
