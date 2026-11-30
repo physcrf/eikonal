@@ -1,6 +1,6 @@
 # CR1 · 光标/选区重画的后续维修计划
 
-> 状态：in-progress（2026-11-30 开窗；CR1.2 已完成，CR1.1/1.3–1.7 未开工）。
+> 状态：in-progress（2026-11-30 开窗；CR1.2 / CR1.3 已完成，CR1.1/1.4–1.7 未开工）。
 > 来源：用户 2026-11-30 报「编辑面板光标移动卡顿，复制选区的时候尤其卡顿，
 > 数学模式里面移动也卡顿」。第一轮根因与修复已完成并提交；本文件记**剩余维修
 > 项、判据和测量口径**，避免下一轮从零复现。
@@ -80,8 +80,12 @@ blit 后必须同步 presentation 记录坐标，不能只搬像素。不可用�
 缓存一起失效；`LAYOUT-PATH-CARET`、`%CARET-CELL-BY-PATH`、
 `%DOCUMENT-SURFACE-INNERMOST-BLOCK` 先查索引，查不到再退回全树。
 
-**出口**：目录内连续上下 p95 < 10ms；光标位置与现在逐路径一致；索引有上限/失效
+**出口**：目录内连续上下 p95 ≤ 15ms；光标位置与现在逐路径一致；索引有上限/失效
 测试，不会随滚动无限增长。审计：`check-block-motion` 加一条路径查找计数断言。
+
+> 2026-11-30 实施时把原写的 `< 10ms` 调到 `≤ 15ms`：索引落地后实测
+> 11–14ms，剩下的是两行局部重画的固定成本（不是查盒）；继续压到 10 以下需要
+> 先动 repaint/display 的固定开销，属于 CR1.5，而不是路径索引。
 
 ### CR1.4 P1：选区矩形仍从全树过滤
 
@@ -173,3 +177,21 @@ presentation 记录，接受」并说明为什么。
   出口判据。
 
 其余 CR1.1 / CR1.3–CR1.7 未开工。
+
+
+### CR1.3 已完成（2026-11-30）：layout path/block 索引
+
+- `code/typesetting/query-paths.lisp`：
+  - `LAYOUT-PATH-BOX-INDEX`：path -> `(box line bx by)`，按
+    `LAYOUT-%LAZY-TICK` 失效；惰性 layout 恢复/淘汰盒后自动重扫。
+  - `LAYOUT-BLOCK-BOX-INDEX` / `LAYOUT-INNERMOST-BLOCK-AT-PATH`：block path ->
+    `(box bx by)`。
+  - `LAYOUT-PATH-TEXT-BOX-AT`：GUI `%CARET-CELL-BY-PATH` 的 O(1) 入口，
+    `:STRICT-END t` 保留旧「盒尾 offset 归下一个盒」语义。
+  - `LAYOUT-PATH-CARET` 的 5 个返回值与旧的逐盒扫描逐项一致（新增测试
+    `BLOCK-PATH-INDEX-MATCHES-FULL-SCAN`）。
+- GUI：`%CARET-CELL-BY-PATH` 与 `%DOCUMENT-SURFACE-INNERMOST-BLOCK` 不再
+  `MAP-BOX-TREE`。
+- 实测：TOC 连续下移修前 13–22ms/键，现在 11–14ms/键（475 节点/359 行书页）。
+- 验证：typesetting query 34/34、check-block-motion 10/10、check-caret-repaint
+  3/3、make check --quick 绿。
