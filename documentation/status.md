@@ -1,10 +1,10 @@
 # 当前状态
 
 > 状态：current；最后核对：2026-11-30。
-> 2026-11-30：LR2–LR18 / BF1 收口（事务快照、backend CLOS、API manifest v2、
-> 行索引 freshness、frame-layout、lisp-mode 缓存/结构/缩进、四个审计修复）；
-> document 28/28、typesetting 171/171；最后一次 quick 门禁 2026-11-30 00:05
-> `CHECK-ALL-OK`，之后的 LR/BF 提交只跑了构建、单测与探针，未再跑门禁。
+> 2026-11-30：LR2–LR18 / BF1 / CR1 / GF1 收口（事务快照、backend CLOS、API
+> manifest v2、行索引 freshness、frame-layout、lisp-mode 缓存/结构/缩进、四个
+> 审计修复、光标/选区局部重画、数学字形回退）；document 28/28、typesetting
+> 171/171；quick 门禁 2026-11-30 18:46 `CHECK-ALL-OK`（归档前）。
 > 2026-11-27 及以前：XR1 第一轮审查修复：identity 共享、include 编号、numeric 显示、XeLaTeX/caption 导出；EL1 P0–P5 完成；G6 Markdown source/document 双模式；PB1 包边界与 v32；GB1 GUI 拆分；MI2 增量数学输入引擎；MI1 数学输入层；UD2 buffer/tree 形状对偶；
 > 行内对象编辑协议收口、公式 Enter/样式、C-m/C-M、MI1 数学输入与分层表 v32；
 > MC1 公式构造器/页面 import 已归档（2026-11-25；MC1a/b/d/e 落地，MC1c 已在 MI3
@@ -113,11 +113,12 @@ make workspace                          # 另跑 harness 全量伞（跨仓集�
   前 3 条。`--core` / `--fast` / `--changed` / `--grouped` 已退役。
 - 记账类（style / file-size / 吞错 / trailer / doc-facts / 链接 / 退役词）不再进日常
   门禁；需要时手动跑 `make docs` / `make style`。门禁只回答「核心行为有没有坏」。
-- **2026-11-30：LR2–LR18 / BF1 收口**。`eikonal.document/tests` 28/28、
+- **2026-11-30：LR2–LR18 / BF1 / CR1 / GF1 收口**。`eikonal.document/tests` 28/28、
   `eikonal.typesetting/tests` 171/171；200k 行连续键入 21.1→3.9 ms/次；
   `frame-layout` 在 offscreen frame 的四种可见性状态下与
-  `window-column-widths` 逐项一致。最后一次 quick 门禁 00:05 `CHECK-ALL-OK`；
-  之后的 LR/BF 提交只跑构建、单测与 REPL/offscreen 探针，未再跑门禁。
+  `window-column-widths` 逐项一致。00:05 quick 门禁 `CHECK-ALL-OK`；之后的
+  LR/BF 提交只跑构建、单测与 REPL/offscreen 探针。2026-11-30 18:46 归档前
+  再跑 quick，`CHECK-ALL-OK`。
 - 旧 151 项门禁在 2026-11-22 收口时为 146/146；2026-11-23 的 151/151 是收缩前最后一
   次全量。逐日验证见
   [history/2026-11-verification-log.md](history/2026-11-verification-log.md) 与

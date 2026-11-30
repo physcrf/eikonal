@@ -6,10 +6,10 @@
 > 已完成并归档：DL1 / EP1 / RP1 / LM1 / GS1 / ST1 / LV1 / CP1 / EF1 / ER1 / TD1 /
 > DI1 / PB1 / GB1 / G6 / CB1 / BK1 / EL1 / LR1 / MC2 / XR1 / HX1 / CD1 / EX1 /
 > EX2 / EX3 / EX4 / AQ1；每份的当时目标、证据与现行替代见
-> [../archive/README.md](../archive/README.md)。当前没有 in-progress 窗口；
-> **CR1 已完成（2026-11-30；CR1.1/1.6 接受现状）**、**GF1 已完成（2026-11-30）**。
-> CR1.1/1.6 的后续规划在 [../rendering-roadmap.md](../rendering-roadmap.md)（RD1，design）。
-> 2026-11-29/30 的 LR2–LR18 与 BF1 已完成，文件仍在本目录，尚未归档。
+> [../archive/README.md](../archive/README.md)。当前没有 in-progress 窗口，
+> `tasks/` 队列为空。2026-11-29/30 的 LR2–LR18、BF1 与 2026-11-30 的 CR1、GF1
+> 已全部归档（2026-11-30 批次）；CR1.1/1.6 的后续规划在
+> [../rendering-roadmap.md](../rendering-roadmap.md)（RD1，design）。
 > AM1 动作空间模式的跨仓文档在
 > [`eikonal.harness/docs/action-space-modes-plan.md`](../../../eikonal.harness/docs/action-space-modes-plan.md)。
 
@@ -37,79 +37,13 @@
 
 ## 1. 任务队列与最近任务
 
-**GF1 已完成（2026-11-30）**：数学字形回退——`\uparrow`（cmsy 34）不再被当成
-码位 34 画成 `#`。根因是 `symbol-slot-glyph-unicode` 只查 `*symbols*`、漏了
-`*extra-symbols*`；已补查两张表，并让 `CM-GLYPH-CODE` 对 family 1/2/3 查不到时
-返回 NIL、GUI/SVG 画缺字盒并只 warn 一次。审计
-`check-math-glyph-fallback` 43/43（手动审计）。结果见
-[2026-11-GF1-math-glyph-fallback.md](2026-11-GF1-math-glyph-fallback.md)。
+**当前队列为空（2026-11-30）**：2026-11-29/30 的 LR2–LR18、BF1 与 2026-11-30 的
+CR1、GF1 已全部完成并归档；每份的目标、证据、边界与现行替代见
+[../archive/README.md](../archive/README.md) 的「2026-11-30 收口批次」。
+CR1.1/1.6 的后续规划在 [../rendering-roadmap.md](../rendering-roadmap.md)（RD1，
+design，未开工），不是任务窗口。
 
-**CR1 已完成（2026-11-30）**：光标/选区重画。CR1.2 回归探针、CR1.3 块内路径索引、
-CR1.4 带块选区按 y 带剪枝、CR1.5 整块刷新分解、CR1.7 拖选差量重画已落地；
-CR1.1 滚动 blit / CR1.6 公式键入经用户决定接受现状，转
-[../rendering-roadmap.md](../rendering-roadmap.md)（RD1，design，未开工）。入口见
-[2026-11-CR1-caret-repaint-followup.md](2026-11-CR1-caret-repaint-followup.md)。
-
-**BF1 已完成（2026-11-30）**：代码审计修复四个复现 bug，见
-[2026-11-BF1-code-audit-fixes.md](2026-11-BF1-code-audit-fixes.md)。
-
-**LR18 已完成（2026-11-30）**：frame-layout 模型合并宽度权威，见
-[2026-11-LR18-frame-layout-model.md](2026-11-LR18-frame-layout-model.md)。
-
-**LR17 已完成（2026-11-30）**：lisp 缩进的 M-x 入口，见
-[2026-11-LR17-indent-command.md](2026-11-LR17-indent-command.md)。
-
-**LR16 已完成（2026-11-30）**：其余重排调用点收进 `relayout-frame`，见
-[2026-11-LR16-relayout-call-sites.md](2026-11-LR16-relayout-call-sites.md)。
-
-**LR15 已完成（2026-11-30）**：lisp-mode 缩进第一片，见
-[2026-11-LR15-lisp-indent.md](2026-11-LR15-lisp-indent.md)。
-
-**LR14 已完成（2026-11-30）**：可见性切换的单一重排入口，见
-[2026-11-LR14-relayout-entry.md](2026-11-LR14-relayout-entry.md)。
-
-**LR13 已完成（2026-11-30）**：聊天列宽只留 frame 槽，见
-[2026-11-LR13-chat-width-truth.md](2026-11-LR13-chat-width-truth.md)。
-
-**LR12 已完成（2026-11-30）**：行索引 freshness，200k 行连续插入
-21.1→3.9 ms，见 [2026-11-LR12-line-index-freshness.md](2026-11-LR12-line-index-freshness.md)。
-
-**LR11 已完成（2026-11-30）**：注解投影文档不再写 stale 槽，见
-[2026-11-LR11-annotation-projection.md](2026-11-LR11-annotation-projection.md)。
-
-**LR10 已完成（2026-11-30）**：caret 的唯一公开 setter，见
-[2026-11-LR10-caret-point-sync.md](2026-11-LR10-caret-point-sync.md)。
-
-**LR9 已完成（2026-11-30）**：splice 分配优化与 200k 行基准，见
-[2026-11-LR9-splice-allocation.md](2026-11-LR9-splice-allocation.md)。完整存储
-重写未做，先 profile。
-
-**LR8 已完成（2026-11-30）**：lisp-mode 结构化高亮第一片，见
-[2026-11-LR8-lisp-mode-structural.md](2026-11-LR8-lisp-mode-structural.md)。
-
-**LR7 已完成（2026-11-30）**：聊天列显隐的布局回滚，见
-[2026-11-LR7-chat-layout-rollback.md](2026-11-LR7-chat-layout-rollback.md)。
-
-**LR6 已完成（2026-11-30）**：绘制从可见行开始，见
-[2026-11-LR6-paint-visible-range.md](2026-11-LR6-paint-visible-range.md)。
-
-**LR5 已完成（2026-11-30）**：lisp-mode 的 form 边界与 IN-PACKAGE 扫描按
-revision 缓存，见 [2026-11-LR5-lisp-mode-cache.md](2026-11-LR5-lisp-mode-cache.md)。
-
-**LR4 已完成（2026-11-30）**：API 面单一来源，见
-[2026-11-LR4-api-surface-generation.md](2026-11-LR4-api-surface-generation.md)。
-manifest v2 是唯一手写来源，`:export` 与 `*api-surface*` 由
-`tools/api-manifest.py --write` 生成。
-
-**LR3 已完成（2026-11-30）**：session backend 协议化，见
-[2026-11-LR3-backend-protocol.md](2026-11-LR3-backend-protocol.md)。公开
-`session-backend` 保持关键字返回，内部改持 backend 对象并用 CLOS 分派；
-不建门禁。
-
-**LR2 已完成 P0（2026-11-29）**：Lisp 评价第二轮的核心加固，见
-[2026-11-LR2-core-hardening.md](2026-11-LR2-core-hardening.md)。事务/撤销的内容
-快照、`define-page-function`、API docstring 守卫、注解/路径边界与纯清理已落地；
-**不建门禁、不加审计**。backend/布局/存储/lisp-mode 留作后续窗口。
+### 更早的已完成任务（只读）
 
 **HX1 已归档（2026-11-27）**：`eikonal.link` 并入 core 的 `eikonal.hyperlink`
 （core 默认加载，旧包/旧类/旧构造器/旧命令全删）；`document-reference` 全链改名
@@ -235,7 +169,7 @@ render 11、citation reference 18、bibliography 8、export refs 11、PDF 5。�
 个人排序），缺口归 [../status.md](../status.md) §3。开新窗口时在本文件建
 `<任务号>-<短名>.md`，并回填下表；完成后移进归档。
 
-当前 `tasks/` 没有 in-progress 窗口；CR1、GF1 已完成。RD1 是文档路线图（design），不是任务窗口。
+当前 `tasks/` 队列为空（2026-11-30 批次已归档）；RD1 是文档路线图（design），不是任务窗口。
 
 2026-11-28 本批归档（详见 [../archive/README.md](../archive/README.md)）：
 
@@ -252,8 +186,8 @@ render 11、citation reference 18、bibliography 8、export refs 11、PDF 5。�
 ### 1.1 窗口规则
 
 - EF1 / ER1 / TD1 / DI1 / PB1 / GB1 / CB1 / BK1 / EL1 / LR1 / MC2 / XR1 / HX1 / EX1
-  / EX2 / EX3 / EX4 / AQ1 已归档；当前没有 in-progress 窗口（CR1、GF1 已完成；
-  CR1.1/1.6 转 RD1）。
+  / EX2 / EX3 / EX4 / AQ1 / LR2–LR18 / BF1 / CR1 / GF1 已归档；当前没有
+  in-progress 窗口（CR1.1/1.6 转 RD1）。
   开窗口前先按任务文件的出口判据确认范围；同一时间仍只开一个改共享文件的窗口。
 - 一次只开一个改 `document-position` 的窗口（UD1 Stage 1 已归档，约束留给后续路径改动）。
 - 每个窗口只改自己拥有的文件，只 `git add` 自己改的文件，禁止 `git add -A`。

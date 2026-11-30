@@ -61,6 +61,7 @@
 > dash/cap/join、裁剪缓存、字体回退链），分支合并 `ca6f264`；core 2101、raster 79、
 > sdl2 137、能力审计 20 全绿，eikonal quick/full 均 CHECK-ALL-OK。结果见
 > [2026-11-CD1-clim-device-capabilities.md](2026-11-CD1-clim-device-capabilities.md)。
+> **2026-11-30**：LR2–LR18（核心/后端/API/布局/存储/绘制/lisp-mode 收口）、BF1（代码审计四个复现 bug）、CR1（光标/选区局部重画）与 GF1（数学字形回退）归档；`tasks/` 队列清空。CR1.1/1.6 的后续规划转 [../rendering-roadmap.md](../rendering-roadmap.md)（RD1，design）。
 
 ## 为什么归档
 
@@ -208,6 +209,31 @@ document-first 迁移的索引与压缩包仍单独保留：
 | [2026-11-EX2-pane-svg-export.md](2026-11-EX2-pane-svg-export.md) | 窗格视图 SVG 导出：`M-x export-pane-svg` 用窗格 layout/几何出图，懒加载 export | EX3 收口（C-u、CFF、公式逐字、资源、比较脚本） | `document-export-commands.lisp`、EX3 归档 |
 | [2026-11-EX3-pane-svg-parity.md](2026-11-EX3-pane-svg-parity.md) | 窗格 SVG 逐像素：FreeType/CFF 轮廓、公式逐字、20 次资源、`compare-pane-svg.py`、审计 31 项 | 出口判据满足；公式极端 kerning 留后续 | `eikonal.clim` 字体轮廓、`eikonal.export/svg.lisp`、`dev/tools/compare-pane-svg.py` |
 | [2026-11-EX4-latex-export-compile.md](2026-11-EX4-latex-export-compile.md) | LaTeX 导出可编译：`:engine :xelatex/:pdflatex`、ASCII 数学、`:cite`、空白/文献表、24 项审计 | 出口判据满足；quapi 11 页（旧 12 页是临时脚本写法） | `eikonal.eikon/export-latex.lisp`、`eikonal.math/latex-export.lisp`、`dev/audits/check-eikon-latex-compile.lisp` |
+
+## 2026-11-30 收口批次（LR2–LR18 / BF1 / CR1 / GF1）
+
+| 文档 | 当时是什么 | 归档原因 | 现行替代 |
+| :--- | :--- | :--- | :--- |
+| [2026-11-LR2-core-hardening.md](2026-11-LR2-core-hardening.md) | 核心加固 P0：`define-page-function`、API docstring 守卫、事务 O(1) 内容快照、undo/redo 恢复、注解/路径边界、命令宏去重与清理 | 完成（2026-11-29；document 25/25、`BUILD-OK`；backend/布局/存储/lisp-mode 另开 LR3–LR18） | [../status.md](../status.md)、[../document-model.md](../document-model.md)、[../architecture.md](../architecture.md) |
+| [2026-11-LR3-backend-protocol.md](2026-11-LR3-backend-protocol.md) | session backend 协议化：公开 `session-backend` 仍答关键字，内部持 CLOS backend 对象并按泛函数分派 | 完成（2026-11-30；buffer/tree/builder 行为一致、document 25/25、`BUILD-OK`） | [../status.md](../status.md)、[../document-model.md](../document-model.md) |
+| [2026-11-LR4-api-surface-generation.md](2026-11-LR4-api-surface-generation.md) | API 面单一来源：manifest v2 是唯一手写来源，`--write` 生成 `:export` 与 `*api-surface*` | 完成（2026-11-30；80 导出 67/5/8、`--check` 通过且 `--write` 幂等） | [../api-stability.md](../api-stability.md)、[../package-index.md](../package-index.md) |
+| [2026-11-LR5-lisp-mode-cache.md](2026-11-LR5-lisp-mode-cache.md) | lisp-mode 读缓存：顶层 form 边界与 `IN-PACKAGE` 按 document revision / 弱哈希缓存 | 完成（2026-11-30；form 边界与 `read-buffer-form` 逐点一致、`BUILD-OK`） | [../mode-system.md](../mode-system.md)、[../package-index.md](../package-index.md) |
+| [2026-11-LR6-paint-visible-range.md](2026-11-LR6-paint-visible-range.md) | 绘制从可见行开始：`paint-typeset-layout` 用 `layout-line-index` 二分求可见行区间 | 完成（2026-11-30；typesetting 171/171；无 clip 仍整篇） | [../typesetting.md](../typesetting.md)、[../status.md](../status.md) |
+| [2026-11-LR7-chat-layout-rollback.md](2026-11-LR7-chat-layout-rollback.md) | 聊天列显隐的布局回滚：`set-chat-visible` 出错时恢复主行/info 行孩子、可见标志与焦点 | 完成（2026-11-30；正常路径不变，回滚路径未真实窗口演练） | [../architecture.md](../architecture.md)、[../status.md](../status.md) |
+| [2026-11-LR8-lisp-mode-structural.md](2026-11-LR8-lisp-mode-structural.md) | lisp-mode 结构化高亮第一片：`DEF*` 名字与 `IN-PACKAGE`/`DEFPACKAGE` 包名 face | 完成（2026-11-30；REPL 四个 span/face 全对） | [../mode-system.md](../mode-system.md) |
+| [2026-11-LR9-splice-allocation.md](2026-11-LR9-splice-allocation.md) | 节点向量 splice 分配优化：一次分配 + 三段 `replace`，200k 行基准 | 完成（2026-11-30；insert 49→46ms；完整 rope 未做，先 profile） | [../status.md](../status.md)、[../document-model.md](../document-model.md) |
+| [2026-11-LR10-caret-point-sync.md](2026-11-LR10-caret-point-sync.md) | caret 唯一公开 setter：`session-set-caret` 同时写 caret 与 buffer point，GUI 不再直接 setf | 完成（2026-11-30；全仓只剩一处实现、REPL 1:1、`BUILD-OK`） | [../document-model.md](../document-model.md)、[../architecture.md](../architecture.md) |
+| [2026-11-LR11-annotation-projection.md](2026-11-LR11-annotation-projection.md) | 注解投影：`document-annotations-projection-p`，text-buffer 不再写没人读的 `%annotations` 槽 | 完成（2026-11-30；document 25/25、`BUILD-OK`） | [../document-model.md](../document-model.md) |
+| [2026-11-LR12-line-index-freshness.md](2026-11-LR12-line-index-freshness.md) | 行索引 freshness：编辑路径更新过 line-starts 后外层 `:after` 不再清掉 | 完成（2026-11-30；200k 行连续插入 21.1→3.9ms/次、document 25/25） | [../status.md](../status.md)、[../document-model.md](../document-model.md) |
+| [2026-11-LR13-chat-width-truth.md](2026-11-LR13-chat-width-truth.md) | 聊天列宽单一来源：删 `*chat-column-width*` 全局副本，frame 槽是唯一真相 | 完成（2026-11-30；全仓无全局名、`BUILD-OK`） | [../architecture.md](../architecture.md) |
+| [2026-11-LR14-relayout-entry.md](2026-11-LR14-relayout-entry.md) | 可见性切换的单一重排入口 `relayout-frame`（sync → layout → place → 可选刷新） | 完成（2026-11-30；内部三套实现未合并，边界见归档文） | [../architecture.md](../architecture.md) |
+| [2026-11-LR15-lisp-indent.md](2026-11-LR15-lisp-indent.md) | lisp-mode 第一片缩进：括号栈 + 字符串/注释状态，`DEF*` 身体 +2 | 完成（2026-11-30；REPL 缩进 2/0；未接 TAB/RET） | [../mode-system.md](../mode-system.md) |
+| [2026-11-LR16-relayout-call-sites.md](2026-11-LR16-relayout-call-sites.md) | 其余重排调用点收进 `relayout-frame`：`resize-chat-column`、`dired-info-relayout` | 完成（2026-11-30；`windows-events` 保留便宜 resize 路径） | [../architecture.md](../architecture.md) |
+| [2026-11-LR17-indent-command.md](2026-11-LR17-indent-command.md) | lisp-mode 缩进的 M-x 入口：`lisp-indent-line` 接 `MODE-INDENT-LINE` | 完成（2026-11-30；`fboundp`/`user-command-p` 为 T；TAB 未接） | [../mode-system.md](../mode-system.md) |
+| [2026-11-LR18-frame-layout-model.md](2026-11-LR18-frame-layout-model.md) | frame-layout 模型合并宽度权威：`compute-frame-layout` 只算一次，sync/place 消费 | 完成（2026-11-30；四种状态 model 与 direct 一致；真实窗口像素未验收） | [../architecture.md](../architecture.md) |
+| [2026-11-BF1-code-audit-fixes.md](2026-11-BF1-code-audit-fixes.md) | 代码审计四个复现 bug：`MODE-INDENT-LINE` stale TEXT、块注释/字符字面量括号、空块路径、`document-swap-node` 行索引 | 完成（2026-11-30；document 28/28；三条低风险项记录未修） | [../status.md](../status.md)、[../document-model.md](../document-model.md) |
+| [2026-11-CR1-caret-repaint-followup.md](2026-11-CR1-caret-repaint-followup.md) | 光标/选区重画后续维修：回归探针、layout 路径索引、选区 y 带剪枝、整块刷新分解、拖选差量；CR1.1/1.6 接受现状 | 完成（2026-11-30；方向键 2–8ms、公式 2–6ms、拖选 3–12ms；两项转 RD1） | [../rendering-roadmap.md](../rendering-roadmap.md)、[../status.md](../status.md) |
+| [2026-11-GF1-math-glyph-fallback.md](2026-11-GF1-math-glyph-fallback.md) | 数学字形回退：`\uparrow`/`\downarrow` 不再按槽位号画成 `#`；缺字画盒并只 warn 一次 | 完成（2026-11-30；`check-math-glyph-fallback` 43/43，手动审计） | [../status.md](../status.md)、[../../../eikonal.math/README.md](../../../eikonal.math/README.md) |
 
 ## 使用约定
 

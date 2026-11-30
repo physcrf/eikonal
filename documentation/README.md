@@ -85,94 +85,12 @@
 
 任务状态与窗口规则见 [tasks/README.md](tasks/README.md)；这里只列入口。
 
-### 最近任务与计划（2026-11-29/30）
+### 最近任务（2026-11-30 归档）
 
-当前没有 in-progress 窗口；**CR1 已完成（2026-11-30；CR1.1/1.6 接受现状）**，
-**GF1 已完成（2026-11-30）**。CR1.1/1.6 的后续规划见
-[rendering-roadmap.md](rendering-roadmap.md)（RD1，design，未开工）。
-
-- **GF1 数学字形回退**（[tasks/2026-11-GF1-math-glyph-fallback.md](tasks/2026-11-GF1-math-glyph-fallback.md)）：
-  completed（2026-11-30）。`\uparrow`/`\downarrow`（cmsy 34/35）不再显示成 `#`；
-  `SYMBOL-SLOT-GLYPH-UNICODE` 补查 `*EXTRA-SYMBOLS*`，`CM-GLYPH-CODE` 对
-  family 1/2/3 查不到时返回 NIL，GUI/SVG 画缺字盒并只 warn 一次。审计
-  `check-math-glyph-fallback` 43/43；截图见任务文件。
-
-- **CR1 光标/选区重画**（[tasks/2026-11-CR1-caret-repaint-followup.md](tasks/2026-11-CR1-caret-repaint-followup.md)）：
-  completed（2026-11-30）。普通方向键 2–8ms、公式 2–6ms、选区 9–12ms、拖选
-  3–12ms；CR1.2 回归探针、CR1.3 路径索引、CR1.4 选区按 y 带剪枝、CR1.5 刷新
-  分解、CR1.7 拖选差量重画已落地。CR1.1 滚动 blit / CR1.6 公式键入经用户决定
-  接受现状，后续规划见 [rendering-roadmap.md](rendering-roadmap.md)（RD1）。
-
-- **BF1 代码审计修复**（[tasks/2026-11-BF1-code-audit-fixes.md](tasks/2026-11-BF1-code-audit-fixes.md)）：
-  completed（2026-11-30）。修掉缩进删正文、块注释/字符字面量括号、空块路径、
-  swap-node 行索引四个复现 bug。
-
-- **LR18 frame-layout 模型**（[tasks/2026-11-LR18-frame-layout-model.md](tasks/2026-11-LR18-frame-layout-model.md)）：
-  completed（2026-11-30）。宽度/可见性收进纯 `frame-layout`，`relayout-frame`
-  算一次，sync/place 消费；两阶段函数保留。
-
-- **LR17 缩进 M-x 入口**（[tasks/2026-11-LR17-indent-command.md](tasks/2026-11-LR17-indent-command.md)）：
-  completed（2026-11-30）。`lisp-indent-line` 用户命令接到 `MODE-INDENT-LINE`；
-  TAB 绑定未做。
-
-- **LR16 其余重排调用点**（[tasks/2026-11-LR16-relayout-call-sites.md](tasks/2026-11-LR16-relayout-call-sites.md)）：
-  completed（2026-11-30）。`resize-chat-column`、`dired-info-relayout` 也走
-  `relayout-frame`；`windows-events` 的便宜 resize 路径保留。
-
-- **LR15 lisp-mode 缩进第一片**（[tasks/2026-11-LR15-lisp-indent.md](tasks/2026-11-LR15-lisp-indent.md)）：
-  completed（2026-11-30）。`mode-indent-line` 有实现：括号栈 + DEF* 身体 +2；
-  尚未接 TAB/RET。
-
-- **LR14 单一重排入口**（[tasks/2026-11-LR14-relayout-entry.md](tasks/2026-11-LR14-relayout-entry.md)）：
-  completed（2026-11-30）。可见性切换统一走 `relayout-frame`；内部三套布局未合并。
-
-- **LR13 聊天列宽单一来源**（[tasks/2026-11-LR13-chat-width-truth.md](tasks/2026-11-LR13-chat-width-truth.md)）：
-  completed（2026-11-30）。删掉 `*chat-column-width*` 全局副本，frame 槽是唯一真相；
-  退出时从当前 frame 读宽度。
-
-- **LR12 行索引 freshness**（[tasks/2026-11-LR12-line-index-freshness.md](tasks/2026-11-LR12-line-index-freshness.md)）：
-  completed（2026-11-30）。编辑路径更新过 line-starts 后外层 `:after` 不再清掉；
-  200k 行连续插入 21.1→3.9 ms/次。
-
-- **LR11 注解投影**（[tasks/2026-11-LR11-annotation-projection.md](tasks/2026-11-LR11-annotation-projection.md)）：
-  completed（2026-11-30）。text-buffer 的 annotations 是 decorations 投影，
-  `map-document-annotations` 不再写没人读的槽。
-
-- **LR10 caret 唯一 setter**（[tasks/2026-11-LR10-caret-point-sync.md](tasks/2026-11-LR10-caret-point-sync.md)）：
-  completed（2026-11-30）。`session-set-caret` 统一写 caret + buffer point；
-  GUI 不再直接 setf。
-
-- **LR9 splice 分配优化**（[tasks/2026-11-LR9-splice-allocation.md](tasks/2026-11-LR9-splice-allocation.md)）：
-  completed（2026-11-30）。一次分配 + 三段 replace；200k 行插入 49→46 ms。
-  完整存储重写未做，先 profile。
-
-- **LR8 lisp-mode 结构化高亮**（[tasks/2026-11-LR8-lisp-mode-structural.md](tasks/2026-11-LR8-lisp-mode-structural.md)）：
-  completed（2026-11-30）。`DEF*` 名字与 `IN-PACKAGE`/`DEFPACKAGE` 的包名有了
-  结构 face；跨行与缩进仍留后续。
-
-- **LR7 聊天列布局回滚**（[tasks/2026-11-LR7-chat-layout-rollback.md](tasks/2026-11-LR7-chat-layout-rollback.md)）：
-  completed（2026-11-30）。`set-chat-visible` 出错时恢复主行/info 行孩子、可见标志
-  与焦点；真实窗口回滚路径尚未演练。
-
-- **LR6 绘制从可见行开始**（[tasks/2026-11-LR6-paint-visible-range.md](tasks/2026-11-LR6-paint-visible-range.md)）：
-  completed（2026-11-30）。`paint-typeset-layout` 用 line-index 二分先求可见行区间；
-  无 clip 时仍整篇遍历。
-
-- **LR5 lisp-mode 读缓存**（[tasks/2026-11-LR5-lisp-mode-cache.md](tasks/2026-11-LR5-lisp-mode-cache.md)）：
-  completed（2026-11-30）。`defun` 边界按 revision 缓存；`in-package` 扫描加
-  弱哈希缓存；结构化 font-lock 仍留作后续。
-
-- **LR4 API 面单一来源**（[tasks/2026-11-LR4-api-surface-generation.md](tasks/2026-11-LR4-api-surface-generation.md)）：
-  completed（2026-11-30）。manifest v2 一处手写，`:export` 与 `*api-surface*`
-  由工具生成；不再靠比对发现漂移。
-
-- **LR3 backend 协议化**（[tasks/2026-11-LR3-backend-protocol.md](tasks/2026-11-LR3-backend-protocol.md)）：
-  completed（2026-11-30）。公开 `session-backend` 仍返回关键字，内部改持对象、
-  用泛函数分派；GUI 与兄弟包不改。
-
-- **LR2 核心加固**（[tasks/2026-11-LR2-core-hardening.md](tasks/2026-11-LR2-core-hardening.md)）：
-  completed（2026-11-29，P0）。事务内容快照、`define-page-function`、API docstring
-  守卫、注解/路径边界与纯清理已落地；backend/布局/存储/lisp-mode 留作后续窗口。
+`tasks/` 队列已清空：2026-11-29/30 的 LR2–LR18、BF1 与 2026-11-30 的 CR1、GF1
+全部完成并归档；每份的目标、证据、边界与现行替代见
+[archive/README.md](archive/README.md) 的「2026-11-30 收口批次」。CR1.1/1.6 的
+后续规划见 [rendering-roadmap.md](rendering-roadmap.md)（RD1，design，未开工）。
 
 2026-11-28 归档的一批：
 
@@ -225,7 +143,7 @@ EX1.1 把 metrics/painter/行内对象/块框下沉到 `eikonal.typesetting.clim
 EL1（`.eikon` 单文件大文档 20MB+）与 LR1（Lisp 评价还债队列）已移入
 [archive/](archive/README.md)；各自的结果、遗留与现行替代见归档索引。
 
-当前没有 in-progress 任务；CR1、GF1 已完成，CR1.1/1.6 转 RD1（design）。
+当前没有 in-progress 任务；`tasks/` 队列为空，CR1.1/1.6 转 RD1（design）。
 MI3（typed-run 输入层收口）与 MC1c（编辑引擎节点迁移）已于 2026-11-25 一起归档：见
 [archive/2026-11-MI3-typed-run-input.md](archive/2026-11-MI3-typed-run-input.md)；
 设计背景在

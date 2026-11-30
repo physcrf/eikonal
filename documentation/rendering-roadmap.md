@@ -27,7 +27,7 @@ segments 能同步平移或局部更新**之后才能继续推进；在那之前
   25ms ≈ 77ms，无收益；实验已回退。
 - CR1.2/1.3/1.4/1.5/1.7 已完成（回归探针、路径索引、选区剪枝、刷新分解、
   拖选差量重画），细节见
-  [tasks/2026-11-CR1-caret-repaint-followup.md](tasks/2026-11-CR1-caret-repaint-followup.md)。
+  [archive/2026-11-CR1-caret-repaint-followup.md](archive/2026-11-CR1-caret-repaint-followup.md)。
 
 ## 1.1 框架级问题审查（2026-11-30）
 
@@ -135,7 +135,7 @@ F3/F5/F6 的共同出口：
 ## 5. 证据与入口
 
 - CR1 任务与实测：
-  [tasks/2026-11-CR1-caret-repaint-followup.md](tasks/2026-11-CR1-caret-repaint-followup.md) §0/§5/§6
+  [archive/2026-11-CR1-caret-repaint-followup.md](archive/2026-11-CR1-caret-repaint-followup.md) §0/§5/§6
 - 回归：`dev/audits/check-caret-repaint.lisp`（6 项，手动）
 - 相关实现：
   `code/gui/clim-esa/document-surface-repaint.lisp`、
