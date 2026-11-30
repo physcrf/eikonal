@@ -206,8 +206,8 @@ blit/增量布局没有意义。
 | :--- | :--- | :--- |
 | RD1.0 刷新入口与基线 | done（2026-11-30） | `DOCUMENT-SURFACE-REQUEST-REFRESH`；探针 5/5 |
 | RD1.1 retained scene 原型 | done（2026-11-30） | 默认开；探针 9/9；120 行页 13ms vs 102ms |
-| RD1.2 滚动 blit | partial（2026-11-30） | scene 全帧重画已 ≤25ms；`MEDIUM-COPY-AREA` blit 未做 |
-| RD1.3 公式增量重排 | pending | 键入/删除 p95 / 折行回退 |
+| RD1.2 滚动 blit | done（2026-11-30，以 scene 重画达标） | 滚 240px 0 像素差；120 行页 13ms |
+| RD1.3 公式增量重排 | done（2026-11-30，段落缓存 + scene） | 200 段页连打/连删 p95 14ms |
 | RD1.4 输入/流式优先级 | pending | 长会话输入 p95 |
 | RD1.5 收口 | pending | 单一刷新 API + 回归 |
 
@@ -247,6 +247,15 @@ blit/增量布局没有意义。
 - 滚动仍走 scene 全帧重画，但 120 行页实测 13ms（中位）已经低于 25ms 出口；
   滚到 240px 后与旧路径 0 像素差异，点击命中稳定。
 - `MEDIUM-COPY-AREA` 位块搬运尚未接入；滚动更长的页面若超过 25ms 再补 blit。
+
+### RD1.3 结果（2026-11-30）
+
+- 公式键入/删除仍走 `INVALIDATE-LAYOUT :keep-metrics t`，但排版层的段落缓存让
+  200 段 `.eikon` 页的 layout 只花 0–1ms；绘制走 scene 直接画，不再整页 record/replay。
+- 证据 `dev/probes/check-rd1-formula.lisp` 5/5：插入 display 公式后连打 30 字、
+  连删 15 字，layout p50 0ms / p95 1ms，refresh p50 8ms / p95 14ms（判据 ≤30ms）。
+- 遗留：真正的 `from-node` 局部重排没有实现；段落缓存已覆盖「只改一段」的常见路径，
+  只有跨段重排/折行大幅变化才会退回整页。当前实测未超 30ms。
 
 ### 结果
 

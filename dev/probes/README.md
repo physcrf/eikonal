@@ -7,6 +7,7 @@ GT1（2026-11-30）拆门禁时，这些工具从 `dev/` 与 `dev/audits/` 挪�
 | --- | --- |
 | `check-rd1-refresh.lisp` | RD1.0 刷新合并：10 连击 = 2 次整块刷新、欠帧标志清掉 |
 | `check-rd1-scene.lisp` | RD1.1 retained scene：与旧 record 路径逐像素/段/点击一致，滚动一致，刷新中位数 old vs scene |
+| `check-rd1-formula.lisp` | RD1.3 公式连打/连删：layout/refresh p50/p95（判据 refresh p95 ≤30ms） |
 | `check-clim-capabilities.lisp` | 离屏 raster 设备的尺寸/scale/裁剪/文字旋转等能力 |
 | `probe-viewport.lisp` | 打印离屏画布 stream 的 viewport 与父 sheet |
 | `check-structure.lisp` | eikonal 自己的依赖闭包（不含 harness 全量伞） |
