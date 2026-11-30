@@ -1,11 +1,16 @@
-# RD1 · 渲染/重画路线图
+# RD1 · 渲染/重画任务窗口
 
-> 状态：design（2026-11-30 立项；未开工）。
+> 状态：in-progress（2026-11-30 立项；2026-11-30 由路线图移入任务窗口，开工）。
 > 来源：CR1 完成后的两项接受项——CR1.1 滚动仍整块重画（60–80ms）、CR1.6
 > 公式键入/删除仍是布局失效 + 整块刷新（150 行页 37ms；475 节点/359 行页实测
-> 约 77ms）。用户 2026-11-30 决定先接受现状，把后续规划从任务窗口移到本文。
-> 定位：这是**未来表示层**路线，不是当前任务窗口；能力事实与门禁仍以
-> [status.md](status.md) 为准，任务窗口规则见 [tasks/README.md](tasks/README.md)。
+> 约 77ms）。用户 2026-11-30 决定先接受现状；随后要求把 RD1 移进 `tasks/` 并完成。
+> 定位：**表示层执行窗口**；能力事实与门禁仍以
+> [../status.md](../status.md) 为准，任务窗口规则见 [README.md](README.md)。
+> 拥有文件（只改这些）：`code/gui/clim-esa/document-surface-{paint,repaint,scroll,
+> motion,object-input,command-table}.lisp`、`document-editor-commands.lisp` 的
+> `%DOCUMENT-EDITOR-AFTER-EDIT`、`code/gui/clim-esa/base/{presentation,packages}.lisp`、
+> `eikonal.clim` 的 medium/repaint 扩展、对应守卫与本文。跨包（`eikonal.math`）的
+> 刷新入口只改调用方式，不改公式模型。
 
 ## 0. 一句话
 
@@ -28,7 +33,7 @@
   25ms ≈ 77ms，无收益；实验已回退。
 - CR1.2/1.3/1.4/1.5/1.7 已完成（回归探针、路径索引、选区剪枝、刷新分解、
   拖选差量重画），细节见
-  [archive/2026-11-CR1-caret-repaint-followup.md](archive/2026-11-CR1-caret-repaint-followup.md)。
+  [../archive/2026-11-CR1-caret-repaint-followup.md](../archive/2026-11-CR1-caret-repaint-followup.md)。
 
 ## 1.1 框架级问题审查（2026-11-30）
 
@@ -185,7 +190,7 @@ blit/增量布局没有意义。
 ## 6. 证据与入口
 
 - CR1 任务与实测：
-  [archive/2026-11-CR1-caret-repaint-followup.md](archive/2026-11-CR1-caret-repaint-followup.md) §0/§5/§6
+  [../archive/2026-11-CR1-caret-repaint-followup.md](../archive/2026-11-CR1-caret-repaint-followup.md) §0/§5/§6
 - 回归：`dev/audits/check-caret-repaint.lisp`（6 项，手动）、
   `dev/audits/check-block-motion.lisp`（10 项，手动）
 - 相关实现：
@@ -193,4 +198,34 @@ blit/增量布局没有意义。
   `code/gui/clim-esa/document-surface-paint.lisp`、
   `code/gui/clim-esa/base/presentation.lisp`、
   `eikonal.clim` 的 `extensions/render/backend/{mirror,pixmap}.lisp`
-- 状态/检查：[status.md](status.md) §1/§4、[dev/checks/README.md](../dev/checks/README.md)
+- 状态/检查：[../status.md](../status.md) §1/§4、[../../dev/checks/README.md](../../dev/checks/README.md)
+
+## 7. 执行记录
+
+| 阶段 | 状态 | 证据 / 入口 |
+| :--- | :--- | :--- |
+| RD1.0 刷新入口与基线 | done（2026-11-30） | `DOCUMENT-SURFACE-REQUEST-REFRESH`；探针 5/5 |
+| RD1.1 retained scene 原型 | pending | feature flag `*document-surface-scene-rendering*` |
+| RD1.2 滚动 blit | pending | 滚动路径 p95 / 像素比对 |
+| RD1.3 公式增量重排 | pending | 键入/删除 p95 / 折行回退 |
+| RD1.4 输入/流式优先级 | pending | 长会话输入 p95 |
+| RD1.5 收口 | pending | 单一刷新 API + 回归 |
+
+### RD1.0 结果（2026-11-30）
+
+- 新增 `DOCUMENT-SURFACE-REQUEST-REFRESH`：键盘队列非空时只置
+  `REFRESH-PENDING-P`、只改模型；队列空时整块落帧并清标志。
+- 编辑热点改走 request：`%DOCUMENT-EDITOR-AFTER-EDIT`（插入/退格/删除/换行）、
+  undo/redo、行内公式的插入/退格/删除。光标/选区/拖选仍走立即局部重画；局部
+  重画先看 `REFRESH-PENDING-P`，欠帧时改为整块落帧，避免新字不上屏。
+- 基线与计数：`*DOCUMENT-SURFACE-REFRESH-INSTRUMENTATION*` 下统计整块刷新数、
+  合并数、布局/刷新毫秒（`*...-LAST-{LAYOUT,REFRESH}-MS*`）。
+- 证据：`dev/probes/check-rd1-refresh.lisp` 5/5（首帧 1 次、中间 8 个字合并、尾帧
+  第 2 次、欠帧标志清掉）；`make test` 377/377；`make smoke` 5/5；
+  `EIKONAL_RUN=0 ./run.sh` BUILD-OK、0 own compile warnings。
+- 遗留：公式 Tab 变体与聊天流式刷新仍直接重画（前者低频，后者并入 RD1.4 的输入
+  调度）；真实窗口的「连打 10 字符 ≤2 次」仍需活镜像/人工验收。
+
+### 结果
+
+完成时在这里写：改了哪些文件、跑过哪些命令、数字与遗留。

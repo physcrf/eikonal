@@ -352,6 +352,9 @@
    #:document-surface-object-editable-p
    #:document-surface-display
    #:document-surface-refresh
+   #:document-surface-request-refresh
+   #:document-surface-refresh-pending-p
+   #:document-surface-reset-refresh-counts
    #:document-surface-invalidate-layout
    #:document-surface-move-caret
    #:document-surface-command-table-designator

@@ -156,6 +156,27 @@ KIND 选 :PROSE / :CODE / :PATH / :CELL（WB1 Stage 3）。
                  events)
        1)))
 
+(defun document-surface-request-refresh (pane)
+  "请求整块重画，但把连击合并到键盘队列空后的最后一帧（RD1.0）。
+
+编辑/结构/公式命令用它替代直接 `DOCUMENT-SURFACE-REFRESH`：队列里还有后续键盘
+事件时只置 `REFRESH-PENDING-P`、当前键改完模型就返回；最后一个键（或随后一次
+光标/滚动落帧）看到队列空，整块画一次。一次连打因此最多「首帧 + 尾帧」两次整块
+刷新，中间帧只改模型。
+
+强制重画（换 session、主题、窗口 expose、强制命令）仍用
+`DOCUMENT-SURFACE-REFRESH`。"
+  (when pane
+    (if (document-surface-input-pending-p pane)
+        (progn
+          (setf (document-surface-refresh-pending-p pane) t)
+          (when *document-surface-refresh-instrumentation*
+            (incf *document-surface-refresh-defer-count*))
+          nil)
+        (progn
+          (document-surface-refresh pane)
+          t))))
+
 (defun document-surface-apply-motion (pane position)
   "把 PANE 的光标移到 POSITION（有 mark 时扩展选区），返回新位置。
 

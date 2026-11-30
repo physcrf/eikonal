@@ -41,7 +41,8 @@
       (setf (frame-chat-caret-activity-at frame) (get-internal-real-time))))
   (setf (document-surface-mark pane) nil)
   (document-surface-ensure-caret-visible pane)
-  (document-surface-refresh pane))
+  ;; RD1.0：连打时只改模型，队列空了再整块画（见 DOCUMENT-SURFACE-REQUEST-REFRESH）。
+  (document-surface-request-refresh pane))
 
 
 (define-internal-command (com-document-editor-insert
@@ -183,7 +184,7 @@ what Backspace at the start of a line/empty last line means."
     (when (and pane session (base:session-undo session))
       (with-noted-errors () (document-surface-sync-buffer-point pane))
       (document-surface-ensure-caret-visible pane)
-      (document-surface-refresh pane))))
+      (document-surface-request-refresh pane))))
 
 (define-internal-command (com-document-editor-redo
                           :name "Redo document edit"
@@ -195,7 +196,7 @@ what Backspace at the start of a line/empty last line means."
     (when (and pane session (base:session-redo session))
       (with-noted-errors () (document-surface-sync-buffer-point pane))
       (document-surface-ensure-caret-visible pane)
-      (document-surface-refresh pane))))
+      (document-surface-request-refresh pane))))
 
 ;;; 编辑表在只读表的基础上加文本编辑键；只读 session 的 frame 用只读表，所以这些
 ;;; 绑定根本不在它的命令表里。

@@ -15,7 +15,8 @@
                (document-surface-object-editable-p pane node)
                (inline-object-insert-character object character))
       (document-surface-invalidate-layout pane :keep-metrics t)
-      (document-surface-refresh pane)
+      ;; RD1.0：公式连打和正文一样合并到队列空后的最后一帧。
+      (document-surface-request-refresh pane)
       t)))
 
 (defun document-surface-try-inline-object-delete (pane direction)
@@ -38,7 +39,7 @@ Backspace 还要看光标**前面**紧挨着的对象：公式右侧的光标通
                (inline-object-delete object
                                      (if before-p :backward-enter direction)))
       (document-surface-invalidate-layout pane :keep-metrics t)
-      (document-surface-refresh pane)
+      (document-surface-request-refresh pane)
       t)))
 
 (defun document-surface-try-inline-object-newline (pane)

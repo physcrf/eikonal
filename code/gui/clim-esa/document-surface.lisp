@@ -14,6 +14,33 @@
 ;;; mode 的 :OBJECT.EDIT 能力决定交给 INLINE-OBJECT-CLICK 还是只选中。
 (cl:in-package #:eikonal.editor.base)
 
+;;; RD1.0 基线计数：只在审计/探针里绑定为 T，生产路径只多一次特殊变量判断。用它
+;;; 数字证明「连打 N 个字符只落 ≤2 次整块刷新」，而不是靠肉眼。
+(defvar *document-surface-refresh-instrumentation* nil
+  "为真时累计下列计数；默认 NIL，零行为影响。")
+(defvar *document-surface-refresh-count* 0
+  "交给 REDISPLAY-FRAME-PANE 的整块刷新次数（强制或队列空时落帧）。")
+(defvar *document-surface-refresh-defer-count* 0
+  "请求时键盘队列非空、只改模型没有落帧的次数（RD1.0 合并掉的帧）。")
+(defvar *document-surface-scene-rebuild-count* 0
+  "RD1.1 起：scene 重建次数；旧路径下恒为 0。")
+(defvar *document-surface-last-layout-ms* nil
+  "最近一次显示里量版面用的毫秒数；仅为 RD1 基线，生产路径不读。")
+(defvar *document-surface-last-display-ms* nil
+  "最近一次显示函数自己画完的毫秒数（不含 CLIM 记录/上传）。")
+(defvar *document-surface-last-refresh-ms* nil
+  "最近一次整块刷新的毫秒数（含 CLIM 记录/回放/上传）。")
+
+(defun %document-surface-milliseconds-since (start)
+  (round (* 1000.0 (- (get-internal-real-time) start))
+         internal-time-units-per-second))
+
+(defun document-surface-reset-refresh-counts ()
+  "审计用：把 RD1 计数清零。"
+  (setf *document-surface-refresh-count* 0
+        *document-surface-refresh-defer-count* 0
+        *document-surface-scene-rebuild-count* 0))
+
 (defvar *document-surface-clip-band* nil
   "局部重绘时坏掉的那一条带（窗格 Y 的 (TOP . BOTTOM)）；NIL = 不限制。
 
@@ -148,7 +175,13 @@ text-run 内偏移；OBJECT 是行内对象；BLOCK 的 ASCENT 是整块高度�
    ;; 必须整块重画：局部重画只擦「模型上一格」，最早那一帧画过的光标块会留在屏幕上
    ;; （跳帧期间的残影，2026-11-16）。
    (caret-repaint-deferred-p :initform nil
-                             :accessor document-surface-caret-repaint-deferred-p))
+                             :accessor document-surface-caret-repaint-deferred-p)
+   ;; RD1.0：编辑/结构命令请求整块重画时，如果键盘队列里还有后续事件，先把请求记在
+   ;; 这里、只改模型；队列空了（或下一次光标/滚动落帧）再画一次。见
+   ;; DOCUMENT-SURFACE-REQUEST-REFRESH。局部重画路径必须先看这个标志，否则一次编辑
+   ;; 欠下的帧会被后续光标局部重画「盖过去」，插入的字永远不上屏。
+   (refresh-pending-p :initform nil
+                      :accessor document-surface-refresh-pending-p))
   (:default-initargs
    :display-time t
    :background eikonal.clim:+white+

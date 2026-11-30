@@ -368,7 +368,12 @@ Y-MIN/Y-MAX 是版面坐标的纵向范围：给了就只算这个带里的选�
         (setf (document-surface-session pane) session))))
   (let* ((session (document-surface-session pane))
          (document (and session (base:session-document session)))
+         (layout-start (and *document-surface-refresh-instrumentation*
+                            (get-internal-real-time)))
          (layout (and session (document-surface-layout pane))))
+    (when layout-start
+      (setf *document-surface-last-layout-ms*
+            (%document-surface-milliseconds-since layout-start)))
     (when (and document layout)
       (let* ((session-state (base:session-view-state session))
              (content-height (document-surface-content-height-for layout))
@@ -575,8 +580,17 @@ Y-MIN/Y-MAX 是版面坐标的纵向范围：给了就只算这个带里的选�
                     (with-noted-errors () (eikonal.clim:pane-frame target))
                     target)))
     (when (and pane frame)
-      ;; 整块重画落过帧，跳帧欠下的残影一起清掉（见 CARET-REPAINT-DEFERRED-P）。
+      (when *document-surface-refresh-instrumentation*
+        (incf *document-surface-refresh-count*))
+      ;; 整块重画落过帧，跳帧欠下的残影/编辑一起清掉（见
+      ;; CARET-REPAINT-DEFERRED-P、DOCUMENT-SURFACE-REFRESH-PENDING-P）。
+      (setf (document-surface-refresh-pending-p pane) nil)
       (when (typep target 'document-surface-pane)
         (setf (document-surface-caret-repaint-deferred-p target) nil))
-      (eikonal.clim:redisplay-frame-pane frame pane :force-p t))))
+      (let ((start (and *document-surface-refresh-instrumentation*
+                        (get-internal-real-time))))
+        (prog1 (eikonal.clim:redisplay-frame-pane frame pane :force-p t)
+          (when start
+            (setf *document-surface-last-refresh-ms*
+                  (%document-surface-milliseconds-since start))))))))
 
