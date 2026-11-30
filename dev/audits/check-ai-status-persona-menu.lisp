@@ -29,20 +29,27 @@
 
 ;;; 2026-11-30：数学/物理身份不只是标签，prompt 必须要求逐步推导、文字连接与
 ;;; final answer 完整；否则模型会按 coding agent 的简洁风格只给结论。
+;;; 2026-11-30 二次改版（DeepSeek-V41-Flash）：七段改成分条短规则 + `Output shape:`，
+;;; 规则要可核对（做一次检查、写死 $...$ 定界符、禁编 URL）。这里锁形状与关键条款。
 (let ((phys (eikonal.chat:chat-persona-prefix :theoretical-physicist))
       (math (eikonal.chat:chat-persona-prefix :mathematician)))
   (check "理论物理学家 prompt 要求逐步推导并解释每步"
          (and (search "each nontrivial step" phys)
-              (search "explain in prose" phys)
-              (search "derivation, not a list of results" phys))
+              (search "say in one sentence why it is valid" phys)
+              (search "Derive, do not list" phys))
+         phys)
+  (check "理论物理学家 prompt 只做一次一致性检查并解释最终结果的含义"
+         (and (search "exactly one consistency check" phys)
+              (search "physical meaning of the final result" phys))
          phys)
   (check "理论物理学家 prompt 要求完整推导写进 final answer"
          (and (search "final answer" phys)
               (search "not only in hidden reasoning" phys))
          phys)
-  (check "数学家 prompt 也要求证明式论证"
-         (and (search "each nontrivial implication" math)
-              (search "proof, not a list of results" math)
+  (check "数学家 prompt 要求每步给理由并区分必要/充分条件"
+         (and (search "Before every \"therefore\"" math)
+              (search "necessary condition or a sufficient one" math)
+              (search "counterexample" math)
               (search "final answer" math))
          math)
   (check "多行 persona 的第一行仍能映射回状态栏短标签"
@@ -70,16 +77,33 @@
                                  (search "user's language" prefix)
                                  (> (length prefix) 160)))))
          nil)
+  (check "七个身份都分条并给出输出形状"
+         (loop for name in (eikonal.chat:chat-persona-names)
+               for key = (eikonal.chat:chat-persona-from-name name)
+               always (or (null key)
+                          (let ((prefix (eikonal.chat:chat-persona-prefix key)))
+                            (and (search (format nil "~%- ") prefix)
+                                 (search "Output shape:" prefix)))))
+         nil)
+  (check "七段规则行都短（<=140 字符），不退回长分号串"
+         (loop for name in (eikonal.chat:chat-persona-names)
+               for key = (eikonal.chat:chat-persona-from-name name)
+               always (or (null key)
+                          (loop for line in (uiop:split-string
+                                             (eikonal.chat:chat-persona-prefix key)
+                                             :separator '(#\Newline))
+                                always (<= (length line) 140))))
+         nil)
   (check "各身份的专门要求都在"
-         (and (search "code answers"
+         (and (search "runnable forms"
                       (eikonal.chat:chat-persona-prefix :lisp-master))
-              (search "preserve the author's voice"
+              (search "do not restructure untouched paragraphs"
                       (eikonal.chat:chat-persona-prefix :writing))
-              (search "typesetting-ready LaTeX"
+              (search "$$...$$"
                       (eikonal.chat:chat-persona-prefix :math))
-              (search "cite sources"
+              (search "unverified"
                       (eikonal.chat:chat-persona-prefix :research))
-              (search "concrete next step"
+              (search "at most one clarifying question"
                       (eikonal.chat:chat-persona-prefix :general)))
          nil)
   (check "每个身份的第一行都能映射回状态栏短标签"

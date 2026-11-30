@@ -1,6 +1,7 @@
 # 聊天
 
-> 状态：current；最后核对：2026-11-30（上下文占用 ≥80% 标红；七个身份带行为约定；身份 persona 可按会话选、按页面推，顶栏标签可点选；Esc 开/收聊天列闭环；`run.sh` 默认
+> 状态：current；最后核对：2026-11-30（上下文占用 ≥80% 标红；七个身份带分条行为约定与
+> 输出形状；身份 persona 可按会话选、按页面推，顶栏标签可点选；Esc 开/收聊天列闭环；`run.sh` 默认
 > `runtime-dev` 的动作空间口径；对话按工作区落盘、`C-x l`；UD1 聊天块节点对齐；
 > GUI 显示审查：surface 宽度跟随 chat 列、引用/水平线/表头块化）。
 
@@ -434,12 +435,18 @@ harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标 
   `eikonal.latex|pdf|math` → `math`；推不出用部署默认（当前 `Lisp master`）。
   身份是**闭集**，只换 `deployment:persona-prefix` 一段的文本（agent 作用域遮蔽，
   不改工具面/动作空间）；用户输入不会直接改写 persona（防提示注入）。数学/物理身份
-  不是一句标签：七个身份都是「第一行身份 + 一段行为约定」（lisp-master 查代码/讲
-  取舍/给可运行形式，writing 保留作者声音并给完整改稿，math 给推导和可排版 LaTeX，
-  mathematician/theoretical-physicist 逐步证明/推导并做边界检查，research 区分结论/
-  假设并给来源，general 直接但完整；统一要求完整结果写进 final answer，不只放在
-  hidden reasoning，按用户语言回答，2026-11-30）。否则模型会按 coding agent 的简洁
-  风格只给结论。状态栏显示
+  不是一句标签：七个身份都是「第一行身份 + 空行 + 3~4 条动词开头的短规则 + 一行
+  `Output shape:` + 统一尾句」。规则做成可核对的动作，而不是形容词堆叠——lisp-master
+  先给改法再给 2–3 条取舍、指出会坏的用例并点名回归检查；writing 只改被要求的部分、
+  保留作者术语与语气、给全文或前后对照；math 每个操纵步骤都写出、LaTeX 写死为行内
+  `$...$`、行间 `$$...$$`（禁 `\(...\)` 与 Unicode 上下标）、挑一个退化值检查；
+  mathematician 每个「therefore」前给理由、明确在证必要还是充分条件；theoretical-
+  physicist 每步一句理由、只做**一次**一致性检查（极限/量纲/已知情形）并解释最终结果的
+  物理含义；research 给每一点贴「已确立/假设/开放问题」标签、只在确定来源存在时引用，
+  不确定就写 `unverified` 而不是编 URL；general 最多问一个澄清问题、结尾给具体下一步。
+  统一要求完整结果写进 final answer、不只放在 hidden reasoning、按用户语言回答
+  （2026-11-30；11-30 二次改版按 DeepSeek-V41-Flash 收成短行分条，审计锁形状与条款）。
+  否则模型会按 coding agent 的简洁风格只给结论。状态栏显示
   短标签（`Lisp master` / `writing` / `math` / …）；**点顶栏的身份标签**会弹菜单
   直接选取（与 `M-x chat-persona` 同一条落盘/生效路径，2026-11-27）。
 - 凭据：进程环境 \> `~/.dsh/.credentials.json` \> `<cwd>/.env` \> `~/.dsh/.env`；
