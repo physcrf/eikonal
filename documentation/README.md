@@ -47,7 +47,7 @@
 | [2026-11-roadmap.md](archive/2026-11-roadmap.md) | document-first 编辑面骨架、不变量、数据真相与 mode 能力模型 | archived（2026-11-27） |
 | [2026-11-engineering-roadmap.md](archive/2026-11-engineering-roadmap.md) | 工程健康度 Q2（验证可信 / 失败可见 / 面积机制）；判据、依赖与并发预算 | archived（2026-11-27） |
 | [2026-11-editing-roadmap.md](archive/2026-11-editing-roadmap.md) | 编辑面 Q3（Genera 线：`accept` / 块 presentation / displayer / 文档槽 / agent handle） | archived（2026-11-27） |
-| [rendering-roadmap.md](rendering-roadmap.md) | 渲染/重画后续（RD1）：output record/presentation 平移、滚动 blit、公式键入增量重排 | design（未开工） |
+| [rendering-roadmap.md](rendering-roadmap.md) | 渲染/重画后续（RD1）：刷新入口/脏区队列、retained scene、滚动 blit、公式键入增量重排、输入调度 | design（未开工） |
 | [status.md](status.md) | 能力矩阵、已知缺口、验证结果、工作台视角 | current |
 
 ## 工作台地基

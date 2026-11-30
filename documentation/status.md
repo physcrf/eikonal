@@ -438,8 +438,8 @@ make workspace                          # 另跑 harness 全量伞（跨仓集�
 ## 4. 下一步
 
 - **路线图**：Q2/Q3、数学、平台路线已清空；2026-11-30 新立 **RD1 渲染/重画
-  后续**（design，未开工）：先设计 output record/presentation 的平移与局部更新，
-  再评估滚动 blit 与公式键入/删除增量重排。见
+  后续**（design，未开工）：先统一刷新入口/脏区队列（RD1.0），再做 retained
+  scene 原型（RD1.1），然后滚动 blit、公式键入增量重排、输入调度与收口。见
   [rendering-roadmap.md](rendering-roadmap.md)。B4、P2 已移除，G3 取消，L5 真实
   窗口验收不列入路线图。
 - **非路线图缺口**：以本文 §3 为准；目前列出的有权限/审批收口、少量主题 face、

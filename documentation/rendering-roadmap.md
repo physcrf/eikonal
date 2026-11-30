@@ -1,4 +1,4 @@
-# RD1 · 渲染/重画后续路线图
+# RD1 · 渲染/重画路线图
 
 > 状态：design（2026-11-30 立项；未开工）。
 > 来源：CR1 完成后的两项接受项——CR1.1 滚动仍整块重画（60–80ms）、CR1.6
@@ -9,13 +9,14 @@
 
 ## 0. 一句话
 
-document surface 的局部重画只有在 CLIM 的 **output record / presentation
-segments 能同步平移或局部更新**之后才能继续推进；在那之前保持整块重画，
-不要用“把 REFRESH 换成 REPAINT-RECT”制造 click/rollback 的错位。
+整体卡顿不是“局部矩形还不够多”，而是 document surface 同时维护两套渲染真相
+（CLIM output record 历史 + `PANE-PRESENTATION-SEGMENTS`），且每次都整页重建。
+要让整体起效，必须改成**一份 retained display list（scene）**，让绘制、滚动、
+点击、expose 都读同一份可见场景；不要再在现有整页 record/replay 上叠局部补丁。
 
 ## 1. 已接受的现状
 
-- CR1.1 滚动：`DOCUMENT-SURFACE-REFRESH` 约 60–80ms；`document-surface-display`
+- CR1.1 滚动：`DOCUMENT-SURFACE-REFRESH` 约 60–80ms；`DOCUMENT-SURFACE-DISPLAY`
   直接画 21–52ms，其余是 CLIM output history 的记录/回放与光栅化。滚轮事件
   已有 `DOCUMENT-SURFACE-SCROLL-PENDING-P` 让路；明显的是光标到视口边缘后
   每按一次方向键都滚一行。
@@ -31,11 +32,9 @@ segments 能同步平移或局部更新**之后才能继续推进；在那之前
 
 ## 1.1 框架级问题审查（2026-11-30）
 
-这次不是单点补丁，检查下来卡顿来自几个互相放大的设计选择：
-
 | # | 问题 | 代码/证据 | 影响 |
 | :--- | :--- | :--- | :--- |
-| F1 | document surface 是**非增量**显示 | `document-surface-pane` 没有 `:incremental-redisplay`；`REDISPLAY-FRAME-PANE` 走 `window-clear` + 整页 record/replay；局部重画是另写的一条 `REPAINT-PANE-RECTS` | 每次整块刷新 60–80ms；局部重画和整块重画是两套语义 |
+| F1 | document surface 是**非增量**显示 | `document-surface-pane` 没有 `:incremental-redisplay`；`REDISPLAY-FRAME-PANE` 走 `window-clear` + 整页 record/replay；局部重画另走 `REPAINT-PANE-RECTS` | 每次整块刷新 60–80ms；局部/整块两套语义 |
 | F2 | presentation 与 paint 强耦合 | `PRESENT-NODE-SEGMENT` 每次绘制都 `MAKE-PRESENTATION-HANDLE` + `WITH-OUTPUT-AS-PRESENTATION`，同时维护 `PANE-PRESENTATION-SEGMENTS`（pane 坐标） | 真实页段收集约 25ms；滚动/键入必须重记；accept 依赖 pane 坐标 |
 | F3 | 编辑刷新同步且不合并 | `%DOCUMENT-EDITOR-AFTER-EDIT`、`DOCUMENT-SURFACE-TRY-INLINE-OBJECT-INSERT/DELETE` 立即 `DOCUMENT-SURFACE-REFRESH`；只有光标移动看键盘队列 | 连打/连删每键都等整块刷新，frame 线程被占满 |
 | F4 | 滚动不是 viewport/blit | 内容用 `draw-y` 偏移绘制；没有 `MEDIUM-COPY-AREA`/scroll 变换；段缓存不随滚动平移 | 每滚一行整页重画 60–80ms |
@@ -44,99 +43,151 @@ segments 能同步平移或局部更新**之后才能继续推进；在那之前
 | F7 | 后端不是首要瓶颈 | live port 是 `SDL2.SW.PORT`（`:sdl2` → software）；150 行页 software/hardware 都是约 26ms/刷新 | 换 `:sdl2-hw` 不会解决主问题；内容/段/记录成本占主导 |
 | F8 | 布局失效粒度大 | `DOCUMENT-SURFACE-INVALIDATE-LAYOUT` 丢整页 layout；`TYPESET-DOCUMENT` 只有段落缓存；聊天整段重排 20–300ms | 编辑一个公式/一段流式正文会重建整页行表 |
 
-**设计判断**：当前同时存在两套“真相”——CLIM 的 output record 历史，和
-document surface 自己的 `PANE-PRESENTATION-SEGMENTS` 缓存。两套都在整块
-刷新里重建，局部重画只更新后者、不更新前者。继续在 GUI 层加局部矩形，只会
-让两套真相更容易分叉。
+**设计判断**：CLIM 的 output record 历史与 document surface 的
+`PANE-PRESENTATION-SEGMENTS` 是两套真相。两套都在整块刷新里重建，局部重画
+只更新后者、不更新前者。继续加局部矩形只会让分叉更严重。
 
-RD1.0 必须先选一条：
+### 1.2 架构选择：自定义 retained scene
 
-1. **采用 CLIM 的增量 output record**：用 `updating-output`/增量 redisplay 表达
-   节点与区域，presentation 从记录派生，不再维护第二份 segment 缓存；或
-2. **保留自定义绘制，但改成显式的 retained display list**（节点/盒/段 + 脏区），
+两个候选：
+
+1. **采用 CLIM 的增量 output record**：`updating-output`/增量 redisplay 表达
+   节点与区域，presentation 从记录派生；
+2. **保留自定义绘制，改成显式 retained display list**：可见场景 items + 脏区，
    output record 只作为可选回放缓存，不再参与 accept。
 
-不建议继续现在的“整页 record/replay + 另一套 segment/pane 坐标”混合模型。
+**选 2。** 理由：
 
-## 2. 目标与顺序
+- 排版、路径索引、绘制本来就在 eikonal 自己手里；CLIM record 目前只是回放缓存；
+- presentation accept 已依赖 segment 缓存，引入 `updating-output` 会变成第三套真相；
+- scene 能精确控制“只画这些 item / 只搬这块像素 / 只重排这一段”；
+- 代价是 expose/dirty/滚动要自己维护，但这正是当前缺失的部分。
 
-### RD1.0 设计：输出记录/presentation 的平移与局部更新
+不建议继续“整页 record/replay + 另一套 segment/pane 坐标”的混合模型。
 
-先做**设计切片**，不改产品行为：
+## 2. 目标模型
 
-- 盘点 CLIM `output-record`、`stream-output-history`、`medium-copy-area`、
-  `repaint-sheet` 与 `present-node-segment` 的所有权；
-- 定义“平移一段可见区域”时，output record 与 `pane-presentation-segments`
-  如何同步；段缓存是 pane 坐标，必须整体平移；
-- 最小原型：在一个离屏 pane 上平移 N 条记录/段，验证 expose、replay、
-  accept 点击仍正确；
-- 出口：设计文档 + 原型测试；**不修改真实窗口行为**。如果原型证明没有
-  安全路径，RD1 直接关闭，接受整块重画。
+```text
+typeset layout (boxes)
+        │  只取可见区域
+        ▼
+surface scene
+  items: (kind path rect ink text/object presentation-handle z)
+        │  按 dirty rect 绘制
+        ▼
+pane medium / handle-repaint / scroll blit
+```
 
-### RD1.1 滚动 blit（依赖 RD1.0）
+原则：
 
-- 滚动一行/滚轮/边缘方向键：优先 `medium-copy-area` 搬像素，只补露出的一行；
-- output record 与 presentation segments 按同一 delta 平移；
-- 出口（同一 475 节点/359 行页）：
-  - 滚轮一行、底部/顶部连续方向键 p95 ≤ 25ms；
-  - 与整块刷新逐像素比对 0 差异（100% 缩放）；
-  - 滚动后点击公式/链接/标题仍命中；窗口 expose 不回放旧坐标；
-  - 不支持的 clip/scale 场景自动退回整块刷新并记 noted error。
+- scene 是**唯一**的可见真相；`PANE-PRESENTATION-SEGMENTS` 改成 scene 的视图，
+  或直接由 accept 从 scene 读取；
+- `HANDLE-REPAINT` 按 region 画 scene，不回放旧 output history；
+- output record 只作为可选回放缓存，不参与 accept/滚动；
+- 光标、选区、拖选已有的立即局部重画保留，作为 scene 的快速路径。
 
-### RD1.2 公式键入/删除（依赖 RD1.0）
+## 3. 执行顺序
 
-- 布局仍按对象失效重排，但只重画公式带及其后受影响的可见行；
-- presentation segments 只替换受影响的 path/行，不整页重建；
-- 出口（475 节点/359 行页）：
-  - 公式内连打/连删 p95 ≤ 30ms；
-  - 键入后立即点击公式子式/算子仍命中；undo/redo 行为不变；
-  - 换行/折行位置变化时自动退回整块刷新。
+按“低风险先收口 → scene 原型 → 滚动/键入 → 输入调度 → 清理”的顺序：
 
-### RD1.3 收口：通用局部重画 API
+| 阶段 | 内容 | 依赖 | 主要风险 | 出口 |
+| :--- | :--- | :--- | :--- | :--- |
+| RD1.0 | 刷新入口、脏区队列、基线计时 | 无 | 合并刷新丢最后一帧 | 连打 N 字符 ≤2 次整块刷新，输入不排队 |
+| RD1.1 | retained scene 原型 | RD1.0 | scene build/paint 不比现路径便宜 | 像素 0 差异；点击/expose 正确；性能不退化 |
+| RD1.2 | 滚动 blit | RD1.1 | 自拷贝纹理、clip/scale 回退 | p95 ≤25ms；像素 0 差异；滚动后点击正确 |
+| RD1.3 | 公式键入/删除增量重排 | RD1.1 | 折行变化漏画、段缓存过期 | p95 ≤30ms；子式点击/undo 正确；折行回退 |
+| RD1.4 | 输入/流式优先级 | RD1.0/RD1.3 | 长刷新仍占 frame 线程 | 长会话输入 p95 不恶化；无滑行 |
+| RD1.5 | 收口与回归 | 全部 | 旧路径残留、回归遗漏 | 单一 API；旧 record 路径移除；门禁覆盖 |
 
-- 把光标、选区、拖选、公式移动已经使用的局部重画收进同一 API；
-- 统一“哪些情况必须整块刷新”的判据（滚动、换 session、布局失效、
-  presentation 无法安全更新）；
-- 出口：`check-caret-repaint` 扩展为包含滚动/键入的回归；不再有各写一套的
-  局部矩形条件。
+### RD1.0 刷新入口与基线（低风险，先做）
 
-### RD1.4 输入优先：脏区队列与刷新合并
+- 新增 `DOCUMENT-SURFACE-REQUEST-REFRESH`：标记 pane/脏区，由命令边界或 frame
+  空闲统一落帧；`DOCUMENT-SURFACE-REFRESH` 保留为强制整块重画；
+- 所有编辑/结构/公式刷新入口逐步改走 request：`%DOCUMENT-EDITOR-AFTER-EDIT`、
+  `INLINE-OBJECT-INSERT/DELETE`、公式结构命令、聊天流式刷新；
+- 光标/选区/拖选继续立即局部重画，不进队列；
+- 加分段计时：layout / scene build / paint / record / upload；
+- 出口：连打 10 个字符只允许 ≤2 次整块刷新（首帧 + 队列空后的最终帧），中间帧
+  只更新模型；不丢最后一帧；`check-caret-repaint` 不回归。
 
-F3/F5/F6 的共同出口：
+这是唯一一个不需要先改渲染模型的阶段；它先解决“连打时每键都等整页”的可见卡顿。
 
-- 所有刷新入口收进 `DOCUMENT-SURFACE-REQUEST-REFRESH`：标记脏区/脏窗格，
-  由命令边界或 frame 空闲统一落帧；光标/选区/拖选继续走立即局部重画；
-- 连打 N 个字符只允许 ≤2 次整块刷新（首帧 + 队列空后最终帧），中间帧只更新模型；
-- 流式聊天与编辑刷新共用同一队列，按“输入优先”排序；长刷新拆到
-  可见行/时间片，或移到 worker（不在 frame 线程做整段重排）；
-- 出口：连打/连删 p95 不因长会话恶化；没有“按键排队后滑行”。
+### RD1.1 retained scene 原型
 
-**不要**把这一项做成更多 `INPUT-PENDING-P`/`CARET-BUSY` 条件；那是当前
-问题的症状，不是解决方案。
+- 定义 `surface-scene` / `scene-item`：kind、path、绝对矩形、ink、文本/对象、
+  presentation handle、z；
+- 从 `PAINT-TYPESET-LAYOUT` 的**可见盒**生成 items，不遍历整篇文档；
+- 拆 `DOCUMENT-SURFACE-DISPLAY`：`build-scene` → `paint-scene`；光标/选区/overlay
+  也作为 item；
+- `HANDLE-REPAINT` 按 region 画 scene；`PRESENTATION-ACCEPT` 读 scene；
+- 用 feature flag 保留旧路径，默认仍走旧路径；
+- 出口：3 个代表页（纯文本、公式、表格/块）与旧渲染逐像素 0 差异；100 个随机点
+  点击命中一致；expose 正确；scene build+paint 不慢于当前 direct display。
 
-## 3. 判据与依赖
+**先只做主编辑 surface 的只读绘制**，不动滚动/键入/聊天。
 
-| 阶段 | 依赖 | 主要风险 | 出口 |
-| :--- | :--- | :--- | :--- |
-| RD1.0 | `eikonal.clim` output record / presentation | 平移后 replay/accept 仍错位 | 设计 + 离屏原型 |
-| RD1.1 | RD1.0、`medium-copy-area` | 自拷贝纹理、clip/scale 回退 | p95 ≤25ms，像素 0 差异，点击正确 |
-| RD1.2 | RD1.0、incremental layout | 折行变化漏画、段缓存过期 | p95 ≤30ms，子式点击正确 |
-| RD1.3 | RD1.1/1.2 | 局部条件继续分叉 | 单一 API + 回归 |
-| RD1.4 | F3/F5/F6 的收口 | 合并刷新丢帧/延迟可见更新 | 连打 N 字符 ≤2 次整块刷新，输入不排队 |
+### RD1.2 滚动 blit
 
-## 4. 不做 / 非目标
+- scene item 存文档坐标，绘制时加 viewport `draw-y`；
+- 滚动：`MEDIUM-COPY-AREA` 搬像素，只补露出条带；
+- scene item 的屏幕矩形按同一 delta 平移；
+- scale/clip 不支持时自动退回整帧 scene 绘制并记 noted error；
+- 出口（475 节点/359 行页）：滚轮一行、底部/顶部连续方向键 p95 ≤25ms；与整块
+  scene 绘制逐像素 0 差异；滚动后点击公式/链接/标题仍命中。
+
+### RD1.3 公式键入/删除增量重排
+
+- 布局失效从整页降到受影响段落/块；只重建公式所在行及后续受影响行的 scene items；
+- 旧/新公式带取并集做 dirty rect；
+- 折行范围变化太大时自动退回整帧 scene；
+- 出口（475 节点/359 行页）：公式连打/连删 p95 ≤30ms；子式/算子点击正确；
+  undo/redo 不变；折行回退可复现。
+
+### RD1.4 输入/流式优先级
+
+- dirty queue 按帧预算落帧；光标/选区仍立即局部；
+- 聊天流式布局与编辑刷新共用队列，输入优先；
+- 长整段重排分片，或移到 worker，不再占 frame 线程；
+- 去掉 `CHAT-LIVE-REFRESH-YIELD` / `INPUT-PENDING` 这类逐个补的条件；
+- 出口：长会话流式输出时输入/光标 p95 不恶化；不再“按键排队后滑行”。
+
+### RD1.5 收口
+
+- 删除 document surface 的整页 record/replay 路径和重复 segment 缓存；
+- 所有 surface 只用 `REQUEST-REFRESH` + scene；
+- `check-caret-repaint` 扩成包含滚动/键入/expose/点击的回归；
+- 加 perf gate：滚动、键入、整帧、内存；
+- 出口：单一刷新 API；旧路径不可达；门禁全绿。
+
+## 4. 第一个切片（RD1.1 原型）
+
+先做最小、可回退的一刀：
+
+1. 只针对主编辑 surface，feature flag `*document-surface-scene-rendering*`；
+2. 从现有可见 layout 生成 text/formula/box items；
+3. `:record nil` 画 scene，旧 `PAINT-TYPESET-LAYOUT` 作为对照；
+4. 加手工审计：同一页逐像素 diff、随机点击命中、`handle-repaint`；
+5. 默认关闭，不影响真实窗口行为。
+
+这一刀跑通后再决定是否接滚动/键入；如果 scene build 本身就要 25ms，后面
+blit/增量布局没有意义。
+
+## 5. 不做 / 非目标
 
 - 不重写 typesetting，不改 document 模型，不为性能放宽 `make check`。
 - 不在 GUI 层直接把 `REFRESH` 换成 `REPAINT-RECT`：已证明会让后续行/
   presentation handle 过期。
+- 不先做 blit 再补 record 平移：两套坐标会继续分叉。
 - 不为了 60ms 牺牲 presentation accept、窗口 expose 或 undo 行为。
-- 不在没有 RD1.0 原型的情况下开 RD1.1/1.2 的实现窗口。
+- 不换 `:sdl2-hw` 当作主方案：150 行页 software/hardware 都约 26ms。
+- 不把 RD1.4 做成更多 `INPUT-PENDING-P`/`CARET-BUSY` 条件。
 
-## 5. 证据与入口
+## 6. 证据与入口
 
 - CR1 任务与实测：
   [archive/2026-11-CR1-caret-repaint-followup.md](archive/2026-11-CR1-caret-repaint-followup.md) §0/§5/§6
-- 回归：`dev/audits/check-caret-repaint.lisp`（6 项，手动）
+- 回归：`dev/audits/check-caret-repaint.lisp`（6 项，手动）、
+  `dev/audits/check-block-motion.lisp`（10 项，手动）
 - 相关实现：
   `code/gui/clim-esa/document-surface-repaint.lisp`、
   `code/gui/clim-esa/document-surface-paint.lisp`、
