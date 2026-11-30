@@ -7,7 +7,8 @@
 > DI1 / PB1 / GB1 / G6 / CB1 / BK1 / EL1 / LR1 / MC2 / XR1 / HX1 / CD1 / EX1 /
 > EX2 / EX3 / EX4 / AQ1；每份的当时目标、证据与现行替代见
 > [../archive/README.md](../archive/README.md)。当前有 **CR1（design，未开工）**：
-> 光标/选区重画的后续维修计划。
+> 光标/选区重画的后续维修计划；**GF1 已完成（2026-11-30）**：数学字形回退把
+> `\uparrow`/`\downarrow` 画成 `#` 的维修。
 > 2026-11-29/30 的 LR2–LR18 与 BF1 已完成，文件仍在本目录，尚未归档。
 > AM1 动作空间模式的跨仓文档在
 > [`eikonal.harness/docs/action-space-modes-plan.md`](../../../eikonal.harness/docs/action-space-modes-plan.md)。
@@ -35,6 +36,13 @@
   `.tar.gz`（2026-11-21 的批次见 `2026-11-archive-batch2.tar.gz`）。
 
 ## 1. 任务队列与最近任务
+
+**GF1 已完成（2026-11-30）**：数学字形回退——`\uparrow`（cmsy 34）不再被当成
+码位 34 画成 `#`。根因是 `symbol-slot-glyph-unicode` 只查 `*symbols*`、漏了
+`*extra-symbols*`；已补查两张表，并让 `CM-GLYPH-CODE` 对 family 1/2/3 查不到时
+返回 NIL、GUI/SVG 画缺字盒并只 warn 一次。审计
+`check-math-glyph-fallback` 43/43（手动审计）。结果见
+[2026-11-GF1-math-glyph-fallback.md](2026-11-GF1-math-glyph-fallback.md)。
 
 **CR1 设计已登记（2026-11-30，未开工）**：光标/选区重画的剩余维修项（滚动 blit、
 块内路径查找索引、选区矩形按行、整块刷新 80ms 分解、公式键入/删除），入口见
@@ -226,7 +234,7 @@ render 11、citation reference 18、bibliography 8、export refs 11、PDF 5。�
 个人排序），缺口归 [../status.md](../status.md) §3。开新窗口时在本文件建
 `<任务号>-<短名>.md`，并回填下表；完成后移进归档。
 
-当前 `tasks/` 有 1 个 design 窗口：CR1（未开工）。
+当前 `tasks/` 有 1 个 design 窗口：CR1（未开工）。GF1 已完成。
 
 2026-11-28 本批归档（详见 [../archive/README.md](../archive/README.md)）：
 
@@ -243,7 +251,8 @@ render 11、citation reference 18、bibliography 8、export refs 11、PDF 5。�
 ### 1.1 窗口规则
 
 - EF1 / ER1 / TD1 / DI1 / PB1 / GB1 / CB1 / BK1 / EL1 / LR1 / MC2 / XR1 / HX1 / EX1
-  / EX2 / EX3 / EX4 / AQ1 已归档；当前只有 CR1 design，未开 in-progress 窗口。
+  / EX2 / EX3 / EX4 / AQ1 已归档；当前只有 CR1 design，未开 in-progress 窗口
+  （GF1 已完成）。
   开窗口前先按任务文件的出口判据确认范围；同一时间仍只开一个改共享文件的窗口。
 - 一次只开一个改 `document-position` 的窗口（UD1 Stage 1 已归档，约束留给后续路径改动）。
 - 每个窗口只改自己拥有的文件，只 `git add` 自己改的文件，禁止 `git add -A`。

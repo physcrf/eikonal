@@ -86,7 +86,14 @@
 
 ### 最近任务与计划（2026-11-29/30）
 
-当前有 **CR1（design，未开工）**：光标/选区重画的后续维修计划。
+当前有 **CR1（design，未开工）**：光标/选区重画的后续维修计划；
+**GF1 已完成（2026-11-30）**：数学字形回退的维修。
+
+- **GF1 数学字形回退**（[tasks/2026-11-GF1-math-glyph-fallback.md](tasks/2026-11-GF1-math-glyph-fallback.md)）：
+  completed（2026-11-30）。`\uparrow`/`\downarrow`（cmsy 34/35）不再显示成 `#`；
+  `SYMBOL-SLOT-GLYPH-UNICODE` 补查 `*EXTRA-SYMBOLS*`，`CM-GLYPH-CODE` 对
+  family 1/2/3 查不到时返回 NIL，GUI/SVG 画缺字盒并只 warn 一次。审计
+  `check-math-glyph-fallback` 43/43；截图见任务文件。
 
 - **CR1 光标/选区重画维修计划**（[tasks/2026-11-CR1-caret-repaint-followup.md](tasks/2026-11-CR1-caret-repaint-followup.md)）：
   design（2026-11-30）。第一轮局部重画已落地（普通方向键 2–8ms、公式 2–6ms、
@@ -215,7 +222,7 @@ EX1.1 把 metrics/painter/行内对象/块框下沉到 `eikonal.typesetting.clim
 EL1（`.eikon` 单文件大文档 20MB+）与 LR1（Lisp 评价还债队列）已移入
 [archive/](archive/README.md)；各自的结果、遗留与现行替代见归档索引。
 
-当前有 1 个 design 任务：CR1（未开工）。
+当前有 1 个 design 任务：CR1（未开工）；GF1 已完成。
 MI3（typed-run 输入层收口）与 MC1c（编辑引擎节点迁移）已于 2026-11-25 一起归档：见
 [archive/2026-11-MI3-typed-run-input.md](archive/2026-11-MI3-typed-run-input.md)；
 设计背景在

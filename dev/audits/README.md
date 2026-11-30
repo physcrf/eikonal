@@ -43,6 +43,11 @@ sbcl --non-interactive --load dev/audits/check-document-model.lisp
 SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load dev/audits/check-clim-capabilities.lisp
 ```
 
+- `check-math-glyph-fallback`（GF1）：CM 槽位→Unicode 的整表检查（符号表 + 补充表
+  146 条、family 2 小号定界符、箭头上下标、GUI 离屏墨迹、缺字只报一次）；43 项。
+  跑法：`./dev/check-all.sh --only 'math-glyph-fallback'` 或
+  `sbcl --non-interactive --load dev/audits/check-math-glyph-fallback.lisp`。
+
 - `check-font-size`（2026-11-29）：`set-initial-font-size`、`*font-size*`/
   `*default-text-style*` 同步、`:larger`/`:normal` 折成绝对值、保存块去重；
   9 项（含新旧 config 权限与 load-init-file 集成）。手动跑：
