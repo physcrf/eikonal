@@ -22,8 +22,8 @@ python3 tools/check-style.py --fix           # 自动修机械问题（只有机
 | 换行统一 `LF` | 不要 CRLF ✓ |
 | 括号必须配平 | **整文件扫描** ✓ —— 逐行数括号会漏掉 `#|块注释|#`（可嵌套）、跨行字符串、`#\(` 这类字符字面量、`|#|` 这类多字母转义符号 ✗，从而误报（实测踩到过 ✓） |
 
-当前状态（2026-11-29 复核，`--tracked`）：**不为 0** —— 19 个文件，退出码 1
-（lone-paren 12、mixed-comment-lang 9、long-line 8，另有 dup-package-symbol /
+当前状态（2026-11-30 复核，`--tracked`）：**不为 0** —— 18 个文件，退出码 1
+（lone-paren 12、mixed-comment-lang 9、long-line 6，另有 dup-package-symbol /
 no-header / dup-definition 各 1）。这些是**记账项**，不进日常门禁；要清时手动跑
 `python3 tools/check-style.py --tracked`，别把它当提交按钮。
 （2026-11-04 起退出码**两类都算**；2026-11-23 起记账类退出日常门禁。）
@@ -102,7 +102,7 @@ eikonal/esclados/ text-editing/ utilities/print-items/
 
 ## 6. 结构类欠账（主体有记账项；下面是踩过的坑）
 
-2026-11-29 复核：`--tracked` 19 个文件（见 §1），不再是 0。2026-11-04 清账时
+2026-11-30 复核：`--tracked` 18 个文件（见 §1），不再是 0。2026-11-04 清账时
 最后一笔是 6 个文件 16 处，下面的记录保留作当时的现场。
 清账时最后一笔是 6 个文件 16 处（当时的例子；`dev/eval/` 已于 2026-11-10 归档）：
 长行 11、注释中英混用 4（`code/base/decorations.lisp`、

@@ -179,8 +179,8 @@ agent 侧的自省规划见 eikonal.harness 的 `docs/platform-introspection-pla
 | document | `eikonal.document` | 节点、位置、范围、注解、片段、事务、undo；不依赖 CLIM |
 | 折叠 | `eikonal.fold` | 展开状态（按 key 记、全展/全收）与相邻项分组；纯 CL，不依赖 base/chat/document/CLIM |
 | 核心 | `eikonal.base` | 缓冲区（text-buffer / tree document）、视图协议、decorations、模式、钩子、undo、kill ring、对象、文件读写 |
-| 宿主 Lisp | `eikonal.lisp-mode` | `.lisp` / `.asd` 模式、reader、`in-package` 跟踪、eval-defun 边界、font-lock；核心自带，不走包清单 |
-| GUI | `eikonal.editor.base`、`eikonal.editor` | document surface、布局、命令表、模式接线、文件、帮助、聊天面板、包 UI |
+| 宿主 Lisp | `eikonal.lisp-mode` | `.lisp` / `.asd` 模式、reader、`in-package` 跟踪、eval-defun 边界、font-lock/结构高亮、`mode-indent-line` 缩进；核心自带，不走包清单 |
+| GUI | `eikonal.editor.base`、`eikonal.editor` | document surface、布局（`frame-layout` 宽度模型 + `relayout-frame` 唯一入口）、命令表、模式接线、文件、帮助、聊天面板、包 UI |
 | 聊天 | `eikonal.chat`、`eikonal.chat.harness` | 会话模型/后端协议（GUI 依赖）；harness 是可选后端 |
 | 包系统 | `eikonal.package`、`eikonal.api`、`../eikonal.math/image/markdown` | 归档/依赖/安装、运行时发现/生命周期、公共 API、可选包 |
 | 主题 | `eikonal.theme` | face 与主题 |

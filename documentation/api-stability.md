@@ -99,6 +99,10 @@
 
 ## 5. 当前数字
 
+2026-11-30 起 `api-manifest.sexp` v2 是唯一手写来源，`packages.lisp` 的 `:export`
+与 `surface.lisp` 的 `*api-surface*` 由 `tools/api-manifest.py --write` 生成；
+`--check` 是手动核对，不再靠比对发现漂移。
+
 以 `check-api-surface` 的输出为准（表是权威）：**80 个导出，共享面 67、
 实验面 5、内部面 8**；另有 **158 个 `:private` 不导出**（2026-11-23 加
 `SESSION-COMMAND-TABLE-OVERRIDE`、`DOCUMENT-RANGE-START`、两个 clipboard 函数、

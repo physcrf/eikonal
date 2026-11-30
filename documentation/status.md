@@ -1,11 +1,16 @@
 # 当前状态
 
-> 状态：current；最后核对：2026-11-27（XR1 第一轮审查修复：identity 共享、include 编号、numeric 显示、XeLaTeX/caption 导出；EL1 P0–P5 完成；G6 Markdown source/document 双模式；PB1 包边界与 v32；GB1 GUI 拆分；MI2 增量数学输入引擎；MI1 数学输入层；UD2 buffer/tree 形状对偶；
+> 状态：current；最后核对：2026-11-30。
+> 2026-11-30：LR2–LR18 / BF1 收口（事务快照、backend CLOS、API manifest v2、
+> 行索引 freshness、frame-layout、lisp-mode 缓存/结构/缩进、四个审计修复）；
+> document 28/28、typesetting 171/171；最后一次 quick 门禁 2026-11-30 00:05
+> `CHECK-ALL-OK`，之后的 LR/BF 提交只跑了构建、单测与探针，未再跑门禁。
+> 2026-11-27 及以前：XR1 第一轮审查修复：identity 共享、include 编号、numeric 显示、XeLaTeX/caption 导出；EL1 P0–P5 完成；G6 Markdown source/document 双模式；PB1 包边界与 v32；GB1 GUI 拆分；MI2 增量数学输入引擎；MI1 数学输入层；UD2 buffer/tree 形状对偶；
 > 行内对象编辑协议收口、公式 Enter/样式、C-m/C-M、MI1 数学输入与分层表 v32；
 > MC1 公式构造器/页面 import 已归档（2026-11-25；MC1a/b/d/e 落地，MC1c 已在 MI3
 > 窗口完成，编辑引擎读写节点）；MI3 typed-run 输入层收口已归档（2026-11-25）；
 > 身份 persona 可按会话选/按页面推；门禁分层：`make check` = quick，
-> `make audit-weekly` = full。最后核对是**文档**的日期，不等于门禁运行日期——full 的数字看下一行）。
+> `make audit-weekly` = full。最后核对是**文档**的日期，不等于门禁运行日期——full 的数字看下一行。
 > 门禁：2026-11-23 起收缩为 8 条核心审计（`make check` 3 条）；full 报告以本地
 > `dev/gate-report-full.sexp` 为准，不再手抄数字。
 > 两轮 2026-11-16 审查收口：
@@ -82,7 +87,7 @@
 | 自省 | `C-h` 全套 + `help-data`；agent 侧 38 个平台工具与 help 同源（四档 11/15/24/38；后端默认 `editor-act`，`run.sh` 2026-11-21 起默认 `runtime-dev` 38 个）；失败结果带结构化 backtrace/restarts，`inspect` 覆盖 buffer/decoration/message，`:restart` 可调用（A2），API 15 | 写闸代码默认关、`run.sh` 2026-11-21 起默认开（自开发回路，`--no-dev` 关）；live 写逐次审批，可授会话级 grant（LV1，关会话/撤销即失效）；`lisp-eval`/`eval-batch` 自 2026-11-24、`lisp-load-system`/`lisp-load-file` 自 2026-11-26 起免审批，`lisp-compile` 仍需审批；默认 `editor-act` 的 `editor-edit` 直接改当前页面（缓冲区或 tree document 的单行 run）；宿主运行时写随 `run.sh` 默认开；命令可调用性读命令元数据（现有 17 个命令声明 `:agent-callable`，契约表固定 14 条），无核心白名单 |
 | 会话 | 每目录/文件一条 AI 会话；同工作区多条对话用 `C-x l` 切换（落盘按工作区分层）；harness 为可选同进程后端 | 权限与审批收口、评测（未排期） |
 | 包与扩展 | 清单/版本/依赖/安装、`eikonal.api` 分层、八个包 | LSP；个人包文档与索引 |
-| 应用 | typeset、chat、dired、eikon、image、link | 0.2.0 已收口；后续按 §3 缺口 |
+| 应用 | typeset、chat、dired、eikon、image、hyperlink（link 已入 core） | 0.2.0 已收口；后续按 §3 缺口 |
 
 2026-11-20：窗口标题固定回 `Eikonal`（不再带 git hash）；默认包加载改为
 `AUTO_LOAD=all`（本目录全部运行时包）；tree 页面并入
@@ -108,6 +113,11 @@ make workspace                          # 另跑 harness 全量伞（跨仓集�
   前 3 条。`--core` / `--fast` / `--changed` / `--grouped` 已退役。
 - 记账类（style / file-size / 吞错 / trailer / doc-facts / 链接 / 退役词）不再进日常
   门禁；需要时手动跑 `make docs` / `make style`。门禁只回答「核心行为有没有坏」。
+- **2026-11-30：LR2–LR18 / BF1 收口**。`eikonal.document/tests` 28/28、
+  `eikonal.typesetting/tests` 171/171；200k 行连续键入 21.1→3.9 ms/次；
+  `frame-layout` 在 offscreen frame 的四种可见性状态下与
+  `window-column-widths` 逐项一致。最后一次 quick 门禁 00:05 `CHECK-ALL-OK`；
+  之后的 LR/BF 提交只跑构建、单测与 REPL/offscreen 探针，未再跑门禁。
 - 旧 151 项门禁在 2026-11-22 收口时为 146/146；2026-11-23 的 151/151 是收缩前最后一
   次全量。逐日验证见
   [history/2026-11-verification-log.md](history/2026-11-verification-log.md) 与

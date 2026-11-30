@@ -5,6 +5,22 @@
 
 ## 未发布
 
+- **LR2–LR18 架构/性能收口（2026-11-29/30）**：document 事务改用 O(1) 内容快照
+  回滚，undo/redo 失败恢复；session backend 从 keyword 改为 CLOS 对象分派（公开
+  `session-backend` 仍答关键字）；`eikonal.api` 改为 manifest v2 单一来源，生成
+  `:export` 与 `*api-surface*`；caret 统一走 `session-set-caret`，text-buffer 的
+  annotations 不再写 stale 槽；聊天列宽只留 frame 槽，布局宽度收进 `frame-layout`，
+  `relayout-frame` 是重排唯一入口；lisp-mode 加 form/in-package 缓存、`DEF*`/包名
+  结构 face、`mode-indent-line` 缩进与 `M-x lisp-indent-line`。行索引 freshness
+  修复后 200k 行连续键入 21.1→3.9 ms/次；`paint-typeset-layout` 从可见行区间开始。
+  document 测试 28/28、typesetting 171/171；最后一次 quick 门禁 00:05
+  `CHECK-ALL-OK`，之后的提交未再跑门禁。
+
+- **代码审计修复（BF1，2026-11-30）**：修掉 `MODE-INDENT-LINE` 用 stale text 删正文、
+  缩进扫描器把块注释/字符字面量括号当语法、`DOCUMENT-POSITION-FROM-PATH` 拒绝空块
+  内部位置、`DOCUMENT-SWAP-NODE` 不失效 text-buffer 行索引四个复现 bug；新增空块/
+  叶子路径回归。compiler warnings/own 见构建输出。
+
 - **窗格 SVG 逐像素收口（EX2/EX3，2026-11-28）**：`M-x export-pane-svg` 支持
   `C-u` 先读路径；CFF 正文（Noto CJK）改走 FreeType `font-glyph-outline` 的
   `<path>`，不再退回 `<text>`；公式按 draw-text record 逐字定位；连续 20 次导出

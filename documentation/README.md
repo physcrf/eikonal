@@ -1,6 +1,6 @@
 # eikonal 文档索引
 
-> 2026-11-27（路线图清空并归档；状态/索引/链接对齐）。**先看定位，再看状态，最后按角色选文档。**
+> 2026-11-30（LR2–LR18 / BF1 收口；状态/索引/任务表对齐）。**先看定位，再看状态，最后按角色选文档。**
 > 定位：eikonal 是**个人工作室**：作者 = 唯一用户 = 唯一维护者，不是对外平台
 > （[architecture.md §1.0](architecture.md) / §1.4）。历史阶段参考
 > [2026-11-platform-roadmap.md](archive/2026-11-platform-roadmap.md)（2026-11-07 降级为个人排序）。
@@ -84,7 +84,9 @@
 
 任务状态与窗口规则见 [tasks/README.md](tasks/README.md)；这里只列入口。
 
-### 当前任务
+### 最近完成任务（2026-11-29/30）
+
+当前没有 in-progress / design 窗口。
 
 - **BF1 代码审计修复**（[tasks/2026-11-BF1-code-audit-fixes.md](tasks/2026-11-BF1-code-audit-fixes.md)）：
   completed（2026-11-30）。修掉缩进删正文、块注释/字符字面量括号、空块路径、
