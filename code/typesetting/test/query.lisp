@@ -242,3 +242,37 @@ LINE-BOX-Y，剪枝必须按「块顶 + 行长 y」算，不能拿 MAP-BOX-TREE 
     (is (= 1 (length band)))
     (is (= y (second (first band))))
     (is (every (lambda (rect) (member rect all :test #'equal)) band))))
+
+(test block-node-caret-uses-first-line-metrics
+  "块节点本身上的光标取块内第一行的度量，不是整块高度。
+
+  目录在版面里是一整行：外层行盒的 ascent 等于块高，拿它画光标就会得到一根
+  几乎和整个目录一样高的方块（用户 2026-12-02 报「光标在目录顶端时变得很长」）。"
+  (let* ((document
+           (eikonal.document:make-simple-document
+            :nodes
+            (list (eikonal.document:make-block
+                   :toc
+                   (loop for i below 6
+                         append (append
+                                 (when (plusp i)
+                                   (list (eikonal.document:make-line-break)))
+                                 (list (eikonal.document:make-text-run
+                                        (format nil "entry ~d" i)))))
+                   :attributes '(:depth 3))
+                  (eikonal.document:make-text-run "tail"))))
+         (layout (typeset-document document (make-fixed-metrics) :width 300))
+         (block (nth-value 0 (layout-innermost-block-at-path layout #(0))))
+         (first-line (first (vbox-children block))))
+    ;; 前提：块确实比一行高，否则这条测不出「整块高」那个 bug。
+    (is (> (box-height block)
+           (* 2 (+ (box-height first-line) (box-depth first-line)))))
+    (multiple-value-bind (x y ascent descent boundary-p)
+        (layout-caret layout (eikonal.document:make-document-position 0 0))
+      (declare (ignore x))
+      (is (= (line-box-ascent first-line) ascent))
+      (is (= (line-box-descent first-line) descent))
+      (is (= (+ (line-box-y (aref (layout-lines layout) 0))
+                (line-box-y first-line))
+             y))
+      (is (null boundary-p)))))

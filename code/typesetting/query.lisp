@@ -116,6 +116,36 @@ X 从行尾算起，逐盒往右加；落在某个空白盒里就按它的 offse
       (incf cursor-x (box-width box)))
     (values nil nil)))
 
+(defun %block-first-line-geometry (box)
+  "块盒 BOX 第一行的 (values DX DY ASCENT DESCENT)，相对 BOX 左上角。
+
+  **光标停在块节点本身时不要用外层行的度量**：目录/代码卡在版面里占一整行，
+  外层行盒的 ascent 就是整块的高度，画出来是一根几乎和整块一样高的光标
+  （用户 2026-12-02 报「光标在目录顶端时变得很长」）。往下走到块里第一个行盒，
+  取那一行的行度量；DX 指到该行第一个文字盒的左缘。"
+  (labels ((walk (box dx dy)
+             (typecase box
+               (line-box
+                (let ((text (find-if #'text-box-p (line-box-boxes box))))
+                  (values (+ dx (if text (box-x text) 0.0))
+                          dy
+                          (line-box-ascent box)
+                          (line-box-descent box))))
+               (block-box
+                (let ((child (first (vbox-children box))))
+                  (cond ((null child)
+                         (values dx dy (box-height box) (box-depth box)))
+                        ((typep child 'line-box)
+                         (walk child
+                               (+ dx (box-x child))
+                               (+ dy (line-box-y child))))
+                        (t
+                         (walk child
+                               (+ dx (box-x child))
+                               (+ dy (block-box-y child)))))))
+               (t (values dx dy (box-height box) (box-depth box))))))
+    (walk box 0.0 0.0)))
+
 (defun layout-caret (layout position &key prefer-next-line)
   "节点位置 -> (values x y ascent descent boundary-p)；找不到返回 NIL。
 
@@ -140,6 +170,10 @@ x 也决定上下移动时的目标列，错位会连带把光标带到别的行
         (found-x nil)
         (found-line-index nil)
         (found-in-box-p nil)
+        ;; 块节点上的光标：Y 与行度量取块里第一行，不用外层（整块高）的行盒。
+        (found-y nil)
+        (found-ascent nil)
+        (found-descent nil)
         (boundary-p nil))
     (let ((range (%line-range-for-node layout node-index)))
       (when range
@@ -168,7 +202,14 @@ x 也决定上下移动时的目标列，错位会连带把光标带到别的行
                         (setf found-line line
                               found-x (box-x box)
                               found-line-index i
-                              found-in-box-p t))))))))
+                              found-in-box-p t)
+                        (when (typep box 'block-box)
+                          (multiple-value-bind (dx dy ascent descent)
+                              (%block-first-line-geometry box)
+                            (setf found-x (+ (box-x box) dx)
+                                  found-y (+ (line-box-y line) dy)
+                                  found-ascent ascent
+                                  found-descent descent)))))))))
     ;; 兜底：LINE-BREAK 上的位置 / 文档末尾（下标 = 节点数）不在任何盒里。
     ;; 取**节点区间覆盖到它之前**的最后一行，光标放在那一行的行尾；二分，不全文扫。
     ;;
@@ -199,12 +240,15 @@ x 也决定上下移动时的目标列，错位会连带把光标带到别的行
               (setf boundary-p t)
               (when prefer-next-line
                 (setf found-line next-line
-                      found-x (box-x box))))))))
+                      found-x (box-x box)
+                      found-y nil
+                      found-ascent nil
+                      found-descent nil))))))))
     (when found-line
       (values found-x
-              (line-box-y found-line)
-              (line-box-ascent found-line)
-              (line-box-descent found-line)
+              (or found-y (line-box-y found-line))
+              (or found-ascent (line-box-ascent found-line))
+              (or found-descent (line-box-descent found-line))
               boundary-p))))
 
 (defun %line-content-boxes (line)
