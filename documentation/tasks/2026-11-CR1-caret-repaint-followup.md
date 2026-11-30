@@ -1,6 +1,6 @@
 # CR1 · 光标/选区重画的后续维修计划
 
-> 状态：design（2026-11-30 登记，未开工）。
+> 状态：in-progress（2026-11-30 开窗；CR1.2 已完成，CR1.1/1.3–1.7 未开工）。
 > 来源：用户 2026-11-30 报「编辑面板光标移动卡顿，复制选区的时候尤其卡顿，
 > 数学模式里面移动也卡顿」。第一轮根因与修复已完成并提交；本文件记**剩余维修
 > 项、判据和测量口径**，避免下一轮从零复现。
@@ -150,3 +150,26 @@ presentation 记录，接受」并说明为什么。
 （`base/link.lisp`、`document-editor-commands.lisp`、
 `document-surface-motion-core.lisp`、`typesetting/engine-document.lisp`、
 `dev/audits/check-block-motion.lisp`），不在 CR1 范围。
+
+
+## 5. 进度（2026-11-30）
+
+### CR1.2 已完成：纯光标移动不整块刷新的回归探针
+
+- 新增 `dev/audits/check-caret-repaint.lisp`：在真实 frame（可
+  `SDL_VIDEODRIVER=offscreen`）里包住
+  `DOCUMENT-SURFACE-REFRESH` / `REPAINT-RECT` / `REPAINT-INLINE-OBJECT`
+  计数。
+- 三条断言：
+  - 普通文字右移：`refresh=0`、`rect>0`；
+  - Shift+右扩选：`refresh=0`、`rect>0`；
+  - 进公式 + 公式内右移：`refresh=0`、`object>0`。
+- 跑法：`./dev/check-all.sh --only 'caret-repaint'`；手动
+  `SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load
+  dev/audits/check-caret-repaint.lisp`。当前 3/3。
+- 已登记进 `dev/check-all.sh` 的 `manual_audit_names`（手动审计，不塞
+  `quick-core.txt`；门禁仍是 2026-11-23 收缩后的 3/8 条）。
+- 把修复退回（例如把局部重画改回 `REFRESH`）时这三条会红；这是 CR1.2 的
+  出口判据。
+
+其余 CR1.1 / CR1.3–CR1.7 未开工。

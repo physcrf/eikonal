@@ -242,7 +242,7 @@ fi
 
 # EX4.5：手动审计只在 --only/--list 显式点名时登记；--quick/--full 仍是 8 条。
 manual_audit_names=(eikon-latex-compile export-pane-svg approval-choice
-                    math-glyph-fallback)
+                    math-glyph-fallback caret-repaint)
 if [ "$audit_only_active" = 1 ]; then
     for _manual_name in "${manual_audit_names[@]}"; do
         audit_names+=("$_manual_name")
@@ -956,6 +956,9 @@ if [ "$full" = 1 ]; then
         run_audit "${_manual_cmd[@]}"
         _manual_cmd=(math-glyph-fallback sbcl --non-interactive
                       --load check-math-glyph-fallback.lisp)
+        run_audit "${_manual_cmd[@]}"
+        _manual_cmd=(caret-repaint sbcl --non-interactive
+                      --load check-caret-repaint.lisp)
         run_audit "${_manual_cmd[@]}"
     fi
 

@@ -43,6 +43,15 @@ sbcl --non-interactive --load dev/audits/check-document-model.lisp
 SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load dev/audits/check-clim-capabilities.lisp
 ```
 
+- `check-caret-repaint`（CR1.2）：真实（可 offscreen）frame 里包住
+  `DOCUMENT-SURFACE-REFRESH` / `REPAINT-RECT` / `REPAINT-INLINE-OBJECT` 计数：
+  普通右移、Shift+右扩选、公式内右移都必须 `refresh=0`；把局部重画改回整块
+  `REFRESH` 时它红。3 项，手动跑：
+
+```sh
+SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load dev/audits/check-caret-repaint.lisp
+```
+
 - `check-math-glyph-fallback`（GF1）：CM 槽位→Unicode 的整表检查（符号表 + 补充表
   146 条、family 2 小号定界符、箭头上下标、GUI 离屏墨迹、缺字只报一次）；43 项。
   跑法：`./dev/check-all.sh --only 'math-glyph-fallback'` 或
