@@ -7,7 +7,8 @@
   分类词汇；旧条件不必迁移。
 - `with-noted-errors` / `note-error-once`：同一位置第一次失败写一行到
   `*error-output*`，然后返回 NIL；`EIKONAL_NOTED_ERRORS=all|quiet|backtrace`
-  控制策略；strict 模式下改成 `cerror`，让测试能看见。
+  控制策略；strict 模式下改成 `cerror`，让测试能看见。`eikonal-bug` 例外：
+  它永远重抛，不会被降级成 NIL。
 - `strict-mode-p` 用包名在运行时查 `eikonal.document:*eikonal-strict*`，所以本系统
   不用依赖 document。
 

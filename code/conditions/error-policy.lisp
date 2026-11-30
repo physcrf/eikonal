@@ -165,11 +165,15 @@ CONTEXT may be omitted; the default is the call site's own top-level form
 string is still accepted for generated code that has no source location.
 
 In strict mode this signals a continuable error instead of swallowing, so
-tests and `run.sh --strict` can see what the default path hides."
+tests and `run.sh --strict` can see what the default path hides.  A condition
+that is an EIKONAL-BUG always re-signals: a bug is not an optional value, no
+matter which call site it passes through."
   `(handler-case (progn ,@body)
      (error (condition)
        ;; LD1.4: strict mode keeps the failure visible; the default path is the
-       ;; historical "one line per site".
-       (if (strict-mode-p)
-           (cerror "继续（吞掉这个错误）" "~a" condition)
-           (note-error-once (or ,context (%call-site-source)) condition)))))
+       ;; historical "one line per site".  EIKONAL-BUG is never degradable.
+       (cond
+         ((typep condition 'eikonal-bug) (error condition))
+         ((strict-mode-p)
+          (cerror "继续（吞掉这个错误）" "~a" condition))
+         (t (note-error-once (or ,context (%call-site-source)) condition))))))
