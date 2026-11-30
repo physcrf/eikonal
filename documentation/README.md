@@ -86,7 +86,7 @@
 
 ### 最近任务与计划（2026-11-29/30）
 
-当前有 **CR1（in-progress；CR1.2/CR1.3/CR1.4/CR1.5/CR1.7 已完成）**：光标/选区重画的后续维修计划；
+当前有 **CR1（in-progress；CR1.2/CR1.3/CR1.4/CR1.5/CR1.7 完成，CR1.1/1.6 阻塞）**：光标/选区重画的后续维修计划；
 **GF1 已完成（2026-11-30）**：数学字形回退的维修。
 
 - **GF1 数学字形回退**（[tasks/2026-11-GF1-math-glyph-fallback.md](tasks/2026-11-GF1-math-glyph-fallback.md)）：

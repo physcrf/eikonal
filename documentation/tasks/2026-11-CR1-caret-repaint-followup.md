@@ -1,6 +1,6 @@
 # CR1 · 光标/选区重画的后续维修计划
 
-> 状态：in-progress（2026-11-30 开窗；CR1.2 / CR1.3 / CR1.4 / CR1.5 / CR1.7 已完成，CR1.1/1.6 未开工）。
+> 状态：in-progress（2026-11-30 开窗；CR1.2 / CR1.3 / CR1.4 / CR1.5 / CR1.7 已完成，CR1.1/1.6 阻塞）。
 > 来源：用户 2026-11-30 报「编辑面板光标移动卡顿，复制选区的时候尤其卡顿，
 > 数学模式里面移动也卡顿」。第一轮根因与修复已完成并提交；本文件记**剩余维修
 > 项、判据和测量口径**，避免下一轮从零复现。
@@ -247,3 +247,26 @@ eikonal 的排版，而是 CLIM 的光栅化/回放：
   只返回 1 条且是全量子集；typesetting query 38/38。
 - 边界是闭区间（行底正好等于 y-min 也会被收），显示多画一行边界无害；测试用
   y+1/y+height-1 避开边界歧义。
+
+
+## 6. 阻塞（2026-11-30）
+
+### CR1.1 滚动 blit
+
+- `MEDIUM-COPY-AREA` 只对 `render-medium-mixin` / `image-pixmap-mixin` 之间的
+  拷贝有实现；把同一 medium 的像素平移后，还要同步 CLIM 的 output record 与
+  presentation 位置。`SCROLL-SHEET`/viewport 的路径不适用：document surface 是
+  用 `draw-y` 画可见内容，不是把整页放进 viewport 变换。
+- 在 eikonal GUI 层直接 blit 会让 output history/presentation handle 留在旧坐标，
+  滚动后点击公式/链接会错位；必须先设计 `eikonal.clim` 的“拷贝 + 记录平移”切片。
+- 因此不在本任务继续改；需要单独开 `eikonal.clim` 窗口（或明确允许滚动后
+  重新记录 presentation 的代价）。
+
+### CR1.6 公式键入/删除
+
+- 路径 `DOCUMENT-SURFACE-TRY-INLINE-OBJECT-INSERT/DELETE` 先
+  `INVALIDATE-LAYOUT :keep-metrics t` 再 `DOCUMENT-SURFACE-REFRESH`；整块刷新
+  60ms 量级（CR1.5 实测），且重画时会重新记 presentation。
+- 只重画公式带会让后续行/换行位置与 presentation handle 过期；要做到 30ms
+  以下需要 presentation-safe 的增量重排/记录更新，属于 typesetting/CLIM 层，
+  不是把 `REFRESH` 换成 `REPAINT-RECT` 就能完成。

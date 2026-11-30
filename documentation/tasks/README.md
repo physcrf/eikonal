@@ -234,7 +234,7 @@ render 11、citation reference 18、bibliography 8、export refs 11、PDF 5。�
 个人排序），缺口归 [../status.md](../status.md) §3。开新窗口时在本文件建
 `<任务号>-<短名>.md`，并回填下表；完成后移进归档。
 
-当前 `tasks/` 有 1 个 in-progress 窗口：CR1（CR1.2/CR1.3/CR1.4/CR1.5/CR1.7 已完成）。GF1 已完成。
+当前 `tasks/` 有 1 个 in-progress 窗口：CR1（CR1.2/CR1.3/CR1.4/CR1.5/CR1.7 完成；CR1.1/1.6 阻塞）。GF1 已完成。
 
 2026-11-28 本批归档（详见 [../archive/README.md](../archive/README.md)）：
 
