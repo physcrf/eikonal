@@ -297,9 +297,13 @@ STRICT-END 语义见 `%LAYOUT-PATH-ENTRY-AT`。
                (when (hit-p top line)
                  (funcall function line 0 top nil)
                  (dolist (child (line-box-boxes line))
+                   ;; 与 MAP-BOX-TREE 同坐标：行内子盒的 X 相对行盒，绝对 X 由
+                   ;; 调用方加 BOX-X（选区矩形就是这么算的）。这里以前传了
+                   ;; (BOX-X CHILD)，调用方再加一次，第一个字之后的矩形全部右移
+                   ;; 一个盒宽（用户 2026-11-30 报选区「一些蓝一些不蓝」）。
                    (if (block-box-p child)
-                       (walk-block child (box-x child) top nil)
-                       (walk-leaf child (box-x child) top line)))))))
+                       (walk-block child 0 top nil)
+                       (walk-leaf child 0 top line)))))))
     (loop for line across (layout-lines layout)
           do (walk-top-line line))
     layout))

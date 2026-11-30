@@ -39,6 +39,28 @@
     (is (= y (second (first band))))
     (is (= height (fourth (first band))))))
 
+(test y-band-selection-keeps-box-x
+  "带纵向过滤的选区矩形不能把行内盒的 X 加两遍。
+
+MAP-BOX-TREE-IN-Y 回调的 X 与 MAP-BOX-TREE 一样是「行盒左边」，盒自己的
+BOX-X 由 %PATH-SELECTION-RECTS 加。以前前者多加了 BOX-X，屏幕上第一个字之后
+的选区整体右移一个盒宽（用户 2026-11-30 报「一些蓝一些不蓝」）。
+"
+  (let* ((document (eikonal.document:make-text-document "alpha beta"))
+         (layout (typeset-document document (make-fixed-metrics) :width 200))
+         (range (eikonal.document:make-document-range
+                 (eikonal.document:make-document-position 0 0)
+                 (eikonal.document:make-document-position 0 10)))
+         (all (layout-selection-rects layout range))
+         (line (aref (layout-lines layout) 0))
+         (y (line-box-y line))
+         (height (box-height line))
+         (band (layout-selection-rects layout range
+                                       :y-min y :y-max (+ y height))))
+    (is (equal all band))
+    (is (equal '(0.0 40.0 48.0)
+               (mapcar #'first band)))))
+
 (test object-box-carries-node-index
   (let* ((document (eikonal.document:make-simple-document
                     :nodes (list (eikonal.document:make-text-run "a")
