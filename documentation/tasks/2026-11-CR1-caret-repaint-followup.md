@@ -1,6 +1,6 @@
 # CR1 · 光标/选区重画的后续维修计划
 
-> 状态：in-progress（2026-11-30 开窗；CR1.2 / CR1.3 / CR1.5 / CR1.7 已完成，CR1.1/1.4/1.6 未开工）。
+> 状态：in-progress（2026-11-30 开窗；CR1.2 / CR1.3 / CR1.4 / CR1.5 / CR1.7 已完成，CR1.1/1.6 未开工）。
 > 来源：用户 2026-11-30 报「编辑面板光标移动卡顿，复制选区的时候尤其卡顿，
 > 数学模式里面移动也卡顿」。第一轮根因与修复已完成并提交；本文件记**剩余维修
 > 项、判据和测量口径**，避免下一轮从零复现。
@@ -234,3 +234,16 @@ eikonal 的排版，而是 CLIM 的光栅化/回放：
 我们的盒遍历。CR1.1（滚动 blit）如果要动，应该在这一层做 medium copy/blit，
 而不是继续拆 `DOCUMENT-SURFACE-DISPLAY`；CR1.5 按出口判据「明确记录成本来源、
 接受」完成，不把 60ms 硬压到 40ms 以下去改 presentation 契约。
+
+
+### CR1.4 已完成（2026-11-30）：带块选区按 y 带剪枝
+
+- `code/typesetting/query-paths.lisp` 新增 `MAP-BOX-TREE-IN-Y`：块行盒自己的
+  `BY` 是块顶，行内 y 在 `LINE-BOX-Y`，所以剪枝按「块顶 + 行长 y」算；块/行
+  与 `Y-MIN..Y-MAX` 不相交就整行跳过。
+- `%PATH-SELECTION-RECTS` 在给了 `:Y-MIN/:Y-MAX` 时走这棵树，否则仍走
+  `MAP-BOX-TREE`，旧行为不变。
+- 测试 `BLOCK-SELECTION-RECTS-Y-BAND-PRUNES`：带块 3 行选区取中间行 y 带，
+  只返回 1 条且是全量子集；typesetting query 38/38。
+- 边界是闭区间（行底正好等于 y-min 也会被收），显示多画一行边界无害；测试用
+  y+1/y+height-1 避开边界歧义。

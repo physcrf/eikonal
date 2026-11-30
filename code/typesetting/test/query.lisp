@@ -213,3 +213,32 @@ CR1.3 把 `LAYOUT-PATH-CARET` 从每次 `MAP-BOX-TREE` 改成按 path 查询；�
                            layout #(0 0) 3)))
       (is (null box-at-end))
       (is (not (null box-inclusive))))))
+
+(test block-selection-rects-y-band-prunes
+  "带块选区按 y 带只走可见行：过滤结果等于全量里落在带内的那几条。
+
+CR1.4：目录/代码卡在 layout 里是一整块；块行盒自己的 BY 是块顶，行内 y 在
+LINE-BOX-Y，剪枝必须按「块顶 + 行长 y」算，不能拿 MAP-BOX-TREE 给的 by。
+"
+  (let* ((document (eikonal.document:make-simple-document
+                    :nodes (list (eikonal.document:make-block
+                                  :quote
+                                  (list (eikonal.document:make-text-run "aaa")
+                                        (eikonal.document:make-line-break)
+                                        (eikonal.document:make-text-run "bbb")
+                                        (eikonal.document:make-line-break)
+                                        (eikonal.document:make-text-run "ccc")))
+                                 (eikonal.document:make-text-run "tail"))))
+         (layout (typeset-document document (make-fixed-metrics) :width 300))
+         (range (eikonal.document:make-document-range
+                 (eikonal.document:make-document-position-path #(0 0) 0)
+                 (eikonal.document:document-end-position document)))
+         (all (layout-selection-rects layout range))
+         (y (second (second all)))
+         (height (fourth (second all)))
+         (band (layout-selection-rects layout range
+                                       :y-min (1+ y) :y-max (+ y height -1))))
+    (is (= 4 (length all)))
+    (is (= 1 (length band)))
+    (is (= y (second (first band))))
+    (is (every (lambda (rect) (member rect all :test #'equal)) band))))

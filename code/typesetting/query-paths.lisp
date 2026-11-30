@@ -255,6 +255,55 @@ STRICT-END 语义见 `%LAYOUT-PATH-ENTRY-AT`。
         thereis (some (lambda (box) (typep box 'block-box))
                       (line-box-boxes line))))
 
+(defun map-box-tree-in-y (layout y-min y-max function)
+  "只走纵向与 Y-MIN..Y-MAX 相交的块/行，回调规则与 `MAP-BOX-TREE` 同坐标。
+
+和 `MAP-BOX-TREE` 的区别：块行盒自己的 `BY` 是块的顶（行内 y 在
+`LINE-BOX-Y`），所以这里显式把块顶 + 行长 y 算成行顶，再决定是否进这一行。
+选区只画可见带时，目录/表格这种一整块几千个盒的子树可以整行跳过。
+"
+  (labels ((hit-p (top box)
+             (and (<= top y-max)
+                  (>= (+ top (box-height box) (box-depth box)) y-min)))
+           (walk-leaf (box x top line)
+             (when (hit-p top box)
+               (funcall function box x top line)
+               (typecase box
+                 (block-box
+                  (walk-block box x top line))
+                 (hbox
+                  (dolist (child (hbox-children box))
+                    (walk-leaf child (+ x (box-x child)) top line)))
+                 (vbox
+                  (dolist (child (vbox-children box))
+                    (walk-leaf child (+ x (box-x child)) top line)))
+                 (t nil))))
+           (walk-block (box x top line)
+             (when (hit-p top box)
+               (funcall function box x top line)
+               (dolist (child (vbox-children box))
+                 (cond
+                   ((line-box-p child)
+                    (let ((row-top (+ top (line-box-y child))))
+                      (when (hit-p row-top child)
+                        (funcall function child (+ x (box-x child)) row-top line)
+                        (dolist (leaf (line-box-boxes child))
+                          (walk-leaf leaf (+ x (box-x child)) row-top child)))))
+                   (t
+                    (walk-leaf child (+ x (box-x child))
+                               (+ top (block-box-y child)) line))))))
+           (walk-top-line (line)
+             (let ((top (line-box-y line)))
+               (when (hit-p top line)
+                 (funcall function line 0 top nil)
+                 (dolist (child (line-box-boxes line))
+                   (if (block-box-p child)
+                       (walk-block child (box-x child) top nil)
+                       (walk-leaf child (box-x child) top line)))))))
+    (loop for line across (layout-lines layout)
+          do (walk-top-line line))
+    layout))
+
 (defun %path-selection-rects (layout start end &key y-min y-max)
   "按路径/偏移算选区矩形（块里按文字盒拆）。START/END 是 document 位置。
 
@@ -267,8 +316,12 @@ Y-MIN/Y-MAX 非空时只收纵向与这一段相交的盒（版面坐标）：�
         (start-position start)
         (end-position end)
         (rects '()))
-    (map-box-tree
-     layout
+    (let ((walker (if (and y-min y-max)
+                      (lambda (function)
+                        (map-box-tree-in-y layout y-min y-max function))
+                      (lambda (function)
+                        (map-box-tree layout function)))))
+      (funcall walker
      (lambda (box bx by line)
        ;; 装饰盒（公式编号等）的 path 是 #()：它不属于任何 document 节点，没有
        ;; 可选的文字位置。跳过 —— 以前不判空，选到带编号的公式就报
@@ -300,5 +353,5 @@ Y-MIN/Y-MAX 非空时只收纵向与这一段相交的盒（版面坐标）：�
                         (x2 (+ bx (box-x box) (aref offsets (- to box-start)))))
                    (push (list x1 by (- x2 x1)
                                (+ (line-box-ascent line) (line-box-descent line)))
-                         rects)))))))))
+                         rects))))))))))
     (nreverse rects)))
