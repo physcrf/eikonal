@@ -369,8 +369,8 @@ Y-MIN/Y-MAX 是版面坐标的纵向范围：给了就只算这个带里的选�
 ;;; 默认关闭；旧 `PAINT-TYPESET-LAYOUT` 一字不改，作为对照。像素一致性由
 ;;; `dev/probes/check-rd1-scene.lisp` 的整窗截图比对验证。
 
-(defparameter *document-surface-scene-rendering* t
-  "为真时显示函数走 retained scene；NIL 保留旧 record/replay 路径作对照。")
+(defvar *document-surface-redrawing-scene* nil
+  "整帧 scene 重画期间为真：WINDOW-CLEAR 触发的 HANDLE-REPAINT 不要再画一遍。")
 
 (defstruct (surface-scene (:constructor %make-surface-scene))
   layout x draw-y clip-y0 clip-y1 whole-lines items)
@@ -534,34 +534,20 @@ Y-MIN/Y-MAX 是版面坐标的纵向范围：给了就只算这个带里的选�
                         (push (list object x1 y1 x2 y2
                                     (animated-inline-object-frame-token object))
                               animated)))))
-              (if *document-surface-scene-rendering*
-                  (paint-document-surface-scene
-                   pane
-                   (document-surface-scene-for
-                    pane layout
-                    :x (document-surface-content-origin-x pane)
-                    :draw-y draw-y
-                    :clip-y0 clip-y0
-                    :clip-y1 clip-y1
-                    :whole-lines (document-surface-whole-lines-p pane))
-                   :object-sink sink)
-                  (paint-typeset-layout
-                   layout pane
-                   :x (document-surface-content-origin-x pane)
-                   :y draw-y
-                   :clip-y0 clip-y0
-                   :clip-y1 clip-y1
-                   ;; 聊天转录的底边紧贴状态行：跨过下沿的半行只画被裁剩的顶上几像素，看着
-                   ;; 就是一条残线（见 PAINT-TYPESET-LAYOUT 的 WHOLE-LINES）。
-                   :whole-lines (document-surface-whole-lines-p pane)
-                   :object-sink sink))
+              (paint-document-surface-scene
+               pane
+               (document-surface-scene-for
+                pane layout
+                :x (document-surface-content-origin-x pane)
+                :draw-y draw-y
+                :clip-y0 clip-y0
+                :clip-y1 clip-y1
+                :whole-lines (document-surface-whole-lines-p pane))
+               :object-sink sink)
               ;; 行号画在正文之后、presentation 记录之前：它在 gutter 里，不会压到字。
               (paint-document-surface-line-numbers
                pane layout draw-y clip-y0 clip-y1)
-              (when (and (null band) document
-                         (or *document-surface-scene-rendering*
-                             (and (eikonal.clim:output-recording-stream-p pane)
-                                  (eikonal.clim:stream-recording-p pane))))
+              (when (and (null band) document)
                 (note-pane-presentation-segments
                  pane (nreverse *presentation-segments*)))
               (setf (document-surface-animation-objects pane) (nreverse animated)))
@@ -584,14 +570,30 @@ Y-MIN/Y-MAX 是版面坐标的纵向范围：给了就只算这个带里的选�
           (schedule-inline-animation-tick pane))))))
 
 (defmethod eikonal.clim:handle-repaint ((pane document-surface-pane) region)
-  "scene 模式没有输出历史可回放，expose/窗口重绘要自己按 scene 画。"
-  (if *document-surface-scene-rendering*
-      (let ((frame (with-noted-errors () (eikonal.clim:pane-frame pane))))
-        (when (and frame (eikonal.clim:sheet-grafted-p pane))
-          (eikonal.clim:with-output-buffered (pane)
-            (eikonal.clim:with-output-recording-options (pane :record nil :draw t)
-              (document-surface-display frame pane)))))
-      (call-next-method)))
+  "surface 没有输出历史可回放，expose/窗口重绘要自己按 scene 画。
+
+先按背景色擦掉 REGION：repaint 协议里的 `:before` 背景填充在这棵树上会被
+`WINDOW-CLEAR`/直接调用绕过，不擦就会把文字叠在旧文字上（探针实测 5.3 万像素
+变深）。擦底后 scene 从干净底上重画，与整帧刷新逐像素一致。"
+  (unless *document-surface-redrawing-scene*
+    (let ((frame (with-noted-errors () (eikonal.clim:pane-frame pane))))
+      (when (and frame (eikonal.clim:sheet-grafted-p pane))
+        (eikonal.clim:with-output-buffered (pane)
+          (eikonal.clim:with-output-recording-options (pane :record nil :draw t)
+            (let ((ink (or (with-noted-errors ()
+                             (eikonal.clim:compose-over
+                              (eikonal.clim:medium-background pane)
+                              eikonal.clim:+black+))
+                           eikonal.clim:+white+)))
+              (multiple-value-bind (x1 y1 x2 y2)
+                  (if (eql region eikonal.clim:+everywhere+)
+                      (eikonal.clim:bounding-rectangle* pane)
+                      (eikonal.clim:bounding-rectangle* region))
+                ;; 不要像 REPAINT-PANE-RECTS 那样 +1：这里的矩形就是介质坐标，
+                ;; 多要一行会把窗格底沿那条状态行（在 pane 坐标 y2 之外）擦掉。
+                (eikonal.clim:draw-rectangle* pane x1 y1 x2 y2
+                                              :filled t :ink ink)))
+            (document-surface-display frame pane)))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 动画时钟
@@ -694,9 +696,9 @@ Y-MIN/Y-MAX 是版面坐标的纵向范围：给了就只算这个带里的选�
 旧路径把显示函数的输出记进 output history 再回放；scene 模式下 scene 就是可见真相，
 输出历史没有读者。这里只擦 viewport 再画一遍，避免 `WINDOW-CLEAR` 触发
 `HANDLE-REPAINT` 造成同帧画两次。"
-  ;; 先按旧语义把窗格清干净（清 output history + 擦 viewport）。清的时候临时关掉
-  ;; scene 标志，避免 WINDOW-CLEAR 触发的 HANDLE-REPAINT 在清完前又画一遍 scene。
-  (let ((*document-surface-scene-rendering* nil))
+  ;; 先按旧语义把窗格清干净（清 output history + 擦 viewport）。清的时候挂上
+  ;; “正在重画”的守卫，避免 WINDOW-CLEAR 触发的 HANDLE-REPAINT 在清完前又画一遍。
+  (let ((*document-surface-redrawing-scene* t))
     (eikonal.clim:window-clear pane))
   (eikonal.clim:with-output-buffered (pane)
     (eikonal.clim:with-output-recording-options (pane :record nil :draw t)
@@ -724,9 +726,7 @@ Y-MIN/Y-MAX 是版面坐标的纵向范围：给了就只算这个带里的选�
         (setf (document-surface-caret-repaint-deferred-p target) nil))
       (let ((start (and *document-surface-refresh-instrumentation*
                         (get-internal-real-time))))
-        (prog1 (if *document-surface-scene-rendering*
-                   (document-surface-redraw-scene frame pane)
-                   (eikonal.clim:redisplay-frame-pane frame pane :force-p t))
+        (prog1 (document-surface-redraw-scene frame pane)
           (when start
             (setf *document-surface-last-refresh-ms*
                   (%document-surface-milliseconds-since start))))))))

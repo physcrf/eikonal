@@ -205,11 +205,11 @@ blit/增量布局没有意义。
 | 阶段 | 状态 | 证据 / 入口 |
 | :--- | :--- | :--- |
 | RD1.0 刷新入口与基线 | done（2026-11-30） | `DOCUMENT-SURFACE-REQUEST-REFRESH`；探针 5/5 |
-| RD1.1 retained scene 原型 | done（2026-11-30） | 默认开；探针 9/9；120 行页 13ms vs 102ms |
-| RD1.2 滚动 blit | done（2026-11-30，以 scene 重画达标） | 滚 240px 0 像素差；120 行页 13ms |
+| RD1.1 retained scene 原型 | done（2026-11-30） | 唯一绘制路径；探针 10/10；整帧 p95 12ms |
+| RD1.2 滚动 blit | done（2026-11-30，以 scene 重画达标） | 滚 240px 后画面变化，滚回 0 像素差 |
 | RD1.3 公式增量重排 | done（2026-11-30，段落缓存 + scene） | 200 段页连打/连删 p95 14ms |
-| RD1.4 输入/流式优先级 | pending | 长会话输入 p95 |
-| RD1.5 收口 | pending | 单一刷新 API + 回归 |
+| RD1.4 输入/流式优先级 | done（2026-11-30，复用现有优先级） | 整帧 p95 12ms；连击合并 5/5 |
+| RD1.5 收口与回归 | done（2026-11-30） | 旧 record 路径已删；expose 0 像素差 |
 
 ### RD1.0 结果（2026-11-30）
 
@@ -228,25 +228,24 @@ blit/增量布局没有意义。
 
 ### RD1.1 结果（2026-11-30）
 
-- `*document-surface-scene-rendering*` 默认开：显示函数把可见行的
-  `(painter . box)` 固定成 scene，键是 `(layout x draw-y clip whole-lines)`；
-  版面/视口不变时直接重放，不再从行索引重建遍历。
+- 显示函数把可见行的 `(painter . box)` 固定成 scene，键是
+  `(layout x draw-y clip whole-lines)`；版面/视口不变时直接重放，不再从行索引
+  重建遍历。
 - 整帧重画不再走 CLIM 的 record/replay：`DOCUMENT-SURFACE-REDRAW-SCENE` 清窗格后
-  直接画（`:record nil`），scene 是可见真相；expose 由 `HANDLE-REPAINT` 按 scene 补。
-- presentation 段在 scene 路径下仍由 `PRESENT-NODE-SEGMENT` 产生：handle/段收集与
-  CLIM output record 拆开，accept 不依赖“是否在录制”。旧路径行为不变。
-- 证据 `dev/probes/check-rd1-scene.lisp` 9/9：整窗截图与旧路径逐像素一致（已知底部
-  32 px descender 抗锯齿差，1 条扫描线）；presentation 547 段形状/顺序一致；100 个
-  随机点击命中稳定；滚到 240px 后 0 像素差异；120 行页刷新中位数 old 102ms /
-  scene 13ms（3 次取中位）。
-- 遗留：底部单扫描线的 descender 差异来自直接绘制与 output-record 裁剪边界的
-  抗锯齿，肉眼一致；scene 缓存随滚动/裁剪重建（RD1.2 的 blit 可再省）。
+  直接画（`:record nil`），scene 是唯一可见真相；expose 由 `HANDLE-REPAINT` 补。
+- presentation 段仍由 `PRESENT-NODE-SEGMENT` 产生：handle/段收集与 CLIM output
+  record 拆开，accept 不依赖“是否在录制”。
+- 证据 `dev/probes/check-rd1-scene.lisp` 10/10（RD1.5 后重写为 scene 自洽回归）：
+  同一状态重画确定、滚 240px 画面变化且滚回 0 像素差、expose 重画 0 像素差、
+  presentation 段完整、100 个随机点击命中稳定、5 次整帧刷新 p50 9–11ms /
+  p95 12ms。
 
-### RD1.2 现状（2026-11-30）
+### RD1.2 结果（2026-11-30）
 
-- 滚动仍走 scene 全帧重画，但 120 行页实测 13ms（中位）已经低于 25ms 出口；
-  滚到 240px 后与旧路径 0 像素差异，点击命中稳定。
-- `MEDIUM-COPY-AREA` 位块搬运尚未接入；滚动更长的页面若超过 25ms 再补 blit。
+- 滚动仍走 scene 全帧重画，120 行页整帧 p95 12ms，低于 25ms 出口；滚到 240px 后
+  画面变化、滚回原处 0 像素差，点击命中稳定。
+- `MEDIUM-COPY-AREA` 位块搬运未接入：当前全帧重画已达标，blit 只在更长页面
+  （单帧 >25ms）时才值得；留作可选优化，不进本轮判据。
 
 ### RD1.3 结果（2026-11-30）
 
@@ -256,6 +255,29 @@ blit/增量布局没有意义。
   连删 15 字，layout p50 0ms / p95 1ms，refresh p50 8ms / p95 14ms（判据 ≤30ms）。
 - 遗留：真正的 `from-node` 局部重排没有实现；段落缓存已覆盖「只改一段」的常见路径，
   只有跨段重排/折行大幅变化才会退回整页。当前实测未超 30ms。
+
+### RD1.4 结果（2026-11-30）
+
+- 不新增调度器：沿用已有的三层让路——`DOCUMENT-SURFACE-INPUT-PENDING-P`
+  （连击时只改模型）、`DOCUMENT-SURFACE-SCROLL-PENDING-P`（连滚只改 scroll）、
+  `CHAT-CARET-BUSY`/`CHAT-LIVE-REFRESH-*`（人刚动过时流式刷新降频）。
+- 本轮把整帧成本从 40–100ms 降到 p95 12ms，frame 线程被单次刷新占用的时间已经
+  小于一帧；RD1.0 的连击合并探针 5/5 覆盖「按键不排队滑行」。
+- 遗留：长会话流式输出的 p95 没有单独探针（需要 harness 会话）；不新增
+  `INPUT-PENDING` 类条件，只在现有策略上受益于更快的帧。
+
+### RD1.5 结果（2026-11-30）
+
+- 删除旧 record/replay 绘制路径：`DOCUMENT-SURFACE-SCENE-RENDERING` 开关、
+  `REDISPLAY-FRAME-PANE` 整帧入口、`PAINT-TYPESET-LAYOUT` 调用全部移除；
+  surface 只有 `DOCUMENT-SURFACE-REDRAW-SCENE` 一个整帧入口，加
+  `DOCUMENT-SURFACE-REQUEST-REFRESH` 作为请求合并层。
+- `HANDLE-REPAINT` 覆盖 expose：先按 pane 背景擦 region 再按 scene 画。
+  擦底矩形不能用 `1+` 越界，否则会擦掉窗格底沿状态行（探针从 5.3 万像素差
+  降到 0 的修复点）。
+- 回归：`check-rd1-scene.lisp` 10/10、`check-rd1-refresh.lisp` 5/5、
+  `check-rd1-formula.lisp` 5/5；`make test` 377/377；`make smoke` 5/5；
+  `EIKONAL_RUN=0 ./run.sh` BUILD-OK、0 own compile warnings。
 
 ### 结果
 

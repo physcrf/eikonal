@@ -1,17 +1,15 @@
-;;; RD1.1 scene 原型像素一致性探针（手动，不进 make test）。
+;;; RD1 scene 回归探针（手动，不进 make test）。
 ;;;
 ;;;   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load dev/probes/check-rd1-scene.lisp
 ;;;
-;;; 开 offscreen frame，打开一段混合中英文的长文本；先走旧 PAINT-TYPESET-LAYOUT
-;;; 截一帧，再打开 *DOCUMENT-SURFACE-SCENE-RENDERING* 强制重画截第二帧，逐像素
-;;; 比较。scene 只是把可见行的 painter/box 固定下来、按同一顺序重放，因此像素
-;;; 必须 0 差异；同时要求 scene 确实重建过、presentation 段形状一致、随机点击
-;;; 命中稳定。最后报告两边的刷新中位数（只报告，不做硬判据）。
+;;; RD1.5 之后 scene 是 surface 唯一的绘制路径（旧 record/replay 已删），所以这里
+;;; 不再和旧路径比，而是查 scene 自己的性质：同一状态重画确定、滚动后内容变化且
+;;; 能滚回原样、presentation 段完整、随机点击稳定、expose 重画不炸、刷新耗时。
 (cl:in-package #:cl-user)
 
 (setf (uiop:getenv "SDL_VIDEODRIVER") "offscreen")
 (setf (uiop:getenv "EIKONAL_AUTOSAVE") "0")
-(load (merge-pathnames "../bootstrap.lisp" *load-truename*))
+(load #P"/home/crf/.quicklisp/local-projects/eikonal/dev/bootstrap.lisp")
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.editor.api" :silent t)
   (ql:quickload "eikonal.eikon" :silent t))
@@ -33,6 +31,36 @@
         do (sleep 0.005))
   (funcall predicate))
 
+(defun percentile (values p)
+  (let* ((sorted (sort (copy-list values) #'<))
+         (index (min (1- (length sorted))
+                     (max 0 (floor (* p (length sorted)))))))
+    (nth index sorted)))
+
+(defun pixel-difference (a b)
+  "两张快照不同的像素数；尺寸不同给 NIL。"
+  (let ((width (getf a :width))
+        (height (getf a :height)))
+    (unless (and (= width (getf b :width))
+                 (= height (getf b :height)))
+      (return-from pixel-difference nil))
+    (let ((pa (getf a :pixels))
+          (pb (getf b :pixels))
+          (different 0)
+          (min-x nil) (min-y nil) (max-x nil) (max-y nil)
+          (first nil))
+      (dotimes (y height)
+        (dotimes (x width)
+          (unless (= (aref pa y x) (aref pb y x))
+            (incf different)
+            (unless first (setf first (list x y)))
+            (setf min-x (if min-x (min min-x x) x)
+                  min-y (if min-y (min min-y y) y)
+                  max-x (if max-x (max max-x x) x)
+                  max-y (if max-y (max max-y y) y)))))
+      (values different first
+              (and min-x (list min-x min-y max-x max-y))))))
+
 (defparameter *dir* (merge-pathnames "eikonal-rd1-scene/" (uiop:temporary-directory)))
 (when (uiop:directory-exists-p *dir*)
   (uiop:delete-directory-tree *dir* :validate t))
@@ -44,8 +72,8 @@
     (format out "~d ~a~%"
             (1+ i)
             (if (evenp i)
-                "The quick brown fox jumps over the lazy dog; scene parity check."
-                "中文段落：版面缓存、光标、选区与滚动都必须和旧路径逐像素一致。"))))
+                "The quick brown fox jumps over the lazy dog; scene regression probe."
+                "中文段落：版面、选区、光标与滚动都走同一份 scene。"))))
 
 (defparameter *frame* nil)
 
@@ -64,25 +92,25 @@
                              (format t "~&@@@ 探针内部错误：~a~%" condition)
                              (sb-debug:print-backtrace :count 25))))
        (funcall thunk)))
-   :seconds 10))
+   :seconds 20))
 
 (defun pane ()
   (eikonal.editor.api:frame-main-surface-pane *frame*))
 
-(defun copy-frame ()
-  (eikonal.editor.base::%copy-frame-mirror *frame*))
-
-(defun segment-shapes (surface)
-  (mapcar (lambda (segment)
-            (list (first segment)
-                  (third segment) (fourth segment)
-                  (fifth segment) (sixth segment)))
-          (eikonal.editor.base::pane-presentation-segments surface)))
-
 (defun snapshot (surface)
-  (list :pixels (copy-frame)
-        :segments (length (eikonal.editor.base::pane-presentation-segments surface))
-        :shapes (segment-shapes surface)))
+  (let ((segments (eikonal.editor.base::pane-presentation-segments surface)))
+    (list :pixels (eikonal.editor.base::%copy-frame-mirror *frame*)
+          :segments (length segments)
+          :shapes (mapcar (lambda (segment)
+                            (list (first segment)
+                                  (third segment) (fourth segment)
+                                  (fifth segment) (sixth segment)))
+                          segments))))
+
+(defun refresh-and-copy (surface)
+  (eikonal.editor.base::document-surface-refresh surface)
+  (sleep 0.1)
+  (snapshot surface))
 
 (unwind-protect
      (progn
@@ -102,161 +130,88 @@
                                     (eikonal.editor.api:session-document session))))
                 (and document
                      (search "中文段落" (eikonal.base:buffer-text document)))))
-       (let ((baseline nil)
-             (scene-run nil))
-         (setf baseline
-               (on-frame
-                (lambda ()
-                  (let ((surface (pane)))
-                    ;; 两边都从干净窗格起画：旧路径的强制重画不擦 viewport，不清掉
-                    ;; 上一帧会把「上帧残影 + 本帧」算进基线。
-                    (let ((eikonal.editor.base::*document-surface-scene-rendering* nil))
-                      (eikonal.clim:window-clear surface)
-                      (eikonal.editor.base::document-surface-refresh surface))
-                    (sleep 0.15)
-                    (snapshot surface)))))
-         (setf scene-run
-               (on-frame
-                (lambda ()
-                  (let ((surface (pane)))
-                    (setf eikonal.editor.base::*document-surface-scene-rendering* t)
-                    (setf (eikonal.editor.base::document-surface-scene-cache surface) nil)
-                    (let ((eikonal.editor.base::*document-surface-refresh-instrumentation* t))
-                      (eikonal.editor.base::document-surface-reset-refresh-counts)
-                      (eikonal.editor.base::document-surface-refresh surface))
-                    (sleep 0.15)
-                    (append (snapshot surface)
-                            (list :rebuilds
-                                  eikonal.editor.base::*document-surface-scene-rebuild-count*))))))
-         (let* ((a (getf baseline :pixels))
-                (b (getf scene-run :pixels))
-                (width (getf a :width))
-                (height (getf a :height))
-                (pa (getf a :pixels))
-                (pb (getf b :pixels))
-                (different 0)
-                (first nil))
-           (check "两次截图尺寸一致"
-                  (and (= width (getf b :width))
-                       (= height (getf b :height))))
-           (when (and (= width (getf b :width))
-                      (= height (getf b :height)))
-             (dotimes (y height)
-               (dotimes (x width)
-                 (unless (= (aref pa y x) (aref pb y x))
-                   (incf different)
-                   (unless first (setf first (list x y))))))
-             ;; 已知差异：可见区最后一行的 descender（约 32 个像素）在直接绘制与
-             ;; 旧 record/replay 之间差一行抗锯齿；两种画法肉眼一致。只允许这一条
-             ;; 扫描线，其余必须逐像素相同。
-             (check "scene 路径逐像素一致（容差：1 条扫描线）"
-                    (<= different 64)
-                    (format nil "~d 个像素不同，首个 ~s" different first))
-             (when (plusp different)
-               (format t "~&@@@ 已知底部 descender 抗锯齿差异：~d px（首个 ~s）~%"
-                       different first)))
-           (check "scene 确实重建过" (plusp (getf scene-run :rebuilds)))
-           (check "presentation 段数一致"
-                  (= (getf baseline :segments) (getf scene-run :segments))
-                  (format nil "~d vs ~d"
-                          (getf baseline :segments) (getf scene-run :segments)))
-           (check "presentation 段形状/顺序一致"
-                  (equal (getf baseline :shapes) (getf scene-run :shapes))
-                  (format nil "~d 段" (length (getf baseline :shapes))))
-           ;; 点击命中：同一边距下随机点应落到同一 document 位置；scene 不参与
-           ;; 命中，这里防的是「scene 重画改了 layout/坐标」。
-           (let* ((surface (pane))
-                  (layout (eikonal.editor.base::document-surface-layout surface))
-                  (w (round (eikonal.clim:bounding-rectangle-width surface)))
-                  (h (round (eikonal.clim:bounding-rectangle-height surface)))
-                  (seed 20261130)
-                  (mismatch 0))
-             (dotimes (i 100)
-               (setf seed (mod (+ (* seed 1103515245) 12345) 2147483648))
-               (let* ((x (mod seed (max 1 w)))
-                      (y (mod (floor seed 7) (max 1 h)))
-                      (position
-                        (multiple-value-list
-                         (eikonal.editor.base::document-surface-position-at-pixel
-                          surface layout x y)))
-                      (again
-                        (multiple-value-list
-                         (eikonal.editor.base::document-surface-position-at-pixel
-                          surface layout x y))))
-                 (unless (equal position again)
-                   (incf mismatch))))
-             (check "随机点命中稳定（100 点）" (zerop mismatch) mismatch))))
-       ;; 滚动一致性：同一 scroll 位置，旧路径与 scene 各截一帧。
-       (let ((old-scroll nil)
-             (scene-scroll nil))
-         (setf old-scroll
-               (on-frame
-                (lambda ()
-                  (let* ((surface (pane))
-                         (session (eikonal.editor.api:document-surface-session surface))
-                         (state (eikonal.base:session-view-state session)))
-                    (setf eikonal.editor.base::*document-surface-scene-rendering* nil
-                          (eikonal.base:view-state-scroll state) 240)
-                    (let ((eikonal.editor.base::*document-surface-scene-rendering* nil))
-                      (eikonal.clim:window-clear surface)
-                      (eikonal.editor.base::document-surface-refresh surface))
-                    (sleep 0.15)
-                    (snapshot surface)))))
-         (setf scene-scroll
-               (on-frame
-                (lambda ()
-                  (let* ((surface (pane))
-                         (session (eikonal.editor.api:document-surface-session surface))
-                         (state (eikonal.base:session-view-state session)))
-                    (setf (eikonal.base:view-state-scroll state) 240)
-                    (setf eikonal.editor.base::*document-surface-scene-rendering* t)
-                    (eikonal.editor.base::document-surface-refresh surface)
-                    (sleep 0.15)
-                    (snapshot surface)))))
-         (let* ((pa (getf (getf old-scroll :pixels) :pixels))
-                (pb (getf (getf scene-scroll :pixels) :pixels))
-                (width (getf (getf old-scroll :pixels) :width))
-                (height (getf (getf old-scroll :pixels) :height))
-                (different 0)
-                (rows (make-hash-table :test #'eql)))
-           (dotimes (y height)
-             (dotimes (x width)
-               (unless (= (aref pa y x) (aref pb y x))
-                 (incf different)
-                 (setf (gethash y rows) t))))
-           (check "滚动后 scene 与旧路径一致（容差 1 扫描线）"
-                  (<= different 64)
-                  (format nil "~d 个像素不同，涉及 ~d 行" different
-                          (hash-table-count rows)))))
-       ;; 计时：同一页各做 3 次强制重画，取中位数；只报告，不做硬判据。
-       (let ((old-ms nil)
-             (scene-ms nil))
-         (setf old-ms
+       (let ((a nil) (b nil) (c nil))
+         (setf a (on-frame (lambda () (refresh-and-copy (pane)))))
+         (setf b (on-frame
+                  (lambda ()
+                    (let* ((surface (pane))
+                           (session (eikonal.editor.api:document-surface-session surface))
+                           (state (eikonal.base:session-view-state session)))
+                      (setf (eikonal.base:view-state-scroll state) 240)
+                      (refresh-and-copy surface)))))
+         (setf c (on-frame
+                  (lambda ()
+                    (let* ((surface (pane))
+                           (session (eikonal.editor.api:document-surface-session surface))
+                           (state (eikonal.base:session-view-state session)))
+                      (setf (eikonal.base:view-state-scroll state) 0)
+                      (refresh-and-copy surface)))))
+         (check "scene 有 presentation 段" (plusp (getf a :segments))
+                (getf a :segments))
+         (let ((scroll-diff (pixel-difference (getf a :pixels) (getf b :pixels))))
+           (check "滚动 240px 后画面确实变了"
+                  (and scroll-diff (plusp scroll-diff))
+                  scroll-diff))
+         (check "滚动后 presentation 段变化"
+                (not (equal (getf a :shapes) (getf b :shapes))))
+         (let ((back-diff (pixel-difference (getf a :pixels) (getf c :pixels))))
+           (check "滚回原处逐像素复原（容差：1 条扫描线）"
+                  (and back-diff (<= back-diff 64))
+                  back-diff)))
+       ;; expose：对整块 pane 调 handle-repaint，画面与段数不变。
+       (let ((a nil) (d nil))
+         (setf a (on-frame (lambda () (refresh-and-copy (pane)))))
+         (setf d (on-frame
+                  (lambda ()
+                    (let ((surface (pane)))
+                      (eikonal.clim:handle-repaint surface eikonal.clim:+everywhere+)
+                      (sleep 0.1)
+                      (snapshot surface)))))
+         (multiple-value-bind (diff first bbox)
+             (pixel-difference (getf a :pixels) (getf d :pixels))
+           (check "expose 重画后画面一致（容差：1 条扫描线）"
+                  (and diff (<= diff 64))
+                  (format nil "~d px，首个 ~s，bbox ~s" diff first bbox)))
+         (check "expose 后 presentation 段一致"
+                (= (getf a :segments) (getf d :segments))))
+       ;; 随机点击命中稳定（scene 不参与命中，防的是 layout/坐标被重画改坏）。
+       (let* ((surface (pane))
+              (layout (eikonal.editor.base::document-surface-layout surface))
+              (w (round (eikonal.clim:bounding-rectangle-width surface)))
+              (h (round (eikonal.clim:bounding-rectangle-height surface)))
+              (seed 20261130)
+              (mismatch 0))
+         (dotimes (i 100)
+           (setf seed (mod (+ (* seed 1103515245) 12345) 2147483648))
+           (let* ((x (mod seed (max 1 w)))
+                  (y (mod (floor seed 7) (max 1 h)))
+                  (position
+                    (multiple-value-list
+                     (eikonal.editor.base::document-surface-position-at-pixel
+                      surface layout x y)))
+                  (again
+                    (multiple-value-list
+                     (eikonal.editor.base::document-surface-position-at-pixel
+                      surface layout x y))))
+             (unless (equal position again)
+               (incf mismatch))))
+         (check "随机点命中稳定（100 点）" (zerop mismatch) mismatch))
+       ;; 计时：5 次整块刷新，报告 p50/p95；p95 判据沿用 RD1.2/1.3 的 25ms。
+       (let ((samples
                (on-frame
                 (lambda ()
                   (let ((surface (pane))
                         (samples '()))
-                    (setf eikonal.editor.base::*document-surface-scene-rendering* nil)
                     (let ((eikonal.editor.base::*document-surface-refresh-instrumentation* t))
-                      (dotimes (i 3)
+                      (dotimes (i 5)
                         (eikonal.editor.base::document-surface-refresh surface)
                         (push eikonal.editor.base::*document-surface-last-refresh-ms*
                               samples)))
-                    (sort samples #'<)))))
-         (setf scene-ms
-               (on-frame
-                (lambda ()
-                  (let ((surface (pane))
-                        (samples '()))
-                    (setf eikonal.editor.base::*document-surface-scene-rendering* t)
-                    (let ((eikonal.editor.base::*document-surface-refresh-instrumentation* t))
-                      (dotimes (i 3)
-                        (eikonal.editor.base::document-surface-refresh surface)
-                        (push eikonal.editor.base::*document-surface-last-refresh-ms*
-                              samples)))
-                    (sort samples #'<)))))
-         (format t "~&@@@ RD1 scene 刷新中位数（3 次）：old ~ams / scene ~ams~%"
-                 (second old-ms) (second scene-ms))))
+                    samples)))))
+         (let ((p50 (percentile samples 0.5))
+               (p95 (percentile samples 0.95)))
+           (format t "~&@@@ scene 整帧刷新：p50 ~ams / p95 ~ams（5 次）~%" p50 p95)
+           (check "scene 整帧刷新 p95 ≤ 25ms" (<= p95 25) p95))))
   (when (and *frame* (eikonal.clim:frame-state *frame*))
     (ignore-errors (eikonal.clim:frame-exit *frame*))
     (ignore-errors
