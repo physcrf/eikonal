@@ -6,11 +6,10 @@
 > 已完成并归档：DL1 / EP1 / RP1 / LM1 / GS1 / ST1 / LV1 / CP1 / EF1 / ER1 / TD1 /
 > DI1 / PB1 / GB1 / G6 / CB1 / BK1 / EL1 / LR1 / MC2 / XR1 / HX1 / CD1 / EX1 /
 > EX2 / EX3 / EX4 / AQ1；每份的当时目标、证据与现行替代见
-> [../archive/README.md](../archive/README.md)。当前没有 in-progress 窗口；
-> 队列为空。2026-11-29/30 的 LR2–LR18、BF1 与 2026-11-30 的 CR1、GF1、GT1
-> 已全部归档（2026-11-30 批次）；
-> CR1.1/1.6 的后续规划在
-> [../rendering-roadmap.md](../rendering-roadmap.md)（RD1，design）。
+> [../archive/README.md](../archive/README.md)。当前唯一 in-progress 窗口是
+> **RD1 渲染/重画**（[RD1-rendering-repaint.md](RD1-rendering-repaint.md)）；
+> 2026-11-29/30 的 LR2–LR18、BF1 与 2026-11-30 的 CR1、GF1、GT1 已全部归档
+> （2026-11-30 批次）。
 > AM1 动作空间模式的跨仓文档在
 > [`eikonal.harness/docs/action-space-modes-plan.md`](../../../eikonal.harness/docs/action-space-modes-plan.md)。
 
@@ -38,7 +37,10 @@
 
 ## 1. 任务队列与最近任务
 
-**当前队列为空（2026-11-30）**：GT1（门禁拆除与验证下沉）已完成并归档，任务文件在
+**当前队列（2026-11-30）**：RD1 渲染/重画，in-progress，任务文件
+[RD1-rendering-repaint.md](RD1-rendering-repaint.md)。RD1.0 先做刷新入口与脏区
+队列，之后 retained scene 原型、滚动 blit、公式增量重排、输入调度与收口。
+GT1（门禁拆除与验证下沉）已完成并归档，任务文件在
 [../archive/2026-11-GT1-gate-teardown.md](../archive/2026-11-GT1-gate-teardown.md)。
 现行验证入口是 `make test`（4 条核心检查 + 纯层套件）、`make smoke` 与
 `dev/repro/`。
@@ -46,8 +48,8 @@
 2026-11-29/30 的 LR2–LR18、BF1 与 2026-11-30 的 CR1、GF1 已全部完成并归档；每份的
 目标、证据、边界与现行替代见
 [../archive/README.md](../archive/README.md) 的「2026-11-30 收口批次」。
-CR1.1/1.6 的后续规划在 [../rendering-roadmap.md](../rendering-roadmap.md)（RD1，
-design，未开工），不是任务窗口。
+CR1.1/1.6 的后续规划已转入任务窗口
+[RD1-rendering-repaint.md](RD1-rendering-repaint.md)（in-progress）。
 
 ### 更早的已完成任务（只读）
 
@@ -68,8 +70,8 @@ design，未开工），不是任务窗口。
 | 2026-11-14 | EP1、RP1、LM1、GS1、ST1、LV1 |
 | 更早 | UD1、WB1、DS1、CL1、W1–W4、LP1 等（batch2/docs 包内） |
 
-- CR1.1/1.6 的后续规划转 [../rendering-roadmap.md](../rendering-roadmap.md)（RD1，design），
-  不是任务窗口。
+- CR1.1/1.6 的后续规划转 [RD1-rendering-repaint.md](RD1-rendering-repaint.md)（RD1，
+  in-progress 任务窗口）。
 - 2026-11-28 批次的审计数与遗留（AQ1 13/13、EX2/EX3 31/31、EX4 24/24）在
   [../archive/README.md](../archive/README.md) 对应小节，不在这里重复。
 
@@ -77,7 +79,8 @@ design，未开工），不是任务窗口。
 
 - EF1 / ER1 / TD1 / DI1 / PB1 / GB1 / CB1 / BK1 / EL1 / LR1 / MC2 / XR1 / HX1 / EX1
   / EX2 / EX3 / EX4 / AQ1 / LR2–LR18 / BF1 / CR1 / GF1 / GT1 已归档；当前没有
-  in-progress 窗口（CR1.1/1.6 转 RD1）。
+  in-progress 窗口：RD1（渲染/重画），见
+  [RD1-rendering-repaint.md](RD1-rendering-repaint.md)。
   开窗口前先按任务文件的出口判据确认范围；同一时间仍只开一个改共享文件的窗口。
 - 一次只开一个改 `document-position` 的窗口（UD1 Stage 1 已归档，约束留给后续路径改动）。
 - 每个窗口只改自己拥有的文件，只 `git add` 自己改的文件，禁止 `git add -A`。

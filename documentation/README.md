@@ -46,7 +46,7 @@
 | [2026-11-roadmap.md](archive/2026-11-roadmap.md) | document-first 编辑面骨架、不变量、数据真相与 mode 能力模型 | archived（2026-11-27） |
 | [2026-11-engineering-roadmap.md](archive/2026-11-engineering-roadmap.md) | 工程健康度 Q2（验证可信 / 失败可见 / 面积机制）；判据、依赖与并发预算 | archived（2026-11-27） |
 | [2026-11-editing-roadmap.md](archive/2026-11-editing-roadmap.md) | 编辑面 Q3（Genera 线：`accept` / 块 presentation / displayer / 文档槽 / agent handle） | archived（2026-11-27） |
-| [rendering-roadmap.md](rendering-roadmap.md) | 渲染/重画后续（RD1）：刷新入口/脏区队列、retained scene、滚动 blit、公式键入增量重排、输入调度 | design（未开工） |
+| [tasks/RD1-rendering-repaint.md](tasks/RD1-rendering-repaint.md) | 渲染/重画（RD1）：刷新入口/脏区队列、retained scene、滚动 blit、公式键入增量重排、输入调度 | in-progress（任务窗口） |
 | [image-roadmap.md](image-roadmap.md) | 图片/绘图（IMG1）：统一 `image-object`/provider、SVG/PDF include、DSL 代码绘图、LaTeX figure 导出 | design（未开工） |
 | [lisp-native-debug-roadmap.md](lisp-native-debug-roadmap.md) | 调试/打磨（LD1）：`debug-report`、scenario DSL、自省工具、strict 模式、live restart、打磨度量 | design（未开工） |
 | [status.md](status.md) | 能力矩阵、已知缺口、验证结果、工作台视角 | current |
@@ -86,9 +86,15 @@
 
 任务状态与窗口规则见 [tasks/README.md](tasks/README.md)；这里只列入口。
 
+### 当前任务
+
+| 窗口 | 目标 | 状态 |
+| :--- | :--- | :--- |
+| [RD1 渲染/重画](tasks/RD1-rendering-repaint.md) | 统一刷新入口与脏区队列（RD1.0）→ retained scene 原型 → 滚动 blit / 公式增量重排 / 输入调度 → 单一刷新 API | in-progress |
+
 ### 最近任务（均已归档）
 
-`tasks/` 队列当前为空。2026-11-28～11-30 的批次全部完成并归档；每份的目标、证据、
+2026-11-28～11-30 的批次全部完成并归档；每份的目标、证据、
 边界与现行替代见 [archive/README.md](archive/README.md) 的对应小节，这里只留一行。
 
 | 归档日 | 窗口 | 一句话 |
@@ -105,8 +111,7 @@
 | 2026-11-14 | EP1、RP1、LM1、GS1、ST1、LV1 | eval 协议/闭环、Lisp 模式、门禁与启动速度、live 会话 |
 | 更早 | UD1、WB1、DS1、CL1、W1–W4、LP1 等 | 打包在 batch2/docs 包内 |
 
-- 当前没有 in-progress 任务；CR1.1/1.6 的后续规划转
-  [rendering-roadmap.md](rendering-roadmap.md)（RD1，design，未开工）。
+- 当前唯一 in-progress 任务是 [RD1 渲染/重画](tasks/RD1-rendering-repaint.md)。
 - 2026-11-30 的 GT1 结果（拆门禁、4 条检查、`make test` 数字）见
   [archive/2026-11-GT1-gate-teardown.md](archive/2026-11-GT1-gate-teardown.md)。
 - 2026-11-28 批的审计数（AQ1 13/13、EX2/EX3 31/31、EX4 24/24）在 archive 对应小节。

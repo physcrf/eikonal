@@ -6,7 +6,7 @@
 > PDF 要像 LaTeX `figure` 一样直接 `\includegraphics`，不能先转成 PNG。
 > 定位：这是**图片对象/导出**路线，不是当前任务窗口；任务窗口规则见
 > [tasks/README.md](tasks/README.md)，渲染/重画见
-> [rendering-roadmap.md](rendering-roadmap.md)。
+> [tasks/RD1-rendering-repaint.md](tasks/RD1-rendering-repaint.md)。
 
 ## 0. 一句话
 
@@ -281,4 +281,4 @@ DSL 是数据，不是 eval：
 - [figure.lisp](../../eikonal.eikon/figure.lisp)、
   [export-latex.lisp](../../eikonal.eikon/export-latex.lisp)
 - 页面操作符：[page-whitelist.lisp](../code/page/page-whitelist.lisp)
-- 相关路线：[rendering-roadmap.md](rendering-roadmap.md)
+- 相关路线：[tasks/RD1-rendering-repaint.md](tasks/RD1-rendering-repaint.md)
