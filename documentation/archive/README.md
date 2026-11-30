@@ -71,7 +71,7 @@
 > dash/cap/join、裁剪缓存、字体回退链），分支合并 `ca6f264`；core 2101、raster 79、
 > sdl2 137、能力审计 20 全绿，eikonal quick/full 均 CHECK-ALL-OK。结果见
 > [2026-11-CD1-clim-device-capabilities.md](2026-11-CD1-clim-device-capabilities.md)。
-> **2026-11-30**：LR2–LR18（核心/后端/API/布局/存储/绘制/lisp-mode 收口）、BF1（代码审计四个复现 bug）、CR1（光标/选区局部重画）、GF1（数学字形回退）、GT1（拆批处理门禁、4 条核心检查下沉为 in-process `make test`）与 RD1（渲染/重画：刷新合并 + retained scene）归档；`tasks/` 队列清空。同日把 11-14～11-25 的 11 份旧归档打包进 `2026-11-archive-batch3.tar.gz`，把 LR2–LR18/BF1/GF1/CP3/DL1/EX2/GC1 打包进 `2026-11-archive-batch4.tar.gz`，把 0.1.0–0.4.1 发布说明打包进 `2026-11-archive-releases-0.1-0.2.tar.gz` 与 `2026-11-archive-releases-0.3-0.4.tar.gz`（解包后文件名不变，索引改指包）。CR1.1/1.6 的后续规划由 [2026-11-RD1-rendering-repaint.md](2026-11-RD1-rendering-repaint.md) 完成。
+> **2026-11-30**：LR2–LR18（核心/后端/API/布局/存储/绘制/lisp-mode 收口）、BF1（代码审计四个复现 bug）、CR1（光标/选区局部重画）、GF1（数学字形回退）、GT1（拆批处理门禁、4 条核心检查下沉为 in-process `make test`）、RD1（渲染/重画：刷新合并 + retained scene）与 IMG1（图片/绘图：provider facade、SVG/PDF/DSL、LaTeX assets）归档；`tasks/` 队列清空。同日把 11-14～11-25 的 11 份旧归档打包进 `2026-11-archive-batch3.tar.gz`，把 LR2–LR18/BF1/GF1/CP3/DL1/EX2/GC1 打包进 `2026-11-archive-batch4.tar.gz`，把 0.1.0–0.4.1 发布说明打包进 `2026-11-archive-releases-0.1-0.2.tar.gz` 与 `2026-11-archive-releases-0.3-0.4.tar.gz`（解包后文件名不变，索引改指包）。CR1.1/1.6 的后续规划由 [2026-11-RD1-rendering-repaint.md](2026-11-RD1-rendering-repaint.md) 完成。
 
 ## 为什么归档
 
@@ -239,6 +239,7 @@ document-first 迁移的索引与压缩包仍单独保留：
 
 | 文档 | 当时是什么 | 归档原因 | 现行替代 |
 | :--- | :--- | :--- | :--- |
+| [2026-11-IMG1-image-drawing.md](2026-11-IMG1-image-drawing.md) | 图片/绘图：`image-object` provider facade、SVG 路径/源码、PDF 页 provider、DSL 代码绘图、figure/LaTeX assets 与编辑命令 | 完成（2026-11-30；image 测试 6 文件、pdf 3 文件、eikon figure/export 9/9；`make test` 377） | [../status.md](../status.md) §2、[../tasks/README.md](../tasks/README.md) |
 | [2026-11-GT1-gate-teardown.md](2026-11-GT1-gate-teardown.md) | 拆掉批处理门禁（编排/策略/报告/锁/红棘轮），保留 document model / transaction / paths / api-surface 4 条断言，做成 in-process `make test`；验证下沉到 `make test` / `dev/repl.sh` / `dev/repro/` | 完成（2026-11-30；`make test` 377 + 纯层 28/185 全绿，`make smoke` 5/5；GT1.7 跨线程检查留 GT2） | [dev/checks/README.md](../../dev/checks/README.md)、[AGENTS.md](../../AGENTS.md)、[../status.md](../status.md) §1 |
 | [2026-11-LR2-core-hardening.md](2026-11-archive-batch4.tar.gz) | 核心加固 P0：`define-page-function`、API docstring 守卫、事务 O(1) 内容快照、undo/redo 恢复、注解/路径边界、命令宏去重与清理 | 完成（2026-11-29；document 25/25、`BUILD-OK`；backend/布局/存储/lisp-mode 另开 LR3–LR18） | [../status.md](../status.md)、[../document-model.md](../document-model.md)、[../architecture.md](../architecture.md) |
 | [2026-11-LR3-backend-protocol.md](2026-11-archive-batch4.tar.gz) | session backend 协议化：公开 `session-backend` 仍答关键字，内部持 CLOS backend 对象并按泛函数分派 | 完成（2026-11-30；buffer/tree/builder 行为一致、document 25/25、`BUILD-OK`） | [../status.md](../status.md)、[../document-model.md](../document-model.md) |

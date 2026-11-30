@@ -1,6 +1,6 @@
 # eikonal 文档索引
 
-> 2026-11-30（LR2–LR18 / BF1 / CR1 / GF1 收口与归档；旧归档 batch3 打包、0.3–0.4.1 发布说明移入 archive；RD1 retained scene 路线）。**先看定位，再看状态，最后按角色选文档。**
+> 2026-11-30（LR2–LR18 / BF1 / CR1 / GF1 / GT1 / RD1 / IMG1 收口与归档；旧归档 batch3 打包、0.3–0.4.1 发布说明移入 archive）。**先看定位，再看状态，最后按角色选文档。**
 > 定位：eikonal 是**个人工作室**：作者 = 唯一用户 = 唯一维护者，不是对外平台
 > （[architecture.md §1.0](architecture.md) / §1.4）。历史阶段参考
 > [2026-11-platform-roadmap.md](archive/2026-11-platform-roadmap.md)（2026-11-07 降级为个人排序）。
@@ -47,7 +47,7 @@
 | [2026-11-engineering-roadmap.md](archive/2026-11-engineering-roadmap.md) | 工程健康度 Q2（验证可信 / 失败可见 / 面积机制）；判据、依赖与并发预算 | archived（2026-11-27） |
 | [2026-11-editing-roadmap.md](archive/2026-11-editing-roadmap.md) | 编辑面 Q3（Genera 线：`accept` / 块 presentation / displayer / 文档槽 / agent handle） | archived（2026-11-27） |
 | [archive/2026-11-RD1-rendering-repaint.md](archive/2026-11-RD1-rendering-repaint.md) | 渲染/重画（RD1）：刷新入口/脏区队列、retained scene、滚动/公式刷新、输入调度 | completed（2026-11-30 归档） |
-| [tasks/IMG1-image-drawing.md](tasks/IMG1-image-drawing.md) | 图片/绘图（IMG1）：统一 `image-object`/provider、SVG/PDF include、DSL 代码绘图、LaTeX figure 导出 | in-progress（2026-11-30 移入任务窗口） |
+| [archive/2026-11-IMG1-image-drawing.md](archive/2026-11-IMG1-image-drawing.md) | 图片/绘图（IMG1）：统一 `image-object`/provider、SVG/PDF/DSL、LaTeX figure 导出与 assets | completed（2026-11-30 归档） |
 | [lisp-native-debug-roadmap.md](lisp-native-debug-roadmap.md) | 调试/打磨（LD1）：`debug-report`、scenario DSL、自省工具、strict 模式、live restart、打磨度量 | design（未开工） |
 | [status.md](status.md) | 能力矩阵、已知缺口、验证结果、工作台视角 | current |
 
@@ -76,7 +76,7 @@
 | [chat.md](chat.md) | 聊天模型、窗格、后端、目标/计划/待办入口、按键 | current |
 | [dired.md](dired.md) | dired 目录编辑器：数据模型、键位、文件操作与阶段 | current |
 | [eikon-mode.md](eikon-mode.md) | `.eikon` 全量文档模式、v1 页头/白名单/占位、嵌入文档；旧 `.eik` 已退役 | current |
-| [image.md](image.md) | 图片对象、位图/SVG 后端、缓存/尺寸/插入与 PDF 边界 | design（P0–P5 已落地，PDF 边界仍设计） |
+| [image.md](image.md) | 图片对象、位图/SVG 后端、缓存/尺寸/插入与 PDF 边界 | design（P0–P5 已落地；IMG1 已归档） |
 | [hyperlink-system.md](hyperlink-system.md) | 超链接对象/文本链接、open-link follow、每窗历史、与 cross-reference 的分工 | current（HX1：core 组件，旧 eikonal.link 已删） |
 | [soft-wrap.md](soft-wrap.md) | 软换行：断行机会、贪心规则、与行粒度的边界 | design（前两个切片已落地） |
 | [autosave.md](autosave.md) | 自动保存与崩溃恢复：范围、快照格式、恢复命令、边界 | current |
@@ -88,8 +88,7 @@
 
 ### 当前任务
 
-当前 in-progress：**IMG1 图片/绘图**，任务文件在
-[tasks/IMG1-image-drawing.md](tasks/IMG1-image-drawing.md)（2026-11-30 从路线图移入）。
+`tasks/` 队列当前为空（2026-11-30，IMG1 已完成并归档）。
 
 ### 最近任务（均已归档）
 
@@ -98,7 +97,7 @@
 
 | 归档日 | 窗口 | 一句话 |
 | :--- | :--- | :--- |
-| 2026-11-30 | LR2–LR18、BF1、CR1、GF1、GT1、RD1 | 核心/后端/API/布局/存储/绘制/lisp-mode 收口；代码审计四 bug、光标局部重画、数学字形回退；GT1 拆门禁，验证下沉到 `make test` |
+| 2026-11-30 | LR2–LR18、BF1、CR1、GF1、GT1、RD1、IMG1 | 核心/后端/API/布局/存储/绘制/lisp-mode 收口；代码审计四 bug、光标局部重画、数学字形回退；GT1 拆门禁，验证下沉到 `make test` |
 | 2026-11-28 | AQ1、EX2、EX3、EX4 | 审批选择框；pane SVG 导出/对齐；LaTeX 导出可编译 |
 | 2026-11-27 | XR1（含审查修复）、HX1、CD1、EX1 | 引用/编号、hyperlink 并入 core、CLIM 设备能力、导出层 |
 | 2026-11-26 | CB1、BK1、EL1、LR1、MC2 | citation 对象、eikon style、`.eikon` 大文档、Lisp 还债队列、数学格 |
@@ -110,8 +109,8 @@
 | 2026-11-14 | EP1、RP1、LM1、GS1、ST1、LV1 | eval 协议/闭环、Lisp 模式、门禁与启动速度、live 会话 |
 | 更早 | UD1、WB1、DS1、CL1、W1–W4、LP1 等 | 打包在 batch2/docs 包内 |
 
-- 当前 in-progress：[IMG1 图片/绘图](tasks/IMG1-image-drawing.md)（统一
-  `image-object`/provider、SVG/PDF include、DSL 代码绘图、LaTeX figure 导出）。
+- 当前没有 in-progress 任务；[IMG1 图片/绘图](archive/2026-11-IMG1-image-drawing.md)
+  已完成并归档（provider facade、SVG/PDF/DSL、LaTeX assets）。
   [RD1 渲染/重画](archive/2026-11-RD1-rendering-repaint.md) 已完成并归档
   （scene 唯一绘制路径、整帧 p95 12ms）。
 - 2026-11-30 的 GT1 结果（拆门禁、4 条检查、`make test` 数字）见

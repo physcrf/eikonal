@@ -1,13 +1,13 @@
 # IMG1 · 图片/绘图任务窗口
 
-> 状态：in-progress（2026-11-30 立项；同日由路线图移入任务窗口）。
+> 状态：completed（2026-11-30；从路线图移入任务窗口并完成 IMG-R0–R6，归档）。
 > 来源：用户要求 `image` 能 include 不同格式（目前只考虑 SVG / PDF），
 > 这些格式的接口应类似，同时还能在 `.eikon` 里用内置 DSL 代码绘图；
 > PDF 要像 LaTeX `figure` 一样直接 `\includegraphics`，不能先转成 PNG。
-> 用户 2026-11-30 要求把路线图 IMG1 移入 `tasks/` 并完成。
+> 用户 2026-11-30 要求把路线图 IMG1 移入 `tasks/` 并完成；同日完成并归档。
 > 定位：**图片对象/导出执行窗口**；能力事实与门禁仍以
-> [../status.md](../status.md) 为准，任务窗口规则见 [README.md](README.md)。
-> 渲染/重画见 [../archive/2026-11-RD1-rendering-repaint.md](../archive/2026-11-RD1-rendering-repaint.md)。
+> [../status.md](../status.md) 为准，任务窗口规则见 [../tasks/README.md](../tasks/README.md)。
+> 渲染/重画见 [2026-11-RD1-rendering-repaint.md](2026-11-RD1-rendering-repaint.md)。
 >
 > 拥有文件（只改这些）：`eikonal.image/{packages.lisp,svg.lisp,dsl.lisp,image.lisp,
 > eikonal.image.asd,README.md,tests/check-*.lisp}`、`eikonal.pdf/{packages.lisp,
@@ -290,21 +290,57 @@ DSL 是数据，不是 eval：
 - [figure.lisp](../../../eikonal.eikon/figure.lisp)、
   [export-latex.lisp](../../../eikonal.eikon/export-latex.lisp)
 - 页面操作符：[page-whitelist.lisp](../../code/page/page-whitelist.lisp)
-- 相关路线：[archive/2026-11-RD1-rendering-repaint.md](../archive/2026-11-RD1-rendering-repaint.md)
+- 相关路线：[2026-11-RD1-rendering-repaint.md](2026-11-RD1-rendering-repaint.md)
 
 ## 13. 执行记录
 
 | 阶段 | 状态 | 结果 |
 | :--- | :--- | :--- |
 | 移入任务窗口 | ✅ 2026-11-30 | 路线图 → `tasks/IMG1-image-drawing.md`；README/status/tasks 入口改指任务文件 |
-| IMG-R0 基线 | ⏳ | 盘点 image/pdf/figure/export 现状；补基线回归 |
-| IMG-R1 provider seam | ⏳ | `image-object` 保持 API，内部委托 provider |
-| IMG-R2 SVG provider | ⏳ | SVG 路径 + 字符串 |
-| IMG-R3 PDF provider | ⏳ | 屏幕 adapter + export spec |
-| IMG-R4 DSL provider | ⏳ | 解析/校验/编译 SVG |
-| IMG-R5 figure/LaTeX | ⏳ | 通用化 + assets 复制/生成 |
-| IMG-R6 编辑与收口 | ⏳ | 编辑入口、缓存/异步、旧类兼容 |
+| IMG-R0 基线 | ✅ 2026-11-30 | 修好 GT1 后 4 个测试对已删 `dev/audits/audit-support.lisp` 的引用；image 5 个测试文件、pdf 3 个、eikon 10 个测试文件可独立跑 |
+| IMG-R1 provider seam | ✅ 2026-11-30 | `provider.lisp` 注册表 + `image-object` facade；格式推断、`export-spec`/`dependencies`、自定义 provider 测试 |
+| IMG-R2 SVG provider | ✅ 2026-11-30 | 路径和源码字符串共用解析/栅格化/缓存；`svg-intrinsic-size-from-string`、`svg-pattern-from-string` |
+| IMG-R3 PDF provider | ✅ 2026-11-30 | `eikonal.pdf/image-provider.lisp` 登记 `:PDF`；页面尺寸、屏幕 pattern、导出 spec；修 `pdf-open-document` 缺 backend 的旧 bug |
+| IMG-R4 DSL provider | ✅ 2026-11-30 | `dsl.lisp` 白名单解析/校验/编译 SVG；非法输入不 eval；`make-drawing` 页面操作符 |
+| IMG-R5 figure/LaTeX | ✅ 2026-11-30 | `figure` 接受 image-object；导出前生成 `assets/`；PDF `page=N`；SVG/DSL 矢量 PDF；端到端 XeLaTeX 编译 |
+| IMG-R6 编辑与收口 | ✅ 2026-11-30 | `insert-drawing`/`edit-drawing-at-point`/`reload-drawing-at-point`/`edit-image-page-at-point`；源码替换重算；旧 `pdf-image` 保留 |
 
-### 结果
+### 结果（2026-11-30）
 
-待完成时填写：改了哪些文件、跑过哪些命令、数字与遗留。
+改了哪些文件：
+
+- `eikonal.image`：`packages.lisp`、`eikonal.image.asd`、新增 `provider.lisp` 与
+  `dsl.lisp`、`svg.lisp`、`image.lisp`、`eikonal-package.sexp`、`README.md`；
+  测试新增 `tests/check-image-provider.lisp` 与 `tests/test-support.lisp`，
+  `check-image-async/cache` 改用本地 support，命令清单 10 → 14 条。
+- `eikonal.pdf`：`eikonal.pdf.asd` 依赖 `eikonal.image`；新增
+  `image-provider.lisp`；`pdf-image.lisp` 修 `pdf-open-document` 缺 backend；
+  新增 `tests/check-pdf-image-provider.lisp` 与 `tests/test-support.lisp`，
+  `check-pdf-write` 改用本地 support。
+- `eikonal.eikon`：`figure.lisp` 接受 image-object 并序列化 PDF 页号；
+  `export-latex.lisp` 增加 assets 预生成、`includegraphics` 选项与
+  `assets/` 相对路径；新增 `tests/check-eikon-image-formats.lisp`；
+  9 个测试文件的 `audit-support` 引用改为本地 `test-support.lisp`。
+- 本文与 `../README.md`、`../status.md`、`tasks/README.md`。
+
+跑过哪些命令与数字：
+
+- `eikonal.image`: `make test` 全绿；`check-image` 44、`check-image-apng` 51、
+  `check-image-async` 7、`check-image-cache` 16、`check-image-render` 6、
+  `check-image-provider` 38。
+- `eikonal.pdf`: `check-pdf` 56/56、`check-pdf-write` 3/3、
+  `check-pdf-image-provider` 8/8（屏幕 pattern 取决于可选位图后端）。
+- `eikonal.eikon`: `check-eikon-figure` 20/20、
+  `check-eikon-image-formats` 9/9（含 XeLaTeX 端到端编译）、
+  `check-eikon-book` 65/65。
+- `eikonal`: `make test` 377/377；`make docs` 绿。
+
+遗留（都不是本任务判据）：
+
+- 真实窗口里点选/编辑 DSL 预览没有人工验收；命令走的是已有插入/刷新链路。
+- `pdf-image` 旧类仍独立存在，`make-pdf-image` 尚未改成
+  `make-image :format :pdf` 的包装（保留旧 `.eikon` 行为）。
+- 位图 provider 仍走 `image.lisp` 的原有解码路径（R1 只抽了非栅格格式的 seam）。
+- `eikonal.eikon` 的 `check-eikon-include` 有一个与 IMG1 无关的旧
+  `document-insert` 路径断言失败（测试用 `#(index 0)` 插到 include 块内）；
+  本轮未改。

@@ -1,9 +1,14 @@
 # 图片支持（eikonal.image）设计与规划
 
-> 状态：design；最后核对：2026-11-04（P0–P5 后的可用性、缓存、审计名按代码核对；
-> §1.3/§1.4 保留为开工前快照并已标注）。
+> 状态：design（P0–P5 的历史规划稿）；最后核对：2026-11-30。
 > 本文是 `eikonal.image` 的规划稿：目标、边界、现状缺口、分阶段落地与验收。
-> 当前能力与已知缺口以 [status.md](status.md) 为准；本文描述“要变成什么样”。
+> 当前能力与已知缺口以 [status.md](status.md) 为准。
+>
+> **IMG1（2026-11-30）**：图片/绘图路线已从本规划延伸并完成（provider facade、
+> SVG 路径/源码、PDF 页、DSL 代码绘图、LaTeX assets）；落地细节以
+> [../eikonal.image/README.md](../../eikonal.image/README.md) 与
+> [archive/2026-11-IMG1-image-drawing.md](archive/2026-11-IMG1-image-drawing.md) 为准。
+> 本文 §5 的 PDF 边界仍是设计背景，实际 PDF 屏幕 provider 在 `eikonal.pdf`。
 
 ## 0. 一句话
 
