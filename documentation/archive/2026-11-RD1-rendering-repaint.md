@@ -279,6 +279,34 @@ blit/增量布局没有意义。
   `check-rd1-formula.lisp` 5/5；`make test` 377/377；`make smoke` 5/5；
   `EIKONAL_RUN=0 ./run.sh` BUILD-OK、0 own compile warnings。
 
-### 结果
+### 结果（2026-11-30 收口）
 
-完成时在这里写：改了哪些文件、跑过哪些命令、数字与遗留。
+改了哪些文件：
+
+- `code/gui/clim-esa/document-surface-paint.lisp`：scene 构建/缓存/重放、
+  `DOCUMENT-SURFACE-REDRAW-SCENE`、`HANDLE-REPAINT`、presentation 段收集、计时；
+- `document-surface-motion.lisp`：`DOCUMENT-SURFACE-REQUEST-REFRESH`；
+- `document-editor-commands.lisp`：插入/退格/删除/换行/undo/redo 改走 request；
+- `document-surface-object-input.lisp`：公式插入/退格/删除改走 request；
+- `document-surface-repaint.lisp`：欠帧时局部重画升级为整帧；
+- `document-surface.lisp`：`REFRESH-PENDING-P`、scene 槽、计数器；
+- `base/presentation.lisp`：handle/段收集与 CLIM output record 拆开；
+- `dev/probes/check-rd1-{refresh,scene,formula}.lisp` 与 `dev/probes/README.md`。
+
+跑过哪些命令与数字：
+
+- `dev/probes/check-rd1-refresh.lisp`：5/5；
+- `dev/probes/check-rd1-scene.lisp`：10/10；整帧 p50 9–11ms / p95 12ms；滚 240px
+  后画面变化、滚回 0 像素差；expose 0 像素差；
+- `dev/probes/check-rd1-formula.lisp`：5/5；公式连打/连删 refresh p50 8ms /
+  p95 14ms，layout p95 1ms；
+- `make test` 377/377；`make smoke` 5/5；`EIKONAL_RUN=0 ./run.sh` BUILD-OK、
+  0 own compile warnings；
+- `check-doc-links.py` / `check-retired-terms.py` 绿。
+
+遗留（都不是本轮判据）：
+
+- `MEDIUM-COPY-AREA` 滚动 blit 未接：整帧 p95 已 12ms，只有更长页面才值得；
+- `from-node` 局部重排未做：段落缓存已覆盖单段编辑；
+- 长会话流式输出的 p95 未单独测量（需要 harness 会话）；
+- 真实窗口的连打/滚动仍建议人工过一遍（探针是离屏 raster，不算人工验收）。
