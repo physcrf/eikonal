@@ -4,7 +4,7 @@
 > 上位：[architecture.md §1.3](../architecture.md)、[document-model.md](../document-model.md)、
 > [document-contract.md](../document-contract.md)、[2026-11-roadmap.md](2026-11-roadmap.md)。
 > 相关：[formula-nodes.md](../formula-nodes.md)（K1 的目标就是位置进子式）、
-> [Q1-C2](2026-11-Q1-engineering-health.md)（写路径收口）、[status.md](../status.md) §3。
+> [Q1-C2](2026-11-archive-batch3.tar.gz)（写路径收口）、[status.md](../status.md) §3。
 > 触发：可编辑代码块/表格。`document-contract.md` §6 把「块内 node-index 与顶层
 > position 的映射」列为「等出现可编辑块再设计」——本任务就是那个设计，并且把
 > `.md` / `.eikon` 的模型统一一起做掉。

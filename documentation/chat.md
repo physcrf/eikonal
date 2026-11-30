@@ -235,7 +235,7 @@
 / `lisp-load-file` 自 2026-11-24/26 起直接放行，不弹面板。eikonal 把剩下的请求折成同一份问答（「允许执行 X 吗？」
 加「允许一次 / 拒绝」两个选项）。**`lisp-compile` 仍多一个「本会话内允许」**：选了它，
 本会话的同类工具不再逐次问（授权绑在 agent 上，关会话、撤销或重启后失效，见
-[LV1](archive/2026-11-LV1-live-session.md)）；授权期间顶栏多一个 `live` 标签，
+[LV1](archive/2026-11-archive-batch3.tar.gz)）；授权期间顶栏多一个 `live` 标签，
 `M-x live-write-revoke` 一键撤销。`revert-buffer` 仍只有两个选项。等待、超时与中止
 的行为跟模型提问完全一致。界面取消
 按 `:cancelled` 交回，没人可问时交回 `:unavailable`（fail closed）——模型分得清「人拒绝了」

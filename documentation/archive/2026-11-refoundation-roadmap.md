@@ -508,7 +508,7 @@ name/args/safety/approval 一致；错误码同源。
 - **任务**：[UD1](2026-11-UD1-unified-document.md)、[WB1](2026-11-WB1-word-boundary.md) 均已
   收口；本文不替代它们，只定顺序与判据。
 - **状态**：[status.md](../status.md) 仍是唯一事实源；本文不复制能力表。
-- **验证基线**：[Q1](2026-11-Q1-engineering-health.md) 已完成；Cut 3 是它的下一增量。
+- **验证基线**：[Q1](2026-11-archive-batch3.tar.gz) 已完成；Cut 3 是它的下一增量。
 - **harness 边界**：[platform-contract.md](../../../eikonal.harness/docs/platform-contract.md) 是词汇表；
   [RESTARTS-AND-TYPED-BOUNDARIES.md](../../../eikonal.harness/RESTARTS-AND-TYPED-BOUNDARIES.md) 是条件/类型化的先例；
   [upstream-drift-checklist.md](../../../eikonal.harness/docs/upstream-drift-checklist.md) 冻结为历史。

@@ -1,6 +1,6 @@
 # eikonal 文档索引
 
-> 2026-11-30（LR2–LR18 / BF1 / CR1 / GF1 收口与归档；RD1 retained scene 路线；状态/索引/任务表对齐）。**先看定位，再看状态，最后按角色选文档。**
+> 2026-11-30（LR2–LR18 / BF1 / CR1 / GF1 收口与归档；旧归档 batch3 打包、0.3–0.4.1 发布说明移入 archive；RD1 retained scene 路线）。**先看定位，再看状态，最后按角色选文档。**
 > 定位：eikonal 是**个人工作室**：作者 = 唯一用户 = 唯一维护者，不是对外平台
 > （[architecture.md §1.0](architecture.md) / §1.4）。历史阶段参考
 > [2026-11-platform-roadmap.md](archive/2026-11-platform-roadmap.md)（2026-11-07 降级为个人排序）。
@@ -159,8 +159,7 @@ import 允许省略 `eikonal.math:` 前缀。§7 出口判据全部满足；MC1c
 [archive/2026-11-MC1-math-constructors.md](archive/2026-11-MC1-math-constructors.md)。
 
 LR1 队列已清空：ER1 / TD1 / DI1 / PB1 / GB1 与 G6 已归档（2026-11-24/25），
-PB1 见 [archive/2026-11-PB1-package-boundary.md](archive/2026-11-PB1-package-boundary.md)，
-GB1 见 [archive/2026-11-GB1-gui-split.md](archive/2026-11-GB1-gui-split.md)，
+PB1、GB1 与 ER1/TD1/DI1 见 [batch3 归档包](archive/2026-11-archive-batch3.tar.gz)，
 G6 见 [archive/2026-11-G6-format-profile.md](archive/2026-11-G6-format-profile.md)。
 
 **EF1（已归档，2026-11-24）**：`.eikon` v1 —— 真 reader、页头 `requires`、操作符

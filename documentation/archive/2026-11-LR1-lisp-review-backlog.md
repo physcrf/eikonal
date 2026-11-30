@@ -19,7 +19,7 @@
 
 ## ER1 · 错误恢复（P1）· 已归档
 
-> 2026-11-24 完成并归档：[2026-11-ER1-error-recovery.md](../archive/2026-11-ER1-error-recovery.md)。
+> 2026-11-24 完成并归档：[2026-11-ER1-error-recovery.md](../archive/2026-11-archive-batch3.tar.gz)。
 > 下面保留当时的目标与判据，结果与数字以归档文 §4 为准。
 
 **目标**：错误在边界可恢复，而不是在深处被吞掉。
@@ -47,7 +47,7 @@ restart 样板）。
 
 ## PB1 · 包边界（P2）· 已归档
 
-> 2026-11-24 完成并归档：[2026-11-PB1-package-boundary.md](../archive/2026-11-PB1-package-boundary.md)。
+> 2026-11-24 完成并归档：[2026-11-PB1-package-boundary.md](../archive/2026-11-archive-batch3.tar.gz)。
 > 下面保留当时的目标与判据，结果/指标以归档文 §4 为准。
 
 **目标**：包回到“接口”，而不是命名空间前缀。
@@ -71,7 +71,7 @@ restart 样板）。
 ## GB1 · GUI 拆分（P3）· 已归档
 
 > 2026-11-25 完成并归档：
-> [2026-11-GB1-gui-split.md](../archive/2026-11-GB1-gui-split.md)。下面保留当时的
+> [2026-11-GB1-gui-split.md](../archive/2026-11-archive-batch3.tar.gz)。下面保留当时的
 > 目标与判据，结果以归档文 §4 为准。
 
 **目标**：GUI 能分块改、分块编译，坐标只有一套入口。
@@ -95,7 +95,7 @@ index+offset / path / internal / line+column 四套坐标靠人肉换算。
 
 ## DI1 · document 不变量（P4）· 已归档
 
-> 2026-11-24 完成并归档：[2026-11-DI1-document-invariants.md](../archive/2026-11-DI1-document-invariants.md)。
+> 2026-11-24 完成并归档：[2026-11-DI1-document-invariants.md](../archive/2026-11-archive-batch3.tar.gz)。
 > 下面保留当时的目标与判据，结果以归档文 §3 为准。
 
 **目标**：静默的 document 错误在发生时就暴露；这不是门禁。
@@ -115,7 +115,7 @@ revision 单调”；没有新增门禁或 CI。
 
 ## TD1 · 小账（P5）· 已归档
 
-> 2026-11-24 完成并归档：[2026-11-TD1-small-debts.md](../archive/2026-11-TD1-small-debts.md)。
+> 2026-11-24 完成并归档：[2026-11-TD1-small-debts.md](../archive/2026-11-archive-batch3.tar.gz)。
 > 下面保留当时的目标与判据，结论以归档文 §2 为准。
 
 **目标**：把看得见的低价值债务收掉，随其他任务顺手做。

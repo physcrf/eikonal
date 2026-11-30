@@ -4,7 +4,7 @@
 > 最后核对：2026-11-30（`*document-surface-line-break*` 是开关，`layout-line-break` 只是缓存指纹）。
 > 上位：[document-contract.md §6](document-contract.md)（「一行 = 一个节点」是**永久
 > 边界**）、[status.md §3.1](status.md)。
-> 任务：[Q1](archive/2026-11-Q1-engineering-health.md) Q1-C1。
+> 任务：[Q1](archive/2026-11-archive-batch3.tar.gz) Q1-C1。
 
 ## 0. 一句话
 

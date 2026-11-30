@@ -41,7 +41,7 @@ document 事务。`./dev/check-all.sh --full` exit 0（`check-extended-command-f
 （112 个审计）**CHECK-ALL-OK**。
 2026-11-05（Q1 收口）：变异种子加到 **30/30 全红**，`--full` \*\*113 个审计
 CHECK-ALL-OK\*\*；新增恢复演练、容器脚本与 `tools/check-doc-links.py`，细节见
-[Q1](../archive/2026-11-Q1-engineering-health.md)。
+[Q1](../archive/2026-11-archive-batch3.tar.gz)。
 2026-11-05（Q1 之后）：位置语义收口（`LINE-BREAK` 行尾、行/列换算走 adapter、末尾
 `DOCUMENT-END-POSITION`）与自动保存（[autosave.md](../autosave.md)）；
 `check-document-surface` 106 项、`check-main-surface` 93 项、`check-chat-input` 45 项；

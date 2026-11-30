@@ -44,7 +44,7 @@ eikonal FILE                      # 打开后只显示编辑面板（像 emacs F
 AUTO core（core 新鲜才用），**开窗一律源码**——core 与 SDL/CLIM frame 的 foreign
 指针不兼容，恢复后开窗会 MEMORY-FAULT；改了 `code/` 或
 `../eikonal.clim` 后要重新 `make-core`，否则会自动走源码。启动矩阵见
-`./dev/startup-matrix.sh`，细节见 [ST1](documentation/archive/2026-11-ST1-startup-fast.md)。
+`./dev/startup-matrix.sh`，细节见 [ST1](documentation/archive/2026-11-archive-batch3.tar.gz)。
 
 配置放 `~/.eikonal.d/config.lisp`（像 `.emacs`），开窗时读：
 

@@ -4,7 +4,7 @@
 > 原 §5 的四个现象回放判据已被 `c2a8e2cf` / `cc233a1d` 修掉，无法原样回放；验收改为
 > `check-eval-frame` 22、`check-eval-agent` 25 与 `dev/repl.sh` 端到端（见文末结果）。
 > 最后核对：2026-11-21。
-> 上位：RP1（已归档，[2026-11-RP1-repl-image.md](../archive/2026-11-RP1-repl-image.md)）；
+> 上位：RP1（已归档，[2026-11-RP1-repl-image.md](../archive/2026-11-archive-batch3.tar.gz)）；
 > [architecture.md](../architecture.md) §1.0（个人工作室）、§1.4（验收靠试用）。
 > 相关：[status.md](../status.md) §3、[tasks/README.md](../tasks/README.md)、
 > [dev/README.md](../../dev/README.md)。

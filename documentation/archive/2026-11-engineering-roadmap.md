@@ -2,7 +2,7 @@
 
 > 状态：**已清空（2026-11-26）**：Q2-A/B/C 全部收口，没有未完成路线图项；
 > 以下保留完成记录、判据与止损记录。
-> Q1（[2026-11-Q1-engineering-health.md](2026-11-Q1-engineering-health.md)）在
+> Q1（[2026-11-Q1-engineering-health.md](2026-11-archive-batch3.tar.gz)）在
 > 2026-11-05 收口：变异 30/30、`--full` 全绿、恢复演练与容器脚本落地。Q2 接的是
 > Q1 没覆盖的那一半：**验证本身可不可信、失败可不可见、面积能不能减**。
 > 
@@ -110,4 +110,4 @@ Q1 的变异测试、恢复演练、容器脚本、`--full` 分组继续保留�
 - 编辑面骨架：[2026-11-roadmap.md](2026-11-roadmap.md)
 - 编辑面 Q3（Genera 线）：[2026-11-editing-roadmap.md](2026-11-editing-roadmap.md)
 - 工作台阶段：[2026-11-platform-roadmap.md](2026-11-platform-roadmap.md)（已降级）
-- Q1 归档：[2026-11-Q1-engineering-health.md](2026-11-Q1-engineering-health.md)
+- Q1 归档：[2026-11-Q1-engineering-health.md](2026-11-archive-batch3.tar.gz)

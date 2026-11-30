@@ -69,7 +69,7 @@ link）都升到 0.8.0，运行时 API 15（分层表 v17，364 个导出）。�
   与 eikon 的 codec 现在同一个实现。
 - 启动：warm 源码 **7.5s**（selected 档；默认 all 额外加载本目录全部运行时包，启动更久）、
   `--core` **3.5s**；`--core` 过预检（core 恢复 + `image-status`
-  - clim mtime），过期/损坏回退源码（见 [ST1](archive/2026-11-ST1-startup-fast.md)）。
+  - clim mtime），过期/损坏回退源码（见 [ST1](archive/2026-11-archive-batch3.tar.gz)）。
 - 包测试与边界：2026-11-14 时 `check-package-repos.sh` 全过；2026-11-23 起跨仓
   `check-package-api-boundary` 退役，`make packages` 不再检查 `::`（测试里仍有 7 处
   `eikonal.*.base::` 作为已知债）。

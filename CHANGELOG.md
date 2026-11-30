@@ -414,7 +414,7 @@
   文件按族拆开；全仓 `code/**.lisp` 只剩两个不能拆的 defpackage 导出表 >500 行
   （allowlist 已知例外，其它文件只减不增）。`check-file-size.py` OK，full 门禁、
   eikon 39/85/24、focus 15/15、`make docs` 全绿。见
-  [archive/2026-11-GB1-gui-split.md](documentation/archive/2026-11-GB1-gui-split.md)。
+  [archive/2026-11-archive-batch3.tar.gz](documentation/archive/2026-11-archive-batch3.tar.gz)。
 
 - **PB1：包边界收口**（2026-11-24）：`eikonal.api` 从 380 收到 **80** 个
   协议/入口（67/5/8），依赖只剩 base/document/theme/package，不再依赖
@@ -426,7 +426,7 @@
   mode / page / file-io 六个域系统（base 只留 14 个 session/glue 文件并
   re-export），`eikonal.page` 与 `eikonal.file-io` 在 base 之前加载。full 门禁、
   API 34/34、九个包测试与 `make docs` 全绿。见
-  [archive/2026-11-PB1-package-boundary.md](documentation/archive/2026-11-PB1-package-boundary.md)。
+  [archive/2026-11-archive-batch3.tar.gz](documentation/archive/2026-11-archive-batch3.tar.gz)。
 
 - **DI1：document 不变量与 10k fuzz**（2026-11-24，LR1 P4）：
   `check-document-invariants` 检查节点/position/注解/revision；base 层
@@ -434,7 +434,7 @@
   `*eikonal-strict*` 打开时 `session-edit :after` 自动跑两者。`run-document-fuzz`
   做随机 insert/delete/replace/undo/redo/annotation，10k 步 0 违反。不是门禁，也不
   新增 CI。见
-  [archive/2026-11-DI1-document-invariants.md](documentation/archive/2026-11-DI1-document-invariants.md)。
+  [archive/2026-11-archive-batch3.tar.gz](documentation/archive/2026-11-archive-batch3.tar.gz)。
 
 - **TD1：小账收口**（2026-11-24，LR1 P5）：`make style` 重新变绿（清掉
   `chat-commands.lisp` / `gui.lisp` / `rich-text.lisp` 的注释语言混用，381 个文件
@@ -442,7 +442,7 @@
   编译期内联）；只支持 SBCL、`#-sbcl` 不承诺的政策写进 `COMPATIBILITY.md`；Lisp
   模式明确接受行级 font-lock，不做 reader/CST；`gui-commands.lisp` 的「这里大概是
   错的」改成明确的已知限制（只移动当前窗口视口）。见
-  [archive/2026-11-TD1-small-debts.md](documentation/archive/2026-11-TD1-small-debts.md)。
+  [archive/2026-11-archive-batch3.tar.gz](documentation/archive/2026-11-archive-batch3.tar.gz)。
 
 - **ER1：错误恢复边界收口**（2026-11-24，LR1 P1）：`with-noted-errors` 不再手写
   `"函数:行"`，缺省用 `definition-source`（324 处调用改掉）；GUI 的 280 处
@@ -453,7 +453,7 @@
   `check-command-recovery` 17 项：真实 `file-save-conflict` 的 `command-outcome`
   带 `:recoveries`，按 agent 线格式读取并带 `:recovery` 重调成功。full 门禁与
   `make docs` 绿。见
-  [archive/2026-11-ER1-error-recovery.md](documentation/archive/2026-11-ER1-error-recovery.md)。
+  [archive/2026-11-archive-batch3.tar.gz](documentation/archive/2026-11-archive-batch3.tar.gz)。
 
 - **数学输入语义收口 + 事务/刷新修复**（2026-11-24，用户：「提交推送所有改动，并对齐
   文档防止漂移和腐化」）：`\` 和 `/` 改为普通字面字符（`a/b` 不再是分数，分数入口
@@ -1882,7 +1882,7 @@
 
 ## 2026-11-10 — 0.4.1：CL1 移除 Cluffer
 
-0.4.1 发布说明见 [documentation/releases/0.4.1.md](documentation/releases/0.4.1.md)。
+0.4.1 发布说明见 [documentation/archive/releases/0.4.1.md](documentation/archive/releases/0.4.1.md)。
 
 - `eikonal.clim`：Edward input editor 从 Cluffer 换成树内
   `eikonal.clim.line-buffer`（`toolkits/clim/system/line-buffer.lisp`）；缓冲区是行的
@@ -1904,7 +1904,7 @@
 
 ## 2026-11-10 — 0.4.0：DS1 P4 收口、死代码清理与子仓同步
 
-0.4.0 发布说明见 [documentation/releases/0.4.0.md](documentation/releases/0.4.0.md)。
+0.4.0 发布说明见 [documentation/archive/releases/0.4.0.md](documentation/archive/releases/0.4.0.md)。
 
 - 代码：删除 P4 遗留的 buffer 编辑路径（`%apply-buffer-editor-op`、
   `%check-buffer-op-against-objects`、`%plain-buffer-resolve-replace-text` 等 6 个函数）、
