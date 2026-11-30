@@ -1,6 +1,16 @@
 ;;; register-editor-tools 的工具定义（GB1：按族拆开，见 harness-tool-registration.lisp）。
 (cl:in-package #:eikonal.chat.harness)
 
+(defun %runtime-row-text (row &optional (limit 8000))
+  "Print a platform row as one bounded sexp; tool text, not prose."
+  (let ((*print-length* 100)
+        (*print-level* 12)
+        (*print-circle* t))
+    (let ((text (format nil "~s" row)))
+      (if (> (length text) limit)
+          (concatenate 'string (subseq text 0 limit) "…")
+          text))))
+
 (defun %editor-tool-group-2 ()
   "Editor tool definitions, group 2."
   (list
@@ -119,4 +129,101 @@ capability check and downscaling).")
                   (%runtime-class-text
                    (%platform-query :lisp-class
                                     (list :name (%editor-arg args "name"))
-                                    exec)))))))
+                                    exec)))))
+(%editor-tool
+          "lisp-methods"
+          "List a generic function's methods (qualifiers, specializers, source). With class, mark the methods applicable to that one argument."
+          (list "name"
+                (list "type" "string" "required" t
+                      "description" "Generic function name.")
+                "class"
+                (list "type" "string"
+                      "description" "Optional class name; marks applicable methods.")
+                "limit"
+                (list "type" "integer"
+                      "description" "Maximum methods (default 50)."))
+          (lambda (args exec)
+            (multiple-value-bind (limit present) (%platform-arg-value args "limit")
+              (declare (ignore present))
+              (list "text"
+                    (%runtime-row-text
+                     (%platform-query :lisp-methods
+                                      (list :name (%editor-arg args "name")
+                                            :class (%editor-arg args "class")
+                                            :limit limit)
+                                      exec))))))
+(%editor-tool
+          "lisp-who-references"
+          "Who references a host symbol (SBCL xref), with sources when available."
+          (list "name"
+                (list "type" "string" "required" t
+                      "description" "Symbol name."))
+          (lambda (args exec)
+            (list "text"
+                  (%runtime-row-text
+                   (%platform-query :lisp-who-references
+                                    (list :name (%editor-arg args "name"))
+                                    exec)))))
+(%editor-tool
+          "lisp-who-binds"
+          "Who binds a host variable (SBCL xref), with sources when available."
+          (list "name"
+                (list "type" "string" "required" t
+                      "description" "Symbol name."))
+          (lambda (args exec)
+            (list "text"
+                  (%runtime-row-text
+                   (%platform-query :lisp-who-binds
+                                    (list :name (%editor-arg args "name"))
+                                    exec)))))
+(%editor-tool
+          "lisp-who-sets"
+          "Who sets a host variable (SBCL xref), with sources when available."
+          (list "name"
+                (list "type" "string" "required" t
+                      "description" "Symbol name."))
+          (lambda (args exec)
+            (list "text"
+                  (%runtime-row-text
+                   (%platform-query :lisp-who-sets
+                                    (list :name (%editor-arg args "name"))
+                                    exec)))))
+(%editor-tool
+          "lisp-slots"
+          "Show a class's slots as rows: name, initargs, readers, writers, type, initform."
+          (list "name"
+                (list "type" "string" "required" t
+                      "description" "Class name."))
+          (lambda (args exec)
+            (list "text"
+                  (%runtime-row-text
+                   (%platform-query :lisp-slots
+                                    (list :name (%editor-arg args "name"))
+                                    exec)))))
+(%editor-tool
+          "lisp-state"
+          "Show the current document/buffer/transaction/view/surface state as a plist."
+          eikonal.harness.util.json:+empty-object+
+          (lambda (args exec)
+            (declare (ignore args))
+            (list "text"
+                  (%runtime-row-text
+                   (%platform-query :lisp-state '() exec)))))
+(%editor-tool
+          "lisp-debug-report"
+          "Show the merged failure report: condition, restarts, backtrace, command outcome, document state, recent input and evals."
+          eikonal.harness.util.json:+empty-object+
+          (lambda (args exec)
+            (declare (ignore args))
+            (let ((row (%platform-query :debug-report '() exec)))
+              (list "text"
+                    (with-output-to-string (out)
+                      (format out "~a" (getf row :text))
+                      (format out "report: ")
+                      (let ((*print-length* 50)
+                            (*print-level* 10)
+                            (*print-circle* t))
+                        (prin1 (loop for (key value) on row by #'cddr
+                                     unless (eq key :text)
+                                       append (list key value))
+                               out)))))))))

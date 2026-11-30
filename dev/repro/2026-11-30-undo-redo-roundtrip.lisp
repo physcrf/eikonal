@@ -1,0 +1,18 @@
+;;; 场景：插入 → 撤销 → 重做 的正文与撤销深度往返。
+(cl:in-package #:cl-user)
+(load (merge-pathnames "../bootstrap.lisp" *load-truename*))
+(load (merge-pathnames "scenario.lisp" *load-truename*))
+
+(eikonal.repro:with-editor-scenario (:name "undo-redo-roundtrip")
+  (eikonal.repro:insert "abc")
+  (eikonal.repro:assert-document-text "abc")
+  (eikonal.repro:assert-undo-depth 1)
+  (eikonal.repro:undo)
+  (eikonal.repro:assert-document-text "")
+  (eikonal.repro:assert-undo-depth 0)
+  (eikonal.repro:redo)
+  (eikonal.repro:assert-document-text "abc")
+  (eikonal.repro:insert "X")
+  (eikonal.repro:assert-document-text "abcX")
+  (eikonal.repro:delete)
+  (eikonal.repro:assert-document-text "abc"))

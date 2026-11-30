@@ -6,11 +6,11 @@
 #   make test-fast     只跑纯层，秒级；改 document/typesetting 时先跑它
 #   make style / docs  可选 linter：风格、文档链接与退役术语，只报告不阻断
 #
-# 手动工具（按需，不是回归测试）：dev/probes/。
+# 手动工具（按需，不是回归测试）：dev/probes/、dev/repro/（场景库）。
 
 SHELL := /bin/bash
 
-.PHONY: test test-fast smoke style docs warnings warnings-update collisions internals hooks clean archive release-check release-facts typesetting-test
+.PHONY: test test-fast smoke style docs warnings warnings-update collisions internals hooks clean archive release-check release-facts typesetting-test repro repro-all metrics metrics-compare polish profile cover snap-diff
 
 # 日常：4 条核心不变量（document model / transaction / paths / api-surface）
 # + eikonal.document/tests + eikonal.typesetting/tests。无锁、可重复。
@@ -26,6 +26,36 @@ test-fast:
 	end=$$(date +%s%N); \
 	echo "test-fast 墙钟：$$(( (end - start) / 1000000 )) ms"; \
 	exit $$code
+
+# LD1.2：按需场景库（不是门禁）。FILE=名字 只跑一个；不带 FILE 跑全部。
+repro:
+	FILE="$(FILE)" sbcl --non-interactive --disable-debugger --load dev/repro/run.lisp
+
+repro-all:
+	FILE= sbcl --non-interactive --disable-debugger --load dev/repro/run.lisp
+
+# LD1.0/1.6：指标、画像、覆盖率、截图 diff（都按需，不是门禁）。
+metrics:
+	EIKONAL_METRICS_COMMIT=$$(git rev-parse --short HEAD) \
+	EIKONAL_METRICS_HOST=$$(hostname) \
+	EIKONAL_METRICS_OUT=dev/metrics/latest.sexp \
+		sbcl --non-interactive --disable-debugger --load dev/metrics/measure.lisp
+
+metrics-compare:
+	sbcl --non-interactive --disable-debugger --load dev/metrics/compare.lisp
+
+polish:
+	sbcl --non-interactive --disable-debugger --load dev/metrics/polish.lisp
+
+profile:
+	FORM="$(FORM)" MODE="$(or $(MODE),cpu)" \
+		sbcl --non-interactive --disable-debugger --load dev/metrics/profile.lisp
+
+cover:
+	sbcl --non-interactive --disable-debugger --load dev/metrics/cover.lisp
+
+snap-diff:
+	python3 dev/metrics/snap-diff.py "$(BEFORE)" "$(AFTER)" $(SNAP_ARGS)
 
 # 可选：offscreen frame 的开/编辑/撤销/存盘冒烟（需要 CLIM，秒级）。
 smoke:

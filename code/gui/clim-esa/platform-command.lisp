@@ -160,7 +160,7 @@ not a package."
 
 (defparameter +platform-frame-local-ops+
   '(:commands :command :where-is :modes :buffer :selection :node-at-point :document
-    :inspect)
+    :inspect :debug-report)
   "这些查询读的是 **frame/buffer 状态**，必须在 frame 线程上跑。
 
 聊天桥在回合线程上调用；其余（`:page` / `:call-command` / 运行时写面）各有自己的
@@ -202,6 +202,8 @@ EVAL-AGENT 定义方法；放在泛型里，PLATFORM-QUERY 编译时不需要 EV
                                 :index (getf args :index)
                                 :limit (getf args :limit)
                                 :frame frame))
+    ;; LD1.1：失败现场合并视图（文本给人，plist 给 agent）。
+    (:debug-report (platform-debug-report frame))
     (:page (platform-render-page (getf args :pdf) (or (getf args :page) 1)
                                  :dpi (or (getf args :dpi) 96)
                                  :root (platform-page-root frame)))
@@ -224,7 +226,9 @@ EVAL-AGENT 定义方法；放在泛型里，PLATFORM-QUERY 编译时不需要 EV
     (otherwise
      (case op
        ((:runtime-available :lisp-describe :lisp-arglist :lisp-callers
-         :lisp-macroexpand :lisp-class :lisp-system)
+         :lisp-macroexpand :lisp-class :lisp-slots :lisp-methods
+         :lisp-who-references :lisp-who-binds :lisp-who-sets :lisp-state
+         :lisp-system)
         (platform-runtime-query op args))
        ((:eval :eval-batch :lisp-compile :lisp-eval :lisp-load-system :lisp-load-file)
         (platform-write-query op args))

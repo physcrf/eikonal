@@ -55,10 +55,12 @@ run.sh 自 2026-11-21 起默认传 runtime-dev（自开发回路，--no-dev 回 
 
 (defparameter +action-space-runtime-read-extra-tools+
   '("lisp-describe" "lisp-arglist" "lisp-callers" "lisp-macroexpand"
-    "lisp-class" "lisp-system" "lisp-generation" "image-status" "inspect"
-    "eval-log"
+    "lisp-class" "lisp-slots" "lisp-methods"
+    "lisp-who-references" "lisp-who-binds" "lisp-who-sets"
+    "lisp-state" "lisp-system" "lisp-generation" "image-status" "inspect"
+    "eval-log" "lisp-debug-report"
     "lisp-apropos" "lisp-find-definition" "lisp-disassemble")
-  "`:runtime-read` 在只读集之外多出来的 13 个只读工具（10 个 lisp-* +
+  "`:runtime-read` 在只读集之外多出来的 20 个只读工具（17 个 lisp-* +
 image-status + inspect + eval-log）。`lisp-compile-file` 可能执行编译期
 `eval-when`，按写工具放在 `:runtime-dev`。")
 

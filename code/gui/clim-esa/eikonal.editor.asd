@@ -398,6 +398,9 @@
                (:file "inspector-ui")
                ;; RP1 A5：共享 eval log（默认关，EIKONAL_EVAL_LOG=1 开）。
                (:file "eval-log")
+               ;; LD1.1：condition/restarts/backtrace/input-trace/document/evals
+               ;; 合并成一份有界报告；要接在 eval-log 与 eval-backtrace 之后。
+               (:file "debug-report")
                ;; DL1 后续：AI 开发面——编译诊断、内省、会话（socket 之前加载）。
                (:file "eval-agent")
                ;; RP1 A5 第一片：本地 eval socket（代码默认关，EIKONAL_REPL_SOCKET=1 开；

@@ -121,4 +121,9 @@ CONTEXT 可省略；缺省用调用点的 `DEFINITION-SOURCE`（文件/顶层形
 「函数:行」。显式字符串仍支持，给没有源码位置的生成代码用。"
   `(handler-case (progn ,@body)
      (error (condition)
-       (note-error-once (or ,context (base:definition-source)) condition))))
+       ;; LD1.4：strict 模式下不再静默吞错，给 :CONTINUE / :ABORT 两个选择；
+       ;; 默认路径保持原来的「第一次记一行」。
+       (if (and (boundp 'eikonal.document:*eikonal-strict*)
+                eikonal.document:*eikonal-strict*)
+           (cerror "继续（吞掉这个错误）" "~a" condition)
+           (note-error-once (or ,context (base:definition-source)) condition)))))

@@ -117,6 +117,19 @@
   (handler-case
       (progn
         (ql:quickload "eikonal.editor" :silent t :verbose t)
+        ;; LD1.4：严格模式只在显式要求时打开（run.sh --strict / EIKONAL_STRICT=1），
+        ;; 默认 NIL 保留每个按键的 O(1) 路径。包在 quickload 之前还没建立，所以
+        ;; 这里用 find-symbol 在运行时查，不能在读这个顶层形式时写 eikonal.document:。
+        (when (member (uiop:getenv "EIKONAL_STRICT")
+                      '("1" "true" "yes")
+                      :test #'string-equal)
+          (let ((package (find-package "EIKONAL.DOCUMENT")))
+            (when package
+              (setf (symbol-value (find-symbol "*EIKONAL-STRICT*" package)) t
+                    (symbol-value (find-symbol "*STRICT-DOCUMENT-TRANSACTIONS*"
+                                               package))
+                    t)))
+          (format t "=== STRICT：document 不变量 + 严格事务已打开 ===~%"))
         (format t "~&=== BUILD-OK ===~%"))
     (error (c)
       (format t "~&=== BUILD-FAILED: ~a ===~%" c)

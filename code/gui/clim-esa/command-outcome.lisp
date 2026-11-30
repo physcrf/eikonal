@@ -23,6 +23,8 @@
    (code :initarg :code :initform nil :accessor command-outcome-code)
    (message :initarg :message :initform nil :accessor command-outcome-message)
    (recoveries :initarg :recoveries :initform nil :accessor command-outcome-recoveries)
+   (backtrace :initarg :backtrace :initform nil :accessor command-outcome-backtrace)
+   (debug-report :initarg :debug-report :initform nil :accessor command-outcome-debug-report)
    (undo-group :initarg :undo-group :initform nil :accessor command-outcome-undo-group))
   (:documentation "一条命令的结果：成功值、条件、错误码与可恢复项。"))
 
@@ -70,17 +72,24 @@
   (and outcome (eq (command-outcome-status outcome) :cancelled)))
 
 (defun command-outcome-plist (outcome)
-  "OUTCOME 的线格式；字段与 refoundation §5.2 的工具结果同形。"
+  "OUTCOME 的线格式；字段与 refoundation §5.2 的工具结果同形。
+
+仅 strict 失败时多一个 `:DEBUG-REPORT`；普通路径的字段与大小不变。"
   (and outcome
-       (list :status (command-outcome-status outcome)
-             :command (let ((command (command-outcome-command outcome)))
-                        (and command (string-downcase (string command))))
-             :args (command-outcome-args outcome)
-             :value (command-outcome-value outcome)
-             :code (command-outcome-code outcome)
-             :message (command-outcome-message outcome)
-             :recoveries (command-outcome-recoveries outcome)
-             :undo-group (command-outcome-undo-group outcome))))
+       (let ((plist
+               (list :status (command-outcome-status outcome)
+                     :command (let ((command (command-outcome-command outcome)))
+                                (and command (string-downcase (string command))))
+                     :args (command-outcome-args outcome)
+                     :value (command-outcome-value outcome)
+                     :code (command-outcome-code outcome)
+                     :message (command-outcome-message outcome)
+                     :recoveries (command-outcome-recoveries outcome)
+                     :undo-group (command-outcome-undo-group outcome))))
+         (if (command-outcome-debug-report outcome)
+             (append plist (list :debug-report
+                                 (command-outcome-debug-report outcome)))
+             plist))))
 
 (defun command-condition-code (condition)
   "条件 → 稳定错误码（agent 与门禁只认码，不解析人类可读的 message）。"
@@ -109,6 +118,12 @@ CLIM 自己的 ABORT / CONTINUE 之类不是业务恢复项。"
 (defvar *command-restart-chooser* nil
   "失败点上由谁选 restart。NIL = 不选（结果保持 :failed）；:prompt = 迷你缓冲问一句；
 函数 = 接收 OUTCOME，回答 restart 名字（关键字）或 NIL。")
+
+(defvar *command-restart-prompt-p* nil
+  "T 时键盘/M-x 命令失败会在迷你缓冲问 restart（LD1.5 人侧 live restart）。
+
+默认 NIL：失败只显示一行消息，不打断输入；用 M-x lisp-command-restart-toggle
+打开。agent 的 execute-command :recovery 仍然自己选，不弹提示。")
 
 (defun prompt-command-restart (outcome)
   "迷你缓冲里列出 :recoveries，读一行名字；回车取消。"
@@ -165,6 +180,22 @@ CLIM 自己的 ABORT / CONTINUE 之类不是业务恢复项。"
         (command-outcome-code outcome) (command-condition-code condition)
         (command-outcome-message outcome) (princ-to-string condition)
         (command-outcome-recoveries outcome) (%command-recoveries condition))
+  ;; LD1.1：失败现场的结构化栈。只在失败时取（handler 里栈还活着），正常路径
+  ;; 不付这个成本；EVAL-BACKTRACE 加载后才有这个函数。
+  (when (fboundp '%eval-backtrace-frames)
+    (setf (command-outcome-backtrace outcome)
+          (with-noted-errors ()
+            (funcall '%eval-backtrace-frames :limit 20))))
+  ;; LD1.4：strict 失败时把现场合并进结果对象（默认关）。
+  (when (and (boundp 'eikonal.document:*eikonal-strict*)
+             eikonal.document:*eikonal-strict*
+             (fboundp 'debug-report))
+    (setf (command-outcome-debug-report outcome)
+          (with-noted-errors ()
+            (funcall 'debug-report
+                     :condition condition
+                     :frame (and (boundp 'eikonal.clim:*application-frame*)
+                                 (symbol-value 'eikonal.clim:*application-frame*))))))
   ;; Opt-in post-mortem for field reports: the minibuffer only has room for one
   ;; line, and the command/args are what identify an arity failure.
   (let ((path (uiop:getenv "EIKONAL_ERROR_LOG")))
@@ -187,6 +218,11 @@ CLIM 自己的 ABORT / CONTINUE 之类不是业务恢复项。"
 RECOVERY 是失败时要调用的 restart 名字（关键字/字符串）：agent 先拿到
 `:recoveries`，再带同一个名字重调一次，失败点上就会调这个 restart 继续执行。
 
+LD1.5 起命令边界提供四个具名 restart：`:RETRY`（重跑整条命令；补丁后重试）、
+`:CONTINUE`（带一个值继续）、`:SKIP`（跳过，结果 :CANCELLED）、`:ABORT`
+（取消，结果 :CANCELLED）。`:RETRY` 会开一条**新的**命令事务，不会二次提交
+刚才已经提交的事务；只读或失败在编辑之前的命令最安全。
+
 和键盘 / M-x 走**同一个** `EXECUTE-FRAME-COMMAND` 边界（撤销分组、document 事务、
 after-command-hook 都在那里），区别只是这里带一个结果对象回来：命令体失败不往外
 抛，由调用方按 `:status` 决定（agent 拿 `:code` / `:recoveries`，人看迷你缓冲）。"
@@ -204,15 +240,40 @@ after-command-hook 都在那里），区别只是这里带一个结果对象回�
                 (lambda (outcome)
                   (declare (ignore outcome))
                   choice)))))
-      (handler-case
-          (setf (command-outcome-value outcome)
-                (eikonal.clim:execute-frame-command frame (cons command args)))
-        (eikonal.clim:abort-gesture (condition)
-          (unless (eq (command-outcome-status outcome) :failed)
-            (record-command-failure outcome condition)))
-        (error (condition)
-          ;; 命令边界（HANDLER-BIND）已经记过就别再记：它是在 restart 还活着时记的，
-          ;; 这里栈已经展开，再记会把 :recoveries 抹成 NIL。
-          (unless (eq (command-outcome-status outcome) :failed)
-            (record-command-failure outcome condition)))))
+      (restart-case
+          (handler-case
+              (setf (command-outcome-value outcome)
+                    (eikonal.clim:execute-frame-command frame (cons command args)))
+            (eikonal.clim:abort-gesture (condition)
+              (unless (eq (command-outcome-status outcome) :failed)
+                (record-command-failure outcome condition)))
+            (error (condition)
+              ;; 命令边界（HANDLER-BIND）已经记过就别再记：它是在 restart 还活着时记的，
+              ;; 这里栈已经展开，再记会把 :recoveries 抹成 NIL。
+              (unless (eq (command-outcome-status outcome) :failed)
+                (record-command-failure outcome condition))))
+        (:retry ()
+          :report "重新执行这条命令（补丁后）"
+          (return-from execute-command
+            (execute-command frame command :args args)))
+        (:continue (&optional (value nil))
+          :report "带一个值继续"
+          (setf (command-outcome-status outcome) :ok
+                (command-outcome-value outcome) value
+                (command-outcome-code outcome) nil
+                (command-outcome-message outcome) nil
+                (command-outcome-recoveries outcome) nil)
+          value)
+        (:skip ()
+          :report "跳过这条命令"
+          (setf (command-outcome-status outcome) :cancelled
+                (command-outcome-code outcome) "COMMAND_SKIPPED"
+                (command-outcome-message outcome) "命令已跳过")
+          nil)
+        (:abort ()
+          :report "取消命令"
+          (setf (command-outcome-status outcome) :cancelled
+                (command-outcome-code outcome) "COMMAND_ABORTED"
+                (command-outcome-message outcome) "命令已取消")
+          nil)))
     outcome))

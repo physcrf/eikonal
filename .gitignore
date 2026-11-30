@@ -64,3 +64,8 @@ __pycache__/
 
 # HX1 hyperlink 审计的临时页面目录
 /_hyperlink-audit/
+
+# LD1：指标运行产物（baseline.sexp/polish.sexp 入库，latest 与 HTML 不入库）
+/dev/metrics/latest.sexp
+/dev/metrics/cover/
+/dev/repro/snapshots/

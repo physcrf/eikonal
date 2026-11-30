@@ -77,7 +77,7 @@
 顺序照顾 Emacs 的手感：先认 M-x 里的**显示名**（\"Find file\"），再认包限定名，
 最后在编辑器自己的包里按符号名找。"
   (let* ((name (string-trim '(#\Space #\Tab #\Return #\Newline) name))
-         (table (or (and frame
+         (table (or (and frame (typep frame 'eikonal)
                          (with-noted-errors () (eikonal.esclados.frame:find-applicable-command-table frame)))
                     (with-noted-errors () (eikonal.clim:find-command-table
                                     'global-table :errorp nil)))))

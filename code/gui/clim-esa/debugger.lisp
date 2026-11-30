@@ -193,3 +193,17 @@ a cancelled prompt aborts; %EVAL-ASK-DEBUGGER turns a signalling chooser into
 (bind-key 'debugger-table '(#\R) 'lisp-debugger-retry)
 (bind-key 'debugger-table '(#\r) 'lisp-debugger-retry)
 (bind-key 'debugger-table '(#\q) 'lisp-debugger-quit)
+
+
+(eikonal.editor.base:define-user-command
+    (lisp-command-restart-toggle :name "Toggle command restart prompt"
+                                 :command-table global-table
+                                 :safety :read
+                                 :approval :never
+                                 :undo-group nil
+                                 :agent-callable :no)
+    ()
+  "Turn the minibuffer restart prompt for failed commands on/off (M-x)."
+  (setf *command-restart-prompt-p* (not *command-restart-prompt-p*))
+  (display-message "命令失败时问 restart：~a"
+                   (if *command-restart-prompt-p* "开" "关")))

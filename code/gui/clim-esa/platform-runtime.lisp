@@ -187,6 +187,228 @@
                          #'string-lessp)
           :packages (length (list-all-packages)))))
 
+
+;;; ---------------------------------------------------------------------------
+;;; methods / who-* / slots / state (LD1.3)
+;;; ---------------------------------------------------------------------------
+
+(defun %platform-symbol-source (symbol &key function)
+  "FILE/line for SYMBOL (or its function), or NIL."
+  (when (fboundp 'help-symbol-source-info)
+    (multiple-value-bind (path offset line)
+        (with-noted-errors ()
+          (help-symbol-source-info symbol :kind (if function :function :any)))
+      (declare (ignore offset))
+      (when path
+        (list :path (namestring path) :line line)))))
+
+(defun %platform-method-name (method)
+  (platform-runtime-print
+   (with-noted-errors () (sb-mop:method-generic-function method)) 120))
+
+(defun %platform-method-source (method)
+  (let ((source (with-noted-errors ()
+                  (sb-introspect:find-definition-source method))))
+    (when source
+      (list :path (with-noted-errors ()
+                    (namestring
+                     (sb-introspect:definition-source-pathname source)))
+            :line (with-noted-errors ()
+                    (let ((offset
+                            (sb-introspect:definition-source-character-offset source)))
+                      (and offset (platform-source-line source offset))))))))
+
+(defun classp (object)
+  (typep object 'class))
+
+(defun %platform-specializer-name (specializer)
+  "Class name, `(eql VALUE)`, or a printed fallback for other specializers."
+  (cond
+    ((classp specializer)
+     (string-downcase (symbol-name (class-name specializer))))
+    (t
+     (let ((value (with-noted-errors ()
+                    (sb-mop:eql-specializer-object specializer))))
+       (if value
+           (format nil "(eql ~a)" (platform-runtime-print value 120))
+           (platform-runtime-print specializer 120))))))
+
+(defun %platform-method-row (method applicable limit index)
+  (declare (ignore limit index))
+  (list :qualifiers
+        (mapcar (lambda (q) (string-downcase (symbol-name q)))
+                (with-noted-errors () (sb-mop:method-qualifiers method)))
+        :specializers
+        (mapcar #'%platform-specializer-name
+                (with-noted-errors () (sb-mop:method-specializers method)))
+        :source (%platform-method-source method)
+        :applicable (and applicable (member method applicable) t)))
+
+(defun platform-lisp-methods (name &key class (limit 50))
+  "Methods of generic function NAME; with CLASS, which ones are applicable.
+
+CLASS is a class name; one required argument of that class is passed to
+COMPUTE-APPLICABLE-METHODS, answering the common one-argument question
+(\"which method runs on TEXT-BUFFER?\")."
+  (when (platform-runtime-available-p)
+    (let* ((symbol (platform-runtime-symbol name))
+           (function (and symbol (fboundp symbol) (symbol-function symbol))))
+      (cond
+        ((not (typep function 'generic-function))
+         (list :name (and symbol (string-downcase (symbol-name symbol)))
+               :error "not a generic function"
+               :count 0 :methods nil :truncated nil))
+        (t
+         (let* ((methods (with-noted-errors ()
+                           (sb-mop:generic-function-methods function)))
+                (class-object
+                  (and class
+                       (let ((class-symbol (platform-runtime-symbol class)))
+                         (and class-symbol (find-class class-symbol nil)))))
+                (applicable
+                  (and class-object
+                       (with-noted-errors ()
+                         (compute-applicable-methods
+                          function (list class-object))))))
+           (list :name (string-downcase (symbol-name symbol))
+                 :class (and class-object
+                             (string-downcase
+                              (symbol-name (class-name class-object))))
+                 :count (length methods)
+                 :methods (loop for method in methods
+                                for index from 0
+                                while (< index limit)
+                                collect (%platform-method-row
+                                         method applicable limit index))
+                 :truncated (> (length methods) limit))))))))
+
+(defun platform-lisp-who (kind name &key (limit 50))
+  "WHO-REFERENCES / WHO-BINDS / WHO-SETS for NAME, with sources when available."
+  (when (platform-runtime-available-p)
+    (let* ((symbol (platform-runtime-symbol name))
+           (rows (and symbol
+                      (with-noted-errors ()
+                        (ecase kind
+                          (:references (sb-introspect:who-references symbol))
+                          (:binds (sb-introspect:who-binds symbol))
+                          (:sets (sb-introspect:who-sets symbol)))))))
+      (list :name (and symbol (string-downcase (symbol-name symbol)))
+            :kind kind
+            :count (length rows)
+            :symbols
+            (loop for row in rows
+                  for index from 0
+                  while (< index limit)
+                  collect (list :name (string-downcase (symbol-name row))
+                                :kind (platform-lisp-kind row)
+                                :source (%platform-symbol-source row)))
+            :truncated (> (length rows) limit)))))
+
+(defun %slot-direct-property (class slot-name accessor)
+  "Merge ACCESSOR over every direct slot named SLOT-NAME in CLASS's precedence list.
+
+CLASS-SLOTS returns effective slots, which do not carry readers/writers/initargs;
+those live on the direct slot definitions."
+  (loop for super in (with-noted-errors () (sb-mop:class-precedence-list class))
+        nconc (loop for direct in (with-noted-errors ()
+                                    (sb-mop:class-direct-slots super))
+                    when (eq (sb-mop:slot-definition-name direct) slot-name)
+                      nconc (with-noted-errors () (funcall accessor direct)))))
+
+(defun platform-lisp-slots (name)
+  "Class slots as structured rows: name, initargs, readers, writers, type, initform."
+  (when (platform-runtime-available-p)
+    (let* ((symbol (platform-runtime-symbol name))
+           (class (and symbol (find-class symbol nil))))
+      (when class
+        (with-noted-errors () (sb-mop:finalize-inheritance class))
+        (let ((slots (with-noted-errors () (sb-mop:class-slots class))))
+          (list :name (string-downcase (symbol-name (class-name class)))
+                :count (length slots)
+                :slots
+                (loop for slot in slots
+                      for slot-name = (sb-mop:slot-definition-name slot)
+                      collect
+                      (list :name (string-downcase (symbol-name slot-name))
+                            :initargs
+                            (mapcar (lambda (arg)
+                                      (string-downcase (symbol-name arg)))
+                                    (%slot-direct-property
+                                     class slot-name
+                                     #'sb-mop:slot-definition-initargs))
+                            :readers (%slot-direct-property
+                                      class slot-name
+                                      #'sb-mop:slot-definition-readers)
+                            :writers (%slot-direct-property
+                                      class slot-name
+                                      #'sb-mop:slot-definition-writers)
+                            :type (platform-runtime-print
+                                   (with-noted-errors ()
+                                     (sb-mop:slot-definition-type slot)) 200)
+                            :initform (platform-runtime-print
+                                       (with-noted-errors ()
+                                         (sb-mop:slot-definition-initform slot)) 200)
+                            :allocation (with-noted-errors ()
+                                          (sb-mop:slot-definition-allocation slot))))))))))
+
+(defun %platform-doc-state ()
+  (with-noted-errors ()
+    (let* ((session (eikonal.editor.base::current-document-session))
+           (document (and session (base:session-document session))))
+      (when document
+        (list :class (string-downcase (symbol-name (class-of document)))
+              :revision (doc:document-revision document)
+              :edit-epoch (doc:document-edit-epoch document)
+              :nodes (doc:document-node-count document)
+              :undo-depth (doc:document-undo-depth document)
+              :redo-depth (doc:document-redo-depth document))))))
+
+(defun platform-lisp-state (&optional frame)
+  "Document / buffer / transaction / surface / mode state as a plist."
+  (when (platform-runtime-available-p)
+    (let* ((session (with-noted-errors ()
+                      (eikonal.editor.base::current-document-session)))
+           (document (and session (with-noted-errors ()
+                                    (base:session-document session))))
+           (buffer (with-noted-errors () (eikonal.editor.base::current-buffer)))
+           (view (and session (with-noted-errors ()
+                                (base:session-view-state session))))
+           (surface (with-noted-errors ()
+                      (eikonal.editor.base::current-surface-window))))
+      (list
+       :document (%platform-doc-state)
+       :buffer (when buffer
+                 (list :name (with-noted-errors () (base:buffer-name buffer))
+                       :path (with-noted-errors ()
+                               (let ((path (doc:document-pathname buffer)))
+                                 (and path (namestring path))))
+                       :mode (with-noted-errors ()
+                               (let ((mode (base:buffer-mode buffer)))
+                                 (and mode (string-downcase
+                                            (symbol-name (base:mode-name mode))))))
+                       :read-only (with-noted-errors ()
+                                    (base:buffer-read-only-p buffer))))
+       :transaction (list :depth (with-noted-errors ()
+                                   (doc:document-transaction-depth))
+                          :open (and (with-noted-errors ()
+                                       (doc:current-document-transaction document))
+                                     t))
+       :view (when view
+               (list :caret (with-noted-errors ()
+                              (let ((caret (base:view-state-caret view)))
+                                (and caret
+                                     (list :index (doc:document-position-index caret)
+                                           :offset (doc:document-position-offset caret)))))
+                     :selection (with-noted-errors ()
+                                  (let ((range (base:view-state-selection view)))
+                                    (and range
+                                         (not (doc:range-empty-p range))
+                                         t)))))
+       :surface (when surface
+                  (list :class (string-downcase
+                                (symbol-name (class-of surface)))))
+       :frame (and frame (string-downcase (symbol-name (class-of frame))))))))
+
 ;;; ---------------------------------------------------------------------------
 ;;; 分派
 ;;; ---------------------------------------------------------------------------
@@ -201,5 +423,16 @@
     (:lisp-macroexpand (platform-lisp-macroexpand (getf args :form)
                                                   :all (getf args :all)))
     (:lisp-class (platform-lisp-class (getf args :name)))
+    (:lisp-slots (platform-lisp-slots (getf args :name)))
+    (:lisp-methods (platform-lisp-methods (getf args :name)
+                                          :class (getf args :class)
+                                          :limit (or (getf args :limit) 50)))
+    (:lisp-who-references (platform-lisp-who :references (getf args :name)
+                                             :limit (or (getf args :limit) 50)))
+    (:lisp-who-binds (platform-lisp-who :binds (getf args :name)
+                                        :limit (or (getf args :limit) 50)))
+    (:lisp-who-sets (platform-lisp-who :sets (getf args :name)
+                                       :limit (or (getf args :limit) 50)))
+    (:lisp-state (platform-lisp-state))
     (:lisp-system (platform-lisp-system))
     (otherwise (error "未知的运行时查询：~s" op))))

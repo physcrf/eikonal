@@ -250,6 +250,14 @@ old behaviour."
   "DOCUMENT 全局重做栈顶的事务；没有给 NIL。"
   (first (%simple-redo-stack document)))
 
+(defun document-undo-depth (document)
+  "DOCUMENT 撤销栈里已提交事务的数量（诊断用，O(1)）。"
+  (length (%simple-undo-stack document)))
+
+(defun document-redo-depth (document)
+  "DOCUMENT 重做栈里事务的数量（诊断用，O(1)）。"
+  (length (%simple-redo-stack document)))
+
 (defmethod document-undoable-p ((document simple-document))
   (not (null (%simple-undo-stack document))))
 

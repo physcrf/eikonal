@@ -215,6 +215,8 @@
    #:document-note-history-change
    #:document-top-undo-transaction
    #:document-top-redo-transaction
+   #:document-undo-depth
+   #:document-redo-depth
    #:document-redoable-p
    #:document-clear-undo-history
    #:+document-undo-limit+

@@ -110,6 +110,7 @@ while [ $# -gt 0 ]; do
     --source) core_mode=source; shift ;;
     --dev) dev_mode=1; shift ;;
     --no-dev) dev_mode=0; shift ;;
+    --strict) EIKONAL_STRICT=1; shift ;;
     --) shift
         if [ $# -gt 0 ]; then open_file=$1; shift; fi
         break ;;
@@ -156,6 +157,7 @@ else
 fi
 export EIKONAL_REPL_SOCKET EIKONAL_REPL_LIVE EIKONAL_AGENT_RUNTIME_WRITE
 export EIKONAL_CHAT_MODE
+export EIKONAL_STRICT
 
 core_is_stale_reason=""
 core=""

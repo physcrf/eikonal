@@ -152,7 +152,13 @@ NIL` 把整列从窗格树上摘掉）之后，任何「刷新输入框/对话�
           ;; stderr —— 见 BASE:*MODE-ERROR-REPORTER*。
           (base:*mode-error-reporter*
             (lambda (control &rest arguments)
-              (apply #'display-message control arguments))))
+              (apply #'display-message control arguments)))
+          ;; LD1.5：人侧 live restart；默认 NIL，M-x
+          ;; lisp-command-restart-toggle 打开。execute-command 自己绑的 chooser
+          ;; 优先（agent 明确选了 recovery）。
+          (*command-restart-chooser*
+            (or *command-restart-chooser*
+                (and *command-restart-prompt-p* :prompt))))
       (unwind-protect
            (let ((value
                    (handler-case
