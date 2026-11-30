@@ -325,7 +325,13 @@ walks block and line boxes alike."
          (state (and session (base:session-view-state session))))
     (when (and document layout state (document-surface-drag-anchor pane))
       (let* ((scroll (base:view-state-scroll state))
-             (content-y (document-surface-pane-y->content-y y scroll)))
+             (content-y (document-surface-pane-y->content-y y scroll))
+             ;; 拖选的每次 motion 都改一次光标/选区；以前这里 `REFRESH` 整块窗格，
+             ;; 鼠标一动就是 70ms（用户 2026-11-30 报「复制选区的时候尤其卡顿」）。
+             ;; 记下移动前的位置，下面只重画旧/新光标与它们之间的选区变化。
+             (old-position (document-surface-caret pane))
+             (old-rect (document-surface-caret-rect pane))
+             (old-mark (document-surface-mark pane)))
         (if (document-layout-has-blocks-p layout)
             (let* ((layout-x (document-surface-pane-x->layout-x x pane))
                    (object-hit
@@ -363,7 +369,8 @@ walks block and line boxes alike."
                        (setf (document-surface-mark pane) start)
                        (document-surface-set-caret pane end)))
                     (setf (document-surface-caret-affinity pane) nil)
-                    (document-surface-refresh pane)
+                    (document-surface-repaint-drag-move
+                     pane old-position old-rect scroll old-mark)
                     (return-from document-surface-drag-to t))))
               (let ((position (document-surface-position-at-pixel-position
                                document layout x content-y pane)))
@@ -381,11 +388,16 @@ walks block and line boxes alike."
                                (eq (doc:node-kind anchor-node) :inline-object))
                       (setf anchor
                             (doc:make-document-position
-                             (aref anchor-path 0) 0))))
-                  (setf (document-surface-mark pane) anchor)
-                  (document-surface-set-caret pane position)
+                             (aref anchor-path 0) 0)))
+                    ;; **SETF 必须在 LET* 里面**：以前它写在 LET* 外，ANCHOR 在这里
+                    ;; 未绑定，鼠标在带块页面上拖选会报「The variable
+                    ;; EIKONAL.EDITOR.BASE::ANCHOR is unbound」，整个拖选失败
+                    ;;（2026-11-30 用户窗口实测）。
+                    (setf (document-surface-mark pane) anchor)
+                    (document-surface-set-caret pane position))
                   (setf (document-surface-caret-affinity pane) nil)
-                  (document-surface-refresh pane)
+                  (document-surface-repaint-drag-move
+                   pane old-position old-rect scroll old-mark)
                   t)))
             (multiple-value-bind (index offset)
                 (document-surface-position-at-pixel-near pane layout x content-y)
@@ -406,5 +418,6 @@ walks block and line boxes alike."
                                           (doc:make-document-position
                                            index offset))))
                                   :next))))
-                (document-surface-refresh pane)
+                (document-surface-repaint-drag-move
+                 pane old-position old-rect scroll old-mark)
                 t)))))))

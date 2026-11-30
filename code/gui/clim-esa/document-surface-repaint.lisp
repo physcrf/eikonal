@@ -259,6 +259,18 @@ DOCUMENT-SURFACE-CARET-PIXELS，而不是直接拿 LAYOUT-CARET 的 X：后者�
             ;; 会留在屏幕上。
             (document-surface-refresh pane))))))
 
+(defun document-surface-repaint-drag-move (pane old-position old-rect old-scroll old-mark)
+  "拖选的一次 pointer motion 之后重画。
+
+拖选和键盘移动的差别：对象边界上会把 mark 从嵌套路径**提升**到顶层节点，mark 会变。
+mark 没变时走 `DOCUMENT-SURFACE-REPAINT-CARET-MOVE` 的局部重画；mark 变了说明选区
+两端都可能挪过，局部矩形不再覆盖变化，退回整块刷新（每次拖动最多发生一次，不拖慢
+连续 motion）。
+"
+  (if (equalp old-mark (document-surface-mark pane))
+      (document-surface-repaint-caret-move pane old-position old-rect old-scroll)
+      (document-surface-refresh pane)))
+
 (defun document-surface-goal-x (pane caret)
   "CARET 处有效的目标列（像素），没有就是 NIL。
 
