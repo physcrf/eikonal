@@ -1891,7 +1891,7 @@
 
 ## 2026-11-10 — 0.4.1：CL1 移除 Cluffer
 
-0.4.1 发布说明见 [documentation/archive/releases/0.4.1.md](documentation/archive/releases/0.4.1.md)。
+0.4.1 发布说明见 [documentation/archive/2026-11-archive-releases-0.3-0.4.tar.gz](documentation/archive/2026-11-archive-releases-0.3-0.4.tar.gz)。
 
 - `eikonal.clim`：Edward input editor 从 Cluffer 换成树内
   `eikonal.clim.line-buffer`（`toolkits/clim/system/line-buffer.lisp`）；缓冲区是行的
@@ -1913,7 +1913,7 @@
 
 ## 2026-11-10 — 0.4.0：DS1 P4 收口、死代码清理与子仓同步
 
-0.4.0 发布说明见 [documentation/archive/releases/0.4.0.md](documentation/archive/releases/0.4.0.md)。
+0.4.0 发布说明见 [documentation/archive/2026-11-archive-releases-0.3-0.4.tar.gz](documentation/archive/2026-11-archive-releases-0.3-0.4.tar.gz)。
 
 - 代码：删除 P4 遗留的 buffer 编辑路径（`%apply-buffer-editor-op`、
   `%check-buffer-op-against-objects`、`%plain-buffer-resolve-replace-text` 等 6 个函数）、

@@ -18,9 +18,8 @@
 > 
 > **事实来源**：2026-11-23 起不再用 `check-doc-facts` 把计数/版本手抄进文档并对账；
 > 易变事实（工具数 / API / 检查数 / 导出）以源码与 `make test` 的输出为准。
-> 文档的「最后核对」是这一页的编辑日；「最近一次 full」只在状态页保留一行，且不再
-> 和 full 报告日期绑死。手动跑 `make docs` 只检查链接与退役术语。易变的运行计数
-> （连续绿天数、单次审计 checks）不写死，写“以脚本输出为准”。
+> 文档的「最后核对」是这一页的编辑日。手动跑 `make docs` 只检查链接与退役术语；
+> 易变的运行计数（连续绿天数、单次检查数）不写死，写“以 `make test` 输出为准”。
 > 0.2.0 与 0.3.x 的已完计划（T8、0.2.0 规划、迁移后缺口队列、LF1/ED1/EC1）统一在归档。
 
 ## 我该读哪篇
@@ -87,167 +86,48 @@
 
 任务状态与窗口规则见 [tasks/README.md](tasks/README.md)；这里只列入口。
 
-### 最近任务（2026-11-30 归档）
-
-`tasks/` 队列当前为空。2026-11-29/30 的 LR2–LR18、BF1 与 2026-11-30 的 CR1、GF1、
-GT1 全部完成并归档；每份的目标、证据、边界与现行替代见
-[archive/README.md](archive/README.md) 的「2026-11-30 收口批次」。GT1 把批处理门禁
-拆掉，验证下沉到 `make test` / `make smoke` / `dev/repl.sh` / `dev/repro/`（结果见
-[archive/2026-11-GT1-gate-teardown.md](archive/2026-11-GT1-gate-teardown.md)）。
-CR1.1/1.6 的后续规划见 [rendering-roadmap.md](rendering-roadmap.md)（RD1，design，
-未开工）。
-
-2026-11-28 归档的一批：
-
-- **AQ1 审批/提问选择框**（[archive/2026-11-AQ1-approval-choice.md](archive/2026-11-AQ1-approval-choice.md)）：
-  先立 choice/overlay 再画可能失败的卡片；命令错误/取消/abort 都清 pending。
-- **EX2/EX3 窗格 SVG**（[archive/2026-11-EX2-pane-svg-export.md](archive/2026-11-EX2-pane-svg-export.md)、
-  [archive/2026-11-EX3-pane-svg-parity.md](archive/2026-11-EX3-pane-svg-parity.md)）：
-  `M-x export-pane-svg`、`C-u` 路径、CFF 轮廓、公式逐字、资源审计与
-  `compare-pane-svg.py`。
-- **EX4 LaTeX 可编译**（[archive/2026-11-EX4-latex-export-compile.md](archive/2026-11-EX4-latex-export-compile.md)）：
-  `:engine` 分叉、ASCII 数学、`:cite`、`check-eikon-latex-compile`。
-
-**EX1 已完成（2026-11-27）**：`eikonal.export` 输出层（PNG / SVG / LaTeX）落地。
-EX1.1 把 metrics/painter/行内对象/块框下沉到 `eikonal.typesetting.clim`，GUI 与
-导出共用一份遍历；PNG 走 CLIM 光栅设备，SVG 走矢量 painter，LaTeX 复用 XR1 语义
-投影（薄封装）。结果、偏差与遗留见
-[archive/2026-11-EX1-export-layer.md](archive/2026-11-EX1-export-layer.md)。
-
-**HX1 已完成（2026-11-27）**：`eikonal.link` 并入 core 的 `eikonal.hyperlink`
-（core 默认加载，不再是独立安装包/清单/仓库）；`document-reference` 及整条
-`reference-*` API 硬改名为 `cross-reference`。旧包名/旧类/旧构造器/旧命令全部删除，
-`.eikon` 保持 v1，但旧名字页面不再兼容。目标、证据与结果见
-[archive/2026-11-HX1-hyperlink.md](archive/2026-11-HX1-hyperlink.md)。
-
-**CD1 已归档（2026-11-27）**：`eikonal.clim` 的设备能力一次补齐——文字仿射变换、
-线型、变换/裁剪缓存、离屏光栅设备、字体回退链、设备接口与 golden 测试。CLIM 只做
-设备，不做 PNG/JPEG/WebP 编码、不做 SVG/PDF、不做分页；不移植上游。能力矩阵见
-`../eikonal.clim/documentation/clim-capabilities.md`，结果与门禁见
-[archive/2026-11-CD1-clim-device-capabilities.md](archive/2026-11-CD1-clim-device-capabilities.md)。
-
-**MC2 已归档**（2026-11-26）：数学格模型收口完成 —— 命名算符
-（`\prod`/`\sum`/`sin`/`lim`）成为 head path 0 上的可停原子格，scripts/body
-仍是子格；`formula-cell-index` 统一真实盒与复合格合成盒，`formula-cell-box`/
-`formula-ink-box` 显式化；fence 定界符 v1 保持结构。`eikonal.math make test`
-39 个脚本全绿，`check-formula-cell-invariant` 1889 项。目标、证据与遗留见
-[archive/2026-11-MC2-math-cell-model.md](archive/2026-11-MC2-math-cell-model.md)。
-
-**XR1 已归档**（2026-11-27）：文档对象与文献引用完成 —— 引用按 identity 指向
-公式/图/表/标题，编号由 `document-numbering`/引用索引在排版时派生；label 只是保存
-句柄，保存前物化；citation 并入同一索引（numeric 首次引用编号、`:bibliography`
-生成块）；LaTeX 导出用字面号 + `\hyperlink`/`\hyperref`，不依赖 `\ref`/`\cite`。
-同日完成第一轮审查修复（identity 与公式共用 id 空间、include 子树参与编号、figure
-不消耗公式号、bibliography 先加载、numeric 缺 key/括号/切 style、XeLaTeX/caption
-导出）；`eikonal.eikon make test` 9 个脚本、`eikonal.math make test` 39 个脚本、
-`eikonal.ebib` 65+40+23 项全绿。证据与边界见
-[archive/2026-11-XR1-document-references.md](archive/2026-11-XR1-document-references.md)
-与 [archive/2026-11-XR1-review-fixes.md](archive/2026-11-XR1-review-fixes.md)。
-
-**2026-11-26 已归档**：CB1（`.eikon` ↔ ebib citation）、BK1（style 分层与书籍规模）、
-EL1（`.eikon` 单文件大文档 20MB+）与 LR1（Lisp 评价还债队列）已移入
-[archive/](archive/README.md)；各自的结果、遗留与现行替代见归档索引。
-
-当前没有 in-progress 任务；CR1.1/1.6 转 RD1（design）。
-MI3（typed-run 输入层收口）与 MC1c（编辑引擎节点迁移）已于 2026-11-25 一起归档：见
-[archive/2026-11-MI3-typed-run-input.md](archive/2026-11-MI3-typed-run-input.md)；
-设计背景在
-[eikonal.math/docs/math-editing-roadmap.md](../../eikonal.math/docs/math-editing-roadmap.md)
-§11/§12。
-
-**MC1 已归档**（2026-11-25）：数学公式改用构造器 + 语义节点，去掉 quoted-list
-parser 和迁移入口；页面算符是字符原子（`(seq (var "a") #\= (var "b"))`，`=`/`+`
-不分组），`big` 变成算符原子、body 由兄弟节点承担；页面 `eikonal-use` 受控
-import 允许省略 `eikonal.math:` 前缀。§7 出口判据全部满足；MC1c（编辑引擎内部迁节点）
-已在 MI3 窗口完成。结果见
-[archive/2026-11-MC1-math-constructors.md](archive/2026-11-MC1-math-constructors.md)。
-
-LR1 队列已清空：ER1 / TD1 / DI1 / PB1 / GB1 与 G6 已归档（2026-11-24/25），
-PB1、GB1 与 ER1/TD1/DI1 见 [batch3 归档包](archive/2026-11-archive-batch3.tar.gz)，
-G6 见 [archive/2026-11-G6-format-profile.md](archive/2026-11-G6-format-profile.md)。
-
-**EF1（已归档，2026-11-24）**：`.eikon` v1 —— 真 reader、页头 `requires`、操作符
-白名单、运行时占位；`check-eikon-format` 39 项，见
-[archive/2026-11-EF1-eikon-format-v1.md](archive/2026-11-EF1-eikon-format-v1.md)。
-
 ### 最近任务（均已归档）
 
-**MR1（已归档，2026-11-24）**：`eikonal.math` 设计审查的 P0-A–E、P1 双实现收敛与
-P2 收口全部完成；`make test` 18 个脚本、typesetting 665/665，`make docs` 绿。见
-[archive/2026-11-MR1-math-design-review.md](archive/2026-11-MR1-math-design-review.md)。
+`tasks/` 队列当前为空。2026-11-28～11-30 的批次全部完成并归档；每份的目标、证据、
+边界与现行替代见 [archive/README.md](archive/README.md) 的对应小节，这里只留一行。
 
+| 归档日 | 窗口 | 一句话 |
+| :--- | :--- | :--- |
+| 2026-11-30 | LR2–LR18、BF1、CR1、GF1、GT1 | 核心/后端/API/布局/存储/绘制/lisp-mode 收口；代码审计四 bug、光标局部重画、数学字形回退；GT1 拆门禁，验证下沉到 `make test` |
+| 2026-11-28 | AQ1、EX2、EX3、EX4 | 审批选择框；pane SVG 导出/对齐；LaTeX 导出可编译 |
+| 2026-11-27 | XR1（含审查修复）、HX1、CD1、EX1 | 引用/编号、hyperlink 并入 core、CLIM 设备能力、导出层 |
+| 2026-11-26 | CB1、BK1、EL1、LR1、MC2 | citation 对象、eikon style、`.eikon` 大文档、Lisp 还债队列、数学格 |
+| 2026-11-25 | MC1、MI3、GB1、G6 | 数学构造器、typed-run 输入层、GUI 拆分、Markdown profile |
+| 2026-11-24 | EF1、ER1、TD1、DI1、PB1、CP3、MI2、MR1 | `.eikon` v1、错误恢复、小账、不变量、包边界、公式 presentation、增量输入、数学审查 |
+| 2026-11-23 | CP1、CP2、CP2b、MI1 | presentation 脊柱、结构化文本、折叠、数学输入 |
+| 2026-11-22 | GC1、UD2 | GUI/公式批次收口、buffer/tree 对偶 |
+| 2026-11-21 | DL1 | 开发环路（活窗口 eval/截图/事件环/失败现场） |
+| 2026-11-14 | EP1、RP1、LM1、GS1、ST1、LV1 | eval 协议/闭环、Lisp 模式、门禁与启动速度、live 会话 |
+| 更早 | UD1、WB1、DS1、CL1、W1–W4、LP1 等 | 打包在 batch2/docs 包内 |
 
-**MI2（已归档，2026-11-24）**：数学增量输入引擎，去掉 MI1 每键重解析整串的做法；
-44 项中间态审计、math `make test` 全绿。见
-[archive/2026-11-MI2-incremental-input.md](archive/2026-11-MI2-incremental-input.md)。
-
-**CP3（已归档，2026-11-24）**：公式 presentation —— source box → 子式/算子
-handle、点击/键盘 accept、formula-describe/copy、wrap/replace（含 undo）、算子
-字形投影。`check-formula-presentation` 25 项，真实窗口验证。见
-[archive/2026-11-CP3-formula-presentation.md](archive/2026-11-CP3-formula-presentation.md)。
-
-**CP2b（已归档，2026-11-23）**：结构化文本折叠（heading / list-item）——view-state
-折叠、layout 跳过隐藏节点、光标自动展开、`C-c TAB`/M-x 与 `…` 标记。
-`check-block-fold` 12 项，真实窗口验证。见
-[archive/2026-11-CP2b-block-fold.md](archive/2026-11-CP2b-block-fold.md)。
-
-**CP2（已归档，2026-11-23）**：结构化文本 presentation + 编辑命令 —— heading /
-list-item / code-block / quote / link 类型，标题升降、列表缩进、块移动、代码语言、
-表格插删行/列与排序、link-open，以及 Markdown 属性编辑写回。`check-structured-presentation`
-31 项，Markdown 写回测试 49 项，真实窗口验证。P3 折叠见归档文 §5.3。
-[archive/2026-11-CP2-structured-text.md](archive/2026-11-CP2-structured-text.md)。
-
-**CP1（已归档，2026-11-23）**：CLIM presentation 脊柱的 P0（handle/kind/可见盒 record）
-与 P1（accept：点击/键盘路径/Esc/候选高亮）；`describe-block` 与新建的
-`table-insert-row` 两个 typed-arg 用例在真实窗口验证，`check-presentation` 48 项。
-P2 结构化文本 / P3 公式 / P4 文档收口见归档文 §9.3。范围、结果与验收见
-[archive/2026-11-CP1-clim-presentation.md](archive/2026-11-CP1-clim-presentation.md)。
-
-**GC1（已归档，2026-11-22）**：GUI/公式批次收口 —— 三仓提交、file-size 棘轮恢复、
-full 当时 146/146（307s，0 重跑）；归档前旧 quick 21/21 复绿、真实窗口起窗
-冒烟通过。范围、结果与验收见
-[archive/2026-11-GC1-gui-batch-closeout.md](archive/2026-11-GC1-gui-batch-closeout.md)。
-
-**UD2（已归档，2026-11-22）**：buffer 与 tree 两种存储对同一份 `.eikon` 页面投影出
-同一种 document 形状，命令层不再按后端分支；页面元素 ↔ 节点一套映射，两条新审计
-（`check-document-shape` / `check-eikon-roundtrip`）已进场。结果见
-[archive/2026-11-UD2-buffer-tree-parity.md](archive/2026-11-UD2-buffer-tree-parity.md) §7.1。
-
-**MI1（已归档，2026-11-23）**：数学输入层从「完整字符串解析器」改为部分结构 +
-显式结构命令 + 增量编辑；`M-f`/`M-s` 是 TeXmacs 的分数/根号入口，连续字母是标识符，
-500 节点击键 p95 约 3–6ms。范围、键位实测表（TeXmacs 2.1.4 源码）与结果见
-[archive/2026-11-MI1-math-input.md](archive/2026-11-MI1-math-input.md) §7。
-
-GC1 / UD2 / MI1 都已归档，没有正在改文件的窗口。
-DL1（把 RP1 的 eval 面接回开发环路：活窗口 eval、截图、
-事件环、失败现场）已于 2026-11-21 归档：D0–D5 落地，`check-eval-frame` 与
-`check-eval-agent`（25）进门禁，`dev/repl.sh` 端到端跑通；原 §5 的四个现象回放
-判据当天已被 `c2a8e2cf` / `cc233a1d` 修掉，不再作为阻塞。文件在
-[archive/2026-11-DL1-dev-loop.md](archive/2026-11-DL1-dev-loop.md)。队列与规则见
-[tasks/README.md](tasks/README.md) §1，能力现状、缺口与门禁/工具数一律以
-[status.md](status.md) §1/§3 为准，阶段顺序归
-[2026-11-engineering-roadmap.md](archive/2026-11-engineering-roadmap.md)（Q2-A/B/C 已全部收口）。
-
-2026-11-21 归档 **DL1**；2026-11-12 至 11-14 的 **EP1 / RP1 / LM1 / GS1 / ST1 / LV1**
-均已完成并归档：eval 协议、agent 的 eval/test 闭环、宿主 Lisp 模式、门禁与启动速度、
-live 会话式连续写。每份的当时目标、验收证据与现行替代见
-[archive/README.md](archive/README.md)；主索引不再复述它们的数字，避免与 status 两处漂移。
+- 当前没有 in-progress 任务；CR1.1/1.6 的后续规划转
+  [rendering-roadmap.md](rendering-roadmap.md)（RD1，design，未开工）。
+- 2026-11-30 的 GT1 结果（拆门禁、4 条检查、`make test` 数字）见
+  [archive/2026-11-GT1-gate-teardown.md](archive/2026-11-GT1-gate-teardown.md)。
+- 2026-11-28 批的审计数（AQ1 13/13、EX2/EX3 31/31、EX4 24/24）在 archive 对应小节。
 
 ### 已归档（只读引用）
 
 完整索引与「当时是什么 / 归档原因 / 现行替代」在 [archive/README.md](archive/README.md)：
-2026-11 的 DL1、UD1、Q1 工程健康总报告、EP1 / RP1 / LM1 / GS1 / ST1 / LV1、
-refoundation、WB1 与 decisions 可读；更早的 CL1/DS1、W1–W4、LP1、CH1 等 18 份已打进
-`archive/2026-11-archive-batch2.tar.gz`，索引仍在本页；2026-11 的 5 份代码审查报告
-打包在 `archive/2026-11-archive-reviews.tar.gz`（索引同样在 archive/README.md）。
+2026-11 的 DL1、UD1、refoundation、WB1 与 decisions 仍可读；EP1/RP1/LM1/GS1/ST1/LV1、
+Q1 与 DI1/TD1/ER1/GB1/PB1 已打包进 `archive/2026-11-archive-batch3.tar.gz`，
+LR2–LR18/BF1/GF1/CP3/DL1/EX2/GC1 在 `archive/2026-11-archive-batch4.tar.gz`，0.1.0–0.4.1 发布说明在
+`archive/2026-11-archive-releases-0.1-0.2.tar.gz` 与 `archive/2026-11-archive-releases-0.3-0.4.tar.gz`；更早的 CL1/DS1、W1–W4、LP1、CH1
+等 18 份在 `archive/2026-11-archive-batch2.tar.gz`，5 份代码审查报告在
+`archive/2026-11-archive-reviews.tar.gz`。所有索引都在 archive/README.md。
 
 ## 仓库级
 
 | 文档 | 内容 | 状态 |
 | :--- | :--- | :--- |
-| [restore-drill.md](restore-drill.md) | 干净机器恢复演练：依赖、构建、门禁与卡点 | current |
+| [restore-drill.md](restore-drill.md) | 干净机器恢复演练：依赖、构建、检查与卡点 | current |
 | [../CHANGELOG.md](../CHANGELOG.md) | 里程碑与用户可见变化 | current |
-| [../COMPATIBILITY.md](../COMPATIBILITY.md) | 三仓版本与门禁 scope | current |
+| [../COMPATIBILITY.md](../COMPATIBILITY.md) | 三仓版本与验证 scope | current |
 
 ## 归档与历史
 
@@ -256,16 +136,15 @@ refoundation、WB1 与 decisions 可读；更早的 CL1/DS1、W1–W4、LP1、CH
 | [archive/README.md](archive/README.md) | 已完成计划的索引；旧计划文档打包在 [2026-11-archive-docs.tar.gz](archive/2026-11-archive-docs.tar.gz)，迁移任务另有独立包 | archive |
 | [history/README.md](history/README.md) | 逐日进度/验证日志与更早材料的索引；2026-11 验证/收口记录在 [history/2026-11-verification-log.md](history/2026-11-verification-log.md) 与 [history/2026-11-completed-work.md](history/2026-11-completed-work.md)，更早打包在 [2026-11-history-logs.tar.gz](history/2026-11-history-logs.tar.gz) | archive |
 | [reference/README.md](reference/README.md) | 增量解析论文等只读参考；源码打包在 [2026-11-reference-materials.tar.gz](reference/2026-11-reference-materials.tar.gz) | archive |
-| [releases/README.md](releases/README.md) | 0.8.0 / 0.4.1 / 0.4.0 / 0.3.1 / 0.3.0 发布说明索引；0.1.0–0.2.1 已移入 [archive/releases/](archive/releases/) | archive |
+| [releases/README.md](releases/README.md) | 0.8.0 / 0.4.1 / 0.4.0 / 0.3.1 / 0.3.0 发布说明索引；0.1.0–0.4.1 打包在 [2026-11-archive-releases-0.1-0.2.tar.gz](archive/2026-11-archive-releases-0.1-0.2.tar.gz) 与 [2026-11-archive-releases-0.3-0.4.tar.gz](archive/2026-11-archive-releases-0.3-0.4.tar.gz) | archive |
 
 ## 约定
 
 - **状态头**：每篇 `current` / `design` / `reframed` 文档头必须有
   `状态：…；最后核对：YYYY-MM-DD`；新文档必须进本索引。
-- **单一事实源**：能力/缺口/门禁数只在 [status.md](status.md)；变更只在
+- **单一事实源**：能力/缺口/检查数只在 [status.md](status.md)；变更只在
   [../CHANGELOG.md](../CHANGELOG.md)；教程只在 [extending.md](extending.md)。
-  其他文档不复制「143/143」「N 项审计」这类易变数字，写「以 `make docs` /
-  本地 full 报告为准」。
+  其他文档不复制「143/143」「N 项检查」这类易变数字，写「以 `make test` 输出为准」。
 - **归档只读**：`archive/`、`history/`、`releases/`、`tasks/` 的每份 `.md` 必须进各自
   `README.md`；主索引只给入口。归档文档不改写，事实修正写回当前文档。
 - **自动检查**：`make docs` 只校验链接与退役术语；状态头、索引覆盖、API/包/审计计数

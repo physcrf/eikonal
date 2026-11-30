@@ -1,36 +1,18 @@
 # 当前状态
 
 > 状态：current；最后核对：2026-11-30。
-> 2026-11-30：LR2–LR18 / BF1 / CR1 / GF1 收口（事务快照、backend CLOS、API
-> manifest v2、行索引 freshness、frame-layout、lisp-mode 缓存/结构/缩进、四个
-> 审计修复、光标/选区局部重画、数学字形回退）；document 28/28、typesetting
-> 185/185。同日 GT1 拆掉批处理门禁：`make test` = 4 条核心检查（377）+
-> 纯层套件，`make smoke` 跑离屏窗口；当天最后一次批处理门禁是 19:07 的 quick
-> `CHECK-ALL-OK`，只作为历史记录。
-> 2026-11-27 及以前：XR1 第一轮审查修复：identity 共享、include 编号、numeric 显示、XeLaTeX/caption 导出；EL1 P0–P5 完成；G6 Markdown source/document 双模式；PB1 包边界与 v32；GB1 GUI 拆分；MI2 增量数学输入引擎；MI1 数学输入层；UD2 buffer/tree 形状对偶；
-> 行内对象编辑协议收口、公式 Enter/样式、C-m/C-M、MI1 数学输入与分层表 v32；
-> MC1 公式构造器/页面 import 已归档（2026-11-25；MC1a/b/d/e 落地，MC1c 已在 MI3
-> 窗口完成，编辑引擎读写节点）；MI3 typed-run 输入层收口已归档（2026-11-25）；
-> 身份 persona 可按会话选/按页面推。验证：2026-11-30 GT1 起没有批处理门禁，
-> 日常跑 `make test`（纯层套件 + 4 条核心数据完整性检查），窗口层跑 `make smoke`。
-> 最后核对是**文档**的日期，不等于 `make test` 的运行日期。
-> 两轮 2026-11-16 审查收口：
-> 空行/列表/水平线/块缩进/代码抬头、smart-case、CJK 避头点、surface 粘贴对象，以及
-> GUI 几何/引用/表头/宽表）。
-> **本文是状态的唯一事实源**：能力矩阵、已知缺口、当前验证结果只在这里维护。
-> 逐日验证记录归档在 [history/2026-11-verification-log.md](history/2026-11-verification-log.md)；
-> 其他文档只写设计与做法，不复制状态表。
+> 2026-11-30：LR2–LR18 / BF1 / CR1 / GF1 收口 + GT1 拆批处理门禁。document 28/28、
+> typesetting 185/185；`make test` = 4 条核心检查（377）+ 纯层套件，`make smoke`
+> 跑离屏窗口。最后核对是**文档**的日期，不等于 `make test` 的运行日期。
+> **本文是状态的唯一事实源**：能力矩阵、已知缺口、当前验证结果只在这里维护；
+> 逐日验证记录在 [history/2026-11-verification-log.md](history/2026-11-verification-log.md)，
+> 2026-11-27 及以前的收口细节见 [CHANGELOG.md](../CHANGELOG.md)、
+> [releases/README.md](releases/README.md) 与 [archive/README.md](archive/README.md)。
 > 代码基线：最近发布 tag `v0.8.0`（核心 `0.8.0`；发布时九个同级包同版，含已并入
 > core 的 link）。运行时 API **v15**（`eikonal.api` 分层表 v32，80 个导出 = 67/5/8）。
 > 当前 HEAD 的核心与八个同级包 ASDF `:version` / `eikonal-package.sexp` 统一为
 > **`1.0.0`**（未发布）；最近发布说明仍是 `0.8.0`。
-> 近期收口：UD1/WB1（2026-11-05）、DS1/CL1（2026-11-10）、0.3.1/0.4.x 的命令层与 API
-> 收缩；2026-11-22 行内对象协议/GC1、UD2，2026-11-23 MI1 与 0.8.0 发布；
-> 细节见 [CHANGELOG.md](../CHANGELOG.md)、[releases/README.md](releases/README.md) 与
-> [archive/README.md](archive/README.md)。2026-11-12 对话按工作区分层、`C-x l` 切换；
-> 2026-11-13 GS1/ST1 收口（全量 223–229s、启动 warm 7.5s）；2026-11-16 两轮全量审查
-> 收口（21 条 + GUI 显示 13 条，提交见 CHANGELOG 同日条目）。0.2.0 计划、T8 与迁移期
-> 文档已归档，缺口以本文 §3 为准。
+> 缺口以本文 §3 为准；0.2.0 计划、T8 与迁移期文档已归档。
 
 ## 0. 一句话（0.8.0）
 
