@@ -78,6 +78,7 @@
                ;; 逻辑浮层栈（z-order / modal / 关闭焦点回退）：见 overlay-layer.lisp。
                (:file "overlay-layer")
                (:file "gui-events")
+               (:file "frame-layout")
                (:file "gui-frame")
                (:file "gui-commands")
                (:file "lisp-indent-command")

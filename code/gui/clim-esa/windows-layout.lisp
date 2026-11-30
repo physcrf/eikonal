@@ -129,7 +129,7 @@ SPLIT-WINDOW），于是树里留着一层「旧 rack」的壳。删掉它里面
             (eikonal.clim:change-space-requirements
              scroller :width width :min-width width :max-width width)))))))
 
-(defun sync-pane-widths (frame width)
+(defun sync-pane-widths (frame width &optional layout)
   "按窗口宽 WIDTH 重设聊天列、编辑区、分界线和底部两段 info 的尺寸要求。
 
 面板由 frame 布局里那个 HORIZONTALLY 摆（PLACE-WINDOWS 只管编辑区那棵 split rack），而
@@ -145,12 +145,13 @@ HORIZONTALLY 是按各孩子的 min/max 分宽的 —— 面板的宽写死成 `
 
 聊天列藏起来时（EDITOR 里按 Escape）宽度是 0；编辑区随之铺满整幅，分界线和左段 info
 也一起收成 0。编辑区藏起来时反过来：聊天列整幅、编辑区 0。"
-  (let ((chat-visible (frame-chat-visible-p frame))
-        (editor-visible (frame-editor-visible-p frame)))
+  (let* ((layout (or layout (compute-frame-layout frame :width width)))
+         (chat-visible (frame-layout-chat-visible layout))
+         (editor-visible (frame-layout-editor-visible layout)))
     (multiple-value-bind (chat-width separator-width editor-width)
-        (window-column-widths width chat-visible editor-visible
-                              (frame-help-full-window-p frame)
-                              (frame-chat-column-width* frame))
+        (values (frame-layout-chat-width layout)
+                (frame-layout-separator-width layout)
+                (frame-layout-editor-width layout))
       (let* ((chat-width-changed
                (and (plusp chat-width)
                     (not (eql chat-width (frame-chat-content-width frame)))))
@@ -355,7 +356,7 @@ HORIZONTALLY 是按各孩子的 min/max 分宽的 —— 面板的宽写死成 `
     (place-windows frame)
     (place-help-info-rows frame width 0 0)))
 
-(defun place-windows (frame)
+(defun place-windows (frame &optional layout)
   "手工把各窗格分组摆成等分，**嵌套的也递归摆**。
 
 **为什么需要这个**：这个 frame 上的布局引擎摆放不一致——同一个 rack 里，后加进去的分组
@@ -402,11 +403,13 @@ X 空出左边的聊天面板）。"
                                    (if vertical 0 (* i w))
                                    (if vertical (* i h) 0)))
                             (place child w h)))))))
-    (multiple-value-bind (window-width window-height) (frame-window-dimensions frame)
+    (let* ((layout (or layout (compute-frame-layout frame)))
+           (window-width (frame-layout-width layout))
+           (window-height (frame-layout-height layout)))
       (let ((rack (frame-split-rack frame))
-            (visible (frame-editor-visible-p frame))
-            (chat-visible (frame-chat-visible-p frame))
-            (help-full (frame-help-full-window-p frame)))
+            (visible (frame-layout-editor-visible layout))
+            (chat-visible (frame-layout-chat-visible layout))
+            (help-full (frame-layout-help-full layout)))
         (when (and rack help-full)
           (let ((scroll-height (- window-height (* 2 *bottom-bar-height*))))
             ;; 聊天列槽压 0；里面的聊天列保持自然宽（CHAT-SLOT-PANE 的 allocate）。
@@ -458,8 +461,9 @@ X 空出左边的聊天面板）。"
           ;; 宽度和 SYNC-PANE-WIDTHS / PRESENT-WINDOW 共用同一份（WINDOW-COLUMN-WIDTHS）：
           ;; 窗口窄到放不下两块时编辑区宽 0，rack 贴着窗口右缘，不会伸出窗口。
           (multiple-value-bind (chat-width separator-width editor-width)
-              (window-column-widths window-width chat-visible visible
-                                    nil (frame-chat-column-width* frame))
+              (values (frame-layout-chat-width layout)
+                      (frame-layout-separator-width layout)
+                      (frame-layout-editor-width layout))
             (declare (ignorable chat-width))
             ;; 编辑区从窗口顶开始：AI 状态栏只在左边聊天列里，不占编辑区头顶。
             ;; 编辑区那一段顶上还有面包屑：rack 下移 crumb-height，高度相应减少。

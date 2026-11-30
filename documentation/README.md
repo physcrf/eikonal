@@ -86,6 +86,10 @@
 
 ### 当前任务
 
+- **LR18 frame-layout 模型**（[tasks/2026-11-LR18-frame-layout-model.md](tasks/2026-11-LR18-frame-layout-model.md)）：
+  completed（2026-11-30）。宽度/可见性收进纯 `frame-layout`，`relayout-frame`
+  算一次，sync/place 消费；两阶段函数保留。
+
 - **LR17 缩进 M-x 入口**（[tasks/2026-11-LR17-indent-command.md](tasks/2026-11-LR17-indent-command.md)）：
   completed（2026-11-30）。`lisp-indent-line` 用户命令接到 `MODE-INDENT-LINE`；
   TAB 绑定未做。

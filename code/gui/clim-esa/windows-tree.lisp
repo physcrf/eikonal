@@ -190,14 +190,14 @@ CARET-SHOWN-P），于是字继续被面板吞掉。"
                                  :detail (list :editor-visible visible)))
   visible)
 
-(defun layout-after-change (frame &key (refresh-panes t))
+(defun layout-after-change (frame &key (refresh-panes t) layout)
   "改完窗格树之后：重排，再手工摆一次，然后重画各窗格内容（见 REFRESH-PANE-CONTENTS）。
 
 切聊天面板那一块时只需要重排/摆位，随后由调用方显式刷新目标窗格；把
 REFRESH-PANE-CONTENTS 也跑一遍会把整帧的文本窗格重新分析一遍，1.3 秒起步。
 "
   (layout-frame-with-current-size frame)
-  (place-windows frame)
+  (place-windows frame layout)
   (when refresh-panes
     (refresh-pane-contents frame)))
 
@@ -208,9 +208,9 @@ placement, and optionally a content refresh.
 Callers that need "the frame is different now" should use this instead of
 spelling SYNC-PANE-WIDTHS + LAYOUT-AFTER-CHANGE themselves; the order matters
 and used to be repeated at every call site (2026-11-30 LR14)."
-  (multiple-value-bind (width) (frame-window-dimensions frame)
-    (sync-pane-widths frame width))
-  (layout-after-change frame :refresh-panes refresh-panes))
+  (let ((layout (compute-frame-layout frame)))
+    (sync-pane-widths frame (frame-layout-width layout) layout)
+    (layout-after-change frame :refresh-panes refresh-panes :layout layout)))
 
 (defun refresh-pane-contents (frame)
   "整帧重画，再逐块重放文本窗格的内容 —— 按它们**新的可视区宽度**重新折行。
