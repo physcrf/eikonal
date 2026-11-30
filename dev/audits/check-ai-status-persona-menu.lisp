@@ -60,4 +60,33 @@
                           (plusp (length (eikonal.chat:chat-persona-prefix key)))))
          nil))
 
+  (check "所有身份都带行为约定、final answer 与用户语言要求"
+         (loop for name in (eikonal.chat:chat-persona-names)
+               for key = (eikonal.chat:chat-persona-from-name name)
+               always (or (null key)
+                          (let ((prefix (eikonal.chat:chat-persona-prefix key)))
+                            (and (search "final answer" prefix)
+                                 (search "hidden reasoning" prefix)
+                                 (search "user's language" prefix)
+                                 (> (length prefix) 160)))))
+         nil)
+  (check "各身份的专门要求都在"
+         (and (search "code answers"
+                      (eikonal.chat:chat-persona-prefix :lisp-master))
+              (search "preserve the author's voice"
+                      (eikonal.chat:chat-persona-prefix :writing))
+              (search "typesetting-ready LaTeX"
+                      (eikonal.chat:chat-persona-prefix :math))
+              (search "cite sources"
+                      (eikonal.chat:chat-persona-prefix :research))
+              (search "concrete next step"
+                      (eikonal.chat:chat-persona-prefix :general)))
+         nil)
+  (check "每个身份的第一行都能映射回状态栏短标签"
+         (loop for entry in eikonal.chat::+chat-personas+
+               always (string= (eikonal.chat:chat-persona-label-for-prefix
+                                (eikonal.chat::%persona-first-line (third entry)))
+                               (fourth entry)))
+         nil)
+
 (report-audit :label "身份菜单检查")

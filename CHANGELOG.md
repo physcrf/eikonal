@@ -7,11 +7,12 @@
 
 - **身份提示词不只是标签（2026-11-30）**：用户报「理论物理学家做数学推导总是很简略、
   文字逻辑不通」。查 system prompt：身份段只有一句 `You are a theoretical physicist.`，
-  其余全是 coding agent/tool 指令，模型自然按简洁任务汇报风格回答。现在
-  `theoretical-physicist` / `mathematician` 的 persona 前缀带行为约定：定义符号/假设/
-  适用范围、逐步推导并解释为什么、用文字连接相邻方程、保持记号一致、结尾做量纲/极限
-  检查，并要求完整推导写进 final answer 而不是只放在 hidden reasoning，按用户语言回答。
-  `check-ai-status-persona-menu` 增加 prompt 断言，9/9。
+  其余全是 coding agent/tool 指令，模型自然按简洁任务汇报风格回答。现在**七个身份**
+  都改成「第一行身份 + 一段行为约定」：lisp-master 查代码/讲取舍/给可运行形式，writing
+  保留作者声音并给完整改稿，math 给推导和 typesetting-ready LaTeX，mathematician/
+  theoretical-physicist 逐步证明/推导并做边界检查，research 区分结论/假设并给来源，
+  general 直接但完整。统一要求完整结果写进 final answer，不只放在 hidden reasoning，
+  按用户语言回答。`check-ai-status-persona-menu` 增加 prompt 断言，12/12。
 
 - **鼠标拖选在带块页面上不再报 ANCHOR unbound（2026-11-30）**：
   `DOCUMENT-SURFACE-DRAG-TO` 把「把 mark 设成拖动锚点」写在 `LET*` 外面，而 `ANCHOR`
