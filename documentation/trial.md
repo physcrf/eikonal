@@ -51,6 +51,6 @@ timeout 45 env SDL_VIDEODRIVER=offscreen ./run.sh
 - 哪个文件（后缀、是否 tree document）；
 - 按键序列 / 命令名；
 - 期望与实际；
-- 如果门禁相关，附 `./dev/check-all.sh --full` 的失败项，输出。
+- 如果检查相关，附 `make test` 的失败项，输出。
 
-日志：`dev/.gate.log`、`dev/.restore-drill.log`、`dev/audits/_failure-<name>.log`。
+日志：`make test` 的输出、`dev/.restore-drill.log`；复现脚本放 `dev/repro/`。

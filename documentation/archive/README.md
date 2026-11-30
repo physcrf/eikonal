@@ -64,7 +64,7 @@
 > dash/cap/join、裁剪缓存、字体回退链），分支合并 `ca6f264`；core 2101、raster 79、
 > sdl2 137、能力审计 20 全绿，eikonal quick/full 均 CHECK-ALL-OK。结果见
 > [2026-11-CD1-clim-device-capabilities.md](2026-11-CD1-clim-device-capabilities.md)。
-> **2026-11-30**：LR2–LR18（核心/后端/API/布局/存储/绘制/lisp-mode 收口）、BF1（代码审计四个复现 bug）、CR1（光标/选区局部重画）与 GF1（数学字形回退）归档；`tasks/` 队列清空。同日把 2026-11-14～11-25 的 11 份旧归档打包进 `2026-11-archive-batch3.tar.gz`（解包后文件名不变，索引改指该包）。CR1.1/1.6 的后续规划转 [../rendering-roadmap.md](../rendering-roadmap.md)（RD1，design）。
+> **2026-11-30**：LR2–LR18（核心/后端/API/布局/存储/绘制/lisp-mode 收口）、BF1（代码审计四个复现 bug）、CR1（光标/选区局部重画）、GF1（数学字形回退）与 GT1（拆批处理门禁、4 条核心检查下沉为 in-process `make test`）归档；`tasks/` 队列清空。同日把 2026-11-14～11-25 的 11 份旧归档打包进 `2026-11-archive-batch3.tar.gz`（解包后文件名不变，索引改指该包）。CR1.1/1.6 的后续规划转 [../rendering-roadmap.md](../rendering-roadmap.md)（RD1，design）。
 
 ## 为什么归档
 
@@ -215,10 +215,11 @@ document-first 迁移的索引与压缩包仍单独保留：
 | [2026-11-EX3-pane-svg-parity.md](2026-11-EX3-pane-svg-parity.md) | 窗格 SVG 逐像素：FreeType/CFF 轮廓、公式逐字、20 次资源、`compare-pane-svg.py`、审计 31 项 | 出口判据满足；公式极端 kerning 留后续 | `eikonal.clim` 字体轮廓、`eikonal.export/svg.lisp`、`dev/tools/compare-pane-svg.py` |
 | [2026-11-EX4-latex-export-compile.md](2026-11-EX4-latex-export-compile.md) | LaTeX 导出可编译：`:engine :xelatex/:pdflatex`、ASCII 数学、`:cite`、空白/文献表、24 项审计 | 出口判据满足；quapi 11 页（旧 12 页是临时脚本写法） | `eikonal.eikon/export-latex.lisp`、`eikonal.math/latex-export.lisp`、`dev/audits/check-eikon-latex-compile.lisp` |
 
-## 2026-11-30 收口批次（LR2–LR18 / BF1 / CR1 / GF1）
+## 2026-11-30 收口批次（LR2–LR18 / BF1 / CR1 / GF1 / GT1）
 
 | 文档 | 当时是什么 | 归档原因 | 现行替代 |
 | :--- | :--- | :--- | :--- |
+| [2026-11-GT1-gate-teardown.md](2026-11-GT1-gate-teardown.md) | 拆掉批处理门禁（编排/策略/报告/锁/红棘轮），保留 document model / transaction / paths / api-surface 4 条断言，做成 in-process `make test`；验证下沉到 `make test` / `dev/repl.sh` / `dev/repro/` | 完成（2026-11-30；`make test` 377 + 纯层 28/185 全绿，`make smoke` 5/5；GT1.7 跨线程检查留 GT2） | [dev/checks/README.md](../../dev/checks/README.md)、[AGENTS.md](../../AGENTS.md)、[../status.md](../status.md) §1 |
 | [2026-11-LR2-core-hardening.md](2026-11-LR2-core-hardening.md) | 核心加固 P0：`define-page-function`、API docstring 守卫、事务 O(1) 内容快照、undo/redo 恢复、注解/路径边界、命令宏去重与清理 | 完成（2026-11-29；document 25/25、`BUILD-OK`；backend/布局/存储/lisp-mode 另开 LR3–LR18） | [../status.md](../status.md)、[../document-model.md](../document-model.md)、[../architecture.md](../architecture.md) |
 | [2026-11-LR3-backend-protocol.md](2026-11-LR3-backend-protocol.md) | session backend 协议化：公开 `session-backend` 仍答关键字，内部持 CLOS backend 对象并按泛函数分派 | 完成（2026-11-30；buffer/tree/builder 行为一致、document 25/25、`BUILD-OK`） | [../status.md](../status.md)、[../document-model.md](../document-model.md) |
 | [2026-11-LR4-api-surface-generation.md](2026-11-LR4-api-surface-generation.md) | API 面单一来源：manifest v2 是唯一手写来源，`--write` 生成 `:export` 与 `*api-surface*` | 完成（2026-11-30；80 导出 67/5/8、`--check` 通过且 `--write` 幂等） | [../api-stability.md](../api-stability.md)、[../package-index.md](../package-index.md) |

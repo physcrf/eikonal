@@ -7,16 +7,19 @@
 >
 > 采样：2026-11-04，Ubuntu 26.04.1（内核 7.0.0-42），SBCL 2.6.0.debian，
 > Quicklisp dist 2026-01-01，SDL2 2.32.10，fcitx 5.1.19。工具链快照见
-> [versions.sexp](versions.sexp)（`dev/audits/check-versions.sh` 只报告差异）。
+> [versions.sexp](versions.sexp)（只记录快照，不再有自动比对脚本）。
 
 ## 1. 实测表（本机）
 
 | 场景 | 命令 | 实测 | 说明 |
 | --- | --- | --- | --- |
 | 清空 fasl 的冷编译 | `EIKONAL_FASL_DIR=_eikonal-fasl-cold EIKONAL_RUN=0 ./run.sh` | **70.8s** | 依赖已在本机 Quicklisp 缓存里；编译产物 47MB |
-| 干净 HOME 冷启动（Lisp 层） | `dev/restore-drill.sh` | **2026-11-14：172s 编译 + 16s 装 Quicklisp + 3s 冒烟 = 192s，卡点 0** | 干净目录 + 干净 HOME，从零下载 dist 与依赖、从零编译、跑一条离屏审计 |
-| 默认门禁 | `./dev/check-all.sh` | 约 2 分钟 | 风格 + 文件大小 + 结构 + 文档事实 + 构建 |
-| 全量门禁 | `./dev/check-all.sh --full` | **约 24 分钟**（113 个审计） | 判据是 ≤ 30 分钟 |
+| 干净 HOME 冷启动（Lisp 层） | `dev/restore-drill.sh` | **2026-11-14：172s 编译 + 16s 装 Quicklisp + 3s 冒烟 = 192s，卡点 0** | 干净目录 + 干净 HOME，从零下载 dist 与依赖、从零编译、跑 `make smoke` |
+| 日常检查 | `make test` | 约 6s（热 fasl；冷 fasl 首次约 10s，2026-11-30 实测） | 纯层套件 + 4 条核心检查 |
+| 离屏冒烟 | `make smoke` | 约 5s | offscreen 开窗/编辑/撤销/存盘 |
+
+> 旧批处理门禁的「约 2 分钟 / 约 24 分钟（113 个审计）」是 GT1 拆除前的历史数字，
+> 现在没有对应命令；需要时查 `CHANGELOG.md` 与归档的任务文档。
 
 **结论：Lisp 层冷启动 ≈ 3 分钟，远低于 30 分钟；加上 apt 依赖（见下）也远低于 1 小时。**
 

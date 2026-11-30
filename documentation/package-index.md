@@ -30,10 +30,10 @@
   协议直接使用 `eikonal.document`（协议层，不算内部边界）；`.asd` 不再依赖
   `eikonal.base` / `eikonal.editor.base`。
 
-## 门禁与安装
+## 检查与安装
 
 ```sh
-make packages          # 八个包的测试 + 跨仓审计
+dev/probes/check-package-repos.sh   # 逐个跑同级包的 make test（手动探针）
 ```
 
 安装位置：同级 checkout 默认**不加载**；包管理器安装到

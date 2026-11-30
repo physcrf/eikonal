@@ -524,4 +524,4 @@ harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标 
 - [聊天视图迁移设计（归档）](archive/2026-10-document-migration.md)：迁移设计稿
 - [architecture.md](architecture.md)：聊天在整体架构中的位置
 - [status.md](status.md)：当前缺口
-- [../dev/audits/README.md](../dev/audits/README.md)：聊天相关审计
+- [../dev/checks/README.md](../dev/checks/README.md)：核心数据完整性检查（聊天 UI 不在其中）

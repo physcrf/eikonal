@@ -82,7 +82,7 @@
 `eikonal.editor.base:register-command-metadata` 登记同样的字段（它不在 `eikonal.api`）；
 非法值在加载期就报错。
 内部命令（`define-internal-command` / `define-command`）无论怎么声明都不会变成
-agent 可调用。改完跑 `make check`；原 `check-command-contract` 已退役，当前没有独立审计。
+agent 可调用。改完跑 `make test`；原 `check-command-contract` 已退役，当前没有独立检查。
 
 ### 第二步：定义模式
 
@@ -376,8 +376,7 @@ my-archive/
 开发时不必安装：
 
 ```sh
-make packages                       # 逐个跑同级包的 make test
-EIKONAL_PACKAGE_PATH=../eikonal.markdown   sbcl --non-interactive --load dev/audits/check-package-workspace.lisp
+dev/probes/check-package-repos.sh   # 逐个跑同级包的 make test（手动探针）
 ```
 
 生成一个可安装的目录归档：
@@ -393,16 +392,17 @@ EIKONAL_PACKAGE_PATH=../eikonal.markdown   sbcl --non-interactive --load dev/aud
 
 ## 7. 测试
 
-每个包至少一个 headless 审计，放 `dev/audits/check-<名字>.lisp`：
+核心检查在 [`dev/checks/`](../dev/checks/README.md)：document model / transaction /
+paths / api-surface 4 条，日常跑 `make test`。
 
 ```sh
-cd dev/audits
-sbcl --non-interactive --load check-my-lang.lisp
+make test                          # 纯层套件 + 4 条核心检查（约 6s）
+make test-fast                     # 只跑纯层
+make smoke                         # 可选：offscreen 窗口开/编辑/撤销/存盘
 ```
 
-审计只加载需要的东西，结论打成 `@@@` 行；新审计记得加进
-[`dev/audits/README.md`](../dev/audits/README.md) 的索引，必要时接进
-[`dev/check-all.sh`](../dev/check-all.sh) 的 `--full`。
+每个包仓库自己的测试仍由各仓的 `make test` / `tests/*.lisp` 承担；逐个跑用
+[`dev/probes/check-package-repos.sh`](../dev/probes/check-package-repos.sh)。
 
-模式/文件类型/API 契约的公共检查在 `check-document-model` / `check-api-surface` 与 `make packages`；
-改 API 导出时先跑后者。
+修 bug 先写一个能红的复现脚本放 [`dev/repro/`](../dev/repro)（见
+`dev/repro/README.md`）；需要长期防回归的，加进 `dev/checks/` 的一条或单独跑。

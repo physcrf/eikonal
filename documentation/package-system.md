@@ -393,13 +393,13 @@ demo-theme-1.0.0/
 ## 13. 测试
 
 ```sh
-make packages          # 八个同级包的测试 + 跨仓审计
+dev/probes/check-package-repos.sh   # 逐个跑同级包的 make test（手动，不是门禁）
 ```
 
-跨仓部分由 `dev/check-package-repos.sh` 调 `check-package-workspace`（发现/递归依赖/
-卸载保护）、`check-eikon-cross`（跨包 `.eikon`）与 `check-auto-load`（selected/all/
-禁用）。原 `check-packages` / `check-package-lock` 已随 2026-11-23 门禁收缩退役；
-锁文件的 round-trip、漂移与原子写当前没有独立自动审计，改锁相关代码时按本节手工验。
+跨仓的 `check-package-workspace` / `check-eikon-cross` / `check-auto-load` 已随 GT1
+（2026-11-30）删除；`check-package-repos.sh` 现在只跑各包自己的测试脚本。原
+`check-packages` / `check-package-lock` 已在 2026-11-23 退役；锁文件的 round-trip、
+漂移与原子写当前没有独立自动检查，改锁相关代码时按本节手工验。
 
 ## 14. 后续（只在本地范围内）
 

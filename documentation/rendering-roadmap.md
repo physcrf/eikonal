@@ -193,4 +193,4 @@ blit/增量布局没有意义。
   `code/gui/clim-esa/document-surface-paint.lisp`、
   `code/gui/clim-esa/base/presentation.lisp`、
   `eikonal.clim` 的 `extensions/render/backend/{mirror,pixmap}.lisp`
-- 状态/门禁：[status.md](status.md) §1/§4、[dev/audits/README.md](../dev/audits/README.md)
+- 状态/检查：[status.md](status.md) §1/§4、[dev/checks/README.md](../dev/checks/README.md)

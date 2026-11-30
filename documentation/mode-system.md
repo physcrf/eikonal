@@ -237,9 +237,9 @@ T8 之后语法 view/analyzer 层删除：`MAKE-MODE-VIEW` / `MAKE-MODE-ANALYZER
 - 不采用 Lem 的「类即身份」或动态合成类；不做对任意函数的 advice。
 - 每缓冲区符号值（Emacs buffer-local）不直接支持，用显式 `mode-state` 替代。
 
-## 8. 审计
+## 8. 检查
 
 原 `check-modes` / `check-document-capabilities` / `check-package-runtime` 已于
-2026-11-23 随门禁收缩退役；模式层当前没有独立审计，改动后跑 `make check`，document
-能力/session 由 `check-document-model`、`check-tree-editing`、`check-auto-load` 等
-当前审计覆盖，发布前再跑 `make audit-weekly`。
+2026-11-23 随门禁收缩退役；模式层当前没有独立检查。改动后跑 `make test`
+（document model / transaction / paths / api-surface 4 条核心检查），document
+能力/session 由 `check-document-model` 覆盖；要窗口层的再跑 `make smoke`。

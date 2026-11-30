@@ -2,8 +2,8 @@
 
 > 状态：current；最后核对：2026-11-30（快照上限 24M 字符；`.md` / `.eikon` 树文档纳入；`.eik` 已退役）。
 > 实现：[code/gui/clim-esa/autosave.lisp](../code/gui/clim-esa/autosave.lisp)；
-> 审计：旧 `check-main-surface` §9 已退役；当前核心名单见
-> [dev/audits/README.md](../dev/audits/README.md)。
+> 检查：旧 `check-main-surface` §9 已退役；当前核心名单见
+> [dev/checks/README.md](../dev/checks/README.md)。
 
 ## 它解决什么
 
@@ -114,4 +114,4 @@
   不弹确认。`CLOSE-BUFFER` 的 `:CONFIRM` 只由 `C-M-W` 打开；包在提交完自己的修改后
   程序化关缓冲区（如 ebib entry → list）不弹窗。
 - 定时器到落盘：离屏 frame 上实测 `SCHEDULE-EVENT → HANDLE-EVENT → 快照文件`。
-- 默认门禁 `make check`（`./dev/check-all.sh --quick`）全绿；数字以命令输出为准。
+- `make test` 全绿（4 条核心检查 + 纯层套件）；数字以命令输出为准。

@@ -6,8 +6,8 @@
 > 上一轮（2026-11-23）：新增 `SESSION-COMMAND-TABLE-OVERRIDE`、`DOCUMENT-RANGE-START`、
 > `CLIPBOARD-PUSH-INLINE-OBJECT` / `CLIPBOARD-CURRENT-INLINE-OBJECTS` 进共享面，
 > `DOCUMENT-EDITOR-COMMAND-TABLE` 进内部面。
-> 权威表是 [code/api/surface.lisp](../code/api/surface.lisp)，审计是
-> [dev/audits/check-api-surface.lisp](../dev/audits/check-api-surface.lisp)。
+> 权威表是 [code/api/surface.lisp](../code/api/surface.lisp)，检查是
+> [dev/checks/check-api-surface.lisp](../dev/checks/check-api-surface.lisp)。
 > 包作者入口仍是 [extending.md](extending.md)。
 > 
 > 2026-11-07：定位改为**个人工作室**（[architecture.md §1.0](architecture.md) /

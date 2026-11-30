@@ -240,4 +240,4 @@ P0 的 conformance 套件与基准脚本保留，作为下一次决策的证据�
 
 - 模型：[document-model.md](document-model.md)
 - 状态：[status.md](status.md)
-- 审计：[check-document-bypass.lisp](../dev/audits/check-document-bypass.lisp)（运行时写路径）
+- 检查：[dev/checks/README.md](../dev/checks/README.md) 的 document model / transaction（原 `check-document-bypass` 已删）

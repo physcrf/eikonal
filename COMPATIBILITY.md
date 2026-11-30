@@ -52,16 +52,19 @@ math/image/link/markdown/pdf 是 11，smex/eikon 5，latex/ebib 3）。v12 加�
 直接使用 `eikonal.document` 是 document 协议依赖，不算内部边界；asd 不再依赖
 `eikonal.base`。
 
-## 门禁 scope
+## 验证 scope
+
+GT1（2026-11-30）拆掉批处理门禁后只剩三层，按改动面选：
 
 | 命令 | 加载什么 | 失败意味着 |
 | --- | --- | --- |
-| `make check` / `./dev/check-all.sh --quick` | `eikonal.editor` + `eikonal.chat.harness` | eikonal 或其直接依赖坏了 |
-| `make audit` / `--full` | 上面的闭包 + 可自动化的 headless 审计（`make packages` 另跑 3 个跨仓审计） | eikonal 行为回归 |
-| `make workspace` / `--workspace` | 上面 + 整个 `eikonal.harness` 核心/宿主伞 | harness 或其集成坏了 |
+| `make test` | `eikonal.document/tests` + `eikonal.typesetting/tests` + 4 条核心检查（model / transaction / paths / api-surface） | eikonal 的数据完整性和 API 契约坏了 |
+| `make test-fast` | 只加载纯层，不碰 CLIM | 纯层回归 |
+| `make smoke` | `eikonal.editor` + CLIM 离屏 frame | 窗口栈或文件存取坏了 |
 
 `eikonal.chat.harness` 显式列出它用到的 harness 系统（约 30 个），不依赖
-`eikonal.harness` 伞；因此默认门禁不编译整个 harness。`--workspace` 才做全量集成。
+`eikonal.harness` 伞；因此 `make test` 不编译整个 harness。跨仓集成改为手动探针
+（`dev/probes/check-package-repos.sh`），要时再跑。
 
 **API 升版（2026-11-02，v13）**：运行时 API 升到 **13**。把包侧剩下的单冒号引用
 （`eikonal.base:foo` / `eikonal.editor.base:foo`）收进契约面：模式/钩子原语
@@ -98,9 +101,11 @@ asd 直接依赖。v11 核心配 v12 包会被清单门禁拒绝（要求 12 > �
 
 ```sh
 cd eikonal
-./dev/check-all.sh --workspace
-./dev/check-all.sh --full
+make test                           # 纯层 + 4 条核心检查
+make smoke                          # 离屏窗口
+dev/probes/check-package-repos.sh   # 同级包逐个 make test（手动）
+dev/probes/check-structure.lisp     # eikonal 自己的依赖闭包（手动）
 ```
 
-若 `--workspace` 失败但默认门禁通过，先修 harness；若默认门禁失败，先看 eikonal 的
-依赖闭包（`dev/check-structure.lisp` 会逐项报告）。
+若跨仓探针失败但 `make test` 通过，先修 harness / 同级包；若 `make test` 失败，先看
+eikonal 的依赖闭包（`dev/probes/check-structure.lisp` 会逐项报告）。

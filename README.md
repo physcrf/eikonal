@@ -120,9 +120,9 @@ light/dark/contrast，启动时 `EIKONAL_THEME=eikonal-dark ./run.sh`，开窗�
 | [`esclados/`](esclados) | ESA 应用框架（收编） |
 | [`text-editing/`](text-editing) | 文本编辑操作协议（收编） |
 | [`utilities/print-items/`](utilities/print-items) | 对象摘要打印（收编） |
-| [`dev/`](dev) | 审计、REPL 探针、截图、构建脚本 |
+| [`dev/`](dev) | 核心检查、REPL 探针、冒烟、构建脚本 |
 | [`documentation/`](documentation) | 设计与状态文档 |
-| [`tools/`](tools) | 文档/API/风格/发布事实等检查脚本 |
+| [`tools/`](tools) | 文档/API/风格/发布事实等可选手动检查 |
 
 同级 checkout 不在本仓：`../eikonal.clim/`（CLIM fork + `sdl2/`）与
 `../eikonal.harness/`（默认聊天后端）；包仓库见 [package-index.md](documentation/package-index.md)。
@@ -132,23 +132,23 @@ light/dark/contrast，启动时 `EIKONAL_THEME=eikonal-dark ./run.sh`，开窗�
 ## 验证
 
 ```sh
-make check                         # 结构 + 构建 + 3 条核心审计（--quick，约 30–40s）
-make docs                          # 手动：文档链接 + 退役术语（不再查计数）
-make audit                         # 周检：8 条核心审计（--full）
-make workspace                     # harness 全量伞（跨仓集成）
-make packages                      # 同级包仓库逐个测试 + 自动加载
-make release-check                 # 发布前全部检查
+make test                          # 4 条核心检查 + document/typesetting 纯层套件（约 6s）
+make test-fast                     # 只跑纯层（秒级）
+make smoke                         # 可选：offscreen frame 开/编辑/撤销/存盘
+make docs                          # 可选：文档链接 + 退役术语
+make style                         # 可选：代码风格
+make release-check                 # 发布前：release-facts + test + archive
 ```
 
-**连贯改动做完跑 `make check`**（`--quick`，3 条核心审计）：它便宜到可以顺手跑，
-不用等用户开口。`--full` / `--workspace` 只在周检、发版或用户明确要求时跑；
-开发迭代期间不必每一步都跑全量。规则见 [`AGENTS.md`](AGENTS.md) §0。
+**连贯改动做完跑 `make test`**：一个 SBCL 进程里跑完 `eikonal.document/tests`、
+`eikonal.typesetting/tests` 与 `dev/checks/` 的 4 条核心断言（document model /
+transaction / paths / api-surface），无锁、无 fresh-process 编排。要窗口栈的改动
+再跑 `make smoke` 或直接在活窗口里试（见 [`AGENTS.md`](AGENTS.md)「验证」）。
 
-等价脚本入口是 `./dev/check-all.sh --quick` / `--full` / `--workspace`；按改动选审计用
-`--only 'document-*,api-*'`。`--changed` / `--core` / `--fast` 已退役。
-ASDF 用户可以
-`(asdf:test-system "eikonal.editor")`。当前结果见 [status.md](documentation/status.md)，
-审计清单见 [dev/audits/README.md](dev/audits/README.md);结论以脚本的 `@@@` 行为准。
+ASDF 用户可以用 `(asdf:test-system "eikonal.test")`（同一套）或
+`(asdf:test-system "eikonal.editor")`（只跑 4 条核心检查）。当前结果见
+[status.md](documentation/status.md)，检查清单见
+[dev/checks/README.md](dev/checks/README.md)；手动探针在 [dev/probes/](dev/probes)。
 
 ## 文档
 

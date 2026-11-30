@@ -337,4 +337,4 @@ code/rich-text/                                     富文本核心
 - [architecture.md](architecture.md)：分层与关键决策
 - [status.md](status.md)：当前能力与缺口
 - [rich-text.md](rich-text.md)：decorations / segment / 行内对象
-- [../dev/audits/README.md](../dev/audits/README.md)：document 相关审计
+- [../dev/checks/README.md](../dev/checks/README.md)：document 相关检查

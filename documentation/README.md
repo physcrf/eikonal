@@ -17,7 +17,7 @@
 > [archive/](archive/README.md)，更早的历史材料在 [history/](history/README.md)。
 > 
 > **事实来源**：2026-11-23 起不再用 `check-doc-facts` 把计数/版本手抄进文档并对账；
-> 易变事实（工具数 / API / 审计数 / 导出）以源码与本地 `dev/gate-report*.sexp` 为准。
+> 易变事实（工具数 / API / 检查数 / 导出）以源码与 `make test` 的输出为准。
 > 文档的「最后核对」是这一页的编辑日；「最近一次 full」只在状态页保留一行，且不再
 > 和 full 报告日期绑死。手动跑 `make docs` 只检查链接与退役术语。易变的运行计数
 > （连续绿天数、单次审计 checks）不写死，写“以脚本输出为准”。
@@ -36,7 +36,7 @@
 | 想接任务 / 开窗口干活 | [tasks/README.md](tasks/README.md) | [status.md](status.md) §3、[2026-11-platform-roadmap.md](archive/2026-11-platform-roadmap.md) |
 | 想改排版 | [typesetting.md](typesetting.md) | [document-model.md](document-model.md) |
 | 想查历史 | [history/README.md](history/README.md) | [../CHANGELOG.md](../CHANGELOG.md) |
-| 想调试 / 跑审计 | [../dev/README.md](../dev/README.md) | [../dev/audits/README.md](../dev/audits/README.md) |
+| 想调试 / 跑检查 | [../dev/README.md](../dev/README.md) | [../dev/checks/README.md](../dev/checks/README.md) |
 
 ## 总纲与路线
 
@@ -49,6 +49,7 @@
 | [2026-11-editing-roadmap.md](archive/2026-11-editing-roadmap.md) | 编辑面 Q3（Genera 线：`accept` / 块 presentation / displayer / 文档槽 / agent handle） | archived（2026-11-27） |
 | [rendering-roadmap.md](rendering-roadmap.md) | 渲染/重画后续（RD1）：刷新入口/脏区队列、retained scene、滚动 blit、公式键入增量重排、输入调度 | design（未开工） |
 | [image-roadmap.md](image-roadmap.md) | 图片/绘图（IMG1）：统一 `image-object`/provider、SVG/PDF include、DSL 代码绘图、LaTeX figure 导出 | design（未开工） |
+| [lisp-native-debug-roadmap.md](lisp-native-debug-roadmap.md) | 调试/打磨（LD1）：`debug-report`、scenario DSL、自省工具、strict 模式、live restart、打磨度量 | design（未开工） |
 | [status.md](status.md) | 能力矩阵、已知缺口、验证结果、工作台视角 | current |
 
 ## 工作台地基
@@ -88,10 +89,13 @@
 
 ### 最近任务（2026-11-30 归档）
 
-`tasks/` 队列已清空：2026-11-29/30 的 LR2–LR18、BF1 与 2026-11-30 的 CR1、GF1
-全部完成并归档；每份的目标、证据、边界与现行替代见
-[archive/README.md](archive/README.md) 的「2026-11-30 收口批次」。CR1.1/1.6 的
-后续规划见 [rendering-roadmap.md](rendering-roadmap.md)（RD1，design，未开工）。
+`tasks/` 队列当前为空。2026-11-29/30 的 LR2–LR18、BF1 与 2026-11-30 的 CR1、GF1、
+GT1 全部完成并归档；每份的目标、证据、边界与现行替代见
+[archive/README.md](archive/README.md) 的「2026-11-30 收口批次」。GT1 把批处理门禁
+拆掉，验证下沉到 `make test` / `make smoke` / `dev/repl.sh` / `dev/repro/`（结果见
+[archive/2026-11-GT1-gate-teardown.md](archive/2026-11-GT1-gate-teardown.md)）。
+CR1.1/1.6 的后续规划见 [rendering-roadmap.md](rendering-roadmap.md)（RD1，design，
+未开工）。
 
 2026-11-28 归档的一批：
 
@@ -144,7 +148,7 @@ EX1.1 把 metrics/painter/行内对象/块框下沉到 `eikonal.typesetting.clim
 EL1（`.eikon` 单文件大文档 20MB+）与 LR1（Lisp 评价还债队列）已移入
 [archive/](archive/README.md)；各自的结果、遗留与现行替代见归档索引。
 
-当前没有 in-progress 任务；`tasks/` 队列为空，CR1.1/1.6 转 RD1（design）。
+当前没有 in-progress 任务；CR1.1/1.6 转 RD1（design）。
 MI3（typed-run 输入层收口）与 MC1c（编辑引擎节点迁移）已于 2026-11-25 一起归档：见
 [archive/2026-11-MI3-typed-run-input.md](archive/2026-11-MI3-typed-run-input.md)；
 设计背景在
