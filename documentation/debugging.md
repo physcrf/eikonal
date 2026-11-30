@@ -78,13 +78,17 @@ agent 先读 `:recoveries`，补丁后再带同一个名字重调。人侧默认
  :input ((:type :key :x 10 :y 20 :focus (...) :detail (...)) ...)          ; <=20
  :document (:class "text-buffer" :revision 42 :edit-epoch 43
             :nodes 120 :undo-depth 3 :redo-depth 0 :annotations 8)
+ :noted-errors (:count 17 :last (:context "…" :class "…" :message "…")
+                :top ((:site "…" :count 9) ...))                          ; <=8 个位置
  :evals ((:time ... :form "…" :status :ok ...) ...)                        ; <=10
  :truncated (:evals :input ...))                                           ; 超限时
 ```
 
 `:TEXT` 是给人看的短视图（同 `debug-report-text`）；plist 给 AI。
-超 8KB 时按 `evals → input → backtrace 减半 → message 截断` 的顺序收缩，并写
-`:truncated`。
+`:NOTED-ERRORS` 是被 `WITH-NOTED-ERRORS` 降级的失败（总次数、最近一条、前 8 个
+位置），所以「界面看起来没事、其实某处一直在吞错」也能在报告里看到。
+超 8KB 时按 `evals → input → noted-errors → backtrace 减半 → message 截断` 的
+顺序收缩，并写 `:truncated`。
 
 ### 3.3 现场性
 

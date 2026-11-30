@@ -20,6 +20,8 @@
   - 新增 `make systems` + `documentation/systems.md`（从 `.asd` 生成 32 个系统的
     依赖表），`make docs` 检查漂移；架构表补 `eikonal.conditions` 与
     buffer/buffer-storage/mode/page/file-io 六个真实系统。
+  - `debug-report` 新增 `:noted-errors`（总次数、最近一条、前 8 个位置）：
+    被 `with-noted-errors` 降级的失败也进现场报告，不再只落 stderr。
   - 修 `platform-runtime.lisp` / `debug-report.lisp` 的 4 处
     `(symbol-name (class-of ...))` 类型错误（本来就该是 `class-name`）。
   - `dev/bootstrap-body.lisp` 把 ASDF 的 `*compile-file-failure-behaviour*` 设为

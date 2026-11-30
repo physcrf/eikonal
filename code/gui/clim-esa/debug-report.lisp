@@ -154,6 +154,17 @@ Counts are O(1) except annotations, which is a list length."
 ;;; The report
 ;;; ---------------------------------------------------------------------------
 
+(defun %debug-noted-errors ()
+  "Swallowed failures seen by WITH-NOTED-ERRORS: count, last one, and the top
+sites.  This is what makes a degraded path visible in the debug report instead
+of only on stderr."
+  (let ((summary (noted-error-summary)))
+    (list :count (noted-error-count)
+          :last (noted-error-last)
+          :top (loop for (site . count) in summary
+                     repeat 8
+                     collect (list :site site :count count)))))
+
 (defun debug-report (&key condition frame (live (not (null condition)))
                        (backtrace-limit *debug-report-backtrace-limit*)
                        (input-limit *debug-report-input-limit*)
@@ -180,6 +191,7 @@ command outcome."
                  :command (%debug-outcome-plist outcome)
                  :input (%debug-input-trace frame :limit input-limit)
                  :document (%debug-document-state)
+                 :noted-errors (%debug-noted-errors)
                  :evals (%debug-recent-evals :limit eval-limit)
                  :truncated nil)))
     (%debug-trim report)))
@@ -206,6 +218,7 @@ report is not the whole scene."
       (flet ((too-big-p () (> (%debug-report-size report) *debug-report-max-bytes*)))
         (when (too-big-p) (cut :evals))
         (when (too-big-p) (cut :input))
+        (when (too-big-p) (cut :noted-errors))
         (when (too-big-p)
           (let ((backtrace (getf report :backtrace)))
             (when backtrace
@@ -255,6 +268,13 @@ report is not the whole scene."
                 (getf document :edit-epoch) (getf document :nodes)
                 (getf document :undo-depth) (getf document :redo-depth)
                 (getf document :annotations))))
+    (let ((noted (getf report :noted-errors)))
+      (when noted
+        (let ((last (getf noted :last)))
+          (format out "noted:    ~a recorded failure~:p~@[; last ~a: ~a~]~%"
+                  (getf noted :count)
+                  (getf last :class)
+                  (getf last :message)))))
     (let ((backtrace (getf report :backtrace)))
       (format out "backtrace:~%")
       (if backtrace
