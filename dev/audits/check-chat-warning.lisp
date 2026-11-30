@@ -39,6 +39,27 @@
          (not (null warning))
          warning))
 
+;;; 2026-11-30：上下文告急（>=80%，与自动压缩默认阈值一致）时状态行的
+;;; 「上下文N%」单独画成错误红；这里验判定与字符串切段。
+(check "上下文 80% 判为告急"
+       (eikonal.editor.base::chat-context-urgent-p '(:used 800 :window 1000))
+       nil)
+(check "上下文 79% 不告急"
+       (not (eikonal.editor.base::chat-context-urgent-p '(:used 79 :window 100)))
+       nil)
+(check "窗口为 0 / 缺项不告急"
+       (and (not (eikonal.editor.base::chat-context-urgent-p '(:used 1 :window 0)))
+            (not (eikonal.editor.base::chat-context-urgent-p nil)))
+       nil)
+(multiple-value-bind (start end)
+    (eikonal.editor.base::chat-status-context-span
+     "3步 · 用时 1.0 秒 · 上下文80% · 12:00")
+  (check "状态行能切出「上下文N%」红色段"
+         (and start end
+              (string= (subseq "3步 · 用时 1.0 秒 · 上下文80% · 12:00" start end)
+                       "上下文80%"))
+         (and start end)))
+
 (let ((result (report-audit :label "聊天 warning")))
   (unless result (uiop:quit 1)))
 (format t "~&@@@ CHAT-WARNING-OK~%")

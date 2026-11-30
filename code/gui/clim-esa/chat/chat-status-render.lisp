@@ -100,6 +100,13 @@ APNG 是 60 帧、每帧 1/20 秒、3 秒一轮，所以帧号就是「过了几
          (text-offset (if running (+ run-indent +chat-icon-box+ icon-gap) 0))
          (text (if running (or status "")
                    (format nil " ~a" (or status ""))))
+         (context (and session (eikonal.chat:chat-session-turn-context session)))
+         (context-urgent (and stats-p context (chat-context-urgent-p context)))
+         (context-span
+           (and context-urgent
+                (multiple-value-bind (start end)
+                    (chat-status-context-span text)
+                  (and start (list start end)))))
          ;; 统计行那一档字号按**这一帧的页区宽度**挑（见 CHAT-STATUS-STATS-STYLE）：
          ;; 面板铺满整幅时是 22pt，编辑区开着、面板 560 时退到 16/14，不会折行被裁。
          (stats-style (and stats-p
@@ -131,7 +138,18 @@ APNG 是 60 帧、每帧 1/20 秒、3 秒一轮，所以帧号就是「过了几
                              :default eikonal.clim:+black+))))
       (if stats-p
           (eikonal.clim:with-text-style (pane stats-style)
-            (format pane "~a" text))
+            (if context-span
+                ;; 上下文告急：只把「上下文N%」那一段换成错误红；其余统计仍是正文色，
+                ;; 红色段前后照原字符串续画，不另算字宽/不重排。
+                (let ((start (first context-span))
+                      (end (second context-span)))
+                  (format pane "~a" (subseq text 0 start))
+                  (eikonal.clim:with-drawing-options
+                      (pane :ink (eikonal.rich-text:content-face-ink
+                                  :error eikonal.clim:+red+))
+                    (format pane "~a" (subseq text start end)))
+                  (format pane "~a" (subseq text end)))
+                (format pane "~a" text)))
           (format pane "~a" text)))
     ;; 发送按钮：线稿 ↑（原来是一个字符，字形大小/粗细跟着字体走，和状态栏其它线稿
     ;; 图标对不上）。位置仍按已量好的文字宽算 —— 不要问 STREAM-CURSOR-POSITION，

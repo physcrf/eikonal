@@ -65,6 +65,30 @@
     (when (and used window (plusp window))
       (min 100 (round (* 100.0 (/ used window)))))))
 
+(defparameter +chat-context-urgent-percent+ 80
+  "上下文占用到这个百分比就把「上下文N%」画成红色。
+
+和 harness 自动压缩的默认压力阈值一致（`compaction-basic` 的 0.8）：变红时通常也正是
+自动压缩即将/刚刚介入的时候。只影响显示，不改变压缩策略。")
+
+(defun chat-context-urgent-p (context)
+  "上下文占用是否已经告急（达到 +CHAT-CONTEXT-URGENT-PERCENT+）。
+
+CONTEXT 是 `(:USED N :WINDOW M)`；缺项或窗口为 0 时不算告急。"
+  (let ((percent (chat-format-context-percent context)))
+    (and percent (>= percent +chat-context-urgent-percent+))))
+
+(defun chat-status-context-span (text)
+  "在状态行 TEXT 里找「上下文N%」这一段，返回 (VALUES START END)；没有给 NIL。
+
+只找第一个；统计行里上下文只出现一次。END 是 `%` 之后的位置，方便调用方
+把前缀/红色段/后缀分开画。"
+  (when (stringp text)
+    (let ((start (search "上下文" text)))
+      (when start
+        (let ((percent (position #\% text :start start)))
+          (when percent (values start (1+ percent))))))))
+
 (defun chat-format-clock-time (universal-time)
   "UNIVERSAL-TIME 的本机墙上时间，`HH:MM`；NIL 给 NIL。"
   (when universal-time
