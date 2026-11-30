@@ -270,3 +270,18 @@ eikonal 的排版，而是 CLIM 的光栅化/回放：
 - 只重画公式带会让后续行/换行位置与 presentation handle 过期；要做到 30ms
   以下需要 presentation-safe 的增量重排/记录更新，属于 typesetting/CLIM 层，
   不是把 `REFRESH` 换成 `REPAINT-RECT` 就能完成。
+
+
+### CR1.6 实施尝试（2026-11-30）：直接 raster 重画，未达目标，已回退
+
+- 临时 150 行页：`inline-object-insert-character` 4ms，`DOCUMENT-SURFACE-REFRESH`
+  33ms，合计 37ms（>30ms 判据）。
+- 试了“整页直接 raster 重画、不记录 output history、从新 display 收集
+  presentation segments”：
+  - 150 行页 33ms → 20–25ms，看着可行；
+  - 但真实的 475 节点/359 行页：直接 display 52ms + 收集段 25ms ≈ 77ms，
+    旧 `REDISPLAY-FRAME-PANE` 约 80ms，**没有收益**。
+- 原因：真实页可见节点多，`PRESENT-NODE-SEGMENT` 创建 handle/段矩形本身约
+  25ms；直接画虽然省了 output record，但省下的正好被段收集吃掉。
+- 实验已完整回退，工作树无该改动；CR1.6 仍按 §6 阻塞：需要 presentation-safe
+  的增量重排/记录层，不能只在 GUI 层换 `REFRESH`。
