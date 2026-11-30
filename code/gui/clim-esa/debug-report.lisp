@@ -104,7 +104,7 @@ Counts are O(1) except annotations, which is a list length."
     (let* ((session (current-document-session))
            (document (and session (base:session-document session))))
       (when document
-        (list :class (string-downcase (symbol-name (class-of document)))
+        (list :class (string-downcase (class-name (class-of document)))
               :revision (with-noted-errors () (doc:document-revision document))
               :edit-epoch (with-noted-errors () (doc:document-edit-epoch document))
               :nodes (with-noted-errors () (doc:document-node-count document))

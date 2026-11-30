@@ -110,10 +110,22 @@ FIND-PACKAGE 兜住 —— 否则启动第一下就崩（用户 2026-10-26 报
 NIL` 把整列从窗格树上摘掉）之后，任何「刷新输入框/对话区/状态行」的路径都会撞上它 ——
 比如收起聊天列时切会话（`SHOW-CHAT-SESSION` → `CHAT-INPUT-INVALIDATE`），或者清单这种
 占满整页、聊天列一直收着的视图（用户 2026-11-16 报）。
-重画一块看不见的窗格本来也没有意义：等它接回布局时自然会画。"
-  (if (and pane (not (eikonal.clim:sheet-grafted-p pane)))
-      nil
-      (apply #'call-next-method frame pane args)))
+重画一块看不见的窗格本来也没有意义：等它接回布局时自然会画。
+
+这里同时是**重画的 L2 错误边界**（2026-12-01）：一个窗格画不出来，不能让整帧/
+事件循环陪葬。失败按位置记一次（`NOTE-ERROR-ONCE`），strict 下重抛；默认返回 NIL
+只跳过这个窗格。内层 paint/layout 因此不需要再各自 `WITH-NOTED-ERRORS` 吞错；
+已有的包装按 `make error-policy` 的棘轮逐步删，错误先到这里，再由这里决定降级。"
+  (cond
+    ((and pane (not (eikonal.clim:sheet-grafted-p pane))) nil)
+    (t (handler-case (apply #'call-next-method frame pane args)
+         (error (condition)
+           (eikonal.conditions:note-error-once
+            (format nil "重画窗格 ~a" (if pane (type-of pane) "frame"))
+            condition)
+           (when (eikonal.conditions:strict-mode-p)
+             (error condition))
+           nil)))))
 
 (defmethod eikonal.clim:redisplay-frame-pane :after ((frame eikonal) pane
                                                       &key force-p)

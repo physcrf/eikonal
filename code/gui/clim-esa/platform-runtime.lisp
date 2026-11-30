@@ -356,7 +356,7 @@ those live on the direct slot definitions."
     (let* ((session (eikonal.editor.base::current-document-session))
            (document (and session (base:session-document session))))
       (when document
-        (list :class (string-downcase (symbol-name (class-of document)))
+        (list :class (string-downcase (class-name (class-of document)))
               :revision (doc:document-revision document)
               :edit-epoch (doc:document-edit-epoch document)
               :nodes (doc:document-node-count document)
@@ -406,8 +406,8 @@ those live on the direct slot definitions."
                                          t)))))
        :surface (when surface
                   (list :class (string-downcase
-                                (symbol-name (class-of surface)))))
-       :frame (and frame (string-downcase (symbol-name (class-of frame))))))))
+                                (class-name (class-of surface)))))
+       :frame (and frame (string-downcase (class-name (class-of frame))))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 分派

@@ -16,7 +16,6 @@
                 #:box-object-name
                 #:box-object-width
                 #:call-with-typeset-presentation-scope
-                #:clear-noted-errors
                 #:clim-base-text-style
                 #:clim-metrics
                 #:clim-metrics-stream
@@ -42,9 +41,6 @@
                 #:note-typeset-block-presentation
                 #:note-typeset-object-presentation
                 #:note-typeset-text-presentation
-                #:noted-error-count
-                #:noted-error-last
-                #:noted-error-summary
                 #:paint-inline-object-piece
                 #:paint-typeset-layout
                 #:render-context
@@ -65,7 +61,14 @@
                 #:typeset-object-piece-box
                 #:typeset-painter
                 #:typeset-painter-baseline
-                #:typeset-painter-stream
+                #:typeset-painter-stream)
+
+  ;; 条件根与 noted-error 策略现在在 eikonal.conditions（系统图最底层）。
+  (:import-from #:eikonal.conditions
+                #:clear-noted-errors
+                #:noted-error-count
+                #:noted-error-last
+                #:noted-error-summary
                 #:with-noted-errors)
 
   (:import-from #:eikonal.esclados.pane

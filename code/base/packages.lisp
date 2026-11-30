@@ -4,7 +4,7 @@
 (cl:defpackage #:eikonal.base
   (:use
    #:common-lisp)
-  (:import-from #:eikonal.core
+  (:import-from #:eikonal.conditions
                 #:eikonal.error)
   (:import-from #:eikonal.page
                 #:*page-requires*

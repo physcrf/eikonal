@@ -5,6 +5,29 @@
 
 ## 未发布
 
+- **条件系统与系统图收口（2026-12-01）**：把两个“知道但一直糊着”的结构问题
+  变成代码事实。
+  - `eikonal.core` → `eikonal.conditions`：系统图最底层（无内部依赖），装条件根
+    `eikonal.error` 与 bug/user/environment 分类词汇。原来那个名字只有 11 行代码，
+    却和真正的编辑内核 `eikonal.base` 混淆。
+  - `with-noted-errors` / `note-error-once` / `noted-error-*` 从
+    `eikonal.typesetting.clim` 下沉到 `eikonal.conditions`；`editor.base` 与
+    `typesetting.clim` 改为依赖它——渲染后端不再定义编辑器的错误策略。
+  - `redisplay-frame-pane :around` 成为重画的 L2 错误边界：一个窗格画不出来只跳过
+    该窗格并记一次，strict 下重抛；内层 paint/layout 不再各自吞。
+  - 新增 `make error-policy` 棘轮（`dev/error-policy.json`）：模型层禁止
+    `with-noted-errors`，`ignore-errors` 必须有 `swallow-ok:` 理由；GUI 计数只减不增。
+  - 新增 `make systems` + `documentation/systems.md`（从 `.asd` 生成 32 个系统的
+    依赖表），`make docs` 检查漂移；架构表补 `eikonal.conditions` 与
+    buffer/buffer-storage/mode/page/file-io 六个真实系统。
+  - 修 `platform-runtime.lisp` / `debug-report.lisp` 的 4 处
+    `(symbol-name (class-of ...))` 类型错误（本来就该是 `class-name`）。
+  - `dev/bootstrap-body.lisp` 把 ASDF 的 `*compile-file-failure-behaviour*` 设为
+    `:warn`：SBCL 上任何非 style-warning 都算编译失败，干净构建会被已接受的
+    warning 中止；警告面继续由 `dev/compiler-warnings.sexp` + `make warnings` 管。
+  - 验证：`make test` 377/28/185 全绿；`make smoke` 5/5；`make docs`（含系统图
+    漂移）绿；`make error-policy` 750 → 基线；`make style` 19 个记账项（原 20）。
+
 - **LD1 调试/打磨收口（2026-11-30，2026-12-01 归档）**：把 AI 的工作单位从
   「文件/函数」换成「条件 + 场景 + 状态差」。
   - `debug-report`（`code/gui/clim-esa/debug-report.lisp`）：`condition->plist` +

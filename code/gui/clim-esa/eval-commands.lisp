@@ -328,7 +328,7 @@
                                         :agent-callable :no)
     ()
   "Show the counted WITH-NOTED-ERRORS sites (top 3 sites + total)."
-  (let ((rows (eikonal.typesetting.clim:noted-error-summary)))
+  (let ((rows (eikonal.conditions:noted-error-summary)))
     (if (null rows)
         (display-message "没有记录到被吞掉的错误。")
         (let* ((top-n (subseq rows 0 (min 3 (length rows))))
@@ -336,14 +336,14 @@
                                   (loop for (site . n) in top-n
                                         for short = (subseq site 0 (min 50 (length site)))
                                         append (list short n))))
-               (last (eikonal.typesetting.clim:noted-error-last))
+               (last (eikonal.conditions:noted-error-last))
                (last-class (and last (getf last :class)))
                (last-message (and last (getf last :message)))
                (last-context (and last (getf last :context))))
           (display-message
            "~d 处 / 共 ~d 次；最多：~a~@[；最近：~a [~a]（~a）~]。EIKONAL_NOTED_ERRORS=all+backtrace 可复现。"
            (length rows)
-           (eikonal.typesetting.clim:noted-error-count)
+           (eikonal.conditions:noted-error-count)
            top-text
            (and last-message
                 (subseq last-message 0 (min (length last-message) 100)))
@@ -361,4 +361,4 @@
     ()
   "Clear the WITH-NOTED-ERRORS de-duplication table."
   (display-message "清掉 ~d 处 noted error。"
-                        (eikonal.typesetting.clim:clear-noted-errors)))
+                        (eikonal.conditions:clear-noted-errors)))

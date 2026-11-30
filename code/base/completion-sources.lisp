@@ -157,12 +157,12 @@ Emacs 的 dabbrev 也是从光标附近往外找：这里先扫当前行，再�
       (let* ((slash (position #\/ token :from-end t))
              (directory-part (and slash (subseq token 0 (1+ slash)))))
         (when directory-part
-          (let* ((directory (ignore-errors
+          (let* ((directory (ignore-errors ; swallow-ok: optional filesystem probe
                               (uiop:ensure-directory-pathname directory-part)))
                  (files (and directory
-                             (ignore-errors (uiop:directory-files directory))))
+                             (ignore-errors (uiop:directory-files directory)))) ; swallow-ok: probe
                  (subdirs (and directory
-                               (ignore-errors (uiop:subdirectories directory)))))
+                               (ignore-errors (uiop:subdirectories directory))))) ; swallow-ok: probe
             (when (or files subdirs)
               (let ((candidates '()))
                 (dolist (path subdirs)

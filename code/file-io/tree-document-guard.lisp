@@ -90,13 +90,14 @@ P1 的行索引/惰性盒已落地，可编辑上限与 `*TREE-DOCUMENT-OPEN-SIZ
   (let ((env (uiop:getenv *tree-document-open-size-limit-env*)))
     (cond
       ((and env (plusp (length (string-trim '(#\Space #\Tab) env))))
-       (let ((mb (ignore-errors (parse-integer (string-trim '(#\Space #\Tab) env)))))
+       (let ((mb (ignore-errors (parse-integer (string-trim '(#\Space #\Tab) env))))) ; swallow-ok: env
          (and mb (plusp mb) (* mb 1024 1024))))
       (t *tree-document-open-size-limit*))))
 
 (defun document-file-size (path)
   "PATH 的字节数；文件不存在/读不到给 NIL。"
-  (ignore-errors (with-open-file (in path :direction :input
+  (ignore-errors ; swallow-ok: optional size probe
+   (with-open-file (in path :direction :input
                                           :element-type '(unsigned-byte 8))
                    (file-length in))))
 
@@ -135,7 +136,7 @@ P1 的行索引/惰性盒已落地，可编辑上限与 `*TREE-DOCUMENT-OPEN-SIZ
               (> total *document-max-nodes*)
               (> max-text *document-max-text-run-characters*))
       (error 'document-too-complex
-             :path (or path (ignore-errors (eikonal.document:document-pathname document)))
+             :path (or path (ignore-errors (eikonal.document:document-pathname document))) ; swallow-ok: optional
              :elements top :nodes total :max-text max-text
              :limit-elements *document-max-top-level-elements*
              :limit-nodes *document-max-nodes*

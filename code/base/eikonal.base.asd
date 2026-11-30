@@ -1,6 +1,6 @@
 (defsystem "eikonal.base"
   :license "BSD"
-  :depends-on ("eikonal.core"
+  :depends-on ("eikonal.conditions"
                "eikonal.text.editing"
                "eikonal.buffer"
                "eikonal.mode"

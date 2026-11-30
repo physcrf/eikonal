@@ -79,7 +79,11 @@
   （每条都能独立跑，失败同样非零退出）。
 - `asdf:test-system "eikonal.test"` 跑同一套；`asdf:test-system "eikonal.editor"`
   只跑 4 条检查（editor 已在镜像里）。
-- 手动/可选：`make smoke`、`make style`、`make docs`、`dev/probes/`。这些不阻断。
+- 手动/可选：`make smoke`、`make style`、`make docs`、`make systems`、
+  `make error-policy`、`dev/probes/`。这些不阻断。
+- 改系统名/`:depends-on` 后跑 `make systems`；`make docs` 会检查
+  `documentation/systems.md` 与 `.asd` 是否一致。改错误捕获策略后跑
+  `make error-policy`（模型层禁止 `with-noted-errors`，GUI 只减不增）。
 - 断言不替代真窗口：改 UI/输入/版面之后，按「开发环路」在活镜像里试，或跑
   `make smoke`；`make test` 只回答「数据会不会坏 / 契约会不会断」。
 - 复核证据要写数字；没跑就直说。虚报验证绿比不跑更糟。

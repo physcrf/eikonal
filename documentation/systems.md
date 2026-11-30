@@ -1,0 +1,54 @@
+# 系统图（自动生成）
+
+> 由 `make systems` 从 `code/**/*.asd` 的 `:depends-on` 生成，**不要手改**。
+> `make docs` 会跑 `--check`：新加/删系统或改依赖后不同步，这一页会红。
+> 概念分层见 [architecture.md](architecture.md) §2；这里是逐系统的构建事实。
+
+| 层 | 系统 | 目录 | 直接依赖（本仓） |
+| :--- | :--- | :--- | :--- |
+| 条件 | `eikonal.conditions` | `code/conditions/` | — |
+| document | `eikonal.document` | `code/document/` | — |
+| 存储与编辑协议 | `eikonal.buffer` | `code/buffer/` | `eikonal.document` |
+| 存储与编辑协议 | `eikonal.buffer-storage` | `code/buffer/storage/` | `eikonal.buffer`, `eikonal.document`, `eikonal.mode` |
+| 存储与编辑协议 | `eikonal.file-io` | `code/file-io/` | `eikonal.buffer`, `eikonal.conditions`, `eikonal.document`, `eikonal.mode`, `eikonal.page` |
+| 存储与编辑协议 | `eikonal.mode` | `code/mode/` | `eikonal.buffer`, `eikonal.document` |
+| 存储与编辑协议 | `eikonal.page` | `code/page/` | `eikonal.conditions`, `eikonal.document` |
+| 编辑内核 | `eikonal.base` | `code/base/` | `eikonal.buffer`, `eikonal.buffer-storage`, `eikonal.conditions`, `eikonal.document`, `eikonal.file-io`, `eikonal.mode`, `eikonal.page` |
+| GUI 工具箱 | `eikonal.editor.base` | `code/gui/clim-esa/base/` | `eikonal.base`, `eikonal.conditions`, `eikonal.document`, `eikonal.fold`, `eikonal.presentation`, `eikonal.theme`, `eikonal.typesetting`, `eikonal.typesetting.clim` |
+| 应用 | `eikonal.editor` | `code/gui/clim-esa/` | `eikonal.editor/chat`, `eikonal.editor/commands`, `eikonal.editor/editing`, `eikonal.editor/files`, `eikonal.editor/finish`, `eikonal.editor/help`, `eikonal.editor/packages`, `eikonal.editor/runtime`, `eikonal.editor/surface`, `eikonal.editor/windows` |
+| 应用 | `eikonal.editor/chat` | `code/gui/clim-esa/` | `eikonal.editor/windows` |
+| 应用 | `eikonal.editor/commands` | `code/gui/clim-esa/` | `eikonal.editor/files` |
+| 应用 | `eikonal.editor/editing` | `code/gui/clim-esa/` | `eikonal.editor/surface` |
+| 应用 | `eikonal.editor/files` | `code/gui/clim-esa/` | `eikonal.editor/chat` |
+| 应用 | `eikonal.editor/finish` | `code/gui/clim-esa/` | `eikonal.editor/packages` |
+| 应用 | `eikonal.editor/help` | `code/gui/clim-esa/` | `eikonal.editor/commands` |
+| 应用 | `eikonal.editor/packages` | `code/gui/clim-esa/` | `eikonal.editor/runtime` |
+| 应用 | `eikonal.editor/runtime` | `code/gui/clim-esa/` | `eikonal.editor/help` |
+| 应用 | `eikonal.editor/surface` | `code/gui/clim-esa/` | `eikonal.chat`, `eikonal.editor.base`, `eikonal.fold`, `eikonal.lisp-mode`, `eikonal.rich-text` |
+| 应用 | `eikonal.editor/windows` | `code/gui/clim-esa/` | `eikonal.editor/editing` |
+| 排版绘制 | `eikonal.typesetting.clim` | `code/typesetting/clim/` | `eikonal.base`, `eikonal.conditions`, `eikonal.document`, `eikonal.theme`, `eikonal.typesetting` |
+| 排版 | `eikonal.typesetting` | `code/typesetting/` | `eikonal.document` |
+| 聊天 | `eikonal.chat` | `code/chat/` | `eikonal.base`, `eikonal.document`, `eikonal.fold` |
+| 聊天 | `eikonal.chat.harness` | `code/chat/harness/` | `eikonal.base`, `eikonal.chat` |
+| 折叠 | `eikonal.fold` | `code/fold/` | — |
+| 主题 | `eikonal.theme` | `code/theme/` | — |
+| 内容样式 | `eikonal.rich-text` | `code/rich-text/` | `eikonal.base`, `eikonal.document`, `eikonal.editor.base` |
+| presentation | `eikonal.presentation` | `code/presentation/` | `eikonal.document` |
+| 宿主 Lisp 模式 | `eikonal.lisp-mode` | `code/lisp-mode/` | `eikonal.base`, `eikonal.document`, `eikonal.theme` |
+| 包系统 | `eikonal.package` | `code/package/` | `eikonal.base` |
+| 公共 API | `eikonal.api` | `code/api/` | `eikonal.base`, `eikonal.document`, `eikonal.package`, `eikonal.theme` |
+| 公共 API | `eikonal.editor.api` | `code/api/editor/` | `eikonal.base`, `eikonal.chat`, `eikonal.document`, `eikonal.editor`, `eikonal.package`, `eikonal.theme`, `eikonal.typesetting` |
+
+## 不在这张表里的
+
+- **渲染层**：`eikonal.clim` / `eikonal.sdl2` 在隔壁 `../eikonal.clim/`，本仓只依赖。
+- **聊天后端**：`eikonal.harness` 在隔壁 `../eikonal.harness/`，`eikonal.chat.harness` 是同进程桥。
+- **八个可安装包**：`eikonal.markdown` / `math` / `image` / `smex` / `eikon` / `pdf` / `ebib` / `latex`，见 [package-index.md](package-index.md)。
+- **收编部件**：`esclados/`、`text-editing/`、`utilities/print-items/` 各有自己的 `.asd`，按 vendored 依赖处理。
+- **测试系统**：`eikonal.test`、`eikonal.checks`、`eikonal.*/tests` 只服务 `make test`，不参与运行时分层。
+
+## 怎么改
+
+1. 改 `.asd` 的 `:depends-on`（不要靠传递依赖；`packages.lisp` 里 `:import-from` 的每个系统都要写全）。
+2. `make systems` 重生成这一页。
+3. `make docs` 确认没有漂移；`make test` 确认加载顺序仍然成立。

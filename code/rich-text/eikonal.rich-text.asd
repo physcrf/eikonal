@@ -7,7 +7,11 @@
   :license "BSD"
   :description "Rich text objects and the single content-style pipeline"
   :depends-on ("eikonal.editor.base"
-               "eikonal.clim")
+               "eikonal.clim"
+               ;; PACKAGES.LISP 直接 import 这三个包（以前靠 editor.base 传递）。
+               "eikonal.base"
+               "eikonal.document"
+               "eikonal.text.editing")
   :serial t
   :components ((:file "packages")
                (:file "rich-text")))

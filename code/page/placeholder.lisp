@@ -43,7 +43,7 @@
                  (declare (ignore name))
                  (when (and (eq (find-package (package-name package)) package)
                             (not (%stub-package-taken-over-p package)))
-                   (ignore-errors (delete-package package))))
+                   (ignore-errors (delete-package package)))) ; swallow-ok: stale stub cleanup
                *stub-packages*)
       (clrhash *stub-packages*))))
 

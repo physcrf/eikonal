@@ -23,7 +23,7 @@
   (:use #:common-lisp)
   (:local-nicknames
    (#:doc #:eikonal.document))
-  (:import-from #:eikonal.core
+  (:import-from #:eikonal.conditions
                 #:eikonal.error)
   (:export
    ;; Page object

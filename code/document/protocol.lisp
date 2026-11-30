@@ -48,7 +48,7 @@
        (format stream "~s is not a node boundary~@[ of a ~a~]~@[ (revision ~a)~]"
                (document-boundary-error-position condition)
                (and document (type-of document))
-               (and document (ignore-errors (document-revision document)))))))
+               (and document (ignore-errors (document-revision document))))))) ; swallow-ok: report path
   (:documentation
    "Signalled when a position points inside a node that has no interior
 (a line break, an inline object) or is outside the document."))

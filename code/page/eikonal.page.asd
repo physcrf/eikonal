@@ -1,7 +1,7 @@
 (defsystem "eikonal.page"
   :license "BSD"
   :description "Page objects, header, whitelist and placeholders (PB1 phase C)"
-  :depends-on ("eikonal.core" "eikonal.document")
+  :depends-on ("eikonal.conditions" "eikonal.document")
   :serial t
   :components ((:file "packages")
                (:file "page-header")

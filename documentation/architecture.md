@@ -107,7 +107,8 @@ agent 侧的自省规划见 eikonal.harness 的 `docs/platform-introspection-pla
   破坏性改动直接改调用点、八个包同步升版，不保留弃用周期，也不写 shim。清单里的
   `:API-VERSION` 仍保留 —— 它挡的是「包要求比核心新」的误加载，不是兼容承诺。
 - **不为假想的贡献者做流程。** 不接 CI、不做多平台构建矩阵、不写贡献者指南；
-  本地 `make check`（提交前）与 `make audit`（发布前）就是门禁。
+  本地 `make test`（提交前）、`make systems`/`make docs`（可选，系统图与文档漂移）
+  与 `make release-check`（发布前）就是门禁。
 - **功能排序按作者自己的工作流。** 没有投票、没有「用户要什么」的需求池；一个能力
   先解决作者当天的问题，再谈通用性。
 - **上游不是维护对象。** `eikonal.clim` / SDL2 绑定按 vendored 依赖处理：锁 commit、
@@ -142,11 +143,15 @@ agent 侧的自省规划见 eikonal.harness 的 `docs/platform-introspection-pla
 ├──────────────────────────────────────────────────────────────────┤
 │ document eikonal.document（节点/位置/范围/注解/片段/事务，纯协议）     │
 ├──────────────────────────────────────────────────────────────────┤
+│ 存储/协议 eikonal.buffer / buffer-storage / mode / page / file-io     │
+├──────────────────────────────────────────────────────────────────┤
 │ 折叠    eikonal.fold（展开状态 + 相邻分组，纯 CL，无 UI/聊天依赖）     │
 ├──────────────────────────────────────────────────────────────────┤
 │ 复用层  esclados（ESA）、text-editing、print-items                  │
 ├──────────────────────────────────────────────────────────────────┤
 │ 渲染层  eikonal.clim（CLIM fork）+ eikonal.sdl2                     │
+├──────────────────────────────────────────────────────────────────┤
+│ 条件    eikonal.conditions（条件根 + noted-error 策略，无内部依赖）   │
 └──────────────────────────────────────────────────────────────────┘
 
 侧翼：
@@ -176,7 +181,9 @@ agent 侧的自省规划见 eikonal.harness 的 `docs/platform-introspection-pla
 | :--- | :--- | :--- |
 | 渲染 | `eikonal.clim*`（含 `eikonal.sdl2` 包） | 窗口、绘图、字体、事件、presentation |
 | 复用 | `eikonal.esclados.*`、`eikonal.text.editing`、`eikonal.utilities.print-items` | Emacs 风格框架、编辑操作协议、对象摘要 |
+| 条件 | `eikonal.conditions` | 条件根（`eikonal.error` 与 bug/user/environment 词汇）与 noted-error 策略；**不依赖任何 eikonal 系统**，是系统图最底层 |
 | document | `eikonal.document` | 节点、位置、范围、注解、片段、事务、undo；不依赖 CLIM |
+| 存储/协议 | `eikonal.buffer`、`eikonal.buffer-storage`、`eikonal.mode`、`eikonal.page`、`eikonal.file-io` | 缓冲区、存储后端、模式注册、页面 codec、文件格式；ASDF 里是五个系统，概念上在 base 之下 |
 | 折叠 | `eikonal.fold` | 展开状态（按 key 记、全展/全收）与相邻项分组；纯 CL，不依赖 base/chat/document/CLIM |
 | 核心 | `eikonal.base` | 缓冲区（text-buffer / tree document）、视图协议、decorations、模式、钩子、undo、kill ring、对象、文件读写 |
 | 宿主 Lisp | `eikonal.lisp-mode` | `.lisp` / `.asd` 模式、reader、`in-package` 跟踪、eval-defun 边界、font-lock/结构高亮、`mode-indent-line` 缩进；核心自带，不走包清单 |
@@ -188,6 +195,10 @@ agent 侧的自省规划见 eikonal.harness 的 `docs/platform-introspection-pla
 | 排版绘制 | `eikonal.typesetting.clim` | CLIM 后端：`clim-metrics`、样式上下文、`render-text`、`paint-typeset-layout`、行内对象与块框；GUI 与导出共用，不依赖 editor |
 | 输出 | `eikonal.export`（独立仓库） | 已排版 layout → PNG/SVG/LaTeX 文件；页面模型、行分页、离屏 raster 与 SVG painter；LaTeX 语义投影薄封装 |
 | 数学排版 | `eikonal.math` 的 `typesetting/` 模块 | TeX 盒树、sp 定点几何、SVG 输出（math 私有） |
+
+逐系统的依赖边（32 个系统，含 `eikonal.editor/*` 子系统）由 `make systems` 从
+`.asd` 生成：[systems.md](systems.md)。`make docs` 会检查这一页与 `.asd` 一致；
+不要在本文手抄系统清单——它是投影，不是真源。
 
 ### 2.2 Document / mode / codec / view
 

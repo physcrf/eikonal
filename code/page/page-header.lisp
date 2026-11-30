@@ -110,7 +110,7 @@
                         (warn "页头行读不懂，忽略：~s" line)))
                    ((string= key "eikonal-version")
                     (setf version-seen-p t
-                          version (ignore-errors (parse-integer value))))
+                          version (ignore-errors (parse-integer value)))) ; swallow-ok: bad version is a page error
                    ((string= key "eikonal-requires")
                     (setf requires-seen-p t
                           requires (if (zerop (length value))
@@ -150,7 +150,7 @@
                header)))
       ;; 出错时复位，调用者才能从开头重新读；成功时停在正文起点。
       (unless success-p
-        (ignore-errors (file-position stream start))))))
+        (ignore-errors (file-position stream start)))))) ; swallow-ok: best-effort reset
 
 (defun read-page-header-from-string (string)
   "STRING 的开头读 PAGE-HEADER；正文起点以 BODY-START 为准。"

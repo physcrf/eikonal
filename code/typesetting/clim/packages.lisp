@@ -17,15 +17,9 @@
    (#:doc #:eikonal.document)
    (#:theme #:eikonal.theme)
    (#:base #:eikonal.base))
+  (:import-from #:eikonal.conditions
+                #:with-noted-errors)
   (:export
-   ;; 错误可见性（从 eikonal.editor.base 下沉；GUI 仍从这个包重新导出）。
-   #:with-noted-errors
-   #:note-error-once
-   #:noted-error-context-string
-   #:clear-noted-errors
-   #:noted-error-count
-   #:noted-error-last
-   #:noted-error-summary
    ;; 度量
    #:clim-metrics
    #:clim-metrics-stream

@@ -77,6 +77,14 @@ EIKONAL_WORKSPACE 非空时用它：`dev/mutation-check.sh` 把 checkout 放进
 
 (ensure-directories-exist *fasl*)
 (setf asdf:*user-cache* (merge-pathnames "user-cache/" *fasl*))
+
+;;; SBCL 上的 ASDF 把任何非 style-warning 都算编译失败
+;;; （ASDF:*COMPILE-FILE-FAILURE-BEHAVIOUR* 默认 :ERROR）：一个已接受的 warning
+;;; 只要所在文件被重编，整个构建就中止——增量构建绿、干净构建红就是这么来的。
+;;; 警告面由 dev/compiler-warnings.sexp 记基线、`make warnings` 把关，构建本身
+;;; 必须能用。:WARN 仍让条件经过 HANDLER-BIND，但不中止；输出文件缺失照旧报错
+;;; （ASDF 对那种情况始终抛错）。
+(setf asdf:*compile-file-failure-behaviour* :warn)
 (unless *core-bootstrap-p*
   (asdf:initialize-output-translations
    `(:output-translations

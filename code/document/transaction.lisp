@@ -245,7 +245,7 @@ as one command."))
                "~a 在 document 事务之外调用（document ~a，revision ~a）；*strict-document-transactions* 要求先开事务。~@[~%调用点：~%~a~]"
                (document-edit-outside-transaction-operation condition)
                (and document (type-of document))
-               (and document (ignore-errors (document-revision document)))
+               (and document (ignore-errors (document-revision document))) ; swallow-ok: report path
                (document-edit-outside-transaction-call-site condition)))))
   (:documentation
    "GT1.7（2026-11-30）：dev 模式的严格事务检查。默认关闭；打开后从
@@ -271,7 +271,7 @@ document 类型、revision 与调用点。生产路径仍允许隐式事务（�
   "调用点的前几帧，只在严格事务检查失败时取（平时不付这个成本）。"
   #+sbcl
   (with-output-to-string (stream)
-    (ignore-errors
+    (ignore-errors ; swallow-ok: diagnostic backtrace, not data
       (sb-debug:print-backtrace :stream stream :count 10)))
   #-sbcl
   nil)

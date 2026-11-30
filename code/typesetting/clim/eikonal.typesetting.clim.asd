@@ -11,11 +11,11 @@
                "eikonal.typesetting"
                "eikonal.document"
                "eikonal.theme"
-               "eikonal.base")
+               "eikonal.base"
+               ;; WITH-NOTED-ERRORS 现在住在条件系统（不再由本后端定义）。
+               "eikonal.conditions")
   :serial t
   :components ((:file "packages")
-               ;; WITH-NOTED-ERRORS：只读查询/主题取色的可见失败。
-               (:file "errors")
                ;; CLIM 度量后端（measure-run / style-ascent/descent）。
                (:file "metrics")
                ;; 行内对象：不是字符的项自报尺寸并自绘。

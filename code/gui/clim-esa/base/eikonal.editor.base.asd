@@ -2,6 +2,9 @@
   :license "BSD"
   :depends-on ("eikonal.clim"
                "eikonal.base"
+               ;; PACKAGES.LISP 直接 import 这两个包；不能靠传递依赖。
+               "eikonal.conditions"
+               "eikonal.document"
                ;; EX1.1: 度量、绘制遍历与行内对象协议下沉到共享 CLIM 后端；
                ;; GUI 只保留 presentation 记录与编辑区绘制。
                "eikonal.typesetting.clim"

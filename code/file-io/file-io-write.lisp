@@ -71,7 +71,7 @@ an existing symlink is resolved so the linked file (not the link) is replaced.
 MODE overrides the permission bits (used by autosave for its 0600 snapshots).
 On error the temporary file is deleted and the condition re-signalled; PATH is
 untouched."
-  (let* ((target (or (ignore-errors (probe-file path)) (pathname path)))
+  (let* ((target (or (ignore-errors (probe-file path)) (pathname path))) ; swallow-ok: optional probe
          (directory (uiop:pathname-directory-pathname target))
          (temporary (merge-pathnames
                      (format nil ".~a.save-~d-~d.tmp"
@@ -80,7 +80,7 @@ untouched."
                              (random 1000000))
                      directory))
          (target-mode (or mode
-                          (ignore-errors
+                          (ignore-errors ; swallow-ok: best-effort permission copy
                             (logand #o7777
                                     (sb-posix:stat-mode
                                      (sb-posix:stat (namestring target))))))))
@@ -105,7 +105,7 @@ untouched."
           (uiop:rename-file-overwriting-target temporary target)
           target)
       (error (condition)
-        (ignore-errors (delete-file temporary))
+        (ignore-errors (delete-file temporary)) ; swallow-ok: cleanup
         (error condition)))))
 
 ;;; ---------------------------------------------------------------------------

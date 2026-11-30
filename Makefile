@@ -10,7 +10,7 @@
 
 SHELL := /bin/bash
 
-.PHONY: test test-fast smoke style docs warnings warnings-update collisions internals hooks clean archive release-check release-facts typesetting-test repro repro-all metrics metrics-compare polish profile cover snap-diff
+.PHONY: test test-fast smoke style docs systems error-policy warnings warnings-update collisions internals hooks clean archive release-check release-facts typesetting-test repro repro-all metrics metrics-compare polish profile cover snap-diff
 
 # 日常：4 条核心不变量（document model / transaction / paths / api-surface）
 # + eikonal.document/tests + eikonal.typesetting/tests。无锁、可重复。
@@ -62,10 +62,19 @@ smoke:
 	SDL_VIDEODRIVER=offscreen sbcl --non-interactive --disable-debugger \
 		--load dev/smoke.lisp
 
-# 文档链接/退役术语（可选，手动；只报告不阻断日常）。
+# 文档链接/退役术语/系统图（可选，手动；只报告不阻断日常）。
 docs:
 	python3 tools/check-doc-links.py
 	python3 tools/check-retired-terms.py
+	python3 tools/gen-systems.py --check
+
+# 从 code/**/*.asd 重新生成 documentation/systems.md（make docs 会检查漂移）。
+systems:
+	python3 tools/gen-systems.py --write
+
+# 错误策略棘轮：模型层不许 with-noted-errors；GUI 计数只减不增。
+error-policy:
+	python3 tools/check-error-policy.py
 
 # 代码风格（可选，手动）。
 style:
@@ -109,7 +118,7 @@ release-facts:
 	python3 tools/check-release-facts.py --verbose
 
 # Everything a release needs, in the order the docs quote them.
-release-check: release-facts test archive
+release-check: release-facts test error-policy archive
 
 clean:
 	rm -rf _eikonal-fasl/user-cache
