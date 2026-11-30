@@ -1,12 +1,11 @@
 # LD1 · Lisp 原生调试/打磨路线图
 
-> 状态：design（2026-11-30 归档，未开工）；最后核对：2026-11-30。
-> 归档原因：用户要求随文档压缩批次一起归档；LD1 没有开工，本文只作设计留档。
+> 状态：design；最后核对：2026-11-30（立项；未开工）。
 > 来源：功能框架基本搭齐，后续以 debug/打磨为主；用户要求“让 AI 充分利用 Lisp
 > 特性”。前置是 GT1（2026-11-30）：批处理门禁已换成 `make test` +
 > `dev/checks/`，`dev/repro/` 为空目录，留给本路线的场景库。**本路线不新增门禁。**
 > 定位：这是**调试/打磨阶段的未来工作**，不是当前任务窗口；任务窗口规则见
-> [tasks/README.md](../tasks/README.md)，能力事实以 [status.md](../status.md) 为准。
+> [tasks/README.md](tasks/README.md)，能力事实以 [status.md](status.md) 为准。
 
 ## 0. 一句话
 
@@ -292,7 +291,7 @@ commit；只接受“至少一项改善，且无 >10% 回归”的 polish。
   scenario + snap 验证。
 - **tasks**：LD1 是 roadmap；某个窗口真要开工时，再落
   `documentation/tasks/LD1-<phase>.md`，按 tasks/README 的规则登记。
-- **status**：LD1 不复制能力事实；能力/缺口以 [status.md](../status.md) 为准。
+- **status**：LD1 不复制能力事实；能力/缺口以 [status.md](status.md) 为准。
 
 ## 10. 开放问题
 
