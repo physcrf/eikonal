@@ -371,8 +371,7 @@ CH1-D 之前这里每次 `MAKE-READ-ONLY-SESSION`，再比较「同步前的末�
           (unless old
             (base:session-set-caret session (doc:document-end-position document)))
           (chat-transcript-surface-scroll-bottom pane))
-        (with-noted-errors ()
-          (eikonal.clim:redisplay-frame-pane frame pane :force-p t))))))
+        (eikonal.clim:redisplay-frame-pane frame pane :force-p t)))))
 
 (defun enable-chat-transcript-surface (frame)
   "把主聊天转录区切到只读 document surface；已是 surface 就只刷新。
@@ -388,13 +387,11 @@ P5.1B/1C 之后没有「切回自绘窗格」的用户入口：surface 是主聊
       ;; 统一在 frame 线程里显示到迷你缓冲。
       (setf eikonal.chat:*chat-store-error-hook*
             (lambda (message)
-              (with-noted-errors ()
-                (eikonal.clim:execute-frame-command
-                 frame (list 'com-chat-store-error message)))))
+              (eikonal.clim:execute-frame-command
+                 frame (list 'com-chat-store-error message))))
       (chat-transcript-surface-refresh frame)
       (when pane
-        (with-noted-errors ()
-          (eikonal.clim:redisplay-frame-pane frame pane :force-p t)))
+        (eikonal.clim:redisplay-frame-pane frame pane :force-p t))
       t)))
 
 (defmethod eikonal.clim:handle-event :after

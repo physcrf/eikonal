@@ -312,8 +312,7 @@ EXECUTE-FRAME-COMMAND 会排队，由命令循环接走，见 QUESTIONS.LISP 里
                 (setf (frame-chat-refresh-queued frame) t)
                 t))))
       (when first
-        (with-noted-errors ()
-          (eikonal.clim:execute-frame-command frame '(com-chat-refresh))))))
+        (eikonal.clim:execute-frame-command frame '(com-chat-refresh)))))
   message)
 
 (defvar *chat-session-frames* (make-hash-table :test #'eq)

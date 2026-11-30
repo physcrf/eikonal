@@ -263,10 +263,10 @@ T8d：WINDOW 可能**已经**是 document surface（主编区从开窗起就是�
     (cond
       (pane
        (document-surface-set-session pane session :caret caret :scroll scroll)
-       (with-noted-errors () (document-surface-sync-command-table frame))
+       (document-surface-sync-command-table frame)
        pane)
       ((install-main-document-surface frame (editor-window frame) session)
-       (with-noted-errors () (document-surface-sync-command-table frame))
+       (document-surface-sync-command-table frame)
        (frame-main-surface-pane frame)))))
 
 (defun main-surface-show-buffer (frame buffer)
@@ -309,8 +309,8 @@ T8d 之后主窗格从开窗起就是 surface，所以多数情况下这里只�
               (frame-main-surface-session frame)
               (frame-main-surface-original-session frame))
         (setf (frame-main-surface-original-session frame) nil)
-        (with-noted-errors () (document-surface-sync-command-table frame))
-        (with-noted-errors () (eikonal.clim:redisplay-frame-pane frame pane :force-p t))
+        (document-surface-sync-command-table frame)
+        (eikonal.clim:redisplay-frame-pane frame pane :force-p t)
         (display-message "已切到 document surface")
         ;; 统一返回**窗格**（调用方/审计都按窗格用；session 走
         ;; DOCUMENT-SURFACE-SESSION 查）。
@@ -361,7 +361,7 @@ T8d 之后主窗格从开窗起就是 surface，所以多数情况下这里只�
                                 (namestring path)))
               (when (typep (editor-window frame) 'document-surface-pane)
                 (document-surface-set-session (editor-window frame) existing))
-              (with-noted-errors () (document-surface-refresh pane))
+              (document-surface-refresh pane)
               (display-message "~a 已经打开；切回原页面，没有重读。"
                                     (file-namestring path))
               (return-from open-tree-main-surface existing)))
@@ -417,7 +417,7 @@ T8d 之后主窗格从开窗起就是 surface，所以多数情况下这里只�
           (when parent
             (with-noted-errors () (eikonal.clim:sheet-disown-child parent group)))))))
   (setf (frame-main-surface-extra-panes frame) nil)
-  (with-noted-errors () (layout-after-change frame))
+  (layout-after-change frame)
   frame)
 
 (defun return-main-document-surface (&optional (frame eikonal.clim:*application-frame*)
@@ -458,7 +458,7 @@ T8b-2a：不再创建 text-pane、不再复制源码镜像缓冲区 —— line 
              'main-line-view-table))
       (unless keep-auto
         (setf (frame-main-surface-auto-p frame) nil))
-      (with-noted-errors () (eikonal.clim:redisplay-frame-pane frame pane :force-p t))
+      (eikonal.clim:redisplay-frame-pane frame pane :force-p t)
       (display-message "已回到 line view（Esc / C-x C-v 切回 surface）")
       (or (frame-main-surface-fallback-buffer frame) document))))
 (define-internal-command (com-toggle-main-document-surface

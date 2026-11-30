@@ -265,8 +265,7 @@ THUMB-TOP THUMB-HEIGHT)。
          (old (document-surface-scrollbar-hover pane)))
     (unless (eq part old)
       (setf (document-surface-scrollbar-hover pane) part)
-      (with-noted-errors ()
-        (document-surface-refresh pane)))))
+      (document-surface-refresh pane))))
 
 (defun paint-document-surface-scrollbar (pane)
   "在内容之上画浮层滚动条：拖动/悬停时露出轨道，平时只有一根 thumb。"

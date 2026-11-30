@@ -24,7 +24,7 @@
                 (lambda () (chat-document-for-session session)))
           (refresh-read-only-document-session
            frame (chat-document-for-session session))
-          (with-noted-errors () (eikonal.clim:raise-frame frame))
+          (eikonal.clim:raise-frame frame)
           frame)
         (setf *chat-document-window*
               (open-read-only-document-session

@@ -26,8 +26,7 @@
   "只重画输入卡片（内容变了、高度没变时用）。"
   (let ((composer (frame-chat-composer frame)))
     (when (and composer (eikonal.clim:sheet-grafted-p composer))
-      (with-noted-errors ()
-        (eikonal.clim:redisplay-frame-pane frame composer :force-p t)))))
+      (eikonal.clim:redisplay-frame-pane frame composer :force-p t))))
 
 (defun chat-composer-relayout (frame)
   "卡片高度 / 输入区行数变了：清掉尺寸缓存，让聊天列重新排一次。

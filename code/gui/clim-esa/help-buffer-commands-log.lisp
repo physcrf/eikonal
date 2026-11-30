@@ -170,7 +170,7 @@
     (when (plusp (length spans))
       (let ((span (nth (document-editor-help-link-index frame) spans)))
         (help-follow (help-span-link span))
-        (with-noted-errors () (document-surface-refresh frame))
+        (document-surface-refresh frame)
         (display-message "已跟随帮助链接。")))))
 
 (eikonal.editor.base:define-internal-command
@@ -182,7 +182,7 @@
          (source (help-document-frame-source frame)))
     (if (and (typep source 'help-buffer) (help-history-back source))
         (progn
-          (with-noted-errors () (document-surface-refresh frame))
+          (document-surface-refresh frame)
           (display-message "已后退"))
         (display-message "没有更早的帮助主题。"))))
 
@@ -195,7 +195,7 @@
          (source (help-document-frame-source frame)))
     (if (and (typep source 'help-buffer) (help-history-forward source))
         (progn
-          (with-noted-errors () (document-surface-refresh frame))
+          (document-surface-refresh frame)
           (display-message "已前进"))
         (display-message "没有更晚的帮助主题。"))))
 

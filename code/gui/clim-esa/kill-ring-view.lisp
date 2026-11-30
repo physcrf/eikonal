@@ -119,10 +119,9 @@
   (let ((frame *kill-ring-window*))
     (if (kill-ring-window-live-p frame)
         (progn
-          (with-noted-errors () (eikonal.clim:raise-frame frame))
-          (with-noted-errors ()
-           (eikonal.clim:redisplay-frame-pane
-            frame (document-window-document-pane frame) :force-p t))
+          (eikonal.clim:raise-frame frame)
+          (eikonal.clim:redisplay-frame-pane
+            frame (document-window-document-pane frame) :force-p t)
           frame)
         (setf *kill-ring-window*
               (open-document-window nil

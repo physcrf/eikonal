@@ -228,7 +228,7 @@
              (member (with-noted-errors () (eikonal.clim:frame-state frame))
                      '(:enabled :shrunk)))
         (progn
-          (with-noted-errors () (eikonal.clim:raise-frame frame))
+          (eikonal.clim:raise-frame frame)
           (info-put-document frame document)
           frame)
         (setf *info-window*

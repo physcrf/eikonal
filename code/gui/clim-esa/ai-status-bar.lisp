@@ -445,7 +445,7 @@ ICON 给 `:READ-ONLY' / `:WORKSPACE-WRITE' / `:DANGER-FULL-ACCESS' 时画 dsh we
 所以任务条这一遍只用缓存：内容变了才重画卡片（见 REFRESH-CHAT-TASK-BAR）。"
   (let ((bar (and (typep frame 'eikonal) (frame-ai-status-bar frame))))
     (when (and bar (eikonal.clim:sheet-grafted-p bar))
-      (with-noted-errors () (eikonal.clim:redisplay-frame-pane frame bar))))
+      (eikonal.clim:redisplay-frame-pane frame bar)))
   (with-noted-errors () (refresh-chat-task-bar frame)))
 
 (defmethod eikonal.clim:handle-event ((sheet eikonal.clim:sheet)

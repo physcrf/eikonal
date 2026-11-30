@@ -326,7 +326,7 @@ ends so the candidate highlight is painted and then removed."
     (unwind-protect
          (progn
            (%accept-redraw-prompt state)
-           (with-noted-errors () (document-surface-refresh pane))
+           (document-surface-refresh pane)
            (loop
              (cond
                ((presentation-accept-state-cancelled state)
@@ -385,7 +385,7 @@ ends so the candidate highlight is painted and then removed."
            (values nil t))
       (setf *presentation-accept-state* nil)
       (with-noted-errors () (clear-minibuffer-prompt))
-      (with-noted-errors () (document-surface-refresh pane)))))
+      (document-surface-refresh pane))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Command argument adapter

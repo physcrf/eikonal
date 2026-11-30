@@ -104,7 +104,7 @@
     (if (and window
              (member (eikonal.clim:frame-state window) '(:enabled :shrunk)))
         (progn
-          (with-noted-errors () (eikonal.clim:raise-frame window))
+          (eikonal.clim:raise-frame window)
           (package-menu-document-refresh window)
           window)
         (let* ((buffer (ensure-package-menu-buffer frame))

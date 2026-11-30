@@ -110,8 +110,7 @@ FRAME-PANES 在只有一个 pane 的 frame（比如 DOCUMENT-WINDOW）上可能�
             (theme-refresh-view pane))
           (setf *theme-applied-background* background)
           (dolist (pane (theme-frame-panes frame))
-            (with-noted-errors ()
-             (eikonal.clim:redisplay-frame-pane frame pane :force-p t))))))
+            (eikonal.clim:redisplay-frame-pane frame pane :force-p t)))))
     frame))
 
 (defun %chat-presentation-disabled-p ()

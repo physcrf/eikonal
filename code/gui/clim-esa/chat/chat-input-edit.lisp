@@ -27,6 +27,6 @@
       (with-noted-errors ()
         (setf (frame-chat-caret-activity-at frame) (get-internal-real-time)))
       ;; 光标只有一个真值（view state）；buffer point 在每次编辑收尾对齐到它。
-      (with-noted-errors () (document-surface-sync-buffer-point pane))
+      (document-surface-sync-buffer-point pane)
       (with-noted-errors () (document-surface-ensure-caret-visible pane))
-      (with-noted-errors () (eikonal.clim:redisplay-frame-pane frame pane :force-p t)))))
+      (eikonal.clim:redisplay-frame-pane frame pane :force-p t))))

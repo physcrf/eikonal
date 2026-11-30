@@ -121,7 +121,7 @@ operation all-or-nothing (2026-11-30 LR7)."
             (when main (restore-pane-children main main-children)))
           (with-noted-errors ()
             (when info-row (restore-pane-children info-row info-children)))
-          (with-noted-errors () (layout-after-change frame :refresh-panes nil))
+          (layout-after-change frame :refresh-panes nil)
           (error condition))))))
 
 (defun set-chat-visible (frame visible &key (refresh-panes t))

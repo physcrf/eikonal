@@ -52,7 +52,7 @@
                      (or (document-surface-mark pane)
                          (document-surface-selection pane)))
             (document-surface-clear-mark pane)
-            (with-noted-errors () (document-surface-refresh pane))
+            (document-surface-refresh pane)
             (setf cleared t)))
         (when cleared
           (display-message "已取消选区。")))

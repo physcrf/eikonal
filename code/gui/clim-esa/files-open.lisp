@@ -80,7 +80,7 @@ MAKE-FILE-BUFFER，正文是真读进来的。"
          (live (live-tree-document-frame path)))
     (if live
         (progn
-          (with-noted-errors () (eikonal.clim:raise-frame live))
+          (eikonal.clim:raise-frame live)
           object)
         (let* ((format (base:document-format-for-path path))
                (document (base:tree-document-load path))

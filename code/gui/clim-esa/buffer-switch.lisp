@@ -196,7 +196,7 @@ FRAME-BUFFER-ORDER 决定 `eikonal.esclados.frame:buffers` 的顺序。"
           (note-buffer-shown buffer frame)
           (when refresh
             (refresh-chat-panel frame))
-          (with-noted-errors () (eikonal.clim:redisplay-frame-pane frame pane :force-p t))
+          (eikonal.clim:redisplay-frame-pane frame pane :force-p t)
           (return-from show-buffer buffer))))
     ;; 其他 surface（document 窗口等）先回 line view：那层只读 session 是逃生口。
     (when (typep pane 'document-surface-pane)
@@ -215,8 +215,7 @@ FRAME-BUFFER-ORDER 决定 `eikonal.esclados.frame:buffers` 的顺序。"
     (when refresh
       (refresh-chat-panel frame))
     (when refresh
-      (with-noted-errors ()
-        (eikonal.clim:redisplay-frame-pane frame pane :force-p t)))
+      (eikonal.clim:redisplay-frame-pane frame pane :force-p t))
     ;; Phase F：txt/md 默认走 document surface；line view 回退过（auto 置 NIL）就留在
     ;; line view，直到用户再 C-x C-v。frame 还没 run 时不动（pane/frame 布局未就绪）。
     (when (and (typep frame 'eikonal)

@@ -134,8 +134,7 @@ from, and a split layout can show the same buffer in more than one.
 "
   (when frame
     (dolist (pane (with-noted-errors () (eikonal.clim:frame-current-panes frame)))
-      (with-noted-errors ()
-       (eikonal.clim:redisplay-frame-pane frame pane :force-p t))))
+      (eikonal.clim:redisplay-frame-pane frame pane :force-p t)))
   frame)
 
 (defun %pane-tree (pane)
@@ -190,8 +189,7 @@ THEME-FRAME-PANES 的注释）；`FRAME-PANES` 再兜住别的窗口布局。
 改了内容，点一下才刷新）。
 "
   (dolist (pane (document-view-panes document frame))
-    (with-noted-errors ()
-      (eikonal.clim:redisplay-frame-pane frame pane :force-p t)))
+    (eikonal.clim:redisplay-frame-pane frame pane :force-p t))
   document)
 
 (defun item-at-point (&optional (buffer (current-buffer)))

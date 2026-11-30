@@ -20,6 +20,10 @@
   - 新增 `make systems` + `documentation/systems.md`（从 `.asd` 生成 32 个系统的
     依赖表），`make docs` 检查漂移；架构表补 `eikonal.conditions` 与
     buffer/buffer-storage/mode/page/file-io 六个真实系统。
+  - GUI 的边界包装清理第一刀：89 处 `REDISPLAY-FRAME-PANE` /
+    `DOCUMENT-SURFACE-REFRESH` / `EXECUTE-FRAME-COMMAND` / `RAISE-FRAME` /
+    `SYNC-COMMAND-TABLE` / `SYNC-BUFFER-POINT` / `LAYOUT-AFTER-CHANGE` 直接交给
+    L2/命令边界；`error-policy` 基线 750 → 661（模型层仍 0）。
   - `debug-report` 新增 `:noted-errors`（总次数、最近一条、前 8 个位置）：
     被 `with-noted-errors` 降级的失败也进现场报告，不再只落 stderr。
   - 修 `platform-runtime.lisp` / `debug-report.lisp` 的 4 处

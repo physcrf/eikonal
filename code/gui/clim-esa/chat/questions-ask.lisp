@@ -222,8 +222,7 @@ the full hour before giving up."
          (setf (frame-user-question-queue frame)
                (remove answering (frame-user-question-queue frame) :test #'eq)))))
     (when promote
-      (with-noted-errors ()
-       (eikonal.clim:execute-frame-command frame '(com-answer-user-question))))))
+      (eikonal.clim:execute-frame-command frame '(com-answer-user-question)))))
 
 (eikonal.editor.base:define-internal-command (com-answer-user-question :name "Answer the model's question"
                                                ;; **global-table**，不是 eikonal 表：这条命令
@@ -312,8 +311,7 @@ ABORT-P 是后端给的一个谓词：为真表示**这一问已经被中止**�
            (progn
              ;; 从回合线程调：会排队，由 frame 线程的命令循环接走（见文件头）。
              (when show
-               (with-noted-errors ()
-                (eikonal.clim:execute-frame-command frame '(com-answer-user-question))))
+               (eikonal.clim:execute-frame-command frame '(com-answer-user-question)))
              (loop
                (cond ((pending-question-answer pending)
                       (return (pending-question-answer pending)))

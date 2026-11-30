@@ -312,7 +312,7 @@ pane 在 frame adopt 之前可能还没生成，这时从 frame 的 session 读�
     (setf (document-editor-session frame) new)
     (when pane
       (setf (document-surface-session pane) new))
-    (with-noted-errors () (document-surface-refresh frame))
+    (document-surface-refresh frame)
     frame))
 
 (defparameter +document-refresh-interval+ 0.5

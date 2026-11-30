@@ -152,7 +152,7 @@ T8d-2：新块**直接**造 surface（不再先造 text-pane + fundamental 视�
               (with-noted-errors ()
                 (eikonal.clim:sheet-disown-child parent group)))))))
     (setf (frame-main-surface-extra-panes frame) nil)
-    (with-noted-errors () (layout-after-change frame))
+    (layout-after-change frame)
     (eikonal.clim:redisplay-frame-panes frame :force-p t)
     window))
 

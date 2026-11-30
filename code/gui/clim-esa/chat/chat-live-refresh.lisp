@@ -202,8 +202,7 @@ CHAT-TRANSCRIPT-SURFACE-DOCUMENT 的 `:LIVE NIL`），每片分片只碰这块�
       (setf (document-surface-hover-action pane) key)
       (let ((frame (with-noted-errors () (eikonal.clim:pane-frame pane))))
         (when frame
-          (with-noted-errors ()
-           (eikonal.clim:redisplay-frame-pane frame pane :force-p t)))))))
+          (eikonal.clim:redisplay-frame-pane frame pane :force-p t))))))
 
 (defmethod eikonal.clim:handle-event :after
     ((pane chat-transcript-surface-pane) (event eikonal.clim:pointer-button-press-event))
@@ -228,10 +227,8 @@ CHAT-TRANSCRIPT-SURFACE-DOCUMENT 的 `:LIVE NIL`），每片分片只碰这块�
       (setf (focus-target frame) :transcript)
       (let ((input (frame-chat-input frame)))
         (when input
-          (with-noted-errors ()
-           (eikonal.clim:redisplay-frame-pane frame input :force-p t))))
-      (with-noted-errors ()
-       (eikonal.clim:redisplay-frame-pane frame pane :force-p t))))
+          (eikonal.clim:redisplay-frame-pane frame input :force-p t)))
+      (eikonal.clim:redisplay-frame-pane frame pane :force-p t)))
   (let ((text (getf pressed :copy)))
     (when text
       (base:kill-ring-push text)

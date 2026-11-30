@@ -208,8 +208,7 @@
           (setf (document-window-source-epoch frame) epoch)
           (let ((pane (document-window-document-pane frame)))
             (when pane
-              (with-noted-errors ()
-               (eikonal.clim:redisplay-frame-pane frame pane :force-p t))))))
+              (eikonal.clim:redisplay-frame-pane frame pane :force-p t)))))
       (schedule-document-window-tick frame))))
 
 ;;; ---------------------------------------------------------------------------
@@ -329,10 +328,9 @@ FRAME 自己跑在自己的进程里（和主窗口一样），所以源缓冲�
           (incf (document-window-pane-animation-generation pane))
           (setf (document-window-pane-animation-pending-p pane) nil
                 (document-window-pane-animation-objects pane) nil)))
-      (with-noted-errors () (eikonal.clim:raise-frame reused))
-      (with-noted-errors ()
-       (eikonal.clim:redisplay-frame-pane
-        reused (document-window-document-pane reused) :force-p t))
+      (eikonal.clim:raise-frame reused)
+      (eikonal.clim:redisplay-frame-pane
+        reused (document-window-document-pane reused) :force-p t)
       (return-from open-document-window reused))
     (let ((frame (eikonal.clim:make-application-frame 'document-window
                                                        :source source

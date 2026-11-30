@@ -66,8 +66,7 @@
   "只重画摘要窗格（光标在 dired 列表里移动时用）。"
   (let ((pane (frame-dired-info-pane frame)))
     (when (and pane (eikonal.clim:sheet-grafted-p pane))
-      (with-noted-errors ()
-        (eikonal.clim:redisplay-frame-pane frame pane :force-p t)))))
+      (eikonal.clim:redisplay-frame-pane frame pane :force-p t))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 选中目录的内容预览（只列名字，不 stat 每个孩子）

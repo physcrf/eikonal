@@ -37,9 +37,8 @@ PANE 是它实际占用的 sheet（补全/提问可能没有独立 sheet）；MO
       (when (and pane raise)
         (with-noted-errors () (eikonal.clim:raise-sheet pane)))
       (when pane
-        (with-noted-errors ()
-          (eikonal.clim:redisplay-frame-pane
-           frame pane :force-p t))))
+        (eikonal.clim:redisplay-frame-pane
+           frame pane :force-p t)))
     kind))
 
 (defun close-overlay (frame kind &key (restore-focus t))
@@ -62,9 +61,8 @@ PANE 是它实际占用的 sheet（补全/提问可能没有独立 sheet）；MO
           (setf (focus-target frame) (getf entry :focus-kind)))
         (let ((pane (getf entry :pane)))
           (when pane
-            (with-noted-errors ()
-              (eikonal.clim:redisplay-frame-pane
-               frame pane :force-p t))))
+            (eikonal.clim:redisplay-frame-pane
+               frame pane :force-p t)))
         t))))
 
 (defun close-all-overlays (frame)
@@ -100,5 +98,4 @@ PANE 是它实际占用的 sheet（补全/提问可能没有独立 sheet）；MO
       ;; 栈是「最上层在前」，倒过来画，最上层最后落笔。
       (dolist (pane (reverse panes))
         (when pane
-          (with-noted-errors ()
-            (eikonal.clim:redisplay-frame-pane frame pane :force-p t)))))))
+          (eikonal.clim:redisplay-frame-pane frame pane :force-p t))))))

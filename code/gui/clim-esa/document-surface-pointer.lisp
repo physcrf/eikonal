@@ -27,7 +27,7 @@
   "鼠标进窗格：浮层滚动条出现（见 DOCUMENT-SURFACE-SCROLL 的自动隐藏）。"
   (unless (document-surface-pointer-inside-p pane)
     (setf (document-surface-pointer-inside-p pane) t)
-    (with-noted-errors () (document-surface-refresh pane)))
+    (document-surface-refresh pane))
   t)
 
 (defmethod eikonal.clim:handle-event
@@ -36,7 +36,7 @@
   (when (document-surface-pointer-inside-p pane)
     (setf (document-surface-pointer-inside-p pane) nil
           (document-surface-scrollbar-hover pane) nil)
-    (with-noted-errors () (document-surface-refresh pane)))
+    (document-surface-refresh pane))
   t)
 
 (defparameter +document-surface-drag-threshold+ 2

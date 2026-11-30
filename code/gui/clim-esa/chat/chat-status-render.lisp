@@ -246,9 +246,8 @@ APNG 是 60 帧、每帧 1/20 秒、3 秒一轮，所以帧号就是「过了几
                      (and button (<= (first button) x (second button))))))
     (unless (eq inside (chat-status-hover-p pane))
       (setf (chat-status-hover-p pane) inside)
-      (with-noted-errors ()
-        (eikonal.clim:redisplay-frame-pane
-         (eikonal.clim:pane-frame pane) pane :force-p t)))
+      (eikonal.clim:redisplay-frame-pane
+         (eikonal.clim:pane-frame pane) pane :force-p t))
     t))
 
 (defun chat-status-pane-height (pane)
@@ -331,9 +330,8 @@ DOCUMENT 里「底边只画整行」那段，那里才是修这条线的地方�
         (region (chat-status-button-region pane)))
     (flet ((press ()
              (setf (chat-status-pressed-p pane) t)
-             (with-noted-errors ()
-               (eikonal.clim:redisplay-frame-pane
-                (eikonal.clim:pane-frame pane) pane :force-p t))))
+             (eikonal.clim:redisplay-frame-pane
+                (eikonal.clim:pane-frame pane) pane :force-p t)))
       (when (and send
                  (<= (first send) x (second send))
                  (<= 0 y (eikonal.clim:bounding-rectangle-height pane)))
@@ -354,9 +352,8 @@ DOCUMENT 里「底边只画整行」那段，那里才是修这条线的地方�
   "松开可点箭头：去掉按下态，重画这一行。"
   (when (chat-status-pressed-p pane)
     (setf (chat-status-pressed-p pane) nil)
-    (with-noted-errors ()
-      (eikonal.clim:redisplay-frame-pane
-       (eikonal.clim:pane-frame pane) pane :force-p t)))
+    (eikonal.clim:redisplay-frame-pane
+       (eikonal.clim:pane-frame pane) pane :force-p t))
   t)
 
 (defun queue-chat-refresh (frame &key full)
@@ -369,12 +366,11 @@ DOCUMENT 里「底边只画整行」那段，那里才是修这条线的地方�
 
 FULL 为真时排**整段重放**那条（COM-CHAT-REFRESH-ALL）；缺省排能增量续画尾巴的那条
 （COM-CHAT-REFRESH，见 REFRESH-CHAT-TRANSCRIPT-LIVE）。"
-  (with-noted-errors ()
-   (eikonal.clim:execute-frame-command frame
+  (eikonal.clim:execute-frame-command frame
                                        (if full
                                            '(com-chat-refresh-all)
-                                           '(com-chat-refresh))))
-  (with-noted-errors () (eikonal.clim:execute-frame-command frame '(com-chat-refresh-status)))
+                                           '(com-chat-refresh)))
+  (eikonal.clim:execute-frame-command frame '(com-chat-refresh-status))
   frame)
 
 ;;; 折叠行上那句总结生成好了：请 frame 线程把面板重画一次（把本机预览换成模型那句）。
@@ -420,8 +416,7 @@ ANIMATE-CHAT-STATUS-WHALE）；实时槽只在长度变了的那一拍排重画�
               (setf (frame-chat-live-refresh-queued frame) t)
               t))))
     (when first
-      (with-noted-errors ()
-       (eikonal.clim:execute-frame-command frame '(com-chat-refresh-live))))))
+      (eikonal.clim:execute-frame-command frame '(com-chat-refresh-live)))))
 
 (eikonal.chat:chat-register-live-updated-hook
  (lambda (session kind)
@@ -454,9 +449,8 @@ ANIMATE-CHAT-STATUS-WHALE）；实时槽只在长度变了的那一拍排重画�
                               (eq (eikonal.chat:chat-session-state session) :running))
                    do (sleep +chat-whale-clock-interval+)
                       ;; 鲸鱼每一拍都推一帧；只有 frame 线程能碰输出记录，所以排成命令。
-                      (with-noted-errors ()
-                       (eikonal.clim:execute-frame-command
-                        frame '(com-chat-animate-whale)))
+                      (eikonal.clim:execute-frame-command
+                        frame '(com-chat-animate-whale))
                       ;; 实时正文**每一拍都看**：流式分片只追加，长度变了就是有新字。
                       ;; 重画本身由 REFRESH-LIVE-REASONING 按 +CHAT-LIVE-REFRESH-INTERVAL+
                       ;; 限流，所以这里排得勤只会让字更连贯，不会把 frame 线程压满。
@@ -466,13 +460,11 @@ ANIMATE-CHAT-STATUS-WHALE）；实时槽只在长度变了的那一拍排重画�
                           (setf (frame-chat-live-reasoning-seen frame) live)
                           (queue-chat-live-refresh frame)))
                       (when (zerop (mod tick status-every))
-                        (with-noted-errors ()
-                         (eikonal.clim:execute-frame-command
-                          frame '(com-chat-refresh-status)))))
+                        (eikonal.clim:execute-frame-command
+                          frame '(com-chat-refresh-status))))
              ;; 只让当前代次补最后一拍，避免旧线程覆盖新回合的状态。
              (when (eq token (frame-chat-clock-token frame))
-               (with-noted-errors ()
-                (eikonal.clim:execute-frame-command frame '(com-chat-refresh-status)))
+               (eikonal.clim:execute-frame-command frame '(com-chat-refresh-status))
                (setf (frame-chat-live-reasoning-seen frame) nil
                      (frame-chat-clock-thread frame) nil)))
            :name "eikonal chat clock"))))

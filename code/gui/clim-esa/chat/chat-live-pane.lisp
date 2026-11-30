@@ -287,8 +287,7 @@ CACHE 是字符宽度缓存（见 CHAT-LIVE-CHAR-WIDTH）；不给就为这一�
       (when (and pane
                  (frame-chat-live-shown-p frame)
                  (eikonal.clim:sheet-grafted-p pane))
-        (with-noted-errors ()
-          (eikonal.clim:redisplay-frame-pane frame pane :force-p t)))))
+        (eikonal.clim:redisplay-frame-pane frame pane :force-p t))))
   nil)
 
 (defun install-chat-live-pane (frame)

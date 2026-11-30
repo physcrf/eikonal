@@ -643,9 +643,8 @@ HORIZONTALLY 容器按新宽度分位置，PLACE-WINDOWS 修正在这棵树上�
             (current-chat-column-width (eikonal.clim:pane-frame pane))
             ;; 上一次在窗口外松开时可能留下待处理的宽度：新一次按下先清掉。
             (panel-separator-pending-width pane) nil)
-      (with-noted-errors ()
-        (eikonal.clim:redisplay-frame-pane
-         (eikonal.clim:pane-frame pane) pane :force-p t)))
+      (eikonal.clim:redisplay-frame-pane
+         (eikonal.clim:pane-frame pane) pane :force-p t))
     t))
 
 (defmethod eikonal.clim:handle-event
@@ -670,18 +669,16 @@ CLIM 会把 motion 复制给按下的 sheet（见 SILEX 的 DISTRIBUTE-EVENT）�
     ((pane panel-separator-pane) (event eikonal.clim:pointer-enter-event))
   (unless (panel-separator-hover-p pane)
     (setf (panel-separator-hover-p pane) t)
-    (with-noted-errors ()
-      (eikonal.clim:redisplay-frame-pane
-       (eikonal.clim:pane-frame pane) pane :force-p t)))
+    (eikonal.clim:redisplay-frame-pane
+       (eikonal.clim:pane-frame pane) pane :force-p t))
   t)
 
 (defmethod eikonal.clim:handle-event
     ((pane panel-separator-pane) (event eikonal.clim:pointer-exit-event))
   (when (panel-separator-hover-p pane)
     (setf (panel-separator-hover-p pane) nil)
-    (with-noted-errors ()
-      (eikonal.clim:redisplay-frame-pane
-       (eikonal.clim:pane-frame pane) pane :force-p t)))
+    (eikonal.clim:redisplay-frame-pane
+       (eikonal.clim:pane-frame pane) pane :force-p t))
   t)
 
 (defmethod eikonal.clim:handle-event
@@ -696,8 +693,7 @@ CLIM 会把 motion 复制给按下的 sheet（见 SILEX 的 DISTRIBUTE-EVENT）�
        frame (+ start-width (- (panel-separator-pointer-x pane event) start-x)))
       (setf (panel-separator-drag-start-abs-x pane) nil
             (panel-separator-drag-start-width pane) nil)
-      (with-noted-errors ()
-        (eikonal.clim:redisplay-frame-pane frame pane :force-p t)))
+      (eikonal.clim:redisplay-frame-pane frame pane :force-p t))
     t))
 
 

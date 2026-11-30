@@ -341,11 +341,9 @@ DL1 D2：焦点迁移记进 INPUT-TRACE（如果那一层已加载），hover/�
     (dolist (pane (remove-duplicates
                    (remove nil (list old-pane new-pane))
                    :test #'eq))
-      (with-noted-errors ()
-        (eikonal.clim:redisplay-frame-pane frame pane :force-p t)))
+      (eikonal.clim:redisplay-frame-pane frame pane :force-p t))
     ;; 模式行/状态行：显示的是「当前缓冲区」，换焦点就该跟着变。
     (dolist (pane (remove nil (list (frame-chat-info frame)
                                     (frame-editor-info frame))))
-      (with-noted-errors ()
-        (eikonal.clim:redisplay-frame-pane frame pane :force-p t))))
+      (eikonal.clim:redisplay-frame-pane frame pane :force-p t)))
   frame)

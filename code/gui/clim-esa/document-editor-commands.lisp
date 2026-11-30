@@ -26,13 +26,13 @@
                      (t nil)))
          (session (and pane (document-surface-session pane))))
     (when (and pane session)
-      (with-noted-errors () (document-surface-sync-buffer-point pane)))
+      (document-surface-sync-buffer-point pane))
     (values frame pane session)))
 
 (defun %document-editor-after-edit (pane)
   ;; CH1-D：编辑之后 buffer point 跟着 view-state caret 走。以前只在编辑**前**同步，
   ;; 撤销/重做这类不经过这里；现在每次编辑收尾都把两份表示对齐，审计逐操作比较。
-  (with-noted-errors () (document-surface-sync-buffer-point pane))
+  (document-surface-sync-buffer-point pane)
   ;; 普通字符插入也要记「人在动」：以前只记方向键/聊天输入，编辑区连续打字时
   ;; 流式思考仍在 60ms 一次整段重排（长会话 300ms/次），字符输入排在重排后面
   ;; （用户 2026-11-24：思考时普通输入卡顿）。
@@ -182,7 +182,7 @@ what Backspace at the start of a line/empty last line means."
       (%document-editor-session-and-pane)
     (declare (ignore frame))
     (when (and pane session (base:session-undo session))
-      (with-noted-errors () (document-surface-sync-buffer-point pane))
+      (document-surface-sync-buffer-point pane)
       (document-surface-ensure-caret-visible pane)
       (document-surface-request-refresh pane))))
 
@@ -194,7 +194,7 @@ what Backspace at the start of a line/empty last line means."
       (%document-editor-session-and-pane)
     (declare (ignore frame))
     (when (and pane session (base:session-redo session))
-      (with-noted-errors () (document-surface-sync-buffer-point pane))
+      (document-surface-sync-buffer-point pane)
       (document-surface-ensure-caret-visible pane)
       (document-surface-request-refresh pane))))
 
@@ -345,7 +345,7 @@ document-editor 时连 frame 的 session 槽一起换；命令表由
     (dolist (target targets)
       (when (typep target 'document-surface-pane)
         (document-surface-set-session target fresh)))
-    (with-noted-errors () (document-surface-refresh frame))
+    (document-surface-refresh frame)
     fresh))
 
 (defun document-current-target ()
@@ -589,7 +589,7 @@ INDEX 等于节点数则追加）。
                            (doc:call-with-document-transaction-suspended
                             #'apply-node-delete document)
                            (apply-node-delete))))
-                   (with-noted-errors () (document-surface-refresh pane))
+                   (document-surface-refresh pane)
                    (return-from com-page-set-node
                      (display-message "已删除节点 ~d..~d（共 ~d 个，现在余 ~d 个）"
                                            index (1- last) (- last index)
@@ -632,7 +632,7 @@ INDEX 等于节点数则追加）。
                          (doc:call-with-document-transaction-suspended
                           #'apply-node-edit document)
                          (apply-node-edit))))
-                   (with-noted-errors () (document-surface-refresh pane))
+                   (document-surface-refresh pane)
                    (display-message "~:[已替换~;已插入~]节点 ~d：~a（现在共 ~d 个节点）"
                                          insert-p index kind
                                          (doc:document-node-count document))))))
@@ -710,7 +710,7 @@ INDEX 等于节点数则追加）。
                            #'apply-merge document)
                           (apply-merge))))
                   (incf merged (- last-index first-index))))))
-          (with-noted-errors () (document-surface-refresh pane))
+          (document-surface-refresh pane)
           (display-message "已合并 ~d 处相邻 text-run（现在共 ~d 个节点）"
                                 merged (doc:document-node-count document)))))))
 
@@ -759,7 +759,7 @@ INDEX 等于节点数则追加）。
                        #'apply-rename document)
                       (apply-rename))))
               (incf changed)))
-          (with-noted-errors () (document-surface-refresh pane))
+          (document-surface-refresh pane)
           (display-message "已替换 ~d 个节点里的「~a」→「~a」（节点总数 ~d 不变）"
                                 changed old new (doc:document-node-count document)))))))
 

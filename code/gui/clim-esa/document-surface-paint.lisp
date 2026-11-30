@@ -686,7 +686,7 @@ Y-MIN/Y-MAX 是版面坐标的纵向范围：给了就只算这个带里的选�
          (canonical-document-position (base:session-document session) caret)))
       (when scroll (setf (base:view-state-scroll state) scroll)))
     (let ((frame (with-noted-errors () (eikonal.clim:pane-frame pane))))
-      (with-noted-errors () (document-surface-sync-command-table frame))
+      (document-surface-sync-command-table frame)
       (document-surface-refresh pane))
     session))
 

@@ -189,8 +189,7 @@ VALUE 不用读 —— 新值已经在槽里，重画时由 CHAT-COMPOSER-BORDER
         (let ((focused (eq (frame-chat-focus frame) :input)))
           (unless (eq focused (chat-composer-focus-state composer))
             (setf (chat-composer-focus-state composer) focused)
-            (with-noted-errors ()
-              (eikonal.clim:redisplay-frame-pane frame composer :force-p t))))))))
+            (eikonal.clim:redisplay-frame-pane frame composer :force-p t)))))))
 
 (defmethod eikonal.clim:compose-space ((pane chat-composer-pane)
                                        &key (width 100) (height 100))
@@ -250,7 +249,7 @@ SPACING-PANE 默认把孩子的空间要求照抄上来，而孩子是 scroller 
     ;; 同上：DISPATCH-REPAINT 对非镜像 pane 不生效，必须走 REDISPLAY-FRAME-PANE。
     (let ((frame (with-noted-errors () (eikonal.clim:pane-frame pane))))
       (when frame
-        (with-noted-errors () (eikonal.clim:redisplay-frame-pane frame pane :force-p t))))))
+        (eikonal.clim:redisplay-frame-pane frame pane :force-p t)))))
 
 (defun chat-sheet-x-at-device-x (pane device-x)
   "设备坐标 DEVICE-X 换成 PANE 的窗格坐标。"
