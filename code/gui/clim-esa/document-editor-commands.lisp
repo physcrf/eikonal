@@ -804,15 +804,25 @@ SPEC 写成 [+]节点序号 页面形式，例如 24 (make-math-formula (seq (va
       (%document-editor-session-and-pane)
     (declare (ignore frame))
     (when (and pane session (document-surface-editable-p pane))
-      ;; 光标在行内对象上时先让对象处理 Enter：公式会收尾并把光标交到自己后面，
-      ;; 换行才落在公式之后（用户 2026-11-22）。
-      (document-surface-try-inline-object-newline pane)
-      (let ((caret (document-surface-caret pane)))
-        (base:session-edit
-         session :insert-text
-         :range (doc:make-document-range caret caret)
-         :nodes (list (doc:make-line-break)))
-        (%document-editor-after-edit pane)))))
+      (let* ((document (base:session-document session))
+             (caret (document-surface-caret pane))
+             (link (and caret (link-value-at-position document caret))))
+        (cond
+          ;; 光标在带链接的文字上（生成的目录、图表目录、文献索引条目）：Enter 跟随
+          ;; 链接，不插换行 —— 这些条目是派生内容，在上面按 Enter 想要的是「跳到那一节」，
+          ;; 不是「多一行」（用户 2026-11-30）。
+          ((and link (stringp link))
+           (open-link link))
+          (t
+           ;; 光标在行内对象上时先让对象处理 Enter：公式会收尾并把光标交到自己后面，
+           ;; 换行才落在公式之后（用户 2026-11-22）。
+           (document-surface-try-inline-object-newline pane)
+           (let ((caret (document-surface-caret pane)))
+             (base:session-edit
+              session :insert-text
+              :range (doc:make-document-range caret caret)
+              :nodes (list (doc:make-line-break)))
+             (%document-editor-after-edit pane))))))))
 
 (defun %document-editor-caret-after-delete (document position)
   "删除从 POSITION 开始时，光标该落在哪里（行首 line-break 落到上一行行尾）。"

@@ -226,16 +226,25 @@ Otherwise the link is copied to the kill ring.  默认不启动外部进程。")
        nil))))
 
 (defun link-value-at-position (document position)
-  "DOCUMENT 的 POSITION 处的链接：text-run 取 :LINK，行内对象给对象本身。"
-  (let ((index (doc:document-position-index position)))
-    (when (< -1 index (doc:document-node-count document))
-      (let ((node (doc:document-node-at document index)))
-        (case (doc:node-kind node)
-          (:inline-object
-           (doc:node-object node))
-          (:text
-           (getf (doc:node-attributes node) :link))
-          (t nil))))))
+  "DOCUMENT 的 POSITION 处的链接：text-run 取 :LINK，行内对象给对象本身。
+
+POSITION 在块里时（生成的目录条目是块里的 text-run）必须按**路径**找节点：只看顶层
+下标的话，块内每个位置拿到的都是那个块节点，kind 是 :BLOCK，于是「光标处有链接」永远
+不成立 —— C-c C-o 和 Enter 跟随链接在目录里都没反应（用户 2026-11-30 报）。
+"
+  (let* ((path (doc:document-position-path position))
+         (node (if (and path (> (length path) 1))
+                   (doc:document-node-at-path document path)
+                   (let ((index (doc:document-position-index position)))
+                     (and (< -1 index (doc:document-node-count document))
+                          (doc:document-node-at document index))))))
+    (when node
+      (case (doc:node-kind node)
+        (:inline-object
+         (doc:node-object node))
+        (:text
+         (getf (doc:node-attributes node) :link))
+        (t nil)))))
 
 (defun open-link-at-position (document position)
   "打开 DOCUMENT 在 POSITION 的链接；没有就 NIL。"

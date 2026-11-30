@@ -66,6 +66,13 @@ Projections are recognised by their `:MESSAGE` node attribute (see
         ((and (getf style :leading) (>= (getf style :leading) 0))
          (getf style :leading))
         ((%line-requests-height-p (first lines)) 0)
+        ;; 块（目录、代码卡、引用、表格）自己撑高度，行距按它的高度算会得到
+        ;; 「块有多高、下面就空多高的一成」—— 目录 30 行、782px，底下就空出
+        ;; 259px 的空白（用户 2026-11-30 报「目录下面的空行太多」）。块的段后
+        ;; 间距由样式的 :BEFORE 管，不在这里按比例摊。
+        ((some (lambda (box) (typep box 'block-box))
+               (line-box-boxes (first lines)))
+         0)
         (t (round (* *line-leading-ratio*
                      (line-box-height (first lines)))))))
 

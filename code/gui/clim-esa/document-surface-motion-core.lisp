@@ -97,6 +97,90 @@ boundary-p；硬行（换行节点之后的行）的行首不是断点。上下�
                        layout
                        (doc:make-document-position index offset))))))
 
+(defun %document-surface-innermost-block (layout path)
+  "PATH 所在的**最内层**块盒，返回 (VALUES BLOCK ABS-X ABS-Y)。
+
+按路径长度挑最深的那一层：嵌套块（块里的块）只有最内层那一圈的行盒才是「相邻行」。
+PATH 长度可以是 1（光标停在块自己的起点上，例如点到目录左边的空白处）：这时块路径
+就是 PATH 本身。查询走 `LAYOUT-INNERMOST-BLOCK-AT-PATH` 的 block 索引（CR1.3）。
+"
+  (eikonal.typesetting:layout-innermost-block-at-path layout path))
+
+(defun %document-surface-row-position (row x)
+  "ROW（块内的一行）里按像素列 X 落位，返回 (VALUES PATH OFFSET)；行里没有文字盒给 NIL。
+
+不经过 `LAYOUT-PATH-AT`：块里的行盒把自己的 X 也算进了子盒（`%SHIFT-LINE-X` 同时移
+行和行里的盒），`MAP-BOX-TREE` 又会把行 X 加一遍，缩进不为 0 的块（引用、目录里带缩
+进的行）用像素回查会偏出一个缩进、落到块首。直接按文字盒的 OFFSETS 求列更稳。
+"
+  (let ((boxes (remove-if-not
+                (lambda (box)
+                  (and (eikonal.typesetting:text-box-p box)
+                       (plusp (length (eikonal.typesetting:text-box-string box)))))
+                (eikonal.typesetting:line-box-boxes row))))
+    (when boxes
+      ;; 一行的文字通常被切成好几个文字盒（缩进、编号、正文各一个），按 X 落在哪个
+      ;; 盒里挑；X 在所有盒右边就取最后一个，列夹到盒尾。
+      (let* ((text (or (find-if (lambda (box)
+                                  (<= (eikonal.typesetting:box-x box)
+                                      x
+                                      (+ (eikonal.typesetting:box-x box)
+                                         (eikonal.typesetting:box-width box))))
+                                boxes)
+                       (loop for box in boxes
+                             when (<= (eikonal.typesetting:box-x box) x)
+                               do (return box)
+                             finally (return (first boxes)))))
+             (offsets (eikonal.typesetting:text-box-offsets text))
+             (left (eikonal.typesetting:box-x text))
+             (count (1- (length offsets)))
+             (column (loop for i below count
+                           when (< (- x left) (aref offsets i))
+                             return i
+                           finally (return (max 0 (1- count))))))
+        (values (eikonal.typesetting:text-box-path text)
+                (+ (eikonal.typesetting:text-box-start text) column))))))
+
+(defun %document-surface-move-block-row (layout path y x direction)
+  "光标在块里时，按**块自己的行盒**上下走一行。
+
+块在版面里是顶层的一整行（目录、引用、代码卡、聊天气泡都是），`LAYOUT-LINES` 里只有
+它这一条：不进块里走的话，从目录第一行按「下」会直接落到块后面的正文，目录整块被
+当成一个原子跳过去（用户 2026-11-30 报「光标没法在目录里面移动」）。
+
+返回 (VALUES NEW-PATH NEW-OFFSET X)；到了块的首/末行返回 NIL —— 调用方接着按顶层行
+走，于是再按一次就干干净净地离开块。"
+  (multiple-value-bind (block block-x by)
+      (%document-surface-innermost-block layout path)
+    (declare (ignore block-x))
+    (when block
+      (let* ((block-path (eikonal.typesetting:block-box-path block))
+             (rows (sort (loop for child in (eikonal.typesetting:vbox-children block)
+                               when (eikonal.typesetting:line-box-p child)
+                                 collect child)
+                         #'< :key (lambda (row)
+                                    (eikonal.typesetting:line-box-y row))))
+             (count (length rows)))
+        (when (plusp count)
+          (let* ((here (let ((found 0))
+                         (loop for i below count
+                               for row = (nth i rows)
+                               for top = (+ by (eikonal.typesetting:line-box-y row))
+                               when (<= top y)
+                                 do (setf found i))
+                         found))
+                 (target (+ here (if (eq direction :up) -1 1))))
+            (when (<= 0 target (1- count))
+              (multiple-value-bind (new-path new-offset)
+                  (%document-surface-row-position (nth target rows) x)
+                ;; 只认**还在同一块里**的落点：块内的行如果没有文字盒（空行），
+                ;; 就交回顶层走（再按一次离开块）。
+                (when (and new-path
+                           (> (length new-path) (length block-path))
+                           (equalp block-path
+                                   (subseq new-path 0 (length block-path))))
+                  (values new-path new-offset x))))))))))
+
 (defun %document-surface-move-display-row (pane direction affinity &key goal-x)
   "光标上下移一个**显示行**（软换行之后的视觉行），尽量保持横向位置。
 
@@ -115,7 +199,9 @@ GOAL-X 是上一次上下移动留下的目标列（像素），给了就用它�
 短的行之后，下一次还回到原来的列（Emacs 的 goal column）。返回第五个值就是这一趟用的
 x，调用方存起来当新的目标列。"
   (let* ((layout (document-surface-layout pane))
-         (caret (document-surface-caret pane)))
+         (caret (document-surface-caret pane))
+         (session (document-surface-session pane))
+         (document (and session (base:session-document session))))
     (when (and layout caret)
       (let ((index (doc:document-position-index caret))
             (offset (doc:document-position-offset caret))
@@ -130,6 +216,25 @@ x，调用方存起来当新的目标列。"
           (when y
             ;; 这一趟用的目标列：上下移动记住的 x（goal column），否则光标当前位置。
             (let ((desired-x (or goal-x caret-x)))
+            ;; 光标在块里：先按块自己的行盒走（见 %DOCUMENT-SURFACE-MOVE-BLOCK-ROW），
+            ;; 走不动才落到下面按顶层行走的逻辑 —— 那是「离开这一块」。光标停在块
+            ;; **起点**上（路径长度 1，点目录左边的空白就会这样）同样算「在块里」，
+            ;; 否则第一下 ↓ 就整块跳过（用户 2026-11-30 报「依然不行」就是这一格）。
+            (when (or (> (length path) 1)
+                      (and document
+                           (< index (doc:document-node-count document))
+                           (eq (doc:node-kind (doc:document-node-at document index))
+                               :block)))
+              (multiple-value-bind (block-path block-offset block-x)
+                  (%document-surface-move-block-row
+                   layout path y desired-x direction)
+                (when block-path
+                  (let ((position (doc:make-document-position-path
+                                   block-path block-offset)))
+                    (return-from %document-surface-move-display-row
+                      (values (doc:document-position-index position)
+                              (doc:document-position-offset position)
+                              affinity position block-x))))))
             ;; **按「行」走，不按像素凑**：光标格的 ascent/descent 未必等于行高（折叠行里
             ;; 图标、标题、摘要的盒子高度各不相同），拿它去加会落在本行内部 —— 方向键就
             ;; 变成在本行里横着跳（用户 2026-11-02 报「在折叠行按上下不是到上下行，而是
@@ -228,10 +333,21 @@ x，调用方存起来当新的目标列。"
                               ;; 上下移动每次都“回行首”。LAYOUT-PATH-AT 能拿到块
                               ;; 内文字的真实路径，换成路径位置再走。先问行顶附近：
                               ;; 块的行高通常大于文字盒，行中心可能落在气泡内边距上。
-                              (let ((path nil) (deep-offset nil))
+                              (let ((path nil) (deep-offset nil)
+                                    ;; 进入块时问目标行的**近端**：从上往下落在块顶，
+                                    ;; 从下往上落在块底。多行块（目录、代码卡、聊天
+                                    ;; 气泡）在顶层行表里只有一行，问「行顶附近」会让
+                                    ;; 从块下方按「上」一路回到块的第一行，跨过整个
+                                    ;; 目录（用户 2026-11-30 报目录进不去，这是同一条
+                                    ;; 路径的另一半）。
+                                    (probe-y (if (eq direction :up)
+                                                 (max (eikonal.typesetting:line-box-y line)
+                                                      (1- (+ (eikonal.typesetting:line-box-y line)
+                                                             (eikonal.typesetting:box-height line))))
+                                                 (1+ (eikonal.typesetting:line-box-y line)))))
                                 (multiple-value-setq (path deep-offset)
                                   (eikonal.typesetting:layout-path-at
-                                   layout x (1+ (eikonal.typesetting:line-box-y line))))
+                                   layout x probe-y))
                                 (when (or (null path) (<= (length path) 1))
                                   (multiple-value-setq (path deep-offset)
                                     (eikonal.typesetting:layout-path-at
@@ -269,6 +385,18 @@ x，调用方存起来当新的目标列。"
                                   (declare (ignore cx ca cd))
                                   (when (and cy
                                              (or (= cy (eikonal.typesetting:line-box-y line))
+                                                 ;; 目标是块：块在顶层行表里是一整行，
+                                                 ;; 块内每一行的 y 都不同，所以「落在目标
+                                                 ;; 行上」要按块的行高判断，而不是行顶。
+                                                 ;; 没有这一条，从块下方按「上」会被判成
+                                                 ;; “没落到目标行”，一路退回块首。
+                                                 (and (> (length (doc:document-position-path
+                                                                  new-position))
+                                                         1)
+                                                      (<= (eikonal.typesetting:line-box-y line)
+                                                          cy
+                                                          (+ (eikonal.typesetting:line-box-y line)
+                                                             (eikonal.typesetting:box-height line))))
                                                  boundary-p))
                                     ;; 落点正好是软换行边界时，看它画在目标行的哪一侧：
                                     ;; 目标行是下一行 → :NEXT（行首）；是上一行 → NIL（行尾）。
