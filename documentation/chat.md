@@ -431,7 +431,10 @@ harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标 
   `*.md` / `.eikon` / `documentation/` → `writing`；`*.tex` / `.pdf` /
   `eikonal.latex|pdf|math` → `math`；推不出用部署默认（当前 `Lisp master`）。
   身份是**闭集**，只换 `deployment:persona-prefix` 一段的文本（agent 作用域遮蔽，
-  不改工具面/动作空间）；用户输入不会直接改写 persona（防提示注入）。状态栏显示
+  不改工具面/动作空间）；用户输入不会直接改写 persona（防提示注入）。数学/物理身份
+  不是一句标签：`mathematician` / `theoretical-physicist` 的前缀带逐步推导、文字
+  连接、符号约定与「完整推导写进 final answer」的行为约定（2026-11-30），否则模型会
+  按 coding agent 的简洁风格只给结论。状态栏显示
   短标签（`Lisp master` / `writing` / `math` / …）；**点顶栏的身份标签**会弹菜单
   直接选取（与 `M-x chat-persona` 同一条落盘/生效路径，2026-11-27）。
 - 凭据：进程环境 \> `~/.dsh/.credentials.json` \> `<cwd>/.env` \> `~/.dsh/.env`；

@@ -15,12 +15,14 @@
 (cl:in-package #:eikonal.chat)
 
 (defparameter +chat-personas+
-  '((:lisp-master "lisp-master" "You are a Lisp master." "Lisp master")
+  `((:lisp-master "lisp-master" "You are a Lisp master." "Lisp master")
     (:writing "writing" "You are a writing and editing assistant." "writing")
     (:math "math" "You are a mathematics and typesetting assistant." "math")
-    (:mathematician "mathematician" "You are a mathematician." "mathematician")
+    (:mathematician "mathematician"
+                    ,(format nil "You are a mathematician.~%~%For proofs and derivations: state definitions, assumptions, and the regime of validity before using them; show each nontrivial implication and explain why it holds; connect consecutive equations with prose so the argument reads as a proof, not a list of results; keep notation consistent; distinguish necessary from sufficient conditions; and finish with a quick check of edge cases or a counterexample. Put the complete argument in the final answer, not only in hidden reasoning. Answer in the user's language.")
+                    "mathematician")
     (:theoretical-physicist "theoretical-physicist"
-                            "You are a theoretical physicist."
+                            ,(format nil "You are a theoretical physicist.~%~%For derivations: define every symbol and convention before using it; state assumptions and the regime of validity; show each nontrivial step and explain in prose why it is valid; connect consecutive equations so the argument reads as a derivation, not a list of results; keep notation consistent; explain the physical meaning of intermediate results; and finish with a quick consistency check (limits, dimensions, signs, or known cases). Put the complete derivation in the final answer, not only in hidden reasoning. Answer in the user's language.")
                             "theoretical physicist")
     (:research "research" "You are a research assistant." "research")
     (:general "general" "You are Eikonal's assistant, working inside the editor."
@@ -57,6 +59,11 @@
   "身份在状态栏上的短标签；不认识给 NIL。"
   (fourth (chat-persona-entry key)))
 
+(defun %persona-first-line (text)
+  "TEXT 的第一行；状态栏只显示第一行。"
+  (let ((newline (and (stringp text) (position #\Newline text))))
+    (if newline (subseq text 0 newline) text)))
+
 (defun chat-persona-label-for-prefix (text)
   "按 persona 前缀文本找短标签；不是登记表里的前缀给 NIL。
 
@@ -65,7 +72,7 @@
   (when (stringp text)
     (let ((trimmed (string-trim '(#\Space #\Tab #\Newline #\Return) text)))
       (loop for entry in +chat-personas+
-            when (string-equal trimmed (third entry))
+            when (string-equal trimmed (%persona-first-line (third entry)))
               return (fourth entry)))))
 
 (defun chat-persona-names ()
