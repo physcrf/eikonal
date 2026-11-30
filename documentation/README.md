@@ -1,6 +1,6 @@
 # eikonal 文档索引
 
-> 2026-11-30（LR2–LR18 / BF1 / CR1 / GF1 / GT1 / RD1 / IMG1 收口与归档；旧归档 batch3 打包、0.3–0.4.1 发布说明移入 archive）。**先看定位，再看状态，最后按角色选文档。**
+> 2026-12-01（LD1 调试/打磨归档；2026-11-30 的 LR2–LR18 / BF1 / CR1 / GF1 / GT1 / RD1 / IMG1 收口与归档；旧归档 batch3 打包、0.3–0.4.1 发布说明移入 archive）。**先看定位，再看状态，最后按角色选文档。**
 > 定位：eikonal 是**个人工作室**：作者 = 唯一用户 = 唯一维护者，不是对外平台
 > （[architecture.md §1.0](architecture.md) / §1.4）。历史阶段参考
 > [2026-11-platform-roadmap.md](archive/2026-11-platform-roadmap.md)（2026-11-07 降级为个人排序）。

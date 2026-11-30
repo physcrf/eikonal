@@ -404,5 +404,5 @@ make smoke                         # 可选：offscreen 窗口开/编辑/撤销/
 每个包仓库自己的测试仍由各仓的 `make test` / `tests/*.lisp` 承担；逐个跑用
 [`dev/probes/check-package-repos.sh`](../dev/probes/check-package-repos.sh)。
 
-修 bug 先写一个能红的复现脚本放 [`dev/repro/`](../dev/repro)（见
-`dev/repro/README.md`）；需要长期防回归的，加进 `dev/checks/` 的一条或单独跑。
+修 bug 先写一个能红的复现场景放 [`dev/repro/`](../dev/repro)（`scenario.lisp`
+DSL，见 `dev/repro/README.md`）；需要长期防回归的，加进 `dev/checks/` 的一条或单独跑。

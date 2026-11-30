@@ -5,6 +5,37 @@
 
 ## 未发布
 
+- **LD1 调试/打磨收口（2026-11-30，2026-12-01 归档）**：把 AI 的工作单位从
+  「文件/函数」换成「条件 + 场景 + 状态差」。
+  - `debug-report`（`code/gui/clim-esa/debug-report.lisp`）：`condition->plist` +
+    restarts / backtrace / `input-trace` / command outcome / document 状态 / 最近
+    eval 合并成一份 ≤8KB 的 plist，带 `:text` 短视图；平台查询 `:debug-report` +
+    harness 工具 `lisp-debug-report`。只在失败/debug 时组装，正常路径零成本。
+  - 自省工具：`lisp-methods`（含 `(eql ...)` specializer 与适用方法）、
+    `lisp-who-references|binds|sets`、`lisp-slots`（先 finalize；effective slot
+    的 readers/writers/initargs 从 direct slots 合并）、`lisp-state`；动作空间
+    11/15/31/45。
+  - 场景库：`dev/repro/scenario.lisp`（无窗口、无锁、~250 行 DSL）+
+    `run.lisp`；`make repro FILE=…` / `make repro-all`；5 个日期场景
+    （3 个真实 bug + undo/annotation 回归）。不是门禁，`make test` 不跑。
+  - strict：`./run.sh --strict` / `EIKONAL_STRICT=1` 打开 document 不变量 +
+    严格事务；`with-noted-errors` 在 strict 下给 `:continue/:abort`；失败
+    `command-outcome` 附 `:debug-report`。默认全关。
+  - live restart：`execute-command` 的命令边界提供
+    `:retry/:continue/:skip/:abort`；`M-x lisp-command-restart-toggle` 开人侧
+    迷你缓冲提示；`dev/probes/check-live-restart.lisp` 演示「失败 → 补丁 →
+    :retry 成功」。
+  - 打磨度量：`make metrics/metrics-compare/polish/profile/cover/snap-diff`；
+    `dev/metrics/baseline.sexp` 与 `polish.sexp` 入库，latest/cover HTML 不入库。
+  - 同批修 5 个真实 bug：`debug-report` 时区偏移（+08:00 打成 -00:08）、
+    `lisp-slots` 未 finalize/effective slot readers、事后 `debug-report` 混入当前栈、
+    `lisp-methods` 的 `(eql ...)` specializer、`help-find-symbol` 在非 eikonal
+    frame 上刷错误。
+  - 验证：`make test` 377/377、`make smoke` 5/5、`make repro-all` 5/5、live
+    restart 探针 7/7；baseline→latest 无 >10% 回归；`make docs` 绿。协议见
+    `documentation/debugging.md`，任务归档见
+    `documentation/archive/2026-11-LD1-lisp-native-debug.md`。
+
 - **身份提示词按快模型重排（2026-11-30）**：上一版七个身份各是一句 60–90 词的分号
   长串，DeepSeek-V41-Flash 这类快模型在四五个并列约束后明显漏项（前两三条执行，
   后面的不变量/来源/检查基本不落地）。现在七段统一成「第一行身份 + 空行 + 3~4 条

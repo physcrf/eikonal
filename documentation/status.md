@@ -1,9 +1,10 @@
 # 当前状态
 
-> 状态：current；最后核对：2026-11-30。
-> 2026-11-30：LR2–LR18 / BF1 / CR1 / GF1 收口 + GT1 拆批处理门禁。document 28/28、
-> typesetting 185/185；`make test` = 4 条核心检查（377）+ 纯层套件，`make smoke`
-> 跑离屏窗口。最后核对是**文档**的日期，不等于 `make test` 的运行日期。
+> 状态：current；最后核对：2026-12-01。
+> 2026-12-01：LD1 调试/打磨归档（`debug-report`、scenario DSL、自省/strict/live
+> restart、metrics）；2026-11-30：LR2–LR18 / BF1 / CR1 / GF1 收口 + GT1 拆批处理门禁。
+> document 28/28、typesetting 185/185；`make test` = 4 条核心检查（377）+ 纯层套件，
+> `make smoke` 跑离屏窗口。最后核对是**文档**的日期，不等于 `make test` 的运行日期。
 > **本文是状态的唯一事实源**：能力矩阵、已知缺口、当前验证结果只在这里维护；
 > 逐日验证记录在 [history/2026-11-verification-log.md](history/2026-11-verification-log.md)，
 > 2026-11-27 及以前的收口细节见 [CHANGELOG.md](../CHANGELOG.md)、

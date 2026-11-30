@@ -7,7 +7,8 @@
 ```
 checks/          4 条核心数据完整性检查 + `make test` 的 runner（无锁、in-process）
 probes/          手动探针：CLIM 能力、依赖闭包、包归档、image 恢复；按需跑
-repro/           每个 bug 的最小复现脚本（GT1.7 起）
+repro/           场景 DSL + 每个 bug 的最小复现（GT1.7 / LD1 起）
+metrics/         startup/key/layout/alloc 指标、profile、coverage、snap-diff
 tools/           一次性工具：生成符号表/度量、跑引擎自己的测试、把公式画成图
 snapshots/       仓库根 README 引用的那张截图（panel-real.png）；其余抓图不入库
 README.md        这份文件：目录、**约定与坑**、怎么跑
@@ -79,6 +80,13 @@ EIKONAL_FASL_DIR=/tmp/eikonal-fasl-T3 EIKONAL_RUN=0 ./run.sh
 make test                       # 纯层 + 4 条核心检查（默认）
 make test-fast                  # 只跑纯层，秒级
 make smoke                      # 可选：offscreen 开/编辑/撤销/存盘
+make repro FILE=名字            # 可选：一个场景
+make repro-all                  # 可选：全部日期命名场景
+make metrics                    # 可选：写 dev/metrics/latest.sexp
+make metrics-compare            # 可选：与 baseline 比，>10% 回归非零退出
+make profile FORM='(…)'         # 可选：sb-sprof
+make cover                      # 可选：sb-cover HTML
+make snap-diff BEFORE=… AFTER=… # 可选：截图像素 diff
 make docs                       # 可选：文档链接 + 退役术语
 make style                      # 可选：代码风格
 ```
@@ -315,10 +323,11 @@ PPM 是中间产物（一张 6MB），不入库；`snapshots/` 只留**文档真
   fresh-process 编排）；每条也能 `sbcl --non-interactive --load` 单跑；
 - 结论打成 `@@@ 通过 <名字>` / `@@@ 失败 [<检查文件>] <名字>`，最后一行是
   `检查数 = N，失败数 = M`；失败时退出码非 0；
-- 手动探针放 `dev/probes/`，复现脚本放 `dev/repro/`；它们不是回归测试，不进
-  `make test`；
+- 手动探针放 `dev/probes/`，复现场景放 `dev/repro/`（`scenario.lisp` DSL +
+  `run.lisp`，`make repro-all`）；它们不是回归测试，不进 `make test`；
 - 断言要能**真的失败**：加断言时先确认在旧行为下它会红（这一路上有三条断言因为
-  「怎么写都过」被重写过）。修 bug 先写 `dev/repro/<名字>.lisp`。
+  「怎么写都过」被重写过）。修 bug 先写 `dev/repro/<日期>-<短名>.lisp`（用
+`scenario.lisp` 的 DSL，见 `dev/repro/README.md`）。
 
 ### 9. 隐性约定（20 条，Q1-B5）
 

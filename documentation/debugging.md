@@ -54,7 +54,7 @@ agent 先读 `:recoveries`，补丁后再带同一个名字重调。人侧默认
 ### 2.4 Macro 只用在场景层
 
 核心继续用函数和泛型（可 trace / describe / 重定义）。`dev/repro/scenario.lisp`
-是唯一的场景 DSL，控制在 ~200 行；不写通用测试框架。
+是唯一的场景 DSL，目前约 250 行；不写通用测试框架。
 
 ## 3. `debug-report`
 
