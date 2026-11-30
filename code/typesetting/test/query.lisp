@@ -276,3 +276,31 @@ LINE-BOX-Y，剪枝必须按「块顶 + 行长 y」算，不能拿 MAP-BOX-TREE 
                 (line-box-y first-line))
              y))
       (is (null boundary-p)))))
+
+(test path-selection-covers-inline-object-boxes
+  "带块版面的选区也要铺行内对象（公式/引用/图片）的底色，不能只铺文字盒。
+
+  以前 `%PATH-SELECTION-RECTS` 只收 TEXT-BOX：.md/.eikon 这种块版面上选到公式时，
+  文字有蓝色、公式位置留白；扁平版面本来就会铺对象盒，两边不一致。"
+  (let* ((document
+           (eikonal.document:make-simple-document
+            :nodes (list (eikonal.document:make-text-run "a")
+                         (eikonal.document:make-inline-object 42)
+                         (eikonal.document:make-text-run "b"))))
+         (layout (typeset-document document (make-fixed-metrics) :width 100))
+         (line (aref (layout-lines layout) 0))
+         (object (find-if-not #'text-box-p (line-box-boxes line)))
+         (range (eikonal.document:make-document-range
+                 (eikonal.document:make-document-position 0 0)
+                 (eikonal.document:make-document-position 2 1))))
+    (is (not (null object)))
+    ;; 测试用的 TYPESET-NODE 方法不经过 %BOXES-FOR-NODES，补上对象路径。
+    (setf (box-source object) #(1))
+    (let ((rects (eikonal.typesetting::%path-selection-rects
+                  layout
+                  (eikonal.document:document-range-start range)
+                  (eikonal.document:document-range-end range))))
+      ;; 三段：文字 "a"、宽 10 的对象、"b"。
+      (is (= 3 (length rects)) (format nil "rects=~s" rects))
+      (is (= 1 (count-if (lambda (rect) (= 10.0 (third rect))) rects))
+          (format nil "rects=~s" rects)))))

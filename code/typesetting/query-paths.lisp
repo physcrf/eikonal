@@ -323,35 +323,58 @@ Y-MIN/Y-MAX 非空时只收纵向与这一段相交的盒（版面坐标）：�
                         (map-box-tree layout function)))))
       (funcall walker
      (lambda (box bx by line)
-       ;; 装饰盒（公式编号等）的 path 是 #()：它不属于任何 document 节点，没有
-       ;; 可选的文字位置。跳过 —— 以前不判空，选到带编号的公式就报
-       ;; 「document-position 的路径不能为空」（用户 2026-11-26 报）。
-       (when (and (text-box-p box) line
+       (when (and line
                   (or (null y-min) (<= by y-max))
-                  (or (null y-max) (>= (+ by (line-box-height line)) y-min))
-                  (let ((path (text-box-path box)))
-                    (and path (plusp (length path)))))
-         (let* ((path (text-box-path box))
-                (box-start (text-box-start box))
-                (box-end (text-box-end box))
-                (first-position (doc:make-document-position-path path box-start))
-                (last-position (doc:make-document-position-path path box-end)))
-           ;; 盒与选区相交：盒尾不在选区头之前，盒头不在选区尾之后。
-           (when (and (not (doc:position< last-position start-position))
-                      (not (doc:position< end-position first-position)))
-             (let* ((same-start (equalp path start-path))
-                    (same-end (equalp path end-path))
-                    (from (if same-start
-                              (max box-start (min start-offset box-end))
-                              box-start))
-                    (to (if same-end
-                            (min box-end (max end-offset box-start))
-                            box-end)))
-               (when (< from to)
-                 (let* ((offsets (text-box-offsets box))
-                        (x1 (+ bx (box-x box) (aref offsets (- from box-start))))
-                        (x2 (+ bx (box-x box) (aref offsets (- to box-start)))))
-                   (push (list x1 by (- x2 x1)
-                               (+ (line-box-ascent line) (line-box-descent line)))
-                         rects))))))))))
-    (nreverse rects)))
+                  (or (null y-max) (>= (+ by (line-box-height line)) y-min)))
+         (cond
+           ;; 装饰盒（公式编号等）的 path 是 #()：它不属于任何 document 节点，没有
+           ;; 可选的文字位置。跳过 —— 以前不判空，选到带编号的公式就报
+           ;; 「document-position 的路径不能为空」（用户 2026-11-26 报）。
+           ((and (text-box-p box)
+                 (let ((path (text-box-path box)))
+                   (and path (plusp (length path)))))
+            (let* ((path (text-box-path box))
+                   (box-start (text-box-start box))
+                   (box-end (text-box-end box))
+                   (first-position (doc:make-document-position-path path box-start))
+                   (last-position (doc:make-document-position-path path box-end)))
+              ;; 盒与选区相交：盒尾不在选区头之前，盒头不在选区尾之后。
+              (when (and (not (doc:position< last-position start-position))
+                         (not (doc:position< end-position first-position)))
+                (let* ((same-start (equalp path start-path))
+                       (same-end (equalp path end-path))
+                       (from (if same-start
+                                 (max box-start (min start-offset box-end))
+                                 box-start))
+                       (to (if same-end
+                               (min box-end (max end-offset box-start))
+                               box-end)))
+                  (when (< from to)
+                    (let* ((offsets (text-box-offsets box))
+                           (x1 (+ bx (box-x box) (aref offsets (- from box-start))))
+                           (x2 (+ bx (box-x box) (aref offsets (- to box-start)))))
+                      (push (list x1 by (- x2 x1)
+                                  (+ (line-box-ascent line) (line-box-descent line)))
+                            rects)))))))
+           ;; 行内对象（公式/图片）：在块版面里也是一个盒，整块落在选区里就铺底色。
+           ;; 以前这里只认 TEXT-BOX，带块的页面（.eikon/.md）选到公式时文字有蓝色、
+           ;; 公式位置留白，看起来像「选区一段一段的」；扁平版面走 %SELECTION-X-RANGE
+           ;; 本来就铺对象盒，两边不一致。部分选中的对象由对象自己画内部选区。
+           ((and (not (text-box-p box))
+                 (not (or (line-box-p box) (block-box-p box)
+                          (vbox-p box) (hbox-p box)))
+                 (plusp (box-width box))
+                 (let ((source (box-source box)))
+                   (and (vectorp source) (plusp (length source)))))
+            (let* ((path (box-source box))
+                   (after (copy-seq path))
+                   (first-position (doc:make-document-position-path path 0))
+                   (last-position nil))
+              (incf (aref after (1- (length after))))
+              (setf last-position (doc:make-document-position-path after 0))
+              (when (and (not (doc:position< first-position start-position))
+                         (not (doc:position< end-position last-position)))
+                (push (list (+ bx (box-x box)) by (box-width box)
+                            (+ (line-box-ascent line) (line-box-descent line)))
+                      rects))))))))
+     (nreverse rects))))
