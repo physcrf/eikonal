@@ -16,6 +16,9 @@ GT1（2026-11-30）拆门禁时，这些工具从 `dev/` 与 `dev/audits/` 挪�
 | `check-smex-core.lisp` | core smex 的候选/匹配/排序/持久化与状态目录（SM1） |
 | `check-smex-provider.lisp` | 真实 M-x 的 provider 接管/摘除、核心回落与两 frame 独立（SM1） |
 | `check-agent-session.lisp` | AS1：eval session 的 package 跨调用保留、跨对话隔离、batch 内 `in-package`、reset 标记、transcript 与 eval-log 对账、bridge 下 `lisp-state`（16 项） |
+| `check-source-forms.lisp` | SF1：注释/字符串/`#| |#`/`#;`/`#+` 的 source index、整块替换、dry-run、revision CAS、undo、未打开文件、未读完 form（25 项） |
+| `check-session-persist.lisp` | SP1：两个 SBCL 进程的 session 快照/读回、dry-run 与 `:replay-of`、坏文件 `.corrupt`、0600、socket eval-log `:session`（3+14 项） |
+| `check-image-repro.lisp` | IM2：checkpoint 配方 + 新进程按配方重建、child `:replay-session`、core+replay 拒绝、child 类隔离、`:truncated`（15 项） |
 | `runtime-recovery-poison.lisp` / `runtime-recovery-check.lisp` | 一次性进程把 image 弄坏，再验证新进程能恢复 |
 | `revision-keys.sexp` | `document-revision` 使用点分类（历史数据；对应审计已删） |
 

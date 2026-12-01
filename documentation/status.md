@@ -74,7 +74,7 @@ link）都升到 0.8.0，运行时 API 15（分层表 v17，364 个导出）。�
 | :--- | :--- | :--- |
 | 命令层 | 用户/内部命令可见性迁移完成；命令元数据（`:safety` / `:undo-group` / `:approval` / `:agent-callable`）与 `call-command` 公共入口随 0.3.1 收口；M-x 与帮助只列用户命令 | 无（0.3.1 已收口）；白名单扩容按需 |
 | 自省 | `C-h` 全套 + `help-data`；agent 侧 54 个平台工具与 help 同源（四档 11/15/37/54；后端默认 `editor-act`，`run.sh` 2026-11-21 起默认 `runtime-dev` 54 个）；失败结果带结构化 backtrace/restarts，`inspect` 覆盖 buffer/decoration/message，`:restart` 可调用（A2），API 15 | 写闸代码默认关、`run.sh` 2026-11-21 起默认开（自开发回路，`--no-dev` 关）；live 写逐次审批，可授会话级 grant（LV1，关会话/撤销即失效）；`lisp-eval`/`eval-batch` 自 2026-11-24、`lisp-load-system`/`lisp-load-file` 自 2026-11-26 起免审批；AS1 起 `lisp-eval`/`eval-batch` 按对话隔离 eval session（`lisp-session`/`lisp-transcript` 只读、`lisp-session-reset` 清 package/history），`lisp-compile` 仍需审批；SF1 起 `lisp-source-outline`/`lisp-source-form` 只读、`lisp-source-replace-form` 按 revision 整块替换（dry-run、一个事务一个 undo 组）；SP1 起 package/transcript 按会话落盘（0600），重启懒读回，`lisp-session-replay` 显式重放成功条目（默认最近 20，dry-run 可选，过写闸，不自动重放定义）；IM2 起 `lisp-checkpoint` 给当前代数、最近 64 次装载与冷启动重建配方（`:truncated` 标记），`eval` 的 `:replay-session` 在 workspace child 里先重放对话成功条目；默认 `editor-act` 的 `editor-edit` 直接改当前页面（缓冲区或 tree document 的单行 run）；宿主运行时写随 `run.sh` 默认开；命令可调用性读命令元数据（现有 17 个命令声明 `:agent-callable`，契约表固定 14 条），无核心白名单 |
-| 会话 | 每目录/文件一条 AI 会话；同工作区多条对话用 `C-x l` 切换（落盘按工作区分层）；eval session 的 package/transcript 跨进程快照（SP1）；child 可重放会话（IM2）；harness 为可选同进程后端 | 权限与审批收口、评测（AE1 design，未开工） |
+| 会话 | 每目录/文件一条 AI 会话；同工作区多条对话用 `C-x l` 切换（落盘按工作区分层）；eval session 的 package/transcript 跨进程快照（SP1）；child 可重放会话（IM2）；harness 为可选同进程后端 | 权限与审批收口；评测：tool-level suite 21 项（AE1，`make agent-eval`，不进 `make test`），model-level 未做（无凭据/预算） |
 | 包与扩展 | 清单/版本/依赖/安装、`eikonal.api` 分层、七个包 | LSP；个人包文档与索引 |
 | 应用 | typeset、chat、dired、eikon、image、hyperlink（link 已入 core） | 0.2.0 已收口；后续按 §3 缺口 |
 
@@ -473,7 +473,7 @@ harness / 同级包，而不是先怀疑编辑器。
   完成后归档，见 [archive/2026-11-IMG1-image-drawing.md](archive/2026-11-IMG1-image-drawing.md)。
   B4、P2 已移除，G3 取消，L5 真实窗口验收不列入路线图。
 - **非路线图缺口**：以本文 §3 为准；目前列出的有权限/审批收口、少量主题 face、
-  IME 实际输入法人工验收、评测（AE1 design，未开工）。这些不是阶段判据，需要时单独立项。
+  IME 实际输入法人工验收、model-level 评测（AE1 tool-level 21 项已做；model-level 未做）。这些不是阶段判据，需要时单独立项。
 - **不排期**：LSP、严格乱序 undo、HTTP 归档/签名。
 - **API 面**：`eikonal.api` 导出 80 个符号（67 / 5 / 8，见
   [api-stability.md](api-stability.md)），另有 158 个 `:private` 不导出；旧的 383 面在

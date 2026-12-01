@@ -6,8 +6,8 @@
 > 已完成并归档：DL1 / EP1 / RP1 / LM1 / GS1 / ST1 / LV1 / CP1 / EF1 / ER1 / TD1 /
 > DI1 / PB1 / GB1 / G6 / CB1 / BK1 / EL1 / LR1 / MC2 / XR1 / HX1 / CD1 / EX1 /
 > EX2 / EX3 / EX4 / AQ1 / LD1 / PJ1 / AT1 / AS1；每份的当时目标、证据与现行替代见
-> [../archive/README.md](../archive/README.md)。SF1 / SP1 / IM2 已完成（2026-12-01，
-> 待归档），当前有 1 个 design 窗口（AE1，未开工），没有 in-progress 窗口；
+> [../archive/README.md](../archive/README.md)。SF1 / SP1 / IM2 / AE1 已完成
+> （2026-12-01，已归档），当前没有 design / in-progress 窗口；
 > 2026-11-29/30 的 LR2–LR18、BF1 与 2026-11-30 的 CR1、GF1、GT1、RD1、IMG1、
 > LD1 已全部归档（2026-11-30 批次）。
 > AM1 动作空间模式的跨仓文档在
@@ -37,11 +37,7 @@
 
 ## 1. 任务队列与最近任务
 
-**当前队列（2026-12-01）**：SF1/SP1/IM2 已落地，只剩 1 个 design 窗口。
-
-- **AE1 · agent 工具面评测（design）**：先做无模型的 tool-level suite，再做真模型
-  任务集；`agent-eval` 目标按需（落地时加进 Makefile），不进 `make test`。依赖：
-  SF1/SP1/IM2 已落地。见 [AE1-agent-evaluation.md](AE1-agent-evaluation.md)。
+**当前队列（2026-12-01）**：空。SF1/SP1/IM2/AE1 四个窗口已完成并归档。
 
 **共同不做**：远程/MCP 接入、完整 REPL/交互式 debugger、in-image 回滚（理由见
 各文 §2；架构口径见 [../architecture.md](../architecture.md) §1.2 与
@@ -51,19 +47,24 @@ SF1 · 源码 form 的定位/查询/整块替换已完成（2026-12-01，A1）�
 （注释/字符串/`#| |#`/`#;`/`#+` 夹具、`*read-eval*` 关）、
 `lisp-source-outline` / `lisp-source-form` / `lisp-source-replace-form`
 （revision CAS、dry-run、一个事务一个 undo 组、未打开文件先 open），动作空间
-36/52。结果见 [SF1-source-forms.md](SF1-source-forms.md) §7；A2 子 form/重命名另拆。
+36/52。结果见 [../archive/2026-12-SF1-source-forms.md](../archive/2026-12-SF1-source-forms.md) §7；A2 子 form/重命名另拆。
 
 SP1 · session 持久化 + 显式重放已完成（2026-12-01）：package/transcript 每会话
 快照（0600、临时文件 + rename、懒读回、坏文件 `.corrupt`），
 `lisp-session-replay` 显式重放成功条目（默认最近 20，dry-run 可选，过写闸，
 `:replay-of` 标记），不自动重放定义；动作空间 36/53。结果见
-[SP1-session-persistence.md](SP1-session-persistence.md) §7。
+[../archive/2026-12-SP1-session-persistence.md](../archive/2026-12-SP1-session-persistence.md) §7。
 
 IM2 · image 可复现实验已完成（2026-12-01）：装载历史有界 64 条，
 `lisp-checkpoint` 给代数、`:truncated` 与从冷 image 的重建配方；`eval` 的
 `:replay-session` 在 workspace child 先重放本对话成功条目（默认最近 20），再求值
 目标，`:core` + replay 拒绝；子进程定义不回流主 image。动作空间 37/54。结果见
-[IM2-image-repro.md](IM2-image-repro.md) §7。
+[../archive/2026-12-IM2-image-repro.md](../archive/2026-12-IM2-image-repro.md) §7。
+
+AE1 · agent 工具面评测已完成 tool-level 层（2026-12-01）：`make agent-eval` 跑
+21 项（query 3 / edit 7 / recovery 2 / session 4 / image 5），不进 `make test`；
+有 tool-level 调用次数/耗时对比，明确标注没有 model 数据。model-level
+（success@1/tokens）未做。结果见 [../archive/2026-12-AE1-agent-evaluation.md](../archive/2026-12-AE1-agent-evaluation.md) §7。
 
 AS1 · agent session + transcript 已完成并归档（2026-12-01）：给镜像内 agent 一个
 按对话隔离的 eval session（package/history/transcript/reset），工具
@@ -124,8 +125,7 @@ CR1.1/1.6 的后续规划已由 RD1 完成：
 
 - EF1 / ER1 / TD1 / DI1 / PB1 / GB1 / CB1 / BK1 / EL1 / LR1 / MC2 / XR1 / HX1 / EX1
   / EX2 / EX3 / EX4 / AQ1 / LR2–LR18 / BF1 / CR1 / GF1 / GT1 / RD1 / IMG1 /
-  PJ1、AT1、AS1 已归档；SF1/SP1/IM2 已完成（待归档）；AE1 是 design 窗口（未开工）；
-  LD1 已归档。
+  PJ1、AT1、AS1 已归档；SF1/SP1/IM2/AE1 已完成并归档；LD1 已归档。
   开窗口前先按任务文件的出口判据确认范围；同一时间仍只开一个改共享文件的窗口。
 - 一次只开一个改 `document-position` 的窗口（UD1 Stage 1 已归档，约束留给后续路径改动）。
 - 每个窗口只改自己拥有的文件，只 `git add` 自己改的文件，禁止 `git add -A`。

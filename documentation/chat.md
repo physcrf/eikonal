@@ -484,6 +484,9 @@ harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标 
     从冷 image 重建的有序配方（`:truncated` 为真时配方不完整，要重启重建）。
     `eval` 的 `:replay-session` 让 child 先重放本对话的成功条目（只支持 workspace，
     默认最近 20 条），再求值目标；child 的定义/结果不会带回主 image。
+  - **评测（AE1）**：`make agent-eval` 跑手动 tool-level suite（21 项：
+    query/edit/recovery/session/image），不进 `make test`；没有 model 数据，
+    model-level 未做。
   - **模式是部署级**：一个工作目录一棵树，改环境变量对已经装好的树不生效——要关掉 agent、
     等树回收或显式拆树之后重新装树。模式不是沙箱：harness 自带的 `bash` / `read` /
     `write` 仍在，写边界仍是沙箱与审批。

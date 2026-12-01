@@ -5,7 +5,7 @@
 > 不能跨进程复用。这是「会话即代码」里唯一还缺的持久化。
 > 结论：**只持久化 transcript + package**，重启后按需读回；**不自动重放定义**，
 > 重放必须显式、可 dry-run、过写闸。
-> 任务窗口规则见 [README.md](README.md)；能力事实以 [../status.md](../status.md) 为准。
+> 任务窗口规则见 [../tasks/README.md](../tasks/README.md)；能力事实以 [../status.md](../status.md) 为准。
 > **本窗口不新增日常门禁**；验证走 `make test` + 一个跨进程手动探针。
 >
 > 拥有文件（开工时）：本文、`code/gui/clim-esa/eval.lisp`、

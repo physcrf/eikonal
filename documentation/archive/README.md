@@ -88,6 +88,13 @@
 > image 回滚）。工具数 runtime-read 34 / runtime-dev 49；探针 16/16、`make test`
 > 380/0 + 28/197、`make smoke` 5/5。结果与证据见
 > [2026-12-AS1-agent-session.md](2026-12-AS1-agent-session.md) §7。
+> **2026-12-01（SF1/SP1/IM2/AE1）**：agent 开发面的四个窗口完成并归档：
+> SF1 顶层 form 的 source index 与整块替换（`lisp-source-outline` /
+> `lisp-source-form` / `lisp-source-replace-form`，revision CAS + dry-run）；
+> SP1 package/transcript 每会话快照（0600，重启懒读回）与显式
+> `lisp-session-replay`；IM2 `lisp-checkpoint` 重建配方 + child
+> `:replay-session`；AE1 tool-level suite（21 项，`make agent-eval`，不进
+> `make test`，model-level 未做）。工具数最终 37/54；四份证据各见归档文 §7。
 
 
 ## 为什么归档
@@ -289,6 +296,10 @@ document-first 迁移的索引与压缩包仍单独保留：
 | [2026-12-PJ1-project-index.md](2026-12-PJ1-project-index.md) | `eikonal.project`：ASDF 图 + 文件头/包/顶层定义 join 成按需查询面；反向依赖、check、快照、平台/harness/人用入口 | 完成（2026-12-01；`make test` 377 + 28/197、`make project-test` 83/83、`make smoke` 5/5；快照 96,511B；热查询 p95 ≤1ms；`project-check` 0 未声明 import） | [../help-system.md §11](../help-system.md)、[../systems.md](../systems.md)、[../status.md](../status.md)、[../../CHANGELOG.md](../../CHANGELOG.md) |
 | [2026-12-AT1-array-and-table.md](2026-12-AT1-array-and-table.md) | 数学阵列格式（`array*` / `layout-grid` / `:cell-style` / 列跨度）+ 文档表格 `:aligns` 单真源与 `tabular` 导出 | 完成（2026-12-01；eikonal.math 42 个检查文件全 PASS + typesetting 668/668；核心 380/0；markdown 5 文件、eikonal.eikon book 67/67；AT1.6 拆独立窗口） | [../../../eikonal.math/README.md](../../../eikonal.math/README.md)、[../status.md](../status.md)、[../../CHANGELOG.md](../../CHANGELOG.md) |
 | [2026-12-AS1-agent-session.md](2026-12-AS1-agent-session.md) | 镜像内 agent 的 eval session（package/history/transcript/reset，按对话 `chat:<id>` 隔离）+ `lisp-session`/`lisp-transcript`/`lisp-session-reset` 工具 + `M-x lisp-transcript` 只读 buffer | 完成（2026-12-01；探针 16/16、`make test` 380/0 + 28/197、`make smoke` 5/5、`EIKONAL_RUN=0 ./run.sh` BUILD-OK；工具数 34/49） | [../chat.md](../chat.md)、[../status.md](../status.md)、[dev/probes/check-agent-session.lisp](../../dev/probes/check-agent-session.lisp)、[../../CHANGELOG.md](../../CHANGELOG.md) |
+| [2026-12-SF1-source-forms.md](2026-12-SF1-source-forms.md) | 源码顶层 form 的 source index；agent 工具 `lisp-source-outline` / `lisp-source-form` / `lisp-source-replace-form`（revision CAS、dry-run、一个事务一个 undo 组） | 完成（2026-12-01；探针 25/25、`make test` 380/0、`make smoke` 5/5；动作空间 36/52） | [../chat.md](../chat.md)、[../status.md](../status.md)、[../../dev/probes/check-source-forms.lisp](../../dev/probes/check-source-forms.lisp) |
+| [2026-12-SP1-session-persistence.md](2026-12-SP1-session-persistence.md) | agent eval session 的 package/transcript 持久化（0600 快照、懒读回、坏文件 `.corrupt`）+ `lisp-session-replay` 显式重放 | 完成（2026-12-01；跨进程探针 3+14、`make test` 380/0、`make smoke` 5/5；动作空间 36/53） | [../chat.md](../chat.md)、[../status.md](../status.md)、[../../dev/probes/check-session-persist.lisp](../../dev/probes/check-session-persist.lisp) |
+| [2026-12-IM2-image-repro.md](2026-12-IM2-image-repro.md) | image 代数/有界装载历史、`lisp-checkpoint` 重建配方、child `:replay-session` | 完成（2026-12-01；探针 15/15、`make test` 380/0、`make smoke` 5/5；动作空间 37/54） | [../chat.md](../chat.md)、[../status.md](../status.md)、[../../dev/probes/check-image-repro.lisp](../../dev/probes/check-image-repro.lisp) |
+| [2026-12-AE1-agent-evaluation.md](2026-12-AE1-agent-evaluation.md) | tool-level agent 评测 suite（query/edit/recovery/session/image；`make agent-eval`，不进 `make test`） | 完成 tool-level（2026-12-01；21/21，35 calls，约 10.3s；model-level 未做，明确跳过） | [../../dev/agent-eval/README.md](../../dev/agent-eval/README.md)、[../status.md](../status.md) |
 
 ## 使用约定
 

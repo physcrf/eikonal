@@ -4,7 +4,7 @@
 > 来源：AS1 之后讨论「Lisp 对 AI 还没吃到的红利」——image 快照/回滚还没用起来。
 > 结论：**不做活 GUI 的 save-and-die / in-image 回滚**；做“重启很便宜 + 重建很确定 +
 > 实验可丢弃”三件事：checkpoint 配方、child 会话重放、image 代际记账。
-> 任务窗口规则见 [README.md](README.md)；能力事实以 [../status.md](../status.md) 为准。
+> 任务窗口规则见 [../tasks/README.md](../tasks/README.md)；能力事实以 [../status.md](../status.md) 为准。
 > **本窗口不新增日常门禁**；验证走 `make test` + 一个跨进程手动探针。
 >
 > 拥有文件（开工时）：本文、`code/gui/clim-esa/platform-self.lisp`、

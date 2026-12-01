@@ -5,7 +5,7 @@
 > eval/macroexpand，agent 改源码仍在按字符猜范围。
 > 结论：先做**顶层 form** 的索引与整块替换（A1）；子 form 区间与重命名（A2）另拆。
 > 不引入 CST/eclector，不做跨文件重构，不做第二份 source 真相。
-> 任务窗口规则见 [README.md](README.md)；能力事实以 [../status.md](../status.md) 为准。
+> 任务窗口规则见 [../tasks/README.md](../tasks/README.md)；能力事实以 [../status.md](../status.md) 为准。
 > **本窗口不新增日常门禁**；验证走 `make test` + 一个手动探针。
 >
 > 拥有文件（开工时）：本文、`code/lisp-mode/reader.lisp`、`code/lisp-mode/mode.lisp`、

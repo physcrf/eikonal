@@ -1,11 +1,11 @@
 # AE1 · agent 工具面与任务级评测
 
-> 状态：**design**（2026-12-01；规划完成，未开工）。
+> 状态：**completed**（2026-12-01；tool-level suite 落地，model-level 未跑）。
 > 来源：AS1 之后讨论「Lisp 对 AI 还没吃到的红利」——没有度量，任何“红利”都只是
 > 叙事。`status.md` 的“会话”行仍写“评测（未排期）”。
 > 结论：分两层——**无模型的 tool-level suite** 先落地（可回归），**真模型任务集**
 > 后做（要凭据/预算）。不把任何一层放进 `make test`。
-> 任务窗口规则见 [README.md](README.md)；能力事实以 [../status.md](../status.md) 为准。
+> 任务窗口规则见 [../tasks/README.md](../tasks/README.md)；能力事实以 [../status.md](../status.md) 为准。
 >
 > 拥有文件（开工时）：本文、`dev/agent-eval/`（新建：`run.lisp`、`suite.lisp`、
 > `tasks/`、`README.md`）、`Makefile`（只加 `agent-eval` 目标，单独提交）、
@@ -130,4 +130,52 @@ AE1.4 等 SP1/IM2 稳定后再做，避免测一个还在变的接口。
 
 ## 7. 结果
 
-（开工后填：任务清单、跑过的命令、数字与遗留。）
+2026-12-01 完成 tool-level 层（AE1.1–AE1.3）；model-level（AE1.4）没有凭据/预算，
+明确跳过，不产出假数字。
+
+**改了哪些文件**
+
+- `dev/agent-eval/run.lisp`：离屏 frame、状态目录、环境变量、加载 suite。
+- `dev/agent-eval/suite.lisp`：任务 DSL（`make-task`）、工具调用计数、断言、
+  offscreen frame、对比输出。
+- `dev/agent-eval/tasks/query.lisp`：`lisp-state` / `lisp-describe` /
+  `source-outline`。
+- `dev/agent-eval/tasks/edit.lisp`：`source-form`、dry-run、整块替换、过期
+  revision、undo、替换后编译 0 warning、`editor-edit` 基线。
+- `dev/agent-eval/tasks/recovery.lisp`：`:restart` 恢复、失败结果的
+  condition/restarts 形状。
+- `dev/agent-eval/tasks/session.lisp`：package 保留、会话隔离、reset 标记、
+  快照写入。
+- `dev/agent-eval/tasks/image.lisp`：checkpoint、child eval、child
+  `:replay-session`、core+replay 拒绝、child 类隔离。
+- `dev/agent-eval/README.md`；`Makefile` 只加 `agent-eval` 目标（单独提交）。
+- 文档：本文、`documentation/chat.md`、`documentation/status.md`、
+  `documentation/tasks/README.md`。
+
+**跑过哪些命令 / 数字**
+
+- `make agent-eval`：任务 21，失败 0，工具调用 35，墙钟约 10.3s，
+  `@@@ AGENT-EVAL-OK`。
+- 分组：query 3、edit 7、recovery 2、session 4、image 5。
+- 对比（tool-level，没有 model 数据）：同一处 defun 替换，
+  `lisp-source-replace-form` success=T calls=2 230ms；
+  `editor-edit` `replace_text` success=T calls=2 229ms。
+- `make test`：380/0；`make smoke` 5/5；`agent-eval` 不进 `make test`。
+
+**任务口径**
+
+- 任务调的是 agent 工具真正走的 `PLATFORM-QUERY` op；frame-local op 经
+  `EDITOR-CALL-ON-FRAME` 进 frame 线程。
+- 编辑任务各自准备独立 fixture，断言缓冲区文本、磁盘未写、revision/undo、
+  替换区间外字节不变、替换结果编译 0 warning。
+- 失败区分「环境没起来」（`:needs :editor` 且 frame NIL → ENVIRONMENT）与任务
+  失败；runner 有 20s 单次 frame 交接上限。
+- 没有模型数据时打印 `MODEL-EVAL-SKIPPED`；不把 tool-level 成功率当 model-level
+  结论。
+
+**遗留 / 边界**
+
+- AE1.4 model-level runner（success@1 / tool calls / tokens / 恢复率）未做；
+  需要 `DEEPSEEK_API_KEY` 与重复预算。
+- 任务只覆盖已知路径，新增能力要补任务；`agent-eval` 不是门禁。
+- tool-level 的 21 项是回归基线，不是模型能力证明。

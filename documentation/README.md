@@ -89,17 +89,16 @@
 
 ### 当前任务
 
-4 个 design 窗口，按开工顺序（同一时间仍只开一个改共享文件的窗口）：
+当前没有 design / in-progress 窗口。SF1/SP1/IM2/AE1 已完成并归档（2026-12-01）：
 
-- [SF1 · 源码 form 的定位/查询/整块替换](tasks/SF1-source-forms.md)：把现有 reader
-  组成 agent 可用的 source index；顶层 form 整块替换，revision CAS + dry-run。
-- [SP1 · session 持久化 + 显式重放](tasks/SP1-session-persistence.md)：package/
-  transcript 落状态目录，重启按需读回；重放显式、过写闸，不自动重放定义。
-- [IM2 · image 可复现实验](tasks/IM2-image-repro.md)：`lisp-checkpoint` 重建配方 +
-  child `:replay-session`；不做活 GUI 的 save-and-die / in-image 回滚。
-- [AE1 · agent 工具面评测](tasks/AE1-agent-evaluation.md)：先做无模型的 tool-level
-  suite，再做真模型任务集；`agent-eval` 目标按需（落地时加进 Makefile），不进
-  `make test`。
+- [SF1 · 源码 form 的定位/查询/整块替换](archive/2026-12-SF1-source-forms.md)：
+  `lisp-source-outline` / `lisp-source-form` / `lisp-source-replace-form`。
+- [SP1 · session 持久化 + 显式重放](archive/2026-12-SP1-session-persistence.md)：
+  package/transcript 快照与 `lisp-session-replay`。
+- [IM2 · image 可复现实验](archive/2026-12-IM2-image-repro.md)：`lisp-checkpoint`
+  重建配方 + child `:replay-session`。
+- [AE1 · agent 工具面评测](archive/2026-12-AE1-agent-evaluation.md)：tool-level
+  suite（`make agent-eval`，不进 `make test`）；model-level 未做。
 
 [AS1 · agent session + transcript](archive/2026-12-AS1-agent-session.md) 已完成并归档
 （2026-12-01）：`lisp-eval` / `eval-batch` 按对话持久 package，`lisp-session` /
