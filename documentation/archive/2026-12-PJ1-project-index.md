@@ -308,6 +308,7 @@ import；恢复后干净。
 | 快照漂移 | 临时改 `transaction.lisp` 文件头 → `变更 文件 code/document/transaction.lisp`，恢复后绿 |
 | 漏写依赖复现 | 临时删 `eikonal.editor.base` 的 `"eikonal.document"` → 报 `code/gui/clim-esa/base/packages.lisp` 的 `EIKONAL.DOCUMENT` import（line 5）；恢复后 `:ok-p T` |
 | 平台查询 | `:project` 的 system/file/check 均返回；未知 query 返回 `:status :error`，不抛到编辑器 |
+| 定义行一致性 | 10 个函数：`project-find-definition` 与 `help-symbol-source-info` 的 path/line 10/10 一致（宏 `with-document-transaction` 因 SBCL 没记宏来源而不在样本内） |
 | 风格 | `python3 tools/check-style.py` 对本窗口新增/改动的文件 0 问题 |
 
 ### 8.3 数字
