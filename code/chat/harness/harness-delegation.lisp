@@ -26,8 +26,12 @@
    (list :id "eikonal-subagent-runtime"
          :name "subagent-runtime")
    (list :id "eikonal-subagent-spawn"
-         :name "subagent-spawn-in-process"
-         :config (list :provider-name "spawn"))
+         ;; 该行已挂原生服务：config 整块替换，必须连同适配器 services/provide 一起写。
+         :name "native-context-plugin"
+         :config (list :services (vector :subagent-spawn-in-process-service)
+                       :provide nil
+                       :config (list :provider-name "spawn"))
+         :inject (list eikonal.harness.subagent.subagent:+subagents-service-name+))
    (list :id "eikonal-subagent-fork"
          ;; 该行已挂原生服务：patch/extra-row 的 config 是整块替换，必须连同适配器
          ;; 的 services/provide 一起写。

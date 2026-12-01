@@ -23,7 +23,7 @@
                ;; 已经注册在 loader 里，所以这几套要显式依赖（见 HARNESS.LISP 的
                ;; INSTALL-DELEGATION-ROWS）。
                "eikonal.harness.subagent.subagent"
-               "eikonal.harness.subagent.subagent-spawn-in-process"
+               "eikonal.harness.native.subagent-spawn-in-process"
                "eikonal.harness.native.subagent-fork-in-process"
                "eikonal.harness.subagent.tool-subagent"
                "eikonal.harness.subagent.tool-subagent-control"
