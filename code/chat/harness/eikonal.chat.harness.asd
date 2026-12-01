@@ -38,7 +38,6 @@
                ;; 显式点名，不靠 standard-driver 的传递依赖（同上面 delegation 那一节）。
                "eikonal.harness.goal.goal"
                "eikonal.harness.plan.plan-mode"
-               "eikonal.harness.todo.tool-todo"
                ;; 目标 / 计划服务在 preset 组合的 scope 里，不在 agent 上下文里；按
                ;; agent 绑定的 revision 找它的树上下文要这两个系统。
                "eikonal.harness.preset.agent-preset-registry"
