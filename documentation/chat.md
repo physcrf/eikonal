@@ -461,7 +461,7 @@ harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标 
   - `editor-read` 11 个只读编辑器工具；`editor-act` 15 个（+ edit/call-command/undo/redo）；
     `runtime-read` 36 个（11 + 25 个只读工具：22 个 `lisp-*` + `image-status` + `inspect` +
     `eval-log`；**没有** `editor-edit` 与 `lisp-compile-file`）；
-    `runtime-dev` 52 个（显式开启；`lisp-eval` / `eval-batch` / `lisp-load-*` 免审批，
+    `runtime-dev` 53 个（显式开启；`lisp-eval` / `eval-batch` / `lisp-load-*` 免审批，
     `lisp-compile` 默认逐次审批，选中「本会话内允许」后本会话不再问；
     `lisp-compile-file` 不在会话级 grant 表里，仍逐次问；`run-audit` 在 child 里跑审计）。
   - **source index（SF1）**：`lisp-source-outline` 按 path/缓冲区列顶层 form 的
@@ -475,6 +475,11 @@ harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标 
     eval（form/status/package/输出），`lisp-session-reset` 清 package 与 history
     （transcript 保留并追加 reset 标记）。**reset 不是 image 回滚**：定义、已加载
     系统、全局变量都还在，要干净 image 就重启。
+  - **session 持久化（SP1）**：package + transcript 以每会话快照落到状态目录
+    `agent-eval-sessions/`（0600，临时文件 + rename）；重启后懒读回，坏文件改名
+    `.corrupt`。`lisp-session-replay` 显式重放本对话的成功条目（默认最近 20 条，
+    可 `dry-run`），过运行时写闸与符号闸，每条新条目带 `:replay-of`；**不会**
+    自动重放定义，重放失败默认停。
   - **模式是部署级**：一个工作目录一棵树，改环境变量对已经装好的树不生效——要关掉 agent、
     等树回收或显式拆树之后重新装树。模式不是沙箱：harness 自带的 `bash` / `read` /
     `write` 仍在，写边界仍是沙箱与审批。

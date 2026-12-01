@@ -243,6 +243,10 @@ runtime-write gate plus the top-level operator whitelist."
 (defun handle-eval-socket-request (request)
   "Answer the response plist for one request; errors become a failed plist."
   (handler-case
+      ;; SP1: give the shared eval log a session for the whole request.  The
+      ;; binding is dynamic, so every eval/compile/log line on this connection
+      ;; names the client's session; NIL keeps the old "unnamed" behaviour.
+      (let ((*eval-session-id* (getf request :session)))
       (case (getf request :op)
         (:ping (list :status :ok :pong t))
         (:image-status (list :status :ok :image (image-status)))
@@ -402,6 +406,6 @@ runtime-write gate plus the top-level operator whitelist."
                         :seconds 10)))))
         (otherwise
          (list :status :failed
-               :error (format nil "unknown op ~s" (getf request :op)))))
+               :error (format nil "unknown op ~s" (getf request :op))))))
     (error (condition)
       (list :status :failed :error (princ-to-string condition)))))

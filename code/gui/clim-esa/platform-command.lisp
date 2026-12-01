@@ -218,6 +218,15 @@ FRAME 只给需要缓冲区/打开文件的 source 查询（SF1）；其余实�
                                       :offset (or (getf args :offset) 0)))
     (:lisp-session-reset
      (eval-session-reset (getf args :session-id)))
+    ;; SP1: explicit replay.  The gate/symbol check live in EVAL-SESSION-REPLAY;
+    ;; approval is decided by the harness tool (it is a live write).
+    (:lisp-session-replay
+     (eval-session-replay (getf args :session-id)
+                          :limit (or (getf args :limit) 20)
+                          :since (getf args :since)
+                          :dry-run (getf args :dry-run)
+                          :continue-on-error (getf args :continue-on-error)
+                          :approval (or (getf args :approval) :ask)))
     (:page (platform-render-page (getf args :pdf) (or (getf args :page) 1)
                                  :dpi (or (getf args :dpi) 96)
                                  :root (platform-page-root frame)))

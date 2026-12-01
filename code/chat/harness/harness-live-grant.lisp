@@ -14,7 +14,9 @@
   '("lisp-eval" "eval-batch" "lisp-compile" "lisp-load-system" "lisp-load-file"
     ;; SF1: a whole-form replacement is a runtime write.  It asks per call (it is
     ;; not in AUTO-ALLOWED-LIVE-EVAL-TOOL-P): editing source should stay explicit.
-    "lisp-source-replace-form")
+    "lisp-source-replace-form"
+    ;; SP1: replay executes transcript forms; it is an action, not a preview.
+    "lisp-session-replay")
   "会话授权覆盖的工具名。
 
 `editor-call-command`（尤其 `revert-buffer`）不在其中：它会丢未保存改动，保持逐次问。")

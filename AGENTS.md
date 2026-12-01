@@ -68,6 +68,9 @@
   `(in-package ...)` 保留到同对话的下一次调用；`lisp-session` / `lisp-transcript`
   可查，`lisp-session-reset` 清 package/history（不是 image 回滚：定义、已加载系统、
   全局变量都还在，要干净 image 就重启）。另一个对话有自己的 session。
+- session 的 package/transcript 会按会话快照到状态目录（0600），重启后**懒读回**；
+  要把旧定义带回新 image 用 `lisp-session-replay`（显式、过写闸，先 `dry-run` 看一眼）。
+  重放不恢复 history，也不自动执行。
 - 2026-11-21 起 `run.sh` **默认开自开发回路**（`--dev` + `runtime-dev` 档，用户要求）；
   关掉用 `--no-dev` / `EIKONAL_DEV=0`。**代码里的** `eval-socket-enabled-p` 与运行时写闸
   仍然默认关：开关只属于 `run.sh`，别把默认值改到代码里。

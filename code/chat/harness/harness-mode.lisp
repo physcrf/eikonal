@@ -7,7 +7,7 @@
 ;;;   :editor-act    15 = 上面 11 + edit / call-command / undo / redo（默认）
 ;;;   :runtime-read  36 = 上面 11 + 25 个只读工具（22 个 lisp-* + image-status
 ;;;                  + inspect + eval-log；**不含** editor-edit 与 lisp-compile-file）
-;;;   :runtime-dev   52 = editor-act ∪ runtime-read ∪ 12 个写/审计工具（含 eval-batch
+;;;   :runtime-dev   53 = editor-act ∪ runtime-read ∪ 13 个写/审计工具（含 eval-batch
 ;;;                  与可能执行编译期 eval-when 的 lisp-compile-file）
 ;;;
 ;;; 裁剪用 `tool-runtime-restrict` 的 `:deny`，**不用 `:allow`**：allow 是白名单，
@@ -72,8 +72,10 @@ image-status + inspect + eval-log）。`lisp-compile-file` 可能执行编译期
     "lisp-build" "run-audit" "run-test" "eval" "lisp-compile-file"
     "lisp-session-reset"
     ;; SF1: replaces a whole top-level form (one transaction, one undo group).
-    "lisp-source-replace-form")
-  "`:runtime-dev` 在 editor-act ∪ runtime-read 之外多出来的 12 个写/审计工具。
+    "lisp-source-replace-form"
+    ;; SP1: re-evaluates the conversation's successful transcript.
+    "lisp-session-replay")
+  "`:runtime-dev` 在 editor-act ∪ runtime-read 之外多出来的 13 个写/审计工具。
 
 `lisp-session-reset` 只重置会话状态（package/history），不回滚 image 定义；
 它和写工具同档，因为它是会话里的破坏性操作，不该出现在只读档。")

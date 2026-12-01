@@ -1,6 +1,6 @@
 # SP1 · agent eval session 的持久化与显式重放
 
-> 状态：**design**（2026-12-01；规划完成，未开工）。
+> 状态：**completed**（2026-12-01）。
 > 来源：AS1 把 package/history/transcript 做进了内存；重启即失，transcript 也还
 > 不能跨进程复用。这是「会话即代码」里唯一还缺的持久化。
 > 结论：**只持久化 transcript + package**，重启后按需读回；**不自动重放定义**，
@@ -156,4 +156,50 @@ session 跨进程保留的是**“这次对话做过什么”**（package + tran
 
 ## 7. 结果
 
-（开工后填：改了哪些文件、跑过哪些命令、数字与遗留。）
+2026-12-01 完成。
+
+**改了哪些文件**
+
+- `code/gui/clim-esa/eval.lisp`：`eval-session` 增 `restored`/`persisted` 槽；
+  每会话快照（`agent-eval-sessions/<key>.sexp`，版本 1，0600，临时文件 + rename）；
+  懒读回与 `.corrupt` 改名；`eval-session-plist` 增 `:restored`/`:persisted`/
+  `:store-path`；`eval-session-replay`（默认最近 20、dry-run、continue-on-error、
+  过写闸/符号闸、`:replay-of` 标记）；LRU 改为只淘汰 idle ≥5s 的会话。
+- `code/gui/clim-esa/eval-socket.lisp`：`handle-eval-socket-request` 按请求
+  `:session` 绑定 `*eval-session-id*`，eval-log 的 `:session` 因此有值。
+- `code/gui/clim-esa/platform-command.lisp`：`:lisp-session-replay` 分派。
+- `code/chat/harness/*`：`lisp-session-replay` 工具、`:session-id` 透传、动作空间
+  `runtime-dev` 52→53、live 写表（逐次审批）。
+- `dev/probes/check-session-persist.lisp`：两个 SBCL 进程的跨进程探针。
+- 文档：本文、`documentation/chat.md`、`documentation/status.md`、`AGENTS.md`、
+  `documentation/tasks/README.md`。
+
+**跑过哪些命令 / 数字**
+
+- `make test`：核心检查 380，失败 0；`@@@ 加载 + 运行 6069 ms`。
+- `make smoke`：5/5。
+- `sbcl --non-interactive --load dev/probes/check-session-persist.lisp`：
+  进程 A 3/3 + 进程 B 14/14，`@@@ SESSION-PERSIST-OK`。
+- `asdf:load-system "eikonal.chat.harness"`：编译通过（无新增 warning）。
+- 动作空间实测：`editor-read 11 / editor-act 15 / runtime-read 36 / runtime-dev 53`。
+
+**实现口径**
+
+- 快照只保存 package 与 transcript（每条已截断、最多 200），不保存定义、readtable、
+  动态绑定；读回**不 eval**。
+- 文件 key 用两段 FNV-1a 32 位；`default` 用固定名。文件内保存原 key，读回校验；
+  key/版本不匹配时**不改名**（不是本会话的损坏），形状非法才改名 `.corrupt`。
+- 每次 `%eval-session-record` 后在同一把 session 锁内重写快照；写失败吞 I/O 错，
+  `lisp-session` 给 `:persisted nil`。**没有节流**（先接受写放大）。
+- 重放默认执行、不是预览：只取 `:status :ok` 且非 `:source :replay` 的条目，
+  从旧到新，默认最近 20；失败默认停。dry-run 只返回选中列表。
+- LRU 没有可移植 try-lock，改为只淘汰 `updated` 早于 5 秒的会话；活跃 eval 在开始时
+  刷新 `updated`，因此不会被摘掉。
+
+**遗留 / 边界**
+
+- 每次 eval 重写整份快照；量大后改 append-only + 压缩。
+- 重放不恢复 history；新条目按普通 eval 记入 history。
+- form/output 可能带路径/环境变量；只落本地、0600，未做加密/按会话清除。
+- key 哈希碰撞不是零概率；文件内 key 校验会拒绝串会话，但没有自动换 key 的 UI。
+- 探针用 `:eval-live` 走 socket 处理函数验证 `:session` 绑定，没有真的开 TCP socket。

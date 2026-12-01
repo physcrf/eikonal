@@ -12,6 +12,8 @@
 ;;; fallback to the live image.
 (cl:in-package #:eikonal.editor.base)
 
+(require :sb-posix)
+
 (defvar *eval-log-hook* nil
   "Function (RESULT FORM-TEXT) called after EVAL-STRING/EVAL-BATCH.
 
@@ -75,6 +77,11 @@ file/read contract, and a form that prints a newline would split an entry."
   (package nil)
   (history '())
   (transcript '())
+  ;; SP1: whether this session was read back from disk, and whether the last
+  ;; snapshot write succeeded.  Neither is authority: the file is a cache of
+  ;; the transcript, and definitions still live in the image.
+  (restored nil)
+  (persisted nil)
   ;; One lock per session: evals in the same conversation serialize, different
   ;; conversations do not share a lock.  *EVAL-SESSION-LOCK* only guards the
   ;; session table itself.
@@ -93,23 +100,181 @@ file/read contract, and a form that prints a newline would split an entry."
   (let ((name (and name (string name))))
     (if (and name (plusp (length name))) name "default")))
 
+;;; ---------------------------------------------------------------------------
+;;; SP1: transcript persistence
+;;; ---------------------------------------------------------------------------
+;;;
+;;; What survives a restart is "what this conversation did" (package plus
+;;; transcript), never definitions: those still live in the image.  A snapshot is
+;;; written whole, through a temporary file plus rename, so a crash cannot
+;;; truncate the previous copy.  Reading it back evaluates nothing and never
+;;; replays automatically; LISP-SESSION-REPLAY is the explicit, gated operation.
+
+(defparameter *eval-session-store-directory-name* "agent-eval-sessions/")
+(defparameter *eval-session-store-version* 1)
+(defparameter *eval-session-evict-idle-seconds* 5
+  "Only evict sessions whose UPDATED is this old.
+
+There is no portable try-lock for the per-session lock here, so an active eval
+is protected by the stamp it refreshes at the start (and while it records).")
+
+(defun %eval-session-store-directory ()
+  (merge-pathnames *eval-session-store-directory-name*
+                   (eikonal.chat:chat-state-directory)))
+
+(defparameter +eval-session-fnv-prime+ #x01000193
+  "FNV-1a's 32-bit prime (same as the workspace anchor).")
+
+(defun %eval-session-fnv (string &optional (basis #x811c9dc5))
+  "FNV-1a 32-bit of STRING's char codes (the workspace anchor's algorithm)."
+  (let ((hash basis))
+    (loop for character across string
+          do (setf hash (ldb (byte 32 0)
+                             (* (logxor hash (char-code character))
+                                +eval-session-fnv-prime+))))
+    hash))
+
+(defun %eval-session-store-name (name)
+  "File name for session NAME; DEFAULT keeps its readable name."
+  (if (string= name "default")
+      "default.sexp"
+      (format nil "~8,'0x-~8,'0x.sexp"
+              (%eval-session-fnv name)
+              ;; A second, independent 32-bit value makes an accidental
+              ;; collision between two conversation keys practically impossible.
+              (%eval-session-fnv name #x9e3779b9))))
+
+(defun %eval-session-file (session)
+  (merge-pathnames (%eval-session-store-name (eval-session-name session))
+                   (%eval-session-store-directory)))
+
+(defun %eval-session-snapshot (session)
+  (list :version *eval-session-store-version*
+        :key (eval-session-name session)
+        :package (eval-session-package session)
+        :updated (eval-session-updated session)
+        :entries (eval-session-transcript session)))
+
+(defun %eval-session-write (session)
+  "Write SESSION's transcript snapshot; answer the path, or NIL on failure.
+
+I/O errors are swallowed (like EVAL-LOG): a full disk must not break the eval
+that is being recorded.  PERSISTED on the session says whether it worked."
+  (handler-case
+      (let* ((path (%eval-session-file session))
+             (directory (uiop:pathname-directory-pathname path))
+             (temporary (merge-pathnames
+                         (format nil ".~a.tmp-~a-~a"
+                                 (file-namestring path)
+                                 (sb-posix:getpid)
+                                 (random 1000000))
+                         directory)))
+        (ensure-directories-exist path)
+        (handler-case (sb-posix:chmod (namestring directory) #o700)
+          (error () nil))
+        (with-open-file (out temporary :direction :output
+                                       :if-exists :supersede
+                                       :if-does-not-exist :create
+                                       :external-format :utf-8)
+          (let ((*print-readably* t)
+                (*print-circle* t)
+                (*print-pretty* nil))
+            (write (%eval-session-snapshot session) :stream out)
+            (terpri out))
+          (force-output out))
+        (handler-case (sb-posix:chmod (namestring temporary) #o600)
+          (error () nil))
+        (rename-file temporary path)
+        (setf (eval-session-persisted session) t)
+        path)
+    (error ()
+      (setf (eval-session-persisted session) nil)
+      nil)))
+
+(defun %eval-session-entry-readable-p (entry)
+  "A transcript entry from an older/future writer that is safe to read back."
+  (and (listp entry)
+       (integerp (getf entry :time))
+       (getf entry :status)
+       (or (null (getf entry :form)) (stringp (getf entry :form)))))
+
+(defun %eval-session-corrupt (path)
+  "Rename an unreadable snapshot to PATH.corrupt; keep the newest one."
+  (let ((corrupt (merge-pathnames
+                  (concatenate 'string (file-namestring path) ".corrupt")
+                  (uiop:pathname-directory-pathname path))))
+    (when (probe-file corrupt)
+      (handler-case (delete-file corrupt) (error () nil)))
+    (handler-case (rename-file path corrupt) (error () nil))))
+
+(defun %eval-session-restore (session)
+  "Read SESSION's snapshot into the fresh session object; answer true when used.
+
+A bad shape is renamed to .corrupt and the session starts empty.  A key/version
+mismatch is left alone (another writer owns that file); it is not corruption.
+No form is evaluated."
+  (let* ((path (%eval-session-file session))
+         (snapshot (and (probe-file path)
+                        (handler-case
+                            (with-open-file (in path :external-format :utf-8)
+                              (let ((*read-eval* nil))
+                                (read in nil nil)))
+                          (error () :unreadable)))))
+    (cond
+      ((null snapshot) nil)
+      ((eq snapshot :unreadable)
+       (%eval-session-corrupt path)
+       nil)
+      ((not (and (listp snapshot)
+                 (eql (getf snapshot :version) *eval-session-store-version*)
+                 (equal (getf snapshot :key) (eval-session-name session))))
+       ;; A hash collision or a newer format: do not rename somebody else's
+       ;; file, and do not pretend the session was restored.
+       nil)
+      ((not (and (or (null (getf snapshot :package))
+                     (stringp (getf snapshot :package)))
+                 (listp (getf snapshot :entries))
+                 (every #'%eval-session-entry-readable-p
+                        (getf snapshot :entries))))
+       (%eval-session-corrupt path)
+       nil)
+      (t
+       (let* ((entries (getf snapshot :entries))
+              (entries (subseq entries
+                               0 (min (length entries)
+                                      *eval-session-transcript-limit*)))
+              (package (getf snapshot :package))
+              (package (and package (find-package package))))
+         (setf (eval-session-transcript session) entries
+               (eval-session-package session) (and package (package-name package))
+               (eval-session-updated session)
+               (or (getf snapshot :updated) (get-universal-time))
+               (eval-session-restored session) t
+               (eval-session-persisted session) t)
+         t)))))
+
 (defun %eval-session-evict-excess ()
   "Drop least-recently-used sessions above *EVAL-SESSION-LIMIT*.
 
-The caller holds *EVAL-SESSION-LOCK*.  UPDATED is read without the per-session
-lock; it is an integer stamp, so a racing read can only pick a slightly older
-candidate, never corrupt the table."
-  (loop while (> (hash-table-count *eval-sessions*) *eval-session-limit*)
-        do (let ((oldest nil)
-                 (oldest-time most-positive-fixnum))
-             (maphash (lambda (name session)
-                        (when (< (eval-session-updated session) oldest-time)
-                          (setf oldest-time (eval-session-updated session)
-                                oldest name)))
-                      *eval-sessions*)
-             (if oldest
-                 (remhash oldest *eval-sessions*)
-                 (return)))))
+The caller holds *EVAL-SESSION-LOCK*.  A session whose eval is still running is
+not a candidate: EVAL-SESSION-EVAL-STRING refreshes UPDATED before evaluating,
+so requiring the stamp to be older than *EVAL-SESSION-EVICT-IDLE-SECONDS* keeps
+an in-flight conversation out of the LRU.  If every session is that recent the
+table may temporarily exceed the limit; that is safer than evicting work."
+  (let ((cutoff (- (get-universal-time) *eval-session-evict-idle-seconds*)))
+    (loop while (> (hash-table-count *eval-sessions*) *eval-session-limit*)
+          do (let ((oldest nil)
+                   (oldest-time most-positive-fixnum))
+               (maphash (lambda (name session)
+                          (let ((updated (eval-session-updated session)))
+                            (when (and (< updated cutoff)
+                                       (< updated oldest-time))
+                              (setf oldest-time updated
+                                    oldest name))))
+                        *eval-sessions*)
+               (if oldest
+                   (remhash oldest *eval-sessions*)
+                   (return))))))
 
 (defun find-eval-session (name &key (create t))
   "The session called NAME (created on demand unless CREATE is NIL)."
@@ -118,6 +283,9 @@ candidate, never corrupt the table."
       (or (gethash name *eval-sessions*)
           (when create
             (let ((session (make-eval-session name)))
+              ;; SP1: a new process picks up package/transcript from the last
+              ;; snapshot.  This reads data only; nothing is evaluated.
+              (handler-case (%eval-session-restore session) (error () nil))
               (setf (gethash name *eval-sessions*) session)
               (%eval-session-evict-excess)
               session))))))
@@ -181,7 +349,11 @@ condition message, approval kind and the package, newest first."
              *eval-session-history-limit*)
       (setf (eval-session-history session)
             (subseq (eval-session-history session)
-                    0 *eval-session-history-limit*))))
+                    0 *eval-session-history-limit*)))
+    ;; SP1: one snapshot per record.  The session lock is held, so two evals in
+    ;; the same conversation cannot write the file concurrently; I/O failures are
+    ;; swallowed by %EVAL-SESSION-WRITE and leave PERSISTED false.
+    (%eval-session-write session))
   session)
 
 (defun note-eval-session (name package form result)
@@ -280,7 +452,12 @@ the same EVAL-RESULT shape EVAL-BATCH builds."
             :created (eval-session-created session)
             :updated (eval-session-updated session)
             :history-count (length (eval-session-history session))
-            :transcript-count (length (eval-session-transcript session))))))
+            :transcript-count (length (eval-session-transcript session))
+            ;; SP1: whether the snapshot was read back, and whether the last
+            ;; write worked.  Neither is an image-rollback promise.
+            :restored (and (eval-session-restored session) t)
+            :persisted (and (eval-session-persisted session) t)
+            :store-path (namestring (%eval-session-file session))))))
 
 (defun eval-session-history-entries (name &key (limit 20))
   "Newest-first eval entries recorded on session NAME."
@@ -337,6 +514,7 @@ NOT touched; this is not an image rollback.
           (setf (eval-session-transcript session)
                 (subseq (eval-session-transcript session)
                         0 *eval-session-transcript-limit*))))
+      (%eval-session-write session)
       (list :status :ok
             :name (eval-session-name session)
             :package nil
@@ -855,3 +1033,106 @@ does that.  PACKAGE only seeds the first form."
                    (platform-runtime-print (eval-result-form result) 500))
         :batch (and (eval-result-batch result)
                     (mapcar #'eval-result-plist (eval-result-batch result)))))
+
+;;; ---------------------------------------------------------------------------
+;;; SP1: explicit replay
+;;; ---------------------------------------------------------------------------
+;;;
+;;; Replay is an action, not a preview: it re-evaluates the successful forms in
+;;; order and can therefore DEFUN/LOAD/change globals.  It goes through the same
+;;; write gate and symbol check as LISP-EVAL, and every replayed form leaves a
+;;; normal transcript entry tagged :SOURCE :REPLAY and :REPLAY-OF.  Definitions
+;;; are never restored implicitly; restarting the image and replaying is the
+;;; explicit path.
+
+(defun %eval-session-write-gate-check ()
+  "Refuse replay unless the runtime write gate is open; answer the form check."
+  (let ((enabled (and (fboundp 'platform-lisp-write-enabled-p)
+                      (funcall 'platform-lisp-write-enabled-p))))
+    (unless enabled
+      (error "RUNTIME_COMPILE_REFUSED: 运行时写没有开启（EIKONAL_AGENT_RUNTIME_WRITE）"))
+    (and (fboundp 'platform-write-check-form)
+         (symbol-function 'platform-write-check-form))))
+
+(defun eval-session-replay (name &key (limit 20) since (dry-run nil)
+                                 (continue-on-error nil) (approval :ask))
+  "Replay successful transcript entries of session NAME, oldest first.
+
+Only :STATUS :OK entries with a form are candidates; reset markers and failures
+are skipped, and previous replay entries are skipped so a second replay does not
+compound itself.  LIMIT is capped at 20.  DRY-RUN answers the selection without
+evaluating.  CONTINUE-ON-ERROR defaults to NIL: the first failure stops the
+replay.  The runtime write gate and the symbol check apply, exactly as for
+LISP-EVAL."
+  (let* ((limit (max 1 (min (or limit 20) 20)))
+         (session (find-eval-session name))
+         (entries
+           (eikonal.clim.sys:with-recursive-lock-held ((eval-session-lock session))
+             (reverse (eval-session-transcript session))))
+         (candidates
+           (remove-if-not
+            (lambda (entry)
+              (and (eq (getf entry :status) :ok)
+                   (not (eq (getf entry :source) :replay))
+                   (let ((form (getf entry :form)))
+                     (and (stringp form) (plusp (length form))))
+                   (or (null since)
+                       (and (integerp (getf entry :time))
+                            (>= (getf entry :time) since)))))
+            entries))
+         (selected (reverse (last candidates limit))))
+    (if dry-run
+        (list :status :ok
+              :dry-run t
+              :count (length selected)
+              :entries (loop for entry in selected
+                             for index from 1
+                             collect (list :index index
+                                           :time (getf entry :time)
+                                           :form (getf entry :form)
+                                           :package (getf entry :package))))
+        (let ((check (%eval-session-write-gate-check))
+              (results '())
+              (failed 0))
+          (dolist (entry selected)
+            (let* ((form (getf entry :form))
+                   (raw (eval-session-eval-string
+                         name form
+                         :source :replay
+                         :caller :agent
+                         :approval approval
+                         :check check))
+                   (result (eval-result-plist raw))
+                   (status (getf result :status)))
+              ;; Tag the entry that %EVAL-SESSION-RECORD just wrote.  It is the
+              ;; newest transcript entry; rewrite the snapshot so the tag
+              ;; survives a restart too.
+              (eikonal.clim.sys:with-recursive-lock-held ((eval-session-lock session))
+                (let* ((transcript (eval-session-transcript session))
+                       (record (first transcript)))
+                  (when record
+                    ;; Prepend instead of (SETF (GETF RECORD ...)): when the key
+                    ;; is absent, that would rebind RECORD to a new plist and
+                    ;; leave the session's transcript pointing at the old one.
+                    (setf (eval-session-transcript session)
+                          (cons (list* :replay-of
+                                       (list :time (getf entry :time)
+                                             :form form)
+                                       record)
+                                (rest transcript)))))
+                (%eval-session-write session))
+              (push (list :form form
+                          :status status
+                          :printed (getf result :printed)
+                          :condition (getf result :condition))
+                    results)
+              (unless (eq status :ok)
+                (incf failed)
+                (unless continue-on-error
+                  (return)))))
+          (list :status (if (zerop failed) :ok :failed)
+                :dry-run nil
+                :count (length results)
+                :failed failed
+                :continue-on-error (and continue-on-error t)
+                :results (nreverse results))))))

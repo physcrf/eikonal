@@ -16,7 +16,8 @@
     (values (if present value nil) present)))
 
 (defparameter +editor-session-ops+
-  '(:lisp-eval :eval-batch :lisp-session :lisp-transcript :lisp-session-reset)
+  '(:lisp-eval :eval-batch :lisp-session :lisp-transcript :lisp-session-reset
+    :lisp-session-replay)
   "Ops whose result belongs to one conversation's eval session.
 
 Only these get the extra :SESSION-ID argument; everything else keeps the same

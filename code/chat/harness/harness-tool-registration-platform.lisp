@@ -9,11 +9,16 @@
 
 (defun %lisp-session-text (row)
   (format nil "session ~a~%package ~a~%history ~a~%transcript ~a~%~
-reset: lisp-session-reset (clears package/history; image definitions stay)"
+restored from disk: ~a~%last snapshot write: ~a~%store: ~a~%~
+reset: lisp-session-reset (clears package/history; image definitions stay)~%~
+replay: lisp-session-replay (re-runs successful forms; dry-run available)"
           (getf row :name)
           (or (getf row :package) "CL-USER")
           (getf row :history-count)
-          (getf row :transcript-count)))
+          (getf row :transcript-count)
+          (and (getf row :restored) t)
+          (and (getf row :persisted) t)
+          (or (getf row :store-path) "?")))
 
 (defun %lisp-transcript-text (row)
   "Render the newest-first transcript entries as bounded plain text."
@@ -172,6 +177,55 @@ transcript 保留（~a 条，含 reset 标记）。定义 / 已加载系统 / �
                    (getf row :name)
                    (getf row :transcript-count))))))
 
+(defun %lisp-session-replay-text (row)
+  (if (getf row :dry-run)
+      (with-output-to-string (out)
+        (format out "dry-run：会重放 ~a 条成功 form，没有执行。~%"
+                (getf row :count))
+        (dolist (entry (getf row :entries))
+          (format out "[~a] ~a~%" (getf entry :index) (getf entry :form))))
+      (with-output-to-string (out)
+        (format out "~a：重放 ~a 条，失败 ~a~@[（遇错继续）~]。~%"
+                (getf row :status) (getf row :count) (getf row :failed)
+                (getf row :continue-on-error))
+        (dolist (entry (getf row :results))
+          (format out "~a  ~a~@[  => ~a~]~@[  !! ~a~]~%"
+                  (getf entry :status)
+                  (getf entry :form)
+                  (getf entry :printed)
+                  (let ((condition (getf entry :condition)))
+                    (and condition (getf condition :message))))))))
+
+(%editor-tool
+          "lisp-session-replay"
+          (format nil "Re-run this conversation's successful transcript entries, ~
+oldest first (default last 20).  This is an action, not a preview: it evaluates ~
+the forms again, through the runtime write gate and symbol check.  It records a ~
+normal transcript entry per form with source replay.  Failed/reset entries are ~
+skipped.  Use dry-run to see what would run.")
+          (list "limit" (list "type" "integer"
+                              "description" "Entries to replay (default 20, max 20).")
+                "since" (list "type" "integer"
+                              "description" "Only entries at/after this universal time.")
+                "dry-run" (list "type" "boolean"
+                                "description" "Preview the selection, execute nothing.")
+                "continue-on-error" (list "type" "boolean"
+                                          "description" "Keep going after a failure (default false)."))
+          (lambda (args exec)
+            (multiple-value-bind (limit limit-p) (%platform-arg-value args "limit")
+              (multiple-value-bind (since since-p) (%platform-arg-value args "since")
+                (multiple-value-bind (dry-run dry-run-p) (%platform-arg-value args "dry-run")
+                  (multiple-value-bind (continue continue-p)
+                      (%platform-arg-value args "continue-on-error")
+                    (let ((row (%platform-query
+                                :lisp-session-replay
+                                (list :limit (and limit-p limit)
+                                      :since (and since-p since)
+                                      :dry-run (and dry-run-p (not (null dry-run)))
+                                      :continue-on-error (and continue-p (not (null continue)))
+                                      :approval (live-write-approval-kind exec))
+                                exec)))
+                      (list "text" (%lisp-session-replay-text row)))))))))
 (%editor-tool
           "lisp-load-system"
           "Load an ASDF system into this image (auto-approved; deployment gate)."
