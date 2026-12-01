@@ -24,7 +24,7 @@
                ;; INSTALL-DELEGATION-ROWS）。
                "eikonal.harness.subagent.subagent"
                "eikonal.harness.subagent.subagent-spawn-in-process"
-               "eikonal.harness.subagent.subagent-fork-in-process"
+               "eikonal.harness.native.subagent-fork-in-process"
                "eikonal.harness.subagent.tool-subagent"
                "eikonal.harness.subagent.tool-subagent-control"
                ;; The upstream workflow family eikonal mounts as `workflow-plan': the plan

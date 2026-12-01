@@ -29,8 +29,13 @@
          :name "subagent-spawn-in-process"
          :config (list :provider-name "spawn"))
    (list :id "eikonal-subagent-fork"
-         :name "subagent-fork-in-process"
-         :config (list :provider-name "fork"))
+         ;; 该行已挂原生服务：patch/extra-row 的 config 是整块替换，必须连同适配器
+         ;; 的 services/provide 一起写。
+         :name "native-context-plugin"
+         :config (list :services (vector :subagent-fork-in-process-service)
+                       :provide nil
+                       :config (list :provider-name "fork"))
+         :inject (list eikonal.harness.subagent.subagent:+subagents-service-name+))
    (list :id "eikonal-tool-subagent-control"
          :name "tool-subagent-control"
          ;; 工具名按 Lisp 风格：kebab-case，与 eikonal 自己注册的工具一致。
