@@ -185,6 +185,7 @@ harness / 同级包，而不是先怀疑编辑器。
 | 公式直接编辑 | 🟡 | 空公式插入、Tab 字母/乘号变体与空槽、子式/字节级键入与退格、常用结构（分式/上下标/根式/矩阵/求和等）、结构选区与 copy/cut/paste、前缀补全与模板菜单已落地；公式键收在 `formula-editor-table`（2026-11-23），公式外不再占 Tab/M-f。MI2（2026-11-24）把交互输入改成逐键增量结构编辑：运算符只包正确的左操作数，空槽填括号，连续键入一条 undo，退格不写 TEXT；新增 44 项中间态审计。完整清单、限制与命令见 [formula-nodes.md](formula-nodes.md) §3。补全浮层/图形菜单已做（`formula-symbol-palette` / `formula-template-palette`）；矩阵定界符向导也已做 |
 | 公式撤销 | ✅ | `document-undo`/`redo` 优先（连续键入按命令事务合并）；公式自己的栈只在没有 session 的回落路径里有效，不是第二条并行历史 |
 | 公式编辑事务 | 🟡 | surface 上打字和结构命令现在都走**原地 object-edit**（document undo；连续键入按 `:key` 合并成一步，段落缓存按节点/对象编辑指纹只重排被改对象的段）；没有 session 的预览/测试保留本地 undo 栈作为回落。presentation replace / `formula-replace-in-document` 仍可换节点。pane layout 仍每键重建，但段落缓存按节点失效（500 段含公式 headless 热排约 0.6ms/键）；提交粒度尚未完全收口 |
+| 数学阵列格式（AT1） | ✅ | `array*` 的 `:rules` / `:colsep` / `:rowsep` / `:cell-style`、`layout-grid`（列宽/对齐/规则线/间距）、`array`/`aligned` 键入模板、阵列插删行列命令、`grid-cell` 列跨度（行跨度明确报错降级）；文档表格 `:aligns` 单真源、`:rules`/`:header` 进 block attributes、`tabular` 按列对齐导出。证据：eikonal.math 42 个检查文件全 PASS + typesetting 668/668；核心 380/0；eikonal.eikon book 67/67。AT1.6 `math-align`（行号/行级断页）已设计并拆独立窗口，见 [AT1 归档](archive/2026-12-AT1-array-and-table.md) §3.7/§8 |
 | 统一 document 模型 | ✅ | 顶层与块级都已收口（[UD1](archive/2026-11-UD1-unified-document.md) Stage 0–5，2026-11-05）：`document-position` = 路径 + 偏移，块/单元格可寻址；`.md` 有 source/document 两种模式：非规范文件默认 source（文本缓冲区，字节无损），canonical 文件直接 tree document，document 模式规范写回；聊天代码/表格是 block 节点，不再按属性反推；块/单元格可编辑、可撤销。残余：真实窗口的视觉基线（`visual-baseline` 的 12 张已随 chip 改动重建，2026-11-06） |
 | document 节点布局 | ✅ | `eikonal.typesetting` + `document-surface-pane`：盒/行/块、光标、选区、滚动、布局缓存、对象命中；样式按 annotation span 生效；txt/md/eik 默认主编辑区走 surface，line view 可一键回退 |
 | mode document 能力 / session | ✅ | Phase A–F 已接入：能力/操作白名单、`session-edit`、`document-surface-pane`、`text-mode`、`eikon-mode`/tree backend、Markdown 树 session 命令、主编辑区 surface；line view 保留 fallback |
@@ -450,6 +451,11 @@ harness / 同级包，而不是先怀疑编辑器。
 
 ## 4. 下一步
 
+- **AT1 数学阵列/表格**（2026-12-01）已完成并归档：`array*` / `layout-grid` /
+  `:cell-style` / 列跨度、`array`/`aligned` 模板与阵列行列命令、文档表格
+  `:aligns` 单真源与 `tabular` 列规格。AT1.6 `math-align`（行号/行级断页）
+  出了设计、拆成独立窗口，尚未开工。见
+  [archive/2026-12-AT1-array-and-table.md](archive/2026-12-AT1-array-and-table.md)。
 - **路线图**：Q2/Q3、数学、平台路线已清空；**RD1 渲染/重画**已于 2026-11-30
   完成并归档：刷新请求合并、retained scene 成为唯一绘制路径、expose/滚动/公式
   键入回归齐，整帧 p95 12ms。见

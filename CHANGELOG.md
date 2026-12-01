@@ -5,6 +5,21 @@
 
 ## 未发布
 
+- **AT1：数学阵列格式与文档表格收口（2026-12-01）**：`array*` 给数学阵列加
+  `:rules`/`:colsep`/`:rowsep`/`:cell-style`（默认值逐项等于旧行为，旧
+  `array-form` 页面逐字节不变）；抽出 `layout-grid` 承担列宽/对齐/规则线/间距；
+  `:cell-style :inline` 对应 LaTeX array 的 `\textstyle`；`grid-cell` 支持
+  **列跨度**（合并宽 = 跨过列宽 + 列间 gap，行跨度明确报错降级，不静默画错）。
+  编辑面加 `array`/`aligned` 键入模板与阵列插/删行、插/删列命令（M-x，不绑新键）。
+  文档表格的 `:aligns` 收成唯一真源（单元格不再重复写 `:align`，旧 `:align`
+  仍被排版层当显式覆盖），`tabular` 导出按 `:aligns`/`:rules` 生成列规格并写出
+  `\hline`。AT1.6 `math-align`（行号/行级断页）出了设计并拆独立窗口。
+  验证：`eikonal.math make test`（42 个检查文件全 PASS + typesetting 668/668）、
+  `eikonal make test`（核心 380/0）、markdown 5 文件全 PASS、`eikonal.eikon`
+  book 67/67（唯一红的 include 与表格无关，是当时并行 SM1 迁移的组合问题）；
+  结果与遗留见
+  [documentation/archive/2026-12-AT1-array-and-table.md](documentation/archive/2026-12-AT1-array-and-table.md)。
+
 - **SM1：eikonal.smex 并入 core（2026-12-01）**：M-x 增强选择器不再是对等
   checkout 的可安装运行时包，源码移到 `code/smex/`，系统名/包名保留
   `eikonal.smex`；`eikonal.editor` 伞系统默认加载，M-x 打开即带 fuzzy/历史排序/

@@ -89,7 +89,7 @@
 
 ### 当前任务
 
-当前有 1 个 **design** 窗口（未开工）：[AT1 · array 与表格](tasks/AT1-array-and-table.md)
+当前没有未开工的 design 窗口；AT1（array/table）已完成并归档，见 [archive/2026-12-AT1-array-and-table.md](archive/2026-12-AT1-array-and-table.md)
 ——数学阵列补齐到 LaTeX `array` 水平（规则线/间距/单元格样式/跨度/行列命令），
 文档表格收口 `:aligns` 并按列对齐导出 `tabular`。
 

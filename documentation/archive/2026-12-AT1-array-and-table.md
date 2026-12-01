@@ -1,6 +1,6 @@
 # AT1 · 数学阵列与表格（array / table）
 
-> 状态：**design**（2026-12-01；规划完成，未开工）。
+> 状态：**完成**（2026-12-01；AT1.0–AT1.5 施工，AT1.6 设计后拆到独立窗口）。
 > 来源：把 `mnd.tm` 转成 `~/Nutstore/Notes/sf/mnd.eikon` 之后的三次追问——
 > 换行公式为什么不是 `tabular`、`array` 现在是什么状况、`cases` 的括号为什么两边都有。
 > 中途已落地的两处修复（可延长分隔符的零件轮廓、`cases` 只留左括号）是本文的前置，
@@ -9,7 +9,7 @@
 > 定位：把**数学阵列**补齐到 LaTeX `array` 的水平，再把**文档表格**里已有的两处真源
 > 收口。不引入 LaTeX 的环境层，也不把文本表格塞进公式。
 >
-> 拥有文件（开工时）：本文；`../eikonal.math/` 的
+> 拥有文件（当时）：本文；`../eikonal.math/` 的
 > `nodes.lisp`、`node-typeset.lisp`、`structure.lisp`、`structure-path.lisp`、
 > `latex-export.lisp`、`latex-import.lisp`、`mathml-export.lisp`、`typesetting/mlist.lisp`；
 > `../eikonal/code/typesetting/engine.lisp`、

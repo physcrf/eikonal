@@ -75,6 +75,13 @@
 
 > **2026-12-01（PJ1）**：`eikonal.project` 项目索引查询面完成并归档：ASDF 图 + 文件头/包/顶层定义的按需查询（`project-systems` / `project-file` / `project-find-definition` / `project-dependents` / `project-check` 等）、`documentation/project-index.sexp` 快照、`make index|project-test`、平台 `:project`、harness `lisp-project` 与 `M-x project-describe-file`。结果与证据见 [2026-12-PJ1-project-index.md](2026-12-PJ1-project-index.md) §8。
 
+> **2026-12-01（AT1）**：数学阵列格式与文档表格收口完成并归档：`array*` 的
+> `:rules`/`:colsep`/`:rowsep`/`:cell-style`、`layout-grid` 排版内核、`array`/`aligned`
+> 键入模板与阵列行列命令、`grid-cell` 列跨度（行跨度明确降级）；文档表格 `:aligns`
+> 收成唯一真源、`:rules`/`:header` 进 block attributes、`tabular` 按列对齐导出。
+> AT1.6 `math-align`（行号/行级断页）出了设计并拆独立窗口。结果与证据见
+> [2026-12-AT1-array-and-table.md](2026-12-AT1-array-and-table.md) §8。
+
 ## 为什么归档
 
 拆包阶段（P0–P7）与 document-first 迁移（T1–T9b）已走完；0.2.0（2026-10-31）删完旧栈
@@ -272,6 +279,7 @@ document-first 迁移的索引与压缩包仍单独保留：
 | 文档 | 当时是什么 | 归档原因 | 现行替代 |
 | :--- | :--- | :--- | :--- |
 | [2026-12-PJ1-project-index.md](2026-12-PJ1-project-index.md) | `eikonal.project`：ASDF 图 + 文件头/包/顶层定义 join 成按需查询面；反向依赖、check、快照、平台/harness/人用入口 | 完成（2026-12-01；`make test` 377 + 28/197、`make project-test` 83/83、`make smoke` 5/5；快照 96,511B；热查询 p95 ≤1ms；`project-check` 0 未声明 import） | [../help-system.md §11](../help-system.md)、[../systems.md](../systems.md)、[../status.md](../status.md)、[../../CHANGELOG.md](../../CHANGELOG.md) |
+| [2026-12-AT1-array-and-table.md](2026-12-AT1-array-and-table.md) | 数学阵列格式（`array*` / `layout-grid` / `:cell-style` / 列跨度）+ 文档表格 `:aligns` 单真源与 `tabular` 导出 | 完成（2026-12-01；eikonal.math 42 个检查文件全 PASS + typesetting 668/668；核心 380/0；markdown 5 文件、eikonal.eikon book 67/67；AT1.6 拆独立窗口） | [../../../eikonal.math/README.md](../../../eikonal.math/README.md)、[../status.md](../status.md)、[../../CHANGELOG.md](../../CHANGELOG.md) |
 
 ## 使用约定
 

@@ -5,7 +5,7 @@
 > 不复制这些数字，避免两处漂移。
 > 已完成并归档：DL1 / EP1 / RP1 / LM1 / GS1 / ST1 / LV1 / CP1 / EF1 / ER1 / TD1 /
 > DI1 / PB1 / GB1 / G6 / CB1 / BK1 / EL1 / LR1 / MC2 / XR1 / HX1 / CD1 / EX1 /
-> EX2 / EX3 / EX4 / AQ1 / LD1 / PJ1；每份的当时目标、证据与现行替代见
+> EX2 / EX3 / EX4 / AQ1 / LD1 / PJ1 / AT1；每份的当时目标、证据与现行替代见
 > [../archive/README.md](../archive/README.md)。当前没有 in-progress 窗口；
 > 2026-11-29/30 的 LR2–LR18、BF1 与 2026-11-30 的 CR1、GF1、GT1、RD1、IMG1、
 > LD1 已全部归档（2026-11-30 批次）。
@@ -36,14 +36,13 @@
 
 ## 1. 任务队列与最近任务
 
-**当前队列（2026-12-01）**：1 个 design 窗口。
+**当前队列（2026-12-01）**：空。
 
-- **AT1 · array 与表格（design，未开工）**：
-  [AT1-array-and-table.md](AT1-array-and-table.md)。数学阵列补齐到 LaTeX `array`
-  的水平（`array*`：`:rules` / `:colsep` / `:rowsep` / `:cell-style` / 跨度、
-  `layout-grid` 内核、行列命令与模板），文档表格收口 `:aligns` 的两处真源并按列对齐
-  导出 `tabular`；公式保持原子对象，不把文本表格搬进公式，`math-align`（行号）
-  单独立项。
+AT1 · array 与表格已完成并归档（2026-12-01）：数学阵列的 `array*`
+（`:rules` / `:colsep` / `:rowsep` / `:cell-style` / 列跨度）、`layout-grid`
+内核、`array`/`aligned` 模板与行列命令，文档表格 `:aligns` 单真源与 `tabular`
+列规格；AT1.6 `math-align`（行号/行级断页）出了设计并拆独立窗口。结果见
+[../archive/2026-12-AT1-array-and-table.md](../archive/2026-12-AT1-array-and-table.md) §8。
 
 其余队列为空（2026-11-30）：LD1 Lisp 原生调试/打磨已完成并归档，任务文件在
 [../archive/2026-11-LD1-lisp-native-debug.md](../archive/2026-11-LD1-lisp-native-debug.md)
@@ -93,7 +92,7 @@ CR1.1/1.6 的后续规划已由 RD1 完成：
 
 - EF1 / ER1 / TD1 / DI1 / PB1 / GB1 / CB1 / BK1 / EL1 / LR1 / MC2 / XR1 / HX1 / EX1
   / EX2 / EX3 / EX4 / AQ1 / LR2–LR18 / BF1 / CR1 / GF1 / GT1 / RD1 / IMG1 /
-  PJ1 已归档；AT1 是 design，未开工；当前没有 in-progress 窗口；LD1 已归档。
+  PJ1、AT1 已归档；当前没有 in-progress/design 窗口；LD1 已归档。
   开窗口前先按任务文件的出口判据确认范围；同一时间仍只开一个改共享文件的窗口。
 - 一次只开一个改 `document-position` 的窗口（UD1 Stage 1 已归档，约束留给后续路径改动）。
 - 每个窗口只改自己拥有的文件，只 `git add` 自己改的文件，禁止 `git add -A`。
