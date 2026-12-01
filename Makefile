@@ -10,7 +10,7 @@
 
 SHELL := /bin/bash
 
-.PHONY: test test-fast smoke smex-test packages style docs systems index project-index-check project-test error-policy warnings warnings-update collisions internals hooks clean archive release-check release-facts typesetting-test repro repro-all metrics metrics-compare polish profile cover snap-diff
+.PHONY: test test-fast smoke smex-test packages style docs systems index project-index-check project-test error-policy warnings warnings-update collisions internals hooks clean archive release-check release-facts typesetting-test repro repro-all agent-eval metrics metrics-compare polish profile cover snap-diff
 
 # 日常：4 条核心不变量（document model / transaction / paths / api-surface）
 # + eikonal.document/tests + eikonal.typesetting/tests。无锁、可重复。
@@ -33,6 +33,10 @@ repro:
 
 repro-all:
 	FILE= sbcl --non-interactive --disable-debugger --load dev/repro/run.lisp
+
+# AE1：tool-level agent eval（手动，不进 make test；没有 model 数据）。
+agent-eval:
+	SDL_VIDEODRIVER=offscreen sbcl --non-interactive --disable-debugger --load dev/agent-eval/run.lisp
 
 # LD1.0/1.6：指标、画像、覆盖率、截图 diff（都按需，不是门禁）。
 metrics:
