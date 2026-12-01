@@ -89,8 +89,14 @@
 
 ### 当前任务
 
-当前有 1 个 **design** 窗口：[PJ1 · eikonal.project](tasks/PJ1-project-index.md)
-（ASDF 项目索引与文件元数据查询；未开工）。其余队列为空（2026-11-30，LD1 已完成并归档）。
+当前有 2 个 **design** 窗口（均未开工）：
+
+- [PJ1 · eikonal.project](tasks/PJ1-project-index.md)——ASDF 项目索引与文件元数据查询；
+- [AT1 · array 与表格](tasks/AT1-array-and-table.md)——数学阵列补齐到 LaTeX `array`
+  水平（规则线/间距/单元格样式/跨度/行列命令），文档表格收口 `:aligns` 并按列对齐
+  导出 `tabular`。
+
+其余队列为空（2026-11-30，LD1 已完成并归档）。
 
 ### 最近任务（均已归档）
 

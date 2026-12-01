@@ -36,7 +36,7 @@
 
 ## 1. 任务队列与最近任务
 
-**当前队列（2026-12-01）**：1 个 design 窗口。
+**当前队列（2026-12-01）**：2 个 design 窗口。
 
 - **PJ1 · eikonal.project（design，未开工）**：
   [PJ1-project-index.md](PJ1-project-index.md)。把 ASDF 图 + 文件头/包/顶层定义
@@ -45,6 +45,13 @@
   ASDF 树、不逐文件写 `:description`、不把全量索引塞进 prompt。快照
   `documentation/project-index.sexp` 由 Lisp 生成、`make docs` 查漂移；运行时按需
   加载，不进核心依赖。
+
+- **AT1 · array 与表格（design，未开工）**：
+  [AT1-array-and-table.md](AT1-array-and-table.md)。数学阵列补齐到 LaTeX `array`
+  的水平（`array*`：`:rules` / `:colsep` / `:rowsep` / `:cell-style` / 跨度、
+  `layout-grid` 内核、行列命令与模板），文档表格收口 `:aligns` 的两处真源并按列对齐
+  导出 `tabular`；公式保持原子对象，不把文本表格搬进公式，`math-align`（行号）
+  单独立项。
 
 其余队列为空（2026-11-30）：LD1 Lisp 原生调试/打磨已完成并归档，任务文件在
 [../archive/2026-11-LD1-lisp-native-debug.md](../archive/2026-11-LD1-lisp-native-debug.md)
