@@ -12,6 +12,7 @@
    #:project-error-code
    #:project-error-detail
    ;; Queries (all return plists; plural queries carry :total/:truncated).
+   #:project-layer-names
    #:project-systems
    #:project-system
    #:project-file

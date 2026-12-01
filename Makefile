@@ -66,15 +66,17 @@ smoke:
 	SDL_VIDEODRIVER=offscreen sbcl --non-interactive --disable-debugger \
 		--load dev/smoke.lisp
 
-# 文档链接/退役术语/系统图（可选，手动；只报告不阻断日常）。
+# 文档链接/退役术语 + 两张树页（可选，手动；只报告不阻断日常）。
+# systems.md 与 project-index.sexp 都由 eikonal.project 投影，检查走同一个
+# Lisp 工具；Python 只做链接/术语这类文本检查。
 docs:
 	python3 tools/check-doc-links.py
 	python3 tools/check-retired-terms.py
-	python3 tools/gen-systems.py --check
 	$(MAKE) project-index-check
 
-# PJ1：项目索引快照（ASDF 图 + 文件头/包/顶层定义）。write/check 走同一份
+# PJ1：树页（ASDF 图 + 文件头/包/顶层定义）。write/check 走同一份
 # eikonal.project 代码，不用 Python 正则解析 .asd。快照只读，不进运行时依赖。
+# --write 同时写 project-index.sexp 与 systems.md；--check 两个都核对。
 index:
 	sbcl --non-interactive --disable-debugger \
 		--load dev/tools/gen-project-index.lisp -- --write
@@ -90,9 +92,11 @@ project-test:
 		--eval '(asdf:load-system "eikonal.project")' \
 		--eval '(asdf:test-system "eikonal.project")'
 
-# 从 code/**/*.asd 重新生成 documentation/systems.md（make docs 会检查漂移）。
+# 只重生成 documentation/systems.md（make docs 会检查漂移）；数据来自
+# eikonal.project 的 ASDF 投影。
 systems:
-	python3 tools/gen-systems.py --write
+	sbcl --non-interactive --disable-debugger \
+		--load dev/tools/gen-project-index.lisp -- --systems
 
 # 错误策略棘轮：模型层不许 with-noted-errors；GUI 计数只减不增。
 error-policy:

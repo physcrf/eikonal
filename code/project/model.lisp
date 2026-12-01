@@ -178,11 +178,25 @@ Accepts relative strings (resolved against ROOT) and absolute pathnames."
     ("esclados/" . :external)
     ("text-editing/" . :external)
     ("utilities/" . :external))
-  "Explicit directory-prefix table, kept in the same order/names as
-`tools/gen-systems.py`'s LAYERS (systems.md is generated from that table; `make
-docs` compares the two functional mappings and fails on disagreement).  A prefix
-with :EXTERNAL marks a vendored tree that participates in dependency boundaries
-but not in the file index.")
+  "Explicit directory-prefix table, and the single source of layer facts.
+
+A prefix with :EXTERNAL marks a vendored tree that participates in dependency
+boundaries but not in the file index.  `documentation/systems.md` and
+`documentation/project-index.sexp` are both generated from this table by
+`dev/tools/gen-project-index.lisp`; there is no second copy to keep in sync.")
+
+(defun project-layer-names ()
+  "Layer names in display order: first appearance in +PROJECT-LAYERS+.
+
+External prefixes are skipped; the first appearance of 存储与编辑协议 is the
+buffer/storage entry, which is what puts that layer below 编辑内核 in the
+architecture stack."
+  (let ((seen '()))
+    (dolist (pair +project-layers+ (nreverse seen))
+      (let ((layer (cdr pair)))
+        (when (and (stringp layer)
+                   (not (member layer seen :test #'equal)))
+          (push layer seen))))))
 
 (defun project-layer-for-path (path)
   "Layer of PATH by prefix; :EXTERNAL for vendored trees; \"其他\" otherwise."
