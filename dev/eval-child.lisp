@@ -214,6 +214,7 @@ a replay failure, not an image crash."
          (package-name (getf request :package))
          (restart (getf request :restart))
          (replay-forms (getf request :replay-forms))
+         (replay-package (getf request :replay-package))
          (replay-stop-on-error (getf request :replay-stop-on-error))
          (profile (or (getf request :profile) :workspace)))
     (when (eq profile :workspace)
@@ -232,9 +233,12 @@ a replay failure, not an image crash."
                  (result-plist (symbol-function
                                 (find-symbol "EVAL-RESULT-PLIST" editor)))
                  (replay (when (and replay-forms (plusp (length replay-forms)))
-                           (replay-child-forms replay-forms target-package
-                                               replay-stop-on-error
-                                               eval-form result-plist))))
+                           (replay-child-forms
+                            replay-forms
+                            (or (and replay-package (find-package replay-package))
+                                target-package)
+                            replay-stop-on-error
+                            eval-form result-plist))))
             (if (and replay
                      (plusp (getf replay :failed))
                      replay-stop-on-error)

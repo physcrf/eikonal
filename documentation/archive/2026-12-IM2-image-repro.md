@@ -198,7 +198,8 @@ Lisp 的 image 红利不在“把活 image 存下来再恢复”，而在**源�
   不恢复全局变量、缓冲区、求值结果。`:truncated t` 表示早期装载已丢，配方不可信。
 - 失败的装载也占一代（name 带「失败」），会留在历史与配方里；重放它仍会失败。
 - child replay 只在 `:workspace`；`:core` + replay 在父进程直接报
-  `REPLAY_NEEDS_WORKSPACE`。父进程和 child 都过符号闸。
+  `REPLAY_NEEDS_WORKSPACE`。父进程和 child 都过符号闸；起始 package 用
+  session 快照的 package，之后跟随每条的 `in-package`。
 - replay 失败且 `:replay-stop-on-error t` 时目标 form 不执行，child 返回
   `REPLAY_FAILED` 但保留 `:replay` 摘要。
 - 子进程定义/类只活在 child；探针验证 `im2-child-only` 没有进入主 image。

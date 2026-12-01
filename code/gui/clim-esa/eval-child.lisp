@@ -98,7 +98,7 @@ is the truth, the core is a cache."
       ""))
 
 (defun %write-eval-child-request (path form package profile restart
-                                  replay-forms replay-stop-on-error)
+                                  replay-forms replay-package replay-stop-on-error)
   (with-open-file (out path :direction :output :if-exists :supersede
                             :external-format :utf-8)
     (let ((*print-circle* t)
@@ -114,6 +114,7 @@ is the truth, the core is a cache."
                    :profile profile
                    :restart restart
                    :replay-forms replay-forms
+                   :replay-package replay-package
                    :replay-stop-on-error (and replay-stop-on-error t))
              :stream out)
       (terpri out))
@@ -158,7 +159,7 @@ is the truth, the core is a cache."
 (defun %eval-in-child (form &key (source :child) (package *package*)
                             (profile :workspace) (timeout 15) (check nil)
                             (restart nil) (replay-forms nil)
-                            (replay-stop-on-error t))
+                            (replay-package nil) (replay-stop-on-error t))
   "Internal EVAL-IN-CHILD with the :RESTART keyword.
 
 EVAL-IN-CHILD is exported in the API surface; keeping this plumbing here leaves
@@ -183,7 +184,8 @@ its signature alone.  EVAL-FORM uses this one so :RESTART reaches the child."
                        (let ((*read-eval* nil))
                          (funcall check (read-from-string text)))))
                    (%write-eval-child-request request form package profile restart
-                                              replay-forms replay-stop-on-error))
+                                              replay-forms replay-package
+                                              replay-stop-on-error))
              (error (condition)
                (return-from %eval-in-child
                  (%eval-failure condition :form form :source source :start start))))

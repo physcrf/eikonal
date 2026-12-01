@@ -839,7 +839,8 @@ function like any other nonlocal exit."
                             (thread nil) (policy :live) (timeout 15)
                             (approval :none) (restart nil) (check nil)
                             (profile :workspace)
-                            (replay-forms nil) (replay-stop-on-error t))
+                            (replay-forms nil) (replay-package nil)
+                            (replay-stop-on-error t))
   "Evaluate FORM and answer an EVAL-RESULT.
 
 The agent defaults to :CHILD; human callers default to :WORKER.  A requested
@@ -886,6 +887,7 @@ The agent defaults to :CHILD; human callers default to :WORKER.  A requested
                        :source source :package package :profile profile
                        :timeout timeout :check check :restart restart
                        :replay-forms replay-forms
+                       :replay-package replay-package
                        :replay-stop-on-error replay-stop-on-error))
       (otherwise
        (%eval-failure (make-condition 'eval-denied
@@ -896,6 +898,7 @@ The agent defaults to :CHILD; human callers default to :WORKER.  A requested
         (%eval-in-child form :source source :package package
                             :profile profile :timeout timeout :restart restart
                             :replay-forms replay-forms
+                            :replay-package replay-package
                             :replay-stop-on-error replay-stop-on-error))
       (:abort-eval ()
         :report "取消这次 eval"
@@ -908,7 +911,8 @@ The agent defaults to :CHILD; human callers default to :WORKER.  A requested
                                (approval :none) (restart nil)
                                (read-eval nil) (check nil)
                                (profile :workspace)
-                               (replay-forms nil) (replay-stop-on-error t))
+                               (replay-forms nil) (replay-package nil)
+                               (replay-stop-on-error t))
   "Read one form from STRING and evaluate it.  Answers an EVAL-RESULT for read
 errors too, so callers never need to catch a reader condition separately."
   (let ((start (%eval-now-ms))
@@ -949,6 +953,7 @@ errors too, so callers never need to catch a reader condition separately."
                                  :approval approval :restart restart :check check
                                  :profile profile
                                  :replay-forms replay-forms
+                                 :replay-package replay-package
                                  :replay-stop-on-error replay-stop-on-error))))
       (when *eval-log-hook*
         (funcall *eval-log-hook* result string))

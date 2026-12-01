@@ -168,8 +168,11 @@ Each later form is evaluated in the package the previous result left behind."
 (defun %child-replay-forms (session-id limit)
   "Successful, non-replay transcript forms of SESSION-ID, oldest first.
 
-The parent extracts the text; the child re-reads and gates it.  Replay entries
-are skipped so replaying a replayed session does not duplicate itself."
+Answers (VALUES FORMS PACKAGE): PACKAGE is the session's package, so the child
+starts replay in the same package the forms were recorded in (unqualified
+symbols would otherwise land in the target form's package).  The parent extracts
+the text; the child re-reads and gates it.  Replay entries are skipped so
+replaying a replayed session does not duplicate itself."
   (let* ((limit (max 1 (min (or limit *child-replay-limit*) 20)))
          (row (and session-id
                    (eval-session-transcript-summary session-id :limit 200)))
@@ -182,8 +185,9 @@ are skipped so replaying a replayed session does not duplicate itself."
                    (let ((form (getf entry :form)))
                      (and (stringp form) (plusp (length form))))))
             entries)))
-    (loop for entry in (last candidates limit)
-          collect (getf entry :form))))
+    (values (loop for entry in (last candidates limit)
+                  collect (getf entry :form))
+            (getf row :package))))
 
 (defun platform-eval-child (form-string &key profile (timeout 60) package restart
                                         replay-session replay-limit
@@ -209,13 +213,15 @@ forms (newest REPLAY-LIMIT, default 20, oldest first).  That needs :WORKSPACE (a
          (profile (if (keywordp profile)
                       profile
                       (intern (string-upcase profile-name) :keyword)))
-         (replay-forms nil))
+         (replay-forms nil)
+         (replay-package nil))
     (when replay-session
       (when (eq profile :core)
         (error "REPLAY_NEEDS_WORKSPACE: :replay-session 不能和 :core 一起用"))
       (unless session-id
         (error "REPLAY_SESSION_NEEDS_SESSION: :replay-session 需要对话的 session"))
-      (setf replay-forms (%child-replay-forms session-id replay-limit)))
+      (multiple-value-setq (replay-forms replay-package)
+        (%child-replay-forms session-id replay-limit)))
     (eval-result-plist
      (eval-string form-string
                   :source :tool
@@ -229,6 +235,7 @@ forms (newest REPLAY-LIMIT, default 20, oldest first).  That needs :WORKSPACE (a
                   :restart restart
                   :check #'platform-write-check-form
                   :replay-forms replay-forms
+                  :replay-package replay-package
                   :replay-stop-on-error replay-stop-on-error))))
 
 (defun platform-lisp-load-system (system)
