@@ -73,9 +73,13 @@ G6d 之后没有 REWRITES/INSERTIONS：序列化走 canonical writer，无法从
 (defun tree-cell-block (cell-runs aligns index &key run-attributes)
   "表格单元格：一个 :TABLE-CELL 块，children 是行内节点。
 
+AT1.5：单元格不再重复写 `:align`——表格块的 `:aligns` 是唯一真源（旧的
+每格 `:align` 仍由排版层当显式覆盖读取，但不在这里生成第二份）。
+
 RUN-ATTRIBUTES 追加到每个行内节点上：聊天层靠行属性里的 `:BLOCK-KIND` /
 `:BLOCK-ID` / `:TABLE-HEADER` 找表格分组与表头（和摊平投影时代一致）。
 "
+  (declare (ignore aligns index))
   (let ((runs (tree-inline-nodes cell-runs)))
     (make-tree-block
      :table-cell
@@ -86,7 +90,7 @@ RUN-ATTRIBUTES 追加到每个行内节点上：聊天层靠行属性里的 `:BL
                                 (eikonal.document:node-attributes run))))
                  runs)
          runs)
-     (list :align (and aligns (nth index aligns))))))
+     nil)))
 
 (defun tree-table-node (block)
   (let* ((aligns (getf block :aligns))

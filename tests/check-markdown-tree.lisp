@@ -123,8 +123,10 @@
              (every (lambda (item) (block-node-p item :table-cell))
                     (block-children row)))
       (check "单元格文本" (equal "1" (child-text cell)))
-      (check "单元格带对齐属性"
-             (eq :left (getf (eikonal.document:node-attributes cell) :align))))))
+      ;; AT1.5：表格的对齐只有表级 :aligns 一份真源；单元格不再重复写
+      ;; :align（旧的每格 :align 仍被排版层当显式覆盖读取，但不生成）。
+      (check "单元格不再重复写 :align（对齐只有表级 :aligns）"
+             (null (getf (eikonal.document:node-attributes cell) :align))))))
 
 (let* ((text (cdr (assoc "围栏" *fixtures* :test #'string=)))
        (document (parse-tree text))
