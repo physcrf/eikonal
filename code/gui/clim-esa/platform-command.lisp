@@ -204,6 +204,16 @@ EVAL-AGENT 定义方法；放在泛型里，PLATFORM-QUERY 编译时不需要 EV
                                 :frame frame))
     ;; LD1.1：失败现场合并视图（文本给人，plist 给 agent）。
     (:debug-report (platform-debug-report frame))
+    ;; AS1: per-conversation eval session.  The harness supplies :SESSION-ID
+    ;; ("chat:<id>"); direct callers share "default".
+    (:lisp-session
+     (eval-session-plist (getf args :session-id)))
+    (:lisp-transcript
+     (eval-session-transcript-summary (getf args :session-id)
+                                      :limit (or (getf args :limit) 20)
+                                      :offset (or (getf args :offset) 0)))
+    (:lisp-session-reset
+     (eval-session-reset (getf args :session-id)))
     (:page (platform-render-page (getf args :pdf) (or (getf args :page) 1)
                                  :dpi (or (getf args :dpi) 96)
                                  :root (platform-page-root frame)))

@@ -3,7 +3,7 @@
 > 状态：**completed**（2026-11-24 归档；44 项中间态审计、math `make test` 全绿）。
 > 归档说明：真实窗口试用未单独留记录；归档时 `eikonal.math` 工作树另有「字面定界符」
 > 实验的未提交改动，不属于本任务，后续设计债见
-> [../tasks/MR1-math-design-review.md](../tasks/MR1-math-design-review.md)。
+> [2026-11-MR1-math-design-review.md](2026-11-MR1-math-design-review.md)。
 > 前置：MI1（2026-11-23）把「完整字符串解析」换成了「部分结构 + 增量编辑」，但交互层
 > 仍然每键重新解析整条键入串（`FORMULA-EDITED-VALUE`），因此结构会随下一个字符回头
 > 改写：`a+b^` 先显示 `(SUP (+ A B) EMPTY)`，再按 `2` 变成 `(+ A (SUP B 2))`；

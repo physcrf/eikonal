@@ -35,7 +35,7 @@ document 的能力，不是 eikon 的特权。
 | `typeset-node block` 用 block-local `base-index` | [engine.lisp](../../code/typesetting/engine.lisp#L93) | 版面位置不能映射回 document |
 | 聊天把 message block 摊平，painter 再按属性反推块 | [message-node-session.lisp](../../code/chat/message-node-session.lisp#L132)、[chat-presentation.lisp](../../code/gui/clim-esa/chat/chat-presentation.lisp#L129) | block 结构在视图层丢失，只能靠 `:table-last` 之类提示补 |
 | 表格渲染靠补空格造文本节点 | [markdown-nodes.lisp](../../../eikonal.markdown/markdown-nodes.lisp#L101) | 视图产物被当成内容；拿它编辑会写坏源文件 |
-| 路线图原写「Markdown 选源码真相」（2026-11-05 已改为「无损 codec」） | [2026-11-roadmap.md](../roadmap.md#L80) | 把「序列化形态」误当成「模型」 |
+| 路线图原写「Markdown 选源码真相」（2026-11-05 已改为「无损 codec」） | [2026-11-roadmap.md](2026-11-roadmap.md#L80) | 把「序列化形态」误当成「模型」 |
 | `document-contract` §6 不做块内位置映射 | [document-contract.md](../document-contract.md#L133) | 临时边界被当成目标 |
 | 公式的目标是位置进子式 | [formula-nodes.md](../formula-nodes.md#L47) | 与「块不透明」的现状自相矛盾 |
 

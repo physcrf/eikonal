@@ -459,11 +459,18 @@ harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标 
   时按档裁**运行时工具面**（代码里仍叫 platform 工具）（后端默认 `editor-act`；空/未设
   也是它；非法值报错。`run.sh` 自 2026-11-21 起默认传 `runtime-dev`）。
   - `editor-read` 11 个只读编辑器工具；`editor-act` 15 个（+ edit/call-command/undo/redo）；
-    `runtime-read` 32 个（11 + 21 个只读工具：18 个 `lisp-*` + `image-status` + `inspect` +
+    `runtime-read` 34 个（11 + 23 个只读工具：20 个 `lisp-*` + `image-status` + `inspect` +
     `eval-log`；**没有** `editor-edit` 与 `lisp-compile-file`）；
-    `runtime-dev` 46 个（显式开启；`lisp-eval` / `eval-batch` / `lisp-load-*` 免审批，
+    `runtime-dev` 49 个（显式开启；`lisp-eval` / `eval-batch` / `lisp-load-*` 免审批，
     `lisp-compile` 默认逐次审批，选中「本会话内允许」后本会话不再问；
     `lisp-compile-file` 不在会话级 grant 表里，仍逐次问；`run-audit` 在 child 里跑审计）。
+  - **eval session（AS1）**：`lisp-eval` / `eval-batch` 按**对话**隔离一个 eval
+    session（键 `chat:<chat-session-id>`；没有对话的直接调用者共享 `default`）。
+    `(in-package ...)` 或 `(setf *package* ...)` 保留到同一对话的下一次调用；另一个
+    对话仍是自己的包。`lisp-session` 查 id/package/条数，`lisp-transcript` 读最近的
+    eval（form/status/package/输出），`lisp-session-reset` 清 package 与 history
+    （transcript 保留并追加 reset 标记）。**reset 不是 image 回滚**：定义、已加载
+    系统、全局变量都还在，要干净 image 就重启。
   - **模式是部署级**：一个工作目录一棵树，改环境变量对已经装好的树不生效——要关掉 agent、
     等树回收或显式拆树之后重新装树。模式不是沙箱：harness 自带的 `bash` / `read` /
     `write` 仍在，写边界仍是沙箱与审批。

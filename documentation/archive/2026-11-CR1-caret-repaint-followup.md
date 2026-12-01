@@ -1,6 +1,6 @@
 # CR1 · 光标/选区重画的后续维修计划
 
-> 状态：completed（2026-11-30；CR1.2 / CR1.3 / CR1.4 / CR1.5 / CR1.7 已完成；CR1.1/1.6 经用户决定接受现状，后续规划转 [RD1 rendering-roadmap.md](../rendering-roadmap.md)）。
+> 状态：completed（2026-11-30；CR1.2 / CR1.3 / CR1.4 / CR1.5 / CR1.7 已完成；CR1.1/1.6 经用户决定接受现状，后续规划转 [RD1](2026-11-RD1-rendering-repaint.md)）。
 > 来源：用户 2026-11-30 报「编辑面板光标移动卡顿，复制选区的时候尤其卡顿，
 > 数学模式里面移动也卡顿」。第一轮根因与修复已完成并提交；本文件记**剩余维修
 > 项、判据和测量口径**，避免下一轮从零复现。
@@ -291,5 +291,5 @@ eikonal 的排版，而是 CLIM 的光栅化/回放：
 
 用户决定先接受现状：CR1.1 滚动整块重画（60–80ms）与 CR1.6 公式键入/删除
 （150 行页 37ms，真实页更慢）不再作为 CR1 窗口继续。两项的后续设计、顺序与
-出口判据移到 [../rendering-roadmap.md](../rendering-roadmap.md)（RD1，design，
+出口判据移到 [2026-11-RD1-rendering-repaint.md](2026-11-RD1-rendering-repaint.md)（RD1，design，
 未开工）。CR1 其余 5 项保持已完成。

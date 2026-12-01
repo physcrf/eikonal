@@ -33,6 +33,16 @@
   (let ((agent (getf exec :agent)))
     (and agent (eikonal.harness.core.agent:agent-session agent))))
 
+(defun %editor-session-key (exec)
+  "The eval-session key for EXEC's conversation, or NIL when there is none.
+
+The eval layer keys sessions by string and stays chat-agnostic; the harness is
+the only layer that knows a chat-session id, so it builds the `chat:<id>` key
+here.  NIL lets the eval layer fall back to its shared \"default\" session."
+  (let ((session (%editor-session exec)))
+    (and session
+         (format nil "chat:~a" (eikonal.chat:chat-session-id session)))))
+
 (defun %editor-read-text (designator &optional session)
   (if (not (chat:editor-bridge-active-p))
       (error "当前窗口没有提供编辑器桥，读不到未保存的缓冲区。")

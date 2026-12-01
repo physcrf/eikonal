@@ -1,6 +1,45 @@
 ;;; register-editor-tools 的工具定义（GB1：按族拆开，见 harness-tool-registration.lisp）。
 (cl:in-package #:eikonal.chat.harness)
 
+;;; --- AS1: per-conversation eval session -------------------------------------
+;;;
+;;; The three tools below read/reset the session the eval tools already write.
+;;; The session key travels as :session-id from %PLATFORM-QUERY (see
+;;; HARNESS-PLATFORM-QUERY); the model never supplies it.
+
+(defun %lisp-session-text (row)
+  (format nil "session ~a~%package ~a~%history ~a~%transcript ~a~%~
+reset: lisp-session-reset (clears package/history; image definitions stay)"
+          (getf row :name)
+          (or (getf row :package) "CL-USER")
+          (getf row :history-count)
+          (getf row :transcript-count)))
+
+(defun %lisp-transcript-text (row)
+  "Render the newest-first transcript entries as bounded plain text."
+  (with-output-to-string (out)
+    (format out "session ~a  package ~a  (total ~a, showing ~a from offset ~a)~%"
+            (getf row :name)
+            (or (getf row :package) "CL-USER")
+            (getf row :total)
+            (length (getf row :entries))
+            (getf row :offset))
+    (dolist (entry (getf row :entries))
+      (format out "~a  ~a  ~a  ~ams~@[  (~a)~]~%"
+              (or (getf entry :time) "?")
+              (getf entry :status)
+              (or (getf entry :package) "?")
+              (getf entry :duration-ms)
+              (getf entry :approval))
+      (format out "  form: ~a~%" (or (getf entry :form) ""))
+      (when (getf entry :printed)
+        (format out "  => ~a~%" (getf entry :printed)))
+      (when (getf entry :condition)
+        (format out "  !! ~a~%" (getf entry :condition)))
+      (when (and (getf entry :output)
+                 (plusp (length (getf entry :output))))
+        (format out "  out: ~a~%" (getf entry :output))))))
+
 (defun %editor-tool-group-4 ()
   "Editor tool definitions, group 4."
   (list
@@ -35,6 +74,55 @@ EIKONAL_AGENT_RUNTIME_WRITE)."
                                 (if (eq (getf row :status) :ok) "ok" "failed"))
                         (prin1 row out)))))))
 (eval-batch-tool)
+;;; AS1 session tools: the helpers live before %EDITOR-TOOL-GROUP-4, because a
+;;; DEFUN inside this LIST would contribute its return value as an element.
+(%editor-tool
+ "lisp-session"
+ (format nil "Show this conversation's eval session: key, package, history ~
+and transcript counts.  (in-package ...) in one lisp-eval persists to the next ~
+call in the same conversation; other conversations keep their own session.")
+ eikonal.harness.util.json:+empty-object+
+ (lambda (args exec)
+   (declare (ignore args))
+   (list "text" (%lisp-session-text (%platform-query :lisp-session '() exec)))))
+
+(%editor-tool
+ "lisp-transcript"
+ (format nil "Read the most recent evals in this conversation, newest first: ~
+form, status, package, duration, condition, output.  Reads the per-conversation ~
+transcript, not the global eval-log.  Use offset/limit to page.")
+ (list "limit"
+       (list "type" "integer"
+             "description" "Entries to return (default 20).")
+       "offset"
+       (list "type" "integer"
+             "description" "Skip the newest N entries (default 0)."))
+ (lambda (args exec)
+   (multiple-value-bind (limit limit-p) (%platform-arg-value args "limit")
+     (multiple-value-bind (offset offset-p) (%platform-arg-value args "offset")
+       (let ((row (%platform-query
+                   :lisp-transcript
+                   (list :limit (and limit-p limit)
+                         :offset (and offset-p offset))
+                   exec)))
+         (list "text" (%lisp-transcript-text row)))))))
+
+(%editor-tool
+ "lisp-session-reset"
+ (format nil "Reset this conversation's eval session: package back to ~
+CL-USER and history cleared.  The transcript is kept with a reset marker.  This ~
+is NOT an image rollback: definitions, loaded systems and global variables ~
+stay; restart the image for a clean world.")
+ eikonal.harness.util.json:+empty-object+
+ (lambda (args exec)
+   (declare (ignore args))
+   (let ((row (%platform-query :lisp-session-reset '() exec)))
+     (list "text"
+           (format nil "已重置会话 ~a：package 回到 CL-USER、history 清空；~
+transcript 保留（~a 条，含 reset 标记）。定义 / 已加载系统 / 全局变量都没有回滚。"
+                   (getf row :name)
+                   (getf row :transcript-count))))))
+
 (%editor-tool
           "lisp-load-system"
           "Load an ASDF system into this image (auto-approved; deployment gate)."

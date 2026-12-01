@@ -13,80 +13,10 @@
 
 (require :sb-introspect)
 
-;;; ---------------------------------------------------------------------------
-;;; Sessions: the package/context that survives a one-shot client call
-;;; ---------------------------------------------------------------------------
-
-(defparameter *eval-session-history-limit* 50
-  "How many eval entries each session keeps.")
-
-(defstruct (eval-session (:constructor make-eval-session (name)))
-  (name "default" :type string)
-  (package nil)
-  (history '())
-  (created (get-universal-time) :type integer)
-  (updated (get-universal-time) :type integer))
-
-(defvar *eval-sessions* (make-hash-table :test #'equal)
-  "session name -> EVAL-SESSION.")
-(defvar *eval-session-lock* (eikonal.clim.sys:make-lock "eikonal eval sessions")
-  "Guards *EVAL-SESSIONS* and each session's history.")
-
-(defun find-eval-session (name &key (create t))
-  "The session called NAME (created on demand unless CREATE is NIL)."
-  (when (and name (plusp (length name)))
-    (eikonal.clim.sys:with-lock-held (*eval-session-lock*)
-      (or (gethash name *eval-sessions*)
-          (when create
-            (setf (gethash name *eval-sessions*)
-                  (make-eval-session name)))))))
-
-(defun eval-session-package-name (name)
-  "The package designator stored on session NAME, or NIL."
-  (let ((session (find-eval-session name :create nil)))
-    (and session (eval-session-package session))))
-
-(defun note-eval-session (name package form result)
-  "Record one eval/compile result on session NAME; answer the session."
-  (let ((session (find-eval-session name)))
-    (when session
-      (eikonal.clim.sys:with-lock-held (*eval-session-lock*)
-        (when package
-          (let ((home (if (packagep package)
-                          package
-                          (find-package package))))
-            (setf (eval-session-package session)
-                  (if home (package-name home) (princ-to-string package)))))
-        (setf (eval-session-updated session) (get-universal-time)
-              (eval-session-history session)
-              (let ((entry (list :at (get-universal-time)
-                                 :form form
-                                 :status (getf result :status)
-                                 :duration-ms (getf result :duration-ms)
-                                 :printed (getf result :printed))))
-                (if (>= (length (eval-session-history session))
-                        *eval-session-history-limit*)
-                    (cons entry (butlast (eval-session-history session)))
-                    (cons entry (eval-session-history session)))))))
-    session))
-
-(defun eval-session-plist (name)
-  "Session NAME as a plist (created on demand); answers NIL for an empty name."
-  (let ((session (find-eval-session name)))
-    (when session
-      (list :name (eval-session-name session)
-            :package (eval-session-package session)
-            :created (eval-session-created session)
-            :updated (eval-session-updated session)
-            :history-count (length (eval-session-history session))))))
-
-(defun eval-session-history-entries (name &key (limit 20))
-  "Newest-first eval entries recorded on session NAME."
-  (let ((session (find-eval-session name :create nil)))
-    (when session
-      (eikonal.clim.sys:with-lock-held (*eval-session-lock*)
-        (let ((history (eval-session-history session)))
-          (subseq history 0 (min (or limit 20) (length history))))))))
+;;; Sessions moved to EVAL.LISP (2026-12-01, AS1): the package/transcript store
+;;; is part of the eval protocol and PLATFORM-WRITE needs it; EVAL-AGENT is
+;;; loaded after PLATFORM-WRITE, so a session helper defined here would be an
+;;; undefined-function reference at compile time.
 
 ;;; ---------------------------------------------------------------------------
 ;;; COMPILE-FILE: warnings + definitions + optional load

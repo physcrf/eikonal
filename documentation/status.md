@@ -73,7 +73,7 @@ link）都升到 0.8.0，运行时 API 15（分层表 v17，364 个导出）。�
 | 层 | 已有 | 缺口（个人工作流；[2026-11-platform-roadmap.md](archive/2026-11-platform-roadmap.md) 已降级为排序参考） |
 | :--- | :--- | :--- |
 | 命令层 | 用户/内部命令可见性迁移完成；命令元数据（`:safety` / `:undo-group` / `:approval` / `:agent-callable`）与 `call-command` 公共入口随 0.3.1 收口；M-x 与帮助只列用户命令 | 无（0.3.1 已收口）；白名单扩容按需 |
-| 自省 | `C-h` 全套 + `help-data`；agent 侧 45 个平台工具与 help 同源（四档 11/15/31/45；后端默认 `editor-act`，`run.sh` 2026-11-21 起默认 `runtime-dev` 45 个）；失败结果带结构化 backtrace/restarts，`inspect` 覆盖 buffer/decoration/message，`:restart` 可调用（A2），API 15 | 写闸代码默认关、`run.sh` 2026-11-21 起默认开（自开发回路，`--no-dev` 关）；live 写逐次审批，可授会话级 grant（LV1，关会话/撤销即失效）；`lisp-eval`/`eval-batch` 自 2026-11-24、`lisp-load-system`/`lisp-load-file` 自 2026-11-26 起免审批，`lisp-compile` 仍需审批；默认 `editor-act` 的 `editor-edit` 直接改当前页面（缓冲区或 tree document 的单行 run）；宿主运行时写随 `run.sh` 默认开；命令可调用性读命令元数据（现有 17 个命令声明 `:agent-callable`，契约表固定 14 条），无核心白名单 |
+| 自省 | `C-h` 全套 + `help-data`；agent 侧 49 个平台工具与 help 同源（四档 11/15/34/49；后端默认 `editor-act`，`run.sh` 2026-11-21 起默认 `runtime-dev` 49 个）；失败结果带结构化 backtrace/restarts，`inspect` 覆盖 buffer/decoration/message，`:restart` 可调用（A2），API 15 | 写闸代码默认关、`run.sh` 2026-11-21 起默认开（自开发回路，`--no-dev` 关）；live 写逐次审批，可授会话级 grant（LV1，关会话/撤销即失效）；`lisp-eval`/`eval-batch` 自 2026-11-24、`lisp-load-system`/`lisp-load-file` 自 2026-11-26 起免审批；AS1 起 `lisp-eval`/`eval-batch` 按对话隔离 eval session（`lisp-session`/`lisp-transcript` 只读、`lisp-session-reset` 清 package/history），`lisp-compile` 仍需审批；默认 `editor-act` 的 `editor-edit` 直接改当前页面（缓冲区或 tree document 的单行 run）；宿主运行时写随 `run.sh` 默认开；命令可调用性读命令元数据（现有 17 个命令声明 `:agent-callable`，契约表固定 14 条），无核心白名单 |
 | 会话 | 每目录/文件一条 AI 会话；同工作区多条对话用 `C-x l` 切换（落盘按工作区分层）；harness 为可选同进程后端 | 权限与审批收口、评测（未排期） |
 | 包与扩展 | 清单/版本/依赖/安装、`eikonal.api` 分层、七个包 | LSP；个人包文档与索引 |
 | 应用 | typeset、chat、dired、eikon、image、hyperlink（link 已入 core） | 0.2.0 已收口；后续按 §3 缺口 |
@@ -94,6 +94,14 @@ backtrace/input-trace/document/evals 合并，≤8KB）、`lisp-debug-report`、
 `dev/repro/scenario.lisp` + runner（5 个日期场景）、`run.sh --strict`（默认关）、
 命令边界 `:retry/:continue/:skip/:abort`、`make metrics|metrics-compare|polish|
 profile|cover|snap-diff`。协议见 [debugging.md](debugging.md)。
+
+2026-12-01（AS1）：镜像内 agent 的 **eval session + 只读 transcript**——`lisp-eval` /
+`eval-batch` 按对话（`chat:<chat-session-id>`）持久 package，`(in-package ...)`
+保留到同对话的下一次调用；`lisp-session` / `lisp-transcript` 读会话，
+`lisp-session-reset` 清 package/history（transcript 保留 reset 标记；**不是**
+image 回滚）。手动探针 `dev/probes/check-agent-session.lisp` 16/16；
+`make test` 380 条核心检查 + 28/197 纯层全绿，`make smoke` 5/5。详见
+[archive/2026-12-AS1-agent-session.md](archive/2026-12-AS1-agent-session.md)。
 
 
 2026-11-30（GT1）起没有批处理门禁：**4 条核心数据完整性检查 + 两个纯层套件**，全在

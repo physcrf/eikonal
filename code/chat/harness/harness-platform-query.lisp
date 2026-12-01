@@ -15,8 +15,19 @@
       (eikonal.harness.util.json:json-object-field args key)
     (values (if present value nil) present)))
 
+(defparameter +editor-session-ops+
+  '(:lisp-eval :eval-batch :lisp-session :lisp-transcript :lisp-session-reset)
+  "Ops whose result belongs to one conversation's eval session.
+
+Only these get the extra :SESSION-ID argument; everything else keeps the same
+query shape (the eval layer, not the harness, owns the session key).")
+
 (defun %platform-query (op args exec)
-  (chat:editor-query op args (%editor-session exec)))
+  (chat:editor-query op
+                     (if (member op +editor-session-ops+ :test #'eq)
+                         (append args (list :session-id (%editor-session-key exec)))
+                         args)
+                     (%editor-session exec)))
 
 (defun %platform-command-line (row)
   (format nil "~a~@[  ~a~]~@[  [~{~a~^, ~}]~]~@[  (~a~@[:~a~])~]"

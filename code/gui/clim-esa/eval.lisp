@@ -25,6 +25,325 @@ EVAL-BATCH, so an entry can say whether the form ran after a per-call approval
 (:ASK) or under a session grant (:SESSION).  A human REPL form leaves :NONE.
 Declared here, before those callers compile, so the binding is dynamic.")
 
+(defvar *eval-session-id* nil
+  "The session key of the eval currently running.
+
+The shared eval log reads it, so a line can say which conversation produced it.
+NIL means the caller did not name a session (a human REPL form, or a socket
+path that records the session after the fact).")
+
+;;; ---------------------------------------------------------------------------
+;;; Sessions: the package/history/transcript that survives one-shot calls
+;;; ---------------------------------------------------------------------------
+;;;
+;;; A session is per conversation, not per image: socket clients name one
+;;; explicitly ("default" unless told otherwise), the in-image agent keys one
+;;; per chat session ("chat:<chat-session-id>") and falls back to "default" when
+;;; there is no chat session.  EVAL-STRING keeps the package a form leaves in
+;;; `*package*`, so `(in-package ...)` persists to the next call in the same
+;;; session -- that is the gap this layer closes.
+;;;
+;;; A session is NOT an image rollback: definitions, loaded systems and global
+;;; variables live in the image.  RESET only clears the session's package,
+;;; history and transcript cursor; restart the image for a clean world.
+
+(defparameter *eval-session-history-limit* 50
+  "How many eval entries each session keeps (socket history).")
+
+(defparameter *eval-session-transcript-limit* 200
+  "How many transcript entries each session keeps (newest first).")
+
+(defparameter *eval-session-limit* 64
+  "Maximum live sessions; the least recently used is evicted beyond this.")
+
+(defun %eval-shorten-text (value &optional (limit 1000))
+  "Printed VALUE, bounded and forced onto one line.
+
+Shared by the eval log and the session transcript: one entry per line is the
+file/read contract, and a form that prints a newline would split an entry."
+  (when value
+    (let* ((text (princ-to-string value))
+           (text (subseq text 0 (min (length text) limit))))
+      (substitute #\Space #\Newline
+                  (substitute #\Space #\Return
+                              (substitute #\Space #\Tab text))))))
+
+(defstruct (eval-session (:constructor make-eval-session (name)))
+  (name "default" :type string)
+  ;; Package name (string) left by the last successful or failed eval; NIL
+  ;; means "use CL-USER".
+  (package nil)
+  (history '())
+  (transcript '())
+  ;; One lock per session: evals in the same conversation serialize, different
+  ;; conversations do not share a lock.  *EVAL-SESSION-LOCK* only guards the
+  ;; session table itself.
+  (lock (eikonal.clim.sys:make-recursive-lock "eikonal eval session")
+        :read-only t)
+  (created (get-universal-time) :type integer)
+  (updated (get-universal-time) :type integer))
+
+(defvar *eval-sessions* (make-hash-table :test #'equal)
+  "session name -> EVAL-SESSION.")
+(defvar *eval-session-lock* (eikonal.clim.sys:make-lock "eikonal eval sessions")
+  "Guards *EVAL-SESSIONS* only; each session's state uses its own lock.")
+
+(defun %eval-session-key (name)
+  "NAME as a session key; NIL/empty means the shared \"default\" session."
+  (let ((name (and name (string name))))
+    (if (and name (plusp (length name))) name "default")))
+
+(defun %eval-session-evict-excess ()
+  "Drop least-recently-used sessions above *EVAL-SESSION-LIMIT*.
+
+The caller holds *EVAL-SESSION-LOCK*.  UPDATED is read without the per-session
+lock; it is an integer stamp, so a racing read can only pick a slightly older
+candidate, never corrupt the table."
+  (loop while (> (hash-table-count *eval-sessions*) *eval-session-limit*)
+        do (let ((oldest nil)
+                 (oldest-time most-positive-fixnum))
+             (maphash (lambda (name session)
+                        (when (< (eval-session-updated session) oldest-time)
+                          (setf oldest-time (eval-session-updated session)
+                                oldest name)))
+                      *eval-sessions*)
+             (if oldest
+                 (remhash oldest *eval-sessions*)
+                 (return)))))
+
+(defun find-eval-session (name &key (create t))
+  "The session called NAME (created on demand unless CREATE is NIL)."
+  (let ((name (%eval-session-key name)))
+    (eikonal.clim.sys:with-lock-held (*eval-session-lock*)
+      (or (gethash name *eval-sessions*)
+          (when create
+            (let ((session (make-eval-session name)))
+              (setf (gethash name *eval-sessions*) session)
+              (%eval-session-evict-excess)
+              session))))))
+
+(defun eval-session-package-name (name)
+  "The package designator stored on session NAME, or NIL."
+  (let ((session (find-eval-session name :create nil)))
+    (and session (eval-session-package session))))
+
+(defun %eval-session-package (session package)
+  "Package object for an eval: explicit PACKAGE, else the session's, else CL-USER."
+  (or (and package (find-package package))
+      (and (eval-session-package session)
+           (find-package (eval-session-package session)))
+      (find-package :cl-user)
+      *package*))
+
+(defun %eval-session-record (session package form result approval)
+  "Record the plist RESULT and its FORM on SESSION; caller holds its lock.
+
+PACKAGE is the package the eval was asked to start in; RESULT's :PACKAGE wins,
+because `(in-package ...)` inside the form is exactly the state that must
+persist.  HISTORY keeps the socket's old shape; TRANSCRIPT adds output, the
+condition message, approval kind and the package, newest first."
+  (let* ((result-package (getf result :package))
+         (home (or (and result-package (find-package result-package))
+                   (and package (find-package package))
+                   (and (eval-session-package session)
+                        (find-package (eval-session-package session))))))
+    (when home
+      (setf (eval-session-package session) (package-name home)))
+    (setf (eval-session-updated session) (get-universal-time))
+    (let ((condition (getf result :condition)))
+      (push (list :time (get-universal-time)
+                  :source (getf result :source)
+                  :form form
+                  :status (getf result :status)
+                  :package (and home (package-name home))
+                  :printed (%eval-shorten-text (getf result :printed))
+                  :output (%eval-shorten-text (getf result :output))
+                  :condition (and condition
+                                  (if (stringp condition)
+                                      (%eval-shorten-text condition)
+                                      (%eval-shorten-text
+                                       (getf condition :message))))
+                  :approval approval
+                  :duration-ms (getf result :duration-ms))
+            (eval-session-transcript session)))
+    (when (> (length (eval-session-transcript session))
+             *eval-session-transcript-limit*)
+      (setf (eval-session-transcript session)
+            (subseq (eval-session-transcript session)
+                    0 *eval-session-transcript-limit*)))
+    (push (list :at (get-universal-time)
+                :form form
+                :status (getf result :status)
+                :duration-ms (getf result :duration-ms)
+                :printed (getf result :printed))
+          (eval-session-history session))
+    (when (> (length (eval-session-history session))
+             *eval-session-history-limit*)
+      (setf (eval-session-history session)
+            (subseq (eval-session-history session)
+                    0 *eval-session-history-limit*))))
+  session)
+
+(defun note-eval-session (name package form result)
+  "Record one eval/compile result on session NAME; answer the session.
+
+RESULT is the stable plist (or a compile-file plist); PACKAGE is the package the
+request asked for, used when the result does not name one."
+  (let ((session (find-eval-session name)))
+    (when session
+      (eikonal.clim.sys:with-recursive-lock-held ((eval-session-lock session))
+        (%eval-session-record session package form result *eval-approval*)))
+    session))
+
+(defun eval-session-eval-string (name form-string
+                                 &key (source :tool) (caller :agent) package
+                                      (thread :worker) (timeout 15)
+                                      (approval :none) restart read-eval check)
+  "Evaluate FORM-STRING in session NAME, then record it and answer the result.
+
+The session lock covers the eval, so two calls in one conversation cannot
+interleave package changes.  `(in-package ...)` persists because the result
+carries the package the form left behind (see %EVAL-FORM-NOW)."
+  (let ((session (find-eval-session name)))
+    (eikonal.clim.sys:with-recursive-lock-held ((eval-session-lock session))
+      (setf (eval-session-updated session) (get-universal-time))
+      (let ((*eval-session-id* (eval-session-name session))
+            (*eval-approval* approval))
+        (let ((result (eval-string form-string
+                                   :source source
+                                   :caller caller
+                                   :thread thread
+                                   :policy :live
+                                   :package (%eval-session-package session package)
+                                   :timeout timeout
+                                   :approval approval
+                                   :restart restart
+                                   :read-eval read-eval
+                                   :check check)))
+          (%eval-session-record session package form-string
+                                (eval-result-plist result) approval)
+          result)))))
+
+(defun eval-session-eval-batch (name strings &key (source :tool) (caller :agent)
+                                                 package (thread :worker)
+                                                 (timeout 15) (approval :none) check)
+  "Read and evaluate STRINGS in session NAME; record one entry per form.
+
+Each string is read in the package the previous result left behind, so
+`(in-package :foo)` really changes where the next `(defun ...)` interns, exactly
+as LOAD/REPL would.  PACKAGE only seeds the first form.  The aggregate answer is
+the same EVAL-RESULT shape EVAL-BATCH builds."
+  (let ((session (find-eval-session name)))
+    (eikonal.clim.sys:with-recursive-lock-held ((eval-session-lock session))
+      (setf (eval-session-updated session) (get-universal-time))
+      (let* ((*eval-session-id* (eval-session-name session))
+             (*eval-approval* approval)
+             (package (%eval-session-package session package))
+             (start (%eval-now-ms))
+             (results
+               (loop for text in strings
+                     ;; Read here, not upfront: the reader must see the package
+                     ;; the previous form left behind.
+                     for form = (let ((*package* package))
+                                  (%read-batch-form text))
+                     for result = (eval-form form
+                                             :source source
+                                             :caller caller
+                                             :package package
+                                             :thread thread
+                                             :policy :live
+                                             :timeout timeout
+                                             :approval approval
+                                             :check check)
+                     do (let ((next (eval-result-package result)))
+                          (when next
+                            (setf package (or (find-package next) package))))
+                     collect result))
+             (aggregate
+               (%eval-batch-result
+                results start source
+                (and results (eval-result-package (car (last results)))))))
+        (loop for entry in results
+              for text in strings
+              do (%eval-session-record session nil text
+                                       (eval-result-plist entry) approval))
+        (when *eval-log-hook*
+          (funcall *eval-log-hook* aggregate nil))
+        aggregate))))
+
+(defun eval-session-plist (name)
+  "Session NAME as a plist (created on demand); answers NIL for an empty name."
+  (let ((session (find-eval-session name)))
+    (when session
+      (list :name (eval-session-name session)
+            :package (eval-session-package session)
+            :created (eval-session-created session)
+            :updated (eval-session-updated session)
+            :history-count (length (eval-session-history session))
+            :transcript-count (length (eval-session-transcript session))))))
+
+(defun eval-session-history-entries (name &key (limit 20))
+  "Newest-first eval entries recorded on session NAME."
+  (let ((session (find-eval-session name :create nil)))
+    (when session
+      (eikonal.clim.sys:with-recursive-lock-held ((eval-session-lock session))
+        (let ((history (eval-session-history session)))
+          (subseq history 0 (min (or limit 20) (length history))))))))
+
+(defun eval-session-transcript-summary (name &key (limit 20) (offset 0))
+  "Newest-first transcript entries of session NAME, with a total count."
+  (let ((session (find-eval-session name :create nil)))
+    (if (null session)
+        (list :name (%eval-session-key name) :total 0 :entries '())
+        (eikonal.clim.sys:with-recursive-lock-held ((eval-session-lock session))
+          (let* ((transcript (eval-session-transcript session))
+                 (total (length transcript))
+                 (start (min (or offset 0) total))
+                 (end (min (+ start (or limit 20)) total)))
+            (list :name (eval-session-name session)
+                  :package (eval-session-package session)
+                  :total total
+                  :offset start
+                  :entries (subseq transcript start end)))))))
+
+(defun eval-session-reset (name &key (keep-transcript t))
+  "Reset session NAME's package and history; answer the new state.
+
+The transcript is audit, not mutable state, so it is kept by default with one
+:RESET marker appended.  Definitions, loaded systems and global variables are
+NOT touched; this is not an image rollback.
+"
+  (let ((session (find-eval-session name)))
+    (eikonal.clim.sys:with-recursive-lock-held ((eval-session-lock session))
+      (setf (eval-session-package session) nil
+            (eval-session-history session) '()
+            (eval-session-updated session) (get-universal-time))
+      (unless keep-transcript
+        (setf (eval-session-transcript session) '()))
+      (when keep-transcript
+        (push (list :time (get-universal-time)
+                    :source :session
+                    :form "(reset)"
+                    :status :reset
+                    :package nil
+                    :printed nil
+                    :output nil
+                    :condition nil
+                    :approval :none
+                    :duration-ms 0)
+              (eval-session-transcript session))
+        (when (> (length (eval-session-transcript session))
+                 *eval-session-transcript-limit*)
+          (setf (eval-session-transcript session)
+                (subseq (eval-session-transcript session)
+                        0 *eval-session-transcript-limit*))))
+      (list :status :ok
+            :name (eval-session-name session)
+            :package nil
+            :transcript-kept (and keep-transcript t)
+            :history-count 0
+            :transcript-count (length (eval-session-transcript session))))))
+
 ;;; ---------------------------------------------------------------------------
 ;;; Conditions and values
 ;;; ---------------------------------------------------------------------------
@@ -110,7 +429,7 @@ happened instead of flattening it to one string."))
 (defstruct (eval-result
              (:constructor %make-eval-result
                  (&key (status :ok) values printed output condition restarts
-                       backtrace warnings image duration source form batch)))
+                       backtrace warnings image duration source form batch package)))
   (status :ok)
   (values nil)
   (printed "")
@@ -123,7 +442,10 @@ happened instead of flattening it to one string."))
   (duration 0)
   (source :tool)
   (form nil)
-  (batch nil))
+  (batch nil)
+  ;; Package name the form left behind; NIL when the image did not report one
+  ;; (a child result from an older worker, or a path that never evaluated).
+  (package nil))
 
 (defmethod print-object ((result eval-result) stream)
   (print-unreadable-object (result stream :type t)
@@ -211,7 +533,8 @@ happened instead of flattening it to one string."))
         ((listp condition) condition)
         (t (%eval-condition-plist condition))))
 
-(defun %eval-failure (condition &key form source start output restarts backtrace)
+(defun %eval-failure (condition &key form source start output restarts backtrace
+                                    package)
   (%make-eval-result
    :status :failed
    :output (or output "")
@@ -221,9 +544,12 @@ happened instead of flattening it to one string."))
    :image (%eval-image)
    :duration (- (%eval-now-ms) (or start (%eval-now-ms)))
    :source source
-   :form form))
+   :form form
+   :package (or package
+                (let ((place (find-package *package*)))
+                  (and place (package-name place))))))
 
-(defun %eval-success (form values output source start)
+(defun %eval-success (form values output source start &key package)
   (%make-eval-result
    :status :ok
    :values values
@@ -232,7 +558,10 @@ happened instead of flattening it to one string."))
    :image (%eval-image)
    :duration (- (%eval-now-ms) start)
    :source source
-   :form form))
+   :form form
+   :package (or package
+                (let ((place (find-package *package*)))
+                  (and place (package-name place))))))
 
 (defun %eval-form-now (form check source &optional package restart)
   "Evaluate FORM on the calling thread, capturing condition, restarts and output.
@@ -255,6 +584,7 @@ function like any other nonlocal exit."
             (invoked nil)
             (retry-p nil)
             (values nil)
+            (result-package nil)
             (output ""))
         (handler-case
             (handler-bind ((error (lambda (caught)
@@ -296,7 +626,13 @@ function like any other nonlocal exit."
                       (let ((*standard-output* stream)
                             (*error-output* stream)
                             (*package* (or (find-package package) *package*)))
-                        (setf values (multiple-value-list (eval form)))))))
+                        ;; The package a form leaves in *PACKAGE* is session
+                        ;; state (IN-PACKAGE / (SETF *PACKAGE* ...)), not a
+                        ;; temporary binding: record it on success, on error and
+                        ;; on any nonlocal exit so the next call can resume it.
+                        (unwind-protect
+                             (setf values (multiple-value-list (eval form)))
+                          (setf result-package (package-name *package*)))))))
           (error (caught)
             (unless condition
               (setf condition caught))
@@ -309,9 +645,11 @@ function like any other nonlocal exit."
            (return (%eval-failure condition
                                   :form form :source source :start start
                                   :output output
-                                  :restarts restarts :backtrace backtrace)))
+                                  :restarts restarts :backtrace backtrace
+                                  :package result-package)))
           (t
-           (return (%eval-success form values output source start))))))))
+           (return (%eval-success form values output source start
+                                  :package result-package))))))))
 
 ;;; ---------------------------------------------------------------------------
 
@@ -412,7 +750,11 @@ errors too, so callers never need to catch a reader condition separately."
       (error (caught)
         (setf condition caught)))
     (let ((result (if condition
-                      (%eval-failure condition :form form :source source :start start)
+                      (%eval-failure condition
+                                     :form form :source source :start start
+                                     :package (package-name
+                                               (or (find-package package)
+                                                   *package*)))
                       (eval-form form
                                  :source source :caller caller :package package
                                  :thread thread :policy policy :timeout timeout
@@ -422,35 +764,73 @@ errors too, so callers never need to catch a reader condition separately."
         (funcall *eval-log-hook* result string))
       result)))
 
+(defun %read-batch-form (string)
+  "Read one complete form from STRING for the live batch path.
+
+`*READ-EVAL*` stays off, as it does for every agent-supplied form.  Trailing
+whitespace is allowed; a second form is refused rather than silently ignored.
+The caller binds `*PACKAGE*`, because a batch reads each string after the
+previous form may have changed it."
+  (let ((*read-eval* nil)
+        (eof (list :eof)))
+    (multiple-value-bind (form position)
+        (read-from-string string nil eof)
+      (when (eq form eof)
+        (error "RUNTIME_COMPILE_REFUSED: 空 form"))
+      (let ((rest (subseq string position)))
+        (unless (every (lambda (character)
+                         (find character '(#\Space #\Tab #\Newline #\Return)))
+                       rest)
+          (error "RUNTIME_COMPILE_REFUSED: 一次只读一个 form：~s" string)))
+      form)))
+
+(defun %eval-batch-result (results start source package)
+  "Aggregate RESULTS into the one EVAL-RESULT a batch call answers."
+  (%make-eval-result
+   :status (if (every (lambda (result)
+                        (eq (eval-result-status result) :ok))
+                      results)
+               :ok
+               :failed)
+   :values (mapcar #'eval-result-values results)
+   :printed (format nil "~{~a~^~%~}"
+                    (mapcar #'eval-result-printed results))
+   :output (format nil "~{~a~}" (mapcar #'eval-result-output results))
+   :batch results
+   :image (%eval-image)
+   :duration (- (%eval-now-ms) start)
+   :source source
+   ;; Where the last form left the reader; the session records this.
+   :package package))
+
 (defun eval-batch (forms &key (source :tool) (caller :human) (package *package*)
                             (thread nil) (policy :live) (timeout 15)
                             (approval :none) (check nil)
                             (profile :workspace))
-  "Evaluate FORMS in order; answer one EVAL-RESULT whose :batch holds each result."
+  "Evaluate FORMS in order; answer one EVAL-RESULT whose :batch holds each result.
+
+Each form is evaluated in the package the previous result left behind, so a
+pre-read `(in-package ...)` changes evaluation (not where symbols were interned
+-- the reader already ran).  Callers that read forms themselves should thread
+the package while reading too; the agent batch path (EVAL-SESSION-EVAL-BATCH)
+does that.  PACKAGE only seeds the first form."
   (let* ((package (or (find-package package) *package*))
          (start (%eval-now-ms))
-         (results (loop for form in forms
-                        collect (eval-form form
-                                           :source source :caller caller
-                                           :package package :thread thread
-                                           :policy policy :timeout timeout
-                                           :approval approval :check check
-                                           :profile profile)))
-         (status (if (every (lambda (result)
-                              (eq (eval-result-status result) :ok))
-                            results)
-                     :ok
-                     :failed)))
-    (let ((result (%make-eval-result
-                   :status status
-                   :values (mapcar #'eval-result-values results)
-                   :printed (format nil "~{~a~^~%~}"
-                                    (mapcar #'eval-result-printed results))
-                   :output (format nil "~{~a~}" (mapcar #'eval-result-output results))
-                   :batch results
-                   :image (%eval-image)
-                   :duration (- (%eval-now-ms) start)
-                   :source source)))
+         (results
+           (loop for form in forms
+                 for result = (eval-form form
+                                         :source source :caller caller
+                                         :package package :thread thread
+                                         :policy policy :timeout timeout
+                                         :approval approval :check check
+                                         :profile profile)
+                 do (let ((next (eval-result-package result)))
+                      (when next
+                        (setf package (or (find-package next) package))))
+                 collect result)))
+    (let ((result (%eval-batch-result
+                   results start source
+                   (and results (eval-result-package (car (last results)))))))
       (when *eval-log-hook*
         (funcall *eval-log-hook* result nil))
       result)))
@@ -470,6 +850,7 @@ errors too, so callers never need to catch a reader condition separately."
         :image (eval-result-image result)
         :duration-ms (eval-result-duration result)
         :source (eval-result-source result)
+        :package (eval-result-package result)
         :form (and (eval-result-form result)
                    (platform-runtime-print (eval-result-form result) 500))
         :batch (and (eval-result-batch result)

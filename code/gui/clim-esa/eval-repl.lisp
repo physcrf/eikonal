@@ -182,6 +182,75 @@
                                             (length last-line)))
                 (display-message "~a" summary)))))))
 
+(defvar *lisp-transcript-buffer* nil
+  "The read-only *Lisp Transcript* buffer, if one has been made.")
+(defvar *lisp-transcript-pane* nil
+  "The split pane showing *Lisp Transcript*, if one has been made.")
+
+(defun %lisp-transcript-time (time)
+  (if (integerp time)
+      (multiple-value-bind (second minute hour day month year)
+          (decode-universal-time time)
+        (format nil "~4,'0d-~2,'0d-~2,'0d ~2,'0d:~2,'0d:~2,'0d"
+                year month day hour minute second))
+      "?"))
+
+(defun lisp-transcript-text (row)
+  "Plain text for the read-only *Lisp Transcript* buffer."
+  (with-output-to-string (out)
+    (format out ";; --- eval transcript ---~%")
+    (format out ";; session ~a  package ~a  total ~a~%"
+            (getf row :name)
+            (or (getf row :package) "CL-USER")
+            (getf row :total))
+    (if (null (getf row :entries))
+        (format out ";; (no entries yet)~%")
+        (dolist (entry (getf row :entries))
+          (format out "~a  ~a  ~a  ~ams~@[  (~a)~]~%"
+                  (%lisp-transcript-time (getf entry :time))
+                  (getf entry :status)
+                  (or (getf entry :package) "?")
+                  (getf entry :duration-ms)
+                  (getf entry :approval))
+          (format out "  form: ~a~%" (or (getf entry :form) ""))
+          (when (getf entry :printed)
+            (format out "  => ~a~%" (getf entry :printed)))
+          (when (getf entry :condition)
+            (format out "  !! ~a~%" (getf entry :condition)))
+          (when (and (getf entry :output)
+                     (plusp (length (getf entry :output))))
+            (format out "  out: ~a~%" (getf entry :output)))))))
+
+(eikonal.editor.base:define-user-command
+    (lisp-transcript :name "Lisp transcript"
+                     :command-table global-table
+                     :safety :read
+                     :approval :never
+                     :undo-group nil
+                     :agent-callable :no)
+    ()
+  "Open the current conversation's eval transcript in a read-only buffer (M-x)."
+  (let* ((frame eikonal.clim:*application-frame*)
+         (session (and (typep frame 'eikonal) (frame-chat-session frame)))
+         (key (if session
+                  (format nil "chat:~a" (eikonal.chat:chat-session-id session))
+                  "default"))
+         (row (eval-session-transcript-summary key :limit 200))
+         (buffer (base:make-text-buffer-from-string
+                  (lisp-transcript-text row)
+                  :mode (base:find-mode 'text-mode))))
+    (setf (base:buffer-name buffer) "*Lisp Transcript*"
+          (base:buffer-read-only-p buffer) t
+          *lisp-transcript-buffer* buffer)
+    (let ((pane *lisp-transcript-pane*))
+      (unless (and pane (eikonal.clim:sheet-grafted-p pane))
+        (setf pane (split-window-in-frame)))
+      (when pane
+        (show-buffer buffer frame pane)
+        (setf *lisp-transcript-pane* pane)))
+    (display-message "会话 ~a：~a 条 eval 记录。" key (getf row :total))))
+
+
 (eikonal.editor.base:define-user-command
     (lisp-search-repl-history :name "Search Lisp REPL history"
                                :command-table global-table

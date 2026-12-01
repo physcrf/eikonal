@@ -147,7 +147,8 @@ is the truth, the core is a cache."
    :image image
    :duration (or (getf plist :duration-ms) (- (%eval-now-ms) start))
    :source source
-   :form form)))
+   :form form
+   :package (getf plist :package))))
 
 (defun %eval-in-child (form &key (source :child) (package *package*)
                             (profile :workspace) (timeout 15) (check nil)

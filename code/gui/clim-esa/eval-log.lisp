@@ -47,18 +47,6 @@
       (handler-case (rename-file path backup) (error () nil))
       t)))
 
-(defun %eval-log-shorten (value &optional (limit 1000))
-  "Printed VALUE, bounded and forced onto one line.
-
-One plist per line is the file format; a form/condition that prints a newline
-would otherwise split an entry in two and the second half would read as junk."
-  (when value
-    (let* ((text (princ-to-string value))
-           (text (subseq text 0 (min (length text) limit))))
-      (substitute #\Space #\Newline
-                  (substitute #\Space #\Return
-                              (substitute #\Space #\Tab text))))))
-
 (defun eval-log-entry (result &optional form-text)
   "The plist appended for RESULT; strings are bounded so one huge value cannot
 blow up the log line."
@@ -68,11 +56,15 @@ blow up the log line."
         :form (or form-text
                   (and (eval-result-form result)
                        (platform-runtime-print (eval-result-form result) 1000)))
-        :printed (%eval-log-shorten (eval-result-printed result))
-        :output (%eval-log-shorten (eval-result-output result))
+        :printed (%eval-shorten-text (eval-result-printed result))
+        :output (%eval-shorten-text (eval-result-output result))
         :condition (let ((condition (eval-result-condition result)))
                      (and condition (princ-to-string condition)))
         :approval *eval-approval*
+        ;; AS1: which conversation and which package produced the line.  Both
+        ;; are additive; older readers ignore them.
+        :session *eval-session-id*
+        :package (eval-result-package result)
         :duration-ms (eval-result-duration result)))
 
 (defun record-eval-log (result form-text)

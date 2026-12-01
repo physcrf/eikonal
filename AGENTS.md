@@ -60,6 +60,10 @@
 - **主环路在镜像内**：agent 的 `lisp-eval` / `lisp-compile-file` / `lisp-apropos` /
   `lisp-find-definition` / `lisp-disassemble` 直接走 `platform-query`，不经过 socket；
   `dev/repl.sh` 只服务外部 shell、探针和镜像半坏时的抢救。
+- agent 的 `lisp-eval` / `eval-batch` 默认走**当前对话的 eval session**：
+  `(in-package ...)` 保留到同对话的下一次调用；`lisp-session` / `lisp-transcript`
+  可查，`lisp-session-reset` 清 package/history（不是 image 回滚：定义、已加载系统、
+  全局变量都还在，要干净 image 就重启）。另一个对话有自己的 session。
 - 2026-11-21 起 `run.sh` **默认开自开发回路**（`--dev` + `runtime-dev` 档，用户要求）；
   关掉用 `--no-dev` / `EIKONAL_DEV=0`。**代码里的** `eval-socket-enabled-p` 与运行时写闸
   仍然默认关：开关只属于 `run.sh`，别把默认值改到代码里。

@@ -278,7 +278,7 @@ ASDF 是天然的插件加载器：插件就是一个 system，`asdf:load-system
 > **2026-11-08 收口**：事件数据对象化、生产 restart、语义边界三块已落地，
 > object-first 读者也已默认返回对象；剩下的选择（值类型、schemastery 重写、
 > 另两个大文件）明确不做，见该文 §9 与
-> [`archive/2026-11-LP1-deep-lispification.md`](2026-11-LP1-deep-lispification.md)。
+> `archive/2026-11-LP1-deep-lispification.md`（在 [2026-11-archive-batch2.tar.gz](2026-11-archive-batch2.tar.gz) 内）。
 
 **已经可以结账的**（不再列为工作项）：
 
@@ -307,7 +307,7 @@ ASDF 是天然的插件加载器：插件就是一个 system，`asdf:load-system
   `parse-cron-expression`、`experimental/tool-session-query/src/input.lisp` 的
   `parse-iso-timestamp`、`jobs/jobs-local/src/index.lisp` 的 `next-job-id` 也在
   docstring 里写了裸 `"`（形态相同：`"…"`、`("-", "")`）。`review.lisp` 里那份
-  复制品随死文件一起删除。新增 [`tools/check-docstrings.py`](../../../eikonal.harness/tools/check-docstrings.py)：
+  复制品随死文件一起删除。新增 `tools/check-docstrings.py`（静态门禁已删，见 [lispification-status.md §11](../../../eikonal.harness/docs/lispification-status.md#L11)）：
   不按正则数引号，而是找「函数体最后一个 form 之前出现字符串字面量或裸符号」——
   截断后漏进代码的正是这些；已接入阶段守卫。
 - **P0-2**：修掉 `%optional-service`（tool-terminal 补本地定义并显式依赖
@@ -317,7 +317,7 @@ ASDF 是天然的插件加载器：插件就是一个 system，`asdf:load-system
   - `check-warnings.sh`：从空缓存构建两把伞，按 `*compile-file-truename*`
   归因；项目 `WARNING` 为 0 才通过，第三方按目录白名单忽略。项目
   `style-warning` 不单独判死，而是由
-  [`tools/warning-budget.sexp`](../../../eikonal.harness/tools/warning-budget.sexp)
+  `tools/warning-budget.sexp`（静态门禁已删）
   做只降不升的棘轮（本次清缓存基线 27）。清缓存实测：project=0、third-party=20。
 - **P0-3**：`check-asd-coverage.py` 发现的不止两个：除 `review.lisp`、
   `tool-schedule/src/validate.lisp` 外，同目录的 `schema.lisp`、`tools.lisp`
@@ -377,7 +377,7 @@ ASDF 是天然的插件加载器：插件就是一个 system，`asdf:load-system
 - **语义边界**：`check-plist-boundary.py` 现在先剥注释/字符串再计数，并把
   `json-object-field` 作为第三条棘轮计入预算；`plist-boundary.budget` 已按新
   口径重设。**导出签名检查已落地（2026-11-07）**：
-  [`tools/check-exported-signatures.py`](../../../eikonal.harness/tools/check-exported-signatures.py)
+  `tools/check-exported-signatures.py`（静态门禁已删）
   自带小型读取器，按 `in-package` 跟踪包，扫 **2742 个导出 defun/defmacro**；
   裸 `plist` 参数只允许出现在具名 wire 编解码器里，其余进
   `exported-signatures.allow`（当前 3 条，只降不升，stale 也红），已并入阶段守卫。

@@ -5,6 +5,24 @@
 
 ## 未发布
 
+- **AS1：镜像内 agent 的 eval session 与 transcript（2026-12-01）**：`lisp-eval` /
+  `eval-batch` 现在按**对话**隔离一个 eval session（键 `chat:<chat-session-id>`；
+  没有对话的直接调用者与 socket 共享 `default`）。`eval-result` 增加 `package`，
+  `%eval-form-now` 在成功/失败/非局部退出时都记录 form 留下的 `*package*`，因此
+  `(in-package ...)` / `(setf *package* ...)` 保留到同一对话的下一次调用，另一个
+  对话不串。`eval-batch` 逐 form 传递 package；agent 的字符串批量**逐 form 读取**，
+  `in-package` 后的 `defun` 真的落在目标包（与 LOAD/REPL 一致）。新增工具
+  `lisp-session` / `lisp-transcript`（runtime-read）与 `lisp-session-reset`
+  （runtime-dev，清 package/history，transcript 保留 `:reset` 标记；**不是** image
+  回滚——定义/已加载系统/全局变量都还在）。动作空间 32/46 → **34/49**；eval-log
+  每条多 `:session` / `:package`；`M-x lisp-transcript` 打开只读
+  `*Lisp Transcript*`。顺带修 `:lisp-state` 的 frame-local 接线（agent 回合线程
+  可见 document/buffer/view）。session 上限 64（LRU）、transcript 上限 200、每个
+  session 一把递归锁。验证：`dev/probes/check-agent-session.lisp` 16/16、
+  `make test` 380/0 + 28/197、`make smoke` 5/5、`EIKONAL_RUN=0 ./run.sh`
+  BUILD-OK；结果与边界见
+  [documentation/archive/2026-12-AS1-agent-session.md](documentation/archive/2026-12-AS1-agent-session.md) §7。
+
 - **AT1：数学阵列格式与文档表格收口（2026-12-01）**：`array*` 给数学阵列加
   `:rules`/`:colsep`/`:rowsep`/`:cell-style`（默认值逐项等于旧行为，旧
   `array-form` 页面逐字节不变）；抽出 `layout-grid` 承担列宽/对齐/规则线/间距；
