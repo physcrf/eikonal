@@ -11,4 +11,9 @@
    #:read-buffer-form
    #:buffer-package-from-text
    #:refresh-buffer-package
+   #:source-form-index
+   #:definition-name
+   #:definition-operator-p
+   #:%skip-trivia
+   #:%skip-block-comment
    #:font-lock-buffer))

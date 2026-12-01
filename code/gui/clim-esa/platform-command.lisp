@@ -160,7 +160,10 @@ not a package."
 
 (defparameter +platform-frame-local-ops+
   '(:commands :command :where-is :modes :buffer :selection :node-at-point :document
-    :inspect :debug-report :lisp-state)
+    :inspect :debug-report :lisp-state
+    ;; SF1: a source outline reads a buffer's text and REPLACE-FORM edits it (or
+    ;; opens the file); both must run where the buffers live.
+    :lisp-source-outline :lisp-source-form :lisp-source-replace-form)
   "这些查询读的是 **frame/buffer 状态**，必须在 frame 线程上跑。
 
 聊天桥在回合线程上调用；其余（`:page` / `:call-command` / 运行时写面）各有自己的
@@ -171,10 +174,11 @@ not a package."
   "OP 是否必须在 frame 线程上执行（见 +PLATFORM-FRAME-LOCAL-OPS+）。"
   (member op +platform-frame-local-ops+ :test #'eq))
 
-(defgeneric platform-agent-query (op args)
+(defgeneric platform-agent-query (op args &optional frame)
   (:documentation "DL1 后续：镜像内 agent 的编译/内省查询。
 
-EVAL-AGENT 定义方法；放在泛型里，PLATFORM-QUERY 编译时不需要 EVAL-AGENT 先加载。"))
+EVAL-AGENT 定义方法；放在泛型里，PLATFORM-QUERY 编译时不需要 EVAL-AGENT 先加载。
+FRAME 只给需要缓冲区/打开文件的 source 查询（SF1）；其余实现忽略它。"))
 
 (defun platform-query (op args &optional frame)
   "平台查询的分派入口。OP 是关键字，ARGS 是 plist。
@@ -243,6 +247,7 @@ EVAL-AGENT 定义方法；放在泛型里，PLATFORM-QUERY 编译时不需要 EV
        ((:eval :eval-batch :lisp-compile :lisp-eval :lisp-load-system :lisp-load-file)
         (platform-write-query op args))
        ((:lisp-build :lisp-generation) (platform-self-query op args))
-       ((:lisp-compile-file :lisp-apropos :lisp-find-definition :lisp-disassemble)
-        (platform-agent-query op args))
+       ((:lisp-compile-file :lisp-apropos :lisp-find-definition :lisp-disassemble
+         :lisp-source-outline :lisp-source-form :lisp-source-replace-form)
+        (platform-agent-query op args frame))
        (otherwise (error "未知的平台查询：~s" op))))))

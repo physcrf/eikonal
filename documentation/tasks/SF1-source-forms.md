@@ -1,6 +1,6 @@
 # SF1 · 源码 form 的定位、查询与整块替换
 
-> 状态：**design**（2026-12-01；规划完成，未开工）。
+> 状态：**completed**（2026-12-01；A1 已落地，A2 另拆）。
 > 来源：AS1 之后讨论「Lisp 对 AI 还没吃到的红利」——代码即数据目前只用于
 > eval/macroexpand，agent 改源码仍在按字符猜范围。
 > 结论：先做**顶层 form** 的索引与整块替换（A1）；子 form 区间与重命名（A2）另拆。
@@ -202,4 +202,53 @@ A2 等 A1 的真实使用反馈。
 
 ## 7. 结果
 
-（开工后填：改了哪些文件、跑过哪些命令、数字与遗留。）
+2026-12-01 完成。实现的是 A1（顶层 form），A2（子 form/重命名）仍另拆。
+
+**改了哪些文件**
+
+- `code/lisp-mode/reader.lisp`：`%skip-block-comment` / `%skip-trivia` /
+  `%read-form-at-exact`（`read-preserving-whitespace`，END 精确停在 form 末尾）、
+  `definition-operator-p` / `definition-name`、`source-form-index`；
+  `buffer-form-spans` 语义未改。
+- `code/lisp-mode/packages.lisp`：导出上述 source API。
+- `code/gui/clim-esa/eval-agent.lisp`：定义表改为复用 lisp-mode；新增
+  `lisp-source-outline` / `lisp-source-form` / `lisp-source-replace-form`，
+  字符偏移→文档位置、文件 stamp、dry-run/行级 diff、未打开文件先 open；
+  `platform-agent-query` 接受可选 `frame`；`scan-source-definitions` 同步用共享表。
+- `code/gui/clim-esa/platform-command.lisp`：三个 source op 进 frame-local 集合并分派。
+- `code/chat/harness/harness-mode.lisp`：动作空间 34→36 / 49→52（+2 只读 +1 写）。
+- `code/chat/harness/harness-live-grant.lisp`：`lisp-source-replace-form` 进 live 写表
+  （逐次审批，不自动放行）。
+- `code/chat/harness/harness-tool-registration-platform.lisp`：三个平台工具 + 渲染。
+- `dev/probes/check-source-forms.lisp`：25 项手动探针。
+- 文档：本文、`documentation/chat.md`、`documentation/status.md`、`AGENTS.md`、
+  `documentation/tasks/README.md`。
+
+**跑过哪些命令 / 数字**
+
+- `make test`：核心检查 380，失败 0；`@@@ 加载 + 运行 6059 ms`。
+- `make smoke`：5/5。
+- `SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load dev/probes/check-source-forms.lisp`：
+  检查数 25，失败 0，`@@@ SOURCE-FORMS-OK`。
+- `asdf:load-system "eikonal.chat.harness"`：编译通过（无新增 warning）。
+- 动作空间实测：`editor-read 11 / editor-act 15 / runtime-read 36 / runtime-dev 52`。
+
+**实现口径**
+
+- 顶层 form 的 span 从第一个非 trivia 字符开始、到 form 最后一个字符结束；form 前
+  注释保留，form 内注释整块替换会丢失（与 §2 非目标一致）。
+- `#+`/`#-` 按本 image 的 features 读；被跳过的 reader conditional 若在 form 前，
+  会连同其后的有效 form 一起落在同一 span（reader 的一次 READ 语义）。
+- 未打开文件的 `:revision` 是文本的 FNV-1a stamp（跨进程稳定，但不是
+  `document-revision`）；替换时先校验 stamp，打开后再用文档 revision 做 CAS。
+- dry-run 不要求写闸；真正替换要求 `platform-lisp-write-enabled-p`，并走
+  harness 的逐次审批。
+
+**遗留 / 边界**
+
+- A2：子 form 区间、符号级重命名、token scanner/CST 未做。
+- 未打开文件的 open 需要 frame；纯 headless 的 socket 调用只能查已打开缓冲区。
+- `lisp-source-form`/replace 的 name 匹配要求唯一；重复名给 `FORM_NOT_UNIQUE`
+  与候选 index。
+- 探针只走 `platform-query`，不启动 harness 树；工具注册由 harness 加载与
+  action-space 断言覆盖。

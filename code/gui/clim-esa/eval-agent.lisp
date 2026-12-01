@@ -22,22 +22,12 @@
 ;;; COMPILE-FILE: warnings + definitions + optional load
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +definition-operators+
-  '("defun" "defmacro" "defgeneric" "defmethod" "defclass" "defstruct"
-    "define-condition" "define-application-frame" "define-internal-command"
-    "define-presentation-type" "define-presentation-method" "define-symbol-macro"
-    "defparameter" "defvar" "defconstant" "defsetf" "defpackage"
-    "define-eikonal-mode" "define-mode")
-  "Top-level operators whose second element names something worth reporting.")
+;;; The operator table and name extraction live in EIKONAL.LISP-MODE (SF1): the
+;;; source outline and this compile report must agree on what a definition is.
 
 (defun %definition-name (form)
-  "The name in FORM, or NIL; handles DEFSTRUCT's (NAME OPTIONS...) shape."
-  (let ((raw (second form)))
-    (cond
-      ((null raw) nil)
-      ((symbolp raw) (symbol-name raw))
-      ((and (consp raw) (symbolp (first raw))) (symbol-name (first raw)))
-      (t nil))))
+  "The name in FORM, or NIL; see EIKONAL.LISP-MODE:DEFINITION-NAME."
+  (eikonal.lisp-mode:definition-name form))
 
 (defun %line-at-offset (path offset)
   "1-based line for byte OFFSET; 0 when the file cannot be read."
@@ -68,7 +58,7 @@ so names after it intern where the file says they do."
                          ((string= kind "in-package")
                           (let ((package (find-package (second form))))
                             (when package (setf *package* package))))
-                         ((member kind +definition-operators+ :test #'string=)
+                         ((eikonal.lisp-mode:definition-operator-p kind)
                           (let ((name (%definition-name form)))
                             (when name
                               (push (list :name name
@@ -344,6 +334,307 @@ reads its unqualified symbols where the caller asked."
            (list :status :failed :error (princ-to-string condition))))))))
 
 ;;; ---------------------------------------------------------------------------
+;;; Source index and whole-form replacement (SF1)
+;;; ---------------------------------------------------------------------------
+;;;
+;;; The index is text-level: character offsets into the buffer/file, not document
+;;; positions.  Only REPLACE-FORM converts them, on the frame thread, and applies
+;;; one EDITOR-EDIT transaction with the caller's revision.  The path is never
+;;; written behind the editor: an unopened file is opened first, then edited
+;;; through the same transaction/undo path.
+
+(defparameter +source-file-stamp-prime+ #x01000193
+  "FNV-1a's 32-bit prime; the same constant the workspace anchor uses.")
+
+(defun %source-error (code control &rest arguments)
+  "Signal an EDITOR-EDIT-ERROR with CODE (SF1's own vocabulary)."
+  (error 'editor-edit-error
+         :code code
+         :detail (apply #'format nil control arguments)))
+
+(defun %source-designator-path (designator)
+  "DESIGNATOR as an absolute, probed pathname, or NIL."
+  (let ((path (cond ((pathnamep designator) designator)
+                    ((stringp designator)
+                     (handler-case (uiop:parse-native-namestring designator)
+                       (error () nil)))
+                    (t nil))))
+    (when path
+      (let ((absolute (if (uiop:absolute-pathname-p path)
+                          path
+                          (merge-pathnames path (uiop:getcwd)))))
+        (uiop:probe-file* absolute)))))
+
+(defun %source-file-text (path)
+  "PATH's UTF-8 text, byte-for-byte as the editor would read it."
+  (with-open-file (in path :direction :input :external-format :utf-8)
+    (with-output-to-string (out)
+      (loop for character = (read-char in nil nil)
+            while character
+            do (write-char character out)))))
+
+(defun %source-text-stamp (text)
+  "An opaque revision stamp for TEXT on disk (FNV-1a 32, cross-process stable).
+
+An unopened file has no DOCUMENT-REVISION; this stamp lets OUTLINE and
+REPLACE-FORM agree on \"the text I showed you\" without pretending it is the
+editor's revision.  Once the file opens, the document revision takes over."
+  (let ((hash #x811c9dc5))
+    (loop for character across text
+          do (setf hash (ldb (byte 32 0)
+                             (* (logxor hash (char-code character))
+                                +source-file-stamp-prime+))))
+    hash))
+
+(defun %source-resolve (designator frame)
+  "Answer (VALUES DOCUMENT PATH): an open document for DESIGNATOR when there is
+one, and the probed pathname (which may exist without being open)."
+  (let* ((target (and frame
+                      (handler-case (editor-edit-target designator frame)
+                        (error () nil))))
+         (path (cond (target (handler-case (document-pathname target)
+                              (error () nil)))
+                     ((or (stringp designator) (pathnamep designator))
+                      (%source-designator-path designator)))))
+    (values target path)))
+
+(defun %source-current-text (designator frame)
+  "Answer (VALUES TEXT DOCUMENT PATH).  An open document wins over the disk."
+  (multiple-value-bind (target path) (%source-resolve designator frame)
+    (cond
+      (target
+       (values (doc:document-plain-text target) target path))
+      ((and path (uiop:file-exists-p path))
+       (values (%source-file-text path) nil path))
+      (t
+       (%source-error "BUFFER_NOT_FOUND"
+                      "没有打开的缓冲区，找不到文件：~s" designator)))))
+
+(defun %source-index (text document)
+  "SOURCE-FORM-INDEX for TEXT; the document's package seeds the reader."
+  (eikonal.lisp-mode:source-form-index
+   text
+   :package (and (typep document 'base:buffer)
+                 (with-noted-errors () (base:buffer-package document)))))
+
+(defun %source-find-form (index &key index-number name)
+  "The row in INDEX named NAME (unique) or at 0-based INDEX-NUMBER.
+
+FORM_NOT_FOUND / FORM_NOT_UNIQUE are stable codes: the caller may retry with an
+index after looking at the outline."
+  (let ((forms (getf index :forms)))
+    (cond
+      ((and (integerp index-number) (<= 0 index-number) (< index-number (length forms)))
+       (nth index-number forms))
+      ((integerp index-number)
+       (%source-error "FORM_NOT_FOUND" "form 下标越界：~a（共 ~a 个）"
+                      index-number (length forms)))
+      ((and name (plusp (length (string name))))
+       (let ((candidates
+               (remove-if-not
+                (lambda (form)
+                  (let ((form-name (getf form :name)))
+                    (and form-name (string-equal form-name (string name)))))
+                forms)))
+         (cond
+           ((null candidates)
+            (if (getf index :unreadable-at)
+                (%source-error "SOURCE_UNREADABLE"
+                               "文件在字符 ~a 之后读不下去，form ~s 没有被索引"
+                               (getf index :unreadable-at) name)
+                (%source-error "FORM_NOT_FOUND" "没有名为 ~s 的顶层 form" name)))
+           ((rest candidates)
+            (%source-error "FORM_NOT_UNIQUE"
+                           "~s 有 ~a 个候选：~{~a~^, ~}；请改用 :index"
+                           name (length candidates)
+                           (mapcar (lambda (form) (getf form :index)) candidates)))
+           (t (first candidates)))))
+      (t
+       (%source-error "FORM_NOT_FOUND" "需要 :name 或 :index")))))
+
+(defun %source-lines (text)
+  "TEXT split into lines, keeping a trailing empty line."
+  (loop with start = 0
+        for newline = (position #\Newline text :start start)
+        collect (subseq text start (or newline (length text)))
+        while newline
+        do (setf start (1+ newline))))
+
+(defun %source-diff (old new)
+  "A small line diff (common prefix/suffix, bounded) for REPLACE-FORM's preview."
+  (let* ((old-lines (%source-lines old))
+         (new-lines (%source-lines new))
+         (prefix 0)
+         (old-length (length old-lines))
+         (new-length (length new-lines))
+         (suffix 0))
+    (loop while (and (< prefix old-length) (< prefix new-length)
+                     (string= (nth prefix old-lines) (nth prefix new-lines)))
+          do (incf prefix))
+    (loop while (and (< (+ prefix suffix) old-length)
+                     (< (+ prefix suffix) new-length)
+                     (string= (nth (- old-length 1 suffix) old-lines)
+                              (nth (- new-length 1 suffix) new-lines)))
+          do (incf suffix))
+    (let* ((removed (subseq old-lines prefix (- old-length suffix)))
+           (added (subseq new-lines prefix (- new-length suffix)))
+           (limit 40))
+      (with-output-to-string (out)
+        (format out "@@ -~a,~a +~a,~a~%"
+                (1+ prefix) (length removed)
+                (1+ prefix) (length added))
+        (loop for line in removed
+              for count from 0
+              do (if (< count limit)
+                     (format out "-~a~%" line)
+                     (return (format out "-...~%"))))
+        (loop for line in added
+              for count from 0
+              do (if (< count limit)
+                     (format out "+~a~%" line)
+                     (return (format out "+...~%"))))))))
+
+(defun lisp-source-outline (designator &optional frame)
+  "Top-level forms of DESIGNATOR as the SF1 data shape."
+  (multiple-value-bind (text document path) (%source-current-text designator frame)
+    (let ((index (%source-index text document)))
+      (list :path (and path (namestring path))
+            :revision (if document
+                          (doc:document-revision document)
+                          (%source-text-stamp text))
+            :package (getf index :package)
+            :unreadable-at (getf index :unreadable-at)
+            :forms (getf index :forms)))))
+
+(defun lisp-source-form (designator &key index-number name frame)
+  "One top-level form of DESIGNATOR: its row plus its exact source text."
+  (multiple-value-bind (text document path) (%source-current-text designator frame)
+    (let* ((index (%source-index text document))
+           (form (%source-find-form index :index-number index-number :name name))
+           (start (getf form :start))
+           (end (getf form :end)))
+      (append form
+              (list :path (and path (namestring path))
+                    :text (subseq text start end))))))
+
+(defun %source-read-one-form (text package)
+  "Read exactly one form from TEXT (comments/whitespace after it allowed)."
+  (handler-case
+      (let ((*read-eval* nil)
+            (*package* (or (find-package package) *package*))
+            (eof (list :eof)))
+        (multiple-value-bind (form position)
+            (read-from-string text nil eof)
+          (when (eq form eof)
+            (%source-error "REPLACE_READ_ERROR" "替换文本是空的或没有完整 form。"))
+          (let ((rest (eikonal.lisp-mode:%skip-trivia text position)))
+            (when (< rest (length text))
+              (%source-error "REPLACE_READ_ERROR"
+                             "替换文本必须恰好一个 form，后面还有内容：~s"
+                             (subseq text rest (min (length text) (+ rest 80))))))
+          form))
+    (editor-edit-error (condition) (error condition))
+    (error (condition)
+      (%source-error "REPLACE_READ_ERROR" "替换文本读不出来：~a" condition))))
+
+(defun %source-apply-replace (document revision start end new-text frame)
+  "Apply one whole-form replacement to DOCUMENT at character START/END."
+  (let* ((start-position (%tree-position-at-flat document start))
+         (end-position (%tree-position-at-flat document end :end-p t))
+         (result (editor-edit-in-frame
+                  document revision
+                  (list (list :op :replace
+                              :start start-position
+                              :end end-position
+                              :text new-text))
+                  frame)))
+    result))
+
+(defun lisp-source-replace-form (designator new-text
+                                 &key index-number name revision dry-run frame)
+  "Replace one top-level form of DESIGNATOR with NEW-TEXT.
+
+REVISION is mandatory: DOCUMENT-REVISION for an open document, or the opaque
+stamp OUTLINE answered for a file that is not open.  A file that is not open is
+opened first; the disk file is never written directly.  DRY-RUN answers the
+preview without touching the document."
+  (unless (and (stringp new-text) (plusp (length new-text)))
+    (%source-error "REPLACE_READ_ERROR" "new-text 必须是非空字符串。"))
+  (multiple-value-bind (text document path) (%source-current-text designator frame)
+    (let* ((index (%source-index text document))
+           (form (%source-find-form index
+                                    :index-number index-number :name name))
+           (start (getf form :start))
+           (end (getf form :end))
+           (old-text (subseq text start end))
+           (row-package (getf form :package)))
+      (%source-read-one-form new-text row-package)
+      (cond
+        (dry-run
+         (list :status :ok
+               :dry-run t
+               :path (and path (namestring path))
+               :revision (if document
+                             (doc:document-revision document)
+                             revision)
+               :index (getf form :index)
+               :name (getf form :name)
+               :start start
+               :end end
+               :old-text old-text
+               :new-text new-text
+               :diff (%source-diff old-text new-text)))
+        (t
+         (unless (integerp revision)
+           (%source-error "DOCUMENT_CHANGED"
+                          "replace 需要 revision；先 lisp-source-outline 再带回来。"))
+         (unless (platform-lisp-write-enabled-p)
+           (%source-error "RUNTIME_COMPILE_REFUSED"
+                          "运行时写没有开启（EIKONAL_AGENT_RUNTIME_WRITE）"))
+         (when (null frame)
+           (%source-error "NO_FRAME" "替换需要在编辑器窗口里执行。"))
+         (let ((target document)
+               (target-revision revision))
+           (unless target
+             (unless (eql revision (%source-text-stamp text))
+               (%source-error "DOCUMENT_CHANGED"
+                              "磁盘文本已经变了（stamp ~a，期望 ~a）。"
+                              (%source-text-stamp text) revision))
+             (unless (open-path (namestring path))
+               (%source-error "BUFFER_NOT_FOUND" "打不开 ~a。" path))
+             (setf target (or (editor-edit-target path frame)
+                              (editor-buffer-by-designator (namestring path) frame)))
+             (unless target
+               (%source-error "BUFFER_NOT_FOUND" "打开后仍找不到 ~a 的缓冲区。" path))
+             ;; The document that just opened must still hold the text the
+             ;; caller previewed; otherwise a concurrent save changed it.
+             (let ((opened-text (doc:document-plain-text target)))
+               (unless (and (<= end (length opened-text))
+                            (string= old-text (subseq opened-text start end)))
+                 (%source-error "DOCUMENT_CHANGED"
+                                "打开后的文本与 outline 不一致，替换已取消。")))
+             (setf target-revision (doc:document-revision target)))
+           (when (and document
+                      (not (eql revision (doc:document-revision document))))
+             (%source-error "DOCUMENT_CHANGED"
+                            "缓冲区 revision ~a 与传入的 ~a 不一致。"
+                            (doc:document-revision document) revision))
+           (let ((result (%source-apply-replace
+                          target target-revision start end new-text frame)))
+             (list :status :ok
+                   :dry-run nil
+                   :path (and path (namestring path))
+                   :index (getf form :index)
+                   :name (getf form :name)
+                   :start start
+                   :end end
+                   :revision-before (getf result :revision-before)
+                   :revision-after (getf result :revision-after)
+                   :undo-count (or (getf result :undo-count) 1)
+                   :old-text old-text
+                   :new-text new-text))))))))
+
+;;; ---------------------------------------------------------------------------
 ;;; In-process agent surface (same core as the socket ops)
 ;;; ---------------------------------------------------------------------------
 
@@ -368,12 +659,14 @@ the in-process tool never does (loading is the separate gated LISP-LOAD-FILE).
       (%load-file-check-source truename))
     (eval-compile-file truename :package package :load load)))
 
-(defmethod platform-agent-query (op args)
+(defmethod platform-agent-query (op args &optional frame)
   "PLATFORM-QUERY method for the in-process agent tools.
 
 The socket ops and these tools call the same functions; there is one
 implementation and two adapters.  COMPILE-FILE here never loads: loading is the
-gated LISP-LOAD-FILE path, not a read-only compile."
+gated LISP-LOAD-FILE path, not a read-only compile.  FRAME is needed by the
+source ops: a buffer's text is frame-owned, and an unopened file must be opened
+on the frame thread."
   (case op
     (:lisp-compile-file
      (%agent-compile-file (getf args :file) :package (getf args :package)))
@@ -385,5 +678,20 @@ gated LISP-LOAD-FILE path, not a read-only compile."
      (find-definition-source (getf args :name) (getf args :package)))
     (:lisp-disassemble
      (disassemble-symbol (getf args :name) (getf args :package)))
+    (:lisp-source-outline
+     (lisp-source-outline (getf args :path) frame))
+    (:lisp-source-form
+     (lisp-source-form (getf args :path)
+                       :index-number (getf args :index)
+                       :name (getf args :name)
+                       :frame frame))
+    (:lisp-source-replace-form
+     (lisp-source-replace-form (getf args :path)
+                               (getf args :new-text)
+                               :index-number (getf args :index)
+                               :name (getf args :name)
+                               :revision (getf args :revision)
+                               :dry-run (getf args :dry-run)
+                               :frame frame))
     (otherwise
      (error "未知的 agent 查询：~s" op))))

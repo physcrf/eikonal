@@ -459,11 +459,15 @@ harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标 
   时按档裁**运行时工具面**（代码里仍叫 platform 工具）（后端默认 `editor-act`；空/未设
   也是它；非法值报错。`run.sh` 自 2026-11-21 起默认传 `runtime-dev`）。
   - `editor-read` 11 个只读编辑器工具；`editor-act` 15 个（+ edit/call-command/undo/redo）；
-    `runtime-read` 34 个（11 + 23 个只读工具：20 个 `lisp-*` + `image-status` + `inspect` +
+    `runtime-read` 36 个（11 + 25 个只读工具：22 个 `lisp-*` + `image-status` + `inspect` +
     `eval-log`；**没有** `editor-edit` 与 `lisp-compile-file`）；
-    `runtime-dev` 49 个（显式开启；`lisp-eval` / `eval-batch` / `lisp-load-*` 免审批，
+    `runtime-dev` 52 个（显式开启；`lisp-eval` / `eval-batch` / `lisp-load-*` 免审批，
     `lisp-compile` 默认逐次审批，选中「本会话内允许」后本会话不再问；
     `lisp-compile-file` 不在会话级 grant 表里，仍逐次问；`run-audit` 在 child 里跑审计）。
+  - **source index（SF1）**：`lisp-source-outline` 按 path/缓冲区列顶层 form 的
+    name/kind/package/行号/字符区间；`lisp-source-form` 取一块原文；两者只读。
+    `lisp-source-replace-form` 按 name/index 整块替换，必须带 outline 给的 revision
+    （dry-run 只预览），一个事务一个 undo 条目；未打开的文件先打开，不直接写盘。
   - **eval session（AS1）**：`lisp-eval` / `eval-batch` 按**对话**隔离一个 eval
     session（键 `chat:<chat-session-id>`；没有对话的直接调用者共享 `default`）。
     `(in-package ...)` 或 `(setf *package* ...)` 保留到同一对话的下一次调用；另一个

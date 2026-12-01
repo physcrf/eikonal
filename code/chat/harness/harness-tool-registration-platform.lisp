@@ -40,6 +40,55 @@ reset: lisp-session-reset (clears package/history; image definitions stay)"
                  (plusp (length (getf entry :output))))
         (format out "  out: ~a~%" (getf entry :output))))))
 
+;;; --- SF1: source outline / form lookup / whole-form replacement -------------
+
+(defun %lisp-source-outline-text (row)
+  (with-output-to-string (out)
+    (format out "~a  revision ~a  package ~a~%"
+            (or (getf row :path) "（当前页）")
+            (getf row :revision)
+            (or (getf row :package) "CL-USER"))
+    (when (getf row :unreadable-at)
+      (format out "!! 字符 ~a 之后读不下去；后面的 form 没有索引~%"
+              (getf row :unreadable-at)))
+    (dolist (form (getf row :forms))
+      (format out "[~a] ~a~@[ ~a~]  L~a-~a  ~a-~a~%"
+              (getf form :index)
+              (getf form :kind)
+              (getf form :name)
+              (getf form :start-line) (getf form :end-line)
+              (getf form :start) (getf form :end)))
+    (unless (getf row :forms)
+      (format out "（没有顶层 form）~%"))))
+
+(defun %lisp-source-form-text (row)
+  (if (null row)
+      "没有找到这个 form。"
+      (with-output-to-string (out)
+        (format out "[~a] ~a~@[ ~a~]  ~a-~a~%~a"
+                (getf row :index)
+                (getf row :kind)
+                (getf row :name)
+                (getf row :start) (getf row :end)
+                (or (getf row :text) "")))))
+
+(defun %lisp-source-replace-text (row)
+  (if (getf row :dry-run)
+      (with-output-to-string (out)
+        (format out "dry-run：会替换 [~a] ~a（字符 ~a-~a），没有写任何东西。~%"
+                (getf row :index) (getf row :name)
+                (getf row :start) (getf row :end))
+        (format out "~a" (or (getf row :diff) "")))
+      (format nil "已替换 [~a] ~a（revision ~a → ~a，撤销条目 ~a）。"
+              (getf row :index) (getf row :name)
+              (getf row :revision-before) (getf row :revision-after)
+              (getf row :undo-count))))
+
+(defun %source-path-argument (args)
+  "PATH argument; NIL/empty means the current editor page."
+  (let ((path (%editor-arg args "path")))
+    (and (plusp (length path)) path)))
+
 (defun %editor-tool-group-4 ()
   "Editor tool definitions, group 4."
   (list
@@ -224,6 +273,75 @@ of pasting its text.")
                       (when id
                         (format out "~%presented ~s~%" (list :block path :handle id))))))))
 
+(%editor-tool
+          "lisp-source-outline"
+          (format nil "List the top-level forms of a Lisp source file or buffer: ~
+index, kind, name, package, line range and character offsets. PATH may be a path ~
+or buffer name; omit it for the current page. Uses the editor's reader with ~
+*read-eval* off and evaluates nothing. The revision it answers is what ~
+lisp-source-replace-form expects.")
+          (list "path"
+                (list "type" "string"
+                      "description" "File path or buffer name (default: current page)."))
+          (lambda (args exec)
+            (let ((row (%platform-query
+                        :lisp-source-outline
+                        (list :path (%source-path-argument args))
+                        exec)))
+              (list "text" (%lisp-source-outline-text row)))))
+(%editor-tool
+          "lisp-source-form"
+          (format nil "Show one top-level form of a Lisp source file or buffer: ~
+its outline row plus the exact source text. Select it by NAME (must be unique) ~
+or by 0-based INDEX from lisp-source-outline.")
+          (list "path"
+                (list "type" "string"
+                      "description" "File path or buffer name (default: current page).")
+                "name" (list "type" "string" "description" "Form name (unique).")
+                "index" (list "type" "integer" "description" "0-based form index."))
+          (lambda (args exec)
+            (multiple-value-bind (index index-p) (%platform-arg-value args "index")
+              (let ((row (%platform-query
+                          :lisp-source-form
+                          (list :path (%source-path-argument args)
+                                :name (let ((name (%editor-arg args "name")))
+                                        (and (plusp (length name)) name))
+                                :index (and index-p index))
+                          exec)))
+                (list "text" (%lisp-source-form-text row))))))
+(%editor-tool
+          "lisp-source-replace-form"
+          (format nil "Replace one whole top-level form of a Lisp source file or ~
+buffer. REVISION is mandatory: the revision from lisp-source-outline (an open ~
+buffer) or its file stamp (a file that is not open; it is opened first, never ~
+written directly). NEW-TEXT must be exactly one form; reading uses *read-eval* ~
+off. DRY-RUN previews the diff without writing. One transaction, one undo entry.")
+          (list "path"
+                (list "type" "string"
+                      "description" "File path or buffer name (default: current page).")
+                "name" (list "type" "string" "description" "Form name (unique).")
+                "index" (list "type" "integer" "description" "0-based form index.")
+                "new-text" (list "type" "string" "required" t
+                                 "description" "Replacement source text (exactly one form).")
+                "revision" (list "type" "integer" "required" t
+                                 "description" "Revision from lisp-source-outline.")
+                "dry-run" (list "type" "boolean"
+                                "description" "Preview only (default false)."))
+          (lambda (args exec)
+            (multiple-value-bind (index index-p) (%platform-arg-value args "index")
+              (multiple-value-bind (dry-run dry-run-p)
+                  (%platform-arg-value args "dry-run")
+                (let ((row (%platform-query
+                            :lisp-source-replace-form
+                            (list :path (%source-path-argument args)
+                                  :new-text (%editor-arg args "new-text")
+                                  :name (let ((name (%editor-arg args "name")))
+                                          (and (plusp (length name)) name))
+                                  :index (and index-p index)
+                                  :revision (%platform-arg-value args "revision")
+                                  :dry-run (and dry-run-p (not (null dry-run))))
+                            exec)))
+                  (list "text" (%lisp-source-replace-text row)))))))
 (%editor-tool
           "editor-document"
           "Summarize the current document: node kind counts, objects, revision, ~

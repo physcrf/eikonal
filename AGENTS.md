@@ -55,6 +55,10 @@
 - 改完一个文件先 `--compile` 看 warning/定义，再 `--load`；别把 warning 当噪音。
 - 不确定符号/宏/定义位置时先问镜像：`--describe` / `--apropos` / `--macroexpand` /
   `--find-definition` / `--disassemble`；
+- 改源码的一个顶层 form：先 `lisp-source-outline`（path/缓冲区，读 name/kind/
+  区间/revision），再 `lisp-source-replace-form`；必须带 outline 的 revision，
+  `dry-run t` 只预览。替换走一个 document 事务、一个 undo 组；未打开的文件先打开，
+  不直接写盘。
 - `--session`（默认 `default`）会记住上次的 package 与 eval 历史；`--json` 给脚本
   消费，`--restart NAME` 在 form 报错时调用指定 restart；
 - **主环路在镜像内**：agent 的 `lisp-eval` / `lisp-compile-file` / `lisp-apropos` /
