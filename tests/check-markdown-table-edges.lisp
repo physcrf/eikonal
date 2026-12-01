@@ -11,7 +11,12 @@
 (defparameter *eikonal-directory*
   (merge-pathnames "eikonal/"
                    (uiop:pathname-parent-directory-pathname *repo-directory*)))
-(load (merge-pathnames "dev/audits/audit-support.lisp" *eikonal-directory*))
+;; GT1（2026-11-30）把 dev/audits/audit-support.lisp 下沉成 dev/checks/support.lisp；
+;; 先找新路径，旧 checkout 才退回老路径。
+(let ((support (merge-pathnames "dev/checks/support.lisp" *eikonal-directory*)))
+  (load (if (probe-file support)
+            support
+            (merge-pathnames "dev/audits/audit-support.lisp" *eikonal-directory*))))
 (asdf:load-asd (merge-pathnames "eikonal.markdown.asd" *repo-directory*))
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.editor" :silent t)

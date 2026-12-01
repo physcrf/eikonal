@@ -9,12 +9,23 @@
  :requires ()
  :provides (:modes ("markdown-mode")
             :file-types ("md" "markdown" "mdown" "mkd"))
- :commands (markdown-preview
-            normalize-markdown-buffer
-            markdown-view-rendered
-            markdown-toggle-task-at-point
+ :commands (com-markdown-normalize-buffer
             com-markdown-preview
-            com-markdown-normalize-buffer
+            com-markdown-toggle-task
+            com-markdown-tree-cycle-align
+            com-markdown-tree-delete-column
+            com-markdown-tree-delete-row
+            com-markdown-tree-insert-code-block
+            com-markdown-tree-insert-column
+            com-markdown-tree-insert-heading
+            com-markdown-tree-insert-list-item
+            com-markdown-tree-insert-quote
+            com-markdown-tree-insert-row
+            com-markdown-tree-toggle-task
             com-markdown-view-rendered
-            com-markdown-toggle-task)
+            markdown-format-buffer
+            markdown-preview
+            markdown-toggle-task-at-point
+            markdown-view-rendered
+            normalize-markdown-buffer)
  :hooks (markdown-mode-hook))

@@ -366,7 +366,7 @@ RUN-ATTRIBUTES 追加到每个行内节点上：聊天层靠行属性里的 `:BL
             (return))))
     (nreverse nodes)))
 
-(defmethod eikonal.document::tree-document-insert-text
+(defmethod eikonal.document:tree-document-insert-text
     ((document markdown-tree-document) position text)
   "Insert literal TEXT at the top-level block boundary; nodes are the only truth.
 
