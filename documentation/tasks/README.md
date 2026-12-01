@@ -1,6 +1,6 @@
 # 任务与并行窗口
 
-> 状态：current；最后核对：2026-11-30。当前验证方式、工具数与启动时长以
+> 状态：current；最后核对：2026-12-01。当前验证方式、工具数与启动时长以
 > [../status.md](../status.md) §1 与 `make test` 的输出为准；本文件只维护窗口与规则，
 > 不复制这些数字，避免两处漂移。
 > 已完成并归档：DL1 / EP1 / RP1 / LM1 / GS1 / ST1 / LV1 / CP1 / EF1 / ER1 / TD1 /
@@ -36,7 +36,17 @@
 
 ## 1. 任务队列与最近任务
 
-**当前队列为空（2026-11-30）**：LD1 Lisp 原生调试/打磨已完成并归档，任务文件在
+**当前队列（2026-12-01）**：1 个 design 窗口。
+
+- **PJ1 · eikonal.project（design，未开工）**：
+  [PJ1-project-index.md](PJ1-project-index.md)。把 ASDF 图 + 文件头/包/顶层定义
+  join 成一个**活查询面**（`project-systems` / `project-file` /
+  `project-find-definition` / `project-dependents` / `project-check`）；不建第二棵
+  ASDF 树、不逐文件写 `:description`、不把全量索引塞进 prompt。快照
+  `documentation/project-index.sexp` 由 Lisp 生成、`make docs` 查漂移；运行时按需
+  加载，不进核心依赖。
+
+其余队列为空（2026-11-30）：LD1 Lisp 原生调试/打磨已完成并归档，任务文件在
 [../archive/2026-11-LD1-lisp-native-debug.md](../archive/2026-11-LD1-lisp-native-debug.md)
 （从 `../lisp-native-debug-roadmap.md` 移入；`debug-report`、scenario DSL、
 自省工具、strict 模式、live restart、打磨度量）。
@@ -84,7 +94,7 @@ CR1.1/1.6 的后续规划已由 RD1 完成：
 
 - EF1 / ER1 / TD1 / DI1 / PB1 / GB1 / CB1 / BK1 / EL1 / LR1 / MC2 / XR1 / HX1 / EX1
   / EX2 / EX3 / EX4 / AQ1 / LR2–LR18 / BF1 / CR1 / GF1 / GT1 / RD1 / IMG1 已归档；
-  当前没有 in-progress 窗口；LD1 已归档。
+  PJ1 是 design，未开工；当前没有 in-progress 窗口；LD1 已归档。
   开窗口前先按任务文件的出口判据确认范围；同一时间仍只开一个改共享文件的窗口。
 - 一次只开一个改 `document-position` 的窗口（UD1 Stage 1 已归档，约束留给后续路径改动）。
 - 每个窗口只改自己拥有的文件，只 `git add` 自己改的文件，禁止 `git add -A`。
