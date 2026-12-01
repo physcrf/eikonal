@@ -23,7 +23,7 @@
 
 语言包与 `eikonal/` 同级 checkout（`../eikonal.<名字>/`，默认不加载）；包管理器安装的放
 `~/.eikonal.d/packages/<名字>-<版本>/`；`EIKONAL_PACKAGE_PATH` 可追加目录。
-八个现有包的版本/API/系统/模式一览见 [package-index.md](package-index.md)（手工与
+七个现有包的版本/API/系统/模式一览见 [package-index.md](package-index.md)（手工与
 清单对账；改清单记得改表）。
 
 ---
@@ -369,8 +369,9 @@ my-archive/
 拆分后的包仓库与 `eikonal/` 并列：
 
 ```text
-../eikonal.markdown/   ../eikonal.math/   ../eikonal.image/
-../eikonal.math/       ../eikonal.smex/
+../eikonal.markdown/   ../eikonal.math/     ../eikonal.image/
+../eikonal.eikon/      ../eikonal.pdf/      ../eikonal.ebib/
+../eikonal.latex/
 ```
 
 开发时不必安装：

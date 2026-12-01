@@ -267,7 +267,6 @@
    #:command-line-entries-of-table
    #:command-line-names-of-table
    #:command-name
-   #:smex-command-name
    #:find-command-by-name
    #:command-key-sequences
    #:command-key-string

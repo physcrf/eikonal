@@ -15,7 +15,7 @@
 > [releases/README.md](releases/README.md) 与 [archive/README.md](archive/README.md)。
 > 代码基线：最近发布 tag `v0.8.0`（核心 `0.8.0`；发布时九个同级包同版，含已并入
 > core 的 link）。运行时 API **v15**（`eikonal.api` 分层表 v32，80 个导出 = 67/5/8）。
-> 当前 HEAD 的核心与八个同级包 ASDF `:version` / `eikonal-package.sexp` 统一为
+> 当前 HEAD 的核心与七个同级包 ASDF `:version` / `eikonal-package.sexp` 统一为
 > **`1.0.0`**（未发布）；最近发布说明仍是 `0.8.0`。
 > 缺口以本文 §3 为准；0.2.0 计划、T8 与迁移期文档已归档。
 
@@ -27,7 +27,7 @@ link）都升到 0.8.0，运行时 API 15（分层表 v17，364 个导出）。�
 [CHANGELOG.md](../CHANGELOG.md)。
 
 - 版本：核心（含内置主题、`eikonal.typesetting`、`eikonal.utilities.print-items`）
-  `0.8.0`；发布时九个同级包 `0.8.0`（link 后并入 core，当前八个包清单为 1.0.0，未发布）；
+  `0.8.0`；发布时九个同级包 `0.8.0`（link、smex 后并入 core，当前七个包清单为 1.0.0，未发布）；
   运行时 API 15，分层表 v17（364 个导出 = 122 / 82 / 160）；GUI/命令面在 `eikonal.editor.api`。
 - 验证：2026-11-30 GT1 起不再有批处理门禁；`make test` 约 6s（纯层 28 + 185 项，
   4 条核心检查 377 条），`make smoke` 约 5s。旧 151 项审计与「8 条核心审计」
@@ -75,7 +75,7 @@ link）都升到 0.8.0，运行时 API 15（分层表 v17，364 个导出）。�
 | 命令层 | 用户/内部命令可见性迁移完成；命令元数据（`:safety` / `:undo-group` / `:approval` / `:agent-callable`）与 `call-command` 公共入口随 0.3.1 收口；M-x 与帮助只列用户命令 | 无（0.3.1 已收口）；白名单扩容按需 |
 | 自省 | `C-h` 全套 + `help-data`；agent 侧 45 个平台工具与 help 同源（四档 11/15/31/45；后端默认 `editor-act`，`run.sh` 2026-11-21 起默认 `runtime-dev` 45 个）；失败结果带结构化 backtrace/restarts，`inspect` 覆盖 buffer/decoration/message，`:restart` 可调用（A2），API 15 | 写闸代码默认关、`run.sh` 2026-11-21 起默认开（自开发回路，`--no-dev` 关）；live 写逐次审批，可授会话级 grant（LV1，关会话/撤销即失效）；`lisp-eval`/`eval-batch` 自 2026-11-24、`lisp-load-system`/`lisp-load-file` 自 2026-11-26 起免审批，`lisp-compile` 仍需审批；默认 `editor-act` 的 `editor-edit` 直接改当前页面（缓冲区或 tree document 的单行 run）；宿主运行时写随 `run.sh` 默认开；命令可调用性读命令元数据（现有 17 个命令声明 `:agent-callable`，契约表固定 14 条），无核心白名单 |
 | 会话 | 每目录/文件一条 AI 会话；同工作区多条对话用 `C-x l` 切换（落盘按工作区分层）；harness 为可选同进程后端 | 权限与审批收口、评测（未排期） |
-| 包与扩展 | 清单/版本/依赖/安装、`eikonal.api` 分层、八个包 | LSP；个人包文档与索引 |
+| 包与扩展 | 清单/版本/依赖/安装、`eikonal.api` 分层、七个包 | LSP；个人包文档与索引 |
 | 应用 | typeset、chat、dired、eikon、image、hyperlink（link 已入 core） | 0.2.0 已收口；后续按 §3 缺口 |
 
 2026-11-20：窗口标题固定回 `Eikonal`（不再带 git hash）；默认包加载改为
@@ -200,7 +200,7 @@ harness / 同级包，而不是先怀疑编辑器。
 | 包依赖锁文件 | ✅ | `<package-directory>/package-lock.sexp`：`:format` / 生成时间 / 按包名排序的 name/version/systems/requires；安装/升级/删除后原子刷新；启动检查缺锁只提示，版本/依赖/系统漂移、缺包、禁用包写显式 WARNING；`M-x package-write-lock` / `package-verify-lock`；第一版只做快照，不参与求解 |
 | 默认包加载 | ✅ | `run.sh` 默认 `EIKONAL_PACKAGES=1` / `EIKONAL_PACKAGE_PATH=EIKONAL_DIRECTORY`；自动加载缺省 `:all`（`auto-load.sexp` 可存 `:selected` / `:none`）；`:all` 在开窗时执行工作区包代码，工作区需可信；headless 构建不跑包自动加载；`:all` 递归加载本目录所有运行时包（冷启动慢）；`EIKONAL_PACKAGE_AUTO_LOAD=selected` 只装 `selected.sexp`，`EIKONAL_PACKAGES=0` / `EIKONAL_PACKAGE_AUTO_LOAD=none` 退出 |
 | 包加载/卸载 | ✅ | 加载先递归 `:requires`（eikon → math/image、latex → ebib）；卸载有已加载依赖者时拒绝，需 `:force`；推荐包集 + `M-x install-recommended-packages` |
-| 包运行时 API 边界 | ✅ | 八个可安装包（markdown / math / image / smex / eikon / pdf / ebib / latex）都以 `eikonal.api` 为入口，另按需依赖 CLIM / rich-text / 彼此的公开系统；rich-text 已入核，直接依赖 editor.base / clim |
+| 包运行时 API 边界 | ✅ | 七个可安装包（markdown / math / image / eikon / pdf / ebib / latex）都以 `eikonal.api` 为入口，另按需依赖 CLIM / rich-text / 彼此的公开系统；rich-text 与 smex 已入核，直接依赖 editor.base / clim |
 | 包运行时 Phase 2 | ✅ | 钩子归属、禁用状态持久化、命令/键绑定清理（按清单命令） |
 | Markdown 包 | ✅ | 树文档 + canonical codec（G6）：document 模式以节点为真相、规范写回；非规范文件按 source 模式打开（文本即真相）；声明 v4 document 能力与 `:markdown` / `:markdown-tree` codec；块/表格按 block box 排版 |
 | Markdown 表格边界 | ✅ | 转义竖线、空单元格、首尾竖线、对齐、序列化转义、结构编辑区间；`check-markdown-table-edges` 42 项 |
@@ -389,10 +389,10 @@ harness / 同级包，而不是先怀疑编辑器。
   experimental 5 / internal 8，另有 **158** 个 `:private` 不导出；旧的 383 面在
   `eikonal.editor.api`（GUI/命令/窗口/eval）。`api-manifest.sexp`
   是唯一手写来源，`packages.lisp` 的 `:export` 由它生成，`check-api-surface` 对账；
-  规则与版本史见 [api-stability.md](api-stability.md)。八个包清单统一要求 API 13。
-  清单 API 版本：markdown/math/image/pdf/smex/eikon/latex/ebib 13。
+  规则与版本史见 [api-stability.md](api-stability.md)。七个包清单统一要求 API 13。
+  清单 API 版本：markdown/math/image/pdf/eikon/latex/ebib 13。
 - 包 API 边界：跨仓 `check-package-api-boundary` 已退役（2026-11-23），
-  `make packages` 不再检查八个包的 `::`。测试里仍有 7 处 `eikonal.*.base::`
+  `make packages` 不再检查七个包的 `::`。测试里仍有 7 处 `eikonal.*.base::`
   作为已知债保留；要恢复检查就先把它们改成 `eikonal.api` 的公开面。
 - `eikonal.rich-text` 已是核心系统（`code/rich-text/`），由 `eikonal.editor` 依赖
   加载；document 内容样式由它统一解释（`content-text-style` / `content-ink`），
@@ -400,6 +400,10 @@ harness / 同级包，而不是先怀疑编辑器。
 - `eikonal.fold` 也是核心系统（`code/fold/`），只依赖 CL：`fold-state` 记展开状态，
   `fold-group-adjacent` 做相邻分组；`eikonal.chat` / `eikonal.editor` 依赖它，反向
   不成立，也没有 `eikonal-package.sexp`。
+- `eikonal.smex` 自 SM1（2026-12-01）起是核心系统（`code/smex/`）：M-x 的
+  provider 由 `eikonal.editor` 默认加载并接管，历史/次数仍落 `~/.eikonal.d/smex.sexp`；
+  没有 `eikonal-package.sexp`、不再走安装/加载生命周期，摘掉 provider 后核心的
+  迷你缓冲回落仍可用。
 - `eikonal.package` 的同一个 `package-desc` 同时承载分发与运行时字段；包运行时不再
   是独立系统。依赖冲突会回溯换版本；启动自动加载可配 `:none` / `:selected` / `:all`，
   禁用状态仍落盘到 `~/.eikonal.d/runtime-packages.sexp`；`package-lock.sexp` 第一版

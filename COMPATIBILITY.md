@@ -4,11 +4,11 @@
 > 这张表是人工核对过的组合。换任一 checkout 后请重跑门禁。
 > 当前发布基线是 **0.8.0**（tag `v0.8.0`，发布时核心与九个包同版本，运行时 API **15**，
 > 0.8.0 时 `eikonal.api` 分层表 v17；HEAD 已是 v32，见 `code/api/surface.lisp`）。
-> 2026-11-27 起 HEAD 的核心与八个同级包 ASDF/清单 `:version` 统一为 **1.0.0**（未发布；
-> `eikonal.link` 已并入 core）。上一发布是 0.4.1（tag `v0.4.1`，运行时 API 15）。0.8.0 发布时的验证是本 checkout 的
+> 2026-11-27 起 HEAD 的核心与七个同级包 ASDF/清单 `:version` 统一为 **1.0.0**（未发布；
+> `eikonal.link`、`eikonal.smex` 已并入 core）。上一发布是 0.4.1（tag `v0.4.1`，运行时 API 15）。0.8.0 发布时的验证是本 checkout 的
 > `--full` **151/151**（2026-11-23 09:04:59–09:10:42，343s，0 失败 1 重跑；这是
 > 收缩前旧 151 项门禁的记录），
-> 八个包各自 `make test`，跨仓 `make packages` 另跑。下表是
+> 七个包各自 `make test`，跨仓 `make packages` 另跑。下表是
 > 2026-11-23 按 `eikonal` 基线 `d08e1ec4`（0.8.0 内容）与 `eikonal.clim`
 > `58e5433` 核对过的组合。CL1 之后 `eikonal.clim` 改用树内
 > `eikonal.clim.line-buffer`，不再需要同级 `../cluffer` checkout。
@@ -41,12 +41,12 @@
 `EIKONAL_CHAT=0` 时可以缺席。SDL2 绑定在 `eikonal.clim/sdl2/`，没有独立的 `sdl2/`
 checkout。
 
-八个可安装包与核心并列 checkout：`../eikonal.markdown/`、`../eikonal.math/`、
-`../eikonal.image/`、`../eikonal.smex/`、`../eikonal.eikon/`、`../eikonal.pdf/`、
-`../eikonal.ebib/`、`../eikonal.latex/`（`eikonal.link` 已并入 core）。核心门禁不加载它们；
-包门禁用 `make packages` 逐个跑八个包的 `make test`（2026-12-01 起统一：pdf/ebib/latex
+七个可安装包与核心并列 checkout：`../eikonal.markdown/`、`../eikonal.math/`、
+`../eikonal.image/`、`../eikonal.eikon/`、`../eikonal.pdf/`、
+`../eikonal.ebib/`、`../eikonal.latex/`（`eikonal.link`、`eikonal.smex` 已并入 core）。
+核心门禁不加载它们；包门禁用 `make packages` 逐个跑七个包的 `make test`（2026-12-01 起统一：pdf/ebib/latex
 也有 Makefile；ebib 的 core 仍是 headless 的 ASDF test-op，page/ui 检查走 `make test-ui`），
-再接跨仓审计。0.4.x 的运行时 API 15（0.2.1 处是 11，0.2.0 处是 9）；**八个包的清单统一要求 13**（v12 之前
+再接跨仓审计。0.4.x 的运行时 API 15（0.2.1 处是 11，0.2.0 处是 9）；**七个包的清单统一要求 13**（v12 之前
 math/image/link/markdown/pdf 是 11，smex/eikon 5，latex/ebib 3）。v12 加的是
 窗口/缓冲区原语与 `make-editor-frame` / `extended-command-history`；v13 把包侧剩下的
 单冒号引用收进契约面（模式/钩子/surface/typeset 协议）。跨仓

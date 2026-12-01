@@ -15,7 +15,7 @@
 | 存储与编辑协议 | `eikonal.page` | `code/page/` | `eikonal.conditions`, `eikonal.document` |
 | 编辑内核 | `eikonal.base` | `code/base/` | `eikonal.buffer`, `eikonal.buffer-storage`, `eikonal.conditions`, `eikonal.document`, `eikonal.file-io`, `eikonal.mode`, `eikonal.page` |
 | GUI 工具箱 | `eikonal.editor.base` | `code/gui/clim-esa/base/` | `eikonal.base`, `eikonal.conditions`, `eikonal.document`, `eikonal.fold`, `eikonal.presentation`, `eikonal.theme`, `eikonal.typesetting`, `eikonal.typesetting.clim` |
-| 应用 | `eikonal.editor` | `code/gui/clim-esa/` | `eikonal.editor/chat`, `eikonal.editor/commands`, `eikonal.editor/editing`, `eikonal.editor/files`, `eikonal.editor/finish`, `eikonal.editor/help`, `eikonal.editor/packages`, `eikonal.editor/runtime`, `eikonal.editor/surface`, `eikonal.editor/windows` |
+| 应用 | `eikonal.editor` | `code/gui/clim-esa/` | `eikonal.editor/chat`, `eikonal.editor/commands`, `eikonal.editor/editing`, `eikonal.editor/files`, `eikonal.editor/finish`, `eikonal.editor/help`, `eikonal.editor/packages`, `eikonal.editor/runtime`, `eikonal.editor/surface`, `eikonal.editor/windows`, `eikonal.smex` |
 | 应用 | `eikonal.editor/chat` | `code/gui/clim-esa/` | `eikonal.editor/windows` |
 | 应用 | `eikonal.editor/commands` | `code/gui/clim-esa/` | `eikonal.editor/files` |
 | 应用 | `eikonal.editor/editing` | `code/gui/clim-esa/` | `eikonal.editor/surface` |
@@ -26,6 +26,7 @@
 | 应用 | `eikonal.editor/runtime` | `code/gui/clim-esa/` | `eikonal.editor/help` |
 | 应用 | `eikonal.editor/surface` | `code/gui/clim-esa/` | `eikonal.chat`, `eikonal.editor.base`, `eikonal.fold`, `eikonal.lisp-mode`, `eikonal.rich-text` |
 | 应用 | `eikonal.editor/windows` | `code/gui/clim-esa/` | `eikonal.editor/editing` |
+| 应用 | `eikonal.smex` | `code/smex/` | `eikonal.document`, `eikonal.editor.base`, `eikonal.editor/commands`, `eikonal.rich-text`, `eikonal.theme` |
 | 排版绘制 | `eikonal.typesetting.clim` | `code/typesetting/clim/` | `eikonal.base`, `eikonal.conditions`, `eikonal.document`, `eikonal.theme`, `eikonal.typesetting` |
 | 排版 | `eikonal.typesetting` | `code/typesetting/` | `eikonal.document` |
 | 聊天 | `eikonal.chat` | `code/chat/` | `eikonal.base`, `eikonal.document`, `eikonal.fold` |
@@ -44,7 +45,7 @@
 
 - **渲染层**：`eikonal.clim` / `eikonal.sdl2` 在隔壁 `../eikonal.clim/`，本仓只依赖。
 - **聊天后端**：`eikonal.harness` 在隔壁 `../eikonal.harness/`，`eikonal.chat.harness` 是同进程桥。
-- **八个可安装包**：`eikonal.markdown` / `math` / `image` / `smex` / `eikon` / `pdf` / `ebib` / `latex`，见 [package-index.md](package-index.md)。
+- **七个可安装包**：`eikonal.markdown` / `math` / `image` / `eikon` / `pdf` / `ebib` / `latex`，见 [package-index.md](package-index.md)。
 - **收编部件**：`esclados/`、`text-editing/`、`utilities/print-items/` 各有自己的 `.asd`，按 vendored 依赖处理。
 - **测试系统**：`eikonal.test`、`eikonal.checks`、`eikonal.*/tests` 只服务 `make test`，不参与运行时分层。
 

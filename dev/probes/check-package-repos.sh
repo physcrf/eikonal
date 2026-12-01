@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# 逐个跑同级包 checkout 的 make test（八个包，2026-12-01 起统一入口）；
-# 仓库缺席时明确 skip。
+# 逐个跑同级包 checkout 的 make test（七个包，2026-12-01 起统一入口；
+# SM1 起 smex 已并入 core，不再是同级包）；仓库缺席时明确 skip。
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 eikonal=$(cd "$here/../.." && pwd)
@@ -9,7 +9,7 @@ workspace=$(cd "$eikonal/.." && pwd)
 # GT1（2026-11-30）：门禁已拆，本脚本降级为手动探针；不再抢门禁锁。
 status=0
 
-for name in markdown math image smex eikon pdf ebib latex; do
+for name in markdown math image eikon pdf ebib latex; do
     dir="$workspace/eikonal.$name"
     if [ ! -d "$dir" ]; then
         echo "SKIP $name：$dir 不存在"
@@ -25,7 +25,7 @@ for name in markdown math image smex eikon pdf ebib latex; do
     fi
 done
 
-# 2026-12-01：八个包都有 Makefile，统一跑 `make test`；不再有逐脚本特例。
+# 2026-12-01：七个包都有 Makefile，统一跑 `make test`；不再有逐脚本特例。
 # ebib 的 page/ui 离屏检查需要同级 eikonal checkout，放在 `make -C eikonal.ebib test-ui`，
 # 不进门禁。
 

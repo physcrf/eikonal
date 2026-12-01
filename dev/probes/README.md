@@ -13,6 +13,8 @@ GT1（2026-11-30）拆门禁时，这些工具从 `dev/` 与 `dev/audits/` 挪�
 | `check-structure.lisp` | eikonal 自己的依赖闭包（不含 harness 全量伞） |
 | `check-package-archive.lisp` | 从 `dev/build-package-archive.sh` 的 archive 安装每个包 |
 | `check-package-repos.sh` | 逐个跑同级包 checkout 的 `make test` |
+| `check-smex-core.lisp` | core smex 的候选/匹配/排序/持久化与状态目录（SM1） |
+| `check-smex-provider.lisp` | 真实 M-x 的 provider 接管/摘除、核心回落与两 frame 独立（SM1） |
 | `runtime-recovery-poison.lisp` / `runtime-recovery-check.lisp` | 一次性进程把 image 弄坏，再验证新进程能恢复 |
 | `revision-keys.sexp` | `document-revision` 使用点分类（历史数据；对应审计已删） |
 
@@ -22,4 +24,5 @@ GT1（2026-11-30）拆门禁时，这些工具从 `dev/` 与 `dev/audits/` 挪�
 SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load dev/probes/check-clim-capabilities.lisp
 sbcl --non-interactive --load dev/probes/check-structure.lisp
 dev/probes/check-package-repos.sh
+make smex-test      # core 32 项 + offscreen provider 21 项（SM1）
 ```

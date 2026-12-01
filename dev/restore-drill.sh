@@ -80,7 +80,7 @@ run_steps() {
 
     say "=== 1/4 复制三个 checkout（不含 .git 与编译缓存）==="
     step_start=$(date +%s)
-    # 九个运行时包也要复制：构建、包索引与文档链接会去 ../eikonal.* 找清单。
+    # 同级 checkout（七个可安装包 + CLIM + harness）也要复制：构建、包索引与文档链接会去 ../eikonal.* 找清单。
     for repo in "$workspace"/eikonal*; do
         [ -d "$repo" ] || continue
         rsync -a --exclude '.git' --exclude '_eikonal-fasl' --exclude '_eikonal-fasl-cold' \

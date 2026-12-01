@@ -324,8 +324,8 @@
   :depends-on ("eikonal.editor/files")
   :serial t
   :components (
-               ;; M-x（执行扩展命令）：先问选择器 provider（smex 包加载时注册），没有
-               ;; 就走核心的迷你缓冲回落，再逐个读必填参数；也要盖掉 ESA 那条走
+               ;; M-x（执行扩展命令）：先问选择器 provider（核心 smex 默认注册），
+               ;; 没有就走核心的迷你缓冲回落，再逐个读必填参数；也要盖掉 ESA 那条走
                ;; ACCEPT 的绑定（accept 在本树的迷你缓冲上报 undefined）。
                (:file "extended-command")
                (:file "extended-command-read")))
@@ -459,6 +459,10 @@
                "eikonal.editor/chat"
                "eikonal.editor/files"
                "eikonal.editor/commands"
+               ;; SM1：M-x 增强选择器是 core 组件（`code/smex/`）。它依赖
+               ;; eikonal.editor/commands（注册表/状态目录/浮层宿主），所以排在
+               ;; commands 之后加载；不再是可安装的运行时包。
+               "eikonal.smex"
                "eikonal.editor/help"
                "eikonal.editor/runtime"
                "eikonal.editor/packages"

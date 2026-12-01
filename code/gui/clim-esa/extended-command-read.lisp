@@ -440,7 +440,10 @@ BLOCK / TABLE-CELL / DOCUMENT-NODE / TEXT-RUN / INLINE-OBJECT 这类节点参数
 ;;; ---------------------------------------------------------------------------
 
 (defun hide-extended-command-overlay (frame)
-  "把 M-x 的候选浮层收掉（smex 在的时候才有）。"
+  "把 M-x 的候选浮层收掉（core smex 选择器的浮层）。
+
+EXTENDED-COMMAND-READ 先于 `eikonal.smex` 加载（后者依赖本系统），所以这里按
+名字查符号；smex 没加载时安静跳过，核心回落照常工作。"
   (let ((hide (find-symbol "SMEX-OVERLAY-HIDE" "EIKONAL.SMEX")))
     (when (and hide (fboundp hide))
       (funcall hide frame))))
@@ -455,7 +458,7 @@ BLOCK / TABLE-CELL / DOCUMENT-NODE / TEXT-RUN / INLINE-OBJECT 这类节点参数
                               :command-table global-table) ()
   "M-x：选一条命令，必填参数逐个读，然后执行。
 
-先问当前选择器（smex 加载后由它接管）；没有选择器就走本文件的普通迷你缓冲回落。
+先问当前选择器（core smex 默认接管）；没有选择器就走本文件的普通迷你缓冲回落。
 两条路的命令执行、参数读取、取消行为一致。
 "
   (let* ((frame eikonal.clim:*application-frame*)

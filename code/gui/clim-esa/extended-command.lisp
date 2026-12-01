@@ -10,8 +10,8 @@
 ;;; （`C-x b` 与「模型提问」都走它）。
 ;;;
 ;;; 选择器现在分两层：核心保留一条可用的迷你缓冲回落（本文件的
-;;; READ-EXTENDED-COMMAND-FALLBACK）；smex 包在加载时用
-;;; REGISTER-EXTENDED-COMMAND-PROVIDER 接管，卸载时摘掉。两条路都只负责「选哪条
+;;; READ-EXTENDED-COMMAND-FALLBACK）；核心 smex 组件（`code/smex/`）用
+;;; REGISTER-EXTENDED-COMMAND-PROVIDER 接管，摘掉后自动回落。两条路都只负责「选哪条
 ;;; 命令」，命令的必填参数仍由本文件逐个读。
 ;;;
 ;;; 命令名与参数**从 CLIM 的命令表里查**（`map-over-command-table-names` /
@@ -63,10 +63,6 @@ CLIM 的命令符号按惯例带 `com-` 前缀（`COM-SAVE-BUFFER`），菜单 /
      (if (and (>= size 4) (string-equal "COM-" name :end2 4))
          (subseq name 4)
          name))))
-
-(defun smex-command-name (command)
-  "COMMAND 的 Emacs 风格名字；COMMAND-NAME 的旧名，留给已有调用方。"
-  (command-name command))
 
 (defun find-command-by-name (name command-table)
   "按 NAME 找命令，返回命令符号；找不到给 NIL。
@@ -211,7 +207,8 @@ provider 接收 (FRAME COMMAND-TABLE PANE)，返回（命令符号，显示名�
 (defun register-extended-command-provider (provider)
   "登记 M-x 选择器 PROVIDER，返回旧的那个。
 
-包加载时登记、卸载时摘除；核心不认识包名，只认这个函数。
+core 的 smex 组件在加载时登记，也可以由别的选择器接管；核心不认识包名，
+只认这个函数。
 "
   (prog1 *extended-command-provider*
     (setf *extended-command-provider* provider)))

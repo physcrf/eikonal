@@ -98,8 +98,9 @@ EIKONAL_PACKAGE_PATH=/some/dir ./run.sh     # 换包发现目录
 
 `M-x list-packages` 打开包菜单（`i` 安装、`d` 删除、`U` 全部可升级、`x` 执行、`g` 刷新、
 `RET` 描述、`q` 退出）；`M-x install-recommended-packages` 安装推荐包集
-markdown/math/image/smex/eikon。`eikonal.hyperlink` 是 core 组件，不再是可安装包；
-核心样式 `eikonal.rich-text` 与折叠 `eikonal.fold` 随 editor 加载，也不是可安装包。
+markdown/math/image/eikon。`eikonal.hyperlink` 与 `eikonal.smex` 是 core 组件，
+不再是可安装包；核心样式 `eikonal.rich-text` 与折叠 `eikonal.fold` 随 editor
+加载，也不是可安装包。
 归档格式、依赖事务与版本约束见
 [package-system.md](documentation/package-system.md)，写新包见
 [extending.md](documentation/extending.md)。

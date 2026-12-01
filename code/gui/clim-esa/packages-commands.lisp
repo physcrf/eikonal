@@ -73,7 +73,7 @@
 (define-internal-command (com-install-recommended-packages
                  :name "Install recommended packages"
                  :command-table global-table) ()
-  "安装推荐包集：markdown/math/image/link/smex/eikon（依赖事务自动带出）。"
+  "安装推荐包集：markdown/math/image/eikon（依赖事务自动带出）。"
   (handler-case
       (let ((names (package-manager-call "INSTALL-RECOMMENDED-PACKAGES")))
         (display-message "推荐包已处理：~{~a~^, ~}" names))

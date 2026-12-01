@@ -10,7 +10,7 @@
 
 SHELL := /bin/bash
 
-.PHONY: test test-fast smoke packages style docs systems index project-index-check project-test error-policy warnings warnings-update collisions internals hooks clean archive release-check release-facts typesetting-test repro repro-all metrics metrics-compare polish profile cover snap-diff
+.PHONY: test test-fast smoke smex-test packages style docs systems index project-index-check project-test error-policy warnings warnings-update collisions internals hooks clean archive release-check release-facts typesetting-test repro repro-all metrics metrics-compare polish profile cover snap-diff
 
 # 日常：4 条核心不变量（document model / transaction / paths / api-surface）
 # + eikonal.document/tests + eikonal.typesetting/tests。无锁、可重复。
@@ -57,7 +57,7 @@ cover:
 snap-diff:
 	python3 dev/metrics/snap-diff.py "$(BEFORE)" "$(AFTER)" $(SNAP_ARGS)
 
-# 八个同级包的统一测试入口（手动探针，不是核心回归测试）：逐个跑 make test。
+# 七个同级包的统一测试入口（手动探针，不是核心回归测试）：逐个跑 make test。
 packages:
 	dev/probes/check-package-repos.sh
 
@@ -65,6 +65,13 @@ packages:
 smoke:
 	SDL_VIDEODRIVER=offscreen sbcl --non-interactive --disable-debugger \
 		--load dev/smoke.lisp
+
+# SM1：smex 并入 core 后的手动审计（不是门禁）。core 部分不开窗；provider 部分
+# 用 offscreen frame 走真实 M-x。
+smex-test:
+	sbcl --non-interactive --disable-debugger --load dev/probes/check-smex-core.lisp
+	SDL_VIDEODRIVER=offscreen sbcl --non-interactive --disable-debugger \
+		--load dev/probes/check-smex-provider.lisp
 
 # 文档链接/退役术语 + 两张树页（可选，手动；只报告不阻断日常）。
 # systems.md 与 project-index.sexp 都由 eikonal.project 投影，检查走同一个

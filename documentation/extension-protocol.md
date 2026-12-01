@@ -3,7 +3,7 @@
 > 状态：current（协议于 API v11 落地；当前运行时 API 15）：阶段 0 的 details/运行时合并、阶段 1 的 kind
 > 自注册、阶段 2 的 face 归位、阶段 3 的 PDF platform provider、阶段 4 的
 > resolver/context、阶段 5 的 legacy constructor 表都已完成；本文保留设计动机与边界。
-> 最后核对：2026-11-30（HX1 `:link` 归 core、EF1 `:placeholder`、9→8 包后的复核）。
+> 最后核对：2026-12-01（SM1 `eikonal.smex` 归 core；HX1 `:link` 归 core、EF1 `:placeholder`、9→7 包后的复核）。
 > 术语：本文的「运行时工具 / 运行时 provider」在代码里仍叫 `platform-*`
 > （如 `register-platform-provider`），是运行时内省接口的历史命名；不是项目定位里的
 > 「平台」。2026-11-07 起项目定位是个人工作室（[architecture.md §1.0](architecture.md)）。
@@ -12,13 +12,15 @@
 > [extending.md](extending.md)、[package-system.md](package-system.md)、
 > [theme.md](theme.md)、[rich-text.md](rich-text.md)。
 > 
-> 目标：所有可选包（markdown / math / image / eikon / latex / ebib / pdf / smex）
+> 目标：所有可选包（markdown / math / image / eikon / latex / ebib / pdf）
 > 走同一套扩展协议；core 不出现具体插件的类、kind、face、resolver 或
 > `(find-package :eikonal.xxx)`。应用层可以继续“默认装 math”，但 core 不替它做决定。
 >
 > **HX1（2026-11-27）**：`eikonal.link` 已并入 core 的 `eikonal.hyperlink`
 > （不再是插件），本文把它当插件示例的地方以
 > [hyperlink-system.md](hyperlink-system.md) 为准；旧包名/旧构造器已删除。
+> **SM1（2026-12-01）**：`eikonal.smex` 已并入 core（`code/smex/`），随
+> `eikonal.editor` 默认加载；不再是运行时包/插件，没有安装清单与生命周期。
 
 ## 0. 一句话
 
@@ -411,7 +413,6 @@ provider”；不再 `(find-package "PDF")`。`platform-render-page` 这个 API 
 | `eikonal.eikon` | `embedded-document` / `:embedded-document` | 是 | teardown 撤格式**和** kind（以前只撤格式） |
 | `eikonal.latex` | 无 | 是 | 只走模式/命令/文件类型 |
 | `eikonal.ebib` | 无 | 是 | 只走模式/命令/文件类型 |
-| `eikonal.smex` | 无 | 是 | 只走命令/选择器 |
 
 ### 5.2 仍然存在的耦合（按优先级）
 
@@ -678,7 +679,7 @@ find-platform-provider
 ### 9.2 现有验证
 
 - `make test`、`make smoke`；
-- 各插件 `make test`（math/image/markdown/link/eikon/latex/ebib/pdf/smex）；
+- 各插件 `make test`（math/image/markdown/eikon/latex/ebib/pdf）；
 - 跨仓 `make packages`；
 - `.eikon` 往返审计；
 - 主题切换与未知 face 审计。

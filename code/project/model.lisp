@@ -168,6 +168,8 @@ Accepts relative strings (resolved against ROOT) and absolute pathnames."
     ("code/fold/" . "折叠")
     ("code/theme/" . "主题")
     ("code/rich-text/" . "内容样式")
+    ;; SM1：M-x 增强选择器是 core 组件，随 editor 的应用层加载。
+    ("code/smex/" . "应用")
     ("code/presentation/" . "presentation")
     ("code/lisp-mode/" . "宿主 Lisp 模式")
     ("code/package/" . "包系统")

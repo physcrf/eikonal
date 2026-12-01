@@ -192,12 +192,12 @@
 (defun help-out-xref (out symbol)
   "M-? 的引用页：每处引用一行，行首是可点的「文件:行」；没有引用时也说明。
 
-  数据是 HELP-XREF-REFERENCES（已加载系统的源文件 + 八个同级包），不建索引；
+  数据是 HELP-XREF-REFERENCES（已加载系统的源文件 + 七个同级包），不建索引；
   跳转仍是 HELP-OPEN-SOURCE，与 M-. 同一条路。"
   (let ((hits (help-xref-references symbol :include-packages t)))
     (help-out-title out (format nil "xref：~a" (help-symbol-string symbol)))
     (help-out-field out "引用" (format nil "~d 处" (length hits)))
-    (help-out-line out "（已加载系统 + 八个包源码；RET 跳转，q/ESC 退出）")
+    (help-out-line out "（已加载系统 + 七个包源码；RET 跳转，q/ESC 退出）")
     (help-out-line out "")
     (if (null hits)
         (help-out-line out "  （没有引用）")

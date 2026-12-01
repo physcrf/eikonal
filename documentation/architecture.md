@@ -84,10 +84,10 @@ agent 侧的自省规划见 eikonal.harness 的 `docs/platform-introspection-pla
    image 里求值；这是明确的例外，不是把语言支持搬回核心。
 2. **公共 API 是包契约**：新包依赖 `eikonal.api`，document 节点协议可直接依赖
    `eikonal.document`；不碰 `eikonal.editor.base::` / `eikonal.base::` 这类内部符号；
-   清单里的 `:API-VERSION` 对不上就拒绝加载。可安装包（markdown /
-   math / image / link / smex / eikon）都声明 `eikonal.api`；rich-text 已入核
-   （`code/rich-text/`），直接依赖 editor.base / clim；`eikonal.lisp-mode` 也随核心，
-   不走包清单。
+   清单里的 `:API-VERSION` 对不上就拒绝加载。可安装包（markdown / math / image /
+   eikon / pdf / ebib / latex）都声明 `eikonal.api`；rich-text、hyperlink、smex 已入核
+   （`code/rich-text/`、`code/smex/`），直接依赖 editor.base / clim；`eikonal.lisp-mode`
+   也随核心，不走包清单。
 3. **Document 是唯一编辑契约与语义真相**：所有内容修改走 document 事务；正文、对象、
    块、注解的语义都在 document 里，view 不持有第二份正文，只持有光标/选区/滚动/折叠
    这些 view state。格式是 codec，mode 只决定能力/命令；显示一律走 document surface。块是一等节点，块内位置
@@ -103,8 +103,8 @@ agent 侧的自省规划见 eikonal.harness 的 `docs/platform-introspection-pla
 社区」的过渡状态。** 下面这些取舍都由它推出；要改变它，先改这一节，再改代码。
 项目的成功标准是作者自己的日常使用与可维护性，不是用户数、star 数或第三方包数量。
 
-- **不为第三方兼容性付费。** `eikonal.api` 是八个同级包与作者自己的共享边界，不是对外承诺。
-  破坏性改动直接改调用点、八个包同步升版，不保留弃用周期，也不写 shim。清单里的
+- **不为第三方兼容性付费。** `eikonal.api` 是七个同级包与作者自己的共享边界，不是对外承诺。
+  破坏性改动直接改调用点、七个包同步升版，不保留弃用周期，也不写 shim。清单里的
   `:API-VERSION` 仍保留 —— 它挡的是「包要求比核心新」的误加载，不是兼容承诺。
 - **不为假想的贡献者做流程。** 不接 CI、不做多平台构建矩阵、不写贡献者指南；
   本地 `make test`（提交前）、`make systems`/`make docs`（可选，系统图与文档漂移）
@@ -409,12 +409,12 @@ kind 由对应包在加载时登记。
 包的公开入口是 `eikonal.api`；document 节点协议可以直接依赖 `eikonal.document`
 （它是 document 协议层，不是 `eikonal.base` / `editor.base` 内部系统）。CLIM 自己的
 公开 API 仍可直接用；`eikonal.base` / `eikonal.editor.base` 是内部系统，包不许引用。
-八个可安装包（markdown / math / image / smex / eikon / pdf / ebib / latex）
-都声明 `eikonal.api`；rich-text 已入核，直接依赖 editor.base / clim。公共 API
-已导出 inline-object、decoration、document 模型与 renderer 协议。
+七个可安装包（markdown / math / image / eikon / pdf / ebib / latex）
+都声明 `eikonal.api`；rich-text、hyperlink、smex 已入核，直接依赖 editor.base /
+clim。公共 API 已导出 inline-object、decoration、document 模型与 renderer 协议。
 
-**边界现状（2026-11-30）**：跨仓 `check-package-api-boundary` 已退役，`make packages`
-不再检查八个包的 `::`；测试里仍有 7 处 `eikonal.*.base::` 作为已知债保留。
+**边界现状（2026-12-01）**：跨仓 `check-package-api-boundary` 已退役，`make packages`
+不再检查七个包的 `::`；测试里仍有 7 处 `eikonal.*.base::` 作为已知债保留。
 markdown 等包直接使用 `eikonal.document` 是 document 协议依赖，不算内部边界。
 
 **分层按个人工作室口径（2026-11-07 收缩）**：`:stable` 只覆盖被两个以上包共用、

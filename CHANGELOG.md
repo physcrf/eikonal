@@ -5,6 +5,21 @@
 
 ## 未发布
 
+- **SM1：eikonal.smex 并入 core（2026-12-01）**：M-x 增强选择器不再是对等
+  checkout 的可安装运行时包，源码移到 `code/smex/`，系统名/包名保留
+  `eikonal.smex`；`eikonal.editor` 伞系统默认加载，M-x 打开即带 fuzzy/历史排序/
+  浮层，摘掉 provider 后核心迷你缓冲回落不变。删除 `eikonal-package.sexp`、
+  `define-runtime-package`、`register-package-lifecycle` 以及对
+  `eikonal.package` / `eikonal.editor.api` 的依赖；包运行时不再登记 smex。
+  包索引八个同级 checkout 变七个，推荐包集与 `make packages` / xref 同级目录表
+  同步去掉 smex。`eikonal.smex` 仓库快照归档在
+  `documentation/archive/2026-12-SM1-eikonal-smex-repo.tar.gz`，原 checkout 删除；
+  设计与出口判据见
+  [documentation/archive/2026-12-SM1-smex-merge.md](documentation/archive/2026-12-SM1-smex-merge.md)。
+  验证：`make test`（核心检查 380/0；基线 377，运行当时另一会话的
+  `check-document-model` 未提交改动多出 3 项）、`make smoke` 5/5、手工审计
+  `make smex-test`（core 32/0、provider 21/0）、`make docs`。
+
 - **项目索引查询面（PJ1，2026-12-01）**：新增 `eikonal.project`（`code/project/`），
   把 ASDF 图 + 文件头/包/顶层定义 join 成按需查询面：`project-systems` /
   `project-system` / `project-file` / `project-find-definition` / `project-search` /

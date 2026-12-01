@@ -88,3 +88,17 @@ provider 路径落占位，不做迁移。
 同一批把 `document-reference` 全链改名 `cross-reference`（`make-cross-reference`、
 `cross-reference-entry`、`cross-reference-index`、`eikon-insert-cross-reference` …），
 `C-c C-x` 等键位不变。
+
+## 6. SM1：`eikonal.smex` 并入 core（2026-12-01）
+
+`eikonal.smex` 不再是对等 checkout：M-x 增强选择器移到 `eikonal/code/smex/`，
+系统名与包名保留 `eikonal.smex`，由 `eikonal.editor` 伞系统默认加载。它没有
+`eikonal-package.sexp`、不做运行时包登记，也不参与 `package-install` /
+`package-load` / 推荐包集。历史与次数仍落 `~/.eikonal.d/smex.sexp`，状态文件格式
+不变，用户配置无需迁移。
+
+`eikonal.smex` 仓库已删除（工作树 + git 历史快照在
+`documentation/archive/2026-12-SM1-eikonal-smex-repo.tar.gz`），
+`dev/probes/check-package-repos.sh`、`dev/package-workspace.lisp`、xref 同级目录表
+与包索引里的条目一并删除（八个同级 checkout 变七个）。M-x 的 provider 协议本身
+不变，仍可用 `uninstall-smex-provider` 摘掉并回落到核心迷你缓冲选择器。

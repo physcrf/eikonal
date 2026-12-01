@@ -1,9 +1,9 @@
 # 命令层：用户命令、内部命令与公共函数
 
-> 状态：current；最后核对：2026-11-30（补 LR17 `lisp-indent-line`、2026-11-29 字号写回后的命令对照）。核心迁移完成（`DEFINE-COMMAND` 默认
+> 状态：current；最后核对：2026-12-01（SM1：smex 并入 core；补 LR17 `lisp-indent-line`、2026-11-29 字号写回后的命令对照）。核心迁移完成（`DEFINE-COMMAND` 默认
 > `:internal`、核心 legacy 清零）；其余包按同一约定迁移。
 > 相关实现：[command-source.lisp](../code/gui/clim-esa/base/command-source.lisp)、
-> [smex.lisp](../../eikonal.smex/smex.lisp)、[help.lisp](../code/gui/clim-esa/help.lisp)。
+> [smex.lisp](../code/smex/smex.lisp)、[help.lisp](../code/gui/clim-esa/help.lisp)。
 
 ## 0. 一句话
 
