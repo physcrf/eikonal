@@ -318,8 +318,39 @@ eikon/lisp/python/code 这类模式是 `:code`。"
     (t
      (draw-chat-status-bar frame pane))))
 
-(defun editor-cursor-label (buffer)
-  "缓冲区光标的「行:列」（从 1 数）；拿不到给 NIL（tree 文档没有 point）。"
+(defun editor-cursor-label (document position)
+  "DOCUMENT 里 POSITION 的「行:列」（从 1 数）；拿不到给 NIL。
+
+`DOCUMENT-POSITION-LINE-COLUMN` 对 text-buffer 与 tree document 都有实现，所以
+`.eikon` / `.md` 树文档的底部也显示行号（以前只看 buffer point，树文档永远是 NIL）。"
+  (when (and document position)
+    (handler-case
+        (multiple-value-bind (line column)
+            (base:document-position-line-column document position)
+          (format nil "~d:~d" (1+ line) (1+ column)))
+      (error () nil))))
+
+(defun document-surface-caret-line-number (pane)
+  "PANE 光标所在**视觉行**（从 1 起）；没有 layout/caret 给 NIL。
+
+树文档（`.eikon` / `.md`）的正文常常是一个/几个对象，按节点数逻辑行没有意义；
+这里按排版后的视觉行给号，和用户在页面上看到的行一致。"
+  (let ((layout (document-surface-layout pane))
+        (caret (document-surface-caret pane)))
+    (when (and layout caret)
+      (multiple-value-bind (x y)
+          (document-surface-caret-pixels
+           pane layout
+           (doc:document-position-index caret)
+           (doc:document-position-offset caret)
+           nil caret)
+        (declare (ignore x))
+        (let* ((index (eikonal.typesetting:layout-line-index layout))
+               (line (eikonal.typesetting:line-index-line-number-at-y index y)))
+          (and line (1+ line)))))))
+
+(defun editor-buffer-cursor-label (buffer)
+  "缓冲区 point 的「行:列」；没有 session/view-state 时的回落。"
   (when buffer
     (handler-case
         (let ((point (edit:point buffer)))
@@ -335,7 +366,19 @@ eikon/lisp/python/code 这类模式是 `:code`。"
     (let* ((window (editor-window frame))
            (session (and window (document-surface-session window)))
            (document (and session (base:session-document session)))
-           (buffer (and window (window-buffer window))))
+           (buffer (and window (window-buffer window)))
+           (caret (and session
+                       (with-noted-errors ()
+                         (base:view-state-caret (base:session-view-state session)))))
+           (cursor
+             (cond
+               ((and document (typep document 'base:buffer))
+                (or (editor-cursor-label document caret)
+                    (editor-buffer-cursor-label buffer)))
+               (window
+                (let ((line (document-surface-caret-line-number window)))
+                  (and line (format nil "L~d" line))))
+               (t nil))))
       (cond
         ((or (null window) (not (frame-editor-visible-p frame)))
          (values nil nil nil nil nil))
@@ -352,18 +395,21 @@ eikon/lisp/python/code 这类模式是 `:code`。"
                                 (base:mode-lighter mode)
                                 (base:mode-name mode)))
                        "fundamental")
-                   nil nil nil)))
+                   nil cursor nil)))
         ((null buffer)
          (values nil nil nil nil nil))
         (t
          (values (buffer-info-label buffer)
                  (buffer-mode-label buffer "fundamental")
                  (with-noted-errors () (base:active-minor-mode-names buffer))
-                 (editor-cursor-label buffer)
+                 cursor
                  (with-noted-errors () (base:buffer-modified-p buffer))))))))
 
 (defun draw-editor-status-bar (frame pane)
   "底部右侧那一半：图标 + 路径在左，行:列、minor modes、模式在右。
+
+buffer 显示 `行:列`；tree 文档（`.eikon` / `.md`）显示排版后的视觉行 `L42` ——
+树文档正文常是一个/几个对象，按节点数逻辑行没有意义。
 
 右边从右往左排（模式最靠右），左边再用剩下的宽度截路径：路径是识别「这是哪块缓冲区」
 的第一信息，但模式与行:列不能被它挤掉。"

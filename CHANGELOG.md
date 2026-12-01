@@ -10,6 +10,10 @@
   gutter 宽度随之为 0，正文从页边距开始。行号绘制/宽度代码保留，显式置 T 可恢复。
   验证：`make test` 377/28/185、`make smoke` 5/5；offscreen 探针
   `LINE-NUMBERS=NIL GUTTER=0`。
+- **底部状态栏给树文档显示行号（2026-12-01）**：缓冲区仍是 `行:列`；`.eikon` /
+  `.md` 树文档的正文常是一个/几个对象，按节点数逻辑行没有意义，底部改显示排版后的
+  视觉行 `L<n>`（`.eikon` 探针 `L1`，buffer 探针 `4:1`）。见
+  `document-surface-caret-line-number`。
 - **条件系统与系统图收口（2026-12-01）**：把两个“知道但一直糊着”的结构问题
   变成代码事实。
   - `eikonal.core` → `eikonal.conditions`：系统图最底层（无内部依赖），装条件根
