@@ -16,7 +16,8 @@
   `\hline`。AT1.6 `math-align`（行号/行级断页）出了设计并拆独立窗口。
   验证：`eikonal.math make test`（42 个检查文件全 PASS + typesetting 668/668）、
   `eikonal make test`（核心 380/0）、markdown 5 文件全 PASS、`eikonal.eikon`
-  book 67/67（唯一红的 include 与表格无关，是当时并行 SM1 迁移的组合问题）；
+  book 67/67（10 个检查 9 PASS；唯一红的 `check-eikon-include` 是当前树既有的
+  document-insert/boundary 问题，与表格无关，需单独排期）；
   结果与遗留见
   [documentation/archive/2026-12-AT1-array-and-table.md](documentation/archive/2026-12-AT1-array-and-table.md)。
 

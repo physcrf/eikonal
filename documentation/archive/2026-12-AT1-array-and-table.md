@@ -274,12 +274,13 @@ piece 是“断点单元”，行级 piece 可以直接复用，但页面构建�
 
 ### 8.2 改了哪些文件
 
-- **eikonal.math**（提交 `e982c69` / `376e2da` / `32ac6c7` / `c4502c0` / `d99030f` / `d98ce2d`）：
+- **eikonal.math**（提交 `e982c69` / `376e2da` / `32ac6c7` / `c4502c0` / `d99030f` /
+  `8883b41` / `d98ce2d`）：
   `nodes.lisp`、`node-typeset.lisp`、`structure.lisp`、`input-mode.lisp`、
   `typesetting/mlist.lisp`、`typesetting/node.lisp`、`packages.lisp`、`README.md`、
   `eikonal-package.sexp`；测试 `tests/check-{formula-input,math-nodes,math-forms,
   math-constructors,formula-cell-invariant,api-exports}.lisp`、`tests/quoted-forms.lisp`。
-- **eikonal**（提交 `629e6bb7`）：`code/typesetting/engine.lisp`（表格排版读表级
+- **eikonal**（提交 `629e6bb7` / `31c621c3` / `cea76d4d`）：`code/typesetting/engine.lisp`（表格排版读表级
   `:aligns`）、`dev/checks/check-document-model.lisp`（+3 条表格属性契约）、本文。
 - **eikonal.markdown**（提交 `d153c46`）：`tree.lisp`（单元格不再写 `:align`）、
   `tests/check-markdown-tree.lisp`。
@@ -291,11 +292,12 @@ piece 是“断点单元”，行级 piece 可以直接复用，但页面构建�
 - `cd eikonal.math && make test`：42 个检查文件全 PASS；typesetting 668 项 0 失败。
 - `cd eikonal && make test`（快照 + 本改动）：核心检查 380 条 0 失败
   （document 协议 238、API 35、model/transaction/paths/run 全绿）。
-- `cd eikonal.markdown && make test` 等价：5 个检查文件全 PASS。
-- `cd eikonal.eikon`：10 个检查文件 9 PASS；`check-eikon-include` 在
-  “快照 eikonal + eikon HEAD” 组合上报 `document-position 0.0:0 不是 node boundary`，
-  该测试不导出表格、不碰本窗口任何文件，判定为并行会话（SM1）迁移中的环境组合
-  问题，不是 AT1 回归。
+- `cd eikonal.markdown`：5 个检查文件全 PASS（61 / 14 / 11 / 42 / 67 项，各 0 失败）。
+- `cd eikonal.eikon`：10 个检查文件 9 PASS（book 67 项含新增 2 条）；唯一红的
+  `check-eikon-include` 在 `document-insert` 的 `document-position 0.0:0` 上报
+  `DOCUMENT-BOUNDARY-ERROR`。该测试不导出表格、不碰本窗口任何文件；在清洁的
+  后-SM1 树上复现，判定为当前树既有的 document/include 问题，不是 AT1 回归
+  （需要单独排期；本窗口没有改 document-insert/position）。
 - 版面证据（固定度量的探针）：同一表格 `:aligns (:right :center :left)` 的首格文字
   x = 30.0 / `(:center …)` = 18.0 / `(:left …)` = 6.0；`array*` 默认尺寸与
   `array-form` 逐项相等（含两行）；`:inline` 格的 frac 高度等于
@@ -309,6 +311,8 @@ piece 是“断点单元”，行级 piece 可以直接复用，但页面构建�
 - **AT1.6 `math-align`**：设计和拆分理由见 §3.7；编号/引用/断页三项跨出本窗口。
 - **真实窗口验收**：`:rules`/`:cell-style`/跨度目前的证据是盒树/度量/导出/探针；
   鼠标与真实窗口的视觉验收仍按 AGENTS.md 由人做。
+- **`check-eikon-include` 红**：当前树在 include 测试的 document-insert 上报
+  boundary error，与 AT1 无关，需要单独排期（本窗口没碰 document-insert）。
 - **`mnd.eikon` 的 34 个 `array-form`**：未迁移（可选），旧页面写回仍是
   `array-form`，逐字节不变。
 - **booktabs**：`tabular` 的表头/行线用 `\hline` 而不是设计草稿里的
