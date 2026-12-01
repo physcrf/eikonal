@@ -401,7 +401,9 @@ make test-fast                     # 只跑纯层
 make smoke                         # 可选：offscreen 窗口开/编辑/撤销/存盘
 ```
 
-每个包仓库自己的测试仍由各仓的 `make test` / `tests/*.lisp` 承担；逐个跑用
+清单的 `:commands` 由 `dev/tools/gen-package-manifest-commands.py` 生成与核对（`--write` / `--check`）：卸载靠它摘命令，缺一条会残留。
+
+每个包的测试统一由各仓的 `make test` 承担（内部仍是 `tests/*.lisp`）；逐个跑用
 [`dev/probes/check-package-repos.sh`](../dev/probes/check-package-repos.sh)。
 
 修 bug 先写一个能红的复现场景放 [`dev/repro/`](../dev/repro)（`scenario.lisp`

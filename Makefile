@@ -10,7 +10,7 @@
 
 SHELL := /bin/bash
 
-.PHONY: test test-fast smoke style docs systems index project-index-check project-test error-policy warnings warnings-update collisions internals hooks clean archive release-check release-facts typesetting-test repro repro-all metrics metrics-compare polish profile cover snap-diff
+.PHONY: test test-fast smoke packages style docs systems index project-index-check project-test error-policy warnings warnings-update collisions internals hooks clean archive release-check release-facts typesetting-test repro repro-all metrics metrics-compare polish profile cover snap-diff
 
 # 日常：4 条核心不变量（document model / transaction / paths / api-surface）
 # + eikonal.document/tests + eikonal.typesetting/tests。无锁、可重复。
@@ -56,6 +56,10 @@ cover:
 
 snap-diff:
 	python3 dev/metrics/snap-diff.py "$(BEFORE)" "$(AFTER)" $(SNAP_ARGS)
+
+# 八个同级包的统一测试入口（手动探针，不是核心回归测试）：逐个跑 make test。
+packages:
+	dev/probes/check-package-repos.sh
 
 # 可选：offscreen frame 的开/编辑/撤销/存盘冒烟（需要 CLIM，秒级）。
 smoke:

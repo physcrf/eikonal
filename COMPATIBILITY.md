@@ -35,6 +35,8 @@
 | `eikonal.clim/` | `eikonal.clim*`、`eikonal.sdl2` | CLIM fork、SDL2 后端与绑定 | `58e5433` |
 | `eikonal.harness/` | `eikonal.harness.*` | 模型 / 工具 / 回合运行时 | `03aeec6`（2026-10-31 核对基线；当前 checkout 已是 `80bb4df`，换版本后需重跑 `--workspace`） |
 
+手动核对（只报告，不判定）：`python3 dev/probes/check-compatibility.py`。
+
 `eikonal.clim` 是必需品；`eikonal.harness` 在默认 `EIKONAL_CHAT=1` 时是必需品，
 `EIKONAL_CHAT=0` 时可以缺席。SDL2 绑定在 `eikonal.clim/sdl2/`，没有独立的 `sdl2/`
 checkout。
@@ -42,8 +44,9 @@ checkout。
 八个可安装包与核心并列 checkout：`../eikonal.markdown/`、`../eikonal.math/`、
 `../eikonal.image/`、`../eikonal.smex/`、`../eikonal.eikon/`、`../eikonal.pdf/`、
 `../eikonal.ebib/`、`../eikonal.latex/`（`eikonal.link` 已并入 core）。核心门禁不加载它们；
-包门禁用 `make packages`：markdown/math/image/smex/eikon 跑 `make test`，
-pdf/ebib/latex 跑各自的 `sbcl --load tests/*.lisp`，再接跨仓审计。0.4.x 的运行时 API 15（0.2.1 处是 11，0.2.0 处是 9）；**八个包的清单统一要求 13**（v12 之前
+包门禁用 `make packages` 逐个跑八个包的 `make test`（2026-12-01 起统一：pdf/ebib/latex
+也有 Makefile；ebib 的 core 仍是 headless 的 ASDF test-op，page/ui 检查走 `make test-ui`），
+再接跨仓审计。0.4.x 的运行时 API 15（0.2.1 处是 11，0.2.0 处是 9）；**八个包的清单统一要求 13**（v12 之前
 math/image/link/markdown/pdf 是 11，smex/eikon 5，latex/ebib 3）。v12 加的是
 窗口/缓冲区原语与 `make-editor-frame` / `extended-command-history`；v13 把包侧剩下的
 单冒号引用收进契约面（模式/钩子/surface/typeset 协议）。跨仓

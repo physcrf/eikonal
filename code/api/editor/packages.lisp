@@ -8,6 +8,7 @@
 (cl:defpackage #:eikonal.editor.api
   (:use #:common-lisp)
   (:import-from #:eikonal.base
+                #:buffer-name
                 #:define-mode
                 #:define-minor-mode
                 #:define-global-minor-mode
@@ -518,6 +519,7 @@
    #:show-buffer
    #:close-buffer
    #:save-buffer
+   #:buffer-name
    #:unique-buffer-name
    #:split-window-in-frame
    #:frame-editor-visible-p

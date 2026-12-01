@@ -105,6 +105,10 @@
    #:document-clear-annotations
    #:document-add-change-listener
    #:document-remove-change-listener
+   ;; Tree documents: a codec with a source string may register a source-aware
+   ;; insertion path (markdown does).  Exported because the codec lives outside
+   ;; this system and extends it with a method.
+   #:tree-document-insert-text
    ;; Positions and ranges: a position is a gap between items, stored as a node
    ;; index plus an offset inside that node's text run.
    #:document-position

@@ -119,6 +119,7 @@ eikonal.package：版本、约束、依赖图、事务、安装目录、selected
 | `:kind` | 否 | `:runtime` / `:theme` / `:bundle` / `:data`；不写就按内容推断 |
 | `:summary` / `:description` | 否 | 列表和 describe 用 |
 | `:modes` / `:file-types` | 否 | 诊断用；实际注册仍由包自己 `define-mode` |
+| `:commands` | 否 | **不是诊断**：卸载时按它摘命令。由 `dev/tools/gen-package-manifest-commands.py` 从源码生成/核对 |
 | `:api-version` | 否 | 运行时由 `eikonal.package` 的加载器校验 |
 
 主题包示例（`code/themes/eikonal-dark/`）：
