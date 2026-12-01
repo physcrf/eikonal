@@ -607,7 +607,8 @@ happened instead of flattening it to one string."))
 (defstruct (eval-result
              (:constructor %make-eval-result
                  (&key (status :ok) values printed output condition restarts
-                       backtrace warnings image duration source form batch package)))
+                       backtrace warnings image duration source form batch package
+                       replay)))
   (status :ok)
   (values nil)
   (printed "")
@@ -623,7 +624,10 @@ happened instead of flattening it to one string."))
   (batch nil)
   ;; Package name the form left behind; NIL when the image did not report one
   ;; (a child result from an older worker, or a path that never evaluated).
-  (package nil))
+  (package nil)
+  ;; IM2: child replay summary (:COUNT :FAILED ...), only on :CHILD results that
+  ;; asked for a replay.  NIL means no replay was requested.
+  (replay nil))
 
 (defmethod print-object ((result eval-result) stream)
   (print-unreadable-object (result stream :type t)
@@ -834,7 +838,8 @@ function like any other nonlocal exit."
 (defun eval-form (form &key (source :tool) (caller :human) (package *package*)
                             (thread nil) (policy :live) (timeout 15)
                             (approval :none) (restart nil) (check nil)
-                            (profile :workspace))
+                            (profile :workspace)
+                            (replay-forms nil) (replay-stop-on-error t))
   "Evaluate FORM and answer an EVAL-RESULT.
 
 The agent defaults to :CHILD; human callers default to :WORKER.  A requested
@@ -879,7 +884,9 @@ The agent defaults to :CHILD; human callers default to :WORKER.  A requested
       (:child
        (%eval-in-child form
                        :source source :package package :profile profile
-                       :timeout timeout :check check :restart restart))
+                       :timeout timeout :check check :restart restart
+                       :replay-forms replay-forms
+                       :replay-stop-on-error replay-stop-on-error))
       (otherwise
        (%eval-failure (make-condition 'eval-denied
                                       :reason (format nil "unknown eval thread ~s" thread))
@@ -887,7 +894,9 @@ The agent defaults to :CHILD; human callers default to :WORKER.  A requested
       (:eval-in-child ()
         :report "改在 child 镜像里重试"
         (%eval-in-child form :source source :package package
-                            :profile profile :timeout timeout :restart restart))
+                            :profile profile :timeout timeout :restart restart
+                            :replay-forms replay-forms
+                            :replay-stop-on-error replay-stop-on-error))
       (:abort-eval ()
         :report "取消这次 eval"
         (%eval-failure (make-condition 'eval-denied :reason "aborted by restart")
@@ -898,7 +907,8 @@ The agent defaults to :CHILD; human callers default to :WORKER.  A requested
                                (thread nil) (policy :live) (timeout 15)
                                (approval :none) (restart nil)
                                (read-eval nil) (check nil)
-                               (profile :workspace))
+                               (profile :workspace)
+                               (replay-forms nil) (replay-stop-on-error t))
   "Read one form from STRING and evaluate it.  Answers an EVAL-RESULT for read
 errors too, so callers never need to catch a reader condition separately."
   (let ((start (%eval-now-ms))
@@ -937,7 +947,9 @@ errors too, so callers never need to catch a reader condition separately."
                                  :source source :caller caller :package package
                                  :thread thread :policy policy :timeout timeout
                                  :approval approval :restart restart :check check
-                                 :profile profile))))
+                                 :profile profile
+                                 :replay-forms replay-forms
+                                 :replay-stop-on-error replay-stop-on-error))))
       (when *eval-log-hook*
         (funcall *eval-log-hook* result string))
       result)))
@@ -1032,7 +1044,8 @@ does that.  PACKAGE only seeds the first form."
         :form (and (eval-result-form result)
                    (platform-runtime-print (eval-result-form result) 500))
         :batch (and (eval-result-batch result)
-                    (mapcar #'eval-result-plist (eval-result-batch result)))))
+                    (mapcar #'eval-result-plist (eval-result-batch result)))
+        :replay (eval-result-replay result)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; SP1: explicit replay

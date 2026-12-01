@@ -459,9 +459,9 @@ harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标 
   时按档裁**运行时工具面**（代码里仍叫 platform 工具）（后端默认 `editor-act`；空/未设
   也是它；非法值报错。`run.sh` 自 2026-11-21 起默认传 `runtime-dev`）。
   - `editor-read` 11 个只读编辑器工具；`editor-act` 15 个（+ edit/call-command/undo/redo）；
-    `runtime-read` 36 个（11 + 25 个只读工具：22 个 `lisp-*` + `image-status` + `inspect` +
+    `runtime-read` 37 个（11 + 26 个只读工具：23 个 `lisp-*` + `image-status` + `inspect` +
     `eval-log`；**没有** `editor-edit` 与 `lisp-compile-file`）；
-    `runtime-dev` 53 个（显式开启；`lisp-eval` / `eval-batch` / `lisp-load-*` 免审批，
+    `runtime-dev` 54 个（显式开启；`lisp-eval` / `eval-batch` / `lisp-load-*` 免审批，
     `lisp-compile` 默认逐次审批，选中「本会话内允许」后本会话不再问；
     `lisp-compile-file` 不在会话级 grant 表里，仍逐次问；`run-audit` 在 child 里跑审计）。
   - **source index（SF1）**：`lisp-source-outline` 按 path/缓冲区列顶层 form 的
@@ -480,6 +480,10 @@ harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标 
     `.corrupt`。`lisp-session-replay` 显式重放本对话的成功条目（默认最近 20 条，
     可 `dry-run`），过运行时写闸与符号闸，每条新条目带 `:replay-of`；**不会**
     自动重放定义，重放失败默认停。
+  - **image 可复现（IM2）**：`lisp-checkpoint` 返回当前代数、最近 64 次装载和一份
+    从冷 image 重建的有序配方（`:truncated` 为真时配方不完整，要重启重建）。
+    `eval` 的 `:replay-session` 让 child 先重放本对话的成功条目（只支持 workspace，
+    默认最近 20 条），再求值目标；child 的定义/结果不会带回主 image。
   - **模式是部署级**：一个工作目录一棵树，改环境变量对已经装好的树不生效——要关掉 agent、
     等树回收或显式拆树之后重新装树。模式不是沙箱：harness 自带的 `bash` / `read` /
     `write` 仍在，写边界仍是沙箱与审批。

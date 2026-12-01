@@ -1,6 +1,6 @@
 # IM2 · image 的可复现实验：checkpoint 配方与 disposable child
 
-> 状态：**design**（2026-12-01；规划完成，未开工）。
+> 状态：**completed**（2026-12-01）。
 > 来源：AS1 之后讨论「Lisp 对 AI 还没吃到的红利」——image 快照/回滚还没用起来。
 > 结论：**不做活 GUI 的 save-and-die / in-image 回滚**；做“重启很便宜 + 重建很确定 +
 > 实验可丢弃”三件事：checkpoint 配方、child 会话重放、image 代际记账。
@@ -159,4 +159,54 @@ Lisp 的 image 红利不在“把活 image 存下来再恢复”，而在**源�
 
 ## 7. 结果
 
-（开工后填：改了哪些文件、跑过哪些命令、数字与遗留。）
+2026-12-01 完成。
+
+**改了哪些文件**
+
+- `code/gui/clim-esa/platform-self.lisp`：装载历史上限 64；`platform-image-generation`
+  增 `:truncated`；新增 `platform-image-checkpoint`（代数、历史、冷启动重建配方、
+  `:restart` 人类提示）。
+- `code/gui/clim-esa/platform-write.lisp`：`platform-eval-child` 增
+  `:replay-session` / `:replay-limit` / `:replay-stop-on-error` / `:session-id`；
+  父进程取成功 transcript form、过符号闸；`:core` + replay 拒绝。
+- `code/gui/clim-esa/eval.lisp`：`eval-result` 增 `replay` 槽；`eval-form` /
+  `eval-string` 透传 replay 参数；`eval-result-plist` 带 `:replay`。
+- `code/gui/clim-esa/eval-child.lisp`：请求/响应加 replay 字段；父进程预检 replay
+  form；child 结果带回 `:replay`。
+- `dev/eval-child.lisp`：child 侧先逐条重放（`*read-eval*` 关、包跟随上一条结果），
+  失败默认不跑目标 form，响应带 `:replay`。
+- `code/gui/clim-esa/platform-command.lisp`：`:lisp-checkpoint` 分派、
+  `:eval-child` 透传 replay/session 参数。
+- `code/chat/harness/*`：`lisp-checkpoint` 只读工具；`eval` 加 replay 参数；
+  动作空间 `runtime-read` 36→37、`runtime-dev` 53→54。
+- `dev/probes/check-image-repro.lisp`：主进程 + recipe 子进程的 15 项探针。
+- 文档：本文、`documentation/chat.md`、`documentation/status.md`、`AGENTS.md`、
+  `documentation/tasks/README.md`。
+
+**跑过哪些命令 / 数字**
+
+- `make test`：核心检查 380，失败 0；`@@@ 加载 + 运行 6065 ms`。
+- `make smoke`：5/5。
+- `sbcl --non-interactive --load dev/probes/check-image-repro.lisp`：15/15，
+  `@@@ IMAGE-REPRO-OK`。
+- `asdf:load-system "eikonal.chat.harness"`：编译通过（无新增 warning）。
+- 动作空间实测：`editor-read 11 / editor-act 15 / runtime-read 37 / runtime-dev 54`。
+
+**实现口径**
+
+- 配方是**加载顺序**：`loads` 最新在前、上限 64，`:recipe` 反转为从冷到当前；
+  不恢复全局变量、缓冲区、求值结果。`:truncated t` 表示早期装载已丢，配方不可信。
+- 失败的装载也占一代（name 带「失败」），会留在历史与配方里；重放它仍会失败。
+- child replay 只在 `:workspace`；`:core` + replay 在父进程直接报
+  `REPLAY_NEEDS_WORKSPACE`。父进程和 child 都过符号闸。
+- replay 失败且 `:replay-stop-on-error t` 时目标 form 不执行，child 返回
+  `REPLAY_FAILED` 但保留 `:replay` 摘要。
+- 子进程定义/类只活在 child；探针验证 `im2-child-only` 没有进入主 image。
+
+**遗留 / 边界**
+
+- 配方不含「当时是否失败」的结构化标记；按 name 的「（失败）」判断不可靠。
+- child replay 每条最多 90s 预算内的 20 条；没有按秒数单独限流。
+- 不做活 GUI 的 save-and-die / in-image 回滚；坏 image 仍然只能重启。
+- core 与源码不一致时仍走 `run.sh` 的 mtime/预检回退；探针强制
+  `EIKONAL_CORE=0` 以固定源码路径。

@@ -140,11 +140,81 @@
                                          internal-time-units-per-second)))
           :source :child)))
 
+(defun replay-child-forms (forms package stop-on-error eval-form result-plist)
+  "Evaluate replay FORMS oldest first; answer the child's :REPLAY plist.
+
+Reading is *READ-EVAL* NIL, as for every child form.  The package follows each
+result so an `(in-package ...)` replay affects the next form.  A read failure is
+a replay failure, not an image crash."
+  (let ((results '())
+        (failed 0)
+        (current package))
+    (dolist (text forms)
+      (let ((form nil)
+            (read-error nil))
+        (handler-case
+            (let ((*package* current)
+                  (*read-eval* nil))
+              (setf form (read-from-string text)))
+          (error (condition)
+            (setf read-error (princ-to-string condition))))
+        (if read-error
+            (progn
+              (push (list :form text :status :failed
+                          :condition (list :message read-error))
+                    results)
+              (incf failed)
+              (when stop-on-error
+                (return)))
+            (let* ((result (funcall eval-form form
+                                    :source :child
+                                    :caller :agent
+                                    :package current
+                                    :thread :worker))
+                   (plist (funcall result-plist result))
+                   (status (getf plist :status)))
+              (push (list :form text
+                          :status status
+                          :printed (getf plist :printed)
+                          :condition (getf plist :condition))
+                    results)
+              (let ((next (getf plist :package)))
+                (when next
+                  (setf current (or (find-package next) current))))
+              (unless (eq status :ok)
+                (incf failed)
+                (when stop-on-error
+                  (return)))))))
+    (list :count (length results)
+          :failed failed
+          :stop-on-error (and stop-on-error t)
+          :results (nreverse results))))
+
+(defun replay-failure-response (replay)
+  "A failed child answer that still carries the replay summary."
+  (list :status :failed
+        :values nil
+        :printed ""
+        :output ""
+        :condition (list :class "replay-failed"
+                         :message "child replay failed; target form not evaluated"
+                         :code "REPLAY_FAILED")
+        :restarts nil
+        :backtrace nil
+        :warnings nil
+        :image (list :generation 0 :core-id nil :source-hash nil
+                     :stale nil :profile :workspace :loaded-systems nil)
+        :duration-ms 0
+        :source :child
+        :replay replay))
+
 (defun run (request-path response-path)
   (let* ((request (and request-path (read-request request-path)))
          (form-text (getf request :form-text))
          (package-name (getf request :package))
          (restart (getf request :restart))
+         (replay-forms (getf request :replay-forms))
+         (replay-stop-on-error (getf request :replay-stop-on-error))
          (profile (or (getf request :profile) :workspace)))
     (when (eq profile :workspace)
       (load (merge-pathnames "child-bootstrap.lisp" *load-truename*))
@@ -161,13 +231,26 @@
           (let* ((eval-form (symbol-function (find-symbol "EVAL-FORM" editor)))
                  (result-plist (symbol-function
                                 (find-symbol "EVAL-RESULT-PLIST" editor)))
-                 (result (funcall eval-form form
-                                  :source :child
-                                  :caller :agent
-                                  :package target-package
-                                  :thread :worker
-                                  :restart restart)))
-            (write-response response-path (funcall result-plist result)))
+                 (replay (when (and replay-forms (plusp (length replay-forms)))
+                           (replay-child-forms replay-forms target-package
+                                               replay-stop-on-error
+                                               eval-form result-plist))))
+            (if (and replay
+                     (plusp (getf replay :failed))
+                     replay-stop-on-error)
+                (write-response response-path (replay-failure-response replay))
+                (let* ((result (funcall eval-form form
+                                        :source :child
+                                        :caller :agent
+                                        :package target-package
+                                        :thread :worker
+                                        :restart restart))
+                       (plist (funcall result-plist result)))
+                  ;; The plist already has :REPLAY (NIL); replace the value
+                  ;; instead of appending a second key.
+                  (when replay
+                    (setf (getf plist :replay) replay))
+                  (write-response response-path plist))))
           (write-response response-path (basic-eval form target-package restart))))))
 
 (let* ((request-path (env "EIKONAL_EVAL_REQUEST"))

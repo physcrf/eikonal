@@ -71,6 +71,9 @@
 - session 的 package/transcript 会按会话快照到状态目录（0600），重启后**懒读回**；
   要把旧定义带回新 image 用 `lisp-session-replay`（显式、过写闸，先 `dry-run` 看一眼）。
   重放不恢复 history，也不自动执行。
+- image 被改坏/类重定义：**重启**（`./run.sh` 或 `--core`），再用 `lisp-checkpoint`
+  的配方逐条 `lisp-load-system` / `lisp-load-file`；不要在坏 image 里继续，也没有
+  in-image 回滚。配方只恢复加载顺序，不恢复全局变量/缓冲区。
 - 2026-11-21 起 `run.sh` **默认开自开发回路**（`--dev` + `runtime-dev` 档，用户要求）；
   关掉用 `--no-dev` / `EIKONAL_DEV=0`。**代码里的** `eval-socket-enabled-p` 与运行时写闸
   仍然默认关：开关只属于 `run.sh`，别把默认值改到代码里。

@@ -22,17 +22,24 @@
 (defvar *platform-image-generation* 0
   "冷启动后装进这个 image 的次数。")
 
+(defparameter *platform-image-loads-limit* 64
+  "Keep this many load records; generation can exceed it (then the recipe is
+truncated and must not be presented as complete).")
+
 (defvar *platform-image-loads* '()
   "装过什么，最新的在前：(:generation N :kind :system/:file :name \"...\")。")
 
 (defun platform-image-generation ()
-  "这个 image 走到第几代：(:generation N :cold-p 布尔 :loads 最近十次)。
+  "这个 image 走到第几代：(:generation N :cold-p 布尔 :truncated 布尔 :loads ...)。
 
-COLD-P 为真表示还没装过任何东西——这个 image 就是源码那一代。"
+COLD-P 为真表示还没装过任何东西——这个 image 就是源码那一代。  LOADS is
+newest-first and bounded by *PLATFORM-IMAGE-LOADS-LIMIT*; TRUNCATED says older
+entries were dropped, so the recipe cannot be trusted to reach generation 0."
   (list :generation *platform-image-generation*
         :cold-p (zerop *platform-image-generation*)
-        :loads (subseq *platform-image-loads*
-                       0 (min 10 (length *platform-image-loads*)))))
+        :truncated (> *platform-image-generation*
+                       (length *platform-image-loads*))
+        :loads *platform-image-loads*))
 
 (defun platform-note-image-load (kind name)
   "记一次装载，返回新的代数。KIND 是 :system 或 :file，NAME 是系统名/文件路径。"
@@ -41,7 +48,26 @@ COLD-P 为真表示还没装过任何东西——这个 image 就是源码那一
               :kind kind
               :name name)
         *platform-image-loads*)
+  (when (> (length *platform-image-loads*) *platform-image-loads-limit*)
+    (setf *platform-image-loads*
+          (subseq *platform-image-loads* 0 *platform-image-loads-limit*)))
   *platform-image-generation*)
+
+(defun platform-image-checkpoint ()
+  "Current generation plus an ordered recipe from cold to it.
+
+The recipe is load order only: it does not restore global variables, open
+buffers or evaluation results.  A truncated recipe (:TRUNCATED T) starts too
+late; the answer says to rebuild from a restart instead.  RESTART is a human
+hint, never an executed command."
+  (let* ((generation (platform-image-generation))
+         (loads (getf generation :loads))
+         (recipe (loop for load in (reverse loads)
+                       collect (list :kind (getf load :kind)
+                                     :name (getf load :name)))))
+    (append generation
+            (list :recipe recipe
+                  :restart "EIKONAL_RUN=0 ./run.sh"))))
 
 (defun platform-eikonal-root ()
   "eikonal 仓库根：从 ASDF 的系统源目录往上三级（clim-esa → gui → code → 根）。"
@@ -87,4 +113,5 @@ COLD-P 为真表示还没装过任何东西——这个 image 就是源码那一
     (:lisp-build (platform-lisp-build-system (getf args :system)
                                              :force (getf args :force)))
     (:lisp-generation (platform-image-generation))
+    (:lisp-checkpoint (platform-image-checkpoint))
     (otherwise (error "未知的自举查询：~s" op))))

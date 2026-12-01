@@ -271,6 +271,29 @@ into this image never survives a restart."
                             (getf row :cold-p)
                             (loop for load in (getf row :loads)
                                   append (list (getf load :kind) (getf load :name))))))))
+(defun %lisp-checkpoint-text (row)
+  (with-output-to-string (out)
+    (format out "第 ~a 代~:[（装过东西）~;（冷启动）~]~@[，配方不完整（早期装载已丢）~]~%"
+            (getf row :generation) (getf row :cold-p) (getf row :truncated))
+    (format out "重建配方（从冷 image 按序 load）：~%")
+    (dolist (step (getf row :recipe))
+      (format out "  ~a ~a~%" (getf step :kind) (getf step :name)))
+    (unless (getf row :recipe)
+      (format out "  （空：当前就是冷 image）~%"))
+    (format out "重启：~a~%（配方只恢复加载顺序，不恢复全局变量/缓冲区/结果）~%"
+            (or (getf row :restart) "EIKONAL_RUN=0 ./run.sh"))))
+
+(%editor-tool
+          "lisp-checkpoint"
+          "Show the current image generation, the full (bounded) load history, ~
+and an ordered recipe that rebuilds this generation from a cold image.  A ~
+truncated recipe starts too late: restart and rebuild instead of trusting it.  ~
+The recipe restores load order only, not global state."
+          eikonal.harness.util.json:+empty-object+
+          (lambda (args exec)
+            (declare (ignore args))
+            (let ((row (%platform-query :lisp-checkpoint '() exec)))
+              (list "text" (%lisp-checkpoint-text row)))))
 (%editor-tool
           "editor-call-command"
           (format nil "Run one agent-callable editor command by name (same path as ~

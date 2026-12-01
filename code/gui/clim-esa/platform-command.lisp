@@ -240,7 +240,12 @@ FRAME 只给需要缓冲区/打开文件的 source 查询（SF1）；其余实�
                                       :profile (getf args :profile)
                                       :package (getf args :package)
                                       :timeout (or (getf args :timeout) 60)
-                                      :restart (getf args :restart)))
+                                      :restart (getf args :restart)
+                                      :replay-session (getf args :replay-session)
+                                      :replay-limit (getf args :replay-limit)
+                                      :replay-stop-on-error
+                                      (getf args :replay-stop-on-error)
+                                      :session-id (getf args :session-id)))
     (:image-status (image-status))
     (:call-command (platform-call-command (getf args :name)
                                           (getf args :args)
@@ -255,7 +260,8 @@ FRAME 只给需要缓冲区/打开文件的 source 查询（SF1）；其余实�
         (platform-runtime-query op args frame))
        ((:eval :eval-batch :lisp-compile :lisp-eval :lisp-load-system :lisp-load-file)
         (platform-write-query op args))
-       ((:lisp-build :lisp-generation) (platform-self-query op args))
+       ((:lisp-build :lisp-generation :lisp-checkpoint)
+        (platform-self-query op args))
        ((:lisp-compile-file :lisp-apropos :lisp-find-definition :lisp-disassemble
          :lisp-source-outline :lisp-source-form :lisp-source-replace-form)
         (platform-agent-query op args frame))

@@ -5,9 +5,9 @@
 ;;;
 ;;;   :editor-read   11 个只读编辑器工具
 ;;;   :editor-act    15 = 上面 11 + edit / call-command / undo / redo（默认）
-;;;   :runtime-read  36 = 上面 11 + 25 个只读工具（22 个 lisp-* + image-status
+;;;   :runtime-read  37 = 上面 11 + 26 个只读工具（23 个 lisp-* + image-status
 ;;;                  + inspect + eval-log；**不含** editor-edit 与 lisp-compile-file）
-;;;   :runtime-dev   53 = editor-act ∪ runtime-read ∪ 13 个写/审计工具（含 eval-batch
+;;;   :runtime-dev   54 = editor-act ∪ runtime-read ∪ 13 个写/审计工具（含 eval-batch
 ;;;                  与可能执行编译期 eval-when 的 lisp-compile-file）
 ;;;
 ;;; 裁剪用 `tool-runtime-restrict` 的 `:deny`，**不用 `:allow`**：allow 是白名单，
@@ -62,8 +62,10 @@ run.sh 自 2026-11-21 起默认传 runtime-dev（自开发回路，--no-dev 回 
     "lisp-apropos" "lisp-find-definition" "lisp-disassemble" "lisp-project"
     "lisp-session" "lisp-transcript"
     ;; SF1: the source outline and one-form lookup are read-only.
-    "lisp-source-outline" "lisp-source-form")
-  "`:runtime-read` 在只读集之外多出来的 25 个只读工具（22 个 lisp-* +
+    "lisp-source-outline" "lisp-source-form"
+    ;; IM2: generation + rebuild recipe.
+    "lisp-checkpoint")
+  "`:runtime-read` 在只读集之外多出来的 26 个只读工具（23 个 lisp-* +
 image-status + inspect + eval-log）。`lisp-compile-file` 可能执行编译期
 `eval-when`，按写工具放在 `:runtime-dev`。")
 

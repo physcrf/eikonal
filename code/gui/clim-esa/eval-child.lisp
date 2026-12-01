@@ -97,7 +97,8 @@ is the truth, the core is a cache."
                 do (write-char character out))))
       ""))
 
-(defun %write-eval-child-request (path form package profile restart)
+(defun %write-eval-child-request (path form package profile restart
+                                  replay-forms replay-stop-on-error)
   (with-open-file (out path :direction :output :if-exists :supersede
                             :external-format :utf-8)
     (let ((*print-circle* t)
@@ -105,12 +106,15 @@ is the truth, the core is a cache."
           (*print-pretty* nil))
       ;; The form travels as text: the child reads it only after the workspace
       ;; packages exist.  Reading a package-qualified form in a bare CL-USER
-      ;; image would fail before QUICKLOAD even starts.
+      ;; image would fail before QUICKLOAD even starts.  Replay forms travel the
+      ;; same way, in transcript order.
       (write (list :form-text (with-output-to-string (form-out)
                                 (write form :stream form-out))
                    :package (package-name (or (find-package package) *package*))
                    :profile profile
-                   :restart restart)
+                   :restart restart
+                   :replay-forms replay-forms
+                   :replay-stop-on-error (and replay-stop-on-error t))
              :stream out)
       (terpri out))
     path))
@@ -148,11 +152,13 @@ is the truth, the core is a cache."
    :duration (or (getf plist :duration-ms) (- (%eval-now-ms) start))
    :source source
    :form form
-   :package (getf plist :package))))
+   :package (getf plist :package)
+   :replay (getf plist :replay))))
 
 (defun %eval-in-child (form &key (source :child) (package *package*)
                             (profile :workspace) (timeout 15) (check nil)
-                            (restart nil))
+                            (restart nil) (replay-forms nil)
+                            (replay-stop-on-error t))
   "Internal EVAL-IN-CHILD with the :RESTART keyword.
 
 EVAL-IN-CHILD is exported in the API surface; keeping this plumbing here leaves
@@ -169,8 +175,15 @@ its signature alone.  EVAL-FORM uses this one so :RESTART reaches the child."
            (progn
              (handler-case
                  (progn
-                   (when check (funcall check form))
-                 (%write-eval-child-request request form package profile restart))
+                   (when check
+                     (funcall check form)
+                     ;; Replay forms are read and gated here too: the child must
+                     ;; not become a side door around the symbol check.
+                     (dolist (text replay-forms)
+                       (let ((*read-eval* nil))
+                         (funcall check (read-from-string text)))))
+                   (%write-eval-child-request request form package profile restart
+                                              replay-forms replay-stop-on-error))
              (error (condition)
                (return-from %eval-in-child
                  (%eval-failure condition :form form :source source :start start))))

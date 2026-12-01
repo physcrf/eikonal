@@ -206,8 +206,10 @@ Returns tests, failures, failed names, duration and log path."
                           (prin1 row out))))))))
 (%editor-tool
           "eval"
-          "Evaluate one form in a fresh child SBCL image (no approval; not the ~
-live image). PROFILE core = bare CL, workspace = eikonal.editor loaded."
+          (format nil "Evaluate one form in a fresh child SBCL image (no approval; ~
+not the live image). PROFILE core = bare CL, workspace = eikonal.editor loaded. ~
+REPLAY-SESSION first re-evaluates this conversation's successful forms (workspace ~
+only); the answer then carries :REPLAY.")
           (list "form"
                 (list "type" "string" "required" t
                       "description" "Form to evaluate.")
@@ -222,26 +224,46 @@ live image). PROFILE core = bare CL, workspace = eikonal.editor loaded."
                       "description" "Seconds before the child is killed (default 60).")
                 "restart"
                 (list "type" "string"
-                      "description" "Restart name to invoke on the first error (e.g. retry)."))
+                      "description" "Restart name to invoke on the first error (e.g. retry).")
+                "replay-session"
+                (list "type" "boolean"
+                      "description" "Replay this conversation's successful forms first (default false).")
+                "replay-limit"
+                (list "type" "integer"
+                      "description" "Replay forms to take from the transcript (default 20, max 20).")
+                "replay-stop-on-error"
+                (list "type" "boolean"
+                      "description" "Stop at the first replay failure (default true)."))
           (lambda (args exec)
             (multiple-value-bind (timeout present)
                 (%platform-arg-value args "timeout")
-              (let ((restart (%editor-arg args "restart")))
-                (let ((row (%platform-query
-                            :eval-child
-                            (list :form (%editor-arg args "form")
-                                  :profile (%editor-arg args "profile")
-                                  :package (%editor-arg args "package")
-                                  :timeout (and present timeout)
-                                  :restart (and (plusp (length restart)) restart))
-                            exec)))
-                (list "text"
-                      (with-output-to-string (out)
-                        (let ((*print-circle* t)
-                              (*print-length* 50)
-                              (*print-level* 10))
-                          (format out "~a~%" (getf row :status))
-                          (prin1 row out)))))))))
+              (multiple-value-bind (replay present-replay)
+                  (%platform-arg-value args "replay-session")
+                (multiple-value-bind (limit limit-p)
+                    (%platform-arg-value args "replay-limit")
+                  (multiple-value-bind (stop stop-p)
+                      (%platform-arg-value args "replay-stop-on-error")
+                    (let ((restart (%editor-arg args "restart")))
+                      (let ((row (%platform-query
+                                  :eval-child
+                                  (list :form (%editor-arg args "form")
+                                        :profile (%editor-arg args "profile")
+                                        :package (%editor-arg args "package")
+                                        :timeout (and present timeout)
+                                        :restart (and (plusp (length restart)) restart)
+                                        :replay-session (and present-replay (not (null replay)))
+                                        :replay-limit (and limit-p limit)
+                                        :replay-stop-on-error (if stop-p
+                                                                  (not (null stop))
+                                                                  t))
+                                  exec)))
+                        (list "text"
+                              (with-output-to-string (out)
+                                (let ((*print-circle* t)
+                                      (*print-length* 50)
+                                      (*print-level* 10))
+                                  (format out "~a~%" (getf row :status))
+                                  (prin1 row out))))))))))))
 (%editor-tool
           "lisp-compile"
           "Compile one definition (DEFUN/DEFMETHOD/DEFMACRO/DEFGENERIC) in this image. ~

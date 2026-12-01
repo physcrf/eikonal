@@ -162,12 +162,42 @@ Each later form is evaluated in the package the previous result left behind."
       :approval approval
       :check #'platform-write-check-form))))
 
-(defun platform-eval-child (form-string &key profile (timeout 60) package restart)
+(defparameter *child-replay-limit* 20
+  "How many successful transcript forms a child replays by default.")
+
+(defun %child-replay-forms (session-id limit)
+  "Successful, non-replay transcript forms of SESSION-ID, oldest first.
+
+The parent extracts the text; the child re-reads and gates it.  Replay entries
+are skipped so replaying a replayed session does not duplicate itself."
+  (let* ((limit (max 1 (min (or limit *child-replay-limit*) 20)))
+         (row (and session-id
+                   (eval-session-transcript-summary session-id :limit 200)))
+         (entries (reverse (getf row :entries)))
+         (candidates
+           (remove-if-not
+            (lambda (entry)
+              (and (eq (getf entry :status) :ok)
+                   (not (eq (getf entry :source) :replay))
+                   (let ((form (getf entry :form)))
+                     (and (stringp form) (plusp (length form))))))
+            entries)))
+    (loop for entry in (last candidates limit)
+          collect (getf entry :form))))
+
+(defun platform-eval-child (form-string &key profile (timeout 60) package restart
+                                        replay-session replay-limit
+                                        (replay-stop-on-error t) session-id)
   "Evaluate one form in a fresh child image; no live-image gate or approval.
 
 PROFILE is a keyword or string: :CORE (bare CL) or :WORKSPACE (eikonal.editor).
 The child is an image boundary, not an OS sandbox; the symbol gate still runs
-in this image before the process is spawned."
+in this image before the process is spawned.
+
+REPLAY-SESSION asks the child to first re-evaluate this conversation's successful
+forms (newest REPLAY-LIMIT, default 20, oldest first).  That needs :WORKSPACE (a
+:CORE image has no eikonal packages) and a session id; the answer carries
+:REPLAY (:COUNT :FAILED :RESULTS).  Replay never writes the parent image."
   (let* ((package (if (and package
                            (or (not (stringp package))
                                (plusp (length package))))
@@ -178,7 +208,14 @@ in this image before the process is spawned."
                            "workspace"))
          (profile (if (keywordp profile)
                       profile
-                      (intern (string-upcase profile-name) :keyword))))
+                      (intern (string-upcase profile-name) :keyword)))
+         (replay-forms nil))
+    (when replay-session
+      (when (eq profile :core)
+        (error "REPLAY_NEEDS_WORKSPACE: :replay-session 不能和 :core 一起用"))
+      (unless session-id
+        (error "REPLAY_SESSION_NEEDS_SESSION: :replay-session 需要对话的 session"))
+      (setf replay-forms (%child-replay-forms session-id replay-limit)))
     (eval-result-plist
      (eval-string form-string
                   :source :tool
@@ -190,7 +227,9 @@ in this image before the process is spawned."
                   :approval :none
                   :read-eval nil
                   :restart restart
-                  :check #'platform-write-check-form))))
+                  :check #'platform-write-check-form
+                  :replay-forms replay-forms
+                  :replay-stop-on-error replay-stop-on-error))))
 
 (defun platform-lisp-load-system (system)
   "ASDF 加载一个系统；调用方必须先过部署闸与审批。"
