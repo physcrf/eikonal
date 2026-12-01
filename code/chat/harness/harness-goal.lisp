@@ -154,10 +154,10 @@ realm 里，服务标签属于那个 realm 的上下文；agent 的 preset 树�
          (registry (and ctx
                         (cordis:context-get
                          ctx
-                         eikonal.harness.session.session-projection:+session-projections-service-name+))))
+                         eikonal.harness.native.session-projection:+session-projections-service-name+))))
     (when (and registry session)
       (multiple-value-bind (state present)
-          (eikonal.harness.session.session-projection:session-projection-registry-state-of
+          (eikonal.harness.native.session-projection:session-projection-registry-state-of
            registry session "todos")
         (when (and present
                    (not (eikonal.harness.util.json:json-null-p state)))

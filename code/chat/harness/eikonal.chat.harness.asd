@@ -42,7 +42,7 @@
                ;; agent 绑定的 revision 找它的树上下文要这两个系统。
                "eikonal.harness.preset.agent-preset-registry"
                "cordis-loader"
-               "eikonal.harness.session.session-projection"
+               "eikonal.harness.native.session-projection"
                "eikonal.harness.core.agent"
                "eikonal.harness.core.session"
                "eikonal.harness.core.tools"
