@@ -14,6 +14,32 @@
 ;;; 命令
 ;;; ---------------------------------------------------------------------------
 
+(defun cycle-chat-session (direction)
+  "DIRECTION 为 +1/-1 时切到本工作区下一条/上一条对话。
+
+只换当前会话（`SWITCH-CHAT-SESSION` + `SHOW-CHAT-SESSION`），消息一条不动；当前那条
+还在跑回合时 `SWITCH-CHAT-SESSION` 会拒绝，这里把理由报在迷你缓冲里。"
+  (let* ((frame eikonal.clim:*application-frame*)
+         (current (and (typep frame 'eikonal) (frame-chat-session frame)))
+         (anchor (and current (eikonal.chat:chat-session-anchor current)))
+         (sessions (and anchor (eikonal.chat:chat-workspace-sessions anchor))))
+    (cond
+      ((or (null current) (null sessions))
+       (display-message "当前没有可切换的对话。"))
+      ((null (rest sessions))
+       (display-message "这个工作区只有这一条对话。"))
+      (t
+       (let* ((at (or (position current sessions) 0))
+              (next (nth (mod (+ at direction) (length sessions)) sessions)))
+         (if (eq next current)
+             (display-message "这个工作区只有这一条对话。")
+             (if (eikonal.chat:switch-chat-session next)
+                 (progn
+                   (show-chat-session frame next)
+                   (display-message "对话：~a"
+                                    (eikonal.chat:chat-session-display-title next)))
+                 (display-message "这一回合还在跑，等它答完再切。"))))))))
+
 (defun show-chat-session (frame session)
   "让面板显示 SESSION，并重画一遍（对话、底下那行状态、输入行）。"
   ;; 换了会话：输入框的翻历史状态要复位，否则会把上一条会话的历史串过来（游标按输入框

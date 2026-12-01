@@ -18,7 +18,12 @@
      (chat-input-after-edit frame))
     (:text
      (let ((pane (frame-chat-input frame)))
-       (when (and pane (document-surface-session pane))
+       (when (and pane
+                  (document-surface-session pane)
+                  ;; 聊天列收着/还没 graft 时不要重画：MEDIUM-TEXT-STYLE 会报
+                  ;; “Sheet ... is not grafted”，而这条路径（SHOW-BUFFER →
+                  ;; REFRESH-CHAT-PANEL）在 `eikonal FILE` 的纯编辑窗口里天天走。
+                  (eikonal.clim:sheet-grafted-p pane))
          ;; 清空后整块重画：增量重画只认变短的行，旧行尾的光标方块可能留在原处。
          ;; 必须走 DOCUMENT-SURFACE-REFRESH（REDISPLAY-FRAME-PANE），不能用
          ;; DISPATCH-REPAINT —— 后者在这棵树上只对镜像 sheet 生效。

@@ -359,17 +359,41 @@ UNIQUE-BUFFER-NAME）。"
               (close-buffer buffer eikonal.clim:*application-frame* t nil t)
               (display-message "没有可关闭的缓冲区"))))))
 
-(eikonal.editor.base:define-command (com-next-buffer :name "Next buffer" :command-table eikonal)
-    ((count 'integer :default 1 :prompt "count"))
+(defun cycle-buffer (count)
   "往后（COUNT 个）切缓冲区，绕回开头；COUNT 为负就往前。"
   (let* ((frame eikonal.clim:*application-frame*)
          (buffers (eikonal.esclados.frame:buffers frame))
-         (at (or (position (eikonal.esclados.frame:current-buffer) buffers) 0)))
+         (current (or (with-noted-errors ()
+                        (eikonal.esclados.frame:current-buffer))
+                      (editor-page-buffer frame)))
+         (at (or (position current buffers) 0)))
     (when buffers
       (show-buffer (nth (mod (+ at count) (length buffers)) buffers)))))
+
+(eikonal.editor.base:define-command (com-next-buffer :name "Next buffer" :command-table eikonal)
+    ((count 'integer :default 1 :prompt "count"))
+  "往后（COUNT 个）切缓冲区，绕回开头；COUNT 为负就往前。"
+  (cycle-buffer count))
 
 ;;; C-TAB / C-S-TAB 换个缓冲区；C-M-N / C-M-W 开/关（C-T/C-W 已经是转置和 kill-region）
 (bind-key 'global-table '(:tab :control) 'com-next-buffer 1)
 (bind-key 'global-table '(:tab :control :shift) 'com-next-buffer -1)
+
+;;; C-x ←/→：焦点在聊天（输入框/对话区）时切对话，在编辑区时切缓冲区。
+;;; Emacs 的 C-x <left>/<right> 是 previous/next-buffer；这里把它扩成「切当前这一侧
+;;; 的标签」——聊天侧切会话，编辑侧切缓冲区，不用记两套键。
+(eikonal.editor.base:define-internal-command (com-cycle-tab
+                                              :name "Cycle buffer or conversation"
+                                              :command-table global-table)
+    ((direction 'integer :default 1))
+  "C-x ←/→：按当前焦点切对话或缓冲区。"
+  (let ((frame eikonal.clim:*application-frame*))
+    (when (typep frame 'eikonal)
+      (if (eq (focus-target-kind (focus-target frame)) :editor)
+          (cycle-buffer direction)
+          (cycle-chat-session direction)))))
+
+(bind-key 'global-table '((#\x :control) (:left)) 'com-cycle-tab -1)
+(bind-key 'global-table '((#\x :control) (:right)) 'com-cycle-tab 1)
 (bind-key 'global-table '(#\n :control :meta) 'com-new-buffer)
 (bind-key 'global-table '(#\w :control :meta) 'com-close-buffer)

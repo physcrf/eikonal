@@ -5,6 +5,12 @@
 
 ## 未发布
 
+- **C-x ←/→ 与缓冲区清单（2026-12-01）**：`C-x ←` / `C-x →` 按焦点切——聊天侧切
+  上一条/下一条对话（`SWITCH-CHAT-SESSION` + `SHOW-CHAT-SESSION`），编辑侧切上一个/
+  下一个缓冲区（Emacs 的 previous/next-buffer）。新增 `M-x list-buffers` / `C-x C-b`：
+  `*Buffers*` 一次性整页窗口，一行一个缓冲区（当前那块标 `*`），RET 切换、`g` 刷新、
+  `q` 关闭。顺带修 `SHOW-BUFFER` 时未 graft 的聊天输入框被重画而报
+  “Sheet ... is not grafted”（`eikonal FILE` 的纯编辑窗口会撞到）。
 - **编辑面不显示行号（2026-12-01，用户要求）**：主 surface 与
   `install-main-document-surface` 不再置 `document-surface-line-numbers`；
   gutter 宽度随之为 0，正文从页边距开始。行号绘制/宽度代码保留，显式置 T 可恢复。
