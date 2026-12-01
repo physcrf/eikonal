@@ -1381,6 +1381,28 @@
        (fboundp (find-symbol "DOCUMENT-PATHNAME" :eikonal.base)))
 
 ;;; ---------------------------------------------------------------------------
+;;; AT1.5：文档表格的格式属性都是普通 block attributes
+;;; ---------------------------------------------------------------------------
+
+(let* ((cell (eikonal.document:make-block
+              :table-cell
+              (list (eikonal.document:make-text-run "A"))))
+       (row (eikonal.document:make-block :table-row (list cell)))
+       (table (eikonal.document:make-block
+               :table (list row)
+               :attributes (list :aligns '(:right)
+                                 :rules :all
+                                 :header t))))
+  (check "表格 :aligns / :rules / :header 存在 block attributes 里"
+         (equal (eikonal.document:node-attributes table)
+                '(:aligns (:right) :rules :all :header t)))
+  (check "表格行/单元格仍是 :table-row / :table-cell 块"
+         (and (eq (eikonal.document:node-block-kind row) :table-row)
+              (eq (eikonal.document:node-block-kind cell) :table-cell)))
+  (check "单元格不再强加 :align（表级 :aligns 是唯一真源）"
+         (null (getf (eikonal.document:node-attributes cell) :align))))
+
+;;; ---------------------------------------------------------------------------
 ;;; 汇总
 ;;; ---------------------------------------------------------------------------
 

@@ -189,9 +189,14 @@ automatically.")
 (defvar *table-column-index* 0
   "排版表格单元格时的列下标（动态绑定，只给路径用）。")
 
-(defun %cell-line-boxes (cell context width)
-  "单元格里的一行一盒；按 :ALIGN 在 WIDTH 内对齐。"
-  (let* ((align (getf (doc:node-attributes cell) :align :left))
+(defun %cell-line-boxes (cell context width &optional table-align)
+  "单元格里的一行一盒；在 WIDTH 内按对齐方式摆放。
+
+对齐的**表级真源**是表格块的 `:aligns`（TABLE-ALIGN 是当前列的值）；单元格
+自己的 `:align` 仍是显式覆盖（旧文档/手工构造的块可能只有它）。"
+  (let* ((align (or (getf (doc:node-attributes cell) :align)
+                    table-align
+                    :left))
          (inner (max 1.0 (- width (* 2 +table-cell-padding+))))
          (lines (typeset-paragraph
                  (doc:node-children cell)
@@ -273,6 +278,7 @@ automatically.")
 
 每个盒带 `PATH`（`#(表 行 单元格 …)`），命中/光标可以按路径回到 document。"
   (let* ((rows (%table-rows node))
+         (table-aligns (getf (doc:node-attributes node) :aligns))
          (columns (%table-columns rows context))
          (column-count (length columns))
          ;; 列**盒**宽 = 内容宽 + 两侧内边距；`COLUMNS` 仍报内容宽（调用方按内容量）。
@@ -319,7 +325,10 @@ automatically.")
                                      0.0)
                      for lines = (let ((*table-row-index* row-index)
                                        (*table-column-index* column))
-                                   (%cell-line-boxes cell context width))
+                                   (%cell-line-boxes
+                                    cell context width
+                                    (and table-aligns
+                                         (nth column table-aligns))))
                      for height = (if lines
                                       ;; 上内边距 + 各行（行间 2px）+ 下内边距：**末尾
                                       ;; 没有那一份行间**，所以减回 2。以前直接
