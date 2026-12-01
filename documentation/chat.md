@@ -432,17 +432,21 @@ harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标 
   `research` / `general`；显式选择落盘，优先于
   `auto`。`auto` 按发送那一刻的编辑页推：`*.lisp` / `.asd` → `lisp-master`；
   `*.md` / `.eikon` / `documentation/` → `writing`；`*.tex` / `.pdf` /
-  `eikonal.latex|pdf|math` → `math`；推不出用部署默认（当前 `Lisp master`）。
+  `eikonal.latex|pdf|math` → `math`；推不出用部署默认（与 `lisp-master` 同一份文本）。
   身份是**闭集**，只换 `deployment:persona-prefix` 一段的文本（agent 作用域遮蔽，
-  不改工具面/动作空间）；用户输入不会直接改写 persona（防提示注入）。数学/物理身份
-  不是一句标签：七个身份都是「第一行身份 + 空行 + 3~4 条动词开头的短规则 + 一行
-  `Output shape:` + 统一尾句」。规则做成可核对的动作，而不是形容词堆叠——lisp-master
-  先给改法再给 2–3 条取舍、指出会坏的用例并点名回归检查；writing 只改被要求的部分、
-  保留作者术语与语气、给全文或前后对照；math 每个操纵步骤都写出、LaTeX 写死为行内
-  `$...$`、行间 `$$...$$`（禁 `\(...\)` 与 Unicode 上下标）、挑一个退化值检查；
-  mathematician 每个「therefore」前给理由、明确在证必要还是充分条件；theoretical-
-  physicist 每步一句理由、只做**一次**一致性检查（极限/量纲/已知情形）并解释最终结果的
-  物理含义；research 给每一点贴「已确立/假设/开放问题」标签、只在确定来源存在时引用，
+  不改工具面/动作空间）；用户输入不会直接改写 persona（防提示注入）。`.eikon` 的
+  auto 仍映射到 `writing`；要改当前 `.eikon` 里的数学/物理，手动选 `mathematician` /
+  `theoretical-physicist`。数学/物理身份不是一句标签：七个身份都是「第一行身份 +
+  空行 + 3~4 条动词开头的短规则 + 一行 `Output shape:` + 统一尾句」。规则做成可核对
+  的动作，而不是形容词堆叠——lisp-master 明确是 **Eikonal 开发**（先读 AGENTS /
+  architecture / STYLE，守 document 事务与包边界），先给改法再给 2–3 条取舍、指出会坏
+  的用例并点名 `make test` / `make smoke`；writing 只改被要求的部分、保留作者术语与
+  语气、给全文或前后对照；math 每个操纵步骤都写出、LaTeX 写死为行内 `$...$`、行间
+  `$$...$$`（禁 `\(...\)` 与 Unicode 上下标）、挑一个退化值检查；mathematician 与
+  theoretical-physicist 都以**当前 `.eikon` 文档**为修改对象：mathematician 每个
+  「therefore」前给理由、明确在证必要还是充分条件；theoretical-physicist 每步一句理由、
+  只做**一次**一致性检查（极限/量纲/已知情形）并解释最终结果的物理含义；两者都给可粘贴
+  的 Eikon math / LaTeX 形式；research 给每一点贴「已确立/假设/开放问题」标签、只在确定来源存在时引用，
   不确定就写 `unverified` 而不是编 URL；general 最多问一个澄清问题、结尾给具体下一步。
   统一要求完整结果写进 final answer、不只放在 hidden reasoning、按用户语言回答
   （2026-11-30；11-30 二次改版按 DeepSeek-V41-Flash 收成短行分条，审计锁形状与条款）。

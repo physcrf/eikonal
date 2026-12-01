@@ -56,11 +56,13 @@
 (defparameter +backend-name+ "harness"
   "这个后端在聊天登记表里的名字（两档共用同一个名字，登记表因此只有一个 harness 后端）。")
 
-(defparameter +eikonal-persona-prefix+ "You are a Lisp master."
+(defparameter +eikonal-persona-prefix+ (chat:chat-persona-prefix :lisp-master)
   "eikonal 给每条会话的默认人设（system prompt 的 persona 前缀）。
 
-标准档走 `:PERSONA-PREFIX'，极简档走 `:SYSTEM-PROMPT'，两档因此显示同一身份。
-调用方在 CONFIG-OVERRIDES 里显式给了人设就听调用方的；这里的值只是缺省。")
+和 `:LISP-MASTER` 用同一份文本（第一行说明是 Eikonal 开发），避免「默认一句、选中
+另一套」的漂移。标准档走 `:PERSONA-PREFIX'，极简档走 `:SYSTEM-PROMPT'，两档因此
+显示同一身份。调用方在 CONFIG-OVERRIDES 里显式给了人设就听调用方的；这里的值只是
+缺省。")
 
 (defparameter +chat-profiles+ '(:minimal :standard)
   "可选的 harness 档：:STANDARD（默认）与 :MINIMAL。")
