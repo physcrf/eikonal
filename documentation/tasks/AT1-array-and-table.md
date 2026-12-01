@@ -164,12 +164,55 @@
 2. `:rules` 与 `:header` 进 block attributes（页面格式本来就是 attributes，不需要新构造器）；
 3. `tabular` 导出的列规格按 `:aligns` + `:rules` 生成 `{r|cl}`，表头行加 `\toprule`/`\midrule`。
 
-### 3.7 显示级 `math-align`（AT1.6，可能拆成独立窗口）
+### 3.7 显示级 `math-align`（AT1.6：设计在此，施工拆到独立窗口）
 
-`array` 能对齐，但换不来行号。要"等号对齐 + 每行编号"，只能在**公式对象层**引入
+`array` 能对齐，但换不来行号。要“等号对齐 + 每行编号”，只能在**公式对象层**引入
 align 环境：`math-align`（仍是**一个** `inline-object`，不破原子性），行 = 独立公式 +
-对齐点 + 可选行号。代价：公式编号从对象级变"对象 + 行级"（`formula-numbering.lisp`）。
-这一项影响面最大，**先设计、后决定是否本窗口做**。
+对齐点 + 可选行号。
+
+**节点与页面格式**（拟）：
+
+```lisp
+(defclass math-align (math-node)        ; arguments = math-align-row …
+  ((%aligns :initarg :aligns)))         ; 列对齐（:right :left …）
+
+(defclass math-align-row (math-node)
+  ((%label :initarg :label)             ; 行级标签（"eq:first"），可空
+   (%number :initarg :number)           ; 行级编号；NIL = 不编号
+   (%align-offset :initarg :align-offset))) ; 对齐点在 content 里的字符/格偏移
+
+;; 页面：仍是普通构造器调用，不引入 LaTeX 环境层
+(align* ((row (list (seq … #\= …)) :label "eq:first" :number 1)
+         (row (list (seq … #\= …)) :label "eq:second" :number 2))
+        :aligns (:right :left))
+```
+
+**排版**：每行先按 `:align-offset`（或第一个关系符）切成左/右两段，左段右对齐到公共
+轴、右段左对齐，整行平移到同一 x；行间用 `rowsep` 的倍数，行号贴在公式对象右边缘
+（和今天的整块编号同一条右边界）。对齐轴由所有行左段的最大宽度决定，轴 x 落在公式
+盒内部。
+
+**编号与引用**：这是最大代价。今天 `formula-numbering.lisp` 把 `:label`/`:number`
+放在**整个 formula 对象**上，`number-document-formulas` 依次写回对象；行号要求
+`math-align` 持有 `:row-numbers` 列表，文档编号器按行递增、把 `(ref "eq:x")` 解析
+到行标签。影响面：
+
+- `number-formulas` / `number-document-formulas` 返回与写回的粒度；
+- LaTeX 导出：`\begin{align}` 的每行 `\label`/`\tag`（或 `align*` + 手工 `\tag`）；
+- LaTeX/MathML 导入：`align` 环境与 `<mtable>` 每行标签；
+- 页面格式：行级属性进 `align*` 的 row 参数（不新增顶层构造器）；
+- 公式编辑器：行 = 公式对象内的可停 cell；插/删行、Tab 跨行、行内对齐点编辑。
+
+**断页**：行是天然断点；要让分页器在行之间切，`math-align` 必须像 L5 的长公式一样
+暴露 piece（每行一个 piece），且行号随 piece 走。当前 `formula-break-pieces` 的
+piece 是“断点单元”，行级 piece 可以直接复用，但页面构建要接受“一个 inline-object
+跨页”——这会动 `document-position`/选区在公式对象内的坐标模型。
+
+**决定（2026-12-01）**：AT1.6 不在本窗口施工，按 §7.4 单独排期。理由是编号/引用/
+断页三项都要改公式对象之外的系统（document 编号、两种导出、分页），与本窗口
+“格式词汇 + 排版内核 + 表格收口”的范围不同；强行合并会让 AT1.0–AT1.5 的验收面
+失控。上面的节点/页面/编号/断页设计作为下一窗口的起点，`array`/`aligned` 已经
+给出“等号对齐”的可用形态，行号是独立的增量。
 
 ## 4. 阶段
 
@@ -215,5 +258,64 @@ align 环境：`math-align`（仍是**一个** `inline-object`，不破原子性
 
 ## 8. 结果
 
-未开工。完成后在本节写：改了哪些文件、跑过哪些命令、数字（检查条数、宽度/高度度量、
-`mnd.eikon` 迁移计数）、遗留与归档位置。
+**状态：完成（2026-12-01，AT1.0–AT1.5 施工，AT1.6 设计后按 §3.7 拆出独立窗口）。**
+
+### 8.1 各阶段
+
+| 阶段 | 落地 | 证据 |
+| :--- | :--- | :--- |
+| AT1.0 | `array`/`aligned` 键入模板 + 调色板说明 | `check-formula-input` 414 条（+3） |
+| AT1.1 | 阵列插/删行、插/删列模型函数 + 4 条 M-x 命令 | `check-formula-input` 425 条（+11：行/列、路径、焦点、`:aligns` 同步、命令可找到） |
+| AT1.2 | `math-array` `%attributes` 槽、`array*`、白名单/导出、`:cell-style` | `check-math-nodes` 38 条、`check-math-forms` 210 条、导出基线 238→239 |
+| AT1.3 | `layout-grid`（规则线/colsep/rowsep）+ `array*` 属性 | `check-math-forms` 217 条（+7）、typesetting 668 项 |
+| AT1.4 | 列跨度 `grid-cell`；行跨度明确降级 | `check-math-forms` 223 条（+6）、cell 不变量 1909 条、导出基线 239→240 |
+| AT1.5 | 文档表格 `:aligns` 单真源 + `:rules`/`:header` + `tabular` 列规格 | 核心检查 380 条（document 协议 238）、markdown 5 文件全 PASS（tree 67）、eikonal.eikon 10 文件 9 PASS（book 67） |
+| AT1.6 | 设计（§3.7）+ 拆窗口决定 | 设计中的节点/页面/编号/断页四项；未施工 |
+
+### 8.2 改了哪些文件
+
+- **eikonal.math**（提交 `e982c69` / `376e2da` / `32ac6c7` / `c4502c0` / `d99030f` / `d98ce2d`）：
+  `nodes.lisp`、`node-typeset.lisp`、`structure.lisp`、`input-mode.lisp`、
+  `typesetting/mlist.lisp`、`typesetting/node.lisp`、`packages.lisp`、`README.md`、
+  `eikonal-package.sexp`；测试 `tests/check-{formula-input,math-nodes,math-forms,
+  math-constructors,formula-cell-invariant,api-exports}.lisp`、`tests/quoted-forms.lisp`。
+- **eikonal**（提交 `629e6bb7`）：`code/typesetting/engine.lisp`（表格排版读表级
+  `:aligns`）、`dev/checks/check-document-model.lisp`（+3 条表格属性契约）、本文。
+- **eikonal.markdown**（提交 `d153c46`）：`tree.lisp`（单元格不再写 `:align`）、
+  `tests/check-markdown-tree.lisp`。
+- **eikonal.eikon**（提交 `3b3e714`）：`export-latex.lisp`（`:aligns`/`:rules` 列
+  规格、`\hline`）、`tests/check-eikon-book.lisp`（+2 条）。
+
+### 8.3 跑过的命令与数字
+
+- `cd eikonal.math && make test`：42 个检查文件全 PASS；typesetting 668 项 0 失败。
+- `cd eikonal && make test`（快照 + 本改动）：核心检查 380 条 0 失败
+  （document 协议 238、API 35、model/transaction/paths/run 全绿）。
+- `cd eikonal.markdown && make test` 等价：5 个检查文件全 PASS。
+- `cd eikonal.eikon`：10 个检查文件 9 PASS；`check-eikon-include` 在
+  “快照 eikonal + eikon HEAD” 组合上报 `document-position 0.0:0 不是 node boundary`，
+  该测试不导出表格、不碰本窗口任何文件，判定为并行会话（SM1）迁移中的环境组合
+  问题，不是 AT1 回归。
+- 版面证据（固定度量的探针）：同一表格 `:aligns (:right :center :left)` 的首格文字
+  x = 30.0 / `(:center …)` = 18.0 / `(:left …)` = 6.0；`array*` 默认尺寸与
+  `array-form` 逐项相等（含两行）；`:inline` 格的 frac 高度等于
+  `(style :text (frac 1 2))` 且低于 `:display`。
+
+### 8.4 遗留
+
+- **行跨度**（`:row-span > 1`）：基于行的网格无法把一个盒放在多行旁边；当前
+  `grid-cell` 明确报错（不静默画错）。真要支持需要二维排布（列 vlist 或负 kern
+  补偿），单独立项。
+- **AT1.6 `math-align`**：设计和拆分理由见 §3.7；编号/引用/断页三项跨出本窗口。
+- **真实窗口验收**：`:rules`/`:cell-style`/跨度目前的证据是盒树/度量/导出/探针；
+  鼠标与真实窗口的视觉验收仍按 AGENTS.md 由人做。
+- **`mnd.eikon` 的 34 个 `array-form`**：未迁移（可选），旧页面写回仍是
+  `array-form`，逐字节不变。
+- **booktabs**：`tabular` 的表头/行线用 `\hline` 而不是设计草稿里的
+  `\toprule/\midrule`——booktabs 的规则线与 `|` 竖线共存会断线，而 AT1.5 同时
+  要支持 `:rules` 列线；这是一处有意的取舍。
+
+### 8.5 归档
+
+本文完成后移入 `documentation/archive/2026-12-AT1-array-and-table.md`，并在
+`documentation/archive/README.md` 与本目录 `README.md` 更新索引。
