@@ -160,7 +160,7 @@ not a package."
 
 (defparameter +platform-frame-local-ops+
   '(:commands :command :where-is :modes :buffer :selection :node-at-point :document
-    :inspect :debug-report)
+    :inspect :debug-report :lisp-state)
   "这些查询读的是 **frame/buffer 状态**，必须在 frame 线程上跑。
 
 聊天桥在回合线程上调用；其余（`:page` / `:call-command` / 运行时写面）各有自己的
@@ -229,7 +229,7 @@ EVAL-AGENT 定义方法；放在泛型里，PLATFORM-QUERY 编译时不需要 EV
          :lisp-macroexpand :lisp-class :lisp-slots :lisp-methods
          :lisp-who-references :lisp-who-binds :lisp-who-sets :lisp-state
          :lisp-system :project)
-        (platform-runtime-query op args))
+        (platform-runtime-query op args frame))
        ((:eval :eval-batch :lisp-compile :lisp-eval :lisp-load-system :lisp-load-file)
         (platform-write-query op args))
        ((:lisp-build :lisp-generation) (platform-self-query op args))

@@ -351,9 +351,9 @@ those live on the direct slot definitions."
                             :allocation (with-noted-errors ()
                                           (sb-mop:slot-definition-allocation slot))))))))))
 
-(defun %platform-doc-state ()
+(defun %platform-doc-state (&optional session)
   (with-noted-errors ()
-    (let* ((session (eikonal.editor.base::current-document-session))
+    (let* ((session (or session (eikonal.editor.base::current-document-session)))
            (document (and session (base:session-document session))))
       (when document
         (list :class (string-downcase (class-name (class-of document)))
@@ -364,19 +364,34 @@ those live on the direct slot definitions."
               :redo-depth (doc:document-redo-depth document))))))
 
 (defun platform-lisp-state (&optional frame)
-  "Document / buffer / transaction / surface / mode state as a plist."
+  "Document / buffer / transaction / surface / mode state as a plist.
+
+FRAME is the window the caller means.  The agent calls this from the turn
+thread, where `*APPLICATION-FRAME*` and the current window point at nothing (or
+at another frame), so every frame-derived lookup goes through FRAME; only the
+no-frame fallback keeps the old dynamic-variable path for a human command.
+"
   (when (platform-runtime-available-p)
-    (let* ((session (with-noted-errors ()
-                      (eikonal.editor.base::current-document-session)))
+    (let* ((frame (or frame
+                      (and (boundp 'eikonal.clim:*application-frame*)
+                           (symbol-value 'eikonal.clim:*application-frame*))))
+           (pane (and (typep frame 'eikonal)
+                      (with-noted-errors ()
+                        (document-surface-pane-of-frame frame))))
+           (session (or (and pane (with-noted-errors ()
+                                    (document-surface-session pane)))
+                        (with-noted-errors ()
+                          (eikonal.editor.base::current-document-session))))
            (document (and session (with-noted-errors ()
                                     (base:session-document session))))
-           (buffer (with-noted-errors () (eikonal.editor.base::current-buffer)))
+           (buffer (and (typep document 'base:buffer) document))
            (view (and session (with-noted-errors ()
                                 (base:session-view-state session))))
-           (surface (with-noted-errors ()
-                      (eikonal.editor.base::current-surface-window))))
+           (surface (or pane
+                        (with-noted-errors ()
+                          (eikonal.editor.base::current-surface-window)))))
       (list
-       :document (%platform-doc-state)
+       :document (%platform-doc-state session)
        :buffer (when buffer
                  (list :name (with-noted-errors () (base:buffer-name buffer))
                        :path (with-noted-errors ()
@@ -457,7 +472,7 @@ never take the editor down."
 ;;; 分派
 ;;; ---------------------------------------------------------------------------
 
-(defun platform-runtime-query (op args)
+(defun platform-runtime-query (op args &optional frame)
   (case op
     (:runtime-available (platform-runtime-available-p))
     (:lisp-describe (platform-lisp-describe (getf args :name)))
@@ -477,7 +492,7 @@ never take the editor down."
                                         :limit (or (getf args :limit) 50)))
     (:lisp-who-sets (platform-lisp-who :sets (getf args :name)
                                        :limit (or (getf args :limit) 50)))
-    (:lisp-state (platform-lisp-state))
+    (:lisp-state (platform-lisp-state frame))
     (:lisp-system (platform-lisp-system))
     (:project (platform-project-query args))
     (otherwise (error "未知的运行时查询：~s" op))))
