@@ -1,6 +1,6 @@
 (:format 1
- :generated "2026-12-01T20:10:25"
- :commit "5fb00b36"
+ :generated "2026-12-01T20:25:27"
+ :commit "13f1426f"
  :systems ((:NAME "eikonal.api" :LAYER "公共 API" :DIRECTORY "code/api/" :SOURCE-FILE "code/api/eikonal.api.asd" :DESCRIPTION "Stable package API for eikonal (protocol + entry points, PB1)" :DEPS ("eikonal.base" "eikonal.document" "eikonal.theme" "eikonal.package") :EXTERNAL-P NIL)
 (:NAME "eikonal.base" :LAYER "编辑内核" :DIRECTORY "code/base/" :SOURCE-FILE "code/base/eikonal.base.asd" :DESCRIPTION NIL :DEPS ("eikonal.conditions" "eikonal.text.editing" "eikonal.buffer" "eikonal.mode" "eikonal.file-io" "eikonal.page" "eikonal.buffer-storage" "eikonal.document") :EXTERNAL-P NIL)
 (:NAME "eikonal.buffer" :LAYER "存储与编辑协议" :DIRECTORY "code/buffer/" :SOURCE-FILE "code/buffer/eikonal.buffer.asd" :DESCRIPTION "Buffer protocol (PB1 phase C)" :DEPS ("eikonal.text.editing" "eikonal.document") :EXTERNAL-P NIL)
@@ -425,7 +425,7 @@
 (:PATH "code/presentation/packages.lisp" :SYSTEM "eikonal.presentation" :LINES 70 :PURPOSE "EIKONAL.PRESENTATION: the CLIM-free half of the node -> presentation spine." :PACKAGES ("EIKONAL.PRESENTATION" "EIKONAL.PRESENTATION.TYPES") :IMPORTS NIL)
 (:PATH "code/project/check.lisp" :SYSTEM "eikonal.project" :LINES 156 :PURPOSE "PROJECT-CHECK: report-only consistency checks between ASDF and the sources." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/project/index.lisp" :SYSTEM "eikonal.project" :LINES 962 :PURPOSE "ASDF traversal and source-metadata extraction for EIKONAL.PROJECT." :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/project/model.lisp" :SYSTEM "eikonal.project" :LINES 230 :PURPOSE "Records, path normalization, the explicit layer table and bounded-list" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/project/model.lisp" :SYSTEM "eikonal.project" :LINES 232 :PURPOSE "Records, path normalization, the explicit layer table and bounded-list" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/project/packages.lisp" :SYSTEM "eikonal.project" :LINES 32 :PURPOSE "EIKONAL.PROJECT: the query-side view of the ASDF tree and its files." :PACKAGES ("EIKONAL.PROJECT") :IMPORTS NIL)
 (:PATH "code/project/query.lisp" :SYSTEM "eikonal.project" :LINES 413 :PURPOSE "The query surface: every answer is a plist, plural answers are bounded and" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/project/render.lisp" :SYSTEM "eikonal.project" :LINES 137 :PURPOSE "Snapshot rendering and the one-line human summary." :PACKAGES NIL :IMPORTS NIL)

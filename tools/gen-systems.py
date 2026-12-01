@@ -21,6 +21,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 TARGET = ROOT / "documentation" / "systems.md"
+PROJECT_MODEL = ROOT / "code" / "project" / "model.lisp"
 
 TEST_SYSTEMS = {"eikonal.test", "eikonal.checks"}
 
@@ -114,6 +115,35 @@ def layer_of(directory):
     return "其他"
 
 
+def project_layers():
+    """The code/ prefixes of the viewer's +PROJECT-LAYERS+, in their order."""
+    if not PROJECT_MODEL.exists():
+        return []
+    text = PROJECT_MODEL.read_text(encoding="utf-8", errors="replace")
+    return [(prefix, layer) for prefix, layer
+            in re.findall(r'\("(code/[^"]+)" \. "([^"]+)"\)', text)]
+
+
+def layer_mismatches(systems):
+    """Pairs whose layer differs between this generator and the viewer table.
+
+    Both tables are explicit path-prefix maps; the viewer uses its own one for
+    `project-systems`, this script for systems.md.  If they disagree, the two
+    documentation surfaces describe the tree differently.
+    """
+    project = project_layers()
+    if not project:
+        return []
+    bad = []
+    for name, info in sorted(systems.items()):
+        here = layer_of(info["dir"])
+        there = next((layer for prefix, layer in project
+                      if info["dir"].startswith(prefix)), "其他")
+        if here != there:
+            bad.append((name, info["dir"], here, there))
+    return bad
+
+
 def render(systems):
     rows = []
     for name, info in systems.items():
@@ -158,7 +188,10 @@ def render(systems):
         "1. 改 `.asd` 的 `:depends-on`（不要靠传递依赖；`packages.lisp` 里 "
         "`:import-from` 的每个系统都要写全）。",
         "2. `make systems` 重生成这一页。",
-        "3. `make docs` 确认没有漂移；`make test` 确认加载顺序仍然成立。",
+        "3. 移动目录时同时改 `tools/gen-systems.py` 的 `LAYERS` 与 "
+        "`code/project/model.lisp` 的 `+PROJECT-LAYERS+`；`--check` 会比较两张表，"
+        "不一致即失败。",
+        "4. `make docs` 确认没有漂移；`make test` 确认加载顺序仍然成立。",
         "",
     ]
     return "\n".join(lines)
@@ -166,6 +199,13 @@ def render(systems):
 
 def main(argv):
     systems = read_systems()
+    mismatches = layer_mismatches(systems)
+    if mismatches:
+        for name, directory, here, there in mismatches:
+            print(f"@@@ 失败 {name}（{directory}）：systems.md {here} / viewer {there}")
+        print("@@@ 失败 两张层表不一致：改 tools/gen-systems.py 或 "
+              "code/project/model.lisp 后重跑")
+        return 1
     content = render(systems)
     if "--check" in argv:
         if not TARGET.exists():

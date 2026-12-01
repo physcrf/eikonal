@@ -52,4 +52,5 @@
 
 1. 改 `.asd` 的 `:depends-on`（不要靠传递依赖；`packages.lisp` 里 `:import-from` 的每个系统都要写全）。
 2. `make systems` 重生成这一页。
-3. `make docs` 确认没有漂移；`make test` 确认加载顺序仍然成立。
+3. 移动目录时同时改 `tools/gen-systems.py` 的 `LAYERS` 与 `code/project/model.lisp` 的 `+PROJECT-LAYERS+`；`--check` 会比较两张表，不一致即失败。
+4. `make docs` 确认没有漂移；`make test` 确认加载顺序仍然成立。

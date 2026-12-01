@@ -179,8 +179,10 @@ Accepts relative strings (resolved against ROOT) and absolute pathnames."
     ("text-editing/" . :external)
     ("utilities/" . :external))
   "Explicit directory-prefix table, kept in the same order/names as
-documentation/systems.md.  A prefix with :EXTERNAL marks a vendored tree that
-participates in dependency boundaries but not in the file index.")
+`tools/gen-systems.py`'s LAYERS (systems.md is generated from that table; `make
+docs` compares the two functional mappings and fails on disagreement).  A prefix
+with :EXTERNAL marks a vendored tree that participates in dependency boundaries
+but not in the file index.")
 
 (defun project-layer-for-path (path)
   "Layer of PATH by prefix; :EXTERNAL for vendored trees; \"其他\" otherwise."
