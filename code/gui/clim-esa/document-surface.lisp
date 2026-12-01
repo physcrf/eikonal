@@ -52,7 +52,8 @@ REPAINT-PANE-RECTS 把它绑成重绘区域的纵向范围，DOCUMENT-SURFACE-DI
   (max 24 (round (* 52 *ui-scale*)))
   "编辑区左侧行号列的宽（像素）。0.7 档是 36：五位数字 + 右侧留白。
 
-行号只给**可编辑的缓冲区**（buffer 文档）画；树文档、聊天转录、输入框都不画，
+当前编辑面不启用行号（2026-12-01）；启用时也只给**可编辑的缓冲区**（buffer 文档）画，
+树文档、聊天转录、输入框都不画，
 所以它们的 content-origin-x 不含这一列。")
 
 (defparameter +document-surface-line-number-text-style+
@@ -151,7 +152,7 @@ text-run 内偏移；OBJECT 是行内对象；BLOCK 的 ASCENT 是整块高度�
    (scrollbar-drag :initform nil :accessor document-surface-scrollbar-drag)
    ;; 鼠标是否停在窗格里：浮层滚动条只在鼠标进来时出现（见 DOCUMENT-SURFACE-SCROLL）。
    (pointer-inside-p :initform nil :accessor document-surface-pointer-inside-p)
-   ;; 左侧行号列：只有显式打开（编辑区主 surface / 分区出来的编辑窗格）并且
+   ;; 左侧行号列：默认关闭（2026-12-01 起编辑面不显示行号）；显式置 T 才画，且
    ;; 当前文档是可编辑缓冲区时才画（见 DOCUMENT-SURFACE-GUTTER-WIDTH）。
    (line-numbers-p :initform nil :accessor document-surface-line-numbers)
    ;; 行号按 layout 缓存：layout 换一次才重算「第 i 行是文档第几行」。

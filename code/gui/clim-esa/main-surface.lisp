@@ -228,8 +228,7 @@ T8d：WINDOW 可能**已经**是 document surface（主编区从开窗起就是�
                      (eikonal.clim:make-pane
                       'document-surface-pane
                       :display-function 'document-surface-display))))
-      (setf (document-surface-session surface) session
-            (document-surface-line-numbers surface) t)
+      (setf (document-surface-session surface) session)
       (replace-scroller-child scroller window surface)
       (setf (frame-main-surface-pane frame) surface
             (frame-main-surface-session frame) session

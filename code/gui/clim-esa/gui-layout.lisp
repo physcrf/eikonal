@@ -383,8 +383,8 @@
       (let ((session (make-startup-main-session eikonal.clim:*application-frame*)))
         (setf (eikonal.editor.base:document-surface-session pane) session
               (frame-main-surface-session eikonal.clim:*application-frame*) session))
-      ;; 编辑区主 surface 带行号列（聊天 surface / 输入框不带，见 DOCUMENT-SURFACE-GUTTER-WIDTH）。
-      (setf (document-surface-line-numbers pane) t)
+      ;; 编辑面不显示行号（2026-12-01）：line-numbers-p 默认 NIL，gutter 宽度随之为 0。
+      ;; 绘制/宽度代码仍在（DOCUMENT-SURFACE-GUTTER-WIDTH），要恢复就显式置 T。
       (setf (eikonal.esclados.frame:windows eikonal.clim:*application-frame*) (list pane))
       (let ((rack (eikonal.clim:make-pane 'hrack-pane :width *editor-pane-width*))
             (group (eikonal.clim:make-pane 'hrack-pane)))

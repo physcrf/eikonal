@@ -5,6 +5,11 @@
 
 ## 未发布
 
+- **编辑面不显示行号（2026-12-01，用户要求）**：主 surface 与
+  `install-main-document-surface` 不再置 `document-surface-line-numbers`；
+  gutter 宽度随之为 0，正文从页边距开始。行号绘制/宽度代码保留，显式置 T 可恢复。
+  验证：`make test` 377/28/185、`make smoke` 5/5；offscreen 探针
+  `LINE-NUMBERS=NIL GUTTER=0`。
 - **条件系统与系统图收口（2026-12-01）**：把两个“知道但一直糊着”的结构问题
   变成代码事实。
   - `eikonal.core` → `eikonal.conditions`：系统图最底层（无内部依赖），装条件根
