@@ -73,7 +73,11 @@ id 带 `eikonal-' 前缀，避免和宿主自己通过 `:EXTRA-ROWS' 塞进来�
    ;; `tool-working-directory' 是驱动树里的行，名字不是 eikonal 的行能改的；按 id 打一个
    ;; 只换配置的补丁（patch 的 config 是整块替换，这里本来就没有配置）。
    (list :id "tool-working-directory"
-         :config (list :tool-name "working-directory")))
+         ;; 该行现已挂原生服务：patch 的 config 是整块替换，必须连同适配器的
+         ;; services/provide 一起写，只留 :tool-name 会把挂载信息一起换掉。
+         :config (list :services (vector :working-directory-tool)
+                       :provide nil
+                       :config (list :tool-name "working-directory"))))
   "eikonal 对驱动树里既有行的改名补丁。只换工具名，不动挂载关系。")
 
 (defun install-delegation-rows (config)
