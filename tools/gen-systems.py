@@ -46,6 +46,8 @@ LAYERS = [
     ("code/lisp-mode/", "宿主 Lisp 模式"),
     ("code/package/", "包系统"),
     ("code/api/", "公共 API"),
+    # PJ1：开发工具（按需加载，不参与运行时分层）。
+    ("code/project/", "工具"),
 ]
 
 LAYER_ORDER = [name for _, name in LAYERS]

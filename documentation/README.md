@@ -1,6 +1,6 @@
 # eikonal 文档索引
 
-> 2026-12-01（LD1 调试/打磨归档；2026-11-30 的 LR2–LR18 / BF1 / CR1 / GF1 / GT1 / RD1 / IMG1 收口与归档；旧归档 batch3 打包、0.3–0.4.1 发布说明移入 archive）。**先看定位，再看状态，最后按角色选文档。**
+> 2026-12-01（PJ1 项目索引归档；LD1 调试/打磨归档；2026-11-30 的 LR2–LR18 / BF1 / CR1 / GF1 / GT1 / RD1 / IMG1 收口与归档；旧归档 batch3 打包、0.3–0.4.1 发布说明移入 archive）。**先看定位，再看状态，最后按角色选文档。**
 > 定位：eikonal 是**个人工作室**：作者 = 唯一用户 = 唯一维护者，不是对外平台
 > （[architecture.md §1.0](architecture.md) / §1.4）。历史阶段参考
 > [2026-11-platform-roadmap.md](archive/2026-11-platform-roadmap.md)（2026-11-07 降级为个人排序）。
@@ -89,22 +89,22 @@
 
 ### 当前任务
 
-当前有 2 个 **design** 窗口（均未开工）：
+当前有 1 个 **design** 窗口（未开工）：[AT1 · array 与表格](tasks/AT1-array-and-table.md)
+——数学阵列补齐到 LaTeX `array` 水平（规则线/间距/单元格样式/跨度/行列命令），
+文档表格收口 `:aligns` 并按列对齐导出 `tabular`。
 
-- [PJ1 · eikonal.project](tasks/PJ1-project-index.md)——ASDF 项目索引与文件元数据查询；
-- [AT1 · array 与表格](tasks/AT1-array-and-table.md)——数学阵列补齐到 LaTeX `array`
-  水平（规则线/间距/单元格样式/跨度/行列命令），文档表格收口 `:aligns` 并按列对齐
-  导出 `tabular`。
-
-其余队列为空（2026-11-30，LD1 已完成并归档）。
+[PJ1 · eikonal.project](archive/2026-12-PJ1-project-index.md) 已完成并归档
+（2026-12-01，ASDF 项目索引与文件元数据查询；入口见
+[help-system.md §11](help-system.md)）。
 
 ### 最近任务（均已归档）
 
-2026-11-28～11-30 的批次全部完成并归档；每份的目标、证据、
+2026-11-28～12-01 的批次全部完成并归档；每份的目标、证据、
 边界与现行替代见 [archive/README.md](archive/README.md) 的对应小节，这里只留一行。
 
 | 归档日 | 窗口 | 一句话 |
 | :--- | :--- | :--- |
+| 2026-12-01 | [PJ1](archive/2026-12-PJ1-project-index.md) | `eikonal.project` 项目索引查询面：ASDF 图 + 文件元数据、反向依赖、check、快照与 agent/人工入口 |
 | 2026-11-30 | LR2–LR18、BF1、CR1、GF1、GT1、RD1、IMG1、LD1 | 核心/后端/API/布局/存储/绘制/lisp-mode 收口；代码审计四 bug、光标局部重画、数学字形回退；GT1 拆门禁，验证下沉到 `make test` |
 | 2026-11-28 | AQ1、EX2、EX3、EX4 | 审批选择框；pane SVG 导出/对齐；LaTeX 导出可编译 |
 | 2026-11-27 | XR1（含审查修复）、HX1、CD1、EX1 | 引用/编号、hyperlink 并入 core、CLIM 设备能力、导出层 |

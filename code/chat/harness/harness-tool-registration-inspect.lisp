@@ -14,6 +14,45 @@
                   (%runtime-system-text
                    (%platform-query :lisp-system '() exec)))))
 (%editor-tool
+          "lisp-project"
+          (format nil "Query the ASDF project index (loads eikonal.project on first ~
+use): systems | system | file | find-definition | search | dependents | ~
+closure | check. Returns bounded plists with path/line, never file bodies.")
+          (list "query"
+                (list "type" "string" "required" t
+                      "description"
+                      (concatenate 'string
+                                   "systems|system|file|find-definition|"
+                                   "search|dependents|closure|check (default systems)."))
+                "system" (list "type" "string" "description" "ASDF system name.")
+                "path" (list "type" "string" "description" "File path, relative to the checkout.")
+                "symbol" (list "type" "string" "description" "Definition name.")
+                "pattern" (list "type" "string" "description" "Glob/substring for search.")
+                "limit" (list "type" "integer" "description" "Max rows (default 20)."))
+          (lambda (args exec)
+            (let ((call-args (list :query (let ((query (%editor-arg args "query")))
+                                            (if (plusp (length query)) query "systems")))))
+              (dolist (pair '((:system . "system")
+                              (:path . "path")
+                              (:symbol . "symbol")
+                              (:pattern . "pattern")))
+                (let ((value (%editor-arg args (cdr pair))))
+                  (when (plusp (length value))
+                    (setf call-args (append call-args (list (car pair) value))))))
+              (multiple-value-bind (limit present) (%platform-arg-value args "limit")
+                (when present
+                  (setf call-args (append call-args (list :limit limit)))))
+              (let* ((row (%platform-query :project call-args exec))
+                     (text (with-output-to-string (out)
+                             (let ((*print-circle* t)
+                                   (*print-length* 50)
+                                   (*print-level* 8))
+                               (prin1 row out)))))
+                (list "text"
+                      (if (> (length text) 8000)
+                          (concatenate 'string (subseq text 0 8000) "…")
+                          text))))))
+(%editor-tool
           "lisp-build"
           (format nil "Compile an eikonal system in a one-shot SBCL subprocess (cold ~
 build); never compiles in this image. Load it afterwards with lisp-load-system ~

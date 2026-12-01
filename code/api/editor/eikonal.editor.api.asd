@@ -3,6 +3,10 @@
   :description "PB1 editor/chat API package (old eikonal.api surface)"
   :depends-on ("eikonal.typesetting"
                "eikonal.editor"
+               ;; PJ1：PACKAGES.LISP 直接 import 这两个包（经 editor 传递可达，
+               ;; 但不是直接依赖）；project-check 抓到的两处漏写。
+               "eikonal.editor.base"
+               "eikonal.page"
                "eikonal.theme"
                "eikonal.package"
                "eikonal.base"

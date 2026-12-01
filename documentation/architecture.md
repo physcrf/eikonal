@@ -161,6 +161,7 @@ agent 侧的自省规划见 eikonal.harness 的 `docs/platform-introspection-pla
   eikonal.math / image / markdown       可选包（同级 checkout）
   eikonal.rich-text                     核心内容样式系统
   eikonal.math.typesetting              math 包私有的 TeX 数学排版引擎
+  eikonal.project                       ASDF 图/文件元数据查询（开发工具，按需加载）
 ```
 
 `eikonal.theme` 是 `eikonal.editor.base` 的依赖（不是可选侧翼）；列在这里只是把它与
@@ -195,8 +196,9 @@ agent 侧的自省规划见 eikonal.harness 的 `docs/platform-introspection-pla
 | 排版绘制 | `eikonal.typesetting.clim` | CLIM 后端：`clim-metrics`、样式上下文、`render-text`、`paint-typeset-layout`、行内对象与块框；GUI 与导出共用，不依赖 editor |
 | 输出 | `eikonal.export`（独立仓库） | 已排版 layout → PNG/SVG/LaTeX 文件；页面模型、行分页、离屏 raster 与 SVG painter；LaTeX 语义投影薄封装 |
 | 数学排版 | `eikonal.math` 的 `typesetting/` 模块 | TeX 盒树、sp 定点几何、SVG 输出（math 私有） |
+| 工具 | `eikonal.project` | ASDF 图 + 文件元数据（文件头/包/顶层定义）的按需查询面；开发工具，不参与运行时分层，第一次查询时才加载 |
 
-逐系统的依赖边（32 个系统，含 `eikonal.editor/*` 子系统）由 `make systems` 从
+逐系统的依赖边（33 个系统，含 `eikonal.editor/*` 子系统与 `eikonal.project`）由 `make systems` 从
 `.asd` 生成：[systems.md](systems.md)。`make docs` 会检查这一页与 `.asd` 一致；
 不要在本文手抄系统清单——它是投影，不是真源。
 

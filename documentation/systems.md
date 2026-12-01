@@ -37,7 +37,8 @@
 | 宿主 Lisp 模式 | `eikonal.lisp-mode` | `code/lisp-mode/` | `eikonal.base`, `eikonal.document`, `eikonal.theme` |
 | 包系统 | `eikonal.package` | `code/package/` | `eikonal.base` |
 | 公共 API | `eikonal.api` | `code/api/` | `eikonal.base`, `eikonal.document`, `eikonal.package`, `eikonal.theme` |
-| 公共 API | `eikonal.editor.api` | `code/api/editor/` | `eikonal.base`, `eikonal.chat`, `eikonal.document`, `eikonal.editor`, `eikonal.package`, `eikonal.theme`, `eikonal.typesetting` |
+| 公共 API | `eikonal.editor.api` | `code/api/editor/` | `eikonal.base`, `eikonal.chat`, `eikonal.document`, `eikonal.editor`, `eikonal.editor.base`, `eikonal.package`, `eikonal.page`, `eikonal.theme`, `eikonal.typesetting` |
+| 工具 | `eikonal.project` | `code/project/` | `eikonal.conditions` |
 
 ## 不在这张表里的
 

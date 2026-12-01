@@ -395,6 +395,8 @@
                (:file "platform-write")
                (:file "platform")
                (:file "platform-command")
+               ;; PJ1：M-x project-describe-file 的一行人类入口。
+               (:file "project-command")
                ;; RP1 A4：人的 *Inspector* pane；放在 platform 之后，目标解析
                ;; 会用到 PLATFORM-CURRENT-STATE / PLATFORM-CURRENT-DOCUMENT。
                (:file "inspector-ui")

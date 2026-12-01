@@ -228,7 +228,7 @@ EVAL-AGENT 定义方法；放在泛型里，PLATFORM-QUERY 编译时不需要 EV
        ((:runtime-available :lisp-describe :lisp-arglist :lisp-callers
          :lisp-macroexpand :lisp-class :lisp-slots :lisp-methods
          :lisp-who-references :lisp-who-binds :lisp-who-sets :lisp-state
-         :lisp-system)
+         :lisp-system :project)
         (platform-runtime-query op args))
        ((:eval :eval-batch :lisp-compile :lisp-eval :lisp-load-system :lisp-load-file)
         (platform-write-query op args))

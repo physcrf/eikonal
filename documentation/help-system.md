@@ -225,3 +225,34 @@ agent 工具与审计用，不自己解析帮助文本：
 原 `check-platform-same-source` 已随 2026-11-23 门禁收缩退役；它当时对**全部**用户
 命令、全部模式、3 种缓冲区、selection 与 node-at-point 做逐字段相等断言，并检查
 schema 版本与「harness 渲染层没有从文本反解析」。当前没有独立审计，按本条手工抽验。
+
+## 11. 构建图查询（`eikonal.project`，PJ1）
+
+`C-h` 回答「运行时是什么」；构建图查询回答「构建上在哪、归谁、改它影响谁」。
+两者同源但不互相依赖：
+
+- 系统：`eikonal.project`（`code/project/`，只依赖 `eikonal.conditions` + ASDF/UIOP）。
+  **不**进 `eikonal.base` / `eikonal.editor` 的启动依赖：平台 `:project` 查询第一次
+  调用时才 `asdf:load-system`，失败只返回结构化错误。
+- 查询（都返回 plist，复数查询带 `:total` / `:truncated`，默认 `:limit 20`，不返回
+  文件正文）：
+  - `project-systems` / `project-system`：ASDF 图、层、文件数、正向/反向系统边；
+  - `project-file`：`path` / `system` / `layer` / `lines` / `purpose` / `packages` /
+    `imports` / `definitions`（名字/种类/行号/签名）；
+  - `project-find-definition` / `project-search`：按名字或 glob 找 `path:line`；
+  - `project-dependents`：系统级反向 ASDF + 文件级 `defpackage :import-from`，
+    标 `:declared-p`；
+  - `project-closure`：`asdf:required-components` 的 `load-op`/`compile-op` 闭包；
+  - `project-check`：未声明的 import、组件描述漂移、外部路径、缺文件头（只报告）。
+- 入口：
+  - 平台查询 `:project`（参数 `:query` / `:system` / `:path` / `:symbol` /
+    `:pattern` / `:limit`），harness 工具 `lisp-project` 是它的薄封装；
+  - 人：`M-x project-describe-file`，迷你缓冲一行显示当前文件的
+    system/layer/行数/用途。
+- 快照：`documentation/project-index.sexp` 由 `make index` 用同一份 Lisp 生成，
+  `make docs` / `make release-check` 跑 `--check` 查漂移；快照不写绝对路径，省略
+  逐文件层与定义（层可由系统/路径表恢复，定义按需重建）。进程缓存
+  `_eikonal-fasl/project-index.sexp` 按 git commit + 文件 mtime/size 失效，不入库。
+- 边界：ASDF `:depends-on` 漏写由 `project-check` 报、不自动修；vendored 树
+  （`esclados/`、`text-editing/`、`utilities/print-items/`）只作为依赖边界，不索引
+  文件元数据；同级 checkout 只记系统名，不读源码树。

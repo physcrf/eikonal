@@ -104,9 +104,18 @@ profile|cover|snap-diff`。协议见 [debugging.md](debugging.md)。
 make test                               # 纯层 28 + 185 项 + 4 条核心检查 377 条（约 6s）
 make test-fast                          # 只跑纯层（秒级）
 make smoke                              # 可选：offscreen 开/编辑/撤销/存盘
-make docs                               # 可选：文档链接 + 退役术语
+make docs                               # 可选：文档链接 + 退役术语 + 系统图/项目索引漂移
+make index                              # 可选：重写 documentation/project-index.sexp
+make project-test                       # 可选：eikonal.project 的 83 项纯层断言
 make style                              # 可选：代码风格
 ```
+
+2026-12-01（PJ1）：`eikonal.project` 项目索引查询面落地。`make project-test` 83/83；
+`make test` 377 + 28/197；`make smoke` 5/5；快照 `documentation/project-index.sexp`
+96,511 字节；33 个自有系统、412 个组件文件；冷启动索引 ~0.8s、热查询 p95 ≤1ms；
+`project-check` 报 0 未声明 import。见
+[help-system.md §11](help-system.md) 与
+[archive/2026-12-PJ1-project-index.md](archive/2026-12-PJ1-project-index.md)。
 
 - 4 条检查：document model / transaction / paths / api-surface，名单与判据见
   [dev/checks/README.md](../dev/checks/README.md)。

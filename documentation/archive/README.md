@@ -73,6 +73,8 @@
 > [2026-11-CD1-clim-device-capabilities.md](2026-11-CD1-clim-device-capabilities.md)。
 > **2026-11-30**：LR2–LR18（核心/后端/API/布局/存储/绘制/lisp-mode 收口）、BF1（代码审计四个复现 bug）、CR1（光标/选区局部重画）、GF1（数学字形回退）、GT1（拆批处理门禁、4 条核心检查下沉为 in-process `make test`）、RD1（渲染/重画：刷新合并 + retained scene）、IMG1（图片/绘图：provider facade、SVG/PDF/DSL、LaTeX assets）与 LD1（Lisp 原生调试/打磨：debug-report、scenario DSL、自省工具、strict、live restart、metrics）归档；`tasks/` 队列清空。同日把 11-14～11-25 的 11 份旧归档打包进 `2026-11-archive-batch3.tar.gz`，把 LR2–LR18/BF1/GF1/CP3/DL1/EX2/GC1 打包进 `2026-11-archive-batch4.tar.gz`，把 0.1.0–0.4.1 发布说明打包进 `2026-11-archive-releases-0.1-0.2.tar.gz` 与 `2026-11-archive-releases-0.3-0.4.tar.gz`（解包后文件名不变，索引改指包）。CR1.1/1.6 的后续规划由 [2026-11-RD1-rendering-repaint.md](2026-11-RD1-rendering-repaint.md) 完成。
 
+> **2026-12-01（PJ1）**：`eikonal.project` 项目索引查询面完成并归档：ASDF 图 + 文件头/包/顶层定义的按需查询（`project-systems` / `project-file` / `project-find-definition` / `project-dependents` / `project-check` 等）、`documentation/project-index.sexp` 快照、`make index|project-test`、平台 `:project`、harness `lisp-project` 与 `M-x project-describe-file`。结果与证据见 [2026-12-PJ1-project-index.md](2026-12-PJ1-project-index.md) §8。
+
 ## 为什么归档
 
 拆包阶段（P0–P7）与 document-first 迁移（T1–T9b）已走完；0.2.0（2026-10-31）删完旧栈
@@ -263,6 +265,12 @@ document-first 迁移的索引与压缩包仍单独保留：
 | [2026-11-CR1-caret-repaint-followup.md](2026-11-CR1-caret-repaint-followup.md) | 光标/选区重画后续维修：回归探针、layout 路径索引、选区 y 带剪枝、整块刷新分解、拖选差量；CR1.1/1.6 接受现状 | 完成（2026-11-30；方向键 2–8ms、公式 2–6ms、拖选 3–12ms；两项转 RD1） | [2026-11-RD1-rendering-repaint.md](2026-11-RD1-rendering-repaint.md)、[../status.md](../status.md) |
 | [2026-11-RD1-rendering-repaint.md](2026-11-RD1-rendering-repaint.md) | 渲染/重画：刷新请求合并、retained scene 唯一绘制、expose/滚动/公式键入回归 | 完成（2026-11-30；整帧 p95 12ms、公式键入 p95 14ms；旧 record 路径已删） | [../status.md](../status.md) |
 | [2026-11-GF1-math-glyph-fallback.md](2026-11-archive-batch4.tar.gz) | 数学字形回退：`\uparrow`/`\downarrow` 不再按槽位号画成 `#`；缺字画盒并只 warn 一次 | 完成（2026-11-30；`check-math-glyph-fallback` 43/43，手动审计） | [../status.md](../status.md)、[../../../eikonal.math/README.md](../../../eikonal.math/README.md) |
+
+## 2026-12 任务
+
+| 文档 | 当时是什么 | 归档原因 | 现行替代 |
+| :--- | :--- | :--- | :--- |
+| [2026-12-PJ1-project-index.md](2026-12-PJ1-project-index.md) | `eikonal.project`：ASDF 图 + 文件头/包/顶层定义 join 成按需查询面；反向依赖、check、快照、平台/harness/人用入口 | 完成（2026-12-01；`make test` 377 + 28/197、`make project-test` 83/83、`make smoke` 5/5；快照 96,511B；热查询 p95 ≤1ms；`project-check` 0 未声明 import） | [../help-system.md §11](../help-system.md)、[../systems.md](../systems.md)、[../status.md](../status.md)、[../../CHANGELOG.md](../../CHANGELOG.md) |
 
 ## 使用约定
 

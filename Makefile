@@ -10,7 +10,7 @@
 
 SHELL := /bin/bash
 
-.PHONY: test test-fast smoke style docs systems error-policy warnings warnings-update collisions internals hooks clean archive release-check release-facts typesetting-test repro repro-all metrics metrics-compare polish profile cover snap-diff
+.PHONY: test test-fast smoke style docs systems index project-index-check project-test error-policy warnings warnings-update collisions internals hooks clean archive release-check release-facts typesetting-test repro repro-all metrics metrics-compare polish profile cover snap-diff
 
 # 日常：4 条核心不变量（document model / transaction / paths / api-surface）
 # + eikonal.document/tests + eikonal.typesetting/tests。无锁、可重复。
@@ -67,6 +67,24 @@ docs:
 	python3 tools/check-doc-links.py
 	python3 tools/check-retired-terms.py
 	python3 tools/gen-systems.py --check
+	$(MAKE) project-index-check
+
+# PJ1：项目索引快照（ASDF 图 + 文件头/包/顶层定义）。write/check 走同一份
+# eikonal.project 代码，不用 Python 正则解析 .asd。快照只读，不进运行时依赖。
+index:
+	sbcl --non-interactive --disable-debugger \
+		--load dev/tools/gen-project-index.lisp -- --write
+
+project-index-check:
+	sbcl --non-interactive --disable-debugger \
+		--load dev/tools/gen-project-index.lisp -- --check
+
+# 纯层断言（解析/路径/层/截断 + 本 checkout 的抽查），不是日常门禁。
+project-test:
+	sbcl --non-interactive --disable-debugger \
+		--load dev/bootstrap.lisp \
+		--eval '(asdf:load-system "eikonal.project")' \
+		--eval '(asdf:test-system "eikonal.project")'
 
 # 从 code/**/*.asd 重新生成 documentation/systems.md（make docs 会检查漂移）。
 systems:
@@ -118,7 +136,7 @@ release-facts:
 	python3 tools/check-release-facts.py --verbose
 
 # Everything a release needs, in the order the docs quote them.
-release-check: release-facts test error-policy archive
+release-check: release-facts test error-policy archive project-index-check
 
 clean:
 	rm -rf _eikonal-fasl/user-cache

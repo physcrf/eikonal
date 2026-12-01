@@ -5,6 +5,16 @@
 
 ## 未发布
 
+- **项目索引查询面（PJ1，2026-12-01）**：新增 `eikonal.project`（`code/project/`），
+  把 ASDF 图 + 文件头/包/顶层定义 join 成按需查询面：`project-systems` /
+  `project-system` / `project-file` / `project-find-definition` / `project-search` /
+  `project-dependents` / `project-closure` / `project-check`；结果是有界 plist，不返回
+  文件正文，不进核心依赖（平台 `:project` 第一次调用时才加载）。新增
+  `documentation/project-index.sexp` 快照（`make index` 写、`make docs` /
+  `make release-check` 查漂移）、`make project-test`（83 项纯层断言）、harness
+  `lisp-project` 工具与 `M-x project-describe-file`。`project-check` 抓到并修掉
+  `eikonal.editor.api` 对 `eikonal.page` / `eikonal.editor.base` 的两处漏写依赖；
+  验证：`make test` 377 + 28/197、`make smoke` 5/5、快照 96.5KB、热查询 p95 ≤1ms。
 - **C-x ←/→ 与缓冲区清单（2026-12-01）**：`C-x ←` / `C-x →` 按焦点切——聊天侧切
   上一条/下一条对话（`SWITCH-CHAT-SESSION` + `SHOW-CHAT-SESSION`），编辑侧切上一个/
   下一个缓冲区（Emacs 的 previous/next-buffer）。新增 `M-x list-buffers` / `C-x C-b`：

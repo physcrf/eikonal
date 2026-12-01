@@ -268,7 +268,74 @@ import；恢复后干净。
 3. 不与 LR/CR/RD 类渲染窗口并行改 `Makefile`；开工前确认没有别的窗口在改
    `documentation/README.md` / `tasks/README.md`。
 
-## 8. 结果
+## 8. 结果（2026-12-01，已完成并归档）
 
-未开工。完成后在本节写：改了哪些文件、跑过哪些命令、数字（系统/文件数、
-`project-check` 抓到/修掉的漏写、查询 p95、token 对比）、遗留与归档位置。
+### 8.1 改了什么
+
+- **新系统** `eikonal.project`（`code/project/`）：`packages.lisp` / `model.lisp` /
+  `index.lisp` / `query.lisp` / `check.lisp` / `render.lisp` / `tests.lisp`。
+  依赖只有 `eikonal.conditions` + ASDF/UIOP；不进 `eikonal.base` /
+  `eikonal.editor` 的启动依赖。
+- **查询**：`project-systems` / `project-system` / `project-file` /
+  `project-find-definition` / `project-search` / `project-dependents` /
+  `project-closure` / `project-check` / `project-query`，统一返回 plist；复数查询
+  带 `:total` / `:truncated`，默认 `:limit 20`，不返回文件正文。
+- **快照与缓存**：`documentation/project-index.sexp`（`make index` 写，
+  `make docs` / `make release-check` 跑 `--check`）；进程缓存
+  `_eikonal-fasl/project-index.sexp` 按 commit + `(path mtime size)` 失效，已由
+  `.gitignore` 覆盖。生成器 `dev/tools/gen-project-index.lisp` 用同一份 Lisp 代码，
+  不用 Python 正则解析 `.asd`。
+- **入口**：平台查询 `:project`（`platform-runtime.lisp` + `platform-command.lisp`
+  分派，第一次调用才 `asdf:load-system`，失败返回结构化错误）；harness 工具
+  `lisp-project`（`harness-tool-registration-inspect.lisp`，加入 `:runtime-read`，
+  文档计数同步到 32/46）；人用 `M-x project-describe-file`
+  （`code/gui/clim-esa/project-command.lisp`，一行 system/layer/行数/用途）。
+- **文档**：`help-system.md` §11、`architecture.md` §2/§2.1、`systems.md`（生成）、
+  `chat.md` 工具数、`status.md` §1、`AGENTS.md` 验证段、`CHANGELOG.md`。
+- **顺带修复**：`project-check` 在实现后扫出 `eikonal.editor.api` 对
+  `eikonal.page` 与 `eikonal.editor.base` 的两处历史漏写 `:depends-on`，已补；
+  `make systems` 已重生成。
+
+### 8.2 验证
+
+| 命令 | 结果 |
+| :--- | :--- |
+| `make project-test` | 83/83 通过（解析/路径/层/截断 + transaction.lisp 抽查） |
+| `make test` | 377 条核心检查 + 28/197 纯层套件，全绿；加载+运行 6.2s |
+| `make smoke` | 5/5 通过（offscreen 开/编辑/撤销/存盘） |
+| `make index` ×2 | 除 `:generated` 外逐字节一致 |
+| `make project-index-check` | 与快照一致 |
+| 快照漂移 | 临时改 `transaction.lisp` 文件头 → `变更 文件 code/document/transaction.lisp`，恢复后绿 |
+| 漏写依赖复现 | 临时删 `eikonal.editor.base` 的 `"eikonal.document"` → 报 `code/gui/clim-esa/base/packages.lisp` 的 `EIKONAL.DOCUMENT` import（line 5）；恢复后 `:ok-p T` |
+| 平台查询 | `:project` 的 system/file/check 均返回；未知 query 返回 `:status :error`，不抛到编辑器 |
+| 风格 | `python3 tools/check-style.py` 对本窗口新增/改动的文件 0 问题 |
+
+### 8.3 数字
+
+- **系统/文件**：33 个自有系统（含 `eikonal.project`；另 14 个 vendored 系统只作
+  依赖边界，共 47），412 个 ASDF 组件文件。`tests/` 与主题数据文件不是 ASDF
+  component，不在组件索引里；`code/` 下 430 个 `.lisp` 中有 18 个这类文件。
+- **快照**：`documentation/project-index.sexp` 96,511 字节（≤100KB 目标）；省略
+  逐文件 `:layer` 与 `:definitions`（层可由系统/路径表恢复，定义按需重建），进程缓存
+  仍保留完整定义。
+- **性能**：冷建索引 0.82s（含加载 47 个 `.asd`、解析 412 个文件）；缓存命中首查
+  0.30s；热查询 360 样本 p50 <1ms、p95 1ms、最大 1ms。
+- **token 对比**：10 个真实导航问题（定义/文件/system/反向依赖/search），project
+  输出合计 21,034 字节；grep+读文件基线 132,378 字节（基线按「grep 命中 + 答案所在
+  文件整读」计，system 问题再算反向依赖 grep），节省约 84%（按 bytes/4 粗估约
+  5.3k vs 33.1k tokens）。单项里 system 查询因为返回完整文件清单，字节数不一定最小，
+  但仍在总量上明显占优。
+- **project-check**：`:undeclared-imports` 0、`:description-drift` 0、
+  `:external-touched` 0、`:missing-header` 0，`:ok-p T`。
+
+### 8.4 边界与遗留
+
+- 正向边只信 ASDF `:depends-on`；`defpackage :use` 不作为依赖边（只解析
+  `:import-from`），`project-check` 只报不自动修。
+- vendored 树（`esclados/`、`text-editing/`、`utilities/print-items/`）不索引文件
+  元数据；同级 checkout 只记系统名。
+- `M-x project-describe-file` 已编译、注册为用户命令（`fboundp`/`user-command-p`
+  为 T），但没有在真实窗口里手工按一次；平台查询与 `make smoke` 已覆盖加载路径。
+- 快照是给看不到 Lisp 镜像的读者的投影，不是运行时真相；查询优先进程内 live 索引。
+
+归档位置：[../archive/2026-12-PJ1-project-index.md](../archive/2026-12-PJ1-project-index.md)。

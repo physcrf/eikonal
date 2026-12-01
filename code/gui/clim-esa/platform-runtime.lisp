@@ -410,6 +410,50 @@ those live on the direct slot definitions."
        :frame (and frame (string-downcase (class-name (class-of frame))))))))
 
 ;;; ---------------------------------------------------------------------------
+;;; 构建图查询（PJ1）：第一次用到时才加载 eikonal.project
+;;; ---------------------------------------------------------------------------
+
+(defun %platform-project-arg-present-p (args key)
+  (loop for tail on args by #'cddr
+        thereis (eq (first tail) key)))
+
+(defun %platform-project-call-args (args)
+  "PROJECT-QUERY 的关键字参数：空字符串与没给的可选项都不传。"
+  (let ((call-args (list (or (getf args :query) "systems"))))
+    (dolist (key '(:system :path :symbol :pattern))
+      (let ((value (getf args key)))
+        (when (and value (or (not (stringp value)) (plusp (length value))))
+          (setf call-args (append call-args (list key value))))))
+    (dolist (key '(:limit :layer :operation))
+      (let ((value (getf args key)))
+        (when value
+          (setf call-args (append call-args (list key value))))))
+    (dolist (key '(:loaded :include-external))
+      (when (%platform-project-arg-present-p args key)
+        (setf call-args (append call-args (list key (getf args key))))))
+    call-args))
+
+(defun platform-project-query (args)
+  "Query EIKONAL.PROJECT: systems / system / file / find-definition / search /
+dependents / closure / check.
+
+The system is loaded on first use (a dev tool, not a core dependency) and any
+failure becomes a structured (:STATUS :ERROR ...) plist: a missing index must
+never take the editor down."
+  (handler-case
+      (progn
+        (unless (find-package "EIKONAL.PROJECT")
+          (asdf:load-system "eikonal.project"))
+        (let ((query (find-symbol "PROJECT-QUERY" "EIKONAL.PROJECT")))
+          (unless (and query (fboundp query))
+            (error "EIKONAL.PROJECT 没有 PROJECT-QUERY"))
+          (apply (symbol-function query) (%platform-project-call-args args))))
+    (error (condition)
+      (list :status :error
+            :code "PROJECT_QUERY_FAILED"
+            :message (platform-runtime-truncate (princ-to-string condition) 500)))))
+
+;;; ---------------------------------------------------------------------------
 ;;; 分派
 ;;; ---------------------------------------------------------------------------
 
@@ -435,4 +479,5 @@ those live on the direct slot definitions."
                                        :limit (or (getf args :limit) 50)))
     (:lisp-state (platform-lisp-state))
     (:lisp-system (platform-lisp-system))
+    (:project (platform-project-query args))
     (otherwise (error "未知的运行时查询：~s" op))))
