@@ -29,7 +29,7 @@
                "eikonal.harness.subagent.tool-subagent-control"
                ;; The upstream workflow family eikonal mounts as `workflow-plan': the plan
                ;; engine plugin and its model-facing tool, both referenced by +workflow-rows+.
-               "eikonal.harness.workflow.workflow-ptc"
+               "eikonal.harness.native.workflow-ptc"
                "eikonal.harness.native.tool-workflow"
                "eikonal.harness.boot.minimal"
                "eikonal.harness.boot.turn"

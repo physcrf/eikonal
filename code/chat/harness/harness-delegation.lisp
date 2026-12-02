@@ -14,7 +14,7 @@
 ;;; 行分三层：先 `subagent-runtime' 服务，再两个 in-process provider（spawn / fork），
 ;;; 最后是模型面向的工具（`subagent'、`subagent-fork'、`send-message'、
 ;;; `interrupt-agent'、`list-agents'）。workflow 另有一份**可挂的**上游实现
-;;; （`eikonal.harness.workflow.workflow-ptc' 的 plan 引擎 + `tool-workflow' 的工具），
+;;; （`eikonal.harness.native.workflow-ptc' 的 plan 引擎 + `tool-workflow' 的工具），
 ;;; 这里把它作为 `workflow-plan' 挂上：与 eikonal 原生的顺序 `workflow' 并存，名字区分
 ;;; 意图——线性串联用 `workflow'，批量扇出用 `workflow-plan'。
 ;;;
@@ -76,7 +76,7 @@ id 带 `eikonal-' 前缀，避免和宿主自己通过 `:EXTRA-ROWS' 塞进来�
                        :provide nil
                        :config (list :tool-name "workflow-plan"))
          :inject (list eikonal.harness.native.tools:+tool-runtime-service-name+
-                       'eikonal.harness.workflow.workflow:workflow-engine
+                       'eikonal.harness.native.workflow:+workflow-engine-service-name+
                        eikonal.harness.native.system-prompt:+system-prompt-service-name+)))
   "eikonal 标准档额外挂的 workflow 行：plan 引擎与它的模型面工具。
 
