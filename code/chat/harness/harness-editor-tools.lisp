@@ -59,7 +59,7 @@ here.  NIL lets the eval layer fall back to its shared \"default\" session."
 
 (defun %editor-tool (name description parameters execute)
   "One editor tool definition over the shared one-string output contract."
-  (eikonal.harness.core.tools:define-tool
+  (eikonal.harness.native.tools:define-tool
    (list :name name
          :description description
          :parameters parameters

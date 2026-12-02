@@ -150,7 +150,7 @@ editor installs it before any chat turn starts in practice.
 "
   (when (chat:editor-bridge-active-p)
     (let ((registry (cordis:context-get
-                     ctx eikonal.harness.core.tools:+tool-runtime-service-name+
+                     ctx eikonal.harness.native.tools:+tool-runtime-service-name+
                      :strict nil)))
       (when registry
         (append

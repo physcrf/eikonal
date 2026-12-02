@@ -111,15 +111,15 @@
 (defun %install-workflow-tool (ctx)
   "在 CTX 上注册 `workflow' 工具，返回它的 disposer；缺 tool runtime/subagent 就给 NIL。"
   (let ((tools (cordis:context-get
-                ctx eikonal.harness.core.tools:+tool-runtime-service-name+
+                ctx eikonal.harness.native.tools:+tool-runtime-service-name+
                 :strict nil))
         (subagents (cordis:context-get
                     ctx eikonal.harness.subagent.subagent:+subagents-service-name+
                     :strict nil)))
     (when (and tools subagents)
-      (eikonal.harness.core.tools:tool-runtime-register
+      (eikonal.harness.native.tools:tool-runtime-register
        tools ctx
-       (eikonal.harness.core.tools:define-tool
+       (eikonal.harness.native.tools:define-tool
         (list :name "workflow"
               :description
               (concatenate

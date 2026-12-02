@@ -75,7 +75,7 @@ id 带 `eikonal-' 前缀，避免和宿主自己通过 `:EXTRA-ROWS' 塞进来�
          :config (list :services (vector :tool-workflow-service)
                        :provide nil
                        :config (list :tool-name "workflow-plan"))
-         :inject (list eikonal.harness.core.tools:+tool-runtime-service-name+
+         :inject (list eikonal.harness.native.tools:+tool-runtime-service-name+
                        'eikonal.harness.workflow.workflow:workflow-engine
                        eikonal.harness.native.system-prompt:+system-prompt-service-name+)))
   "eikonal 标准档额外挂的 workflow 行：plan 引擎与它的模型面工具。

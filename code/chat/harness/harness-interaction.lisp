@@ -193,14 +193,14 @@ the second question is the one the user sees, not a new tool call.  A turn that
 asks for several approvals retries each one at most once."
   (let ((retried nil))
     (handler-bind
-        ((eikonal.harness.core.tools:tool-approval-refused
+        ((eikonal.harness.native.tools:tool-approval-refused
            (lambda (condition)
              (when (and (not retried)
-                        (eq (eikonal.harness.core.tools:tool-approval-refused-outcome
+                        (eq (eikonal.harness.native.tools:tool-approval-refused-outcome
                              condition)
                             :unavailable))
                (setf retried t)
-               (eikonal.harness.core.tools:retry-approval)))))
+               (eikonal.harness.native.tools:retry-approval)))))
       (funcall thunk))))
 
 (defun register-approval-answerer (backend ctx)

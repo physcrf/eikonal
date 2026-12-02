@@ -45,7 +45,7 @@
                "eikonal.harness.native.session-projection"
                "eikonal.harness.native.agent"
                "eikonal.harness.native.session"
-               "eikonal.harness.core.tools"
+               "eikonal.harness.native.tools"
                "eikonal.harness.native.system-prompt"
                "eikonal.harness.native.llm"
                "eikonal.harness.native.llm-deepseek"

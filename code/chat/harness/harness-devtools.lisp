@@ -32,7 +32,7 @@ Read-only: COMPILE-FILE never loads here; loading stays behind the gated
 LISP-LOAD-FILE / LISP-LOAD-SYSTEM tools."
   (when (chat:editor-bridge-active-p)
     (let ((registry (cordis:context-get
-                     ctx eikonal.harness.core.tools:+tool-runtime-service-name+
+                     ctx eikonal.harness.native.tools:+tool-runtime-service-name+
                      :strict nil)))
       (when registry
         (list
@@ -139,7 +139,7 @@ pinned by `check-action-space`."
     (handler-case
         (let ((registry
                 (cordis:context-get
-                 ctx eikonal.harness.core.tools:+tool-runtime-service-name+)))
+                 ctx eikonal.harness.native.tools:+tool-runtime-service-name+)))
           (dolist (definition (append (register-editor-tools ctx)
                                      (if (fboundp 'register-devtools)
                                          (funcall 'register-devtools ctx)
@@ -151,7 +151,7 @@ pinned by `check-action-space`."
                             definition "name"))))
               (handler-case
                   (progn
-                    (eikonal.harness.core.tools:tool-runtime-register
+                    (eikonal.harness.native.tools:tool-runtime-register
                      registry ctx definition)
                     (push name registered))
                 (error (condition)

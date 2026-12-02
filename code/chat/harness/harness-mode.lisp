@@ -164,11 +164,11 @@ DENY 为空（`:runtime-dev`）时不调用 restrict —— 空过滤器本身�
                  (and agent-ctx
                       (cordis:context-get
                        agent-ctx
-                       eikonal.harness.core.tools:+tool-runtime-service-name+
+                       eikonal.harness.native.tools:+tool-runtime-service-name+
                        :strict nil))))
            (unless registry
              (error "动作空间模式装不上：agent 上下文里没有工具注册表（模式 ~s）。" mode))
-           (eikonal.harness.core.tools:tool-runtime-restrict
+           (eikonal.harness.native.tools:tool-runtime-restrict
             registry agent-ctx (list :deny deny))))))
    :prepend t))
 
