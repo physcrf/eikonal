@@ -122,7 +122,7 @@ TURN-LAST-PROMPT-TOKENS），不是上面那个整回合的合计 —— 合计�
                             :key #'eikonal.harness.core.session:event-type))
            (turn-events (and start (subseq events start)))
            (usage (and turn-events
-                       (eikonal.harness.llm.token-meter:derive-turn-token-usage turn-events)))
+                       (eikonal.harness.native.token-meter:derive-turn-token-usage turn-events)))
            (steps (and turn-events
                        (count :step/start turn-events
                               :key #'eikonal.harness.core.session:event-type)))

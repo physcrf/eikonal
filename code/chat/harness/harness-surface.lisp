@@ -123,10 +123,10 @@ unsaved edit is visible; only the filesystem tools are available.~%"))))))))
 
 部署可以换掉那份目录，所以查不到不算错 —— 名字退化成 id，界面照样显示得出来。
 脚本化那条路（审计把 `:MODEL` 覆盖成 \"scripted\"）走的就是这一支。"
-  (let ((entry (find id eikonal.harness.llm.llm-deepseek:+default-models+
-                     :key #'eikonal.harness.llm.llm-deepseek:catalog-model-id
+  (let ((entry (find id eikonal.harness.native.llm-deepseek:+default-models+
+                     :key #'eikonal.harness.native.llm-deepseek:catalog-model-id
                      :test #'string=)))
-    (or (and entry (eikonal.harness.llm.llm-deepseek:catalog-model-name entry)) id)))
+    (or (and entry (eikonal.harness.native.llm-deepseek:catalog-model-name entry)) id)))
 
 (defmethod chat:chat-backend-reasoning-effort ((backend harness.chat.backend))
   "这个后端用的思考强度。
