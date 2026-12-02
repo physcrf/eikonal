@@ -44,7 +44,7 @@
                "cordis-loader"
                "eikonal.harness.native.session-projection"
                "eikonal.harness.native.agent"
-               "eikonal.harness.core.session"
+               "eikonal.harness.native.session"
                "eikonal.harness.core.tools"
                "eikonal.harness.native.system-prompt"
                "eikonal.harness.native.llm"

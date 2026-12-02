@@ -27,15 +27,15 @@ SESSION 是 harness 的 agent 会话，MARK 是回合开始前的事件条数：
 `:tool` 角色消息，call id 就在消息自己的 `:tool-call-id` 上。"
   (let ((started (make-hash-table :test #'equal))
         (durations (make-hash-table :test #'equal)))
-    (loop for event across (eikonal.harness.core.session:session-events session mark)
-          for type = (eikonal.harness.core.session:event-type event)
-          for time = (eikonal.harness.core.session:event-time event)
+    (loop for event across (eikonal.harness.native.session:session-events session mark)
+          for type = (eikonal.harness.native.session:event-type event)
+          for time = (eikonal.harness.native.session:event-time event)
           do (case type
                (:tool/call
-                (let ((id (getf (eikonal.harness.core.session:event-data event) :call-id)))
+                (let ((id (getf (eikonal.harness.native.session:event-data event) :call-id)))
                   (when id (setf (gethash id started) time))))
                (:tool/result
-                (let* ((message (getf (eikonal.harness.core.session:event-data event) :message))
+                (let* ((message (getf (eikonal.harness.native.session:event-data event) :message))
                        (id (getf message :tool-call-id))
                        (from (and id (gethash id started))))
                   (when (and id from time)
@@ -49,13 +49,13 @@ SESSION 是 harness 的 agent 会话，MARK 是回合开始前的事件条数：
 给 NIL。事件里一个助手消息带几个推理块就记几个（通常一个）。"
   (let ((step-start nil)
         (durations '()))
-    (loop for event across (eikonal.harness.core.session:session-events session mark)
-          for type = (eikonal.harness.core.session:event-type event)
-          for time = (eikonal.harness.core.session:event-time event)
+    (loop for event across (eikonal.harness.native.session:session-events session mark)
+          for type = (eikonal.harness.native.session:event-type event)
+          for time = (eikonal.harness.native.session:event-time event)
           do (case type
                (:step/start (setf step-start time))
                (:assistant/message
-                (let* ((message (getf (eikonal.harness.core.session:event-data event) :message))
+                (let* ((message (getf (eikonal.harness.native.session:event-data event) :message))
                        (content (getf message :content))
                        (count (and content
                                    (count :reasoning content
@@ -77,7 +77,7 @@ SESSION 是 harness 的 agent 会话，MARK 是回合开始前的事件条数：
   (let ((tool-durations (turn-tool-durations session mark))
         (reasoning (turn-reasoning-durations session mark))
         (durations '()))
-    (loop for message across (eikonal.harness.core.session:session-derive-messages session)
+    (loop for message across (eikonal.harness.native.session:session-derive-messages session)
           for index from 0
           when (>= index since)
             do (if (eq (getf message :role) :tool)
@@ -228,8 +228,8 @@ eikonal 的缺省人设「You are a Lisp master working on Eikonal development.�
              (ctx (and agent (eikonal.harness.native.agent:agent-ctx agent)))
              (persona (and ctx (status-persona-text ctx agent)))
              (preset (and harness-session
-                          (eikonal.harness.core.session:session-header-agent-preset
-                           (eikonal.harness.core.session:session-header harness-session))))
+                          (eikonal.harness.native.session:session-header-agent-preset
+                           (eikonal.harness.native.session:session-header harness-session))))
              (identity (or persona preset "助手")))
         (when (and agent harness-session)
           (setf (gethash session *status-identity-cache*) identity))
@@ -238,9 +238,9 @@ eikonal 的缺省人设「You are a Lisp master working on Eikonal development.�
 (defun status-running-jobs (harness-session)
   "会话事件里还没收尾的后台任务数。"
   (let ((open (make-hash-table :test #'equal)))
-    (loop for event across (eikonal.harness.core.session:session-events harness-session)
-          for type = (eikonal.harness.core.session:event-type event)
-          for data = (eikonal.harness.core.session:event-data event)
+    (loop for event across (eikonal.harness.native.session:session-events harness-session)
+          for type = (eikonal.harness.native.session:event-type event)
+          for data = (eikonal.harness.native.session:event-data event)
           do (case type
                (:job/registered
                 (setf (gethash (getf data :job-id) open) t))
@@ -261,7 +261,7 @@ eikonal 的缺省人设「You are a Lisp master working on Eikonal development.�
           (ignore-errors
             (length (funcall function
                              ctx
-                             (eikonal.harness.core.session:session-id
+                             (eikonal.harness.native.session:session-id
                               harness-session)))))))))
 
 (defun status-permission-mode (backend session &optional agent)

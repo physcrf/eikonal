@@ -29,11 +29,11 @@ RUN-TURN-STREAMING 交回，这里按同一顺序补。
            ;; 稳定游标：事件条数（同时用作 turn-transcript 的 :SINCE-SEQ 与用量折算的
            ;; MARK）。以前这里用派生消息条数，compaction 在回合中途替换 surface 后下标
            ;; 会漂移，面板就会漏行/错行（见 TURN-TRANSCRIPT）。
-           (mark (length (eikonal.harness.core.session:session-events before)))
+           (mark (length (eikonal.harness.native.session:session-events before)))
            (since mark)
            ;; 耗时那一支仍按派生消息下标走；它自己的对齐失败会整批当「不知道」。
            (since-index
-             (length (eikonal.harness.core.session:session-derive-messages before))))
+             (length (eikonal.harness.native.session:session-derive-messages before))))
       (multiple-value-bind (after streamed streamed-messages)
           (handler-case
               (if on-message
