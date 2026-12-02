@@ -202,10 +202,10 @@ eikonal 的缺省人设「You are a Lisp master working on Eikonal development.�
 时读到的是全局的部署 persona，状态栏会永远显示部署默认。"
   (let ((prompts (ignore-errors
                    (cordis:context-get
-                    ctx eikonal.harness.core.system-prompt:+system-prompt-service-name+))))
+                    ctx eikonal.harness.native.system-prompt:+system-prompt-service-name+))))
     (when prompts
       (let* ((assembly (ignore-errors
-                         (eikonal.harness.core.system-prompt:system-prompt-assemble
+                         (eikonal.harness.native.system-prompt:system-prompt-assemble
                           prompts ctx
                           (when agent (list :agent agent :scope agent)))))
              (sections (and assembly (getf assembly :sections)))
@@ -213,7 +213,7 @@ eikonal 的缺省人设「You are a Lisp master working on Eikonal development.�
         (when sections
           (loop for section across sections
                 when (string= (getf section :name)
-                              eikonal.harness.core.system-prompt:+persona-prefix-section+)
+                              eikonal.harness.native.system-prompt:+persona-prefix-section+)
                   do (setf text (getf section :text))))
         (when (and text (plusp (length text)))
           (status-identity-label text))))))

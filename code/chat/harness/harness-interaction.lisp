@@ -21,7 +21,7 @@
 ;;; 准入**（core/scope 的 %CARRIER-ADMITS-P），所以 agent 按 scope 派发也听得到；每棵树
 ;;; 一份就够了，也不随会话增减。
 
-(defparameter +user-questions-package+ "EIKONAL.HARNESS.INTERACTION.USER-QUESTIONS"
+(defparameter +user-questions-package+ "EIKONAL.HARNESS.NATIVE.USER-QUESTIONS"
   "harness 那个模块的包名。事件名与失败类都在里面，而它是**内部**符号（没导出），所以按名字查。")
 
 (defun session-of-agent (backend agent)
@@ -59,11 +59,11 @@ EIKONAL_UI_ERROR，免得那个错误以别的形状逃出去（模型看不到�
                             (lambda ()
                               (eikonal.harness.util.timeout:abort-signal-aborted-p
                                signal)))))
-          (eikonal.harness.interaction.user-questions:user-question-error (condition)
+          (eikonal.harness.native.user-questions:user-question-error (condition)
             (error condition))
           (error (condition)
             (error (make-condition
-                    'eikonal.harness.interaction.user-questions:user-question-error
+                    'eikonal.harness.native.user-questions:user-question-error
                     :code "EIKONAL_UI_ERROR"
                     :message (format nil "eikonal 的界面没能问完这个问题：~a" condition)
                     :cause condition)))))))

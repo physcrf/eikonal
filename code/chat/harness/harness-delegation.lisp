@@ -77,7 +77,7 @@ id 带 `eikonal-' 前缀，避免和宿主自己通过 `:EXTRA-ROWS' 塞进来�
                        :config (list :tool-name "workflow-plan"))
          :inject (list eikonal.harness.core.tools:+tool-runtime-service-name+
                        'eikonal.harness.workflow.workflow:workflow-engine
-                       eikonal.harness.core.system-prompt:+system-prompt-service-name+)))
+                       eikonal.harness.native.system-prompt:+system-prompt-service-name+)))
   "eikonal 标准档额外挂的 workflow 行：plan 引擎与它的模型面工具。
 
 引擎先挂、工具后挂：`tool-workflow' 注入 `workflow-engine'，Cordis 会在服务出现后再激活

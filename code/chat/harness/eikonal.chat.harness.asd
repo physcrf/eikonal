@@ -15,7 +15,7 @@
                "cordis"
                ;; 回收线程与（订阅挂不上时的）轮询回退都要 BORDEAUX-THREADS。
                "bordeaux-threads"
-               "eikonal.harness.interaction.user-questions"
+               "eikonal.harness.native.user-questions"
                ;; **按实际引用点名，不要整个 `eikonal.harness` 伞**：伞只装无宿主的核心，
                ;; 加载一个聊天后端也不该把 telemetry、web、mcp 全编译进来。
                ;; 下面这些是 harness.lisp 直接引用的系统；它们自己会把要用的子依赖带上。
@@ -37,7 +37,7 @@
                ;; 目标 / 计划模式 / 待办：标准档挂着它们，聊天后端直接读这三个服务与投影。
                ;; 显式点名，不靠 standard-driver 的传递依赖（同上面 delegation 那一节）。
                "eikonal.harness.native.goal"
-               "eikonal.harness.plan.plan-mode"
+               "eikonal.harness.native.plan-mode"
                ;; 目标 / 计划服务在 preset 组合的 scope 里，不在 agent 上下文里；按
                ;; agent 绑定的 revision 找它的树上下文要这两个系统。
                "eikonal.harness.native.agent-preset-registry"
@@ -46,7 +46,7 @@
                "eikonal.harness.native.agent"
                "eikonal.harness.core.session"
                "eikonal.harness.core.tools"
-               "eikonal.harness.core.system-prompt"
+               "eikonal.harness.native.system-prompt"
                "eikonal.harness.native.llm"
                "eikonal.harness.native.llm-deepseek"
                "eikonal.harness.native.token-meter"

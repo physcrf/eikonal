@@ -100,13 +100,13 @@ unsaved edit is visible; only the filesystem tools are available.~%"))))))))
 位置用 harness 给 surface 留的那一格（`:WEB-SURFACE'，10000 之后、persona suffix 之前），
 名字仍是 eikonal 自己的。"
   (let ((prompts (cordis:context-get
-                  ctx eikonal.harness.core.system-prompt:+system-prompt-service-name+)))
+                  ctx eikonal.harness.native.system-prompt:+system-prompt-service-name+)))
     (unless prompts
       (return-from register-eikonal-surface nil))
-    (eikonal.harness.core.system-prompt:system-prompt-section
+    (eikonal.harness.native.system-prompt:system-prompt-section
      prompts ctx
      (list :name "app:eikonal-surface"
-           :order (or (eikonal.harness.core.system-prompt:system-prompt-get-section-order
+           :order (or (eikonal.harness.native.system-prompt:system-prompt-get-section-order
                        prompts :web-surface)
                       10100)
            :text #'eikonal-surface-text))))
