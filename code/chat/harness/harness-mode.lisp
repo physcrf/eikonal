@@ -153,7 +153,7 @@ REGISTERED 是装树时实际注册成功的平台工具名（deny 的基数）�
 都过一遍，包括子代理；监听失败向上抛，创建随之回滚。返回 disposer。
 
 DENY 为空（`:runtime-dev`）时不调用 restrict —— 空过滤器本身会被拒。"
-  (cordis:context-on
+  (eikonal.harness.native.host:context-on
    ctx 'agent/created
    (lambda (payload)
      (let* ((agent (getf payload :agent))
@@ -162,7 +162,7 @@ DENY 为空（`:runtime-dev`）时不调用 restrict —— 空过滤器本身�
        (when deny
          (let ((registry
                  (and agent-ctx
-                      (cordis:context-get
+                      (eikonal.harness.native.host:context-get
                        agent-ctx
                        eikonal.harness.native.tools:+tool-runtime-service-name+
                        :strict nil))))

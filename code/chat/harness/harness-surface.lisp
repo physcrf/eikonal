@@ -99,7 +99,7 @@ unsaved edit is visible; only the filesystem tools are available.~%"))))))))
 
 位置用 harness 给 surface 留的那一格（`:WEB-SURFACE'，10000 之后、persona suffix 之前），
 名字仍是 eikonal 自己的。"
-  (let ((prompts (cordis:context-get
+  (let ((prompts (eikonal.harness.native.host:context-get
                   ctx eikonal.harness.native.system-prompt:+system-prompt-service-name+)))
     (unless prompts
       (return-from register-eikonal-surface nil))

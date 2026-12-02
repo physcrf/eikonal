@@ -201,7 +201,7 @@ eikonal 的缺省人设「You are a Lisp master working on Eikonal development.�
 （见 HARNESS-PERSONA），而 SYSTEM-PROMPT-ASSEMBLE 只合并 `:SCOPE' 那条链；不传 scope
 时读到的是全局的部署 persona，状态栏会永远显示部署默认。"
   (let ((prompts (ignore-errors
-                   (cordis:context-get
+                   (eikonal.harness.native.host:context-get
                     ctx eikonal.harness.native.system-prompt:+system-prompt-service-name+))))
     (when prompts
       (let* ((assembly (ignore-errors
@@ -286,7 +286,7 @@ CHAT-BACKEND-MODEL 一样可以安全调用。权限值写错时只当没有这�
                   (eikonal.harness.native.agent:agent-session agent))))
          (policy (and ctx
                       (ignore-errors
-                        (cordis:context-get
+                        (eikonal.harness.native.host:context-get
                          ctx
                          eikonal.harness.native.sandbox-policy:+sandbox-policy-service-name+))))
          (mode (if (and policy harness-session)

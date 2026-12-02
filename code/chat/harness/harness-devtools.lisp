@@ -31,7 +31,7 @@
 Read-only: COMPILE-FILE never loads here; loading stays behind the gated
 LISP-LOAD-FILE / LISP-LOAD-SYSTEM tools."
   (when (chat:editor-bridge-active-p)
-    (let ((registry (cordis:context-get
+    (let ((registry (eikonal.harness.native.host:context-get
                      ctx eikonal.harness.native.tools:+tool-runtime-service-name+
                      :strict nil)))
       (when registry
@@ -138,7 +138,7 @@ pinned by `check-action-space`."
   (let ((registered '()))
     (handler-case
         (let ((registry
-                (cordis:context-get
+                (eikonal.harness.native.host:context-get
                  ctx eikonal.harness.native.tools:+tool-runtime-service-name+)))
           (dolist (definition (append (register-editor-tools ctx)
                                      (if (fboundp 'register-devtools)
@@ -158,7 +158,7 @@ pinned by `check-action-space`."
                   (warn "编辑器工具 ~a 没注册上（模式表里不会 deny 这个名字）：~a"
                         name condition)))))
           (when (chat:editor-bridge-active-p)
-            (cordis:context-on ctx 'tools/pre-execute #'%editor-command-gate :prepend t)))
+            (eikonal.harness.native.host:context-on ctx 'tools/pre-execute #'%editor-command-gate :prepend t)))
       (error (condition)
         (warn "编辑器工具没注册上（聊天照常）：~a" condition)))
     (nreverse registered)))

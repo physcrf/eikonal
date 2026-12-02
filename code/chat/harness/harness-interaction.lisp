@@ -76,7 +76,7 @@ EIKONAL_UI_ERROR，免得那个错误以别的形状逃出去（模型看不到�
   (let ((event (find-symbol "USER-QUESTIONS/REQUEST" +user-questions-package+)))
     (unless event
       (return-from register-user-question-answerer nil))
-    (cordis:context-on
+    (eikonal.harness.native.host:context-on
      ctx event
      (lambda (request next)
        (answer-user-question-request backend request next)))))
@@ -208,7 +208,7 @@ asks for several approvals retries each one at most once."
   (let ((event (find-symbol "APPROVAL/REQUEST" +approval-package+)))
     (unless event
       (return-from register-approval-answerer nil))
-    (cordis:context-on
+    (eikonal.harness.native.host:context-on
      ctx event
      (lambda (request next)
        (answer-approval-request backend request next)))))

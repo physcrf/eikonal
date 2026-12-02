@@ -91,7 +91,12 @@ id 带 `eikonal-' 前缀，避免和宿主自己通过 `:EXTRA-ROWS' 塞进来�
 (defparameter +workflow-rows+
   (list
    (list :id "eikonal-workflow-engine"
-         :name "workflow-ptc")
+         ;; The engine is a native service, so it names the adapter bundle and the
+         ;; keyword its hosted rule constructs, as every other native row does.
+         :name "native-context-plugin"
+         :config (list :services (vector :workflow-ptc)
+                       :provide (list (cons :workflow-ptc
+                                            eikonal.harness.native.workflow:+workflow-engine-service-name+))))
    (list :id "eikonal-tool-workflow-plan"
          :name "native-context-plugin"
          ;; Lisp 风格的 kebab-case 名字，也是给模型的区分点：`workflow' 是 eikonal 原生的
@@ -101,7 +106,7 @@ id 带 `eikonal-' 前缀，避免和宿主自己通过 `:EXTRA-ROWS' 塞进来�
                        :provide nil
                        :config (list :tool-name "workflow-plan"))
          :inject (list eikonal.harness.native.tools:+tool-runtime-service-name+
-                       'eikonal.harness.native.workflow:+workflow-engine-service-name+
+                       eikonal.harness.native.workflow:+workflow-engine-service-name+
                        eikonal.harness.native.system-prompt:+system-prompt-service-name+)))
   "eikonal 标准档额外挂的 workflow 行：plan 引擎与它的模型面工具。
 

@@ -167,7 +167,7 @@ Eikonal 没有按会话切权限的界面，配置（`DSH_PERMISSION_MODE' / `:C
 都不做。"
   (let* ((service
            (ignore-errors
-             (cordis:context-get
+             (eikonal.harness.native.host:context-get
               ctx
               eikonal.harness.native.permission-presets:+permission-presets-service-name+)))
          (harness-session

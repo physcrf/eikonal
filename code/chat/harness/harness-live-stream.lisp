@@ -176,7 +176,7 @@ RUN-TURN-STREAMING 交回，这里按同一顺序补。
 （没有 agent-loop 这一套、或 scope 已经不在）就不挂，返回 NIL —— 实时框没有就算了，不能
 因此把回合弄挂。"
   (ignore-errors
-    (cordis:context-on
+    (eikonal.harness.native.host:context-on
      (eikonal.harness.native.agent:agent-ctx agent)
      :agent/assistant-stream
      (lambda (payload)
@@ -197,7 +197,7 @@ agent 的事件听不到。**按 SESSION 再滤一道**：同一个 scope 里可
 挂不上（没有 agent-loop、scope 已不在）返回 NIL，调用方回落到轮询。"
   (ignore-errors
     (let ((target (eikonal.harness.native.agent:agent-session agent)))
-      (cordis:context-on
+      (eikonal.harness.native.host:context-on
        (eikonal.harness.native.agent:agent-ctx agent)
        :session/event
        (lambda (subject event)

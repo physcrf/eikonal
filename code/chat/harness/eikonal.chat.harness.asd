@@ -12,7 +12,6 @@
                "uiop"
                ;; 直接引用的东西写全（不能指望伞的传递）：CORDIS 的 CONTEXT-ON 用来挂
                ;; 问题 answerer 与 session/event 订阅，USER-QUESTIONS 是那个模块的失败类。
-               "cordis"
                ;; 回收线程与（订阅挂不上时的）轮询回退都要 BORDEAUX-THREADS。
                "bordeaux-threads"
                "eikonal.harness.native.user-questions"
@@ -41,7 +40,9 @@
                ;; 目标 / 计划服务在 preset 组合的 scope 里，不在 agent 上下文里；按
                ;; agent 绑定的 revision 找它的树上下文要这两个系统。
                "eikonal.harness.native.agent-preset-registry"
-               "cordis-loader"
+               ;; A preset's mounted tree is the native host's when the standard
+               ;; driver boots it, so the tree readers need the host accessors.
+               "eikonal.harness.native.host"
                "eikonal.harness.native.session-projection"
                "eikonal.harness.native.agent"
                "eikonal.harness.native.session"

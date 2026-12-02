@@ -38,8 +38,19 @@
 
 极简档没有 preset 注册表、或 agent 没绑到 revision 时给 NIL。"
   (let* ((ctx (eikonal.harness.native.agent:agent-ctx agent))
-         (root (cordis:context-root ctx))
-         (presets (cordis:context-get
+         (tree (%preset-tree agent)))
+    (when (and tree ctx)
+      (if (eikonal.harness.native.host:host-tree-p tree)
+          ;; The native host mounts the preset as its own host tree; its host is
+          ;; the preset scope the composition lives under.
+          (eikonal.harness.native.host:tree-host tree)
+          nil))))
+
+(defun %preset-tree (agent)
+  "AGENT 那份 preset 组合的挂载树，没绑到 revision 时给 NIL。"
+  (let* ((ctx (eikonal.harness.native.agent:agent-ctx agent))
+         (root (eikonal.harness.native.host:context-root ctx))
+         (presets (eikonal.harness.native.host:context-get
                    root
                    eikonal.harness.native.agent-preset-registry:+agent-presets-service-name+
                    :strict nil)))
@@ -49,14 +60,13 @@
                 presets ctx))
              (mount (and generation
                          (eikonal.harness.native.agent-preset-registry:generation-mount
-                          generation)))
-             (tree (and mount
-                        (eikonal.harness.native.agent-preset-registry:preset-mount-tree
-                         mount))))
-        (and tree (cordis-loader:entry-tree-ctx tree))))))
+                          generation))))
+        (and mount
+             (eikonal.harness.native.agent-preset-registry:preset-mount-tree
+              mount))))))
 
 (defun %root-context (agent)
-  (cordis:context-root (eikonal.harness.native.agent:agent-ctx agent)))
+  (eikonal.harness.native.host:context-root (eikonal.harness.native.agent:agent-ctx agent)))
 
 (defun %root-service (agent name)
   "根上下文上的服务 NAME；没有时给 NIL。
@@ -65,16 +75,16 @@
 %PRESET-CONTEXT）。两个位置都试，是因为它们本来就不在同一层。"
   (let ((ctx (%root-context agent)))
     (and ctx
-         (cordis:context-get ctx name :strict nil))))
+         (eikonal.harness.native.host:context-get ctx name :strict nil))))
 
 (defun %fiber-within-p (fiber root)
   "FIBER 是不是 ROOT 本身或挂在它下面（按对象同一性走父链）。"
-  (loop for current = fiber then (let ((parent (cordis:fiber-parent current)))
-                                   (and parent (cordis:context-fiber parent)))
+  (loop for current = fiber then (let ((parent (eikonal.harness.native.host:fiber-parent current)))
+                                   (and parent (eikonal.harness.native.host:context-fiber parent)))
         while current
         do (when (eq current root) (return t))
-           (let ((next (let ((parent (cordis:fiber-parent current)))
-                         (and parent (cordis:context-fiber parent)))))
+           (let ((next (let ((parent (eikonal.harness.native.host:fiber-parent current)))
+                         (and parent (eikonal.harness.native.host:context-fiber parent)))))
              (when (eq next current) (return nil)))
         finally (return nil)))
 
@@ -89,21 +99,33 @@ realm 里，服务标签属于那个 realm 的上下文；agent 的 preset 树�
 
 多个 preset revision 同时活着时，每棵树的 fiber 只匹配自己那份；同一棵树里同名服务
 只应有一个。"
-  (let* ((ctx (%preset-context agent))
-         (root-fiber (and ctx (cordis:context-fiber ctx)))
-         (root (and ctx (cordis:context-root ctx))))
-    (when (and root-fiber root)
-      (let ((store (cordis:reflect-store (cordis:context-reflect root)))
-            (found nil))
-        (maphash (lambda (label impl)
-                   (declare (ignore label))
-                   (unless found
-                     (when (and (equal (cordis:impl-name impl) name)
-                                (%fiber-within-p (cordis:impl-fiber impl)
-                                                 root-fiber))
-                       (setf found (cordis:impl-value impl)))))
-                 store)
-        found))))
+  (let ((tree (%preset-tree agent)))
+    (cond
+      ((null tree) nil)
+      ((eikonal.harness.native.host:host-tree-p tree)
+       ;; A native tree exposes each row's constructed service directly, so the
+       ;; answer is the entry whose `:provide' names this key.
+       (let ((entry (find-if (lambda (entry)
+                               (%host-entry-provides-p entry name))
+                             (eikonal.harness.native.host:tree-entries tree))))
+         (and entry (eikonal.harness.native.host:entry-service entry))))
+      (t nil))))
+ 
+(defun %host-entry-provides-p (entry key)
+  "ENTRY 的 `:PROVIDE' 是否把 KEY 作为消费者键发布。
+
+A group row's `:config' is its child-entry list rather than a plugin config, so
+it carries no `:provide' of its own and is skipped."
+  (let ((options (eikonal.harness.native.host:entry-options entry)))
+    (unless (getf options :group)
+      (let ((spec (getf (getf options :config) :provide)))
+        (cond
+          ((eq spec :all) t)
+          ((listp spec)
+           (some (lambda (item)
+                   (if (consp item) (equal (cdr item) key) (equal item key)))
+                 spec))
+          (t (equal spec key)))))))
 
 (defun %goal-service (agent)
   "AGENT 那棵树上的目标服务；极简档 / 没挂 goal 行时给 NIL。"
@@ -152,7 +174,7 @@ realm 里，服务标签属于那个 realm 的上下文；agent 的 preset 树�
   (let* ((ctx (%agent-ctx agent))
          (session (%agent-session agent))
          (registry (and ctx
-                        (cordis:context-get
+                        (eikonal.harness.native.host:context-get
                          ctx
                          eikonal.harness.native.session-projection:+session-projections-service-name+))))
     (when (and registry session)
