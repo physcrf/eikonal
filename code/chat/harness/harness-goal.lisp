@@ -111,8 +111,8 @@ realm 里，服务标签属于那个 realm 的上下文；agent 的 preset 树�
 
 (defun %plan-controller (agent)
   "AGENT 那棵树上的计划模式控制器；没挂 plan-mode 行时给 NIL。"
-  (or (%root-service agent eikonal.harness.plan.plan-mode:+plan-mode-service-name+)
-      (%preset-reflect-service agent eikonal.harness.plan.plan-mode:+plan-mode-service-name+)))
+  (or (%root-service agent eikonal.harness.native.plan-mode:+plan-mode-service-name+)
+      (%preset-reflect-service agent eikonal.harness.native.plan-mode:+plan-mode-service-name+)))
 
 (defun %agent-session (agent)
   (eikonal.harness.core.agent:agent-session agent))
@@ -137,7 +137,7 @@ realm 里，服务标签属于那个 realm 的上下文；agent 的 preset 树�
   "AGENT 的计划模式状态：`(:ACTIVE bool [:PENDING bool])'，没有服务时 NIL。"
   (let ((controller (%plan-controller agent)))
     (when controller
-      (eikonal.harness.plan.plan-mode:plan-mode-controller-get controller agent))))
+      (eikonal.harness.native.plan-mode:plan-mode-controller-get controller agent))))
 
 (defun %todo-status-keyword (status)
   "把待办投影里的 wire 状态字符串化成关键字：`in_progress' → `:IN-PROGRESS'。"
@@ -327,7 +327,7 @@ COMMAND 的 `:ACTION' 是 `:SHOW' / `:CREATE' / `:EDIT' / `:PAUSE' / `:RESUME' /
                  (values "这个部署没有挂计划模式（plan mode）；极简档没有计划。" t)))
              (handler-case
                  (let ((result
-                         (eikonal.harness.plan.plan-mode:plan-mode-controller-set
+                         (eikonal.harness.native.plan-mode:plan-mode-controller-set
                           controller agent active)))
                    (values
                     (ecase result
@@ -342,7 +342,7 @@ COMMAND 的 `:ACTION' 是 `:SHOW' / `:CREATE' / `:EDIT' / `:PAUSE' / `:RESUME' /
                       (:noop
                        (if active "计划模式已经开着。" "计划模式已经关着。")))
                     nil))
-               (eikonal.harness.plan.plan-mode:plan-mode-error (condition)
+               (eikonal.harness.native.plan-mode:plan-mode-error (condition)
                  (values (princ-to-string condition) t))
                (error (condition)
                  (values (format nil "计划模式切换失败：~a" condition) t)))))))

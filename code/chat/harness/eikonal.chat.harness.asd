@@ -48,8 +48,8 @@
                "eikonal.harness.core.tools"
                "eikonal.harness.core.system-prompt"
                "eikonal.harness.llm.llm"
-               "eikonal.harness.llm.llm-deepseek"
-               "eikonal.harness.llm.token-meter"
+               "eikonal.harness.native.llm-deepseek"
+               "eikonal.harness.native.token-meter"
                "eikonal.harness.util.json"
                "eikonal.harness.util.timeout")
   :serial t
