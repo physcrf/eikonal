@@ -288,10 +288,10 @@ CHAT-BACKEND-MODEL 一样可以安全调用。权限值写错时只当没有这�
                       (ignore-errors
                         (cordis:context-get
                          ctx
-                         eikonal.harness.sandbox.sandbox-policy:+sandbox-policy-service-name+))))
+                         eikonal.harness.native.sandbox-policy:+sandbox-policy-service-name+))))
          (mode (if (and policy harness-session)
                    (ignore-errors
-                     (getf (eikonal.harness.sandbox.sandbox-policy:sandbox-policy-resolve
+                     (getf (eikonal.harness.native.sandbox-policy:sandbox-policy-resolve
                             policy (list :session harness-session))
                            :mode))
                    (ignore-errors

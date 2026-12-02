@@ -3,7 +3,7 @@
 ;;; 这两样都是 DSH 标准档里的协作状态：目标是一条持久的完成目标，计划模式是一段
 ;;; 按会话记录的 plan:policy。开关与读状态都在 harness 的公开面上：
 ;;;
-;;;   * `EIKONAL.HARNESS.GOAL.GOAL' 的 `GOAL-SERVICE-GET' / `GOAL-SERVICE-CREATE' /
+;;;   * `EIKONAL.HARNESS.NATIVE.GOAL' 的 `GOAL-SERVICE-GET' / `GOAL-SERVICE-CREATE' /
 ;;;     `GOAL-SERVICE-EDIT' / `GOAL-SERVICE-PAUSE' / `GOAL-SERVICE-RESUME' /
 ;;;     `GOAL-SERVICE-CLEAR'；
 ;;;   * `EIKONAL.HARNESS.PLAN.PLAN-MODE' 的 `PLAN-MODE-CONTROLLER-GET' /
@@ -107,7 +107,7 @@ realm 里，服务标签属于那个 realm 的上下文；agent 的 preset 树�
 
 (defun %goal-service (agent)
   "AGENT 那棵树上的目标服务；极简档 / 没挂 goal 行时给 NIL。"
-  (%root-service agent eikonal.harness.goal.goal:+goal-service-name+))
+  (%root-service agent eikonal.harness.native.goal:+goal-service-name+))
 
 (defun %plan-controller (agent)
   "AGENT 那棵树上的计划模式控制器；没挂 plan-mode 行时给 NIL。"
@@ -131,7 +131,7 @@ realm 里，服务标签属于那个 realm 的上下文；agent 的 preset 树�
 `:MAX-GOAL-ROUNDS' `:ROUNDS-STARTED' `:ACTIVATION'（`:ARMED' / `:DISARMED'）。"
   (let ((service (%goal-service agent)))
     (when service
-      (eikonal.harness.goal.goal:goal-service-get service agent))))
+      (eikonal.harness.native.goal:goal-service-get service agent))))
 
 (defun plan-status-view (agent)
   "AGENT 的计划模式状态：`(:ACTIVE bool [:PENDING bool])'，没有服务时 NIL。"
@@ -251,41 +251,41 @@ realm 里，服务标签属于那个 realm 的上下文；agent 的 preset 树�
         (ecase action
           (:show
            (values (render-goal-status
-                    (eikonal.harness.goal.goal:goal-service-get service agent))
+                    (eikonal.harness.native.goal:goal-service-get service agent))
                    nil))
           (:create
-           (let ((goal (eikonal.harness.goal.goal:goal-service-create
+           (let ((goal (eikonal.harness.native.goal:goal-service-create
                         service agent (list :objective objective))))
              (values (format nil "已创建目标：~a~%~a"
                              (getf goal :objective)
                              (render-goal-status goal))
                      nil)))
           (:edit
-           (let* ((current (eikonal.harness.goal.goal:goal-service-get service agent))
-                  (goal (eikonal.harness.goal.goal:goal-service-edit
+           (let* ((current (eikonal.harness.native.goal:goal-service-get service agent))
+                  (goal (eikonal.harness.native.goal:goal-service-edit
                          service agent (%goal-ref current)
                          (list :objective objective))))
              (values (format nil "已更新目标：~a" (getf goal :objective)) nil)))
           (:pause
-           (let* ((current (eikonal.harness.goal.goal:goal-service-get service agent))
-                  (goal (eikonal.harness.goal.goal:goal-service-pause
+           (let* ((current (eikonal.harness.native.goal:goal-service-get service agent))
+                  (goal (eikonal.harness.native.goal:goal-service-pause
                          service agent (%goal-ref current))))
              (values (format nil "已暂停目标（~a）。" (%goal-phase-label
                                                       (getf goal :phase)))
                      nil)))
           (:resume
-           (let* ((current (eikonal.harness.goal.goal:goal-service-get service agent))
-                  (goal (eikonal.harness.goal.goal:goal-service-resume
+           (let* ((current (eikonal.harness.native.goal:goal-service-get service agent))
+                  (goal (eikonal.harness.native.goal:goal-service-resume
                          service agent (%goal-ref current))))
              (values (format nil "已恢复目标（~a）。" (%goal-phase-label
                                                       (getf goal :phase)))
                      nil)))
           (:clear
-           (let ((current (eikonal.harness.goal.goal:goal-service-get service agent)))
-             (eikonal.harness.goal.goal:goal-service-clear
+           (let ((current (eikonal.harness.native.goal:goal-service-get service agent)))
+             (eikonal.harness.native.goal:goal-service-clear
               service agent (%goal-ref current))
              (values "已清除目标。" nil))))
-      (eikonal.harness.goal.goal:goal-error (condition)
+      (eikonal.harness.native.goal:goal-error (condition)
         (values (princ-to-string condition) t))
       (error (condition)
         (values (format nil "目标操作失败：~a" condition) t)))))

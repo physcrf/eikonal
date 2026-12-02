@@ -36,7 +36,7 @@
                "eikonal.harness.boot.standard-driver"
                ;; 目标 / 计划模式 / 待办：标准档挂着它们，聊天后端直接读这三个服务与投影。
                ;; 显式点名，不靠 standard-driver 的传递依赖（同上面 delegation 那一节）。
-               "eikonal.harness.goal.goal"
+               "eikonal.harness.native.goal"
                "eikonal.harness.plan.plan-mode"
                ;; 目标 / 计划服务在 preset 组合的 scope 里，不在 agent 上下文里；按
                ;; agent 绑定的 revision 找它的树上下文要这两个系统。
