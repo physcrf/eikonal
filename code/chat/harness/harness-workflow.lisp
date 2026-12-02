@@ -64,7 +64,7 @@
                               ;; %CONTEXT-GET-OPTIONAL 同一个约定）。
                               (cordis:context-get
                                (cordis:context-root agent-ctx)
-                               eikonal.harness.subagent.subagent:+subagents-service-name+
+                               eikonal.harness.native.subagent:+subagents-service-name+
                                :strict nil))))))
     (unless parent
       (error "workflow: no calling agent"))
@@ -87,14 +87,14 @@
                             (format nil "~a~%~%Previous step result:~%~a"
                                     prompt previous)
                             prompt))
-                      (run (eikonal.harness.subagent.subagent:subagent-runtime-start
+                      (run (eikonal.harness.native.subagent:subagent-runtime-start
                             runtime "spawn"
                             (list :label label
                                   :prompt (vector (list :type :text
                                                         :text full-prompt))
                                   :parent parent
                                   :signal (getf exec :signal))))
-                      (value (eikonal.harness.subagent.tool-subagent::settle-foreground-run
+                      (value (eikonal.harness.native.tool-subagent:settle-foreground-run
                               run))
                       (text (%workflow-output-text value)))
                  (push (list :label label :text text) results)
@@ -114,7 +114,7 @@
                 ctx eikonal.harness.native.tools:+tool-runtime-service-name+
                 :strict nil))
         (subagents (cordis:context-get
-                    ctx eikonal.harness.subagent.subagent:+subagents-service-name+
+                    ctx eikonal.harness.native.subagent:+subagents-service-name+
                     :strict nil)))
     (when (and tools subagents)
       (eikonal.harness.native.tools:tool-runtime-register

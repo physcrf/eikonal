@@ -22,11 +22,11 @@
                ;; delegation 例外：标准档通过 EXTRA-ROWS 补挂 subagent 一族，插件必须
                ;; 已经注册在 loader 里，所以这几套要显式依赖（见 HARNESS.LISP 的
                ;; INSTALL-DELEGATION-ROWS）。
-               "eikonal.harness.subagent.subagent"
+               "eikonal.harness.native.subagent"
                "eikonal.harness.native.subagent-spawn-in-process"
                "eikonal.harness.native.subagent-fork-in-process"
-               "eikonal.harness.subagent.tool-subagent"
-               "eikonal.harness.subagent.tool-subagent-control"
+               "eikonal.harness.native.tool-subagent"
+               "eikonal.harness.native.tool-subagent-control"
                ;; The upstream workflow family eikonal mounts as `workflow-plan': the plan
                ;; engine plugin and its model-facing tool, both referenced by +workflow-rows+.
                "eikonal.harness.native.workflow-ptc"
