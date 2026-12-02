@@ -40,10 +40,10 @@
                "eikonal.harness.plan.plan-mode"
                ;; 目标 / 计划服务在 preset 组合的 scope 里，不在 agent 上下文里；按
                ;; agent 绑定的 revision 找它的树上下文要这两个系统。
-               "eikonal.harness.preset.agent-preset-registry"
+               "eikonal.harness.native.agent-preset-registry"
                "cordis-loader"
                "eikonal.harness.native.session-projection"
-               "eikonal.harness.core.agent"
+               "eikonal.harness.native.agent"
                "eikonal.harness.core.session"
                "eikonal.harness.core.tools"
                "eikonal.harness.core.system-prompt"

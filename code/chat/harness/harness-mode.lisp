@@ -157,7 +157,7 @@ DENY 为空（`:runtime-dev`）时不调用 restrict —— 空过滤器本身�
    ctx 'agent/created
    (lambda (payload)
      (let* ((agent (getf payload :agent))
-            (agent-ctx (eikonal.harness.core.agent:agent-ctx agent))
+            (agent-ctx (eikonal.harness.native.agent:agent-ctx agent))
             (deny (action-space-deny mode registered)))
        (when deny
          (let ((registry
@@ -179,6 +179,6 @@ SOURCE 是 `:open` / `:resume`（v1 只区分新建与续聊）。读取端取�
 只代表重新选择，不累积语义。会话 header 不加 key——那是上游 SessionHeader 的形状。
 minimal 档没有持久化，事件只留在内存会话里，不影响本进程的行为。"
   (eikonal.harness.core.session:session-append
-   (eikonal.harness.core.agent:agent-session agent)
+   (eikonal.harness.native.agent:agent-session agent)
    :action-space/selected
    (list :action-space (action-space-name mode) :source source)))

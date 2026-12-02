@@ -169,10 +169,10 @@ Eikonal 没有按会话切权限的界面，配置（`DSH_PERMISSION_MODE' / `:C
            (ignore-errors
              (cordis:context-get
               ctx
-              eikonal.harness.interaction.permission-presets:+permission-presets-service-name+)))
+              eikonal.harness.native.permission-presets:+permission-presets-service-name+)))
          (harness-session
            (and agent (ignore-errors
-                        (eikonal.harness.core.agent:agent-session agent))))
+                        (eikonal.harness.native.agent:agent-session agent))))
          (configured (getf config :permission-mode))
          (name (typecase configured
                  (keyword (string-downcase (symbol-name configured)))
@@ -180,11 +180,11 @@ Eikonal 没有按会话切权限的界面，配置（`DSH_PERMISSION_MODE' / `:C
                  (t nil)))
          (current (and service harness-session
                        (ignore-errors
-                         (eikonal.harness.interaction.permission-presets:permission-preset-service-current
+                         (eikonal.harness.native.permission-presets:permission-preset-service-current
                           service harness-session)))))
     (when (and service harness-session name (not (equal current name)))
       (ignore-errors
-        (eikonal.harness.interaction.permission-presets:permission-preset-service-set
+        (eikonal.harness.native.permission-presets:permission-preset-service-set
          service harness-session name)))))
 
 (defmethod chat:chat-backend-open ((backend harness.chat.backend) session)
@@ -249,8 +249,8 @@ core/session 那张 cancel 原因表；这里用 `:user`，因为按的人就是
 没有东西可打断。接下了就把会话记进 INTERRUPTS：收尾时据此判断要不要落一条打断说明
 （见 TURN-END-REASON 那一段）。"
   (let ((agent (backend-agent backend session)))
-    (when (and agent (not (eikonal.harness.core.agent:agent-when-idle agent)))
+    (when (and agent (not (eikonal.harness.native.agent:agent-when-idle agent)))
       (backend-note-interrupt backend session)
-      (eikonal.harness.core.agent:agent-cancel agent (list :kind :user))
+      (eikonal.harness.native.agent:agent-cancel agent (list :kind :user))
       t)))
 

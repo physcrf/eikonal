@@ -24,7 +24,7 @@
 SINCE-SEQ 是**事件序号**，不是派生消息下标：compaction 在回合中途改写 surface 时，
 消息下标会整体漂移，事件序号不会（见 TURN-TRANSCRIPT 的 :SINCE-SEQ）。"
   (eikonal.harness.boot.turn:turn-transcript
-   (eikonal.harness.core.agent:agent-session agent) since-seq :since-seq t))
+   (eikonal.harness.native.agent:agent-session agent) since-seq :since-seq t))
 
 (defun emit-turn-rows (rows emitted session on-message last-tool-name)
   "把 ROWS 里第 EMITTED 条之后的交给 ON-MESSAGE。
@@ -303,7 +303,7 @@ REASON 的 `:kind` 是 `:error` 时，harness 其实已经记下了原因（`EMP
   (let ((agent (backend-agent backend session)))
     (when agent
       (let ((events (eikonal.harness.core.session:session-events
-                     (eikonal.harness.core.agent:agent-session agent)))
+                     (eikonal.harness.native.agent:agent-session agent)))
             (last-start -1)
             (last-end -1))
         (loop for index from 0 below (length events)

@@ -37,26 +37,26 @@
 上下文找到它绑定的 revision，再取那个 revision 的树上下文。
 
 极简档没有 preset 注册表、或 agent 没绑到 revision 时给 NIL。"
-  (let* ((ctx (eikonal.harness.core.agent:agent-ctx agent))
+  (let* ((ctx (eikonal.harness.native.agent:agent-ctx agent))
          (root (cordis:context-root ctx))
          (presets (cordis:context-get
                    root
-                   eikonal.harness.preset.agent-preset-registry:+agent-presets-service-name+
+                   eikonal.harness.native.agent-preset-registry:+agent-presets-service-name+
                    :strict nil)))
     (when (and presets ctx)
       (let* ((generation
-               (eikonal.harness.preset.agent-preset-registry:agent-preset-registry-generation-for
+               (eikonal.harness.native.agent-preset-registry:agent-preset-registry-generation-for
                 presets ctx))
              (mount (and generation
-                         (eikonal.harness.preset.agent-preset-registry:generation-mount
+                         (eikonal.harness.native.agent-preset-registry:generation-mount
                           generation)))
              (tree (and mount
-                        (eikonal.harness.preset.agent-preset-registry:preset-mount-tree
+                        (eikonal.harness.native.agent-preset-registry:preset-mount-tree
                          mount))))
         (and tree (cordis-loader:entry-tree-ctx tree))))))
 
 (defun %root-context (agent)
-  (cordis:context-root (eikonal.harness.core.agent:agent-ctx agent)))
+  (cordis:context-root (eikonal.harness.native.agent:agent-ctx agent)))
 
 (defun %root-service (agent name)
   "根上下文上的服务 NAME；没有时给 NIL。
@@ -115,10 +115,10 @@ realm 里，服务标签属于那个 realm 的上下文；agent 的 preset 树�
       (%preset-reflect-service agent eikonal.harness.native.plan-mode:+plan-mode-service-name+)))
 
 (defun %agent-session (agent)
-  (eikonal.harness.core.agent:agent-session agent))
+  (eikonal.harness.native.agent:agent-session agent))
 
 (defun %agent-ctx (agent)
-  (eikonal.harness.core.agent:agent-ctx agent))
+  (eikonal.harness.native.agent:agent-ctx agent))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 读的一半：给 CHAT-BACKEND-STATUS 的三个字段

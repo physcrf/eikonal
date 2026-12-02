@@ -86,7 +86,7 @@ EIKONAL_UI_ERROR，免得那个错误以别的形状逃出去（模型看不到�
 ;;; ---------------------------------------------------------------------------
 ;;;
 ;;; standard 树的 approval 服务在工具被判 `:ask' 时派发 `approval/request'（见 harness 的
-;;; interaction/user-approval）。eikonal 以前**没挂过** answerer，于是这类调用一律以
+;;; native/user-approval）。eikonal 以前**没挂过** answerer，于是这类调用一律以
 ;;; :UNAVAILABLE 被拒：lisp-compile / lisp-eval / lisp-load-system /
 ;;; lisp-load-file 与 editor-call-command 的 revert-buffer 实际都用不了
 ;;; （文档却写着「逐次审批」）。
@@ -96,7 +96,7 @@ EIKONAL_UI_ERROR，免得那个错误以别的形状逃出去（模型看不到�
 ;;; :UNAVAILABLE，fail closed）；界面取消给 :CANCELLED —— 让模型分得清「人拒绝了」和
 ;;; 「没人可问」。等多久、什么时候中止都沿用 QUESTIONS.LISP 那一套。
 
-(defparameter +approval-package+ "EIKONAL.HARNESS.INTERACTION.USER-APPROVAL"
+(defparameter +approval-package+ "EIKONAL.HARNESS.NATIVE.USER-APPROVAL"
   "harness 那个模块的包名。事件名是**内部**符号（没导出），所以按名字查。")
 
 (defun approval-question (request)

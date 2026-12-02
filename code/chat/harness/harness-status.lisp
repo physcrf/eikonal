@@ -224,8 +224,8 @@ eikonal 的缺省人设「You are a Lisp master working on Eikonal development.�
   (or (gethash session *status-identity-cache*)
       (let* ((agent (backend-agent backend session))
              (harness-session
-               (and agent (eikonal.harness.core.agent:agent-session agent)))
-             (ctx (and agent (eikonal.harness.core.agent:agent-ctx agent)))
+               (and agent (eikonal.harness.native.agent:agent-session agent)))
+             (ctx (and agent (eikonal.harness.native.agent:agent-ctx agent)))
              (persona (and ctx (status-persona-text ctx agent)))
              (preset (and harness-session
                           (eikonal.harness.core.session:session-header-agent-preset
@@ -253,7 +253,7 @@ eikonal 的缺省人设「You are a Lisp master working on Eikonal development.�
 
 **动态查符号**：EIKONAL.CHAT.HARNESS 这个系统本身不依赖 subagent 包，直接写包名会在单独
 加载这个系统时（审计就这么做）读不到包。"
-  (let ((ctx (ignore-errors (eikonal.harness.core.agent:agent-ctx agent)))
+  (let ((ctx (ignore-errors (eikonal.harness.native.agent:agent-ctx agent)))
         (package (find-package "EIKONAL.HARNESS.SUBAGENT.SUBAGENT")))
     (when (and ctx package)
       (let ((function (find-symbol "LIST-CHILDREN" package)))
@@ -279,11 +279,11 @@ CHAT-BACKEND-MODEL 一样可以安全调用。权限值写错时只当没有这�
   (let* ((agent (or agent (ignore-errors (backend-agent backend session))))
          (ctx (and agent
                    (ignore-errors
-                     (eikonal.harness.core.agent:agent-ctx agent))))
+                     (eikonal.harness.native.agent:agent-ctx agent))))
          (harness-session
            (and agent
                 (ignore-errors
-                  (eikonal.harness.core.agent:agent-session agent))))
+                  (eikonal.harness.native.agent:agent-session agent))))
          (policy (and ctx
                       (ignore-errors
                         (cordis:context-get
@@ -310,7 +310,7 @@ CHAT-BACKEND-MODEL 一样可以安全调用。权限值写错时只当没有这�
   (let* ((agent (ignore-errors (backend-agent backend session)))
          (harness-session
            (and agent (ignore-errors
-                        (eikonal.harness.core.agent:agent-session agent)))))
+                        (eikonal.harness.native.agent:agent-session agent)))))
     (list :identity (ignore-errors (status-identity backend session))
           :mode (if (eq (harness.chat.backend.profile backend) :minimal)
                     :minimal

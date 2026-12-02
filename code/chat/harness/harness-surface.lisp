@@ -37,7 +37,7 @@ CONTEXT 是 system prompt 的装配 plist（`:AGENT' / `:SCOPE' / …）。没�
   (let* ((agent (getf context :agent))
          (session (and agent
                        (ignore-errors
-                         (eikonal.harness.core.agent:agent-session agent))))
+                         (eikonal.harness.native.agent:agent-session agent))))
          ;; 只取 EDITOR-BUFFERS 的描述（名字/路径/改没改/是不是当前），不取整段正文：
          ;; 当前缓冲区可能很大，PROMPT 装配在后台线程上跑，没必要为了一个名字把正文
          ;; 再算一遍（EDITOR-CURRENT-BUFFER 会做 BUFFER-AI-TEXT）。

@@ -41,7 +41,7 @@
 同一个 agent 只挂一次；文本函数每次装配时读 `*agent-personas*`，所以换身份不需要重新注册。
 "
   (or (gethash agent *agent-persona-sections*)
-      (let* ((ctx (eikonal.harness.core.agent:agent-ctx agent))
+      (let* ((ctx (eikonal.harness.native.agent:agent-ctx agent))
              (prompts (and ctx
                            (cordis:context-get
                             ctx

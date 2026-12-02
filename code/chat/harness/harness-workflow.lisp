@@ -56,7 +56,7 @@
          (runtime (and parent
                        (let ((agent-ctx
                                (ignore-errors
-                                 (eikonal.harness.core.agent:agent-ctx parent))))
+                                 (eikonal.harness.native.agent:agent-ctx parent))))
                          (and agent-ctx
                               ;; 工具在 Agent 的 scoped context 里跑，它自己的查找
                               ;; 只解析声明过的 inject 列表；subagent runtime 是

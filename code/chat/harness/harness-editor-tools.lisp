@@ -31,7 +31,7 @@
 (defun %editor-session (exec)
   "The chat session the tool call belongs to, or NIL for a direct caller."
   (let ((agent (getf exec :agent)))
-    (and agent (eikonal.harness.core.agent:agent-session agent))))
+    (and agent (eikonal.harness.native.agent:agent-session agent))))
 
 (defun %editor-session-key (exec)
   "The eval-session key for EXEC's conversation, or NIL when there is none.
