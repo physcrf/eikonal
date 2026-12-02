@@ -65,7 +65,7 @@ LAST-TOOL-NAME 是**上一拍**最后一条工具调用的名字：工具调用�
       ((and (eq type :assistant/message) (member :usage data))
        (getf data :usage))
       ((or (eq type :assistant/message) (eq type :assistant/attempt))
-       (let ((chunk (eikonal.harness.llm.llm:last-assistant-stream-chunk
+       (let ((chunk (eikonal.harness.native.llm:last-assistant-stream-chunk
                      (getf data :stream) :usage)))
          (when chunk (getf chunk :usage))))
       (t nil))))

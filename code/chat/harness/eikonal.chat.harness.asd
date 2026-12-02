@@ -47,7 +47,7 @@
                "eikonal.harness.core.session"
                "eikonal.harness.core.tools"
                "eikonal.harness.core.system-prompt"
-               "eikonal.harness.llm.llm"
+               "eikonal.harness.native.llm"
                "eikonal.harness.native.llm-deepseek"
                "eikonal.harness.native.token-meter"
                "eikonal.harness.util.json"

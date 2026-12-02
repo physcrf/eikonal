@@ -92,7 +92,7 @@ SESSION 是 harness 的 agent 会话，MARK 是回合开始前的事件条数：
                                (when (eq (getf message :role) :assistant)
                                  (push nil durations)))
                               (:tool-call
-                               (push (gethash (eikonal.harness.llm.llm:content-block-id block)
+                               (push (gethash (eikonal.harness.native.llm:content-block-id block)
                                               tool-durations)
                                      durations))
                               (t nil)))))
