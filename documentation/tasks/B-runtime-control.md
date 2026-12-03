@@ -1,6 +1,6 @@
 # B · 运行时安全与控制（P0）
 
-> 状态：**in-progress**（2026-12-03；B1、B2、B4、B8、B9、B10 已落地；B3 第一片；B3 其余、B5–B7 未开工）。
+> 状态：**in-progress**（2026-12-03；B1、B2、B4、B8、B9、B10 已落地；B3 两片；B3 其余、B5–B7 未开工）。
 > 来源：[../roadmap.md](../roadmap.md)「收敛路线图：一步到位（2026-12）」§B。
 > 本文是该线的现状、任务与出口；路线图只保留验收场景、原则、波次与依赖。
 > 队列与窗口规则见 [README.md](README.md)；验证口径见 [../no-gates.md](../no-gates.md)
@@ -311,3 +311,27 @@ supervisor 的范围。B4 以此边界完成。
 
 **B2 的边界**：`关 socket` 实现为关闭响应流（底层传输随之释放），不是单独的
 `shutdown(2)` 调用；流式与 capped 都覆盖，非流式不再有「只能等对端」的缺口。
+
+## 16. 结果（2026-12-03，B3 第二片：并行池真停）
+
+**改动（`eikonal.harness`）**：
+
+- `dispatch-pool-submit` 接收 `:category`，提交时绑 `lparallel:*task-category*`；
+  新增 `dispatch-pool-cancel-group`：`lparallel:kill-tasks` 杀掉该 category
+  正在跑的 body（worker 被替换，pending 不受影响）。
+- `batch` 每个 group 一个 gensym category；**dispatch 超时**或**内部失败**时先
+  `cancel-group` 再报错——以前 body 会留在池上继续跑。
+- 新增 tools 测试 `a-cancelled-dispatch-group-kills-its-running-body`：kill 后
+  channel 不出现 `:settled`/`:failed` 结果（只有 `TASK-KILLED-ERROR`），worker
+  被替换后新任务仍能跑；验证 category 隔离。
+
+**验证**：`native.tools` **2227/2227**；harness 全量 `tools/run-tests.lisp`
+**166/166 passed**。
+
+**B3 仍未做**：
+
+- **abort 路径**仍走协作 signal + drain（started 调用会提交结果，未开始的补
+  synthetic 结果）；没有在 abort 时 kill-tasks，因为那会改变 cancel 的
+  synthetic-result 契约；
+- 没有池的通用工具（cap 1 / exclusive）仍只有协作式中止，没有强制 interrupt；
+- 默认 10 分钟预算是否会误伤子代理/workflow 仍需真实使用观察。

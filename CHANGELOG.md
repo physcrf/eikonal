@@ -5,6 +5,12 @@
 
 ## 未发布
 
+- **B3 第二片：并行池超时/失败真正停 body（2026-12-03）**：`eikonal.harness`
+  的 dispatch pool 提交带 per-group lparallel category，新增
+  `dispatch-pool-cancel-group`；dispatch 超时或内部失败时 kill-tasks 停掉本组
+  正在跑的 body（worker 被替换）。tools 新增取消测试；native.tools 2227/2227、
+  harness 全量 166/166。**未做**：abort 路径仍走协作 signal + drain（未改
+  synthetic-result 契约）；无池工具仍只有协作中止。
 - **B2 完成：非流式 HTTP 取消与超时线程回收（2026-12-03）**：`eikonal.harness`
   的 `:MAX-BYTES` 路径接收 `:signal`，中止时关闭响应流并报
   `HTTP-REQUEST-ABORTED-ERROR`；读改成「就绪逐字节/否则 5ms 轮询」，分片 body
