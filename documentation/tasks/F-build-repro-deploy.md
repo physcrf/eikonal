@@ -1,6 +1,6 @@
 # F · 构建 / 复现 / 部署（P2）
 
-> 状态：**in-progress**（2026-12-03；F1、F4 第一片、F6、F7 已落地，F2/F3/F5 未开工）。
+> 状态：**in-progress**（2026-12-03；F1、F4 第一片、F5、F6、F7 已落地，F2/F3 未开工）。
 > 来源：[../roadmap.md](../roadmap.md)「收敛路线图：一步到位（2026-12）」§F。
 > 本文是该线的现状、任务与出口；路线图只保留验收场景、原则、波次与依赖。
 > 队列与窗口规则见 [README.md](README.md)；验证口径见 [../no-gates.md](../no-gates.md)
@@ -25,7 +25,7 @@ core 与 SDL frame 的 foreign 指针不兼容，开窗回退源码；
       headless；不要让用户猜。
 - [ ] F3 默认加载面：`:all` → `:selected`/懒加载；启动预算有数字。
 - [ ] F4 内存/GC：长会话内存曲线、fd/线程泄漏；HUD 可见。
-- [ ] F5 CLIM fork：锁 commit、记本地 patch、最小 smoke；决定冻结还是跟上游。
+- [x] F5 CLIM fork：锁 commit、记本地 patch、最小 smoke；决定冻结还是跟上游。
 - [x] F6 crash-only：autosave/restore drill 做成命令，季度真跑；24MB 快照恢复计时。
 - [x] F7 可移植性声明：SBCL/Linux only 写死；删 `#-sbcl` 门面。
 
@@ -120,3 +120,24 @@ Quicklisp 的一次性安装（那是 F1 之外的 bootstrap），也不含 SDL 
 
 **F4 仍未做**：真正的 30–60 分钟 soak（开窗、连续打字/聊天/开 50 个 buffer 看
 曲线）、fd/线程泄漏判定阈值、曲线从 ring 里画成图（目前只有一行摘要）。
+
+## 9. 结果（2026-12-03，F5）
+
+**决定：冻结，不跟上游。** 理由与流程写进 [documentation/clim-fork.md](../clim-fork.md)：
+树已改名/裁剪，合回上游或定期 rebase 收益为零；上游修 bug 只在「明确收益 + 冒烟
+通过」时手动 cherry-pick。
+
+**锁点**：`eikonal.clim` → `93766bc`（2026-12-03），写进 `COMPATIBILITY.md` 的
+「三份 checkout」表；`python3 dev/probes/check-compatibility.py` 该行显示
+**same**（此前基线 `58e5433` 漂了 31 个提交）。
+
+**本地 patch 记录**：`clim-fork.md` §2 按五类列出代表提交——改名/裁剪、收编
+cl-sdl2、SDL2 后端/事件/graft、字体（FreeType/CFF/CJK）、输入法与文档；逐条提交
+仍以 `git -C ../eikonal.clim log` 为准。
+
+**最小冒烟**：`make smoke`（`SDL_VIDEODRIVER=offscreen`）——frame 起、开/插入/
+撤销/存回盘上，**5/5 SMOKE-OK**（2026-12-03 实测）。纯加载冒烟也写进文档。
+
+**F5 边界**：fork 快照的上游 McCLIM 基线没有记成 tag（历史被压成 `7ee8af1` 快照），
+所以「相对上游的第 N 个提交」无法自动算；cherry-pick 流程只写在文档里，尚未实际
+演练。

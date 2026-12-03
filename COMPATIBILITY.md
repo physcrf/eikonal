@@ -35,7 +35,7 @@
 | 目录 | 系统前缀 | 角色 | 本表基线 |
 | --- | --- | --- | --- |
 | `eikonal/` | `eikonal.*` | 编辑器、包、文档 | `d08e1ec4`（0.8.0 内容，验证于 2026-11-23） |
-| `eikonal.clim/` | `eikonal.clim*`、`eikonal.sdl2` | CLIM fork、SDL2 后端与绑定 | `58e5433` |
+| `eikonal.clim/` | `eikonal.clim*`、`eikonal.sdl2` | CLIM fork、SDL2 后端与绑定 | `93766bc`（2026-12-03 核对；冒烟 `make smoke` 5/5，见 [clim-fork.md](documentation/clim-fork.md)） |
 | `eikonal.harness/` | `eikonal.harness.*` | 模型 / 工具 / 回合运行时 | `03aeec6`（2026-10-31 核对基线；当前 checkout 已是 `80bb4df`，换版本后需重跑 `--workspace`） |
 
 手动核对（只报告，不判定）：`python3 dev/probes/check-compatibility.py`。

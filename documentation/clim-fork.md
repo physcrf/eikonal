@@ -1,0 +1,70 @@
+# eikonal.clim：CLIM fork 的锁点与本地改动（F5）
+
+> 状态：current；2026-12-03。`eikonal.clim` 是编辑器依赖的 CLIM fork；本文记录
+> **锁在哪个 commit、本地改了什么、最小冒烟怎么跑、跟不跟上游**。基线事实以
+> `COMPATIBILITY.md` 的「三份 checkout」表为准，本文不复制 commit 号以外的数字。
+
+## 0. 一句话
+
+`eikonal.clim` 是 **McCLIM 的单后端裁剪 fork**，改名/精简后**不打算合回上游**；
+上游变更只在「明确收益 + 冒烟通过」时手动 cherry-pick，不跟分支。
+
+## 1. 锁点
+
+- 当前锁定：`93766bc`（2026-12-03；`COMPATIBILITY.md` 同一行）。
+- 核对方式（只报告，不判定）：
+
+  ```sh
+  python3 dev/probes/check-compatibility.py
+  # eikonal.clim 行应显示 baseline 与 HEAD 相同（state = same）
+  ```
+
+- 换锁点（cherry-pick、手动修、重新裁剪）之后必须：更新
+  `COMPATIBILITY.md` 的 `eikonal.clim` 行 → 跑上面的探针确认 `same` → 跑
+  §3 的最小冒烟 → 在本文 §2 记一行改了什么。
+
+## 2. 本地改了什么（按类分组）
+
+从 fork 快照（`7ee8af1 Standalone McCLIM fork`）以来的 59 个提交，主要五类：
+
+| 类别 | 代表提交 | 内容 |
+| --- | --- | --- |
+| 改名 / 裁剪 | `de678a2`、`7905ad5`、`3e95bca` | 系统/包统一 `eikonal.clim*`；删无消费者的后端与兼容 alias |
+| 收编 cl-sdl2 | `7c94e48` | SDL2 绑定并入 `sdl2/`（系统 `eikonal.sdl2`），不再有独立 checkout |
+| SDL2 后端 / 事件 / graft | `320c25f`、`049e365`、`56a2de1`、`59303d9` | teardown 竞态、事件循环、修饰键逻辑字符、ungraft 后重画放弃 |
+| 字体 | `76124b2`、`d60261d`、`e2632fb`、`b1b99a1` | FreeType（CFF/OpenType CJK）与 zpb-ttf 兜底、`:bold-italic` 别名、位图通道归一化 |
+| 输入法 / 文档 | `72d4c0b`、`b4d41af`、`8da783a` 等 | 把 caret 位置交给输入法、应用自绘 composition；上游文档打包进 archive |
+
+更细的逐条提交用 `git -C ../eikonal.clim log --oneline` 读，不在这里复制。
+
+## 3. 最小冒烟
+
+**窗口栈冒烟（离屏，5 项）**：
+
+```sh
+make smoke     # SDL_VIDEODRIVER=offscreen；frame 起、开/插入/撤销/存回盘上
+# @@@ SMOKE-OK，5 项 0 失败
+```
+
+2026-12-03 实测：`SMOKE-OK`（5/5）。这是唯一需要窗口栈的检查，不进 `make test`。
+
+**纯加载冒烟**（没有 SDL 的机器）：
+
+```sh
+sbcl --non-interactive --load dev/bootstrap.lisp \
+  --eval '(ql:quickload "eikonal.clim" :silent t)'
+```
+
+## 4. 决定：冻结，不跟上游
+
+- 树已改名/裁剪，与上游 McCLIM 的分支差异是**结构性的**，合并回上游或定期 rebase
+  都会把改名/删模块重新翻出来；收益是零（没有第二个消费者）。
+- 上游修 bug 时按「明确收益 + §3 冒烟」手动 cherry-pick；cherry-pick 的提交在 §2
+  表里补一行，不引入上游分支。
+- `sdl2/` 是 vendored fork，同样不单独立 checkout；换绑定版本等同于换锁点。
+
+## 5. 相关
+
+- 基线表：[../COMPATIBILITY.md](../COMPATIBILITY.md)
+- 当前能力矩阵：`../eikonal.clim/documentation/clim-capabilities.md`
+- 架构取舍：[architecture.md](architecture.md) §1.4

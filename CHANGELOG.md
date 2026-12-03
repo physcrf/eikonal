@@ -5,6 +5,11 @@
 
 ## 未发布
 
+- **F5：CLIM fork 锁点、本地 patch 与 freeze 决定（2026-12-03）**：新增
+  `documentation/clim-fork.md`——锁定 `eikonal.clim` 到 `93766bc`（COMPATIBILITY
+  同级更新，`check-compatibility.py` 显示 same），按五类记录 fork 以来的本地改动，
+  写清「冻结、不跟上游；cherry-pick 需明确收益 + 冒烟」的决策与换锁流程。
+  最小冒烟 `make smoke`（offscreen）实测 **5/5 SMOKE-OK**。
 - **F4 第一片：长会话资源曲线（2026-12-03）**：`gui-resources` 新增进程级采样环
   （RSS/fd/线程/error 数，30s 节流，上限 128 条）与 `resource-history-summary`；
   `M-x show-resources` 显示「样本数/跨度/RSS 首末峰/fd/线程」；状态栏每次重画
