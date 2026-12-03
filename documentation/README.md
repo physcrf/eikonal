@@ -166,7 +166,7 @@ MG1（`eikonal.image` 并入 `eikonal.eikon`）已完成并归档（2026-12-03�
 EF1/EL1/EX1/EX3/EX4/G6/GT1/HX1/IMG1/LD1/LR1/MC1/MC2/MI2/MI3/MR1/RD1/UD2/WB1/
 XR1/XR1-review 与四份已清空路线图）在 `archive/2026-11-archive-batch5.tar.gz`；
 2026-12 的 AE1/AS1/AT1/IM2/MG1/PJ1/SF1/SM1/SP1 在
-`archive/2026-12-archive-batch.tar.gz`。更早的 EP1/RP1/LM1/GS1/ST1/LV1、Q1 与
+`archive/2026-12-archive-batch.tar.gz`。更早的 EP1/RP1/GS1/ST1/LV1、Q1 与
 DI1/TD1/ER1/GB1/PB1 在 `archive/2026-11-archive-batch3.tar.gz`，
 LR2–LR18/BF1/GF1/CP3/DL1/EX2/GC1 在 `archive/2026-11-archive-batch4.tar.gz`，
 0.1.0–0.4.1 发布说明在 `archive/2026-11-archive-releases-0.1-0.2.tar.gz` 与
