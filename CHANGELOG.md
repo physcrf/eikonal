@@ -5,6 +5,11 @@
 
 ## 未发布
 
+- **B8：当前页正文的注入防护（2026-12-03）**：`chat-attach-context` 把附给后端的
+  页面正文包进「不可信数据」横幅与 `<<<BEGIN/END UNTRUSTED PAGE DATA>>>` 边界，
+  超 `*chat-context-char-limit*`（20000 字符，约 5k token）截断并注明；正文仍在
+  用户 prompt 之前，不进系统提示。`dev/probes/check-chat-context.lisp` 覆盖标记、
+  顺序、同正文不重附与 50000 字符截断。
 - **B10：按需仪表盘（2026-12-03）**：新增 `code/gui/clim-esa/gui-resources.lisp`，
   用 `HANDLE-EVENT :around` 采键/指针处理耗时、`HANDLE-REPAINT :around` 采重画耗时
   （每帧 256 条样本环），`resource-snapshot` 读 RSS、动态空间、已 cons、fd、线程、

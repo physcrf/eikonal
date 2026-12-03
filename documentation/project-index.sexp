@@ -1,6 +1,6 @@
 (:format 1
- :generated "2026-12-03T19:39:41"
- :commit "02bebc3b"
+ :generated "2026-12-03T19:41:49"
+ :commit "903e1a97"
  :systems ((:NAME "eikonal.api" :LAYER "公共 API" :DIRECTORY "code/api/" :SOURCE-FILE "code/api/eikonal.api.asd" :DESCRIPTION "Stable package API for eikonal (protocol + entry points, PB1)" :DEPS ("eikonal.base" "eikonal.document" "eikonal.theme" "eikonal.package") :EXTERNAL-P NIL)
 (:NAME "eikonal.base" :LAYER "编辑内核" :DIRECTORY "code/base/" :SOURCE-FILE "code/base/eikonal.base.asd" :DESCRIPTION NIL :DEPS ("eikonal.conditions" "eikonal.text.editing" "eikonal.buffer" "eikonal.mode" "eikonal.file-io" "eikonal.page" "eikonal.buffer-storage" "eikonal.document") :EXTERNAL-P NIL)
 (:NAME "eikonal.buffer" :LAYER "存储与编辑协议" :DIRECTORY "code/buffer/" :SOURCE-FILE "code/buffer/eikonal.buffer.asd" :DESCRIPTION "Buffer protocol (PB1 phase C)" :DEPS ("eikonal.text.editing" "eikonal.document") :EXTERNAL-P NIL)
@@ -126,7 +126,7 @@
 (:PATH "code/chat/store-load.lisp" :SYSTEM "eikonal.chat" :LINES 174 :PURPOSE "聊天存储的读取/迁移（GB1：从 STORE.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/chat/store.lisp" :SYSTEM "eikonal.chat" :LINES 456 :PURPOSE "会话落盘：把内存里的对话写成状态目录下的 chats.lisp，下次开编辑器接回来。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/chat/summary.lisp" :SYSTEM "eikonal.chat" :LINES 284 :PURPOSE "折叠行上那句**总结语句**：由登记的提供方现生成、按消息缓存、后台串行跑。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/chat/turn.lisp" :SYSTEM "eikonal.chat" :LINES 289 :PURPOSE "一次回合：开始/收尾/中止/发送/打断，以及模型向人提问的钩子。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/chat/turn.lisp" :SYSTEM "eikonal.chat" :LINES 310 :PURPOSE "一次回合：开始/收尾/中止/发送/打断，以及模型向人提问的钩子。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/chat/watchdog.lisp" :SYSTEM "eikonal.chat" :LINES 303 :PURPOSE "回合停滞看门狗：一个回合连着好久没有新消息，就把跑回合那个线程的调用栈 dump 到状态" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/chat/workspace.lisp" :SYSTEM "eikonal.chat" :LINES 207 :PURPOSE "会话落盘的**磁盘布局**：状态目录、工作区目录名、会话文件路径，以及按目录扫文件。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/conditions/conditions.lisp" :SYSTEM "eikonal.conditions" :LINES 46 :PURPOSE "Project-wide condition roots." :PACKAGES NIL :IMPORTS NIL)
