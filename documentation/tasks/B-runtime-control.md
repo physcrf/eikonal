@@ -1,6 +1,6 @@
 # B · 运行时安全与控制（P0）
 
-> 状态：**in-progress**（2026-12-04；B1、B2、B4、B8、B9、B10 已落地；B3 两片；B5 审计 + B5.1/B5.3；B3 其余、B5.2/B5.4、B6–B7 未开工）。
+> 状态：**in-progress**（2026-12-04；B1、B2、B4、B8、B9、B10 已落地；B3 两片；B5 审计 + B5.1/B5.2/B5.3；B3 其余、B5.4、B6–B7 未开工）。
 > 来源：[../roadmap.md](../roadmap.md)「收敛路线图：一步到位（2026-12）」§B。
 > 本文是该线的现状、任务与出口；路线图只保留验收场景、原则、波次与依赖。
 > 队列与窗口规则见 [README.md](README.md)；验证口径见 [../no-gates.md](../no-gates.md)
@@ -388,3 +388,24 @@ supervisor 的范围。B4 以此边界完成。
 
 **B5.3 的边界**：只处理「线程不在」的陈旧；线程还活着但卡死属于 B5.2 的取消序，
 不在这里杀。没有自动 repair，需要人显式 `M-x repair-stale-turns`。
+
+## 20. 结果（2026-12-04，B5.2 Stop 取消序）
+
+**改动**：
+
+- `eikonal.chat`：`*stop-supervisor-grace-seconds*`（3s）、
+  `*stop-supervisor-dump-backtraces-p*`、`chat-supervise-stop`。Stop 之后起一个
+  `eikonal stop supervisor`：宽限期到点仍在 `:running` 且有活 turn thread 的
+  会话，追加一条 `:error` 说明（「仍在运行…不强行中止」），并可中断该线程打印
+  50 行栈。**从不 destroy-thread**。
+- `M-x stop-all`：先快照 running 会话 → 发 `chat-interrupt-turn` → 交给
+  supervisor；命令本身不阻塞。
+
+**验证**：`dev/probes/check-stop-supervisor.lisp`（`make stop-supervisor`）
+**4/4 PASS**：supervisor 起得来；会话仍 `:running`（不假装已停）；turn 线程仍
+活着（没强杀）；留下可见的「仍在运行」错误消息。BUILD-OK、`make test` TEST-OK、
+`make smoke` 5/5。
+
+**B5.2 的边界**：只记录/dump，不杀线程；真正的复位仍靠 B5.3 的
+`M-x repair-stale-turns`（线程最终死掉后）或用户重试。没有自动 restart（B5.3
+的 restart 部分未做）。

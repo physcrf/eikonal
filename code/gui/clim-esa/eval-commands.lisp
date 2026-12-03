@@ -359,16 +359,23 @@
 - 每个正在跑的 `:WORKER` 求值：对它的线程投 `EVAL-CANCELLED`（B4 第二片起
   worker 有登记表；`(loop)` 也能停，但中断不回滚半成品）；
 - 每条正在跑的聊天回合：请 harness `agent-cancel`，工具体的 fused signal 随之
-  收尾（bash 家族会杀进程组）。
+  收尾（bash 家族会杀进程组）；随后起一个宽限期 supervisor（B5.2）——到点仍在
+  运行的回合会写一条可见说明并 dump 线程栈，**不强杀**。
 
 **不能停**：在 `:FRAME` 线程里跑飞的 Lisp 死循环——那会把 UI 线程 unwind 到
 未知状态，本函数不假装能杀；`:FRAME` 的交接超时只取消**还没开始**的 thunk。"
   (let ((children (cancel-all-eval-children))
         (workers (cancel-active-worker-evals))
-        (turns 0))
-    (dolist (session (eikonal.chat:all-chat-sessions))
+        (turns 0)
+        (running (loop for session in (eikonal.chat:all-chat-sessions)
+                       when (eq :running (eikonal.chat:chat-session-state session))
+                         collect session)))
+    (dolist (session running)
       (when (eikonal.chat:chat-interrupt-turn session)
         (incf turns)))
+    ;; B5.2: if a turn ignores the interrupt, record it visibly after a grace
+    ;; period and dump its stack; never kill the thread.
+    (eikonal.chat:chat-supervise-stop running)
     (list :eval-children children :eval-workers workers :turns turns)))
 
 (define-user-command (repair-stale-turns

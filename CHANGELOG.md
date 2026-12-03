@@ -5,6 +5,10 @@
 
 ## 未发布
 
+- **B5.2：Stop 宽限期 supervisor（2026-12-04）**：`chat-supervise-stop` 在 Stop
+  后等 3s；仍在 `:running` 的会话追加可见 `:error` 说明并（默认）中断 turn 线程
+  打印栈，**不强杀**。`M-x stop-all` 不再直接阻塞等待。`make stop-supervisor`
+  探针 4/4；BUILD-OK、make test TEST-OK、make smoke 5/5。
 - **B5.3：陈旧回合自检与显式复位（2026-12-04）**：`eikonal.chat` 新增
   `chat-stale-turn-sessions`/`chat-repair-stale-turns`（`:running` 而 turn
   thread 不在）；`M-x show-resources` 显示计数，`M-x repair-stale-turns` 显式

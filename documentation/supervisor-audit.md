@@ -1,6 +1,6 @@
 # 回合/进程监督（B5 审计）
 
-> 状态：B5.1/B5.3 已落地；2026-12-04。B5.1 是只读视图，B5.3 是显式复位。这份清单回答「supervisor 要管什么、
+> 状态：B5.1/B5.2/B5.3 已落地；2026-12-04。B5.2 记录 + dump，不强杀。这份清单回答「supervisor 要管什么、
 > 现在谁能被停」，是 B5 动代码前的底稿。线程/进程创建点用
 > `python3 dev/probes/check-thread-sites.py` 复核（当前 **25 处 / 24 文件**）。
 
@@ -74,3 +74,10 @@
 `:running` 且 turn thread 为 NIL 或 `thread-alive-p` 为假 → 陈旧；
 `M-x repair-stale-turns` 显式复位并留 `:error` 消息。`M-x show-resources`
 显示「陈旧回合」计数。探针 6/6。**线程活着但卡死不属于这里**（B5.2）。
+
+## 8. B5.2 结果（2026-12-04）
+
+`chat-supervise-stop`：Stop 后等 `*STOP-SUPERVISOR-GRACE-SECONDS*`（默认 3s），
+仍在 `:running` 的会话追加一条 `:error` 说明；`*STOP-SUPERVISOR-DUMP-BACKTRACES-P*`
+为真时中断 turn 线程打印 50 行栈。**不 destroy-thread**；复位仍由 B5.3 或用户
+重试完成。探针 4/4。

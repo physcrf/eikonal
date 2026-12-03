@@ -267,6 +267,54 @@ anything: the thread it would have talked to is already gone."
       (setf (chat-session-turn-thread session) nil)
       (incf count))))
 
+(defparameter *stop-supervisor-grace-seconds* 3
+  "How long the Stop supervisor waits before declaring a turn unstoppable.
+
+Stop is asynchronous (the backend's interrupt is a request); this bound is what
+turns the request into a visible record when the turn thread is still alive after
+the grace period.  No `destroy-thread` is issued: a stuck thread may hold locks or
+half-updated UI state, so it is reported and dumped, not killed.")
+
+(defparameter *stop-supervisor-dump-backtraces-p* t
+  "Whether the Stop supervisor interrupts a surviving turn thread to print its stack.")
+
+(defun chat-supervise-stop (sessions &key (grace *stop-supervisor-grace-seconds*))
+  "Start a supervisor for SESSIONS after a Stop request; answer its thread.
+
+Waits GRACE seconds, then for every session still `:running` with a live turn
+thread appends an explicit `:error` message (so the panel shows it) and, when
+`*STOP-SUPERVISOR-DUMP-BACKTRACES-P*`, interrupts that thread to print a bounded
+backtrace.  It never kills the thread and never resets the session itself; B5.3's
+`M-X REPAIR-STALE-TURNS` handles the case where the thread later dies."
+  (let ((snapshot (remove-duplicates (remove nil sessions) :test #'eq)))
+    (when snapshot
+      (bt:make-thread
+       (lambda ()
+         (sleep grace)
+         (dolist (session snapshot)
+           (let ((thread (ignore-errors (chat-session-turn-thread session))))
+             (when (and (eq :running (ignore-errors (chat-session-state session)))
+                        thread
+                        (ignore-errors (bt:thread-alive-p thread)))
+               (ignore-errors
+                 (chat-append-message
+                  session :assistant
+                  (format nil "Stop 请求后 ~a 秒回合线程仍在运行；已记录，不强行中止。"
+                          grace)
+                  :kind :error :error-p t))
+               (when *stop-supervisor-dump-backtraces-p*
+                 (ignore-errors
+                   (bt:interrupt-thread
+                    thread
+                    (lambda ()
+                      (ignore-errors
+                        (format *error-output*
+                                "~&--- unstoppable chat turn thread (~a) ---~%"
+                                (ignore-errors (bt:thread-name thread)))
+                        (sb-debug:print-backtrace :stream *error-output* :count 50)
+                        (finish-output *error-output*))))))))))
+       :name "eikonal stop supervisor"))))
+
 (defun chat-send (session prompt &key context label on-message)
   "同步跑一个回合（BEGIN + FINISH 一口气跑完），返回后端给的答复。
 
