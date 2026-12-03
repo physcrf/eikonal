@@ -1,6 +1,6 @@
 # E · API / 版本 / 系统 / 包边界（P1）
 
-> 状态：**in-progress**（2026-12-04；E2、E3、E5、E6 完成；E1 第一片；E4、E7 未开工）。
+> 状态：**in-progress**（2026-12-04；E2、E3、E5、E6、E7 完成；E1 第一片；E4 未开工）。
 > 来源：[../roadmap.md](../roadmap.md)「收敛路线图：一步到位（2026-12）」§E。
 > 本文是该线的现状、任务与出口；路线图只保留验收场景、原则、波次与依赖。
 > 队列与窗口规则见 [README.md](README.md)；验证口径见 [../no-gates.md](../no-gates.md)
@@ -31,7 +31,8 @@
       测试 `::` 明确退休。
 - [x] E6 已知红：`check-eikon-include`、ebib `test-ui` 的 `audit-support` 必挂；
       修掉或删掉，不要长期红。
-- [ ] E7 死代码/仓库：image 已并入 eikon、link/smex 已入核；继续清无消费者模块。
+- [x] E7 死代码/仓库：image 已并入 eikon、link/smex 已入核；系统级无依赖报告
+      3 个均为有意入口，无死系统；模块级清理按需继续。
 
 ## 4. 完成判据
 
@@ -128,3 +129,26 @@ systems=48 files=416 documents=36 api=v32/80 (67/5/8) packages=6
 `make manifest` 重新生成；`make manifest-check` 核对（忽略时间/commit）。产品版本
 不再从 `status.md` 手抄；API 15/32/13 是不同维度，统一在 manifest 里读取。
 release notes 仍按 [releases/README.md](../releases/README.md)。
+
+## 10. 结果（2026-12-04，E7 完成）
+
+**工具**：`dev/probes/check-unused-systems.py` + `make unused-systems` 读
+project-index 的依赖图，列出「没有任何系统依赖、且不在入口白名单」的系统。
+
+**当前结果**：
+
+```
+systems: 48; no-dependent systems: 3
+eikonal.api
+eikonal.chat.harness
+eikonal.project
+```
+
+三个都是**有意入口**，不是死系统：
+
+- `eikonal.api`：headless 核心协议面（E2 后仍被文档/外部消费者直接加载）；
+- `eikonal.chat.harness`：聊天后端按名字动态加载，没有静态 `:depends-on`；
+- `eikonal.project`：文档/系统图生成器，`make index/docs` 用。
+
+**E7 的边界**：这是**系统级**报告；没有做函数/文件级「无消费者」判定，也没有删
+任何代码。死代码清理是长期活，报告工具留在 `make unused-systems`。

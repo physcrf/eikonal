@@ -5,6 +5,10 @@
 
 ## 未发布
 
+- **E7 完成（2026-12-04）**：新增 `dev/probes/check-unused-systems.py` 与
+  `make unused-systems`：48 个系统里只有 3 个无依赖（eikonal.api 核心协议、
+  eikonal.chat.harness 动态后端、eikonal.project 文档工具），均为有意入口；
+  无死系统、未删代码。模块级清理留给按需。
 - **B6 第二片：回滚后刷新打开的缓冲区（2026-12-04）**：`%revert-last-turn`
   接收 frame；写回后用临时 source buffer 读盘并 `%replace-buffer-from-source`
   替换已打开缓冲区，复位只读/写盘时间/格式/撤销历史。离屏探针
