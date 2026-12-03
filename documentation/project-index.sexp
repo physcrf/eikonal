@@ -1,6 +1,6 @@
 (:format 1
- :generated "2026-12-03T19:55:56"
- :commit "6cc582fa"
+ :generated "2026-12-03T20:00:00"
+ :commit "cf5482b0"
  :systems ((:NAME "eikonal.api" :LAYER "公共 API" :DIRECTORY "code/api/" :SOURCE-FILE "code/api/eikonal.api.asd" :DESCRIPTION "Stable package API for eikonal (protocol + entry points, PB1)" :DEPS ("eikonal.base" "eikonal.document" "eikonal.theme" "eikonal.package") :EXTERNAL-P NIL)
 (:NAME "eikonal.base" :LAYER "编辑内核" :DIRECTORY "code/base/" :SOURCE-FILE "code/base/eikonal.base.asd" :DESCRIPTION NIL :DEPS ("eikonal.conditions" "eikonal.text.editing" "eikonal.buffer" "eikonal.mode" "eikonal.file-io" "eikonal.page" "eikonal.buffer-storage" "eikonal.document") :EXTERNAL-P NIL)
 (:NAME "eikonal.buffer" :LAYER "存储与编辑协议" :DIRECTORY "code/buffer/" :SOURCE-FILE "code/buffer/eikonal.buffer.asd" :DESCRIPTION "Buffer protocol (PB1 phase C)" :DEPS ("eikonal.text.editing" "eikonal.document") :EXTERNAL-P NIL)
@@ -147,7 +147,7 @@
 (:PATH "code/document/protocol-position.lisp" :SYSTEM "eikonal.document" :LINES 264 :PURPOSE "位置/范围与编辑后的映射。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/document/protocol.lisp" :SYSTEM "eikonal.document" :LINES 142 :PURPOSE "2026-11-02 LF1：本文件保留错误条件与基础 NODE 协议；具体节点类见" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/document/simple-document-edit.lisp" :SYSTEM "eikonal.document" :LINES 423 :PURPOSE "SIMPLE-DOCUMENT 的编辑方法：位置落在 text-run 内部也成立。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/document/simple-document.lisp" :SYSTEM "eikonal.document" :LINES 360 :PURPOSE "SIMPLE-DOCUMENT: a concrete document that owns a vector of nodes." :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/document/simple-document.lisp" :SYSTEM "eikonal.document" :LINES 365 :PURPOSE "SIMPLE-DOCUMENT: a concrete document that owns a vector of nodes." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/document/transaction.lisp" :SYSTEM "eikonal.document" :LINES 473 :PURPOSE "Document transactions: the unit of change every edit goes through." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/document/tree-insert-protocol.lisp" :SYSTEM "eikonal.document" :LINES 18 :PURPOSE "TREE-DOCUMENT-INSERT-TEXT --- source-aware text insertion hook for tree codecs." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/document/undo.lisp" :SYSTEM "eikonal.document" :LINES 275 :PURPOSE "Document-level undo and redo." :PACKAGES NIL :IMPORTS NIL)

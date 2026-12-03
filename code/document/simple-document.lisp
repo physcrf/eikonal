@@ -169,6 +169,11 @@ layout, far away from the call that produced it."
         (end (annotation-end annotation)))
     (unless (and start end (position< start end))
       (error 'document-boundary-error :document document :position start))
+    ;; D3：与 DOCUMENT-INSERT / DOCUMENT-FRAGMENT 同一决定——document 原语只接受
+    ;; 根级位置；块内编辑由会话层克隆祖先链完成，注解不跨进块内。
+    (unless (and (= 1 (length (document-position-path start)))
+                 (= 1 (length (document-position-path end))))
+      (error 'document-boundary-error :document document :position start))
     (unless (%position-in-document-bounds-p document start)
       (error 'document-boundary-error :document document :position start))
     (unless (%position-in-document-bounds-p document end)

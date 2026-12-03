@@ -1,6 +1,6 @@
 # D · 编辑器正确性债（P1）
 
-> 状态：**in-progress**（2026-12-03；D1、D2、D6、D10 已落地，D3–D5、D7–D9 未开工）。
+> 状态：**in-progress**（2026-12-03；D1、D2、D3、D6、D10 已落地，D4/D5/D7–D9 未开工）。
 > 来源：[../roadmap.md](../roadmap.md)「收敛路线图：一步到位（2026-12）」§D。
 > 本文是该线的现状、任务与出口；路线图只保留验收场景、原则、波次与依赖。
 > 队列与窗口规则见 [README.md](README.md)；验证口径见 [../no-gates.md](../no-gates.md)
@@ -23,7 +23,7 @@
 - [x] D1 跨 session undo owner：合并事务时检查 owner；分窗 A/B 打字 `C-_` 归属正确；
       补分窗测试。
 - [x] D2 CJK/宽词拆盒复制 `:path`；补块文档 caret/命中测试。
-- [ ] D3 嵌套路径端到端：补齐 edit/fragment/annotation/layout，或明确只支持根路径
+- [x] D3 嵌套路径端到端（决定：document 原语只支持根路径）：补齐 edit/fragment/annotation/layout，或明确只支持根路径
       并删掉半实现；不要留「文档说支持、实际 boundary error」。
 - [ ] D4 布局单一入口：`relayout-frame` 唯一；删 `place-windows` 旁路与双重
       `redisplay`。
@@ -152,3 +152,26 @@ SDL2 后端已把 `:i-beam` 映射到系统 ibeam，文字区不再用默认箭�
 `make test` 见本轮提交。
 
 **未做**：D1 只改合并判据；分窗真实 A/B 打字的窗口验收仍待开窗。
+
+## 9. 结果（2026-12-03，D3 部分）
+
+**决定**：不补齐 document 原语的嵌套编辑，而是**明确只支持根路径**——这正是 D3
+允许的第二条路。块内编辑已经在**会话层**做（`document-session-tree.lisp`：读
+`document-node-at-path`、克隆祖先链、`document-swap-node` 换顶层块），document
+原语与它分工，不再留「文档说支持、实际 boundary error」。
+
+**改动**：
+
+- `documentation/document-model.md` §2.4：把「块内可寻址」改成两条明确边界——
+  路径可以指到块内（`DOCUMENT-NODE-AT-PATH`/会话层/版面 box path 用），但
+  `DOCUMENT-INSERT` / `-DELETE` / `-FRAGMENT` / `-ADD-ANNOTATION` 只接受根级
+  边界（路径长度 1），嵌套一律 `DOCUMENT-BOUNDARY-ERROR`。
+- `code/document/simple-document.lisp`：`check-annotation-span` 补上根级检查
+  （此前 annotation 是唯一接受嵌套位置的原语，属于「只做一半」）。
+- 测试 `nested-block-paths-are-root-only-for-document-primitives`：块内路径的
+  fragment / annotation / insert 三者都抛 `document-boundary-error`；根级
+  fragment 仍能取到整块文本。
+
+**验证**：`eikonal.document/tests` **42/42**；`make test` TEST-OK；
+`eikonal.eikon make test` **17/17 PASS**（无界面/块编辑回归）。
+**未做**：D3 没有把嵌套编辑下沉到 document 原语，也没有改会话层的块内编辑路径。

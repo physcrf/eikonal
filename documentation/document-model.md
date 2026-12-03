@@ -160,8 +160,14 @@ Markdown 等语法包也不直接依赖对象插件：它把 `$...$` / 图片 / 
   的 inline-object 位置是合法的，不再一律报 boundary error。
 - 编辑后位置/区间的平移由 `map-position-after-insertion` 等函数处理。
 - **已实现（UD1 Stage 1）**：位置是**路径 + offset**，路径从根到容器逐层取 child
-  index，块内（表格单元格、代码行）可寻址。扁平 `(index . offset)` 只作构造兼容；
-  长度 1 的路径保持兼容。
+  index。扁平 `(index . offset)` 只作构造兼容；长度 1 的路径保持兼容。
+- **document 原语的根级边界（D3，2026-12-03 定死）**：`DOCUMENT-INSERT` /
+  `DOCUMENT-DELETE` / `DOCUMENT-FRAGMENT` / `DOCUMENT-ADD-ANNOTATION` 只接受
+  **根级**边界（路径长度 1）；嵌套路径一律 `DOCUMENT-BOUNDARY-ERROR`。块内
+  （表格单元格、代码行）的编辑由**会话层**完成：读 `DOCUMENT-NODE-AT-PATH`、
+  克隆祖先链，再用 `DOCUMENT-SWAP-NODE` 换掉顶层块（见
+  `code/base/document-session-tree.lisp`）；版面用 box 自己的 `PATH`。不要把嵌套
+  位置直接交给 document 原语。
 
 ### 2.5 Fragment
 

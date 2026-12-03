@@ -81,6 +81,30 @@
       (is (document-redo document))
       (is (equal "ab" (plain document))))))
 
+(test nested-block-paths-are-root-only-for-document-primitives
+  ;; D3：路径可以指到块内（DOCUMENT-NODE-AT-PATH / 会话层用），但 document 的
+  ;; 编辑、fragment、annotation 原语只接受根级边界；嵌套路径一律
+  ;; DOCUMENT-BOUNDARY-ERROR，而不是半做一半。
+  (let* ((document (make-simple-document
+                    :nodes (list (make-block
+                                  :quote
+                                  (list (make-text-run "abc"))))))
+         (start (make-document-position-path #(0 0) 0))
+         (end (make-document-position-path #(0 0) 1)))
+    (signals document-boundary-error
+      (document-fragment document (make-document-range start end)))
+    (signals document-boundary-error
+      (document-add-annotation
+       document (make-annotation start end (list :test t))))
+    (signals document-boundary-error
+      (document-insert document start (list (make-text-run "x"))))
+    ;; 根级边界仍然可用。
+    (is (equal "abc" (document-fragment-plain-text
+                      (document-fragment
+                       document
+                       (make-document-range (make-document-position 0 0)
+                                            (make-document-position 1 0))))))))
+
 (test undo-merge-respects-owner
   ;; D1：同一文档上两个 pane session 的连续打字不能合并成一条撤销。
   (let ((document (doc "a")))

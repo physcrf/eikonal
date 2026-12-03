@@ -13,6 +13,9 @@
                 #:document-position-offset
                 #:document-end-position
                 #:make-document-position
+                #:make-document-position-path
+                #:make-annotation
+                #:document-add-annotation
                 #:position<
                 #:range-empty-p
                 #:make-document-range

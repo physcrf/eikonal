@@ -5,6 +5,13 @@
 
 ## 未发布
 
+- **D3：document 原语明确只支持根路径（2026-12-03）**：块内编辑留在会话层
+  （`document-node-at-path` + 克隆祖先链 + `document-swap-node`）；document 的
+  insert/delete/fragment/add-annotation 统一只接受根级边界，嵌套路径抛
+  `document-boundary-error`。`check-annotation-span` 补上根级检查（此前 annotation
+  是唯一接受嵌套位置的原语）。`document-model.md` §2.4 写清分工。测试
+  `nested-block-paths-are-root-only-for-document-primitives`；document 42/42、
+  make test、eikonal.eikon 17/17 全过。
 - **D1：跨 session 撤销不合并（2026-12-03）**：`document-transaction-commit` 的
   合并条件新增 owner 相等：同一文档上两个 pane session 的连续打字不再并进同一条
   撤销（A 的 C-_ 不会撤掉 B 的输入，B 也撤不了 A 的条目）。新增
