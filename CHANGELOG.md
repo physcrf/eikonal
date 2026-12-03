@@ -5,6 +5,9 @@
 
 ## 未发布
 
+- **H2–H4 决策 brief（2026-12-04）**：新增 `documentation/decisions-needed.md`：
+  1.0 范围表与 Q2.1–Q2.4、harness 三选一（A/B/C，推荐 C）、安全模型 A/B 与
+  默认值问题、决定后解锁项、最小勾选清单。**未代替作者决定**。
 - **D5 P4：焦点写点棘轮（2026-12-04）**：`dev/focus-writes.json` 记录基线 9；
   `check-focus-writes.py` 新增 `--strict/--update`，`make focus-writes-check`
   只降不升。P2a 后 focus-target 只剩 FOCUS-FRAME-ON 一个写点。窗口验收仍待。
