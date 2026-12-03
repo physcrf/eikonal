@@ -5,6 +5,10 @@
 
 ## 未发布
 
+- **E4 决策收口（2026-12-04）**：新增 `documentation/system-merge-audit.md`：
+  48 系统中 editor 的 10 个桶是线性加载链，合并只减 asd 不减代码；34→~12 需要
+  并入可选/动态系统，违背六包按需与纯层可单独加载。**决定不做 wholesale merge**，
+  保留 `/finish` 小步留档；E4 以决策收口，未合并任何系统。
 - **E1 完成（2026-12-04）**：`documentation/manifest.sexp` 作为单一生成清单
   （版本/包/系统/文件/文档/API）；`status.md` 计数原则改指向 manifest，
   `make manifest`/`manifest-check` 维护。**边界**：manifest 是单一读取点，

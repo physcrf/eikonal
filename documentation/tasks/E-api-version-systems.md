@@ -1,6 +1,6 @@
 # E · API / 版本 / 系统 / 包边界（P1）
 
-> 状态：**in-progress**（2026-12-04；E1、E2、E3、E5、E6、E7 完成；E4 未开工）。
+> 状态：**done**（2026-12-04；E1–E7 全部收口；E4 以「不做整体合并」决策收口）。
 > 来源：[../roadmap.md](../roadmap.md)「收敛路线图：一步到位（2026-12）」§E。
 > 本文是该线的现状、任务与出口；路线图只保留验收场景、原则、波次与依赖。
 > 队列与窗口规则见 [README.md](README.md)；验证口径见 [../no-gates.md](../no-gates.md)
@@ -26,8 +26,8 @@
       `eikonal.api` 降为 headless 核心协议，不再自称第二个编辑器 API。
 - [x] E3 版本收口：`documentation/manifest.sexp` 为唯一生成事实源（产品 1.0.0、
       已发布 0.8.0、API surface 32、包 API 13）；release notes 指向 releases/。
-- [ ] E4 核心系统合并：`eikonal.editor/*` 十个桶合成一个或少数几个；34 → ~12；
-      重审 80 导出与 700 行 import 表。
+- [x] E4 核心系统合并：审计后**决定不做 34→~12 的整体合并**；保留 10 个
+      加载桶，理由与小步留档在 [system-merge-audit.md](../system-merge-audit.md)。
 - [x] E5 包依赖：`eikonal.api` 作为 base/document 的传递源保留；生产 `::` 清零，
       测试 `::` 明确退休。
 - [x] E6 已知红：`check-eikon-include`、ebib `test-ui` 的 `audit-support` 必挂；
@@ -163,3 +163,13 @@ manifest，不再手抄。
 
 **边界**：manifest 是「单一读取点 + 生成物」，事实仍分别来自 asd/包清单/
 project-index/api 常量；没有把所有源合并成一个物理文件。
+
+## 12. 结果（2026-12-04，E4 决策收口）
+
+审计见 [system-merge-audit.md](../system-merge-audit.md)：48 系统里 editor 的 10 个
+桶是严格线性加载链；只有 smex 外部依赖 `/commands`；其余系统各有公开面/测试/
+可选依赖。**决定不做 34→~12 的 wholesale merge**：合并不减代码，只减 asd 文件，
+却会破坏按层重载、纯层可单独加载和「六包按需」。没有合并任何系统；可逆小步
+（把 `/finish` 折进最终 `eikonal.editor`）留档不做。
+
+**E4 的边界**：这是「不做」的决策记录，不是合并完成。

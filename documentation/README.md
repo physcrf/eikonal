@@ -186,6 +186,7 @@ LR2–LR18/BF1/GF1/CP3/DL1/EX2/GC1 在 `archive/2026-11-archive-batch4.tar.gz`�
 | [supervisor-audit.md](supervisor-audit.md) | B5 回合/进程执行体与停法审计 | audit |
 | [runbook.md](runbook.md) | 从零重建：依赖、构建、启动、验证、恢复、故障（H5） | current |
 | [permissions.md](permissions.md) | B7/H4 授权分权表（eval/源码写/shell/包安装） | current |
+| [system-merge-audit.md](system-merge-audit.md) | E4 系统合并审计：为什么不做 34→~12 | decision record |
 | [decisions-needed.md](decisions-needed.md) | H2–H4 决策记录：1.0 范围/harness 形态/安全模型 | decided |
 
 ## 归档与历史
