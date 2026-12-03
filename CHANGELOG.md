@@ -5,6 +5,11 @@
 
 ## 未发布
 
+- **F1：从零构建脚本（2026-12-03）**：新增 `dev/fresh-checkout.sh`，在临时目录复制
+  checkout（排除 `_eikonal-fasl`/`dist`/`.git` 等）、用全新 `HOME` 跑
+  `EIKONAL_RUN=0 EIKONAL_CHAT=0 EIKONAL_PACKAGES=0 ./run.sh`，逐个检查并打印前提
+  （SBCL、Quicklisp、同级 eikonal.clim/harness），测墙钟并断言 `BUILD-OK` 与新
+  `_eikonal-fasl`；失败保留目录打日志。首次真实运行：**33s** 从零 BUILD-OK。
 - **F7：可移植性声明写死，删除 `#-sbcl` 兜底（2026-12-03）**：`code/`、`esclados/`、
   `text-editing/` 里全部 `#-sbcl` 分支删除（背录、Unicode 字符类、弱键表、
   `SB-C:SOURCE-LOCATION`、`SB-MOP`、`SB-THREAD`、`SB-INT:INFO`、`SB-EXT:DEFGLOBAL`

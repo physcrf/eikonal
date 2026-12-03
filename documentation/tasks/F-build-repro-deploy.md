@@ -1,6 +1,6 @@
 # F · 构建 / 复现 / 部署（P2）
 
-> 状态：**in-progress**（2026-12-03；F7 已落地，F1–F6 未开工）。
+> 状态：**in-progress**（2026-12-03；F1、F7 已落地，F2–F6 未开工）。
 > 来源：[../roadmap.md](../roadmap.md)「收敛路线图：一步到位（2026-12）」§F。
 > 本文是该线的现状、任务与出口；路线图只保留验收场景、原则、波次与依赖。
 > 队列与窗口规则见 [README.md](README.md)；验证口径见 [../no-gates.md](../no-gates.md)
@@ -19,7 +19,7 @@ core 与 SDL frame 的 foreign 指针不兼容，开窗回退源码；
 
 ## 3. 任务
 
-- [ ] F1 `dev/fresh-checkout.sh`：没有 `_eikonal-fasl`、没有 `~/.eikonal.d`、没有
+- [x] F1 `dev/fresh-checkout.sh`：没有 `_eikonal-fasl`、没有 `~/.eikonal.d`、没有
       同级状态，从零构建；记录每个前提。
 - [ ] F2 core 与窗口：修 foreign pointer 让 `--core` 能开窗，或明确 core 只给
       headless；不要让用户猜。
@@ -56,3 +56,26 @@ core 与 SDL frame 的 foreign 指针不兼容，开窗回退源码；
 
 **F 其余**：F1 fresh-checkout、F2 core 开窗、F3 默认加载面、F4 内存/GC、F5 CLIM
 fork、F6 crash-only 恢复 drill 均未开工。
+
+## 6. 结果（2026-12-03，F1）
+
+**新增 `dev/fresh-checkout.sh`**：从零构建当前 checkout。
+
+- 前提逐个检查并打印：`sbcl --version`、Quicklisp（`~/.quicklisp/setup.lisp` 或
+  `EIKONAL_QUICKLISP_HOME`）、同级 `eikonal.clim`（`eikonal.harness` 可选）。
+- 在临时目录里复制 checkout，**排除** `_eikonal-fasl`、`_harness-fasl`、`dist`、
+  `.git`、临时日志；同级依赖用符号链接（不复制）。
+- 用全新的 `HOME` 与 `XDG_CACHE_HOME` 跑 `EIKONAL_RUN=0 EIKONAL_CHAT=0
+  EIKONAL_PACKAGES=0 ./run.sh`，测墙钟、断言日志有 `BUILD-OK`、断言生成了新的
+  `_eikonal-fasl`；失败保留目录并打日志尾部。
+- `--keep` 保留临时目录，`--dir DIR` 指定空目录；成功默认清理。
+
+**第一次真实运行**（2026-12-03）：
+
+- 前提：SBCL 2.6.0.debian、Quicklisp `/home/crf/.quicklisp`、同级
+  `eikonal.clim`/`eikonal.harness`；
+- **从零构建 33s**，`BUILD-OK`，全新 `_eikonal-fasl`；
+- 无包系统、无聊天后端（明确写进命令）。
+
+**F1 边界**：只验证「有 SBCL+Quicklisp+同级 CLIM 的机器」；不测无网络/无
+Quicklisp 的一次性安装（那是 F1 之外的 bootstrap），也不含 SDL 窗口启动。
