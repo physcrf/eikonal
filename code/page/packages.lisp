@@ -117,6 +117,7 @@
    #:literal-form
    #:literal-form-source
    #:make-block-page
+   #:block-page
    #:make-literal-form
    #:page-elements-with-blocks-p
    #:text-run-elements

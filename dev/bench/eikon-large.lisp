@@ -54,7 +54,7 @@
          (loop while (< written target-bytes)
                do (let ((text (format nil "paragraph ~d ~a" written
                                       (make-string 160 :initial-element #\b))))
-                    (format out "  (eikonal.base:make-block-page :paragraph (list ~s))~%"
+                    (format out "  (eikonal.base:block-page :paragraph (list ~s))~%"
                             text)
                     (incf written (+ 40 (length text))))))
        (format out ")~%"))))

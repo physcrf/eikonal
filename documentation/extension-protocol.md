@@ -573,7 +573,7 @@ eikon 的 kind 撤登记、`document-node-capability` 里硬编码的 `:link` / 
 - 缺包/运行时失败统一成 `placeholder-object`；页头
   `;;; eikonal-requires:` 声明 provider，未声明/未加载时不执行构造器。
 - `eikonal.document:make-link` 兼容入口已删（旧 `.eik` 后缀也已退役）；写盘只写
-  `eikonal.hyperlink:make-hyperlink`。
+  `eikonal.hyperlink:hyperlink`（`make-hyperlink` 的短别名）。
 
 **验收**
 
@@ -634,7 +634,7 @@ find-platform-provider
 | `platform-formula-path` | math 的 `document-object-details` |
 | `call-with-image-auto-fit` | 4.7 的通用宽度协议 |
 | chat 的 `*markdown-math-resolver*` 等 | 统一 resolver 注册表 |
-| `eikonal.document:make-link` / `eikonal.link:make-link` | 已删；写 `eikonal.hyperlink:make-hyperlink`，旧名不再兼容（HX1） |
+| `eikonal.document:make-link` / `eikonal.link:make-link` | 已删；写 `eikonal.hyperlink:hyperlink`，旧名不再兼容（HX1） |
 
 删除导出符号是 breaking change：按仓库规则升 API 版本，并在
 [../CHANGELOG.md](../CHANGELOG.md) 与 [extending.md](extending.md) 写迁移说明。
@@ -713,7 +713,7 @@ find-platform-provider
    本计划倾向后者 + 插件 `defface` 默认值。
 5. 清单 `:provides` 的 `:object-kinds` 等键是否值得做？如果做，需要防清单/代码
    漂移的审计；不做也不影响扩展。
-6. `eikonal.document:make-link` 的兼容期：EF1 已删该入口；旧页面没有迁移分支，重建页面时一律写 `eikonal.hyperlink:make-hyperlink`（HX1 起 eikonal.link 也删）。
+6. `eikonal.document:make-link` 的兼容期：EF1 已删该入口；旧页面没有迁移分支，重建页面时一律写 `eikonal.hyperlink:hyperlink`（HX1 起 eikonal.link 也删）。
 
 ## 11. 附录
 

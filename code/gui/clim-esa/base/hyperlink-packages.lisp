@@ -20,6 +20,7 @@
    ;; 数据：纯 data + 序列化，不含视图状态。
    #:hyperlink-object
    #:make-hyperlink
+   #:hyperlink
    #:hyperlink-object-p
    #:hyperlink-label
    #:hyperlink-url

@@ -50,7 +50,7 @@
   (format out ";;; eikonal-version: 1~%;;; eikonal-requires: ~%")
   (format out "(eikonal.base:document~%")
   (dotimes (i 200)
-    (format out "  (eikonal.base:make-block-page :paragraph (list ~s))~%"
+    (format out "  (eikonal.base:block-page :paragraph (list ~s))~%"
             (if (evenp i)
                 (format nil "~d The quick brown fox jumps over the lazy dog; formula typing probe."
                         (1+ i))

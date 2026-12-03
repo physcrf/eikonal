@@ -27,11 +27,17 @@ mode / capabilities / view。
   "text"
   :line
   (eikonal.math:math-formula ...)
-  (eikonal.image:make-image ...)
-  (eikonal.hyperlink:make-hyperlink ...)
-  (eikonal.eikon:make-embedded-document :path "chapter.eikon")
-  (eikonal.base:make-block-page :heading (list "Title") :attributes (:level 1)))
+  (eikonal.image:image ...)
+  (eikonal.hyperlink:hyperlink ...)
+  (eikonal.eikon:embedded-document :path "chapter.eikon")
+  (eikonal.base:block-page :heading (list "Title") :attributes (:level 1)))
 ```
+
+页面构造器都有**去掉 `MAKE-` 的短别名**（`block-page`、`image`、`drawing`、
+`hyperlink`、`citation`、`pdf-image`、`tex-block`、`latex-document`、
+`embedded-document`；`math-formula`/`figure`/`cross-reference` 一直是短名）。
+写回新页面用短名。`make-…` 仍是 Lisp 构造器，但不再登记为页面操作符；
+旧页面里的 `make-…` 形式读入后按未登记操作符落占位（`.eikon` 没有历史兼容层）。
 
 `;;; eikonal-requires:` 是依赖声明；`;;; eikonal-use:`（可选）是**有序 import
 列表**。声明后读正文前会建一个页面包，按顺序 import 这些 provider 的导出符号，
@@ -306,10 +312,10 @@ display 公式独占一行并居中，离开后按 Enter 新建的行回到左�
 ```lisp
 (cross-reference "eq/one")           ; 指向公式/节/图/表/citation 的交叉引用
 (figure "fig.png" :caption "Bands" :label "fig/bands")
-(make-block-page :table ... :attributes (:caption "Params" :label "tab/p"))
-(eikonal.ebib.page:make-citation :keys '("knuth1984"))
-(make-block-page :bibliography '() :attributes '(:title "References"))
-(make-block-page :list-of-figures '())
+(block-page :table (list ...) :attributes (:caption "Params" :label "tab/p"))
+(eikonal.ebib.page:citation :keys '("knuth1984"))
+(block-page :bibliography '() :attributes '(:title "References"))
+(block-page :list-of-figures '())
 ```
 
 引用在运行时按目标 identity 解析；label 是保存句柄（保存前按目标种类物化为

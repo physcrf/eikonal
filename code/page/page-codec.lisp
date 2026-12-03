@@ -223,13 +223,20 @@ PLACEHOLDER-OBJECT; PRINT-OBJECT writes the original bytes, not a constructor.")
   "造一个块页面元素：KIND 是块种类，CHILDREN 是页面元素表。"
   (list :block :kind kind :children children :attributes attributes))
 
+(defun block-page (kind children &key attributes)
+  "MAKE-BLOCK-PAGE 的短别名：`.eikon` 页面写块元素用这个。
+
+参数与 MAKE-BLOCK-PAGE 完全一致；页面白名单里两个名字都登记。
+"
+  (make-block-page kind children :attributes attributes))
+
 (defun element-form (element)
   "一个文档元素 → 可运行的形式：字符串与 `:LINE` 原样（它们是自求值的），块由
-MAKE-BLOCK-PAGE 构造，其余是对象，交给 DOCUMENT-VALUE-FORM。"
+BLOCK-PAGE 构造，其余是对象，交给 DOCUMENT-VALUE-FORM。"
   (cond ((stringp element) element)
         ((eq element :line) element)
         ((block-page-element-p element)
-         `(make-block-page
+         `(block-page
            ,(getf (rest element) :kind)
            (list ,@(mapcar #'element-form (getf (rest element) :children)))
            :attributes ,(document-value-form (getf (rest element) :attributes))))
@@ -254,7 +261,7 @@ DOCUMENT 是一串文档元素（DOCUMENT-OF-BUFFER 的返回值）。写进文�
 (eval-when (:load-toplevel :execute)
   (eikonal.page:define-page-operator 'document :provider :core
                                      :documentation "造一个页面。")
-  (eikonal.page:define-page-operator 'make-block-page :provider :core
+  (eikonal.page:define-page-operator 'block-page :provider :core
                                      :documentation "造一个块页面元素。")
   (eikonal.page:define-page-operator 'eikonal.document:make-text-run :provider :core
                                      :documentation "造一段文本 run。")
