@@ -5,6 +5,11 @@
 
 ## 未发布
 
+- **G7 完成：API 数字改由生成物提供（2026-12-04）**：新增
+  `dev/tools/dump-api-counts.lisp`，`make api-counts` 写
+  `documentation/api-counts.sexp`（surface v32、67/5/8=80）；`api-stability.md`
+  顶部改为指向该文件，不再手抄数字。status 的系统/测试/API 计数此前已改为生成物
+  指针；G7 的剩余边界（status 历史段落）在任务里写明。
 - **D8：5MB 文本打开从 40s 降到 1.2s（2026-12-04）**：根因是
   `code/document/fragment.lisp` 的 `SLICE-NODES` 在循环里用 `NTH`（整篇
   fragment O(n²)，200k 节点 19.7s）。改成 `nthcdr` + `pop` 单次遍历；纯文本

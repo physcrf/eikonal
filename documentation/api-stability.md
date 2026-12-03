@@ -1,6 +1,8 @@
 # eikonal.api 的共享 / 实验 / 内部三层（PB1 后）
 
-> 状态：current；最后核对：2026-11-30（LR4 后 manifest v2 生成 `:export` 与 `*api-surface*`；PB1 后 `eikonal.api` 80 个入口、分层表 v32）。
+> 状态：current；最后核对：2026-12-04。**分层/导出数字以生成物
+> [api-counts.sexp](api-counts.sexp) 为准**（`make api-counts` 重新生成），
+> 本文不再手抄。
 > PB1（2026-11-24）：`eikonal.api` 从 380 收到 **80** 个协议/入口；GUI/命令/
 > 窗口/eval 的导出搬到 `eikonal.editor.api`。
 > 上一轮（2026-11-23）：新增 `SESSION-COMMAND-TABLE-OVERRIDE`、`DOCUMENT-RANGE-START`、

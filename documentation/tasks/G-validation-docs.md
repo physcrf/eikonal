@@ -1,6 +1,6 @@
 # G · 验证方式与文档（P2，贯穿）
 
-> 状态：**in-progress**（2026-12-04；G1/G2/G3/G4/G5/G6/G8 已落地，G7 两片）。
+> 状态：**in-progress**（2026-12-04；G1/G2/G3/G4/G5/G6/G7/G8 已落地）。
 > 来源：[../roadmap.md](../roadmap.md)「收敛路线图：一步到位（2026-12）」§G。
 > 本文是该线的现状、任务与出口；路线图只保留验收场景、原则、波次与依赖。
 > 队列与窗口规则见 [README.md](README.md)；验证口径见 [../no-gates.md](../no-gates.md)
@@ -110,8 +110,13 @@ placeholders 0）；6 个包页面全部 PASS（README nodes 136–1660，ebib 2
 实测 **surface v32，67/5/8 = 80 导出**。`api-stability.md` 的数字以该命令输出
 为准，不再是从文档里抄来的第二份事实。
 
-**G7 仍未做**：`api-stability.md` 里的数字还没有被生成器直接改写（现在靠命令
-核对）；`status.md` 的历史段落没有整体搬到 archive。
+**G7 完成（2026-12-04）**：新增 `dev/tools/dump-api-counts.lisp` 与
+`make api-counts`，把 surface 版本/三层计数/导出数写成
+`documentation/api-counts.sexp`；`api-stability.md` 顶部改为指向该生成物，
+不再手抄数字。实测 `surface=32 exported=80 stable=67 experimental=5 internal=8`。
+
+**G7 的边界**：`status.md` 的历史段落仍是叙述（含当时的发布/验证事实），不是
+计数，也没有整体搬 archive；它已经不再被当作「当前数字」的证据。
 
 ## 9. 结果（2026-12-03，G4 第一片）
 

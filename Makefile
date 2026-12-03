@@ -105,7 +105,8 @@ typing-latency:
 
 # G7/E3：API 分层/导出的唯一数字出口（不是门禁）。
 api-counts:
-	sbcl --non-interactive --disable-debugger --load dev/probes/check-api-counts.lisp
+	sbcl --non-interactive --disable-debugger --load dev/tools/dump-api-counts.lisp
+	python3 tools/check-doc-links.py
 
 # G3：真实语料 smoke（headless）：20 个 knowledge .eikon + 六个包各一页。
 # 不是门禁：真实文件能过页面/模式读取、没变成 placeholder。
