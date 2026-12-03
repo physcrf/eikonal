@@ -205,11 +205,23 @@ TAB 展开/收起一条 · S-TAB 全收/全开 · s 换范围（本工作区 / �
             (t "（没有对话）"))))
 
 (defun chats-visible-sessions (buffer)
-  "按当前范围取清单；当前范围是本工作区时只要这个锚点的。"
-  (let ((scope (chats-list-scope buffer)))
-    (eikonal.chat:chat-session-list
-     :anchor (and (eq scope :workspace) (chats-list-anchor buffer))
-     :folders (chats-scope-folders scope))))
+  "按当前范围取清单；当前范围是本工作区时只要这个锚点的。
+
+例外：**正在跑回合的会话永远列出来**，即使它属于别的工作区。用户切到另一个工作区/
+标签页时，当前工作区的清单不能把还在后台跑的对话藏掉 —— 那会变成「有一个正在运行的
+对话查看不到」。跑着的行照常显示工作区名与状态列的 `⟳`，RET 仍走 SWITCH-CHAT-SESSION。
+"
+  (let* ((scope (chats-list-scope buffer))
+         (anchor (and (eq scope :workspace) (chats-list-anchor buffer)))
+         (sessions (eikonal.chat:chat-session-list
+                    :folders (chats-scope-folders scope))))
+    (if anchor
+        (remove-if-not
+         (lambda (session)
+           (or (equal (eikonal.chat:chat-session-anchor session) anchor)
+               (eq (eikonal.chat:chat-session-state session) :running)))
+         sessions)
+        sessions)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 渲染

@@ -5,6 +5,11 @@
 
 ## 未发布
 
+- **聊天清单：正在跑的对话不再被工作区范围藏掉（2026-12-02）**：`C-x l` 的「本工作区」
+  范围仍只列当前锚点，但额外固定列出**其他工作区正在跑回合的会话**（状态列 `⟳`）；
+  切标签/工作区后不会再出现「有一个正在运行的对话查看不到」。验证：新增场景
+  `dev/repro/2026-12-02-chats-running-visible.lisp`（`make repro FILE=...` 通过）；
+  `make test` 380/0、`make smoke` 5/5。
 - **AS1：镜像内 agent 的 eval session 与 transcript（2026-12-01）**：`lisp-eval` /
   `eval-batch` 现在按**对话**隔离一个 eval session（键 `chat:<chat-session-id>`；
   没有对话的直接调用者与 socket 共享 `default`）。`eval-result` 增加 `package`，
