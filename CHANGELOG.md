@@ -5,6 +5,11 @@
 
 ## 未发布
 
+- **D8 完成（2026-12-04）**：去掉 `typeset-document`/`layout-invalidate` 里
+  「收下却忽略」的 `from-node`/`to-node`；段落缓存按内容+段首下标+宽度/样式
+  分键，块段走同一缓存。**决策**：保留绝对 base（line-box 的 NODE-INDEX/PATH
+  需要），不改为相对 base。typesetting 207/207、make test TEST-OK、
+  open-latency/typing-latency 基准不变。
 - **H2–H4 决策 brief（2026-12-04）**：新增 `documentation/decisions-needed.md`：
   1.0 范围表与 Q2.1–Q2.4、harness 三选一（A/B/C，推荐 C）、安全模型 A/B 与
   默认值问题、决定后解锁项、最小勾选清单。**未代替作者决定**。

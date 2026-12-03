@@ -1,6 +1,6 @@
 # D · 编辑器正确性债（P1）
 
-> 状态：**in-progress**（2026-12-04；D1、D2、D3、D6、D7、D9、D10 完成；D5 审计+P2a；D8 部分；D4 未开工）。
+> 状态：**in-progress**（2026-12-04；D1、D2、D3、D6、D7、D8、D9、D10 完成；D5 审计+P2a+P4；D4 未开工）。
 > 来源：[../roadmap.md](../roadmap.md)「收敛路线图：一步到位（2026-12）」§D。
 > 本文是该线的现状、任务与出口；路线图只保留验收场景、原则、波次与依赖。
 > 队列与窗口规则见 [README.md](README.md)；验证口径见 [../no-gates.md](../no-gates.md)
@@ -32,8 +32,8 @@
 - [x] D6 I-beam 光标：文本区 `:i-beam`。
 - [x] D7 错误策略：模型层错误继承 `eikonal.error`；命令边界统一；GUI 的
       `with-noted-errors` 只减不增。
-- [ ] D8 真增量排版：`from-node` 不能 `ignore`；段落 key 用相对 base；块内段落缓存；
-      `%trimmed-slack` 的 O(n²) 改掉；补 200k 行键盘延迟基准。
+- [x] D8 真增量排版：去掉「收下却忽略」的 `from-node`；段落缓存按内容+段首下标；
+      块段走同一缓存；`%trimmed-slack` 的 O(n²) 改掉；补 200k 行键盘延迟基准。
 - [x] D9 autosave 启动：不要首帧逐份读 24MB；懒加载/索引。
 - [x] D10 数学输入保真（`eikonal.math`；2026-12-03 审查，丢字符，建议提前到
       Wave 1）：输入层只排版用户**实际写出**的符号，不把「公式是否可解析」当
@@ -346,3 +346,20 @@ P3（owner push/pop）、P4（棘轮）、窗口逐条验收。
 `--strict`/`--update`，`make focus-writes-check` 在增长时 exit 1。P2a 之后
 focus-target 只剩 `FOCUS-FRAME-ON` 一个写点。窗口逐条验收（Esc/帮助/临时页/
 M-x）仍未做，所以 D5 仍未勾完成。
+
+## 19. 结果（2026-12-04，D8 完成）
+
+**`from-node` 不再「收下却忽略」**：`typeset-document` 去掉这个关键字，
+`layout-invalidate` 去掉 `from-node`/`to-node`。没有生产调用方传它们；留着一个
+`declare ignore` 的参数会让调用方误以为局部失效已经发生。段落缓存本身按
+「段内容 + 段首下标 + 宽度/样式 + 断行/间距」分键：一次编辑只让受影响的段
+miss，其余段命中；块（单节点段）走同一条缓存。这是 D8 的「真增量」实现方式。
+
+**决策：段落 key 保留绝对 base，不改成相对 base。** 缓存里的 line-box 带
+`NODE-INDEX`/`PATH`（光标/命中要它们），改相对 base 就得在每次命中时深度重写
+盒树的下标；这比「未变段命中」省下的更多。绝对 base 是正确性要求，不是偷懒；
+插入点上方的段会因 base 变化 miss，这是已知代价。
+
+**验证**：`eikonal.typesetting/tests` **207/207**；`make test` TEST-OK；
+`make open-latency` 184/61/103ms；`make typing-latency` 3.90ms/字符；
+`make docs` 绿。

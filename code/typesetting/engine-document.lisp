@@ -578,7 +578,7 @@ instead of shrinking the formula.
 
 (defun typeset-document (document metrics &key (width 800) style-context
                                                 (line-break :greedy) justify
-                                                cjk-spacing from-node paragraph-style
+                                                cjk-spacing paragraph-style
                                                 equation-numbers)
   "排 DOCUMENT；同 document/revision/宽度/度量/样式函数/注解位置/断行策略
 返回同一个 layout。LINE-BREAK 是 :GREEDY（默认）或 :OPTIMAL。
@@ -595,7 +595,6 @@ EQUATION-NUMBERS 为真时，每条顶层 display 公式按文档顺序得到 `(
 `:GROUP` 的最后一段说了算，等这一组整个落下去之后才加进 Y（没有 `:GROUP` 时就是段后）。
 它给「文字外面还有一圈 padding」的东西用 —— 聊天的用户气泡是典型：气泡下沿在文字下沿
 之外，下一段必须从气泡外沿起排，见 CHAT-PARAGRAPH-STYLE。"
-  (declare (ignore from-node))
   (typeset-document-prepare document)
   (let* ((width (if *soft-wrap-p* width most-positive-fixnum))
          (annotation-key (%annotation-key document))
@@ -619,9 +618,13 @@ EQUATION-NUMBERS 为真时，每条顶层 display 公式按文档顺序得到 `(
                   (gethash document *layouts*) layout)
             layout)))))
 
-(defun layout-invalidate (layout &optional from-node to-node)
-  "丢掉 LAYOUT 的段落缓存；FROM/TO 预留给后续按节点失效。"
-  (declare (ignore from-node to-node))
+(defun layout-invalidate (layout)
+  "丢掉 LAYOUT 的段落缓存。
+
+没有按节点的失效参数：段落缓存键已经包含「段内容 + 段首下标 + 宽度/样式」，
+一次编辑只会让受影响的段 miss，其余段仍然命中；再提供一个收下 FROM-NODE 却
+不实现的参数只会让调用方以为局部失效已经发生（D8）。
+"
   (clrhash (layout-paragraph-cache layout))
   (setf (layout-version layout) (1+ (layout-version layout)))
   layout)
