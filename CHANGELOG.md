@@ -5,6 +5,10 @@
 
 ## 未发布
 
+- **D8：200k 行键入延迟基准（2026-12-03）**：新增
+  `dev/probes/check-typing-latency.lisp` 与 `make typing-latency`：200,000 行 /
+  9.2MB text-buffer，中部连续插入 20 字符；实测 **3.90 ms/字符**（与 2026-11-30
+  历史值 3.9 一致），文档构造 80ms，首次行位置索引 498ms（一次性）。判据 ≤50ms。
 - **G7 第一片：status.md 去掉手抄计数（2026-12-03）**：新增「计数原则」——系统/
   文件数看 `systems.md`/`project-index.sexp`（生成器），API 数字看
   `api-stability.md`/`check-api-surface`，测试条数以 `make test` 输出为准；

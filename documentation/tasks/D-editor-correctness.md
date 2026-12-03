@@ -232,3 +232,23 @@ DP 的每个 `(a,b)` 候选于是只做两次数组读，O(n³) 降到 O(n²)。
 
 **D8 仍未做**：`from-node` 增量失效仍被 `declare ignore`；段落 key 仍用绝对
 base；块内段落缓存；200k 行键盘延迟基准。
+
+## 13. 结果（2026-12-03，D8 的 200k 键入基准）
+
+**新增 `dev/probes/check-typing-latency.lisp` 与 `make typing-latency`**（headless）：
+
+- 构造 **200,000 行 / 9,200,000 字符** 的 text-buffer（`make-text-buffer-from-string`）；
+- 在文档中部（第 100000 行）连续插入 20 个字符，每次重建 document cursor，
+  测「敲一个字符」的编辑 + 行索引 + 光标路径成本；
+- 判据：≤50ms/字符（宽松上限）；同时断言行数不变。
+
+**实测（2026-12-03）**：
+
+- 文档构造 80ms；
+- 首次 `text-document-position(100000, 0)` **498ms**（一次性建 line-starts 索引，
+  不是键入路径）；
+- **键入 20 次共 78ms = 3.90 ms/字符**，行数 200001（无换行插入）；
+- 与 `status.md` 记的 2026-11-30 历史值 **3.9 ms/次** 一致——基准现在可重复。
+
+**D8 仍未做**：`from-node` 增量失效（仍 `declare ignore`）、段落 key 相对 base、
+块内段落缓存；本基准只测 document 编辑路径，不含窗口重画的 p95。
