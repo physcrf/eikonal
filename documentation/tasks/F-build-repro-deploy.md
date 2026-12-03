@@ -1,6 +1,6 @@
 # F · 构建 / 复现 / 部署（P2）
 
-> 状态：**in-progress**（2026-12-03；F1、F6、F7 已落地，F2–F5 未开工）。
+> 状态：**in-progress**（2026-12-03；F1、F4 第一片、F6、F7 已落地，F2/F3/F5 未开工）。
 > 来源：[../roadmap.md](../roadmap.md)「收敛路线图：一步到位（2026-12）」§F。
 > 本文是该线的现状、任务与出口；路线图只保留验收场景、原则、波次与依赖。
 > 队列与窗口规则见 [README.md](README.md)；验证口径见 [../no-gates.md](../no-gates.md)
@@ -99,3 +99,24 @@ Quicklisp 的一次性安装（那是 F1 之外的 bootstrap），也不含 SDL 
 **F6 边界**：drill 只覆盖快照 I/O 与解码，不覆盖「真崩溃后 GUI 重启 →
 `M-x recover-autosave` 打开缓冲区」那半段（需要窗口）；也没有做成系统级定时任务，
 「季度真跑」仍靠人记得按 `M-x autosave-drill`。
+
+## 8. 结果（2026-12-03，F4 第一片）
+
+**改动**：
+
+- `gui-resources.lisp`：新增进程级资源曲线 `*resource-history*`（newest-first，
+  上限 128 条）与 `record-resource-sample`：读 RSS/fd/线程/error inbox，**30s
+  节流**（`*resource-sample-interval-seconds*`，`force` 可绕过）；`clear-resource-history`
+  与 `resource-history-summary`（样本数/跨度/RSS 首末峰/fd 与线程首末）。
+- `M-x show-resources` 增加「长会话曲线」一行：样本数、跨度、RSS 首→末（峰）、
+  fd 首→末、线程首→末；没有样本时提示「状态栏重画时每 30s 记一条」。
+- `draw-editor-status-bar` 每帧顺带调一次采样（内部节流；`fboundp` + `funcall`
+  避免跨系统编译警告），不新开线程、不常驻定时器。
+- `dev/probes/check-resource-history.lisp`：5 次强制采样 → summary samples=5；
+  不 force 的第 6 次被节流拒绝。
+
+**数字（探针）**：5 条样本，RSS 157MB（首末相同），fd/线程字段可读；节流生效后
+仍为 5 条。
+
+**F4 仍未做**：真正的 30–60 分钟 soak（开窗、连续打字/聊天/开 50 个 buffer 看
+曲线）、fd/线程泄漏判定阈值、曲线从 ring 里画成图（目前只有一行摘要）。

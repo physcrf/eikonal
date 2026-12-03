@@ -413,6 +413,10 @@ buffer 显示 `行:列`；tree 文档（`.eikon` / `.md`）显示排版后的视
 
 右边从右往左排（模式最靠右），左边再用剩下的宽度截路径：路径是识别「这是哪块缓冲区」
 的第一信息，但模式与行:列不能被它挤掉。"
+  ;; F4：每次状态栏重画顺手记一条进程资源样本（内部 30s 节流）；GUI-RESOURCES
+  ;; 在 help 系统里加载，所以这里用 fboundp + funcall 避免跨系统编译警告。
+  (when (fboundp 'record-resource-sample)
+    (ignore-errors (funcall 'record-resource-sample)))
   (multiple-value-bind (path mode minor cursor modified)
       (editor-status-segments frame)
     (if (null path)

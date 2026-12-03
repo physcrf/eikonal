@@ -5,6 +5,11 @@
 
 ## 未发布
 
+- **F4 第一片：长会话资源曲线（2026-12-03）**：`gui-resources` 新增进程级采样环
+  （RSS/fd/线程/error 数，30s 节流，上限 128 条）与 `resource-history-summary`；
+  `M-x show-resources` 显示「样本数/跨度/RSS 首末峰/fd/线程」；状态栏每次重画
+  顺带采样（不新开线程、不常驻定时器）。探针 `check-resource-history`：5 次强制
+  采样、第 6 次被节流。**未做**：真正的 30–60 分钟 soak 与泄漏阈值。
 - **F6：autosave/restore drill（2026-12-03）**：新增 `autosave-restore-drill` 与
   `M-x autosave-drill`：生成 24MB 合成正文，走真实快照写/读路径并计时，结束时删除
   快照、不动用户缓冲区；`dev/probes/check-restore-drill.lisp` headless 验证

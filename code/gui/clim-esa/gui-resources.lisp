@@ -125,6 +125,67 @@
 (defun %resource-thread-count ()
   (length (sb-thread:list-all-threads)))
 
+(defparameter *resource-history-limit* 128
+  "F4：长会话资源采样的条数上限（约每小时 120 条 @30s 间隔）。")
+
+(defparameter *resource-sample-interval-seconds* 30
+  "两次资源采样之间的最小间隔；状态栏每帧都会调 RECORD-RESOURCE-SAMPLE，
+  真正记录由这个间隔节流，所以采样本身很便宜。")
+
+(defvar *resource-history* '()
+  "Newest-first 资源样本：(:TIME :RSS-MB :FDS :THREADS :ERRORS)。
+  进程级（不是每帧）：fd/线程/内存是进程的资源，会话共享同一条曲线。")
+
+(defun clear-resource-history ()
+  "清空长会话资源曲线（drill/测试用），返回清掉的条数。"
+  (eikonal.clim.sys:with-lock-held (*resource-samples-lock*)
+    (let ((count (length *resource-history*)))
+      (setf *resource-history* '())
+      count)))
+
+(defun record-resource-sample (&key force)
+  "记一条进程资源样本；FORCE 绕过 30s 节流。返回是否记录。
+
+  F4 的「长会话内存曲线」：只在状态栏重画时被调用，不新开线程；节流后每秒
+  多次重画也只记一条。RSS/fd/线程读不到时该项为 NIL，不做假数字。"
+  (let ((now (get-universal-time)))
+    (eikonal.clim.sys:with-lock-held (*resource-samples-lock*)
+      (let ((last (first *resource-history*)))
+        (if (and (not force)
+                 last
+                 (< (- now (getf last :time)) *resource-sample-interval-seconds*))
+            nil
+            (progn
+              (push (list :time now
+                          :rss-mb (%resource-rss-mb)
+                          :fds (%resource-fd-count)
+                          :threads (%resource-thread-count)
+                          :errors (eikonal.conditions:error-inbox-count))
+                    *resource-history*)
+              (when (> (length *resource-history*) *resource-history-limit*)
+                (setf *resource-history*
+                      (subseq *resource-history* 0 *resource-history-limit*)))
+              t))))))
+
+(defun resource-history-summary ()
+  "长会话资源曲线的摘要：样本数、跨度、RSS 首/末/峰、fd/线程首末。"
+  (eikonal.clim.sys:with-lock-held (*resource-samples-lock*)
+    (when *resource-history*
+      (let* ((oldest (car (last *resource-history*)))
+             (newest (first *resource-history*))
+             (rss (loop for entry in *resource-history*
+                        for value = (getf entry :rss-mb)
+                        when value collect value)))
+        (list :samples (length *resource-history*)
+              :span-seconds (- (getf newest :time) (getf oldest :time))
+              :rss-first (getf oldest :rss-mb)
+              :rss-last (getf newest :rss-mb)
+              :rss-peak (and rss (reduce #'max rss))
+              :fds-first (getf oldest :fds)
+              :fds-last (getf newest :fds)
+              :threads-first (getf oldest :threads)
+              :threads-last (getf newest :threads))))))
+
 (defun resource-snapshot ()
   "B10 的一次性读数：内存/fd/线程/错误数，加上输入与重画的 p50/p95。"
   (list :rss-mb (%resource-rss-mb)
@@ -154,6 +215,17 @@
     (help-out-field out "打开 fd" (or (getf snapshot :fds) "（读不到）"))
     (help-out-field out "线程" (or (getf snapshot :threads) "（读不到）"))
     (help-out-field out "error inbox" (getf snapshot :errors))
+    (let ((trend (resource-history-summary)))
+      (help-out-line out "")
+      (help-out-field out "长会话曲线"
+                      (if trend
+                          (format nil "~d 样本 / ~ds；RSS ~a→~a MB（峰 ~a）；fd ~a→~a；线程 ~a→~a"
+                                  (getf trend :samples) (getf trend :span-seconds)
+                                  (getf trend :rss-first) (getf trend :rss-last)
+                                  (getf trend :rss-peak)
+                                  (getf trend :fds-first) (getf trend :fds-last)
+                                  (getf trend :threads-first) (getf trend :threads-last))
+                          "还没有样本（状态栏重画时每 30s 记一条）")))
     (dolist (kind '(:input :repaint))
       (let ((summary (getf snapshot kind)))
         (help-out-line out "")
