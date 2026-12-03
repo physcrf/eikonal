@@ -10,7 +10,7 @@
 
 SHELL := /bin/bash
 
-.PHONY: test test-fast smoke startup-budget stop-paths red-team typing-latency real-corpus soak smex-test packages style docs systems index project-index-check project-test error-policy warnings warnings-update collisions internals hooks clean archive release-check release-facts typesetting-test repro repro-all agent-eval metrics metrics-compare polish profile cover snap-diff
+.PHONY: test test-fast smoke startup-budget stop-paths api-counts red-team typing-latency real-corpus soak smex-test packages style docs systems index project-index-check project-test error-policy warnings warnings-update collisions internals hooks clean archive release-check release-facts typesetting-test repro repro-all agent-eval metrics metrics-compare polish profile cover snap-diff
 
 # 日常：4 条核心不变量（document model / transaction / paths / api-surface）
 # + eikonal.document/tests + eikonal.typesetting/tests。无锁、可重复。
@@ -93,6 +93,10 @@ red-team:
 # D8：200k 行文档的键入延迟基准（headless，不是门禁）。
 typing-latency:
 	sbcl --non-interactive --disable-debugger --load dev/probes/check-typing-latency.lisp
+
+# G7/E3：API 分层/导出的唯一数字出口（不是门禁）。
+api-counts:
+	sbcl --non-interactive --disable-debugger --load dev/probes/check-api-counts.lisp
 
 # G3：真实语料 smoke（headless）：20 个 knowledge .eikon + 六个包各一页。
 # 不是门禁：真实文件能过页面/模式读取、没变成 placeholder。

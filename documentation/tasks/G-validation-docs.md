@@ -104,9 +104,14 @@ placeholders 0）；6 个包页面全部 PASS（README nodes 136–1660，ebib 2
 **验证**：`make docs` 绿（链接与退役术语检查）；`status.md` 里不再出现上述手写
 计数（可 `grep -n "32 个系统\|364 个导出\|28/28\|185/185"` 复查）。
 
-**G7 仍未做**：`api-stability.md` 里的分层/导出数仍是手写（有 `check-api-surface`
-可核对）；`status.md` 的历史段落没有整体搬到 archive；没有生成器直接改写 status
-里的数字块。
+**G7 追加（2026-12-04，API 数字出口）**：新增 `dev/probes/check-api-counts.lisp`
+与 `make api-counts`——读运行中的 `eikonal.api`，打印
+`+API-SURFACE-VERSION+`、三层计数与包实际外部符号数，并断言三层之和 = 导出数。
+实测 **surface v32，67/5/8 = 80 导出**。`api-stability.md` 的数字以该命令输出
+为准，不再是从文档里抄来的第二份事实。
+
+**G7 仍未做**：`api-stability.md` 里的数字还没有被生成器直接改写（现在靠命令
+核对）；`status.md` 的历史段落没有整体搬到 archive。
 
 ## 9. 结果（2026-12-03，G4 第一片）
 

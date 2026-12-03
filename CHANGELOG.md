@@ -5,6 +5,10 @@
 
 ## 未发布
 
+- **G7 追加：API 数字可执行出口（2026-12-04）**：新增
+  `dev/probes/check-api-counts.lisp` 与 `make api-counts`：打印 API surface
+  版本、三层计数与导出数并断言相等（实测 v32，67/5/8=80）。`api-stability.md`
+  的数字以命令输出为准，不再手抄成第二份事实。
 - **B3 第二片：并行池超时/失败真正停 body（2026-12-03）**：`eikonal.harness`
   的 dispatch pool 提交带 per-group lparallel category，新增
   `dispatch-pool-cancel-group`；dispatch 超时或内部失败时 kill-tasks 停掉本组
