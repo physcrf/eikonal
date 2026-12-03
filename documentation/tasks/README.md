@@ -42,7 +42,7 @@
 
 | 线 | 任务文件 | 状态 | 优先级 |
 | :--- | :--- | :--- | :--- |
-| A 页面格式与真实语料 | [A-page-dialect.md](A-page-dialect.md) | design | P0 |
+| A 页面格式与真实语料 | [A-page-dialect.md](A-page-dialect.md) | in-progress（A1–A5/A7 落地；A6 窗口复验、A8 到期删除待做） | P0 |
 | B 运行时安全与控制 | [B-runtime-control.md](B-runtime-control.md) | design | P0 |
 | C harness 收口 | [C-harness-consolidation.md](C-harness-consolidation.md) | design | P1 |
 | D 编辑器正确性债 | [D-editor-correctness.md](D-editor-correctness.md) | design | P1 |

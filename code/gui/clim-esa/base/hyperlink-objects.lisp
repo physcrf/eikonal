@@ -27,7 +27,8 @@
 (defun hyperlink (label url &key title)
   "MAKE-HYPERLINK 的短别名：`.eikon` 页面与文档里写链接对象用这个。
 
-参数与 MAKE-HYPERLINK 完全一致；页面白名单里两个名字都登记。
+`MAKE-HYPERLINK` 仍是 Lisp 构造器，但不再是页面操作符：旧页面写 `make-hyperlink` 会得到占位，
+读入时打一次退役告警；迁移脚本见 `tools/migrate-page-dialect.py`。
 "
   (make-hyperlink label url :title title))
 

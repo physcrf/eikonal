@@ -63,6 +63,51 @@
                             写出去就读不回来。"
                      (page-operator-not-registered-operator condition)))))
 
+(define-condition retired-page-operator (warning)
+  ((operator :initarg :operator :initform nil
+             :reader retired-page-operator-operator)
+   (replacement :initarg :replacement :initform nil
+                :reader retired-page-operator-replacement))
+  (:report
+   (lambda (condition stream)
+     (format stream "页面用了已退役的构造器 ~a：它不再是页面操作符，请改用 ~a。~@
+                     （迁移脚本：tools/migrate-page-dialect.py）"
+             (retired-page-operator-operator condition)
+             (retired-page-operator-replacement condition))))
+  (:documentation
+   "旧页面方言（`make-…`）读入时的一次性警告，见 A-page-dialect.md。
+
+旧名字仍是 Lisp 构造器，所以页面不会被当作未定义函数；但这个调用已经不是页面
+操作符，结果仍是占位。警告保证「旧页面不再**静默**变占位」。"))
+
+(defparameter *retired-page-operators*
+  '(("MAKE-BLOCK-PAGE" . "BLOCK-PAGE")
+    ("MAKE-HYPERLINK" . "HYPERLINK")
+    ("MAKE-MATH-FORMULA" . "MATH-FORMULA")
+    ("MAKE-IMAGE" . "IMAGE")
+    ("MAKE-DRAWING" . "DRAWING")
+    ("MAKE-EMBEDDED-DOCUMENT" . "EMBEDDED-DOCUMENT")
+    ("MAKE-CITATION" . "CITATION")
+    ("MAKE-TEX-BLOCK" . "TEX-BLOCK")
+    ("MAKE-LATEX-DOCUMENT" . "LATEX-DOCUMENT")
+    ("MAKE-PDF-IMAGE" . "PDF-IMAGE"))
+  "旧页面操作符 -> 现行短名；迁移窗口结束后整张表删除。")
+
+(defvar *retired-page-operators-warned* (make-hash-table :test #'equal)
+  "已经告警过的退役操作符名，避免一页几十条同样的警告。")
+
+(defun retired-page-operator-short-name (operator)
+  "OPERATOR 若是退役的页面操作符，返回现行短名（字符串）；否则 NIL。"
+  (and (symbolp operator)
+       (cdr (assoc (symbol-name operator) *retired-page-operators*
+                   :test #'string=))))
+
+(defun %warn-retired-page-operator (operator replacement)
+  (let ((name (symbol-name operator)))
+    (unless (gethash name *retired-page-operators-warned*)
+      (setf (gethash name *retired-page-operators-warned*) t)
+      (warn 'retired-page-operator :operator operator :replacement replacement))))
+
 (define-condition too-many-placeholders (page-form-error)
   ((count :initarg :count :initform 0 :reader too-many-placeholders-count))
   (:report (lambda (condition stream)
@@ -235,10 +280,14 @@ for functions that are defined elsewhere (core constructors such as
            (values nil
                    (make-condition 'undefined-function :name operator))))
       ((and package (fboundp operator))
-       ;; 包已加载、函数存在，但没登记：白名单边界。
-       (values nil
-               (make-condition 'page-operator-not-allowed
-                               :form form :operator operator)))
+       ;; 包已加载、函数存在，但没登记：白名单边界。旧方言（make-…）在这里补一次
+       ;; 退役警告，避免旧页面静默变占位（A-page-dialect.md）。
+       (let ((replacement (retired-page-operator-short-name operator)))
+         (when replacement
+           (%warn-retired-page-operator operator replacement))
+         (values nil
+                 (make-condition 'page-operator-not-allowed
+                                 :form form :operator operator))))
       (t
        (values nil
                (make-condition 'undefined-function :name operator))))))

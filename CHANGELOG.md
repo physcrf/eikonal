@@ -5,6 +5,17 @@
 
 ## 未发布
 
+- **A1–A5：页面方言收成短名（2026-12-03）**：`eikonal.knowledge` 的 888 个
+  `.eikon` 页面、2,245 处 `(eikonal.base:make-block-page …)` 迁移为
+  `(eikonal.base:block-page …)`；`pages.lisp` / `convert.lisp` / `rag-bridge.lisp`
+  三个生成器、wiki/RAG 测试与 `eikonal.export` 的 LaTeX 夹具同步；wiki reader 认
+  `BLOCK-PAGE`（迁移窗口内也认 `MAKE-BLOCK-PAGE`）。编辑器读旧页面时打一次
+  `RETIRED-PAGE-OPERATOR` 警告，不再静默变占位；10 个 `make-…` 别名的 docstring
+  改为「仍是 Lisp 构造器、不是页面操作符」。新增
+  `tools/migrate-page-dialect.py`（默认 dry-run，`--write` / `--backup`）与
+  `tools/check-page-dialect.py`（探针：`.eikon` 里旧调用退出 1，生成器模板只提示）。
+  验证：20 个随机 knowledge 页面 headless 读入 0 占位；`eikonal.knowledge`
+  `make test` 两套通过；eikonal `make test` 380 项通过；未开 GUI 窗口复验。
 - **RM4：归档压缩与索引收口（2026-12-03）**：把 2026-11 剩余的 33 份归档
   （AQ1…roadmap，含四份已清空路线图）打包进
   `documentation/archive/2026-11-archive-batch5.tar.gz`（229,249B），9 份 2026-12

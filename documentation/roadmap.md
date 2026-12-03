@@ -85,7 +85,7 @@ Lisp 化、把 API/版本/系统说真话；最后用干净机器、真实语料
 
 | 线 | 状态 | 证据/入口 |
 | :--- | :--- | :--- |
-| A 页面/语料 | design | [A](tasks/A-page-dialect.md)；`eikonal.knowledge` 888 页 / 2,245 处 |
+| A 页面/语料 | in-progress（迁移已落地，A6 窗口复验待做） | [A](tasks/A-page-dialect.md)；`eikonal.knowledge` 888 页已迁移，`check-page-dialect.py` 0 处旧调用 |
 | B 安全/控制 | design | [B](tasks/B-runtime-control.md)；`http.lisp`、`eval.lisp`、`run.sh` |
 | C harness 收口 | design | [C](tasks/C-harness-consolidation.md)；166/166、25,643 项、6,620 `getf` |
 | D 编辑器债 | design | [D](tasks/D-editor-correctness.md)；undo owner、CJK path、layout 旁路、D10 数学输入丢字符 |

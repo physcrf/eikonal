@@ -226,7 +226,8 @@ PLACEHOLDER-OBJECT; PRINT-OBJECT writes the original bytes, not a constructor.")
 (defun block-page (kind children &key attributes)
   "MAKE-BLOCK-PAGE 的短别名：`.eikon` 页面写块元素用这个。
 
-参数与 MAKE-BLOCK-PAGE 完全一致；页面白名单里两个名字都登记。
+`MAKE-BLOCK-PAGE` 仍是 Lisp 构造器，但不再是页面操作符：旧页面写 `make-block-page` 会得到占位，
+读入时打一次退役告警；迁移脚本见 `tools/migrate-page-dialect.py`。
 "
   (make-block-page kind children :attributes attributes))
 

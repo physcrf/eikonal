@@ -87,6 +87,11 @@
    #:page-operator-not-allowed-form
    #:page-operator-not-registered
    #:page-operator-not-registered-operator
+   #:retired-page-operator
+   #:retired-page-operator-operator
+   #:retired-page-operator-replacement
+   #:retired-page-operator-short-name
+   #:*retired-page-operators*
    #:too-many-placeholders
    #:*page-current-provider*
    #:*page-operators*
