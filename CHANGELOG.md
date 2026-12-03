@@ -5,6 +5,11 @@
 
 ## 未发布
 
+- **F2：core 只给 headless，写死并 fail fast（2026-12-03）**：`--core` + 开窗以前
+  打印 CORE-UNSAFE 后静默回退源码；现在直接 exit 2，并提示「core 只给 headless，
+  开窗用 --source / 默认 auto」。README 与 run.sh 注释同步。验证：
+  `EIKONAL_RUN=1 ./run.sh --core` → exit 2；`EIKONAL_RUN=0 ./run.sh --source` →
+  BUILD-OK。不修 SDL foreign 指针（收益低、风险高）。
 - **F5：CLIM fork 锁点、本地 patch 与 freeze 决定（2026-12-03）**：新增
   `documentation/clim-fork.md`——锁定 `eikonal.clim` 到 `93766bc`（COMPATIBILITY
   同级更新，`check-compatibility.py` 显示 same），按五类记录 fork 以来的本地改动，

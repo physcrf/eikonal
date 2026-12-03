@@ -1,6 +1,6 @@
 # F · 构建 / 复现 / 部署（P2）
 
-> 状态：**in-progress**（2026-12-03；F1、F4 第一片、F5、F6、F7 已落地，F2/F3 未开工）。
+> 状态：**in-progress**（2026-12-03；F1、F2、F4 第一片、F5、F6、F7 已落地，F3 未开工）。
 > 来源：[../roadmap.md](../roadmap.md)「收敛路线图：一步到位（2026-12）」§F。
 > 本文是该线的现状、任务与出口；路线图只保留验收场景、原则、波次与依赖。
 > 队列与窗口规则见 [README.md](README.md)；验证口径见 [../no-gates.md](../no-gates.md)
@@ -21,7 +21,7 @@ core 与 SDL frame 的 foreign 指针不兼容，开窗回退源码；
 
 - [x] F1 `dev/fresh-checkout.sh`：没有 `_eikonal-fasl`、没有 `~/.eikonal.d`、没有
       同级状态，从零构建；记录每个前提。
-- [ ] F2 core 与窗口：修 foreign pointer 让 `--core` 能开窗，或明确 core 只给
+- [x] F2 core 与窗口（决定：core 只给 headless）：修 foreign pointer 让 `--core` 能开窗，或明确 core 只给
       headless；不要让用户猜。
 - [ ] F3 默认加载面：`:all` → `:selected`/懒加载；启动预算有数字。
 - [ ] F4 内存/GC：长会话内存曲线、fd/线程泄漏；HUD 可见。
@@ -141,3 +141,27 @@ cl-sdl2、SDL2 后端/事件/graft、字体（FreeType/CFF/CJK）、输入法与
 **F5 边界**：fork 快照的上游 McCLIM 基线没有记成 tag（历史被压成 `7ee8af1` 快照），
 所以「相对上游的第 N 个提交」无法自动算；cherry-pick 流程只写在文档里，尚未实际
 演练。
+
+## 10. 结果（2026-12-03，F2）
+
+**决定**：不修 foreign 指针，**把「core 只给 headless」写死**。core 里的
+`SDL_atomic_t` 不随 `save-lisp-and-die` 保留，恢复后开窗会在 `SDL_AtomicAdd` 上
+MEMORY-FAULT；修它要重做 SDL 状态在 dump 里的生命周期，收益不足以支撑风险。
+
+**行为**：
+
+- `./run.sh --core` + 开窗（默认 `EIKONAL_RUN=1`）：**直接报错并 exit 2**：
+  「core 只给 headless；开窗请用 --source（或默认 auto，会走源码）」。
+  不再打印 CORE-UNSAFE 后静默回退——用户不用猜这次到底跑的是哪个。
+- 默认 auto 开窗仍然静默走源码（这是文档化的正常路径，不是 `--core` 的承诺）。
+- `EIKONAL_RUN=0 ./run.sh --core` 行为不变：冒烟/构建可用 core。
+- `README.md`、`run.sh` 头注释同步口径。
+
+**验证**：
+
+- `EIKONAL_RUN=1 ./run.sh --core` → exit **2**，stderr 两行明确说明；
+- `EIKONAL_RUN=0 ./run.sh --source` → BUILD-OK（源码路径不受影响）；
+- `make docs` 绿。
+
+**F2 仍未做**：没有把 core 与窗口「修好」的路线；如果以后要 `--core` 开窗，
+需要先在 dump 前清空/重建 SDL 状态，再补一次真实开窗验收。

@@ -15,8 +15,8 @@
 #   EIKONAL_PACKAGE_AUTO_LOAD=selected ./run.sh
 #   EIKONAL_PACKAGE_AUTO_LOAD=all ./run.sh   # 显式覆盖 auto-load.sexp（缺省已是 :all）
 #   EIKONAL_RUN=0 ./run.sh            # headless：core 新鲜就用 core，否则回退源码
-#   ./run.sh --core                   # headless 强制 core（缺失就报错）；开窗会先打印
-#                                      # CORE-UNSAFE 再回退源码（core 与 SDL frame 不兼容）
+#   ./run.sh --core                   # headless 强制 core（缺失就报错）；开窗直接报错退出
+#                                      # （core 与 SDL frame 不兼容；开窗请用 --source）
 #   ./run.sh --source                 # 强制源码
 #   ./run.sh --dev                    # 显式要求自开发回路（默认已开，幂等）
 #   EIKONAL_CORE=0 ./run.sh --core    # 关掉 core，走源码
@@ -92,7 +92,7 @@ mkdir -p "$here/_eikonal-fasl"
 default_core="$here/_eikonal-fasl/eikonal.core"
 
 # 源码是真相，core 只是缓存。EIKONAL_RUN=0（只构建/子进程）默认 AUTO：core 存在且
-# 预检通过就用它，否则回退源码；开窗（EIKONAL_RUN=1）一律源码，见下面的 CORE-UNSAFE。
+# 预检通过就用它，否则回退源码；开窗（EIKONAL_RUN=1）走源码，显式 --core 会报错。
 # `--core` 强制要求 core，`--source` 强制源码；`EIKONAL_CORE=0` 关 core，
 # `EIKONAL_CORE=/path` 换路径。
 core_mode=auto
@@ -132,11 +132,14 @@ if [ -n "$open_file" ]; then
 fi
 
 # core 与 SDL/CLIM frame 不安全：core 里的 foreign 指针（SDL_atomic_t）不随
-# dump 保留，恢复后开窗会在 SDL_AtomicAdd 上 MEMORY-FAULT。core 只用于不开窗的
-# EIKONAL_RUN=0（构建/子进程）；显式 --core 开窗也回退源码并说明。
-if [ "$core_mode" != source ] && [ "${EIKONAL_RUN}" = 1 ]; then
+# dump 保留，恢复后开窗会在 SDL_AtomicAdd 上 MEMORY-FAULT。**core 只用于
+# headless**（EIKONAL_RUN=0 的构建/子进程）：显式 --core 开窗直接报错退出，
+# 不再静默回退让用户猜；auto/source 开窗仍走源码。
+if [ "${EIKONAL_RUN}" = 1 ]; then
   if [ "$core_mode" = core ]; then
-    echo "=== CORE-UNSAFE: core 与 SDL frame 不兼容（已知 foreign 指针崩溃）；改用源码 ===" >&2
+    echo "=== CORE-UNSAFE: core 与 SDL/CLIM frame 不兼容（SDL foreign 指针不随 dump 保留）；core 只给 headless。 ===" >&2
+    echo "=== 开窗请用 --source（或默认 auto，会走源码）；headless 构建用 EIKONAL_RUN=0。 ===" >&2
+    exit 2
   fi
   core_mode=source
 fi

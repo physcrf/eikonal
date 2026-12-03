@@ -27,7 +27,7 @@ EIKONAL_PACKAGE_AUTO_LOAD=selected ./run.sh  # 只加载 selected.sexp（更快�
 EIKONAL_CHAT=0 ./run.sh           # 不加载聊天后端
 EIKONAL_CHAT_PROFILE=minimal ./run.sh
 EIKONAL_DIRECTORY=/tmp ./run.sh   # 换默认目录（默认是工作区根）
-./run.sh --core                   # 仅建议给 EIKONAL_RUN=0；开窗会因 SDL foreign 指针回退源码
+./run.sh --core                   # 只给 EIKONAL_RUN=0；开窗会直接报错退出（用 --source）
                                   # 先跑 sbcl --non-interactive --load dev/make-core.lisp
                                   # 会先预检；core 过期/损坏则打印原因并回退源码
 ./run.sh --source                 # 强制源码（selected 档 warm 约 7–10s；默认 all 更久）
@@ -41,7 +41,7 @@ eikonal FILE                      # 打开后只显示编辑面板（像 emacs F
 
 `EIKONAL_RUN` / `EIKONAL_CHAT` / `EIKONAL_CHAT_PROFILE` / `EIKONAL_PACKAGE_AUTO_LOAD`
 的默认值在 `run.sh` 顶部；编译产物写到 `_eikonal-fasl/`。`EIKONAL_RUN=0` 默认
-AUTO core（core 新鲜才用），**开窗一律源码**——core 与 SDL/CLIM frame 的 foreign
+AUTO core（core 新鲜才用），**开窗一律源码**（显式 `--core` 开窗会报错退出）——core 与 SDL/CLIM frame 的 foreign
 指针不兼容，恢复后开窗会 MEMORY-FAULT；改了 `code/` 或
 `../eikonal.clim` 后要重新 `make-core`，否则会自动走源码。启动矩阵见
 `./dev/startup-matrix.sh`，细节见 [ST1](documentation/archive/2026-11-archive-batch3.tar.gz)。
