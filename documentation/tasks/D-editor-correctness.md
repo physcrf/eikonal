@@ -339,3 +339,10 @@ P3（owner push/pop）、P4（棘轮）、窗口逐条验收。
 **D7 的边界**：GUI 的 666 个 noted-error 站点**没有实际删减**（只保证不增长）；
 命令层的局部 handler 仍存在（恢复语义，不应为了统一而删）。要真降数字需要一个
 个判断「这个失败是否该让用户看见」，属于长期清理，不是本轮。
+
+## 18. 结果（2026-12-04，D5 P4 静态棘轮）
+
+`dev/focus-writes.json` 记录焦点/可见性直接写点基线（total 9）；探针新增
+`--strict`/`--update`，`make focus-writes-check` 在增长时 exit 1。P2a 之后
+focus-target 只剩 `FOCUS-FRAME-ON` 一个写点。窗口逐条验收（Esc/帮助/临时页/
+M-x）仍未做，所以 D5 仍未勾完成。

@@ -10,7 +10,7 @@
 
 SHELL := /bin/bash
 
-.PHONY: test test-fast smoke startup-budget stop-paths api-counts stop-supervisor supervisor-drill restart-turn stale-turns turn-threads thread-sites focus-writes red-team red-team-live open-latency typing-latency real-corpus soak smex-test packages style docs systems index project-index-check project-test error-policy warnings warnings-update collisions internals hooks clean archive release-check release-facts typesetting-test repro repro-all agent-eval metrics metrics-compare polish profile cover snap-diff
+.PHONY: test test-fast smoke startup-budget stop-paths api-counts focus-writes focus-writes-check stop-supervisor supervisor-drill restart-turn stale-turns turn-threads thread-sites focus-writes red-team red-team-live open-latency typing-latency real-corpus soak smex-test packages style docs systems index project-index-check project-test error-policy warnings warnings-update collisions internals hooks clean archive release-check release-facts typesetting-test repro repro-all agent-eval metrics metrics-compare polish profile cover snap-diff
 
 # 日常：4 条核心不变量（document model / transaction / paths / api-surface）
 # + eikonal.document/tests + eikonal.typesetting/tests。无锁、可重复。
@@ -119,6 +119,10 @@ thread-sites:
 # D5：焦点/可见性直接写点的静态审计（报告，不是门禁）。
 focus-writes:
 	python3 dev/probes/check-focus-writes.py --list
+
+# D5 P4：焦点写点棘轮（只降不升）；改少了用 --update 重写基线。
+focus-writes-check:
+	python3 dev/probes/check-focus-writes.py --strict
 
 # D8/D9：5MB 文本打开路径基准（headless；断言每一步 <2s）。
 open-latency:

@@ -5,6 +5,9 @@
 
 ## 未发布
 
+- **D5 P4：焦点写点棘轮（2026-12-04）**：`dev/focus-writes.json` 记录基线 9；
+  `check-focus-writes.py` 新增 `--strict/--update`，`make focus-writes-check`
+  只降不升。P2a 后 focus-target 只剩 FOCUS-FRAME-ON 一个写点。窗口验收仍待。
 - **H5：从零重建 runbook（2026-12-04）**：新增 `documentation/runbook.md`：
   外部前提、首次构建（含 fresh-checkout 33s）、启动矩阵（--core 只给 headless）、
   验证命令、crash-only 恢复、常见故障、升级/回滚锁点、状态目录、一页检查表。

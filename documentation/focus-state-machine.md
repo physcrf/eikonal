@@ -66,8 +66,8 @@ chat-visible=3、help-full-window=2**；原 28 → 9。
 3. **P2b**：把 `chat/*` 与 `gui-commands` 的可见性写点改走意图/`set-editor-visible`；
    这一步会改变「顺手做多少布局刷新」，需要窗口验收。
 4. **P3**：帮助/临时页的 owner push/pop 统一；`overlay-layer` 只留栈实现。
-5. **P4**：静态探针变成棘轮（只降不升），并在窗口验收里逐条走
-   Esc / 帮助 / 临时页 / M-x 切换。
+5. **P4（静态部分 done）**：`dev/focus-writes.json` 记录基线 9；
+   `make focus-writes-check` 只降不升；改少了用 `--update` 重写。窗口验收仍待。
 
 ## 6. 验证
 
@@ -92,3 +92,9 @@ chat-visible=3、help-full-window=2**；原 28 → 9。
 **验证**：`EIKONAL_RUN=0 ./run.sh` BUILD-OK（改动文件无新增 warning）；
 `make test` TEST-OK；`make smoke` **5/5 通过**；`eikonal.eikon make test` 17/17。
 **没有开窗逐条验收** P2b/P3 的行为变化；P2a 本身是纯替换。
+
+## 9. P4 静态棘轮（2026-12-04）
+
+`python3 dev/probes/check-focus-writes.py --strict` 对比 `dev/focus-writes.json`
+（当前 total 9、按文件/类别）；增长则 exit 1。`make focus-writes-check` 是入口，
+`make focus-writes` 仍只报告。窗口逐条验收（Esc/帮助/临时页/M-x）未做。
