@@ -1,6 +1,6 @@
 # 回合/进程监督（B5 审计）
 
-> 状态：B5.1 已落地；2026-12-04。B5.1 是只读视图（没有改停法）。这份清单回答「supervisor 要管什么、
+> 状态：B5.1/B5.3 已落地；2026-12-04。B5.1 是只读视图，B5.3 是显式复位。这份清单回答「supervisor 要管什么、
 > 现在谁能被停」，是 B5 动代码前的底稿。线程/进程创建点用
 > `python3 dev/probes/check-thread-sites.py` 复核（当前 **25 处 / 24 文件**）。
 
@@ -67,3 +67,10 @@
 `chat-session-turn-thread`，只列 `thread-alive-p` 为真的，显示状态与线程对象。
 没有新增第二份登记表；`make turn-threads` 探针验证「活线程出现、死线程不出现」
 （2/2）。
+
+## 7. B5.3 结果（2026-12-04）
+
+`chat-stale-turn-sessions` / `chat-repair-stale-turns`（eikonal.chat）：
+`:running` 且 turn thread 为 NIL 或 `thread-alive-p` 为假 → 陈旧；
+`M-x repair-stale-turns` 显式复位并留 `:error` 消息。`M-x show-resources`
+显示「陈旧回合」计数。探针 6/6。**线程活着但卡死不属于这里**（B5.2）。

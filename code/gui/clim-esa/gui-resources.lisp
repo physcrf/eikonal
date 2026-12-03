@@ -239,6 +239,12 @@
                             (format nil "~a" (getf row :state))
                             (format nil "~a" (getf row :thread))))
           (help-out-field out "—" "没有正在跑的回合线程")))
+    (let ((stale (ignore-errors (eikonal.chat:chat-stale-turn-sessions))))
+      (help-out-field out "陈旧回合"
+                      (if stale
+                          (format nil "~d 个（M-x repair-stale-turns）"
+                                  (length stale))
+                          "无（:running 但线程已不在的会话）")))
     (let ((trend (resource-history-summary)))
       (help-out-line out "")
       (help-out-field out "长会话曲线"

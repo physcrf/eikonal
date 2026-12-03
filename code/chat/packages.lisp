@@ -127,6 +127,8 @@
    #:chat-begin-turn
    #:chat-finish-turn
    #:chat-abort-turn
+   #:chat-stale-turn-sessions
+   #:chat-repair-stale-turns
    ;; 请后端打断当前回合（C-c C-c；跨线程的一条，见 CHAT.LISP 的 CHAT-INTERRUPT-TURN）
    #:chat-interrupt-turn
    ;; 输入框历史（见 HISTORY.LISP）：历史条目、翻历史的游标与两个翻页接口。

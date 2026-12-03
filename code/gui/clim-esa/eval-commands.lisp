@@ -371,6 +371,21 @@
         (incf turns)))
     (list :eval-children children :eval-workers workers :turns turns)))
 
+(define-user-command (repair-stale-turns
+                      :name "Repair stale chat turns"
+                      :command-table global-table
+                      :safety :write
+                      :approval :never
+                      :undo-group nil
+                      :agent-callable :no)
+    ()
+  "Reset chat sessions stuck in :running with no living turn thread (B5.3).
+Each repair appends an explicit error message, so it is visible rather than
+silent; the backend is not asked anything (its thread is gone)."
+  (let ((count (eikonal.chat:chat-repair-stale-turns)))
+    (display-message "复位了 ~d 个陈旧回合" count)
+    count))
+
 (define-user-command (stop-all :name "Stop all running work"
                                :command-table global-table
                                :safety :write

@@ -1,6 +1,6 @@
 # B · 运行时安全与控制（P0）
 
-> 状态：**in-progress**（2026-12-04；B1、B2、B4、B8、B9、B10 已落地；B3 两片；B5 审计 + B5.1；B3 其余、B5.2–B5.4、B6–B7 未开工）。
+> 状态：**in-progress**（2026-12-04；B1、B2、B4、B8、B9、B10 已落地；B3 两片；B5 审计 + B5.1/B5.3；B3 其余、B5.2/B5.4、B6–B7 未开工）。
 > 来源：[../roadmap.md](../roadmap.md)「收敛路线图：一步到位（2026-12）」§B。
 > 本文是该线的现状、任务与出口；路线图只保留验收场景、原则、波次与依赖。
 > 队列与窗口规则见 [README.md](README.md)；验证口径见 [../no-gates.md](../no-gates.md)
@@ -369,3 +369,22 @@ supervisor 的范围。B4 以此边界完成。
 
 **B5 仍未做**：B5.2 取消序/不可中止记录、B5.3 restart 与自检、B5.4 杀回合线程的
 离屏演练。
+
+## 19. 结果（2026-12-04，B5.3 陈旧回合自检）
+
+**改动**：
+
+- `eikonal.chat`：`chat-stale-turn-sessions`（`:running` 但 turn thread 为 NIL 或
+  已死）与 `chat-repair-stale-turns`（逐个 `chat-abort-turn` + 清线程槽，返回
+  修复数）；都导出。
+- `M-x show-resources` 增加「陈旧回合」一行：N 个（提示
+  `M-x repair-stale-turns`）或「无」。
+- `M-x repair-stale-turns`：显式复位，并留一条 `:error` 消息，不静默。
+- `dev/probes/check-stale-turns.lisp` + `make stale-turns`（临时
+  `EIKONAL_STATE_DIR`，不写用户状态）。
+
+**验证**：探针 **6/6 PASS**（idle 不算、死线程算、复位→idle、留错误消息、活线程
+不算）；`EIKONAL_RUN=0 ./run.sh` BUILD-OK；`make test` TEST-OK；`make smoke` 5/5。
+
+**B5.3 的边界**：只处理「线程不在」的陈旧；线程还活着但卡死属于 B5.2 的取消序，
+不在这里杀。没有自动 repair，需要人显式 `M-x repair-stale-turns`。

@@ -5,6 +5,11 @@
 
 ## 未发布
 
+- **B5.3：陈旧回合自检与显式复位（2026-12-04）**：`eikonal.chat` 新增
+  `chat-stale-turn-sessions`/`chat-repair-stale-turns`（`:running` 而 turn
+  thread 不在）；`M-x show-resources` 显示计数，`M-x repair-stale-turns` 显式
+  复位并留 `:error` 消息。`make stale-turns` 探针 6/6。BUILD-OK、
+  make test TEST-OK、make smoke 5/5。活线程卡死仍归 B5.2。
 - **B5.1：回合线程只读登记（2026-12-04）**：`M-x show-resources` 新增
   「回合线程（B5 登记）」：遍历会话槽里的 turn thread，只列还活着的，不新增
   登记表、不杀线程。`make turn-threads` 探针验证活/死线程的取舍（2/2）。

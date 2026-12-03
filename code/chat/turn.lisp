@@ -241,6 +241,32 @@ NIL，也就是**不起**（照 dsh web：卡住的请求交给传输层的 stre
     (chat-store-save))
   session)
 
+(defun chat-stale-turn-sessions ()
+  "Sessions stuck in :running whose turn thread is NIL or no longer alive.
+
+A turn thread that is killed rather than unwound leaves the session marked
+:running with no living thread; the next send is then refused forever.  This is
+the read-only half of the B5.3 self-check: the GUI can list them, and
+CHAT-REPAIR-STALE-TURNS resets them explicitly."
+  (loop for session in (all-chat-sessions)
+        for thread = (chat-session-turn-thread session)
+        when (and (eq :running (chat-session-state session))
+                  (or (null thread)
+                      (not (ignore-errors (bt:thread-alive-p thread)))))
+          collect session))
+
+(defun chat-repair-stale-turns (&key (reason "回合线程不在了"))
+  "Reset every stale session (see CHAT-STALE-TURN-SESSIONS); answer how many.
+
+Each repair appends an explicit error message and moves the session back to
+:idle, so it is visible rather than silent.  The model/backend is not asked
+anything: the thread it would have talked to is already gone."
+  (let ((count 0))
+    (dolist (session (chat-stale-turn-sessions) count)
+      (chat-abort-turn session reason)
+      (setf (chat-session-turn-thread session) nil)
+      (incf count))))
+
 (defun chat-send (session prompt &key context label on-message)
   "同步跑一个回合（BEGIN + FINISH 一口气跑完），返回后端给的答复。
 
