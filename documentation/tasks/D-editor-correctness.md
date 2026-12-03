@@ -1,6 +1,6 @@
 # D · 编辑器正确性债（P1）
 
-> 状态：**in-progress**（2026-12-03；D1、D2、D3、D6、D10 已落地，D4/D5/D7–D9 未开工）。
+> 状态：**in-progress**（2026-12-03；D1、D2、D3、D6、D9、D10 已落地，D4/D5/D7/D8 未开工）。
 > 来源：[../roadmap.md](../roadmap.md)「收敛路线图：一步到位（2026-12）」§D。
 > 本文是该线的现状、任务与出口；路线图只保留验收场景、原则、波次与依赖。
 > 队列与窗口规则见 [README.md](README.md)；验证口径见 [../no-gates.md](../no-gates.md)
@@ -34,7 +34,7 @@
       `with-noted-errors` 只减不增。
 - [ ] D8 真增量排版：`from-node` 不能 `ignore`；段落 key 用相对 base；块内段落缓存；
       `%trimmed-slack` 的 O(n²) 改掉；补 200k 行键盘延迟基准。
-- [ ] D9 autosave 启动：不要首帧逐份读 24MB；懒加载/索引。
+- [x] D9 autosave 启动：不要首帧逐份读 24MB；懒加载/索引。
 - [x] D10 数学输入保真（`eikonal.math`；2026-12-03 审查，丢字符，建议提前到
       Wave 1）：输入层只排版用户**实际写出**的符号，不把「公式是否可解析」当
       门槛。审查发现三类丢字符：
@@ -175,3 +175,17 @@ SDL2 后端已把 `:i-beam` 映射到系统 ibeam，文字区不再用默认箭�
 **验证**：`eikonal.document/tests` **42/42**；`make test` TEST-OK；
 `eikonal.eikon make test` **17/17 PASS**（无界面/块编辑回归）。
 **未做**：D3 没有把嵌套编辑下沉到 document 原语，也没有改会话层的块内编辑路径。
+
+## 10. 结果（2026-12-03，D9 部分）
+
+**改动（`code/gui/clim-esa/autosave.lisp`）**：`autosave-enable` 启动时不再调
+`autosave-entries`（那会把每份快照连同正文整份读出来，24MB 一份）；新增
+`autosave-pending-count`，只列举目录、数文件名。内容仍由 `M-x recover-autosave`
+按需读，损坏快照也只在显式恢复时才处理（那里的 `:discard` 恢复项不变）。
+
+**验证**：`dev/probes/check-autosave-startup.lisp`——临时 autosave 目录放 3 份
+坏文件，`autosave-pending-count` 得 3（不解析即计数）；`autosave-entries` 显式
+恢复时对坏文件报错，证明读取是懒的。`EIKONAL_RUN=0 ./run.sh` BUILD-OK，
+`make test` 见本轮提交。
+
+**未做**：recover 命令仍是全量读（显式操作，可接受）；没有做快照索引文件。

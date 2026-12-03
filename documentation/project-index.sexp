@@ -1,6 +1,6 @@
 (:format 1
- :generated "2026-12-03T20:00:00"
- :commit "cf5482b0"
+ :generated "2026-12-03T20:01:25"
+ :commit "ac039228"
  :systems ((:NAME "eikonal.api" :LAYER "公共 API" :DIRECTORY "code/api/" :SOURCE-FILE "code/api/eikonal.api.asd" :DESCRIPTION "Stable package API for eikonal (protocol + entry points, PB1)" :DEPS ("eikonal.base" "eikonal.document" "eikonal.theme" "eikonal.package") :EXTERNAL-P NIL)
 (:NAME "eikonal.base" :LAYER "编辑内核" :DIRECTORY "code/base/" :SOURCE-FILE "code/base/eikonal.base.asd" :DESCRIPTION NIL :DEPS ("eikonal.conditions" "eikonal.text.editing" "eikonal.buffer" "eikonal.mode" "eikonal.file-io" "eikonal.page" "eikonal.buffer-storage" "eikonal.document") :EXTERNAL-P NIL)
 (:NAME "eikonal.buffer" :LAYER "存储与编辑协议" :DIRECTORY "code/buffer/" :SOURCE-FILE "code/buffer/eikonal.buffer.asd" :DESCRIPTION "Buffer protocol (PB1 phase C)" :DEPS ("eikonal.text.editing" "eikonal.document") :EXTERNAL-P NIL)
@@ -165,7 +165,7 @@
 (:PATH "code/fold/packages.lisp" :SYSTEM "eikonal.fold" :LINES 18 :PURPOSE "eikonal.fold 的公共面：一个状态对象 + 相邻分组函数。两者都只依赖 CL。" :PACKAGES ("EIKONAL.FOLD") :IMPORTS NIL)
 (:PATH "code/fold/state.lisp" :SYSTEM "eikonal.fold" :LINES 89 :PURPOSE "折叠的**展开状态**：按稳定 key（消息对象、过程串的第一条消息、任何 EQ 可比的东西）" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/ai-status-bar.lisp" :SYSTEM "eikonal.editor/editing" :LINES 517 :PURPOSE "窗口顶上那条 AI 状态栏" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/autosave.lisp" :SYSTEM "eikonal.editor/finish" :LINES 477 :PURPOSE "自动保存：把改过的文件缓冲区定期写到缓存目录，崩溃后可恢复。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/autosave.lisp" :SYSTEM "eikonal.editor/finish" :LINES 485 :PURPOSE "自动保存：把改过的文件缓冲区定期写到缓存目录，崩溃后可恢复。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/base/block-fold.lisp" :SYSTEM "eikonal.editor.base" :LINES 184 :PURPOSE "结构化文本折叠的纯逻辑：view-state 里的折叠状态、隐藏范围、layout 谓词。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/base/buffer-metadata.lisp" :SYSTEM "eikonal.editor.base" :LINES 44 :PURPOSE "文件/显示元数据：槽直接长在 base:buffer 上，这里把 esclados 的协议方法" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/base/cjk-font.lisp" :SYSTEM "eikonal.editor.base" :LINES 155 :PURPOSE "正文字体：中英文**同一套** —— 系统里的 Noto Sans CJK SC（黑体，和思源黑体" :PACKAGES NIL :IMPORTS NIL)

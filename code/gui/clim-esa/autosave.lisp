@@ -201,6 +201,14 @@ WRITE-TIME 是缓冲区记的「盘上那份」写盘时间（BUFFER-FILE-WRITE-
     (sort (directory (merge-pathnames "*.autosave" (autosave-directory)))
           #'string< :key #'namestring)))
 
+(defun autosave-pending-count ()
+  "启动提示用：只数目录里的快照，不打开它们（D9）。
+
+首帧以前在 `AUTOSAVE-ENABLE` 里直接调 `AUTOSAVE-ENTRIES`，把每一份快照（可达
+24MB）连同正文整份读出来，只为显示「N 个自动保存」。现在只做一次目录列举；
+内容由 `M-x recover-autosave` 按需读（损坏快照也在那时才处理）。"
+  (length (with-noted-errors () (autosave-files))))
+
 (defun autosave-entries ()
   "当前可恢复的快照，按文件名排序。
 
@@ -452,12 +460,12 @@ AUTOSAVE-FORGET-SAVED-BUFFER 删。"
     (let ((state (or (gethash frame *autosave-frames*) '())))
       (setf (getf state :active) t)
       (setf (gethash frame *autosave-frames*) state))
-    ;; 启动时只是数一下；损坏的快照等 M-X RECOVER-AUTOSAVE 再处理（那里有 :discard）。
-    (let ((entries (with-noted-errors () (autosave-entries))))
-      (when entries
+    ;; 启动时只数文件名；不逐份读快照正文（D9）。损坏的快照等
+    ;; M-X RECOVER-AUTOSAVE 再处理（那里有 :discard）。
+    (let ((pending (autosave-pending-count)))
+      (when (plusp pending)
         (with-noted-errors ()
-         (display-message "~d 个自动保存；M-x recover-autosave 恢复"
-                               (length entries)))))
+          (display-message "~d 个自动保存；M-x recover-autosave 恢复" pending))))
     (autosave-schedule frame)))
 
 (defmethod eikonal.clim:disable-frame :around ((frame t))

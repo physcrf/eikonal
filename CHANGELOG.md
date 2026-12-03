@@ -5,6 +5,11 @@
 
 ## 未发布
 
+- **D9：autosave 启动不再整份读快照（2026-12-03）**：`autosave-enable` 以前为了
+  显示「N 个自动保存」调 `autosave-entries`，把每份快照（可达 24MB）连同正文整份
+  读出。新增 `autosave-pending-count`，启动只列举目录数文件名；内容与坏文件处理
+  仍留给 `M-x recover-autosave`。探针 `check-autosave-startup`：3 份坏文件启动
+  计数为 3（不解析），显式恢复时才报错。
 - **D3：document 原语明确只支持根路径（2026-12-03）**：块内编辑留在会话层
   （`document-node-at-path` + 克隆祖先链 + `document-swap-node`）；document 的
   insert/delete/fragment/add-annotation 统一只接受根级边界，嵌套路径抛
