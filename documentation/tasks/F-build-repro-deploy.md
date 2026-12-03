@@ -1,0 +1,34 @@
+# F · 构建 / 复现 / 部署（P2）
+
+> 状态：**design**（2026-12-03；未开工）。
+> 来源：[../roadmap.md](../roadmap.md)「收敛路线图：一步到位（2026-12）」§F。
+> 本文是该线的现状、任务与出口；路线图只保留验收场景、原则、波次与依赖。
+> 队列与窗口规则见 [README.md](README.md)；验证口径见 [../no-gates.md](../no-gates.md)
+> （不设门禁，检查是探针，不是关卡）。
+> 拥有文件：尚未拆窗口，开工时补。
+
+## 1. 现状与证据
+
+core 与 SDL frame 的 foreign 指针不兼容，开窗回退源码；
+`_eikonal-fasl` 362MB；冷启动 7.5s；SBCL/Linux/Quicklisp/SDL2/bwrap；
+默认 `:all` 加载全部包；堆 4–8GB。
+
+## 2. 目标
+
+换台机器按脚本能起；启动/内存/恢复有数字。
+
+## 3. 任务
+
+- [ ] F1 `dev/fresh-checkout.sh`：没有 `_eikonal-fasl`、没有 `~/.eikonal.d`、没有
+      同级状态，从零构建；记录每个前提。
+- [ ] F2 core 与窗口：修 foreign pointer 让 `--core` 能开窗，或明确 core 只给
+      headless；不要让用户猜。
+- [ ] F3 默认加载面：`:all` → `:selected`/懒加载；启动预算有数字。
+- [ ] F4 内存/GC：长会话内存曲线、fd/线程泄漏；HUD 可见。
+- [ ] F5 CLIM fork：锁 commit、记本地 patch、最小 smoke；决定冻结还是跟上游。
+- [ ] F6 crash-only：autosave/restore drill 做成命令，季度真跑；24MB 快照恢复计时。
+- [ ] F7 可移植性声明：SBCL/Linux only 写死；删 `#-sbcl` 门面。
+
+## 4. 完成判据
+
+干净机器按脚本能起；启动/内存/恢复有数字；不再有「本机魔法」。

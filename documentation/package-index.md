@@ -12,7 +12,7 @@
 （`code/gui/clim-esa/base/hyperlink-*.lisp`）、`eikonal.smex`（`code/smex/`）都是
 核心自带的系统，没有 `eikonal-package.sexp`、不走安装/加载/API 版本闸。见
 [archive/2026-11-LM1-lisp-mode.md](archive/2026-11-LM1-lisp-mode.md) 与
-[archive/2026-12-SM1-smex-merge.md](archive/2026-12-SM1-smex-merge.md)。
+[archive/2026-12-SM1-smex-merge.md](archive/2026-12-archive-batch.tar.gz)。
 
 | 包 | 目录 | 版本 | API | 系统 | 入口系统 | 模式 | 文件类型 | 说明 |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |

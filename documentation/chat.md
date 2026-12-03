@@ -528,7 +528,7 @@ harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标 
 - 长会话**首帧**仍是线性的（800 条 / 96 万字约 0.8–0.9 秒，1600 条约 1.5 秒）；
   收尾追加已增量：同一视图第二次重画约 10–55ms，追加一条约 25–70ms；滚动仍是
   整块重画（RD1 后走 scene，120 行页整帧 p95 12ms，见
-  [archive/2026-11-RD1-rendering-repaint.md](archive/2026-11-RD1-rendering-repaint.md)）。
+  [archive/2026-11-RD1-rendering-repaint.md](archive/2026-11-archive-batch5.tar.gz)）。
   基准见 [`dev/tools/bench-chat-layout.lisp`](../dev/tools/bench-chat-layout.lisp)。
 - 折叠/选择已统一到节点坐标 `(消息下标 . 偏移)`；旧的半整数屏幕行已删（见 §3.1）。
 - 关会话时真拆 agent、空闲回收有手动入口；后台线程的生命周期仍在打磨。

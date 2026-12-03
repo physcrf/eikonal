@@ -1,6 +1,6 @@
 (:format 1
- :generated "2026-12-03T16:15:45"
- :commit "fbe75dbc"
+ :generated "2026-12-03T16:49:10"
+ :commit "776403c1"
  :systems ((:NAME "eikonal.api" :LAYER "公共 API" :DIRECTORY "code/api/" :SOURCE-FILE "code/api/eikonal.api.asd" :DESCRIPTION "Stable package API for eikonal (protocol + entry points, PB1)" :DEPS ("eikonal.base" "eikonal.document" "eikonal.theme" "eikonal.package") :EXTERNAL-P NIL)
 (:NAME "eikonal.base" :LAYER "编辑内核" :DIRECTORY "code/base/" :SOURCE-FILE "code/base/eikonal.base.asd" :DESCRIPTION NIL :DEPS ("eikonal.conditions" "eikonal.text.editing" "eikonal.buffer" "eikonal.mode" "eikonal.file-io" "eikonal.page" "eikonal.buffer-storage" "eikonal.document") :EXTERNAL-P NIL)
 (:NAME "eikonal.buffer" :LAYER "存储与编辑协议" :DIRECTORY "code/buffer/" :SOURCE-FILE "code/buffer/eikonal.buffer.asd" :DESCRIPTION "Buffer protocol (PB1 phase C)" :DEPS ("eikonal.text.editing" "eikonal.document") :EXTERNAL-P NIL)
@@ -128,10 +128,11 @@
 (:PATH "code/chat/summary.lisp" :SYSTEM "eikonal.chat" :LINES 284 :PURPOSE "折叠行上那句**总结语句**：由登记的提供方现生成、按消息缓存、后台串行跑。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/chat/turn.lisp" :SYSTEM "eikonal.chat" :LINES 289 :PURPOSE "一次回合：开始/收尾/中止/发送/打断，以及模型向人提问的钩子。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/chat/watchdog.lisp" :SYSTEM "eikonal.chat" :LINES 303 :PURPOSE "回合停滞看门狗：一个回合连着好久没有新消息，就把跑回合那个线程的调用栈 dump 到状态" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/chat/workspace.lisp" :SYSTEM "eikonal.chat" :LINES 215 :PURPOSE "会话落盘的**磁盘布局**：状态目录、工作区目录名、会话文件路径，以及按目录扫文件。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/chat/workspace.lisp" :SYSTEM "eikonal.chat" :LINES 207 :PURPOSE "会话落盘的**磁盘布局**：状态目录、工作区目录名、会话文件路径，以及按目录扫文件。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/conditions/conditions.lisp" :SYSTEM "eikonal.conditions" :LINES 46 :PURPOSE "Project-wide condition roots." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/conditions/error-policy.lisp" :SYSTEM "eikonal.conditions" :LINES 179 :PURPOSE "The \"noted error\" policy: report a failure once per site instead of" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/conditions/packages.lisp" :SYSTEM "eikonal.conditions" :LINES 23 :PURPOSE "EIKONAL.CONDITIONS: the bottom of the system graph." :PACKAGES ("EIKONAL.CONDITIONS") :IMPORTS NIL)
+(:PATH "code/conditions/util.lisp" :SYSTEM "eikonal.conditions" :LINES 146 :PURPOSE "dependency-free helpers shared by every layer." :PACKAGES ("EIKONAL.UTIL") :IMPORTS NIL)
 (:PATH "code/document/annotation.lisp" :SYSTEM "eikonal.document" :LINES 96 :PURPOSE "Annotations: a property list attached to a span of a document." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/document/fragment.lisp" :SYSTEM "eikonal.document" :LINES 218 :PURPOSE "Fragments: an immutable snapshot of consecutive nodes plus the annotations" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/document/identity.lisp" :SYSTEM "eikonal.document" :LINES 115 :PURPOSE "文档对象的会话身份与对象图查询（XR1 X1）。" :PACKAGES NIL :IMPORTS NIL)
@@ -164,7 +165,7 @@
 (:PATH "code/fold/packages.lisp" :SYSTEM "eikonal.fold" :LINES 18 :PURPOSE "eikonal.fold 的公共面：一个状态对象 + 相邻分组函数。两者都只依赖 CL。" :PACKAGES ("EIKONAL.FOLD") :IMPORTS NIL)
 (:PATH "code/fold/state.lisp" :SYSTEM "eikonal.fold" :LINES 89 :PURPOSE "折叠的**展开状态**：按稳定 key（消息对象、过程串的第一条消息、任何 EQ 可比的东西）" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/ai-status-bar.lisp" :SYSTEM "eikonal.editor/editing" :LINES 517 :PURPOSE "窗口顶上那条 AI 状态栏" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/autosave.lisp" :SYSTEM "eikonal.editor/finish" :LINES 482 :PURPOSE "自动保存：把改过的文件缓冲区定期写到缓存目录，崩溃后可恢复。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/autosave.lisp" :SYSTEM "eikonal.editor/finish" :LINES 477 :PURPOSE "自动保存：把改过的文件缓冲区定期写到缓存目录，崩溃后可恢复。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/base/block-fold.lisp" :SYSTEM "eikonal.editor.base" :LINES 184 :PURPOSE "结构化文本折叠的纯逻辑：view-state 里的折叠状态、隐藏范围、layout 谓词。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/base/buffer-metadata.lisp" :SYSTEM "eikonal.editor.base" :LINES 44 :PURPOSE "文件/显示元数据：槽直接长在 base:buffer 上，这里把 esclados 的协议方法" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/base/cjk-font.lisp" :SYSTEM "eikonal.editor.base" :LINES 155 :PURPOSE "正文字体：中英文**同一套** —— 系统里的 Noto Sans CJK SC（黑体，和思源黑体" :PACKAGES NIL :IMPORTS NIL)
@@ -296,7 +297,7 @@
 (:PATH "code/gui/clim-esa/editor-edit.lisp" :SYSTEM "eikonal.editor/files" :LINES 301 :PURPOSE "The document side of EDITOR-EDIT: revision CAS, snapshot ops, a single" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/editor-tools.lisp" :SYSTEM "eikonal.editor/files" :LINES 473 :PURPOSE "模型改文档的那一半：EDITOR-EDIT 工具从回合线程来，必须由 frame 线程做。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/escape-command.lisp" :SYSTEM "eikonal.editor/finish" :LINES 140 :PURPOSE "焦点感知的 Esc：所有交互表面共用一个转移点。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/eval-agent.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 697 :PURPOSE "EVAL-AGENT --- AI-facing compile diagnostics, introspection and sessions." :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/eval-agent.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 689 :PURPOSE "EVAL-AGENT --- AI-facing compile diagnostics, introspection and sessions." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/eval-backtrace.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 127 :PURPOSE "EVAL-BACKTRACE --- structured frames for failed eval results (RP1 A2)." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/eval-child.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 501 :PURPOSE "EVAL-CHILD --- fresh-child eval, audit and test runners (EP1/RP1)." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/eval-commands-batch.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 284 :PURPOSE "Lisp eval 的批量/失败导航命令（GB1：从 EVAL-COMMANDS.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)
@@ -306,7 +307,7 @@
 (:PATH "code/gui/clim-esa/eval-results.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 178 :PURPOSE "EVAL-RESULTS --- *Lisp* result buffer, formatting and last-error views." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/eval-socket-server.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 136 :PURPOSE "eval socket 的监听/连接生命周期（GB1：从 EVAL-SOCKET.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/eval-socket.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 411 :PURPOSE "EVAL-SOCKET --- local eval socket for external clients (RP1 A5, first slice)." :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/eval.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 1156 :PURPOSE "structured eval entry (EP1 A0)." :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/eval.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 1148 :PURPOSE "structured eval entry (EP1 A0)." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/extended-command-read.lisp" :SYSTEM "eikonal.editor/commands" :LINES 513 :PURPOSE "浮层宿主、状态目录、回落选择器与命令参数读取。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/extended-command.lisp" :SYSTEM "eikonal.editor/commands" :LINES 251 :PURPOSE "2026-11-02 LF1：本文件保留命令名/按键显示、M-x provider 与历史；" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/files-commands.lisp" :SYSTEM "eikonal.editor/files" :LINES 122 :PURPOSE "文件命令：打开对象与保存/还原入口（GB1：从 FILES.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)

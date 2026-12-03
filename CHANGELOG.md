@@ -5,6 +5,44 @@
 
 ## 未发布
 
+- **RM4：归档压缩与索引收口（2026-12-03）**：把 2026-11 剩余的 33 份归档
+  （AQ1…roadmap，含四份已清空路线图）打包进
+  `documentation/archive/2026-11-archive-batch5.tar.gz`（229,249B），9 份 2026-12
+  任务打包进 `documentation/archive/2026-12-archive-batch.tar.gz`（46,818B）；
+  包内与 HEAD 逐字节一致，解包后文件名不变。archive/README、主索引、CHANGELOG、
+  status、tasks 与同级仓（eikonal.math / eikonal.eikon / eikonal.clim）的链接改指包；
+  LM1/MI1/UD1/refoundation/decisions/document-migration 继续可读。归档 `.md`
+  49 → 7，全仓跟踪 `.md` 110 → 68。
+  验证：`make docs`（链接 55 个 Markdown 文件、退役术语、项目索引 48 系统/415
+  文件、系统图 34 系统）全绿；七个包仓 `make docs` 链接检查全绿。未跑 `make test`
+  （仅文档与索引改动）。
+- **RM3：路线图任务拆到 tasks/（2026-12-03）**：把
+  [documentation/roadmap.md](documentation/roadmap.md) §2 的任务清单按工作线拆成
+  `documentation/tasks/` 下的 A–I 九份任务文件（A 页面方言、B 运行时控制、C harness
+  收口、D 编辑器债含 D10 数学输入、E API/版本/系统、F 构建复现、G 验证文档、H 范围
+  决策、I 去重与单一事实源）；每份保留原条目的现状/证据、任务与完成判据，I 的决策
+  一节随文件走。roadmap 只留唯一验收场景、原则、波次与依赖，`tasks/README.md` §1
+  队列、`documentation/README.md` 与 `status.md` 同步登记，任务状态词汇统一为
+  design / in-progress。本次只改文档；跑了 `make docs`（链接 64 个 Markdown 文件、
+  退役术语、项目索引 48 系统/415 文件、系统图 34 系统一致）；未跑 `make test`
+  （无代码改动）。
+- **DX1：跨仓去重与单一事实源（2026-12-03）**：新增零依赖 `eikonal.util`
+  （挂在 `eikonal.conditions` 系统内，不新增 ASDF 系统），统一 FNV-1a 32/64、
+  Markdown ATX（1–6 个 `#`）与两种 slug profile；core 的 eval/autosave/
+  workspace/eval-agent、eikon.image、pdf.document 与两个 dev 脚本改用它，
+  修掉两处多乘一次的“FNV-1a 64”。`eikonal/tools/check-doc-links.py` 加
+  `--root`/`--makefile`，7 个包仓的 `make docs` 改调它并删除本地副本；
+  新增 `dev/run-package-tests.sh`，9 个包 Makefile 不再各写 shell 循环；
+  eikon/pdf/markdown/latex 的测试 support 改加载 `dev/checks/support.lisp`。
+  eikon 的 `eikon-latex-escape` 改为委托 `eikonal.math:latex-escape`；
+  eikon.image 的 PDF 页数优先走 `eikonal.pdf` 的 `:pdf-page` provider；
+  harness 的 `%strip-trailing-slashes`/`%dirname`/`ensure-directory-tree`
+  收进 `util.workspace-path`/`util.atomic-write`。《roadmap.md》§I 记录
+  决策、任务与验收。
+  验证：core `make test` 380 项、0 失败；`make docs`（链接/退役术语/项目索引
+  415 文件/34 系统）通过；markdown 5 套、latex、pdf、ebib、knowledge
+  wiki/rag、eikon 除 `check-eikon-include`（E6 已知红）外全部通过；
+  harness 10 个路径相关套件通过；math 全套 + typesetting 668 项通过。
 - **RM1：收敛路线图登记（2026-12-03）**：新增 [documentation/roadmap.md](documentation/roadmap.md)，
   把「一步到位」写成一个收敛 release：A 页面语料、B 运行时安全、C harness 收口、
   D 编辑器债、E API/版本/系统、F 构建复现、G 验证文档、H 范围决策；给出唯一验收
@@ -12,6 +50,15 @@
   包/系统。README 总纲、tasks 当前队列、status §4 已登记；验证口径仍按
   [no-gates.md](documentation/no-gates.md)。本次只改文档，跑了 `make index` 与 `make docs`
   （链接/退役术语/项目索引 48 系统/414 文件、系统图 34 系统一致）；未跑
+  `make test`（无代码改动）。
+- **RM2：路线图补数学输入保真（D10，2026-12-03）**：把对 `eikonal.math`
+  输入层的审查写进 [roadmap.md](documentation/roadmap.md) §D：结构符号会替换已写
+  原子（`a√x`/`a∑x`/`x^2√y`）、标点 pending 后丢失（`a,b`/`1,000`/`f(a,b)`）、
+  `/`/`\` 的 TEXT 叶吞后续数学、`\alpha` 分类器与引擎冲突。口径是只排版用户
+  实际写出的符号：标点按字面原子插入，不解析参数分隔/千位分隔；结构符号遇非空
+  原子追加，只有空槽装模板。D10 含 5 个子项与验收表，排进 Wave 1。本次只改
+  文档；跑了 `make docs` 的链接/退役术语检查（通过），顺手修掉 A/B 两处带
+  `:line` 后缀的旧链接（checker 不认行号后缀，这两处原本是红的）；未跑
   `make test`（无代码改动）。
 - **NG1：不设门禁写成显式政策（2026-12-03）**：新增
   [documentation/no-gates.md](documentation/no-gates.md)，把「本地检查是按需探针、
@@ -34,7 +81,7 @@
   `c7c2b16`，含 git 历史）归档为
   `documentation/archive/2026-12-MG1-eikonal-image-repo.tar.gz`，原 checkout
   删除；设计与回滚见
-  [documentation/archive/2026-12-MG1-image-merge.md](documentation/archive/2026-12-MG1-image-merge.md)。
+  [documentation/archive/2026-12-MG1-image-merge.md](documentation/archive/2026-12-archive-batch.tar.gz)。
   验证：核心 `make test` 380/0；eikon 套件 book 67、cross-reference 23、figure 20、
   format 39、image-formats 9、mode 95、page-package 16、style 26、surface 28，
   新增 `check-eikon-package` 11/0；`check-eikon-include` 仍是既有红；
@@ -61,7 +108,7 @@
   session 一把递归锁。验证：`dev/probes/check-agent-session.lisp` 16/16、
   `make test` 380/0 + 28/197、`make smoke` 5/5、`EIKONAL_RUN=0 ./run.sh`
   BUILD-OK；结果与边界见
-  [documentation/archive/2026-12-AS1-agent-session.md](documentation/archive/2026-12-AS1-agent-session.md) §7。
+  [documentation/archive/2026-12-AS1-agent-session.md](documentation/archive/2026-12-archive-batch.tar.gz) §7。
 
 - **AT1：数学阵列格式与文档表格收口（2026-12-01）**：`array*` 给数学阵列加
   `:rules`/`:colsep`/`:rowsep`/`:cell-style`（默认值逐项等于旧行为，旧
@@ -77,7 +124,7 @@
   book 67/67（10 个检查 9 PASS；唯一红的 `check-eikon-include` 是当前树既有的
   document-insert/boundary 问题，与表格无关，需单独排期）；
   结果与遗留见
-  [documentation/archive/2026-12-AT1-array-and-table.md](documentation/archive/2026-12-AT1-array-and-table.md)。
+  [documentation/archive/2026-12-AT1-array-and-table.md](documentation/archive/2026-12-archive-batch.tar.gz)。
 
 - **SM1：eikonal.smex 并入 core（2026-12-01）**：M-x 增强选择器不再是对等
   checkout 的可安装运行时包，源码移到 `code/smex/`，系统名/包名保留
@@ -89,7 +136,7 @@
   同步去掉 smex。`eikonal.smex` 仓库快照归档在
   `documentation/archive/2026-12-SM1-eikonal-smex-repo.tar.gz`，原 checkout 删除；
   设计与出口判据见
-  [documentation/archive/2026-12-SM1-smex-merge.md](documentation/archive/2026-12-SM1-smex-merge.md)。
+  [documentation/archive/2026-12-SM1-smex-merge.md](documentation/archive/2026-12-archive-batch.tar.gz)。
   验证：`make test`（核心检查 380/0；基线 377，运行当时另一会话的
   `check-document-model` 未提交改动多出 3 项）、`make smoke` 5/5、手工审计
   `make smex-test`（core 32/0、provider 21/0）、`make docs`。
@@ -177,7 +224,7 @@
   - 验证：`make test` 377/377、`make smoke` 5/5、`make repro-all` 5/5、live
     restart 探针 7/7；baseline→latest 无 >10% 回归；`make docs` 绿。协议见
     `documentation/debugging.md`，任务归档见
-    `documentation/archive/2026-11-LD1-lisp-native-debug.md`。
+    `documentation/archive/2026-11-archive-batch5.tar.gz`（包内 `2026-11-LD1-lisp-native-debug.md`）。
 
 - **身份提示词按快模型重排（2026-11-30）**：上一版七个身份各是一句 60–90 词的分号
   长串，DeepSeek-V41-Flash 这类快模型在四五个并列约束后明显漏项（前两三条执行，
@@ -247,20 +294,20 @@
   活跃 raster 设备归零。新增 `dev/tools/compare-pane-svg.py`（mean/墨量/最佳位移）
   与手动审计 `check-export-pane-svg`（31 项）。sample 窗格 1120×846 比较
   mean 0.1441 / ink ratio 0.9706 / best shift (0,0)。结果见
-  [archive/2026-11-EX3-pane-svg-parity.md](documentation/archive/2026-11-EX3-pane-svg-parity.md)。
+  [archive/2026-11-EX3-pane-svg-parity.md](documentation/archive/2026-11-archive-batch5.tar.gz)。
 
 - **LaTeX 导出可编译（EX4，2026-11-28）**：`:engine` 分叉
   （`:xelatex` ctex/Unicode，`:pdflatex` T1/inputenc/lmodern + ASCII 数学符号表），
   `eikon-export-pdf` 与 `.tex` 共用前导；`:citations :hyperlink|:cite`，拆章时
   文献表回主文件；行内公式后不再强制换行，`.bib` title 空白压平。quapi 6/24 标题
   + 两遍 pdflatex 0 error；手动审计 `check-eikon-latex-compile`（24 项）。结果见
-  [archive/2026-11-EX4-latex-export-compile.md](documentation/archive/2026-11-EX4-latex-export-compile.md)。
+  [archive/2026-11-EX4-latex-export-compile.md](documentation/archive/2026-11-archive-batch5.tar.gz)。
 
 - **审批/提问选择框（AQ1，2026-11-28）**：先立 choice/overlay 再画卡片；
   `com-answer-user-question` 用 `unwind-protect` 保证面板报错/取消都按取消交回并
   推进队列；等待审批时状态写「等待你审批/回答」。活窗口假审批验证选择框可见、
   abort 收尾清空；手动审计 `check-approval-choice`（13 项）。结果见
-  [archive/2026-11-AQ1-approval-choice.md](documentation/archive/2026-11-AQ1-approval-choice.md)。
+  [archive/2026-11-AQ1-approval-choice.md](documentation/archive/2026-11-archive-batch5.tar.gz)。
 
 - **版本号统一 1.0.0（2026-11-27）**：核心与同级包的 ASDF `:version`、
   `eikonal-package.sexp`、`eikonal.utilities.print-items/version.sexp` 统一为
@@ -277,7 +324,7 @@
   `:level`、再读 `:heading-level`，块标题与 book 章检测共用；quapi 首次
   pdflatex 导出从「全部 `\section`」修成 6 `\section` + 24 `\subsection`。
   提交 `a8e0e37`；其余 EX4 工作见
-  [archive/2026-11-EX4-latex-export-compile.md](documentation/archive/2026-11-EX4-latex-export-compile.md)。
+  [archive/2026-11-EX4-latex-export-compile.md](documentation/archive/2026-11-archive-batch5.tar.gz)。
 
 - **基本数学命令库 / physics（2026-11-27）**：`eikonal.math` 新增
   `commands.lisp`（一个名字 → 种类/字形/LaTeX/说明）与 `symbols-extra.lisp`
@@ -297,7 +344,7 @@
   `dev/audits/check-clim-capabilities.lisp` 20 项。分支合并 `ca6f264`；core 2101、
   raster 79、sdl2 137（软/硬窗口与离屏设备 104 点 mean 0.00）、审计 20 全绿，
   eikonal `make check` / `make audit-weekly` 均 CHECK-ALL-OK。结果见
-  [documentation/archive/2026-11-CD1-clim-device-capabilities.md](documentation/archive/2026-11-CD1-clim-device-capabilities.md)。
+  [documentation/archive/2026-11-CD1-clim-device-capabilities.md](documentation/archive/2026-11-archive-batch5.tar.gz)。
 
 - **HX1：link 并入 core，reference 改名 cross-reference（2026-11-27）**：
   `eikonal.link` 硬改名为 `eikonal.hyperlink` 并作为 core 组件默认加载（不再是运行时
@@ -310,7 +357,7 @@
   公式、图片共用每窗历史与 `M-n`/`M-p`。`eikonal.link` 仓库快照归档在
   `documentation/archive/2026-11-HX1-eikonal-link-repo.tar.gz`。新增手动审计
   `check-hyperlink` 53 项。结果见
-  [documentation/archive/2026-11-HX1-hyperlink.md](documentation/archive/2026-11-HX1-hyperlink.md)。
+  [documentation/archive/2026-11-HX1-hyperlink.md](documentation/archive/2026-11-archive-batch5.tar.gz)。
 
 - **XR1 第一轮审查修复（2026-11-27）**：四个仓一起修掉 XR1 落地后的正确性问题。
   公式 identity 改用 `eikonal.document` 的共享 id 空间，不再与标题/图/块的弱表 id
@@ -325,7 +372,7 @@
   提交：math `02a3c2a`；eikonal `217f3fbb`、`eeb2ea1a`；eikonal.eikon `341ea0f`、
   `8b5bfc9`、`3c72a16`；eikonal.ebib `ff46271`。quick/full 绿，eikon 9 脚本、
   ebib 65+40+23、math 665 全绿。审查与边界见
-  [archive/2026-11-XR1-review-fixes.md](documentation/archive/2026-11-XR1-review-fixes.md)。
+  [archive/2026-11-XR1-review-fixes.md](documentation/archive/2026-11-archive-batch5.tar.gz)。
 
 - **在未接管的行内对象上按右键进入它（2026-11-26）**：光标停在公式/图片节点上、
   但没有对象编辑器接管（页面重读后的残留 internal 坐标、没聚焦成功的点击、文档命令
@@ -424,7 +471,7 @@
   第二真相。配套 MI3 收口（纯 token 分类器、单一 `commit-formula-token`、run
   身份 undo、模板逃逸开关、随机键性质测试）一并归档；`eikonal.math make test`
   27 个脚本 + typesetting 全绿。见
-  `documentation/archive/2026-11-MI3-typed-run-input.md`。
+  `documentation/archive/2026-11-archive-batch5.tar.gz`（包内 `2026-11-MI3-typed-run-input.md`）。
 
 - **修空的首/中因子退格卡住**（2026-11-25，MI3.5）：`(LIST (EMPTY) V)` 里焦点在
   空的首因子时，Backspace 原来什么都不做，只能右移才能继续删。现在任意位置的
@@ -576,7 +623,7 @@
   `check-eikon-format` 39、`check-eikon-mode` 85、`check-eikon-surface` 24、
   link 全套、image 44、math objects 70、latex 235、`check-eikon-cross` 11、
   quick 门禁与 `make docs` 全绿。见
-  [archive/2026-11-EF1-eikon-format-v1.md](documentation/archive/2026-11-EF1-eikon-format-v1.md)。
+  [archive/2026-11-EF1-eikon-format-v1.md](documentation/archive/2026-11-archive-batch5.tar.gz)。
 
 - **G6：Markdown canonical 与 source/document 双模式**（2026-11-25）：
   Markdown 树文档的写路径切到 canonical（节点即真相），raw source/rewrite/
@@ -587,7 +634,7 @@
   `documentation/` 66 篇 + markdown README 已一次性归一化，两个仓的
   `.git-blame-ignore-revs` 记录该提交。markdown 5 个测试文件 50/50、canonical
   13/13、modes 11/11、tree 67/67；full 门禁与 `make docs` 绿。见
-  [archive/2026-11-G6-format-profile.md](documentation/archive/2026-11-G6-format-profile.md)。
+  [archive/2026-11-G6-format-profile.md](documentation/archive/2026-11-archive-batch5.tar.gz)。
 
 - **GB1：GUI 拆分收口**（2026-11-25）：`focus-target` 改为
   `editor-focus`/`input-focus`/`transcript-focus` 三个 CLOS 类，命令表/owner
@@ -683,7 +730,7 @@
   条件 `FORMULA-EDIT-ERROR`、document 拒绝 object-edit 时回滚、结构剪贴板单源、document
   显式传入、测试不再硬编码 eikonal 路径、版本/生成物/CM 字体契约写清。math `make test`
   18 个 check 脚本全绿、typesetting 665/665，`make docs` 绿。任务归档见
-  [documentation/archive/2026-11-MR1-math-design-review.md](documentation/archive/2026-11-MR1-math-design-review.md)。
+  [documentation/archive/2026-11-MR1-math-design-review.md](documentation/archive/2026-11-archive-batch5.tar.gz)。
 
 - **MI2：数学输入改成逐键结构编辑，修掉“下一个字符改掉上一个结构”**（2026-11-24，
   重新实现 TeXmacs 式输入；用户：「之前 bug 挺多，仔细检查一下」）：MI1 的输入层
@@ -699,7 +746,7 @@
   新增 `check-formula-typing-engine` 44 项（逐前缀中间态 + 旧 bug 回放）；
   `eikonal.math make test` 全绿（input 344、partial 43、structure 86、click 49、
   undo 11、caret 12、identifiers 29、perf 10、TeX 引擎 639）。任务记录见
-  [documentation/archive/2026-11-MI2-incremental-input.md](documentation/archive/2026-11-MI2-incremental-input.md)
+  [documentation/archive/2026-11-MI2-incremental-input.md](documentation/archive/2026-11-archive-batch5.tar.gz)
   （2026-11-24 归档）。
 
 - **底栏不再折行 / 撑高**（2026-11-23，用户：「编辑面板打开的时候思考，最下方的状态栏
@@ -932,7 +979,7 @@
   `tree-document` 的命中 69 → 35，剩下都是开窗/存盘/投影边界。两条新审计进场：
   `check-document-shape`（32 项）、`check-eikon-roundtrip`（16 项，scratch → `.eikon`
   → 重开 → 再存字节稳定，覆盖空行/行内对象/块/只读 header）。`--full` 146 → 148。
-  详见 `documentation/archive/2026-11-UD2-buffer-tree-parity.md` §7.1 与
+  详见 `documentation/archive/2026-11-archive-batch5.tar.gz`（包内 `2026-11-UD2-buffer-tree-parity.md`）§7.1 与
   `documentation/document-model.md` §2.1.1。
 - **行内对象协议收成一组入口**（2026-11-22）：插入字符、退格/删除、Enter 三个编辑动作，
   现在都先问「光标处的行内对象」，两条前端不再各写一套：
@@ -2124,7 +2171,7 @@
 
 - 定位：[architecture.md](documentation/architecture.md) §1.0/§1.4 明确 eikonal 是
   作者的个人工作室，不是对外平台；撤回「平台 / L3 / 第三方生态」目标。README、
-  status、documentation 索引同步；[2026-11-platform-roadmap.md](documentation/archive/2026-11-platform-roadmap.md)
+  status、documentation 索引同步；[2026-11-platform-roadmap.md](documentation/archive/2026-11-archive-batch5.tar.gz)
   降级为工作台排序参考，P3 的第三方生态 / API 冻结取消。
 - API：`:stable` 重新定义为「被两个以上同级包共用、`extending.md` 写到，或零引用的定义/自省入口」；
   200 → 92，108 个单包私有符号降为 `:internal`（仍导出，不承诺）。导出总数仍 493，

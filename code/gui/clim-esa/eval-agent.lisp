@@ -343,9 +343,6 @@ reads its unqualified symbols where the caller asked."
 ;;; written behind the editor: an unopened file is opened first, then edited
 ;;; through the same transaction/undo path.
 
-(defparameter +source-file-stamp-prime+ #x01000193
-  "FNV-1a's 32-bit prime; the same constant the workspace anchor uses.")
-
 (defun %source-error (code control &rest arguments)
   "Signal an EDITOR-EDIT-ERROR with CODE (SF1's own vocabulary)."
   (error 'editor-edit-error
@@ -379,12 +376,7 @@ reads its unqualified symbols where the caller asked."
 An unopened file has no DOCUMENT-REVISION; this stamp lets OUTLINE and
 REPLACE-FORM agree on \"the text I showed you\" without pretending it is the
 editor's revision.  Once the file opens, the document revision takes over."
-  (let ((hash #x811c9dc5))
-    (loop for character across text
-          do (setf hash (ldb (byte 32 0)
-                             (* (logxor hash (char-code character))
-                                +source-file-stamp-prime+))))
-    hash))
+  (eikonal.util:fnv1a-32 text))
 
 (defun %source-resolve (designator frame)
   "Answer (VALUES DOCUMENT PATH): an open document for DESIGNATOR when there is

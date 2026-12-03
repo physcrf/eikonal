@@ -1,17 +1,17 @@
 # eikonal 文档索引
 
-> 2026-12-01（PJ1 项目索引归档；LD1 调试/打磨归档；2026-11-30 的 LR2–LR18 / BF1 / CR1 / GF1 / GT1 / RD1 / IMG1 收口与归档；旧归档 batch3 打包、0.3–0.4.1 发布说明移入 archive）。**先看定位，再看状态，最后按角色选文档。**
+> 2026-12-03（路线图任务拆到 tasks/；2026-11 剩余归档打包成 batch5、2026-12 归档打包成 batch，索引收口）。2026-12-01（PJ1 项目索引归档；LD1 调试/打磨归档；2026-11-30 的 LR2–LR18 / BF1 / CR1 / GF1 / GT1 / RD1 / IMG1 收口与归档；旧归档 batch3 打包、0.3–0.4.1 发布说明移入 archive）。**先看定位，再看状态，最后按角色选文档。**
 > 定位：eikonal 是**个人工作室**：作者 = 唯一用户 = 唯一维护者，不是对外平台
 > （[architecture.md §1.0](architecture.md) / §1.4）。历史阶段参考
-> [2026-11-platform-roadmap.md](archive/2026-11-platform-roadmap.md)（2026-11-07 降级为个人排序）。
+> [2026-11-platform-roadmap.md](archive/2026-11-archive-batch5.tar.gz)（2026-11-07 降级为个人排序）。
 > 状态、缺口、验证结果只在 [status.md](status.md) 维护；变更摘要只在
 > [../CHANGELOG.md](../CHANGELOG.md) 维护。
 > 
 > 统一模型口径（已落地，UD1 Stage 0–5）：`.md` / `.eikon` 是同一套 document 模型的
 > mode/codec，块是一等节点、格式只是序列化。G6（2026-11-25）起 `.md` 分 source /
 > document 两模式：非规范默认 source（文本即真相），canonical 走树文档、规范写回。
-> 见 [document-model.md §1.1](document-model.md)、[archive/2026-11-roadmap.md §3.0](archive/2026-11-roadmap.md)、
-> [UD1](archive/2026-11-UD1-unified-document.md)、[G6](archive/2026-11-G6-format-profile.md)。
+> 见 [document-model.md §1.1](document-model.md)、[archive/2026-11-roadmap.md §3.0](archive/2026-11-archive-batch5.tar.gz)、
+> [UD1](archive/2026-11-UD1-unified-document.md)、[G6](archive/2026-11-archive-batch5.tar.gz)。
 > 
 > 主索引只列**当前有效**的文档；完成或过时的计划统一在
 > [archive/](archive/README.md)，更早的历史材料在 [history/](history/README.md)。
@@ -29,11 +29,11 @@
 | :--- | :--- | :--- |
 | 用户 / 想跑起来 | [trial.md](trial.md) | [../README.md](../README.md)、[status.md](status.md) |
 | 想写模式或包 | [extending.md](extending.md) | [mode-system.md](mode-system.md)、[package-system.md](package-system.md)、[package-index.md](package-index.md) |
-| 想改工作台核心 | [roadmap.md](roadmap.md)、[architecture.md](architecture.md)、[systems.md](systems.md) | [2026-11-platform-roadmap.md](archive/2026-11-platform-roadmap.md)、[2026-11-roadmap.md](archive/2026-11-roadmap.md)、[2026-11-engineering-roadmap.md](archive/2026-11-engineering-roadmap.md)、[2026-11-editing-roadmap.md](archive/2026-11-editing-roadmap.md)、[2026-11-refoundation-roadmap.md](archive/2026-11-refoundation-roadmap.md)、[document-model.md](document-model.md) |
-| 想接 agent / 自省 | [2026-11-platform-roadmap.md](archive/2026-11-platform-roadmap.md)（P1，历史参考） | [help-system.md](help-system.md)、[command-layer.md](command-layer.md) |
+| 想改工作台核心 | [roadmap.md](roadmap.md)、[architecture.md](architecture.md)、[systems.md](systems.md) | [2026-11-platform-roadmap.md](archive/2026-11-archive-batch5.tar.gz)、[2026-11-roadmap.md](archive/2026-11-archive-batch5.tar.gz)、[2026-11-engineering-roadmap.md](archive/2026-11-archive-batch5.tar.gz)、[2026-11-editing-roadmap.md](archive/2026-11-archive-batch5.tar.gz)、[2026-11-refoundation-roadmap.md](archive/2026-11-refoundation-roadmap.md)、[document-model.md](document-model.md) |
+| 想接 agent / 自省 | [2026-11-platform-roadmap.md](archive/2026-11-archive-batch5.tar.gz)（P1，历史参考） | [help-system.md](help-system.md)、[command-layer.md](command-layer.md) |
 | 想换主题 / 装包 | [theme.md](theme.md) | [package-system.md](package-system.md)、[extending.md](extending.md) |
 | 想改聊天 | [chat.md](chat.md) | [architecture.md](architecture.md) |
-| 想接任务 / 开窗口干活 | [roadmap.md](roadmap.md)、[tasks/README.md](tasks/README.md) | [status.md](status.md) §3、[2026-11-platform-roadmap.md](archive/2026-11-platform-roadmap.md) |
+| 想接任务 / 开窗口干活 | [roadmap.md](roadmap.md)、[tasks/README.md](tasks/README.md) | [status.md](status.md) §3、[2026-11-platform-roadmap.md](archive/2026-11-archive-batch5.tar.gz) |
 | 想改排版 | [typesetting.md](typesetting.md) | [document-model.md](document-model.md) |
 | 想查历史 | [history/README.md](history/README.md) | [../CHANGELOG.md](../CHANGELOG.md) |
 | 想调试 / 跑检查 | [debugging.md](debugging.md)、[no-gates.md](no-gates.md) | [../dev/README.md](../dev/README.md)、[../dev/checks/README.md](../dev/checks/README.md) |
@@ -43,14 +43,14 @@
 | 文档 | 内容 | 状态 |
 | :--- | :--- | :--- |
 | [architecture.md](architecture.md) | 定位（§1.0）、开发模型（§1.4）、分层、核心对象、包与运行时、关键决策 | current |
-| [roadmap.md](roadmap.md) | 收敛路线图（2026-12）：A–H 八条线、唯一验收场景、波次与依赖；**当前路线图** | design |
-| [2026-11-platform-roadmap.md](archive/2026-11-platform-roadmap.md) | 工作台分层（L0–L3）、P0/P1/P3/P4 阶段与判据；原平台路线，2026-11-07 降级，P3 对外目标取消 | archived（2026-11-27） |
-| [2026-11-roadmap.md](archive/2026-11-roadmap.md) | document-first 编辑面骨架、不变量、数据真相与 mode 能力模型 | archived（2026-11-27） |
-| [2026-11-engineering-roadmap.md](archive/2026-11-engineering-roadmap.md) | 工程健康度 Q2（验证可信 / 失败可见 / 面积机制）；判据、依赖与并发预算 | archived（2026-11-27） |
-| [2026-11-editing-roadmap.md](archive/2026-11-editing-roadmap.md) | 编辑面 Q3（Genera 线：`accept` / 块 presentation / displayer / 文档槽 / agent handle） | archived（2026-11-27） |
-| [archive/2026-11-RD1-rendering-repaint.md](archive/2026-11-RD1-rendering-repaint.md) | 渲染/重画（RD1）：刷新入口/脏区队列、retained scene、滚动/公式刷新、输入调度 | completed（2026-11-30 归档） |
-| [archive/2026-11-IMG1-image-drawing.md](archive/2026-11-IMG1-image-drawing.md) | 图片/绘图（IMG1）：统一 `image-object`/provider、SVG/PDF/DSL、LaTeX figure 导出与 assets | completed（2026-11-30 归档） |
-| [archive/2026-11-LD1-lisp-native-debug.md](archive/2026-11-LD1-lisp-native-debug.md) | 调试/打磨（LD1）：`debug-report`、scenario DSL、自省工具、strict 模式、live restart、打磨度量 | completed（2026-11-30 归档） |
+| [roadmap.md](roadmap.md) | 收敛路线图（2026-12）：A–I 九条线、唯一验收场景、波次与依赖；任务清单在 [tasks/](tasks/README.md)；**当前路线图** | design |
+| [2026-11-platform-roadmap.md](archive/2026-11-archive-batch5.tar.gz) | 工作台分层（L0–L3）、P0/P1/P3/P4 阶段与判据；原平台路线，2026-11-07 降级，P3 对外目标取消 | archived（2026-11-27） |
+| [2026-11-roadmap.md](archive/2026-11-archive-batch5.tar.gz) | document-first 编辑面骨架、不变量、数据真相与 mode 能力模型 | archived（2026-11-27） |
+| [2026-11-engineering-roadmap.md](archive/2026-11-archive-batch5.tar.gz) | 工程健康度 Q2（验证可信 / 失败可见 / 面积机制）；判据、依赖与并发预算 | archived（2026-11-27） |
+| [2026-11-editing-roadmap.md](archive/2026-11-archive-batch5.tar.gz) | 编辑面 Q3（Genera 线：`accept` / 块 presentation / displayer / 文档槽 / agent handle） | archived（2026-11-27） |
+| [archive/2026-11-RD1-rendering-repaint.md](archive/2026-11-archive-batch5.tar.gz) | 渲染/重画（RD1）：刷新入口/脏区队列、retained scene、滚动/公式刷新、输入调度 | completed（2026-11-30 归档） |
+| [archive/2026-11-IMG1-image-drawing.md](archive/2026-11-archive-batch5.tar.gz) | 图片/绘图（IMG1）：统一 `image-object`/provider、SVG/PDF/DSL、LaTeX figure 导出与 assets | completed（2026-11-30 归档） |
+| [archive/2026-11-LD1-lisp-native-debug.md](archive/2026-11-archive-batch5.tar.gz) | 调试/打磨（LD1）：`debug-report`、scenario DSL、自省工具、strict 模式、live restart、打磨度量 | completed（2026-11-30 归档） |
 | [status.md](status.md) | 能力矩阵、已知缺口、验证结果、工作台视角 | current |
 
 ## 工作台地基
@@ -92,37 +92,38 @@
 
 ### 当前任务
 
-当前没有拆分的 design / in-progress 窗口；收敛路线图本身是 design，见
-[roadmap.md](roadmap.md)。SF1/SP1/IM2/AE1 已完成并归档（2026-12-01）：
+当前没有开工的窗口；收敛路线图的九条任务线已拆到 [tasks/](tasks/README.md)
+（A–I，design；I 线部分落地），路线图本身见 [roadmap.md](roadmap.md)。
+SF1/SP1/IM2/AE1 已完成并归档（2026-12-01）：
 
-- [SF1 · 源码 form 的定位/查询/整块替换](archive/2026-12-SF1-source-forms.md)：
+- [SF1 · 源码 form 的定位/查询/整块替换](archive/2026-12-archive-batch.tar.gz)：
   `lisp-source-outline` / `lisp-source-form` / `lisp-source-replace-form`。
-- [SP1 · session 持久化 + 显式重放](archive/2026-12-SP1-session-persistence.md)：
+- [SP1 · session 持久化 + 显式重放](archive/2026-12-archive-batch.tar.gz)：
   package/transcript 快照与 `lisp-session-replay`。
-- [IM2 · image 可复现实验](archive/2026-12-IM2-image-repro.md)：`lisp-checkpoint`
+- [IM2 · image 可复现实验](archive/2026-12-archive-batch.tar.gz)：`lisp-checkpoint`
   重建配方 + child `:replay-session`。
-- [AE1 · agent 工具面评测](archive/2026-12-AE1-agent-evaluation.md)：tool-level
+- [AE1 · agent 工具面评测](archive/2026-12-archive-batch.tar.gz)：tool-level
   suite（`make agent-eval`，不进 `make test`）；model-level 未做。
 
-[AS1 · agent session + transcript](archive/2026-12-AS1-agent-session.md) 已完成并归档
+[AS1 · agent session + transcript](archive/2026-12-archive-batch.tar.gz) 已完成并归档
 （2026-12-01）：`lisp-eval` / `eval-batch` 按对话持久 package，`lisp-session` /
 `lisp-transcript` 只读，`lisp-session-reset` 清 package/history（不是 image 回滚）；
 不做完整 REPL，也不起第二个进程。结果见归档文 §7。
 
-AT1（array/table）已完成并归档，见 [archive/2026-12-AT1-array-and-table.md](archive/2026-12-AT1-array-and-table.md)
+AT1（array/table）已完成并归档，见 [archive/2026-12-AT1-array-and-table.md](archive/2026-12-archive-batch.tar.gz)
 ——数学阵列补齐到 LaTeX `array` 水平（规则线/间距/单元格样式/跨度/行列命令），
 文档表格收口 `:aligns` 并按列对齐导出 `tabular`。
 
 SM1（`eikonal.smex` 并入 core）已完成并归档（2026-12-01），见
-[archive/2026-12-SM1-smex-merge.md](archive/2026-12-SM1-smex-merge.md)：
+[archive/2026-12-SM1-smex-merge.md](archive/2026-12-archive-batch.tar.gz)：
 M-x 增强选择器随 `eikonal.editor` 默认加载，不再是对等可安装包；包索引八→七。
 
 MG1（`eikonal.image` 并入 `eikonal.eikon`）已完成并归档（2026-12-03），见
-[archive/2026-12-MG1-image-merge.md](archive/2026-12-MG1-image-merge.md)：
+[archive/2026-12-MG1-image-merge.md](archive/2026-12-archive-batch.tar.gz)：
 系统名与 Lisp 包名保留，图片子系统随 `eikon` 包分发，命令与 teardown 归 `eikon`；
 包索引七→六。
 
-[PJ1 · eikonal.project](archive/2026-12-PJ1-project-index.md) 已完成并归档
+[PJ1 · eikonal.project](archive/2026-12-archive-batch.tar.gz) 已完成并归档
 （2026-12-01，ASDF 项目索引与文件元数据查询；入口见
 [help-system.md §11](help-system.md)）。
 
@@ -133,7 +134,7 @@ MG1（`eikonal.image` 并入 `eikonal.eikon`）已完成并归档（2026-12-03�
 
 | 归档日 | 窗口 | 一句话 |
 | :--- | :--- | :--- |
-| 2026-12-01 | [PJ1](archive/2026-12-PJ1-project-index.md) | `eikonal.project` 项目索引查询面：ASDF 图 + 文件元数据、反向依赖、check、快照与 agent/人工入口 |
+| 2026-12-01 | [PJ1](archive/2026-12-archive-batch.tar.gz) | `eikonal.project` 项目索引查询面：ASDF 图 + 文件元数据、反向依赖、check、快照与 agent/人工入口 |
 | 2026-11-30 | LR2–LR18、BF1、CR1、GF1、GT1、RD1、IMG1、LD1 | 核心/后端/API/布局/存储/绘制/lisp-mode 收口；代码审计四 bug、光标局部重画、数学字形回退；GT1 拆门禁，验证下沉到 `make test` |
 | 2026-11-28 | AQ1、EX2、EX3、EX4 | 审批选择框；pane SVG 导出/对齐；LaTeX 导出可编译 |
 | 2026-11-27 | XR1（含审查修复）、HX1、CD1、EX1 | 引用/编号、hyperlink 并入 core、CLIM 设备能力、导出层 |
@@ -146,23 +147,30 @@ MG1（`eikonal.image` 并入 `eikonal.eikon`）已完成并归档（2026-12-03�
 | 2026-11-14 | EP1、RP1、LM1、GS1、ST1、LV1 | eval 协议/闭环、Lisp 模式、门禁与启动速度、live 会话 |
 | 更早 | UD1、WB1、DS1、CL1、W1–W4、LP1 等 | 打包在 batch2/docs 包内 |
 
-- 当前没有 in-progress 任务；[LD1 Lisp 原生调试/打磨](archive/2026-11-LD1-lisp-native-debug.md)
+- 当前没有 in-progress 任务；[LD1 Lisp 原生调试/打磨](archive/2026-11-archive-batch5.tar.gz)
   已完成并归档（debug-report、scenario DSL、live restart、metrics）。
-  [IMG1 图片/绘图](archive/2026-11-IMG1-image-drawing.md)
+  [IMG1 图片/绘图](archive/2026-11-archive-batch5.tar.gz)
   已完成并归档（provider facade、SVG/PDF/DSL、LaTeX assets）。
-  [RD1 渲染/重画](archive/2026-11-RD1-rendering-repaint.md) 已完成并归档
+  [RD1 渲染/重画](archive/2026-11-archive-batch5.tar.gz) 已完成并归档
   （scene 唯一绘制路径、整帧 p95 12ms）。
 - 2026-11-30 的 GT1 结果（拆门禁、4 条检查、`make test` 数字）见
-  [archive/2026-11-GT1-gate-teardown.md](archive/2026-11-GT1-gate-teardown.md)。
+  [archive/2026-11-GT1-gate-teardown.md](archive/2026-11-archive-batch5.tar.gz)。
 - 2026-11-28 批的审计数（AQ1 13/13、EX2/EX3 31/31、EX4 24/24）在 archive 对应小节。
 
 ### 已归档（只读引用）
 
 完整索引与「当时是什么 / 归档原因 / 现行替代」在 [archive/README.md](archive/README.md)：
-2026-11 的 DL1、UD1、refoundation、WB1 与 decisions 仍可读；EP1/RP1/LM1/GS1/ST1/LV1、
-Q1 与 DI1/TD1/ER1/GB1/PB1 已打包进 `archive/2026-11-archive-batch3.tar.gz`，
-LR2–LR18/BF1/GF1/CP3/DL1/EX2/GC1 在 `archive/2026-11-archive-batch4.tar.gz`，0.1.0–0.4.1 发布说明在
-`archive/2026-11-archive-releases-0.1-0.2.tar.gz` 与 `archive/2026-11-archive-releases-0.3-0.4.tar.gz`；更早的 CL1/DS1、W1–W4、LP1、CH1
+2026-11 的 LM1、MI1、UD1、refoundation 与 decisions 仍可读（被现行文档、AGENTS 或
+代码注释直接引用）；2026-10 的 document-migration 也保留为可读摘要（另有独立包）；
+其余 33 份 2026-11 归档（AQ1/BK1/CB1/CD1/CP1/CP2/CP2b/CR1/
+EF1/EL1/EX1/EX3/EX4/G6/GT1/HX1/IMG1/LD1/LR1/MC1/MC2/MI2/MI3/MR1/RD1/UD2/WB1/
+XR1/XR1-review 与四份已清空路线图）在 `archive/2026-11-archive-batch5.tar.gz`；
+2026-12 的 AE1/AS1/AT1/IM2/MG1/PJ1/SF1/SM1/SP1 在
+`archive/2026-12-archive-batch.tar.gz`。更早的 EP1/RP1/LM1/GS1/ST1/LV1、Q1 与
+DI1/TD1/ER1/GB1/PB1 在 `archive/2026-11-archive-batch3.tar.gz`，
+LR2–LR18/BF1/GF1/CP3/DL1/EX2/GC1 在 `archive/2026-11-archive-batch4.tar.gz`，
+0.1.0–0.4.1 发布说明在 `archive/2026-11-archive-releases-0.1-0.2.tar.gz` 与
+`archive/2026-11-archive-releases-0.3-0.4.tar.gz`；更早的 CL1/DS1、W1–W4、LP1、CH1
 等 18 份在 `archive/2026-11-archive-batch2.tar.gz`，5 份代码审查报告在
 `archive/2026-11-archive-reviews.tar.gz`。所有索引都在 archive/README.md。
 

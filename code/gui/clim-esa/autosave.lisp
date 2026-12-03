@@ -93,12 +93,7 @@
 
 (defun autosave-path-hash (string)
   "32 位 FNV-1a：跨进程稳定，不能换成 SXHASH（换 image 就可能对不上旧快照）。"
-  (let ((hash 2166136261))
-    (loop for character across string
-          do (setf hash (ldb (byte 32 0)
-                             (* (logxor hash (char-code character))
-                                16777619))))
-    hash))
+  (eikonal.util:fnv1a-32 string))
 
 (defun autosave-safe-name (path)
   "文件名里可用的短名字；真正的路径在文件头的 PATH 行里。"

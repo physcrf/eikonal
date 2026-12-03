@@ -7,7 +7,7 @@
 > **IMG1（2026-11-30）**：图片/绘图路线已从本规划延伸并完成（provider facade、
 > SVG 路径/源码、PDF 页、DSL 代码绘图、LaTeX assets）；落地细节以
 > [../../eikonal.eikon/image/README.md](../../eikonal.eikon/image/README.md) 与
-> [archive/2026-11-IMG1-image-drawing.md](archive/2026-11-IMG1-image-drawing.md) 为准。
+> [archive/2026-11-IMG1-image-drawing.md](archive/2026-11-archive-batch5.tar.gz) 为准。
 > 本文 §5 的 PDF 边界仍是设计背景，实际 PDF 屏幕 provider 在 `eikonal.pdf`。
 >
 > **MG1（2026-12-03）**：`eikonal.image` 不再是同级可安装包，源码并入

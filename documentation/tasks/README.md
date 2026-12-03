@@ -1,13 +1,13 @@
 # 任务与并行窗口
 
-> 状态：current；最后核对：2026-12-01。当前验证方式、工具数与启动时长以
+> 状态：current；最后核对：2026-12-03。当前验证方式、工具数与启动时长以
 > [../status.md](../status.md) §1 与 `make test` 的输出为准；本文件只维护窗口与规则，
 > 不复制这些数字，避免两处漂移。
 > 已完成并归档：DL1 / EP1 / RP1 / LM1 / GS1 / ST1 / LV1 / CP1 / EF1 / ER1 / TD1 /
 > DI1 / PB1 / GB1 / G6 / CB1 / BK1 / EL1 / LR1 / MC2 / XR1 / HX1 / CD1 / EX1 /
 > EX2 / EX3 / EX4 / AQ1 / LD1 / PJ1 / AT1 / AS1；每份的当时目标、证据与现行替代见
 > [../archive/README.md](../archive/README.md)。SF1 / SP1 / IM2 / AE1 已完成
-> （2026-12-01，已归档），当前没有 design / in-progress 窗口；
+> （2026-12-01，已归档）；收敛路线图的 A–I 九条任务线已拆到本目录，见 §1；
 > 2026-11-29/30 的 LR2–LR18、BF1 与 2026-11-30 的 CR1、GF1、GT1、RD1、IMG1、
 > LD1 已全部归档（2026-11-30 批次）。
 > AM1 动作空间模式的跨仓文档在
@@ -24,21 +24,36 @@
 
 新建/执行：
 
-1. 挑一个**不依赖其他窗口**的条目，在本目录建 `<任务号>-<短名>.md`，并在
-   [../README.md](../README.md) 的「任务与验证」表里登记。
+1. 挑一个**不依赖其他窗口**的条目，在本目录建 `<任务号>-<短名>.md`（路线图条目已按
+   A–I 建好线级文件，拆窗口时在文件里补「拥有文件」），并在 §1 队列里登记。
 2. 把任务文件全文给窗口（或让它先读文件），并要求它：
    - 只改「你拥有的文件」；
    - 只 `git add` 自己改的文件，禁止 `git add -A`；
    - 完成后在文件末尾的 **结果** 一节写清改了哪些文件、跑过哪些命令、数字与遗留。
 3. 拿不准就把问题写进结果的「阻塞」，不要动共享文件。
 4. 任务完成后：把文件移进 [../archive/](../archive/README.md)，更新归档索引，再从
-   [../README.md](../README.md) 的「任务与验证」段里移除。较大的批次追加到对应的
+   §1 队列与 [../README.md](../README.md) 的当前任务段里移除。较大的批次追加到对应的
   `.tar.gz`（2026-11-21 的批次见 `2026-11-archive-batch2.tar.gz`）。
 
 ## 1. 任务队列与最近任务
 
-**当前队列（2026-12-03）**：空。SF1/SP1/IM2/AE1 四个窗口已完成并归档。
-收敛路线图见 [../roadmap.md](../roadmap.md)（design，八条线 A–H）；尚未拆窗口。
+**当前队列（2026-12-03）**：收敛路线图已按工作线拆到本目录，九条线均为 design
+或进行中，尚未开窗口：
+
+| 线 | 任务文件 | 状态 | 优先级 |
+| :--- | :--- | :--- | :--- |
+| A 页面格式与真实语料 | [A-page-dialect.md](A-page-dialect.md) | design | P0 |
+| B 运行时安全与控制 | [B-runtime-control.md](B-runtime-control.md) | design | P0 |
+| C harness 收口 | [C-harness-consolidation.md](C-harness-consolidation.md) | design | P1 |
+| D 编辑器正确性债 | [D-editor-correctness.md](D-editor-correctness.md) | design | P1 |
+| E API/版本/系统/包边界 | [E-api-version-systems.md](E-api-version-systems.md) | design | P1 |
+| F 构建/复现/部署 | [F-build-repro-deploy.md](F-build-repro-deploy.md) | design | P2 |
+| G 验证方式与文档 | [G-validation-docs.md](G-validation-docs.md) | design | P2，贯穿 |
+| H 范围与产品决策 | [H-scope-product.md](H-scope-product.md) | design | P0，贯穿 |
+| I 去重与单一事实源 | [I-dedup-single-source.md](I-dedup-single-source.md) | in-progress（I1–I10、I12 已落地；I11 re-sync 待做） | P1 |
+
+路线图本身（唯一验收场景、原则、波次与依赖）见 [../roadmap.md](../roadmap.md)；
+每条线的现状/条目/判据只在对应任务文件里维护。
 
 **共同不做**：远程/MCP 接入、完整 REPL/交互式 debugger、in-image 回滚（理由见
 各文 §2；架构口径见 [../architecture.md](../architecture.md) §1.2 与
@@ -48,48 +63,48 @@ SF1 · 源码 form 的定位/查询/整块替换已完成（2026-12-01，A1）�
 （注释/字符串/`#| |#`/`#;`/`#+` 夹具、`*read-eval*` 关）、
 `lisp-source-outline` / `lisp-source-form` / `lisp-source-replace-form`
 （revision CAS、dry-run、一个事务一个 undo 组、未打开文件先 open），动作空间
-36/52。结果见 [../archive/2026-12-SF1-source-forms.md](../archive/2026-12-SF1-source-forms.md) §7；A2 子 form/重命名另拆。
+36/52。结果见 [../archive/2026-12-SF1-source-forms.md](../archive/2026-12-archive-batch.tar.gz) §7；A2 子 form/重命名另拆。
 
 SP1 · session 持久化 + 显式重放已完成（2026-12-01）：package/transcript 每会话
 快照（0600、临时文件 + rename、懒读回、坏文件 `.corrupt`），
 `lisp-session-replay` 显式重放成功条目（默认最近 20，dry-run 可选，过写闸，
 `:replay-of` 标记），不自动重放定义；动作空间 36/53。结果见
-[../archive/2026-12-SP1-session-persistence.md](../archive/2026-12-SP1-session-persistence.md) §7。
+[../archive/2026-12-SP1-session-persistence.md](../archive/2026-12-archive-batch.tar.gz) §7。
 
 IM2 · image 可复现实验已完成（2026-12-01）：装载历史有界 64 条，
 `lisp-checkpoint` 给代数、`:truncated` 与从冷 image 的重建配方；`eval` 的
 `:replay-session` 在 workspace child 先重放本对话成功条目（默认最近 20），再求值
 目标，`:core` + replay 拒绝；子进程定义不回流主 image。动作空间 37/54。结果见
-[../archive/2026-12-IM2-image-repro.md](../archive/2026-12-IM2-image-repro.md) §7。
+[../archive/2026-12-IM2-image-repro.md](../archive/2026-12-archive-batch.tar.gz) §7。
 
 AE1 · agent 工具面评测已完成 tool-level 层（2026-12-01）：`make agent-eval` 跑
 21 项（query 3 / edit 7 / recovery 2 / session 4 / image 5），不进 `make test`；
 有 tool-level 调用次数/耗时对比，明确标注没有 model 数据。model-level
-（success@1/tokens）未做。结果见 [../archive/2026-12-AE1-agent-evaluation.md](../archive/2026-12-AE1-agent-evaluation.md) §7。
+（success@1/tokens）未做。结果见 [../archive/2026-12-AE1-agent-evaluation.md](../archive/2026-12-archive-batch.tar.gz) §7。
 
 AS1 · agent session + transcript 已完成并归档（2026-12-01）：给镜像内 agent 一个
 按对话隔离的 eval session（package/history/transcript/reset），工具
 `lisp-session` / `lisp-transcript` / `lisp-session-reset`；不做完整 REPL。结果见
-[../archive/2026-12-AS1-agent-session.md](../archive/2026-12-AS1-agent-session.md) §7。
+[../archive/2026-12-AS1-agent-session.md](../archive/2026-12-archive-batch.tar.gz) §7。
 
 AT1 · array 与表格已完成并归档（2026-12-01）：数学阵列的 `array*`
 （`:rules` / `:colsep` / `:rowsep` / `:cell-style` / 列跨度）、`layout-grid`
 内核、`array`/`aligned` 模板与行列命令，文档表格 `:aligns` 单真源与 `tabular`
 列规格；AT1.6 `math-align`（行号/行级断页）出了设计并拆独立窗口。结果见
-[../archive/2026-12-AT1-array-and-table.md](../archive/2026-12-AT1-array-and-table.md) §8。
+[../archive/2026-12-AT1-array-and-table.md](../archive/2026-12-archive-batch.tar.gz) §8。
 
 其余队列为空（2026-11-30）：LD1 Lisp 原生调试/打磨已完成并归档，任务文件在
-[../archive/2026-11-LD1-lisp-native-debug.md](../archive/2026-11-LD1-lisp-native-debug.md)
+[../archive/2026-11-LD1-lisp-native-debug.md](../archive/2026-11-archive-batch5.tar.gz)
 （从 `../lisp-native-debug-roadmap.md` 移入；`debug-report`、scenario DSL、
 自省工具、strict 模式、live restart、打磨度量）。
 IMG1 图片/绘图已完成并归档，任务文件在
-[../archive/2026-11-IMG1-image-drawing.md](../archive/2026-11-IMG1-image-drawing.md)
+[../archive/2026-11-IMG1-image-drawing.md](../archive/2026-11-archive-batch5.tar.gz)
 （从 `../image-roadmap.md` 路线图移入，统一 `image-object`/provider、SVG/PDF include、
 DSL 代码绘图、LaTeX figure 导出）。
 RD1 渲染/重画已完成并归档，任务文件在
-[../archive/2026-11-RD1-rendering-repaint.md](../archive/2026-11-RD1-rendering-repaint.md)。
+[../archive/2026-11-RD1-rendering-repaint.md](../archive/2026-11-archive-batch5.tar.gz)。
 GT1（门禁拆除与验证下沉）已完成并归档，任务文件在
-[../archive/2026-11-GT1-gate-teardown.md](../archive/2026-11-GT1-gate-teardown.md)。
+[../archive/2026-11-GT1-gate-teardown.md](../archive/2026-11-archive-batch5.tar.gz)。
 现行验证入口是 `make test`（4 条核心检查 + 纯层套件）、`make smoke` 与
 `dev/repro/`。
 
@@ -97,7 +112,7 @@ GT1（门禁拆除与验证下沉）已完成并归档，任务文件在
 目标、证据、边界与现行替代见
 [../archive/README.md](../archive/README.md) 的「2026-11-30 收口批次」。
 CR1.1/1.6 的后续规划已由 RD1 完成：
-[../archive/2026-11-RD1-rendering-repaint.md](../archive/2026-11-RD1-rendering-repaint.md)。
+[../archive/2026-11-RD1-rendering-repaint.md](../archive/2026-11-archive-batch5.tar.gz)。
 
 ### 更早的已完成任务（只读）
 
@@ -118,7 +133,7 @@ CR1.1/1.6 的后续规划已由 RD1 完成：
 | 2026-11-14 | EP1、RP1、LM1、GS1、ST1、LV1 |
 | 更早 | UD1、WB1、DS1、CL1、W1–W4、LP1 等（batch2/docs 包内） |
 
-- CR1.1/1.6 的后续规划由 [RD1](../archive/2026-11-RD1-rendering-repaint.md) 完成并归档。
+- CR1.1/1.6 的后续规划由 [RD1](../archive/2026-11-archive-batch5.tar.gz) 完成并归档。
 - 2026-11-28 批次的审计数与遗留（AQ1 13/13、EX2/EX3 31/31、EX4 24/24）在
   [../archive/README.md](../archive/README.md) 对应小节，不在这里重复。
 
@@ -131,7 +146,7 @@ CR1.1/1.6 的后续规划已由 RD1 完成：
 - 一次只开一个改 `document-position` 的窗口（UD1 Stage 1 已归档，约束留给后续路径改动）。
 - 每个窗口只改自己拥有的文件，只 `git add` 自己改的文件，禁止 `git add -A`。
 - `make test` 绿后直接提交，不等人看 diff；验收靠人试用窗口（见
-  [2026-11-platform-roadmap.md](../archive/2026-11-platform-roadmap.md) §P4）。
+  [2026-11-platform-roadmap.md](../archive/2026-11-archive-batch5.tar.gz) §P4）。
   需要窗口栈的改动跑 `make smoke` 或在活镜像里试。
 - 完成的任务移进 [../archive/](../archive/README.md)，更新 archive 索引，并从本文件
   §1 队列与 [../README.md](../README.md) 的当前任务段移除。

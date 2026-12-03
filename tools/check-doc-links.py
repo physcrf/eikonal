@@ -11,12 +11,14 @@
 不修文档、不联网。有问题非零退出，让门禁拦住。
 
 用法：
-    python3 tools/check-doc-links.py            # 查（门禁用这个）
+    python3 tools/check-doc-links.py            # 查本仓（门禁用这个）
+    python3 tools/check-doc-links.py --root .   # 查指定 checkout（包仓共用）
     python3 tools/check-doc-links.py --verbose  # 打印检查过的文件数
     python3 tools/check-doc-links.py --self-test
         临时造一个带坏链的 md，确认它真的会报错（证明这条门禁不是永远绿）
 """
 
+import argparse
 import re
 import subprocess
 import sys
@@ -26,7 +28,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 # 归档目录：文档已经打包/移走，链接按设计可能指向旧路径；不参与检查。
 SKIP_DIRS = ("documentation/archive", "documentation/history",
-             "documentation/releases")
+             "documentation/releases", "docs/archive", "docs/history")
 # 历史记录按设计保留旧命令（CHANGELOG/MIGRATION/COMPATIBILITY）。
 SKIP_FILES = {"CHANGELOG.md", "MIGRATION.md", "COMPATIBILITY.md"}
 # 跨仓目标（在 ../eikonal.* 的 Makefile 里）与已拆的周检；不是本仓的 make 目标。
@@ -36,6 +38,8 @@ LINK = re.compile(r"\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
 FENCE = re.compile(r"^\s*(```+|~~~+)\s*([A-Za-z0-9_+-]*)")
 SCRIPT_COMMAND = re.compile(r"(?:^|\s)(?:\./)?(dev/[A-Za-z0-9_.-]+\.sh)\b")
 MAKE_COMMAND = re.compile(r"(?:^|\s)make\s+(?:-[A-Za-z]\s+\S+\s+)*([A-Za-z0-9_.-]+)")
+CD_MAKE = re.compile(r"cd\s+([A-Za-z0-9_./-]+)\s*&&\s*make\s+"
+                     r"(?:-[A-Za-z]\s+\S+\s+)*([A-Za-z0-9_.-]+)")
 INLINE_CODE = re.compile(r"`([^`]+)`")
 
 # 这些不是路径，是文档里的占位符（例如 `[URL](URL)` 这种模板行）。
@@ -53,8 +57,10 @@ def tracked_markdown():
                 if ".git" not in path.parts]
 
 
-def make_targets():
-    makefile = ROOT / "Makefile"
+MAKEFILE = None  # main() sets this when --makefile is given; default ROOT/Makefile
+
+
+def makefile_targets(makefile):
     if not makefile.exists():
         return set()
     text = makefile.read_text(encoding="utf-8")
@@ -67,6 +73,10 @@ def make_targets():
     if phony:
         targets.update(phony.group(1).split())
     return targets
+
+
+def make_targets():
+    return makefile_targets(MAKEFILE or (ROOT / "Makefile"))
 
 
 def iter_code_blocks(text):
@@ -91,12 +101,28 @@ def iter_code_blocks(text):
                 yield number, True, language, line
 
 
+def local_make_targets(base, targets):
+    """主 Makefile targets + 文档所在子项目最近的 Makefile targets。"""
+    result = set(targets)
+    directory = base
+    while True:
+        makefile = directory / "Makefile"
+        if makefile.exists():
+            result.update(makefile_targets(makefile))
+            break
+        if directory == ROOT or directory.parent == directory:
+            break
+        directory = directory.parent
+    return result
+
+
 def check_file(relative, problems, targets):
     if relative in SKIP_FILES:
         return
     path = ROOT / relative
     text = path.read_text(encoding="utf-8", errors="replace")
     base = path.parent
+    local_targets = local_make_targets(base, targets)
     for number, in_code, language, line in iter_code_blocks(text):
         if in_code:
             if language in ("sh", "bash", "shell", "console"):
@@ -104,17 +130,26 @@ def check_file(relative, problems, targets):
                     script = match.group(1)
                     if not (ROOT / script).is_file():
                         problems.append(f"{relative}:{number} 命令引用了不存在的脚本：{script}")
-                for match in MAKE_COMMAND.finditer(line):
-                    target = match.group(1)
-                    if target not in targets:
-                        problems.append(f"{relative}:{number} make 目标不存在：{target}")
+                cd_matches = list(CD_MAKE.finditer(line))
+                if cd_matches:
+                    for match in cd_matches:
+                        directory, target = match.group(1), match.group(2)
+                        sub_targets = makefile_targets(ROOT / directory / "Makefile")
+                        if target not in sub_targets:
+                            problems.append(
+                                f"{relative}:{number} {directory}/Makefile 没有目标：{target}")
+                else:
+                    for match in MAKE_COMMAND.finditer(line):
+                        target = match.group(1)
+                        if target not in local_targets:
+                            problems.append(f"{relative}:{number} make 目标不存在：{target}")
             continue
         for span in INLINE_CODE.findall(line):
             span = span.strip()
             if not span.startswith("make "):
                 continue
             match = MAKE_COMMAND.search(span)
-            if (match and match.group(1) not in targets
+            if (match and match.group(1) not in local_targets
                     and match.group(1) not in EXTERNAL_TARGETS):
                 problems.append(f"{relative}:{number} 行内 make 目标不存在："
                                 f"{match.group(1)}")
@@ -157,10 +192,25 @@ def self_test():
     return 0 if (missing_link and missing_script) else 1
 
 
-def main():
-    if "--self-test" in sys.argv:
+def main(argv=None):
+    global ROOT, MAKEFILE
+    parser = argparse.ArgumentParser(description="检查文档链接、脚本与 make 目标。")
+    parser.add_argument("--root", default=None,
+                        help="要检查的 checkout（默认是本脚本所在仓库）")
+    parser.add_argument("--makefile", default=None,
+                        help="make 目标所在的 Makefile（默认 ROOT/Makefile）")
+    parser.add_argument("--verbose", action="store_true")
+    parser.add_argument("--self-test", action="store_true")
+    args = parser.parse_args(argv)
+    if args.root:
+        ROOT = Path(args.root).resolve()
+        if not (ROOT / "Makefile").exists() and not (ROOT / ".git").exists():
+            print(f"@@@ 不是 checkout：{ROOT}")
+            return 2
+    if args.makefile:
+        MAKEFILE = Path(args.makefile).resolve()
+    if args.self_test:
         return self_test()
-    verbose = "--verbose" in sys.argv
     targets = make_targets()
     problems = []
     files = [name for name in tracked_markdown()
@@ -169,12 +219,12 @@ def main():
         check_file(name, problems, targets)
     for problem in problems:
         print(problem)
-    if verbose:
+    if args.verbose:
         print(f"\n检查 {len(files)} 个 Markdown 文件；{len(problems)} 处问题；"
-              f"Makefile 目标 {len(targets)} 个")
+              f"Makefile 目标 {len(targets)} 个；root={ROOT}")
     if problems:
         return 1
-    print("@@@ 文档链接与命令一致")
+    print(f"@@@ 文档链接与命令一致（{ROOT.name}）")
     return 0
 
 

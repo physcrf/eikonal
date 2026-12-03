@@ -21,6 +21,9 @@
 
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 
+;; 指纹算法只有一份：eikonal.util 在零依赖的 conditions 系统里。
+(asdf:load-system "eikonal.conditions")
+
 (defparameter *out-dir*
   (merge-pathnames "fixtures/markdown/"
                    (uiop:pathname-parent-directory-pathname
@@ -131,12 +134,7 @@
 
 (defun fnv1a-64 (string)
   "字符串的 FNV-1a 64 位（按字符码，够做变更对照）。"
-  (let ((hash #xCBF29CE484222325))
-    (loop for character across string
-          do (setf hash (logand (* hash #x100000001B3) #xFFFFFFFFFFFFFFFF))
-             (setf hash (logxor hash (char-code character)))
-             (setf hash (logand (* hash #x100000001B3) #xFFFFFFFFFFFFFFFF)))
-    (format nil "~16,'0x" hash)))
+  (eikonal.util:fnv1a-64-hex string))
 
 (ensure-directories-exist (merge-pathnames "manifest.sexp" *out-dir*))
 

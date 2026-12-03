@@ -54,7 +54,7 @@
    一份内容？→ `check-package-document`、`check-chat-surface`。
 
 9. **能力边界**：新命令是否真的过了 `mode-allows-operation-p` / session 检查？
-   有没有靠「命令表里没绑键」当安全边界？→ [roadmap.md §4](../documentation/archive/2026-11-roadmap.md)、
+   有没有靠「命令表里没绑键」当安全边界？→ [roadmap.md §4](../documentation/archive/2026-11-archive-batch5.tar.gz)、
    `check-document-capabilities`。
 
 10. **验证**：这次改动的断言在哪个 bug 上会红？跑了哪条审计/测试？`test-fast`

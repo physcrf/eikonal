@@ -44,9 +44,6 @@
 (defparameter +chat-workspace-slug-limit+ 40
   "工作区目录名里可读 slug 的最大字符数；超了截断（哈希那 8 位始终保留）。")
 
-(defparameter +chat-workspace-hash-prime+ #x01000193
-  "FNV-1a 的乘法素数（32 位）。")
-
 (defun chat-state-directory ()
   "会话状态放在哪个目录：环境变量 `EIKONAL_STATE_DIR` 非空就用它，否则 `~/.eikonal.d/`。
 
@@ -111,13 +108,8 @@
   "NAMESTRING 的 FNV-1a 32 位哈希（对字符码算，跨进程稳定）。
 
 不用 SXHASH：SBCL 的 SXHASH 在这里够稳，但它只是实现细节，换实现/换版本就可能变；
-工作区目录名一旦变了，旧的会话就找不回来了。FNV-1a 十行写完、值钉死。"
-  (let ((hash #x811c9dc5))
-    (loop for ch across namestring
-          do (setf hash (ldb (byte 32 0)
-                             (* (logxor hash (char-code ch))
-                                +chat-workspace-hash-prime+))))
-    hash))
+工作区目录名一旦变了，旧的会话就找不回来了。"
+  (eikonal.util:fnv1a-32 namestring))
 
 (defun chat-workspace-key (anchor)
   "ANCHOR（锚点目录）在 `chats/` 下的目录名：`<slug>-<8 位哈希>`。

@@ -122,17 +122,9 @@ is protected by the stamp it refreshes at the start (and while it records).")
   (merge-pathnames *eval-session-store-directory-name*
                    (eikonal.chat:chat-state-directory)))
 
-(defparameter +eval-session-fnv-prime+ #x01000193
-  "FNV-1a's 32-bit prime (same as the workspace anchor).")
-
 (defun %eval-session-fnv (string &optional (basis #x811c9dc5))
   "FNV-1a 32-bit of STRING's char codes (the workspace anchor's algorithm)."
-  (let ((hash basis))
-    (loop for character across string
-          do (setf hash (ldb (byte 32 0)
-                             (* (logxor hash (char-code character))
-                                +eval-session-fnv-prime+))))
-    hash))
+  (eikonal.util:fnv1a-32 string :basis basis))
 
 (defun %eval-session-store-name (name)
   "File name for session NAME; DEFAULT keeps its readable name."

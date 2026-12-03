@@ -3,8 +3,8 @@
 > 状态：current；最后核对：2026-12-03（验证口径；能力与验证数字仍为 2026-12-01）。
 > 2026-12-03：验证口径定为**不设门禁**（[no-gates.md](no-gates.md)）：本地检查
 > 是按需探针，不阻断提交/发布，也不当验收证据。
-> 同日：**收敛路线图** [roadmap.md](roadmap.md) 登记（A–H 八条线、唯一验收场景、
-> 波次与依赖）；范围冻结，完成前不加新功能/包/系统。
+> 同日：**收敛路线图** [roadmap.md](roadmap.md) 登记（A–I 九条线、唯一验收场景、
+> 波次与依赖；任务清单拆到 [tasks/](tasks/README.md)）；范围冻结，完成前不加新功能/包/系统。
 > 2026-12-01：条件/系统图收口——`eikonal.core` → `eikonal.conditions`（系统图
 > 最底层），`with-noted-errors` 从 `typesetting.clim` 下沉，`redisplay-frame-pane`
 > 成为 L2 错误边界；`make error-policy` 棘轮（模型层 0、GUI 750 基线）与
@@ -53,9 +53,9 @@ link）都升到 0.8.0，运行时 API 15（分层表 v17，364 个导出）。�
   CP3 P0/P1 也已落地：公式 source box 投影成 `math-formula`/`formula-subexpression`
   presentation，子式/算子点击与键盘 accept、`formula-describe`/`formula-copy`、
   wrap/replace（含 undo）可用；`check-formula-presentation` 25 项。归档见
-  [archive/2026-11-CP1-clim-presentation.md](archive/2026-11-CP1-clim-presentation.md)、
-  [archive/2026-11-CP2-structured-text.md](archive/2026-11-CP2-structured-text.md)、
-  [archive/2026-11-CP2b-block-fold.md](archive/2026-11-CP2b-block-fold.md)。
+  [archive/2026-11-CP1-clim-presentation.md](archive/2026-11-archive-batch5.tar.gz)、
+  [archive/2026-11-CP2-structured-text.md](archive/2026-11-archive-batch5.tar.gz)、
+  [archive/2026-11-CP2b-block-fold.md](archive/2026-11-archive-batch5.tar.gz)。
 - UD2（2026-11-22）：`check-document-shape`（32 项）仍在核心探针；旧
   `check-eikon-roundtrip` 已退役（包侧 codec 测试保留）；`code/gui` 里 `tree-document`
   的命中 69 → 35（剩下是开窗/存盘/投影边界）；`write-document-to-stream` 的页面投影
@@ -75,7 +75,7 @@ link）都升到 0.8.0，运行时 API 15（分层表 v17，364 个导出）。�
 **只是摘要，能力事实仍以 §2 为准**。表中没有「生态/第三方」一档：出现第二个用户之前
 不做这些，也不作为验收口径。
 
-| 层 | 已有 | 缺口（个人工作流；[2026-11-platform-roadmap.md](archive/2026-11-platform-roadmap.md) 已降级为排序参考） |
+| 层 | 已有 | 缺口（个人工作流；[2026-11-platform-roadmap.md](archive/2026-11-archive-batch5.tar.gz) 已降级为排序参考） |
 | :--- | :--- | :--- |
 | 命令层 | 用户/内部命令可见性迁移完成；命令元数据（`:safety` / `:undo-group` / `:approval` / `:agent-callable`）与 `call-command` 公共入口随 0.3.1 收口；M-x 与帮助只列用户命令 | 无（0.3.1 已收口）；白名单扩容按需 |
 | 自省 | `C-h` 全套 + `help-data`；agent 侧 54 个平台工具与 help 同源（四档 11/15/37/54；后端默认 `editor-act`，`run.sh` 2026-11-21 起默认 `runtime-dev` 54 个）；失败结果带结构化 backtrace/restarts，`inspect` 覆盖 buffer/decoration/message，`:restart` 可调用（A2），API 15 | 写闸代码默认关、`run.sh` 2026-11-21 起默认开（自开发回路，`--no-dev` 关）；live 写逐次审批，可授会话级 grant（LV1，关会话/撤销即失效）；`lisp-eval`/`eval-batch` 自 2026-11-24、`lisp-load-system`/`lisp-load-file` 自 2026-11-26 起免审批；AS1 起 `lisp-eval`/`eval-batch` 按对话隔离 eval session（`lisp-session`/`lisp-transcript` 只读、`lisp-session-reset` 清 package/history），`lisp-compile` 仍需审批；SF1 起 `lisp-source-outline`/`lisp-source-form` 只读、`lisp-source-replace-form` 按 revision 整块替换（dry-run、一个事务一个 undo 组）；SP1 起 package/transcript 按会话落盘（0600），重启懒读回，`lisp-session-replay` 显式重放成功条目（默认最近 20，dry-run 可选，过写闸，不自动重放定义）；IM2 起 `lisp-checkpoint` 给当前代数、最近 64 次装载与冷启动重建配方（`:truncated` 标记），`eval` 的 `:replay-session` 在 workspace child 里先重放对话成功条目；默认 `editor-act` 的 `editor-edit` 直接改当前页面（缓冲区或 tree document 的单行 run）；宿主运行时写随 `run.sh` 默认开；命令可调用性读命令元数据（现有 17 个命令声明 `:agent-callable`，契约表固定 14 条），无核心白名单 |
@@ -110,7 +110,7 @@ profile|cover|snap-diff`。协议见 [debugging.md](debugging.md)。
 `lisp-session-reset` 清 package/history（transcript 保留 reset 标记；**不是**
 image 回滚）。手动探针 `dev/probes/check-agent-session.lisp` 16/16；
 `make test` 380 条核心检查 + 28/197 纯层全绿，`make smoke` 5/5。详见
-[archive/2026-12-AS1-agent-session.md](archive/2026-12-AS1-agent-session.md)。
+[archive/2026-12-AS1-agent-session.md](archive/2026-12-archive-batch.tar.gz)。
 
 
 2026-11-30（GT1）起没有批处理门禁：**4 条核心数据完整性检查 + 两个纯层套件**，全在
@@ -132,7 +132,7 @@ make style                              # 可选：代码风格
 96,511 字节；33 个自有系统、412 个组件文件；冷启动索引 ~0.8s、热查询 p95 ≤1ms；
 `project-check` 报 0 未声明 import。见
 [help-system.md §11](help-system.md) 与
-[archive/2026-12-PJ1-project-index.md](archive/2026-12-PJ1-project-index.md)。
+[archive/2026-12-PJ1-project-index.md](archive/2026-12-archive-batch.tar.gz)。
 
 - 4 条检查：document model / transaction / paths / api-surface，名单与判据见
   [dev/checks/README.md](../dev/checks/README.md)。
@@ -202,13 +202,13 @@ harness / 同级包，而不是先怀疑编辑器。
 | 公式直接编辑 | 🟡 | 空公式插入、Tab 字母/乘号变体与空槽、子式/字节级键入与退格、常用结构（分式/上下标/根式/矩阵/求和等）、结构选区与 copy/cut/paste、前缀补全与模板菜单已落地；公式键收在 `formula-editor-table`（2026-11-23），公式外不再占 Tab/M-f。MI2（2026-11-24）把交互输入改成逐键增量结构编辑：运算符只包正确的左操作数，空槽填括号，连续键入一条 undo，退格不写 TEXT；新增 44 项中间态审计。完整清单、限制与命令见 [formula-nodes.md](formula-nodes.md) §3。补全浮层/图形菜单已做（`formula-symbol-palette` / `formula-template-palette`）；矩阵定界符向导也已做 |
 | 公式撤销 | ✅ | `document-undo`/`redo` 优先（连续键入按命令事务合并）；公式自己的栈只在没有 session 的回落路径里有效，不是第二条并行历史 |
 | 公式编辑事务 | 🟡 | surface 上打字和结构命令现在都走**原地 object-edit**（document undo；连续键入按 `:key` 合并成一步，段落缓存按节点/对象编辑指纹只重排被改对象的段）；没有 session 的预览/测试保留本地 undo 栈作为回落。presentation replace / `formula-replace-in-document` 仍可换节点。pane layout 仍每键重建，但段落缓存按节点失效（500 段含公式 headless 热排约 0.6ms/键）；提交粒度尚未完全收口 |
-| 数学阵列格式（AT1） | ✅ | `array*` 的 `:rules` / `:colsep` / `:rowsep` / `:cell-style`、`layout-grid`（列宽/对齐/规则线/间距）、`array`/`aligned` 键入模板、阵列插删行列命令、`grid-cell` 列跨度（行跨度明确报错降级）；文档表格 `:aligns` 单真源、`:rules`/`:header` 进 block attributes、`tabular` 按列对齐导出。证据：eikonal.math 42 个检查文件全 PASS + typesetting 668/668；核心 380/0；eikonal.eikon book 67/67。AT1.6 `math-align`（行号/行级断页）已设计并拆独立窗口，见 [AT1 归档](archive/2026-12-AT1-array-and-table.md) §3.7/§8 |
+| 数学阵列格式（AT1） | ✅ | `array*` 的 `:rules` / `:colsep` / `:rowsep` / `:cell-style`、`layout-grid`（列宽/对齐/规则线/间距）、`array`/`aligned` 键入模板、阵列插删行列命令、`grid-cell` 列跨度（行跨度明确报错降级）；文档表格 `:aligns` 单真源、`:rules`/`:header` 进 block attributes、`tabular` 按列对齐导出。证据：eikonal.math 42 个检查文件全 PASS + typesetting 668/668；核心 380/0；eikonal.eikon book 67/67。AT1.6 `math-align`（行号/行级断页）已设计并拆独立窗口，见 [AT1 归档](archive/2026-12-archive-batch.tar.gz) §3.7/§8 |
 | 统一 document 模型 | ✅ | 顶层与块级都已收口（[UD1](archive/2026-11-UD1-unified-document.md) Stage 0–5，2026-11-05）：`document-position` = 路径 + 偏移，块/单元格可寻址；`.md` 有 source/document 两种模式：非规范文件默认 source（文本缓冲区，字节无损），canonical 文件直接 tree document，document 模式规范写回；聊天代码/表格是 block 节点，不再按属性反推；块/单元格可编辑、可撤销。残余：真实窗口的视觉基线（`visual-baseline` 的 12 张已随 chip 改动重建，2026-11-06） |
 | document 节点布局 | ✅ | `eikonal.typesetting` + `document-surface-pane`：盒/行/块、光标、选区、滚动、布局缓存、对象命中；样式按 annotation span 生效；txt/md/eik 默认主编辑区走 surface，line view 可一键回退 |
 | mode document 能力 / session | ✅ | Phase A–F 已接入：能力/操作白名单、`session-edit`、`document-surface-pane`、`text-mode`、`eikon-mode`/tree backend、Markdown 树 session 命令、主编辑区 surface；line view 保留 fallback |
 | `eikon-mode` / `.eikon` | ✅ | `eikonal.eikon` 包提供 `.eikon` v1 页面（EF1：真 reader + 页头 + 白名单 + 占位）与 `eikon-mode`；BK1 P1：页头 `eikonal-style`（默认 generic）、style 注册表/继承/契约、`eikonal.eikon.generic`、已知/未知页头字段持久化、未加载 style 只读且原文保留（`check-eikon-style` 26 项）；BK1 P2：`:include` 块只存 path/title、自动/显式加载、缺文件/循环块级占位、只写脏章、生成块只存声明、标题骨架（`check-eikon-include` 35 项）；EL1 P3 首片：tree document 纯文本索引、词移动局部窗口、分块 isearch、tree 查询替换与跳行/百分比（`check-document-text-index` 22 项）；EL1 P4 完成：50MB 只读、不做懒脊，源码分页可读完整文件（`check-eikon-scale` 25 项，50MB 28ms + 64K 翻页；`check-source-pager` 12 项）；BK1 P3 第一片：`eikonal.eikon.book`、TOC/标题页生成块、style 切换/新建书（`check-eikon-book` 51 项，30 章书 39–45ms，章跳转 0.00ms，全书搜索 42ms，标题锚点/跨章链接，跨页打开 3/3，LaTeX 结构导出 31 文件、PDF 导出 43KB、引用汇总 4 项、bibliography 每书数据库 5 项；P5 预算加载/卸载 48 项、100 章/50MB 预算打开 269ms；EL1 P2 流式写（4.26MiB 保存 80ms））；与 `.md` 目标同一套 document 模型（各自一棵树；页面是 codec），公式/图片/链接/嵌入文档对象往返，块、只读 header、主窗格 tree surface、line view 回退；未登记/缺 provider 的构造落 `placeholder-object`；旧 `.eik` 后缀已退役 |
 | 文档对象与文献引用（XR1） | ✅ | `eikonal.document` 对象 identity（弱表、公式共用同一 id 空间）、`document-numbering` 单一来源（含已加载 include 子树）、`eikonal.eikon` 引用索引（label/identity/重复/未加载/30 章 0.20ms）、`reference`/`figure` 对象、表/代码题注、`:list-of-*`/`:bibliography` 生成块（layout 前按需刷新）、citation numeric/author-year 与 ebib provider、LaTeX/PDF 字面号 + `\hyperlink`/`\hyperref` 投影；2026-11-27 审查修复：figure 不再消耗公式号、bibliography 先加载再建索引、numeric 缺 key/括号/切 style、`ENTRY-TITLE` 包查找、XeLaTeX+ctex+amsmath+caption 导出、figure/块 label 物化、insert-reference 全索引目标；object identity 24、numbering 16、reference index 26、render 11、citation reference 18、bibliography 8、export refs 11、PDF 5，eikonal.eikon 9 脚本 + math 39 脚本全绿 |
-| 导出层（PNG/SVG/LaTeX，EX1） | ✅ | `eikonal.export`：页面模型（pt/A4/边距/页码）、行分页、PNG 离屏 raster（`dpi/72` 或 `:scale`、白/透明底、多页 `<basename>-<n>.png`，A4@2× 398ms）、SVG 矢量 painter（`<text>`、矩形/线/块框、pattern→base64 `<image>`，`rsvg-convert` 回栅格 1190×1684，vs PNG mean 6.68）、LaTeX 语义投影薄封装（只写 `.tex`，不跑 TeX）；EX1.1 把 metrics/painter/行内对象/块框下沉到 `eikonal.typesetting.clim`，GUI 与导出同源。公式 SVG、PDF、页眉页脚、页面级裁剪未做，见 [EX1 归档](archive/2026-11-EX1-export-layer.md) §10.5。IMG1 起 LaTeX 导出把图片统一写进 `assets/`：PDF 复制并保留页号，SVG/DSL 生成矢量 PDF（缺工具退回 PNG），导出目录可直接编译。 |
+| 导出层（PNG/SVG/LaTeX，EX1） | ✅ | `eikonal.export`：页面模型（pt/A4/边距/页码）、行分页、PNG 离屏 raster（`dpi/72` 或 `:scale`、白/透明底、多页 `<basename>-<n>.png`，A4@2× 398ms）、SVG 矢量 painter（`<text>`、矩形/线/块框、pattern→base64 `<image>`，`rsvg-convert` 回栅格 1190×1684，vs PNG mean 6.68）、LaTeX 语义投影薄封装（只写 `.tex`，不跑 TeX）；EX1.1 把 metrics/painter/行内对象/块框下沉到 `eikonal.typesetting.clim`，GUI 与导出同源。公式 SVG、PDF、页眉页脚、页面级裁剪未做，见 [EX1 归档](archive/2026-11-archive-batch5.tar.gz) §10.5。IMG1 起 LaTeX 导出把图片统一写进 `assets/`：PDF 复制并保留页号，SVG/DSL 生成矢量 PDF（缺工具退回 PNG），导出目录可直接编译。 |
 | 嵌入文档引用 | ✅ | 按 path/title 保存，只读预览，`C-c C-o` 打开；`M-x eikon-import-document` 铺平 |
 | 宿主 Lisp 模式 | ✅ | 核心自带 `eikonal.lisp-mode`（`.lisp` / `.asd` / `.cl` / `.lsp`）：`IN-PACKAGE` 跟踪、`mode-evaluate`、`mode-defun-bounds`、`mode-symbol-at-point`、注释/字符串/关键字 font-lock（变更行起增量扫描）。键：`M-.` / `M-?` xref，`C-c C-d` describe，`C-M-x` defun，`M-:` expression，`C-x C-e` last sexp，`C-c C-e` region，`C-c C-m` compile defun，`C-c C-k` load file，`C-c C-r` REPL，`C-c C-j` 提交 REPL（`*Lisp REPL*` 里 `C-j` / `C-RET` 同效），`C-c C-f` 刷新 font-lock，`C-c C-g` 清 REPL 输入。`check-lisp-mode` 57 项；见 [LM1](archive/2026-11-LM1-lisp-mode.md) |
 | `text-mode` / `.txt` | ✅ | `.txt` / `.text` / 无后缀回落到 text-mode；能力只有 text.edit/selection/copy，codec 是纯文本；对象/块拒绝且不改正文；含对象的缓冲区进入时只读并显式诊断、存盘拒绝 |
@@ -292,9 +292,9 @@ harness / 同级包，而不是先怀疑编辑器。
   不在 MC1 出口判据内，按
   [../../eikonal.math/docs/math-editing-roadmap.md](../../eikonal.math/docs/math-editing-roadmap.md)
   §12 与 MI3.2 合并设计，**已在 MI3 窗口完成（2026-11-25）**；MC1 结果见
-  [archive/2026-11-MC1-math-constructors.md](archive/2026-11-MC1-math-constructors.md)，
+  [archive/2026-11-MC1-math-constructors.md](archive/2026-11-archive-batch5.tar.gz)，
   MI3 结果见
-  [archive/2026-11-MI3-typed-run-input.md](archive/2026-11-MI3-typed-run-input.md)。
+  [archive/2026-11-MI3-typed-run-input.md](archive/2026-11-archive-batch5.tar.gz)。
 - 公式节点写路径的设计见 [formula-nodes.md](formula-nodes.md)（K1a–K1d）。已落地：
   K1a（只读 `formula-node` 树、文本位置 ↔ 子式路径）、K1b-1（节点替换原语）、
   K1b-2a/2b（`with-formula-edit` 曾以换节点提交；2026-11-24 起统一原地
@@ -323,7 +323,7 @@ harness / 同级包，而不是先怀疑编辑器。
   `check-formula-structure` 78、`check-formula-caret-selection` 12、
   `check-math-objects` 70、`check-eikon-mode` 95、`check-eikon-surface` 28。
   结果与边界见
-  [archive/2026-11-MC2-math-cell-model.md](archive/2026-11-MC2-math-cell-model.md)。
+  [archive/2026-11-MC2-math-cell-model.md](archive/2026-11-archive-batch5.tar.gz)。
   真实 surface 会刷新带选区的公式（高亮不报错）；块内公式也走 object-edit，document undo/redo 保持公式对象身份。
   矩阵/定界符向导已做（M-x `formula-insert-matrix-wizard`，问行列数与
   pmatrix/bmatrix/vmatrix/matrix，每格空槽；`check-matrix-wizard` 10 项）。
@@ -388,7 +388,7 @@ harness / 同级包，而不是先怀疑编辑器。
   `todos` 与 `C-c a` 前缀键。输入框只发模型消息，没有 `/goal` 这类斜杠命令。
   `check-chat-goal` 28 项覆盖 M-x 名字、键位、顶栏标签与缺省拒绝。
 - 收尾追加已增量；滚动走 scene 全帧重画（120 行页整帧 p95 12ms，RD1 已收口，
-  见 [archive/2026-11-RD1-rendering-repaint.md](archive/2026-11-RD1-rendering-repaint.md)）；
+  见 [archive/2026-11-RD1-rendering-repaint.md](archive/2026-11-archive-batch5.tar.gz)）；
   实时尾巴只重排变化的消息。
 - 刷新会保留光标/选区/滚动；篇末 `(count,0)` 映射到最后一条消息；落盘失败会显示到
   迷你缓冲（`*chat-store-error-hook*`），不再只进 `*WARNING*`。
@@ -468,21 +468,22 @@ harness / 同级包，而不是先怀疑编辑器。
 
 ## 4. 下一步
 
-- **收敛路线图（2026-12-03）**：[roadmap.md](roadmap.md) 登记 A–H 八条线：页面语料、
-  运行时安全、harness 收口、编辑器债、API/版本/系统、构建复现、验证文档、范围决策。
-  唯一验收场景见 §0；完成前范围冻结。
+- **收敛路线图（2026-12-03）**：[roadmap.md](roadmap.md) 登记 A–I 九条线：页面语料、
+  运行时安全、harness 收口、编辑器债、API/版本/系统、构建复现、验证文档、范围决策、
+  去重与单一事实源。任务清单已拆到 [tasks/](tasks/README.md)，路线图只保留验收场景、
+  波次与依赖；唯一验收场景见 §0；完成前范围冻结。
 - **AT1 数学阵列/表格**（2026-12-01）已完成并归档：`array*` / `layout-grid` /
   `:cell-style` / 列跨度、`array`/`aligned` 模板与阵列行列命令、文档表格
   `:aligns` 单真源与 `tabular` 列规格。AT1.6 `math-align`（行号/行级断页）
   出了设计、拆成独立窗口，尚未开工。见
-  [archive/2026-12-AT1-array-and-table.md](archive/2026-12-AT1-array-and-table.md)。
+  [archive/2026-12-AT1-array-and-table.md](archive/2026-12-archive-batch.tar.gz)。
 - **路线图**：Q2/Q3、数学、平台路线已清空；**RD1 渲染/重画**已于 2026-11-30
   完成并归档：刷新请求合并、retained scene 成为唯一绘制路径、expose/滚动/公式
   键入回归齐，整帧 p95 12ms。见
-  [archive/2026-11-RD1-rendering-repaint.md](archive/2026-11-RD1-rendering-repaint.md)。
+  [archive/2026-11-RD1-rendering-repaint.md](archive/2026-11-archive-batch5.tar.gz)。
   同日 **IMG1 图片/绘图** 从路线图移入任务窗口并完成：`image-object` provider
   facade、SVG 路径/源码、PDF 页 provider、DSL 代码绘图、figure/LaTeX assets。
-  完成后归档，见 [archive/2026-11-IMG1-image-drawing.md](archive/2026-11-IMG1-image-drawing.md)。
+  完成后归档，见 [archive/2026-11-IMG1-image-drawing.md](archive/2026-11-archive-batch5.tar.gz)。
   B4、P2 已移除，G3 取消，L5 真实窗口验收不列入路线图。
 - **非路线图缺口**：以本文 §3 为准；目前列出的有权限/审批收口、少量主题 face、
   IME 实际输入法人工验收、model-level 评测（AE1 tool-level 21 项已做；model-level 未做）。这些不是阶段判据，需要时单独立项。
@@ -494,7 +495,7 @@ harness / 同级包，而不是先怀疑编辑器。
 ## 5. 相关文档
 
 - 架构与决策：[architecture.md](architecture.md)
-- 工作台阶段与判据（原平台路线）：[2026-11-platform-roadmap.md](archive/2026-11-platform-roadmap.md)
+- 工作台阶段与判据（原平台路线）：[2026-11-platform-roadmap.md](archive/2026-11-archive-batch5.tar.gz)
 - document 目标模型：[document-model.md](document-model.md)
 - 扩展指南：[extending.md](extending.md)
 - 主题与 face：[theme.md](theme.md)

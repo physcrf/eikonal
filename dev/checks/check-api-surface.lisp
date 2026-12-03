@@ -401,12 +401,7 @@
 
 (defun fnv1a-64 (text)
   "FNV-1a 64 位；不引 harness 的加密库，够用作「面变了没有」的指纹。"
-  (let ((hash #xCBF29CE484222325))
-    (loop for character across text
-          do (setf hash (logand (* hash #x100000001B3) #xFFFFFFFFFFFFFFFF))
-             (setf hash (logxor hash (char-code character)))
-             (setf hash (logand (* hash #x100000001B3) #xFFFFFFFFFFFFFFFF)))
-    (format nil "~16,'0x" hash)))
+  (eikonal.util:fnv1a-64-hex text))
 
 (defun surface-digest ()
   (let ((lines (sort (surface-canonical-lines) #'string<)))
