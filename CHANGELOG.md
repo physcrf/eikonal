@@ -5,6 +5,11 @@
 
 ## 未发布
 
+- **G4 完成：离屏活 frame 红队（2026-12-04）**：新增
+  `dev/probes/check-red-team-live.lisp` 与 `make red-team-live`：真实 offscreen
+  frame 打开坏页面、5MB 文本、正常文本并编辑；frame 全程存活、正常页面
+  `hello`→`hello!`。**发现**：5MB/100k 行文本打开约 **40s**，UI 被占住（记录，
+  未修）。边界：offscreen 非人眼窗口，`:frame` 死循环仍不强杀。
 - **G7 追加：API 数字可执行出口（2026-12-04）**：新增
   `dev/probes/check-api-counts.lisp` 与 `make api-counts`：打印 API surface
   版本、三层计数与导出数并断言相等（实测 v32，67/5/8=80）。`api-stability.md`

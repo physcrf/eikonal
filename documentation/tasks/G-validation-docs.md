@@ -1,6 +1,6 @@
 # G · 验证方式与文档（P2，贯穿）
 
-> 状态：**in-progress**（2026-12-03；G1/G2/G3/G4 第一片/G5/G6/G8 已落地，G7 第一片）。
+> 状态：**in-progress**（2026-12-04；G1/G2/G3/G4/G5/G6/G8 已落地，G7 两片）。
 > 来源：[../roadmap.md](../roadmap.md)「收敛路线图：一步到位（2026-12）」§G。
 > 本文是该线的现状、任务与出口；路线图只保留验收场景、原则、波次与依赖。
 > 队列与窗口规则见 [README.md](README.md)；验证口径见 [../no-gates.md](../no-gates.md)
@@ -130,5 +130,17 @@ placeholders 0）；6 个包页面全部 PASS（README nodes 136–1660，ebib 2
 **观察（不修）**：未知 block kind 被当成普通块接受，没有 condition；可能是页面
 方言的扩展点，也可能让错拼的 kind 静默通过——记在这里，等有真实误用时再定。
 
-**G4 仍未做**：活窗口里的红队（`(loop)` eval、坏页面渲染、超长文件滚动）、
-「另一个 agent」的对抗回合；本片不阻断任何东西。
+**G4 追加（2026-12-04，离屏活 frame）**：新增
+`dev/probes/check-red-team-live.lisp` 与 `make red-team-live`——真实 frame
+（offscreen SDL）里依次打开坏页面、5MB 文本、正常文本，再插入一个字符：
+
+- 坏页面之后 frame 仍 enabled、面板还在；
+- 5MB 文本打开后 frame 仍可编辑；
+- 正常页面 `hello` → `hello!`。
+
+**发现（未修，记录）**：**5MB / 100k 行文本打开耗时 ~40s**，期间 UI 被占住。
+这是打开路径（不是键入路径）的性能缺口，留给 D8/D9 的后续；红队目标是不崩，
+不是快。
+
+**G4 的边界**：offescreeen frame 走真实 CLIM/SDL 渲染路径但没有人眼/人工交互；
+`:frame` 线程里的 `(loop)` 仍不强制中止（B4 决策）。这两条在任务里写明。

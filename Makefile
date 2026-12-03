@@ -10,7 +10,7 @@
 
 SHELL := /bin/bash
 
-.PHONY: test test-fast smoke startup-budget stop-paths api-counts red-team typing-latency real-corpus soak smex-test packages style docs systems index project-index-check project-test error-policy warnings warnings-update collisions internals hooks clean archive release-check release-facts typesetting-test repro repro-all agent-eval metrics metrics-compare polish profile cover snap-diff
+.PHONY: test test-fast smoke startup-budget stop-paths api-counts red-team red-team-live typing-latency real-corpus soak smex-test packages style docs systems index project-index-check project-test error-policy warnings warnings-update collisions internals hooks clean archive release-check release-facts typesetting-test repro repro-all agent-eval metrics metrics-compare polish profile cover snap-diff
 
 # 日常：4 条核心不变量（document model / transaction / paths / api-surface）
 # + eikonal.document/tests + eikonal.typesetting/tests。无锁、可重复。
@@ -89,6 +89,11 @@ stop-paths:
 # G4：headless 红队（坏页面/坏输入），不是门禁。
 red-team:
 	sbcl --non-interactive --disable-debugger --load dev/probes/check-red-team.lisp
+
+# G4：离屏活 frame 红队（坏页面/5MB 文本/正常编辑），不是门禁。
+red-team-live:
+	SDL_VIDEODRIVER=offscreen sbcl --non-interactive --disable-debugger \
+		--load dev/probes/check-red-team-live.lisp
 
 # D8：200k 行文档的键入延迟基准（headless，不是门禁）。
 typing-latency:
