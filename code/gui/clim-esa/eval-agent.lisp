@@ -542,6 +542,118 @@ index after looking at the outline."
                   frame)))
     result))
 
+;;; ---------------------------------------------------------------------------
+;;; Per-turn source checkpoints (B6, H3 in-process)
+;;; ---------------------------------------------------------------------------
+;;;
+;;; Scope: files edited through LISP-SOURCE-REPLACE-FORM during a chat turn.
+;;; The first edit of a path in a turn copies the whole file to
+;;; <state>/source-checkpoints/<generation>/; M-X REVERT-LAST-TURN copies those
+;;; snapshots back.  Package installs / config files are not covered by this
+;;; first slice; the checkpoint is explicit, not an image transaction.
+
+(defvar *source-checkpoint-generation* 0)
+(defvar *source-checkpoint-armed-p* nil
+  "T while a chat turn is running; manual edits outside a turn are not recorded.")
+(defparameter *source-checkpoint-limit* 20
+  "Keep at most this many turn directories; older ones are pruned on begin.")
+(defparameter *source-checkpoint-directory-name* "source-checkpoints/")
+
+(defun %source-checkpoint-root ()
+  (let ((env (uiop:getenv "EIKONAL_STATE_DIR")))
+    (merge-pathnames
+     *source-checkpoint-directory-name*
+     (if (and env (plusp (length env)))
+         (uiop:ensure-directory-pathname env)
+         (merge-pathnames ".eikonal.d/" (user-homedir-pathname))))))
+
+(defun %source-checkpoint-dir (generation)
+  (merge-pathnames (format nil "~d/" generation) (%source-checkpoint-root)))
+
+(defun begin-source-checkpoint-turn ()
+  "Arm source checkpoints for the next chat turn; answer the new generation."
+  (setf *source-checkpoint-armed-p* t)
+  (incf *source-checkpoint-generation*)
+  ;; Keep only the newest LIMIT generations.
+  (ignore-errors
+    (let* ((root (%source-checkpoint-root))
+           (dirs (sort (remove-if-not
+                        (lambda (path)
+                          (ignore-errors (parse-integer (car (last (pathname-directory path))))))
+                        (uiop:subdirectories root))
+                       #'string< :key #'namestring)))
+      (loop while (> (length dirs) *source-checkpoint-limit*)
+            do (uiop:delete-directory-tree (pop dirs) :validate t))))
+  *source-checkpoint-generation*)
+
+(defun end-source-checkpoint-turn ()
+  "Disarm recording; called when the turn thread unwinds."
+  (setf *source-checkpoint-armed-p* nil)
+  *source-checkpoint-generation*)
+
+(defun %source-checkpoint-key (path)
+  (format nil "~8,'0x" (sxhash (namestring path))))
+
+(defun record-source-checkpoint (path)
+  "Snapshot PATH once for the current turn, if a turn is armed and PATH exists."
+  (when (and *source-checkpoint-armed-p* path)
+    (let* ((truename (ignore-errors (probe-file path)))
+           (dir (%source-checkpoint-dir *source-checkpoint-generation*))
+           (key (and truename (%source-checkpoint-key truename)))
+           (snapshot (and key (merge-pathnames (format nil "~a.snapshot" key) dir)))
+           (path-file (and key (merge-pathnames (format nil "~a.path" key) dir))))
+      (when (and truename snapshot (not (probe-file snapshot)))
+        (ensure-directories-exist snapshot)
+        (let ((text (with-open-file (in truename :direction :input
+                                               :external-format :utf-8)
+                      (with-output-to-string (out)
+                        (let ((chunk (make-string 8192)))
+                          (loop for count = (read-sequence chunk in)
+                                while (plusp count)
+                                do (write-string chunk out :end count)))))))
+          (eikonal.file-io:call-with-atomic-output-file
+           path-file
+           (lambda (out) (write-string (namestring truename) out)))
+          (eikonal.file-io:call-with-atomic-output-file
+           snapshot
+           (lambda (out) (write-string text out))))
+        t))))
+
+(defun %source-checkpoint-read (path)
+  (with-open-file (in path :direction :input :external-format :utf-8)
+    (with-output-to-string (out)
+      (let ((chunk (make-string 8192)))
+        (loop for count = (read-sequence chunk in)
+              while (plusp count)
+              do (write-string chunk out :end count))))))
+
+(defun %revert-last-turn ()
+  "Copy the newest checkpoint generation's snapshots back; answer how many files."
+  (let* ((root (%source-checkpoint-root))
+         (dirs (ignore-errors
+                 (sort (remove-if-not
+                        (lambda (path)
+                          (ignore-errors (parse-integer (car (last (pathname-directory path))))))
+                        (uiop:subdirectories root))
+                       #'string> :key #'namestring))))
+    (if (null dirs)
+        0
+        (let ((dir (first dirs))
+              (count 0))
+          (dolist (path-file (ignore-errors (directory (merge-pathnames "*.path" dir))))
+            (let* ((base (pathname-name path-file))
+                   (snapshot (merge-pathnames (format nil "~a.snapshot" base) dir))
+                   (original (ignore-errors (string-trim '(#\Space #\Tab #\Newline)
+                                                         (%source-checkpoint-read path-file)))))
+              (when (and original snapshot (probe-file snapshot))
+                (let ((text (%source-checkpoint-read snapshot)))
+                  (eikonal.file-io:call-with-atomic-output-file
+                   original
+                   (lambda (out) (write-string text out)))
+                  (incf count)))))
+          (ignore-errors (uiop:delete-directory-tree dir :validate t))
+          count))))
+
 (defun lisp-source-replace-form (designator new-text
                                  &key index-number name revision dry-run frame)
   "Replace one top-level form of DESIGNATOR with NEW-TEXT.
@@ -611,6 +723,7 @@ preview without touching the document."
              (%source-error "DOCUMENT_CHANGED"
                             "缓冲区 revision ~a 与传入的 ~a 不一致。"
                             (doc:document-revision document) revision))
+           (record-source-checkpoint path)
            (let ((result (%source-apply-replace
                           target target-revision start end new-text frame)))
              (list :status :ok

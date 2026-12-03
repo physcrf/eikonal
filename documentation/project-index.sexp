@@ -1,6 +1,6 @@
 (:format 1
- :generated "2026-12-04T07:49:34"
- :commit "f9a85bcd"
+ :generated "2026-12-04T07:51:26"
+ :commit "0f11a6f7"
  :systems ((:NAME "eikonal.api" :LAYER "公共 API" :DIRECTORY "code/api/" :SOURCE-FILE "code/api/eikonal.api.asd" :DESCRIPTION "Stable package API for eikonal (protocol + entry points, PB1)" :DEPS ("eikonal.base" "eikonal.document" "eikonal.theme" "eikonal.package") :EXTERNAL-P NIL)
 (:NAME "eikonal.base" :LAYER "编辑内核" :DIRECTORY "code/base/" :SOURCE-FILE "code/base/eikonal.base.asd" :DESCRIPTION NIL :DEPS ("eikonal.conditions" "eikonal.text.editing" "eikonal.buffer" "eikonal.mode" "eikonal.file-io" "eikonal.page" "eikonal.buffer-storage" "eikonal.document") :EXTERNAL-P NIL)
 (:NAME "eikonal.buffer" :LAYER "存储与编辑协议" :DIRECTORY "code/buffer/" :SOURCE-FILE "code/buffer/eikonal.buffer.asd" :DESCRIPTION "Buffer protocol (PB1 phase C)" :DEPS ("eikonal.text.editing" "eikonal.document" "eikonal.conditions") :EXTERNAL-P NIL)
@@ -215,7 +215,7 @@
 (:PATH "code/gui/clim-esa/chat/chat-icons.lisp" :SYSTEM "eikonal.editor/chat" :LINES 339 :PURPOSE "过程行/工具行的行首图标：照 dsh web 的线稿逐笔画" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/chat/chat-input-drafts.lisp" :SYSTEM "eikonal.editor/chat" :LINES 27 :PURPOSE "CHAT-INPUT-DRAFTS --- per-session drafts for the one composer buffer." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/chat/chat-input-edit.lisp" :SYSTEM "eikonal.editor/chat" :LINES 32 :PURPOSE "编辑后的收尾（GB1：从 CHAT-INPUT.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/chat/chat-input-history.lisp" :SYSTEM "eikonal.editor/chat" :LINES 478 :PURPOSE "输入历史/发送/事件/消息（GB1：从 CHAT-INPUT.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/chat/chat-input-history.lisp" :SYSTEM "eikonal.editor/chat" :LINES 482 :PURPOSE "输入历史/发送/事件/消息（GB1：从 CHAT-INPUT.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/chat/chat-input-invalidate.lisp" :SYSTEM "eikonal.editor/chat" :LINES 45 :PURPOSE "输入框的失效接口：:LINE / :TEXT / :FOCUS。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/chat/chat-input-minibuffer.lisp" :SYSTEM "eikonal.editor/chat" :LINES 289 :PURPOSE "聊天输入：读一行、输入框、输入历史与发送（当前页面正文见 CHAT-PAGE）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/chat/chat-input.lisp" :SYSTEM "eikonal.editor/chat" :LINES 135 :PURPOSE "输入框窗格：焦点/输入/清空（GB1：从 CHAT-INPUT.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)
@@ -297,11 +297,11 @@
 (:PATH "code/gui/clim-esa/editor-edit.lisp" :SYSTEM "eikonal.editor/files" :LINES 301 :PURPOSE "The document side of EDITOR-EDIT: revision CAS, snapshot ops, a single" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/editor-tools.lisp" :SYSTEM "eikonal.editor/files" :LINES 494 :PURPOSE "模型改文档的那一半：EDITOR-EDIT 工具从回合线程来，必须由 frame 线程做。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/escape-command.lisp" :SYSTEM "eikonal.editor/finish" :LINES 140 :PURPOSE "焦点感知的 Esc：所有交互表面共用一个转移点。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/eval-agent.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 689 :PURPOSE "EVAL-AGENT --- AI-facing compile diagnostics, introspection and sessions." :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/eval-agent.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 802 :PURPOSE "EVAL-AGENT --- AI-facing compile diagnostics, introspection and sessions." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/eval-backtrace.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 124 :PURPOSE "EVAL-BACKTRACE --- structured frames for failed eval results (RP1 A2)." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/eval-child.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 528 :PURPOSE "EVAL-CHILD --- fresh-child eval, audit and test runners (EP1/RP1)." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/eval-commands-batch.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 284 :PURPOSE "Lisp eval 的批量/失败导航命令（GB1：从 EVAL-COMMANDS.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/eval-commands.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 443 :PURPOSE "EVAL-COMMANDS --- eval-defun/region/expression and source jumps." :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/eval-commands.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 460 :PURPOSE "EVAL-COMMANDS --- eval-defun/region/expression and source jumps." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/eval-log.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 115 :PURPOSE "EVAL-LOG --- append-only shared eval log (RP1 A5)." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/eval-repl.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 506 :PURPOSE "EVAL-REPL --- minibuffer and *Lisp REPL* entry points, history." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/eval-results.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 178 :PURPOSE "EVAL-RESULTS --- *Lisp* result buffer, formatting and last-error views." :PACKAGES NIL :IMPORTS NIL)

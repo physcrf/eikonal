@@ -10,7 +10,7 @@
 
 SHELL := /bin/bash
 
-.PHONY: test test-fast smoke startup-budget stop-paths api-counts manifest manifest-check permissions focus-writes focus-writes-check stop-supervisor supervisor-drill restart-turn stale-turns turn-threads thread-sites focus-writes red-team red-team-live open-latency typing-latency real-corpus soak smex-test packages style docs systems index project-index-check project-test error-policy warnings warnings-update collisions internals hooks clean archive release-check release-facts typesetting-test repro repro-all agent-eval metrics metrics-compare polish profile cover snap-diff
+.PHONY: test test-fast smoke startup-budget stop-paths api-counts manifest manifest-check source-checkpoint permissions focus-writes focus-writes-check stop-supervisor supervisor-drill restart-turn stale-turns turn-threads thread-sites focus-writes red-team red-team-live open-latency typing-latency real-corpus soak smex-test packages style docs systems index project-index-check project-test error-policy warnings warnings-update collisions internals hooks clean archive release-check release-facts typesetting-test repro repro-all agent-eval metrics metrics-compare polish profile cover snap-diff
 
 # 日常：4 条核心不变量（document model / transaction / paths / api-surface）
 # + eikonal.document/tests + eikonal.typesetting/tests。无锁、可重复。
@@ -122,6 +122,10 @@ manifest:
 	python3 tools/check-doc-links.py
 manifest-check:
 	python3 tools/gen-manifest.py --check
+
+# B6：回合源码快照 + 回滚（文件级首片）。
+source-checkpoint:
+	sbcl --non-interactive --disable-debugger --load dev/probes/check-source-checkpoint.lisp
 
 # B7：授权闸拆分（runtime/source 分开；符号闸删除）。
 permissions:

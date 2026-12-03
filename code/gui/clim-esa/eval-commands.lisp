@@ -378,6 +378,23 @@
     (eikonal.chat:chat-supervise-stop running)
     (list :eval-children children :eval-workers workers :turns turns)))
 
+(define-user-command (revert-last-turn
+                      :name "Revert last turn's source edits"
+                      :command-table global-table
+                      :safety :write
+                      :approval :never
+                      :undo-group nil
+                      :agent-callable :no)
+    ()
+  "Copy the last chat turn's source snapshots back to disk (B6).
+
+Only files edited through LISP-SOURCE-REPLACE-FORM during that turn are covered;
+package installs/config files are not yet.  Open buffers may still hold the old
+text — reopen or revert them after this."
+  (let ((count (%revert-last-turn)))
+    (display-message "回滚了上一回合的 ~d 个源文件（打开的缓冲区需重开/还原）" count)
+    count))
+
 (define-user-command (repair-stale-turns
                       :name "Repair stale chat turns"
                       :command-table global-table

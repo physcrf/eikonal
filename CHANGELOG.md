@@ -5,6 +5,11 @@
 
 ## 未发布
 
+- **B6 第一片：回合源码快照与 M-x revert-last-turn（2026-12-04）**：聊天回合
+  开始时 arm checkpoint，`lisp-source-replace-form` 首次改某文件前存整文件快照；
+  `M-x revert-last-turn` 把最新 generation 的快照原子写回并删除该 generation，
+  保留最近 20 代。`make source-checkpoint` 探针 5/5。**未做**：包安装/配置回滚、
+  打开缓冲区自动刷新、回合外编辑、并发回合隔离。
 - **B7 完成（2026-12-04）**：新增 `documentation/permissions.md` 分权表：
   运行时 eval/compile/load、源码写、shell、包安装各自授权；源码写新增
   `EIKONAL_AGENT_SOURCE_WRITE`（未设时跟随 runtime）。**符号闸删除**

@@ -373,6 +373,8 @@ EXECUTE-FRAME-COMMAND 会排队，由命令循环接走，见 QUESTIONS.LISP 里
              ;; 起线程失败时**必须**把会话复位：BEGIN-TURN 已经把用户那条记下、状态置成
              ;; :RUNNING 并落盘。不复位的话之后每次发送都被「上一回合还在跑」拒掉，重启后
              ;; 又只剩一条「上次被打断」（见 CHAT-ABORT-TURN）。
+             ;; B6：这一回合里的源码替换会先存整文件快照；回合结束 disarm。
+             (begin-source-checkpoint-turn)
              (handler-case
                  (progn
                    (eikonal.clim.sys:with-lock-held (*chat-registry-lock*)
@@ -408,6 +410,7 @@ EXECUTE-FRAME-COMMAND 会排队，由命令循环接走，见 QUESTIONS.LISP 里
                                             (bordeaux-threads:current-thread))
                                     (setf (eikonal.chat:chat-session-turn-thread session)
                                           nil)))
+                                (end-source-checkpoint-turn)
                                 ;; 收尾：状态那行这时候才拿得到用量与总时间。**排队请 frame 线程
                                 ;; 画**，不在这儿直接 redisplay（回合线程直接画会和命令循环那次
                                 ;; 撞上，面板内容成倍，见 QUEUE-CHAT-REFRESH）。
@@ -423,6 +426,7 @@ EXECUTE-FRAME-COMMAND 会排队，由命令循环接走，见 QUESTIONS.LISP 里
                             :name "eikonal chat turn")))
                    t)
                (error (condition)
+                 (end-source-checkpoint-turn)
                  (eikonal.clim.sys:with-lock-held (*chat-registry-lock*)
                    (remhash session *chat-session-frames*))
                  (eikonal.chat:chat-abort-turn session condition)

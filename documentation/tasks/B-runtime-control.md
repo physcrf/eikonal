@@ -1,6 +1,6 @@
 # B · 运行时安全与控制（P0）
 
-> 状态：**in-progress**（2026-12-04；B1–B5、B7、B8/B9/B10 完成；B6 未开工）。
+> 状态：**in-progress**（2026-12-04；B1–B5、B7、B8/B9/B10 完成；B6 第一片）。
 > 来源：[../roadmap.md](../roadmap.md)「收敛路线图：一步到位（2026-12）」§B。
 > 本文是该线的现状、任务与出口；路线图只保留验收场景、原则、波次与依赖。
 > 队列与窗口规则见 [README.md](README.md)；验证口径见 [../no-gates.md](../no-gates.md)
@@ -506,3 +506,27 @@ body 只 signal**。abort 路径也保持协作 signal + drain 的 synthetic-res
 
 **B7 的边界**：没有为 shell/包安装新建统一 env；它们仍由各自层审批。签名/来源
 校验不做（Q4.4）。
+
+## 26. 结果（2026-12-04，B6 第一片）
+
+**改动（`eval-agent.lisp` / `eval-commands.lisp` / 聊天发送）**：
+
+- 每个聊天回合开始时 `begin-source-checkpoint-turn` 生成一个 generation 并
+  arm 记录；回合线程 unwind 时 `end-source-checkpoint-turn`。
+- `lisp-source-replace-form` 在真正替换前对该文件做一次**整文件快照**
+  （`<EIKONAL_STATE_DIR>/source-checkpoints/<generation>/<hash>.snapshot` +
+  `.path`），每文件每回合只快照一次。
+- `M-x revert-last-turn`：取最新 generation，把快照原子写回原路径，删除该
+  generation，返回回滚文件数。
+- 保留最近 20 个 generation，启动新一轮时裁掉更旧的。
+
+**验证**：`dev/probes/check-source-checkpoint.lisp`（`make source-checkpoint`）
+**5/5 PASS**：两文件回滚、内容恢复、第二次回滚 0、未 armed 记录被忽略。
+BUILD-OK（0 own warning）、`make test` TEST-OK。
+
+**B6 仍未做**：
+- 只覆盖 `lisp-source-replace-form` 的整文件快照；**包安装/配置修改**没有同一套
+  回滚；
+- 回滚只写盘，**打开的缓冲区不会自动刷新**（命令提示重开/还原）；
+- 回合外的编辑不记录；并发回合共用一个 generation；
+- 没有 checkpoint 的 diff/预览/选择性回滚。
