@@ -5,6 +5,10 @@
 
 ## 未发布
 
+- **B3 完成（2026-12-04）**：默认 10min 预算、per-tool `timeout-ms`、bash 超时
+  kill-group、并行池超时/失败 kill-tasks 都落地；**决策**：非子进程 Lisp body
+  只 signal（与 B4/B5 一致），abort 保持协作 signal + drain。剩余风险（忽略
+  signal 的纯 Lisp 工具占调度线程至多 10min）写在 tasks/B §24。
 - **B5 完成（2026-12-04）**：登记/Stop 宽限记录/陈旧复位/离屏演练/restart 全链
   落地；**决策**：turn 线程不 force-kill，kill-tree 用 signal 树（工具
   kill-group、SIGKILL child、kill-tasks、agent-cancel 下传），不造第二套强杀。

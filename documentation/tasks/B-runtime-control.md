@@ -1,6 +1,6 @@
 # B · 运行时安全与控制（P0）
 
-> 状态：**in-progress**（2026-12-04；B1、B2、B4、B8、B9、B10 已落地；B3 两片；B5 完成（B5.1–B5.4 + restart，决策：不 force-kill turn）；B3 其余、B6–B7 未开工）。
+> 状态：**in-progress**（2026-12-04；B1–B5 完成，各自的强杀决策见结果段；B8/B9/B10 完成；B6–B7 未开工）。
 > 来源：[../roadmap.md](../roadmap.md)「收敛路线图：一步到位（2026-12）」§B。
 > 本文是该线的现状、任务与出口；路线图只保留验收场景、原则、波次与依赖。
 > 队列与窗口规则见 [README.md](README.md)；验证口径见 [../no-gates.md](../no-gates.md)
@@ -24,8 +24,8 @@ dev + `runtime-dev` + 免审批 `lisp-eval`；GUI 约 657 处 `with-noted-errors
       用挂起请求和 `(loop)` 各测一次。
 - [x] B2 HTTP 取消模型：transport abort hook、socket shutdown、每请求 deadline、
       超时线程必须回收。
-- [ ] B3 工具超时：每次 dispatch 默认预算；每工具可声明 `timeout-ms`；超时杀
-      body/进程组；并行池取消真正停子任务。
+- [x] B3 工具超时：每次 dispatch 默认预算；每工具可声明 `timeout-ms`；超时杀
+      进程组/并行池 body；并行池取消真正停子任务。
 - [x] B4 eval 硬超时：`:worker` 不裸 `eval`；watchdog / `sb-thread:interrupt`；
       `:frame` 交接超时后取消 thunk，不是只让调用方放弃。
 - [x] B5 supervisor：回合的执行体可登记/可 signal；崩溃不拖垮 frame；有 restart。
@@ -464,3 +464,24 @@ turn 线程仍不可强制中止（B5.2 的决策）；子进程树与 Stop 未�
 **B5 的剩余风险（记录，不在 B5 内解决）**：卡在纯 Lisp 的 turn 线程在 Stop 后
 仍会活着（会被记录、dump、最终可由 repair 复位）；若它永远不退出，线程本身是
 泄漏，需要重启镜像。
+
+## 24. B3 完成（2026-12-04）
+
+**B3 的交付与证据**：
+
+| 要求 | 实现 | 证据 |
+| --- | --- | --- |
+| 每次 dispatch 默认预算 | `default-timeout-ms` = 600000ms | timeout-policy 12 项 |
+| 每工具可声明 `timeout-ms` | 声明优先于默认 | timeout-policy 测试 |
+| 超时杀进程组 | bash 家族把 execution-signal 熔进 subprocess，超时 `kill-group` | timeout-policy / bash 测试 |
+| 并行池 body 超时被杀 | per-group category + `kill-tasks`（超时/内部失败） | tools `a-cancelled-dispatch-group-kills-its-running-body` |
+| 并行池取消真正停子任务 | 同上；worker 被替换、pending 不受影响 | native.tools 2227/2227、harness 166/166 |
+
+**决策：非子进程的 Lisp tool body 仍只有协作式中止。** 它们在调度线程上跑，
+强杀会停在任意指令（持锁/半更新），和 B4/B5 的选择一致：**进程组可杀，Lisp
+body 只 signal**。abort 路径也保持协作 signal + drain 的 synthetic-result 契约
+（2026-12-03 的 kill-group 尝试会让 barrier 测试挂起，已回滚并记录在 §16）。
+
+**B3 的剩余风险**：忽略了 signal 的纯 Lisp 工具会占着调度线程直到自己的预算
+（有上限 10min）；要强杀必须把 body 放进可丢弃的进程/线程组，那是 B6/B7 的
+隔离范围。
