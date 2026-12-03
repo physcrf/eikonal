@@ -1,6 +1,6 @@
 # B · 运行时安全与控制（P0）
 
-> 状态：**in-progress**（2026-12-03；B1、B4、B8、B9、B10 已落地；B2/B3 各第一片；B2/B3 其余、B5–B7 未开工）。
+> 状态：**in-progress**（2026-12-03；B1、B2、B4、B8、B9、B10 已落地；B3 第一片；B3 其余、B5–B7 未开工）。
 > 来源：[../roadmap.md](../roadmap.md)「收敛路线图：一步到位（2026-12）」§B。
 > 本文是该线的现状、任务与出口；路线图只保留验收场景、原则、波次与依赖。
 > 队列与窗口规则见 [README.md](README.md)；验证口径见 [../no-gates.md](../no-gates.md)
@@ -22,7 +22,7 @@ dev + `runtime-dev` + 免审批 `lisp-eval`；GUI 约 657 处 `with-noted-errors
 
 - [x] B1 全局 Stop：abort HTTP/SSE、关 socket、杀 subprocess 进程组、中断 eval；
       用挂起请求和 `(loop)` 各测一次。
-- [ ] B2 HTTP 取消模型：transport abort hook、socket shutdown、每请求 deadline、
+- [x] B2 HTTP 取消模型：transport abort hook、socket shutdown、每请求 deadline、
       超时线程必须回收。
 - [ ] B3 工具超时：每次 dispatch 默认预算；每工具可声明 `timeout-ms`；超时杀
       body/进程组；并行池取消真正停子任务。
@@ -281,10 +281,33 @@ supervisor 的范围。B4 以此边界完成。
 
 **边界（明确排除，不是遗漏）**：
 
-- **非流式** HTTP 请求的已开始 body 读不能中途取消（B2 明确记录；chat 走流式）；
+- **非流式** HTTP 请求现在也能中途取消（B2 完成：capped body abort + 超时线程回收）；
 - `:frame` 线程里的 `(loop)` 不强制 unwind（UI 线程安全，B4 决策）；
 - 因此「死循环都能停」按**人实际发起的路径**（child / worker）成立，不把
   `:frame` 里跑飞的 UI 求值算进来。
 
 **验证**：`make stop-paths` 全 PASS；`EIKONAL_RUN=0 ./run.sh` BUILD-OK；
 `make test` TEST-OK；`make docs` 绿。
+
+## 15. 结果（2026-12-03，B2 完成）
+
+**改动（`eikonal.harness/util/http/src/http.lisp`）**：
+
+- `%capped-response` 接收 `:signal`：`%capped-read-stream` 订阅 abort，中止时
+  关闭响应流（唤醒阻塞读），把读错误统一报成 `HTTP-REQUEST-ABORTED-ERROR`；
+- `%read-at-most` 从 `READ-SEQUENCE` 改成「数据就绪就逐字节读、否则 5ms 轮询
+  并检查 signal」——`READ-SEQUENCE` 会等满请求的字节数，分片 body 的取消会
+  晚到对端发完为止；
+- 整包 deadline 超时时，`%call-with-deadline` 现在 abort 一个**内部** signal
+  （与调用方 signal fuse），让被放弃的请求线程关闭流并退出——`超时线程必须
+  回收` 在 capped 路径成立。
+
+**验证**：
+
+- `util.http`：**110/110**，新增两条：
+  - capped body 首段后 abort，2s 内收到 `HTTP-REQUEST-ABORTED-ERROR`；
+  - 0.3s 整包 deadline 后 1.5s，名为 `dsh http request` 的线程数回到基线。
+- harness 全量 `tools/run-tests.lisp`：**166/166 passed**。
+
+**B2 的边界**：`关 socket` 实现为关闭响应流（底层传输随之释放），不是单独的
+`shutdown(2)` 调用；流式与 capped 都覆盖，非流式不再有「只能等对端」的缺口。

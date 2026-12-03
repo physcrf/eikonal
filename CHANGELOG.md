@@ -5,6 +5,12 @@
 
 ## 未发布
 
+- **B2 完成：非流式 HTTP 取消与超时线程回收（2026-12-03）**：`eikonal.harness`
+  的 `:MAX-BYTES` 路径接收 `:signal`，中止时关闭响应流并报
+  `HTTP-REQUEST-ABORTED-ERROR`；读改成「就绪逐字节/否则 5ms 轮询」，分片 body
+  也能及时取消；整包 deadline 超时 abort 内部 signal，被放弃的请求线程会退出
+  （测试断言 `dsh http request` 线程数归零）。util.http 110/110、harness 全量
+  166/166。
 - **B1 完成：全局 Stop 覆盖实际路径（2026-12-03）**：新增 `make stop-paths`
   一键跑 child/worker 两条 `(loop)` 探针（均 PASS）。B1 的每条路径有实现与证据：
   流式 HTTP/SSE（B2 测试）、聊天回合（agent-cancel）、child（0.02s SIGKILL）、
