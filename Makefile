@@ -7,7 +7,7 @@ VERSION := 1.0.0
 SBCL ?= sbcl
 TESTS := $(sort $(wildcard tests/check-*.lisp))
 
-.PHONY: test dist clean
+.PHONY: test dist docs clean
 
 test:
 	@fail=0; \
@@ -26,6 +26,9 @@ dist:
 	mkdir -p dist/$(NAME)-$(VERSION)
 	cp -R eikonal-package.sexp *.asd *.lisp README.md LICENSE tests \
 	      dist/$(NAME)-$(VERSION)/
+
+docs:
+	python3 tools/check-doc-links.py
 
 clean:
 	rm -rf dist
