@@ -49,9 +49,9 @@
                 (with-output-to-string (out)
                   (format out ";;; eikonal-version: 1~%;;; eikonal-requires: ~%")
                   (format out "(eikonal.base:document~%")
-                  (format out "  (eikonal.base:make-block-page :heading (list ~s) :attributes (list :heading-level 1))~%"
+                  (format out "  (eikonal.base:block-page :heading (list ~s) :attributes (list :heading-level 1))~%"
                           "EX1 LaTeX")
-                  (format out "  (eikonal.base:make-block-page :paragraph (list ~s))~%"
+                  (format out "  (eikonal.base:block-page :paragraph (list ~s))~%"
                           "A & B 100% #1")
                   (format out ")~%"))))
          (document (eikonal.eikon:eikon-document-load page))
