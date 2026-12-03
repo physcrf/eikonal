@@ -1,6 +1,6 @@
 # F · 构建 / 复现 / 部署（P2）
 
-> 状态：**in-progress**（2026-12-03；F1、F7 已落地，F2–F6 未开工）。
+> 状态：**in-progress**（2026-12-03；F1、F6、F7 已落地，F2–F5 未开工）。
 > 来源：[../roadmap.md](../roadmap.md)「收敛路线图：一步到位（2026-12）」§F。
 > 本文是该线的现状、任务与出口；路线图只保留验收场景、原则、波次与依赖。
 > 队列与窗口规则见 [README.md](README.md)；验证口径见 [../no-gates.md](../no-gates.md)
@@ -26,7 +26,7 @@ core 与 SDL frame 的 foreign 指针不兼容，开窗回退源码；
 - [ ] F3 默认加载面：`:all` → `:selected`/懒加载；启动预算有数字。
 - [ ] F4 内存/GC：长会话内存曲线、fd/线程泄漏；HUD 可见。
 - [ ] F5 CLIM fork：锁 commit、记本地 patch、最小 smoke；决定冻结还是跟上游。
-- [ ] F6 crash-only：autosave/restore drill 做成命令，季度真跑；24MB 快照恢复计时。
+- [x] F6 crash-only：autosave/restore drill 做成命令，季度真跑；24MB 快照恢复计时。
 - [x] F7 可移植性声明：SBCL/Linux only 写死；删 `#-sbcl` 门面。
 
 ## 4. 完成判据
@@ -79,3 +79,23 @@ fork、F6 crash-only 恢复 drill 均未开工。
 
 **F1 边界**：只验证「有 SBCL+Quicklisp+同级 CLIM 的机器」；不测无网络/无
 Quicklisp 的一次性安装（那是 F1 之外的 bootstrap），也不含 SDL 窗口启动。
+
+## 7. 结果（2026-12-03，F6）
+
+**改动（`code/gui/clim-esa/autosave.lisp`）**：
+
+- `autosave-restore-drill`：生成 24MB 合成正文，走**真实的**
+  `AUTOSAVE-WRITE-SNAPSHOT` / `AUTOSAVE-READ-FILE` 路径，报告写/读毫秒、恢复字符数
+  和快照路径，结束时删掉快照与 revision 记录；不碰任何用户缓冲区。
+- `M-x autosave-drill`：一行命令跑同一 drill（不常驻、不写用户数据）。
+- `dev/probes/check-restore-drill.lisp`：headless 版，断言 24,000,000 字符写读一致、
+  快照已删除。
+
+**第一次真实运行**（2026-12-03）：
+
+- `24000000 chars, write 19ms, read 192ms`；
+- 恢复字符数 = 写入字符数；快照文件已删除。
+
+**F6 边界**：drill 只覆盖快照 I/O 与解码，不覆盖「真崩溃后 GUI 重启 →
+`M-x recover-autosave` 打开缓冲区」那半段（需要窗口）；也没有做成系统级定时任务，
+「季度真跑」仍靠人记得按 `M-x autosave-drill`。

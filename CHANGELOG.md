@@ -5,6 +5,11 @@
 
 ## 未发布
 
+- **F6：autosave/restore drill（2026-12-03）**：新增 `autosave-restore-drill` 与
+  `M-x autosave-drill`：生成 24MB 合成正文，走真实快照写/读路径并计时，结束时删除
+  快照、不动用户缓冲区；`dev/probes/check-restore-drill.lisp` headless 验证
+  （写 19ms / 读 192ms，24,000,000 字符一致）。未覆盖崩溃后 GUI 重启 →
+  `recover-autosave` 的窗口半段。
 - **F1：从零构建脚本（2026-12-03）**：新增 `dev/fresh-checkout.sh`，在临时目录复制
   checkout（排除 `_eikonal-fasl`/`dist`/`.git` 等）、用全新 `HOME` 跑
   `EIKONAL_RUN=0 EIKONAL_CHAT=0 EIKONAL_PACKAGES=0 ./run.sh`，逐个检查并打印前提

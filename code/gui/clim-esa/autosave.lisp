@@ -396,6 +396,52 @@ AUTOSAVE-FORGET-SAVED-BUFFER 删。"
         (eikonal.text.editing:point buffer) (getf entry :text))))
     buffer))
 
+(defun autosave-restore-drill (&key (characters 24000000))
+  "Create a synthetic snapshot of CHARACTERS, time the write and the read, delete it.
+
+This is the crash-only drill (F6) without a frame: it exercises the real
+AUTOSAVE-WRITE-SNAPSHOT / AUTOSAVE-READ-FILE path at the 24MB bound, reports
+milliseconds, and leaves no snapshot behind.  A quarter's drill can run it from
+M-x or headless (dev/probes/check-restore-drill.lisp)."
+  (let* ((path (merge-pathnames "eikonal-autosave-drill.txt"
+                                (uiop:temporary-directory)))
+         (snapshot (autosave-file-for-path path))
+         (text (make-string characters :initial-element #\x)))
+    (unwind-protect
+         (let ((write-start (get-internal-real-time)))
+           (autosave-write-snapshot text :text path 0)
+           (let* ((write-ms (round (* 1000 (/ (- (get-internal-real-time)
+                                                 write-start)
+                                              internal-time-units-per-second))))
+                  (read-start (get-internal-real-time))
+                  (entry (autosave-read-file snapshot))
+                  (read-ms (round (* 1000 (/ (- (get-internal-real-time)
+                                                read-start)
+                                             internal-time-units-per-second)))))
+             (list :characters characters
+                   :write-ms write-ms
+                   :read-ms read-ms
+                   :restored-characters (length (getf entry :text))
+                   :snapshot (namestring snapshot))))
+      (ignore-errors (delete-file snapshot))
+      (remhash (namestring path) *autosave-revisions*))))
+
+(eikonal.editor.base:define-user-command (autosave-drill
+                                          :name "Autosave restore drill"
+                                          :command-table global-table
+                                          :safety :read
+                                          :approval :never
+                                          :undo-group nil
+                                          :agent-callable :no)
+    ()
+  "Crash-only drill (F6): write a 24MB synthetic autosave snapshot, read it back
+through the real restore path, report write/read milliseconds, delete it."
+  (let ((result (autosave-restore-drill)))
+    (display-message "自动保存恢复 drill：写 ~dms / 读 ~dms（~d 字符，已删除快照）"
+                     (getf result :write-ms)
+                     (getf result :read-ms)
+                     (getf result :restored-characters))))
+
 (eikonal.editor.base:define-user-command (recover-autosave
                                           :name "Recover autosave"
                                           :command-table global-table)
