@@ -356,17 +356,20 @@
   "B1 的全局 Stop：停掉当前能停的东西，返回做了什么。
 
 - 每个 in-flight 的 child eval：SIGKILL 那个独立进程（`(loop)` 也能停）；
+- 每个正在跑的 `:WORKER` 求值：对它的线程投 `EVAL-CANCELLED`（B4 第二片起
+  worker 有登记表；`(loop)` 也能停，但中断不回滚半成品）；
 - 每条正在跑的聊天回合：请 harness `agent-cancel`，工具体的 fused signal 随之
   收尾（bash 家族会杀进程组）。
 
-**不能停**：在 `:FRAME` / `:WORKER` 里跑飞的 Lisp 死循环——那是 B4 的硬超时/
-watchdog 范围，本函数不假装能杀同一个镜像里的线程。"
+**不能停**：在 `:FRAME` 线程里跑飞的 Lisp 死循环——那会把 UI 线程 unwind 到
+未知状态，本函数不假装能杀；`:FRAME` 的交接超时只取消**还没开始**的 thunk。"
   (let ((children (cancel-all-eval-children))
+        (workers (cancel-active-worker-evals))
         (turns 0))
     (dolist (session (eikonal.chat:all-chat-sessions))
       (when (eikonal.chat:chat-interrupt-turn session)
         (incf turns)))
-    (list :eval-children children :turns turns)))
+    (list :eval-children children :eval-workers workers :turns turns)))
 
 (define-user-command (stop-all :name "Stop all running work"
                                :command-table global-table
@@ -375,9 +378,9 @@ watchdog 范围，本函数不假装能杀同一个镜像里的线程。"
                                :undo-group nil
                                :agent-callable :no)
     ()
-  "Stop all running work (B1): kill in-flight child evals, ask every running
-chat turn's agent to cancel.  In-image :frame/:worker loops are out of scope
-(see B4)."
+  "Stop all running work (B1): kill in-flight child evals, interrupt running
+:worker evals, ask every running chat turn's agent to cancel.  :frame loops are
+not force-killed (only queued handoffs are cancelled)."
   (let ((result (stop-running-work)))
     (display-message "全局 Stop：杀掉 ~d 个 child eval，向 ~d 个回合发出打断。"
                      (getf result :eval-children) (getf result :turns))))

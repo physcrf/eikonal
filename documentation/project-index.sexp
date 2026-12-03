@@ -1,6 +1,6 @@
 (:format 1
- :generated "2026-12-04T00:05:58"
- :commit "ef876114"
+ :generated "2026-12-04T00:07:05"
+ :commit "14826a90"
  :systems ((:NAME "eikonal.api" :LAYER "公共 API" :DIRECTORY "code/api/" :SOURCE-FILE "code/api/eikonal.api.asd" :DESCRIPTION "Stable package API for eikonal (protocol + entry points, PB1)" :DEPS ("eikonal.base" "eikonal.document" "eikonal.theme" "eikonal.package") :EXTERNAL-P NIL)
 (:NAME "eikonal.base" :LAYER "编辑内核" :DIRECTORY "code/base/" :SOURCE-FILE "code/base/eikonal.base.asd" :DESCRIPTION NIL :DEPS ("eikonal.conditions" "eikonal.text.editing" "eikonal.buffer" "eikonal.mode" "eikonal.file-io" "eikonal.page" "eikonal.buffer-storage" "eikonal.document") :EXTERNAL-P NIL)
 (:NAME "eikonal.buffer" :LAYER "存储与编辑协议" :DIRECTORY "code/buffer/" :SOURCE-FILE "code/buffer/eikonal.buffer.asd" :DESCRIPTION "Buffer protocol (PB1 phase C)" :DEPS ("eikonal.text.editing" "eikonal.document" "eikonal.conditions") :EXTERNAL-P NIL)
@@ -301,13 +301,13 @@
 (:PATH "code/gui/clim-esa/eval-backtrace.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 124 :PURPOSE "EVAL-BACKTRACE --- structured frames for failed eval results (RP1 A2)." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/eval-child.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 528 :PURPOSE "EVAL-CHILD --- fresh-child eval, audit and test runners (EP1/RP1)." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/eval-commands-batch.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 284 :PURPOSE "Lisp eval 的批量/失败导航命令（GB1：从 EVAL-COMMANDS.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/eval-commands.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 418 :PURPOSE "EVAL-COMMANDS --- eval-defun/region/expression and source jumps." :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/eval-commands.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 421 :PURPOSE "EVAL-COMMANDS --- eval-defun/region/expression and source jumps." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/eval-log.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 115 :PURPOSE "EVAL-LOG --- append-only shared eval log (RP1 A5)." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/eval-repl.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 506 :PURPOSE "EVAL-REPL --- minibuffer and *Lisp REPL* entry points, history." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/eval-results.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 178 :PURPOSE "EVAL-RESULTS --- *Lisp* result buffer, formatting and last-error views." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/eval-socket-server.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 136 :PURPOSE "eval socket 的监听/连接生命周期（GB1：从 EVAL-SOCKET.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/eval-socket.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 411 :PURPOSE "EVAL-SOCKET --- local eval socket for external clients (RP1 A5, first slice)." :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/eval.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 1186 :PURPOSE "structured eval entry (EP1 A0)." :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/eval.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 1235 :PURPOSE "structured eval entry (EP1 A0)." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/extended-command-read.lisp" :SYSTEM "eikonal.editor/commands" :LINES 513 :PURPOSE "浮层宿主、状态目录、回落选择器与命令参数读取。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/extended-command.lisp" :SYSTEM "eikonal.editor/commands" :LINES 251 :PURPOSE "2026-11-02 LF1：本文件保留命令名/按键显示、M-x provider 与历史；" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/files-commands.lisp" :SYSTEM "eikonal.editor/files" :LINES 122 :PURPOSE "文件命令：打开对象与保存/还原入口（GB1：从 FILES.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)

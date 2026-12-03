@@ -1,6 +1,6 @@
 # B · 运行时安全与控制（P0）
 
-> 状态：**in-progress**（2026-12-03；B1/B2/B3 各第一片、B4 两片、B8、B9、B10 已落地；B1/B2/B3 其余、B4 其余、B5–B7 未开工）。
+> 状态：**in-progress**（2026-12-03；B1/B2/B3 各第一片、B4 完成、B8、B9、B10 已落地；B1/B2/B3 其余、B5–B7 未开工）。
 > 来源：[../roadmap.md](../roadmap.md)「收敛路线图：一步到位（2026-12）」§B。
 > 本文是该线的现状、任务与出口；路线图只保留验收场景、原则、波次与依赖。
 > 队列与窗口规则见 [README.md](README.md)；验证口径见 [../no-gates.md](../no-gates.md)
@@ -26,7 +26,7 @@ dev + `runtime-dev` + 免审批 `lisp-eval`；GUI 约 657 处 `with-noted-errors
       超时线程必须回收。
 - [ ] B3 工具超时：每次 dispatch 默认预算；每工具可声明 `timeout-ms`；超时杀
       body/进程组；并行池取消真正停子任务。
-- [ ] B4 eval 硬超时：`:worker` 不裸 `eval`；watchdog / `sb-thread:interrupt`；
+- [x] B4 eval 硬超时：`:worker` 不裸 `eval`；watchdog / `sb-thread:interrupt`；
       `:frame` 交接超时后取消 thunk，不是只让调用方放弃。
 - [ ] B5 supervisor：回合在可 kill 的线程组/子进程；崩溃不拖垮 frame；有 restart。
 - [ ] B6 每回合 checkpoint + 撤回：源码改前存旧 form/文件快照；包安装/配置修改
@@ -234,3 +234,32 @@ harness 全量测试结果见本轮提交。
 
 **B4 仍未做**：`:frame` 里**已经开始**的 thunk 的强制中止（只取消了排队未开始的）；
 真实窗口里的交接超时验收。
+
+## 13. 结果（2026-12-03，B4 完成）
+
+**B4 的三条都有落地**：
+
+1. `:worker` 不裸 `eval`：watchdog 线程到点 `INTERRUPT-THREAD` 投
+   `EVAL-TIMEOUT`（§12）。
+2. watchdog / `sb-thread:interrupt`：`(loop)` + 1s 实测 1000ms 收住。
+3. `:frame` 交接超时后取消 thunk：排队未开始的 pending 标 `cancelled`，
+   frame 线程跳过（§11）；已开始的 thunk 不强行 unwind。
+
+**新增（本轮，供全局 Stop 用）**：
+
+- `*active-worker-evals*` 登记表 + `active-worker-eval-count` /
+  `cancel-active-worker-evals`：每个 `:worker` 求值把当前线程登记，`M-x
+  stop-all` 现在能对它们投 `EVAL-CANCELLED`（新条件），收成失败结果。
+- `stop-running-work` 返回值新增 `:eval-workers`；docstring 从「worker 属于 B4、
+  本函数不假装能杀」改成「worker 会被中断；`:frame` 仍不强杀」。
+
+**决策：已开始的 `:frame` thunk 不强杀。** 它跑在 UI 线程上；强行 interrupt
+可能把 frame 留在半更新的状态（布局/命令循环/输入法）。能安全做的是「未开始
+就取消」，这已经落地；要强杀必须先把 thunk 移到可丢弃的线程，那是 B5
+supervisor 的范围。B4 以此边界完成。
+
+**验证**：
+
+- `dev/probes/check-stop-worker-eval.lisp`：worker `(loop)` 登记 → Stop 取消 1 个
+  → 收到 `EVAL-CANCELLED` → 登记表清空。**4/4 PASS**。
+- `EIKONAL_RUN=0 ./run.sh`：BUILD-OK（0 own warning）；`make test`：TEST-OK。

@@ -5,6 +5,12 @@
 
 ## 未发布
 
+- **B4 完成：Stop 能停 :worker 死循环（2026-12-03）**：新增
+  `*active-worker-evals*` 登记、`cancel-active-worker-evals` 与
+  `EVAL-CANCELLED` 条件；`M-x stop-all` 现在中断正在跑的 `:worker` 求值，返回
+  值加 `:eval-workers`。探针 `check-stop-worker-eval` 4/4。**决策**：已开始的
+  `:frame` thunk 不强杀（UI 线程安全），只取消排队未开始的；强杀留给 B5。
+  BUILD-OK（0 own warning）、make test TEST-OK。
 - **B4 第二片：:worker eval 硬超时（2026-12-03）**：`:worker` 不再裸 eval；
   每次求值起一个 watchdog，预算到点用 `sb-thread:interrupt-thread` 投
   `EVAL-TIMEOUT`，外层收成失败结果并 terminate watchdog。`(loop)` + 1s 实测

@@ -551,6 +551,13 @@ NOT touched; this is not an image rollback.
              (format stream "Eval timed out (child or worker image).")))
   (:documentation "The child process, or a :WORKER form, exceeded the request timeout."))
 
+(define-condition eval-cancelled (eval-error)
+  ()
+  (:report (lambda (condition stream)
+             (declare (ignore condition))
+             (format stream "Eval cancelled by Stop.")))
+  (:documentation "A running :WORKER form was interrupted by the global Stop."))
+
 (define-condition eval-child-error (eval-error)
   ((message :initarg :message :initform "child failed" :reader eval-child-error-message))
   (:report (lambda (condition stream)
@@ -827,6 +834,41 @@ function like any other nonlocal exit."
 
 ;;; ---------------------------------------------------------------------------
 
+;;; ---------------------------------------------------------------------------
+;;; Running :worker evals, for the global Stop (B1/B4)
+;;; ---------------------------------------------------------------------------
+
+(defvar *active-worker-evals* '()
+  "The threads currently running a :WORKER form, newest first.
+
+The global Stop (`M-x stop-all`) can only interrupt what it can name; before this
+list a worker loop was invisible to it.  The list is process-wide, like the
+threads themselves; the lock is only for add/remove/copy.")
+
+(defvar *active-worker-evals-lock*
+  (sb-thread:make-mutex :name "eikonal active worker evals"))
+
+(defun active-worker-eval-count ()
+  "How many :WORKER forms are running right now."
+  (sb-thread:with-mutex (*active-worker-evals-lock*)
+    (length *active-worker-evals*)))
+
+(defun cancel-active-worker-evals ()
+  "Interrupt every running :WORKER form with EVAL-CANCELLED; answer how many.
+
+Each target has a handler-case around its form (the one that also catches the
+watchdog's EVAL-TIMEOUT), so the interrupt unwinds that form and publishes a
+failed result.  Like the watchdog this is an interrupt, not a rollback: a
+half-finished in-image mutation stays done.  The agent's :CHILD path is untouched."
+  (let ((threads (sb-thread:with-mutex (*active-worker-evals-lock*)
+                   (copy-list *active-worker-evals*))))
+    (dolist (thread threads)
+      (unless (eq thread sb-thread:*current-thread*)
+        (ignore-errors
+          (sb-thread:interrupt-thread
+           thread (lambda () (error 'eval-cancelled))))))
+    (length threads)))
+
 (defun eval-form (form &key (source :tool) (caller :human) (package *package*)
                             (thread nil) (policy :live) (timeout 15)
                             (approval :none) (restart nil) (check nil)
@@ -875,13 +917,20 @@ The agent defaults to :CHILD; human callers default to :WORKER.  A requested
                          current
                          (lambda () (error 'eval-timeout)))))))
                 :name "eikonal worker eval watchdog"))
+         (sb-thread:with-mutex (*active-worker-evals-lock*)
+           (push current *active-worker-evals*))
          (unwind-protect
               (handler-case
                   (%eval-form-now form check source package restart)
                 (eval-timeout (condition)
+                  (%eval-failure condition :form form :source source))
+                (eval-cancelled (condition)
                   (%eval-failure condition :form form :source source)))
            (sb-thread:with-mutex (lock)
              (setf done t))
+           (sb-thread:with-mutex (*active-worker-evals-lock*)
+             (setf *active-worker-evals*
+                   (delete current *active-worker-evals* :test #'eq)))
            (ignore-errors
              (sb-thread:interrupt-thread
               watchdog (lambda () (sb-thread:terminate-thread watchdog)))))))
