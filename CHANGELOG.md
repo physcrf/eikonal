@@ -5,6 +5,10 @@
 
 ## 未发布
 
+- **F4 soak 工具（2026-12-03）**：新增 `dev/probes/check-soak.lisp` 与 `make soak`：
+  离屏 frame 开 50 个缓冲区，循环插入/撤销/重做，5s 采样，打印 RSS/fd/线程曲线并
+  断言线程 ≤+4、fd ≤+16；时长 `EIKONAL_SOAK_SECONDS`（默认 120）。5 分钟实测：
+  fd 7→8、线程 3→3，RSS 183→386MB（仍在减速增长，30 分钟结论待跑）。
 - **F3 第一片：启动预算可重复（2026-12-03）**：`PACKAGE-STARTUP` 打印
   `mode/loaded/ms`；新增 `dev/probes/measure-package-startup.lisp` 与
   `make startup-budget`，三种 auto-load 档各起一个独立进程。实测 `:all` 加载 6 个包

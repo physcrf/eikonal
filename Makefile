@@ -10,7 +10,7 @@
 
 SHELL := /bin/bash
 
-.PHONY: test test-fast smoke startup-budget smex-test packages style docs systems index project-index-check project-test error-policy warnings warnings-update collisions internals hooks clean archive release-check release-facts typesetting-test repro repro-all agent-eval metrics metrics-compare polish profile cover snap-diff
+.PHONY: test test-fast smoke startup-budget soak smex-test packages style docs systems index project-index-check project-test error-policy warnings warnings-update collisions internals hooks clean archive release-check release-facts typesetting-test repro repro-all agent-eval metrics metrics-compare polish profile cover snap-diff
 
 # 日常：4 条核心不变量（document model / transaction / paths / api-surface）
 # + eikonal.document/tests + eikonal.typesetting/tests。无锁、可重复。
@@ -80,6 +80,12 @@ startup-budget:
 	      EIKONAL_PACKAGE_AUTO_LOAD="$$mode" \
 	      sbcl --non-interactive --load dev/probes/measure-package-startup.lisp || exit $$?; \
 	done
+
+# F4：离屏 soak（50 个缓冲区、连续编辑；默认 120s）。
+# 季度/发布前用 EIKONAL_SOAK_SECONDS=1800 跑长版；不是门禁。
+soak:
+	EIKONAL_SOAK_SECONDS=$${EIKONAL_SOAK_SECONDS:-120} \
+		sbcl --non-interactive --disable-debugger --load dev/probes/check-soak.lisp
 
 # SM1：smex 并入 core 后的手动审计（不是门禁）。core 部分不开窗；provider 部分
 # 用 offscreen frame 走真实 M-x。
