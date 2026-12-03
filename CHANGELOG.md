@@ -5,6 +5,11 @@
 
 ## 未发布
 
+- **G4 第一片：headless 红队（2026-12-03）**：新增
+  `dev/probes/check-red-team.lisp` 与 `make red-team`：截断 form、未来版本头、
+  未知 block kind、未注册 operator、2MB 单行、5000 层嵌套、注入文本 7 项；
+  前两类与未注册 operator 明确报错/读错，2MB 50ms、深嵌套不爆栈、注入文本仍
+  只是数据。观察并记录：未知 block kind 被静默接受（未修）。活窗口/死循环红队未做。
 - **D8：200k 行键入延迟基准（2026-12-03）**：新增
   `dev/probes/check-typing-latency.lisp` 与 `make typing-latency`：200,000 行 /
   9.2MB text-buffer，中部连续插入 20 字符；实测 **3.90 ms/字符**（与 2026-11-30

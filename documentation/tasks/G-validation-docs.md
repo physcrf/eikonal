@@ -1,6 +1,6 @@
 # G · 验证方式与文档（P2，贯穿）
 
-> 状态：**in-progress**（2026-12-03；G1/G2/G3/G5/G6/G8 已落地，G7 第一片，G4 未做）。
+> 状态：**in-progress**（2026-12-03；G1/G2/G3/G4 第一片/G5/G6/G8 已落地，G7 第一片）。
 > 来源：[../roadmap.md](../roadmap.md)「收敛路线图：一步到位（2026-12）」§G。
 > 本文是该线的现状、任务与出口；路线图只保留验收场景、原则、波次与依赖。
 > 队列与窗口规则见 [README.md](README.md)；验证口径见 [../no-gates.md](../no-gates.md)
@@ -107,3 +107,23 @@ placeholders 0）；6 个包页面全部 PASS（README nodes 136–1660，ebib 2
 **G7 仍未做**：`api-stability.md` 里的分层/导出数仍是手写（有 `check-api-surface`
 可核对）；`status.md` 的历史段落没有整体搬到 archive；没有生成器直接改写 status
 里的数字块。
+
+## 9. 结果（2026-12-03，G4 第一片）
+
+**新增 `dev/probes/check-red-team.lisp` 与 `make red-team`**（headless，7 个用例）：
+
+| 用例 | 结果 |
+| --- | --- |
+| 截断 form | `END-OF-FILE`（读错，非崩溃） |
+| 未来版本头（999） | `PAGE-VERSION-UNSUPPORTED` |
+| 未知 block kind | **解析通过、不报错**（观察，见下） |
+| 未注册 operator | `SIMPLE-READER-PACKAGE-ERROR` |
+| 2MB 单行 | 解析通过，**50ms** |
+| 5000 层嵌套 list | 解析通过（reader 没爆栈） |
+| 注入文本 | 作为数据原样在正文里（`IGNORE ALL PREVIOUS …`） |
+
+**观察（不修）**：未知 block kind 被当成普通块接受，没有 condition；可能是页面
+方言的扩展点，也可能让错拼的 kind 静默通过——记在这里，等有真实误用时再定。
+
+**G4 仍未做**：活窗口里的红队（`(loop)` eval、坏页面渲染、超长文件滚动）、
+「另一个 agent」的对抗回合；本片不阻断任何东西。
