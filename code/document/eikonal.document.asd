@@ -14,6 +14,9 @@
 (defsystem "eikonal.document"
   :description "Node, position, annotation and fragment protocol for eikonal documents"
   :license "BSD"
+  ;; D7：模型层错误都挂在 EIKONAL.ERROR 下；document 是纯协议，但条件根是
+  ;; 零依赖的底层系统，不构成环。
+  :depends-on ("eikonal.conditions")
   :serial t
   :in-order-to ((test-op (test-op "eikonal.document/tests")))
   :components ((:file "packages")

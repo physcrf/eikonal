@@ -7,8 +7,8 @@
 | 层 | 系统 | 目录 | 直接依赖（本仓） |
 | :--- | :--- | :--- | :--- |
 | 条件 | `eikonal.conditions` | `code/conditions/` | — |
-| document | `eikonal.document` | `code/document/` | — |
-| 存储与编辑协议 | `eikonal.buffer` | `code/buffer/` | `eikonal.document` |
+| document | `eikonal.document` | `code/document/` | `eikonal.conditions` |
+| 存储与编辑协议 | `eikonal.buffer` | `code/buffer/` | `eikonal.conditions`, `eikonal.document` |
 | 存储与编辑协议 | `eikonal.buffer-storage` | `code/buffer/storage/` | `eikonal.buffer`, `eikonal.document`, `eikonal.mode` |
 | 存储与编辑协议 | `eikonal.file-io` | `code/file-io/` | `eikonal.buffer`, `eikonal.conditions`, `eikonal.document`, `eikonal.mode`, `eikonal.page` |
 | 存储与编辑协议 | `eikonal.mode` | `code/mode/` | `eikonal.buffer`, `eikonal.document` |

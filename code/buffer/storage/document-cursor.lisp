@@ -14,7 +14,8 @@
 ;;; unit 协议在 item/line 原语之上跑（P2 之后逐个补 document 方法）。
 (cl:in-package #:eikonal.buffer)
 
-(define-condition document-cursor-boundary-error (edit:editing-condition error)
+(define-condition document-cursor-boundary-error
+    (edit:editing-condition eikonal.conditions:eikonal.error)
   ((direction :initarg :direction :reader document-cursor-error-direction))
   (:report (lambda (condition stream)
              (format stream "document cursor 已经在缓冲区~a边界（~a）。"
@@ -26,7 +27,8 @@
    "光标在文档开头/末尾还继续移动或删除。应用层用
 EDIT:BUFFER-BOUNDARY-ERROR-P 判断它，语义同旧 Cluffer 的 end/beginning-of-buffer。"))
 
-(define-condition document-cursor-range-error (edit:editing-condition error)
+(define-condition document-cursor-range-error
+    (edit:editing-condition eikonal.conditions:eikonal.error)
   ((line :initarg :line :reader document-cursor-error-line)
    (column :initarg :column :reader document-cursor-error-column))
   (:report (lambda (condition stream)

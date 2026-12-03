@@ -36,7 +36,7 @@
 ;;; Conditions
 ;;; ---------------------------------------------------------------------------
 
-(define-condition document-error (error)
+(define-condition document-error (eikonal.conditions:eikonal.error)
   ((document :initarg :document :initform nil :reader document-error-document))
   (:documentation "Base condition for misuse of the document protocol."))
 

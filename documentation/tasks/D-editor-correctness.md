@@ -1,6 +1,6 @@
 # D · 编辑器正确性债（P1）
 
-> 状态：**in-progress**（2026-12-03；D1、D2、D3、D6、D9、D10 已落地，D4/D5/D7/D8 未开工）。
+> 状态：**in-progress**（2026-12-03；D1、D2、D3、D6、D9、D10 已落地；D7 第一片已落地；D4/D5/D8 未开工）。
 > 来源：[../roadmap.md](../roadmap.md)「收敛路线图：一步到位（2026-12）」§D。
 > 本文是该线的现状、任务与出口；路线图只保留验收场景、原则、波次与依赖。
 > 队列与窗口规则见 [README.md](README.md)；验证口径见 [../no-gates.md](../no-gates.md)
@@ -189,3 +189,26 @@ SDL2 后端已把 `:i-beam` 映射到系统 ibeam，文字区不再用默认箭�
 `make test` 见本轮提交。
 
 **未做**：recover 命令仍是全量读（显式操作，可接受）；没有做快照索引文件。
+
+## 11. 结果（2026-12-03，D7 第一片）
+
+**改动**：模型层错误统一挂到 `eikonal.error` 之下：
+
+- `code/document/protocol.lisp`：`document-error` 由 `(error)` 改为
+  `(eikonal.conditions:eikonal.error)`；boundary/immutable/transaction 等子类随之。
+- `code/file-io/tree-document-guard.lisp`：`document-too-complex` /
+  `document-too-large` 改挂 `eikonal.error`。
+- `code/buffer/storage/document-cursor.lisp`：两个 cursor 错误在
+  `edit:editing-condition` 之外补上 `eikonal.error`。
+- 系统依赖：`eikonal.document` 与 `eikonal.buffer` 显式依赖
+  `eikonal.conditions`（此前只「碰巧」在完整镜像里能编译，单独加载 document
+  会在条件类未定义时失败——`make test` 抓到了）。
+- `dev/probes/check-error-hierarchy.lisp`：逐类断言 model 错误都在
+  `eikonal.error` 下。
+
+**验证**：探针 PASS；`make test` TEST-OK；`eikonal.eikon make test` 17/17 PASS；
+`EIKONAL_RUN=0 ./run.sh` BUILD-OK；`make systems`/`make index`/`make docs` 全绿
+（34 系统图）。
+
+**D7 仍未做**：命令边界统一（命令层的 handler 仍分散）；GUI
+`with-noted-errors` 只减不增（仍停在 670，未做任何删减）。

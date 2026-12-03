@@ -5,6 +5,13 @@
 
 ## 未发布
 
+- **D7 第一片：模型层错误统一挂 `eikonal.error`（2026-12-03）**：`document-error`
+  （及 boundary/immutable/transaction 子类）、`document-too-complex`、
+  `document-too-large`、两个 document-cursor 错误都改为 `eikonal.error` 的子类；
+  `eikonal.document` 与 `eikonal.buffer` 显式依赖 `eikonal.conditions`（修掉单独
+  加载 document 时条件类未定义的隐患）。探针 `check-error-hierarchy` 逐类断言；
+  make test、eikonal.eikon 17/17、BUILD-OK、systems/index/docs 全过。
+  **未做**：命令边界统一与 GUI noted-error 数量下降。
 - **D9：autosave 启动不再整份读快照（2026-12-03）**：`autosave-enable` 以前为了
   显示「N 个自动保存」调 `autosave-entries`，把每份快照（可达 24MB）连同正文整份
   读出。新增 `autosave-pending-count`，启动只列举目录数文件名；内容与坏文件处理

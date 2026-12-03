@@ -1,7 +1,7 @@
 (defsystem "eikonal.buffer"
   :license "BSD"
   :description "Buffer protocol (PB1 phase C)"
-  :depends-on ("eikonal.text.editing" "eikonal.document")
+  :depends-on ("eikonal.text.editing" "eikonal.document" "eikonal.conditions")
   :serial t
   :components ((:file "packages")
                (:file "buffer")

@@ -45,7 +45,7 @@ P1 的行索引/惰性盒已落地，可编辑上限与 `*TREE-DOCUMENT-OPEN-SIZ
 (defparameter *tree-document-open-size-limit-env* "EIKONAL_OPEN_SIZE_LIMIT_MB"
   "用环境变量覆盖上限（兆字节，整数）；审计拿小页面验证守卫用。")
 
-(define-condition document-too-complex (error)
+(define-condition document-too-complex (eikonal.conditions:eikonal.error)
   ((path :initarg :path :reader document-too-complex-path)
    (elements :initarg :elements :initform 0 :reader document-too-complex-elements)
    (nodes :initarg :nodes :initform 0 :reader document-too-complex-nodes)
@@ -70,7 +70,7 @@ P1 的行索引/惰性盒已落地，可编辑上限与 `*TREE-DOCUMENT-OPEN-SIZ
   (:documentation
    "EL1 的元素数守卫：文件字节数在可编辑档内，但元素/节点数量病态时放弃可编辑。"))
 
-(define-condition document-too-large (error)
+(define-condition document-too-large (eikonal.conditions:eikonal.error)
   ((path :initarg :path :reader document-too-large-path)
    (size :initarg :size :initform 0 :reader document-too-large-size)
    (limit :initarg :limit :initform 0 :reader document-too-large-limit))
