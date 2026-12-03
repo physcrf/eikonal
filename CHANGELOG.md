@@ -5,6 +5,10 @@
 
 ## 未发布
 
+- **B5 完成（2026-12-04）**：登记/Stop 宽限记录/陈旧复位/离屏演练/restart 全链
+  落地；**决策**：turn 线程不 force-kill，kill-tree 用 signal 树（工具
+  kill-group、SIGKILL child、kill-tasks、agent-cancel 下传），不造第二套强杀。
+  风险（卡死纯 Lisp turn 仍是线程泄漏）写在 tasks/B §23。
 - **B5 restart：M-x restart-last-turn（2026-12-04）**：取最后一条 `:user`
   消息重发；无会话/无消息/回合忙时拒绝。`make restart-turn` 离屏探针 7/7
   （stub sender，不真发模型请求）。BUILD-OK（0 own warning）、make test

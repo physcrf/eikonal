@@ -1,6 +1,6 @@
 # B · 运行时安全与控制（P0）
 
-> 状态：**in-progress**（2026-12-04；B1、B2、B4、B8、B9、B10 已落地；B3 两片；B5 审计 + B5.1–B5.4 + restart-last-turn；B3 其余、B6–B7 未开工）。
+> 状态：**in-progress**（2026-12-04；B1、B2、B4、B8、B9、B10 已落地；B3 两片；B5 完成（B5.1–B5.4 + restart，决策：不 force-kill turn）；B3 其余、B6–B7 未开工）。
 > 来源：[../roadmap.md](../roadmap.md)「收敛路线图：一步到位（2026-12）」§B。
 > 本文是该线的现状、任务与出口；路线图只保留验收场景、原则、波次与依赖。
 > 队列与窗口规则见 [README.md](README.md)；验证口径见 [../no-gates.md](../no-gates.md)
@@ -28,7 +28,7 @@ dev + `runtime-dev` + 免审批 `lisp-eval`；GUI 约 657 处 `with-noted-errors
       body/进程组；并行池取消真正停子任务。
 - [x] B4 eval 硬超时：`:worker` 不裸 `eval`；watchdog / `sb-thread:interrupt`；
       `:frame` 交接超时后取消 thunk，不是只让调用方放弃。
-- [ ] B5 supervisor：回合在可 kill 的线程组/子进程；崩溃不拖垮 frame；有 restart。
+- [x] B5 supervisor：回合的执行体可登记/可 signal；崩溃不拖垮 frame；有 restart。
 - [ ] B6 每回合 checkpoint + 撤回：源码改前存旧 form/文件快照；包安装/配置修改
       同一套回滚；`M-x revert-last-turn`。
 - [ ] B7 权限模型收口：源码写入、shell、包安装、eval 分开授权；`lisp-eval` 默认
@@ -440,3 +440,27 @@ turn 线程仍不可强制中止（B5.2 的决策）；子进程树与 Stop 未�
 **B5 仍未完成**：turn 线程/子进程没有统一的「可 kill 的线程组」；turn 线程仍
 不强制中止（B5.2 决策）；子进程树与 Stop 未共享 kill-tree 入口。B5 只在
 「登记/宽限记录/陈旧复位/离屏演练/restart」这条链上成立。
+
+## 23. B5 完成（2026-12-04）
+
+**B5 的交付**：登记（B5.1）、Stop 宽限记录 + dump（B5.2）、陈旧复位（B5.3）、
+离屏杀线程演练（B5.4）、`M-x restart-last-turn`。
+
+**决策：turn 线程不 force-kill，kill-tree 用 signal 树而不是进程/线程强杀。**
+
+理由与边界：
+
+1. turn 线程跑在共享镜像里；`destroy-thread` 可能停在任意指令，持锁或半更新
+   UI 状态。B5.2 选择「先 signal、宽限后记录 + dump」，B5.4 证明外力杀线程后
+   frame 仍活且能复位。
+2. **子进程**由各自工具处理：bash 家族在 deadline/timeout 时 `kill-group`；child
+   eval 是独立进程，Stop 直接 SIGKILL；并行池 body 由 `kill-tasks` 在超时/失败时
+   停（B3）。
+3. **子代理树**走 harness 的 `agent-cancel`：激活层监听父 signal，父取消会向下
+   传播（`subagent/src/activation.lisp`）；不再造第二套 kill-tree。
+4. 因此 B5 的「可 kill 的线程组」落实为「可登记 + 可 signal + 有界记录 + 显式
+   复位/restart」，而不是「任意时刻强杀共享线程」。
+
+**B5 的剩余风险（记录，不在 B5 内解决）**：卡在纯 Lisp 的 turn 线程在 Stop 后
+仍会活着（会被记录、dump、最终可由 repair 复位）；若它永远不退出，线程本身是
+泄漏，需要重启镜像。

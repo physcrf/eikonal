@@ -1,6 +1,6 @@
 # 回合/进程监督（B5 审计）
 
-> 状态：B5.1–B5.4 + restart 已落地；2026-12-04。B5.2 记录 + dump，不强杀。这份清单回答「supervisor 要管什么、
+> 状态：B5 完成（2026-12-04）：登记/记录/复位/演练/restart；决策不 force-kill turn。这份清单回答「supervisor 要管什么、
 > 现在谁能被停」，是 B5 动代码前的底稿。线程/进程创建点用
 > `python3 dev/probes/check-thread-sites.py` 复核（当前 **25 处 / 24 文件**）。
 
@@ -93,3 +93,10 @@
 `M-x restart-last-turn` / `%restart-last-turn`：重发最后一条 `:user` 消息；
 忙/无会话/无用户消息时拒绝。`make restart-turn` 7/7。可 kill 的线程组与
 kill-tree 仍未做。
+
+## 11. B5 收口决定（2026-12-04）
+
+B5 的「killable」按以下边界完成：turn 线程 **signal + 宽限记录 + dump**，不
+`destroy-thread`；子进程由工具自身的 `kill-group` / SIGKILL / `kill-tasks` 停；
+子代理树由 harness `agent-cancel` 沿父 signal 向下传播。没有第二套 kill-tree。
+理由与风险见 [tasks/B §23](tasks/B-runtime-control.md)。
