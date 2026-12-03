@@ -627,7 +627,35 @@ index after looking at the outline."
               while (plusp count)
               do (write-string chunk out :end count))))))
 
-(defun %revert-last-turn ()
+(defun %refresh-reverted-buffers (paths frame)
+  "Reload any open buffer whose file was just written back; answer how many."
+  (if (null frame)
+      0
+      (let ((count 0))
+        (dolist (path paths count)
+          (let ((buffer (ignore-errors
+                          (find-buffer-for-object
+                           (base:make-object path :kind :file) frame))))
+            (when buffer
+              ;; Read into a temporary buffer, then swap it in: reading directly
+              ;; into a non-empty buffer appends instead of replacing.
+              (let ((source (base:make-text-buffer-from-string "")))
+                (setf (buffer-filepath source) path)
+                (when (ignore-errors (read-path-into-buffer source (pathname path) :hooks nil))
+                  (ignore-errors
+                    (%replace-buffer-from-source buffer source)
+                    (setf (base:buffer-read-only-p buffer)
+                          (base:buffer-read-only-p source)
+                          (buffer-file-write-time buffer)
+                          (buffer-file-write-time source)
+                          (buffer-file-saved-p buffer) t
+                          (base:buffer-file-format buffer)
+                          (base:buffer-file-format source))
+                    (base:note-buffer-saved buffer)
+                    (doc:document-clear-undo-history buffer))
+                  (incf count)))))))))
+
+(defun %revert-last-turn (&key frame)
   "Copy the newest checkpoint generation's snapshots back; answer how many files."
   (let* ((root (%source-checkpoint-root))
          (dirs (ignore-errors
@@ -639,7 +667,8 @@ index after looking at the outline."
     (if (null dirs)
         0
         (let ((dir (first dirs))
-              (count 0))
+              (count 0)
+              (paths '()))
           (dolist (path-file (ignore-errors (directory (merge-pathnames "*.path" dir))))
             (let* ((base (pathname-name path-file))
                    (snapshot (merge-pathnames (format nil "~a.snapshot" base) dir))
@@ -650,9 +679,10 @@ index after looking at the outline."
                   (eikonal.file-io:call-with-atomic-output-file
                    original
                    (lambda (out) (write-string text out)))
+                  (push original paths)
                   (incf count)))))
           (ignore-errors (uiop:delete-directory-tree dir :validate t))
-          count))))
+          (values count (%refresh-reverted-buffers (nreverse paths) frame))))))
 
 (defun lisp-source-replace-form (designator new-text
                                  &key index-number name revision dry-run frame)

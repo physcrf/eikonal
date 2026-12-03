@@ -5,6 +5,11 @@
 
 ## 未发布
 
+- **B6 第二片：回滚后刷新打开的缓冲区（2026-12-04）**：`%revert-last-turn`
+  接收 frame；写回后用临时 source buffer 读盘并 `%replace-buffer-from-source`
+  替换已打开缓冲区，复位只读/写盘时间/格式/撤销历史。离屏探针
+  `make source-checkpoint-buffer` 7/7。**未做**：包安装/配置回滚、并发回合隔离、
+  diff/选择性回滚。
 - **E2/E3 完成（2026-12-04）**：扶正 `eikonal.editor.api` 为唯一包 API；
   `eikonal.api` 降为 headless 核心协议，删掉「不是第二个稳定 API」的自我矛盾。
   `documentation/manifest.sexp` 生成产品 1.0.0、已发布 0.8.0、surface 32、

@@ -530,3 +530,17 @@ BUILD-OK（0 own warning）、`make test` TEST-OK。
 - 回滚只写盘，**打开的缓冲区不会自动刷新**（命令提示重开/还原）；
 - 回合外的编辑不记录；并发回合共用一个 generation；
 - 没有 checkpoint 的 diff/预览/选择性回滚。
+
+## 27. 结果（2026-12-04，B6 第二片：缓冲区刷新）
+
+**改动**：`%revert-last-turn` 新增 `:frame`；写回磁盘后对每个原路径找已打开的
+buffer，用「临时 source buffer 读盘 + `%replace-buffer-from-source`」替换内容，
+并把只读/写盘时间/格式/`note-buffer-saved`/撤销历史复位。命令
+`M-x revert-last-turn` 传入当前 frame。
+
+**验证**：`dev/probes/check-source-checkpoint-buffer.lisp`（`make
+source-checkpoint-buffer`，离屏 frame）**7/7 PASS**：打开文件 → 快照 → 改缓冲区 →
+回滚写入磁盘并刷新 buffer，内容与磁盘一致、撤销历史清掉。
+
+**B6 仍未做**：包安装/配置修改没有同一套回滚；并发回合共用一个 generation；
+没有 diff/预览/选择性回滚。

@@ -391,7 +391,7 @@
 Only files edited through LISP-SOURCE-REPLACE-FORM during that turn are covered;
 package installs/config files are not yet.  Open buffers may still hold the old
 text — reopen or revert them after this."
-  (let ((count (%revert-last-turn)))
+  (let ((count (%revert-last-turn :frame eikonal.clim:*application-frame*)))
     (display-message "回滚了上一回合的 ~d 个源文件（打开的缓冲区需重开/还原）" count)
     count))
 
