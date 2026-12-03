@@ -1,6 +1,6 @@
 # D · 编辑器正确性债（P1）
 
-> 状态：**in-progress**（2026-12-03；D2、D10 已落地，D1/D3–D9 未开工）。
+> 状态：**in-progress**（2026-12-03；D2、D6、D10 已落地，D1/D3–D5、D7–D9 未开工）。
 > 来源：[../roadmap.md](../roadmap.md)「收敛路线图：一步到位（2026-12）」§D。
 > 本文是该线的现状、任务与出口；路线图只保留验收场景、原则、波次与依赖。
 > 队列与窗口规则见 [README.md](README.md)；验证口径见 [../no-gates.md](../no-gates.md)
@@ -29,7 +29,7 @@
       `redisplay`。
 - [ ] D5 焦点/可见性状态机：`chat-layout-intent` 唯一写入口；清掉十余处绕过；
       Esc/帮助/临时窗口同一套。
-- [ ] D6 I-beam 光标：文本区 `:i-beam`。
+- [x] D6 I-beam 光标：文本区 `:i-beam`。
 - [ ] D7 错误策略：模型层错误继承 `eikonal.error`；命令边界统一；GUI 的
       `with-noted-errors` 只减不增。
 - [ ] D8 真增量排版：`from-node` 不能 `ignore`；段落 key 用相对 base；块内段落缓存；
@@ -126,3 +126,13 @@ split/caret 断言）；`make test` 见本轮提交。
 
 **未做**：D2 只修拆盒的 path 传播与块文档 caret 落点；跨块选择/复制粘贴的块文档
 命中仍属 D3/D5 的范围。
+
+## 7. 结果（2026-12-03，D6 部分）
+
+**改动**：`document-surface-pane` 的 `:default-initargs` 加 `:pointer-cursor :i-beam`；
+SDL2 后端已把 `:i-beam` 映射到系统 ibeam，文字区不再用默认箭头。
+
+**验证**：`dev/probes/check-stop-all.lisp` 里 `(make-instance 'document-surface-pane)`
+读出 `sheet-pointer-cursor` = `:I-BEAM`；`EIKONAL_RUN=0 ./run.sh` BUILD-OK。
+
+**未做**：开窗后把鼠标移进编辑区看实际指针形状（headless 只能验 initarg）。

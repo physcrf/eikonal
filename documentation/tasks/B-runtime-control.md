@@ -1,6 +1,6 @@
 # B · 运行时安全与控制（P0）
 
-> 状态：**in-progress**（2026-12-03；B3 第一片、B8、B9、B10 已落地；B1/B2、B3 其余、B4–B7 未开工）。
+> 状态：**in-progress**（2026-12-03；B1 第一片、B3 第一片、B8、B9、B10 已落地；B1 其余/B2、B3 其余、B4–B7 未开工）。
 > 来源：[../roadmap.md](../roadmap.md)「收敛路线图：一步到位（2026-12）」§B。
 > 本文是该线的现状、任务与出口；路线图只保留验收场景、原则、波次与依赖。
 > 队列与窗口规则见 [README.md](README.md)；验证口径见 [../no-gates.md](../no-gates.md)
@@ -139,3 +139,23 @@ taint 传播（不是本轮范围）。
 
 **B3 仍未做**：并行池取消真正停子任务；通用工具的强制中止（只做协作式）；
 默认预算是否会误伤长跑工具（subagent/workflow）需要真实使用观察。
+
+## 9. 结果（2026-12-03，B1 第一片）
+
+**改动**：
+
+- `M-x stop-all`（`code/gui/clim-esa/eval-commands.lisp` 的 `stop-running-work`）：
+  - 杀掉所有 in-flight 的 **child eval**（SIGKILL 独立进程；`(loop)` 也能停）；
+  - 对每条正在跑的聊天回合发 `chat-interrupt-turn`（harness `agent-cancel`，
+    工具体的 fused signal 随之收尾，bash 家族会杀进程组）。
+- `eval-child`：以前匿名 child 不进在飞表，全局 Stop 找不到；现在没带 request id
+  的调用也生成 `auto-N` id 并登记，`cancel-all-eval-children` 按表杀。
+- `dev/probes/check-stop-all.lisp`：child `(loop)` 在 1s 内注册；`stop-running-work`
+  返回 `(:eval-children 1 :turns 0)`，child 0.02s 内被杀、status=FAILED。
+
+**验证**：探针 PASS；`EIKONAL_RUN=0 ./run.sh` BUILD-OK（改动文件无 warning）；
+`make test` 见本轮提交。
+
+**B1 仍未做**：**HTTP/SSE 的 mid-flight 取消**（B2——transport 没有 abort hook，
+模型请求要在流结束/超时后才看到取消）、`:frame`/`:worker` 里的 Lisp 死循环不能杀
+（B4）。所以「挂起请求 / `(loop)` 都能停」只完成了 child 与工具信号这两条路。

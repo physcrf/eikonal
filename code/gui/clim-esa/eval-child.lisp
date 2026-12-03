@@ -17,6 +17,29 @@
 (defvar *eval-child-request-id* nil
   "Dynamic request id; bind it around %EVAL-IN-CHILD to make it cancellable.")
 
+(defvar *eval-child-auto-id* 0
+  "Auto id counter for evals that did not bring a request id.
+
+B1：agent/human 的 child eval 以前是匿名的，`M-x stop-all` 找不到它们；现在每个
+child 都在在飞表里有一个 id，全局 Stop 能按表杀。")
+
+(defun %eval-child-auto-request-id ()
+  (bt:with-lock-held (*eval-child-inflight-lock*)
+    (format nil "auto-~d" (incf *eval-child-auto-id*))))
+
+(defun cancel-all-eval-children ()
+  "Kill every in-flight child eval; answer how many were registered.
+
+B1 的「中断 eval」只覆盖 child（SIGKILL 一个独立进程）。:FRAME/:WORKER 里的
+Lisp 死循环不能这样杀，见 B4；这里不假装能停它们。"
+  (let ((processes (bt:with-lock-held (*eval-child-inflight-lock*)
+                     (loop for process being the hash-values of *eval-child-inflight*
+                           collect process))))
+    (dolist (process processes)
+      (handler-case (sb-ext:process-kill process 9)
+        (error () nil)))
+    (length processes)))
+
 (defun cancel-eval-child (id)
   "Kill the child registered under ID; answers ID when one was killed.
 
@@ -170,7 +193,11 @@ its signature alone.  EVAL-FORM uses this one so :RESTART reaches the child."
         (stdout (%eval-child-path "stdout"))
         (stderr (%eval-child-path "stderr"))
         (process nil)
-        (timed-out-p nil))
+        (timed-out-p nil)
+        ;; B1：没有带 request id 的调用也给一个，于是每个 child 都在在飞表里，
+        ;; M-X STOP-ALL / cancel-all-eval-children 找得到。
+        (*eval-child-request-id* (or *eval-child-request-id*
+                                     (%eval-child-auto-request-id))))
     (let ((timeout (or timeout 15)))
       (unwind-protect
            (progn

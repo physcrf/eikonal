@@ -188,6 +188,8 @@ text-run 内偏移；OBJECT 是行内对象；BLOCK 的 ASCENT 是整块高度�
    (scene :initform nil :accessor document-surface-scene-cache))
   (:default-initargs
    :display-time t
+   ;; D6：文字区用 I-beam 指针；SDL2 后端已把 :I-BEAM 映射到系统 ibeam。
+   :pointer-cursor :i-beam
    :background eikonal.clim:+white+
    ;; **正文样式必须显式给**：不写就落到 CLIM 的 `:SANS-SERIF :ROMAN :NORMAL`
    ;; （字号表里 :NORMAL = 18），比 eikonal 的 `*DEFAULT-TEXT-STYLE*`（:FIX

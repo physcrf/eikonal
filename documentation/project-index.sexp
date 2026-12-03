@@ -1,6 +1,6 @@
 (:format 1
- :generated "2026-12-03T19:48:16"
- :commit "428ec5ff"
+ :generated "2026-12-03T19:50:52"
+ :commit "b0669f8d"
  :systems ((:NAME "eikonal.api" :LAYER "公共 API" :DIRECTORY "code/api/" :SOURCE-FILE "code/api/eikonal.api.asd" :DESCRIPTION "Stable package API for eikonal (protocol + entry points, PB1)" :DEPS ("eikonal.base" "eikonal.document" "eikonal.theme" "eikonal.package") :EXTERNAL-P NIL)
 (:NAME "eikonal.base" :LAYER "编辑内核" :DIRECTORY "code/base/" :SOURCE-FILE "code/base/eikonal.base.asd" :DESCRIPTION NIL :DEPS ("eikonal.conditions" "eikonal.text.editing" "eikonal.buffer" "eikonal.mode" "eikonal.file-io" "eikonal.page" "eikonal.buffer-storage" "eikonal.document") :EXTERNAL-P NIL)
 (:NAME "eikonal.buffer" :LAYER "存储与编辑协议" :DIRECTORY "code/buffer/" :SOURCE-FILE "code/buffer/eikonal.buffer.asd" :DESCRIPTION "Buffer protocol (PB1 phase C)" :DEPS ("eikonal.text.editing" "eikonal.document") :EXTERNAL-P NIL)
@@ -288,7 +288,7 @@
 (:PATH "code/gui/clim-esa/document-surface-repaint.lisp" :SYSTEM "eikonal.editor/surface" :LINES 438 :PURPOSE "光标矩形与重画：pane 坐标、裁剪与增量重绘。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-surface-scroll.lisp" :SYSTEM "eikonal.editor/surface" :LINES 286 :PURPOSE "滚动上限、定位与跟随光标。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-surface-table-navigation.lisp" :SYSTEM "eikonal.editor/editing" :LINES 109 :PURPOSE "表格单元格导航：Tab / Shift-Tab 在表格里走格，行尾到下一行行首。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/document-surface.lisp" :SYSTEM "eikonal.editor/surface" :LINES 349 :PURPOSE "2026-11-02 LF1：本文件保留 DOCUMENT-LAYOUT-BOX、surface pane 类、" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/document-surface.lisp" :SYSTEM "eikonal.editor/surface" :LINES 351 :PURPOSE "2026-11-02 LF1：本文件保留 DOCUMENT-LAYOUT-BOX、surface pane 类、" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-table-actions.lisp" :SYSTEM "eikonal.editor/editing" :LINES 268 :PURPOSE "表格行的增删：P1 的 typed argument 用例。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-unit-motion.lisp" :SYSTEM "eikonal.editor/surface" :LINES 106 :PURPOSE "DOCUMENT-UNIT-MOTION：句 / 段 / 整缓冲区单位的光标移动（document cursor）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-window.lisp" :SYSTEM "eikonal.editor/surface" :LINES 468 :PURPOSE "一个独立的、只读的 document 窗口：把 buffer（或 document）按节点画出来。" :PACKAGES NIL :IMPORTS NIL)
@@ -299,9 +299,9 @@
 (:PATH "code/gui/clim-esa/escape-command.lisp" :SYSTEM "eikonal.editor/finish" :LINES 140 :PURPOSE "焦点感知的 Esc：所有交互表面共用一个转移点。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/eval-agent.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 689 :PURPOSE "EVAL-AGENT --- AI-facing compile diagnostics, introspection and sessions." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/eval-backtrace.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 127 :PURPOSE "EVAL-BACKTRACE --- structured frames for failed eval results (RP1 A2)." :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/eval-child.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 501 :PURPOSE "EVAL-CHILD --- fresh-child eval, audit and test runners (EP1/RP1)." :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/eval-child.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 528 :PURPOSE "EVAL-CHILD --- fresh-child eval, audit and test runners (EP1/RP1)." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/eval-commands-batch.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 284 :PURPOSE "Lisp eval 的批量/失败导航命令（GB1：从 EVAL-COMMANDS.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/eval-commands.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 388 :PURPOSE "EVAL-COMMANDS --- eval-defun/region/expression and source jumps." :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/eval-commands.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 418 :PURPOSE "EVAL-COMMANDS --- eval-defun/region/expression and source jumps." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/eval-log.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 115 :PURPOSE "EVAL-LOG --- append-only shared eval log (RP1 A5)." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/eval-repl.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 506 :PURPOSE "EVAL-REPL --- minibuffer and *Lisp REPL* entry points, history." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/eval-results.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 178 :PURPOSE "EVAL-RESULTS --- *Lisp* result buffer, formatting and last-error views." :PACKAGES NIL :IMPORTS NIL)

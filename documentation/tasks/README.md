@@ -43,9 +43,9 @@
 | 线 | 任务文件 | 状态 | 优先级 |
 | :--- | :--- | :--- | :--- |
 | A 页面格式与真实语料 | [A-page-dialect.md](A-page-dialect.md) | in-progress（A1–A5/A7 落地；A6 窗口复验、A8 到期删除待做） | P0 |
-| B 运行时安全与控制 | [B-runtime-control.md](B-runtime-control.md) | in-progress（B3 第一片、B8/B9/B10 已落地；其余未开工） | P0 |
+| B 运行时安全与控制 | [B-runtime-control.md](B-runtime-control.md) | in-progress（B1 第一片、B3 第一片、B8/B9/B10 已落地；其余未开工） | P0 |
 | C harness 收口 | [C-harness-consolidation.md](C-harness-consolidation.md) | design | P1 |
-| D 编辑器正确性债 | [D-editor-correctness.md](D-editor-correctness.md) | in-progress（D2/D10 已落地；其余未开工） | P1 |
+| D 编辑器正确性债 | [D-editor-correctness.md](D-editor-correctness.md) | in-progress（D2/D6/D10 已落地；其余未开工） | P1 |
 | E API/版本/系统/包边界 | [E-api-version-systems.md](E-api-version-systems.md) | in-progress（E6 已落地；E1–E5、E7 未开工） | P1 |
 | F 构建/复现/部署 | [F-build-repro-deploy.md](F-build-repro-deploy.md) | design | P2 |
 | G 验证方式与文档 | [G-validation-docs.md](G-validation-docs.md) | in-progress（G1/G2/G8 已落地；G3–G7 未做） | P2，贯穿 |

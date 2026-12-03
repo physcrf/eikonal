@@ -5,6 +5,13 @@
 
 ## 未发布
 
+- **B1 第一片 + D6：全局 Stop 与 I-beam（2026-12-03）**：新增 `M-x stop-all`
+  （`stop-running-work`）：SIGKILL 所有 in-flight child eval、对运行中的聊天回合发
+  `chat-interrupt-turn`。`eval-child` 以前匿名 child 不进在飞表，现在自动登记
+  `auto-N` id，全局 Stop 找得到。`document-surface-pane` 默认
+  `:pointer-cursor :i-beam`。探针 `dev/probes/check-stop-all.lisp`：child `(loop)`
+  0.02s 被杀、status=FAILED；pane 指针读出 `:I-BEAM`。
+  **未做**：HTTP/SSE mid-flight 取消（B2）与 in-image 死循环（B4）。
 - **D2：CJK/宽词拆盒保留块内路径（2026-12-03）**：`%split-cjk-latin-box` 与
   `%split-wide-text-box` 新建的 text-box 复制原盒的 `text-box-path`，块文档的
   caret/命中不再退回根路径。新增测试：CJK 混排至少切 3 段、每段 path `#(0 0)`，
