@@ -255,6 +255,8 @@
        (help-render-lossage out))
       (:error-inbox
        (help-render-error-inbox out))
+      (:resources
+       (help-render-resources out))
       (:xref
        (let ((symbol (second topic)))
          (if symbol

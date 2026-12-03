@@ -1,0 +1,170 @@
+;;;; gui-resources.lisp --- 按需仪表盘（B10）：输入延迟、重画时间、内存、fd、线程、错误数。
+;;;;
+;;;; 不设常驻 HUD：数据只在 M-x show-resources 时读一次。输入延迟与重画时间用
+;;;; HANDLE-EVENT / HANDLE-REPAINT 的 :around 采样（每帧一个环形样本表），
+;;;; 资源数字直接读 /proc 与 SBCL 运行时；读不到就少画一项，不猜。
+(cl:in-package #:eikonal.editor.base)
+
+;;; ---------------------------------------------------------------------------
+;;; 采样环
+;;; ---------------------------------------------------------------------------
+
+(defparameter *resource-sample-limit* 256
+  "输入延迟/重画时间各保留多少个样本（每帧）；够算 p95，又不攒常驻内存。")
+
+(defvar *resource-samples* (make-hash-table :test #'eq)
+  "frame -> (:input MS… :repaint MS…)，newest-first，每个列表最多 LIMIT 条。")
+
+(defvar *resource-samples-lock*
+  (eikonal.clim.sys:make-lock "eikonal resource samples")
+  "红显示线程与命令线程都会写；读侧复制一份再算。")
+
+(defun %resource-now-ms ()
+  (round (* 1000 (/ (get-internal-real-time)
+                    internal-time-units-per-second))))
+
+(defun %resource-note-sample (frame kind ms)
+  "记一条 KIND（:input/:repaint）样本；FRAME 为空时丢弃。"
+  (when frame
+    (eikonal.clim.sys:with-lock-held (*resource-samples-lock*)
+      (let* ((entry (gethash frame *resource-samples*))
+             (samples (cons ms (getf entry kind)))
+             (limit *resource-sample-limit*))
+        (when (> (length samples) limit)
+          (setf samples (subseq samples 0 limit)))
+        (setf (getf entry kind) samples
+              (gethash frame *resource-samples*) entry)))))
+
+(defun %resource-percentile (sorted fraction)
+  "SORTED 升序，取 FRACTION 分位（最近秩）。"
+  (let ((count (length sorted)))
+    (when (plusp count)
+      (nth (min (1- count)
+                (floor (* fraction (1- count))))
+           sorted))))
+
+(defun %resource-summary (samples)
+  "MS 列表（newest-first）→ (:samples :p50 :p95 :max)；空表给 NIL。"
+  (when samples
+    (let ((sorted (sort (copy-list samples) #'<)))
+      (list :samples (length sorted)
+            :p50 (%resource-percentile sorted 0.50)
+            :p95 (%resource-percentile sorted 0.95)
+            :max (car (last sorted))))))
+
+(defun %resource-frame-samples (frame kind)
+  (eikonal.clim.sys:with-lock-held (*resource-samples-lock*)
+    (copy-list (getf (gethash frame *resource-samples*) kind))))
+
+(defun input-latency-summary (&optional (frame eikonal.clim:*application-frame*))
+  "当前 FRAME 的输入处理耗时（ms）的 p50/p95/max；没有样本给 NIL。"
+  (%resource-summary (%resource-frame-samples frame :input)))
+
+(defun repaint-time-summary (&optional (frame eikonal.clim:*application-frame*))
+  "当前 FRAME 的重画耗时（ms）的 p50/p95/max；没有样本给 NIL。"
+  (%resource-summary (%resource-frame-samples frame :repaint)))
+
+(defmethod eikonal.clim:handle-event :around
+    ((sheet eikonal.clim:sheet) (event eikonal.clim:key-press-event))
+  "B10：键事件从分发到处理完的耗时；只采样，不改变行为。"
+  (let ((start (get-internal-real-time)))
+    (unwind-protect (call-next-method)
+      (%resource-note-sample
+       (%input-trace-frame sheet) :input
+       (round (* 1000 (/ (- (get-internal-real-time) start)
+                         internal-time-units-per-second)))))))
+
+(defmethod eikonal.clim:handle-event :around
+    ((sheet eikonal.clim:sheet) (event eikonal.clim:pointer-button-press-event))
+  "B10：指针按下同键事件一样采样（一次点击也算输入延迟）。"
+  (let ((start (get-internal-real-time)))
+    (unwind-protect (call-next-method)
+      (%resource-note-sample
+       (%input-trace-frame sheet) :input
+       (round (* 1000 (/ (- (get-internal-real-time) start)
+                         internal-time-units-per-second)))))))
+
+(defmethod eikonal.clim:handle-repaint :around
+    ((sheet eikonal.clim:sheet) region)
+  "B10：一次 HANDLE-REPAINT 的耗时（按窗格记，p95 反映最慢的那批重画）。"
+  (declare (ignore region))
+  (let ((start (get-internal-real-time)))
+    (unwind-protect (call-next-method)
+      (%resource-note-sample
+       (%input-trace-frame sheet) :repaint
+       (round (* 1000 (/ (- (get-internal-real-time) start)
+                         internal-time-units-per-second)))))))
+
+;;; ---------------------------------------------------------------------------
+;;; 资源快照
+;;; ---------------------------------------------------------------------------
+
+(defun %resource-file-string (path)
+  (ignore-errors
+    (with-open-file (in path :direction :input :external-format :ascii)
+      (with-output-to-string (out)
+        (loop for character = (read-char in nil nil)
+              while character
+              do (write-char character out))))))
+
+(defun %resource-rss-mb ()
+  "/proc/self/statm 的 resident 页数 × 页大小；读不到给 NIL。"
+  (let ((text (%resource-file-string #p"/proc/self/statm")))
+    (when text
+      (let ((fields (uiop:split-string text :separator '(#\Space #\Tab #\Newline))))
+        (when (second fields)
+          (ignore-errors
+            (round (* (parse-integer (second fields))
+                      4096)
+                   1048576)))))))
+
+(defun %resource-fd-count ()
+  "/proc/self/fd 的条目数（含目录自身）；读不到给 NIL。"
+  (ignore-errors (length (directory #p"/proc/self/fd/*"))))
+
+(defun %resource-thread-count ()
+  #+sbcl (length (sb-thread:list-all-threads))
+  #-sbcl nil)
+
+(defun resource-snapshot ()
+  "B10 的一次性读数：内存/fd/线程/错误数，加上输入与重画的 p50/p95。"
+  (list :rss-mb (%resource-rss-mb)
+        :dynamic-space-mb (round (sb-ext:dynamic-space-size) 1048576)
+        :bytes-consed-mb (ignore-errors
+                           (round (sb-ext:get-bytes-consed) 1048576))
+        :fds (%resource-fd-count)
+        :threads (%resource-thread-count)
+        :errors (eikonal.conditions:error-inbox-count)
+        :input (input-latency-summary)
+        :repaint (repaint-time-summary)))
+
+;;; ---------------------------------------------------------------------------
+;;; 帮助页与命令
+;;; ---------------------------------------------------------------------------
+
+(defun help-render-resources (out)
+  "B10 仪表盘：资源数字 + 输入/重画 p50/p95。没有样本的项写「还没有样本」。"
+  (help-out-title out "仪表盘（按需）")
+  (let ((snapshot (resource-snapshot)))
+    (help-out-field out "RSS"
+                    (or (getf snapshot :rss-mb) "（读不到）"))
+    (help-out-field out "动态空间"
+                    (format nil "~a MiB" (getf snapshot :dynamic-space-mb)))
+    (help-out-field out "已 cons"
+                    (or (getf snapshot :bytes-consed-mb) "（读不到）"))
+    (help-out-field out "打开 fd" (or (getf snapshot :fds) "（读不到）"))
+    (help-out-field out "线程" (or (getf snapshot :threads) "（读不到）"))
+    (help-out-field out "error inbox" (getf snapshot :errors))
+    (dolist (kind '(:input :repaint))
+      (let ((summary (getf snapshot kind)))
+        (help-out-line out "")
+        (help-out-field
+         out (if (eq kind :input) "输入延迟（ms）" "重画时间（ms）")
+         (if summary
+             (format nil "p50 ~a / p95 ~a / max ~a（~a 次采样）"
+                     (getf summary :p50) (getf summary :p95) (getf summary :max)
+                     (getf summary :samples))
+             "还没有样本（先敲几个键/重画几次）")))))
+  (help-out-line out "")
+  (help-out-line out "数据只在打开本页时读取；不常驻 HUD，也不写盘。")
+  out)

@@ -1,6 +1,6 @@
 (:format 1
- :generated "2026-12-03T19:30:13"
- :commit "963378d4"
+ :generated "2026-12-03T19:39:41"
+ :commit "02bebc3b"
  :systems ((:NAME "eikonal.api" :LAYER "公共 API" :DIRECTORY "code/api/" :SOURCE-FILE "code/api/eikonal.api.asd" :DESCRIPTION "Stable package API for eikonal (protocol + entry points, PB1)" :DEPS ("eikonal.base" "eikonal.document" "eikonal.theme" "eikonal.package") :EXTERNAL-P NIL)
 (:NAME "eikonal.base" :LAYER "编辑内核" :DIRECTORY "code/base/" :SOURCE-FILE "code/base/eikonal.base.asd" :DESCRIPTION NIL :DEPS ("eikonal.conditions" "eikonal.text.editing" "eikonal.buffer" "eikonal.mode" "eikonal.file-io" "eikonal.page" "eikonal.buffer-storage" "eikonal.document") :EXTERNAL-P NIL)
 (:NAME "eikonal.buffer" :LAYER "存储与编辑协议" :DIRECTORY "code/buffer/" :SOURCE-FILE "code/buffer/eikonal.buffer.asd" :DESCRIPTION "Buffer protocol (PB1 phase C)" :DEPS ("eikonal.text.editing" "eikonal.document") :EXTERNAL-P NIL)
@@ -301,7 +301,7 @@
 (:PATH "code/gui/clim-esa/eval-backtrace.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 127 :PURPOSE "EVAL-BACKTRACE --- structured frames for failed eval results (RP1 A2)." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/eval-child.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 501 :PURPOSE "EVAL-CHILD --- fresh-child eval, audit and test runners (EP1/RP1)." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/eval-commands-batch.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 284 :PURPOSE "Lisp eval 的批量/失败导航命令（GB1：从 EVAL-COMMANDS.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/eval-commands.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 377 :PURPOSE "EVAL-COMMANDS --- eval-defun/region/expression and source jumps." :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/eval-commands.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 388 :PURPOSE "EVAL-COMMANDS --- eval-defun/region/expression and source jumps." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/eval-log.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 115 :PURPOSE "EVAL-LOG --- append-only shared eval log (RP1 A5)." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/eval-repl.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 506 :PURPOSE "EVAL-REPL --- minibuffer and *Lisp REPL* entry points, history." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/eval-results.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 178 :PURPOSE "EVAL-RESULTS --- *Lisp* result buffer, formatting and last-error views." :PACKAGES NIL :IMPORTS NIL)
@@ -319,6 +319,7 @@
 (:PATH "code/gui/clim-esa/gui-events.lisp" :SYSTEM "eikonal.editor/surface" :LINES 136 :PURPOSE "滚动/框架事件、光标可见性、编辑区几何。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/gui-frame.lisp" :SYSTEM "eikonal.editor/surface" :LINES 161 :PURPOSE "frame 协议：present-window、windows/buffers、编辑器桥。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/gui-layout.lisp" :SYSTEM "eikonal.editor/surface" :LINES 494 :PURPOSE "主窗格几何：clipping-slot-pane 的 compose/allocate（GB1：从 GUI.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/gui-resources.lisp" :SYSTEM "eikonal.editor/help" :LINES 170 :PURPOSE "按需仪表盘（B10）：输入延迟、重画时间、内存、fd、线程、错误数。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/gui.lisp" :SYSTEM "eikonal.editor/surface" :LINES 758 :PURPOSE "2026-11-02 LF1：本文件保留常量、info/minibuffer、pane 类、frame 定义与槽构造；" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/help-buffer-commands-log.lisp" :SYSTEM "eikonal.editor/help" :LINES 224 :PURPOSE "帮助日志/手势/document 窗口选择（GB1：从 HELP-BUFFER-COMMANDS.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/help-buffer-commands.lisp" :SYSTEM "eikonal.editor/help" :LINES 292 :PURPOSE "帮助缓冲区的链接跟随/前进后退/源码/退出、lossage 与按键绑定。" :PACKAGES NIL :IMPORTS NIL)
@@ -329,7 +330,7 @@
 (:PATH "code/gui/clim-esa/help-keys.lisp" :SYSTEM "eikonal.editor/help" :LINES 123 :PURPOSE "命令表的按键扫描与手势格式。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/help-render.lisp" :SYSTEM "eikonal.editor/help" :LINES 305 :PURPOSE "帮助内容拼装：先攒 chunks，再一次性写进缓冲区；以及定义来源查询。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/help-topics-patterns.lisp" :SYSTEM "eikonal.editor/help" :LINES 120 :PURPOSE "帮助 topic 的模式匹配/apropos（GB1：从 HELP-TOPICS.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/help-topics.lisp" :SYSTEM "eikonal.editor/help" :LINES 429 :PURPOSE "各主题的渲染（函数/变量/类/模式/按键/绑定/lossage）与 apropos。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/help-topics.lisp" :SYSTEM "eikonal.editor/help" :LINES 431 :PURPOSE "各主题的渲染（函数/变量/类/模式/按键/绑定/lossage）与 apropos。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/help.lisp" :SYSTEM "eikonal.editor/help" :LINES 225 :PURPOSE "2026-11-02 LF1：本文件保留文件头、命令表/模式、链接结构与名字查找；" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/image.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 121 :PURPOSE "core metadata and image-status (RP1 A3)." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/info.lisp" :SYSTEM "eikonal.editor/help" :LINES 459 :PURPOSE "A2：最小 Info 阅读器（`C-h i`）。" :PACKAGES NIL :IMPORTS NIL)

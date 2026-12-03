@@ -5,6 +5,13 @@
 
 ## 未发布
 
+- **B10：按需仪表盘（2026-12-03）**：新增 `code/gui/clim-esa/gui-resources.lisp`，
+  用 `HANDLE-EVENT :around` 采键/指针处理耗时、`HANDLE-REPAINT :around` 采重画耗时
+  （每帧 256 条样本环），`resource-snapshot` 读 RSS、动态空间、已 cons、fd、线程、
+  error inbox 条数，并算 p50/p95/max。`M-x show-resources` 打开帮助主题
+  `:resources`，不常驻 HUD、不写盘。`dev/probes/check-resources.lisp` 固定样本
+  （1..100 → p50=50/p95=95/max=100）、上限截断与快照字段；
+  `EIKONAL_RUN=0 ./run.sh` BUILD-OK。未开窗看真实输入/重画样本。
 - **G1/G2/H1/H6：验证口径统一、消费者扫描与范围冻结（2026-12-03）**：
   `eikonal.harness/README.md` 新增「验证哲学」段，`tools/ci-test.sh` 头注释从
   「The full run is the gate」改成 evidence probe（行为不变，仍只重试

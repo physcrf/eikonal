@@ -1,6 +1,6 @@
 # B · 运行时安全与控制（P0）
 
-> 状态：**in-progress**（2026-12-03；B9 已落地，B1–B8、B10 未开工）。
+> 状态：**in-progress**（2026-12-03；B9、B10 已落地，B1–B8 未开工）。
 > 来源：[../roadmap.md](../roadmap.md)「收敛路线图：一步到位（2026-12）」§B。
 > 本文是该线的现状、任务与出口；路线图只保留验收场景、原则、波次与依赖。
 > 队列与窗口规则见 [README.md](README.md)；验证口径见 [../no-gates.md](../no-gates.md)
@@ -37,7 +37,7 @@ dev + `runtime-dev` + 免审批 `lisp-eval`；GUI 约 657 处 `with-noted-errors
       工具；聊天上下文带 taint 标记。
 - [x] B9 错误可见：GUI 的 `with-noted-errors` 从「默认吞」改成「记到 error inbox」；
       状态栏显示降级错误数；点开有 backtrace。
-- [ ] B10 仪表盘：输入延迟 p95、frame 时间、内存、fd、线程数、错误数；按需看。
+- [x] B10 仪表盘：输入延迟 p95、frame 时间、内存、fd、线程数、错误数；按需看。
 
 ## 4. 完成判据
 
@@ -70,3 +70,28 @@ dev + `runtime-dev` + 免审批 `lisp-eval`；GUI 约 657 处 `with-noted-errors
 - `make docs`：绿（48 系统/415 文件、34 系统图一致）。
 - 未做：GUI 里点开状态栏/在窗口内触发错误（B9 的窗口验收）；状态栏数字不是可点击
   presentation，入口是 `M-x show-error-inbox`。
+
+## 6. 结果（2026-12-03，B10 部分）
+
+**改动**：
+
+- 新文件 `code/gui/clim-esa/gui-resources.lisp`（挂在 `eikonal.editor/help` 里，
+  help-topics 之前加载）：
+  - `HANDLE-EVENT :around` 采键事件与指针按下的**处理耗时**，`HANDLE-REPAINT
+    :around` 采**重画耗时**；每帧一个 256 条样本环（newest-first），锁保护。
+  - `resource-snapshot`：RSS（`/proc/self/statm`）、SBCL 动态空间、已 cons 字节、
+    `/proc/self/fd` 条目数、线程数、error inbox 条数，加上输入/重画的
+    p50/p95/max（最近秩分位）。
+  - `M-x show-resources`：帮助主题 `:resources` 按需显示，不常驻 HUD、不写盘；
+    没有样本时写「还没有样本（先敲几个键/重画几次）」。
+- `dev/probes/check-resources.lisp`：不用开窗的探针（快照字段、分位数、上限、
+  帮助页渲染）。
+
+**验证**：
+
+- `dev/probes/check-resources.lisp`：PASS——快照 `rss=148MB dynamic=1024MB
+  consed=1172MB fds=4 threads=1 errors=0`；固定 1..100 样本得
+  `p50=50 p95=95 max=100`；400 次采样被截到 256；`:resources` 主题可渲染。
+- `EIKONAL_RUN=0 EIKONAL_CHAT=0 ./run.sh`：BUILD-OK；本次文件无 own warning
+  （2 条在 eval/debug-report，既有）。
+- 未做：开窗后敲键/重画看真实 p95、以及状态栏之外的常驻显示（B10 明确「按需看」）。

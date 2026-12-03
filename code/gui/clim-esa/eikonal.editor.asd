@@ -348,6 +348,9 @@
                (:file "help")
                (:file "help-render")
                (:file "help-keys")
+               ;; B10：按需仪表盘（输入/重画采样 + 资源快照）；在 help-topics
+               ;; 之前加载，:resources 主题才能直接调 HELP-RENDER-RESOURCES。
+               (:file "gui-resources")
                (:file "help-topics")
                (:file "help-topics-patterns")
                (:file "help-document")

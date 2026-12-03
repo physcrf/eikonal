@@ -352,6 +352,17 @@
            (and last-context
                 (subseq last-context 0 (min (length last-context) 60))))))))
 
+(define-user-command (show-resources :name "Show resources"
+                                      :command-table global-table
+                                      :safety :read
+                                      :approval :never
+                                      :undo-group nil
+                                      :agent-callable :no)
+    ()
+  "Show the on-demand dashboard (B10): RSS, fd, threads, error inbox, and the
+p50/p95 of input handling and repaint time collected since the frame started."
+  (help-show-topic '(:resources)))
+
 (define-user-command (show-error-inbox :name "Show error inbox"
                                          :command-table global-table
                                          :safety :read
