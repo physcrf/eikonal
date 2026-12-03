@@ -75,7 +75,10 @@
          (let ((eikonal.clim:*application-frame* *frame*))
            (eikonal.editor.api:open-path (namestring path))))
        (sleep 0.3)
-       (let ((eikonal.editor.base::*resource-sample-interval-seconds* 5)
+       ;; 采样间隔用默认 30s、上限升到 256：1800s 长跑 = 60 条，不会像 5s 那样
+       ;; 在 128 条处截断曲线（第一版就踩了这个坑：30 分钟只剩前 10.5 分钟）。
+       (let ((eikonal.editor.base::*resource-sample-interval-seconds* 30)
+             (eikonal.editor.base::*resource-history-limit* 256)
              (threads-before (eikonal.editor.base::%resource-thread-count))
              (fds-before (eikonal.editor.base::%resource-fd-count))
              (start (get-internal-real-time)))
