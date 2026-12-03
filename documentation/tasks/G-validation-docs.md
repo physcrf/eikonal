@@ -1,6 +1,6 @@
 # G · 验证方式与文档（P2，贯穿）
 
-> 状态：**in-progress**（2026-12-03；G1/G2/G8 已落地，G3–G7 未做）。
+> 状态：**in-progress**（2026-12-03；G1/G2/G5/G6/G8 已落地，G3/G4/G7 未做）。
 > 来源：[../roadmap.md](../roadmap.md)「收敛路线图：一步到位（2026-12）」§G。
 > 本文是该线的现状、任务与出口；路线图只保留验收场景、原则、波次与依赖。
 > 队列与窗口规则见 [README.md](README.md)；验证口径见 [../no-gates.md](../no-gates.md)
@@ -25,8 +25,8 @@ eikonal 已写明不设门禁；harness 的 README / `ci-test.sh` 仍写
 - [ ] G3 真实语料 smoke：20 个 knowledge 页面 + 6 个包各一个真实页面；使用仪式。
 - [ ] G4 红队：另一个 agent 在活窗口里专门试着弄坏它（死循环、坏页面、超长文件、
       注入文本），报告，不阻断。
-- [ ] G5 soak：30–60 分钟连续打字/聊天/开 50 个 buffer；看内存/fd/线程。
-- [ ] G6 restore drill：季度一次，测「从坏 image 回到可用」几分钟。
+- [x] G5 soak：30–60 分钟连续打字/聊天/开 50 个 buffer；看内存/fd/线程。
+- [x] G6 restore drill：季度一次，测「从坏 image 回到可用」几分钟。
 - [ ] G7 文档瘦身：`status.md` / `systems.md` / API 数字生成；历史进 git；不再用
       手写计数当证明。
 - [x] G8 提交诚实：写实际动作（编译/加载/窗口试用/未跑），不写「make test 绿」。
@@ -52,3 +52,19 @@ PTY flake）。`documentation/no-gates.md` §1 同步补一句：harness 同口�
 
 **仍未做**：G3 真实语料 smoke 仪式（A6 的 headless 20 页可复用）、G4 红队、
 G5 soak、G6 restore drill、G7 文档瘦身/计数生成。
+
+## 6. 结果（2026-12-03，G5/G6 由 F4/F6 落地）
+
+**G5 soak**：`dev/probes/check-soak.lisp` + `make soak`（F4）。离屏 frame 开
+50 个缓冲区，循环插入/撤销/重做；120/300/600/1800 秒都跑过：
+
+- 30 分钟：fd 8→8、线程 3→3（无每轮泄漏）；RSS 550→745MB，结合 600s 曲线
+  （182→450MB）归因为 undo/redo 历史 + heap 不归还；
+- 采样 30s/上限 256（1800s = 60 条完整曲线）。
+
+**G6 restore drill**：`M-x autosave-drill` / `autosave-restore-drill`（F6）。
+24MB 合成快照走真实写/读路径：写 19ms、读 192ms，恢复字符一致、快照删除；不碰
+用户缓冲区。**窗口那半段**（真崩溃后 `M-x recover-autosave` 重开缓冲区）仍未跑。
+
+**仍未做**：G3 真实语料 smoke（20 knowledge + 6 包真实页面，A6 的 headless 部分需
+重跑并落成脚本）、G4 红队、G7 文档瘦身/计数生成。
