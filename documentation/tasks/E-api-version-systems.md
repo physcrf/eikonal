@@ -1,6 +1,6 @@
 # E · API / 版本 / 系统 / 包边界（P1）
 
-> 状态：**in-progress**（2026-12-04；E2、E3、E5、E6、E7 完成；E1 第一片；E4 未开工）。
+> 状态：**in-progress**（2026-12-04；E1、E2、E3、E5、E6、E7 完成；E4 未开工）。
 > 来源：[../roadmap.md](../roadmap.md)「收敛路线图：一步到位（2026-12）」§E。
 > 本文是该线的现状、任务与出口；路线图只保留验收场景、原则、波次与依赖。
 > 队列与窗口规则见 [README.md](README.md)；验证口径见 [../no-gates.md](../no-gates.md)
@@ -20,7 +20,8 @@
 
 ## 3. 任务
 
-- [ ] E1 单一 manifest：版本、API 面、系统图、包清单、文档计数从一个源生成。
+- [x] E1 单一 manifest：`documentation/manifest.sexp` 聚合版本/API/系统/文件/
+      文档/包清单，`make manifest` 生成、`make manifest-check` 核对。
 - [x] E2 `eikonal.api` vs `editor.api` 二选一：扶正 `editor.api` 为包 API；
       `eikonal.api` 降为 headless 核心协议，不再自称第二个编辑器 API。
 - [x] E3 版本收口：`documentation/manifest.sexp` 为唯一生成事实源（产品 1.0.0、
@@ -152,3 +153,13 @@ eikonal.project
 
 **E7 的边界**：这是**系统级**报告；没有做函数/文件级「无消费者」判定，也没有删
 任何代码。死代码清理是长期活，报告工具留在 `make unused-systems`。
+
+## 11. 结果（2026-12-04，E1 完成）
+
+`documentation/manifest.sexp` 现在是**单一生成manifest**：产品/已发布版本、包
+清单与 API 要求、系统/文件/文档数、API 分层数字都在里面；`make manifest` 生成，
+`make manifest-check` 核对（忽略时间/commit）。`status.md` 的计数原则改成指向
+manifest，不再手抄。
+
+**边界**：manifest 是「单一读取点 + 生成物」，事实仍分别来自 asd/包清单/
+project-index/api 常量；没有把所有源合并成一个物理文件。

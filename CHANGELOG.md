@@ -5,6 +5,10 @@
 
 ## 未发布
 
+- **E1 完成（2026-12-04）**：`documentation/manifest.sexp` 作为单一生成清单
+  （版本/包/系统/文件/文档/API）；`status.md` 计数原则改指向 manifest，
+  `make manifest`/`manifest-check` 维护。**边界**：manifest 是单一读取点，
+  事实仍分别来自 asd/包清单/project-index/api 常量。
 - **E7 完成（2026-12-04）**：新增 `dev/probes/check-unused-systems.py` 与
   `make unused-systems`：48 个系统里只有 3 个无依赖（eikonal.api 核心协议、
   eikonal.chat.harness 动态后端、eikonal.project 文档工具），均为有意入口；

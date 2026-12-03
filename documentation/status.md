@@ -25,11 +25,12 @@
 > **`1.0.0`**（未发布）；最近发布说明仍是 `0.8.0`。
 > 缺口以本文 §3 为准；0.2.0 计划、T8 与迁移期文档已归档。
 
-> **计数原则（G7）**：系统/文件数见 [systems.md](systems.md) 与
+> **计数原则（G7/E1）**：**版本、包清单、系统/文件/文档数、API 数字统一读
+> [manifest.sexp](manifest.sexp)**（`make manifest` 生成；`make manifest-check`
+> 核对）；系统图细节见 [systems.md](systems.md) 与
 > [project-index.sexp](project-index.sexp)（`make systems` / `make index` 生成）；
-> API 分层与导出数见 [api-stability.md](api-stability.md) 与
-> `dev/checks/check-api-surface.lisp`；测试条数以 `make test` 输出为准。本文只写
-> 能力与缺口，不把生成物里的数字再手抄一遍。
+> API 分层解释见 [api-stability.md](api-stability.md)。测试条数以 `make test`
+> 输出为准。本文只写能力与缺口，不把生成物里的数字再手抄一遍。
 
 ## 0. 一句话（0.8.0）
 
