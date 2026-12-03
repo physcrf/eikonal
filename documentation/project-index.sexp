@@ -1,6 +1,6 @@
 (:format 1
- :generated "2026-12-03T19:50:52"
- :commit "b0669f8d"
+ :generated "2026-12-03T19:55:56"
+ :commit "6cc582fa"
  :systems ((:NAME "eikonal.api" :LAYER "公共 API" :DIRECTORY "code/api/" :SOURCE-FILE "code/api/eikonal.api.asd" :DESCRIPTION "Stable package API for eikonal (protocol + entry points, PB1)" :DEPS ("eikonal.base" "eikonal.document" "eikonal.theme" "eikonal.package") :EXTERNAL-P NIL)
 (:NAME "eikonal.base" :LAYER "编辑内核" :DIRECTORY "code/base/" :SOURCE-FILE "code/base/eikonal.base.asd" :DESCRIPTION NIL :DEPS ("eikonal.conditions" "eikonal.text.editing" "eikonal.buffer" "eikonal.mode" "eikonal.file-io" "eikonal.page" "eikonal.buffer-storage" "eikonal.document") :EXTERNAL-P NIL)
 (:NAME "eikonal.buffer" :LAYER "存储与编辑协议" :DIRECTORY "code/buffer/" :SOURCE-FILE "code/buffer/eikonal.buffer.asd" :DESCRIPTION "Buffer protocol (PB1 phase C)" :DEPS ("eikonal.text.editing" "eikonal.document") :EXTERNAL-P NIL)
@@ -150,7 +150,7 @@
 (:PATH "code/document/simple-document.lisp" :SYSTEM "eikonal.document" :LINES 360 :PURPOSE "SIMPLE-DOCUMENT: a concrete document that owns a vector of nodes." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/document/transaction.lisp" :SYSTEM "eikonal.document" :LINES 473 :PURPOSE "Document transactions: the unit of change every edit goes through." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/document/tree-insert-protocol.lisp" :SYSTEM "eikonal.document" :LINES 18 :PURPOSE "TREE-DOCUMENT-INSERT-TEXT --- source-aware text insertion hook for tree codecs." :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/document/undo.lisp" :SYSTEM "eikonal.document" :LINES 270 :PURPOSE "Document-level undo and redo." :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/document/undo.lisp" :SYSTEM "eikonal.document" :LINES 275 :PURPOSE "Document-level undo and redo." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/file-io/core.lisp" :SYSTEM "eikonal.file-io" :LINES 90 :PURPOSE "2026-11-02 LF1：本文件是拆分后的入口；页面编解码见 FILE-IO-PAGE.LISP，" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/file-io/document-backend.lisp" :SYSTEM "eikonal.file-io" :LINES 75 :PURPOSE "存储后端无关的 document 操作（UD2）：改没改、只读、存盘、格式名。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/file-io/file-io-write.lisp" :SYSTEM "eikonal.file-io" :LINES 139 :PURPOSE "写：页面形式写流、纯文本写流与原子替换文件。" :PACKAGES NIL :IMPORTS NIL)

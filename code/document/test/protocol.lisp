@@ -81,6 +81,33 @@
       (is (document-redo document))
       (is (equal "ab" (plain document))))))
 
+(test undo-merge-respects-owner
+  ;; D1：同一文档上两个 pane session 的连续打字不能合并成一条撤销。
+  (let ((document (doc "a")))
+    (flet ((type-text (owner character)
+             (call-with-document-command-transaction
+              document
+              (lambda ()
+                (document-insert document (document-end-position document)
+                                 (list (make-text-run character))))
+              :amalgamate t :owner owner)))
+      (type-text :pane-a "b")
+      (type-text :pane-a "c")
+      ;; 同一个 owner 的连续事务仍合并成一条（连续打字的常规行为）。
+      (is (= 1 (document-undo-depth document)))
+      (type-text :pane-b "d")
+      ;; 换 owner：新的一条，不并进 A 的输入。
+      (is (= 2 (document-undo-depth document)))
+      (type-text :pane-a "e")
+      (is (= 3 (document-undo-depth document)))
+      (is (equal "abcde" (plain document)))
+      (is (document-undo document))
+      (is (equal "abcd" (plain document)))
+      (is (document-undo document))
+      (is (equal "abc" (plain document)))
+      (is (document-undo document))
+      (is (equal "a" (plain document))))))
+
 (test with-document-edit-evaluates-form-once
   (let ((document (doc "a"))
         (evaluations 0))

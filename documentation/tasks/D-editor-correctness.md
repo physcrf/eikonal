@@ -1,6 +1,6 @@
 # D · 编辑器正确性债（P1）
 
-> 状态：**in-progress**（2026-12-03；D2、D6、D10 已落地，D1/D3–D5、D7–D9 未开工）。
+> 状态：**in-progress**（2026-12-03；D1、D2、D6、D10 已落地，D3–D5、D7–D9 未开工）。
 > 来源：[../roadmap.md](../roadmap.md)「收敛路线图：一步到位（2026-12）」§D。
 > 本文是该线的现状、任务与出口；路线图只保留验收场景、原则、波次与依赖。
 > 队列与窗口规则见 [README.md](README.md)；验证口径见 [../no-gates.md](../no-gates.md)
@@ -20,7 +20,7 @@
 
 ## 3. 任务
 
-- [ ] D1 跨 session undo owner：合并事务时检查 owner；分窗 A/B 打字 `C-_` 归属正确；
+- [x] D1 跨 session undo owner：合并事务时检查 owner；分窗 A/B 打字 `C-_` 归属正确；
       补分窗测试。
 - [x] D2 CJK/宽词拆盒复制 `:path`；补块文档 caret/命中测试。
 - [ ] D3 嵌套路径端到端：补齐 edit/fragment/annotation/layout，或明确只支持根路径
@@ -136,3 +136,19 @@ SDL2 后端已把 `:i-beam` 映射到系统 ibeam，文字区不再用默认箭�
 读出 `sheet-pointer-cursor` = `:I-BEAM`；`EIKONAL_RUN=0 ./run.sh` BUILD-OK。
 
 **未做**：开窗后把鼠标移进编辑区看实际指针形状（headless 只能验 initarg）。
+
+## 8. 结果（2026-12-03，D1 部分）
+
+**改动（`code/document/undo.lisp`）**：`document-transaction-commit` 的合并条件
+新增 **owner 相等**（`eq`）：撤销栈是 per-document 的，两个 pane 同时开着一份文档
+时，不同 session 的连续打字不能并进同一条撤销——否则 A 的 C-_ 会把 B 的输入一起
+撤掉，而 B 又撤不了属于 A 的那条。同一 owner 的连续事务仍按原规则合并。
+
+**测试（`code/document/test/protocol.lisp`）**：`undo-merge-respects-owner`——
+同一 owner 两次插入 → depth 1；换 owner → depth 2；再换回 → depth 3；
+逐次撤销分别回到 `abcd`/`abc`/`a`。
+
+**验证**：`asdf:test-system "eikonal.document/tests"` **38/38**（新增 10 项断言）；
+`make test` 见本轮提交。
+
+**未做**：D1 只改合并判据；分窗真实 A/B 打字的窗口验收仍待开窗。

@@ -143,6 +143,11 @@ old behaviour."
           (if (and (document-transaction-amalgamate-p transaction)
                    top
                    (document-transaction-amalgamate-p top)
+                   ;; D1：撤销栈是 per-document 的，两个窗口可以同时开着一份文档。
+                   ;; 不同 owner 的连续打字不能并进同一条撤销：否则 A 的 C-_ 会把
+                   ;; B 的输入一起撤掉，而 B 又撤不了属于 A 的那条。
+                   (eq (document-transaction-owner transaction)
+                       (document-transaction-owner top))
                    (transaction-boundary-keys-compatible-p transaction top))
               ;; 连续打字：新编辑并进上一条，撤销一次撤掉整段输入。
               (progn

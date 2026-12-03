@@ -5,6 +5,11 @@
 
 ## 未发布
 
+- **D1：跨 session 撤销不合并（2026-12-03）**：`document-transaction-commit` 的
+  合并条件新增 owner 相等：同一文档上两个 pane session 的连续打字不再并进同一条
+  撤销（A 的 C-_ 不会撤掉 B 的输入，B 也撤不了 A 的条目）。新增
+  `undo-merge-respects-owner`（同 owner 合并成 1 条、换 owner 各成一条、逐次撤销
+  回到正确文本）；document 测试 38/38。未开窗做真实分窗 A/B 验收。
 - **B2 第一片：流式 HTTP 可取消（2026-12-03）**：`util/http` 接受请求 plist 的
   `:signal`；流式读取在每个 mailbox 等待点（0.1s 片）检查，中止时关闭响应流、
   回收 reader 线程并抛 `HTTP-REQUEST-ABORTED`（带 reason），已中止的请求不开 socket。

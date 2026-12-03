@@ -29,6 +29,8 @@
                 #:document-edit-epoch
                 #:with-document-transaction
                 #:with-document-edit
+                #:call-with-document-command-transaction
+                #:document-undo-depth
                 #:document-undo
                 #:document-redo)
   (:export #:run-document-tests))
