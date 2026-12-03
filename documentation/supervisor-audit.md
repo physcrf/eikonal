@@ -1,6 +1,6 @@
 # 回合/进程监督（B5 审计）
 
-> 状态：audit；2026-12-04。**没有改行为**。这份清单回答「supervisor 要管什么、
+> 状态：B5.1 已落地；2026-12-04。B5.1 是只读视图（没有改停法）。这份清单回答「supervisor 要管什么、
 > 现在谁能被停」，是 B5 动代码前的底稿。线程/进程创建点用
 > `python3 dev/probes/check-thread-sites.py` 复核（当前 **25 处 / 24 文件**）。
 
@@ -60,3 +60,10 @@
   `dev/probes/check-stop-worker-eval.lisp`；B5.4 落地后加一条「杀回合线程」的
   离屏探针。
 - 没有窗口前不引入「自动杀 thread/destroy-thread」；先做只读登记与状态自检。
+
+## 6. B5.1 结果（2026-12-04）
+
+`M-x show-resources` 新增「回合线程（B5 登记）」：读 `all-chat-sessions` 的
+`chat-session-turn-thread`，只列 `thread-alive-p` 为真的，显示状态与线程对象。
+没有新增第二份登记表；`make turn-threads` 探针验证「活线程出现、死线程不出现」
+（2/2）。

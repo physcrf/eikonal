@@ -1,6 +1,6 @@
 (:format 1
- :generated "2026-12-04T01:08:35"
- :commit "9b798c38"
+ :generated "2026-12-04T01:10:07"
+ :commit "fcfd6192"
  :systems ((:NAME "eikonal.api" :LAYER "公共 API" :DIRECTORY "code/api/" :SOURCE-FILE "code/api/eikonal.api.asd" :DESCRIPTION "Stable package API for eikonal (protocol + entry points, PB1)" :DEPS ("eikonal.base" "eikonal.document" "eikonal.theme" "eikonal.package") :EXTERNAL-P NIL)
 (:NAME "eikonal.base" :LAYER "编辑内核" :DIRECTORY "code/base/" :SOURCE-FILE "code/base/eikonal.base.asd" :DESCRIPTION NIL :DEPS ("eikonal.conditions" "eikonal.text.editing" "eikonal.buffer" "eikonal.mode" "eikonal.file-io" "eikonal.page" "eikonal.buffer-storage" "eikonal.document") :EXTERNAL-P NIL)
 (:NAME "eikonal.buffer" :LAYER "存储与编辑协议" :DIRECTORY "code/buffer/" :SOURCE-FILE "code/buffer/eikonal.buffer.asd" :DESCRIPTION "Buffer protocol (PB1 phase C)" :DEPS ("eikonal.text.editing" "eikonal.document" "eikonal.conditions") :EXTERNAL-P NIL)
@@ -319,7 +319,7 @@
 (:PATH "code/gui/clim-esa/gui-events.lisp" :SYSTEM "eikonal.editor/surface" :LINES 136 :PURPOSE "滚动/框架事件、光标可见性、编辑区几何。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/gui-frame.lisp" :SYSTEM "eikonal.editor/surface" :LINES 161 :PURPOSE "frame 协议：present-window、windows/buffers、编辑器桥。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/gui-layout.lisp" :SYSTEM "eikonal.editor/surface" :LINES 494 :PURPOSE "主窗格几何：clipping-slot-pane 的 compose/allocate（GB1：从 GUI.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/gui-resources.lisp" :SYSTEM "eikonal.editor/help" :LINES 241 :PURPOSE "按需仪表盘（B10）：输入延迟、重画时间、内存、fd、线程、错误数。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/gui-resources.lisp" :SYSTEM "eikonal.editor/help" :LINES 265 :PURPOSE "按需仪表盘（B10）：输入延迟、重画时间、内存、fd、线程、错误数。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/gui.lisp" :SYSTEM "eikonal.editor/surface" :LINES 762 :PURPOSE "2026-11-02 LF1：本文件保留常量、info/minibuffer、pane 类、frame 定义与槽构造；" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/help-buffer-commands-log.lisp" :SYSTEM "eikonal.editor/help" :LINES 224 :PURPOSE "帮助日志/手势/document 窗口选择（GB1：从 HELP-BUFFER-COMMANDS.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/help-buffer-commands.lisp" :SYSTEM "eikonal.editor/help" :LINES 292 :PURPOSE "帮助缓冲区的链接跟随/前进后退/源码/退出、lossage 与按键绑定。" :PACKAGES NIL :IMPORTS NIL)

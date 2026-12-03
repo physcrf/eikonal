@@ -186,6 +186,22 @@
               :threads-first (getf oldest :threads)
               :threads-last (getf newest :threads))))))
 
+(defun turn-thread-rows ()
+  "B5.1：正在跑聊天回合的线程，只读清单。
+
+  Reads the live session slots instead of keeping a second registry: the turn
+  thread is already stored per session, and a supervisor view does not need a new
+  source of truth.  A session whose thread died without cleanup would show up as
+  absent here; the B5.3 self-check will turn that into a repair."
+  (let ((rows '()))
+    (dolist (session (ignore-errors (eikonal.chat:all-chat-sessions)) (nreverse rows))
+      (let ((thread (ignore-errors (eikonal.chat:chat-session-turn-thread session))))
+        (when (and thread (ignore-errors (bt:thread-alive-p thread)))
+          (push (list :session session
+                      :thread thread
+                      :state (ignore-errors (eikonal.chat:chat-session-state session)))
+                rows))))))
+
 (defun resource-snapshot ()
   "B10 的一次性读数：内存/fd/线程/错误数，加上输入与重画的 p50/p95。"
   (list :rss-mb (%resource-rss-mb)
@@ -215,6 +231,14 @@
     (help-out-field out "打开 fd" (or (getf snapshot :fds) "（读不到）"))
     (help-out-field out "线程" (or (getf snapshot :threads) "（读不到）"))
     (help-out-field out "error inbox" (getf snapshot :errors))
+    (help-out-title out "回合线程（B5 登记）")
+    (let ((rows (turn-thread-rows)))
+      (if rows
+          (dolist (row rows)
+            (help-out-field out
+                            (format nil "~a" (getf row :state))
+                            (format nil "~a" (getf row :thread))))
+          (help-out-field out "—" "没有正在跑的回合线程")))
     (let ((trend (resource-history-summary)))
       (help-out-line out "")
       (help-out-field out "长会话曲线"

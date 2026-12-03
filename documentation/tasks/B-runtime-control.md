@@ -1,6 +1,6 @@
 # B · 运行时安全与控制（P0）
 
-> 状态：**in-progress**（2026-12-04；B1、B2、B4、B8、B9、B10 已落地；B3 两片；B5 已审计；B3 其余、B5 实施、B6–B7 未开工）。
+> 状态：**in-progress**（2026-12-04；B1、B2、B4、B8、B9、B10 已落地；B3 两片；B5 审计 + B5.1；B3 其余、B5.2–B5.4、B6–B7 未开工）。
 > 来源：[../roadmap.md](../roadmap.md)「收敛路线图：一步到位（2026-12）」§B。
 > 本文是该线的现状、任务与出口；路线图只保留验收场景、原则、波次与依赖。
 > 队列与窗口规则见 [README.md](README.md)；验证口径见 [../no-gates.md](../no-gates.md)
@@ -351,3 +351,21 @@ supervisor 的范围。B4 以此边界完成。
 
 **B5 仍未做**：登记（B5.1）、取消序/不可中止记录（B5.2）、restart 与自检
 （B5.3）、杀回合线程的离屏演练（B5.4）。
+
+## 18. 结果（2026-12-04，B5.1 只读登记）
+
+**改动（`gui-resources.lisp`）**：`M-x show-resources` 新增「回合线程（B5 登记）」
+一节：遍历 `all-chat-sessions`，只列**还活着**的 `chat-session-turn-thread`，
+显示状态与线程对象。**不新增第二份登记表**——turn 线程本来就存在会话槽里；
+这一节是只读视图，不杀线程、不改状态。
+
+**验证**：
+
+- `dev/probes/check-turn-threads.lisp`（`make turn-threads`）：注册一个会话并挂
+  一个活线程 → 出现在清单；join 后线程死 → 不再出现（为 B5.3 的「running 但
+  没有活线程」自检留出判据）。**2/2 PASS**。
+- `EIKONAL_RUN=0 ./run.sh`：BUILD-OK（0 own warning）；`make test` TEST-OK；
+  `make smoke` 5/5。
+
+**B5 仍未做**：B5.2 取消序/不可中止记录、B5.3 restart 与自检、B5.4 杀回合线程的
+离屏演练。

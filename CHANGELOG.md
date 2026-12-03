@@ -5,6 +5,10 @@
 
 ## 未发布
 
+- **B5.1：回合线程只读登记（2026-12-04）**：`M-x show-resources` 新增
+  「回合线程（B5 登记）」：遍历会话槽里的 turn thread，只列还活着的，不新增
+  登记表、不杀线程。`make turn-threads` 探针验证活/死线程的取舍（2/2）。
+  BUILD-OK（0 own warning）、make test TEST-OK、make smoke 5/5。
 - **B5 审计（2026-12-04）**：新增 `documentation/supervisor-audit.md` 与
   `dev/probes/check-thread-sites.py`（`make thread-sites`，25 处/24 文件）：
   列出回合涉及的执行体（turn 线程、watchdog、工具、HTTP、child/worker/frame
