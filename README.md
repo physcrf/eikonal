@@ -4,6 +4,11 @@
 layout 写成文件。它不重新排版外观；页面几何、文字度量、块框与行内对象绘制都来自
 `eikonal.typesetting.clim`（与 GUI 同一个 painter）。
 
+> 状态：current；最后核对：2026-12-01。
+>
+> 它**不是**可安装运行时包，不在 [eikonal 包索引](../eikonal/documentation/package-index.md)
+> 的七个包里；作为独立仓库随 eikonal 源码树使用。
+
 ## 范围
 
 | 格式 | 本仓库 | 说明 |
