@@ -5,6 +5,10 @@
 
 ## 未发布
 
+- **H5：从零重建 runbook（2026-12-04）**：新增 `documentation/runbook.md`：
+  外部前提、首次构建（含 fresh-checkout 33s）、启动矩阵（--core 只给 headless）、
+  验证命令、crash-only 恢复、常见故障、升级/回滚锁点、状态目录、一页检查表。
+  H2–H4 仍待作者决策。
 - **D7 完成（2026-12-04）**：模型错误继承 eikonal.error（探针 10/10）；命令
   入口（键盘/M-x、agent 桥、平台 :call-command）都落到 execute-command；
   GUI with-noted-errors 670（gui 666）在 error-policy 棘轮下只减不增。边界：
