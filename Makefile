@@ -10,7 +10,7 @@
 
 SHELL := /bin/bash
 
-.PHONY: test test-fast smoke startup-budget red-team typing-latency real-corpus soak smex-test packages style docs systems index project-index-check project-test error-policy warnings warnings-update collisions internals hooks clean archive release-check release-facts typesetting-test repro repro-all agent-eval metrics metrics-compare polish profile cover snap-diff
+.PHONY: test test-fast smoke startup-budget stop-paths red-team typing-latency real-corpus soak smex-test packages style docs systems index project-index-check project-test error-policy warnings warnings-update collisions internals hooks clean archive release-check release-facts typesetting-test repro repro-all agent-eval metrics metrics-compare polish profile cover snap-diff
 
 # 日常：4 条核心不变量（document model / transaction / paths / api-surface）
 # + eikonal.document/tests + eikonal.typesetting/tests。无锁、可重复。
@@ -80,6 +80,11 @@ startup-budget:
 	      EIKONAL_PACKAGE_AUTO_LOAD="$$mode" \
 	      sbcl --non-interactive --load dev/probes/measure-package-startup.lisp || exit $$?; \
 	done
+
+# B1：全局 Stop 的两条 eval 路径（child 进程 / worker 线程）各测一次。
+stop-paths:
+	sbcl --non-interactive --disable-debugger --load dev/probes/check-stop-all.lisp
+	sbcl --non-interactive --disable-debugger --load dev/probes/check-stop-worker-eval.lisp
 
 # G4：headless 红队（坏页面/坏输入），不是门禁。
 red-team:

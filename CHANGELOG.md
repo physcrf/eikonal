@@ -5,6 +5,11 @@
 
 ## 未发布
 
+- **B1 完成：全局 Stop 覆盖实际路径（2026-12-03）**：新增 `make stop-paths`
+  一键跑 child/worker 两条 `(loop)` 探针（均 PASS）。B1 的每条路径有实现与证据：
+  流式 HTTP/SSE（B2 测试）、聊天回合（agent-cancel）、child（0.02s SIGKILL）、
+  worker（EVAL-CANCELLED）、subprocess 进程组（B3）；`:frame` 循环按 B4 决策
+  不强杀。明确排除：非流式 body 中途取消（B2 已记录）。
 - **B4 完成：Stop 能停 :worker 死循环（2026-12-03）**：新增
   `*active-worker-evals*` 登记、`cancel-active-worker-evals` 与
   `EVAL-CANCELLED` 条件；`M-x stop-all` 现在中断正在跑的 `:worker` 求值，返回

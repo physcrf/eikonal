@@ -1,6 +1,6 @@
 # B · 运行时安全与控制（P0）
 
-> 状态：**in-progress**（2026-12-03；B1/B2/B3 各第一片、B4 完成、B8、B9、B10 已落地；B1/B2/B3 其余、B5–B7 未开工）。
+> 状态：**in-progress**（2026-12-03；B1、B4、B8、B9、B10 已落地；B2/B3 各第一片；B2/B3 其余、B5–B7 未开工）。
 > 来源：[../roadmap.md](../roadmap.md)「收敛路线图：一步到位（2026-12）」§B。
 > 本文是该线的现状、任务与出口；路线图只保留验收场景、原则、波次与依赖。
 > 队列与窗口规则见 [README.md](README.md)；验证口径见 [../no-gates.md](../no-gates.md)
@@ -20,7 +20,7 @@ dev + `runtime-dev` + 免审批 `lisp-eval`；GUI 约 657 处 `with-noted-errors
 
 ## 3. 任务
 
-- [ ] B1 全局 Stop：abort HTTP/SSE、关 socket、杀 subprocess 进程组、中断 eval；
+- [x] B1 全局 Stop：abort HTTP/SSE、关 socket、杀 subprocess 进程组、中断 eval；
       用挂起请求和 `(loop)` 各测一次。
 - [ ] B2 HTTP 取消模型：transport abort hook、socket shutdown、每请求 deadline、
       超时线程必须回收。
@@ -263,3 +263,28 @@ supervisor 的范围。B4 以此边界完成。
 - `dev/probes/check-stop-worker-eval.lisp`：worker `(loop)` 登记 → Stop 取消 1 个
   → 收到 `EVAL-CANCELLED` → 登记表清空。**4/4 PASS**。
 - `EIKONAL_RUN=0 ./run.sh`：BUILD-OK（0 own warning）；`make test`：TEST-OK。
+
+## 14. 结果（2026-12-03，B1 完成）
+
+**B1 的每条路径与证据**：
+
+| 路径 | 实现 | 证据 |
+| --- | --- | --- |
+| 挂起的流式 HTTP/SSE | B2：`HTTP-REQUEST-ABORTED`、关响应流、join reader | `util/http/tests/transport.lisp`（流式首 chunk 后中止 2s 内返回） |
+| 聊天回合 | `chat-interrupt-turn` → harness `agent-cancel`，工具体 fused signal 收尾 | B1 第一片探针（:turns 计数） |
+| child `(loop)` | SIGKILL 独立进程 | `check-stop-all.lisp`：0.02s 被杀、status=FAILED |
+| `:worker` `(loop)` | `EVAL-CANCELLED` 中断线程 | `check-stop-worker-eval.lisp`：4/4 PASS |
+| subprocess 进程组 | bash 家族在 deadline 超时杀进程组 | B3 第一片 timeout-policy 测试 |
+| `:frame` 里的循环 | **不强杀**（B4 决策） | 只取消排队未开始 thunk |
+
+**一键复核**：`make stop-paths`（child + worker 两个探针）**全 PASS**。
+
+**边界（明确排除，不是遗漏）**：
+
+- **非流式** HTTP 请求的已开始 body 读不能中途取消（B2 明确记录；chat 走流式）；
+- `:frame` 线程里的 `(loop)` 不强制 unwind（UI 线程安全，B4 决策）；
+- 因此「死循环都能停」按**人实际发起的路径**（child / worker）成立，不把
+  `:frame` 里跑飞的 UI 求值算进来。
+
+**验证**：`make stop-paths` 全 PASS；`EIKONAL_RUN=0 ./run.sh` BUILD-OK；
+`make test` TEST-OK；`make docs` 绿。
