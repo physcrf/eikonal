@@ -1,6 +1,6 @@
 # D · 编辑器正确性债（P1）
 
-> 状态：**in-progress**（2026-12-03；D1、D2、D3、D6、D9、D10 已落地；D7/D8 各第一片；D4/D5 未开工）。
+> 状态：**in-progress**（2026-12-04；D1、D2、D3、D6、D9、D10 已落地；D7/D8 部分；D5 已审计；D4 未开工）。
 > 来源：[../roadmap.md](../roadmap.md)「收敛路线图：一步到位（2026-12）」§D。
 > 本文是该线的现状、任务与出口；路线图只保留验收场景、原则、波次与依赖。
 > 队列与窗口规则见 [README.md](README.md)；验证口径见 [../no-gates.md](../no-gates.md)
@@ -283,3 +283,23 @@ base；块内段落缓存；200k 行键盘延迟基准。
 `make open-latency`（断言读入/fragment/of-buffer 各 <2s，实测 184/61/103ms）。
 
 **D8 仍未做**：`from-node` 增量失效、段落 key 相对 base、块内段落缓存。
+
+## 15. 结果（2026-12-04，D5 审计）
+
+**没有改行为**。新增 [focus-state-machine.md](../focus-state-machine.md)：
+状态变量、唯一意图入口的七个 intent、**28 处**直接写点按文件/性质分类、四条
+建议不变量、P2/P3/P4 收口顺序与窗口验收清单。
+
+新增 `dev/probes/check-focus-writes.py` 与 `make focus-writes`（报告，不是门禁）：
+
+```
+direct focus/layout writes: 28 (focus-target=20, editor-visible=3,
+                              chat-visible=3, help-full-window=2)
+```
+
+**结论**：真正应迁的约 15 处（chat/* 4、gui-commands 1、help/temporary 10），
+其余 13 处是意图实现/覆盖层机制本身。D5 的下一步是 P2 纯替换；没有窗口验证前
+不动。
+
+**D5 仍未做**：P2（chat/gui-commands 改意图）、P3（owner push/pop 统一）、
+P4（棘轮）、窗口逐条验收。

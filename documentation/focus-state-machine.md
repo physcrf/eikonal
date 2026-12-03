@@ -1,0 +1,81 @@
+# 焦点与可见性状态机（D5 审计）
+
+> 状态：audit；2026-12-04。**没有改行为**——这份清单是 D5 收口的依据，不是完成。
+> 数字用 `python3 dev/probes/check-focus-writes.py [--list]` 复核；当前 **28 处**
+> 直接写焦点/可见性（不含 `chat-layout-intent` 的调用方）。
+
+## 1. 现在的状态变量
+
+| 状态 | 位置 | 值 | 谁读 |
+| --- | --- | --- | --- |
+| `focus-target` | eikonal frame | `:input` / `:transcript` / `:editor` | 命令表选择、光标绘制、`PRESENT-WINDOW` |
+| `focus-target-overlays` | focus-target.lisp | 叠加层（帮助/临时页）栈 | 覆盖 `focus-target` 的判定 |
+| `chat-input-active` | eikonal frame | 布尔 | 聊天输入框按键归属 |
+| `frame-chat-visible-p` | eikonal frame | 布尔 | 布局/命令表 |
+| `frame-editor-visible-p` | eikonal frame | 布尔 | 布局/命令表 |
+| `frame-help-full-window-p` | eikonal frame | 布尔 | 帮助整窗（槽压 0，不拆树） |
+
+## 2. 唯一意图入口
+
+`chat-layout-intent`（`chat/chat-layout-state.lisp`）声明为「聊天面板状态的唯一
+写入口」，七个意图：
+
+`:type`、`:to-chat`、`:to-transcript`、`:to-editor`、`:toggle-editor`、
+`:toggle-chat`、`:turn-end`。
+
+它只覆盖**聊天/编辑两栏**的意图；帮助整窗、临时页、覆盖层不在它的 ecase 里。
+
+## 3. 直接写点（28 处）
+
+| 文件 | 数量 | 性质 | 是否应迁到意图入口 |
+| --- | --- | --- | --- |
+| `windows-tree.lisp` | 7 | `set-chat-visible` / `set-editor-visible` 的**实现**（含焦点交回） | 否：这是机器自身的写点 |
+| `windows-layout.lisp` | 2 | 帮助整窗 push/pop | 否：帮助专用槽，保留 |
+| `chat-layout-state.lisp` | 2 | 意图实现的内部写点 | 否：唯一入口内部 |
+| `help-document.lisp` | 5 | 帮助页抢焦点/还原 | **是**：应走覆盖层 owner push/pop |
+| `temporary-window.lisp` | 5 | 临时页抢焦点/还原 | **是**：同上 |
+| `overlay-layer.lisp` | 1 | 覆盖层切换焦点 | 部分：它是 owner 栈实现 |
+| `chat/chat-surface-support.lisp` | 1 | 聊天 surface 直接设 `:transcript` | **是**：走 `:to-transcript` |
+| `chat/chat-live-refresh.lisp` | 1 | 同上 | **是** |
+| `chat/chat-input.lisp` | 1 | 输入框直接设 `:editor` | **是**：走 `:to-editor` |
+| `chat/chat-input-history.lisp` | 1 | 历史导航设 `:input` | **是**：走 `:type` |
+| `gui-commands.lisp` | 1 | 打开文件时露编辑区 | **是**：应复用 `set-editor-visible` |
+| `focus-target.lisp` | 1 | `focus-target-overlays` 槽本身 | 否：覆盖层机制 |
+
+合计：**focus-target=20、editor-visible=3、chat-visible=3、help-full-window=2**。
+
+## 4. 应成立的不变量（建议）
+
+1. **至少一个编辑面可见**：`chat-visible = NIL` ⇒ `editor-visible = T`；
+   两个都 NIL 是整窗空白（`SET-EDITOR-VISIBLE` 已防）。
+2. **焦点必须落在可见面**：`focus-target` 指向的窗格不可见时，必须回落到
+   可见的那一栏；帮助/临时页覆盖层例外（它们有 owner 栈）。
+3. **覆盖层用同一套 owner 栈**：帮助、临时页、inspector 都走
+   `push-focus-owner` / `pop-focus-owner`；pop 必须还原到 push 前的
+   `focus-target`，而不是硬编码 `:editor`。
+4. **意图单调**：一个用户动作只调一次 `chat-layout-intent`；实现内部的写点
+   不向上暴露。
+
+## 5. 收口顺序（未开工）
+
+1. **P1（本轮）**：审计 + `check-focus-writes.py`，数字可复核。
+2. **P2**：把 `chat/*` 的 4 处、`gui-commands` 的 1 处改走 `chat-layout-intent`
+   或 `set-editor-visible`（纯替换，不改语义）。
+3. **P3**：帮助/临时页的 10 处统一成 owner push/pop 包装；`overlay-layer` 只留
+   栈实现。
+4. **P4**：静态探针变成棘轮（只降不升），并在窗口验收里逐条走
+   Esc / 帮助 / 临时页 / M-x 切换。
+
+## 6. 验证
+
+- 静态：`python3 dev/probes/check-focus-writes.py --list`（报告，不是门禁）。
+- 窗口（D5 真正出口）：Esc 进出聊天、帮助整窗开关、临时页打开/关闭、
+  `M-x` 命令表归属、编辑器/聊天切换后光标是否在字该在的地方。
+- 没有窗口验证前，不把直接写点改到会让「命令表选错/光标不画」的位置。
+
+## 7. 风险
+
+- `focus-target` 同时影响命令表查找与光标绘制；改错的表现是「字被面板吞掉」，
+  不是崩溃（见 `set-editor-visible` 的注释）。
+- 帮助整窗靠「槽 0 宽」保持聊天树不重排；不要为了统一入口把它改成拆树。
+- 临时页的 `old-focus` 还原是它自己的语义；owner 栈要能表达「压入时快照」。

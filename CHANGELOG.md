@@ -5,6 +5,11 @@
 
 ## 未发布
 
+- **D5 审计（2026-12-04）**：新增 `documentation/focus-state-machine.md` 与
+  `dev/probes/check-focus-writes.py`（`make focus-writes`）：列出 **28 处**直接
+  写焦点/可见性的点（focus-target 20、editor-visible 3、chat-visible 3、
+  help-full-window 2），区分意图实现/覆盖层机制与应迁移的 ~15 处，给出四条
+  不变量和 P2–P4 收口顺序。**未改行为**。
 - **G7 完成：API 数字改由生成物提供（2026-12-04）**：新增
   `dev/tools/dump-api-counts.lisp`，`make api-counts` 写
   `documentation/api-counts.sexp`（surface v32、67/5/8=80）；`api-stability.md`
