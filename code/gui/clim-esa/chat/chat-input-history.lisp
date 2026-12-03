@@ -432,3 +432,47 @@ EXECUTE-FRAME-COMMAND 会排队，由命令循环接走，见 QUESTIONS.LISP 里
                  (eikonal.clim:execute-frame-command frame '(com-chat-composer-restore))
                  (display-message "回合线程起不来：~a" condition)
                  nil)))))))))
+
+
+;;; ---------------------------------------------------------------------------
+;;; Restart the last turn (B5)
+;;; ---------------------------------------------------------------------------
+
+(defun %last-user-message (session)
+  (find-if (lambda (message)
+             (eq :user (ignore-errors (eikonal.chat:chat-message-role message))))
+           (reverse (eikonal.chat:chat-session-messages session))))
+
+(defun %restart-last-turn (frame &key (sender #'send-chat-message))
+  "Re-send the last user message of FRAME's session through SENDER.
+
+Answers SENDER's value, or NIL with a message when there is nothing to restart:
+no session, no user message, or a turn still running.  SENDER is a seam for the
+probe; the command uses the real SEND-CHAT-MESSAGE."
+  (let ((session (and frame (ignore-errors (frame-chat-session frame)))))
+    (cond
+      ((null session)
+       (display-message "没有可重开的聊天会话")
+       nil)
+      ((eq :running (ignore-errors (eikonal.chat:chat-session-state session)))
+       (display-message "回合还在跑；等它结束或先 M-x stop-all")
+       nil)
+      (t
+       (let ((last (%last-user-message session)))
+         (if (null last)
+             (progn (display-message "没有可重开的用户消息") nil)
+             (funcall sender frame
+                      (eikonal.chat:chat-message-text last))))))))
+
+(eikonal.editor.base:define-user-command (restart-last-turn
+                                          :name "Restart last chat turn"
+                                          :command-table global-table
+                                          :safety :write
+                                          :approval :never
+                                          :undo-group nil
+                                          :agent-callable :no)
+    ()
+  "Re-send the last user message as a new turn (B5).  Refuses while a turn is
+running; the backend gets a fresh request, the previous attempt stays in the
+transcript."
+  (%restart-last-turn eikonal.clim:*application-frame*))

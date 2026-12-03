@@ -5,6 +5,10 @@
 
 ## 未发布
 
+- **B5 restart：M-x restart-last-turn（2026-12-04）**：取最后一条 `:user`
+  消息重发；无会话/无消息/回合忙时拒绝。`make restart-turn` 离屏探针 7/7
+  （stub sender，不真发模型请求）。BUILD-OK（0 own warning）、make test
+  TEST-OK、make smoke 5/5。B5 的「可 kill 线程组/统一 kill-tree」仍未做。
 - **B5.4：杀回合线程的离屏演练（2026-12-04）**：新增
   `dev/probes/check-supervisor-drill.lisp` 与 `make supervisor-drill`：
   离屏 frame 里 `bt:destroy-thread` 杀 turn 线程，断言 frame 存活、会话判陈旧、

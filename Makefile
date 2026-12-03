@@ -10,7 +10,7 @@
 
 SHELL := /bin/bash
 
-.PHONY: test test-fast smoke startup-budget stop-paths api-counts stop-supervisor supervisor-drill stale-turns turn-threads thread-sites focus-writes red-team red-team-live open-latency typing-latency real-corpus soak smex-test packages style docs systems index project-index-check project-test error-policy warnings warnings-update collisions internals hooks clean archive release-check release-facts typesetting-test repro repro-all agent-eval metrics metrics-compare polish profile cover snap-diff
+.PHONY: test test-fast smoke startup-budget stop-paths api-counts stop-supervisor supervisor-drill restart-turn stale-turns turn-threads thread-sites focus-writes red-team red-team-live open-latency typing-latency real-corpus soak smex-test packages style docs systems index project-index-check project-test error-policy warnings warnings-update collisions internals hooks clean archive release-check release-facts typesetting-test repro repro-all agent-eval metrics metrics-compare polish profile cover snap-diff
 
 # 日常：4 条核心不变量（document model / transaction / paths / api-surface）
 # + eikonal.document/tests + eikonal.typesetting/tests。无锁、可重复。
@@ -89,6 +89,11 @@ stop-paths:
 # G4：headless 红队（坏页面/坏输入），不是门禁。
 red-team:
 	sbcl --non-interactive --disable-debugger --load dev/probes/check-red-team.lisp
+
+# B5：restart-last-turn 的选择逻辑（离屏，不真发模型请求）。
+restart-turn:
+	SDL_VIDEODRIVER=offscreen sbcl --non-interactive --disable-debugger \
+		--load dev/probes/check-restart-turn.lisp
 
 # B5.4：杀回合线程的离屏演练（frame 存活 + repair）。
 supervisor-drill:

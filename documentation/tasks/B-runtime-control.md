@@ -1,6 +1,6 @@
 # B · 运行时安全与控制（P0）
 
-> 状态：**in-progress**（2026-12-04；B1、B2、B4、B8、B9、B10 已落地；B3 两片；B5 审计 + B5.1–B5.4（restart-last-turn 未做）；B3 其余、B6–B7 未开工）。
+> 状态：**in-progress**（2026-12-04；B1、B2、B4、B8、B9、B10 已落地；B3 两片；B5 审计 + B5.1–B5.4 + restart-last-turn；B3 其余、B6–B7 未开工）。
 > 来源：[../roadmap.md](../roadmap.md)「收敛路线图：一步到位（2026-12）」§B。
 > 本文是该线的现状、任务与出口；路线图只保留验收场景、原则、波次与依赖。
 > 队列与窗口规则见 [README.md](README.md)；验证口径见 [../no-gates.md](../no-gates.md)
@@ -422,3 +422,21 @@ supervisor 的范围。B4 以此边界完成。
 **B5 仍未完成**：`M-x restart-last-turn`（用最后一条 user 消息重开一回合）没做；
 turn 线程仍不可强制中止（B5.2 的决策）；子进程树与 Stop 未共享一个 kill-tree
 入口。B5 只在「崩溃不拖垮 frame + 能复位」这条上成立。
+
+## 22. 结果（2026-12-04，B5 restart）
+
+**改动（`chat-input-history.lisp`）**：
+
+- `%restart-last-turn`：取 SESSION 最后一条 `:user` 消息文本，经 `SENDER` 重发
+  （命令用真实 `send-chat-message`；探针用 stub）。拒绝三种情况：没有会话、
+  没有用户消息、回合仍 `:running`。
+- `M-x restart-last-turn`：命令入口。
+
+**验证**：`dev/probes/check-restart-turn.lisp`（`make restart-turn`，离屏 frame，
+不真发模型请求）**7/7 PASS**：起 frame、无会话拒绝、无用户消息拒绝、正常重发
+最后一条 user 文本、忙时拒绝且不调 sender。BUILD-OK（0 own warning）、
+`make test` TEST-OK、`make smoke` 5/5。
+
+**B5 仍未完成**：turn 线程/子进程没有统一的「可 kill 的线程组」；turn 线程仍
+不强制中止（B5.2 决策）；子进程树与 Stop 未共享 kill-tree 入口。B5 只在
+「登记/宽限记录/陈旧复位/离屏演练/restart」这条链上成立。
