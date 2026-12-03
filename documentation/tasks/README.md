@@ -37,7 +37,8 @@
 
 ## 1. 任务队列与最近任务
 
-**当前队列（2026-12-01）**：空。SF1/SP1/IM2/AE1 四个窗口已完成并归档。
+**当前队列（2026-12-03）**：空。SF1/SP1/IM2/AE1 四个窗口已完成并归档。
+收敛路线图见 [../roadmap.md](../roadmap.md)（design，八条线 A–H）；尚未拆窗口。
 
 **共同不做**：远程/MCP 接入、完整 REPL/交互式 debugger、in-image 回滚（理由见
 各文 §2；架构口径见 [../architecture.md](../architecture.md) §1.2 与

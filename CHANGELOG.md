@@ -5,6 +5,14 @@
 
 ## 未发布
 
+- **RM1：收敛路线图登记（2026-12-03）**：新增 [documentation/roadmap.md](documentation/roadmap.md)，
+  把「一步到位」写成一个收敛 release：A 页面语料、B 运行时安全、C harness 收口、
+  D 编辑器债、E API/版本/系统、F 构建复现、G 验证文档、H 范围决策；给出唯一验收
+  场景、Wave 0–3、并行/不可并行分片与完成判据。**范围冻结**：完成前不加新功能/
+  包/系统。README 总纲、tasks 当前队列、status §4 已登记；验证口径仍按
+  [no-gates.md](documentation/no-gates.md)。本次只改文档，跑了 `make index` 与 `make docs`
+  （链接/退役术语/项目索引 48 系统/414 文件、系统图 34 系统一致）；未跑
+  `make test`（无代码改动）。
 - **NG1：不设门禁写成显式政策（2026-12-03）**：新增
   [documentation/no-gates.md](documentation/no-gates.md)，把「本地检查是按需探针、
   不是提交/发布门禁」定为唯一事实源；`AGENTS.md`、README、`architecture.md` §1.4、

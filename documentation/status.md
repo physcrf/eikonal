@@ -3,6 +3,8 @@
 > 状态：current；最后核对：2026-12-03（验证口径；能力与验证数字仍为 2026-12-01）。
 > 2026-12-03：验证口径定为**不设门禁**（[no-gates.md](no-gates.md)）：本地检查
 > 是按需探针，不阻断提交/发布，也不当验收证据。
+> 同日：**收敛路线图** [roadmap.md](roadmap.md) 登记（A–H 八条线、唯一验收场景、
+> 波次与依赖）；范围冻结，完成前不加新功能/包/系统。
 > 2026-12-01：条件/系统图收口——`eikonal.core` → `eikonal.conditions`（系统图
 > 最底层），`with-noted-errors` 从 `typesetting.clim` 下沉，`redisplay-frame-pane`
 > 成为 L2 错误边界；`make error-policy` 棘轮（模型层 0、GUI 750 基线）与
@@ -466,6 +468,9 @@ harness / 同级包，而不是先怀疑编辑器。
 
 ## 4. 下一步
 
+- **收敛路线图（2026-12-03）**：[roadmap.md](roadmap.md) 登记 A–H 八条线：页面语料、
+  运行时安全、harness 收口、编辑器债、API/版本/系统、构建复现、验证文档、范围决策。
+  唯一验收场景见 §0；完成前范围冻结。
 - **AT1 数学阵列/表格**（2026-12-01）已完成并归档：`array*` / `layout-grid` /
   `:cell-style` / 列跨度、`array`/`aligned` 模板与阵列行列命令、文档表格
   `:aligns` 单真源与 `tabular` 列规格。AT1.6 `math-align`（行号/行级断页）

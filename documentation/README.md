@@ -10,7 +10,7 @@
 > 统一模型口径（已落地，UD1 Stage 0–5）：`.md` / `.eikon` 是同一套 document 模型的
 > mode/codec，块是一等节点、格式只是序列化。G6（2026-11-25）起 `.md` 分 source /
 > document 两模式：非规范默认 source（文本即真相），canonical 走树文档、规范写回。
-> 见 [document-model.md §1.1](document-model.md)、[roadmap.md §3.0](archive/2026-11-roadmap.md)、
+> 见 [document-model.md §1.1](document-model.md)、[archive/2026-11-roadmap.md §3.0](archive/2026-11-roadmap.md)、
 > [UD1](archive/2026-11-UD1-unified-document.md)、[G6](archive/2026-11-G6-format-profile.md)。
 > 
 > 主索引只列**当前有效**的文档；完成或过时的计划统一在
@@ -29,11 +29,11 @@
 | :--- | :--- | :--- |
 | 用户 / 想跑起来 | [trial.md](trial.md) | [../README.md](../README.md)、[status.md](status.md) |
 | 想写模式或包 | [extending.md](extending.md) | [mode-system.md](mode-system.md)、[package-system.md](package-system.md)、[package-index.md](package-index.md) |
-| 想改工作台核心 | [architecture.md](architecture.md)、[systems.md](systems.md) | [2026-11-platform-roadmap.md](archive/2026-11-platform-roadmap.md)、[2026-11-roadmap.md](archive/2026-11-roadmap.md)、[2026-11-engineering-roadmap.md](archive/2026-11-engineering-roadmap.md)、[2026-11-editing-roadmap.md](archive/2026-11-editing-roadmap.md)、[2026-11-refoundation-roadmap.md](archive/2026-11-refoundation-roadmap.md)、[document-model.md](document-model.md) |
+| 想改工作台核心 | [roadmap.md](roadmap.md)、[architecture.md](architecture.md)、[systems.md](systems.md) | [2026-11-platform-roadmap.md](archive/2026-11-platform-roadmap.md)、[2026-11-roadmap.md](archive/2026-11-roadmap.md)、[2026-11-engineering-roadmap.md](archive/2026-11-engineering-roadmap.md)、[2026-11-editing-roadmap.md](archive/2026-11-editing-roadmap.md)、[2026-11-refoundation-roadmap.md](archive/2026-11-refoundation-roadmap.md)、[document-model.md](document-model.md) |
 | 想接 agent / 自省 | [2026-11-platform-roadmap.md](archive/2026-11-platform-roadmap.md)（P1，历史参考） | [help-system.md](help-system.md)、[command-layer.md](command-layer.md) |
 | 想换主题 / 装包 | [theme.md](theme.md) | [package-system.md](package-system.md)、[extending.md](extending.md) |
 | 想改聊天 | [chat.md](chat.md) | [architecture.md](architecture.md) |
-| 想接任务 / 开窗口干活 | [tasks/README.md](tasks/README.md) | [status.md](status.md) §3、[2026-11-platform-roadmap.md](archive/2026-11-platform-roadmap.md) |
+| 想接任务 / 开窗口干活 | [roadmap.md](roadmap.md)、[tasks/README.md](tasks/README.md) | [status.md](status.md) §3、[2026-11-platform-roadmap.md](archive/2026-11-platform-roadmap.md) |
 | 想改排版 | [typesetting.md](typesetting.md) | [document-model.md](document-model.md) |
 | 想查历史 | [history/README.md](history/README.md) | [../CHANGELOG.md](../CHANGELOG.md) |
 | 想调试 / 跑检查 | [debugging.md](debugging.md)、[no-gates.md](no-gates.md) | [../dev/README.md](../dev/README.md)、[../dev/checks/README.md](../dev/checks/README.md) |
@@ -43,6 +43,7 @@
 | 文档 | 内容 | 状态 |
 | :--- | :--- | :--- |
 | [architecture.md](architecture.md) | 定位（§1.0）、开发模型（§1.4）、分层、核心对象、包与运行时、关键决策 | current |
+| [roadmap.md](roadmap.md) | 收敛路线图（2026-12）：A–H 八条线、唯一验收场景、波次与依赖；**当前路线图** | design |
 | [2026-11-platform-roadmap.md](archive/2026-11-platform-roadmap.md) | 工作台分层（L0–L3）、P0/P1/P3/P4 阶段与判据；原平台路线，2026-11-07 降级，P3 对外目标取消 | archived（2026-11-27） |
 | [2026-11-roadmap.md](archive/2026-11-roadmap.md) | document-first 编辑面骨架、不变量、数据真相与 mode 能力模型 | archived（2026-11-27） |
 | [2026-11-engineering-roadmap.md](archive/2026-11-engineering-roadmap.md) | 工程健康度 Q2（验证可信 / 失败可见 / 面积机制）；判据、依赖与并发预算 | archived（2026-11-27） |
@@ -91,7 +92,8 @@
 
 ### 当前任务
 
-当前没有 design / in-progress 窗口。SF1/SP1/IM2/AE1 已完成并归档（2026-12-01）：
+当前没有拆分的 design / in-progress 窗口；收敛路线图本身是 design，见
+[roadmap.md](roadmap.md)。SF1/SP1/IM2/AE1 已完成并归档（2026-12-01）：
 
 - [SF1 · 源码 form 的定位/查询/整块替换](archive/2026-12-SF1-source-forms.md)：
   `lisp-source-outline` / `lisp-source-form` / `lisp-source-replace-form`。
