@@ -1,14 +1,18 @@
 # 图片支持（eikonal.image）设计与规划
 
-> 状态：design（P0–P5 的历史规划稿）；最后核对：2026-11-30。
+> 状态：design（P0–P5 的历史规划稿）；最后核对：2026-12-03。
 > 本文是 `eikonal.image` 的规划稿：目标、边界、现状缺口、分阶段落地与验收。
 > 当前能力与已知缺口以 [status.md](status.md) 为准。
 >
 > **IMG1（2026-11-30）**：图片/绘图路线已从本规划延伸并完成（provider facade、
 > SVG 路径/源码、PDF 页、DSL 代码绘图、LaTeX assets）；落地细节以
-> [../eikonal.image/README.md](../../eikonal.image/README.md) 与
+> [../../eikonal.eikon/image/README.md](../../eikonal.eikon/image/README.md) 与
 > [archive/2026-11-IMG1-image-drawing.md](archive/2026-11-IMG1-image-drawing.md) 为准。
 > 本文 §5 的 PDF 边界仍是设计背景，实际 PDF 屏幕 provider 在 `eikonal.pdf`。
+>
+> **MG1（2026-12-03）**：`eikonal.image` 不再是同级可安装包，源码并入
+> `eikonal.eikon`（系统名与 Lisp 包名保留）；安装/加载按 `eikon` 包，图片命令与
+> teardown 也归 `eikon` 运行时包。
 
 ## 0. 一句话
 
@@ -31,12 +35,12 @@
 
 ### 1.1 已经有的
 
-- `image-object` 是 image 包定义的文档对象，加载时注册 document kind `:image`；
+- `image-object` 是 eikonal.image 子系统定义的文档对象，加载时注册 document kind `:image`；
   作为 buffer 行里的一个 item，整体移动/删除、复制粘贴、presentation 指认都通。
 - 源：路径、候选路径列表、内嵌字节；相对路径按文档目录解析；`alt` 保留。
 - **延迟解码**：第一次度量/绘制才读文件；缺 reader/缺图时画 160×100 占位框。
 - `.eikon` round-trip：路径/字节、`alt`、候选列表都能存回；`make-load-form` 只存引用。
-- 命令（image 包加载后）：`edit-image-alt-at-point`（`C-c C-i`）、`edit-image-alt`、
+- 命令（图片子系统随 eikon 加载后）：`edit-image-alt-at-point`（`C-c C-i`）、`edit-image-alt`、
   `reload-image`（`C-c C-d`）。**eikon 包后加载时会覆盖这两个键**：`C-c C-i` 变成
   `eikon-insert-image`，`C-c C-d` 变成 `eikon-insert-document`；默认 `:all` 启动下
   这两个键不再编辑 alt / reload。
@@ -47,11 +51,12 @@
 
 | 层 | 是否默认加载 | 作用 |
 | :--- | :--- | :--- |
-| `eikonal.image` | 是：包系统缺省 `:all` 一并加载；`selected` 模式下需把 `eikon`/`image` 选进 selected | 图片对象、命令、`.eikon` 形式 |
+| `eikonal.image` | 是：随 `eikon` 包加载（MG1 起没有独立 `image` 包；`selected` 模式只选 `eikon`） | 图片对象、命令、`.eikon` 形式 |
 | `eikonal.clim.bitmaps`（opticl） | 否（不在默认构建），但**首次解码时自动 `asdf:load-system` 一次** | 位图解码（PNG/JPEG/…） |
 
-普通 `./run.sh` 下 image 包已经在；bitmaps 缺省不在镜像里，第一次画位图时按需加载，
-加载失败才降级成占位框（`eikonal.image/image.lisp` 的 `%ensure-bitmap-backend`）。
+普通 `./run.sh` 下 `eikon` 包（含图片子系统）已经在；bitmaps 缺省不在镜像里，第一次
+画位图时按需加载，加载失败才降级成占位框（`eikonal.eikon/image/image.lisp` 的
+`%ensure-bitmap-backend`）。
 **“框架已实现”与“默认能看”现在是同一件事，除非 bitmaps 装不上。**
 
 ### 1.3 加载 bitmaps 后的实际格式（2026-10-27 开工前快照，已过时）
@@ -81,7 +86,7 @@ eikonal 调 `make-pattern-from-bitmap-file` 时不带 `:format`，走的是 opti
 > 撤销）、8（SVG 后端）、9（聊天相对路径）都已落地；未做的是缩略图重采样、GIF/WebP
 > 动画、剪贴板贴图/拖放。下面保留开工时的清单。
 
-1. **默认不显示**：image 包与 bitmaps 都不在默认加载路径上（见 1.2）。
+1. **默认不显示**：eikonal.image 与 bitmaps 都不在核心默认加载路径上（见 1.2）。
 2. **格式分派错位**：依赖扩展名 fallback，`.pnm`/`.xpm` 名存实亡；无后缀/改名的文件
    也识别不了。
 3. **16 位/浮点颜色错误**：`convert-opticl-img` 按每通道 8 位打包，16 位 PNG 能解但
@@ -123,8 +128,9 @@ eikonal 调 `make-pattern-from-bitmap-file` 时不带 `:format`，走的是 opti
    **mtime 是刷新语义的核心。**
 5. **优雅降级**：缺依赖/坏文件 → 占位框 + 原因 + alt；`reload-image` 可重试，不把错误
    抛进命令循环。
-6. **依赖策略**：`eikonal.image` 依赖 `eikonal.api` + `eikonal.clim` + `bordeaux-threads`
-   （异步解码）；`opticl` 与 `rsvg-convert` 仍是可选后端，不变成核心硬依赖。
+6. **依赖策略**：`eikonal.image` 依赖 `eikonal.api` + `eikonal.editor.api` +
+   `eikonal.clim` + `bordeaux-threads`（异步解码）；`opticl` 与 `rsvg-convert` 仍是
+   可选后端，不变成核心硬依赖。
 
 ## 4. 分阶段
 
@@ -132,14 +138,14 @@ eikonal 调 `make-pattern-from-bitmap-file` 时不带 `:format`，走的是 opti
 
 ### P0 — 默认可用（止血）
 
-- image 包首次解码时尝试 `(asdf:load-system "eikonal.clim.bitmaps")`，只试一次；失败
+- 图片子系统首次解码时尝试 `(asdf:load-system "eikonal.clim.bitmaps")`，只试一次；失败
   缓存，`reload-image` 重试。
 - 按扩展名**显式传 `:format`**（`:png`/`:jpeg`/`:gif`/`:tiff`/`:pnm`/`:xpm`…），扩展名
   不认识再 sniff PNG/JPEG/GIF/TIFF 魔数；TGA 走 fallback。
 - 占位框写原因：缺 reader / 文件不存在 / 格式不支持 / 太大。
 - 审计：格式矩阵（有条件时）、无 reader 降级、`.pnm`/`.xpm` 回归。
 
-**验收**：加载 image 包后，上表全部格式可显示；没有 reader 时是带原因的占位框；`make test` 与 `check-image-object` 通过。
+**验收**：加载 eikon（含图片子系统）后，上表全部格式可显示；没有 reader 时是带原因的占位框；`make test` 与 `check-image-object` 通过。
 
 ### P1 — 正确性与资源
 
@@ -209,20 +215,22 @@ eikonal 调 `make-pattern-from-bitmap-file` 时不带 `:format`，走的是 opti
 ## 5. 代码落点
 
 ```
-../eikonal.image/
-  image.lisp        ; 对象、make-load-form、metrics/draw、分派、缓存、命令
-  animation.lisp    ; image-animation、时间 → 帧
-  apng.lisp         ; APNG chunk 解析、帧重建、合成、预算
-  svg.lisp          ; 固有尺寸、rsvg-convert、SVG 缓存
-  packages.lisp
-  eikonal.image.asd ; serial t
-  eikonal-package.sexp ; version 1.0.0（2026-11-27 起同级包统一；发布 tag 仍 0.8.0）
+../eikonal.eikon/          ; MG1 起 image 随 eikonal.eikon 分发
+  eikonal.image.asd        ; serial t
+  image/image.lisp         ; 对象、make-load-form、metrics/draw、分派、缓存、命令
+  image/animation.lisp     ; image-animation、时间 → 帧
+  image/apng.lisp          ; APNG chunk 解析、帧重建、合成、预算
+  image/svg.lisp           ; 固有尺寸、rsvg-convert、SVG 缓存
+  image/dsl.lisp           ; 代码绘图 DSL
+  image/packages.lisp
+  image/provider.lisp      ; 格式 provider 注册表
+  eikonal-package.sexp     ; eikon 清单的 :systems 含 eikonal.image
 code/gui/clim-esa/
   base/inline-object.lisp   ; 动画行内对象协议
   base/typeset-paint.lisp   ; paint 时的 OBJECT-SINK 收集
   document-surface.lisp     ; surface 动画时钟
   document-window.lisp      ; 独立窗口动画时钟
-tests/（eikonal.image）
+tests/（eikonal.eikon）
   check-image-apng.lisp     ; 解码/合成/时钟/缓存/降级
   check-image-render.lisp   ; 离屏两帧颜色与矩形收集
 ```

@@ -95,6 +95,11 @@
 > `lisp-session-replay`；IM2 `lisp-checkpoint` 重建配方 + child
 > `:replay-session`；AE1 tool-level suite（21 项，`make agent-eval`，不进
 > `make test`，model-level 未做）。工具数最终 37/54；四份证据各见归档文 §7。
+> **2026-12-03（MG1）**：`eikonal.image` 并入 `eikonal.eikon` 完成并归档：源码移到
+> 包内 `image/`、顶层保留 `eikonal.image.asd`，系统名与 Lisp 包名不变；image 清单的
+> 14 条命令与 teardown 并进 `eikon` 运行时包，包索引七→六。仓库快照见
+> [2026-12-MG1-eikonal-image-repo.tar.gz](2026-12-MG1-eikonal-image-repo.tar.gz)，
+> 结果与回滚见 [2026-12-MG1-image-merge.md](2026-12-MG1-image-merge.md)。
 
 
 ## 为什么归档
@@ -300,6 +305,7 @@ document-first 迁移的索引与压缩包仍单独保留：
 | [2026-12-SP1-session-persistence.md](2026-12-SP1-session-persistence.md) | agent eval session 的 package/transcript 持久化（0600 快照、懒读回、坏文件 `.corrupt`）+ `lisp-session-replay` 显式重放 | 完成（2026-12-01；跨进程探针 3+14、`make test` 380/0、`make smoke` 5/5；动作空间 36/53） | [../chat.md](../chat.md)、[../status.md](../status.md)、[../../dev/probes/check-session-persist.lisp](../../dev/probes/check-session-persist.lisp) |
 | [2026-12-IM2-image-repro.md](2026-12-IM2-image-repro.md) | image 代数/有界装载历史、`lisp-checkpoint` 重建配方、child `:replay-session` | 完成（2026-12-01；探针 15/15、`make test` 380/0、`make smoke` 5/5；动作空间 37/54） | [../chat.md](../chat.md)、[../status.md](../status.md)、[../../dev/probes/check-image-repro.lisp](../../dev/probes/check-image-repro.lisp) |
 | [2026-12-AE1-agent-evaluation.md](2026-12-AE1-agent-evaluation.md) | tool-level agent 评测 suite（query/edit/recovery/session/image；`make agent-eval`，不进 `make test`） | 完成 tool-level（2026-12-01；21/21，35 calls，约 10.3s；model-level 未做，明确跳过） | [../../dev/agent-eval/README.md](../../dev/agent-eval/README.md)、[../status.md](../status.md) |
+| [2026-12-MG1-image-merge.md](2026-12-MG1-image-merge.md) | `eikonal.image` 并入 `eikonal.eikon`：源码进 `image/`、清单/运行时登记合并、包索引七→六 | 完成（2026-12-03；核心 `make test` 380/0；eikon 10 个脚本绿 + 新增 package 11/0；`check-eikon-include` 与缺 opticl 的图片断言为已知环境红；pdf provider 8/0、markdown 61/0） | [../package-index.md](../package-index.md)、[../image.md](../image.md)、[../../../eikonal.eikon/image/README.md](../../../eikonal.eikon/image/README.md)、[../../CHANGELOG.md](../../CHANGELOG.md) |
 
 ## 使用约定
 

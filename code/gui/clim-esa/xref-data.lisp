@@ -38,9 +38,10 @@
 
 (defparameter *help-xref-sibling-repos*
   '("eikonal.pdf" "eikonal.eikon" "eikonal.markdown"
-    "eikonal.ebib" "eikonal.latex" "eikonal.math" "eikonal.image"
+    "eikonal.ebib" "eikonal.latex" "eikonal.math"
     "eikonal.clim" "eikonal.harness")
-  "参与 xref 引用的同级 checkout：七个可安装包 + CLIM 后端 + harness。
+  "参与 xref 引用的同级 checkout：六个可安装包 + CLIM 后端 + harness。
+  eikonal.image 自 MG1 起随 eikonal.eikon 分发，不是单独的同级 checkout。
   只影响「查引用」；不改变加载顺序或依赖关系。")
 
 (defun help-xref-checkout-root ()

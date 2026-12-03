@@ -41,12 +41,13 @@
 `EIKONAL_CHAT=0` 时可以缺席。SDL2 绑定在 `eikonal.clim/sdl2/`，没有独立的 `sdl2/`
 checkout。
 
-七个可安装包与核心并列 checkout：`../eikonal.markdown/`、`../eikonal.math/`、
-`../eikonal.image/`、`../eikonal.eikon/`、`../eikonal.pdf/`、
-`../eikonal.ebib/`、`../eikonal.latex/`（`eikonal.link`、`eikonal.smex` 已并入 core）。
-核心门禁不加载它们；包门禁用 `make packages` 逐个跑七个包的 `make test`（2026-12-01 起统一：pdf/ebib/latex
+六个可安装包与核心并列 checkout：`../eikonal.markdown/`、`../eikonal.math/`、
+`../eikonal.eikon/`、`../eikonal.pdf/`、
+`../eikonal.ebib/`、`../eikonal.latex/`（`eikonal.link`、`eikonal.smex` 已并入 core，
+`eikonal.image` 自 MG1 起并入 `eikonal.eikon`）。
+核心门禁不加载它们；包门禁用 `make packages` 逐个跑六个包的 `make test`（2026-12-01 起统一：pdf/ebib/latex
 也有 Makefile；ebib 的 core 仍是 headless 的 ASDF test-op，page/ui 检查走 `make test-ui`），
-再接跨仓审计。0.4.x 的运行时 API 15（0.2.1 处是 11，0.2.0 处是 9）；**七个包的清单统一要求 13**（v12 之前
+再接跨仓审计。0.4.x 的运行时 API 15（0.2.1 处是 11，0.2.0 处是 9）；**六个包的清单统一要求 13**（v12 之前
 math/image/link/markdown/pdf 是 11，smex/eikon 5，latex/ebib 3）。v12 加的是
 窗口/缓冲区原语与 `make-editor-frame` / `extended-command-history`；v13 把包侧剩下的
 单冒号引用收进契约面（模式/钩子/surface/typeset 协议）。跨仓

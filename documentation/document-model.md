@@ -137,7 +137,7 @@
 | `:foreign` | `foreign-object`（`placeholder-object` 的兼容子类） | EF1 前的缺包占位名 |
 | `:math-formula` | `formula`（math 包） | 插件注册 |
 | `:link` | `hyperlink-object`（core 的 `eikonal.hyperlink`） | core 注册 |
-| `:image` | `image-object`（image 包） | 插件注册 |
+| `:image` | `image-object`（eikonal.image 子系统，随 eikon 分发） | 插件注册 |
 
 core 只定义 `rich-text-object` 这个 marker；math/image 的类由各自包定义，并在加载时
 调用 `register-document-object-kind` 登记自己的 kind。`document-object-kind` 给代码

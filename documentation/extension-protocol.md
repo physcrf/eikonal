@@ -407,7 +407,7 @@ provider”；不再 `(find-package "PDF")`。`platform-render-page` 这个 API 
 | :--- | :--- | :--- | :--- |
 | `eikonal.markdown` | 无（text-run / 属性） | 部分 | face 与解析器都已归插件；`*INLINE-RESOLVER-CONTEXT*` 仍由 chat 按名字 `progv` 绑定（4.5 的上下文协议）；load 时挂的 `before-save-hook` 由包自己的 lifecycle teardown 精确摘除 |
 | `eikonal.math` | `formula` / `:math-formula` | 是 | kind / 类 / face / resolver / teardown 都在插件；运行时内省通过 `FORMULA` 上的 `document-object-details` 命中（只写在 `FORMULA-NODE` 上时文档里永远拿不到） |
-| `eikonal.image` | `image-object` / `:image` | 部分 | kind / 类 / resolver / teardown 在插件；`*AUTO-FIT-WIDTH*` 仍由 core 的 `call-with-image-auto-fit` 绑定（4.7 的宽度协议尚未做） |
+| `eikonal.image`（MG1 起随 `eikonal.eikon` 分发） | `image-object` / `:image` | 是 | kind / 类 / resolver 在 image 子系统，命令与 teardown 归 `eikon` 包；`*AUTO-FIT-WIDTH*` 仍由 core 的 `call-with-image-auto-fit` 绑定（4.7 的宽度协议尚未做） |
 | `eikonal.hyperlink`（HX1 起是 core） | `hyperlink-object` / `:link` | 是（core 组件） | 不再是可选插件；`link` face 与 kind 由 core 登记，旧 `eikonal.link` 已删 |
 | `eikonal.pdf` | `pdf-image` / `:pdf-image`；`:pdf-page` provider | 是 | provider 自注册、teardown 撤 kind/provider；core 保留 page/dpi 前置校验，root 在未保存缓冲区回退到 cwd（不再 fail-open） |
 | `eikonal.eikon` | `embedded-document` / `:embedded-document` | 是 | teardown 撤格式**和** kind（以前只撤格式） |

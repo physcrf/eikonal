@@ -331,7 +331,7 @@
   （和自动压缩默认阈值一致）时，「上下文N%」单独画成错误红，其余统计仍是正文色；
   跑着时鲸鱼逐帧动画。
   鲸鱼直接复用 `eikonal.image` 的 APNG 播放（`chat/assets/running-whale.png`，
-  28×28 / 60 帧 / 50 ms，按状态行墨色染色）；没有 image 包或资源时退回
+  28×28 / 60 帧 / 50 ms，按状态行墨色染色）；没有 eikonal.image 系统或资源时退回
   `chat-whale-frames.lisp` 的向量帧。
 
 ## 4.1 目标 / 计划 / 待办（Emacs 风格入口）

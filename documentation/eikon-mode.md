@@ -293,7 +293,7 @@ display 公式独占一行并居中，离开后按 Enter 新建的行回到左�
 - [document-model.md](document-model.md)：节点/事务/位置
 - [document-contract.md](document-contract.md)：写路径与唯一真相
 - [mode-system.md](mode-system.md)：mode / capabilities / session
-- [package-index.md](package-index.md)：七个可安装包
+- [package-index.md](package-index.md)：六个可安装包
 - [archive/2026-11-BK1-eikon-styles.md](archive/2026-11-BK1-eikon-styles.md)：style 分层与书籍规模（generic/book，completed：窗口判据 P0–P2）
 - [archive/2026-11-EL1-eikon-large-files.md](archive/2026-11-EL1-eikon-large-files.md)：单文件大文档 20MB+（行索引/惰性盒、流式存，completed：P0–P5）
 - [archive/2026-11-archive-batch2.tar.gz](archive/2026-11-archive-batch2.tar.gz)：P2.6 历史规划

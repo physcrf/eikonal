@@ -45,9 +45,9 @@
   (check-type descriptor package-desc)
   (let* ((key (runtime-package-key (package-desc-name descriptor)))
          (old (gethash key *runtime-packages*)))
-    ;; 同一个包在清单（eikonal-package.sexp）和入口源码（如 eikonal.image 的
-    ;; image.lisp）里各声明一次是正常结构：源码那次要把 :COMMANDS 等元数据登记
-    ;; 齐全。只有版本/系统真的不一致时才值得警告，否则每次加载都会报“覆盖”。
+    ;; 同一个包在清单（eikonal-package.sexp）和入口源码（如 eikonal.math 的
+    ;; math-objects.lisp）里各声明一次是正常结构：源码那次要把 :COMMANDS 等元数据
+    ;; 登记齐全。只有版本/系统真的不一致时才值得警告，否则每次加载都会报“覆盖”。
     (when (and old
                (not (eq old descriptor))
                (package-desc-source old)

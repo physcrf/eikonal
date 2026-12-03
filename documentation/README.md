@@ -113,6 +113,11 @@ SM1（`eikonal.smex` 并入 core）已完成并归档（2026-12-01），见
 [archive/2026-12-SM1-smex-merge.md](archive/2026-12-SM1-smex-merge.md)：
 M-x 增强选择器随 `eikonal.editor` 默认加载，不再是对等可安装包；包索引八→七。
 
+MG1（`eikonal.image` 并入 `eikonal.eikon`）已完成并归档（2026-12-03），见
+[archive/2026-12-MG1-image-merge.md](archive/2026-12-MG1-image-merge.md)：
+系统名与 Lisp 包名保留，图片子系统随 `eikon` 包分发，命令与 teardown 归 `eikon`；
+包索引七→六。
+
 [PJ1 · eikonal.project](archive/2026-12-PJ1-project-index.md) 已完成并归档
 （2026-12-01，ASDF 项目索引与文件元数据查询；入口见
 [help-system.md §11](help-system.md)）。

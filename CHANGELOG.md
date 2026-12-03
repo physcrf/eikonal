@@ -5,6 +5,24 @@
 
 ## 未发布
 
+- **MG1：eikonal.image 并入 eikonal.eikon（2026-12-03）**：图片子系统不再是对等
+  checkout / 独立可安装包。源码移到 `eikonal.eikon/image/`，系统定义
+  `eikonal.image.asd` 放在包目录顶层；Lisp 包名与 ASDF 系统名保留，
+  `eikonal.pdf`、`eikonal.markdown` 与 core 聊天的可选 APNG 仍按 `eikonal.image`
+  加载。`eikon` 清单去掉 `("image" ">=0.1")`、`:systems` 增加 `eikonal.image`，
+  并吸收原 image 清单的 14 条命令；image 的运行时包声明与 teardown 并进
+  `eikon`（`:image` kind、Markdown 图片 resolver、两种缓存），
+  `package-unload "eikon"` 一并摘掉，不再有名为 `image` 的运行时包。包索引
+  七→六，`check-api-surface` 改为扫描六个包。`eikonal.image` 仓库快照（HEAD
+  `c7c2b16`，含 git 历史）归档为
+  `documentation/archive/2026-12-MG1-eikonal-image-repo.tar.gz`，原 checkout
+  删除；设计与回滚见
+  [documentation/archive/2026-12-MG1-image-merge.md](documentation/archive/2026-12-MG1-image-merge.md)。
+  验证：核心 `make test` 380/0；eikon 套件 book 67、cross-reference 23、figure 20、
+  format 39、image-formats 9、mode 95、page-package 16、style 26、surface 28，
+  新增 `check-eikon-package` 11/0；`check-eikon-include` 仍是既有红；
+  `check-image-provider` 36/38、其余图片脚本因本机缺可选 `eikonal.clim.bitmaps`
+  未跑完（合并前同因），image cache 16/0；pdf provider 8/0、markdown 61/0。
 - **聊天清单：正在跑的对话不再被工作区范围藏掉（2026-12-02）**：`C-x l` 的「本工作区」
   范围仍只列当前锚点，但额外固定列出**其他工作区正在跑回合的会话**（状态列 `⟳`）；
   切标签/工作区后不会再出现「有一个正在运行的对话查看不到」。验证：新增场景

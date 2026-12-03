@@ -103,8 +103,8 @@ agent 侧的自省规划见 eikonal.harness 的 `docs/platform-introspection-pla
 社区」的过渡状态。** 下面这些取舍都由它推出；要改变它，先改这一节，再改代码。
 项目的成功标准是作者自己的日常使用与可维护性，不是用户数、star 数或第三方包数量。
 
-- **不为第三方兼容性付费。** `eikonal.api` 是七个同级包与作者自己的共享边界，不是对外承诺。
-  破坏性改动直接改调用点、七个包同步升版，不保留弃用周期，也不写 shim。清单里的
+- **不为第三方兼容性付费。** `eikonal.api` 是六个同级包与作者自己的共享边界，不是对外承诺。
+  破坏性改动直接改调用点、六个包同步升版，不保留弃用周期，也不写 shim。清单里的
   `:API-VERSION` 仍保留 —— 它挡的是「包要求比核心新」的误加载，不是兼容承诺。
 - **不为假想的贡献者做流程。** 不接 CI、不做多平台构建矩阵、不写贡献者指南；
   本地 `make test`（提交前）、`make systems`/`make docs`（可选，系统图与文档漂移）
@@ -409,12 +409,12 @@ kind 由对应包在加载时登记。
 包的公开入口是 `eikonal.api`；document 节点协议可以直接依赖 `eikonal.document`
 （它是 document 协议层，不是 `eikonal.base` / `editor.base` 内部系统）。CLIM 自己的
 公开 API 仍可直接用；`eikonal.base` / `eikonal.editor.base` 是内部系统，包不许引用。
-七个可安装包（markdown / math / image / eikon / pdf / ebib / latex）
+六个可安装包（markdown / math / eikon / pdf / ebib / latex；image 自 MG1 起随 eikon 分发）
 都声明 `eikonal.api`；rich-text、hyperlink、smex 已入核，直接依赖 editor.base /
 clim。公共 API 已导出 inline-object、decoration、document 模型与 renderer 协议。
 
 **边界现状（2026-12-01）**：跨仓 `check-package-api-boundary` 已退役，`make packages`
-不再检查七个包的 `::`；测试里仍有 7 处 `eikonal.*.base::` 作为已知债保留。
+不再检查六个包的 `::`；测试里仍有 7 处 `eikonal.*.base::` 作为已知债保留。
 markdown 等包直接使用 `eikonal.document` 是 document 协议依赖，不算内部边界。
 
 **分层按个人工作室口径（2026-11-07 收缩）**：`:stable` 只覆盖被两个以上包共用、

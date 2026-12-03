@@ -53,7 +53,7 @@
 (defun load-package (name &key force seen)
   "按清单加载运行时包 NAME；返回 PACKAGE-DESC。
 
-先递归加载 `:REQUIRES`（eikon → link/math/image，latex → ebib），再按 `:SYSTEMS`
+先递归加载 `:REQUIRES`（eikon → math，latex → ebib），再按 `:SYSTEMS`
 顺序 ASDF:LOAD-SYSTEM；成功后调用初始化函数并置 :LOADED。SEEN 只用于依赖环。"
   (let ((descriptor (find-runtime-package name :errorp t)))
     (unless (package-desc-enabled-p descriptor)

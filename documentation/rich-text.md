@@ -130,7 +130,7 @@ text-buffer / document  一行 = 节点序列（节点可以是字符 run、断�
 - Markdown/LaTeX 的解析与序列化（在 `eikonal.chat` / `eikonal.markdown`）。
 - 具体字体、字体回退、CJK 字形（在 CLIM 字体层与 `cjk-font.lisp`）。
 - 公式的排版算法（在 `eikonal.math.typesetting`）。
-- 图片格式解码（在 image 包/CLIM 位图扩展）。
+- 图片格式解码（在 eikonal.image 子系统/CLIM 位图扩展）。
 - 折叠、分页、选区（聊天窗格自己的视图状态）。
 
 ## 6. 还缺什么
