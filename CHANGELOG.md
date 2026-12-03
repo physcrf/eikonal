@@ -5,6 +5,10 @@
 
 ## 未发布
 
+- **H2–H4 已决定（2026-12-04）**：H2 = 窄（核心可用、六包按需）、knowledge
+  运行时依赖、保留 minimal、不考虑 0.8→1.0 API 兼容；H3 = in-process，
+  subagent 允许 in-process；H4 = 可信本地、默认打开、`lisp-eval` 默认 worker、
+  包安装信任本地。`eval-form` 默认由 `:child` 改为 `:worker`，文档同步。
 - **E5 完成（2026-12-04）**：新增公共 `show-session-in-main-surface`（经
   editor.api 导出）；eikonal.ebib 生产代码 16 处 `editor::` 清零，改用
   editor.api。**决策**：asd 依赖 `eikonal.api` 保留（传递 base/document/theme/

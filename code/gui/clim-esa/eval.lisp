@@ -877,14 +877,15 @@ half-finished in-image mutation stays done.  The agent's :CHILD path is untouche
                             (replay-stop-on-error t))
   "Evaluate FORM and answer an EVAL-RESULT.
 
-The agent defaults to :CHILD; human callers default to :WORKER.  A requested
-:CHILD never falls back to the live image: child failure is a failed result."
+Both agent and human callers default to :WORKER (H4 decision, 2026-12-04:
+trusted local user, lisp-eval defaults to the live image).  A requested :CHILD
+never falls back to the live image: child failure is a failed result."
   (declare (ignore approval policy))
   (let ((package (or (find-package package) *package*))
         ;; 交互 debugger 只服务人：agent / child 的失败必须立刻返回，绝不能
         ;; 卡在 minibuffer 上等一个按键。
         (*eval-debugger-p* (and (not (eq caller :agent)) *eval-debugger-p*)))
-   (let ((thread (or thread (if (eq caller :agent) :child :worker))))
+   (let ((thread (or thread :worker)))
     (restart-case
         (case thread
       (:worker

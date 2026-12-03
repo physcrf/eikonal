@@ -47,6 +47,8 @@ dev/fresh-checkout.sh --keep    # 保留临时目录看日志
 
 ```sh
 ./run.sh                 # 默认：开窗 + harness 标准档 + 本目录包 + 自开发回路
+                         # H4（2026-12-04）：可信本地；dev 回路默认开，
+                         # lisp-eval 默认 worker；包安装信任本地。
 ./run.sh --no-dev        # 关自开发回路
 EIKONAL_CHAT=0 ./run.sh  # 不加载聊天后端（harness 可缺席）
 EIKONAL_PACKAGES=0 ./run.sh   # 不加载包系统
