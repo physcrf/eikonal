@@ -1,6 +1,6 @@
 # E · API / 版本 / 系统 / 包边界（P1）
 
-> 状态：**design**（2026-12-03；未开工）。
+> 状态：**in-progress**（2026-12-03；E6 已落地，E1–E5、E7 未开工）。
 > 来源：[../roadmap.md](../roadmap.md)「收敛路线图：一步到位（2026-12）」§E。
 > 本文是该线的现状、任务与出口；路线图只保留验收场景、原则、波次与依赖。
 > 队列与窗口规则见 [README.md](README.md)；验证口径见 [../no-gates.md](../no-gates.md)
@@ -29,7 +29,7 @@
       重审 80 导出与 700 行 import 表。
 - [ ] E5 包依赖：`eikonal.api` 只在 asd 挂着、生产代码不用，删依赖或强制使用；
       7 处 `::` 债清掉或明确退休。
-- [ ] E6 已知红：`check-eikon-include`、ebib `test-ui` 的 `audit-support` 必挂；
+- [x] E6 已知红：`check-eikon-include`、ebib `test-ui` 的 `audit-support` 必挂；
       修掉或删掉，不要长期红。
 - [ ] E7 死代码/仓库：image 已并入 eikon、link/smex 已入核；继续清无消费者模块。
 
@@ -37,3 +37,27 @@
 
 一个版本号、一个 API 面、一个系统图；`grep` 不到「第二个稳定 API」
 这种自我矛盾。
+
+## 5. 结果（2026-12-03，E6 部分）
+
+**改动**：
+
+- `eikonal.eikon/tests/check-eikon-include.lisp`：原用嵌套路径
+  `(vector index 0)` 制造「未保存改动」，被 `DOCUMENT-INSERT` 的编辑原语拒绝
+  （LR2.5 起 document 层只接受根路径，块内部编辑走 surface 的路径 caret）。
+  改为在 include 块之前的根边界插入文本，并补一条断言：同一 document 上的嵌套
+  路径 `document-insert` 必须抛 `document-boundary-error`——把「根路径 only」
+  变成可执行的约定，而不是只写在注释里。
+- `eikonal.ebib/tests/check-ebib-page.lisp`：GT1 已把
+  `dev/audits/audit-support.lisp` 下沉为 `dev/checks/support.lisp`，本文件仍指
+  旧路径；按 markdown 包的同款写法先找新路径、旧 checkout 才退回老路径。
+
+**验证**：
+
+- `check-eikon-include`：49 项 0 失败（原在加载后的 document-insert 处退出异常）。
+- `eikonal.eikon make test`：**17/17 文件 PASS**（原 16 PASS + `check-eikon-include` 挂）。
+- `eikonal.ebib make test-ui`：page 40/0、ui 23/0（原 page 在加载 support 时就挂）；
+  `make test`（asdf）通过。
+
+**仍未做**：E1–E5（manifest/API 二选一/版本收口/系统合并/包依赖）与 E7（死代码）；
+E6 只清了这两条红，没有扩大检查范围。

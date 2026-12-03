@@ -89,7 +89,7 @@ Lisp 化、把 API/版本/系统说真话；最后用干净机器、真实语料
 | B 安全/控制 | in-progress（B9 已落地） | [B](tasks/B-runtime-control.md)；错误进有界 inbox + 状态栏计数；`http.lisp`、`eval.lisp` 未动 |
 | C harness 收口 | design | [C](tasks/C-harness-consolidation.md)；166/166、25,643 项、6,620 `getf` |
 | D 编辑器债 | in-progress（D10 已落地；D1–D9 未开工） | [D](tasks/D-editor-correctness.md)；数学输入三类丢字符已修，43 个 math 检查文件全 PASS |
-| E API/版本/系统 | design | [E](tasks/E-api-version-systems.md)；0 处 `eikonal.api:`、344 `editor.api` |
+| E API/版本/系统 | in-progress（E6 已落地） | [E](tasks/E-api-version-systems.md)；两条已知红清零（include 49/0、ebib page 40/0）；0 处 `eikonal.api:`、344 `editor.api` |
 | F 构建/复现 | design | [F](tasks/F-build-repro-deploy.md)；core unsafe、362MB fasl、7.5s |
 | G 验证/文档 | design | [G](tasks/G-validation-docs.md)；[no-gates.md](no-gates.md) |
 | H 范围/产品 | design | [H](tasks/H-scope-product.md)；H1 冻结立即生效 |

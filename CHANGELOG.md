@@ -5,6 +5,13 @@
 
 ## 未发布
 
+- **E6：两条已知红清零（2026-12-03）**：`check-eikon-include` 不再用嵌套路径
+  `(vector index 0)` 制造未保存改动——document 编辑原语自 LR2.5 起明确只接受根
+  路径，改为根边界插入并补「嵌套路径必须抛 `document-boundary-error`」断言
+  （49 项 0 失败）；`eikonal.ebib/tests/check-ebib-page.lisp` 改调
+  `dev/checks/support.lisp`（GT1 已从 `dev/audits/` 下沉），`make test-ui` 的
+  page 40/0、ui 23/0。`eikonal.eikon make test` 现为 17/17 PASS；
+  ebib `make test` 通过。
 - **B9：错误进收件箱与状态栏计数（2026-12-03）**：`eikonal.conditions` 新增有界
   error inbox（上限 50，newest-first），`note-error-once` 记录
   `:TIME/:CONTEXT/:CLASS/:MESSAGE`，每个站点首次失败抓 12 行 backtrace；

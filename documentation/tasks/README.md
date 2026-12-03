@@ -46,7 +46,7 @@
 | B 运行时安全与控制 | [B-runtime-control.md](B-runtime-control.md) | in-progress（B9 已落地；B1–B8、B10 未开工） | P0 |
 | C harness 收口 | [C-harness-consolidation.md](C-harness-consolidation.md) | design | P1 |
 | D 编辑器正确性债 | [D-editor-correctness.md](D-editor-correctness.md) | in-progress（D10 已落地；D1–D9 未开工） | P1 |
-| E API/版本/系统/包边界 | [E-api-version-systems.md](E-api-version-systems.md) | design | P1 |
+| E API/版本/系统/包边界 | [E-api-version-systems.md](E-api-version-systems.md) | in-progress（E6 已落地；E1–E5、E7 未开工） | P1 |
 | F 构建/复现/部署 | [F-build-repro-deploy.md](F-build-repro-deploy.md) | design | P2 |
 | G 验证方式与文档 | [G-validation-docs.md](G-validation-docs.md) | design | P2，贯穿 |
 | H 范围与产品决策 | [H-scope-product.md](H-scope-product.md) | design | P0，贯穿 |
