@@ -5,6 +5,10 @@
 
 ## 未发布
 
+- **E1 第一片：聚合 manifest（2026-12-04）**：新增 `tools/gen-manifest.py` 与
+  `documentation/manifest.sexp`：系统/文件/文档数、API 数字、六包版本聚合成一个
+  生成物（48 系统/416 文件/36 文档/v32 80 导出/六包 1.0.0 api13）；`make manifest`
+  重新生成并查链接，`make manifest-check` 核对。版本源仍未收口（E3/H2）。
 - **D8 完成（2026-12-04）**：去掉 `typeset-document`/`layout-invalidate` 里
   「收下却忽略」的 `from-node`/`to-node`；段落缓存按内容+段首下标+宽度/样式
   分键，块段走同一缓存。**决策**：保留绝对 base（line-box 的 NODE-INDEX/PATH

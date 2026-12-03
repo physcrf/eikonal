@@ -1,6 +1,6 @@
 # E · API / 版本 / 系统 / 包边界（P1）
 
-> 状态：**in-progress**（2026-12-03；E6 已落地，E1–E5、E7 未开工）。
+> 状态：**in-progress**（2026-12-04；E6 完成，E1 第一片；E2–E5、E7 未开工）。
 > 来源：[../roadmap.md](../roadmap.md)「收敛路线图：一步到位（2026-12）」§E。
 > 本文是该线的现状、任务与出口；路线图只保留验收场景、原则、波次与依赖。
 > 队列与窗口规则见 [README.md](README.md)；验证口径见 [../no-gates.md](../no-gates.md)
@@ -61,3 +61,21 @@
 
 **仍未做**：E1–E5（manifest/API 二选一/版本收口/系统合并/包依赖）与 E7（死代码）；
 E6 只清了这两条红，没有扩大检查范围。
+
+## 6. 结果（2026-12-04，E1 第一片）
+
+新增 `tools/gen-manifest.py` 与生成物 `documentation/manifest.sexp`：把系统/文件
+数（project-index）、文档数、API 数字（api-counts）、六个包的版本/API 要求聚合成
+一个文件。当前生成：
+
+```
+systems=48 files=416 documents=36 api=v32/80 (67/5/8) packages=6
+（六包均 1.0.0 / api 13）
+```
+
+`make manifest` 重新生成 + 文档链接检查；`make manifest-check` 核对（忽略
+`:generated`/`:commit` 两个会动的字段）。
+
+**E1 仍未完成**：版本号仍来自多个地方（核心各系统 0.1.0/1.0.0、六包 1.0.0、
+已发布 0.8.0），manifest 只是把它们**并列**出来，没有选一个事实源；文档计数
+虽进了 manifest，文档正文还没有改成引用它。选版本源属于 E3/H2。
