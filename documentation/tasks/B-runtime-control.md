@@ -1,6 +1,6 @@
 # B · 运行时安全与控制（P0）
 
-> 状态：**in-progress**（2026-12-03；B1、B2、B4、B8、B9、B10 已落地；B3 两片；B3 其余、B5–B7 未开工）。
+> 状态：**in-progress**（2026-12-04；B1、B2、B4、B8、B9、B10 已落地；B3 两片；B5 已审计；B3 其余、B5 实施、B6–B7 未开工）。
 > 来源：[../roadmap.md](../roadmap.md)「收敛路线图：一步到位（2026-12）」§B。
 > 本文是该线的现状、任务与出口；路线图只保留验收场景、原则、波次与依赖。
 > 队列与窗口规则见 [README.md](README.md)；验证口径见 [../no-gates.md](../no-gates.md)
@@ -339,3 +339,15 @@ supervisor 的范围。B4 以此边界完成。
   （隔离运行可复现），原因未查明，已整段回滚，不把挂着的行为留在树上。
 - 没有池的通用工具（cap 1 / exclusive）仍只有协作式中止，没有强制 interrupt；
 - 默认 10 分钟预算是否会误伤子代理/workflow 仍需真实使用观察。
+
+## 17. 结果（2026-12-04，B5 审计）
+
+**没有改行为**。新增 [supervisor-audit.md](../supervisor-audit.md)：
+一个回合涉及的执行体（turn 线程、watchdog、工具、HTTP、child/worker/frame eval、
+子代理）与各自「现在怎么停」、崩溃隔离现状、六条缺口、B5.1–B5.4 分片建议。
+
+新增 `dev/probes/check-thread-sites.py` 与 `make thread-sites`（报告，不是门禁）：
+当前 **25 处 / 24 文件**线程/进程创建点。
+
+**B5 仍未做**：登记（B5.1）、取消序/不可中止记录（B5.2）、restart 与自检
+（B5.3）、杀回合线程的离屏演练（B5.4）。

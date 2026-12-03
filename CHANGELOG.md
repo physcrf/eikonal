@@ -5,6 +5,11 @@
 
 ## 未发布
 
+- **B5 审计（2026-12-04）**：新增 `documentation/supervisor-audit.md` 与
+  `dev/probes/check-thread-sites.py`（`make thread-sites`，25 处/24 文件）：
+  列出回合涉及的执行体（turn 线程、watchdog、工具、HTTP、child/worker/frame
+  eval、子代理）与各自停法、崩溃隔离现状、六条缺口、B5.1–B5.4 分片。
+  **未改行为**。
 - **D5 P2a：焦点 target 单一写点（2026-12-04）**：新增 `FOCUS-FRAME-ON`，
   9 个文件里 19 处直接 `(setf (focus-target frame) …)` 改为调它；静态写点
   28→9（focus-target 20→1），语义逐字不变。BUILD-OK、make test TEST-OK、

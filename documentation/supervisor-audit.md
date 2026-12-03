@@ -1,0 +1,62 @@
+# 回合/进程监督（B5 审计）
+
+> 状态：audit；2026-12-04。**没有改行为**。这份清单回答「supervisor 要管什么、
+> 现在谁能被停」，是 B5 动代码前的底稿。线程/进程创建点用
+> `python3 dev/probes/check-thread-sites.py` 复核（当前 **25 处 / 24 文件**）。
+
+## 1. 一个回合涉及哪些执行体
+
+| 执行体 | 创建点 | 归谁 | 现在怎么停 |
+| --- | --- | --- | --- |
+| 聊天回合线程 | `chat-input-history.lisp` `send-chat-message`，名字 `eikonal chat turn` | 会话槽 `chat-session-turn-thread` | 后端 `chat-interrupt-turn`（异步 signal）；线程本身不被杀 |
+| 回合停滞看门狗 | `chat/watchdog.lisp`，名字 `eikonal 回合停滞看门狗` | 每回合 watchdog 对象 | 默认 **不启动**（`*CHAT-TURN-STALL-SECONDS*` NIL）；启动后靠 stop 标志退出 |
+| 回合里的工具 | 调度线程 / dispatch pool worker | 工具 registry | 默认预算 10min；超时/失败 kill pool body；bash 杀进程组 |
+| 模型 HTTP | `util/http` 请求线程（`dsh http request`） | 每请求 | 流式/capped abort 关流；deadline 超时回收线程（B2） |
+| child eval | `eval-in-child` 独立 SBCL | 每次求值 | SIGKILL 进程；全局 Stop |
+| `:worker` eval | 调用线程 + watchdog（`eikonal worker eval watchdog`） | `*active-worker-evals*` | `EVAL-CANCELLED` 中断；Stop 会遍历 |
+| `:frame` 交接 | frame 线程 + pending | frame 的 `frame-editor-read` 槽 | 只取消**未开始**的 thunk；已开始不 unwind |
+| 子代理 / workflow | harness 线程或独立 spawn | harness 的 agent 树 | `agent-cancel`；进程树由 reaper 收 |
+
+## 2. 崩溃隔离现状
+
+- **frame 线程**：`with-noted-errors` 把失败收进 error inbox（B9），命令边界
+  （`execute-command`）有 outcome，不把异常送回顶层。
+- **聊天回合线程**：`chat-finish-turn` 的 `unwind-protect` 负责复位状态、停 watchdog；
+  线程起不来时 `send-chat-message` 有 handler（abort-turn + 卡片恢复）。
+- **child eval**：进程隔离，子进程崩溃只是一条失败结果。
+- **worker eval**：watchdog + Stop；中断式，半成品不回滚。
+- **工具**：bash 进程组可杀；通用工具只有协作 signal。
+- **子代理**：同镜像线程或 spawn；没有独立 supervisor。
+
+## 3. 缺口（B5 要补的）
+
+1. **没有统一登记**：turn 线程、watchdog、poller、http 线程各在各的槽/闭包里；
+   没有一个「这一回合的执行体集合」可以一次列出/一次停。
+2. **turn 线程不可强制中止**：后端 `interrupt` 只是异步请求；如果回合卡在
+   Lisp 里（不是模型请求），只能等。没有「先 signal，超时后杀线程」的兜底。
+3. **restart 只有人工**：Stop 之后要用户再发一次；没有 `M-x restart-last-turn`
+   或自动 restart/预算。
+4. **`:frame` 已开始的 thunk 仍不可杀**（B4 决策：UI 线程安全）。
+5. **崩溃后状态**：回合线程若被外部杀掉（非 unwind），会话可能停在 `:running`；
+   没有 supervisor 扫「running 但没有活线程」的会话。
+6. **子进程树**：harness 的 reaper 收 spawn 的树，但和编辑器的 Stop 不共享一个
+   「kill tree」入口。
+
+## 4. 建议的 B5 分片
+
+- **B5.1 登记**：回合级 registry（session → turn thread/watchdog/poller/请求 signal），
+  暴露 `M-x show-turn-threads`（只读）。
+- **B5.2 取消序**：`Stop` = 先 signal → 等 N 秒 → 仍在跑则记录「不可中止」并
+  dump 栈（不默认 `destroy-thread`）。
+- **B5.3 restart**：`M-x restart-last-turn`（复用最后一条 user 消息）与会话自检
+  （running 但没有活线程 → 复位成 IDLE + 一条说明）。
+- **B5.4 崩溃演练**：离屏 frame 里强制杀掉回合线程，断言 frame 还活着、会话能复位
+  （类似 `check-red-team-live`）。
+
+## 5. 验证
+
+- 静态：`python3 dev/probes/check-thread-sites.py`（报告）。
+- 行为：`make smoke`（frame 起/编辑/撤销/存盘）、`make stop-paths`、
+  `dev/probes/check-stop-worker-eval.lisp`；B5.4 落地后加一条「杀回合线程」的
+  离屏探针。
+- 没有窗口前不引入「自动杀 thread/destroy-thread」；先做只读登记与状态自检。
