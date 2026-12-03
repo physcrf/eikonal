@@ -44,6 +44,9 @@
                           :offsets (map 'vector (lambda (x) (- x base))
                                         (subseq offsets start (1+ end)))
                           :node-index (text-box-node-index box)
+                          ;; D2：拆出来的每一段仍属于同一个块内路径；丢了它，
+                          ;; 块文档的 caret/命中会退回根路径。
+                          :path (text-box-path box)
                           :start (+ (text-box-start box) start)
                           :end (+ (text-box-start box) end))
                          result)))))
@@ -120,21 +123,24 @@
             for advance = (- (aref widths (1+ index)) (aref widths index))
             do (when (and (plusp current)
                           (> (+ current advance) width))
-                 (push (%make-text-box
-                        metrics (text-box-style box)
-                        start index (subseq string start index)
-                        (text-box-node-index box)
-                        (text-box-context box))
-                       results)
+                 (let ((piece (%make-text-box
+                               metrics (text-box-style box)
+                               start index (subseq string start index)
+                               (text-box-node-index box)
+                               (text-box-context box))))
+                   ;; D2：宽词按宽度切开时同样保留块内路径。
+                   (setf (text-box-path piece) (text-box-path box))
+                   (push piece results))
                  (setf start index current 0))
                (incf current advance))
       (when (< start (length string))
-        (push (%make-text-box
-               metrics (text-box-style box)
-               start (length string) (subseq string start)
-               (text-box-node-index box)
-               (text-box-context box))
-              results)))
+        (let ((piece (%make-text-box
+                      metrics (text-box-style box)
+                      start (length string) (subseq string start)
+                      (text-box-node-index box)
+                      (text-box-context box))))
+          (setf (text-box-path piece) (text-box-path box))
+          (push piece results))))
     (nreverse results)))
 
 (defun %box-node-index (box)

@@ -1,6 +1,6 @@
 # D · 编辑器正确性债（P1）
 
-> 状态：**in-progress**（2026-12-03；D10 已落地，D1–D9 未开工）。
+> 状态：**in-progress**（2026-12-03；D2、D10 已落地，D1/D3–D9 未开工）。
 > 来源：[../roadmap.md](../roadmap.md)「收敛路线图：一步到位（2026-12）」§D。
 > 本文是该线的现状、任务与出口；路线图只保留验收场景、原则、波次与依赖。
 > 队列与窗口规则见 [README.md](README.md)；验证口径见 [../no-gates.md](../no-gates.md)
@@ -22,7 +22,7 @@
 
 - [ ] D1 跨 session undo owner：合并事务时检查 owner；分窗 A/B 打字 `C-_` 归属正确；
       补分窗测试。
-- [ ] D2 CJK/宽词拆盒复制 `:path`；补块文档 caret/命中测试。
+- [x] D2 CJK/宽词拆盒复制 `:path`；补块文档 caret/命中测试。
 - [ ] D3 嵌套路径端到端：补齐 edit/fragment/annotation/layout，或明确只支持根路径
       并删掉半实现；不要留「文档说支持、实际 boundary error」。
 - [ ] D4 布局单一入口：`relayout-frame` 唯一；删 `place-windows` 旁路与双重
@@ -108,3 +108,21 @@
   partial-input 43/0。
 - 未做：GUI 窗口里逐键敲一遍（D10.5 的窗口部分）；未跑 eikonal/eikon 的端到端
   窗口用例。
+
+## 6. 结果（2026-12-03，D2 部分）
+
+**改动（`code/typesetting/engine-lines.lisp`）**：
+
+- `%split-cjk-latin-box`：CJK↔拉丁/数字边界切出来的每个 text-box 都复制原盒的
+  `text-box-path`（此前新盒走默认 `#()`，块文档的 caret/命中会退回根路径）。
+- `%split-wide-text-box`：超宽词按字符切开时同样把 path 复制到每一段。
+- 测试（`code/typesetting/test/line-break.lisp`）：块内 `中文abc中文` 在
+  `:cjk-spacing t` 下至少切 3 段、每条 path 都是 `#(0 0)`；按路径
+  `layout-caret` 在 offset 0/2 都落在这段文字上且 x 递增。超宽词窄宽度下同样
+  每段 path `#(0 0)`。
+
+**验证**：`asdf:test-system "eikonal.typesetting/tests"` **207/207**（新增
+split/caret 断言）；`make test` 见本轮提交。
+
+**未做**：D2 只修拆盒的 path 传播与块文档 caret 落点；跨块选择/复制粘贴的块文档
+命中仍属 D3/D5 的范围。

@@ -5,6 +5,11 @@
 
 ## 未发布
 
+- **D2：CJK/宽词拆盒保留块内路径（2026-12-03）**：`%split-cjk-latin-box` 与
+  `%split-wide-text-box` 新建的 text-box 复制原盒的 `text-box-path`，块文档的
+  caret/命中不再退回根路径。新增测试：CJK 混排至少切 3 段、每段 path `#(0 0)`，
+  `layout-caret` 在 offset 0/2 落点递增；超宽词窄宽度同样保留 path。
+  `eikonal.typesetting/tests` 207/207。
 - **B8：当前页正文的注入防护（2026-12-03）**：`chat-attach-context` 把附给后端的
   页面正文包进「不可信数据」横幅与 `<<<BEGIN/END UNTRUSTED PAGE DATA>>>` 边界，
   超 `*chat-context-char-limit*`（20000 字符，约 5k token）截断并注明；正文仍在

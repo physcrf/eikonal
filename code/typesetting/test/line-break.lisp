@@ -139,3 +139,60 @@
     (layout-cache-clear)
     (is (eq (typeset-document document metrics :width 800)
             (typeset-document document metrics :width 800 :cjk-spacing nil)))))
+
+;;; D2：拆盒不能丢块内路径（CJK/拉丁边界切分、超宽词按字符切分）。
+(defun layout-text-boxes (layout)
+  "LAYOUT 里所有非空 text-box，按绘制顺序。"
+  (let ((boxes '()))
+    (eikonal.typesetting:map-box-tree
+     layout
+     (lambda (box x y line)
+       (declare (ignore x y line))
+       (when (and (text-box-p box)
+                  (plusp (length (text-box-string box))))
+         (push box boxes))))
+    (nreverse boxes)))
+
+(test split-boxes-keep-block-path
+  (let* ((document (eikonal.document:make-simple-document
+                    :nodes (list (eikonal.document:make-block
+                                  :quote
+                                  (list (eikonal.document:make-text-run
+                                         "中文abc中文"))))))
+         (layout (typeset-document document (make-fixed-metrics)
+                                   :width 800 :cjk-spacing t))
+         (boxes (layout-text-boxes layout)))
+    (is (>= (length boxes) 3))
+    (is (every (lambda (box)
+                 (plusp (length (eikonal.typesetting:text-box-path box))))
+               boxes))
+    (is (every (lambda (box)
+                 (equalp #(0 0) (eikonal.typesetting:text-box-path box)))
+               boxes))
+    ;; 路径对了，块文档的 caret 才能按路径落进这段文字。
+    (multiple-value-bind (x0 y0)
+        (eikonal.typesetting:layout-caret
+         layout
+         (eikonal.document:make-document-position-path #(0 0) 0))
+      (multiple-value-bind (x2 y2)
+          (eikonal.typesetting:layout-caret
+           layout
+           (eikonal.document:make-document-position-path #(0 0) 2))
+        (is (realp x0))
+        (is (realp y0))
+        (is (realp x2))
+        (is (realp y2))
+        (is (< x0 x2))))))
+
+(test wide-split-boxes-keep-block-path
+  (let* ((document (eikonal.document:make-simple-document
+                    :nodes (list (eikonal.document:make-block
+                                  :quote
+                                  (list (eikonal.document:make-text-run
+                                         "abcdefghijklmnopqrstuvwxyz"))))))
+         (layout (typeset-document document (make-fixed-metrics) :width 10))
+         (boxes (layout-text-boxes layout)))
+    (is (>= (length boxes) 2))
+    (is (every (lambda (box)
+                 (equalp #(0 0) (eikonal.typesetting:text-box-path box)))
+               boxes))))
