@@ -5,6 +5,11 @@
 
 ## 未发布
 
+- **B5.4：杀回合线程的离屏演练（2026-12-04）**：新增
+  `dev/probes/check-supervisor-drill.lisp` 与 `make supervisor-drill`：
+  离屏 frame 里 `bt:destroy-thread` 杀 turn 线程，断言 frame 存活、会话判陈旧、
+  `chat-repair-stale-turns` 复位并留错误消息。**8/8 PASS**。
+  `restart-last-turn` 仍未做（B5 未勾完成）。
 - **B5.2：Stop 宽限期 supervisor（2026-12-04）**：`chat-supervise-stop` 在 Stop
   后等 3s；仍在 `:running` 的会话追加可见 `:error` 说明并（默认）中断 turn 线程
   打印栈，**不强杀**。`M-x stop-all` 不再直接阻塞等待。`make stop-supervisor`

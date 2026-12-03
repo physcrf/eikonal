@@ -1,6 +1,6 @@
 # 回合/进程监督（B5 审计）
 
-> 状态：B5.1/B5.2/B5.3 已落地；2026-12-04。B5.2 记录 + dump，不强杀。这份清单回答「supervisor 要管什么、
+> 状态：B5.1–B5.4 已落地；2026-12-04。B5.2 记录 + dump，不强杀；B5.4 是离屏演练。这份清单回答「supervisor 要管什么、
 > 现在谁能被停」，是 B5 动代码前的底稿。线程/进程创建点用
 > `python3 dev/probes/check-thread-sites.py` 复核（当前 **25 处 / 24 文件**）。
 
@@ -81,3 +81,9 @@
 仍在 `:running` 的会话追加一条 `:error` 说明；`*STOP-SUPERVISOR-DUMP-BACKTRACES-P*`
 为真时中断 turn 线程打印 50 行栈。**不 destroy-thread**；复位仍由 B5.3 或用户
 重试完成。探针 4/4。
+
+## 9. B5.4 结果（2026-12-04）
+
+`make supervisor-drill`：离屏 frame + 假 `:running` 会话 + `bt:destroy-thread`
+模拟外力杀线程；frame 全程存活，B5.3 判陈旧并复位，留 `:error` 消息。**8/8**。
+`restart-last-turn` 仍未做。

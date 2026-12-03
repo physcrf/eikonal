@@ -1,6 +1,6 @@
 # B · 运行时安全与控制（P0）
 
-> 状态：**in-progress**（2026-12-04；B1、B2、B4、B8、B9、B10 已落地；B3 两片；B5 审计 + B5.1/B5.2/B5.3；B3 其余、B5.4、B6–B7 未开工）。
+> 状态：**in-progress**（2026-12-04；B1、B2、B4、B8、B9、B10 已落地；B3 两片；B5 审计 + B5.1–B5.4（restart-last-turn 未做）；B3 其余、B6–B7 未开工）。
 > 来源：[../roadmap.md](../roadmap.md)「收敛路线图：一步到位（2026-12）」§B。
 > 本文是该线的现状、任务与出口；路线图只保留验收场景、原则、波次与依赖。
 > 队列与窗口规则见 [README.md](README.md)；验证口径见 [../no-gates.md](../no-gates.md)
@@ -409,3 +409,16 @@ supervisor 的范围。B4 以此边界完成。
 **B5.2 的边界**：只记录/dump，不杀线程；真正的复位仍靠 B5.3 的
 `M-x repair-stale-turns`（线程最终死掉后）或用户重试。没有自动 restart（B5.3
 的 restart 部分未做）。
+
+## 21. 结果（2026-12-04，B5.4 离屏演练）
+
+`dev/probes/check-supervisor-drill.lisp` + `make supervisor-drill`：离屏 frame 里
+造一个 `:running` 会话并挂一个睡 5s 的 turn 线程，用 `bt:destroy-thread` 模拟
+「不是 unwind 退出」的外力杀线程，然后走 B5.3 的陈旧检测与复位。
+
+**8/8 PASS**：frame 起得来；线程死；frame 仍活；会话被判为陈旧；复位 1 个；
+状态回 `:idle`；frame 复位后仍活；留了可见错误消息。
+
+**B5 仍未完成**：`M-x restart-last-turn`（用最后一条 user 消息重开一回合）没做；
+turn 线程仍不可强制中止（B5.2 的决策）；子进程树与 Stop 未共享一个 kill-tree
+入口。B5 只在「崩溃不拖垮 frame + 能复位」这条上成立。
