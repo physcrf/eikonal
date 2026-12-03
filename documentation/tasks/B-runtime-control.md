@@ -1,6 +1,6 @@
 # B · 运行时安全与控制（P0）
 
-> 状态：**in-progress**（2026-12-03；B8、B9、B10 已落地，B1–B7 未开工）。
+> 状态：**in-progress**（2026-12-03；B3 第一片、B8、B9、B10 已落地；B1/B2、B3 其余、B4–B7 未开工）。
 > 来源：[../roadmap.md](../roadmap.md)「收敛路线图：一步到位（2026-12）」§B。
 > 本文是该线的现状、任务与出口；路线图只保留验收场景、原则、波次与依赖。
 > 队列与窗口规则见 [README.md](README.md)；验证口径见 [../no-gates.md](../no-gates.md)
@@ -119,3 +119,23 @@ dev + `runtime-dev` + 免审批 `lisp-eval`；GUI 约 657 处 `with-noted-errors
 
 **未做**：B8 的「聊天上下文带 taint 标记」只到这一段文本；历史消息/工具输出没有逐条
 taint 传播（不是本轮范围）。
+
+## 8. 结果（2026-12-03，B3 第一片）
+
+**改动（`eikonal.harness` 549cdd9）**：
+
+- `timeout-policy` 新增 `default-timeout-ms`（initform
+  `+default-dispatch-timeout-ms+` = 600000ms）。工具自己的 `timeout-ms` 优先；
+  没声明时用默认预算，所以**每次 dispatch 都有 deadline**。设为 `NIL` 才退回
+  旧的「不设 deadline」路径（测试/嵌入方自己管 deadline 时用）。
+- 预算仍是协作式：deadline signal 通知，工具体自己收尾；bash 家族已把
+  `execution-signal` 熔进 subprocess 的 deadline 并在超时时杀进程组。通用工具
+  不做 `sb-thread:interrupt` 强杀。
+- 测试：timeout-policy 12 项（新增「无声明工具吃默认预算 → TOOL_TIMEOUT 100ms」，
+  原「无预算不包装」显式 `:default-timeout-ms nil`）。
+
+**验证**：`HARNESS_TEST_ONLY=timeout-policy` 12/12；harness 全量
+`tools/run-tests.lisp` **166/166 passed**；`check-doc-drift.py` DOC-DRIFT-OK。
+
+**B3 仍未做**：并行池取消真正停子任务；通用工具的强制中止（只做协作式）；
+默认预算是否会误伤长跑工具（subagent/workflow）需要真实使用观察。
