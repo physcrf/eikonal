@@ -548,8 +548,8 @@ NOT touched; this is not an image rollback.
   ()
   (:report (lambda (condition stream)
              (declare (ignore condition))
-             (format stream "Eval timed out in the child image.")))
-  (:documentation "The child process exceeded the request timeout."))
+             (format stream "Eval timed out (child or worker image).")))
+  (:documentation "The child process, or a :WORKER form, exceeded the request timeout."))
 
 (define-condition eval-child-error (eval-error)
   ((message :initarg :message :initform "child failed" :reader eval-child-error-message))
@@ -846,7 +846,45 @@ The agent defaults to :CHILD; human callers default to :WORKER.  A requested
     (restart-case
         (case thread
       (:worker
-       (%eval-form-now form check source package restart))
+       ;; B4：:WORKER 不再裸 eval。人的 eval 仍在本进程的 worker 线程里跑，但旁边
+       ;; 有一个 watchdog；到点就 interrupt 这条线程，让 form unwound 成
+       ;; EVAL-TIMEOUT 结果，而不是让 worker 线程和调用方一起无限等。
+       ;;
+       ;; WITH-DEADLINE 在这里不够：SBCL 的 deadline 只在 blocking/safepoint
+       ;; 处生效，`(loop)` 这种纯计算循环永远不检查。watchdog 用
+       ;; INTERRUPT-THREAD，能在任意指令边界投递。
+       ;;
+       ;; 这是**中断式**硬超时：form 在 worker 线程里被 unwind，已经做了一半的
+       ;; 进程内修改不会回滚（子进程/事务式的回滚仍走 :CHILD）。所以它只用于
+       ;; 人主动发起的 eval；agent 默认 :CHILD，不受这条影响。
+       (let* ((budget (or timeout 15))
+              (current sb-thread:*current-thread*)
+              (lock (sb-thread:make-mutex :name "eikonal worker eval watchdog"))
+              (done nil)
+              (watchdog nil))
+         (setf watchdog
+               (sb-thread:make-thread
+                (lambda ()
+                  (sleep budget)
+                  (let ((fire nil))
+                    (sb-thread:with-mutex (lock)
+                      (unless done (setf fire t)))
+                    (when fire
+                      (ignore-errors
+                        (sb-thread:interrupt-thread
+                         current
+                         (lambda () (error 'eval-timeout)))))))
+                :name "eikonal worker eval watchdog"))
+         (unwind-protect
+              (handler-case
+                  (%eval-form-now form check source package restart)
+                (eval-timeout (condition)
+                  (%eval-failure condition :form form :source source)))
+           (sb-thread:with-mutex (lock)
+             (setf done t))
+           (ignore-errors
+             (sb-thread:interrupt-thread
+              watchdog (lambda () (sb-thread:terminate-thread watchdog)))))))
       (:frame
        (let ((frame (and (boundp 'eikonal.clim:*application-frame*)
                          (symbol-value 'eikonal.clim:*application-frame*))))

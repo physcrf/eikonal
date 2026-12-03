@@ -1,6 +1,6 @@
 # B · 运行时安全与控制（P0）
 
-> 状态：**in-progress**（2026-12-03；B1/B2/B3/B4 各第一片、B8、B9、B10 已落地；B1/B2/B3 其余、B4 其余、B5–B7 未开工）。
+> 状态：**in-progress**（2026-12-03；B1/B2/B3 各第一片、B4 两片、B8、B9、B10 已落地；B1/B2/B3 其余、B4 其余、B5–B7 未开工）。
 > 来源：[../roadmap.md](../roadmap.md)「收敛路线图：一步到位（2026-12）」§B。
 > 本文是该线的现状、任务与出口；路线图只保留验收场景、原则、波次与依赖。
 > 队列与窗口规则见 [README.md](README.md)；验证口径见 [../no-gates.md](../no-gates.md)
@@ -207,3 +207,30 @@ harness 全量测试结果见本轮提交。
 
 **B4 仍未做**：`:worker` 不裸 `eval`；已开始的 thunk 的强制中止（watchdog /
 `sb-thread:interrupt`）；真实窗口里的交接超时验收。
+
+## 12. 结果（2026-12-03，B4 第二片：:worker watchdog）
+
+**改动（`code/gui/clim-esa/eval.lisp`）**：
+
+- `:worker` 分支不再裸调 `%eval-form-now`。每次 worker eval 起一个 watchdog
+  线程：预算到点且在锁下确认调用方还没完成，就 `sb-thread:interrupt-thread`
+  给调用线程投 `EVAL-TIMEOUT`；外层 `handler-case` 把它收成失败结果。
+- 为什么不用 `sb-sys:with-deadline`：SBCL 的 deadline 只在 blocking/safepoint
+  处生效，`(loop)` 纯计算循环永远不检查（实测 120s 都不返回）；interrupt 能在
+  任意指令边界投递。
+- 正常完成时在 watchdog 锁下置 `done` 并 terminate watchdog，避免它稍后再打断
+  无关代码；watchdog 线程 `eikonal worker eval watchdog`。
+- 边界：中断式硬超时，form 已做的一半进程内修改不回滚；agent 默认 `:child`，
+  不走这条。
+
+**验证**：
+
+- `dev/probes/check-worker-timeout.lisp`：
+  - 正常 `(+ 1 2)` → `:ok`、值 3；
+  - `(loop)` + timeout 1s → **1000ms** 收成 `:failed` + `EVAL-TIMEOUT`；
+  - 超时后 `(+ 2 2)` 仍 `:ok`（image 还活着）。
+  **3/3 PASS**。
+- `EIKONAL_RUN=0 ./run.sh`：BUILD-OK（0 own warning）；`make test`：TEST-OK。
+
+**B4 仍未做**：`:frame` 里**已经开始**的 thunk 的强制中止（只取消了排队未开始的）；
+真实窗口里的交接超时验收。

@@ -5,6 +5,11 @@
 
 ## 未发布
 
+- **B4 第二片：:worker eval 硬超时（2026-12-03）**：`:worker` 不再裸 eval；
+  每次求值起一个 watchdog，预算到点用 `sb-thread:interrupt-thread` 投
+  `EVAL-TIMEOUT`，外层收成失败结果并 terminate watchdog。`(loop)` + 1s 实测
+  1000ms 收住、image 仍可继续 eval（探针 3/3）。中断式超时不回滚半成品，agent
+  仍默认 `:child`。BUILD-OK（0 own warning）、make test TEST-OK。
 - **B4 第一片：:frame 交接超时取消排队 thunk（2026-12-03）**：
   `pending-editor-read` 加 `cancelled-p`；`editor-call-on-frame` 超时/出错时标记
   cancelled 并释放读槽，`%run-pending-editor-read` 在 frame 线程执行前检查并跳过，
