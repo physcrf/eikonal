@@ -138,9 +138,10 @@ placeholders 0）；6 个包页面全部 PASS（README nodes 136–1660，ebib 2
 - 5MB 文本打开后 frame 仍可编辑；
 - 正常页面 `hello` → `hello!`。
 
-**发现（未修，记录）**：**5MB / 100k 行文本打开耗时 ~40s**，期间 UI 被占住。
-这是打开路径（不是键入路径）的性能缺口，留给 D8/D9 的后续；红队目标是不崩，
-不是快。
+**发现（2026-12-04 已修）**：5MB / 100k 行文本打开曾耗时 **~40s**。根因是
+`SLICE-NODES` 的 O(n²)；D8 修成 O(n) 后同一 probe 实测 **1,224ms**（见
+[D-editor-correctness.md](D-editor-correctness.md) §14）。红队目标仍是「不崩」，
+性能数只作为发现记录。
 
 **G4 的边界**：offescreeen frame 走真实 CLIM/SDL 渲染路径但没有人眼/人工交互；
 `:frame` 线程里的 `(loop)` 仍不强制中止（B4 决策）。这两条在任务里写明。

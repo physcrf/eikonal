@@ -124,14 +124,19 @@ they are immutable."
     (check-slice-position nodes end)
     (cond ((position= start end) '())
           (t
-           (let ((result '()))
+           (let ((result '())
+                 (rest (nthcdr start-index nodes)))
+             ;; Walk the list once: `(nth index nodes)' inside this loop is O(n) per
+             ;; node and made a whole-document fragment O(n²) — 19s for a 5MB text
+             ;; file (DOCUMENT-FRAGMENT is what NOTE-BUFFER-SAVED calls on open).
              (loop for index from start-index below end-index
-                   do (push (%slice-node (nth index nodes)
+                   for node = (pop rest)
+                   do (push (%slice-node node
                                          (if (= index start-index) start-offset 0)
                                          :end)
                             result))
              (when (plusp end-offset)
-               (push (%slice-node (nth end-index nodes)
+               (push (%slice-node (first rest)
                                   (if (= end-index start-index) start-offset 0)
                                   end-offset)
                      result))

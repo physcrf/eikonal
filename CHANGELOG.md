@@ -5,6 +5,12 @@
 
 ## 未发布
 
+- **D8：5MB 文本打开从 40s 降到 1.2s（2026-12-04）**：根因是
+  `code/document/fragment.lisp` 的 `SLICE-NODES` 在循环里用 `NTH`（整篇
+  fragment O(n²)，200k 节点 19.7s）。改成 `nthcdr` + `pop` 单次遍历；纯文本
+  run 不再逐字符问注解。`document-fragment` 19.7s→61–324ms，离屏打开 5MB
+  40.1s→**1,224ms**。新增 `make open-latency`；document 42/42、make test
+  TEST-OK、eikon 17/17。
 - **G4 完成：离屏活 frame 红队（2026-12-04）**：新增
   `dev/probes/check-red-team-live.lisp` 与 `make red-team-live`：真实 offscreen
   frame 打开坏页面、5MB 文本、正常文本并编辑；frame 全程存活、正常页面

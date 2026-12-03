@@ -252,3 +252,34 @@ base；块内段落缓存；200k 行键盘延迟基准。
 
 **D8 仍未做**：`from-node` 增量失效（仍 `declare ignore`）、段落 key 相对 base、
 块内段落缓存；本基准只测 document 编辑路径，不含窗口重画的 p95。
+
+## 14. 结果（2026-12-04，D8：5MB 文本打开路径）
+
+**红队先发现**：离屏活 frame 打开 5MB / 100k 行文本要 **~40s**（G4 记录）。
+
+**定位**（`dev/probes/check-open-latency*.lisp`）：读盘 88ms、填 buffer 111ms、
+排版 690ms，但 `NOTE-BUFFER-SAVED` → `document-fragment` 要 **19.7s**。
+
+**根因（`code/document/fragment.lisp`）**：`SLICE-NODES` 在 `loop for index …`
+里用 `(nth index nodes)` 取节点，整篇 fragment 是 **O(n²)**；200k 节点正好 19s。
+
+**修复**：
+
+- `slice-nodes` 改成 `nthcdr` 起点 + `pop` 单次遍历：O(n)。
+- `%text-run-elements` 对「没有注解的纯文本 run」直接返回整段字符串
+  （以前逐字符问注解，4M 次）。
+
+**数字**：
+
+| 步骤 | 修复前 | 修复后 |
+| --- | --- | --- |
+| `document-fragment`（200k 节点） | ~19,700ms | 61–324ms |
+| `document-of-buffer` | ~19,400ms | 103–124ms |
+| `document-form` | ~19,400ms | 75ms |
+| 离屏 frame 打开 5MB 文本 | **~40,100ms** | **1,224ms** |
+
+**回归**：`eikonal.document/tests` 42/42；`make test` TEST-OK；
+`eikonal.eikon make test` 17/17；新增 `dev/probes/check-open-latency.lisp` 与
+`make open-latency`（断言读入/fragment/of-buffer 各 <2s，实测 184/61/103ms）。
+
+**D8 仍未做**：`from-node` 增量失效、段落 key 相对 base、块内段落缓存。

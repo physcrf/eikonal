@@ -10,7 +10,7 @@
 
 SHELL := /bin/bash
 
-.PHONY: test test-fast smoke startup-budget stop-paths api-counts red-team red-team-live typing-latency real-corpus soak smex-test packages style docs systems index project-index-check project-test error-policy warnings warnings-update collisions internals hooks clean archive release-check release-facts typesetting-test repro repro-all agent-eval metrics metrics-compare polish profile cover snap-diff
+.PHONY: test test-fast smoke startup-budget stop-paths api-counts red-team red-team-live open-latency typing-latency real-corpus soak smex-test packages style docs systems index project-index-check project-test error-policy warnings warnings-update collisions internals hooks clean archive release-check release-facts typesetting-test repro repro-all agent-eval metrics metrics-compare polish profile cover snap-diff
 
 # 日常：4 条核心不变量（document model / transaction / paths / api-surface）
 # + eikonal.document/tests + eikonal.typesetting/tests。无锁、可重复。
@@ -89,6 +89,10 @@ stop-paths:
 # G4：headless 红队（坏页面/坏输入），不是门禁。
 red-team:
 	sbcl --non-interactive --disable-debugger --load dev/probes/check-red-team.lisp
+
+# D8/D9：5MB 文本打开路径基准（headless；断言每一步 <2s）。
+open-latency:
+	sbcl --non-interactive --disable-debugger --load dev/probes/check-open-latency.lisp
 
 # G4：离屏活 frame 红队（坏页面/5MB 文本/正常编辑），不是门禁。
 red-team-live:

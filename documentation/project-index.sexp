@@ -1,6 +1,6 @@
 (:format 1
- :generated "2026-12-04T00:52:18"
- :commit "b604d32f"
+ :generated "2026-12-04T01:03:00"
+ :commit "e7439261"
  :systems ((:NAME "eikonal.api" :LAYER "公共 API" :DIRECTORY "code/api/" :SOURCE-FILE "code/api/eikonal.api.asd" :DESCRIPTION "Stable package API for eikonal (protocol + entry points, PB1)" :DEPS ("eikonal.base" "eikonal.document" "eikonal.theme" "eikonal.package") :EXTERNAL-P NIL)
 (:NAME "eikonal.base" :LAYER "编辑内核" :DIRECTORY "code/base/" :SOURCE-FILE "code/base/eikonal.base.asd" :DESCRIPTION NIL :DEPS ("eikonal.conditions" "eikonal.text.editing" "eikonal.buffer" "eikonal.mode" "eikonal.file-io" "eikonal.page" "eikonal.buffer-storage" "eikonal.document") :EXTERNAL-P NIL)
 (:NAME "eikonal.buffer" :LAYER "存储与编辑协议" :DIRECTORY "code/buffer/" :SOURCE-FILE "code/buffer/eikonal.buffer.asd" :DESCRIPTION "Buffer protocol (PB1 phase C)" :DEPS ("eikonal.text.editing" "eikonal.document" "eikonal.conditions") :EXTERNAL-P NIL)
@@ -134,7 +134,7 @@
 (:PATH "code/conditions/packages.lisp" :SYSTEM "eikonal.conditions" :LINES 28 :PURPOSE "EIKONAL.CONDITIONS: the bottom of the system graph." :PACKAGES ("EIKONAL.CONDITIONS") :IMPORTS NIL)
 (:PATH "code/conditions/util.lisp" :SYSTEM "eikonal.conditions" :LINES 146 :PURPOSE "dependency-free helpers shared by every layer." :PACKAGES ("EIKONAL.UTIL") :IMPORTS NIL)
 (:PATH "code/document/annotation.lisp" :SYSTEM "eikonal.document" :LINES 96 :PURPOSE "Annotations: a property list attached to a span of a document." :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/document/fragment.lisp" :SYSTEM "eikonal.document" :LINES 218 :PURPOSE "Fragments: an immutable snapshot of consecutive nodes plus the annotations" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/document/fragment.lisp" :SYSTEM "eikonal.document" :LINES 223 :PURPOSE "Fragments: an immutable snapshot of consecutive nodes plus the annotations" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/document/identity.lisp" :SYSTEM "eikonal.document" :LINES 115 :PURPOSE "文档对象的会话身份与对象图查询（XR1 X1）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/document/invariants.lisp" :SYSTEM "eikonal.document" :LINES 179 :PURPOSE "Document invariants and a short fuzz probe (DI1)." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/document/notify.lisp" :SYSTEM "eikonal.document" :LINES 47 :PURPOSE "变更通知：revision 前进 + 通知监听者。" :PACKAGES NIL :IMPORTS NIL)
@@ -416,7 +416,7 @@
 (:PATH "code/package/version.lisp" :SYSTEM "eikonal.package" :LINES 143 :PURPOSE "版本与依赖约束：Emacs package.el 的 version-to-list / version< 的简化实现。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/page/document.lisp" :SYSTEM "eikonal.page" :LINES 30 :PURPOSE "页面对象：页面元素序列 + 只读标志（PB1 Phase C，从 file-io.lisp 移出）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/page/packages.lisp" :SYSTEM "eikonal.page" :LINES 130 :PURPOSE "EIKONAL.PAGE / EIKONAL.PLACEHOLDER 的包定义（PB1 Phase C）。" :PACKAGES ("EIKONAL.PAGE" "EIKONAL.PLACEHOLDER") :IMPORTS ("EIKONAL.CONDITIONS"))
-(:PATH "code/page/page-codec.lisp" :SYSTEM "eikonal.page" :LINES 274 :PURPOSE "页面编解码：缓冲区 → 页面元素 → 可运行形式（.eikon 的写法一侧）。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/page/page-codec.lisp" :SYSTEM "eikonal.page" :LINES 280 :PURPOSE "页面编解码：缓冲区 → 页面元素 → 可运行形式（.eikon 的写法一侧）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/page/page-header.lisp" :SYSTEM "eikonal.page" :LINES 180 :PURPOSE "`.eikon` 文件头：版本、provider 声明与只读标志。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/page/page-nodes.lisp" :SYSTEM "eikonal.page" :LINES 145 :PURPOSE "页面 codec 的节点侧（UD2）：页面元素 ↔ 节点的规范映射。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/page/page-package.lisp" :SYSTEM "eikonal.page" :LINES 99 :PURPOSE "页面命名空间（MC1d）：`;;; eikonal-use:` 的受控 import。" :PACKAGES NIL :IMPORTS NIL)

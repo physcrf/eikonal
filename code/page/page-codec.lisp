@@ -51,6 +51,12 @@ RICH-TEXT 对象。保存时不能把这个对象原样写出去：用户可能�
 在富文本 run 中间打过字，存出去的必须是现在这段字。"
   (let ((text (doc:node-text node))
         (elements '()))
+    ;; Fast path: a plain text run has no annotations, so walking it character by
+    ;; character only to answer "no annotation here" 4M times was the 19s cost of
+    ;; opening a 5MB text file (DOCUMENT-OF-BUFFER -> NOTE-BUFFER-SAVED).
+    (when (null annotations)
+      (return-from %text-run-elements
+        (if (plusp (length text)) (list text) '())))
     (labels ((annotation-at (offset)
                (%presentation-annotation-at annotations index offset))
              (emit (element)
