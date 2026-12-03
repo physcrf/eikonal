@@ -451,6 +451,18 @@ buffer 显示 `行:列`；tree 文档（`.eikon` / `.md`）显示排版后的视
                 (draw-status-bar-separator pane (- right separator-width) y)
                 (draw-status-bar-text pane text x y ink-faint)
                 (setf right x))))
+          ;; 右：被 WITH-NOTED-ERRORS 吞掉的错误数（B9）。点开看现场走
+          ;; M-x show-error-inbox；这里只保证「不静默」。
+          (let ((errors (eikonal.conditions:error-inbox-count)))
+            (when (plusp errors)
+              (let* ((text (format nil "错误 ~d" errors))
+                     (text-width (status-bar-text-width pane text))
+                     (x (- right separator-width text-width)))
+                (when (>= x pad)
+                  (draw-status-bar-separator pane (- right separator-width) y)
+                  (draw-status-bar-text pane text x y
+                                        (status-bar-ink :error eikonal.clim:+red+))
+                  (setf right x)))))
           ;; 左：图标 + 路径 + 已修改点
           (let* ((icon +status-bar-icon-size+)
                  (text-x (+ pad icon +status-bar-gap+))

@@ -1,6 +1,6 @@
 # B · 运行时安全与控制（P0）
 
-> 状态：**design**（2026-12-03；未开工）。
+> 状态：**in-progress**（2026-12-03；B9 已落地，B1–B8、B10 未开工）。
 > 来源：[../roadmap.md](../roadmap.md)「收敛路线图：一步到位（2026-12）」§B。
 > 本文是该线的现状、任务与出口；路线图只保留验收场景、原则、波次与依赖。
 > 队列与窗口规则见 [README.md](README.md)；验证口径见 [../no-gates.md](../no-gates.md)
@@ -35,7 +35,7 @@ dev + `runtime-dev` + 免审批 `lisp-eval`；GUI 约 657 处 `with-noted-errors
       child；符号闸删除或换成白名单/child 隔离。
 - [ ] B8 注入防护：当前页正文标「不可信数据」；token 上限；不从页面文本自动触发
       工具；聊天上下文带 taint 标记。
-- [ ] B9 错误可见：GUI 的 `with-noted-errors` 从「默认吞」改成「记到 error inbox」；
+- [x] B9 错误可见：GUI 的 `with-noted-errors` 从「默认吞」改成「记到 error inbox」；
       状态栏显示降级错误数；点开有 backtrace。
 - [ ] B10 仪表盘：输入延迟 p95、frame 时间、内存、fd、线程数、错误数；按需看。
 
@@ -43,3 +43,30 @@ dev + `runtime-dev` + 免审批 `lisp-eval`；GUI 约 657 处 `with-noted-errors
 
 挂起请求和死循环都能停；停完编辑器还活着；改坏能一键撤回；
 错误能在 UI 里看到。
+
+## 5. 结果（2026-12-03，B9 部分）
+
+**改动**：
+
+- `eikonal.conditions`：新增有界 error inbox（`*error-inbox-limit*` 50、
+  newest-first）。`note-error-once` 仍按站点去重并写 stderr；同时把
+  `:TIME/:CONTEXT/:CLASS/:MESSAGE` 记进 inbox。**每个站点的第一次失败**抓 12 行
+  SBCL backtrace，重复站点沿用现场，避免重绘循环每次都走 backtrace。
+  新导出 `error-inbox` / `error-inbox-count` / `clear-error-inbox` /
+  `*error-inbox-limit*`。
+- `M-x show-error-inbox`：把 inbox 渲染进帮助缓冲区（新主题 `:error-inbox`），
+  最近的在上，带类型、消息与 backtrace；`M-x show-noted-errors` 保留（站点计数）。
+- 底部状态栏：inbox 非空时在模式左边画「错误 N」（`:error` face，红色），
+  不静默；`make error-policy` 的静态规则不变（这里不新增 `with-noted-errors`）。
+- `dev/probes/check-error-inbox.lisp`：不靠 UI 的探针（记录/backtrace/上限/清空）。
+
+**验证**：
+
+- `dev/probes/check-error-inbox.lisp`：PASS——1 条记录含 backtrace、重复站点
+  不重抓、60 次记录被截到 50、清空归零。
+- `EIKONAL_RUN=0 EIKONAL_CHAT=0 ./run.sh`：BUILD-OK（6 条 own compile warning，
+  本次改的四个文件没有新增 warning）。
+- `make test`：TEST-OK（核心 380 项检查）。
+- `make docs`：绿（48 系统/415 文件、34 系统图一致）。
+- 未做：GUI 里点开状态栏/在窗口内触发错误（B9 的窗口验收）；状态栏数字不是可点击
+  presentation，入口是 `M-x show-error-inbox`。

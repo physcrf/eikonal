@@ -20,4 +20,9 @@
    #:noted-error-count
    #:noted-error-last
    #:noted-error-summary
+   ;; B9 error inbox: bounded history of swallowed errors (backtrace included).
+   #:error-inbox
+   #:error-inbox-count
+   #:clear-error-inbox
+   #:*error-inbox-limit*
    #:strict-mode-p))

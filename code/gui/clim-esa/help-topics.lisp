@@ -253,6 +253,8 @@
        (help-render-where-is out (second topic)))
       (:lossage
        (help-render-lossage out))
+      (:error-inbox
+       (help-render-error-inbox out))
       (:xref
        (let ((symbol (second topic)))
          (if symbol
@@ -261,6 +263,30 @@
       (otherwise
        (help-out-title out "帮助")
        (help-out-field out "未知主题" (help-prin1 topic))))
+    out))
+
+(defun help-render-error-inbox (out)
+  "B9：WITH-NOTED-ERRORS 吞掉的错误历史，最近在上（第一次失败带 backtrace）。"
+  (help-out-title out "错误收件箱")
+  (let ((entries (eikonal.conditions:error-inbox))
+        (limit eikonal.conditions:*error-inbox-limit*))
+    (if (null entries)
+        (help-out-line out "没有记录到被吞掉的错误。")
+        (progn
+          (help-out-field out "条数" (format nil "~d（上限 ~d）"
+                                            (length entries) limit))
+          (help-out-line out "重复站点只抓第一次的 backtrace；EIKONAL_NOTED_ERRORS=all 可让每站点每次都写 stderr，M-x reset-noted-errors 清去重表。")
+          (dolist (entry entries)
+            (help-out-line out "")
+            (help-out-title out (getf entry :context))
+            (help-out-field out "类型" (getf entry :class))
+            (help-out-field out "消息" (getf entry :message))
+            (let ((backtrace (getf entry :backtrace)))
+              (if backtrace
+                  (dolist (line (uiop:split-string backtrace
+                                                   :separator '(#\Newline)))
+                    (help-out-line out line))
+                  (help-out-line out "（重复站点：沿用第一次的现场，本次不重抓 backtrace）"))))))
     out))
 
 (defun help-out-missing (out kind thing)

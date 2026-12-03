@@ -5,6 +5,13 @@
 
 ## 未发布
 
+- **B9：错误进收件箱与状态栏计数（2026-12-03）**：`eikonal.conditions` 新增有界
+  error inbox（上限 50，newest-first），`note-error-once` 记录
+  `:TIME/:CONTEXT/:CLASS/:MESSAGE`，每个站点首次失败抓 12 行 backtrace；
+  `M-x show-error-inbox` 用帮助缓冲区按条展示（新主题 `:error-inbox`），
+  底部状态栏在 inbox 非空时画「错误 N」（红色）。`dev/probes/check-error-inbox.lisp`
+  覆盖记录/backtrace/上限/清空；`EIKONAL_RUN=0 ./run.sh` BUILD-OK、
+  `make test` TEST-OK、`make docs` 绿。未开窗点开状态栏验证。
 - **A1–A5：页面方言收成短名（2026-12-03）**：`eikonal.knowledge` 的 888 个
   `.eikon` 页面、2,245 处 `(eikonal.base:make-block-page …)` 迁移为
   `(eikonal.base:block-page …)`；`pages.lisp` / `convert.lisp` / `rag-bridge.lisp`

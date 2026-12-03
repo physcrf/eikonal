@@ -352,6 +352,19 @@
            (and last-context
                 (subseq last-context 0 (min (length last-context) 60))))))))
 
+(define-user-command (show-error-inbox :name "Show error inbox"
+                                         :command-table global-table
+                                         :safety :read
+                                         :approval :never
+                                         :undo-group nil
+                                         :agent-callable :no)
+    ()
+  "Show the bounded history of errors swallowed by WITH-NOTED-ERRORS.
+
+The newest entry is first; the first failure at each site carries a short
+backtrace.  The status bar shows the same count as「错误 N」 (B9)."
+  (help-show-topic '(:error-inbox)))
+
 (define-user-command (reset-noted-errors :name "Reset noted errors"
                                          :command-table global-table
                                          :safety :write

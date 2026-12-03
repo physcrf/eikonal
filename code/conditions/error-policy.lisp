@@ -66,6 +66,19 @@ the document protocol)."
 (defvar *noted-error-last* nil
   "Most recent swallowed condition: (:CONTEXT ... :CLASS ... :MESSAGE ...).")
 
+(defparameter *error-inbox-limit* 50
+  "How many swallowed errors the inbox keeps (newest first).
+
+The dedup table answers 「is this site broken」; the inbox answers 「what were
+the last N failures and where did they come from」.  Bounded so a redisplay
+loop cannot grow it without limit.")
+
+(defvar *error-inbox* '()
+  "Newest-first list of plists: :TIME :CONTEXT :CLASS :MESSAGE :BACKTRACE.
+
+BACKTRACE is captured for the first failure at a site only; repeats keep the
+entry but reuse NIL, so the expensive SBCL backtrace walk stays bounded.")
+
 #+sbcl
 (defvar *noted-error-sites-lock* (sb-thread:make-mutex :name "noted error sites")
   "Lock for the dedup table: the redisplay thread and the command thread both
@@ -96,6 +109,31 @@ EIKONAL_NOTED_ERRORS=all+backtrace turns it on.")
   "Run BODY under the dedup lock on SBCL; plain BODY elsewhere."
   #+sbcl `(sb-thread:with-mutex (*noted-error-sites-lock*) ,@body)
   #-sbcl `(progn ,@body))
+
+(defun error-inbox ()
+  "Snapshot of the swallowed-error inbox, newest first."
+  (with-noted-error-sites-lock
+    (copy-list *error-inbox*)))
+
+(defun error-inbox-count ()
+  "Number of entries currently in the error inbox."
+  (with-noted-error-sites-lock
+    (length *error-inbox*)))
+
+(defun clear-error-inbox ()
+  "Forget every inbox entry; answers the number of entries removed."
+  (with-noted-error-sites-lock
+    (let ((count (length *error-inbox*)))
+      (setf *error-inbox* '())
+      count)))
+
+(defun %capture-backtrace ()
+  "A short SBCL backtrace string for the current failure, or NIL."
+  #+sbcl
+  (ignore-errors
+    (with-output-to-string (stream)
+      (sb-debug:print-backtrace :stream stream :count 12)))
+  #-sbcl nil)
 
 (defun clear-noted-errors ()
   "Forget every site so the next failure at each site is visible again.
@@ -145,10 +183,21 @@ outside the lock so slow I/O cannot stall another thread.  Always answers NIL."
         (setf (gethash context *noted-error-sites*) (1+ previous)
               first-p (zerop previous)
               report-p (or first-p (eq *noted-error-mode* :all)))))
-    (setf *noted-error-last*
-          (list :context context
-                :class (prin1-to-string (type-of condition))
-                :message (princ-to-string condition)))
+    (let ((class (prin1-to-string (type-of condition)))
+          (message (princ-to-string condition))
+          (backtrace (and first-p (%capture-backtrace))))
+      (setf *noted-error-last*
+            (list :context context :class class :message message))
+      (with-noted-error-sites-lock
+        (push (list :time (get-universal-time)
+                    :context context
+                    :class class
+                    :message message
+                    :backtrace backtrace)
+              *error-inbox*)
+        (when (> (length *error-inbox*) *error-inbox-limit*)
+          (setf *error-inbox*
+                (subseq *error-inbox* 0 *error-inbox-limit*)))))
     (when (and report-p (not (eq *noted-error-mode* :quiet)))
       (format *error-output* "~&~a 出错：~a~%" context condition)
       (when *noted-error-backtrace-p*
