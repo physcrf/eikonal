@@ -332,6 +332,10 @@ supervisor 的范围。B4 以此边界完成。
 
 - **abort 路径**仍走协作 signal + drain（started 调用会提交结果，未开始的补
   synthetic 结果）；没有在 abort 时 kill-tasks，因为那会改变 cancel 的
-  synthetic-result 契约；
+  synthetic-result 契约。
+  **2026-12-04 尝试记录**：在 abort 时 kill-group 并为 started-but-uncommitted
+  调用补 aborted 结果，改动只走 pool category；但现有
+  `an-exclusive-call-between-two-parallel-safe-calls-forms-a-barrier` 会挂起
+  （隔离运行可复现），原因未查明，已整段回滚，不把挂着的行为留在树上。
 - 没有池的通用工具（cap 1 / exclusive）仍只有协作式中止，没有强制 interrupt；
 - 默认 10 分钟预算是否会误伤子代理/workflow 仍需真实使用观察。
