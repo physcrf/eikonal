@@ -24,7 +24,10 @@
   (lock (eikonal.clim.sys:make-lock "eikonal editor read") :read-only t)
   (done-p nil)
   (result nil)
-  (error nil))
+  (error nil)
+  ;; B4：调用方在 thunk 还没开始时超时，就把这一格置 T；frame 线程的
+  ;; COM-EDITOR-BRIDGE-READ 看到它就不执行 thunk（不是「只让调用方放弃」）。
+  (cancelled-p nil))
 
 (defvar *editor-handoff-lock* (eikonal.clim.sys:make-lock "eikonal editor handoff")
   "保护每个 frame 的 FRAME-EDITOR-READ 抢占/清空。
@@ -355,14 +358,46 @@ mistake a live frame for one without a thread and run THUNK on its own thread.
     (if (or (null process)
             (eq process (eikonal.clim.sys:current-process)))
         (funcall thunk)
-        (let ((pending (%make-pending-editor-read thunk)))
+        (let ((pending (%make-pending-editor-read thunk))
+              (completed nil))
           (%claim-editor-read frame pending)
           (unwind-protect
-               (progn
-                 (eikonal.clim:execute-frame-command
-                  frame '(com-editor-bridge-read))
-                 (wait-for-editor-read pending :seconds seconds))
+               (prog1 (progn
+                        (eikonal.clim:execute-frame-command
+                         frame '(com-editor-bridge-read))
+                        (wait-for-editor-read pending :seconds seconds))
+                 (setf completed t))
+            (unless completed
+              ;; B4：超时/出错时，thunk 可能还排在 frame 的命令循环里。标成
+              ;; cancelled 并置 done，让 frame 线程跳过它，而不是稍后替一个
+              ;; 已经放弃的调用方执行副作用。
+              (eikonal.clim.sys:with-lock-held ((pending-editor-read-lock pending))
+                (setf (pending-editor-read-cancelled-p pending) t
+                      (pending-editor-read-done-p pending) t)))
             (%release-editor-read frame pending))))))
+
+(defun %run-pending-editor-read (pending)
+  "Run PENDING's thunk unless it was cancelled; publish result/error.
+
+The cancellation check and the thunk share no lock (a thunk may take arbitrarily
+long); only the check and the result publication take PENDING's lock.  A caller
+that timed out marks CANCELLED-P under the same lock, so either the frame thread
+sees the flag before starting, or the thunk already started and the caller can
+only abandon its result (B4: cancel the queued thunk, not just the waiter)."
+  (unless (eikonal.clim.sys:with-lock-held ((pending-editor-read-lock pending))
+            (pending-editor-read-cancelled-p pending))
+    (let ((value nil) (failure nil) (ok nil))
+      (handler-case
+          (progn
+            (setf value (funcall (pending-editor-read-thunk pending))
+                  ok t))
+        (error (condition)
+          (setf failure condition)))
+      (eikonal.clim.sys:with-lock-held ((pending-editor-read-lock pending))
+        (if ok
+            (setf (pending-editor-read-result pending) value)
+            (setf (pending-editor-read-error pending) failure))
+        (setf (pending-editor-read-done-p pending) t)))))
 
 (eikonal.editor.base:define-internal-command (com-editor-bridge-read
                                                :name "Run a pending editor read"
@@ -372,21 +407,7 @@ mistake a live frame for one without a thread and run THUNK on its own thread.
                        (eikonal.clim.sys:with-lock-held (*editor-handoff-lock*)
                          (frame-editor-read frame)))))
     (when pending
-      ;; thunk 在 PENDING 的锁**外**跑：等待方要靠那把锁观察 DONE-P，而任意
-      ;; EVAL-FRAME/LOAD-FILE thunk 都可能超过调用方的 deadline。只有发布结果
-      ;; 这一段上锁（2026-11-21）。
-      (let ((value nil) (failure nil) (ok nil))
-        (handler-case
-            (progn
-              (setf value (funcall (pending-editor-read-thunk pending))
-                    ok t))
-          (error (condition)
-            (setf failure condition)))
-        (eikonal.clim.sys:with-lock-held ((pending-editor-read-lock pending))
-          (if ok
-              (setf (pending-editor-read-result pending) value)
-              (setf (pending-editor-read-error pending) failure))
-          (setf (pending-editor-read-done-p pending) t))))))
+      (%run-pending-editor-read pending))))
 
 (defun editor-call-command-in-frame (frame command args &key recovery)
   "Ask FRAME's thread to run COMMAND with ARGS; answer its COMMAND-OUTCOME.

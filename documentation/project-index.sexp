@@ -1,6 +1,6 @@
 (:format 1
- :generated "2026-12-04T00:00:49"
- :commit "67a0f4ef"
+ :generated "2026-12-04T00:02:31"
+ :commit "5d1cc39c"
  :systems ((:NAME "eikonal.api" :LAYER "公共 API" :DIRECTORY "code/api/" :SOURCE-FILE "code/api/eikonal.api.asd" :DESCRIPTION "Stable package API for eikonal (protocol + entry points, PB1)" :DEPS ("eikonal.base" "eikonal.document" "eikonal.theme" "eikonal.package") :EXTERNAL-P NIL)
 (:NAME "eikonal.base" :LAYER "编辑内核" :DIRECTORY "code/base/" :SOURCE-FILE "code/base/eikonal.base.asd" :DESCRIPTION NIL :DEPS ("eikonal.conditions" "eikonal.text.editing" "eikonal.buffer" "eikonal.mode" "eikonal.file-io" "eikonal.page" "eikonal.buffer-storage" "eikonal.document") :EXTERNAL-P NIL)
 (:NAME "eikonal.buffer" :LAYER "存储与编辑协议" :DIRECTORY "code/buffer/" :SOURCE-FILE "code/buffer/eikonal.buffer.asd" :DESCRIPTION "Buffer protocol (PB1 phase C)" :DEPS ("eikonal.text.editing" "eikonal.document" "eikonal.conditions") :EXTERNAL-P NIL)
@@ -295,7 +295,7 @@
 (:PATH "code/gui/clim-esa/document-yank.lisp" :SYSTEM "eikonal.editor/editing" :LINES 181 :PURPOSE "DOCUMENT-YANK --- insert a kill-ring fragment into a document session." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/editor-edit-apply.lisp" :SYSTEM "eikonal.editor/files" :LINES 379 :PURPOSE "EDITOR-EDIT 的 apply 侧：把校验过的 op 落到缓冲区/tree，一个事务、失败整批回滚。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/editor-edit.lisp" :SYSTEM "eikonal.editor/files" :LINES 301 :PURPOSE "The document side of EDITOR-EDIT: revision CAS, snapshot ops, a single" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/editor-tools.lisp" :SYSTEM "eikonal.editor/files" :LINES 473 :PURPOSE "模型改文档的那一半：EDITOR-EDIT 工具从回合线程来，必须由 frame 线程做。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/editor-tools.lisp" :SYSTEM "eikonal.editor/files" :LINES 494 :PURPOSE "模型改文档的那一半：EDITOR-EDIT 工具从回合线程来，必须由 frame 线程做。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/escape-command.lisp" :SYSTEM "eikonal.editor/finish" :LINES 140 :PURPOSE "焦点感知的 Esc：所有交互表面共用一个转移点。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/eval-agent.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 689 :PURPOSE "EVAL-AGENT --- AI-facing compile diagnostics, introspection and sessions." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/eval-backtrace.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 124 :PURPOSE "EVAL-BACKTRACE --- structured frames for failed eval results (RP1 A2)." :PACKAGES NIL :IMPORTS NIL)

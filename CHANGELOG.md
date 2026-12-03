@@ -5,6 +5,11 @@
 
 ## 未发布
 
+- **B4 第一片：:frame 交接超时取消排队 thunk（2026-12-03）**：
+  `pending-editor-read` 加 `cancelled-p`；`editor-call-on-frame` 超时/出错时标记
+  cancelled 并释放读槽，`%run-pending-editor-read` 在 frame 线程执行前检查并跳过，
+  不再替已放弃的调用方执行副作用。探针 `check-editor-handoff` 4/4 PASS；
+  BUILD-OK、make test TEST-OK。未做：:worker 裸 eval、已开始 thunk 的强制中止。
 - **G4 第一片：headless 红队（2026-12-03）**：新增
   `dev/probes/check-red-team.lisp` 与 `make red-team`：截断 form、未来版本头、
   未知 block kind、未注册 operator、2MB 单行、5000 层嵌套、注入文本 7 项；

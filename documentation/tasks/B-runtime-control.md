@@ -1,6 +1,6 @@
 # B · 运行时安全与控制（P0）
 
-> 状态：**in-progress**（2026-12-03；B1 第一片、B2 第一片、B3 第一片、B8、B9、B10 已落地；B1 其余/B2 其余、B3 其余、B4–B7 未开工）。
+> 状态：**in-progress**（2026-12-03；B1/B2/B3/B4 各第一片、B8、B9、B10 已落地；B1/B2/B3 其余、B4 其余、B5–B7 未开工）。
 > 来源：[../roadmap.md](../roadmap.md)「收敛路线图：一步到位（2026-12）」§B。
 > 本文是该线的现状、任务与出口；路线图只保留验收场景、原则、波次与依赖。
 > 队列与窗口规则见 [README.md](README.md)；验证口径见 [../no-gates.md](../no-gates.md)
@@ -184,3 +184,26 @@ harness 全量测试结果见本轮提交。
 **B2 仍未做**：**非流式**（`:MAX-BYTES`）请求只在开 socket 前检查 signal，中途
 不可中断（Dexador 的阻塞写/读没有回调点）；超时的 whole-body 线程仍按旧逻辑
 「放弃给它的线程」。所以「超时线程必须回收」只在流式路径成立。
+
+## 11. 结果（2026-12-03，B4 第一片）
+
+**改动（`code/gui/clim-esa/editor-tools.lisp`）**：
+
+- `pending-editor-read` 新增 `cancelled-p`；`editor-call-on-frame` 在
+  `wait-for-editor-read` 超时/出错时（`unwind-protect` 的非正常退出）把 pending
+  标成 cancelled 并置 done，再释放 frame 的读槽。
+- 新增 `%run-pending-editor-read`：frame 线程执行前在同一把 pending 锁下检查
+  cancelled；已取消就**不执行 thunk**、不发布结果。命令 `com-editor-bridge-read`
+  改调这个函数。
+- 边界：只取消**还没开始**的 thunk。thunk 一旦开始（frame 线程正在跑），调用方
+  仍只能放弃结果——强杀 frame 线程不在本片范围。
+
+**验证**：
+
+- `dev/probes/check-editor-handoff.lisp`（不需要窗口）：已取消的 thunk 不执行/
+  不发布结果；正常 thunk 发布结果 + done；出错 thunk 发布 error + done。
+  **4/4 PASS**。
+- `EIKONAL_RUN=0 ./run.sh`：BUILD-OK；`make test`：TEST-OK。
+
+**B4 仍未做**：`:worker` 不裸 `eval`；已开始的 thunk 的强制中止（watchdog /
+`sb-thread:interrupt`）；真实窗口里的交接超时验收。
