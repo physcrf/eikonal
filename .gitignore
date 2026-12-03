@@ -40,6 +40,7 @@ __pycache__/
 .live-now.png
 
 # 本地 ASDF 缓存与探针产物（只保留占位文件）
+/-fasl/
 /_eikonal-fasl/*
 !/_eikonal-fasl/.keep
 
