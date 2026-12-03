@@ -9,7 +9,8 @@
    3. CHANGELOG.md 有该版本的段；
    4. documentation/releases/X.Y.Z.md 存在（发布说明不能只活在 CHANGELOG 里）；
    5. CHANGELOG、status、releases 三处的版本号一致；
-   6. 九个同级包的清单齐全（eikonal-package.sexp 且带 :api-version）；
+   6. 六个同级包的清单齐全（eikonal-package.sexp 且带 :api-version，集合与当前
+      同级 checkout 一致）；
    7. 文档链接与 Makefile 目标都存在（调 tools/check-doc-links.py）；
    8. 最近一份发布说明里记了 `CHECK-ALL-OK` 或 `release-check` 的验证结果。
 
@@ -127,9 +128,15 @@ def fact_tool(script, label):
 
 
 def fact_package_manifests():
+    expected = {"ebib", "eikon", "latex", "markdown", "math", "pdf"}
     manifests = sorted(SIBLINGS.glob("eikonal.*/eikonal-package.sexp"))
-    if len(manifests) != 8:
-        add(f"八个同级包清单：找到 {len(manifests)} 个（期望 8）")
+    found = {m.parent.name.removeprefix("eikonal.") for m in manifests}
+    missing = expected - found
+    extra = found - expected
+    if missing:
+        add(f"同级包清单缺失：{', '.join(sorted(missing))}（期望 {len(expected)} 个）")
+    if extra:
+        add(f"同级包清单多出：{', '.join(sorted(extra))}（期望 {len(expected)} 个）")
     for manifest in manifests:
         if ":api-version" not in manifest.read_text(encoding="utf-8"):
             add(f"{manifest}：没有 :api-version")
