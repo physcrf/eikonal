@@ -1,6 +1,6 @@
 # D · 编辑器正确性债（P1）
 
-> 状态：**in-progress**（2026-12-04；D1、D2、D3、D6、D9、D10 已落地；D7/D8 部分；D5 已审计；D4 未开工）。
+> 状态：**in-progress**（2026-12-04；D1、D2、D3、D6、D7、D9、D10 完成；D5 审计+P2a；D8 部分；D4 未开工）。
 > 来源：[../roadmap.md](../roadmap.md)「收敛路线图：一步到位（2026-12）」§D。
 > 本文是该线的现状、任务与出口；路线图只保留验收场景、原则、波次与依赖。
 > 队列与窗口规则见 [README.md](README.md)；验证口径见 [../no-gates.md](../no-gates.md)
@@ -30,7 +30,7 @@
 - [ ] D5 焦点/可见性状态机：`chat-layout-intent` 唯一写入口；清掉十余处绕过；
       Esc/帮助/临时窗口同一套。
 - [x] D6 I-beam 光标：文本区 `:i-beam`。
-- [ ] D7 错误策略：模型层错误继承 `eikonal.error`；命令边界统一；GUI 的
+- [x] D7 错误策略：模型层错误继承 `eikonal.error`；命令边界统一；GUI 的
       `with-noted-errors` 只减不增。
 - [ ] D8 真增量排版：`from-node` 不能 `ignore`；段落 key 用相对 base；块内段落缓存；
       `%trimmed-slack` 的 O(n²) 改掉；补 200k 行键盘延迟基准。
@@ -316,3 +316,26 @@ P4（棘轮）、窗口逐条验收。
 
 **D5 仍未做**：P2b（chat/gui-commands 可见性写点改意图，会改变刷新时机，需窗口）、
 P3（owner push/pop）、P4（棘轮）、窗口逐条验收。
+
+## 17. 结果（2026-12-04，D7 完成）
+
+**三个子项的证据**：
+
+1. **模型层错误继承 `eikonal.error`**：`dev/probes/check-error-hierarchy.lisp`
+   对 10 个模型错误类逐个 `subtypep`，PASS；`document`/`buffer` 显式依赖
+   `eikonal.conditions`（单独加载 document 不再「条件类未定义」）。
+2. **命令边界统一**：所有入口最后都到 `execute-command`——
+   - 键盘/M-x → CLIM `execute-frame-command`（撤销分组/document 事务/
+     after-command-hook 在这里）；
+   - agent 桥 → `editor-call-command-in-frame` → `execute-command`；
+   - 平台 `:call-command` → `platform-call-command` →
+     `editor-call-command-in-frame` → `execute-command`。
+   命令体里的 `handler-case` 是**恢复/降级**（restart、补丁、局部提示），不是
+   第二套边界；`execute-command` 的 docstring 写明与键盘同一个边界。
+3. **GUI `with-noted-errors` 只减不增**：`make error-policy` 绿，
+   `with-noted 670 (gui 666, typesetting 4, model 0)`；基线在
+   `dev/error-policy.json`，新增站点会被探针拒绝。
+
+**D7 的边界**：GUI 的 666 个 noted-error 站点**没有实际删减**（只保证不增长）；
+命令层的局部 handler 仍存在（恢复语义，不应为了统一而删）。要真降数字需要一个
+个判断「这个失败是否该让用户看见」，属于长期清理，不是本轮。

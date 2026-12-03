@@ -5,6 +5,10 @@
 
 ## 未发布
 
+- **D7 完成（2026-12-04）**：模型错误继承 eikonal.error（探针 10/10）；命令
+  入口（键盘/M-x、agent 桥、平台 :call-command）都落到 execute-command；
+  GUI with-noted-errors 670（gui 666）在 error-policy 棘轮下只减不增。边界：
+  666 个站点没有实际删减，命令层局部 handler 作为恢复语义保留。
 - **B3 完成（2026-12-04）**：默认 10min 预算、per-tool `timeout-ms`、bash 超时
   kill-group、并行池超时/失败 kill-tasks 都落地；**决策**：非子进程 Lisp body
   只 signal（与 B4/B5 一致），abort 保持协作 signal + drain。剩余风险（忽略
