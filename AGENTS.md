@@ -18,17 +18,29 @@
 - 详见 `documentation/document-model.md` §1.1、`documentation/architecture.md` §2.2、
   `documentation/archive/2026-11-UD1-unified-document.md`。
 
-## 提交与验收（2026-11-06 起）
+## 0.1 验证口径：不要门禁（2026-12-03）
 
-- `make test` 绿了就 `git commit`，**不等人看 diff**；人用真实窗口验收。一个连贯改动
-  做完跑 `make test`（约 6s；冷 fasl 首次约 10s）。
-- 提交信息写复核证据：跑了哪些检查、数字（377 条核心检查 + 28/185 纯层）、已知红。
-  没跑就写「未跑 make test，只跑了 xxx」。**虚报验证绿比不跑更糟**。
+**本仓不设门禁。** 不接 CI、不装 pre-commit、不要求「绿灯才能提交」；
+`make test` / `make smoke` / `make docs` / `make style` / `make systems` 都是
+**按需探针**，不是关卡。探针绿只说明「已知数据不变量没坏」，不说明功能对；
+红是信息，不是判决。验收靠活窗口真实使用与可逆/可见/半径。
+
+- 改完先在 `./run.sh` 里用一次；数据层改动再按需跑 `make test`。
+- 提交信息写实际动作（编译/加载/窗口试用/未跑），不能只写「make test 绿」。
+- 不新增门禁；不把探针升级成门禁；不设覆盖率/检查数目标；不为绿灯放宽断言。
+- 详见 [`documentation/no-gates.md`](documentation/no-gates.md)。
+
+## 提交与验收（2026-11-06 起；2026-12-03 改为按需探针）
+
+- 一个连贯改动做完，先在活窗口里用一次，再 `git commit`；**不等人看 diff**。
+  人用真实窗口验收；不接受就继续改或 `git revert`。
+- 提交信息写实际动作：编译了哪个文件、加载了什么、在窗口里试了什么、哪些没跑。
+  可以写探针结果，但「make test 绿」不是验收证据；**虚报验证绿比不跑更糟**。
+- 探针红不阻塞提交：修、记账、或删掉那条探针；不要把它藏起来，也不要叫它绿。
 - 改检查（`dev/checks/`、`code/test/`、`Makefile`）的提交与功能改动分开，并写明理由；
   不要为了让当前改动变绿而放宽断言。
-- 提交后工作树要能起：至少 `EIKONAL_RUN=0 ./run.sh` 能构建；需要窗口栈的改动跑
-  `make smoke`（offscreen 开/编辑/撤销/存盘）。
-- 不接受就继续改或 `git revert`，不靠「先留着等评审」。
+- 提交后工作树要能起：至少 `EIKONAL_RUN=0 ./run.sh` 能构建；窗口栈的改动
+  在 `./run.sh` 里按一次。
 
 ## 开发环路（DL1，2026-11-19 起）
 
@@ -78,9 +90,10 @@
   关掉用 `--no-dev` / `EIKONAL_DEV=0`。**代码里的** `eval-socket-enabled-p` 与运行时写闸
   仍然默认关：开关只属于 `run.sh`，别把默认值改到代码里。
 
-## 验证（2026-11-30 GT1 起：没有批处理门禁）
+## 按需探针（不是门禁；2026-11-30 GT1 / 2026-12-03）
 
-**一个连贯改动做完跑 `make test`；要窗口栈的再跑 `make smoke`。**
+**怀疑数据层坏了时跑 `make test`；改 UI/输入/版面直接开窗用一次，或按需跑
+`make smoke`。** 探针绿只说明「已知数据不变量没坏」，不是验收证据。
 
 - `make test` = `dev/checks/run.lisp`，一个 SBCL 进程里跑：
   - `eikonal.document/tests`（28 项）与 `eikonal.typesetting/tests`（185 项）；
@@ -102,7 +115,8 @@
   `make error-policy`（模型层禁止 `with-noted-errors`，GUI 只减不增）。
 - 断言不替代真窗口：改 UI/输入/版面之后，按「开发环路」在活镜像里试，或跑
   `make smoke`；`make test` 只回答「数据会不会坏 / 契约会不会断」。
-- 复核证据要写数字；没跑就直说。虚报验证绿比不跑更糟。
+- 汇报要写实际动作与数字（编译/加载/窗口试用/探针结果/未跑）；没跑就直说。
+  虚报验证绿比不跑更糟。
 
 ### 调试/打磨（LD1，2026-11-30 起）
 

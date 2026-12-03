@@ -336,7 +336,7 @@ selected 列表，最后抛 `package-install-error`。
 退出开关：`EIKONAL_PACKAGES=0` 完全不加载包系统；`EIKONAL_PACKAGE_AUTO_LOAD=none`
 只初始化不加载包；`selected` 只看 selected 列表。`make test` 的构建闭包不加载包系统；
 `EIKONAL_RUN=0 ./run.sh` 显式设 `EIKONAL_PACKAGES=0`、
-`EIKONAL_PACKAGE_AUTO_LOAD=none`，核心门禁仍断言「editor 镜像不加载包」。
+`EIKONAL_PACKAGE_AUTO_LOAD=none`，核心探针仍断言「editor 镜像不加载包」。
 
 清单里的 `:commands` 在卸载时从所有已登记命令表里摘掉（含菜单/按键）；这是按名字
 做的最好努力，ASDF 代码仍留在镜像里。

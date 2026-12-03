@@ -42,7 +42,8 @@ timeout 45 env SDL_VIDEODRIVER=offscreen ./run.sh
 - `.eikon` 是可执行页面：只打开**可信来源**的文件，信任模型与之前一致。
 - 自动保存只覆盖有文件路径的 text buffer 和 `.md`/`.eikon` tree document；
   没有文件路径的草稿不写快照。
-- 没有 CI；验证靠本地门禁，见 [../dev/README.md](../dev/README.md)。
+- 没有 CI，也没有门禁；验证靠真实使用与按需探针，见
+  [no-gates.md](no-gates.md) 与 [../dev/README.md](../dev/README.md)。
 
 ## 4. 出问题怎么报
 

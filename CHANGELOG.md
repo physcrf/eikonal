@@ -5,6 +5,15 @@
 
 ## 未发布
 
+- **NG1：不设门禁写成显式政策（2026-12-03）**：新增
+  [documentation/no-gates.md](documentation/no-gates.md)，把「本地检查是按需探针、
+  不是提交/发布门禁」定为唯一事实源；`AGENTS.md`、README、`architecture.md` §1.4、
+  `COMPATIBILITY.md`、`status.md`、`debugging.md`、`trial.md`、`STYLE.md`、
+  `dev/checks/README.md` 与 `dev/review-invariants.md` 统一改口径：不接 CI、不装
+  pre-commit、不要求绿灯才能提交；探针绿只说明已知数据不变量没坏，红是信息；
+  验收靠活窗口真实使用、可逆、可见与爆炸半径。**本次只改文档**：跑了 `make docs`
+  （链接、退役术语、项目索引 48 系统/414 文件、系统图 34 系统均一致），未跑
+  `make test`（无代码改动）。
 - **MG1：eikonal.image 并入 eikonal.eikon（2026-12-03）**：图片子系统不再是对等
   checkout / 独立可安装包。源码移到 `eikonal.eikon/image/`，系统定义
   `eikonal.image.asd` 放在包目录顶层；Lisp 包名与 ASDF 系统名保留，

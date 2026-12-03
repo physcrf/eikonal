@@ -1,7 +1,8 @@
 # dev/checks — 4 条核心数据完整性检查
 
-GT1（2026-11-30）拆掉批处理门禁后，仓库里唯一保留的自动安全网。判据只有一条：
-**数据会不会坏、契约会不会断**。覆盖：
+GT1（2026-11-30）拆掉批处理门禁后，仓库里保留的**按需探针（不是门禁）**。
+判据只有一条：**数据会不会坏、契约会不会断**；红是信息，不是提交关卡
+（见 [`documentation/no-gates.md`](../../documentation/no-gates.md)）。覆盖：
 
 | 文件 | 抓什么 | 检查数 |
 | --- | --- | ---: |
@@ -38,4 +39,4 @@ sbcl --non-interactive --load dev/checks/check-document-paths.lisp  # 单跑一�
 
 旧 `dev/audits/` 的其余 67 个 `check-*.lisp` 已在 GT1.3 删除（git 历史保留）；
 手动排查工具移到了 [`dev/probes/`](../probes)。设计文档（document-model /
-architecture / rendering-roadmap）不随门禁删除。
+architecture / rendering-roadmap）不随探针删除。

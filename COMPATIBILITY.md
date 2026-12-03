@@ -1,7 +1,9 @@
-# 兼容版本与门禁 scope
+# 兼容版本与按需探针
 
-> 2026-11-30 复核。三份 checkout 通过 ASDF 源码树互相发现，没有自动版本约束；
-> 这张表是人工核对过的组合。换任一 checkout 后请重跑门禁。
+> 2026-11-30 复核（2026-12-03 术语调整：门禁 → 按需探针）。三份 checkout 通过
+> ASDF 源码树互相发现，没有自动版本约束；这张表是人工核对过的组合。换任一
+> checkout 后按需重跑探针；本仓不设门禁，见
+> [documentation/no-gates.md](documentation/no-gates.md)。
 > 当前发布基线是 **0.8.0**（tag `v0.8.0`，发布时核心与九个包同版本，运行时 API **15**，
 > 0.8.0 时 `eikonal.api` 分层表 v17；HEAD 已是 v32，见 `code/api/surface.lisp`）。
 > 2026-11-27 起 HEAD 的核心与七个同级包 ASDF/清单 `:version` 统一为 **1.0.0**（未发布；
@@ -22,7 +24,7 @@
 
 ## 实现与平台
 
-**只支持 SBCL**（当前基线 2.6）。`#-sbcl` 分支没有进日常门禁、也没有 CI 编译过；
+**只支持 SBCL**（当前基线 2.6）。`#-sbcl` 分支没有进日常探针、也没有 CI 编译过；
 它们保留为“别的实现至少能读到明确错误”的兜底，不是兼容承诺。新代码不要新增
 `#-sbcl` 门面；实现相关的接口（`SB-C:SOURCE-LOCATION`、`SB-POSIX` 等）用
 `#+sbcl` 包一层并在注释里写明（见 EF1 §6、`STYLE.md` §7）。
@@ -45,7 +47,7 @@ checkout。
 `../eikonal.eikon/`、`../eikonal.pdf/`、
 `../eikonal.ebib/`、`../eikonal.latex/`（`eikonal.link`、`eikonal.smex` 已并入 core，
 `eikonal.image` 自 MG1 起并入 `eikonal.eikon`）。
-核心门禁不加载它们；包门禁用 `make packages` 逐个跑六个包的 `make test`（2026-12-01 起统一：pdf/ebib/latex
+核心探针不加载它们；包探针用 `make packages` 逐个跑六个包的 `make test`（2026-12-01 起统一：pdf/ebib/latex
 也有 Makefile；ebib 的 core 仍是 headless 的 ASDF test-op，page/ui 检查走 `make test-ui`），
 再接跨仓审计。0.4.x 的运行时 API 15（0.2.1 处是 11，0.2.0 处是 9）；**六个包的清单统一要求 13**（v12 之前
 math/image/link/markdown/pdf 是 11，smex/eikon 5，latex/ebib 3）。v12 加的是
@@ -56,15 +58,16 @@ math/image/link/markdown/pdf 是 11，smex/eikon 5，latex/ebib 3）。v12 加�
 直接使用 `eikonal.document` 是 document 协议依赖，不算内部边界；asd 不再依赖
 `eikonal.base`。
 
-## 验证 scope
+## 按需探针（不是门禁）
 
-GT1（2026-11-30）拆掉批处理门禁后只剩三层，按改动面选：
+GT1（2026-11-30）拆掉批处理门禁后只剩三层按需探针，按改动面选。它们不阻断提交
+或发布；红是信息，不是判决。
 
-| 命令 | 加载什么 | 失败意味着 |
+| 命令 | 加载什么 | 红说明什么 |
 | --- | --- | --- |
-| `make test` | `eikonal.document/tests` + `eikonal.typesetting/tests` + 4 条核心检查（model / transaction / paths / api-surface） | eikonal 的数据完整性和 API 契约坏了 |
-| `make test-fast` | 只加载纯层，不碰 CLIM | 纯层回归 |
-| `make smoke` | `eikonal.editor` + CLIM 离屏 frame | 窗口栈或文件存取坏了 |
+| `make test` | `eikonal.document/tests` + `eikonal.typesetting/tests` + 4 条核心检查（model / transaction / paths / api-surface） | 已知的数据完整性/API 契约可能坏了 |
+| `make test-fast` | 只加载纯层，不碰 CLIM | 纯层可能回归 |
+| `make smoke` | `eikonal.editor` + CLIM 离屏 frame | 窗口栈或文件存取可能坏了 |
 
 `eikonal.chat.harness` 显式列出它用到的 harness 系统（约 30 个），不依赖
 `eikonal.harness` 伞；因此 `make test` 不编译整个 harness。跨仓集成改为手动探针
@@ -79,7 +82,7 @@ surface/typeset 协议（`set-buffer-mode`、`document-surface-pane/session/tabl
 `make-clim-metrics`、`paint-typeset-layout`、`typeset-object-box`、
 `typeset-object-box-children`、`present-inline-object`、`animated-inline-object-*`）。
 九个包的清单与包内 `define-runtime-package` 都要求 13，包侧两种冒号都归零
-（当时由 `check-package-api-boundary` 扫；该审计 2026-11-23 退役）。v12 核心配 v13 包会被清单门禁拒绝
+（当时由 `check-package-api-boundary` 扫；该审计 2026-11-23 退役）。v12 核心配 v13 包会被清单版本闸拒绝
 （要求 13 > 支持 12）。
 
 **API 升版（2026-11-02，EC1）**：运行时 API 升到 **12**。新增窗口/缓冲区原语
@@ -91,13 +94,13 @@ surface/typeset 协议（`set-buffer-mode`、`document-surface-pane/session/tabl
 `run-hook-for-buffer`；C 类实现细节（frame 类名、`com-*`、原始槽访问器）不导出。
 九个包的清单与包内 `define-runtime-package` 都要求 12，包侧
 `eikonal.base::` / `eikonal.editor.base::` 归零，`eikonal.base` 不再是任何包的
-asd 直接依赖。v11 核心配 v12 包会被清单门禁拒绝（要求 12 > 支持 11）。
+asd 直接依赖。v11 核心配 v12 包会被清单版本闸拒绝（要求 12 > 支持 11）。
 **API 升版（2026-11-01）**：HEAD 的运行时 API 已升到 11；`math-formula-object` /
 `image-object` 不再是 core 导出，`:math-formula` / `:image` 由对应包注册，
 并新增 `document-object-details`、`register-platform-provider` 与
 `register-inline-resolver`。用到这些符号的包把清单 `:api-version` 抬到 **11**
 （math/image/link/markdown/pdf），测试也断言 11：加载到低于 11 的核心时会在读文件
-阶段才炸，而不是被清单门禁拦住。
+阶段才炸，而不是被清单版本闸拦住。
 
 ## 升级检查
 

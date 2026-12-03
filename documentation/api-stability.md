@@ -46,16 +46,16 @@
 | `:stable` | 被两个以上同级包共用、`extending.md` 写到，或是零引用的定义/自省入口 | **冻结**：不删、不改语义；只做加法（并升 `+api-surface-version+`） | 所有包；文档示例 |
 | `:experimental` | typeset 盒协议、主题、运行时 provider/自省细节等未来协议 | 可以改，改前在 CHANGELOG 说明 | 包要用必须在清单里显式声明；当前六个包没有引用 |
 | `:internal` | 单包私有管道（有消费者才留在这里） | 不承诺；随时可能改/删 | 只有当前唯一使用者可以引用 |
-| `:private` | 历史出口：没有同级包、文档或门禁断言在用 | **不导出**，不承诺；只记录归属与回家的路 | 谁都不该引用；要重新公开先过 manifest |
+| `:private` | 历史出口：没有同级包、文档或探针断言在用 | **不导出**，不承诺；只记录归属与回家的路 | 谁都不该引用；要重新公开先过 manifest |
 
 规则：
 
 1. `code/api/surface.lisp` 的 `*api-surface*` 必须与 `EIKONAL.API` 的实际导出
-   **一一对应**：多一个、少一个、重复归类都红。
+   **一一对应**：多一个、少一个、重复归类都会报。
 1b. 导出表本身不是手写的：`code/api/api-manifest.sexp` 是唯一手写来源，
    `packages.lisp` 的 `:export` 由 `tools/api-manifest.py --write` 生成；
-   `--check` 进结构门禁，`check-api-surface` 在加载镜像里再对一次
-   manifest ↔ 导出 ↔ 分层表。
+   `--check` 是结构探针，`check-api-surface` 在加载镜像里再对一次
+   manifest ↔ 导出 ↔ 分层表。探针红是信息，不阻断提交。
 2. **0 个未分类**。新增导出必须同时进表（默认 `:internal` 也要写明），否则
    `check-api-surface` 失败。
 3. **共享面每个符号必须有文档字符串**。缺文档 = 没写清承诺，不能进 `:stable`。
@@ -76,7 +76,7 @@
   `:stable` 或单包私有的 `:internal`、没有两包共用一个 `:internal`、
   `extending.md` 只引用 `:stable`、`api-stability.md` 与 asd 加载、
   `api-manifest.sexp` ↔ 导出 ↔ 分层表；
-- `tools/api-manifest.py --check`（结构门禁，秒级）：manifest 与 `packages.lisp`
+- `tools/api-manifest.py --check`（结构探针，秒级）：manifest 与 `packages.lisp`
   的 `:export` 子句、`surface.lisp` 的分层表逐符号一致；
 - `check-package-api-boundary` / `check-package-runtime`：**2026-11-23 已退役**。
   六个包的测试里仍有 7 处 `eikonal.*.base::` 作为已知债；要恢复检查，先把它们改成
@@ -93,7 +93,7 @@
 
 **版本 10（2026-11-11）**：`DEFINE-MODE` 的 lambda list 多一个可选 `:DOCUMENTATION`
 （Q3-G4 的模式文档槽）。只做加法：不写这个关键字时行为与 9 完全一致。
-  漏了 manifest 那一步，结构门禁会直接红。
+  漏了 manifest 那一步，结构探针会直接报。
 - **改实验协议**：直接改，符号留在 `:experimental`；CHANGELOG 写清楚。
 - **不确定**：先归 `:internal`。归错了不会破坏别人（只是不能依赖），比反过来安全。
 

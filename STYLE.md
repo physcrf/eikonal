@@ -2,10 +2,12 @@
 
 这份规范是**可执行**的 ✓：`tools/check-style.py` 就是它的实现，
 `python3 tools/check-style.py` 退出码非零即表示有**机械问题** ✓。
+它是按需工具，不是门禁：退出码非零是信息，不阻断提交（见
+[`documentation/no-gates.md`](documentation/no-gates.md)）。
 
 ```sh
 python3 tools/check-style.py                 # 只查主体（我们自己的代码）
-python3 tools/check-style.py --tracked       # 只查 git 跟踪的文件（手动/记账；2026-11-23 起不进日常门禁）
+python3 tools/check-style.py --tracked       # 只查 git 跟踪的文件（手动/记账；2026-11-23 起不进日常探针）
 python3 tools/check-style.py --scope=all     # 连 eikonal.clim / eikonal.sdl2 / 辅助项目一起查
 python3 tools/check-style.py --fix           # 自动修机械问题（只有机械类会被改 ✓）
 ```
@@ -24,9 +26,9 @@ python3 tools/check-style.py --fix           # 自动修机械问题（只有机
 
 当前状态（2026-11-30 复核，`--tracked`）：**不为 0** —— 18 个文件，退出码 1
 （lone-paren 12、mixed-comment-lang 9、long-line 6，另有 dup-package-symbol /
-no-header / dup-definition 各 1）。这些是**记账项**，不进日常门禁；要清时手动跑
+no-header / dup-definition 各 1）。这些是**记账项**，不进日常探针；要清时手动跑
 `python3 tools/check-style.py --tracked`，别把它当提交按钮。
-（2026-11-04 起退出码**两类都算**；2026-11-23 起记账类退出日常门禁。）
+（2026-11-04 起退出码**两类都算**；2026-11-23 起记账类退出日常探针。）
 （`--fix` 那一步顺带查出并修掉了当时一个探针脚本里**真实的**多余右括号 ✗ —— 那个脚本原本根本读不进去 ✓。）
 
 ## 2. 结构规则（新写/改动的文件必须满足 ✓）
@@ -133,7 +135,7 @@ vendored 的上游项目不在账上 ✗ —— 它们只在 `--scope=all` 里�
   `sb-ext:defconstant-uneql` 重启，热重载/REPL 调试会多一步，而收益只有编译期内联。
   真需要编译期常量的（例如数组维度）在定义处单独说明并加重定义保护，不把这个负担
   扩散到全仓。新代码沿用 `defparameter`；不为了「看起来像常量」而改。
-- **只支持 SBCL。** `#-sbcl` 分支没有 CI/门禁编译过，保留它们只是为了在别的实现上
+- **只支持 SBCL。** `#-sbcl` 分支没有 CI/自动探针编译过，保留它们只是为了在别的实现上
   至少能读到出错点，不构成兼容承诺；新代码不要再加 `#-sbcl` 门面，需要实现相关接口
   时在注释里写明“实现相关”，并按 EF1 §6 的做法用 `#+sbcl` 包一层。
 

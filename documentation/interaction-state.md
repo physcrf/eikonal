@@ -170,4 +170,4 @@ math 注册的 handler 会先“离开公式”，所以第 8 层“编辑区 �
 ## 7. 不做
 
 - 不再给单张表补 Esc fallback；不在 `%FOCUS-TARGET-KIND` 里加新的布尔分支；
-- 不用全量门禁替代真实窗口 trace；迭代期按 `AGENTS.md` §0 只跑单审计/秒级检查。
+- 不用全量探针替代真实窗口 trace；迭代期按 `AGENTS.md` §0 只跑单审计/秒级检查。

@@ -1,8 +1,9 @@
 # 调试与打磨（LD1）
 
-> 状态：current；最后核对：2026-11-30。本文是 LD1 的**人 + AI 共用协议**：
-> 失败现场怎么读、bug 怎么复现、补丁怎么重试、打磨怎么度量。能力事实与门禁仍以
-> [status.md](status.md) 为准；任务窗口规则见 [tasks/README.md](tasks/README.md)。
+> 状态：current；最后核对：2026-12-03。本文是 LD1 的**人 + AI 共用协议**：
+> 失败现场怎么读、bug 怎么复现、补丁怎么重试、打磨怎么度量。能力事实仍以
+> [status.md](status.md) 为准；本仓不设门禁，验证口径见
+> [no-gates.md](no-gates.md)；任务窗口规则见 [tasks/README.md](tasks/README.md)。
 > 相关：`dev/repro/`（场景库）、`dev/metrics/`（指标）、`dev/repl.sh`（活镜像）、
 > `lisp-debug-report` / `lisp-methods` / `lisp-state`（agent 工具）。
 
@@ -11,6 +12,10 @@
 把工作单位从“文件/函数”换成“**条件 + 场景 + 状态差**”：condition 是数据，
 restart 是恢复协议，image 是工作台，macro 只做场景 DSL。目标是在秒级循环里
 复现、定位、补丁、重试，而不是重启 + 等批处理。
+
+**探针不是关卡。** `make test` / `make smoke` 只回答已知问题；验收靠这里的
+秒级循环和真实窗口。红了就修、记账、或删掉那条探针，不要把它藏起来，也不要
+把「探针绿」当成「功能对」。
 
 ## 2. 四个协议
 

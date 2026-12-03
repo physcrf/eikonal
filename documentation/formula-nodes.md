@@ -93,7 +93,7 @@ document
 | :--- | :--- | :--- |
 | K1a | 节点类 + `formula-node` 包装现有公式对象；`node-children` 暴露只读子式；位置/命中能进子式 | 新 audit：构造 `a+b`，位置能指到 `a`/`+`/`b`；布局与原原子盒逐像素相同 |
 | K1b | 结构命令改节点事务；撤销/重做走 document undo；删掉公式局部栈 | 公式撤销审计（现有 `check-formula-*`）全绿；`check-document-undo` 增加公式用例 |
-| K1c | 布局：公式子树出盒，行内公式作为断点单元；`check-layout-incremental` 覆盖公式编辑 | 20k 行含公式文档的首次/编辑耗时不低于现有门禁 |
+| K1c | 布局：公式子树出盒，行内公式作为断点单元；`check-layout-incremental` 覆盖公式编辑 | 20k 行含公式文档的首次/编辑耗时不低于现有探针 |
 | K1d | 清理：`document-object-edit` 只留给缺包对象；文档与 status 收口 | 当时 audit/跨仓 `make packages` 全绿（门禁已拆） |
 
 工作量按 backlog 的估计 3–4 轮；K1a 可以独立先做，不破坏现有撤销（原子 item 仍在）。
@@ -384,7 +384,7 @@ piece，逐像素检查墨迹不超出裁剪右缘（4 项，`dev/audits/check-l
   被改对象所在段。
 - **缺包降级**：`.eikon` 里的公式在没装 `eikonal.math` 时仍是 `:FOREIGN` 占位；
   K1 不影响这条路径。
-- **性能**：公式子树节点化后节点数变多。对策：`check-layout-perf` 已有 20k 行门禁，
+- **性能**：公式子树节点化后节点数变多。对策：`check-layout-perf` 已有 20k 行探针，
   K1c 加一条含公式的用例。
 
 ## 5. 不做

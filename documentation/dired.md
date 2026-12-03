@@ -333,11 +333,11 @@ surface 在窗格边缘裁剪；没有横向滚动，表头给完整路径。
 尺寸都按 §9 手工验（`./run.sh` 起一个镜像），不要去找并不存在的
 `check-dired-window.lisp`。
 
-### 10.3 门禁
+### 10.3 探针
 
-当前没有 dired 自动审计（原 `check-dired` 已退役）。改 dired 后跑 `make test`
+当前没有 dired 自动探针（原 `check-dired` 已退役）。改 dired 后按需跑 `make test`
 与 `make smoke`，再手工在临时目录跑一遍：进目录、排序、标记、删除、复制、改名、
-`q`、`C-x d`。
+`q`、`C-x d`。探针红是信息，不阻断提交。
 
 ## 11. 文档与变更
 

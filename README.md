@@ -131,7 +131,11 @@ light/dark/contrast，启动时 `EIKONAL_THEME=eikonal-dark ./run.sh`，开窗�
 收编来源、命名与版本组合见 [MIGRATION.md](MIGRATION.md)、[STYLE.md](STYLE.md)、
 [COMPATIBILITY.md](COMPATIBILITY.md)。
 
-## 验证
+## 验证（按需探针，不是门禁）
+
+本仓不设门禁：不接 CI、不装 pre-commit、不要求绿灯才能提交。下面的命令都是
+**按需探针**；验收靠 `./run.sh` 里的真实使用（见
+[`documentation/no-gates.md`](documentation/no-gates.md)）。
 
 ```sh
 make test                          # 4 条核心检查 + document/typesetting 纯层套件（约 6s）
@@ -139,13 +143,14 @@ make test-fast                     # 只跑纯层（秒级）
 make smoke                         # 可选：offscreen frame 开/编辑/撤销/存盘
 make docs                          # 可选：文档链接 + 退役术语
 make style                         # 可选：代码风格
-make release-check                 # 发布前：release-facts + test + archive
+make release-check                 # 发布前自查：release-facts + test + archive（不是门禁）
 ```
 
-**连贯改动做完跑 `make test`**：一个 SBCL 进程里跑完 `eikonal.document/tests`、
+**数据层改动**可以跑 `make test`：一个 SBCL 进程里跑完 `eikonal.document/tests`、
 `eikonal.typesetting/tests` 与 `dev/checks/` 的 4 条核心断言（document model /
-transaction / paths / api-surface），无锁、无 fresh-process 编排。要窗口栈的改动
-再跑 `make smoke` 或直接在活窗口里试（见 [`AGENTS.md`](AGENTS.md)「验证」）。
+transaction / paths / api-surface），无锁、无 fresh-process 编排。**UI/输入/版面**
+直接开窗用一次，或按需跑 `make smoke`。探针绿不说明功能对，红也不阻塞提交——
+修、记账、或删掉那条探针，别把它藏起来（见 [`AGENTS.md`](AGENTS.md)「按需探针」）。
 
 ASDF 用户可以用 `(asdf:test-system "eikonal.test")`（同一套）或
 `(asdf:test-system "eikonal.editor")`（只跑 4 条核心检查）。当前结果见

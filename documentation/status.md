@@ -1,6 +1,8 @@
 # 当前状态
 
-> 状态：current；最后核对：2026-12-01。
+> 状态：current；最后核对：2026-12-03（验证口径；能力与验证数字仍为 2026-12-01）。
+> 2026-12-03：验证口径定为**不设门禁**（[no-gates.md](no-gates.md)）：本地检查
+> 是按需探针，不阻断提交/发布，也不当验收证据。
 > 2026-12-01：条件/系统图收口——`eikonal.core` → `eikonal.conditions`（系统图
 > 最底层），`with-noted-errors` 从 `typesetting.clim` 下沉，`redisplay-frame-pane`
 > 成为 L2 错误边界；`make error-policy` 棘轮（模型层 0、GUI 750 基线）与
@@ -52,7 +54,7 @@ link）都升到 0.8.0，运行时 API 15（分层表 v17，364 个导出）。�
   [archive/2026-11-CP1-clim-presentation.md](archive/2026-11-CP1-clim-presentation.md)、
   [archive/2026-11-CP2-structured-text.md](archive/2026-11-CP2-structured-text.md)、
   [archive/2026-11-CP2b-block-fold.md](archive/2026-11-CP2b-block-fold.md)。
-- UD2（2026-11-22）：`check-document-shape`（32 项）仍在核心门禁；旧
+- UD2（2026-11-22）：`check-document-shape`（32 项）仍在核心探针；旧
   `check-eikon-roundtrip` 已退役（包侧 codec 测试保留）；`code/gui` 里 `tree-document`
   的命中 69 → 35（剩下是开窗/存盘/投影边界）；`write-document-to-stream` 的页面投影
   与 eikon 的 codec 现在同一个实现。
@@ -87,7 +89,11 @@ link）都升到 0.8.0，运行时 API 15（分层表 v17，364 个导出）。�
 块内编辑已保留注解/对象并重映射 offset（`check-block-run-attrs` 9 项）；剩余的是
 `editor-buffers` 等 buffer-only 入口。
 
-## 1. 验证（当前）
+## 1. 验证（按需探针，不是门禁）
+
+**本仓不设门禁（2026-12-03，见 [no-gates.md](no-gates.md)）。** 下面的数字是
+探针结果，不是交付证据；绿不说明功能对，红不阻塞提交。验收靠作者在活窗口里的
+真实使用，以及坏了以后能不能看见、能不能退回。
 
 2026-11-30（LD1）：调试/打磨工具已落地——`debug-report`（condition/restarts/
 backtrace/input-trace/document/evals 合并，≤8KB）、`lisp-debug-report`、
@@ -106,7 +112,7 @@ image 回滚）。手动探针 `dev/probes/check-agent-session.lisp` 16/16；
 
 
 2026-11-30（GT1）起没有批处理门禁：**4 条核心数据完整性检查 + 两个纯层套件**，全在
-一个 SBCL 进程里跑。判据是「数据会不会坏 / 契约会不会断」，不再用检查条数、文档计数
+一个 SBCL 进程里跑。探针判据是「数据会不会坏 / 契约会不会断」，不再用检查条数、文档计数
 或门禁报告当交付证据。
 
 ```sh
@@ -146,7 +152,7 @@ make style                              # 可选：代码风格
 2026-11-01 及以前见
 [history/2026-11-history-logs.tar.gz](history/2026-11-history-logs.tar.gz)。
 
-跨仓集成不再进门禁：需要时手动跑
+跨仓集成不再进探针：需要时手动跑
 [dev/probes/check-package-repos.sh](../dev/probes/check-package-repos.sh) 与
 [dev/probes/check-structure.lisp](../dev/probes/check-structure.lisp)。它们失败时应先看
 harness / 同级包，而不是先怀疑编辑器。

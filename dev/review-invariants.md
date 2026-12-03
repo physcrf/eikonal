@@ -1,8 +1,10 @@
 # 审不变量，不审风格（Q2-C3）
 
-> 风格有 `tools/check-style.py`，行为有门禁审计；这份清单补的是**第三个问题**：
-> 这次改动碰了哪条不变量？承重提交（document/事务/缓存/绘制/门禁/API）在提交信息里
+> 风格有 `tools/check-style.py`，行为有按需探针；这份清单补的是**第三个问题**：
+> 这次改动碰了哪条不变量？承重提交（document/事务/缓存/绘制/API）在提交信息里
 > 加两行 trailer，复核人（人或另一个模型）按这十条看 diff。
+> 这是自查清单，不是门禁：不阻断提交，也不当验收证据
+> （见 [`documentation/no-gates.md`](../documentation/no-gates.md)）。
 >
 > 用法：
 > 1. 提交前对着 diff 逐条过；不适用的写「不适用」并说一句为什么。
@@ -13,9 +15,9 @@
 >    ```
 >    删了文件再加一行 `Removed: 删了什么 / 为什么 / 在哪取回`（Q2-C4，
 >    `tools/check-commit-trailers.py` 会统计）。
-> 3. `tools/check-commit-trailers.py` 统计最近 N 个承重提交缺几条；2026-11-11 起
->    结构门禁直接用 `--strict`（判据：承重提交缺 ≤2、删除类缺 `Removed:` ≤2），
->    缺口超标整条门禁红。
+> 3. `tools/check-commit-trailers.py` 统计最近 N 个承重提交缺几条；需要时用
+>    `--strict`（判据：承重提交缺 ≤2、删除类缺 `Removed:` ≤2）。缺口超标是信息，
+>    不是提交关卡。
 > 4. 审出问题记进 `CHANGELOG.md` 或 `documentation/archive/decisions.md`；
 >    只写在聊天里不算记录。
 

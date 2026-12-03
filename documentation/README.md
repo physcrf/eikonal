@@ -17,9 +17,10 @@
 > [archive/](archive/README.md)，更早的历史材料在 [history/](history/README.md)。
 > 
 > **事实来源**：2026-11-23 起不再用 `check-doc-facts` 把计数/版本手抄进文档并对账；
-> 易变事实（工具数 / API / 检查数 / 导出）以源码与 `make test` 的输出为准。
+> 易变事实（工具数 / API / 检查数 / 导出）以源码与按需探针的输出为准。
 > 文档的「最后核对」是这一页的编辑日。手动跑 `make docs` 只检查链接与退役术语；
-> 易变的运行计数（连续绿天数、单次检查数）不写死，写“以 `make test` 输出为准”。
+> 易变的运行计数（连续绿天数、单次检查数）不写死，写“以探针输出为准”。
+> 本仓不设门禁，验证口径见 [`no-gates.md`](no-gates.md)。
 > 0.2.0 与 0.3.x 的已完计划（T8、0.2.0 规划、迁移后缺口队列、LF1/ED1/EC1）统一在归档。
 
 ## 我该读哪篇
@@ -35,7 +36,7 @@
 | 想接任务 / 开窗口干活 | [tasks/README.md](tasks/README.md) | [status.md](status.md) §3、[2026-11-platform-roadmap.md](archive/2026-11-platform-roadmap.md) |
 | 想改排版 | [typesetting.md](typesetting.md) | [document-model.md](document-model.md) |
 | 想查历史 | [history/README.md](history/README.md) | [../CHANGELOG.md](../CHANGELOG.md) |
-| 想调试 / 跑检查 | [debugging.md](debugging.md) | [../dev/README.md](../dev/README.md)、[../dev/checks/README.md](../dev/checks/README.md) |
+| 想调试 / 跑检查 | [debugging.md](debugging.md)、[no-gates.md](no-gates.md) | [../dev/README.md](../dev/README.md)、[../dev/checks/README.md](../dev/checks/README.md) |
 
 ## 总纲与路线
 
@@ -56,6 +57,7 @@
 | 文档 | 内容 | 状态 |
 | :--- | :--- | :--- |
 | [debugging.md](debugging.md) | 调试/打磨协议：condition/restart、`debug-report`、scenario DSL、strict、指标 | current |
+| [no-gates.md](no-gates.md) | 不设门禁：探针与门禁的分界、验收口径、可逆/可见/半径/删/短批次 | current |
 | [command-layer.md](command-layer.md) | 用户命令 / 内部命令 / 公共函数、可见性与迁移 | current |
 | [api-stability.md](api-stability.md) | `eikonal.api` 的共享 / 实验 / 内部三层 + 不导出的 `:private`、收缩规则与升级流程 | current |
 | [help-system.md](help-system.md) | `C-h` 帮助系统：人类侧自省面；agent 的 platform 查询与它同源（LM1） | current |
