@@ -1,6 +1,6 @@
 (:format 1
- :generated "2026-12-03T22:58:16"
- :commit "98f55ddc"
+ :generated "2026-12-03T23:00:11"
+ :commit "2769cce1"
  :systems ((:NAME "eikonal.api" :LAYER "公共 API" :DIRECTORY "code/api/" :SOURCE-FILE "code/api/eikonal.api.asd" :DESCRIPTION "Stable package API for eikonal (protocol + entry points, PB1)" :DEPS ("eikonal.base" "eikonal.document" "eikonal.theme" "eikonal.package") :EXTERNAL-P NIL)
 (:NAME "eikonal.base" :LAYER "编辑内核" :DIRECTORY "code/base/" :SOURCE-FILE "code/base/eikonal.base.asd" :DESCRIPTION NIL :DEPS ("eikonal.conditions" "eikonal.text.editing" "eikonal.buffer" "eikonal.mode" "eikonal.file-io" "eikonal.page" "eikonal.buffer-storage" "eikonal.document") :EXTERNAL-P NIL)
 (:NAME "eikonal.buffer" :LAYER "存储与编辑协议" :DIRECTORY "code/buffer/" :SOURCE-FILE "code/buffer/eikonal.buffer.asd" :DESCRIPTION "Buffer protocol (PB1 phase C)" :DEPS ("eikonal.text.editing" "eikonal.document" "eikonal.conditions") :EXTERNAL-P NIL)
@@ -400,7 +400,7 @@
 (:PATH "code/mode/read-only-mode.lisp" :SYSTEM "eikonal.mode" :LINES 26 :PURPOSE "缓冲区级只读 minor mode。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/mode/source.lisp" :SYSTEM "eikonal.mode" :LINES 28 :PURPOSE "定义来源（SOURCE）：一个模式、扩展或钩子是从哪个文件、哪一行定义的。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/package/archive.lisp" :SYSTEM "eikonal.package" :LINES 228 :PURPOSE "包归档：本地目录归档、内置归档与 archive-contents.sexp 索引。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/package/auto-load.lisp" :SYSTEM "eikonal.package" :LINES 131 :PURPOSE "启动时的包初始化与自动加载。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/package/auto-load.lisp" :SYSTEM "eikonal.package" :LINES 136 :PURPOSE "启动时的包初始化与自动加载。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/package/descriptor.lisp" :SYSTEM "eikonal.package" :LINES 264 :PURPOSE "包描述符：从 eikonal-package.sexp 读元数据。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/package/install.lisp" :SYSTEM "eikonal.package" :LINES 479 :PURPOSE "安装事务：依赖解析、暂存目录、原子移动、回滚。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/package/installed.lisp" :SYSTEM "eikonal.package" :LINES 166 :PURPOSE "已安装表：扫描 ~/.eikonal.d/packages/、登记 ASDF 系统、读写 selected 列表。" :PACKAGES NIL :IMPORTS NIL)

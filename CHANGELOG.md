@@ -5,6 +5,12 @@
 
 ## 未发布
 
+- **F3 第一片：启动预算可重复（2026-12-03）**：`PACKAGE-STARTUP` 打印
+  `mode/loaded/ms`；新增 `dev/probes/measure-package-startup.lisp` 与
+  `make startup-budget`，三种 auto-load 档各起一个独立进程。实测 `:all` 加载 6 个包
+  **2,034ms 热 / 7,058ms 冷**，`:none`/`:selected` ~0–2ms（selected 为空）。
+  默认仍保持 `:all`：切 `:selected` 等于不加载包（page provider/格式会缺），
+  要先定 1.0 默认包集合或做按需加载（H2）。
 - **F2：core 只给 headless，写死并 fail fast（2026-12-03）**：`--core` + 开窗以前
   打印 CORE-UNSAFE 后静默回退源码；现在直接 exit 2，并提示「core 只给 headless，
   开窗用 --source / 默认 auto」。README 与 run.sh 注释同步。验证：

@@ -10,7 +10,7 @@
 
 SHELL := /bin/bash
 
-.PHONY: test test-fast smoke smex-test packages style docs systems index project-index-check project-test error-policy warnings warnings-update collisions internals hooks clean archive release-check release-facts typesetting-test repro repro-all agent-eval metrics metrics-compare polish profile cover snap-diff
+.PHONY: test test-fast smoke startup-budget smex-test packages style docs systems index project-index-check project-test error-policy warnings warnings-update collisions internals hooks clean archive release-check release-facts typesetting-test repro repro-all agent-eval metrics metrics-compare polish profile cover snap-diff
 
 # 日常：4 条核心不变量（document model / transaction / paths / api-surface）
 # + eikonal.document/tests + eikonal.typesetting/tests。无锁、可重复。
@@ -69,6 +69,17 @@ packages:
 smoke:
 	SDL_VIDEODRIVER=offscreen sbcl --non-interactive --disable-debugger \
 		--load dev/smoke.lisp
+
+# F3：包自动加载三档的启动预算（每档一个独立进程，热 fasl）。
+# 数字只算 PACKAGE-STARTUP 段；不是门禁。
+startup-budget:
+	@root=$$(cd .. && pwd); \
+	for mode in none selected all; do \
+	  printf '== %s\n' "$$mode"; \
+	  env EIKONAL_DIRECTORY="$$root" EIKONAL_PACKAGE_PATH="$$root" \
+	      EIKONAL_PACKAGE_AUTO_LOAD="$$mode" \
+	      sbcl --non-interactive --load dev/probes/measure-package-startup.lisp || exit $$?; \
+	done
 
 # SM1：smex 并入 core 后的手动审计（不是门禁）。core 部分不开窗；provider 部分
 # 用 offscreen frame 走真实 M-x。

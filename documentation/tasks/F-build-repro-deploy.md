@@ -1,6 +1,6 @@
 # F · 构建 / 复现 / 部署（P2）
 
-> 状态：**in-progress**（2026-12-03；F1、F2、F4 第一片、F5、F6、F7 已落地，F3 未开工）。
+> 状态：**in-progress**（2026-12-03；F1、F2、F3 第一片、F4 第一片、F5、F6、F7 已落地）。
 > 来源：[../roadmap.md](../roadmap.md)「收敛路线图：一步到位（2026-12）」§F。
 > 本文是该线的现状、任务与出口；路线图只保留验收场景、原则、波次与依赖。
 > 队列与窗口规则见 [README.md](README.md)；验证口径见 [../no-gates.md](../no-gates.md)
@@ -165,3 +165,29 @@ MEMORY-FAULT；修它要重做 SDL 状态在 dump 里的生命周期，收益不
 
 **F2 仍未做**：没有把 core 与窗口「修好」的路线；如果以后要 `--core` 开窗，
 需要先在 dump 前清空/重建 SDL 状态，再补一次真实开窗验收。
+
+## 11. 结果（2026-12-03，F3 第一片）
+
+**改动**：
+
+- `PACKAGE-STARTUP` 的启动行加时间：`=== PACKAGES-STARTUP mode=… loaded=N ms=M ===`
+  （只算 `package-initialize` + lock check + auto-load，不含编辑器系统与开窗）。
+- 新增 `dev/probes/measure-package-startup.lisp` 与 `make startup-budget`：三种
+  auto-load 档各起一个独立进程（热 fasl），打印 mode/loaded/ms 与包名。
+- 前提：脚本显式设 `EIKONAL_DIRECTORY` / `EIKONAL_PACKAGE_PATH` 为上一级
+  `local-projects`，否则 `:all` 找不到同级 checkout（第一次测出 loaded=0）。
+
+**数字（`make startup-budget`，2026-12-03）**：
+
+| 模式 | 加载包 | package-startup |
+| --- | --- | --- |
+| `:none` | 0 | ~0–2ms |
+| `:selected` | 0（没有 `selected.sexp`） | ~1ms |
+| `:all` | 6（ebib/eikon/latex/markdown/math/pdf） | **2,034ms 热 / 7,058ms 冷** |
+
+**决定（暂不翻默认）**：默认仍是 `:all`。`selected.sexp` 现在为空，切成
+`:selected` 等于一个包都不加载——`.eikon` 页面会掉 provider、文件格式/mode 也不
+注册。要做「默认 :selected + 懒加载」需要先定 1.0 的默认包集合或做 provider
+按需加载，那是 H2（1.0 范围）的决定；本片只把预算变成可重复的数字。
+
+**F3 仍未做**：默认值变更、按需/懒加载、冷启动总墙钟（含编辑器系统与窗口）。

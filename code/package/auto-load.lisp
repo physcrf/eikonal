@@ -120,12 +120,17 @@
   (when *package-startup-done-p*
     (return-from package-startup nil))
   (setf *package-startup-done-p* t)
-  (package-initialize)
-  ;; 只报告，不阻断：缺锁提示未生成；版本/依赖/缺包/禁用都写显式 WARNING 行。
-  (package-check-lock)
-  (let* ((mode (or (%package-auto-load-mode-from-environment)
-                   (package-auto-load-mode)))
-         (loaded (package-auto-load :mode mode)))
-    (format t "~&=== PACKAGES-STARTUP mode=~a loaded=~d ===~%"
-            mode (length loaded))
-    loaded))
+  (let ((start (get-internal-real-time)))
+    (package-initialize)
+    ;; 只报告，不阻断：缺锁提示未生成；版本/依赖/缺包/禁用都写显式 WARNING 行。
+    (package-check-lock)
+    (let* ((mode (or (%package-auto-load-mode-from-environment)
+                     (package-auto-load-mode)))
+           (loaded (package-auto-load :mode mode))
+           ;; F3：启动预算有数字。只算包初始化/自动加载这一段，不含编辑器系统
+           ;; 本身与窗口；冷/热由调用方（make startup-budget）分进程测。
+           (elapsed-ms (round (* 1000 (/ (- (get-internal-real-time) start)
+                                         internal-time-units-per-second)))))
+      (format t "~&=== PACKAGES-STARTUP mode=~a loaded=~d ms=~d ===~%"
+              mode (length loaded) elapsed-ms)
+      loaded)))
