@@ -1,6 +1,6 @@
 # D · 编辑器正确性债（P1）
 
-> 状态：**design**（2026-12-03；未开工）。
+> 状态：**in-progress**（2026-12-03；D10 已落地，D1–D9 未开工）。
 > 来源：[../roadmap.md](../roadmap.md)「收敛路线图：一步到位（2026-12）」§D。
 > 本文是该线的现状、任务与出口；路线图只保留验收场景、原则、波次与依赖。
 > 队列与窗口规则见 [README.md](README.md)；验证口径见 [../no-gates.md](../no-gates.md)
@@ -35,7 +35,7 @@
 - [ ] D8 真增量排版：`from-node` 不能 `ignore`；段落 key 用相对 base；块内段落缓存；
       `%trimmed-slack` 的 O(n²) 改掉；补 200k 行键盘延迟基准。
 - [ ] D9 autosave 启动：不要首帧逐份读 24MB；懒加载/索引。
-- [ ] D10 数学输入保真（`eikonal.math`；2026-12-03 审查，丢字符，建议提前到
+- [x] D10 数学输入保真（`eikonal.math`；2026-12-03 审查，丢字符，建议提前到
       Wave 1）：输入层只排版用户**实际写出**的符号，不把「公式是否可解析」当
       门槛。审查发现三类丢字符：
       (a) 原子格上的 `√`/`∛`/`∜`/大运算符会替换当前原子，`a√x`/`a∑x`/`2√x`/
@@ -53,19 +53,19 @@
       `/`/`\` 的字面 run 只含字面字符，不吞后续运算符/定界符（`/` 走单字符原子；
       `\` 保留字面 TEXT 但按边界收尾）；`\alpha` 按 README「`\` 是普通字面字符」
       保留引擎的字面行为，删分类器的 `\alpha` 符号分支与对应断言，不留不可达路径。
-- [ ] D10.1 结构符号追加：修 `start-factor-template` 与 `√`/大运算符分支；
+- [x] D10.1 结构符号追加：修 `start-factor-template` 与 `√`/大运算符分支；
       补 `a√x`、`a∑x`、`2√x`、`x^2√y` 的中间态测试。
-- [ ] D10.2 标点内容化：补 `a,b`、`f(a,b)`、`1,000`、`a,` + 空格/离开；
+- [x] D10.2 标点内容化：补 `a,b`、`f(a,b)`、`1,000`、`a,` + 空格/离开；
       数字原子仍按现有数值规则排版（`2e2`→200.0，不在 D10 改数字语义），
       但不得丢掉已写的数字、逗号和后续标识符。
-- [ ] D10.3 `/`/`\` 收口：`a/(b+c)` 的 `b+c` 仍是可编辑数学，`\alpha+1` 的
+- [x] D10.3 `/`/`\` 收口：`a/(b+c)` 的 `b+c` 仍是可编辑数学，`\alpha+1` 的
       `+1` 不进入 TEXT 叶；同步 README `:292` 与测试。
-- [ ] D10.4 `\alpha` 单一路径：按 README「`\` 是普通字面字符」，引擎继续走
+- [x] D10.4 `\alpha` 单一路径：按 README「`\` 是普通字面字符」，引擎继续走
       字面 TEXT；删 [typed-run.lisp](../../../eikonal.math/typed-run.lisp) 的反斜杠
       符号分支（含前导 `\` 的标识符路径）与 `check-token-classifier` 的
       `\alpha`→ALPHA 断言，分类器对 `\alpha` 返回 pending；README/测试只留字面
       TEXT 的预期。
-- [ ] D10.5 回归与文档：headless 键入表 + 窗口各敲一遍；断言保留已写字符、
+- [x] D10.5 回归与文档（headless；窗口键入未做）：headless 键入表 + 窗口各敲一遍；断言保留已写字符、
       不出现未键入的 `*`、标点不改变字体/可编辑性；更新
       [check-formula-input.lisp](../../../eikonal.math/tests/check-formula-input.lisp)
       的 `:153`/`:458`/`:1156` 旧预期与 README `:230`。
@@ -75,3 +75,36 @@
 分窗撤销不串；CJK 块文档 caret 正常；布局改动只需改一个入口；
 200k 行键入 p95 不退化；数学输入不丢已写字符（`a,b`、`a√x`、`a/(b+c)`、
 `\alpha+1` 各自保留键入内容，且不出现未键入的乘号）。
+
+## 5. 结果（2026-12-03，D10 部分）
+
+**改动（`eikonal.math`）**：
+
+- `input-engine.lisp`
+  - `√`/`∛`/`∜` 与大运算符统一走 `formula-editor-start-factor-template`；该函数只在
+    **空槽**原地装模板，非空原子（变量/数字/标点/TEXT）一律追加成相邻因子：
+    `a√x` → `(list a (sqrt x))`、`2√x` → `(list 2 (sqrt x))`、
+    `x^2√y` → `(list (sup x 2) (sqrt y))`。
+  - `,`/`;`/`:`/`?` 走新增的 `formula-editor-insert-literal-symbol`：单字符
+    math-symbol 原子（不是 pending），下一键进相邻因子；`a,b`、`1,000`、`f(a,b)`
+    保留逗号与两侧。
+  - `/` 也走单字符原子（不再建 TEXT run），`a/(b+c)` 的 `b+c` 仍是可编辑数学；
+    `\` 仍是 TEXT，但 `formula-text-literal-character-p` 让运算符/定界符结束这段
+    TEXT，`lpha+1` 的 `+1` 不会进 TEXT 叶。
+  - `formula-atomic-value-p` 把 `math-symbol` 当原子：键入替换、Backspace 清掉；
+    Backspace 清掉 D10 标点原子时同一键折叠空因子（`a;` + 退格回到 `A`）。
+- `typed-run.lisp`：删掉 `lpha`→ALPHA 的分类分支；`\` 开头的 token 保持 pending，
+    实际键入由输入层写成 TEXT（D10.4）。
+- 测试：`check-formula-input` 435 项、`check-token-classifier` 45 项、
+  `check-formula-typing-engine` 53 项、`check-formula-partial-input` 43 项；
+  新增 D10 键入表（`a√x`、`a∑x`、`2√x`、`x^2√y`、`a,b`、`f(a,b)`、`1,000`、
+  `a/(b+c)`、`lpha+1`）。
+- README：pending 例子改 `a..`，补标点原子、`/`/`\` 边界和根号追加规则。
+
+**验证**：
+
+- `make test`（eikonal.math）：43 个检查文件全 PASS，0 失败。
+- 单文件：formula-input 435/0、token-classifier 45/0、typing-engine 53/0、
+  partial-input 43/0。
+- 未做：GUI 窗口里逐键敲一遍（D10.5 的窗口部分）；未跑 eikonal/eikon 的端到端
+  窗口用例。

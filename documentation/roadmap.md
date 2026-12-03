@@ -88,7 +88,7 @@ Lisp 化、把 API/版本/系统说真话；最后用干净机器、真实语料
 | A 页面/语料 | in-progress（迁移已落地，A6 窗口复验待做） | [A](tasks/A-page-dialect.md)；`eikonal.knowledge` 888 页已迁移，`check-page-dialect.py` 0 处旧调用 |
 | B 安全/控制 | design | [B](tasks/B-runtime-control.md)；`http.lisp`、`eval.lisp`、`run.sh` |
 | C harness 收口 | design | [C](tasks/C-harness-consolidation.md)；166/166、25,643 项、6,620 `getf` |
-| D 编辑器债 | design | [D](tasks/D-editor-correctness.md)；undo owner、CJK path、layout 旁路、D10 数学输入丢字符 |
+| D 编辑器债 | in-progress（D10 已落地；D1–D9 未开工） | [D](tasks/D-editor-correctness.md)；数学输入三类丢字符已修，43 个 math 检查文件全 PASS |
 | E API/版本/系统 | design | [E](tasks/E-api-version-systems.md)；0 处 `eikonal.api:`、344 `editor.api` |
 | F 构建/复现 | design | [F](tasks/F-build-repro-deploy.md)；core unsafe、362MB fasl、7.5s |
 | G 验证/文档 | design | [G](tasks/G-validation-docs.md)；[no-gates.md](no-gates.md) |
