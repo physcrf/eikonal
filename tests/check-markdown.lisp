@@ -26,7 +26,8 @@
   (ql:quickload "eikonal.editor" :silent t))
 
 ;; 依赖包（image / math）来自同级 checkout：显式注册。
-(asdf:load-asd (merge-pathnames "eikonal.image/eikonal.image.asd"
+;; MG1 起 eikonal.image 随 eikonal.eikon 分发，asd 在包目录顶层。
+(asdf:load-asd (merge-pathnames "eikonal.eikon/eikonal.image.asd"
                                 *workspace*))
 (asdf:load-asd (merge-pathnames "eikonal.math/eikonal.math.asd"
                                 *workspace*))
@@ -49,10 +50,10 @@
        (uiop:pathname-equal
         (asdf:system-source-file (asdf:find-system "eikonal.markdown"))
         (merge-pathnames "eikonal.markdown.asd" *repo-directory*)))
-(check "eikonal.image 系统来自同级 checkout"
+(check "eikonal.image 系统随 eikonal.eikon 分发"
        (uiop:pathname-equal
         (asdf:system-source-file (asdf:find-system "eikonal.image"))
-        (merge-pathnames "eikonal.image/eikonal.image.asd" *workspace*)))
+        (merge-pathnames "eikonal.eikon/eikonal.image.asd" *workspace*)))
 (check "eikonal.math 系统来自同级 checkout"
        (uiop:pathname-equal
         (asdf:system-source-file (asdf:find-system "eikonal.math"))

@@ -29,15 +29,16 @@ markdown 包，聊天侧的 Markdown 解析/序列化也已迁入本仓。
 ## 构建与测试
 
 依赖：64 位 SBCL + Quicklisp，以及与本仓并列的 `../eikonal`（核心）、
-`../eikonal.clim`、`../eikonal.image`、`../eikonal.math`。
+`../eikonal.clim`、`../eikonal.eikon`（提供 `eikonal.image` 系统，MG1 起）、
+`../eikonal.math`。
 
 ```sh
 make test
 ```
 
 `make test` 逐个运行 `tests/check-*.lisp`；测试从自身位置计算仓库根，经
-`../eikonal/dev/bootstrap.lisp` 设置源码树，再显式 `load-asd` 本仓与同级
-image/math 系统。
+`../eikonal/dev/bootstrap.lisp` 设置源码树，再显式 `load-asd` 本仓、eikonal.eikon
+里的 image 系统与 math 系统。
 
 手工加载：
 
