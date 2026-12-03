@@ -91,8 +91,8 @@ Lisp 化、把 API/版本/系统说真话；最后用干净机器、真实语料
 | D 编辑器债 | in-progress（D10 已落地；D1–D9 未开工） | [D](tasks/D-editor-correctness.md)；数学输入三类丢字符已修，43 个 math 检查文件全 PASS |
 | E API/版本/系统 | in-progress（E6 已落地） | [E](tasks/E-api-version-systems.md)；两条已知红清零（include 49/0、ebib page 40/0）；0 处 `eikonal.api:`、344 `editor.api` |
 | F 构建/复现 | design | [F](tasks/F-build-repro-deploy.md)；core unsafe、362MB fasl、7.5s |
-| G 验证/文档 | design | [G](tasks/G-validation-docs.md)；[no-gates.md](no-gates.md) |
-| H 范围/产品 | design | [H](tasks/H-scope-product.md)；H1 冻结立即生效 |
+| G 验证/文档 | in-progress（G1/G2/G8 已落地） | [G](tasks/G-validation-docs.md)；[no-gates.md](no-gates.md)；harness 全量套件改称证据 |
+| H 范围/产品 | in-progress（H1/H6 已落地；H2–H5 待决策） | [H](tasks/H-scope-product.md)；冻结写进 AGENTS §0.2，唯一验收场景在 roadmap §0 |
 | I 去重 | in-progress（I11 re-sync 待做） | [I](tasks/I-dedup-single-source.md)；util/fnv/atx、7 仓 docs、9 个 Makefile、8 个 harness 模块 |
 
 ## 6. 相关文档

@@ -5,6 +5,16 @@
 
 ## 未发布
 
+- **G1/G2/H1/H6：验证口径统一、消费者扫描与范围冻结（2026-12-03）**：
+  `eikonal.harness/README.md` 新增「验证哲学」段，`tools/ci-test.sh` 头注释从
+  「The full run is the gate」改成 evidence probe（行为不变，仍只重试
+  `terminal-bash` PTY flake）；`documentation/no-gates.md` §1 同步 harness 口径，
+  并把 `check-eikon-include` 的「长期红」例子更新为 E6 已修绿。
+  `AGENTS.md` 新增 §0.2：范围冻结（不加新功能/包/系统/语言）+ 消费者扫描清单
+  （`check-page-dialect.py`、`check-doc-links.py --root ..`、旧符号 grep 与迁移脚本）。
+  H1 冻结与 H6 唯一验收场景落到 roadmap §0/§4 与 AGENTS，不再另写一套。
+  验证：`make docs` 绿（48 系统/415 文件、34 系统图）；harness
+  `check-doc-drift.py` DOC-DRIFT-OK、`bash -n ci-test.sh` 通过；未跑 harness 全量套件。
 - **E6：两条已知红清零（2026-12-03）**：`check-eikon-include` 不再用嵌套路径
   `(vector index 0)` 制造未保存改动——document 编辑原语自 LR2.5 起明确只接受根
   路径，改为根边界插入并补「嵌套路径必须抛 `document-boundary-error`」断言

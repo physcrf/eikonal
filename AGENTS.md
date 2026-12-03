@@ -30,6 +30,18 @@
 - 不新增门禁；不把探针升级成门禁；不设覆盖率/检查数目标；不为绿灯放宽断言。
 - 详见 [`documentation/no-gates.md`](documentation/no-gates.md)。
 
+## 0.2 范围冻结与消费者扫描（2026-12-03，H1/G2）
+
+- **范围冻结**：收敛 release 完成前不加新功能、新包、新系统、新语言；先修破的、
+  再修慢的、再修丑的（`documentation/roadmap.md` §1/§4）。要加东西先改 roadmap 与
+  `documentation/tasks/README.md` 队列，再动代码。
+- **消费者扫描**（格式/API/页面方言变更后做，不是门禁；也不是提交关卡）：
+  - 页面方言：`python3 tools/check-page-dialect.py`（目标是 0 处旧页面调用）；
+  - 跨仓文档与命令：`python3 tools/check-doc-links.py --root ..`；
+  - 旧符号：`grep -rn '<旧名>' ../eikonal.*`，命中分「语料 / 生成器 / 测试 /
+    文档」处理；语料用 `python3 tools/migrate-page-dialect.py --root <checkout> --write`；
+  - 变更写进 `CHANGELOG.md` / `MIGRATION.md`，消费者清单同步到本节。
+
 ## 提交与验收（2026-11-06 起；2026-12-03 改为按需探针）
 
 - 一个连贯改动做完，先在活窗口里用一次，再 `git commit`；**不等人看 diff**。
