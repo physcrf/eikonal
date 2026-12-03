@@ -124,7 +124,7 @@
      (unless (frame-chat-visible-p frame)
        (set-chat-visible frame t))
      (chat-composer-set-expanded frame t)
-     (setf (focus-target frame) :input)
+     (focus-frame-on frame :input)
      t)
     (:stop-typing
      (chat-composer-set-expanded frame nil))
@@ -187,7 +187,7 @@
     (unless (frame-editor-visible-p frame)
       (set-editor-visible frame t))
     (if was-open
-        (setf (focus-target frame) :editor)
+        (focus-frame-on frame :editor)
         (chat-layout-to-chat frame))
     t))
 

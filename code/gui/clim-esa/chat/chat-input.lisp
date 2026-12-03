@@ -59,7 +59,7 @@
          (changed (or (frame-chat-input-active frame)
                       (frame-chat-transcript-active frame))))
     (when changed
-      (setf (focus-target frame) :editor)
+      (focus-frame-on frame :editor)
       ;; 旧焦点窗格的光标灭掉、编辑区亮起、模式行改回来 —— 三块，不是整帧。
       (refresh-focus-panes frame old (focus-target-caret-pane (focus-target frame))))))
 

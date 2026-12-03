@@ -5,6 +5,10 @@
 
 ## 未发布
 
+- **D5 P2a：焦点 target 单一写点（2026-12-04）**：新增 `FOCUS-FRAME-ON`，
+  9 个文件里 19 处直接 `(setf (focus-target frame) …)` 改为调它；静态写点
+  28→9（focus-target 20→1），语义逐字不变。BUILD-OK、make test TEST-OK、
+  make smoke 5/5、eikonal.eikon 17/17。P2b/P3/P4 与窗口验收仍未做。
 - **D5 审计（2026-12-04）**：新增 `documentation/focus-state-machine.md` 与
   `dev/probes/check-focus-writes.py`（`make focus-writes`）：列出 **28 处**直接
   写焦点/可见性的点（focus-target 20、editor-visible 3、chat-visible 3、

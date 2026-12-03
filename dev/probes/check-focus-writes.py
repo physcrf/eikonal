@@ -16,7 +16,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 PATTERNS = {
-    "focus-target": re.compile(r"\(setf \(focus-target\b"),
+    "focus-target": re.compile(r"\(setf \(focus-target\s"),
     "chat-input-active": re.compile(r"\(setf \(chat-input-active\b"),
     "editor-visible": re.compile(r"\(setf \(frame-editor-visible-p\b"),
     "chat-visible": re.compile(r"\(setf \(frame-chat-visible-p\b"),

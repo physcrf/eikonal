@@ -138,7 +138,7 @@ operation all-or-nothing (2026-11-30 LR7)."
         (attach-chat-column frame)
         (detach-chat-column frame))
     (unless visible
-      (setf (focus-target frame) :editor)
+      (focus-frame-on frame :editor)
       (unless (frame-editor-visible-p frame)
         (setf (frame-editor-visible-p frame) t)))
     (relayout-frame frame :refresh-panes refresh-panes)
@@ -172,7 +172,7 @@ CARET-SHOWN-P），于是字继续被面板吞掉。"
     (attach-chat-column frame))
   (setf (frame-editor-visible-p frame) visible)
   (when visible
-    (setf (focus-target frame) :editor))
+    (focus-frame-on frame :editor))
   (relayout-frame frame :refresh-panes refresh-panes)
   ;; 底栏两段在编辑区开合时宽度会变：显式按新宽度重画一次。只靠布局那趟整帧
   ;; 重画时，info 的增量显示可能还拿着旧宽度，把模型名/路径折到第二行又被

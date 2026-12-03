@@ -67,7 +67,7 @@
     (unless (frame-chat-visible-p frame)
       (set-chat-visible frame t))
     (let ((old (focus-target-caret-pane (focus-target frame))))
-      (setf (focus-target frame) :transcript)
+      (focus-frame-on frame :transcript)
       (let ((pane (chat-surface-pane frame)))
       (when pane
         ;; 焦点进来时把光标放到**看得见的地方**：跟底时就是最后一条消息的末尾。

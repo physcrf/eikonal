@@ -58,7 +58,7 @@ PANE 是它实际占用的 sheet（补全/提问可能没有独立 sheet）；MO
         (when (and restore-focus top-p
                    (getf entry :modal)
                    (getf entry :focus-kind))
-          (setf (focus-target frame) (getf entry :focus-kind)))
+          (focus-frame-on frame (getf entry :focus-kind)))
         (let ((pane (getf entry :pane)))
           (when pane
             (eikonal.clim:redisplay-frame-pane

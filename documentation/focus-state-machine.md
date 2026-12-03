@@ -1,8 +1,9 @@
 # 焦点与可见性状态机（D5 审计）
 
-> 状态：audit；2026-12-04。**没有改行为**——这份清单是 D5 收口的依据，不是完成。
-> 数字用 `python3 dev/probes/check-focus-writes.py [--list]` 复核；当前 **28 处**
-> 直接写焦点/可见性（不含 `chat-layout-intent` 的调用方）。
+> 状态：P2a 已落地；2026-12-04。焦点 target 现在只有 **一个** 写点
+> （`FOCUS-FRAME-ON`），其余是可见性/帮助槽的实现写点。数字用
+> `python3 dev/probes/check-focus-writes.py [--list]` 复核；当前 **9 处**
+> （原 28）。
 
 ## 1. 现在的状态变量
 
@@ -42,7 +43,8 @@
 | `gui-commands.lisp` | 1 | 打开文件时露编辑区 | **是**：应复用 `set-editor-visible` |
 | `focus-target.lisp` | 1 | `focus-target-overlays` 槽本身 | 否：覆盖层机制 |
 
-合计：**focus-target=20、editor-visible=3、chat-visible=3、help-full-window=2**。
+P2a 之后合计：**focus-target=1（只有 `FOCUS-FRAME-ON` 自己）、editor-visible=3、
+chat-visible=3、help-full-window=2**；原 28 → 9。
 
 ## 4. 应成立的不变量（建议）
 
@@ -58,12 +60,13 @@
 
 ## 5. 收口顺序（未开工）
 
-1. **P1（本轮）**：审计 + `check-focus-writes.py`，数字可复核。
-2. **P2**：把 `chat/*` 的 4 处、`gui-commands` 的 1 处改走 `chat-layout-intent`
-   或 `set-editor-visible`（纯替换，不改语义）。
-3. **P3**：帮助/临时页的 10 处统一成 owner push/pop 包装；`overlay-layer` 只留
-   栈实现。
-4. **P4**：静态探针变成棘轮（只降不升），并在窗口验收里逐条走
+1. **P1（done）**：审计 + `check-focus-writes.py`，数字可复核。
+2. **P2a（done）**：新增 `FOCUS-FRAME-ON` 作为焦点 target 的唯一写点；19 处
+   直接 `(setf (focus-target frame) …)` 全部改为调它。语义逐字不变。
+3. **P2b**：把 `chat/*` 与 `gui-commands` 的可见性写点改走意图/`set-editor-visible`；
+   这一步会改变「顺手做多少布局刷新」，需要窗口验收。
+4. **P3**：帮助/临时页的 owner push/pop 统一；`overlay-layer` 只留栈实现。
+5. **P4**：静态探针变成棘轮（只降不升），并在窗口验收里逐条走
    Esc / 帮助 / 临时页 / M-x 切换。
 
 ## 6. 验证
@@ -79,3 +82,13 @@
   不是崩溃（见 `set-editor-visible` 的注释）。
 - 帮助整窗靠「槽 0 宽」保持聊天树不重排；不要为了统一入口把它改成拆树。
 - 临时页的 `old-focus` 还原是它自己的语义；owner 栈要能表达「压入时快照」。
+
+## 8. P2a 结果（2026-12-04）
+
+- `code/gui/clim-esa/focus-target.lisp` 新增 `FOCUS-FRAME-ON`；
+- 9 个文件里的 19 处直接写 `(setf (focus-target frame) …)` 改为调它；
+- 静态数字：**28 → 9**（focus-target 20 → 1）。
+
+**验证**：`EIKONAL_RUN=0 ./run.sh` BUILD-OK（改动文件无新增 warning）；
+`make test` TEST-OK；`make smoke` **5/5 通过**；`eikonal.eikon make test` 17/17。
+**没有开窗逐条验收** P2b/P3 的行为变化；P2a 本身是纯替换。

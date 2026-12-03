@@ -224,7 +224,7 @@ CHAT-TRANSCRIPT-SURFACE-DOCUMENT 的 `:LIVE NIL`），每片分片只碰这块�
                   (eikonal.clim:pointer-event-y event))))
    (let ((frame (eikonal.clim:pane-frame pane)))
     (when (typep frame 'eikonal)
-      (setf (focus-target frame) :transcript)
+      (focus-frame-on frame :transcript)
       (let ((input (frame-chat-input frame)))
         (when input
           (eikonal.clim:redisplay-frame-pane frame input :force-p t)))

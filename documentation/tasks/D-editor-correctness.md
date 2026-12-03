@@ -303,3 +303,16 @@ direct focus/layout writes: 28 (focus-target=20, editor-visible=3,
 
 **D5 仍未做**：P2（chat/gui-commands 改意图）、P3（owner push/pop 统一）、
 P4（棘轮）、窗口逐条验收。
+
+## 16. 结果（2026-12-04，D5 P2a）
+
+新增 `FOCUS-FRAME-ON`（`focus-target.lisp`）作为焦点 target 的唯一写点；9 个
+文件里的 19 处直接 `(setf (focus-target frame) …)` 改为调它，语义不变。
+
+`make focus-writes`：**28 → 9**（focus-target 20 → 1；剩下的是可见性/帮助槽
+实现写点）。
+
+验证：BUILD-OK、`make test` TEST-OK、`make smoke` 5/5、`eikonal.eikon` 17/17。
+
+**D5 仍未做**：P2b（chat/gui-commands 可见性写点改意图，会改变刷新时机，需窗口）、
+P3（owner push/pop）、P4（棘轮）、窗口逐条验收。

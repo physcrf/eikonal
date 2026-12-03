@@ -93,7 +93,7 @@ DIRECTION 是 `:previous`（C-上）或 `:next`（C-下）。光标落在新内�
             ;; 不调 CHAT-INPUT-START-TYPING（它整帧重放，长会话下回车要 4 秒）；只立焦点标记。
             ;; **两个标记必须一起写**：状态行「↑」直接执行 COM-CHAT-SEND 时焦点可能还在
             ;; 对话区，只立 INPUT-ACTIVE 会留下两个都为 T 的中间态，发完字仍打进对话区。
-            (setf (focus-target frame) :input))
+            (focus-frame-on frame :input))
           ;; 发出去了就整块擦一遍：清空后增量重画只认变短的行，旧行尾的光标可能留在原处。
           (if sent
               (progn

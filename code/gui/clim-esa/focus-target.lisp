@@ -19,6 +19,16 @@
          (ftype (function (t) t) buffer-of-pane)
          (ftype (function (t) t) document-editor-command-table-override))
 
+(defun focus-frame-on (frame target)
+  "Set FRAME's focus target to TARGET (:input / :transcript / :editor).
+
+The one writer of the focus target outside the FOCUS-TARGET class machinery.
+Every former direct focus-target write now comes here, so a later
+instrumentation or an invariant check has a single place to hook (D5 P2a).
+The value is validated by the writer exactly as before."
+  (setf (focus-target frame) target)
+  frame)
+
 (defclass focus-target ()
   ((frame :initarg :frame :reader focus-target-frame)
    (pane :initarg :pane :initform nil :reader focus-target-pane)

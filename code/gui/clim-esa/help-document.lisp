@@ -225,14 +225,14 @@ RETURN-BUFFER 是打开帮助前编辑区显示的那块缓冲区：q / ESC 关�
         (progn
           (place-help-full-window frame)
           ;; 焦点交给帮助页（编辑区），聊天输入框/面板都不要抢字。
-          (setf (focus-target frame) :editor))
+          (focus-frame-on frame :editor))
         (progn
           ;; 藏聊天列会把编辑区放到全宽；编辑区本来藏着也一样显出来。
           (set-chat-visible frame nil)
           (set-editor-visible frame t)
           ;; 帮助页现在是唯一可交互的 surface：焦点也必须是它，否则
           ;; CURRENT-DOCUMENT-SESSION / 光标还会指向背后的输入框。
-          (setf (focus-target frame) :editor)))
+          (focus-frame-on frame :editor)))
     ))
 
 (defun help-restore-focus (state)
@@ -248,7 +248,7 @@ q 返回要重画三四遍，所以卡。"
     (declare (ignore chat-visible editor-visible fast return-buffer))
     (when frame
       ;; FOCUS 是打开帮助前的焦点种类；旧数据里没有它时回落到编辑区。
-      (setf (focus-target frame) (or focus :editor)))))
+      (focus-frame-on frame (or focus :editor)))))
 
 (defun help-apply-layout (state)
   "把 (FRAME CHAT-VISIBLE EDITOR-VISIBLE FOCUS FAST) 应用回去。"
@@ -295,7 +295,7 @@ q 返回要重画三四遍，所以卡。"
       ;; 源码是编辑区的一页，不是聊天页：即使打开帮助前编辑区收着，也要把它放出来。
       (unless (frame-editor-visible-p frame)
         (with-noted-errors () (set-editor-visible frame t)))
-      (setf (focus-target frame) :editor)
+      (focus-frame-on frame :editor)
       t)))
 
 (defclass help-layout-watch-event (eikonal.clim:timer-event) ())
@@ -414,7 +414,7 @@ RECORD 为真时把上一个主题压进后退栈（并清空前进栈）；后�
     (if *help-document-view-p*
         ;; 显式的 document 视图仍开独立窗口；当前帧保持右侧编辑区。
         (progn
-          (setf (focus-target frame) :editor)
+          (focus-frame-on frame :editor)
           (set-editor-visible frame t))
         ;; 默认：帮助页**替换整个窗口**（聊天列收起）。只有**第一次**打开才动布局：
         ;; 沿链接换页时再跑 SET-CHAT-VISIBLE / SET-EDITOR-VISIBLE 会把快速路径的

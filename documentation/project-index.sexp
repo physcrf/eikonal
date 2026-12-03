@@ -1,6 +1,6 @@
 (:format 1
- :generated "2026-12-04T01:04:26"
- :commit "78e5ede9"
+ :generated "2026-12-04T01:07:40"
+ :commit "1d2a8972"
  :systems ((:NAME "eikonal.api" :LAYER "公共 API" :DIRECTORY "code/api/" :SOURCE-FILE "code/api/eikonal.api.asd" :DESCRIPTION "Stable package API for eikonal (protocol + entry points, PB1)" :DEPS ("eikonal.base" "eikonal.document" "eikonal.theme" "eikonal.package") :EXTERNAL-P NIL)
 (:NAME "eikonal.base" :LAYER "编辑内核" :DIRECTORY "code/base/" :SOURCE-FILE "code/base/eikonal.base.asd" :DESCRIPTION NIL :DEPS ("eikonal.conditions" "eikonal.text.editing" "eikonal.buffer" "eikonal.mode" "eikonal.file-io" "eikonal.page" "eikonal.buffer-storage" "eikonal.document") :EXTERNAL-P NIL)
 (:NAME "eikonal.buffer" :LAYER "存储与编辑协议" :DIRECTORY "code/buffer/" :SOURCE-FILE "code/buffer/eikonal.buffer.asd" :DESCRIPTION "Buffer protocol (PB1 phase C)" :DEPS ("eikonal.text.editing" "eikonal.document" "eikonal.conditions") :EXTERNAL-P NIL)
@@ -313,7 +313,7 @@
 (:PATH "code/gui/clim-esa/files-commands.lisp" :SYSTEM "eikonal.editor/files" :LINES 122 :PURPOSE "文件命令：打开对象与保存/还原入口（GB1：从 FILES.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/files-open.lisp" :SYSTEM "eikonal.editor/files" :LINES 402 :PURPOSE "文件打开：缓冲区/树文档/原源码/路径分派（GB1：从 FILES.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/files.lisp" :SYSTEM "eikonal.editor/files" :LINES 323 :PURPOSE "文件的读与写：把一条路径打开成标签页、把缓冲区的正文存回盘上。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/focus-target.lisp" :SYSTEM "eikonal.editor/surface" :LINES 349 :PURPOSE "焦点对象：聊天输入框 / 对话区 / 编辑器，只有一个答案。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/focus-target.lisp" :SYSTEM "eikonal.editor/surface" :LINES 359 :PURPOSE "焦点对象：聊天输入框 / 对话区 / 编辑器，只有一个答案。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/frame-layout.lisp" :SYSTEM "eikonal.editor/surface" :LINES 46 :PURPOSE "FRAME-LAYOUT --- one model for the frame's horizontal geometry." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/gui-commands.lisp" :SYSTEM "eikonal.editor/surface" :LINES 298 :PURPOSE "启动、命令执行、重画与命令表/高亮。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/gui-events.lisp" :SYSTEM "eikonal.editor/surface" :LINES 136 :PURPOSE "滚动/框架事件、光标可见性、编辑区几何。" :PACKAGES NIL :IMPORTS NIL)

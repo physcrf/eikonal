@@ -46,7 +46,7 @@
   (set-chat-visible frame nil)
   (set-editor-visible frame t)
   ;; 焦点必须交给临时窗口：否则方向键和 q 都落在聊天输入框上（光标不动、q 关错缓冲区）。
-  (setf (focus-target frame) :editor)
+  (focus-frame-on frame :editor)
   buffer)
 
 (defun open-temporary-window (buffer &optional (frame eikonal.clim:*application-frame*))
@@ -63,7 +63,7 @@
       (close-temporary-window existing frame)))
   (temporary-window-enter buffer frame)
   (show-buffer buffer frame)
-  (setf (focus-target frame) :editor)
+  (focus-frame-on frame :editor)
   buffer)
 
 (defun close-temporary-window (buffer &optional (frame eikonal.clim:*application-frame*))
@@ -98,7 +98,7 @@
         (close-buffer buffer frame nil target))
       ;; 焦点放回打开前那一块（聊天列回来时可能是输入框/对话区）。
       (with-noted-errors ()
-        (setf (focus-target frame) (or focus :editor))))
+        (focus-frame-on frame (or focus :editor))))
     buffer))
 
 ;;; 缓冲区被**别的**路径关掉（`C-x k`、扩展自己 `CLOSE-BUFFER`）时把登记清掉：
@@ -165,7 +165,7 @@
       (setf (eikonal.clim:frame-command-table frame) old-command
             (eikonal.clim:frame-pretty-name frame) old-pretty)
       (when old-focus
-        (setf (focus-target frame) old-focus))
+        (focus-frame-on frame old-focus))
       (when old-chat-session
         (show-chat-session frame old-chat-session))
       ;; dired 摘要窗格只属于临时页；恢复旧 session 之后再摘，摘完按旧页面重排。
@@ -210,7 +210,7 @@
     (setf (eikonal.clim:frame-pretty-name frame)
           (or title (eikonal.clim:frame-pretty-name frame)))
     (push-focus-owner frame :temporary :pane (editor-window frame))
-    (setf (focus-target frame) :editor)
+    (focus-frame-on frame :editor)
     ;; 工作区变了，AI 会话跟着变；chat 列现在藏着，但会话状态必须已经切过去。
     (when anchor
       (show-chat-session frame (eikonal.chat:chat-session-for-anchor anchor)))
