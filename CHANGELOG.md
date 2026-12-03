@@ -5,6 +5,10 @@
 
 ## 未发布
 
+- **G3：真实语料 smoke（2026-12-03）**：新增 `dev/probes/check-real-corpus.lisp`
+  与 `make real-corpus`：headless 解析 knowledge 的 20 个真实 `.eikon` 页面
+  （总量 889）与六个包各一个真实页面（README/ebib 页面），要求 >0 节点、
+  eikon 页 0 placeholder；实测 26 页全 PASS。窗口显示验收仍属 A6。
 - **F4 完成：30 分钟 soak 与曲线（2026-12-03）**：`make soak` 跑 120s/300s/600s/
   1800s；fd 全程 7→8、线程 3→3（无每轮泄漏）；RSS 10 分钟 182→450MB、30 分钟
   终点 745MB（增长来自 undo/redo 历史与 heap 不归还，增速已降）。修正探针采样：

@@ -1,6 +1,6 @@
 # G · 验证方式与文档（P2，贯穿）
 
-> 状态：**in-progress**（2026-12-03；G1/G2/G5/G6/G8 已落地，G3/G4/G7 未做）。
+> 状态：**in-progress**（2026-12-03；G1/G2/G3/G5/G6/G8 已落地，G4/G7 未做）。
 > 来源：[../roadmap.md](../roadmap.md)「收敛路线图：一步到位（2026-12）」§G。
 > 本文是该线的现状、任务与出口；路线图只保留验收场景、原则、波次与依赖。
 > 队列与窗口规则见 [README.md](README.md)；验证口径见 [../no-gates.md](../no-gates.md)
@@ -22,7 +22,7 @@ eikonal 已写明不设门禁；harness 的 README / `ci-test.sh` 仍写
       probe/evidence；两边文档统一。
 - [x] G2 消费者扫描：API/格式变更后 `grep` 所有同级仓旧名字；写进 AGENTS 的变更
       清单，不是门禁。
-- [ ] G3 真实语料 smoke：20 个 knowledge 页面 + 6 个包各一个真实页面；使用仪式。
+- [x] G3 真实语料 smoke：20 个 knowledge 页面 + 6 个包各一个真实页面；使用仪式。
 - [ ] G4 红队：另一个 agent 在活窗口里专门试着弄坏它（死循环、坏页面、超长文件、
       注入文本），报告，不阻断。
 - [x] G5 soak：30–60 分钟连续打字/聊天/开 50 个 buffer；看内存/fd/线程。
@@ -68,3 +68,22 @@ G5 soak、G6 restore drill、G7 文档瘦身/计数生成。
 
 **仍未做**：G3 真实语料 smoke（20 knowledge + 6 包真实页面，A6 的 headless 部分需
 重跑并落成脚本）、G4 红队、G7 文档瘦身/计数生成。
+
+## 7. 结果（2026-12-03，G3）
+
+**新增 `dev/probes/check-real-corpus.lisp` 与 `make real-corpus`**（headless）：
+
+- 递归枚举 `../eikonal.knowledge` 的 **889 个** `.eikon` 页面，按路径排序取前
+  20 个，逐个用 `eikon-mode` 解析；
+- 六个同级包各取一个**真实**页面：math/eikon/pdf/latex/markdown 的 `README.md`
+  （markdown-mode），ebib 的 `_test-state/citation-roundtrip.eikon`（eikon-mode）；
+- 判据：解析出 >0 节点、且 eikon 页面 **0 placeholder**；markdown README 允许
+  placeholder（README 不是页面方言的承诺），但仍要求 >0 节点。
+
+**实测（2026-12-03）**：889 页总量；20 个 knowledge 页全部 PASS（nodes 3–23，
+placeholders 0）；6 个包页面全部 PASS（README nodes 136–1660，ebib 2）；
+输出 `@@@ G3-REAL-CORPUS-OK`。
+
+**G3 边界**：headless 只证明「真实文件能过读取/解析、没掉 provider」；**窗口里
+看得对不对**仍属 A6（20 页窗口验收积压）。没有把 889 页全跑（成本高），也没有
+断言排版/字段正确性。
