@@ -5,6 +5,12 @@
 
 ## 未发布
 
+- **G7 第一片：status.md 去掉手抄计数（2026-12-03）**：新增「计数原则」——系统/
+  文件数看 `systems.md`/`project-index.sexp`（生成器），API 数字看
+  `api-stability.md`/`check-api-surface`，测试条数以 `make test` 输出为准；
+  删掉/改指 `32 个系统`、`document 28/28`、`typesetting 185/185`、`377 条`、
+  `v32/80 导出`、`v17/364 导出`、`make test 约 6s` 等手抄数字，历史段只留
+  「当时全绿（条数见 git 历史）」。
 - **G3：真实语料 smoke（2026-12-03）**：新增 `dev/probes/check-real-corpus.lisp`
   与 `make real-corpus`：headless 解析 knowledge 的 20 个真实 `.eikon` 页面
   （总量 889）与六个包各一个真实页面（README/ebib 页面），要求 >0 节点、

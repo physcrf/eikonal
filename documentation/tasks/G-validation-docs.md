@@ -1,6 +1,6 @@
 # G · 验证方式与文档（P2，贯穿）
 
-> 状态：**in-progress**（2026-12-03；G1/G2/G3/G5/G6/G8 已落地，G4/G7 未做）。
+> 状态：**in-progress**（2026-12-03；G1/G2/G3/G5/G6/G8 已落地，G7 第一片，G4 未做）。
 > 来源：[../roadmap.md](../roadmap.md)「收敛路线图：一步到位（2026-12）」§G。
 > 本文是该线的现状、任务与出口；路线图只保留验收场景、原则、波次与依赖。
 > 队列与窗口规则见 [README.md](README.md)；验证口径见 [../no-gates.md](../no-gates.md)
@@ -87,3 +87,23 @@ placeholders 0）；6 个包页面全部 PASS（README nodes 136–1660，ebib 2
 **G3 边界**：headless 只证明「真实文件能过读取/解析、没掉 provider」；**窗口里
 看得对不对**仍属 A6（20 页窗口验收积压）。没有把 889 页全跑（成本高），也没有
 断言排版/字段正确性。
+
+## 8. 结果（2026-12-03，G7 第一片）
+
+**改动（`documentation/status.md`）**：
+
+- 顶部新增「计数原则（G7）」：系统/文件数见 `systems.md` / `project-index.sexp`
+  （生成器写）；API 分层/导出数见 `api-stability.md` 与 `check-api-surface`；
+  测试条数以 `make test` 输出为准。本文只写能力与缺口，不再手抄生成物数字。
+- 删掉/替换手写计数：`32 个系统`、`document 28/28`、`typesetting 185/185`、
+  `4 条核心检查（377）`、`分层表 v32，80 个导出`、`v17，364 个导出`、
+  `make test 约 6s` 等；需要数字的地方改成指向生成物/发布说明。
+- 保留 0.8.0 发布段落里的 `运行时 API 15` 这一版本事实，但分层/导出数改指
+  `releases/0.8.0.md` 与 `api-stability.md`。
+
+**验证**：`make docs` 绿（链接与退役术语检查）；`status.md` 里不再出现上述手写
+计数（可 `grep -n "32 个系统\|364 个导出\|28/28\|185/185"` 复查）。
+
+**G7 仍未做**：`api-stability.md` 里的分层/导出数仍是手写（有 `check-api-surface`
+可核对）；`status.md` 的历史段落没有整体搬到 archive；没有生成器直接改写 status
+里的数字块。

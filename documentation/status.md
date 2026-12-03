@@ -8,34 +8,42 @@
 > 2026-12-01：条件/系统图收口——`eikonal.core` → `eikonal.conditions`（系统图
 > 最底层），`with-noted-errors` 从 `typesetting.clim` 下沉，`redisplay-frame-pane`
 > 成为 L2 错误边界；`make error-policy` 棘轮（模型层 0、GUI 750 基线）与
-> `make systems` + [systems.md](systems.md)（32 个系统）落地。
+> `make systems` + [systems.md](systems.md)（系统图由生成器写）落地。
 > 同日归档 LD1 调试/打磨（`debug-report`、scenario DSL、自省/strict/live restart、
 > metrics）；2026-11-30：LR2–LR18 / BF1 / CR1 / GF1 收口 + GT1 拆批处理门禁。
-> document 28/28、typesetting 185/185；`make test` = 4 条核心检查（377）+ 纯层套件，
-> `make smoke` 跑离屏窗口。最后核对是**文档**的日期，不等于 `make test` 的运行日期。
+> `make test` = 核心数据完整性断言 + 纯层套件；`make smoke` 跑离屏窗口。测试条数以
+> 命令输出为准，不在本文抄写。最后核对是**文档**的日期，不等于 `make test` 的
+> 运行日期。
 > **本文是状态的唯一事实源**：能力矩阵、已知缺口、当前验证结果只在这里维护；
 > 逐日验证记录在 [history/2026-11-verification-log.md](history/2026-11-verification-log.md)，
 > 2026-11-27 及以前的收口细节见 [CHANGELOG.md](../CHANGELOG.md)、
 > [releases/README.md](releases/README.md) 与 [archive/README.md](archive/README.md)。
 > 代码基线：最近发布 tag `v0.8.0`（核心 `0.8.0`；发布时九个同级包同版，含已并入
-> core 的 link）。运行时 API **v15**（`eikonal.api` 分层表 v32，80 个导出 = 67/5/8）。
+> core 的 link）。运行时 API/分层的数字以 [api-stability.md](api-stability.md) 与
+> `dev/checks/check-api-surface.lisp` 为准，本文不抄。
 > 当前 HEAD 的核心与六个同级包 ASDF `:version` / `eikonal-package.sexp` 统一为
 > **`1.0.0`**（未发布）；最近发布说明仍是 `0.8.0`。
 > 缺口以本文 §3 为准；0.2.0 计划、T8 与迁移期文档已归档。
+
+> **计数原则（G7）**：系统/文件数见 [systems.md](systems.md) 与
+> [project-index.sexp](project-index.sexp)（`make systems` / `make index` 生成）；
+> API 分层与导出数见 [api-stability.md](api-stability.md) 与
+> `dev/checks/check-api-surface.lisp`；测试条数以 `make test` 输出为准。本文只写
+> 能力与缺口，不把生成物里的数字再手抄一遍。
 
 ## 0. 一句话（0.8.0）
 
 **0.8.0 已发布**（2026-11-23）：把 11-10 之后的 GUI/公式批次（GC1）、buffer/tree
 存储对偶（UD2）与 TeXmacs 式数学输入（MI1）一起收口；核心与九个同级包（含当时的
-link）都升到 0.8.0，运行时 API 15（分层表 v17，364 个导出）。发布说明见 [releases/0.8.0.md](releases/0.8.0.md)，变更摘要见
+link）都升到 0.8.0，运行时 API 15（分层/导出数见发布说明）。发布说明见 [releases/0.8.0.md](releases/0.8.0.md)，变更摘要见
 [CHANGELOG.md](../CHANGELOG.md)。
 
 - 版本：核心（含内置主题、`eikonal.typesetting`、`eikonal.utilities.print-items`）
   `0.8.0`；发布时九个同级包 `0.8.0`（link、smex 后并入 core，image 自 MG1 起并入
   eikonal.eikon，当前六个包清单为 1.0.0，未发布）；
-  运行时 API 15，分层表 v17（364 个导出 = 122 / 82 / 160）；GUI/命令面在 `eikonal.editor.api`。
-- 验证：2026-11-30 GT1 起不再有批处理门禁；`make test` 约 6s（纯层 28 + 185 项，
-  4 条核心检查 377 条），`make smoke` 约 5s。旧 151 项审计与「8 条核心审计」
+  运行时 API 15（分层/导出数见 [releases/0.8.0.md](releases/0.8.0.md)）；GUI/命令面在 `eikonal.editor.api`。
+- 验证：2026-11-30 GT1 起不再有批处理门禁；`make test` / `make smoke` 的条数与时
+  耗以当时输出为准（本文不再抄写）。旧 151 项审计与「8 条核心审计」
   只作为 2026-11 的历史记录，命令已删除。
 - MI1（2026-11-23）：部分结构/自动配对/标识符/M-f/M-s、Delete 方向、Shift 扩选与 Esc；
   500 节点击键 p95 约 3–6ms（门槛 16ms）。当时新增的 `formula-partial-input` /
@@ -139,8 +147,8 @@ make style                              # 可选：代码风格
 - 记账类（style / 链接 / 退役词 / trailer / 发布事实）都只是可选手动检查，不阻断。
 - 断言不替代真窗口：改 UI/输入/版面之后跑 `make smoke`，或按
   [AGENTS.md](../AGENTS.md)「开发环路」在活镜像里试。
-- **2026-11-30：LR2–LR18 / BF1 / CR1 / GF1 收口**。`eikonal.document/tests` 28/28、
-  `eikonal.typesetting/tests` 185/185；200k 行连续键入 21.1→3.9 ms/次；
+- **2026-11-30：LR2–LR18 / BF1 / CR1 / GF1 收口**。两套纯层测试当时全绿（条数见
+  git 历史）；200k 行连续键入 21.1→3.9 ms/次（历史测量）；
   `frame-layout` 在 offscreen frame 的四种可见性状态下与
   `window-column-widths` 逐项一致。当天最后一次批处理门禁是 19:07 的 quick
   `CHECK-ALL-OK`（历史）；GT1 之后改跑 `make test`。
