@@ -1,6 +1,6 @@
 # eikonal.markdown —— Markdown 主模式包。
 #
-# make test：逐个跑 tests/check-*.lisp；任何一个是非零退出，make 就失败。
+# make test：交给 ../eikonal/dev/run-package-tests.sh 逐个跑 tests/check-*.lisp。
 
 NAME := markdown
 VERSION := 1.0.0
@@ -10,16 +10,7 @@ TESTS := $(sort $(wildcard tests/check-*.lisp))
 .PHONY: test dist docs clean
 
 test:
-	@fail=0; \
-	for test in $(TESTS); do \
-	  echo "=== $$test ==="; \
-	  $(SBCL) --non-interactive --load "$$test" || fail=1; \
-	done; \
-	if [ $$fail -ne 0 ]; then \
-	  echo "=== MARKDOWN-TEST-FAILED ==="; \
-	  exit 1; \
-	fi; \
-	echo "=== MARKDOWN-TEST-OK ($$(echo $(TESTS) | wc -w) files) ==="
+	../eikonal/dev/run-package-tests.sh --repo . --sbcl "$(SBCL)" --mode files
 
 dist:
 	rm -rf dist/$(NAME)-$(VERSION)
@@ -28,7 +19,9 @@ dist:
 	      dist/$(NAME)-$(VERSION)/
 
 docs:
-	python3 tools/check-doc-links.py
+	@test -f ../eikonal/tools/check-doc-links.py || \
+	  { echo 'docs 需要同级 eikonal checkout'; exit 2; }
+	python3 ../eikonal/tools/check-doc-links.py --root .
 
 clean:
 	rm -rf dist

@@ -37,13 +37,8 @@
   (asdf:load-system "eikonal.math")
   (asdf:load-system "eikonal.markdown"))
 
-(defvar *checks* 0)
-(defvar *failures* 0)
-
-(defun check (name ok &optional detail)
-  (incf *checks*)
-  (unless ok (incf *failures*))
-  (format t "~&@@@ ~:[失败~;通过~] ~a~@[  ~a~]~%" ok name detail))
+(load (merge-pathnames "test-support.lisp"
+                            (uiop:pathname-directory-pathname *load-truename*)))
 
 ;; 先确认加载的确实是本仓 markdown 与旧内置 image/math，而不是同级迁移仓库。
 (check "eikonal.markdown 系统来自本仓库"

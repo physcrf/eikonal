@@ -9,12 +9,8 @@
   (uiop:pathname-parent-directory-pathname
    (uiop:pathname-directory-pathname *load-truename*)))
 
-(defvar *checks* 0)
-(defvar *failures* 0)
-(defun check (name ok &optional detail)
-  (incf *checks*)
-  (format t "~&@@@ ~a ~a~@[  ~a~]~%" (if ok "通过" "失败") name detail)
-  (unless ok (incf *failures*)))
+(load (merge-pathnames "test-support.lisp"
+                            (uiop:pathname-directory-pathname *load-truename*)))
 
 (let* ((text (format nil "* a~%* b~%"))
        (doc (eikonal.markdown:make-markdown-tree-document text)))

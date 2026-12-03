@@ -23,13 +23,8 @@
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.markdown" :silent t))
 
-(defvar *checks* 0)
-(defvar *failures* 0)
-
-(defun check (name ok &optional detail)
-  (incf *checks*)
-  (unless ok (incf *failures*))
-  (format t "~&@@@ ~:[失败~;通过~] ~a~@[  ~a~]~%" ok name detail))
+(load (merge-pathnames "test-support.lisp"
+                            (uiop:pathname-directory-pathname *load-truename*)))
 
 (defun fixture (&rest lines)
   "把 LINES 用换行拼成一段 Markdown（测试里写真实换行）。"

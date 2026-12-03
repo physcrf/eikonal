@@ -322,14 +322,7 @@
 
 (defun markdown-md-heading (string)
   "STRING 是去空白后的一行；是 ATX 标题（`# 标题`）就给 LEVEL 与正文，否则 NIL。"
-  (let ((hashes (loop for i from 0 below (length string)
-                      while (char= (char string i) #\#)
-                      finally (return i))))
-    (when (and (plusp hashes) (<= hashes 6)
-               (< hashes (length string))
-               (markdown-md-space-char-p (char string hashes)))
-      (values hashes
-              (string-left-trim '(#\Space #\Tab) (subseq string (1+ hashes)))))))
+  (eikonal.util:markdown-atx-heading string))
 
 (defun markdown-md-rule-p (string)
   "全是同一个 `-` / `*` / `_`（可夹空格）且至少 3 个，就是分隔线。"
