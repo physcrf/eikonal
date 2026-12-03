@@ -23,7 +23,7 @@ core 与 SDL frame 的 foreign 指针不兼容，开窗回退源码；
       同级状态，从零构建；记录每个前提。
 - [x] F2 core 与窗口（决定：core 只给 headless）：修 foreign pointer 让 `--core` 能开窗，或明确 core 只给
       headless；不要让用户猜。
-- [ ] F3 默认加载面：`:all` → `:selected`/懒加载；启动预算有数字。
+- [x] F3 默认加载面：`:all` → `:selected`/懒加载；启动预算有数字。
 - [x] F4 内存/GC（曲线、fd/线程、HUD）：长会话内存曲线、fd/线程泄漏；HUD 可见。
 - [x] F5 CLIM fork：锁 commit、记本地 patch、最小 smoke；决定冻结还是跟上游。
 - [x] F6 crash-only：autosave/restore drill 做成命令，季度真跑；24MB 快照恢复计时。
@@ -224,3 +224,26 @@ fd/线程首末（F4 第一片）。
 
 **仍未做**：真实聊天/长文 workload；「只滚动不编辑」的稳态曲线；把曲线画成图。
 30 分钟结论已足够判定「没有每轮 fd/线程泄漏」，内存增长归因已写清。
+
+## 13. 结果（2026-12-04，F3 完成）
+
+**改动**：包系统默认自动加载模式从 **`:all` 改为 `:selected`**（H2 Q2.1 A：
+核心可用、六包按需）。`auto-load.sexp` 仍可覆盖；显式 `EIKONAL_PACKAGE_AUTO_LOAD=all`
+恢复旧行为。
+
+**预算（`make startup-budget`，2026-12-04）**：
+
+| 模式 | 加载包 | package-startup |
+| --- | --- | --- |
+| 默认（`:selected`，selected 为空） | 0 | **1ms** |
+| `:none` | 0 | 1ms |
+| `:selected`（空） | 0 | 1ms |
+| `:all` | 6（math/pdf/latex/markdown/eikon/ebib） | **7,213ms** |
+
+**代价（写清）**：`:selected` 为空 = 启动**一个包都不加载**；`.eikon` 页面/格式
+需要包时，用户要显式选择/安装（`M-x set-package-auto-load-mode` / 包管理器），
+或设 `EIKONAL_PACKAGE_AUTO_LOAD=all`。**懒加载没有实现**；本片是「默认收窄 +
+预算可测」，不是「按需自动加载」。
+
+**验证**：默认模式探针 `loaded=0 ms=1`；`make startup-budget` 三档；BUILD-OK；
+`make test` TEST-OK；`make docs` 绿。

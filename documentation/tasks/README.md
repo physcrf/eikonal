@@ -47,7 +47,7 @@
 | C harness 收口 | [C-harness-consolidation.md](C-harness-consolidation.md) | design | P1 |
 | D 编辑器正确性债 | [D-editor-correctness.md](D-editor-correctness.md) | in-progress（D1/D2/D3/D6/D7/D8/D9/D10 完成；D5 审计+P2a+P4；D4 未开工） | P1 |
 | E API/版本/系统/包边界 | [E-api-version-systems.md](E-api-version-systems.md) | in-progress（E6、E5 完成；E1 第一片；E2–E4、E7 未开工） | P1 |
-| F 构建/复现/部署 | [F-build-repro-deploy.md](F-build-repro-deploy.md) | in-progress（F1/F2/F4/F5/F6/F7 已落地；F3 第一片） | P2 |
+| F 构建/复现/部署 | [F-build-repro-deploy.md](F-build-repro-deploy.md) | done（F1–F7） | P2 |
 | G 验证方式与文档 | [G-validation-docs.md](G-validation-docs.md) | in-progress（G1/G2/G3/G4/G5/G6/G7/G8 已落地） | P2，贯穿 |
 | H 范围与产品决策 | [H-scope-product.md](H-scope-product.md) | in-progress（H1/H6 已落地；H2–H5 待决策） | P0，贯穿 |
 | I 去重与单一事实源 | [I-dedup-single-source.md](I-dedup-single-source.md) | in-progress（I1–I10、I12 已落地；I11 re-sync 待做） | P1 |

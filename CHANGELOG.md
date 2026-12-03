@@ -5,6 +5,11 @@
 
 ## 未发布
 
+- **F3 完成：默认包加载改为 :selected（2026-12-04）**：按 H2 Q2.1 A（核心可用、
+  六包按需），`*package-auto-load-mode*` 默认从 `:all` 改为 `:selected`；默认启动
+  加载 0 包、`package-startup` **1ms**，`:all` 仍是 6 包/7,213ms。未做懒加载：
+  selected 为空时需显式选择/安装包，或 `EIKONAL_PACKAGE_AUTO_LOAD=all` 恢复旧行为。
+  README/package-system/runbook 同步。
 - **B6 第一片：回合源码快照与 M-x revert-last-turn（2026-12-04）**：聊天回合
   开始时 arm checkpoint，`lisp-source-replace-form` 首次改某文件前存整文件快照；
   `M-x revert-last-turn` 把最新 generation 的快照原子写回并删除该 generation，

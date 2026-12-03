@@ -1,15 +1,17 @@
 ;;; 启动时的包初始化与自动加载。
 ;;;
-;;; 默认加载所有已发现的运行时包（:all）；也可配置为 :none / :selected，
+;;; 默认只加载用户显式选择的包（:selected，Q2.1 A：核心可用、六包按需）；
+;;; 也可配置为 :none / :all，
 ;;; 落在 <package-directory>/auto-load.sexp。
 (cl:in-package #:eikonal.package)
 
-(defparameter *package-auto-load-mode* :all
+(defparameter *package-auto-load-mode* :selected
   "启动时自动加载哪些包：:none / :selected / :all。
 
-默认 :all：加载所有已发现的运行时包（含 EIKONAL_DIRECTORY / EIKONAL_PACKAGE_PATH 下的
-同级 checkout），并递归满足 :requires；:selected 只加载 `*PACKAGE-SELECTED-PACKAGES*`
-里的显式安装包；:none 只做 package-initialize。禁用状态仍然优先。")
+默认 :selected（H2 Q2.1 A，2026-12-04）：只加载 `*PACKAGE-SELECTED-PACKAGES*` 里
+用户显式选择/安装的包，核心不依赖六个运行时包；`:all` 加载所有已发现的运行时包
+（含同级 checkout）并递归满足 :requires；`:none` 只做 package-initialize。禁用
+状态仍然优先。临时恢复旧行为用 EIKONAL_PACKAGE_AUTO_LOAD=all。")
 
 (defparameter *package-auto-load-state-loaded-p* nil)
 
@@ -114,8 +116,9 @@
 
 由编辑器开窗时在装载 init-file 之后调用（RUN-PACKAGE-STARTUP）；包系统没被加载
 时不会被调用。`EIKONAL_RUN=0` 的 headless 构建只加载系统，不跑这里。
-默认模式是 :all（会执行工作区里发现的包代码，工作区需可信）；环境变量
-`EIKONAL_PACKAGE_AUTO_LOAD` 可临时覆盖 :none/:selected/:all。
+默认模式是 :selected（H2 Q2.1 A：核心可用、六包按需）；`:all` 会执行工作区里
+发现的包代码，工作区需可信。环境变量 `EIKONAL_PACKAGE_AUTO_LOAD` 可临时覆盖
+:none/:selected/:all。
 "
   (when *package-startup-done-p*
     (return-from package-startup nil))

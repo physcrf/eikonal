@@ -81,9 +81,11 @@ AUTO core（core 新鲜才用），**开窗一律源码**（显式 `--core` 开�
 初始化/清理）是另一层。归档只支持本地目录（内置归档只含 `code/themes/`，另有用户归档与
 `EIKONAL_PACKAGE_ARCHIVE_PATH`）；安装目录是 `~/.eikonal.d/packages/<名字>-<版本>/`。
 
-包系统内置缺省 `:all`：按 `EIKONAL_DIRECTORY` / `EIKONAL_PACKAGE_PATH` 发现所有带
-`eikonal-package.sexp` 的 `eikonal.*` 包，递归满足依赖并全部加载；`auto-load.sexp` 里
-存过 `:selected` / `:none` 就以文件为准（`run.sh` 不再写死环境变量）。`:all` 在开窗启动时
+包系统内置缺省 `:selected`（H2 Q2.1 A：核心可用、六包按需）：启动只加载
+`selected.sexp` 里显式选择/安装的包；`:all` 才会按 `EIKONAL_DIRECTORY` /
+`EIKONAL_PACKAGE_PATH` 发现所有带 `eikonal-package.sexp` 的 `eikonal.*` 包并全部
+加载。`auto-load.sexp` 里存过 `:selected` / `:none` 就以文件为准（`run.sh` 不再
+写死环境变量）。`:all` 在开窗启动时
 会执行这些包的系统代码，工作区里的包必须可信；`EIKONAL_RUN=0` 的 headless 构建不跑包
 自动加载。冷启动会多几十秒；
 只想要 selected 或完全不加载时显式覆盖：

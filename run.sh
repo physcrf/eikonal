@@ -13,7 +13,7 @@
 #   EIKONAL_PACKAGES=0 ./run.sh       # 不加载包系统/任何包
 #   EIKONAL_PACKAGE_AUTO_LOAD=none ./run.sh
 #   EIKONAL_PACKAGE_AUTO_LOAD=selected ./run.sh
-#   EIKONAL_PACKAGE_AUTO_LOAD=all ./run.sh   # 显式覆盖 auto-load.sexp（缺省已是 :all）
+#   EIKONAL_PACKAGE_AUTO_LOAD=all ./run.sh   # 显式覆盖 auto-load.sexp（缺省 :selected）
 #   EIKONAL_RUN=0 ./run.sh            # headless：core 新鲜就用 core，否则回退源码
 #   ./run.sh --core                   # headless 强制 core（缺失就报错）；开窗直接报错退出
 #                                      # （core 与 SDL frame 不兼容；开窗请用 --source）
@@ -60,7 +60,7 @@ fi
 : "${EIKONAL_RUN:=1}"
 : "${EIKONAL_CHAT:=1}"
 : "${EIKONAL_CHAT_PROFILE:=standard}"
-# 包系统默认开；自动加载模式由包系统自己决定（缺省 :all，可被 <package-directory>/
+# 包系统默认开；自动加载模式由包系统自己决定（缺省 :selected，可被 <package-directory>/
 # auto-load.sexp 覆盖）。RUN.SH 不再把 all 写死进环境：写死会让 `M-x
 # set-package-auto-load-mode` 落盘的 :selected/:none 在下一次启动时被环境变量压掉
 # （2026-11-21）。要临时覆盖再显式给环境变量：
