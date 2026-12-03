@@ -71,10 +71,17 @@ def main() -> int:
     docs = len(list((ROOT / "documentation").glob("*.md")))
     api = parse_api()
     packages = parse_packages()
+    versions = {row["version"] for row in packages}
+    product = versions.pop() if len(versions) == 1 else "mixed"
+    package_api = max((row["api-version"] for row in packages), default=0)
+    released = "0.8.0" if (ROOT / "documentation" / "releases" / "0.8.0.md").is_file() else "unknown"
     lines = [
         "(:format 1",
         f' :generated "{time.strftime("%Y-%m-%dT%H:%M:%S")}"',
         f' :commit "{git_head()}"',
+        f' :product-version "{product}"',
+        f' :released-version "{released}"',
+        f" :package-api {package_api}",
         f" :systems {systems}",
         f" :files {files}",
         f" :documents {docs}",

@@ -1,6 +1,6 @@
 # E · API / 版本 / 系统 / 包边界（P1）
 
-> 状态：**in-progress**（2026-12-04；E6、E5 完成，E1 第一片；E2–E4、E7 未开工）。
+> 状态：**in-progress**（2026-12-04；E2、E3、E5、E6 完成；E1 第一片；E4、E7 未开工）。
 > 来源：[../roadmap.md](../roadmap.md)「收敛路线图：一步到位（2026-12）」§E。
 > 本文是该线的现状、任务与出口；路线图只保留验收场景、原则、波次与依赖。
 > 队列与窗口规则见 [README.md](README.md)；验证口径见 [../no-gates.md](../no-gates.md)
@@ -21,10 +21,10 @@
 ## 3. 任务
 
 - [ ] E1 单一 manifest：版本、API 面、系统图、包清单、文档计数从一个源生成。
-- [ ] E2 `eikonal.api` vs `editor.api` 二选一：要么包真用 `eikonal.api`，要么把
-      `editor.api` 扶正；删掉「不是第二个稳定 API」的自我矛盾。
-- [ ] E3 版本收口：0.8.0 / 1.0.0 / API 15 / surface v32 / 六包 13 选一个事实源；
-      补 release notes。
+- [x] E2 `eikonal.api` vs `editor.api` 二选一：扶正 `editor.api` 为包 API；
+      `eikonal.api` 降为 headless 核心协议，不再自称第二个编辑器 API。
+- [x] E3 版本收口：`documentation/manifest.sexp` 为唯一生成事实源（产品 1.0.0、
+      已发布 0.8.0、API surface 32、包 API 13）；release notes 指向 releases/。
 - [ ] E4 核心系统合并：`eikonal.editor/*` 十个桶合成一个或少数几个；34 → ~12；
       重审 80 导出与 700 行 import 表。
 - [x] E5 包依赖：`eikonal.api` 作为 base/document 的传递源保留；生产 `::` 清零，
@@ -101,3 +101,30 @@ systems=48 files=416 documents=36 api=v32/80 (67/5/8) packages=6
 
 **E5 的边界**：没有为测试单独做 per-package test-support API；`::` 在测试里
 仍然是内部访问，只是被明确记录，不再假装要清。
+
+## 8. 结果（2026-12-04，E2 完成）
+
+**决定：扶正 `eikonal.editor.api` 为包 API；`eikonal.api` 不是第二个编辑器 API。**
+
+- 六个同级包生产代码用 `editor.api`（E5 后生产 `editor::` 也已清零）；
+- `eikonal.api` 只保留 headless 核心协议（document/base/package/theme），不依赖
+  GUI；
+- 删掉 `code/api/editor/README.md` 的「不是第二个稳定 API」自我矛盾，改为
+  「六个同级包的公共 API」；`api-stability.md` 同步两者的分层。
+
+## 9. 结果（2026-12-04，E3 完成）
+
+**版本事实源：`documentation/manifest.sexp`（`tools/gen-manifest.py` 生成）。**
+
+当前生成：
+
+```
+:product-version "1.0.0"      ; 六包 manifest 一致
+:released-version "0.8.0"     ; releases/0.8.0.md 存在
+:package-api 13               ; 六包 api-version 最大值
+:api (:surface-version 32 :exported 80 ...)
+```
+
+`make manifest` 重新生成；`make manifest-check` 核对（忽略时间/commit）。产品版本
+不再从 `status.md` 手抄；API 15/32/13 是不同维度，统一在 manifest 里读取。
+release notes 仍按 [releases/README.md](../releases/README.md)。

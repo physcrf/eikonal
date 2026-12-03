@@ -1,7 +1,8 @@
-# eikonal.editor.api（PB1 过渡面）
+# eikonal.editor.api（包 API）
 
-七个同级包从 `eikonal.api` 切到这里的 GUI/命令/窗口/eval 面。它**不是**第二个稳定
-API，也没有 tier 表；下面只是当前导出面的盘点。
+六个同级包面向编辑器的公共 API（E2，2026-12-04：**扶正 editor.api**）。
+`eikonal.api` 是 headless 核心协议层，不是第二个编辑器 API；这里没有 tier 表，
+下面只是当前导出面的盘点。
 
 导出清单以 `packages.lisp` 的 `:export` 为准；这里不维护会漂移的计数。
 `MAKE-EDITOR-FRAME` 用 `eikonal.editor.base:eikonal` 类名；这个 import 不是死符号。

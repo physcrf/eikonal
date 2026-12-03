@@ -5,6 +5,11 @@
 
 ## 未发布
 
+- **E2/E3 完成（2026-12-04）**：扶正 `eikonal.editor.api` 为唯一包 API；
+  `eikonal.api` 降为 headless 核心协议，删掉「不是第二个稳定 API」的自我矛盾。
+  `documentation/manifest.sexp` 生成产品 1.0.0、已发布 0.8.0、surface 32、
+  包 API 13；`api-stability`/editor README/status 引用同一事实源。`make manifest`
+  可重生成，`make manifest-check` 核对。
 - **F3 完成：默认包加载改为 :selected（2026-12-04）**：按 H2 Q2.1 A（核心可用、
   六包按需），`*package-auto-load-mode*` 默认从 `:all` 改为 `:selected`；默认启动
   加载 0 包、`package-startup` **1ms**，`:all` 仍是 6 包/7,213ms。未做懒加载：

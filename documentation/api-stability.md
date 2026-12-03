@@ -20,13 +20,14 @@
 ## 0. 一句话
 
 `eikonal.api` 只留不依赖 GUI 的协议与注册入口，导出分三层：**:stable 共享面**、**:experimental 未来协议**、
-**:internal 单包私有/历史出口**。分层表就是记录本身；包以 `eikonal.api` 为入口，document 节点协议可直接依赖
+**:internal 单包私有/历史出口**。分层表就是记录本身；**包以 `eikonal.editor.api` 为编辑器入口**
+（E2 扶正），headless 只依赖 `eikonal.api` 的协议；document 节点协议可直接依赖
 `eikonal.document`；其中 `extending.md` 只引用 `:stable`。
 
 ## 1. 为什么只搬家、不删符号
 
-六个同级包现在从 `eikonal.editor.api` 取 GUI/命令/窗口/eval 面，从
-`eikonal.api` 取核心协议；`eikonal.api` 不再依赖 `eikonal.editor` / `eikonal.chat`
+六个同级包现在从 `eikonal.editor.api` 取 GUI/命令/窗口/eval 面（这是唯一的包 API），
+从 `eikonal.api` 取核心协议；`eikonal.api` 不再依赖 `eikonal.editor` / `eikonal.chat`
 （document 协议可以直接依赖
 `eikonal.document`）；删 api 导出会让它们直接断。
 所以 2026-11-07 的收缩**只改分层，不改导出数**：当时 493 个符号一个没少，stable

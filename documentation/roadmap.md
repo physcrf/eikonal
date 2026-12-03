@@ -89,7 +89,7 @@ Lisp 化、把 API/版本/系统说真话；最后用干净机器、真实语料
 | B 安全/控制 | in-progress（B1–B5、B7、B8/B9/B10 完成；B6 第一片） | [B](tasks/B-runtime-control.md)；流式 HTTP 可取消（关流+回收 reader）、全局 Stop、默认 10min、不可信标记、error inbox、仪表盘 |
 | C harness 收口 | design | [C](tasks/C-harness-consolidation.md)；166/166、25,643 项、6,620 `getf` |
 | D 编辑器债 | in-progress（D1/D2/D3/D6/D7/D8/D9/D10 完成；D5 P2a/P4） | [D](tasks/D-editor-correctness.md)；200k 行 3.90ms/字符基准、最优断行 32.9s→15ms、模型错误统一 |
-| E API/版本/系统 | in-progress（E6、E5 完成；E1 第一片） | [E](tasks/E-api-version-systems.md)；两条已知红清零（include 49/0、ebib page 40/0）；0 处 `eikonal.api:`、344 `editor.api` |
+| E API/版本/系统 | in-progress（E2/E3/E5/E6 完成；E1 第一片） | [E](tasks/E-api-version-systems.md)；两条已知红清零（include 49/0、ebib page 40/0）；0 处 `eikonal.api:`、344 `editor.api` |
 | F 构建/复现 | done（F1–F7） | [F](tasks/F-build-repro-deploy.md)；30min soak fd/线程稳定、RSS 曲线+归因、启动预算可重复、core 只给 headless |
 | G 验证/文档 | in-progress（G1/G2/G3/G4/G5/G6/G7/G8 已落地） | [G](tasks/G-validation-docs.md)；[no-gates.md](no-gates.md)；harness 全量套件改称证据 |
 | H 范围/产品 | done（H1–H6；H2–H4 已决定，H5 runbook 完成） | [H](tasks/H-scope-product.md)；冻结写进 AGENTS §0.2，唯一验收场景在 roadmap §0 |
