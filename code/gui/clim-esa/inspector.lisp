@@ -93,7 +93,6 @@
         :elements nil))
 
 (defun %inspect-slots (object limit)
-  #+sbcl
   (when (typep object 'standard-object)
     (let ((slots (%inspect-probe (lambda () (sb-mop:class-slots (class-of object))))))
       (loop for slot in slots
@@ -104,9 +103,7 @@
               collect (list :name (string-downcase (symbol-name name))
                             :value (%inspect-value
                                     (%inspect-probe
-                                     (lambda () (slot-value object name))))))))
-  #-sbcl
-  nil)
+                                     (lambda () (slot-value object name)))))))))
 
 (defun %inspect-elements (object limit)
   (cond

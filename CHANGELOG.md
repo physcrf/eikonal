@@ -5,6 +5,12 @@
 
 ## 未发布
 
+- **F7：可移植性声明写死，删除 `#-sbcl` 兜底（2026-12-03）**：`code/`、`esclados/`、
+  `text-editing/` 里全部 `#-sbcl` 分支删除（背录、Unicode 字符类、弱键表、
+  `SB-C:SOURCE-LOCATION`、`SB-MOP`、`SB-THREAD`、`SB-INT:INFO`、`SB-EXT:DEFGLOBAL`
+  等直接调用 SBCL API）；`COMPATIBILITY.md` 声明 SBCL 2.6 + Linux only，不再有
+  「别的实现」第二条路径。BUILD-OK、make test、eikonal.eikon 17/17、
+  systems/index/docs 全绿。
 - **D8 第一片：最优断行去掉 O(n³)（2026-12-03）**：`%optimal-break-lines` 预计算
   前缀宽度与前后非空白下标表，`%trimmed-slack` 变成 O(1)；DP 从 O(n³) 降到 O(n²)。
   探针 `dev/probes/check-optimal-break.lisp`：同一 400 词段落 **32,925ms → 15ms**，

@@ -183,25 +183,10 @@ CL 的文档字符串通常是「第一行顶格、后面几行缩进两格」�
             (1+ (count 10 data :end pos))))
       (error () nil))))
 
-#-sbcl
-(defun help-line-at-character-offset (path offset)
-  (declare (ignore path offset))
-  nil)
-
-#-sbcl
-(defun help-definition-line-at-offset (path offset)
-  (declare (ignore path offset))
-  nil)
-
 (defun help-definition-source (thing)
   "THING（函数、类、包）的定义来源；SBCL 之外或拿不到时给 NIL。"
-  #+sbcl
   (handler-case (sb-introspect:find-definition-source thing)
-    (error () nil))
-  #-sbcl
-  (declare (ignore thing))
-  #-sbcl
-  nil)
+    (error () nil)))
 
 (defun help-definition-line-by-search (path symbol)
   "PATH 里 SYMBOL 的定义行：按 `(defgeneric name` / `(defun name` / `(defmethod name`
@@ -229,7 +214,6 @@ SBCL 对 generic function 的 DEFINITION-SOURCE 只给文件、不给 CHARACTER-
 
 只有真的拿到了路径才算「有来源」；`SB-INTROSPECT` 对没编译调试信息的函数会给出
 路径 NIL 的结构，那种不拿来骗人。"
-  #+sbcl
   (let ((source (help-definition-source thing)))
     (when source
       (let ((path (with-noted-errors ()
@@ -238,11 +222,7 @@ SBCL 对 generic function 的 DEFINITION-SOURCE 只给文件、不给 CHARACTER-
                       (sb-introspect:definition-source-character-offset source))))
         (when path
           (values path offset
-                  (and offset (help-definition-line-at-offset path offset)))))))
-  #-sbcl
-  (declare (ignore thing))
-  #-sbcl
-  nil)
+                  (and offset (help-definition-line-at-offset path offset))))))))
 
 (defun help-symbol-source-info (symbol &key (kind :any))
   "SYMBOL 的来源；按 KIND 选一个「东西」去问内省。
@@ -288,7 +268,6 @@ HELP-COMMAND-SOURCE-LINE）；其余函数走函数对象、类/模式走类对�
            (help-out-field out "定义于" "（SBCL 没有记录来源）"))))
   out)
 
-#+sbcl
 (defun help-function-signature (symbol)
   "SYMBOL 的 lambda list，写成可读的一行；拿不到给 NIL。"
   (when (fboundp symbol)
@@ -298,8 +277,4 @@ HELP-COMMAND-SOURCE-LINE）；其余函数走函数对象、类/模式走类对�
           (format nil "~s" lambda-list))
       (error () nil))))
 
-#-sbcl
-(defun help-function-signature (symbol)
-  (declare (ignore symbol))
-  nil)
 

@@ -33,15 +33,12 @@
 
 (defun %condition-slot-plist (condition)
   "Bound slots of CONDITION as a plist; values are printed bounded."
-  #+sbcl
   (with-noted-errors ()
     (loop for slot in (sb-mop:class-slots (class-of condition))
           for name = (sb-mop:slot-definition-name slot)
           when (slot-boundp condition name)
             append (list name (platform-runtime-print
-                               (slot-value condition name) 500))))
-  #-sbcl
-  nil)
+                               (slot-value condition name) 500)))))
 
 (defgeneric condition->plist (condition)
   (:documentation

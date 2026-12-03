@@ -269,12 +269,9 @@ document 类型、revision 与调用点。生产路径仍允许隐式事务（�
 
 (defun %edit-call-site ()
   "调用点的前几帧，只在严格事务检查失败时取（平时不付这个成本）。"
-  #+sbcl
   (with-output-to-string (stream)
     (ignore-errors ; swallow-ok: diagnostic backtrace, not data
-      (sb-debug:print-backtrace :stream stream :count 10)))
-  #-sbcl
-  nil)
+      (sb-debug:print-backtrace :stream stream :count 10))))
 
 
 (defvar *document-content-before* nil

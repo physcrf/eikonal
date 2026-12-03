@@ -2,18 +2,12 @@
 ;;; 记「这一项现在是不是展开的」。默认全部收着；状态对象可以被多个视图复用。
 ;;;
 ;;; 这里不认识聊天、也不认识 CLIM：聊天策略只问「哪些要折」，界面只问「这一项开没开」。
-;;; 默认用弱键表（SBCL 的 :WEAKNESS :KEY），消息对象被回收时状态跟着消失；别的实现退化成
-;;; 普通强表，语义不变，只是不再自动回收。
+;;; 默认用弱键表（SBCL 的 :WEAKNESS :KEY），消息对象被回收时状态跟着消失。
 (cl:in-package #:eikonal.fold)
 
 (defun make-fold-state-table (test weakness)
-  "按 TEST 建一张（可能弱的）键表；非 SBCL 忽略 WEAKNESS。"
-  #+sbcl
-  (make-hash-table :test test :weakness weakness)
-  #-sbcl
-  (progn
-    (declare (ignore weakness))
-    (make-hash-table :test test)))
+  "按 TEST 建一张（可能弱的）键表；WEAKNESS 直接交给 SBCL 的 MAKE-HASH-TABLE。"
+  (make-hash-table :test test :weakness weakness))
 
 (defclass fold-state ()
   ((table :initarg :table

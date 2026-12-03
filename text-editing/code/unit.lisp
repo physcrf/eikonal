@@ -20,7 +20,7 @@
             (t
              (error 'print-not-readable :object object))))))
 
-(#-sbcl defvar #+sbcl sb-ext:defglobal **units** '())
+(sb-ext:defglobal **units** '())
 
 (defun all-units ()
   **units**)
@@ -33,7 +33,7 @@
        (defclass ,name ,super-units ,slot-specifiers
          ,@options)
 
-       (#-sbcl defvar #+sbcl sb-ext:defglobal ,variable-name nil)
+       (sb-ext:defglobal ,variable-name nil)
        (when (null ,variable-name)
          (setf ,variable-name (make-instance ',name)))
        (assert (typep ,variable-name 'unit))

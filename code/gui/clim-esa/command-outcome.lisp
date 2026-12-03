@@ -208,8 +208,7 @@ CLIM 自己的 ABORT / CONTINUE 之类不是业务恢复项。"
                   (command-outcome-command outcome)
                   (command-outcome-args outcome)
                   condition)
-          #+sbcl (sb-debug:print-backtrace :stream out :count 40)
-          #-sbcl (format out "~&(no backtrace on this Lisp)~%")))))
+          (sb-debug:print-backtrace :stream out :count 40)))))
   outcome)
 
 (defun execute-command (frame command &key args recovery)

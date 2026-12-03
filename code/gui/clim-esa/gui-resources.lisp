@@ -123,8 +123,7 @@
   (ignore-errors (length (directory #p"/proc/self/fd/*"))))
 
 (defun %resource-thread-count ()
-  #+sbcl (length (sb-thread:list-all-threads))
-  #-sbcl nil)
+  (length (sb-thread:list-all-threads)))
 
 (defun resource-snapshot ()
   "B10 的一次性读数：内存/fd/线程/错误数，加上输入与重画的 p50/p95。"

@@ -14,9 +14,8 @@
 ;;; ---------------------------------------------------------------------------
 
 (defun platform-runtime-available-p ()
-  "这个 image 有没有 SBCL 内省。"
-  #+sbcl t
-  #-sbcl nil)
+  "这个 image 有没有 SBCL 内省（只支持 SBCL，所以恒为 T）。"
+  t)
 
 (defun platform-runtime-symbol (name)
   "把 NAME（符号名/M-x 显示名/包限定名）解析成符号；找不到给 NIL。"
@@ -83,18 +82,12 @@
 ;;; callers
 ;;; ---------------------------------------------------------------------------
 
-#+sbcl
 (defun platform-source-line (source offset)
   (with-noted-errors ()
     (let ((path (sb-introspect:definition-source-pathname source)))
       (and path (help-line-at-character-offset path offset)))))
 
-#-sbcl
-(defun platform-source-line (source offset)
-  (declare (ignore source offset))
-  nil)
 
-#+sbcl
 (defun platform-caller-name (function)
   (let ((name (with-noted-errors () (sb-kernel::fun-name function))))
     (cond ((symbolp name) (string-downcase (symbol-name name)))

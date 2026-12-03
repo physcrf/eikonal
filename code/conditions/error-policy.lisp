@@ -43,18 +43,13 @@ the document protocol)."
 ;; expansion identical so both spellings answer the call site's top-level form.
 (defmacro %call-site-source ()
   "The source-location object of the form being compiled, or NIL."
-  #+sbcl `(sb-c:source-location)
-  #-sbcl nil)
+  `(sb-c:source-location))
 
 (defun %source-location-string (source)
   "Printable file position for SOURCE, or NIL when SBCL cannot answer."
-  #-sbcl (declare (ignore source))
-  #+sbcl
   (and source
        (ignore-errors
-         (sb-c:definition-source-location-namestring source)))
-  #-sbcl
-  nil)
+         (sb-c:definition-source-location-namestring source))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; State
@@ -106,9 +101,8 @@ EIKONAL_NOTED_ERRORS=all+backtrace turns it on.")
 ;;; ---------------------------------------------------------------------------
 
 (defmacro with-noted-error-sites-lock (&body body)
-  "Run BODY under the dedup lock on SBCL; plain BODY elsewhere."
-  #+sbcl `(sb-thread:with-mutex (*noted-error-sites-lock*) ,@body)
-  #-sbcl `(progn ,@body))
+  "Run BODY under the dedup lock."
+  `(sb-thread:with-mutex (*noted-error-sites-lock*) ,@body))
 
 (defun error-inbox ()
   "Snapshot of the swallowed-error inbox, newest first."
@@ -129,11 +123,9 @@ EIKONAL_NOTED_ERRORS=all+backtrace turns it on.")
 
 (defun %capture-backtrace ()
   "A short SBCL backtrace string for the current failure, or NIL."
-  #+sbcl
   (ignore-errors
     (with-output-to-string (stream)
-      (sb-debug:print-backtrace :stream stream :count 12)))
-  #-sbcl nil)
+      (sb-debug:print-backtrace :stream stream :count 12))))
 
 (defun clear-noted-errors ()
   "Forget every site so the next failure at each site is visible again.

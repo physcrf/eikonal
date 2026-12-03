@@ -1,6 +1,6 @@
 # F · 构建 / 复现 / 部署（P2）
 
-> 状态：**design**（2026-12-03；未开工）。
+> 状态：**in-progress**（2026-12-03；F7 已落地，F1–F6 未开工）。
 > 来源：[../roadmap.md](../roadmap.md)「收敛路线图：一步到位（2026-12）」§F。
 > 本文是该线的现状、任务与出口；路线图只保留验收场景、原则、波次与依赖。
 > 队列与窗口规则见 [README.md](README.md)；验证口径见 [../no-gates.md](../no-gates.md)
@@ -27,8 +27,32 @@ core 与 SDL frame 的 foreign 指针不兼容，开窗回退源码；
 - [ ] F4 内存/GC：长会话内存曲线、fd/线程泄漏；HUD 可见。
 - [ ] F5 CLIM fork：锁 commit、记本地 patch、最小 smoke；决定冻结还是跟上游。
 - [ ] F6 crash-only：autosave/restore drill 做成命令，季度真跑；24MB 快照恢复计时。
-- [ ] F7 可移植性声明：SBCL/Linux only 写死；删 `#-sbcl` 门面。
+- [x] F7 可移植性声明：SBCL/Linux only 写死；删 `#-sbcl` 门面。
 
 ## 4. 完成判据
 
 干净机器按脚本能起；启动/内存/恢复有数字；不再有「本机魔法」。
+
+## 5. 结果（2026-12-03，F7 部分）
+
+**改动**：
+
+- 删除全部 `#-sbcl` 兜底分支（`code/`、`esclados/`、`text-editing/` 共 25+ 处）：
+  背录、Unicode 字符类、弱键表、`SB-C:SOURCE-LOCATION`、`SB-MOP` slot 枚举、
+  `SB-THREAD` 锁、`SB-INT:INFO` 文档、`SB-EXT:DEFGLOBAL` 等现在直接调用 SBCL API；
+  不再出现「非 SBCL 时返回 NIL」的第二个实现。
+- `COMPATIBILITY.md` §实现与平台改为写死的范围声明：**SBCL 2.6 + Linux only**，
+  没有 `#-sbcl` 兜底；少数 `#+sbcl` 标注只是实现相关位置，没有替代分支。
+- 相应 docstring 同步（`platform-runtime-available-p`、`fold-state`、`%char-category`、
+  `definition-source`、noted-error 锁等）。
+
+**验证**：`EIKONAL_RUN=0 ./run.sh` BUILD-OK（无新增 own warning）；
+`make test` TEST-OK；`eikonal.eikon make test` 17/17 PASS；`make systems/index/docs`
+全绿（34 系统图）。
+
+**F7 仍未做**：Linux 特有路径（`/proc`、PTY、bwrap）的声明散在 harness 文档里，
+本仓只说「SBCL 2.6 + Linux」；没有把 `#-sbcl` 从依赖的 `eikonal.clim` 里清掉
+（那是另一个仓库）。
+
+**F 其余**：F1 fresh-checkout、F2 core 开窗、F3 默认加载面、F4 内存/GC、F5 CLIM
+fork、F6 crash-only 恢复 drill 均未开工。

@@ -53,19 +53,12 @@ SUBWORD 为真且 KIND 是 :CODE 时，标识符里再按 camelCase 拆（`fooBa
 ;;; ---------------------------------------------------------------------------
 
 (defun %char-category (character)
-  "CHARACTER 的 Unicode 大类；不是 SBCL 时给 NIL（退回 ALPHANUMERICP 口径）。"
-  #+sbcl (sb-unicode:general-category character)
-  #-sbcl (declare (ignore character))
-  #-sbcl nil)
+  "CHARACTER 的 Unicode 大类（SBCL 的 SB-UNICODE）。"
+  (sb-unicode:general-category character))
 
 (defun %han-character-p (character)
   "汉字（含扩展区/兼容区）：一个字符就是一个词单元。"
-  #+sbcl (eq (sb-unicode:script character) :han)
-  #-sbcl (let ((code (char-code character)))
-           (or (<= #x3400 code #x4DBF)
-               (<= #x4E00 code #x9FFF)
-               (<= #xF900 code #xFAFF)
-               (<= #x20000 code #x2FA1F))))
+  (eq (sb-unicode:script character) :han))
 
 (defun %grapheme-extender-p (character)
   "能并进前一个 grapheme 的字符：组合记号、变体选择符、肤色修饰、keycap、ZWJ。

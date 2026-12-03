@@ -69,8 +69,6 @@
                (unless (documentation (fdefinition symbol) 'function)
                  (setf (documentation (fdefinition symbol) 'function) text)))
               (t
-               #+sbcl (unless (sb-int:info :variable :documentation symbol)
-                        (setf (sb-int:info :variable :documentation symbol) text))
-               #-sbcl (unless (documentation symbol 'variable)
-                        (setf (documentation symbol 'variable) text))))
+               (unless (sb-int:info :variable :documentation symbol)
+                 (setf (sb-int:info :variable :documentation symbol) text))))
       (condition () nil))))

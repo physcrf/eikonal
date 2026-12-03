@@ -47,7 +47,6 @@
 
 Answers NIL when SBCL debug internals are unavailable; callers fall back to
 the printed text."
-  #+sbcl
   (handler-case
       (let ((frames '())
             (frame (sb-di:top-frame)))
@@ -56,9 +55,7 @@ the printed text."
             (return (nreverse frames)))
           (push (%eval-frame-plist frame index) frames)
           (setf frame (%eval-probe (sb-di:frame-down frame)))))
-    (error () nil))
-  #-sbcl
-  nil)
+    (error () nil)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Blocking restart choice (RP1 A4)

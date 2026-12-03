@@ -10,24 +10,18 @@
 (cl:in-package #:eikonal.mode)
 
 (defmacro definition-source ()
-  "展开成**调用点**的定义来源对象（SBCL）或 NIL（别的实现）。
+  "展开成**调用点**的定义来源对象（SBCL 的 SB-C:SOURCE-LOCATION）。
 
 写成宏而不是函数，因为 `SB-C:SOURCE-LOCATION` 读的是“当前这个顶层形式”的位置；
 包在函数里就只会拿到那个函数自己的定义位置。"
-  #+sbcl
-  `(sb-c:source-location)
-  #-sbcl
-  nil)
+  `(sb-c:source-location))
 
 (defun source-location-string (source)
   "把 SOURCE（`SB-C:SOURCE-LOCATION` 的对象或 NIL）写成可读的文件名，拿不到给 NIL。"
   (declare (ignorable source))
-  #+sbcl
   (and source
        (ignore-errors
-         (sb-c:definition-source-location-namestring source)))
-  #-sbcl
-  nil)
+         (sb-c:definition-source-location-namestring source))))
 
 (defun source-location-p (value)
   "VALUE 看起来是不是一个定义来源（给审计用；实现无关地只问「非空吗」）。"
