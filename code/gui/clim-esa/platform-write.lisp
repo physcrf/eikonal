@@ -5,7 +5,8 @@
 ;;; 安全模型见 docs/platform-introspection-plan.md §7 与 platform-contract.md：
 ;;;   * 部署闸：EIKONAL_AGENT_RUNTIME_WRITE 显式为 1（或绑定 *PLATFORM-RUNTIME-
 ;;;     WRITE-ENABLED*）才允许写；默认关闭，`false`/空串都不算开；
-;;;   * 符号闸：按**符号身份**拒绝 EXIT/QUIT/RUN-PROGRAM/MAKE-THREAD/FORK 等；
+;;;   * 符号闸：已按 H4（2026-12-04）删除——可信本地用户 + 自改；
+;;;   * 源码写：EIKONAL_AGENT_SOURCE_WRITE 可单独关，未设时跟随运行时写闸；
 ;;;   * 审批：live 写在 chat 的 tools/pre-execute 逐次问；选了「本会话内允许」
 ;;;     之后同一 agent 的四个工具由会话级 grant 放行（LV1，见 harness-live-grant）；
 ;;;   * 编译只接受 DEFUN/DEFMETHOD/DEFMACRO/DEFGENERIC，定义名在本项目包里，
@@ -25,18 +26,16 @@
       (let ((value (uiop:getenv "EIKONAL_AGENT_RUNTIME_WRITE")))
         (and value (string= value "1")))))
 
-(defparameter *platform-write-denied-symbols*
-  (remove nil
-          (list (find-symbol "EXIT" "SB-EXT")
-                (find-symbol "QUIT" "SB-EXT")
-                (find-symbol "SAVE-LISP-AND-DIE" "SB-EXT")
-                (find-symbol "RUN-PROGRAM" "UIOP")
-                (find-symbol "LAUNCH-PROGRAM" "UIOP")
-                (find-symbol "MAKE-THREAD" "BT")
-                (find-symbol "FORK" "SB-POSIX")
-                (find-symbol "DELETE-PACKAGE" "CL")
-                (find-symbol "RENAME-PACKAGE" "CL")))
-  "按符号身份拒绝的表；名字匹配会误杀用户自己的 EXIT，也会漏掉别名。")
+(defun platform-source-write-enabled-p ()
+  "Whether agent source edits (LISP-SOURCE-REPLACE-FORM) are allowed.
+
+EIKONAL_AGENT_SOURCE_WRITE is the separate switch; when unset it follows the
+runtime write gate, so the default stays one knob for the trusted-local setup,
+while source edits can be disabled without disabling eval/compile."
+  (let ((value (uiop:getenv "EIKONAL_AGENT_SOURCE_WRITE")))
+    (cond ((and value (string= value "1")) t)
+          ((and value (string= value "0")) nil)
+          (t (platform-lisp-write-enabled-p)))))
 
 (defparameter +platform-compile-operators+
   '("DEFUN" "DEFMETHOD" "DEFMACRO" "DEFGENERIC"))
@@ -51,15 +50,6 @@
     "PLATFORM-WRITE-QUERY"
     "*PLATFORM-RUNTIME-WRITE-ENABLED*")
   "运行时写闸门自身；不允许通过 LISP-COMPILE 重定义。")
-
-(defun platform-write-check-form (form)
-  "递归检查 FORM 里有没有被禁的符号；有就报错。"
-  (cond ((symbolp form)
-         (when (member form *platform-write-denied-symbols* :test #'eq)
-           (error "RUNTIME_COMPILE_REFUSED: 符号 ~s 被禁用" form)))
-        ((consp form)
-         (platform-write-check-form (car form))
-         (platform-write-check-form (cdr form)))))
 
 (defun platform-write-check-name-package (name)
   "DEFUN 之类的定义名只允许本项目包与 CL-USER，且不能重定义写闸门。"
@@ -86,7 +76,6 @@
     (unless (member operator +platform-compile-operators+ :test #'string=)
       (error "RUNTIME_COMPILE_REFUSED: 只接受 ~{~a~^/ ~}，收到 ~s"
              +platform-compile-operators+ operator))
-    (platform-write-check-form form)
     (when (member operator '("DEFUN" "DEFMACRO" "DEFGENERIC") :test #'string=)
       (platform-write-check-name-package (second form)))
     (let ((value (eval form)))
@@ -118,14 +107,14 @@ PACKAGE, when given, only seeds this call."
       :approval approval
       :restart restart
       :read-eval nil
-      :check #'platform-write-check-form))))
+))))
 
 (defun platform-lisp-eval (form-string)
   "在宿主 image 里求值一个形式；调用方必须先过部署闸与审批。
 
 A0 的输出改成 EVAL-RESULT 的稳定 plist（条件、restart、输出、image 身份），
-不再返回 `:form` / `:value` 两格文本。读取时 `*READ-EVAL*` 仍关着：符号闸在
-读之后、求值之前，`#.` 不会先跑。
+不再返回 `:form` / `:value` 两格文本。读取时 `*READ-EVAL*` 仍关着，`#.` 不会
+先跑；符号闸已按 H4（可信本地）删除。
 
 公开签名保持不变（API 基线）：需要记 `:session` / `:ask` 的调用方走内部的
 `%PLATFORM-LISP-EVAL`，那是这一层工具自己的事，不是 eikonal.api 的面。"
@@ -160,7 +149,7 @@ Each later form is evaluated in the package the previous result left behind."
       :package package
       :timeout timeout
       :approval approval
-      :check #'platform-write-check-form))))
+))))
 
 (defparameter *child-replay-limit* 20
   "How many successful transcript forms a child replays by default.")
@@ -233,8 +222,7 @@ forms (newest REPLAY-LIMIT, default 20, oldest first).  That needs :WORKSPACE (a
                   :approval :none
                   :read-eval nil
                   :restart restart
-                  :check #'platform-write-check-form
-                  :replay-forms replay-forms
+                              :replay-forms replay-forms
                   :replay-package replay-package
                   :replay-stop-on-error replay-stop-on-error))))
 

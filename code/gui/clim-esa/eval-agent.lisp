@@ -580,9 +580,9 @@ preview without touching the document."
          (unless (integerp revision)
            (%source-error "DOCUMENT_CHANGED"
                           "replace 需要 revision；先 lisp-source-outline 再带回来。"))
-         (unless (platform-lisp-write-enabled-p)
+         (unless (platform-source-write-enabled-p)
            (%source-error "RUNTIME_COMPILE_REFUSED"
-                          "运行时写没有开启（EIKONAL_AGENT_RUNTIME_WRITE）"))
+                          "源码写没有开启（EIKONAL_AGENT_SOURCE_WRITE / RUNTIME_WRITE）"))
          (when (null frame)
            (%source-error "NO_FRAME" "替换需要在编辑器窗口里执行。"))
          (let ((target document)

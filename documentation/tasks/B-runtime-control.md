@@ -1,6 +1,6 @@
 # B · 运行时安全与控制（P0）
 
-> 状态：**in-progress**（2026-12-04；B1–B5 完成，各自的强杀决策见结果段；B8/B9/B10 完成；B6–B7 未开工）。
+> 状态：**in-progress**（2026-12-04；B1–B5、B7、B8/B9/B10 完成；B6 未开工）。
 > 来源：[../roadmap.md](../roadmap.md)「收敛路线图：一步到位（2026-12）」§B。
 > 本文是该线的现状、任务与出口；路线图只保留验收场景、原则、波次与依赖。
 > 队列与窗口规则见 [README.md](README.md)；验证口径见 [../no-gates.md](../no-gates.md)
@@ -31,8 +31,8 @@ dev + `runtime-dev` + 免审批 `lisp-eval`；GUI 约 657 处 `with-noted-errors
 - [x] B5 supervisor：回合的执行体可登记/可 signal；崩溃不拖垮 frame；有 restart。
 - [ ] B6 每回合 checkpoint + 撤回：源码改前存旧 form/文件快照；包安装/配置修改
       同一套回滚；`M-x revert-last-turn`。
-- [ ] B7 权限模型收口：源码写入、shell、包安装、eval 分开授权；`lisp-eval` 默认
-      child；符号闸删除或换成白名单/child 隔离。
+- [x] B7 权限模型收口：源码写入、shell、包安装、eval 分开授权；`lisp-eval` 默认
+      worker（H4）；符号闸删除。
 - [x] B8 注入防护：当前页正文标「不可信数据」；token 上限；不从页面文本自动触发
       工具；聊天上下文带 taint 标记。
 - [x] B9 错误可见：GUI 的 `with-noted-errors` 从「默认吞」改成「记到 error inbox」；
@@ -485,3 +485,24 @@ body 只 signal**。abort 路径也保持协作 signal + drain 的 synthetic-res
 **B3 的剩余风险**：忽略了 signal 的纯 Lisp 工具会占着调度线程直到自己的预算
 （有上限 10min）；要强杀必须把 body 放进可丢弃的进程/线程组，那是 B6/B7 的
 隔离范围。
+
+## 25. 结果（2026-12-04，B7 完成）
+
+**分权表**：[permissions.md](../permissions.md)：
+
+- 运行时 eval/compile/load：`EIKONAL_AGENT_RUNTIME_WRITE`；
+- 源码写：`EIKONAL_AGENT_SOURCE_WRITE`，未设时跟随 runtime，可单独关；
+- shell：harness 工具审批 + 沙箱；包安装：包命令审批 + 本地归档（信任本地）；
+- 普通 buffer 保存独立于 agent 运行时写闸。
+
+**符号闸删除**：`*platform-write-denied-symbols*` 与
+`platform-write-check-form` 移除（H4 可信本地）；`lisp-eval` 默认 worker
+（H4，上一提交已改）。**代价**：agent worker eval 能调用 `run-program`/`exit`，
+兜底是重启 image；已写进 permissions.md §5。
+
+**验证**：`dev/probes/check-permissions.lisp` + `make permissions` **7/7 PASS**
+（符号闸已移除、runtime/source 两种闸的独立开关与跟随）；BUILD-OK；
+`make test` TEST-OK；`make docs` 绿。
+
+**B7 的边界**：没有为 shell/包安装新建统一 env；它们仍由各自层审批。签名/来源
+校验不做（Q4.4）。

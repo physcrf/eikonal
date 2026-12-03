@@ -1144,13 +1144,14 @@ does that.  PACKAGE only seeds the first form."
 ;;; explicit path.
 
 (defun %eval-session-write-gate-check ()
-  "Refuse replay unless the runtime write gate is open; answer the form check."
+  "Refuse replay unless the runtime write gate is open; answer NIL (no symbol gate, H4)."
   (let ((enabled (and (fboundp 'platform-lisp-write-enabled-p)
                       (funcall 'platform-lisp-write-enabled-p))))
     (unless enabled
       (error "RUNTIME_COMPILE_REFUSED: 运行时写没有开启（EIKONAL_AGENT_RUNTIME_WRITE）"))
-    (and (fboundp 'platform-write-check-form)
-         (symbol-function 'platform-write-check-form))))
+    ;; H4: trusted local; the symbol denylist was removed (B7).  The write gate
+    ;; above is the only replay guard now.
+    nil))
 
 (defun eval-session-replay (name &key (limit 20) since (dry-run nil)
                                  (continue-on-error nil) (approval :ask))

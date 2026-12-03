@@ -1,6 +1,6 @@
 (:format 1
- :generated "2026-12-04T07:47:12"
- :commit "ca66ae66"
+ :generated "2026-12-04T07:49:34"
+ :commit "f9a85bcd"
  :systems ((:NAME "eikonal.api" :LAYER "公共 API" :DIRECTORY "code/api/" :SOURCE-FILE "code/api/eikonal.api.asd" :DESCRIPTION "Stable package API for eikonal (protocol + entry points, PB1)" :DEPS ("eikonal.base" "eikonal.document" "eikonal.theme" "eikonal.package") :EXTERNAL-P NIL)
 (:NAME "eikonal.base" :LAYER "编辑内核" :DIRECTORY "code/base/" :SOURCE-FILE "code/base/eikonal.base.asd" :DESCRIPTION NIL :DEPS ("eikonal.conditions" "eikonal.text.editing" "eikonal.buffer" "eikonal.mode" "eikonal.file-io" "eikonal.page" "eikonal.buffer-storage" "eikonal.document") :EXTERNAL-P NIL)
 (:NAME "eikonal.buffer" :LAYER "存储与编辑协议" :DIRECTORY "code/buffer/" :SOURCE-FILE "code/buffer/eikonal.buffer.asd" :DESCRIPTION "Buffer protocol (PB1 phase C)" :DEPS ("eikonal.text.editing" "eikonal.document" "eikonal.conditions") :EXTERNAL-P NIL)
@@ -307,7 +307,7 @@
 (:PATH "code/gui/clim-esa/eval-results.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 178 :PURPOSE "EVAL-RESULTS --- *Lisp* result buffer, formatting and last-error views." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/eval-socket-server.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 136 :PURPOSE "eval socket 的监听/连接生命周期（GB1：从 EVAL-SOCKET.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/eval-socket.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 411 :PURPOSE "EVAL-SOCKET --- local eval socket for external clients (RP1 A5, first slice)." :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/eval.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 1236 :PURPOSE "structured eval entry (EP1 A0)." :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/eval.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 1237 :PURPOSE "structured eval entry (EP1 A0)." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/extended-command-read.lisp" :SYSTEM "eikonal.editor/commands" :LINES 513 :PURPOSE "浮层宿主、状态目录、回落选择器与命令参数读取。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/extended-command.lisp" :SYSTEM "eikonal.editor/commands" :LINES 251 :PURPOSE "2026-11-02 LF1：本文件保留命令名/按键显示、M-x provider 与历史；" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/files-commands.lisp" :SYSTEM "eikonal.editor/files" :LINES 122 :PURPOSE "文件命令：打开对象与保存/还原入口（GB1：从 FILES.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)
@@ -358,7 +358,7 @@
 (:PATH "code/gui/clim-esa/platform-command.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 268 :PURPOSE "命令调用（E2）、platform provider 与 page/query 分派。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/platform-runtime.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 491 :PURPOSE "宿主运行时的只读查询（E3）" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/platform-self.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 117 :PURPOSE "自举：在**一次性子进程**里构建，不在当前 image 里编译（E6）" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/platform-write.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 385 :PURPOSE "宿主运行时的受限写（E4a）" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/platform-write.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 373 :PURPOSE "宿主运行时的受限写（E4a）" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/platform.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 359 :PURPOSE "2026-11-02 LF1：本文件保留平台的只读查询面与命令元数据；" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/presentation-accept.lisp" :SYSTEM "eikonal.editor/chat" :LINES 428 :PURPOSE "ACCEPT: one pending presentation type, the next click (or a typed path)" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/project-command.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 30 :PURPOSE "PROJECT-COMMAND --- M-x project-describe-file." :PACKAGES NIL :IMPORTS NIL)

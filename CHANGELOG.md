@@ -5,6 +5,13 @@
 
 ## 未发布
 
+- **B7 完成（2026-12-04）**：新增 `documentation/permissions.md` 分权表：
+  运行时 eval/compile/load、源码写、shell、包安装各自授权；源码写新增
+  `EIKONAL_AGENT_SOURCE_WRITE`（未设时跟随 runtime）。**符号闸删除**
+  （`*platform-write-denied-symbols*`/`platform-write-check-form`），
+  `lisp-eval` 默认 worker（H4）。`make permissions` 探针 7/7；BUILD-OK、
+  make test TEST-OK、make docs 绿。残余风险（worker eval 可 run-program/exit，
+  兜底重启）写进 §5。
 - **H2–H4 已决定（2026-12-04）**：H2 = 窄（核心可用、六包按需）、knowledge
   运行时依赖、保留 minimal、不考虑 0.8→1.0 API 兼容；H3 = in-process，
   subagent 允许 in-process；H4 = 可信本地、默认打开、`lisp-eval` 默认 worker、
