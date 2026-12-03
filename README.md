@@ -1,13 +1,14 @@
 # eikonal.markdown
 
-`eikonal.markdown` 是 [eikonal](https://github.com/physcrf/eikonal) 的 Markdown
+`eikonal.markdown` 是 [eikonal](../eikonal/) 的 Markdown
 主模式，按普通包（`eikonal-package.sexp` + ASDF）发布。源码来自核心的旧内置
 markdown 包，聊天侧的 Markdown 解析/序列化也已迁入本仓。
 
-状态：P5.2 表格边界 42 项（转义竖线、空单元格、首尾竖线、对齐、序列化转义、
-结构编辑区间，见 `tests/check-markdown-table-edges.lisp`）；表格结构编辑最小闭环
-已实现（插/删行、插/删列、对齐循环），由 `tests/check-markdown-rewrite.lisp`
-（45 项）覆盖。
+> 状态：current（P5.2 表格边界 42 项、结构编辑 45 项已落地；2026-12-01 与
+> eikonal 包索引对齐）。七个可安装包之一，版本/API/系统见
+> [../eikonal/documentation/package-index.md](../eikonal/documentation/package-index.md)。
+> 表格边界见 `tests/check-markdown-table-edges.lisp`，表格结构编辑（插/删行、
+> 插/删列、对齐循环）见 `tests/check-markdown-rewrite.lisp`。
 
 ## 内容
 
