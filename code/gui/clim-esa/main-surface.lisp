@@ -256,6 +256,17 @@ T8d：WINDOW 可能**已经**是 document surface（主编区从开窗起就是�
       (let ((window (with-noted-errors () (editor-window frame))))
         (and (typep window 'document-surface-pane) window))))
 
+(defun show-session-in-main-surface (frame session)
+  "Install SESSION into FRAME's main surface and leave line view.
+
+The package-facing wrapper EIKONAL.EBIB used to spell with three internal
+setfs (`main-surface-put-session` plus the session/line-view slots).  Keeping it
+here gives packages one exported entry point (E5) without exposing the slots."
+  (main-surface-put-session frame session)
+  (setf (frame-main-surface-session frame) session
+        (frame-main-surface-line-view-p frame) nil)
+  session)
+
 (defun main-surface-put-session (frame session &key caret scroll)
   "把主窗格换成 SESSION；窗格还不存在时先造一块 surface（只有早期/异常布局会走到）。"
   (let ((pane (main-surface-current-pane frame)))

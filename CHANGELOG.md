@@ -5,6 +5,11 @@
 
 ## 未发布
 
+- **E5 完成（2026-12-04）**：新增公共 `show-session-in-main-surface`（经
+  editor.api 导出）；eikonal.ebib 生产代码 16 处 `editor::` 清零，改用
+  editor.api。**决策**：asd 依赖 `eikonal.api` 保留（传递 base/document/theme/
+  package，不能换成 editor.api 把 GUI 拖进包测试）；测试里的 `::` 明确退休为
+  测试访问。ebib make test / make test-ui（23/0）通过。
 - **E1 第一片：聚合 manifest（2026-12-04）**：新增 `tools/gen-manifest.py` 与
   `documentation/manifest.sexp`：系统/文件/文档数、API 数字、六包版本聚合成一个
   生成物（48 系统/416 文件/36 文档/v32 80 导出/六包 1.0.0 api13）；`make manifest`

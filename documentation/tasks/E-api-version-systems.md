@@ -1,6 +1,6 @@
 # E · API / 版本 / 系统 / 包边界（P1）
 
-> 状态：**in-progress**（2026-12-04；E6 完成，E1 第一片；E2–E5、E7 未开工）。
+> 状态：**in-progress**（2026-12-04；E6、E5 完成，E1 第一片；E2–E4、E7 未开工）。
 > 来源：[../roadmap.md](../roadmap.md)「收敛路线图：一步到位（2026-12）」§E。
 > 本文是该线的现状、任务与出口；路线图只保留验收场景、原则、波次与依赖。
 > 队列与窗口规则见 [README.md](README.md)；验证口径见 [../no-gates.md](../no-gates.md)
@@ -27,8 +27,8 @@
       补 release notes。
 - [ ] E4 核心系统合并：`eikonal.editor/*` 十个桶合成一个或少数几个；34 → ~12；
       重审 80 导出与 700 行 import 表。
-- [ ] E5 包依赖：`eikonal.api` 只在 asd 挂着、生产代码不用，删依赖或强制使用；
-      7 处 `::` 债清掉或明确退休。
+- [x] E5 包依赖：`eikonal.api` 作为 base/document 的传递源保留；生产 `::` 清零，
+      测试 `::` 明确退休。
 - [x] E6 已知红：`check-eikon-include`、ebib `test-ui` 的 `audit-support` 必挂；
       修掉或删掉，不要长期红。
 - [ ] E7 死代码/仓库：image 已并入 eikon、link/smex 已入核；继续清无消费者模块。
@@ -79,3 +79,25 @@ systems=48 files=416 documents=36 api=v32/80 (67/5/8) packages=6
 **E1 仍未完成**：版本号仍来自多个地方（核心各系统 0.1.0/1.0.0、六包 1.0.0、
 已发布 0.8.0），manifest 只是把它们**并列**出来，没有选一个事实源；文档计数
 虽进了 manifest，文档正文还没有改成引用它。选版本源属于 E3/H2。
+
+## 7. 结果（2026-12-04，E5 完成）
+
+**新增公共入口**：`show-session-in-main-surface`（`main-surface.lisp`）通过
+`eikonal.editor.api` 导出——`eikonal.ebib` 里原来用三个
+`editor::main-surface-put-session` / slot setf 完成的「换主窗格会话」现在是一
+个调用。
+
+**清理**：`eikonal.ebib/ui/*.lisp` 的生产代码 **16 处 `editor::` → 0**，改用
+`eikonal.editor.api` 的 `show-buffer` / `close-buffer` / `unique-buffer-name` /
+`show-session-in-main-surface`。`eikonal.ebib` 的 `make test` 通过；它的 test-ui 目标
+**23 checks, 0 failures**。
+
+**决策：asd 依赖 `eikonal.api` 保留，不改成 `editor.api`。**
+- 这个依赖不是「挂着不用」：它传递带出 `eikonal.base`/`document`/`theme`/`package`；
+- 包在**运行时**通过 `eikonal.editor.api` 调编辑器，但 asd 不能依赖它——那会把
+  CLIM/GUI 拖进每个包的无窗测试；
+- 剩下 `::` 只在各包 `tests/` 里（测试读内部符号），**明确退休为测试访问**，
+  不算生产 API 债务；生产代码不再有 `editor::`。
+
+**E5 的边界**：没有为测试单独做 per-package test-support API；`::` 在测试里
+仍然是内部访问，只是被明确记录，不再假装要清。

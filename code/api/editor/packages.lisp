@@ -244,6 +244,7 @@
                 #:set-editor-visible
                 #:frame-main-surface-pane
                 #:frame-main-surface-extra-panes
+                #:show-session-in-main-surface
                 #:return-main-document-surface
                 #:open-main-document-surface
                 ;; v12：M-x 历史只给只读副本（内部列表仍是 C 类）。
@@ -526,6 +527,7 @@
    #:set-editor-visible
    #:frame-main-surface-pane
    #:frame-main-surface-extra-panes
+   #:show-session-in-main-surface
    #:return-main-document-surface
    #:open-main-document-surface
    #:make-editor-frame

@@ -1,6 +1,6 @@
 (:format 1
- :generated "2026-12-04T01:23:44"
- :commit "465d547a"
+ :generated "2026-12-04T01:26:36"
+ :commit "66d21db4"
  :systems ((:NAME "eikonal.api" :LAYER "公共 API" :DIRECTORY "code/api/" :SOURCE-FILE "code/api/eikonal.api.asd" :DESCRIPTION "Stable package API for eikonal (protocol + entry points, PB1)" :DEPS ("eikonal.base" "eikonal.document" "eikonal.theme" "eikonal.package") :EXTERNAL-P NIL)
 (:NAME "eikonal.base" :LAYER "编辑内核" :DIRECTORY "code/base/" :SOURCE-FILE "code/base/eikonal.base.asd" :DESCRIPTION NIL :DEPS ("eikonal.conditions" "eikonal.text.editing" "eikonal.buffer" "eikonal.mode" "eikonal.file-io" "eikonal.page" "eikonal.buffer-storage" "eikonal.document") :EXTERNAL-P NIL)
 (:NAME "eikonal.buffer" :LAYER "存储与编辑协议" :DIRECTORY "code/buffer/" :SOURCE-FILE "code/buffer/eikonal.buffer.asd" :DESCRIPTION "Buffer protocol (PB1 phase C)" :DEPS ("eikonal.text.editing" "eikonal.document" "eikonal.conditions") :EXTERNAL-P NIL)
@@ -50,7 +50,7 @@
 (:NAME "eikonal.typesetting.clim" :LAYER "排版绘制" :DIRECTORY "code/typesetting/clim/" :SOURCE-FILE "code/typesetting/clim/eikonal.typesetting.clim.asd" :DESCRIPTION "排版盒的 CLIM 绘制后端：度量、样式、绘制遍历、行内对象" :DEPS ("eikonal.clim" "eikonal.typesetting" "eikonal.document" "eikonal.theme" "eikonal.base" "eikonal.conditions") :EXTERNAL-P NIL)
 (:NAME "eikonal.utilities.print-items" :LAYER :EXTERNAL :DIRECTORY "utilities/print-items/" :SOURCE-FILE "utilities/print-items/eikonal.utilities.print-items.asd" :DESCRIPTION "A protocol for flexible and composable printing." :DEPS ("alexandria") :EXTERNAL-P T))
  :files ((:PATH "code/api/editor/frame.lisp" :SYSTEM "eikonal.editor.api" :LINES 16 :PURPOSE "v12：包的 frame 入口。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/api/editor/packages.lisp" :SYSTEM "eikonal.editor.api" :LINES 748 :PURPOSE "EIKONAL.EDITOR.API：PB1 过渡期的 editor/chat API 包。" :PACKAGES ("EIKONAL.EDITOR.API") :IMPORTS ("EIKONAL.BASE" "EIKONAL.DOCUMENT" "EIKONAL.EDITOR.BASE" "EIKONAL.ESCLADOS.MINIBUFFER" "EIKONAL.PACKAGE" "EIKONAL.PAGE" "EIKONAL.TEXT.EDITING" "EIKONAL.THEME" "EIKONAL.TYPESETTING"))
+(:PATH "code/api/editor/packages.lisp" :SYSTEM "eikonal.editor.api" :LINES 750 :PURPOSE "EIKONAL.EDITOR.API：PB1 过渡期的 editor/chat API 包。" :PACKAGES ("EIKONAL.EDITOR.API") :IMPORTS ("EIKONAL.BASE" "EIKONAL.DOCUMENT" "EIKONAL.EDITOR.BASE" "EIKONAL.ESCLADOS.MINIBUFFER" "EIKONAL.PACKAGE" "EIKONAL.PAGE" "EIKONAL.TEXT.EDITING" "EIKONAL.THEME" "EIKONAL.TYPESETTING"))
 (:PATH "code/api/packages.lisp" :SYSTEM "eikonal.api" :LINES 185 :PURPOSE "EIKONAL.API：PB1 收窄后的协议 + 入口（80 个导出）。" :PACKAGES ("EIKONAL.API") :IMPORTS ("EIKONAL.BASE" "EIKONAL.DOCUMENT" "EIKONAL.PACKAGE" "EIKONAL.THEME"))
 (:PATH "code/api/surface.lisp" :SYSTEM "eikonal.api" :LINES 74 :PURPOSE "eikonal.api 的 PB1 分层：协议 + 入口（80 个导出）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/base/completion-sources.lisp" :SYSTEM "eikonal.base" :LINES 189 :PURPOSE "把候选写回缓冲区，以及两个不依赖语言模式的源（词/文件路径）。" :PACKAGES NIL :IMPORTS NIL)
@@ -347,7 +347,7 @@
 (:PATH "code/gui/clim-esa/kill-ring-view.lisp" :SYSTEM "eikonal.editor/files" :LINES 194 :PURPOSE "Kill-ring 查看器：把环里的片段按 document 画出来，并给每条片段标出来源。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/lisp-indent-command.lisp" :SYSTEM "eikonal.editor/surface" :LINES 25 :PURPOSE "LISP-INDENT-COMMAND --- M-x entry point for MODE-INDENT-LINE in lisp-mode." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/main-surface-commands.lisp" :SYSTEM "eikonal.editor/files" :LINES 100 :PURPOSE "主 surface 内的 yank / isearch 命令。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/main-surface.lisp" :SYSTEM "eikonal.editor/files" :LINES 492 :PURPOSE "2026-11-02 LF1：本文件保留 view state 桥与主 surface 的安装/打开/返回；" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/main-surface.lisp" :SYSTEM "eikonal.editor/files" :LINES 503 :PURPOSE "2026-11-02 LF1：本文件保留 view state 桥与主 surface 的安装/打开/返回；" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/mode.lisp" :SYSTEM "eikonal.editor/windows" :LINES 119 :PURPOSE "切模式：把缓冲区换到另一个模式，并让显示它的 surface 按新模式重建 session。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/overlay-layer.lisp" :SYSTEM "eikonal.editor/surface" :LINES 101 :PURPOSE "聊天区的正式浮层层：z-order、modal、关闭时焦点回退。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/packages-commands.lisp" :SYSTEM "eikonal.editor/packages" :LINES 120 :PURPOSE "包管理的用户入口与 document 菜单命令。" :PACKAGES NIL :IMPORTS NIL)
