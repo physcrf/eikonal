@@ -1,6 +1,6 @@
 # B · 运行时安全与控制（P0）
 
-> 状态：**in-progress**（2026-12-03；B1 第一片、B3 第一片、B8、B9、B10 已落地；B1 其余/B2、B3 其余、B4–B7 未开工）。
+> 状态：**in-progress**（2026-12-03；B1 第一片、B2 第一片、B3 第一片、B8、B9、B10 已落地；B1 其余/B2 其余、B3 其余、B4–B7 未开工）。
 > 来源：[../roadmap.md](../roadmap.md)「收敛路线图：一步到位（2026-12）」§B。
 > 本文是该线的现状、任务与出口；路线图只保留验收场景、原则、波次与依赖。
 > 队列与窗口规则见 [README.md](README.md)；验证口径见 [../no-gates.md](../no-gates.md)
@@ -159,3 +159,28 @@ taint 传播（不是本轮范围）。
 **B1 仍未做**：**HTTP/SSE 的 mid-flight 取消**（B2——transport 没有 abort hook，
 模型请求要在流结束/超时后才看到取消）、`:frame`/`:worker` 里的 Lisp 死循环不能杀
 （B4）。所以「挂起请求 / `(loop)` 都能停」只完成了 child 与工具信号这两条路。
+
+## 10. 结果（2026-12-03，B2 第一片）
+
+**改动（`eikonal.harness`）**：
+
+- `util/http` 的请求 plist 新增 `:signal`（`eikonal.harness.util.timeout` 的
+  abort signal）：
+  - 已中止的请求在开 socket 之前直接 `HTTP-REQUEST-ABORTED`；
+  - **流式读取**在每个 mailbox 等待点检查（等待切成 0.1s 片，所以静默流也能及时
+    发现），中止时关闭响应流、`join-thread` 回收 reader（50ms），抛
+    `HTTP-REQUEST-ABORTED` 而不是 idle timeout；
+  - 条件带 `:reason`，与超时条件同属 `http-error` 家族。
+- `native/llm-deepseek` 的 chat adapter 把 `options :signal` 放进 fetch 请求；
+  传输抛出的 `HTTP-REQUEST-ABORTED` **原样传递**（不包装成可重试的
+  `transport-disconnect`），agent loop 看到自己的 signal 已中止，把回合收成
+  `:aborted` 而不是重试。
+- 测试（`util/http/tests/transport.lisp`）：流式请求在第一个 chunk 后中止，
+  2s 内收到 `HTTP-REQUEST-ABORTED`；已中止的 signal 连 socket 都不开。
+
+**验证**：`HARNESS_TEST_ONLY=util.http,llm-deepseek` 3/3 套件、HTTP 106 项检查全过；
+harness 全量测试结果见本轮提交。
+
+**B2 仍未做**：**非流式**（`:MAX-BYTES`）请求只在开 socket 前检查 signal，中途
+不可中断（Dexador 的阻塞写/读没有回调点）；超时的 whole-body 线程仍按旧逻辑
+「放弃给它的线程」。所以「超时线程必须回收」只在流式路径成立。

@@ -86,7 +86,7 @@ Lisp 化、把 API/版本/系统说真话；最后用干净机器、真实语料
 | 线 | 状态 | 证据/入口 |
 | :--- | :--- | :--- |
 | A 页面/语料 | in-progress（迁移已落地，A6 窗口复验待做） | [A](tasks/A-page-dialect.md)；`eikonal.knowledge` 888 页已迁移，`check-page-dialect.py` 0 处旧调用 |
-| B 安全/控制 | in-progress（B1/B3 部分、B8/B9/B10 已落地） | [B](tasks/B-runtime-control.md)；全局 Stop 杀 child eval/打断回合、dispatch 默认 10min、不可信标记、error inbox、仪表盘；HTTP 取消仍未做 |
+| B 安全/控制 | in-progress（B1/B2/B3 各第一片、B8/B9/B10 已落地） | [B](tasks/B-runtime-control.md)；流式 HTTP 可取消（关流+回收 reader）、全局 Stop、默认 10min、不可信标记、error inbox、仪表盘 |
 | C harness 收口 | design | [C](tasks/C-harness-consolidation.md)；166/166、25,643 项、6,620 `getf` |
 | D 编辑器债 | in-progress（D2/D6/D10 已落地） | [D](tasks/D-editor-correctness.md)；数学输入、拆盒路径、I-beam；typesetting 207/207 |
 | E API/版本/系统 | in-progress（E6 已落地） | [E](tasks/E-api-version-systems.md)；两条已知红清零（include 49/0、ebib page 40/0）；0 处 `eikonal.api:`、344 `editor.api` |

@@ -5,6 +5,13 @@
 
 ## 未发布
 
+- **B2 第一片：流式 HTTP 可取消（2026-12-03）**：`util/http` 接受请求 plist 的
+  `:signal`；流式读取在每个 mailbox 等待点（0.1s 片）检查，中止时关闭响应流、
+  回收 reader 线程并抛 `HTTP-REQUEST-ABORTED`（带 reason），已中止的请求不开 socket。
+  chat adapter 把 `options :signal` 带进 fetch，并原样传递该条件，agent loop 因此把
+  回合收成 `:aborted` 而不是重试 transport failure。新增两项 transport 测试
+  （chunk 后中止 2s 内返回、已中止不连接）；HTTP 106 项检查全过。
+  **未做**：非流式请求中途不可中断，whole-body 超时线程仍按旧逻辑放弃。
 - **B1 第一片 + D6：全局 Stop 与 I-beam（2026-12-03）**：新增 `M-x stop-all`
   （`stop-running-work`）：SIGKILL 所有 in-flight child eval、对运行中的聊天回合发
   `chat-interrupt-turn`。`eval-child` 以前匿名 child 不进在飞表，现在自动登记
