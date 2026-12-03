@@ -1,6 +1,6 @@
 # D · 编辑器正确性债（P1）
 
-> 状态：**in-progress**（2026-12-03；D1、D2、D3、D6、D9、D10 已落地；D7 第一片已落地；D4/D5/D8 未开工）。
+> 状态：**in-progress**（2026-12-03；D1、D2、D3、D6、D9、D10 已落地；D7/D8 各第一片；D4/D5 未开工）。
 > 来源：[../roadmap.md](../roadmap.md)「收敛路线图：一步到位（2026-12）」§D。
 > 本文是该线的现状、任务与出口；路线图只保留验收场景、原则、波次与依赖。
 > 队列与窗口规则见 [README.md](README.md)；验证口径见 [../no-gates.md](../no-gates.md)
@@ -212,3 +212,23 @@ SDL2 后端已把 `:i-beam` 映射到系统 ibeam，文字区不再用默认箭�
 
 **D7 仍未做**：命令边界统一（命令层的 handler 仍分散）；GUI
 `with-noted-errors` 只减不增（仍停在 670，未做任何删减）。
+
+## 12. 结果（2026-12-03，D8 第一片）
+
+**改动（`code/typesetting/engine-lines.lisp`）**：`%optimal-break-lines` 的
+`%trimmed-slack` 从「每次调用用 `NTH` 扫整段」改成**预计算三张表**：
+
+- `PREFIX[i]`：前 i 个盒的总宽；
+- `NEXT-CONTENT[i]` / `LAST-CONTENT[i]`：下一个/上一个非空白盒的下标。
+
+DP 的每个 `(a,b)` 候选于是只做两次数组读，O(n³) 降到 O(n²)。断行结果与旧实现
+逐行一致（同一输入 88 行）。
+
+**数字（`dev/probes/check-optimal-break.lisp`，同一 400 词段落、宽度 300）**：
+
+- 旧实现：**32,925 ms**；
+- 新实现：**15 ms**（约 2000×）；行数都是 88，文字不丢。
+- 1000 词仍超过 1500 断点阈值，走贪心（1ms），行为不变。
+
+**D8 仍未做**：`from-node` 增量失效仍被 `declare ignore`；段落 key 仍用绝对
+base；块内段落缓存；200k 行键盘延迟基准。

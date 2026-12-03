@@ -5,6 +5,11 @@
 
 ## 未发布
 
+- **D8 第一片：最优断行去掉 O(n³)（2026-12-03）**：`%optimal-break-lines` 预计算
+  前缀宽度与前后非空白下标表，`%trimmed-slack` 变成 O(1)；DP 从 O(n³) 降到 O(n²)。
+  探针 `dev/probes/check-optimal-break.lisp`：同一 400 词段落 **32,925ms → 15ms**，
+  行数仍 88、文字不丢；1000 词仍走贪心回退（1ms）。
+  **未做**：from-node 增量失效、段落 key 相对 base、块内段落缓存、200k 行基准。
 - **D7 第一片：模型层错误统一挂 `eikonal.error`（2026-12-03）**：`document-error`
   （及 boundary/immutable/transaction 子类）、`document-too-complex`、
   `document-too-large`、两个 document-cursor 错误都改为 `eikonal.error` 的子类；

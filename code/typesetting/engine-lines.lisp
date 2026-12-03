@@ -440,35 +440,71 @@
     (if (or (> node-count 1500)
             (some (lambda (box) (> (box-width box) width)) boxes))
         (%wrap-boxes boxes width metrics)
-        (let ((best (make-array node-count
-                                :initial-element most-positive-double-float))
-              (previous (make-array node-count :initial-element nil)))
-          (setf (aref best 0) 0.0)
-          (loop for b from 1 below node-count
-                for end = (aref positions b)
-                do (loop for a below b
-                         for start = (aref positions a)
-                         when (< (aref best a) most-positive-double-float)
-                           do (multiple-value-bind (slack first last)
-                                  (%trimmed-slack boxes start end width)
-                                (when (and (>= slack 0) (< first last))
-                                  (let ((cost (+ (aref best a)
-                                                 (* slack slack))))
-                                    (when (< cost (aref best b))
-                                      (setf (aref best b) cost
-                                            (aref previous b) a)))))))
-          (let ((lines '())
-                (index (1- node-count)))
-            (loop while (and (> index 0) (aref previous index))
-                  do (let* ((a (aref previous index))
-                            (start (aref positions a))
-                            (end (aref positions index)))
-                       (multiple-value-bind (slack first last)
-                           (%trimmed-slack boxes start end width)
-                         (declare (ignore slack))
-                         (push (%line-box (subseq boxes first last)
-                                          (subseq boxes last end))
-                               lines))
-                       (setf index a)))
-            (or lines (%wrap-boxes boxes width metrics)))))))
+        ;; D8：把「去掉首尾空白后的宽度」做成 O(1) 查询。旧实现对每个 (a,b)
+        ;; 都走 %TRIMMED-SLACK，里面用 NTH 扫整段；DP 本身 O(n²) 次调用，
+        ;; 合起来是 O(n³)。这里预先算好三张表：
+        ;;   PREFIX[i]     前 i 个盒的总宽；
+        ;;   NEXT-CONTENT  i 之后（含）第一个非空白的下标；
+        ;;   LAST-CONTENT  i 之前（含）最后一个非空白的下标。
+        ;; 于是同一段的是否能放下只做两次数组读。
+        (let* ((count (length boxes))
+               (box-vector (coerce boxes 'vector))
+               (prefix (make-array (1+ count) :initial-element 0.0))
+               (next-content (make-array (1+ count) :initial-element count))
+               (last-content (make-array count :initial-element -1)))
+          (loop for index below count
+                for box = (aref box-vector index)
+                do (setf (aref prefix (1+ index))
+                         (+ (aref prefix index) (box-width box))))
+          (loop for index from (1- count) downto 0
+                do (setf (aref next-content index)
+                         (if (%whitespace-box-p (aref box-vector index))
+                             (aref next-content (1+ index))
+                             index)))
+          (loop for index below count
+                do (setf (aref last-content index)
+                         (if (%whitespace-box-p (aref box-vector index))
+                             (if (zerop index) -1 (aref last-content (1- index)))
+                             index)))
+          (labels ((trimmed (start end)
+                     (let* ((first (aref next-content start))
+                            (last (if (>= first end)
+                                      0
+                                      (1+ (aref last-content (1- end))))))
+                       (if (or (>= first end) (<= last first))
+                           (values width first first)
+                           (values (- width (- (aref prefix last)
+                                               (aref prefix first)))
+                                   first last)))))
+            (let ((best (make-array node-count
+                                    :initial-element most-positive-double-float))
+                  (previous (make-array node-count :initial-element nil)))
+              (setf (aref best 0) 0.0)
+              (loop for b from 1 below node-count
+                    for end = (aref positions b)
+                    do (loop for a below b
+                             for start = (aref positions a)
+                             when (< (aref best a) most-positive-double-float)
+                               do (multiple-value-bind (slack first last)
+                                      (trimmed start end)
+                                    (when (and (>= slack 0) (< first last))
+                                      (let ((cost (+ (aref best a)
+                                                     (* slack slack))))
+                                        (when (< cost (aref best b))
+                                          (setf (aref best b) cost
+                                                (aref previous b) a)))))))
+              (let ((lines '())
+                    (index (1- node-count)))
+                (loop while (and (> index 0) (aref previous index))
+                      do (let* ((a (aref previous index))
+                                (start (aref positions a))
+                                (end (aref positions index)))
+                           (multiple-value-bind (slack first last)
+                               (trimmed start end)
+                             (declare (ignore slack))
+                             (push (%line-box (subseq boxes first last)
+                                              (subseq boxes last end))
+                                   lines))
+                           (setf index a)))
+                (or lines (%wrap-boxes boxes width metrics)))))))))
 

@@ -1,6 +1,6 @@
 (:format 1
- :generated "2026-12-03T20:05:08"
- :commit "95ee78ce"
+ :generated "2026-12-03T20:09:07"
+ :commit "2054f13a"
  :systems ((:NAME "eikonal.api" :LAYER "公共 API" :DIRECTORY "code/api/" :SOURCE-FILE "code/api/eikonal.api.asd" :DESCRIPTION "Stable package API for eikonal (protocol + entry points, PB1)" :DEPS ("eikonal.base" "eikonal.document" "eikonal.theme" "eikonal.package") :EXTERNAL-P NIL)
 (:NAME "eikonal.base" :LAYER "编辑内核" :DIRECTORY "code/base/" :SOURCE-FILE "code/base/eikonal.base.asd" :DESCRIPTION NIL :DEPS ("eikonal.conditions" "eikonal.text.editing" "eikonal.buffer" "eikonal.mode" "eikonal.file-io" "eikonal.page" "eikonal.buffer-storage" "eikonal.document") :EXTERNAL-P NIL)
 (:NAME "eikonal.buffer" :LAYER "存储与编辑协议" :DIRECTORY "code/buffer/" :SOURCE-FILE "code/buffer/eikonal.buffer.asd" :DESCRIPTION "Buffer protocol (PB1 phase C)" :DEPS ("eikonal.text.editing" "eikonal.document" "eikonal.conditions") :EXTERNAL-P NIL)
@@ -453,7 +453,7 @@
 (:PATH "code/typesetting/clim/style-context.lisp" :SYSTEM "eikonal.typesetting.clim" :LINES 70 :PURPOSE "共享样式上下文：属性 → text style / ink / 行高。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/typesetting/clim/style.lisp" :SYSTEM "eikonal.typesetting.clim" :LINES 174 :PURPOSE "文本样式解析与绘制原语（EX1.1 从 eikonal.editor.base 下沉）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/typesetting/engine-document.lisp" :SYSTEM "eikonal.typesetting" :LINES 631 :PURPOSE "段落与 document 排版、增量缓存失效。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/typesetting/engine-lines.lisp" :SYSTEM "eikonal.typesetting" :LINES 474 :PURPOSE "断行：CJK/拉丁边界、拆盒、贪心/最优断行。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/typesetting/engine-lines.lisp" :SYSTEM "eikonal.typesetting" :LINES 510 :PURPOSE "断行：CJK/拉丁边界、拆盒、贪心/最优断行。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/typesetting/engine-text.lisp" :SYSTEM "eikonal.typesetting" :LINES 114 :PURPOSE "typeset 的 text box 与布局缓存（GB1：从 ENGINE.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/typesetting/engine-types.lisp" :SYSTEM "eikonal.typesetting" :LINES 11 :PURPOSE "段落类型：ENGINE 与 ENGINE-DOCUMENT 共用的空段落标记。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/typesetting/engine.lisp" :SYSTEM "eikonal.typesetting" :LINES 585 :PURPOSE "2026-11-02 LF1：本文件保留文件头、盒上下文、节点排版与文本盒生成；" :PACKAGES NIL :IMPORTS NIL)
