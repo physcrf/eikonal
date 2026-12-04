@@ -5,6 +5,11 @@
 
 ## 未发布
 
+- **C4 完成（2026-12-04）**：所有 `setf service-disposers` 收进 service API
+  （`service-add-disposers`/`service-clear-disposers`/`service-remove-disposer`）；
+  默认 `deactivate` 统一为「跑完所有 disposer、再 re-signal first failure」，
+  agent-loop 自定义 teardown 删除。service 41/41（新增 failure 测试）、agent-loop
+  2522/2522，受影响套件全绿；harness 提交 `9f724ad`。
 - **C6 完成（2026-12-04）**：harness README/architecture 的 gate 措辞改为
   probe/evidence（image 构建探针、预算探针、全量证据套件）；未发现「没有流式」
   过时断言。`check-doc-drift.py` 绿，harness 提交 `d9eecee`。

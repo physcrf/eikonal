@@ -1,6 +1,6 @@
 # C · Harness 收口（P1）
 
-> 状态：**in-progress**（2026-12-04；C4 第一片、C6/C7 完成；C1–C3、C4 其余、C5 未开工）。
+> 状态：**in-progress**（2026-12-04；C4、C6、C7 完成；C1–C3、C5 未开工）。
 > 来源：[../roadmap.md](../roadmap.md)「收敛路线图：一步到位（2026-12）」§C。
 > 本文是该线的现状、任务与出口；路线图只保留验收场景、原则、波次与依赖。
 > 队列与窗口规则见 [README.md](README.md)；验证口径见 [../no-gates.md](../no-gates.md)
@@ -25,9 +25,8 @@
       workflow；文档写清哪些点检查。
 - [ ] C3 条件文化：协议层减少裸 `handler-case`，增加 `handler-bind`/restart；
       每个域一个 condition 根；错误码只做外投影。
-- [ ] C4 mixin 收尾：`checkpoint-policy`、`repeat-tool-reminder` 已统一成
-      `service-add-disposers`（顺序测试已由 service suite 覆盖）；其余直接
-      `setf`（agent-loop 自定义 teardown 等）待迁。
+- [x] C4 mixin 收尾：所有 `setf service-disposers` 收进 service API；
+      `deactivate` 失败收集统一；顺序/失败测试齐全。
 - [ ] C5 系统合并：186 → ~100；合并 test/umbrella/无消费者模块；删
       `sdk-protocol`、未挂载 ssh 等；继续生成伞表。
 - [x] C6 文档对齐：README/architecture 的 gate 措辞改成 probe/evidence；
@@ -64,3 +63,21 @@
 
 **C7（同轮）**：全量套件仍作为证据运行（166 个 `/tests` 套件、25,643 项）；
 README 的「验证哲学」写明不是提交/合并门禁；C6 后 doc 不再把它叫 gate。
+
+## 7. 结果（2026-12-04，C4 完成）
+
+**全部直接写点已收进 service API**：
+
+- `service-add-disposers`：agent-default-model、session-projection-cache、
+  tool-subagent、tool-subagent-control、list-agents、model-selection；
+  传 `reverse` 保持原析构顺序；
+- `service-clear-disposers`：session-projection-cache 替换回滚注册、agent-loop
+  自定义 teardown；
+- `service-remove-disposer`：timer 的自移除；
+- 默认 `deactivate` 统一为「收集 first failure、跑完所有 disposer、再 re-signal」；
+  agent-loop 的自定义 `deactivate` 删除，复用默认 mixin。
+
+**验证**：service 套件 **41/41**（新增 failure 收集测试）；agent-loop
+**2522/2522**；subagent、subagent-control、session-projection-cache、timer、
+agent-default-model 套件全 PASS；`grep setf.*service-disposers` 只剩
+`service.lisp` 内部。harness 提交 `9f724ad`。
