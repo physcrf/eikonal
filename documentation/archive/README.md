@@ -110,6 +110,10 @@
 > `2026-12-archive-batch.tar.gz`（包内与 HEAD 逐字节一致，解包后文件名不变）；
 > 本页、主索引、CHANGELOG、status、tasks 与同级仓文档的链接改指包；
 > LM1/MI1/UD1/refoundation/decisions/document-migration 继续可读。
+> **2026-12-04（大规模归档 batch2）**：B/C/E/F/G/H/I 七份已完成任务文件与
+> B5 supervisor 审计打进 `2026-12-archive-batch2.tar.gz`；E4 系统合并审计与
+> H2–H4 决策记录移入本目录保持可读；`tasks/` 队列只剩 A/D，主索引、
+> roadmap、tasks/README、CHANGELOG 与跨仓链接同步。
 
 
 ## 为什么归档
@@ -320,6 +324,25 @@ document-first 迁移的索引与压缩包仍单独保留：
 | [2026-12-IM2-image-repro.md](2026-12-archive-batch.tar.gz) | image 代数/有界装载历史、`lisp-checkpoint` 重建配方、child `:replay-session` | 完成（2026-12-01；探针 15/15、`make test` 380/0、`make smoke` 5/5；动作空间 37/54） | [../chat.md](../chat.md)、[../status.md](../status.md)、[../../dev/probes/check-image-repro.lisp](../../dev/probes/check-image-repro.lisp) |
 | [2026-12-AE1-agent-evaluation.md](2026-12-archive-batch.tar.gz) | tool-level agent 评测 suite（query/edit/recovery/session/image；`make agent-eval`，不进 `make test`） | 完成 tool-level（2026-12-01；21/21，35 calls，约 10.3s；model-level 未做，明确跳过） | [../../dev/agent-eval/README.md](../../dev/agent-eval/README.md)、[../status.md](../status.md) |
 | [2026-12-MG1-image-merge.md](2026-12-archive-batch.tar.gz) | `eikonal.image` 并入 `eikonal.eikon`：源码进 `image/`、清单/运行时登记合并、包索引七→六 | 完成（2026-12-03；核心 `make test` 380/0、`make smoke` 5/5；eikon 10 个脚本绿，含新增 package 11/0；`check-eikon-include` 与缺 opticl 的图片断言为已知环境红；pdf provider 8/0、markdown 61/0） | [../package-index.md](../package-index.md)、[../image.md](../image.md)、[../../../eikonal.eikon/image/README.md](../../../eikonal.eikon/image/README.md)、[../../CHANGELOG.md](../../CHANGELOG.md) |
+
+## 2026-12-04 收口批次（B/C/E/F/G/H/I）
+
+> 7 份任务文件与 B5 supervisor 审计在
+> [2026-12-archive-batch2.tar.gz](2026-12-archive-batch2.tar.gz) 内；
+> E4 系统合并审计与 H2–H4 决策记录作为决定记录留在本目录，直接可读。
+
+| 文档 | 当时是什么 | 归档原因 | 现行替代 |
+| :--- | :--- | :--- | :--- |
+| [2026-12-B-runtime-control.md](2026-12-archive-batch2.tar.gz) | B 运行时安全与控制（B1–B10）：取消/超时、审批、sandbox、checkpoint、supervisor | B1–B10 全部完成；B6 的并发/diff 边界与 B7 权限分权已在 results 记清 | [../no-gates.md](../no-gates.md)、[../permissions.md](../permissions.md)、[../status.md](../status.md) |
+| [2026-12-C-harness-consolidation.md](2026-12-archive-batch2.tar.gz) | C harness 收口（C1–C7）：wire 边界决定、取消协议、条件文化、service mixin、系统合并、文档对齐 | C1–C7 全部收口；C1/C5 为决策收口，不是对象化/合并完成 | [../../../eikonal.harness/docs/native-architecture.md](../../../eikonal.harness/docs/native-architecture.md)、[../roadmap.md](../roadmap.md) |
+| [2026-12-E-api-version-systems.md](2026-12-archive-batch2.tar.gz) | E API/版本/系统/包边界（E1–E7）；E4 系统合并审计依据 | E1–E7 完成；E4 决定不做 34→~12 整体合并 | [../api-stability.md](../api-stability.md)、[../package-index.md](../package-index.md)、[../systems.md](../systems.md) |
+| [2026-12-F-build-repro-deploy.md](2026-12-archive-batch2.tar.gz) | F 构建/复现/部署（F1–F7）：冷启动、soak、core、runbook 与恢复演练 | F1–F7 完成；启动/内存/恢复有可复跑数字 | [../runbook.md](../runbook.md)、[../restore-drill.md](../restore-drill.md)、[../clim-fork.md](../clim-fork.md) |
+| [2026-12-G-validation-docs.md](2026-12-archive-batch2.tar.gz) | G 验证方式与文档（G1–G8）：两套哲学、门禁退役、红队与文档索引 | G1–G8 完成；no-gates 成为验证口径 | [../no-gates.md](../no-gates.md)、[../debugging.md](../debugging.md)、[../README.md](../README.md) |
+| [2026-12-H-scope-product.md](2026-12-archive-batch2.tar.gz) | H 范围与产品决策（H1–H6）：1.0 口径、harness 形态、安全模型、runbook、唯一验收场景 | H1–H6 全部落地；H2–H4 由作者拍板 | [../roadmap.md](../roadmap.md)、[../permissions.md](../permissions.md)、[../runbook.md](../runbook.md) |
+| [2026-12-I-dedup-single-source.md](2026-12-archive-batch2.tar.gz) | I 去重与单一事实源（I1–I12）：同名工具/文档/构建入口收口 | I1–I12 完成 | [../architecture.md](../architecture.md)、[../package-index.md](../package-index.md) |
+| [2026-12-B5-supervisor-audit.md](2026-12-archive-batch2.tar.gz) | B5 审计：回合/进程执行体的登记、停法、restart 与演练；决策不 force-kill turn | B5 完成；审计底稿，现行行为以代码与 status 为准 | [../status.md](../status.md)、[../permissions.md](../permissions.md) |
+| [2026-12-E4-system-merge-audit.md](2026-12-E4-system-merge-audit.md) | E4 决策记录：48 系统/editor 10 桶的事实，为什么 1.0 不做 34→~12 整体合并 | 决定已计入 E 线；保留可读，避免以后重复论证 | [../systems.md](../systems.md)、[../roadmap.md](../roadmap.md) |
+| [2026-12-H2-H4-decisions-needed.md](2026-12-H2-H4-decisions-needed.md) | H2–H4 决策 brief 与作者勾选：1.0 范围、harness 形态、安全模型 | 已决定；保留选项与理由供回溯 | [../permissions.md](../permissions.md)、[../runbook.md](../runbook.md)、[../roadmap.md](../roadmap.md) |
 
 ## 使用约定
 

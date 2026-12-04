@@ -1,6 +1,6 @@
 # eikonal 文档索引
 
-> 2026-12-03（路线图任务拆到 tasks/；2026-11 剩余归档打包成 batch5、2026-12 归档打包成 batch，索引收口）。2026-12-01（PJ1 项目索引归档；LD1 调试/打磨归档；2026-11-30 的 LR2–LR18 / BF1 / CR1 / GF1 / GT1 / RD1 / IMG1 收口与归档；旧归档 batch3 打包、0.3–0.4.1 发布说明移入 archive）。**先看定位，再看状态，最后按角色选文档。**
+> 2026-12-04（收敛线 B/C/E/F/G/H/I 与 B5 审计归档为 batch2；E4/H2–H4 决定记录移入 archive；tasks/ 只剩 A/D）。2026-12-03（路线图任务拆到 tasks/；2026-11 剩余归档打包成 batch5、2026-12 归档打包成 batch，索引收口）。2026-12-01（PJ1 项目索引归档；LD1 调试/打磨归档；2026-11-30 的 LR2–LR18 / BF1 / CR1 / GF1 / GT1 / RD1 / IMG1 收口与归档；旧归档 batch3 打包、0.3–0.4.1 发布说明移入 archive）。**先看定位，再看状态，最后按角色选文档。**
 > 定位：eikonal 是**个人工作室**：作者 = 唯一用户 = 唯一维护者，不是对外平台
 > （[architecture.md §1.0](architecture.md) / §1.4）。历史阶段参考
 > [2026-11-platform-roadmap.md](archive/2026-11-archive-batch5.tar.gz)（2026-11-07 降级为个人排序）。
@@ -92,8 +92,10 @@
 
 ### 当前任务
 
-当前没有开工的窗口；收敛路线图的九条任务线已拆到 [tasks/](tasks/README.md)
-（A–I，design；I 线部分落地），路线图本身见 [roadmap.md](roadmap.md)。
+当前没有开工的窗口；收敛路线图只剩 A（in-progress）与 D（human-acceptance）在
+[tasks/](tasks/README.md)，B/C/E/F/G/H/I 已完成并归档（2026-12-04，
+[archive/2026-12-archive-batch2.tar.gz](archive/2026-12-archive-batch2.tar.gz)），
+路线图本身见 [roadmap.md](roadmap.md)。
 SF1/SP1/IM2/AE1 已完成并归档（2026-12-01）：
 
 - [SF1 · 源码 form 的定位/查询/整块替换](archive/2026-12-archive-batch.tar.gz)：
@@ -166,7 +168,9 @@ MG1（`eikonal.image` 并入 `eikonal.eikon`）已完成并归档（2026-12-03�
 EF1/EL1/EX1/EX3/EX4/G6/GT1/HX1/IMG1/LD1/LR1/MC1/MC2/MI2/MI3/MR1/RD1/UD2/WB1/
 XR1/XR1-review 与四份已清空路线图）在 `archive/2026-11-archive-batch5.tar.gz`；
 2026-12 的 AE1/AS1/AT1/IM2/MG1/PJ1/SF1/SM1/SP1 在
-`archive/2026-12-archive-batch.tar.gz`。更早的 EP1/RP1/GS1/ST1/LV1、Q1 与
+`archive/2026-12-archive-batch.tar.gz`；2026-12-04 归档的
+B/C/E/F/G/H/I 与 B5 审计在 `archive/2026-12-archive-batch2.tar.gz`，
+E4 系统合并审计与 H2–H4 决策记录作为决定记录留在 archive 下可读。更早的 EP1/RP1/GS1/ST1/LV1、Q1 与
 DI1/TD1/ER1/GB1/PB1 在 `archive/2026-11-archive-batch3.tar.gz`，
 LR2–LR18/BF1/GF1/CP3/DL1/EX2/GC1 在 `archive/2026-11-archive-batch4.tar.gz`，
 0.1.0–0.4.1 发布说明在 `archive/2026-11-archive-releases-0.1-0.2.tar.gz` 与
@@ -183,11 +187,13 @@ LR2–LR18/BF1/GF1/CP3/DL1/EX2/GC1 在 `archive/2026-11-archive-batch4.tar.gz`�
 | [../COMPATIBILITY.md](../COMPATIBILITY.md) | 三仓版本与验证 scope | current |
 | [clim-fork.md](clim-fork.md) | CLIM fork 锁点、本地 patch、最小冒烟与 freeze 决定 | current |
 | [focus-state-machine.md](focus-state-machine.md) | D5 焦点/可见性写点审计与收口顺序 | audit |
-| [supervisor-audit.md](supervisor-audit.md) | B5 回合/进程执行体与停法审计 | audit |
 | [runbook.md](runbook.md) | 从零重建：依赖、构建、启动、验证、恢复、故障（H5） | current |
 | [permissions.md](permissions.md) | B7/H4 授权分权表（eval/源码写/shell/包安装） | current |
-| [system-merge-audit.md](system-merge-audit.md) | E4 系统合并审计：为什么不做 34→~12 | decision record |
-| [decisions-needed.md](decisions-needed.md) | H2–H4 决策记录：1.0 范围/harness 形态/安全模型 | decided |
+
+B5 supervisor 审计（打包）、E4 系统合并审计与 H2–H4 决策记录已移入
+[archive/](archive/README.md)：前者在
+[2026-12-archive-batch2.tar.gz](archive/2026-12-archive-batch2.tar.gz)，后两者作为
+决定记录保留可读。
 
 ## 归档与历史
 

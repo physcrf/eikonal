@@ -1,14 +1,17 @@
 # 任务与并行窗口
 
-> 状态：current；最后核对：2026-12-03。当前验证方式、工具数与启动时长以
+> 状态：current；最后核对：2026-12-04。当前验证方式、工具数与启动时长以
 > [../status.md](../status.md) §1 与 `make test` 的输出为准；本文件只维护窗口与规则，
 > 不复制这些数字，避免两处漂移。
 > 已完成并归档：DL1 / EP1 / RP1 / LM1 / GS1 / ST1 / LV1 / CP1 / EF1 / ER1 / TD1 /
 > DI1 / PB1 / GB1 / G6 / CB1 / BK1 / EL1 / LR1 / MC2 / XR1 / HX1 / CD1 / EX1 /
-> EX2 / EX3 / EX4 / AQ1 / LD1 / PJ1 / AT1 / AS1；每份的当时目标、证据与现行替代见
-> [../archive/README.md](../archive/README.md)。SF1 / SP1 / IM2 / AE1 已完成
-> （2026-12-01，已归档）；收敛路线图的 A–I 九条任务线已拆到本目录，见 §1；
-> 2026-11-29/30 的 LR2–LR18、BF1 与 2026-11-30 的 CR1、GF1、GT1、RD1、IMG1、
+> EX2 / EX3 / EX4 / AQ1 / LD1 / PJ1 / AT1 / AS1；2026-12-04 又把收敛线
+> B / C / E / F / G / H / I 七份任务文件与 B5 审计打包归档
+> （[../archive/2026-12-archive-batch2.tar.gz](../archive/2026-12-archive-batch2.tar.gz)），
+> E4 系统合并审计与 H2–H4 决策记录移入 archive 保持可读；每份的当时目标、证据与
+> 现行替代见 [../archive/README.md](../archive/README.md)。SF1 / SP1 / IM2 / AE1 已完成
+> （2026-12-01，已归档）；收敛路线图只剩 A（in-progress）与 D（human-acceptance）在本目录，
+> 见 §1；2026-11-29/30 的 LR2–LR18、BF1 与 2026-11-30 的 CR1、GF1、GT1、RD1、IMG1、
 > LD1 已全部归档（2026-11-30 批次）。
 > AM1 动作空间模式的跨仓文档在
 > [`eikonal.harness/docs/action-space-modes-plan.md`](../../../eikonal.harness/docs/history/action-space-modes-plan.md)。
@@ -37,20 +40,18 @@
 
 ## 1. 任务队列与最近任务
 
-**当前队列（2026-12-03）**：收敛路线图已按工作线拆到本目录，九条线均为 design
-或进行中，尚未开窗口：
+**当前队列（2026-12-04）**：收敛线九条里，B/C/E/F/G/H/I 已完成并归档，本目录只剩
+A（in-progress）与 D（human-acceptance）：
 
 | 线 | 任务文件 | 状态 | 优先级 |
 | :--- | :--- | :--- | :--- |
 | A 页面格式与真实语料 | [A-page-dialect.md](A-page-dialect.md) | in-progress（A1–A5/A7 落地；A6 窗口复验、A8 到期删除待做） | P0 |
-| B 运行时安全与控制 | [B-runtime-control.md](B-runtime-control.md) | done（B1–B10；B6 的并发/diff 边界见结果段） | P0 |
-| C harness 收口 | [C-harness-consolidation.md](C-harness-consolidation.md) | done（C1–C7；C1/C5 为决策收口） | P1 |
 | D 编辑器正确性债 | [D-editor-correctness.md](D-editor-correctness.md) | human-acceptance（D1–D3/D6–D10 完成；D4、D5 P2b/P3 与窗口清单移交人工） | P1 |
-| E API/版本/系统/包边界 | [E-api-version-systems.md](E-api-version-systems.md) | done（E1–E7；E4 以「不做整体合并」决策收口） | P1 |
-| F 构建/复现/部署 | [F-build-repro-deploy.md](F-build-repro-deploy.md) | done（F1–F7） | P2 |
-| G 验证方式与文档 | [G-validation-docs.md](G-validation-docs.md) | done（G1–G8） | P2，贯穿 |
-| H 范围与产品决策 | [H-scope-product.md](H-scope-product.md) | in-progress（H1/H6 已落地；H2–H5 待决策） | P0，贯穿 |
-| I 去重与单一事实源 | [I-dedup-single-source.md](I-dedup-single-source.md) | done（I1–I12） | P1 |
+
+已归档的 B/C/E/F/G/H/I 在
+[../archive/2026-12-archive-batch2.tar.gz](../archive/2026-12-archive-batch2.tar.gz)；
+E4 系统合并审计与 H2–H4 决策记录在 archive 下保持可读，索引见
+[../archive/README.md](../archive/README.md)。
 
 路线图本身（唯一验收场景、原则、波次与依赖）见 [../roadmap.md](../roadmap.md)；
 每条线的现状/条目/判据只在对应任务文件里维护。
@@ -157,7 +158,10 @@ CR1.1/1.6 的后续规划已由 RD1 完成：
 [../archive/README.md](../archive/README.md)。2026-11-14～11-25 的 EP1/RP1/GS1/ST1/
 LV1/Q1、DI1/TD1/ER1、GB1/PB1 已打进
 [../archive/2026-11-archive-batch3.tar.gz](../archive/2026-11-archive-batch3.tar.gz)；
-LM1、UD1、WB1 仍可读；Q1 报告、DS1/CL1、W1–W4、LP1 等在包内。
+LM1、UD1、WB1 仍可读；Q1 报告、DS1/CL1、W1–W4、LP1 等在包内。2026-12-04 的
+B/C/E/F/G/H/I 七份任务文件与 B5 supervisor 审计打进
+[../archive/2026-12-archive-batch2.tar.gz](../archive/2026-12-archive-batch2.tar.gz)；
+E4 系统合并审计与 H2–H4 决策记录作为决定记录留在 archive 下可读。
 
 归档文档只读：引用结论时以原文的「结果」一节为准，当前事实以
 [../status.md](../status.md) 为准。
@@ -166,4 +170,6 @@ LM1、UD1、WB1 仍可读；Q1 报告、DS1/CL1、W1–W4、LP1 等在包内。
 
 已完成任务统一在 [../archive/](../archive/README.md)；2026-11 之前的任务文档打包在
 `../archive/2026-11-archive-docs.tar.gz`，2026-11-14～11-25 的旧窗口打包在
-`../archive/2026-11-archive-batch3.tar.gz`（解包后文件名不变）。
+`../archive/2026-11-archive-batch3.tar.gz`（解包后文件名不变）。2026-12-04 的
+B/C/E/F/G/H/I 与 B5 审计打包在 `../archive/2026-12-archive-batch2.tar.gz`；
+E4/H2–H4 两份决定记录与其它 2026-12 任务分开，留在 archive 下直接可读。
